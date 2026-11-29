@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Contraction
-public import TauCeti.AlgebraicTopology.Cohomology.CrossProduct
+public import TauCeti.AlgebraicTopology.Cohomology.CrossProduct.Basic
 public import TauCeti.AlgebraicTopology.Cohomology.Slant
 public import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient
 

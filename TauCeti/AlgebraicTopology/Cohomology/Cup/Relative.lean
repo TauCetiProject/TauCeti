@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Monoidal.KoszulBraiding
-public import TauCeti.AlgebraicTopology.Cohomology.CrossProduct
+public import TauCeti.AlgebraicTopology.Cohomology.Cup.Basic
 public import TauCeti.AlgebraicTopology.Cohomology.Small
 public import TauCeti.AlgebraicTopology.Singular.AlexanderWhitney.RelativeCup
 
 /-!
-# Relative cup and cross products in singular cohomology
+# Relative cup products in singular cohomology
 
 Relative cup products are cup products along the descents of the Alexander–Whitney diagonal to
 relative chains (`TauCeti/AlgebraicTopology/Singular/AlexanderWhitney/RelativeCup.lean`).
@@ -33,17 +33,12 @@ relative chains (`TauCeti/AlgebraicTopology/Singular/AlexanderWhitney/RelativeCu
   and `V` into `U'` and `V'`, and mapping to the absolute cup product.  Some such hypothesis is
   needed: for arbitrary subsets the singular cochains vanishing on `U ∪ V` need not compute the
   cohomology of the quotient by `C(U) + C(V)`.
-* **Relative cross product.**  For open `A ⊆ X` and `B ⊆ Y`, the cross product
-  `TauCeti.singularRelativeCross : Hᵖ(X, A) × H^q(Y, B) ⟶ Hⁿ(X × Y, A × Y ∪ X × B)` is the relative
-  cup product of the pullbacks along the two projections, where `A × Y` and `X × B` are the
-  preimages of `A` and `B`.  It is natural in both pairs and maps to the absolute cross product
-  `TauCeti.singularCross`.  When `A` and `B` are the complements of the zero sections of two
-  vector bundles, this is the pairing on the cohomology of their Thom pairs.
 * **Relative cup product of pulled-back classes.**  For maps `f₁ : X ⟶ Y₁`, `f₂ : X ⟶ Y₂` and open
   `A₁ ⊆ Y₁`, `A₂ ⊆ Y₂`, `TopCat.singularRelativeCupPullback` pairs `Hᵖ(Y₁, A₁)` and `H^q(Y₂, A₂)`
   into `Hⁿ(X, Z)` for any `Z ⊆ f₁⁻¹(A₁) ∪ f₂⁻¹(A₂)`, by the relative cup product of the
-  pull-backs.  It specializes to the relative cross product, and to the product of classes of the
-  Thom pairs of two vector bundles over a common base, a class of the Thom pair of their direct
+  pull-backs.  It specializes to the relative cohomology cross product
+  (`TauCeti.AlgebraicTopology.Cohomology.CrossProduct.Relative`), and to the product of classes of
+  the Thom pairs of two vector bundles over a common base, a class of the Thom pair of their direct
   sum.
 
 ## Main definitions and results
@@ -62,26 +57,19 @@ relative chains (`TauCeti/AlgebraicTopology/Singular/AlexanderWhitney/RelativeCu
   `TopCat.singularCohomologyπ_singularRelativeCup`, `TopCat.singularRelativeCup_naturality`, and
   chain-coefficient change `TopCat.singularRelativeCup_precomp` and
   `TopCat.singularRelativeCup_eq_homologyMap_singularRelativeCup`.
-* `TauCeti.singularRelativeCross`, characterized on small chains by
-  `TauCeti.homologyMap_cochainComplexMap_singularRelativeCross`, with
-  `TauCeti.singularRelativeCross_apply`, `TauCeti.singularCohomologyπ_singularRelativeCross`,
-  `TauCeti.singularRelativeCross_naturality`, and chain-coefficient change
-  `TauCeti.singularCohomologyChainCoefficientMap_singularRelativeCross`.
 * `TopCat.singularRelativeCupPullback`, the relative cup product of classes pulled back along two
   maps `f₁ : X ⟶ Y₁` and `f₂ : X ⟶ Y₂`, restricted to a subset of the union of the preimages, with
   its naturality in the source (`TopCat.singularCohomologyMap_singularRelativeCupPullback`),
   the targets (`TopCat.singularRelativeCupPullback_singularCohomologyMap`), combined naturality
-  (`TopCat.singularRelativeCupPullback_naturality`), and its image in
-  absolute cohomology (`TopCat.singularCohomologyπ_singularRelativeCupPullback`).  The relative
-  cross product is its case of the two projections of a product
-  (`TauCeti.singularRelativeCross_eq_singularRelativeCupPullback`).
+  (`TopCat.singularRelativeCupPullback_naturality`), chain-coefficient change
+  (`TopCat.singularRelativeCupPullback_precomp`), and its image in absolute cohomology
+  (`TopCat.singularCohomologyπ_singularRelativeCupPullback`).
 
 ## References
 
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
   Section 3.2, the relative cup products `Hᵏ(X) × Hˡ(X, A) ⟶ Hᵏ⁺ˡ(X, A)` and
-  `Hᵏ(X, A) × Hˡ(X, B) ⟶ Hᵏ⁺ˡ(X, A ∪ B)` for `A` and `B` open, and the relative cross product
-  `Hᵏ(X, A) × Hˡ(Y, B) ⟶ Hᵏ⁺ˡ(X × Y, A × Y ∪ X × B)` for `A` and `B` open.
+  `Hᵏ(X, A) × Hˡ(X, B) ⟶ Hᵏ⁺ˡ(X, A ∪ B)` for `A` and `B` open.
 -/
 
 public section
@@ -667,182 +655,23 @@ lemma singularCohomologyπ_singularRelativeCupPullback (u : T ⟶ R ⊗ S) (μ :
     TopPair.singularCohomologyπ_singularCohomologyMap_ofSubsetMap, TopCat.singularCohomologyMap_id]
   rfl
 
+open AlgebraicTopology in
+/-- **Compatibility of `singularRelativeCupPullback` with change of chain coefficients**: for
+`g : T' ⟶ T` and `u : T ⟶ R ⊗ S`, the relative cup product of pulled-back classes along
+`g ≫ u` is the product along `u` followed by the chain-coefficient change induced by `g`. -/
+lemma singularRelativeCupPullback_precomp {T' : C} (g : T' ⟶ T) (u : T ⟶ R ⊗ S)
+    (μ : M ⊗ N ⟶ L) (f₁ : X ⟶ Y₁) (f₂ : X ⟶ Y₂) {A₁ : Set Y₁} {A₂ : Set Y₂}
+    (hA₁ : IsOpen A₁) (hA₂ : IsOpen A₂) {Z : Set X} (hZ : Z ⊆ f₁ ⁻¹' A₁ ∪ f₂ ⁻¹' A₂)
+    (p q n : ℕ) (h : p + q = n)
+    (a : (TopPair.ofSubset A₁).singularCohomology R k M p)
+    (b : (TopPair.ofSubset A₂).singularCohomology S k N q) :
+    singularRelativeCupPullback k (g ≫ u) μ f₁ f₂ hA₁ hA₂ hZ p q n h a b =
+      (TopPair.ofSubset Z).singularCohomologyChainCoefficientMap k L g n
+        (singularRelativeCupPullback k u μ f₁ f₂ hA₁ hA₂ hZ p q n h a b) := by
+  rw [singularRelativeCupPullback_apply, singularRelativeCupPullback_apply,
+    singularRelativeCup_precomp, ← ConcreteCategory.comp_apply,
+    ← TopPair.singularCohomologyChainCoefficientMap_naturality, ConcreteCategory.comp_apply]
+
 end Pullback
 
 end TopCat
-
-namespace TauCeti
-
-/-! ### The relative cross product -/
-
-variable (k : Type*) [CommRing k] [Linear k C] [MonoidalLinear k C]
-
-/-- **The relative cross product** `Hᵖ(X, A; R, M) × H^q(Y, B; S, N) ⟶
-Hⁿ(X × Y, A × Y ∪ X × B; R ⊗ S, L)` for open subsets `A ⊆ X` and `B ⊆ Y`, and `p + q = n`: the
-relative cup product (`TopCat.singularRelativeCup`) of the pullbacks of the two classes along the
-projections `(X × Y, A × Y) ⟶ (X, A)` and `(X × Y, X × B) ⟶ (Y, B)`.  Here `A × Y` and `X × B` are
-the preimages of `A` and `B` under the projections, which are open, so the relative cup product
-applies.  It maps to the absolute cross product `TauCeti.singularCross`
-(`TauCeti.singularCohomologyπ_singularRelativeCross`). -/
-def singularRelativeCross (X Y : TopCat.{w}) {A : Set X} {B : Set Y} (hA : IsOpen A)
-    (hB : IsOpen B) (μ : M ⊗ N ⟶ L) (p q n : ℕ) (h : p + q = n) :
-    (TopPair.ofSubset A).singularCohomology R k M p →ₗ[k]
-      (TopPair.ofSubset B).singularCohomology S k N q →ₗ[k]
-        (TopPair.ofSubset (fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B)).singularCohomology (R ⊗ S) k L n :=
-  (TopCat.singularRelativeCup k (𝟙 (R ⊗ S)) μ (fst X Y ⁻¹' A) (snd X Y ⁻¹' B)
-    (TopCat.isOpen_subtypeVal_preimage_preimage_fst_union hA)
-    (TopCat.isOpen_subtypeVal_preimage_preimage_snd_union hB) p q n h).compl₁₂
-    (TopPair.singularCohomologyMap (TopPair.ofSubsetMap (fst X Y) (Set.mapsTo_preimage _ _)) p).hom
-    (TopPair.singularCohomologyMap (TopPair.ofSubsetMap (snd X Y) (Set.mapsTo_preimage _ _)) q).hom
-
-/-- The relative cross product is the relative cup product of the pullbacks along the two
-projections. -/
-lemma singularRelativeCross_apply (X Y : TopCat.{w}) {A : Set X} {B : Set Y} (hA : IsOpen A)
-    (hB : IsOpen B) (μ : M ⊗ N ⟶ L) (p q n : ℕ) (h : p + q = n)
-    (a : (TopPair.ofSubset A).singularCohomology R k M p)
-    (b : (TopPair.ofSubset B).singularCohomology S k N q) :
-    singularRelativeCross k X Y hA hB μ p q n h a b =
-      TopCat.singularRelativeCup k (𝟙 (R ⊗ S)) μ (fst X Y ⁻¹' A) (snd X Y ⁻¹' B)
-        (TopCat.isOpen_subtypeVal_preimage_preimage_fst_union hA)
-        (TopCat.isOpen_subtypeVal_preimage_preimage_snd_union hB) p q n h
-        (TopPair.singularCohomologyMap (TopPair.ofSubsetMap (fst X Y) (Set.mapsTo_preimage _ _))
-          p a)
-        (TopPair.singularCohomologyMap (TopPair.ofSubsetMap (snd X Y) (Set.mapsTo_preimage _ _))
-          q b) :=
-  (rfl)
-
-/-- The relative cross product is the relative cup product of the classes pulled back along the
-two projections (`TopCat.singularRelativeCupPullback`), on the union of the preimages of `A` and
-`B`. -/
-lemma singularRelativeCross_eq_singularRelativeCupPullback (X Y : TopCat.{w}) {A : Set X}
-    {B : Set Y} (hA : IsOpen A) (hB : IsOpen B) (μ : M ⊗ N ⟶ L) (p q n : ℕ) (h : p + q = n) :
-    singularRelativeCross k X Y hA hB μ p q n h =
-      TopCat.singularRelativeCupPullback k (𝟙 (R ⊗ S)) μ (fst X Y) (snd X Y) hA hB subset_rfl p q
-        n h := by
-  refine LinearMap.ext₂ fun a b ↦ ?_
-  rw [TopCat.singularRelativeCupPullback_apply, TopPair.ofSubsetMap_id,
-    TopPair.singularCohomologyMap_id]
-  rfl
-
-/-- **Compatibility with the absolute cross product**: the image in `Hⁿ(X × Y)` of the relative
-cross product of `a ∈ Hᵖ(X, A)` and `b ∈ H^q(Y, B)` is the cross product of the images of `a` in
-`Hᵖ(X)` and of `b` in `H^q(Y)`. -/
-@[simp]
-lemma singularCohomologyπ_singularRelativeCross (X Y : TopCat.{w}) {A : Set X} {B : Set Y}
-    (hA : IsOpen A) (hB : IsOpen B) (μ : M ⊗ N ⟶ L) (p q n : ℕ) (h : p + q = n)
-    (a : (TopPair.ofSubset A).singularCohomology R k M p)
-    (b : (TopPair.ofSubset B).singularCohomology S k N q) :
-    (TopPair.ofSubset (fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B)).singularCohomologyπ (R ⊗ S) k L n
-        (singularRelativeCross k X Y hA hB μ p q n h a b) =
-      singularCross k X Y μ p q n h ((TopPair.ofSubset A).singularCohomologyπ R k M p a)
-        ((TopPair.ofSubset B).singularCohomologyπ S k N q b) := by
-  rw [singularRelativeCross_eq_singularRelativeCupPullback,
-    TopCat.singularCohomologyπ_singularRelativeCupPullback]
-  exact (singularCross_eq_singularCup k X Y μ p q n h _ _).symm
-
-/-- **Naturality of the relative cross product** in maps `f : X ⟶ X'` carrying `A` into `A'` and
-`g : Y ⟶ Y'` carrying `B` into `B'`. -/
-lemma singularRelativeCross_naturality {X Y X' Y' : TopCat.{w}} {A : Set X} {B : Set Y}
-    {A' : Set X'} {B' : Set Y'} (hA : IsOpen A) (hB : IsOpen B) (hA' : IsOpen A')
-    (hB' : IsOpen B') (f : X ⟶ X') (g : Y ⟶ Y') (hf : Set.MapsTo f A A') (hg : Set.MapsTo g B B')
-    (μ : M ⊗ N ⟶ L) (p q n : ℕ) (h : p + q = n)
-    (a : (TopPair.ofSubset A').singularCohomology R k M p)
-    (b : (TopPair.ofSubset B').singularCohomology S k N q) :
-    singularRelativeCross k X Y hA hB μ p q n h
-        (TopPair.singularCohomologyMap (TopPair.ofSubsetMap f hf) p a)
-        (TopPair.singularCohomologyMap (TopPair.ofSubsetMap g hg) q b) =
-      TopPair.singularCohomologyMap (TopPair.ofSubsetMap (f ⊗ₘ g)
-          (TopCat.mapsTo_tensorHom_preimage_union f g hf hg)) n
-        (singularRelativeCross k X' Y' hA' hB' μ p q n h a b) := by
-  rw [singularRelativeCross_eq_singularRelativeCupPullback,
-    singularRelativeCross_eq_singularRelativeCupPullback]
-  exact TopCat.singularRelativeCupPullback_naturality k (𝟙 (R ⊗ S)) μ (f ⊗ₘ g) f g
-    (tensorHom_fst f g).symm (tensorHom_snd f g).symm hA hB hA' hB'
-    (TopCat.mapsTo_tensorHom_preimage_union f g hf hg) subset_rfl subset_rfl p q n h a b
-
-section Cross
-
-open AlgebraicTopology
-
-/-- **Characterization of the relative cohomology cross product on small chains**: under the
-small-chain isomorphism for `fst⁻¹(A)` and `snd⁻¹(B)`, `TauCeti.singularRelativeCross` is the
-cohomological cup product along `TopCat.relativeAlexanderWhitneySmallChains`. -/
-@[simp]
-lemma homologyMap_cochainComplexMap_singularRelativeCross
-    (X Y : TopCat.{w}) {A : Set X} {B : Set Y} (hA : IsOpen A) (hB : IsOpen B)
-    (μ : M ⊗ N ⟶ L) (p q n : ℕ) (h : p + q = n)
-    (a : (TopPair.ofSubset A).singularCohomology R k M p)
-    (b : (TopPair.ofSubset B).singularCohomology S k N q) :
-    homologyMap (SSetPair.cochainComplexMap (R := R ⊗ S) (k := k) (M := L)
-        (TopCat.smallSingularSubcomplexPairToUnion (fst X Y ⁻¹' A) (snd X Y ⁻¹' B))) n
-        (singularRelativeCross k X Y hA hB μ p q n h a b) =
-      ChainComplex.cup k (TopCat.relativeAlexanderWhitneySmallChains X Y A B R S)
-        μ p q n h a b := by
-  rw [singularRelativeCross_apply, TopCat.homologyMap_cochainComplexMap_singularRelativeCup]
-  have hid : (ChainComplex.linearYonedaFunctor k L).map
-      (𝟙 (((X ⊗ Y).smallSingularSubcomplex
-        ![fst X Y ⁻¹' A, snd X Y ⁻¹' B]).pair.chainComplex (R ⊗ S))).op = 𝟙 _ :=
-    (congrArg _ op_id).trans ((ChainComplex.linearYonedaFunctor k L).map_id _)
-  exact (ChainComplex.cup_naturality (k := k)
-    (TopCat.relativeAlexanderWhitneySmallChains X Y A B R S) μ
-    (TopCat.relativeAlexanderWhitneyDiagonal (fst X Y ⁻¹' A) (snd X Y ⁻¹' B) (𝟙 (R ⊗ S))) (𝟙 _)
-    (TopPair.singularChainComplexMap (TopPair.ofSubsetMap (fst X Y) (Set.mapsTo_preimage _ _)) R)
-    (TopPair.singularChainComplexMap (TopPair.ofSubsetMap (snd X Y) (Set.mapsTo_preimage _ _)) S)
-    ((Category.id_comp _).trans (TopCat.relativeAlexanderWhitneySmallChains_def X Y A B R S))
-    p q n h a b).trans (ConcreteCategory.congr_hom
-      ((congrArg (homologyMap · n) hid).trans (homologyMap_id _ n)) _)
-
-/-- **Naturality of the relative cross product in chain coefficients**: changing chain coefficients
-along `φ ⊗ₘ ψ` pulls back each factor along `φ` and `ψ`. -/
-lemma singularCohomologyChainCoefficientMap_singularRelativeCross
-    (X Y : TopCat.{w}) {A : Set X} {B : Set Y} (hA : IsOpen A) (hB : IsOpen B)
-    {R' S' : C} (φ : R' ⟶ R) (ψ : S' ⟶ S) (μ : M ⊗ N ⟶ L) (p q n : ℕ) (h : p + q = n)
-    (a : (TopPair.ofSubset A).singularCohomology R k M p)
-    (b : (TopPair.ofSubset B).singularCohomology S k N q) :
-    (TopPair.ofSubset (fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B)).singularCohomologyChainCoefficientMap
-        k L (φ ⊗ₘ ψ) n (singularRelativeCross k X Y hA hB μ p q n h a b) =
-      singularRelativeCross k X Y hA hB μ p q n h
-        ((TopPair.ofSubset A).singularCohomologyChainCoefficientMap k M φ p a)
-        ((TopPair.ofSubset B).singularCohomologyChainCoefficientMap k N ψ q b) := by
-  have := TopCat.isIso_homologyMap_cochainComplexMap_smallSingularSubcomplexPairToUnion
-    (R' ⊗ S') k L (fst X Y ⁻¹' A) (snd X Y ⁻¹' B)
-    (TopCat.isOpen_subtypeVal_preimage_preimage_fst_union hA)
-    (TopCat.isOpen_subtypeVal_preimage_preimage_snd_union hB) n
-  apply (ModuleCat.mono_iff_injective (homologyMap (SSetPair.cochainComplexMap (R := R' ⊗ S')
-    (k := k) (M := L)
-    (TopCat.smallSingularSubcomplexPairToUnion (fst X Y ⁻¹' A) (snd X Y ⁻¹' B))) n)).1
-    inferInstance
-  have hnat :
-      (TopPair.ofSubset (fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B)).singularCohomologyChainCoefficientMap
-          k L (φ ⊗ₘ ψ) n ≫
-        homologyMap (SSetPair.cochainComplexMap (R := R' ⊗ S') (k := k) (M := L)
-          (TopCat.smallSingularSubcomplexPairToUnion (fst X Y ⁻¹' A) (snd X Y ⁻¹' B))) n =
-      homologyMap (SSetPair.cochainComplexMap (R := R ⊗ S) (k := k) (M := L)
-          (TopCat.smallSingularSubcomplexPairToUnion (fst X Y ⁻¹' A) (snd X Y ⁻¹' B))) n ≫
-        homologyMap ((ChainComplex.linearYonedaFunctor k L).map
-          (((SSetPair.chainComplexFunctor C).map (φ ⊗ₘ ψ)).app
-            ((X ⊗ Y).smallSingularSubcomplex
-              ![fst X Y ⁻¹' A, snd X Y ⁻¹' B]).pair).op) n := by
-    have h := congrArg (fun f ↦ (ChainComplex.linearYonedaFunctor k L).map f.op)
-      (((SSetPair.chainComplexFunctor C).map (φ ⊗ₘ ψ)).naturality
-        (TopCat.smallSingularSubcomplexPairToUnion (fst X Y ⁻¹' A) (snd X Y ⁻¹' B)))
-    simp only [op_comp, Functor.map_comp] at h
-    exact (homologyMap_comp _ _ _).symm.trans
-      ((congrArg (homologyMap · n) h).trans (homologyMap_comp _ _ _))
-  rw [← ConcreteCategory.comp_apply, hnat]
-  refine (ConcreteCategory.comp_apply _ _ _).trans ?_
-  rw [homologyMap_cochainComplexMap_singularRelativeCross,
-    homologyMap_cochainComplexMap_singularRelativeCross]
-  exact (ChainComplex.cup_naturality (k := k)
-    (TopCat.relativeAlexanderWhitneySmallChains X Y A B R S) μ
-    (TopCat.relativeAlexanderWhitneySmallChains X Y A B R' S')
-    (((SSetPair.chainComplexFunctor C).map (φ ⊗ₘ ψ)).app
-      ((X ⊗ Y).smallSingularSubcomplex ![fst X Y ⁻¹' A, snd X Y ⁻¹' B]).pair)
-    (((SSetPair.chainComplexFunctor C).map φ).app (TopPair.toSSetPair.obj (TopPair.ofSubset A)))
-    (((SSetPair.chainComplexFunctor C).map ψ).app (TopPair.toSSetPair.obj (TopPair.ofSubset B)))
-    (TopCat.relativeAlexanderWhitneySmallChains_coefficient_naturality X Y A B φ ψ)
-    p q n h a b).symm
-
-end Cross
-
-end TauCeti

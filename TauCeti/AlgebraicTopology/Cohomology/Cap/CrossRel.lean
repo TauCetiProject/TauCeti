@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Basic
 import Mathlib.Algebra.Category.ModuleCat.EnoughInjectives
 import Mathlib.Analysis.Convex.Contractible
 import TauCeti.AlgebraicTopology.Cohomology.Cap.Pushforward
-import TauCeti.AlgebraicTopology.Cohomology.CrossProduct
+import TauCeti.AlgebraicTopology.Cohomology.CrossProduct.Basic
 import TauCeti.AlgebraicTopology.Cohomology.Local.Basic
 import TauCeti.AlgebraicTopology.Cohomology.Point
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cross

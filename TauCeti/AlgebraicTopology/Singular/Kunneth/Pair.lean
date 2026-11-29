@@ -195,9 +195,7 @@ theorem singularHomologyCrossRel_comp_singularHomologyMap :
         TopPair.ofSubset (fst X Y ⁻¹' A) ⟶ TopPair.ofSubset (fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B))
         (R ⊗ S) n =
       (𝟙 _ ⊗ₘ (TopPair.ofSubset B).singularHomologyπ S q) ≫
-        homologyCross ((TopPair.ofSubset A).singularChainComplex R)
-          ((TopPair.ofSubset B).singularChainComplex S) p q n h ≫
-        homologyMap (shufflePair X Y A B R S) n := by
+        singularHomologyCrossPair X Y R S A B p q n h := by
   have hcross : (𝟙 _ ⊗ₘ (TopPair.ofSubset B).singularHomologyπ S q) ≫
       homologyCross ((TopPair.ofSubset A).singularChainComplex R)
         ((TopPair.ofSubset B).singularChainComplex S) p q n h =
@@ -211,7 +209,7 @@ theorem singularHomologyCrossRel_comp_singularHomologyMap :
     -- `singularHomologyπ` is the map induced by `singularChainComplexπ`, and
     -- `HomologicalComplex.tensorHom` is the tensor product `⊗ₘ` of chain maps.
     exact hn
-  rw [singularHomologyCrossRel_def]
+  rw [singularHomologyCrossRel_def, singularHomologyCrossPair_def]
   -- Relative singular homology and its maps are by definition the homology of the singular
   -- chain complexes and the maps induced by chain maps.
   change (homologyCross _ _ p q n h ≫ homologyMap (shuffleRel X Y A R S) n) ≫
@@ -382,18 +380,15 @@ braiding `R ⊗ S ⟶ S ⊗ R` and the swap `X × Y ⟶ Y × X` send the cross p
 `(-1)^(p * q) b × a`. -/
 @[reassoc]
 theorem homologyCross_comp_homologyMap_shufflePair_comp_braiding :
-    homologyCross ((TopPair.ofSubset A).singularChainComplex R)
-        ((TopPair.ofSubset B).singularChainComplex S) p q n h ≫
-      homologyMap (shufflePair X Y A B R S) n ≫
+    singularHomologyCrossPair X Y R S A B p q n h ≫
       homologyMap (((SSetPair.chainComplexFunctor C).map (β_ R S).hom).app
           (TopPair.toSSetPair.obj (TopPair.ofSubset (fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B)))) n ≫
       TopPair.singularHomologyMap
           (TopPair.ofSubsetMap (β_ X Y).hom (mapsTo_braiding_hom_preimage_union X Y A B))
           (S ⊗ R) n =
       ((-1 : ℤ) ^ (p * q)) • ((β_ _ _).hom ≫
-        homologyCross ((TopPair.ofSubset B).singularChainComplex S)
-          ((TopPair.ofSubset A).singularChainComplex R) q p n (by omega) ≫
-        homologyMap (shufflePair Y X B A S R) n) := by
+        singularHomologyCrossPair Y X S R B A q p n (by omega)) := by
+  rw [singularHomologyCrossPair_def, singularHomologyCrossPair_def, Category.assoc]
   have key := (homologyCross _ _ p q n h ≫=
       congrArg (homologyMap · n) (tensorBraiding_hom_comp_shufflePair X Y A B R S)).symm.trans <|
     (homologyCross _ _ p q n h ≫= homologyMap_comp _ _ n).trans <|

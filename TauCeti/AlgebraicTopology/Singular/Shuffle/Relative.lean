@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.Monoidal.Homology.Connecting
+public import TauCeti.AlgebraicTopology.Singular.Relative.Tensor
 public import TauCeti.AlgebraicTopology.Singular.Shuffle.Basic
 public import TauCeti.AlgebraicTopology.Singular.Subdivision.Small.Relative
 import TauCeti.CategoryTheory.Monoidal.Category
@@ -22,7 +22,8 @@ file descends the singular shuffle map
 * `TopCat.shuffleRel`: the relative shuffle map
   `C(X, A; R) ⊗ C(Y; S) ⟶ C(X × Y, fst⁻¹(A); R ⊗ S)`, with one factor relative, characterized by
   `TopCat.singularChainComplexπ_tensorHom_id_shuffleRel` and natural via
-  `TopCat.shuffleRel_naturality`.
+  `TopCat.shuffleRel_naturality`, together with the morphism of short exact sequences
+  `TopCat.shuffleShortComplexMap`.
 * `TopCat.relativeShuffleToSmallChains`: the small-chain relative shuffle map
   `C(X, A; R) ⊗ C(Y, B; S) ⟶ C(X × Y; fst⁻¹(A) + snd⁻¹(B); R ⊗ S)` into the quotient by singular
   simplices lying in `A × Y` or `X × B`, characterized by
@@ -54,60 +55,7 @@ attribute [local instance] HasFiniteBiproducts.of_hasFiniteCoproducts
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
   [HasCoproducts.{w} C]
-
-section Splitting
-
-variable (X Y : TopCat.{w}) (A : Set X) (B : Set Y) (R S : C)
-
-/-- Tensoring on the right with `C(Y; S)` preserves the short exact sequence
-`C(A; R) ⟶ C(X; R) ⟶ C(X, A; R)` of singular chains of the pair `(X, A)`, since the inclusion of
-the singular chains of `A` splits in each degree. -/
-theorem shortExact_tensorRightShortComplex_singularChainComplexShortComplex :
-    (tensorRightShortComplex ((toSSet.obj Y).chainComplex S)
-      ((TopPair.ofSubset A).singularChainComplexShortComplex R)).ShortExact :=
-  shortExact_tensorRightShortComplex _ _
-    ((TopPair.ofSubset A).shortExact_singularChainComplexShortComplex R)
-
-/-- Tensoring on the left with `C(X, A; R)` preserves the short exact sequence
-`C(B; S) ⟶ C(Y; S) ⟶ C(Y, B; S)` of singular chains of the pair `(Y, B)`, since the inclusion of
-the singular chains of `B` splits in each degree. -/
-theorem shortExact_tensorLeftShortComplex_singularChainComplexShortComplex :
-    (tensorLeftShortComplex ((TopPair.ofSubset A).singularChainComplex R)
-      ((TopPair.ofSubset B).singularChainComplexShortComplex S)).ShortExact :=
-  shortExact_tensorLeftShortComplex _
-    ((TopPair.ofSubset B).shortExact_singularChainComplexShortComplex S)
-
-/-- The projection `C(X; R) ⟶ C(X, A; R)` and the subspace inclusion `C(B; S) ⟶ C(Y; S)`,
-tensored in the two variables, commute. -/
-lemma singularChainComplexπ_tensorHom_id_comp_id_tensorHom_chainComplexMap :
-    ((TopPair.ofSubset A).singularChainComplexπ R ⊗ₘ
-        𝟙 ((toSSet.obj (TopPair.ofSubset B).snd).chainComplex S)) ≫
-      (𝟙 ((TopPair.ofSubset A).singularChainComplex R) ⊗ₘ
-        (SSet.chainComplexMap (TopPair.toSSetPair.obj (TopPair.ofSubset B)).hom S :
-          (toSSet.obj (TopPair.ofSubset B).snd).chainComplex S ⟶
-            (toSSet.obj Y).chainComplex S)) =
-      (𝟙 ((toSSet.obj X).chainComplex R) ⊗ₘ
-          (SSet.chainComplexMap (toSSet.map (TopPair.ofSubset B).map) S :
-            (toSSet.obj (TopPair.ofSubset B).snd).chainComplex S ⟶
-              (toSSet.obj Y).chainComplex S)) ≫
-        ((TopPair.ofSubset A).singularChainComplexπ R ⊗ₘ 𝟙 ((toSSet.obj Y).chainComplex S)) := by
-  let : MonoidalCategory (ChainComplex C ℕ) := monoidalCategory C (ComplexShape.down ℕ)
-  rw [TopPair.toSSetPair_obj_hom]
-  exact (tensor_id_comp_id_tensor _ _).trans (id_tensor_comp_tensor_id _ _).symm
-
-/-- The projection `C(X; R) ⊗ C(Y; S) ⟶ C(X, A; R) ⊗ C(Y, B; S)` is the projection in the first
-variable followed by the projection in the second. -/
-lemma singularChainComplexπ_tensorHom_singularChainComplexπ_eq :
-    (TopPair.ofSubset A).singularChainComplexπ R ⊗ₘ (TopPair.ofSubset B).singularChainComplexπ S =
-      ((TopPair.ofSubset A).singularChainComplexπ R ⊗ₘ 𝟙 ((toSSet.obj Y).chainComplex S)) ≫
-        (𝟙 ((TopPair.ofSubset A).singularChainComplex R) ⊗ₘ
-          (TopPair.ofSubset B).singularChainComplexπ S) :=
-  (congrArg₂ (· ⊗ₘ ·) (Category.comp_id _).symm (Category.id_comp _).symm).trans
-    (mapBifunctorMap_comp _ _ _ _ _ _)
-
-end Splitting
-
-variable [∀ (T : C) (J : Type w), PreservesColimitsOfShape (Discrete J) (tensorLeft T)]
+  [∀ (T : C) (J : Type w), PreservesColimitsOfShape (Discrete J) (tensorLeft T)]
   [∀ (T : C) (J : Type w), PreservesColimitsOfShape (Discrete J) (tensorRight T)]
 
 section ShuffleRel
@@ -191,6 +139,37 @@ theorem shuffleRel_naturality {X' Y' : TopCat.{w}} {B' : Set X'} (f : X ⟶ X')
     (singularChainComplexπ_tensorHom_id_shuffleRel X Y B R S)
     (singularChainComplexπ_tensorHom_id_shuffleRel X' Y' B' R S)
     (shuffle_naturality f g R S) h₂
+
+/-- The morphism of short exact sequences from `(C(B) ⟶ C(X) ⟶ C(X, B)) ⊗ C(Y)` to
+`C(fst⁻¹(B)) ⟶ C(X × Y) ⟶ C(X × Y, fst⁻¹(B))` given by the shuffle maps, the first one followed
+by the map induced by `B × Y ≅ fst⁻¹(B)`. -/
+def shuffleShortComplexMap :
+    tensorRightShortComplex ((toSSet.obj Y).chainComplex S)
+        ((TopPair.ofSubset B).singularChainComplexShortComplex R) ⟶
+      (TopPair.ofSubset (fst X Y ⁻¹' B)).singularChainComplexShortComplex
+        (R ⊗ S) where
+  τ₁ := shuffle (TopPair.ofSubset B).snd Y R S ≫
+    SSet.chainComplexMap (toSSet.map (prodPreimageFstIso X Y B).hom) (R ⊗ S)
+  τ₂ := shuffle X Y R S
+  τ₃ := shuffleRel X Y B R S
+  comm₁₂ := ((chainComplexMap_tensorHom_id_shuffle X Y B R S).trans
+    (Category.assoc _ _ _).symm).symm
+  comm₂₃ := (singularChainComplexπ_tensorHom_id_shuffleRel X Y B R S).symm
+
+@[simp]
+theorem shuffleShortComplexMap_τ₁ :
+    (shuffleShortComplexMap X Y B R S).τ₁ = shuffle (TopPair.ofSubset B).snd Y R S ≫
+      SSet.chainComplexMap (toSSet.map (prodPreimageFstIso X Y B).hom) (R ⊗ S) :=
+  (rfl)
+
+@[simp]
+theorem shuffleShortComplexMap_τ₂ : (shuffleShortComplexMap X Y B R S).τ₂ = shuffle X Y R S :=
+  (rfl)
+
+@[simp]
+theorem shuffleShortComplexMap_τ₃ :
+    (shuffleShortComplexMap X Y B R S).τ₃ = shuffleRel X Y B R S :=
+  (rfl)
 
 end ShuffleRel
 

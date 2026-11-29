@@ -94,6 +94,12 @@ where the differential out of the source and the differential into the target va
 `Homotopy.equivSubZero_apply_hom` computes the components of the homotopy from `f - g` to `0`
 that Mathlib's `Homotopy.equivSubZero` builds from a homotopy from `f` to `g`.
 
+`Homotopy.comp_hom_comp_eq_zero` shows that natural homotopy components vanish when postcomposed
+with a map killing the source-side natural map.
+
+`HomotopyEquiv.ofIso_hom` and `HomotopyEquiv.ofIso_inv` unfold the forward and inverse maps of
+`HomotopyEquiv.ofIso` as simp lemmas.
+
 `HomotopyEquiv.ofKernel` splits off a contractible direct summand: the kernel of an idempotent
 endomorphism `p` of a complex that is homotopic to zero is a deformation retract of the complex,
 with retraction `𝟙 - p`. Cancelling a contractible disk from a complex is an instance.
@@ -230,6 +236,17 @@ lemma equivSubZero_apply_hom {C : Type u} [Category.{v} C] [Preadditive C]
     {ι : Type*} {c : ComplexShape ι} {K L : HomologicalComplex C c} {f g : K ⟶ L}
     (h : Homotopy f g) : (equivSubZero h).hom = h.hom :=
   (rfl)
+
+/-- A natural component of a chain homotopy vanishes after postcomposing with a map that kills
+the source-side natural map. -/
+lemma comp_hom_comp_eq_zero {C : Type u} [Category.{v} C] [Preadditive C]
+    {ι : Type*} {c : ComplexShape ι} {K' K L' L Z : HomologicalComplex C c}
+    {f : K' ⟶ K} {g : L' ⟶ L} {π : L ⟶ Z} {φ₁ ψ₁ : K' ⟶ L'} {φ₂ ψ₂ : K ⟶ L}
+    {H₁ : Homotopy φ₁ ψ₁} {H₂ : Homotopy φ₂ ψ₂} {i j : ι}
+    (hnat : f.f i ≫ H₂.hom i j = H₁.hom i j ≫ g.f j) (hp : g ≫ π = 0) :
+    f.f i ≫ H₂.hom i j ≫ π.f j = 0 := by
+  rw [← Category.assoc, hnat, Category.assoc, ← HomologicalComplex.comp_f, hp,
+    HomologicalComplex.zero_f, comp_zero]
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] {ι : Type*} {c : ComplexShape ι}
   {K L M L' M' : HomologicalComplex C c}
@@ -565,6 +582,19 @@ lemma nonempty_homotopy_zero_iff_of_single (K : CochainComplex C ℤ) {X : C} {p
 end CochainComplex
 
 namespace HomotopyEquiv
+
+section OfIso
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] {ι : Type*} {c : ComplexShape ι}
+  {K L : HomologicalComplex C c} (e : K ≅ L)
+
+@[simp]
+lemma ofIso_hom : (ofIso e).hom = e.hom := (rfl)
+
+@[simp]
+lemma ofIso_inv : (ofIso e).inv = e.inv := (rfl)
+
+end OfIso
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] {ι : Type*} {c : ComplexShape ι}
   {K : HomologicalComplex C c} (p : K ⟶ K) [HasKernel p]

@@ -411,8 +411,7 @@ theorem localHomologyMap_prodMap_eq_smul (φ : OpenPartialHomeomorph X E) (hx : 
       TopPair.singularHomologyMap (ofSubsetMap _ h) (ModuleCat.of k k) (m + n) = (a * b) • 𝟙 _ := by
     rintro S rfl _
     exact key
-  exact aux _ (TopCat.preimage_fst_compl_union_preimage_snd_compl (X := TopCat.of X)
-    (Y := TopCat.of Y) x y) _
+  exact aux _ (Set.compl_singleton_prodMk_eq_union x y).symm _
 
 end ProdMap
 
@@ -481,7 +480,9 @@ private theorem isIso_singularHomologyMap_ofSubsetMap_preimage_union [T1Space X�
       CartesianMonoidalCategory.snd X₁ X₂ ⁻¹' ({j₂ r.2}ᶜ : Set X₂)) {f (j₁ r.1, j₂ r.2)}ᶜ)
     (n : ℕ) :
     IsIso (TopPair.singularHomologyMap (ofSubsetMap f h) (ModuleCat.of k k) n) := by
-  have hS := TopCat.preimage_fst_compl_union_preimage_snd_compl (j₁ r.1) (j₂ r.2)
+  have hS : CartesianMonoidalCategory.fst X₁ X₂ ⁻¹' ({j₁ r.1}ᶜ : Set X₁) ∪
+      CartesianMonoidalCategory.snd X₁ X₂ ⁻¹' ({j₂ r.2}ᶜ : Set X₂) = {(j₁ r.1, j₂ r.2)}ᶜ :=
+    (Set.compl_singleton_prodMk_eq_union (j₁ r.1) (j₂ r.2)).symm
   have hf' : f.hom ⁻¹' {f.hom (j₁ r.1, j₂ r.2)} ⊆ {(j₁ r.1, j₂ r.2)} := fun z hz ↦
     not_not.1 fun hzr ↦ h (hS.symm ▸ hzr) hz
   have hloc : IsIso (localHomologyMap (ModuleCat.of k k) f.hom hf' n) :=

@@ -48,6 +48,8 @@ Thom classes of `E₁` and `E₂` when `Subsingleton Kˣ`
 
 ## Main results
 
+* `TauCeti.thomPairCup_precomp`: compatibility of `thomPairCup` with change of chain
+  coefficients.
 * `TauCeti.singularCohomologyMap_fiberThomPairMap_thomPairCup`: the restriction of the product to a
   fibre is `TauCeti.complSingletonPairCross`.
 * `TauCeti.eulerClass_thomPairCup`: the Euler class of the product is the cup product of the
@@ -162,6 +164,22 @@ theorem thomPairCup_def (u : T ⟶ R ⊗ S) (μ : M ⊗ N ⟶ L) (p q n : ℕ) (
         (totalSpaceProdSnd F₁ E₁ F₂ E₂) (isOpen_zeroSectionCompl F₁ E₁)
         (isOpen_zeroSectionCompl F₂ E₂) (zeroSectionCompl_prod_subset F₁ E₁ F₂ E₂) p q n h :=
   (rfl)
+
+open AlgebraicTopology in
+variable (F₁ E₁ F₂ E₂) in
+/-- **Compatibility of `thomPairCup` with change of chain coefficients**: for `g : T' ⟶ T` and
+`u : T ⟶ R ⊗ S`, the product of Thom pair classes along `g ≫ u` is the product along `u`
+followed by the chain-coefficient change induced by `g`. -/
+theorem thomPairCup_precomp {T' : C} (g : T' ⟶ T) (u : T ⟶ R ⊗ S) (μ : M ⊗ N ⟶ L)
+    (p q n : ℕ) (h : p + q = n) (a : (thomPair F₁ E₁).singularCohomology R k M p)
+    (a' : (thomPair F₂ E₂).singularCohomology S k N q) :
+    thomPairCup k F₁ E₁ F₂ E₂ (g ≫ u) μ p q n h a a' =
+      (thomPair (F₁ × F₂) (E₁ ×ᵇ E₂)).singularCohomologyChainCoefficientMap k L g n
+        (thomPairCup k F₁ E₁ F₂ E₂ u μ p q n h a a') := by
+  rw [thomPairCup_def, thomPairCup_def]
+  exact TopCat.singularRelativeCupPullback_precomp k g u μ (totalSpaceProdFst F₁ E₁ F₂ E₂)
+    (totalSpaceProdSnd F₁ E₁ F₂ E₂) (isOpen_zeroSectionCompl F₁ E₁)
+    (isOpen_zeroSectionCompl F₂ E₂) (zeroSectionCompl_prod_subset F₁ E₁ F₂ E₂) p q n h a a'
 
 /-- **The product of Thom pair classes on a fibre.** Restricted to the fibre pair over `b`, the
 product of `a` and `a'` is the product `complSingletonPairCross` of the restrictions of `a` and `a'`

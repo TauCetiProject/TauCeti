@@ -16,24 +16,33 @@ import TauCeti.Algebra.Module.Equiv.SpanSingleton
 /-!
 # The local homology cross product and cross products with a local generator
 
-For `x₁ : V₁` and `x₂ : V₂`, pushing `TopCat.singularRelativeHomologyCross` forward along
+For `x₁ : V₁` and `x₂ : V₂`, pushing `TopCat.singularHomologyCrossPair` forward along
 `v : R ⊗ S ⟶ T` and `(Set.compl_singleton_prodMk_eq_union x₁ x₂).superset` defines
 `TauCeti.complSingletonPairHomologyCross`:
 `Hₚ(V₁, V₁ ∖ {x₁}; R) ⊗ H_q(V₂, V₂ ∖ {x₂}; S) ⟶ Hₙ(V₁ × V₂, (V₁ × V₂) ∖ {(x₁, x₂)}; T)`
 (`p + q = n`), paired via `TopPair.singularKronecker` with `TauCeti.complSingletonPairCross` in
-`TauCeti.AlgebraicTopology.Cohomology.Local.Cross`: when `{x₁}ᶜ` and `{x₂}ᶜ` are open (in
-particular in `T₁` spaces) and `v ≫ u = φ ⊗ₘ ψ`, the Kronecker pairing is multiplicative
-(`TauCeti.complSingletonPairHomologyCross_comp_singularKronecker_complSingletonPairCross`).
-Kronecker evaluation on `TauCeti.complSingletonPairHomologyCross` proves generator preservation and
-reflection for local cohomology cross products over arbitrary commutative rings without flatness or
-Künneth hypotheses.
+`TauCeti.AlgebraicTopology.Cohomology.Local.Cross` (via
+`TauCeti.AlgebraicTopology.Cohomology.CrossProduct.Relative`). The Kronecker multiplicativity
+formula
+(`TauCeti.complSingletonPairHomologyCross_comp_singularKronecker_complSingletonPairCross`) needs
+only the minimal algebraic hypotheses: `w`-indexed discrete and `WalkingParallelPair` colimit
+preservation for `tensorLeft`/`tensorRight`, open complements `{x₁}ᶜ` and `{x₂}ᶜ`, and
+`v ≫ u = φ ⊗ₘ ψ`, over arbitrary commutative rings without flatness or Künneth hypotheses. By
+contrast, the generator preservation and reflection theorems in
+`TauCeti.AlgebraicTopology.Cohomology.Local.Cross` — notably
+`span_singleton_complSingletonPairCross_eq_top_iff_of_linearEquiv_of_openPartialHomeomorph_of_isIso`
+— and `TauCeti.Topology.VectorBundle.Thom.Prod`
+(`TauCeti.isThomClass_thomPairCup_iff_of_linearEquiv_of_isIso`) additionally assume `T₁` ambient
+spaces, local `OpenPartialHomeomorph` charts into finite-dimensional real normed spaces `Eᵢ`,
+matching degrees `Module.finrank ℝ Eᵢ`, rank-one coefficient equivalences `Rᵢ, Mᵢ ≃ₗ[k] k`, and
+isomorphism pairings `u, μ`.
 
 Every `complSingletonPairHomologyCross` declaration assumes discrete colimit preservation for
 `tensorLeft`/`tensorRight`. For `WalkingParallelPair` colimit preservation,
 `TauCeti.complSingletonPairHomologyCross` assumes it for `tensorLeft` of `Hₚ(V₁, {x₁}ᶜ; R)` and
-`tensorRight` of `Z_q(V₂, {x₂}ᶜ; S)` and `C_{q+1}(V₂, {x₂}ᶜ; S)`, while the two naturality
-theorems also assume the corresponding instances for the target pairs `(W₁, {y₁}ᶜ)` and
-`(W₂, {y₂}ᶜ)` (or `(W₁, {0}ᶜ)` and `(W₂, {0}ᶜ)`).
+`tensorRight` of `Z_q(V₂, {x₂}ᶜ; S)` and `C_{q+1}(V₂, {x₂}ᶜ; S)`, while the spatial and coefficient
+naturality theorems also assume the corresponding instances for the target pairs or target
+coefficients.
 
 Separately, let `x` be a point of a `T₁` space `M` in the source of an open partial homeomorphism
 to a real normed space `E` of finite dimension `r`, and let `k` be a commutative ring. The local
@@ -57,6 +66,8 @@ is the Thom isomorphism of a product bundle with fibre `E`.
   of singletons.
 * `TauCeti.complSingletonPairHomologyCross_naturality`: naturality in continuous maps preserving
   singleton complements.
+* `TauCeti.complSingletonPairHomologyCross_coefficient_naturality`: naturality in coefficient
+  morphisms `(φ ⊗ₘ ψ) ≫ v' = v ≫ χ`.
 * `singularHomologyMap_complZeroPairIso_hom_tensorHom_complSingletonPairHomologyCross` (in
   `ContinuousLinearEquiv`): naturality at the origin under products of continuous linear
   equivalences.
@@ -115,7 +126,7 @@ def complSingletonPairHomologyCross :
       (TopPair.ofSubset (X := TopCat.of V₂) ({x₂}ᶜ : Set V₂)).singularHomology S q ⟶
         (TopPair.ofSubset (X := TopCat.of (V₁ × V₂))
           ({(x₁, x₂)}ᶜ : Set (V₁ × V₂))).singularHomology T n :=
-  TopCat.singularRelativeHomologyCross (TopCat.of V₁) (TopCat.of V₂) R S
+  TopCat.singularHomologyCrossPair (TopCat.of V₁) (TopCat.of V₂) R S
       ({x₁}ᶜ : Set (TopCat.of V₁)) ({x₂}ᶜ : Set (TopCat.of V₂)) p q n h ≫
     (TopPair.ofSubset (fst (TopCat.of V₁) (TopCat.of V₂) ⁻¹' ({x₁}ᶜ : Set V₁) ∪
       snd (TopCat.of V₁) (TopCat.of V₂) ⁻¹' ({x₂}ᶜ : Set V₂))).singularHomologyCoefficientMap
@@ -128,7 +139,7 @@ def complSingletonPairHomologyCross :
 /-- Definitional unfolding of `TauCeti.complSingletonPairHomologyCross`. -/
 theorem complSingletonPairHomologyCross_def :
     complSingletonPairHomologyCross x₁ x₂ v p q n h =
-      TopCat.singularRelativeHomologyCross (TopCat.of V₁) (TopCat.of V₂) R S
+      TopCat.singularHomologyCrossPair (TopCat.of V₁) (TopCat.of V₂) R S
           ({x₁}ᶜ : Set (TopCat.of V₁)) ({x₂}ᶜ : Set (TopCat.of V₂)) p q n h ≫
         (TopPair.ofSubset (fst (TopCat.of V₁) (TopCat.of V₂) ⁻¹' ({x₁}ᶜ : Set V₁) ∪
           snd (TopCat.of V₁) (TopCat.of V₂) ⁻¹' ({x₂}ᶜ : Set V₂))).singularHomologyCoefficientMap
@@ -187,13 +198,59 @@ theorem complSingletonPairHomologyCross_naturality
       TopPair.singularHomologyMap idV T n ≫ TopPair.singularHomologyMap (TopPair.ofSubsetMap
         (g₁ ⊗ₘ g₂) (TopCat.mapsTo_tensorHom_compl_singleton g₁ g₂ hg₁ hg₂)) T n := by
     rw [← TopPair.singularHomologyMap_comp, hpair, TopPair.singularHomologyMap_comp]
-  exact (TopCat.singularRelativeHomologyCross_naturality_assoc g₁ g₂ hg₁ hg₂ R S p q n h
+  exact (TopCat.singularHomologyCrossPair_naturality_assoc g₁ g₂ hg₁ hg₂ R S p q n h
     ((TopPair.ofSubset (fst (TopCat.of W₁) (TopCat.of W₂) ⁻¹' ({y₁}ᶜ : Set W₁) ∪
         snd (TopCat.of W₁) (TopCat.of W₂) ⁻¹' ({y₂}ᶜ : Set W₂))).singularHomologyCoefficientMap
         v n ≫ TopPair.singularHomologyMap idW T n)).trans <|
     (whisker_eq _ ((Category.assoc _ _ _).symm.trans
       ((eq_whisker (TopPair.singularHomologyCoefficientMap_naturality uPair v n) _).trans
       ((Category.assoc _ _ _).trans (whisker_eq _ hmap))))).trans
+      ((Category.assoc _ _ _).trans (whisker_eq _ (Category.assoc _ _ _))).symm
+
+/-- **Naturality of `complSingletonPairHomologyCross` in coefficients**: when
+`(φ ⊗ₘ ψ) ≫ v' = v ≫ χ`, changing coefficients along `φ`, `ψ`, `χ` commutes with
+`complSingletonPairHomologyCross`. -/
+@[reassoc]
+theorem complSingletonPairHomologyCross_coefficient_naturality
+    {V₁ V₂ : Type w} [TopologicalSpace V₁] [TopologicalSpace V₂] (x₁ : V₁) (x₂ : V₂)
+    {R' S' T' : C} (φ : R ⟶ R') (ψ : S ⟶ S') (χ : T ⟶ T')
+    {v : R ⊗ S ⟶ T} {v' : R' ⊗ S' ⟶ T'} (hv : (φ ⊗ₘ ψ) ≫ v' = v ≫ χ) (p q n : ℕ) (h : p + q = n)
+    [PreservesColimitsOfShape WalkingParallelPair (tensorLeft
+      (((TopPair.ofSubset ({x₁}ᶜ : Set (TopCat.of V₁))).singularChainComplex R).homology p))]
+    [PreservesColimitsOfShape WalkingParallelPair (tensorRight
+      (((TopPair.ofSubset ({x₂}ᶜ : Set (TopCat.of V₂))).singularChainComplex S).cycles q))]
+    [PreservesColimitsOfShape WalkingParallelPair (tensorRight
+      (((TopPair.ofSubset ({x₂}ᶜ : Set (TopCat.of V₂))).singularChainComplex S).X
+        ((ComplexShape.down ℕ).prev q)))]
+    [PreservesColimitsOfShape WalkingParallelPair (tensorLeft
+      (((TopPair.ofSubset ({x₁}ᶜ : Set (TopCat.of V₁))).singularChainComplex R').homology p))]
+    [PreservesColimitsOfShape WalkingParallelPair (tensorRight
+      (((TopPair.ofSubset ({x₂}ᶜ : Set (TopCat.of V₂))).singularChainComplex S').cycles q))]
+    [PreservesColimitsOfShape WalkingParallelPair (tensorRight
+      (((TopPair.ofSubset ({x₂}ᶜ : Set (TopCat.of V₂))).singularChainComplex S').X
+        ((ComplexShape.down ℕ).prev q)))] :
+    ((TopPair.ofSubset (X := TopCat.of V₁) ({x₁}ᶜ : Set V₁)).singularHomologyCoefficientMap φ p ⊗ₘ
+        (TopPair.ofSubset (X := TopCat.of V₂)
+          ({x₂}ᶜ : Set V₂)).singularHomologyCoefficientMap ψ q) ≫
+      complSingletonPairHomologyCross x₁ x₂ v' p q n h =
+    complSingletonPairHomologyCross x₁ x₂ v p q n h ≫
+      (TopPair.ofSubset (X := TopCat.of (V₁ × V₂))
+        ({(x₁, x₂)}ᶜ : Set (V₁ × V₂))).singularHomologyCoefficientMap χ n := by
+  let P := TopPair.ofSubset (fst (TopCat.of V₁) (TopCat.of V₂) ⁻¹' ({x₁}ᶜ : Set V₁) ∪
+    snd (TopCat.of V₁) (TopCat.of V₂) ⁻¹' ({x₂}ᶜ : Set V₂))
+  let idV := TopPair.ofSubsetMap (B := fst (TopCat.of V₁) (TopCat.of V₂) ⁻¹' ({x₁}ᶜ : Set V₁) ∪
+      snd (TopCat.of V₁) (TopCat.of V₂) ⁻¹' ({x₂}ᶜ : Set V₂)) (B' := ({(x₁, x₂)}ᶜ : Set _))
+    (𝟙 (TopCat.of V₁ ⊗ TopCat.of V₂)) (Set.compl_singleton_prodMk_eq_union x₁ x₂).superset
+  have hcoef : P.singularHomologyCoefficientMap (φ ⊗ₘ ψ) n ≫ P.singularHomologyCoefficientMap v' n =
+      P.singularHomologyCoefficientMap v n ≫ P.singularHomologyCoefficientMap χ n := by
+    rw [← P.singularHomologyCoefficientMap_comp, ← P.singularHomologyCoefficientMap_comp, hv]
+  exact (TopCat.singularHomologyCrossPair_coefficient_naturality_assoc (TopCat.of V₁) (TopCat.of V₂)
+    ({x₁}ᶜ : Set (TopCat.of V₁)) ({x₂}ᶜ : Set (TopCat.of V₂)) φ ψ p q n h
+    (P.singularHomologyCoefficientMap v' n ≫ TopPair.singularHomologyMap idV T' n)).trans <|
+    (whisker_eq _ ((Category.assoc _ _ _).symm.trans <|
+      (eq_whisker hcoef _).trans <|
+      (Category.assoc _ _ _).trans <|
+      (whisker_eq _ (TopPair.singularHomologyCoefficientMap_naturality idV χ n).symm))).trans
       ((Category.assoc _ _ _).trans (whisker_eq _ (Category.assoc _ _ _))).symm
 
 end TauCeti

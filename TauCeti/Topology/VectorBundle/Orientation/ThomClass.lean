@@ -501,13 +501,13 @@ variable (o : VectorBundleOrientation F E ι) (hι : Fintype.card ι = finrank �
   (g : (TopPair.ofSubset (X := TopCat.of F) ({0}ᶜ : Set F)).singularCohomology R' K M'
     (finrank ℝ F))
 
-/-- **The Thom class of an oriented vector bundle**, normalized by an
-orientation `ω` of the model fibre `F` and a class `g ∈ Hʳ(F, F ∖ {0}; R, M)`: the unique class of
-`Hʳ(E, E₀; R, M)` whose restriction to the fibre pair over a point `b` of the base set of a linear
-trivialization `e` is the pull-back of `g` along `e` if `e` reads `o b` as `ω`, and of `-g` if `e`
-reads `o b` as `-ω`
+/-- **The `g`-normalized class of the Thom pair of an oriented vector bundle**, normalized by an
+orientation `ω` of the model fibre `F` and a class `g ∈ Hʳ(F, F ∖ {0}; R', M')`: the unique class
+of `Hʳ(E, E₀; R', M')` whose restriction to the fibre pair over a point `b` of the base set of a
+linear trivialization `e` is the pull-back of `g` along `e` if `e` reads `o b` as `ω`, and of `-g`
+if `e` reads `o b` as `-ω`
 (`TauCeti.VectorBundleOrientation.existsUnique_singularCohomology_thomPair_fiber`). When
-`g` generates `Hʳ(F, F ∖ {0}; R, M)` it is a Thom class
+`g` generates `Hʳ(F, F ∖ {0}; R', M')` it is a Thom class
 (`TauCeti.VectorBundleOrientation.isThomClass_thomClassOfModel`). -/
 def thomClassOfModel : (thomPair F E).singularCohomology R' K M' (finrank ℝ F) :=
   (existsUnique_singularCohomology_thomPair_fiber hι o ω g).exists.choose
@@ -515,8 +515,8 @@ def thomClassOfModel : (thomPair F E).singularCohomology R' K M' (finrank ℝ F)
 variable {hι ω g}
 
 /-- Over a point where a linear trivialization `e` reads the orientation as `ω`, the restriction
-of the Thom class `thomClassOfModel o hι ω g` to the fibre pair is the pull-back of `g` along
-  `e`. -/
+of the normalized class `thomClassOfModel o hι ω g` to the fibre pair is the pull-back of `g`
+along `e`. -/
 theorem singularCohomologyMap_fiberThomPairMap_thomClassOfModel_of_mapOrientation_eq
     (e : Trivialization F (π F E)) [e.IsLinear ℝ] {b : B} (hb : b ∈ e.baseSet)
     (h : e.mapOrientation ι hb (o b) = ω) :
@@ -525,8 +525,8 @@ theorem singularCohomologyMap_fiberThomPairMap_thomClassOfModel_of_mapOrientatio
   (existsUnique_singularCohomology_thomPair_fiber hι o ω g).exists.choose_spec.1 e b hb h
 
 /-- Over a point where a linear trivialization `e` reads the orientation as `-ω`, the restriction
-of the Thom class `thomClassOfModel o hι ω g` to the fibre pair is the pull-back of `-g` along
-  `e`. -/
+of the normalized class `thomClassOfModel o hι ω g` to the fibre pair is the pull-back of `-g`
+along `e`. -/
 theorem singularCohomologyMap_fiberThomPairMap_thomClassOfModel_of_mapOrientation_eq_neg
     (e : Trivialization F (π F E)) [e.IsLinear ℝ] {b : B} (hb : b ∈ e.baseSet)
     (h : e.mapOrientation ι hb (o b) = -ω) :
@@ -534,8 +534,8 @@ theorem singularCohomologyMap_fiberThomPairMap_thomClassOfModel_of_mapOrientatio
       -TopPair.singularCohomologyMap (e.continuousLinearEquivAt ℝ b hb).complZeroPairIso.hom _ g :=
   (existsUnique_singularCohomology_thomPair_fiber hι o ω g).exists.choose_spec.2 e b hb h
 
-/-- A class of `Hʳ(E, E₀; R, M)` whose fibre restrictions are those prescribed by `o`, `ω` and `g`
-is the Thom class `thomClassOfModel o hι ω g`. -/
+/-- A class of `Hʳ(E, E₀; R', M')` whose fibre restrictions are those prescribed by `o`, `ω` and
+`g` is the normalized class `thomClassOfModel o hι ω g`. -/
 theorem eq_thomClassOfModel_of_forall {u : (thomPair F E).singularCohomology R' K M' (finrank ℝ F)}
     (hu : ∀ (e : Trivialization F (π F E)) [e.IsLinear ℝ] (b : B) (hb : b ∈ e.baseSet),
       (e.mapOrientation ι hb (o b) = ω →
@@ -551,7 +551,7 @@ theorem eq_thomClassOfModel_of_forall {u : (thomPair F E).singularCohomology R' 
     ⟨fun e _ b hb h ↦ (hu e b hb).1 h, fun e _ b hb h ↦ (hu e b hb).2 h⟩
     (existsUnique_singularCohomology_thomPair_fiber hι o ω g).exists.choose_spec
 
-/-- **Reversing the orientation negates the Thom class** `thomClassOfModel o hι ω g`. -/
+/-- **Reversing the orientation negates the normalized class** `thomClassOfModel o hι ω g`. -/
 @[simp]
 theorem thomClassOfModel_neg : (-o).thomClassOfModel hι ω g = -o.thomClassOfModel hι ω g := by
   refine (eq_thomClassOfModel_of_forall (-o) fun e _ b hb ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩).symm <;>
@@ -565,8 +565,8 @@ theorem thomClassOfModel_neg : (-o).thomClassOfModel hι ω g = -o.thomClassOfMo
 
 end ThomClass
 
-/-- To identify a class with the Thom class `thomClassOfModel o hι ω g`, it suffices to read its
-restriction to the fibre over each point in one linear trivialization at that point: as the
+/-- To identify a class with the normalized class `thomClassOfModel o hι ω g`, it suffices to read
+its restriction to the fibre over each point in one linear trivialization at that point: as the
 pull-back of `g` if the trivialization reads the orientation as `ω`, and of `-g` if it reads it as
 `-ω`. -/
 theorem eq_thomClassOfModel_of_forall_exists (o : VectorBundleOrientation F E ι)
@@ -591,9 +591,9 @@ theorem eq_thomClassOfModel_of_forall_exists (o : VectorBundleOrientation F E ι
     exact (e.singularCohomologyMap_complZeroPairIso_hom_eq_of_mapOrientation_eq_or_eq_neg e' hb hb'
       hι hg' (Or.inr ⟨h, rfl⟩)).symm
 
-/-- On the fibre over a point `b` of the base set of a linear trivialization `e`, the Thom class
-`thomClassOfModel o hι ω g` is the pull-back along `e` of `g` or of `-g`, according as `e` reads
-the orientation as `ω` or as `-ω`. -/
+/-- On the fibre over a point `b` of the base set of a linear trivialization `e`, the normalized
+class `thomClassOfModel o hι ω g` is the pull-back along `e` of `g` or of `-g`, according as `e`
+reads the orientation as `ω` or as `-ω`. -/
 theorem exists_singularCohomologyMap_fiberThomPairMap_thomClassOfModel
     (o : VectorBundleOrientation F E ι) (hι : Fintype.card ι = finrank ℝ F)
     (ω : Orientation ℝ F ι)
@@ -614,7 +614,7 @@ theorem exists_singularCohomologyMap_fiberThomPairMap_thomClassOfModel
       (o.singularCohomologyMap_fiberThomPairMap_thomClassOfModel_of_mapOrientation_eq_neg e hb
         h).trans (map_neg _ _).symm⟩
 
-/-- **The Thom class of an oriented bundle normalized by a generator is a Thom class**: if `g`
+/-- **The normalized class of an oriented bundle built from a generator is a Thom class**: if `g`
 generates `Hʳ(F, F ∖ {0}; R', M')`, then `thomClassOfModel o hι ω g` restricts to a generator of
 `Hʳ(E_b, E_b ∖ {0}; R', M')` on every fibre. -/
 theorem isThomClass_thomClassOfModel (o : VectorBundleOrientation F E ι)

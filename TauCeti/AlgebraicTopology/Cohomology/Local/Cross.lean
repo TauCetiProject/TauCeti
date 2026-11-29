@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Equiv.SpanSingleton
-public import TauCeti.AlgebraicTopology.Cohomology.Cup.Kronecker
+public import TauCeti.AlgebraicTopology.Cohomology.CrossProduct.Relative
 public import TauCeti.AlgebraicTopology.Cohomology.Local.Basic
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cross
 
@@ -22,10 +22,11 @@ projections:
 `Hᵖ(V₁, V₁ ∖ {x₁}) × H^q(V₂, V₂ ∖ {x₂}) ⟶ Hᵖ⁺^q(V₁ × V₂, (V₁ × V₂) ∖ {(x₁, x₂)})`
 
 (`TauCeti.complSingletonPairCross`). It is natural in singleton-complement maps
-(`TauCeti.complSingletonPairCross_naturality`) and continuous linear equivalences at `0`
+(`TauCeti.complSingletonPairCross_naturality`), continuous linear equivalences at `0`
 (`ContinuousLinearEquiv.complSingletonPairCross_singularCohomologyMap_complZeroPairIso_hom`), and
-when `v ≫ u = φ ⊗ₘ ψ` (`v : R' ⊗ S' ⟶ T`, `u : T ⟶ R ⊗ S`, `φ : R' ⟶ R`, `ψ : S' ⟶ S`) it pairs
-multiplicatively with `TauCeti.complSingletonPairHomologyCross`
+chain-coefficient change (`TauCeti.complSingletonPairCross_precomp`), and when `v ≫ u = φ ⊗ₘ ψ`
+(`v : R' ⊗ S' ⟶ T`, `u : T ⟶ R ⊗ S`, `φ : R' ⟶ R`, `ψ : S' ⟶ S`) it pairs multiplicatively
+with `TauCeti.complSingletonPairHomologyCross`
 (`TauCeti.complSingletonPairHomologyCross_comp_singularKronecker_complSingletonPairCross`). For
 open partial homeomorphisms `φ₁ : OpenPartialHomeomorph V₁ E₁` and
 `φ₂ : OpenPartialHomeomorph V₂ E₂` from `T₁` spaces `V₁`, `V₂` into finite-dimensional real normed
@@ -41,8 +42,9 @@ spaces `E₁`, `E₂`, at chart points `xᵢ ∈ φᵢ.source` with `R₁, R₂,
 ## Main results
 
 * `TauCeti.complSingletonPairCross_naturality`,
-  `ContinuousLinearEquiv.complSingletonPairCross_singularCohomologyMap_complZeroPairIso_hom`:
-  naturality.
+  `ContinuousLinearEquiv.complSingletonPairCross_singularCohomologyMap_complZeroPairIso_hom`,
+  `TauCeti.complSingletonPairCross_precomp`: naturality and compatibility with change of chain
+  coefficients.
 * `TauCeti.complSingletonPairHomologyCross_comp_singularKronecker_complSingletonPairCross`:
   Kronecker multiplicativity when `v ≫ u = φ ⊗ₘ ψ`.
 * Generator preservation and reflection:
@@ -130,6 +132,26 @@ theorem complSingletonPairCross_naturality {V₁ V₂ W₁ W₂ : Type w}
     (Set.compl_singleton_prodMk_eq_union x₁ x₂).subset
     (Set.compl_singleton_prodMk_eq_union y₁ y₂).subset p q n h a₁ a₂
 
+open AlgebraicTopology in
+/-- **Compatibility of `complSingletonPairCross` with change of chain coefficients**: for
+`g : T' ⟶ T` and `u : T ⟶ R ⊗ S`, the local cross product along `g ≫ u` is the product along
+`u` followed by the chain-coefficient change induced by `g`. -/
+theorem complSingletonPairCross_precomp {V₁ V₂ : Type w} [TopologicalSpace V₁]
+    [TopologicalSpace V₂] (x₁ : V₁) (x₂ : V₂) {T' : C} (g : T' ⟶ T) (u : T ⟶ R ⊗ S)
+    (μ : M ⊗ N ⟶ L) (p q n : ℕ) (h : p + q = n) (hx₁ : IsOpen ({x₁}ᶜ : Set V₁))
+    (hx₂ : IsOpen ({x₂}ᶜ : Set V₂))
+    (a₁ : (TopPair.ofSubset (X := TopCat.of V₁) ({x₁}ᶜ : Set V₁)).singularCohomology R k M p)
+    (a₂ : (TopPair.ofSubset (X := TopCat.of V₂) ({x₂}ᶜ : Set V₂)).singularCohomology S k N q) :
+    complSingletonPairCross k x₁ x₂ (g ≫ u) μ p q n h hx₁ hx₂ a₁ a₂ =
+      (TopPair.ofSubset (X := TopCat.of (V₁ × V₂))
+          ({(x₁, x₂)}ᶜ : Set (V₁ × V₂))).singularCohomologyChainCoefficientMap k L g n
+        (complSingletonPairCross k x₁ x₂ u μ p q n h hx₁ hx₂ a₁ a₂) := by
+  rw [complSingletonPairCross_def, complSingletonPairCross_def]
+  exact TopCat.singularRelativeCupPullback_precomp k g u μ
+    (TopCat.ofHom (ContinuousMap.fst : C(V₁ × V₂, V₁)))
+    (TopCat.ofHom (ContinuousMap.snd : C(V₁ × V₂, V₂))) hx₁ hx₂
+    (Set.compl_singleton_prodMk_eq_union x₁ x₂).subset p q n h a₁ a₂
+
 end ComplSingletonPairCross
 
 section ComplSingletonPairHomologyCross
@@ -163,7 +185,7 @@ private lemma complSingletonPairHomologyCross_comp_singularKronecker_complSingle
     (g₂ : (TopPair.ofSubset (X := TopCat.of V₂) ({x₂}ᶜ : Set V₂)).singularCohomology S k N q')
     {rhs : (TopPair.ofSubset ({x₁}ᶜ : Set (TopCat.of V₁))).singularHomology R' p ⊗
         (TopPair.ofSubset ({x₂}ᶜ : Set (TopCat.of V₂))).singularHomology S' q ⟶ L}
-    (hrhs : TopCat.singularRelativeHomologyCross (TopCat.of V₁) (TopCat.of V₂) R' S'
+    (hrhs : TopCat.singularHomologyCrossPair (TopCat.of V₁) (TopCat.of V₂) R' S'
           ({x₁}ᶜ : Set (TopCat.of V₁)) ({x₂}ᶜ : Set (TopCat.of V₂)) p q n h ≫
         (TopPair.ofSubset (fst (TopCat.of V₁) (TopCat.of V₂) ⁻¹' ({x₁}ᶜ : Set V₁) ∪
           snd (TopCat.of V₁) (TopCat.of V₂) ⁻¹'
@@ -220,7 +242,7 @@ theorem complSingletonPairHomologyCross_comp_singularKronecker_complSingletonPai
   refine complSingletonPairHomologyCross_comp_singularKronecker_complSingletonPairCross_eq
     k x₁ x₂ μ h h hx₁ hx₂ g₁ g₂ ?_
   rw [TopPair.singularHomologyCoefficientMap_def]
-  exact TopCat.singularRelativeHomologyCross_comp_singularKronecker_singularRelativeCupPullback
+  exact TopCat.singularHomologyCrossPair_comp_singularKronecker_singularRelativeCupPullback
     (TopCat.of V₁) (TopCat.of V₂) hx₁ hx₂
     (Set.compl_singleton_prodMk_eq_union x₁ x₂).subset
     (Set.compl_singleton_prodMk_eq_union x₁ x₂).superset hu μ p q n h g₁ g₂
@@ -252,7 +274,7 @@ theorem complSingletonPairHomologyCross_comp_singularKronecker_complSingletonPai
     k x₁ x₂ μ h h' hx₁ hx₂ g₁ g₂ ?_
   rw [TopPair.singularHomologyCoefficientMap_def]
   exact
-    TopCat.singularRelativeHomologyCross_comp_singularKronecker_singularRelativeCupPullback_of_ne
+    TopCat.singularHomologyCrossPair_comp_singularKronecker_singularRelativeCupPullback_of_ne
       (TopCat.of V₁) (TopCat.of V₂) hx₁ hx₂
       (Set.compl_singleton_prodMk_eq_union x₁ x₂).subset
       (Set.compl_singleton_prodMk_eq_union x₁ x₂).superset hu μ h h' hp g₁ g₂

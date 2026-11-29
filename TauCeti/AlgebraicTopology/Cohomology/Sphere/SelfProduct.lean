@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Basis.Fin
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import TauCeti.AlgebraicTopology.Cohomology.Cap.Kronecker
-public import TauCeti.AlgebraicTopology.Cohomology.CrossProduct
+public import TauCeti.AlgebraicTopology.Cohomology.CrossProduct.Basic
 public import TauCeti.AlgebraicTopology.Cohomology.Sphere.Basic
 
 /-!

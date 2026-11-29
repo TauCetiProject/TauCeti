@@ -151,8 +151,9 @@ private def tubeLocalPairMap (h : IsFramedTube f τ) (s : S) :
 private lemma isIso_singularHomologyMap_tubeLocalPairMap [T1Space M] (h : IsFramedTube f τ)
     (s : S) {A : Type*} [Category* A] [HasCoproducts.{w} A] [Abelian A] (N : A) (n : ℕ) :
     IsIso (TopPair.singularHomologyMap (tubeLocalPairMap h s) N n) := by
-  have hU := TopCat.preimage_fst_compl_union_preimage_snd_compl (X := TopCat.of V)
-    (Y := TopCat.of S) (0 : V) s
+  have hU : (fst (TopCat.of V) (TopCat.of S) ⁻¹' {(0 : V)}ᶜ ∪
+      snd (TopCat.of V) (TopCat.of S) ⁻¹' ({s}ᶜ : Set (TopCat.of S))) = {((0 : V), s)}ᶜ :=
+    (Set.compl_singleton_prodMk_eq_union (0 : V) s).symm
   -- Transport the excision isomorphism at `(0, s)` along the equality of subsets and along
   -- `h.tubeMap (0, s) = f s`.
   have key : ∀ (U : Set (TopCat.of V ⊗ TopCat.of S : TopCat)) (y : M), U = {((0 : V), s)}ᶜ →
@@ -215,14 +216,11 @@ private lemma bijective_localHomology [T1Space S] [T1Space M] (h : IsFramedTube 
     {r : ℕ} (hr : finrank ℝ V = r)
     {o : (TopPair.ofSubset (X := TopCat.of V) {(0 : V)}ᶜ).singularHomology
       (C := ModuleCat.{w} k) (𝟙_ _) r} (ho : Submodule.span k {o} = ⊤) (q n : ℕ) (hn : r + q = n) :
-    Function.Bijective ((HomologicalComplex.homologyCross
-          ((TopPair.ofSubset (X := TopCat.of V) {(0 : V)}ᶜ).singularChainComplex
-            (𝟙_ (ModuleCat.{w} k)))
-          ((TopPair.ofSubset ({s}ᶜ : Set (TopCat.of S))).singularChainComplex L) r q n hn ≫
-        HomologicalComplex.homologyMap (TopCat.shufflePair (TopCat.of V) (TopCat.of S) {(0 : V)}ᶜ
-          {s}ᶜ (𝟙_ (ModuleCat.{w} k)) L) n ≫
+    Function.Bijective ((TopCat.singularHomologyCrossPair (TopCat.of V) (TopCat.of S)
+          (𝟙_ (ModuleCat.{w} k)) L {(0 : V)}ᶜ ({s}ᶜ : Set (TopCat.of S)) r q n hn ≫
         TopPair.singularHomologyMap (tubeLocalPairMap h s) (𝟙_ (ModuleCat.{w} k) ⊗ L) n).hom ∘ₗ
       TensorProduct.mk k _ _ o) := by
+  rw [TopCat.singularHomologyCrossPair_def, Category.assoc]
   have := TopCat.quasiIso_shufflePair_of_isOpen (TopCat.of V) (TopCat.of S)
     (A := {(0 : V)}ᶜ) (B := ({s}ᶜ : Set (TopCat.of S))) (𝟙_ (ModuleCat.{w} k)) L
     isClosed_singleton.isOpen_compl isClosed_singleton.isOpen_compl
@@ -252,12 +250,8 @@ private lemma singularHomologyToLocalHomology_eq_tubeLocalPairMap
         (TopCat.singularHomologyCrossRel (TopCat.of V) (TopCat.of S) {(0 : V)}ᶜ
           (𝟙_ (ModuleCat.{w} k)) L r q n hn (o ⊗ₜ x))) (s : S) :
     singularHomologyToLocalHomology (𝟙_ (ModuleCat.{w} k) ⊗ L) (f s) n z =
-      (HomologicalComplex.homologyCross
-          ((TopPair.ofSubset (X := TopCat.of V) {(0 : V)}ᶜ).singularChainComplex
-            (𝟙_ (ModuleCat.{w} k)))
-          ((TopPair.ofSubset ({s}ᶜ : Set (TopCat.of S))).singularChainComplex L) r q n hn ≫
-        HomologicalComplex.homologyMap (TopCat.shufflePair (TopCat.of V) (TopCat.of S) {(0 : V)}ᶜ
-          {s}ᶜ (𝟙_ (ModuleCat.{w} k)) L) n ≫
+      (TopCat.singularHomologyCrossPair (TopCat.of V) (TopCat.of S) (𝟙_ (ModuleCat.{w} k)) L
+          {(0 : V)}ᶜ ({s}ᶜ : Set (TopCat.of S)) r q n hn ≫
         TopPair.singularHomologyMap (tubeLocalPairMap h s) (𝟙_ (ModuleCat.{w} k) ⊗ L) n).hom
         (o ⊗ₜ singularHomologyToLocalHomology L s q x) := by
   have hmap : h.tubePairMap ≫ TopPair.ofSubsetMap (𝟙 (TopCat.of M))
@@ -398,15 +392,12 @@ private lemma localCross_tmul_eq_neg_one_pow_smul (h : IsFramedTube f τ) (s : S
       (C := ModuleCat.{w} k) L q) :
     (h.localCross L s q r n (by omega)).hom (x ⊗ₜ o) =
       ((-1 : ℤ) ^ (q * r)) •
-        (HomologicalComplex.homologyCross
-            ((TopPair.ofSubset (X := TopCat.of V) {(0 : V)}ᶜ).singularChainComplex
-              (𝟙_ (ModuleCat.{w} k)))
-            ((TopPair.ofSubset ({s}ᶜ : Set (TopCat.of S))).singularChainComplex L) r q n hn ≫
-          HomologicalComplex.homologyMap (TopCat.shufflePair (TopCat.of V) (TopCat.of S)
-            {(0 : V)}ᶜ {s}ᶜ (𝟙_ (ModuleCat.{w} k)) L) n ≫
+        (TopCat.singularHomologyCrossPair (TopCat.of V) (TopCat.of S) (𝟙_ (ModuleCat.{w} k)) L
+            {(0 : V)}ᶜ ({s}ᶜ : Set (TopCat.of S)) r q n hn ≫
           TopPair.singularHomologyMap (tubeLocalPairMap h s) (𝟙_ (ModuleCat.{w} k) ⊗ L) n).hom
           (o ⊗ₜ x) := by
-  rw [localCross_def, localPairMap, TopPair.singularHomologyMap_comp,
+  rw [localCross_def, ← Category.assoc (HomologicalComplex.homologyCross _ _ _ _ _ _),
+    ← TopCat.singularHomologyCrossPair_def, localPairMap, TopPair.singularHomologyMap_comp,
     TopCat.homologyCross_comp_homologyMap_shufflePair_comp_braiding_assoc]
   simp
 

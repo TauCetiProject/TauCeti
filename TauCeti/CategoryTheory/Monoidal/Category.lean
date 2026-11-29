@@ -45,8 +45,10 @@ lemma tensorHom_comp_tensorHom_eq {X₁ Y₁ Z₁ W₁ X₂ Y₂ Z₂ W₂ : C}
   rw [tensorHom_comp_tensorHom, tensorHom_comp_tensorHom, h₁, h₂]
 
 /-- Transporting a commuting square `(a₁ ⊗ₘ a₂) ≫ b' = b ≫ a₀` across quotient projections:
-if `p₁ ⊗ₘ p₂` is an epimorphism and `r`, `r'` intertwine `p₁ ⊗ₘ p₂`, `p₁' ⊗ₘ p₂'` with `b`, `b'`
-through `q₀`, `q₀'`, then `(q₁ ⊗ₘ q₂) ≫ r' = r ≫ q₃`. -/
+if `p₁ ⊗ₘ p₂` is an epimorphism, the vertical maps commute with the quotient projections via
+`p₁ ≫ q₁ = a₁ ≫ p₁'`, `p₂ ≫ q₂ = a₂ ≫ p₂'`, and `a₀ ≫ q₀' = q₀ ≫ q₃`, and `r`, `r'` intertwine
+`p₁ ⊗ₘ p₂`, `p₁' ⊗ₘ p₂'` with `b`, `b'` through `q₀`, `q₀'`
+(`(p₁ ⊗ₘ p₂) ≫ r = b ≫ q₀` and `(p₁' ⊗ₘ p₂') ≫ r' = b' ≫ q₀'`), then `(q₁ ⊗ₘ q₂) ≫ r' = r ≫ q₃`. -/
 lemma tensorHom_comp_eq_of_epi_tensorHom
     {X₁ X₂ Y₁ Y₂ X₁' X₂' Y₁' Y₂' Z Z' W W' : C}
     {p₁ : X₁ ⟶ Y₁} {p₂ : X₂ ⟶ Y₂} [Epi (p₁ ⊗ₘ p₂)]
@@ -68,8 +70,11 @@ lemma tensorHom_comp_eq_of_epi_tensorHom
     _ = (p₁ ⊗ₘ p₂) ≫ r ≫ q₃ := by rw [← hr, Category.assoc]
 
 /-- Transporting a commuting square `a₀ ≫ b' = b ≫ (a₁ ⊗ₘ a₂)` across quotient projections:
-if `p₀` is an epimorphism and `r`, `r'` intertwine `p₀`, `p₀'` with `b`, `b'` through
-`p₁ ⊗ₘ p₂`, `p₁' ⊗ₘ p₂'`, then `q₀ ≫ r' = r ≫ (q₁ ⊗ₘ q₂)`. -/
+if `p₀` is an epimorphism, the vertical maps commute with the quotient projections via
+`p₀ ≫ q₀ = a₀ ≫ p₀'`, `a₁ ≫ p₁' = p₁ ≫ q₁`, and `a₂ ≫ p₂' = p₂ ≫ q₂`, and `r`, `r'` intertwine
+`p₀`, `p₀'` with `b`, `b'` through `p₁ ⊗ₘ p₂`, `p₁' ⊗ₘ p₂'`
+(`p₀ ≫ r = b ≫ (p₁ ⊗ₘ p₂)` and `p₀' ≫ r' = b' ≫ (p₁' ⊗ₘ p₂')`), then
+`q₀ ≫ r' = r ≫ (q₁ ⊗ₘ q₂)`. -/
 lemma comp_tensorHom_eq_of_epi
     {W W' Z Z' X₁ X₂ Y₁ Y₂ X₁' X₂' Y₁' Y₂' : C}
     {p₀ : Z ⟶ W} [Epi p₀] {p₀' : Z' ⟶ W'} {q₀ : W ⟶ W'} {a₀ : Z ⟶ Z'}

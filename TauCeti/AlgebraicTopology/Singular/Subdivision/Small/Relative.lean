@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Singular.Relative
 public import TauCeti.AlgebraicTopology.Singular.Subdivision.Small.Equiv
 import TauCeti.Data.Set.Lattice
 import TauCeti.Topology.Category.TopCat.Subspace
+import TauCeti.Topology.Sets.FinTwo
 
 /-!
 # The relative small-chain theorem
@@ -183,22 +184,15 @@ lemma smallSingularSubcomplexToIUnion_comp :
     rw [IsIso.inv_comp_eq, SSet.Subcomplex.toRange_ι]
   rw [smallSingularSubcomplexToIUnion, Category.assoc, h, SSet.Subcomplex.homOfLE_ι]
 
-/-- A map `f : X ⟶ Y` carrying each `U i` into `V (r i)` maps `⋃ i, U i` into `⋃ j, V j`. -/
-lemma mapsTo_iUnion {κ : Type*} {Y : TopCat.{w}} {V : κ → Set Y} {f : X ⟶ Y}
-    (r : ι → κ) (hf : ∀ i, Set.MapsTo f (U i) (V (r i))) :
-    Set.MapsTo f (⋃ i, U i) (⋃ j, V j) := by
-  rintro x hx
-  obtain ⟨i, hi⟩ := Set.mem_iUnion.1 hx
-  exact Set.mem_iUnion.2 ⟨r i, hf i hi⟩
-
 /-- The comparison maps `TopCat.smallSingularSubcomplexToIUnion` are natural under reindexed
 covered maps `f : X ⟶ Y` carrying each `U i` into `V (r i)`. -/
 @[reassoc]
 lemma smallSingularSubcomplexToIUnion_comp_restrict {κ : Type*} {Y : TopCat.{w}} (V : κ → Set Y)
     (f : X ⟶ Y) (r : ι → κ) (hf : ∀ i, Set.MapsTo f (U i) (V (r i))) :
     smallSingularSubcomplexToIUnion U ≫
-        toSSet.map (ofHom ⟨(mapsTo_iUnion U r hf).restrict,
-          f.hom.continuous.restrict (mapsTo_iUnion U r hf)⟩) =
+        toSSet.map (ofHom ⟨(Set.mapsTo_iUnion.2 fun i ↦
+            (hf i).mono_right (Set.subset_iUnion V (r i))).restrict,
+          f.hom.continuous.restrict _⟩) =
       X.smallSingularSubcomplexMap U V f r hf ≫ smallSingularSubcomplexToIUnion V := by
   rw [← cancel_mono (iUnionι V)]
   simp only [Category.assoc, smallSingularSubcomplexToIUnion_comp, smallSingularSubcomplexMap_ι,
@@ -230,11 +224,6 @@ lemma exists_iso_comp_smallSingularSubcomplexToIUnion :
   refine ⟨asIso (D.fromPreimage f), ?_⟩
   rw [asIso_hom, ← cancel_mono f, Category.assoc, smallSingularSubcomplexToIUnion_comp,
     SSet.Subcomplex.fromPreimage_ι]
-
-private lemma iUnion_preimage_subtypeVal :
-    ⋃ i, ofHom (ContinuousMap.subtypeVal (⋃ j, U j)) ⁻¹' U i = Set.univ := by
-  rw [← Set.preimage_iUnion]
-  exact Set.eq_univ_of_forall fun x ↦ x.property
 
 lemma toSmallSingularSubcomplex_comp_smallSingularSubcomplexToIUnion {A : Set X} {i : ι}
     (h : A ⊆ U i) (h' : A ⊆ ⋃ j, U j := h.trans (Set.subset_iUnion U i)) :
@@ -279,11 +268,6 @@ section Preadditive
 
 variable [Preadditive C] (R : C)
 
-omit [HasCoproducts.{w, v, u} C] in
-private lemma homotopyEquiv_ofIso_hom {K L : ChainComplex C ℕ} (e : K ≅ L) :
-    (_root_.HomotopyEquiv.ofIso e).hom = e.hom :=
-  (rfl)
-
 section IUnion
 
 variable {ι : Type*} (U : ι → Set X)
@@ -307,13 +291,14 @@ def smallSingularSubcomplexToIUnionChainHomotopyEquiv
   have he : e.hom ≫ smallSingularSubcomplexToIUnion U = _ := h.choose_spec
   let eChain := ((SSet.chainComplexFunctor C).obj R).mapIso e.symm
   let hU' : ∀ i, IsOpen (ofHom (ContinuousMap.subtypeVal (⋃ j, U j)) ⁻¹' U i) := hU
+  have hcov : ⋃ i, ofHom (ContinuousMap.subtypeVal (⋃ j, U j)) ⁻¹' U i = Set.univ :=
+    Set.iUnion_preimage_subtypeVal U
   let E := (_root_.HomotopyEquiv.ofIso eChain).trans
     (TauCeti.smallSingularChainHomotopyEquiv R
-      (fun i ↦ ofHom (ContinuousMap.subtypeVal (⋃ j, U j)) ⁻¹' U i)
-      hU' (iUnion_preimage_subtypeVal U))
+      (fun i ↦ ofHom (ContinuousMap.subtypeVal (⋃ j, U j)) ⁻¹' U i) hU' hcov)
   have hhom : E.hom = SSet.chainComplexMap (smallSingularSubcomplexToIUnion U) R := by
-    rw [_root_.HomotopyEquiv.trans_hom, homotopyEquiv_ofIso_hom, Functor.mapIso_hom, Iso.symm_hom,
-      TauCeti.smallSingularChainHomotopyEquiv_hom, ← he,
+    rw [_root_.HomotopyEquiv.trans_hom, _root_.HomotopyEquiv.ofIso_hom, Functor.mapIso_hom,
+      Iso.symm_hom, TauCeti.smallSingularChainHomotopyEquiv_hom, ← he,
       ← ((SSet.chainComplexFunctor C).obj R).map_comp]
     simp
   E.copy (_root_.Homotopy.ofEq hhom)
@@ -427,7 +412,8 @@ covered maps `f : X ⟶ Y` carrying each `U i` into `V (r i)`. -/
 @[reassoc]
 lemma smallSingularSubcomplexPairToIUnion_comp_ofSubsetMap :
     smallSingularSubcomplexPairToIUnion U ≫
-        TopPair.toSSetPair.map (TopPair.ofSubsetMap f (mapsTo_iUnion U r hf)) =
+        TopPair.toSSetPair.map (TopPair.ofSubsetMap f (Set.mapsTo_iUnion.2 fun i ↦
+          (hf i).mono_right (Set.subset_iUnion V (r i)))) =
       smallSingularSubcomplexPairMap U V f r hf ≫ smallSingularSubcomplexPairToIUnion V := by
   refine MorphismProperty.Arrow.Hom.ext ?_ ?_
   · rw [MorphismProperty.Comma.comp_left, MorphismProperty.Comma.comp_left,
@@ -445,18 +431,6 @@ section Union
 private def iUnionPairIso (U V : Set X) :
     of ↥(⋃ i, ![U, V] i) ≅ of ↥(U ∪ V) :=
   TopCat.isoOfHomeo (Homeomorph.setCongr (Set.iUnion_vecCons_pair U V))
-
-private lemma isOpen_preimage_subtypeVal_iUnion_pair (U V : Set X)
-    (hU : IsOpen ((↑) ⁻¹' U : Set ↥(U ∪ V))) (hV : IsOpen ((↑) ⁻¹' V : Set ↥(U ∪ V)))
-    (i : Fin 2) :
-    IsOpen ((↑) ⁻¹' ![U, V] i : Set ↥(⋃ j, ![U, V] j)) := by
-  have h : ((↑) ⁻¹' ![U, V] i : Set ↥(⋃ j, ![U, V] j)) =
-      (iUnionPairIso U V).hom ⁻¹' ((↑) ⁻¹' ![U, V] i : Set ↥(U ∪ V)) :=
-    rfl
-  rw [h]
-  refine IsOpen.preimage (iUnionPairIso U V).hom.hom.continuous ?_
-  fin_cases i
-  exacts [hU, hV]
 
 /-- The singular simplices of `X` lying in `U` or in `V` are singular simplices of `U ∪ V`,
 obtained from `TopCat.smallSingularSubcomplexToIUnion` for `![U, V]`. -/
@@ -487,7 +461,9 @@ lemma smallSingularSubcomplexToUnion_comp_restrict (U V : Set X) {Y : TopCat.{w}
     ← Functor.map_comp]
   have h : (iUnionPairIso U V).hom ≫
       ofHom ⟨(hfU.union_union hfV).restrict, f.hom.continuous.restrict (hfU.union_union hfV)⟩ =
-      ofHom ⟨(mapsTo_iUnion ![U, V] id (Fin.forall_fin_two.2 ⟨hfU, hfV⟩)).restrict,
+      ofHom ⟨(Set.mapsTo_iUnion.2 (Fin.forall_fin_two.2
+          ⟨hfU.mono_right (Set.subset_iUnion ![U', V'] 0),
+            hfV.mono_right (Set.subset_iUnion ![U', V'] 1)⟩)).restrict,
         f.hom.continuous.restrict _⟩ ≫ (iUnionPairIso U' V').hom :=
     TopCat.ext fun _ ↦ rfl
   rw [h, Functor.map_comp, smallSingularSubcomplexToIUnion_comp_restrict_assoc]
@@ -554,10 +530,10 @@ def smallSingularSubcomplexToUnionChainHomotopyEquiv (U V : Set X)
       ((toSSet.obj (of ↥(U ∪ V))).chainComplex R) :=
     ((SSet.chainComplexFunctor C).obj R).mapIso (toSSet.mapIso (iUnionPairIso U V))
   let E := (smallSingularSubcomplexToIUnionChainHomotopyEquiv R ![U, V]
-    (isOpen_preimage_subtypeVal_iUnion_pair U V hU hV)).trans (_root_.HomotopyEquiv.ofIso eIso)
+    (isOpen_preimage_subtypeVal_iUnion_pair hU hV)).trans (_root_.HomotopyEquiv.ofIso eIso)
   have hhom : E.hom = SSet.chainComplexMap (smallSingularSubcomplexToUnion U V) R := by
     rw [_root_.HomotopyEquiv.trans_hom, smallSingularSubcomplexToIUnionChainHomotopyEquiv_hom,
-      homotopyEquiv_ofIso_hom, Functor.mapIso_hom, Functor.mapIso_hom,
+      _root_.HomotopyEquiv.ofIso_hom, Functor.mapIso_hom, Functor.mapIso_hom,
       ← ((SSet.chainComplexFunctor C).obj R).map_comp]
     rfl
   E.copy (_root_.Homotopy.ofEq hhom)

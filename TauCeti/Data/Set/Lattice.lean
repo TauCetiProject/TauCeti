@@ -27,6 +27,8 @@ and the later sets, and these pieces are disjoint.
 ## Main results
 
 * `Set.iUnion_vecCons_pair`: the union of a family of two sets.
+* `Set.iUnion_preimage_subtypeVal`: the union of the preimages of `U i` in `⋃ j, U j` is
+  `Set.univ`.
 * `TauCeti.setOf_apply_eq_biUnion_iInter`:
   `{x | Φ (g · x)} = ⋃ ε ∈ {ε | Φ ε}, ⋂ i, {x | g i x = ε i}`.
 * `TauCeti.exists_notMem_succ_of_notMem_iInter`: a point outside the intersection of a decreasing
@@ -47,6 +49,14 @@ open Function Set
 @[simp]
 theorem Set.iUnion_vecCons_pair {X : Type*} (U V : Set X) : ⋃ i, ![U, V] i = U ∪ V := by
   simp only [Matrix.vecCons, Set.iUnion_cons, Set.iUnion_of_empty, Set.union_empty]
+
+/-- The union of the preimages of a family `U : ι → Set α` in its union `⋃ j, U j` is the whole
+subtype. -/
+theorem Set.iUnion_preimage_subtypeVal {α ι : Type*} (U : ι → Set α) :
+    ⋃ i, ((↑) ⁻¹' U i : Set ↥(⋃ j, U j)) = Set.univ := by
+  ext x
+  simp only [mem_iUnion, mem_preimage, mem_univ, iff_true]
+  exact mem_iUnion.1 x.property
 
 namespace TauCeti
 
