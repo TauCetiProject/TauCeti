@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.Section.FundamentalLemma
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Map.Basic
 
 /-!
 # Testing normal fields by integration
@@ -87,19 +88,26 @@ theorem forall_normalField_eq_zero_iff_forall_integral_inner_eq_zero
     exact hU'.inner_bundle hP'
   have htest (s : Cₛ^m⟮I; F, V⟯) (hsc : IsCompact s.tsupport) :
       ∫ y, η y (s y) ∂μ = 0 := by
-    let X (y : M) : TangentSpace J (f y) := P y (s y)
-    have hXs : ContMDiff I J.tangent m (fun y ↦ TotalSpace.mk' F (f y) (X y)) :=
-      ((Pullback.contMDiff_iff f₀ hfm).mp (hproj.comp s.contMDiff)).2
-    have hXn (y : M) : X y ∈ orthogonalNormalSpace I J f y :=
-      Submodule.starProjection_apply_mem _ _
-    have hXc : IsCompact (closure {y | X y ≠ 0}) := by
-      refine hsc.of_isClosed_subset isClosed_closure ?_
-      rw [ContMDiffSection.tsupport_def]
-      refine closure_mono fun y hy hs ↦ hy ?_
-      dsimp only [X]
-      rw [hs]
-      exact (P y).map_zero
-    simpa only [hηapply, X] using h X hXs hXn hXc
+    let L (y : M) : V y →ₗ[ℝ] V y := (P y).toLinearMap
+    let X := ContMDiffSection.mapLinearMap L hproj s
+    let Xval (y : M) : TangentSpace J (f y) := X y
+    have hXval (y : M) : Xval y = P y (s y) :=
+      ContMDiffSection.mapLinearMap_apply L hproj s y
+    have hXs : ContMDiff I J.tangent m (fun y ↦ TotalSpace.mk' F (f y) (Xval y)) := by
+      simpa only [Xval, Pullback.lift, f₀, ContinuousMap.coe_mk, ModelWithCorners.tangent] using
+        ((Pullback.contMDiff_iff f₀ hfm).mp X.contMDiff).2
+    have hXn (y : M) : Xval y ∈ orthogonalNormalSpace I J f y := by
+      rw [hXval]
+      exact Submodule.starProjection_apply_mem _ _
+    have hXc : IsCompact (closure {y | Xval y ≠ 0}) := by
+      have hX : X ∈ ContMDiffSection.compactlySupported I F m V :=
+        ContMDiffSection.mapLinearMap_mem_compactlySupported L hproj
+          (ContMDiffSection.mem_compactlySupported.mpr hsc)
+      have hsupp := ContMDiffSection.mem_compactlySupported.mp hX
+      rw [ContMDiffSection.tsupport_def] at hsupp
+      convert hsupp using 2
+      rfl
+    simpa only [hηapply, hXval] using h Xval hXs hXn hXc
   have hz := isOpen_univ.eq_zero_of_integral_clm_apply_contMDiffSection_eq_zero
     (μ := μ) (n := m) hη.continuousOn (fun s hsc _ ↦ htest s hsc) x (mem_univ x)
   have hx : ⟪U x, P x (U x)⟫_ℝ = 0 :=
