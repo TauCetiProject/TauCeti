@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.QuasilinearSection.Newton
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Linearization
+public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Newton
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Regularity
-public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 import TauCeti.Topology.Instances.Real.Periodic
-import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
 # Gluing Floer cylinders broken at an orbit
@@ -38,16 +37,10 @@ The proof combines three estimates.
   (`TauCeti.SymplecticForm.eventually_exists_rightInverse_floerSobolevOperator_preglue`).
 * **The Newton step.** For the quasilinear section `S` of the Floer operator around `w_R`, the
   Floer section `TauCeti.SymplecticForm.floerSection`, a defect `c` with `2 ‖Q‖² Λ ‖c‖ < 1` is
-  corrected by a zero `ξ` of `c + S` of norm at most `2 ‖Q‖ ‖c‖`
-  (`TauCeti.exists_mem_range_norm_le_add_quasilinearSection_eq_zero`). Here `Λ` depends only on
-  bounds for `J`, its derivative, the derivative of the zeroth-order term
+  corrected by a zero `ξ` of `c + S` of norm at most `2 ‖Q‖ ‖c‖`; for a single approximate
+  solution `w` this is `TauCeti.SymplecticForm.exists_norm_le_ae_floer_of_comp_eq_id`. Here `Λ`
+  depends only on bounds for `J`, its derivative, the derivative of the zeroth-order term
   `G = -J X_H` and `∂t w_R`, which are uniform in `R`.
-
-The linearization of the Floer section at `0`, which the Newton step inverts, is the linearized
-operator `D_{w_R}` (`TauCeti.SymplecticForm.quasilinearLinearization_eq_floerSobolevOperator` at
-the reference map). For a single approximate solution `w` the Newton step is
-`TauCeti.SymplecticForm.exists_norm_le_ae_floer_of_comp_eq_id`: a right inverse `Q` of `D_w` with
-`2 ‖Q‖² Λ ‖F(w)‖ < 1` gives a solution `w + ξ` with `‖ξ‖ ≤ 2 ‖Q‖ ‖F(w)‖`.
 
 **The glued solutions.** Since the defect is `O(e^{-κ R})` and the constants of the Newton step are
 uniform in `R`, the Newton condition holds for every large `R`, and the correction satisfies
@@ -70,8 +63,6 @@ as for data that are constant outside a compact set. The `t`-derivatives of `u` 
 
 ## Main results
 
-* `TauCeti.SymplecticForm.exists_norm_le_ae_floer_of_comp_eq_id`: the Newton step at one
-  approximate solution of the Floer equation.
 * `TauCeti.SymplecticForm.exists_eventually_exists_norm_le_ae_floer_preglue`: for every large `R`
   there is `ξ_R ∈ W^{1,p}` with `‖ξ_R‖ ≤ C e^{-κ R}` such that `w_R + ξ_R` solves the Floer
   equation almost everywhere.
@@ -101,62 +92,18 @@ open StripSobolev (stripMeasure)
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- At the reference map, the linearization of the Floer coefficients on `W^{1,p}` of the cylinder
-is the linearized operator `D_w`. -/
-private theorem quasilinearLinearization_zero_eq_floerSobolevOperator (ω : SymplecticForm V)
-    (hp : 2 < p) (hpt : p ≠ ∞) {J : ℝ × ℝ → V → V →L[ℝ] V} {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V}
-    {Ks Kt : ℝ × ℝ → V → ℝ} {G' : ℝ × ℝ → V → V →L[ℝ] V} {w : ℝ × ℝ → V} {B C : ℝ} {K L : ℝ≥0}
-    (hJc : Continuous (uncurry J)) (hJ'c : Continuous (uncurry J'))
-    (hG'c : Continuous (uncurry G')) (hw : AEStronglyMeasurable w stripMeasure)
-    (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
-    (hJ'K : ∀ z y, ‖J' z y‖ ≤ K) (hG'K : ∀ z y, ‖G' z y‖ ≤ L)
-    (hJ : ∀ z y, HasFDerivAt (J z) (J' z y) y)
-    (hG : ∀ z y, HasFDerivAt (ω.floerZerothOrder J Ks Kt z) (G' z y) y)
-    (hKs : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) (w z))
-    (hKt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z)) :
-    quasilinearLinearization (continuousValue p) J J' G' w (fun z ↦ fderiv ℝ w z (0, 1)) 0 =
-      ω.floerSobolevOperator p J Ks Kt w := by
-  have hv : w + ⇑(continuousValue p (0 : CylinderSobolev.W1p V p)) = w := by simp
-  have h := quasilinearLinearization_eq_floerSobolevOperator hp hpt hJc hJ'c hG'c hw hwB hJC
-    hJ'K hG'K (B' := B) 0 (fun z ↦ by simpa using hJ z (w z)) (fun z ↦ by simpa using hG z (w z))
-    (by simpa using hKs) (by simpa using hKt) ?_ ?_
-  · rwa [hv] at h
-  · filter_upwards [Lp.coeFn_zero (V × V × V) p stripMeasure] with z hz
-    simp only [hv, Submodule.coe_zero, hz, Pi.zero_apply, Prod.snd_zero, add_zero]
-  · simpa [hv] using Eventually.of_forall hwB
-
-/-- The zeroth-order term `G(z, y) = -J_t(y) X_{H_t}(y)` of the Floer operator of the cylindrical
-datum `K = H_t dt` is jointly continuous when `J` is continuous and `H` is `C¹`. -/
-private theorem continuous_uncurry_floerZerothOrder (ω : SymplecticForm V) {J : ℝ → V → V →L[ℝ] V}
-    {H : ℝ → V → ℝ} (hJ : Continuous (uncurry J)) (hH : ContDiff ℝ 1 (uncurry H)) :
-    Continuous (uncurry (ω.floerZerothOrder (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2))) := by
-  have hpt : Continuous fun q : (ℝ × ℝ) × V ↦ (q.1.2, q.2) :=
-    continuous_fst.snd.prodMk continuous_snd
-  have hG : uncurry (ω.floerZerothOrder (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)) =
-      fun q : (ℝ × ℝ) × V ↦ -(J q.1.2 q.2 (ω.hamiltonianVectorField (H q.1.2) q.2)) := by
-    funext ⟨z, y⟩
-    simp [floerZerothOrder_def]
-  rw [hG]
-  exact ((hJ.comp hpt).clm_apply ((ω.contDiff_hamiltonianVectorField_uncurry (n := 0)
-    (by simpa using hH)).continuous.comp hpt)).neg
-
-/-- **The Newton step at one approximate solution.** Let `w` be a `C¹` map with `∂t w` bounded by
-`B`, whose Floer operator for the datum `K = H_t dt` has `Lᵖ` norm at most `δ`. If the linearized
-operator `D_w : W^{1,p} → Lᵖ` has a right inverse `Q` with `2 ‖Q‖² Λ δ < 1`, where
-`Λ = ‖e‖ (2 K + M B + N)` is formed from the norm of the Sobolev embedding `e`, the bound `K` and
-the Lipschitz constant `M` of `J'`, and the Lipschitz constant `N` of `G'`, then there is a jet
-`(ξ, ξ_s, ξ_t) ∈ W^{1,p}` of norm at most `2 ‖Q‖ δ` for which `w + ξ` solves the Floer equation
-almost everywhere. -/
-theorem exists_norm_le_ae_floer_of_comp_eq_id (ω : SymplecticForm V) (hp : 2 < p)
-    (hpt : p ≠ ∞) {J : ℝ → V → V →L[ℝ] V} {J' : ℝ → V → V →L[ℝ] V →L[ℝ] V} {H : ℝ → V → ℝ}
-    {G' : ℝ × ℝ → V → V →L[ℝ] V} {w : ℝ × ℝ → V} {B CJ δ : ℝ} {K L M N : ℝ≥0}
-    (hJc : Continuous (uncurry J)) (hJ' : ∀ t y, HasFDerivAt (J t) (J' t y) y)
-    (hJ'c : Continuous (uncurry J')) (hJC : ∀ t y, ‖J t y‖ ≤ CJ) (hJ'K : ∀ t y, ‖J' t y‖ ≤ K)
-    (hJ'L : ∀ t, LipschitzWith M (J' t)) (hH : ContDiff ℝ 2 (uncurry H))
+/-- The Newton step `TauCeti.SymplecticForm.exists_norm_le_ae_floer_of_comp_eq_id` for the
+cylindrical datum `K = H_t dt`, with `J` of class `C¹` and `H` of class `C²`: then the
+coefficients are continuous, with continuous derivatives in the value. -/
+private theorem exists_norm_le_ae_floer_of_comp_eq_id_of_contDiff (ω : SymplecticForm V)
+    (hp : 2 < p) (hpt : p ≠ ∞) {J : ℝ → V → V →L[ℝ] V} {J' : ℝ → V → V →L[ℝ] V →L[ℝ] V}
+    {H : ℝ → V → ℝ} {G' : ℝ × ℝ → V → V →L[ℝ] V} {w : ℝ × ℝ → V} {B CJ δ : ℝ} {K L M N : ℝ≥0}
+    (hJ : ContDiff ℝ 1 (uncurry J)) (hJ' : ∀ t y, HasFDerivAt (J t) (J' t y) y)
+    (hJC : ∀ t y, ‖J t y‖ ≤ CJ) (hJ'K : ∀ t y, ‖J' t y‖ ≤ K) (hJ'L : ∀ t, LipschitzWith M (J' t))
+    (hH : ContDiff ℝ 2 (uncurry H))
     (hG : ∀ z y, HasFDerivAt (ω.floerZerothOrder (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) z)
       (G' z y) y)
-    (hG'c : Continuous (uncurry G')) (hG'K : ∀ z y, ‖G' z y‖ ≤ L)
-    (hG'L : ∀ z, LipschitzWith N (G' z)) (hw : ContDiff ℝ 1 w)
+    (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z)) (hw : ContDiff ℝ 1 w)
     (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B) (hδ : 0 ≤ δ)
     (hF : eLpNorm (ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) w) p
       stripMeasure ≤ ENNReal.ofReal δ)
@@ -170,64 +117,23 @@ theorem exists_norm_le_ae_floer_of_comp_eq_id (ω : SymplecticForm V) (hp : 2 < 
           J z.2 (w z + continuousValue p ξ z)
             (fderiv ℝ w z (0, 1) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.2 -
               ω.hamiltonianVectorField (H z.2) (w z + continuousValue p ξ z)) = 0 := by
-  set Jz : ℝ × ℝ → V → V →L[ℝ] V := fun z ↦ J z.2
-  set Hz : ℝ × ℝ → V → ℝ := fun z ↦ H z.2
-  have hJzc : Continuous (uncurry Jz) := hJc.comp (continuous_fst.snd.prodMk continuous_snd)
-  have hJ'zc : Continuous (uncurry fun z : ℝ × ℝ ↦ J' z.2) :=
-    hJ'c.comp (continuous_fst.snd.prodMk continuous_snd)
-  have hGc := ω.continuous_uncurry_floerZerothOrder hJc (hH.of_le (by norm_num))
-  -- The defect `c = F(w)` as an element of `Lᵖ`, of norm at most `δ`.
-  have hmem : MemLp (ω.floerOperator Jz (fun _ _ ↦ 0) Hz w) p stripMeasure :=
-    hF.trans_lt ENNReal.ofReal_lt_top
-  have hc : ‖hmem.toLp _‖ ≤ δ := by
-    rw [Lp.norm_toLp]
-    exact ENNReal.toReal_le_of_le_ofReal hδ hF
-  -- The right inverse `Q` of `D_w` is a right inverse of the linearization of the Floer section.
-  have hlin := quasilinearLinearization_zero_eq_floerSobolevOperator ω hp hpt hJzc hJ'zc hG'c
-    hw.continuous.aestronglyMeasurable hwB (fun z ↦ hJC z.2) (fun z ↦ hJ'K z.2) hG'K
-    (fun z ↦ hJ' z.2) hG (fun _ ↦ by simp)
-    (fun z ↦ ((ω.contDiff_hamiltonianVectorField (n := 1)
+  have hpt' {n : WithTop ℕ∞} : ContDiff ℝ n fun q : (ℝ × ℝ) × V ↦ (q.1.2, q.2) :=
+    contDiff_fst.snd.prodMk contDiff_snd
+  have hptc : Continuous fun q : (ℝ × ℝ) × V ↦ (q.1.2, q.2) :=
+    continuous_fst.snd.prodMk continuous_snd
+  have hG1 := ω.contDiff_uncurry_floerZerothOrder (n := 1) (J := fun z ↦ J z.2)
+    (Ks := fun _ _ ↦ 0) (Kt := fun z ↦ H z.2) (hJ.comp hpt') contDiff_const (hH.comp hpt')
+  obtain ⟨ξ, hξn, hξ⟩ := exists_norm_le_ae_floer_of_comp_eq_id ω hp hpt (J := fun z ↦ J z.2)
+    (Ks := fun _ _ ↦ 0) (Kt := fun z ↦ H z.2) (hJ.continuous.comp hptc) (fun z ↦ hJ' z.2)
+    (((continuous_fderiv_slice_right (f := J) hJ).congr fun q ↦ (hJ' q.1 q.2).fderiv).comp hptc)
+    (fun z ↦ hJC z.2) (fun z ↦ hJ'K z.2) (fun z ↦ hJ'L z.2) hG1.continuous hG
+    ((continuous_fderiv_slice_right hG1).congr fun q ↦ (hG q.1 q.2).fderiv) hG'K hG'L
+    (fun _ ↦ by simp) (fun z ↦ ((ω.contDiff_hamiltonianVectorField (n := 1)
       (hH.comp (contDiff_const.prodMk contDiff_id))).differentiable one_ne_zero) _)
-  obtain ⟨ξ, -, hξn, hξ0⟩ := exists_mem_range_norm_le_add_quasilinearSection_eq_zero
-    (fst_ae_eq_continuousValue hp hpt) hJzc hGc hJ'zc hG'c hw.continuous.aestronglyMeasurable
-    ((hw.continuous_fderiv one_ne_zero).clm_apply continuous_const).aestronglyMeasurable hwB
-    (fun z ↦ hJC z.2) (fun z ↦ hJ' z.2) (fun z ↦ hJ'K z.2) (fun z ↦ hJ'L z.2) hG hG'K hG'L
-    (Q := Q) (by rw [hlin]; exact hQ) (c := hmem.toLp _)
-    (hQc.trans_le' (mul_le_mul_of_nonneg_left hc (mul_nonneg (by positivity)
-      (mul_nonneg (norm_nonneg (continuousValue (V := V) p)) (add_nonneg (add_nonneg (by positivity)
-        (mul_nonneg M.coe_nonneg ((norm_nonneg _).trans (hwB 0)))) N.coe_nonneg)))))
-  refine ⟨ξ, hξn.trans (mul_le_mul_of_nonneg_left hc (by positivity)), ?_⟩
-  -- The equation `c + S ξ = 0` in `Lᵖ` is the Floer equation for `w + ξ` almost everywhere.
-  rw [← floerSection_def] at hξ0
-  have hzero := (Lp.coeFn_add _ _).symm.trans (hξ0 ▸ Lp.coeFn_zero V p stripMeasure)
-  filter_upwards [hzero, hmem.coeFn_toLp, floerSection_apply_ae (fst_ae_eq_continuousValue hp hpt)
-    hJzc hGc hw.continuous.aestronglyMeasurable hwB (fun z ↦ hJC z.2)
-    (fun z ↦ lipschitzWith_of_nnNorm_fderiv_le (fun y ↦ (hJ' z.2 y).differentiableAt) fun y ↦ by
-      rw [(hJ' z.2 y).fderiv]; exact_mod_cast hJ'K z.2 y)
-    (fun z ↦ lipschitzWith_of_nnNorm_fderiv_le (fun y ↦ (hG z y).differentiableAt) fun y ↦ by
-      rw [(hG z y).fderiv]; exact_mod_cast hG'K z y) ξ] with z h h₁ h₂
-  rw [Pi.add_apply, h₁, h₂, floerOperator_eq_add_floerZerothOrder, Pi.zero_apply] at h
-  rw [← h]
-  simp only [Jz, Hz, floerZerothOrder_def, hamiltonianVectorField_const, Pi.zero_apply, map_sub]
-  abel
-
-omit [FiniteDimensional ℝ V] in
-/-- A map of the cylinder of period one in `t` that converges, together with its derivative, to an
-orbit `x` and the derivative of the stationary cylinder over it, at a rate `a s → 0` on the
-fundamental domain `t ∈ [0, 1]`, converges uniformly in every `t`, together with its derivative. -/
-private theorem tendstoUniformly_and_fderiv_of_norm_le {l : Filter ℝ} {u : ℝ × ℝ → V}
-    {x X : ℝ → V} {a : ℝ → ℝ} (hup : ∀ s t, u (s, t + 1) = u (s, t)) (hxp : Periodic x 1)
-    (hXp : Periodic X 1) (ha : Tendsto a l (𝓝 0))
-    (hux : ∀ᶠ s in l, ∀ t ∈ Icc (0 : ℝ) 1, ‖u (s, t) - x t‖ ≤ a s)
-    (hdux : ∀ᶠ s in l, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖fderiv ℝ u (s, t) - (snd ℝ ℝ ℝ).smulRight (X t)‖ ≤ a s) :
-    TendstoUniformly (fun s t ↦ u (s, t)) x l ∧
-      TendstoUniformly (fun s t ↦ fderiv ℝ u (s, t)) (fun t ↦ (snd ℝ ℝ ℝ).smulRight (X t)) l :=
-  ⟨Periodic.tendstoUniformly_of_tendstoUniformlyOn_Icc (fun s t ↦ hup s t) hxp one_pos
-      (tendstoUniformlyOn_of_dist_le ha (by simpa only [dist_eq_norm] using hux)),
-    Periodic.tendstoUniformly_of_tendstoUniformlyOn_Icc
-      (fun s t ↦ fderiv_add_snd_of_periodic_snd hup s t) (fun t ↦ by simp only [hXp t]) one_pos
-      (tendstoUniformlyOn_of_dist_le ha (by simpa only [dist_eq_norm] using hdux))⟩
+    hw hwB hδ hF hQ hQc
+  refine ⟨ξ, hξn, ?_⟩
+  filter_upwards [hξ] with z hz
+  simpa only [hamiltonianVectorField_const, Pi.zero_apply, sub_zero] using hz
 
 /-- **Gluing Floer cylinders broken at an orbit.** Let `2 < p < ∞`. Let `J_t` be a `C¹` family of
 endomorphisms and `H_t` a `C²` Hamiltonian, both of period one in `t`, and let `x` be an orbit of
@@ -245,12 +151,12 @@ theorem exists_eventually_exists_norm_le_ae_floer_preglue (ω : SymplecticForm V
     (hpt : p ≠ ∞) {J : ℝ → V → V →L[ℝ] V} {J' : ℝ → V → V →L[ℝ] V →L[ℝ] V} {H : ℝ → V → ℝ}
     {G' : ℝ × ℝ → V → V →L[ℝ] V} {x : ℝ → V} {u v : ℝ × ℝ → V} {B CJ C κ : ℝ}
     {K L M N : ℝ≥0} (hJ : ContDiff ℝ 1 (uncurry J)) (hJp : Periodic J 1)
-    (hJ' : ∀ t y, HasFDerivAt (J t) (J' t y) y) (hJ'c : Continuous (uncurry J'))
+    (hJ' : ∀ t y, HasFDerivAt (J t) (J' t y) y)
     (hJC : ∀ t y, ‖J t y‖ ≤ CJ) (hJ'K : ∀ t y, ‖J' t y‖ ≤ K)
     (hJ'L : ∀ t, LipschitzWith M (J' t)) (hH : ContDiff ℝ 2 (uncurry H)) (hHp : Periodic H 1)
     (hG : ∀ z y, HasFDerivAt (ω.floerZerothOrder (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) z)
       (G' z y) y)
-    (hG'c : Continuous (uncurry G')) (hG'K : ∀ z y, ‖G' z y‖ ≤ L)
+    (hG'K : ∀ z y, ‖G' z y‖ ≤ L)
     (hG'L : ∀ z, LipschitzWith N (G' z))
     (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hxp : Periodic x 1)
     (hu : ContDiff ℝ 1 u) (hv : ContDiff ℝ 1 v) (hup : ∀ s t, u (s, t + 1) = u (s, t))
@@ -290,8 +196,10 @@ theorem exists_eventually_exists_norm_le_ae_floer_preglue (ω : SymplecticForm V
     simpa using (Real.tendsto_exp_atBot.comp (tendsto_id.const_mul_atBot hκ)).const_mul C
   have hX₀p : Periodic (fun t ↦ ω.hamiltonianVectorField (H t) (x t)) 1 :=
     fun t ↦ by simp only [hHp t, hxp t]
-  obtain ⟨hux', hdux'⟩ := tendstoUniformly_and_fderiv_of_norm_le hup hxp hX₀p hexp hux hdux
-  obtain ⟨hvx', hdvx'⟩ := tendstoUniformly_and_fderiv_of_norm_le hvp hxp hX₀p hexp' hvx hdvx
+  obtain ⟨hux', hdux'⟩ := tendstoUniformly_and_fderiv_of_norm_sub_le_of_mem_Icc one_pos hup hxp
+    hX₀p hexp hux hdux
+  obtain ⟨hvx', hdvx'⟩ := tendstoUniformly_and_fderiv_of_norm_sub_le_of_mem_Icc one_pos hvp hxp
+    hX₀p hexp' hvx hdvx
   have hQ := ω.eventually_exists_rightInverse_floerSobolevOperator_preglue (q := p) hJ hH hJp hHp
     hx hxp hu hv hux' hdux' hvx' hdvx' hQu hQv
   -- The defect `F(w_R)` is `O(e^{-κ R})` in `Lᵖ`.
@@ -322,8 +230,8 @@ theorem exists_eventually_exists_norm_le_ae_floer_preglue (ω : SymplecticForm V
   have hΛ : 0 ≤ Λ := by
     have : 0 ≤ 2 * B + 3 * Bx := (norm_nonneg _).trans (hwB 0 0)
     positivity
-  obtain ⟨ξ, hξn, hξ⟩ := exists_norm_le_ae_floer_of_comp_eq_id ω hp hpt hJ.continuous hJ' hJ'c hJC
-    hJ'K hJ'L hH hG hG'c hG'K hG'L (contDiff_preglue hx1 hu hv) (hwB R)
+  obtain ⟨ξ, hξn, hξ⟩ := exists_norm_le_ae_floer_of_comp_eq_id_of_contDiff ω hp hpt hJ hJ' hJC
+    hJ'K hJ'L hH hG hG'K hG'L (contDiff_preglue hx1 hu hv) (hwB R)
     (δ := C₂ * Real.exp (-(κ * R))) (by positivity)
     ((hR p Fact.out).trans (ENNReal.ofReal_le_ofReal
       (mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.exp_pos _).le))) hQ
@@ -343,13 +251,13 @@ theorem exists_eventually_exists_norm_le_contDiff_ae_floer_preglue (ω : Symplec
     {J' : ℝ → V → V →L[ℝ] V →L[ℝ] V} {H : ℝ → V → ℝ} {G' : ℝ × ℝ → V → V →L[ℝ] V} {x : ℝ → V}
     {u v : ℝ × ℝ → V} {B CJ C κ : ℝ} {K L M N : ℝ≥0} (hJ : ContDiff ℝ ℓ (uncurry J))
     (hJp : Periodic J 1) (hJ2 : ∀ t y, J t y * J t y = -1)
-    (hJ' : ∀ t y, HasFDerivAt (J t) (J' t y) y) (hJ'c : Continuous (uncurry J'))
+    (hJ' : ∀ t y, HasFDerivAt (J t) (J' t y) y)
     (hJC : ∀ t y, ‖J t y‖ ≤ CJ) (hJ'K : ∀ t y, ‖J' t y‖ ≤ K)
     (hJ'L : ∀ t, LipschitzWith M (J' t)) (hH : ContDiff ℝ (ℓ + 1) (uncurry H))
     (hHp : Periodic H 1)
     (hG : ∀ z y, HasFDerivAt (ω.floerZerothOrder (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) z)
       (G' z y) y)
-    (hG'c : Continuous (uncurry G')) (hG'K : ∀ z y, ‖G' z y‖ ≤ L)
+    (hG'K : ∀ z y, ‖G' z y‖ ≤ L)
     (hG'L : ∀ z, LipschitzWith N (G' z))
     (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hxp : Periodic x 1)
     (hu : ContDiff ℝ ℓ u) (hv : ContDiff ℝ ℓ v) (hup : ∀ s t, u (s, t + 1) = u (s, t))
@@ -385,7 +293,7 @@ theorem exists_eventually_exists_norm_le_contDiff_ae_floer_preglue (ω : Symplec
     calc (2 : WithTop ℕ∞) = 1 + 1 := by norm_num
       _ ≤ ℓ + 1 := by gcongr; exact_mod_cast hℓ
   obtain ⟨C', hC'⟩ := ω.exists_eventually_exists_norm_le_ae_floer_preglue hp hpt
-    (hJ.of_le (by exact_mod_cast hℓ)) hJp hJ' hJ'c hJC hJ'K hJ'L (hH.of_le hℓ2) hHp hG hG'c hG'K
+    (hJ.of_le (by exact_mod_cast hℓ)) hJp hJ' hJC hJ'K hJ'L (hH.of_le hℓ2) hHp hG hG'K
     hG'L hx hxp (hu.of_le (by exact_mod_cast hℓ)) (hv.of_le (by exact_mod_cast hℓ)) hup hvp huB
     hvB hκ hux hdux hvx hdvx huF hvF hQu hQv
   have hxℓ : ContDiff ℝ ℓ x :=

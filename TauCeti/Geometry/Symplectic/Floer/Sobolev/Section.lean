@@ -56,9 +56,11 @@ linearization is the Sobolev realization `D_{u₀}` of the linearized Floer oper
 strict derivative of the Floer section at `x₀`
 (`TauCeti.SymplecticForm.hasStrictFDerivAt_floerSection_floerSobolevOperator`). At the reference
 map, `x₀ = 0`, the conditions on `x₀` hold automatically, and the derivative of the Floer section
-around `w` at `0` is `D_w` (`TauCeti.SymplecticForm.hasStrictFDerivAt_floerSection_zero`). Through
-these identifications, properties of `D_w` such as being Fredholm or onto become properties of the
-derivative of the Floer section, as the implicit function and Sard–Smale theorems require.
+around `w` at `0` is `D_w`
+(`TauCeti.SymplecticForm.quasilinearLinearization_zero_eq_floerSobolevOperator`,
+`TauCeti.SymplecticForm.hasStrictFDerivAt_floerSection_zero`). Through these identifications,
+properties of `D_w` such as being Fredholm or onto become properties of the derivative of the Floer
+section, as the implicit function and Sard–Smale theorems require.
 
 Under the hypotheses of `TauCeti.SymplecticForm.floerSection_apply_ae` (`∂t w` and `J` bounded,
 `J` and `G` Lipschitz in `y` uniformly in `z`), the Floer section is everywhere given by its
@@ -88,6 +90,8 @@ derivative.
 
 ## Main results
 
+* `TauCeti.SymplecticForm.contDiff_uncurry_floerZerothOrder`: the zeroth-order term of the Floer
+  operator is `C^n` in `(z, y)` for `C^n` data `J` and `C^(n+1)` data `K_s`, `K_t`.
 * `TauCeti.SymplecticForm.floerSection_apply_ae`: the pointwise formula of the Floer section.
 * `TauCeti.SymplecticForm.floerSection_zero`: it vanishes at the reference map.
 * `TauCeti.SymplecticForm.floerSection_ae_eq_of_ae_eq_jet`: under bounds on the coefficients, on
@@ -102,6 +106,8 @@ derivative.
   coefficients is the Sobolev realization of the linearized Floer operator.
 * `TauCeti.SymplecticForm.hasStrictFDerivAt_floerSection_floerSobolevOperator`: the strict
   derivative of the Floer section at such a point `x₀` is `D_{w + ξ₀}`.
+* `TauCeti.SymplecticForm.quasilinearLinearization_zero_eq_floerSobolevOperator`: the
+  linearization of the Floer coefficients at the reference map is `D_w`.
 * `TauCeti.SymplecticForm.hasStrictFDerivAt_floerSection_zero`: the strict derivative of the Floer
   section at the reference map is `D_w`.
 
@@ -153,6 +159,21 @@ theorem floerSection_zero (ω : SymplecticForm V) (e : X →L[ℝ] (ℝ × ℝ �
     (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) (w : ℝ × ℝ → V) :
     ω.floerSection e J Ks Kt w 0 = 0 :=
   quasilinearSection_zero
+
+/-- **Regularity of the zeroth-order term.** The zeroth-order term `G = -X_{K_s} - J X_{K_t}` of
+the Floer operator is of class `C^n` in `(z, y)` when `J` is of class `C^n` and `K_s`, `K_t` are of
+class `C^(n+1)`. For `n = 0` it is the continuity of `G` that the Floer section requires. -/
+theorem contDiff_uncurry_floerZerothOrder (ω : SymplecticForm V) {J : ℝ × ℝ → V → V →L[ℝ] V}
+    {Ks Kt : ℝ × ℝ → V → ℝ} {n : WithTop ℕ∞} (hJ : ContDiff ℝ n (Function.uncurry J))
+    (hKs : ContDiff ℝ (n + 1) (Function.uncurry Ks))
+    (hKt : ContDiff ℝ (n + 1) (Function.uncurry Kt)) :
+    ContDiff ℝ n (Function.uncurry (ω.floerZerothOrder J Ks Kt)) := by
+  have hG : Function.uncurry (ω.floerZerothOrder J Ks Kt) = fun q : (ℝ × ℝ) × V ↦
+      -ω.hamiltonianVectorField (Ks q.1) q.2 - J q.1 q.2 (ω.hamiltonianVectorField (Kt q.1) q.2) :=
+    funext fun q ↦ ω.floerZerothOrder_def J Ks Kt q.1 q.2
+  rw [hG]
+  exact (ω.contDiff_hamiltonianVectorField_uncurry hKs).neg.sub
+    (hJ.clm_apply (ω.contDiff_hamiltonianVectorField_uncurry hKt))
 
 /-- The `t`-derivative `∂t w` of any map `w` is measurable, which supplies the measurability of
 the coefficient `b = ∂t w` of the Floer section. -/
@@ -336,6 +357,31 @@ theorem hasStrictFDerivAt_floerSection_floerSobolevOperator (hp : 2 < p) (hpt : 
   exact hasStrictFDerivAt_floerSection (fst_ae_eq_continuousValue hp hpt) hJc hGc hJ'c hG'c hw hwB
     hJC hJ hJ'K hJ'u hG hG'K hG'u x₀
 
+/-- **At the reference map, the linearization of the Floer coefficients is `D_w`.** Under the
+hypotheses of `TauCeti.SymplecticForm.quasilinearLinearization_eq_floerSobolevOperator`, with
+`J'`, `G'` derivatives of `J`, `G` at every point and differentiable Hamiltonian vector fields
+along `w`, the linearization at `0` of the Floer coefficients on `W^{1,p}` of the cylinder is the
+Sobolev realization `D_w` of the linearized Floer operator along `w`. -/
+theorem quasilinearLinearization_zero_eq_floerSobolevOperator (hp : 2 < p) (hpt : p ≠ ∞)
+    (hJc : Continuous (Function.uncurry J)) (hJ'c : Continuous (Function.uncurry J'))
+    (hG'c : Continuous (Function.uncurry G')) (hw : AEStronglyMeasurable w stripMeasure)
+    {B C : ℝ} {K L : ℝ≥0} (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
+    (hJ'K : ∀ z y, ‖J' z y‖ ≤ K) (hG'K : ∀ z y, ‖G' z y‖ ≤ L)
+    (hJ : ∀ z y, HasFDerivAt (J z) (J' z y) y)
+    (hG : ∀ z y, HasFDerivAt (ω.floerZerothOrder J Ks Kt z) (G' z y) y)
+    (hKs : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) (w z))
+    (hKt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z)) :
+    quasilinearLinearization (continuousValue p) J J' G' w (fun z ↦ fderiv ℝ w z (0, 1)) 0 =
+      ω.floerSobolevOperator p J Ks Kt w := by
+  have hv : w + ⇑(continuousValue p (0 : W1p V p)) = w := by simp
+  have h := quasilinearLinearization_eq_floerSobolevOperator hp hpt hJc hJ'c hG'c hw hwB hJC
+    hJ'K hG'K (B' := B) 0 (fun z ↦ by simpa using hJ z (w z)) (fun z ↦ by simpa using hG z (w z))
+    (by simpa using hKs) (by simpa using hKt) ?_ ?_
+  · rwa [hv] at h
+  · filter_upwards [Lp.coeFn_zero (V × V × V) p stripMeasure] with z hz
+    simp only [hv, Submodule.coe_zero, hz, Pi.zero_apply, Prod.snd_zero, add_zero]
+  · simpa [hv] using Filter.Eventually.of_forall hwB
+
 /-- **The derivative of the Floer section at the reference map is `D_w`.** Under the hypotheses of
 `TauCeti.SymplecticForm.hasStrictFDerivAt_floerSection`, with differentiable Hamiltonian vector
 fields, the strict derivative of the Floer section on `W^{1,p}` of the cylinder around `w` at `0`
@@ -354,13 +400,10 @@ theorem hasStrictFDerivAt_floerSection_zero (hp : 2 < p) (hpt : p ≠ ∞)
     (hKt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z)) :
     HasStrictFDerivAt (ω.floerSection (continuousValue p) J Ks Kt w)
       (ω.floerSobolevOperator p J Ks Kt w) 0 := by
-  have hv : w + ⇑(continuousValue p (0 : W1p V p)) = w := by simp
-  have h := hasStrictFDerivAt_floerSection_floerSobolevOperator hp hpt hJc hGc hJ'c hG'c hw hwB
-    hJC hJ hJ'K hJ'u hG hG'K hG'u (B' := B) 0 (by simpa using hKs) (by simpa using hKt) ?_ ?_
-  · rwa [hv] at h
-  · filter_upwards [Lp.coeFn_zero (V × V × V) p stripMeasure] with z hz
-    simp only [hv, Submodule.coe_zero, hz, Pi.zero_apply, Prod.snd_zero, add_zero]
-  · simpa [hv] using Filter.Eventually.of_forall hwB
+  rw [← quasilinearLinearization_zero_eq_floerSobolevOperator hp hpt hJc hJ'c hG'c hw hwB hJC
+    hJ'K hG'K hJ hG hKs hKt]
+  exact hasStrictFDerivAt_floerSection (fst_ae_eq_continuousValue hp hpt) hJc hGc hJ'c hG'c hw hwB
+    hJC hJ hJ'K hJ'u hG hG'K hG'u 0
 
 end Linearization
 

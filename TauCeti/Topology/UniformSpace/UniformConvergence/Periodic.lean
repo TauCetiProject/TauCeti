@@ -13,10 +13,14 @@ import Mathlib.Topology.UniformSpace.UniformApproximation
 /-!
 # Uniform convergence of maps periodic in the second variable
 
-Let `u : α × ℝ → V` have period `c > 0` in its second variable, and let the loops `t ↦ u (s, t)`
-converge uniformly on one period `[0, c]` to a continuous loop `x` of period `c` along a filter `l`
-in `s`. By periodicity the convergence is uniform on all of `ℝ`, so `u` converges to `x t` jointly
-in `(s, t)` along `l ×ˢ 𝓝 t` (`TauCeti.tendsto_prod_of_tendstoUniformlyOn_Icc`).
+A family of functions of period `c > 0` that converges uniformly on one period `[0, c]` to a
+function of period `c` converges uniformly on the whole line
+(`Function.Periodic.tendstoUniformly_of_tendstoUniformlyOn_Icc`).
+
+In particular, let `u : α × ℝ → V` have period `c > 0` in its second variable, and let the loops
+`t ↦ u (s, t)` converge uniformly on one period `[0, c]` to a continuous loop `x` of period `c`
+along a filter `l` in `s`. By periodicity the convergence is uniform on all of `ℝ`, so `u` converges
+to `x t` jointly in `(s, t)` along `l ×ˢ 𝓝 t` (`TauCeti.tendsto_prod_of_tendstoUniformlyOn_Icc`).
 
 This is how a Floer cylinder `u : ℝ × S¹ → V`, lifted to a map of period one in `t`, converging
 uniformly to periodic orbits at its ends, is seen to converge to them along the ends of the plane.
@@ -26,6 +30,22 @@ public section
 
 open Filter Set Function
 open scoped Topology Uniformity
+
+namespace Function
+
+/-- A family of functions of period `c > 0` converging uniformly on one period `[0, c]` to a
+function of period `c` converges uniformly on the whole line. -/
+theorem Periodic.tendstoUniformly_of_tendstoUniformlyOn_Icc {ι α : Type*} [UniformSpace α]
+    {l : Filter ι} {f : ι → ℝ → α} {g : ℝ → α} {c : ℝ} (hf : ∀ i, Periodic (f i) c)
+    (hg : Periodic g c) (hc : 0 < c) (h : TendstoUniformlyOn f g l (Icc 0 c)) :
+    TendstoUniformly f g l := fun U hU ↦ by
+  filter_upwards [h U hU] with i hi x
+  have hp : Periodic (fun t ↦ (g t, f i t)) c := fun t ↦ by simp only [hg t, hf i t]
+  obtain ⟨y, hy, he⟩ := hp.exists_mem_Ico₀ hc x
+  rw [he]
+  exact hi y (Ico_subset_Icc_self hy)
+
+end Function
 
 namespace TauCeti
 
@@ -38,14 +58,9 @@ theorem tendsto_prod_of_tendstoUniformlyOn_Icc {α V : Type*} [UniformSpace V] {
     (h : TendstoUniformlyOn (fun s t ↦ u (s, t)) x l (Icc 0 c)) (t : ℝ) :
     Tendsto u (l ×ˢ 𝓝 t) (𝓝 (x t)) := by
   -- By periodicity, the convergence is uniform in `t ∈ ℝ`, also along `l ×ˢ 𝓝 t`.
-  have hU : TendstoUniformly (fun q : α × ℝ ↦ fun t ↦ u (q.1, t)) x (l ×ˢ 𝓝 t) := by
-    intro U hU
-    filter_upwards [(h U hU).prod_inl (𝓝 t)] with q hq t'
-    have hp : Periodic (fun t ↦ (x t, u (q.1, t))) c := fun t ↦ by
-      simp only [hxper t, hper q.1 t]
-    obtain ⟨t'', ht'', he⟩ := hp.exists_mem_Ico₀ hc t'
-    rw [he]
-    exact hq t'' (Ico_subset_Icc_self ht'')
+  have hU : TendstoUniformly (fun q : α × ℝ ↦ fun t ↦ u (q.1, t)) x (l ×ˢ 𝓝 t) := fun U hU ↦
+    tendsto_fst.eventually
+      (Periodic.tendstoUniformly_of_tendstoUniformlyOn_Icc (fun s t ↦ hper s t) hxper hc h U hU)
   exact hU.tendsto_comp hx.continuousAt tendsto_snd
 
 end TauCeti

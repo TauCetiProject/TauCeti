@@ -19,7 +19,10 @@ import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 import Mathlib.Topology.Instances.Real.Lemmas
+public import Mathlib.Topology.UniformSpace.UniformConvergence
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Topology.MetricSpace.Pseudo.Basic
+import TauCeti.Topology.UniformSpace.UniformConvergence.Periodic
 
 /-!
 # Periodicity of the derivative and the logarithmic derivative
@@ -63,6 +66,9 @@ protected so that opening `Function.Periodic` does not shadow `deriv` and `logDe
   coordinate has a Fréchet derivative of period `c` in it.
 * `TauCeti.exists_mem_Ico_fderiv_comp_add_right_eq`: for such a map on `E × ℝ`, translation in
   the first coordinate moves every point to `{0} × [0, c)` without changing the derivative.
+* `TauCeti.tendstoUniformly_and_fderiv_of_norm_sub_le_of_mem_Icc`: for such a map converging, with
+  its derivative, at a rate `a s → 0` on one period `[0, c]`, the convergence is uniform in every
+  `t`.
 * `TauCeti.hasDerivAt_of_periodic_of_hasDerivWithinAt`: a periodic function solving `x' = Y` for a
   periodic `Y` within a single closed period interval `[a, a + T]` solves it everywhere.
 -/
@@ -211,6 +217,27 @@ theorem exists_mem_Ico_fderiv_comp_add_right_eq {E F : Type*} [NormedAddCommGrou
   refine ⟨t, ht, ?_⟩
   rw [fderiv_comp_add_right, Prod.mk_add_mk, zero_add, add_zero]
   exact heq.symm
+
+open Filter Set Topology ContinuousLinearMap in
+/-- **Uniform convergence of a periodic map and its derivative from bounds on one period.** Let
+`u : E × ℝ → F` have period `c > 0` in its second variable, and let `x` and `X` have period `c`.
+If, along a filter `l` in the first variable, `u (s, t)` is within `a s` of `x t` and its derivative
+within `a s` of `(s', t') ↦ t' • X t` for every `t` in one period `[0, c]`, where `a s → 0`, then
+both converge uniformly in every `t`. -/
+theorem tendstoUniformly_and_fderiv_of_norm_sub_le_of_mem_Icc {E F : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {l : Filter E} {u : E × ℝ → F} {x X : ℝ → F} {a : E → ℝ} {c : ℝ} (hc : 0 < c)
+    (hup : ∀ s t, u (s, t + c) = u (s, t)) (hxp : Function.Periodic x c)
+    (hXp : Function.Periodic X c) (ha : Tendsto a l (𝓝 0))
+    (hux : ∀ᶠ s in l, ∀ t ∈ Icc 0 c, ‖u (s, t) - x t‖ ≤ a s)
+    (hdux : ∀ᶠ s in l, ∀ t ∈ Icc 0 c, ‖fderiv ℝ u (s, t) - (snd ℝ E ℝ).smulRight (X t)‖ ≤ a s) :
+    TendstoUniformly (fun s t ↦ u (s, t)) x l ∧
+      TendstoUniformly (fun s t ↦ fderiv ℝ u (s, t)) (fun t ↦ (snd ℝ E ℝ).smulRight (X t)) l :=
+  ⟨Function.Periodic.tendstoUniformly_of_tendstoUniformlyOn_Icc (fun s t ↦ hup s t) hxp hc
+      (tendstoUniformlyOn_of_dist_le ha (by simpa only [dist_eq_norm] using hux)),
+    Function.Periodic.tendstoUniformly_of_tendstoUniformlyOn_Icc
+      (fun s t ↦ fderiv_add_snd_of_periodic_snd hup s t) (fun t ↦ by simp only [hXp t]) hc
+      (tendstoUniformlyOn_of_dist_le ha (by simpa only [dist_eq_norm] using hdux))⟩
 
 open Set in
 /-- **Periodic solutions of a differential equation on one period.** Let `x` and `Y` be

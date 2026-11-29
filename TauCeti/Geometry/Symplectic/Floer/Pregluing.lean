@@ -387,7 +387,7 @@ theorem norm_fderiv_preglue_apply_le {x' : ℝ → V} (hx : ∀ t, HasDerivAt x 
     (huB : ∀ z, ‖fderiv ℝ u z (0, 1)‖ ≤ B) (hvB : ∀ z, ‖fderiv ℝ v z (0, 1)‖ ≤ B)
     (hx'B : ∀ t, ‖x' t‖ ≤ B') : ‖fderiv ℝ (preglue x u v R) z (0, 1)‖ ≤ 2 * B + 3 * B' := by
   have h := norm_fderiv_preglue_apply_sub_le (R := R) (hx z.2) (hu _) (hv _)
-  simp only [stdComplexLineImag] at h
+  rw [stdComplexLineImag_eq] at h
   linarith [norm_le_norm_sub_add (fderiv ℝ (preglue x u v R) z (0, 1)) (x' z.2),
     norm_sub_le (fderiv ℝ u (z + (R, 0)) (0, 1)) (x' z.2),
     norm_sub_le (fderiv ℝ v (z - (R, 0)) (0, 1)) (x' z.2), huB (z + (R, 0)), hvB (z - (R, 0)),
