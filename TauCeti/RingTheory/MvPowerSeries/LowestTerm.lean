@@ -25,9 +25,11 @@ to weight `m.weight w`. The pair `(m, c)` is supplied, not a canonical lowest te
 
 Witnesses multiply: the product of witnesses for `f` and `g` is a witness for `f * g`.
 
-This is the bookkeeping by which the least valuations of coefficients of products of copies of a
-series are computed: a product of factors with known witnesses has a known coefficient at the
-exponent of the product of the witnesses.
+This is bookkeeping for bounding least valuations of coefficients of products of copies of a
+series: a product of factors with known witnesses has a known coefficient at the exponent of the
+product of the witnesses. The rules identify that one coefficient of the product. Its valuation is
+an upper bound for the least valuation over any set of coefficients containing it; nothing here
+says that it attains the least valuation.
 
 ## Main definitions and results
 
