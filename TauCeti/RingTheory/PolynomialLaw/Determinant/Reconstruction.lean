@@ -9,9 +9,9 @@ public import TauCeti.RingTheory.PolynomialLaw.Determinant
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 import Mathlib.Algebra.MonoidAlgebra.Support
 import TauCeti.LinearAlgebra.TensorProduct.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Nilpotent.Span
 import TauCeti.RingTheory.Polynomial.Truncated.Basic
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Reconstruction of determinants from characteristic polynomials
@@ -46,6 +46,27 @@ universe u
 variable {A : Type u} [CommRing A] {R : Type*} [Semiring R] [Algebra A R] {d : ℕ}
   (D E : Determinant A R d) {s : Set R}
 
+/-- Agreement of characteristic polynomials on a module-spanning set implies agreement at
+`1 + t • x` after any scalar extension, for every nilpotent scalar `t`. -/
+theorem toFun_one_add_smul_eq_of_isNilpotent_of_span_eq_top
+    (hs : Submodule.span A s = ⊤) (h : Set.EqOn D.charpoly E.charpoly s)
+    {S : Type*} [CommSemiring S] [Algebra A S] {t : S} (ht : IsNilpotent t) (x : S ⊗[A] R) :
+    D.toLaw.toFun S (1 + t • x) = E.toLaw.toFun S (1 + t • x) := by
+  let : CommRing S := (algebraMap A S).commSemiringToCommRing
+  let F (L : Determinant A R d) : S ⊗[A] R →* S ⊗[A] A :=
+    ⟨⟨L.toLaw.toFun S, L.isMultiplicative.toFun_one S⟩, L.isMultiplicative.toFun_mul⟩
+  have hs' : Submodule.span S (TensorProduct.mk A S R 1 '' s) = ⊤ := by
+    rw [← Submodule.baseChange_span, hs, Submodule.baseChange_top]
+  refine MonoidHom.mem_eqLocusM.mp
+    (((F D).eqLocusM (F E)).one_add_smul_mem_of_isNilpotent_of_span_eq_top ht hs' ?_ x)
+  rintro _ ⟨b, hb, rfl⟩ c
+  refine MonoidHom.mem_eqLocusM.mpr ?_
+  dsimp only [F, MonoidHom.coe_mk, OneHom.coe_mk, TensorProduct.mk_apply]
+  rw [smul_tmul', smul_eq_mul, mul_one, Algebra.TensorProduct.one_def, add_comm (1 ⊗ₜ[A] (1 : R)),
+    D.toFun_tmul_add_tmul_one, E.toFun_tmul_add_tmul_one]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [(D.charpoly_eq_iff_charCoeff_eq E).mp (h hb) i]
+
 private theorem toFun_one_add_X_smul_eq
     (hs : Submodule.span A s = ⊤) (h : Set.EqOn D.charpoly E.charpoly s)
     {S : Type*} [CommSemiring S] [Algebra A S] (y : S[X] ⊗[A] R) :
@@ -57,27 +78,17 @@ private theorem toFun_one_add_X_smul_eq
   let T := AdjoinRoot (X ^ (k + 1) : S[X])
   let q : S[X] →ₐ[A] T := (AdjoinRoot.mkₐ (X ^ (k + 1) : S[X])).restrictScalars A
   let z := 1 + (X : S[X]) • y
-  -- Modulo X^(k+1), multiplicativity extends agreement to the entire spanning module.
-  have he : D.toLaw.toFun T (q.toLinearMap.rTensor R z) =
-      E.toLaw.toFun T (q.toLinearMap.rTensor R z) := by
-    have hq : q.toLinearMap.rTensor R z = 1 + AdjoinRoot.root (X ^ (k + 1) : S[X]) •
-        q.toLinearMap.rTensor R y := by
-      rw [map_add, AlgHom.rTensor_toLinearMap_apply_smul]
-      simp [q, AdjoinRoot.mk_X, Algebra.TensorProduct.one_def]
+  -- The image of X is nilpotent modulo X^(k+1).
+  have hq : Algebra.TensorProduct.rTensor R q z = 1 + AdjoinRoot.root (X ^ (k + 1) : S[X]) •
+      Algebra.TensorProduct.rTensor R q y := by
+    rw [map_add, _root_.map_one, Algebra.smul_def (X : S[X]) y, _root_.map_mul, Algebra.smul_def]
+    simp [Algebra.TensorProduct.rTensor, q, T, AdjoinRoot.mk_X]
+  have he : D.toLaw.toFun T (Algebra.TensorProduct.rTensor R q z) =
+      E.toLaw.toFun T (Algebra.TensorProduct.rTensor R q z) := by
     rw [hq]
-    let F (L : Determinant A R d) : T ⊗[A] R →* T ⊗[A] A :=
-      ⟨⟨L.toLaw.toFun T, L.isMultiplicative.toFun_one T⟩, L.isMultiplicative.toFun_mul⟩
-    apply ((F D).eqLocusM (F E)).one_add_smul_mem_of_isNilpotent_of_span_eq_top
-      (isNilpotent_root_X_pow (k + 1)) (s := TensorProduct.mk A T R 1 '' s)
-      (by rw [← Submodule.baseChange_span, hs, Submodule.baseChange_top])
-    rintro _ ⟨b, hb, rfl⟩ c
-    refine MonoidHom.mem_eqLocusM.mpr ?_
-    dsimp only [F, MonoidHom.coe_mk, OneHom.coe_mk, TensorProduct.mk_apply]
-    rw [smul_tmul', smul_eq_mul, mul_one, Algebra.TensorProduct.one_def, add_comm (1 ⊗ₜ[A] (1 : R)),
-      D.toFun_tmul_add_tmul_one, E.toFun_tmul_add_tmul_one]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [(D.charpoly_eq_iff_charCoeff_eq E).mp (h hb) i]
-  rw [← PolynomialLaw.isCompat_apply, ← PolynomialLaw.isCompat_apply] at he
+    exact D.toFun_one_add_smul_eq_of_isNilpotent_of_span_eq_top E hs h
+      (isNilpotent_root_X_pow (k + 1)) _
+  simp only [← AlgHom.rTensor_toLinearMap_apply, ← PolynomialLaw.isCompat_apply] at he
   simpa only [LinearMap.rid_rTensor_apply, AlgHom.toLinearMap_apply, q, z,
     AlgHom.restrictScalars_apply, AdjoinRoot.coe_mkₐ] using congrArg (TensorProduct.rid A T) he
 
@@ -88,15 +99,18 @@ theorem eq_of_charpoly_eq_of_span_eq_top
   ext S _ _ x
   let : Ring (S ⊗[A] R) := Algebra.semiringToRing A
   let Cₐ := IsScalarTower.toAlgHom A S S[X]
-  let y := Cₐ.toLinearMap.rTensor R (x - 1)
+  let y := Algebra.TensorProduct.rTensor R Cₐ (x - 1)
   -- Evaluation at 1 sends 1 + X(x - 1) back to x.
   let ev := (aeval (R := S) (1 : S)).restrictScalars A
   have hcomp : ev.comp Cₐ = AlgHom.id A S := by ext a; simp [ev, Cₐ]
-  have hev : ev.toLinearMap.rTensor R (1 + (X : S[X]) • y) = x := by
-    simp only [y, map_add, Algebra.TensorProduct.one_def, LinearMap.rTensor_tmul,
-      AlgHom.toLinearMap_apply, _root_.map_one, AlgHom.rTensor_toLinearMap_apply_smul,
-      ← LinearMap.rTensor_comp_apply, ← AlgHom.comp_toLinearMap, hcomp]
-    simp [ev]
+  have hy : Algebra.TensorProduct.rTensor R ev y = x - 1 := by
+    simp only [y, Algebra.TensorProduct.rTensor, ← AlgHom.comp_apply,
+      ← Algebra.TensorProduct.map_comp, hcomp, AlgHom.id_comp, Algebra.TensorProduct.map_id,
+      AlgHom.id_apply]
+  have hev : Algebra.TensorProduct.rTensor R ev (1 + (X : S[X]) • y) = x := by
+    rw [map_add, _root_.map_one, Algebra.smul_def, _root_.map_mul, hy]
+    simp [Algebra.TensorProduct.rTensor, ev, ← Algebra.TensorProduct.one_def]
+  rw [← AlgHom.rTensor_toLinearMap_apply] at hev
   rw [PolynomialLaw.toFun'_eq_toFun, PolynomialLaw.toFun'_eq_toFun, ← hev,
     ← PolynomialLaw.isCompat_apply, ← PolynomialLaw.isCompat_apply,
     D.toFun_one_add_X_smul_eq E hs h]
