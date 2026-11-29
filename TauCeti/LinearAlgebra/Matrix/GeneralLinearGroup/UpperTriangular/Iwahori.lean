@@ -57,8 +57,9 @@ modulo `maximalIdeal R` are stated over `R ⧸ maximalIdeal R`; this file restat
 * N. Iwahori and H. Matsumoto, *On some Bruhat decomposition and the structure of the Hecke rings
   of p-adic Chevalley groups*, Publ. Math. IHÉS 25 (1965).
 * `Antitone.iwahoriOne_le_parahoricSubgroup` is adapted from `New.proIwahori_le_blockParahoric` in
-  `src/Lib/LocalGL/Iwahori/QuadraticRelation.lean` of `lsernau/grh-lean`
-  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC).
+  `grh/src/Lib/LocalGL/Iwahori/QuadraticRelation.lean` of `lsernau/grh-lean`
+  (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+  Apache 2.0, Copyright 2026 Anthropic PBC).
 -/
 
 public section
