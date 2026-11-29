@@ -77,9 +77,13 @@ theorem rightDeriv_convolution (X : GroupLieAlgebra I G) (a b : LieTestFunction 
   let e : ℝ → G := fun t ↦ mulInvariantExp (I := I) (G := G) (t • X)
   have he : ContMDiff 𝓘(ℝ, ℝ) I ∞ e := contMDiff_mulInvariantExp_smul X
   let f : ℝ → G → ℂ := fun t x ↦ a x * b (x⁻¹ * (g * e t))
-  have hf : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℂ) ∞ (uncurry f) :=
-    ((ContinuousLinearMap.mul ℝ ℂ).contMDiff.comp (a.contMDiff.comp contMDiff_snd)).clm_apply
-      (b.contMDiff.comp (contMDiff_snd.inv.mul (contMDiff_const.mul (he.comp contMDiff_fst))))
+  have hf : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℂ) ∞ (uncurry f) := by
+    have ha : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ, ℂ) ∞ (fun p : ℝ × G ↦ a p.2) :=
+      a.contMDiff.comp contMDiff_snd
+    have hb : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ, ℂ) ∞
+        (fun p : ℝ × G ↦ b (p.2⁻¹ * (g * e p.1))) :=
+      b.contMDiff.comp (contMDiff_snd.inv.mul (contMDiff_const.mul (he.comp contMDiff_fst)))
+    exact (contDiff_mul (𝕜 := ℝ) (𝔸 := ℂ)).contMDiff.comp (ha.prodMk_space hb)
   have hK := a.hasCompactSupport.isCompact
   have hderiv := hK.hasDerivAt_parametric_integral (μ := μ) (t₀ := 0) (f := f)
     (isClosed_tsupport _).measurableSet hK.measure_lt_top.ne
@@ -116,14 +120,13 @@ theorem leftDeriv_convolution [μ.IsMulLeftInvariant]
     simp only [c, leftTranslate_apply, inversion_apply, mul_inv_rev, inv_inv]
   let f : ℝ → G → ℂ := fun t x ↦ a (γ t * x) * c x
   have hf (x : G) : ContMDiffAt (𝓘(ℝ).prod I) 𝓘(ℝ, ℂ) 1 (uncurry f) (0, x) := by
-    have ha := a.contMDiff.of_le (by simp : (1 : ℕ∞ω) ≤ ∞)
-    have hc' := c.contMDiff.of_le (by simp : (1 : ℕ∞ω) ≤ ∞)
-    have hab := ((ContinuousLinearMap.mul ℝ ℂ).contMDiff.contMDiffAt.comp (0, x)
-      (ha.contMDiffAt.comp (0, x)
-        ((hγ.comp (0, x) contMDiff_fst.contMDiffAt).mul contMDiff_snd.contMDiffAt))).clm_apply
-      (hc'.comp contMDiff_snd).contMDiffAt
-    simpa only [uncurry_def, Function.comp_apply, Pi.mul_apply, ContinuousLinearMap.mul_apply']
-      using hab
+    have ha : ContMDiffAt (𝓘(ℝ).prod I) 𝓘(ℝ, ℂ) 1 (fun p ↦ a (γ p.1 * p.2)) (0, x) :=
+      ((a.contMDiff.of_le (by simp)).contMDiffAt.comp (0, x)
+        ((hγ.comp (0, x) contMDiff_fst.contMDiffAt).mul contMDiff_snd.contMDiffAt))
+    have hc' : ContMDiffAt (𝓘(ℝ).prod I) 𝓘(ℝ, ℂ) 1 (fun p : ℝ × G ↦ c p.2) (0, x) :=
+      ((c.contMDiff.comp contMDiff_snd).of_le (by simp)).contMDiffAt
+    exact (contDiff_mul (𝕜 := ℝ) (𝔸 := ℂ)).contMDiff.contMDiffAt.comp (0, x)
+      (ha.prodMk_space hc')
   have hK := c.hasCompactSupport.isCompact
   have hderiv := hK.hasDerivAt_parametric_integral (μ := μ) (t₀ := 0) (f := f)
     (isClosed_tsupport _).measurableSet hK.measure_lt_top.ne (fun x _ ↦ hf x)
