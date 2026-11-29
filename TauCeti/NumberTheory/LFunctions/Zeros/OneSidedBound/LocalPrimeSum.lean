@@ -125,6 +125,19 @@ theorem localPrimeSum_eq_sum_Icc_log {p N : ℕ} (hp : p.Prime) {f : ℕ → ℝ
     simp [hf e he₀ hN]
   · simp [he₀]
 
+/-- Multiplying a local sum by `2 log p` gives the original Legendre-weighted von Mangoldt
+contribution from the positive powers of `p`. The cutoff only limits the finite sum: the
+kernel already vanishes at the powers past that cutoff. -/
+theorem two_mul_log_mul_localPrimeSum_eq_sum_primePower {p N : ℕ} (hp : p.Prime) {f : ℕ → ℝ}
+    (hf : ∀ e : ℕ, 0 < e → N < p ^ e → f (p ^ e) = 0) :
+    (2 * Real.log p) * localPrimeSum d p f =
+      ∑ e ∈ Icc 1 (Nat.log p N), vonMangoldt (p ^ e) * (1 - (legendreSym d (p ^ e : ℕ) : ℝ)) *
+        f (p ^ e) := by
+  rw [localPrimeSum_eq_sum_Icc_log hp hf, mul_sum]
+  refine sum_congr rfl fun e he ↦ ?_
+  rw [vonMangoldt_apply_pow (Nat.ne_of_gt (mem_Icc.mp he).1), vonMangoldt_apply_prime hp]
+  ring
+
 /-- No prime greater than the cutoff contributes. -/
 theorem localPrimeSum_eq_zero_of_lt_prime {p N : ℕ} (hNp : N < p)
     {f : ℕ → ℝ} (hf : ∀ e : ℕ, 0 < e → N < p ^ e → f (p ^ e) = 0) :
@@ -156,10 +169,6 @@ theorem sum_vonMangoldt_mul_one_sub_legendreSym_eq_sum_localPrimeSum (d : ℕ) [
   have hp' := Nat.prime_of_mem_primesLE hp
   have hfp (e : ℕ) (he : 0 < e) (hn : N < p ^ e) : f (p ^ e) = 0 :=
     hf _ hn ((isPrimePow_pow_iff he.ne').mpr hp'.isPrimePow)
-  rw [localPrimeSum_eq_sum_Icc_log hp' hfp, mul_sum]
-  refine sum_congr rfl fun e he ↦ ?_
-  have he₀ : e ≠ 0 := Nat.ne_of_gt (mem_Icc.mp he).1
-  rw [vonMangoldt_apply_pow he₀, vonMangoldt_apply_prime hp']
-  ring
+  exact (two_mul_log_mul_localPrimeSum_eq_sum_primePower hp' hfp).symm
 
 end TauCeti.OneSidedBound
