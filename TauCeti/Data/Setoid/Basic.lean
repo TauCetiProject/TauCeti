@@ -17,8 +17,8 @@ This file records small generic additions to Mathlib's `Setoid` API.
 
 * `TauCeti.Setoid.map_of_le_mk`: the quotient map induced by a setoid inequality sends a
   representative to the same representative in the larger quotient.
-* `Setoid.quotientKerEquivRange_mk`, `Setoid.quotientKerEquivRange_symm_mk`, and
-  `Setoid.quotientKerEquivRange_symm_rangeFactorization`: Mathlib's
+* `TauCeti.Setoid.quotientKerEquivRange_mk`, `TauCeti.Setoid.quotientKerEquivRange_symm_mk`, and
+  `TauCeti.Setoid.quotientKerEquivRange_symm_rangeFactorization`: Mathlib's
   `Setoid.quotientKerEquivRange` sends `⟦x⟧` to `⟨f x, Set.mem_range_self x⟩` and back (on both
   subtype elements and `Set.rangeFactorization`).
 * `Setoid.comapQuotientEquiv_mk`, `Setoid.comapQuotientEquiv_symm_mk`, and
@@ -53,38 +53,38 @@ lemma map_of_le_mk {α : Type*} {s t : Setoid α} (h : s ≤ t) (x : α) :
       (Quotient.mk'' x : Quotient t) :=
   Quotient.map'_mk'' id h x
 
-end Setoid
-
-end TauCeti
-
-namespace Setoid
-
 /-- Mathlib's `Setoid.quotientKerEquivRange` sends the equivalence class `⟦x⟧` to
 `⟨f x, Set.mem_range_self x⟩` in `Set.range f`. -/
 @[simp]
 theorem quotientKerEquivRange_mk {α β : Type*} (f : α → β) (x : α) :
-    quotientKerEquivRange f ⟦x⟧ = ⟨f x, Set.mem_range_self x⟩ := by
+    _root_.Setoid.quotientKerEquivRange f ⟦x⟧ = ⟨f x, Set.mem_range_self x⟩ := by
   apply Subtype.ext
-  simp [quotientKerEquivRange, quotientKerEquivRangeKerLift]
+  simp [_root_.Setoid.quotientKerEquivRange, _root_.Setoid.quotientKerEquivRangeKerLift]
 
 /-- The inverse of `Setoid.quotientKerEquivRange` sends the range point represented by `x : α`
 back to `⟦x⟧`. -/
 @[simp]
 theorem quotientKerEquivRange_symm_mk {α β : Type*} (f : α → β) (x : α)
     (hx : f x ∈ Set.range f) :
-    (quotientKerEquivRange f).symm ⟨f x, hx⟩ = ⟦x⟧ := by
+    (_root_.Setoid.quotientKerEquivRange f).symm ⟨f x, hx⟩ = ⟦x⟧ := by
   simp [Equiv.symm_apply_eq]
 
-/-- `Setoid.quotientKerEquivRange_symm_mk` stated with `Set.rangeFactorization`. -/
+/-- `TauCeti.Setoid.quotientKerEquivRange_symm_mk` stated with `Set.rangeFactorization`. -/
 @[simp]
 theorem quotientKerEquivRange_symm_rangeFactorization {α β : Type*} (f : α → β) (x : α) :
-    (quotientKerEquivRange f).symm (Set.rangeFactorization f x) = ⟦x⟧ :=
+    (_root_.Setoid.quotientKerEquivRange f).symm (Set.rangeFactorization f x) = ⟦x⟧ :=
   quotientKerEquivRange_symm_mk f x (Set.mem_range_self x)
+
+end Setoid
+
+end TauCeti
+
+namespace Setoid
 
 /-- Mathlib's `Setoid.comapQuotientEquiv` sends the equivalence class `⟦x⟧` to the class of
 `f x` in `Set.range (@Quotient.mk'' _ s ∘ f)`. -/
 @[simp]
-theorem comapQuotientEquiv_mk {α β : Type*} (f : α → β) (s : Setoid β) (x : α) :
+theorem comapQuotientEquiv_mk {α β : Type*} (s : Setoid β) (f : α → β) (x : α) :
     comapQuotientEquiv f s ⟦x⟧ =
       ⟨Quotient.mk s (f x), Set.mem_range_self (f := @Quotient.mk'' _ s ∘ f) x⟩ := by
   apply Subtype.ext
@@ -96,24 +96,25 @@ theorem comapQuotientEquiv_mk {α β : Type*} (f : α → β) (s : Setoid β) (x
 /-- The inverse of `Setoid.comapQuotientEquiv` sends the range point represented by `x : α`
 back to `⟦x⟧`. -/
 @[simp]
-theorem comapQuotientEquiv_symm_mk {α β : Type*} (f : α → β) (s : Setoid β) (x : α)
+theorem comapQuotientEquiv_symm_mk {α β : Type*} (s : Setoid β) (f : α → β) (x : α)
     (hx : Quotient.mk s (f x) ∈ Set.range (@Quotient.mk'' _ s ∘ f)) :
     (comapQuotientEquiv f s).symm ⟨Quotient.mk s (f x), hx⟩ = ⟦x⟧ := by
   simp [Equiv.symm_apply_eq]
 
 /-- `Setoid.comapQuotientEquiv_symm_mk` stated with `Set.rangeFactorization`. -/
 @[simp]
-theorem comapQuotientEquiv_symm_rangeFactorization {α β : Type*} (f : α → β) (s : Setoid β)
+theorem comapQuotientEquiv_symm_rangeFactorization {α β : Type*} (s : Setoid β) (f : α → β)
     (x : α) :
     (comapQuotientEquiv f s).symm (Set.rangeFactorization (@Quotient.mk'' _ s ∘ f) x) = ⟦x⟧ :=
-  comapQuotientEquiv_symm_mk f s x (Set.mem_range_self (f := @Quotient.mk'' _ s ∘ f) x)
+  comapQuotientEquiv_symm_mk s f x (Set.mem_range_self (f := @Quotient.mk'' _ s ∘ f) x)
 
 /-- Specializes Mathlib's `Setoid.comapQuotientEquiv` to the subtype inclusion `(↑) : K → α`,
 identifying the type of equivalence classes of `K` under the restriction `s.comap (↑)` with the
 image `Quotient.mk s '' K` of `K` in `Quotient s`. -/
 noncomputable def comapValQuotientEquiv {α : Type*} (s : Setoid α) (K : Set α) :
     Quotient (s.comap ((↑) : K → α)) ≃ Quotient.mk s '' K :=
-  (comapQuotientEquiv _ _).trans (Set.equivOfEq (Set.range_domRestrict (Quotient.mk s) K))
+  (comapQuotientEquiv _ _).trans
+    (Set.equivOfEq (by rw [← Set.range_domRestrict (Quotient.mk s) K]; rfl))
 
 /-- `Setoid.comapValQuotientEquiv` sends the equivalence class of `x : K` to `Quotient.mk s x.val`
 in `Quotient.mk s '' K`. -/
@@ -122,8 +123,7 @@ theorem comapValQuotientEquiv_mk {α : Type*} (s : Setoid α) (K : Set α) (x : 
     comapValQuotientEquiv s K ⟦x⟧ =
       ⟨Quotient.mk s x.val, Set.mem_image_of_mem (Quotient.mk s) x.property⟩ := by
   apply Subtype.ext
-  rw [comapValQuotientEquiv, Equiv.trans_apply, comapQuotientEquiv_mk]
-  rfl
+  rw [comapValQuotientEquiv, Equiv.trans_apply, comapQuotientEquiv_mk, Set.equivOfEq_apply]
 
 /-- The inverse of `Setoid.comapValQuotientEquiv` sends the image point represented by `x : K`
 back to `⟦x⟧`. -/

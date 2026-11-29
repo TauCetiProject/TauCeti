@@ -31,7 +31,7 @@ namespace Setoid
 
 /-- If `K ⊆ K'`, then the restriction of `s` to `K` has at most as many classes as its restriction
 to `K'`. -/
-theorem mk_quotient_comap_val_le_of_subset {α : Type*} {s : Setoid α} {K K' : Set α}
+theorem mk_quotient_comap_val_le_of_subset {α : Type*} (s : Setoid α) {K K' : Set α}
     (h : K ⊆ K') :
     #(Quotient (s.comap ((↑) : K → α))) ≤ #(Quotient (s.comap ((↑) : K' → α))) := by
   rw [Cardinal.mk_congr (comapValQuotientEquiv s K),

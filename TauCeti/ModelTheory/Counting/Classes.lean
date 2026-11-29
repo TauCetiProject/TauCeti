@@ -225,8 +225,8 @@ theorem countableModelCount_le_of_subset {φ : L.SentenceInf ι} {ψ : L.Sentenc
     (hℕ : modelsOf (V := ℕ) φ ⊆ modelsOf ψ) (hfin : ∀ n, modelsOf (V := Fin n) φ ⊆ modelsOf ψ) :
     countableModelCount φ ≤ countableModelCount ψ := by
   rw [countableModelCount_eq_add_sum, countableModelCount_eq_add_sum]
-  exact add_le_add (Setoid.mk_quotient_comap_val_le_of_subset hℕ)
-    (sum_le_sum _ _ fun n => Setoid.mk_quotient_comap_val_le_of_subset (hfin n))
+  exact add_le_add ((isoSetoid L ℕ).mk_quotient_comap_val_le_of_subset hℕ)
+    (sum_le_sum _ _ fun n => (isoSetoid L (Fin n)).mk_quotient_comap_val_le_of_subset (hfin n))
 
 /-- In a language with countably many relation symbols of each arity, there are at most continuum
 many countable models. -/
