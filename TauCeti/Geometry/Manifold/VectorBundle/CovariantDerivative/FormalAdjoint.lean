@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Riemannian.Boundary.OutwardUnitNormal
+public import TauCeti.Geometry.Manifold.Riemannian.Boundary.Volume
 public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.HilbertSchmidt
 import TauCeti.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SecondCovariantDerivative.Hom
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Riesz
@@ -67,6 +70,8 @@ divergence.
   `CovariantDerivative.IsMetricCompatible.integral_inner_formalAdjoint_of_isCompact_left`:
   **integration by parts**, `∫ ⟪∇*α, τ⟫ dV = ∫ ⟪α, ∇τ⟫ dV`, when `τ`, respectively `α`, has
   compact support.
+* `CovariantDerivative.IsMetricCompatible.integral_inner_formalAdjoint_eq_sub_boundary`:
+  integration by parts on a manifold with boundary, with the outward normal pairing.
 
 ## References
 
@@ -428,5 +433,73 @@ theorem integral_inner_formalAdjoint_of_isCompact_left (hcov : cov.IsMetricCompa
 end IsMetricCompatible
 
 end Pairing
+
+/-! ### The boundary flux -/
+
+section BoundaryPairing
+
+variable {n : ℕ}
+
+variable {M : Type*} [TopologicalSpace M] [ChartedSpace (EuclideanHalfSpace (n + 1)) M]
+  [IsManifold (𝓡∂ (n + 1)) ∞ M] [T2Space M] [LindelofSpace M] [MeasurableSpace M] [BorelSpace M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace (𝓡∂ (n + 1)) x)]
+  [IsContMDiffRiemannianBundle (𝓡∂ (n + 1)) ∞ (EuclideanSpace ℝ (Fin (n + 1)))
+    (fun x : M ↦ TangentSpace (𝓡∂ (n + 1)) x)]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V (𝓡∂ (n + 1))]
+  [IsContMDiffRiemannianBundle (𝓡∂ (n + 1)) ∞ F V]
+  {cov : _root_.CovariantDerivative (𝓡∂ (n + 1)) F V} [ContMDiffCovariantDerivative cov ∞]
+  {α : Π x : M, TangentSpace (𝓡∂ (n + 1)) x →L[ℝ] V x} {τ : Π x : M, V x}
+
+local instance : IsManifold (𝓡∂ (n + 1)) 1 M := IsManifold.of_le (n := ∞) (by simp)
+local instance : IsManifold (𝓡∂ (n + 1)) 2 M := IsManifold.of_le (n := ∞) (by simp)
+local instance : IsContMDiffRiemannianBundle (𝓡∂ (n + 1)) 1 (EuclideanSpace ℝ (Fin (n + 1)))
+    (fun x : M ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
+  IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
+local instance : IsContinuousRiemannianBundle (EuclideanSpace ℝ (Fin (n + 1)))
+    (fun x : M ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
+  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := (𝓡∂ (n + 1))) (n := ∞)
+
+/-- Integration by parts for a metric connection on a manifold with boundary. The boundary
+correction is the outward normal pairing `⟪α(ν), τ⟫`, subtracted from the bulk connection term
+to obtain the pairing with the formal adjoint. -/
+theorem IsMetricCompatible.integral_inner_formalAdjoint_eq_sub_boundary
+    (hcov : cov.IsMetricCompatible)
+    (hα : ContMDiff (𝓡∂ (n + 1))
+      ((𝓡∂ (n + 1)).prod 𝓘(ℝ, EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] F)) ∞
+      (fun x ↦ TotalSpace.mk' (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] F)
+        (E := fun y ↦ TangentSpace (𝓡∂ (n + 1)) y →L[ℝ] V y) x (α x)))
+    (hτ : CMDiff ∞ (T% τ)) (hτc : IsCompact (closure {x | τ x ≠ 0})) :
+    (∫ x, ⟪cov.formalAdjoint (leviCivitaConnection (𝓡∂ (n + 1)) M) α x, τ x⟫
+      ∂riemannianVolume (𝓡∂ (n + 1)) M) =
+      (∫ x, (α x).hilbertSchmidtInner (cov τ x) ∂riemannianVolume (𝓡∂ (n + 1)) M) -
+        ∫ q : (𝓡∂ (n + 1)).boundary M, ⟪α (q : M) (TauCeti.outwardUnitNormal q), τ q⟫
+          ∂TauCeti.halfSpaceBoundaryVolume (n := n) (M := M) := by
+  have : IsManifold (𝓡∂ (n + 1)) (∞ + 1) M := by
+    simpa using (inferInstance : IsManifold (𝓡∂ (n + 1)) ∞ M)
+  have hXc : HasCompactSupport (β := EuclideanSpace ℝ (Fin (n + 1))) (pairingField α τ) :=
+    .intro' hτc isClosed_closure fun x hx ↦ by
+      simp [pairingField, Bundle.apply_eq_zero_of_notMem_closure hx, LinearIsometryEquiv.map_zero]
+      rfl
+  have hA : Integrable
+      (fun x ↦ ⟪cov.formalAdjoint (leviCivitaConnection (𝓡∂ (n + 1)) M) α x, τ x⟫)
+      (riemannianVolume (𝓡∂ (n + 1)) M) :=
+    ((cov.contMDiff_formalAdjoint _ hα).inner_bundle hτ).continuous.integrable_of_hasCompactSupport
+      (.intro' hτc isClosed_closure fun x hx ↦ by
+        simp [Bundle.apply_eq_zero_of_notMem_closure hx])
+  have hB : Integrable (fun x ↦ (α x).hilbertSchmidtInner (cov τ x))
+      (riemannianVolume (𝓡∂ (n + 1)) M) :=
+    (hα.hilbertSchmidtInner_bundle (cov.contMDiff_covariantDerivative hτ)).continuous
+      |>.integrable_of_hasCompactSupport (.intro' hτc isClosed_closure fun x hx ↦ by
+        simp [cov.apply_eq_zero_of_notMem_closure hx])
+  have hdiv := TauCeti.Manifold.integral_divergence_eq_boundaryFlux
+    ((contMDiff_pairingField hα hτ).of_le (by simp)) hXc
+  simp_rw [divergence_pairingField hcov hα hτ, inner_pairingField] at hdiv
+  rw [integral_sub hB hA] at hdiv
+  linarith
+
+end BoundaryPairing
 
 end CovariantDerivative

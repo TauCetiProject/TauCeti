@@ -52,6 +52,19 @@ namespace TauCeti
 
 variable {n : ℕ} [NeZero n]
 
+/-- The measurable space of the Euclidean half-space is the subtype measurable space. -/
+instance _root_.EuclideanHalfSpace.instMeasurableSpace : MeasurableSpace (EuclideanHalfSpace n) :=
+  inferInstanceAs (MeasurableSpace {x : EuclideanSpace ℝ (Fin n) // 0 ≤ x 0})
+
+/-- The Euclidean half-space carries its Borel measurable space. -/
+instance _root_.EuclideanHalfSpace.instBorelSpace : BorelSpace (EuclideanHalfSpace n) :=
+  inferInstanceAs (BorelSpace {x : EuclideanSpace ℝ (Fin n) // 0 ≤ x 0})
+
+/-- The Euclidean half-space is a closed subspace of a sigma-compact Euclidean space. -/
+instance _root_.EuclideanHalfSpace.instSigmaCompactSpace :
+    SigmaCompactSpace (EuclideanHalfSpace n) :=
+  (isClosed_le continuous_const (PiLp.continuous_apply 2 (fun _ : Fin n ↦ ℝ) 0)).sigmaCompactSpace
+
 /-- The **Euclidean metric** on the closed half-space: the analytic Riemannian metric induced by
 the inclusion into `EuclideanSpace ℝ (Fin n)`. -/
 def euclideanHalfSpaceMetric :

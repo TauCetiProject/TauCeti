@@ -22,7 +22,7 @@ import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 /-!
 # The formal adjoint of a real Cauchy–Riemann operator
 
-Let `M` be a manifold without boundary with an almost complex structure `j` and a Riemannian
+Let `M` be a manifold with an almost complex structure `j` and a Riemannian
 metric for which `j` is orthogonal, and let `V → M` be a complex vector bundle with a Hermitian
 metric, that is a real fibre metric for which multiplication by `i` is orthogonal. Let `D` be a
 smooth real Cauchy–Riemann operator on `V` (`TauCeti.IsRealCauchyRiemannOperator`). The `L²`
@@ -75,6 +75,10 @@ is of `∂`-type.
   `∫ ⟪D* η, ξ⟫ dV = ∫ ⟪η, D ξ⟫_HS dV` for compactly supported `ξ`, and
   `TauCeti.IsRealCauchyRiemannOperator.integral_inner_formalAdjoint_of_compactSpace` on a closed
   manifold.
+* `TauCeti.IsRealCauchyRiemannOperator.integral_inner_formalAdjoint_eq_sub_boundary`: Green's
+  formula on a bordered surface with the outward normal boundary term.
+* `TauCeti.IsRealCauchyRiemannOperator.integral_inner_formalAdjoint_of_boundaryOrthogonal`:
+  the normal boundary pairing vanishes under the orthogonality condition.
 * `TauCeti.IsRealCauchyRiemannOperator.eq_formalAdjoint_of_forall_integral_inner_eq`: a smooth
   section satisfying Green's formula is `D* η`, and
   `TauCeti.IsRealCauchyRiemannOperator.formalAdjoint_eq_of_isMetricCompatible`: `D*` does not
@@ -494,6 +498,99 @@ theorem formalAdjoint_eq_of_isMetricCompatible {cov' : _root_.CovariantDerivativ
   hD.eq_formalAdjoint_of_forall_integral_inner_eq cov' hcov' hDs hJ hV hη hη01
     (hD.contMDiff_formalAdjoint cov hDs hJ hV hη hη01)
     fun _ hξ hξc ↦ hD.integral_inner_formalAdjoint cov hcov hDs hJ hV hη hη01 hξ hξc
+
+end IsRealCauchyRiemannOperator
+
+namespace IsRealCauchyRiemannOperator
+
+/-! ### Green's formula on a bordered surface -/
+
+section BorderedGreen
+
+local notation "I₂" => 𝓡∂ (1 + 1)
+local notation "E₂" => EuclideanSpace ℝ (Fin (1 + 1))
+
+variable {S : Type*} [TopologicalSpace S] [ChartedSpace (EuclideanHalfSpace (1 + 1)) S]
+  [IsManifold I₂ ∞ S] [T2Space S] [SigmaCompactSpace S] [MeasurableSpace S] [BorelSpace S]
+  [RiemannianBundle (fun x : S ↦ TangentSpace I₂ x)]
+  [IsContMDiffRiemannianBundle I₂ ∞ E₂ (fun x : S ↦ TangentSpace I₂ x)]
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+  {W : S → Type*} [TopologicalSpace (TotalSpace G W)]
+  [∀ x, NormedAddCommGroup (W x)] [∀ x, InnerProductSpace ℝ (W x)]
+  [∀ x, Module ℂ (W x)] [∀ x, IsScalarTower ℝ ℂ (W x)] [∀ x, ContinuousSMul ℂ (W x)]
+  [FiberBundle G W] [VectorBundle ℝ G W] [ContMDiffVectorBundle ∞ G W I₂]
+  [IsContMDiffRiemannianBundle I₂ ∞ G W]
+  {J : SmoothAlmostComplexStructure I₂ S}
+  {P : (Π x : S, W x) → Π x : S, TangentSpace I₂ x →L[ℝ] W x}
+  (hP : IsRealCauchyRiemannOperator G J P) {covS : _root_.CovariantDerivative I₂ G W}
+  [ContMDiffCovariantDerivative covS ∞]
+  {θ : Π x : S, TangentSpace I₂ x →L[ℝ] W x} {u : Π x : S, W x}
+
+local instance : IsManifold I₂ 1 S := IsManifold.of_le (n := ∞) (by simp)
+local instance : IsContMDiffRiemannianBundle I₂ 1 E₂ (fun x : S ↦ TangentSpace I₂ x) :=
+  IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
+local instance : IsContinuousRiemannianBundle E₂ (fun x : S ↦ TangentSpace I₂ x) :=
+  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I₂) (n := ∞)
+
+/-- **Green's formula on a bordered surface.** For compatible metrics, a smooth metric
+connection, a smooth `(0,1)`-form and a compactly supported smooth section, the formal-adjoint
+pairing is the bulk Cauchy–Riemann pairing minus the outward normal boundary pairing. -/
+theorem integral_inner_formalAdjoint_eq_sub_boundary (hcov : covS.IsMetricCompatible)
+    (hPs : ContMDiffCovariantDerivativeOn G ∞ P univ)
+    (hJ : ∀ x (v w : TangentSpace I₂ x), ⟪J x v, J x w⟫ = ⟪v, w⟫)
+    (hW : ∀ x (v w : W x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
+    (hθ : ContMDiff I₂ ((I₂).prod 𝓘(ℝ, E₂ →L[ℝ] G)) ∞
+      (fun x ↦ TotalSpace.mk' (E₂ →L[ℝ] G) (E := fun y ↦ TangentSpace I₂ y →L[ℝ] W y) x (θ x)))
+    (hθ01 : ∀ x, J.IsZeroOneForm (θ x)) (hu : CMDiff ∞ (T% u))
+    (huc : IsCompact (closure {x | u x ≠ 0})) :
+    (∫ x, ⟪hP.formalAdjoint covS θ x, u x⟫ ∂riemannianVolume I₂ S) =
+      (∫ x, (θ x).hilbertSchmidtInner (P u x) ∂riemannianVolume I₂ S) -
+        ∫ q : (I₂).boundary S, ⟪θ (q : S) (outwardUnitNormal q), u q⟫
+          ∂halfSpaceBoundaryVolume (n := 1) (M := S) := by
+  have : IsManifold I₂ (∞ + 1) S := by simpa using (inferInstance : IsManifold I₂ ∞ S)
+  have h1 : Integrable (fun x ↦ ⟪covS.formalAdjoint (leviCivitaConnection I₂ S) θ x, u x⟫)
+      (riemannianVolume I₂ S) :=
+    integrable_of_eq_zero_off huc ((covS.contMDiff_formalAdjoint _ hθ).inner_bundle hu).continuous
+      fun y hy ↦ by simp [Bundle.apply_eq_zero_of_notMem_closure hy]
+  have h2 : Integrable (fun x ↦ (θ x).hilbertSchmidtInner (P u x)) (riemannianVolume I₂ S) :=
+    integrable_of_eq_zero_off huc
+      (hθ.hilbertSchmidtInner_bundle (hPs.contMDiff_univ (by simpa using hu))).continuous
+      fun y hy ↦ by simp [hP.apply_eq_zero_of_notMem_closure hy]
+  have h3 : Integrable (fun x ↦ (θ x).hilbertSchmidtInner (covS u x)) (riemannianVolume I₂ S) :=
+    integrable_of_eq_zero_off huc
+      (hθ.hilbertSchmidtInner_bundle
+        (covS.contMDiff_covariantDerivative (by simpa using hu))).continuous
+      fun y hy ↦ by simp [covS.apply_eq_zero_of_notMem_closure hy]
+  have hpt : (fun x ↦ ⟪hP.formalAdjoint covS θ x, u x⟫) = fun x ↦
+      ⟪covS.formalAdjoint (leviCivitaConnection I₂ S) θ x, u x⟫ +
+        ((θ x).hilbertSchmidtInner (P u x) - (θ x).hilbertSchmidtInner (covS u x)) := by
+    funext x
+    rw [inner_formalAdjoint, hilbertSchmidtInner_difference hP covS (hθ01 x) (hJ x) (hW x)
+      ((hu x).mdifferentiableAt (by simp))]
+  have h23 : Integrable (fun x ↦ (θ x).hilbertSchmidtInner (P u x) -
+      (θ x).hilbertSchmidtInner (covS u x)) (riemannianVolume I₂ S) := h2.sub h3
+  rw [hpt, integral_add h1 h23, integral_sub h2 h3,
+    hcov.integral_inner_formalAdjoint_eq_sub_boundary hθ hu huc]
+  ring
+
+/-- Green's identity without a flux term when the normal value of the form is orthogonal to the
+boundary value of the section. In particular this applies to a section with values in a boundary
+subspace and a normal form value orthogonal to that subspace. -/
+theorem integral_inner_formalAdjoint_of_boundaryOrthogonal (hcov : covS.IsMetricCompatible)
+    (hPs : ContMDiffCovariantDerivativeOn G ∞ P univ)
+    (hJ : ∀ x (v w : TangentSpace I₂ x), ⟪J x v, J x w⟫ = ⟪v, w⟫)
+    (hW : ∀ x (v w : W x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
+    (hθ : ContMDiff I₂ ((I₂).prod 𝓘(ℝ, E₂ →L[ℝ] G)) ∞
+      (fun x ↦ TotalSpace.mk' (E₂ →L[ℝ] G) (E := fun y ↦ TangentSpace I₂ y →L[ℝ] W y) x (θ x)))
+    (hθ01 : ∀ x, J.IsZeroOneForm (θ x)) (hu : CMDiff ∞ (T% u))
+    (huc : IsCompact (closure {x | u x ≠ 0}))
+    (horth : ∀ q : (I₂).boundary S, ⟪θ (q : S) (outwardUnitNormal q), u q⟫ = 0) :
+    ∫ x, ⟪hP.formalAdjoint covS θ x, u x⟫ ∂riemannianVolume I₂ S =
+      ∫ x, (θ x).hilbertSchmidtInner (P u x) ∂riemannianVolume I₂ S := by
+  rw [hP.integral_inner_formalAdjoint_eq_sub_boundary hcov hPs hJ hW hθ hθ01 hu huc]
+  simp only [horth, integral_zero, sub_zero]
+
+end BorderedGreen
 
 end IsRealCauchyRiemannOperator
 
