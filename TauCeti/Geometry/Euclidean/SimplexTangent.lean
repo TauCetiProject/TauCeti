@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.LinearAlgebra.Dual.Lemmas
+public import TauCeti.InformationTheory.Coding.Elementary.Basic
 
 /-!
 # The Euclidean tangent space of the probability simplex
 
 The tangent space is the kernel of the coordinate sum, with the Euclidean structure induced
-from the coordinate space.
+from the coordinate space. Its vectors are those of `TauCeti.singleParityCheckCode ℝ (Fin q)`.
 -/
 
 public noncomputable section
@@ -23,24 +23,17 @@ namespace TauCeti
 
 /-- The sum-zero hyperplane with the Euclidean structure of the coordinate space. -/
 def simplexTangent (q : ℕ) : Submodule ℝ (EuclideanSpace ℝ (Fin q)) :=
-  LinearMap.ker (∑ i : Fin q, (EuclideanSpace.proj (𝕜 := ℝ) i).toLinearMap)
+  (singleParityCheckCode ℝ (Fin q)).comap (EuclideanSpace.equiv (Fin q) ℝ).toLinearMap
 
 @[simp]
 theorem mem_simplexTangent {q : ℕ} {z : EuclideanSpace ℝ (Fin q)} :
-    z ∈ simplexTangent q ↔ ∑ i, z i = 0 := by
-  simp [simplexTangent, LinearMap.sum_apply]
+    z ∈ simplexTangent q ↔ ∑ i, z i = 0 :=
+  mem_singleParityCheckCode ℝ (Fin q)
 
 /-- The simplex tangent hyperplane has dimension `q - 1`. -/
 theorem finrank_simplexTangent (q : ℕ) :
     finrank ℝ (simplexTangent q) = q - 1 := by
-  rcases Nat.eq_zero_or_pos q with rfl | hq
-  · exact Module.finrank_zero_of_subsingleton
-  have hsum : (∑ i : Fin q, (EuclideanSpace.proj (𝕜 := ℝ) i).toLinearMap) ≠ 0 := by
-    intro h
-    have := LinearMap.congr_fun h (EuclideanSpace.single ⟨0, hq⟩ (1 : ℝ))
-    simp [LinearMap.sum_apply] at this
-  have hr := Module.Dual.finrank_ker_add_one_of_ne_zero hsum
-  rw [finrank_euclideanSpace, Fintype.card_fin] at hr
-  exact Nat.eq_sub_of_add_eq hr
+  rw [simplexTangent, Submodule.comap_equiv_eq_map_symm, LinearEquiv.finrank_map_eq,
+    finrank_singleParityCheckCode, Fintype.card_fin]
 
 end TauCeti
