@@ -40,7 +40,7 @@ group is the group itself
 (`TauCeti.bijective_zsmul_homotopyGroup_of_subsingleton_lower_homotopyGroups_of_isZero_ringEquiv`).
 
 In degree one the first mod-two homology alone detects two-divisibility: since `H₀(X; ℤ)` is free,
-`H₁(X; ℤ/2)` is `H₁(X; ℤ) ⧸ 2 H₁(X; ℤ)` (`TopCat.singularHomologyOneZModAddEquiv`), so it
+`H₁(X; ℤ/2)` is `H₁(X; ℤ) ⧸ 2 H₁(X; ℤ)` (`TopCat.singularHomologyOneZModLinearEquiv`), so it
 vanishes exactly when multiplication by two is onto `H₁(X; ℤ)`
 (`TopCat.subsingleton_singularHomology_one_iff_surjective_zsmul`). For a `K(A, 1)` space it thus
 vanishes exactly when `A = 2 A`

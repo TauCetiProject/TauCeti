@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.Algebra.Category.ModuleCat.ZModCoefficientSequence
 public import TauCeti.AlgebraicTopology.Singular.Coefficients.Bockstein
 public import TauCeti.AlgebraicTopology.Singular.Coefficients.MapCoefficients
+public import TauCeti.RingTheory.QuotSMulTop
 
 import Mathlib.Data.Nat.Factorization.Induction
 import Mathlib.Data.Nat.Prime.Basic
@@ -272,79 +273,91 @@ theorem surjective_singularHomologyReductionMod_one (X : TopCat.{u}) (m : ℕ) :
     exact (X.surjective_singularHomologyReductionMod_succ_iff m 0).2
       (smul_right_injective _ (Nat.cast_ne_zero.2 hm))
 
+open scoped Pointwise in
+private lemma ideal_span_singleton_smul_top_eq_range_lsmul {R M : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] (r : R) :
+    Ideal.span {r} • (⊤ : Submodule R M) = LinearMap.range (LinearMap.lsmul R M r) := by
+  rw [Submodule.ideal_span_singleton_smul, Submodule.pointwise_smul_def, ← LinearMap.range_eq_map]
+  rfl
+
+open scoped Pointwise in
 /-- **The first mod-`m` homology is the first integral homology modulo `m`**: reduction modulo `m`
-induces `H₁(X; ℤ) ⧸ m H₁(X; ℤ) ≃ H₁(X; ℤ/m)` (for all `m : ℕ`). -/
-def singularHomologyOneZModAddEquiv (X : TopCat.{u}) (m : ℕ) :
+induces a `ℤ`-linear equivalence `H₁(X; ℤ) ⧸ (m) • H₁(X; ℤ) ≃ₗ[ℤ] H₁(X; ℤ/m)` (for all
+`m : ℕ`). -/
+def singularHomologyOneZModLinearEquiv (X : TopCat.{u}) (m : ℕ) :
     (((singularHomologyFunctor (ModuleCat.{u} ℤ) 1).obj (ModuleCat.of ℤ (ULift.{u} ℤ))).obj X ⧸
-        LinearMap.range (LinearMap.lsmul ℤ (((singularHomologyFunctor (ModuleCat.{u} ℤ) 1).obj
-          (ModuleCat.of ℤ (ULift.{u} ℤ))).obj X) m)) ≃+
+        Ideal.span {(m : ℤ)} • (⊤ : Submodule ℤ (((singularHomologyFunctor
+          (ModuleCat.{u} ℤ) 1).obj (ModuleCat.of ℤ (ULift.{u} ℤ))).obj X))) ≃ₗ[ℤ]
       ((singularHomologyFunctor (ModuleCat.{u} ℤ) 1).obj
         (ModuleCat.of ℤ (ULift.{u} (ZMod m)))).obj X :=
-  ((Submodule.quotEquivOfEq _ _ (X.ker_singularHomologyReductionMod m 1).symm).trans
+  let e := ((Submodule.quotEquivOfEq _ _
+    ((ideal_span_singleton_smul_top_eq_range_lsmul (m : ℤ)).trans
+      (X.ker_singularHomologyReductionMod m 1).symm)).trans
     ((X.singularHomologyReductionMod m 1).hom.quotKerEquivOfSurjective
       (X.surjective_singularHomologyReductionMod_one m)) : _ ≃+ _)
+  { e with
+    map_smul' := fun r x ↦ by
+      rw [RingHom.id_apply, AddEquiv.toFun_eq_coe]
+      exact (congrArg e (int_smul_eq_zsmul _ r x)).trans
+        ((e.toAddMonoidHom.map_zsmul r x).trans (int_smul_eq_zsmul _ r (e x)).symm) }
 
-/-- The identification `H₁(X; ℤ) ⧸ m H₁(X; ℤ) ≃ H₁(X; ℤ/m)` sends the class of an integral class to
-its reduction modulo `m`. -/
+open scoped Pointwise in
+/-- The identification `H₁(X; ℤ) ⧸ (m) • H₁(X; ℤ) ≃ₗ[ℤ] H₁(X; ℤ/m)` sends the class of an
+integral class to its reduction modulo `m`. -/
 @[simp]
-theorem singularHomologyOneZModAddEquiv_mk (X : TopCat.{u}) (m : ℕ)
+theorem singularHomologyOneZModLinearEquiv_mk (X : TopCat.{u}) (m : ℕ)
     (x : ((singularHomologyFunctor (ModuleCat.{u} ℤ) 1).obj
       (ModuleCat.of ℤ (ULift.{u} ℤ))).obj X) :
-    X.singularHomologyOneZModAddEquiv m (Submodule.Quotient.mk x) =
+    X.singularHomologyOneZModLinearEquiv m (Submodule.Quotient.mk x) =
       X.singularHomologyReductionMod m 1 x := by
-  simp [singularHomologyOneZModAddEquiv]
+  simp [singularHomologyOneZModLinearEquiv]
 
-/-- The inverse of `H₁(X; ℤ) ⧸ m H₁(X; ℤ) ≃ H₁(X; ℤ/m)` recovers the quotient class of an
-integral class from its reduction modulo `m`. -/
+open scoped Pointwise in
+/-- The inverse of `H₁(X; ℤ) ⧸ (m) • H₁(X; ℤ) ≃ₗ[ℤ] H₁(X; ℤ/m)` recovers the quotient class of
+an integral class from its reduction modulo `m`. -/
 @[simp]
-theorem singularHomologyOneZModAddEquiv_symm_singularHomologyReductionMod (X : TopCat.{u}) (m : ℕ)
-    (x : ((singularHomologyFunctor (ModuleCat.{u} ℤ) 1).obj
+theorem singularHomologyOneZModLinearEquiv_symm_singularHomologyReductionMod (X : TopCat.{u})
+    (m : ℕ) (x : ((singularHomologyFunctor (ModuleCat.{u} ℤ) 1).obj
       (ModuleCat.of ℤ (ULift.{u} ℤ))).obj X) :
-    (X.singularHomologyOneZModAddEquiv m).symm (X.singularHomologyReductionMod m 1 x) =
+    (X.singularHomologyOneZModLinearEquiv m).symm (X.singularHomologyReductionMod m 1 x) =
       Submodule.Quotient.mk x := by
-  rw [AddEquiv.symm_apply_eq, singularHomologyOneZModAddEquiv_mk]
+  rw [LinearEquiv.symm_apply_eq, singularHomologyOneZModLinearEquiv_mk]
 
-/-- The identification `H₁(X; ℤ) ⧸ m H₁(X; ℤ) ≃ H₁(X; ℤ/m)` is natural in the space `X` with
-respect to the quotient map induced by integral homology. -/
-theorem singularHomologyOneZModAddEquiv_naturality {X Y : TopCat.{u}} (f : X ⟶ Y) (m : ℕ)
+open scoped Pointwise in
+/-- The identification `H₁(X; ℤ) ⧸ (m) • H₁(X; ℤ) ≃ₗ[ℤ] H₁(X; ℤ/m)` is natural in the space `X`
+with respect to `Ideal.mapQSMulTop` on the quotient of integral homology. -/
+theorem singularHomologyOneZModLinearEquiv_naturality {X Y : TopCat.{u}} (f : X ⟶ Y) (m : ℕ)
     (q : ((singularHomologyFunctor (ModuleCat.{u} ℤ) 1).obj
         (ModuleCat.of ℤ (ULift.{u} ℤ))).obj X ⧸
-      LinearMap.range (LinearMap.lsmul ℤ (((singularHomologyFunctor (ModuleCat.{u} ℤ) 1).obj
-        (ModuleCat.of ℤ (ULift.{u} ℤ))).obj X) m)) :
-    Y.singularHomologyOneZModAddEquiv m
-        (Submodule.mapQ _ _
+      Ideal.span {(m : ℤ)} • (⊤ : Submodule ℤ (((singularHomologyFunctor
+        (ModuleCat.{u} ℤ) 1).obj (ModuleCat.of ℤ (ULift.{u} ℤ))).obj X))) :
+    Y.singularHomologyOneZModLinearEquiv m
+        ((Ideal.span {(m : ℤ)}).mapQSMulTop
           (((singularHomologyFunctor (ModuleCat.{u} ℤ) 1).obj
-            (ModuleCat.of ℤ (ULift.{u} ℤ))).map f).hom
-          (by
-            rintro _ ⟨x, rfl⟩
-            exact ⟨(((singularHomologyFunctor (ModuleCat.{u} ℤ) 1).obj
-              (ModuleCat.of ℤ (ULift.{u} ℤ))).map f) x, by simp⟩) q) =
+            (ModuleCat.of ℤ (ULift.{u} ℤ))).map f).hom q) =
       ((singularHomologyFunctor (ModuleCat.{u} ℤ) 1).obj
           (ModuleCat.of ℤ (ULift.{u} (ZMod m)))).map f
-        (X.singularHomologyOneZModAddEquiv m q) := by
+        (X.singularHomologyOneZModLinearEquiv m q) := by
   induction q using Submodule.Quotient.induction_on with
   | H x =>
-    simp only [Submodule.mapQ_apply, singularHomologyOneZModAddEquiv_mk]
+    simp only [Ideal.mapQSMulTop_mk, singularHomologyOneZModLinearEquiv_mk]
     simpa using ConcreteCategory.congr_hom (singularHomologyReductionMod_naturality f m 1) x
 
-/-- The inverse of `TopCat.singularHomologyOneZModAddEquiv` is natural in the space `X` with
-respect to the quotient map induced by integral homology. -/
-theorem singularHomologyOneZModAddEquiv_symm_naturality {X Y : TopCat.{u}} (f : X ⟶ Y) (m : ℕ)
+open scoped Pointwise in
+/-- The inverse of `TopCat.singularHomologyOneZModLinearEquiv` is natural in the space `X` with
+respect to `Ideal.mapQSMulTop` on the quotient of integral homology. -/
+theorem singularHomologyOneZModLinearEquiv_symm_naturality {X Y : TopCat.{u}} (f : X ⟶ Y) (m : ℕ)
     (c : ((singularHomologyFunctor (ModuleCat.{u} ℤ) 1).obj
       (ModuleCat.of ℤ (ULift.{u} (ZMod m)))).obj X) :
-    (Y.singularHomologyOneZModAddEquiv m).symm
+    (Y.singularHomologyOneZModLinearEquiv m).symm
         (((singularHomologyFunctor (ModuleCat.{u} ℤ) 1).obj
           (ModuleCat.of ℤ (ULift.{u} (ZMod m)))).map f c) =
-      Submodule.mapQ _ _
+      (Ideal.span {(m : ℤ)}).mapQSMulTop
         (((singularHomologyFunctor (ModuleCat.{u} ℤ) 1).obj
           (ModuleCat.of ℤ (ULift.{u} ℤ))).map f).hom
-        (by
-          rintro _ ⟨x, rfl⟩
-          exact ⟨(((singularHomologyFunctor (ModuleCat.{u} ℤ) 1).obj
-            (ModuleCat.of ℤ (ULift.{u} ℤ))).map f) x, by simp⟩)
-        ((X.singularHomologyOneZModAddEquiv m).symm c) := by
-  rw [AddEquiv.symm_apply_eq, singularHomologyOneZModAddEquiv_naturality,
-    AddEquiv.apply_symm_apply]
+        ((X.singularHomologyOneZModLinearEquiv m).symm c) := by
+  rw [LinearEquiv.symm_apply_eq, singularHomologyOneZModLinearEquiv_naturality,
+    LinearEquiv.apply_symm_apply]
 
 /-- **The first mod-`m` homology vanishes exactly when `H₁(X; ℤ)` is `m`-divisible**: with
 coefficients in a ring `k` isomorphic to `ZMod m`, `H₁(X; k) = 0` exactly when multiplication by
@@ -356,7 +369,8 @@ theorem subsingleton_singularHomology_one_iff_surjective_zsmul (X : TopCat.{u}) 
         (ModuleCat.of ℤ (ULift.{u} ℤ))).obj X ↦ (m : ℤ) • y := by
   rw [← ModuleCat.isZero_iff_subsingleton,
     ← X.isZero_singularHomology_zmod_iff_of_ringEquiv m e, ModuleCat.isZero_iff_subsingleton,
-    ← (X.singularHomologyOneZModAddEquiv m).subsingleton_congr, Submodule.Quotient.subsingleton_iff,
+    ← (X.singularHomologyOneZModLinearEquiv m).toEquiv.subsingleton_congr,
+    Submodule.Quotient.subsingleton_iff, ideal_span_singleton_smul_top_eq_range_lsmul,
     LinearMap.range_eq_top, LinearMap.coe_lsmul_int]
 
 /-! ### Vanishing criteria and divisibility transfer -/

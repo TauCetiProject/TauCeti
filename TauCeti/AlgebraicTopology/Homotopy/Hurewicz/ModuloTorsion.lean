@@ -46,6 +46,8 @@ on `Y`:
 * `HomotopyGroup.isTorsion'_ker_hurewiczModuleCatHom`,
   `HomotopyGroup.isTorsion'_quotient_range_hurewiczModuleCatHom`: kernel and cokernel of the
   integral Hurewicz map are `S`-torsion.
+* `TauCeti.isTorsion'_homotopyGroup_of_subsingleton_lower_homotopyGroups`: `S`-torsion of the
+  first possible nonzero homotopy group from vanishing of `H_{n + 2}(-; k)`.
 * `TauCeti.forall_isTorsion'_homotopyGroup_iff_singularHomology`,
   `TauCeti.forall_isTorsion'_homotopyGroup_iff_subsingleton_singularHomology`: Serre's
   connectivity equivalence modulo `S`-torsion.
@@ -231,6 +233,23 @@ end HomotopyGroup
 /-! ### Serre's connectivity equivalence modulo `S`-torsion -/
 
 namespace TauCeti
+
+/-- **First nonzero homotopy group modulo `S`-torsion.** Let `S` be a submonoid of `ℤ` and `k` a
+localization of `ℤ` at `S`. If `Z` is `(n + 1)`-connected and `H_{n + 2}(Z; k)` vanishes, then
+`π_{n + 2}(Z, z)` is `S`-torsion: through the Hurewicz isomorphism it is `H_{n + 2}(Z; ℤ)`, which
+is `S`-torsion by flat base change. -/
+theorem isTorsion'_homotopyGroup_of_subsingleton_lower_homotopyGroups (S : Submonoid ℤ)
+    (k : Type) [CommRing k] [Algebra ℤ k] [IsLocalization S k] {Z : Type} [TopologicalSpace Z]
+    [PathConnectedSpace Z] (z : Z) (n : ℕ)
+    (hZ : ∀ j, j ≠ 0 → j < n + 2 → Subsingleton (π_ j Z z))
+    (hZk : Subsingleton (((singularChains k).obj (TopCat.of Z)).homology (n + 2))) :
+    Module.IsTorsion' (Additive (π_ (n + 2) Z z)) S := by
+  have hZ' (j : ℕ) (hj : j < n + 2) : Subsingleton (HomotopyGroup (Fin j) Z z) := by
+    rcases eq_or_ne j 0 with rfl | hj0
+    · exact (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero z).1 inferInstance
+    · exact hZ j hj0 hj
+  have hH := (isTorsion'_singularChains_int_homology_iff S k (TopCat.of Z) (n + 2)).2 hZk
+  exact (HomotopyGroup.cubicalHurewiczSingularHomologyAddEquiv hZ').isTorsion'_iff.2 hH
 
 section ConnectivityEquivalence
 

@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import TauCeti.AlgebraicTopology.Homotopy.AcyclicCover
 import TauCeti.Algebra.Module.Torsion.Int
 import TauCeti.AlgebraicTopology.EilenbergMacLane.Torsion
-import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Comparison
+import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.ModuloTorsion
 import TauCeti.AlgebraicTopology.Singular.Coefficients.FlatBaseChange
 import TauCeti.Topology.Homotopy.HomotopyGroup.PathComponent
 import TauCeti.Topology.PathComponent
@@ -42,7 +42,7 @@ mod-two vanishing theorem
 
 * **First homotopy group.** If `Z` is `(n + 1)`-connected, the Hurewicz isomorphism
   `πₙ₊₂(Z) ≅ Hₙ₊₂(Z; ℤ)` makes `πₙ₊₂(Z)` an `S`-torsion group as soon as `Hₙ₊₂(Z; S⁻¹ℤ)` vanishes,
-  by flat base change.
+  by flat base change (`TauCeti.isTorsion'_homotopyGroup_of_subsingleton_lower_homotopyGroups`).
 * **Eilenberg--Mac Lane spaces.** Every `K(A, n)` space of an `S`-torsion group `A` has the
   `S⁻¹ℤ`-homology of a point
   (`TauCeti.IsEilenbergMacLaneSpace.subsingleton_singularHomology_of_forall_isUnit_addOrderOf`),
@@ -86,23 +86,6 @@ namespace TauCeti
 
 variable (S : Submonoid ℤ)
 
-/-- The first possible homotopy group: the homotopy group `πₙ₊₂` of an `(n + 1)`-connected space
-with the homology of a point over a localization `k` of `ℤ` at `S` is `S`-torsion. Through the
-Hurewicz isomorphism it is `Hₙ₊₂(Z; ℤ)`, which is `S`-torsion since `Hₙ₊₂(Z; k)` vanishes. -/
-private theorem isTorsion'_homotopyGroup_of_connected (k : Type) [CommRing k] [Algebra ℤ k]
-    [IsLocalization S k] {Z : Type} [TopologicalSpace Z] [PathConnectedSpace Z] (z : Z) (n : ℕ)
-    (hZ : ∀ j, j ≠ 0 → j < n + 2 → Subsingleton (π_ j Z z))
-    (hZk : ∀ q, n + 2 ≤ q → q ≤ n + 2 + 0 →
-      Subsingleton (((singularChains k).obj (TopCat.of Z)).homology q)) :
-    Module.IsTorsion' (Additive (π_ (n + 2) Z z)) S := by
-  have hZ' (j : ℕ) (hj : j < n + 2) : Subsingleton (HomotopyGroup (Fin j) Z z) := by
-    rcases eq_or_ne j 0 with rfl | hj0
-    · exact (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero z).1 inferInstance
-    · exact hZ j hj0 hj
-  have hH := (isTorsion'_singularChains_int_homology_iff S k (TopCat.of Z) (n + 2)).2
-    (hZk (n + 2) le_rfl le_rfl)
-  exact (HomotopyGroup.cubicalHurewiczSingularHomologyAddEquiv hZ').isTorsion'_iff.2 hH
-
 /-- **Serre's theorem modulo `S`-torsion, with localized coefficients.** Let `S` be a submonoid of
 `ℤ` and `k` a localization of `ℤ` at `S`, for instance `ℚ` or `ℤ[1/d]`. If `π₁(Y, y)` is trivial
 and `H_q(Y; k)` vanishes for `2 ≤ q ≤ n + 2`, then `π_{n + 2}(Y, y)` is `S`-torsion: every element
@@ -116,7 +99,8 @@ theorem isTorsion'_homotopyGroup_of_subsingleton_singularHomology (k : Type) [Co
     Module.IsTorsion' (Additive (π_ (n + 2) Y y)) S :=
   prop_homotopyGroup_of_subsingleton_singularHomology k (fun G _ ↦ Module.IsTorsion' G S) 0
     (fun e ↦ e.isTorsion'_iff.1)
-    (isTorsion'_homotopyGroup_of_connected S k)
+    (fun z j hZ hZk ↦ isTorsion'_homotopyGroup_of_subsingleton_lower_homotopyGroups
+      S k z j hZ (hZk _ le_rfl le_rfl))
     (fun hA _ _ _ _ _ hX ↦
       IsEilenbergMacLaneSpace.subsingleton_singularHomology_of_forall_isUnit_addOrderOf k
         (hA.isUnit_addOrderOf fun s hs ↦ by simpa using IsLocalization.map_units k ⟨s, hs⟩) hX)

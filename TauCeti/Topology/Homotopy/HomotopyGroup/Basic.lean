@@ -95,6 +95,13 @@ instance HomotopyGroup.subsingleton_of_infinite {N X : Type*} [Infinite N] [Topo
   ⟨Quotient.ind₂ fun f g ↦ Quotient.sound <|
     (GenLoop.homotopic_const_of_infinite f).trans (GenLoop.homotopic_const_of_infinite g).symm⟩
 
+/-- **A space with trivial fundamental group at `x` has trivial `π₁(X, x)`**, via
+`HomotopyGroup.pi1MulEquivFundamentalGroup`. -/
+instance HomotopyGroup.subsingleton_of_subsingleton_fundamentalGroup {X : Type*}
+    [TopologicalSpace X] {x : X} [Subsingleton (FundamentalGroup X x)] :
+    Subsingleton (π_ 1 X x) :=
+  pi1MulEquivFundamentalGroup.toEquiv.subsingleton
+
 /-- Mathlib's identification of `π_0` with the path components sends the class of a
 zero-dimensional generalized loop to the path component of its value. -/
 theorem HomotopyGroup.pi0EquivZerothHomotopy_mk {X : Type*} [TopologicalSpace X] {x : X}
