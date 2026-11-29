@@ -445,17 +445,15 @@ theorem map_comp {X : Type*} {I : SimpleGraph X} (g : H →g I) {o₃ : Orientat
   obtain ⟨v, rfl⟩ := (vertexEquiv G o₁).surjective i
   simp
 
-end map
-
-variable {G} in
 /-- Forgetting the orientations turns `OrientedQuiver.map f h` into the doubled-quiver map of
 `f`. -/
-theorem map_comp_forget {W : Type u} {H : SimpleGraph W} (f : G →g H) {o₁ : Orientation G}
-    {o₂ : Orientation H} (h : ∀ d ∈ o₁, f.mapDart d ∈ o₂) :
+theorem map_comp_forget (h : ∀ d ∈ o₁, f.mapDart d ∈ o₂) :
     map f h ⋙q forget H o₂ = forget G o₁ ⋙q DoubledQuiver.map f := by
   refine Prefunctor.ext (fun i ↦ ?_) fun _ _ _ ↦ Subsingleton.elim _ _
   obtain ⟨v, rfl⟩ := (vertexEquiv G o₁).surjective i
   simp
+
+end map
 
 end OrientedQuiver
 
