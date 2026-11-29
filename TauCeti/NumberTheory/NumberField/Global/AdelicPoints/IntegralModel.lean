@@ -25,7 +25,8 @@ commutative Hopf algebra `coordinate` over `S.integer K` with
 * open closed (compact for finite residue fields) subgroups `M.localPoints v hv ≤ G(K_v)` for
   `v ∉ S`, and `M.level v`;
 * `T`-integral subgroups `M.globalPoints T hST ≤ G(K)`, scalar enlargement `M.enlarge hSS'`, and
-  eventual model independence `level_eventuallyEq`.
+  eventual model independence `level_eventuallyEq` (when both exceptional sets are finite, the
+  reference subgroups `level` agree at all but finitely many places).
 
 ## References
 
@@ -116,7 +117,15 @@ theorem ofBaseRing_baseChangeEquiv_comp (S : Set (HeightOneSpectrum R))
   apply BialgHom.coe_toAlgHom_injective
   apply Algebra.TensorProduct.ext'
   intro c m
-  rfl
+  simp only [BialgHom.coe_toAlgHom, BialgHom.coe_comp, Function.comp_apply,
+    Bialgebra.TensorProduct.map_tmul, BialgHom.id_apply, BialgEquiv.coe_toBialgHom]
+  let m' : S.integer K ⊗[R] C₀ := m
+  have hm : ofBaseRingCoordinateEquiv S C₀ e m =
+      BialgEquiv.refl (S.integer K) (S.integer K ⊗[R] C₀) m' := rfl
+  rw [hm, BialgEquiv.refl_apply]
+  exact (BialgEquiv.trans_apply
+    (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R (S.integer K) C₀ K) e
+    (c ⊗ₜ[S.integer K] m')).symm
 
 /-- Action of `(ofBaseRing S C₀ e).baseChangeEquiv` on a pure tensor. -/
 @[simp]
@@ -258,6 +267,11 @@ noncomputable def subalgebraPoints (M : IntegralModel R K H S) {A : Type w} [Com
     [Algebra K A] (B : Subalgebra (S.integer K) A) : Subgroup (WithConv (H →ₐ[K] A)) :=
   (M.subalgebraPointsHom B).range
 
+/-- Defining identity for `M.subalgebraPoints B` as the range of `M.subalgebraPointsHom B`. -/
+theorem subalgebraPoints_def (M : IntegralModel R K H S) {A : Type w} [CommRing A] [Algebra K A]
+    (B : Subalgebra (S.integer K) A) :
+    M.subalgebraPoints B = (M.subalgebraPointsHom B).range := (rfl)
+
 /-- `g ∈ M.subalgebraPoints B` iff `g` sends every integral coordinate `M.toGenericFiber m` into
 `B`. -/
 @[simp]
@@ -270,34 +284,6 @@ theorem mem_subalgebraPoints_iff (M : IntegralModel R K H S) {A : Type w} [CommR
   refine forall_congr' fun m ↦ ?_
   rw [M.pointsMulEquiv_symm_apply_ofConv, AlgHom.mem_range]
   exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ y.property, fun hx ↦ ⟨⟨_, hx⟩, rfl⟩⟩
-
-/-- For an `S'`-integral model whose coordinate algebra is equivalent to `S'.integer K ⊗[k₀] C`
-sending `c ⊗ₜ m` under `toGenericFiber` to `(c : K) • gen m`, membership in `subalgebraPoints B`
-reduces to evaluating on the generators `gen m`. -/
-theorem mem_subalgebraPoints_iff_of_tensorEquiv {S' : Set (HeightOneSpectrum R)}
-    (M : IntegralModel R K H S') {k₀ C : Type*} [CommRing k₀] [Semiring C]
-    [Algebra k₀ (S'.integer K)] [Algebra k₀ C]
-    (eCoord : M.coordinate ≃ₐ[S'.integer K] S'.integer K ⊗[k₀] C) (gen : C → H)
-    (hgen : ∀ (c : S'.integer K) (m : C),
-      M.toGenericFiber (eCoord.symm (c ⊗ₜ[k₀] m)) = (c : K) • gen m)
-    {A : Type w} [CommRing A] [Algebra K A] (B : Subalgebra (S'.integer K) A)
-    {g : WithConv (H →ₐ[K] A)} :
-    g ∈ M.subalgebraPoints B ↔ ∀ m : C, g.ofConv (gen m) ∈ B := by
-  rw [mem_subalgebraPoints_iff]
-  refine ⟨fun h m ↦ ?_, fun h t ↦ ?_⟩
-  · simpa only [hgen 1 m, Subalgebra.coe_one, one_smul] using h (eCoord.symm (1 ⊗ₜ[k₀] m))
-  · rw [← eCoord.symm_apply_apply t]
-    refine TensorProduct.induction_one_tmul (σ := algebraMap (S'.integer K) K)
-      (P := fun x ↦ g.ofConv x ∈ B)
-      (fun x ↦ M.toGenericFiber (eCoord.symm x))
-      (fun _ _ ↦ by rw [map_add, map_add])
-      (fun c m ↦ by simp only [hgen, Subalgebra.coe_one, one_smul, Subalgebra.algebraMap_apply])
-      (fun m ↦ by simpa only [hgen, Subalgebra.coe_one, one_smul] using h m)
-      (fun c _ hx ↦ by
-        rw [map_smul, Algebra.smul_def]
-        exact B.mul_mem (B.algebraMap_algebraMap_mem (S := K) c) hx)
-      (fun hx hy ↦ by rw [map_add]; exact B.add_mem hx hy)
-      _
 
 /-- Membership in `M.subalgebraPoints B` reduces to an `(S.integer K)`-algebra generating
 family. -/
@@ -316,6 +302,33 @@ theorem mem_subalgebraPoints_iff_of_adjoin_eq_top (M : IntegralModel R K H S)
     exact B.algebraMap_algebraMap_mem (S := K) x
   | add _ _ _ _ hx hy => rw [map_add, map_add]; exact B.add_mem hx hy
   | mul _ _ _ _ hx hy => rw [map_mul, map_mul]; exact B.mul_mem hx hy
+
+/-- For an `S'`-integral model whose coordinate algebra is equivalent to `S'.integer K ⊗[k₀] C`
+sending `1 ⊗ₜ m` under `toGenericFiber` to `gen m`, membership in `subalgebraPoints B` reduces to
+evaluating on the generators `gen m`. -/
+theorem mem_subalgebraPoints_iff_of_tensorEquiv {S' : Set (HeightOneSpectrum R)}
+    (M : IntegralModel R K H S') {k₀ C : Type*} [CommRing k₀] [Semiring C]
+    [Algebra k₀ (S'.integer K)] [Algebra k₀ C]
+    (eCoord : M.coordinate ≃ₐ[S'.integer K] S'.integer K ⊗[k₀] C) (gen : C → H)
+    (hgen : ∀ m : C, M.toGenericFiber (eCoord.symm (1 ⊗ₜ[k₀] m)) = gen m)
+    {A : Type w} [CommRing A] [Algebra K A] (B : Subalgebra (S'.integer K) A)
+    {g : WithConv (H →ₐ[K] A)} :
+    g ∈ M.subalgebraPoints B ↔ ∀ m : C, g.ofConv (gen m) ∈ B := by
+  have hadj : Algebra.adjoin (S'.integer K)
+      (Set.range fun m : C ↦ eCoord.symm (1 ⊗ₜ[k₀] m)) = ⊤ := by
+    rw [eq_top_iff]
+    intro t _
+    rw [← eCoord.symm_apply_apply t]
+    refine TensorProduct.induction_tmul_smul (K := k₀) (L := S'.integer K)
+      (P := fun x ↦ eCoord.symm x ∈
+        Algebra.adjoin (S'.integer K) (Set.range fun m : C ↦ eCoord.symm (1 ⊗ₜ[k₀] m)))
+      (one_tmul := fun m ↦ Algebra.subset_adjoin ⟨m, rfl⟩)
+      (smul := fun c _ hx ↦ by
+        rw [map_smul, Algebra.smul_def]
+        exact Subalgebra.mul_mem _ (Subalgebra.algebraMap_mem _ c) hx)
+      (add := fun hx hy ↦ by rw [map_add]; exact Subalgebra.add_mem _ hx hy)
+      (eCoord t)
+  simpa only [hgen] using M.mem_subalgebraPoints_iff_of_adjoin_eq_top B hadj
 
 /-- Canonical topological group isomorphism identifying `A`-valued `(S.integer K)`-points of
 `M.coordinate` with `A`-valued `K`-points of `H` for a commutative topological `K`-algebra `A`. -/
@@ -351,20 +364,32 @@ theorem pointsContinuousMulEquiv_symm_apply (M : IntegralModel R K H S) {A : Typ
     [Algebra K A] [TopologicalSpace A] [IsTopologicalSemiring A] (g : WithConv (H →ₐ[K] A)) :
     (M.pointsContinuousMulEquiv A).symm g = (M.pointsMulEquiv A).symm g := (rfl)
 
+private theorem coe_subalgebraPoints_eq_range (M : IntegralModel R K H S) {A : Type w} [CommRing A]
+    [Algebra K A] [TopologicalSpace A] [IsTopologicalSemiring A]
+    (B : Subalgebra (S.integer K) A) :
+    (M.subalgebraPoints B : Set (WithConv (H →ₐ[K] A))) =
+      Set.range ((M.pointsContinuousMulEquiv A) ∘ AlgHom.mapValue (H := M.coordinate) B.val) := by
+  rw [subalgebraPoints, subalgebraPointsHom, MonoidHom.coe_range, MonoidHom.coe_comp,
+    MulEquiv.coe_toMonoidHom]
+  exact congrArg Set.range
+    (funext fun x ↦ (M.pointsContinuousMulEquiv_apply (AlgHom.mapValue B.val x)).symm)
+
 /-- When `B` is open in `A`, `M.subalgebraPoints B` is open in `WithConv (H →ₐ[K] A)`. -/
 theorem isOpen_subalgebraPoints (M : IntegralModel R K H S) {A : Type w} [CommRing A] [Algebra K A]
     [TopologicalSpace A] [IsTopologicalSemiring A] (B : Subalgebra (S.integer K) A)
     (hBopen : IsOpen (B : Set A)) :
-    IsOpen (M.subalgebraPoints B : Set (WithConv (H →ₐ[K] A))) :=
-  ((M.pointsContinuousMulEquiv A).toHomeomorph.isOpenEmbedding.comp
+    IsOpen (M.subalgebraPoints B : Set (WithConv (H →ₐ[K] A))) := by
+  rw [coe_subalgebraPoints_eq_range]
+  exact ((M.pointsContinuousMulEquiv A).toHomeomorph.isOpenEmbedding.comp
     (AlgHom.isOpenEmbedding_mapValue (ψ := B.val) hBopen.isOpenEmbedding_subtypeVal)).isOpen_range
 
 /-- When `B` is closed in `A`, `M.subalgebraPoints B` is closed in `WithConv (H →ₐ[K] A)`. -/
 theorem isClosed_subalgebraPoints (M : IntegralModel R K H S) {A : Type w} [CommRing A]
     [Algebra K A] [TopologicalSpace A] [IsTopologicalSemiring A] (B : Subalgebra (S.integer K) A)
     (hBclosed : IsClosed (B : Set A)) :
-    IsClosed (M.subalgebraPoints B : Set (WithConv (H →ₐ[K] A))) :=
-  ((M.pointsContinuousMulEquiv A).toHomeomorph.isClosedEmbedding.comp
+    IsClosed (M.subalgebraPoints B : Set (WithConv (H →ₐ[K] A))) := by
+  rw [coe_subalgebraPoints_eq_range]
+  exact ((M.pointsContinuousMulEquiv A).toHomeomorph.isClosedEmbedding.comp
     (AlgHom.isClosedEmbedding_mapValue (ψ := B.val)
       hBclosed.isClosedEmbedding_subtypeVal)).isClosed_range
 
@@ -372,14 +397,19 @@ theorem isClosed_subalgebraPoints (M : IntegralModel R K H S) {A : Type w} [Comm
 theorem isCompact_subalgebraPoints (M : IntegralModel R K H S) {A : Type w} [CommRing A]
     [Algebra K A] [TopologicalSpace A] [IsTopologicalRing A] [T1Space A]
     (B : Subalgebra (S.integer K) A) [CompactSpace B] :
-    IsCompact (M.subalgebraPoints B : Set (WithConv (H →ₐ[K] A))) :=
-  isCompact_range ((M.pointsContinuousMulEquiv A).continuous.comp
+    IsCompact (M.subalgebraPoints B : Set (WithConv (H →ₐ[K] A))) := by
+  rw [coe_subalgebraPoints_eq_range]
+  exact isCompact_range ((M.pointsContinuousMulEquiv A).continuous.comp
     (AlgHom.continuous_mapValue (ψ := B.val) continuous_subtypeVal))
 
 /-- For `v ∉ S`, `M.localPoints v hv` is the subgroup `𝒢(𝒪_v) ≤ G(K_v)` of `v`-integral points. -/
 noncomputable def localPoints (M : IntegralModel R K H S) (v : HeightOneSpectrum R)
     (hv : v ∉ S) : Subgroup (AdelicPoints.LocalPoints R K H v) :=
   M.subalgebraPoints (v.adicCompletionIntegersSubalgebra K S hv)
+
+/-- Defining identity for `M.localPoints v hv` as `subalgebraPoints`. -/
+theorem localPoints_def (M : IntegralModel R K H S) (v : HeightOneSpectrum R) (hv : v ∉ S) :
+    M.localPoints v hv = M.subalgebraPoints (v.adicCompletionIntegersSubalgebra K S hv) := (rfl)
 
 /-- `g ∈ M.localPoints v hv` iff `g` evaluates every integral coordinate into `𝒪_v`. -/
 @[simp]
@@ -412,8 +442,7 @@ theorem mem_localPoints_ofBaseRing_iff (S : Set (HeightOneSpectrum R))
       ∀ m : C₀, g.ofConv (e (1 ⊗ₜ[R] m)) ∈ v.adicCompletionIntegers K := by
   rw [localPoints, mem_subalgebraPoints_iff_of_tensorEquiv (ofBaseRing S C₀ e)
     (ofBaseRingCoordinateEquiv S C₀ e).toAlgEquiv (fun m ↦ e (1 ⊗ₜ[R] m))
-    (fun c m ↦ (toGenericFiber_ofBaseRingCoordinateEquiv_symm_tmul S C₀ e c m).trans (by
-      rw [← map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]))]
+    (fun m ↦ (toGenericFiber_ofBaseRingCoordinateEquiv_symm_tmul S C₀ e 1 m).trans (by simp))]
   simp [HeightOneSpectrum.mem_adicCompletionIntegersSubalgebra]
 
 /-- `M.localPoints v hv` is an open subgroup of `AdelicPoints.LocalPoints R K H v`. -/
@@ -499,6 +528,11 @@ noncomputable def globalPoints (M : IntegralModel R K H S) (T : Set (HeightOneSp
     (hST : S ⊆ T) : Subgroup (WithConv (H →ₐ[K] K)) :=
   M.subalgebraPoints (Set.integerSubalgebra K hST)
 
+/-- Defining identity for `M.globalPoints T hST` as `subalgebraPoints`. -/
+theorem globalPoints_def (M : IntegralModel R K H S) (T : Set (HeightOneSpectrum R))
+    (hST : S ⊆ T) :
+    M.globalPoints T hST = M.subalgebraPoints (Set.integerSubalgebra K hST) := (rfl)
+
 /-- `g ∈ M.globalPoints T hST` iff its values on `M.toGenericFiber` lie in `T.integer K`. -/
 @[simp]
 theorem mem_globalPoints_iff (M : IntegralModel R K H S) {T : Set (HeightOneSpectrum R)}
@@ -564,7 +598,17 @@ theorem enlarge_baseChangeEquiv_comp (M : IntegralModel R K H S) (hSS' : S ⊆ S
   apply BialgHom.coe_toAlgHom_injective
   apply Algebra.TensorProduct.ext'
   intro c m
-  rfl
+  simp only [BialgHom.coe_toAlgHom, BialgHom.coe_comp, Function.comp_apply,
+    Bialgebra.TensorProduct.map_tmul, BialgHom.id_apply, BialgEquiv.toBialgHom_eq_coe,
+    BialgEquiv.coe_toBialgHom]
+  let m' : S'.integer K ⊗[S.integer K] M.coordinate := m
+  have hm : M.enlargeCoordinateEquiv hSS' m =
+      BialgEquiv.refl (S'.integer K) (S'.integer K ⊗[S.integer K] M.coordinate) m' := rfl
+  rw [hm, BialgEquiv.refl_apply]
+  exact (BialgEquiv.trans_apply
+    (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv
+      (S.integer K) (S'.integer K) M.coordinate K)
+    M.baseChangeEquiv (c ⊗ₜ[S'.integer K] m')).symm
 
 /-- Action of `(M.enlarge hSS').baseChangeEquiv` on a pure tensor via `enlargeCoordinateEquiv`. -/
 @[simp]
@@ -633,7 +677,7 @@ theorem subalgebraPoints_enlarge (M : IntegralModel R K H S) (hSS' : S ⊆ S')
   ext g
   rw [mem_subalgebraPoints_iff_of_tensorEquiv (M.enlarge hSS')
       (M.enlargeCoordinateEquiv hSS').toAlgEquiv M.toGenericFiber
-      (fun c m ↦ M.toGenericFiber_enlargeCoordinateEquiv_symm_tmul hSS' c m),
+      (fun m ↦ (M.toGenericFiber_enlargeCoordinateEquiv_symm_tmul hSS' 1 m).trans (by simp)),
     mem_subalgebraPoints_iff]
   simp only [← SetLike.mem_coe, hBB']
 
@@ -674,7 +718,10 @@ theorem eventually_localPoints_ofConv_mem {S : Set (HeightOneSpectrum R)}
       exact (M.mem_localPoints_iff hv).mp hg m)
     (smul := fun c _ hx ↦ by
       filter_upwards [(algebraMap K (FiniteAdeleRing R K) c).property, hx] with v hc hxv hv g hg
-      rw [map_smul, map_smul, Algebra.smul_def]
+      change (algebraMap K (FiniteAdeleRing R K) c) v ∈ v.adicCompletionIntegers K at hc
+      rw [FiniteAdeleRing.algebraMap_apply] at hc
+      rw [map_smul, map_smul, Algebra.smul_def, HeightOneSpectrum.algebraMap_adicCompletion R K v,
+        Function.comp_apply, Algebra.algebraMap_self_apply]
       exact mul_mem hc (hxv hv g hg))
     (add := fun hx hy ↦ by
       filter_upwards [hx, hy] with v hvx hvy hv g hg
@@ -701,7 +748,9 @@ theorem level_eventuallyLE {S₁ S₂ : Set (HeightOneSpectrum R)}
   · rw [M₂.level_of_notMem hv₂, M₂.mem_localPoints_iff_of_adjoin_eq_top hv₂ hgen]
     exact fun i ↦ hv i g hg
 
-/-- Independence of the integral model away from finitely many places (Conrad 2012, Prop. 3.3). -/
+/-- Independence of the integral model away from finitely many places: when both exceptional sets
+`S₁` and `S₂` are finite, the reference subgroups `M₁.level v` and `M₂.level v` agree at all
+but finitely many places `v` (Conrad 2012, Prop. 3.3). -/
 theorem level_eventuallyEq {S₁ S₂ : Set (HeightOneSpectrum R)}
     (M₁ : IntegralModel R K H S₁) (M₂ : IntegralModel R K H S₂)
     (hS₁ : S₁.Finite) (hS₂ : S₂.Finite) : ∀ᶠ v in cofinite, M₁.level v = M₂.level v := by

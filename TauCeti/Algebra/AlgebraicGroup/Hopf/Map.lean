@@ -190,13 +190,23 @@ lemma _root_.BialgHom.mapValue_mapDomain (φ : H₁ →ₐc[R] H₂) (χ : A →
   rw [MonoidHom.comp_apply, MonoidHom.comp_apply, mapDomain_apply, AlgHom.mapValue_apply,
     mapDomain_apply, AlgHom.mapValue_apply, toConv_ofConv, toConv_ofConv, AlgHom.comp_assoc]
 
+/-- `AlgHom.prodValueMulEquiv` splits pre-composition along a bialgebra homomorphism in the
+normalized `toConv` form. -/
+@[simp]
+theorem _root_.BialgHom.prodValueMulEquiv_toConv_comp (φ : H₁ →ₐc[R] H₂)
+    (x : H₂ →ₐ[R] A × B) :
+    _root_.AlgHom.prodValueMulEquiv (toConv (x.comp (φ : H₁ →ₐ[R] H₂))) =
+      (toConv (((_root_.AlgHom.fst R A B).comp x).comp (φ : H₁ →ₐ[R] H₂)),
+        toConv (((_root_.AlgHom.snd R A B).comp x).comp (φ : H₁ →ₐ[R] H₂))) := by
+  ext <;> simp
+
 /-- `AlgHom.prodValueMulEquiv` commutes with pre-composition along a bialgebra homomorphism. -/
 theorem _root_.BialgHom.prodValueMulEquiv_mapDomain (φ : H₁ →ₐc[R] H₂)
     (x : WithConv (H₂ →ₐ[R] A × B)) :
     _root_.AlgHom.prodValueMulEquiv (mapDomain φ x) =
       (mapDomain φ (_root_.AlgHom.prodValueMulEquiv x).1,
         mapDomain φ (_root_.AlgHom.prodValueMulEquiv x).2) := by
-  ext <;> simp
+  simp
 
 /-- Pointwise form of `BialgHom.mapValue_mapDomain`: pre-composition with `φ` commutes with
 post-composition with `χ` on each point. -/

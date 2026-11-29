@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.AdeleRing
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 public import TauCeti.Topology.Algebra.PointTopology.Prod
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 import TauCeti.Topology.Algebra.PointTopology.Separation
 
 /-!
@@ -634,6 +634,15 @@ theorem piInfiniteContinuousMulEquiv_symm_apply_ofConv {K H : Type*} [Field K] [
     ((piInfiniteContinuousMulEquiv K H).symm f).ofConv h w = (f w).ofConv h :=
   PointTopology.piContinuousMulEquiv_symm_apply_apply
     (fun w : InfinitePlace K ↦ w.Completion) f h w
+
+/-- Projecting `(piInfiniteContinuousMulEquiv K H).symm f` at an infinite place `w` recovers
+`f w`. -/
+@[simp]
+theorem infiniteLocalProjection_piInfiniteContinuousMulEquiv_symm {K H : Type*} [Field K]
+    [Semiring H] [Bialgebra K H] (f : ∀ w : InfinitePlace K, InfiniteLocalPoints K H w)
+    (w : InfinitePlace K) :
+    infiniteLocalProjection K H w ((piInfiniteContinuousMulEquiv K H).symm f) = f w := by
+  rw [← piInfiniteContinuousMulEquiv_apply, (piInfiniteContinuousMulEquiv K H).apply_symm_apply]
 
 /-! ### Diagonal injectivity and subsingleton criteria -/
 

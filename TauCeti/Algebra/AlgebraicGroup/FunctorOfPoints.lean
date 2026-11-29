@@ -366,10 +366,41 @@ theorem mapValue_snd_prodValueMulEquiv_symm (p : WithConv (H →ₐ[R] A) × Wit
   simpa only [prodValueMulEquiv_apply_snd] using
     congrArg Prod.snd (prodValueMulEquiv.apply_symm_apply p)
 
+/-- `prodValueMulEquiv` splits `toConv (φ.prod ψ)` into `(toConv φ, toConv ψ)`. -/
+@[simp]
+theorem prodValueMulEquiv_toConv_prod (φ : H →ₐ[R] A) (ψ : H →ₐ[R] B) :
+    prodValueMulEquiv (toConv (φ.prod ψ)) = (toConv φ, toConv ψ) := by
+  ext <;> simp
+
+/-- `prodValueMulEquiv` splits `toConv ((φ.prod ψ).comp x)` into componentwise compositions. -/
+@[simp]
+theorem prodValueMulEquiv_toConv_prod_comp (φ : C →ₐ[R] A) (ψ : C →ₐ[R] B) (x : H →ₐ[R] C) :
+    prodValueMulEquiv (toConv ((φ.prod ψ).comp x)) = (toConv (φ.comp x), toConv (ψ.comp x)) := by
+  ext <;> simp
+
+/-- `prodValueMulEquiv` splits `toConv ((f.prodMap g).comp x)` into componentwise compositions. -/
+@[simp]
+theorem prodValueMulEquiv_toConv_prodMap_comp {D : Type*} [CommSemiring D] [Algebra R D]
+    (f : A →ₐ[R] B) (g : C →ₐ[R] D) (x : H →ₐ[R] A × C) :
+    prodValueMulEquiv (toConv ((f.prodMap g).comp x)) =
+      (toConv (f.comp ((AlgHom.fst R A C).comp x)),
+        toConv (g.comp ((AlgHom.snd R A C).comp x))) := by
+  ext <;> simp [AlgHom.prodMap]
+
+/-- `toConv ((f.prodMap g).comp (a.prod b))` equals
+`prodValueMulEquiv.symm (toConv (f.comp a), toConv (g.comp b))`. -/
+@[simp]
+theorem toConv_prodMap_comp_prod {D : Type*} [CommSemiring D] [Algebra R D]
+    (f : A →ₐ[R] B) (g : C →ₐ[R] D) (a : H →ₐ[R] A) (b : H →ₐ[R] C) :
+    toConv ((f.prodMap g).comp (a.prod b)) =
+      prodValueMulEquiv.symm (toConv (f.comp a), toConv (g.comp b)) := by
+  ext <;> simp [AlgHom.prodMap]
+
 /-- `prodValueMulEquiv` sends `mapValue (φ.prod ψ) x` to `(mapValue φ x, mapValue ψ x)`. -/
 theorem prodValueMulEquiv_mapValue_prod (φ : C →ₐ[R] A) (ψ : C →ₐ[R] B)
     (x : WithConv (H →ₐ[R] C)) :
-    prodValueMulEquiv (mapValue (φ.prod ψ) x) = (mapValue φ x, mapValue ψ x) := by ext <;> simp
+    prodValueMulEquiv (mapValue (φ.prod ψ) x) = (mapValue φ x, mapValue ψ x) := by
+  simp
 
 /-- `prodValueMulEquiv` intertwines `mapValue (f.prodMap g)` with componentwise `mapValue f` and
 `mapValue g`. -/
@@ -377,7 +408,7 @@ theorem prodValueMulEquiv_mapValue_prodMap {D : Type*} [CommSemiring D] [Algebra
     (f : A →ₐ[R] B) (g : C →ₐ[R] D) (x : WithConv (H →ₐ[R] A × C)) :
     prodValueMulEquiv (mapValue (f.prodMap g) x) =
       (mapValue f (prodValueMulEquiv x).1, mapValue g (prodValueMulEquiv x).2) := by
-  ext <;> simp [AlgHom.prodMap]
+  simp
 
 /-- Transporting a split point `prodValueMulEquiv.symm p` along `f.prodMap g` acts componentwise
 by `mapValue f` and `mapValue g`. -/
@@ -386,7 +417,7 @@ theorem mapValue_prodMap_prodValueMulEquiv_symm {D : Type*} [CommSemiring D] [Al
     (p : WithConv (H →ₐ[R] A) × WithConv (H →ₐ[R] C)) :
     mapValue (f.prodMap g) (prodValueMulEquiv.symm p) =
       prodValueMulEquiv.symm (mapValue f p.1, mapValue g p.2) := by
-  ext <;> simp [AlgHom.prodMap]
+  simp
 
 end BialgebraProd
 section CommHopf

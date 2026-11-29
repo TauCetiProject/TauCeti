@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.Module.Equiv.Defs
 public import TauCeti.Algebra.Module.Equiv.Basic
+import Mathlib.Algebra.Algebra.Tower
 
 /-!
 # Subalgebras over different base rings, and division by natural numbers
@@ -125,8 +126,6 @@ theorem natCast_mul_mem_iff {K L : Type*} [CommSemiring K] [Semiring L] [Algebra
 theorem algebraMap_algebraMap_mem {R S A : Type*} [CommSemiring R] [CommSemiring S] [Semiring A]
     [Algebra R S] [Algebra R A] [Algebra S A] [IsScalarTower R S A]
     (B : Subalgebra R A) (r : R) : algebraMap S A (algebraMap R S r) ∈ B := by
-  rw [Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one, smul_assoc, one_smul,
-    ← Algebra.algebraMap_eq_smul_one]
-  exact B.algebraMap_mem r
+  simpa only [IsScalarTower.algebraMap_apply R S A] using B.algebraMap_mem r
 
 end Subalgebra

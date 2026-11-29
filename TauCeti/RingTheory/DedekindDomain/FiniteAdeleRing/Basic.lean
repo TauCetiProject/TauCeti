@@ -378,7 +378,8 @@ noncomputable def sIntegralAdelesSubalgebra (S T : Set (HeightOneSpectrum R)) (h
     Subalgebra (S.integer K) (FiniteAdeleRing R K) :=
   { (sIntegralAdeles R K T).toSubring with
     algebraMap_mem' x := by
-      rw [IsScalarTower.algebraMap_apply (S.integer K) K (FiniteAdeleRing R K)]
+      rw [IsScalarTower.algebraMap_apply (S.integer K) K (FiniteAdeleRing R K),
+        Subalgebra.algebraMap_apply]
       exact (algebraMap_mem_sIntegralAdeles_iff T (x : K)).mpr
         (Set.integer_mono K hST x.property) }
 

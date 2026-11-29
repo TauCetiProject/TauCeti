@@ -328,7 +328,9 @@ theorem isScalarTower_integerInclusionAlgebra (hSS' : S ⊆ S') :
 noncomputable def _root_.Set.integerSubalgebra {T : Set (HeightOneSpectrum R)} (hST : S ⊆ T) :
     Subalgebra (S.integer K) K :=
   { (T.integer K).toSubring with
-    algebraMap_mem' x := Set.integer_mono K hST x.property }
+    algebraMap_mem' x := by
+      rw [Subalgebra.algebraMap_apply]
+      exact Set.integer_mono K hST x.property }
 
 /-- Membership in `Set.integerSubalgebra K hST` agrees with membership in `T.integer K`. -/
 @[simp]

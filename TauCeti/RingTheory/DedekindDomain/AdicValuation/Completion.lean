@@ -175,8 +175,9 @@ noncomputable def adicCompletionIntegersSubalgebra (v : HeightOneSpectrum R) (K 
     [Field K] [Algebra R K] [IsFractionRing R K] (S : Set (HeightOneSpectrum R)) (hv : v ∉ S) :
     Subalgebra (S.integer K) (v.adicCompletion K) :=
   { (v.adicCompletionIntegers K).toSubring with
-    algebraMap_mem' x := (v.algebraMap_mem_adicCompletionIntegers_iff (x : K)).mpr
-      (x.property v hv) }
+    algebraMap_mem' x := by
+      rw [Subalgebra.algebraMap_def]
+      exact (v.algebraMap_mem_adicCompletionIntegers_iff (x : K)).mpr (x.property v hv) }
 
 /-- Membership in `v.adicCompletionIntegersSubalgebra K S hv` agrees with membership in
 `v.adicCompletionIntegers K`. -/
