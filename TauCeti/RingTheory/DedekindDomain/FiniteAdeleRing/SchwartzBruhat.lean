@@ -9,6 +9,8 @@ public import Mathlib.Basic.Complex.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.CosetDecomposition
 public import TauCeti.Topology.LocallyConstant.CompactSupport
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
+import TauCeti.Topology.Algebra.Group.Neighborhood
 
 /-!
 # Schwartz–Bruhat functions above a set of finite places
@@ -28,8 +30,15 @@ Translates, and products with locally constant functions depending only on the p
 again Schwartz–Bruhat above `S` (`IsSchwartzBruhatAbove.comp_add`,
 `IsSchwartzBruhatAbove.mul_left`).
 
-The definitions and expansion follow `New.IsSchwartzBruhat`, `New.integralBox`, and
-`New.IsSchwartzBruhat.eq_sum_cosetIndicator` in [ShortProof], grh-lean
+Consequently such a function lies in every subspace that contains the indicators of the cosets
+`z + t B_S`, `t` an integral finite idele, that are small after projection onto `S`
+(`IsSchwartzBruhatAbove.mem_of_indicator_scaledIntegralBox_mem`): local constancy and compactness
+of the projected support make one integral `t` work for the whole support, by the Lebesgue number
+lemma (`TauCeti.lebesgue_number_lemma_nhds_zero`).
+
+The definitions, expansion and criterion follow `New.IsSchwartzBruhat`, `New.integralBox`,
+`New.IsSchwartzBruhat.eq_sum_cosetIndicator` and `New.IsSchwartzBruhat.mem_of_cosets` in
+[ShortProof], grh-lean
 (https://github.com/lsernau/grh-lean), commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 `src/Lib/Weil/MixedModel/SchwartzBruhat.lean` (Apache 2.0). No source code is copied.
 -/
@@ -98,6 +107,30 @@ theorem scaledIntegralBox_one (S : Set (HeightOneSpectrum R)) :
     scaledIntegralBox (K := K) (ι := ι) S 1 = integralBox S := by
   ext x
   simp
+
+open Topology in
+/-- For every neighbourhood `V` of `0` there is an integral finite idele `t` such that the scaled
+box `t B_S` projects into `V`: it suffices that `t Ôⁱ ⊆ V`. -/
+theorem exists_mapsTo_projectPlaces_scaledIntegralBox (S : Set (HeightOneSpectrum R))
+    {V : Set (ι → FiniteAdeleRing R K)} (hV : V ∈ 𝓝 0) :
+    ∃ t : (FiniteAdeleRing R K)ˣ, (t : FiniteAdeleRing R K) ∈ integralAdeles R K ∧
+      Set.MapsTo (projectPlaces S) (scaledIntegralBox (K := K) (ι := ι) S t : Set _) V := by
+  -- A box of neighbourhoods of `0` inside `V`, and `r ≠ 0` with `r Ô` in each of them.
+  rw [nhds_pi, Filter.mem_pi'] at hV
+  obtain ⟨I, T, hT, hIT⟩ := hV
+  obtain ⟨r, hr, hrT⟩ := exists_ne_zero_forall_algebraMap_mul_mem (Filter.iInter_mem.2 hT)
+  let t : (FiniteAdeleRing R K)ˣ :=
+    (Units.mk0 (algebraMap R K r) ((map_ne_zero_iff _ (IsFractionRing.injective R K)).2 hr)).map
+      (algebraMap K (FiniteAdeleRing R K)).toMonoidHom
+  have ht : (t : FiniteAdeleRing R K) = algebraMap R (FiniteAdeleRing R K) r :=
+    (IsScalarTower.algebraMap_apply R K _ r).symm
+  refine ⟨t, ht ▸ Subalgebra.algebraMap_mem _ r, fun u hu ↦ hIT fun i _ ↦ ?_⟩
+  -- The projection of `u ∈ t B_S` is `t` times the integral vector `projectPlaces S (t⁻¹ u)`.
+  have hpr : projectPlaces S u = t • projectPlaces S (t⁻¹ • u) := by
+    rw [projectPlaces_smul, smul_inv_smul]
+  rw [hpr, Pi.smul_apply, Units.smul_def, smul_eq_mul, ht]
+  exact Set.mem_iInter.1 (hrT _ ((mem_integralBox_iff _ _).1
+    ((mem_scaledIntegralBox _ _ _).1 hu) i)) i
 
 end Box
 
@@ -222,6 +255,54 @@ theorem exists_eq_sum_scaledIntegralBox [Finite ι] (hf : IsSchwartzBruhatAbove 
   rw [mem_scaledIntegralBox]
   apply mem_integralBox_of_projectPlaces_eq_zero
   simp [hx]
+
+/-- **A criterion for membership in a subspace.** Let `f` be Schwartz–Bruhat above `S` and `P` a
+subspace of functions. Suppose each `y` in the support of `f` has a neighbourhood `U` such that `P`
+contains the indicator of every coset `z + t B_S`, for `t` an integral finite idele, whose points
+`x` all have their projection onto `S` in `U`. Then `f ∈ P`. -/
+theorem mem_of_indicator_scaledIntegralBox_mem [Finite ι] (hf : IsSchwartzBruhatAbove S f)
+    (P : Submodule ℂ ((ι → FiniteAdeleRing R K) → ℂ))
+    (hP : ∀ y ∈ support f, ∃ U ∈ 𝓝 y, ∀ (t : (FiniteAdeleRing R K)ˣ)
+      (z : ι → FiniteAdeleRing R K), (t : FiniteAdeleRing R K) ∈ integralAdeles R K →
+      (∀ x, x - z ∈ scaledIntegralBox S t → projectPlaces S x ∈ U) →
+      (fun x ↦ (scaledIntegralBox (K := K) (ι := ι) S t : Set (ι → FiniteAdeleRing R K)).indicator
+        (fun _ ↦ (1 : ℂ)) (x - z)) ∈ P) :
+    f ∈ P := by
+  classical
+  have hCs : ∀ y ∈ projectPlaces S '' support f, y ∈ support f := by
+    rintro _ ⟨q, hq, rfl⟩
+    rwa [mem_support, hf.project_eq]
+  choose! U hU hUP using hP
+  -- One neighbourhood `V` of `0` such that, around each point of the projected support, `f` is
+  -- constant on the `V`-translate and the translate lies in one of the sets `U y`.
+  obtain ⟨V, hV, hVC⟩ := TauCeti.lebesgue_number_lemma_nhds_zero hf.isCompact_image_support
+    (U := fun y ↦ U y ∩ {x | f x = f y})
+    fun y hy ↦ Filter.inter_mem (hU y (hCs y hy)) (hf.isLocallyConstant.eventually_eq y)
+  have hV0 : (0 : ι → FiniteAdeleRing R K) ∈ V := mem_of_mem_nhds hV
+  obtain ⟨t, htint, hsmall⟩ := exists_mapsTo_projectPlaces_scaledIntegralBox S hV
+  -- So `f` is constant on the cosets of `t B_S` through its support.
+  have hconst : ∀ x ∈ support f, ∀ u ∈ scaledIntegralBox S t, f (x + u) = f x := by
+    intro x hx u hu
+    obtain ⟨y, -, hy⟩ := hVC _ ⟨x, hx, rfl⟩
+    have hx0 : f (projectPlaces S x) = f y := by simpa using (hy 0 hV0).2
+    have hxu : f (projectPlaces S x + projectPlaces S u) = f y := (hy _ (hsmall hu)).2
+    rw [← hf.project_eq (x + u), projectPlaces_add, hxu, ← hx0, hf.project_eq]
+  obtain ⟨s, hs0, -, hsum⟩ := hf.exists_eq_sum_scaledIntegralBox t hconst
+  have hfun : f = ∑ z ∈ s, f z • fun x ↦
+      (scaledIntegralBox (K := K) (ι := ι) S t : Set (ι → FiniteAdeleRing R K)).indicator
+        (fun _ ↦ (1 : ℂ)) (x - z) := by
+    funext x
+    rw [hsum x, Finset.sum_apply]
+    refine Finset.sum_congr rfl fun z _ ↦ ?_
+    simp only [Pi.smul_apply, Set.indicator_apply, SetLike.mem_coe, smul_eq_mul, mul_ite,
+      mul_one, mul_zero]
+  rw [hfun]
+  refine P.sum_mem fun z hz ↦ P.smul_mem _ ?_
+  -- Each coset through the support lies in some `U y` after projection.
+  obtain ⟨y, hyC, hy⟩ := hVC _ ⟨z, hs0 z hz, rfl⟩
+  refine hUP y (hCs y hyC) t z htint fun x hx ↦ ?_
+  have hxy := (hy _ (hsmall hx)).1
+  rwa [← projectPlaces_add, add_sub_cancel] at hxy
 
 end IsSchwartzBruhatAbove
 

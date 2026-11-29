@@ -9,6 +9,8 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.WeilData
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat
 public import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Basic
 import TauCeti.Algebra.Algebra.NatCast
+import TauCeti.Algebra.Group.AddChar.Quotient
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
 
 /-!
 # The Schrödinger model above a set of places disjoint from its conjugate
@@ -43,7 +45,20 @@ of the Heisenberg group of `𝔸_f^n` in the polarisation given by the component
   `x ↦ ψ₀(y* e x)` (`TauCeti.WeilData.schrodingerAct_smul`,
   `TauCeti.WeilData.schrodingerAct_star_smul`);
 * the operators above `e_S` keep the functions that are Schwartz–Bruhat above `S`
-  (`TauCeti.WeilData.isSchwartzBruhatAbove_schrodingerAct`).
+  (`TauCeti.WeilData.isSchwartzBruhatAbove_schrodingerAct`);
+* conversely, every function that is Schwartz–Bruhat above `S` is a finite combination
+  `Σ_y c_y ρ(y) 1_{B_S}` of Schrödinger translates of the box indicator
+  (`TauCeti.WeilData.mem_span_schrodingerAct_indicator_integralBox`).
+
+The last statement reduces, through the coset criterion
+`IsDedekindDomain.FiniteAdeleRing.IsSchwartzBruhatAbove.mem_of_indicator_scaledIntegralBox_mem`,
+to the indicator of a coset `z + t B_S` of a scaled box, `t` an integral finite idele
+(`TauCeti.WeilData.indicator_scaledIntegralBox_sub_mem_span`). On `B_S` the indicator of `t B_S`
+is an average of characters `w ↦ ψ₀(y* e_S w)` over the finite group `Ôⁿ ⧸ (Ôⁿ ∩ conj t · Ôⁿ)`
+(`TauCeti.WeilData.exists_finset_sum_selfDualAddChar_eq_ite`), by orthogonality of characters and
+self-duality of `Ô` for `ψ₀` (`TauCeti.WeilData.sum_selfDualAddChar_star_dotProduct_eq_ite`); the
+twisted box indicators are character operators `ρ(conj e_S · y)` of the box, and translation by
+`z` is `ρ(e_S z)`.
 
 The box indicator is the vacuum of this model; these laws are the computations behind the vectors
 of the space of data named by Schwartz–Bruhat functions. The phases are compared through the
@@ -53,18 +68,26 @@ triviality of `ψ₀` on the elements `z + conj z` (`TauCeti.WeilData.selfDualAd
 
 * `TauCeti.WeilData.schrodingerAct W e y`: the Schrödinger operator `ρ(y)` above `e`.
 
+## Main results
+
+* `TauCeti.WeilData.mem_span_schrodingerAct_indicator_integralBox`: the Schrödinger translates of
+  the box indicator span the Schwartz–Bruhat functions above `S`.
+
 ## Provenance
 
 The operators and their laws correspond to `New.schrodingerAct`,
 `New.schrodingerAct_schrodingerAct`, `New.semichar_smul_schrodingerAct`,
 `New.schrodingerAct_boxIndicator`, `New.IsSchwartzBruhat.schrodingerAct_idem` and
-`New.IsSchwartzBruhat.schrodingerAct_star_idem_smul` in grh-lean
+`New.IsSchwartzBruhat.schrodingerAct_star_idem_smul`, and the spanning statement to
+`New.Space.mem_range_schrodingerCombination`, in grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `src/Lib/Weil/MixedModel/SchwartzBruhat.lean`, which works with the indicator of a set of places
 disjoint from its conjugate. Here the two composition laws are stated for any idempotent `e`
 with `e · conj e = 0`, and the others for the indicator of a set of places; the proofs
 follow grh-lean's, reducing each law to a scalar identity in `e`,
 `conj e`, `½` and `c₀` and to the triviality of `ψ₀` on `Ô` and on the elements `z + conj z`.
+For the spanning statement grh-lean evaluates the average over a coset by integrating the
+character over `Ôⁿ`; here it is a finite sum over a quotient of `Ôⁿ`.
 
 ## References
 
@@ -347,5 +370,216 @@ theorem isSchwartzBruhatAbove_schrodingerAct {S : Set (HeightOneSpectrum (𝓞 E
     funext (W.schrodingerAct_apply e y Ψ)
   rw [hfun]
   exact (hΨ.comp_add y).mul_left hφ hφe
+
+/-! ### Translates of the box indicator span the Schwartz–Bruhat functions -/
+
+/-- **Orthogonality of the characters of `Ôⁿ` modulo `conj t · Ôⁿ`.** Let `t` be a finite adele,
+`H` a subgroup of finite index of the integral vectors `Ôⁿ` contained in `conj t · Ôⁿ`, and `a` a
+vector with `t a` integral, so that `u ↦ ψ₀(u* a)` is a character of `Ôⁿ ⧸ H`. Its values at
+representatives of the cosets of `H` sum to the index of `H` if `a` is integral, and to `0`
+otherwise, by self-duality of `Ô` for `ψ₀`. -/
+theorem sum_selfDualAddChar_star_dotProduct_eq_ite (t : FiniteAdeleRing (𝓞 E) E)
+    (H : AddSubgroup (piIntegralAdeles (𝓞 E) E n)) [Fintype (piIntegralAdeles (𝓞 E) E n ⧸ H)]
+    (hH : ∀ u ∈ H, ∃ v ∈ piIntegralAdeles (𝓞 E) E n,
+      (u : n → FiniteAdeleRing (𝓞 E) E) = star t • v)
+    (a : n → FiniteAdeleRing (𝓞 E) E) (ha : ∀ i, t * a i ∈ integralAdeles (𝓞 E) E)
+    [Decidable (∀ i, a i ∈ integralAdeles (𝓞 E) E)] :
+    ∑ q : piIntegralAdeles (𝓞 E) E n ⧸ H,
+        (W.selfDualAddChar (star (q.out : n → FiniteAdeleRing (𝓞 E) E) ⬝ᵥ a) : ℂ) =
+      if ∀ i, a i ∈ integralAdeles (𝓞 E) E then (Fintype.card (piIntegralAdeles (𝓞 E) E n ⧸ H) : ℂ)
+      else 0 := by
+  classical
+  -- `ψ₀` is trivial on `Ô`.
+  have hone {c : FiniteAdeleRing (𝓞 E) E} (hc : c ∈ integralAdeles (𝓞 E) E) :
+      W.selfDualAddChar c = 1 := by
+    simpa using (W.forall_selfDualAddChar_mul_eq_one_iff c).2 hc 1 (one_mem _)
+  have hint {v b : n → FiniteAdeleRing (𝓞 E) E} (hv : v ∈ piIntegralAdeles (𝓞 E) E n)
+      (hb : ∀ i, b i ∈ integralAdeles (𝓞 E) E) : star v ⬝ᵥ b ∈ integralAdeles (𝓞 E) E :=
+    Subalgebra.sum_mem _ fun i _ ↦ mul_mem
+      (NumberField.IsCMField.star_mem_integralAdeles_iff.2 (mem_piIntegralAdeles.1 hv i)) (hb i)
+  let χ : AddChar (piIntegralAdeles (𝓞 E) E n) ℂ :=
+    (Circle.coeHom.compAddChar W.selfDualAddChar).compAddMonoidHom
+      (AddMonoidHom.mk' (fun u ↦ star (u : n → FiniteAdeleRing (𝓞 E) E) ⬝ᵥ a) fun u v ↦ by
+        simp only [AddSubgroup.coe_add, star_add, add_dotProduct])
+  -- `χ` is by construction the coercion to `ℂ` of `ψ₀` composed with `u ↦ u* a`.
+  have hχ (u : piIntegralAdeles (𝓞 E) E n) :
+      χ u = W.selfDualAddChar (star (u : n → FiniteAdeleRing (𝓞 E) E) ⬝ᵥ a) := (rfl)
+  -- `χ` is trivial on `H`: there `u* a = v* (t a)` with `v` integral.
+  have hχH : ∀ u ∈ H, χ u = 1 := by
+    intro u hu
+    obtain ⟨v, hv, huv⟩ := hH u hu
+    have hb (i : n) : (t • a) i ∈ integralAdeles (𝓞 E) E := by
+      rw [Pi.smul_apply, smul_eq_mul]
+      exact ha i
+    rw [hχ, huv, star_smul, star_star, smul_dotProduct, ← dotProduct_smul, hone (hint hv hb),
+      Circle.coe_one]
+  -- `χ` is trivial exactly when `a` is integral, by self-duality of `Ô`.
+  have hχ0 : χ = 0 ↔ ∀ i, a i ∈ integralAdeles (𝓞 E) E := by
+    rw [AddChar.eq_zero_iff]
+    refine ⟨fun h i ↦ (W.forall_selfDualAddChar_mul_eq_one_iff (a i)).1 fun c hc ↦ ?_,
+      fun h u ↦ by rw [hχ, hone (hint u.property h), Circle.coe_one]⟩
+    have hmem : Pi.single i (star c) ∈ piIntegralAdeles (𝓞 E) E n := by
+      rw [mem_piIntegralAdeles]
+      intro j
+      rcases eq_or_ne j i with rfl | hj
+      · rw [Pi.single_eq_same]
+        exact NumberField.IsCMField.star_mem_integralAdeles_iff.2 hc
+      · rw [Pi.single_eq_of_ne hj]
+        exact zero_mem _
+    have hu := h ⟨_, hmem⟩
+    rwa [hχ, ← Pi.single_star, star_star, single_dotProduct, mul_comm, Circle.coe_eq_one] at hu
+  simp_rw [← hχ]
+  rw [AddChar.sum_quotient_out_eq_ite H χ hχH]
+  exact if_congr hχ0 rfl rfl
+
+variable {S : Set (HeightOneSpectrum (𝓞 E))}
+
+open Classical in
+/-- **Finite Fourier expansion of the scaled box.** For every finite idele `t` there is a
+nonempty finite set `Y` of vectors such that on the box `B_S` the characters
+`w ↦ ψ₀(y* e_S w)`, `y ∈ Y`, sum to `#Y` times the indicator of the scaled box `t B_S`. The
+vectors are `conj t⁻¹ u` for representatives `u` of `Ôⁿ ⧸ (Ôⁿ ∩ conj t · Ôⁿ)`. -/
+theorem exists_finset_sum_selfDualAddChar_eq_ite (t : (FiniteAdeleRing (𝓞 E) E)ˣ) :
+    ∃ Y : Finset (n → FiniteAdeleRing (𝓞 E) E), Y.Nonempty ∧
+      ∀ w ∈ integralBox (K := E) (ι := n) S,
+        ∑ y ∈ Y, (W.selfDualAddChar (star y ⬝ᵥ (indicatorOne (K := E) S • w)) : ℂ) =
+          if w ∈ scaledIntegralBox (K := E) (ι := n) S t then (Y.card : ℂ) else 0 := by
+  classical
+  set e := indicatorOne (K := E) S
+  set s : FiniteAdeleRing (𝓞 E) E := star ((t⁻¹ : (FiniteAdeleRing (𝓞 E) E)ˣ) :
+    FiniteAdeleRing (𝓞 E) E)
+  set L := piIntegralAdeles (𝓞 E) E n
+  -- The finite group `Ôⁿ ⧸ (Ôⁿ ∩ conj t · Ôⁿ)`: the subgroup is open in the compact group `Ôⁿ`.
+  let H := (L.comap (DistribSMul.toAddMonoidHom _ s)).addSubgroupOf L
+  have hHopen : IsOpen (H : Set L) := AddSubgroup.addSubgroupOf_isOpen L _
+    ((isOpen_piIntegralAdeles _ _ _).preimage (continuous_const_smul _))
+  have : CompactSpace L := isCompact_iff_compactSpace.1 <| by
+    rw [coe_piIntegralAdeles]
+    exact isCompact_univ_pi fun _ ↦ isCompact_integralAdeles
+  have : Fintype (L ⧸ H) := @Fintype.ofFinite _ (AddSubgroup.quotient_finite_of_isOpen H hHopen)
+  have hH : ∀ u ∈ H, ∃ v ∈ L,
+      (u : n → FiniteAdeleRing (𝓞 E) E) = star (t : FiniteAdeleRing (𝓞 E) E) • v := by
+    intro u hu
+    refine ⟨s • (u : n → FiniteAdeleRing (𝓞 E) E), AddSubgroup.mem_addSubgroupOf.1 hu, ?_⟩
+    rw [smul_smul, ← star_mul, Units.inv_mul, star_one, one_smul]
+  -- `Y` is the image of the representatives under the injective map `u ↦ conj t⁻¹ u`.
+  let y (q : L ⧸ H) : n → FiniteAdeleRing (𝓞 E) E := s • (q.out : n → FiniteAdeleRing (𝓞 E) E)
+  have hy : Function.Injective y := by
+    intro q q' hqq'
+    have hs : IsUnit s := (Units.isUnit _).star
+    exact Quotient.out_injective (Subtype.ext (hs.smul_left_cancel.1 hqq'))
+  refine ⟨Finset.univ.image y, Finset.univ_nonempty.image y, fun w hw ↦ ?_⟩
+  rw [Finset.sum_image fun q _ q' _ h ↦ hy h, Finset.card_image_of_injective _ hy,
+    Finset.card_univ]
+  -- The character of `y q` at `e w` is `ψ₀(q* a)` for `a = t⁻¹ e w`, with `t a = e w` integral.
+  have hterm (q : L ⧸ H) : star (y q) ⬝ᵥ (e • w) =
+      star (q.out : n → FiniteAdeleRing (𝓞 E) E) ⬝ᵥ
+        ((t⁻¹ : (FiniteAdeleRing (𝓞 E) E)ˣ) : FiniteAdeleRing (𝓞 E) E) • e • w := by
+    rw [star_smul, star_star, smul_dotProduct, ← dotProduct_smul]
+  have ha (i : n) : (t : FiniteAdeleRing (𝓞 E) E) * (((t⁻¹ : (FiniteAdeleRing (𝓞 E) E)ˣ) :
+      FiniteAdeleRing (𝓞 E) E) • e • w) i ∈ integralAdeles (𝓞 E) E := by
+    have hi := (mem_integralBox_iff S w).1 hw i
+    rw [projectPlaces_eq_smul, Pi.smul_apply, smul_eq_mul] at hi
+    rwa [Pi.smul_apply, smul_eq_mul, ← mul_assoc, Units.mul_inv, one_mul, Pi.smul_apply,
+      smul_eq_mul]
+  have hscaled : w ∈ scaledIntegralBox (K := E) (ι := n) S t ↔
+      ∀ i, (((t⁻¹ : (FiniteAdeleRing (𝓞 E) E)ˣ) : FiniteAdeleRing (𝓞 E) E) • e • w) i ∈
+        integralAdeles (𝓞 E) E := by
+    simp only [mem_scaledIntegralBox, mem_integralBox_iff, projectPlaces_eq_smul, Units.smul_def,
+      Pi.smul_apply, smul_eq_mul]
+    exact forall_congr' fun i ↦ by rw [mul_left_comm]
+  simp_rw [hterm]
+  rw [W.sum_selfDualAddChar_star_dotProduct_eq_ite (t : FiniteAdeleRing (𝓞 E) E) H hH _ ha]
+  exact if_congr hscaled.symm rfl rfl
+
+/-- Let `e` be the indicator of a set `S` of places with `e · conj e = 0`. On a function
+depending only on its projection to `S`, the Schrödinger operator of `e z` after that of
+`conj e · y` is the translate by `z` of the twist by the character `x ↦ ψ₀(y* e x)`. -/
+theorem schrodingerAct_smul_schrodingerAct_star_smul
+    (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0)
+    {Ψ : (n → FiniteAdeleRing (𝓞 E) E) → ℂ} (hΨ : ∀ x, Ψ (projectPlaces S x) = Ψ x)
+    (y z : n → FiniteAdeleRing (𝓞 E) E) :
+    W.schrodingerAct (indicatorOne S) (indicatorOne (K := E) S • z)
+        (W.schrodingerAct (indicatorOne S) (star (indicatorOne (K := E) S) • y) Ψ) =
+      fun x ↦ W.selfDualAddChar (star y ⬝ᵥ (indicatorOne (K := E) S • (x + z))) * Ψ (x + z) := by
+  have hchar (x : n → FiniteAdeleRing (𝓞 E) E) :
+      (fun x ↦ (W.selfDualAddChar (star y ⬝ᵥ (indicatorOne (K := E) S • x)) : ℂ) * Ψ x)
+        (projectPlaces S x) =
+          W.selfDualAddChar (star y ⬝ᵥ (indicatorOne (K := E) S • x)) * Ψ x := by
+    dsimp only
+    rw [hΨ, projectPlaces_eq_smul, smul_smul, (isIdempotentElem_indicatorOne S).eq]
+  rw [W.schrodingerAct_star_smul hc hΨ y, W.schrodingerAct_smul hc hchar]
+
+/-- Let `S` be a set of places disjoint from its conjugate, and `t` an integral finite idele. The
+indicator of every coset `z + t B_S` of the scaled box is a finite combination of Schrödinger
+translates `ρ(y) 1_{B_S}` of the box indicator: it is an average of the translates by `z` of the
+box indicator twisted by characters `x ↦ ψ₀(y* e_S x)`
+(`exists_finset_sum_selfDualAddChar_eq_ite`). -/
+theorem indicator_scaledIntegralBox_sub_mem_span
+    (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0)
+    {t : (FiniteAdeleRing (𝓞 E) E)ˣ} (ht : (t : FiniteAdeleRing (𝓞 E) E) ∈ integralAdeles (𝓞 E) E)
+    (z : n → FiniteAdeleRing (𝓞 E) E) :
+    (fun x ↦ (scaledIntegralBox (K := E) (ι := n) S t : Set (n → FiniteAdeleRing (𝓞 E) E)).indicator
+        (fun _ ↦ (1 : ℂ)) (x - z)) ∈
+      Submodule.span ℂ (Set.range fun y ↦ W.schrodingerAct (indicatorOne S) y
+        (((integralBox (K := E) (ι := n) S).toAddSubgroup :
+          Set (n → FiniteAdeleRing (𝓞 E) E)).indicator fun _ ↦ 1)) := by
+  classical
+  set box := ((integralBox (K := E) (ι := n) S).toAddSubgroup :
+    Set (n → FiniteAdeleRing (𝓞 E) E)).indicator fun _ ↦ (1 : ℂ)
+  have hbox (x : n → FiniteAdeleRing (𝓞 E) E) : box (projectPlaces S x) = box x := by
+    simp only [box, Set.indicator_apply, SetLike.mem_coe, OpenAddSubgroup.mem_toAddSubgroup,
+      projectPlaces_mem_integralBox]
+  obtain ⟨Y, hY, hYsum⟩ := W.exists_finset_sum_selfDualAddChar_eq_ite (S := S) (n := n) t
+  let F (y : n → FiniteAdeleRing (𝓞 E) E) :=
+    W.schrodingerAct (indicatorOne S) (indicatorOne (K := E) S • -z)
+      (W.schrodingerAct (indicatorOne S) (star (indicatorOne (K := E) S) • y) box)
+  -- Each `F y` is a multiple of a single Schrödinger translate, by the Heisenberg law.
+  have hF (y : n → FiniteAdeleRing (𝓞 E) E) :
+      F y ∈ Submodule.span ℂ (Set.range fun y ↦ W.schrodingerAct (indicatorOne S) y box) := by
+    have hmul := LinearMap.congr_fun (W.schrodingerAct_mul_schrodingerAct
+      (isIdempotentElem_indicatorOne S) hc (indicatorOne (K := E) S • -z)
+        (star (indicatorOne (K := E) S) • y)) box
+    rw [mul_apply_eq_comp, LinearMap.smul_apply] at hmul
+    dsimp only [F]
+    rw [hmul]
+    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, rfl⟩)
+  have hcard : (Y.card : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hY.card_ne_zero
+  suffices heq : (fun x ↦ (scaledIntegralBox (K := E) (ι := n) S t :
+      Set (n → FiniteAdeleRing (𝓞 E) E)).indicator (fun _ ↦ (1 : ℂ)) (x - z)) =
+        (Y.card : ℂ)⁻¹ • ∑ y ∈ Y, F y by
+    rw [heq]
+    exact Submodule.smul_mem _ _ (Submodule.sum_mem _ fun y _ ↦ hF y)
+  funext x
+  simp only [F, W.schrodingerAct_smul_schrodingerAct_star_smul hc hbox, ← sub_eq_add_neg,
+    Pi.smul_apply, Finset.sum_apply, ← Finset.sum_mul, smul_eq_mul]
+  by_cases hw : x - z ∈ integralBox (K := E) (ι := n) S
+  · simp only [hYsum _ hw, box, Set.indicator_apply, SetLike.mem_coe,
+      OpenAddSubgroup.mem_toAddSubgroup, hw]
+    split_ifs
+    · simp only [mul_one]
+      exact (inv_mul_cancel₀ hcard).symm
+    · simp
+  · -- Off the box both sides vanish, as `t B_S ⊆ B_S` for integral `t`.
+    have hw' : x - z ∉ scaledIntegralBox (K := E) (ι := n) S t := fun h ↦ hw <| by
+      rw [mem_integralBox_iff]
+      intro i
+      have hi := mul_mem ht ((mem_integralBox_iff S _).1 ((mem_scaledIntegralBox S t _).1 h) i)
+      rwa [projectPlaces_smul, Pi.smul_apply, Units.smul_def, smul_eq_mul, ← mul_assoc,
+        Units.mul_inv, one_mul] at hi
+    simp [box, hw, hw']
+
+/-- **Schwartz–Bruhat functions are combinations of Schrödinger translates of the box.** Let `S`
+be a set of places disjoint from its conjugate. Every function `Ψ` that is Schwartz–Bruhat above
+`S` is a finite linear combination `Σ_y c_y ρ(y) 1_{B_S}` of the Schrödinger operators above
+`e_S` applied to the indicator of the box `B_S`. -/
+theorem mem_span_schrodingerAct_indicator_integralBox
+    (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0)
+    {Ψ : (n → FiniteAdeleRing (𝓞 E) E) → ℂ} (hΨ : IsSchwartzBruhatAbove S Ψ) :
+    Ψ ∈ Submodule.span ℂ (Set.range fun y ↦ W.schrodingerAct (indicatorOne S) y
+      (((integralBox (K := E) (ι := n) S).toAddSubgroup :
+        Set (n → FiniteAdeleRing (𝓞 E) E)).indicator fun _ ↦ 1)) :=
+  hΨ.mem_of_indicator_scaledIntegralBox_mem _ fun _ _ ↦
+    ⟨Set.univ, Filter.univ_mem, fun _ z ht _ ↦ W.indicator_scaledIntegralBox_sub_mem_span hc ht z⟩
 
 end TauCeti.WeilData

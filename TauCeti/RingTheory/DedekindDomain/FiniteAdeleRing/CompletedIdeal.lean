@@ -45,7 +45,9 @@ only that `R` is dense in `Ô` and that `aÔ` is open in the finite adeles for e
 * `IsDedekindDomain.FiniteAdeleRing.valued_le_of_mem_completedIdeal`: if `N ⊆ vᵏ`, every element
   of `NÔ` has `v`-adic valuation at most `exp (-k)`.
 * `IsDedekindDomain.FiniteAdeleRing.hasBasis_nhds_zero_completedIdeal`: the ideals `NÔ`, `N ≠ ⊥`,
-  form a basis of neighbourhoods of `0` in `Ô`.
+  form a basis of neighbourhoods of `0` in `Ô`, and
+  `IsDedekindDomain.FiniteAdeleRing.exists_ne_zero_forall_algebraMap_mul_mem`: every neighbourhood
+  of `0` in the finite adeles contains `r Ô` for some nonzero `r ∈ R`.
 
 ## References
 
@@ -316,5 +318,18 @@ theorem hasBasis_nhds_zero_completedIdeal :
   obtain ⟨y, hyU, hyx⟩ := hIk (x : 𝔸ᶠ[R, K]) x.property fun v hv ↦
     valued_le_of_mem_completedIdeal (hle v hv) hx
   rwa [← Subtype.ext hyx]
+
+open Topology in
+/-- **Small integral multiples.** Every neighbourhood `U` of `0` in the finite adeles contains
+`r Ô` for some nonzero `r ∈ R`. -/
+theorem exists_ne_zero_forall_algebraMap_mul_mem {U : Set (FiniteAdeleRing R K)} (hU : U ∈ 𝓝 0) :
+    ∃ r : R, r ≠ 0 ∧ ∀ a ∈ integralAdeles R K, algebraMap R (FiniteAdeleRing R K) r * a ∈ U := by
+  have hU' : Subtype.val ⁻¹' U ∈ 𝓝 (0 : integralAdeles R K) :=
+    continuous_subtypeVal.continuousAt.preimage_mem_nhds (by simpa using hU)
+  obtain ⟨N, hN, hNU⟩ := (hasBasis_nhds_zero_completedIdeal K).mem_iff.1 hU'
+  obtain ⟨r, hrN, hr⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hN
+  refine ⟨r, hr, fun a ha ↦ ?_⟩
+  -- `NÔ` is an ideal of `Ô` containing `r`, so it contains `r a`.
+  exact hNU (Ideal.mul_mem_right ⟨a, ha⟩ _ (algebraMap_mem_completedIdeal hrN))
 
 end IsDedekindDomain.FiniteAdeleRing

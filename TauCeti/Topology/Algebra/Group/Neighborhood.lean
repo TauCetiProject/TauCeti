@@ -24,13 +24,16 @@ of the subgroup, for use both in exponential charts and in subgroup atlases.
   of `p` to one of the identity, and a frontier, along left multiplication by `p`;
   `TauCeti.preimage_add_mem_nhds_zero` and `TauCeti.frontier_preimage_add` are the additive
   counterparts.
+* `TauCeti.lebesgue_number_lemma_nhds_one`: a compact set covered by neighbourhoods of its points
+  has a single identity neighbourhood `V` all of whose translates `x * V`, `x ∈ K`, lie in one
+  member of the cover; `TauCeti.lebesgue_number_lemma_nhds_zero` is the additive counterpart.
 * `Subgroup.eventually_mem_iff_exists_mul_eq_of_mem` transports an eventual identity-neighbourhood
   characterisation `f y = x` to the translated form `g * f y = x` near `g ∈ K`.
 * `AddSubgroup.eventually_mem_iff_exists_add_eq_of_mem` is the additive counterpart.
 
 The only regularity required is continuity of left translations (`ContinuousConstSMul G G`, or
 `ContinuousConstVAdd G G` additively); in a group this already makes every left translation a
-homeomorphism.
+homeomorphism. The Lebesgue number lemma also uses continuity of multiplication at the identity.
 -/
 
 public section
@@ -85,6 +88,28 @@ frontier of `s`. -/
 theorem frontier_preimage_mul (s : Set G) (p : G) :
     frontier ((p * ·) ⁻¹' s) = (p * ·) ⁻¹' frontier s :=
   ((Homeomorph.smul p).preimage_frontier s).symm
+
+omit [ContinuousConstSMul G G] in
+/-- **The Lebesgue number lemma in a group.** If every point `x` of a compact set `K` has a
+neighbourhood `U x`, then a single neighbourhood `V` of the identity works for all of `K`: for
+each `x ∈ K` the translate `x * V` lies in `U y` for some `y ∈ K`. -/
+@[to_additive
+  /-- **The Lebesgue number lemma in an additive group.** If every point `x` of a compact set `K`
+  has a neighbourhood `U x`, then a single neighbourhood `V` of zero works for all of `K`: for each
+  `x ∈ K` the translate `x + V` lies in `U y` for some `y ∈ K`. -/]
+theorem lebesgue_number_lemma_nhds_one [ContinuousMul G] {K : Set G} (hK : IsCompact K)
+    {U : G → Set G} (hU : ∀ x ∈ K, U x ∈ 𝓝 x) :
+    ∃ V ∈ 𝓝 (1 : G), ∀ x ∈ K, ∃ y ∈ K, ∀ v ∈ V, x * v ∈ U y := by
+  -- Around each `y ∈ K` choose `W y` with `y * (a * b) ∈ U y` for `a, b ∈ W y`.
+  choose! W hW hWU using fun y hy ↦ exists_nhds_one_split (preimage_mul_mem_nhds_one (hU y hy))
+  have hcov (y : G) (hy : y ∈ K) : (y⁻¹ * ·) ⁻¹' W y ∈ 𝓝 y :=
+    (continuous_const_smul y⁻¹).continuousAt.preimage_mem_nhds (by simpa using hW y hy)
+  -- Finitely many of the sets `y * W y` cover `K`; `V` is the intersection of their `W y`.
+  obtain ⟨t, htK, hKt⟩ := hK.elim_nhds_subcover _ hcov
+  refine ⟨⋂ y ∈ t, W y, (biInter_finset_mem t).2 fun y hy ↦ hW y (htK y hy), fun x hx ↦ ?_⟩
+  obtain ⟨y, hyt, hxy⟩ := Set.mem_iUnion₂.1 (hKt hx)
+  refine ⟨y, htK y hyt, fun v hv ↦ ?_⟩
+  simpa [mul_assoc] using hWU y (htK y hyt) _ hxy v (Set.mem_iInter₂.1 hv y hyt)
 
 end TauCeti
 
