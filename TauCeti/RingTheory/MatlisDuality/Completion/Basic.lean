@@ -85,11 +85,9 @@ theorem isArtinian_adicCompletion_linearMap_of_finite (N : Type w) [AddCommGroup
     letI := AdicCompletion.torsionModule hι.mem_primaryComponent
     IsArtinian R (N →ₗ[_root_.AdicCompletion (maximalIdeal R) R] E) := by
   let := AdicCompletion.torsionModule hι.mem_primaryComponent
-  have := hι.adicCompletion.isArtinian_linearMap_of_finite N
-  exact (AdicCompletion.isArtinian_iff_of_primaryComponent
-    (maximalIdeal R).fg_of_isNoetherianRing
-    ((maximalIdeal R).mem_primaryComponent_linearMap_of_finite hι.mem_primaryComponent)).mp
-    inferInstance
+  have := hι.isArtinian
+  exact TauCeti.isArtinian_linearMap_of_finite (R := R)
+    (S := _root_.AdicCompletion (maximalIdeal R) R) N
 
 /-- Over any Noetherian local ring `R`, the Matlis dual `Hom_{R̂}(N, E)` of an `R̂`-module `N` is
 Artinian over `R` iff `N` is finitely generated over `R̂`. -/
