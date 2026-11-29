@@ -15,9 +15,9 @@ import TauCeti.Topology.Spectral.Limits.Detection
 # Descent of finite étale covering families along inverse limits
 
 A family of étale morphisms that covers the limit already covers at a finite stage.
-The compact image of the limit lies in a compact open subset of the union of the images,
-so its complement can be detected using constructible subsets. The base diagram has
-quasi-compact quasi-separated terms and affine transition maps.
+For covering families, apply the eventual open-containment criterion to the union of the
+images. The base diagram has quasi-compact terms and affine transition maps. The constructible
+containment variant also uses quasi-separatedness for spectral-limit detection.
 
 ## References
 
@@ -35,7 +35,11 @@ universe u v
 
 variable {J : Type u} [SmallCategory J] [IsCofiltered J]
 variable {D : J ⥤ Scheme.{u}} [∀ j, CompactSpace (D.obj j)]
-  [∀ j, QuasiSeparatedSpace (D.obj j)] [∀ {j k : J} (g : j ⟶ k), IsAffineHom (D.map g)]
+  [∀ {j k : J} (g : j ⟶ k), IsAffineHom (D.map g)]
+
+section Constructible
+
+variable [∀ j, QuasiSeparatedSpace (D.obj j)]
 
 /-- If the image of the inverse limit is contained in a constructible subset of one stage,
 then the image of a later transition map is contained in that subset. -/
@@ -60,19 +64,7 @@ theorem exists_range_subset_of_isConstructible_of_isLimit
   rw [Set.preimage_compl, Set.compl_empty_iff, Set.preimage_eq_univ_iff] at hg'
   exact ⟨j, g, hg'⟩
 
-/-- If the image of the inverse limit is contained in an open subset of a stage, then the image
-of a later transition map is contained in that open subset. -/
-theorem exists_range_subset_of_isOpen_of_isLimit
-    {c : Cone D} (hc : IsLimit c) {i : J} {U : Set (D.obj i)}
-    (hU : IsOpen U) (h : Set.range (c.π.app i) ⊆ U) :
-    ∃ (j : J) (g : j ⟶ i), Set.range (D.map g) ⊆ U := by
-  have : CompactSpace c.pt := compactSpace_of_isLimit D c hc
-  let p : c.pt ⟶ D.obj i := c.π.app i
-  obtain ⟨W, hWc, hWo, hW, hWU⟩ := PrespectralSpace.exists_isCompact_and_isOpen_between
-    (isCompact_range p.continuous) hU h
-  obtain ⟨j, g, hg⟩ := exists_range_subset_of_isConstructible_of_isLimit hc
-    (hWc.isConstructible hWo) hW
-  exact ⟨j, g, hg.trans hWU⟩
+end Constructible
 
 /-- A family of open morphisms is jointly surjective on the limit exactly when it is jointly
 surjective after base change to some later stage. -/
@@ -84,8 +76,16 @@ theorem jointlySurjective_pullback_iff_of_isLimit
   constructor
   · intro h
     simp only [Pullback.range_snd, ← Set.preimage_iUnion, Set.preimage_eq_univ_iff] at h ⊢
-    exact exists_range_subset_of_isOpen_of_isLimit hc
-      (isOpen_iUnion fun a ↦ (hf a).isOpen_range) h
+    let U : (D.obj i).Opens := ⟨⋃ a, Set.range (f a),
+      isOpen_iUnion fun a ↦ (hf a).isOpen_range⟩
+    have hU : c.π.app i ⁻¹ᵁ U = ⊤ := by
+      apply SetLike.coe_injective
+      change (c.π.app i) ⁻¹' (⋃ a, Set.range (f a)) = Set.univ
+      exact Set.preimage_eq_univ_iff.mpr h
+    obtain ⟨j, g, hg⟩ := AlgebraicGeometry.exists_map_eq_top D c hc U hU
+    have hg' : D.map g ⁻¹' ⋃ a, Set.range (f a) = Set.univ :=
+      congrArg (fun V : (D.obj j).Opens ↦ (V : Set (D.obj j))) hg
+    exact ⟨j, g, Set.preimage_eq_univ_iff.mp hg'⟩
   rintro ⟨j, g, hg⟩
   simp only [Pullback.range_snd, ← Set.preimage_iUnion] at hg ⊢
   have hcomp : c.π.app j ≫ D.map g = c.π.app i := c.w g
