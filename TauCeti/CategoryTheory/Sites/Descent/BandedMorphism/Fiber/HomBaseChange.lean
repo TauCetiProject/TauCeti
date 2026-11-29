@@ -39,9 +39,9 @@ When the fibres of `G` are groupoids, sections are isomorphisms
 `F(t ≫ f) ≅ F(t) ∘ F(f)` and `G(t ≫ f) ≅ G(t) ∘ G(f)`
 (`BandedMorphism.fiberHomBaseChangeIso_transport`). For `F = G` this is the fibre transport
 `BandedMorphism.selfTransportActionIso` along `c_F(x)`
-(`BandedMorphism.fiberHomBaseChangeIso_transport_self`), and any isomorphism
+(`BandedMorphism.selfHomBaseChangeIso_transport`), and any isomorphism
 `F(t ≫ f) x ≅ F(t) (F(f) x)` may replace `c_F(x)` there
-(`BandedMorphism.fiberHomBaseChangeIso_transport_self_of_iso`).
+(`BandedMorphism.selfHomBaseChangeIso_transport_of_iso`).
 
 ## Main declarations
 
@@ -54,8 +54,8 @@ In the namespace `CategoryTheory.Pseudofunctor.BandedMorphism`:
   `fiberHomBaseChangeIso_equivariant`.
 * `fiberHomBaseChangeNatIso f x y`, with `fiberHomBaseChangeNatIso_app`,
   `fiberHomBaseChangeNatIso_hom_app` and `fiberHomBaseChangeNatIso_inv_app`.
-* `fiberHomBaseChangeIso_transport`, `fiberHomBaseChangeIso_transport_self` and
-  `fiberHomBaseChangeIso_transport_self_of_iso`, for groupoid fibres.
+* `fiberHomBaseChangeIso_transport`, `selfHomBaseChangeIso_transport` and
+  `selfHomBaseChangeIso_transport_of_iso`, for groupoid fibres.
 
 ## References
 
@@ -288,7 +288,7 @@ variable {b : F.AbelianBanding J A} [F.IsPrestack J] [∀ U : C, IsGroupoid (F.o
 /-- **Base change of transported self-isomorphisms**: for `F = G`, the isomorphism of the image
 of a section `p` over `t ≫ f` is the fibre transport along the composition isomorphism
 `c_F(x) : F(t ≫ f) x ≅ F(t) (F(f) x)` of the isomorphism of `p`. -/
-theorem fiberHomBaseChangeIso_transport_self (X : HomCategory b b) (T : Over V)
+theorem selfHomBaseChangeIso_transport (X : HomCategory b b) (T : Over V)
     (p : ((fiberHomSheafFunctor b b J U x x).obj X).obj.obj (op ((Over.map f).obj T))) :
     fiberHomTransportIsoEquiv ((F.map f.op.toLoc).toFunctor.obj x)
         ((F.map f.op.toLoc).toFunctor.obj x) X T
@@ -298,10 +298,10 @@ theorem fiberHomBaseChangeIso_transport_self (X : HomCategory b b) (T : Over V)
         (fiberHomTransportIsoEquiv x x X ((Over.map f).obj T) p) := by
   rw [fiberHomBaseChangeIso_transport, selfTransportActionIso_hom_hom]
 
-/-- In `fiberHomBaseChangeIso_transport_self`, any isomorphism `e : F(t ≫ f) x ≅ F(t) (F(f) x)`
+/-- In `selfHomBaseChangeIso_transport`, any isomorphism `e : F(t ≫ f) x ≅ F(t) (F(f) x)`
 may replace the composition isomorphism, since the fibre transport does not depend on the
 isomorphism. -/
-theorem fiberHomBaseChangeIso_transport_self_of_iso (X : HomCategory b b) (T : Over V)
+theorem selfHomBaseChangeIso_transport_of_iso (X : HomCategory b b) (T : Over V)
     (p : ((fiberHomSheafFunctor b b J U x x).obj X).obj.obj (op ((Over.map f).obj T)))
     (e : (F.map ((Over.map f).obj T).hom.op.toLoc).toFunctor.obj x ≅
       (F.map T.hom.op.toLoc).toFunctor.obj ((F.map f.op.toLoc).toFunctor.obj x)) :
@@ -310,7 +310,7 @@ theorem fiberHomBaseChangeIso_transport_self_of_iso (X : HomCategory b b) (T : O
         ((fiberHomBaseChangeIso f x x X).hom.hom.app (op T) p) =
       (selfTransportActionIso X e).hom.hom
         (fiberHomTransportIsoEquiv x x X ((Over.map f).obj T) p) := by
-  rw [fiberHomBaseChangeIso_transport_self, selfTransportActionIso_independent X _ e]
+  rw [selfHomBaseChangeIso_transport, selfTransportActionIso_independent X _ e]
 
 end Self
 
