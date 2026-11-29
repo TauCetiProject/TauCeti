@@ -14,9 +14,11 @@ import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.Valuation.Integers
 import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 import TauCeti.RingTheory.AdicCompletion.Finite
-import TauCeti.RingTheory.DiscreteValuationRing.Basic
+import TauCeti.RingTheory.AdicCompletion.Newton
 import TauCeti.RingTheory.DiscreteValuationRing.IntegralClosure.Basic
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.Valuation.Henselian
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # Fontaine's period solutions: Hensel lifting and bijection for algebraic extensions
@@ -69,10 +71,10 @@ private theorem mul_pow_dvd_of_mem_maximalIdeal_pow {O₁ : Type*} [CommRing O�
     (hp_fac : (p : O₁) = u_p * ϖ ^ e) {y : O₁}
     (hy : y ∈ IsLocalRing.maximalIdeal O₁ ^ (e * w + m)) :
     ∃ q ∈ IsLocalRing.maximalIdeal O₁ ^ m, (-(p : O₁)) ^ w * q = y := by
-  rw [TauCeti.IsDiscreteValuationRing.mem_maximalIdeal_pow_iff_dvd_pow hϖ] at hy
+  rw [TauCeti.IsLocalRing.mem_maximalIdeal_pow_iff_dvd hϖ.maximalIdeal_eq] at hy
   obtain ⟨c, rfl⟩ := hy
   refine ⟨(-((u_p⁻¹ : O₁ˣ) : O₁)) ^ w * ϖ ^ m * c, ?_, ?_⟩
-  · rw [TauCeti.IsDiscreteValuationRing.mem_maximalIdeal_pow_iff_dvd_pow hϖ]
+  · rw [TauCeti.IsLocalRing.mem_maximalIdeal_pow_iff_dvd hϖ.maximalIdeal_eq]
     exact ⟨(-((u_p⁻¹ : O₁ˣ) : O₁)) ^ w * c, by ring⟩
   · have h1 : -(p : O₁) * -((u_p⁻¹ : O₁ˣ) : O₁) = ϖ ^ e := by
       rw [neg_mul_neg, hp_fac, mul_right_comm, Units.mul_inv, one_mul]
@@ -130,7 +132,7 @@ private theorem hensel_cross_mem {O₁ : Type*} [CommRing O₁] [IsDomain O₁]
   refine add_mem hδ_mem (Ideal.sum_mem _ fun k hk => ?_)
   obtain ⟨hk0, hkp⟩ := Finset.mem_Ioo.1 hk
   have hp_mem : (p : O₁) ∈ IsLocalRing.maximalIdeal O₁ ^ e := by
-    rw [TauCeti.IsDiscreteValuationRing.mem_maximalIdeal_pow_iff_dvd_pow hϖ]
+    rw [TauCeti.IsLocalRing.mem_maximalIdeal_pow_iff_dvd hϖ.maximalIdeal_eq]
     exact ⟨u_p, by rw [hp_fac, mul_comm]⟩
   by_cases hz0 : z = 0
   · subst hz0; simp [hk0.ne']
@@ -144,7 +146,7 @@ private theorem hensel_cross_mem {O₁ : Type*} [CommRing O₁] [IsDomain O₁]
       have hdvd' : ϖ ^ (e * w) ∣ ϖ ^ (ν * p) := hunit.dvd_mul_left.mp hdvd
       exact ((pow_dvd_pow_iff hϖ.ne_zero hϖ.not_isUnit).1 hdvd').trans_eq (mul_comm ν p)
     have hz_mem : ((u_z : O₁) * ϖ ^ ν) ^ k ∈ IsLocalRing.maximalIdeal O₁ ^ (k * ν) := by
-      rw [TauCeti.IsDiscreteValuationRing.mem_maximalIdeal_pow_iff_dvd_pow hϖ, mul_pow, ← pow_mul,
+      rw [TauCeti.IsLocalRing.mem_maximalIdeal_pow_iff_dvd hϖ.maximalIdeal_eq, mul_pow, ← pow_mul,
         mul_comm ν k]
       exact dvd_mul_left _ _
     have hδpk : δ ^ (p - k) ∈ IsLocalRing.maximalIdeal O₁ ^ ((p - k) * (m₀ + n)) := by
@@ -159,87 +161,6 @@ private theorem hensel_cross_mem {O₁ : Type*} [CommRing O₁] [IsDomain O₁]
     exact Ideal.pow_le_pow_right
       (hensel_cross_exp hr he hw hm0 (Nat.le_pred_of_lt hkp) hν_ew) hmem'
 
-private structure HenselState {O₁ : Type*} [CommRing O₁] (p e m₀ d : ℕ)
-    (weight : Fin d → ℕ) (Amat : Matrix (Fin d) (Fin d) O₁) (n : ℕ) [IsLocalRing O₁] where
-  z : Fin d → O₁
-  q : Fin d → O₁
-  hz : ∀ t, z t ^ p = (-(p : O₁)) ^ weight t * q t
-  hu : ∀ t, (∑ s, Amat s t * z s) - q t ∈ IsLocalRing.maximalIdeal O₁ ^ (m₀ + n)
-
-private theorem exists_transpose_mulVec_eq_neg {O₁ : Type*} [CommRing O₁] {d : ℕ}
-    {Amat : Matrix (Fin d) (Fin d) O₁} (hAmat : IsUnit Amat.det)
-    {I : Ideal O₁} {u : Fin d → O₁} (hu : ∀ t, u t ∈ I) :
-    ∃ δ : Fin d → O₁, (∀ t, δ t ∈ I) ∧ (∀ t, ∑ s, Amat s t * δ s = -u t) := by
-  have hAT : IsUnit Amat.transpose.det := by rw [Matrix.det_transpose]; exact hAmat
-  refine ⟨-(Amat.transpose⁻¹.mulVec u), fun t => ?_, fun t => ?_⟩
-  · simp only [Pi.neg_apply, Matrix.mulVec, dotProduct]
-    exact neg_mem (Ideal.sum_mem _ fun s _ => Ideal.mul_mem_left _ _ (hu s))
-  · have hvec : Amat.transpose.mulVec (-(Amat.transpose⁻¹.mulVec u)) = -u := by
-      rw [Matrix.mulVec_neg, Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv _ hAT,
-        Matrix.one_mulVec]
-    have ht := congrFun hvec t
-    simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, Pi.neg_apply] at ht
-    exact ht
-
-private theorem henselStep_err {O₁ : Type*} [CommRing O₁] [IsDomain O₁]
-    [IsDiscreteValuationRing O₁] {p r e m₀ n : ℕ} [hp : Fact p.Prime] (hr : r + 1 < p)
-    (he : 1 ≤ e) {w : ℕ} (hw : w ≤ r) (hm0 : e * r < (p - 1) * m₀) {ϖ : O₁}
-    (hϖ : Irreducible ϖ) {u_p : O₁ˣ} (hp_fac : (p : O₁) = u_p * ϖ ^ e) {z q δ : O₁}
-    (hz : z ^ p = (-(p : O₁)) ^ w * q)
-    (hδ : δ ∈ IsLocalRing.maximalIdeal O₁ ^ (m₀ + n)) :
-    ∃ err ∈ IsLocalRing.maximalIdeal O₁ ^ (m₀ + n + 1),
-      (-(p : O₁)) ^ w * err = (z + δ) ^ p - z ^ p := by
-  have hmem :
-      (z + δ) ^ p - z ^ p ∈ IsLocalRing.maximalIdeal O₁ ^ (e * w + (m₀ + n + 1)) := by
-    rw [← add_assoc, ← add_assoc]
-    exact hensel_cross_mem hr he hw hm0 hϖ hp_fac hz hδ
-  exact mul_pow_dvd_of_mem_maximalIdeal_pow (m := m₀ + n + 1) hϖ hp_fac hmem
-
-private theorem henselStep_spec {O₁ : Type*} [CommRing O₁] [IsDomain O₁]
-    [IsDiscreteValuationRing O₁] {p r e m₀ d : ℕ} [hp : Fact p.Prime] (hr : r + 1 < p)
-    (he : 1 ≤ e) {weight : Fin d → ℕ} (hw : ∀ t, weight t ≤ r)
-    (hm0 : e * r < (p - 1) * m₀) {ϖ : O₁} (hϖ : Irreducible ϖ) {u_p : O₁ˣ}
-    (hp_fac : (p : O₁) = u_p * ϖ ^ e) {Amat : Matrix (Fin d) (Fin d) O₁}
-    (hAmat : IsUnit Amat.det) {n : ℕ} (st : HenselState p e m₀ d weight Amat n) :
-    ∃ z' q' : Fin d → O₁,
-      (∀ t, z' t ^ p = (-(p : O₁)) ^ weight t * q' t) ∧
-      (∀ t, (∑ s, Amat s t * z' s) - q' t ∈
-        IsLocalRing.maximalIdeal O₁ ^ (m₀ + (n + 1))) ∧
-      (∀ t, z' t - st.z t ∈ IsLocalRing.maximalIdeal O₁ ^ (m₀ + n)) := by
-  obtain ⟨δ, hδ_mem, hAδ⟩ := exists_transpose_mulVec_eq_neg hAmat st.hu
-  have herr : ∀ t, ∃ err ∈ IsLocalRing.maximalIdeal O₁ ^ (m₀ + n + 1),
-      (-(p : O₁)) ^ weight t * err = (st.z t + δ t) ^ p - st.z t ^ p := fun t =>
-    henselStep_err hr he (hw t) hm0 hϖ hp_fac (st.hz t) (hδ_mem t)
-  choose err herr_mem herr_eq using herr
-  refine ⟨fun t => st.z t + δ t, fun t => st.q t + err t,
-    fun t => ?_, fun t => ?_, fun t => ?_⟩
-  · rw [mul_add, ← st.hz t, herr_eq t]
-    abel
-  · have hsub : (∑ s, Amat s t * (st.z s + δ s)) - (st.q t + err t) = -err t := by
-      rw [show (∑ s, Amat s t * (st.z s + δ s)) =
-          (∑ s, Amat s t * st.z s) + (∑ s, Amat s t * δ s) by
-        simp only [mul_add, Finset.sum_add_distrib]]
-      rw [hAδ t]
-      abel
-    have herr_mem' : err t ∈ IsLocalRing.maximalIdeal O₁ ^ (m₀ + (n + 1)) := by
-      rw [← add_assoc]
-      exact herr_mem t
-    rw [hsub]
-    exact neg_mem herr_mem'
-  · rw [add_sub_cancel_left]
-    exact hδ_mem t
-
-private noncomputable def henselStep {O₁ : Type*} [CommRing O₁] [IsDomain O₁]
-    [IsDiscreteValuationRing O₁] {p r e m₀ d : ℕ} [hp : Fact p.Prime] (hr : r + 1 < p)
-    (he : 1 ≤ e) {weight : Fin d → ℕ} (hw : ∀ t, weight t ≤ r)
-    (hm0 : e * r < (p - 1) * m₀) {ϖ : O₁} (hϖ : Irreducible ϖ) {u_p : O₁ˣ}
-    (hp_fac : (p : O₁) = u_p * ϖ ^ e) {Amat : Matrix (Fin d) (Fin d) O₁}
-    (hAmat : IsUnit Amat.det) {n : ℕ} (st : HenselState p e m₀ d weight Amat n) :
-    { st' : HenselState p e m₀ d weight Amat (n + 1) //
-      ∀ t, st'.z t - st.z t ∈ IsLocalRing.maximalIdeal O₁ ^ (m₀ + n) } := by
-  choose z' q' hz' hq' hsub using henselStep_spec hr he hw hm0 hϖ hp_fac hAmat st
-  exact ⟨⟨z', q', hz', hq'⟩, hsub⟩
-
 private theorem exists_exact_lift_of_isAdicComplete {O₁ : Type*} [CommRing O₁] [IsDomain O₁]
     [IsDiscreteValuationRing O₁] [IsAdicComplete (IsLocalRing.maximalIdeal O₁) O₁]
     {p r e m₀ d : ℕ} [hp : Fact p.Prime] (hr : r + 1 < p) (he : 1 ≤ e)
@@ -250,66 +171,103 @@ private theorem exists_exact_lift_of_isAdicComplete {O₁ : Type*} [CommRing O�
     (hu₀ : ∀ t, (∑ s, Amat s t * z₀ s) - q₀ t ∈ IsLocalRing.maximalIdeal O₁ ^ m₀) :
     ∃ z : Fin d → O₁, (∀ t, z t - z₀ t ∈ IsLocalRing.maximalIdeal O₁ ^ m₀) ∧
       (∀ t, z t ^ p = (-(p : O₁)) ^ weight t * ∑ s, Amat s t * z s) := by
-  -- Build a Cauchy sequence of `HenselState`s, pass to the `IsAdicComplete` limit `zLim`,
-  -- and verify the limit satisfies the exact system modulo every `𝔪^n` via Hausdorffness.
-  let init : HenselState p e m₀ d weight Amat 0 :=
-    ⟨z₀, q₀, hz₀, fun t => by simpa using hu₀ t⟩
-  let seq : ∀ n, HenselState p e m₀ d weight Amat n := fun n =>
-    Nat.rec init (fun _ st => (henselStep hr he hw hm0 hϖ hp_fac hAmat st).val) n
-  have hstep : ∀ n t,
-      (seq (n + 1)).z t - (seq n).z t ∈ IsLocalRing.maximalIdeal O₁ ^ (m₀ + n) :=
-    fun n t => (henselStep hr he hw hm0 hϖ hp_fac hAmat (seq n)).property t
-  have hcauchy : ∀ {m n}, m ≤ n → ∀ (t : Fin d),
-      (seq n).z t - (seq m).z t ∈ IsLocalRing.maximalIdeal O₁ ^ (m₀ + m) := by
-    intro m n hmn t
-    refine Nat.le_induction (by simp) (fun k _ ih => ?_) n hmn
-    have hsub : (seq (k + 1)).z t - (seq m).z t =
-        ((seq (k + 1)).z t - (seq k).z t) + ((seq k).z t - (seq m).z t) := by ring
-    rw [hsub]
-    exact add_mem (Ideal.pow_le_pow_right (by omega) (hstep k t)) ih
-  have hlim_ex : ∀ t : Fin d, ∃ z_t : O₁, ∀ m : ℕ,
-      (seq m).z t ≡ z_t
-        [SMOD (IsLocalRing.maximalIdeal O₁ ^ m • ⊤ : Submodule O₁ O₁)] := by
-    intro t
-    refine IsPrecomplete.prec' (fun n => (seq n).z t) fun {m n} hmn => ?_
-    rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top]
-    have hmem := Ideal.pow_le_pow_right (Nat.le_add_left m m₀) (hcauchy hmn t)
-    exact neg_mem_iff.1 (by simpa using hmem)
-  choose zLim hzLim using hlim_ex
-  have hzLim_mem : ∀ m t, zLim t - (seq m).z t ∈ IsLocalRing.maximalIdeal O₁ ^ m := by
-    intro m t
-    have h := hzLim t m
-    rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top] at h
-    simpa using neg_mem h
-  refine ⟨zLim, fun t => ?_, fun t => ?_⟩
-  · have h1 : zLim t - (seq m₀).z t ∈ IsLocalRing.maximalIdeal O₁ ^ m₀ := hzLim_mem m₀ t
-    have h2 : (seq m₀).z t - z₀ t ∈ IsLocalRing.maximalIdeal O₁ ^ m₀ := by
-      simpa [seq, init] using hcauchy (Nat.zero_le m₀) t
-    have hsum : zLim t - z₀ t = (zLim t - (seq m₀).z t) + ((seq m₀).z t - z₀ t) := by ring
-    exact hsum ▸ add_mem h1 h2
-  · rw [← sub_eq_zero]
-    refine IsHausdorff.haus' (I := IsLocalRing.maximalIdeal O₁) _ fun n => ?_
-    rw [SModEq.zero, smul_eq_mul, Ideal.mul_top, ← Ideal.Quotient.eq_zero_iff_mem]
-    let π := Ideal.Quotient.mk (IsLocalRing.maximalIdeal O₁ ^ n)
-    have hz_eq : ∀ s, π (zLim s) = π ((seq n).z s) := fun s =>
-      Ideal.Quotient.eq.2 (hzLim_mem n s)
-    have hu_eq : π ((∑ s, Amat s t * (seq n).z s) - (seq n).q t) = 0 :=
-      Ideal.Quotient.eq_zero_iff_mem.2
-        (Ideal.pow_le_pow_right (Nat.le_add_left n m₀) ((seq n).hu t))
-    calc π (zLim t ^ p - (-(p : O₁)) ^ weight t * ∑ s, Amat s t * zLim s)
-        = π (zLim t) ^ p - π (-(p : O₁)) ^ weight t * ∑ s, π (Amat s t) * π (zLim s) := by
-          simp [map_sub, map_pow, map_mul, map_sum]
-      _ = π ((seq n).z t) ^ p -
-            π (-(p : O₁)) ^ weight t * ∑ s, π (Amat s t) * π ((seq n).z s) := by
-          simp_rw [hz_eq]
-      _ = π ((seq n).z t ^ p - (-(p : O₁)) ^ weight t * ∑ s, Amat s t * (seq n).z s) := by
-          simp [map_sub, map_pow, map_mul, map_sum]
-      _ = π ((-(p : O₁)) ^ weight t * (seq n).q t -
-            (-(p : O₁)) ^ weight t * ∑ s, Amat s t * (seq n).z s) := by
-          rw [(seq n).hz t]
-      _ = -π (-(p : O₁)) ^ weight t * π ((∑ s, Amat s t * (seq n).z s) - (seq n).q t) := by
-          rw [← mul_sub]; simp [map_sub, map_mul, map_pow]; ring
-      _ = 0 := by rw [hu_eq, mul_zero]
+  -- Write `z = z₀ + c • y` with `c = ϖ ^ m₀`, divide the residual `Amatᵀ *ᵥ z - z ^ p / (-p)^w`
+  -- by `c`, linearize via `hensel_cross_mem`, and apply Newton iteration
+  -- (`IsAdicComplete.existsUnique_eq_zero_of_isUnit_det`).
+  have _ : IsAdicComplete (Ideal.span {ϖ}) O₁ := hϖ.maximalIdeal_eq ▸ inferInstance
+  let c : O₁ := ϖ ^ m₀
+  have hc0 : c ≠ 0 := pow_ne_zero m₀ hϖ.ne_zero
+  have hpO0 : (p : O₁) ≠ 0 := by
+    rw [hp_fac]
+    exact mul_ne_zero u_p.ne_zero (pow_ne_zero e hϖ.ne_zero)
+  have hnegp_pow : ∀ t, (-(p : O₁)) ^ weight t ≠ 0 := fun t =>
+    pow_ne_zero _ (neg_ne_zero.2 hpO0)
+  have hr₀_ex : ∀ t, ∃ r₀ : O₁, c * r₀ = (∑ s, Amat s t * z₀ s) - q₀ t := fun t => by
+    obtain ⟨r₀, hr₀⟩ :=
+      (TauCeti.IsLocalRing.mem_maximalIdeal_pow_iff_dvd hϖ.maximalIdeal_eq).1 (hu₀ t)
+    exact ⟨r₀, hr₀.symm⟩
+  choose r₀ hr₀ using hr₀_ex
+  have hg_ex : ∀ (t : Fin d) (y : O₁), ∃ g : O₁, ϖ ∣ g ∧
+      (-(p : O₁)) ^ weight t * (c * g) = (z₀ t + c * y) ^ p - z₀ t ^ p := by
+    intro t y
+    have hδ : c * y ∈ IsLocalRing.maximalIdeal O₁ ^ (m₀ + 0) := by
+      rw [TauCeti.IsLocalRing.mem_maximalIdeal_pow_iff_dvd hϖ.maximalIdeal_eq, add_zero]
+      exact ⟨y, rfl⟩
+    have hmem : (z₀ t + c * y) ^ p - z₀ t ^ p ∈
+        IsLocalRing.maximalIdeal O₁ ^ (e * weight t + (m₀ + 1)) := by
+      simpa [add_assoc] using hensel_cross_mem hr he (hw t) hm0 hϖ hp_fac (hz₀ t) hδ
+    obtain ⟨err, herr_mem, herr_eq⟩ :=
+      mul_pow_dvd_of_mem_maximalIdeal_pow (m := m₀ + 1) hϖ hp_fac hmem
+    rw [TauCeti.IsLocalRing.mem_maximalIdeal_pow_iff_dvd hϖ.maximalIdeal_eq, pow_succ] at herr_mem
+    obtain ⟨w, hw_eq⟩ := herr_mem
+    refine ⟨ϖ * w, dvd_mul_right ϖ w, ?_⟩
+    rw [← herr_eq, hw_eq]
+    dsimp only [c]
+    ring
+  choose g hg_dvd hg_eq using hg_ex
+  have hg_zero : ∀ t, g t 0 = 0 := fun t => by
+    have h := hg_eq t 0
+    simp only [mul_zero, add_zero, sub_self] at h
+    exact mul_eq_zero.1 (mul_eq_zero.1 h |>.resolve_left (hnegp_pow t)) |>.resolve_left hc0
+  let F : (Fin d → O₁) → (Fin d → O₁) := fun y t => r₀ t + (Amat.transpose.mulVec y) t - g t (y t)
+  let y₀ : Fin d → O₁ := -(Amat.transpose⁻¹.mulVec (F 0))
+  have hAT : IsUnit Amat.transpose.det := by rw [Matrix.det_transpose]; exact hAmat
+  have hF0 : F 0 = r₀ := by
+    ext t
+    simp [F, hg_zero t]
+  have hy₀_mul : Amat.transpose.mulVec y₀ = -r₀ := by
+    simp only [y₀, hF0, Matrix.mulVec_neg, Matrix.mulVec_mulVec,
+      Matrix.mul_nonsing_inv _ hAT, Matrix.one_mulVec]
+  have h₀ : ∀ t, ϖ ∣ F y₀ t := fun t => by
+    have ht := congrFun hy₀_mul t
+    simp only [F, ht, Pi.neg_apply, add_neg_cancel, zero_sub, dvd_neg]
+    exact hg_dvd t (y₀ t)
+  have hA : ∀ u u' : (Fin d → O₁), (∀ i, ϖ ∣ u i - y₀ i) → (∀ i, ϖ ∣ u' i - y₀ i) →
+      ∀ k : ℕ, 1 ≤ k → (∀ i, ϖ ^ k ∣ u' i - u i) →
+        ∀ i, ϖ ^ (k + 1) ∣ F u' i - F u i - (Amat.transpose.mulVec (u' - u)) i := by
+    intro y y' _ _ k _ hyy' t
+    have hFsub :
+        F y' t - F y t - (Amat.transpose.mulVec (y' - y)) t = -(g t (y' t) - g t (y t)) := by
+      simp only [F, Matrix.mulVec_sub, Pi.sub_apply]
+      ring
+    rw [hFsub, dvd_neg]
+    have hz : (z₀ t + c * y t) ^ p = (-(p : O₁)) ^ weight t * (q₀ t + c * g t (y t)) := by
+      rw [mul_add, ← hz₀ t, hg_eq t (y t)]
+      ring
+    have hδ : c * (y' t - y t) ∈ IsLocalRing.maximalIdeal O₁ ^ (m₀ + k) := by
+      rw [TauCeti.IsLocalRing.mem_maximalIdeal_pow_iff_dvd hϖ.maximalIdeal_eq, pow_add]
+      exact mul_dvd_mul_left c (hyy' t)
+    have hmem : (z₀ t + c * y' t) ^ p - (z₀ t + c * y t) ^ p ∈
+        IsLocalRing.maximalIdeal O₁ ^ (e * weight t + (m₀ + (k + 1))) := by
+      have h := hensel_cross_mem hr he (hw t) hm0 hϖ hp_fac hz hδ
+      rwa [show z₀ t + c * y t + c * (y' t - y t) = z₀ t + c * y' t by ring,
+        show e * weight t + m₀ + k + 1 = e * weight t + (m₀ + (k + 1)) by omega] at h
+    obtain ⟨err, herr_mem, herr_eq⟩ :=
+      mul_pow_dvd_of_mem_maximalIdeal_pow (m := m₀ + (k + 1)) hϖ hp_fac hmem
+    have hmul : (-(p : O₁)) ^ weight t * (c * (g t (y' t) - g t (y t))) =
+        (-(p : O₁)) ^ weight t * err := by
+      rw [mul_sub, mul_sub, hg_eq t (y' t), hg_eq t (y t), herr_eq]
+      ring
+    have hcerr : c * (g t (y' t) - g t (y t)) = err := mul_left_cancel₀ (hnegp_pow t) hmul
+    rw [TauCeti.IsLocalRing.mem_maximalIdeal_pow_iff_dvd hϖ.maximalIdeal_eq, pow_add] at herr_mem
+    obtain ⟨w, hw_eq⟩ := herr_mem
+    refine ⟨w, mul_left_cancel₀ hc0 ?_⟩
+    rw [hcerr, hw_eq]
+    ring
+  obtain ⟨y, ⟨_, hFy⟩, -⟩ :=
+    TauCeti.IsAdicComplete.existsUnique_eq_zero_of_isUnit_det ϖ F hAT y₀ h₀ hA
+  refine ⟨fun t => z₀ t + c * y t, fun t => ?_, fun t => ?_⟩
+  · rw [add_sub_cancel_left, TauCeti.IsLocalRing.mem_maximalIdeal_pow_iff_dvd hϖ.maximalIdeal_eq]
+    exact ⟨y t, rfl⟩
+  · have hFt := congrFun hFy t
+    simp only [F, Pi.zero_apply, sub_eq_zero, Matrix.mulVec, dotProduct,
+      Matrix.transpose_apply] at hFt
+    have hq_eq : q₀ t + c * g t (y t) = ∑ s, Amat s t * (z₀ s + c * y s) := by
+      rw [← hFt, mul_add, hr₀ t]
+      simp only [mul_add, Finset.sum_add_distrib, Finset.mul_sum, mul_left_comm (Amat _ t) c]
+      ring
+    rw [← hq_eq, mul_add, ← hz₀ t, hg_eq t (y t)]
+    ring
 
 end HenselCompleteDVR
 
@@ -440,7 +398,7 @@ private theorem mem_periodIdeal_iff_mem_maximalIdeal_pow {p r e : ℕ} [hp : Fac
     have he_pos : e ≠ 0 := by omega
     rw [← pow_lt_pow_iff_left₀ zero_le zero_le he_pos, ← pow_mul, mul_comm (p - 1) e, pow_mul,
       hve, ← pow_mul, ← pow_mul, pow_lt_pow_iff_right_of_lt_one₀ hp_pos hp1,
-      TauCeti.IsDiscreteValuationRing.mem_maximalIdeal_pow_iff_dvd_pow hϖ]
+      TauCeti.IsLocalRing.mem_maximalIdeal_pow_iff_dvd hϖ.maximalIdeal_eq]
     constructor
     · intro hlt
       rw [mul_comm r e, hm0_iff n] at hlt
@@ -472,33 +430,24 @@ private theorem isUnit_det_integralClosure {p : ℕ} [Fact p.Prime] {k : Type*} 
     (hAmat_eq : ∀ s t, E₁.val (Amat s t : E₁) = (Λhat s t : E)) :
     IsUnit Amat.det := by
   let O₁ := integralClosure (WittVector p k) E₁
-  let ψ : O₁ →+* E := E₁.val.toRingHom.comp (algebraMap O₁ E₁)
-  have hψ_inj : Function.Injective ψ := E₁.val.injective.comp Subtype.coe_injective
-  have hdet_eq : ψ Amat.det = v.integer.subtype Λhat.det := by
-    rw [RingHom.map_det ψ Amat, RingHom.map_det v.integer.subtype Λhat]
-    have hmat : ψ.mapMatrix Amat = v.integer.subtype.mapMatrix Λhat :=
-      Matrix.ext fun s t => hAmat_eq s t
-    rw [hmat]
-  have hΛ_mul : (Λhat.det : v.integer) * ((hΛ.unit⁻¹ : v.integerˣ) : v.integer) = 1 := by
-    have h := congrArg Units.val (mul_inv_cancel hΛ.unit)
-    rwa [Units.val_mul, IsUnit.unit_spec, Units.val_one] at h
-  have hΛ_mul_coe : (Λhat.det : E) * (((hΛ.unit⁻¹ : v.integerˣ) : v.integer) : E) = 1 := by
-    have h := congrArg (fun z : v.integer => (z : E)) hΛ_mul
-    push_cast at h
-    exact h
-  have hdet_inv : ((hΛ.unit⁻¹ : v.integerˣ) : E) ∈ E₁ := by
-    let detE₁ : E₁ := (Amat.det : O₁)
-    have hinv : E₁.val (detE₁⁻¹) = (((hΛ.unit⁻¹ : v.integerˣ) : v.integer) : E) := by
-      rw [map_inv₀, show E₁.val detE₁ = ψ Amat.det from rfl, hdet_eq]
-      exact inv_eq_of_mul_eq_one_right hΛ_mul_coe
-    rw [← hinv]
-    exact (detE₁⁻¹).property
-  let invO : O₁ := ⟨⟨((hΛ.unit⁻¹ : v.integerˣ) : E), hdet_inv⟩,
-    (mem_integralClosure_iff_mem_integers E₁ hp0 hp1 f hf).2
-      ((hΛ.unit⁻¹ : v.integerˣ) : v.integer).property⟩
-  refine isUnit_iff_exists_inv.2 ⟨invO, hψ_inj ?_⟩
-  rw [map_mul, map_one, hdet_eq]
-  simpa [ψ, invO] using hΛ_mul_coe
+  let B : ValuationSubring E₁ := v.valuationSubring.comap E₁.val.toRingHom
+  have hsub : O₁.toSubring = B.toSubring := by
+    ext x
+    exact mem_integralClosure_iff_mem_integers E₁ hp0 hp1 f hf
+  let e : O₁.toSubring ≃+* B.toSubring := RingEquiv.subringCongr hsub
+  let inc : B →+* v.valuationSubring :=
+    E₁.val.toRingHom.restrict B v.valuationSubring fun _ hx => ValuationSubring.mem_comap.mp hx
+  have hinc : IsLocalHom inc :=
+    ValuationSubring.isLocalHom_restrict v.valuationSubring E₁.val.toRingHom rfl
+  let φ : O₁ →+* v.integer := inc.comp e.toRingHom
+  have hmat : φ.mapMatrix Amat = Λhat := Matrix.ext fun s t => Subtype.ext (hAmat_eq s t)
+  have hdet : IsUnit (inc (e Amat.det)) := by
+    change IsUnit (φ Amat.det)
+    rw [RingHom.map_det φ Amat, hmat]
+    exact hΛ
+  have he_det : IsUnit (e Amat.det) := hinc.map_nonunit (e Amat.det) hdet
+  rw [← e.symm_apply_apply Amat.det]
+  exact he_det.map e.symm.toRingHom
 
 private theorem exists_exact_lift_finite {p r : ℕ} [hp : Fact p.Prime] {k : Type*} [Field k]
     [CharP k p] [PerfectRing k p] {K : Type*} [Field K] [Algebra (WittVector p k) K]
@@ -619,21 +568,17 @@ theorem ExactPeriodSolutions.toHom_surjective {p r : ℕ} [Fact p.Prime] {k : Ty
         Ideal.Quotient.mk (v.periodIdeal p r) x₀ = tuple.val t := fun t =>
     v.mem_periodFiltration.1 (tuple.mem_fil t)
   choose x₀ hx₀_val hx₀_mk using hx₀_ex
+  have hmem : ∀ t, x₀ t ∈ v.periodFiltrationIdeal p (b.weight t) := fun t =>
+    v.mem_periodFiltrationIdeal.2 (hx₀_val t)
   have hq₀_ex : ∀ t, ∃ q₀ : v.integer,
       (-(p : v.integer)) ^ b.weight t * q₀ = x₀ t ^ p := fun t => by
-    have hdvd : (-(p : v.integer)) ^ b.weight t ∣ x₀ t ^ p := by
-      refine (Valuation.integer.integers v).dvd_of_le ?_
-      simpa [Algebra.algebraMap_ofSubsemiring_apply, map_pow, Valuation.map_neg, map_natCast] using
-        hx₀_val t
-    obtain ⟨q₀, hq₀⟩ := hdvd
+    obtain ⟨q₀, hq₀⟩ := v.dvd_pow_of_mem_periodFiltrationIdeal (hmem t)
     exact ⟨q₀, hq₀.symm⟩
   choose q₀ hq₀_eq using hq₀_ex
   have hu₀ : ∀ t, (∑ s, Λhat s t * x₀ s) - q₀ t ∈ v.periodIdeal p r := fun t => by
     rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, sub_eq_zero, map_sum]
     have hphi := tuple.phi_eq t
-    have hmem : x₀ t ∈ v.periodFiltrationIdeal p (b.weight t) :=
-      v.mem_periodFiltrationIdeal.2 (hx₀_val t)
-    have hfro := v.periodFrobenius_eq_mk hp0 hp1 hr (b.weight_le t) hmem
+    have hfro := v.periodFrobenius_eq_mk hp0 hp1 hr (b.weight_le t) (hmem t)
       (a := ⟨tuple.val t, tuple.mem_fil t⟩) (hx₀_mk t) (hq₀_eq t)
     rw [hfro] at hphi
     rw [hphi]

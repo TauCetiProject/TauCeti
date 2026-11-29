@@ -34,8 +34,9 @@ generating (`M.IsGenerating`), the associated Frobenius matrix `(λ_{st})` with
 
 * `TauCeti.FilteredFrobeniusModule.FilteredBasis.isSupportedIn`: a module admitting a filtered
   basis in `[0, r]` is supported in `[0, r]`.
-* `TauCeti.FilteredFrobeniusModule.FilteredBasis.phi_nat_eq_sum`: basis expansion of
-  `M.phi n ⟨x, hx⟩` in terms of `b.basis.repr x t ^ p` and `M.phi (b.weight t)`.
+* `TauCeti.FilteredFrobeniusModule.FilteredBasis.map_phi_nat_eq_sum` and
+  `FilteredBasis.phi_nat_eq_sum`: basis expansion of `N.phi n ⟨g x, _⟩` and `M.phi n ⟨x, hx⟩`
+  in terms of `b.basis.repr x t ^ p` and `φ^(b.weight t)`.
 * `TauCeti.FilteredFrobeniusModule.FilteredBasis.hom_ext`: morphisms out of `M` into a `p`-torsion
   module are determined on `b.basis t`.
 * `TauCeti.FilteredFrobeniusModule.FilteredBasis.isUnit_det_frobMatrix`: invertibility of the
@@ -137,11 +138,16 @@ theorem linearMap_ext_basis {N : Type*} [AddCommGroup N] [Module (WittVector p k
     (h : ∀ t, g₁ (b.basis t) = g₂ (b.basis t)) : g₁ = g₂ := by
   let _ := TauCeti.WittVector.residueModule k hpM
   let _ := TauCeti.WittVector.residueModule k hpN
-  refine LinearMap.ext fun x => ?_
-  rw [← b.basis.sum_repr x, map_sum, map_sum]
-  refine Finset.sum_congr rfl fun t _ => ?_
-  rw [TauCeti.WittVector.linearMap_residue_smul k hpM hpN g₁,
-    TauCeti.WittVector.linearMap_residue_smul k hpM hpN g₂, h t]
+  let _ : Algebra (WittVector p k) k :=
+    (_root_.WittVector.constantCoeff (p := p) (R := k)).toAlgebra
+  let _ : IsScalarTower (WittVector p k) k M :=
+    IsScalarTower.of_algebraMap_smul (TauCeti.WittVector.smul_residueModule k hpM)
+  let _ : IsScalarTower (WittVector p k) k N :=
+    IsScalarTower.of_algebraMap_smul (TauCeti.WittVector.smul_residueModule k hpN)
+  have hext := b.basis.ext
+    (f₁ := g₁.extendScalarsOfSurjective (_root_.WittVector.constantCoeff_surjective p))
+    (f₂ := g₂.extendScalarsOfSurjective (_root_.WittVector.constantCoeff_surjective p)) h
+  exact LinearMap.ext fun x => LinearMap.congr_fun hext x
 
 /-- Morphisms out of `M` into a `p`-torsion filtered Frobenius module `N` are determined by their
 values on `b.basis t`. -/
@@ -150,6 +156,65 @@ theorem hom_ext {N : FilteredFrobeniusModule WittVector.frobenius (p : WittVecto
     (h : ∀ t, g₁ (b.basis t) = g₂ (b.basis t)) : g₁ = g₂ :=
   FilteredFrobeniusModule.hom_ext (b.linearMap_ext_basis hpN h)
 
+/-- Basis expansion of `N.phi n ⟨g x, _⟩` for a filtration-preserving `W(k)`-linear map
+`g : M →ₗ[W(k)] N` into a `p`-torsion target `N`: only coordinates of weight `n` contribute, with
+coefficients raised to the `p`-th power. -/
+theorem map_phi_nat_eq_sum
+    {N : FilteredFrobeniusModule (WittVector.frobenius : WittVector p k →+* WittVector p k)
+      (p : WittVector p k)}
+    (hpN : ∀ y : N, p • y = 0) (g : M →ₗ[WittVector p k] N)
+    (hg : ∀ (i : ℕ) {y : M}, y ∈ M.fil (i : ℤ) → g y ∈ N.fil (i : ℤ))
+    (n : ℕ) {x : M} (hx : x ∈ M.fil (n : ℤ)) :
+    let _ := TauCeti.WittVector.residueModule k hpM
+    let _ := TauCeti.WittVector.residueModule k hpN
+    N.phi n ⟨g x, hg n hx⟩ =
+      ∑ t, if n = b.weight t then
+        (b.basis.repr x t ^ p) •
+          N.phi (b.weight t) ⟨g (b.basis t), hg (b.weight t) (b.basis_mem_fil t)⟩
+      else 0 := by
+  let _ := TauCeti.WittVector.residueModule k hpM
+  let _ := TauCeti.WittVector.residueModule k hpN
+  let v : Fin b.dim → N.fil n := fun t =>
+    if h : n ≤ b.weight t then
+      ⟨b.basis.repr x t • g (b.basis t), by
+        rw [TauCeti.WittVector.residueModule_smul]
+        exact Submodule.smul_mem _ _ (hg n (b.basis_mem_fil_of_le h))⟩
+    else 0
+  have hgxsum : (⟨g x, hg n hx⟩ : N.fil n) = ∑ t, v t := by
+    ext1
+    rw [Submodule.coe_sum, Submodule.coe_mk]
+    conv_lhs => rw [← b.basis.sum_repr x]
+    rw [map_sum]
+    refine Finset.sum_congr rfl fun t _ => ?_
+    rw [TauCeti.WittVector.linearMap_residue_smul k hpM hpN g]
+    by_cases h : n ≤ b.weight t
+    · simp [v, h]
+    · have ht0 : b.basis.repr x t = 0 := by
+        by_contra hne
+        exact h ((b.mem_fil_iff n x).1 hx t hne)
+      simp [v, h, ht0]
+  rw [hgxsum, map_sum]
+  refine Finset.sum_congr rfl fun t _ => ?_
+  by_cases hle : n ≤ b.weight t
+  · have hv : v t = _root_.WittVector.teichmuller p (b.basis.repr x t) •
+        ⟨g (b.basis t), hg n (b.basis_mem_fil_of_le hle)⟩ := by
+      ext1
+      have hv_coe : (v t : N) = b.basis.repr x t • g (b.basis t) := by simp [v, hle]
+      rw [hv_coe, TauCeti.WittVector.residueModule_smul]
+      rfl
+    rw [hv, (N.phi n).map_smulₛₗ, _root_.WittVector.frobenius_teichmuller, ← map_pow,
+      ← TauCeti.WittVector.residueModule_smul k hpN]
+    rcases eq_or_lt_of_le hle with rfl | hlt
+    · simp
+    · have hne : n ≠ b.weight t := hlt.ne
+      have hi0 : N.phi n ⟨g (b.basis t), hg n (b.basis_mem_fil_of_le hle)⟩ = 0 :=
+        N.phi_eq_zero_of_mem_succ (fun y => by simpa [Nat.cast_smul_eq_nsmul] using hpN y) _
+          (by simpa [Int.natCast_add] using hg (n + 1) (b.basis_mem_fil_of_le hlt))
+      simp [hne, hi0]
+  · have hv0 : v t = 0 := by simp [v, hle]
+    have hne : n ≠ b.weight t := fun heq => hle heq.le
+    simp [hv0, hne]
+
 /-- Basis expansion of `M.phi n ⟨x, hx⟩` for `n : ℕ` and `x ∈ Fil^n M`: only coordinates of weight
 `n` contribute, with coefficients raised to the `p`-th power. -/
 theorem phi_nat_eq_sum (n : ℕ) {x : M} (hx : x ∈ M.fil (n : ℤ)) :
@@ -157,46 +222,8 @@ theorem phi_nat_eq_sum (n : ℕ) {x : M} (hx : x ∈ M.fil (n : ℤ)) :
     M.phi n ⟨x, hx⟩ =
       ∑ t, if n = b.weight t then
         (b.basis.repr x t ^ p) • M.phi (b.weight t) ⟨b.basis t, b.basis_mem_fil t⟩
-      else 0 := by
-  let _ := TauCeti.WittVector.residueModule k hpM
-  let v : Fin b.dim → M.fil n := fun t =>
-    if h : n ≤ b.weight t then
-      ⟨b.basis.repr x t • b.basis t, by
-        rw [TauCeti.WittVector.residueModule_smul]
-        exact Submodule.smul_mem _ _ (b.basis_mem_fil_of_le h)⟩
-    else 0
-  have hxsum : (⟨x, hx⟩ : M.fil n) = ∑ t, v t := by
-    ext1
-    rw [Submodule.coe_sum, Submodule.coe_mk]
-    conv_lhs => rw [← b.basis.sum_repr x]
-    refine Finset.sum_congr rfl fun t _ => ?_
-    by_cases h : n ≤ b.weight t
-    · simp [v, h]
-    · have ht0 : b.basis.repr x t = 0 := by
-        by_contra hne
-        exact h ((b.mem_fil_iff n x).1 hx t hne)
-      simp [v, h, ht0]
-  rw [hxsum, map_sum]
-  refine Finset.sum_congr rfl fun t _ => ?_
-  by_cases hle : n ≤ b.weight t
-  · have hv : v t = _root_.WittVector.teichmuller p (b.basis.repr x t) •
-        ⟨b.basis t, b.basis_mem_fil_of_le hle⟩ := by
-      ext1
-      have hv_coe : (v t : M) = b.basis.repr x t • b.basis t := by simp [v, hle]
-      rw [hv_coe, TauCeti.WittVector.residueModule_smul]
-      rfl
-    rw [hv, (M.phi n).map_smulₛₗ, _root_.WittVector.frobenius_teichmuller, ← map_pow,
-      ← TauCeti.WittVector.residueModule_smul k hpM]
-    rcases eq_or_lt_of_le hle with rfl | hlt
-    · simp
-    · have hne : n ≠ b.weight t := hlt.ne
-      have hi0 : M.phi n ⟨b.basis t, b.basis_mem_fil_of_le hle⟩ = 0 :=
-        M.phi_eq_zero_of_mem_succ (fun y => by simpa [Nat.cast_smul_eq_nsmul] using hpM y) _
-          (b.basis_mem_fil_of_le hlt)
-      simp [hne, hi0]
-  · have hv0 : v t = 0 := by simp [v, hle]
-    have hne : n ≠ b.weight t := fun heq => hle heq.le
-    simp [hv0, hne]
+      else 0 :=
+  b.map_phi_nat_eq_sum hpM LinearMap.id (fun _ _ h => h) n hx
 
 /-- When `M` is generating, the family `(φ^(weight t)(e_t))_{t}` spans `M` over `k`. -/
 theorem span_phi_basis_eq_top (hgen : M.IsGenerating) :
@@ -204,6 +231,10 @@ theorem span_phi_basis_eq_top (hgen : M.IsGenerating) :
     Submodule.span k
       (Set.range fun t => M.phi (b.weight t) ⟨b.basis t, b.basis_mem_fil t⟩) = ⊤ := by
   let _ := TauCeti.WittVector.residueModule k hpM
+  let _ : Algebra (WittVector p k) k :=
+    (_root_.WittVector.constantCoeff (p := p) (R := k)).toAlgebra
+  let _ : IsScalarTower (WittVector p k) k M :=
+    IsScalarTower.of_algebraMap_smul (TauCeti.WittVector.smul_residueModule k hpM)
   set S : Submodule k M :=
     Submodule.span k (Set.range fun t => M.phi (b.weight t) ⟨b.basis t, b.basis_mem_fil t⟩)
   have him : ∀ (i : ℕ) (x : M) (hx : x ∈ M.fil i), M.phi i ⟨x, hx⟩ ∈ S := by
@@ -213,16 +244,12 @@ theorem span_phi_basis_eq_top (hgen : M.IsGenerating) :
     split_ifs with h
     · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨t, rfl⟩)
     · exact zero_mem _
-  let S_W : Submodule (WittVector p k) M :=
-    { toAddSubmonoid := S.toAddSubmonoid
-      smul_mem' w y hy := by
-        rw [← TauCeti.WittVector.smul_residueModule k hpM w y]
-        exact S.smul_mem _ hy }
   refine top_le_iff.1 fun z _ => ?_
   have hz : z ∈ (⊤ : Submodule (WittVector p k) M) := Submodule.mem_top
   rw [← (isGenerating_iff_of_isSupportedIn b.isSupportedIn).1 hgen] at hz
   have hle : (⨆ i ∈ Set.Icc (0 : ℤ) r,
-      Submodule.span (WittVector p k) (Set.range (M.phi i))) ≤ S_W := by
+      Submodule.span (WittVector p k) (Set.range (M.phi i))) ≤
+      S.restrictScalars (WittVector p k) := by
     refine iSup₂_le fun i hi => Submodule.span_le.2 ?_
     rintro _ ⟨⟨x, hx⟩, rfl⟩
     obtain ⟨n, rfl⟩ : ∃ n : ℕ, i = (n : ℤ) :=
@@ -261,14 +288,17 @@ theorem exists_filteredBasis {p : ℕ} [Fact p.Prime] {k : Type*} [Field k] [Cha
     [Module.Finite (WittVector p k) M] : Nonempty (FilteredBasis M hpM r) := by
   let _ := TauCeti.WittVector.residueModule k hpM
   let _ : FiniteDimensional k M := TauCeti.WittVector.finite_residueModule k hpM
-  let F : ℕ → Submodule k M := fun i =>
-    { toAddSubmonoid := (M.fil i).toAddSubmonoid
-      smul_mem' c x hx := by
-        rw [TauCeti.WittVector.residueModule_smul]
-        exact Submodule.smul_mem _ _ hx }
+  let _ : Algebra (WittVector p k) k :=
+    (_root_.WittVector.constantCoeff (p := p) (R := k)).toAlgebra
+  let _ : IsScalarTower (WittVector p k) k M :=
+    IsScalarTower.of_algebraMap_smul (TauCeti.WittVector.smul_residueModule k hpM)
+  let iso := Submodule.orderIsoOfAlgebraMapSurjective (M := M)
+    (_root_.WittVector.constantCoeff_surjective (p := p) (R := k))
+  let F : ℕ → Submodule k M := fun i => iso.symm (M.fil i)
   have hF0 : F 0 = ⊤ := by ext x; simp [F, hsupp.fil_eq_top le_rfl]
   have hFr : F (r + 1) = ⊥ := by ext x; simp [F, hsupp.fil_eq_bot (lt_add_one _)]
-  have hFant : Antitone F := fun _ _ hab => M.fil_antitone (Int.ofNat_le.2 hab)
+  have hFant : Antitone F := fun _ _ hab =>
+    iso.symm.le_iff_le.2 (M.fil_antitone (Int.ofNat_le.2 hab))
   obtain ⟨b, w, hw, hmem⟩ := TauCeti.exists_basis_weight_of_antitone F hFant hF0 (r + 1) hFr
   refine ⟨⟨Module.finrank k M, b, fun t => w t - 1, fun t => by have := (hw t).2; omega,
     fun i x => (hmem i x).trans (forall_congr' fun t => ?_)⟩⟩

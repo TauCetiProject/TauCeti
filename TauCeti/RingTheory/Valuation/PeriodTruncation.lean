@@ -58,8 +58,10 @@ no hypothesis; their membership lemmas hold once `p` is prime and `(p : E) ≠ 0
   `Valuation.isUnit_of_isUnit_mk_periodTruncation`: `p ∈ 𝔟`, the truncation has characteristic
   `p`, and `v.integer →+* A` reflects units.
 * `Valuation.mem_periodFiltration`, `Valuation.periodFiltration_zero`,
-  `Valuation.periodFiltration_antitone`, `Valuation.periodFiltration_eq_bot`: `Filⁱ A` is the
-  image of `{x | v x ^ p ≤ v p ^ i}`, it is decreasing, `Fil⁰ A = A` and `Filⁱ A = 0` for `r < i`.
+  `Valuation.periodFiltration_antitone`, `Valuation.periodFiltration_eq_bot`,
+  `Valuation.dvd_pow_of_mem_periodFiltrationIdeal`: `Filⁱ A` is the image of
+  `{x | v x ^ p ≤ v p ^ i}`, it is decreasing, `Fil⁰ A = A`, `Filⁱ A = 0` for `r < i`, and
+  `(-p) ^ i ∣ x ^ p` for `x ∈ periodFiltrationIdeal v p i`.
 * `Valuation.periodFrobenius_eq_mk`: on a representative `x` of valuation condition `i` and an
   element `y` with `(-p) ^ i * y = x ^ p`, the divided Frobenius is `φᵢ [x] = [y]`.
 * `Valuation.periodFrobenius_add`, `Valuation.periodFrobenius_smul`: `φᵢ` is additive and
@@ -269,6 +271,11 @@ private lemma dvd_of_mem_periodFiltrationIdeal [hp : Fact p.Prime] {i k : ℕ} (
   simpa [Algebra.algebraMap_ofSubsemiring_apply] using
     (pow_le_pow_iff_left₀ zero_le zero_le hp.out.ne_zero).1 key
 
+/-- If `x ∈ v.periodFiltrationIdeal p i`, then `(-p) ^ i` divides `x ^ p` in `v.integer`. -/
+theorem dvd_pow_of_mem_periodFiltrationIdeal [Fact p.Prime] {i : ℕ} {x : v.integer}
+    (hx : x ∈ v.periodFiltrationIdeal p i) : (-(p : v.integer)) ^ i ∣ x ^ p := by
+  simpa using dvd_of_mem_periodFiltrationIdeal le_rfl hx hx
+
 open Classical in
 variable (p) in
 /-- A chosen `y` with `(-p) ^ i * y = x ^ p`, when one exists. -/
@@ -277,8 +284,7 @@ private noncomputable def frobLift (i : ℕ) (x : v.integer) : v.integer :=
 
 private lemma frobLift_spec [Fact p.Prime] {i : ℕ} {x : v.integer}
     (hx : x ∈ v.periodFiltrationIdeal p i) : (-(p : v.integer)) ^ i * frobLift p i x = x ^ p := by
-  have h : (-(p : v.integer)) ^ i ∣ x ^ p := by
-    simpa using dvd_of_mem_periodFiltrationIdeal le_rfl hx hx
+  have h : (-(p : v.integer)) ^ i ∣ x ^ p := dvd_pow_of_mem_periodFiltrationIdeal hx
   simp only [frobLift, h, ↓reduceDIte, ← h.choose_spec]
 
 private lemma frobLift_eq [Fact p.Prime] (hp0 : (p : E) ≠ 0) {i : ℕ} {x y : v.integer}

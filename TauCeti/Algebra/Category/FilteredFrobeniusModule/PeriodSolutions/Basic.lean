@@ -178,17 +178,17 @@ noncomputable def homOfTupleLinearMap (y : Fin b.dim → v.PeriodTruncation p r)
   letI := TauCeti.WittVector.residueModule k
     (Valuation.nsmul_periodTruncationModule_eq_zero hp0 hp1 hr
       (WittVector.isFrobeniusLift_frobenius p k) f)
+  letI : Algebra (WittVector p k) k :=
+    (WittVector.constantCoeff (p := p) (R := k)).toAlgebra
+  letI : IsScalarTower (WittVector p k) k M :=
+    IsScalarTower.of_algebraMap_smul (TauCeti.WittVector.smul_residueModule k hpM)
+  letI : IsScalarTower (WittVector p k) k
+      (v.periodTruncationModule p r hp0 hp1 hr
+        (WittVector.isFrobeniusLift_frobenius p k) f) :=
+    IsScalarTower.of_algebraMap_smul (TauCeti.WittVector.smul_residueModule k _)
   let e := Valuation.periodTruncationModuleEquiv hp0 hp1 hr
     (WittVector.isFrobeniusLift_frobenius p k) f
-  let g_k := b.basis.constr k (fun t => e.symm (y t))
-  { toFun := g_k
-    map_add' := g_k.map_add
-    map_smul' w x := by
-      rw [RingHom.id_apply, ← TauCeti.WittVector.smul_residueModule k hpM w x,
-        ← TauCeti.WittVector.smul_residueModule k
-          (Valuation.nsmul_periodTruncationModule_eq_zero hp0 hp1 hr
-            (WittVector.isFrobeniusLift_frobenius p k) f) w (g_k x)]
-      exact g_k.map_smul _ _ }
+  (b.basis.constr k (fun t => e.symm (y t))).restrictScalars (WittVector p k)
 
 theorem homOfTupleLinearMap_basis (y : Fin b.dim → v.PeriodTruncation p r)
     (t : Fin b.dim) :
@@ -201,11 +201,21 @@ theorem homOfTupleLinearMap_basis (y : Fin b.dim → v.PeriodTruncation p r)
   let _ := TauCeti.WittVector.residueModule k
     (Valuation.nsmul_periodTruncationModule_eq_zero hp0 hp1 hr
       (WittVector.isFrobeniusLift_frobenius p k) f)
+  let _ : Algebra (WittVector p k) k :=
+    (WittVector.constantCoeff (p := p) (R := k)).toAlgebra
+  let _ : IsScalarTower (WittVector p k) k M :=
+    IsScalarTower.of_algebraMap_smul (TauCeti.WittVector.smul_residueModule k hpM)
+  let _ : IsScalarTower (WittVector p k) k
+      (v.periodTruncationModule p r hp0 hp1 hr
+        (WittVector.isFrobeniusLift_frobenius p k) f) :=
+    IsScalarTower.of_algebraMap_smul (TauCeti.WittVector.smul_residueModule k _)
   let e := Valuation.periodTruncationModuleEquiv hp0 hp1 hr
     (WittVector.isFrobeniusLift_frobenius p k) f
   have hbasis : (homOfTupleLinearMap (hp0 := hp0) (hp1 := hp1) (hr := hr) (f := f) (b := b) y)
-      (b.basis t) = e.symm (y t) :=
-    b.basis.constr_basis k (fun s => e.symm (y s)) t
+      (b.basis t) = e.symm (y t) := by
+    change ((b.basis.constr k (fun s => e.symm (y s))).restrictScalars (WittVector p k))
+      (b.basis t) = e.symm (y t)
+    rw [LinearMap.restrictScalars_apply, b.basis.constr_basis]
   rw [hbasis]
   exact e.apply_symm_apply (y t)
 
@@ -261,7 +271,7 @@ theorem homOfTuple_phi_neg (tuple : HomTuple v hp0 hp1 hr f b) {i : ℤ} (hi : i
       (WittVector.isFrobeniusLift_frobenius p k) f hi]
 
 /-- Divided-Frobenius compatibility for `homOfTupleLinearMap` on nonnegative indices `n : ℕ`:
-both sides expand along the weight-`n` basis coordinates via `FilteredBasis.phi_nat_eq_sum`. -/
+both sides expand along the weight-`n` basis coordinates via `FilteredBasis.map_phi_nat_eq_sum`. -/
 theorem homOfTuple_phi_nat (tuple : HomTuple v hp0 hp1 hr f b) (n : ℕ)
     (x : M) (hx : x ∈ M.fil (n : ℤ)) :
     homOfTupleLinearMap tuple.val (M.phi (n : ℤ) ⟨x, hx⟩) =
@@ -272,96 +282,33 @@ theorem homOfTuple_phi_nat (tuple : HomTuple v hp0 hp1 hr f b) (n : ℕ)
   let hpA := Valuation.nsmul_periodTruncationModule_eq_zero hp0 hp1 hr
     (WittVector.isFrobeniusLift_frobenius p k) f
   let _ := TauCeti.WittVector.residueModule k hpA
-  let A := v.periodTruncationModule p r hp0 hp1 hr (WittVector.isFrobeniusLift_frobenius p k) f
   let e := Valuation.periodTruncationModuleEquiv hp0 hp1 hr
     (WittVector.isFrobeniusLift_frobenius p k) f
   let g := homOfTupleLinearMap (hp0 := hp0) (hp1 := hp1) (hr := hr) (f := f) (b := b) tuple.val
   apply e.injective
-  -- Expand the LHS via `b.phi_nat_eq_sum`, `b.phi_basis_eq`, and `tuple.phi_eq`.
-  have hlhs : e (g (M.phi n ⟨x, hx⟩)) =
-      ∑ t, if n = b.weight t then
-        residueToPeriodTruncation v hp0 hp1 hr f (b.basis.repr x t ^ p) *
-          v.periodFrobenius p r (b.weight t) ⟨tuple.val t, tuple.mem_fil t⟩
-      else 0 := by
-    rw [b.phi_nat_eq_sum n hx, map_sum, map_sum]
-    refine Finset.sum_congr rfl fun t _ => ?_
-    split_ifs with h
-    · rw [TauCeti.WittVector.linearMap_residue_smul k hpM hpA g,
-        periodTruncationModule_residue_smul, b.phi_basis_eq t, map_sum, map_sum, tuple.phi_eq t]
-      congr 1
-      refine Finset.sum_congr rfl fun s _ => ?_
-      rw [TauCeti.WittVector.linearMap_residue_smul k hpM hpA g,
-        periodTruncationModule_residue_smul, homOfTupleLinearMap_basis]
-    · simp
-  -- Expand the RHS by splitting `g x` as a sum of basis terms in `A.fil n` and applying `φ^n`.
-  let vA : Fin b.dim → A.fil n := fun t =>
-    if h : n ≤ b.weight t then
-      ⟨b.basis.repr x t • g (b.basis t), by
-        rw [TauCeti.WittVector.residueModule_smul]
-        exact Submodule.smul_mem _ _ (homOfTuple_map_fil tuple n (b.basis_mem_fil_of_le h))⟩
-    else 0
-  have hgx_sum : (⟨g x, homOfTuple_map_fil tuple n hx⟩ : A.fil n) = ∑ t, vA t := by
-    ext1
-    rw [Submodule.coe_sum, Submodule.coe_mk]
-    conv_lhs => rw [← b.basis.sum_repr x]
-    rw [map_sum]
-    refine Finset.sum_congr rfl fun t _ => ?_
-    by_cases h : n ≤ b.weight t
-    · rw [TauCeti.WittVector.linearMap_residue_smul k hpM hpA g]
-      simp [vA, h]
-    · have ht0 : b.basis.repr x t = 0 := by
-        by_contra hne
-        exact h ((b.mem_fil_iff n x).1 hx t hne)
-      rw [TauCeti.WittVector.linearMap_residue_smul k hpM hpA g, ht0, zero_smul]
-      simp [vA, h]
-  have hrhs : e (A.phi n ⟨g x, homOfTuple_map_fil tuple n hx⟩) =
-      ∑ t, if n = b.weight t then
-        residueToPeriodTruncation v hp0 hp1 hr f (b.basis.repr x t ^ p) *
-          v.periodFrobenius p r (b.weight t) ⟨tuple.val t, tuple.mem_fil t⟩
-      else 0 := by
-    rw [hgx_sum, map_sum, map_sum]
-    refine Finset.sum_congr rfl fun t _ => ?_
-    by_cases hle : n ≤ b.weight t
-    · have hmem_symm :
-          Valuation.periodTruncationModuleEquiv hp0 hp1 hr
-            (WittVector.isFrobeniusLift_frobenius p k) f (e.symm (tuple.val t)) ∈
-            v.periodFiltration p r n := by
-        have heq : Valuation.periodTruncationModuleEquiv hp0 hp1 hr
-            (WittVector.isFrobeniusLift_frobenius p k) f (e.symm (tuple.val t)) =
-            tuple.val t := e.apply_symm_apply _
-        rw [heq]
-        exact v.periodFiltration_antitone hle (tuple.mem_fil t)
-      have hv : vA t = WittVector.teichmuller p (b.basis.repr x t) •
-          ⟨e.symm (tuple.val t), (Valuation.mem_periodTruncationModule_fil_natCast hp0 hp1 hr
-            (WittVector.isFrobeniusLift_frobenius p k) f n _).2 hmem_symm⟩ := by
-        ext1
-        have hv_coe : (vA t : A) = b.basis.repr x t • g (b.basis t) := by simp [vA, hle]
-        rw [hv_coe, TauCeti.WittVector.residueModule_smul]
-        congr 1
-        apply e.injective
-        rw [e.apply_symm_apply]
-        exact homOfTupleLinearMap_basis tuple.val t
-      have hsub :
-          (⟨Valuation.periodTruncationModuleEquiv hp0 hp1 hr
-              (WittVector.isFrobeniusLift_frobenius p k) f (e.symm (tuple.val t)), hmem_symm⟩ :
-            v.periodFiltration p r n) =
-          ⟨tuple.val t, v.periodFiltration_antitone hle (tuple.mem_fil t)⟩ :=
-        Subtype.ext (e.apply_symm_apply _)
-      rw [hv, (A.phi n).map_smulₛₗ, WittVector.frobenius_teichmuller, ← map_pow,
-        ← TauCeti.WittVector.residueModule_smul k hpA, periodTruncationModule_residue_smul,
-        Valuation.periodTruncationModule_phi_natCast, hsub]
-      rcases eq_or_lt_of_le hle with rfl | hlt
-      · simp
-      · have hne : n ≠ b.weight t := hlt.ne
-        have hi0 : v.periodFrobenius p r n
-            ⟨tuple.val t, v.periodFiltration_antitone hle (tuple.mem_fil t)⟩ = 0 :=
-          v.periodFrobenius_eq_zero_of_mem_succ hp0 hp1 hr _
-            (v.periodFiltration_antitone hlt (tuple.mem_fil t))
-        simp [hne, hi0]
-    · have hv0 : vA t = 0 := by simp [vA, hle]
-      have hne : n ≠ b.weight t := fun heq => hle heq.le
-      simp [hv0, hne]
-  exact hlhs.trans hrhs.symm
+  rw [b.phi_nat_eq_sum n hx,
+    b.map_phi_nat_eq_sum hpA g (fun i _ hy => homOfTuple_map_fil tuple i hy) n hx,
+    map_sum, map_sum, map_sum]
+  refine Finset.sum_congr rfl fun t _ => ?_
+  split_ifs with h
+  · rw [TauCeti.WittVector.linearMap_residue_smul k hpM hpA g,
+      periodTruncationModule_residue_smul, periodTruncationModule_residue_smul,
+      b.phi_basis_eq t, map_sum, map_sum,
+      Valuation.periodTruncationModule_phi_natCast]
+    have hsub :
+        (⟨e (g (b.basis t)),
+            (Valuation.mem_periodTruncationModule_fil_natCast hp0 hp1 hr
+              (WittVector.isFrobeniusLift_frobenius p k) f (b.weight t) _).1
+              (homOfTuple_map_fil tuple (b.weight t) (b.basis_mem_fil t))⟩ :
+          v.periodFiltration p r (b.weight t)) =
+        ⟨tuple.val t, tuple.mem_fil t⟩ :=
+      Subtype.ext (homOfTupleLinearMap_basis tuple.val t)
+    rw [hsub, tuple.phi_eq t]
+    congr 1
+    refine Finset.sum_congr rfl fun s _ => ?_
+    rw [TauCeti.WittVector.linearMap_residue_smul k hpM hpA g,
+      periodTruncationModule_residue_smul, homOfTupleLinearMap_basis]
+  · simp
 
 /-- The morphism `M ⟶ A(E)` associated to a `HomTuple`. -/
 noncomputable def HomTuple.toHom (tuple : HomTuple v hp0 hp1 hr f b) :

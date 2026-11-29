@@ -25,10 +25,10 @@ the action of `WittVector.constantCoeff w` agrees with the `W(k)`-action of `w`,
 
 ## Main results
 
-* `TauCeti.WittVector.smul_eq_smul_of_constantCoeff_eq`: two Witt vectors with the same constant
-  coefficient act identically on a `p`-torsion `W(k)`-module.
 * `TauCeti.WittVector.smul_residueModule`: `WittVector.constantCoeff w • x = w • x` under
   `residueModule`.
+* `TauCeti.WittVector.smul_eq_smul_of_constantCoeff_eq`: two Witt vectors with the same constant
+  coefficient act identically on a `p`-torsion `W(k)`-module.
 * `TauCeti.WittVector.residueModule_smul`: `c • x = WittVector.teichmuller p c • x` under
   `residueModule`.
 * `TauCeti.WittVector.linearMap_residue_smul`: `W(k)`-linear maps between `p`-torsion
@@ -41,18 +41,6 @@ public section
 namespace TauCeti.WittVector
 
 variable {p : ℕ} [Fact p.Prime] {k : Type*} [CommRing k] [CharP k p] [PerfectRing k p]
-
-/-- If `M` is a `W(k)`-module killed by `p`, two Witt vectors with the same constant coefficient
-act identically on `M`. -/
-theorem smul_eq_smul_of_constantCoeff_eq {M : Type*} [AddCommGroup M]
-    [Module (WittVector p k) M] (hpM : ∀ x : M, p • x = 0) {w₁ w₂ : WittVector p k}
-    (h : _root_.WittVector.constantCoeff w₁ = _root_.WittVector.constantCoeff w₂) (x : M) :
-    w₁ • x = w₂ • x := by
-  have hc : w₁ - w₂ ∈ RingHom.ker (_root_.WittVector.constantCoeff : WittVector p k →+* k) := by
-    rw [RingHom.mem_ker, map_sub, h, sub_self]
-  rw [_root_.WittVector.ker_constantCoeff, Ideal.mem_span_singleton] at hc
-  obtain ⟨w, hw⟩ := hc
-  rw [← sub_eq_zero, ← sub_smul, hw, mul_comm, mul_smul, Nat.cast_smul_eq_nsmul, hpM, smul_zero]
 
 /-- Given a `W(k)`-module `M` killed by `p`, equip it with the induced `k`-module structure
 through `WittVector.quotientPEquiv : W(k) ⧸ (p) ≃+* k`. -/
@@ -87,6 +75,15 @@ theorem smul_residueModule (k : Type*) {M : Type*} [CommRing k] [CharP k p] [Per
   rw [hcomp, ← hmk, RingEquiv.symm_apply_apply]
   exact Module.IsTorsionBy.mk_smul htor w x
 
+/-- If `M` is a `W(k)`-module killed by `p`, two Witt vectors with the same constant coefficient
+act identically on `M`. -/
+theorem smul_eq_smul_of_constantCoeff_eq {M : Type*} [AddCommGroup M]
+    [Module (WittVector p k) M] (hpM : ∀ x : M, p • x = 0) {w₁ w₂ : WittVector p k}
+    (h : _root_.WittVector.constantCoeff w₁ = _root_.WittVector.constantCoeff w₂) (x : M) :
+    w₁ • x = w₂ • x := by
+  let _ := residueModule k hpM
+  rw [← smul_residueModule k hpM w₁ x, ← smul_residueModule k hpM w₂ x, h]
+
 /-- Under `residueModule`, scalar multiplication by `c : k` equals the `W(k)`-action of the
 Teichmüller lift `WittVector.teichmuller p c`. -/
 theorem residueModule_smul (k : Type*) {M : Type*} [CommRing k] [CharP k p] [PerfectRing k p]
@@ -109,8 +106,15 @@ theorem linearMap_residue_smul (k : Type*) {M N : Type*} [CommRing k] [CharP k p
     let _ := residueModule k hpM
     let _ := residueModule k hpN
     g (c • x) = c • g x := by
-  intro _ _
-  rw [residueModule_smul, residueModule_smul, g.map_smul]
+  let _ := residueModule k hpM
+  let _ := residueModule k hpN
+  let _ : Algebra (WittVector p k) k :=
+    (_root_.WittVector.constantCoeff (p := p) (R := k)).toAlgebra
+  let _ : IsScalarTower (WittVector p k) k M :=
+    IsScalarTower.of_algebraMap_smul (smul_residueModule k hpM)
+  let _ : IsScalarTower (WittVector p k) k N :=
+    IsScalarTower.of_algebraMap_smul (smul_residueModule k hpN)
+  exact (g.extendScalarsOfSurjective (_root_.WittVector.constantCoeff_surjective p)).map_smul c x
 
 /-- A finite `W(k)`-module killed by `p` is finite over `k` under `residueModule`. -/
 theorem finite_residueModule (k : Type*) {M : Type*} [CommRing k] [CharP k p] [PerfectRing k p]
@@ -119,15 +123,10 @@ theorem finite_residueModule (k : Type*) {M : Type*} [CommRing k] [CharP k p] [P
     let _ := residueModule k hpM
     Module.Finite k M := by
   let _ := residueModule k hpM
-  obtain ⟨s, hs⟩ := ‹Module.Finite (WittVector p k) M›.fg_top
-  refine ⟨⟨s, Submodule.eq_top_iff'.2 fun x => ?_⟩⟩
-  have hx : x ∈ Submodule.span (WittVector p k) (s : Set M) := hs ▸ Submodule.mem_top
-  induction hx using Submodule.span_induction with
-  | mem y hy => exact Submodule.subset_span hy
-  | zero => exact zero_mem _
-  | add _ _ _ _ ha hb => exact add_mem ha hb
-  | smul w y _ hy =>
-    rw [← smul_residueModule k hpM w y]
-    exact Submodule.smul_mem _ _ hy
+  let _ : Algebra (WittVector p k) k :=
+    (_root_.WittVector.constantCoeff (p := p) (R := k)).toAlgebra
+  let _ : IsScalarTower (WittVector p k) k M :=
+    IsScalarTower.of_algebraMap_smul (smul_residueModule k hpM)
+  exact Module.Finite.of_restrictScalars_finite (WittVector p k) k M
 
 end TauCeti.WittVector

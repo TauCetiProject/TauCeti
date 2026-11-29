@@ -197,18 +197,6 @@ theorem mem_integralClosure_iff_mem_integer {O K E Γ₀ : Type*} [CommRing O] [
     rw [RingHom.comp_apply, IsScalarTower.algebraMap_apply A K E,
       IsScalarTower.algebraMap_apply O K E]
     rfl
-  have hint_iff : IsIntegral O x ↔ IsIntegral A x := by
-    constructor
-    · rintro ⟨P, hP, hPx⟩
-      refine ⟨P.map (e : O →+* A), hP.map (e : O →+* A), ?_⟩
-      simpa [Polynomial.eval₂_map, halg_eq] using hPx
-    · rintro ⟨Q, hQ, hQx⟩
-      refine ⟨Q.map (e.symm : A →+* O), hQ.map (e.symm : A →+* O), ?_⟩
-      have halg_symm : (algebraMap O E).comp (e.symm : A →+* O) = algebraMap A E := by
-        ext a
-        obtain ⟨o, rfl⟩ := e.surjective a
-        simpa using congrArg (fun f : O →+* E => f o) halg_eq.symm
-      simpa [Polynomial.eval₂_map, halg_symm] using hQx
-  rw [mem_integralClosure_iff, hint_iff, ← hmemB]
+  rw [mem_integralClosure_iff, e.isIntegral_iff halg_eq x, ← hmemB]
 
 end Valuation
