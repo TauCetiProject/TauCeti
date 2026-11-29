@@ -272,11 +272,12 @@ theorem quiverRepHomComponent_comp_pathMap
 `TauCeti.quiverRepHomComponent_comp_pathMap` once the two sums have been cut down: on the left
 because a path lands in the component of its target, on the right because it annihilates every
 component but that of its source. -/
-private theorem glueVertex_ofPath_smul [Fintype Q]
+private theorem glueVertex_ofPath_smul
     (φ : quiverRepOfModule k Q M ⟶ quiverRepOfModule k Q N) {a b : Q}
     (p : _root_.Quiver.Path a b) (x : M) :
     glueVertex (quiverRepHomComponent k Q φ) ((ofPath ⟨a, b, p⟩ : pathAlgebra k Q) • x)
       = (ofPath ⟨a, b, p⟩ : pathAlgebra k Q) • glueVertex (quiverRepHomComponent k Q φ) x := by
+  let := Fintype.ofFinite Q
   have hmem : (ofPath (⟨a, b, p⟩ : Quiver.TotalPath Q) : pathAlgebra k Q) • x
       ∈ vertexComponent k M b := ofPath_smul_mem_vertexComponent p x
   have hleft : glueVertex (quiverRepHomComponent k Q φ) ((ofPath ⟨a, b, p⟩ : pathAlgebra k Q) • x)
@@ -306,13 +307,9 @@ theorem quiverRepHomComponent_quiverRepHomOfModule (f : M →ₗ[pathAlgebra k Q
 
 /-- **The `kQ`-linear map recovered from a morphism of the associated representations.** It glues
 the components of `φ` along the decomposition `M = ⨁ᵥ eᵥ M`; the naturality of `φ` in the paths is
-exactly what makes the glued map commute with the action of the path algebra.
-
-Only `[Finite Q]` is asked for: the gluing needs an enumeration of the vertices, but no sum over
-them occurs in the type, so `Fintype.ofFinite` supplies one in the body. -/
+exactly what makes the glued map commute with the action of the path algebra. -/
 noncomputable def moduleHomOfQuiverRepHom
     (φ : quiverRepOfModule k Q M ⟶ quiverRepOfModule k Q N) : M →ₗ[pathAlgebra k Q] N :=
-  let _ := Fintype.ofFinite Q
   { toFun := glueVertex (quiverRepHomComponent k Q φ)
     map_add' := map_add _
     map_smul' a x := by
@@ -331,20 +328,15 @@ noncomputable def moduleHomOfQuiverRepHom
 theorem moduleHomOfQuiverRepHom_apply [Fintype Q]
     (φ : quiverRepOfModule k Q M ⟶ quiverRepOfModule k Q N) (x : M) :
     moduleHomOfQuiverRepHom k Q φ x
-      = ∑ v : Q, ((quiverRepHomComponent k Q φ v) (vertexProjection k M v x) : N) := by
-  -- the enumeration `Fintype.ofFinite Q` chosen in the body and the ambient one index the same
-  -- sum, `Fintype Q` being a subsingleton
-  obtain rfl : ‹Fintype Q› = Fintype.ofFinite Q := Subsingleton.elim _ _
-  let := Fintype.ofFinite Q
-  exact glueVertex_apply _ x
+      = ∑ v : Q, ((quiverRepHomComponent k Q φ v) (vertexProjection k M v x) : N) :=
+  glueVertex_apply _ x
 
 /-- **On a vertex component the recovered map is the component of `φ` there.** -/
 theorem moduleHomOfQuiverRepHom_apply_of_mem
     (φ : quiverRepOfModule k Q M ⟶ quiverRepOfModule k Q N) {v : Q}
     (x : vertexComponent k M v) :
-    moduleHomOfQuiverRepHom k Q φ (x : M) = ((quiverRepHomComponent k Q φ v) x : N) := by
-  let := Fintype.ofFinite Q
-  exact glueVertex_apply_of_mem (quiverRepHomComponent k Q φ) x
+    moduleHomOfQuiverRepHom k Q φ (x : M) = ((quiverRepHomComponent k Q φ v) x : N) :=
+  glueVertex_apply_of_mem (quiverRepHomComponent k Q φ) x
 
 /-- **Fullness**: every morphism of the associated representations is carried by a `kQ`-linear map,
 namely `TauCeti.moduleHomOfQuiverRepHom`. -/
