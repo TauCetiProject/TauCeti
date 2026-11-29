@@ -10,7 +10,6 @@ public import Mathlib.Analysis.Normed.Operator.LinearIsometry
 public import TauCeti.Analysis.CStarAlgebra.Category.Basic
 public import TauCeti.CategoryTheory.Dagger.Functor
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Basic
-import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 public import TauCeti.CategoryTheory.Linear.FullyFaithful
 
 /-!
@@ -29,8 +28,6 @@ arrows between different objects:
   bundling to `Functor.mapLinearIsometry` (and `Functor.mapLinearIsometryEquiv` when full), and
   preserves and reflects the spectral order on `End X`. Conversely, norm preservation on all
   arrows characterizes faithfulness (`Functor.faithful_iff_forall_norm_map_eq`).
-* Conjugation by a unitary object isomorphism `CategoryTheory.Iso.endStarAlgEquiv` is isometric
-  and an order isomorphism on endomorphism C*-algebras.
 
 As in `TauCeti.Analysis.CStarAlgebra.Category.HomSpace`, topological and continuous-linear-map
 statements use the canonical norm-induced structures `CStarCategory.normedAddCommGroup` and
@@ -214,31 +211,3 @@ def mapLinearIsometryEquiv [F.Full] [F.Faithful] (X Y : C) :
     (F.mapLinearIsometryEquiv X Y).toLinearEquiv = F.homLinearEquiv ℂ X Y := (rfl)
 
 end CategoryTheory.Functor
-
-namespace CategoryTheory.Iso
-
-variable {C : Type u₁} [Category.{v₁} C] [Preadditive C] [CategoryTheory.Linear ℂ C]
-  [DaggerCategory C] [DaggerPreadditive C] [DaggerLinear ℂ C]
-  [∀ X Y : C, Norm (X ⟶ Y)] [CStarCategory C]
-
-/-- Conjugation by a unitary isomorphism is isometric on endomorphism C*-algebras. -/
-@[simp] theorem norm_endStarAlgEquiv {R : Type*} [Semiring R] [CategoryTheory.Linear R C]
-    {X Y : C} (e : X ≅ Y) (he : IsUnitary e.hom) (a : End X) :
-    ‖e.endStarAlgEquiv R he a‖ = ‖a‖ := by
-  rw [End.norm_def, endStarAlgEquiv_apply_asHom, he.dagger.norm_comp_left,
-    he.norm_comp_right, ← End.norm_def]
-
-/-- Nonnegative-norm version of `CategoryTheory.Iso.norm_endStarAlgEquiv`. -/
-@[simp] theorem nnNorm_endStarAlgEquiv {R : Type*} [Semiring R] [CategoryTheory.Linear R C]
-    {X Y : C} (e : X ≅ Y) (he : IsUnitary e.hom) (a : End X) :
-    ‖e.endStarAlgEquiv R he a‖₊ = ‖a‖₊ :=
-  Subtype.ext (e.norm_endStarAlgEquiv he a)
-
-/-- Conjugation by a unitary isomorphism preserves and reflects positivity in endomorphism
-C*-algebras. -/
-@[simp] theorem endStarAlgEquiv_nonneg_iff {R : Type*} [Semiring R] [CategoryTheory.Linear R C]
-    {X Y : C} (e : X ≅ Y) (he : IsUnitary e.hom) {a : End X} :
-    0 ≤ e.endStarAlgEquiv R he a ↔ 0 ≤ a := by
-  simpa only [map_zero] using map_le_map_iff (e.endStarAlgEquiv R he) (a := 0) (b := a)
-
-end CategoryTheory.Iso

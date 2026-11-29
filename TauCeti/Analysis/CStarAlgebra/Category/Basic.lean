@@ -45,6 +45,9 @@ is stated as `f ≫ dagger f = g ≫ dagger g` for an endomorphism `g` of `X`; i
 * `CategoryTheory.End.comp_comp_dagger_mono`: conjugation `a ↦ g†ag` by an arrow `g` is
   monotone.
 * `CategoryTheory.End.comp_comp_dagger_le_norm_smul`: `g†ag ≤ ‖a‖ g†g` for self-adjoint `a`.
+* `CategoryTheory.Iso.norm_endStarAlgEquiv`, `CategoryTheory.Iso.nnNorm_endStarAlgEquiv`, and
+  `CategoryTheory.Iso.endStarAlgEquiv_nonneg_iff`: conjugation by a unitary isomorphism is
+  isometric and an order isomorphism on endomorphism C*-algebras.
 
 ## Implementation notes
 
@@ -529,3 +532,33 @@ theorem _root_.TauCeti.IsUnitary.norm_eq_one {u : X ⟶ Y} (hu : IsUnitary u)
   rw [hu.norm_eq_norm_id, norm_id_of_nontrivial]
 
 end TauCeti.CStarCategory
+
+namespace CategoryTheory.Iso
+
+open TauCeti
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] [CategoryTheory.Linear ℂ C]
+  [DaggerCategory C] [DaggerPreadditive C] [DaggerLinear ℂ C]
+  [∀ X Y : C, Norm (X ⟶ Y)] [CStarCategory C]
+
+/-- Conjugation by a unitary isomorphism is isometric on endomorphism C*-algebras. -/
+@[simp] theorem norm_endStarAlgEquiv {R : Type*} [Semiring R] [CategoryTheory.Linear R C]
+    {X Y : C} (e : X ≅ Y) (he : IsUnitary e.hom) (a : End X) :
+    ‖e.endStarAlgEquiv R he a‖ = ‖a‖ := by
+  rw [End.norm_def, endStarAlgEquiv_apply_asHom, he.dagger.norm_comp_left,
+    he.norm_comp_right, ← End.norm_def]
+
+/-- Nonnegative-norm version of `CategoryTheory.Iso.norm_endStarAlgEquiv`. -/
+@[simp] theorem nnNorm_endStarAlgEquiv {R : Type*} [Semiring R] [CategoryTheory.Linear R C]
+    {X Y : C} (e : X ≅ Y) (he : IsUnitary e.hom) (a : End X) :
+    ‖e.endStarAlgEquiv R he a‖₊ = ‖a‖₊ :=
+  Subtype.ext (e.norm_endStarAlgEquiv he a)
+
+/-- Conjugation by a unitary isomorphism preserves and reflects positivity in endomorphism
+C*-algebras. -/
+@[simp] theorem endStarAlgEquiv_nonneg_iff {R : Type*} [Semiring R] [CategoryTheory.Linear R C]
+    {X Y : C} (e : X ≅ Y) (he : IsUnitary e.hom) {a : End X} :
+    0 ≤ e.endStarAlgEquiv R he a ↔ 0 ≤ a := by
+  simpa only [map_zero] using map_le_map_iff (e.endStarAlgEquiv R he) (a := 0) (b := a)
+
+end CategoryTheory.Iso

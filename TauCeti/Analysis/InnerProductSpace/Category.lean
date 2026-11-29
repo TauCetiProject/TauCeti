@@ -411,14 +411,14 @@ theorem norm_endStarAlgEquiv (X : HilbertCat.{u, v} 𝕜) (a : End X) :
     ‖X.endStarAlgEquiv a‖ = ‖a‖ := (rfl)
 
 /-- The spectral order on `End.of` in `HilbertCat ℂ` matches the Loewner order on `X →L[ℂ] X`. -/
-@[simp] theorem end_of_le_iff {X : HilbertCat.{0, v} ℂ} {f g : X →L[ℂ] X} :
+@[simp] theorem endOf_le_iff {X : HilbertCat.{0, v} ℂ} {f g : X →L[ℂ] X} :
     End.of (X := X) f ≤ End.of g ↔ f ≤ g :=
   (map_le_map_iff X.endStarAlgEquiv).symm
 
 /-- Spectral positivity on `End.of` in `HilbertCat ℂ` matches Loewner positivity on `X →L[ℂ] X`. -/
-@[simp] theorem end_of_nonneg_iff {X : HilbertCat.{0, v} ℂ} {f : X →L[ℂ] X} :
+@[simp] theorem endOf_nonneg_iff {X : HilbertCat.{0, v} ℂ} {f : X →L[ℂ] X} :
     0 ≤ End.of (X := X) f ↔ 0 ≤ f := by
-  simpa only [End.of_zero] using end_of_le_iff (X := X) (f := 0) (g := f)
+  simpa only [End.of_zero] using endOf_le_iff (X := X) (f := 0) (g := f)
 
 /-- Finite-dimensional Hilbert spaces, as an object property on `HilbertCat 𝕜`. -/
 abbrev isFiniteDimensional (𝕜 : Type u) [RCLike 𝕜] : ObjectProperty (HilbertCat.{u, v} 𝕜) :=
@@ -531,17 +531,17 @@ theorem norm_endStarAlgEquiv (X : FDHilbertCat.{u, v} 𝕜) (a : End X) :
 
 /-- The spectral order on `End.of` in `FDHilbertCat ℂ` matches the Loewner order on underlying
 operators in `X →L[ℂ] X`. -/
-@[simp] theorem end_of_le_iff {X : FDHilbertCat.{0, v} ℂ} {a b : X ⟶ X} :
+@[simp] theorem endOf_le_iff {X : FDHilbertCat.{0, v} ℂ} {a b : X ⟶ X} :
     End.of a ≤ End.of b ↔ @LE.le (X →L[ℂ] X) _ a.hom b.hom := by
   simpa only [endStarAlgEquiv_apply] using
     (map_le_map_iff X.endStarAlgEquiv (a := End.of a) (b := End.of b)).symm
 
 /-- Spectral positivity on `End.of` in `FDHilbertCat ℂ` matches Loewner positivity on underlying
 operators in `X →L[ℂ] X`. -/
-@[simp] theorem end_of_nonneg_iff {X : FDHilbertCat.{0, v} ℂ} {a : X ⟶ X} :
+@[simp] theorem endOf_nonneg_iff {X : FDHilbertCat.{0, v} ℂ} {a : X ⟶ X} :
     0 ≤ End.of a ↔ @LE.le (X →L[ℂ] X) _ 0 a.hom := by
   rw [← End.of_zero]
-  exact end_of_le_iff
+  exact endOf_le_iff
 
 /-- The topology on Hom spaces of `FDHilbertCat ℂ` induced by `CStarCategory` agrees with the
 native normed-space topology. -/

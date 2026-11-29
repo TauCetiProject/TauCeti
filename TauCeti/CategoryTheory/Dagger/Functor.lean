@@ -6,12 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Star.StarAlgHom
-public import Mathlib.CategoryTheory.Conj
 public import Mathlib.CategoryTheory.NatIso
 public import TauCeti.CategoryTheory.Dagger.Basic
 public import TauCeti.CategoryTheory.Functor.RingEquivEnd
 public import TauCeti.CategoryTheory.Linear.Endomorphism
-public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 
 /-!
 # Dagger-preserving functors and natural transformations
@@ -20,8 +18,7 @@ Preserving a chosen dagger is a property of a native functor. Induced and full-s
 inclusions preserve the inherited dagger, and fully faithful dagger-preserving functors commute
 with daggers on preimages. When the categories and functor are additive and scalar-linear,
 `Functor.mapEndAlgHom` upgrades to a unital star-algebra homomorphism `Functor.mapEndStarAlgHom`
-(and a star-algebra equivalence `Functor.mapEndStarAlgEquiv` when the functor is fully faithful),
-and unitary object isomorphisms conjugate endomorphism algebras by star-algebra equivalences.
+(and a star-algebra equivalence `Functor.mapEndStarAlgEquiv` when the functor is fully faithful).
 
 Natural transformations between dagger-preserving functors admit a pointwise dagger, and
 pointwise unitary transformations give natural isomorphisms.
@@ -242,42 +239,5 @@ theorem inv_eq_dagger_iff (e : F ≅ G) :
   · intro h
     ext X
     exact ((e.app X).isUnitary_hom_iff.mp (h X)).symm
-
-section EndStarAlgEquiv
-
-variable (R : Type w) [Semiring R] [Preadditive C] [CategoryTheory.Linear R C]
-
-/-- A unitary isomorphism between objects conjugates their endomorphism star-algebras by a
-star-algebra equivalence. -/
-def endStarAlgEquiv {X Y : C} (e : X ≅ Y) (he : IsUnitary e.hom) :
-    End X ≃⋆ₐ[R] End Y where
-  __ := e.endRingEquiv
-  map_smul' r f := by ext; simp
-  map_star' f := by
-    ext
-    simp [← e.dagger_hom_eq_inv_of_isUnitary he]
-
-/-- Forgetting linearity and star from `CategoryTheory.Iso.endStarAlgEquiv` recovers
-`CategoryTheory.Iso.endRingEquiv`. -/
-@[simp] theorem toRingEquiv_endStarAlgEquiv {X Y : C} (e : X ≅ Y) (he : IsUnitary e.hom) :
-    (e.endStarAlgEquiv R he).toRingEquiv = e.endRingEquiv := (rfl)
-
-/-- Conjugation by a unitary isomorphism acts as `dagger e.hom ≫ f.asHom ≫ e.hom`. -/
-@[simp, grind =] theorem endStarAlgEquiv_apply_asHom {X Y : C} (e : X ≅ Y)
-    (he : IsUnitary e.hom) (f : End X) :
-    (e.endStarAlgEquiv R he f).asHom = dagger e.hom ≫ f.asHom ≫ e.hom := by
-  rw [e.dagger_hom_eq_inv_of_isUnitary he]
-  exact e.endRingEquiv_apply_asHom f
-
-/-- Inverse conjugation by a unitary isomorphism acts as `e.hom ≫ g.asHom ≫ dagger e.hom`. -/
-@[simp, grind =] theorem endStarAlgEquiv_symm_apply_asHom {X Y : C} (e : X ≅ Y)
-    (he : IsUnitary e.hom) (g : End Y) :
-    ((e.endStarAlgEquiv R he).symm g).asHom = e.hom ≫ g.asHom ≫ dagger e.hom := by
-  have h := congrArg End.asHom ((e.endStarAlgEquiv R he).apply_symm_apply g)
-  rw [endStarAlgEquiv_apply_asHom, e.dagger_hom_eq_inv_of_isUnitary he] at h
-  rw [e.dagger_hom_eq_inv_of_isUnitary he, ← h]
-  simp
-
-end EndStarAlgEquiv
 
 end CategoryTheory.Iso
