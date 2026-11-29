@@ -274,18 +274,12 @@ theorem jacobiSym_two_right (a : ℤ) : jacobiSym a 2 = if Even a then 0 else 1 
     rw [Ne, ZMod.intCast_zmod_eq_zero_iff_dvd]
     exact fun hdvd ↦ h (even_iff_two_dvd.2 (by exact_mod_cast hdvd))
 
-/-- The Jacobi symbol of an even integer at the denominator `2` is `0`. -/
-theorem jacobiSym_two_right_of_even {a : ℤ} (ha : Even a) : jacobiSym a 2 = 0 := by
-  rw [jacobiSym_two_right, ite_eq_left ha]
-
-/-- The Jacobi symbol of an odd integer at the denominator `2` is `1`. -/
-theorem jacobiSym_two_right_of_odd {a : ℤ} (ha : Odd a) : jacobiSym a 2 = 1 := by
-  rw [jacobiSym_two_right, ite_eq_right (Int.not_even_iff_odd.2 ha)]
-
 /-- `3` is odd, so `J(3 | 2) = 1`; the Kronecker symbol of `3` at `2` is `-1`. -/
-example : jacobiSym 3 2 = 1 := jacobiSym_two_right_of_odd (by decide)
+example : jacobiSym 3 2 = 1 := by
+  rw [jacobiSym_two_right, ite_eq_right (by decide)]
 
 /-- `6` is even, so `J(6 | 2) = 0`. -/
-example : jacobiSym 6 2 = 0 := jacobiSym_two_right_of_even (by decide)
+example : jacobiSym 6 2 = 0 := by
+  rw [jacobiSym_two_right, ite_eq_left (by decide)]
 
 end TauCeti
