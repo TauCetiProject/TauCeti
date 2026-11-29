@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.RingTheory.FormalGroup.LubinTate.Interpolation
 public import TauCeti.RingTheory.FormalGroup.Module.Basic
 import TauCeti.RingTheory.MvPowerSeries.Derivative
@@ -93,9 +94,11 @@ include hf hπ
 
 private theorem existsUnique_solution (a : σ → O) :
     ∃! H, Solution f a H := by
-  obtain ⟨H, h, hu, _⟩ := exists_lubinTate_interpolation hπ hf hf (FractionRing O) a
+  obtain ⟨H, h, hu⟩ := exists_lubinTate_interpolation
+    ((IsDiscreteValuationRing.irreducible_iff_uniformizer π).mp hπ)
+    (IsLeftCancelMulZero.mul_left_cancel_of_ne_zero hπ.ne_zero) hf hf a
   simp only [← PowerSeries.toMvPowerSeries_eq_subst] at h hu
-  exact ⟨H, ⟨h.1, h.2.1, h.2.2⟩, fun G hG ↦ hu G hG.const hG.linear hG.intertwine⟩
+  exact ⟨H, ⟨h.1, h.2.1, h.2.2⟩, fun G hG ↦ hu G ⟨hG.const, hG.linear, hG.intertwine⟩⟩
 
 private def interpolant (a : σ → O) : MvPowerSeries σ O :=
   (existsUnique_solution hf hπ a).choose

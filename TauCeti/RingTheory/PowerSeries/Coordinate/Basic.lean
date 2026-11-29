@@ -9,8 +9,10 @@ public import Mathlib.Algebra.Group.Opposite
 public import Mathlib.Data.PNat.Defs
 public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.RingTheory.PowerSeries.Basic
+import Mathlib.RingTheory.MvPowerSeries.Equiv
 import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.Algebra.Ring.GeomSum
+import TauCeti.RingTheory.MvPowerSeries.Order
 import TauCeti.RingTheory.PowerSeries.SubstInv
 import TauCeti.RingTheory.PowerSeries.Substitution
 
@@ -66,6 +68,7 @@ coordinates over `K` and the opposite of `K⟦X⟧ ≃ₐ[K] K⟦X⟧`, with inv
 
 * `TauCeti.FormalCoordinate.subst_subst_inv`, `TauCeti.FormalCoordinate.subst_inv_subst`:
   `φ (φ⁻¹ (x)) = x = φ⁻¹ (φ (x))` for every substitutable multivariate series `x`.
+* `TauCeti.FormalCoordinate.order_subst`: applying `φ` to each variable preserves total order.
 * `TauCeti.FormalCoordinate.substAlgEquiv_mul`: `σ_(φ ∘ ψ) = σ_ψ ∘ σ_φ`.
 * `TauCeti.FormalCoordinate.inv_ofStrictCoeffs_single_of_mul_self_eq_zero`: if `e² = 0`, the
   inverse of `X + e X^(n + 1)` is `X - e X^(n + 1)`.
@@ -220,6 +223,32 @@ theorem subst_inv_subst (φ : FormalCoordinate R) (hx : HasSubst x) :
   rw [← subst_toPowerSeries_mul _ _ hx, inv_mul_cancel, toPowerSeries_one, subst_X hx]
 
 end Points
+
+/-- Substituting `X i ↦ φ(X i)` in every variable of `f` preserves total order. -/
+@[simp]
+theorem order_subst {σ : Type*} (φ : FormalCoordinate R) (f : MvPowerSeries σ R) :
+    (f.subst (fun i ↦ PowerSeries.subst (MvPowerSeries.X i : MvPowerSeries σ R)
+      φ.toPowerSeries)).order = f.order := by
+  simp only [← toMvPowerSeries_eq_subst]
+  let a (ψ : FormalCoordinate R) (i : σ) := ψ.toPowerSeries.toMvPowerSeries i
+  have hsubst (ψ : FormalCoordinate R) : MvPowerSeries.HasSubst (a ψ) :=
+    .toMvPowerSeries ψ.constantCoeff_toPowerSeries
+  have hzero (ψ : FormalCoordinate R) (i : σ) : MvPowerSeries.constantCoeff (a ψ i) = 0 := by
+    simp only [a, toMvPowerSeries_eq_subst]
+    exact constantCoeff_subst_eq_zero (MvPowerSeries.constantCoeff_X i) _
+      ψ.constantCoeff_toPowerSeries
+  have hcancel : (f.subst (a φ)).subst (a φ⁻¹) = f := by
+    rw [MvPowerSeries.subst_comp_subst_apply (hsubst φ) (hsubst φ⁻¹)]
+    have hX (i : σ) : (a φ i).subst (a φ⁻¹) = MvPowerSeries.X i := by
+      dsimp only [a]
+      rw [subst_toMvPowerSeries (hsubst φ⁻¹)]
+      simpa only [a, toMvPowerSeries_eq_subst] using φ.subst_subst_inv (HasSubst.X (S := R) i)
+    simp only [hX, MvPowerSeries.subst_self, id_eq]
+  refine le_antisymm ?_ (MvPowerSeries.order_le_order_subst (hsubst φ) (hzero φ) f)
+  calc
+    (f.subst (a φ)).order ≤ ((f.subst (a φ)).subst (a φ⁻¹)).order :=
+      MvPowerSeries.order_le_order_subst (hsubst φ⁻¹) (hzero φ⁻¹) _
+    _ = f.order := congrArg MvPowerSeries.order hcancel
 
 /-- The linear coefficient of a formal coordinate, as a homomorphism to the units of `R`. -/
 noncomputable def linearCoeff : FormalCoordinate R →* Rˣ where

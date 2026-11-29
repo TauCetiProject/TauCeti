@@ -16,6 +16,7 @@ public import Mathlib.RingTheory.PowerSeries.Trunc
 import TauCeti.RingTheory.MvPowerSeries.Order
 -- Proof-only: algebra maps out of `R⟦X⟧` agree with `aeval` on polynomials.
 import TauCeti.RingTheory.PowerSeries.Evaluation
+import Mathlib.RingTheory.MvPowerSeries.Equiv
 import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
 import Mathlib.RingTheory.PowerSeries.Inverse
 
@@ -99,10 +100,9 @@ of a completed group algebra attached to two topological generators.
 * `PowerSeries.homogeneousComponent_subst_of_le_order`: if `f` has order at least `n`, the
   degree-`n` homogeneous component of `f (φ)` is `c φ₁ ^ n`, for `c` the coefficient of `Xⁿ` in
   `f` and `φ₁` the linear part of `φ`.
-* `PowerSeries.hasSubst_subst_X` and `PowerSeries.coeff_subst_subst_X_of_le_order`: the family
-  `i ↦ g(Xᵢ)` can be substituted, and for `g = c X + ⋯` the coefficient of `D(g(X₁), g(X₂), …)` in
-  a degree `m` at most the order of `D` is `cᵐ` times that of `D`.
-* `PowerSeries.coeff_sub_subst_subst_X_of_le_order`: how the coefficients of
+* `PowerSeries.coeff_subst_subst_X_of_le_order`: for `g = c X + ⋯` the coefficient of
+  `D(g(X₁), g(X₂), …)` in a degree `m` at most the order of `D` is `cᵐ` times that of `D`.
+* `PowerSeries.coeff_subst_sub_subst_subst_X_sub_of_le_order`: how the coefficients of
   `f(H) - H(g(X₁), g(X₂), …)` change when `H` is perturbed.
 * `PowerSeries.coeff_subst_eq_sum_range_degree`: the coefficient of `X^d` in `f (a)`, for `a` of
   zero constant coefficient, is the finite sum `∑_{n ≤ |d|} fₙ [X^d] aⁿ`.
@@ -468,19 +468,11 @@ theorem homogeneousComponent_subst_of_le_order {σ : Type*} {φ : MvPowerSeries 
   rw [subst_mul hφ', subst_pow hφ', subst_X hφ', hmul, hpow]
   simp [mul_comm, constantCoeff_subst_of_constantCoeff_zero hφ, coeff_mul_X_pow']
 
-/-- If the constant coefficient of `g` is zero, then the family `i ↦ g(Xᵢ)` is substitutable,
-even for infinitely many variables. -/
-theorem hasSubst_subst_X {σ : Type*} {g : R⟦X⟧} (hg : constantCoeff g = 0) :
-    MvPowerSeries.HasSubst fun i : σ ↦ g.subst (MvPowerSeries.X i : MvPowerSeries σ S) := by
-  obtain ⟨q, rfl⟩ := X_dvd_iff.mpr hg
-  convert MvPowerSeries.HasSubst.X.mul_right
-    (fun i : σ ↦ q.subst (MvPowerSeries.X i : MvPowerSeries σ S)) using 1
-  funext i
-  simp only [Pi.mul_apply, subst_mul (HasSubst.X i), subst_X (HasSubst.X i)]
-
 /-- **Low-degree coefficients of `D(g(X₁), g(X₂), …)`.** Let `g = c X + ⋯` have zero constant
 coefficient. In every degree `m` at most the order of `D`, the coefficient of
-`D(g(X₁), g(X₂), …)` is `cᵐ` times that of `D`. -/
+`D(g(X₁), g(X₂), …)` is `cᵐ` times that of `D`. This generalizes the diagonal-substitution
+part of the degree-by-degree correction formula in Lubin and Tate,
+*Formal complex multiplication in local fields* (1965), §1, proof of Lemma 1. -/
 theorem coeff_subst_subst_X_of_le_order {σ : Type*} {g : R⟦X⟧}
     (hg : constantCoeff g = 0) {D : MvPowerSeries σ S} {e : σ →₀ ℕ}
     (he : (e.degree : ℕ∞) ≤ D.order) :
@@ -496,8 +488,19 @@ theorem coeff_subst_subst_X_of_le_order {σ : Type*} {g : R⟦X⟧}
       (order_ne_zero_iff_constCoeff_eq_zero.mpr hg |> Order.one_le_iff_ne_zero.mpr),
       MvPowerSeries.homogeneousComponent_one_X, pow_one, Pi.smul_apply', Function.const_apply,
       MvPowerSeries.smul_eq_C_mul]
+  have hgMap : constantCoeff (g.map (algebraMap R S)) = 0 := by
+    rw [← coeff_zero_eq_constantCoeff_apply, coeff_map, coeff_zero_eq_constantCoeff_apply,
+      hg, map_zero]
+  have hfamily (i : σ) : (g.map (algebraMap R S)).toMvPowerSeries i =
+      g.subst (MvPowerSeries.X i : MvPowerSeries σ S) := by
+    rw [toMvPowerSeries_eq_subst, map_algebraMap_eq_subst_X,
+      subst_comp_subst_apply (a := (X : S⟦X⟧)) (HasSubst.X ()) (HasSubst.X i),
+      subst_X (HasSubst.X i)]
+  have hsubst : MvPowerSeries.HasSubst (fun i : σ ↦ g.subst (MvPowerSeries.X i :
+      MvPowerSeries σ S)) := by
+    simpa only [hfamily] using MvPowerSeries.HasSubst.toMvPowerSeries (σ := σ) hgMap
   have h := congrArg (MvPowerSeries.coeff e)
-    (MvPowerSeries.homogeneousComponent_subst_of_le_order he (hasSubst_subst_X hg)
+    (MvPowerSeries.homogeneousComponent_subst_of_le_order he hsubst
       fun i ↦ constantCoeff_subst_eq_zero (MvPowerSeries.constantCoeff_X (R := S) i) g hg)
   rw [MvPowerSeries.coeff_homogeneousComponent, ite_eq_left rfl, hlin,
     ← MvPowerSeries.rescale_eq_subst, MvPowerSeries.coeff_rescale,
@@ -508,8 +511,10 @@ theorem coeff_subst_subst_X_of_le_order {σ : Type*} {g : R⟦X⟧}
 /-- If `g`, `H`, and `H'` have zero constant coefficient, replacing `H` by `H'` in
 `f(H) - H(g(X₁), g(X₂), …)` changes its coefficients of degree `m ≤ order (H' - H)` by
 `(c - dᵐ)` times those of `H' - H`, where `c` and `d` are the linear coefficients of `f` and `g`.
+This generalizes the degree-by-degree correction formula in Lubin and Tate,
+*Formal complex multiplication in local fields* (1965), §1, proof of Lemma 1.
 -/
-theorem coeff_sub_subst_subst_X_of_le_order {σ : Type*} (f : R⟦X⟧) {g : R⟦X⟧}
+theorem coeff_subst_sub_subst_subst_X_sub_of_le_order {σ : Type*} (f : R⟦X⟧) {g : R⟦X⟧}
     (hg₀ : constantCoeff g = 0)
     {H H' : MvPowerSeries σ R} (hH : MvPowerSeries.constantCoeff H = 0)
     (hH' : MvPowerSeries.constantCoeff H' = 0) {e : σ →₀ ℕ}
@@ -521,9 +526,12 @@ theorem coeff_sub_subst_subst_X_of_le_order {σ : Type*} (f : R⟦X⟧) {g : R�
   have hf := MvPowerSeries.coeff_subst_sub_subst_of_degree_le (σ := Unit) f
     (a := fun _ ↦ H') (b := fun _ ↦ H) (fun _ ↦ hH') (fun _ ↦ hH) (fun _ ↦ he) le_rfl
   have hg := coeff_subst_subst_X_of_le_order (S := R) hg₀ he
-  rw [MvPowerSeries.subst_sub (PowerSeries.hasSubst_subst_X hg₀), Algebra.algebraMap_self,
-    RingHom.id_apply] at hg
-  rw [Fintype.sum_unique, coeff_coeToMvPowerSeries, ← subst_def, ← subst_def] at hf
+  have hsubst : MvPowerSeries.HasSubst
+      (fun i : σ ↦ g.subst (MvPowerSeries.X i : MvPowerSeries σ R)) := by
+    simpa only [toMvPowerSeries_eq_subst] using MvPowerSeries.HasSubst.toMvPowerSeries hg₀
+  rw [MvPowerSeries.subst_sub hsubst, Algebra.algebraMap_self, RingHom.id_apply] at hg
+  simp only [Fintype.sum_unique, ← subst_def] at hf
+  rw [← coeff_def Finsupp.single_eq_same] at hf
   rw [sub_sub_sub_comm, map_sub, hf, hg, sub_mul]
 
 /-- The coefficient of `X^d` in `f (a)`, for `a` of zero constant coefficient, is the finite sum

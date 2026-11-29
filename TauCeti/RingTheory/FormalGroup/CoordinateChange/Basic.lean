@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.FormalGroup.Basic
 public import TauCeti.RingTheory.FormalGroup.Hom.Basic
 public import TauCeti.RingTheory.FormalGroup.NSMul.Basic
 public import TauCeti.RingTheory.PowerSeries.Coordinate.Basic
+import Mathlib.RingTheory.MvPowerSeries.Equiv
 import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.RingTheory.FormalGroup.BaseChange
 import TauCeti.RingTheory.FormalGroup.AddInv
@@ -16,7 +17,6 @@ import TauCeti.RingTheory.FormalGroup.Basic
 import TauCeti.RingTheory.FormalGroup.ZSMul
 import TauCeti.RingTheory.MvPowerSeries.Order
 import TauCeti.RingTheory.MvPowerSeries.Substitution
-import TauCeti.RingTheory.PowerSeries.Coordinate.Order
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
@@ -221,8 +221,9 @@ theorem order_homDefect_eq_order_smul_sub (F G : FormalGroup R)
     (F.homDefect G φ.toPowerSeries).order =
       ((φ • F).toPowerSeries - G.toPowerSeries).order := by
   let a (i : Fin 2) := PowerSeries.subst (X i : MvPowerSeries (Fin 2) R) φ.toPowerSeries
-  have ha : HasSubst a :=
-    PowerSeries.hasSubst_subst_X φ.constantCoeff_toPowerSeries
+  have ha : HasSubst a := by
+    simpa only [a, PowerSeries.toMvPowerSeries_eq_subst] using
+      HasSubst.toMvPowerSeries (σ := Fin 2) φ.constantCoeff_toPowerSeries
   have hpair : ![a 0, a 1] = a := FinVec.etaExpand_eq a
   rw [F.homDefect_eq_sub_subst_pair,
     subst_toPowerSeries_eq_subst_smul_toPowerSeries, hpair, ← subst_sub ha]
