@@ -273,12 +273,6 @@ theorem coe_splitInclusion_mem_unitaryGroup (h : unitaryGroup κ R) :
 
 section FrameBlock
 
-omit [CommRing R] [StarRing R] [Fintype κ] [DecidableEq κ] in
-/-- The split form in blocks, for the decomposition of the basis into the `e_a` and the rest. -/
-private theorem splitGram_eq_fromBlocks {R μ : Type*} [Zero R] [One R] (T : Matrix μ μ R) :
-    splitGram ϱ T = fromBlocks 0 (fromCols 0 1) (fromRows 0 1) (fromBlocks T 0 0 0) := by
-  ext (a | i | a) (b | j | b) <;> simp
-
 omit [StarRing R] in
 /-- For a unit `N`, the split form of `diag(1_κ, -N)` is invertible. -/
 private theorem isUnit_splitGram_middleGram (hN : IsUnit N) :
