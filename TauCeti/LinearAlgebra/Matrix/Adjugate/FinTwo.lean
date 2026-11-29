@@ -170,8 +170,7 @@ identity: its inverse `A` equals its adjugate `trace A • 1 - A`. -/
 theorem two_smul_eq_trace_smul_one_of_mul_self_eq_one_of_det_eq_one
     {A : Matrix (Fin 2) (Fin 2) K} (hA : A * A = 1) (hdet : A.det = 1) :
     (2 : K) • A = A.trace • 1 := by
-  have hadj : adjugate A = A := by
-    rw [adjugate_eq_det_smul_of_mul_eq_one hA, hdet, one_smul]
+  have hadj : adjugate A = A := by rw [adjugate_eq_det_smul_of_mul_eq_one hA, hdet, one_smul]
   rw [adjugate_fin_two_eq_trace_smul_one_sub, sub_eq_iff_eq_add] at hadj
   simpa [two_smul] using hadj.symm
 
@@ -190,13 +189,9 @@ theorem eq_one_or_eq_neg_one_of_mul_self_eq_one_of_det_eq_one [NoZeroDivisors K]
   have htr : (2 : K) * 2 = A.trace * A.trace := by
     simpa [smul_smul] using congrFun (congrFun hsq 0) 0
   rcases mul_self_eq_mul_self_iff.mp htr.symm with h | h
-  · left
-    rw [h] at h2A
-    ext i j
+  · left; rw [h] at h2A; ext i j
     exact mul_left_cancel₀ h2 (by simpa [smul_eq_mul] using congrFun (congrFun h2A i) j)
-  · right
-    rw [h, neg_smul, ← smul_neg] at h2A
-    ext i j
+  · right; rw [h, neg_smul, ← smul_neg] at h2A; ext i j
     exact mul_left_cancel₀ h2 (by simpa [smul_eq_mul] using congrFun (congrFun h2A i) j)
 
 end Matrix

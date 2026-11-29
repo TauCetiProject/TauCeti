@@ -81,11 +81,10 @@ theorem eq_one_or_eq_neg_one_of_mul_self_eq_one_of_det_eq_one (h2 : (2 : R) ≠ 
   have : Nontrivial R := ⟨⟨2, 0, h2⟩⟩
   have : Module.Finite R M := Module.finite_of_finrank_eq_succ hdim
   have : IsDomain R := NoZeroDivisors.to_isDomain R
-  let b : Module.Basis (Fin 2) R M := Module.finBasisOfFinrankEq R M hdim
+  let b := Module.finBasisOfFinrankEq R M hdim
   have hmat : LinearMap.toMatrix b b f * LinearMap.toMatrix b b f = 1 := by
     rw [← LinearMap.toMatrix_mul, hf, LinearMap.toMatrix_one]
-  have hdet' : (LinearMap.toMatrix b b f).det = 1 := by
-    rwa [LinearMap.det_toMatrix]
+  have hdet' : (LinearMap.toMatrix b b f).det = 1 := by rwa [LinearMap.det_toMatrix]
   rcases Matrix.eq_one_or_eq_neg_one_of_mul_self_eq_one_of_det_eq_one h2 hmat hdet' with h | h
   · exact Or.inl ((LinearMap.toMatrix b b).injective (h.trans (LinearMap.toMatrix_one b).symm))
   · exact Or.inr ((LinearMap.toMatrix b b).injective

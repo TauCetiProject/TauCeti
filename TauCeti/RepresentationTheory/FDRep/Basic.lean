@@ -7,12 +7,10 @@ module
 
 public import Mathlib.Algebra.Category.FGModuleCat.Abelian
 public import Mathlib.CategoryTheory.Preadditive.Opposite
-public import Mathlib.LinearAlgebra.Dimension.RankNullity
 public import Mathlib.RingTheory.Finiteness.Small
 public import Mathlib.RepresentationTheory.Character
 public import Mathlib.RepresentationTheory.Rep.Res
 public import TauCeti.RepresentationTheory.Subrepresentation
-import TauCeti.Algebra.Category.ModuleCat.Finrank
 
 /-!
 # Finite-dimensional representations
@@ -85,33 +83,28 @@ of `Representation.Equiv` apply to isomorphic objects.
   finite-dimensionality.
 * `FDRep.character_actionRes`: restricting an action along a monoid homomorphism pulls back its
   character.
-* `FDRep.finrank_of` and `FDRep.character_of`: bundling a representation with `FDRep.of` does not
-  change its finrank or character.
+* `FDRep.finrank_of` and `FDRep.character_of`: `FDRep.of` preserves `finrank` and character.
 * `FDRep.character_ρ`: the character of the carried representation is the character of the
   object.
 * `FDRep.forget₂_additive`: forgetting is an additive functor, and `FDRep.forget₂_obj_tensor`:
   it takes a tensor product to the tensor product of the forgotten objects, on the nose.
-* `FDRep.hom_hom_hom_comm`: a morphism intertwines the actions, read on the underlying linear
-  maps.
-* `FDRep.zero_hom_hom_hom_apply`: the zero morphism acts as zero on underlying vectors.
-* `FDRep.comp_hom_hom_hom_apply`: a composite of finite-representation morphisms evaluates
-  by successive application on the underlying vectors.
+* `FDRep.hom_hom_hom_comm`: a morphism intertwines the actions on underlying linear maps.
+* `FDRep.zero_hom_hom_hom_apply`, `FDRep.comp_hom_hom_hom_apply`: zero and composite morphisms on
+  underlying vectors.
 * `FDRep.op_smul_apply`: the opposite-endomorphism action is precomposition on underlying vectors.
-* `FDRep.tensorUnit_ρ`, `FDRep.tensor_ρ`, `FDRep.finrank_tensor`, and `FDRep.tprodEquiv`: the
-  actions on the tensor unit and on a tensor product, the `finrank` of a tensor product of free
-  carriers, and the `Representation.Equiv` with `Representation.tprod`.
-* `FDRep.res_ρ`: the carried action of `FDRep` restriction under `Action.res`, and
-  `FDRep.fgModuleCat_eqToIso_res_obj_V_apply` / `_symm_apply` for carrier transport.
+* `FDRep.tensorUnit_ρ`, `FDRep.tensor_ρ`, `FDRep.finrank_tensor`, `FDRep.tprodEquiv`: actions and
+  `finrank` on the tensor unit and tensor products, plus the `Equiv` with `Representation.tprod`.
+* `FDRep.res_ρ`, `FDRep.fgModuleCat_eqToIso_res_obj_V_apply` / `_symm_apply`: restriction action
+  and carrier transport.
 * `FDRep.isoToLinearEquiv_whiskerLeftIso_tmul`: evaluation of `whiskerLeftIso` on pure tensors.
-* `FDRep.of_ρ_eq_self` and `FDRep.of_trivial`: rebundling the carried representation returns the
-  object, and bundling the trivial action on `R` gives the tensor unit `𝟙_ (FDRep R G)`.
+* `FDRep.of_ρ_eq_self`, `FDRep.of_trivial`: rebundling `V.ρ` gives `V`, and bundling the trivial
+  action on `R` gives `𝟙_ (FDRep R G)`.
 * `FDRep.ofShrinkEquiv`: `FDRep.ofShrink ρ` carries a representation equivalent to `ρ`, whence
   `FDRep.finrank_ofShrink` and `FDRep.character_ofShrink`.
 * `FDRep.biprod_total_hom_hom_hom`: the identity of `X ⊞ Y` splits as the sum of the two
   biproduct idempotents, read on the underlying linear maps.
-* `FDRep.finrank_biproduct`: dimension of a finite biproduct in `FDRep`.
 * `FDRep.char_biprod`: the character is additive on biproducts.
-* `FDRep.char_tensorUnit`: the character of the tensor unit is the constant function `1`.
+* `FDRep.finrank_tensorUnit`, `FDRep.char_tensorUnit`: tensor unit has `finrank = 1`, char `1`.
 * `FDRep.char_mul_of_mem_ker_left`: the character is constant on the cosets of its kernel.
 * `FDRep.normal_iInf_ker`: the common kernel of a family of representations is a normal subgroup.
 -/
@@ -328,10 +321,8 @@ theorem eqToIso_inv_forget₂_map_hom_apply {R : Type u} {G : Type v} [Ring R] [
       (eqToIso (forget₂_obj Y)).hom).hom x = f.hom.hom.hom x := (rfl)
 
 /-- The zero morphism in `FDRep R G` acts as zero on underlying vectors. -/
-@[simp]
-theorem zero_hom_hom_hom_apply {R : Type u} {G : Type v} [Ring R] [Monoid G]
-    (X Y : FDRep R G) (x : X.V) :
-    (0 : X ⟶ Y).hom.hom.hom x = 0 := by
+@[simp] theorem zero_hom_hom_hom_apply {R : Type u} {G : Type v} [Ring R] [Monoid G]
+    (X Y : FDRep R G) (x : X.V) : (0 : X ⟶ Y).hom.hom.hom x = 0 := by
   simp only [Action.zero_hom, ← CategoryTheory.ObjectProperty.ι_map, Functor.map_zero,
     ModuleCat.hom_zero, LinearMap.zero_apply]
 
@@ -373,23 +364,18 @@ theorem tensor_ρ {R : Type u} {G : Type v} [CommRing R] [Monoid G] (X Y : FDRep
     (X ⊗ Y).ρ g = TensorProduct.map (X.ρ g) (Y.ρ g) := (rfl)
 
 section Tensor
-
 open MonoidalCategory
-
 variable {R : Type u} {G : Type v} [CommRing R] [Monoid G] (X Y : FDRep R G)
 
 /-- The `finrank` of a tensor product in `FDRep R G` is the product of the `finrank`s when the
 carriers are free (in particular, unconditionally over a field). -/
 -- Match before `Action.tensorObj_V` rewrites the carrier `(X ⊗ Y).V` to `X.V ⊗ Y.V`.
-@[simp↓]
-theorem finrank_tensor [Module.Free R X] [Module.Free R Y] :
+@[simp↓] theorem finrank_tensor [Module.Free R X] [Module.Free R Y] :
     Module.finrank R (X ⊗ Y : FDRep R G) = Module.finrank R X * Module.finrank R Y := by
   rcases subsingleton_or_nontrivial R with _ | _
   · have : Subsingleton (X ⊗ Y : FDRep R G) := Module.subsingleton R _
-    have : Subsingleton X := Module.subsingleton R _
-    simp
+    have : Subsingleton X := Module.subsingleton R _; simp
   · exact Module.finrank_tensorProduct
-
 end Tensor
 
 open MonoidalCategory in
@@ -524,34 +510,6 @@ theorem char_biprod (X Y : FDRep k G) : (X ⊞ Y).character = X.character + Y.ch
 
 end Biproduct
 
-section FinrankBiproduct
-
-open CategoryTheory Limits
-
-/-- The dimension of a finite biproduct in `FDRep R G` is the sum of the dimensions of its
-summands. -/
-@[simp]
-theorem finrank_biproduct {R : Type u} {G : Type v} [CommRing R] [StrongRankCondition R]
-    [HasRankNullity.{u} R] [Monoid G] {ι : Type*} [Fintype ι] (f : ι → FDRep R G)
-    [HasBiproduct f] :
-    Module.finrank R (⨁ f : FDRep R G) = ∑ i : ι, Module.finrank R (f i) := by
-  let e : ι ≃ Fin (Fintype.card ι) := Fintype.equivFin ι
-  let g : Fin (Fintype.card ι) → FDRep R G := f ∘ e.symm
-  have : HasBiproduct g :=
-    ⟨⟨⟨_, ((biproduct.bicone f).whiskerIsBilimitIff e.symm).invFun (biproduct.isBilimit f)⟩⟩⟩
-  have hiso : (⨁ f : FDRep R G) ≅ ⨁ g :=
-    (biproduct.whiskerEquiv (f := g) (g := f) e.symm fun _ ↦ Iso.refl _).symm
-  rw [(FDRep.isoToLinearEquiv hiso).finrank_eq]
-  let F : FDRep R G ⥤ ModuleCat.{u} R := Action.forget (FGModuleCat.{u} R) G ⋙ ObjectProperty.ι _
-  have : ∀ i, Module.Finite R ((F.obj ∘ g) i) := fun i ↦ (g i).V.property
-  -- `F.obj X` is `X.V.obj`, whose carrier and `R`-module structure agree definitionally with `X`;
-  -- `rw` cannot substitute across the dependent `Module R` instance inside `Module.finrank R`.
-  change Module.finrank R (F.obj (⨁ g)) = ∑ i : ι, Module.finrank R (f i)
-  rw [(F.mapBiproduct g).toLinearEquiv.finrank_eq, ModuleCat.finrank_biproduct (F.obj ∘ g)]
-  exact Equiv.sum_comp e.symm (fun i ↦ Module.finrank R (f i))
-
-end FinrankBiproduct
-
 section TensorUnit
 
 open CategoryTheory MonoidalCategory
@@ -563,8 +521,15 @@ action, and the unit of `FGModuleCat R` is `R` itself.
 Deliberately not a `simp` lemma, matching `FDRep.forget₂_obj_tensor`: it is an equation between
 objects of `FDRep R G`, used via `rw` or `CategoryTheory.eqToIso`. -/
 theorem of_trivial (R : Type u) (G : Type v) [CommRing R] [Monoid G] :
-    FDRep.of (_root_.Representation.trivial R G R) = 𝟙_ (FDRep R G) :=
-  (rfl)
+    FDRep.of (_root_.Representation.trivial R G R) = 𝟙_ (FDRep R G) := (rfl)
+
+/-- The tensor unit of `FDRep R G` has rank `1` when `R` satisfies the strong rank condition (in
+particular, over any field). -/
+-- Match before `Action.tensorUnit_V` rewrites `(𝟙_ (FDRep R G)).V` to `𝟙_ (FGModuleCat R)`.
+@[simp↓] theorem finrank_tensorUnit (R : Type u) (G : Type v) [CommRing R] [StrongRankCondition R]
+    [Monoid G] : Module.finrank R (𝟙_ (FDRep R G)) = 1 := by
+  have h := (isoToLinearEquiv (eqToIso (of_trivial R G))).finrank_eq
+  rw [finrank_of, Module.finrank_self] at h; exact h.symm
 
 /-- **The character of the tensor unit of `FDRep k G` is the constant function `1`**, the unit
 being the trivial representation on `k` itself. Beside `FDRep.char_tensor` this is what makes the
@@ -647,35 +612,30 @@ noncomputable def isoToEquiv {V W : FDRep R G} (i : V ≅ W) : Representation.Eq
 /-- The linear equivalence underlying `FDRep.isoToEquiv i` is `FDRep.isoToLinearEquiv i`. -/
 @[simp]
 theorem toLinearEquiv_isoToEquiv {V W : FDRep R G} (i : V ≅ W) :
-    (isoToEquiv i).toLinearEquiv = isoToLinearEquiv i :=
-  (rfl)
+    (isoToEquiv i).toLinearEquiv = isoToLinearEquiv i := (rfl)
 
 /-- The linear equivalence underlying the identity isomorphism is the identity. -/
 @[simp]
 theorem isoToLinearEquiv_refl (V : FDRep R G) :
-    isoToLinearEquiv (Iso.refl V) = LinearEquiv.refl R V :=
-  (rfl)
+    isoToLinearEquiv (Iso.refl V) = LinearEquiv.refl R V := (rfl)
 
 /-- The linear equivalence underlying the inverse isomorphism is the inverse linear
 equivalence. -/
 @[simp]
 theorem isoToLinearEquiv_symm {V W : FDRep R G} (i : V ≅ W) :
-    isoToLinearEquiv i.symm = (isoToLinearEquiv i).symm :=
-  (rfl)
+    isoToLinearEquiv i.symm = (isoToLinearEquiv i).symm := (rfl)
 
 /-- The linear equivalence underlying a composite isomorphism is the composite of the
 underlying linear equivalences. -/
 @[simp]
 theorem isoToLinearEquiv_trans {V W X : FDRep R G} (i : V ≅ W) (j : W ≅ X) :
-    isoToLinearEquiv (i ≪≫ j) = (isoToLinearEquiv i).trans (isoToLinearEquiv j) :=
-  (rfl)
+    isoToLinearEquiv (i ≪≫ j) = (isoToLinearEquiv i).trans (isoToLinearEquiv j) := (rfl)
 
 /-- Conjugating an endomorphism by an isomorphism of representations conjugates its underlying
 linear map by `FDRep.isoToLinearEquiv`. -/
 theorem Iso.conj_apply_asHom_apply {V W : FDRep R G} (i : V ≅ W) (f : End V) (w : W) :
     (i.conj f).asHom.hom.hom.hom w =
-      isoToLinearEquiv i (f.asHom.hom.hom.hom ((isoToLinearEquiv i).symm w)) :=
-  (rfl)
+      isoToLinearEquiv i (f.asHom.hom.hom.hom ((isoToLinearEquiv i).symm w)) := (rfl)
 
 section Whisker
 
@@ -685,11 +645,9 @@ open scoped TensorProduct
 /-- Evaluating `isoToLinearEquiv (whiskerLeftIso V e)` on a pure tensor acts on the right
 factor. -/
 theorem isoToLinearEquiv_whiskerLeftIso_tmul {V W X : FDRep R G} (e : W ≅ X) (v : V) (w : W) :
-    isoToLinearEquiv (whiskerLeftIso V e) (v ⊗ₜ[R] w) =
-      v ⊗ₜ[R] isoToLinearEquiv e w := by
+    isoToLinearEquiv (whiskerLeftIso V e) (v ⊗ₜ[R] w) = v ⊗ₜ[R] isoToLinearEquiv e w := by
   have h := LinearMap.congr_fun (ModuleCat.hom_whiskerLeft V.V.obj e.hom.hom.hom) (v ⊗ₜ[R] w)
-  rw [LinearMap.lTensor_tmul] at h
-  exact h
+  rw [LinearMap.lTensor_tmul] at h; exact h
 
 end Whisker
 
@@ -712,19 +670,15 @@ noncomputable def _root_.LinearEquiv.toFDRepIso {R : Type u} {G : Type v} [CommR
 
 /-- `FDRep.isoToLinearEquiv` recovers the underlying linear equivalence of
 `LinearEquiv.toFDRepIso`. -/
-@[simp]
-theorem _root_.FDRep.isoToLinearEquiv_toFDRepIso {R : Type u} {G : Type v} [CommRing R] [Monoid G]
-    {X Y : FDRep R G} (e : X ≃ₗ[R] Y)
+@[simp] theorem _root_.FDRep.isoToLinearEquiv_toFDRepIso {R : Type u} {G : Type v} [CommRing R]
+    [Monoid G] {X Y : FDRep R G} (e : X ≃ₗ[R] Y)
     (he : ∀ (g : G) (x : X), e (X.ρ g x) = Y.ρ g (e x)) :
-    FDRep.isoToLinearEquiv (e.toFDRepIso he) = e :=
-  (rfl)
+    FDRep.isoToLinearEquiv (e.toFDRepIso he) = e := (rfl)
 
 end TauCeti
 
 namespace FDRep
-
 section Res
-
 open CategoryTheory
 
 /-- Restricting a representation in `FDRep R G₂` along a monoid homomorphism `φ : G₁ →* G₂`
@@ -737,16 +691,13 @@ theorem res_ρ {R : Type u} {G₁ : Type v} {G₂ : Type w} [CommRing R] [Monoid
 
 /-- The carrier identification `Action.res_obj_V` is definitionally the identity, so its
 `eqToIso` transport acts as the identity on underlying vectors. -/
-@[simp]
-theorem fgModuleCat_eqToIso_res_obj_V_apply {R : Type u} {G₁ : Type v} {G₂ : Type w} [Ring R]
-    [Monoid G₁] [Monoid G₂] (φ : G₁ →* G₂) (V : FDRep R G₂) (x : V.V) :
-    FGModuleCat.isoToLinearEquiv (eqToIso (Action.res_obj_V (FGModuleCat R) φ V)) x = x :=
-  (rfl)
+@[simp] theorem fgModuleCat_eqToIso_res_obj_V_apply {R : Type u} {G₁ : Type v} {G₂ : Type w}
+    [Ring R] [Monoid G₁] [Monoid G₂] (φ : G₁ →* G₂) (V : FDRep R G₂) (x : V.V) :
+    FGModuleCat.isoToLinearEquiv (eqToIso (Action.res_obj_V (FGModuleCat R) φ V)) x = x := (rfl)
 
 /-- Inverse form of `FDRep.fgModuleCat_eqToIso_res_obj_V_apply`. -/
-@[simp]
-theorem fgModuleCat_eqToIso_res_obj_V_symm_apply {R : Type u} {G₁ : Type v} {G₂ : Type w} [Ring R]
-    [Monoid G₁] [Monoid G₂] (φ : G₁ →* G₂) (V : FDRep R G₂) (x : V.V) :
+@[simp] theorem fgModuleCat_eqToIso_res_obj_V_symm_apply {R : Type u} {G₁ : Type v} {G₂ : Type w}
+    [Ring R] [Monoid G₁] [Monoid G₂] (φ : G₁ →* G₂) (V : FDRep R G₂) (x : V.V) :
     (FGModuleCat.isoToLinearEquiv (eqToIso (Action.res_obj_V (FGModuleCat R) φ V))).symm x = x :=
   (rfl)
 

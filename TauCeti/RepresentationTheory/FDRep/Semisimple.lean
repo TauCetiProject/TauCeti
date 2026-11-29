@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.Semisimple.Finrank
 public import TauCeti.RepresentationTheory.Maschke
 public import TauCeti.RepresentationTheory.Simple.Basic
-import TauCeti.RepresentationTheory.FDRep.Basic
+import TauCeti.RepresentationTheory.FDRep.DirectSum
 
 /-!
 # Semisimple decompositions in `FDRep`
@@ -42,12 +42,9 @@ theorem finrank_eq_sum_finrankHom_mul_finrank {k : Type u} {G : Type v} [Field k
     Module.finrank k W = ∑ S : SimpleClasses (FDRep k G), S.finrankHom W * S.finrank := by
   classical
   obtain ⟨ι, hι, f, hf, hbf, ⟨e⟩⟩ := IsFiniteSemisimpleCategory.exists_biproduct_simples W
-  let := hι
-  let := hf
-  let := hbf
+  let := hι; let := hf; let := hbf
   rw [(FDRep.isoToLinearEquiv e).finrank_eq, FDRep.finrank_biproduct f]
-  have hsum : ∑ i : ι, Module.finrank k (f i) =
-      ∑ i : ι, (SimpleClasses.classOf (f i)).finrank :=
+  have hsum : ∑ i : ι, Module.finrank k (f i) = ∑ i : ι, (SimpleClasses.classOf (f i)).finrank :=
     Finset.sum_congr rfl fun i _ ↦ (SimpleClasses.finrank_classOf (f i)).symm
   rw [hsum, ← Finset.sum_fiberwise (Finset.univ : Finset ι) fun i ↦ SimpleClasses.classOf (f i)]
   refine Finset.sum_congr rfl fun S _ ↦ ?_

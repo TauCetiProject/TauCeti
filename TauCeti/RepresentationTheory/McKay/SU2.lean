@@ -11,11 +11,9 @@ public import TauCeti.RepresentationTheory.SU2.Standard
 /-!
 # The McKay correspondence for finite subgroups of `SU(2)`
 
-Specializing `TauCeti.exists_isMcKayLabelling` to `TauCeti.SU2.stdFDRep H` gives the McKay
-correspondence for every nontrivial finite subgroup `H` of `SU(2)`
-(`TauCeti.SU2.exists_isMcKayLabelling`), and `TauCeti.SU2.stdFDRepConjIso` transports McKay
-labellings between conjugate subgroups (`TauCeti.SU2.isMcKayLabelling_conj_iff` and
-`TauCeti.SU2.isMcKayLabelling_conj`).
+Specializing `TauCeti.exists_isMcKayLabelling` to `TauCeti.SU2.stdFDRep H` yields
+`TauCeti.SU2.exists_isMcKayLabelling` for nontrivial finite `H ≤ SU(2)`, and
+`TauCeti.SU2.stdFDRepConjIso` transports labellings between conjugate subgroups.
 -/
 
 public section
@@ -38,8 +36,9 @@ theorem isMcKayLabelling_conj_iff {H K : Subgroup SU2} {g : SU2}
     (e : SimpleClasses (FDRep ℂ K) ≃ Fin t.nodes) :
     IsMcKayLabelling (stdFDRep H) t
         ((SimpleClasses.equiv (Action.resEquiv (FGModuleCat ℂ)
-            (((MulAut.conj g).subgroupMap H).trans
-              (MulEquiv.subgroupCongr hK.symm)))).symm.trans e) ↔
+            ((conjSubgroupEquiv g H).symm.trans
+              (MulEquiv.subgroupCongr (hK.trans (map_conj_eq_conj_smul g H)).symm)))).symm.trans
+            e) ↔
       IsMcKayLabelling (stdFDRep K) t e := by
   rw [← isMcKayLabelling_congr (stdFDRepConjIso hK) t, isMcKayLabelling_res_iff]
 
@@ -50,8 +49,9 @@ theorem isMcKayLabelling_conj {H K : Subgroup SU2} {g : SU2}
     {e : SimpleClasses (FDRep ℂ K) ≃ Fin t.nodes} (h : IsMcKayLabelling (stdFDRep K) t e) :
     IsMcKayLabelling (stdFDRep H) t
       ((SimpleClasses.equiv (Action.resEquiv (FGModuleCat ℂ)
-          (((MulAut.conj g).subgroupMap H).trans
-            (MulEquiv.subgroupCongr hK.symm)))).symm.trans e) :=
+          ((conjSubgroupEquiv g H).symm.trans
+            (MulEquiv.subgroupCongr (hK.trans (map_conj_eq_conj_smul g H)).symm)))).symm.trans
+          e) :=
   h.of_mulEquiv _ (stdFDRepConjIso hK)
 
 end TauCeti.SU2

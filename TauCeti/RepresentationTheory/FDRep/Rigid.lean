@@ -78,8 +78,7 @@ theorem leftDual_ρ (V : FDRep k G) : (ᘁV : FDRep k G).ρ = Representation.dua
 protected noncomputable def leftDualIso (V : FDRep k G) :
     (ᘁV : FDRep k G) ≅ FDRep.of (Representation.dual V.ρ) :=
   (LinearEquiv.refl k (Module.Dual k V)).toFDRepIso fun g φ ↦ by
-    rw [FDRep.leftDual_ρ, FDRep.of_ρ']
-    rfl
+    rw [FDRep.leftDual_ρ, FDRep.of_ρ']; rfl
 
 @[simp]
 theorem isoToLinearEquiv_leftDualIso (V : FDRep k G) :
@@ -116,16 +115,14 @@ noncomputable def tensorLeftHomLinearEquivOfEquivDual {V : FDRep k G}
   (TauCeti.tensorLeftHomLinearEquiv k X (ᘁV) V Y).trans
     (Linear.homCongr k (Iso.refl X) (whiskerRightIso (isoLeftDualOfEquivDual e).symm Y))
 
-@[simp]
-theorem tensorLeftHomLinearEquivOfEquivDual_apply {V : FDRep k G}
+@[simp] theorem tensorLeftHomLinearEquivOfEquivDual_apply {V : FDRep k G}
     (e : _root_.Representation.Equiv V.ρ (Representation.dual V.ρ)) (X Y : FDRep k G)
     (f : V ⊗ X ⟶ Y) :
     tensorLeftHomLinearEquivOfEquivDual e X Y f =
       tensorLeftHomEquiv X (ᘁV) V Y f ≫ (isoLeftDualOfEquivDual e).inv ▷ Y := by
   simp [tensorLeftHomLinearEquivOfEquivDual, Linear.homCongr_apply]
 
-@[simp]
-theorem tensorLeftHomLinearEquivOfEquivDual_symm_apply {V : FDRep k G}
+@[simp] theorem tensorLeftHomLinearEquivOfEquivDual_symm_apply {V : FDRep k G}
     (e : _root_.Representation.Equiv V.ρ (Representation.dual V.ρ)) (X Y : FDRep k G)
     (g : X ⟶ V ⊗ Y) :
     (tensorLeftHomLinearEquivOfEquivDual e X Y).symm g =
@@ -145,8 +142,7 @@ for simple `X`, `Y` in the split semisimple case). -/
 theorem finrank_hom_tensor_comm_of_equiv_dual [Invertible (Nat.card G : k)] {V : FDRep k G}
     (he : Nonempty (_root_.Representation.Equiv V.ρ (Representation.dual V.ρ)))
     (X Y : FDRep k G) : finrank k (X ⟶ V ⊗ Y) = finrank k (Y ⟶ V ⊗ X) := by
-  obtain ⟨e⟩ := he
-  rw [finrank_hom_tensor_leftDual]
+  obtain ⟨e⟩ := he; rw [finrank_hom_tensor_leftDual]
   exact (Linear.homCongr k (Iso.refl Y)
     (whiskerRightIso (isoLeftDualOfEquivDual e).symm X)).finrank_eq
 

@@ -29,10 +29,13 @@ symmetric group, where the comparison identifies the two classifications by the 
 ## Main results
 
 * `TauCeti.SimpleClasses.toSimpleSubmoduleClasses`: over a semisimple group algebra, the
-  isomorphism class of the `k[G]`-module a simple object carries.
+  isomorphism class of the `k[G]`-module a simple object carries, with defining formula
+  `TauCeti.SimpleClasses.toSimpleSubmoduleClasses_def`.
 * `TauCeti.SimpleClasses.toSimpleSubmoduleClasses_injective`: distinct classes of simple objects
   carry distinct classes of modules, so the comparison identifies the categorical classification
   with a part of the module-level one.
+* `TauCeti.SimpleClasses.finiteFDRep`: over a semisimple group algebra `k[G]`, `FDRep k G` has
+  only finitely many simple isomorphism classes.
 -/
 
 public section
@@ -58,22 +61,33 @@ noncomputable def toSimpleSubmoduleClasses [IsSemisimpleRing k[G]]
     (S : SimpleClasses (FDRep k G)) : SimpleSubmoduleClasses k[G] k[G] :=
   simpleModuleClass k[G] (_root_.Representation.asModule S.repr.ρ)
 
+/-- Unfolding lemma for `TauCeti.SimpleClasses.toSimpleSubmoduleClasses` at the chosen
+representative `S.repr`. -/
+theorem toSimpleSubmoduleClasses_def [IsSemisimpleRing k[G]] (S : SimpleClasses (FDRep k G)) :
+    S.toSimpleSubmoduleClasses =
+      simpleModuleClass k[G] (_root_.Representation.asModule S.repr.ρ) := (rfl)
+
+/-- Evaluating `toSimpleSubmoduleClasses` on `SimpleClasses.classOf X` gives the module class of
+`X.ρ.asModule`. -/
 @[simp]
 theorem toSimpleSubmoduleClasses_classOf [IsSemisimpleRing k[G]] (X : FDRep k G) [Simple X] :
     toSimpleSubmoduleClasses (classOf X) =
       simpleModuleClass k[G] (_root_.Representation.asModule X.ρ) := by
-  rw [toSimpleSubmoduleClasses, simpleModuleClass_eq_iff]
+  rw [toSimpleSubmoduleClasses_def, simpleModuleClass_eq_iff]
   exact Representation.nonempty_equiv_iff.mp (nonempty_fdRepIso_iff.mp ⟨classOfReprIso X⟩)
 
 /-- **The comparison is injective**: two simple objects of `FDRep k G` carrying isomorphic
 `k[G]`-modules are isomorphic, so the fibres of the comparison are single classes. This is the
 well-definedness argument run backwards. -/
 theorem toSimpleSubmoduleClasses_injective [IsSemisimpleRing k[G]] :
-    Function.Injective (toSimpleSubmoduleClasses : SimpleClasses (FDRep k G) → _) := by
-  intro S T h
-  rw [toSimpleSubmoduleClasses, toSimpleSubmoduleClasses, simpleModuleClass_eq_iff,
-    ← Representation.nonempty_equiv_iff, ← nonempty_fdRepIso_iff] at h
-  exact (eq_iff_nonempty_iso S T).mpr h
+    Function.Injective (toSimpleSubmoduleClasses : SimpleClasses (FDRep k G) → _) := fun S T h ↦
+  (eq_iff_nonempty_iso S T).mpr <| nonempty_fdRepIso_iff.mpr <|
+    Representation.nonempty_equiv_iff.mpr <| simpleModuleClass_eq_iff.mp h
+
+/-- Over a semisimple group algebra `k[G]`, `FDRep k G` has only finitely many isomorphism classes
+of simple objects. -/
+instance finiteFDRep [IsSemisimpleRing k[G]] : Finite (SimpleClasses (FDRep k G)) :=
+  .of_injective _ toSimpleSubmoduleClasses_injective
 
 end Field
 

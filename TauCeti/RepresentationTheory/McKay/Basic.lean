@@ -7,34 +7,32 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.AffineDynkinType.Basic
 public import TauCeti.RepresentationTheory.McKay.Matrix
+import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.LinearAlgebra.RootSystem.AffineDynkinType.Recognition
-import TauCeti.RepresentationTheory.CharacterTable.IrreducibleClassification
+import TauCeti.RepresentationTheory.Simple.FDRepClasses
 
 /-!
 # The McKay correspondence
 
-Let `G` be a nontrivial finite group and `V` a faithful two-dimensional complex representation of
-`G` with `det (V.ρ g) = 1` for every `g : G`. John McKay observed in 1980 that the tensor-product
-multiplicities `dim_ℂ Hom_G(X, V ⊗ Y)` on `SimpleClasses (FDRep ℂ G)` form `2I - C` for the
-generalized Cartan matrix `C` of a valid affine simply-laced Dynkin diagram (`Aₙ` for `n ≥ 1`,
-`Dₙ` for `n ≥ 4`, or `E₆`, `E₇`, `E₈`), with the irreducible dimensions as marks and the trivial
-representation at an affine node.
-
-Following Steinberg (1985), `TauCeti.exists_isMcKayLabelling` proves this directly without a prior
-classification of the finite subgroups of `SL₂(ℂ)` by combining symmetry, loop-freeness, the
-dimension eigenvector equation `M *ᵥ δ = 2 • δ` (null vector of `2I - M`), and reachability to the
-trivial class from `TauCeti.RepresentationTheory.McKay.Matrix` with matrix affine-diagram
-recognition (`Matrix.exists_affineDynkinType_of_isSymm_of_diag_eq_zero_of_mulVec_eq_two_smul`).
+For a nontrivial finite group `G` and a faithful two-dimensional complex representation `V` with
+`det (V.ρ g) = 1` for every `g : G`, the tensor-product multiplicities `dim_ℂ Hom_G(X, V ⊗ Y)` on
+`SimpleClasses (FDRep ℂ G)` form `2I - C` for the Cartan matrix `C` of a valid affine simply-laced
+Dynkin diagram (`Aₙ` for `n ≥ 1`, `Dₙ` for `n ≥ 4`, or `E₆`, `E₇`, `E₈`), with the irreducible
+dimensions as marks and the trivial representation at `t.affineNode` (McKay 1980). Following
+Steinberg (1985), `TauCeti.exists_isMcKayLabelling` proves this directly from symmetry,
+loop-freeness, the eigenvector equation `M *ᵥ δ = 2 • δ` (so the integer cast of `δ` is a null
+vector of `2I - M.map Nat.cast`), and reachability to the trivial class via
+`Matrix.exists_affineDynkinType_of_isSymm_of_diag_eq_zero_of_mulVec_eq_two_smul`.
 
 ## Main definitions and results
 
-* `TauCeti.IsMcKayLabelling`: an affine ADE labelling of `SimpleClasses (FDRep ℂ G)` relative to
-  `V`, characterized by `TauCeti.isMcKayLabelling_iff` and
-  `TauCeti.isMcKayLabelling_iff_mckayMatrix`, with transport along representations and group
-  isomorphisms (`TauCeti.IsMcKayLabelling.of_iso`, `TauCeti.isMcKayLabelling_res_iff`,
-  `TauCeti.IsMcKayLabelling.res`, `TauCeti.IsMcKayLabelling.of_mulEquiv`).
-* `TauCeti.exists_isMcKayLabelling`: **the McKay correspondence**, and
-  `TauCeti.IsMcKayLabelling.eq_of_valid`: uniqueness of the valid affine diagram `t`.
+* `TauCeti.IsMcKayLabelling`: affine ADE labelling of `SimpleClasses (FDRep ℂ G)` relative to `V`,
+  characterized by `TauCeti.isMcKayLabelling_iff` and `TauCeti.isMcKayLabelling_iff_mckayMatrix`,
+  with transport along `Iso` and `MulEquiv` (`TauCeti.IsMcKayLabelling.of_iso`,
+  `TauCeti.isMcKayLabelling_res_iff`, `TauCeti.IsMcKayLabelling.res`,
+  `TauCeti.IsMcKayLabelling.of_mulEquiv`).
+* `TauCeti.exists_isMcKayLabelling` and `TauCeti.IsMcKayLabelling.type_eq_of_valid`: existence and
+  uniqueness of the valid affine diagram `t`.
 
 ## References
 
@@ -78,8 +76,7 @@ theorem isMcKayLabelling_iff {G : Type u} [Group G] (V : FDRep ℂ G)
         (∀ (X : FDRep ℂ G) [Simple X],
           (Module.finrank ℂ X : ℤ) = t.marks (e (SimpleClasses.classOf X))) ∧
         ∀ (X : FDRep ℂ G) [Simple X], (∀ g : G, X.ρ g = 1) →
-          e (SimpleClasses.classOf X) = t.affineNode :=
-  Iff.rfl
+          e (SimpleClasses.classOf X) = t.affineNode := Iff.rfl
 
 namespace IsMcKayLabelling
 
@@ -91,18 +88,15 @@ is finite). -/
 theorem finrank_hom_tensor (h : IsMcKayLabelling V t e) (X Y : FDRep ℂ G) [Simple X] [Simple Y] :
     (Module.finrank ℂ (X ⟶ V ⊗ Y) : ℤ) =
       2 * (if e (SimpleClasses.classOf X) = e (SimpleClasses.classOf Y) then 1 else 0) -
-        t.cartanMatrix (e (SimpleClasses.classOf X)) (e (SimpleClasses.classOf Y)) :=
-  h.1 X Y
+        t.cartanMatrix (e (SimpleClasses.classOf X)) (e (SimpleClasses.classOf Y)) := h.1 X Y
 
 /-- Object-level mark identity under a McKay labelling. -/
 theorem finrank_eq_marks_classOf (h : IsMcKayLabelling V t e) (X : FDRep ℂ G) [Simple X] :
-    (Module.finrank ℂ X : ℤ) = t.marks (e (SimpleClasses.classOf X)) :=
-  h.2.1 X
+    (Module.finrank ℂ X : ℤ) = t.marks (e (SimpleClasses.classOf X)) := h.2.1 X
 
 /-- Object-level affine-node normalization under a McKay labelling. -/
 theorem apply_classOf_of_trivial (h : IsMcKayLabelling V t e) (X : FDRep ℂ G) [Simple X]
-    (htriv : ∀ g : G, X.ρ g = 1) : e (SimpleClasses.classOf X) = t.affineNode :=
-  h.2.2 X htriv
+    (htriv : ∀ g : G, X.ρ g = 1) : e (SimpleClasses.classOf X) = t.affineNode := h.2.2 X htriv
 
 /-- Under a McKay labelling, `(V.mckayMatrix c₁ c₂ : ℤ) = 2 δ_{e c₁, e c₂} - C_{e c₁, e c₂}`. -/
 theorem mckayMatrix_apply (h : IsMcKayLabelling V t e) (c₁ c₂ : SimpleClasses (FDRep ℂ G)) :
@@ -116,8 +110,7 @@ theorem mckayMatrix_apply (h : IsMcKayLabelling V t e) (c₁ c₂ : SimpleClasse
 `2 • 1 - t.cartanMatrix`. -/
 theorem reindex_mckayMatrix (h : IsMcKayLabelling V t e) :
     Matrix.reindex e e (V.mckayMatrix.map (Nat.cast : ℕ → ℤ)) = 2 • 1 - t.cartanMatrix := by
-  ext i j
-  simp only [Matrix.reindex_apply, Matrix.submatrix_apply, Matrix.map_apply,
+  ext i j; simp only [Matrix.reindex_apply, Matrix.submatrix_apply, Matrix.map_apply,
     h.mckayMatrix_apply, Equiv.apply_symm_apply, Matrix.sub_apply, Matrix.smul_apply,
     Matrix.one_apply]
   split_ifs <;> ring
@@ -131,26 +124,27 @@ theorem finrank_eq_marks (h : IsMcKayLabelling V t e) (c : SimpleClasses (FDRep 
 /-- Under a McKay labelling, `SimpleClasses.trivial ℂ G` maps to `t.affineNode`. -/
 theorem apply_trivial (h : IsMcKayLabelling V t e) :
     e (SimpleClasses.trivial ℂ G) = t.affineNode := by
-  rw [SimpleClasses.trivial_def]
-  exact h.2.2 _ fun _ ↦ LinearMap.ext fun _ ↦ rfl
+  rw [← SimpleClasses.classOf_tensorUnit]; exact h.2.2 _ fun _ ↦ LinearMap.ext fun _ ↦ rfl
 
 /-- **Uniqueness of the affine Dynkin type in a McKay labelling.** Any two valid affine
 simply-laced diagrams admitting McKay labellings for the same representation `V` are equal. -/
-theorem eq_of_valid {t₁ t₂ : AffineDynkinType}
+theorem type_eq_of_valid {t₁ t₂ : AffineDynkinType}
     {e₁ : SimpleClasses (FDRep ℂ G) ≃ Fin t₁.nodes}
     {e₂ : SimpleClasses (FDRep ℂ G) ≃ Fin t₂.nodes} (ht₁ : t₁.Valid) (ht₂ : t₂.Valid)
-    (h₁ : IsMcKayLabelling V t₁ e₁) (h₂ : IsMcKayLabelling V t₂ e₂) :
-    t₁ = t₂ := by
+    (h₁ : IsMcKayLabelling V t₁ e₁) (h₂ : IsMcKayLabelling V t₂ e₂) : t₁ = t₂ := by
   let σ : Fin t₁.nodes ≃ Fin t₂.nodes := e₁.symm.trans e₂
-  have hC : t₂.cartanMatrix.submatrix σ σ = t₁.cartanMatrix := by
-    ext i j
-    have eq1 := h₁.mckayMatrix_apply (e₁.symm i) (e₁.symm j)
-    have eq2 := h₂.mckayMatrix_apply (e₁.symm i) (e₁.symm j)
-    simp only [Equiv.apply_symm_apply] at eq1
-    have hiff : (e₂ (e₁.symm i) = e₂ (e₁.symm j)) ↔ (i = j) := by
-      rw [e₂.injective.eq_iff, e₁.symm.injective.eq_iff]
-    simp only [Matrix.submatrix_apply, σ, Equiv.trans_apply, hiff] at eq2 ⊢
-    omega
+  have hsub := congrArg (fun M : Matrix (Fin t₂.nodes) (Fin t₂.nodes) ℤ ↦ M.submatrix σ σ)
+    h₂.reindex_mckayMatrix
+  have hlhs : (Matrix.reindex e₂ e₂ (V.mckayMatrix.map (Nat.cast : ℕ → ℤ))).submatrix σ σ =
+      2 • 1 - t₁.cartanMatrix := by
+    rw [Matrix.reindex_apply, Matrix.submatrix_submatrix]
+    have hcomp : e₂.symm ∘ σ = e₁.symm := funext fun i ↦ by simp [σ]
+    rw [hcomp, ← Matrix.reindex_apply, h₁.reindex_mckayMatrix]
+  have hrhs : (2 • 1 - t₂.cartanMatrix).submatrix σ σ = 2 • 1 - t₂.cartanMatrix.submatrix σ σ := by
+    simp only [Matrix.submatrix_sub, Matrix.submatrix_smul, Pi.sub_apply, Pi.smul_apply,
+      Matrix.submatrix_one_equiv]
+  have hC : t₂.cartanMatrix.submatrix σ σ = t₁.cartanMatrix :=
+    sub_right_inj.mp (hrhs.symm.trans (hsub.symm.trans hlhs))
   have hgraph : t₁.graph = t₂.graph.comap σ := by
     rw [AffineDynkinType.graph_eq_diagramGraph_cartanMatrix t₁,
       AffineDynkinType.graph_eq_diagramGraph_cartanMatrix t₂, ← hC,
@@ -170,8 +164,7 @@ theorem isMcKayLabelling_iff_mckayMatrix {G : Type u} [Group G] (V : FDRep ℂ G
         (∀ c : SimpleClasses (FDRep ℂ G), (c.finrank : ℤ) = t.marks (e c)) ∧
         e (SimpleClasses.trivial ℂ G) = t.affineNode := by
   refine ⟨fun h ↦ ⟨h.mckayMatrix_apply, h.finrank_eq_marks, h.apply_trivial⟩, ?_⟩
-  rintro ⟨hM, hδ, hAff⟩
-  refine ⟨fun X Y _ _ ↦ ?_, fun X _ ↦ ?_, fun X _ htriv ↦ ?_⟩
+  rintro ⟨hM, hδ, hAff⟩; refine ⟨fun X Y _ _ ↦ ?_, fun X _ ↦ ?_, fun X _ htriv ↦ ?_⟩
   · simpa [FDRep.mckayMatrix_classOf_classOf] using
       hM (SimpleClasses.classOf X) (SimpleClasses.classOf Y)
   · simpa [SimpleClasses.finrank_classOf] using hδ (SimpleClasses.classOf X)
@@ -246,7 +239,8 @@ theorem exists_isMcKayLabelling {G : Type u} [Group G] [Finite G] [Nontrivial G]
   obtain ⟨t, e, ht, hLab⟩ :=
     Matrix.exists_affineDynkinType_of_isSymm_of_diag_eq_zero_of_mulVec_eq_two_smul V.mckayMatrix
       (FDRep.isSymm_mckayMatrix_of_finrank_eq_two_of_det_eq_one hdim hdet)
-      (FDRep.mckayMatrix_apply_self_eq_zero hdim hfaithful hdet)
+      (FDRep.mckayMatrix_apply_self_eq_zero_of_finrank_eq_two_of_faithful_of_det_eq_one
+        hdim hfaithful hdet)
       (SimpleClasses.trivial ℂ G) (FDRep.reflTransGen_mckayMatrix_trivial V hfaithful)
       SimpleClasses.finrank SimpleClasses.finrank_pos SimpleClasses.finrank_trivial
       (hdim ▸ FDRep.mckayMatrix_mulVec_finrank V)

@@ -58,16 +58,13 @@ theorem marks_graph_iso_apply {t : AffineDynkinType} (σ : t.graph ≃g t.graph)
         Nat.dvd_one.mp (h1 ▸ univ.gcd_dvd (f := a) (mem_univ t.affineNode))
       have heq := congrFun (σ.eq_gcd_smul_marks_comp ht hg ha_sum) i
       simpa only [hgcd, Nat.cast_one, one_smul, Function.comp_apply, ha_coe] using heq.symm
-    · rw [isGraphical_iff_ne_A_one, not_not] at hg
-      subst hg
+    · rw [isGraphical_iff_ne_A_one, not_not] at hg; subst hg
       exact (marks_A_apply 1 (σ i)).trans (marks_A_apply 1 i).symm
   · cases t with
     | A n => exact (marks_A_apply n (σ i)).trans (marks_A_apply n i).symm
     | D n =>
-        rw [valid_D, not_le] at ht
-        have hn : n - 3 = 0 := by omega
-        rw [marks_D_apply, marks_D_apply, hn]
-        split_ifs <;> omega
+      rw [valid_D, not_le] at ht; have hn : n - 3 = 0 := by omega
+      rw [marks_D_apply, marks_D_apply, hn]; split_ifs <;> omega
     | E6 => exact (ht valid_E6).elim
     | E7 => exact (ht valid_E7).elim
     | E8 => exact (ht valid_E8).elim
@@ -75,11 +72,9 @@ theorem marks_graph_iso_apply {t : AffineDynkinType} (σ : t.graph ≃g t.graph)
 /-- Composing the marks with a graph automorphism leaves them unchanged. -/
 @[simp]
 theorem marks_comp_graph_iso {t : AffineDynkinType} (σ : t.graph ≃g t.graph) :
-    t.marks ∘ σ = t.marks :=
-  funext (marks_graph_iso_apply σ)
+    t.marks ∘ σ = t.marks := funext (marks_graph_iso_apply σ)
 
-private lemma dSwap_adj {n : ℕ} (hn : 4 ≤ n) {a b : Fin (D n).nodes}
-    (h : (D n).graph.Adj a b) :
+private lemma dSwap_adj {n : ℕ} (hn : 4 ≤ n) {a b : Fin (D n).nodes} (h : (D n).graph.Adj a b) :
     (D n).graph.Adj (Equiv.swap (0 : Fin (D n).nodes) ⟨n - 1, by rw [nodes_D]; omega⟩ a)
       (Equiv.swap (0 : Fin (D n).nodes) ⟨n - 1, by rw [nodes_D]; omega⟩ b) := by
   have ha : (a : ℕ) < n + 1 := by simpa [nodes_D] using a.isLt
@@ -99,34 +94,51 @@ private lemma dSwap_adj {n : ℕ} (hn : 4 ≤ n) {a b : Fin (D n).nodes}
 private def dSwapLeft {n : ℕ} (hn : 4 ≤ n) : (D n).graph ≃g (D n).graph where
   toEquiv := Equiv.swap (0 : Fin (D n).nodes) ⟨n - 1, by rw [nodes_D]; omega⟩
   map_rel_iff' := ⟨fun h ↦ by
-    have h' := dSwap_adj hn h; rwa [Equiv.swap_apply_self, Equiv.swap_apply_self] at h',
-    dSwap_adj hn⟩
-
-private def dRevVal (n k : ℕ) : ℕ :=
-  if k ≤ n - 2 then n - 2 - k else if k = n - 1 then n else n - 1
-
-private lemma dRevVal_lt {n k : ℕ} (hn : 4 ≤ n) (hk : k < (D n).nodes) :
-    dRevVal n k < (D n).nodes := by
-  rw [nodes_D] at hk ⊢; unfold dRevVal; split_ifs <;> omega
-
-private lemma dRevVal_involutive {n k : ℕ} (hn : 4 ≤ n) (hk : k < (D n).nodes) :
-    dRevVal n (dRevVal n k) = k := by
-  rw [nodes_D] at hk; unfold dRevVal; split_ifs <;> omega
-
-private lemma dRevFn_involutive {n : ℕ} (hn : 4 ≤ n) :
-    Function.Involutive (fun k : Fin (D n).nodes ↦ ⟨dRevVal n k, dRevVal_lt hn k.isLt⟩) :=
-  fun k ↦ Fin.ext (dRevVal_involutive hn k.isLt)
+    have h' := dSwap_adj hn h
+    rwa [Equiv.swap_apply_self, Equiv.swap_apply_self] at h', dSwap_adj hn⟩
 
 private def dRevEquiv {n : ℕ} (hn : 4 ≤ n) : Equiv.Perm (Fin (D n).nodes) :=
-  (dRevFn_involutive hn).toPerm
+  Equiv.permCongr
+    (finSumFinEquiv.trans (finCongr (by rw [nodes_D]; omega : (n - 1) + 2 = (D n).nodes)))
+    (Equiv.sumCongr Fin.revPerm (Equiv.swap (0 : Fin 2) 1))
 
 private lemma coe_dRevEquiv {n : ℕ} (hn : 4 ≤ n) (k : Fin (D n).nodes) :
-    ((dRevEquiv hn k : Fin (D n).nodes) : ℕ) = dRevVal n k :=
-  congrArg Fin.val (congrFun (dRevFn_involutive hn).coe_toPerm k)
+    ((dRevEquiv hn k : Fin (D n).nodes) : ℕ) =
+      if (k : ℕ) ≤ n - 2 then n - 2 - k else if (k : ℕ) = n - 1 then n else n - 1 := by
+  let e : Fin (n - 1) ⊕ Fin 2 ≃ Fin (D n).nodes :=
+    finSumFinEquiv.trans (finCongr (by rw [nodes_D]; omega : (n - 1) + 2 = (D n).nodes))
+  change ((e (Equiv.sumCongr Fin.revPerm (Equiv.swap (0 : Fin 2) 1) (e.symm k)) :
+    Fin (D n).nodes) : ℕ) = _
+  cases h : e.symm k with
+  | inl a =>
+    have hke : k = e (Sum.inl a) := (Equiv.symm_apply_eq e).mp h
+    have h1 : ((e (Sum.inl a.rev) : Fin (D n).nodes) : ℕ) = (a.rev : ℕ) := rfl
+    have h2 : ((e (Sum.inl a) : Fin (D n).nodes) : ℕ) = (a : ℕ) := rfl
+    rw [Equiv.sumCongr_apply, Sum.map_inl, Fin.revPerm_apply, hke, h1, h2, Fin.val_rev]
+    split_ifs <;> omega
+  | inr b =>
+    have hke : k = e (Sum.inr b) := (Equiv.symm_apply_eq e).mp h
+    rw [Equiv.sumCongr_apply, Sum.map_inr, hke]
+    rcases (by fin_cases b <;> simp : b = 0 ∨ b = 1) with rfl | rfl
+    · have h1 :
+          ((e (Sum.inr (Equiv.swap (0 : Fin 2) 1 0)) : Fin (D n).nodes) : ℕ) = n - 1 + 1 := rfl
+      have h2 : ((e (Sum.inr 0) : Fin (D n).nodes) : ℕ) = n - 1 + 0 := rfl
+      rw [h1, h2]; split_ifs <;> omega
+    · have h1 :
+          ((e (Sum.inr (Equiv.swap (0 : Fin 2) 1 1)) : Fin (D n).nodes) : ℕ) = n - 1 + 0 := rfl
+      have h2 : ((e (Sum.inr 1) : Fin (D n).nodes) : ℕ) = n - 1 + 1 := rfl
+      rw [h1, h2]; split_ifs <;> omega
 
 private lemma dRevEquiv_self {n : ℕ} (hn : 4 ≤ n) (k : Fin (D n).nodes) :
-    dRevEquiv hn (dRevEquiv hn k) = k :=
-  (dRevFn_involutive hn).toPerm_involutive k
+    dRevEquiv hn (dRevEquiv hn k) = k := by
+  let e : Fin (n - 1) ⊕ Fin 2 ≃ Fin (D n).nodes :=
+    finSumFinEquiv.trans (finCongr (by rw [nodes_D]; omega : (n - 1) + 2 = (D n).nodes))
+  change e (Equiv.sumCongr Fin.revPerm (Equiv.swap (0 : Fin 2) 1)
+    (e.symm (e (Equiv.sumCongr Fin.revPerm (Equiv.swap (0 : Fin 2) 1) (e.symm k))))) = k
+  rw [Equiv.symm_apply_apply]
+  cases h : e.symm k with
+  | inl a => simp [Equiv.sumCongr_apply, (Equiv.symm_apply_eq e).mp h]
+  | inr b => fin_cases b <;> simp [Equiv.sumCongr_apply, (Equiv.symm_apply_eq e).mp h]
 
 private lemma dRevEquiv_adj {n : ℕ} (hn : 4 ≤ n) {a b : Fin (D n).nodes}
     (h : (D n).graph.Adj a b) : (D n).graph.Adj (dRevEquiv hn a) (dRevEquiv hn b) := by
@@ -134,17 +146,13 @@ private lemma dRevEquiv_adj {n : ℕ} (hn : 4 ≤ n) {a b : Fin (D n).nodes}
   have hb : (b : ℕ) < n + 1 := by simpa [nodes_D] using b.isLt
   have hadj_D (x y : Fin (D n).nodes) := graph_D_adj hn (i := x) (j := y)
   rw [hadj_D] at h ⊢; rw [coe_dRevEquiv, coe_dRevEquiv]
-  rcases h with h | h | h | h | h | h <;> (dsimp only [dRevVal]; split_ifs <;> omega)
+  rcases h with h | h | h | h | h | h <;> (split_ifs <;> omega)
 
 /-- Reversing the spine `0 - 1 - ⋯ - (n - 2)` of affine `Dₙ` while exchanging `n - 1` and `n`. -/
 private def dReverse {n : ℕ} (hn : 4 ≤ n) : (D n).graph ≃g (D n).graph where
   toEquiv := dRevEquiv hn
   map_rel_iff' := ⟨fun h ↦ by
     have h' := dRevEquiv_adj hn h; rwa [dRevEquiv_self, dRevEquiv_self] at h', dRevEquiv_adj hn⟩
-
-private lemma coe_dReverse {n : ℕ} (hn : 4 ≤ n) (k : Fin (D n).nodes) :
-    ((dReverse hn k : Fin (D n).nodes) : ℕ) = dRevVal n k :=
-  coe_dRevEquiv hn k
 
 private def e6SwapArm4 : E6.graph ≃g E6.graph where
   toEquiv := Equiv.swap (1 : Fin E6.nodes) 3 * Equiv.swap 2 4
@@ -165,41 +173,38 @@ theorem exists_graph_iso_apply_eq_affineNode {t : AffineDynkinType} (ht : t.Vali
     ∃ σ : t.graph ≃g t.graph, σ i = t.affineNode := by
   cases t with
   | A n =>
-      refine ⟨⟨(TauCeti.cycleGraphAddRightIso (-i)).toEquiv, fun {u v} ↦ ?_⟩, ?_⟩
-      · rw [graph_A]; exact (TauCeti.cycleGraphAddRightIso (-i)).map_rel_iff
-      · rw [affineNode_A]
-        exact (TauCeti.cycleGraphAddRightIso_apply (-i) i).trans (add_neg_cancel i)
+    refine ⟨⟨(TauCeti.cycleGraphAddRightIso (-i)).toEquiv, fun {u v} ↦ ?_⟩, ?_⟩
+    · rw [graph_A]; exact (TauCeti.cycleGraphAddRightIso (-i)).map_rel_iff
+    · rw [affineNode_A]
+      exact (TauCeti.cycleGraphAddRightIso_apply (-i) i).trans (add_neg_cancel i)
   | D n =>
-      rw [valid_D] at ht; rw [marks_D_apply] at hi; rw [affineNode_D]
-      have hi_lt : (i : ℕ) < n + 1 := by simpa [nodes_D] using i.isLt
-      have hleaf : (i : ℕ) = 0 ∨ (i : ℕ) = n - 2 ∨ (i : ℕ) = n - 1 ∨ (i : ℕ) = n := by
-        split_ifs at hi <;> omega
-      rcases hleaf with h0 | hn2 | hn1 | hn
-      · exact ⟨SimpleGraph.Iso.refl, Fin.ext (h0.trans (Fin.val_zero _).symm)⟩
-      · refine ⟨dReverse ht, Fin.ext ?_⟩
-        rw [coe_dReverse, Fin.val_zero]; dsimp [dRevVal]; split_ifs <;> omega
-      · refine ⟨dSwapLeft ht, ?_⟩
-        rw [show i = ⟨n - 1, by rw [nodes_D]; omega⟩ from Fin.ext hn1]
-        exact Equiv.swap_apply_right _ _
-      · have hrev : dReverse ht i = ⟨n - 1, by rw [nodes_D]; omega⟩ :=
-          Fin.ext (by rw [coe_dReverse]; dsimp [dRevVal]; split_ifs <;> omega)
-        refine ⟨(dReverse ht).trans (dSwapLeft ht), ?_⟩
-        rw [RelIso.trans_apply, hrev]; exact Equiv.swap_apply_right _ _
+    rw [valid_D] at ht; rw [marks_D_apply] at hi; rw [affineNode_D]
+    have hi_lt : (i : ℕ) < n + 1 := by simpa [nodes_D] using i.isLt
+    have hleaf : (i : ℕ) = 0 ∨ (i : ℕ) = n - 2 ∨ (i : ℕ) = n - 1 ∨ (i : ℕ) = n := by
+      split_ifs at hi <;> omega
+    rcases hleaf with h0 | hn2 | hn1 | hn
+    · exact ⟨SimpleGraph.Iso.refl, Fin.ext (h0.trans (Fin.val_zero _).symm)⟩
+    · refine ⟨dReverse ht, Fin.ext ?_⟩
+      rw [Fin.val_zero]; change ((dRevEquiv ht i : Fin (D n).nodes) : ℕ) = 0
+      rw [coe_dRevEquiv]; split_ifs <;> omega
+    · refine ⟨dSwapLeft ht, ?_⟩
+      have hi_eq : i = ⟨n - 1, by rw [nodes_D]; omega⟩ := Fin.ext hn1
+      rw [hi_eq]; exact Equiv.swap_apply_right _ _
+    · have hrev : dReverse ht i = ⟨n - 1, by rw [nodes_D]; omega⟩ := by
+        refine Fin.ext ?_; change ((dRevEquiv ht i : Fin (D n).nodes) : ℕ) = n - 1
+        rw [coe_dRevEquiv]; split_ifs <;> omega
+      refine ⟨(dReverse ht).trans (dSwapLeft ht), ?_⟩
+      rw [RelIso.trans_apply, hrev]; exact Equiv.swap_apply_right _ _
   | E6 =>
-      rw [marks_E6] at hi; rw [affineNode_E6]
-      fin_cases i <;> simp at hi
-      · exact ⟨SimpleGraph.Iso.refl, rfl⟩
-      · exact ⟨e6SwapArm4, by decide⟩
-      · exact ⟨e6SwapArm6, by decide⟩
+    rw [marks_E6] at hi; rw [affineNode_E6]; fin_cases i <;> simp at hi
+    · exact ⟨SimpleGraph.Iso.refl, rfl⟩
+    · exact ⟨e6SwapArm4, by decide⟩
+    · exact ⟨e6SwapArm6, by decide⟩
   | E7 =>
-      rw [marks_E7] at hi; rw [affineNode_E7]
-      fin_cases i <;> simp at hi
-      · exact ⟨SimpleGraph.Iso.refl, rfl⟩
-      · exact ⟨e7SwapArms, by decide⟩
-  | E8 =>
-      rw [marks_E8] at hi; rw [affineNode_E8]
-      fin_cases i <;> simp at hi
-      exact ⟨SimpleGraph.Iso.refl, rfl⟩
+    rw [marks_E7] at hi; rw [affineNode_E7]; fin_cases i <;> simp at hi
+    · exact ⟨SimpleGraph.Iso.refl, rfl⟩
+    · exact ⟨e7SwapArms, by decide⟩
+  | E8 => rw [marks_E8] at hi; rw [affineNode_E8]; fin_cases i <;> simp at hi; exact ⟨.refl, rfl⟩
 
 /-- **Any two special nodes of a valid affine simply-laced diagram are related by a graph
 automorphism.** -/

@@ -17,54 +17,46 @@ public import TauCeti.RepresentationTheory.Simple.Basic
 public import TauCeti.RepresentationTheory.Tensor.Power
 import TauCeti.CategoryTheory.Action.Monoidal
 import TauCeti.LinearAlgebra.Matrix.Connected
-import TauCeti.RepresentationTheory.CharacterTable.IrreducibleClassification
 import TauCeti.RepresentationTheory.CharacterTable.TensorGeneration
 import TauCeti.RepresentationTheory.FDRep.Semisimple
 import TauCeti.RepresentationTheory.FDRep.TensorHomVanishing
 import TauCeti.RepresentationTheory.InvariantForm.Determinant
+import TauCeti.RepresentationTheory.Simple.FDRepClasses
 
 /-!
 # The McKay matrix and tensor-power multiplicities
 
-For an object `V` of `FDRep k G`, the **McKay matrix** `FDRep.mckayMatrix V` (`V.mckayMatrix`) is
-the matrix indexed by `TauCeti.SimpleClasses (FDRep k G)` whose `(c₁, c₂)` entry is
-`dim_k Hom_G(X, V ⊗ Y)` for representatives `c₁ = [X]` and `c₂ = [Y]`; under split semisimplicity
-(for instance, for a finite group `G` over an algebraically closed field `k` in which `|G|` is
-invertible), this is the multiplicity of `c₁` in `V ⊗ Y`. This file establishes its loop-freeness
-for a nontrivial finite group `G` on faithful two-dimensional representations of determinant `1`
-over an algebraically closed field of characteristic zero, its duality
-`(V.mckayMatrix)ᵀ = (ᘁV).mckayMatrix` and symmetry under self-duality, its identification with
-`(TauCeti.fusionMatrix k (SimpleClasses.classOf V))ᵀ` and with left multiplication by
-`SplitK0.of V` on `TauCeti.SplitK0 (FDRep k G)`, the column-sum identity and dimension eigenvector
-equations `M *ᵥ δ = (dim V) • δ` and `δ ᵥ* M = (dim V) • δ` (for finite groups over an
-algebraically closed field in which the group order `|G|` is invertible), the identification
-`(V.tensorPower n).mckayMatrix = V.mckayMatrix ^ n` with its entry formulas, and reachability to
-the trivial class for faithful complex representations.
+For `V : FDRep k G`, `FDRep.mckayMatrix V` (`V.mckayMatrix`) is the matrix on
+`TauCeti.SimpleClasses (FDRep k G)` with `(c₁, c₂)` entry `dim_k Hom_G(X, V ⊗ Y)` for `c₁ = [X]`
+and `c₂ = [Y]` (the multiplicity of `c₁` in `V ⊗ Y` under split semisimplicity: `k` alg. closed
+with `|G|` invertible). We establish loop-freeness (nontrivial finite `G`, faithful `2`-dim `V` of
+`det = 1`, `k` alg. closed of char `0`), duality `(V.mckayMatrix)ᵀ = (ᘁV).mckayMatrix` and symmetry
+when `|G|` is invertible in `k`, comparison with `(TauCeti.fusionMatrix k [V])ᵀ` (invertible `|G|`)
+and `Algebra.leftMulMatrix` on `SplitK0` (`k` alg. closed, nonzero `|G|`), the eigenvector
+equations `M *ᵥ δ = (dim V) • δ` and `δ ᵥ* M = (dim V) • δ`,
+`(V.tensorPower n).mckayMatrix = V.mckayMatrix ^ n` (under split semisimplicity), and reachability
+to the trivial class for finite `G` and faithful complex `V`.
 
 ## Main definitions and results
 
-* `FDRep.mckayMatrix`: the matrix `(c₁, c₂) ↦ dim_k Hom_G(X, V ⊗ Y)` on
-  `SimpleClasses (FDRep k G)`, with `FDRep.mckayMatrix_apply_trivial`, `FDRep.mckayMatrix_zero`,
-  `FDRep.mckayMatrix_biprod`, `FDRep.mckayMatrix_tensorUnit`, `FDRep.mckayMatrix_tensor`, and
-  `FDRep.mckayMatrix_res_apply`.
-* `FDRep.mckayMatrix_apply_self_eq_zero`: loop-freeness for faithful two-dimensional
-  representations of determinant `1` of a nontrivial finite group.
+* `FDRep.mckayMatrix`: `(c₁, c₂) ↦ c₁.finrankHom (V ⊗ c₂.repr)` with `mckayMatrix_apply`,
+  `mckayMatrix_apply_trivial`, `mckayMatrix_zero`, `mckayMatrix_biprod`, `mckayMatrix_tensorUnit`,
+  `mckayMatrix_tensor`, and `mckayMatrix_res_apply`.
+* `FDRep.mckayMatrix_apply_self_eq_zero_of_finrank_eq_two_of_faithful_of_det_eq_one`:
+  loop-freeness for faithful `2`-dim determinant-`1` representations of nontrivial finite groups
+  over an alg. closed field of char `0`.
 * `FDRep.mckayMatrix_transpose`, `FDRep.isSymm_mckayMatrix_of_equiv_dual`, and
-  `FDRep.isSymm_mckayMatrix_of_finrank_eq_two_of_det_eq_one`: transpose via `ᘁV` and symmetry.
-* `FDRep.mckayMatrix_eq_transpose_fusionMatrix`: `V.mckayMatrix` equals
-  `(fusionMatrix k (SimpleClasses.classOf V))ᵀ` for simple `V`.
-* `FDRep.mckayMatrix_map_natCast_eq_leftMulMatrix`: the integer-cast `V.mckayMatrix` equals
-  `Algebra.leftMulMatrix` by `SplitK0.of V` in `SplitK0.simpleBasis (FDRep k G)` for any `V`.
+  `FDRep.isSymm_mckayMatrix_of_finrank_eq_two_of_det_eq_one`: transpose and symmetry (`|G|`
+  invertible in `k`).
+* `FDRep.mckayMatrix_eq_transpose_fusionMatrix` and
+  `FDRep.mckayMatrix_map_natCast_eq_leftMulMatrix`: bridges to `fusionMatrix` (`|G|` invertible) and
+  `Algebra.leftMulMatrix` on `SplitK0` (`k` alg. closed, nonzero `|G|`).
 * `FDRep.sum_mckayMatrix_mul_finrank_left`, `FDRep.sum_mckayMatrix_mul_finrank`,
-  `FDRep.finrank_vecMul_mckayMatrix`, and `FDRep.mckayMatrix_mulVec_finrank`: column-sum identity
-  and dimension eigenvector equation `M *ᵥ δ = (dim V) • δ` (so `δ` is a null vector of
-  `(dim V) I - M`) for finite groups over an algebraically closed field in which the group order
-  `|G|` is invertible.
+  `FDRep.finrank_vecMul_mckayMatrix`, and `FDRep.mckayMatrix_mulVec_finrank`: eigenvector equations
+  (so `Nat.cast ∘ δ` is a null vector of `(dim V) I - M`, `k` alg. closed, `|G|` invertible).
 * `FDRep.mckayMatrix_tensorPower`, `FDRep.mckayMatrix_pow_apply_classOf`, and
-  `FDRep.mckayMatrix_pow_apply_trivial`: under split semisimplicity, powers of `V.mckayMatrix`
-  compute tensor-power multiplicities.
-* `FDRep.reflTransGen_mckayMatrix_trivial`: reachability to the trivial class for faithful
-  complex representations.
+  `FDRep.mckayMatrix_pow_apply_trivial`: tensor-power multiplicities under split semisimplicity.
+* `FDRep.reflTransGen_mckayMatrix_trivial`: reachability to `SimpleClasses.trivial ℂ G`.
 
 ## References
 
@@ -96,6 +88,10 @@ noncomputable def mckayMatrix [Monoid G] (V : FDRep k G) :
     Matrix (SimpleClasses (FDRep k G)) (SimpleClasses (FDRep k G)) ℕ :=
   fun c₁ c₂ ↦ c₁.finrankHom (V ⊗ c₂.repr)
 
+/-- Entry `(c₁, c₂)` of `mckayMatrix V` is `c₁.finrankHom (V ⊗ c₂.repr)`. -/
+theorem mckayMatrix_apply [Monoid G] (V : FDRep k G) (c₁ c₂ : SimpleClasses (FDRep k G)) :
+    mckayMatrix V c₁ c₂ = c₁.finrankHom (V ⊗ c₂.repr) := (rfl)
+
 @[simp]
 theorem mckayMatrix_apply_classOf [Monoid G] (V : FDRep k G) (c₁ : SimpleClasses (FDRep k G))
     (Y : FDRep k G) [Simple Y] :
@@ -119,8 +115,7 @@ theorem mckayMatrix_apply_trivial [Monoid G] (V : FDRep k G) (c : SimpleClasses 
 /-- Isomorphic objects in `FDRep k G` have the same McKay matrix. -/
 theorem mckayMatrix_congr [Monoid G] {V₁ V₂ : FDRep k G} (iso : V₁ ≅ V₂) :
     mckayMatrix V₁ = mckayMatrix V₂ := by
-  ext c₁ c₂
-  induction c₂ using SimpleClasses.ind with | h Y =>
+  ext c₁ c₂; induction c₂ using SimpleClasses.ind with | h Y =>
     rw [mckayMatrix_apply_classOf, mckayMatrix_apply_classOf]
     exact c₁.finrankHom_congr (whiskerRightIso iso Y)
 
@@ -146,34 +141,29 @@ open scoped ZeroObject in
 /-- **Zero law for the McKay matrix.** -/
 @[simp]
 theorem mckayMatrix_zero [Monoid G] : mckayMatrix (0 : FDRep k G) = 0 := by
-  ext c₁ c₂
-  induction c₂ using SimpleClasses.ind with | h Y =>
+  ext c₁ c₂; induction c₂ using SimpleClasses.ind with | h Y =>
     rw [mckayMatrix_apply_classOf, Matrix.zero_apply]
     have hzero : Limits.IsZero ((0 : FDRep k G) ⊗ Y) :=
-      (CategoryTheory.MonoidalCategory.tensorRight Y).map_isZero (Limits.isZero_zero (FDRep k G))
+      (MonoidalCategory.tensorRight Y).map_isZero (Limits.isZero_zero (FDRep k G))
     rw [c₁.finrankHom_congr hzero.isoZero, SimpleClasses.finrankHom_zero]
 
 /-- **Additivity on biproducts for the McKay matrix.** -/
 @[simp]
 theorem mckayMatrix_biprod [Monoid G] (V₁ V₂ : FDRep k G) :
     mckayMatrix (V₁ ⊞ V₂) = mckayMatrix V₁ + mckayMatrix V₂ := by
-  ext c₁ c₂
-  induction c₂ using SimpleClasses.ind with | h Y =>
+  ext c₁ c₂; induction c₂ using SimpleClasses.ind with | h Y =>
     let _ := Limits.preservesBinaryBiproducts_of_preservesBiproducts
-      (CategoryTheory.MonoidalCategory.tensorRight Y)
+      (MonoidalCategory.tensorRight Y)
     rw [mckayMatrix_apply_classOf, Matrix.add_apply, mckayMatrix_apply_classOf,
       mckayMatrix_apply_classOf]
-    exact (c₁.finrankHom_congr
-      ((CategoryTheory.MonoidalCategory.tensorRight Y).mapBiprod V₁ V₂)).trans
+    exact (c₁.finrankHom_congr ((MonoidalCategory.tensorRight Y).mapBiprod V₁ V₂)).trans
       (c₁.finrankHom_biprod (V₁ ⊗ Y) (V₂ ⊗ Y))
 
 /-- **Identity law for the McKay matrix** over an algebraically closed field. -/
 @[simp]
 theorem mckayMatrix_tensorUnit [IsAlgClosed k] [Monoid G]
-    [DecidableEq (SimpleClasses (FDRep k G))] :
-    mckayMatrix (𝟙_ (FDRep k G)) = 1 := by
-  ext c₁ c₂
-  induction c₂ using SimpleClasses.ind with | h Y =>
+    [DecidableEq (SimpleClasses (FDRep k G))] : mckayMatrix (𝟙_ (FDRep k G)) = 1 := by
+  ext c₁ c₂; induction c₂ using SimpleClasses.ind with | h Y =>
     rw [mckayMatrix_apply_classOf, c₁.finrankHom_congr (λ_ Y), c₁.finrankHom_simple Y,
       Matrix.one_apply]
 
@@ -182,8 +172,7 @@ McKay matrix of the categorical left dual `ᘁV`. -/
 @[simp]
 theorem mckayMatrix_transpose [Group G] [Invertible (Nat.card G : k)] (V : FDRep k G) :
     (mckayMatrix V).transpose = mckayMatrix (ᘁV : FDRep k G) := by
-  ext c₁ c₂
-  induction c₁ using SimpleClasses.ind with | h X =>
+  ext c₁ c₂; induction c₁ using SimpleClasses.ind with | h X =>
   induction c₂ using SimpleClasses.ind with | h Y =>
     rw [Matrix.transpose_apply, mckayMatrix_classOf_classOf, mckayMatrix_classOf_classOf]
     exact FDRep.finrank_hom_tensor_leftDual V Y X
@@ -194,8 +183,7 @@ for any simple object `V : FDRep k G`, `mckayMatrix V` equals the transpose of
 theorem mckayMatrix_eq_transpose_fusionMatrix [Group G] [Invertible (Nat.card G : k)]
     (V : FDRep k G) [Simple V] :
     mckayMatrix V = (fusionMatrix k (SimpleClasses.classOf V)).transpose := by
-  ext S T
-  simp only [Matrix.transpose_apply, fusionMatrix_apply, fusionCoeff_def]
+  ext S T; simp only [Matrix.transpose_apply, fusionMatrix_apply, fusionCoeff_def]
   rw [← SimpleClasses.classOf_repr S, ← SimpleClasses.classOf_repr T, mckayMatrix_classOf_classOf,
     SimpleClasses.classOf_repr S, SimpleClasses.classOf_repr T, FDRep.finrank_hom_comm]
   exact (Linear.homCongr k (whiskerRightIso (SimpleClasses.classOfReprIso V).symm T.repr)
@@ -210,8 +198,7 @@ theorem mckayMatrix_map_natCast_eq_leftMulMatrix [IsAlgClosed k] [Group G]
     [DecidableEq (SimpleClasses (FDRep k G))] (V : FDRep k G) :
     (mckayMatrix V).map (Nat.cast : ℕ → ℤ) =
       Algebra.leftMulMatrix (SplitK0.simpleBasis (FDRep k G)) (SplitK0.of V) := by
-  ext S T
-  simp only [Matrix.map_apply, mckayMatrix, Algebra.leftMulMatrix_eq_repr_mul]
+  ext S T; simp only [Matrix.map_apply, mckayMatrix_apply, Algebra.leftMulMatrix_eq_repr_mul]
   rw [← SimpleClasses.classOf_repr S, SimpleClasses.finrankHom_classOf,
     finrank_hom_simple_eq_simpleMultiplicities k S.repr (V ⊗ T.repr),
     SimpleClasses.classOf_repr S]
@@ -222,15 +209,13 @@ theorem mckayMatrix_map_natCast_eq_leftMulMatrix [IsAlgClosed k] [Group G]
 theorem isSymm_mckayMatrix_of_equiv_dual [Group G] [Invertible (Nat.card G : k)] {V : FDRep k G}
     (he : Nonempty (_root_.Representation.Equiv V.ρ (_root_.Representation.dual V.ρ))) :
     (mckayMatrix V).IsSymm := by
-  obtain ⟨e⟩ := he
-  rw [Matrix.IsSymm, mckayMatrix_transpose]
+  obtain ⟨e⟩ := he; rw [Matrix.IsSymm, mckayMatrix_transpose]
   exact mckayMatrix_congr (isoLeftDualOfEquivDual e).symm
 
 /-- **Symmetry of the McKay matrix** for a two-dimensional representation of determinant `1` when
 `|G|` is invertible in `k`. -/
 theorem isSymm_mckayMatrix_of_finrank_eq_two_of_det_eq_one [Group G] [Invertible (Nat.card G : k)]
-    {V : FDRep k G} (hdim : Module.finrank k V = 2)
-    (hdet : ∀ g : G, LinearMap.det (V.ρ g) = 1) :
+    {V : FDRep k G} (hdim : Module.finrank k V = 2) (hdet : ∀ g : G, LinearMap.det (V.ρ g) = 1) :
     (mckayMatrix V).IsSymm :=
   isSymm_mckayMatrix_of_equiv_dual
     (_root_.Representation.nonempty_equiv_dual_of_finrank_eq_two_of_det_eq_one V.ρ hdim hdet)
@@ -238,21 +223,22 @@ theorem isSymm_mckayMatrix_of_finrank_eq_two_of_det_eq_one [Group G] [Invertible
 /-- **Diagonal vanishing of the McKay matrix** for a faithful two-dimensional representation of
 determinant `1` of a nontrivial finite group over an algebraically closed field of characteristic
 zero. -/
-theorem mckayMatrix_apply_self_eq_zero [IsAlgClosed k] [CharZero k] [Group G] [Finite G]
-    [Nontrivial G] {V : FDRep k G} (hdim : Module.finrank k V = 2)
-    (hfaithful : Function.Injective V.ρ) (hdet : ∀ g : G, LinearMap.det (V.ρ g) = 1)
-    (c : SimpleClasses (FDRep k G)) :
+theorem mckayMatrix_apply_self_eq_zero_of_finrank_eq_two_of_faithful_of_det_eq_one [IsAlgClosed k]
+    [CharZero k] [Group G] [Finite G] [Nontrivial G] {V : FDRep k G}
+    (hdim : Module.finrank k V = 2) (hfaithful : Function.Injective V.ρ)
+    (hdet : ∀ g : G, LinearMap.det (V.ρ g) = 1) (c : SimpleClasses (FDRep k G)) :
     mckayMatrix V c c = 0 := by
   induction c using SimpleClasses.ind with | h X =>
     rw [mckayMatrix_classOf_classOf]
-    exact FDRep.finrank_hom_tensor_self_eq_zero V hdim hfaithful hdet X
+    exact FDRep.finrank_hom_tensor_self_eq_zero_of_finrank_eq_two_of_faithful_of_det_eq_one
+      V hdim hfaithful hdet X
 
 section Semisimple
 
 variable [IsAlgClosed k] [Group G] [Invertible (Nat.card G : k)]
 
-/-- For a finite group `G` over an algebraically closed field `k` in which the group order `|G|`
-is invertible, the column sum of `mckayMatrix V` against the irreducible dimensions is
+/-- For a group `G` over an algebraically closed field `k` in which `|G|` is invertible, the
+column sum of `mckayMatrix V` against the irreducible dimensions is
 `∑ c₁, mckayMatrix V c₁ c₂ * c₁.finrank = dim V * c₂.finrank`. -/
 theorem sum_mckayMatrix_mul_finrank_left [Fintype (SimpleClasses (FDRep k G))] (V : FDRep k G)
     (c₂ : SimpleClasses (FDRep k G)) :
@@ -267,13 +253,12 @@ theorem sum_mckayMatrix_mul_finrank_left [Fintype (SimpleClasses (FDRep k G))] (
 `Module.finrank k V`. -/
 theorem finrank_vecMul_mckayMatrix [Fintype (SimpleClasses (FDRep k G))] (V : FDRep k G) :
     SimpleClasses.finrank ᵥ* mckayMatrix V = Module.finrank k V • SimpleClasses.finrank := by
-  ext c₂
-  simpa [Matrix.vecMul, dotProduct, mul_comm, Pi.smul_apply, smul_eq_mul] using
+  ext c₂; simpa [Matrix.vecMul, dotProduct, mul_comm, Pi.smul_apply, smul_eq_mul] using
     sum_mckayMatrix_mul_finrank_left V c₂
 
-/-- **Dimension eigenvector equation `M δ = (dim V) δ`** (equivalently, `δ` is a null vector
-of `(dim V) I - M`). For a finite group `G` over an algebraically closed field `k` in which the
-group order `|G|` is invertible, every `V : FDRep k G` satisfies
+/-- **Dimension eigenvector equation `M *ᵥ δ = (dim V) • δ`** (equivalently, the integer cast
+`Nat.cast ∘ δ` is a null vector of `(dim V) • 1 - M.map Nat.cast`). Over an algebraically closed
+field `k` in which `|G|` is invertible,
 `∑ c₂, mckayMatrix V c₁ c₂ * c₂.finrank = dim V * c₁.finrank`. -/
 theorem sum_mckayMatrix_mul_finrank [Fintype (SimpleClasses (FDRep k G))] (V : FDRep k G)
     (c₁ : SimpleClasses (FDRep k G)) :
@@ -282,15 +267,14 @@ theorem sum_mckayMatrix_mul_finrank [Fintype (SimpleClasses (FDRep k G))] (V : F
   simp_rw [← Matrix.transpose_apply (mckayMatrix V) _ c₁, mckayMatrix_transpose]
   rw [sum_mckayMatrix_mul_finrank_left (ᘁV : FDRep k G) c₁, FDRep.finrank_leftDual]
 
-/-- **Dimension eigenvector equation `M *ᵥ δ = (dim V) • δ`** on the vector
-`SimpleClasses.finrank`. -/
+/-- **Dimension eigenvector equation `M *ᵥ δ = (dim V) • δ`** on `SimpleClasses.finrank`. -/
 theorem mckayMatrix_mulVec_finrank [Fintype (SimpleClasses (FDRep k G))] (V : FDRep k G) :
     mckayMatrix V *ᵥ SimpleClasses.finrank = Module.finrank k V • SimpleClasses.finrank := by
-  ext c₁
-  simpa [Matrix.mulVec, dotProduct, Pi.smul_apply, smul_eq_mul] using
+  ext c₁; simpa [Matrix.mulVec, dotProduct, Pi.smul_apply, smul_eq_mul] using
     sum_mckayMatrix_mul_finrank V c₁
 
-/-- **Multiplicativity on tensor products for the McKay matrix.** -/
+/-- **Multiplicativity on tensor products for the McKay matrix** over an algebraically closed field
+`k` in which `|G|` is invertible. -/
 @[simp]
 theorem mckayMatrix_tensor [Fintype (SimpleClasses (FDRep k G))] (V W : FDRep k G) :
     mckayMatrix (V ⊗ W) = mckayMatrix V * mckayMatrix W := by
@@ -302,7 +286,8 @@ theorem mckayMatrix_tensor [Fintype (SimpleClasses (FDRep k G))] (V W : FDRep k 
     mckayMatrix_map_natCast_eq_leftMulMatrix, mckayMatrix_map_natCast_eq_leftMulMatrix,
     mckayMatrix_map_natCast_eq_leftMulMatrix, ← map_mul, SplitK0.of_mul_of]
 
-/-- **The McKay matrix of a tensor power is the corresponding power of the McKay matrix.** -/
+/-- **The McKay matrix of a tensor power is the corresponding power of the McKay matrix** over an
+algebraically closed field `k` in which `|G|` is invertible. -/
 @[simp]
 theorem mckayMatrix_tensorPower [Fintype (SimpleClasses (FDRep k G))]
     [DecidableEq (SimpleClasses (FDRep k G))] (V : FDRep k G) (n : ℕ) :
@@ -317,8 +302,7 @@ multiplicities.** -/
 theorem mckayMatrix_pow_apply_classOf [Fintype (SimpleClasses (FDRep k G))]
     [DecidableEq (SimpleClasses (FDRep k G))] (V : FDRep k G) (n : ℕ)
     (c₁ : SimpleClasses (FDRep k G)) (Y : FDRep k G) [Simple Y] :
-    (mckayMatrix V ^ n) c₁ (SimpleClasses.classOf Y) =
-      c₁.finrankHom (V.tensorPower n ⊗ Y) := by
+    (mckayMatrix V ^ n) c₁ (SimpleClasses.classOf Y) = c₁.finrankHom (V.tensorPower n ⊗ Y) := by
   rw [← mckayMatrix_tensorPower, mckayMatrix_apply_classOf]
 
 /-- **Under split semisimplicity, entries at the trivial column of `mckayMatrix V ^ n` count
@@ -340,8 +324,7 @@ theorem reflTransGen_mckayMatrix_trivial {G : Type u} [Group G] [Finite G] (V : 
     Relation.ReflTransGen (fun x y ↦ x ≠ y ∧ 0 < mckayMatrix V x y)
       c (SimpleClasses.trivial ℂ G) := by
   classical
-  have : Invertible (Nat.card G : ℂ) :=
-    invertibleOfNonzero (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
+  have : Invertible (Nat.card G : ℂ) := invertibleOfNonzero (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
   let _ := Fintype.ofFinite (SimpleClasses (FDRep ℂ G))
   obtain ⟨n, -, hn⟩ : ∃ n < V.characterValueCount, 0 < c.finrankHom (V.tensorPower n) := by
     induction c using SimpleClasses.ind with | h X =>

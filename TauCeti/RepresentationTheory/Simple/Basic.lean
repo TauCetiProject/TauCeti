@@ -219,8 +219,7 @@ applying `SimpleClasses.equiv (Action.resEquiv (FGModuleCat.{u} k) φ.symm)`. -/
 theorem equiv_actionResEquiv_symm_apply (φ : G₁ ≃* G₂) (S : SimpleClasses (FDRep k G₁)) :
     (equiv (Action.resEquiv (FGModuleCat.{u} k) φ)).symm S =
       equiv (Action.resEquiv (FGModuleCat.{u} k) φ.symm) S := by
-  induction S using SimpleClasses.ind with
-  | h Y =>
+  induction S using SimpleClasses.ind with | h Y =>
     apply (equiv (Action.resEquiv (FGModuleCat.{u} k) φ)).injective
     simp only [Equiv.apply_symm_apply, equiv_apply_classOf]
     have : Simple ((Action.resEquiv (FGModuleCat.{u} k) φ.symm).functor.obj Y) :=
@@ -246,10 +245,8 @@ theorem equiv_actionResEquiv_refl :
     equiv (Action.resEquiv (FGModuleCat.{u} k) (MulEquiv.refl G₁)) =
       Equiv.refl (SimpleClasses (FDRep k G₁)) := by
   refine Equiv.ext fun S ↦ ?_
-  induction S using SimpleClasses.ind with
-  | h X =>
-    simp only [equiv_apply_classOf, Equiv.refl_apply]
-    rw [classOf_eq_iff_nonempty_iso]
+  induction S using SimpleClasses.ind with | h X =>
+    simp only [equiv_apply_classOf, Equiv.refl_apply]; rw [classOf_eq_iff_nonempty_iso]
     refine ⟨eqToIso ?_⟩
     rw [Action.resEquiv_functor, MulEquiv.toMonoidHom_refl, MonoidHom.actionRes_id, Functor.id_obj]
 
@@ -260,10 +257,8 @@ theorem equiv_actionResEquiv_trans {G₃ : Type*} [Monoid G₃] (φ : G₁ ≃* 
       (equiv (Action.resEquiv (FGModuleCat.{u} k) ψ)).trans
         (equiv (Action.resEquiv (FGModuleCat.{u} k) φ)) := by
   refine Equiv.ext fun S ↦ ?_
-  induction S using SimpleClasses.ind with
-  | h X =>
-    simp only [equiv_apply_classOf, Equiv.trans_apply]
-    rw [classOf_eq_iff_nonempty_iso]
+  induction S using SimpleClasses.ind with | h X =>
+    simp only [equiv_apply_classOf, Equiv.trans_apply]; rw [classOf_eq_iff_nonempty_iso]
     refine ⟨eqToIso ?_⟩
     simp only [Action.resEquiv_functor, MulEquiv.toMonoidHom_trans, MonoidHom.actionRes_comp,
       Functor.comp_obj]
@@ -279,9 +274,12 @@ section Field
 variable {k : Type u} {G : Type v} [Field k] [Monoid G]
 
 /-- The vector-space dimension of a simple isomorphism class in `FDRep k G`. -/
-noncomputable def finrank (S : SimpleClasses (FDRep k G)) : ℕ :=
-  Module.finrank k S.repr
+noncomputable def finrank (S : SimpleClasses (FDRep k G)) : ℕ := Module.finrank k S.repr
 
+/-- Unfolding lemma for `SimpleClasses.finrank` at the chosen representative `S.repr`. -/
+theorem finrank_def (S : SimpleClasses (FDRep k G)) : S.finrank = Module.finrank k S.repr := (rfl)
+
+/-- The dimension of `SimpleClasses.classOf X` equals `Module.finrank k X`. -/
 @[simp]
 theorem finrank_classOf (X : FDRep k G) [Simple X] :
     (classOf X).finrank = Module.finrank k X :=
@@ -296,21 +294,19 @@ open MonoidalCategory
 variable (k G)
 
 /-- The isomorphism class of the one-dimensional trivial representation in `FDRep k G`. -/
-noncomputable def trivial : SimpleClasses (FDRep k G) :=
-  classOf (𝟙_ (FDRep k G))
+noncomputable def trivial : SimpleClasses (FDRep k G) := classOf (𝟙_ (FDRep k G))
 
 end
 
 open MonoidalCategory in
-theorem trivial_def : trivial k G = classOf (𝟙_ (FDRep k G)) := (rfl)
-
-open MonoidalCategory in
+/-- The simple class of the tensor unit `𝟙_ (FDRep k G)` is `SimpleClasses.trivial k G`. -/
 @[simp]
 theorem classOf_tensorUnit : classOf (𝟙_ (FDRep k G)) = trivial k G := (rfl)
 
+/-- The trivial simple class has dimension `1`. -/
 @[simp]
 theorem finrank_trivial : (trivial k G).finrank = 1 := by
-  rw [trivial_def, finrank_classOf, ← FDRep.of_trivial k G, FDRep.finrank_of, Module.finrank_self]
+  rw [← classOf_tensorUnit, finrank_classOf, FDRep.finrank_tensorUnit]
 
 /-- **Characterization of the trivial class.** Over any field `k` and monoid `G`, a simple object
 `X : FDRep k G` represents `SimpleClasses.trivial k G` if and only if every `g : G` acts as `1` on
@@ -319,8 +315,8 @@ theorem finrank_trivial : (trivial k G).finrank = 1 := by
 -- directly via `LinearMap.toSpanSingleton` and Schur's lemma rather than `ofLinearCharacter 1`.
 theorem classOf_eq_trivial_iff (X : FDRep k G) [Simple X] :
     classOf X = trivial k G ↔ ∀ g : G, X.ρ g = 1 := by
-  rw [trivial_def, classOf_eq_iff_nonempty_iso, ← FDRep.of_trivial k G, nonempty_fdRepIso_iff,
-    FDRep.of_ρ']
+  rw [← classOf_tensorUnit, classOf_eq_iff_nonempty_iso, ← FDRep.of_trivial k G,
+    nonempty_fdRepIso_iff, FDRep.of_ρ']
   refine ⟨fun ⟨e⟩ g ↦ LinearMap.ext fun x ↦ e.injective
     (by simpa using LinearMap.congr_fun (e.isIntertwining' g) x), fun h ↦ ?_⟩
   let := FDRep.isIrreducible_of_simple X
@@ -340,6 +336,11 @@ algebraically closed field in which `|G|` is invertible), this is the multiplici
 noncomputable def finrankHom (S : SimpleClasses (FDRep k G)) (W : FDRep k G) : ℕ :=
   Module.finrank k (S.repr ⟶ W)
 
+/-- Unfolding lemma for `SimpleClasses.finrankHom` at the chosen representative `S.repr`. -/
+theorem finrankHom_def (S : SimpleClasses (FDRep k G)) (W : FDRep k G) :
+    S.finrankHom W = Module.finrank k (S.repr ⟶ W) := (rfl)
+
+/-- The Hom-dimension from `SimpleClasses.classOf X` into `W` is `Module.finrank k (X ⟶ W)`. -/
 @[simp]
 theorem finrankHom_classOf (X : FDRep k G) [Simple X] (W : FDRep k G) :
     (classOf X).finrankHom W = Module.finrank k (X ⟶ W) :=
@@ -347,18 +348,18 @@ theorem finrankHom_classOf (X : FDRep k G) [Simple X] (W : FDRep k G) :
 
 /-- `SimpleClasses.finrankHom` is invariant under isomorphism in the target object. -/
 theorem finrankHom_congr (S : SimpleClasses (FDRep k G)) {W₁ W₂ : FDRep k G} (iso : W₁ ≅ W₂) :
-    S.finrankHom W₁ = S.finrankHom W₂ :=
-  (Linear.homCongr k (Iso.refl S.repr) iso).finrank_eq
+    S.finrankHom W₁ = S.finrankHom W₂ := (Linear.homCongr k (Iso.refl S.repr) iso).finrank_eq
 
 open scoped ZeroObject in
+/-- Over any field (without semisimplicity), `S.finrankHom 0 = 0`. -/
 @[simp]
-theorem finrankHom_zero (S : SimpleClasses (FDRep k G)) :
-    S.finrankHom (0 : FDRep k G) = 0 := by
+theorem finrankHom_zero (S : SimpleClasses (FDRep k G)) : S.finrankHom (0 : FDRep k G) = 0 := by
   have : Subsingleton (S.repr ⟶ (0 : FDRep k G)) :=
     ⟨fun f g ↦ (Limits.isZero_zero (FDRep k G)).eq_of_tgt f g⟩
   exact Module.finrank_zero_of_subsingleton
 
 open Limits in
+/-- Over any field (without semisimplicity), `S.finrankHom` is additive on binary biproducts. -/
 @[simp]
 theorem finrankHom_biprod (S : SimpleClasses (FDRep k G)) (W₁ W₂ : FDRep k G) :
     S.finrankHom (W₁ ⊞ W₂) = S.finrankHom W₁ + S.finrankHom W₂ :=
@@ -369,7 +370,7 @@ theorem finrankHom_biprod (S : SimpleClasses (FDRep k G)) (W₁ W₂ : FDRep k G
 theorem finrankHom_simple [IsAlgClosed k] [DecidableEq (SimpleClasses (FDRep k G))]
     (S : SimpleClasses (FDRep k G)) (Y : FDRep k G) [Simple Y] :
     S.finrankHom Y = if S = classOf Y then 1 else 0 := by
-  rw [finrankHom, FDRep.finrank_hom_simple_simple S.repr Y]
+  rw [finrankHom_def, FDRep.finrank_hom_simple_simple S.repr Y]
   exact ite_congr (propext ((eq_iff_nonempty_iso S (classOf Y)).trans
     ⟨fun ⟨e⟩ ↦ ⟨e.trans (classOfReprIso Y)⟩,
      fun ⟨e⟩ ↦ ⟨e.trans (classOfReprIso Y).symm⟩⟩).symm) (fun _ ↦ rfl) (fun _ ↦ rfl)
@@ -384,8 +385,7 @@ variable {k : Type u} {G₁ : Type v} {G₂ : Type w} [Field k] [Monoid G₁] [M
 @[simp]
 theorem finrank_equiv_actionResEquiv (φ : G₁ ≃* G₂) (S : SimpleClasses (FDRep k G₂)) :
     (equiv (Action.resEquiv (FGModuleCat.{u} k) φ) S).finrank = S.finrank := by
-  induction S using SimpleClasses.ind with
-  | h X =>
+  induction S using SimpleClasses.ind with | h X =>
     simp only [equiv_apply_classOf, finrank_classOf]
     exact congrArg (fun M : FGModuleCat.{u} k ↦ Module.finrank k M)
       (Action.res_obj_V (FGModuleCat.{u} k) (φ : G₁ →* G₂) X)
@@ -403,10 +403,8 @@ theorem equiv_actionResEquiv_trivial (φ : G₁ ≃* G₂) :
 theorem finrankHom_equiv_actionResEquiv (φ : G₁ ≃* G₂) (S : SimpleClasses (FDRep k G₂))
     (W : FDRep k G₂) :
     (equiv (Action.resEquiv (FGModuleCat.{u} k) φ) S).finrankHom
-        ((Action.res (FGModuleCat.{u} k) (φ : G₁ →* G₂)).obj W) =
-      S.finrankHom W := by
-  induction S using SimpleClasses.ind with
-  | h X =>
+        ((Action.res (FGModuleCat.{u} k) (φ : G₁ →* G₂)).obj W) = S.finrankHom W := by
+  induction S using SimpleClasses.ind with | h X =>
     simp only [equiv_apply_classOf, finrankHom_classOf]
     exact MonoidHom.finrank_hom_actionRes_of_surjective (φ : G₁ →* G₂) φ.surjective X W
 

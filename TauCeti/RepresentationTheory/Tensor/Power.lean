@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.PiTensorProduct.Map
 public import TauCeti.LinearAlgebra.TensorPower.Basic
 public import TauCeti.RepresentationTheory.FDRep.Basic
 public import TauCeti.RepresentationTheory.Tensor.Pi.Basic
+import TauCeti.LinearAlgebra.PiTensorProduct.Basis.Basic
 
 /-!
 # Tensor powers of representations
@@ -63,28 +64,24 @@ noncomputable def tensorPower (ρ : Representation R G M) (d : ℕ) :
 /-- The tensor-power action applies the original action in every tensor factor. -/
 @[simp]
 theorem tensorPower_apply (ρ : Representation R G M) (d : ℕ) (g : G) :
-    ρ.tensorPower d g = PiTensorProduct.map fun _ : Fin d => ρ g :=
-  piTensorProduct_apply _ g
+    ρ.tensorPower d g = PiTensorProduct.map fun _ : Fin d => ρ g := piTensorProduct_apply _ g
 
 /-- The action on the zero-fold tensor power is the identity.
 
 This is intentionally not a simp lemma: `tensorPower_apply` followed by
 `TauCeti.PiTensorProduct.map_of_isEmpty` already performs this simplification. -/
 theorem tensorPower_zero_apply (ρ : Representation R G M) (g : G) :
-    ρ.tensorPower 0 g = LinearMap.id := by
-  simp
+    ρ.tensorPower 0 g = LinearMap.id := by simp
 
 /-- A representation is equivalent to its `1`-fold tensor power via
 `(TauCeti.TensorPower.oneEquiv R M).symm`. -/
-noncomputable def oneEquivTensorPower (ρ : Representation R G M) :
-    ρ.Equiv (ρ.tensorPower 1) :=
+noncomputable def oneEquivTensorPower (ρ : Representation R G M) : ρ.Equiv (ρ.tensorPower 1) :=
   .mk (TauCeti.TensorPower.oneEquiv R M).symm fun g => by
     simpa only [tensorPower_apply] using TauCeti.TensorPower.oneEquiv_symm_comp (ρ g)
 
 @[simp]
 theorem toLinearEquiv_oneEquivTensorPower (ρ : Representation R G M) :
-    ρ.oneEquivTensorPower.toLinearEquiv = (TauCeti.TensorPower.oneEquiv R M).symm :=
-  (rfl)
+    ρ.oneEquivTensorPower.toLinearEquiv = (TauCeti.TensorPower.oneEquiv R M).symm := (rfl)
 
 /-- Splitting the factors gives an equivalence from the tensor product of two tensor-power
 representations to the tensor power indexed by their sum. -/
@@ -96,8 +93,7 @@ noncomputable def tensorPowerAddEquiv (ρ : Representation R G M) (d e : ℕ) :
 
 @[simp]
 theorem toLinearEquiv_tensorPowerAddEquiv (ρ : Representation R G M) (d e : ℕ) :
-    (ρ.tensorPowerAddEquiv d e).toLinearEquiv = TensorPower.mulEquiv :=
-  (rfl)
+    (ρ.tensorPowerAddEquiv d e).toLinearEquiv = TensorPower.mulEquiv := (rfl)
 
 /-- Splitting off the first factor identifies the `(n + 1)`-fold tensor-power representation with
 `ρ.tprod (ρ.tensorPower n)`. -/
@@ -112,8 +108,7 @@ noncomputable def tensorPowerSuccEquiv (ρ : Representation R G M) (n : ℕ) :
 @[simp]
 theorem toLinearEquiv_tensorPowerSuccEquiv (ρ : Representation R G M) (n : ℕ) :
     (ρ.tensorPowerSuccEquiv n).toLinearEquiv =
-      (PiTensorProduct.finConsEquiv R fun _ : Fin (n + 1) => M).symm :=
-  (rfl)
+      (PiTensorProduct.finConsEquiv R fun _ : Fin (n + 1) => M).symm := (rfl)
 
 /-- Underlying function evaluation of `tensorPowerSuccEquiv`. -/
 theorem tensorPowerSuccEquiv_apply (ρ : Representation R G M) (n : ℕ) (x : ⨂[R]^(n + 1) M) :
@@ -138,8 +133,7 @@ theorem tensorPowerSuccEquiv_tprod (ρ : Representation R G M) (n : ℕ) (f : Fi
 
 /-- Prepending a factor to a pure tensor via `(tensorPowerSuccEquiv n).symm`. -/
 @[simp]
-theorem tensorPowerSuccEquiv_symm_tmul (ρ : Representation R G M) (n : ℕ)
-    (v : M) (f : Fin n → M) :
+theorem tensorPowerSuccEquiv_symm_tmul (ρ : Representation R G M) (n : ℕ) (v : M) (f : Fin n → M) :
     (ρ.tensorPowerSuccEquiv n).symm (v ⊗ₜ[R] PiTensorProduct.tprod R f) =
       PiTensorProduct.tprod R (Fin.cons v f) := by
   simp [tensorPowerSuccEquiv_symm_apply, PiTensorProduct.finConsEquiv_tmul]
@@ -181,8 +175,7 @@ noncomputable def tensorPower (V : FDRep k G) (n : ℕ) : FDRep k G :=
 /-- The bundled tensor power is the unbundled tensor-power action, bundled.
 Together with `FDRep.of_ρ'`, this recovers the action without unfolding `tensorPower`. -/
 theorem tensorPower_def (V : FDRep k G) (n : ℕ) :
-    V.tensorPower n = FDRep.of (Representation.tensorPower V.ρ n) :=
-  (rfl)
+    V.tensorPower n = FDRep.of (Representation.tensorPower V.ρ n) := (rfl)
 
 /-- The representation equivalence identifying the carrier of `V.tensorPower n` with
 `Representation.tensorPower V.ρ n`. -/
@@ -200,10 +193,22 @@ theorem toLinearEquiv_tensorPowerEquiv (V : FDRep k G) (n : ℕ) :
 /-- `V.tensorPower 0` is isomorphic in `FDRep k G` to the monoidal unit `𝟙_ (FDRep k G)`. -/
 noncomputable def tensorPowerZeroIsoTensorUnit (V : FDRep k G) :
     V.tensorPower 0 ≅ 𝟙_ (FDRep k G) :=
-  eqToIso (tensorPower_def V 0) ≪≫
-    (PiTensorProduct.isEmptyEquiv (Fin 0)).toFDRepIso fun g x ↦ by
-      rw [FDRep.of_ρ', FDRep.tensorUnit_ρ, Representation.tensorPower_zero_apply,
-        LinearMap.id_apply, LinearMap.id_apply]
+  eqToIso (tensorPower_def V 0) ≪≫ (PiTensorProduct.isEmptyEquiv (Fin 0)).toFDRepIso fun g x ↦ by
+    rw [FDRep.of_ρ', FDRep.tensorUnit_ρ, Representation.tensorPower_zero_apply,
+      LinearMap.id_apply, LinearMap.id_apply]
+
+private theorem representationEquiv_toLinearEquiv_apply {R G V W : Type*} [CommRing R] [Monoid G]
+    [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
+    {ρ : _root_.Representation R G V} {σ : _root_.Representation R G W}
+    (e : _root_.Representation.Equiv ρ σ) (x : V) : e.toLinearEquiv x = e x := by
+  rw [_root_.Representation.Equiv.toLinearEquiv_apply,
+    _root_.Representation.Equiv.coe_toIntertwiningMap]
+
+private theorem representationEquiv_toLinearEquiv_symm_apply {R G V W : Type*} [CommRing R]
+    [Monoid G] [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
+    {ρ : _root_.Representation R G V} {σ : _root_.Representation R G W}
+    (e : _root_.Representation.Equiv ρ σ) (x : W) : e.toLinearEquiv (e.symm x) = x := by
+  rw [representationEquiv_toLinearEquiv_apply, e.apply_symm_apply]
 
 private theorem isoToLinearEquiv_eqToIso_tensorPower_def_symm (V : FDRep k G) (n : ℕ)
     (x : ⨂[k]^n V) :
@@ -225,8 +230,7 @@ theorem isoToLinearEquiv_tensorPowerZeroIsoTensorUnit_tprod (V : FDRep k G) (f :
     isoToLinearEquiv V.tensorPowerZeroIsoTensorUnit
         ((V.tensorPowerEquiv 0).symm (PiTensorProduct.tprod k f)) = (1 : k) := by
   rw [isoToLinearEquiv_tensorPowerZeroIsoTensorUnit, LinearEquiv.trans_apply,
-    ← _root_.Representation.Equiv.coe_symm, LinearEquiv.apply_symm_apply,
-    PiTensorProduct.isEmptyEquiv_apply_tprod]
+    representationEquiv_toLinearEquiv_symm_apply, PiTensorProduct.isEmptyEquiv_apply_tprod]
 
 /-- The inverse of `tensorPowerZeroIsoTensorUnit` scales the empty pure tensor. -/
 -- Match before `Action.tensorUnit_V` rewrites `(𝟙_ (FDRep k G)).V`.
@@ -252,8 +256,7 @@ noncomputable def tensorPowerSuccIso (V : FDRep k G) (n : ℕ) :
       (FDRep.tprodEquiv V (FDRep.of (Representation.tensorPower V.ρ n))).symm
   eqToIso (tensorPower_def V (n + 1)) ≪≫
     (e.toLinearEquiv.toFDRepIso fun g x ↦ by
-      rw [FDRep.of_ρ']
-      exact LinearMap.congr_fun (e.isIntertwining' g) x) ≪≫
+      rw [FDRep.of_ρ']; exact LinearMap.congr_fun (e.isIntertwining' g) x) ≪≫
     whiskerLeftIso V (eqToIso (tensorPower_def V n)).symm
 
 /-- Underlying linear equivalence of `tensorPowerSuccIso`, phrased via
@@ -266,8 +269,7 @@ private theorem isoToLinearEquiv_tensorPowerSuccIso (V : FDRep k G) (n : ℕ) :
   ext x
   simp only [tensorPowerSuccIso, isoToLinearEquiv_trans, isoToLinearEquiv_toFDRepIso,
     LinearEquiv.trans_apply, toLinearEquiv_tensorPowerEquiv,
-    _root_.Representation.Equiv.toLinearEquiv_apply,
-    _root_.Representation.Equiv.coe_toIntertwiningMap]
+    representationEquiv_toLinearEquiv_apply]
   refine congrArg (isoToLinearEquiv (whiskerLeftIso V (eqToIso (tensorPower_def V n)).symm)) ?_
   exact (_root_.Representation.Equiv.trans_apply (Representation.tensorPowerSuccEquiv V.ρ n)
     (V.tprodEquiv (FDRep.of (Representation.tensorPower V.ρ n))).symm _).trans
@@ -282,9 +284,7 @@ theorem isoToLinearEquiv_tensorPowerSuccIso_tprod (V : FDRep k G) (n : ℕ)
         ((V.tensorPowerEquiv (n + 1)).symm (PiTensorProduct.tprod k f)) =
       f 0 ⊗ₜ[k] (V.tensorPowerEquiv n).symm (PiTensorProduct.tprod k (Fin.tail f)) := by
   rw [isoToLinearEquiv_tensorPowerSuccIso, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    ← _root_.Representation.Equiv.coe_symm, LinearEquiv.apply_symm_apply,
-    _root_.Representation.Equiv.toLinearEquiv_apply,
-    _root_.Representation.Equiv.coe_toIntertwiningMap,
+    representationEquiv_toLinearEquiv_symm_apply, representationEquiv_toLinearEquiv_apply,
     _root_.Representation.tensorPowerSuccEquiv_tprod,
     FDRep.isoToLinearEquiv_whiskerLeftIso_tmul, isoToLinearEquiv_eqToIso_tensorPower_def_symm]
 
@@ -305,13 +305,9 @@ theorem isoToLinearEquiv_tensorPowerSuccIso_symm_tmul (V : FDRep k G) (n : ℕ)
 @[simp]
 theorem finrank_tensorPower (V : FDRep k G) (n : ℕ) :
     Module.finrank k (V.tensorPower n) = Module.finrank k V ^ n := by
-  induction n with
-  | zero =>
-    rw [(isoToLinearEquiv V.tensorPowerZeroIsoTensorUnit).finrank_eq,
-      ← FDRep.of_trivial k G, FDRep.finrank_of, Module.finrank_self, pow_zero]
-  | succ n ih =>
-    rw [(isoToLinearEquiv (V.tensorPowerSuccIso n)).finrank_eq,
-      FDRep.finrank_tensor, ih, pow_succ']
+  rw [tensorPower_def, FDRep.finrank_of]
+  change Module.finrank k (⨂[k] _ : Fin n, (V : Type u)) = Module.finrank k V ^ n
+  rw [Module.finrank_piTensorProduct, Finset.prod_const, Finset.card_fin]
 
 /-- The character of the bundled tensor power is the corresponding power of the character. -/
 @[simp]

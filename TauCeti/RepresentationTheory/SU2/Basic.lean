@@ -122,13 +122,10 @@ theorem toGL_injective : Function.Injective (toGL : SU2 → GL (Fin 2) ℂ) := f
   Subtype.ext (by rw [← coe_toGL, ← coe_toGL, hgh])
 
 /-- The inclusion of `SU(2)` in `GL₂(ℂ)` factors through `SL₂(ℂ)`. -/
-@[simp]
-theorem toGL_comp_toSL :
+@[simp] theorem toGL_comp_toSL :
     (Matrix.SpecialLinearGroup.toGL (n := Fin 2) (R := ℂ)).comp
       Matrix.specialUnitaryGroup.toSL = toGL := by
-  ext g i j
-  simp only [MonoidHom.comp_apply, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
-    Matrix.specialUnitaryGroup.coe_toSL, coe_toGL]
+  ext g i j; simp
 
 /-! ### The diagonal matrices `diag (z, z⁻¹)` -/
 

@@ -134,8 +134,7 @@ private abbrev IsAffineMatrixLabelling (M : Matrix ι ι ℕ) (i₀ : ι) (δ : 
     (t : AffineDynkinType) (e : ι ≃ Fin t.nodes) : Prop :=
   t.Valid ∧
     (∀ x y : ι, (M x y : ℤ) = 2 * (if e x = e y then 1 else 0) - t.cartanMatrix (e x) (e y)) ∧
-    (∀ x : ι, (δ x : ℤ) = t.marks (e x)) ∧
-    e i₀ = t.affineNode
+    (∀ x : ι, (δ x : ℤ) = t.marks (e x)) ∧ e i₀ = t.affineNode
 
 /-- Multi-edge branch (`2 ≤ M a b`): additive balance forces two vertices with a double edge. -/
 private theorem exists_affineDynkinType_A_one_of_two_le
@@ -145,7 +144,6 @@ private theorem exists_affineDynkinType_A_one_of_two_le
     (hδ_sum : ∀ i, ∑ j, M i j * δ j = 2 * δ i) {a b : ι} (hab2 : 2 ≤ M a b) :
     ∃ (t : AffineDynkinType) (e : ι ≃ Fin t.nodes), IsAffineMatrixLabelling M i₀ δ t e := by
   classical
-  -- Step 1: Balance on `(a, b)` forces `δ a = δ b` and `M a b = M b a = 2`.
   have hab : a ≠ b := fun h ↦ by rw [h, hLoop b] at hab2; omega
   have hle (x y : ι) : M x y * δ y ≤ 2 * δ x :=
     hδ_sum x ▸ single_le_sum (f := fun j ↦ M x j * δ j) (fun _ _ ↦ Nat.zero_le _) (mem_univ y)
@@ -154,12 +152,9 @@ private theorem exists_affineDynkinType_A_one_of_two_le
     (Nat.mul_le_mul_right (δ a) (hSymm.apply a b ▸ hab2)).trans (hle b a)
   have hδ_ab : δ a = δ b := by omega
   have hMab_eq : M a b = 2 := by
-    have := hδ_pos b
-    have := Nat.mul_le_mul_right (δ b) hab2
-    have : M a b * δ b ≤ 2 * δ b := hδ_ab ▸ hle a b
-    nlinarith
+    have := hδ_pos b; have := Nat.mul_le_mul_right (δ b) hab2
+    have : M a b * δ b ≤ 2 * δ b := hδ_ab ▸ hle a b; nlinarith
   have hMba_eq : M b a = 2 := (hSymm.apply a b).trans hMab_eq
-  -- Step 2: All other entries in rows `a` and `b` vanish, so connectivity confines `ι` to `{a, b}`.
   have hMa_other (j : ι) (hjb : j ≠ b) : M a j = 0 :=
     Matrix.apply_eq_zero_of_mulVec_apply_eq_mul (fun _ ↦ Nat.zero_le _) (fun _ ↦ Nat.zero_le _)
       (by simpa [Matrix.mulVec, dotProduct, hMab_eq, hδ_ab] using hδ_sum a) hjb (hδ_pos j).ne'
@@ -167,12 +162,11 @@ private theorem exists_affineDynkinType_A_one_of_two_le
     Matrix.apply_eq_zero_of_mulVec_apply_eq_mul (fun _ ↦ Nat.zero_le _) (fun _ ↦ Nat.zero_le _)
       (by simpa [Matrix.mulVec, dotProduct, hMba_eq, hδ_ab] using hδ_sum b) hja (hδ_pos j).ne'
   have hall_ab (k : ι) : k = a ∨ k = b := by
-    refine M.mem_of_reflTransGen_ne_and_pos (s := {a, b}) (fun u hu v _ huv ↦ ?_) (hReach a k)
-      (by simp)
+    refine Relation.ReflTransGen.mem_of_forall_mem (s := {a, b}) (fun u hu v hstep ↦ ?_)
+      (hReach a k) (by simp)
     rcases hu with rfl | rfl
-    · exact Or.inr (by_contra fun hvb ↦ huv.ne' (hMa_other v hvb))
-    · exact Or.inl (by_contra fun hva ↦ huv.ne' (hMb_other v hva))
-  -- Step 3: Reorient `{a, b}` around `i₀` and build the `Ã₁` labelling.
+    · exact Or.inr (by_contra fun hvb ↦ hstep.2.ne' (hMa_other v hvb))
+    · exact Or.inl (by_contra fun hva ↦ hstep.2.ne' (hMb_other v hva))
   obtain ⟨c, hc_ne, hc_all, hMic, hMci, hδc⟩ :
       ∃ c : ι, i₀ ≠ c ∧ (∀ k : ι, k = i₀ ∨ k = c) ∧ M i₀ c = 2 ∧ M c i₀ = 2 ∧ δ c = 1 := by
     rcases hall_ab i₀ with rfl | rfl
@@ -202,10 +196,8 @@ private theorem exists_affineDynkinType_of_le_one
   have hM_ite (x y : ι) : M x y = if G.Adj x y then 1 else 0 := by
     have := hM_le1 x y; dsimp [G]; split_ifs <;> omega
   have _ : Nonempty ι := ⟨i₀⟩
-  have hG_conn : G.Connected := ⟨fun x y ↦ by
-    induction hReach x y with
-    | refl => exact SimpleGraph.Reachable.refl (G := G) _
-    | tail _ hstep ih => exact ih.trans (SimpleGraph.Adj.reachable hstep.2.ne')⟩
+  have hG_conn : G.Connected := ⟨fun x y ↦ (G.reachable_iff_reflTransGen x y).2
+    (Relation.ReflTransGen.mono (fun _ _ hstep ↦ hstep.2.ne') _ _ (hReach x y))⟩
   have hG_sum (i : ι) : ∑ j ∈ G.neighborFinset i, δ j = 2 * δ i := by
     rw [← hδ_sum i, SimpleGraph.neighborFinset_eq_filter, Finset.sum_filter]
     exact Finset.sum_congr rfl fun j _ ↦ by by_cases hadj : G.Adj i j <;> simp [hM_ite, hadj]
@@ -234,14 +226,10 @@ and `i₀` mapped to `t.affineNode`. -/
 theorem exists_affineDynkinType_of_isSymm_of_diag_eq_zero_of_mulVec_eq_two_smul
     (M : Matrix ι ι ℕ) (hSymm : M.IsSymm) (hLoop : ∀ i, M i i = 0)
     (i₀ : ι) (hConn : ∀ i, Relation.ReflTransGen (fun x y ↦ x ≠ y ∧ 0 < M x y) i i₀)
-    (δ : ι → ℕ) (hδ_pos : ∀ i, 0 < δ i) (hδ_one : δ i₀ = 1)
-    (hδ_sum : M *ᵥ δ = 2 • δ) :
-    ∃ (t : AffineDynkinType) (e : ι ≃ Fin t.nodes),
-      t.Valid ∧
-        (∀ x y : ι,
-          (M x y : ℤ) = 2 * (if e x = e y then 1 else 0) - t.cartanMatrix (e x) (e y)) ∧
-        (∀ x : ι, (δ x : ℤ) = t.marks (e x)) ∧
-        e i₀ = t.affineNode := by
+    (δ : ι → ℕ) (hδ_pos : ∀ i, 0 < δ i) (hδ_one : δ i₀ = 1) (hδ_sum : M *ᵥ δ = 2 • δ) :
+    ∃ (t : AffineDynkinType) (e : ι ≃ Fin t.nodes), t.Valid ∧
+      (∀ x y : ι, (M x y : ℤ) = 2 * (if e x = e y then 1 else 0) - t.cartanMatrix (e x) (e y)) ∧
+      (∀ x : ι, (δ x : ℤ) = t.marks (e x)) ∧ e i₀ = t.affineNode := by
   classical
   have hδ_sum' (i : ι) : ∑ j, M i j * δ j = 2 * δ i := by
     simpa [Matrix.mulVec, dotProduct] using congrFun hδ_sum i

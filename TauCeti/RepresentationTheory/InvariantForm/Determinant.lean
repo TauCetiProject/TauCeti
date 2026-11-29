@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.Free
-public import TauCeti.LinearAlgebra.Determinant.Basic
+public import TauCeti.LinearAlgebra.Determinant.FinTwo
 public import TauCeti.RepresentationTheory.Dual
 public import TauCeti.RepresentationTheory.FDRep.Rigid
 public import TauCeti.RepresentationTheory.InvariantForm.Basic
@@ -17,8 +17,8 @@ public import TauCeti.RepresentationTheory.InvariantForm.Basic
 For a representation `ρ : Representation R G V` of a monoid `G` on a free module with two-element
 basis `b : Module.Basis (Fin 2) R V` over a commutative ring `R`, if every element of `G` acts with
 determinant `1`, `b.detBilinForm` is `G`-invariant (`Module.Basis.isInvariantForm_detBilinForm`).
-When `G` is a group, `b.detBilinFormEquivDual` intertwines `ρ` with `ρ.dual`, yielding self-duality
-`Module.Basis.equivDualOfDetEqOne` and
+When `G` is a group, `b.detBilinForm.toPerfPair` intertwines `ρ` with `ρ.dual`, yielding
+self-duality `Module.Basis.equivDualOfDetEqOne` and
 `Representation.nonempty_equiv_dual_of_finrank_eq_two_of_det_eq_one` over any commutative ring, and
 hence the symmetric Hom-dimension identity
 `FDRep.finrank_hom_tensor_comm_of_finrank_eq_two_of_det_eq_one`
@@ -63,29 +63,26 @@ theorem isInvariantForm_detBilinForm {G : Type w} [Monoid G] (ρ : Representatio
 `Fin 2`-basis over any commutative ring. -/
 noncomputable def equivDualOfDetEqOne {G : Type w} [Group G] (ρ : Representation R G V)
     (hdet : ∀ g : G, LinearMap.det (ρ g) = 1) : ρ.Equiv ρ.dual :=
-  .mk b.detBilinFormEquivDual fun g ↦ LinearMap.ext fun v ↦ by
-    have hb (x : V) : b.detBilinFormEquivDual x = b.detBilinForm x :=
-      LinearMap.ext (b.detBilinFormEquivDual_apply x)
-    simpa [hb] using
+  .mk b.detBilinForm.toPerfPair fun g ↦ LinearMap.ext fun v ↦ by
+    simpa [LinearMap.toLinearMap_toPerfPair] using
       ((TauCeti.Representation.isInvariantForm_iff_isIntertwiningMap ρ b.detBilinForm).mp
         (b.isInvariantForm_detBilinForm ρ hdet)).isIntertwining g v
 
 @[simp]
 theorem toLinearEquiv_equivDualOfDetEqOne {G : Type w} [Group G] (ρ : Representation R G V)
     (hdet : ∀ g : G, LinearMap.det (ρ g) = 1) :
-    (b.equivDualOfDetEqOne ρ hdet).toLinearEquiv = b.detBilinFormEquivDual := (rfl)
+    (b.equivDualOfDetEqOne ρ hdet).toLinearEquiv = b.detBilinForm.toPerfPair := (rfl)
 
 @[simp]
 theorem equivDualOfDetEqOne_apply {G : Type w} [Group G] (ρ : Representation R G V)
     (hdet : ∀ g : G, LinearMap.det (ρ g) = 1) (x y : V) :
-    b.equivDualOfDetEqOne ρ hdet x y = b.detBilinForm x y :=
-  b.detBilinFormEquivDual_apply x y
+    b.equivDualOfDetEqOne ρ hdet x y = b.detBilinForm x y := b.detBilinForm.toPerfPair_apply x y
 
 @[simp]
 theorem equivDualOfDetEqOne_symm_apply {G : Type w} [Group G] (ρ : Representation R G V)
     (hdet : ∀ g : G, LinearMap.det (ρ g) = 1) (φ : Module.Dual R V) :
     (b.equivDualOfDetEqOne ρ hdet).symm φ = φ (b 1) • b 0 - φ (b 0) • b 1 :=
-  b.detBilinFormEquivDual_symm_apply φ
+  b.toPerfPair_detBilinForm_symm_apply φ
 
 end Module.Basis
 
@@ -114,8 +111,7 @@ symmetry for simple `X`, `Y` in the split semisimple case). -/
 theorem finrank_hom_tensor_comm_of_finrank_eq_two_of_det_eq_one {k : Type u} {G : Type v}
     [Field k] [Group G] [Invertible (Nat.card G : k)] {V : FDRep k G}
     (hdim : Module.finrank k V = 2) (hdet : ∀ g : G, LinearMap.det (V.ρ g) = 1)
-    (X Y : FDRep k G) :
-    Module.finrank k (X ⟶ V ⊗ Y) = Module.finrank k (Y ⟶ V ⊗ X) :=
+    (X Y : FDRep k G) : Module.finrank k (X ⟶ V ⊗ Y) = Module.finrank k (Y ⟶ V ⊗ X) :=
   finrank_hom_tensor_comm_of_equiv_dual
     (Representation.nonempty_equiv_dual_of_finrank_eq_two_of_det_eq_one V.ρ hdim hdet) X Y
 

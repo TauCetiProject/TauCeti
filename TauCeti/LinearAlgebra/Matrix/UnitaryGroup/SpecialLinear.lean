@@ -25,8 +25,7 @@ A special unitary matrix has determinant one, so the special unitary group
 * `Matrix.specialUnitaryGroup.coe_toSL`: the underlying matrix of `toSL A` is `A`.
 * `Matrix.specialUnitaryGroup.toGL_toSL`: in `GL(n)`, `toSL A` agrees with the unitary units.
 * `Matrix.specialUnitaryGroup.toSL_injective`: `toSL` is injective.
-* `Matrix.specialUnitaryGroup.mem_range_toSL_iff`: a matrix of `SL(n)` lies in the range of `toSL`
-  exactly when it is unitary.
+* `Matrix.specialUnitaryGroup.mem_range_toSL_iff`: `SL(n)` membership in `toSL`'s range.
 -/
 
 public section
@@ -46,8 +45,7 @@ def toSL : specialUnitaryGroup n α →* SpecialLinearGroup n α where
 
 @[simp]
 theorem coe_toSL (A : specialUnitaryGroup n α) :
-    ((toSL A : SpecialLinearGroup n α) : Matrix n n α) = A :=
-  (rfl)
+    ((toSL A : SpecialLinearGroup n α) : Matrix n n α) = A := (rfl)
 
 /-- A special unitary matrix, viewed in `GL(n, α)`, is the unit of the corresponding unitary
 matrix. -/
@@ -57,16 +55,14 @@ theorem toGL_toSL (A : specialUnitaryGroup n α) :
   Units.ext (rfl)
 
 /-- The inclusion `Matrix.specialUnitaryGroup.toSL` is injective. -/
-theorem toSL_injective : Function.Injective (toSL : specialUnitaryGroup n α →* _) :=
-  fun A B h => Subtype.ext <| by
-    simpa using congrArg (fun M : SpecialLinearGroup n α => (M : Matrix n n α)) h
+theorem toSL_injective : Function.Injective (toSL : specialUnitaryGroup n α →* _) := fun _ _ h =>
+  Subtype.ext <| by simpa using congrArg (fun M : SpecialLinearGroup n α => (M : Matrix n n α)) h
 
 /-- A matrix of the special linear group comes from the special unitary group exactly when it is
 unitary. -/
 theorem mem_range_toSL_iff {A : SpecialLinearGroup n α} :
-    A ∈ (toSL : specialUnitaryGroup n α →* _).range ↔ (A : Matrix n n α) ∈ unitaryGroup n α := by
-  refine ⟨?_, fun hA => ⟨⟨A, hA, A.property⟩, rfl⟩⟩
-  rintro ⟨B, rfl⟩
-  exact (mem_specialUnitaryGroup_iff.mp B.property).1
+    A ∈ (toSL : specialUnitaryGroup n α →* _).range ↔ (A : Matrix n n α) ∈ unitaryGroup n α :=
+  ⟨fun ⟨B, hB⟩ => hB ▸ (mem_specialUnitaryGroup_iff.mp B.property).1,
+   fun hA => ⟨⟨A, hA, A.property⟩, rfl⟩⟩
 
 end Matrix.specialUnitaryGroup

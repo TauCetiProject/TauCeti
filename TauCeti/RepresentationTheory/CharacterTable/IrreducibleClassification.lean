@@ -50,9 +50,9 @@ the invariance statements it unlocks.
   irreducible models `Zᵢ = TauCeti.irreducibleRepresentation k i`.
 * `TauCeti.existsUnique_nonempty_linearEquiv_irreducibleRepresentation`: the same lookup for simple
   `k[G]`-modules. This is the lookup assigning its class to a simple summand of a representation.
-* `TauCeti.SimpleClasses.equivFinCardConjClasses`, `TauCeti.SimpleClasses.finiteFDRep`, and
-  `TauCeti.card_simpleClasses_fdRep`: bijection from `SimpleClasses (FDRep k G)` onto
-  `Fin (Nat.card (ConjClasses G))`, finiteness, and the resulting cardinality equality.
+* `TauCeti.SimpleClasses.equivFinCardConjClasses` and `TauCeti.card_simpleClasses_fdRep`:
+  bijection from `SimpleClasses (FDRep k G)` onto `Fin (Nat.card (ConjClasses G))` and the
+  resulting cardinality equality.
 
 ## Implementation notes
 
@@ -263,11 +263,9 @@ noncomputable def SimpleClasses.equivFinCardConjClasses :
 /-- The inverse of `TauCeti.SimpleClasses.equivFinCardConjClasses` sends row `i` to the class
 of the `i`-th irreducible model. -/
 @[simp]
-theorem SimpleClasses.equivFinCardConjClasses_symm_apply
-    (i : Fin (Nat.card (ConjClasses G))) :
+theorem SimpleClasses.equivFinCardConjClasses_symm_apply (i : Fin (Nat.card (ConjClasses G))) :
     (SimpleClasses.equivFinCardConjClasses k G).symm i =
-      SimpleClasses.classOf (FDRep.of (irreducibleRepresentation k i)) :=
-  (rfl)
+      SimpleClasses.classOf (FDRep.of (irreducibleRepresentation k i)) := (rfl)
 
 variable {k G} in
 /-- Evaluating `TauCeti.SimpleClasses.equivFinCardConjClasses` on the class of the `i`-th
@@ -289,11 +287,6 @@ theorem SimpleClasses.equivFinCardConjClasses_classOf_eq_iff (X : FDRep k G)
   rw [← Equiv.eq_symm_apply, eq_comm, equivFinCardConjClasses_symm_apply,
     SimpleClasses.classOf_eq_iff_nonempty_iso, nonempty_fdRepIso_iff, FDRep.of_ρ']
   exact ⟨fun ⟨e⟩ ↦ ⟨e.symm⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩⟩
-
-/-- Over an algebraically closed field in which `|G|` is invertible, `FDRep k G` has only finitely
-many isomorphism classes of simple objects. -/
-instance SimpleClasses.finiteFDRep : Finite (SimpleClasses (FDRep k G)) :=
-  .of_equiv _ (equivFinCardConjClasses k G).symm
 
 /-- **Over an algebraically closed field in which `|G|` is invertible, `FDRep k G` has as many
 simple isomorphism classes as `G` has conjugacy classes.** -/

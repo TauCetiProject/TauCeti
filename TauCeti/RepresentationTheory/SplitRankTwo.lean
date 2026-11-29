@@ -68,12 +68,10 @@ theorem Equiv.not_hasEigenvalue_of_prod_finrank_eq_one_of_det_ne
       (LinearMap.det (ρ₁ g) • (e v).1, LinearMap.det (ρ₂ g) • (e v).2)
         = e (ρ g v) := (e.apply_eq_prod_det_smul_of_finrank_eq_one hW₁ hW₂ g v).symm
       _ = μ • e v := by rw [hv_fix, map_smul]
-  have h1 : (e v).1 = 0 := by
-    by_contra hnz
-    exact hc₁ (smul_left_injective k hnz (by simpa using congrArg Prod.fst hpair))
-  have h2 : (e v).2 = 0 := by
-    by_contra hnz
-    exact hc₂ (smul_left_injective k hnz (by simpa using congrArg Prod.snd hpair))
+  have h1 : (e v).1 = 0 := by_contra fun hnz ↦
+    hc₁ (smul_left_injective k hnz (by simpa using congrArg Prod.fst hpair))
+  have h2 : (e v).2 = 0 := by_contra fun hnz ↦
+    hc₂ (smul_left_injective k hnz (by simpa using congrArg Prod.snd hpair))
   exact hv0 (e.injective ((Prod.ext h1 h2).trans (map_zero e).symm))
 
 end Representation
