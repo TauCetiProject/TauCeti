@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Analysis.Matrix.Order
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.ConjSqrt
+import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
+import Mathlib.Topology.Instances.Matrix
+import TauCeti.Analysis.Matrix.L2OpNorm
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
 public import TauCeti.Analysis.Matrix.EuclideanLin
 
@@ -45,6 +48,8 @@ commutative ring in `TauCeti/LinearAlgebra/Matrix/InvSub.lean`.
 * `Matrix.PosSemidef.sqrt_mul_transpose_sqrt` — over the reals, the square root times its
   transpose recovers the matrix;
 * `Matrix.PosSemidef.range_toEuclideanLin_sqrt` — its Euclidean linear map has the same range;
+* `Matrix.sqrt_diagonal_ofReal` — the square root of a diagonal matrix with nonnegative real
+  entries is computed entry by entry, with the real form `Matrix.sqrt_diagonal`;
 * `Matrix.inner_toEuclideanCLM_sqrt_toEuclideanLin` — the quadratic form of `Θ` at
   `CFC.sqrt S x` is the quadratic form of the sandwich at `x`;
 * `Matrix.PosSemidef.inv_sqrt_mul_inv_sqrt` — the inverse square root squares to the inverse;
@@ -102,6 +107,23 @@ theorem PosSemidef.sqrt_mul_transpose_sqrt {S : Matrix ι ι ℝ} (hS : S.PosSem
   rw [← Matrix.conjTranspose_eq_transpose_of_trivial,
     (Matrix.LE.le.posSemidef (CFC.sqrt_nonneg S)).isHermitian.eq]
   exact CFC.sqrt_mul_sqrt_self S hS.nonneg
+
+/-- The square root of a diagonal matrix whose entries are nonnegative reals is computed entry by
+entry. -/
+theorem sqrt_diagonal_ofReal [DecidableEq ι] {d : ι → ℝ} (hd : 0 ≤ d) :
+    CFC.sqrt (diagonal fun i ↦ (d i : 𝕜)) = diagonal fun i ↦ ((√(d i) : ℝ) : 𝕜) := by
+  refine CFC.sqrt_unique ?_
+    (PosSemidef.diagonal fun i ↦ RCLike.ofReal_nonneg.2 (Real.sqrt_nonneg (d i))).nonneg
+  rw [diagonal_mul_diagonal]
+  congr 1
+  ext i
+  rw [← RCLike.ofReal_mul, Real.mul_self_sqrt (hd i)]
+
+/-- The square root of a real diagonal matrix with nonnegative entries is computed entry by
+entry. -/
+theorem sqrt_diagonal [DecidableEq ι] {d : ι → ℝ} (hd : 0 ≤ d) :
+    CFC.sqrt (diagonal d) = diagonal fun i ↦ √(d i) := by
+  simpa using sqrt_diagonal_ofReal (𝕜 := ℝ) hd
 
 open scoped Classical in
 /-- The Euclidean linear maps of a positive-semidefinite matrix and its square root have the same
@@ -210,6 +232,19 @@ variable [DecidableEq ι] {S : Matrix ι ι 𝕜}
 /-- The square root of a positive-definite matrix has a unit determinant, so it is invertible. -/
 theorem PosDef.isUnit_det_sqrt (hS : S.PosDef) : IsUnit (CFC.sqrt S).det :=
   (isUnit_iff_isUnit_det _).1 (hS.isStrictlyPositive.isUnit_cfcSqrt S)
+
+/-- The inverse square root varies continuously on the positive definite cone. -/
+theorem continuousOn_inv_sqrt_posDef :
+    ContinuousOn (fun G : Matrix ι ι 𝕜 ↦ (CFC.sqrt G)⁻¹) {G | G.PosDef} := by
+  have hroot : ContinuousOn (CFC.sqrt : Matrix ι ι 𝕜 → Matrix ι ι 𝕜) {G | G.PosDef} := by
+    let := Matrix.l2OpNormedAlgebraReal (n := ι) (𝕜 := 𝕜)
+    exact CFC.continuousOn_sqrt.mono fun _ h ↦ h.posSemidef.nonneg
+  intro G hG
+  have hG' : G.PosDef := hG
+  have hdet := hG'.isUnit_det_sqrt.ne_zero
+  exact (continuousAt_matrix_inv (CFC.sqrt G)
+    (by simpa only [Ring.inverse_eq_inv'] using continuousAt_inv₀ hdet)).comp_continuousWithinAt
+      (hroot G hG)
 
 /-- **The scale form of the pencil.** For positive-definite `S` and any `X`, the matrix `S⁻¹ - X`
 is the congruence of the sandwich pencil `1 - CFC.sqrt S * X * CFC.sqrt S` by `(CFC.sqrt S)⁻¹`. -/
