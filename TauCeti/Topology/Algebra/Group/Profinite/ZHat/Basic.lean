@@ -41,6 +41,8 @@ dense, `ℤ̂` is commutative. The identification of the maximal pro-`p` quotien
 ## Main results
 
 * `TauCeti.zHat.hom_ext`, `TauCeti.zHat.existsUnique_lift`: the universal property of `ℤ̂`.
+* `TauCeti.zHat.exists_hom_gen_mul`: if `n ↦ a ^ n` and `n ↦ b ^ n` extend continuously to `ℤ̂`
+  in a commutative monoid, then so does `n ↦ (a * b) ^ n`.
 * `TauCeti.zHat.denseRange_ofInt`, `TauCeti.zHat.denseRange_zpow_gen`,
   `TauCeti.zHat.topologicalClosure_zpowers_gen`,
   `TauCeti.zHat.topologicalClosure_closure_gen`, and the `IsMulCommutative zHat` instance: the
@@ -161,6 +163,16 @@ theorem hom_ext {φ ψ : zHat.{u} →ₜ* Q} (h : φ gen = ψ gen) : φ = ψ := 
   simpa [coe_ofInt] using DFunLike.congr_fun hcomp z.down
 
 end HomExt
+
+/-- If `n ↦ a ^ n` and `n ↦ b ^ n` extend to continuous homomorphisms `ℤ̂ → N` into a commutative
+topological monoid, then so does `n ↦ (a * b) ^ n`, as the pointwise product of the two
+extensions. -/
+theorem exists_hom_gen_mul {N : Type v} [CommMonoid N] [TopologicalSpace N] [ContinuousMul N]
+    {a b : N} (ha : ∃ ψ : zHat.{u} →ₜ* N, ψ gen = a) (hb : ∃ ψ : zHat.{u} →ₜ* N, ψ gen = b) :
+    ∃ ψ : zHat.{u} →ₜ* N, ψ gen = a * b := by
+  obtain ⟨ψa, rfl⟩ := ha
+  obtain ⟨ψb, rfl⟩ := hb
+  exact ⟨ψa * ψb, rfl⟩
 
 section Lift
 
