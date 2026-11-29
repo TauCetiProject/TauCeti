@@ -30,8 +30,9 @@ rational-point transitivity, without importing orbit local closedness or dimensi
   algebraically closed field with `G` locally of finite type, then every rational point of `X` is a
   rational translate of `x`.
 * `TauCeti.SchemeAction.orbit_eq_univ_iff_forall_exists_smul`: over an algebraically closed field,
-  when `X` is locally of finite type and `orbitMap G x` is quasi-compact, `orbit G x` covers `X`
-  iff `G(k)` acts transitively on `X(k)`.
+  when `G` and `X` are locally of finite type and `orbitMap G x` is quasi-compact, `orbit G x`
+  covers `X` iff every rational point of `X` is a translate of the chosen `x` by a rational
+  point of `G` (i.e., `G(k)` acts transitively on `X(k)` when `G` is a group).
 
 ## References
 
@@ -117,9 +118,10 @@ variable {k : Type u} [Field k] [IsAlgClosed k] (G : Over (Spec (.of k)))
   {X : Over (Spec (.of k))} [MonObj G] [ModObj G X] [LocallyOfFiniteType G.hom]
   [LocallyOfFiniteType X.hom]
 
-/-- Over an algebraically closed field, the geometric orbit of `x` covers all of `X` (including
-nonclosed points) if and only if every rational point of `X` is a translate of `x` by a rational
-point of `G`. -/
+/-- Over an algebraically closed field, when `G` and `X` are locally of finite type and
+`orbitMap G x` is quasi-compact (needed for the rational-point-to-geometric implication), the
+geometric orbit of `x` covers all of `X` (including nonclosed points) if and only if every
+rational point of `X` is a translate of `x` by a rational point of `G`. -/
 theorem orbit_eq_univ_iff_forall_exists_smul (x : 𝟙_ (Over (Spec (.of k))) ⟶ X)
     [QuasiCompact (orbitMap G x).left] :
     orbit G x = Set.univ ↔

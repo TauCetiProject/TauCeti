@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.ClosedImmersion
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints

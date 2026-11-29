@@ -7,10 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Stabilizer
-public import TauCeti.Algebra.Category.CommAlgCat.Fppf
-public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Action
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Flat
-import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Transitivity
+public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
 # Orbit-map comparison for fppf homogeneous quotients
@@ -35,7 +33,8 @@ is of finite type over `k`:
   isomorphism of fppf sheaves, for every orbit (without assuming `X` reduced, separated, or
   homogeneous).
 * If moreover `X` is reduced and `orbit G x = Set.univ` (equivalently, when `k` is
-  algebraically closed, `G(k)` acts transitively on `X(k)`), then the descended orbit morphism
+  algebraically closed, `G(k)` acts transitively on `X(k)`), then `orbitMap G x` induces a
+  locally surjective morphism on fppf sheaves of points and the descended orbit morphism
   `G / Stab_G(x) ⟶ CommAlgCat.pointsSheaf X` is an isomorphism of fppf sheaves.
 * Because `CommAlgCat.pointsSheafFunctor` is fully faithful, any scheme `Q` over `Spec k`
   representing `G / Stab_G(x)` is canonically isomorphic over `Spec k` to `orbitOver G x` (and to
@@ -48,6 +47,9 @@ is of finite type over `k`:
   to the fppf homogeneous quotient `G / Stab_G(x)`.
 * `TauCeti.SchemeAction.isIso_fppfHomogeneousQuotientToPointsSheaf_of_isLocallySurjective`: general
   fppf-local-surjectivity criterion over an arbitrary commutative ring `R`.
+* `TauCeti.SchemeAction.isLocallySurjective_pointsSheafFunctor_map_orbitMap_of_orbit_eq_univ` and
+  `TauCeti.SchemeAction.isLocallySurjective_pointsSheafFunctor_map_orbitMap_of_forall_exists_smul`:
+  local surjectivity on fppf sheaves of points from orbit coverage or rational-point transitivity.
 * `TauCeti.SchemeAction.fppfHomogeneousQuotientIsoOrbitPoints`: the fppf sheaf isomorphism
   `G / Stab_G(x) ≅ CommAlgCat.pointsSheaf (orbitOver G x)`.
 * `TauCeti.SchemeAction.fppfHomogeneousQuotientIsoPointsSheaf`: for a reduced homogeneous scheme
@@ -276,7 +278,8 @@ theorem isIso_fppfHomogeneousQuotientToPointsSheaf
   infer_instance
 
 /-- **Homogeneous orbit comparison from rational-point transitivity.** Over an algebraically closed
-field, when `X` is reduced and `G(k)` acts transitively on `X(k)`, the descended orbit map
+field `k`, when a geometrically reduced finite-type group `Spec H` acts on a reduced locally
+finite-type scheme `X` and `(Spec H)(k)` acts transitively on `X(k)`, the descended orbit map
 `G / Stab_G(x) ⟶ CommAlgCat.pointsSheaf X` is an isomorphism of fppf sheaves. -/
 theorem isIso_fppfHomogeneousQuotientToPointsSheaf_of_forall_exists_smul
     [IsAlgClosed k]
@@ -364,5 +367,39 @@ theorem isModHom_representedQuotientIsoOfOrbitEqUniv_hom
   infer_instance
 
 end OrbitComparison
+
+section LocalSurjectivity
+
+variable {k : Type u} [Field k]
+  (G : Over (Spec (.of k))) {X : Over (Spec (.of k))} [GrpObj G] [ModObj G X]
+  [LocallyOfFiniteType G.hom] [CompactSpace G.left]
+  [LocallyOfFiniteType X.hom] (x : 𝟙_ (Over (Spec (.of k))) ⟶ X)
+
+/-- Over a field, when a geometrically reduced finite-type group `G` acts on a reduced
+locally finite-type scheme `X` with `orbit G x = Set.univ`, the orbit morphism `orbitMap G x`
+induces a locally surjective morphism on fppf sheaves of points. -/
+theorem isLocallySurjective_pointsSheafFunctor_map_orbitMap_of_orbit_eq_univ
+    [GeometricallyReduced G.hom] [IsReduced X.left] (h : orbit G x = Set.univ) :
+    Sheaf.IsLocallySurjective ((TauCeti.CommAlgCat.pointsSheafFunctor k).map (orbitMap G x)) := by
+  have : Flat (orbitMap G x).left := flat_orbitMap_of_orbit_eq_univ G x h
+  have : Surjective (orbitMap G x).left := (surjective_orbitMap_iff_orbit_eq_univ G x).mpr h
+  have : IsLocallyNoetherian X.left := LocallyOfFiniteType.isLocallyNoetherian X.hom
+  have : LocallyOfFinitePresentation (orbitMap G x).left :=
+    locallyOfFinitePresentation_orbitMap G x
+  exact inferInstance
+
+/-- **Transitivity-to-local-surjectivity adapter.** Over an algebraically closed field `k`, when
+a geometrically reduced finite-type group `G` acts on a reduced locally finite-type scheme `X`
+and every `k`-rational point of `X` is a translate of `x`, the orbit morphism `orbitMap G x`
+induces a locally surjective morphism on fppf sheaves of points. -/
+theorem isLocallySurjective_pointsSheafFunctor_map_orbitMap_of_forall_exists_smul
+    [IsAlgClosed k] [GeometricallyReduced G.hom] [IsReduced X.left]
+    (htrans : ∀ y : 𝟙_ (Over (Spec (.of k))) ⟶ X, ∃ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • x = y) :
+    Sheaf.IsLocallySurjective ((TauCeti.CommAlgCat.pointsSheafFunctor k).map (orbitMap G x)) := by
+  have : IsNoetherian G.left := { __ := LocallyOfFiniteType.isLocallyNoetherian G.hom }
+  exact isLocallySurjective_pointsSheafFunctor_map_orbitMap_of_orbit_eq_univ G x
+    ((orbit_eq_univ_iff_forall_exists_smul G x).mpr htrans)
+
+end LocalSurjectivity
 
 end TauCeti.SchemeAction

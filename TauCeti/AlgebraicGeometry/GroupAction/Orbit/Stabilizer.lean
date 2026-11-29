@@ -5,10 +5,8 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Action
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Flat
 public import TauCeti.AlgebraicGeometry.GroupAction.Stabilizer
-public import TauCeti.CategoryTheory.Monoidal.Cartesian.Stabilizer.KernelPair
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 
 /-!
@@ -17,8 +15,9 @@ import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 For a geometrically reduced finite-type group scheme over any field, the projection onto an orbit
 scheme is smooth exactly when its scheme-theoretic stabilizer is smooth. Over any field of
 characteristic zero, an affine acting group is smooth and has smooth stabilizers by Cartier's
-theorem, so its orbit projections are smooth. The target here is the locally closed orbit scheme,
-rather than the possibly larger ambient scheme.
+theorem, so its orbit projections are smooth. We also treat the orbit morphism into a reduced
+finite-type ambient scheme when the orbit covers it (`smooth_orbitMap_iff_of_orbit_eq_univ` and
+`smooth_orbitMap_of_orbit_eq_univ_of_charZero`).
 
 The actual relation over the orbit is `G × Stab(x) ≅ G ×_O G`, with maps
 `(g,h) ↦ g` and `(g,h) ↦ gh`. It is obtained from `stabilizer.isPullback_rightMul` by

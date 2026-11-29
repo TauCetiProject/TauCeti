@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Classification
-public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Smooth
 public import TauCeti.AlgebraicGeometry.GroupAction.Stabilizer
 
 /-!
@@ -66,23 +65,31 @@ of group schemes over `Spec R`. -/
 def stabilizerInclGrpHom :
     Grp.mk (stabilizer ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) x) ⟶
       (hopfSpec (CommRingCat.of R)).obj (op H) :=
-  (Grp.homMk (stabilizer.incl ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) x) :
-    Grp.mk (stabilizer ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) x) ⟶
-      Grp.mk ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))))
+  Grp.homMk (stabilizer.incl ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) x) ≫
+    eqToHom (TauCeti.hopfSpec_obj_eq_asOver R H).symm
 
-/-- The underlying `Over`-morphism of `stabilizerInclGrpHom` is `stabilizer.incl`. -/
+/-- The underlying `Over`-morphism of `stabilizerInclGrpHom` is `stabilizer.incl` followed by the
+canonical identification `hopfSpec_obj_eq_asOver`. -/
 @[simp]
 theorem stabilizerInclGrpHom_hom_hom :
     (stabilizerInclGrpHom H x).hom.hom =
-      stabilizer.incl ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) x :=
-  (rfl)
+      stabilizer.incl ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) x ≫
+        eqToHom (congrArg Grp.X (TauCeti.hopfSpec_obj_eq_asOver R H).symm) := by
+  rw [stabilizerInclGrpHom, Grp.comp_hom_hom, Grp.homMk_hom_hom, ← Grp.forget_map,
+    eqToHom_map]
+  rfl
 
 variable [hclosed : IsClosedImmersion
   (stabilizer.incl ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) x).left]
 
 include hclosed in
-instance : IsClosedImmersion (stabilizerInclGrpHom H x).hom.hom.left := by
-  rw [stabilizerInclGrpHom_hom_hom]
+/-- Transfers the closed-immersion hypothesis on `stabilizer.incl` to the bundled group-scheme
+inclusion `stabilizerInclGrpHom`, so `ClosedSubgroupScheme.mk` applies whenever the underlying
+stabilizer inclusion is closed. -/
+instance instIsClosedImmersionStabilizerInclGrpHom :
+    IsClosedImmersion (stabilizerInclGrpHom H x).hom.hom.left := by
+  rw [stabilizerInclGrpHom_hom_hom, Over.comp_left,
+    MorphismProperty.cancel_right_of_respectsIso (P := @IsClosedImmersion)]
   exact hclosed
 
 /-- The scheme-theoretic stabilizer of `x` as a `ClosedSubgroupScheme` of `Spec H`. -/
@@ -138,7 +145,10 @@ private def quotientSpecStabilizerHopfIdealOverIso :
     ((Spec (CommRingCat.of (H.quotient (stabilizerHopfIdeal H x)))).asOver
         (Spec (CommRingCat.of R))) ≅
       stabilizer ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) x :=
-  (Grp.forget (Over (Spec (CommRingCat.of R)))).mapIso (quotientSpecStabilizerHopfIdealIso H x)
+  (Grp.forget (Over (Spec (CommRingCat.of R)))).mapIso
+    ((eqToIso (TauCeti.hopfSpec_obj_eq_asOver R
+        (_root_.CommHopfAlgCat.quotient H (stabilizerHopfIdeal H x)))).symm ≪≫
+      quotientSpecStabilizerHopfIdealIso H x)
 
 @[reassoc (attr := simp)]
 private theorem quotientSpecStabilizerHopfIdealOverIso_hom_incl :
@@ -148,7 +158,43 @@ private theorem quotientSpecStabilizerHopfIdealOverIso_hom_incl :
   have h := congrArg (fun f ↦ (Grp.forget (Over (Spec (CommRingCat.of R)))).map f)
     (quotientSpecStabilizerHopfIdealIso_hom_comp H x)
   rw [Functor.map_comp, Grp.forget_map, Grp.forget_map, stabilizerInclGrpHom_hom_hom] at h
-  exact h
+  -- `TauCeti.hopfSpec_obj_eq_asOver` holds by `rfl`, so its `eqToHom` transports are identities.
+  have hquot :
+      (Grp.forget (Over (Spec (CommRingCat.of R)))).map
+          (eqToHom (TauCeti.hopfSpec_obj_eq_asOver R
+            (_root_.CommHopfAlgCat.quotient H (stabilizerHopfIdeal H x))).symm) =
+        𝟙 ((Spec (CommRingCat.of (H.quotient (stabilizerHopfIdeal H x)))).asOver
+          (Spec (CommRingCat.of R))) := by
+    rw [eqToHom_map]
+    exact eqToHom_refl
+      (X := (Spec (CommRingCat.of (H.quotient (stabilizerHopfIdeal H x)))).asOver
+        (Spec (CommRingCat.of R))) _
+  have hH :
+      eqToHom (congrArg Grp.X (TauCeti.hopfSpec_obj_eq_asOver R H).symm) =
+        𝟙 ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) :=
+    eqToHom_refl (X := (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) _
+  have h' :
+      (quotientSpecStabilizerHopfIdealIso H x).hom.hom.hom ≫
+          stabilizer.incl ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) x =
+        (TauCeti.CommHopfAlgCat.quotientSpecι H (stabilizerHopfIdeal H x)).hom.hom :=
+    (Category.comp_id _).symm.trans <|
+      (Category.assoc _ _ _).trans <|
+        (congrArg (fun k ↦ (quotientSpecStabilizerHopfIdealIso H x).hom.hom.hom ≫
+          stabilizer.incl ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) x ≫ k)
+          hH.symm).trans h
+  exact (congrArg (fun k ↦ (k ≫ (quotientSpecStabilizerHopfIdealIso H x).hom.hom.hom) ≫
+      stabilizer.incl ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) x)
+      hquot).trans <|
+    (congrArg (· ≫ stabilizer.incl ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) x)
+      (Category.id_comp _)).trans h'
+
+private theorem quotientSpecStabilizerHopfIdealOverIso_inv_quotientSpecι :
+    (quotientSpecStabilizerHopfIdealOverIso H x).inv ≫
+        (TauCeti.CommHopfAlgCat.quotientSpecι H (stabilizerHopfIdeal H x)).hom.hom =
+      stabilizer.incl ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) x :=
+  (congrArg ((quotientSpecStabilizerHopfIdealOverIso H x).inv ≫ ·)
+    (quotientSpecStabilizerHopfIdealOverIso_hom_incl H x).symm).trans
+    (Iso.inv_hom_id_assoc _ _)
 
 /-- **Points of the stabilizer Hopf ideal.** Over every commutative `R`-algebra `A`, an `A`-point
 of `Spec H` lies in the subgroup cut out by `stabilizerHopfIdeal H x` if and only if it stabilizes
@@ -167,17 +213,17 @@ theorem mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff
   · rintro ⟨q, hq⟩
     refine ⟨Spec.mapMulEquiv q ≫ e.hom, ?_⟩
     have hq' : TauCeti.CommHopfAlgCat.quotientPointsHom H I A q = g := hq
-    rw [← hq', Category.assoc, quotientSpecStabilizerHopfIdealOverIso_hom_incl]
-    exact (_root_.CommHopfAlgCat.mapMulEquiv_quotientPointsHom H I A q).symm
+    rw [← hq']
+    exact (Category.assoc (Spec.mapMulEquiv q) e.hom _).trans <|
+      (congrArg (Spec.mapMulEquiv q ≫ ·)
+        (quotientSpecStabilizerHopfIdealOverIso_hom_incl H x)).trans
+        (_root_.CommHopfAlgCat.mapMulEquiv_quotientPointsHom H I A q).symm
   · rintro ⟨s, hs⟩
     refine ⟨Spec.mapMulEquiv.symm (s ≫ e.inv), Spec.mapMulEquiv.injective ?_⟩
     rw [_root_.CommHopfAlgCat.mapMulEquiv_quotientPointsHom, MulEquiv.apply_symm_apply]
-    have h1 : e.inv ≫ (quotientSpecι H I).hom.hom =
-        stabilizer.incl ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) x :=
-      (congrArg (e.inv ≫ ·) (quotientSpecStabilizerHopfIdealOverIso_hom_incl H x).symm).trans
-        (Iso.inv_hom_id_assoc e _)
-    exact (Category.assoc s e.inv (quotientSpecι H I).hom.hom).trans <|
-      (congrArg (s ≫ ·) h1).trans hs
+    exact (Category.assoc s e.inv _).trans <|
+      (congrArg (s ≫ ·)
+        (quotientSpecStabilizerHopfIdealOverIso_inv_quotientSpecι H x)).trans hs
 
 /-- Over every commutative `R`-algebra `A`, two `A`-points of `Spec H` lie in the same left coset
 of `stabilizerHopfIdeal H x` if and only if they have the same image under the orbit morphism. -/
@@ -201,7 +247,9 @@ theorem smoothCommHopfAlgProperty_stabilizerHopfIdeal_iff :
   let e : ((hopfSpec (CommRingCat.of R)).obj
       (op (_root_.CommHopfAlgCat.quotient H (stabilizerHopfIdeal H x)))).X ≅
       stabilizer ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) x :=
-    (Grp.forget _).mapIso (quotientSpecStabilizerHopfIdealIso H x)
+    eqToIso (congrArg Grp.X (TauCeti.hopfSpec_obj_eq_asOver R
+        (_root_.CommHopfAlgCat.quotient H (stabilizerHopfIdeal H x)))) ≪≫
+      quotientSpecStabilizerHopfIdealOverIso H x
   have : IsIso e.hom.left := (Over.forget _).map_isIso e.hom
   let : MorphismProperty.RespectsIso @Smooth :=
     MorphismProperty.IsStableUnderBaseChange.respectsIso

@@ -15,8 +15,10 @@ import Mathlib.CategoryTheory.Sites.SheafOfTypes
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import Mathlib.RingTheory.RingHom.FinitePresentation
 import Mathlib.RingTheory.FiniteStability
+import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
 import TauCeti.CategoryTheory.Sites.Canonical
+import TauCeti.CategoryTheory.Sites.Continuous
 
 /-!
 # The affine fppf site
@@ -379,9 +381,10 @@ instance : (pointsSheafFunctor R).Full := (fullyFaithfulPointsSheafFunctor R).fu
 instance : (pointsSheafFunctor R).Faithful := (fullyFaithfulPointsSheafFunctor R).faithful
 
 variable {R} in
-/-- **Fppf morphisms induce locally surjective maps on affine points sheaves.** Every
-affine-valued point of the target lifts after a faithfully flat, finitely presented extension of
-the value algebra. -/
+/-- **Fppf morphisms induce locally surjective maps on affine points sheaves.** Any
+`A`-valued point of the target lifts locally over an fppf covering sieve of `Spec A`. For lifting
+over a single faithfully flat, finitely presented extension of `A` in the affine case, see
+`AlgHom.exists_faithfullyFlat_lift`. -/
 instance isLocallySurjective_pointsSheafFunctor_map
     {X Y : Over (Spec (CommRingCat.of R))} (f : X ⟶ Y)
     [Flat f.left] [Surjective f.left] [LocallyOfFinitePresentation f.left] :
@@ -390,17 +393,12 @@ instance isLocallySurjective_pointsSheafFunctor_map
       (Scheme.fppfTopology.over (Spec (CommRingCat.of R)))).map f) :=
     Sheaf.isLocallySurjective_uliftYoneda_map_of_mem
       (Scheme.generate_singleton_mem_fppfTopology_over f)
-  have hepi : Epi ((GrothendieckTopology.uliftYoneda.{u + 1}
-      (Scheme.fppfTopology.over (Spec (CommRingCat.of R)))).map f) :=
-    Sheaf.epi_of_isLocallySurjective _
-  have hepi' : Epi ((fppfSheafEquiv R (Type (u + 1))).inverse.map
+  have : Sheaf.IsLocallySurjective ((pointsSheafFunctor R).map f) :=
+    Functor.isLocallySurjective_sheafPushforwardContinuous_map (algSpec (CommRingCat.of R))
+      (Type (u + 1)) (fppfTopology R) (Scheme.fppfTopology.over (Spec (CommRingCat.of R)))
       ((GrothendieckTopology.uliftYoneda.{u + 1}
-        (Scheme.fppfTopology.over (Spec (CommRingCat.of R)))).map f)) :=
-    (fppfSheafEquiv R (Type (u + 1))).inverse.map_epi _
-  have : Epi ((pointsSheafFunctor R).map f) := by
-    rw [pointsSheafFunctor_map_eq]
-    infer_instance
-  exact (Sheaf.isLocallySurjective_iff_epi ((pointsSheafFunctor R).map f)).mpr ‹_›
+        (Scheme.fppfTopology.over (Spec (CommRingCat.of R)))).map f)
+  exact (Sheaf.isLocallySurjective_sheafToPresheaf_map_iff _).mpr this
 
 variable {R} in
 /-- **Locally surjective maps of points come from surjective morphisms.** If a morphism of

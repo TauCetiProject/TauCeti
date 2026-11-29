@@ -5,7 +5,6 @@ Authors: Codex
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 public import TauCeti.AlgebraicGeometry.GroupAction.LocallyClosed
 public import TauCeti.AlgebraicGeometry.Morphisms.Immersion
 public import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.LocallyClosed

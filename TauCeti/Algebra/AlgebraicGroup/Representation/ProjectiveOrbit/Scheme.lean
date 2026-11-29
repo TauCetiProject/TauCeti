@@ -5,9 +5,11 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Group.Affine
+public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
+public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.LocallyClosed
 public import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.LocallyClosed
-public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 
 /-!
 # Projective orbit schemes
@@ -16,8 +18,9 @@ For a finite-dimensional representation of a finite-type affine group scheme ove
 algebraically closed field, the orbit of a line has a locally closed scheme structure.
 Construct it as the scheme-theoretic image of the projective orbit morphism inside the
 coborder of its topological image. The resulting immersion has exactly the full orbit
-image, including its nonclosed points. The map from the group to the orbit scheme is
-surjective, quasi-compact, locally of finite type, and scheme-theoretically dominant.
+image, including its nonclosed points. The map `Comodule.toProjectiveOrbit` from the group to
+the orbit scheme (and its bundled form `Comodule.toProjectiveOrbitOver` over `Spec k`) is
+surjective, quasi-compact, locally of finite presentation, and scheme-theoretically dominant.
 
 This is the scheme on which to study flatness of the orbit map and its comparison with
 the homogeneous quotient by the stabilizer of the line. Flatness and that quotient
@@ -239,5 +242,31 @@ instance instLocallyOfFiniteTypeProjectiveOrbitToSpec
 instance instJacobsonSpaceProjectiveOrbitScheme (m : M) (hm : Module.IsUnimodular k m) :
     JacobsonSpace (projectiveOrbitScheme (H := H) m hm) :=
   LocallyOfFiniteType.jacobsonSpace (projectiveOrbitToSpec (H := H) m hm)
+
+/-- The projective orbit morphism `Spec H ⟶ projectiveOrbitScheme m hm` over `Spec k`. -/
+noncomputable def toProjectiveOrbitOver (m : M) (hm : Module.IsUnimodular k m) :
+    (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k)) ⟶
+      Over.mk (projectiveOrbitToSpec (H := H) m hm) :=
+  Over.homMk (toProjectiveOrbit (H := H) m hm)
+    (toProjectiveOrbit_projectiveOrbitToSpec m hm)
+
+/-- Forgetting the base `Spec k` recovers `toProjectiveOrbit`. -/
+@[simp] theorem toProjectiveOrbitOver_left (m : M) (hm : Module.IsUnimodular k m) :
+    (toProjectiveOrbitOver (H := H) m hm).left = toProjectiveOrbit (H := H) m hm :=
+  Over.homMk_left _ _
+
+/-- Every point of the orbit scheme comes from a point of the group scheme, viewed over
+`Spec k`. -/
+instance instSurjectiveToProjectiveOrbitOver (m : M) (hm : Module.IsUnimodular k m) :
+    Surjective (toProjectiveOrbitOver (H := H) m hm).left := by
+  rw [toProjectiveOrbitOver_left]
+  exact (inferInstance : Surjective (toProjectiveOrbit (H := H) m hm))
+
+/-- The map onto the orbit scheme over `Spec k` is locally of finite presentation. -/
+instance instLocallyOfFinitePresentationToProjectiveOrbitOver
+    (m : M) (hm : Module.IsUnimodular k m) :
+    LocallyOfFinitePresentation (toProjectiveOrbitOver (H := H) m hm).left := by
+  rw [toProjectiveOrbitOver_left]
+  exact (inferInstance : LocallyOfFinitePresentation (toProjectiveOrbit (H := H) m hm))
 
 end TauCeti.Comodule

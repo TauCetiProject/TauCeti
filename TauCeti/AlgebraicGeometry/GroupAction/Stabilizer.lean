@@ -5,12 +5,10 @@ Authors: Codex
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Stabilizer.Preservation
 public import TauCeti.CategoryTheory.Comma.Over
 public import TauCeti.AlgebraicGeometry.Group.Cartier
 public import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
-import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Descent
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Stabilizer.KernelPair
 

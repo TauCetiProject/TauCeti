@@ -33,8 +33,6 @@ A locally bijective morphism of sheaves is an isomorphism.
 ## Main declarations
 
 * `Comodule.projectiveOrbitPointsSheaf`: the fppf sheaf of points of a projective orbit scheme.
-* `Comodule.toProjectiveOrbitOver`, `Comodule.toProjectiveOrbitOver_left`: the projective orbit
-  morphism over `Spec k` and its underlying scheme morphism.
 * `Comodule.toProjectiveOrbitPoints`: the orbit map on points.
 * `Comodule.fppfHomogeneousQuotientToProjectiveOrbitPoints`: the orbit map descended to `G/N`.
 * `Comodule.fppfHomogeneousQuotientIsoProjectiveOrbitPoints`: **`G/N` is represented by the
@@ -95,13 +93,6 @@ theorem SpecMap_toProjectiveOrbit_projectiveOrbitToSpec (m : M)
   ext x
   exact g.commutes x
 
-/-- The projective orbit morphism `Spec H ⟶ projectiveOrbitScheme m hm` over `Spec k`. -/
-noncomputable def toProjectiveOrbitOver (m : M) (hm : Module.IsUnimodular k m) :
-    (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k)) ⟶
-      Over.mk (projectiveOrbitToSpec (H := H) m hm) :=
-  Over.homMk (toProjectiveOrbit (H := H) m hm)
-    (toProjectiveOrbit_projectiveOrbitToSpec m hm)
-
 /-- The orbit map on points: an `A`-valued group point `g` is sent to the point
 `Spec A ⟶ Spec H ⟶ X` of the projective orbit scheme. -/
 noncomputable def toProjectiveOrbitPoints (m : M) (hm : Module.IsUnimodular k m) :
@@ -120,7 +111,11 @@ theorem toProjectiveOrbitPoints_app_apply (m : M) (hm : Module.IsUnimodular k m)
         (SpecMap_toProjectiveOrbit_projectiveOrbitToSpec m hm g.ofConv)) :=
   (CommHopfAlgCat.specPointsHomEquiv_apply_app_apply H _ A g).trans <|
     congrArg ULift.up <| Over.OverMorphism.ext <|
-      congrArg (· ≫ toProjectiveOrbit (H := H) m hm) (TauCeti.CommHopfAlgCat.mapMulEquiv_left g)
+      (Over.comp_left (f := Spec.mapMulEquiv g)
+        (g := toProjectiveOrbitOver (H := H) m hm)).trans <|
+        (congrArg ((Spec.mapMulEquiv g).left ≫ ·) (toProjectiveOrbitOver_left m hm)).trans <|
+          congrArg (· ≫ toProjectiveOrbit (H := H) m hm)
+            (TauCeti.CommHopfAlgCat.mapMulEquiv_left g)
 
 /-- Two algebra-valued group points have the same orbit point exactly when their matrix
 coefficients at `m` differ by one unit of the value algebra. -/
@@ -143,26 +138,6 @@ theorem toProjectiveOrbitPoints_app_eq_iff (m : M) (hm : Module.IsUnimodular k m
         (toProjectiveOrbitOver (H := H) m hm) =
       toProjectiveOrbitPoints (H := H) m hm :=
   (rfl)
-
-/-- Forgetting the base `Spec k` recovers `toProjectiveOrbit`. -/
-@[simp] theorem toProjectiveOrbitOver_left (m : M) (hm : Module.IsUnimodular k m) :
-    (toProjectiveOrbitOver (H := H) m hm).left = toProjectiveOrbit (H := H) m hm :=
-  Over.homMk_left _ _
-
-private instance [_root_.IsReduced H] (m : M) (hm : Module.IsUnimodular k m) :
-    Flat (toProjectiveOrbitOver (H := H) m hm).left := by
-  rw [toProjectiveOrbitOver_left]
-  exact (inferInstance : Flat (toProjectiveOrbit (H := H) m hm))
-
-private instance (m : M) (hm : Module.IsUnimodular k m) :
-    Surjective (toProjectiveOrbitOver (H := H) m hm).left := by
-  rw [toProjectiveOrbitOver_left]
-  exact (inferInstance : Surjective (toProjectiveOrbit (H := H) m hm))
-
-private instance (m : M) (hm : Module.IsUnimodular k m) :
-    LocallyOfFinitePresentation (toProjectiveOrbitOver (H := H) m hm).left := by
-  rw [toProjectiveOrbitOver_left]
-  exact (inferInstance : LocallyOfFinitePresentation (toProjectiveOrbit (H := H) m hm))
 
 /-- **Points of the orbit lift fppf locally to the group.** For a reduced group, the orbit map
 on points is locally surjective for the fppf topology. -/
@@ -269,13 +244,8 @@ end Descent
             c * g.ofConv (matrixCoefficient (C := H) φ m)) :
     CommHopfAlgCat.representedQuotientProjection H I
       (fppfHomogeneousQuotientIsoProjectiveOrbitPoints I m hm hcoset) =
-      toProjectiveOrbitOver (H := H) m hm := by
-  apply (CommHopfAlgCat.specPointsHomEquiv H
-    (Over.mk (projectiveOrbitToSpec (H := H) m hm))).injective
-  rw [CommHopfAlgCat.specPointsHomEquiv_representedQuotientProjection,
-    fppfHomogeneousQuotientIsoProjectiveOrbitPoints_hom,
-    fppfHomogeneousQuotientToProjectiveOrbitPoints,
-    CommHopfAlgCat.fppfHomogeneousQuotientProjection_comp_desc]
+      toProjectiveOrbitOver (H := H) m hm :=
+  CommHopfAlgCat.representedQuotientProjection_eq_of_hom_eq_desc H I _ rfl
 
 /-- For a reduced group `G` and Chevalley's representing isomorphism, the underlying scheme morphism
 of `representedQuotientProjection` is `toProjectiveOrbit`. -/

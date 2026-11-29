@@ -241,10 +241,8 @@ def representedQuotientHomEquiv (Y : Over (Spec (CommRingCat.of R))) :
 @[simp] theorem representedQuotientHomEquiv_apply {Y : Over (Spec (CommRingCat.of R))} (f : X ⟶ Y) :
     (representedQuotientHomEquiv H I e Y f).val = representedQuotientProjection H I e ≫ f := by
   apply (specPointsHomEquiv H Y).injective
-  rw [representedQuotientHomEquiv, Equiv.trans_apply, Equiv.trans_apply,
-    specPointsHomInvariantEquiv_symm_apply_val, Equiv.apply_symm_apply,
-    Functor.FullyFaithful.homEquiv_apply, sheafQuotientHomEquiv_apply,
-    specPointsHomEquiv_comp, specPointsHomEquiv_representedQuotientProjection, Category.assoc]
+  simp [representedQuotientHomEquiv, sheafQuotientHomEquiv_apply,
+    Functor.FullyFaithful.homEquiv_apply, Category.assoc]
 
 /-- Morphisms out of a scheme representing `G/N` are determined by their composites with
 `representedQuotientProjection`. -/
@@ -366,6 +364,21 @@ end Desc
     representedQuotientDesc H I e (representedQuotientProjection H I e) hq = 𝟙 X :=
   representedQuotient_hom_ext H I e <| by simp
 
+/-- If a representing isomorphism `e` has forward map `fppfHomogeneousQuotientDesc H I q hq`, then
+its descended quotient projection `representedQuotientProjection H I e` is `q`. -/
+theorem representedQuotientProjection_eq_of_hom_eq_desc
+    {Y : Over (Spec (CommRingCat.of R))}
+    (e : fppfHomogeneousQuotient H I ≅ CommAlgCat.pointsSheaf Y)
+    {q : (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)) ⟶ Y}
+    {hq : ∀ (A : CommAlgCat.{u} R) (g : HopfAlgebra.points (R := R) (H := H) A)
+      (n : quotientPointsSubgroup H I A),
+      Spec.mapMulEquiv (g * n.val) ≫ q = Spec.mapMulEquiv g ≫ q}
+    (he : e.hom = fppfHomogeneousQuotientDesc H I q hq) :
+    representedQuotientProjection H I e = q :=
+  (specPointsHomEquiv H Y).injective <| by
+    rw [specPointsHomEquiv_representedQuotientProjection, he,
+      fppfHomogeneousQuotientProjection_comp_desc]
+
 end QuotientUniversalProperty
 
 section QuotientRecognition
@@ -400,10 +413,8 @@ def fppfHomogeneousQuotientIsoPointsSheaf :
 /-- Under `fppfHomogeneousQuotientIsoPointsSheaf`, `representedQuotientProjection` is `q`. -/
 @[simp] theorem representedQuotientProjection_fppfHomogeneousQuotientIsoPointsSheaf :
     representedQuotientProjection H I (fppfHomogeneousQuotientIsoPointsSheaf H I q hq hcoset) =
-      q := by
-  apply (specPointsHomEquiv H Y).injective
-  rw [specPointsHomEquiv_representedQuotientProjection,
-    fppfHomogeneousQuotientIsoPointsSheaf_hom, fppfHomogeneousQuotientProjection_comp_desc]
+      q :=
+  representedQuotientProjection_eq_of_hom_eq_desc H I _ rfl
 
 end Iso
 

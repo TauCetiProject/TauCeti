@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Group.Affine
+public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
+public import Mathlib.AlgebraicGeometry.Properties
 
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 
@@ -63,6 +65,11 @@ The same correspondence is stated for Mathlib's bundled spectrum functor
   over `Spec R` are the `R`-algebra homomorphisms `A →ₐ[R] B`.
 * `TauCeti.AlgebraicGeometry.algSpecObjIsoOverMk`: `algSpec A` is `Spec A` with structure
   morphism `Spec.algebraMap R A`.
+* `TauCeti.AlgebraicGeometry.isAffine_spec_asOver_left`,
+  `TauCeti.AlgebraicGeometry.compactSpace_spec_asOver_left`,
+  `TauCeti.AlgebraicGeometry.isReduced_spec_asOver_left`,
+  `TauCeti.AlgebraicGeometry.locallyOfFiniteType_spec_asOver_hom`: affine, quasi-compact, reduced,
+  and locally finite-type instances for `(Spec A).asOver (Spec R)`.
 -/
 
 public section
@@ -312,5 +319,36 @@ theorem algSpecHomEquivAlgHom_map_comp {B' : CommAlgCat.{u} R} (h : B ⟶ B')
     op_comp, Functor.map_comp, algSpec_map_algSpecHomEquivAlgHom, CommAlgCat.ofHom_hom]
 
 end algSpec
+
+section SpecAsOver
+
+/-- The underlying scheme of `(Spec A).asOver (Spec R)` is affine. -/
+instance isAffine_spec_asOver_left {R A : Type u} [CommRing R] [CommRing A] [Algebra R A] :
+    IsAffine ((Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of R))).left := by
+  simp only [OverClass.asOver_left]
+  infer_instance
+
+/-- The underlying scheme of `(Spec A).asOver (Spec R)` is quasi-compact. -/
+instance compactSpace_spec_asOver_left {R A : Type u} [CommRing R] [CommRing A] [Algebra R A] :
+    CompactSpace ((Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of R))).left :=
+  inferInstance
+
+/-- If `A` is reduced, then the underlying scheme of `(Spec A).asOver (Spec R)` is reduced. -/
+instance isReduced_spec_asOver_left {R A : Type u} [CommRing R] [CommRing A] [Algebra R A]
+    [_root_.IsReduced A] :
+    IsReduced ((Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of R))).left := by
+  simp only [OverClass.asOver_left]
+  exact (affine_isReduced_iff (CommRingCat.of A)).mpr inferInstance
+
+/-- If `A` is of finite type over `R`, then the structural morphism of `(Spec A).asOver (Spec R)`
+is locally of finite type. -/
+instance locallyOfFiniteType_spec_asOver_hom {R A : Type u} [CommRing R] [CommRing A] [Algebra R A]
+    [Algebra.FiniteType R A] :
+    LocallyOfFiniteType ((Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of R))).hom := by
+  simp only [OverClass.asOver_hom, specOverSpec_over]
+  exact (HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType)).mpr
+    (RingHom.finiteType_algebraMap.mpr inferInstance)
+
+end SpecAsOver
 
 end TauCeti.AlgebraicGeometry
