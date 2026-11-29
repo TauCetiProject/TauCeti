@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Polydisc.Eval
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basic
-public import Mathlib.Topology.Baire.CompleteMetrizable
+public import Mathlib.Topology.Metrizable.CompletelyMetrizable
 
 import Mathlib.Topology.Homeomorph.Lemmas
 
@@ -88,40 +88,21 @@ theorem continuous_normClassicalPoint :
   intro a₀ ha₀
   rw [Set.mem_preimage, Function.comp_apply, normClassicalPoint_mem_basicOpen_iff] at ha₀
   obtain ⟨hfg, hgne⟩ := ha₀
-  have hgpos : 0 < ‖evalAtHom (fun i ↦ (a₀ i : K))
-      (fun i ↦ mem_powerBoundedSubring.mp (a₀ i).property) g‖ :=
-    norm_pos_iff.mpr hgne
-  set r : ℝ := ‖evalAtHom (fun i ↦ (a₀ i : K))
-    (fun i ↦ mem_powerBoundedSubring.mp (a₀ i).property) g‖
-  have hcont_f : Continuous fun a : Fin k → powerBoundedSubring K ↦
-      evalAtHom (fun i ↦ (a i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property) f :=
-    continuous_evalAtHom_arg f
-  have hcont_g : Continuous fun a : Fin k → powerBoundedSubring K ↦
-      evalAtHom (fun i ↦ (a i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property) g :=
-    continuous_evalAtHom_arg g
+  set r : ℝ := ‖evalAtPowerBoundedHom a₀ g‖
+  have hgpos : 0 < r := norm_pos_iff.mpr hgne
   have hopen : IsOpen ({a : Fin k → powerBoundedSubring K |
-        ‖evalAtHom (fun i ↦ (a i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property) f -
-          evalAtHom (fun i ↦ (a₀ i : K))
-            (fun i ↦ mem_powerBoundedSubring.mp (a₀ i).property) f‖ < r} ∩
+        ‖evalAtPowerBoundedHom a f - evalAtPowerBoundedHom a₀ f‖ < r} ∩
       {a : Fin k → powerBoundedSubring K |
-        ‖evalAtHom (fun i ↦ (a i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property) g -
-          evalAtHom (fun i ↦ (a₀ i : K))
-            (fun i ↦ mem_powerBoundedSubring.mp (a₀ i).property) g‖ < r}) :=
-    (isOpen_lt (hcont_f.sub continuous_const).norm continuous_const).inter
-      (isOpen_lt (hcont_g.sub continuous_const).norm continuous_const)
+        ‖evalAtPowerBoundedHom a g - evalAtPowerBoundedHom a₀ g‖ < r}) :=
+    (isOpen_lt ((continuous_evalAtHom_arg f).sub continuous_const).norm continuous_const).inter
+      (isOpen_lt ((continuous_evalAtHom_arg g).sub continuous_const).norm continuous_const)
   refine mem_nhds_iff.mpr ⟨_, fun a ha ↦ ?_, hopen, by simp [hgpos]⟩
   obtain ⟨hf_lt, hg_lt⟩ := ha
-  have hga : ‖evalAtHom (fun i ↦ (a i : K))
-      (fun i ↦ mem_powerBoundedSubring.mp (a i).property) g‖ = r := by
-    rw [← sub_add_cancel
-        (evalAtHom (fun i ↦ (a i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property) g)
-        (evalAtHom (fun i ↦ (a₀ i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a₀ i).property) g),
+  have hga : ‖evalAtPowerBoundedHom a g‖ = r := by
+    rw [← sub_add_cancel (evalAtPowerBoundedHom a g) (evalAtPowerBoundedHom a₀ g),
       IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm hg_lt.ne, max_eq_right hg_lt.le]
-  have hfa : ‖evalAtHom (fun i ↦ (a i : K))
-      (fun i ↦ mem_powerBoundedSubring.mp (a i).property) f‖ ≤ r := by
-    rw [← sub_add_cancel
-        (evalAtHom (fun i ↦ (a i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property) f)
-        (evalAtHom (fun i ↦ (a₀ i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a₀ i).property) f)]
+  have hfa : ‖evalAtPowerBoundedHom a f‖ ≤ r := by
+    rw [← sub_add_cancel (evalAtPowerBoundedHom a f) (evalAtPowerBoundedHom a₀ f)]
     exact (IsUltrametricDist.norm_add_le_max _ _).trans (max_le hf_lt.le hfg)
   rw [Set.mem_preimage, Function.comp_apply, normClassicalPoint_mem_basicOpen_iff, hga]
   exact ⟨hfa, norm_ne_zero_iff.mp (hga ▸ hgpos.ne')⟩
@@ -143,9 +124,10 @@ theorem preimage_normClassicalPoint_rationalSubset_eq_closedBall
   ext a
   simp only [Set.mem_preimage, normClassicalPoint_mem_rationalSubset_iff, Finset.mem_image,
     Finset.mem_univ, true_and, forall_exists_index, forall_apply_eq_imp_iff, map_sub,
-    evalAtHom_weightedX, evalAtHom_weightedC, hc, ne_eq, not_false_eq_true, and_true,
-    Metric.mem_closedBall, dist_eq_norm, pi_norm_le_iff_of_nonneg (norm_nonneg c), Pi.sub_apply,
-    AddSubgroupClass.coe_norm, AddSubgroupClass.coe_sub]
+    evalAtPowerBoundedHom_apply, evalAtHom_weightedX, evalAtHom_weightedC, hc, ne_eq,
+    not_false_eq_true, and_true, Metric.mem_closedBall, dist_eq_norm,
+    pi_norm_le_iff_of_nonneg (norm_nonneg c), Pi.sub_apply, AddSubgroupClass.coe_norm,
+    AddSubgroupClass.coe_sub]
 
 end NormedField
 

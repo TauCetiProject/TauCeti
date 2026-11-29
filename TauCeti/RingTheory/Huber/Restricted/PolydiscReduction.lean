@@ -56,6 +56,11 @@ when `unitGaussValuation n K f.val < 1`; equivalently, its reduction is nonzero 
   residue reduction.
 * `TauCeti.Huber.norm_weightedSubringEvalHom_eq_one_iff_eval_polydiscReduction_ne_zero`:
   `‖(weightedSubringEvalHom a f : K)‖ = 1` iff the reduced polynomial does not vanish at `ā`.
+
+## References
+
+* [Bosch, Güntzer, Remmert, *Non-Archimedean Analysis*][bosch-guntzer-remmert], §§5.1.2–5.1.3 and
+  §6.3.
 -/
 
 public section

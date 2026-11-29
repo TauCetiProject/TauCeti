@@ -79,10 +79,7 @@ normed field `K`. -/
 noncomputable def normSpaPoint (K : Type*) [NormedField K] [IsUltrametricDist K] :
     spa (powerBoundedSubring K) :=
   ⟨ofValuation (NormedField.valuation (K := K)), (mem_spa_iff _ _).mpr
-    ⟨(isContinuous_ofValuation_iff _).mpr (by
-        open scoped NNReal in
-        let : Valued K ℝ≥0 := NormedField.toValued
-        exact Valued.isContinuous_v (R := K) (Γ₀ := ℝ≥0)),
+    ⟨(isContinuous_ofValuation_iff _).mpr isContinuous_normedField_valuation,
       fun a ha ↦ by
       rw [vle_ofValuation, map_one, NormedField.valuation_apply, ← NNReal.coe_le_coe, coe_nnNorm,
         NNReal.coe_one]

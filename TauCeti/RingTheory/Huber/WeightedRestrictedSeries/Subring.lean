@@ -104,8 +104,9 @@ noncomputable def weightedRestrictedSubringEquivWeightedSubring (R : Subring A) 
   refine ⟨⟨f, mem_weightedRestrictedSubring.mpr hf⟩,
     Subtype.ext <| Subtype.ext <| MvPowerSeries.ext fun ν ↦ ?_⟩
   simp only [weightedMapToWeightedSubring, RingHom.codRestrict_apply]
-  rw [coe_weightedMap (φ := R.subtype) continuous_subtypeVal]
-  rfl
+  rw [coe_weightedMap (φ := R.subtype) continuous_subtypeVal, MvPowerSeries.coeff_map,
+    MvPowerSeries.coeff_apply]
+  simp [f]
 
 /-- `weightedRestrictedSubringEquivWeightedSubring R` acts on underlying formal power series by
 `MvPowerSeries.map R.subtype`. -/

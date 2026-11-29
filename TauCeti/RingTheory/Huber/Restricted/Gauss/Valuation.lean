@@ -64,17 +64,13 @@ noncomputable def unitGaussValuation :
       (weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight)
       ℝ≥0 :=
   weightedGaussValuation n (v := NormedField.valuation (K := K))
-    (by
-      let : Valued K ℝ≥0 := NormedField.toValued
-      exact Valued.isContinuous_v (R := K) (Γ₀ := ℝ≥0))
+    isContinuous_normedField_valuation
 
 /-- Unfolding equation bridging `unitGaussValuation` to `weightedGaussValuation`. -/
 theorem unitGaussValuation_def :
     unitGaussValuation n K =
       weightedGaussValuation n (v := NormedField.valuation (K := K))
-        (by
-          let : Valued K ℝ≥0 := NormedField.toValued
-          exact Valued.isContinuous_v (R := K) (Γ₀ := ℝ≥0)) :=
+        isContinuous_normedField_valuation :=
   (rfl)
 
 /-- **The unit Gauss valuation is continuous.** -/
@@ -130,10 +126,7 @@ theorem exists_nnNorm_coeff_eq_unitGaussValuation
   rw [unitGaussValuation_def]
   simpa only [NormedField.valuation_apply] using
     exists_coeff_eq_weightedGaussValuation (v := NormedField.valuation (K := K))
-      (by
-        let : Valued K ℝ≥0 := NormedField.toValued
-        exact Valued.isContinuous_v (R := K) (Γ₀ := ℝ≥0))
-      (f := f)
+      isContinuous_normedField_valuation (f := f)
 
 /-- `unitGaussValuation n K f ≤ r` holds if and only if every coefficient of `f` has `‖·‖₊` at most
 `r`. -/

@@ -49,6 +49,9 @@ and `Polynomial.taylorEquiv` for the same substitution on polynomials, the trans
   `mem_closedPolydisc_iff` as its membership rule.
 * `TauCeti.ValuationSpectrum.evalAtHom`: evaluation of restricted power series at `a ∈ (A°)ᵏ`, as a
   ring homomorphism `A⟨T⟩ →+* A`.
+* `TauCeti.ValuationSpectrum.evalAtPowerBoundedHom`: evaluation at a bundled tuple
+  `a : Fin k → A°` as a ring homomorphism `A⟨T⟩ →+* A` (with unfolding simp lemma
+  `TauCeti.ValuationSpectrum.evalAtPowerBoundedHom_apply`).
 * `TauCeti.ValuationSpectrum.evalAtAlgHom`: the same evaluation as an algebra homomorphism
   `A⟨T⟩ →ₐ[A] A`.
 * `TauCeti.ValuationSpectrum.classicalPoint`: the classical point of the closed polydisc attached
@@ -204,6 +207,20 @@ noncomputable def evalAtHom (a : Fin k → A) (ha : ∀ i, IsPowerBounded (a i))
 theorem evalAtHom_eq_weightedEvalHom (a : Fin k → A) (ha : ∀ i, IsPowerBounded (a i)) :
     evalAtHom a ha = weightedEvalHom isWeightFamily_one_weight continuousAt_id
       ((isWeightBounded_one_weight_iff_forall_isPowerBounded (RingHom.id A) a).2 ha) :=
+  (rfl)
+
+/-- **Evaluation at a bundled power-bounded tuple `a : Fin k → A°`** as a ring homomorphism
+`A⟨T₁, …, Tₖ⟩ →+* A`. -/
+noncomputable def evalAtPowerBoundedHom (a : Fin k → powerBoundedSubring A) :
+    weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set A)) isWeightFamily_one_weight →+* A :=
+  evalAtHom (fun i ↦ (a i : A)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property)
+
+/-- Unfolding `evalAtPowerBoundedHom a` to `evalAtHom` on the coerced tuple. -/
+@[simp]
+theorem evalAtPowerBoundedHom_apply (a : Fin k → powerBoundedSubring A)
+    (f : weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set A)) isWeightFamily_one_weight) :
+    evalAtPowerBoundedHom a f =
+      evalAtHom (fun i ↦ (a i : A)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property) f :=
   (rfl)
 
 /-- Evaluation at `a` is continuous. -/
@@ -705,19 +722,18 @@ theorem classicalPoint_eq_normClassicalPoint (x : spa (powerBoundedSubring K)) (
 theorem normClassicalPoint_vle (a : Fin k → powerBoundedSubring K)
     (f g : weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set K)) isWeightFamily_one_weight) :
     (normClassicalPoint a).val.toValuativeRel.vle f g ↔
-      ‖evalAtHom (fun i ↦ (a i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property) f‖ ≤
-        ‖evalAtHom (fun i ↦ (a i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property) g‖ := by
+      ‖evalAtPowerBoundedHom a f‖ ≤ ‖evalAtPowerBoundedHom a g‖ := by
   rw [normClassicalPoint_def, classicalPoint_vle,
-    vle_iff_norm_le_of_mem_spa (normSpaPoint K).property]
+    vle_iff_norm_le_of_mem_spa (normSpaPoint K).property, evalAtPowerBoundedHom_apply,
+    evalAtPowerBoundedHom_apply]
 
 /-- Membership of `normClassicalPoint a` in a basic open `Spv(K⟨T⟩)(f/s)` is the norm inequality
 `‖f(a)‖ ≤ ‖s(a)‖` together with `s(a) ≠ 0`. -/
 theorem normClassicalPoint_mem_basicOpen_iff (a : Fin k → powerBoundedSubring K)
     (f s : weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set K)) isWeightFamily_one_weight) :
     (normClassicalPoint a).val ∈ basicOpen f s ↔
-      ‖evalAtHom (fun i ↦ (a i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property) f‖ ≤
-        ‖evalAtHom (fun i ↦ (a i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property) s‖ ∧
-      evalAtHom (fun i ↦ (a i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property) s ≠ 0 := by
+      ‖evalAtPowerBoundedHom a f‖ ≤ ‖evalAtPowerBoundedHom a s‖ ∧
+      evalAtPowerBoundedHom a s ≠ 0 := by
   simp only [mem_basicOpen_iff, normClassicalPoint_vle, map_zero, norm_zero, norm_le_zero_iff]
 
 /-- Membership of `normClassicalPoint a` in a rational subset `R(T/s)` of `closedPolydisc k K`
@@ -727,10 +743,8 @@ theorem normClassicalPoint_mem_rationalSubset_iff (a : Fin k → powerBoundedSub
       isWeightFamily_one_weight))
     (s : weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set K)) isWeightFamily_one_weight) :
     (normClassicalPoint a).val ∈ rationalSubset (powerBoundedSubring _) T s ↔
-      (∀ t ∈ T,
-        ‖evalAtHom (fun i ↦ (a i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property) t‖ ≤
-          ‖evalAtHom (fun i ↦ (a i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property) s‖) ∧
-      evalAtHom (fun i ↦ (a i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property) s ≠ 0 := by
+      (∀ t ∈ T, ‖evalAtPowerBoundedHom a t‖ ≤ ‖evalAtPowerBoundedHom a s‖) ∧
+      evalAtPowerBoundedHom a s ≠ 0 := by
   have hmem : (normClassicalPoint a).val ∈ spa (powerBoundedSubring _) :=
     closedPolydisc_def k K ▸ (normClassicalPoint a).property
   simp only [mem_rationalSubset_iff, hmem, true_and, normClassicalPoint_vle, map_zero,

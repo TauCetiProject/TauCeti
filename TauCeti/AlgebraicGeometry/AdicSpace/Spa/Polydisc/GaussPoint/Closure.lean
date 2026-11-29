@@ -108,12 +108,12 @@ theorem normClassicalPoint_mem_rationalSubset_of_eval_polydiscReduction_ne_zero
       (polydiscReduction n K g) ≠ 0) :
     (normClassicalPoint a).val ∈ rationalSubset (powerBoundedSubring _) T g.val := by
   have ha : ∀ i, IsPowerBounded (a i : K) := fun i ↦ mem_powerBoundedSubring.mp (a i).property
-  have hg1 : ‖evalAtHom (fun i ↦ (a i : K)) ha g.val‖ = 1 := by
-    rw [evalAtHom_eq_coe_weightedSubringEvalHom]
+  have hg1 : ‖evalAtPowerBoundedHom a g.val‖ = 1 := by
+    rw [evalAtPowerBoundedHom_apply, evalAtHom_eq_coe_weightedSubringEvalHom]
     exact (norm_weightedSubringEvalHom_eq_one_iff_eval_polydiscReduction_ne_zero a g).mpr hga
   rw [normClassicalPoint_mem_rationalSubset_iff]
   refine ⟨fun f hf ↦ ?_, norm_pos_iff.mp (by linarith)⟩
-  rw [hg1]
+  rw [hg1, evalAtPowerBoundedHom_apply]
   exact isPowerBounded_iff_norm_le_one.mp (mem_powerBoundedSubring.mp
     (evalAtHom_mem_powerBoundedSubring _ ha
       (weightedSubring_powerBoundedSubring_eq (K := K) n ▸
@@ -238,14 +238,12 @@ theorem unitGaussPoint_notMem_closure_rationalPoints_of_finite
   have h1le := hpU.1 1 (Finset.mem_singleton_self 1)
   rw [map_one, norm_one] at h1le
   -- Every `a₀ ∈ 𝒪[K]` satisfies `a₀^q - a₀ ∈ 𝓂[K]`, so `‖a₀^q - a₀‖ < 1`.
-  have heval_s : evalAtHom (fun i ↦ (a i : K))
-      (fun i ↦ mem_powerBoundedSubring.mp (a i).property) s = (a 0 : K) ^ q - (a 0 : K) := by
+  have heval_s : evalAtPowerBoundedHom a s = (a 0 : K) ^ q - (a 0 : K) := by
     simp [s, T₀]
   let b : 𝒪[K] := powerBoundedSubringEquivInteger (a 0)
   have hres : IsLocalRing.residue 𝒪[K] (b ^ q - b) = 0 := by
     rw [map_sub, map_pow, FiniteField.pow_card, sub_self]
-  have hlt : ‖evalAtHom (fun i ↦ (a i : K))
-      (fun i ↦ mem_powerBoundedSubring.mp (a i).property) s‖ < 1 := by
+  have hlt : ‖evalAtPowerBoundedHom a s‖ < 1 := by
     simpa only [heval_s, AddSubgroupClass.coe_sub, SubmonoidClass.coe_pow, b,
       coe_powerBoundedSubringEquivInteger] using
       Valued.integer.residue_eq_zero_iff_norm_lt_one.mp hres
