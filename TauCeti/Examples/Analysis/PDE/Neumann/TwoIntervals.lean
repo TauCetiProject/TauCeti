@@ -11,6 +11,7 @@ public import TauCeti.Analysis.PDE.Spectrum.Interval
 public import TauCeti.Analysis.PDE.Spectrum.Mixed.ZeroEnergy
 public import TauCeti.Analysis.Sobolev.W1p.ConnectedComponents
 import TauCeti.Algebra.Group.Indicator
+import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Topology.ConnectedComponents
 import TauCeti.Topology.LocallyConstant.ConnectedComponents
 
@@ -42,8 +43,8 @@ mean zero and vanishing gradient, so the least Rayleigh quotient `‖∇u‖² /
   and `isLeast_rayleigh_meanZero_twoIntervals`, in the namespace
   `TauCeti.Examples.NeumannTwoIntervals`: `1_{(0,1)} - 1_{(2,3)}` has mean zero and vanishing
   gradient, and the least Rayleigh quotient of mean zero is `0`.
-* `TauCeti.Examples.NeumannTwoIntervals.mixedEigenvalue_laplacian_empty_twoIntervals`: the
-  min–max values `λ₀` and `λ₁` of `-Δ` with `Γ = ∅` both vanish, since the functions of
+* `TauCeti.Examples.NeumannTwoIntervals.mixedEigenvalue_laplacian_empty_twoIntervals_eq_zero`:
+  the min–max values `λ₀` and `λ₁` of `-Δ` with `Γ = ∅` both vanish, since the functions of
   vanishing gradient lie in `H¹_∅(Ω)`
   (`ker_gradientL_le_w1pVanishingOnSubmodule_empty_twoIntervals`, in the same namespace).
 -/
@@ -219,11 +220,6 @@ theorem isLeast_rayleigh_meanZero_twoIntervals :
 
 /-! ### The mixed eigenvalue `0` has multiplicity two -/
 
-/-- The distance from a point of the line `ℝ¹` to the point `c` is `|x₀ - c|`. -/
-private theorem dist_toLp_const (x : EuclideanSpace ℝ (Fin 1)) (c : ℝ) :
-    dist x (WithLp.toLp 2 fun _ : Fin 1 => c) = |x 0 - c| := by
-  rw [EuclideanSpace.dist_eq, Fin.sum_univ_one, Real.dist_eq, Real.sqrt_sq_eq_abs, abs_abs]
-
 /-- A smooth bump around the point `c` of the line, equal to `1` on `[c - 1/2, c + 1/2]` and
 vanishing outside `(c - 1, c + 1)`. -/
 private def unitBump (c : ℝ) : ContDiffBump (WithLp.toLp 2 fun _ : Fin 1 => c) :=
@@ -233,12 +229,14 @@ private theorem unitBump_eq_one {c : ℝ} {x : EuclideanSpace ℝ (Fin 1)}
     (hx : x 0 ∈ Ioo (c - 1 / 2) (c + 1 / 2)) :
     unitBump c x = 1 :=
   (unitBump c).one_of_mem_closedBall <| by
-    rw [Metric.mem_closedBall, dist_toLp_const, abs_le]
+    rw [Metric.mem_closedBall, dist_eq_norm, EuclideanSpace.norm_fin_one, PiLp.sub_apply,
+      PiLp.toLp_apply, abs_le]
     exact ⟨by simp only [unitBump]; linarith [hx.1], by simp only [unitBump]; linarith [hx.2]⟩
 
 private theorem unitBump_eq_zero {c : ℝ} {x : EuclideanSpace ℝ (Fin 1)} (hx : 1 ≤ |x 0 - c|) :
     unitBump c x = 0 :=
-  (unitBump c).zero_of_le_dist <| by rw [dist_toLp_const]; exact hx
+  (unitBump c).zero_of_le_dist <| by
+    rwa [dist_eq_norm, EuclideanSpace.norm_fin_one, PiLp.sub_apply, PiLp.toLp_apply]
 
 /-- **On `(0, 1) ∪ (2, 3)` the functions of vanishing gradient lie in `H¹_∅(Ω)`.** Such a function
 is `a 1_{(0,1)} + b 1_{(2,3)}`, which agrees on `Ω` with a combination of two smooth bumps. -/
@@ -272,10 +270,10 @@ theorem ker_gradientL_le_w1pVanishingOnSubmodule_empty_twoIntervals :
     ring
 
 /-- **On `(0, 1) ∪ (2, 3)` with `Γ = ∅` the first two mixed eigenvalues of `-Δ` vanish:**
-`λ₀ = λ₁ = 0`, so `0` occurs twice in the min–max sequence, spanned by the indicators of the two
-intervals. On a connected domain `λ₁(∅) > 0`
+`λ₀ = λ₁ = 0`, so `0` occurs twice in the min–max sequence. On a nonempty connected domain of
+finite measure with the Rellich property, `λ₁(∅) > 0`
 (`TauCeti.PDE.mixedEigenvalue_laplacian_one_pos`). -/
-theorem mixedEigenvalue_laplacian_empty_twoIntervals {k : ℕ} (hk : k ≤ 1) :
+theorem mixedEigenvalue_laplacian_empty_twoIntervals_eq_zero {k : ℕ} (hk : k ≤ 1) :
     PDE.mixedEigenvalue volume twoIntervals ∅ (fun _ => 1) 0 0 k = 0 := by
   let G := (W1p.gradientL : W1p volume twoIntervals 2 →L[ℝ] Lp (EuclideanSpace ℝ (Fin 1)) 2
     (volume.restrict (twoIntervals : Set (EuclideanSpace ℝ (Fin 1))))).toLinearMap

@@ -547,17 +547,35 @@ theorem exists_hilbertBasis_mixedEigenvalue_laplacian [Nonempty ι] (hΓ : Disjo
     hOmega
   exact ⟨basis, u, hvalue, fun k v ↦ by rw [← energyFormH1_one_zero_zero_eq_inner, heq]⟩
 
-/-- **The mixed eigenvalues of `-Δ` are nonnegative**: `λₖ(Γ) = ∫_Ω |∇uₖ|²` for an eigenfunction
-`uₖ` of unit `L²` norm. -/
-theorem mixedEigenvalue_laplacian_nonneg [Nonempty ι] (hΓ : Disjoint Γ Omega)
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2)))
-    (hOmega : (Omega : Set (EuclideanSpace ℝ ι)).Nonempty) (k : ℕ) :
+/-- Every constant `C` admissible in the min–max of `-Δ` is nonnegative: an admissible subspace
+contains a function `v` with nonzero value, and `0 ≤ ‖∇v‖² ≤ C ‖v‖²`. -/
+theorem nonneg_of_mem_mixedEigenvalue_laplacian_set {k : ℕ} {C : ℝ}
+    (hC : ∃ W : Submodule ℝ (W1pVanishingOn mu Omega 2 Γ),
+      k + 1 ≤ Module.finrank ℝ
+        (W.map (W1pVanishingOn.valueL (mu := mu) (Omega := Omega) (p := 2) (Γ := Γ)).toLinearMap) ∧
+        ∀ v ∈ W, energyFormH1 (fun _ ↦ 1) 0 0 (v : W1p mu Omega 2) (v : W1p mu Omega 2) ≤
+          C * ‖W1p.value (v : W1p mu Omega 2)‖ ^ 2) :
+    0 ≤ C := by
+  obtain ⟨W, hW, hCW⟩ := hC
+  have hne : W.map (W1pVanishingOn.valueL (mu := mu) (Omega := Omega) (p := 2)
+      (Γ := Γ)).toLinearMap ≠ ⊥ := by
+    intro h
+    rw [h, finrank_bot] at hW
+    omega
+  obtain ⟨_, ⟨v, hv, rfl⟩, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
+  have hpos : 0 < ‖W1p.value (v : W1p mu Omega 2)‖ ^ 2 :=
+    pow_pos (norm_pos_iff.2 (by simpa [W1pVanishingOn.valueL_apply] using hv0)) 2
+  have h := hCW v hv
+  rw [energyFormH1_one_zero_zero_eq_inner, real_inner_self_eq_norm_sq] at h
+  exact nonneg_of_mul_nonneg_left ((sq_nonneg _).trans h) hpos
+
+/-- **The mixed eigenvalues of `-Δ` are nonnegative**, for every open set `Ω`, every `Γ` and every
+`k`, with no Rellich property: every admissible constant is nonnegative
+(`TauCeti.PDE.nonneg_of_mem_mixedEigenvalue_laplacian_set`), and an empty infimum is `0`. -/
+theorem mixedEigenvalue_laplacian_nonneg (k : ℕ) :
     0 ≤ mixedEigenvalue mu Omega Γ (fun _ ↦ 1) 0 0 k := by
-  obtain ⟨basis, u, hvalue, heq⟩ := exists_hilbertBasis_mixedEigenvalue_laplacian hΓ hK hOmega
-  have h := heq k (u k)
-  rw [real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq, hvalue, basis.orthonormal.1 k,
-    one_pow, mul_one] at h
-  exact h ▸ sq_nonneg _
+  rw [mixedEigenvalue_def]
+  exact Real.sInf_nonneg fun _ hC ↦ nonneg_of_mem_mixedEigenvalue_laplacian_set hC
 
 /-- The mixed eigenvalues of `-Δ` are nondecreasing: `λ₀(Γ) ≤ λ₁(Γ) ≤ ⋯`. -/
 theorem monotone_mixedEigenvalue_laplacian [Nonempty ι] (hΓ : Disjoint Γ Omega)
@@ -607,7 +625,7 @@ theorem mixedEigenvalue_laplacian_empty_zero [Nonempty ι]
     mixedEigenvalue mu Omega ∅ (fun _ ↦ 1) 0 0 0 = 0 := by
   obtain ⟨k, hk⟩ := spectrum_mixedOperator_laplacian_eq_range (empty_disjoint _) hK hOmega ▸
     (isLeast_spectrum_mixedOperator_laplacian_empty hb hOmega).1
-  refine le_antisymm ?_ (mixedEigenvalue_laplacian_nonneg (empty_disjoint _) hK hOmega 0)
+  refine le_antisymm ?_ (mixedEigenvalue_laplacian_nonneg 0)
   exact hk ▸ monotone_mixedEigenvalue_laplacian (empty_disjoint _) hK hOmega k.zero_le
 
 /-- **On a connected domain the second mixed eigenvalue of `-Δ` is positive.** On a nonempty
@@ -621,7 +639,7 @@ theorem mixedEigenvalue_laplacian_one_pos [Nonempty ι]
     (hconn : IsPreconnected (Omega : Set (EuclideanSpace ℝ ι)))
     (hOmega : (Omega : Set (EuclideanSpace ℝ ι)).Nonempty) :
     0 < mixedEigenvalue mu Omega Γ (fun _ ↦ 1) 0 0 1 := by
-  refine (mixedEigenvalue_laplacian_nonneg hΓ hK hOmega 1).lt_of_ne' fun h ↦ ?_
+  refine (mixedEigenvalue_laplacian_nonneg 1).lt_of_ne' fun h ↦ ?_
   obtain ⟨W, hW, hC⟩ := (isLeast_mixedEigenvalue _ isCoercive_mixedForm_laplacian_one hΓ
     (fun _ _ ↦ energyFormH1_one_zero_zero_comm _ _) hK hOmega 1).1
   -- A subspace on which `∫_Ω |∇v|² ≤ 0` consists of functions with vanishing gradient, which are
@@ -780,7 +798,7 @@ theorem mixedEigenvalue_laplacian_spectrum_of_isLipschitzDomain :
   have hK := W1p.isCompactOperator_valueL_of_isLipschitzDomain (mu := mu) (p := 2) hΩ hb
   have hsymm (u v : W1pVanishingOn mu Omega 2 Γ) :=
     energyFormH1_one_zero_zero_comm (u : W1p mu Omega 2) v
-  exact ⟨mixedEigenvalue_laplacian_nonneg hΓ hK hOmega 0,
+  exact ⟨mixedEigenvalue_laplacian_nonneg 0,
     monotone_mixedEigenvalue _ isCoercive_mixedForm_laplacian_one hΓ hsymm hK hOmega,
     tendsto_mixedEigenvalue_atTop _ isCoercive_mixedForm_laplacian_one hΓ hsymm hK hOmega,
     exists_ne_zero_forall_energyFormH1_eq_iff_exists_mixedEigenvalue_eq _
