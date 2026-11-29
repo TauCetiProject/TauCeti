@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
-public import TauCeti.Geometry.Manifold.Riemannian.Immersion.NormalBundle
+public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Normal.Bundle
 import TauCeti.Analysis.InnerProductSpace.RangeProjection
 
 /-!
