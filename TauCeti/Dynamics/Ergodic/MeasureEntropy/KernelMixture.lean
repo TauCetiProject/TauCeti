@@ -49,6 +49,18 @@ theorem measurable_partitionEntropyRate_kernel [Countable ι] (hT : Measurable T
     (κ.measurable_countablePartitionEntropy (measurable_iteratedPartitionLabel hT ha _)).div
       measurable_const
 
+omit [IsProbabilityMeasure ρ] in
+/-- System entropy varies measurably almost everywhere for a kernel of invariant
+probabilities. -/
+theorem aemeasurable_measureEntropy_kernel [CountablyGenerated X] (hT : Measurable T)
+    (hκ : ∀ᵐ s ∂ρ, MeasurePreserving T (κ s) (κ s)) :
+    AEMeasurable (fun s ↦ measureEntropy (κ s) T) ρ := by
+  have hm : Measurable (fun s ↦ ⨆ n,
+      partitionEntropyRate (κ s) T (finiteGeneratingLabel X n)) :=
+    .iSup fun n ↦ measurable_partitionEntropyRate_kernel hT (measurable_finiteGeneratingLabel X n)
+  exact hm.aemeasurable.congr (hκ.mono fun _ hs ↦
+    (measureEntropy_eq_iSup_partitionEntropyRate_finiteGeneratingLabel hs).symm)
+
 variable [StandardBorelSpace X] [Nonempty X] [Finite ι]
 
 private theorem partitionEntropyRate_le_lintegral_countablePartitionEntropy
@@ -148,18 +160,6 @@ private theorem partitionEntropyRate_kernel_comp_of_countablyGenerated [Countabl
     (measurable_iteratedPartitionLabel hT ha n)), ← div_eq_mul_inv]
   have hn0 : (n : ℝ≥0∞) ≠ 0 := by exact_mod_cast Nat.ne_zero_of_lt hn
   exact (ENNReal.le_div_iff_mul_le (Or.inl hn0) (Or.inl (ENNReal.natCast_ne_top n))).2 h
-
-omit [IsProbabilityMeasure ρ] [Nonempty X] in
-/-- System entropy varies measurably almost everywhere for a kernel of invariant
-probabilities. -/
-theorem aemeasurable_measureEntropy_kernel (hT : Measurable T)
-    (hκ : ∀ᵐ s ∂ρ, MeasurePreserving T (κ s) (κ s)) :
-    AEMeasurable (fun s ↦ measureEntropy (κ s) T) ρ := by
-  have hm : Measurable (fun s ↦ ⨆ n,
-      partitionEntropyRate (κ s) T (finiteGeneratingLabel X n)) :=
-    .iSup fun n ↦ measurable_partitionEntropyRate_kernel hT (measurable_finiteGeneratingLabel X n)
-  exact hm.aemeasurable.congr (hκ.mono fun _ hs ↦
-    (measureEntropy_eq_iSup_partitionEntropyRate_finiteGeneratingLabel hs).symm)
 
 omit [Nonempty X] in
 /-- For a finite measurable label, the entropy rate under a measurable mixture of invariant
