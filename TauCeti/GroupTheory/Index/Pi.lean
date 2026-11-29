@@ -14,12 +14,14 @@ For a family of subgroups `H : ∀ i, Subgroup (G i)` and a finite set of coordi
 product subgroup `Subgroup.pi I H` (and its additive counterpart `AddSubgroup.pi I H`) has finite
 index in `∀ i, G i` whenever `H i` has finite index for each `i ∈ I`. In particular, for a
 finite-index subring `S ≤ R` and a finite type `ι`, the lattice `S^ι` has finite additive index in
-`R^ι`.
+`R^ι`. For a finite product of possibly different groups, the index of the unrestricted product
+of subgroups is the product of their indices.
 
 ## Main results
 
 * `Subgroup.instFiniteIndexPi`, `AddSubgroup.instFiniteIndexPi`: `Subgroup.pi I H` has finite index
   whenever `I` is finite and `H i` has finite index for each `i ∈ I`.
+* `Subgroup.index_pi_univ`: the exact index of a dependent product of subgroups.
 -/
 
 public section
@@ -40,5 +42,17 @@ instance instFiniteIndexPi (I : Set ι) [Finite I] (H : ∀ i, Subgroup (G i))
     simp [Subgroup.mem_pi]
   rw [hpi]
   exact finiteIndex_iInf fun i ↦ inferInstance
+
+/-- The index of a product subgroup in a finite product of groups is the product of the
+coordinate indices. This is the dependent form of Mathlib's `Subgroup.index_pi`. -/
+@[to_additive
+/-- The index of a product additive subgroup in a finite product of additive groups is the
+product of the coordinate indices. -/]
+theorem index_pi_univ [Fintype ι] (H : ∀ i, Subgroup (G i)) :
+    (Subgroup.pi Set.univ H).index = ∏ i, (H i).index := by
+  simp_rw [index, ← Nat.card_pi]
+  refine Nat.card_congr
+    ((Quotient.congrRight (fun x y ↦ ?_)).trans (Setoid.piQuotientEquiv _).symm)
+  rw [QuotientGroup.leftRel_pi]
 
 end Subgroup
