@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Chebyshev
 import TauCeti.NumberTheory.AbelSummation
+import TauCeti.NumberTheory.PrimeCounting
 
 /-!
 # Abel summation against the Chebyshev function
@@ -22,19 +23,6 @@ public section
 namespace TauCeti
 
 open Finset MeasureTheory Set
-
-/-- A prime-supported sum over `(⌊a⌋₊, ⌊b⌋₊]` is a sum over the primes in `(a, b]`. -/
-theorem sum_Ioc_mul_ite_prime_eq_sum_filter_primesLE {a b : ℝ} (f g : ℕ → ℝ) :
-    ∑ n ∈ Ioc ⌊a⌋₊ ⌊b⌋₊, f n * (if n.Prime then g n else 0) =
-      ∑ p ∈ (Nat.primesLE ⌊b⌋₊).filter (fun p : ℕ ↦ a < (p : ℝ)), f p * g p := by
-  rw [Nat.primesLE_eq_filter_Icc_zero]
-  simp only [mul_ite, mul_zero, ← sum_filter]
-  congr 1
-  ext n
-  simp only [mem_filter, Finset.mem_Icc, Finset.mem_Ioc, zero_le, true_and]
-  by_cases hp : n.Prime
-  · simp [hp, Nat.floor_lt' hp.ne_zero, and_comm]
-  · simp [hp]
 
 /-- Abel summation against `θ` on `(a, b]` for a continuous weight with an integrable
 interior derivative. -/

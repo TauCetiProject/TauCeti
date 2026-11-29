@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
+public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Algebra.Order.Floor.Semiring
 public import Mathlib.NumberTheory.PrimeCounting
 public import Mathlib.Topology.Algebra.GroupWithZero
@@ -130,6 +131,19 @@ theorem prod_primesLE_floor_eq_mul_filter_gt {R M : Type*} [Semiring R] [LinearO
     have hpy' : (p : R) ≤ y := (le_floor_iff' hp.ne_zero).mp hpy
     exact ⟨⟨(le_floor_iff' hp.ne_zero).mpr (hpy'.trans hyx), hp⟩, hpy'⟩
   rw [hle, mul_comm, prod_filter_mul_prod_filter_not]
+
+/-- A prime-supported sum over `(⌊a⌋₊, ⌊b⌋₊]` is a sum over the primes in `(a, b]`. -/
+theorem _root_.TauCeti.sum_Ioc_mul_ite_prime_eq_sum_filter_primesLE {a b : ℝ} (f g : ℕ → ℝ) :
+    ∑ n ∈ Ioc ⌊a⌋₊ ⌊b⌋₊, f n * (if n.Prime then g n else 0) =
+      ∑ p ∈ (Nat.primesLE ⌊b⌋₊).filter (fun p : ℕ ↦ a < (p : ℝ)), f p * g p := by
+  rw [Nat.primesLE_eq_filter_Icc_zero]
+  simp only [mul_ite, mul_zero, ← sum_filter]
+  congr 1
+  ext n
+  simp only [mem_filter, Finset.mem_Icc, Finset.mem_Ioc, zero_le, true_and]
+  by_cases hp : n.Prime
+  · simp [hp, Nat.floor_lt' hp.ne_zero, and_comm]
+  · simp [hp]
 
 /-- The prime counting function increases by at most one at each step. -/
 theorem primeCounting_add_one_le (n : ℕ) : primeCounting (n + 1) ≤ primeCounting n + 1 := by

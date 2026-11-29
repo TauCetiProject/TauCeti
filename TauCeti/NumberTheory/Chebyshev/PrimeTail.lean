@@ -12,6 +12,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Real
 public import TauCeti.NumberTheory.Chebyshev.PowerTail
 import TauCeti.NumberTheory.Chebyshev.AbelSummation
 import TauCeti.NumberTheory.Chebyshev.Integrability
+import TauCeti.NumberTheory.PrimeCounting
 
 /-!
 # Prime tails from Chebyshev's bounds
