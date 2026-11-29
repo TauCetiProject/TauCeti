@@ -1,0 +1,219 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Left.Basic
+public import TauCeti.CategoryTheory.DoubleCategory.Transport
+public import TauCeti.CategoryTheory.DoubleCategory.Implicit.Functor
+
+/-!
+# Right-adjoint squares and the strict double isomorphism of mates
+
+The right-adjoint square on a path boundary is a genuine 2-cell
+`G₁ ≫ S ⟶ T ≫ G₂` of the ambient bicategory. Its external vertical boundaries
+remain paths of specified adjunctions oriented along their left adjoints.
+Transporting the left-adjoint double-category structure through Mathlib's mate
+equivalence supplies the strict pastings, including interchange. Taking mates is
+then a strict double isomorphism, fixing objects, paths, and generating arrows.
+
+Horizontal pasting is identified with the usual right-adjoint whiskering formula.
+Vertical pasting is expressed through inverse mates and left-adjoint path squares.
+The identity formulas, valid also for empty paths, are expressed directly in the
+ambient bicategory. No strictness assumption on that bicategory is used.
+
+## References
+
+* A. D. Fairbanks and M. Shulman, *Doubly weak double categories*, Applied Categorical
+  Structures **34** (2026), article 26; Example 3.10.
+* G. M. Kelly and R. Street, *Review of the elements of 2-categories*, Category Seminar,
+  Lecture Notes in Mathematics **420** (1974), Proposition 2.2. Vertical generators
+  here point along left adjoints; their displayed arrows point along right adjoints.
+
+The cell correspondence is Mathlib's `CategoryTheory.Bicategory.mateEquiv`, by
+Yuma Mizuno and Joël Riou.
+-/
+
+public section
+
+universe w v u
+
+namespace TauCeti.Bicategory
+
+open CategoryTheory CategoryTheory.Bicategory Quiver StrictDoubleCategory
+
+variable (B : Type u) [CategoryTheory.Bicategory.{w, v} B]
+
+/-- On every path boundary, taking mates identifies left-adjoint path squares with
+right-adjoint 2-cells of the original bicategory. -/
+def leftAdjointDoubleCategory.mateCellEquiv {a b c d : B} {p : Path a b} {q : Path c d}
+    {l : @Path B (adjunctionQuiver B) a c} {r : @Path B (adjunctionQuiver B) b d} :
+    (leftAdjointDoubleCategory B).Cell p q l r ≃
+      (l.evalAdjunction.r ≫ p.eval ⟶ q.eval ≫ r.evalAdjunction.r) :=
+  (leftAdjointDoubleCategory.cellEquiv p q l r).trans
+    (mateEquiv l.evalAdjunction.adj r.evalAdjunction.adj)
+
+/-- The implicit double category of right-adjoint squares, with genuine ambient
+2-cells as its cells. The pastings are transported along the mate equivalence.
+Its body is exposed so that the cell types compute on arbitrary path boundaries. -/
+@[expose]
+def rightAdjointDoubleCategory :
+    ImplicitDoubleCategory.{w} B inferInstance (adjunctionQuiver B) :=
+  (leftAdjointDoubleCategory B).transport
+    (leftAdjointDoubleCategory.mateCellEquiv B)
+
+/-- Taking mates is a strict double isomorphism on all path boundaries. Its
+inverse laws are equalities of functors, and it fixes objects and both edge directions. -/
+@[expose]
+def matesDoubleIso :
+    StrictDoubleIso (leftAdjointDoubleCategory B) (rightAdjointDoubleCategory B) :=
+  (leftAdjointDoubleCategory B).transportIso
+    (leftAdjointDoubleCategory.mateCellEquiv B)
+
+/-- The forward mates functor preserves horizontal and vertical generators. -/
+@[expose, simps! -isSimp]
+def matesFunctor :
+    ImplicitDoubleFunctor (leftAdjointDoubleCategory B) (rightAdjointDoubleCategory B) where
+  toStrictDoubleFunctor := (matesDoubleIso B).hom
+  hGenerator f := f
+  vGenerator f := f
+  hMap_toPath _ := rfl
+  vMap_toPath _ := rfl
+
+/-- The inverse mates functor also preserves the generating arrows, retaining the
+same specified adjunctions, including their units and counits. -/
+@[expose, simps! -isSimp]
+def inverseMatesFunctor :
+    ImplicitDoubleFunctor (rightAdjointDoubleCategory B) (leftAdjointDoubleCategory B) where
+  toStrictDoubleFunctor := (matesDoubleIso B).inv
+  hGenerator f := f
+  vGenerator f := f
+  hMap_toPath _ := rfl
+  vMap_toPath _ := rfl
+
+attribute [simp] matesFunctor_obj matesFunctor_hGenerator matesFunctor_vGenerator
+  inverseMatesFunctor_obj inverseMatesFunctor_hGenerator inverseMatesFunctor_vGenerator
+
+/-- The inverse mates functor after the mates functor is the identity implicit functor. -/
+@[simp]
+theorem matesFunctor_inverseMatesFunctor :
+    (matesFunctor B).comp (inverseMatesFunctor B) =
+      ImplicitDoubleFunctor.id (leftAdjointDoubleCategory B) :=
+  ImplicitDoubleFunctor.ext (matesDoubleIso B).hom_inv_id
+
+/-- The mates functor after its inverse is the identity implicit functor. -/
+@[simp]
+theorem inverseMatesFunctor_matesFunctor :
+    (inverseMatesFunctor B).comp (matesFunctor B) =
+      ImplicitDoubleFunctor.id (rightAdjointDoubleCategory B) :=
+  ImplicitDoubleFunctor.ext (matesDoubleIso B).inv_hom_id
+
+namespace rightAdjointDoubleCategory
+
+variable {B} {a b c d : B} {p : Path a b} {q : Path c d}
+  {l : @Path B (adjunctionQuiver B) a c} {r : @Path B (adjunctionQuiver B) b d}
+
+/-- The forward square map is Mathlib's mate of the evaluated left-adjoint square. -/
+theorem mates_map (α : (leftAdjointDoubleCategory B).Cell p q l r) :
+    (matesDoubleIso B).hom.map α =
+      mateEquiv l.evalAdjunction.adj r.evalAdjunction.adj
+        (leftAdjointDoubleCategory.cellEquiv p q l r α) := (rfl)
+
+/-- The inverse map first takes the inverse mate, then restores the left path square. -/
+theorem mates_inv_map (β : (rightAdjointDoubleCategory B).Cell p q l r) :
+    (matesDoubleIso B).inv.map β =
+      (leftAdjointDoubleCategory.cellEquiv p q l r).symm
+        ((mateEquiv l.evalAdjunction.adj r.evalAdjunction.adj).symm β) := (rfl)
+
+/-- On singleton boundaries the square map is precisely the original mate equivalence,
+without path comparison factors. -/
+theorem mates_map_singletons (p : a ⟶ b) (q : c ⟶ d) (l : Adj.Hom a c) (r : Adj.Hom b d)
+    (α : (leftAdjointDoubleCategory B).Cell p.toPath q.toPath
+      (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ l)
+      (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ r)) :
+    (matesDoubleIso B).hom.map α = mateEquiv l.adj r.adj
+      (leftAdjointDoubleCategory.pathCellEquiv p.toPath q.toPath _ _ α) := by
+  rw [mates_map]
+  erw [leftAdjointDoubleCategory.cellEquiv_singletons]
+  rfl
+
+/-- The inverse after mates fixes a square on its original boundary, without
+heterogeneous equality or additional strictness hypotheses. -/
+@[simp]
+theorem mates_inv_map_map (α : (leftAdjointDoubleCategory B).Cell p q l r) :
+    (matesDoubleIso B).inv.map ((matesDoubleIso B).hom.map α) = α :=
+  (leftAdjointDoubleCategory.mateCellEquiv B).symm_apply_apply α
+
+/-- Mates after the inverse fixes every right-adjoint square. -/
+@[simp]
+theorem mates_map_inv_map (β : (rightAdjointDoubleCategory B).Cell p q l r) :
+    (matesDoubleIso B).hom.map ((matesDoubleIso B).inv.map β) = β :=
+  (leftAdjointDoubleCategory.mateCellEquiv B).apply_symm_apply β
+
+/-- Horizontal identity squares have the right and inverse left unitors of the
+evaluated right adjoint. This includes empty vertical paths. -/
+@[simp]
+theorem hId (l : @Path B (adjunctionQuiver B) a b) :
+    (rightAdjointDoubleCategory B).hId l =
+      (ρ_ l.evalAdjunction.r).hom ≫ (λ_ l.evalAdjunction.r).inv := by
+  dsimp only [rightAdjointDoubleCategory, StrictDoubleCategory.transport,
+    DoubleCategoryStruct.transport, leftAdjointDoubleCategory.mateCellEquiv,
+    Equiv.trans_apply]
+  erw [leftAdjointDoubleCategory.cellEquiv_hId,
+    mateEquiv_leftUnitor_hom_rightUnitor_inv]
+
+/-- Vertical identity squares use identity adjunctions on the empty vertical paths. -/
+@[simp]
+theorem vId (p : Path a b) :
+    (rightAdjointDoubleCategory B).vId p =
+      (λ_ p.eval).hom ≫ (ρ_ p.eval).inv := by
+  dsimp only [rightAdjointDoubleCategory, StrictDoubleCategory.transport,
+    DoubleCategoryStruct.transport, leftAdjointDoubleCategory.mateCellEquiv,
+    Equiv.trans_apply]
+  erw [leftAdjointDoubleCategory.cellEquiv_vId]
+  -- Normalize identities in the explicitly supplied path category before
+  -- applying the ambient identity-adjunction formula.
+  change mateEquiv (Bicategory.Adjunction.id a) (Bicategory.Adjunction.id b)
+    ((ρ_ p.eval).hom ≫ (λ_ p.eval).inv) = _
+  simpa only [Category.id_comp] using mateEquiv_adjunction_id (𝟙 p.eval)
+
+/-- Horizontal pasting is the usual pasting of right-adjoint 2-cells, with the
+evaluation comparisons on the two concatenated horizontal paths. -/
+theorem hComp_def {a b c d e f : B} {p : Path a b} {q : Path b c}
+    {r : Path d e} {t : Path e f} {l : @Path B (adjunctionQuiver B) a d}
+    {m : @Path B (adjunctionQuiver B) b e} {n : @Path B (adjunctionQuiver B) c f}
+    (α : (rightAdjointDoubleCategory B).Cell p r l m)
+    (β : (rightAdjointDoubleCategory B).Cell q t m n) :
+    (rightAdjointDoubleCategory B).hComp α β =
+      l.evalAdjunction.r ◁ (Path.evalComp p q).hom ≫
+        rightAdjointSquare.vcomp α β ≫ (Path.evalComp r t).inv ▷ n.evalAdjunction.r := by
+  obtain ⟨α, rfl⟩ := (leftAdjointDoubleCategory.mateCellEquiv B).surjective α
+  obtain ⟨β, rfl⟩ := (leftAdjointDoubleCategory.mateCellEquiv B).surjective β
+  have h := (matesDoubleIso B).hom.map_hComp α β
+  erw [mates_map, leftAdjointDoubleCategory.cellEquiv_hComp] at h
+  erw [DoubleCategoryStruct.Cell.cast_rfl] at h
+  exact h.symm.trans (Path.mateEquiv_evalComp p q r t
+    l.evalAdjunction m.evalAdjunction n.evalAdjunction
+    (leftAdjointDoubleCategory.cellEquiv p r l m α)
+    (leftAdjointDoubleCategory.cellEquiv q t m n β))
+
+/-- Vertical pasting retains the full evaluated composite adjunctions on the two
+concatenated vertical paths. The right adjoints therefore occur in reverse order. -/
+theorem vComp_def {a b c d e f : B} {p : Path a b} {q : Path c d}
+    {r : Path e f} {l : @Path B (adjunctionQuiver B) a c}
+    {m : @Path B (adjunctionQuiver B) b d} {n : @Path B (adjunctionQuiver B) c e}
+    {t : @Path B (adjunctionQuiver B) d f}
+    (α : (rightAdjointDoubleCategory B).Cell p q l m)
+    (β : (rightAdjointDoubleCategory B).Cell q r n t) :
+    (rightAdjointDoubleCategory B).vComp α β =
+      mateEquiv (@Path.comp B (adjunctionQuiver B) _ _ _ l n).evalAdjunction.adj
+        (@Path.comp B (adjunctionQuiver B) _ _ _ m t).evalAdjunction.adj
+        (leftAdjointDoubleCategory.cellEquiv p r _ _
+          ((leftAdjointDoubleCategory B).vComp
+            ((matesDoubleIso B).inv.map α) ((matesDoubleIso B).inv.map β))) := (rfl)
+
+end rightAdjointDoubleCategory
+
+end TauCeti.Bicategory

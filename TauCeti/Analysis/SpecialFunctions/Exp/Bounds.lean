@@ -39,6 +39,9 @@ is bounded on `x ≥ 0`.
   eventually bounded by `C exp (-μ t)`, so an exponential rate `k` cannot be improved.
 * `TauCeti.exp_neg_le_div_exp_sub_one`: `exp (-x) ≤ x / (exp x - 1)` for `0 < x`.
 * `TauCeti.div_exp_sub_one_le_one`: `x / (exp x - 1) ≤ 1` for `0 ≤ x`.
+* `TauCeti.sq_add_add_half_div_sq_sub_add_half_le_exp_two_div`:
+  the quadratic quotient `(t² + t + 1/2) / (t² - t + 1/2)` is bounded by `exp (2 / t)`
+  for `t ≥ 0`.
 * `TauCeti.min_one_div_two_le_one_sub_exp_neg`: `min 1 t / 2 ≤ 1 - exp (-t)` for `0 ≤ t`.
 * `TauCeti.exp_neg_le_rpow_iff`: `exp (-t) ≤ y ^ ε ↔ exp (-(t / ε)) ≤ y` for `0 ≤ y`, `0 < ε`.
 * `TauCeti.abs_log_sub_le_iff`: `|log x - y| ≤ C ↔ exp (-C) * exp y ≤ x ∧ x ≤ exp C * exp y` for
@@ -82,6 +85,9 @@ is bounded on `x ≥ 0`.
   profiles `C * (1 + |y|) ^ R * exp (α * |y|)` with signed rates.
 * `TauCeti.exp_mul_le_exp_abs_mul_mul_exp_of_abs_sub_le`: `exp (c u) ≤ exp (|c| A) exp (c v)`
   for `|u - v| ≤ A`, with its squared form `TauCeti.sq_exp_mul_le_of_abs_sub_le`.
+* `TauCeti.two_mul_mul_exp_lt_of_le_two_pow`: numerical exponential bound
+  `2 * cardI * q * exp (-2 * (η * N)² / N) < 1` when `cardI ≤ 2 ^ m` and `m + q + 1 ≤ 2 η² N`
+  (used as a union bound at deviation threshold `|η| * N`).
 -/
 
 public section
@@ -195,6 +201,23 @@ theorem div_exp_sub_one_le_one {x : ℝ} (hx : 0 ≤ x) : x / (exp x - 1) ≤ 1 
   · simp
   rw [div_le_one (sub_pos.2 (one_lt_exp_iff.2 hx))]
   linarith [add_one_le_exp x]
+
+/-- For `t ≥ 0`, the quotient `(t² + t + 1/2) / (t² - t + 1/2)` is at most
+`exp (2 / t)`. -/
+theorem sq_add_add_half_div_sq_sub_add_half_le_exp_two_div {t : ℝ} (ht : 0 ≤ t) :
+    (t ^ 2 + t + 1 / 2) / (t ^ 2 - t + 1 / 2) ≤ exp (2 / t) := by
+  rcases ht.eq_or_lt with rfl | ht
+  · norm_num
+  have ha : 0 < t ^ 2 - t + 1 / 2 := by nlinarith [sq_nonneg (t - 1 / 2)]
+  have hTaylor : 1 + 2 / t + (2 / t) ^ 2 / 2 + (2 / t) ^ 3 / 6 ≤ exp (2 / t) := by
+    convert sum_le_exp_of_nonneg (by positivity : 0 ≤ 2 / t) 4 using 1
+    norm_num [Finset.sum_range_succ, Nat.factorial]
+  refine (div_le_iff₀ ha).2 (le_trans ?_ (mul_le_mul_of_nonneg_right hTaylor ha.le))
+  have hdiff : (1 + 2 / t + (2 / t) ^ 2 / 2 + (2 / t) ^ 3 / 6) * (t ^ 2 - t + 1 / 2) -
+      (t ^ 2 + t + 1 / 2) = (t ^ 2 - t + 2) / (3 * t ^ 3) := by field
+  have hnonneg := div_nonneg (by linarith : 0 ≤ t ^ 2 - t + 2)
+    (by positivity : 0 ≤ 3 * t ^ 3)
+  linarith
 
 /-- For nonnegative `t`, the gap `1 - exp (-t)` is at least half of `min 1 t`: it is linear in
 `t` up to `t = 1` and bounded below by a constant thereafter. -/
@@ -553,5 +576,39 @@ theorem sq_exp_mul_le_of_abs_sub_le {c u v A : ℝ} (h : |u - v| ≤ A) :
     Real.exp (c * u) ^ 2 ≤ Real.exp (|c| * A) ^ 2 * Real.exp (c * v) ^ 2 := by
   rw [← mul_pow]
   exact pow_le_pow_left₀ (Real.exp_pos _).le (exp_mul_le_exp_abs_mul_mul_exp_of_abs_sub_le h) 2
+
+/-- **Numerical exponential union bound.** If `cardI ≤ 2 ^ m` and `(m : ℝ) + q + 1 ≤ 2 * η ^ 2 * N`,
+then `2 * (cardI : ℝ) * q * exp (-2 * (η * N) ^ 2 / N) < 1`. In probabilistic applications over at
+most `2 ^ m` test sets and `q` colors on samples of size at most `N`, this yields a union bound at
+deviation threshold `|η| * N`. -/
+theorem two_mul_mul_exp_lt_of_le_two_pow {cardI q m : ℕ} {η N : ℝ}
+    (hI : cardI ≤ 2 ^ m) (hN : (m : ℝ) + q + 1 ≤ 2 * η ^ 2 * N) :
+    2 * (cardI : ℝ) * q * exp (-2 * (η * N) ^ 2 / N) < 1 := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · simp
+  have hq_pos : (0 : ℝ) < q := Nat.cast_pos.2 (Nat.pos_of_ne_zero hq)
+  have hN_pos : 0 < N := by
+    by_contra! hN0
+    have : 2 * η ^ 2 * N ≤ 0 := mul_nonpos_of_nonneg_of_nonpos (by positivity) hN0
+    linarith
+  have hpow2 : (2 : ℝ) ^ (m + 1) ≤ exp ((m + 1 : ℕ) : ℝ) := by
+    have h := Real.one_add_div_pow_le_exp (m := m + 1) (x := ((m + 1 : ℕ) : ℝ)) (by linarith)
+    rwa [div_self (by positivity), one_add_one_eq_two] at h
+  have hI1 : 2 * (cardI : ℝ) ≤ (2 : ℝ) ^ (m + 1) := by
+    exact_mod_cast (by calc 2 * cardI ≤ 2 * 2 ^ m := Nat.mul_le_mul_left 2 hI
+      _ = 2 ^ (m + 1) := by ring)
+  have hqexp : (q : ℝ) < exp (q : ℝ) :=
+    lt_of_lt_of_le (by linarith) (add_one_le_exp (q : ℝ))
+  have hexp_eq : -2 * (η * N) ^ 2 / N = -(2 * η ^ 2 * N) := by
+    field_simp [hN_pos.ne']
+  rw [hexp_eq]
+  calc 2 * (cardI : ℝ) * q * exp (-(2 * η ^ 2 * N))
+      ≤ exp ((m + 1 : ℕ) : ℝ) * q * exp (-(2 * η ^ 2 * N)) := by
+        gcongr; exact hI1.trans hpow2
+    _ < exp ((m + 1 : ℕ) : ℝ) * exp (q : ℝ) * exp (-(2 * η ^ 2 * N)) := by gcongr
+    _ = exp (((m + 1 : ℕ) : ℝ) + q - 2 * η ^ 2 * N) := by
+        rw [← exp_add, ← exp_add, sub_eq_add_neg]
+    _ ≤ exp 0 := exp_le_exp.2 (by push_cast; linarith)
+    _ = 1 := exp_zero
 
 end TauCeti

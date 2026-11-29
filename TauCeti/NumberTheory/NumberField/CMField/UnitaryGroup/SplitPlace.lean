@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Star.Unitary.Basic
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
@@ -53,6 +53,8 @@ Hecke eigenforms on unitary groups are read at split places.
   elements of `G_f` supported on `{w, conj w}`, that is with component `1` at every other place.
 * `TauCeti.finiteAdelicUnitaryGroup.ofSplitPlace_mem_integralAdelicUnitaryGroup_iff`:
   `ι_w(g) ∈ K₀` exactly when `g ∈ GL_n(𝒪_w)`.
+* `TauCeti.finiteAdelicUnitaryGroup.commute_ofSplitPlace`: elements trivial at `w` and `conj w`
+  commute with the image of `ι_w`.
 
 ## References
 
@@ -206,6 +208,18 @@ theorem ofSplitPlace_mem_integralAdelicUnitaryGroup_iff {g : GL ι (w.adicComple
       (GeneralLinearGroup.map_inverseTranspose _ k).trans (congrArg _ hk)⟩
   · rw [proj_ofSplitPlace_of_ne hw hu hu']
     exact one_mem _
+
+/-- **Elements trivial at `w` and `conj w` commute with the image of `ι_w`.** -/
+theorem commute_ofSplitPlace {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w)
+    {g : finiteAdelicUnitaryGroup E ι}
+    (hg : g ∈ supportedOn E ι ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ)
+    (h : GL ι (w.adicCompletion E)) : Commute g (ofSplitPlace E ι w hw h) := by
+  refine ext_proj fun u ↦ ?_
+  rw [map_mul, map_mul]
+  by_cases hu : u ∈ ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))
+  · rw [mem_supportedOn_iff.1 hg u (Set.notMem_compl_iff.2 hu), one_mul, mul_one]
+  · obtain ⟨hu, hu'⟩ : u ≠ w ∧ u ≠ w.conjPlace := by simpa [not_or] using hu
+    rw [proj_ofSplitPlace_of_ne hw hu hu', one_mul, mul_one]
 
 end finiteAdelicUnitaryGroup
 
