@@ -12,7 +12,7 @@ import Mathlib.Algebra.Group.Subgroup.Actions
 import Mathlib.Tactic.Group
 
 /-!
-# Conjugation of subgroups
+# Conjugation of homomorphisms and subgroups
 
 A normal subgroup `N` of `G` carries the conjugation action `MulAut.conjNormal` of the whole of
 `G`. Conjugation by an element of `N` itself is inner, so a homomorphism `ψ : N →* M` to a
@@ -31,8 +31,15 @@ orbits of its conjugate `g H g⁻¹`. If the action is faithful, a point stabili
 by conjugation on every transitive normal subgroup. The stabilizer of `g • a` in a normal
 subgroup is the conjugate by `g` of the stabilizer of `a`.
 
+Monoid homomorphisms into a group carry the conjugation action in their codomain.
+Precomposition induces pullback on the quotient by this action, with identity and composition
+laws. Source automorphisms act on that quotient by pullback along their inverses.
+
 ## Main statements
 
+* `MonoidHom.ConjugacyClass`: monoid homomorphisms modulo simultaneous conjugation.
+* `MonoidHom.ConjugacyClass.pullback_id` and `MonoidHom.ConjugacyClass.pullback_comp`:
+  identity and composition of pullbacks.
 * `ConjAct.mk_eq_mk_iff_isConj`: conjugation orbits are the classes of `IsConj`.
 * `MonoidHom.map_conjNormal_val`: a homomorphism from a normal subgroup to a commutative monoid is
   unchanged by conjugation by an element of that subgroup.
@@ -76,6 +83,128 @@ theorem ConjAct.mk_eq_mk_iff_isConj {G : Type*} [Group G] {x y : G} :
   Quotient.eq''.trans (by rw [ConjAct.orbitRel_conjAct])
 
 namespace MonoidHom
+
+section ConjugacyClass
+
+variable {G G' K : Type*} [Monoid G] [Monoid G'] [Group K]
+
+/-- The conjugation action on monoid homomorphisms acts in the codomain. -/
+instance instConjActMulAction : MulAction (ConjAct K) (G →* K) where
+  smul k ρ := (MulAut.conj (ConjAct.ofConjAct k)).toMonoidHom.comp ρ
+  one_smul ρ := by
+    ext x
+    -- Expand the action field in its unit law before the instance is available.
+    change (MulAut.conj (ConjAct.ofConjAct (1 : ConjAct K))) (ρ x) = ρ x
+    simp
+  mul_smul k l ρ := by
+    ext x
+    -- Expand both uses of the action field to compare the composed conjugating maps.
+    change MulAut.conj (ConjAct.ofConjAct (k * l)) (ρ x) =
+      MulAut.conj (ConjAct.ofConjAct k) (MulAut.conj (ConjAct.ofConjAct l) (ρ x))
+    simp [mul_assoc]
+
+/-- Conjugating a homomorphism is conjugating its values. -/
+theorem conjAct_smul_def (k : ConjAct K) (ρ : G →* K) :
+    k • ρ = (MulAut.conj (ConjAct.ofConjAct k)).toMonoidHom.comp ρ := rfl
+
+/-- Monoid homomorphisms modulo simultaneous conjugation in the codomain. -/
+abbrev ConjugacyClass (G K : Type*) [Monoid G] [Group K] :=
+  MulAction.orbitRel.Quotient (ConjAct K) (G →* K)
+
+/-- The conjugacy class of a homomorphism. -/
+def conjugacyClass (ρ : G →* K) : ConjugacyClass G K := Quotient.mk _ ρ
+
+/-- Equality of classes is conjugacy by a single codomain element. -/
+theorem conjugacyClass_eq_iff {ρ σ : G →* K} :
+    ρ.conjugacyClass = σ.conjugacyClass ↔ ∃ k : K, ρ = (MulAut.conj k).toMonoidHom.comp σ := by
+  rw [conjugacyClass, conjugacyClass, Quotient.eq]
+  rw [MulAction.orbitRel_apply, MulAction.mem_orbit_iff]
+  constructor
+  · rintro ⟨k, hk⟩
+    exact ⟨ConjAct.ofConjAct k, hk.symm⟩
+  · rintro ⟨k, hk⟩
+    exact ⟨ConjAct.toConjAct k, by rw [conjAct_smul_def, ConjAct.ofConjAct_toConjAct, ← hk]⟩
+
+namespace ConjugacyClass
+
+/-- A representative chosen from a conjugacy class has that conjugacy class. -/
+@[simp]
+theorem out_conjugacyClass (c : ConjugacyClass G K) :
+    (Quotient.out c).conjugacyClass = c := by
+  unfold conjugacyClass
+  exact Quotient.out_eq c
+
+/-- Prove a property of conjugacy classes by checking it on each representative. -/
+@[elab_as_elim]
+protected theorem induction_on {P : ConjugacyClass G K → Prop} (c : ConjugacyClass G K)
+    (h : ∀ ρ : G →* K, P ρ.conjugacyClass) : P c :=
+  Quotient.inductionOn c h
+
+/-- Precomposition descends to a map on conjugacy classes. -/
+def pullback (f : G' →* G) : ConjugacyClass G K → ConjugacyClass G' K :=
+  Quotient.map (·.comp f) fun _ _ ⟨k, h⟩ ↦ ⟨k, congrArg (·.comp f) h⟩
+
+/-- The pullback is given by precomposition on representatives. -/
+@[simp]
+theorem pullback_conjugacyClass (f : G' →* G) (ρ : G →* K) :
+    pullback f ρ.conjugacyClass = (ρ.comp f).conjugacyClass := by
+  unfold pullback conjugacyClass
+  rfl
+
+/-- Pullback along the identity leaves a conjugacy class unchanged. -/
+@[simp]
+theorem pullback_id (c : ConjugacyClass G K) : pullback (MonoidHom.id G) c = c := by
+  refine c.induction_on fun ρ ↦ ?_
+  rw [pullback_conjugacyClass, comp_id]
+
+/-- Pullback along a composite is successive pullback in the reverse order. -/
+@[simp]
+theorem pullback_comp {G'' : Type*} [Monoid G''] (f : G' →* G) (g : G'' →* G')
+    (c : ConjugacyClass G K) :
+    pullback (f.comp g) c = pullback g (pullback f c) := by
+  refine c.induction_on fun ρ ↦ ?_
+  simp only [pullback_conjugacyClass, comp_assoc]
+
+/-- The left action of source automorphisms on classes is precomposition by the inverse. -/
+instance : MulAction (MulAut G) (ConjugacyClass G K) where
+  smul φ := pullback φ.symm.toMonoidHom
+  one_smul c := pullback_id c
+  mul_smul φ ψ c := pullback_comp ψ.symm.toMonoidHom φ.symm.toMonoidHom c
+
+/-- Source automorphisms act by pullback along their inverses. -/
+theorem smul_def (φ : MulAut G) (c : ConjugacyClass G K) :
+    φ • c = pullback φ.symm.toMonoidHom c := (rfl)
+
+/-- Precomposition by the inverse describes the action on a representative. -/
+@[simp]
+theorem smul_conjugacyClass (φ : MulAut G) (ρ : G →* K) :
+    φ • ρ.conjugacyClass = (ρ.comp φ.symm.toMonoidHom).conjugacyClass :=
+  pullback_conjugacyClass _ _
+
+/-- The conjugacy orbit of the trivial homomorphism is a singleton. -/
+@[simp]
+theorem orbit_conjugacyClass_one (H : Subgroup (MulAut G)) :
+    MulAction.orbit H (1 : G →* K).conjugacyClass = {(1 : G →* K).conjugacyClass} := by
+  ext c
+  constructor
+  · rintro ⟨φ, rfl⟩
+    simp [Subgroup.smul_def]
+  · rintro rfl
+    exact MulAction.mem_orbit_self _
+
+/-- An inner automorphism acts trivially on conjugacy classes. -/
+@[simp]
+theorem conj_smul {G : Type*} [Group G] (g : G) (c : ConjugacyClass G K) :
+    MulAut.conj g • c = c := by
+  refine c.induction_on fun ρ ↦ ?_
+  rw [smul_conjugacyClass, conjugacyClass_eq_iff]
+  refine ⟨(ρ g)⁻¹, ?_⟩
+  ext x
+  simp
+
+end ConjugacyClass
+
+end ConjugacyClass
 
 variable {G M : Type*} [Group G] [CommMonoid M] {N : Subgroup G} [N.Normal]
 
