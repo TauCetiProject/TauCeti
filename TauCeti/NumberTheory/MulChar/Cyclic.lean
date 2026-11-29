@@ -130,9 +130,7 @@ whose order is `#Mˣ` generates the character group: every character is `ω ^ m`
 theorem existsUnique_lt_and_pow_eq [Finite Mˣ] (ω : MulChar M R) (hω : orderOf ω = Nat.card Mˣ)
     (χ : MulChar M R) : ∃! m : ℕ, m < Nat.card Mˣ ∧ ω ^ m = χ := by
   -- The exponent of `Mˣ` kills every unit, so it kills `ω`; hence `Mˣ` is cyclic.
-  have hexp : orderOf ω ∣ Monoid.exponent Mˣ := orderOf_dvd_of_pow_eq_one <| eq_one_iff.2 fun u ↦ by
-    rw [pow_apply_coe, ← map_pow, ← Units.val_pow_eq_pow_val, Monoid.pow_exponent_eq_one,
-      Units.val_one, map_one]
+  have hexp : orderOf ω ∣ Monoid.exponent Mˣ := ω.orderOf_dvd_exponent
   obtain ⟨g, hg⟩ := (IsCyclic.of_exponent_eq_card
     (Nat.dvd_antisymm Group.exponent_dvd_nat_card (hω ▸ hexp))).exists_generator
   -- The characters are the `#Mˣ`-th roots of unity, and there are at most `#Mˣ` of these.
