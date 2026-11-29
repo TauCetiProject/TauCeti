@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.AlgebraicGeometry.FiniteEtale.FiniteNormal
 import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.AlgebraicGeometry.FiniteEtale.BranchPurity
 import TauCeti.AlgebraicGeometry.FiniteEtale.Completion
 import TauCeti.AlgebraicGeometry.FiniteEtale.Lefschetz
 import TauCeti.RingTheory.AdicCompletion.LocalRing
@@ -36,11 +37,11 @@ section follows from `TauCeti.IsLocalRing.extends_of_extends_quotient_of_isAdicC
 
 ## Main results
 
-* `TauCeti.IsLocalRing.purityHolds_of_ringKrullDim_eq_two`: purity holds for a regular local ring
-  of dimension two.
 * `TauCeti.IsLocalRing.purityHolds_of_isRegularLocalRing`: purity in every dimension at least two.
 * `TauCeti.Algebra.etale_of_finiteNormal_of_isRegularLocalRing`: the corresponding algebraic
   purity theorem, with the torsion-freeness hypothesis on the finite algebra.
+* `TauCeti.Algebra.etale_of_isUnramifiedAt_height_eq_one`: purity of the branch locus for finite
+  torsion-free algebras over regular local rings of positive dimension.
 
 ## References
 
@@ -63,7 +64,7 @@ variable {A : Type u} [CommRing A] [IsRegularLocalRing A]
 dimension two, every finite étale cover of the punctured spectrum of `A` extends to a finite étale
 scheme over `Spec A`. -/
 @[stacks 0BMA "(1) in dimension two"]
-theorem purityHolds_of_ringKrullDim_eq_two (hdim : ringKrullDim A = 2) : PurityHolds A := by
+private theorem purityHolds_of_ringKrullDim_eq_two (hdim : ringKrullDim A = 2) : PurityHolds A := by
   refine (purityHolds_iff_forall_etale hdim.ge).mpr fun B ↦ ?_
   obtain ⟨_, _, hnormal, het⟩ := (finiteNormalPuncturedEtale_iff A _).mp B.property
   exact TauCeti.Algebra.etale_of_finiteNormal_of_ringKrullDim_eq_two hdim (fun 𝔮 _ ↦ hnormal 𝔮)
@@ -136,3 +137,20 @@ theorem TauCeti.Algebra.etale_of_finiteNormal_of_isRegularLocalRing {A B : Type 
     Algebra.Etale A B :=
   TauCeti.Algebra.etale_of_finiteNormal_of_purityHolds
     (TauCeti.IsLocalRing.purityHolds_of_isRegularLocalRing hdim) hdim hnormal hetale
+
+/-- **Purity of the branch locus for finite algebras.** A finite torsion-free algebra over a
+regular local ring of positive dimension whose localizations at maximal ideals are normal domains
+is étale if it is unramified at every prime of height one. -/
+@[stacks 0BMB "finite algebras over a regular local ring of positive dimension"]
+theorem TauCeti.Algebra.etale_of_isUnramifiedAt_height_eq_one {A B : Type u}
+    [CommRing A] [IsRegularLocalRing A] [CommRing B] [Algebra A B] [Module.Finite A B]
+    [Module.IsTorsionFree A B] (hdim₁ : 1 ≤ ringKrullDim A)
+    (hnormal : ∀ (q : Ideal B) [q.IsMaximal],
+      IsDomain (Localization.AtPrime q) ∧ IsIntegrallyClosed (Localization.AtPrime q))
+    (hunram : ∀ (q : Ideal B) [q.IsPrime], q.height = 1 → Algebra.IsUnramifiedAt A q) :
+    Algebra.Etale A B := by
+  have hA : ¬IsField A := fun h ↦ absurd (ringKrullDim_eq_zero_of_isField h ▸ hdim₁) (by decide)
+  refine TauCeti.Algebra.etale_of_isUnramifiedAt_height_eq_one_of_purityHolds hA
+    (fun 𝔭 _ h𝔭 ↦ TauCeti.IsLocalRing.purityHolds_of_isRegularLocalRing ?_) hnormal hunram
+  rw [IsLocalization.AtPrime.ringKrullDim_eq_height 𝔭 (Localization.AtPrime 𝔭)]
+  exact WithBot.coe_le_coe.mpr h𝔭
