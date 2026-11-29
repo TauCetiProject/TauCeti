@@ -14,10 +14,10 @@ import TauCeti.NumberTheory.ModularForms.QExpansion.BigO
 # `q`-expansions of shifted `q`-Pochhammer products
 
 For `h > 0`, `0 < N`, and `c : ℕ`, the cusp function of `τ ↦ qPochhammerFun N c w (𝕢 h τ)` agrees
-near `0` with `qPochhammerFun N c w` (`cuspFunction_qPochhammerFun_eventuallyEq`,
-`analyticAt_cuspFunction_qPochhammerFun`). Together with the partial product split
-`qExpansion_qPochhammerFun_eq_prod_range_mul`, this gives `qExpansion_qPochhammerFun`: the
-`q`-expansion equals `TauCeti.shiftedQPochhammerSeries N c w`.
+near `0` with `qPochhammerFun N c w` (`analyticAt_cuspFunction_qPochhammerFun`). Splitting off a
+finite `q`-Pochhammer factor via `tprod_one_sub_mul_pow_eq_qPochhammer_mul` and mapping through
+`qExpansionRingHom` gives `qExpansion_qPochhammerFun`: the `q`-expansion equals
+`TauCeti.shiftedQPochhammerSeries N c w`.
 -/
 
 public noncomputable section
@@ -30,48 +30,65 @@ local notation "𝕢" => Function.Periodic.qParam
 
 variable {h : ℝ}
 
-/-- Near `0`, the cusp function of `τ ↦ qPochhammerFun N c w (𝕢 h τ)` agrees with
-`qPochhammerFun N c w` for `0 < h` and `0 < N`. -/
-theorem cuspFunction_qPochhammerFun_eventuallyEq (hh : 0 < h) {N : ℕ} (hN : 0 < N)
-    (c : ℕ) (w : ℂ) :
-    cuspFunction h (fun τ : ℍ ↦ qPochhammerFun N c w (𝕢 h τ)) =ᶠ[𝓝 0] qPochhammerFun N c w := by
-  refine cuspFunction_eventuallyEq_nhds_of_continuousAt ?_
-    (analyticAt_qPochhammerFun hN c w).continuousAt
-  filter_upwards [self_mem_nhdsWithin,
-    nhdsWithin_le_nhds (Metric.ball_mem_nhds (0 : ℂ) zero_lt_one)] with q hq hqn
-  have hq' : q ≠ 0 := Set.mem_compl_singleton_iff.mp hq
-  rw [cuspFunction_of_ne_zero hq',
-    ofComplex_apply_of_im_pos (Function.Periodic.im_invQParam_pos_of_norm_lt_one hh
-      (mem_ball_zero_iff.mp hqn) hq'),
-    Function.Periodic.qParam_right_inv hh.ne' hq']
-
 /-- For `0 < h` and `0 < N`, the cusp function of `τ ↦ qPochhammerFun N c w (𝕢 h τ)` is analytic
 at `0`. -/
 theorem analyticAt_cuspFunction_qPochhammerFun (hh : 0 < h) {N : ℕ} (hN : 0 < N) (c : ℕ) (w : ℂ) :
     AnalyticAt ℂ (cuspFunction h fun τ : ℍ ↦ qPochhammerFun N c w (𝕢 h τ)) 0 :=
-  (analyticAt_qPochhammerFun hN c w).congr (cuspFunction_qPochhammerFun_eventuallyEq hh hN c w).symm
+  (analyticAt_qPochhammerFun hN c w).congr
+    (cuspFunction_comp_qParam_eventuallyEq hh
+      (analyticAt_qPochhammerFun hN c w).continuousAt).symm
 
 /-- For `0 < h` and `0 < N`, splitting off the first `m` factors of `qPochhammerFun N c w (𝕢 h τ)`
 in `qExpansion`. -/
-theorem qExpansion_qPochhammerFun_eq_prod_range_mul (hh : 0 < h) {N : ℕ} (hN : 0 < N)
+private theorem qExpansion_qPochhammerFun_eq_prod_range_mul (hh : 0 < h) {N : ℕ} (hN : 0 < N)
     (c m : ℕ) (w : ℂ) :
     qExpansion h (fun τ : ℍ ↦ qPochhammerFun N c w (𝕢 h τ)) =
       (∏ n ∈ Finset.range m, (1 - PowerSeries.C w * PowerSeries.X ^ (N * n + c))) *
         qExpansion h (fun τ : ℍ ↦ qPochhammerFun N (N * m + c) w (𝕢 h τ)) := by
-  induction m generalizing c with
-  | zero => simp
-  | succ m ih =>
-    have hfun : (fun τ : ℍ ↦ qPochhammerFun N c w (𝕢 h τ)) =
-        (fun τ : ℍ ↦ 1 - w * 𝕢 h τ ^ c) * fun τ : ℍ ↦ qPochhammerFun N (N + c) w (𝕢 h τ) :=
-      funext fun τ ↦
-        qPochhammerFun_eq_one_sub_mul hN c w (Function.Periodic.norm_qParam_lt_one hh τ.im_pos)
-    have hshift (n : ℕ) : N * n + (N + c) = N * (n + 1) + c := by ring
-    rw [hfun, _root_.UpperHalfPlane.qExpansion_mul
-      (analyticAt_cuspFunction_one_sub_mul_qParam_pow h c w)
-      (analyticAt_cuspFunction_qPochhammerFun hh hN _ w),
-      qExpansion_one_sub_mul_qParam_pow hh c w, ih (N + c)]
-    simp only [hshift, Finset.prod_range_succ', mul_zero, zero_add]
-    ring
+  let f : ℕ → _root_.TauCeti.UpperHalfPlane.analyticAtCuspSubring h := fun n ↦
+    ⟨fun τ : ℍ ↦ 1 - w * 𝕢 h τ ^ (N * n + c),
+      _root_.TauCeti.UpperHalfPlane.mem_analyticAtCuspSubring.mpr
+        (_root_.TauCeti.UpperHalfPlane.analyticAt_cuspFunction_one_sub_mul_qParam_pow h
+          (N * n + c) w)⟩
+  let g : _root_.TauCeti.UpperHalfPlane.analyticAtCuspSubring h :=
+    ⟨fun τ : ℍ ↦ qPochhammerFun N (N * m + c) w (𝕢 h τ),
+      _root_.TauCeti.UpperHalfPlane.mem_analyticAtCuspSubring.mpr
+        (analyticAt_cuspFunction_qPochhammerFun hh hN (N * m + c) w)⟩
+  let p : _root_.TauCeti.UpperHalfPlane.analyticAtCuspSubring h :=
+    ⟨fun τ : ℍ ↦ qPochhammerFun N c w (𝕢 h τ),
+      _root_.TauCeti.UpperHalfPlane.mem_analyticAtCuspSubring.mpr
+        (analyticAt_cuspFunction_qPochhammerFun hh hN c w)⟩
+  have hmul : p = (∏ n ∈ Finset.range m, f n) * g := by
+    ext τ
+    have hqN : ‖𝕢 h τ ^ N‖ < 1 := by
+      simpa [norm_pow] using norm_pow_lt_one (Function.Periodic.norm_qParam_lt_one hh τ.im_pos)
+        hN.ne'
+    have hsplit := tprod_one_sub_mul_pow_eq_qPochhammer_mul hqN (w * 𝕢 h τ ^ c) m
+    rw [qPochhammer_def] at hsplit
+    change p.val τ = (((_root_.TauCeti.UpperHalfPlane.analyticAtCuspSubring h).subtype
+      ((∏ n ∈ Finset.range m, f n) * g)) τ)
+    rw [map_mul, map_prod]
+    simp only [Subring.subtype_apply, Pi.mul_apply, Finset.prod_apply, p, f, g, qPochhammerFun_def]
+    have h0 : (∏' n : ℕ, (1 - w * 𝕢 h τ ^ (N * n + c))) =
+        ∏' n : ℕ, (1 - w * 𝕢 h τ ^ c * (𝕢 h τ ^ N) ^ n) :=
+      tprod_congr fun n ↦ by rw [mul_right_comm, ← pow_mul, mul_assoc, ← pow_add]
+    have hp : (∏ n ∈ Finset.range m, (1 - w * 𝕢 h τ ^ (N * n + c))) =
+        ∏ n ∈ Finset.range m, (1 - w * 𝕢 h τ ^ c * (𝕢 h τ ^ N) ^ n) :=
+      Finset.prod_congr rfl fun n _ ↦ by
+        rw [mul_right_comm, ← pow_mul, mul_assoc, ← pow_add]
+    have ht : (∏' n : ℕ, (1 - w * 𝕢 h τ ^ (N * n + (N * m + c)))) =
+        ∏' n : ℕ, (1 - w * 𝕢 h τ ^ c * (𝕢 h τ ^ N) ^ m * (𝕢 h τ ^ N) ^ n) :=
+      tprod_congr fun n ↦ by
+        congr 1; rw [← pow_mul, ← pow_mul, mul_assoc, mul_assoc, ← pow_add, ← pow_add]
+        exact congrArg (fun k ↦ w * 𝕢 h τ ^ k) (by ring)
+    rw [h0, hp, ht, hsplit]
+  have hhom := congrArg (_root_.TauCeti.UpperHalfPlane.qExpansionRingHom h) hmul
+  rw [map_mul, map_prod] at hhom
+  simp only [_root_.TauCeti.UpperHalfPlane.qExpansionRingHom_apply, p, f, g] at hhom
+  refine hhom.trans ?_
+  congr 1
+  exact Finset.prod_congr rfl fun n _ ↦
+    _root_.TauCeti.UpperHalfPlane.qExpansion_one_sub_mul_qParam_pow hh (N * n + c) w
 
 /-- **The `q`-expansion of a shifted `q`-Pochhammer product.** For `0 < h` and `0 < N`, the
 `q`-expansion of `τ ↦ ∏_{n ≥ 0} (1 - w 𝕢 h τ^{N n + c})` equals the formal power series
@@ -91,7 +108,8 @@ theorem qExpansion_qPochhammerFun (hh : 0 < h) {N : ℕ} (hN : 0 < N) (c : ℕ) 
       (analyticAt_cuspFunction_sub hanP han1)).mp ?_
     refine (isBigO_qPochhammerFun_sub_one hN (by omega) w).congr' ?_ EventuallyEq.rfl
     have hsub := _root_.UpperHalfPlane.cuspFunction_sub (h := h) hanP.continuousAt han1.continuousAt
-    filter_upwards [cuspFunction_qPochhammerFun_eventuallyEq hh hN c' w] with z hz₁
+    filter_upwards [cuspFunction_comp_qParam_eventuallyEq hh
+      (analyticAt_qPochhammerFun hN c' w).continuousAt] with z hz₁
     rw [hsub, Pi.sub_apply, cuspFunction_one, Pi.one_apply, hz₁]
   have hcoeff (k : ℕ) (hk : k < c') :
       (qExpansion h (fun τ : ℍ ↦ qPochhammerFun N c' w (𝕢 h τ))).coeff k =

@@ -36,13 +36,14 @@ product `∏ᵢ g_{aᵢ/N}^{mᵢ}` is meromorphic at every cusp `γ • ∞`, an
 * `TauCeti.ModularForm.siegelPowerLaurentSeries`, `siegelPowerLaurentSeries_def`,
   `siegelPowerLaurentSeries_zero`, `coeff_siegelPowerLaurentSeries_eq_zero_of_lt`,
   `coeff_siegelPowerLaurentSeries_siegelPowerCuspExponent`, `orderTop_siegelPowerLaurentSeries`,
-  `mapRingHom_aeval_exp_pow_siegelPowerLaurentSeries`,
+  `leadingCoeff_siegelPowerLaurentSeries`, `mapRingHom_aeval_exp_pow_siegelPowerLaurentSeries`,
   `mapRingHom_aeval_exp_siegelPowerLaurentSeries`,
   `laurentQExpansion_siegelFunction_div_pow_twelve_mul_coeff_mem_adjoin`,
-  `laurentQExpansion_siegelFunction_zmod_pow_twelve_mul_coeff_siegelPowerCuspExponent`: universal
+  `laurentQExpansion_siegelFunction_zmod_pow_twelve_mul_coeff_siegelPowerCuspExponent`,
+  `leadingCoeff_laurentQExpansion_siegelFunction_zmod_pow_twelve_mul`: universal
   `HahnSeries ℤ ℤ[X]` lift (for `0 < N`), its zero case, defining product formula, order and
   leading coefficient, diagonal `ζ_N ↦ ζ_N^d` action, `ℤ[ζ_N]`-integrality, and leading
-  coefficient at `q_N^{siegelPowerCuspExponent N v}` (nonzero iff `v ≠ 0`).
+  coefficient (nonzero iff `v ≠ 0`, `0` at `v = 0`).
 * `TauCeti.ModularForm.meromorphicAt_cuspFunction_siegelFunction_zmod_pow_twelve_mul`,
   `meromorphicAt_cuspFunction_siegelFunction_zmod_pow_twelve_mul_smul`,
   `meromorphicAt_cuspFunction_siegelFunction_div_pow_twelve_mul_smul`,
@@ -51,7 +52,8 @@ product `∏ᵢ g_{aᵢ/N}^{mᵢ}` is meromorphic at every cusp `γ • ∞`, an
   `meromorphicOrderAt_cuspFunction_siegelFunction_div_pow_twelve_mul_smul`,
   `meromorphicAt_cuspFunction_prod_siegelFunction_div_zpow_smul_of_Gamma_invariant`,
   `meromorphicAt_cuspFunction_prod_siegelFunction_div_zpow_smul`,
-  `natCast_twelve_mul_mul_meromorphicOrderAt_cuspFunction_prod_siegelFunction_div_zpow_smul`: cusp
+  `natCast_twelve_mul_mul_meromorphicOrderAt_cuspFunction_prod_siegelFunction_div_zpow_smul`,
+  `meromorphicOrderAt_cuspFunction_prod_siegelFunction_div_zpow_smul`: cusp
   meromorphy (from `Γ(N)`-invariance or the Kubert–Lang congruences) and exact `q_N`-orders at
   `i∞` and `γ • ∞` (for `0 < N` and nonzero division parameters).
 
@@ -135,7 +137,7 @@ theorem siegelPowerCuspExponent_eq_mul_bernoulliFun {N : ℕ} [NeZero N] (a : Fi
 /-- The holomorphic factor `ψ_{N, v}(τ)` in `g_{v/N}(τ)^{12N} = q_N^{m(v)} ψ_{N, v}(τ)`,
 packaged in `analyticAtCuspSubring N`. For `0 < N`, it is a unit at `q_N = 0` when `v ≠ 0` and
 vanishes identically when `v = 0`. -/
-private def siegelUnitMem (N : ℕ) [NeZero N] (v : Fin 2 → ZMod N) :
+private def siegelAnalyticFactor (N : ℕ) [NeZero N] (v : Fin 2 → ZMod N) :
     analyticAtCuspSubring N :=
   let hN : 0 < N := NeZero.pos N
   let hNR : (0 : ℝ) < N := Nat.cast_pos.mpr hN
@@ -153,11 +155,11 @@ private def siegelUnitMem (N : ℕ) [NeZero N] (v : Fin 2 → ZMod N) :
         (analyticAt_cuspFunction_qPochhammerFun hNR hN _ (ω ^ (N - 1)))⟩ ^ (12 * N)
 
 /-- Exact factorization
-`g_{v/N}(τ)^{12 N} = q_N^{siegelPowerCuspExponent N v} * (siegelUnitMem N v : ℍ → ℂ) τ`. -/
+`g_{v/N}(τ)^{12 N} = q_N^{siegelPowerCuspExponent N v} * (siegelAnalyticFactor N v : ℍ → ℂ) τ`. -/
 private theorem siegelFunction_zmod_pow_twelve_mul_eq {N : ℕ} [NeZero N] (v : Fin 2 → ZMod N)
     (τ : ℍ) :
     siegelFunction (fun i ↦ ((v i).val : ℝ) / N) τ ^ (12 * N) =
-      𝕢 N τ ^ siegelPowerCuspExponent N v * (siegelUnitMem N v : ℍ → ℂ) τ := by
+      𝕢 N τ ^ siegelPowerCuspExponent N v * (siegelAnalyticFactor N v : ℍ → ℂ) τ := by
   have hN : 0 < N := NeZero.pos N
   have hNC : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hN.ne'
   let ω := cexp (2 * π * I / N) ^ (v 1).val
@@ -191,22 +193,23 @@ private theorem siegelFunction_zmod_pow_twelve_mul_eq {N : ℕ} [NeZero N] (v : 
     tprod_one_sub_pow_succ_mul_inv_eq_qPochhammerFun (v 0).val_lt.le ω
       (Function.Periodic.qParam_ne_zero _), hω_inv]
   simp only [neg_mul, neg_pow, Even.neg_one_pow (⟨6 * N, by ring⟩ : Even (12 * N)), one_mul,
-    mul_pow, hB, hph, siegelUnitMem, Subring.coe_mul, Subring.coe_pow, Pi.mul_apply,
+    mul_pow, hB, hph, siegelAnalyticFactor, Subring.coe_mul, Subring.coe_pow, Pi.mul_apply,
     Pi.pow_apply, ω]; ring
 
 /-- Function-level factorization
-`g_{v/N}^{12 N} = q_N^{siegelPowerCuspExponent N v} * (siegelUnitMem N v : ℍ → ℂ)`. -/
+`g_{v/N}^{12 N} = q_N^{siegelPowerCuspExponent N v} * (siegelAnalyticFactor N v : ℍ → ℂ)`. -/
 private theorem siegelFunction_zmod_pow_twelve_mul_eq_fun {N : ℕ} [NeZero N]
     (v : Fin 2 → ZMod N) :
     (fun τ : ℍ ↦ siegelFunction (fun i ↦ ((v i).val : ℝ) / N) τ ^ (12 * N)) =
-      fun τ : ℍ ↦ 𝕢 N τ ^ siegelPowerCuspExponent N v * (siegelUnitMem N v : ℍ → ℂ) τ :=
+      fun τ : ℍ ↦
+        𝕢 N τ ^ siegelPowerCuspExponent N v * (siegelAnalyticFactor N v : ℍ → ℂ) τ :=
   funext (siegelFunction_zmod_pow_twelve_mul_eq v)
 
 /-! ### Universal polynomial Laurent series and diagonal cyclotomic action -/
 
 /-- Universal power series over `ℤ[X]` whose evaluation at `X = e^{2π i / N}` (for `0 < N`) is the
-`q_N`-expansion of `siegelUnitMem N v`. -/
-private def siegelUnitPowerSeries (N : ℕ) (v : Fin 2 → ZMod N) : PowerSeries ℤ[X] :=
+`q_N`-expansion of `siegelAnalyticFactor N v`. -/
+private def siegelPowerSeriesFactor (N : ℕ) (v : Fin 2 → ZMod N) : PowerSeries ℤ[X] :=
   PowerSeries.C (Polynomial.X ^ (6 * (v 0).val * (v 1).val)) *
     (1 - PowerSeries.C (Polynomial.X ^ (v 1).val) * PowerSeries.X ^ (v 0).val) ^ (12 * N) *
     shiftedQPochhammerSeries N (N + (v 0).val) (Polynomial.X ^ (v 1).val) ^ (12 * N) *
@@ -217,7 +220,7 @@ private def siegelUnitPowerSeries (N : ℕ) (v : Fin 2 → ZMod N) : PowerSeries
 `q_N`-expansion of `g_{v/N}^{12 N}` for `0 < N`. -/
 def siegelPowerLaurentSeries (N : ℕ) (v : Fin 2 → ZMod N) : HahnSeries ℤ ℤ[X] :=
   HahnSeries.single (siegelPowerCuspExponent N v) 1 *
-    HahnSeries.ofPowerSeries ℤ ℤ[X] (siegelUnitPowerSeries N v)
+    HahnSeries.ofPowerSeries ℤ ℤ[X] (siegelPowerSeriesFactor N v)
 
 /-- Defining product formula for `siegelPowerLaurentSeries` in terms of
 `shiftedQPochhammerSeries`. -/
@@ -249,17 +252,17 @@ theorem siegelPowerLaurentSeries_zero (N : ℕ) [NeZero N] :
     siegelPowerLaurentSeries N 0 = 0 := by
   have hN : 0 < N := NeZero.pos N
   have h12N : 12 * N ≠ 0 := by positivity
-  simp [siegelPowerLaurentSeries, siegelUnitPowerSeries, h12N]
+  simp [siegelPowerLaurentSeries, siegelPowerSeriesFactor, h12N]
 
-private theorem constantCoeff_siegelUnitPowerSeries {N : ℕ} [NeZero N] (v : Fin 2 → ZMod N) :
-    (siegelUnitPowerSeries N v).constantCoeff =
+private theorem constantCoeff_siegelPowerSeriesFactor {N : ℕ} [NeZero N] (v : Fin 2 → ZMod N) :
+    (siegelPowerSeriesFactor N v).constantCoeff =
       Polynomial.X ^ (6 * (v 0).val * (v 1).val) *
         (if v 0 = 0 then (1 - Polynomial.X ^ (v 1).val) ^ (12 * N) else 1) := by
   have hr₀ : (v 0).val < N := (v 0).val_lt
-  simp only [siegelUnitPowerSeries, map_mul, map_pow, map_sub, map_one,
+  simp only [siegelPowerSeriesFactor, map_mul, map_pow, map_sub, map_one,
     PowerSeries.constantCoeff_C, PowerSeries.constantCoeff_X,
-    constantCoeff_shiftedQPochhammerSeries (by omega : 0 < N + (v 0).val),
-    constantCoeff_shiftedQPochhammerSeries (by omega : 0 < N - (v 0).val),
+    constantCoeff_shiftedQPochhammerSeries_of_pos_shift (by omega : 0 < N + (v 0).val),
+    constantCoeff_shiftedQPochhammerSeries_of_pos_shift (by omega : 0 < N - (v 0).val),
     one_pow, mul_one]
   by_cases hv0 : v 0 = 0
   · simp [hv0]
@@ -272,11 +275,11 @@ theorem coeff_siegelPowerLaurentSeries_siegelPowerCuspExponent {N : ℕ} [NeZero
     (siegelPowerLaurentSeries N v).coeff (siegelPowerCuspExponent N v) =
       Polynomial.X ^ (6 * (v 0).val * (v 1).val) *
         (if v 0 = 0 then (1 - Polynomial.X ^ (v 1).val) ^ (12 * N) else 1) := by
-  have h0 : (HahnSeries.ofPowerSeries ℤ ℤ[X] (siegelUnitPowerSeries N v)).coeff 0 =
-      (siegelUnitPowerSeries N v).constantCoeff := by
-    simpa using HahnSeries.ofPowerSeries_apply_coeff (Γ := ℤ) (siegelUnitPowerSeries N v) 0
+  have h0 : (HahnSeries.ofPowerSeries ℤ ℤ[X] (siegelPowerSeriesFactor N v)).coeff 0 =
+      (siegelPowerSeriesFactor N v).constantCoeff := by
+    simpa using HahnSeries.ofPowerSeries_apply_coeff (Γ := ℤ) (siegelPowerSeriesFactor N v) 0
   rw [siegelPowerLaurentSeries, HahnSeries.coeff_single_mul, one_mul, sub_self, h0,
-    constantCoeff_siegelUnitPowerSeries]
+    constantCoeff_siegelPowerSeriesFactor]
 
 private theorem siegelPowerLeadingCoeff_ne_zero {R : Type*} [CommRing R] [IsDomain R]
     {N : ℕ} [NeZero N] {v : Fin 2 → ZMod N} (hv : v ≠ 0) {x : R} (hx : x ≠ 0)
@@ -302,26 +305,39 @@ theorem orderTop_siegelPowerLaurentSeries {N : ℕ} [NeZero N] {v : Fin 2 → ZM
   exact siegelPowerLeadingCoeff_ne_zero hv Polynomial.X_ne_zero
     fun _ _ h1 ↦ by simpa using congrArg Polynomial.natDegree h1
 
-private theorem map_aeval_siegelUnitPowerSeries {N : ℕ} (v : Fin 2 → ZMod N) (z : ℂ) :
-    (siegelUnitPowerSeries N v).map (Polynomial.aeval z).toRingHom =
+/-- For `0 < N` and every `v : Fin 2 → ZMod N` (including `v = 0`), the leading coefficient of
+`siegelPowerLaurentSeries N v`. At `v = 0`, both sides equal `0`. -/
+theorem leadingCoeff_siegelPowerLaurentSeries {N : ℕ} [NeZero N] (v : Fin 2 → ZMod N) :
+    (siegelPowerLaurentSeries N v).leadingCoeff =
+      Polynomial.X ^ (6 * (v 0).val * (v 1).val) *
+        (if v 0 = 0 then (1 - Polynomial.X ^ (v 1).val) ^ (12 * N) else 1) := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · have h12N : 12 * N ≠ 0 := by have := NeZero.pos N; positivity
+    simp [h12N]
+  · rw [HahnSeries.leadingCoeff_eq,
+      HahnSeries.order_eq_of_orderTop_eq (orderTop_siegelPowerLaurentSeries hv),
+      coeff_siegelPowerLaurentSeries_siegelPowerCuspExponent]
+
+private theorem map_aeval_siegelPowerSeriesFactor {N : ℕ} (v : Fin 2 → ZMod N) (z : ℂ) :
+    (siegelPowerSeriesFactor N v).map (Polynomial.aeval z).toRingHom =
       PowerSeries.C ((z ^ (v 1).val) ^ (6 * (v 0).val)) *
         (1 - PowerSeries.C (z ^ (v 1).val) * PowerSeries.X ^ (v 0).val) ^ (12 * N) *
         shiftedQPochhammerSeries N (N + (v 0).val) (z ^ (v 1).val) ^ (12 * N) *
         shiftedQPochhammerSeries N (N - (v 0).val) ((z ^ (v 1).val) ^ (N - 1)) ^ (12 * N) := by
-  simp only [siegelUnitPowerSeries, map_mul, map_pow, map_sub, map_one, PowerSeries.map_C,
+  simp only [siegelPowerSeriesFactor, map_mul, map_pow, map_sub, map_one, PowerSeries.map_C,
     PowerSeries.map_X, map_shiftedQPochhammerSeries, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
     Polynomial.aeval_X]
   simp only [← map_pow, ← pow_mul, mul_comm (v 1).val]
 
-private theorem qExpansion_siegelUnitMem {N : ℕ} [NeZero N] (v : Fin 2 → ZMod N) :
-    qExpansion N (siegelUnitMem N v : ℍ → ℂ) =
-      (siegelUnitPowerSeries N v).map (Polynomial.aeval (cexp (2 * π * I / N))).toRingHom := by
+private theorem qExpansion_siegelAnalyticFactor {N : ℕ} [NeZero N] (v : Fin 2 → ZMod N) :
+    qExpansion N (siegelAnalyticFactor N v : ℍ → ℂ) =
+      (siegelPowerSeriesFactor N v).map (Polynomial.aeval (cexp (2 * π * I / N))).toRingHom := by
   have hN : 0 < N := NeZero.pos N
   have hNR : (0 : ℝ) < N := Nat.cast_pos.mpr hN
-  rw [← qExpansionRingHom_apply N (siegelUnitMem N v)]
-  simp only [siegelUnitMem, map_mul, map_pow, qExpansionRingHom_apply, qExpansion_const,
+  rw [← qExpansionRingHom_apply N (siegelAnalyticFactor N v)]
+  simp only [siegelAnalyticFactor, map_mul, map_pow, qExpansionRingHom_apply, qExpansion_const,
     qExpansion_one_sub_mul_qParam_pow hNR, qExpansion_qPochhammerFun hNR hN,
-    map_aeval_siegelUnitPowerSeries]
+    map_aeval_siegelPowerSeriesFactor]
 
 /-- **Diagonal cyclotomic action on the Laurent `q_N`-expansion of `g_{v/N}^{12N}`.**
 For `0 < N`, evaluating `siegelPowerLaurentSeries N v` at `X = e^{2π i / N}^d` yields the Laurent
@@ -339,16 +355,16 @@ theorem mapRingHom_aeval_exp_pow_siegelPowerLaurentSeries {N : ℕ} [NeZero N]
     have hv1 : (v' 1).val = (d * (v 1).val) % N := by simp [v', ZMod.val_mul]
     rw [← pow_mul, hv1, ← pow_eq_pow_mod _ (Complex.isPrimitiveRoot_exp N hN.ne').pow_eq_one]
   have hv0 : v' 0 = v 0 := Matrix.cons_val_zero _ _
-  have hunit : (siegelUnitPowerSeries N v).map (Polynomial.aeval (ζ ^ d)).toRingHom =
-      (siegelUnitPowerSeries N v').map (Polynomial.aeval ζ).toRingHom := by
-    rw [map_aeval_siegelUnitPowerSeries, map_aeval_siegelUnitPowerSeries, hpow, hv0]
+  have hunit : (siegelPowerSeriesFactor N v).map (Polynomial.aeval (ζ ^ d)).toRingHom =
+      (siegelPowerSeriesFactor N v').map (Polynomial.aeval ζ).toRingHom := by
+    rw [map_aeval_siegelPowerSeriesFactor, map_aeval_siegelPowerSeriesFactor, hpow, hv0]
   rw [siegelFunction_zmod_pow_twelve_mul_eq_fun v',
     laurentQExpansion_qParam_zpow_mul (Nat.cast_pos.mpr hN)
       (siegelPowerCuspExponent N v')
-      (mem_analyticAtCuspSubring.mp (siegelUnitMem N v').property).meromorphicAt,
+      (mem_analyticAtCuspSubring.mp (siegelAnalyticFactor N v').property).meromorphicAt,
     laurentQExpansion_of_analyticAt
-      (mem_analyticAtCuspSubring.mp (siegelUnitMem N v').property),
-    qExpansion_siegelUnitMem v', ← hunit, ← siegelPowerCuspExponent_congr hv0.symm,
+      (mem_analyticAtCuspSubring.mp (siegelAnalyticFactor N v').property),
+    qExpansion_siegelAnalyticFactor v', ← hunit, ← siegelPowerCuspExponent_congr hv0.symm,
     siegelPowerLaurentSeries, map_mul, HahnSeries.mapRingHom_single, map_one,
     HahnSeries.mapRingHom_apply, HahnSeries.map_ofPowerSeries]
 
@@ -432,7 +448,7 @@ theorem meromorphicAt_cuspFunction_siegelFunction_zmod_pow_twelve_mul (N : ℕ)
   have : NeZero N := ⟨hN⟩
   rw [siegelFunction_zmod_pow_twelve_mul_eq_fun v]
   exact meromorphicAt_cuspFunction_qParam_zpow_mul _
-    (mem_analyticAtCuspSubring.mp (siegelUnitMem N v).property).meromorphicAt
+    (mem_analyticAtCuspSubring.mp (siegelAnalyticFactor N v).property).meromorphicAt
 
 /-- **Cusp meromorphy of `g_{v/N}(γ • τ)^{12 N}` at `q_N = 0`.** For `0 < N`, this is
 meromorphy at every cusp `γ • ∞` in the cusp coordinate `q_N`; at `N = 0`, the exponent `12 * 0`
@@ -463,19 +479,57 @@ theorem meromorphicOrderAt_cuspFunction_siegelFunction_zmod_pow_twelve_mul {N : 
     fun g hg ↦ not_lt.mp fun hlt ↦ (HahnSeries.mem_support _ _).mp hg
       (laurentQExpansion_siegelFunction_zmod_pow_twelve_mul_coeff_eq_zero_of_lt v hlt)
 
+/-- **The leading Laurent `q_N`-coefficient of `g_{v/N}^{12 N}`** for `0 < N` and every
+`v : Fin 2 → ZMod N` (including `v = 0`, where both sides equal `0`). -/
+theorem leadingCoeff_laurentQExpansion_siegelFunction_zmod_pow_twelve_mul {N : ℕ} [NeZero N]
+    (v : Fin 2 → ZMod N) :
+    (laurentQExpansion N (fun τ : ℍ ↦
+        siegelFunction (fun i ↦ ((v i).val : ℝ) / N) τ ^ (12 * N))).leadingCoeff =
+      cexp (2 * π * I / N) ^ (6 * (v 0).val * (v 1).val) *
+        (if v 0 = 0 then (1 - cexp (2 * π * I / N) ^ (v 1).val) ^ (12 * N) else 1) := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · have h12N : 12 * N ≠ 0 := by have := NeZero.pos N; positivity
+    have h0 : (fun τ : ℍ ↦
+        siegelFunction (fun i ↦ (((0 : Fin 2 → ZMod N) i).val : ℝ) / N) τ ^ (12 * N)) = 0 :=
+      funext fun τ ↦ by
+        have h' : siegelFunction (fun i ↦ (((0 : Fin 2 → ZMod N) i).val : ℝ) / N) τ = 0 := by
+          simpa using (siegelFunction_div_eq_zero_iff (N := N) (0 : Fin 2 → ℤ) τ.im_pos).mpr
+            (by simp; rfl)
+        rw [Pi.zero_apply, h', zero_pow h12N]
+    rw [h0, laurentQExpansion_zero, HahnSeries.leadingCoeff_zero]
+    simp [h12N]
+  · rw [HahnSeries.leadingCoeff_eq,
+      HahnSeries.order_eq_of_orderTop_eq
+        ((orderTop_laurentQExpansion
+          (meromorphicAt_cuspFunction_siegelFunction_zmod_pow_twelve_mul N v)).trans
+          (meromorphicOrderAt_cuspFunction_siegelFunction_zmod_pow_twelve_mul hv)),
+      laurentQExpansion_siegelFunction_zmod_pow_twelve_mul_coeff_siegelPowerCuspExponent]
+
 /-- **Cusp order of `g_{v/N}^{12 N}` at `γ • ∞`.** For `0 < N` and `v ≠ 0`, the `q_N`-order of
-`τ ↦ g_{v/N}(γ • τ)^{12 N}` at `i∞` is `siegelPowerCuspExponent N` evaluated at the `vecMulEquiv`
-image of `v` under `γ mod N`. -/
+`τ ↦ g_{v/N}(γ • τ)^{12 N}` at `i∞` is `siegelPowerCuspExponent N` evaluated at
+`v ᵥ* (γ mod N)`. -/
 theorem meromorphicOrderAt_cuspFunction_siegelFunction_zmod_pow_twelve_mul_smul {N : ℕ} [NeZero N]
     {v : Fin 2 → ZMod N} (hv : v ≠ 0) (γ : SL(2, ℤ)) :
     meromorphicOrderAt (cuspFunction N fun τ : ℍ ↦
         siegelFunction (fun i ↦ ((v i).val : ℝ) / N) ↑(γ • τ) ^ (12 * N)) 0 =
       siegelPowerCuspExponent N
-        ((Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod N)) γ).vecMulEquiv v) := by
-  set e := (Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod N)) γ).vecMulEquiv
-  have hev : e v ≠ 0 := by
-    rw [← Matrix.SpecialLinearGroup.vecMulEquiv_zero
-      (Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod N)) γ)]
+        (v ᵥ* (Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod N)) γ :
+          Matrix (Fin 2) (Fin 2) (ZMod N))) := by
+  let e := (Matrix.GeneralLinearGroup.toLin
+    (Matrix.SpecialLinearGroup.toGL
+      (Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod N)) γ).transpose)).toLinearEquiv
+  have he_apply (w : Fin 2 → ZMod N) :
+      e w = w ᵥ* (Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod N)) γ :
+        Matrix (Fin 2) (Fin 2) (ZMod N)) := by
+    dsimp only [e]
+    rw [LinearMap.GeneralLinearGroup.coe_toLinearEquiv,
+      Matrix.GeneralLinearGroup.toLin_apply, Matrix.mulVecLin_apply]
+    change ((Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod N)) γ :
+      Matrix (Fin 2) (Fin 2) (ZMod N))ᵀ *ᵥ w) = _
+    rw [Matrix.mulVec_transpose]
+  have hev : v ᵥ* (Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod N)) γ :
+      Matrix (Fin 2) (Fin 2) (ZMod N)) ≠ 0 := by
+    rw [← he_apply v, ← map_zero e]
     exact e.injective.ne hv
   simp_rw [siegelFunction_zmod_pow_twelve_mul_smul (dvd_mul_left N 6) v γ]
   exact meromorphicOrderAt_cuspFunction_siegelFunction_zmod_pow_twelve_mul hev
@@ -505,16 +559,11 @@ theorem meromorphicOrderAt_cuspFunction_siegelFunction_div_pow_twelve_mul_smul {
         (((Int.castRingHom (ZMod N) ∘ a) i).val : ℝ) / N) ↑(γ • τ) ^ (12 * N) :=
     funext fun τ ↦ siegelFunction_div_pow_twelve_mul_eq_zmod (dvd_mul_left N 6) a (γ • τ).im_pos
   rw [hfun, meromorphicOrderAt_cuspFunction_siegelFunction_zmod_pow_twelve_mul_smul
-    (v := Int.castRingHom (ZMod N) ∘ a) ha γ, Matrix.SpecialLinearGroup.vecMulEquiv_map_comp]
-  simp [Function.comp_def]
+    (v := Int.castRingHom (ZMod N) ∘ a) ha γ]
+  refine congrArg (fun w ↦ (siegelPowerCuspExponent N w : WithTop ℤ)) (funext fun j ↦ ?_)
+  exact ((Int.castRingHom (ZMod N)).map_vecMul (γ : Matrix (Fin 2) (Fin 2) ℤ) a j).symm
 
 /-! ### Cusp meromorphy and cusp orders of `Γ(N)`-invariant Siegel products -/
-
-private theorem prod_siegelFunction_div_zpow_eq_finset_prod {N : ℕ} {ι : Type*}
-    (s : Finset ι) (a : ι → Fin 2 → ℤ) (m : ι → ℤ) (γ : SL(2, ℤ)) :
-    (fun τ : ℍ ↦ ∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) ↑(γ • τ) ^ m i) =
-      ∏ i ∈ s, fun τ : ℍ ↦ siegelFunction (fun j ↦ (a i j : ℝ) / N) ↑(γ • τ) ^ m i :=
-  funext fun _ ↦ by simp only [Finset.prod_apply]
 
 private theorem prod_siegelFunction_div_zpow_filter_ne_zero {N : ℕ} {ι : Type*}
     (s : Finset ι) (a : ι → Fin 2 → ℤ) (m : ι → ℤ) (γ : SL(2, ℤ)) :
@@ -523,17 +572,6 @@ private theorem prod_siegelFunction_div_zpow_filter_ne_zero {N : ℕ} {ι : Type
         ∏ i ∈ s.filter (m · ≠ 0), siegelFunction (fun j ↦ (a i j : ℝ) / N) ↑(γ • τ) ^ m i :=
   funext fun _ ↦
     (Finset.prod_filter_of_ne (p := (m · ≠ 0)) fun _ _ h h0 ↦ h (by simp [h0])).symm
-
-private theorem prod_siegelFunction_div_zpow_pow_twelve_mul (N : ℕ) {ι : Type*}
-    (s : Finset ι) (a : ι → Fin 2 → ℤ) (m : ι → ℤ) (γ : SL(2, ℤ)) :
-    (fun τ : ℍ ↦
-        (∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) ↑(γ • τ) ^ m i) ^ (12 * N)) =
-      ∏ i ∈ s,
-        (fun τ : ℍ ↦ siegelFunction (fun j ↦ (a i j : ℝ) / N) ↑(γ • τ) ^ (12 * N)) ^ m i :=
-  funext fun τ ↦ by
-    simpa only [Pi.pow_apply, Finset.prod_apply] using
-      Finset.pow_prod_zpow_comm s
-        (fun i ↦ siegelFunction (fun j ↦ (a i j : ℝ) / N) ↑(γ • τ)) m (12 * N)
 
 private theorem meromorphicAt_cuspFunction_prod_siegelFunction_div_zpow_smul_of_ne_zero
     {N : ℕ} [NeZero N] {ι : Type*} (s : Finset ι) (a : ι → Fin 2 → ℤ) (m : ι → ℤ)
@@ -546,8 +584,8 @@ private theorem meromorphicAt_cuspFunction_prod_siegelFunction_div_zpow_smul_of_
       ∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) ↑(γ • τ) ^ m i) 0 := by
   set F : ℍ → ℂ := fun τ ↦ ∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) τ ^ m i
   have hF_mdiff : MDiff F := by
-    have hF_eq : F = ∏ i ∈ s, fun τ : ℍ ↦ siegelFunction (fun j ↦ (a i j : ℝ) / N) τ ^ m i := by
-      simpa only [one_smul] using prod_siegelFunction_div_zpow_eq_finset_prod (N := N) s a m 1
+    have hF_eq : F = ∏ i ∈ s, fun τ : ℍ ↦ siegelFunction (fun j ↦ (a i j : ℝ) / N) τ ^ m i :=
+      funext fun _ ↦ by simp only [Finset.prod_apply, F]
     rw [hF_eq]
     refine MDifferentiable.prod fun i hi τ ↦ ?_
     have hne : siegelFunction (fun j ↦ (a i j : ℝ) / N) τ ≠ 0 :=
@@ -558,7 +596,14 @@ private theorem meromorphicAt_cuspFunction_prod_siegelFunction_div_zpow_smul_of_
   refine meromorphicAt_cuspFunction_of_pow (Nat.cast_pos.mpr (NeZero.pos N))
     (hF_mdiff.comp γ.mdifferentiable_smul) hper
     (by have := NeZero.pos N; positivity : 0 < 12 * N) ?_
-  rw [Pi.pow_def, prod_siegelFunction_div_zpow_pow_twelve_mul N s a m γ]
+  have hpow_eq : (fun τ : ℍ ↦ F (γ • τ)) ^ (12 * N) =
+      ∏ i ∈ s, (fun τ : ℍ ↦
+        siegelFunction (fun j ↦ (a i j : ℝ) / N) ↑(γ • τ) ^ (12 * N)) ^ m i :=
+    funext fun τ ↦ by
+      simpa only [F, Pi.pow_apply, Finset.prod_apply] using
+        Finset.pow_prod_zpow_comm s
+          (fun i ↦ siegelFunction (fun j ↦ (a i j : ℝ) / N) ↑(γ • τ)) m (12 * N)
+  rw [hpow_eq]
   exact meromorphicAt_cuspFunction_prod fun i _ ↦
     meromorphicAt_cuspFunction_zpow
       (meromorphicAt_cuspFunction_siegelFunction_div_pow_twelve_mul_smul N (a i) γ) (m i)
@@ -627,8 +672,16 @@ theorem natCast_twelve_mul_mul_meromorphicOrderAt_cuspFunction_prod_siegelFuncti
   set s' := s.filter (m · ≠ 0)
   rw [prod_siegelFunction_div_zpow_filter_ne_zero s a m γ] at hmer ⊢
   rw [← Finset.sum_filter_of_ne (p := (m · ≠ 0)) fun _ _ h h0 ↦ h (by simp [h0])]
-  rw [← meromorphicOrderAt_cuspFunction_pow hmer (12 * N), Pi.pow_def,
-    prod_siegelFunction_div_zpow_pow_twelve_mul N s' a m γ,
+  have hpow_eq : (fun τ : ℍ ↦
+      (∏ i ∈ s', siegelFunction (fun j ↦ (a i j : ℝ) / N) ↑(γ • τ) ^ m i) ^ (12 * N)) =
+      ∏ i ∈ s', (fun τ : ℍ ↦
+        siegelFunction (fun j ↦ (a i j : ℝ) / N) ↑(γ • τ) ^ (12 * N)) ^ m i := by
+    ext τ
+    rw [Finset.prod_apply]
+    exact (Finset.pow_prod_zpow_comm s'
+      (fun i ↦ siegelFunction (fun j ↦ (a i j : ℝ) / N) ↑(γ • τ)) m (12 * N)).trans
+      (Finset.prod_congr rfl fun _ _ ↦ rfl)
+  rw [← meromorphicOrderAt_cuspFunction_pow hmer (12 * N), Pi.pow_def, hpow_eq,
     meromorphicOrderAt_cuspFunction_prod s' fun i _ ↦ meromorphicAt_cuspFunction_zpow
       (meromorphicAt_cuspFunction_siegelFunction_div_pow_twelve_mul_smul N (a i) γ) (m i),
     WithTop.coe_sum]
@@ -638,5 +691,33 @@ theorem natCast_twelve_mul_mul_meromorphicOrderAt_cuspFunction_prod_siegelFuncti
       (meromorphicAt_cuspFunction_siegelFunction_div_pow_twelve_mul_smul N (a i) γ) (m i),
     meromorphicOrderAt_cuspFunction_siegelFunction_div_pow_twelve_mul_smul (ha i hi'.1 hi'.2) γ,
     ← WithTop.coe_mul]
+
+/-- **Direct cusp order of a cusp-meromorphic Siegel product at `γ • ∞`.** For `0 < N` and
+non-integral parameters `aᵢ ∉ N ℤ²` whenever `mᵢ ≠ 0`, if `τ ↦ ∏ i ∈ s, g_{aᵢ/N}(γ • τ)^{mᵢ}` is
+meromorphic at `q_N = 0`, then its `q_N`-order at `0` equals
+`(∑ i ∈ s, mᵢ * siegelPowerCuspExponent N ((aᵢ γ) mod N)) / (12 * N)`. -/
+theorem meromorphicOrderAt_cuspFunction_prod_siegelFunction_div_zpow_smul
+    {N : ℕ} [NeZero N] {ι : Type*} (s : Finset ι) (a : ι → Fin 2 → ℤ) (m : ι → ℤ)
+    (ha : ∀ i ∈ s, m i ≠ 0 → (fun j ↦ (a i j : ZMod N)) ≠ 0) (γ : SL(2, ℤ))
+    (hmer : MeromorphicAt (cuspFunction N fun τ : ℍ ↦
+      ∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) ↑(γ • τ) ^ m i) 0) :
+    meromorphicOrderAt (cuspFunction N fun τ : ℍ ↦
+        ∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) ↑(γ • τ) ^ m i) 0 =
+      (((∑ i ∈ s, m i * siegelPowerCuspExponent N
+        (fun j ↦ ((a i ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ)) j : ZMod N))) /
+          ((12 * N : ℕ) : ℤ) : ℤ) : WithTop ℤ) := by
+  have hmul :=
+    natCast_twelve_mul_mul_meromorphicOrderAt_cuspFunction_prod_siegelFunction_div_zpow_smul
+      s a m ha γ hmer
+  have h12N_pos : 0 < 12 * N := by have := NeZero.pos N; positivity
+  have h12N_ne : ((12 * N : ℕ) : ℤ) ≠ 0 := by positivity
+  cases hord : meromorphicOrderAt (cuspFunction N fun τ : ℍ ↦
+      ∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) ↑(γ • τ) ^ m i) 0 with
+  | top =>
+    rw [hord, WithTop.mul_top (by exact_mod_cast h12N_pos.ne')] at hmul
+    exact absurd hmul WithTop.top_ne_coe
+  | coe z =>
+    rw [hord, ← WithTop.coe_natCast, ← WithTop.coe_mul, WithTop.coe_inj] at hmul
+    rw [WithTop.coe_inj, ← hmul, Int.mul_ediv_cancel_left z h12N_ne]
 
 end TauCeti.ModularForm

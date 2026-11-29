@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 -- The statements only need the public imports above.
 import Mathlib.RingTheory.Adjoin.Basic
 import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
+import Mathlib.RingTheory.Polynomial.IsIntegral
 import Mathlib.RingTheory.Polynomial.ScaleRoots
 import Mathlib.Tactic.ComputeDegree
 import TauCeti.Algebra.Module.Submodule.MultiplierRing
@@ -362,14 +363,19 @@ theorem isIntegral_of_eval_map_aeval_eq_zero {S R A : Type*} [CommRing S] [CommR
     [CommRing A] [Algebra S R] [Algebra R A] [Algebra S A] [IsScalarTower S R A]
     {Φ : Polynomial (Polynomial S)} (hmon : Φ.Monic) {z x : A} (hz : IsIntegral R z)
     (hx : (Φ.map (Polynomial.aeval (R := S) z).toRingHom).eval x = 0) : IsIntegral R x := by
-  let ψ : Polynomial S →+* integralClosure R A := Polynomial.eval₂RingHom
-    ((algebraMap R (integralClosure R A)).comp (algebraMap S R)) ⟨z, hz⟩
-  have hcomp :
-      (algebraMap (integralClosure R A) A).comp ψ = (Polynomial.aeval (R := S) z).toRingHom :=
-    Polynomial.ringHom_ext' (by ext s; simp [ψ, IsScalarTower.algebraMap_apply S R A])
-      (by simp [ψ])
-  exact isIntegral_trans x
-    ⟨Φ.map ψ, hmon.map _, by rw [Polynomial.eval₂_map, hcomp, ← Polynomial.eval_map, hx]⟩
+  set p := Φ.map (Polynomial.aeval (R := S) z).toRingHom
+  have hpmon : p.Monic := hmon.map _
+  rcases eq_or_ne p.natDegree 0 with hdeg | hdeg
+  · have h1 : p = 1 := Polynomial.eq_one_of_monic_natDegree_zero hpmon hdeg
+    rw [h1, Polynomial.eval_one] at hx
+    have : x = 0 := by rw [← mul_one x, hx, mul_zero]
+    rw [this]
+    exact isIntegral_zero
+  · refine IsIntegral.of_aeval_monic_of_isIntegral_coeff hpmon hdeg
+      (by rw [hx]; exact isIntegral_zero) fun i ↦ ?_
+    rw [Polynomial.coeff_map, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+    exact Algebra.adjoin_le (R := S) (A := A) (S := (integralClosure R A).restrictScalars S)
+      (Set.singleton_subset_iff.mpr hz) (Polynomial.aeval_mem_adjoin_singleton S z)
 
 end TauCeti
 

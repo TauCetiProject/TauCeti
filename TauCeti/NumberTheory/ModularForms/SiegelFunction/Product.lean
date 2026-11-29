@@ -73,31 +73,39 @@ private theorem prod_leadingCoeff_zero_first {N : ℕ} [NeZero N] :
       (N : ℂ) ^ (12 * N) := by
   set ζ := cexp (2 * π * I / N)
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne N)
-  have hval {k : ℕ} (hk : k ∈ Finset.range n) : ((k + 1 : ℕ) : ZMod (n + 1)).val = k + 1 :=
-    ZMod.val_natCast_of_lt (Nat.succ_lt_succ (Finset.mem_range.mp hk))
-  have hpos {v : Fin 2 → ZMod (n + 1)}
-      (hv : v ∈ ((Finset.univ : Finset (Fin 2 → ZMod (n + 1))).erase 0).filter (fun v ↦ v 0 = 0)) :
-      0 < (v 1).val := by
-    rcases Finset.mem_filter.mp hv with ⟨hvS, hv0⟩
-    exact Nat.pos_of_ne_zero <| mt (ZMod.val_eq_zero _).mp fun h1 ↦
-      (Finset.mem_erase.mp hvS).1 (funext (Fin.forall_fin_two.mpr ⟨hv0, h1⟩))
-  trans (∏ k ∈ Finset.range n, (1 - ζ ^ (k + 1))) ^ (12 * (n + 1))
-  · rw [← Finset.prod_pow]; symm
-    refine Finset.prod_nbij' (fun k ↦ ![0, ((k + 1 : ℕ) : ZMod (n + 1))]) (fun v ↦ (v 1).val - 1)
-      (fun k hk ↦ ?_) (fun v hv ↦ ?_) (fun k hk ↦ ?_) (fun v hv ↦ ?_) (fun k hk ↦ ?_)
-    · refine Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨fun h0 ↦ ?_, Finset.mem_univ _⟩, rfl⟩
-      have hv := congrArg ZMod.val (congrFun h0 1)
-      simp only [Matrix.cons_val_one, Matrix.cons_val_fin_one, hval hk, Pi.zero_apply,
-        ZMod.val_zero] at hv; omega
-    · exact Finset.mem_range.mpr (by have := (v 1).val_lt; have := hpos hv; omega)
-    · simp only [Matrix.cons_val_one, Matrix.cons_val_fin_one, hval hk]; omega
-    · ext i; fin_cases i
-      · simp [(Finset.mem_filter.mp hv).2]
-      · simp [Nat.sub_add_cancel (hpos hv)]
-    · simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, hval hk]
-      simp
-  · rw [(Complex.isPrimitiveRoot_exp (n + 1) (Nat.succ_ne_zero n)).prod_one_sub_pow_eq_order]
-    simp only [Nat.cast_succ]
+  have hprod : ∏ v ∈ ((Finset.univ : Finset (Fin 2 → ZMod (n + 1))).erase 0).filter
+        (fun v ↦ v 0 = 0),
+        (ζ ^ (6 * (v 0).val * (v 1).val) *
+          (if v 0 = 0 then (1 - ζ ^ (v 1).val) ^ (12 * (n + 1)) else 1)) =
+      (∏ y ∈ (Finset.univ : Finset (ZMod (n + 1))).erase 0, (1 - ζ ^ y.val)) ^ (12 * (n + 1)) := by
+    rw [← Finset.prod_pow]; symm
+    rw [← Finset.prod_singleton (a := (0 : ZMod (n + 1)))
+      (f := fun _ ↦ ∏ y ∈ (Finset.univ : Finset (ZMod (n + 1))).erase 0,
+        (1 - ζ ^ y.val) ^ (12 * (n + 1)))]
+    simp_rw [← Finset.prod_product']
+    refine Finset.prod_equiv (piFinTwoEquiv fun _ ↦ ZMod (n + 1)).symm (fun p ↦ ?_) fun p hp ↦ ?_
+    · simp only [Finset.mem_product, Finset.mem_singleton, Finset.mem_erase, Finset.mem_univ,
+        and_true, Finset.mem_filter, piFinTwoEquiv_symm_apply, Fin.cons_zero]
+      exact ⟨fun ⟨hp1, hp2⟩ ↦ ⟨fun h0 ↦ hp2 (by simpa using congrFun h0 1), hp1⟩,
+        fun ⟨h0, hp1⟩ ↦ ⟨hp1, fun hp2 ↦ h0 (by ext i; fin_cases i <;> simp [hp1, hp2])⟩⟩
+    · have hp1 : p.1 = 0 := Finset.mem_singleton.mp (Finset.mem_product.mp hp).1
+      simp [piFinTwoEquiv_symm_apply, hp1]
+  rw [hprod]
+  let g : ℕ → ℂ := fun k ↦ if k = 0 then 1 else 1 - ζ ^ k
+  have hval : ∏ y ∈ (Finset.univ : Finset (ZMod (n + 1))).erase 0, (1 - ζ ^ y.val) =
+      ∏ k ∈ Finset.range n, (1 - ζ ^ (k + 1)) := by
+    have h1 : ∏ y ∈ (Finset.univ : Finset (ZMod (n + 1))).erase 0, (1 - ζ ^ y.val) =
+        ∏ y : ZMod (n + 1), g y.val := by
+      rw [← Finset.mul_prod_erase Finset.univ (fun y : ZMod (n + 1) ↦ g y.val)
+          (Finset.mem_univ 0), show g (0 : ZMod (n + 1)).val = 1 by simp [g], one_mul]
+      refine Finset.prod_congr rfl fun y hy ↦ ?_
+      have hy' : y.val ≠ 0 := mt (ZMod.val_eq_zero _).mp (Finset.mem_erase.mp hy).1
+      simp [g, hy']
+    rw [h1, ZMod.prod_val_eq_prod_range g, Finset.prod_range_succ',
+      show g 0 = 1 by simp [g], mul_one]
+    exact Finset.prod_congr rfl fun k _ ↦ by simp [g]
+  rw [hval, (Complex.isPrimitiveRoot_exp (n + 1) (Nat.succ_ne_zero n)).prod_one_sub_pow_eq_order]
+  simp only [Nat.cast_succ]
 
 private theorem prod_leadingCoeff_ne_zero_first {N : ℕ} [NeZero N] :
     ∏ v ∈ ((Finset.univ : Finset (Fin 2 → ZMod N)).erase 0).filter (fun v ↦ ¬v 0 = 0),
@@ -107,16 +115,12 @@ private theorem prod_leadingCoeff_ne_zero_first {N : ℕ} [NeZero N] :
   set ζ := cexp (2 * π * I / N)
   trans ∏ x ∈ (Finset.univ : Finset (ZMod N)).erase 0, ∏ y : ZMod N, ζ ^ (6 * x.val * y.val)
   · rw [← Finset.prod_product']; symm
-    refine Finset.prod_bij (fun p _ ↦ ![p.1, p.2]) (fun p hp ↦ ?_)
-      (fun _ _ _ _ h ↦ Prod.ext (by simpa using congrFun h 0) (by simpa using congrFun h 1))
-      (fun v hv ↦ ⟨(v 0, v 1), Finset.mem_product.mpr ⟨Finset.mem_erase.mpr
-        ⟨(Finset.mem_filter.mp hv).2, Finset.mem_univ _⟩, Finset.mem_univ _⟩,
-        by ext i; fin_cases i <;> rfl⟩)
-      (fun p hp ↦ by simp [(Finset.mem_erase.mp (Finset.mem_product.mp hp).1).1])
-    have hp1 : p.1 ≠ 0 := (Finset.mem_erase.mp (Finset.mem_product.mp hp).1).1
-    exact Finset.mem_filter.mpr
-      ⟨Finset.mem_erase.mpr ⟨fun h0 ↦ hp1 (by simpa using congrFun h0 0), Finset.mem_univ _⟩,
-        by simpa using hp1⟩
+    refine Finset.prod_equiv (piFinTwoEquiv fun _ ↦ ZMod N).symm (fun p ↦ ?_) fun p hp ↦ ?_
+    · simp only [Finset.mem_product, Finset.mem_erase, Finset.mem_univ, and_true, Finset.mem_filter,
+        piFinTwoEquiv_symm_apply, Fin.cons_zero]
+      exact ⟨fun hp1 ↦ ⟨fun h0 ↦ hp1 (by simpa using congrFun h0 0), hp1⟩, fun ⟨_, hp1⟩ ↦ hp1⟩
+    · have hp1 : p.1 ≠ 0 := (Finset.mem_erase.mp (Finset.mem_product.mp hp).1).1
+      simp [piFinTwoEquiv_symm_apply, hp1]
   · refine Finset.prod_eq_one fun x _ ↦ ?_
     rw [Finset.prod_pow_eq_pow_sum]
     have hexp : (∑ y : ZMod N, 6 * x.val * y.val) = N * (3 * x.val * (N - 1)) := by
@@ -156,15 +160,10 @@ private theorem analyticAt_and_coeff_zero_prod_siegelPower {N : ℕ} [NeZero N] 
   have hL : laurentQExpansion N (∏ v ∈ S, f v) = ∏ v ∈ S, laurentQExpansion N (f v) :=
     laurentQExpansion_prod fun v _ ↦ hf_mer v
   rw [← HahnSeries.order_eq_of_orderTop_eq ((orderTop_laurentQExpansion hF_mer).trans hord),
-    ← HahnSeries.leadingCoeff_eq, hL, HahnSeries.leadingCoeff_prod]
-  have hfac (v : Fin 2 → ZMod N) (hv : v ∈ S) :
-      (laurentQExpansion N (f v)).leadingCoeff =
-        cexp (2 * π * I / N) ^ (6 * (v 0).val * (v 1).val) *
-          (if v 0 = 0 then (1 - cexp (2 * π * I / N) ^ (v 1).val) ^ (12 * N) else 1) := by
-    rw [HahnSeries.leadingCoeff_eq, HahnSeries.order_eq_of_orderTop_eq
-      ((orderTop_laurentQExpansion (hf_mer v)).trans (hfactor_ord v hv))]
-    exact laurentQExpansion_siegelFunction_zmod_pow_twelve_mul_coeff_siegelPowerCuspExponent v
-  rw [Finset.prod_congr rfl hfac, ← Finset.prod_filter_mul_prod_filter_not S (fun v ↦ v 0 = 0),
+    ← HahnSeries.leadingCoeff_eq, hL, HahnSeries.leadingCoeff_prod,
+    Finset.prod_congr rfl fun v _ ↦
+      leadingCoeff_laurentQExpansion_siegelFunction_zmod_pow_twelve_mul v,
+    ← Finset.prod_filter_mul_prod_filter_not S (fun v ↦ v 0 = 0),
     prod_leadingCoeff_zero_first, prod_leadingCoeff_ne_zero_first, mul_one]
 
 /-- **Product of all nonzero level-`N` Siegel `(12 N)`-th powers.** For every positive integer `N`

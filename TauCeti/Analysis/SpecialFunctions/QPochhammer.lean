@@ -955,11 +955,17 @@ theorem multipliable_one_sub_mul_pow_mul_add {𝕜 : Type*} [NormedField 𝕜] [
 theorem qPochhammerFun_eq_one_sub_mul {𝕜 : Type*} [NormedField 𝕜] [CompleteSpace 𝕜]
     {N : ℕ} (hN : 0 < N) (c : ℕ) (w : 𝕜) {z : 𝕜} (hz : ‖z‖ < 1) :
     qPochhammerFun N c w z = (1 - w * z ^ c) * qPochhammerFun N (N + c) w z := by
-  have hm : Multipliable fun k : ℕ ↦ 1 - w * z ^ (N * (k + 1) + c) :=
-    (multipliable_one_sub_mul_pow_mul_add hN (N + c) w hz).congr fun k ↦ by congr 2; ring
-  rw [qPochhammerFun_def, tprod_eq_zero_mul' (f := fun n : ℕ ↦ 1 - w * z ^ (N * n + c)) hm,
-    qPochhammerFun_def, mul_zero, zero_add]
-  exact congrArg _ (tprod_congr fun k ↦ by congr 2; ring)
+  have hq : ‖z ^ N‖ < 1 := by simpa [norm_pow] using norm_pow_lt_one hz hN.ne'
+  have h := tprod_one_sub_mul_pow_eq_qPochhammer_mul hq (w * z ^ c) 1
+  simp only [qPochhammer_one, pow_one] at h
+  rw [qPochhammerFun_def, qPochhammerFun_def]
+  convert h using 1
+  · exact tprod_congr fun n ↦ by rw [mul_right_comm, ← pow_mul, mul_assoc, ← pow_add, add_comm]
+  · congr 1
+    exact tprod_congr fun n ↦ by
+      congr 1
+      rw [← pow_mul, mul_assoc, mul_assoc, ← pow_add, ← pow_add]
+      exact congrArg (fun k ↦ w * z ^ k) (by ring)
 
 /-- Reindexing `∏_{n ≥ 1} (1 - (z^N)^n (w z^c))` as the shifted `q`-Pochhammer product
 `qPochhammerFun N (N + c) w z`. -/
@@ -996,34 +1002,81 @@ open Asymptotics Filter Topology in
 theorem isBigO_qPochhammerFun_sub_one {𝕜 : Type*} [NormedField 𝕜]
     {N c : ℕ} (hN : 0 < N) (hc : 0 < c) (w : 𝕜) :
     (fun z : 𝕜 ↦ qPochhammerFun N c w z - 1) =O[𝓝 0] fun z : 𝕜 ↦ ‖z‖ ^ c := by
-  set y : 𝕜 → ℝ := fun z ↦ ‖w‖ * ‖z‖ ^ c / (1 - ‖z‖ ^ N)
-  have hden : ContinuousAt (fun z : 𝕜 ↦ 1 - ‖z‖ ^ N) 0 :=
-    continuousAt_const.sub ((continuous_norm (E := 𝕜)).pow N).continuousAt
-  have hden0 : (1 : ℝ) - ‖(0 : 𝕜)‖ ^ N ≠ 0 := by simp [zero_pow hN.ne']
+  set y : 𝕜 → ℝ := fun z ↦ ‖z ^ N‖ * ‖w * z ^ c‖ / (1 - ‖z ^ N‖)
+  have hden : ContinuousAt (fun z : 𝕜 ↦ 1 - ‖z ^ N‖) 0 :=
+    continuousAt_const.sub (((continuous_norm (E := 𝕜)).pow N).continuousAt.congr
+      (Eventually.of_forall fun z ↦ (norm_pow z N).symm))
+  have hden0 : (1 : ℝ) - ‖(0 : 𝕜) ^ N‖ ≠ 0 := by simp [zero_pow hN.ne']
   have hy0 : Tendsto y (𝓝 0) (𝓝 0) := by
-    simpa [y, Pi.div_def, zero_pow hc.ne', zero_pow hN.ne'] using
-      ((((continuous_norm (E := 𝕜)).pow c).tendsto (0 : 𝕜)).const_mul ‖w‖).div hden.tendsto hden0
-  have hexp : (fun z : 𝕜 ↦ Real.exp (y z) - 1) =O[𝓝 0] y := by
-    simpa [Function.comp_def, Real.exp_zero] using
-      (Real.differentiableAt_exp (x := 0)).isBigO_sub.comp_tendsto hy0
-  have hyO : y =O[𝓝 0] fun z : 𝕜 ↦ ‖z‖ ^ c :=
-    (((continuousAt_const (y := ‖w‖)).div hden hden0).norm.isBoundedUnder_le.isBigO_one ℝ).mul
-      (isBigO_refl (fun z : 𝕜 ↦ ‖z‖ ^ c) _) |>.congr'
-      (Eventually.of_forall fun z ↦ by dsimp only [y, Pi.mul_apply, Pi.div_apply]; ring)
-      (Eventually.of_forall fun _ ↦ by simp)
-  refine (isBigO_iff.mpr ⟨1, ?_⟩).trans (hexp.trans hyO)
-  filter_upwards [Metric.ball_mem_nhds (0 : 𝕜) (by positivity : (0 : ℝ) < 1 / 2)] with z hz
+    simpa [y, Pi.div_def, norm_mul, norm_pow, zero_pow hc.ne', zero_pow hN.ne'] using
+      ((((continuous_norm (E := 𝕜)).pow N).mul
+        (((continuous_norm (E := 𝕜)).pow c).const_mul ‖w‖)).tendsto (0 : 𝕜)).div
+        hden.tendsto hden0
+  have hexp : (fun z : 𝕜 ↦ 2 * (Real.exp (y z) - 1) + ‖w‖ * ‖z‖ ^ c) =O[𝓝 0]
+      fun z : 𝕜 ↦ ‖z‖ ^ c := by
+    have hexp1 : (fun z : 𝕜 ↦ Real.exp (y z) - 1) =O[𝓝 0] y := by
+      simpa [Function.comp_def, Real.exp_zero] using
+        (Real.differentiableAt_exp (x := 0)).isBigO_sub.comp_tendsto hy0
+    have hyO : y =O[𝓝 0] fun z : 𝕜 ↦ ‖z‖ ^ c :=
+      (((((continuous_norm (E := 𝕜)).pow N).const_mul ‖w‖).continuousAt.div hden hden0).norm
+        ).isBoundedUnder_le.isBigO_one ℝ |>.mul (isBigO_refl (fun z : 𝕜 ↦ ‖z‖ ^ c) _) |>.congr'
+        (Eventually.of_forall fun z ↦ by
+          dsimp only [y, Pi.mul_apply, Pi.div_apply]
+          simp only [norm_mul, norm_pow, Pi.pow_apply]; ring)
+        (Eventually.of_forall fun _ ↦ by simp)
+    exact ((hexp1.trans hyO).const_mul_left 2).add ((isBigO_refl _ _).const_mul_left ‖w‖)
+  refine IsBigO.trans (IsBigO.of_bound 1 ?_) hexp
+  have hw0 : Tendsto (fun z : 𝕜 ↦ ‖w * z ^ c‖) (𝓝 0) (𝓝 0) := by
+    simpa [norm_mul, norm_pow, zero_pow hc.ne'] using
+      (((continuous_norm (E := 𝕜)).pow c).const_mul ‖w‖).tendsto (0 : 𝕜)
+  filter_upwards [Metric.ball_mem_nhds (0 : 𝕜) (by positivity : (0 : ℝ) < 1 / 2),
+    hw0.eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1 / 2))] with z hz hzw
   have hz1 : ‖z‖ < 1 := (mem_ball_zero_iff.mp hz).trans (by norm_num)
-  have hsum : HasSum (fun n : ℕ ↦ ‖-(w * z ^ (N * n + c))‖) (y z) := by
-    rw [show (fun n : ℕ ↦ ‖-(w * z ^ (N * n + c))‖) =
-        fun n : ℕ ↦ (‖w‖ * ‖z‖ ^ c) * (‖z‖ ^ N) ^ n from
-      funext fun n ↦ by simp only [norm_neg, norm_mul, norm_pow, pow_add, pow_mul]; ring]
-    rw [show y z = (‖w‖ * ‖z‖ ^ c) * (1 - ‖z‖ ^ N)⁻¹ from div_eq_mul_inv _ _]
-    exact (hasSum_geometric_of_lt_one (pow_nonneg (norm_nonneg z) N)
-      (by rw [← norm_pow]; exact norm_pow_lt_one hz1 hN.ne')).mul_left (‖w‖ * ‖z‖ ^ c)
-  have hle := norm_tprod_one_add_sub_one_le hsum.summable
-  simp only [← sub_eq_add_neg, hsum.tsum_eq] at hle
-  simpa [qPochhammerFun_def] using hle.trans (le_abs_self _)
+  have hqN : ‖z ^ N‖ < 1 := by simpa [norm_pow] using norm_pow_lt_one hz1 hN.ne'
+  have hy_nonneg : 0 ≤ y z := div_nonneg (mul_nonneg (norm_nonneg _) (norm_nonneg _)) (by linarith)
+  have h1w : 1 - w * z ^ c ≠ 0 := by
+    intro h0
+    have hnorm : ‖w * z ^ c‖ = 1 := by rw [← sub_eq_zero.mp h0]; exact norm_one
+    linarith
+  rw [one_mul, Real.norm_of_nonneg (by
+    exact add_nonneg (mul_nonneg zero_le_two (sub_nonneg.mpr (Real.one_le_exp hy_nonneg)))
+      (mul_nonneg (norm_nonneg w) (pow_nonneg (norm_nonneg z) c)))]
+  by_cases hm : Multipliable fun n : ℕ ↦ 1 - w * z ^ (N * n + c)
+  · have h_ins : Tendsto (fun s : Finset ℕ ↦ insert 0 (s.image Nat.succ)) atTop atTop :=
+      tendsto_atTop_atTop.mpr fun t ↦ ⟨t.preimage Nat.succ Nat.succ_injective.injOn,
+        fun s hs x hx ↦ by
+          rcases x with _ | k
+          · exact Finset.mem_insert_self 0 _
+          · exact Finset.mem_insert_of_mem
+              (Finset.mem_image_of_mem _ (hs (Finset.mem_preimage.mpr hx)))⟩
+    have hp_tail : HasProd (fun k : ℕ ↦ 1 - (z ^ N) ^ (k + 1) * (w * z ^ c))
+        ((1 - w * z ^ c)⁻¹ * qPochhammerFun N c w z) := by
+      refine ((hm.hasProd.comp h_ins).const_mul (1 - w * z ^ c)⁻¹).congr' ?_
+      refine Eventually.of_forall fun s ↦ ?_
+      dsimp only [Function.comp_def]
+      rw [Finset.prod_insert (by simp), Finset.prod_image (fun _ _ _ _ h ↦ Nat.succ_injective h),
+        mul_zero, zero_add, inv_mul_cancel_left₀ h1w]
+      refine Finset.prod_congr rfl fun k _ ↦ ?_
+      congr 1; rw [← pow_mul, mul_left_comm, ← pow_add]
+    have hsplit : qPochhammerFun N c w z =
+        (1 - w * z ^ c) * ∏' k : ℕ, (1 - (z ^ N) ^ (k + 1) * (w * z ^ c)) := by
+      rw [hp_tail.tprod_eq, mul_inv_cancel_left₀ h1w]
+    set P := ∏' k : ℕ, (1 - (z ^ N) ^ (k + 1) * (w * z ^ c))
+    have hsub : qPochhammerFun N c w z - 1 = (1 - w * z ^ c) * (P - 1) - w * z ^ c := by
+      rw [hsplit]; ring
+    have hP := norm_tprod_one_sub_pow_mul_sub_one_le hqN (w * z ^ c)
+    have h1u : ‖1 - w * z ^ c‖ ≤ 2 :=
+      (norm_sub_le _ _).trans (by rw [norm_one]; linarith)
+    calc ‖qPochhammerFun N c w z - 1‖
+        = ‖(1 - w * z ^ c) * (P - 1) - w * z ^ c‖ := by rw [hsub]
+      _ ≤ ‖1 - w * z ^ c‖ * ‖P - 1‖ + ‖w * z ^ c‖ := by
+          simpa [norm_mul] using norm_sub_le ((1 - w * z ^ c) * (P - 1)) (w * z ^ c)
+      _ ≤ 2 * (Real.exp (y z) - 1) + ‖w‖ * ‖z‖ ^ c := by
+          rw [norm_mul, norm_pow]
+          exact add_le_add (mul_le_mul h1u hP (norm_nonneg _) zero_le_two) le_rfl
+  · rw [qPochhammerFun_def, tprod_eq_one_of_not_multipliable hm, sub_self, norm_zero]
+    exact add_nonneg (mul_nonneg zero_le_two (sub_nonneg.mpr (Real.one_le_exp hy_nonneg)))
+      (mul_nonneg (norm_nonneg w) (pow_nonneg (norm_nonneg z) c))
 
 /-- For `0 < N`, `z ↦ qPochhammerFun N c w z` is holomorphic on the open unit disc. -/
 theorem differentiableOn_qPochhammerFun {N : ℕ} (hN : 0 < N) (c : ℕ) (w : ℂ) :

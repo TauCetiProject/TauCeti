@@ -69,17 +69,6 @@ private theorem siegelPowerMem_coe (N : ℕ) (v : Fin 2 → ZMod N) :
       fun τ : ℍ ↦ siegelFunction (fun i ↦ ((v i).val : ℝ) / N) τ ^ (12 * N) :=
   rfl
 
-/-- Permutation `v ↦ (v₀, u v₁)` of `(ℤ/Nℤ)²` induced by `u ∈ (ℤ/Nℤ)ˣ`. -/
-private def diagSecondEquiv {N : ℕ} (u : (ZMod N)ˣ) :
-    (Fin 2 → ZMod N) ≃ (Fin 2 → ZMod N) :=
-  (piFinTwoEquiv fun _ ↦ ZMod N).trans <|
-    ((Equiv.refl (ZMod N)).prodCongr (LinearEquiv.smulOfUnit u).toEquiv).trans
-      (piFinTwoEquiv fun _ ↦ ZMod N).symm
-
-private theorem diagSecondEquiv_apply {N : ℕ} (u : (ZMod N)ˣ) (v : Fin 2 → ZMod N) :
-    diagSecondEquiv u v = ![v 0, (u : ZMod N) * v 1] := by
-  ext i; fin_cases i <;> simp [diagSecondEquiv, LinearEquiv.smulOfUnit, Units.smul_def]
-
 /-- The monic polynomial `∏_{v ≠ 0} (X - g_{v/N}^{12 N})` over `meromorphicAtCuspSubring N`. -/
 private noncomputable def siegelPowerPoly (N : ℕ) [NeZero N] : (meromorphicAtCuspSubring N)[X] :=
   ∏ v ∈ (Finset.univ : Finset (Fin 2 → ZMod N)).erase 0,
@@ -137,12 +126,15 @@ private theorem laurentQExpansion_siegelPolyCoeff_mem_range_intCast {N : ℕ} [N
     rw [hmap (u : ZMod N).val, hmap1]
     simp only [siegelPowerPoly, ZMod.natCast_zmod_val, Polynomial.map_prod, Polynomial.map_sub,
       Polynomial.map_X, Polynomial.map_C]
-    exact Finset.prod_univ_erase_equiv (diagSecondEquiv u)
-      (by rw [diagSecondEquiv_apply]; simp [funext_iff, Fin.forall_fin_two])
+    let e : (Fin 2 → ZMod N) ≃ (Fin 2 → ZMod N) :=
+      Equiv.piCongrRight ![Equiv.refl (ZMod N), (LinearEquiv.smulOfUnit u).toEquiv]
+    have he (v : Fin 2 → ZMod N) : e v = ![v 0, (u : ZMod N) * v 1] := by
+      ext i; fin_cases i <;> simp [e, LinearEquiv.smulOfUnit, Units.smul_def]
+    exact Finset.prod_univ_erase_equiv e (by simp [he])
       (fun v ↦ Polynomial.X - Polynomial.C
         (laurentQExpansionRingHom N (siegelPowerMem N ![v 0, (u : ZMod N) * v 1])))
       (fun w ↦ Polynomial.X - Polynomial.C (laurentQExpansionRingHom N (siegelPowerMem N w)))
-      fun v _ ↦ by rw [diagSecondEquiv_apply]
+      fun v _ ↦ by rw [he]
   simpa only [Polynomial.coeff_map, HahnSeries.coeff_mapRingHom, AlgHom.toRingHom_eq_coe,
     RingHom.coe_coe] using congrArg (fun P : (LaurentSeries ℂ)[X] ↦ (P.coeff k).coeff m) hu
 
@@ -175,11 +167,6 @@ private theorem exists_aeval_j_siegelPolyCoeff {N : ℕ} [NeZero N] (k : ℕ) :
   rw [hper.laurentQExpansion_coeff_eq_coeff_nat_mul hmer1 (d := N) n, mul_one, algebraMap_int_eq]
   exact laurentQExpansion_siegelPolyCoeff_mem_range_intCast k ((N : ℤ) * n)
 
-private theorem evalRingHom_comp_aeval_j (τ : ℍ) :
-    (Pi.evalRingHom (fun _ : ℍ ↦ ℂ) τ).comp (Polynomial.aeval (R := ℤ) j).toRingHom =
-      (Polynomial.aeval (j τ)).toRingHom :=
-  Polynomial.ringHom_ext' (RingHom.ext_int _ _) (by simp)
-
 /-- **The `(12 N)`-th powers of the nonzero level-`N` Siegel functions satisfy a monic polynomial
 over `ℤ[j]`.** There exists a monic polynomial `Φ ∈ (ℤ[X])[X]` whose coefficientwise evaluation
 at `j(τ)` equals `∏_{v ∈ (ℤ/Nℤ)² \ {0}} (X - g_{v/N}(τ)^{12 N})` for every `τ ∈ ℍ`. -/
@@ -198,14 +185,16 @@ theorem exists_monic_map_aeval_j_eq_prod_X_sub_C_siegelFunction_zmod_pow_twelve_
     intro k
     obtain ⟨P, hP⟩ := exists_aeval_j_siegelPolyCoeff (N := N) k
     refine ⟨P, funext fun τ ↦ ?_⟩
-    have hev : Polynomial.aeval (R := ℤ) j P τ = Polynomial.aeval (j τ) P := by
-      simpa using RingHom.congr_fun (evalRingHom_comp_aeval_j τ) P
+    have hev : Polynomial.aeval (R := ℤ) j P τ = Polynomial.aeval (j τ) P :=
+      (Polynomial.aeval_algHom_apply (Pi.evalAlgHom ℤ (fun _ : ℍ ↦ ℂ) τ) j P).symm
     simpa [Ψ, Polynomial.coeff_map, hev] using hP τ
   obtain ⟨Φ, hΦ_map, -, hΦ_monic⟩ :=
     Polynomial.lifts_and_natDegree_eq_and_monic hΨ_lifts hΨ_monic
   refine ⟨Φ, hΦ_monic, fun τ ↦ ?_⟩
-  rw [← evalRingHom_comp_aeval_j τ, ← Polynomial.map_map, hΦ_map, Polynomial.map_map,
-    siegelPowerPoly_map_eval]
+  rw [show (Polynomial.aeval (j τ)).toRingHom =
+      (Pi.evalRingHom (fun _ : ℍ ↦ ℂ) τ).comp (Polynomial.aeval (R := ℤ) j).toRingHom from
+        congrArg AlgHom.toRingHom (Polynomial.aeval_algHom (Pi.evalAlgHom ℤ (fun _ : ℍ ↦ ℂ) τ) j),
+    ← Polynomial.map_map, hΦ_map, Polynomial.map_map, siegelPowerPoly_map_eval]
 
 /-! ### General integrality of Siegel functions (as functions on `ℍ`) -/
 
@@ -238,8 +227,11 @@ theorem isIntegral_siegelFunction_div (N : ℕ) (a : Fin 2 → ℤ) (hj : IsInte
   rw [siegelFunction_div_pow_twelve_mul_eq_zmod_fun N a]
   refine TauCeti.isIntegral_of_eval_map_aeval_eq_zero hmon hj (funext fun τ ↦ ?_)
   rw [Pi.zero_apply, ← Pi.evalRingHom_apply (fun _ : ℍ ↦ ℂ) τ (Polynomial.eval _ _),
-    Polynomial.eval_map, Polynomial.hom_eval₂, evalRingHom_comp_aeval_j τ, ← Polynomial.eval_map,
-    hΦ τ, Polynomial.eval_prod]
+    Polynomial.eval_map, Polynomial.hom_eval₂,
+    show (Pi.evalRingHom (fun _ : ℍ ↦ ℂ) τ).comp (Polynomial.aeval (R := ℤ) j).toRingHom =
+      (Polynomial.aeval (j τ)).toRingHom from (congrArg AlgHom.toRingHom
+        (Polynomial.aeval_algHom (Pi.evalAlgHom ℤ (fun _ : ℍ ↦ ℂ) τ) j)).symm,
+    ← Polynomial.eval_map, hΦ τ, Polynomial.eval_prod]
   exact Finset.prod_eq_zero (Finset.mem_erase.mpr ⟨hv, Finset.mem_univ v⟩) (by simp [v])
 
 /-- **Every rational-parameter Siegel function `g_r` (`r ∈ ℚ²`) is integral over any ring over
