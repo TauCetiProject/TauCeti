@@ -55,8 +55,9 @@ Descriptive Set Theory*, and Kechris, *Classical Descriptive Set Theory*.
   `TauCeti.RelationalConfiguration.isomorphismInvariant_modelsOf`: model classes are invariant
   under isomorphism of the decoded structures.
 * `TauCeti.RelationalConfiguration.countable_quotient_isoSetoidOn_inf_or_not_iff`: equivalence
-  between countable model classes of `φ ⊓ θ` or `φ ⊓ θ.not` and countable isomorphism-class cuts
-  of `modelsOf φ`.
+  between at least one of `φ ⊓ θ` or `φ ⊓ θ.not` having at most countably many models on `V` up
+  to isomorphism and at least one side of the `θ`-cut of `modelsOf φ` meeting at most countably
+  many isomorphism classes.
 -/
 
 public section

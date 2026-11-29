@@ -19,8 +19,9 @@ This module specializes the configuration-level sentence-spectrum and split resu
    infinitary sentence `φ` with countable branching is thin on `ℕ` if and only if every countable
    sequence `θ : ℕ → L.Sentenceω` realizes only countably many truth sequences on
    `modelsOf (V := ℕ) φ` (`isThinOnNatModels_iff_countable_image_sentenceTheory`), and any thin
-   sentence realizes only countably many truth sequences for any countable family of
-   countable-branching sentences (`IsThinOnNatModels.countable_image_sentenceTheory`).
+   infinitary sentence `φ` with countable branching realizes only countably many truth sequences
+   for any countable family `θ` of countable-branching sentences
+   (`IsThinOnNatModels.countable_image_sentenceTheory`).
 2. **Single-sentence splits.** If for every `L_{ω₁ω}` sentence `θ` either `φ ⊓ θ` or `φ ⊓ θ.not`
    has at most countably many countable models up to isomorphism across all finite and infinite
    tiers, then `φ` does not have perfectly many countable models
@@ -59,8 +60,9 @@ section ThinSpectrum
 variable {L : Language.{u, v}} [L.IsRelational] [∀ n, Countable (L.Relations n)]
 variable {ι : Type uι} {κ : Type uκ}
 
-/-- On a thin sentence's models on `ℕ`, every countable family of infinitary sentences with
-countable branching realizes only countably many truth sequences. -/
+/-- On the models on `ℕ` of a thin infinitary sentence `φ` with countable branching, every
+countable family `θ` of infinitary sentences with countable branching realizes only countably many
+truth sequences. -/
 theorem IsThinOnNatModels.countable_image_sentenceTheory [Countable ι] [Countable κ]
     {κ' : Type*} [Countable κ'] {φ : L.SentenceInf κ} (hφ : IsThinOnNatModels φ)
     (θ : ι → L.SentenceInf κ') :
