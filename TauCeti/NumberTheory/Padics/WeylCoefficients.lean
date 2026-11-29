@@ -39,13 +39,17 @@ theorem norm_choose_mul_choose_mul_factorial_mul_pow_le {p : ℕ} [Fact p.Prime]
       (p : ℝ) * (k + 1) := by
   have hp : 1 < (p : ℝ) := by
     exact_mod_cast (Fact.out : p.Prime).one_lt
-  have hp' : 0 < (p : ℝ) - 1 := sub_pos.mpr hp
+  have hp0 : 0 < (p : ℝ) := zero_lt_one.trans hp
   have hscale : ‖c‖ ^ k ≤ (p : ℝ) ^ ((k : ℝ) / ((p : ℝ) - 1)) := by
-    have h := Real.rpow_le_rpow (by positivity) hc (by positivity : 0 ≤ (k : ℝ) / (p - 1))
-    rw [← Real.rpow_natCast_mul (norm_nonneg c),
-      Nat.cast_sub (Fact.out : p.Prime).one_le, Nat.cast_one, ← mul_div_assoc,
-      mul_div_cancel_left₀ _ hp'.ne'] at h
-    simpa only [Real.rpow_natCast] using h
+    have hprime : p.Prime := Fact.out
+    have hroot : ‖c‖ ≤ (p : ℝ) ^ (((p : ℝ) - 1)⁻¹) := by
+      have h := Real.rpow_le_rpow (by positivity) hc
+        (by positivity : 0 ≤ ((↑(p - 1) : ℝ)⁻¹))
+      rw [Real.pow_rpow_inv_natCast (norm_nonneg c) (Nat.sub_ne_zero_of_lt hprime.one_lt)] at h
+      simpa only [Nat.cast_sub hprime.one_le, Nat.cast_one] using h
+    calc
+      ‖c‖ ^ k ≤ ((p : ℝ) ^ (((p : ℝ) - 1)⁻¹)) ^ k := by gcongr
+      _ = _ := by simp only [← Real.rpow_natCast, ← Real.rpow_mul hp0.le, div_eq_inv_mul]
   have hfactorial :
       ‖(k.factorial : K)‖ ≤
         (p : ℝ) ^ ((Nat.log p k + 1 : ℝ) - (k : ℝ) / ((p : ℝ) - 1)) := by
@@ -61,9 +65,11 @@ theorem norm_choose_mul_choose_mul_factorial_mul_pow_le {p : ℕ} [Fact p.Prime]
           (norm_pow_le c k)
     _ ≤ (p : ℝ) ^ ((Nat.log p k + 1 : ℝ) - (k : ℝ) / ((p : ℝ) - 1)) *
         (p : ℝ) ^ ((k : ℝ) / ((p : ℝ) - 1)) := by gcongr
-    _ = (p : ℝ) * (p : ℝ) ^ Nat.log p k := by
-      rw [← Real.rpow_add (by positivity : 0 < (p : ℝ)), sub_add_cancel,
-        Real.rpow_add_one (by positivity : (p : ℝ) ≠ 0), Real.rpow_natCast, mul_comm]
+    _ = (p : ℝ) ^ (Nat.log p k + 1 : ℝ) := by
+      rw [← Real.rpow_add hp0, sub_add_cancel]
+    _ = (p : ℝ) ^ (Nat.log p k + 1 : ℕ) := by
+      rw [← Real.rpow_natCast, Nat.cast_add, Nat.cast_one]
+    _ = (p : ℝ) * (p : ℝ) ^ Nat.log p k := pow_succ' _ _
     _ ≤ _ := by
       gcongr
       exact_mod_cast Nat.pow_log_le_add_one p k

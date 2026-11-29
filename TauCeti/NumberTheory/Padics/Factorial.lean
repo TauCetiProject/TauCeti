@@ -44,7 +44,7 @@ one-parameter subgroup. Divisibility by each fixed prime power suffices for the 
 * `Padic.norm_factorial_mul`: `‖(p k)!‖ = p ^ (-k) ‖k!‖` in `ℚ_[p]`, by Legendre's formula.
 * `Padic.rpow_neg_div_le_norm_factorial`: `p ^ (-n / (p - 1)) ≤ ‖n!‖` in `ℚ_[p]`.
 * `Padic.norm_factorial_le_rpow_log_add_one_sub_div`: the upper bound
-  `‖n!‖ ≤ p ^ (⌊log_p n⌋ + 1 - n / (p - 1))` in `ℚ_[p]`, from
+  `‖n!‖ ≤ p ^ (Nat.log p n + 1 - n / (p - 1))` in `ℚ_[p]`, from
   `TauCeti.div_sub_log_le_multiplicity_factorial` and `Padic.norm_natCast_eq_rpow`.
 
 ## Provenance
@@ -243,8 +243,9 @@ theorem rpow_neg_div_le_norm_factorial (n : ℕ) :
   exact Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast (Fact.out : p.Prime).one_le)
     (neg_le_neg (TauCeti.multiplicity_factorial_le_div p n))
 
-/-- The norm of `n!` in `ℚ_[p]` is bounded above by `p ^ (⌊log_p n⌋ + 1 - n / (p - 1))`,
-by Legendre's bound with the number of base-`p` digits. -/
+/-- The norm of `n!` in `ℚ_[p]` is bounded above by `p ^ (Nat.log p n + 1 - n / (p - 1))`,
+by Legendre's bound with the number of base-`p` digits. This includes `n = 0`, since
+`Nat.log p 0 = 0`. -/
 theorem norm_factorial_le_rpow_log_add_one_sub_div (n : ℕ) :
     ‖(n ! : ℚ_[p])‖ ≤ (p : ℝ) ^ ((Nat.log p n + 1 : ℝ) - (n : ℝ) / ((p : ℝ) - 1)) := by
   rw [norm_natCast_eq_rpow (factorial_ne_zero _), Nat.padicValNat_def]
