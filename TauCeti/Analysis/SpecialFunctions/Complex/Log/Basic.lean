@@ -96,8 +96,8 @@ end Complex
 namespace Real
 
 /-- For any real angle `θ`, the real part of `log (1 - exp (θ i))` is the logarithm of the
-chord length, `log (2 sin (θ / 2))`. The identity includes the zero chord because
-`Real.log 0 = 0`. -/
+chord length `|2 * sin (θ / 2)|`. The absolute value may be omitted by `Real.log_abs`.
+The identity includes the zero chord because `Real.log 0 = 0`. -/
 theorem re_log_one_sub_exp_ofReal_mul_I (θ : ℝ) :
     (Complex.log (1 - Complex.exp (θ * Complex.I))).re = log (2 * sin (θ / 2)) := by
   rw [Complex.log_re, norm_sub_rev, mul_comm _ Complex.I, Complex.norm_exp_I_mul_ofReal_sub_one,

@@ -207,7 +207,7 @@ section SummationByParts
 
 open Finset
 
-variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+variable {E : Type*} [SeminormedAddCommGroup E] [Module ℝ E] [IsBoundedSMul ℝ E]
 
 /-- **The tail of a series with bounded partial sums.** If every partial sum
 `∑ k ∈ Icc 1 n, a k` has norm at most `B`, the real weights `w` are nonnegative and antitone
@@ -222,7 +222,8 @@ theorem norm_sub_sum_Icc_smul_le_of_tendsto {a : ℕ → E} {w : ℕ → ℝ} {B
     (Filter.eventually_atTop.mpr ⟨K, fun M hKM ↦ ?_⟩)
   have hIcc (n : ℕ) : Icc 1 n = Ioc 0 n := Icc_add_one_left_eq_Ioc 0 n
   rw [hIcc, hIcc, ← sum_Ioc_consecutive _ (Nat.zero_le K) hKM, add_sub_cancel_left]
-  exact norm_sum_Ioc_smul_le hw hw₀ ha M
+  exact norm_sum_Ioc_smul_le (hw.mono fun _ hn ↦ hn.1)
+    (hw₀ _ (K.lt_succ_self.trans_le (le_max_left _ _))) (fun n _ ↦ ha n)
 
 end SummationByParts
 
