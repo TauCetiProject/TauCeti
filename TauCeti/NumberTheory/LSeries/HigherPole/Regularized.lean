@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.LSeries.HigherPole.PoleBoundary
 import Mathlib.Analysis.Complex.HalfPlane
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Contour.MeromorphicLaurent
+import TauCeti.Data.Nat.Factorial.Field
 
 /-!
 # Compact `L¹` boundary convergence of Delange's regularised remainder
@@ -145,10 +146,9 @@ private theorem mem_closedBall_shift {a ε y u y₀ r : ℝ} (h0 : 0 ≤ ε + u)
 private theorem norm_mul_pow_div_factorial_le {z : ℂ} {B u : ℝ} {k : ℕ} (hz : ‖z‖ ≤ B)
     (hB : 0 ≤ B) (hu0 : 0 ≤ u) (hu1 : u ≤ 1) :
     ‖z * (((u ^ k / (k.factorial : ℝ) : ℝ) : ℂ))‖ ≤ B := by
-  have hfac : (1 : ℝ) ≤ k.factorial := by exact_mod_cast Nat.factorial_pos k
   have hwt : ‖(((u ^ k / (k.factorial : ℝ) : ℝ) : ℂ))‖ ≤ 1 := by
     rw [Complex.norm_real, Real.norm_of_nonneg (div_nonneg (pow_nonneg hu0 k) (by positivity))]
-    exact div_le_one_of_le₀ ((pow_le_one₀ hu0 hu1).trans hfac) (by positivity)
+    exact (div_factorial_le_self (pow_nonneg hu0 k) k).trans (pow_le_one₀ hu0 hu1)
   rw [norm_mul]
   simpa using mul_le_mul hz hwt (norm_nonneg _) hB
 
@@ -370,9 +370,8 @@ private theorem norm_laurent_term_mul_weight_le {j k : ℕ} (hj : j + 1 ≤ k) {
     ‖c * (-((j + 1 : ℕ) : ℂ) / w ^ (j + 2))‖ * ‖(((u ^ k / (k.factorial : ℝ) : ℝ) : ℂ))‖ ≤
       ‖c‖ * ((j + 1 : ℕ) : ℝ) * (2 : ℝ) ^ (j + 2) * (u + |y|)⁻¹ := by
   have hnorm_w : ‖(((u ^ k / (k.factorial : ℝ) : ℝ) : ℂ))‖ ≤ u ^ k := by
-    have hfac : (1 : ℝ) ≤ k.factorial := by exact_mod_cast Nat.factorial_pos k
     rw [Complex.norm_real, Real.norm_of_nonneg (by positivity)]
-    exact div_le_self (pow_nonneg hu0.le k) hfac
+    exact div_factorial_le_self (pow_nonneg hu0.le k) k
   have hu_pow : u ^ k ≤ (u + |y|) ^ (j + 1) :=
     (pow_le_pow_of_le_one hu0.le hu1 hj).trans
       (pow_le_pow_left₀ hu0.le (le_add_of_nonneg_right (abs_nonneg y)) _)
