@@ -338,7 +338,7 @@ theorem exists_liouvilleGreen_dominant_atTop (hI : IsOpen I) (hIc : I.OrdConnect
   · have hbot : map ((↑) : (∅ : Set ℝ) → ℝ) atTop = ⊥ := by
       rw [filter_eq_bot_of_isEmpty (atTop : Filter (∅ : Set ℝ)), map_bot]
     exact ⟨0, contDiffOn_empty, fun x hx ↦ hx.elim,
-      by rw [hbot]; exact IsLittleO.of_bound fun _ _ ↦ eventually_bot,
+      by rw [hbot]; unfold IsEquivalent; exact isLittleO_bot _ _,
       by rw [hbot]; exact tendsto_bot⟩
   have : Nonempty I := hne.to_subtype
   have hl := eventually_mem_map_val (s := I) atTop
@@ -399,15 +399,6 @@ theorem exists_liouvilleGreen_isEquivalent_atTop {g Φ : ℝ → ℂ} (hI : IsOp
 The results at the left end `a₁` follow from those at the right end by the reflection
 `x ↦ -x`. -/
 
-/-- The reflection `t ↦ w(-t)` of a solution of `w'' = q w`, `C²` on `I`, is a solution of
-`w'' = q(-t) w`, `C²` on `-I`. -/
-private lemma contDiffOn_and_iteratedDeriv_comp_neg (hw : ContDiffOn ℝ 2 w I)
-    (hwq : ∀ x ∈ I, iteratedDeriv 2 w x = q x * w x) :
-    ContDiffOn ℝ 2 (fun t ↦ w (-t)) (Neg.neg ⁻¹' I) ∧
-      ∀ t ∈ Neg.neg ⁻¹' I, iteratedDeriv 2 (fun t ↦ w (-t)) t = q (-t) * w (-t) :=
-  ⟨hw.comp contDiff_neg.contDiffOn fun _ ht ↦ ht, fun t ht ↦ by
-    rw [iteratedDeriv_comp_neg, neg_one_sq, one_smul, hwq _ ht]⟩
-
 /-- The reflection `x ↦ -x` turns an open order-connected `I = (a₁, a₂)`, a positive `f` and a
 primitive `ξ` of `f^{1/2}` with `ξ(x) → -∞` as `x → a₁+` into the open order-connected `-I`, the
 positive `f(-t)` and the primitive `-ξ(-t)` of `f(-t)^{1/2}`, which tends to `∞` as
@@ -452,8 +443,8 @@ theorem tendsto_div_liouvilleGreen_atBot (hI : IsOpen I) (hIc : I.OrdConnected)
     Tendsto (fun x ↦ w x / ((f x ^ (-(1 / 4) : ℝ) * Real.exp (-ξ x) : ℝ) : ℂ))
       (map ((↑) : I → ℝ) atBot) (𝓝 (-(w₁ x₀ * deriv w x₀ - deriv w₁ x₀ * w x₀) / 2)) := by
   obtain ⟨hI', hIc', hf0', hξ', hξt'⟩ := liouvilleGreen_data_comp_neg hI hIc hf0 hξ hξt
-  obtain ⟨hw₁', hw₁q'⟩ := contDiffOn_and_iteratedDeriv_comp_neg hw₁ hw₁q
-  obtain ⟨hw', hwq'⟩ := contDiffOn_and_iteratedDeriv_comp_neg hw hwq
+  obtain ⟨hw₁', hw₁q'⟩ := contDiffOn_iteratedDeriv_eq_mul_comp_neg hw₁ hw₁q
+  obtain ⟨hw', hwq'⟩ := contDiffOn_iteratedDeriv_eq_mul_comp_neg hw hwq
   have h := (tendsto_div_liouvilleGreen_atTop hI' hIc' hf0' hξ' hξt' hw₁' hw₁q'
     (isEquivalent_comp_neg hw₁e) hw' hwq' (x₀ := -x₀) (by simpa using hx₀)).comp
     (tendsto_neg_map_val_atBot I)
@@ -474,8 +465,8 @@ theorem tendsto_div_of_wronskian_ne_zero_atBot (hI : IsOpen I) (hIc : I.OrdConne
     {x₀ : ℝ} (hx₀ : x₀ ∈ I) (hW : w₁ x₀ * deriv w x₀ - deriv w₁ x₀ * w x₀ ≠ 0) :
     Tendsto (fun x ↦ w₁ x / w x) (map ((↑) : I → ℝ) atBot) (𝓝 0) := by
   obtain ⟨hI', hIc', hf0', hξ', hξt'⟩ := liouvilleGreen_data_comp_neg hI hIc hf0 hξ hξt
-  obtain ⟨hw₁', hw₁q'⟩ := contDiffOn_and_iteratedDeriv_comp_neg hw₁ hw₁q
-  obtain ⟨hw', hwq'⟩ := contDiffOn_and_iteratedDeriv_comp_neg hw hwq
+  obtain ⟨hw₁', hw₁q'⟩ := contDiffOn_iteratedDeriv_eq_mul_comp_neg hw₁ hw₁q
+  obtain ⟨hw', hwq'⟩ := contDiffOn_iteratedDeriv_eq_mul_comp_neg hw hwq
   have h := (tendsto_div_of_wronskian_ne_zero_atTop hI' hIc' hf0' hξ' hξt' hw₁' hw₁q'
     (isEquivalent_comp_neg hw₁e) hw' hwq' (x₀ := -x₀) (by simpa using hx₀) ?_).comp
     (tendsto_neg_map_val_atBot I)
@@ -500,8 +491,8 @@ theorem eqOn_of_isEquivalent_liouvilleGreen_atBot (hI : IsOpen I) (hIc : I.OrdCo
       fun x ↦ ((f x ^ (-(1 / 4) : ℝ) * Real.exp (ξ x) : ℝ) : ℂ)) :
     EqOn w w₁ I := by
   obtain ⟨hI', hIc', hf0', hξ', hξt'⟩ := liouvilleGreen_data_comp_neg hI hIc hf0 hξ hξt
-  obtain ⟨hw₁', hw₁q'⟩ := contDiffOn_and_iteratedDeriv_comp_neg hw₁ hw₁q
-  obtain ⟨hw', hwq'⟩ := contDiffOn_and_iteratedDeriv_comp_neg hw hwq
+  obtain ⟨hw₁', hw₁q'⟩ := contDiffOn_iteratedDeriv_eq_mul_comp_neg hw₁ hw₁q
+  obtain ⟨hw', hwq'⟩ := contDiffOn_iteratedDeriv_eq_mul_comp_neg hw hwq
   have h := eqOn_of_isEquivalent_liouvilleGreen_atTop hI' hIc' hf0' hξ' hξt'
     (hq.comp continuous_neg.continuousOn fun _ ht ↦ ht) hw₁' hw₁q' (isEquivalent_comp_neg hw₁e)
     hw' hwq' (isEquivalent_comp_neg hwe)
@@ -523,13 +514,13 @@ theorem exists_liouvilleGreen_dominant_atBot (hI : IsOpen I) (hIc : I.OrdConnect
       (w₄ ~[map ((↑) : I → ℝ) atBot] fun x ↦ ((f x ^ (-(1 / 4) : ℝ) * Real.exp (-ξ x) : ℝ) : ℂ)) ∧
       Tendsto (fun x ↦ w₁ x / w₄ x) (map ((↑) : I → ℝ) atBot) (𝓝 0) := by
   obtain ⟨hI', hIc', hf0', hξ', hξt'⟩ := liouvilleGreen_data_comp_neg hI hIc hf0 hξ hξt
-  obtain ⟨hw₁', hw₁q'⟩ := contDiffOn_and_iteratedDeriv_comp_neg hw₁ hw₁q
+  obtain ⟨hw₁', hw₁q'⟩ := contDiffOn_iteratedDeriv_eq_mul_comp_neg hw₁ hw₁q
   obtain ⟨w₃, hw₃, hw₃q, hw₃e, hw₃t⟩ := exists_liouvilleGreen_dominant_atTop hI' hIc' hf0' hξ' hξt'
     (hq.comp continuous_neg.continuousOn fun _ ht ↦ ht) hw₁' hw₁q' (isEquivalent_comp_neg hw₁e)
   -- the reflection `w₄(x) = w₃(-x)` of the dominant solution at `(-a₁)-`
   have hmaps : MapsTo Neg.neg I (Neg.neg ⁻¹' I) := fun x hx ↦ by simpa using hx
   refine ⟨fun x ↦ w₃ (-x), hw₃.comp contDiff_neg.contDiffOn hmaps, fun x hx ↦ ?_, ?_, ?_⟩
-  · simpa using (contDiffOn_and_iteratedDeriv_comp_neg hw₃ hw₃q).2 x (by simpa using hx)
+  · simpa using (contDiffOn_iteratedDeriv_eq_mul_comp_neg hw₃ hw₃q).2 x (by simpa using hx)
   · exact (hw₃e.comp_tendsto (tendsto_neg_map_val_atBot I)).congr_right
       (.of_forall fun x ↦ by simp only [Function.comp_apply, neg_neg])
   · simpa [Function.comp_def] using hw₃t.comp (tendsto_neg_map_val_atBot I)
