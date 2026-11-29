@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.GraphStep.Multiplication
 public import TauCeti.Analysis.Sobolev.GraphStep.ScalarProjection
 public import TauCeti.Analysis.Sobolev.W1p.LocalCompactness
 public import TauCeti.MeasureTheory.Function.Lp.FiniteDimensional
+import TauCeti.Topology.Sets.Opens
 
 /-!
 # Vector-valued local Rellich compactness
@@ -26,11 +27,14 @@ through `TauCeti.isCompactOperator_of_forall_isCompactOperator_compLpL_comp`.
 Finite dimensionality of the target is essential: constant fields valued in an infinite
 orthonormal sequence already obstruct local norm compactness.
 
-Multiplying by a smooth function with compact support in the domain before taking the field is
-compact as well (`TauCeti.WeakDerivStep.isCompactOperator_comp_prevL_comp_smulLeftCLM`), over any
-base commuting with multiplication by `L∞` functions: the product
-vanishes off a compactly contained open set, so it is the extension by zero of a compact
-restriction. This localizes compactness on unbounded domains such as the whole space.
+Multiplying the selected field by an `L∞` function vanishing off a compact subset of the domain is
+compact as well (`TauCeti.WeakDerivStep.isCompactOperator_multiplicationOperator_comp_prevL`), for
+any base: the product only sees the field on a compactly contained open set, where it agrees with
+the extension by zero of a compact restriction. In particular multiplication by a smooth function
+with compact support in the domain, followed by the field, is compact
+(`TauCeti.WeakDerivStep.isCompactOperator_comp_prevL_comp_smulLeftCLM`), over any base commuting
+with multiplication by `L∞` functions. This localizes compactness on unbounded domains such as the
+whole space.
 
 In particular this supplies compact restriction of `W^{1,2}(ℝ,F)` paths to bounded intervals
 (`TauCeti.WeakDerivStep.isCompactOperator_smul_restrictBaseL`), the compact error term in the
@@ -84,6 +88,39 @@ theorem isCompactOperator_restrictBaseL [FiniteDimensional ℝ F]
   rw [← ContinuousLinearMap.coe_comp, heq]
   exact (W1p.isCompactOperator_valueL_restrictL hVc hVO).comp_clm (toW1pL base ℓ)
 
+/-- **Compactness of localization by a multiplier.** For finite-dimensional `F` and `1 ≤ p ≤ ∞`,
+let `a ∈ L∞(Ω)` vanish almost everywhere off a compact subset `K` of `Ω`. For any base
+`base : X → Lᵖ(Ω, F)`, the map sending `u` in the graph space over `base` to the field
+`a · base u ∈ Lᵖ(Ω, F)` is compact. No boundedness of `Ω` is needed. -/
+theorem isCompactOperator_multiplicationOperator_comp_prevL [FiniteDimensional ℝ F]
+    (base : X →L[ℝ] Lp F p (mu.restrict Omega)) {a : Lp ℝ ∞ (mu.restrict Omega)} {K : Set E}
+    (hK : IsCompact K) (hKΩ : K ⊆ Omega) (ha : ∀ᵐ x ∂mu.restrict Omega, x ∉ K → a x = 0) :
+    IsCompactOperator ((Lp.multiplicationOperator a).comp (base.comp (prevL base))) := by
+  obtain ⟨V, hKV, hVΩ, hVc⟩ := Opens.exists_between_and_isCompact_closure hK hKΩ
+  have hV : V ≤ Omega := SetLike.coe_subset_coe.mp (subset_closure.trans hVΩ)
+  let ext := (TauCeti.extendByZeroLpₗᵢ (F := F) (p := p) ℝ mu
+    V.isOpen.measurableSet.nullMeasurableSet (SetLike.coe_subset_coe.mpr hV)).toContinuousLinearMap
+  -- The product `a · base u` only sees `base u` on `V`, where `base u` agrees with the extension
+  -- by zero of its restriction to `V`.
+  have heq : (Lp.multiplicationOperator a).comp (base.comp (prevL base)) =
+      ((Lp.multiplicationOperator a).comp ext).comp (restrictBaseL base hV) := by
+    refine ContinuousLinearMap.ext fun u ↦ Lp.ext ?_
+    simp only [ContinuousLinearMap.comp_apply, prevL_apply, ext,
+      LinearIsometry.coe_toContinuousLinearMap]
+    filter_upwards [Lp.multiplicationOperator_ae a (base (prev base u)),
+      Lp.multiplicationOperator_ae a (TauCeti.extendByZeroLpₗᵢ ℝ mu
+        V.isOpen.measurableSet.nullMeasurableSet (SetLike.coe_subset_coe.mpr hV)
+        (restrictBaseL base hV u)),
+      TauCeti.ae_extendByZeroLpₗᵢ_eq_of_mem ℝ V.isOpen.measurableSet.nullMeasurableSet
+        (SetLike.coe_subset_coe.mpr hV) (restrictBaseL base hV u),
+      ae_restrict_of_ae ((ae_restrict_iff' V.isOpen.measurableSet).1
+        (restrictBaseL_apply_ae base hV u)), ha] with x h₁ h₂ h₃ h₄ h₅
+    by_cases hx : x ∈ V
+    · rw [h₁, h₂, h₃ hx, h₄ hx]
+    · rw [h₁, h₂, h₅ fun hxK ↦ hx (hKV hxK), zero_smul, zero_smul]
+  rw [heq, ContinuousLinearMap.coe_comp]
+  exact (isCompactOperator_restrictBaseL base hVc hVΩ).clm_comp _
+
 /-- **Compactness of localization by a cutoff.** For finite-dimensional `F`, `1 ≤ p ≤ ∞`, a base
 `T : Lᵖ(Ω, D) → Lᵖ(Ω, F)` commuting with multiplication by `L∞` functions, and a smooth `ψ` with
 compact support inside `Ω`, the map sending `u` in the graph space over `T` to the field
@@ -94,39 +131,19 @@ theorem isCompactOperator_comp_prevL_comp_smulLeftCLM [FiniteDimensional ℝ F] 
     {T : Lp D p (mu.restrict Omega) →L[ℝ] Lp F p (mu.restrict Omega)}
     (hT : ∀ (a : Lp ℝ ∞ (mu.restrict Omega)) g,
       T (Lp.multiplicationOperator a g) = Lp.multiplicationOperator a (T g))
-    {ψ : E → ℝ} (hψ : ContDiffOn ℝ ∞ ψ Omega) (hc : HasCompactSupport ψ)
+    {ψ : E → ℝ} (hψ : ContDiffOn ℝ ∞ ψ Omega) (h₀ : ∃ C, ∀ x ∈ Omega, ‖ψ x‖ ≤ C)
+    (h₁ : ∃ C, ∀ x ∈ Omega, ‖fderiv ℝ ψ x‖ ≤ C) (hc : HasCompactSupport ψ)
     (hψΩ : tsupport ψ ⊆ Omega) :
-    IsCompactOperator ((T.comp (prevL T)).comp (smulLeftCLM ψ hψ
-      (exists_forall_norm_le_of_tsupport_subset hψ hc hψΩ)
-      (exists_forall_norm_fderiv_le_of_tsupport_subset hψ hc hψΩ) hT)) := by
-  set S := smulLeftCLM ψ hψ (exists_forall_norm_le_of_tsupport_subset hψ hc hψΩ)
-    (exists_forall_norm_fderiv_le_of_tsupport_subset hψ hc hψΩ) hT
-  obtain ⟨U, hUo, hψU, hUΩ, hUc⟩ :=
-    exists_open_between_and_isCompact_closure hc.isCompact Omega.isOpen hψΩ
-  let V : Opens E := ⟨U, hUo⟩
-  have hV : V ≤ Omega := SetLike.coe_subset_coe.mp (subset_closure.trans hUΩ)
-  let ext := (TauCeti.extendByZeroLpₗᵢ (F := F) (p := p) ℝ mu hUo.measurableSet.nullMeasurableSet
-    (SetLike.coe_subset_coe.mpr hV)).toContinuousLinearMap
-  -- The field `T (ψ u) = ψ T u` vanishes off `V`, so it is the extension by zero of its
-  -- restriction to `V`.
-  have heq : (T.comp (prevL T)).comp S = ext.comp ((restrictBaseL T hV).comp S) := by
-    refine ContinuousLinearMap.ext fun u ↦ ?_
-    simp only [ContinuousLinearMap.comp_apply, prevL_apply, ext,
-      LinearIsometry.coe_toContinuousLinearMap]
-    have hprev : ⇑(T (prev T (S u))) =ᵐ[mu.restrict Omega] fun x ↦ ψ x • T (prev T u) x := by
-      rw [prev_smulLeftCLM, hT]
-      exact Lp.multiplicationOperator_linftyOfContinuousOn_ae hψ.continuousOn
-        Omega.isOpen.measurableSet _ (T (prev T u))
-    refine (TauCeti.extendByZeroLpₗᵢ_eq_of_ae_eq ℝ _ _
-      (h := fun x ↦ ψ x • T (prev T u) x)
-      (fun x hx ↦ hψU (subset_tsupport ψ (left_ne_zero_of_smul hx))) ?_ hprev).symm
-    filter_upwards [restrictBaseL_apply_ae T hV (S u),
-      ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.mpr hV) hprev] with x hx₁ hx₂
-    rw [hx₁, hx₂]
-  have hR : IsCompactOperator (restrictBaseL T hV) :=
-    isCompactOperator_restrictBaseL (V := V) T hUc hUΩ
-  rw [heq, ContinuousLinearMap.coe_comp, ContinuousLinearMap.coe_comp]
-  exact (hR.comp_clm _).clm_comp ext
+    IsCompactOperator ((T.comp (prevL T)).comp (smulLeftCLM ψ hψ h₀ h₁ hT)) := by
+  have hΩ := Omega.isOpen.measurableSet
+  have heq : (T.comp (prevL T)).comp (smulLeftCLM ψ hψ h₀ h₁ hT) =
+      (Lp.multiplicationOperator (linftyOfContinuousOn mu hψ.continuousOn hΩ h₀)).comp
+        (T.comp (prevL T)) :=
+    ContinuousLinearMap.ext fun u ↦ by simp [hT]
+  rw [heq]
+  refine isCompactOperator_multiplicationOperator_comp_prevL T hc.isCompact hψΩ ?_
+  filter_upwards [coeFn_linftyOfContinuousOn (μ := mu) hψ.continuousOn hΩ h₀] with x hx hxK
+  rw [hx, image_eq_zero_of_notMem_tsupport hxK]
 
 /-- Restriction of `W^{1,2}(ℝ, F)` paths to a bounded interval, scaled by a constant, is
 compact. -/

@@ -37,11 +37,6 @@ Only the reconstruction needs `F` to be finite-dimensional.
   `TauCeti.WeakDerivStep.norm_prev_smulRightBaseW1pL_ofTestFunctionₗ_sq`: test-function
   representative and squared `L²` norm formulas for scalar-mode fields.
 * `TauCeti.WeakDerivStep.sum_smulRightW1pL_toW1pL`: a field is the sum of its coordinate fields.
-* `TauCeti.WeakDerivStep.eq_zero_of_forall_inner_compLpL_prev_eq_zero`: for `T` with dense range,
-  the fields `T ∘ u` of the graph space over `ι` are dense in `L²`.
-* `TauCeti.WeakDerivStep.denseRange_compLpL_comp_prevL_two`: the same density as a dense range,
-  and `TauCeti.WeakDerivStep.denseRange_prevL_two`, the fields of `W^{1,2}(E, F)` are dense in
-  `L²(E, F)`.
 * `smulRightComplexL`, `prev_smulRightComplexL`, `weakFDeriv_smulRightComplexL_ae`:
   rank-one reconstruction of complex scalar graphs in an arbitrary complex normed target.
 * `coordinatesL`: the native scalar projections, bundled into one continuous linear map.
@@ -205,58 +200,6 @@ theorem sum_smulRightW1pL_toW1pL [FiniteDimensional ℝ F] {ι : Type*} [Fintype
   exact (eq_sum_basis_compLpL b (prev _ u)).symm
 
 end CoordinateFields
-
-section Density
-
-variable {E F D : Type*} [MeasurableSpace E] [NormedAddCommGroup E]
-  [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E]
-  [NormedAddCommGroup F] [InnerProductSpace ℝ F] [CompleteSpace F]
-  [NormedAddCommGroup D] [NormedSpace ℝ D] {mu : Measure E} [mu.IsAddHaarMeasure]
-
-/-- **The fields `T ∘ u` are dense in `L²(E, F)`.** Let `T : D →L[ℝ] F` have dense range, such as
-`ι` itself when `D` is a dense domain in `F`. A field `h ∈ L²(E, F)` orthogonal to `T ∘ u` for every
-`u` in the graph space `L²(E, D) ∩ W^{1,2}(E, F)` over `ι : D →L[ℝ] F` vanishes. -/
-theorem eq_zero_of_forall_inner_compLpL_prev_eq_zero {ι T : D →L[ℝ] F} (hT : DenseRange T)
-    {h : Lp F 2 (mu.restrict (⊤ : Opens E))}
-    (hh : ∀ u : WeakDerivStep mu ⊤ 2 (ι.compLpL 2 (mu.restrict (⊤ : Opens E))),
-      ⟪T.compLpL 2 (mu.restrict (⊤ : Opens E)) (prev _ u), h⟫_ℝ = 0) :
-    h = 0 := by
-  -- Pair `h` with the fields `x ↦ φ x • T a` for test functions `φ` and vectors `a`.
-  refine Lp.eq_zero_of_forall_integral_testFunction_smul_eq_zero fun φ ↦
-    hT.eq_zero_of_inner_right ℝ fun a ↦ ?_
-  let u := smulRightBaseW1pL ι a (W1p.ofTestFunctionₗ mu ⊤ 2 φ)
-  rw [← integral_inner (φ.integrable_smul_of_memLp (Lp.memLp h)), ← hh u, L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [prev_smulRightBaseW1pL_ofTestFunctionₗ_ae_eq (p := 2) ι a φ,
-    T.coeFn_compLpL (prev _ u)] with x hx hTx
-  rw [hTx, hx, map_smul, inner_smul_left, inner_smul_right, conj_trivial]
-
-/-- **The fields `T ∘ u` are dense in `L²(E, F)`.** For `T : D →L[ℝ] F` with dense range, the
-fields `T ∘ u` of the graph space `L²(E, D) ∩ W^{1,2}(E, F)` over `ι : D →L[ℝ] F` are dense in
-`L²(E, F)`. -/
-theorem denseRange_compLpL_comp_prevL_two {ι T : D →L[ℝ] F} (hT : DenseRange T) :
-    DenseRange ((T.compLpL 2 (mu.restrict (⊤ : Opens E))).comp
-      (prevL (ι.compLpL 2 (mu.restrict (⊤ : Opens E))))) := by
-  set A := (T.compLpL 2 (mu.restrict (⊤ : Opens E))).comp
-    (prevL (ι.compLpL 2 (mu.restrict (⊤ : Opens E))))
-  suffices Dense ((LinearMap.range A.toLinearMap : Submodule ℝ _) :
-      Set (Lp F 2 (mu.restrict (⊤ : Opens E)))) by
-    rwa [LinearMap.coe_range, ContinuousLinearMap.coe_coe] at this
-  rw [Submodule.dense_iff_topologicalClosure_eq_top, Submodule.topologicalClosure_eq_top_iff,
-    Submodule.eq_bot_iff]
-  intro h hh
-  refine eq_zero_of_forall_inner_compLpL_prev_eq_zero (ι := ι) hT fun w ↦ ?_
-  have := (Submodule.mem_orthogonal' _ _).1 hh (A w) ⟨w, rfl⟩
-  rwa [ContinuousLinearMap.comp_apply, prevL_apply, real_inner_comm] at this
-
-/-- **The fields of `W^{1,2}(E, F)` are dense in `L²(E, F)`.** -/
-theorem denseRange_prevL_two :
-    DenseRange (prevL (ContinuousLinearMap.id ℝ (Lp F 2 (mu.restrict (⊤ : Opens E))))) := by
-  have h := denseRange_compLpL_comp_prevL_two (mu := mu) (ι := ContinuousLinearMap.id ℝ F)
-    (T := ContinuousLinearMap.id ℝ F) (by rw [ContinuousLinearMap.coe_id']; exact denseRange_id)
-  rwa [ContinuousLinearMap.id_compLpL, ContinuousLinearMap.id_comp] at h
-
-end Density
 
 section Coordinates
 
