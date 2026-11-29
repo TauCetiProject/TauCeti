@@ -149,6 +149,18 @@ theorem immersionSecondFundamentalFormAt_comp (hψ : IsLocalRiemannianIsometry I
   TauCeti.immersionSecondFundamentalFormAt_comp hf (hψ.contMDiff.contMDiffAt.of_le (by simp))
     (.of_forall hψ.isInvertible_mfderiv) v w
 
+/-- Precomposing with a local isometry of the source preserves the squared norm of the
+second fundamental form at the corresponding point. -/
+theorem immersionSecondFundamentalFormNormSq_comp_source (hψ : IsLocalRiemannianIsometry I' I ψ)
+    (hf : ContMDiffAt I J 2 f (ψ x')) :
+    immersionSecondFundamentalFormNormSq (I := I') cov (f ∘ ψ) x' =
+      immersionSecondFundamentalFormNormSq (I := I) cov f (ψ x') := by
+  obtain ⟨e, he⟩ := hψ.exists_linearIsometryEquiv_eq_mfderiv x'
+  let b := stdOrthonormalBasis ℝ (TangentSpace I' x')
+  rw [immersionSecondFundamentalFormNormSq_eq_sum b,
+    immersionSecondFundamentalFormNormSq_eq_sum (b.map e)]
+  simp only [OrthonormalBasis.map_apply, hψ.immersionSecondFundamentalFormAt_comp hf, ← he]
+
 /-- **The shape operator under precomposition with a local isometry of the source**: the
 differential of `ψ` intertwines the shape operators, `dψ (S^{f ∘ ψ}_ν v) = S^f_ν (dψ v)`. -/
 theorem mfderiv_immersionShapeOperatorAt_comp (hψ : IsLocalRiemannianIsometry I' I ψ)
