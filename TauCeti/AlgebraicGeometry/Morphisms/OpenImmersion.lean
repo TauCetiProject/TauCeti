@@ -24,8 +24,9 @@ exactly when it restricts to zero on the image `j ''ᵁ (j ⁻¹ᵁ W)`
 An open immersion out of an empty scheme has empty range
 (`AlgebraicGeometry.Scheme.Hom.opensRange_eq_bot_of_isEmpty`).
 
-If a section is an open immersion, its open image maps isomorphically to the base
-(`AlgebraicGeometry.Scheme.Hom.isIso_opensRange_ι_comp_of_comp_eq_id`).
+Composing an open immersion with a further morphism gives an isomorphism exactly when the
+inclusion of its image gives an isomorphism with the same morphism
+(`AlgebraicGeometry.Scheme.Hom.isIso_opensRange_ι_comp_iff`).
 -/
 
 public section
@@ -67,10 +68,10 @@ lemma Hom.opensRange_eq_bot_of_isEmpty {U X : Scheme.{u}} [IsEmpty U] (j : U ⟶
   ext
   simp [Scheme.Hom.coe_opensRange]
 
-/-- The open image of an open-immersion section maps isomorphically to the base. -/
-theorem Hom.isIso_opensRange_ι_comp_of_comp_eq_id {X S : Scheme.{u}} (s : S ⟶ X)
-    [IsOpenImmersion s] {f : X ⟶ S} (hs : s ≫ f = 𝟙 S) : IsIso (s.opensRange.ι ≫ f) := by
-  rw [← s.isoOpensRange_inv_comp, Category.assoc, hs, Category.comp_id]
-  infer_instance
+/-- Composing with the inclusion of an open immersion's image gives an isomorphism exactly
+when composing with the open immersion does. -/
+theorem Hom.isIso_opensRange_ι_comp_iff {U X S : Scheme.{u}} (s : U ⟶ X)
+    [IsOpenImmersion s] (f : X ⟶ S) : IsIso (s.opensRange.ι ≫ f) ↔ IsIso (s ≫ f) := by
+  rw [← s.isoOpensRange_inv_comp, Category.assoc, isIso_comp_left_iff]
 
 end AlgebraicGeometry.Scheme

@@ -50,8 +50,10 @@ joined by paths.
 A finite étale scheme has as many points in a geometric fibre as its rank at the underlying
 base point (`FiniteEtaleScheme.natCard_fiber_obj`), so the count is locally constant.
 The formula uses `AlgebraicGeometry.Scheme.Hom.natCard_eq_finrank_of_etale` over the
-separably closed field and invariance of rank under base change. Over a connected base,
-a count of one at a chosen geometric point characterizes isomorphisms.
+separably closed field and Mathlib's base-change theorem
+`AlgebraicGeometry.Scheme.Hom.finrank_pullback_snd`. Over a connected base, a count of one
+at a chosen geometric point characterizes isomorphisms by Mathlib's rank-one criterion
+`AlgebraicGeometry.Scheme.Hom.isIso_iff_finrank_eq`.
 
 The fibre functor is corepresented by the geometric point itself:
 `FiniteEtaleScheme.fiberCompInclIso` identifies `fiber x` with the set of lifts of `x` to
@@ -279,14 +281,23 @@ underlying point of the base. -/
 @[simp]
 theorem natCard_fiber_obj (Y : FiniteEtaleScheme S) (x : Spec (.of Ω) ⟶ S) :
     Nat.card ((fiber x).obj Y) = Y.obj.hom.finrank (x default) := by
+  rw [fiber_def, Functor.comp_obj]
   let Z := (pullback x).obj Y
+  let e : Z.obj ≅ Over.mk Z.obj.hom := Over.isoMk (Iso.refl _)
   calc
-    Nat.card ((fiber x).obj Y) = Nat.card (Over.mk (𝟙 _) ⟶ Z.obj) :=
+    Nat.card ((equivOfIsSepClosed Ω).functor.obj Z) = Nat.card (Over.mk (𝟙 _) ⟶ Z.obj) :=
       Nat.card_congr ((equivOfIsSepClosedFunctorCompInclIso Ω).app Z).toEquiv
+    _ = Nat.card (Over.mk (𝟙 _) ⟶ Over.mk Z.obj.hom) :=
+      Nat.card_congr (Iso.homCongr (Iso.refl _) e)
     _ = Z.obj.hom.finrank default := Z.obj.hom.natCard_eq_finrank_of_etale default
-    _ = Y.obj.hom.finrank (x default) := Scheme.Hom.finrank_pullback_snd Y.obj.hom x default
+    _ = Y.obj.hom.finrank (x default) := by
+      rw [pullback_obj_obj]
+      exact (congrArg (fun g ↦ Scheme.Hom.finrank g (default : Spec (.of Ω)))
+        (Over.pullback_obj_hom x Y.obj)).trans
+        (Y.obj.hom.finrank_pullback_snd x default)
 
-/-- The number of geometric points above each point of the base is locally constant. -/
+/-- The cardinality of the fibre over the geometric point defined by an algebraic closure of the
+residue field is locally constant as the underlying base point varies. -/
 theorem isLocallyConstant_natCard_fiber_obj (Y : FiniteEtaleScheme S) :
     IsLocallyConstant fun s : S ↦ Nat.card ((fiber (S.fromSpecAlgebraicClosure s)).obj Y) := by
   simpa only [natCard_fiber_obj, Scheme.fromSpecAlgebraicClosure_apply] using

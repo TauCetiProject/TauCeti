@@ -167,7 +167,9 @@ theorem isIso_zeroSection_iff (A : AbelianScheme S) :
   rw [← isIso_zeroSection_iff_isIso_hom]
   -- The structure morphism is étale, with connected fibres.
   have : Etale A.toOver.hom := (Etale.iff_smoothOfRelativeDimension_zero _).mpr ‹_›
-  exact isIso_of_comp_eq_id_of_unramified A.toOver.hom _ A.zeroSection_comp_toOver_hom
+  exact isIso_of_comp_eq_id_of_unramified A.toOver.hom
+    (fun s ↦ (A.toOver.hom.isConnected_preimage_singleton s).isPreconnected)
+    _ A.zeroSection_comp_toOver_hom
 
 /-- An abelian scheme `A` of relative dimension zero is canonically isomorphic to the identity
 abelian scheme `S`: the isomorphism is the structure morphism of `A`, with inverse the zero
