@@ -77,7 +77,8 @@ theorem AlgEquiv.map_galEquivZMod_symm {K' : Type*} [Field K'] [NumberField K']
       have h := galEquivZMod_apply_of_pow_eq n K ((galEquivZMod n K).symm a) hpow
       rw [MulEquiv.apply_symm_apply] at h
       calc
-        σ' ζ' = e (((galEquivZMod n K).symm a) (e.symm ζ')) := rfl
+        σ' ζ' = e (((galEquivZMod n K).symm a) (e.symm ζ')) := by
+          simp only [σ', AlgEquiv.autCongr_apply, AlgEquiv.trans_apply]
         _ = e ((e.symm ζ') ^ (a : ZMod n).val) := congrArg e h
         _ = ζ' ^ (a : ZMod n).val := by rw [map_pow, e.apply_symm_apply]
     have hζ'act := galEquivZMod_apply_of_pow_eq n K' σ' hζ'.pow_eq_one

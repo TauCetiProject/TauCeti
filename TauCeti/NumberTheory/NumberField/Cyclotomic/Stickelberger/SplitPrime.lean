@@ -50,6 +50,11 @@ embeddings `K ≃+* K'`, `Gal(K/ℚ)`, and changes of generator of `(ZMod p)ˣ`.
 
 ## Main results
 
+* `TauCeti.inv_powerResidueSymbol_algebraMap_eq_of_zpowers`,
+  `TauCeti.gaussSum_inv_powerResidueSymbol_eq_of_eq`, and
+  `TauCeti.algebraMap_stickelbergerGaussProduct_of_zpowers`: split-prime comparison identifying
+  `(Ideal.powerResidueSymbol P m)⁻¹`, its native Gauss sum, and `stickelbergerGaussProduct` with a
+  generator-normalized character over `ZMod p`.
 * `TauCeti.exists_splitPrimeGaussData`: existence of compatible split-prime Gauss data whenever
   `m ∣ p - 1`.
 * `TauCeti.SplitPrimeGaussData.char_eq_invPowerResidueMulChar`,
@@ -92,6 +97,107 @@ theorem invPowerResidueMulChar_apply (P : Ideal (𝓞 K)) [P.IsMaximal]
   · rw [MulChar.map_zero, map_zero, MulChar.map_zero]
   obtain ⟨u, rfl⟩ := ht.isUnit
   simp [invPowerResidueMulChar]
+
+/-- **Split-prime comparison for the inverse power residue symbol.** Let `P` be a maximal ideal
+of `𝓞 K` of prime norm `p` coprime to `m`, and let `g` be a generator of `(ZMod p)ˣ`. A
+character `χ : MulChar (ZMod p) (𝓞 K)` with `χ (g : ZMod p) ^ m = 1` and
+`Ideal.Quotient.mk P (χ⁻¹ (g : ZMod p)) =`
+`algebraMap (ZMod p) (𝓞 K ⧸ P) ((g : ZMod p) ^ ((p - 1) / m))`
+agrees with `(Ideal.powerResidueSymbol P m)⁻¹` via `algebraMap (ZMod p) (𝓞 K ⧸ P)`. -/
+theorem inv_powerResidueSymbol_algebraMap_eq_of_zpowers {m : ℕ} [NeZero m]
+    {K : Type*} [Field K] [NumberField K] [HasEnoughRootsOfUnity (𝓞 K) m]
+    (P : Ideal (𝓞 K)) [P.IsMaximal] (hP : (Ideal.absNorm P).Coprime m)
+    {p : ℕ} [hp : Fact p.Prime] [Algebra (ZMod p) (𝓞 K ⧸ P)]
+    (hNP : Ideal.absNorm P = p) {χ : MulChar (ZMod p) (𝓞 K)} {g : (ZMod p)ˣ}
+    (hg : Subgroup.zpowers g = ⊤) (hχm : χ (g : ZMod p) ^ m = 1)
+    (hχP : Ideal.Quotient.mk P (χ⁻¹ (g : ZMod p)) =
+      algebraMap (ZMod p) (𝓞 K ⧸ P) ((g : ZMod p) ^ ((p - 1) / m)))
+    (t : ZMod p) :
+    (Ideal.powerResidueSymbol P m)⁻¹ (algebraMap (ZMod p) (𝓞 K ⧸ P) t) = χ t := by
+  let _ := Ideal.Quotient.field P
+  obtain ⟨u, hu⟩ := IsUnit.of_pow_eq_one hχm (NeZero.ne m)
+  have hu_pow : u ^ m = 1 := Units.ext (by simp [hu, hχm])
+  have hχinv_pow : χ⁻¹ (g : ZMod p) ^ m = 1 := by
+    rw [MulChar.inv_apply_eq_inv, ← hu, Ring.inverse_unit, ← Units.val_pow_eq_pow_val, inv_pow,
+      hu_pow, inv_one, Units.val_one]
+  have h_gen :
+      Ideal.powerResidueSymbol P m (algebraMap (ZMod p) (𝓞 K ⧸ P) (g : ZMod p)) =
+        χ⁻¹ (g : ZMod p) := by
+    rw [Ideal.powerResidueSymbol_eq_iff hP hχinv_pow, hNP, ← map_pow]
+    exact hχP
+  have h_gen_inv :
+      (Ideal.powerResidueSymbol P m)⁻¹ (algebraMap (ZMod p) (𝓞 K ⧸ P) (g : ZMod p)) =
+        χ (g : ZMod p) := by
+    rw [MulChar.inv_apply_eq_inv, h_gen, MulChar.inv_apply_eq_inv, ← hu, Ring.inverse_unit,
+      Ring.inverse_unit, inv_inv]
+  obtain rfl | ht := eq_or_ne t 0
+  · rw [map_zero, MulChar.map_zero, MulChar.map_zero]
+  lift t to (ZMod p)ˣ using ht.isUnit
+  let φ₁ : (ZMod p)ˣ →* (𝓞 K)ˣ :=
+    (Ideal.powerResidueSymbol P m)⁻¹.toUnitHom.comp
+      (Units.map (algebraMap (ZMod p) (𝓞 K ⧸ P)).toMonoidHom)
+  let φ₂ : (ZMod p)ˣ →* (𝓞 K)ˣ := χ.toUnitHom
+  have hφ := (MonoidHom.eq_iff_eq_on_generator (fun u ↦ hg ▸ Subgroup.mem_top u) φ₁ φ₂).2
+    (Units.ext h_gen_inv)
+  simpa only [φ₁, φ₂, MonoidHom.comp_apply, MulChar.coe_toUnitHom, Units.coe_map,
+    RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass] using
+    congrArg (fun f : (ZMod p)ˣ →* (𝓞 K)ˣ ↦ (f t : 𝓞 K)) hφ
+
+/-- **Split-prime comparison for the native Gauss sum.** If `(Ideal.powerResidueSymbol P m)⁻¹`
+agrees with `χ : MulChar (ZMod p) (𝓞 K)` on `algebraMap (ZMod p) (𝓞 K ⧸ P)` and
+`Ideal.absNorm P = p`, then the native Gauss sum over `𝓞 K ⧸ P` against `AddChar.traceChar`
+equals the Gauss sum of `χ` over `ZMod p` against `AddChar.zmodChar`. -/
+theorem gaussSum_inv_powerResidueSymbol_eq_of_eq {m : ℕ} [NeZero m]
+    {K : Type*} [Field K] [NumberField K] [HasEnoughRootsOfUnity (𝓞 K) m]
+    (P : Ideal (𝓞 K)) [P.IsMaximal] {p : ℕ} [hp : Fact p.Prime]
+    [Fintype (𝓞 K ⧸ P)] [Algebra (ZMod p) (𝓞 K ⧸ P)]
+    (hNP : Ideal.absNorm P = p) {χ : MulChar (ZMod p) (𝓞 K)}
+    {L : Type*} [CommRing L] (f : 𝓞 K →+* L) {ζ : L} (hζ : IsPrimitiveRoot ζ p)
+    (hχ : ∀ t : ZMod p,
+      (Ideal.powerResidueSymbol P m)⁻¹ (algebraMap (ZMod p) (𝓞 K ⧸ P) t) = χ t) :
+    gaussSum ((Ideal.powerResidueSymbol P m)⁻¹.ringHomComp f) (AddChar.traceChar (𝓞 K ⧸ P) hζ) =
+      gaussSum (χ.ringHomComp f) (AddChar.zmodChar p hζ.pow_eq_one) := by
+  let _ := Ideal.Quotient.field P
+  let eQ : ZMod p ≃ₐ[ZMod p] (𝓞 K ⧸ P) := P.zmodAlgEquivQuot hp.out hNP
+  have heQ (t : ZMod p) : eQ t = algebraMap (ZMod p) (𝓞 K ⧸ P) t :=
+    Ideal.zmodAlgEquivQuot_apply P hp.out hNP t
+  rw [gaussSum, gaussSum]
+  refine (Fintype.sum_equiv eQ.toEquiv _ _ fun t ↦ ?_).symm
+  simp only [MulChar.ringHomComp_apply, AlgEquiv.toEquiv_eq_coe, EquivLike.coe_coe,
+    heQ, hχ t, AddChar.traceChar_apply, AddChar.zmodChar_apply]
+  rw [← heQ, Algebra.trace_eq_of_algEquiv eQ t, Algebra.trace_self, LinearMap.id_apply]
+
+/-- **Split-prime compositum formula for `stickelbergerGaussProduct`.** Under the hypotheses of
+`algebraMap_stickelbergerGaussProduct` and `inv_powerResidueSymbol_algebraMap_eq_of_zpowers`,
+`stickelbergerGaussProduct` embeds into `L` as the Galois-weighted product of the `ZMod p` Gauss
+sums `gaussSum (χ.ringHomComp _) (AddChar.zmodChar p hζ.pow_eq_one)`. -/
+theorem algebraMap_stickelbergerGaussProduct_of_zpowers (m : ℕ) [NeZero m]
+    (K : Type*) [Field K] [NumberField K] [IsCyclotomicExtension {m} ℚ K] [IsGalois ℚ K]
+    (P : Ideal (𝓞 K)) [P.IsMaximal] (hP : (Ideal.absNorm P).Coprime m)
+    {L : Type*} [Field L] [Algebra ℚ L] [Algebra K L] [IsScalarTower ℚ K L]
+    {p : ℕ} [hp : Fact p.Prime] [P.LiesOver (Ideal.span {(p : ℤ)})]
+    [IsCyclotomicExtension {p} K L] [Algebra (ZMod p) (𝓞 K ⧸ P)]
+    (hcop : ((NumberField.discr K).natAbs).Coprime p)
+    {ζ : L} (hζ : IsPrimitiveRoot ζ p)
+    (hNP : Ideal.absNorm P = p) {χ : MulChar (ZMod p) (𝓞 K)} {g : (ZMod p)ˣ}
+    (hg : Subgroup.zpowers g = ⊤) (hχm : χ (g : ZMod p) ^ m = 1)
+    (hχP : Ideal.Quotient.mk P (χ⁻¹ (g : ZMod p)) =
+      algebraMap (ZMod p) (𝓞 K ⧸ P) ((g : ZMod p) ^ ((p - 1) / m)))
+    (x : stickelbergerDenominatorIdeal m) :
+    algebraMap K L
+        (stickelbergerGaussProduct m K P hP (Multiplicative.ofAdd x) : K) =
+      ∏ a : (ZMod m)ˣ,
+        ((IsCyclotomicExtension.galEquivProd ℚ K L p hcop hζ).symm
+          ((galEquivZMod m K).symm a, 1)
+            (gaussSum
+              (χ.ringHomComp ((algebraMap K L).comp (algebraMap (𝓞 K) K)))
+              (AddChar.zmodChar p hζ.pow_eq_one))) ^
+          (x : MonoidAlgebra ℤ (ZMod m)ˣ).coeff a := by
+  let _ : Fintype (𝓞 K ⧸ P) := Fintype.ofFinite _
+  rw [algebraMap_stickelbergerGaussProduct m K P hP hcop hζ x]
+  refine Finset.prod_congr rfl fun a _ ↦ ?_
+  rw [gaussSum_inv_powerResidueSymbol_eq_of_eq P hNP _ hζ
+    (inv_powerResidueSymbol_algebraMap_eq_of_zpowers P hP hNP hg hχm hχP)]
 
 /-- **Compatible split-prime Gauss data.** Bundles a prime ideal `P ∣ (p)` of `𝓞 K` with
 `Ideal.absNorm P = p` and `p.Coprime m`, a generator `gen` of `(ZMod p)ˣ`, a primitive `m`-th
@@ -219,8 +325,7 @@ theorem algebraMap_stickelbergerGaussProduct (d : SplitPrimeGaussData m K p)
 private theorem char_unitHom_pow_eq_one (d : SplitPrimeGaussData m K p) :
     (d.char.toUnitHom d.gen) ^ m = 1 :=
   Units.ext (by
-    simpa only [Units.val_pow_eq_pow_val, Units.val_one,
-      show (d.char.toUnitHom d.gen : 𝓞 K) = d.root from d.char_gen] using
+    simpa only [Units.val_pow_eq_pow_val, Units.val_one, MulChar.coe_toUnitHom, d.char_gen] using
       d.isPrimitiveRoot_root.pow_eq_one)
 
 private theorem char_pow_eq_one (d : SplitPrimeGaussData m K p) (t : (ZMod p)ˣ) :
@@ -244,7 +349,7 @@ private theorem mk_char_inv_gen_of_eq (P : Ideal (𝓞 K)) [P.IsMaximal]
     have h1' :
         (Ideal.powerResidueSymbol P m)⁻¹ (algebraMap (ZMod p) (𝓞 K ⧸ P) (g : ZMod p)) =
           (u : 𝓞 K) := (hχ g).trans hu.symm
-    rw [MulChar.inv_apply_eq_inv]; change Ring.inverse (χ g) = _; rw [← hu, Ring.inverse_unit]
+    rw [MulChar.inv_apply_eq_inv, ← hu, Ring.inverse_unit]
     have h2 := congrArg Ring.inverse h1'
     rw [Ring.inverse_unit, ← MulChar.inv_apply_eq_inv, inv_inv] at h2
     exact h2.symm
@@ -264,10 +369,11 @@ private theorem invPowerResidueMulChar_isPrimitiveRoot (P : Ideal (𝓞 K)) [P.I
       exact eq_top_iff.mpr fun u _ ↦
         Subgroup.mem_map.mpr ⟨eU.symm u, Subgroup.mem_top _, eU.apply_symm_apply u⟩
     exact fun u ↦ hz ▸ Subgroup.mem_top u
+  have hg_eq : ((eU g : (𝓞 K ⧸ P)ˣ) : 𝓞 K ⧸ P) = eQ (g : ZMod p) := by
+    simp [eU, Units.coe_mapEquiv]
   rw [IsPrimitiveRoot.iff_orderOf, invPowerResidueMulChar_apply,
-    ← Ideal.zmodAlgEquivQuot_apply P hp.out hNP (g : ZMod p)]
-  change orderOf ((Ideal.powerResidueSymbol P m)⁻¹ ((eU g : (𝓞 K ⧸ P)ˣ) : 𝓞 K ⧸ P)) = m
-  rw [MulChar.orderOf_apply_eq_orderOf _ hug, orderOf_inv,
+    ← Ideal.zmodAlgEquivQuot_apply P hp.out hNP (g : ZMod p), ← hg_eq,
+    MulChar.orderOf_apply_eq_orderOf _ hug, orderOf_inv,
     Ideal.orderOf_powerResidueSymbol (hNP ▸ hcop)]
 
 /-- Construct compatible split-prime Gauss data from a prime ideal `P ∣ (p)` of norm `p`
@@ -393,13 +499,17 @@ theorem smul_char [IsCyclotomicExtension {m} ℚ K] (τ : Gal(K/ℚ))
   refine MulChar.ext fun t ↦ ?_
   have hact := galEquivZMod_apply_of_pow_eq m K τ
     (by rw [← map_pow (algebraMap (𝓞 K) K), char_pow_eq_one d t, map_one])
+  have hmap :
+      algebraMap (𝓞 K) K
+          (NumberField.RingOfIntegers.mapRingEquiv τ.toRingEquiv (d.char (t : ZMod p))) =
+        τ (algebraMap (𝓞 K) K (d.char (t : ZMod p))) := by
+    rw [← NumberField.RingOfIntegers.coe_eq_algebraMap,
+      NumberField.RingOfIntegers.mapRingEquiv_apply, AlgEquiv.coe_toRingEquiv,
+      NumberField.RingOfIntegers.coe_eq_algebraMap]
   have hO : NumberField.RingOfIntegers.mapRingEquiv τ.toRingEquiv (d.char (t : ZMod p)) =
       d.char (t : ZMod p) ^ (galEquivZMod m K τ : ZMod m).val :=
     FaithfulSMul.algebraMap_injective (𝓞 K) K (by
-      simpa only [map_pow] using
-        (show algebraMap (𝓞 K) K
-          (NumberField.RingOfIntegers.mapRingEquiv τ.toRingEquiv (d.char (t : ZMod p))) =
-          τ (algebraMap (𝓞 K) K (d.char (t : ZMod p))) from rfl).trans hact)
+      simpa only [map_pow] using hmap.trans hact)
   simpa [smul, MulChar.pow_apply_coe] using hO
 
 /-- **Generator reindexing at a fixed prime ideal.** Replacing `d.gen` by another generator `g'`
@@ -456,10 +566,8 @@ theorem withGen_root_eq_of_zpow (d : SplitPrimeGaussData m K p) (g' : (ZMod p)ˣ
     rw [zpow_eq_zpow_emod' k (char_unitHom_pow_eq_one d),
       (ZMod.intCast_eq_intCast_iff' k 1 m).mp (by simpa using hk),
       ← zpow_eq_zpow_emod' 1 (char_unitHom_pow_eq_one d), zpow_one]
-  rw [withGen_root]
-  change (d.char.toUnitHom g' : 𝓞 K) = d.root
-  rw [hg'k, map_zpow, h1]
-  exact d.char_gen
+  rw [withGen_root, ← MulChar.coe_toUnitHom, hg'k, map_zpow, h1, MulChar.coe_toUnitHom,
+    d.char_gen]
 
 /-- **Simultaneous Galois and generator reindexing.** Applying `τ : Gal(K/ℚ)` to `d.P` while
 replacing `d.gen` by a generator `g'` with `g' ^ k = d.gen` and
@@ -474,10 +582,9 @@ theorem smul_withGen_root_eq [IsCyclotomicExtension {m} ℚ K] (τ : Gal(K/ℚ))
       d.char.toUnitHom g' ^ k := by
     rw [zpow_eq_zpow_emod' _ hm_pow, zpow_eq_zpow_emod' k hm_pow,
       (ZMod.intCast_eq_intCast_iff' _ k m).mp (by simp [hk])]
-  rw [withGen_root, smul_char, MulChar.pow_apply_coe]
-  change ((d.char.toUnitHom g' ^ (galEquivZMod m K τ : ZMod m).val : (𝓞 K)ˣ) : 𝓞 K) = _
-  rw [← zpow_natCast, hpow, ← map_zpow, hgk]
-  exact d.char_gen
+  rw [withGen_root, smul_char, MulChar.pow_apply_coe, ← MulChar.coe_toUnitHom,
+    ← Units.val_pow_eq_pow_val, ← zpow_natCast, hpow, ← map_zpow, hgk, MulChar.coe_toUnitHom,
+    d.char_gen]
 
 end SplitPrimeGaussData
 

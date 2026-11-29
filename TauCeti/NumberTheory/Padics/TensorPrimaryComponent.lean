@@ -42,6 +42,13 @@ of its localization at `p`.
   group of finite exponent is additively equivalent to its scalar extension to `ℤ_p`.
 * `TauCeti.AddCommGroup.primaryComponentEquivPadicIntTensor_apply`: the equivalence is
   `x ↦ 1 ⊗ x`.
+* `TauCeti.AddCommGroup.primaryProj` and `TauCeti.CommGroup.primaryProj`: the canonical
+  `p`-primary projection onto the `p`-primary component of a group of finite exponent.
+* `TauCeti.AddCommGroup.primaryComponentEquivPadicIntTensor_primaryProj` and
+  `TauCeti.CommGroup.primaryComponentEquivPadicIntTensor_primaryProj`: comparison between
+  `primaryProj` and `primaryComponentEquivPadicIntTensor`.
+* `TauCeti.AddCommGroup.primaryProj_map` and `TauCeti.CommGroup.primaryProj_map`: naturality of
+  `primaryProj` with respect to group homomorphisms.
 * `TauCeti.AddCommGroup.tmul_eq_zero_of_nsmul_eq_zero`: an element killed by an integer prime to
   `p` vanishes in `ℤ_p ⊗[ℤ] A`.
 * `TauCeti.AddCommGroup.tmul_eq_one_tmul_appr`: on an element killed by `p ^ N`, a `p`-adic
