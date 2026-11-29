@@ -35,12 +35,15 @@ This file supplies:
 * linearity, scalar multiplication, multiplication of a fixed vector by a scalar map
   (`MemWkpLoc.smul_const`), continuous-linear postcomposition, pairing of maps and operator fields,
   and continuous-linear change of codomain;
+* local integrability (`MemWkpLoc.locallyIntegrableOn`) and strong measurability
+  (`MemWkpLoc.aestronglyMeasurable_restrict`) in positive order for every exponent `p`;
 * decreasing the integrability exponent (`MemWkpLoc.mono_exponent`) and decreasing the derivative
   order (`MemWkpLoc.of_succ`, `MemWkpLoc.of_le`);
 * uniqueness-of-weak-derivative consequences (`MemWkpLoc.memWkpLoc_of_hasWeakFDerivOn`,
   `MemWkpLoc.memLpLoc_of_hasWeakFDerivOn`), first-order characterization for continuous functions
-  (`ContinuousOn.memWkpLoc_one_iff`), classical differentiability criterion
-  (`memWkpLoc_one_of_differentiableOn`), `Cᵏ` membership (`ContDiffOn.memWkpLoc`,
+  (`ContinuousOn.memWkpLoc_one_iff`), classical differentiability criteria
+  (`memWkpLoc_one_of_differentiableOn`,
+  `DifferentiableOn.memWkpLoc_one_of_continuousOn_fderiv`), `Cᵏ` membership (`ContDiffOn.memWkpLoc`,
   `ContDiffOn.memWkpLoc_of_uniqueDiffOn`, `ContDiff.memWkpLoc`,
   `ContinuousLinearMap.memWkpLoc_affine`), and identification of derivatives of `Cᵏ`
   representatives on sets agreeing almost everywhere with their interior
@@ -162,6 +165,25 @@ theorem MemWkpLoc.exists_weakFDeriv_of_isOpen (hf : MemWkpLoc p Ω (k + 1) f μ)
 theorem MemWkpLoc.completeSpace (hf : MemWkpLoc p U (k + 1) f μ) : CompleteSpace F := by
   obtain ⟨D, hD, _⟩ := hf.exists_weakFDeriv
   exact hD.completeSpace
+
+/-- Every positive-order local Sobolev function is locally integrable on the interior of its
+domain for every exponent `p : ℝ≥0∞`, since local integrability is part of `HasWeakFDerivOn`. -/
+theorem MemWkpLoc.locallyIntegrableOn_interior (hf : MemWkpLoc p U (k + 1) f μ) :
+    LocallyIntegrableOn f (Opens.interior U) μ := by
+  obtain ⟨_, hD, _⟩ := hf.exists_weakFDeriv
+  exact hD.locallyIntegrableOn
+
+/-- Every positive-order local Sobolev function on an open set `Ω` is locally integrable on `Ω`
+for every exponent `p : ℝ≥0∞`. -/
+theorem MemWkpLoc.locallyIntegrableOn (hf : MemWkpLoc p Ω (k + 1) f μ) :
+    LocallyIntegrableOn f Ω μ :=
+  Opens.interior_coe (U := Ω) ▸ hf.locallyIntegrableOn_interior
+
+/-- On a second-countable domain, every positive-order local Sobolev function on an open set `Ω`
+is almost-everywhere strongly measurable on `Ω`, for every exponent `p : ℝ≥0∞`. -/
+theorem MemWkpLoc.aestronglyMeasurable_restrict [SecondCountableTopology E]
+    (hf : MemWkpLoc p Ω (k + 1) f μ) : AEStronglyMeasurable f (μ.restrict Ω) :=
+  hf.locallyIntegrableOn.aestronglyMeasurable
 
 private theorem memWkpLoc_mono_max {F : Type max u v} [NormedAddCommGroup F] [NormedSpace ℝ F]
     {f : E → F} (hf : MemWkpLoc p U k f μ) (hVU : V ⊆ U) : MemWkpLoc p V k f μ := by
@@ -442,6 +464,17 @@ theorem memWkpLoc_one_of_differentiableOn [FiniteDimensional ℝ E] [BorelSpace 
   exact memWkpLoc_succ_iff_of_isOpen.2 ⟨hc.memLpLoc, fderiv ℝ f,
     hasWeakFDerivOn_of_differentiableOn (hD.locallyIntegrableOn hp Ω.isOpen.isLocallyClosed) hdiff,
     hD⟩
+
+/-- On a finite-dimensional space with a Borel additive Haar measure, a map differentiable on an
+open set `Ω` with continuous Fréchet derivative on `Ω` belongs to `MemWkpLoc p Ω 1` for every
+exponent `p : ℝ≥0∞`. -/
+theorem _root_.DifferentiableOn.memWkpLoc_one_of_continuousOn_fderiv [FiniteDimensional ℝ E]
+    [BorelSpace E] [μ.IsAddHaarMeasure] [CompleteSpace F]
+    (hf : DifferentiableOn ℝ f Ω) (hDf : ContinuousOn (fderiv ℝ f) Ω) : MemWkpLoc p Ω 1 f μ :=
+  memWkpLoc_succ_iff_of_isOpen.2 ⟨hf.continuousOn.memLpLoc, fderiv ℝ f,
+    hasWeakFDerivOn_of_differentiableOn (hDf.locallyIntegrableOn Ω.isOpen.measurableSet)
+      fun _ hx => hf.differentiableAt (Ω.isOpen.mem_nhds hx),
+    hDf.memLpLoc⟩
 
 private theorem contDiffOn_memWkpLoc_max [FiniteDimensional ℝ E] [BorelSpace E]
     [μ.IsAddHaarMeasure] {F : Type max u v} [NormedAddCommGroup F] [NormedSpace ℝ F]

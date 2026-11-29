@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Local.Basic
 public import TauCeti.MeasureTheory.Function.PreciseRepresentative
 import Mathlib.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Analysis.Sobolev.WeakDeriv.Coordinates
 
 /-!
 # Coordinates of local Sobolev maps
@@ -29,6 +30,11 @@ through its partial derivatives `x ↦ D x (b i)` along any finite basis `b` of 
 arbitrary codomain `V`. On `ℂ` this specializes to the two partial derivatives `z ↦ D z 1` and
 `z ↦ D z I` (`TauCeti.MemLpLoc.memWkpLoc_succ_of_hasWeakFDerivOn`,
 `TauCeti.memWkpLoc_succ_iff_apply_one_apply_I`).
+
+For an arbitrary Banach codomain and `1 ≤ p`, testing against `StrongDual ℝ F` characterizes
+order-one membership once `u` and its candidate weak derivative already lie in `MemLpLoc p U`
+(`TauCeti.MemLpLoc.memWkpLoc_one_of_forall_strongDual`,
+`TauCeti.memWkpLoc_one_iff_forall_strongDual`).
 
 On an open set, the precise representative of a locally `Lᵖ` map is reconstructed from the
 precise representatives of its coordinates wherever these are continuous
@@ -182,5 +188,53 @@ theorem memWkpLoc_succ_iff_apply_one_apply_I {ξ : ℂ → V} :
         (MemWkpLoc q U k (fun z => D z 1) μ) ∧ MemWkpLoc q U k (fun z => D z I) μ := by
   simpa [Fin.forall_fin_two, Complex.coe_basisOneI] using
     (Complex.basisOneI.memWkpLoc_succ_iff_apply (μ := μ) (p := q) (U := U) (k := k) (f := ξ))
+
+end TauCeti
+
+/-! ### Continuous-dual testing for order-one local Sobolev maps -/
+
+namespace TauCeti
+
+open TopologicalSpace
+
+/-- **Testing `MemWkpLoc _ _ 1` against the continuous dual.** For `1 ≤ p` and a complete codomain
+`F`, once `u : E → F` and a candidate `Du : E → E →L[ℝ] F` already belong to `MemLpLoc p U`, testing
+`ℓ ∘ Du` as weak derivative of `ℓ ∘ u` on `interior U` for every `ℓ : StrongDual ℝ F` certifies
+`MemWkpLoc p U 1 u`. Prior `MemLpLoc` membership cannot be omitted in infinite dimensions
+(see `TauCeti.forall_strongDual_memWkpLoc_one_and_not_memLpLoc_lpSingle` in
+`TauCeti.Analysis.Sobolev.Local.Examples`). -/
+theorem MemLpLoc.memWkpLoc_one_of_forall_strongDual {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [LocallyCompactSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    {μ : Measure E} [IsFiniteMeasureOnCompacts μ]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+    {p : ℝ≥0∞} {U : Set E} {u : E → F} {Du : E → E →L[ℝ] F}
+    (hu : MemLpLoc p U u μ) (hDu : MemLpLoc p U Du μ) (hp : 1 ≤ p)
+    (h : ∀ ℓ : StrongDual ℝ F,
+      HasWeakFDerivOn μ (Opens.interior U) (fun x => ℓ (u x)) (fun x => ℓ.comp (Du x))) :
+    MemWkpLoc p U 1 u μ :=
+  memWkpLoc_succ_iff.2 ⟨hu, Du, hasWeakFDerivOn_of_forall_strongDual
+    ((hu.mono_set interior_subset).locallyIntegrableOn hp isOpen_interior.isLocallyClosed)
+    (fun v => ((hDu.mono_set interior_subset).clm_comp
+      (ContinuousLinearMap.apply ℝ F v)).locallyIntegrableOn hp isOpen_interior.isLocallyClosed) h,
+    memWkpLoc_zero_iff.2 hDu⟩
+
+/-- **Characterization of `MemWkpLoc _ _ 1` through the continuous dual.** For `1 ≤ p` and a
+complete codomain `F`, `u ∈ MemWkpLoc p U 1` if and only if `u ∈ MemLpLoc p U` and there exists
+`Du ∈ MemLpLoc p U` such that `ℓ ∘ Du` is a weak derivative of `ℓ ∘ u` on `interior U` for every
+`ℓ : StrongDual ℝ F`. -/
+theorem memWkpLoc_one_iff_forall_strongDual {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [LocallyCompactSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    {μ : Measure E} [IsFiniteMeasureOnCompacts μ]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+    {p : ℝ≥0∞} {U : Set E} {u : E → F} (hp : 1 ≤ p) :
+    MemWkpLoc p U 1 u μ ↔
+      MemLpLoc p U u μ ∧ ∃ Du : E → E →L[ℝ] F, MemLpLoc p U Du μ ∧
+        ∀ ℓ : StrongDual ℝ F,
+          HasWeakFDerivOn μ (Opens.interior U) (fun x => ℓ (u x)) (fun x => ℓ.comp (Du x)) := by
+  refine ⟨fun h => ?_, ?_⟩
+  · obtain ⟨hu, Du, hDu, hDuLp⟩ := memWkpLoc_succ_iff.1 h
+    exact ⟨hu, Du, memWkpLoc_zero_iff.1 hDuLp, fun ℓ => hDu.clm_comp (ℓ : F →L[ℝ] ℝ)⟩
+  · rintro ⟨hu, Du, hDuLp, h⟩
+    exact hu.memWkpLoc_one_of_forall_strongDual hDuLp hp h
 
 end TauCeti

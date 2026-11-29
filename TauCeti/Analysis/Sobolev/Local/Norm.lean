@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Operator.LinearIsometry
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import Mathlib.Analysis.Normed.Operator.NNNorm
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
+import TauCeti.Analysis.Sobolev.Local.Locality
 import TauCeti.Analysis.Complex.OperatorNorm
 
 /-!
@@ -26,9 +27,10 @@ almost everywhere, so the minimum is attained by every weak derivative.
 This is the quantity in which interior estimates of elliptic equations are stated. The file
 supplies its unfolding, its value through a given weak derivative on an open set or on a set
 that agrees almost everywhere with its interior, such as a half-disc, the `Lᵖ` and
-`W^{k,p}_loc` membership of a function of finite norm and, conversely, the finiteness of the
-norm of a `W^{k,p}_loc` function on relatively compact subsets, the extraction of a weak
-derivative from a finite successor-order norm, the almost-everywhere vanishing of a function of
+`W^{k,p}_loc` membership of a function of finite norm, conversely the finiteness of the norm of a
+`W^{k,p}_loc` function on relatively compact subsets and the resulting characterization of local
+membership on open domains (`TauCeti.memWkpLoc_iff_forall_eLpNormWkp_ne_top`), the extraction of a
+weak derivative from a finite successor-order norm, the almost-everywhere vanishing of a function of
 zero norm, monotonicity in the set and in the derivative order, invariance under
 almost-everywhere change, the triangle inequality (also over finite sums and for pairs) and the
 operator-norm bound under a continuous linear map of the codomain. An upper bound of the form
@@ -329,6 +331,30 @@ theorem MemWkpLoc.eLpNormWkp_ne_top_of_closure_subset (hf : MemWkpLoc p U k f μ
     (hV : IsCompact (closure V)) (hVU : closure V ⊆ U) : eLpNormWkp p V k f μ ≠ ∞ :=
   ne_top_of_le_ne_top (hf.eLpNormWkp_ne_top_of_isCompact hVU hV)
     (eLpNormWkp_mono_set subset_closure)
+
+/-- On an open subset `Ω` of a finite-dimensional real normed space, a function lies in
+`W^{k,p}_loc(Ω)` if and only if its `W^{k,p}(W)` norm is finite on every open `W` whose closure is
+compact and contained in `Ω`. -/
+theorem memWkpLoc_iff_forall_eLpNormWkp_ne_top [FiniteDimensional ℝ E] [BorelSpace E]
+    {Ω : Opens E} :
+    MemWkpLoc p Ω k f μ ↔
+      ∀ W : Opens E, IsCompact (closure (W : Set E)) → closure (W : Set E) ⊆ Ω →
+        eLpNormWkp p W k f μ ≠ ∞ := by
+  refine ⟨fun hf _ hWc hWΩ => hf.eLpNormWkp_ne_top_of_closure_subset hWc hWΩ, fun h => ?_⟩
+  cases k with
+  | zero =>
+    refine memWkpLoc_zero_iff.2 (memLpLoc_iff.2 fun K hKΩ hK => ?_)
+    obtain ⟨W, hKW, hWΩ, hWc⟩ := Opens.exists_between_and_isCompact_closure hK hKΩ
+    exact (memLp_of_eLpNormWkp_ne_top (h W hWc hWΩ)).mono_measure
+      (Measure.restrict_mono hKW le_rfl)
+  | succ k =>
+    have : CompleteSpace F :=
+      (exists_hasWeakFDerivOn_of_eLpNormWkp_succ_ne_top
+        (h ⊥ (by simp) (by simp))).choose_spec.1.completeSpace
+    refine memWkpLoc_iff_locally.2 fun x hx => ?_
+    obtain ⟨W, hxW, hWΩ, hWc⟩ := Opens.exists_mem_and_isCompact_closure hx
+    exact ⟨W, nhdsWithin_le_nhds (W.isOpen.mem_nhds hxW),
+      memWkpLoc_of_eLpNormWkp_ne_top (h W hWc hWΩ)⟩
 
 /-- A local estimate `‖v‖_{Lᵗ(V)} ≤ C ‖v‖_{W^{k,r}(W)}` on every `V` with compact closure in an
 open `W` makes every `u ∈ W^{k,r}_loc(Ω, F)` locally `Lᵗ`. -/

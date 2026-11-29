@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Sobolev.GraphStep.Basic
 public import TauCeti.Analysis.Sobolev.Local.Basic
-public import TauCeti.Analysis.Sobolev.Local.FirstOrder
 public import TauCeti.Analysis.Sobolev.Local.Norm
 public import TauCeti.Analysis.Sobolev.W1p.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
@@ -16,8 +15,8 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 # Order-one local Sobolev functions, `W1p`, and `WeakDerivStep`
 
 Let `Ω` be an open subset of a finite-dimensional real normed space `E` with its Borel σ-algebra.
-This file compares the order-one local Sobolev class `TauCeti.MemWkpLoc p Ω 1` and the first-order
-class `TauCeti.MemW1pLoc p Ω` with two global quotient carriers:
+This file compares the order-one local Sobolev class `TauCeti.MemWkpLoc p Ω 1` with two global
+quotient carriers:
 
 1. For any locally finite measure `μ` on `E`, any Banach codomain `F`, and `1 ≤ p`, a function
    `u : E → F` lies in `MemWkpLoc p Ω 1 u μ` exactly when its restriction to every open `W` with
@@ -27,11 +26,10 @@ class `TauCeti.MemW1pLoc p Ω` with two global quotient carriers:
    No inner product on `E`, Haar assumption on `μ`, or basis/separability of `F` is used.
 
 2. For an inner product space `E`, an additive Haar measure `μ` on `E`, and real-valued functions,
-   `MemW1pLoc p Ω u μ` agrees with `TauCeti.W1p μ W p` on every open `W` with compact closure
-   contained in `Ω` (`TauCeti.MemW1pLoc.exists_w1p`, `TauCeti.memW1pLoc_iff_forall_w1p`). The weak
-   gradient of that element is dual, through `InnerProductSpace.toDual`, to the weak derivative of
-   `u` on `Ω`. On open sets, `MemWkpLoc p Ω 1` agrees with `MemW1pLoc p Ω`
-   (`TauCeti.memWkpLoc_one_iff_memW1pLoc`), and a real function of finite `W^{1,p}(Ω)` norm
+   `MemWkpLoc p Ω 1 u μ` agrees with `TauCeti.W1p μ W p` on every open `W` with compact closure
+   contained in `Ω` (`TauCeti.MemWkpLoc.exists_w1p`, `TauCeti.memWkpLoc_one_iff_forall_w1p`). The
+   weak gradient of that element is dual, through `InnerProductSpace.toDual`, to the weak
+   derivative of `u` on `Ω`. A real function of finite `W^{1,p}(Ω)` norm
    `TauCeti.eLpNormWkp p Ω 1` is represented by an element of `W1p μ Ω p` whose norm is at most
    that size (`TauCeti.exists_w1p_enorm_le_eLpNormWkp`).
 
@@ -42,10 +40,8 @@ class `TauCeti.MemW1pLoc p Ω` with two global quotient carriers:
   subdomain.
 * `TauCeti.memWkpLoc_one_iff_forall_weakDerivStep`: the Banach-valued order-one comparison with
   `WeakDerivStep`.
-* `TauCeti.MemW1pLoc.exists_w1p`, `TauCeti.memW1pLoc_iff_forall_w1p`: comparison of real-valued
-  `MemW1pLoc p Ω` with `W1p μ W p` on relatively compact open subsets `W` of `Ω`.
-* `TauCeti.memWkpLoc_one_iff_memW1pLoc`: on open sets, `MemWkpLoc p Ω 1` agrees with
-  `MemW1pLoc p Ω`.
+* `TauCeti.MemWkpLoc.exists_w1p`, `TauCeti.memWkpLoc_one_iff_forall_w1p`: comparison of real-valued
+  `MemWkpLoc p Ω 1` with `W1p μ W p` on relatively compact open subsets `W` of `Ω`.
 * `TauCeti.exists_w1p_enorm_le_eLpNormWkp`: a real function of finite `W^{1,p}(Ω)` norm is
   represented in `W1p μ Ω p` with no larger norm.
 
@@ -135,18 +131,6 @@ theorem memWkpLoc_one_iff_forall_weakDerivStep {u : E → F} :
 
 end WeakDerivStep
 
-section FirstOrderEquiv
-
-/-- On open sets, the order-one class `MemWkpLoc p Ω 1` agrees with `MemW1pLoc p Ω`. -/
-@[simp]
-theorem memWkpLoc_one_iff_memW1pLoc {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [MeasurableSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] {p : ℝ≥0∞} {Ω : Opens E}
-    {u : E → F} {μ : Measure E} :
-    MemWkpLoc p Ω 1 u μ ↔ MemW1pLoc p Ω u μ := by
-  simp only [memWkpLoc_succ_iff_of_isOpen, memWkpLoc_zero_iff, memW1pLoc_iff]
-
-end FirstOrderEquiv
-
 section InnerProduct
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -154,10 +138,10 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   {p : ℝ≥0∞} [Fact (1 ≤ p)] {Ω : Opens E}
 
 /-- **Local Sobolev functions are Sobolev on relatively compact subdomains.** Let
-`u ∈ MemW1pLoc p Ω` be real-valued, with weak derivative `D` on `Ω`. On every open `W` whose
+`u ∈ MemWkpLoc p Ω 1` be real-valued, with weak derivative `D` on `Ω`. On every open `W` whose
 closure is compact and contained in `Ω`, `u` is represented by an element of `W1p μ W p`
 whose weak gradient is dual to `D`. -/
-theorem MemW1pLoc.exists_w1p {u : E → ℝ} (hu : MemW1pLoc p Ω u μ)
+theorem MemWkpLoc.exists_w1p {u : E → ℝ} (hu : MemWkpLoc p Ω 1 u μ)
     {D : E → E →L[ℝ] ℝ} (hD : HasWeakFDerivOn μ Ω u D) {W : Opens E}
     (hWc : IsCompact (closure (W : Set E))) (hWΩ : closure (W : Set E) ⊆ Ω) :
     ∃ v : W1p μ W p, W1p.value v =ᵐ[μ.restrict W] u ∧
@@ -168,17 +152,17 @@ theorem MemW1pLoc.exists_w1p {u : E → ℝ} (hu : MemW1pLoc p Ω u μ)
     ((hu.memLpLoc_of_hasWeakFDerivOn hD).memLp_restrict_of_isCompact_closure hWc hWΩ)
     (hD.mono (SetLike.coe_subset_coe.1 (subset_closure.trans hWΩ)))
 
-/-- **Comparison of `MemW1pLoc` with `W1p`.** A real-valued function on `Ω ⊆ E` lies in
-`MemW1pLoc p Ω` if and only if its restriction to every open `W` with compact closure contained in
-`Ω` is represented by an element of `W1p μ W p`. The weak gradients then correspond to the
+/-- **Comparison of `MemWkpLoc _ _ 1` with `W1p`.** A real-valued function on `Ω ⊆ E` lies in
+`MemWkpLoc p Ω 1` if and only if its restriction to every open `W` with compact closure contained
+in `Ω` is represented by an element of `W1p μ W p`. The weak gradients then correspond to the
 weak derivative of `u` on `Ω` through `InnerProductSpace.toDual`, by
-`TauCeti.MemW1pLoc.exists_w1p`. -/
-theorem memW1pLoc_iff_forall_w1p {u : E → ℝ} :
-    MemW1pLoc p Ω u μ ↔ ∀ W : Opens E, IsCompact (closure (W : Set E)) →
+`TauCeti.MemWkpLoc.exists_w1p`. -/
+theorem memWkpLoc_one_iff_forall_w1p {u : E → ℝ} :
+    MemWkpLoc p Ω 1 u μ ↔ ∀ W : Opens E, IsCompact (closure (W : Set E)) →
       closure (W : Set E) ⊆ Ω → ∃ v : W1p μ W p, W1p.value v =ᵐ[μ.restrict W] u := by
   constructor
   · intro hu W hWc hWΩ
-    obtain ⟨D, hD, -⟩ := hu.exists_hasWeakFDerivOn
+    obtain ⟨D, hD, -⟩ := hu.exists_weakFDeriv_of_isOpen
     obtain ⟨v, hv, -⟩ := hu.exists_w1p hD hWc hWΩ
     exact ⟨v, hv⟩
   · intro h
@@ -191,8 +175,9 @@ theorem memW1pLoc_iff_forall_w1p {u : E → ℝ} :
       refine exists_hasWeakFDerivOn_iff_locally.2 fun x hx => ?_
       obtain ⟨W, hxW, -, v, hv⟩ := hcover {x} isCompact_singleton (singleton_subset_iff.2 hx)
       exact ⟨W, hxW rfl, _, (W1p.hasWeakFDerivOn v).congr_ae hv⟩
-    refine memW1pLoc_iff.2
-      ⟨memLpLoc_iff.2 fun K hKΩ hK => ?_, D, hD, memLpLoc_iff.2 fun K hKΩ hK => ?_⟩
+    refine memWkpLoc_succ_iff_of_isOpen.2
+      ⟨memLpLoc_iff.2 fun K hKΩ hK => ?_, D, hD,
+        memWkpLoc_zero_iff.2 (memLpLoc_iff.2 fun K hKΩ hK => ?_)⟩
     · obtain ⟨W, hKW, -, v, hv⟩ := hcover K hK hKΩ
       have hmono : μ.restrict K ≤ μ.restrict (W : Set E) := Measure.restrict_mono hKW le_rfl
       exact ((Lp.memLp (W1p.value v)).mono_measure hmono).ae_eq (ae_mono hmono hv)

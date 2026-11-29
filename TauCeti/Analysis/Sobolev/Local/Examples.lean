@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.l2Space
-public import TauCeti.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Sobolev.Local.Basic
 public import TauCeti.Analysis.Sobolev.Local.Reflection
 import Mathlib.Analysis.Calculus.Deriv.Abs
@@ -24,18 +23,19 @@ import TauCeti.Analysis.PDE.FundamentalSolution.Planar.DistributionalLaplacian
 import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
 import TauCeti.Analysis.Sobolev.Local.ChangeOfVariables
 import TauCeti.Analysis.Sobolev.Local.Coordinates
-import TauCeti.Analysis.Sobolev.Local.FirstOrder.Examples
 import TauCeti.Analysis.Sobolev.Local.Haar
 import TauCeti.Analysis.Sobolev.Local.Holomorphic
 import TauCeti.Analysis.Sobolev.Local.Lipschitz
-import TauCeti.Analysis.Sobolev.Local.W1p
 import TauCeti.Analysis.Sobolev.WeakDeriv.Hyperplane
 import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 import TauCeti.Analysis.Sobolev.WeakDeriv.NormRpow
 import TauCeti.Analysis.Sobolev.WeakDeriv.Removable
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.MemLpLoc.NormInv
 import TauCeti.MeasureTheory.Integral.NormRpow
+import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
+import TauCeti.Topology.Algebra.Module.Trace
 
 /-!
 # Membership and non-membership examples for local Sobolev classes
@@ -52,7 +52,7 @@ This file tests `TauCeti.MemWkpLoc` across finite-dimensional real normed domain
   (`TauCeti.ae_norm_le_one_of_hasWeakFDerivOn_norm`).
 * **Haar scaling and non-inner-product model norm (`ℝ × ℝ` vs `EuclideanSpace ℝ (Fin 2)`):**
   `example` checks confirm scaling invariance under `(2 : ℝ≥0∞) • μ` for `MemLpLoc` and
-  `MemWkpLoc`, and verify that `TauCeti.prodEquivEuclideanSpaceFin2` carries `MemLpLoc` and
+  `MemWkpLoc`, and verify that `euclideanPlaneEquivProdL.symm` carries `MemLpLoc` and
   `MemWkpLoc` between `ℝ × ℝ` (with the supremum norm `max |x₁| |x₂|`) and
   `EuclideanSpace ℝ (Fin 2)`, while their norm derivatives differ at `(1, 1/2)` in direction
   `(0, 1)`.
@@ -60,8 +60,11 @@ This file tests `TauCeti.MemWkpLoc` across finite-dimensional real normed domain
   `example` checks verify `x ↦ a x • v` via `MemWkpLoc.smul_const` and
   `HasWeakFDerivOn.smul_const`. Composing `t ↦ lp.single 2 t 1` with any continuous linear
   functional on `ℓ²(ℝ)` gives a map in `MemWkpLoc p U k` (`StrongDual.memWkpLoc_comp_lpSingle`),
-  while `t ↦ lp.single 2 t 1` itself lies in no `MemWkpLoc p U k` when `interior U` is nonempty
-  (`TauCeti.not_memWkpLoc_lpSingle`).
+  while `t ↦ lp.single 2 t 1` itself lies in no `MemLpLoc p U` or `MemWkpLoc p U k` when
+  `interior U` is nonempty (`TauCeti.not_memLpLoc_lpSingle`, `TauCeti.not_memWkpLoc_lpSingle`,
+  `TauCeti.forall_strongDual_memWkpLoc_one_and_not_memLpLoc_lpSingle`), showing that prior
+  `MemLpLoc` hypotheses in `TauCeti.MemLpLoc.memWkpLoc_one_of_forall_strongDual` cannot be omitted
+  in infinite dimensions.
 * **Unit radial field and radial power maps:** on a real inner product space `E` of dimension at
   least `2`, `x ↦ ‖x‖⁻¹ • x` belongs to `MemWkpLoc p U 1 μ` near `0` exactly when
   `p < Module.finrank ℝ E` (`TauCeti.memWkpLoc_one_norm_inv_smul_iff`). For `α > -1`,
@@ -602,25 +605,26 @@ end HaarScaling
 section NonInnerProductModel
 
 -- Local `Lᵖ` membership on `ℝ × ℝ` (with the supremum norm and product Lebesgue measure) matches
--- `EuclideanSpace ℝ (Fin 2)` under `TauCeti.prodEquivEuclideanSpaceFin2`.
+-- `EuclideanSpace ℝ (Fin 2)` under `TauCeti.euclideanPlaneEquivProdL.symm`.
 example {G : Type*} [NormedAddCommGroup G]
     {q : ENNReal} {V : Set (EuclideanSpace ℝ (Fin 2))} {u : EuclideanSpace ℝ (Fin 2) → G} :
-    MemLpLoc q (prodEquivEuclideanSpaceFin2 ⁻¹' V) (u ∘ prodEquivEuclideanSpaceFin2) volume ↔
+    MemLpLoc q (euclideanPlaneEquivProdL.symm ⁻¹' V) (u ∘ euclideanPlaneEquivProdL.symm) volume ↔
       MemLpLoc q V u volume := by
   have : Measure.IsAddHaarMeasure (volume : Measure (ℝ × ℝ)) :=
     Measure.prod.instIsAddHaarMeasure _ _
-  exact prodEquivEuclideanSpaceFin2.memLpLoc_comp_right_iff volume volume
+  exact euclideanPlaneEquivProdL.symm.memLpLoc_comp_right_iff volume volume
 
 -- Local Sobolev membership on `ℝ × ℝ` (with the supremum norm and product Lebesgue measure)
--- matches `EuclideanSpace ℝ (Fin 2)` under `TauCeti.prodEquivEuclideanSpaceFin2`.
+-- matches `EuclideanSpace ℝ (Fin 2)` under `TauCeti.euclideanPlaneEquivProdL.symm`.
 example {G : Type*} [NormedAddCommGroup G]
     [NormedSpace ℝ G] {q : ENNReal} {V : Set (EuclideanSpace ℝ (Fin 2))} {k : ℕ}
     {u : EuclideanSpace ℝ (Fin 2) → G} :
-    MemWkpLoc q (prodEquivEuclideanSpaceFin2 ⁻¹' V) k (u ∘ prodEquivEuclideanSpaceFin2) volume ↔
+    MemWkpLoc q (euclideanPlaneEquivProdL.symm ⁻¹' V) k
+        (u ∘ euclideanPlaneEquivProdL.symm) volume ↔
       MemWkpLoc q V k u volume := by
   have : Measure.IsAddHaarMeasure (volume : Measure (ℝ × ℝ)) :=
     Measure.prod.instIsAddHaarMeasure _ _
-  exact prodEquivEuclideanSpaceFin2.memWkpLoc_comp_right_iff
+  exact euclideanPlaneEquivProdL.symm.memWkpLoc_comp_right_iff
 
 -- At `(1, 1/2)`, the derivative of the supremum norm on `ℝ × ℝ` in direction `(0, 1)` vanishes,
 -- whereas the Euclidean gradient does not.
@@ -632,10 +636,10 @@ example : fderiv ℝ (fun y : ℝ × ℝ => ‖y‖) (1, (1 / 2 : ℝ)) (0, 1) =
 
 example :
     fderiv ℝ (fun y : EuclideanSpace ℝ (Fin 2) => ‖y‖)
-      (prodEquivEuclideanSpaceFin2 (1, (1 / 2 : ℝ)))
-      (prodEquivEuclideanSpaceFin2 (0, 1)) ≠ 0 := by
-  set x : EuclideanSpace ℝ (Fin 2) := prodEquivEuclideanSpaceFin2 (1, (1 / 2 : ℝ))
-  set v : EuclideanSpace ℝ (Fin 2) := prodEquivEuclideanSpaceFin2 (0, 1)
+      (euclideanPlaneEquivProdL.symm (1, (1 / 2 : ℝ)))
+      (euclideanPlaneEquivProdL.symm (0, 1)) ≠ 0 := by
+  set x : EuclideanSpace ℝ (Fin 2) := euclideanPlaneEquivProdL.symm (1, (1 / 2 : ℝ))
+  set v : EuclideanSpace ℝ (Fin 2) := euclideanPlaneEquivProdL.symm (0, 1)
   have hx : x ≠ 0 := by
     intro h
     have h0 := congrArg (fun f : EuclideanSpace ℝ (Fin 2) => f 0) h
@@ -683,6 +687,29 @@ end BanachTarget
 
 section WeaklyZeroCounterexample
 
+/-- `t ↦ lp.single 2 t 1` fails `MemLpLoc p U` for every exponent `p` (even `p = 0`) on any set
+`U ⊆ ℝ` with nonempty interior, because it sends a compact interval of positive measure inside `U`
+to pairwise `1`-separated vectors. -/
+theorem not_memLpLoc_lpSingle (p : ℝ≥0∞) {U : Set ℝ} (hU : (interior U).Nonempty) :
+    ¬ MemLpLoc p U (fun t : ℝ => lp.single 2 t (1 : ℝ)) := by
+  intro hu
+  obtain ⟨x₀, hx₀⟩ := hU
+  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 isOpen_interior x₀ hx₀
+  set K : Set ℝ := Icc (x₀ - r / 2) (x₀ + r / 2)
+  have hKU : K ⊆ U := fun x hx =>
+    interior_subset (hball (mem_ball.2
+      (by rw [Real.dist_eq, abs_lt]; constructor <;> linarith [hx.1, hx.2])))
+  refine not_aestronglyMeasurable_restrict_of_pairwise_le_dist (μ := volume)
+    (s := K) (ε := 1)
+    (by simp only [K, Real.volume_Icc, ne_eq, ENNReal.ofReal_eq_zero]; linarith)
+    one_pos (fun x _ y _ hxy => ?_)
+    (memLpLoc_iff.1 hu K hKU isCompact_Icc).aestronglyMeasurable
+  simp only [dist_eq_norm]
+  let d : lp (fun _ : ℝ => ℝ) 2 := lp.single 2 x (1 : ℝ) - lp.single 2 y (1 : ℝ)
+  have hle : |d x| ≤ ‖d‖ := lp.norm_apply_le_norm two_ne_zero d x
+  have heval : d x = 1 := by simp [d, lp.single_apply, hxy]
+  simpa [d, heval] using hle
+
 /-- Every continuous scalar composition of `t ↦ lp.single 2 t 1` lies in `MemWkpLoc q S k` for
 every exponent `q`, set `S`, and order `k`. -/
 theorem _root_.StrongDual.memWkpLoc_comp_lpSingle
@@ -690,6 +717,18 @@ theorem _root_.StrongDual.memWkpLoc_comp_lpSingle
     MemWkpLoc q S k (fun t : ℝ => ℓ (lp.single 2 t (1 : ℝ))) volume :=
   (memWkpLoc_zero_fun (μ := volume)).congr_ae
     (ae_restrict_of_ae (ℓ.comp_lpSingle_ae_eq_zero volume).symm)
+
+/-- **Scalar Sobolev regularity does not imply Bochner measurability.** Let
+`u : ℝ → lp (fun _ : ℝ => ℝ) 2` send `t` to the basis vector `lp.single 2 t 1` in non-separable
+`ℓ²(ℝ)`. Every continuous linear functional `ℓ` vanishes on `u t` outside a countable set, so
+`ℓ ∘ u =ᵐ[volume] 0` and `MemWkpLoc p ⊤ 1 (ℓ ∘ u)` holds for every `p : ℝ≥0∞`; yet `u` has
+discrete uncountable essential range on `[0, 1]`, so `u` fails `MemLpLoc p Set.univ` (and hence
+`MemWkpLoc p ⊤ 1`) for every `p : ℝ≥0∞`. -/
+theorem forall_strongDual_memWkpLoc_one_and_not_memLpLoc_lpSingle (p : ℝ≥0∞) :
+    (∀ ℓ : StrongDual ℝ (lp (fun _ : ℝ => ℝ) 2),
+      MemWkpLoc p (Set.univ : Set ℝ) 1 (fun t : ℝ => ℓ (lp.single 2 t (1 : ℝ)))) ∧
+    ¬ MemLpLoc p (Set.univ : Set ℝ) (fun t : ℝ => lp.single 2 t (1 : ℝ)) :=
+  ⟨fun ℓ => ℓ.memWkpLoc_comp_lpSingle p Set.univ 1, not_memLpLoc_lpSingle p (by simp)⟩
 
 /-- `t ↦ lp.single 2 t 1` lies in no `MemWkpLoc q S k` for every exponent `q` (even `q = 0`) on
 any set `S ⊆ ℝ` with nonempty interior: weak scalar membership does not imply strong
@@ -724,10 +763,33 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 `x ↦ ‖x‖⁻¹ • x` belongs to `MemWkpLoc q S 1 μ` for every `q < Module.finrank ℝ E`. -/
 theorem memWkpLoc_one_norm_inv_smul (hd : 1 < Module.finrank ℝ E) (hq : q < Module.finrank ℝ E) :
     MemWkpLoc q S 1 (fun x : E => ‖x‖⁻¹ • x) μ := by
-  have hd2 : 2 ≤ Module.finrank ℝ E := hd
-  have h1 := memWkpLoc_one_iff_memW1pLoc.2
-    ((memW1pLoc_norm_inv_smul_iff (μ := μ) (Ω := (⊤ : Opens E)) hd2 trivial).2 hq)
-  exact h1.mono (subset_univ S)
+  have : Nontrivial E := Module.nontrivial_of_finrank_pos (zero_lt_one.trans hd)
+  let D : E → E →L[ℝ] E := fun x => ‖x‖ ^ (-1 : ℝ) • ContinuousLinearMap.id ℝ E +
+    ((-1 * ‖x‖ ^ ((-1 : ℝ) - 2)) • innerSL ℝ x).smulRight x
+  have hweak : HasWeakFDerivOn μ (Opens.interior S) (fun x : E => ‖x‖⁻¹ • x) D := by
+    have hp : -max 1 (Module.finrank ℝ E : ℝ) < -1 := by
+      have : (1 : ℝ) < Module.finrank ℝ E := by exact_mod_cast hd
+      linarith [le_max_right (1 : ℝ) (Module.finrank ℝ E)]
+    convert hasWeakFDerivOn_norm_rpow_smul_self (μ := μ) hp (Opens.interior S) using 1
+    funext x
+    rw [Real.rpow_neg_one]
+  refine memWkpLoc_succ_iff.2 ⟨memLpLoc_iff.2 fun K _ hK => ?_, D, hweak,
+    memWkpLoc_zero_iff.2 (memLpLoc_iff.2 fun K _ hK => ?_)⟩
+  · have : IsFiniteMeasure (μ.restrict K) := ⟨by simpa using hK.measure_lt_top⟩
+    refine MemLp.of_bound (by fun_prop : Measurable _).aestronglyMeasurable 1
+      (Eventually.of_forall fun x => ?_)
+    rcases eq_or_ne x 0 with rfl | hx
+    · simp
+    · simp [norm_smul, inv_mul_cancel₀ (norm_ne_zero_iff.2 hx)]
+  · have hd_r : -(Module.finrank ℝ E : ℝ) < -1 := by
+      have : (2 : ℝ) ≤ Module.finrank ℝ E := Nat.cast_le.2 hd
+      linarith
+    have hDmeas : AEStronglyMeasurable D (μ.restrict K) :=
+      (locallyIntegrable_rpow_smul_id_add_smulRight (μ := μ) hd_r).aestronglyMeasurable.restrict
+    refine ((hK.isBounded.memLp_norm_inv_restrict (mu := μ) hq).const_mul
+      (1 + |(-1 : ℝ)|)).of_le hDmeas (Eventually.of_forall fun x => ?_)
+    rw [Real.norm_of_nonneg (by positivity), ← Real.rpow_neg_one]
+    exact norm_rpow_smul_id_add_smulRight_le (-1) x
 
 /-- On a real inner product space `E` of dimension at least `2`, the unit radial field
 `x ↦ ‖x‖⁻¹ • x` does not belong to `MemWkpLoc q S 1 μ` when `Module.finrank ℝ E ≤ q` and
@@ -736,10 +798,32 @@ theorem not_memWkpLoc_one_norm_inv_smul (hd : 1 < Module.finrank ℝ E)
     (hq : Module.finrank ℝ E ≤ q) (h0 : (0 : E) ∈ interior S) :
     ¬ MemWkpLoc q S 1 (fun x : E => ‖x‖⁻¹ • x) μ := by
   intro h
-  have hd2 : 2 ≤ Module.finrank ℝ E := hd
-  have h1 : MemW1pLoc q (Opens.interior S) (fun x : E => ‖x‖⁻¹ • x) μ :=
-    memWkpLoc_one_iff_memW1pLoc.1 (h.mono interior_subset)
-  exact not_lt.2 hq ((memW1pLoc_norm_inv_smul_iff hd2 h0).1 h1)
+  have : Nontrivial E := Module.nontrivial_of_finrank_pos (zero_lt_one.trans hd)
+  let D : E → E →L[ℝ] E := fun x => ‖x‖ ^ (-1 : ℝ) • ContinuousLinearMap.id ℝ E +
+    ((-1 * ‖x‖ ^ ((-1 : ℝ) - 2)) • innerSL ℝ x).smulRight x
+  have hweak : HasWeakFDerivOn μ (Opens.interior S) (fun x : E => ‖x‖⁻¹ • x) D := by
+    have hp : -max 1 (Module.finrank ℝ E : ℝ) < -1 := by
+      have : (1 : ℝ) < Module.finrank ℝ E := by exact_mod_cast hd
+      linarith [le_max_right (1 : ℝ) (Module.finrank ℝ E)]
+    convert hasWeakFDerivOn_norm_rpow_smul_self (μ := μ) hp (Opens.interior S) using 1
+    funext x
+    rw [Real.rpow_neg_one]
+  have hDLp : MemLpLoc q (Opens.interior S) D μ :=
+    (h.mono interior_subset).memLpLoc_of_hasWeakFDerivOn (by simpa using hweak)
+  have htr : (fun x => traceCLM ℝ E (D x)) =
+      fun x : E => ((Module.finrank ℝ E : ℝ) - 1) * ‖x‖⁻¹ := by
+    funext x
+    rw [traceCLM_apply, trace_rpow_smul_id_add_smulRight, Real.rpow_neg_one, ← sub_eq_add_neg]
+  have hscLp : MemLpLoc q (Opens.interior S)
+      (fun x : E => ((Module.finrank ℝ E : ℝ) - 1) * ‖x‖⁻¹) μ :=
+    htr ▸ hDLp.clm_comp (traceCLM ℝ E)
+  have hc_ne : ((Module.finrank ℝ E : ℝ) - 1) ≠ 0 := by
+    have : (2 : ℝ) ≤ Module.finrank ℝ E := Nat.cast_le.2 hd
+    linarith
+  have hinvLp : MemLpLoc q (Opens.interior S) (fun x : E => ‖x‖⁻¹) μ := by
+    simpa [Pi.smul_def, smul_eq_mul, inv_mul_cancel_left₀ hc_ne] using
+      hscLp.const_smul ((Module.finrank ℝ E : ℝ) - 1)⁻¹
+  exact not_lt.2 hq ((memLpLoc_norm_inv_iff_lt_finrank (isOpen_interior.mem_nhds h0)).1 hinvLp)
 
 /-- On a real inner product space `E` of dimension at least `2`, the unit radial field
 `x ↦ ‖x‖⁻¹ • x` belongs to `MemWkpLoc q S 1 μ` on any set whose interior contains `0` exactly when

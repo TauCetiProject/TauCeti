@@ -16,9 +16,10 @@ A map from a finite-dimensional real normed space `E` into a finite-dimensional 
 `F` which is locally Lipschitz on an open set `Ω` is in the local class `W^{1,p}` there, for every
 exponent and every additive Haar measure (`LocallyLipschitzOn.memWkpLoc_one`). By Rademacher's
 theorem its Fréchet derivative is a weak derivative, and that derivative is bounded near each point
-by a local Lipschitz constant. A globally Lipschitz map is therefore in `W^{1,p}` on every set
-(`LipschitzWith.memWkpLoc_one`), and a differentiable map whose derivative is locally Lipschitz is
-in `W^{2,p}` (`DifferentiableOn.memWkpLoc_two_of_locallyLipschitzOn_fderiv`): it is `C^{1,1}`, hence
+by a local Lipschitz constant. A map Lipschitz on `Ω` (`LipschitzOnWith.memWkpLoc_one`) or
+globally Lipschitz (`LipschitzWith.memWkpLoc_one`) is therefore in `W^{1,p}`, and a differentiable
+map whose derivative is locally Lipschitz is in `W^{2,p}`
+(`DifferentiableOn.memWkpLoc_two_of_locallyLipschitzOn_fderiv`): it is `C^{1,1}`, hence
 `W^{2,∞}`.
 
 ## References
@@ -53,6 +54,13 @@ theorem _root_.LocallyLipschitzOn.memWkpLoc_one [FiniteDimensional ℝ F] {Ω : 
   obtain ⟨K, t, ht, hK⟩ := hu hz
   rw [nhdsWithin_eq_nhds.2 (Ω.isOpen.mem_nhds hz)] at ht
   exact ⟨K, (eventually_mem_nhds_iff.2 ht).mono fun _ hw => norm_fderiv_le_of_lipschitzOn ℝ hw hK⟩
+
+/-- A map from a finite-dimensional real normed space into a finite-dimensional real normed space
+which is Lipschitz on an open set `Ω` belongs to `MemWkpLoc p Ω 1` for every exponent and every
+additive Haar measure. -/
+theorem _root_.LipschitzOnWith.memWkpLoc_one [FiniteDimensional ℝ F] {Ω : Opens E}
+    {K : NNReal} {u : E → F} (hu : LipschitzOnWith K u Ω) : MemWkpLoc p Ω 1 u μ :=
+  LocallyLipschitzOn.memWkpLoc_one fun _ _ => ⟨K, Ω, self_mem_nhdsWithin, hu⟩
 
 /-- A globally Lipschitz map from a finite-dimensional real normed space into a finite-dimensional
 real normed space is in the local class `W^{1,p}` on every set, for every exponent: its Fréchet
