@@ -7,65 +7,81 @@ module
 
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 
 /-!
-# Pointwise products of square-integrable functions on a product measure
+# Pointwise products of `Lᵖ` functions on a product measure
 
-The product `(x, y) ↦ f x * g y` of two square-integrable functions with values in a nonunital
-normed ring is square-integrable for the product measure. Neither measure needs to be s-finite.
+For every exponent `p`, the product `(x, y) ↦ f x * g y` of two `Lᵖ` functions with values in a
+nonunital seminormed ring is `Lᵖ` for the product measure. Neither measure needs to be s-finite.
 `MeasureTheory.eLpNorm_mul_prod_le` bounds the seminorm for a.e.-strongly-measurable functions,
 and `MeasureTheory.MemLp.mul_prod` gives membership. `MeasureTheory.Lp.prodMul` packages the
 product as an `Lp` vector with its almost-everywhere representative and additive and scalar laws.
-The norm is at most the product of the factor norms. Over a nontrivially normed field,
+The norm is at most the product of the factor norms. For `1 ≤ p` and a normed algebra over a
+nontrivially normed field whose scalars commute and associate with the multiplication,
 `MeasureTheory.Lp.prodMulL` bundles this construction as a bounded bilinear map of norm at most one.
 
-For s-finite measures, `MeasureTheory.Lp.integrable_mul_comp_swap` shows that
-`(x, y) ↦ K₁ (x, y) * K₂ (y, x)` is integrable for `K₁ ∈ L²(μ ⊗ ν)` and `K₂ ∈ L²(ν ⊗ μ)`.
+For s-finite measures and Hölder exponents `p` and `q` with `1 / p + 1 / q = 1`,
+`MeasureTheory.Lp.integrable_mul_comp_swap` shows that `(x, y) ↦ K₁ (x, y) * K₂ (y, x)` is
+integrable for `K₁ ∈ Lᵖ(μ ⊗ ν)` and `K₂ ∈ L^q(ν ⊗ μ)`.
 
-The norm need only be submultiplicative. A normed ring supplies its own left scalar action, and
-homogeneity in the second argument with respect to that action requires commutativity.
+The norm need only be submultiplicative. Scalars acting on the left factor must associate with the
+multiplication, and scalars acting on the right factor must commute with it.
 -/
 
 public section
 
 open MeasureTheory
+open scoped ENNReal
 
-variable {𝕜 α β : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β}
-  {μ : Measure α} {ν : Measure β}
+variable {A α β : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β}
+  {μ : Measure α} {ν : Measure β} {p : ℝ≥0∞}
 
 namespace MeasureTheory
 
-variable [NonUnitalNormedRing 𝕜]
+variable [NonUnitalSeminormedRing A]
 
-/-- The `L²` seminorm of a product on a product measure is at most the product of the factor
-seminorms, without finiteness assumptions on either measure. -/
-theorem eLpNorm_mul_prod_le {f : α → 𝕜} {g : β → 𝕜}
+/-- The `Lᵖ` seminorm of a product on a product measure is at most the product of the factor
+seminorms, for every exponent and without finiteness assumptions on either measure. -/
+theorem eLpNorm_mul_prod_le {f : α → A} {g : β → A}
     (hf : AEStronglyMeasurable f μ) (hg : AEStronglyMeasurable g ν) :
-    eLpNorm (fun p : α × β => f p.1 * g p.2) 2 (μ.prod ν) ≤
-      eLpNorm f 2 μ * eLpNorm g 2 ν := by
-  have hmeas : AEStronglyMeasurable (fun p : α × β => f p.1 * g p.2) (μ.prod ν) :=
+    eLpNorm (fun z : α × β => f z.1 * g z.2) p (μ.prod ν) ≤
+      eLpNorm f p μ * eLpNorm g p ν := by
+  have hmeas : AEStronglyMeasurable (fun z : α × β => f z.1 * g z.2) (μ.prod ν) :=
     hf.comp_fst.mul hg.comp_snd
-  rw [← ENNReal.pow_le_pow_left_iff two_ne_zero, mul_pow,
-    TauCeti.eLpNorm_two_sq_eq_lintegral hmeas, TauCeti.eLpNorm_two_sq_eq_lintegral hf,
-    TauCeti.eLpNorm_two_sq_eq_lintegral hg]
+  have hmul (z : α × β) : ‖f z.1 * g z.2‖ₑ ≤ ‖f z.1‖ₑ * ‖g z.2‖ₑ := by
+    simpa only [eNorm_eq_nnNorm, ← ENNReal.coe_mul, ENNReal.coe_le_coe]
+      using nnNorm_mul_le (f z.1) (g z.2)
+  rcases eq_or_ne p 0 with rfl | hp0
+  · simp [eLpNorm_exponent_zero hmeas]
+  rcases eq_or_ne p ∞ with rfl | hptop
+  · rw [eLpNorm_exponent_top hmeas, eLpNorm_exponent_top hf, eLpNorm_exponent_top hg]
+    refine eLpNormEssSup_le_of_ae_eNorm_bound ?_
+    filter_upwards [Measure.quasiMeasurePreserving_fst.tendsto_ae.eventually
+        (ae_le_eLpNormEssSup (f := f)),
+      Measure.quasiMeasurePreserving_snd.tendsto_ae.eventually
+        (ae_le_eLpNormEssSup (f := g))] with z hz₁ hz₂
+    exact (hmul z).trans (mul_le_mul' hz₁ hz₂)
+  have hr : 0 ≤ p.toReal := ENNReal.toReal_nonneg
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hptop hmeas,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hptop hf,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hptop hg,
+    ← ENNReal.mul_rpow_of_nonneg _ _ (by positivity)]
+  gcongr
   calc
-    ∫⁻ p : α × β, ‖f p.1 * g p.2‖ₑ ^ 2 ∂(μ.prod ν)
-        ≤ ∫⁻ p : α × β, ‖f p.1‖ₑ ^ 2 * ‖g p.2‖ₑ ^ 2 ∂(μ.prod ν) := by
-      refine lintegral_mono fun p => ?_
-      have hmul : ‖f p.1 * g p.2‖ₑ ≤ ‖f p.1‖ₑ * ‖g p.2‖ₑ := by
-        simpa only [eNorm_eq_nnNorm, ← ENNReal.coe_mul, ENNReal.coe_le_coe]
-          using nnNorm_mul_le (f p.1) (g p.2)
-      simpa only [mul_pow] using pow_le_pow_left' hmul 2
-    _ ≤ ∫⁻ x, ∫⁻ y, ‖f x‖ₑ ^ 2 * ‖g y‖ₑ ^ 2 ∂ν ∂μ := lintegral_prod_le _
-    _ = (∫⁻ x, ‖f x‖ₑ ^ 2 ∂μ) * ∫⁻ y, ‖g y‖ₑ ^ 2 ∂ν :=
-      lintegral_lintegral_mul (hf.eNorm.pow_const 2) (hg.eNorm.pow_const 2)
+    ∫⁻ z : α × β, ‖f z.1 * g z.2‖ₑ ^ p.toReal ∂(μ.prod ν)
+        ≤ ∫⁻ z : α × β, ‖f z.1‖ₑ ^ p.toReal * ‖g z.2‖ₑ ^ p.toReal ∂(μ.prod ν) := by
+      refine lintegral_mono fun z => ?_
+      rw [← ENNReal.mul_rpow_of_nonneg _ _ hr]
+      exact ENNReal.rpow_le_rpow (hmul z) hr
+    _ ≤ ∫⁻ x, ∫⁻ y, ‖f x‖ₑ ^ p.toReal * ‖g y‖ₑ ^ p.toReal ∂ν ∂μ := lintegral_prod_le _
+    _ = (∫⁻ x, ‖f x‖ₑ ^ p.toReal ∂μ) * ∫⁻ y, ‖g y‖ₑ ^ p.toReal ∂ν :=
+      lintegral_lintegral_mul (hf.eNorm.pow_const _) (hg.eNorm.pow_const _)
 
-/-- The pointwise product `(x, y) ↦ f x * g y` of an `L²(μ)` and an `L²(ν)` function is `L²` for the
-product measure `μ ⊗ ν`. -/
-theorem MemLp.mul_prod {f : α → 𝕜} {g : β → 𝕜}
-    (hf : MemLp f 2 μ) (hg : MemLp g 2 ν) :
-    MemLp (fun p : α × β => f p.1 * g p.2) 2 (μ.prod ν) := by
+/-- The pointwise product `(x, y) ↦ f x * g y` of an `Lᵖ(μ)` and an `Lᵖ(ν)` function is `Lᵖ` for
+the product measure `μ ⊗ ν`. -/
+theorem MemLp.mul_prod {f : α → A} {g : β → A}
+    (hf : MemLp f p μ) (hg : MemLp g p ν) :
+    MemLp (fun z : α × β => f z.1 * g z.2) p (μ.prod ν) := by
   rw [memLp_iff]
   exact (eLpNorm_mul_prod_le hf.aestronglyMeasurable hg.aestronglyMeasurable).trans_lt
     (ENNReal.mul_lt_top hf.eLpNorm_lt_top hg.eLpNorm_lt_top)
@@ -76,22 +92,22 @@ namespace MeasureTheory.Lp
 
 section NonUnitalNormedRing
 
-variable [NonUnitalNormedRing 𝕜]
+variable [NonUnitalNormedRing A]
 
-/-- The pointwise product `(x, y) ↦ F x * G y` of `F : L²(μ)` and `G : L²(ν)`, as a vector of
-`L²(μ ⊗ ν)`. -/
-noncomputable def prodMul (F : Lp 𝕜 2 μ) (G : Lp 𝕜 2 ν) :
-    Lp 𝕜 2 (μ.prod ν) :=
+/-- The pointwise product `(x, y) ↦ F x * G y` of `F : Lᵖ(μ)` and `G : Lᵖ(ν)`, as a vector of
+`Lᵖ(μ ⊗ ν)`. -/
+noncomputable def prodMul (F : Lp A p μ) (G : Lp A p ν) :
+    Lp A p (μ.prod ν) :=
   ((Lp.memLp F).mul_prod (Lp.memLp G)).toLp _
 
 /-- The `Lp` representative of `prodMul F G` is the pointwise product of the representatives. -/
-theorem coeFn_prodMul (F : Lp 𝕜 2 μ) (G : Lp 𝕜 2 ν) :
-    ⇑(prodMul F G) =ᵐ[μ.prod ν] fun p : α × β => F p.1 * G p.2 :=
+theorem coeFn_prodMul (F : Lp A p μ) (G : Lp A p ν) :
+    ⇑(prodMul F G) =ᵐ[μ.prod ν] fun z : α × β => F z.1 * G z.2 :=
   MemLp.coeFn_toLp _
 
-/-- The tensor norm is at most the product of the factor norms, without finiteness assumptions
-on either measure. -/
-theorem norm_prodMul_le (F : Lp 𝕜 2 μ) (G : Lp 𝕜 2 ν) : ‖prodMul F G‖ ≤ ‖F‖ * ‖G‖ := by
+/-- The tensor norm is at most the product of the factor norms, for every exponent and without
+finiteness assumptions on either measure. -/
+theorem norm_prodMul_le (F : Lp A p μ) (G : Lp A p ν) : ‖prodMul F G‖ ≤ ‖F‖ * ‖G‖ := by
   rw [Lp.norm_def, eLpNorm_congr_ae (coeFn_prodMul F G)]
   have h := ENNReal.toReal_mono (by finiteness)
     (eLpNorm_mul_prod_le (Lp.aestronglyMeasurable F) (Lp.aestronglyMeasurable G))
@@ -99,7 +115,7 @@ theorem norm_prodMul_le (F : Lp 𝕜 2 μ) (G : Lp 𝕜 2 ν) : ‖prodMul F G�
 
 /-- The tensor is additive in its first argument. -/
 @[simp]
-theorem prodMul_add_left (F₁ F₂ : Lp 𝕜 2 μ) (G : Lp 𝕜 2 ν) :
+theorem prodMul_add_left (F₁ F₂ : Lp A p μ) (G : Lp A p ν) :
     prodMul (F₁ + F₂) G = prodMul F₁ G + prodMul F₂ G := by
   rw [Lp.ext_iff]
   filter_upwards [coeFn_prodMul (F₁ + F₂) G, coeFn_prodMul F₁ G, coeFn_prodMul F₂ G,
@@ -110,7 +126,7 @@ theorem prodMul_add_left (F₁ F₂ : Lp 𝕜 2 μ) (G : Lp 𝕜 2 ν) :
 
 /-- The tensor is additive in its second argument. -/
 @[simp]
-theorem prodMul_add_right (F : Lp 𝕜 2 μ) (G₁ G₂ : Lp 𝕜 2 ν) :
+theorem prodMul_add_right (F : Lp A p μ) (G₁ G₂ : Lp A p ν) :
     prodMul F (G₁ + G₂) = prodMul F G₁ + prodMul F G₂ := by
   rw [Lp.ext_iff]
   filter_upwards [coeFn_prodMul F (G₁ + G₂), coeFn_prodMul F G₁, coeFn_prodMul F G₂,
@@ -121,80 +137,65 @@ theorem prodMul_add_right (F : Lp 𝕜 2 μ) (G₁ G₂ : Lp 𝕜 2 ν) :
 
 /-- The tensor vanishes when its first argument does. -/
 @[simp]
-theorem prodMul_zero_left (G : Lp 𝕜 2 ν) :
-    prodMul (0 : Lp 𝕜 2 μ) G = 0 := by
+theorem prodMul_zero_left (G : Lp A p ν) :
+    prodMul (0 : Lp A p μ) G = 0 := by
   rw [Lp.ext_iff]
-  filter_upwards [coeFn_prodMul (0 : Lp 𝕜 2 μ) G, Lp.coeFn_zero 𝕜 2 (μ.prod ν),
+  filter_upwards [coeFn_prodMul (0 : Lp A p μ) G, Lp.coeFn_zero A p (μ.prod ν),
     (Measure.quasiMeasurePreserving_fst (β := β) (ν := ν)).tendsto_ae.eventually
-      (Lp.coeFn_zero 𝕜 2 μ)] with q h hz hf
+      (Lp.coeFn_zero A p μ)] with q h hz hf
   simp only [h, hz, hf, Pi.zero_apply, zero_mul]
 
 /-- The tensor vanishes when its second argument does. -/
 @[simp]
-theorem prodMul_zero_right (F : Lp 𝕜 2 μ) :
-    prodMul F (0 : Lp 𝕜 2 ν) = 0 := by
+theorem prodMul_zero_right (F : Lp A p μ) :
+    prodMul F (0 : Lp A p ν) = 0 := by
   rw [Lp.ext_iff]
-  filter_upwards [coeFn_prodMul F (0 : Lp 𝕜 2 ν), Lp.coeFn_zero 𝕜 2 (μ.prod ν),
+  filter_upwards [coeFn_prodMul F (0 : Lp A p ν), Lp.coeFn_zero A p (μ.prod ν),
     (Measure.quasiMeasurePreserving_snd (α := α) (μ := μ)).tendsto_ae.eventually
-      (Lp.coeFn_zero 𝕜 2 ν)] with q h hz hg
+      (Lp.coeFn_zero A p ν)] with q h hz hg
   simp only [h, hz, hg, Pi.zero_apply, mul_zero]
 
-end NonUnitalNormedRing
+section SMul
 
-section NormedRing
+variable {R : Type*} [NormedRing R] [Module R A] [IsBoundedSMul R A]
 
-variable [NormedRing 𝕜]
-
-/-- The tensor is homogeneous in its first argument. -/
+/-- The tensor is homogeneous in its first argument, for scalars that associate with the
+multiplication. -/
 @[simp]
-theorem prodMul_smul_left (c : 𝕜) (F : Lp 𝕜 2 μ) (G : Lp 𝕜 2 ν) :
+theorem prodMul_smul_left [IsScalarTower R A A] (c : R) (F : Lp A p μ) (G : Lp A p ν) :
     prodMul (c • F) G = c • prodMul F G := by
   rw [Lp.ext_iff]
   filter_upwards [coeFn_prodMul (c • F) G, coeFn_prodMul F G,
     Lp.coeFn_smul c (prodMul F G),
     (Measure.quasiMeasurePreserving_fst (β := β) (ν := ν)).tendsto_ae.eventually
       (Lp.coeFn_smul c F)] with q h h1 hsmul hf
-  simp [h, hsmul, h1, hf, mul_assoc]
+  simp [h, hsmul, h1, hf, smul_mul_assoc]
 
-end NormedRing
-
-section Swap
-
-variable [NormedRing 𝕜] [SFinite μ] [SFinite ν]
-
-/-- For `K₁ ∈ L²(μ ⊗ ν)` and `K₂ ∈ L²(ν ⊗ μ)`, the function `(x, y) ↦ K₁ (x, y) * K₂ (y, x)` is
-integrable on `μ ⊗ ν`. -/
-theorem integrable_mul_comp_swap (K₁ : Lp 𝕜 2 (μ.prod ν)) (K₂ : Lp 𝕜 2 (ν.prod μ)) :
-    Integrable (fun p ↦ K₁ p * K₂ p.swap) (μ.prod ν) :=
-  (Lp.memLp K₁).integrable_mul
-    ((Lp.memLp K₂).comp_measurePreserving Measure.measurePreserving_swap)
-
-end Swap
-
-section NormedCommRing
-
-variable [NormedCommRing 𝕜]
-
-/-- The tensor is homogeneous in its second argument. -/
+/-- The tensor is homogeneous in its second argument, for scalars that commute with the
+multiplication. -/
 @[simp]
-theorem prodMul_smul_right (c : 𝕜) (F : Lp 𝕜 2 μ) (G : Lp 𝕜 2 ν) :
+theorem prodMul_smul_right [SMulCommClass R A A] (c : R) (F : Lp A p μ) (G : Lp A p ν) :
     prodMul F (c • G) = c • prodMul F G := by
   rw [Lp.ext_iff]
   filter_upwards [coeFn_prodMul F (c • G), coeFn_prodMul F G,
     Lp.coeFn_smul c (prodMul F G),
     (Measure.quasiMeasurePreserving_snd (α := α) (μ := μ)).tendsto_ae.eventually
       (Lp.coeFn_smul c G)] with q h h1 hsmul hg
-  simp [h, hsmul, h1, hg, mul_left_comm]
+  simp [h, hsmul, h1, hg, mul_smul_comm]
 
-end NormedCommRing
+end SMul
 
-variable [NontriviallyNormedField 𝕜]
+section Bilinear
 
-/-- **The tensor as a bounded bilinear map.** `prodMulL F G = prodMul F G`, packaged so that
-either operand can be fixed: `prodMulL F` fixes the left factor, `prodMulL.flip G` the right.
-Its operator norm is at most `1`; neither measure needs to be s-finite. -/
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 A] [IsScalarTower 𝕜 A A]
+  [SMulCommClass 𝕜 A A] [Fact (1 ≤ p)]
+
+variable (𝕜) in
+/-- **The tensor as a bounded bilinear map.** `prodMulL 𝕜 F G = prodMul F G`, packaged so that
+either operand can be fixed: `prodMulL 𝕜 F` fixes the left factor, `(prodMulL 𝕜).flip G` the
+right. Its operator norm is at most `1`; neither measure needs to be s-finite. -/
 noncomputable def prodMulL :
-    Lp 𝕜 2 μ →L[𝕜] Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 (μ.prod ν) :=
+    Lp A p μ →L[𝕜] Lp A p ν →L[𝕜] Lp A p (μ.prod ν) :=
   LinearMap.mkContinuous₂
     (LinearMap.mk₂ 𝕜 prodMul
       (fun F₁ F₂ G => prodMul_add_left F₁ F₂ G)
@@ -205,12 +206,30 @@ noncomputable def prodMulL :
 
 /-- Applying the bilinear tensor map gives the pointwise-product vector. -/
 @[simp]
-theorem prodMulL_apply (F : Lp 𝕜 2 μ) (G : Lp 𝕜 2 ν) :
-    prodMulL F G = prodMul F G :=
+theorem prodMulL_apply (F : Lp A p μ) (G : Lp A p ν) :
+    prodMulL 𝕜 F G = prodMul F G :=
   LinearMap.mkContinuous₂_apply _ _ _ _
 
 /-- The bilinear tensor map has operator norm at most one. -/
-theorem norm_prodMulL_le : ‖prodMulL (𝕜 := 𝕜) (μ := μ) (ν := ν)‖ ≤ 1 :=
+theorem norm_prodMulL_le : ‖prodMulL 𝕜 (A := A) (p := p) (μ := μ) (ν := ν)‖ ≤ 1 :=
   LinearMap.mkContinuous₂_norm_le _ zero_le_one _
+
+end Bilinear
+
+section Swap
+
+variable [SFinite μ] [SFinite ν] {q : ℝ≥0∞} [p.HolderTriple q 1]
+
+/-- For Hölder exponents `p` and `q` with `1 / p + 1 / q = 1`, `K₁ ∈ Lᵖ(μ ⊗ ν)` and
+`K₂ ∈ L^q(ν ⊗ μ)`, the function `(x, y) ↦ K₁ (x, y) * K₂ (y, x)` is integrable on `μ ⊗ ν`. -/
+theorem integrable_mul_comp_swap (K₁ : Lp A p (μ.prod ν)) (K₂ : Lp A q (ν.prod μ)) :
+    Integrable (fun z ↦ K₁ z * K₂ z.swap) (μ.prod ν) :=
+  memLp_one_iff_integrable.1 <| (Lp.memLp K₁).of_bilin (· * ·) 1
+    ((Lp.memLp K₂).comp_measurePreserving Measure.measurePreserving_swap) continuous_mul
+    (.of_forall fun z => by simpa only [one_mul] using nnNorm_mul_le _ _)
+
+end Swap
+
+end NonUnitalNormedRing
 
 end MeasureTheory.Lp

@@ -131,12 +131,12 @@ theorem inner_prodMul_eq_zero_of_forall_basis {ι₁ ι₂ : Type*}
     {h : Lp 𝕜 2 (μ.prod ν)} (hz : ∀ i j, inner 𝕜 h (prodMul (b₁ i) (b₂ j)) = 0)
     (F : Lp 𝕜 2 μ) (G : Lp 𝕜 2 ν) : inner 𝕜 h (prodMul F G) = 0 := by
   -- With a left basis vector fixed, the induced functional vanishes on the dense span of b₂.
-  have step (i : ι₁) : (innerSL 𝕜 h).comp (prodMulL (b₁ i)) = 0 := by
+  have step (i : ι₁) : (innerSL 𝕜 h).comp (prodMulL 𝕜 (b₁ i)) = 0 := by
     apply ContinuousLinearMap.ext_on (Submodule.dense_iff_topologicalClosure_eq_top.2 b₂.dense_span)
     rintro _ ⟨j, rfl⟩
     simpa using hz i j
   -- For any right vector, the left functional then vanishes on the dense span of b₁.
-  have hzero : (innerSL 𝕜 h).comp (prodMulL.flip G) = 0 := by
+  have hzero : (innerSL 𝕜 h).comp ((prodMulL 𝕜).flip G) = 0 := by
     apply ContinuousLinearMap.ext_on (Submodule.dense_iff_topologicalClosure_eq_top.2 b₁.dense_span)
     rintro _ ⟨i, rfl⟩
     simpa using DFunLike.congr_fun (step i) G
