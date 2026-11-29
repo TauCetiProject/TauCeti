@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Distribution.WaveFrontSet.NormalTopology.SmoothMa
 public import TauCeti.Analysis.Distribution.WaveFrontSet.NormalTopology.TensorProduct
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Product.Cone
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Pullback.Product
+import TauCeti.Topology.Sets.Opens.Prod
 
 /-!
 # Continuity of the product of distributions in the normal topology

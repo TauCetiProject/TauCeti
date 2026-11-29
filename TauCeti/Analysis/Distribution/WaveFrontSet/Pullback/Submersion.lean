@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Pullback.Comp
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Pullback.Product
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Submersion
+public import TauCeti.Topology.Sets.Opens.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 

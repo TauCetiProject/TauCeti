@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Distribution.WaveFrontSet.Pullback.SmoothMap
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Product
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Product.Cone
 public import TauCeti.Analysis.Distribution.WaveFrontSet.TensorProduct
-public import TauCeti.Topology.Sets.Opens.Prod
 import TauCeti.Analysis.Distribution.TestFunction.Prod
 import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 import TauCeti.Analysis.Distribution.WaveFrontSet.Sobolev.Tempered
