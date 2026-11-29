@@ -33,7 +33,7 @@ namespace TauCeti
 variable {E H M F G N : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [T2Space M] [MeasurableSpace M] [BorelSpace M]
+  [T2Space M] [MeasurableSpace M] [OpensMeasurableSpace M]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace G]
   {J : ModelWithCorners ℝ F G} [TopologicalSpace N] [ChartedSpace G N]
   {f : M → N} {m n : ℕ∞ω} [ENat.LEInfty m] [IsManifold J (m + 1) N]
