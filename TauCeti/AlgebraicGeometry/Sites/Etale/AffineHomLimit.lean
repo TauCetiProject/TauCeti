@@ -10,7 +10,6 @@ public import TauCeti.CategoryTheory.Comma.Over.Pullback
 public import TauCeti.CategoryTheory.Sites.Descent.StageHom
 
 import TauCeti.AlgebraicGeometry.Limits.Finite.Presentation
-import TauCeti.CategoryTheory.Sites.Descent.StrongTrans
 
 /-!
 # Continuity of affine étale morphisms
@@ -30,108 +29,13 @@ public section
 
 open CategoryTheory CategoryTheory.Limits CategoryTheory.Bicategory Opposite
 open CategoryTheory.Pseudofunctor.LocallyDiscreteOpToCat
-open TauCeti.AlgebraicGeometry.Scheme
-
-namespace AlgebraicGeometry.Scheme
-
-universe u
-
-instance (S : Scheme.{u}) : EssentiallySmall.{u} S.AffineEtaleSource :=
-  (essentiallySmall_congr S.affineEtaleSourceSpec.asEquivalence).mp inferInstance
-
-end AlgebraicGeometry.Scheme
-
-namespace AlgebraicGeometry.Scheme.Hom
-
-universe u
-
-variable {X Y Z : Scheme.{u}} (a : X ⟶ Y) (b : Y ⟶ Z) (d : X ⟶ Z) (h : a ≫ b = d)
-
-/-- The étale composition comparison is the slice pullback comparison after forgetting. -/
-private theorem smallEtaleBaseChangeComp_forget_app (U : Z.Etale) :
-    (Etale.forget X).mapIso ((a.smallEtaleBaseChangeComp b d h.symm).app U) =
-      ((Over.pullbackCompIsoOfEq h).symm.app ((Etale.forget Z).obj U)) := by
-  apply Iso.ext
-  apply Over.OverMorphism.ext
-  apply pullback.hom_ext
-  · apply pullback.hom_ext
-    · exact (a.smallEtaleBaseChangeComp_hom_app_left_fst_fst b d h.symm U).trans
-        (Over.pullbackCompIsoOfEq_inv_app_left_fst_fst h ((Etale.forget Z).obj U)).symm
-    · exact (a.smallEtaleBaseChangeComp_hom_app_left_fst_snd b d h.symm U).trans (by
-        erw [Category.assoc, pullback.condition, ← Category.assoc,
-          Over.pullbackCompIsoOfEq_inv_app_left_snd h ((Etale.forget Z).obj U)]
-        rfl)
-  · exact (a.smallEtaleBaseChangeComp_hom_app_left_snd b d h.symm U).trans
-      (Over.pullbackCompIsoOfEq_inv_app_left_snd h ((Etale.forget Z).obj U)).symm
-
-private lemma smallEtalePseudofunctor_mapComp'_eq :
-    smallEtalePseudofunctor.mapComp' b.op.toLoc a.op.toLoc d.op.toLoc
-      (by subst d; rfl) = Cat.Hom.isoMk (a.smallEtaleBaseChangeComp b d h.symm) := by
-  subst d
-  erw [Pseudofunctor.mapComp'_eq_mapComp]
-  rfl
-
-/-- Forgetting the étale property turns coherent pullback of maps into the comparison
-used for pullbacks in the scheme over-category. -/
-theorem smallEtalePullHom_forget_eq {U V : Z.Etale}
-    (φ : b.smallEtaleBaseChange.obj U ⟶ b.smallEtaleBaseChange.obj V) :
-    (Etale.forget X).map (pullHom (F := smallEtalePseudofunctor) φ a d d h h) =
-      (Over.pullbackCompIsoOfEq h).inv.app ((Etale.forget Z).obj U) ≫
-        (Over.pullback a).map ((Etale.forget Y).map φ) ≫
-        (Over.pullbackCompIsoOfEq h).hom.app ((Etale.forget Z).obj V) := by
-  unfold pullHom
-  erw [smallEtalePseudofunctor_mapComp'_eq a b d h,
-    Functor.map_comp, Functor.map_comp]
-  exact congrArg₂ (· ≫ ·)
-    (congrArg Iso.hom (smallEtaleBaseChangeComp_forget_app a b d h U))
-    (congrArg (_ ≫ ·) (congrArg Iso.inv (smallEtaleBaseChangeComp_forget_app a b d h V)))
-
-end AlgebraicGeometry.Scheme.Hom
+open TauCeti.AlgebraicGeometry.Scheme AlgebraicGeometry.AffineScheme
 
 namespace TauCeti.AlgebraicGeometry.Scheme
 
 open _root_.AlgebraicGeometry
 
 universe u
-
-/-- The inclusion of affine-source étale objects in the scheme over-category. -/
-abbrev affineEtaleForgetOver (X : AffineScheme.{u}) :
-    X.obj.AffineEtaleSource ⥤ Over X.obj :=
-  X.obj.affineEtaleSource.ι ⋙ _root_.AlgebraicGeometry.Scheme.Etale.forget X.obj
-
-private theorem affineEtaleInclusion_mapPullHom {X Z : AffineScheme.{u}} (g : X ⟶ Z)
-    {U V : Z.obj.AffineEtaleSource}
-    (φ : (affineEtalePseudofunctor.map g.op.toLoc).toFunctor.obj U ⟶
-      (affineEtalePseudofunctor.map g.op.toLoc).toFunctor.obj V) :
-    affineEtalePseudofunctorInclusion.mapPullHom φ = φ.hom := by
-  erw [Pseudofunctor.StrongTrans.mapPullHom_def]
-  -- The full-subcategory inclusion has identity naturality comparisons.
-  change 𝟙 _ ≫ φ.hom ≫ 𝟙 _ = _
-  exact (Category.id_comp _).trans (Category.comp_id _)
-
-/-- The pullback of a morphism of affine étale objects, viewed in the scheme over-category. -/
-theorem affineEtalePullHom_forget_eq {X Y Z : AffineScheme.{u}} (a : X ⟶ Y) (b : Y ⟶ Z)
-    (d : X ⟶ Z) (h : a ≫ b = d) {U V : Z.obj.AffineEtaleSource}
-    (φ : (affineEtalePseudofunctor.map b.op.toLoc).toFunctor.obj U ⟶
-      (affineEtalePseudofunctor.map b.op.toLoc).toFunctor.obj V) :
-    (affineEtaleForgetOver X).map (pullHom (F := affineEtalePseudofunctor) φ a d d h h) =
-      (Over.pullbackCompIsoOfEq (show AffineScheme.forgetToScheme.map a ≫
-        AffineScheme.forgetToScheme.map b = AffineScheme.forgetToScheme.map d by
-          rw [← AffineScheme.forgetToScheme.map_comp, h])).inv.app
-            ((affineEtaleForgetOver Z).obj U) ≫
-        (Over.pullback (AffineScheme.forgetToScheme.map a)).map
-          ((affineEtaleForgetOver Y).map φ) ≫
-        (Over.pullbackCompIsoOfEq (show AffineScheme.forgetToScheme.map a ≫
-          AffineScheme.forgetToScheme.map b = AffineScheme.forgetToScheme.map d by
-            rw [← AffineScheme.forgetToScheme.map_comp, h])).hom.app
-              ((affineEtaleForgetOver Z).obj V) := by
-  have he := affineEtalePseudofunctorInclusion.mapPullHom_pullHom φ a d d h h
-  erw [affineEtaleInclusion_mapPullHom d, affineEtaleInclusion_mapPullHom b] at he
-  have hh := pullHom_toPseudofunctor_comp smallEtalePseudofunctor AffineScheme.forgetToScheme
-    φ.hom a d d h h
-  exact (congrArg ((_root_.AlgebraicGeometry.Scheme.Etale.forget X.obj).map)
-    (he.trans hh)).trans
-      (_root_.AlgebraicGeometry.Scheme.Hom.smallEtalePullHom_forget_eq _ _ _ _ φ.hom)
 
 section Limit
 
@@ -159,13 +63,6 @@ private theorem stageHomComparison_forget_eq (a : (Over i)ᵒᵖ)
   erw [Pseudofunctor.stageHomComparison_app_apply, affineEtalePullHom_forget_eq]
   rfl
 
-private theorem stageHomDiagram_map_apply {a b : (Over i)ᵒᵖ} (p : a ⟶ b)
-    (f : ((affineEtalePseudofunctor.stageHomDiagram D U).obj a).obj V) :
-    ((affineEtalePseudofunctor.stageHomDiagram D U).map p).app V f =
-      pullHom (F := affineEtalePseudofunctor) f (D.map p.unop.left)
-        (D.map b.unop.hom) (D.map b.unop.hom)
-        (Over.w ((Over.post D).map p.unop)) (Over.w ((Over.post D).map p.unop)) := rfl
-
 private theorem stageHomDiagram_map_forget_eq {a b : (Over i)ᵒᵖ} (p : a ⟶ b)
     (f : ((affineEtalePseudofunctor.stageHomDiagram D U).obj a).obj V) :
     let D₀ := schemeDiagram D
@@ -178,7 +75,8 @@ private theorem stageHomDiagram_map_forget_eq {a b : (Over i)ᵒᵖ} (p : a ⟶ 
           ((affineEtaleForgetOver (D.obj a.unop.left)).map f) ≫
         e.hom.app (stageOverObj D V) := by
   dsimp only
-  erw [stageHomDiagram_map_apply D U V p f, affineEtalePullHom_forget_eq]
+  erw [Pseudofunctor.stageHomDiagram_map_apply affineEtalePseudofunctor D U V p f,
+     affineEtalePullHom_forget_eq]
   rfl
 
 variable [IsCofiltered I] (hc : IsLimit c)

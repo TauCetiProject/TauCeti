@@ -41,6 +41,15 @@ abbrev stageHomDiagram :
 
 open LocallyDiscreteOpToCat
 
+/-- A transition in the stage Hom diagram pulls back the source morphism
+along the corresponding arrow in the over-category. -/
+theorem stageHomDiagram_map_apply (V : F.obj (.mk (op (D.obj i)))) {a b : (Over i)ᵒᵖ} (p : a ⟶ b)
+    (f : ((F.stageHomDiagram D U).obj a).obj V) :
+    ((F.stageHomDiagram D U).map p).app V f =
+      pullHom (F := F) f (D.map p.unop.left)
+        (D.map b.unop.hom) (D.map b.unop.hom)
+        (Over.w ((Over.post D).map p.unop)) (Over.w ((Over.post D).map p.unop)) := rfl
+
 /-- The Hom functor from the base change of `U` to the base changes of the other objects. -/
 abbrev coneHomWeight (c : Cone D) :
     (F.obj (.mk (op (D.obj i)))) ⥤ Type w :=
