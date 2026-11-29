@@ -70,13 +70,10 @@ theorem zero_apply (p : C × C) : (0 : CategoryAlgebra C) p = 0 := (rfl)
 theorem add_apply (a b : CategoryAlgebra C) (p : C × C) : (a + b) p = a p + b p := (rfl)
 
 open Classical in
-/-- The matrix with a single morphism in the indicated entry. -/
-noncomputable def single (p : C × C) (f : p.1 ⟶ p.2) : CategoryAlgebra C :=
+/-- The matrix with a single morphism in the indicated entry. Its body is exposed so that
+the additive API for `DFinsupp.single` also applies to these entries. -/
+@[expose] noncomputable def single (p : C × C) (f : p.1 ⟶ p.2) : CategoryAlgebra C :=
   DFinsupp.single p f
-
-open Classical in
-private noncomputable def singleAddHom (p : C × C) : (p.1 ⟶ p.2) →+ CategoryAlgebra C :=
-  DFinsupp.singleAddHom (fun p : C × C ↦ p.1 ⟶ p.2) p
 
 @[simp]
 theorem single_apply_same (p : C × C) (f : p.1 ⟶ p.2) : single p f p = f := by
@@ -94,42 +91,20 @@ theorem single_zero (p : C × C) : single p 0 = 0 := by
   classical
   exact DFinsupp.single_zero p
 
-theorem single_add (p : C × C) (f g : p.1 ⟶ p.2) :
-    single p (f + g) = single p f + single p g :=
-  map_add (singleAddHom p) f g
-
-/-- An additive map out of the category algebra is determined by its values on single entries. -/
-theorem addHom_ext {M : Type*} [AddZeroClass M] {f g : CategoryAlgebra C →+ M}
-    (h : ∀ p a, f (single p a) = g (single p a)) : f = g := by
-  classical
-  exact DFinsupp.addHom_ext h
-
-open Classical in
-/-- Extend additive maps on the entries to an additive map on their direct sum. -/
-noncomputable def liftAddHom {M : Type*} [AddCommMonoid M] (f : ∀ p : C × C, (p.1 ⟶ p.2) →+ M) :
-    CategoryAlgebra C →+ M :=
-  DFinsupp.sumAddHom f
-
-@[simp]
-theorem liftAddHom_single {M : Type*} [AddCommMonoid M]
-    (f : ∀ p : C × C, (p.1 ⟶ p.2) →+ M) (p : C × C) (a : p.1 ⟶ p.2) :
-    liftAddHom f (single p a) = f p a := by
-  classical
-  exact DFinsupp.sumAddHom_single f p a
-
 private noncomputable def mulEntry (p q : C × C) :
-    (p.1 ⟶ p.2) →+ (q.1 ⟶ q.2) →+ CategoryAlgebra C := by
+    (p.1 ⟶ p.2) →+ (q.1 ⟶ q.2) →+ (Π₀ r : C × C, r.1 ⟶ r.2) := by
   classical
   exact if h : p.2 = q.1 then
-    (AddMonoidHom.compr₂ compHom (singleAddHom (p.1, q.2))).comp
+    (AddMonoidHom.compr₂ compHom
+      (DFinsupp.singleAddHom (fun p : C × C ↦ p.1 ⟶ p.2) (p.1, q.2))).comp
       (rightComp _ (eqToHom h))
   else 0
 
-private noncomputable def mulHom : CategoryAlgebra C →+ CategoryAlgebra C →+ CategoryAlgebra C :=
-  liftAddHom fun p ↦
-    { toFun := fun f ↦ liftAddHom fun q ↦ mulEntry p q f
-      map_zero' := addHom_ext fun q g ↦ by simp
-      map_add' := fun f f' ↦ addHom_ext fun q g ↦ by simp }
+open Classical in
+private noncomputable def mulHom : (Π₀ p : C × C, p.1 ⟶ p.2) →+
+    (Π₀ q : C × C, q.1 ⟶ q.2) →+ (Π₀ r : C × C, r.1 ⟶ r.2) :=
+  DFinsupp.sumAddHom fun p ↦
+    DFinsupp.liftAddHom.toAddMonoidHom.comp (AddMonoidHom.pi (mulEntry p))
 
 @[no_expose]
 noncomputable instance : Mul (CategoryAlgebra C) :=
@@ -141,10 +116,10 @@ noncomputable instance : NonUnitalNonAssocRing (CategoryAlgebra C) where
   __ := (inferInstance : AddCommGroup (CategoryAlgebra C))
   __ := (inferInstance : Mul (CategoryAlgebra C))
   zero_mul a := by
-    rw [mul_def, map_zero, AddMonoidHom.zero_apply]
-  mul_zero a := by rw [mul_def, map_zero]
-  left_distrib a b c := by simp only [mul_def, map_add]
-  right_distrib a b c := by simp only [mul_def, map_add, AddMonoidHom.add_apply]
+    exact (DFunLike.congr_fun (map_zero (mulHom (C := C))) a).trans (AddMonoidHom.zero_apply a)
+  mul_zero a := by exact map_zero (mulHom a)
+  left_distrib a b c := by exact map_add (mulHom a) b c
+  right_distrib a b c := by exact DFunLike.congr_fun (map_add (mulHom (C := C)) a b) c
 
 open Classical in
 private theorem single_mul_single_eq (p q : C × C) (f : p.1 ⟶ p.2) (g : q.1 ⟶ q.2) :
@@ -152,13 +127,13 @@ private theorem single_mul_single_eq (p q : C × C) (f : p.1 ⟶ p.2) (g : q.1 �
       if h : p.2 = q.1 then single (p.1, q.2) (f ≫ eqToHom h ≫ g) else 0 := by
   calc
     _ = mulEntry p q f g := by
-      rw [mul_def, mulHom, liftAddHom_single]
-      exact liftAddHom_single _ _ _
+      rw [mul_def, mulHom, single, DFinsupp.sumAddHom_single (β := fun p : C × C ↦ p.1 ⟶ p.2)]
+      exact DFinsupp.liftAddHom_apply_single (fun q ↦ mulEntry p q f) q g
     _ = _ := by
       unfold mulEntry
       split_ifs
       · exact congrArg (single (p.1, q.2)) (Category.assoc _ _ _)
-      · exact AddMonoidHom.zero_apply _
+      · rfl
 
 /-- Single entries multiply by composing their morphisms at the common object. -/
 @[simp]
@@ -191,15 +166,15 @@ private theorem single_mul_assoc {X Y Z W U V : C} (f : X ⟶ Y) (g : Z ⟶ W) (
 noncomputable instance : NonUnitalRing (CategoryAlgebra C) where
   __ := (inferInstance : NonUnitalNonAssocRing (CategoryAlgebra C))
   mul_assoc := by
+    classical
     have heq : AddMonoidHom.mulLeft₃ (R := CategoryAlgebra C) = AddMonoidHom.mulRight₃ := by
-      apply addHom_ext
+      apply DFinsupp.addHom_ext (β := fun p : C × C ↦ p.1 ⟶ p.2)
       rintro ⟨X, Y⟩ f
-      apply addHom_ext
+      apply DFinsupp.addHom_ext (β := fun p : C × C ↦ p.1 ⟶ p.2)
       rintro ⟨Z, W⟩ g
-      apply addHom_ext
+      apply DFinsupp.addHom_ext (β := fun p : C × C ↦ p.1 ⟶ p.2)
       rintro ⟨U, V⟩ h
-      simpa only [AddMonoidHom.mulLeft₃_apply, AddMonoidHom.mulRight₃_apply] using
-        single_mul_assoc f g h
+      exact single_mul_assoc f g h
     exact (AddMonoidHom.mulLeft₃_eq_mulRight₃_iff_associative.mp heq).assoc
 
 section Linear
@@ -258,13 +233,15 @@ private theorem single_mul_identity (p : C × C) (f : p.1 ⟶ p.2) :
 noncomputable instance : One (CategoryAlgebra C) := ⟨identity⟩
 
 private theorem one_mul' (a : CategoryAlgebra C) : identity * a = a := by
+  classical
   have h : AddMonoidHom.mulLeft (identity : CategoryAlgebra C) = AddMonoidHom.id _ :=
-    addHom_ext identity_mul_single
+    DFinsupp.addHom_ext (β := fun p : C × C ↦ p.1 ⟶ p.2) identity_mul_single
   exact DFunLike.congr_fun h a
 
 private theorem mul_one' (a : CategoryAlgebra C) : a * identity = a := by
+  classical
   have h : AddMonoidHom.mulRight (identity : CategoryAlgebra C) = AddMonoidHom.id _ :=
-    addHom_ext single_mul_identity
+    DFinsupp.addHom_ext (β := fun p : C × C ↦ p.1 ⟶ p.2) single_mul_identity
   exact DFunLike.congr_fun h a
 
 noncomputable instance : Ring (CategoryAlgebra C) where
@@ -289,28 +266,30 @@ theorem one_eq_sum_single [Fintype C] :
   have h : Fintype.ofFinite C = (inferInstance : Fintype C) := Subsingleton.elim _ _
   exact congrArg (fun i : Fintype C ↦ @Finset.univ C i |>.sum (fun X ↦ single (X, X) (𝟙 X))) h
 
-private def evalAddHom (p : C × C) : CategoryAlgebra C →+ (p.1 ⟶ p.2) :=
-  DFinsupp.evalAddMonoidHom (β := fun q : C × C ↦ q.1 ⟶ q.2) p
-
-private theorem evalAddHom_apply (p : C × C) (a : CategoryAlgebra C) :
-    evalAddHom p a = a p := (rfl)
-
 @[simp]
 theorem one_apply_diag [Finite C] (X : C) : (1 : CategoryAlgebra C) (X, X) = 𝟙 X := by
   classical
   let := Fintype.ofFinite C
-  rw [one_eq_sum_single, ← evalAddHom_apply, map_sum, Finset.sum_eq_single X]
-  · exact single_apply_same _ _
-  · intro Y _ h
-    exact single_apply_of_ne (fun e ↦ h (congrArg Prod.fst e).symm) _
-  · simp
+  rw [one_eq_sum_single]
+  calc
+    _ = ∑ Y : C, single (Y, Y) (𝟙 Y) (X, X) :=
+      DFinsupp.finsetSum_apply (β := fun p : C × C ↦ p.1 ⟶ p.2) _ _ _
+    _ = _ := by
+      rw [Finset.sum_eq_single X]
+      · exact single_apply_same _ _
+      · intro Y _ h
+        exact single_apply_of_ne (fun e ↦ h (congrArg Prod.fst e).symm) _
+      · simp
 
 @[simp]
 theorem one_apply_of_ne [Finite C] {X Y : C} (h : X ≠ Y) : (1 : CategoryAlgebra C) (X, Y) = 0 := by
   let := Fintype.ofFinite C
-  rw [one_eq_sum_single, ← evalAddHom_apply, map_sum]
-  exact Finset.sum_eq_zero fun Z _ ↦ single_apply_of_ne
-    (fun e ↦ h ((congrArg Prod.fst e).trans (congrArg Prod.snd e).symm)) _
+  rw [one_eq_sum_single]
+  calc
+    _ = ∑ Z : C, single (Z, Z) (𝟙 Z) (X, Y) :=
+      DFinsupp.finsetSum_apply (β := fun p : C × C ↦ p.1 ⟶ p.2) _ _ _
+    _ = 0 := Finset.sum_eq_zero fun Z _ ↦ single_apply_of_ne
+      (fun e ↦ h ((congrArg Prod.fst e).trans (congrArg Prod.snd e).symm)) _
 
 /-- The diagonal identity entries are a complete family of orthogonal idempotents. -/
 theorem completeOrthogonalIdempotents_single_id [Fintype C] :
@@ -329,10 +308,13 @@ theorem row_apply (a : CategoryAlgebra C) (X Y : C) : a.row X Y = a (X, Y) :=
 
 private theorem single_mul_apply {X Z U V : C} (f : U ⟶ V) (b : CategoryAlgebra C) :
     (single (U, V) f * b) (X, Z) = single (U, V) f (X, V) ≫ b (V, Z) := by
-  let product := (evalAddHom (X, Z)).comp (AddMonoidHom.mulLeft (single (U, V) f))
-  let comp := (leftComp Z (single (U, V) f (X, V))).comp (evalAddHom (V, Z))
+  classical
+  let product := (DFinsupp.evalAddMonoidHom (β := fun p : C × C ↦ p.1 ⟶ p.2) (X, Z)).comp
+    (AddMonoidHom.mulLeft (single (U, V) f))
+  let comp := (leftComp Z (single (U, V) f (X, V))).comp
+    (DFinsupp.evalAddMonoidHom (β := fun p : C × C ↦ p.1 ⟶ p.2) (V, Z))
   suffices h : product = comp from DFunLike.congr_fun h b
-  apply addHom_ext
+  apply DFinsupp.addHom_ext (β := fun p : C × C ↦ p.1 ⟶ p.2)
   rintro ⟨W, T⟩ g
   -- Expose the entries directly so the single-entry lemmas match under the bundled maps.
   change (single (U, V) f * single (W, T) g) (X, Z) =
@@ -357,9 +339,10 @@ theorem mul_apply_support (a b : CategoryAlgebra C) (X Z : C) :
       map_zero' := DFinsupp.comapDomain_zero _ _
       map_add' := DFinsupp.comapDomain_add _ _ }
   let sumComp := DFinsupp.sumAddHom fun Y ↦ rightComp X (b (Y, Z))
-  let product := (evalAddHom (X, Z)).comp (AddMonoidHom.mulRight b)
+  let product := (DFinsupp.evalAddMonoidHom (β := fun p : C × C ↦ p.1 ⟶ p.2) (X, Z)).comp
+    (AddMonoidHom.mulRight b)
   have h : product = sumComp.comp rowHom := by
-    apply addHom_ext
+    apply DFinsupp.addHom_ext (β := fun p : C × C ↦ p.1 ⟶ p.2)
     rintro ⟨U, V⟩ f
     -- The bundled row map is definitionally row extraction, which lets us rewrite its value.
     change (single (U, V) f * b) (X, Z) = sumComp ((single (U, V) f).row X)
@@ -389,9 +372,8 @@ theorem mul_apply [Fintype C] (a b : CategoryAlgebra C) (X Z : C) :
     (a * b) (X, Z) = ∑ Y : C, a (X, Y) ≫ b (Y, Z) := by
   classical
   rw [mul_apply_support]
-  refine Finset.sum_subset (Finset.subset_univ _) fun Y _ hY ↦ ?_
-  simp only [DFinsupp.mem_support_toFun, row_apply, not_not] at hY
-  rw [hY, zero_comp]
+  exact DFinsupp.sum_of_support_subset (f := a.row X) (g := fun Y f ↦ f ≫ b (Y, Z))
+    (Finset.subset_univ _) (fun _ _ ↦ zero_comp)
 
 section Linear
 
