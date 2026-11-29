@@ -118,7 +118,7 @@ identity generators and both nullary comparison families. -/
 @[simp]
 theorem hId_unit (a : O) : R.hId (R.vertical.unit a) = R.vId (R.horizontal.unit a) := by
   rw [hId_def, vId_def, ← D.changeRight_changeLeft_hId (R.vertical.unitIso a)]
-  rw [← D.changeRight_changeTop, ← D.changeLeft_changeTop,
+  simp only [← D.changeRight_changeTop, ← D.changeLeft_changeTop,
     ← D.changeRight_changeBottom, ← D.changeLeft_changeBottom,
     D.hId_id, D.changeBottom_changeTop_vId]
 
@@ -133,18 +133,14 @@ theorem interchange {a b c d e f g k i : O}
     (α : D.Square p r l m) (β : D.Square q t m n)
     (γ : D.Square r x l' m') (δ : D.Square t y m' n') :
     R.vComp (R.hComp α β) (R.hComp γ δ) = R.hComp (R.vComp α γ) (R.vComp β δ) := by
-  rw [hComp_def, hComp_def, vComp_def, vComp_def, vComp_def, hComp_def]
-  -- The comparison on the shared horizontal boundary cancels between the rows.
-  rw [D.changeBottom_changeTop, ← D.changeTop_vComp,
-    ← D.changeBottom_vComp, D.vComp_changeBottom_changeTop, D.interchange]
-  -- Move the four exterior comparisons past one another.
-  rw [D.changeLeft_changeTop, D.changeLeft_changeBottom,
-    D.changeRight_changeTop, D.changeRight_changeBottom]
-  -- The comparison on the shared vertical boundary cancels between the columns.
-  conv_rhs =>
-    rw [← D.changeRight_hComp, D.changeRight_changeLeft,
-      ← D.changeLeft_hComp, D.hComp_changeRight_changeLeft]
-  rw [D.changeBottom_changeTop]
+  simp only [hComp_def, vComp_def]
+  -- Cancel shared comparisons and put exterior changes in top, bottom, left, right order.
+  simp only [D.changeBottom_changeTop, D.changeRight_changeLeft,
+    D.changeLeft_changeTop, D.changeLeft_changeBottom,
+    D.changeRight_changeTop, D.changeRight_changeBottom,
+    ← D.changeTop_vComp, ← D.changeBottom_vComp, D.vComp_changeBottom_changeTop,
+    ← D.changeLeft_hComp, ← D.changeRight_hComp, D.hComp_changeRight_changeLeft]
+  rw [D.interchange]
 
 end Representation
 
