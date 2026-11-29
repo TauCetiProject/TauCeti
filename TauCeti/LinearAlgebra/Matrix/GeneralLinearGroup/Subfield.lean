@@ -19,8 +19,8 @@ and the image of `GL ι E →* GL ι L` is cut out purely by entrywise membershi
 
 ## Main results
 
-* `Matrix.GeneralLinearGroup.mem_range_map_subtype_iff`: an element of `GL ι L` lies in the range
-  of `GL ι E →* GL ι L` if and only if all of its entries lie in `E`.
+* `Matrix.GeneralLinearGroup.mem_range_map_subtype_iff_of_subfield`: an element of `GL ι L` lies
+  in the range of `GL ι E →* GL ι L` if and only if all of its entries lie in `E`.
 * `Matrix.GeneralLinearGroup.inv_apply_mem`: if every entry of `A : GL ι L` lies in `E`, then
   every entry of `A⁻¹` lies in `E`.
 -/
@@ -34,7 +34,7 @@ variable {L S ι : Type*} [Field L] [SetLike S L] [SubfieldClass S L]
 
 /-- **Range of `GL ι E →* GL ι L` for a subfield.** An invertible matrix over `L` comes from a
 subfield `E` if and only if all of its entries lie in `E`. -/
-theorem mem_range_map_subtype_iff (E : S) (A : GL ι L) :
+theorem mem_range_map_subtype_iff_of_subfield (E : S) (A : GL ι L) :
     A ∈ (Matrix.GeneralLinearGroup.map (n := ι) (SubringClass.subtype E)).range ↔
       ∀ i j, (A : Matrix ι ι L) i j ∈ E := by
   refine ⟨?_, fun hA ↦ ?_⟩
@@ -56,7 +56,7 @@ theorem mem_range_map_subtype_iff (E : S) (A : GL ι L) :
 `E`, then every entry of `A⁻¹` also lies in `E`. -/
 theorem inv_apply_mem (E : S) (A : GL ι L) (hA : ∀ i j, (A : Matrix ι ι L) i j ∈ E) (i j : ι) :
     ((A⁻¹ : GL ι L) : Matrix ι ι L) i j ∈ E := by
-  obtain ⟨u, hu⟩ := (mem_range_map_subtype_iff E A).mpr hA
+  obtain ⟨u, hu⟩ := (mem_range_map_subtype_iff_of_subfield E A).mpr hA
   have hinv : A⁻¹ = Matrix.GeneralLinearGroup.map (SubringClass.subtype E) u⁻¹ := by
     rw [← hu, map_inv]
   rw [hinv]

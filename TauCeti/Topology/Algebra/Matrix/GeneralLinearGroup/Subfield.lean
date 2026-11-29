@@ -56,7 +56,8 @@ theorem isClosed_range_map_subtype {L S ι : Type*} [Field L] [SetLike S L] [Sub
       ((Matrix.GeneralLinearGroup.map (n := ι) (SubringClass.subtype E)).range : Set (GL ι L)) =
         ⋂ i, ⋂ j, (fun A : GL ι L ↦ (A : Matrix ι ι L) i j) ⁻¹' (E : Set L) := by
     ext A
-    simp only [SetLike.mem_coe, mem_range_map_subtype_iff, Set.mem_iInter, Set.mem_preimage]
+    simp only [SetLike.mem_coe, mem_range_map_subtype_iff_of_subfield, Set.mem_iInter,
+      Set.mem_preimage]
   rw [heq]
   exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦
     hE.preimage (Units.continuous_val.matrix_elem i j)

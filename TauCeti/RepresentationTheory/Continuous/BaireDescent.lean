@@ -129,7 +129,7 @@ theorem baire_descent_of_countable
     refine Set.mem_iUnion.mpr ⟨⟨IntermediateField.adjoin K s,
       IntermediateField.finiteDimensional_adjoin fun x _ ↦
         (Algebra.IsAlgebraic.isAlgebraic x).isIntegral⟩, ?_⟩
-    exact (Matrix.GeneralLinearGroup.mem_range_map_subtype_iff _ (ρ g)).mpr fun i j ↦
+    exact (Matrix.GeneralLinearGroup.mem_range_map_subtype_iff_of_subfield _ (ρ g)).mpr fun i j ↦
       IntermediateField.subset_adjoin K s ⟨(i, j), rfl⟩
   -- By Baire category, some `H E₀` has nonempty interior, hence is open of finite index.
   obtain ⟨E₀, ⟨x, hx⟩⟩ := nonempty_interior_of_iUnion_of_closed hHclosed hcover
@@ -150,7 +150,8 @@ theorem baire_descent_of_countable
   have hrg : r⁻¹ * g ∈ H E₀ := by
     rw [← QuotientGroup.eq]
     exact Quotient.out_eq q
-  have hrg' := (Matrix.GeneralLinearGroup.mem_range_map_subtype_iff E₀.val (ρ (r⁻¹ * g))).mp hrg
+  have hrg' :=
+    (Matrix.GeneralLinearGroup.mem_range_map_subtype_iff_of_subfield E₀.val (ρ (r⁻¹ * g))).mp hrg
   rw [← mul_inv_cancel_left r g, map_mul, Units.val_mul, Matrix.mul_apply]
   refine E.sum_mem fun k _ ↦ E.mul_mem ?_ ?_
   · exact (le_sup_right : IntermediateField.adjoin K T ≤ E)
