@@ -9,17 +9,16 @@ public import Mathlib.RingTheory.FinitePresentation
 public import Mathlib.RingTheory.Localization.Away.Basic
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Localization.Away.AdjoinRoot
-import Mathlib.RingTheory.MvPolynomial.Localization
-import TauCeti.RingTheory.Localization.Finiteness
+import TauCeti.RingTheory.Localization.Module
+import TauCeti.RingTheory.MvPolynomial.SpanUpToTorsion
 import TauCeti.RingTheory.Spectrum.Prime.GenericFreeness
 
 /-!
 # Finite presentation near the generic point of a domain
 
-A surjection from a finite-type algebra over a domain whose kernel is torsion over the base becomes
-bijective after inverting one nonzero base element. This follows from generic freeness of the source
-algebra. Applying it to a polynomial quotient with finitely many relations gives finite
-presentation of any finite-type algebra after inverting a nonzero base element.
+Generic freeness lets us turn a surjection with torsion kernel from a finite-type algebra over a
+domain into an isomorphism on a principal open. On such an open, finite type thus upgrades to
+finite presentation, which allows properties such as étaleness to spread out from the generic point.
 -/
 
 public section
@@ -53,32 +52,30 @@ theorem exists_bijective_awayMap_of_torsion_ker {R T S : Type*}
     have := Module.mem_freeLocus.mp hm
     exact (Module.flat_iff_of_isLocalization (Localization.AtPrime m) m.primeCompl _).mp
       inferInstance
-  let l := LocalizedModule.mkLinearMap (Submonoid.powers a) T
+  have hker : LinearMap.ker π.toLinearMap ≤ Submodule.torsion R T := by
+    intro t ht
+    obtain ⟨b, hb, hbt⟩ := htorsion t (LinearMap.mem_ker.mp ht)
+    exact (Submodule.mem_torsion_iff _).mpr ⟨⟨b, mem_nonZeroDivisors_of_ne_zero hb⟩, hbt⟩
+  have hinj := LocalizedModule.map_injective_of_ker_le_torsion (.powers a) π.toLinearMap hker
   refine ⟨a, ha₀, Localization.awayMap_injective_iff.mpr ?_,
-    Localization.awayMap_surjective_iff.mpr ?_⟩
-  · intro t ht
-    obtain ⟨b, hb, hbt⟩ := htorsion t ht
-    have hb' : algebraMap R (Localization.Away a) b ≠ 0 := by
-      simpa only [map_zero] using (IsLocalization.injective (Localization.Away a)
-        hreg).ne hb
-    have hl : l t = 0 := by
-      apply (Module.IsTorsionFree.isSMulRegular (isRegular_iff_ne_zero.mpr hb'))
-      dsimp only
-      rw [algebraMap_smul, ← l.map_smul, hbt, map_zero, smul_zero]
-    obtain ⟨⟨_, n, rfl⟩, hn⟩ := (IsLocalizedModule.eq_iff_exists (.powers a) l).mp
-      (hl.trans l.map_zero.symm)
-    exact ⟨n, by simpa only [Submonoid.smul_def, smul_zero, Algebra.smul_def, map_pow] using hn⟩
-  · intro y
-    obtain ⟨x, rfl⟩ := hπ y
-    exact ⟨x, 0, by simp⟩
+    IsLocalization.Away.mapₐ_surjective_of_surjective (algebraMap R T a) hπ⟩
+  intro t ht
+  have ht' : π t = 0 := ht
+  let l := LocalizedModule.mkLinearMap (.powers a) T
+  have hl : l t = 0 := by
+    apply (injective_iff_map_eq_zero _).mp hinj
+    dsimp only [l]
+    rw [LocalizedModule.mkLinearMap_apply, LocalizedModule.map_mk, AlgHom.toLinearMap_apply,
+      ht', LocalizedModule.zero_mk]
+  obtain ⟨⟨_, n, rfl⟩, hn⟩ := (IsLocalizedModule.eq_zero_iff (.powers a) l).mp hl
+  exact ⟨n, by simpa only [Submonoid.smul_def, Algebra.smul_def, map_pow] using hn⟩
 
 end AlgHom
 
 namespace TauCeti
 
 /-- A finite-type algebra over a domain becomes finitely presented over the original base after
-inverting a nonzero base element. Choose finitely many relations generating the kernel up to base
-torsion, and apply generic freeness to the algebra defined by those relations. -/
+inverting a nonzero base element. -/
 theorem exists_finitePresentation_away_of_finiteType {R S : Type*}
     [CommRing R] [IsDomain R] [CommRing S] [Algebra R S] [Algebra.FiniteType R S] :
     ∃ a : R, a ≠ 0 ∧ Algebra.FinitePresentation R (Localization.Away (algebraMap R S a)) := by
@@ -86,47 +83,42 @@ theorem exists_finitePresentation_away_of_finiteType {R S : Type*}
   obtain ⟨n, φ, hφ⟩ := Algebra.FiniteType.iff_quotient_mvPolynomial''.mp
     (inferInstance : Algebra.FiniteType R S)
   let P := MvPolynomial (Fin n) R
-  let K := FractionRing R
-  let Pₖ := MvPolynomial (Fin n) K
-  let M := (R⁰).map (MvPolynomial.C (σ := Fin n))
-  let : Algebra P Pₖ := MvPolynomial.algebraMvPolynomial
-  let j : P →ₗ[P] Pₖ := Algebra.linearMap P Pₖ
-  have hj : Function.Injective j :=
-    MvPolynomial.map_injective _ (IsFractionRing.injective R K)
-  have : IsLocalization M Pₖ := MvPolynomial.isLocalization ..
-  obtain ⟨s, hs, hrel⟩ := Submodule.exists_finset_smul_mem_span_of_fg_span_image (f := j) hj M
-    (N := RingHom.ker φ.toRingHom) (IsNoetherian.noetherian (R := Pₖ) _)
-  let I : Ideal P := Ideal.span (s : Set P)
+  -- View the ideal of relations as a submodule of a free module of rank one.
+  let e := LinearEquiv.funUnique Unit P P
+  let K : Submodule P P := RingHom.ker φ.toRingHom
+  obtain ⟨s, hs, hrel⟩ := (K.comap e.toLinearMap).exists_finset_smul_mem_span_of_isDomain
+  let I : Ideal P := Ideal.span (↑(s.image e) : Set P)
+  have hI : I ≤ K :=
+    Ideal.span_le.mpr (by
+      rw [Finset.coe_image]
+      exact Set.image_subset_iff.mpr hs)
   let T := P ⧸ I
-  let π : T →ₐ[R] S := Ideal.Quotient.liftₐ I φ (Ideal.span_le.mpr hs)
-  have hπ : Function.Surjective π := fun y ↦
-    let ⟨x, hx⟩ := hφ y
-    ⟨Ideal.Quotient.mk I x, hx⟩
-  have : Algebra.FinitePresentation R T := Algebra.FinitePresentation.quotient ⟨s, rfl⟩
+  let π : T →ₐ[R] S := Ideal.Quotient.liftₐ I φ hI
+  have hπmk (x : P) : π (Ideal.Quotient.mk I x) = φ x :=
+    DFunLike.congr_fun (Ideal.Quotient.liftₐ_comp I φ hI) x
+  have hπ : Function.Surjective π := by
+    intro y
+    obtain ⟨x, rfl⟩ := hφ y
+    exact ⟨Ideal.Quotient.mk I x, hπmk x⟩
+  have : Algebra.FinitePresentation R T := Algebra.FinitePresentation.quotient ⟨s.image e, rfl⟩
   have htorsion (t : T) (ht : π t = 0) : ∃ b : R, b ≠ 0 ∧ b • t = 0 := by
     obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective t
-    obtain ⟨_, ⟨b, hb, rfl⟩, hx⟩ := hrel x ht
-    refine ⟨b, nonZeroDivisors.ne_zero hb, ?_⟩
-    rw [← Ideal.Quotient.mkₐ_eq_mk R I, ← map_smul, Ideal.Quotient.mkₐ_eq_mk,
-      Ideal.Quotient.eq_zero_iff_mem, Algebra.smul_def, MvPolynomial.algebraMap_eq]
-    exact hx
+    have hx : x ∈ K := RingHom.mem_ker.mpr ((hπmk x).symm.trans ht)
+    obtain ⟨b, hb, hbx⟩ := hrel (e.symm x) (by simpa using hx)
+    have hm := Submodule.mem_map_of_mem hbx (f := e.toLinearMap)
+    rw [Submodule.map_span, ← Finset.coe_image] at hm
+    have he : e (b • e.symm x) = b • x := calc
+      e (b • e.symm x) = b • e (e.symm x) := rfl
+      _ = b • x := by rw [e.apply_symm_apply]
+    have hbxI : b • x ∈ I := by
+      simpa only [LinearEquiv.coe_coe, he] using hm
+    have hz := (Ideal.Quotient.eq_zero_iff_mem).mpr hbxI
+    exact ⟨b, nonZeroDivisors.ne_zero hb, by
+      simpa only [← Ideal.Quotient.mkₐ_eq_mk R I, map_smul] using hz⟩
   obtain ⟨a, ha₀, hmap⟩ := π.exists_bijective_awayMap_of_torsion_ker hπ htorsion
-  let a' := algebraMap R T a
-  have hfp : ((algebraMap T (Localization.Away a')).comp (algebraMap R T)).FinitePresentation :=
-    (RingHom.finitePresentation_algebraMap.mpr (IsLocalization.Away.finitePresentation a')).comp
-      (RingHom.finitePresentation_algebraMap.mpr inferInstance)
-  have ha' : π a' = algebraMap R S a := π.commutes a
   refine ⟨a, ha₀, ?_⟩
-  rw [← ha']
-  apply RingHom.finitePresentation_algebraMap.mp
-  have hπmap : π.toRingHom.comp (algebraMap R T) = algebraMap R S := π.comp_algebraMap
-  have hcomm : (Localization.awayMap π.toRingHom a').comp (algebraMap T (Localization.Away a')) =
-      (algebraMap S _).comp π.toRingHom := IsLocalization.map_comp _
-  have hcomp : (Localization.awayMap π.toRingHom a').comp
-      ((algebraMap T (Localization.Away a')).comp (algebraMap R T)) =
-      algebraMap R (Localization.Away (π.toRingHom a')) := by
-    rw [← RingHom.comp_assoc, hcomm, RingHom.comp_assoc, hπmap,
-      IsScalarTower.algebraMap_eq R S (Localization.Away (π.toRingHom a'))]
-  exact hcomp ▸ (RingHom.FinitePresentation.of_bijective hmap).comp hfp
+  rw [← π.commutes a]
+  exact Algebra.FinitePresentation.equiv
+    (AlgEquiv.ofBijective (IsLocalization.Away.mapₐ _ _ π (algebraMap R T a)) hmap)
 
 end TauCeti

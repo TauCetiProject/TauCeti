@@ -15,9 +15,9 @@ import TauCeti.RingTheory.Localization.GenericFinitePresentation
 
 A dominant morphism of integral schemes locally of finite type is étale on an open
 neighbourhood of the generic point exactly when its extension of function fields is separable.
-This uses the formal unramifiedness criterion in `Morphisms/FormallyUnramified.lean` and
-`AlgebraicGeometry.Scheme.Hom.etaleAt_iff_stalkMap` after obtaining finite presentation
-near the generic point by generic freeness.
+This lets purity criteria for the branch locus use separability of function fields to establish
+generic étaleness. For the pointwise criterion via stalks, see
+`AlgebraicGeometry.Scheme.Hom.etaleAt_iff_stalkMap`.
 -/
 
 public section
@@ -53,17 +53,13 @@ theorem etaleAt_genericPoint_iff_isSeparable_functionField [LocallyOfFiniteType 
     rw [RingHom.algebraMap_toAlgebra]
     simpa only [map_zero] using (f.appLE_injective_of_isDominant U V hVU).ne ha
   let r := algebraMap Γ(Y, U) Γ(X, V) a
-  let W := X.basicOpen r
-  have hxW : genericPoint X ∈ W := by
-    rw [hV.mem_basicOpen_iff_notMem_primeIdealOf ⟨_, hxV⟩, hV.primeIdealOf_genericPoint,
-      genericPoint_eq_bot_of_affine]
+  have hr : r ∉ (hV.primeIdealOf ⟨_, hxV⟩).asIdeal := by
+    rw [hV.primeIdealOf_genericPoint, genericPoint_eq_bot_of_affine]
     exact haV
-  have hWV : W ≤ f ⁻¹ᵁ U := (X.basicOpen_le r).trans hVU
-  have : LocallyOfFinitePresentation (W.ι ≫ f) := by
-    rw [← f.resLE_comp_ι hWV]
-    have := HasRingHomProperty.resLE_basicOpen @LocallyOfFinitePresentation hU hV hVU r
-      (RingHom.finitePresentation_algebraMap.mpr hfp)
-    infer_instance
+  have : MorphismProperty.IsMultiplicative @LocallyOfFinitePresentation.{u} :=
+    { id_mem := fun Z ↦ locallyOfFinitePresentation_of_isOpenImmersion (𝟙 Z) }
+  obtain ⟨W, hxW, _⟩ := HasRingHomProperty.exists_ι_comp_of_away @LocallyOfFinitePresentation
+    hU hV hVU hxV r hr (RingHom.finitePresentation_algebraMap.mpr hfp)
   have hfield : IsField (Y.presheaf.stalk (f (genericPoint X))) := by
     rw [f.genericPoint_eq_of_isDominant]
     exact Field.toIsField Y.functionField
