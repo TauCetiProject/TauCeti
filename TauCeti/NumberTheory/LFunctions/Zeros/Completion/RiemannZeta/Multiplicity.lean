@@ -45,6 +45,7 @@ are summable over `ℂ`.
   `TauCeti.LFunctions.zetaZeroMult_one_sub_conj`: the symmetries of the zero multiset.
 * `TauCeti.LFunctions.re_mem_Ioo_of_zetaZeroMult_ne_zero`: the zeros lie in `0 < Re ρ < 1`.
 * `Bornology.IsBounded.finite_inter_support_zetaZeroMult`: finitely many zeros in a bounded set.
+* `TauCeti.LFunctions.zetaZerosWithinHeight`: the distinct zeros in a closed ordinate window.
 * `TauCeti.LFunctions.summable_zetaZeroMult_div_one_add_norm_sq`,
   `TauCeti.LFunctions.summable_zetaZeroMult_mul_one_add_abs_re_div_one_add_norm_sq`: summability
   of the zeros.
@@ -224,4 +225,23 @@ theorem Bornology.IsBounded.finite_inter_support_zetaZeroMult {S : Set ℂ}
     (subset_univ _)).subset ?_
   rintro ρ ⟨hρS, hρ⟩
   exact ⟨hρS, (zetaZeroMult_ne_zero_iff.1 hρ).ne'⟩
+
+namespace TauCeti.LFunctions
+
+/-- The nontrivial zeros in the closed ordinate window `[-T, T]`, without repetitions.
+Use `zetaZeroMult` to weight sums over this set. -/
+noncomputable def zetaZerosWithinHeight (T : ℝ) : Finset ℂ :=
+  have h : IsCompact (Icc (0 : ℝ) 1 ×ℂ Icc (-T) T) := isCompact_Icc.reProdIm isCompact_Icc
+  h.isBounded.finite_inter_support_zetaZeroMult.toFinset
+
+/-- Membership in the closed ordinate window is tested by the multiplicity and absolute height. -/
+@[simp] theorem mem_zetaZerosWithinHeight {T : ℝ} {s : ℂ} :
+    s ∈ zetaZerosWithinHeight T ↔ zetaZeroMult s ≠ 0 ∧ |s.im| ≤ T := by
+  simp only [zetaZerosWithinHeight, Set.Finite.mem_toFinset, mem_inter_iff, mem_reProdIm,
+    mem_Icc, Function.mem_support, ← abs_le]
+  exact ⟨fun ⟨⟨_, h⟩, hz⟩ ↦ ⟨hz, h⟩,
+    fun ⟨hz, h⟩ ↦ ⟨⟨⟨(re_mem_Ioo_of_zetaZeroMult_ne_zero hz).1.le,
+      (re_mem_Ioo_of_zetaZeroMult_ne_zero hz).2.le⟩, h⟩, hz⟩⟩
+
+end TauCeti.LFunctions
 
