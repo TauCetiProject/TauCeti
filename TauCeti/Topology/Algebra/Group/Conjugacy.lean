@@ -20,6 +20,9 @@ of the continuous map from the normalizer orbits on a subgroup.
 
 Conjugation by an element of the normalizer of a subgroup `H` is a homeomorphism of `H`
 (`Subgroup.normalizerConjHomeomorph`), for any group whose multiplication is separately continuous.
+In such a group a conjugate `g H g⁻¹` of a closed, respectively preconnected, subgroup is again
+closed, respectively preconnected (`Subgroup.isClosed_map_conj`,
+`Subgroup.isPreconnected_map_conj`).
 -/
 
 public section
@@ -83,5 +86,22 @@ theorem coe_normalizerConjHomeomorph_apply (H : Subgroup G) (g : normalizer (H :
 theorem coe_normalizerConjHomeomorph_symm_apply (H : Subgroup G) (g : normalizer (H : Set G))
     (h : H) : ((H.normalizerConjHomeomorph g).symm h : G) = g⁻¹ * h * g :=
   H.normalizerMonoidHom_apply_symm_apply_coe g h
+
+/-- Conjugation by `g` is continuous, as a map `G → G`. -/
+theorem continuous_conj_toMonoidHom (g : G) : Continuous (MulAut.conj g).toMonoidHom :=
+  (IsTopologicalGroup.continuous_conj g).congr fun h ↦ by
+    rw [MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
+
+/-- A conjugate `g H g⁻¹` of a closed subgroup is closed. -/
+theorem isClosed_map_conj {H : Subgroup G} (hH : IsClosed (H : Set G)) (g : G) :
+    IsClosed (H.map (MulAut.conj g).toMonoidHom : Set G) := by
+  rw [map_equiv_eq_comap_symm', coe_comap, ← MulAut.inv_def, ← map_inv]
+  exact hH.preimage (continuous_conj_toMonoidHom g⁻¹)
+
+/-- A conjugate `g H g⁻¹` of a preconnected subgroup is preconnected. -/
+theorem isPreconnected_map_conj {H : Subgroup G} (hH : IsPreconnected (H : Set G)) (g : G) :
+    IsPreconnected (H.map (MulAut.conj g).toMonoidHom : Set G) := by
+  rw [coe_map]
+  exact hH.image _ (continuous_conj_toMonoidHom g).continuousOn
 
 end Subgroup

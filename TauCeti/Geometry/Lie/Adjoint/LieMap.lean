@@ -14,9 +14,10 @@ import TauCeti.Geometry.Lie.Exponential.Classification
 
 Let `φ : K → G` be a smooth homomorphism of Lie groups and `g ∈ G`. The homomorphism
 `ψ x = g φ(x) g⁻¹` has differential `dψ = Ad g ∘ dφ` at the identity
-(`lieMap_eq_Ad_comp_of_apply_eq`): both sides carry the one-parameter subgroup `exp(t X)` of `K` to
-the one-parameter subgroup `g exp(t dφ X) g⁻¹ = exp(t Ad g (dφ X))` of `G`, and a one-parameter
-subgroup determines its generator. In particular, conjugating a homomorphism by `g` transports the
+(`lieMap_eq_Ad_comp_of_apply_eq`, and `lieMap_conj` for `ContMDiffMonoidMorphism.conj`): both
+sides carry the one-parameter subgroup `exp(t X)` of `K` to the one-parameter subgroup
+`g exp(t dφ X) g⁻¹ = exp(t Ad g (dφ X))` of `G`, and a one-parameter subgroup determines its
+generator. In particular, conjugating a homomorphism by `g` transports the
 data read off from its differential, for instance the coroot and root vectors of a rank-one
 homomorphism `SU(2) → G`, by `Ad g`.
 -/
@@ -51,3 +52,9 @@ theorem lieMap_eq_Ad_comp_of_apply_eq (φ ψ : ContMDiffMonoidMorphism I' I ∞ 
   rw [← ofAdd_toAdd t, oneParameterSubgroup_apply, oneParameterSubgroup_apply, ← map_smul,
     ← map_lieExp, h, map_lieExp, conj_lieExp, LieHom.comp_apply, LieEquiv.coe_toLieHom,
     ← map_smul, ← map_smul]
+
+/-- **The Lie map of a conjugate.** The differential of `φ.conj g : x ↦ g φ(x) g⁻¹` is
+`Ad g ∘ dφ`. -/
+theorem lieMap_conj (φ : ContMDiffMonoidMorphism I' I ∞ K G) (g : G) :
+    lieMap (φ.conj g) = (Ad (I := I) g).toLieHom.comp (lieMap φ) :=
+  lieMap_eq_Ad_comp_of_apply_eq φ _ g (φ.conj_apply g)
