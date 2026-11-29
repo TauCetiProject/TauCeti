@@ -138,10 +138,7 @@ theorem certifiedOn_ball_of_lipschitzWith_gap {f : X → ι → ℝ} {i : ι} {L
     (hpos : ∀ j, j ≠ i → 0 < f x i - f x j) (hε : ∀ j, j ≠ i → (L j : ℝ) * ε ≤ f x i - f x j) :
     CertifiedOn f (ball x ε) i := by
   intro y hy j hj
-  have hdist : f x i - f x j - (f y i - f y j) ≤ L j * dist x y := by
-    have := (hf j hj).dist_le_mul x y
-    rw [Real.dist_eq] at this
-    exact (le_abs_self _).trans this
+  have hdist := (hf j hj).le_add_mul x y
   have hlt : (L j : ℝ) * dist x y < f x i - f x j := by
     rcases eq_zero_or_pos (L j) with h0 | h0
     · simpa [h0] using hpos j hj

@@ -335,11 +335,9 @@ theorem abs_sub_eq_sqrt_two_mul_norm_single_sub_single [DecidableEq ι] (i j : �
 
 /-- The map `v ↦ v i - v j` on Euclidean space is `√2`-Lipschitz. -/
 theorem lipschitzWith_apply_sub_apply [RCLike 𝕜] (i j : ι) :
-    LipschitzWith (NNReal.sqrt 2) fun v : EuclideanSpace 𝕜 ι => v i - v j := by
-  refine LipschitzWith.of_dist_le_mul fun v w => ?_
-  rw [dist_eq_norm, dist_eq_norm, Real.coe_sqrt, NNReal.coe_ofNat, sub_sub_sub_comm,
-    ← PiLp.sub_apply, ← PiLp.sub_apply]
-  exact norm_sub_le_sqrt_two_mul_norm (v - w) i j
+    LipschitzWith (NNReal.sqrt 2) fun v : EuclideanSpace 𝕜 ι => v i - v j :=
+  LipschitzWith.of_dist_le_mul fun v w => by
+    simpa [dist_eq_norm, sub_sub_sub_comm] using norm_sub_le_sqrt_two_mul_norm (v - w) i j
 
 section take
 
