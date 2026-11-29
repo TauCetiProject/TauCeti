@@ -47,18 +47,6 @@ theorem mem_unitarySubgroup (O : StarOrder R F E) {x : unitary E} :
 theorem unitarySubgroup_mono (h : O ≤ P) : O.unitarySubgroup ≤ P.unitarySubgroup :=
   fun _ hx => h hx
 
-omit [StarRing E] in
-private theorem mem_of_sub_one_mem_map {Λ Γ : Subalgebra R E} {r : R}
-    (hrΓ : ∀ v ∈ Γ, r • v ∈ Λ) (z : Γ)
-    (hz : z - 1 ∈ (Ideal.span {r}).map (algebraMap R Γ)) : (z : E) ∈ Λ := by
-  rw [Ideal.mem_map_algebraMap_iff, Submodule.ideal_span_singleton_smul] at hz
-  obtain ⟨y, _, hy⟩ := (Submodule.mem_smul_pointwise_iff_exists _ r ⊤).mp hz
-  have hdiff : r • (y : E) = (z : E) - 1 := by
-    simpa only [Subalgebra.coe_smul, Subalgebra.coe_sub, Subalgebra.coe_one] using
-      congrArg ((↑) : Γ → E) hy
-  have hsub : (z : E) - 1 ∈ Λ := hdiff ▸ hrΓ y y.property
-  simpa only [sub_add_cancel] using Λ.add_mem hsub Λ.one_mem
-
 /-- Over a ring with finite quotients, the unitary subgroups of any two star-orders have finite
 relative index. For nested star-orders the smaller unitary subgroup thus has finite index in
 the larger one. -/
@@ -105,7 +93,7 @@ theorem unitarySubgroup_isFiniteRelIndex {K : Type*} [Field K] [Algebra R K]
       rw [← reduction_val, map_one]
       exact hxval
     have hx' : inclusion x - 1 ∈ J := Ideal.Quotient.eq.mp hxquot
-    have hmem := mem_of_sub_one_mem_map hrΓ (inclusion x) hx'
+    have hmem := Λ.mem_of_sub_one_mem_map_algebraMap hrΓ (inclusion x) hx'
     rw [inclusion_coe] at hmem
     exact (mem_unitarySubgroup O).2 (mem_toSubalgebra.mp hmem)
   rw [Subgroup.isFiniteRelIndex_iff_finiteIndex]
