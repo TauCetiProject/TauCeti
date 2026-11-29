@@ -582,9 +582,8 @@ theorem etaMultiplier_eq_kroneckerSym_mul_of_odd_d (γ : SL(2, ℤ)) (hd : Odd (
         using hneg
     have hdo' : Odd ((-γ) 1 1) := by
       simpa only [Matrix.SpecialLinearGroup.coe_neg, Matrix.neg_apply, odd_neg] using hd
-    have h := etaMultiplier_neg (-γ)
-    rw [ite_eq_left (Or.inl hpos), neg_neg] at h
-    rw [h, etaMultiplier_eq_kroneckerSym_mul_of_c_nonneg_of_odd_d (-γ) hpos.le hdo']
+    rw [etaMultiplier_eq_I_mul_neg_of_c_neg γ hneg,
+      etaMultiplier_eq_kroneckerSym_mul_of_c_nonneg_of_odd_d (-γ) hpos.le hdo']
     simpa only [Matrix.SpecialLinearGroup.coe_neg, Matrix.neg_apply] using kroneckerEven_neg hneg hd
 
 end TauCeti.ModularForm

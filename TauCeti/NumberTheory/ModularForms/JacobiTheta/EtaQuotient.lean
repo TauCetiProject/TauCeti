@@ -30,7 +30,9 @@ expresses `θ(2 τ)` as `η(2 τ)⁵ / (η(τ)² η(4 τ)²)` and packages it as
 * `TauCeti.jacobiTheta_two_mul_eq_eta_pow_div`:
   `jacobiTheta (2 * τ) = η (2 * τ) ^ 5 / (η τ ^ 2 * η (4 * τ) ^ 2)` on `0 < τ.im`.
 * `TauCeti.thetaExpVec_eq_zero_iff`: `thetaExpVec δ = 0 ↔ δ ∉ (4 : ℕ).divisors`.
-* `TauCeti.sum_divisors_four_thetaExpVec`: `∑ δ ∈ (4 : ℕ).divisors, thetaExpVec δ = 1`.
+* `TauCeti.sum_divisors_four_thetaExpVec`, `TauCeti.sum_divisors_four_mul_thetaExpVec`,
+  `TauCeti.sum_divisors_four_div_mul_thetaExpVec`: sum and weighted divisor-sum identities for
+  `thetaExpVec`.
 * `TauCeti.prod_divisors_four_thetaExpVec`: expanding `∏ δ ∈ (4 : ℕ).divisors, f δ ^ thetaExpVec δ`.
 * `TauCeti.jacobiTheta_two_mul_eq_etaQuotient`:
   `jacobiTheta (2 * τ) = etaQuotient 4 thetaExpVec τ` on `0 < τ.im`.
@@ -127,7 +129,18 @@ theorem thetaExpVec_eq_zero_iff (δ : ℕ) : thetaExpVec δ = 0 ↔ δ ∉ (4 : 
   simp [h1, h2, h4]
 
 /-- The exponents of `thetaExpVec` over the divisors of `4` sum to `1` (weight `1/2`). -/
+@[simp]
 theorem sum_divisors_four_thetaExpVec : ∑ δ ∈ (4 : ℕ).divisors, thetaExpVec δ = 1 := by
+  decide
+
+/-- The `δ`-weighted divisor sum of `thetaExpVec` vanishes (cusp-order condition at `∞`). -/
+theorem sum_divisors_four_mul_thetaExpVec :
+    ∑ δ ∈ (4 : ℕ).divisors, (δ : ℤ) * thetaExpVec δ = 0 := by
+  decide
+
+/-- The `(4 / δ)`-weighted divisor sum of `thetaExpVec` vanishes (cusp-order condition at `0`). -/
+theorem sum_divisors_four_div_mul_thetaExpVec :
+    ∑ δ ∈ (4 : ℕ).divisors, ((4 / δ : ℕ) : ℤ) * thetaExpVec δ = 0 := by
   decide
 
 /-- Expanding a `thetaExpVec`-weighted product over `4.divisors` into its three factors at

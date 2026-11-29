@@ -12,13 +12,13 @@ import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 # Manifold differentiability of scaled Jacobi theta functions
 
 Complements `Mathlib.NumberTheory.ModularForms.JacobiTheta.Manifold` with manifold
-holomorphy of `w ↦ jacobiTheta (m * (w : ℂ))` on the upper half-plane `ℍ` for every natural
-number `m`.
+holomorphy of `z ↦ jacobiTheta ((r : ℂ) * (z : ℂ))` on the upper half-plane `ℍ` for every
+nonnegative real number `r`.
 
 ## Main results
 
-* `TauCeti.mdifferentiable_jacobiTheta_natCast_mul`: `w ↦ jacobiTheta (m * (w : ℂ))` is
-  holomorphic on `ℍ` for every natural number `m`.
+* `TauCeti.mdifferentiable_jacobiTheta_ofReal_mul`: `z ↦ jacobiTheta ((r : ℂ) * (z : ℂ))` is
+  holomorphic on `ℍ` for every `0 ≤ r`.
 -/
 
 public section
@@ -28,18 +28,18 @@ open scoped Manifold UpperHalfPlane
 
 namespace TauCeti
 
-/-- The scaled theta function `w ↦ jacobiTheta (m * (w : ℂ))` is holomorphic on `ℍ` for every
-natural number `m` (being constant at `m = 0`). -/
-theorem mdifferentiable_jacobiTheta_natCast_mul (m : ℕ) :
-    MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (fun w : ℍ ↦ jacobiTheta (m * (w : ℂ))) := by
-  rcases eq_or_ne m 0 with rfl | hm
+/-- The scaled theta function `z ↦ jacobiTheta ((r : ℂ) * (z : ℂ))` is holomorphic on `ℍ` for
+every nonnegative real number `r` (being constant at `r = 0`). -/
+theorem mdifferentiable_jacobiTheta_ofReal_mul {r : ℝ} (hr : 0 ≤ r) :
+    MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (fun z : ℍ ↦ jacobiTheta ((r : ℂ) * (z : ℂ))) := by
+  rcases eq_or_lt_of_le hr with rfl | hr_pos
   · simpa using mdifferentiable_const (c := jacobiTheta 0)
-  · intro w
-    have hm_im : 0 < ((m : ℂ) * (w : ℂ)).im := by
-      simpa using mul_pos (Nat.cast_pos.mpr (Nat.pos_of_ne_zero hm)) w.im_pos
-    have hmul : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (fun z : ℍ ↦ (m : ℂ) * (z : ℂ)) w :=
-      ((differentiableAt_id : DifferentiableAt ℂ id (w : ℂ)).const_mul
-        (m : ℂ)).mdifferentiableAt.comp w (UpperHalfPlane.mdifferentiable_coe w)
-    exact (differentiableAt_jacobiTheta hm_im).mdifferentiableAt.comp w hmul
+  · intro z
+    have hr_im : 0 < ((r : ℂ) * (z : ℂ)).im := by
+      simpa using mul_pos hr_pos z.im_pos
+    have hmul : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (fun w : ℍ ↦ (r : ℂ) * (w : ℂ)) z :=
+      ((differentiableAt_id : DifferentiableAt ℂ id (z : ℂ)).const_mul
+        (r : ℂ)).mdifferentiableAt.comp z (UpperHalfPlane.mdifferentiable_coe z)
+    exact (differentiableAt_jacobiTheta hr_im).mdifferentiableAt.comp z hmul
 
 end TauCeti

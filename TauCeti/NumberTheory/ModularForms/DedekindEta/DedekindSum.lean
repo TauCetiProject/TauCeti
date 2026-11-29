@@ -122,8 +122,8 @@ theorem etaMultiplier_of_c_neg (γ : SL(2, ℤ)) (hc : γ 1 0 < 0) :
   have hc' : 0 < (-γ) 1 0 := by
     simp only [Matrix.SpecialLinearGroup.coe_neg, Matrix.neg_apply, Left.neg_pos_iff]
     exact hc
-  have hneg := etaMultiplier_neg (-γ)
-  rw [ite_eq_left (Or.inl hc'), neg_neg, ← exp_pi_div_two_mul_I] at hneg
+  have hneg := etaMultiplier_eq_I_mul_neg_of_c_neg γ hc
+  rw [← exp_pi_div_two_mul_I] at hneg
   rw [hneg, etaMultiplier_of_c_pos (-γ) hc', ← Complex.exp_add]
   simp only [Matrix.SpecialLinearGroup.coe_neg, Matrix.neg_apply, dedekindSum_neg]
   have hcC : (γ 1 0 : ℂ) ≠ 0 := Int.cast_ne_zero.mpr hc.ne

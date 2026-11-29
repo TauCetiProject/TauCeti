@@ -72,7 +72,8 @@ matched by the reciprocity law of Dedekind sums.
 * `TauCeti.ModularForm.etaMultiplier_of_c_eq_one`: the explicit multiplier when `c = 1`.
 * `TauCeti.ModularForm.etaMultiplier_of_c_pos`: the Dedekind-sum value of the multiplier when
   `c > 0`.
-* `TauCeti.ModularForm.etaMultiplier_neg`: behavior of `ε` under `γ ↦ -γ`.
+* `TauCeti.ModularForm.etaMultiplier_neg`,
+  `TauCeti.ModularForm.etaMultiplier_eq_I_mul_neg_of_c_neg`: behavior of `ε` under `γ ↦ -γ`.
 * `TauCeti.ModularForm.etaMultiplier_of_c_eq_zero`: explicit multiplier when `c = 0`.
 * `TauCeti.ModularForm.etaMultiplier_inv`: behavior of `ε` under matrix inversion.
 
@@ -402,6 +403,15 @@ theorem etaMultiplier_neg (γ : SL(2, ℤ)) :
   rw [ModularGroup.SL_neg_smul, eta_smul, hdenom, Complex.sqrt_neg z]
   simp_rw [hcond]
   split_ifs <;> linear_combination (etaMultiplier γ * Complex.sqrt z * η UpperHalfPlane.I) * I_sq
+
+/-- For `γ ∈ SL(2, ℤ)` with `γ 1 0 < 0`, `ε(γ) = i ε(-γ)`. -/
+theorem etaMultiplier_eq_I_mul_neg_of_c_neg (γ : SL(2, ℤ)) (hc : γ 1 0 < 0) :
+    etaMultiplier γ = I * etaMultiplier (-γ) := by
+  have hc' : 0 < (-γ) 1 0 := by
+    simp only [Matrix.SpecialLinearGroup.coe_neg, Matrix.neg_apply, Left.neg_pos_iff]
+    exact hc
+  have h := etaMultiplier_neg (-γ)
+  rwa [ite_eq_left (Or.inl hc'), neg_neg] at h
 
 /-- Right inversion multiplies the eta multiplier by `-exp(-π i / 4)` when `c > 0` and `d < 0`.
 This complements `etaMultiplier_mul_S`, where `d > 0` gives the factor `exp(-π i / 4)`. -/

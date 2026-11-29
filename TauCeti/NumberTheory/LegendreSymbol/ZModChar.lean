@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Ring.NegOnePow
 public import Mathlib.NumberTheory.LegendreSymbol.ZModChar
 import TauCeti.Data.ZMod.Divisibility
+import TauCeti.Data.ZMod.Units
 
 /-!
 # Parity and vanishing of the characters `χ₄` and `χ₈`
@@ -65,11 +66,7 @@ theorem χ₄_two_mul_add_one (v : ℕ) : χ₄ ((2 * v + 1 : ℕ) : ZMod 4) = (
 
 /-- For odd `a : ℤ`, `χ₄ a ^ 2 = 1`. -/
 theorem χ₄_intCast_sq {a : ℤ} (ha : Odd a) : χ₄ a ^ 2 = 1 := by
-  have ha_sq : (a : ZMod 4) * (a : ZMod 4) = 1 := by
-    have h := congrArg (Int.cast : ℤ → ZMod 4) (Int.sq_emod_four_eq_one_of_odd ha)
-    simpa only [pow_two, Int.cast_mul, Int.cast_one] using
-      (ZMod.intCast_mod (a ^ 2) 4).symm.trans h
-  have hu : IsUnit (a : ZMod 4) := ⟨⟨a, a, ha_sq, ha_sq⟩, rfl⟩
+  have hu : IsUnit (a : ZMod 4) := by simpa using ZMod.isUnit_intCast_two_pow_of_odd 2 ha
   rw [← χ₄.pow_apply' two_ne_zero, isQuadratic_χ₄.sq_eq_one, MulChar.one_apply hu]
 
 /-- For odd `a`, `χ₄ a * χ₄ a = 1`. -/

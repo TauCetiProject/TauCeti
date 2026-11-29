@@ -130,10 +130,8 @@ theorem thetaMultiplierPhase_pow_four {d : ℤ} (hd : Odd d) :
     _ = 1 := by rw [thetaMultiplierPhase_sq]; exact_mod_cast ZMod.χ₄_intCast_sq hd
 
 /-- For odd `d`, `‖thetaMultiplierPhase d‖ = 1`. -/
-theorem norm_thetaMultiplierPhase {d : ℤ} (hd : Odd d) : ‖thetaMultiplierPhase d‖ = 1 := by
-  rcases Int.emod_four_eq_one_or_three_of_odd hd with hm | hm
-  · rw [thetaMultiplierPhase_one_mod_four hm, norm_one]
-  · rw [thetaMultiplierPhase_three_mod_four hm, norm_I]
+theorem norm_thetaMultiplierPhase {d : ℤ} (hd : Odd d) : ‖thetaMultiplierPhase d‖ = 1 :=
+  Complex.norm_eq_one_of_pow_eq_one (thetaMultiplierPhase_pow_four hd) (by decide)
 
 /-- For odd `d`, `(thetaMultiplierPhase d)⁻¹ = if d % 4 = 1 then 1 else -I`. -/
 theorem thetaMultiplierPhase_inv {d : ℤ} (hd : Odd d) :

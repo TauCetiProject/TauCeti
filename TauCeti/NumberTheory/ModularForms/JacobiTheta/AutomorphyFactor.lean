@@ -65,9 +65,9 @@ theorem mdifferentiable_thetaAutomorphyFactor (γ : SL(2, ℤ)) :
       (by simp) w
     simpa only [Matrix.SpecialLinearGroup.mapGL_smul] using h
   have hθ : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (fun w : ℍ ↦ jacobiTheta (2 * (w : ℂ))) := by
-    simpa using mdifferentiable_jacobiTheta_natCast_mul 2
+    simpa using mdifferentiable_jacobiTheta_ofReal_mul zero_le_two
   have hne : ∀ w : ℍ, jacobiTheta (2 * (w : ℂ)) ≠ 0 := fun w ↦ by
-    simpa using jacobiTheta_natCast_mul_ne_zero 2 w
+    simpa using jacobiTheta_ofReal_mul_ne_zero two_pos w
   rw [funext (thetaAutomorphyFactor_def γ)]
   exact ((hθ.comp hsmul) z).div (hθ z) (hne z)
 
@@ -76,15 +76,15 @@ theorem mdifferentiable_thetaAutomorphyFactor (γ : SL(2, ℤ)) :
 theorem thetaAutomorphyFactor_ne_zero (γ : SL(2, ℤ)) (z : ℍ) :
     thetaAutomorphyFactor γ z ≠ 0 := by
   rw [thetaAutomorphyFactor_def]
-  exact div_ne_zero (by simpa using jacobiTheta_natCast_mul_ne_zero 2 (γ • z))
-    (by simpa using jacobiTheta_natCast_mul_ne_zero 2 z)
+  exact div_ne_zero (by simpa using jacobiTheta_ofReal_mul_ne_zero two_pos (γ • z))
+    (by simpa using jacobiTheta_ofReal_mul_ne_zero two_pos z)
 
 /-- Rewriting `θ(2 · γ z)` in terms of `thetaAutomorphyFactor γ z` and `θ(2 z)`. -/
 theorem jacobiTheta_two_mul_smul_eq_thetaAutomorphyFactor_mul (γ : SL(2, ℤ)) (z : ℍ) :
     jacobiTheta (2 * ((γ • z : ℍ) : ℂ)) =
       thetaAutomorphyFactor γ z * jacobiTheta (2 * (z : ℂ)) := by
   rw [thetaAutomorphyFactor_def]
-  exact (div_mul_cancel₀ _ (by simpa using jacobiTheta_natCast_mul_ne_zero 2 z)).symm
+  exact (div_mul_cancel₀ _ (by simpa using jacobiTheta_ofReal_mul_ne_zero two_pos z)).symm
 
 /-- **Cocycle law** for `thetaAutomorphyFactor` on all of `SL(2, ℤ)`:
 `j(γ₁ * γ₂, z) = j(γ₁, γ₂ • z) * j(γ₂, z)`. -/
@@ -92,12 +92,12 @@ theorem thetaAutomorphyFactor_mul (γ₁ γ₂ : SL(2, ℤ)) (z : ℍ) :
     thetaAutomorphyFactor (γ₁ * γ₂) z =
       thetaAutomorphyFactor γ₁ (γ₂ • z) * thetaAutomorphyFactor γ₂ z := by
   rw [thetaAutomorphyFactor_def, thetaAutomorphyFactor_def, thetaAutomorphyFactor_def,
-    mul_smul, div_mul_div_cancel₀ (by simpa using jacobiTheta_natCast_mul_ne_zero 2 (γ₂ • z))]
+    mul_smul, div_mul_div_cancel₀ (by simpa using jacobiTheta_ofReal_mul_ne_zero two_pos (γ₂ • z))]
 
 @[simp]
 theorem thetaAutomorphyFactor_one (z : ℍ) : thetaAutomorphyFactor 1 z = 1 := by
   rw [thetaAutomorphyFactor_def, one_smul,
-    div_self (by simpa using jacobiTheta_natCast_mul_ne_zero 2 z)]
+    div_self (by simpa using jacobiTheta_ofReal_mul_ne_zero two_pos z)]
 
 /-- Negating the matrix leaves `thetaAutomorphyFactor` unchanged: `γ` and `-γ` have the same
 automorphy factor, so it descends to `PSL(2, ℤ)`. -/
@@ -121,7 +121,7 @@ theorem thetaAutomorphyFactor_T_zpow (n : ℤ) (z : ℍ) :
   rw [thetaAutomorphyFactor_def, UpperHalfPlane.modular_T_zpow_smul, UpperHalfPlane.coe_vadd,
     ofReal_intCast, mul_add, add_comm (2 * (n : ℂ)), mul_comm (2 : ℂ) (n : ℂ),
     (periodic_jacobiTheta_two.int_mul n) (2 * (z : ℂ)),
-    div_self (by simpa using jacobiTheta_natCast_mul_ne_zero 2 z)]
+    div_self (by simpa using jacobiTheta_ofReal_mul_ne_zero two_pos z)]
 
 /-- Unit-translation case: `ModularGroup.T` has automorphy factor `1`. -/
 @[simp]

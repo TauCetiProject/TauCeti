@@ -116,14 +116,10 @@ theorem etaQuotientMultiplier_thetaExpVec (γ : Gamma0 4) :
   obtain ⟨t, ht⟩ := mem_Gamma0_iff_dvd.mp γ.property
   have hdo : Odd ((γ : SL(2, ℤ)) 1 1) :=
     odd_apply_one_one_of_mem_Gamma0 (by decide : Even 4) γ.property
-  have h24 : (24 : ℤ) ∣ ∑ δ ∈ (4 : ℕ).divisors, (δ : ℤ) * thetaExpVec δ := by
-    have h : ∑ δ ∈ (4 : ℕ).divisors, (δ : ℤ) * thetaExpVec δ = 0 := by
-      simp only [thetaExpVec_def]; decide
-    exact h ▸ dvd_zero 24
-  have h24' : (24 : ℤ) ∣ ∑ δ ∈ (4 : ℕ).divisors, ((4 / δ : ℕ) : ℤ) * thetaExpVec δ := by
-    have h : ∑ δ ∈ (4 : ℕ).divisors, ((4 / δ : ℕ) : ℤ) * thetaExpVec δ = 0 := by
-      simp only [thetaExpVec_def]; decide
-    exact h ▸ dvd_zero 24
+  have h24 : (24 : ℤ) ∣ ∑ δ ∈ (4 : ℕ).divisors, (δ : ℤ) * thetaExpVec δ :=
+    sum_divisors_four_mul_thetaExpVec ▸ dvd_zero 24
+  have h24' : (24 : ℤ) ∣ ∑ δ ∈ (4 : ℕ).divisors, ((4 / δ : ℕ) : ℤ) * thetaExpVec δ :=
+    sum_divisors_four_div_mul_thetaExpVec ▸ dvd_zero 24
   rw [etaQuotientMultiplier_eq_prod_kroneckerSym_mul_e24_of_odd_d thetaExpVec γ.property ht hdo,
     e24_congr (etaQuotientMultiplierExp_modEq h24 h24' _ _ _ _), sum_divisors_four_thetaExpVec,
     one_mul, prod_kroneckerSym_thetaExpVec ht, mul_right_comm,
@@ -170,7 +166,7 @@ theorem thetaAutomorphyFactor_of_mem_Gamma0 {γ : SL(2, ℤ)} (hγ : γ ∈ Gamm
       (thetaMultiplierPhase (γ 1 1))⁻¹ * kroneckerSym (γ 1 0) (γ 1 1) *
         Complex.sqrt ((γ 1 0 : ℂ) * z + γ 1 1) := by
   rw [thetaAutomorphyFactor_def, jacobiTheta_two_mul_smul_of_mem_Gamma0 hγ z,
-    mul_div_cancel_right₀ _ (by simpa using jacobiTheta_natCast_mul_ne_zero 2 z)]
+    mul_div_cancel_right₀ _ (by simpa using jacobiTheta_ofReal_mul_ne_zero two_pos z)]
 
 /-- **Square of the theta automorphy factor on `Γ₀(4)`**:
 `thetaAutomorphyFactor γ z ^ 2 = χ₄(d) · (c z + d)`. -/
@@ -192,10 +188,8 @@ theorem norm_thetaAutomorphyFactor_of_mem_Gamma0 {γ : SL(2, ℤ)} (hγ : γ ∈
   have hdo : Odd (γ 1 1) := odd_apply_one_one_of_mem_Gamma0 (by decide : Even 4) hγ
   have hχ_sq_eq : (ZMod.χ₄ (γ 1 1) : ℂ) ^ 2 = 1 := by
     exact_mod_cast ZMod.χ₄_intCast_sq hdo
-  have hχ_sq : ‖(ZMod.χ₄ (γ 1 1) : ℂ)‖ ^ 2 = 1 := by
-    rw [← norm_pow, hχ_sq_eq, norm_one]
   have hχ : ‖(ZMod.χ₄ (γ 1 1) : ℂ)‖ = 1 :=
-    (sq_eq_one_iff.mp hχ_sq).resolve_right (by linarith [norm_nonneg (ZMod.χ₄ (γ 1 1) : ℂ)])
+    Complex.norm_eq_one_of_pow_eq_one hχ_sq_eq two_ne_zero
   rw [← Real.sqrt_sq (norm_nonneg _), ← norm_pow, thetaAutomorphyFactor_sq_of_mem_Gamma0 hγ z,
     norm_mul, hχ, one_mul]
 

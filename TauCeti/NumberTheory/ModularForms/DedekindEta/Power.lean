@@ -229,8 +229,6 @@ theorem etaMultiplier_zpow_eq_one_of_mem_Gamma {N : ℕ} {r : ℤ} (hr : Even r)
   -- For `c < 0` pass to `-γ`, with `ε(γ) = i ε(-γ)`; here `N` is odd, so `4 ∣ r`.
   have hpos' : 0 < (-γ) 1 0 := by simpa using hneg
   have hodd' : Odd ((-γ) 1 0) := by simpa using hodd
-  have h := etaMultiplier_neg (-γ)
-  rw [ite_eq_left (Or.inl hpos'), neg_neg] at h
   obtain ⟨s, rfl⟩ := hr
   have hN : Odd (N : ℤ) := Int.not_even_iff_odd.1 fun hN ↦
     Int.not_even_iff_odd.2 hodd (hN.two_dvd.trans hc |> even_iff_two_dvd.2)
@@ -241,7 +239,8 @@ theorem etaMultiplier_zpow_eq_one_of_mem_Gamma {N : ℕ} {r : ℤ} (hr : Even r)
     rcases Int.even_mul.1 (even_iff_two_dvd.2 h2) with hs | hN'
     · exact hs
     · exact absurd hN' (Int.not_even_iff_odd.2 hN)
-  rw [h, mul_zpow, etaMultiplier_zpow_eq_one_of_c_pos_of_odd_c hpos' hodd' ⟨s, rfl⟩ hrN
+  rw [etaMultiplier_eq_I_mul_neg_of_c_neg γ hneg, mul_zpow,
+    etaMultiplier_zpow_eq_one_of_c_pos_of_odd_c hpos' hodd' ⟨s, rfl⟩ hrN
     (by simpa using hb) (by simpa using hc), mul_one]
   obtain ⟨u, rfl⟩ := hs
   rw [show u + u + (u + u) = 4 * u by ring, zpow_mul, show I ^ (4 : ℤ) = 1 by norm_num,
