@@ -63,9 +63,9 @@ The places of `E` above `Sinf` and `Sfin` are `NumberField.InfinitePlace.placesA
   over `E` by proper subspaces descends to a cover of the solutions over `K`.
 * `NumberField.approxProd_conjSystem`: the conjugate system reproduces the approximation product,
   up to the power `[E : K]`.
-* `NumberField.linearIndependent_conjSystem_infinitePlace`,
-  `NumberField.linearIndependent_conjSystem_finitePlace`: at the places above `v` the conjugate
-  system is linearly independent exactly when `L v` is.
+* `NumberField.InfinitePlace.linearIndependent_conjSystem_iff`,
+  `NumberField.FinitePlace.linearIndependent_conjSystem_iff`: at the places above `v` the
+  conjugate system is linearly independent exactly when `L v` is.
 
 ## References
 
@@ -191,21 +191,25 @@ theorem exists_finset_submodule_of_approxProd_le_of_placesAbove [Fintype ι] [Al
 
 section conjSystem
 
-variable [IsGalois K E] [Algebra F E] [Finite ι]
+variable [IsGalois K E] [Algebra F E]
 
 /-- The **conjugate system**: at an absolute value `u` of `E`, with `(v, σ) = conjPair w' u`, the
 forms `L v` with their coefficients extended from `F` to `E` and then conjugated by `σ`. At the
 places of `E` above a place `v` of `K` over which `w v` and its extension `w' v` lie, it measures
-the points of `K` as `w v` measures `L v` (`NumberField.apply_conjSystem_infinitePlace`,
-`NumberField.relativeAbsValue_conjSystem_finitePlace`), and it is linearly independent when `L v`
-is (`NumberField.linearIndependent_conjSystem_infinitePlace`,
-`NumberField.linearIndependent_conjSystem_finitePlace`). -/
-noncomputable def conjSystem (w' : AbsoluteValue K ℝ → AbsoluteValue E ℝ)
+the points of `K` as `w v` measures `L v` (`NumberField.InfinitePlace.apply_conjSystem`,
+`NumberField.FinitePlace.relativeAbsValue_conjSystem`), and it is linearly independent when `L v`
+is (`NumberField.InfinitePlace.linearIndependent_conjSystem_iff`,
+`NumberField.FinitePlace.linearIndependent_conjSystem_iff`). -/
+noncomputable def conjSystem [Finite ι] (w' : AbsoluteValue K ℝ → AbsoluteValue E ℝ)
     (L : AbsoluteValue K ℝ → ι → Dual F (ι → F)) (u : AbsoluteValue E ℝ) (i : ι) :
     Dual E (ι → E) :=
   (L (conjPair w' u).1 i).compRingHom (((conjPair w' u).2 : E →+* E).comp (algebraMap F E))
 
 variable {w' : AbsoluteValue K ℝ → AbsoluteValue E ℝ} {L : AbsoluteValue K ℝ → ι → Dual F (ι → F)}
+
+section
+
+variable [Finite ι]
 
 /-- The defining formula of the conjugate system. -/
 theorem conjSystem_def (u : AbsoluteValue E ℝ) (i : ι) :
@@ -215,7 +219,7 @@ theorem conjSystem_def (u : AbsoluteValue E ℝ) (i : ι) :
 
 /-- On a point with coordinates in `K`, a form of the conjugate system takes the value of the
 original form, conjugated by the automorphism that `conjPair` chooses. -/
-theorem conjSystem_apply_algebraMap [Algebra K F] [IsScalarTower K F E]
+theorem _root_.AbsoluteValue.conjSystem_apply_algebraMap [Algebra K F] [IsScalarTower K F E]
     (u : AbsoluteValue E ℝ) (i : ι) (x : ι → K) :
     conjSystem w' L u i (fun j ↦ algebraMap K E (x j)) =
       (conjPair w' u).2 (algebraMap F E (L (conjPair w' u).1 i fun j ↦ algebraMap K F (x j))) := by
@@ -233,12 +237,12 @@ private theorem apply_conjSystem_of_conjPair [Algebra K F] [IsScalarTower K F E]
     u' (conjSystem w' L u i fun j ↦ algebraMap K E (x j)) =
       w v (L v i fun j ↦ algebraMap K F (x j)) := by
   subst h₁ h₂
-  simp [AbsoluteValue.smul_apply, conjSystem_apply_algebraMap, AlgEquiv.smul_def,
+  simp [AbsoluteValue.smul_apply, AbsoluteValue.conjSystem_apply_algebraMap, AlgEquiv.smul_def,
     AbsoluteValue.LiesOver.apply_algebraMap (w (conjPair w' u).1)]
 
 /-- At an infinite place `W` of `E` above `v`, with `w v` lying over `v` and `w' v` over `w v`,
 the conjugate system measures the points of `K` as `w v` measures the forms `L v`. -/
-theorem apply_conjSystem_infinitePlace [Algebra K F] [IsScalarTower K F E]
+theorem InfinitePlace.apply_conjSystem [Algebra K F] [IsScalarTower K F E]
     {w : AbsoluteValue K ℝ → AbsoluteValue F ℝ} (W : InfinitePlace E) (v : InfinitePlace K)
     [W.LiesOver v] [(w v.val).LiesOver v.val] [(w' v.val).LiesOver (w v.val)] (i : ι)
     (x : ι → K) :
@@ -250,7 +254,7 @@ theorem apply_conjSystem_infinitePlace [Algebra K F] [IsScalarTower K F E]
 /-- At a finite place `W` of `E` above `v`, with `w v` lying over `v` and `w' v` over `w v`,
 the local-degree root of `W` measures the conjugate system on the points of `K` as `w v`
 measures the forms `L v`. -/
-theorem relativeAbsValue_conjSystem_finitePlace [Algebra K F] [IsScalarTower K F E]
+theorem FinitePlace.relativeAbsValue_conjSystem [Algebra K F] [IsScalarTower K F E]
     {w : AbsoluteValue K ℝ → AbsoluteValue F ℝ} (W : FinitePlace E) (v : FinitePlace K)
     [W.LiesOver v] [(w v.val).LiesOver v.val] [(w' v.val).LiesOver (w v.val)] (i : ι)
     (x : ι → K) :
@@ -261,23 +265,25 @@ theorem relativeAbsValue_conjSystem_finitePlace [Algebra K F] [IsScalarTower K F
 
 /-- The conjugate system at `u` is linearly independent exactly when the forms `L v` are, for
 the place `v` that `conjPair` chooses below `u`. -/
-theorem linearIndependent_conjSystem_iff (u : AbsoluteValue E ℝ) :
+theorem _root_.AbsoluteValue.linearIndependent_conjSystem_iff (u : AbsoluteValue E ℝ) :
     LinearIndependent E (conjSystem w' L u) ↔ LinearIndependent F (L (conjPair w' u).1) :=
   Module.Dual.linearIndependent_compRingHom_iff
 
 /-- At an infinite place of `E` above `v`, with `w' v` lying over `v`, the conjugate system is
 linearly independent exactly when the forms `L v` are. -/
-theorem linearIndependent_conjSystem_infinitePlace (W : InfinitePlace E) (v : InfinitePlace K)
+theorem InfinitePlace.linearIndependent_conjSystem_iff (W : InfinitePlace E) (v : InfinitePlace K)
     [W.LiesOver v] [(w' v.val).LiesOver v.val] :
     LinearIndependent E (conjSystem w' L W.val) ↔ LinearIndependent F (L v.val) := by
-  rw [linearIndependent_conjSystem_iff, (conjPair_infinitePlace W v inferInstance).1]
+  rw [AbsoluteValue.linearIndependent_conjSystem_iff, (conjPair_infinitePlace W v inferInstance).1]
 
 /-- At a finite place of `E` above `v`, with `w' v` lying over `v`, the conjugate system is
 linearly independent exactly when the forms `L v` are. -/
-theorem linearIndependent_conjSystem_finitePlace (W : FinitePlace E) (v : FinitePlace K)
+theorem FinitePlace.linearIndependent_conjSystem_iff (W : FinitePlace E) (v : FinitePlace K)
     [W.LiesOver v] [(w' v.val).LiesOver v.val] :
     LinearIndependent E (conjSystem w' L W.val) ↔ LinearIndependent F (L v.val) := by
-  rw [linearIndependent_conjSystem_iff, (conjPair_finitePlace W v inferInstance).1]
+  rw [AbsoluteValue.linearIndependent_conjSystem_iff, (conjPair_finitePlace W v inferInstance).1]
+
+end
 
 /-- **The approximation product of the conjugate system.** Let `E / K` be a finite Galois
 extension containing `F`, and at each place `v` in `Sinf` and `Sfin` let `w v` lie over `v` and
@@ -296,10 +302,10 @@ theorem approxProd_conjSystem [Fintype ι] [Algebra K F] [IsScalarTower K F E]
   refine approxProd_placesAbove (fun v hv W _ i ↦ ?_) fun v hv W _ i ↦ ?_
   · have := hwInf v hv
     have := hw'Inf v hv
-    exact apply_conjSystem_infinitePlace W v i x
+    exact W.apply_conjSystem v i x
   · have := hwFin v hv
     have := hw'Fin v hv
-    exact relativeAbsValue_conjSystem_finitePlace W v i x
+    exact W.relativeAbsValue_conjSystem v i x
 
 end conjSystem
 
