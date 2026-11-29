@@ -190,7 +190,8 @@ private lemma exists_liouvilleGreen_volterra {ξ : ℝ → ℝ} {Φ : ℝ → �
     simp only [smul_eq_mul]
     ring
   · have h := norm_volterra_solution_le_exp_sub_one_on (Q := fun _ ↦ 1 / 2) (P₀ := 1)
-      ordConnected_Ioi (fun x hx _ _ hxv ↦ hKle x _ hx hxv) (fun _ _ ↦ le_rfl)
+      (ω := fun v ↦ ‖Φ v‖) ordConnected_Ioi (fun x hx _ _ hxv ↦ hKle x _ hx hxv)
+      (fun _ _ ↦ le_rfl) (fun _ _ ↦ le_rfl)
       (fun x hx ↦ by rw [hinter x hx]; exact hΦi' x hx) hεc hεO
       (fun x hx ↦ by rw [hinter x hx]; exact hεeq x hx) x hx
     rw [hinter x hx, one_mul, integral_const_mul] at h

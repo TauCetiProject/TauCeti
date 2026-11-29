@@ -31,10 +31,10 @@ has a unique continuous solution `h` on `I` satisfying `h = O(P)` towards the ri
 comparison core requires only `MeasurableSet I`, pointwise integrability on `I ∩ Ioi x`, and a
 uniform bound `h = O(P)` on `I ∩ Ici x`.
 
-When `P` is a constant `P₀` and `‖ψ v‖ ≤ ‖J v‖` on `I`, every continuous solution that is bounded
-towards the right endpoint obeys the sharper bound `‖h x‖ ≤ exp (P₀ * Φ x) - 1`. In the dual
-regime `‖J v‖ ≤ ‖ψ v‖` on `I` (for instance `J = ψ`), continuous bounded solutions obey
-`‖h x‖ ≤ exp (P₀ * ∫ v in I ∩ Ioi x, Q v * ‖ψ v‖) - 1`, and an existence theorem holds on `I`
+When `P` is a constant `P₀` and `‖J v‖ ≤ ω v` and `‖ψ v‖ ≤ ω v` on `I` (for instance `ω = ‖J ·‖`
+when `‖ψ‖ ≤ ‖J‖`, or `ω = ‖ψ ·‖` when `‖J‖ ≤ ‖ψ‖`), every continuous solution that is bounded
+towards the right endpoint obeys the sharper bound
+`‖h x‖ ≤ exp (P₀ * ∫ v in I ∩ Ioi x, Q v * ω v) - 1`, and an existence theorem holds on `I`
 without separate sign hypotheses on `P₀` or `Q`.
 
 When `I` is open, `K x x = 0`, and `∂K/∂x (x, v) = K' x v` exists for `x < v` and satisfies
@@ -42,7 +42,8 @@ When `I` is open, `K x x = 0`, and `∂K/∂x (x, v) = K' x v` exists for `x < v
 towards the right endpoint is differentiable on `I` with derivative
 `h' x = ∫ v in I ∩ Ioi x, K' x v • (J v + ψ v • h v)`, and when `K'` extends continuously to
 `x ≤ v`, `h` is `C¹` on `I`. Its derivative satisfies `‖h' x‖ ≤ P₁ x * Φ x * exp (Ψ x)` and, in
-the constant-`P₀` case (`0 ≤ P₀`) with `‖ψ‖ ≤ ‖J‖`, `P₀ * ‖h' x‖ ≤ P₁ x * (exp (P₀ * Φ x) - 1)`.
+the constant-`P₀` case (`0 ≤ P₀`) with common majorant `ω`,
+`P₀ * ‖h' x‖ ≤ P₁ x * (exp (P₀ * ∫ v in I ∩ Ioi x, Q v * ω v) - 1)`.
 
 All of these results also hold for the mirrored left-tail equation
 `h x = ∫ v in I ∩ Iio x, K x v • (J v + ψ v • h v)`, obtained by reflecting `x ↦ -x`.
@@ -79,7 +80,6 @@ Right-tail Volterra equation on an order-connected or measurable set `I ⊆ ℝ`
 * `TauCeti.norm_volterra_solution_le_on`, `TauCeti.volterra_solution_eqOn`: a priori bound and
   uniqueness among continuous solutions with `h = O(P)`.
 * `TauCeti.norm_volterra_solution_le_exp_sub_one_of_isBigO_principal_Ici_on`,
-  `TauCeti.norm_volterra_solution_le_exp_sub_one_of_norm_le_on`,
   `TauCeti.norm_volterra_solution_le_exp_sub_one_on`,
   `TauCeti.isBigO_principal_inter_Ici_one_of_norm_le_exp_sub_one_on`,
   `TauCeti.exists_volterra_solution_exp_sub_one_on`: sharper `exp (P₀ * Φ x) - 1` bounds and
@@ -103,7 +103,6 @@ Left-tail Volterra equation (`I ∩ Iio x`), proved by reflection `x ↦ -x`:
   `TauCeti.volterra_solution_Iio_eqOn_of_aestronglyMeasurable`,
   `TauCeti.norm_volterra_solution_Iio_le_on`, `TauCeti.volterra_solution_Iio_eqOn`,
   `TauCeti.norm_volterra_solution_Iio_le_exp_sub_one_of_isBigO_principal_Iic_on`,
-  `TauCeti.norm_volterra_solution_Iio_le_exp_sub_one_of_norm_le_on`,
   `TauCeti.norm_volterra_solution_Iio_le_exp_sub_one_on`,
   `TauCeti.isBigO_principal_inter_Iic_one_of_norm_le_exp_sub_one_Iio_on`,
   `TauCeti.exists_volterra_solution_Iio_exp_sub_one_on`,
@@ -150,11 +149,11 @@ private lemma nonneg_comp_neg {f : ℝ → ℝ} (hf : ∀ x ∈ I, 0 ≤ f x) :
   fun _ hx ↦ hf _ (Set.mem_neg.1 hx)
 
 omit [NormedField 𝕜] [NormedSpace 𝕜 E] [NormedSpace ℝ E] in
-/-- Reflecting a pointwise norm comparison from `I` to `-I`. -/
-private lemma norm_le_comp_neg {α β : Type*} [NormedAddCommGroup α] [NormedAddCommGroup β]
-    {f : ℝ → α} {g : ℝ → β} (hfg : ∀ v ∈ I, ‖f v‖ ≤ ‖g v‖) :
-    ∀ v ∈ -I, ‖f (-v)‖ ≤ ‖g (-v)‖ :=
-  fun _ hv ↦ hfg _ (Set.mem_neg.1 hv)
+/-- Reflecting a pointwise majorant bound from `I` to `-I`. -/
+private lemma norm_le_comp_neg {α : Type*} [NormedAddCommGroup α]
+    {f : ℝ → α} {ω : ℝ → ℝ} (hfω : ∀ v ∈ I, ‖f v‖ ≤ ω v) :
+    ∀ v ∈ -I, ‖f (-v)‖ ≤ ω (-v) :=
+  fun _ hv ↦ hfω _ (Set.mem_neg.1 hv)
 
 omit [NormedSpace 𝕜 E] [NormedSpace ℝ E] in
 /-- Reflecting a separable kernel bound from `v ≤ x` on `I` to `x ≤ v` on `-I`. -/
@@ -465,91 +464,74 @@ theorem volterra_solution_Iio_eqOn (hI : I.OrdConnected)
 /-- **Left-tail Volterra integral equations, sharper bound on a measurable tail.** Mirrored analogue
 of `TauCeti.norm_volterra_solution_le_exp_sub_one_of_isBigO_principal_Ici_on`. -/
 theorem norm_volterra_solution_Iio_le_exp_sub_one_of_isBigO_principal_Iic_on (hI : MeasurableSet I)
-    (hKle : ∀ y ∈ I, ∀ v ∈ I, v ≤ y → ‖K y v‖ ≤ Q v) (hJψ : ∀ v ∈ I, ‖J v‖ ≤ ‖ψ v‖)
+    {ω : ℝ → ℝ} (hKle : ∀ y ∈ I, ∀ v ∈ I, v ≤ y → ‖K y v‖ ≤ Q v)
+    (hJω : ∀ v ∈ I, ‖J v‖ ≤ ω v) (hψω : ∀ v ∈ I, ‖ψ v‖ ≤ ω v)
     {x : ℝ} (hx : x ∈ I) {h : ℝ → E}
     (h_eq : ∀ y ∈ I, y ≤ x → h y = ∫ v in I ∩ Iio y, K y v • (J v + ψ v • h v))
-    (hΦ : IntegrableOn (fun v ↦ Q v * ‖ψ v‖) (I ∩ Iio x))
+    (hΦ : IntegrableOn (fun v ↦ Q v * ω v) (I ∩ Iio x))
     (h_isBigO : h =O[𝓟 (I ∩ Iic x)] fun _ ↦ (1 : ℝ)) :
-    ‖h x‖ ≤ Real.exp (∫ v in I ∩ Iio x, Q v * ‖ψ v‖) - 1 := by
+    ‖h x‖ ≤ Real.exp (∫ v in I ∩ Iio x, Q v * ω v) - 1 := by
   have hle := norm_volterra_solution_le_exp_sub_one_of_isBigO_principal_Ici_on (I := -I)
     (K := fun y v ↦ K (-y) (-v)) hI.neg
     (fun y hy v hv hvy ↦ hKle (-y) (Set.mem_neg.1 hy) (-v) (Set.mem_neg.1 hv) (neg_le_neg hvy))
-    (norm_le_comp_neg hJψ) (x := -x) (Set.neg_mem_neg.2 hx)
+    (norm_le_comp_neg hJω) (norm_le_comp_neg hψω) (x := -x) (Set.neg_mem_neg.2 hx)
     (fun y hy hxy ↦ (h_eq (-y) (Set.mem_neg.1 hy) (neg_le.1 hxy)).trans
       (setIntegral_comp_neg_inter_Ioi (fun v ↦ K (-y) v • (J v + ψ v • h v)) I y).symm)
     (MeasureTheory.IntegrableOn.comp_neg_inter_Ioi (x := -x) (by simpa only [neg_neg] using hΦ))
     (isBigO_principal_neg_inter_Ici h_isBigO)
-  simpa only [setIntegral_comp_neg_inter_Ioi (fun v ↦ Q v * ‖ψ v‖) I (-x), neg_neg] using hle
+  simpa only [setIntegral_comp_neg_inter_Ioi (fun v ↦ Q v * ω v) I (-x), neg_neg] using hle
 
-/-- **Sharper left-tail Volterra bound for constant `P₀` and `‖ψ‖ ≤ ‖J‖`.** Mirrored analogue of
-`TauCeti.norm_volterra_solution_le_exp_sub_one_of_norm_le_on`. -/
-theorem norm_volterra_solution_Iio_le_exp_sub_one_of_norm_le_on {P₀ : ℝ} (hI : I.OrdConnected)
+/-- **Sharper left-tail Volterra bound for constant `P₀` and a common majorant `ω`.** Mirrored
+analogue of `TauCeti.norm_volterra_solution_le_exp_sub_one_on`. -/
+theorem norm_volterra_solution_Iio_le_exp_sub_one_on {P₀ : ℝ} {ω : ℝ → ℝ} (hI : I.OrdConnected)
     (hKle : ∀ x ∈ I, ∀ v ∈ I, v ≤ x → ‖K x v‖ ≤ P₀ * Q v)
-    (hψJ : ∀ v ∈ I, ‖ψ v‖ ≤ ‖J v‖)
-    (hΦ : ∀ x ∈ I, IntegrableOn (fun v ↦ Q v * ‖J v‖) (I ∩ Iio x))
+    (hJω : ∀ v ∈ I, ‖J v‖ ≤ ω v) (hψω : ∀ v ∈ I, ‖ψ v‖ ≤ ω v)
+    (hΦ : ∀ x ∈ I, IntegrableOn (fun v ↦ Q v * ω v) (I ∩ Iio x))
     {h : ℝ → E} (hh : ContinuousOn h I) (hO : h =O[map ((↑) : I → ℝ) atBot] fun _ ↦ (1 : ℝ))
     (heq : ∀ x ∈ I, h x = ∫ v in I ∩ Iio x, K x v • (J v + ψ v • h v)) :
-    ∀ x ∈ I, ‖h x‖ ≤ Real.exp (P₀ * ∫ v in I ∩ Iio x, Q v * ‖J v‖) - 1 := by
-  have hbound := norm_volterra_solution_le_exp_sub_one_of_norm_le_on (I := -I)
-    (K := fun x v ↦ K (-x) (-v)) (P₀ := P₀) hI.neg (kernel_le_comp_neg (P := fun _ ↦ P₀) hKle)
-    (norm_le_comp_neg hψJ) (integrableOn_weight_comp_neg hΦ) hh.comp_neg
-    ((Asymptotics.isBigO_comp_neg_map_atTop I).2 hO) (volterra_eq_comp_neg heq)
-  intro x hx
-  simpa only [setIntegral_comp_neg_inter_Ioi (fun v ↦ Q v * ‖J v‖) I (-x), neg_neg] using
-    hbound (-x) (Set.neg_mem_neg.2 hx)
-
-/-- **Sharper left-tail Volterra bound for constant `P₀` and `‖J‖ ≤ ‖ψ‖`.** Mirrored analogue of
-`TauCeti.norm_volterra_solution_le_exp_sub_one_on`. -/
-theorem norm_volterra_solution_Iio_le_exp_sub_one_on {P₀ : ℝ} (hI : I.OrdConnected)
-    (hKle : ∀ x ∈ I, ∀ v ∈ I, v ≤ x → ‖K x v‖ ≤ P₀ * Q v)
-    (hJψ : ∀ v ∈ I, ‖J v‖ ≤ ‖ψ v‖)
-    (hψint : ∀ x ∈ I, IntegrableOn (fun v ↦ Q v * ‖ψ v‖) (I ∩ Iio x))
-    {h : ℝ → E} (hh : ContinuousOn h I) (hO : h =O[map ((↑) : I → ℝ) atBot] fun _ ↦ (1 : ℝ))
-    (heq : ∀ x ∈ I, h x = ∫ v in I ∩ Iio x, K x v • (J v + ψ v • h v)) :
-    ∀ x ∈ I, ‖h x‖ ≤ Real.exp (P₀ * ∫ v in I ∩ Iio x, Q v * ‖ψ v‖) - 1 := by
+    ∀ x ∈ I, ‖h x‖ ≤ Real.exp (P₀ * ∫ v in I ∩ Iio x, Q v * ω v) - 1 := by
   have hbound := norm_volterra_solution_le_exp_sub_one_on (I := -I) (K := fun x v ↦ K (-x) (-v))
-    (P₀ := P₀) hI.neg (kernel_le_comp_neg (P := fun _ ↦ P₀) hKle) (norm_le_comp_neg hJψ)
-    (integrableOn_weight_comp_neg hψint) hh.comp_neg
+    (P₀ := P₀) hI.neg (kernel_le_comp_neg (P := fun _ ↦ P₀) hKle) (norm_le_comp_neg hJω)
+    (norm_le_comp_neg hψω) (integrableOn_weight_comp_neg hΦ) hh.comp_neg
     ((Asymptotics.isBigO_comp_neg_map_atTop I).2 hO) (volterra_eq_comp_neg heq)
   intro x hx
-  simpa only [setIntegral_comp_neg_inter_Ioi (fun v ↦ Q v * ‖ψ v‖) I (-x), neg_neg] using
+  simpa only [setIntegral_comp_neg_inter_Ioi (fun v ↦ Q v * ω v) I (-x), neg_neg] using
     hbound (-x) (Set.neg_mem_neg.2 hx)
 
 omit [NormedSpace 𝕜 E] [NormedSpace ℝ E] in
 /-- Mirrored left-tail analogue of
 `TauCeti.isBigO_principal_inter_Ici_one_of_norm_le_exp_sub_one_on`. -/
 theorem isBigO_principal_inter_Iic_one_of_norm_le_exp_sub_one_Iio_on (hI : MeasurableSet I)
-    (hQ0 : ∀ x ∈ I, 0 ≤ Q x)
-    (hΦ : ∀ x ∈ I, IntegrableOn (fun v ↦ Q v * ‖ψ v‖) (I ∩ Iio x)) {h : ℝ → E}
-    (hh : ∀ x ∈ I, ‖h x‖ ≤ Real.exp (∫ v in I ∩ Iio x, Q v * ‖ψ v‖) - 1) :
+    {w : ℝ → ℝ} (hw0 : ∀ x ∈ I, 0 ≤ w x) (hw : ∀ x ∈ I, IntegrableOn w (I ∩ Iio x)) {h : ℝ → E}
+    (hh : ∀ x ∈ I, ‖h x‖ ≤ Real.exp (∫ v in I ∩ Iio x, w v) - 1) :
     ∀ x ∈ I, h =O[𝓟 (I ∩ Iic x)] fun _ ↦ (1 : ℝ) := fun x hx ↦
   isBigO_principal_inter_Iic_of_neg <|
     isBigO_principal_inter_Ici_one_of_norm_le_exp_sub_one_on (I := -I) hI.neg
-      (nonneg_comp_neg hQ0) (integrableOn_weight_comp_neg hΦ)
+      (nonneg_comp_neg hw0) (integrableOn_weight_comp_neg hw)
       (fun y hy ↦ by
-        simpa only [setIntegral_comp_neg_inter_Ioi (fun v ↦ Q v * ‖ψ v‖) I y] using
+        simpa only [setIntegral_comp_neg_inter_Ioi w I y] using
           hh (-y) (Set.mem_neg.1 hy)) (-x) (Set.neg_mem_neg.2 hx)
 
-/-- **Left-tail Volterra integral equations, existence with the sharper bound (`‖J‖ ≤ ‖ψ‖`).**
-Mirrored analogue of `TauCeti.exists_volterra_solution_exp_sub_one_on`. -/
-theorem exists_volterra_solution_Iio_exp_sub_one_on [CompleteSpace E] {P₀ : ℝ}
+/-- **Left-tail Volterra integral equations, existence with the sharper bound.** Mirrored analogue
+of `TauCeti.exists_volterra_solution_exp_sub_one_on`. -/
+theorem exists_volterra_solution_Iio_exp_sub_one_on [CompleteSpace E] {P₀ : ℝ} {ω : ℝ → ℝ}
     (hI : I.OrdConnected)
     (hK : ContinuousOn (uncurry K) {p | p.1 ∈ I ∧ p.2 ∈ I ∧ p.2 ≤ p.1})
     (hJ : ContinuousOn J I) (hψ : ContinuousOn ψ I) (hQ : ContinuousOn Q I)
     (hKle : ∀ x ∈ I, ∀ v ∈ I, v ≤ x → ‖K x v‖ ≤ P₀ * Q v)
-    (hJψ : ∀ v ∈ I, ‖J v‖ ≤ ‖ψ v‖)
-    (hΦ : ∀ x ∈ I, IntegrableOn (fun v ↦ Q v * ‖ψ v‖) (I ∩ Iio x)) :
+    (hJω : ∀ v ∈ I, ‖J v‖ ≤ ω v) (hψω : ∀ v ∈ I, ‖ψ v‖ ≤ ω v)
+    (hΦ : ∀ x ∈ I, IntegrableOn (fun v ↦ Q v * ω v) (I ∩ Iio x)) :
     ∃ h : ℝ → E, ContinuousOn h I ∧
       (∀ x ∈ I, h x = ∫ v in I ∩ Iio x, K x v • (J v + ψ v • h v)) ∧
-      ∀ x ∈ I, ‖h x‖ ≤ Real.exp (P₀ * ∫ v in I ∩ Iio x, Q v * ‖ψ v‖) - 1 := by
+      ∀ x ∈ I, ‖h x‖ ≤ Real.exp (P₀ * ∫ v in I ∩ Iio x, Q v * ω v) - 1 := by
   obtain ⟨g, hgcont, hgeq, hgle⟩ := exists_volterra_solution_exp_sub_one_on (I := -I)
     (K := fun x v ↦ K (-x) (-v)) hI.neg hK.uncurry_comp_neg
     hJ.comp_neg hψ.comp_neg hQ.comp_neg
-    (kernel_le_comp_neg (P := fun _ ↦ P₀) hKle) (norm_le_comp_neg hJψ)
-    (integrableOn_weight_comp_neg hΦ)
+    (kernel_le_comp_neg (P := fun _ ↦ P₀) hKle) (norm_le_comp_neg hJω)
+    (norm_le_comp_neg hψω) (integrableOn_weight_comp_neg hΦ)
   refine ⟨fun x ↦ g (-x), neg_neg I ▸ hgcont.comp_neg, volterra_Iio_eq_of_comp_neg hgeq,
     fun x hx ↦ ?_⟩
-  simpa only [setIntegral_comp_neg_inter_Ioi (fun v ↦ Q v * ‖ψ v‖) I (-x), neg_neg] using
+  simpa only [setIntegral_comp_neg_inter_Ioi (fun v ↦ Q v * ω v) I (-x), neg_neg] using
     hgle (-x) (Set.neg_mem_neg.2 hx)
 
 section LeftDifferentiability
@@ -670,28 +652,29 @@ theorem norm_deriv_volterra_solution_Iio_le_on {K' : ℝ → ℝ → 𝕜} {P₁
     setIntegral_comp_neg_inter_Ioi (fun v ↦ Q v * ‖J v‖) I (-x),
     setIntegral_comp_neg_inter_Ioi (fun v ↦ P v * Q v * ‖ψ v‖) I (-x)] using hle
 
-/-- **Sharper derivative bound for a left-tail Volterra solution with constant `P₀` and
-`‖ψ‖ ≤ ‖J‖`.** Mirrored analogue of
+/-- **Sharper derivative bound for a left-tail Volterra solution with constant `P₀` and a common
+majorant `ω`.** Mirrored analogue of
 `TauCeti.mul_norm_deriv_volterra_solution_le_mul_exp_sub_one_on`. -/
 theorem mul_norm_deriv_volterra_solution_Iio_le_mul_exp_sub_one_on {K' : ℝ → ℝ → 𝕜} {P₁ : ℝ → ℝ}
-    {P₀ : ℝ} (hI : MeasurableSet I) (hP₀ : 0 ≤ P₀) (hψJ : ∀ v ∈ I, ‖ψ v‖ ≤ ‖J v‖) {x : ℝ}
+    {P₀ : ℝ} {ω : ℝ → ℝ} (hI : MeasurableSet I) (hP₀ : 0 ≤ P₀)
+    (hJω : ∀ v ∈ I, ‖J v‖ ≤ ω v) (hψω : ∀ v ∈ I, ‖ψ v‖ ≤ ω v) {x : ℝ}
     (hK'le : ∀ v ∈ I, v ≤ x → ‖K' x v‖ ≤ P₁ x * Q v)
-    (hΦ : IntegrableOn (fun u ↦ Q u * ‖J u‖) (I ∩ Iio x))
+    (hΦ : IntegrableOn (fun u ↦ Q u * ω u) (I ∩ Iio x))
     {h : ℝ → E}
-    (hhle : ∀ v ∈ I ∩ Iio x, ‖h v‖ ≤ Real.exp (P₀ * ∫ u in I ∩ Iio v, Q u * ‖J u‖) - 1)
+    (hhle : ∀ v ∈ I ∩ Iio x, ‖h v‖ ≤ Real.exp (P₀ * ∫ u in I ∩ Iio v, Q u * ω u) - 1)
     (hderiv : HasDerivAt h (∫ v in I ∩ Iio x, K' x v • (J v + ψ v • h v)) x) :
-    P₀ * ‖deriv h x‖ ≤ P₁ x * (Real.exp (P₀ * ∫ v in I ∩ Iio x, Q v * ‖J v‖) - 1) := by
+    P₀ * ‖deriv h x‖ ≤ P₁ x * (Real.exp (P₀ * ∫ v in I ∩ Iio x, Q v * ω v) - 1) := by
   have hle := mul_norm_deriv_volterra_solution_le_mul_exp_sub_one_on (I := -I)
     (K' := fun t v ↦ -K' (-t) (-v)) (P₁ := fun t ↦ P₁ (-t)) hI.neg hP₀
-    (norm_le_comp_neg hψJ) (x := -x)
+    (norm_le_comp_neg hJω) (norm_le_comp_neg hψω) (x := -x)
     (fun v hv hxv ↦ by simpa using hK'le (-v) (Set.mem_neg.1 hv) (neg_le.1 hxv))
     (MeasureTheory.IntegrableOn.comp_neg_inter_Ioi (x := -x) (by simpa using hΦ))
     (fun v hv ↦ by
       have hv' : -v ∈ I ∩ Iio x := ⟨Set.mem_neg.1 hv.1, neg_lt.1 hv.2⟩
-      simpa only [setIntegral_comp_neg_inter_Ioi (fun u ↦ Q u * ‖J u‖) I v] using hhle (-v) hv')
+      simpa only [setIntegral_comp_neg_inter_Ioi (fun u ↦ Q u * ω u) I v] using hhle (-v) hv')
     (by simpa only [neg_neg] using hasDerivAt_comp_neg_volterra hderiv)
   simpa only [deriv_comp_neg, neg_neg, norm_neg,
-    setIntegral_comp_neg_inter_Ioi (fun v ↦ Q v * ‖J v‖) I (-x)] using hle
+    setIntegral_comp_neg_inter_Ioi (fun v ↦ Q v * ω v) I (-x)] using hle
 
 end LeftTail
 

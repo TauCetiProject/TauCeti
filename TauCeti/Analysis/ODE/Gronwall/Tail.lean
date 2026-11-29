@@ -36,13 +36,11 @@ The proof iterates the inequality: the `k`-th iterate gives
 (`MeasureTheory.IntegrableOn.integral_inter_Ioi_mul_pow_integral_inter_Ioi_div_factorial`), and then
 lets `k → ∞`.
 
-More generally, `TauCeti.le_of_tail_integral_step` (and its normed-space specialization
-`TauCeti.norm_le_of_tail_integral_step`) provides an iterated tail-integral comparison principle on
-any measurable set `I ⊆ ℝ`: if `u ≤ B 0 + R` on `I ∩ Ici x`, each tail bound
+More generally, `TauCeti.le_of_tail_integral_step` provides an iterated tail-integral comparison
+principle on any measurable set `I ⊆ ℝ`: if `u ≤ B 0 + R` on `I ∩ Ici x`, each tail bound
 `u ≤ B k + R * f` on `I ∩ Ioi v` feeds back into
-`u v ≤ B (k + 1) v + R v * ∫ u' in I ∩ Ioi v, g u' * f u'`, and `B k x → B₀`, then `u x ≤ B₀`. Both
-`TauCeti.le_mul_exp_integral_inter_Ioi_of_le_mul_add_integral_inter_Ioi` and
-`TauCeti.norm_le_of_tail_integral_step` (with constant `B`) follow from it.
+`u v ≤ B (k + 1) v + R v * ∫ u' in I ∩ Ioi v, g u' * f u'`, and `B k x → B₀`, then `u x ≤ B₀`.
+`TauCeti.le_mul_exp_integral_inter_Ioi_of_le_mul_add_integral_inter_Ioi` follows from it.
 
 ## References
 
@@ -89,20 +87,6 @@ theorem le_of_tail_integral_step {I : Set ℝ} (hI : MeasurableSet I)
   have hlim' : Tendsto (fun k ↦ B k x + R x * (G x ^ k / k.factorial)) atTop (𝓝 B₀) := by
     simpa using hlim.add ((FloorSemiring.tendsto_pow_div_factorial_atTop (G x)).const_mul (R x))
   exact ge_of_tendsto' hlim' fun k ↦ hind k x hx le_rfl
-
-/-- **Tail-integral comparison step for norms.** If `‖h‖ ≤ B + R` on `I ∩ Ici x` and every tail
-bound `‖h‖ ≤ B + R * f` on `I ∩ Ioi v` feeds back into
-`‖h v‖ ≤ B v + R v * ∫ u in I ∩ Ioi v, g u * f u`, then `‖h x‖ ≤ B x`. -/
-theorem norm_le_of_tail_integral_step {E : Type*} [NormedAddCommGroup E] {I : Set ℝ}
-    (hI : MeasurableSet I) {g B R : ℝ → ℝ} {h : ℝ → E} {x : ℝ} (hx : x ∈ I)
-    (hgint : IntegrableOn g (I ∩ Ioi x))
-    (h0 : ∀ v ∈ I, x ≤ v → ‖h v‖ ≤ B v + R v)
-    (hstep : ∀ v ∈ I, x ≤ v → ∀ (f : ℝ → ℝ),
-      (∀ u ∈ I ∩ Ioi v, ‖h u‖ ≤ B u + R u * f u) →
-      IntegrableOn (fun u ↦ g u * f u) (I ∩ Ioi v) →
-      ‖h v‖ ≤ B v + R v * ∫ u in I ∩ Ioi v, g u * f u) :
-    ‖h x‖ ≤ B x :=
-  le_of_tail_integral_step hI hx hgint h0 (fun _ ↦ hstep) tendsto_const_nhds
 
 /-- **Grönwall's inequality on a measurable right tail.** Let `I ⊆ ℝ` be measurable, `P * g` be
 integrable on `I ∩ Ioi x`, and `u ≤ C * P` on `I ∩ Ici x`, and suppose that for every `y ∈ I` with

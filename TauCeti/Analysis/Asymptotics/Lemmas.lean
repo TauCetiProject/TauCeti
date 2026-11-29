@@ -11,7 +11,7 @@ public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Topology.Bornology.BoundedOperation
-import TauCeti.Order.Filter.AtTopBot
+import TauCeti.Order.Filter.AtTopBot.Group
 
 /-!
 # Elementary asymptotic criteria
@@ -378,12 +378,13 @@ theorem IsBigO.isBigO_principal_inter_Ici_of_continuousOn {ι E F : Type*} [Line
 
 /-- For a subset `I` of an ordered additive group, `f (-x) = O(g (-x))` along the right-endpoint
 filter of `-I` if and only if `f x = O(g x)` along the left-endpoint filter of `I`. -/
-theorem isBigO_comp_neg_map_atTop {α E F : Type*} [AddCommGroup α] [PartialOrder α]
+theorem isBigO_comp_neg_map_atTop {α E F : Type*} [AddCommGroup α] [LinearOrder α]
     [IsOrderedAddMonoid α] [Norm E] [Norm F] {f : α → E} {g : α → F} (I : Set α) :
     (fun x ↦ f (-x)) =O[map ((↑) : (-I : Set α) → α) atTop] (fun x ↦ g (-x)) ↔
       f =O[map ((↑) : I → α) atBot] g := by
-  conv_rhs => rw [← TauCeti.map_neg_map_val_neg_atTop I, isBigO_map]
-  simp only [Function.comp_def]
+  change (fun x ↦ f (-x)) =O[map ((↑) : (Neg.neg ⁻¹' I : Set α) → α) atTop] (fun x ↦ g (-x)) ↔ _
+  rw [← TauCeti.map_neg_map_val_atBot I, isBigO_map]
+  simp only [Function.comp_def, neg_neg]
 
 /-- **A big-O bound at `a⁺` holds on a whole interval `(a, b]`, continuous version.** In a
 linear order with the order topology whose closed intervals are compact, if `f = O(g)` as

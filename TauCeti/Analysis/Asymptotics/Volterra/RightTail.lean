@@ -641,123 +641,90 @@ theorem volterra_solution_eqOn (hI : I.OrdConnected)
   exact volterra_solution_eqOn_of_integrableOn hI.measurableSet hP0 hKle hΨ
     (hint hh₁ hO₁) (hint hh₂ hO₂) heq₁ heq₂ (hO_tail hh₁ hO₁ heq₁) (hO_tail hh₂ hO₂ heq₂)
 
-/-- Shared `exp (∫ w) - 1` Grönwall comparison for bounded Volterra solutions on `I ∩ Ici x` when
-`‖K y v‖ * ‖J v + ψ v • h v‖ ≤ w v * (1 + ‖h v‖)`. -/
-private lemma norm_volterra_solution_le_exp_sub_one_of_weight (hI : MeasurableSet I) {x : ℝ}
-    (hx : x ∈ I) {w : ℝ → ℝ} (hwint : IntegrableOn w (I ∩ Ioi x)) {h : ℝ → E}
-    (h_isBigO : h =O[𝓟 (I ∩ Ici x)] fun _ ↦ (1 : ℝ))
+/-- **Volterra integral equations, sharper bound on a measurable right tail.** Let `I ⊆ ℝ` be
+measurable, `‖K y v‖ ≤ Q v` for `y ≤ v` in `I`, `‖J v‖ ≤ ω v` and `‖ψ v‖ ≤ ω v` on `I`, and
+`Φ x = ∫ v in I ∩ Ioi x, Q v * ω v` converge at `x ∈ I`. Then every solution of
+`h y = ∫ v in I ∩ Ioi y, K y v • (J v + ψ v • h v)` on `I ∩ Ici x` that is bounded on `I ∩ Ici x`
+satisfies `‖h x‖ ≤ exp (Φ x) - 1`. -/
+theorem norm_volterra_solution_le_exp_sub_one_of_isBigO_principal_Ici_on (hI : MeasurableSet I)
+    {ω : ℝ → ℝ} (hKle : ∀ y ∈ I, ∀ v ∈ I, y ≤ v → ‖K y v‖ ≤ Q v)
+    (hJω : ∀ v ∈ I, ‖J v‖ ≤ ω v) (hψω : ∀ v ∈ I, ‖ψ v‖ ≤ ω v)
+    {x : ℝ} (hx : x ∈ I) {h : ℝ → E}
     (h_eq : ∀ y ∈ I, x ≤ y → h y = ∫ v in I ∩ Ioi y, K y v • (J v + ψ v • h v))
-    (hpt : ∀ y ∈ I, x ≤ y → ∀ v ∈ I ∩ Ioi y,
-      ‖K y v‖ * ‖J v + ψ v • h v‖ ≤ w v * (1 + ‖h v‖)) :
-    ‖h x‖ ≤ Real.exp (∫ v in I ∩ Ioi x, w v) - 1 := by
+    (hΦ : IntegrableOn (fun v ↦ Q v * ω v) (I ∩ Ioi x))
+    (h_isBigO : h =O[𝓟 (I ∩ Ici x)] fun _ ↦ (1 : ℝ)) :
+    ‖h x‖ ≤ Real.exp (∫ v in I ∩ Ioi x, Q v * ω v) - 1 := by
   obtain ⟨C, hC⟩ := isBigO_principal.1 h_isBigO
   have hle := le_mul_exp_integral_inter_Ioi_of_le_mul_add_integral_inter_Ioi hI
-    (u := fun y ↦ 1 + ‖h y‖) (P := fun _ ↦ 1) (g := w) (A := 1) (C := 1 + C) hx
-    (by simpa only [one_mul] using hwint)
+    (u := fun y ↦ 1 + ‖h y‖) (P := fun _ ↦ 1) (g := fun v ↦ Q v * ω v) (A := 1) (C := 1 + C)
+    hx (by simpa only [one_mul] using hΦ)
     (fun y hy hxy ↦ by have := hC y ⟨hy, hxy⟩; rw [norm_one, mul_one] at this; linarith)
     fun y hy hxy b hb hgb ↦ by
       rw [one_mul, h_eq y hy hxy]
       gcongr
       refine norm_integral_le_of_norm_le hgb ?_
       filter_upwards [ae_restrict_mem (hI.inter measurableSet_Ioi)] with v hv
-      have hw0 : 0 ≤ w v := nonneg_of_mul_nonneg_left
-        ((mul_nonneg (norm_nonneg _) (norm_nonneg _)).trans (hpt y hy hxy v hv)) (by positivity)
+      have hKv := hKle y hy v hv.1 hv.2.le
+      have hQ0 : 0 ≤ Q v := (norm_nonneg _).trans hKv
+      have hω0 : 0 ≤ ω v := (norm_nonneg _).trans (hJω v hv.1)
       rw [norm_smul]
-      exact (hpt y hy hxy v hv).trans (mul_le_mul_of_nonneg_left (hb v hv) hw0)
+      calc ‖K y v‖ * ‖J v + ψ v • h v‖
+          ≤ Q v * (ω v + ω v * ‖h v‖) :=
+            mul_le_mul hKv ((norm_add_smul_le v).trans
+              (add_le_add (hJω v hv.1) (mul_le_mul_of_nonneg_right (hψω v hv.1) (norm_nonneg _))))
+              (norm_nonneg _) hQ0
+        _ = Q v * ω v * (1 + ‖h v‖) := by ring
+        _ ≤ Q v * ω v * b v := mul_le_mul_of_nonneg_left (hb v hv) (mul_nonneg hQ0 hω0)
   simp only [one_mul] at hle
   linarith
 
-/-- **Volterra integral equations, sharper bound on a measurable right tail.** Let `I ⊆ ℝ` be
-measurable, `‖K y v‖ ≤ Q v` for `y ≤ v` in `I`, `‖J v‖ ≤ ‖ψ v‖` on `I`, and
-`Φ x = ∫ v in I ∩ Ioi x, Q v * ‖ψ v‖` converge at `x ∈ I`. Then every solution of
-`h y = ∫ v in I ∩ Ioi y, K y v • (J v + ψ v • h v)` on `I ∩ Ici x` that is bounded on `I ∩ Ici x`
-satisfies `‖h x‖ ≤ exp (Φ x) - 1`. -/
-theorem norm_volterra_solution_le_exp_sub_one_of_isBigO_principal_Ici_on (hI : MeasurableSet I)
-    (hKle : ∀ y ∈ I, ∀ v ∈ I, y ≤ v → ‖K y v‖ ≤ Q v) (hJψ : ∀ v ∈ I, ‖J v‖ ≤ ‖ψ v‖)
-    {x : ℝ} (hx : x ∈ I) {h : ℝ → E}
-    (h_eq : ∀ y ∈ I, x ≤ y → h y = ∫ v in I ∩ Ioi y, K y v • (J v + ψ v • h v))
-    (hΦ : IntegrableOn (fun v ↦ Q v * ‖ψ v‖) (I ∩ Ioi x))
-    (h_isBigO : h =O[𝓟 (I ∩ Ici x)] fun _ ↦ (1 : ℝ)) :
-    ‖h x‖ ≤ Real.exp (∫ v in I ∩ Ioi x, Q v * ‖ψ v‖) - 1 :=
-  norm_volterra_solution_le_exp_sub_one_of_weight hI hx hΦ h_isBigO h_eq fun y hy _ v hv ↦ by
-    have hKv := hKle y hy v hv.1 hv.2.le
-    calc ‖K y v‖ * ‖J v + ψ v • h v‖
-        ≤ Q v * (‖ψ v‖ + ‖ψ v‖ * ‖h v‖) :=
-          mul_le_mul hKv ((norm_add_smul_le v).trans (by gcongr; exact hJψ v hv.1))
-            (norm_nonneg _) ((norm_nonneg _).trans hKv)
-      _ = Q v * ‖ψ v‖ * (1 + ‖h v‖) := by ring
-
-/-- **Sharper Volterra bound for constant `P₀` and `‖ψ‖ ≤ ‖J‖`.** When `‖K x v‖ ≤ P₀ * Q v` with a
-constant `P₀` and `‖ψ v‖ ≤ ‖J v‖` on `I` (for instance `ψ = J` when `E = 𝕜`), every continuous
+/-- **Sharper Volterra bound for constant `P₀` and a common majorant `ω`.** When
+`‖K x v‖ ≤ P₀ * Q v` with a constant `P₀`, and `‖J v‖ ≤ ω v` and `‖ψ v‖ ≤ ω v` on `I` (for
+instance `ω = ‖J ·‖` when `‖ψ‖ ≤ ‖J‖`, or `ω = ‖ψ ·‖` when `‖J‖ ≤ ‖ψ‖`), every continuous
 solution `h` that is bounded towards the right endpoint of `I` satisfies
-`‖h x‖ ≤ exp (P₀ * Φ x) - 1` for every `x ∈ I`. -/
-theorem norm_volterra_solution_le_exp_sub_one_of_norm_le_on {P₀ : ℝ} (hI : I.OrdConnected)
+`‖h x‖ ≤ exp (P₀ * ∫ v in I ∩ Ioi x, Q v * ω v) - 1` for every `x ∈ I`. -/
+theorem norm_volterra_solution_le_exp_sub_one_on {P₀ : ℝ} {ω : ℝ → ℝ} (hI : I.OrdConnected)
     (hKle : ∀ x ∈ I, ∀ v ∈ I, x ≤ v → ‖K x v‖ ≤ P₀ * Q v)
-    (hψJ : ∀ v ∈ I, ‖ψ v‖ ≤ ‖J v‖)
-    (hΦ : ∀ x ∈ I, IntegrableOn (fun v ↦ Q v * ‖J v‖) (I ∩ Ioi x))
+    (hJω : ∀ v ∈ I, ‖J v‖ ≤ ω v) (hψω : ∀ v ∈ I, ‖ψ v‖ ≤ ω v)
+    (hΦ : ∀ x ∈ I, IntegrableOn (fun v ↦ Q v * ω v) (I ∩ Ioi x))
     {h : ℝ → E} (hh : ContinuousOn h I) (hO : h =O[map ((↑) : I → ℝ) atTop] fun _ ↦ (1 : ℝ))
     (heq : ∀ x ∈ I, h x = ∫ v in I ∩ Ioi x, K x v • (J v + ψ v • h v)) :
-    ∀ x ∈ I, ‖h x‖ ≤ Real.exp (P₀ * ∫ v in I ∩ Ioi x, Q v * ‖J v‖) - 1 := fun x hx ↦ by
-  have hO' := hO.isBigO_principal_inter_Ici_of_continuousOn hI hh continuousOn_const
-    (fun _ _ ↦ by simp) hx
-  simpa only [integral_const_mul] using norm_volterra_solution_le_exp_sub_one_of_weight
-    hI.measurableSet hx ((hΦ x hx).const_mul P₀) hO' (fun y hy _ ↦ heq y hy)
-    fun y hy _ v hv ↦ by
-    have hKv := hKle y hy v hv.1 hv.2.le
-    calc ‖K y v‖ * ‖J v + ψ v • h v‖
-        ≤ (P₀ * Q v) * (‖J v‖ + ‖J v‖ * ‖h v‖) :=
-          mul_le_mul hKv ((norm_add_smul_le v).trans (by gcongr; exact hψJ v hv.1))
-            (norm_nonneg _) ((norm_nonneg _).trans hKv)
-      _ = P₀ * (Q v * ‖J v‖) * (1 + ‖h v‖) := by ring
-
-/-- **Sharper Volterra bound for constant `P₀` and `‖J‖ ≤ ‖ψ‖`.** When `‖K x v‖ ≤ P₀ * Q v` with
-a constant `P₀` and `‖J v‖ ≤ ‖ψ v‖` on `I`, every continuous solution `h` that is bounded towards
-the right endpoint of `I` satisfies `‖h x‖ ≤ exp (P₀ * ∫ v in I ∩ Ioi x, Q v * ‖ψ v‖) - 1` for
-every `x ∈ I`. -/
-theorem norm_volterra_solution_le_exp_sub_one_on {P₀ : ℝ} (hI : I.OrdConnected)
-    (hKle : ∀ x ∈ I, ∀ v ∈ I, x ≤ v → ‖K x v‖ ≤ P₀ * Q v)
-    (hJψ : ∀ v ∈ I, ‖J v‖ ≤ ‖ψ v‖)
-    (hψint : ∀ x ∈ I, IntegrableOn (fun v ↦ Q v * ‖ψ v‖) (I ∩ Ioi x))
-    {h : ℝ → E} (hh : ContinuousOn h I) (hO : h =O[map ((↑) : I → ℝ) atTop] fun _ ↦ (1 : ℝ))
-    (heq : ∀ x ∈ I, h x = ∫ v in I ∩ Ioi x, K x v • (J v + ψ v • h v)) :
-    ∀ x ∈ I, ‖h x‖ ≤ Real.exp (P₀ * ∫ v in I ∩ Ioi x, Q v * ‖ψ v‖) - 1 := fun x hx ↦ by
+    ∀ x ∈ I, ‖h x‖ ≤ Real.exp (P₀ * ∫ v in I ∩ Ioi x, Q v * ω v) - 1 := fun x hx ↦ by
   have hO' := hO.isBigO_principal_inter_Ici_of_continuousOn hI hh continuousOn_const
     (fun _ _ ↦ by simp) hx
   simpa only [mul_assoc, integral_const_mul] using
     norm_volterra_solution_le_exp_sub_one_of_isBigO_principal_Ici_on hI.measurableSet
-      (Q := fun v ↦ P₀ * Q v) hKle hJψ hx (fun y hy _ ↦ heq y hy)
-      (by simp_rw [mul_assoc]; exact (hψint x hx).const_mul P₀) hO'
+      (Q := fun v ↦ P₀ * Q v) hKle hJω hψω hx (fun y hy _ ↦ heq y hy)
+      (by simp_rw [mul_assoc]; exact (hΦ x hx).const_mul P₀) hO'
 
 omit [NormedSpace 𝕜 E] [NormedSpace ℝ E] in
-/-- A function satisfying the bound `‖h x‖ ≤ exp (Φ x) - 1` on a measurable set `I`, where
-`Φ x = ∫ v in I ∩ Ioi x, Q v * ‖ψ v‖` with `Q ≥ 0`, is bounded on `I ∩ Ici x` for every
-`x ∈ I`. -/
+/-- A function satisfying the bound `‖h x‖ ≤ exp (∫ v in I ∩ Ioi x, w v) - 1` on a measurable
+set `I` with `w ≥ 0` is bounded on `I ∩ Ici x` for every `x ∈ I`. -/
 theorem isBigO_principal_inter_Ici_one_of_norm_le_exp_sub_one_on (hI : MeasurableSet I)
-    (hQ0 : ∀ x ∈ I, 0 ≤ Q x)
-    (hΦ : ∀ x ∈ I, IntegrableOn (fun v ↦ Q v * ‖ψ v‖) (I ∩ Ioi x)) {h : ℝ → E}
-    (hh : ∀ x ∈ I, ‖h x‖ ≤ Real.exp (∫ v in I ∩ Ioi x, Q v * ‖ψ v‖) - 1) :
+    {w : ℝ → ℝ} (hw0 : ∀ x ∈ I, 0 ≤ w x) (hw : ∀ x ∈ I, IntegrableOn w (I ∩ Ioi x)) {h : ℝ → E}
+    (hh : ∀ x ∈ I, ‖h x‖ ≤ Real.exp (∫ v in I ∩ Ioi x, w v) - 1) :
     ∀ x ∈ I, h =O[𝓟 (I ∩ Ici x)] fun _ ↦ (1 : ℝ) := fun x hx ↦
-  isBigO_principal.2 ⟨Real.exp (∫ v in I ∩ Ioi x, Q v * ‖ψ v‖) - 1, fun v hv ↦ by
+  isBigO_principal.2 ⟨Real.exp (∫ v in I ∩ Ioi x, w v) - 1, fun v hv ↦ by
     rw [norm_one, mul_one]
     refine (hh v hv.1).trans ?_
     gcongr Real.exp ?_ - 1
     exact antitoneOn_integral_inter_Ioi (μ := volume) (I := I)
-      ((ae_restrict_iff' hI).2 (ae_of_all _ fun u hu ↦ mul_nonneg (hQ0 u hu) (norm_nonneg _)))
-      hΦ hx hv.1 hv.2⟩
+      ((ae_restrict_iff' hI).2 (ae_of_all _ hw0)) hw hx hv.1 hv.2⟩
 
-/-- **Volterra integral equations, existence with the sharper bound (`‖J‖ ≤ ‖ψ‖`).** When
-`‖K x v‖ ≤ P₀ * Q v` with a constant `P₀` and `‖J v‖ ≤ ‖ψ v‖` on `I`, and
-`Φ x = ∫ v in I ∩ Ioi x, Q v * ‖ψ v‖` converges for every `x ∈ I`, the Volterra equation has a
+/-- **Volterra integral equations, existence with the sharper bound.** When `‖K x v‖ ≤ P₀ * Q v`
+with a constant `P₀`, `‖J v‖ ≤ ω v` and `‖ψ v‖ ≤ ω v` on `I`, and
+`Φ x = ∫ v in I ∩ Ioi x, Q v * ω v` converges for every `x ∈ I`, the Volterra equation has a
 continuous solution on `I` satisfying `‖h x‖ ≤ exp (P₀ * Φ x) - 1` for every `x ∈ I`. -/
-theorem exists_volterra_solution_exp_sub_one_on [CompleteSpace E] {P₀ : ℝ} (hI : I.OrdConnected)
+theorem exists_volterra_solution_exp_sub_one_on [CompleteSpace E] {P₀ : ℝ} {ω : ℝ → ℝ}
+    (hI : I.OrdConnected)
     (hK : ContinuousOn (uncurry K) {p | p.1 ∈ I ∧ p.2 ∈ I ∧ p.1 ≤ p.2})
     (hJ : ContinuousOn J I) (hψ : ContinuousOn ψ I) (hQ : ContinuousOn Q I)
     (hKle : ∀ x ∈ I, ∀ v ∈ I, x ≤ v → ‖K x v‖ ≤ P₀ * Q v)
-    (hJψ : ∀ v ∈ I, ‖J v‖ ≤ ‖ψ v‖)
-    (hΦ : ∀ x ∈ I, IntegrableOn (fun v ↦ Q v * ‖ψ v‖) (I ∩ Ioi x)) :
+    (hJω : ∀ v ∈ I, ‖J v‖ ≤ ω v) (hψω : ∀ v ∈ I, ‖ψ v‖ ≤ ω v)
+    (hΦ : ∀ x ∈ I, IntegrableOn (fun v ↦ Q v * ω v) (I ∩ Ioi x)) :
     ∃ h : ℝ → E, ContinuousOn h I ∧
       (∀ x ∈ I, h x = ∫ v in I ∩ Ioi x, K x v • (J v + ψ v • h v)) ∧
-      ∀ x ∈ I, ‖h x‖ ≤ Real.exp (P₀ * ∫ v in I ∩ Ioi x, Q v * ‖ψ v‖) - 1 := by
+      ∀ x ∈ I, ‖h x‖ ≤ Real.exp (P₀ * ∫ v in I ∩ Ioi x, Q v * ω v) - 1 := by
   let W : ℝ → ℝ := fun v ↦ P₀ * Q v
   have hW : ContinuousOn W I := continuousOn_const.mul hQ
   have hW0 : ∀ v ∈ I, 0 ≤ W v := fun v hv ↦ (norm_nonneg (K v v)).trans (hKle v hv v hv le_rfl)
@@ -770,17 +737,22 @@ theorem exists_volterra_solution_exp_sub_one_on [CompleteSpace E] {P₀ : ℝ} (
     filter_upwards [ae_restrict_mem (hI.measurableSet.inter measurableSet_Ioi)] with v hv
     have hWv := hW0 v hv.1
     rw [Real.norm_of_nonneg (mul_nonneg hWv (norm_nonneg _))]
-    calc W v * ‖J v‖ ≤ W v * ‖ψ v‖ := mul_le_mul_of_nonneg_left (hJψ v hv.1) hWv
-      _ = P₀ * (Q v * ‖ψ v‖) := by simp only [W]; ring
-  have hΨW : ∀ x ∈ I, IntegrableOn (fun v ↦ (1 : ℝ) * W v * ‖ψ v‖) (I ∩ Ioi x) := fun x hx ↦
-    IntegrableOn.congr_fun (f := fun v ↦ P₀ * (Q v * ‖ψ v‖))
-      ((hΦ x hx).const_mul P₀) (fun v _ ↦ by simp only [one_mul, W, mul_assoc])
-      (hI.measurableSet.inter measurableSet_Ioi)
+    calc W v * ‖J v‖ ≤ W v * ω v := mul_le_mul_of_nonneg_left (hJω v hv.1) hWv
+      _ = P₀ * (Q v * ω v) := by simp only [W]; ring
+  have hΨW : ∀ x ∈ I, IntegrableOn (fun v ↦ (1 : ℝ) * W v * ‖ψ v‖) (I ∩ Ioi x) := fun x hx ↦ by
+    refine ((hΦ x hx).const_mul P₀).mono'
+      ((((continuousOn_const.mul hW).mul hψ.norm).mono inter_subset_left).aestronglyMeasurable
+        (hI.measurableSet.inter measurableSet_Ioi)) ?_
+    filter_upwards [ae_restrict_mem (hI.measurableSet.inter measurableSet_Ioi)] with v hv
+    have hWv := hW0 v hv.1
+    rw [Real.norm_of_nonneg (mul_nonneg (mul_nonneg zero_le_one hWv) (norm_nonneg _)), one_mul]
+    calc W v * ‖ψ v‖ ≤ W v * ω v := mul_le_mul_of_nonneg_left (hψω v hv.1) hWv
+      _ = P₀ * (Q v * ω v) := by simp only [W]; ring
   obtain ⟨h, hcont, heq, hle⟩ := exists_volterra_solution_on (P := fun _ ↦ (1 : ℝ)) (Q := W)
     hI hK hJ hψ continuousOn_const hW (fun _ _ ↦ zero_le_one) hW0 hKle' hΦW hΨW
   have hO1 := isBigO_of_norm_le_volterra_bound_on (P := fun _ ↦ (1 : ℝ)) (Q := W)
     hI.measurableSet (fun _ _ ↦ zero_le_one) hW0 hΦW hΨW hle
-  exact ⟨h, hcont, heq, norm_volterra_solution_le_exp_sub_one_on hI hKle hJψ hΦ hcont hO1 heq⟩
+  exact ⟨h, hcont, heq, norm_volterra_solution_le_exp_sub_one_on hI hKle hJω hψω hΦ hcont hO1 heq⟩
 
 /-! ### Differentiability (`C¹`) and derivative bounds -/
 
@@ -889,19 +861,21 @@ theorem norm_deriv_volterra_solution_le_on {K' : ℝ → ℝ → 𝕜} {P₁ : �
           integral_const_mul, hΨ.integral_inter_Ioi_mul_exp_integral_inter_Ioi hI]
     _ = P₁ x * Φx * Real.exp (Ψ x) := by ring
 
-/-- **Sharper derivative bound for constant `P₀` and `‖ψ‖ ≤ ‖J‖`.** If `h` satisfies
-`‖h v‖ ≤ exp (P₀ * Φ v) - 1` on `I ∩ Ioi x` and has derivative
-`∫ v in I ∩ Ioi x, K' x v • (J v + ψ v • h v)` at `x`, with `‖K' x v‖ ≤ P₁ x * Q v` and
-`‖ψ v‖ ≤ ‖J v‖`, then `P₀ * ‖deriv h x‖ ≤ P₁ x * (exp (P₀ * Φ x) - 1)`. -/
+/-- **Sharper derivative bound for constant `P₀` and a common majorant `ω`.** If `h` satisfies
+`‖h v‖ ≤ exp (P₀ * ∫ u in I ∩ Ioi v, Q u * ω u) - 1` on `I ∩ Ioi x` and has derivative
+`∫ v in I ∩ Ioi x, K' x v • (J v + ψ v • h v)` at `x`, with `‖K' x v‖ ≤ P₁ x * Q v`,
+`‖J v‖ ≤ ω v`, and `‖ψ v‖ ≤ ω v`, then
+`P₀ * ‖deriv h x‖ ≤ P₁ x * (exp (P₀ * ∫ v in I ∩ Ioi x, Q v * ω v) - 1)`. -/
 theorem mul_norm_deriv_volterra_solution_le_mul_exp_sub_one_on {K' : ℝ → ℝ → 𝕜} {P₁ : ℝ → ℝ}
-    {P₀ : ℝ} (hI : MeasurableSet I) (hP₀ : 0 ≤ P₀) (hψJ : ∀ v ∈ I, ‖ψ v‖ ≤ ‖J v‖) {x : ℝ}
+    {P₀ : ℝ} {ω : ℝ → ℝ} (hI : MeasurableSet I) (hP₀ : 0 ≤ P₀)
+    (hJω : ∀ v ∈ I, ‖J v‖ ≤ ω v) (hψω : ∀ v ∈ I, ‖ψ v‖ ≤ ω v) {x : ℝ}
     (hK'le : ∀ v ∈ I, x ≤ v → ‖K' x v‖ ≤ P₁ x * Q v)
-    (hΦ : IntegrableOn (fun u ↦ Q u * ‖J u‖) (I ∩ Ioi x))
+    (hΦ : IntegrableOn (fun u ↦ Q u * ω u) (I ∩ Ioi x))
     {h : ℝ → E}
-    (hhle : ∀ v ∈ I ∩ Ioi x, ‖h v‖ ≤ Real.exp (P₀ * ∫ u in I ∩ Ioi v, Q u * ‖J u‖) - 1)
+    (hhle : ∀ v ∈ I ∩ Ioi x, ‖h v‖ ≤ Real.exp (P₀ * ∫ u in I ∩ Ioi v, Q u * ω u) - 1)
     (hderiv : HasDerivAt h (∫ v in I ∩ Ioi x, K' x v • (J v + ψ v • h v)) x) :
-    P₀ * ‖deriv h x‖ ≤ P₁ x * (Real.exp (P₀ * ∫ v in I ∩ Ioi x, Q v * ‖J v‖) - 1) := by
-  set g : ℝ → ℝ := fun u ↦ P₀ * (Q u * ‖J u‖)
+    P₀ * ‖deriv h x‖ ≤ P₁ x * (Real.exp (P₀ * ∫ v in I ∩ Ioi x, Q v * ω v) - 1) := by
+  set g : ℝ → ℝ := fun u ↦ P₀ * (Q u * ω u)
   have hgint : IntegrableOn g (I ∩ Ioi x) := hΦ.const_mul P₀
   have hexp_int : IntegrableOn (fun v ↦ g v * Real.exp (∫ u in I ∩ Ioi v, g u)) (I ∩ Ioi x) :=
     hgint.mul_exp_integral_inter_Ioi hI
@@ -913,7 +887,8 @@ theorem mul_norm_deriv_volterra_solution_le_mul_exp_sub_one_on {K' : ℝ → ℝ
         refine norm_integral_le_of_norm_le (hexp_int.const_mul (P₁ x)) ?_
         filter_upwards [ae_restrict_mem (hI.inter measurableSet_Ioi)] with v hv
         have hPQ : 0 ≤ P₁ x * Q v := (norm_nonneg _).trans (hK'le v hv.1 hv.2.le)
-        have hGeq : ∫ u in I ∩ Ioi v, g u = P₀ * ∫ u in I ∩ Ioi v, Q u * ‖J u‖ :=
+        have hω0 : 0 ≤ ω v := (norm_nonneg _).trans (hJω v hv.1)
+        have hGeq : ∫ u in I ∩ Ioi v, g u = P₀ * ∫ u in I ∩ Ioi v, Q u * ω u :=
           integral_const_mul P₀ _
         rw [norm_smul, Real.norm_of_nonneg hP₀, norm_smul]
         calc P₀ * (‖K' x v‖ * ‖J v + ψ v • h v‖)
@@ -921,14 +896,15 @@ theorem mul_norm_deriv_volterra_solution_le_mul_exp_sub_one_on {K' : ℝ → ℝ
               gcongr
               · exact hK'le v hv.1 hv.2.le
               · exact norm_add_smul_le v
-          _ ≤ P₀ * ((P₁ x * Q v) * (‖J v‖ + ‖J v‖ *
-              (Real.exp (P₀ * ∫ u in I ∩ Ioi v, Q u * ‖J u‖) - 1))) := by
+          _ ≤ P₀ * ((P₁ x * Q v) * (ω v + ω v *
+              (Real.exp (P₀ * ∫ u in I ∩ Ioi v, Q u * ω u) - 1))) := by
               gcongr
-              · exact hψJ v hv.1
+              · exact hJω v hv.1
+              · exact hψω v hv.1
               · exact hhle v hv
           _ = P₁ x * (g v * Real.exp (∫ u in I ∩ Ioi v, g u)) := by
               rw [hGeq]; simp only [g]; ring
-    _ = P₁ x * (Real.exp (P₀ * ∫ v in I ∩ Ioi x, Q v * ‖J v‖) - 1) := by
+    _ = P₁ x * (Real.exp (P₀ * ∫ v in I ∩ Ioi x, Q v * ω v) - 1) := by
         rw [integral_const_mul,
           hgint.integral_inter_Ioi_mul_exp_integral_inter_Ioi hI,
           integral_const_mul]
