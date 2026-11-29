@@ -495,6 +495,7 @@ theorem adjMat_mul_eq_smul (hE : IsPrimitiveIdempotents rel E)
 
 /-- Every adjacency matrix `A_j` acts on the zeroth primitive idempotent `E 0` by its valency:
 `A_j * E 0 = v_j • E 0`. -/
+@[simp]
 theorem adjMat_mul_apply_zero (hE : IsPrimitiveIdempotents rel E) (j : Fin (d + 1)) :
     adjMat rel j * E 0 = valency rel j • E 0 := by
   have htr : (adjMat rel j * E 0).trace = valency rel j := by

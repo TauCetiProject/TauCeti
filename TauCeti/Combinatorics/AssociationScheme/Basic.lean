@@ -395,6 +395,7 @@ theorem sum_sum_adjMat_mul (h : IsAssocScheme rel) (M : bmAlgebra rel) (i : Fin 
     nsmul_eq_mul]
 
 /-- Multiplying `A_i` on the right by the all-ones matrix `J` gives `v_i • J`. -/
+@[simp]
 theorem adjMat_mul_allOnes (h : IsAssocScheme rel) (i : Fin (d + 1)) :
     adjMat rel i * Matrix.of (fun _ _ : X => (1 : ℝ)) =
       valency rel i • Matrix.of fun _ _ : X => (1 : ℝ) := by
@@ -403,6 +404,7 @@ theorem adjMat_mul_allOnes (h : IsAssocScheme rel) (i : Fin (d + 1)) :
     smul_eq_mul]
 
 /-- Multiplying `A_i` on the left by the all-ones matrix `J` gives `v_i • J`. -/
+@[simp]
 theorem allOnes_mul_adjMat (h : IsAssocScheme rel) (i : Fin (d + 1)) :
     Matrix.of (fun _ _ : X => (1 : ℝ)) * adjMat rel i =
       valency rel i • Matrix.of fun _ _ : X => (1 : ℝ) := by
