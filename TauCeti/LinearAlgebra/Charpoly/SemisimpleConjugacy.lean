@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Semisimple
-public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
+public import Mathlib.LinearAlgebra.Charpoly.Basic
 
 import Mathlib.RingTheory.Ideal.MonicSpan
 import TauCeti.LinearAlgebra.Charpoly.Lsmul
@@ -20,8 +20,8 @@ import TauCeti.RingTheory.Semisimple.Charpoly
 `IsSimpleModule.exists_irreducible_charpoly_lsmul_X_eq_and_linearEquiv_quot` identifies a
 simple polynomial module with the quotient by the characteristic polynomial of multiplication
 by `X`. This uses
-`AdjoinRoot.charpoly_lmul_root` and the description of simple modules as quotients by maximal
-ideals. The factorization `IsSemisimpleModule.charpoly_lsmul_eq_prod` then recovers the multiplicity
+`AdjoinRoot.charpoly_lmul_root` and `IsSimpleModule.exists_monic_irreducible_linearEquiv_quot`.
+The factorization `IsSemisimpleModule.charpoly_lsmul_eq_prod` then recovers the multiplicity
 of each simple summand in `IsSemisimpleModule.nonempty_linearEquiv_of_charpoly_lsmul_X_eq`. Thus
 `Module.End.IsSemisimple.exists_linearEquiv_conj_eq_of_charpoly_eq` classifies semisimple
 endomorphisms up to change of basis over any field, including over imperfect fields.
@@ -31,7 +31,9 @@ public section
 
 open Module Polynomial TauCeti
 
-private theorem IsSimpleModule.exists_monic_irreducible_linearEquiv_quot
+/-- Over a field `K`, every simple `K[X]`-module is linearly equivalent over `K[X]` to the
+quotient by a monic irreducible polynomial. -/
+theorem IsSimpleModule.exists_monic_irreducible_linearEquiv_quot
     {K V : Type*} [Field K] [AddCommGroup V] [Module K[X] V]
     [IsSimpleModule K[X] V] :
     ∃ p : K[X], p.Monic ∧ Irreducible p ∧ Nonempty (V ≃ₗ[K[X]] K[X] ⧸ Ideal.span {p}) := by

@@ -9,8 +9,6 @@ module
 -- statements below.
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
--- The conjugation action `ConjAct (GL n R)` on matrices occurs in a statement below.
-public import Mathlib.GroupTheory.GroupAction.ConjAct
 -- Non-public: `Matrix.GeneralLinearGroup.center_eq_range_scalar`, that the centre of `GL n R`
 -- is the scalars, is used only in a proof.
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Charpoly.SemisimpleConjugacy
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.GroupTheory.GroupAction.ConjAct
 
 /-!
