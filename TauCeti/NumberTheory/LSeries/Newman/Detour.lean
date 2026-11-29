@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Convex
+public import Mathlib.Analysis.Complex.RemovableSingularity
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import TauCeti.Analysis.Contour.DslopeFTC
 public import TauCeti.Analysis.Contour.LogDerivFTC
@@ -44,7 +45,7 @@ The deformation identities split `g z / z` into the removable-singularity quotie
 `dslope g 0`, which has a primitive on the convex set, and the polar part `g 0 / z`, whose
 integral over each of the three arcs is `g 0 * π i`, since `dz / z` integrates to `π i` there
 (the general splitting is
-`TauCeti.Contour.integral_mul_div_eq_of_hasDerivAt_dslope`).
+`TauCeti.Contour.integral_smul_inv_sub_smul_eq_of_hasDerivAt_dslope`).
 
 ## References
 
@@ -221,33 +222,34 @@ private theorem integral_deriv_newmanDetour_div (hR : 0 < R) (hδ : 0 < δ) :
 
 /-- The detour integral of `g z / z`, through a primitive `H` of `dslope g 0`. -/
 private theorem integral_newmanDetour_mul_div_eq {U : Set ℂ} {g H : ℂ → ℂ} (hR : 0 < R)
-    (hδ : 0 < δ) (hU : U ∈ 𝓝 (0 : ℂ)) (hg : DifferentiableOn ℂ g U)
-    (hH : ∀ z ∈ U, HasDerivAt H (dslope g 0 z) z)
+    (hδ : 0 < δ) (hg : ContinuousOn g U) (hH : ∀ z ∈ U, HasDerivAt H (dslope g 0 z) z)
     (hdet : ∀ s ∈ Icc (-1 : ℝ) 1, newmanDetour R δ s ∈ U) :
     ∫ s in (-1 : ℝ)..1, deriv (newmanDetour R δ) s *
         (g (newmanDetour R δ s) / newmanDetour R δ s) =
-      H (-(R * I)) - H (R * I) + g 0 * (π * I) := by
+      H (-(R * I)) - H (R * I) + π * I * g 0 := by
   have hI : [[(-1 : ℝ), 1]] = Icc (-1) 1 := uIcc_of_le (by norm_num)
   have hc : ContinuousOn (deriv (newmanDetour R δ)) [[(-1 : ℝ), 1]] :=
     (by fun_prop : Continuous fun s : ℝ ↦ 2 * δ * (s : ℂ) - R * I).continuousOn.congr
       fun s _ ↦ deriv_newmanDetour R δ s
-  rw [Contour.integral_mul_div_eq_of_hasDerivAt_dslope hU hg hH
-    (fun s _ ↦ (hasDerivAt_newmanDetour R δ s).differentiableAt.hasDerivAt) hc (hI ▸ hdet)
-    (fun s _ ↦ newmanDetour_ne_zero hR.ne' hδ.ne' s), integral_deriv_newmanDetour_div hR hδ,
-    newmanDetour_one, newmanDetour_neg_one]
+  have h := Contour.integral_smul_inv_sub_smul_eq_of_hasDerivAt_dslope countable_empty
+    (continuous_newmanDetour R δ).continuousOn
+    (fun s _ ↦ (hasDerivAt_newmanDetour R δ s).differentiableAt.hasDerivAt) hc.intervalIntegrable
+    hg hH (hI ▸ hdet) (fun s _ ↦ newmanDetour_ne_zero hR.ne' hδ.ne' s)
+  simp only [sub_zero, smul_eq_mul, inv_mul_eq_div] at h
+  rw [h, integral_deriv_newmanDetour_div hR hδ, newmanDetour_one, newmanDetour_neg_one]
 
-/-- A convex set containing the endpoints `±R * I` of the detour contains `0`, and on it
-`dslope g 0` has a primitive when `g` is holomorphic there. -/
+/-- On a convex set containing the endpoints `±R * I` of the detour, and hence `0`, `dslope g 0`
+has a primitive when `g` is holomorphic there. -/
 private theorem exists_primitive_dslope {U : Set ℂ} {g : ℂ → ℂ} (hU : IsOpen U)
     (hconv : Convex ℝ U) (hg : DifferentiableOn ℂ g U)
     (hdet : ∀ s ∈ Icc (-1 : ℝ) 1, newmanDetour R δ s ∈ U) :
-    U ∈ 𝓝 (0 : ℂ) ∧ ∃ H : ℂ → ℂ, ∀ z ∈ U, HasDerivAt H (dslope g 0 z) z := by
+    ∃ H : ℂ → ℂ, ∀ z ∈ U, HasDerivAt H (dslope g 0 z) z := by
   have h0 : (0 : ℂ) ∈ U := by
     have h := hconv (hdet (-1) ⟨le_rfl, by norm_num⟩) (hdet 1 ⟨by norm_num, le_rfl⟩)
       (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
     rwa [newmanDetour_neg_one, newmanDetour_one, smul_neg, add_neg_cancel] at h
-  exact ⟨hU.mem_nhds h0, Contour.isExactOn_of_starConvex hU (hconv.starConvex h0)
-    ((differentiableOn_dslope (hU.mem_nhds h0)).mpr hg)⟩
+  exact Contour.isExactOn_of_starConvex hU (hconv.starConvex h0)
+    ((differentiableOn_dslope (hU.mem_nhds h0)).mpr hg)
 
 /-- **Cauchy's formula for Newman's contour.** Let `g` be holomorphic on an open convex set `U`
 containing the right semicircle of radius `R > 0` and the detour `newmanDetour R δ` with
@@ -262,10 +264,11 @@ theorem integral_right_semicircle_add_integral_newmanDetour {U : Set ℂ} {g : �
         (g (circleMap 0 R θ) / circleMap 0 R θ)) +
       ∫ s in (-1 : ℝ)..1, deriv (newmanDetour R δ) s *
         (g (newmanDetour R δ s) / newmanDetour R δ s) = 2 * π * I * g 0 := by
-  obtain ⟨h0, H, hH⟩ := exists_primitive_dslope hU hconv hg hdet
-  rw [Contour.integral_circleMap_mul_div_eq_of_hasDerivAt_dslope hR.ne' h0 hg hH
-      (by rwa [uIcc_of_le (by linarith [Real.pi_pos])]),
-    integral_newmanDetour_mul_div_eq hR hδ h0 hg hH hdet,
+  obtain ⟨H, hH⟩ := exists_primitive_dslope hU hconv hg hdet
+  have h := Contour.integral_circleMap_smul_inv_sub_smul_eq_of_hasDerivAt_dslope (a := -π / 2)
+    (b := π / 2) hR.ne' hg.continuousOn hH (by rwa [uIcc_of_le (by linarith [Real.pi_pos])])
+  simp only [sub_zero, smul_eq_mul, inv_mul_eq_div] at h
+  rw [h, integral_newmanDetour_mul_div_eq hR hδ hg.continuousOn hH hdet,
     circleMap_pi_div_two, circleMap_neg_pi_div_two]
   simp only [zero_add, zero_sub]
   push_cast
@@ -284,14 +287,16 @@ theorem integral_left_semicircle_eq_integral_newmanDetour {U : Set ℂ} {g : ℂ
         (g (circleMap 0 R θ) / circleMap 0 R θ)) =
       ∫ s in (-1 : ℝ)..1, deriv (newmanDetour R δ) s *
         (g (newmanDetour R δ s) / newmanDetour R δ s) := by
-  obtain ⟨h0, H, hH⟩ := exists_primitive_dslope hU hconv hg hdet
+  obtain ⟨H, hH⟩ := exists_primitive_dslope hU hconv hg hdet
   -- The left semicircle ends at `-R * I`, a full turn after the right semicircle starts there.
   have he : 3 * π / 2 = -π / 2 + 2 * π := by ring
   have hc : circleMap 0 R (3 * π / 2) = -(R * I) := by
     rw [he, periodic_circleMap, circleMap_neg_pi_div_two, zero_sub]
-  rw [Contour.integral_circleMap_mul_div_eq_of_hasDerivAt_dslope hR.ne' h0 hg hH
-      (by rwa [uIcc_of_le (by linarith [Real.pi_pos])]),
-    integral_newmanDetour_mul_div_eq hR hδ h0 hg hH hdet, hc, circleMap_pi_div_two, zero_add]
+  have h := Contour.integral_circleMap_smul_inv_sub_smul_eq_of_hasDerivAt_dslope (a := π / 2)
+    (b := 3 * π / 2) hR.ne' hg.continuousOn hH (by rwa [uIcc_of_le (by linarith [Real.pi_pos])])
+  simp only [sub_zero, smul_eq_mul, inv_mul_eq_div] at h
+  rw [h, integral_newmanDetour_mul_div_eq hR hδ hg.continuousOn hH hdet, hc, circleMap_pi_div_two,
+    zero_add]
   push_cast
   ring
 

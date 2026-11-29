@@ -5,86 +5,99 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.RemovableSingularity
+public import Mathlib.Analysis.Calculus.DSlope
 public import Mathlib.MeasureTheory.Integral.CircleIntegral
+public import Mathlib.MeasureTheory.Integral.DivergenceTheorem
 
 /-!
-# Integrating `g z / z` through a primitive of `dslope g 0`
+# Integrating `(z - c)⁻¹ • g z` through a primitive of `dslope g c`
 
-Let `g` be holomorphic near `0`. Off `0`, the integrand `g z / z` splits as
-`dslope g 0 z + g 0 / z`: the removable-singularity quotient `dslope g 0` is holomorphic wherever
-`g` is (Mathlib's `Complex.differentiableOn_dslope`), and the polar part `g 0 / z` carries the whole
-singularity. So along a path `γ` avoiding `0`, a primitive `H` of `dslope g 0` evaluates the first
-part as an endpoint difference, and the integral of `g z / z` reduces to `g 0` times the integral
-of `dz / z`.
+Let `g : ℂ → E` be continuous on a set `U`, valued in a complete complex normed space. Off `c`,
+the integrand `(z - c)⁻¹ • g z` splits as `dslope g c z + (z - c)⁻¹ • g c`: the
+removable-singularity quotient `dslope g c` is continuous on `U \ {c}`, and the polar part
+`(z - c)⁻¹ • g c` carries the whole singularity. So along a path `γ` in `U`
+avoiding `c`, a primitive `H` of `dslope g c` on `U` evaluates the first part as an endpoint
+difference, and the integral of `(z - c)⁻¹ • g z` reduces to the integral of `dz / (z - c)`
+times `g c`. When `g` is holomorphic on an open star-convex set containing `c`, such a
+primitive exists, since `dslope g c` is then holomorphic there too (Mathlib's
+`Complex.differentiableOn_dslope`).
 
-Along an arc of `circleMap 0 R` the integral of `dz / z` is elementary, the integrand being
-constantly `i`, so the integral of `g z / z` over the arc on `[a, b]` is
-`H (circleMap 0 R b) - H (circleMap 0 R a) + (b - a) i g 0`.
+Along an arc of `circleMap c R` the integral of `dz / (z - c)` is elementary, the integrand
+being constantly `i`, so the integral of `(z - c)⁻¹ • g z` over the arc on `[a, b]` is
+`H (circleMap c R b) - H (circleMap c R a) + ((b - a) i) • g c`.
 
 ## Main results
 
-* `TauCeti.Contour.integral_mul_div_eq_of_hasDerivAt_dslope` — along a path `γ` avoiding `0`, the
-  integral of `g z / z` is `H (γ b) - H (γ a) + g 0 ∫ dz / z`.
-* `TauCeti.Contour.integral_circleMap_mul_div_eq_of_hasDerivAt_dslope` — its specialization to an
-  arc of `circleMap 0 R`.
+* `TauCeti.Contour.integral_smul_inv_sub_smul_eq_of_hasDerivAt_dslope`: along a path `γ` in `U`
+  avoiding `c`, differentiable off a countable set with integrable velocity, the integral of
+  `(z - c)⁻¹ • g z` is `H (γ b) - H (γ a) + (∫ dz / (z - c)) • g c`.
+* `TauCeti.Contour.integral_circleMap_smul_inv_sub_smul_eq_of_hasDerivAt_dslope`: its
+  specialization to an arc of `circleMap c R`.
 -/
 
 public section
 
-open Set
-open scoped Topology Interval
+open Complex MeasureTheory Set
+open scoped Interval
 
 namespace TauCeti.Contour
 
-variable {U : Set ℂ} {g H : ℂ → ℂ} {a b : ℝ}
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
+  {U : Set ℂ} {g H : ℂ → E} {c : ℂ} {a b : ℝ}
 
-/-- **The integral of `g z / z` through a primitive of `dslope g 0`.** Let `g` be holomorphic on
-a neighbourhood `U` of `0` and `H` a primitive of `dslope g 0` on `U`. Along a path `γ` in `U`
-avoiding `0`, with continuous velocity `γ'`, the integral of `g z / z` is the endpoint difference
-of `H` plus `g 0` times the integral of `dz / z`. -/
-theorem integral_mul_div_eq_of_hasDerivAt_dslope {γ γ' : ℝ → ℂ}
-    (hU : U ∈ 𝓝 (0 : ℂ)) (hg : DifferentiableOn ℂ g U)
-    (hH : ∀ z ∈ U, HasDerivAt H (dslope g 0 z) z)
-    (hγ : ∀ s ∈ [[a, b]], HasDerivAt γ (γ' s) s) (hγ' : ContinuousOn γ' [[a, b]])
-    (hγU : ∀ s ∈ [[a, b]], γ s ∈ U) (hγ0 : ∀ s ∈ [[a, b]], γ s ≠ 0) :
-    ∫ s in a..b, γ' s * (g (γ s) / γ s) =
-      H (γ b) - H (γ a) + g 0 * ∫ s in a..b, γ' s / γ s := by
-  have hγc : ContinuousOn γ [[a, b]] := fun s hs ↦ (hγ s hs).continuousAt.continuousWithinAt
-  have hd : ContinuousOn (fun s ↦ dslope g 0 (γ s)) [[a, b]] :=
-    ((Complex.differentiableOn_dslope hU).mpr hg).continuousOn.comp hγc fun s hs ↦ hγU s hs
-  have hq : ContinuousOn (fun s ↦ γ' s / γ s) [[a, b]] := hγ'.div hγc hγ0
-  have hsplit : EqOn (fun s ↦ γ' s * (g (γ s) / γ s))
-      (fun s ↦ dslope g 0 (γ s) * γ' s + g 0 * (γ' s / γ s)) [[a, b]] := by
-    intro s hs
-    have h0 := hγ0 s hs
-    simp only [dslope_of_ne _ h0, slope_def_field, sub_zero]
-    field_simp
-    ring
-  have hi : IntervalIntegrable (fun s ↦ dslope g 0 (γ s) * γ' s) MeasureTheory.volume a b :=
-    (hd.mul hγ').intervalIntegrable
-  rw [intervalIntegral.integral_congr hsplit, intervalIntegral.integral_add hi
-    ((hq.const_mul _).intervalIntegrable),
-    intervalIntegral.integral_const_mul,
-    intervalIntegral.integral_eq_sub_of_hasDerivAt (f := H ∘ γ)
-      (fun s hs ↦ (hH _ (hγU s hs)).comp s (hγ s hs)) hi]
+/-- **The integral of `(z - c)⁻¹ • g z` through a primitive of `dslope g c`.** Let `g` be
+continuous on a set `U` and `H` a primitive of `dslope g c` on `U`. Along a path `γ` in `U`
+avoiding `c`, continuous on `[a, b]`, with derivative `γ'` off a countable set and `γ'` interval
+integrable, the integral of `(z - c)⁻¹ • g z` is the endpoint difference of `H` plus the integral
+of `dz / (z - c)` times `g c`. -/
+theorem integral_smul_inv_sub_smul_eq_of_hasDerivAt_dslope {γ γ' : ℝ → ℂ} {P : Set ℝ}
+    (hP : P.Countable) (hγ : ContinuousOn γ [[a, b]])
+    (hγd : ∀ s ∈ Ioo (min a b) (max a b) \ P, HasDerivAt γ (γ' s) s)
+    (hγ' : IntervalIntegrable γ' volume a b) (hg : ContinuousOn g U)
+    (hH : ∀ z ∈ U, HasDerivAt H (dslope g c z) z)
+    (hγU : ∀ s ∈ [[a, b]], γ s ∈ U) (hγc : ∀ s ∈ [[a, b]], γ s ≠ c) :
+    ∫ s in a..b, γ' s • (γ s - c)⁻¹ • g (γ s) =
+      H (γ b) - H (γ a) + (∫ s in a..b, γ' s / (γ s - c)) • g c := by
+  have hinv : ContinuousOn (fun s ↦ (γ s - c)⁻¹) [[a, b]] :=
+    (hγ.sub continuousOn_const).inv₀ fun s hs ↦ sub_ne_zero.2 (hγc s hs)
+  -- Off `c`, `dslope g c` is continuous wherever `g` is.
+  have hd' : ContinuousOn (dslope g c) (U \ {c}) := fun z hz ↦
+    (continuousWithinAt_dslope_of_ne hz.2).2 ((hg z hz.1).mono sdiff_subset)
+  have hd : ContinuousOn (fun s ↦ dslope g c (γ s)) [[a, b]] :=
+    hd'.comp hγ fun s hs ↦ ⟨hγU s hs, hγc s hs⟩
+  have hsplit : EqOn (fun s ↦ γ' s • (γ s - c)⁻¹ • g (γ s))
+      (fun s ↦ γ' s • dslope g c (γ s) + (γ' s / (γ s - c)) • g c) [[a, b]] := fun s hs ↦ by
+    dsimp only
+    rw [dslope_of_ne _ (hγc s hs), slope_def_module, div_eq_mul_inv, mul_smul, ← smul_add,
+      smul_sub, sub_add_cancel]
+  have hi : IntervalIntegrable (fun s ↦ γ' s • dslope g c (γ s)) volume a b :=
+    hγ'.smul_continuousOn hd
+  have hq : IntervalIntegrable (fun s ↦ γ' s / (γ s - c)) volume a b := by
+    simpa only [div_eq_mul_inv] using hγ'.mul_continuousOn hinv
+  rw [intervalIntegral.integral_congr hsplit,
+    intervalIntegral.integral_add hi (hq.smul_continuousOn continuousOn_const),
+    intervalIntegral.integral_smul_const,
+    integral_eq_of_hasDerivAt_off_countable (H ∘ γ) _ hP
+      (fun s hs ↦ (hH _ (hγU s hs)).continuousAt.comp_continuousWithinAt (hγ s hs))
+      (fun s hs ↦ (hH _ (hγU s (Ioo_subset_Icc_self hs.1))).scomp s (hγd s hs)) hi]
   rfl
 
-/-- **The integral of `g z / z` over an arc of a circle about `0`.** Let `g` be holomorphic on a
-neighbourhood `U` of `0` and `H` a primitive of `dslope g 0` on `U`. If `R ≠ 0` and the arc of
-`circleMap 0 R` on `[a, b]` lies in `U`, then the integral of `g z / z` over the arc, with the
-velocity `circleMap 0 R θ * I` of the parametrization, is
-`H (circleMap 0 R b) - H (circleMap 0 R a) + (b - a) i g 0`. -/
-theorem integral_circleMap_mul_div_eq_of_hasDerivAt_dslope {R : ℝ} (hR : R ≠ 0)
-    (hU : U ∈ 𝓝 (0 : ℂ)) (hg : DifferentiableOn ℂ g U)
-    (hH : ∀ z ∈ U, HasDerivAt H (dslope g 0 z) z)
-    (hcirc : ∀ θ ∈ [[a, b]], circleMap 0 R θ ∈ U) :
-    ∫ θ in a..b, circleMap 0 R θ * Complex.I * (g (circleMap 0 R θ) / circleMap 0 R θ) =
-      H (circleMap 0 R b) - H (circleMap 0 R a) + g 0 * ((b - a : ℂ) * Complex.I) := by
-  have h : EqOn (fun θ ↦ circleMap 0 R θ * Complex.I / circleMap 0 R θ) (fun _ ↦ Complex.I)
-      [[a, b]] := fun θ _ ↦ mul_div_cancel_left₀ _ (circleMap_ne_center hR)
-  rw [integral_mul_div_eq_of_hasDerivAt_dslope hU hg hH (fun θ _ ↦ hasDerivAt_circleMap 0 R θ)
-    (by fun_prop) hcirc (fun θ _ ↦ circleMap_ne_center hR), intervalIntegral.integral_congr h,
-    intervalIntegral.integral_const, Complex.real_smul, Complex.ofReal_sub]
+/-- **The integral of `(z - c)⁻¹ • g z` over an arc of a circle about `c`.** Let `g` be
+continuous on a set `U` and `H` a primitive of `dslope g c` on `U`. If `R ≠ 0` and the arc of
+`circleMap c R` on `[a, b]` lies in `U`, then the integral of `(z - c)⁻¹ • g z` over the arc,
+with the velocity `circleMap 0 R θ * I` of the parametrization, is
+`H (circleMap c R b) - H (circleMap c R a) + ((b - a) i) • g c`. -/
+theorem integral_circleMap_smul_inv_sub_smul_eq_of_hasDerivAt_dslope {R : ℝ} (hR : R ≠ 0)
+    (hg : ContinuousOn g U) (hH : ∀ z ∈ U, HasDerivAt H (dslope g c z) z)
+    (hcirc : ∀ θ ∈ [[a, b]], circleMap c R θ ∈ U) :
+    ∫ θ in a..b, (circleMap 0 R θ * I) • (circleMap c R θ - c)⁻¹ • g (circleMap c R θ) =
+      H (circleMap c R b) - H (circleMap c R a) + ((b - a : ℂ) * I) • g c := by
+  have h : EqOn (fun θ ↦ circleMap 0 R θ * I / (circleMap c R θ - c)) (fun _ ↦ I) [[a, b]] :=
+    fun θ _ ↦ by simp only [circleMap_sub_center, mul_div_cancel_left₀ _ (circleMap_ne_center hR)]
+  have hv : Continuous fun θ ↦ circleMap 0 R θ * I := by fun_prop
+  rw [integral_smul_inv_sub_smul_eq_of_hasDerivAt_dslope countable_empty
+    (continuous_circleMap c R).continuousOn (fun θ _ ↦ hasDerivAt_circleMap c R θ)
+    (hv.intervalIntegrable a b) hg hH hcirc (fun θ _ ↦ circleMap_ne_center hR),
+    intervalIntegral.integral_congr h, intervalIntegral.integral_const, real_smul, ofReal_sub]
 
 end TauCeti.Contour
