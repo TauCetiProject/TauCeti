@@ -101,6 +101,8 @@ The orthogonal transformation carrying a fixed basis adapted to `J₀` to it dep
   `OrthonormalBasis.continuous_unitaryGroupToCentralizer`), inverse to
   `OrthonormalBasis.centralizerToUnitaryGroup`
   (`OrthonormalBasis.unitaryGroupToCentralizer_centralizerToUnitaryGroup`).
+* `OrthonormalBasis.centralizerContinuousMulEquivUnitaryGroup`: the two maps together, as an
+  isomorphism of topological groups `U(V, J₀) ≃ₜ* U(2)`.
 * `ContinuousLinearMap.orthonormal_adaptedFourFrame`, `ContinuousLinearMap.adaptedFourBasis`: for
   an orthogonal complex structure `K`, a unit vector `a` and a vector `c` with nonzero residual
   `ContinuousLinearMap.complexLineResidual`, the vectors `(a, K a, u, K u)`, with `u` the
@@ -1187,6 +1189,45 @@ theorem continuous_unitaryGroupToCentralizer :
   exact ((e.complexCoords 2).symm.toLinearMap.continuous_of_finiteDimensional.comp hM).congr
     fun U ↦ (e.complexCoords 2).symm_apply_eq.2
       (e.complexCoords_unitaryGroupToCentralizer_apply hJ₀ h₀ h₂ U v).symm
+
+/-- **The unitary group of `(V, J₀)` is `U(2)`.** For a unitary frame `e` of an orthogonal complex
+structure `J₀`, `J₀ e₀ = e₁` and `J₀ e₂ = e₃`, the orthogonal transformations commuting with `J₀`
+are, as a topological group, the unitary `2 × 2` matrices: `g` corresponds to its matrix
+`OrthonormalBasis.centralizerToUnitaryGroup` in the complex coordinates of `e`, with inverse
+`OrthonormalBasis.unitaryGroupToCentralizer`. -/
+noncomputable def centralizerContinuousMulEquivUnitaryGroup :
+    Subgroup.centralizer {J₀} ≃ₜ* Matrix.unitaryGroup (Fin 2) ℂ where
+  toMulEquiv :=
+    { e.centralizerToUnitaryGroup hJ₀ h₀ h₂ with
+      invFun := e.unitaryGroupToCentralizer hJ₀ h₀ h₂
+      left_inv := e.unitaryGroupToCentralizer_centralizerToUnitaryGroup hJ₀ h₀ h₂
+      right_inv := e.centralizerToUnitaryGroup_unitaryGroupToCentralizer hJ₀ h₀ h₂ }
+  continuous_toFun := e.continuous_centralizerToUnitaryGroup hJ₀ h₀ h₂
+  continuous_invFun := e.continuous_unitaryGroupToCentralizer hJ₀ h₀ h₂
+
+@[simp]
+theorem centralizerContinuousMulEquivUnitaryGroup_apply (g : Subgroup.centralizer {J₀}) :
+    e.centralizerContinuousMulEquivUnitaryGroup hJ₀ h₀ h₂ g =
+      e.centralizerToUnitaryGroup hJ₀ h₀ h₂ g :=
+  (rfl)
+
+@[simp]
+theorem centralizerContinuousMulEquivUnitaryGroup_symm_apply (U : Matrix.unitaryGroup (Fin 2) ℂ) :
+    (e.centralizerContinuousMulEquivUnitaryGroup hJ₀ h₀ h₂).symm U =
+      e.unitaryGroupToCentralizer hJ₀ h₀ h₂ U :=
+  (rfl)
+
+/-- The complex rotation of a product of unitary matrices is the product of their rotations. -/
+@[simp]
+theorem unitaryGroupToCentralizer_mul (U U' : Matrix.unitaryGroup (Fin 2) ℂ) :
+    e.unitaryGroupToCentralizer hJ₀ h₀ h₂ (U * U') =
+      e.unitaryGroupToCentralizer hJ₀ h₀ h₂ U * e.unitaryGroupToCentralizer hJ₀ h₀ h₂ U' :=
+  map_mul (e.centralizerContinuousMulEquivUnitaryGroup hJ₀ h₀ h₂).symm U U'
+
+/-- The complex rotation of the identity matrix is the identity. -/
+@[simp]
+theorem unitaryGroupToCentralizer_one : e.unitaryGroupToCentralizer hJ₀ h₀ h₂ 1 = 1 :=
+  map_one (e.centralizerContinuousMulEquivUnitaryGroup hJ₀ h₀ h₂).symm
 
 end CentralizerUnitaryGroup
 

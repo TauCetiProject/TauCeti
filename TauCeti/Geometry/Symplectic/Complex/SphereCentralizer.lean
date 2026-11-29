@@ -74,12 +74,13 @@ private theorem norm_complexCoords_sq_add (u : sphere (0 : V) 1) :
     mem_sphere_zero_iff_norm.1 u.property, one_pow] using h
 
 /-- The special unitary matrix `!![a, -conj b; b, conj a]` of a unit vector `u` with complex
-coordinates `(a, b)`: the matrix of the unit quaternion with first column `(a, b)`. -/
+coordinates `(a, b)`: the image under `Quaternion.unitaryEquivSpecialUnitaryGroup` of the unit
+quaternion with first column `(a, b)`. -/
 private def sphereMatrix (u : sphere (0 : V) 1) : Matrix.unitaryGroup (Fin 2) ℂ :=
-  ⟨Quaternion.toComplexMatrix (Quaternion.ofFirstColumn (e.complexCoords 2 u)),
-    Matrix.specialUnitaryGroup_le_unitaryGroup
-      (Quaternion.toComplexMatrix_ofFirstColumn_mem_specialUnitaryGroup
-        (e.norm_complexCoords_sq_add u))⟩
+  ⟨_, Matrix.specialUnitaryGroup_le_unitaryGroup
+    (Quaternion.unitaryEquivSpecialUnitaryGroup
+      ⟨Quaternion.ofFirstColumn (e.complexCoords 2 u),
+        (Quaternion.ofFirstColumn_mem_unitary_iff _).2 (e.norm_complexCoords_sq_add u)⟩).property⟩
 
 omit [CompleteSpace V] in
 private theorem continuous_sphereMatrix : Continuous e.sphereMatrix := by
@@ -87,7 +88,8 @@ private theorem continuous_sphereMatrix : Continuous e.sphereMatrix := by
   have hu : Continuous fun u : sphere (0 : V) 1 ↦ e.complexCoords 2 (u : V) :=
     (e.complexCoords 2).toLinearMap.continuous_of_finiteDimensional.comp continuous_subtypeVal
   refine continuous_induced_rng.2 ?_
-  simp only [Function.comp_def, sphereMatrix, Quaternion.toComplexMatrix_ofFirstColumn]
+  simp only [Function.comp_def, sphereMatrix, Quaternion.coe_unitaryEquivSpecialUnitaryGroup_apply,
+    Quaternion.toComplexMatrix_ofFirstColumn]
   fun_prop
 
 /-- **The unitary transformation sending `e₀` to a unit vector `u`.** For a unitary frame `e` of
@@ -108,7 +110,8 @@ theorem complexCoords_sphereCentralizer_apply (u : sphere (0 : V) 1) (v : V) :
       !![e.complexCoords 2 u 0, -conj (e.complexCoords 2 u 1);
         e.complexCoords 2 u 1, conj (e.complexCoords 2 u 0)] *ᵥ e.complexCoords 2 v := by
   rw [sphereCentralizer, complexCoords_unitaryGroupToCentralizer_apply, sphereMatrix,
-    Subtype.coe_mk, Quaternion.toComplexMatrix_ofFirstColumn]
+    Subtype.coe_mk, Quaternion.coe_unitaryEquivSpecialUnitaryGroup_apply, Subtype.coe_mk,
+    Quaternion.toComplexMatrix_ofFirstColumn]
 
 /-- **`sphereCentralizer e u` sends `e₀` to `u`.** -/
 @[simp]

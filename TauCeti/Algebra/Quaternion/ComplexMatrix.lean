@@ -82,9 +82,9 @@ equivalence is in `TauCeti/Analysis/Matrix/UnitaryGroup/Quaternion.lean`.
 * `Quaternion.mem_specialUnitaryGroup_toComplexMatrix` and
   `Quaternion.exists_eq_toComplexMatrix_of_mem_specialUnitaryGroup`: the two inclusions behind the
   equivalence, packaged as `Quaternion.mem_specialUnitaryGroup_iff_exists_toComplexMatrix`.
-* `Quaternion.toComplexMatrix_ofFirstColumn` and
-  `Quaternion.toComplexMatrix_ofFirstColumn_mem_specialUnitaryGroup`: the matrix with first column
-  `(a, b)` is `!![a, -conj b; b, conj a]`, special unitary when `(a, b)` is a unit vector.
+* `Quaternion.toComplexMatrix_ofFirstColumn` and `Quaternion.ofFirstColumn_mem_unitary_iff`: the
+  matrix with first column `(a, b)` is `!![a, -conj b; b, conj a]`, and its quaternion is a unit
+  exactly when `(a, b)` is a unit vector.
 
 ## Implementation notes
 
@@ -347,14 +347,6 @@ theorem normSq_ofFirstColumn (z : Fin 2 → ℂ) :
 theorem ofFirstColumn_mem_unitary_iff (z : Fin 2 → ℂ) :
     ofFirstColumn z ∈ unitary ℍ[ℝ] ↔ ‖z 0‖ ^ 2 + ‖z 1‖ ^ 2 = 1 := by
   rw [mem_unitary_iff_normSq_eq_one, normSq_ofFirstColumn]
-
-/-- **The matrix with first column a unit vector is special unitary.** For a unit vector
-`z = (a, b)` of `ℂ²`, the matrix `toComplexMatrix (ofFirstColumn z) = !![a, -conj b; b, conj a]`
-lies in `SU(2)`. -/
-theorem toComplexMatrix_ofFirstColumn_mem_specialUnitaryGroup {z : Fin 2 → ℂ}
-    (hz : ‖z 0‖ ^ 2 + ‖z 1‖ ^ 2 = 1) :
-    toComplexMatrix (ofFirstColumn z) ∈ Matrix.specialUnitaryGroup (Fin 2) ℂ :=
-  mem_specialUnitaryGroup_toComplexMatrix ((ofFirstColumn_mem_unitary_iff z).2 hz)
 
 /-- Complex scalars act on first columns by right multiplication. -/
 theorem ofFirstColumn_smul (c : ℂ) (z : Fin 2 → ℂ) :
