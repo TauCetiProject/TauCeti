@@ -32,8 +32,10 @@ energy method for evolution equations, where `y` is a norm of the solution.
   may vanish; for `n = 1` it is the Riccati bound
   `y b ≤ y a / (1 - C (b - a) y a)`, which bounds an `Hˢ` energy on a time interval of length
   comparable to `1 / (C y a)`.
-* **Blow-up rates.** If `y` is unbounded on `[t, T)`, then `y t ^ (1 - p) ≤ (p - 1) C (T - t)`
-  (`TauCeti.rpow_one_sub_le_of_deriv_le_mul_rpow_of_not_bddAbove`): `y t` is at least the value
+* **Blow-up rates.** If `y ≥ 0` is unbounded on `[t, T)`, then
+  `y t ^ (1 - p) ≤ (p - 1) C (T - t)`
+  (`TauCeti.rpow_one_sub_le_of_deriv_le_mul_rpow_of_not_bddAbove`); such a `y` cannot vanish,
+  since once it did it would stay zero. So `y t` is at least the value
   at `t` of the solution of `z' = C zᵖ` that blows up at `T`, so `y` cannot blow up more slowly
   than that solution, and a small value `y t` forces a late blow-up time `T`. For `p = n + 1`
   this is `1 / (n C (T - t)) ≤ y t ^ n`
@@ -110,16 +112,82 @@ theorem rpow_one_sub_sub_mul_le_of_deriv_le_mul_rpow {a b : ℝ} (hab : a ≤ b)
   rw [← sub_div, div_le_iff_of_neg (by linarith)] at h
   linarith
 
-/-- **The blow-up rate for `y' ≤ C yᵖ`.** If a positive function `y`, continuous on `[t, T)`,
+/-- A nonnegative `y` with `y' ≤ C yᵖ`, `p > 1`, that vanishes somewhere in `[a, b]` vanishes at
+`b`: near its last zero `c`, the comparison would keep `y` away from `0`. -/
+private theorem eq_zero_of_deriv_le_mul_rpow {a b c₀ : ℝ} (hp : 1 < p)
+    (hy : ContinuousOn y (Icc a b)) (hnonneg : ∀ t ∈ Icc a b, 0 ≤ y t)
+    (hy' : ∀ t ∈ Ioo a b, HasDerivAt y (y' t) t) (hle : ∀ t ∈ Ioo a b, y' t ≤ C * y t ^ p)
+    (hc₀ : c₀ ∈ Icc a b) (hyc₀ : y c₀ = 0) : y b = 0 := by
+  have hq : 1 - p < 0 := by linarith
+  -- Let `c` be the last zero of `y` in `[a, b]`.
+  have hS := hy.preimage_isClosed_of_isClosed isClosed_Icc (isClosed_singleton (x := (0 : ℝ)))
+  have hc := hS.csSup_mem ⟨c₀, hc₀, hyc₀⟩ (bddAbove_Icc.mono inter_subset_left)
+  set c := sSup (Icc a b ∩ y ⁻¹' {0})
+  by_contra hyb
+  have hcb : c < b := hc.1.2.lt_of_ne fun h ↦ hyb (h ▸ hc.2)
+  have hIoo : Ioo c b ⊆ Icc a b := Ioo_subset_Icc_self.trans (Icc_subset_Icc_left hc.1.1)
+  -- On `(c, b]` the function `y` is positive, so `y s ≥ M ^ (1 - p)⁻¹` there by the comparison.
+  have hpos : ∀ s ∈ Ioc c b, 0 < y s := fun s hs ↦
+    (hnonneg s (Icc_subset_Icc_left hc.1.1 (Ioc_subset_Icc_self hs))).lt_of_ne fun h ↦
+      hs.1.not_ge (le_csSup (bddAbove_Icc.mono inter_subset_left)
+        ⟨Icc_subset_Icc_left hc.1.1 (Ioc_subset_Icc_self hs), h.symm⟩)
+  have hCab : 0 ≤ (p - 1) * |C| * (b - a) :=
+    mul_nonneg (mul_nonneg (by linarith) (abs_nonneg C)) (by linarith [hc.1.1])
+  set M := y b ^ (1 - p) + (p - 1) * |C| * (b - a) + 1
+  have hM : 0 < M := by
+    have := Real.rpow_pos_of_pos (hpos b ⟨hcb, le_rfl⟩) (1 - p)
+    linarith
+  have hlow : ∀ s ∈ Ioo c b, M ^ (1 - p)⁻¹ ≤ y s := fun s hs ↦ by
+    have hsub : Icc s b ⊆ Icc a b := Icc_subset_Icc_left (hIoo hs).1
+    have h := rpow_one_sub_sub_mul_le_of_deriv_le_mul_rpow (hIoo hs).2 hp (hy.mono hsub)
+      (fun t ht ↦ hpos t ⟨hs.1.trans_le ht.1, ht.2⟩)
+      (fun t ht ↦ hy' t (Ioo_subset_Ioo_left (hIoo hs).1 ht))
+      fun t ht ↦ hle t (Ioo_subset_Ioo_left (hIoo hs).1 ht)
+    have : (p - 1) * C * (b - s) ≤ (p - 1) * |C| * (b - a) :=
+      mul_le_mul (mul_le_mul_of_nonneg_left (le_abs_self C) (by linarith))
+        (by linarith [(hIoo hs).1]) (by linarith [hs.2]) (mul_nonneg (by linarith) (abs_nonneg C))
+    refine (Real.rpow_inv_le_iff_of_neg hM (hpos s (Ioo_subset_Ioc_self hs)) hq).2 ?_
+    linarith
+  -- But `y s → y c = 0` as `s → c⁺`.
+  have hlim := ((hy c hc.1).mono hIoo).tendsto
+  have hyc : y c = 0 := hc.2
+  rw [nhdsWithin_Ioo_eq_nhdsGT hcb, hyc] at hlim
+  obtain ⟨s, hsM, hs⟩ := ((hlim.eventually (gt_mem_nhds (Real.rpow_pos_of_pos hM _))).and
+    (Ioo_mem_nhdsGT hcb)).exists
+  exact (hlow s hs).not_gt hsM
+
+/-- A nonnegative `y` with `y' ≤ C yᵖ`, `p > 1`, that is unbounded on `[t, T)` is positive there:
+once it vanished it would stay zero, and so be bounded. -/
+private theorem pos_of_deriv_le_mul_rpow_of_not_bddAbove {t T s : ℝ} (hp : 1 < p)
+    (hy : ContinuousOn y (Ico t T)) (hnonneg : ∀ s ∈ Ico t T, 0 ≤ y s)
+    (hy' : ∀ s ∈ Ioo t T, HasDerivAt y (y' s) s) (hle : ∀ s ∈ Ioo t T, y' s ≤ C * y s ^ p)
+    (hunb : ¬BddAbove (y '' Ico t T)) (hs : s ∈ Ico t T) : 0 < y s := by
+  refine (hnonneg s hs).lt_of_ne fun hys ↦ hunb ?_
+  -- `y` is bounded on the compact interval `[t, s]` and vanishes on `[s, T)`.
+  obtain ⟨M, hM⟩ := isCompact_Icc.bddAbove_image (hy.mono (Icc_subset_Ico_right hs.2))
+  refine ⟨max M 0, ?_⟩
+  rintro _ ⟨r, hr, rfl⟩
+  rcases le_total r s with hrs | hsr
+  · exact le_max_of_le_left (hM ⟨r, ⟨hr.1, hrs⟩, rfl⟩)
+  have hsub : Icc s r ⊆ Ico t T := Icc_subset_Ico hs.1 hr.2
+  have hsub' : Ioo s r ⊆ Ioo t T := Ioo_subset_Ioo hs.1 hr.2.le
+  rw [eq_zero_of_deriv_le_mul_rpow hp (hy.mono hsub) (fun u hu ↦ hnonneg u (hsub hu))
+    (fun u hu ↦ hy' u (hsub' hu)) (fun u hu ↦ hle u (hsub' hu)) (left_mem_Icc.2 hsr) hys.symm]
+  exact le_max_right M 0
+
+/-- **The blow-up rate for `y' ≤ C yᵖ`.** If a nonnegative function `y`, continuous on `[t, T)`,
 satisfies `y' ≤ C yᵖ` on `(t, T)` with `p > 1` and is unbounded on `[t, T)`, then
 `y t ^ (1 - p) ≤ (p - 1) C (T - t)`: `y t` is at least the value at `t` of the solution
-`((p - 1) C (T - s)) ^ (-1 / (p - 1))` of `z' = C zᵖ` that blows up at `T`. -/
+`((p - 1) C (T - s)) ^ (-1 / (p - 1))` of `z' = C zᵖ` that blows up at `T`. Such a `y` is
+positive on `[t, T)`, since once it vanished it would stay zero. -/
 theorem rpow_one_sub_le_of_deriv_le_mul_rpow_of_not_bddAbove {t T : ℝ} (hp : 1 < p)
-    (hy : ContinuousOn y (Ico t T)) (hpos : ∀ s ∈ Ico t T, 0 < y s)
+    (hy : ContinuousOn y (Ico t T)) (hnonneg : ∀ s ∈ Ico t T, 0 ≤ y s)
     (hy' : ∀ s ∈ Ioo t T, HasDerivAt y (y' s) s) (hle : ∀ s ∈ Ioo t T, y' s ≤ C * y s ^ p)
     (hunb : ¬BddAbove (y '' Ico t T)) :
     y t ^ (1 - p) ≤ (p - 1) * C * (T - t) := by
   have hq : 1 - p < 0 := by linarith
+  have hpos := fun s (hs : s ∈ Ico t T) ↦
+    pos_of_deriv_le_mul_rpow_of_not_bddAbove hp hy hnonneg hy' hle hunb hs
   by_contra! hlt
   -- Otherwise `y ^ (1 - p)` stays above `m > 0` on `[t, T)`, so `y` stays below `m ^ (1 - p)⁻¹`.
   have ht : t ∈ Ico t T := by
@@ -158,49 +226,6 @@ private theorem inv_pow_sub_mul_le_inv_pow {a b : ℝ} {n : ℕ} (hn : n ≠ 0) 
     Real.rpow_neg (hpos b (right_mem_Icc.2 hab)).le, Real.rpow_natCast, Real.rpow_natCast,
     add_sub_cancel_right] at h
 
-/-- A nonnegative `y` with `y' ≤ C yⁿ⁺¹` that vanishes somewhere in `[a, b]` vanishes at `b`: near
-its last zero `c`, the comparison would keep `y ^ n` away from `0`. -/
-private theorem eq_zero_of_deriv_le_mul_pow {a b c₀ : ℝ} {n : ℕ} (hn : n ≠ 0)
-    (hy : ContinuousOn y (Icc a b)) (hnonneg : ∀ t ∈ Icc a b, 0 ≤ y t)
-    (hy' : ∀ t ∈ Ioo a b, HasDerivAt y (y' t) t) (hle : ∀ t ∈ Ioo a b, y' t ≤ C * y t ^ (n + 1))
-    (hc₀ : c₀ ∈ Icc a b) (hyc₀ : y c₀ = 0) : y b = 0 := by
-  -- Let `c` be the last zero of `y` in `[a, b]`.
-  have hS := hy.preimage_isClosed_of_isClosed isClosed_Icc (isClosed_singleton (x := (0 : ℝ)))
-  have hc := hS.csSup_mem ⟨c₀, hc₀, hyc₀⟩ (bddAbove_Icc.mono inter_subset_left)
-  set c := sSup (Icc a b ∩ y ⁻¹' {0})
-  by_contra hyb
-  have hcb : c < b := hc.1.2.lt_of_ne fun h ↦ hyb (h ▸ hc.2)
-  have hIoo : Ioo c b ⊆ Icc a b := Ioo_subset_Icc_self.trans (Icc_subset_Icc_left hc.1.1)
-  -- On `(c, b]` the function `y` is positive, so `y s ^ n ≥ M⁻¹` there by the comparison.
-  have hpos : ∀ s ∈ Ioc c b, 0 < y s := fun s hs ↦
-    (hnonneg s (Icc_subset_Icc_left hc.1.1 (Ioc_subset_Icc_self hs))).lt_of_ne fun h ↦
-      hs.1.not_ge (le_csSup (bddAbove_Icc.mono inter_subset_left)
-        ⟨Icc_subset_Icc_left hc.1.1 (Ioc_subset_Icc_self hs), h.symm⟩)
-  set M := (y b ^ n)⁻¹ + n * |C| * (b - a) + 1
-  have hM : 0 < M := by
-    have := inv_pos.2 (pow_pos (hpos b ⟨hcb, le_rfl⟩) n)
-    have : 0 ≤ n * |C| * (b - a) := mul_nonneg (by positivity) (by linarith [hc.1.1])
-    linarith
-  have hlow : ∀ s ∈ Ioo c b, M⁻¹ ≤ y s ^ n := fun s hs ↦ by
-    have hys := pow_pos (hpos s (Ioo_subset_Ioc_self hs)) n
-    have hsub : Icc s b ⊆ Icc a b := Icc_subset_Icc_left (hIoo hs).1
-    have h := inv_pow_sub_mul_le_inv_pow hn (hIoo hs).2 (hy.mono hsub)
-      (fun t ht ↦ hpos t ⟨hs.1.trans_le ht.1, ht.2⟩)
-      (fun t ht ↦ hy' t (Ioo_subset_Ioo_left (hIoo hs).1 ht))
-      fun t ht ↦ hle t (Ioo_subset_Ioo_left (hIoo hs).1 ht)
-    have : n * C * (b - s) ≤ n * |C| * (b - a) :=
-      mul_le_mul (mul_le_mul_of_nonneg_left (le_abs_self C) n.cast_nonneg)
-        (by linarith [(hIoo hs).1]) (by linarith [hs.2]) (by positivity)
-    rw [inv_le_comm₀ hM hys]
-    linarith
-  -- But `y s ^ n → y c ^ n = 0` as `s → c⁺`.
-  have hlim := (((hy c hc.1).pow n).mono hIoo).tendsto
-  have hyc : y c = 0 := hc.2
-  rw [nhdsWithin_Ioo_eq_nhdsGT hcb, Pi.pow_apply, hyc, zero_pow hn] at hlim
-  obtain ⟨s, hsM, hs⟩ := ((hlim.eventually (gt_mem_nhds (inv_pos.2 hM))).and
-    (Ioo_mem_nhdsGT hcb)).exists
-  exact (hlow s hs).not_gt hsM
-
 /-- **The bound before blow-up for `y' ≤ C yⁿ⁺¹`.** If a nonnegative function `y`, continuous
 on `[a, b]`, satisfies `y' ≤ C yⁿ⁺¹` in the interior, and `n C (b - a) y a ^ n < 1`,
 then `y b ^ n ≤ y a ^ n / (1 - n C (b - a) y a ^ n)`. For `n = 1` this is the Riccati bound
@@ -225,16 +250,19 @@ theorem pow_le_div_one_sub_of_deriv_le_mul_pow {a b : ℝ} {n : ℕ} (hab : a �
   -- Otherwise `y` vanishes somewhere in `[a, b]`, hence at `b`.
   push Not at hpos
   obtain ⟨c, hc, hyc⟩ := hpos
-  rw [eq_zero_of_deriv_le_mul_pow hn hy hnonneg hy' hle hc (le_antisymm hyc (hnonneg c hc)),
-    zero_pow hn]
+  have hp : (1 : ℝ) < n + 1 := by
+    have : (1 : ℝ) ≤ n := Nat.one_le_cast.2 (Nat.one_le_iff_ne_zero.2 hn)
+    linarith
+  rw [eq_zero_of_deriv_le_mul_rpow hp hy hnonneg hy' (fun t ht ↦ by exact_mod_cast hle t ht) hc
+    (le_antisymm hyc (hnonneg c hc)), zero_pow hn]
   exact div_nonneg (pow_nonneg (hnonneg a (left_mem_Icc.2 hab)) n) (by linarith)
 
-/-- **The blow-up rate for `y' ≤ C yⁿ⁺¹`.** If a positive function `y`, continuous on `[t, T)`,
-satisfies `y' ≤ C yⁿ⁺¹` on `(t, T)` and is unbounded on `[t, T)`, then
+/-- **The blow-up rate for `y' ≤ C yⁿ⁺¹`.** If a nonnegative function `y`, continuous on
+`[t, T)`, satisfies `y' ≤ C yⁿ⁺¹` on `(t, T)` and is unbounded on `[t, T)`, then
 `1 / (n C (T - t)) ≤ y t ^ n`. For `n = 2` this is Leray's lower bound on the rate of blow-up of
-the enstrophy. -/
+the enstrophy. For `n = 0` both sides are trivial, `0 ≤ 1`. -/
 theorem inv_le_pow_of_deriv_le_mul_pow_of_not_bddAbove {t T : ℝ} {n : ℕ}
-    (hy : ContinuousOn y (Ico t T)) (hpos : ∀ s ∈ Ico t T, 0 < y s)
+    (hy : ContinuousOn y (Ico t T)) (hnonneg : ∀ s ∈ Ico t T, 0 ≤ y s)
     (hy' : ∀ s ∈ Ioo t T, HasDerivAt y (y' s) s) (hle : ∀ s ∈ Ioo t T, y' s ≤ C * y s ^ (n + 1))
     (hunb : ¬BddAbove (y '' Ico t T)) :
     (n * C * (T - t))⁻¹ ≤ y t ^ n := by
@@ -243,10 +271,13 @@ theorem inv_le_pow_of_deriv_le_mul_pow_of_not_bddAbove {t T : ℝ} {n : ℕ}
   have ht : t ∈ Ico t T := by
     by_contra h
     exact hunb (by simp [Ico_eq_empty fun hT ↦ h ⟨le_rfl, hT⟩])
-  have hyt := hpos t ht
-  have h := rpow_one_sub_le_of_deriv_le_mul_rpow_of_not_bddAbove (p := n + 1)
-    (by have : (1 : ℝ) ≤ n := Nat.one_le_cast.2 (Nat.one_le_iff_ne_zero.2 hn); linarith) hy hpos
-    hy' (fun s hs ↦ by exact_mod_cast hle s hs) hunb
+  have hp : (1 : ℝ) < n + 1 := by
+    have : (1 : ℝ) ≤ n := Nat.one_le_cast.2 (Nat.one_le_iff_ne_zero.2 hn)
+    linarith
+  have hle' : ∀ s ∈ Ioo t T, y' s ≤ C * y s ^ ((n : ℝ) + 1) := fun s hs ↦ by
+    exact_mod_cast hle s hs
+  have hyt := pos_of_deriv_le_mul_rpow_of_not_bddAbove hp hy hnonneg hy' hle' hunb ht
+  have h := rpow_one_sub_le_of_deriv_le_mul_rpow_of_not_bddAbove hp hy hnonneg hy' hle' hunb
   rw [show (1 : ℝ) - (n + 1) = -n by ring, Real.rpow_neg hyt.le, Real.rpow_natCast,
     add_sub_cancel_right] at h
   simpa using inv_anti₀ (inv_pos.2 (pow_pos hyt n)) h

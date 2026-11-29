@@ -51,29 +51,30 @@ theorem le_div_one_sub_of_deriv_le_mul_sq {t : ℝ} (ht : 0 ≤ t)
   simpa using pow_le_div_one_sub_of_deriv_le_mul_pow (n := 1) ht hy hnonneg hy' hle
     (by simpa using hlt)
 
-/-- **Leray's blow-up rate for the enstrophy.** If `y' ≤ C ν⁻³ y³` along a positive `y` that is
-unbounded on `[t, T)`, then `ν³ / (2 C (T - t)) ≤ y t ²`. -/
+/-- **Leray's blow-up rate for the enstrophy.** If `y' ≤ C ν⁻³ y³` along a nonnegative `y` that
+is unbounded on `[t, T)`, then `ν³ / (2 C (T - t)) ≤ y t ²`. -/
 theorem div_le_sq_of_deriv_le_div_mul_pow_three {ν t T : ℝ}
-    (hy : ContinuousOn y (Ico t T)) (hpos : ∀ s ∈ Ico t T, 0 < y s)
+    (hy : ContinuousOn y (Ico t T)) (hnonneg : ∀ s ∈ Ico t T, 0 ≤ y s)
     (hy' : ∀ s ∈ Ioo t T, HasDerivAt y (y' s) s)
     (hle : ∀ s ∈ Ioo t T, y' s ≤ C / ν ^ 3 * y s ^ 3) (hunb : ¬BddAbove (y '' Ico t T)) :
     ν ^ 3 / (2 * C * (T - t)) ≤ y t ^ 2 := by
-  have h := inv_le_pow_of_deriv_le_mul_pow_of_not_bddAbove (n := 2) hy hpos hy' hle hunb
+  have h := inv_le_pow_of_deriv_le_mul_pow_of_not_bddAbove (n := 2) hy hnonneg hy' hle hunb
   rwa [Nat.cast_ofNat, show 2 * (C / ν ^ 3) * (T - t) = 2 * C * (T - t) / ν ^ 3 by ring,
     inv_div] at h
 
-/-- **Leray's lower bound on the blow-up time.** If `y' ≤ C ν⁻³ y³` along a positive `y` that is
-unbounded on `[0, T)`, with `C > 0`, then `ν³ / (2 C y 0 ²) ≤ T`. -/
+/-- **Leray's lower bound on the blow-up time.** If `y' ≤ C ν⁻³ y³` along a nonnegative `y` that
+is unbounded on `[0, T)`, with `C > 0`, then `ν³ / (2 C y 0 ²) ≤ T`. -/
 theorem div_le_of_deriv_le_div_mul_pow_three {ν T : ℝ} (hC : 0 < C)
-    (hy : ContinuousOn y (Ico 0 T)) (hpos : ∀ s ∈ Ico 0 T, 0 < y s)
+    (hy : ContinuousOn y (Ico 0 T)) (hnonneg : ∀ s ∈ Ico 0 T, 0 ≤ y s)
     (hy' : ∀ s ∈ Ioo 0 T, HasDerivAt y (y' s) s)
     (hle : ∀ s ∈ Ioo 0 T, y' s ≤ C / ν ^ 3 * y s ^ 3) (hunb : ¬BddAbove (y '' Ico 0 T)) :
     ν ^ 3 / (2 * C * y 0 ^ 2) ≤ T := by
   have hT : 0 < T := by
     by_contra! h
     exact hunb (by simp [Ico_eq_empty (not_lt.2 h)])
-  have h := div_le_sq_of_deriv_le_div_mul_pow_three hy hpos hy' hle hunb
-  have hy0 := hpos 0 ⟨le_rfl, hT⟩
+  have h := div_le_sq_of_deriv_le_div_mul_pow_three hy hnonneg hy' hle hunb
+  rcases (hnonneg 0 ⟨le_rfl, hT⟩).eq_or_lt with hy0 | hy0
+  · simpa [← hy0] using hT.le
   rw [sub_zero, div_le_iff₀ (by positivity)] at h
   rw [div_le_iff₀ (by positivity)]
   linarith
