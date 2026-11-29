@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Sites.Hypercover.IsSheaf
-public import TauCeti.CategoryTheory.Sites.Hypercover.One
 public import Mathlib.CategoryTheory.Sites.Limits
 public import Mathlib.CategoryTheory.Limits.Preserves.Finite
+
+import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Multiequalizer
 
 import Mathlib.CategoryTheory.Limits.Shapes.FiniteMultiequalizer
 
@@ -53,9 +54,9 @@ theorem isSheaf_colimit (H : OneHypercoverFamily.{w} J) [H.IsGenerating]
     let : Fintype E.multicospanShape.R := Fintype.ofFinite _
     let M := E.multifork P.flip
     have hM : IsLimit M := evaluationJointlyReflectsLimits M fun i ↦ by
-      exact (E.toPreOneHypercover.isLimitMapMultiforkEquiv P.flip
+      exact ((E.multifork P.flip).isLimitMapEquiv
         ((evaluation I A).obj i)).symm (E.isLimitMultifork ⟨P.obj i, hP i⟩)
-    exact ⟨E.toPreOneHypercover.isLimitMapMultiforkEquiv P.flip colim
+    exact ⟨(E.multifork P.flip).isLimitMapEquiv colim
       (isLimitOfPreserves colim hM)⟩
   exact (Presheaf.isSheaf_of_iso_iff (colimit.isoColimitCocone
     ⟨pointwiseCocone P, pointwiseIsColimit P⟩)).2 hflip

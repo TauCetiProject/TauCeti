@@ -8,12 +8,11 @@ module
 public import Mathlib.CategoryTheory.Sites.Hypercover.One
 
 /-!
-# Basic API for `PreOneHypercover` and `OneHypercover`
+# Basic extensionality for `PreOneHypercover` and `OneHypercover`
 
 This file complements `Mathlib.CategoryTheory.Sites.Hypercover.One` by providing a pointwise
 extensionality lemma for pre-`1`-hypercovers sharing the same index types and injectivity of
-`OneHypercover.toPreOneHypercover`. It also identifies the multifork of a postcomposed
-presheaf with the map of the original multifork under the coefficient functor.
+`OneHypercover.toPreOneHypercover`.
 
 ## Main results
 
@@ -28,8 +27,6 @@ public section
 universe w v u
 
 namespace CategoryTheory.PreOneHypercover
-
-open Limits Opposite
 
 /-- Pointwise extensionality for two `PreOneHypercover`s sharing the same index types `I₀` and
 `I₁`, discharging the commutativity field `w` by proof irrelevance. -/
@@ -56,25 +53,6 @@ lemma ext_sameIndex {C : Type u} [Category.{v} C] {S : C}
   obtain rfl : p₁ = p₁' := funext fun _ ↦ funext fun _ ↦ funext fun k ↦ eq_of_heq (hp₁ k)
   obtain rfl : p₂ = p₂' := funext fun _ ↦ funext fun _ ↦ funext fun k ↦ eq_of_heq (hp₂ k)
   rfl
-
-/-- Applying a coefficient functor to a hypercover multifork is the multifork of the
-postcomposed presheaf, up to identification of the multicospan diagrams. -/
-def isLimitMapMultiforkEquiv {C : Type u} [Category.{v} C] {X : C}
-    {A B : Type*} [Category* A] [Category* B]
-    (E : PreOneHypercover.{w} X) (F : Cᵒᵖ ⥤ B) (G : B ⥤ A) :
-    IsLimit (G.mapCone (E.multifork F)) ≃ IsLimit (E.multifork (F ⋙ G)) := by
-  let e : (E.multicospanIndex F).multicospan ⋙ G ≅ (E.multicospanIndex (F ⋙ G)).multicospan :=
-    WalkingMulticospan.functorExt (fun _ ↦ Iso.refl _) (fun _ ↦ Iso.refl _)
-      (fun i ↦ by simp [PreOneHypercover.multicospanIndex]; rfl)
-      (fun i ↦ by simp [PreOneHypercover.multicospanIndex]; rfl)
-  refine IsLimit.equivOfNatIsoOfIso e _ _ (Cone.ext (Iso.refl _) ?_)
-  intro j
-  cases j
-  · dsimp [e, PreOneHypercover.multifork, Multifork.ofι]
-    simp [WalkingMulticospan.functorExt, PreOneHypercover.multicospanIndex]
-  · dsimp [e, PreOneHypercover.multifork, Multifork.ofι]
-    simp [WalkingMulticospan.functorExt, PreOneHypercover.multicospanIndex]
-    rfl
 
 end CategoryTheory.PreOneHypercover
 
