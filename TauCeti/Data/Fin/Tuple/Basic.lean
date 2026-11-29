@@ -406,6 +406,38 @@ theorem contractNth_castSucc_const (j : Fin n) (x : α) :
   · rw [Function.update_self, contractNth_apply_of_eq _ _ _ _ rfl]
   · rw [Function.update_of_ne hkj.ne', contractNth_apply_of_gt _ _ _ _ hkj]
 
+/-- Swapping the adjacent entries selected by a contraction with a commutative operation
+leaves the contracted tuple unchanged. -/
+theorem contractNth_castSucc_comp_swap (hcomm : ∀ x y : α, op x y = op y x)
+    (j : Fin n) (a : Fin (n + 1) → α) :
+    contractNth j.castSucc op (a ∘ Equiv.swap j.castSucc j.succ) =
+      contractNth j.castSucc op a := by
+  funext k
+  rcases lt_trichotomy k j with h | rfl | h
+  · have h₁ : k.castSucc ≠ j.castSucc := by
+      exact fun he ↦ h.ne (Fin.castSucc_injective _ he)
+    have h₂ : k.castSucc ≠ j.succ := by
+      intro he
+      have hv := congrArg Fin.val he
+      simp only [Fin.val_castSucc, Fin.val_succ] at hv
+      omega
+    have hk : (k : ℕ) < (j.castSucc : ℕ) := h
+    simp only [Fin.contractNth_apply_of_lt _ _ _ _ hk, Function.comp_apply,
+      Equiv.swap_apply_of_ne_of_ne h₁ h₂]
+  · have hk : (k : ℕ) = (k.castSucc : ℕ) := rfl
+    simp only [Fin.contractNth_apply_of_eq _ _ _ _ hk, Function.comp_apply, Equiv.swap_apply_left,
+      Equiv.swap_apply_right, hcomm]
+  · have h₁ : k.succ ≠ j.castSucc := by
+      intro he
+      have hv := congrArg Fin.val he
+      simp only [Fin.val_castSucc, Fin.val_succ] at hv
+      omega
+    have h₂ : k.succ ≠ j.succ := by
+      exact fun he ↦ h.ne' (Fin.succ_injective _ he)
+    have hk : (j.castSucc : ℕ) < (k : ℕ) := h
+    simp only [Fin.contractNth_apply_of_gt _ _ _ _ hk, Function.comp_apply,
+      Equiv.swap_apply_of_ne_of_ne h₁ h₂]
+
 /-- Inserting `x` at `j.castSucc` and then contracting the entries `j` and `j + 1` overwrites
 entry `j` of the tuple by `op x (a j)`. -/
 theorem contractNth_castSucc_insertNth_castSucc (j : Fin n) (x : α) (a : Fin n → α) :

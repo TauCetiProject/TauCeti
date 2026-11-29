@@ -14,7 +14,7 @@ import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.GroupTheory.Perm.Basic
 
 /-!
-# Antisymmetrised normalized Hochschild cycles
+# Antisymmetrized normalized Hochschild cycles
 
 The signed permutation sum of a tensor, alternating over all entries after the first, is
 a cycle for any commutative algebra. A transposition pairs the terms of each interior
@@ -34,49 +34,40 @@ noncomputable section
 
 namespace TauCeti.normalizedHochschildChains
 
-variable (R A : Type*) [CommRing R] [CommRing A] [Algebra R A]
+section Chain
 
-/-- The normalized antisymmetrised chain, alternating in the entries after the coefficient. -/
-def antisymmetrisedChain (n : ℕ) (a₀ : A) :
+variable (R A : Type*) [CommRing R] [AddCommGroup A] [Module R A] [One A]
+
+/-- The normalized antisymmetrized chain, alternating in the entries after the coefficient. -/
+def antisymmetrizedChain (n : ℕ) (a₀ : A) :
     A [⋀^Fin n]→ₗ[R] normalizedHochschildChains R A n :=
   ((tensor R A n).curryLeft a₀).alternatization
 
-/-- The antisymmetrised chain is the signed sum over all orders of its noninitial entries. -/
-theorem antisymmetrisedChain_apply (n : ℕ) (a₀ : A) (a : Fin n → A) :
-    antisymmetrisedChain R A n a₀ a =
+/-- The antisymmetrized chain is the signed sum over all orders of its noninitial entries. -/
+theorem antisymmetrizedChain_apply (n : ℕ) (a₀ : A) (a : Fin n → A) :
+    antisymmetrizedChain R A n a₀ a =
       ∑ σ : Perm (Fin n), σ.sign • tensor R A n (Fin.cons a₀ (a ∘ σ)) := by
-  simp only [antisymmetrisedChain, MultilinearMap.alternatization_apply,
+  simp only [antisymmetrizedChain, MultilinearMap.alternatization_apply,
     MultilinearMap.domDomCongr_apply, MultilinearMap.curryLeft_apply]
   simp only [Function.comp_def]
 
-private theorem contractNth_mul_comp_swap (n : ℕ) (j : Fin n) (a : Fin (n + 1) → A) :
-    Fin.contractNth j.castSucc (· * ·) (a ∘ swap j.castSucc j.succ) =
-      Fin.contractNth j.castSucc (· * ·) a := by
-  funext k
-  rcases lt_trichotomy k j with h | rfl | h
-  · have h₁ : k.castSucc ≠ j.castSucc := by
-      exact fun he ↦ h.ne (Fin.castSucc_injective _ he)
-    have h₂ : k.castSucc ≠ j.succ := by
-      intro he
-      have hv := congrArg Fin.val he
-      simp only [Fin.val_castSucc, Fin.val_succ] at hv
-      omega
-    have hk : (k : ℕ) < (j.castSucc : ℕ) := h
-    simp only [Fin.contractNth_apply_of_lt _ _ _ _ hk, Function.comp_apply,
-      swap_apply_of_ne_of_ne h₁ h₂]
-  · have hk : (k : ℕ) = (k.castSucc : ℕ) := rfl
-    simp only [Fin.contractNth_apply_of_eq _ _ _ _ hk, Function.comp_apply, swap_apply_left,
-      swap_apply_right, mul_comm]
-  · have h₁ : k.succ ≠ j.castSucc := by
-      intro he
-      have hv := congrArg Fin.val he
-      simp only [Fin.val_castSucc, Fin.val_succ] at hv
-      omega
-    have h₂ : k.succ ≠ j.succ := by
-      exact fun he ↦ h.ne' (Fin.succ_injective _ he)
-    have hk : (j.castSucc : ℕ) < (k : ℕ) := h
-    simp only [Fin.contractNth_apply_of_gt _ _ _ _ hk, Function.comp_apply,
-      swap_apply_of_ne_of_ne h₁ h₂]
+/-- In degree zero there are no entries to permute. -/
+@[simp]
+theorem antisymmetrizedChain_zero (a₀ : A) (a : Fin 0 → A) :
+    antisymmetrizedChain R A 0 a₀ a = tensor R A 0 (Fin.cons a₀ a) := by
+  rw [antisymmetrizedChain_apply, Fintype.sum_unique]
+  simp
+
+/-- In degree one the antisymmetrized chain is the original normalized tensor. -/
+@[simp]
+theorem antisymmetrizedChain_one (a₀ : A) (a : Fin 1 → A) :
+    antisymmetrizedChain R A 1 a₀ a = tensor R A 1 (Fin.cons a₀ a) := by
+  rw [antisymmetrizedChain_apply, Fintype.sum_unique]
+  simp
+
+end Chain
+
+variable (R A : Type*) [CommRing R] [CommRing A] [Algebra R A]
 
 private theorem innerFace_sum_eq_zero (n : ℕ) (a₀ : A) (a : Fin (n + 1) → A) (j : Fin n) :
     (∑ σ : Perm (Fin (n + 1)), σ.sign •
@@ -90,7 +81,7 @@ private theorem innerFace_sum_eq_zero (n : ℕ) (a₀ : A) (a : Fin (n + 1) → 
     rw [hochschildFace_succ_castSucc_cons, hochschildFace_succ_castSucc_cons,
       hochschildFace_castSucc, hochschildFace_castSucc]
     exact congrArg (fun w ↦ tensor R A (n + 1) (Fin.cons a₀ w))
-      (contractNth_mul_comp_swap A (n + 1) j (a ∘ σ))
+      (Fin.contractNth_castSucc_comp_swap (· * ·) mul_comm j (a ∘ σ))
 
 private theorem firstFace_rotate (n : ℕ) (a₀ : A) (a : Fin (n + 1) → A) :
     hochschildFace 0 (Fin.cons a₀ (a ∘ (finRotate (n + 1)).symm)) =
@@ -135,14 +126,15 @@ private theorem lastFace_sum_eq (n : ℕ) (a₀ : A) (a : Fin (n + 1) → A) :
   rw [Finset.sum_zsmul] at h
   rw [← h, hinv]
 
-/-- The antisymmetrised tensor has zero normalized Hochschild boundary. -/
-theorem b_antisymmetrisedChain (n : ℕ) (a₀ : A) (a : Fin (n + 1) → A) :
-    b R A n (antisymmetrisedChain R A (n + 1) a₀ a) = 0 := by
+/-- The antisymmetrized tensor has zero normalized Hochschild boundary. -/
+@[simp]
+theorem b_antisymmetrizedChain (n : ℕ) (a₀ : A) (a : Fin (n + 1) → A) :
+    b R A n (antisymmetrizedChain R A (n + 1) a₀ a) = 0 := by
   have heq :
-      b R A n (antisymmetrisedChain R A (n + 1) a₀ a) =
+      b R A n (antisymmetrizedChain R A (n + 1) a₀ a) =
         ∑ i : Fin (n + 2), (-1 : ℤ) ^ i.val • ∑ σ : Perm (Fin (n + 1)), σ.sign •
           tensor R A n (hochschildFace i (Fin.cons a₀ (a ∘ σ))) := by
-    rw [antisymmetrisedChain_apply, map_sum]
+    rw [antisymmetrizedChain_apply, map_sum]
     simp only [Units.smul_def, map_zsmul, b_tensor]
     simp_rw [← Finset.sum_zsmul]
     rw [Finset.sum_comm]
@@ -158,67 +150,54 @@ theorem b_antisymmetrisedChain (n : ℕ) (a₀ : A) (a : Fin (n + 1) → A) :
 
 open CategoryTheory CategoryTheory.Limits
 
-private def antisymmetrisedToTerm (n : ℕ) (a₀ : A) :
+private def antisymmetrizedToTerm (n : ℕ) (a₀ : A) :
     A [⋀^Fin n]→ₗ[R] (chainComplex R A).X n :=
-  (chainComplexXIso R A n).inv.hom.compAlternatingMap (antisymmetrisedChain R A n a₀)
+  (chainComplexXIso R A n).inv.hom.compAlternatingMap (antisymmetrizedChain R A n a₀)
 
-private theorem d_antisymmetrisedToTerm (n m : ℕ) (a₀ : A) (a : Fin n → A) :
-    (chainComplex R A).d n m (antisymmetrisedToTerm R A n a₀ a) = 0 := by
+private theorem d_antisymmetrizedToTerm (n m : ℕ) (a₀ : A) (a : Fin n → A) :
+    (chainComplex R A).d n m (antisymmetrizedToTerm R A n a₀ a) = 0 := by
   by_cases h : m + 1 = n
   · subst n
     have hd := ConcreteCategory.congr_hom (chainComplex_d R A m)
-      (antisymmetrisedToTerm R A (m + 1) a₀ a)
+      (antisymmetrizedToTerm R A (m + 1) a₀ a)
     simp only [ConcreteCategory.comp_apply] at hd
     apply (chainComplexXIso R A m).toLinearEquiv.injective
     -- Read the differential in the chosen chain coordinates.
     change (chainComplexXIso R A m).hom ((chainComplex R A).d (m + 1) m
-      (antisymmetrisedToTerm R A (m + 1) a₀ a)) = (chainComplexXIso R A m).hom 0
+      (antisymmetrizedToTerm R A (m + 1) a₀ a)) = (chainComplexXIso R A m).hom 0
     rw [hd, map_zero]
-    rw [antisymmetrisedToTerm, LinearMap.compAlternatingMap_apply]
-    simp [b_antisymmetrisedChain]
+    rw [antisymmetrizedToTerm, LinearMap.compAlternatingMap_apply]
+    simp
   · rw [(chainComplex R A).shape _ _ h]
     simp
 
-/-- The antisymmetrised tensor in the cycle module of the native normalized Hochschild complex. -/
-def antisymmetrisedCycle (n : ℕ) (a₀ : A) : A [⋀^Fin n]→ₗ[R] (chainComplex R A).cycles n :=
+/-- The antisymmetrized tensor in the cycle module of the native normalized Hochschild complex. -/
+def antisymmetrizedCycle (n : ℕ) (a₀ : A) : A [⋀^Fin n]→ₗ[R] (chainComplex R A).cycles n :=
   ((chainComplex R A).sc n).moduleCatCyclesIso.inv.hom.compAlternatingMap
-    ((antisymmetrisedToTerm R A n a₀).codRestrict
+    ((antisymmetrizedToTerm R A n a₀).codRestrict
       ((chainComplex R A).sc n).g.hom.ker fun a ↦ LinearMap.mem_ker.mpr
-        (d_antisymmetrisedToTerm R A n ((ComplexShape.down ℕ).next n) a₀ a))
+        (d_antisymmetrizedToTerm R A n ((ComplexShape.down ℕ).next n) a₀ a))
 
-/-- The underlying tensor of an antisymmetrised cycle is the signed permutation sum. -/
-theorem iCycles_antisymmetrisedCycle (n : ℕ) (a₀ : A) (a : Fin n → A) :
+/-- The underlying tensor of an antisymmetrized cycle is the signed permutation sum.
+Apply this before simplifying the categorical morphism coercions. -/
+@[simp↓]
+theorem iCycles_antisymmetrizedCycle (n : ℕ) (a₀ : A) (a : Fin n → A) :
     (chainComplexXIso R A n).hom ((chainComplex R A).iCycles n
-        (antisymmetrisedCycle R A n a₀ a)) =
-      antisymmetrisedChain R A n a₀ a := by
-  rw [antisymmetrisedCycle, LinearMap.compAlternatingMap_apply]
+        (antisymmetrizedCycle R A n a₀ a)) =
+      antisymmetrizedChain R A n a₀ a := by
+  rw [antisymmetrizedCycle, LinearMap.compAlternatingMap_apply]
   rw [HomologicalComplex.iCycles, ShortComplex.moduleCatCyclesIso_inv_iCycles_apply]
-  simp [antisymmetrisedToTerm]
+  simp [antisymmetrizedToTerm]
 
-/-- The homology class of the antisymmetrised tensor, alternating in the noninitial entries. -/
-def antisymmetrisedClass (n : ℕ) (a₀ : A) : A [⋀^Fin n]→ₗ[R] (chainComplex R A).homology n :=
-  ((chainComplex R A).homologyπ n).hom.compAlternatingMap (antisymmetrisedCycle R A n a₀)
+/-- The homology class of the antisymmetrized tensor, alternating in the noninitial entries. -/
+def antisymmetrizedClass (n : ℕ) (a₀ : A) : A [⋀^Fin n]→ₗ[R] (chainComplex R A).homology n :=
+  ((chainComplex R A).homologyπ n).hom.compAlternatingMap (antisymmetrizedCycle R A n a₀)
 
-/-- The antisymmetrised homology class is represented by the antisymmetrised cycle. -/
-theorem antisymmetrisedClass_apply (n : ℕ) (a₀ : A) (a : Fin n → A) :
-    antisymmetrisedClass R A n a₀ a =
-      (chainComplex R A).homologyπ n (antisymmetrisedCycle R A n a₀ a) := by
-  rw [antisymmetrisedClass, LinearMap.compAlternatingMap_apply]
-
-/-- In degree zero there are no entries to permute. -/
-@[simp]
-theorem antisymmetrisedChain_zero (a₀ : A) (a : Fin 0 → A) :
-    antisymmetrisedChain R A 0 a₀ a = tensor R A 0 (Fin.cons a₀ a) := by
-  rw [antisymmetrisedChain_apply, Fintype.sum_unique]
-  simp
-
-/-- In degree one the antisymmetrised chain is the original normalized tensor. -/
-@[simp]
-theorem antisymmetrisedChain_one (a₀ : A) (a : Fin 1 → A) :
-    antisymmetrisedChain R A 1 a₀ a = tensor R A 1 (Fin.cons a₀ a) := by
-  rw [antisymmetrisedChain_apply, Fintype.sum_unique]
-  simp
-
+/-- The antisymmetrized homology class is represented by the antisymmetrized cycle. -/
+theorem antisymmetrizedClass_apply (n : ℕ) (a₀ : A) (a : Fin n → A) :
+    antisymmetrizedClass R A n a₀ a =
+      (chainComplex R A).homologyπ n (antisymmetrizedCycle R A n a₀ a) := by
+  rw [antisymmetrizedClass, LinearMap.compAlternatingMap_apply]
 
 private theorem b_tensor_pair (a₀ x y : A) :
     b R A 1 (tensor R A 2 (Fin.cons a₀ (Fin.cons x (fun _ : Fin 1 ↦ y)))) =
@@ -247,8 +226,7 @@ private theorem b_tensor_pair (a₀ x y : A) :
     dsimp only [a]
     rw [hi, hochschildFace_last]
     congr 1
-    · change y * a₀ = a₀ * y
-      exact mul_comm _ _
+    · simp only [Fin.cons_last, Fin.cons_zero, mul_comm]
     · funext i
       fin_cases i
       rfl
@@ -257,11 +235,11 @@ private theorem b_tensor_pair (a₀ x y : A) :
 
 /-- The degree-one homology classes satisfy the Leibniz relation, with multiplication
 by the corresponding factor on the initial coefficient. -/
-theorem antisymmetrisedClass_one_mul (a₀ x y : A) :
-    antisymmetrisedClass R A 1 a₀ (fun _ ↦ x * y) =
-      antisymmetrisedClass R A 1 (a₀ * x) (fun _ ↦ y) +
-        antisymmetrisedClass R A 1 (a₀ * y) (fun _ ↦ x) := by
-  simp only [antisymmetrisedClass_apply, ← map_add]
+theorem antisymmetrizedClass_one_mul (a₀ x y : A) :
+    antisymmetrizedClass R A 1 a₀ (fun _ ↦ x * y) =
+      antisymmetrizedClass R A 1 (a₀ * x) (fun _ ↦ y) +
+        antisymmetrizedClass R A 1 (a₀ * y) (fun _ ↦ x) := by
+  simp only [antisymmetrizedClass_apply, ← map_add]
   apply ((chainComplex R A).moduleCat_homologyπ_eq_iff (ChainComplex.prev ℕ 1) _ _).mpr
   let u := tensor R A 2 (Fin.cons a₀ (Fin.cons x (fun _ : Fin 1 ↦ y)))
   refine ⟨-(chainComplexXIso R A 2).inv u, ?_⟩
@@ -271,10 +249,10 @@ theorem antisymmetrisedClass_one_mul (a₀ x y : A) :
   -- Identify each degree-one cycle with its underlying normalized tensor.
   change (chainComplexXIso R A 1).hom _ = (chainComplexXIso R A 1).hom _
   simp only [map_neg, map_sub, map_add]
-  rw [iCycles_antisymmetrisedCycle R A 1 a₀ (fun _ ↦ x * y),
-    iCycles_antisymmetrisedCycle R A 1 (a₀ * x) (fun _ ↦ y),
-    iCycles_antisymmetrisedCycle R A 1 (a₀ * y) (fun _ ↦ x)]
-  simp only [antisymmetrisedChain_one]
+  rw [iCycles_antisymmetrizedCycle R A 1 a₀ (fun _ ↦ x * y),
+    iCycles_antisymmetrizedCycle R A 1 (a₀ * x) (fun _ ↦ y),
+    iCycles_antisymmetrizedCycle R A 1 (a₀ * y) (fun _ ↦ x)]
+  simp only [antisymmetrizedChain_one]
   rw [hd, ModuleCat.ofHom_apply]
   dsimp only [u]
   rw [b_tensor_pair]
