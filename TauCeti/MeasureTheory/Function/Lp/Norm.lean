@@ -110,6 +110,8 @@ bounds.
   a representative `u` of `v ∈ Lᵖ` is the norm bound `‖g‖ ≤ B ‖v‖`.
 * `MeasureTheory.memLp_and_toReal_eLpNorm_le_of_eLpNorm_le_mul`: a bound `‖g‖_p ≤ K ‖f‖_p` with
   `‖f‖_p ≤ N` puts `g` in `Lᵖ`, with `‖g‖_p ≤ K N` as a real number.
+* `MeasureTheory.Lp.mul_rpow_eLpNorm_ne_top` and `MeasureTheory.Lp.toReal_mul_rpow_eLpNorm`:
+  finiteness and real-part conversion for `c * (a ^ r * eLpNorm g p μ)` with `g ∈ Lᵖ`.
 * `TauCeti.Lp.isBounded_range_of_ae_bound` and `TauCeti.isBounded_range_toLp_of_ae_bound`: on a
   finite measure space, a family in `Lᵖ` (`1 ≤ p`) with a uniform almost-everywhere pointwise norm
   bound has bounded range.
@@ -689,6 +691,22 @@ theorem memLp_and_toReal_eLpNorm_le_of_eLpNorm_le_mul {α ε ε' : Type*} [Measu
     exact hgf.trans (by gcongr)
   exact ⟨memLp_iff.2 (h.trans_lt ENNReal.ofReal_lt_top),
     ENNReal.toReal_le_of_le_ofReal (by positivity) h⟩
+
+/-- For finite `c, a : ℝ≥0∞`, nonnegative `r : ℝ`, and `g ∈ Lᵖ`, the product
+`c * (a ^ r * eLpNorm g p μ)` is finite. -/
+theorem Lp.mul_rpow_eLpNorm_ne_top {α E : Type*} [MeasurableSpace α] [NormedAddCommGroup E]
+    {μ : Measure α} {p : ℝ≥0∞} {c a : ℝ≥0∞} (hc : c ≠ ⊤) (ha : a ≠ ⊤) {r : ℝ} (hr : 0 ≤ r)
+    (g : Lp E p μ) :
+    c * (a ^ r * eLpNorm g p μ) ≠ ⊤ :=
+  ENNReal.mul_ne_top hc
+    (ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg hr ha) (Lp.eLpNorm_ne_top g))
+
+/-- For `c, a : ℝ≥0∞`, `r : ℝ`, and `g ∈ Lᵖ`, the real part of `c * (a ^ r * eLpNorm g p μ)` is
+`c.toReal * a.toReal ^ r * ‖g‖`. -/
+theorem Lp.toReal_mul_rpow_eLpNorm {α E : Type*} [MeasurableSpace α] [NormedAddCommGroup E]
+    {μ : Measure α} {p : ℝ≥0∞} {c a : ℝ≥0∞} {r : ℝ} (g : Lp E p μ) :
+    (c * (a ^ r * eLpNorm g p μ)).toReal = c.toReal * a.toReal ^ r * ‖g‖ := by
+  rw [ENNReal.toReal_mul, ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ← Lp.norm_def, ← mul_assoc]
 
 section Restrict
 

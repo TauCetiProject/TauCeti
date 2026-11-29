@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
 public import TauCeti.MeasureTheory.Function.Lp.Precomposition
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Topology.Algebra.Module.Determinant
 
@@ -350,16 +351,6 @@ namespace MeasureTheory.Lp
 
 open scoped ENNReal
 
-private theorem toReal_mul_rpow_eLpNorm {H : Type*} [NormedAddCommGroup H] {α : Type*}
-    [MeasurableSpace α] {ν : Measure α} {p : ℝ≥0∞} {c a : ℝ≥0∞} (hc : c ≠ ⊤) (ha : a ≠ ⊤)
-    (g : Lp H p ν) :
-    c * (a ^ (1 / p).toReal * eLpNorm g p ν) ≠ ⊤ ∧
-      (c * (a ^ (1 / p).toReal * eLpNorm g p ν)).toReal =
-        c.toReal * a.toReal ^ (1 / p).toReal * ‖g‖ := by
-  refine ⟨ENNReal.mul_ne_top hc (ENNReal.mul_ne_top
-    (ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg ha) (Lp.eLpNorm_ne_top g)), ?_⟩
-  rw [ENNReal.toReal_mul, ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ← Lp.norm_def, ← mul_assoc]
-
 /-- **Two-space affine `Lᵖ` norm comparison on `MapsTo` pairs.** If `f ∈ Lᵖ(μ.restrict s)` and
 `g ∈ Lᵖ(ν.restrict t)` satisfy `‖f x‖ ≤ M * ‖g (B x + b)‖` for `μ.restrict s`-a.e. `x`, where
 `x ↦ B x + b` maps `s` into `t` for `B : E' ≃L[ℝ] F` and `0 ≤ M`, then
@@ -384,10 +375,11 @@ theorem norm_le_mul_addHaarScalarFactor_rpow_of_ae_le {E' F G H : Type*}
           (B.continuous.add (continuous_const (y := b))).measurable.aemeasurable
           (Measure.map_restrict_continuousLinearEquiv_add_le_smul_restrict μ ν B b hst) p)
         zero_le
-  obtain ⟨hfin, htoReal⟩ := toReal_mul_rpow_eLpNorm (c := ENNReal.ofReal M)
-    (a := Measure.addHaarScalarFactor (μ.map B) ν) ENNReal.ofReal_ne_top ENNReal.coe_ne_top g
-  have hle := ENNReal.toReal_mono hfin he
-  rw [← Lp.norm_def, htoReal, ENNReal.toReal_ofReal hM, ENNReal.coe_toReal] at hle
+  have hle := ENNReal.toReal_mono
+    (Lp.mul_rpow_eLpNorm_ne_top ENNReal.ofReal_ne_top ENNReal.coe_ne_top
+      ENNReal.toReal_nonneg g) he
+  rw [← Lp.norm_def, Lp.toReal_mul_rpow_eLpNorm, ENNReal.toReal_ofReal hM, ENNReal.coe_toReal]
+    at hle
   exact hle
 
 /-- **Two-space exact affine `Lᵖ` norm identity on preimages.** If `f ∈ Lᵖ(μ.restrict s)` and
@@ -422,11 +414,9 @@ theorem norm_eq_mul_addHaarScalarFactor_rpow_of_ae_eq {E' F G 𝕜 : Type*}
     have hcomp := (he.eLpNorm_map_measure (g := (g : F → G)) (p := p) (μ := μ.restrict s)).symm
     rw [hmap, eLpNorm_smul_measure_of_ne_zero hC₀, smul_eq_mul] at hcomp
     simpa only [Function.comp_def] using hcomp
-  obtain ⟨_, htoReal⟩ := toReal_mul_rpow_eLpNorm (c := ‖c‖ₑ)
-    (a := Measure.addHaarScalarFactor (μ.map B) ν) (by simp) ENNReal.coe_ne_top g
   have hsmul : (fun x ↦ c • g (B x + b)) = c • fun x ↦ g (B x + b) := rfl
-  rw [Lp.norm_def, eLpNorm_congr_ae hpt, hsmul, eLpNorm_const_smul, hg, htoReal, toReal_eNorm,
-    ENNReal.coe_toReal]
+  rw [Lp.norm_def, eLpNorm_congr_ae hpt, hsmul, eLpNorm_const_smul, hg,
+    Lp.toReal_mul_rpow_eLpNorm, toReal_eNorm, ENNReal.coe_toReal]
 
 /-- **Affine `Lᵖ` norm comparison on `MapsTo` pairs.** If `f ∈ Lᵖ(μ.restrict s)` and
 `g ∈ Lᵖ(μ.restrict t)` satisfy `‖f x‖ ≤ M * ‖g (B x + b)‖` for `μ.restrict s`-a.e. `x`, where
