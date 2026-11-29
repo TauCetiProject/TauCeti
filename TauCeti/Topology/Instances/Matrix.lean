@@ -99,7 +99,7 @@ its inverse.
 
 The upper-left block inclusion `Matrix.blockSucc` preserves continuity
 (`Continuous.matrix_blockSucc`) and is a topological embedding (`Matrix.isEmbedding_blockSucc`),
-and over a `T₁` topological semiring it is a closed embedding
+and over a semiring equipped with any `T₁` topology it is a closed embedding
 (`Matrix.isClosedEmbedding_blockSucc`).
 
 ## References

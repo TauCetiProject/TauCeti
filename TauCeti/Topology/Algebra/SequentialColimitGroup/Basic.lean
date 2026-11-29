@@ -8,11 +8,9 @@ module
 public import Mathlib.CategoryTheory.Filtered.Final
 public import Mathlib.CategoryTheory.Functor.OfSequence
 public import TauCeti.Topology.Category.CompactlyGenerated.GrpObj
-public import TauCeti.Topology.Homotopy.HomotopyGroup.ConnectedMap.Basic
 import TauCeti.Topology.Category.TopCat.ClosedEmbedding
 import TauCeti.Topology.Category.TopCat.Compact
 import TauCeti.Topology.Category.TopCat.Normal
-import TauCeti.Topology.Homotopy.HomotopyGroup.SequentialColimit
 
 /-!
 # Sequential colimits of topological groups
@@ -23,14 +21,16 @@ Given a sequence `φ : ∀ n, G n →ₜ* G (n + 1)` of continuous monoid homomo
 sifted-colimit creation machinery of `TauCeti.CategoryTheory.Monoidal.SiftedColimits` and
 `TauCeti.Topology.Category.CompactlyGenerated.GrpObj`.
 
-When every stage `G n` is compact Hausdorff and every transition `φ n` is a closed embedding,
+The universal properties for compatible families of continuous maps (`liftContinuous`) and
+continuous homomorphisms (`lift`) hold for any `SequentialColimitGroup φ` with no extra hypotheses
+on the stages or transition maps. When every transition `φ n` is a closed embedding, every stage
+inclusion `TauCeti.SequentialColimitGroup.of φ n` is a closed embedding (`isClosedEmbedding_of`);
+when in addition every stage `G n` is `T₄`, `SequentialColimitGroup φ` is `T₄` (`t4Space`). When
+every stage `G n` is compact Hausdorff and every transition `φ n` is a closed embedding,
 `TauCeti.TopCat.uCompactlyGeneratedSpace_prod_of_isColimit` shows that the ordinary product
 `SequentialColimitGroup φ × SequentialColimitGroup φ` is `w`-compactly generated, so
-`SequentialColimitGroup φ` is a topological group (`IsTopologicalGroup`) and `T₄` (`T4Space`),
-the finite-stage inclusions `TauCeti.SequentialColimitGroup.of φ n` are closed embeddings, and
-compatible families of continuous maps or continuous homomorphisms descend to the colimit
-(`liftContinuous`, `lift`). Furthermore, step connectivity of the maps `φ k` descends to `of φ n`
-(`isNConnected_of`).
+`SequentialColimitGroup φ` is a topological group (`isTopologicalGroup`). Step connectivity is
+proved in `TauCeti.Topology.Algebra.SequentialColimitGroup.Connectivity`.
 
 ## Main definitions
 
@@ -49,13 +49,13 @@ compatible families of continuous maps or continuous homomorphisms descend to th
 * `TauCeti.SequentialColimitGroup.isTopologicalGroup`: when the stages are compact Hausdorff and
   the transition maps are closed embeddings, the colimit is a topological group
   (`IsTopologicalGroup`).
+* `TauCeti.SequentialColimitGroup.t4Space`: when the stages are `T₄` and the transition maps are
+  closed embeddings, the colimit is `T₄` (`T4Space`).
 * `TauCeti.SequentialColimitGroup.isClosedEmbedding_of`: when the transition maps are closed
   embeddings, every stage inclusion `of φ n` is a closed embedding.
 * `TauCeti.SequentialColimitGroup.coe_of`, `TauCeti.SequentialColimitGroup.toContinuousMap_of`,
-  `TauCeti.SequentialColimitGroup.continuous_iff`: characterization of the colimit topology via
-  stage inclusions and identification of `of φ n` with the underlying `topCocone` leg.
-* `TauCeti.SequentialColimitGroup.isNConnected_of`: when the stages are `T₁` and the transition
-  maps are closed embeddings, stagewise `d`-connectivity descends to `of φ n`.
+  `TauCeti.SequentialColimitGroup.continuous_iff`, `TauCeti.SequentialColimitGroup.of_eq_of_iff`:
+  characterization of the colimit topology and equality of stage representatives.
 -/
 
 public section
@@ -155,38 +155,31 @@ variable {G : ℕ → Type w} [∀ n, Group (G n)] [∀ n, TopologicalSpace (G n
 include φ
 
 /-- The underlying space of stage `n` in `topDiagram φ` is `TopCat.of (G n)`. -/
-theorem topDiagram_obj (n : ℕ) : (topDiagram φ).obj n = TopCat.of (G n) :=
-  rfl
+theorem topDiagram_obj (n : ℕ) : (topDiagram φ).obj n = TopCat.of (G n) := rfl
 
 /-- Stage `n` of `topDiagram φ` inherits `CompactSpace` from `G n`. -/
 instance instCompactSpaceTopDiagramObj (n : ℕ) [CompactSpace (G n)] :
-    CompactSpace ((topDiagram φ).obj n) :=
-  ‹CompactSpace (G n)›
+    CompactSpace ((topDiagram φ).obj n) := inferInstanceAs (CompactSpace (G n))
 
 /-- Stage `n` of `topDiagram φ` inherits `T2Space` from `G n`. -/
 instance instT2SpaceTopDiagramObj (n : ℕ) [T2Space (G n)] :
-    T2Space ((topDiagram φ).obj n) :=
-  ‹T2Space (G n)›
+    T2Space ((topDiagram φ).obj n) := inferInstanceAs (T2Space (G n))
 
 /-- Stage `n` of `topDiagram φ` inherits `T1Space` from `G n`. -/
 instance instT1SpaceTopDiagramObj (n : ℕ) [T1Space (G n)] :
-    T1Space ((topDiagram φ).obj n) :=
-  ‹T1Space (G n)›
+    T1Space ((topDiagram φ).obj n) := inferInstanceAs (T1Space (G n))
 
 /-- Stage `n` of `topDiagram φ` inherits `T4Space` from `G n`. -/
 instance instT4SpaceTopDiagramObj (n : ℕ) [T4Space (G n)] :
-    T4Space ((topDiagram φ).obj n) :=
-  ‹T4Space (G n)›
+    T4Space ((topDiagram φ).obj n) := inferInstanceAs (T4Space (G n))
 
 /-- On successor steps `n ⟶ n + 1`, `topDiagram φ` acts as `φ n`. -/
 theorem topDiagram_map_succ (n : ℕ) (x : G n) :
     (topDiagram φ).map (homOfLE n.le_succ) x = φ n x := by
-  -- Unfold `topDiagram` and `grpDiagram` to rewrite the `Functor.ofSequence` successor step.
   change (Grp.forget CompactlyGenerated.{w, w} ⋙
     CompactlyGenerated.compactlyGeneratedToTop.{w, w}).map
       ((Functor.ofSequence (grpStep φ)).map (homOfLE (Nat.le_add_right n 1))) x = _
   rw [Functor.ofSequence_map_homOfLE_succ]
-  -- Unfold `grpStep` (`Grp.homMk`, `CompactlyGenerated.ofHom`) and the forgetful functors.
   rfl
 
 /-- On arbitrary arrows `m ≤ n`, `topDiagram φ` acts as `transition φ h`. -/
@@ -195,12 +188,9 @@ theorem topDiagram_map_homOfLE {m n : ℕ} (h : m ≤ n) (x : G m) :
   induction h with
   | refl =>
     rw [Subsingleton.elim (homOfLE (le_refl m)) (𝟙 m), (topDiagram φ).map_id, transition_refl]
-    -- Unfold `(topDiagram φ).obj m` to `G m` so `TopCat.coe_id` applies at `implicit` transparency.
-    change (𝟙 (TopCat.of (G m))) x = (ContinuousMonoidHom.id (G m)) x
-    rw [TopCat.coe_id, ContinuousMonoidHom.coe_id, id_eq]
+    rfl
   | @step k h ih =>
     rw [← homOfLE_comp h k.le_succ, (topDiagram φ).map_comp]
-    -- Unfold `(topDiagram φ).obj` to `G` across `ConcreteCategory.comp_apply`.
     change ((topDiagram φ).map (homOfLE k.le_succ)) (((topDiagram φ).map (homOfLE h)) x) = _
     rw [ih, topDiagram_map_succ, transition_succ, ContinuousMonoidHom.coe_comp,
       Function.comp_apply]
@@ -230,21 +220,18 @@ instance instUCompactlyGeneratedSpace :
 
 /-- Every successor transition map in `topDiagram φ` is a closed embedding when each `φ n` is. -/
 theorem isClosedEmbedding_topDiagram_succ (hφ : ∀ n, IsClosedEmbedding (φ n)) (n : ℕ) :
-    IsClosedEmbedding ((topDiagram φ).map (homOfLE n.le_succ)) := by
-  have hfn : ((topDiagram φ).map (homOfLE n.le_succ) : G n → G (n + 1)) = φ n :=
-    funext (topDiagram_map_succ φ n)
-  exact hfn ▸ hφ n
+    IsClosedEmbedding ((topDiagram φ).map (homOfLE n.le_succ)) :=
+  (show ((topDiagram φ).map (homOfLE n.le_succ) : G n → G (n + 1)) = φ n from
+    funext (topDiagram_map_succ φ n)) ▸ hφ n
 
 private theorem uCompactlyGeneratedSpace_prod
     [∀ n, CompactSpace (G n)] [∀ n, T2Space (G n)]
     (hφ : ∀ n, IsClosedEmbedding (φ n)) :
     UCompactlyGeneratedSpace.{w} (SequentialColimitGroup φ × SequentialColimitGroup φ) :=
+  let hι := fun n ↦ (TopCat.isClosedEmbedding_ι_of_isColimit_of_succ
+    (isClosedEmbedding_topDiagram_succ φ hφ) (isColimitTopCocone φ) n).isEmbedding
   TopCat.uCompactlyGeneratedSpace_prod_of_isColimit.{w, w}
-    (isColimitTopCocone φ) (isColimitTopCocone φ)
-    (TopCat.isClosedEmbedding_ι_of_isColimit_of_succ
-      (isClosedEmbedding_topDiagram_succ φ hφ) (isColimitTopCocone φ) · |>.isEmbedding)
-    (TopCat.isClosedEmbedding_ι_of_isColimit_of_succ
-      (isClosedEmbedding_topDiagram_succ φ hφ) (isColimitTopCocone φ) · |>.isEmbedding)
+    (isColimitTopCocone φ) (isColimitTopCocone φ) hι hι
 
 /-- When the stages are compact Hausdorff and the transition maps are closed embeddings,
 `SequentialColimitGroup φ` is a topological group. -/
@@ -271,9 +258,8 @@ def of (n : ℕ) : G n →ₜ* SequentialColimitGroup φ :=
       (CompactlyGenerated.monoidHomOfIsMonHom_apply ι x).symm }
 
 /-- Evaluating `SequentialColimitGroup.of φ n` agrees with the `topCocone` leg. -/
-theorem coe_of (n : ℕ) : ⇑(of φ n) = ⇑((topCocone φ).ι.app n) := by
-  ext x
-  exact CompactlyGenerated.monoidHomOfIsMonHom_apply
+theorem coe_of (n : ℕ) : ⇑(of φ n) = ⇑((topCocone φ).ι.app n) :=
+  funext fun x ↦ CompactlyGenerated.monoidHomOfIsMonHom_apply
     ((colimit.cocone (grpDiagram φ)).ι.app n).hom.hom (x : CompactlyGenerated.of.{w, w} (G n))
 
 /-- The underlying continuous map of `SequentialColimitGroup.of φ n` agrees with the
@@ -300,7 +286,7 @@ theorem continuous_iff {Y : Type*} [TopologicalSpace Y] {f : SequentialColimitGr
 @[simp]
 theorem of_succ (n : ℕ) (x : G n) : of φ (n + 1) (φ n x) = of φ n x := by
   rw [coe_of, coe_of, ← topDiagram_map_succ φ n x]
-  exact ConcreteCategory.congr_hom ((topCocone φ).w (homOfLE n.le_succ)) x
+  exact (topCocone φ).w_apply (homOfLE n.le_succ) x
 
 /-- Composing `of φ (n + 1)` with `φ n` gives `of φ n`. -/
 @[simp]
@@ -311,7 +297,7 @@ theorem of_comp (n : ℕ) : (of φ (n + 1)).comp (φ n) = of φ n :=
 @[simp]
 theorem of_le {m n : ℕ} (h : m ≤ n) (x : G m) : of φ n (transition φ h x) = of φ m x := by
   rw [coe_of, coe_of, ← topDiagram_map_homOfLE φ h x]
-  exact ConcreteCategory.congr_hom ((topCocone φ).w (homOfLE h)) x
+  exact (topCocone φ).w_apply (homOfLE h) x
 
 /-- When every transition `φ n` is a closed embedding, every stage inclusion `of φ n` is a closed
 embedding. -/
@@ -372,26 +358,23 @@ theorem continuousMap_ext {Y : Type*} [TopologicalSpace Y]
   obtain ⟨n, a, rfl⟩ := exists_of φ x
   exact ContinuousMap.congr_fun (h n) a
 
-private theorem of_eq_of_iff {m n : ℕ} {a : G m} {b : G n} :
+/-- Two stage representatives `of φ m a` and `of φ n b` are equal in `SequentialColimitGroup φ`
+if and only if `a` and `b` become equal under `transition` at some common larger stage `k`. -/
+theorem of_eq_of_iff {m n : ℕ} {a : G m} {b : G n} :
     of φ m a = of φ n b ↔
       ∃ (k : ℕ) (hm : m ≤ k) (hn : n ≤ k), transition φ hm a = transition φ hn b := by
   simp only [coe_of]
   refine (Types.FilteredColimit.isColimit_eq_iff _
     (isColimitOfPreserves (forget TopCat) (isColimitTopCocone φ))
-      (i := m) (j := n) (xi := a) (xj := b)).trans ?_
-  constructor
-  · rintro ⟨k, f₁, f₂, hk⟩
-    refine ⟨k, leOfHom f₁, leOfHom f₂, ?_⟩
-    rw [Subsingleton.elim f₁ (homOfLE (leOfHom f₁)),
+      (i := m) (j := n) (xi := a) (xj := b)).trans
+    ⟨fun ⟨k, f₁, f₂, hk⟩ ↦ ⟨k, leOfHom f₁, leOfHom f₂, ?_⟩,
+      fun ⟨k, hm, hn, hk⟩ ↦ ⟨k, homOfLE hm, homOfLE hn, ?_⟩⟩
+  · rw [Subsingleton.elim f₁ (homOfLE (leOfHom f₁)),
       Subsingleton.elim f₂ (homOfLE (leOfHom f₂))] at hk
-    -- Unfold `((topDiagram φ ⋙ forget TopCat).map ...)` to `(topDiagram φ).map ...`.
     change (topDiagram φ).map (homOfLE (leOfHom f₁)) a =
       (topDiagram φ).map (homOfLE (leOfHom f₂)) b at hk
     rwa [topDiagram_map_homOfLE, topDiagram_map_homOfLE] at hk
-  · rintro ⟨k, hm, hn, hk⟩
-    refine ⟨k, homOfLE hm, homOfLE hn, ?_⟩
-    -- Unfold `((topDiagram φ ⋙ forget TopCat).map ...)` to `(topDiagram φ).map ...`.
-    change (topDiagram φ).map (homOfLE hm) a = (topDiagram φ).map (homOfLE hn) b
+  · change (topDiagram φ).map (homOfLE hm) a = (topDiagram φ).map (homOfLE hn) b
     rwa [topDiagram_map_homOfLE, topDiagram_map_homOfLE]
 
 private def liftFun {Y : Type*} (f : ∀ n, G n → Y) (x : SequentialColimitGroup φ) : Y :=
@@ -449,21 +432,6 @@ theorem lift_of {H : Type*} [Group H] [TopologicalSpace H]
     (f : ∀ n, G n →ₜ* H) (hf : ∀ n a, f (n + 1) (φ n a) = f n a) (n : ℕ) (a : G n) :
     lift φ f hf (of φ n a) = f n a :=
   liftContinuous_of φ (fun n ↦ (f n).toContinuousMap) hf n a
-
-/-- When the stages are `T₁` and the transition maps are closed embeddings, stagewise
-`d`-connectivity from stage `n` onward descends to the stage inclusion `of φ n`. -/
-theorem isNConnected_of [∀ n, T1Space (G n)] (hφ : ∀ n, IsClosedEmbedding (φ n))
-    (n d : ℕ) (hd : ∀ k, n ≤ k → (φ k).toContinuousMap.IsNConnected d) :
-    (of φ n).toContinuousMap.IsNConnected d := by
-  rw [toContinuousMap_of]
-  refine TopCat.isNConnected_ι_of_forall_succ (isColimitTopCocone φ)
-    (fun m ↦ (TopCat.isClosedEmbedding_ι_of_isColimit_of_succ
-      (isClosedEmbedding_topDiagram_succ φ hφ) (isColimitTopCocone φ) m).isEmbedding)
-    n d fun k hnk ↦ ?_
-  have hfn : ((topDiagram φ).map (homOfLE k.le_succ)).hom = (φ k).toContinuousMap :=
-    ContinuousMap.ext (topDiagram_map_succ φ k)
-  rw [hfn]
-  exact hd k hnk
 
 end Basic
 

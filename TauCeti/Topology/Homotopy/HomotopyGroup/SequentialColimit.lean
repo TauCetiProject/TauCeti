@@ -23,6 +23,8 @@ to finite stages:
   lifts to a generalized loop in some stage `n ≥ m`.
 * `TauCeti.TopCat.exists_lift_genLoop_homotopic_of_le`: two generalized loops in stage `m` that
   become homotopic in `c.pt` are already homotopic in some stage `n ≥ m`.
+* `TauCeti.TopCat.homotopyGroup_map_ι_comp`: compatibility of `HomotopyGroup.map` with cocone
+  legs and transition morphisms.
 * `TauCeti.TopCat.surjective_homotopyGroup_map_ι`,
   `TauCeti.TopCat.injective_homotopyGroup_map_ι`, `TauCeti.TopCat.bijective_homotopyGroup_map_ι`,
   `TauCeti.TopCat.homotopyGroupMulEquivι`, `TauCeti.TopCat.homotopyGroupMulEquivι_apply`:
@@ -53,8 +55,7 @@ basepoint in stage `m` lifts to a generalized loop in some stage `n ≥ m`. -/
 theorem exists_lift_genLoop_of_le {N : Type*} (m : ℕ) (x : F.obj m)
     (p : Ω^ N c.pt (c.ι.app m x)) :
     ∃ (n : ℕ) (hmn : m ≤ n) (p' : Ω^ N (F.obj n) (F.map (homOfLE hmn) x)),
-      GenLoop.map (c.ι.app n).hom
-        (by rw [← ConcreteCategory.comp_apply, c.w]) p' = p := by
+      GenLoop.map (c.ι.app n).hom (c.w_apply (homOfLE hmn) x) p' = p := by
   obtain ⟨n₀, g, hg⟩ := exists_lift_of_compactSpace hc hι p.val
   let n := max m n₀
   have hmn : m ≤ n := le_max_left m n₀
@@ -62,16 +63,10 @@ theorem exists_lift_genLoop_of_le {N : Type*} (m : ℕ) (x : F.obj m)
   let g' : C(I^N, F.obj n) := (F.map (homOfLE hn₀)).hom.comp g
   have hcomp : (c.ι.app n).hom.comp g' = p.val := by
     ext t
-    calc
-      c.ι.app n (F.map (homOfLE hn₀) (g t))
-        = c.ι.app n₀ (g t) := by rw [← ConcreteCategory.comp_apply, c.w]
-      _ = p t := ContinuousMap.congr_fun hg t
-  have hbd : ∀ t ∈ Cube.boundary N, g' t = F.map (homOfLE hmn) x := fun t ht ↦ by
-    refine (hι n).injective ?_
-    calc
-      c.ι.app n (g' t) = p t := ContinuousMap.congr_fun hcomp t
-      _ = c.ι.app m x := p.property t ht
-      _ = c.ι.app n (F.map (homOfLE hmn) x) := by rw [← ConcreteCategory.comp_apply, c.w]
+    exact (c.w_apply (homOfLE hn₀) (g t)).trans (ContinuousMap.congr_fun hg t)
+  have hbd : ∀ t ∈ Cube.boundary N, g' t = F.map (homOfLE hmn) x := fun t ht ↦
+    (hι n).injective <| (ContinuousMap.congr_fun hcomp t).trans
+      ((p.property t ht).trans (c.w_apply (homOfLE hmn) x).symm)
   refine ⟨n, hmn, ⟨g', hbd⟩, _root_.GenLoop.ext _ _ fun t ↦ ?_⟩
   rw [GenLoop.map_apply]
   exact ContinuousMap.congr_fun hcomp t
@@ -92,17 +87,12 @@ theorem exists_lift_genLoop_homotopic_of_le {N : Type*} (m : ℕ) (x : F.obj m)
   have hmn : m ≤ n := le_max_left m n₀
   have hn₀ : n₀ ≤ n := le_max_right m n₀
   let g' : C(I × I^N, F.obj n) := (F.map (homOfLE hn₀)).hom.comp g
-  have hcomp (t : I) (z : I^N) : c.ι.app n (g' (t, z)) = H' (t, z) := by
-    calc
-      c.ι.app n (F.map (homOfLE hn₀) (g (t, z)))
-        = c.ι.app n₀ (g (t, z)) := by rw [← ConcreteCategory.comp_apply, c.w]
-      _ = H' (t, z) := ContinuousMap.congr_fun hg (t, z)
-  have hc_w (u : F.obj m) : c.ι.app n (F.map (homOfLE hmn) u) = c.ι.app m u := by
-    rw [← ConcreteCategory.comp_apply, c.w]
+  have hcomp (t : I) (z : I^N) : c.ι.app n (g' (t, z)) = H' (t, z) :=
+    (c.w_apply (homOfLE hn₀) (g (t, z))).trans (ContinuousMap.congr_fun hg (t, z))
   have hval (r : Ω^ N (F.obj m) x) (z : I^N) :
       ((GenLoop.map (c.ι.app m).hom rfl r : Ω^ N c.pt _) : C(I^N, c.pt)) z =
         c.ι.app n (F.map (homOfLE hmn) (r z)) := by
-    rw [_root_.GenLoop.coe_coe, GenLoop.map_apply, hc_w]
+    rw [_root_.GenLoop.coe_coe, GenLoop.map_apply, c.w_apply]
   refine ⟨n, hmn, GenLoop.homotopic_of_continuousMap g' (fun z ↦ ?_) (fun z ↦ ?_)
     fun t z hz ↦ ?_⟩
   · apply (hι n).injective
@@ -116,19 +106,19 @@ end Lift
 
 section HomotopyGroup
 
-variable {F : ℕ ⥤ TopCat.{u}} {c : Cocone F} (hc : IsColimit c)
-  (hι : ∀ n, IsEmbedding (c.ι.app n))
-
-private theorem homotopyGroup_map_ι_comp_le {N : Type*} {m n : ℕ} (hmn : m ≤ n) (x : F.obj m) :
-    HomotopyGroup.map (N := N) (x := F.map (homOfLE hmn) x) (c.ι.app n).hom
-          (by rw [← ConcreteCategory.comp_apply, c.w]) ∘
-        HomotopyGroup.map (x := x) (F.map (homOfLE hmn)).hom rfl =
-      HomotopyGroup.map (x := x) (c.ι.app m).hom rfl := by
+/-- Compatibility of `HomotopyGroup.map` with a cocone leg and a transition morphism
+`f : i ⟶ j` in a diagram `F : J ⥤ TopCat.{u}`. -/
+theorem homotopyGroup_map_ι_comp {J : Type*} [Category* J] {F : J ⥤ TopCat.{u}}
+    (c : Cocone F) {N : Type*} {i j : J} (f : i ⟶ j) (x : F.obj i) :
+    HomotopyGroup.map (N := N) (x := F.map f x) (c.ι.app j).hom (c.w_apply f x) ∘
+        HomotopyGroup.map (x := x) (F.map f).hom rfl =
+      HomotopyGroup.map (x := x) (c.ι.app i).hom rfl := by
   refine HomotopyGroup.map_comp_map_of_comp_eq ?_ _ rfl rfl
   ext z
-  rw [ContinuousMap.comp_apply, ← ConcreteCategory.comp_apply, c.w]
+  exact c.w_apply f z
 
-variable [∀ n, T1Space (F.obj n)]
+variable {F : ℕ ⥤ TopCat.{u}} {c : Cocone F} (hc : IsColimit c)
+  (hι : ∀ n, IsEmbedding (c.ι.app n)) [∀ n, T1Space (F.obj n)]
 
 include hc hι in
 /-- If every transition map from stage `m` onwards induces a surjection on `π_N` along the orbit
@@ -153,9 +143,9 @@ theorem surjective_homotopyGroup_map_ι {N : Type*} (m : ℕ) (x : F.obj m)
   obtain ⟨a, ha⟩ := hstep hmn ⟦p'⟧
   refine ⟨a, ?_⟩
   have h1 : HomotopyGroup.map (c.ι.app m).hom rfl a =
-      HomotopyGroup.map (c.ι.app n).hom (by rw [← ConcreteCategory.comp_apply, c.w])
+      HomotopyGroup.map (c.ι.app n).hom (c.w_apply (homOfLE hmn) x)
         (HomotopyGroup.map (F.map (homOfLE hmn)).hom rfl a) :=
-    (congrFun (homotopyGroup_map_ι_comp_le hmn x) a).symm
+    (congrFun (homotopyGroup_map_ι_comp c (homOfLE hmn) x) a).symm
   rw [h1, ha, HomotopyGroup.map_mk]
   exact congrArg Quotient.mk' hp'
 
@@ -238,15 +228,9 @@ theorem isNConnected_ι_of_forall_succ (m d : ℕ)
       fun _ hmn ↦ homOfLE_induction m (fun _ f ↦ f.IsNConnected d)
         (ContinuousMap.IsWeakHomotopyEquivalence.id.isNConnected d)
         (fun j hmj ih ↦ (hconn j hmj).comp ih) hmn
-    let z : F.obj k := F.map (homOfLE hn₀) x₀
-    obtain ⟨x, hx⟩ := (hstep hmk).exists_joined z
+    obtain ⟨x, hx⟩ := (hstep hmk).exists_joined (F.map (homOfLE hn₀) x₀)
     refine ⟨x, ?_⟩
-    have h1 : c.ι.app k (F.map (homOfLE hmk) x) = c.ι.app m x := by
-      rw [← ConcreteCategory.comp_apply, c.w]
-    have h2 : c.ι.app k z = c.ι.app n₀ x₀ := by
-      dsimp [z]
-      rw [← ConcreteCategory.comp_apply, c.w]
-    rw [← h1, ← h2]
+    rw [← c.w_apply (homOfLE hmk) x, ← c.w_apply (homOfLE hn₀) x₀]
     exact hx.map (c.ι.app k).hom.continuous
   injective k hk x :=
     injective_homotopyGroup_map_ι hc hι m x fun j hmj ↦ (hconn j hmj).injective k hk _

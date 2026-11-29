@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Algebra.StableOrthogonalGroup
+public import TauCeti.Topology.Algebra.StableOrthogonalGroup.Basic
 public import TauCeti.Topology.Grassmannian.StiefelFibration.Stability
+import TauCeti.Topology.Algebra.SequentialColimitGroup.Connectivity
 import TauCeti.Topology.Homotopy.HomotopyGroup.PathComponent
 
 /-!
@@ -89,8 +90,7 @@ theorem StableSpecialOrthogonalGroup.homotopyGroupMulEquivOf_apply {N : Type*} [
     StableSpecialOrthogonalGroup.homotopyGroupMulEquivOf hn x a =
       HomotopyGroup.map
         (SequentialColimitGroup.of (continuousSpecialOrthogonalBlockSucc ℝ) n).toContinuousMap
-        rfl a :=
-  (rfl)
+        rfl a := (rfl)
 
 /-- **Homotopy group stability for `O`**: for a finite nonempty cube-index type `N` with
 `Nat.card N + 2 ≤ n`, the stage inclusion `O(n) → O` induces a group isomorphism
@@ -116,8 +116,8 @@ theorem StableOrthogonalGroup.homotopyGroupMulEquivOf_apply {N : Type*} [Finite 
     (a : HomotopyGroup N (Matrix.orthogonalGroup (Fin n) ℝ) x) :
     StableOrthogonalGroup.homotopyGroupMulEquivOf hn x a =
       HomotopyGroup.map
-        (SequentialColimitGroup.of (continuousOrthogonalBlockSucc ℝ) n).toContinuousMap rfl a :=
-  (rfl)
+        (SequentialColimitGroup.of (continuousOrthogonalBlockSucc ℝ) n).toContinuousMap
+        rfl a := (rfl)
 
 /-- **Positive-dimensional homotopy groups of `SO` and `O` coincide**: since `SO` embeds onto the
 identity path component of `O`, the inclusion `SO → O` induces a group isomorphism

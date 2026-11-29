@@ -15,9 +15,10 @@ public import TauCeti.CategoryTheory.Monoidal.Limits
 # Sifted colimits of monoid and group objects
 
 In a monoidal category `C` where tensoring on each side preserves colimits of sifted shape `J`
-(for example, any braided monoidal closed category), the forgetful functors from `Mon C` and
-`CommMon C` create colimits of shape `J`. If moreover `C` is Cartesian monoidal, the forgetful
-functors from `Grp C` and `CommGrp C` create colimits of shape `J`.
+(for example, any braided monoidal closed category), the forgetful functor from `Mon C` creates
+colimits of shape `J`, and when `C` is braided (so left-tensoring preservation suffices), so does
+the forgetful functor from `CommMon C`. If moreover `C` is Cartesian monoidal, the forgetful
+functor from `Grp C` (and, when `C` is also braided, `CommGrp C`) creates colimits of shape `J`.
 
 Since filtered categories (in particular `ℕ`) are sifted (`IsFiltered.isSifted`), this provides
 filtered and sequential colimits of monoid and group objects in Cartesian closed categories such as
@@ -425,12 +426,13 @@ private theorem left_inv_colimitInv :
   have hone : η[(F.obj j).X] ≫ ιj = η[c.pt] :=
     Mon.ColimitConstruction.one_comp_ι (F ⋙ Grp.forget₂Mon C) c hc j
   have hinv : ιj ≫ colimitInv F c hc = ι[(F.obj j).X] ≫ ιj := ι_colimitInv F c hc j
+  have hpair : ιj ≫ lift (colimitInv F c hc) (𝟙 c.pt) =
+      lift ι[(F.obj j).X] (𝟙 (F.obj j).X) ≫ (ιj ⊗ₘ ιj) := by
+    ext <;> simp [hinv]
   calc
     ιj ≫ lift (colimitInv F c hc) (𝟙 c.pt) ≫ μ[c.pt]
       = lift ι[(F.obj j).X] (𝟙 (F.obj j).X) ≫ (ιj ⊗ₘ ιj) ≫ μ[c.pt] := by
-        rw [← Category.assoc, comp_lift, Category.comp_id, hinv,
-          show lift (ι[(F.obj j).X] ≫ ιj) ιj = lift ι[(F.obj j).X] (𝟙 (F.obj j).X) ≫ (ιj ⊗ₘ ιj)
-            by rw [lift_map, Category.id_comp], Category.assoc]
+        rw [← Category.assoc, hpair, Category.assoc]
     _ = toUnit (F.obj j).X ≫ η[c.pt] := by rw [hmul, GrpObj.left_inv_assoc, hone]
     _ = ιj ≫ toUnit c.pt ≫ η[c.pt] := by
         rw [← Category.assoc, toUnit_unique (ιj ≫ toUnit c.pt) (toUnit (F.obj j).X)]
@@ -446,12 +448,13 @@ private theorem right_inv_colimitInv :
   have hone : η[(F.obj j).X] ≫ ιj = η[c.pt] :=
     Mon.ColimitConstruction.one_comp_ι (F ⋙ Grp.forget₂Mon C) c hc j
   have hinv : ιj ≫ colimitInv F c hc = ι[(F.obj j).X] ≫ ιj := ι_colimitInv F c hc j
+  have hpair : ιj ≫ lift (𝟙 c.pt) (colimitInv F c hc) =
+      lift (𝟙 (F.obj j).X) ι[(F.obj j).X] ≫ (ιj ⊗ₘ ιj) := by
+    ext <;> simp [hinv]
   calc
     ιj ≫ lift (𝟙 c.pt) (colimitInv F c hc) ≫ μ[c.pt]
       = lift (𝟙 (F.obj j).X) ι[(F.obj j).X] ≫ (ιj ⊗ₘ ιj) ≫ μ[c.pt] := by
-        rw [← Category.assoc, comp_lift, Category.comp_id, hinv,
-          show lift ιj (ι[(F.obj j).X] ≫ ιj) = lift (𝟙 (F.obj j).X) ι[(F.obj j).X] ≫ (ιj ⊗ₘ ιj)
-            by rw [lift_map, Category.id_comp], Category.assoc]
+        rw [← Category.assoc, hpair, Category.assoc]
     _ = toUnit (F.obj j).X ≫ η[c.pt] := by rw [hmul, GrpObj.right_inv_assoc, hone]
     _ = ιj ≫ toUnit c.pt ≫ η[c.pt] := by
         rw [← Category.assoc, toUnit_unique (ιj ≫ toUnit c.pt) (toUnit (F.obj j).X)]

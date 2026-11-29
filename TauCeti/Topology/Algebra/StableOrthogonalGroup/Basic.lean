@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.BlockSucc
 public import TauCeti.Topology.Algebra.OrthogonalGroup
-public import TauCeti.Topology.Algebra.SequentialColimitGroup
-import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
+public import TauCeti.Topology.Algebra.SequentialColimitGroup.Basic
 
 /-!
 # Stable orthogonal and special orthogonal groups
@@ -27,8 +25,9 @@ Specializing `TauCeti.SequentialColimitGroup` to these two diagrams yields:
 Both stable groups inherit `IsTopologicalGroup`, `T4Space`, closed-embedding stage inclusions
 (`TauCeti.SequentialColimitGroup.of`), and universal properties for continuous maps
 (`liftContinuous`) and continuous homomorphisms (`lift`) from `TauCeti.SequentialColimitGroup`.
-The finite-stage determinant sign `TauCeti.orthogonalDetSign` descends to a continuous homomorphism
-`TauCeti.StableOrthogonalGroup.det : StableOrthogonalGroup →ₜ* ℤˣ`, classifying path components
+The finite-stage determinant sign `TauCeti.orthogonalDetSign` descends to a surjective continuous
+homomorphism `TauCeti.StableOrthogonalGroup.det : StableOrthogonalGroup →ₜ* ℤˣ`
+(`TauCeti.StableOrthogonalGroup.det_surjective`), classifying path components
 (`TauCeti.StableOrthogonalGroup.joined_iff_det_eq`), and `toStableOrthogonalGroup : SO →ₜ* O` is
 both a closed and an open embedding onto `det.ker`. Connectivity and homotopy-group stability for
 `O` and `SO` are proved in `TauCeti.Topology.Algebra.StableOrthogonalGroup.Stability`.
@@ -42,6 +41,7 @@ both a closed and an open embedding onto `det.ker`. Connectivity and homotopy-gr
 
 ## Main results
 
+* `TauCeti.StableOrthogonalGroup.det_surjective`: `det : O →ₜ* ℤˣ` is surjective.
 * `TauCeti.StableSpecialOrthogonalGroup.isClosedEmbedding_toStableOrthogonalGroup`,
   `TauCeti.StableSpecialOrthogonalGroup.isOpenEmbedding_toStableOrthogonalGroup`: `SO → O` is both
   a closed and an open embedding with image `det.ker`.
@@ -81,13 +81,10 @@ instance instT4Space : T4Space StableOrthogonalGroup :=
 /-- The determinant on `O`, taking values in `ℤˣ = {±1}` (with the discrete topology). -/
 def det : StableOrthogonalGroup →ₜ* ℤˣ :=
   SequentialColimitGroup.lift (continuousOrthogonalBlockSucc ℝ)
-    (fun n ↦ ⟨orthogonalDetSign (Fin n) ℝ, continuous_orthogonalDetSign⟩)
-    (fun n A ↦ by
-      -- Unfold the `ContinuousMonoidHom` wrapper `{ toMonoidHom := orthogonalDetSign, ... }`.
+    (fun n ↦ ⟨orthogonalDetSign (Fin n) ℝ, continuous_orthogonalDetSign⟩) fun n A ↦ by
       change orthogonalDetSign (Fin (n + 1)) ℝ (continuousOrthogonalBlockSucc ℝ n A) =
         orthogonalDetSign (Fin n) ℝ A
-      rw [orthogonalDetSign_apply, orthogonalDetSign_apply,
-        continuousOrthogonalBlockSucc_apply, coe_orthogonalBlockSucc, Matrix.det_blockSucc])
+      simp [orthogonalDetSign_apply, Matrix.det_blockSucc]
 
 open Classical in
 /-- Evaluating `StableOrthogonalGroup.det` on a stage matrix `of n A` returns `1` or `-1`
@@ -112,12 +109,17 @@ theorem coe_det_of (n : ℕ) (A : Matrix.orthogonalGroup (Fin n) ℝ) :
 determinant is `1`. -/
 theorem det_of_eq_one_iff (n : ℕ) (A : Matrix.orthogonalGroup (Fin n) ℝ) :
     det (SequentialColimitGroup.of (continuousOrthogonalBlockSucc ℝ) n A) = 1 ↔
-      (A : Matrix (Fin n) (Fin n) ℝ).det = 1 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
-  have hc := coe_det_of n A
-  rw [show (det (SequentialColimitGroup.of (continuousOrthogonalBlockSucc ℝ) n A) : ℤ) = 1 from
-    congrArg Units.val h] at hc
-  simpa using hc.symm
+      (A : Matrix (Fin n) (Fin n) ℝ).det = 1 :=
+  ⟨fun h ↦ by have hc := coe_det_of n A; rw [h] at hc; simpa using hc.symm, fun h ↦ by simp [h]⟩
+
+/-- The determinant homomorphism `det : O →ₜ* ℤˣ` is surjective. -/
+theorem det_surjective : Function.Surjective det := fun s ↦ by
+  rcases Int.units_eq_one_or s with rfl | rfl
+  · exact ⟨1, map_one det⟩
+  · refine ⟨SequentialColimitGroup.of (continuousOrthogonalBlockSucc ℝ) 1
+      (orthogonalDiagonalReflection ℝ 0), ?_⟩
+    rw [det_of, det_orthogonalDiagonalReflection]
+    simp [show (-1 : ℝ) ≠ 1 by norm_num]
 
 end StableOrthogonalGroup
 
@@ -153,15 +155,13 @@ def toStableOrthogonalGroup : StableSpecialOrthogonalGroup →ₜ* StableOrthogo
       ⟨Matrix.specialOrthogonalGroup.toOrthogonalGroup,
         Matrix.specialOrthogonalGroup.continuous_toOrthogonalGroup⟩)
     (fun n A ↦ by
-      -- Unfold `ContinuousMonoidHom.comp` and the `continuous_toOrthogonalGroup` wrapper.
       change SequentialColimitGroup.of (continuousOrthogonalBlockSucc ℝ) (n + 1)
           (Matrix.specialOrthogonalGroup.toOrthogonalGroup
             (continuousSpecialOrthogonalBlockSucc ℝ n A)) =
         SequentialColimitGroup.of (continuousOrthogonalBlockSucc ℝ) n
           (Matrix.specialOrthogonalGroup.toOrthogonalGroup A)
       rw [continuousSpecialOrthogonalBlockSucc_apply, toOrthogonalGroup_specialOrthogonalBlockSucc,
-        ← continuousOrthogonalBlockSucc_apply]
-      exact SequentialColimitGroup.of_succ (continuousOrthogonalBlockSucc ℝ) n _)
+        ← continuousOrthogonalBlockSucc_apply, SequentialColimitGroup.of_succ])
 
 /-- On a finite stage `SO(n)`, `toStableOrthogonalGroup` agrees with the stage inclusion
 `SO(n) → O(n) → O`. -/
@@ -171,9 +171,7 @@ theorem toStableOrthogonalGroup_of (n : ℕ) (A : Matrix.specialOrthogonalGroup 
         (SequentialColimitGroup.of (continuousSpecialOrthogonalBlockSucc ℝ) n A) =
       SequentialColimitGroup.of (continuousOrthogonalBlockSucc ℝ) n
         (Matrix.specialOrthogonalGroup.toOrthogonalGroup A) := by
-  rw [toStableOrthogonalGroup, SequentialColimitGroup.lift_of, ContinuousMonoidHom.coe_comp,
-    Function.comp_apply]
-  -- Unfold the `ContinuousMonoidHom` wrapper `{ toMonoidHom := toOrthogonalGroup, ... }`.
+  rw [toStableOrthogonalGroup, SequentialColimitGroup.lift_of]
   rfl
 
 /-- The canonical inclusion `SO → O` is injective. -/
@@ -203,48 +201,41 @@ theorem range_toStableOrthogonalGroup :
     Set.range toStableOrthogonalGroup =
       (StableOrthogonalGroup.det : StableOrthogonalGroup →* ℤˣ).ker := by
   ext y
-  constructor
-  · rintro ⟨x, rfl⟩
-    exact det_toStableOrthogonalGroup x
-  · intro hy
-    obtain ⟨n, B, rfl⟩ :=
-      SequentialColimitGroup.exists_of (continuousOrthogonalBlockSucc ℝ) y
-    have hdet := (StableOrthogonalGroup.det_of_eq_one_iff n B).1 hy
-    refine ⟨SequentialColimitGroup.of (continuousSpecialOrthogonalBlockSucc ℝ) n
-      ⟨B, B.property, hdet⟩, ?_⟩
-    rw [toStableOrthogonalGroup_of]
-    congr 1
-    exact Subtype.ext (Matrix.specialOrthogonalGroup.coe_toOrthogonalGroup _)
+  refine ⟨by rintro ⟨x, rfl⟩; exact det_toStableOrthogonalGroup x, fun hy ↦ ?_⟩
+  obtain ⟨n, B, rfl⟩ := SequentialColimitGroup.exists_of (continuousOrthogonalBlockSucc ℝ) y
+  have hdet := (StableOrthogonalGroup.det_of_eq_one_iff n B).1 hy
+  refine ⟨SequentialColimitGroup.of (continuousSpecialOrthogonalBlockSucc ℝ) n
+    ⟨B, B.property, hdet⟩, ?_⟩
+  rw [toStableOrthogonalGroup_of]
+  exact congrArg (SequentialColimitGroup.of (continuousOrthogonalBlockSucc ℝ) n)
+    (Subtype.ext (Matrix.specialOrthogonalGroup.coe_toOrthogonalGroup _))
 
 /-- `SO → O` is a closed embedding. -/
 theorem isClosedEmbedding_toStableOrthogonalGroup :
     IsClosedEmbedding toStableOrthogonalGroup := by
   refine .of_continuous_injective_isClosedMap toStableOrthogonalGroup.continuous
-    toStableOrthogonalGroup_injective fun Z hZ ↦ ?_
-  rw [SequentialColimitGroup.isClosed_iff]
-  intro n
+    toStableOrthogonalGroup_injective fun Z hZ ↦
+      (SequentialColimitGroup.isClosed_iff _).2 fun n ↦ ?_
   have hpre : (SequentialColimitGroup.of (continuousOrthogonalBlockSucc ℝ) n ⁻¹'
         (toStableOrthogonalGroup '' Z) : Set (Matrix.orthogonalGroup (Fin n) ℝ)) =
       Matrix.specialOrthogonalGroup.toOrthogonalGroup ''
         (SequentialColimitGroup.of (continuousSpecialOrthogonalBlockSucc ℝ) n ⁻¹' Z) := by
-    ext (B : Matrix.orthogonalGroup (Fin n) ℝ)
+    ext B
     constructor
     · rintro ⟨x, hxZ, hxB⟩
       have hdet := (StableOrthogonalGroup.det_of_eq_one_iff n B).1
         (hxB ▸ det_toStableOrthogonalGroup x)
       let B' : Matrix.specialOrthogonalGroup (Fin n) ℝ := ⟨B, B.property, hdet⟩
-      have hB' : toStableOrthogonalGroup
-          (SequentialColimitGroup.of (continuousSpecialOrthogonalBlockSucc ℝ) n B') =
-          toStableOrthogonalGroup x := by
-        rw [toStableOrthogonalGroup_of,
-          show Matrix.specialOrthogonalGroup.toOrthogonalGroup B' = B from
-            Subtype.ext (Matrix.specialOrthogonalGroup.coe_toOrthogonalGroup B'), hxB]
-      have hxeq := toStableOrthogonalGroup_injective hB'
+      have hxeq : SequentialColimitGroup.of (continuousSpecialOrthogonalBlockSucc ℝ) n B' = x :=
+        toStableOrthogonalGroup_injective <| by
+          rw [toStableOrthogonalGroup_of,
+            show Matrix.specialOrthogonalGroup.toOrthogonalGroup B' = B from
+              Subtype.ext (Matrix.specialOrthogonalGroup.coe_toOrthogonalGroup B')]
+          exact hxB.symm
       exact ⟨B', by simpa [hxeq] using hxZ,
         Subtype.ext (Matrix.specialOrthogonalGroup.coe_toOrthogonalGroup B')⟩
     · rintro ⟨B', hB', rfl⟩
-      exact ⟨SequentialColimitGroup.of (continuousSpecialOrthogonalBlockSucc ℝ) n B', hB',
-        toStableOrthogonalGroup_of n B'⟩
+      exact ⟨_, hB', toStableOrthogonalGroup_of n B'⟩
   rw [hpre]
   exact Matrix.specialOrthogonalGroup.isClosedEmbedding_toOrthogonalGroup.isClosedMap _
     (hZ.preimage (SequentialColimitGroup.of

@@ -8,7 +8,7 @@ module
 public import TauCeti.Topology.Algebra.OrthogonalGroup
 public import TauCeti.Topology.Grassmannian.StiefelFibration.Basic
 public import TauCeti.Topology.Grassmannian.StiefelFibration.ForgetLast
-import TauCeti.Topology.Homotopy.HomotopyGroup.PathComponent
+import TauCeti.Topology.Algebra.OrthogonalGroup.HomotopyGroup
 import TauCeti.Topology.Homotopy.HomotopyGroup.TopologicalMonoid
 
 /-!
@@ -38,8 +38,6 @@ reflection yields `n`-connectivity of `O(n + 1) → O(n + 2)`
   `SO(m) → SO(r + m)` is `(m - 1)`-connected, so it is bijective on `π_k` for `k < m - 1` and
   surjective for `k = m - 1`
   (`ContinuousMap.IsNConnected.map_injective`, `ContinuousMap.IsNConnected.map_surjective`).
-* `Matrix.specialOrthogonalGroup.bijective_homotopyGroup_map_toOrthogonalGroup`: the inclusion
-  `SO(n) → O(n)` induces bijections on `π_N` for every nonempty `N`.
 * `TauCeti.isNConnected_specialOrthogonalBlockSucc`: `SO(n) → SO(n + 1)` is `(n - 1)`-connected.
 * `TauCeti.isNConnected_orthogonalBlockSucc`: `O(n + 1) → O(n + 2)` is `n`-connected.
 
@@ -102,26 +100,6 @@ theorem isNConnected_fromBlocksOne :
       (TopCat.Hom.fiberι_apply p _ (φ B)).symm
 
 end TauCeti.Matrix.SpecialOrthogonalGroup
-
-namespace Matrix.specialOrthogonalGroup
-
-open Topology
-
-/-- In positive dimension, the inclusion `SO(n) → O(n)` induces bijections on homotopy groups
-(since `SO(n)` embeds onto the identity path component of `O(n)`). -/
-theorem bijective_homotopyGroup_map_toOrthogonalGroup {n : ℕ} (N : Type*) [Nonempty N] :
-    Function.Bijective (HomotopyGroup.map (N := N)
-      ⟨toOrthogonalGroup (n := Fin n) (R := ℝ), continuous_toOrthogonalGroup⟩
-      (map_one toOrthogonalGroup)) :=
-  HomotopyGroup.bijective_map_of_isEmbedding_of_pathComponent_subset
-    (isClosedEmbedding_toOrthogonalGroup (n := Fin n) (R := ℝ)).isEmbedding
-    (fun A hA ↦ by
-      have hdet : (A : Matrix (Fin n) (Fin n) ℝ).det = 1 := by
-        simpa using (TauCeti.Matrix.joined_orthogonalGroup_iff_det_eq.1 hA).symm
-      exact ⟨⟨A, A.property, hdet⟩, Subtype.ext (coe_toOrthogonalGroup _)⟩)
-    (map_one toOrthogonalGroup)
-
-end Matrix.specialOrthogonalGroup
 
 namespace TauCeti
 
