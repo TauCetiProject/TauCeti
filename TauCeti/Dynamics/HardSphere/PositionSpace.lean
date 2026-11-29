@@ -63,16 +63,18 @@ noncomputable def shortLift (x : X) : EuclideanSpace ℝ (Fin d) := by
   exact if hx : ENNReal.ofReal ‖x‖ < radius d X then (exists_lift x hx).choose else 0
 
 /-- A position inside the injectivity ball is the image of its short lift. -/
-theorem cover_shortLift {x : X} (hx : ENNReal.ofReal ‖x‖ < radius d X) :
+@[simp]
+theorem cover_shortLift {x : X} (hx : ‖x‖ₑ < radius d X) :
     (cover (d := d)) (shortLift x) = x := by
-  rw [shortLift, dite_eq_left hx]
-  exact (exists_lift x hx).choose_spec.1
+  rw [shortLift, dite_eq_left (by simpa only [ofReal_norm] using hx)]
+  exact (exists_lift x (by simpa only [ofReal_norm] using hx)).choose_spec.1
 
 /-- The short lift has the same norm as the position in the injectivity ball. -/
-theorem norm_shortLift {x : X} (hx : ENNReal.ofReal ‖x‖ < radius d X) :
+@[simp]
+theorem norm_shortLift {x : X} (hx : ‖x‖ₑ < radius d X) :
     ‖(shortLift (d := d)) x‖ = ‖x‖ := by
-  rw [shortLift, dite_eq_left hx]
-  exact (exists_lift x hx).choose_spec.2
+  rw [shortLift, dite_eq_left (by simpa only [ofReal_norm] using hx)]
+  exact (exists_lift x (by simpa only [ofReal_norm] using hx)).choose_spec.2
 
 /-- Outside the injectivity ball there is no lift in that ball. -/
 theorem not_exists_lift_of_radius_le {x : X} (hx : radius d X ≤ ENNReal.ofReal ‖x‖) :
@@ -81,38 +83,21 @@ theorem not_exists_lift_of_radius_le {x : X} (hx : radius d X ≤ ENNReal.ofReal
   exact ha.not_ge (hx.trans (ENNReal.ofReal_le_ofReal (norm_cover_le a)))
 
 /-- The short lift is zero outside the injectivity ball. -/
-theorem shortLift_eq_zero_of_radius_le {x : X} (hx : radius d X ≤ ENNReal.ofReal ‖x‖) :
+@[simp]
+theorem shortLift_eq_zero_of_radius_le {x : X} (hx : radius d X ≤ ‖x‖ₑ) :
     (shortLift (d := d)) x = 0 := by
-  rw [shortLift, dite_eq_right hx.not_gt]
+  rw [shortLift, dite_eq_right (by simpa only [ofReal_norm] using hx.not_gt)]
 
 /-- The short lift recovers any lift inside the injectivity ball. -/
+@[simp]
 theorem shortLift_cover {a : EuclideanSpace ℝ (Fin d)}
-    (ha : ENNReal.ofReal ‖a‖ < radius d X) :
+    (ha : ‖a‖ₑ < radius d X) :
     shortLift ((cover (X := X)) a) = a := by
-  have hx := (ENNReal.ofReal_le_ofReal (norm_cover_le (X := X) a)).trans_lt ha
+  have ha' : ENNReal.ofReal ‖a‖ < radius d X := by simpa only [ofReal_norm] using ha
+  have hx := (ENNReal.ofReal_le_ofReal (norm_cover_le (X := X) a)).trans_lt ha'
+  have hx' : ‖(cover (X := X)) a‖ₑ < radius d X := by simpa only [ofReal_norm] using hx
   exact (injOn_cover (d := d) (X := X))
-    (by rw [mem_ofPred_eq, norm_shortLift hx]; exact hx) ha (cover_shortLift hx)
-
-/-- The covered short lift simplifies inside the injectivity ball. -/
-@[simp]
-theorem cover_shortLift_of_enorm_lt {x : X} (hx : ‖x‖ₑ < radius d X) :
-    (cover (d := d)) (shortLift x) = x := cover_shortLift (by simpa only [ofReal_norm] using hx)
-
-/-- The norm of the short lift simplifies inside the injectivity ball. -/
-@[simp]
-theorem norm_shortLift_of_enorm_lt {x : X} (hx : ‖x‖ₑ < radius d X) :
-    ‖(shortLift (d := d)) x‖ = ‖x‖ := norm_shortLift (by simpa only [ofReal_norm] using hx)
-
-/-- The short lift simplifies to zero outside the injectivity ball. -/
-@[simp]
-theorem shortLift_eq_zero_of_le_enorm {x : X} (hx : radius d X ≤ ‖x‖ₑ) :
-    (shortLift (d := d)) x = 0 :=
-  shortLift_eq_zero_of_radius_le (by simpa only [ofReal_norm] using hx)
-
-/-- The short lift simplifies on covered points inside the injectivity ball. -/
-@[simp]
-theorem shortLift_cover_of_enorm_lt {a : EuclideanSpace ℝ (Fin d)} (ha : ‖a‖ₑ < radius d X) :
-    shortLift ((cover (X := X)) a) = a := shortLift_cover (by simpa only [ofReal_norm] using ha)
+    (by rw [mem_ofPred_eq, norm_shortLift hx']; exact hx) ha' (cover_shortLift hx')
 
 /-- The short lift of zero is zero. -/
 @[simp]
@@ -120,27 +105,30 @@ theorem shortLift_zero : (shortLift (d := d)) (0 : X) = 0 := by
   have h : ENNReal.ofReal ‖(0 : EuclideanSpace ℝ (Fin d))‖ < radius d X := by
     rw [norm_zero, ENNReal.ofReal_zero]
     exact radius_pos
-  rw [← (cover (d := d) (X := X)).map_zero, shortLift_cover h]
+  rw [← (cover (d := d) (X := X)).map_zero, shortLift_cover (by simpa only [ofReal_norm] using h)]
 
 /-- A position inside the injectivity ball has exactly one lift inside that ball. -/
 theorem existsUnique_lift {x : X} (hx : ENNReal.ofReal ‖x‖ < radius d X) :
     ∃! a, (cover (d := d)) a = x ∧ ENNReal.ofReal ‖a‖ < radius d X := by
-  refine ⟨shortLift x, ⟨cover_shortLift hx, ?_⟩, ?_⟩
-  · rwa [norm_shortLift hx]
+  refine ⟨shortLift x, ⟨cover_shortLift (by simpa only [ofReal_norm] using hx), ?_⟩, ?_⟩
+  · rwa [norm_shortLift (by simpa only [ofReal_norm] using hx)]
   · rintro a ⟨hax, ha⟩
     rw [← hax]
-    exact (shortLift_cover ha).symm
+    exact (shortLift_cover (by simpa only [mem_ofPred_eq, ofReal_norm] using ha)).symm
 
 /-- Taking a short lift commutes with negation. -/
 @[simp]
 theorem shortLift_neg (x : X) : (shortLift (d := d)) (-x) = -shortLift x := by
   by_cases hx : ENNReal.ofReal ‖x‖ < radius d X
   · have ha : ENNReal.ofReal ‖-(shortLift (d := d)) x‖ < radius d X := by
-      rw [norm_neg, norm_shortLift hx]
+      rw [norm_neg, norm_shortLift (by simpa only [ofReal_norm] using hx)]
       exact hx
-    rw [← shortLift_cover (X := X) ha, map_neg, cover_shortLift hx]
+    have ha' : ‖-(shortLift (d := d)) x‖ₑ < radius d X := by simpa only [ofReal_norm] using ha
+    rw [← shortLift_cover (X := X) ha', map_neg,
+      cover_shortLift (by simpa only [ofReal_norm] using hx)]
   · have hnx : radius d X ≤ ENNReal.ofReal ‖-x‖ := by simpa only [norm_neg] using le_of_not_gt hx
-    rw [shortLift_eq_zero_of_radius_le hnx, shortLift_eq_zero_of_radius_le (le_of_not_gt hx),
+    rw [shortLift_eq_zero_of_radius_le (by simpa only [ofReal_norm] using hnx),
+      shortLift_eq_zero_of_radius_le (by simpa only [ofReal_norm] using le_of_not_gt hx),
       neg_zero]
 
 /-- The cover is 1-Lipschitz. -/
@@ -153,7 +141,8 @@ theorem lipschitzWith_cover : LipschitzWith 1 (cover (d := d) (X := X)) := by
 theorem norm_cover_eq {a : EuclideanSpace ℝ (Fin d)}
     (ha : ENNReal.ofReal ‖a‖ < radius d X) : ‖(cover (X := X)) a‖ = ‖a‖ := by
   have hx := (ENNReal.ofReal_le_ofReal (norm_cover_le (X := X) a)).trans_lt ha
-  rw [← norm_shortLift hx, shortLift_cover ha]
+  rw [← norm_shortLift (by simpa only [ofReal_norm] using hx),
+    shortLift_cover (by simpa only [ofReal_norm] using ha)]
 
 /-- At short displacements the covered difference has the original Euclidean norm. -/
 theorem norm_cover_sub_eq {a b : EuclideanSpace ℝ (Fin d)}
@@ -217,7 +206,7 @@ theorem continuousOn_shortLift :
       (Metric.eball (0 : EuclideanSpace ℝ (Fin d)) (radius d X)) :=
     fun a ha ↦ by
       rw [eball_zero_eq] at ha
-      exact shortLift_cover ha
+      exact shortLift_cover (by simpa only [mem_ofPred_eq, ofReal_norm] using ha)
   have h := hi.continuousOn_image_of_leftInvOn hl
   rw [image_eball_cover _ le_rfl, map_zero] at h
   exact h
@@ -288,7 +277,8 @@ theorem shortLift_euclidean {d : ℕ} (x : EuclideanSpace ℝ (Fin d)) : shortLi
   have h : ENNReal.ofReal ‖x‖ < radius d (EuclideanSpace ℝ (Fin d)) := by
     rw [radius_euclidean]
     exact ENNReal.ofReal_lt_top
-  simpa only [cover_euclidean] using shortLift_cover h
+  have he : ‖x‖ₑ < radius d (EuclideanSpace ℝ (Fin d)) := by simpa only [ofReal_norm] using h
+  simpa only [cover_euclidean] using shortLift_cover he
 
 /-- In Euclidean space free transport adds the time-scaled velocity. -/
 theorem freeTransport_euclidean {d : ℕ} (t : ℝ) (v x : EuclideanSpace ℝ (Fin d)) :
