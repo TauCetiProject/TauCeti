@@ -46,8 +46,13 @@ Baker.
 * `TauCeti.partialDivByMonic i f P`, `TauCeti.partialModByMonic i f P`: the quotient and the
   remainder of `f` by `P(zᵢ)`.
 * `TauCeti.partialDivByList i f l`, `TauCeti.partialModByList i f l`: the underlying list
-  quotient and remainder along a list `l : List ℂ` of nodes, with Newton's recursion
-  `TauCeti.partialModByList_cons` and monic identifications
+  quotient and remainder along a list `l : List ℂ` of nodes, with defining identities
+  `TauCeti.partialModByList_add_smul_partialDivByList` and `TauCeti.partialModByList_cons`,
+  characteristic properties (`TauCeti.differentiable_partialDivByList`,
+  `TauCeti.differentiable_partialModByList`,
+  `TauCeti.iterate_partialDeriv_partialModByList_eq_zero`, `TauCeti.eq_partialDivByList`,
+  `TauCeti.eq_partialModByList`, `TauCeti.partialModByList_eq_zero_iff`, linearity and
+  `∂ⱼ^m`-commutation), and monic identifications
   `TauCeti.partialDivByMonic_eq_partialDivByList` and
   `TauCeti.partialModByMonic_eq_partialModByList`.
 * `TauCeti.partialModByMonic_add_smul_partialDivByMonic`: `f₀ z + P(zᵢ) • f₁ z = f z`.
@@ -146,29 +151,69 @@ section List
 noncomputable def partialDivByList (i : ι) (f : (ι → ℂ) → E) (l : List ℂ) : (ι → ℂ) → E :=
   l.foldl (fun g ζ ↦ partialDslope i g ζ) f
 
+/-- Defining identity of `partialDivByList` as an iterated divided difference along `l`. -/
+theorem partialDivByList_def (i : ι) (f : (ι → ℂ) → E) (l : List ℂ) :
+    partialDivByList i f l = l.foldl (fun g ζ ↦ partialDslope i g ζ) f := (rfl)
+
 /-- The remainder of `f` modulo the product of `zᵢ - ζ` over a list of nodes. -/
 noncomputable def partialModByList (i : ι) (f : (ι → ℂ) → E) (l : List ℂ) : (ι → ℂ) → E :=
   fun z ↦ f z - ((l.map fun ζ ↦ X - C ζ).prod).eval (z i) • partialDivByList i f l z
 
+/-- Function-level defining identity of `partialModByList`. -/
+theorem partialModByList_def (i : ι) (f : (ι → ℂ) → E) (l : List ℂ) :
+    partialModByList i f l =
+      fun z ↦ f z - ((l.map fun ζ ↦ X - C ζ).prod).eval (z i) • partialDivByList i f l z :=
+  (rfl)
+
+/-- Pointwise defining identity of `partialModByList`. -/
+theorem partialModByList_apply (i : ι) (f : (ι → ℂ) → E) (l : List ℂ) (z : ι → ℂ) :
+    partialModByList i f l z =
+      f z - ((l.map fun ζ ↦ X - C ζ).prod).eval (z i) • partialDivByList i f l z := (rfl)
+
+/-- **Division with remainder along a list.**
+`partialModByList i f l z + (∏_{ζ ∈ l} (zᵢ - ζ)) • partialDivByList i f l z = f z`. -/
+theorem partialModByList_add_smul_partialDivByList (i : ι) (f : (ι → ℂ) → E) (l : List ℂ)
+    (z : ι → ℂ) :
+    partialModByList i f l z +
+      ((l.map fun ζ ↦ X - C ζ).prod).eval (z i) • partialDivByList i f l z = f z := by
+  rw [partialModByList_apply, sub_add_cancel]
+
 /-- Dividing along the empty list of nodes leaves `f` unchanged. -/
+@[simp]
 theorem partialDivByList_nil (i : ι) (f : (ι → ℂ) → E) : partialDivByList i f [] = f := by
-  simp [partialDivByList]
+  rw [partialDivByList_def, List.foldl_nil]
 
 /-- Dividing along `ζ :: l` first takes the divided difference at `ζ`, then divides along `l`. -/
 theorem partialDivByList_cons (i : ι) (f : (ι → ℂ) → E) (ζ : ℂ) (l : List ℂ) :
     partialDivByList i f (ζ :: l) = partialDivByList i (partialDslope i f ζ) l := by
-  simp [partialDivByList]
+  rw [partialDivByList_def, List.foldl_cons, ← partialDivByList_def]
 
 /-- The remainder along the empty list of nodes is zero. -/
+@[simp]
 theorem partialModByList_nil (i : ι) (f : (ι → ℂ) → E) : partialModByList i f [] = 0 := by
   ext z
-  simp [partialModByList, partialDivByList_nil]
+  simp [partialModByList_apply]
+
+/-- Dividing the zero function along a list of nodes gives zero. -/
+@[simp]
+theorem partialDivByList_zero_fun (i : ι) (l : List ℂ) :
+    partialDivByList i (0 : (ι → ℂ) → E) l = 0 := by
+  induction l with
+  | nil => simp
+  | cons ζ l ih => rw [partialDivByList_cons, partialDslope_zero_fun, ih]
+
+/-- The remainder of the zero function along a list of nodes is zero. -/
+@[simp]
+theorem partialModByList_zero_fun (i : ι) (l : List ℂ) :
+    partialModByList i (0 : (ι → ℂ) → E) l = 0 := by
+  ext z
+  simp [partialModByList_apply]
 
 /-- The quotient by `P(zᵢ)` is the iterated divided difference along the roots of `P`, listed with
 multiplicity. -/
 theorem partialDivByMonic_eq_partialDivByList (i : ι) (f : (ι → ℂ) → E) (P : ℂ[X]) :
     partialDivByMonic i f P = partialDivByList i f P.roots.toList := by
-  rw [partialDivByMonic_def, partialDivByList]
+  rw [partialDivByMonic_def, partialDivByList_def]
 
 variable {i : ι} {f : (ι → ℂ) → E}
 
@@ -178,8 +223,8 @@ theorem partialModByList_cons (ζ : ℂ) (l : List ℂ) :
     partialModByList i f (ζ :: l) = fun z ↦
       f (update z i ζ) + (z i - ζ) • partialModByList i (partialDslope i f ζ) l z := by
   ext z
-  simp only [partialModByList, partialDivByList, List.map_cons, List.prod_cons, eval_mul, eval_sub,
-    eval_X, eval_C, List.foldl_cons, mul_smul]
+  simp only [partialModByList_apply, partialDivByList_cons, List.map_cons, List.prod_cons,
+    eval_mul, eval_sub, eval_X, eval_C, mul_smul]
   rw [smul_sub, ← add_sub_assoc, add_sub_smul_partialDslope]
 
 /-- Over the roots of a monic polynomial, listed with multiplicity, the product of `X - ζ` is the
@@ -194,35 +239,45 @@ along `P.roots.toList`. -/
 theorem partialModByMonic_eq_partialModByList {P : ℂ[X]} (hP : P.Monic) :
     partialModByMonic i f P = partialModByList i f P.roots.toList := by
   ext z
-  rw [partialModByMonic_apply, partialModByList, prod_map_roots_toList hP,
+  rw [partialModByMonic_apply, partialModByList_apply, prod_map_roots_toList hP,
     partialDivByMonic_eq_partialDivByList]
 
-/-- Division along `l` commutes with scalar multiplication by a constant. -/
-private theorem listQuot_const_smul (c : ℂ) (l : List ℂ) :
+/-- The quotient along `l` commutes with scalar multiplication by a constant. -/
+theorem partialDivByList_const_smul (c : ℂ) (i : ι) (f : (ι → ℂ) → E) (l : List ℂ) :
     partialDivByList i (c • f) l = c • partialDivByList i f l := by
   induction l generalizing f with
   | nil => rw [partialDivByList_nil, partialDivByList_nil]
   | cons ζ l ih => rw [partialDivByList_cons, partialDslope_const_smul, ih, partialDivByList_cons]
 
+/-- The remainder along `l` commutes with scalar multiplication by a constant. -/
+theorem partialModByList_const_smul (c : ℂ) (i : ι) (f : (ι → ℂ) → E) (l : List ℂ) :
+    partialModByList i (c • f) l = c • partialModByList i f l := by
+  ext z
+  simp only [partialModByList_apply, partialDivByList_const_smul, Pi.smul_apply, smul_sub]
+  rw [smul_comm _ c]
+
 section Entire
 
 variable [Finite ι] [CompleteSpace E]
 
-private theorem differentiable_listQuot (hf : Differentiable ℂ f) (l : List ℂ) :
+/-- The quotient of an entire function along `l` is entire. -/
+theorem differentiable_partialDivByList (hf : Differentiable ℂ f) (i : ι) (l : List ℂ) :
     Differentiable ℂ (partialDivByList i f l) := by
   induction l generalizing f with
   | nil => rw [partialDivByList_nil]; exact hf
   | cons ζ _ ih => rw [partialDivByList_cons]; exact ih (differentiable_partialDslope hf i ζ)
 
-private theorem differentiable_listRem (hf : Differentiable ℂ f) (l : List ℂ) :
+/-- The remainder of an entire function along `l` is entire. -/
+theorem differentiable_partialModByList (hf : Differentiable ℂ f) (i : ι) (l : List ℂ) :
     Differentiable ℂ (partialModByList i f l) := by
   have := Fintype.ofFinite ι
-  have hq := differentiable_listQuot (i := i) hf l
-  unfold partialModByList
+  have hq := differentiable_partialDivByList hf i l
+  rw [partialModByList_def]
   fun_prop
 
-/-- The remainder along `l` has degree less than the length of `l` in `zᵢ`. -/
-private theorem iterate_partialDeriv_listRem (hf : Differentiable ℂ f) (l : List ℂ) :
+/-- **The remainder along `l` has degree less than `l.length` in `zᵢ`:** for entire `f`,
+`∂ᵢ^(l.length) (partialModByList i f l) = 0`. -/
+theorem iterate_partialDeriv_partialModByList_eq_zero (hf : Differentiable ℂ f) (l : List ℂ) :
     (partialDeriv i)^[l.length] (partialModByList i f l) = 0 := by
   have := Fintype.ofFinite ι
   induction l generalizing f with
@@ -231,7 +286,7 @@ private theorem iterate_partialDeriv_listRem (hf : Differentiable ℂ f) (l : Li
     simp [partialModByList_nil]
   | cons ζ l ih =>
     have hg := differentiable_partialDslope hf i ζ
-    have hh := differentiable_listRem (i := i) hg l
+    have hh := differentiable_partialModByList hg i l
     have hsplit : partialModByList i f (ζ :: l) = (fun z ↦ f (update z i ζ)) +
         fun z ↦ (z i - ζ) • partialModByList i (partialDslope i f ζ) l z := by
       rw [partialModByList_cons]
@@ -301,9 +356,9 @@ private theorem vanish_prod_smul {g : (ι → ℂ) → E} (hg : Differentiable �
     simpa only [List.map_cons, List.prod_cons, eval_mul, eval_sub, eval_X, eval_C, mul_smul]
       using (vanish_sub_smul_iff hG ζ₀ l).2 ih
 
-/-- The remainder along `l` vanishes exactly when `f` vanishes along each `zᵢ = ζ` to the order
-counted by `l`. -/
-private theorem listRem_eq_zero_iff (hf : Differentiable ℂ f) (l : List ℂ) :
+/-- **Divisibility criterion along `l`.** For entire `f`, the remainder along `l` vanishes if and
+only if `∂ᵢ^κ f` vanishes on `zᵢ = ζ` for every `ζ` and every `κ < l.count ζ`. -/
+theorem partialModByList_eq_zero_iff (hf : Differentiable ℂ f) (l : List ℂ) :
     partialModByList i f l = 0 ↔
       ∀ ζ, ∀ κ < l.count ζ, ∀ z, (partialDeriv i)^[κ] f (update z i ζ) = 0 := by
   constructor
@@ -311,11 +366,11 @@ private theorem listRem_eq_zero_iff (hf : Differentiable ℂ f) (l : List ℂ) :
     have hfq : f = fun w ↦
         ((l.map fun ζ ↦ X - C ζ).prod).eval (w i) • partialDivByList i f l w := by
       ext w
-      simpa [partialModByList, sub_eq_zero] using congrFun h w
+      simpa [partialModByList_apply, sub_eq_zero] using congrFun h w
     rw [hfq]
-    exact vanish_prod_smul (differentiable_listQuot hf l) l
+    exact vanish_prod_smul (differentiable_partialDivByList hf i l) l
   · induction l generalizing f with
-    | nil => intro _; ext z; simp [partialModByList_nil]
+    | nil => intro _; ext z; simp
     | cons ζ₀ l ih =>
       intro h
       have hζ₀ (z : ι → ℂ) : f (update z i ζ₀) = 0 := by
@@ -329,8 +384,9 @@ private theorem listRem_eq_zero_iff (hf : Differentiable ℂ f) (l : List ℂ) :
       ext z
       simp [hζ₀]
 
-/-- Uniqueness of division along `l`. -/
-private theorem eq_listQuot {f₀ g : (ι → ℂ) → E} (hf₀ : Differentiable ℂ f₀)
+/-- **Uniqueness of the list quotient.** If `f z = f₀ z + (∏_{ζ ∈ l} (zᵢ - ζ)) • g z` with `f₀`
+entire, `g` continuous, and `∂ᵢ^(l.length) f₀ = 0`, then `g = partialDivByList i f l`. -/
+theorem eq_partialDivByList {f₀ g : (ι → ℂ) → E} (hf₀ : Differentiable ℂ f₀)
     (hg : Continuous g) (l : List ℂ) (hdeg : (partialDeriv i)^[l.length] f₀ = 0)
     (h : ∀ z, f z = f₀ z + ((l.map fun ζ ↦ X - C ζ).prod).eval (z i) • g z) :
     g = partialDivByList i f l := by
@@ -339,7 +395,7 @@ private theorem eq_listQuot {f₀ g : (ι → ℂ) → E} (hf₀ : Differentiabl
   | nil =>
     ext z
     simp only [List.length_nil, iterate_zero, id_eq] at hdeg
-    simp [partialDivByList_nil, h z, hdeg]
+    simp [h z, hdeg]
   | cons ζ l ih =>
     set G : (ι → ℂ) → E := fun z ↦ ((l.map fun ζ ↦ X - C ζ).prod).eval (z i) • g z with hGdef
     have hG : Continuous G := by
@@ -359,8 +415,37 @@ private theorem eq_listQuot {f₀ g : (ι → ℂ) → E} (hf₀ : Differentiabl
     exact ih (f := partialDslope i f ζ) (differentiable_partialDslope hf₀ i ζ)
       (iterate_partialDeriv_partialDslope_eq_zero hf₀ hdeg ζ) fun z ↦ by rw [hdiv]
 
-/-- `∂ⱼ^m` commutes with division along `l` in the variable `zᵢ`, for `j ≠ i`. -/
-private theorem iterate_partialDeriv_listQuot_of_ne (hf : Differentiable ℂ f) {j : ι}
+/-- **Uniqueness of the list remainder.** If `f z = f₀ z + (∏_{ζ ∈ l} (zᵢ - ζ)) • g z` with `f₀`
+entire, `g` continuous, and `∂ᵢ^(l.length) f₀ = 0`, then `f₀ = partialModByList i f l`. -/
+theorem eq_partialModByList {f₀ g : (ι → ℂ) → E} (hf₀ : Differentiable ℂ f₀)
+    (hg : Continuous g) (l : List ℂ) (hdeg : (partialDeriv i)^[l.length] f₀ = 0)
+    (h : ∀ z, f z = f₀ z + ((l.map fun ζ ↦ X - C ζ).prod).eval (z i) • g z) :
+    f₀ = partialModByList i f l := by
+  ext z
+  rw [partialModByList_apply, ← eq_partialDivByList hf₀ hg l hdeg h, h z, add_sub_cancel_right]
+
+/-- The quotient along `l` is additive on entire functions. -/
+theorem partialDivByList_add {g : (ι → ℂ) → E} (hf : Differentiable ℂ f)
+    (hg : Differentiable ℂ g) (i : ι) (l : List ℂ) :
+    partialDivByList i (f + g) l = partialDivByList i f l + partialDivByList i g l := by
+  induction l generalizing f g with
+  | nil => rw [partialDivByList_nil, partialDivByList_nil, partialDivByList_nil]
+  | cons ζ l ih =>
+    rw [partialDivByList_cons, partialDivByList_cons, partialDivByList_cons,
+      partialDslope_add hf hg i ζ,
+      ih (differentiable_partialDslope hf i ζ) (differentiable_partialDslope hg i ζ)]
+
+/-- The remainder along `l` is additive on entire functions. -/
+theorem partialModByList_add {g : (ι → ℂ) → E} (hf : Differentiable ℂ f)
+    (hg : Differentiable ℂ g) (i : ι) (l : List ℂ) :
+    partialModByList i (f + g) l = partialModByList i f l + partialModByList i g l := by
+  ext z
+  simp only [partialModByList_apply, partialDivByList_add hf hg, Pi.add_apply, smul_add]
+  abel
+
+/-- On entire functions, `∂ⱼ^m` commutes with `partialDivByList` in the variable `zᵢ` for
+`j ≠ i`. -/
+theorem iterate_partialDeriv_partialDivByList_of_ne (hf : Differentiable ℂ f) {j : ι}
     (hji : j ≠ i) (l : List ℂ) (m : ℕ) :
     (partialDeriv j)^[m] (partialDivByList i f l) =
       partialDivByList i ((partialDeriv j)^[m] f) l := by
@@ -370,16 +455,31 @@ private theorem iterate_partialDeriv_listQuot_of_ne (hf : Differentiable ℂ f) 
     rw [partialDivByList_cons, partialDivByList_cons, ih (differentiable_partialDslope hf i ζ),
       iterate_partialDeriv_partialDslope_of_ne hf hji ζ m]
 
-/-- Division along `l` is additive on entire functions. -/
-private theorem listQuot_add {g : (ι → ℂ) → E} (hf : Differentiable ℂ f)
-    (hg : Differentiable ℂ g) (l : List ℂ) :
-    partialDivByList i (f + g) l = partialDivByList i f l + partialDivByList i g l := by
-  induction l generalizing f g with
-  | nil => rw [partialDivByList_nil, partialDivByList_nil, partialDivByList_nil]
-  | cons ζ l ih =>
-    rw [partialDivByList_cons, partialDivByList_cons, partialDivByList_cons,
-      partialDslope_add hf hg i ζ,
-      ih (differentiable_partialDslope hf i ζ) (differentiable_partialDslope hg i ζ)]
+private theorem iterate_partialDeriv_sub_eval_smul_of_ne {g : (ι → ℂ) → E}
+    (hf : Differentiable ℂ f) (hg : Differentiable ℂ g) {j : ι} (hji : j ≠ i)
+    (Q : ℂ[X]) (m : ℕ) :
+    (partialDeriv j)^[m] (fun z ↦ f z - Q.eval (z i) • g z) =
+      fun z ↦ (partialDeriv j)^[m] f z - Q.eval (z i) • (partialDeriv j)^[m] g z := by
+  have := Fintype.ofFinite ι
+  have hsplit : (fun z ↦ f z - Q.eval (z i) • g z) =
+      f + fun z ↦ (fun s ↦ -Q.eval s) (z i) • g z := by
+    ext z
+    simp [sub_eq_add_neg]
+  rw [hsplit, iterate_partialDeriv_add hf (by fun_prop),
+    iterate_partialDeriv_fun_smul_of_ne (c := fun s ↦ -Q.eval s) (by fun_prop) hg hji]
+  ext z
+  simp [sub_eq_add_neg]
+
+/-- On entire functions, `∂ⱼ^m` commutes with `partialModByList` in the variable `zᵢ` for
+`j ≠ i`. -/
+theorem iterate_partialDeriv_partialModByList_of_ne (hf : Differentiable ℂ f) {j : ι}
+    (hji : j ≠ i) (l : List ℂ) (m : ℕ) :
+    (partialDeriv j)^[m] (partialModByList i f l) =
+      partialModByList i ((partialDeriv j)^[m] f) l := by
+  rw [partialModByList_def,
+    iterate_partialDeriv_sub_eval_smul_of_ne hf (differentiable_partialDivByList hf i l) hji,
+    iterate_partialDeriv_partialDivByList_of_ne hf hji]
+  rfl
 
 end Entire
 
@@ -391,7 +491,7 @@ end List
 theorem partialDivByMonic_const_smul (c : ℂ) (i : ι) (f : (ι → ℂ) → E) (P : ℂ[X]) :
     partialDivByMonic i (c • f) P = c • partialDivByMonic i f P := by
   simp only [partialDivByMonic_eq_partialDivByList]
-  exact listQuot_const_smul c _
+  exact partialDivByList_const_smul c i f _
 
 /-- The remainder modulo `P(zᵢ)` commutes with scalar multiplication by a constant. -/
 theorem partialModByMonic_const_smul (c : ℂ) (i : ι) (f : (ι → ℂ) → E) (P : ℂ[X]) :
@@ -408,7 +508,7 @@ variable [Finite ι] [CompleteSpace E] {i : ι} {f : (ι → ℂ) → E} {P : �
 theorem differentiable_partialDivByMonic (hf : Differentiable ℂ f) (i : ι) (P : ℂ[X]) :
     Differentiable ℂ (partialDivByMonic i f P) := by
   rw [partialDivByMonic_eq_partialDivByList]
-  exact differentiable_listQuot hf _
+  exact differentiable_partialDivByList hf i _
 
 /-- The remainder of an entire function modulo `P(zᵢ)` is entire. -/
 theorem differentiable_partialModByMonic (hf : Differentiable ℂ f) (i : ι) (P : ℂ[X]) :
@@ -424,7 +524,7 @@ theorem iterate_partialDeriv_partialModByMonic_eq_zero (hP : P.Monic) (hf : Diff
     (partialDeriv i)^[P.natDegree] (partialModByMonic i f P) = 0 := by
   rw [partialModByMonic_eq_partialModByList hP, ← IsAlgClosed.card_roots_eq_natDegree,
     ← Multiset.length_toList]
-  exact iterate_partialDeriv_listRem hf _
+  exact iterate_partialDeriv_partialModByList_eq_zero hf _
 
 /-- **Uniqueness of the quotient.** For monic `P` of degree `p = P.natDegree`, if
 `f z = f₀ z + P(zᵢ) • g z` with `f₀` entire, `g` continuous, and `∂ᵢ^p f₀ = 0`, then `g` is the
@@ -433,7 +533,7 @@ theorem eq_partialDivByMonic {f₀ g : (ι → ℂ) → E} (hP : P.Monic) (hf₀
     (hg : Continuous g) (hdeg : (partialDeriv i)^[P.natDegree] f₀ = 0)
     (h : ∀ z, f z = f₀ z + P.eval (z i) • g z) : g = partialDivByMonic i f P := by
   rw [partialDivByMonic_eq_partialDivByList]
-  refine eq_listQuot hf₀ hg P.roots.toList ?_ ?_
+  refine eq_partialDivByList hf₀ hg P.roots.toList ?_ ?_
   · rwa [Multiset.length_toList, IsAlgClosed.card_roots_eq_natDegree]
   · rwa [prod_map_roots_toList hP]
 
@@ -451,7 +551,7 @@ theorem partialDivByMonic_add {g : (ι → ℂ) → E} (hf : Differentiable ℂ 
     (hg : Differentiable ℂ g) (i : ι) (P : ℂ[X]) :
     partialDivByMonic i (f + g) P = partialDivByMonic i f P + partialDivByMonic i g P := by
   simp only [partialDivByMonic_eq_partialDivByList]
-  exact listQuot_add hf hg _
+  exact partialDivByList_add hf hg i _
 
 /-- The remainder modulo `P(zᵢ)` is additive on entire functions. -/
 theorem partialModByMonic_add {g : (ι → ℂ) → E} (hf : Differentiable ℂ f)
@@ -469,7 +569,7 @@ theorem iterate_partialDeriv_partialDivByMonic_of_ne (hf : Differentiable ℂ f)
     (partialDeriv j)^[m] (partialDivByMonic i f P) =
       partialDivByMonic i ((partialDeriv j)^[m] f) P := by
   simp only [partialDivByMonic_eq_partialDivByList]
-  exact iterate_partialDeriv_listQuot_of_ne hf hji _ m
+  exact iterate_partialDeriv_partialDivByList_of_ne hf hji _ m
 
 /-- On entire functions, the iterated partial derivatives `∂ⱼ^m` in another variable `j ≠ i` commute
 with the remainder modulo `P(zᵢ)`. In particular, if `f` is a polynomial of degree at most `e` in
@@ -478,17 +578,9 @@ theorem iterate_partialDeriv_partialModByMonic_of_ne (hf : Differentiable ℂ f)
     (hji : j ≠ i) (P : ℂ[X]) (m : ℕ) :
     (partialDeriv j)^[m] (partialModByMonic i f P) =
       partialModByMonic i ((partialDeriv j)^[m] f) P := by
-  have := Fintype.ofFinite ι
-  have hq := differentiable_partialDivByMonic hf i P
-  have hsplit : partialModByMonic i f P =
-      f + fun z ↦ (fun s ↦ -P.eval s) (z i) • partialDivByMonic i f P z := by
-    ext z
-    simp [partialModByMonic_apply, sub_eq_add_neg]
-  rw [hsplit, iterate_partialDeriv_add hf (by fun_prop),
-    iterate_partialDeriv_fun_smul_of_ne (c := fun s ↦ -P.eval s) (by fun_prop) hq hji,
+  unfold partialModByMonic
+  rw [iterate_partialDeriv_sub_eval_smul_of_ne hf (differentiable_partialDivByMonic hf i P) hji,
     iterate_partialDeriv_partialDivByMonic_of_ne hf hji]
-  ext z
-  simp [partialModByMonic_apply, sub_eq_add_neg]
 
 /-- **Divisibility criterion.** For monic `P`, `P(zᵢ)` divides the entire function `f`, that is
 the remainder vanishes, if and only if `∂ᵢ^κ f` vanishes on the hyperplane `zᵢ = ζ` for every
@@ -496,7 +588,7 @@ the remainder vanishes, if and only if `∂ᵢ^κ f` vanishes on the hyperplane 
 theorem partialModByMonic_eq_zero_iff (hP : P.Monic) (hf : Differentiable ℂ f) :
     partialModByMonic i f P = 0 ↔
       ∀ ζ, ∀ κ < rootMultiplicity ζ P, ∀ z, (partialDeriv i)^[κ] f (update z i ζ) = 0 := by
-  simp_rw [partialModByMonic_eq_partialModByList hP, listRem_eq_zero_iff hf, ← count_roots,
+  simp_rw [partialModByMonic_eq_partialModByList hP, partialModByList_eq_zero_iff hf, ← count_roots,
     ← Multiset.coe_count, Multiset.coe_toList]
 
 end Entire
