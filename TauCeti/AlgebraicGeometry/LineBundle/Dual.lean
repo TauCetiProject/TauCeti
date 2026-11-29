@@ -30,7 +30,7 @@ or is a monomorphism exactly when `φ` does, and whose cokernel is `(cokernel φ
 * `InvertibleSheaf.tensorRightDualEquivalence` is the autoequivalence `- ⊗ L.dual` of `X.Modules`;
 * `InvertibleSheaf.twistedToUnit` twists a morphism `φ : L₁.obj ⟶ L₂.obj` into a functional
   `(L₁ ⊗ L₂.dual).obj ⟶ 𝟙_ X.Modules`, with `twistedToUnit_eq_zero_iff`, `mono_twistedToUnit_iff`,
-  and `cokernelTwistedToUnitIso`.
+  `isIso_twistedToUnit_iff`, and `cokernelTwistedToUnitIso`.
 
 These constructions supply inverses for the Picard group of a scheme and relate morphisms of line
 bundles to ideal sheaves.
@@ -261,6 +261,29 @@ the structure sheaf. -/
 instance mono_twistedToUnit (L₁ L₂ : InvertibleSheaf X) (φ : L₁.obj ⟶ L₂.obj) [Mono φ] :
     Mono (twistedToUnit L₁ L₂ φ) :=
   (mono_twistedToUnit_iff L₁ L₂ φ).mpr ‹_›
+
+/-- Twisting a morphism of line bundles by the dual of the target preserves and reflects
+isomorphisms. -/
+@[simp]
+theorem isIso_twistedToUnit_iff (L₁ L₂ : InvertibleSheaf X) (φ : L₁.obj ⟶ L₂.obj) :
+    IsIso (twistedToUnit L₁ L₂ φ) ↔ IsIso φ := by
+  let E := tensorRightDualEquivalence L₂
+  constructor
+  · intro _
+    have hmap : IsIso (φ ▷ (dual L₂).obj) := by
+      have heq : (tensorProductObjIso L₁ (dual L₂)).inv ≫
+          twistedToUnit L₁ L₂ φ ≫ (evaluationDualIso L₂).inv = φ ▷ (dual L₂).obj := by
+        simp [twistedToUnit]
+      rw [← heq]
+      infer_instance
+    -- `(tensorRightDualEquivalence L₂).functor.map φ` is definitionally `φ ▷ (dual L₂).obj`.
+    have : IsIso (E.functor.map φ) := hmap
+    exact E.fullyFaithfulFunctor.isIso_of_isIso_map φ
+  · intro _
+    -- `(tensorRightDualEquivalence L₂).functor.map φ` is definitionally `φ ▷ (dual L₂).obj`.
+    have : IsIso (φ ▷ (dual L₂).obj) := E.functor.map_isIso φ
+    rw [twistedToUnit_def]
+    infer_instance
 
 open Limits in
 /-- The cokernel of `twistedToUnit L₁ L₂ φ` is canonically isomorphic to

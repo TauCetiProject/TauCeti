@@ -964,29 +964,7 @@ theorem zeroDivisor_eq_zero_iff : zeroDivisor L₁ L₂ φ = 0 ↔ IsIso φ := b
       refine Scheme.IdealSheafData.ext (funext fun U ↦ eq_top_iff.mpr fun s _ ↦ ?_)
       rw [Scheme.Modules.Hom.imageIdealSheaf_ideal, Scheme.Modules.Hom.mem_imageIdeal]
       exact (ConcreteCategory.bijective_of_isIso (ψ.app U.val)).2 s
-  have hiso_phi : IsIso ψ ↔ IsIso φ := by
-    let E := tensorRightDualEquivalence L₂
-    have htw : ψ = (tensorProductObjIso L₁ (dual L₂)).hom ≫
-        MonoidalCategoryStruct.whiskerRight φ (dual L₂).obj ≫ (evaluationDualIso L₂).hom :=
-      twistedToUnit_def L₁ L₂ φ
-    rw [htw]
-    constructor
-    · intro _
-      have : IsIso (E.functor.map φ) := by
-        rw [tensorRightDualEquivalence_functor]
-        change IsIso (MonoidalCategoryStruct.whiskerRight φ (dual L₂).obj)
-        have heq : MonoidalCategoryStruct.whiskerRight φ (dual L₂).obj =
-            (tensorProductObjIso L₁ (dual L₂)).inv ≫
-              ((tensorProductObjIso L₁ (dual L₂)).hom ≫
-                MonoidalCategoryStruct.whiskerRight φ (dual L₂).obj ≫
-                (evaluationDualIso L₂).hom) ≫ (evaluationDualIso L₂).inv := by
-          simp
-        rw [heq]
-        infer_instance
-      exact E.fullyFaithfulFunctor.isIso_of_isIso_map φ
-    · intro _
-      infer_instance
-  exact hzero.trans (hiso_twist.trans hiso_phi)
+  exact hzero.trans (hiso_twist.trans (isIso_twistedToUnit_iff L₁ L₂ φ))
 
 end
 

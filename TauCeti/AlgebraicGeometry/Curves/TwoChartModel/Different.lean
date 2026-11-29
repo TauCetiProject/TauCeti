@@ -29,7 +29,7 @@ Transporting `Place.differentExponent` across the function-field identifications
 `twoChartModel.functionFieldEquiv` shows that for any dominant `k`-morphism `f : X' ⟶ X`
 compatible with `F → F'` on the separable-residue branch (and in particular automatically for
 `homOfAlgHom` whenever `k` is a perfect field, and hence for `twoChartModel.map` via
-`map_eq_homOfAlgHom` and `finrank_ramificationIdealSheaf_eq_of_eq`), the Cartier ramification
+`map_eq_homOfAlgHom`), the Cartier ramification
 divisor of `f` corresponds under `twoChartModel.equivDivisor` to the trace-dual different divisor
 `Divisor.different k F' hF` (`equivDivisor_toWeilDivisor_ramificationCartierDivisor_homOfAlgHom`),
 and the subscheme rank `dim_k Γ(R_f, 𝒪_{R_f})` of its ramification locus equals `deg Diff(F'/F)`
@@ -103,24 +103,6 @@ private theorem isSeparable_residueField_toPlace_of_functionFieldMap
 
 variable [IsScalarTower k F F'] [FiniteDimensional F F'] [Algebra.IsSeparable F F']
 
-private theorem functionFieldMap_extension {hxt : Transcendental k x} {hx't : Transcendental k x'}
-    (f : twoChartModel hF' hx' ⟶ twoChartModel hF hx) [IsDominant f]
-    (hfmap : ∀ z : F,
-      functionFieldEquiv hx't (f.functionFieldMap ((functionFieldEquiv hxt).symm z)) =
-        algebraMap F F' z) :
-    letI : Algebra (twoChartModel hF hx).functionField
-        (twoChartModel hF' hx').functionField :=
-      f.functionFieldMap.hom.toAlgebra
-    IsScalarTower k (twoChartModel hF hx).functionField
-        (twoChartModel hF' hx').functionField ∧
-      FiniteDimensional (twoChartModel hF hx).functionField
-        (twoChartModel hF' hx').functionField ∧
-      Algebra.IsSeparable (twoChartModel hF hx).functionField
-        (twoChartModel hF' hx').functionField :=
-  ⟨isScalarTower_functionFieldMap_of_eq hF hF' hx hx' f hfmap,
-    finiteDimensional_functionFieldMap_of_eq hF hF' hx hx' f hfmap,
-    isSeparable_functionFieldMap_of_eq hF hF' hx hx' f hfmap⟩
-
 /-- **Cartier ramification divisor equals the trace-dual different on two-chart models** on the
 separable-residue branch, for any dominant `k`-morphism `f : X' ⟶ X` realizing `F →ₐ[k] F'` on
 function fields when `Ω_{X/k}` and `Ω_{X'/k}` are invertible. -/
@@ -150,7 +132,9 @@ theorem equivDivisor_toWeilDivisor_ramificationCartierDivisor_of_functionFieldMa
   have := isCurveOver (hF := hF') (hx := hx') hx't
   let _ : Algebra (twoChartModel hF hx).functionField (twoChartModel hF' hx').functionField :=
     f.functionFieldMap.hom.toAlgebra
-  obtain ⟨_, _, _⟩ := functionFieldMap_extension hF hF' hx hx' f hfmap
+  have := isScalarTower_functionFieldMap_of_eq hF hF' hx hx' f hfmap
+  have := finiteDimensional_functionFieldMap_of_eq hF hF' hx hx' f hfmap
+  have := isSeparable_functionFieldMap_of_eq hF hF' hx hx' f hfmap
   have : Mono (cotangentMap k f) :=
     mono_cotangentMap_of_ne_zero k f
       (cotangentMap_ne_zero_of_isDominant_of_isSeparable k f ‹_›)
@@ -187,7 +171,9 @@ theorem finrank_ramificationIdealSheaf_of_functionFieldMap_eq_degree_different
   have := isCurveOver (hF := hF') (hx := hx') hx't
   let _ : Algebra (twoChartModel hF hx).functionField (twoChartModel hF' hx').functionField :=
     f.functionFieldMap.hom.toAlgebra
-  obtain ⟨_, _, _⟩ := functionFieldMap_extension hF hF' hx hx' f hfmap
+  have := isScalarTower_functionFieldMap_of_eq hF hF' hx hx' f hfmap
+  have := finiteDimensional_functionFieldMap_of_eq hF hF' hx hx' f hfmap
+  have := isSeparable_functionFieldMap_of_eq hF hF' hx hx' f hfmap
   rw [finrank_ramificationIdealSheaf_eq_degree_different k f (fun _ ↦ rfl)
       (isSeparable_residueField_toPlace_of_functionFieldMap hF hF' hx hx' f
         (fun _ ↦ rfl) hfmap hsep),

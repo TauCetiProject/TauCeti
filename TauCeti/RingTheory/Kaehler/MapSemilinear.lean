@@ -369,7 +369,7 @@ theorem mapSemilinearOfRingEquiv_refl_eq_mapSemilinear_apply (e : A ≃ₐ[R] B)
   | add _ _ _ _ h₁ h₂ => simp only [map_add, h₁, h₂]
   | smul a _ _ hω =>
     rw [map_smulₛₗ, map_smulₛₗ, hω]
-    rfl
+    simp
 
 attribute [local instance] RingHomInvPair.of_ringEquiv in
 /-- **The semilinear isomorphism of Kähler differentials along commuting ring isomorphisms**

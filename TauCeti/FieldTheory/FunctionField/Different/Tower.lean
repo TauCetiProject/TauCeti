@@ -254,8 +254,8 @@ theorem differentExponent_map_of_comm (e : F ≃ₐ[k] L) (e' : F' ≃ₐ[k] L')
   let e'' : F' ≃ₐ[L] L' :=
     { __ := e'
       commutes' := fun z ↦ by
-        change e' (algebraMap F F' (e.symm z)) = algebraMap L L' z
-        rw [hcomm, e.apply_symm_apply] }
+        rw [IsScalarTower.algebraMap_apply L F F', RingHom.algebraMap_toAlgebra]
+        simpa using (hcomm (e.symm z)).trans (by rw [e.apply_symm_apply]) }
   have he'' : e''.restrictScalars k = e' :=
     AlgEquiv.ext fun a ↦ (AlgEquiv.restrictScalars_apply k e'' a)
   rw [← differentExponent_eq_of_finrank_left_eq_one (k₀ := k) (F₀ := L) P' hfinL,
@@ -316,12 +316,10 @@ theorem domCongr_mapEquiv_different (hF : IsFunctionField k F) (hL : IsFunctionF
     Finsupp.domCongr (Place.mapEquiv e') (different k F' hF) = different k L' hL := by
   ext Q'
   obtain ⟨P', rfl⟩ := (Place.mapEquiv e').surjective Q'
-  change (Finsupp.domCongr (Place.mapEquiv e') (different k F' hF)) (Place.mapEquiv e' P') =
-    (different k L' hL) (Place.mapEquiv e' P')
-  rw [Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply, Equiv.symm_apply_apply,
+  simp only [WeilDivisor.coeff, Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply,
+    Equiv.symm_apply_apply]
+  rw [← WeilDivisor.coeff, ← WeilDivisor.coeff, coeff_different, coeff_different,
     Place.mapEquiv_apply]
-  change (different k F' hF).coeff P' = (different k L' hL).coeff (P'.map e')
-  rw [coeff_different, coeff_different]
   exact_mod_cast (Place.differentExponent_map_of_comm e e' hcomm P').symm
 
 end CommSquare

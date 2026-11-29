@@ -349,19 +349,6 @@ theorem ramificationIdealSheaf_stalkIdeal_eq_fittingIdeal_kaehlerDifferential
 
 end FixedBase
 
-/-- Congruence for the fibre rank of the ramification subscheme across an equality of morphisms
-over `Spec R`. -/
-theorem finrank_ramificationIdealSheaf_eq_of_eq (R : Type u) [CommRing R] {X Y : Scheme.{u}}
-    [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))]
-    {f g : X ⟶ Y} [f.IsOver (Spec (.of R))] [g.IsOver (Spec (.of R))]
-    [(cokernel (cotangentMap R f)).IsFiniteType]
-    [(cokernel (cotangentMap R g)).IsFiniteType]
-    (hfg : f = g) (s : Spec (.of R)) :
-    ((ramificationIdealSheaf R f).subschemeι ≫ X ↘ Spec (.of R)).finrank s =
-      ((ramificationIdealSheaf R g).subschemeι ≫ X ↘ Spec (.of R)).finrank s := by
-  subst hfg
-  rfl
-
 /-- **Base-change invariance of the ramification ideal sheaf.** Under any ring map `R → S`, when
 `cokernel (cotangentMap R f)` is of finite type, pulling back `ramificationIdealSheaf R f` along
 `g_X : X' ⟶ X` gives `ramificationIdealSheaf S f'`. -/
