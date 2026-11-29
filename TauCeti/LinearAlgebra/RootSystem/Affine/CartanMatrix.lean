@@ -149,6 +149,12 @@ noncomputable def affineMarks : Option b.support → ℤ
 @[simp]
 theorem affineMarks_none : b.affineMarks none = 1 := (rfl)
 
+/-- At a finite simple node `i`, the affine mark is the coefficient of `αᵢ` in the expansion of
+the highest root in the simple roots. -/
+theorem affineMarks_some (i : b.support) :
+    b.affineMarks (some i) = b.toWeightBasisInt.repr (P.rootSpanMem ℤ b.highestRoot) i :=
+  (rfl)
+
 /-- The highest root is the combination of the simple roots with the marks as coefficients. -/
 theorem root_highestRoot_eq_sum_affineMarks :
     P.root b.highestRoot = ∑ i : b.support, b.affineMarks (some i) • P.root i :=
@@ -210,6 +216,14 @@ noncomputable def affineComarks : Option b.support → ℤ
 
 @[simp]
 theorem affineComarks_none : b.affineComarks none = 1 := (rfl)
+
+/-- At a finite simple node `i`, the affine comark is the coefficient of `αᵢ^∨` in the expansion
+of the coroot of the highest root in the simple coroots. -/
+theorem affineComarks_some (i : b.support) :
+    b.affineComarks (some i) =
+      b.flip.toWeightBasisInt.repr (P.flip.rootSpanMem ℤ b.highestRoot)
+        (b.flipSupportEquiv.symm i) :=
+  (rfl)
 
 /-- The coroot of the highest root is the combination of the simple coroots with the comarks as
 coefficients. -/

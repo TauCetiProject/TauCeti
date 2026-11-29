@@ -765,6 +765,13 @@ theorem extendedLevelHom_degreeElement {r : R} (h : Ψ = r • Φ) :
     extendedLevelHom hΦ hΦs hΨ hΨs h (degreeElement Φ hΦ hΦs) = degreeElement Ψ hΨ hΨs :=
   ofTwoCocycle.smulMapDerivationHom_derivationElement cΦ (degreeDerivation R L) _ cΨ _ r _
 
+/-- `extendedLevelHom` preserves the degree projection. -/
+@[simp]
+theorem degreeProj_extendedLevelHom {r : R} (h : Ψ = r • Φ)
+    (x : extendedResidueExtension Φ hΦ hΦs) :
+    degreeProj Ψ hΨ hΨs (extendedLevelHom hΦ hΦs hΨ hΨs h x) = degreeProj Φ hΦ hΦs x :=
+  ofTwoCocycle.derivationProj_smulMapDerivationHom cΦ (degreeDerivation R L) _ cΨ _ r _ x
+
 /-- **Level transport scales the invariant bilinear form by `r`**: for `Ψ = r • Φ`,
 `B_Ψ(f x, f y) = r * B_Φ(x, y)`. -/
 theorem extendedBilinForm_extendedLevelHom {r : R} (h : Ψ = r • Φ)
@@ -827,6 +834,12 @@ theorem extendedLevelEquiv_degreeElement {u : Rˣ} (h : Ψ = (u : R) • Φ) :
   ofTwoCocycle.smulMapDerivationEquiv_derivationElement cΦ (degreeDerivation R L) _ cΨ _ u _
 
 @[simp]
+theorem degreeProj_extendedLevelEquiv {u : Rˣ} (h : Ψ = (u : R) • Φ)
+    (x : extendedResidueExtension Φ hΦ hΦs) :
+    degreeProj Ψ hΨ hΨs (extendedLevelEquiv hΦ hΦs hΨ hΨs h x) = degreeProj Φ hΦ hΦs x :=
+  ofTwoCocycle.derivationProj_smulMapDerivationEquiv cΦ (degreeDerivation R L) _ cΨ _ u _ x
+
+@[simp]
 theorem extendedLevelEquiv_symm_mode {u : Rˣ} (h : Ψ = (u : R) • Φ) (n : ℤ) (x : L) :
     (extendedLevelEquiv hΦ hΦs hΨ hΨs h).symm (mode Ψ hΨ hΨs n x) = mode Φ hΦ hΦs n x := by
   rw [extendedLevelEquiv_symm, extendedLevelEquiv_mode]
@@ -843,6 +856,13 @@ theorem extendedLevelEquiv_symm_degreeElement {u : Rˣ} (h : Ψ = (u : R) • Φ
     (extendedLevelEquiv hΦ hΦs hΨ hΨs h).symm (degreeElement Ψ hΨ hΨs) =
       degreeElement Φ hΦ hΦs :=
   ofTwoCocycle.smulMapDerivationEquiv_symm_derivationElement cΦ (degreeDerivation R L) _ cΨ _ u _
+
+@[simp]
+theorem degreeProj_extendedLevelEquiv_symm {u : Rˣ} (h : Ψ = (u : R) • Φ)
+    (x : extendedResidueExtension Ψ hΨ hΨs) :
+    degreeProj Φ hΦ hΦs ((extendedLevelEquiv hΦ hΦs hΨ hΨs h).symm x) =
+      degreeProj Ψ hΨ hΨs x :=
+  ofTwoCocycle.derivationProj_smulMapDerivationEquiv_symm cΦ (degreeDerivation R L) _ cΨ _ u _ x
 
 /-- Under `extendedLevelEquiv`, `extendedBilinForm Ψ` pulls back to `u * extendedBilinForm Φ`. -/
 theorem extendedBilinForm_extendedLevelEquiv {u : Rˣ} (h : Ψ = (u : R) • Φ)

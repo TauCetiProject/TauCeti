@@ -10,6 +10,8 @@ public import Mathlib.Algebra.Lie.Extension
 public import Mathlib.Algebra.Lie.Prod
 public import Mathlib.RingTheory.Finiteness.Prod
 public import TauCeti.Algebra.Lie.SemiDirect.Basic
+-- Proof-only: bracket-span membership for perfect Lie algebras.
+import TauCeti.Algebra.Lie.BaseChange.Perfect
 
 /-!
 # Extensions built from 2-cocycles
@@ -44,7 +46,9 @@ and comparisons with extensions whose kernels are themselves abelian Lie algebra
   element `K = (0, 1)`, which is nonzero over a nontrivial ring, and in terms of which every
   element is an element of `L` plus a multiple of `K`
   (`LieAlgebra.ofTwoCocycle.ofProd_eq_add_smul_centralElement`,
-  `LieAlgebra.ofTwoCocycle.mem_ker_proj_comp_iff`), remaining central in `derivationExtension`;
+  `LieAlgebra.ofTwoCocycle.mem_ker_proj_comp_iff`,
+  `LieAlgebra.ofTwoCocycle.exists_bracket_sum_pairing_eq_one`), remaining central in
+  `derivationExtension`;
 * `LieAlgebra.Extension.ofSurjective`: bundling a surjective Lie homomorphism `f : L →ₗ⁅R⁆ M` as an
   `Extension R f.ker M` with middle algebra `L`;
 * `LieAlgebra.Extension.ofTwoCocycleEquiv`: the comparison of an extension with abelian kernel
@@ -571,6 +575,14 @@ theorem smulMapDerivationHom_derivationElement (r : R) (hc : c' = r • c) :
       derivationElement c' D hD' :=
   LieDerivation.liftLineHom_inr _ _ _ _ 1
 
+/-- `smulMapDerivationHom` preserves the derivation projection. -/
+@[simp]
+theorem derivationProj_smulMapDerivationHom (r : R) (hc : c' = r • c)
+    (x : derivationExtension c D hD) :
+    derivationProj c' D hD' (smulMapDerivationHom c D hD c' hD' r hc x) =
+      derivationProj c D hD x :=
+  LieDerivation.liftLineHom_right _ _ _ _ x
+
 /-- Rescaling a 2-cocycle by a unit `u` lifts `smulMapEquiv` to a Lie isomorphism between
 derivation-extended central extensions. -/
 def smulMapDerivationEquiv (u : Rˣ) (hc : c' = (u : R) • c) :
@@ -613,10 +625,24 @@ theorem smulMapDerivationEquiv_derivationElement (u : Rˣ) (hc : c' = (u : R) �
     smulMapDerivationHom_derivationElement]
 
 @[simp]
+theorem derivationProj_smulMapDerivationEquiv (u : Rˣ) (hc : c' = (u : R) • c)
+    (x : derivationExtension c D hD) :
+    derivationProj c' D hD' (smulMapDerivationEquiv c D hD c' hD' u hc x) =
+      derivationProj c D hD x :=
+  LieDerivation.liftLineEquiv_right _ _ _ _ x
+
+@[simp]
 theorem smulMapDerivationEquiv_symm_derivationElement (u : Rˣ) (hc : c' = (u : R) • c) :
     (smulMapDerivationEquiv c D hD c' hD' u hc).symm (derivationElement c' D hD') =
       derivationElement c D hD := by
   rw [smulMapDerivationEquiv_symm, smulMapDerivationEquiv_derivationElement]
+
+@[simp]
+theorem derivationProj_smulMapDerivationEquiv_symm (u : Rˣ) (hc : c' = (u : R) • c)
+    (x : derivationExtension c' D hD') :
+    derivationProj c D hD ((smulMapDerivationEquiv c D hD c' hD' u hc).symm x) =
+      derivationProj c' D hD' x :=
+  LieDerivation.liftLineEquiv_symm_right _ _ _ _ x
 
 end SmulDerivation
 
@@ -894,6 +920,37 @@ theorem mem_ker_proj_comp_iff
   rw [Prod.mk.eta, Equiv.apply_symm_apply, show ((ofProd c).symm (f y)).fst = 0 from by
     rwa [← proj_apply], Prod.mk_zero_zero, of_zero c, zero_add] at hd
   exact hd
+
+/-- Express a lift `cG` of `centralElement c₀` in a perfect Lie algebra as a bracket sum whose
+`c₀`-pairing is `1`. -/
+theorem exists_bracket_sum_pairing_eq_one
+    {R L₀ G : Type*} [CommRing R] [LieRing L₀] [LieAlgebra R L₀] [LieRing G] [LieAlgebra R G]
+    {c₀ : twoCocycle R L₀ (TrivialLieModule R L₀ R)} {f : G →ₗ⁅R⁆ ofTwoCocycle c₀}
+    (hperf : derivedSeries R G 1 = ⊤) {cG : G} (hcG : f cG = centralElement c₀) :
+    ∃ (n : ℕ) (a : Fin n → R) (u v : Fin n → G),
+      cG = ∑ k : Fin n, a k • ⁅u k, v k⁆ ∧
+      ∑ k : Fin n, a k * TrivialLieModule.equiv R L₀ R
+        ((c₀ : twoCochain R L₀ _) (proj c₀ (f (u k)))
+          (proj c₀ (f (v k)))) = 1 := by
+  obtain ⟨n, a, g, hg⟩ := Submodule.mem_span_set'.mp
+    (TauCeti.LieAlgebra.mem_span_lie_of_derivedSeries_one_eq_top hperf cG)
+  choose u v huv using fun k : Fin n ↦ (g k).property
+  have hsum : cG = ∑ k : Fin n, a k • ⁅u k, v k⁆ := by
+    rw [← hg]; exact Finset.sum_congr rfl fun k _ ↦ by rw [huv k]
+  let χ : ofTwoCocycle c₀ →ₗ[R] R := (TrivialLieModule.equiv R L₀ R).toLinearMap ∘ₗ
+    LinearMap.snd R L₀ (TrivialLieModule R L₀ R) ∘ₗ
+    (ofProdLinearEquiv c₀).symm.toLinearMap
+  have hχ_lie (x y : ofTwoCocycle c₀) : χ ⁅x, y⁆ = TrivialLieModule.equiv R L₀ R
+      ((c₀ : twoCochain R L₀ _) (proj c₀ x) (proj c₀ y)) := by
+    obtain ⟨⟨px, zx⟩, rfl⟩ := (ofProd c₀).surjective x
+    obtain ⟨⟨py, zy⟩, rfl⟩ := (ofProd c₀).surjective y
+    simp [χ, bracket_ofTwoCocycle, trivial_lie_zero]
+  refine ⟨n, a, u, v, hsum, ?_⟩
+  have h2 : χ (f cG) = ∑ k : Fin n, a k * TrivialLieModule.equiv R L₀ R
+      ((c₀ : twoCochain R L₀ _) (proj c₀ (f (u k)))
+        (proj c₀ (f (v k)))) := by
+    simp only [hsum, map_sum, map_smul, smul_eq_mul, LieHom.map_lie, hχ_lie]
+  simpa [χ, hcG] using h2.symm
 
 section DerivationCentral
 

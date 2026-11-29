@@ -194,37 +194,6 @@ private theorem quotient_ker_liftQ_central
   rw [← sub_add_cancel x (r • cG), lie_add, lie_smul, hcG w, smul_zero, add_zero]
   exact LieSubmodule.lie_mem_lie (LieSubmodule.mem_top w) hr
 
-/-- Express a central lift `cG` of `centralElement c₀` in a perfect Lie algebra as a bracket sum
-whose `c₀`-pairing is `1`. -/
-private theorem exists_bracket_sum_pairing_eq_one
-    {K L₀ G : Type*} [Field K] [LieRing L₀] [LieAlgebra K L₀] [LieRing G] [LieAlgebra K G]
-    {c₀ : twoCocycle K L₀ (TrivialLieModule K L₀ K)} {f : G →ₗ⁅K⁆ ofTwoCocycle c₀}
-    (hperf : derivedSeries K G 1 = ⊤) {cG : G} (hcG : f cG = centralElement c₀) :
-    ∃ (n : ℕ) (a : Fin n → K) (u v : Fin n → G),
-      cG = ∑ k : Fin n, a k • ⁅u k, v k⁆ ∧
-      ∑ k : Fin n, a k * TrivialLieModule.equiv K L₀ K
-        ((c₀ : twoCochain K L₀ _) (proj c₀ (f (u k)))
-          (proj c₀ (f (v k)))) = 1 := by
-  obtain ⟨n, a, g, hg⟩ := Submodule.mem_span_set'.mp
-    (TauCeti.LieAlgebra.mem_span_lie_of_derivedSeries_one_eq_top hperf cG)
-  choose u v huv using fun k : Fin n ↦ (g k).property
-  have hsum : cG = ∑ k : Fin n, a k • ⁅u k, v k⁆ := by
-    rw [← hg]; exact Finset.sum_congr rfl fun k _ ↦ by rw [huv k]
-  let χ : ofTwoCocycle c₀ →ₗ[K] K := (TrivialLieModule.equiv K L₀ K).toLinearMap ∘ₗ
-    LinearMap.snd K L₀ (TrivialLieModule K L₀ K) ∘ₗ
-    (ofProdLinearEquiv c₀).symm.toLinearMap
-  have hχ_lie (x y : ofTwoCocycle c₀) : χ ⁅x, y⁆ = TrivialLieModule.equiv K L₀ K
-      ((c₀ : twoCochain K L₀ _) (proj c₀ x) (proj c₀ y)) := by
-    obtain ⟨⟨px, zx⟩, rfl⟩ := (ofProd c₀).surjective x
-    obtain ⟨⟨py, zy⟩, rfl⟩ := (ofProd c₀).surjective y
-    simp [χ, bracket_ofTwoCocycle, trivial_lie_zero]
-  refine ⟨n, a, u, v, hsum, ?_⟩
-  have h2 : χ (f cG) = ∑ k : Fin n, a k * TrivialLieModule.equiv K L₀ K
-      ((c₀ : twoCochain K L₀ _) (proj c₀ (f (u k)))
-        (proj c₀ (f (v k)))) := by
-    simp only [hsum, map_sum, map_smul, smul_eq_mul, LieHom.map_lie, hχ_lie]
-  simpa [χ, hcG] using h2.symm
-
 /-- **Kernel criterion for surjections onto `ofTwoCocycle c₀`**: if every scalar 2-cocycle on
 `L₀` is a multiple of `c₀` modulo coboundaries, any surjective homomorphism
 `f : G →ₗ⁅K⁆ ofTwoCocycle c₀` from a perfect Lie algebra `G` admitting a central lift `cG` of
