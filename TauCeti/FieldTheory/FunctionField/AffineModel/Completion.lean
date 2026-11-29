@@ -11,9 +11,9 @@ public import TauCeti.FieldTheory.FunctionField.Place.Completion.Adic
 /-!
 # Affine models and place completions
 
-For a place `P'` of an extension `F' / F`, the centre of `P'` on the local integral closure `𝒪'_P`
-(`TauCeti.Place.centerIntegralClosure`) generates the maximal ideal of the completed valuation
-ring `𝒪̂_{P'}` under `TauCeti.Place.completionIntegersIntegralClosureHom`.
+For a place `P'` of a finite separable extension `F' / F`, the centre of `P'` on the local
+integral closure `𝒪'_P` (`TauCeti.Place.centerIntegralClosure`) generates the maximal ideal of the
+completed valuation ring `𝒪̂_{P'}` under `TauCeti.Place.completionIntegersIntegralClosureHom`.
 
 ## Main results
 
@@ -24,6 +24,8 @@ ring `𝒪̂_{P'}` under `TauCeti.Place.completionIntegersIntegralClosureHom`.
 
 * H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., Section I.7 and Section III.1.
 * J.-P. Serre, *Local Fields*, Chapter II, Section 3.
+* `IsDedekindDomain.HeightOneSpectrum.map_asIdeal_adicCompletionIntegers` in
+  `TauCeti/RingTheory/DedekindDomain/AdicValuation/Completion.lean`.
 -/
 
 public section
@@ -42,7 +44,9 @@ variable (k F : Type*) {k' F' : Type*} [Field k] [Field k'] [Field F] [Field F']
   [Algebra k F] [Algebra k k'] [Algebra k' F'] [Algebra k F'] [Algebra F F']
   [IsScalarTower k k' F'] [IsScalarTower k F F']
 
-/-- **The centre of `P'` on `𝒪'_P` generates the completed maximal ideal `𝔪̂_{P'}`.** -/
+/-- **The centre of `P'` on `𝒪'_P` generates the completed maximal ideal `𝔪̂_{P'}`** for a finite
+separable extension `F' / F` (the place-theoretic counterpart of
+`IsDedekindDomain.HeightOneSpectrum.map_asIdeal_adicCompletionIntegers`). -/
 @[simp]
 theorem map_centerIntegralClosure_completionIntegers
     [FiniteDimensional F F'] [Algebra.IsSeparable F F'] (P' : Place k' F') :
