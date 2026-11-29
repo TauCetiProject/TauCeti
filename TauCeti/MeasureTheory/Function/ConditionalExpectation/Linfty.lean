@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Function.LpOrder
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.CondexpLp
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Conditional expectation on `L∞`
@@ -270,13 +271,6 @@ theorem integral_smul_condExpLinftyCLM_of_aestronglyMeasurable (g : Lp F ∞ μ)
   refine integral_congr_ae ?_
   filter_upwards [coeFn_condExpLinftyCLM 𝕜 (hm := hm) g] with x hx
   rw [hx]
-
-omit [CompleteSpace F] in
-/-- Integrating against the indicator of a measurable set is integrating over that set. -/
-private theorem integral_indicator_one_smul {f : α → F} {s : Set α} (hs : MeasurableSet s) :
-    ∫ x, s.indicator (fun _ ↦ (1 : ℝ)) x • f x ∂μ = ∫ x in s, f x ∂μ := by
-  simp_rw [← indicator_smul_apply_left, one_smul]
-  exact integral_indicator hs
 
 /-- The conditional expectation on `L∞` preserves integrals over `m`-measurable sets of finite
 measure. -/
