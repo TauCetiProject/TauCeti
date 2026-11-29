@@ -13,8 +13,8 @@ import TauCeti.Probability.Distributions.Bernoulli.Basic
 # Atomic renewal measure for two-point increments
 
 The increment law gives weight `q > 0` to `a` in a measurable additive monoid and weight
-`1 - q` to zero. The renewal measure is a sum of masses `1 / q` at `n • a`. An atom with
-a unique index has mass `1 / q`. For a positive real step, the mass at zero includes
+`1 - q` to zero. The renewal measure is a sum of masses `1 / q` at `n • a`. A measurable
+singleton with a unique index has mass `1 / q`. For a positive real step, the mass at zero includes
 the initial arrival and the cluster of zero-time arrivals.
 
 This is the measure form of the two-point renewal computation in Vincent Tassion,
@@ -89,17 +89,19 @@ theorem renewalMeasure_bernoulliMeasure (hq : 0 < (q : ℝ)) :
     Measure.map_sum hf.aemeasurable]
   simp only [Measure.map_dirac' hf, multiplesHom_apply]
 
-/-- With positive success probability `q`, the singleton `{n • a}` has renewal mass `1 / q`
-if `n` is the unique index of that multiple. This includes the origin when its index is unique. -/
+/-- With positive success probability `q`, a measurable singleton `{n • a}` has renewal mass
+`1 / q` if `n` is the unique index of that multiple. This includes the origin when it is
+measurable as a singleton and its index is unique. -/
 @[simp]
-theorem renewalMeasure_bernoulliMeasure_apply_singleton_nsmul [MeasurableSingletonClass α]
-    (hq : 0 < (q : ℝ)) (n : ℕ) (hn : ∀ m : ℕ, m • a = n • a → m = n) :
+theorem renewalMeasure_bernoulliMeasure_apply_singleton_nsmul
+    (hq : 0 < (q : ℝ)) (n : ℕ) (hs : MeasurableSet ({n • a} : Set α))
+    (hn : ∀ m : ℕ, m • a = n • a → m = n) :
     (bernoulliMeasure a 0 q).renewalMeasure {n • a} = (ENNReal.ofReal (q : ℝ))⁻¹ := by
   have hpre : multiplesHom α a ⁻¹' {n • a} = {n} := by
     refine Set.eq_singleton_iff_unique_mem.mpr ⟨by simp, ?_⟩
     simpa only [mem_preimage, mem_singleton_iff, multiplesHom_apply] using hn
   rw [renewalMeasure_bernoulliMeasure_eq_smul_map_count hq, smul_apply,
-    Measure.map_apply (measurable_of_countable _) (measurableSet_singleton _), hpre]
+    Measure.map_apply (measurable_of_countable _) hs, hpre]
   simp
 
 end AddMonoid
