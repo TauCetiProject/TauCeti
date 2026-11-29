@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.NumberTheory.PrimeCounting
-import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.NumberTheory.AbelSummation
 
 /-!
@@ -24,11 +23,11 @@ sums and products run over `(Nat.primesLE ⌊z⌋₊).filter (· ∈ P)`, and co
 play no role.
 
 The predicate records only the displayed inequality. Under it the sum of `g(p)` over the selected
-primes up to `z` is at most `κ log log z + O(1)`, with no sign condition on `g`, `κ` or `C`; and
-for a density that is nonnegative at the selected primes the finite Euler product
-`∏ (1 + g(p) p ^ (1 / log z))` over the same primes is `O((log z) ^ κ)`. The constants are
-explicit. No theorem on the distribution of primes
-is used: the bounds follow from the hypothesis by summation by parts.
+primes up to `z`, and the tilted sum of `g(p) p ^ (1 / log z)`, are at most `κ log log z + O(1)`,
+with no sign condition on `g`, `κ` or `C`; and when its factors are nonnegative the finite Euler
+product `∏ (1 + g(p) p ^ (1 / log z))` over the same primes is `O((log z) ^ κ)`. The constants are
+explicit. No theorem on the distribution of primes is used: the bounds follow from the hypothesis
+by summation by parts.
 
 ## Main definitions
 
@@ -40,6 +39,7 @@ is used: the bounds follow from the hypothesis by summation by parts.
 * `TauCeti.HasLogSieveDimension.mono_const`, `TauCeti.HasLogSieveDimension.mono_dim`,
   `TauCeti.HasLogSieveDimension.mono_density`: monotonicity in the constant, the dimension and
   the density.
+* `TauCeti.hasLogSieveDimension_congr`: the predicate depends only on the primes of `P`.
 * `TauCeti.HasLogSieveDimension.dim_nonneg`: for a density nonnegative at the primes of `P` the
   dimension is nonnegative.
 * `TauCeti.hasLogSieveDimension_empty_iff`: on the empty set the predicate holds exactly when
@@ -47,14 +47,15 @@ is used: the bounds follow from the hypothesis by summation by parts.
 * `TauCeti.HasLogSieveDimension.sum_le_mul_log_log_add`: for `z ≥ 2`, with no sign condition on
   `g`, `κ` or `C`, the sum of `g(p)` over the primes `p ≤ z` in `P` is at most
   `κ log log z + (κ - κ log log 2 + C / log 2)`.
-* `TauCeti.HasLogSieveDimension.sum_mul_rpow_le`: for `z ≥ 2` and a density nonnegative at the
-  primes of `P`, with no sign condition on `C`, the sum of `g(p) p ^ (1 / log z)` over the primes
-  `p ≤ z` in `P` is at most `κ log log z + A`, where
-  `A = κ - κ log log 2 + C / log 2 + 2 (κ + max C 0 / log 2)`.
-* `TauCeti.HasLogSieveDimension.prod_one_add_mul_rpow_le`: under the same hypotheses, the product
-  of `1 + g(p) p ^ (1 / log z)` over the primes `p ≤ z` in `P` is at most `exp A (log z) ^ κ`.
-* `TauCeti.HasLogSieveDimension.exists_prod_one_add_mul_rpow_le`: the same bound with an
-  unspecified constant `K > 0` in place of `exp A`.
+* `TauCeti.HasLogSieveDimension.sum_mul_rpow_le`: for `z ≥ 2`, with no sign condition on `g`, `κ`
+  or `C`, the sum of `g(p) p ^ (1 / log z)` over the primes `p ≤ z` in `P` is at most
+  `κ log log z + A`, where `A = κ - κ log log 2 + C / log 2 + 2 (|κ| + max C 0 / log 2)`.
+* `TauCeti.HasLogSieveDimension.prod_one_add_mul_rpow_le`: for `z ≥ 2`, if the factors
+  `1 + g(p) p ^ (1 / log z)` at the primes `p ≤ z` in `P` are nonnegative, their product is at most
+  `exp A (log z) ^ κ`.
+* `TauCeti.HasLogSieveDimension.exists_prod_one_add_mul_rpow_le`: if `g(p) ≥ -exp (-1)` at the
+  primes of `P`, the same bound for every `z ≥ 2` with an unspecified constant `K > 0` in place of
+  `exp A`.
 
 ## References
 
@@ -110,6 +111,15 @@ theorem HasLogSieveDimension.mono_density (h : HasLogSieveDimension P g κ C)
   obtain ⟨hp, hpP⟩ := mem_filter.1 hp
   exact mul_le_mul_of_nonneg_right (hle p hpP (Nat.mem_primesLE.1 hp).2)
     (Real.log_natCast_nonneg p)
+
+open Classical in
+/-- The logarithmic sieve dimension depends only on the primes of the set: two sets with the same
+primes have the same dimensions and constants. -/
+theorem hasLogSieveDimension_congr {Q : Set ℕ} (hPQ : ∀ p : ℕ, p.Prime → (p ∈ P ↔ p ∈ Q)) :
+    HasLogSieveDimension P g κ C ↔ HasLogSieveDimension Q g κ C := by
+  simp only [hasLogSieveDimension_def]
+  refine forall₂_congr fun z _ ↦ ?_
+  rw [filter_congr fun p hp ↦ hPQ p (Nat.mem_primesLE.1 hp).2]
 
 /-- For a density that is nonnegative at the selected primes, the dimension is nonnegative:
 otherwise the bound `κ log z + C` would be negative for large `z`. -/
@@ -171,90 +181,79 @@ theorem HasLogSieveDimension.sum_le_mul_log_log_add (h : HasLogSieveDimension P 
   exact sum_Icc_div_log_le_of_forall_sum_Icc_le hz fun t ht _ ↦ hsum t ht
 
 open Classical in
-/-- **The tilted density sum under a logarithmic sieve dimension.** If `g` is nonnegative at the
-selected primes and has logarithmic sieve dimension `κ` with constant `C` on `P`, then for every
-real `z ≥ 2`
+/-- **The tilted density sum under a logarithmic sieve dimension.** If `g` has logarithmic sieve
+dimension `κ` with constant `C` on `P`, then for every real `z ≥ 2`
 `∑_{p ∈ P prime, p ≤ z} g(p) p ^ (1 / log z) ≤ κ log log z + A`, where
-`A = κ - κ log log 2 + C / log 2 + 2 (κ + max C 0 / log 2)`. The exponent `log p / log z` lies in
-`[0, 1]`, where `p ^ (1 / log z) ≤ 1 + 2 log p / log z` by `Real.abs_rpow_sub_one_le`. -/
-theorem HasLogSieveDimension.sum_mul_rpow_le (h : HasLogSieveDimension P g κ C)
-    (hg : ∀ p ∈ P, p.Prime → 0 ≤ g p) (hz : 2 ≤ z) :
+`A = κ - κ log log 2 + C / log 2 + 2 (|κ| + max C 0 / log 2)`. No sign condition on `g`, `κ` or
+`C` is needed. -/
+theorem HasLogSieveDimension.sum_mul_rpow_le (h : HasLogSieveDimension P g κ C) (hz : 2 ≤ z) :
     ∑ p ∈ (Nat.primesLE ⌊z⌋₊).filter (· ∈ P), g p * (p : ℝ) ^ (1 / Real.log z) ≤
       κ * Real.log (Real.log z) +
         (κ - κ * Real.log (Real.log 2) + C / Real.log 2 +
-          2 * (κ + max C 0 / Real.log 2)) := by
-  have hl2 : 0 < Real.log 2 := Real.log_pos one_lt_two
-  have hlz : 0 < Real.log z := Real.log_pos (by linarith)
-  set T : Finset ℕ := (Nat.primesLE ⌊z⌋₊).filter (· ∈ P)
-  have hterm (p : ℕ) (hp : p ∈ T) : g p * (p : ℝ) ^ (1 / Real.log z) ≤
-      g p + 2 / Real.log z * (g p * Real.log p) := by
-    obtain ⟨hp, hpP⟩ := mem_filter.1 hp
-    obtain ⟨hpz, hpp⟩ := Nat.mem_primesLE.1 hp
-    have hp0 : (0 : ℝ) < p := Nat.cast_pos.2 hpp.pos
-    have hu0 : 0 ≤ Real.log p * (1 / Real.log z) :=
-      mul_nonneg (Real.log_natCast_nonneg p) (one_div_nonneg.2 hlz.le)
-    have hu1 : Real.log p * (1 / Real.log z) ≤ 1 := by
-      rw [mul_one_div]
-      exact (div_le_one hlz).2 (Real.log_le_log hp0 ((Nat.le_floor_iff (by linarith)).1 hpz))
-    have hpow := Real.abs_rpow_sub_one_le hp0 ((abs_of_nonneg hu0).trans_le hu1)
-    rw [abs_of_nonneg hu0] at hpow
-    calc g p * (p : ℝ) ^ (1 / Real.log z)
-        ≤ g p * (1 + 2 * (Real.log p * (1 / Real.log z))) :=
-          mul_le_mul_of_nonneg_left
-            (by linarith [le_abs_self ((p : ℝ) ^ (1 / Real.log z) - 1)]) (hg p hpP hpp)
-      _ = g p + 2 / Real.log z * (g p * Real.log p) := by ring
-  have h1 := sum_le_sum hterm
-  rw [sum_add_distrib, ← mul_sum] at h1
-  have h2 := h.sum_le_mul_log_log_add hz
-  have h3 : 2 / Real.log z * ∑ p ∈ T, g p * Real.log p ≤ 2 * (κ + max C 0 / Real.log 2) :=
-    calc 2 / Real.log z * ∑ p ∈ T, g p * Real.log p
-        ≤ 2 / Real.log z * (κ * Real.log z + C) :=
-          mul_le_mul_of_nonneg_left (h.sum_le hz) (div_nonneg zero_le_two hlz.le)
-      _ = 2 * (κ + C / Real.log z) := by
-          field_simp
-      _ ≤ 2 * (κ + max C 0 / Real.log 2) :=
-          mul_le_mul_of_nonneg_left (add_le_add_right
-            ((div_le_div_of_nonneg_right (le_max_left C 0) hlz.le).trans
-              (div_le_div_of_nonneg_left (le_max_right C 0) hl2
-                (Real.log_le_log two_pos hz))) _) zero_le_two
-  linarith
+          2 * (|κ| + max C 0 / Real.log 2)) := by
+  set c : ℕ → ℝ := fun k ↦ if k.Prime ∧ k ∈ P then g k * Real.log k else 0 with hc
+  have hsum (n : ℕ) (hn : 2 ≤ n) : ∑ k ∈ Icc 2 n, c k ≤ κ * Real.log n + C := by
+    have hn' := h.sum_le (z := n) (by exact_mod_cast hn)
+    rwa [Nat.floor_natCast, Nat.primesLE_eq_filter_Icc_two, filter_filter, sum_filter] at hn'
+  have hdiv : ∑ p ∈ (Nat.primesLE ⌊z⌋₊).filter (· ∈ P), g p * (p : ℝ) ^ (1 / Real.log z) =
+      ∑ k ∈ Icc 2 ⌊z⌋₊, c k * ((k : ℝ) ^ (1 / Real.log z) / Real.log k) := by
+    rw [Nat.primesLE_eq_filter_Icc_two, filter_filter, sum_filter]
+    refine sum_congr rfl fun k hk ↦ ?_
+    have hk1 : 1 < k := Nat.lt_of_lt_of_le one_lt_two (mem_Icc.1 hk).1
+    have hk0 : Real.log k ≠ 0 := (Real.log_pos (Nat.one_lt_cast.2 hk1)).ne'
+    simp only [hc]
+    split_ifs
+    · field_simp
+    · rw [zero_mul]
+  rw [hdiv]
+  exact sum_Icc_mul_rpow_div_log_le_of_forall_sum_Icc_le hz fun n hn _ ↦ hsum n hn
 
 open Classical in
-/-- **The tilted Euler product under a logarithmic sieve dimension.** If `g` is nonnegative at the
-selected primes and has logarithmic sieve dimension `κ` with constant `C` on `P`, then for every
-real `z ≥ 2`
+/-- **The tilted Euler product under a logarithmic sieve dimension.** If `g` has logarithmic sieve
+dimension `κ` with constant `C` on `P`, `z ≥ 2`, and every factor `1 + g(p) p ^ (1 / log z)` at the
+primes `p ≤ z` in `P` is nonnegative, then
 `∏_{p ∈ P prime, p ≤ z} (1 + g(p) p ^ (1 / log z)) ≤ exp A (log z) ^ κ`, where
-`A = κ - κ log log 2 + C / log 2 + 2 (κ + max C 0 / log 2)`. -/
+`A = κ - κ log log 2 + C / log 2 + 2 (|κ| + max C 0 / log 2)`. -/
 theorem HasLogSieveDimension.prod_one_add_mul_rpow_le (h : HasLogSieveDimension P g κ C)
-    (hg : ∀ p ∈ P, p.Prime → 0 ≤ g p) (hz : 2 ≤ z) :
+    (hz : 2 ≤ z)
+    (hfac : ∀ p ∈ (Nat.primesLE ⌊z⌋₊).filter (· ∈ P),
+      0 ≤ 1 + g p * (p : ℝ) ^ (1 / Real.log z)) :
     ∏ p ∈ (Nat.primesLE ⌊z⌋₊).filter (· ∈ P), (1 + g p * (p : ℝ) ^ (1 / Real.log z)) ≤
       Real.exp (κ - κ * Real.log (Real.log 2) + C / Real.log 2 +
-        2 * (κ + max C 0 / Real.log 2)) * Real.log z ^ κ := by
+        2 * (|κ| + max C 0 / Real.log 2)) * Real.log z ^ κ := by
   have hlz : 0 < Real.log z := Real.log_pos (by linarith)
-  set T : Finset ℕ := (Nat.primesLE ⌊z⌋₊).filter (· ∈ P)
-  have hprod := Real.prod_one_add_le_exp_sum T
-    (f := fun p ↦ if p ∈ T then g p * (p : ℝ) ^ (1 / Real.log z) else 0) fun p ↦ by
-      split_ifs with hp
-      · exact mul_nonneg (hg p (mem_filter.1 hp).2 (Nat.mem_primesLE.1 (mem_filter.1 hp).1).2)
-          (Real.rpow_nonneg p.cast_nonneg _)
-      · exact le_rfl
-  rw [prod_congr rfl fun p hp ↦ congrArg (1 + ·) (ite_eq_left hp),
-    sum_congr rfl fun p hp ↦ ite_eq_left hp] at hprod
+  have hprod : ∏ p ∈ (Nat.primesLE ⌊z⌋₊).filter (· ∈ P),
+      (1 + g p * (p : ℝ) ^ (1 / Real.log z)) ≤
+      Real.exp (∑ p ∈ (Nat.primesLE ⌊z⌋₊).filter (· ∈ P), g p * (p : ℝ) ^ (1 / Real.log z)) := by
+    rw [Real.exp_sum]
+    exact prod_le_prod₀ hfac fun p _ ↦ (add_comm _ _).trans_le (Real.add_one_le_exp _)
   have hpow : Real.log z ^ κ = Real.exp (κ * Real.log (Real.log z)) := by
     rw [Real.rpow_def_of_pos hlz, mul_comm]
-  refine hprod.trans ((Real.exp_le_exp.2 (h.sum_mul_rpow_le hg hz)).trans_eq ?_)
+  refine hprod.trans ((Real.exp_le_exp.2 (h.sum_mul_rpow_le hz)).trans_eq ?_)
   rw [Real.exp_add, hpow, mul_comm]
 
 open Classical in
-/-- **The tilted Euler product is `O((log z) ^ κ)`.** If `g` is nonnegative at the selected primes
-and has logarithmic sieve dimension `κ` on `P`, then there is a constant `K > 0` with
-`∏_{p ∈ P prime, p ≤ z} (1 + g(p) p ^ (1 / log z)) ≤ K (log z) ^ κ` for every real `z ≥ 2`. -/
+/-- **The tilted Euler product is `O((log z) ^ κ)`.** If `g` has logarithmic sieve dimension `κ`
+on `P` and `g(p) ≥ -exp (-1)` at the primes of `P`, then there is a constant `K > 0` with
+`∏_{p ∈ P prime, p ≤ z} (1 + g(p) p ^ (1 / log z)) ≤ K (log z) ^ κ` for every real `z ≥ 2`. The
+lower bound on `g` makes every factor nonnegative, since `p ^ (1 / log z) ≤ exp 1` for `p ≤ z`. -/
 theorem HasLogSieveDimension.exists_prod_one_add_mul_rpow_le (h : HasLogSieveDimension P g κ C)
-    (hg : ∀ p ∈ P, p.Prime → 0 ≤ g p) :
+    (hg : ∀ p ∈ P, p.Prime → -Real.exp (-1) ≤ g p) :
     ∃ K : ℝ, 0 < K ∧ ∀ z : ℝ, 2 ≤ z →
       ∏ p ∈ (Nat.primesLE ⌊z⌋₊).filter (· ∈ P), (1 + g p * (p : ℝ) ^ (1 / Real.log z)) ≤
-        K * Real.log z ^ κ :=
-  ⟨_, Real.exp_pos _, fun _ hz ↦ h.prod_one_add_mul_rpow_le hg hz⟩
+        K * Real.log z ^ κ := by
+  refine ⟨_, Real.exp_pos _, fun z hz ↦ h.prod_one_add_mul_rpow_le hz fun p hp ↦ ?_⟩
+  obtain ⟨hp, hpP⟩ := mem_filter.1 hp
+  obtain ⟨hpz, hpp⟩ := Nat.mem_primesLE.1 hp
+  have hlz : 0 < Real.log z := Real.log_pos (by linarith)
+  have hp0 : (0 : ℝ) < p := Nat.cast_pos.2 hpp.pos
+  have hpow0 : 0 ≤ (p : ℝ) ^ (1 / Real.log z) := Real.rpow_nonneg hp0.le _
+  have hpow : (p : ℝ) ^ (1 / Real.log z) ≤ Real.exp 1 := by
+    rw [Real.rpow_def_of_pos hp0, Real.exp_le_exp, mul_one_div]
+    exact (div_le_one hlz).2 (Real.log_le_log hp0 ((Nat.le_floor_iff (by linarith)).1 hpz))
+  have h1 : Real.exp (-1) * Real.exp 1 = 1 := by rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
+  nlinarith [mul_le_mul_of_nonneg_right (hg p hpP hpp) hpow0,
+    mul_le_mul_of_nonneg_left hpow (Real.exp_pos (-1)).le]
 
 /-! ### Examples -/
 

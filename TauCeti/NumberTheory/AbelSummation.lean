@@ -13,7 +13,9 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.InvLog
 import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Algebra.Order.BigOperators.Sum.ByParts
 import TauCeti.Analysis.SpecialFunctions.LogIntegral.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
 # Consequences of Abel summation for partial sums
@@ -83,6 +85,11 @@ at `k = 2`, where `log k > 0`.
   `∑_{2 ≤ k ≤ t} c k ≤ κ log t + C` for all real `2 ≤ t ≤ x`, then
   `∑_{2 ≤ k ≤ x} c k / log k ≤ κ log log x + (κ - κ log log 2 + C / log 2)`, with no sign
   condition on `c`, `κ` or `C`.
+* `TauCeti.sum_Icc_mul_rpow_div_log_le_of_forall_sum_Icc_le`: the one-sided form for the tilted
+  weight, for a real `z ≥ 2`: if `∑_{2 ≤ k ≤ n} c k ≤ κ log n + C` for all natural `2 ≤ n ≤ z`,
+  then `∑_{2 ≤ k ≤ z} c k k ^ (1 / log z) / log k ≤ κ log log z + A` with
+  `A = κ - κ log log 2 + C / log 2 + 2 (|κ| + max C 0 / log 2)`, with no sign condition on `c`,
+  `κ` or `C`.
 
 ## References
 
@@ -594,129 +601,273 @@ theorem exists_abs_sum_Icc_div_log_sub_log_log_sub_le {c : ℕ → ℝ} {C : ℝ
     ((measurable_from_nat (f := fun n ↦ ∑ k ∈ Finset.Icc 2 n, c k)).comp Nat.measurable_floor) h
   exact ⟨B, fun x hx ↦ by simpa only [← sum_Icc_div_log_eq] using hB x hx⟩
 
-/-- One step of the summation by parts for the weight `1 / log`: if `0 < L ≤ L'` and `U` is at
-most both `κ L + C` and `κ L' + C`, then
-`(1 / L - 1 / L') U ≤ κ (log L' - log L) + C (1 / L - 1 / L')`, written with the signs in which the
-step occurs. For `κ ≥ 0` it uses the first bound and `1 - L / L' ≤ log L' - log L`; for `κ < 0`
-the second bound and `log L' - log L ≤ L' / L - 1`. -/
-private theorem neg_one_div_sub_one_div_mul_le {κ C U L L' : ℝ} (hL : 0 < L) (hLL' : L ≤ L')
-    (hU : U ≤ κ * L + C) (hU' : U ≤ κ * L' + C) :
-    -((1 / L' - 1 / L) * U) ≤
-      κ * (Real.log L' - Real.log L) + C * (-(1 / L') - -(1 / L)) := by
-  have hL' : 0 < L' := hL.trans_le hLL'
-  have hd : 0 ≤ 1 / L - 1 / L' := sub_nonneg.2 (one_div_le_one_div_of_le hL hLL')
-  rcases le_or_gt 0 κ with hκ | hκ
-  · have h1 := mul_le_mul_of_nonneg_right hU hd
-    have h2 : (κ * L + C) * (1 / L - 1 / L') = κ * (1 - L / L') + C * (1 / L - 1 / L') := by
-      field_simp
-    have hconc : 1 - L / L' ≤ Real.log L' - Real.log L := by
-      have h3 := Real.one_sub_inv_le_log_of_pos (div_pos hL' hL)
-      rwa [inv_div, Real.log_div hL'.ne' hL.ne'] at h3
-    nlinarith [mul_le_mul_of_nonneg_left hconc hκ]
-  · have h1 := mul_le_mul_of_nonneg_right hU' hd
-    have h2 : (κ * L' + C) * (1 / L - 1 / L') = κ * (L' / L - 1) + C * (1 / L - 1 / L') := by
-      field_simp
-    have hconv : Real.log L' - Real.log L ≤ L' / L - 1 := by
-      have h3 := Real.log_le_sub_one_of_pos (div_pos hL' hL)
-      rwa [Real.log_div hL'.ne' hL.ne'] at h3
-    nlinarith [mul_le_mul_of_nonpos_left hconv hκ.le]
-
-/-- If `U ≤ κ log t + C` for every real `t` in `[n, n + 1)`, then `U ≤ κ log (n + 1) + C`, by
-continuity of the logarithm at `n + 1`. -/
-private theorem le_mul_log_succ_add {κ C U : ℝ} {n : ℕ}
-    (h : ∀ t : ℝ, (n : ℝ) ≤ t → t < n + 1 → U ≤ κ * Real.log t + C) :
-    U ≤ κ * Real.log ((n + 1 : ℕ) : ℝ) + C := by
-  have hcont : ContinuousAt (fun t : ℝ ↦ κ * Real.log t + C) ((n : ℝ) + 1) :=
-    (continuousAt_const.mul (Real.continuousAt_log (by positivity))).add continuousAt_const
-  rw [Nat.cast_add_one]
-  exact ge_of_tendsto (hcont.tendsto.mono_left nhdsWithin_le_nhds)
-    (Filter.mem_of_superset (Ico_mem_nhdsLT (lt_add_one (n : ℝ))) fun t ht ↦ h t ht.1 ht.2)
-
-/-- Summation by parts at an integer cutoff `N ≥ 2`: if the partial sum `U_n = ∑_{2 ≤ k ≤ n} c k`
-is at most both `κ log n + C` and `κ log (n + 1) + C` for `2 ≤ n < N`, then
-`∑_{2 ≤ k ≤ N} c k / log k` is at most
-`U_N / log N + κ (log log N - log log 2) + C (1 / log 2 - 1 / log N)`. -/
-private theorem sum_Icc_div_log_le_div_add {c : ℕ → ℝ} {κ C : ℝ} {N : ℕ} (hN : 2 ≤ N)
-    (hn : ∀ n : ℕ, 2 ≤ n → n < N → ∑ k ∈ Finset.Icc 2 n, c k ≤ κ * Real.log n + C)
-    (hn' : ∀ n : ℕ, 2 ≤ n → n < N →
-      ∑ k ∈ Finset.Icc 2 n, c k ≤ κ * Real.log ((n + 1 : ℕ) : ℝ) + C) :
-    ∑ k ∈ Finset.Icc 2 N, c k / Real.log k ≤
-      (∑ k ∈ Finset.Icc 2 N, c k) / Real.log N +
-        κ * (Real.log (Real.log N) - Real.log (Real.log 2)) +
-        C * (1 / Real.log 2 - 1 / Real.log N) := by
-  have hG (n : ℕ) : ∑ k ∈ Finset.range (n + 1), (if 2 ≤ k then c k else 0) =
-      ∑ k ∈ Finset.Icc 2 n, c k := by
-    rw [← Finset.sum_filter]
-    refine Finset.sum_congr ?_ fun _ _ ↦ rfl
-    ext k
-    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Icc]
-    omega
-  have h21 : ∑ k ∈ Finset.Icc 2 1, c k = 0 := by simp
-  have hterm (i : ℕ) (hi : i ∈ Finset.Ico 2 N) :
-      -((1 / Real.log ((i + 1 : ℕ) : ℝ) - 1 / Real.log i) * ∑ k ∈ Finset.Icc 2 i, c k) ≤
-        κ * (Real.log (Real.log ((i + 1 : ℕ) : ℝ)) - Real.log (Real.log i)) +
-          C * (-(1 / Real.log ((i + 1 : ℕ) : ℝ)) - -(1 / Real.log i)) := by
-    have hi1 : 1 < i := Nat.lt_of_lt_of_le one_lt_two (Finset.mem_Ico.1 hi).1
-    exact neg_one_div_sub_one_div_mul_le (Real.log_pos (Nat.one_lt_cast.2 hi1))
-      (Real.log_le_log (Nat.cast_pos.2 (zero_lt_one.trans hi1)) (Nat.cast_le.2 i.le_succ))
-      (hn i (Finset.mem_Ico.1 hi).1 (Finset.mem_Ico.1 hi).2)
-      (hn' i (Finset.mem_Ico.1 hi).1 (Finset.mem_Ico.1 hi).2)
-  have hsum := Finset.sum_le_sum hterm
-  rw [Finset.sum_neg_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum,
-    Finset.sum_Ico_sub (fun i : ℕ ↦ Real.log (Real.log i)) hN,
-    Finset.sum_Ico_sub (fun i : ℕ ↦ -(1 / Real.log i)) hN] at hsum
-  have hparts := Finset.sum_Ico_by_parts (fun i : ℕ ↦ 1 / Real.log i)
-    (fun k ↦ if 2 ≤ k then c k else 0) (Nat.lt_add_one_of_le hN)
-  simp only [smul_eq_mul, Nat.add_sub_cancel, hG] at hparts
-  have hL : ∑ k ∈ Finset.Icc 2 N, c k / Real.log k =
-      ∑ x ∈ Finset.Ico 2 (N + 1), 1 / Real.log x * if 2 ≤ x then c x else 0 := by
-    rw [← Finset.Ico_add_one_right_eq_Icc]
-    refine Finset.sum_congr rfl fun k hk ↦ ?_
-    rw [ite_eq_left (Finset.mem_Ico.1 hk).1, one_div_mul_eq_div]
-  rw [hL, hparts, h21, mul_zero, sub_zero, one_div_mul_eq_div]
-  simp only [Nat.cast_ofNat] at hsum
-  linarith
-
 /-- **A one-sided bound for partial sums weighted by `1 / log`.** If `x ≥ 2` and the partial sums
 `∑_{2 ≤ k ≤ t} c k` are at most `κ log t + C` for every real `2 ≤ t ≤ x`, then
 `∑_{2 ≤ k ≤ x} c k / log k ≤ κ log log x + (κ - κ log log 2 + C / log 2)`. No sign condition on
-`c`, `κ` or `C` and no lower bound on the partial sums is needed. The proof is the discrete
-summation by parts `Finset.sum_Ico_by_parts`; the hypothesis at real cutoffs bounds the partial
-sum up to `n` by both `κ log n + C` and `κ log (n + 1) + C`, of which each step uses the first for
-`κ ≥ 0` and the second for `κ < 0`. -/
+`c`, `κ` or `C` and no lower bound on the partial sums is needed. -/
 theorem sum_Icc_div_log_le_of_forall_sum_Icc_le {c : ℕ → ℝ} {κ C x : ℝ} (hx : 2 ≤ x)
     (h : ∀ t : ℝ, 2 ≤ t → t ≤ x → ∑ k ∈ Finset.Icc 2 ⌊t⌋₊, c k ≤ κ * Real.log t + C) :
     ∑ k ∈ Finset.Icc 2 ⌊x⌋₊, c k / Real.log k ≤
       κ * Real.log (Real.log x) + (κ - κ * Real.log (Real.log 2) + C / Real.log 2) := by
-  have hN : 2 ≤ ⌊x⌋₊ := Nat.le_floor (by exact_mod_cast hx)
-  have hNx : (⌊x⌋₊ : ℝ) ≤ x := Nat.floor_le (by linarith)
-  have hN1 : 1 < ⌊x⌋₊ := Nat.lt_of_lt_of_le one_lt_two hN
-  have hL : 0 < Real.log ⌊x⌋₊ := Real.log_pos (Nat.one_lt_cast.2 hN1)
-  have hLL' : Real.log ⌊x⌋₊ ≤ Real.log x :=
-    Real.log_le_log (Nat.cast_pos.2 (zero_lt_one.trans hN1)) hNx
-  have hn (n : ℕ) (h2 : 2 ≤ n) (hnN : n ≤ ⌊x⌋₊) :
-      ∑ k ∈ Finset.Icc 2 n, c k ≤ κ * Real.log n + C := by
-    simpa only [Nat.floor_natCast] using
-      h n (by exact_mod_cast h2) ((Nat.cast_le.2 hnN).trans hNx)
-  have hn' (n : ℕ) (h2 : 2 ≤ n) (hnN : n < ⌊x⌋₊) :
-      ∑ k ∈ Finset.Icc 2 n, c k ≤ κ * Real.log ((n + 1 : ℕ) : ℝ) + C :=
-    le_mul_log_succ_add fun t ht ht' ↦ by
-      have h2' : (2 : ℝ) ≤ n := by exact_mod_cast h2
-      have hN' : (n : ℝ) + 1 ≤ ⌊x⌋₊ := by exact_mod_cast hnN
-      have ht'' := h t (h2'.trans ht) ((ht'.le.trans hN').trans hNx)
-      rwa [(Nat.floor_eq_iff (by linarith)).2 ⟨ht, ht'⟩] at ht''
-  have key := sum_Icc_div_log_le_div_add hN (fun n h2 hnN ↦ hn n h2 hnN.le) hn'
-  have hstep := neg_one_div_sub_one_div_mul_le (κ := κ) (C := C) hL hLL' (hn _ hN le_rfl)
-    (h x hx le_rfl)
-  have hU : (∑ k ∈ Finset.Icc 2 ⌊x⌋₊, c k) / Real.log x ≤ κ + C / Real.log x := by
-    rw [div_le_iff₀ (hL.trans_le hLL'), add_mul, div_mul_cancel₀ _ (hL.trans_le hLL').ne']
-    exact h x hx le_rfl
-  have hid : (∑ k ∈ Finset.Icc 2 ⌊x⌋₊, c k) / Real.log ⌊x⌋₊ =
-      (∑ k ∈ Finset.Icc 2 ⌊x⌋₊, c k) / Real.log x +
-        -((1 / Real.log x - 1 / Real.log ⌊x⌋₊) * ∑ k ∈ Finset.Icc 2 ⌊x⌋₊, c k) := by ring
-  have hsplit : C * (1 / Real.log 2 - 1 / Real.log ⌊x⌋₊) +
-      C * (-(1 / Real.log x) - -(1 / Real.log ⌊x⌋₊)) = C / Real.log 2 - C / Real.log x := by
+  -- In the identity `sum_Icc_div_log_eq` the kernel `1 / (t log² t)` is nonnegative, so the
+  -- partial sums may be replaced by their upper bound, whose two integrals are explicit.
+  have hlogx : 0 < Real.log x := Real.log_pos (by linarith)
+  have hIcc : Icc (2 : ℝ) x ⊆ Ioi 1 := fun t ht ↦ one_lt_two.trans_le ht.1
+  have hk₁ : IntegrableOn (fun t : ℝ ↦ t⁻¹ / Real.log t) (Ioc 2 x) := by
+    simpa only [pow_one] using
+      ((Real.continuousOn_inv_div_log_pow 1).mono hIcc).integrableOn_Icc.mono_set
+        Ioc_subset_Icc_self
+  have hk₂ : IntegrableOn (fun t : ℝ ↦ t⁻¹ / Real.log t ^ 2) (Icc 2 x) :=
+    ((Real.continuousOn_inv_div_log_pow 2).mono hIcc).integrableOn_Icc
+  have hk₂' := hk₂.mono_set (Ioc_subset_Icc_self (a := (2 : ℝ)) (b := x))
+  have hS : IntegrableOn
+      (fun t : ℝ ↦ (∑ k ∈ Finset.Icc 2 ⌊t⌋₊, c k) * (t⁻¹ / Real.log t ^ 2)) (Ioc 2 x) := by
+    simpa only [mul_comm] using
+      (integrableOn_mul_sum_Icc c zero_le_two hk₂).mono_set Ioc_subset_Icc_self
+  have hI₁ : ∫ t in Ioc 2 x, t⁻¹ / Real.log t =
+      Real.log (Real.log x) - Real.log (Real.log 2) := by
+    rw [← intervalIntegral.integral_of_le hx, integral_inv_div_log one_lt_two (by linarith)]
+  have hI₂ : ∫ t in Ioc 2 x, t⁻¹ / Real.log t ^ 2 = (Real.log 2)⁻¹ - (Real.log x)⁻¹ := by
+    have h2 := integral_inv_div_log_sq_Ioi one_lt_two
+    rw [← Ioc_union_Ioi_eq_Ioi hx, setIntegral_union Ioc_disjoint_Ioi_same measurableSet_Ioi
+      hk₂' (integrableOn_inv_div_log_sq_Ioi (by linarith)),
+      integral_inv_div_log_sq_Ioi (by linarith)] at h2
+    linarith
+  have hmono : ∫ t in Ioc 2 x, (∑ k ∈ Finset.Icc 2 ⌊t⌋₊, c k) * (t⁻¹ / Real.log t ^ 2) ≤
+      ∫ t in Ioc 2 x, (κ * (t⁻¹ / Real.log t) + C * (t⁻¹ / Real.log t ^ 2)) := by
+    refine setIntegral_mono_on hS ((hk₁.const_mul κ).add (hk₂'.const_mul C)) measurableSet_Ioc
+      fun t ht ↦ ?_
+    have ht0 : 0 < t := by linarith [ht.1]
+    have hlt : 0 < Real.log t := Real.log_pos (by linarith [ht.1])
+    calc (∑ k ∈ Finset.Icc 2 ⌊t⌋₊, c k) * (t⁻¹ / Real.log t ^ 2)
+        ≤ (κ * Real.log t + C) * (t⁻¹ / Real.log t ^ 2) :=
+          mul_le_mul_of_nonneg_right (h t ht.1.le ht.2) (by positivity)
+      _ = κ * (t⁻¹ / Real.log t) + C * (t⁻¹ / Real.log t ^ 2) := by
+          field_simp
+  have hend : (∑ k ∈ Finset.Icc 2 ⌊x⌋₊, c k) / Real.log x ≤ κ + C * (Real.log x)⁻¹ :=
+    calc (∑ k ∈ Finset.Icc 2 ⌊x⌋₊, c k) / Real.log x
+        ≤ (κ * Real.log x + C) / Real.log x :=
+          div_le_div_of_nonneg_right (h x hx le_rfl) hlogx.le
+      _ = κ + C * (Real.log x)⁻¹ := by
+          field_simp
+  rw [integral_add (hk₁.const_mul κ) (hk₂'.const_mul C), integral_const_mul,
+    integral_const_mul, hI₁, hI₂] at hmono
+  rw [sum_Icc_div_log_eq, div_eq_mul_inv C]
+  linarith
+
+/-! ### The tilted weight `t ^ (1 / log z) / log t` -/
+
+/-- The weight `t ^ (1 / log z) / log t` is antitone on `(1, z]`. -/
+private theorem rpow_inv_log_div_log_le {s t z : ℝ} (hs : 1 < s) (hst : s ≤ t) (htz : t ≤ z) :
+    t ^ (1 / Real.log z) / Real.log t ≤ s ^ (1 / Real.log z) / Real.log s := by
+  have ha : 0 < Real.log s := Real.log_pos hs
+  have hab : Real.log s ≤ Real.log t := Real.log_le_log (by linarith) hst
+  have hb : 0 < Real.log t := ha.trans_le hab
+  have hbL : Real.log t ≤ Real.log z := Real.log_le_log (by linarith) htz
+  -- With `r = log s / log t ≤ 1`: `exp ((log t - log s) / log z) ≤ exp (1 - r) ≤ 1 / r`.
+  have h1 : Real.exp (Real.log t * (1 / Real.log z)) =
+      Real.exp (Real.log s * (1 / Real.log z)) *
+        Real.exp ((Real.log t - Real.log s) / Real.log z) := by
+    rw [← Real.exp_add]
+    congr 1
     ring
+  have h2 : (Real.log t - Real.log s) / Real.log z ≤ 1 - Real.log s / Real.log t := by
+    rw [one_sub_div hb.ne']
+    exact div_le_div_of_nonneg_left (sub_nonneg.2 hab) hb hbL
+  have h3 : Real.exp (1 - Real.log s / Real.log t) * (Real.log s / Real.log t) ≤ 1 :=
+    calc Real.exp (1 - Real.log s / Real.log t) * (Real.log s / Real.log t)
+        ≤ Real.exp (1 - Real.log s / Real.log t) * Real.exp (Real.log s / Real.log t - 1) :=
+          mul_le_mul_of_nonneg_left
+            (by linarith [Real.add_one_le_exp (Real.log s / Real.log t - 1)]) (Real.exp_pos _).le
+      _ = 1 := by rw [← Real.exp_add, sub_add_sub_cancel, sub_self, Real.exp_zero]
+  rw [div_le_div_iff₀ hb ha, Real.rpow_def_of_pos (by linarith), Real.rpow_def_of_pos (by linarith),
+    h1, mul_assoc]
+  refine mul_le_mul_of_nonneg_left ?_ (Real.exp_pos _).le
+  calc Real.exp ((Real.log t - Real.log s) / Real.log z) * Real.log s
+      ≤ Real.exp (1 - Real.log s / Real.log t) * Real.log s :=
+        mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 h2) ha.le
+    _ = Real.exp (1 - Real.log s / Real.log t) * (Real.log s / Real.log t) * Real.log t := by
+        field_simp
+    _ ≤ Real.log t := mul_le_of_le_one_left hb.le h3
+
+/-- For `1 < t ≤ z`, the tilted weight exceeds `1 / log t` by at most `2 / log z`. -/
+private theorem rpow_inv_log_div_log_sub_mem {t z : ℝ} (ht : 1 < t) (htz : t ≤ z) :
+    0 ≤ t ^ (1 / Real.log z) / Real.log t - 1 / Real.log t ∧
+      t ^ (1 / Real.log z) / Real.log t - 1 / Real.log t ≤ 2 / Real.log z := by
+  have ht0 : 0 < t := by linarith
+  have hlt : 0 < Real.log t := Real.log_pos ht
+  have hlz : 0 < Real.log z := hlt.trans_le (Real.log_le_log ht0 htz)
+  have hu0 : 0 ≤ Real.log t * (1 / Real.log z) := mul_nonneg hlt.le (one_div_nonneg.2 hlz.le)
+  have hu1 : Real.log t * (1 / Real.log z) ≤ 1 := by
+    rw [mul_one_div]
+    exact (div_le_one hlz).2 (Real.log_le_log ht0 htz)
+  have hpow := Real.abs_rpow_sub_one_le ht0 ((abs_of_nonneg hu0).trans_le hu1)
+  rw [abs_of_nonneg hu0] at hpow
+  have h1 : 1 ≤ t ^ (1 / Real.log z) := Real.one_le_rpow ht.le (one_div_nonneg.2 hlz.le)
+  rw [← sub_div]
+  refine ⟨div_nonneg (sub_nonneg.2 h1) hlt.le, (div_le_iff₀ hlt).2 ?_⟩
+  calc t ^ (1 / Real.log z) - 1 ≤ 2 * (Real.log t * (1 / Real.log z)) :=
+        (le_abs_self _).trans hpow
+    _ = 2 / Real.log z * Real.log t := by ring
+
+/-- The sequence with partial sums `a log n + b` from `2`: its value at `2` is `a log 2 + b` and
+its value at `k ≥ 3` is `a (log k - log (k - 1))`. -/
+private noncomputable def logModel (a b : ℝ) (k : ℕ) : ℝ :=
+  if k = 2 then a * Real.log 2 + b else a * (Real.log k - Real.log ((k - 1 : ℕ) : ℝ))
+
+private theorem sum_Icc_logModel (a b : ℝ) {n : ℕ} (hn : 2 ≤ n) :
+    ∑ k ∈ Finset.Icc 2 n, logModel a b k = a * Real.log n + b := by
+  induction n, hn using Nat.le_induction with
+  | base => simp [logModel]
+  | succ n hn ih =>
+    rw [Finset.sum_Icc_succ_top (by omega), ih, logModel, ite_eq_right (by omega),
+      Nat.add_sub_cancel]
+    ring
+
+/-- The model with parameters `max a 0` and `max b 0` is nonnegative and dominates the model with
+parameters `a` and `b`. -/
+private theorem logModel_le_logModel_max (a b : ℝ) (k : ℕ) :
+    0 ≤ logModel (max a 0) (max b 0) k ∧ logModel a b k ≤ logModel (max a 0) (max b 0) k := by
+  have hl2 : 0 ≤ Real.log 2 := Real.log_nonneg one_le_two
+  have hΔ : 0 ≤ Real.log k - Real.log ((k - 1 : ℕ) : ℝ) := by
+    rcases Nat.eq_zero_or_pos (k - 1) with h0 | h0
+    · rw [h0, Nat.cast_zero, Real.log_zero, sub_zero]
+      exact Real.log_natCast_nonneg k
+    · exact sub_nonneg.2 (Real.log_le_log (by exact_mod_cast h0)
+        (by exact_mod_cast Nat.sub_le k 1))
+  rw [logModel, logModel]
+  split_ifs
+  · exact ⟨add_nonneg (mul_nonneg (le_max_right a 0) hl2) (le_max_right b 0),
+      add_le_add (mul_le_mul_of_nonneg_right (le_max_left a 0) hl2) (le_max_left b 0)⟩
+  · exact ⟨mul_nonneg (le_max_right a 0) hΔ, mul_le_mul_of_nonneg_right (le_max_left a 0) hΔ⟩
+
+/-- The model weighted by `1 / log`: for `κ ≥ 0` its partial sums at real cutoffs are at most
+`κ log t + C`, and for `κ < 0` they exceed this by at most `-κ log (3 / 2)`. -/
+private theorem sum_Icc_logModel_div_log_le {κ C z : ℝ} (hz : 2 ≤ z) :
+    ∑ k ∈ Finset.Icc 2 ⌊z⌋₊, logModel κ C k / Real.log k ≤
+      κ * Real.log (Real.log z) + (κ - κ * Real.log (Real.log 2) +
+        (C + max (-κ) 0 * Real.log (3 / 2)) / Real.log 2) := by
+  refine sum_Icc_div_log_le_of_forall_sum_Icc_le hz fun t ht _ ↦ ?_
+  have hn : 2 ≤ ⌊t⌋₊ := Nat.le_floor (by exact_mod_cast ht)
+  have hn0 : (0 : ℝ) < ⌊t⌋₊ := by exact_mod_cast (by omega : 0 < ⌊t⌋₊)
+  have hnt : (⌊t⌋₊ : ℝ) ≤ t := Nat.floor_le (by linarith)
+  have hδ0 : 0 ≤ Real.log t - Real.log ⌊t⌋₊ := sub_nonneg.2 (Real.log_le_log hn0 hnt)
+  have hδ : Real.log t - Real.log ⌊t⌋₊ ≤ Real.log (3 / 2) := by
+    rw [← Real.log_div (by linarith) hn0.ne']
+    refine Real.log_le_log (div_pos (by linarith) hn0) ((div_le_iff₀ hn0).2 ?_)
+    have h2 : (2 : ℝ) ≤ ⌊t⌋₊ := by exact_mod_cast hn
+    linarith [Nat.lt_floor_add_one t]
+  rw [sum_Icc_logModel κ C hn]
+  nlinarith [mul_le_mul_of_nonneg_right (le_max_left (-κ) 0) hδ0,
+    mul_le_mul_of_nonneg_left hδ (le_max_right (-κ) 0)]
+
+/-- The model weighted by the excess of the tilted weight over `1 / log`. -/
+private theorem sum_Icc_logModel_mul_sub_le (κ C z : ℝ) :
+    ∑ k ∈ Finset.Icc 2 ⌊z⌋₊, logModel κ C k *
+        ((k : ℝ) ^ (1 / Real.log z) / Real.log k - 1 / Real.log k) ≤
+      2 * (max κ 0 + max C 0 / Real.log 2) := by
+  have hl2 : 0 < Real.log 2 := Real.log_pos one_lt_two
+  rcases lt_or_ge z 2 with hz | hz
+  · rw [Finset.Icc_eq_empty (not_le.2 ((Nat.floor_lt' two_ne_zero).2 (by exact_mod_cast hz))),
+      Finset.sum_empty]
+    exact mul_nonneg zero_le_two
+      (add_nonneg (le_max_right κ 0) (div_nonneg (le_max_right C 0) hl2.le))
+  have hlz : 0 < Real.log z := Real.log_pos (by linarith)
+  have hNz : (⌊z⌋₊ : ℝ) ≤ z := Nat.floor_le (by linarith)
+  have hN2 : 2 ≤ ⌊z⌋₊ := Nat.le_floor (by exact_mod_cast hz)
+  have hterm (k : ℕ) (hk : k ∈ Finset.Icc 2 ⌊z⌋₊) :
+      logModel κ C k * ((k : ℝ) ^ (1 / Real.log z) / Real.log k - 1 / Real.log k) ≤
+        logModel (max κ 0) (max C 0) k * (2 / Real.log z) := by
+    obtain ⟨hk2, hkN⟩ := Finset.mem_Icc.1 hk
+    obtain ⟨hv0, hv⟩ := rpow_inv_log_div_log_sub_mem (t := k) (z := z)
+      (by exact_mod_cast (by omega : 1 < k)) ((Nat.cast_le.2 hkN).trans hNz)
+    obtain ⟨he0, hle⟩ := logModel_le_logModel_max κ C k
+    exact (mul_le_mul_of_nonneg_right hle hv0).trans (mul_le_mul_of_nonneg_left hv he0)
+  refine (Finset.sum_le_sum hterm).trans ?_
+  rw [← Finset.sum_mul, sum_Icc_logModel _ _ hN2]
+  have hlogN : Real.log ⌊z⌋₊ ≤ Real.log z :=
+    Real.log_le_log (by exact_mod_cast (by omega : 0 < ⌊z⌋₊)) hNz
+  have h1 : max κ 0 * Real.log ⌊z⌋₊ * (2 / Real.log z) ≤ 2 * max κ 0 := by
+    have h := mul_le_mul_of_nonneg_left hlogN (le_max_right κ 0)
+    calc max κ 0 * Real.log ⌊z⌋₊ * (2 / Real.log z)
+        ≤ max κ 0 * Real.log z * (2 / Real.log z) :=
+          mul_le_mul_of_nonneg_right h (div_nonneg zero_le_two hlz.le)
+      _ = 2 * max κ 0 := by
+          field_simp
+  have h2 : max C 0 * (2 / Real.log z) ≤ 2 * (max C 0 / Real.log 2) := by
+    rw [mul_div_assoc', mul_div_assoc', mul_comm]
+    exact div_le_div_of_nonneg_left (mul_nonneg zero_le_two (le_max_right C 0)) hl2
+      (Real.log_le_log two_pos hz)
+  linarith
+
+/-- **Abel's inequality for the tilted weight.** If the partial sums of `c` from `2` are at most
+those of `d` up to `N ≤ z`, then the same holds after weighting both by
+`k ^ (1 / log z) / log k`, which is nonnegative and antitone on `[2, z]`. -/
+private theorem sum_Icc_mul_rpow_div_log_le_sum_Icc_mul {c d : ℕ → ℝ} {z : ℝ} {N : ℕ}
+    (hN : (N : ℝ) ≤ z)
+    (h : ∀ n : ℕ, 2 ≤ n → n ≤ N → ∑ k ∈ Finset.Icc 2 n, c k ≤ ∑ k ∈ Finset.Icc 2 n, d k) :
+    ∑ k ∈ Finset.Icc 2 N, c k * ((k : ℝ) ^ (1 / Real.log z) / Real.log k) ≤
+      ∑ k ∈ Finset.Icc 2 N, d k * ((k : ℝ) ^ (1 / Real.log z) / Real.log k) := by
+  have hshift (a : ℕ → ℝ) (m : ℕ) :
+      ∑ k ∈ Finset.Icc 2 (m + 1), a k = ∑ i ∈ Finset.range m, a (2 + i) := by
+    rw [← Finset.Ico_add_one_right_eq_Icc, Finset.sum_Ico_eq_sum_range]
+    rfl
+  rcases Nat.lt_or_ge N 2 with hN2 | hN2
+  · rw [Finset.Icc_eq_empty (by omega), Finset.sum_empty, Finset.sum_empty]
+  obtain ⟨m, rfl⟩ : ∃ m, N = m + 1 := ⟨N - 1, by omega⟩
+  have key := sum_range_smul_le_sum_range_smul (N := m) (f := fun i ↦ c (2 + i))
+    (g := fun i ↦ d (2 + i))
+    (w := fun i ↦ ((2 + i : ℕ) : ℝ) ^ (1 / Real.log z) / Real.log ((2 + i : ℕ) : ℝ))
+    (fun k hk ↦ by
+      rcases Nat.eq_zero_or_pos k with rfl | hk0
+      · simp
+      · simpa only [hshift] using h (k + 1) (by omega) (by omega))
+    (fun i hi ↦ by
+      have h2 : (1 : ℝ) < ((2 + i : ℕ) : ℝ) := by exact_mod_cast (by omega : 1 < 2 + i)
+      have h3 : ((2 + (i + 1) : ℕ) : ℝ) ≤ z :=
+        le_trans (by exact_mod_cast (by omega : 2 + (i + 1) ≤ m + 1)) hN
+      exact rpow_inv_log_div_log_le h2 (by exact_mod_cast (by omega : 2 + i ≤ 2 + (i + 1))) h3)
+    (div_nonneg (Real.rpow_nonneg (Nat.cast_nonneg _) _) (Real.log_natCast_nonneg _))
+  rw [hshift, hshift]
+  simpa only [smul_eq_mul, mul_comm] using key
+
+/-- **A one-sided bound for partial sums with the tilted weight.** If `z ≥ 2` and the partial
+sums `∑_{2 ≤ k ≤ n} c k` are at most `κ log n + C` for every natural number `2 ≤ n ≤ z`, then
+`∑_{2 ≤ k ≤ z} c k k ^ (1 / log z) / log k ≤ κ log log z + A`, where
+`A = κ - κ log log 2 + C / log 2 + 2 (|κ| + max C 0 / log 2)`. No sign condition on `c`, `κ` or
+`C` and no lower bound on the partial sums is needed. -/
+theorem sum_Icc_mul_rpow_div_log_le_of_forall_sum_Icc_le {c : ℕ → ℝ} {κ C z : ℝ} (hz : 2 ≤ z)
+    (h : ∀ n : ℕ, 2 ≤ n → (n : ℝ) ≤ z → ∑ k ∈ Finset.Icc 2 n, c k ≤ κ * Real.log n + C) :
+    ∑ k ∈ Finset.Icc 2 ⌊z⌋₊, c k * ((k : ℝ) ^ (1 / Real.log z) / Real.log k) ≤
+      κ * Real.log (Real.log z) +
+        (κ - κ * Real.log (Real.log 2) + C / Real.log 2 +
+          2 * (|κ| + max C 0 / Real.log 2)) := by
+  -- Compare `c` with the model sequence of partial sums `κ log n + C` by Abel's inequality, and
+  -- split the weight of the model as `1 / log k` plus a part in `[0, 2 / log z]`.
+  have hl2 : 0 < Real.log 2 := Real.log_pos one_lt_two
+  have hNz : (⌊z⌋₊ : ℝ) ≤ z := Nat.floor_le (by linarith)
+  have hcmp := sum_Icc_mul_rpow_div_log_le_sum_Icc_mul (c := c) (d := logModel κ C) hNz
+    fun n hn hnN ↦ (h n hn ((Nat.cast_le.2 hnN).trans hNz)).trans_eq
+      (sum_Icc_logModel κ C hn).symm
+  have hsplit : ∑ k ∈ Finset.Icc 2 ⌊z⌋₊,
+      logModel κ C k * ((k : ℝ) ^ (1 / Real.log z) / Real.log k) =
+      ∑ k ∈ Finset.Icc 2 ⌊z⌋₊, logModel κ C k / Real.log k +
+        ∑ k ∈ Finset.Icc 2 ⌊z⌋₊, logModel κ C k *
+          ((k : ℝ) ^ (1 / Real.log z) / Real.log k - 1 / Real.log k) := by
+    rw [← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun k _ ↦ by ring
+  have h32 : Real.log (3 / 2) ≤ Real.log 2 := Real.log_le_log (by norm_num) (by norm_num)
+  have hr : max (-κ) 0 * Real.log (3 / 2) / Real.log 2 ≤ max (-κ) 0 := by
+    rw [div_le_iff₀ hl2]
+    exact mul_le_mul_of_nonneg_left h32 (le_max_right _ _)
+  have hκ : max (-κ) 0 + 2 * max κ 0 ≤ 2 * |κ| := by
+    rcases le_total 0 κ with hκ0 | hκ0
+    · rw [max_eq_right (neg_nonpos.2 hκ0), max_eq_left hκ0, abs_of_nonneg hκ0, zero_add]
+    · rw [max_eq_left (neg_nonneg.2 hκ0), max_eq_right hκ0, abs_of_nonpos hκ0]
+      linarith
+  have h1 := sum_Icc_logModel_div_log_le (κ := κ) (C := C) hz
+  have h2 := sum_Icc_logModel_mul_sub_le κ C z
+  rw [add_div] at h1
   linarith
 
 end TauCeti
