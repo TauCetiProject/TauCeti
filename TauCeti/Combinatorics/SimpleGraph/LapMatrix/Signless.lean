@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
-public import Mathlib.Combinatorics.SimpleGraph.IncMatrix
+public import TauCeti.Combinatorics.SimpleGraph.IncMatrix
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
 
 /-!
@@ -14,18 +14,17 @@ public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
 
 The signless Laplacian of a finite simple graph is `Q = D + A`, the sum of the degree matrix and
 the adjacency matrix. Its entries are `Q_{ii} = d(i)` and `Q_{ij} = A_{ij}` for `i ≠ j`, and its
-quadratic form is `uᵀ Q u = ∑_{xy ∈ E} (u_x + u_y)²`. Hence `Q` is positive semidefinite, and
-`Q u = 0` exactly when `u_x + u_y = 0` along every edge.
+quadratic form is `uᵀ Q u = ∑_{xy ∈ E} (u_x + u_y)²` over each semiring. Hence, over a linearly
+ordered ring with trivial star, `Q` is positive semidefinite, and over a linearly and strictly
+ordered ring, `Q u = 0` exactly when `u_x + u_y = 0` along every edge.
 
-With the unsigned incidence matrix `U` (the columns of Mathlib's `incMatrix` at the edges),
-`Q = U Uᵀ`. For a proper `2`-colouring with sign matrix `S = diag(±1)`, `S L S = Q`, where `L` is
-the Laplacian.
+With the unsigned incidence matrix `U` (`SimpleGraph.unsignedIncMatrix`, the columns of
+Mathlib's `incMatrix` at the edges), `Q = U Uᵀ` over each non-associative semiring. For a proper
+`2`-colouring with sign matrix `S = diag(±1)`, `S L S = Q`, where `L` is the Laplacian.
 
 ## Main definitions
 
 * `SimpleGraph.signlessLapMatrix`: the signless Laplacian `Q = D + A`.
-* `SimpleGraph.unsignedIncMatrix`: the vertex-edge incidence matrix with columns indexed by the
-  edges.
 
 ## Main results
 
@@ -35,9 +34,10 @@ the Laplacian.
   symmetric.
 * `SimpleGraph.signlessLapMatrix_mulVec_one`: `Q 𝟙 = 2 d`.
 * `SimpleGraph.dotProduct_mulVec_signlessLapMatrix_self`: `uᵀ Q u = ∑_{xy ∈ E} (u_x + u_y)²`.
-* `SimpleGraph.posSemidef_signlessLapMatrix`: `Q` is positive semidefinite.
-* `SimpleGraph.signlessLapMatrix_mulVec_eq_zero_iff`: `Q u = 0` if and only if
-  `u_x + u_y = 0` for every edge `xy`.
+* `SimpleGraph.posSemidef_signlessLapMatrix`: `Q` is positive semidefinite over a linearly
+  ordered ring with trivial star.
+* `SimpleGraph.signlessLapMatrix_mulVec_eq_zero_iff`: over a linearly and strictly ordered ring,
+  `Q u = 0` if and only if `u_x + u_y = 0` for every edge `xy`.
 * `SimpleGraph.unsignedIncMatrix_mul_transpose`: `U Uᵀ = Q`.
 * `SimpleGraph.signDiagonal_mul_lapMatrix_mul_signDiagonal`: `S L S = Q` for the sign matrix `S`
   of a proper `2`-colouring.
@@ -114,19 +114,12 @@ theorem dotProduct_mulVec_signlessLapMatrix_self {R : Type*} [Semiring R] (u : V
   refine sum_congr rfl fun e _ ↦ ?_
   induction e using Sym2.ind with | _ x y => simp only [Sym2.lift_mk]; noncomm_ring
 
-omit [Fintype V] [DecidableEq V] in
-/-- Each term `(u_x + u_y)²` of the quadratic form of the signless Laplacian is nonnegative. -/
-private theorem lift_add_sq_nonneg {R : Type*} [Ring R] [LinearOrder R]
-    [IsOrderedRing R] (u : V → R) (e : Sym2 V) :
-    0 ≤ Sym2.lift ⟨fun x y ↦ (u x + u y) ^ 2, fun _ _ ↦ by dsimp only; rw [add_comm]⟩ e := by
-  induction e using Sym2.ind with | _ x y => exact sq_nonneg _
-
 /-- The signless Laplacian is positive semidefinite. -/
 theorem posSemidef_signlessLapMatrix (R : Type*) [Ring R] [LinearOrder R] [IsOrderedRing R]
     [StarRing R] [TrivialStar R] : (G.signlessLapMatrix R).PosSemidef := by
   refine .of_dotProduct_mulVec_nonneg (G.isHermitian_signlessLapMatrix R) fun u ↦ ?_
   rw [star_trivial, dotProduct_mulVec_signlessLapMatrix_self]
-  exact sum_nonneg fun e _ ↦ lift_add_sq_nonneg u e
+  exact sum_nonneg fun e _ ↦ Sym2.ind (fun x y ↦ sq_nonneg (u x + u y)) e
 
 /-- `Q u = 0` exactly when `u_x + u_y = 0` along every edge `xy`. -/
 theorem signlessLapMatrix_mulVec_eq_zero_iff {R : Type*} [Ring R] [LinearOrder R]
@@ -135,25 +128,12 @@ theorem signlessLapMatrix_mulVec_eq_zero_iff {R : Type*} [Ring R] [LinearOrder R
   refine ⟨fun h x y hxy ↦ ?_, fun h ↦ ?_⟩
   · have h0 := congrArg (u ⬝ᵥ ·) h
     simp only [dotProduct_zero, dotProduct_mulVec_signlessLapMatrix_self] at h0
-    have := (sum_eq_zero_iff_of_nonneg fun e _ ↦ lift_add_sq_nonneg u e).1 h0 s(x, y)
-      (mem_edgeFinset.2 hxy)
+    have := (sum_eq_zero_iff_of_nonneg fun e _ ↦ Sym2.ind (fun x y ↦ sq_nonneg (u x + u y)) e).1
+      h0 s(x, y) (mem_edgeFinset.2 hxy)
     simpa using this
   · ext i
     rw [signlessLapMatrix_mulVec_apply, Pi.zero_apply]
     exact sum_eq_zero fun j hj ↦ h ((mem_neighborFinset _ _ _).1 hj)
-
-omit [Fintype V] in
-/-- The unsigned incidence matrix of `G`: Mathlib's vertex-edge incidence matrix `incMatrix`
-with its columns restricted to the edges of `G`. -/
-def unsignedIncMatrix (R : Type*) [Zero R] [One R] : Matrix V G.edgeSet R :=
-  fun x e ↦ G.incMatrix R x e
-
-omit [Fintype V] in
-/-- The entries of the unsigned incidence matrix are those of `incMatrix`. -/
-@[simp]
-theorem unsignedIncMatrix_apply {R : Type*} [Zero R] [One R] (x : V) (e : G.edgeSet) :
-    G.unsignedIncMatrix R x e = G.incMatrix R x e :=
-  (rfl)
 
 /-- The unsigned incidence matrix `U` satisfies `U Uᵀ = Q`. -/
 theorem unsignedIncMatrix_mul_transpose (R : Type*) [NonAssocSemiring R] :
