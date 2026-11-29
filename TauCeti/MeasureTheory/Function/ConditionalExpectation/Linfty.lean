@@ -54,10 +54,10 @@ because `‖μ[w • g | m]‖ ≤ μ[‖w • g‖ | m] ≤ ‖g‖_∞ w`.
   `TauCeti.condExpLinftyCLM_ae_eq_condExpL2`: it agrees with the native conditional expectation
   on integrable classes, with the conditional expectation on `Lᵖ` of a finite measure, and with the
   `L²` projection on `L² ∩ L∞`.
-* `TauCeti.condExpLinftyCLM_of_aestronglyMeasurable` and
-  `TauCeti.condExpLinftyCLM_condExpLinftyCLM`: it is a projection onto the `m`-measurable classes.
-* `TauCeti.condExpLinftyCLM_nonneg` and `TauCeti.condExpLinftyCLM_mono`: it is positive on real
-  classes.
+* `TauCeti.condExpLinftyCLM_of_aestronglyMeasurable`, `TauCeti.condExpLinftyCLM_condExpLinftyCLM`
+  and `TauCeti.condExpLinftyCLM_comp_self`: it is a projection onto the `m`-measurable classes.
+* `TauCeti.condExpLinftyCLM_nonneg` and `TauCeti.condExpLinftyCLM_mono`: it is positive for an
+  ordered Banach space `F`.
 
 ## References
 
@@ -271,6 +271,13 @@ theorem integral_smul_condExpLinftyCLM_of_aestronglyMeasurable (g : Lp F ∞ μ)
   filter_upwards [coeFn_condExpLinftyCLM 𝕜 (hm := hm) g] with x hx
   rw [hx]
 
+omit [CompleteSpace F] in
+/-- Integrating against the indicator of a measurable set is integrating over that set. -/
+private theorem integral_indicator_one_smul {f : α → F} {s : Set α} (hs : MeasurableSet s) :
+    ∫ x, s.indicator (fun _ ↦ (1 : ℝ)) x • f x ∂μ = ∫ x in s, f x ∂μ := by
+  simp_rw [← indicator_smul_apply_left, one_smul]
+  exact integral_indicator hs
+
 /-- The conditional expectation on `L∞` preserves integrals over `m`-measurable sets of finite
 measure. -/
 theorem setIntegral_condExpLinftyCLM (g : Lp F ∞ μ) {s : Set α} (hs : MeasurableSet[m] s)
@@ -280,8 +287,7 @@ theorem setIntegral_condExpLinftyCLM (g : Lp F ∞ μ) {s : Set α} (hs : Measur
     (integrable_indicator_iff (hm s hs)).2 (integrableOn_const hμs)
   have h := integral_smul_condExpLinftyCLM_of_aestronglyMeasurable 𝕜 g
     ((stronglyMeasurable_const.indicator hs).aestronglyMeasurable) hind
-  simp_rw [← indicator_smul_apply_left, one_smul] at h
-  rwa [integral_indicator (hm s hs), integral_indicator (hm s hs)] at h
+  rwa [integral_indicator_one_smul (hm s hs), integral_indicator_one_smul (hm s hs)] at h
 
 /-- **Uniqueness of the conditional expectation on `L∞`.** An `m`-measurable function, integrable
 on sets of finite measure, with the same integrals as `g` over `m`-measurable sets of finite
@@ -324,6 +330,11 @@ theorem condExpLinftyCLM_condExpLinftyCLM (g : Lp F ∞ μ) :
     condExpLinftyCLM 𝕜 F hm μ (condExpLinftyCLM 𝕜 F hm μ g) = condExpLinftyCLM 𝕜 F hm μ g :=
   condExpLinftyCLM_of_aestronglyMeasurable 𝕜 (aestronglyMeasurable_condExpLinftyCLM 𝕜 g)
 
+/-- The conditional expectation on `L∞` is a projection. -/
+theorem condExpLinftyCLM_comp_self :
+    (condExpLinftyCLM 𝕜 F hm μ).comp (condExpLinftyCLM 𝕜 F hm μ) = condExpLinftyCLM 𝕜 F hm μ :=
+  ContinuousLinearMap.ext (condExpLinftyCLM_condExpLinftyCLM 𝕜)
+
 /-! ### The adjoint formula -/
 
 /-- **The conditional expectation on `L∞` is the adjoint of the conditional expectation on `L¹`.**
@@ -363,8 +374,7 @@ theorem ae_eq_condExpLinftyCLM_of_forall_integral_smul (g : Lp F ∞ μ) {h : α
     (integrable_indicator_iff hs).2 (integrableOn_const hμs.ne)
   have h₁ := hgh _ hind
   rw [← integral_smul_condExpLinftyCLM 𝕜 g hind] at h₁
-  simp_rw [← indicator_smul_apply_left, one_smul] at h₁
-  rwa [integral_indicator hs, integral_indicator hs] at h₁
+  rwa [integral_indicator_one_smul hs, integral_indicator_one_smul hs] at h₁
 
 /-! ### Comparison with the `L²` projection and positivity -/
 
@@ -380,21 +390,27 @@ theorem condExpLinftyCLM_ae_eq_condExpL2 {𝕜' E : Type*} [RCLike 𝕜'] [Norme
       (setIntegral_congr_ae (hm s hs) (hg.coeFn_toLp.mono fun _ hx _ ↦ hx)))
     (aestronglyMeasurable_condExpL2 hm _)).symm
 
+section Order
+
+variable [PartialOrder F] [ClosedIciTopology F] [IsOrderedAddMonoid F] [IsOrderedModule ℝ F]
+
 /-- The conditional expectation on `L∞` is positive. -/
-theorem condExpLinftyCLM_nonneg {g : Lp ℝ ∞ μ} (hg : 0 ≤ g) :
-    0 ≤ condExpLinftyCLM ℝ ℝ hm μ g := by
+theorem condExpLinftyCLM_nonneg {g : Lp F ∞ μ} (hg : 0 ≤ g) :
+    0 ≤ condExpLinftyCLM 𝕜 F hm μ g := by
   rw [← Lp.coeFn_nonneg] at hg ⊢
   have hwg : 0 ≤ᵐ[μ] condExpWeight hm μ • ⇑g := by
     filter_upwards [hg] with x hx
     exact smul_nonneg (condExpWeight_pos hm μ x).le hx
-  filter_upwards [coeFn_condExpLinftyCLM ℝ (hm := hm) g, condExp_nonneg (m := m) hwg] with x h₁ h₂
+  filter_upwards [coeFn_condExpLinftyCLM 𝕜 (hm := hm) g, condExp_nonneg (m := m) hwg] with x h₁ h₂
   rw [h₁]
   exact smul_nonneg (inv_nonneg.2 (condExpWeight_pos hm μ x).le) h₂
 
 /-- The conditional expectation on `L∞` is monotone. -/
-theorem condExpLinftyCLM_mono {g g' : Lp ℝ ∞ μ} (hgg' : g ≤ g') :
-    condExpLinftyCLM ℝ ℝ hm μ g ≤ condExpLinftyCLM ℝ ℝ hm μ g' := by
+theorem condExpLinftyCLM_mono {g g' : Lp F ∞ μ} (hgg' : g ≤ g') :
+    condExpLinftyCLM 𝕜 F hm μ g ≤ condExpLinftyCLM 𝕜 F hm μ g' := by
   rw [← sub_nonneg, ← map_sub]
-  exact condExpLinftyCLM_nonneg (sub_nonneg.2 hgg')
+  exact condExpLinftyCLM_nonneg 𝕜 (sub_nonneg.2 hgg')
+
+end Order
 
 end TauCeti
