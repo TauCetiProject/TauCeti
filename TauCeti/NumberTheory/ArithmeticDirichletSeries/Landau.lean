@@ -137,12 +137,10 @@ series of `1 * χ` has no entire extension. -/
 theorem not_hasEntireExtension_normCoeff_convolution_one {χ : MultiplicativeIdealWeight K}
     (hχ : (χ ^ 2).IsTrivialOnGood) :
     ¬ LSeries.HasEntireExtension
-      (normCoeff K (IdealArithmeticFunction.convolution 1 χ.toIdealArithmeticFunction)) := by
-  intro h
-  have hhalf := half_le_abscissaOfAbsConv_normCoeff_convolution_one hχ
-  rw [TauCeti.LSeries.abscissaOfAbsConv_eq_bot_of_hasEntireExtension
-    (normCoeff_convolution_one_nonneg hχ) h] at hhalf
-  exact not_lt_of_ge hhalf (EReal.bot_lt_coe _)
+      (normCoeff K (IdealArithmeticFunction.convolution 1 χ.toIdealArithmeticFunction)) :=
+  fun h ↦ not_lt_of_ge (TauCeti.LSeries.abscissaOfAbsConv_eq_bot_of_hasEntireExtension
+    (normCoeff_convolution_one_nonneg hχ) h ▸
+      half_le_abscissaOfAbsConv_normCoeff_convolution_one hχ) (EReal.bot_lt_coe _)
 
 /-- **No holomorphic continuation of `ζ_K(s) L(χ, s)` past `Re s = 1 / 2`.** If `χ ^ 2` is trivial
 on its good ideals and `σ₁ < 1 / 2`, no function holomorphic on `Re s > σ₁` can agree with
@@ -152,12 +150,10 @@ theorem not_differentiableOn_of_lt_half_of_eqOn_dedekindZeta_mul {χ : Multiplic
     (hFeq : EqOn F
       (fun s ↦ dedekindZeta K s * LSeries (normCoeff K χ.toIdealArithmeticFunction) s)
       {s | 1 < s.re}) :
-    ¬ DifferentiableOn ℂ F {s | σ₁ < s.re} := by
-  intro hF
-  have hle : ((1 / 2 : ℝ) : EReal) ≤ σ₁ :=
+    ¬ DifferentiableOn ℂ F {s | σ₁ < s.re} :=
+  fun hF ↦ not_lt_of_ge (EReal.coe_le_coe_iff.mp <|
     (half_le_abscissaOfAbsConv_normCoeff_convolution_one hχ).trans
-      (abscissaOfAbsConv_normCoeff_convolution_one_le_of_differentiableOn hχ hF hFeq)
-  exact not_lt_of_ge (EReal.coe_le_coe_iff.mp hle) hσ₁
+      (abscissaOfAbsConv_normCoeff_convolution_one_le_of_differentiableOn hχ hF hFeq)) hσ₁
 
 /-- **Sharp boundary blowup at `Re s = 1 / 2`.** If `χ ^ 2` is trivial on its good ideals and `F`
 continues `ζ_K(s) L(χ, s)` holomorphically to the sharp half-plane `Re s > 1 / 2`, then
@@ -233,17 +229,12 @@ theorem apply_one_ne_zero_of_eqOn_LSeries {χ : MultiplicativeIdealWeight K}
     L 1 ≠ 0 := by
   classical
   intro hL1
-  set F : ℂ → ℂ :=
-    Function.update (fun s ↦ Z s * L s) 1 ((dedekindZeta_residue K : ℂ) * deriv L 1)
   have hblow := tendsto_re_atTop_of_differentiableOn_eqOn_dedekindZeta_mul hχ
-    (differentiableOn_update_mul_of_apply_one_eq_zero hZ hZζ hL hL1)
-    fun s hs ↦ by
-      have hne : s ≠ 1 := fun h ↦ by simp [h] at hs
-      simp only [Function.update_of_ne hne, hZζ hs, hLL hs]
+    (differentiableOn_update_mul_of_apply_one_eq_zero hZ hZζ hL hL1) fun s hs ↦ by
+      simp only [Function.update_of_ne (fun (h : s = 1) ↦ by simp [h] at hs), hZζ hs, hLL hs]
   refine hnot (hblow.congr' ?_)
   filter_upwards [Ioo_mem_nhdsGT (by norm_num : (1 / 2 : ℝ) < 1)] with σ hσ
-  have hne : (σ : ℂ) ≠ 1 := fun h ↦ hσ.2.ne (by exact_mod_cast h)
-  simp [Function.update_of_ne hne]
+  simp [Function.update_of_ne (fun h ↦ hσ.2.ne (by exact_mod_cast h) : (σ : ℂ) ≠ 1)]
 
 /-- **Landau's nonvanishing theorem at `s = 1`, continuous-at-`1 / 2` form.** When
 `(χ ^ 2).IsTrivialOnGood`, if `Z` and `L` continue `ζ_K` and `L(χ, ·)` holomorphically to
@@ -304,13 +295,9 @@ theorem apply_one_add_div_two_mul_I_ne_zero_of_isNormTwistOnGood_sq
   have hL' : DifferentiableOn ℂ L' {s | (1 / 2 : ℝ) < s.re} :=
     hL.comp (differentiableOn_id.add_const v) fun s hs ↦ by
       simp only [mem_ofPred_eq, add_re, hv_re, add_zero]; exact hs
-  have hnorm :
-      ⇑(normCoeff K (normTwist v χ).toIdealArithmeticFunction) =
-        fun n : ℕ ↦ normCoeff K χ.toIdealArithmeticFunction n * (n : ℂ) ^ (-v) :=
-    funext (normCoeff_normTwist v χ)
   have hL'L : EqOn L' (LSeries (normCoeff K (normTwist v χ).toIdealArithmeticFunction))
       {s | 1 < s.re} := fun s hs ↦ by
-    rw [hnorm, TauCeti.LSeries.LSeries_mul_natCast_cpow_neg]
+    rw [funext (normCoeff_normTwist v χ), TauCeti.LSeries.LSeries_mul_natCast_cpow_neg]
     exact hLL (by simpa [hv_re] using hs)
   simpa [L', hv_eq] using apply_one_ne_zero_of_eqOn_LSeries
     (isTrivialOnGood_sq_normTwist_of_isNormTwistOnGood_sq hχ) hZ hZζ hL' hL'L
