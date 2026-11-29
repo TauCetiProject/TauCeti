@@ -36,13 +36,27 @@ This is one successor step `L_k ↦ L_{k+1}` of the countable Skolem tower.
 
 ## Main results
 
-* `FirstOrder.Language.countable_skolemLanguage_functions`: the Skolem symbols of a countable set of
+* `FirstOrder.Language.countable_functions_skolemLanguage`: the Skolem symbols of a countable set of
   formulas are countable.
 * `FirstOrder.Language.realize_skolemWitnessFormula` and
   `FirstOrder.Language.realize_skolemWitnessAxiom`: the witness axiom holds exactly when the Skolem
   function supplies a witness wherever one exists.
 * `FirstOrder.Language.exists_skolemLanguage_structure_realize_skolemWitnessAxiom`: every nonempty
   `L`-structure expands to a model of all the witness axioms.
+
+## References
+
+* D. Marker, *Lectures on Infinitary Model Theory*, Lecture Notes in Logic 46, Cambridge
+  University Press, 2016, Exercise 1.24 and the proof of Theorem 5.2.
+* The shape of the Skolem language follows Mathlib's `FirstOrder.Language.skolem₁`
+  (`Mathlib/ModelTheory/Skolem.lean`), restricted to a set of formulas.
+* Adapted from `cameronfreer/infinitary-logic` at commit
+  `518a366cba97b1ae8c4dc64a297a396939bc3e0b`, `InfinitaryLogic/Methods/LocalSkolem.lean` and
+  `InfinitaryLogic/Methods/LocalTower.lean`.
+* Divergences from that source: the language is stated for arbitrary universes; the witness
+  formula is the full implication `∃y ψ(xs, y) → ψ(xs, f(xs))`, built with `substBounds`, rather
+  than its substituted body; the Hilbert-choice structure becomes an existence theorem rather than
+  an instance.
 -/
 
 public section
@@ -70,9 +84,19 @@ variable {Γ : Set (Σ n, L.BoundedFormulaω Empty n)}
 instance isAlgebraic_skolemLanguage : (skolemLanguage Γ).IsAlgebraic :=
   fun _ => inferInstanceAs (IsEmpty Empty)
 
+/-- The `n`-ary Skolem symbols are the formulas of `Γ` of arity `n + 1`. -/
+theorem skolemLanguage_functions (n : ℕ) :
+    (skolemLanguage Γ).Functions n =
+      {ψ : L.BoundedFormulaω Empty (n + 1) // (⟨n + 1, ψ⟩ : Σ m, L.BoundedFormulaω Empty m) ∈ Γ} :=
+  (rfl)
+
+/-- The Skolem language has no relation symbols. -/
+theorem skolemLanguage_relations (n : ℕ) : (skolemLanguage Γ).Relations n = Empty :=
+  (rfl)
+
 /-- The **countability** of the Skolem symbols: a countable set of formulas has countably many
 Skolem symbols. -/
-theorem countable_skolemLanguage_functions (hΓ : Γ.Countable) :
+theorem countable_functions_skolemLanguage (hΓ : Γ.Countable) :
     Countable (Σ n, (skolemLanguage Γ).Functions n) := by
   have : Countable Γ := hΓ.to_subtype
   refine Function.Injective.countable
@@ -88,6 +112,13 @@ def skolemTerm {n : ℕ} (f : (skolemLanguage Γ).Functions n) :
     (L.sum (skolemLanguage Γ)).Term (Empty ⊕ Fin n) :=
   Term.func (Sum.inr f : (L.sum (skolemLanguage Γ)).Functions n) fun i => Term.var (Sum.inr i)
 
+/-- Unfolding lemma for `skolemTerm`. -/
+theorem skolemTerm_def {n : ℕ} (f : (skolemLanguage Γ).Functions n) :
+    skolemTerm f =
+      Term.func (Sum.inr f : (L.sum (skolemLanguage Γ)).Functions n)
+        fun i => Term.var (Sum.inr i) :=
+  (rfl)
+
 /-- The **witness formula** of a Skolem symbol `f` for `ψ ∈ Γ` of arity `n + 1`: the arity-`n`
 formula `∃y ψ(xs, y) → ψ(xs, f(xs))` of `L.sum (skolemLanguage Γ)`, in the bound tuple `xs`. -/
 def skolemWitnessFormula {n : ℕ} (f : (skolemLanguage Γ).Functions n) :
@@ -95,40 +126,58 @@ def skolemWitnessFormula {n : ℕ} (f : (skolemLanguage Γ).Functions n) :
   let ψ := LHom.sumInl.onBoundedFormulaInf f.val
   ψ.ex.imp (ψ.substBounds (Fin.lastCases (skolemTerm f) fun i => Term.var (Sum.inr i)))
 
+/-- Unfolding lemma for `skolemWitnessFormula`. -/
+theorem skolemWitnessFormula_def {n : ℕ} (f : (skolemLanguage Γ).Functions n) :
+    skolemWitnessFormula f =
+      (LHom.sumInl.onBoundedFormulaInf f.val).ex.imp
+        ((LHom.sumInl.onBoundedFormulaInf f.val).substBounds
+          (Fin.lastCases (skolemTerm f) fun i => Term.var (Sum.inr i))) :=
+  (rfl)
+
 /-- The **witness axiom** of a Skolem symbol: the universal closure of its witness formula. -/
 def skolemWitnessAxiom {n : ℕ} (f : (skolemLanguage Γ).Functions n) :
     (L.sum (skolemLanguage Γ)).Sentenceω :=
   (skolemWitnessFormula f).alls
 
+/-- Unfolding lemma for `skolemWitnessAxiom`. -/
+theorem skolemWitnessAxiom_def {n : ℕ} (f : (skolemLanguage Γ).Functions n) :
+    skolemWitnessAxiom f = (skolemWitnessFormula f).alls :=
+  (rfl)
+
 variable {M : Type w} [L.Structure M] [(skolemLanguage Γ).Structure M]
+
+/-- The Skolem term `f(xs)` evaluates to the Skolem function at `xs`. -/
+@[simp]
+theorem realize_skolemTerm {n : ℕ} (f : (skolemLanguage Γ).Functions n) (v : Empty → M)
+    (xs : Fin n → M) : (skolemTerm f).realize (Sum.elim v xs) = funMap f xs :=
+  (rfl)
 
 /-- The witness formula holds at a tuple exactly when the Skolem function supplies a witness there,
 if one exists. -/
-theorem realize_skolemWitnessFormula {n : ℕ} (f : (skolemLanguage Γ).Functions n)
+@[simp]
+theorem realize_skolemWitnessFormula {n : ℕ} (f : (skolemLanguage Γ).Functions n) (v : Empty → M)
     (xs : Fin n → M) :
-    (skolemWitnessFormula f).Realize Empty.elim xs ↔
-      ((∃ y, f.val.Realize Empty.elim (Fin.snoc xs y)) →
-        f.val.Realize Empty.elim (Fin.snoc xs (funMap f xs))) := by
+    (skolemWitnessFormula f).Realize v xs ↔
+      ((∃ y, f.val.Realize v (Fin.snoc xs y)) → f.val.Realize v (Fin.snoc xs (funMap f xs))) := by
   have hσ : (fun i : Fin (n + 1) =>
       (Fin.lastCases (skolemTerm f) (fun i => Term.var (Sum.inr i)) i :
-        (L.sum (skolemLanguage Γ)).Term (Empty ⊕ Fin n)).realize (Sum.elim Empty.elim xs)) =
+        (L.sum (skolemLanguage Γ)).Term (Empty ⊕ Fin n)).realize (Sum.elim v xs)) =
       Fin.snoc xs (funMap f xs) := by
     funext i
     induction i using Fin.lastCases with
-    | last =>
-      simp only [Fin.lastCases_last, Fin.snoc_last]
-      rfl
+    | last => simp
     | cast i => simp
-  simp only [skolemWitnessFormula, BoundedFormulaInf.realize_imp, BoundedFormulaInf.realize_ex,
+  simp only [skolemWitnessFormula_def, BoundedFormulaInf.realize_imp, BoundedFormulaInf.realize_ex,
     BoundedFormulaInf.realize_substBounds, hσ, LHom.realize_onBoundedFormulaInf]
 
 /-- **The witness axiom.** A structure satisfies the witness axiom of `f` exactly when, at every
 tuple where the formula `ψ` of `f` has a witness, the Skolem function supplies one. -/
+@[simp]
 theorem realize_skolemWitnessAxiom {n : ℕ} (f : (skolemLanguage Γ).Functions n) :
     SentenceInf.Realize (skolemWitnessAxiom f) M ↔ ∀ xs : Fin n → M,
       (∃ y, f.val.Realize Empty.elim (Fin.snoc xs y)) →
         f.val.Realize Empty.elim (Fin.snoc xs (funMap f xs)) := by
-  simp only [skolemWitnessAxiom, SentenceInf.realize_def, FormulaInf.realize_def,
+  simp only [skolemWitnessAxiom_def, SentenceInf.realize_def, FormulaInf.realize_def,
     BoundedFormulaInf.realize_alls, realize_skolemWitnessFormula]
 
 omit [(skolemLanguage Γ).Structure M] in
