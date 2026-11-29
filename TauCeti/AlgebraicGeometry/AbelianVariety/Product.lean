@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.TangentSpace
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Trivial
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
-import TauCeti.AlgebraicGeometry.IdealSheaf.Section
 
 /-!
 # Products of abelian varieties
@@ -172,12 +171,6 @@ lemma toOverHom_fst (A B : AbelianVariety K) :
       eqToHom (prod_toOver A B) ≫ CartesianMonoidalCategory.fst A.toOver B.toOver :=
   by simp [fst]
 
-/-- The underlying scheme morphism of the first product projection is separated. -/
-lemma isSeparated_toSchemeHom_fst (A B : AbelianVariety K) :
-    IsSeparated (Hom.toSchemeHom (fst A B)) := by
-  rw [Hom.toSchemeHom, toOverHom_fst, Over.comp_left, Over.fst_left]
-  infer_instance
-
 /-- The morphism over `Spec K` underlying the second projection is the pullback projection. -/
 @[simp]
 lemma toOverHom_snd (A B : AbelianVariety K) :
@@ -202,13 +195,6 @@ lemma lift_fst {A B C : AbelianVariety K} (f : C ⟶ A) (g : C ⟶ B) :
   simp only [← Category.assoc]
   simp
 
-/-- The graph of a homomorphism of abelian varieties is a closed immersion on underlying schemes. -/
-lemma isClosedImmersion_toSchemeHom_lift_id {A B : AbelianVariety K} (g : A ⟶ B) :
-    IsClosedImmersion (Hom.toSchemeHom (lift (𝟙 A) g)) := by
-  have := isSeparated_toSchemeHom_fst A B
-  apply Scheme.Hom.isClosedImmersion_of_comp_eq_id _ (f := Hom.toSchemeHom (fst A B))
-  rw [← Hom.toSchemeHom_comp, lift_fst, Hom.toSchemeHom_id]
-
 /-- The second projection of a pairing is its second component. -/
 @[simp]
 lemma lift_snd {A B C : AbelianVariety K} (f : C ⟶ A) (g : C ⟶ B) :
@@ -217,6 +203,24 @@ lemma lift_snd {A B C : AbelianVariety K} (f : C ⟶ A) (g : C ⟶ B) :
   rw [Hom.toOverHom_comp, toOverHom_lift, toOverHom_snd]
   simp only [← Category.assoc]
   simp
+
+/-- A pairing is a closed immersion on underlying schemes if its first component is. -/
+lemma isClosedImmersion_toSchemeHom_lift_of_fst {A B C : AbelianVariety K}
+    (f : C ⟶ A) (g : C ⟶ B) [IsClosedImmersion (Hom.toSchemeHom f)] :
+    IsClosedImmersion (Hom.toSchemeHom (lift f g)) := by
+  have : IsClosedImmersion (Hom.toSchemeHom (lift f g) ≫ Hom.toSchemeHom (fst A B)) := by
+    rw [← Hom.toSchemeHom_comp, lift_fst]
+    infer_instance
+  exact IsClosedImmersion.of_comp _ (Hom.toSchemeHom (fst A B))
+
+/-- A pairing is a closed immersion on underlying schemes if its second component is. -/
+lemma isClosedImmersion_toSchemeHom_lift_of_snd {A B C : AbelianVariety K}
+    (f : C ⟶ A) (g : C ⟶ B) [IsClosedImmersion (Hom.toSchemeHom g)] :
+    IsClosedImmersion (Hom.toSchemeHom (lift f g)) := by
+  have : IsClosedImmersion (Hom.toSchemeHom (lift f g) ≫ Hom.toSchemeHom (snd A B)) := by
+    rw [← Hom.toSchemeHom_comp, lift_snd]
+    infer_instance
+  exact IsClosedImmersion.of_comp _ (Hom.toSchemeHom (snd A B))
 
 /-- Homomorphisms into a product are determined by their two projections. -/
 @[ext]

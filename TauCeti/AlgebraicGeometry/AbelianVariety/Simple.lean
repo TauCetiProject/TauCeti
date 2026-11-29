@@ -43,6 +43,16 @@ structure IsSimple (A : AbelianVariety K) : Prop where
   dim_eq_zero_or_isIso {B : AbelianVariety K} (i : B ⟶ A) :
     IsClosedImmersion (Hom.toSchemeHom i) → B.dim = 0 ∨ IsIso i
 
+/-- A simple abelian variety has positive dimension. -/
+theorem IsSimple.dim_pos (hA : IsSimple A) : 0 < A.dim :=
+  lt_of_le_of_ne ((topologicalKrullDimAt_nonneg A.zeroPoint).trans
+    (topologicalKrullDimAt_le A.zeroPoint)) hA.dim_ne_zero.symm
+
+/-- The trivial abelian variety is not simple. -/
+@[simp]
+theorem not_isSimple_trivial : ¬ IsSimple (trivial K) :=
+  fun h ↦ h.dim_ne_zero (dim_trivial K)
+
 /-- A proper closed abelian subvariety has strictly smaller dimension. -/
 theorem dim_lt_of_isClosedImmersion_of_not_isIso (i : B ⟶ A)
     [IsClosedImmersion (Hom.toSchemeHom i)]
@@ -78,22 +88,24 @@ theorem isSimple_of_dim_eq_one (hA : A.dim = 1) : IsSimple A := by
   · exact Or.inr h
   · left
     have hB := dim_lt_of_isClosedImmersion_of_not_isIso i h
-    obtain ⟨n, hn⟩ := B.exists_dim_eq_natCast
-    rw [hA, hn] at hB
-    norm_cast at hB
-    simp [hn, Nat.lt_one_iff.mp hB]
+    rw [hA] at hB
+    have hle : B.dim ≤ 0 := (ENat.WithBot.lt_add_one_iff (m := 0)).mp (by simpa using hB)
+    exact hle.antisymm ((topologicalKrullDimAt_nonneg B.zeroPoint).trans
+      (topologicalKrullDimAt_le B.zeroPoint))
 
 /-- The product of two abelian varieties of nonzero dimension is not simple. -/
 theorem not_isSimple_prod (hA : A.dim ≠ 0) (hB : B.dim ≠ 0) : ¬ IsSimple (A.prod B) := by
   let i : A ⟶ A.prod B := prod.lift (𝟙 A) 1
+  have : IsClosedImmersion (Hom.toSchemeHom (𝟙 A)) := by
+    rw [Hom.toSchemeHom_id]
+    infer_instance
   have hclosed : IsClosedImmersion (Hom.toSchemeHom i) :=
-    prod.isClosedImmersion_toSchemeHom_lift_id (1 : A ⟶ B)
+    prod.isClosedImmersion_toSchemeHom_lift_of_fst (𝟙 A) (1 : A ⟶ B)
   intro h
   rcases h.dim_eq_zero_or_isIso i hclosed with hz | hi
   · exact hA hz
   · have hd := dim_eq_of_iso (asIso i)
-    obtain ⟨m, hm⟩ := A.exists_dim_eq_natCast
-    rw [dim_prod, hm] at hd
+    rw [dim_prod, ← finrank_tangentSpace_eq_dim A] at hd
     exact hB (ENat.WithBot.natCast_add_cancel.mp (hd.symm.trans (add_zero _).symm))
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

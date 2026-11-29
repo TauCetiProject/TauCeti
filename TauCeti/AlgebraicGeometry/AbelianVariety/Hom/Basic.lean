@@ -174,6 +174,14 @@ lemma Hom.toSchemeHom_comp_hom {A B : AbelianVariety K} (f : A ⟶ B) :
     Hom.toSchemeHom f ≫ B.toOver.hom = A.toOver.hom :=
   (Hom.toOverHom f).w
 
+/-- The underlying scheme morphism of a homomorphism of abelian varieties is separated. -/
+instance isSeparated_toSchemeHom {A B : AbelianVariety K} (f : A ⟶ B) :
+    IsSeparated (Hom.toSchemeHom f) := by
+  have : IsSeparated (Hom.toSchemeHom f ≫ B.toOver.hom) := by
+    rw [Hom.toSchemeHom_comp_hom]
+    infer_instance
+  exact IsSeparated.of_comp _ B.toOver.hom
+
 /-- Two homomorphisms of abelian varieties are equal when their underlying scheme morphisms are
 equal. -/
 @[ext]

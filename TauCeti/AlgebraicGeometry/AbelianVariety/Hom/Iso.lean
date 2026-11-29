@@ -127,15 +127,13 @@ lemma isIso_of_isIso_toSchemeHom {A B : AbelianVariety K} (f : A ⟶ B)
   have : IsIso ((Over.forget (Spec (.of K))).map (Hom.toOverHom f)) := by
     rw [Over.forget_map]
     exact ‹IsIso (Hom.toSchemeHom f)›
-  have : IsIso (Hom.toOverHom f) :=
+  have : IsIso (Hom.toOverFunctor.map f) :=
     isIso_of_reflects_iso (Hom.toOverHom f) (Over.forget (Spec (.of K)))
-  let G : AbelianVariety K → CommGrp (Over (Spec (.of K))) := fun A ↦ CommGrp.mk A.toOver
-  let e : A ≅ B :=
-    (fullyFaithfulInducedFunctor G).preimageIso (CommGrp.mkIso' (asIso (Hom.toOverHom f)))
-  -- The induced-category lift and the group isomorphism both keep the given forward map.
-  have he : e.hom = f := Hom.ext rfl
-  rw [← he]
-  infer_instance
+  have : (Hom.toOverFunctor (K := K)).ReflectsIsomorphisms := by
+    unfold Hom.toOverFunctor CommGrp.forget Grp.forget
+    exact reflectsIsomorphisms_comp
+      (inducedFunctor (fun A : AbelianVariety K ↦ CommGrp.mk A.toOver)) _
+  exact isIso_of_reflects_iso f Hom.toOverFunctor
 
 end
 
