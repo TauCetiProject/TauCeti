@@ -70,24 +70,17 @@ theorem one_div_sq_le_norm_unitAddCircle_div_sub_div {a b p q Q : ℕ} (hpQ : p 
   have hq' : (0 : ℝ) < q := Nat.cast_pos.2 (Nat.zero_lt_of_lt hbq)
   have hdist : (((a : ℝ) / p : ℝ) : UnitAddCircle) ≠ (((b : ℝ) / q : ℝ) : UnitAddCircle) := by
     intro heq
-    rw [← sub_eq_zero, ← AddCircle.coe_sub, AddCircle.coe_eq_zero_iff] at heq
-    obtain ⟨n, hn⟩ := heq
-    rw [zsmul_eq_mul, mul_one] at hn
-    have ha1 : (a : ℝ) / p < 1 := (div_lt_one hp').2 (Nat.cast_lt.2 hap)
-    have hb1 : (b : ℝ) / q < 1 := (div_lt_one hq').2 (Nat.cast_lt.2 hbq)
-    have ha0 : (0 : ℝ) ≤ a / p := by positivity
-    have hb0 : (0 : ℝ) ≤ b / q := by positivity
-    have hn1 : n < 1 := by exact_mod_cast (show (n : ℝ) < 1 by linarith)
-    have hn2 : -1 < n := by exact_mod_cast (show ((-1 : ℤ) : ℝ) < n by push_cast; linarith)
-    obtain rfl : n = 0 := by omega
-    have hcross : a * q = b * p := by
-      have h1 : (a : ℝ) / p = b / q := by linarith [hn, Int.cast_zero (R := ℝ)]
-      rw [div_eq_div_iff hp'.ne' hq'.ne'] at h1
-      exact_mod_cast h1
-    have hpq : p ∣ q := ha.symm.dvd_of_dvd_mul_left ⟨b, by linarith⟩
-    have hqp : q ∣ p := hb.symm.dvd_of_dvd_mul_left ⟨a, by linarith⟩
-    obtain rfl : p = q := Nat.dvd_antisymm hpq hqp
-    exact hne (by rw [Nat.eq_of_mul_eq_mul_right (Nat.zero_lt_of_lt hap) hcross])
+    have ha_mem : (a : ℝ) / p ∈ Set.Ico (0 : ℝ) (0 + 1) :=
+      ⟨by positivity, (zero_add (1 : ℝ)).symm ▸ (div_lt_one hp').2 (Nat.cast_lt.2 hap)⟩
+    have hb_mem : (b : ℝ) / q ∈ Set.Ico (0 : ℝ) (0 + 1) :=
+      ⟨by positivity, (zero_add (1 : ℝ)).symm ▸ (div_lt_one hq').2 (Nat.cast_lt.2 hbq)⟩
+    have hreal : (a : ℝ) / p = b / q := AddCircle.injOn_coe_Ico 1 0 ha_mem hb_mem heq
+    have hrat : ((a : ℤ) : ℚ) / (p : ℤ) = ((b : ℤ) : ℚ) / (q : ℤ) :=
+      Rat.cast_injective (α := ℝ) (by push_cast; exact hreal)
+    obtain ⟨hab, hpq⟩ := Rat.div_int_inj (a := a) (b := p) (c := b) (d := q) (by omega) (by omega)
+      (by simpa only [Int.natAbs_natCast] using ha) (by simpa only [Int.natAbs_natCast] using hb)
+      hrat
+    exact hne (Prod.ext (Int.natCast_inj.1 hab) (Int.natCast_inj.1 hpq))
   have hQ : (0 : ℝ) < Q := hp'.trans_le (Nat.cast_le.2 hpQ)
   calc 1 / (Q : ℝ) ^ 2 ≤ 1 / ((p : ℝ) * q) := by
         rw [sq]

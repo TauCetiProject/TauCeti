@@ -438,5 +438,4 @@ theorem ZMod.sum_units_val_eq_sum_filter_coprime (n : ℕ) [NeZero n] {M : Type*
   · exact Units.ext (ZMod.val_injective n huv)
   · obtain ⟨hb, hbn⟩ := Finset.mem_filter.1 hb
     refine ⟨ZMod.unitOfCoprime b hbn, Finset.mem_coe.2 (Finset.mem_univ _), ?_⟩
-    change ((ZMod.unitOfCoprime b hbn : (ZMod n)ˣ) : ZMod n).val = b
-    rw [ZMod.coe_unitOfCoprime, ZMod.val_natCast_of_lt (Finset.mem_range.1 hb)]
+    simp only [ZMod.coe_unitOfCoprime, ZMod.val_natCast_of_lt (Finset.mem_range.1 hb)]
