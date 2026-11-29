@@ -56,6 +56,8 @@ object-and-morphism half.
   `v`.
 * `TauCeti.vertexProjection k M v`: the projection `x ↦ eᵥ • x` of `M` onto its component at `v`,
   the decomposition `M = ⨁ᵥ eᵥ M` read one vertex at a time.
+* `TauCeti.glueVertex f`: the `k`-linear map `M → N` glued from maps `eᵥ M → eᵥ N` along the
+  vertex projections.
 
 ## Main results
 
@@ -238,6 +240,38 @@ theorem vertexProjection_apply_eq_zero_of_ne {u v : Q} (h : u ≠ v) {x : M}
   Subtype.ext (coe_vertexProjection_apply_eq_zero_of_ne h hx)
 
 end Projection
+
+section Glue
+
+variable {k : Type w} {Q : Type u} [CommSemiring k] [Quiver.{v} Q] [Fintype Q]
+variable {M N : Type*} [AddCommMonoid M] [Module k M] [Module (pathAlgebra k Q) M]
+  [IsScalarTower k (pathAlgebra k Q) M] [AddCommMonoid N] [Module k N]
+  [Module (pathAlgebra k Q) N] [IsScalarTower k (pathAlgebra k Q) N]
+
+/-- **Gluing maps between vertex components**: a family of `k`-linear maps `eᵥ M → eᵥ N` defines
+the `k`-linear map `M → N` that applies the map at `v` to the component of its argument at `v`,
+along the decomposition `M = ⨁ᵥ eᵥ M`. -/
+noncomputable def glueVertex (f : ∀ v : Q, vertexComponent k M v →ₗ[k] vertexComponent k N v) :
+    M →ₗ[k] N :=
+  ∑ v : Q, (vertexComponent k N v).subtype ∘ₗ f v ∘ₗ vertexProjection k M v
+
+/-- The glued map sums the values of the family on the vertex projections. -/
+theorem glueVertex_apply (f : ∀ v : Q, vertexComponent k M v →ₗ[k] vertexComponent k N v)
+    (x : M) : glueVertex f x = ∑ v : Q, (f v (vertexProjection k M v x) : N) := by
+  simp [glueVertex]
+
+/-- On the component at `v` the glued map is the map of the family at `v`: the other summands
+vanish, the projections at the other vertices killing `eᵥ M`. -/
+@[simp]
+theorem glueVertex_apply_of_mem (f : ∀ v : Q, vertexComponent k M v →ₗ[k] vertexComponent k N v)
+    {v : Q} (x : vertexComponent k M v) : glueVertex f (x : M) = f v x := by
+  rw [glueVertex_apply, Finset.sum_eq_single v]
+  · rw [vertexProjection_apply_of_mem]
+  · intro u _ hu
+    rw [vertexProjection_apply_eq_zero_of_ne hu x.property, map_zero, ZeroMemClass.coe_zero]
+  · simp
+
+end Glue
 
 section Naturality
 

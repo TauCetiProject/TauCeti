@@ -21,10 +21,11 @@ morphisms. For finite-dimensional representations of a finite quiver, the differ
 between the dimensions of its kernel and cokernel is the Euler form.
 
 The cokernel measures the obstruction to making vertexwise splittings of extensions
-compatible with the arrows; for a quiver with finitely many vertices, it is `Ext¹` of the
-corresponding modules over the path algebra
-(`TauCeti.QuiverRep.nonempty_homDifferential_coker_linearEquiv_ext`). The Hom differential is
-natural in morphisms of both representations (`TauCeti.QuiverRep.homDifferential_naturality`).
+compatible with the arrows; for a quiver with finitely many vertices whose path algebra is small
+in the universe of the vertex spaces, it is `Ext¹` of the corresponding modules over the path
+algebra (`TauCeti.QuiverRep.homDifferentialCokerEquivExt`). The Hom differential is natural in
+morphisms of both representations (`TauCeti.QuiverRep.homDifferential_naturality`), so morphisms
+`M' ⟶ M` and `N ⟶ N'` induce a map of cokernels (`TauCeti.QuiverRep.homDifferentialCokerMap`).
 Isomorphisms of the two representations identify the spaces of vertex maps and of arrow maps
 compatibly with the Hom differential (`TauCeti.QuiverRep.homDifferential_homVertexCongr`), so the
 cokernel depends on the representations only up to isomorphism
@@ -146,8 +147,10 @@ section Congr
 
 variable {M N} {M' N' : QuiverRep.{u, v, w, t} k Q}
 
-/-- **The Hom differential is natural** in morphisms `M' ⟶ M` and `N ⟶ N'`: conjugating a family
-of vertex maps by their vertex components conjugates its arrowwise commutativity defects. -/
+/-- **The Hom differential is natural** in morphisms `g : M' ⟶ M` and `h : N ⟶ N'`: precomposing
+each map of a vertex family with the component of `g` and postcomposing it with the component of
+`h` does the same to its arrowwise commutativity defects, with the components of `g` at the source
+and of `h` at the target of each arrow. -/
 theorem homDifferential_naturality (g : M' ⟶ M) (h : N ⟶ N') (φ : HomVertex M N) :
     homDifferential M' N' (fun i ↦ homVertex N N' h i ∘ₗ φ i ∘ₗ homVertex M' M g i) =
       fun i j a ↦ homVertex N N' h j ∘ₗ homDifferential M N φ i j a ∘ₗ homVertex M' M g i := by
@@ -155,6 +158,42 @@ theorem homDifferential_naturality (g : M' ⟶ M) (h : N ⟶ N') (φ : HomVertex
   refine LinearMap.ext fun x ↦ ?_
   simp only [homDifferential_apply, LinearMap.sub_apply, LinearMap.comp_apply, map_sub]
   rw [homVertex_naturality M' M g, homVertex_naturality N N' h]
+
+/-- Morphisms `g : M' ⟶ M` and `h : N ⟶ N'` act on arrow-map families, precomposing the map at an
+arrow with the component of `g` at its source and postcomposing it with the component of `h` at
+its target. -/
+noncomputable def homArrowMap (g : M' ⟶ M) (h : N ⟶ N') : HomArrow M N →ₗ[k] HomArrow M' N' where
+  toFun φ i j a := homVertex N N' h j ∘ₗ φ i j a ∘ₗ homVertex M' M g i
+  map_add' φ ψ := by
+    ext i j a x
+    simp
+  map_smul' c φ := by
+    ext i j a x
+    simp
+
+@[simp]
+theorem homArrowMap_apply (g : M' ⟶ M) (h : N ⟶ N') (φ : HomArrow M N) {i j : Q} (a : i ⟶ j) :
+    homArrowMap g h φ i j a = homVertex N N' h j ∘ₗ φ i j a ∘ₗ homVertex M' M g i := (rfl)
+
+/-- The action of morphisms on arrow-map families preserves the image of the Hom differential. -/
+theorem range_homDifferential_le_comap_homArrowMap (g : M' ⟶ M) (h : N ⟶ N') :
+    (homDifferential M N).range ≤ (homDifferential M' N').range.comap (homArrowMap g h) := by
+  rintro _ ⟨φ, rfl⟩
+  exact ⟨fun i ↦ homVertex N N' h i ∘ₗ φ i ∘ₗ homVertex M' M g i,
+    homDifferential_naturality g h φ⟩
+
+/-- **Morphisms `M' ⟶ M` and `N ⟶ N'` induce a map of cokernels of the Hom differentials**, by
+their action on arrow-map families. -/
+noncomputable def homDifferentialCokerMap (g : M' ⟶ M) (h : N ⟶ N') :
+    (HomArrow M N ⧸ (homDifferential M N).range) →ₗ[k]
+      (HomArrow M' N' ⧸ (homDifferential M' N').range) :=
+  Submodule.mapQ _ _ (homArrowMap g h) (range_homDifferential_le_comap_homArrowMap g h)
+
+@[simp]
+theorem homDifferentialCokerMap_mk (g : M' ⟶ M) (h : N ⟶ N') (φ : HomArrow M N) :
+    homDifferentialCokerMap g h (Submodule.Quotient.mk φ) =
+      Submodule.Quotient.mk (homArrowMap g h φ) :=
+  Submodule.mapQ_apply _ _ _ φ
 
 /-- Isomorphisms `M ≅ M'` and `N ≅ N'` identify the vertex-map families, by conjugating each
 vertex map with the vertex components of the isomorphisms. -/
@@ -169,7 +208,11 @@ theorem homVertexCongr_apply (e : M ≅ M') (f : N ≅ N') (φ : HomVertex M N) 
 /-- The inverse of `homVertexCongr e f` conjugates by the inverse isomorphisms. -/
 @[simp]
 theorem homVertexCongr_symm (e : M ≅ M') (f : N ≅ N') :
-    (homVertexCongr e f).symm = homVertexCongr e.symm f.symm := (rfl)
+    (homVertexCongr e f).symm = homVertexCongr e.symm f.symm := by
+  -- at each point both sides are `(f.app i).inv (φ i ((e.app i).hom x))`: the components of the
+  -- inverse isomorphisms are the inverses of the components
+  ext φ i x
+  rfl
 
 /-- Isomorphisms `M ≅ M'` and `N ≅ N'` identify the arrow-map families, by conjugating the map at
 an arrow with the vertex components of the isomorphisms at its source and target. -/
@@ -186,9 +229,19 @@ theorem homArrowCongr_apply (e : M ≅ M') (f : N ≅ N') (φ : HomArrow M N) {i
 /-- The inverse of `homArrowCongr e f` conjugates by the inverse isomorphisms. -/
 @[simp]
 theorem homArrowCongr_symm (e : M ≅ M') (f : N ≅ N') :
-    (homArrowCongr e f).symm = homArrowCongr e.symm f.symm := (rfl)
+    (homArrowCongr e f).symm = homArrowCongr e.symm f.symm := by
+  -- at each point both sides are `(f.app j).inv (φ i j a ((e.app i).hom x))`
+  ext φ i j a x
+  rfl
+
+/-- The arrow-family identification of isomorphisms is the action of their components. -/
+theorem homArrowCongr_toLinearMap (e : M ≅ M') (f : N ≅ N') :
+    (homArrowCongr e f).toLinearMap = homArrowMap e.inv f.hom := by
+  ext φ i j a x
+  simp
 
 /-- **The Hom differential is natural in isomorphisms of both representations.** -/
+@[simp]
 theorem homDifferential_homVertexCongr (e : M ≅ M') (f : N ≅ N') (φ : HomVertex M N) :
     homDifferential M' N' (homVertexCongr e f φ) = homArrowCongr e f (homDifferential M N φ) :=
   homDifferential_naturality e.inv f.hom φ
@@ -207,12 +260,25 @@ noncomputable def homDifferentialCokerCongr (e : M ≅ M') (f : N ≅ N') :
 @[simp]
 theorem homDifferentialCokerCongr_mk (e : M ≅ M') (f : N ≅ N') (φ : HomArrow M N) :
     homDifferentialCokerCongr e f (Submodule.Quotient.mk φ) =
-      Submodule.Quotient.mk (homArrowCongr e f φ) := (rfl)
+      Submodule.Quotient.mk (homArrowCongr e f φ) :=
+  Submodule.Quotient.equiv_apply _ _ _ _ _
+
+/-- The cokernel identification of isomorphisms is the cokernel map of their components. -/
+theorem homDifferentialCokerCongr_toLinearMap (e : M ≅ M') (f : N ≅ N') :
+    (homDifferentialCokerCongr e f).toLinearMap = homDifferentialCokerMap e.inv f.hom := by
+  ext φ
+  simp [← homArrowCongr_toLinearMap]
 
 /-- The inverse of `homDifferentialCokerCongr e f` is induced by the inverse isomorphisms. -/
 @[simp]
 theorem homDifferentialCokerCongr_symm (e : M ≅ M') (f : N ≅ N') :
-    (homDifferentialCokerCongr e f).symm = homDifferentialCokerCongr e.symm f.symm := (rfl)
+    (homDifferentialCokerCongr e f).symm = homDifferentialCokerCongr e.symm f.symm := by
+  refine LinearEquiv.ext fun x ↦ ?_
+  induction x using Submodule.Quotient.induction_on with
+  | _ φ =>
+    rw [homDifferentialCokerCongr_mk, homDifferentialCokerCongr]
+    simp only [Submodule.Quotient.equiv_symm, Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
+      LinearEquiv.coe_coe, homArrowCongr_symm]
 
 end Congr
 
