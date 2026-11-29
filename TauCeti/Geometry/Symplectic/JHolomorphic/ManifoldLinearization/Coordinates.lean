@@ -176,8 +176,9 @@ variable [IsManifold 𝓘(ℂ) ∞ S] [I.Boundaryless]
 
 local notation "j" => (lsmul ℝ ℂ Complex.I : ℂ →L[ℝ] ℂ)
 
-/-- The preferred-chart linearization agrees with the fixed-chart linearization after
-transporting the source and target tangent coordinates. -/
+/-- The linearization in the preferred charts at `x` and `f x` agrees with the linearization in
+the preferred charts at a fixed point `b` and at its image `f b`, after transporting the source
+and target tangent coordinates. -/
 theorem normalizedCauchyRiemannLinearization_writtenInExtChartAt_covariance
     (J : SmoothAlmostComplexStructure I N)
     (hJu : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J f)

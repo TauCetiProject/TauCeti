@@ -13,7 +13,8 @@ import TauCeti.Topology.VectorBundle.Pullback
 
 The linearization of the Cauchy–Riemann operator at a pseudoholomorphic curve takes an ambient
 section along the curve to a one-form with values in its pullback tangent bundle. The preferred
-chart formula agrees with the formula in any fixed pair of overlapping preferred charts.
+chart formula at a point `x` agrees with the formula in the preferred charts at a fixed point
+`b` and at its image `f b`, whenever `x` and `f x` lie in their domains.
 Consequently smooth sections have smooth images, including through critical points.
 -/
 
@@ -35,7 +36,9 @@ local notation "V" => ((f : S → N) *ᵖ (TangentSpace I))
 local notation "TS" => (TangentSpace 𝓘(ℝ, ℂ) : S → Type _)
 local notation "j" => (lsmul ℝ ℂ Complex.I : ℂ →L[ℝ] ℂ)
 
-/-- The normalized ambient linearization as a one-form in the pullback tangent fibre. -/
+/-- The normalized ambient linearization as a one-form in the pullback tangent fibre. The
+formula is total; its ordinary chart derivatives are intrinsic only away from the boundary of the
+target, so the results about it assume `I.Boundaryless`. -/
 def manifoldCauchyRiemannLinearization (J : SmoothAlmostComplexStructure I N)
     (ξ : ∀ y : S, V y) (x : S) : ℂ →L[ℝ] V x :=
   (trivializationAt E V x).symmL ℝ x ∘L
