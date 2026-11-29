@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Preadditive.ModCat.FiniteFree
 
+import TauCeti.CategoryTheory.Limits.Shapes.Products
 import TauCeti.CategoryTheory.Preadditive.ModCat.Evaluation
 
 /-!
@@ -20,7 +21,6 @@ a projective module is fixed by an endomorphism factoring through a finite free 
 public section
 
 open CategoryTheory Limits Opposite
-open CoproductsFromFiniteFiltered
 
 universe v u
 
@@ -45,35 +45,31 @@ theorem exists_finiteFree_factorization_fixing_map_of_projective [EssentiallySma
   have : Epi π := I.epi_of_epi_map (by
     simpa only [π, Functor.map_preimage] using epi_comp (asIso (sigmaComparison I G)).inv q)
   choose S g hg using fun i ↦
-    exists_yoneda_factorization_finiteSubcoproduct F (Sigma.ι G i ≫ π ≫ f ≫ h.i)
+    exists_factorization_through_finiteSubcoproduct_of_yoneda_obj F (Sigma.ι G i ≫ π ≫ f ≫ h.i)
   let T := Finset.univ.biUnion S
-  let D := liftToFinsetObj (Discrete.functor F)
-  let H (a : T) := F a.val.as
-  let j : (∐ H) ⟶ ∐ F := (finiteSubcoproductsCocone F).ι.app T
-  let p : (∐ F) ⟶ ∐ H := Sigma.desc fun i ↦
-    if hi : Discrete.mk i ∈ T then Sigma.ι H ⟨Discrete.mk i, hi⟩ else 0
-  have hjp : j ≫ p = 𝟙 (∐ H) := by
-    have hj : j = Sigma.desc (fun a : T ↦ Sigma.ι F a.val.as) :=
-      finiteSubcoproductsCocone_ι_app F T
-    rw [hj]
-    refine Sigma.hom_ext (f := H) _ _ fun a ↦ ?_
-    simp only [Sigma.ι_comp_desc_assoc, Category.comp_id, p, Sigma.ι_comp_desc]
-    exact dite_eq_left a.property
-  have hj (i : Fin n) : ∃ b : G i ⟶ ∐ H, b ≫ j = Sigma.ι G i ≫ π ≫ f ≫ h.i := by
+  let H (A : Finset (Discrete ι)) (a : A) := F a.val.as
+  let j (A : Finset (Discrete ι)) : (∐ H A) ⟶ ∐ F :=
+    Sigma.map' (fun a : A ↦ a.val.as) (fun a ↦ 𝟙 (F a.val.as))
+  have : IsSplitMono (j T) :=
+    isSplitMono_sigmaMap' F (fun a : T ↦ a.val.as) (fun _ _ h ↦ Subtype.ext (Discrete.ext h))
+  let p := retraction (j T)
+  have hjp : j T ≫ p = 𝟙 (∐ H T) := IsSplitMono.id (j T)
+  have hj (i : Fin n) : ∃ b : G i ⟶ ∐ H T, b ≫ j T = Sigma.ι G i ≫ π ≫ f ≫ h.i := by
     have hi : S i ≤ T := Finset.subset_biUnion_of_mem S (Finset.mem_univ i)
-    let k : D.obj (S i) ⟶ ∐ H := D.map (homOfLE hi)
-    have hw : k ≫ j = (finiteSubcoproductsCocone F).ι.app (S i) :=
-      (finiteSubcoproductsCocone F).w (homOfLE hi)
-    exact ⟨g i ≫ k, by
-      rw [Category.assoc, hw]
-      exact hg i⟩
-  have hf : f ≫ h.i ≫ p ≫ j = f ≫ h.i := by
+    let k : (∐ H (S i)) ⟶ ∐ H T :=
+      Sigma.map' (fun a : S i ↦ ⟨a.val, hi a.property⟩) (fun a ↦ 𝟙 (F a.val.as))
+    have hw : k ≫ j T = j (S i) := by
+      simp only [k, j, Sigma.map'_comp_map', Function.comp_def]
+      exact congrArg (Sigma.map' (fun a : S i ↦ a.val.as))
+        (funext fun a ↦ Category.id_comp (𝟙 (F a.val.as)))
+    exact ⟨g i ≫ k, by simpa only [Category.assoc, hw] using hg i⟩
+  have hf : f ≫ h.i ≫ p ≫ j T = f ≫ h.i := by
     apply (cancel_epi π).mp
     apply Sigma.hom_ext
     intro i
     obtain ⟨b, hb⟩ := hj i
     simp only [← reassoc_of% hb, reassoc_of% hjp, ← hb]
-  exact ⟨∐ H, isFiniteFree_coproduct_yoneda (fun a : T ↦ X a.val.as), h.i ≫ p, j ≫ h.r, by
+  exact ⟨∐ H T, isFiniteFree_coproduct_yoneda (fun a : T ↦ X a.val.as), h.i ≫ p, j T ≫ h.r, by
     simpa only [Category.assoc, h.retract, Category.comp_id] using hf =≫ h.r⟩
 
 end TauCeti.ModCat

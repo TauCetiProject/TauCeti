@@ -56,20 +56,29 @@ theorem yoneda_hom_ext_of_forgetEval {X : C} {M : ModCat.{v} C}
   exact ObjectProperty.hom_ext _ (preadditiveYoneda_obj_hom_ext
     ((forgetEval_map_apply X a (𝟙 X)).symm.trans (h.trans (forgetEval_map_apply X b (𝟙 X)))))
 
+-- The finite-support argument comes from `bassDiagram_factors_at_stage` in `ModCat/Bass.lean`.
 /-- A map from a representable module into a small coproduct factors through a finite
-subcoproduct. This extracts the finite-support argument from `bassDiagram_factors_at_stage`
-in `ModCat/Bass.lean`. -/
-theorem exists_yoneda_factorization_finiteSubcoproduct {ι : Type*} [Small.{v} ι]
+subcoproduct. -/
+theorem exists_factorization_through_finiteSubcoproduct_of_yoneda_obj {ι : Type*} [Small.{v} ι]
     (F : ι → ModCat.{v} C) {X : C} (f : (yoneda C).obj X ⟶ ∐ F) :
-    ∃ (S : Finset (Discrete ι)) (g : (yoneda C).obj X ⟶
-      (liftToFinsetObj (Discrete.functor F)).obj S),
-      g ≫ (finiteSubcoproductsCocone F).ι.app S = f := by
+    ∃ (S : Finset (Discrete ι)) (g : (yoneda C).obj X ⟶ ∐ fun a : S ↦ F a.val.as),
+      g ≫ Sigma.map' (fun a : S ↦ a.val.as) (fun a ↦ 𝟙 (F a.val.as)) = f := by
   have : Small.{v} (Finset (Discrete ι)) := small_map (equivShrink.{v} (Discrete ι)).finsetCongr
   obtain ⟨S, x, hx⟩ := Types.jointly_surjective_of_isColimit
     (isColimitOfPreserves (forgetEval X) (isColimitFiniteSubproductsCocone F)) (yonedaHomEquiv f)
-  refine ⟨S, yonedaHomEquiv.symm x, yonedaHomEquiv.injective ?_⟩
-  rw [yonedaHomEquiv_comp, AddEquiv.apply_symm_apply, ← forgetEval_map_apply]
-  rwa [Functor.mapCocone_ι_app] at hx
+  have hstage : ∃ g : (yoneda C).obj X ⟶ (liftToFinsetObj (Discrete.functor F)).obj S,
+      g ≫ (finiteSubcoproductsCocone F).ι.app S = f := by
+    refine ⟨yonedaHomEquiv.symm x, yonedaHomEquiv.injective ?_⟩
+    rw [yonedaHomEquiv_comp, AddEquiv.apply_symm_apply, ← forgetEval_map_apply]
+    rwa [Functor.mapCocone_ι_app] at hx
+  simp only [finiteSubcoproductsCocone_ι_app] at hstage
+  obtain ⟨g, hg⟩ := hstage
+  have hι : Sigma.map' (fun a : S ↦ a.val.as) (fun a ↦ 𝟙 (F a.val.as)) =
+      Sigma.desc (fun a : S ↦ Sigma.ι F a.val.as) := by
+    apply Sigma.hom_ext
+    intro a
+    simp only [Sigma.ι_comp_map', Category.id_comp, Sigma.ι_comp_desc]
+  exact ⟨S, g, (congrArg (g ≫ ·) hι).trans hg⟩
 
 /-- If two maps from a representable into a stage of a filtered diagram agree after composition
 with the colimit leg, they agree after composition with a transition out of that stage. -/

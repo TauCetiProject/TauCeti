@@ -9,7 +9,7 @@ public import Mathlib.CategoryTheory.Abelian.Subcategory
 public import Mathlib.CategoryTheory.Generator.Basic
 public import TauCeti.CategoryTheory.FinitelyPresentedFunctor.Basic
 
-import Mathlib.CategoryTheory.ObjectProperty.Small
+import TauCeti.CategoryTheory.Functor.LocallySmall
 
 /-!
 # Modules over a preadditive category
@@ -157,9 +157,7 @@ theorem exists_retract_coproduct_yoneda [EssentiallySmall.{v} C] (P : ModCat.{v}
   have : ObjectProperty.Small.{v} R := by
     dsimp only [R]
     infer_instance
-  have : LocallySmall.{v} (ModCat.{v} C) :=
-    locallySmall_of_faithful ((additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).ι ⋙
-      (e.op.congrLeft (E := AddCommGrpCat.{v})).functor)
+  have : LocallySmall.{v} (ModCat.{v} C) := inferInstance
   have : Small.{v} I := by
     dsimp only [I]
     infer_instance

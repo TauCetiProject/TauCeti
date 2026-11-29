@@ -200,7 +200,7 @@ theorem IsFiniteSumOfRepresentables.of_iso {A B : Cᵒᵖ ⥤ AddCommGrpCat.{v}}
 
 /-- A coproduct of representable functors indexed by a finite type is a finite sum of
 representables. -/
-theorem isFiniteSumOfRepresentables_sigma {J : Type} [Finite J] (Y : J → C) :
+theorem isFiniteSumOfRepresentables_sigma {J : Type*} [Finite J] (Y : J → C) :
     IsFiniteSumOfRepresentables (∐ fun j ↦ preadditiveYoneda.obj (Y j)) := by
   obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin J
   exact ⟨n, Y ∘ e.symm, ⟨(Sigma.reindex e.symm (fun j ↦ preadditiveYoneda.obj (Y j))).symm⟩⟩

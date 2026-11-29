@@ -40,7 +40,6 @@ public section
 universe w v u
 
 open CategoryTheory Category DirectSum Limits Opposite
-open CoproductsFromFiniteFiltered
 
 namespace TauCeti.ModCat
 
@@ -218,27 +217,23 @@ private theorem bassDiagram_factors_at_stage {i : ℕ}
       colimit.ι (bassDiagram c f) i ≫ s ≫ Sigma.desc (colimit.ι (bassDiagram c f)) := by
   let F := bassDiagram c f
   let a := colimit.ι F i ≫ s
-  obtain ⟨S, b, hb⟩ := exists_yoneda_factorization_finiteSubcoproduct F.obj (X := c i) a
+  obtain ⟨S, b, hb⟩ := exists_factorization_through_finiteSubcoproduct_of_yoneda_obj
+    F.obj (X := c i) a
   let j := max i (S.sup Discrete.as)
   let p : (∐ F.obj) ⟶ F.obj j := Sigma.desc fun n ↦
     if hn : n ≤ j then F.map (homOfLE hn) else 0
   let q := Sigma.desc (colimit.ι F)
-  let d : (∐ fun n : S ↦ F.obj n.val.as) ⟶ ∐ F.obj := (finiteSubcoproductsCocone F.obj).ι.app S
-  have hd : d = Sigma.desc (fun n : S ↦ Sigma.ι F.obj n.val.as) :=
-    finiteSubcoproductsCocone_ι_app F.obj S
+  let d := Sigma.map' (fun n : S ↦ n.val.as) (fun n ↦ 𝟙 (F.obj n.val.as))
   have hp : d ≫ p ≫ colimit.ι F j = d ≫ q := by
-    rw [hd]
     refine Sigma.hom_ext (f := fun n : S ↦ F.obj n.val.as) _ _ fun n ↦ ?_
     have hn : n.val.as ≤ j := (Finset.le_sup n.property).trans (le_max_right _ _)
-    rw [Sigma.ι_comp_desc_assoc, Sigma.ι_comp_desc_assoc]
-    simp [q, hn]
-  let b' : F.obj i ⟶ ∐ fun n : S ↦ F.obj n.val.as := b
-  have hbd : b' ≫ d = a := hb
+    simp [d, p, q, hn]
+  have hbd : b ≫ d = a := hb
   refine ⟨j, le_max_left _ _, p, ?_⟩
   calc
-    a ≫ p ≫ colimit.ι F j = b' ≫ d ≫ p ≫ colimit.ι F j :=
+    a ≫ p ≫ colimit.ι F j = b ≫ d ≫ p ≫ colimit.ι F j :=
       ((reassoc_of% hbd) (p ≫ colimit.ι F j)).symm
-    _ = b' ≫ d ≫ q := b' ≫= hp
+    _ = b ≫ d ≫ q := b ≫= hp
     _ = a ≫ q := (reassoc_of% hbd) q
 
 /-- If the Bass module is projective then the original sequence is factorizable. -/
