@@ -23,9 +23,10 @@ pointwise strong measurability is the same as almost everywhere strong measurabi
 as long as the function has separable range (`stronglyMeasurable_nullMeasurableSpace_iff`).
 The same holds for the finite-support notions: finite strong measurability for `μ.completion`
 is almost everywhere finite strong measurability for `μ`, for an arbitrary measure
-(`finStronglyMeasurable_completion_iff`). For a σ-finite measure both also agree with strong
-measurability for the null measurable σ-algebra
-(`stronglyMeasurable_nullMeasurableSpace_iff_aefinStronglyMeasurable`).
+(`finStronglyMeasurable_completion_iff`). Almost everywhere finite strong measurability implies
+strong measurability for the null measurable σ-algebra for an arbitrary measure
+(`stronglyMeasurable_nullMeasurableSpace_of_aefinStronglyMeasurable`), and for a σ-finite measure
+the two agree (`stronglyMeasurable_nullMeasurableSpace_iff_aefinStronglyMeasurable`).
 
 Preimages need no separate statement. If `hf : AEStronglyMeasurable f μ`, then for every set `B`
 the preimages of `B` under `f` and under its strongly measurable representative `hf.mk f` agree
@@ -97,16 +98,26 @@ theorem stronglyMeasurable_nullMeasurableSpace_iff (hf : IsSeparable (Set.range 
   exact ⟨fun h ↦ ⟨h.measurable, _, hf, .of_forall Set.mem_range_self⟩,
     fun h ↦ stronglyMeasurable_iff_measurable_separable.2 ⟨h.1, hf⟩⟩
 
+/-- A function with separable range that is almost everywhere finitely strongly measurable for
+`μ` is strongly measurable for the σ-algebra of `μ`-null measurable sets. No σ-finiteness of `μ`
+is needed. -/
+theorem stronglyMeasurable_nullMeasurableSpace_of_aefinStronglyMeasurable [Zero β]
+    (hf : IsSeparable (Set.range f)) (h : AEFinStronglyMeasurable f μ) :
+    StronglyMeasurable[NullMeasurableSpace.instMeasurableSpace (μ := μ)] f :=
+  (stronglyMeasurable_nullMeasurableSpace_iff hf).2
+    ⟨h.mk f, h.finStronglyMeasurable_mk.stronglyMeasurable, h.ae_eq_mk⟩
+
 /-- For a σ-finite measure, a function with separable range is strongly measurable for the
 σ-algebra of `μ`-null measurable sets exactly when it is almost everywhere finitely strongly
-measurable for `μ`. -/
+measurable for `μ`. Only the forward direction uses σ-finiteness; the converse is
+`stronglyMeasurable_nullMeasurableSpace_of_aefinStronglyMeasurable`. -/
 theorem stronglyMeasurable_nullMeasurableSpace_iff_aefinStronglyMeasurable [Zero β]
     [SigmaFinite μ] (hf : IsSeparable (Set.range f)) :
     StronglyMeasurable[NullMeasurableSpace.instMeasurableSpace (μ := μ)] f ↔
       AEFinStronglyMeasurable f μ := by
-  rw [stronglyMeasurable_nullMeasurableSpace_iff hf]
-  exact ⟨fun h ↦ ⟨h.mk f, h.stronglyMeasurable_mk.finStronglyMeasurable μ, h.ae_eq_mk⟩,
-    fun h ↦ ⟨h.mk f, h.finStronglyMeasurable_mk.stronglyMeasurable, h.ae_eq_mk⟩⟩
+  refine ⟨fun h ↦ ?_, stronglyMeasurable_nullMeasurableSpace_of_aefinStronglyMeasurable hf⟩
+  have h' := (stronglyMeasurable_nullMeasurableSpace_iff hf).1 h
+  exact ⟨h'.mk f, h'.stronglyMeasurable_mk.finStronglyMeasurable μ, h'.ae_eq_mk⟩
 
 /-- A function with separable range is finitely strongly measurable for the completion of `μ`
 exactly when it is almost everywhere finitely strongly measurable for `μ`. No σ-finiteness of
