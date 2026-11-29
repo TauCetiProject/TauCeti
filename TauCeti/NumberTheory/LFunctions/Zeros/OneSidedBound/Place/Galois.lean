@@ -1,0 +1,95 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.MvPowerSeries.Rename
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
+
+/-!
+# Galois conjugation of cyclotomic frame forms
+
+A complex automorphism fixing the imaginary quadratic base permutes the cyclotomic place labels
+by multiplication by its cyclotomic character. Applying it to the power-series coefficients of a
+cyclotomic frame form therefore conjugates the scalar and renames the place index by the inverse
+permutation. This separates the change of variables in theta jets from the conjugation of the
+one-variable Taylor series being substituted.
+
+The formulas correspond to `New.Parameters.placePerm`, `New.Parameters.apply_Phi_eq_Phi_placePerm`
+and `New.Parameters.map_zetaLinearSeries` in `New/Derivatives/Field/PrimeDecomposition.lean` and
+`New/Derivatives/Vacuum/IntegralVacuum.lean` of [lsernau/grh-lean](https://github.com/lsernau/grh-lean)
+at `72fead1`.
+-/
+
+public noncomputable section
+
+open IsCyclotomicExtension MvPowerSeries
+open scoped ComplexConjugate
+
+namespace TauCeti.OneSidedBound.Parameters
+
+variable (P : Parameters) (s : ℕ)
+
+/-- The action of complex automorphisms over the quadratic base on the cyclotomic place labels. -/
+def hostPlaceLabelPerm : (ℂ ≃ₐ[P.baseField] ℂ) →* Equiv.Perm (ZMod (P.q₁ s))ˣ :=
+  (MulAction.toPermHom (ZMod (P.q₁ s))ˣ (ZMod (P.q₁ s))ˣ).comp
+    ((autEquivPow (P.hostField s) (P.irreducible_cyclotomic_baseField s)).toMonoidHom.comp
+      (AlgEquiv.restrictNormalHom (P.hostField s)))
+
+/-- An automorphism acts on labels by left multiplication by its action on the reference label,
+namely the cyclotomic character of its restriction to the host. -/
+theorem hostPlaceLabelPerm_apply (σ : ℂ ≃ₐ[P.baseField] ℂ) (u : (ZMod (P.q₁ s))ˣ) :
+    P.hostPlaceLabelPerm s σ u =
+      autEquivPow (P.hostField s) (P.irreducible_cyclotomic_baseField s)
+        (σ.restrictNormal (P.hostField s)) * u := (rfl)
+
+/-- The representative of the permuted place is obtained by postcomposing the original embedding
+with the complex automorphism. -/
+@[simp] theorem hostEmbedding_hostPlaceLabelPerm (σ : ℂ ≃ₐ[P.baseField] ℂ)
+    (u : (ZMod (P.q₁ s))ˣ) (x : P.hostField s) :
+    P.hostEmbedding s (P.hostPlaceLabelPerm s σ u) x = σ (P.hostEmbedding s u x) := by
+  let e := autEquivPow (P.hostField s) (P.irreducible_cyclotomic_baseField s)
+  have h := P.isPrimitiveRoot_hostRoot s
+  have hpow (f : P.hostField s ≃ₐ[P.baseField] P.hostField s) :
+      f (P.hostRoot s) = P.hostRoot s ^ (e f : ZMod (P.q₁ s)).val :=
+    autEquivPow_apply_of_pow_eq_one _ _ f h.pow_eq_one
+  have hemb : P.hostEmbedding s (P.hostPlaceLabelPerm s σ u) =
+      σ.toAlgHom.comp (P.hostEmbedding s u) := by
+    apply (h.powerBasis P.baseField).algHom_ext
+    rw [IsPrimitiveRoot.powerBasis_gen, AlgHom.comp_apply, hostEmbedding_hostRoot,
+      hostEmbedding_hostRoot, hostPlaceLabelPerm_apply, ← e.apply_symm_apply u, ← e.map_mul]
+    simp only [← IntermediateField.coe_pow, ← hpow, AlgEquiv.mul_apply]
+    exact AlgEquiv.restrictNormal_apply _ _ _
+  exact DFunLike.congr_fun hemb x
+
+/-- The cyclotomic frame form in coordinate `i`, with scale `a` and frame vector `ζ ^ k`,
+transforms by conjugating `a` and renaming only the place variables. The renaming is by the
+inverse permutation because the coefficient at label `u` moves to the value at label `σu`. -/
+theorem map_zetaLinearSeries {ι : Type*} (σ : ℂ ≃ₐ[P.baseField] ℂ) (a : ℂ) (k : ℕ) (i : ι) :
+    map σ.toRingHom (∑ u : (ZMod (P.q₁ s))ˣ,
+      C (a * conj (P.hostEmbedding s u (P.hostRoot s ^ k))) * X (u, i)) =
+      rename ((P.hostPlaceLabelPerm s σ).symm.prodCongr (Equiv.refl ι))
+        (∑ u : (ZMod (P.q₁ s))ˣ,
+          C (σ a * conj (P.hostEmbedding s u (P.hostRoot s ^ k))) * X (u, i)) := by
+  classical
+  have hpow (u : (ZMod (P.q₁ s))ˣ) :
+      (P.hostEmbedding s u (P.hostRoot s ^ k)) ^ P.q₁ s = 1 := by
+    rw [map_pow, pow_right_comm, ← map_pow, (P.isPrimitiveRoot_hostRoot s).pow_eq_one,
+      map_one, one_pow]
+  have hconj (u : (ZMod (P.q₁ s))ˣ) :
+      conj (P.hostEmbedding s u (P.hostRoot s ^ k)) =
+        (P.hostEmbedding s u (P.hostRoot s ^ k))⁻¹ :=
+    (Complex.inv_eq_conj (Complex.norm_eq_one_of_pow_eq_one (hpow u) (NeZero.ne _))).symm
+  -- On roots of unity conjugation is inversion; no continuity of `σ` is needed.
+  have hσ (u : (ZMod (P.q₁ s))ˣ) :
+      σ (conj (P.hostEmbedding s u (P.hostRoot s ^ k))) =
+        conj (P.hostEmbedding s (P.hostPlaceLabelPerm s σ u) (P.hostRoot s ^ k)) := by
+    rw [hconj u, hconj (P.hostPlaceLabelPerm s σ u), map_inv₀, hostEmbedding_hostPlaceLabelPerm]
+  simp only [map_sum, map_mul, map_C, map_X, rename_C, rename_X]
+  refine Fintype.sum_equiv (P.hostPlaceLabelPerm s σ) _ _ fun u ↦ ?_
+  simp only [Equiv.prodCongr_apply, Prod.map_apply, Equiv.symm_apply_apply, Equiv.refl_apply,
+    RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv, hσ]
+
+end TauCeti.OneSidedBound.Parameters

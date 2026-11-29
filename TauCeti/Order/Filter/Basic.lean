@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Filter.Basic
+public import Mathlib.Order.Filter.Map
 
 /-!
 # Basic facts about filters
@@ -22,6 +23,8 @@ inclusion.
   filter force `a ≤ b`.
 * `Filter.forall_mem_eventually_eq_of_forall_eventually_eq`: eventual isolation within a set
   along an indexed filter persists under any side predicate `R`.
+* `Filter.eventually_mem_map_val`: along the image of a filter on a subtype `s`, points eventually
+  lie in `s`.
 * `Equiv.symm_comp_eventuallyEq_iff`: the eventual form of `Equiv.symm_comp_eq`, which moves an
   equivalence to the other side of an eventual equality.
 -/
@@ -52,6 +55,10 @@ theorem forall_mem_eventually_eq_of_forall_eventually_eq {ι : Type*} {P : Set (
     ∀ x ∈ P, (∀ t, x t ∈ K) → R x →
       ∀ᶠ p in l x, ∀ y ∈ P, (∀ t, y t ∈ K) → R y → y t₀ = p → y = x :=
   fun x hx hxK _ ↦ (hiso x hx hxK).mono fun _ hp y hy hyK _ ↦ hp y hy hyK
+
+/-- Along the image in `α` of a filter on the subtype `s`, points eventually lie in `s`. -/
+theorem eventually_mem_map_val {s : Set α} (l : Filter s) : ∀ᶠ x in map ((↑) : s → α) l, x ∈ s :=
+  eventually_map.2 (Eventually.of_forall Subtype.property)
 
 end Filter
 
