@@ -45,9 +45,8 @@ variable {Λ : Type u}
   | nil => simp
   | cons x s ih =>
     rcases x with ⟨a, b⟩
-    rw [FreeGroup.invRev_cons]
-    change weight (FreeGroup.invRev s ++ [(a, !b)]) = _
-    cases b <;> simp [ih, add_comm]
+    rw [FreeGroup.invRev_cons, weight_append, ih]
+    cases b <;> simp [FreeGroup.invRev, add_comm]
 
 end WebBoundary
 

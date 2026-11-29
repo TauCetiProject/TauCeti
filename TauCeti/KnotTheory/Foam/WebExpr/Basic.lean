@@ -136,6 +136,12 @@ def flipEquiv (s t : WebBoundary Λ) : WebExpr Λ s t ≃ WebExpr Λ t s where
   left_inv := flip_flip
   right_inv := flip_flip
 
+@[simp] theorem flipEquiv_apply (f : WebExpr Λ s t) :
+    flipEquiv s t f = f.flip := (rfl)
+
+@[simp] theorem flipEquiv_symm_apply (f : WebExpr Λ t s) :
+    (flipEquiv s t).symm f = f.flip := (rfl)
+
 /-- Transport an expression along equalities of its two boundary words. -/
 def cast {s' t' : WebBoundary Λ} (hs : s = s') (ht : t = t') (f : WebExpr Λ s t) :
     WebExpr Λ s' t' := hs ▸ ht ▸ f
