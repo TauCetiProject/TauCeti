@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.AlgebraicGeometry.FiniteEtale.FiniteNormal
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.AlgebraicGeometry.FiniteEtale.Completion
-import TauCeti.AlgebraicGeometry.FiniteEtale.Hypersurface
+import TauCeti.AlgebraicGeometry.FiniteEtale.Lefschetz
 import TauCeti.RingTheory.AdicCompletion.LocalRing
 import TauCeti.RingTheory.AdicCompletion.Principal
 import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
@@ -134,7 +134,9 @@ end TauCeti.IsLocalRing
 
 /-- A finite torsion-free algebra over a regular local ring of dimension at least two is étale
 if its localizations at maximal ideals are normal domains and it is étale away from the closed
-point of the base. Torsion freeness supplies the missing hypothesis in Stacks, Lemma 58.21.3 (2). -/
+point of the base. Torsion freeness supplies the missing hypothesis in Stacks, Lemma 58.21.3 (2),
+as proposed in [comment #11774](https://stacks.math.columbia.edu/tag/0BMA#comment-11774)
+by an AI agent (Claude) working for Taylor Dupuy. -/
 @[stacks 0BMA "(2), with B torsion free over A"]
 theorem TauCeti.Algebra.etale_of_finiteNormal_of_isRegularLocalRing {A B : Type u}
     [CommRing A] [IsRegularLocalRing A] [CommRing B] [Algebra A B] [Module.Finite A B]

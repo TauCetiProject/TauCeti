@@ -79,6 +79,8 @@ restrictions to both summands are (`TauCeti.AlgebraicGeometry.etale_coprodDesc`)
   étale exactly when `Γ(X, ⊤)` is an étale `R`-algebra.
 * `TauCeti.AlgebraicGeometry.etale_specAlgebraMap`: for any étale `R`-algebra `A`,
   `Spec.algebraMap R A` is étale.
+* `TauCeti.AlgebraicGeometry.etale_localizationAway_of_etale_restrict`: localization at any
+  basic open contained in an étale restriction is an étale algebra over the base.
 * `TauCeti.AlgebraicGeometry.etale_specAlgebraMap_of_isSeparable`: for a finite separable field
   extension `L / K`, `Spec.algebraMap K L` is étale.
 * `TauCeti.AlgebraicGeometry.etaleSpecAlgebraMapHomEquiv`: morphisms in `(Spec (.of R)).Etale`
@@ -256,6 +258,27 @@ instance etale_specAlgebraMap {R A : Type u} [CommRing R] [CommRing A] [Algebra 
     _root_.AlgebraicGeometry.Etale (_root_.AlgebraicGeometry.Spec.algebraMap R A) :=
   (_root_.AlgebraicGeometry.HasRingHomProperty.Spec_iff (P := @_root_.AlgebraicGeometry.Etale)).mpr
     (RingHom.etale_algebraMap.mpr inferInstance)
+
+open _root_.AlgebraicGeometry in
+/-- If an algebra is étale over an open of the base spectrum, then localization at an
+element whose basic open lies over that open is étale over the base ring. -/
+theorem etale_localizationAway_of_etale_restrict {A C : Type u} [CommRing A] [CommRing C]
+    [Algebra A C] (U : (Spec (.of A)).Opens) (c : C)
+    (hc : PrimeSpectrum.basicOpen c ≤ (Spec.algebraMap A C) ⁻¹ᵁ U)
+    [Etale ((Spec.algebraMap A C) ∣_ U)] : Algebra.Etale A (Localization.Away c) := by
+  let p := Spec.algebraMap A C
+  let i := Spec.algebraMap C (Localization.Away c)
+  have hi : Set.range i ⊆ (p ⁻¹ᵁ U : Set _) := by
+    rw [show Set.range i = (PrimeSpectrum.basicOpen c : Set (PrimeSpectrum C)) from
+      PrimeSpectrum.localization_away_comap_range _ c]
+    exact hc
+  have he : Etale (i ≫ p) := by
+    rw [← IsOpenImmersion.lift_fac (p ⁻¹ᵁ U).ι i (by simpa using hi),
+      Category.assoc, ← morphismRestrict_ι]
+    infer_instance
+  exact RingHom.etale_algebraMap.mp <| (HasRingHomProperty.Spec_iff (P := @Etale)).mp <| by
+    simpa [i, p, Spec.algebraMap, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
+      IsScalarTower.algebraMap_eq A C (Localization.Away c)] using he
 
 /-- For a finite separable field extension `L / K`, `Spec.algebraMap K L : Spec L ⟶ Spec K` is
 étale. This is the field case of `etale_specAlgebraMap`, needed as its own instance because
