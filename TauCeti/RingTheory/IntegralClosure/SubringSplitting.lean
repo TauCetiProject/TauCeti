@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.Grp.Basic
 public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.CategoryTheory.Category.Preorder
+public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RingTheory.Valuation.LocalSubring
 public import Mathlib.Topology.ContinuousMap.LocallyConstant
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
@@ -18,6 +19,7 @@ import Mathlib.RingTheory.Localization.Ideal
 import Mathlib.RingTheory.Spectrum.Prime.Basic
 import Mathlib.RingTheory.Spectrum.Prime.Topology
 import Mathlib.Tactic.LinearCombination
+import TauCeti.RingTheory.IntegralClosure.LineCharts
 
 /-!
 # Splitting absolutely integrally closed subrings of an algebraically closed field
@@ -40,12 +42,12 @@ subring of `K` containing `B` contains `B₁` or `B₂`. Consequently:
 * the spectra `Spec (B₁ / J B₁)` and `Spec (B₂ / J B₂)` cover `Spec (B / J B)`
   (`TauCeti.aicSubrings.IsSplitting.mem_range_comap_or`);
 * any locally constant function on `Spec (B / J B)` pulling back to `0` on both charts is `0`
-  (`TauCeti.aicSubrings.IsSplitting.eq_zero_of_map_eq_zero`), and when `b * (1 - t) = 1` open sets
-  and compatible locally constant functions descend from the two charts to `Spec (B / J B)`
-  (`TauCeti.aicSubrings.exists_isOpen_preimage_eq_of_mul_one_sub_eq_one`,
-  `TauCeti.aicSubrings.exists_map_eq_and_map_eq_of_mul_one_sub_eq_one`), giving a Mayer–Vietoris
-  exact sequence for `TauCeti.aicSubrings.locallyConstantFunctor` when `b * (b - 1) ∈ J B`
-  (`TauCeti.aicSubrings.isMayerVietorisExact_locallyConstantFunctor_of_mul_sub_one_mem`).
+  (`TauCeti.aicSubrings.IsSplitting.eq_zero_of_map_eq_zero`);
+* when `D` is a pre-valuation ring and `ℓ` is a prime invertible in `D`, line-chart clopen descent
+  and Kummer surjectivity give the joint existence of a splitting `B₁, B₂, B₃` and a
+  Mayer–Vietoris exact sequence for `TauCeti.aicSubrings.locallyConstantFunctor J γ (ZMod ℓ)`
+  across all branches of the splitting dichotomy
+  (`TauCeti.aicSubrings.exists_isSplitting_isMayerVietorisExact`).
 
 ## Main definitions
 
@@ -82,8 +84,10 @@ subring of `K` containing `B` contains `B₁` or `B₂`. Consequently:
   `TauCeti.aicSubrings.IsSplitting.eq_zero_of_map_eq_zero`,
   `TauCeti.aicSubrings.exists_isOpen_preimage_eq_of_mul_one_sub_eq_one`,
   `TauCeti.aicSubrings.exists_map_eq_and_map_eq_of_mul_one_sub_eq_one`,
-  `TauCeti.aicSubrings.isMayerVietorisExact_locallyConstantFunctor_of_mul_sub_one_mem`:
-  constructed splitting, open descent, spectral gluing, and Mayer–Vietoris exactness.
+  `TauCeti.aicSubrings.isMayerVietorisExact_locallyConstantFunctor_of_mul_sub_one_mem`,
+  `TauCeti.aicSubrings.exists_isSplitting_isMayerVietorisExact`:
+  constructed splitting, open/clopen descent, spectral gluing, Kummer surjectivity, and
+  Mayer–Vietoris exactness.
 
 ## Provenance
 
@@ -94,19 +98,22 @@ Adapted from `New.Variety.absIntegrallyClosedSubrings`,
 `New.Variety.integralClosureAdjoin`, `New.Variety.isIntegral_adjoin_pair_of_le_sup`,
 `New.Variety.mem_range_algebraMap_prod_of_inf_eq`, `New.Variety.exists_locallyConstant_of_fibers`,
 `New.Variety.IsMayerVietorisExact`,
-`New.Variety.absIntegrallyClosedSubrings.exists_valuationSubring_mem_range_comap`, and
-`New.Variety.absIntegrallyClosedSubrings.IsSplitting` in
-`src/Lib/Cohomology/ProperBaseChange/SubringSplitting.lean` of `grh-lean`
+`New.Variety.absIntegrallyClosedSubrings.exists_valuationSubring_mem_range_comap`,
+`New.Variety.absIntegrallyClosedSubrings.IsSplitting`, and
+`New.Variety.absIntegrallyClosedSubrings.exists_isSplitting_isMayerVietorisExact` in
+`src/Lib/Cohomology/ProperBaseChange/SubringSplitting.lean`, together with the line-chart descent
+and Kummer surjectivity arguments in `src/Lib/Cohomology/ProperBaseChange/LineCharts.lean` and
+multivariate Hensel lifting in `src/Lib/General/Algebra/MultivariatePolynomials.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), expressed over
-TauCeti's `TauCeti.IsAbsolutelyIntegrallyClosed` and generalized to arbitrary locally constant
-target groups.
+TauCeti's `TauCeti.IsAbsolutelyIntegrallyClosed`, `TauCeti.HenselianLocalRing.comp_bijective`, and
+`PrimeSpectrum.fiberIdempotent`.
 -/
 
 @[expose] public section
 
 namespace TauCeti
 
-open CategoryTheory CommRingCat Ideal IsLocalRing IsLocalization LocalSubring Polynomial
+open CategoryTheory CommRingCat Ideal _root_.IsLocalRing IsLocalization LocalSubring Polynomial
   PrimeSpectrum Subring
 
 /-! ### Absolutely integrally closed subrings and `integralClosureAdjoin` -/
@@ -941,5 +948,137 @@ theorem isMayerVietorisExact_locallyConstantFunctor_of_mul_sub_one_mem [IsAlgClo
 end aicSubrings
 
 end AICSubringsPoset
+
+
+section JointExistence
+
+variable {D : Type*} [CommRing D] {K : Type*} [Field K] {γ : D →+* K}
+
+/-- **Joint existence of a splitting and Mayer–Vietoris exactness.** Over an algebraically closed
+field `K`, a pre-valuation ring `D` with `γ : D →+* K`, an ideal `J` of `D`, and a prime `ℓ`
+invertible in `D`, every non-valuation `B ∈ aicSubrings γ` admits a splitting `B₁, B₂, B₃` on which
+`locallyConstantFunctor J γ (ZMod ℓ)` is Mayer–Vietoris exact. -/
+theorem aicSubrings.exists_isSplitting_isMayerVietorisExact [IsAlgClosed K] [PreValuationRing D]
+    (J : Ideal D) {ℓ : ℕ} [Fact ℓ.Prime] (hℓ : IsUnit (ℓ : D)) (B : aicSubrings γ)
+    (hB : ¬∀ x : K, x ∈ B.val ∨ x⁻¹ ∈ B.val) :
+    ∃ (B₁ B₂ B₃ : aicSubrings γ) (h_split : aicSubrings.IsSplitting B B₁ B₂ B₃),
+      IsMayerVietorisExact (aicSubrings.locallyConstantFunctor J γ (ZMod ℓ))
+        h_split.lt_left.le h_split.lt_right.le h_split.left_le h_split.right_le := by
+  obtain ⟨t, ht, ht_inv, h_case⟩ :=
+    IsAbsolutelyIntegrallyClosed.exists_notMem_and_inv_notMem (S := B.val)
+      (aicSubrings.extendedIdeal J B) hB
+  have ht0 : t ≠ 0 := fun h0 ↦ ht (by rw [h0]; exact B.val.zero_mem)
+  let B₁ : aicSubrings γ := aicSubrings.adjoinChart B t
+  let B₂ : aicSubrings γ := aicSubrings.adjoinChart B t⁻¹
+  let B₃ : aicSubrings γ := aicSubrings.overlapChart B ht0
+  have h_split : aicSubrings.IsSplitting B B₁ B₂ B₃ :=
+    aicSubrings.isSplitting_adjoinChart B ht ht_inv
+  let t₁ : B₁.val := ⟨t, mem_integralClosureAdjoin B.val t⟩
+  let t₂ : B₂.val := ⟨t⁻¹, mem_integralClosureAdjoin B.val t⁻¹⟩
+  let : Algebra B.val B₁.val := (Subring.inclusion h_split.lt_left.le).toAlgebra
+  let : Algebra B.val B₂.val := (Subring.inclusion h_split.lt_right.le).toAlgebra
+  let : Algebra B.val B₃.val :=
+    (Subring.inclusion (h_split.lt_left.le.trans h_split.left_le)).toAlgebra
+  let : Algebra B₁.val B₃.val := (Subring.inclusion h_split.left_le).toAlgebra
+  let : Algebra B₂.val B₃.val := (Subring.inclusion h_split.right_le).toAlgebra
+  have : IsScalarTower B.val B₁.val B₃.val := IsScalarTower.of_algebraMap_eq' rfl
+  have : IsScalarTower B.val B₂.val B₃.val := IsScalarTower.of_algebraMap_eq' rfl
+  have : IsLocalization.Away t₁ B₃.val :=
+    isLocalization_away_sup_integralClosureAdjoin_left B.val ht0
+  have : IsLocalization.Away t₂ B₃.val :=
+    isLocalization_away_sup_integralClosureAdjoin_right B.val ht0
+  have h_mul : algebraMap B₁.val B₃.val t₁ * algebraMap B₂.val B₃.val t₂ = 1 :=
+    Subtype.ext (mul_inv_cancel₀ ht0)
+  have h_cases : (∃ b : B.val, algebraMap B.val B₁.val b * (1 - t₁) = 1 ∧
+        (algebraMap B.val B₂.val b - 1) * (t₂ - 1) = 1 ∧ IsLocalization.Away b B₁.val ∧
+        (b * (b - 1) ∈ aicSubrings.extendedIdeal J B ∨
+          ∀ r ∈ aicSubrings.extendedIdeal J B, ∃ ε : B.val, ε + r * ε ^ 2 = 1)) ∨
+      IsLocalRing B.val := by
+    refine h_case.imp_left fun ⟨b, hb, hb_case⟩ ↦ ?_
+    have hb_sub : ((b : K) - 1) * (t⁻¹ - 1) = 1 := by
+      have ht1 : 1 - t ≠ 0 := fun h ↦ by simp [h] at hb
+      field_simp [ht0, ht1]
+      linear_combination hb
+    have h_away : IsLocalization.Away b B₁.val :=
+      IsAbsolutelyIntegrallyClosed.isLocalization_away_integralClosureAdjoin b hb
+    exact ⟨b, Subtype.ext hb, Subtype.ext hb_sub, h_away, hb_case⟩
+  have h_ideal₁ : (aicSubrings.extendedIdeal J B).map (algebraMap B.val B₁.val) =
+      aicSubrings.extendedIdeal J B₁ := aicSubrings.map_extendedIdeal J h_split.lt_left.le
+  have h_ideal₂ : (aicSubrings.extendedIdeal J B).map (algebraMap B.val B₂.val) =
+      aicSubrings.extendedIdeal J B₂ := aicSubrings.map_extendedIdeal J h_split.lt_right.le
+  have h_ideal₃ : (aicSubrings.extendedIdeal J B).map (algebraMap B.val B₃.val) =
+      aicSubrings.extendedIdeal J B₃ :=
+    aicSubrings.map_extendedIdeal J (h_split.lt_left.le.trans h_split.left_le)
+  have h_le₁ : aicSubrings.extendedIdeal J B₁ ≤
+      (aicSubrings.extendedIdeal J B₃).comap (algebraMap B₁.val B₃.val) := by
+    rw [← aicSubrings.map_extendedIdeal J h_split.left_le]
+    exact Ideal.le_comap_map
+  have h_le₂ : aicSubrings.extendedIdeal J B₂ ≤
+      (aicSubrings.extendedIdeal J B₃).comap (algebraMap B₂.val B₃.val) := by
+    rw [← aicSubrings.map_extendedIdeal J h_split.right_le]
+    exact Ideal.le_comap_map
+  have h_integral (x : B₃.val) :
+      IsIntegral (Algebra.adjoin B.val {algebraMap B₁.val B₃.val t₁, algebraMap B₂.val B₃.val t₂})
+        x :=
+    isIntegral_adjoin_pair_of_le_sup (algebraMap B₁.val B₃.val t₁) (algebraMap B₂.val B₃.val t₂)
+      le_rfl x
+  have h_onto (x : B₁.val) (y : B₂.val)
+      (hxy : algebraMap B₁.val B₃.val x = algebraMap B₂.val B₃.val y) :
+      (x, y) ∈ Set.range (algebraMap B.val (B₁.val × B₂.val)) := by
+    obtain ⟨a, ha₁, ha₂⟩ :=
+      mem_range_inclusion_prod_of_inf_eq h_split.lt_left.le h_split.lt_right.le
+        h_split.left_le h_split.right_le h_split.inf_eq x y hxy
+    exact ⟨a, Prod.ext ha₁ ha₂⟩
+  have h_qmap₁ : (aicSubrings.extendedIdeal J B₁).quotientMap (aicSubrings.extendedIdeal J B₃)
+      (algebraMap B₁.val B₃.val) h_le₁ = aicSubrings.quotientMap J h_split.left_le := by
+    ext ⟨x⟩; rfl
+  have h_qmap₂ : (aicSubrings.extendedIdeal J B₂).quotientMap (aicSubrings.extendedIdeal J B₃)
+      (algebraMap B₂.val B₃.val) h_le₂ = aicSubrings.quotientMap J h_split.right_le := by
+    ext ⟨x⟩; rfl
+  refine ⟨B₁, B₂, B₃, h_split, ?_, ?_, ?_⟩
+  · intro f hf₁ hf₂
+    exact h_split.eq_zero_of_map_eq_zero J f hf₁ hf₂
+  · intro x y hxy
+    obtain ⟨f, hf₁, hf₂⟩ := exists_locallyConstant_of_fibers (h_split.mem_range_comap_or J) x y
+      fun c ↦ by
+        obtain ⟨k, hk₁, hk₂⟩ := exists_eq_basicOpen_of_isClopen_of_preimage_eq
+          (aicSubrings.extendedIdeal J B) t₁ t₂ h_mul h_integral h_onto
+          (aicSubrings.exists_mem_extendedIdeal_dvd J B) h_ideal₁ h_ideal₂ h_ideal₃ h_le₁ h_le₂
+          (x.isLocallyConstant.isClopen_fiber c) (y.isLocallyConstant.isClopen_fiber c)
+          (by
+            rw [h_qmap₁, h_qmap₂]
+            exact Set.ext fun p ↦ (LocallyConstant.congr_fun hxy p).congr_left)
+        refine ⟨(PrimeSpectrum.basicOpen (Ideal.Quotient.mk (aicSubrings.extendedIdeal J B) k) :
+            Set _), (PrimeSpectrum.basicOpen _).isOpen, ?_, ?_⟩
+        · exact Set.ext fun p ↦ by
+            have hp := Set.ext_iff.mp hk₁ p
+            simp only [Set.mem_preimage, Set.mem_singleton_iff, SetLike.mem_coe,
+              PrimeSpectrum.mem_basicOpen, PrimeSpectrum.comap_asIdeal, Ideal.mem_comap,
+              aicSubrings.quotientMap_mk]
+            simp only [Set.mem_ofPred_eq, SetLike.mem_coe, PrimeSpectrum.mem_basicOpen,
+              IsScalarTower.algebraMap_apply B.val B₁.val
+                (B₁.val ⧸ aicSubrings.extendedIdeal J B₁),
+              RingHom.algebraMap_toAlgebra, Ideal.Quotient.algebraMap_eq] at hp
+            exact hp
+        · exact Set.ext fun p ↦ by
+            have hp := Set.ext_iff.mp hk₂ p
+            simp only [Set.mem_preimage, Set.mem_singleton_iff, SetLike.mem_coe,
+              PrimeSpectrum.mem_basicOpen, PrimeSpectrum.comap_asIdeal, Ideal.mem_comap,
+              aicSubrings.quotientMap_mk]
+            simp only [Set.mem_ofPred_eq, SetLike.mem_coe, PrimeSpectrum.mem_basicOpen,
+              IsScalarTower.algebraMap_apply B.val B₂.val
+                (B₂.val ⧸ aicSubrings.extendedIdeal J B₂),
+              RingHom.algebraMap_toAlgebra, Ideal.Quotient.algebraMap_eq] at hp
+            exact hp
+    exact ⟨f, LocallyConstant.ext hf₁, LocallyConstant.ext hf₂⟩
+  · intro z
+    obtain ⟨a, b, hab⟩ := exists_eq_locallyConstant_sub_of_lineChart
+      (aicSubrings.extendedIdeal J B) t₁ t₂ h_mul h_integral
+      (aicSubrings.isUnit_natCast_of_isUnit hℓ B) h_cases
+      (aicSubrings.exists_mem_extendedIdeal_dvd J B) h_ideal₁ h_ideal₂ h_ideal₃ h_le₁ h_le₂ z
+    rw [h_qmap₁, h_qmap₂] at hab
+    exact ⟨a, b, hab⟩
+
+end JointExistence
 
 end TauCeti
