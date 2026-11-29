@@ -24,6 +24,8 @@ integrand is needed: on a disc, the Cauchy estimates bound the derivative by the
   integral is differentiable with derivative the integral of the derivatives.
 * `TauCeti.analyticOnNhd_integral_of_dominated`: for a parameter in a finite-dimensional complex
   normed space, the integral is analytic.
+* `TauCeti.analyticOnNhd_intervalIntegral_of_continuousOn`: an interval integral of a jointly
+  continuous integrand that is holomorphic in the parameter is analytic.
 * `TauCeti.differentiableOn_integral_mul_cpow`: `s ↦ ∫ F(x) a(x) ^ s dν` is holomorphic on every
   half-plane `α < re s` on which `‖F‖ a ^ σ` is integrable for all `σ > α`.
 
@@ -36,7 +38,9 @@ integration variable, and the bounds may be singular in it, as for Euler's integ
 of `[0, 1]`.
 
 The results are adapted from the lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
-`DLMFMathlib/Analysis/Complex/ParametricHolomorphy.lean`, with a new proof by Osgood's lemma.
+`DLMFMathlib/Analysis/Complex/ParametricHolomorphy.lean`, with a new proof by Osgood's lemma;
+`analyticOnNhd_intervalIntegral_of_continuousOn` is its
+`differentiableOn_intervalIntegral_of_continuousOn`, strengthened to analyticity.
 -/
 
 public section
@@ -173,5 +177,38 @@ theorem differentiableOn_integral_mul_cpow {X : Type*} [MeasurableSpace X] (ν :
         (le_add_of_nonneg_left (Real.rpow_pos_of_pos (ha x) _).le)
   · exact ((differentiableAt_id.const_cpow
       (Or.inl (Complex.ofReal_ne_zero.2 (ha x).ne'))).const_mul (F x)).differentiableWithinAt
+
+open scoped Interval in
+/-- **Holomorphy of an interval integral with a continuous integrand.** Let `Φ z t` be jointly
+continuous on `U ×ˢ [[a, b]]`, for an open subset `U` of a finite-dimensional complex normed
+space, and complex differentiable in `z` on `U` for every `t ∈ Ι a b`. Then
+`z ↦ ∫ t in a..b, Φ z t ∂ν` is analytic on `U`, for every measure `ν` that is finite on compact
+sets. -/
+theorem analyticOnNhd_intervalIntegral_of_continuousOn {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℂ V] [FiniteDimensional ℂ V] {Φ : V → ℝ → E} {U : Set V} (hU : IsOpen U)
+    {ν : Measure ℝ} [IsFiniteMeasureOnCompacts ν] {a b : ℝ}
+    (hc : ContinuousOn (fun p : V × ℝ ↦ Φ p.1 p.2) (U ×ˢ [[a, b]]))
+    (hd : ∀ t ∈ Ι a b, DifferentiableOn ℂ (Φ · t) U) :
+    AnalyticOnNhd ℂ (fun z ↦ ∫ t in a..b, Φ z t ∂ν) U := by
+  have : ProperSpace V := FiniteDimensional.proper ℂ V
+  -- the integral over `Ι a b` is analytic, by local domination from compactness
+  have hI : AnalyticOnNhd ℂ (fun z ↦ ∫ t in Ι a b, Φ z t ∂ν) U := by
+    refine analyticOnNhd_integral_of_dominated hU (fun z hz ↦ ?_) (fun z hz ↦ ?_)
+      ((ae_restrict_mem measurableSet_uIoc).mono hd)
+    · exact ((hc.comp (continuousOn_const.prodMk continuousOn_id) fun t ht ↦ ⟨hz, ht⟩).mono
+        uIoc_subset_uIcc).aestronglyMeasurable measurableSet_uIoc
+    · obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hU z hz
+      obtain ⟨M, hM⟩ := ((isCompact_closedBall z (r / 2)).prod
+        isCompact_uIcc).exists_bound_of_continuousOn (hc.mono
+          (prod_mono ((closedBall_subset_ball (half_lt_self hr)).trans hball) le_rfl))
+      refine ⟨closedBall z (r / 2), closedBall_mem_nhds z (half_pos hr), fun _ ↦ M,
+        integrableOn_const ((measure_mono uIoc_subset_uIcc).trans_lt
+          isCompact_uIcc.measure_lt_top).ne, ?_⟩
+      filter_upwards [ae_restrict_mem measurableSet_uIoc] with t ht y hy
+      exact hM (y, t) ⟨hy, uIoc_subset_uIcc ht⟩
+  rcases le_total a b with hab | hab
+  · simpa only [intervalIntegral.integral_of_le hab, uIoc_of_le hab] using hI
+  · simp only [intervalIntegral.integral_of_ge hab, uIoc_of_ge hab] at hI ⊢
+    exact fun z hz ↦ (hI z hz).neg
 
 end TauCeti
