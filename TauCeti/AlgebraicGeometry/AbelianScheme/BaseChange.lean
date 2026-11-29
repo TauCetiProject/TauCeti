@@ -24,9 +24,7 @@ This file extends `AbelianScheme.baseChange` and `AbelianScheme.baseChangeFuncto
 * `AbelianScheme.baseChangeIdNatIso`, `AbelianScheme.baseChangeCompNatIso`,
   `AbelianScheme.baseChangeIdIso`, `AbelianScheme.baseChangeCompIso`, and
   `AbelianScheme.baseChangeIdentityIso`: canonical natural and componentwise isomorphisms for
-  identity base change, iterated base change, and base change of `AbelianScheme.identity`,
-  constructed from Mathlib's `Functor.mapGrpNatIso`, `Functor.mapGrpIdIso`, and
-  `Functor.mapGrpCompIso`;
+  identity base change, iterated base change, and base change of `AbelianScheme.identity`;
 * `TauCeti.AlgebraicGeometry.AbelianScheme.isCommMonObj_baseChange` and
   `TauCeti.AlgebraicGeometry.AbelianScheme.commGrpMk_baseChange_toOver`: the base change of a
   commutative abelian scheme is commutative, and its commutative group object is the image of

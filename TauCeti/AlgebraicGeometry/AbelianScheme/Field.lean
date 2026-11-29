@@ -13,7 +13,7 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Rigidity
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Product
 
 /-!
-# Abelian schemes over a field: commutativity, rigidity, morphism groups, and products
+# Abelian schemes over a field: commutativity, morphism groups, products, base change, dimension
 
 `TauCeti.AlgebraicGeometry.AbelianScheme.AbelianVariety` establishes the adapters
 `AbelianScheme.ofAbelianVariety` and `AbelianScheme.toAbelianVariety` and the equivalence of
