@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.CrossedProduct.Basic
 public import TauCeti.GroupTheory.SpecificGroups.Cyclic.Log
+import TauCeti.Algebra.Group.Pow
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Carry
 
 /-!
@@ -26,28 +28,28 @@ The crossed product `CrossedProduct (TwoCocycle.cyclic hg a)` is the classical *
 `(L/K, g, a)`: its generator `u = basis _ g` is a unit (`TauCeti.CrossedProduct.isUnit_basis`)
 satisfying `u · x = g(x) · u` for all `x ∈ L`, `uⁱ = basis _ (gⁱ)` for `i < n`
 (`TauCeti.CrossedProduct.pow_basis_cyclic_of_lt`), and `uⁿ = a` when `1 < n`
-(`TauCeti.CrossedProduct.pow_orderOf_basis_cyclic`), with `L`-basis `1, u, …, uⁿ⁻¹`
-(`TauCeti.CrossedProduct.cyclicBasis`). When `1 < n`, these single-generator relations give its
+(`TauCeti.CrossedProduct.pow_basis_cyclic_orderOf_gen_eq_algebraMap`), with `L`-basis
+`1, u, …, uⁿ⁻¹` (`TauCeti.CrossedProduct.cyclicBasis`). These single-generator relations give its
 universal property (`TauCeti.CrossedProduct.liftCyclic`).
 
 ## Main definitions
 
 * `TauCeti.TwoCocycle.cyclic hg a`: the carry `2`-cocycle of `a ∈ Kˣ` with respect to a generator
   `g` of a finite automorphism group `Aut_K(L)`.
-* `TauCeti.CrossedProduct.liftCyclic`: for `1 < orderOf g`, the universal property of the cyclic
-  crossed product in terms of a `K`-algebra map out of `L` and a single generator image satisfying
-  the intertwining and power relations.
+* `TauCeti.CrossedProduct.liftCyclic`: the universal property of the cyclic crossed product in terms
+  of a `K`-algebra map out of `L` and a single generator image satisfying the intertwining and power
+  relations.
 * `TauCeti.CrossedProduct.cyclicBasis`: the `L`-basis `1, u, …, uⁿ⁻¹` of the cyclic crossed
   product, where `u = basis _ g`.
 
 ## Main results
 
 * `TauCeti.CrossedProduct.pow_basis_cyclic_of_lt`,
-  `TauCeti.CrossedProduct.pow_orderOf_basis_cyclic`: the power relations `uⁱ = u_{gⁱ}` (`i < n`)
-  and `uⁿ = a` (`1 < n`) in the cyclic crossed product.
+  `TauCeti.CrossedProduct.pow_basis_cyclic_orderOf_gen_eq_algebraMap`: the power relations
+  `uⁱ = u_{gⁱ}` (`i < n`) and `uⁿ = a` (`1 < n`) in the cyclic crossed product.
 * `TauCeti.CrossedProduct.algHom_ext_cyclic`, `TauCeti.CrossedProduct.liftCyclic_unique`:
-  for `1 < n`, a `K`-algebra homomorphism out of the cyclic crossed product is determined by its
-  values on `L` and on `basis _ g`.
+  a `K`-algebra homomorphism out of the cyclic crossed product is determined by its values on `L`
+  and on `basis _ g`.
 * `TauCeti.CrossedProduct.sum_inc_mul_pow_basis_cyclic_bijective`,
   `TauCeti.CrossedProduct.sum_pow_basis_cyclic_mul_inc_bijective`: the left and right
   `L`-coordinate decompositions `(Fin (orderOf g) → L) → CrossedProduct (TwoCocycle.cyclic hg a)`.
@@ -107,11 +109,10 @@ theorem cyclic_toFun_pow (a : Kˣ) {i j : ℕ} (hi : i < orderOf g) (hj : j < or
 theorem cyclic_toFun_one_right (a : Kˣ) (σ : L ≃ₐ[K] L) :
     (cyclic hg a).toFun σ 1 = 1 := by
   have hlt : cyclicLog g hg σ < orderOf g := cyclicLog_lt g hg σ
-  have hlog : cyclicLog g hg (1 : L ≃ₐ[K] L) = 0 := by
-    simpa using cyclicLog_pow g hg 0
-  simp [cyclic_toFun_apply, hlog, hlt.not_ge]
+  simp [cyclic_toFun_apply, hlt.not_ge]
 
 /-- In order one, the cyclic cocycle is trivial regardless of `a`. -/
+@[simp]
 theorem cyclic_eq_one_of_orderOf_eq_one (hord : orderOf g = 1) (a : Kˣ) :
     cyclic hg a = 1 := by
   ext σ τ
@@ -131,6 +132,22 @@ theorem cyclic_mul (a b : Kˣ) : cyclic hg (a * b) = cyclic hg a * cyclic hg b :
   ext σ τ
   simp only [TwoCocycle.toFun_mul, cyclic_toFun_apply]
   split_ifs <;> simp
+
+/-- The cyclic cocycle viewed as a group homomorphism `Kˣ →* TwoCocycle K L`. -/
+private def cyclicHom : Kˣ →* TwoCocycle K L where
+  toFun := cyclic hg
+  map_one' := cyclic_one hg
+  map_mul' := cyclic_mul hg
+
+/-- The cyclic cocycle commutes with natural powers in `a`. -/
+@[simp]
+theorem cyclic_pow (a : Kˣ) (n : ℕ) : cyclic hg (a ^ n) = cyclic hg a ^ n :=
+  (cyclicHom hg).map_pow a n
+
+/-- The cyclic cocycle commutes with integer powers in `a`. -/
+@[simp]
+theorem cyclic_zpow (a : Kˣ) (n : ℤ) : cyclic hg (a ^ n) = cyclic hg a ^ n :=
+  (cyclicHom hg).map_zpow a n
 
 /-- The cyclic cocycle commutes with inversion in `a`. -/
 @[simp]
@@ -174,12 +191,12 @@ theorem pow_basis_cyclic_of_lt (a : Kˣ) {i : ℕ} (hi : i < orderOf g) :
     have h1_lt : 1 < orderOf g := Nat.lt_of_le_of_lt (Nat.succ_le_succ (Nat.zero_le i)) hi
     have hc : (TwoCocycle.cyclic hg a).toFun (g ^ i) g = 1 := by
       simpa [Nat.not_le.mpr hi] using TwoCocycle.cyclic_toFun_pow hg a hi_lt h1_lt
-    rw [pow_succ, ih hi_lt, basis_mul_basis, hc, Units.val_one, map_one, one_mul, pow_succ]
+    simp only [pow_succ, ih hi_lt, basis_mul_basis, hc, Units.val_one, map_one, one_mul]
 
 /-- When `1 < orderOf g`, raising the cyclic generator `u = basis _ g` to `orderOf g` yields the
 twisting parameter `a ∈ Kˣ` inside `CrossedProduct (TwoCocycle.cyclic hg a)`. -/
 @[simp]
-theorem pow_orderOf_basis_cyclic (hg1 : 1 < orderOf g) (a : Kˣ) :
+theorem pow_basis_cyclic_orderOf_gen_eq_algebraMap (hg1 : 1 < orderOf g) (a : Kˣ) :
     basis (TwoCocycle.cyclic hg a) g ^ orderOf g =
       algebraMap K (CrossedProduct (TwoCocycle.cyclic hg a)) (a : K) := by
   let c := TwoCocycle.cyclic hg a
@@ -188,76 +205,63 @@ theorem pow_orderOf_basis_cyclic (hg1 : 1 < orderOf g) (a : Kˣ) :
     have h := TwoCocycle.cyclic_toFun_pow hg a hsub hg1
     rw [pow_one] at h
     rw [h]
-    simp [Nat.sub_add_cancel (le_of_lt hg1)]
+    split_ifs
+    · rfl
+    · omega
   have h1 : g ^ (orderOf g - 1) * g = 1 := by
     rw [← pow_succ, Nat.sub_add_cancel (le_of_lt hg1), pow_orderOf_eq_one]
-  calc
-    basis c g ^ orderOf g = basis c g ^ (orderOf g - 1 + 1) := by congr 1; omega
-    _ = basis c g ^ (orderOf g - 1) * basis c g := pow_succ _ _
-    _ = basis c (g ^ (orderOf g - 1)) * basis c g := by rw [pow_basis_cyclic_of_lt hg a hsub]
-    _ = inc c (c.toFun (g ^ (orderOf g - 1)) g : L) * basis c (g ^ (orderOf g - 1) * g) :=
-      basis_mul_basis _ _
-    _ = inc c (algebraMap K L (a : K)) * basis c 1 := by
-      rw [hc, Units.coe_map, MonoidHom.coe_ofClass, h1]
-    _ = algebraMap K (CrossedProduct c) (a : K) := by
-      simp [c, (inc c).commutes]
+  rw [← Nat.sub_add_cancel (le_of_lt hg1), pow_succ, pow_basis_cyclic_of_lt hg a hsub,
+    basis_mul_basis, hc, h1]
+  simp only [Units.coe_map, MonoidHom.coe_ofClass, basis_one,
+    TwoCocycle.cyclic_toFun_one_right, Units.val_one, map_one, mul_one, (inc _).commutes]
 
 section LiftCyclic
 
 variable {R : Type*} [Semiring R] [Algebra K R]
 
-omit [Finite (L ≃ₐ[K] L)] in
-private theorem pow_mul_map_eq {f : L →ₐ[K] R} {u : R} (hf : ∀ x, u * f x = f (g x) * u)
-    (k : ℕ) (x : L) : u ^ k * f x = f ((g ^ k) x) * u ^ k := by
-  induction k generalizing x with
-  | zero => simp
-  | succ k ih =>
-    rw [pow_succ', mul_assoc, ih, pow_succ', AlgEquiv.mul_apply, ← mul_assoc, hf, mul_assoc]
-
-/-- **The universal property of the cyclic crossed product** for `1 < orderOf g`: a `K`-algebra
-homomorphism `f : L → R` together with a single generator image `u ∈ R` satisfying
-`u · f(x) = f(g x) · u` and `u ^ orderOf g = algebraMap K R a` extends to a `K`-algebra
-homomorphism `CrossedProduct (TwoCocycle.cyclic hg a) →ₐ[K] R`. -/
-def liftCyclic (_ : 1 < orderOf g) (a : Kˣ) (f : L →ₐ[K] R) (u : R)
+/-- **The universal property of the cyclic crossed product**: a `K`-algebra homomorphism
+`f : L → R` together with a single generator image `u ∈ R` satisfying `u · f(x) = f(g x) · u` and
+`u ^ orderOf g = algebraMap K R a` extends to a `K`-algebra homomorphism
+`CrossedProduct (TwoCocycle.cyclic hg a) →ₐ[K] R`. -/
+def liftCyclic (a : Kˣ) (f : L →ₐ[K] R) (u : R)
     (hf : ∀ x, u * f x = f (g x) * u) (hu : u ^ orderOf g = algebraMap K R (a : K)) :
     CrossedProduct (TwoCocycle.cyclic hg a) →ₐ[K] R :=
   lift f (fun σ ↦ u ^ cyclicLog g hg σ)
     (fun σ x ↦ by
-      have hpow := pow_mul_map_eq hf (cyclicLog g hg σ) x
-      rwa [pow_cyclicLog g hg σ] at hpow)
+      have hsem : ∀ y, SemiconjBy u (f y) (f (g y)) := hf
+      have hpow := (SemiconjBy.pow_left_iterate hsem (cyclicLog g hg σ) x).eq
+      rwa [← AlgEquiv.coe_pow, pow_cyclicLog g hg σ] at hpow)
     (fun σ τ ↦ by
-      have hi := cyclicLog_lt g hg σ
-      have hj := cyclicLog_lt g hg τ
-      simp only [TwoCocycle.cyclic_toFun_apply, cyclicLog_mul]
-      split_ifs with hle
-      · rw [Units.coe_map, MonoidHom.coe_ofClass, f.commutes, ← hu, ← pow_add, ← pow_add]
-        congr 1
-        have hsum : cyclicLog g hg σ + cyclicLog g hg τ < 2 * orderOf g := by omega
-        have hmod : (cyclicLog g hg σ + cyclicLog g hg τ) % orderOf g =
-            cyclicLog g hg σ + cyclicLog g hg τ - orderOf g := by
-          rw [Nat.mod_eq_sub_mod hle, Nat.mod_eq_of_lt (by omega)]
-        omega
-      · rw [Units.val_one, map_one, one_mul, Nat.mod_eq_of_lt (by omega), pow_add])
-    (by
-      have hlog : cyclicLog g hg (1 : L ≃ₐ[K] L) = 0 := by simpa using cyclicLog_pow g hg 0
-      simp [hlog])
+      have hmul := TauCeti.pow_mul_mul_pow_mul_eq hu (one_mul _)
+        (cyclicLog_lt g hg σ) (cyclicLog_lt g hg τ)
+      simp only [one_mul, ← cyclicLog_mul g hg σ τ] at hmul
+      rw [hmul]
+      simp only [TwoCocycle.cyclic_toFun_apply]
+      split_ifs
+      · rw [Units.coe_map, MonoidHom.coe_ofClass, f.commutes, Algebra.commutes]
+      · simp)
+    (by simp)
 
-variable (hg1 : 1 < orderOf g) (a : Kˣ) (f : L →ₐ[K] R) (u : R)
+variable (a : Kˣ) (f : L →ₐ[K] R) (u : R)
   (hf : ∀ x, u * f x = f (g x) * u) (hu : u ^ orderOf g = algebraMap K R (a : K))
 
 /-- `CrossedProduct.liftCyclic` restricts to `f` on `inc _`. -/
 @[simp]
 theorem liftCyclic_inc (x : L) :
-    liftCyclic hg hg1 a f u hf hu (inc (TwoCocycle.cyclic hg a) x) = f x :=
+    liftCyclic hg a f u hf hu (inc (TwoCocycle.cyclic hg a) x) = f x :=
   lift_inc _ _ _ _ _ x
 
-/-- `CrossedProduct.liftCyclic` sends the generator `basis _ g` to `u`. -/
+/-- `CrossedProduct.liftCyclic` sends `basis _ σ` to `u ^ cyclicLog g hg σ`. -/
+@[simp low]
+theorem liftCyclic_basis (σ : L ≃ₐ[K] L) :
+    liftCyclic hg a f u hf hu (basis (TwoCocycle.cyclic hg a) σ) = u ^ cyclicLog g hg σ :=
+  lift_basis _ _ _ _ _ σ
+
+/-- When `1 < orderOf g`, `CrossedProduct.liftCyclic` sends the generator `basis _ g` to `u`. -/
 @[simp]
-theorem liftCyclic_basis :
-    liftCyclic hg hg1 a f u hf hu (basis (TwoCocycle.cyclic hg a) g) = u := by
-  have hlog : cyclicLog g hg g = 1 := by
-    simpa [Nat.mod_eq_of_lt hg1] using cyclicLog_pow g hg 1
-  simp [liftCyclic, hlog]
+theorem liftCyclic_basis_gen (hg1 : 1 < orderOf g) :
+    liftCyclic hg a f u hf hu (basis (TwoCocycle.cyclic hg a) g) = u := by
+  simp [liftCyclic_basis, cyclicLog_self g hg hg1]
 
 /-- **Uniqueness in the universal property of the cyclic crossed product**: a `K`-algebra
 homomorphism out of `CrossedProduct (TwoCocycle.cyclic hg a)` is determined by its values on
@@ -276,8 +280,15 @@ theorem algHom_ext_cyclic {F G : CrossedProduct (TwoCocycle.cyclic hg a) →ₐ[
 theorem liftCyclic_unique (F : CrossedProduct (TwoCocycle.cyclic hg a) →ₐ[K] R)
     (hinc : ∀ x, F (inc (TwoCocycle.cyclic hg a) x) = f x)
     (hbasis : F (basis (TwoCocycle.cyclic hg a) g) = u) :
-    F = liftCyclic hg hg1 a f u hf hu :=
-  algHom_ext_cyclic hg a (fun x ↦ by rw [hinc, liftCyclic_inc]) (by rw [hbasis, liftCyclic_basis])
+    F = liftCyclic hg a f u hf hu := by
+  refine algHom_ext_cyclic hg a (fun x ↦ by rw [hinc, liftCyclic_inc]) ?_
+  by_cases hg1 : 1 < orderOf g
+  · simp [hbasis, hg1]
+  · have hord : orderOf g = 1 := by have := orderOf_pos g; omega
+    have hg_one : g = 1 := orderOf_eq_one_iff.1 hord
+    subst hg_one
+    have hu_one : u = 1 := by rw [← hbasis, basis_cyclic_one, map_one]
+    rw [hbasis, liftCyclic_basis, cyclicLog_one, pow_zero, hu_one]
 
 end LiftCyclic
 
@@ -326,7 +337,8 @@ theorem sum_pow_basis_cyclic_mul_inc_bijective (a : Kˣ) :
     funext f
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [pow_basis_cyclic_of_lt hg a i.isLt, basis_mul_inc]
-    rfl
+    simp only [twist, Equiv.piCongrRight_apply, Pi.map_apply, AlgEquiv.toEquiv_eq_coe,
+      AlgEquiv.coe_toEquiv]
   rw [hcomp]
   exact (sum_inc_mul_pow_basis_cyclic_bijective hg a).comp twist.bijective
 

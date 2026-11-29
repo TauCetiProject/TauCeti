@@ -151,18 +151,21 @@ private theorem unitsToFixedUnits_surjective [IsGalois K L] :
 
 end Fixed
 
-variable [FiniteDimensional K L]
+section Finite
+
+variable [Finite (L ≃ₐ[K] L)]
 
 /-- **The class in `H²(Gal(L/K), Lˣ)` of an element of `Kˣ`**, for a cyclic Galois extension with
 generator `g`: the image of `a`, which is fixed by `g`, under two-periodicity of the cohomology of
 the cyclic group `Gal(L/K)` at `g`. It is represented by the carry cocycle of `a` at `g`. -/
 def cyclicClass : Additive Kˣ →+ H2 (Rep.ofMulDistribMulAction (L ≃ₐ[K] L) Lˣ) :=
   haveI := isCyclic_of_forall_mem_zpowers hg
+  haveI := Fintype.ofFinite (L ≃ₐ[K] L)
   (groupCohomologyπEven (Rep.ofMulDistribMulAction (L ≃ₐ[K] L) Lˣ) g hg 2
     even_two).hom.toAddMonoidHom.comp (unitsToFixedUnits g)
 
 /-- The cyclic class of a ground-field unit is its image under two-periodicity. -/
-theorem cyclicClass_apply (a : Kˣ) :
+theorem cyclicClass_apply [inst : Fintype (L ≃ₐ[K] L)] (a : Kˣ) :
     let _ : IsCyclic (L ≃ₐ[K] L) :=
       ⟨g, fun σ ↦ Subgroup.mem_zpowers_iff.1 (hg σ)⟩
     let _ : CommGroup (L ≃ₐ[K] L) := IsCyclic.commGroup
@@ -179,28 +182,47 @@ theorem cyclicClass_apply (a : Kˣ) :
             exact AlgEquiv.commutes _ _⟩ := by
   let _ : IsCyclic (L ≃ₐ[K] L) := isCyclic_of_forall_mem_zpowers hg
   let _ : CommGroup (L ≃ₐ[K] L) := IsCyclic.commGroup
-  rw [cyclicClass, AddMonoidHom.comp_apply]
-  apply congrArg (groupCohomologyπEven
-    (Rep.ofMulDistribMulAction (L ≃ₐ[K] L) Lˣ) g hg 2 even_two)
-  exact Subtype.ext rfl
-
-variable [IsGalois K L]
+  dsimp only [cyclicClass]
+  rw [AddMonoidHom.comp_apply]
+  have hx : unitsToFixedUnits g (Additive.ofMul a) =
+      ⟨Rep.toAdditive.symm (Additive.ofMul (Units.map (algebraMap K L : K →* L) a)), by
+        rw [LinearMap.mem_ker]
+        simp only [Rep.sub_hom, Representation.IntertwiningMap.sub_toLinearMap,
+          LinearMap.sub_apply, sub_eq_zero]
+        apply Rep.toAdditive.injective
+        apply Additive.toMul.injective
+        apply Units.ext
+        exact AlgEquiv.commutes _ _⟩ := Subtype.ext rfl
+  have hpi : ∀ (F₁ F₂ : Fintype (L ≃ₐ[K] L)) (x),
+      (let _ := F₁
+       (groupCohomologyπEven (Rep.ofMulDistribMulAction (L ≃ₐ[K] L) Lˣ) g hg 2 even_two) x) =
+      (let _ := F₂
+       (groupCohomologyπEven (Rep.ofMulDistribMulAction (L ≃ₐ[K] L) Lˣ) g hg 2 even_two) x) :=
+    fun F₁ F₂ x ↦ by cases Subsingleton.elim F₁ F₂; rfl
+  rw [hx]
+  exact hpi (Fintype.ofFinite (L ≃ₐ[K] L)) inst _
 
 /-- Every class in `H²(Gal(L/K), Lˣ)` is the class of an element of `Kˣ`. -/
-theorem cyclicClass_surjective : Function.Surjective (cyclicClass hg) := by
+theorem cyclicClass_surjective [IsGalois K L] : Function.Surjective (cyclicClass hg) := by
   have := isCyclic_of_forall_mem_zpowers hg
+  let := Fintype.ofFinite (L ≃ₐ[K] L)
   intro y
   obtain ⟨x, rfl⟩ := groupCohomologyπEven_surjective _ _ hg 2 even_two y
   obtain ⟨a, rfl⟩ := unitsToFixedUnits_surjective hg x
-  exact ⟨a, rfl⟩
+  exact ⟨a, by rw [← ofMul_toMul a, cyclicClass_apply]; rfl⟩
+
+end Finite
+
+variable [FiniteDimensional K L] [IsGalois K L]
 
 /-- The class of `a ∈ Kˣ` in `H²(Gal(L/K), Lˣ)` vanishes exactly when `a` is a norm from `L`. -/
 @[simp]
 theorem cyclicClass_eq_zero_iff {a : Kˣ} :
-    cyclicClass hg (Additive.ofMul a) = 0 ↔ a ∈ normGroup K L :=
-  haveI := isCyclic_of_forall_mem_zpowers hg
-  (groupCohomologyπEven_eq_zero_iff (Rep.ofMulDistribMulAction (L ≃ₐ[K] L) Lˣ) g hg 2 even_two
-    (unitsToFixedUnits g (Additive.ofMul a))).trans (mem_range_rep_norm_iff_mem_normGroup a)
+    cyclicClass hg (Additive.ofMul a) = 0 ↔ a ∈ normGroup K L := by
+  have := isCyclic_of_forall_mem_zpowers hg
+  rw [cyclicClass_apply]
+  exact (groupCohomologyπEven_eq_zero_iff (Rep.ofMulDistribMulAction (L ≃ₐ[K] L) Lˣ) g hg 2
+    even_two _).trans (mem_range_rep_norm_iff_mem_normGroup a)
 
 /-! ### Inflation along a tower of cyclic Galois extensions -/
 
@@ -219,13 +241,13 @@ theorem map_cyclicClass (hgg' : AlgEquiv.restrictNormalHom L g' = g) (a : Kˣ) :
       cyclicClass hg' (Additive.ofMul (a ^ Module.finrank L M)) := by
   have := isCyclic_of_forall_mem_zpowers hg
   have := isCyclic_of_forall_mem_zpowers hg'
+  rw [cyclicClass_apply, cyclicClass_apply]
   refine map_groupCohomologyπEven_two _ _ hg' _ hg 1 (by rw [hgg', pow_one]) _
-    (Module.finrank L M) ?_ (unitsToFixedUnits g (Additive.ofMul a))
-    (unitsToFixedUnits g' (Additive.ofMul (a ^ Module.finrank L M))) ?_
+    (Module.finrank L M) ?_ _ _ ?_
   · rw [one_mul, IsGalois.card_aut_eq_finrank, IsGalois.card_aut_eq_finrank,
       ← Module.finrank_mul_finrank K L M, mul_comm]
   · -- Both sides are images of `a ^ [M : L]` in `Mˣ`, through `Lˣ` on the right.
-    rw [coe_unitsToFixedUnits, coe_unitsToFixedUnits]
+    dsimp only
     refine Eq.trans ?_ (congrArg (Module.finrank L M • ·) (unitsInflationHom_apply K L M _)).symm
     have hmap : Units.map (algebraMap L M : L →* M) (Units.map (algebraMap K L : K →* L) a) =
         Units.map (algebraMap K M : K →* M) a :=
@@ -264,16 +286,13 @@ theorem map_cyclicClass_baseChange (d : ℕ)
     rw [← IsGalois.card_aut_eq_finrank, ← IsGalois.card_aut_eq_finrank,
       ← orderOf_eq_card_of_forall_mem_zpowers hg, orderOf_dvd_iff_pow_eq_one, pow_mul, ← hφ,
       ← map_pow, pow_card_eq_one', map_one]
+  rw [cyclicClass_apply, cyclicClass_apply]
   refine map_groupCohomologyπEven_two _ _ hg' _ hg d hφ _
-    (d * Module.finrank K' M' / Module.finrank K L) ?_
-    (unitsToFixedUnits g (Additive.ofMul a))
-    (unitsToFixedUnits g' (Additive.ofMul
-      (Units.map (algebraMap K K' : K →* K') a ^
-        (d * Module.finrank K' M' / Module.finrank K L)))) ?_
+    (d * Module.finrank K' M' / Module.finrank K L) ?_ _ _ ?_
   · rw [IsGalois.card_aut_eq_finrank, IsGalois.card_aut_eq_finrank, Nat.div_mul_cancel hdvd]
   · -- Both sides are images of `a ^ (d · [M' : K'] / [L : K])` in `M'ˣ`, through `Lˣ` on the
     -- right.
-    rw [coe_unitsToFixedUnits, coe_unitsToFixedUnits]
+    dsimp only
     refine Eq.trans ?_ (congrArg (_ • ·) (unitsBaseChangeHom_apply K L K' M' _)).symm
     have hmap : Units.map (algebraMap K' M' : K' →* M') (Units.map (algebraMap K K' : K →* K') a) =
         Units.map (algebraMap L M' : L →* M') (Units.map (algebraMap K L : K →* L) a) :=
@@ -285,9 +304,9 @@ end BaseChange
 
 end Periodic
 
-section FiniteDimensional
+section Finite
 
-variable [FiniteDimensional K L]
+variable [Finite (L ≃ₐ[K] L)]
 
 /-- **The class of `a` is the class of its carry cocycle.** A `2`-cocycle `z` of `Gal(L/K)` with
 values in `Lˣ` whose values at `(gⁱ, gʲ)`, for `0 ≤ i, j < n` with `n` the order of `g`, are `a` if
@@ -300,6 +319,8 @@ theorem H2π_eq_cyclicClass (z : cocycles₂ (Rep.ofMulDistribMulAction (L ≃�
   classical
   have := isCyclic_of_forall_mem_zpowers hg
   let := IsCyclic.commGroup (α := L ≃ₐ[K] L)
+  let := Fintype.ofFinite (L ≃ₐ[K] L)
+  rw [cyclicClass_apply]
   refine Eq.trans ?_ (groupCohomologyπEven_two_apply _ g hg _).symm
   congr 1
   refine cocycles₂_ext fun x y ↦ ?_
@@ -324,6 +345,7 @@ theorem exists_H2π_eq_cyclicClass (a : Kˣ) :
   classical
   have := isCyclic_of_forall_mem_zpowers hg
   let := IsCyclic.commGroup (α := L ≃ₐ[K] L)
+  have := Fintype.ofFinite (L ≃ₐ[K] L)
   have hz : ∀ i j, i < orderOf g → j < orderOf g →
       Additive.toMul (carryCocycle _ g hg (unitsToFixedUnits g (Additive.ofMul a)) (g ^ i, g ^ j)) =
         if orderOf g ≤ i + j then Units.map (algebraMap K L : K →* L) a else 1 := fun i j hi hj ↦ by
@@ -332,7 +354,11 @@ theorem exists_H2π_eq_cyclicClass (a : Kˣ) :
     split_ifs <;> rfl
   exact ⟨_, H2π_eq_cyclicClass hg _ a hz, hz⟩
 
-variable [IsGalois K L]
+end Finite
+
+section FiniteDimensional
+
+variable [FiniteDimensional K L] [IsGalois K L]
 
 /-- The classes of `a` and `b` agree exactly when `a / b` is a norm from `L`. -/
 @[simp]

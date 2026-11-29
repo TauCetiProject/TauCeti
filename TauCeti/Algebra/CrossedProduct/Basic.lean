@@ -483,13 +483,13 @@ theorem isUnit_basis (σ : L ≃ₐ[K] L) : IsUnit (basis c σ) := by
   let r : CrossedProduct c := basis c σ⁻¹ * inc c (((c.toFun σ σ⁻¹ * c.toFun 1 1)⁻¹ : Lˣ) : L)
   let l : CrossedProduct c := inc c (((c.toFun σ⁻¹ σ * c.toFun 1 1)⁻¹ : Lˣ) : L) * basis c σ⁻¹
   have hr : basis c σ * r = 1 := by
-    dsimp [r]
-    rw [← mul_assoc, basis_mul_basis, mul_inv_cancel, basis_one, ← map_mul, ← map_mul,
-      ← Units.val_mul, ← Units.val_mul, mul_inv_cancel, Units.val_one, map_one]
+    have hcoeff := congrArg (inc c) (Units.mul_inv (c.toFun σ σ⁻¹ * c.toFun 1 1))
+    simpa only [r, ← mul_assoc, basis_mul_basis, mul_inv_cancel, basis_one,
+      Units.val_mul, map_mul, map_one] using hcoeff
   have hl : l * basis c σ = 1 := by
-    dsimp [l]
-    rw [mul_assoc, basis_mul_basis, inv_mul_cancel, basis_one, ← map_mul, ← map_mul,
-      ← Units.val_mul, ← Units.val_mul, inv_mul_cancel, Units.val_one, map_one]
+    have hcoeff := congrArg (inc c) (Units.inv_mul (c.toFun σ⁻¹ σ * c.toFun 1 1))
+    simpa only [l, mul_assoc, basis_mul_basis, inv_mul_cancel, basis_one,
+      Units.val_mul, map_mul, map_one] using hcoeff
   exact isUnit_iff_exists_and_exists.mpr ⟨⟨r, hr⟩, ⟨l, hl⟩⟩
 
 /-- Right multiplication by `inc c x` twists the `σ`-th coordinate by `σ`:

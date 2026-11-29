@@ -21,7 +21,8 @@ homomorphisms of cyclic groups.
 ## Main results
 
 * `TauCeti.pow_cyclicLog`, `TauCeti.cyclicLog_lt`: the defining properties of `cyclicLog`.
-* `TauCeti.cyclicLog_pow`: the exponent of `g ^ i` is `i % orderOf g`.
+* `TauCeti.cyclicLog_pow`, `TauCeti.cyclicLog_one`, `TauCeti.cyclicLog_self`: the exponent of
+  `g ^ i`, `1`, and `g`.
 * `TauCeti.cyclicLog_mul`: exponents add modulo `orderOf g`.
 * `TauCeti.cyclicLog_map`: a homomorphism sending `g` to `g' ^ d` multiplies exponents by `d`.
 * `TauCeti.cyclicLog_eq_one_of_orderOf_eq_two`: nonidentity elements have exponent `1` in order `2`.
@@ -51,6 +52,16 @@ theorem cyclicLog_lt (x : G) : cyclicLog g hg x < orderOf g :=
 @[simp]
 theorem cyclicLog_pow (i : ℕ) : cyclicLog g hg (g ^ i) = i % orderOf g :=
   congrArg Fin.val (finEquivZPowers_symm_apply (isOfFinOrder_of_finite g) i)
+
+/-- The identity element has exponent `0`. -/
+@[simp]
+theorem cyclicLog_one : cyclicLog g hg 1 = 0 := by
+  simpa using cyclicLog_pow g hg 0
+
+/-- When `1 < orderOf g`, the generator `g` has exponent `1`. -/
+@[simp]
+theorem cyclicLog_self (hg1 : 1 < orderOf g) : cyclicLog g hg g = 1 := by
+  simpa [Nat.mod_eq_of_lt hg1] using cyclicLog_pow g hg 1
 
 /-- Exponents with respect to `g` add modulo the order of `g`. -/
 theorem cyclicLog_mul (x y : G) :

@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree
 
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Carry
-import TauCeti.GroupTheory.SpecificGroups.Cyclic.Log
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 
 /-!
@@ -138,12 +137,16 @@ private noncomputable def carryCocycle (a : H0 G M) : Z2 G M :=
       isCocycle₂_cyclicAddCarry hg (fun x ↦ (FixedPoints.mem_addSubgroup G M a).mp a.property x)⟩⟩
 
 omit [ContinuousSMul G M] in
+/-- The underlying function of `carryCocycle` is `TauCeti.cyclicAddCarry`. -/
+private theorem coe_carryCocycle (a : H0 G M) :
+    (carryCocycle g hg a : G × G → M) = cyclicAddCarry g hg (a : M) :=
+  rfl
+
+omit [ContinuousSMul G M] in
 private theorem carryCocycle_apply (a : H0 G M) (x y : G) :
     (carryCocycle g hg a : G × G → M) (x, y) =
-      if orderOf g ≤ cyclicLog g hg x + cyclicLog g hg y then a else 0 := by
-  change cyclicAddCarry g hg a.val (x, y) = _
-  rw [cyclicAddCarry_apply]
-  split_ifs <;> rfl
+      if orderOf g ≤ cyclicLog g hg x + cyclicLog g hg y then (a : M) else 0 := by
+  rw [coe_carryCocycle, cyclicAddCarry_apply]
 
 private def cyclicZ2Map : Z2 G M →+
     H0 G M ⧸ (groupNorm G M).range.addSubgroupOf (H0 G M) :=
@@ -243,9 +246,7 @@ private theorem mem_B2_of_cyclicZ2Map_eq_zero (f : Z2 G M)
     have hone := map_one_fst_of_isCocycle₂ hfg g
     have hc1 : c 1 = (f : G × G → M) (1, 1) := by
       dsimp only [c, cyclicPrimitive]
-      have hlog : cyclicLog g hg 1 = 0 := by
-        simpa only [pow_zero, Nat.zero_mod] using cyclicLog_pow g hg 0
-      rw [hlog, Finset.sum_range_zero, add_zero]
+      rw [cyclicLog_one, Finset.sum_range_zero, add_zero]
     rw [hc1, hone] at h
     simpa using h
   rw [mem_B2_iff]
@@ -261,18 +262,13 @@ private theorem sumCocycle_carryCocycle (a : H0 G M) (hn : 1 < orderOf g) :
     sumCocycle g (carryCocycle g hg a) = a := by
   apply Subtype.ext
   rw [sumCocycle_val, Fintype.sum_eq_single (g ^ (orderOf g - 1))]
-  · rw [carryCocycle_apply, cyclicLog_pow]
-    have hlogg : cyclicLog g hg g = 1 := by
-      simpa only [pow_one, Nat.mod_eq_of_lt hn] using cyclicLog_pow g hg 1
-    rw [hlogg, Nat.mod_eq_of_lt (by omega), ite_eq_left (by omega)]
+  · rw [carryCocycle_apply, cyclicLog_self g hg hn, cyclicLog_pow, Nat.mod_eq_of_lt (by omega),
+      ite_eq_left (by omega)]
   · intro x hx
-    rw [carryCocycle_apply]
+    rw [carryCocycle_apply, cyclicLog_self g hg hn]
     split_ifs with hcarry
     · exfalso
       apply hx
-      have hlogg : cyclicLog g hg g = 1 := by
-        simpa only [pow_one, Nat.mod_eq_of_lt hn] using cyclicLog_pow g hg 1
-      rw [hlogg] at hcarry
       have hlogx : cyclicLog g hg x = orderOf g - 1 := by
         have := cyclicLog_lt g hg x
         omega

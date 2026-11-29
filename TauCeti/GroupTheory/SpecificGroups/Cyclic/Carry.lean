@@ -66,30 +66,27 @@ finite group `G`: on `(gⁱ, gʲ)` with `0 ≤ i, j < orderOf g`, it takes the v
 `i + j ≥ orderOf g` and `1` otherwise. -/
 noncomputable def cyclicCarry [One M] (g : G) (hg : ∀ x, x ∈ Subgroup.zpowers g) (a : M)
     (p : G × G) : M :=
-  if orderOf g ≤ cyclicLog g hg p.1 + cyclicLog g hg p.2 then a else 1
+  Additive.toMul (cyclicAddCarry g hg (Additive.ofMul a) p)
 
 /-- Evaluation of `TauCeti.cyclicCarry` at `(x, y)`. -/
 @[simp]
 theorem cyclicCarry_apply [One M] {g : G} (hg : ∀ x, x ∈ Subgroup.zpowers g) (a : M)
     (p : G × G) :
     cyclicCarry g hg a p =
-      if orderOf g ≤ cyclicLog g hg p.1 + cyclicLog g hg p.2 then a else 1 :=
-  (rfl)
+      if orderOf g ≤ cyclicLog g hg p.1 + cyclicLog g hg p.2 then a else 1 := by
+  simp [cyclicCarry, apply_ite Additive.toMul]
 
 /-- The multiplicative cyclic carry function of a `g`-fixed element is a multiplicative
 `2`-cocycle. -/
 theorem isMulCocycle₂_cyclicCarry [CommGroup M] [MulDistribMulAction G M] {g : G}
     (hg : ∀ x, x ∈ Subgroup.zpowers g) {a : M} (ha : g • a = a) :
     groupCohomology.IsMulCocycle₂ (cyclicCarry g hg a) := by
-  have hfix : ∀ x : G, x • a = a := fun x ↦ by
+  let _ : SMul G (Additive M) := ⟨fun x m ↦ Additive.ofMul (x • Additive.toMul m)⟩
+  let _ : SMulZeroClass G (Additive M) := ⟨fun x ↦ congrArg Additive.ofMul (smul_one (N := M) x)⟩
+  have hfix : ∀ x : G, x • Additive.ofMul a = Additive.ofMul a := fun x ↦ by
     obtain ⟨k, rfl⟩ := Subgroup.mem_zpowers_iff.1 (hg x)
-    exact (MulAction.stabilizer G a).zpow_mem ha k
-  intro x y z
-  have hcarry := Nat.carry_add_carry (cyclicLog_lt g hg x) (cyclicLog_lt g hg y)
-    (cyclicLog_lt g hg z)
-  dsimp only [cyclicCarry]
-  simp only [cyclicLog_mul]
-  split_ifs at hcarry ⊢ <;> simp_all [mul_comm]
+    exact congrArg Additive.ofMul ((MulAction.stabilizer G a).zpow_mem ha k)
+  exact isCocycle₂_cyclicAddCarry hg hfix
 
 end Multiplicative
 

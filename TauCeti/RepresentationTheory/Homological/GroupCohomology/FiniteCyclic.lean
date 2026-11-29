@@ -305,7 +305,7 @@ private noncomputable def barToPeriodic₁ : free k G (Fin 1 → G) ⟶ leftRegu
 /-- The comparison map in degree `2`, sending `[gⁱ | gʲ]` to the carry of `i + j`. -/
 private noncomputable def barToPeriodic₂ : free k G (Fin 2 → G) ⟶ leftRegular k G :=
   freeLift k G (leftRegular k G) fun x =>
-    if orderOf g ≤ cyclicLog g hg (x 0) + cyclicLog g hg (x 1) then MonoidAlgebra.single 1 1 else 0
+    TauCeti.cyclicAddCarry g hg (MonoidAlgebra.single (1 : G) (1 : k)) (x 0, x 1)
 
 private theorem barToPeriodic₁_comm :
     barToPeriodic₁ k g hg ≫ (applyAsHom (leftRegular k G) g - 𝟙 (leftRegular k G)) =
@@ -369,8 +369,9 @@ private theorem barToPeriodic₂_comm :
       geomSum k g i + ∑ l ∈ Finset.range j, MonoidAlgebra.single (g ^ (i + l)) 1 :=
     Finset.sum_range_add _ _ _
   have hN : (leftRegular k G).norm.asHom.hom
-      (if orderOf g ≤ i + j then MonoidAlgebra.single 1 1 else 0) =
+      (TauCeti.cyclicAddCarry g hg (MonoidAlgebra.single (1 : G) (1 : k)) (g ^ i, x 1)) =
       if orderOf g ≤ i + j then ∑ x : G, MonoidAlgebra.single x (1 : k) else 0 := by
+    rw [TauCeti.cyclicAddCarry_apply, cyclicLog_pow, Nat.mod_eq_of_lt (cyclicLog_lt g hg _)]
     split_ifs
     · -- `Rep.norm` is stated for the norm of a `Rep` whose monoid instance comes from `Group`.
       rw [Rep.norm_apply]
@@ -426,7 +427,7 @@ private theorem barToPeriodic₂_single (v : Fin 2 → G) :
         MonoidAlgebra.single (1 : G) (1 : k)
       else 0 := by
   simp only [barToPeriodic₂, Rep.hom_ofHom, Representation.freeLift_single_single, one_smul,
-    map_one, one_apply_eq_self]
+    map_one, one_apply_eq_self, TauCeti.cyclicAddCarry_apply]
 
 /-- The comparison map lies over the identity of `k`: both augmentations send a basis element to
 its coefficient. -/
@@ -461,15 +462,19 @@ section CarryCocycle
 variable [Finite G]
 
 /-- The carry cochain `(x, y) ↦ a` if the exponents of `x` and `y` carry, and `0` otherwise. -/
-private noncomputable def carryCochain : A →ₗ[k] G × G → A :=
-  LinearMap.pi fun p =>
-    if orderOf g ≤ cyclicLog g hg p.1 + cyclicLog g hg p.2 then LinearMap.id else 0
+private noncomputable def carryCochain : A →ₗ[k] G × G → A where
+  toFun a := TauCeti.cyclicAddCarry g hg a
+  map_add' a b := funext fun p => by
+    simp only [TauCeti.cyclicAddCarry_apply, Pi.add_apply]
+    split_ifs <;> simp
+  map_smul' r a := funext fun p => by
+    simp only [TauCeti.cyclicAddCarry_apply, RingHom.id_apply, Pi.smul_apply]
+    split_ifs <;> simp
 
 private theorem carryCochain_apply (a : A) (p : G × G) :
     carryCochain A g hg a p =
-      if orderOf g ≤ cyclicLog g hg p.1 + cyclicLog g hg p.2 then a else 0 := by
-  simp only [carryCochain, LinearMap.pi_apply]
-  split_ifs <;> rfl
+      if orderOf g ≤ cyclicLog g hg p.1 + cyclicLog g hg p.2 then a else 0 :=
+  TauCeti.cyclicAddCarry_apply hg a p
 
 private theorem carryCochain_mem_cocycles₂ (a : A) (ha : A.ρ g a = a) :
     carryCochain A g hg a ∈ cocycles₂ A := by
@@ -477,12 +482,8 @@ private theorem carryCochain_mem_cocycles₂ (a : A) (ha : A.ρ g a = a) :
   let _ : SMulZeroClass G A := ⟨fun x => map_zero (A.ρ x)⟩
   have hfix : ∀ x : G, x • a = a := fun x =>
     (Representation.mem_invariants_iff_of_forall_mem_zpowers A.ρ g hg a).2 ha x
-  have hcocycle := TauCeti.isCocycle₂_cyclicAddCarry hg hfix
-  have hfun : carryCochain A g hg a = TauCeti.cyclicAddCarry g hg a :=
-    funext fun p =>
-      (carryCochain_apply A g hg a p).trans (TauCeti.cyclicAddCarry_apply hg a p).symm
-  rw [mem_cocycles₂_iff, hfun]
-  exact hcocycle
+  rw [mem_cocycles₂_iff]
+  exact TauCeti.isCocycle₂_cyclicAddCarry hg hfix
 
 /-- **The carry cocycle** of an element `a` fixed by the generator `g` of a finite cyclic group of
 order `n`: the `2`-cocycle `(gⁱ, gʲ) ↦ a` if `i + j ≥ n` and `0` otherwise, for `0 ≤ i, j < n`

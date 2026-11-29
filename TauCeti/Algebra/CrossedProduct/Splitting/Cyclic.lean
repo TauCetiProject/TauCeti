@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import TauCeti.Algebra.CrossedProduct.Cyclic.Cohomology
 public import TauCeti.Algebra.CrossedProduct.Splitting.Class
 import TauCeti.Algebra.BrauerGroup.Division
@@ -61,7 +60,9 @@ noncomputable section
 
 namespace TauCeti
 
-variable {K L : Type} [Field K] [Field L] [Algebra K L] [IsGalois K L]
+universe u
+
+variable {K L : Type u} [Field K] [Field L] [Algebra K L] [IsGalois K L]
   {g : L ≃ₐ[K] L} (hg : ∀ σ, σ ∈ Subgroup.zpowers g)
 
 namespace BrauerGroup
@@ -69,9 +70,11 @@ namespace BrauerGroup
 /-- **Every central simple algebra split by a finite cyclic Galois extension has the Brauer class
 of a cyclic crossed product.** -/
 theorem exists_crossedProductClass_cyclic_eq_of_isSplittingField [FiniteDimensional K L]
-    {A : Type} [Ring A] [Algebra K A] [Algebra.IsCentral K A] [IsSimpleRing A]
-    [FiniteDimensional K A] (hsplit : Algebra.IsSplittingField K A L) :
+    {A : Type u} [Ring A] [Algebra K A] [Algebra.IsCentral K A] [IsSimpleRing A]
+    (hsplit : Algebra.IsSplittingField K A L) :
+    let _ : FiniteDimensional K A := hsplit.finiteDimensional
     ∃ a : Kˣ, crossedProductClass (TwoCocycle.cyclic hg a) = mk (CSA.of K A) := by
+  let _ : FiniteDimensional K A := hsplit.finiteDimensional
   obtain ⟨c, hc⟩ := exists_crossedProductClass_eq_of_isSplittingField hsplit
   obtain ⟨a, ha⟩ := TwoCocycle.exists_cohomologous_cyclic hg c
   exact ⟨a, (crossedProductClass_eq_of_cohomologous ha).symm.trans hc⟩
@@ -82,12 +85,14 @@ namespace CrossedProduct
 
 /-- **A central simple algebra split by a cyclic Galois extension of degree `deg K A` is
 isomorphic to a cyclic crossed product.** -/
-theorem exists_algEquiv_cyclic_of_isSplittingField [Finite (L ≃ₐ[K] L)]
-    {A : Type} [Ring A] [Algebra K A] [Algebra.IsCentral K A] [IsSimpleRing A]
+theorem exists_algEquiv_cyclic_of_isSplittingField
+    {A : Type u} [Ring A] [Algebra K A] [Algebra.IsCentral K A] [IsSimpleRing A]
     (hsplit : Algebra.IsSplittingField K A L) (hdeg : Module.finrank K L = Algebra.deg K A) :
+    let _ : FiniteDimensional K A := hsplit.finiteDimensional
+    let _ : FiniteDimensional K L := Module.finite_of_finrank_pos (hdeg ▸ Algebra.deg_pos K A)
     ∃ a : Kˣ, Nonempty (CrossedProduct (TwoCocycle.cyclic hg a) ≃ₐ[K] A) := by
-  have : FiniteDimensional K L := IsGalois.finiteDimensional_of_finite K L
-  have : FiniteDimensional K A := hsplit.finiteDimensional
+  let _ : FiniteDimensional K A := hsplit.finiteDimensional
+  let _ : FiniteDimensional K L := Module.finite_of_finrank_pos (hdeg ▸ Algebra.deg_pos K A)
   obtain ⟨a, ha⟩ := BrauerGroup.exists_crossedProductClass_cyclic_eq_of_isSplittingField hg hsplit
   rw [BrauerGroup.crossedProductClass_def] at ha
   have hfin : Module.finrank K (CrossedProduct (TwoCocycle.cyclic hg a)) =
@@ -106,7 +111,7 @@ generator `g`. Then `A` admits a `K`-algebra embedding `ι : L →ₐ[K] A` onto
 (hence a maximal subfield of degree `deg K A`), a unit `u : Aˣ`, and a nonzero twisting parameter
 `a : Kˣ` such that `u * ι x = ι (g x) * u`, `u ^ [L : K] = a`, and `f ↦ ∑ i, uⁱ * ι (f i)` is
 a bijection `(Fin [L : K] → L) → A`. -/
-theorem exists_cyclicPresentation {A : Type} [Ring A] [Algebra K A] [Algebra.IsCentral K A]
+theorem exists_cyclicPresentation {A : Type u} [Ring A] [Algebra K A] [Algebra.IsCentral K A]
     [IsSimpleRing A] (hsplit : IsSplittingField K A L)
     (hdeg : Module.finrank K L = deg K A) :
     ∃ (ι : L →ₐ[K] A) (u : Aˣ) (a : Kˣ),
@@ -126,17 +131,18 @@ theorem exists_cyclicPresentation {A : Type} [Ring A] [Algebra K A] [Algebra.IsC
   have hu : (u : A) = e (CrossedProduct.basis c g) := by
     rw [Units.coe_map, MonoidHom.coe_ofClass, (CrossedProduct.isUnit_basis c g).unit_spec]
   refine ⟨ι, u, if orderOf g = 1 then 1 else a, ?_, ?_, ?_, ?_⟩
-  · have hcomp : ι.comp (IsScalarTower.toAlgHom K L L) = ι := AlgHom.comp_id ι
-    rw [← hcomp]
-    exact (AlgHom.range_eq_centralizer_iff_finrank_mul_finrank_eq L ι).2
+  · have hcomp : ι.comp (IsScalarTower.toAlgHom K L L) = ι :=
+      AlgHom.ext fun x ↦ by simp
+    simpa [hcomp] using (AlgHom.range_eq_centralizer_iff_finrank_mul_finrank_eq L ι).2
       (by rw [hdeg, ← sq, deg_sq K A])
   · intro x
     simpa only [map_mul, ι, hu, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom] using
       congrArg e (CrossedProduct.basis_mul_inc (c := c) g x)
   · rcases Nat.lt_trichotomy 1 (orderOf g) with hgt | h1 | hlt
     · simp only [hgt.ne', ↓reduceIte]
-      rw [hu, ← map_pow, ← hord, CrossedProduct.pow_orderOf_basis_cyclic hg hgt a,
-        AlgEquiv.commutes]
+      rw [hu, ← map_pow]
+      conv_lhs => arg 2; arg 2; rw [← hord]
+      rw [CrossedProduct.pow_basis_cyclic_orderOf_gen_eq_algebraMap hg hgt a, AlgEquiv.commutes]
     · have hg1 : g = 1 := orderOf_eq_one_iff.1 h1.symm
       simp [c, ← hord, hu, hg1]
     · exact absurd hlt (not_lt_of_ge (orderOf_pos g))

@@ -109,18 +109,21 @@ theorem quadratic_toFun_of_ne_one_of_ne_one (b : Kˣ) {σ τ : L ≃ₐ[K] L} (h
   simp [quadratic, cyclic_toFun_apply, hord, hσ1, hτ1]
 
 /-- In order two, the cyclic cocycle agrees with `TwoCocycle.quadratic`. -/
-theorem cyclic_eq_quadratic [Finite (L ≃ₐ[K] L)] {g : L ≃ₐ[K] L}
-    (hg : ∀ σ, σ ∈ Subgroup.zpowers g) (a : Kˣ) :
+theorem cyclic_eq_quadratic {g : L ≃ₐ[K] L} (hg : ∀ σ, σ ∈ Subgroup.zpowers g) (a : Kˣ) :
+    let _ : Finite (L ≃ₐ[K] L) := Nat.finite_of_card_ne_zero (by omega)
     cyclic hg a = quadratic h a := by
-  have hord : orderOf g = 2 := (orderOf_eq_card_of_forall_mem_zpowers hg).trans h
-  ext σ τ
-  rcases eq_or_ne σ 1 with rfl | hσ
-  · simp
-  rcases eq_or_ne τ 1 with rfl | hτ
-  · simp
-  have hσ1 := cyclicLog_eq_one_of_orderOf_eq_two g hg hord hσ
-  have hτ1 := cyclicLog_eq_one_of_orderOf_eq_two g hg hord hτ
-  simp [cyclic_toFun_apply, hord, hσ1, hτ1, quadratic_toFun_of_ne_one_of_ne_one h a hσ hτ]
+  let _ : Finite (L ≃ₐ[K] L) := Nat.finite_of_card_ne_zero (by omega)
+  obtain ⟨u, -, hu⟩ := (Nat.card_eq_two_iff' (1 : L ≃ₐ[K] L)).1 h
+  have hg1 : g ≠ 1 := by
+    rw [ne_eq, ← orderOf_eq_one_iff, orderOf_eq_card_of_forall_mem_zpowers hg, h]
+    decide
+  have hq1 : (exists_forall_mem_zpowers h).choose ≠ 1 := by
+    rw [ne_eq, ← orderOf_eq_one_iff,
+      orderOf_eq_card_of_forall_mem_zpowers (exists_forall_mem_zpowers h).choose_spec, h]
+    decide
+  have heq : g = (exists_forall_mem_zpowers h).choose := (hu g hg1).trans (hu _ hq1).symm
+  subst heq
+  rfl
 
 /-- The quadratic cocycle of `1` is trivial. -/
 @[simp]
@@ -181,7 +184,6 @@ omit [FiniteDimensional K L] in
 theorem exists_cohomologous_quadratic (z : TwoCocycle K L) :
     ∃ b : Kˣ, z.Cohomologous (quadratic h b) := by
   have : Finite (L ≃ₐ[K] L) := Nat.finite_of_card_ne_zero (by omega)
-  have := IsGalois.finiteDimensional_of_finite K L
   obtain ⟨σ, hσ⟩ := exists_forall_mem_zpowers h
   obtain ⟨b, hb⟩ := exists_cohomologous_cyclic hσ z
   exact ⟨b, by rwa [← cyclic_eq_quadratic h hσ b]⟩
