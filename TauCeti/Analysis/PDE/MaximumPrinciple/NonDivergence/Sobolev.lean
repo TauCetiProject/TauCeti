@@ -34,8 +34,9 @@ coefficients is needed.
 Shifting `v` up by `η / 2` gives a smooth `w` with `ū ≤ w ≤ ū + η` on `K` (preserving nonnegativity
 without rescaling, for the weak Harnack and Harnack inequalities); shifting `v` up by `ζ` and
 dividing by `1 + 3 ζ` absorbs the error `η` in the right-hand side: the result `w` lies between
-`ū / (1 + 3 ζ)` and `(ū + 2 ζ) / (1 + 3 ζ)` on `K`, and its right-hand side obeys the same `Lᵖ`
-bound as `f⁺`. So `w ≥ 0` where `ū ≥ 0`, and `w ≤ 1` where `ū ≤ 1`.
+`ū / (1 + 3 ζ)` and `(ū + 2 ζ) / (1 + 3 ζ)` on `K`, and the positive part of its right-hand side
+stays below any prescribed positive upper bound `M > 0` for `‖f⁺‖_{Lᵖ(S)}`. So `w ≥ 0` where
+`ū ≥ 0`, and `w ≤ 1` where `ū ≤ 1`.
 
 Subsolutions, `∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu ≥ f`, are approximated in the same way, now from below: shifting `v`
 down gives a smooth `w` with `ū - η ≤ w ≤ ū` on `K`, a classical subsolution whose right-hand
@@ -56,8 +57,8 @@ principle consumes subsolutions.
 * `TauCeti.PDE.exists_contDiff_le_and_le_add_and_abs_sum_mul_fderiv_fderiv_le_of_wkp`: an upward
   approximation `ū ≤ w ≤ ū + η` for a two-sided bound `|∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu| ≤ f`.
 * `TauCeti.PDE.exists_contDiff_div_le_and_sum_mul_fderiv_fderiv_le_of_wkp`: the rescaled
-  approximations, classical supersolutions whose right-hand sides obey a given `Lᵖ` bound for
-  `f⁺`.
+  approximations, classical supersolutions whose right-hand sides have positive parts staying below
+  any prescribed positive `Lᵖ` upper bound `M > 0` for `f⁺`.
 * `TauCeti.PDE.exists_contDiff_sub_le_and_le_sum_mul_fderiv_fderiv_of_wkp`: a strong subsolution
   is approximated from below by smooth classical subsolutions whose right-hand sides have nearly
   the same `Lᵖ` norm of the negative part.

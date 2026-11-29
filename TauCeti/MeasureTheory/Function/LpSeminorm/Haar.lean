@@ -114,11 +114,20 @@ theorem MemLp.restrict_of_isHaarMeasure_of_eLpNorm_le_add {f : G → ε} {g : G 
     ENNReal.add_lt_top.2 ⟨hf.eLpNorm_lt_top, hc.lt_top⟩
   exact (memLp_iff.2 (hle.trans_lt hfin)).restrict_of_isHaarMeasure ν
 
-/-- Real-valued transfer of a restricted `eLpNorm` bound `‖g‖_{Lᵖ(s)} ≤ ‖f‖_{Lᵖ(s)} + η` on
-nested sets `s ⊆ u` between two Haar measures on a second-countable locally compact group. -/
+/-- Real-valued transfer of a restricted `eLpNorm` bound
+`eLpNorm g p (μ.restrict s) ≤ eLpNorm f p (μ.restrict s) + ENNReal.ofReal η` on nested sets
+`s ⊆ u` between two Haar measures on a second-countable locally compact group: if
+`f ∈ Lᵖ(u, μ)` (`MemLp f p (μ.restrict u)`) and `0 ≤ η`, then
+`(eLpNorm g p (ν.restrict s)).toReal ≤`
+`  (Measure.haarScalarFactor ν μ : ℝ) ^ p.toReal⁻¹ * ((eLpNorm f p (μ.restrict u)).toReal + η)`. -/
 @[to_additive toReal_eLpNorm_restrict_le_addHaarScalarFactor_rpow_mul_add /-- Real-valued transfer
-of a restricted `eLpNorm` bound `‖g‖_{Lᵖ(s)} ≤ ‖f‖_{Lᵖ(s)} + η` on nested sets `s ⊆ u` between
-two additive Haar measures on a second-countable locally compact group. -/]
+of a restricted `eLpNorm` bound
+`eLpNorm g p (μ.restrict s) ≤ eLpNorm f p (μ.restrict s) + ENNReal.ofReal η` on nested sets
+`s ⊆ u` between two additive Haar measures on a second-countable locally compact group: if
+`f ∈ Lᵖ(u, μ)` (`MemLp f p (μ.restrict u)`) and `0 ≤ η`, then
+`(eLpNorm g p (ν.restrict s)).toReal ≤`
+`  (Measure.addHaarScalarFactor ν μ : ℝ) ^ p.toReal⁻¹ *`
+`    ((eLpNorm f p (μ.restrict u)).toReal + η)`. -/]
 theorem toReal_eLpNorm_restrict_le_haarScalarFactor_rpow_mul_add {f : G → ε} {g : G → ε'}
     (p : ℝ≥0∞) (ν μ : Measure G) [ν.IsHaarMeasure] [μ.IsHaarMeasure] {s u : Set G} (hsu : s ⊆ u)
     (hf : MemLp f p (μ.restrict u)) {η : ℝ} (hη : 0 ≤ η)

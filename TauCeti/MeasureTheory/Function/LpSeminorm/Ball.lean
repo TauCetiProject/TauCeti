@@ -459,6 +459,26 @@ variable {E ε : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimens
   [MeasurableSpace E] [TopologicalSpace ε] [ENorm ε]
   [TopologicalSpace.PseudoMetrizableSpace ε]
 
+omit [MeasurableSpace E] in
+/-- Covering `closedBall x₀ r` by a finite `s / 2`-net gives a finite cover of `ball x₀ r` by
+balls `ball c s` centred in `closedBall x₀ r` with cardinality at most
+`(1 + 4 * r / s) ^ dim E`. -/
+private theorem exists_finset_ball_cover_of_closedBall (x₀ : E) {r s : ℝ} (hr : 0 ≤ r)
+    (hs : 0 < s) :
+    ∃ S : Finset E, (∀ c ∈ S, c ∈ closedBall x₀ r) ∧ (ball x₀ r ⊆ ⋃ c ∈ S, ball c s) ∧
+      (S.card : ℝ) ≤ (1 + 4 * r / s) ^ finrank ℝ E := by
+  set ε₀ : ℝ≥0 := NNReal.mk (s / 2) (half_pos hs).le
+  have hε₀ : ε₀ ≠ 0 := mt (congrArg NNReal.toReal) (half_pos hs).ne'
+  obtain ⟨S, hSsub, hScov, hScard⟩ := exists_finset_isCover_of_subset_closedBall
+    (r := NNReal.mk r hr) hε₀ (Set.Subset.rfl : closedBall x₀ r ⊆ _)
+  refine ⟨S, hSsub, ball_subset_closedBall.trans <| hScov.subset_iUnion_closedBall.trans <|
+    Set.iUnion₂_mono fun _ _ => closedBall_subset_ball (half_lt_self hs), ?_⟩
+  refine hScard.trans_eq ?_
+  simp only [ε₀, NNReal.coe_mk]
+  congr 1
+  field_simp
+  ring
+
 /-- **Covering bound for `eLpNorm` on a ball.** Let `E` be a finite-dimensional real normed space
 and `0 < p < ∞`. If `r ≥ 0`, `s > 0`, and on every ball `B(c, s)` with `c ∈ closedBall x₀ r` the
 function `f` has `Lᵖ` seminorm at most `B : ℝ≥0∞`, then covering `closedBall x₀ r` by at most
@@ -471,21 +491,9 @@ theorem eLpNorm_restrict_ball_le_of_forall_mem_closedBall {μ : Measure E} (f : 
     (hs : 0 < s) (hle : ∀ c ∈ closedBall x₀ r, eLpNorm f p (μ.restrict (ball c s)) ≤ B) :
     eLpNorm f p (μ.restrict (ball x₀ r)) ≤
       ENNReal.ofReal ((1 + 4 * r / s) ^ finrank ℝ E) ^ p.toReal⁻¹ * B := by
-  set ε₀ : ℝ≥0 := NNReal.mk (s / 2) (half_pos hs).le
-  have hε₀ : ε₀ ≠ 0 := mt (congrArg NNReal.toReal) (half_pos hs).ne'
-  obtain ⟨S, hSsub, hScov, hScard⟩ := exists_finset_isCover_of_subset_closedBall
-    (r := NNReal.mk r hr) hε₀ (Set.Subset.rfl : closedBall x₀ r ⊆ _)
-  have hS_le : (S.card : ℝ) ≤ (1 + 4 * r / s) ^ finrank ℝ E := by
-    refine hScard.trans_eq ?_
-    simp only [ε₀, NNReal.coe_mk]
-    congr 1
-    field_simp
-    ring
-  have hcover : ball x₀ r ⊆ ⋃ c ∈ S, ball c s :=
-    ball_subset_closedBall.trans <| hScov.subset_iUnion_closedBall.trans <|
-      Set.iUnion₂_mono fun _ _ => closedBall_subset_ball (half_lt_self hs)
+  obtain ⟨S, hSsub, hcover, hS_le⟩ := exists_finset_ball_cover_of_closedBall x₀ hr hs
   have hcov_le := eLpNorm_restrict_le_card_rpow_mul_of_subset_biUnion f hp0 hp hcover
-    fun c hc => hle c (hSsub hc)
+    fun c hc => hle c (hSsub c hc)
   refine hcov_le.trans (mul_le_mul' (ENNReal.rpow_le_rpow ?_ (by positivity)) le_rfl)
   rw [← ENNReal.ofReal_natCast]
   exact ENNReal.ofReal_le_ofReal hS_le
@@ -503,17 +511,11 @@ theorem toReal_eLpNorm_restrict_ball_le_of_forall_mem_closedBall {μ : Measure E
     (hle : ∀ c ∈ closedBall x₀ r, (eLpNorm f p (μ.restrict (ball c s))).toReal ≤ B) :
     (eLpNorm f p (μ.restrict (ball x₀ r))).toReal ≤
       ((1 + 4 * r / s) ^ finrank ℝ E) ^ p.toReal⁻¹ * B := by
-  have hcov : eLpNorm f p (μ.restrict (ball x₀ r)) ≤
-      ENNReal.ofReal ((1 + 4 * r / s) ^ finrank ℝ E) ^ p.toReal⁻¹ * ENNReal.ofReal B :=
-    eLpNorm_restrict_ball_le_of_forall_mem_closedBall f hp0 hp hr hs fun c hc =>
-      (ENNReal.le_ofReal_iff_toReal_le (hfin c hc) hB).2 (hle c hc)
-  calc (eLpNorm f p (μ.restrict (ball x₀ r))).toReal
-      ≤ (ENNReal.ofReal ((1 + 4 * r / s) ^ finrank ℝ E) ^ p.toReal⁻¹ * ENNReal.ofReal B).toReal :=
-        ENNReal.toReal_mono (ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg
-          (by positivity) ENNReal.ofReal_ne_top) ENNReal.ofReal_ne_top) hcov
-    _ = ((1 + 4 * r / s) ^ finrank ℝ E) ^ p.toReal⁻¹ * B := by
-        rw [ENNReal.toReal_mul, ← ENNReal.toReal_rpow,
-          ENNReal.toReal_ofReal (by positivity), ENNReal.toReal_ofReal hB]
+  obtain ⟨S, hSsub, hcover, hS_le⟩ := exists_finset_ball_cover_of_closedBall x₀ hr hs
+  have hcov_le := toReal_eLpNorm_restrict_le_card_rpow_mul_of_subset_biUnion f hp0 hp hB hcover
+    (fun c hc => hfin c (hSsub c hc)) fun c hc => hle c (hSsub c hc)
+  exact hcov_le.trans (mul_le_mul_of_nonneg_right
+    (Real.rpow_le_rpow (Nat.cast_nonneg _) hS_le (by positivity)) hB)
 
 end Covering
 

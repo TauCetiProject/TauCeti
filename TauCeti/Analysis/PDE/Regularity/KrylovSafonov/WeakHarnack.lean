@@ -61,12 +61,15 @@ exponent `p = ε / 2` turns this into `∫ uᵖ ≤ (1 + C) mᵖ (R / (4 √n))�
 letting `m` decrease to `u(y) + R ‖f⁺‖ / (ε₀ λ)` gives the small-ball estimate on
 `B(c, R / (16 √n))`.
 
-To pass from `B(c, R / (16 √n))` to any concentric ball `B(x₀, θ R)` with `0 < θ < 1`, we chain
-the small-ball estimate along segments inside `closedBall x₀ (θ R)` via
-`Convex.le_pow_mul_add_mul_of_dist_le_mul` (using Chebyshev point selection
-`MeasureTheory.Measure.exists_mem_ball_norm_le_rpow_neg_mul_toReal_eLpNorm` to pick a pointwise
-bound inside each overlapping ball) and cover `closedBall x₀ (θ R)` by finitely many small balls
-using `TauCeti.toReal_eLpNorm_restrict_ball_le_of_forall_mem_closedBall`.
+To pass from the fixed-scale estimate to any concentric ball `B(x₀, θ R)` with `0 < θ < 1`,
+for each centre `c ∈ closedBall x₀ (θ R)` the outer ball `closedBall c ((1 - θ) R / 2)` stays
+inside `B(x₀, R)`, so applying the small-ball estimate on outer balls of radius `(1 - θ) R / 2`
+gives the estimate at the localization scale `η₀ = (16 √n)⁻¹ (1 - θ) / 2`. We then chain along
+segments inside `closedBall x₀ (θ R)` via `Convex.le_pow_mul_add_mul_of_dist_le_mul` (using
+off-centre Chebyshev point selection
+`MeasureTheory.Measure.exists_mem_ball_norm_le_rpow_neg_mul_toReal_eLpNorm_of_dist_le` to pick a
+pointwise bound on overlapping balls) and cover `closedBall x₀ (θ R)` by finitely many small
+balls using `TauCeti.toReal_eLpNorm_restrict_ball_le_of_forall_mem_closedBall`.
 
 ## Main declarations
 
@@ -361,25 +364,19 @@ private theorem closedBall_half_one_sub_mul_subset_ball {θ R : ℝ}
     closedBall c ((1 - θ) / 2 * R) ⊆ ball x₀ R :=
   TauCeti.closedBall_mul_subset_ball_of_mem_closedBall hR (by linarith) hc
 
+/-- The localization scale factor `(16 √n)⁻¹ * ((1 - θ) / 2)` used in the chaining and covering
+steps of the weak Harnack inequality. -/
+private def weakHarnackScale (ι : Type*) [Fintype ι] (θ : ℝ) : ℝ :=
+  (16 * √(Fintype.card ι : ℝ))⁻¹ * ((1 - θ) / 2)
+
 omit [DecidableEq ι] in
 private theorem closedBall_eta_mul_subset_ball [Nonempty ι] {θ R : ℝ}
     {x₀ c : EuclideanSpace ℝ ι} (hR : 0 < R) (hθ1 : θ < 1) (hc : c ∈ closedBall x₀ (θ * R)) :
-    closedBall c ((16 * √(Fintype.card ι : ℝ))⁻¹ * ((1 - θ) / 2) * R) ⊆ ball x₀ R := by
+    closedBall c (weakHarnackScale ι θ * R) ⊆ ball x₀ R := by
   have hsq : 1 ≤ √(Fintype.card ι : ℝ) := Real.one_le_sqrt.2 (Nat.one_le_cast.2 Fintype.card_pos)
-  have hησ : (16 * √(Fintype.card ι : ℝ))⁻¹ * ((1 - θ) / 2) ≤ (1 - θ) / 2 :=
-    mul_le_of_le_one_left (by positivity) (inv_le_one_of_one_le₀ (by linarith))
+  have hησ : weakHarnackScale ι θ ≤ (1 - θ) / 2 :=
+    mul_le_of_le_one_left (by linarith) (inv_le_one_of_one_le₀ (by linarith))
   exact TauCeti.closedBall_mul_subset_ball_of_mem_closedBall hR (by linarith) hc
-
-omit [DecidableEq ι] in
-/-- A function continuous on `B(x₀, R)` is in `Lᵖ` on every small ball `B(c, η₀ R)` centred in
-`closedBall x₀ (θ R)`. -/
-private theorem memLp_ball_eta_mul [Nonempty ι] {θ R : ℝ} (p : ℝ≥0∞)
-    {x₀ c : EuclideanSpace ℝ ι} {u : EuclideanSpace ℝ ι → ℝ}
-    (hR : 0 < R) (hθ1 : θ < 1) (hu : ContinuousOn u (ball x₀ R))
-    (hc : c ∈ closedBall x₀ (θ * R)) :
-    MemLp u p (volume.restrict (ball c ((16 * √(Fintype.card ι : ℝ))⁻¹ * ((1 - θ) / 2) * R))) :=
-  (hu.mono (closedBall_eta_mul_subset_ball hR hθ1 hc)).memLp_restrict_of_subset_isCompact
-    (isCompact_closedBall _ _) measurableSet_ball ball_subset_closedBall _
 
 /-- The localized small-ball weak Harnack contract with exponent `p` and constant `C₁` under
 ellipticity ratio `κ`. -/
@@ -455,8 +452,7 @@ nonnegative `C²` supersolution `u` of `∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu ≤ f` in
 `C₂ (u(y) + R ‖f⁺‖_{Lⁿ(B(x₀, R))} / λ)`, where `η₀ = (16 √n)⁻¹ (1 - θ) / 2` and `C₂ > 0` depends
 only on `p, C₁, θ`, and the dimension. -/
 private theorem exists_rpow_neg_mul_eLpNorm_ball_le_of_chain [Nonempty ι] {p C₁ κ θ : ℝ}
-    (hp : 0 < p) (hC₁ : 0 < C₁) (hθ1 : θ < 1) (Hsmall : SmallBallWeakHarnack (ι := ι) κ p C₁)
-    {η₀ : ℝ} (hη₀_def : η₀ = (16 * √(Fintype.card ι : ℝ))⁻¹ * ((1 - θ) / 2)) :
+    (hp : 0 < p) (hC₁ : 0 < C₁) (hθ1 : θ < 1) (Hsmall : SmallBallWeakHarnack (ι := ι) κ p C₁) :
     ∃ C₂ : ℝ, 0 < C₂ ∧
       ∀ ⦃lam Lam R : ℝ⦄ ⦃x₀ y z : EuclideanSpace ℝ ι⦄
         ⦃a : EuclideanSpace ℝ ι → Matrix ι ι ℝ⦄ ⦃u f : EuclideanSpace ℝ ι → ℝ⦄,
@@ -466,23 +462,23 @@ private theorem exists_rpow_neg_mul_eLpNorm_ball_le_of_chain [Nonempty ι] {p C�
           (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) ≤ f x) →
         MemLp (fun x ↦ (f x)⁺) (Fintype.card ι) (volume.restrict (ball x₀ R)) →
         y ∈ closedBall x₀ (θ * R) → z ∈ closedBall x₀ (θ * R) →
-        (η₀ * R) ^ (-(Fintype.card ι : ℝ) / p) *
-          (eLpNorm u (ENNReal.ofReal p) (volume.restrict (ball z (η₀ * R)))).toReal ≤
+        (weakHarnackScale ι θ * R) ^ (-(Fintype.card ι : ℝ) / p) *
+          (eLpNorm u (ENNReal.ofReal p)
+            (volume.restrict (ball z (weakHarnackScale ι θ * R)))).toReal ≤
         C₂ * (u y + R * (eLpNorm (fun x ↦ (f x)⁺) (Fintype.card ι)
           (volume.restrict (ball x₀ R))).toReal / lam) := by
   set n : ℝ := (Fintype.card ι : ℝ)
+  set η₀ : ℝ := weakHarnackScale ι θ
   set K₀ : ℝ := 2 ^ (n / p) * (volume.real (ball (0 : EuclideanSpace ℝ ι) 1)) ^ (-p⁻¹)
   set M₁ : ℝ := max 1 (C₁ * K₀)
   set N : ℕ := ⌈8 * θ / η₀⌉₊
-  have hη₀ : 0 < η₀ := by
-    rw [hη₀_def]
-    positivity
+  have hσ : 0 < (1 - θ) / 2 := by linarith
+  have hη₀ : 0 < η₀ := by simp only [η₀, weakHarnackScale]; positivity
   refine ⟨((N : ℝ) + 1) * M₁ ^ N * C₁, by positivity, ?_⟩
   intro lam Lam R x₀ y z a u f hR ha hLam hu hnn hsuper hf hy hz
   set δ₀ : ℝ := (16 * √n)⁻¹
   set σ : ℝ := (1 - θ) / 2
-  have hσ : 0 < σ := by simp only [σ]; linarith
-  have hη_eq : δ₀ * (σ * R) = η₀ * R := by rw [hη₀_def]; simp only [δ₀, σ, n]; ring
+  have hη_eq : δ₀ * (σ * R) = η₀ * R := by simp only [δ₀, σ, η₀, weakHarnackScale, n]; ring
   have hM₁ : 1 ≤ M₁ := le_max_left _ _
   have hlam : 0 < lam := ha.pos
   set F : ℝ := (eLpNorm (fun x ↦ (f x)⁺) (Fintype.card ι) (volume.restrict (ball x₀ R))).toReal
@@ -514,7 +510,8 @@ private theorem exists_rpow_neg_mul_eLpNorm_ball_le_of_chain [Nonempty ι] {p C�
       dist q' q ≤ η₀ * R / 4 → g q' ≤ M₁ * (g q + C₁ * (R * F / lam)) := by
     intro q' hq' q hq hdist
     have hmem : MemLp u (ENNReal.ofReal p) (volume.restrict (ball q (η₀ * R))) :=
-      hη₀_def ▸ memLp_ball_eta_mul (ENNReal.ofReal p) hR hθ1 hu.continuousOn hq
+      hu.continuousOn.memLp_restrict_ball_of_closedBall_subset
+        (closedBall_eta_mul_subset_ball hR hθ1 hq) _
     obtain ⟨w, hw', huw_le⟩ :=
       volume.exists_mem_ball_norm_le_rpow_neg_mul_toReal_eLpNorm_of_dist_le hp (mul_pos hη₀ hR)
         (hdist.trans (by linarith [mul_pos hη₀ hR])) hmem
@@ -554,9 +551,8 @@ private theorem memLp_ball_mul {θ R : ℝ} (p : ℝ≥0∞) {x₀ : EuclideanSp
   rcases le_or_gt R 0 with hR | hR
   · rw [ball_eq_empty.2 (mul_nonpos_of_nonneg_of_nonpos hθ0.le hR), Measure.restrict_empty]
     exact memLp_measure_zero
-  · exact (hu.mono (closedBall_subset_ball
-      (mul_lt_of_lt_one_left hR hθ1))).memLp_restrict_of_subset_isCompact
-      (isCompact_closedBall _ _) measurableSet_ball ball_subset_closedBall _
+  · exact hu.memLp_restrict_ball_of_closedBall_subset
+      (closedBall_subset_ball (mul_lt_of_lt_one_left hR hθ1)) p
 
 /-- **The zero-dimensional weak Harnack inequality**: when `ι` is empty, `volume` is a Dirac
 measure at `0`, so the `L¹` norm on `B(x₀, θ R)` equals `u(y)` and `(θ R)⁰ = 1`. -/
@@ -630,10 +626,10 @@ theorem exists_rpow_neg_mul_eLpNorm_le_mul_add_of_sum_mul_fderiv_fderiv_le (κ :
     exists_rpow_neg_mul_eLpNorm_ball_le_of_exists_le_small (ι := ι) hκ'
   set n : ℝ := (Fintype.card ι : ℝ)
   refine ⟨p, hp, fun θ hθ0 hθ1 ↦ ?_⟩
-  set η₀ : ℝ := (16 * √n)⁻¹ * ((1 - θ) / 2)
-  have hη₀ : 0 < η₀ := by positivity
+  set η₀ : ℝ := weakHarnackScale ι θ
+  have : 0 < (1 - θ) / 2 := by linarith
+  have hη₀ : 0 < η₀ := by simp only [η₀, weakHarnackScale]; positivity
   obtain ⟨C₂, hC₂, Hchain⟩ := exists_rpow_neg_mul_eLpNorm_ball_le_of_chain hp hC₁ hθ1 Hsmall
-    (rfl : η₀ = _)
   set M₀ : ℝ := (1 + 4 * θ / η₀) ^ Fintype.card ι
   refine ⟨M₀ ^ p⁻¹ * (η₀ / θ) ^ (n / p) * C₂, by positivity, ?_⟩
   intro lam Lam R x₀ a u f ha hLam hu hnn hsuper hf
@@ -650,7 +646,8 @@ theorem exists_rpow_neg_mul_eLpNorm_le_mul_add_of_sum_mul_fderiv_fderiv_le (κ :
       M₀ ^ p⁻¹ * B_each := by
     have h := toReal_eLpNorm_restrict_ball_le_of_forall_mem_closedBall (μ := volume) (B := B_each) u
       (ENNReal.ofReal_pos.2 hp).ne' ENNReal.ofReal_ne_top hθR.le (mul_pos hη₀ hR) (by positivity)
-      (fun c hc ↦ (memLp_ball_eta_mul (ENNReal.ofReal p) hR hθ1 hu.continuousOn hc).eLpNorm_ne_top)
+      (fun c hc ↦ (hu.continuousOn.memLp_restrict_ball_of_closedBall_subset
+        (closedBall_eta_mul_subset_ball hR hθ1 hc) _).eLpNorm_ne_top)
       fun c hc ↦ by
         have hc_est := Hchain hR ha hLam' hu hnn hsuper hf (ball_subset_closedBall hy) hc
         rwa [neg_div, Real.rpow_neg (mul_pos hη₀ hR).le,
