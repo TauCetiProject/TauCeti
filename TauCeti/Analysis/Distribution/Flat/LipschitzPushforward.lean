@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Distribution.CutoffPushforward
 public import TauCeti.Analysis.Distribution.Mass.Normal
-import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox
+import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.Basic
 import TauCeti.Analysis.Distribution.Flat.Pushforward
 
 /-!
