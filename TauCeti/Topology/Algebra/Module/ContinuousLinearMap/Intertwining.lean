@@ -8,8 +8,8 @@ module
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
 public import TauCeti.LinearAlgebra.End.Aeval
+public import TauCeti.LinearAlgebra.End.Split
 import Mathlib.Algebra.Polynomial.Div
-import TauCeti.LinearAlgebra.End.Split
 import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
@@ -21,7 +21,8 @@ intertwined by continuous linear maps `Q` on `F` and `P` on `E` up to a continuo
 taking products. Exact intertwiners also intertwine the spectral operators `1 - a • u`, their
 powers, and polynomials in the intertwined operators (`Function.Semiconj.aeval`). Polynomial
 evaluation with zero constant coefficient commutes with extending an endomorphism along a
-continuous linear retract, and for any polynomial with invertible constant coefficient the
+continuous linear retract, polynomial evaluation with constant coefficient `1` agrees with
+`LinearMap.splitEnd`, and for any polynomial with invertible constant coefficient the
 retraction and inclusion identify the kernels of the extended and original evaluations; no
 complement is needed. Along a splitting `i r + j s = id` for which an operator is upper
 triangular, the inclusion `i` intertwines its diagonal block with the operator.
@@ -38,6 +39,9 @@ triangular, the inclusion `i` intertwines its diagonal block with the operator.
   along a retract, the retraction and inclusion intertwine `i ∘ u ∘ r` and `u`.
 * `ContinuousLinearMap.aeval_comp_comp_of_retract`: polynomial evaluation with zero constant
   coefficient commutes with extension along a retract.
+* `ContinuousLinearMap.toLinearMap_aeval_comp_comp_eq_splitEnd`: along a retract, polynomial
+  evaluation with constant coefficient `1` at `i ∘ u ∘ r` agrees as a linear map with
+  `LinearMap.splitEnd` of its evaluation at `u`.
 * `ContinuousLinearMap.kerAevalEquivOfRetract`: along a retract, the retraction and inclusion
   identify `ker P(i ∘ u ∘ r)` with `ker P(u)` whenever `P.coeff 0` is a unit.
 -/
@@ -197,50 +201,32 @@ theorem aeval_comp_comp_of_retract {i : M →L[R] N} {r : N →L[R] M}
   simp only [map_mul, Polynomial.aeval_X, mul_def, comp_assoc]
   rw [← hQ]
 
-private theorem aeval_eq_aeval_X_mul_divX_add_one {R W : Type*} [CommSemiring R]
-    [TopologicalSpace W] [AddCommGroup W] [Module R W] [IsTopologicalAddGroup W]
-    [ContinuousConstSMul R W] (w : W →L[R] W) {Q : Polynomial R}
-    (hQ : Q = Polynomial.X * Q.divX + 1) :
-    ((Polynomial.aeval w Q : W →L[R] W) : W →ₗ[R] W) =
-      ((Polynomial.aeval w (Polynomial.X * Q.divX) : W →L[R] W) : W →ₗ[R] W) + 1 := by
-  simpa only [map_add, map_one, toLinearMap_add, toLinearMap_one] using
-    congrArg (fun p : Polynomial R ↦ ((Polynomial.aeval w p : W →L[R] W) : W →ₗ[R] W)) hQ
-
-private theorem aeval_eq_splitEnd {R M N : Type*} [CommSemiring R]
-    [TopologicalSpace M] [AddCommGroup M] [Module R M] [IsTopologicalAddGroup M]
-    [ContinuousConstSMul R M]
-    [TopologicalSpace N] [AddCommGroup N] [Module R N] [IsTopologicalAddGroup N]
-    [ContinuousConstSMul R N] {i : M →L[R] N} {r : N →L[R] M}
-    (hri : r.comp i = .id R M) (u : M →L[R] M) {P : Polynomial R} (hP : IsUnit (P.coeff 0)) :
-    ((Polynomial.aeval (i.comp (u.comp r)) (hP.unit⁻¹ • P) : N →L[R] N) : N →ₗ[R] N) =
+/-- Along a continuous linear retract `r ∘ i = id`, evaluating a polynomial with constant
+coefficient `1` at the extended endomorphism `i ∘ u ∘ r` agrees as a linear map with
+`LinearMap.splitEnd` of its evaluation at `u`. -/
+theorem toLinearMap_aeval_comp_comp_eq_splitEnd {i : M →L[R] N} {r : N →L[R] M}
+    (hri : r.comp i = .id R M) (u : M →L[R] M) {Q : Polynomial R} (hQ0 : Q.coeff 0 = 1) :
+    (Polynomial.aeval (i.comp (u.comp r)) Q).toLinearMap =
       LinearMap.splitEnd r.toLinearMap i.toLinearMap
         ((toLinearMap_comp r i).symm.trans (ContinuousLinearMap.coe_eq_id.mpr hri))
-        ((Polynomial.aeval u (hP.unit⁻¹ • P) : M →L[R] M) : M →ₗ[R] M) := by
-  set Q : Polynomial R := hP.unit⁻¹ • P
-  have hQ0 : Q.coeff 0 = 1 := by simp [Q, Units.smul_def, smul_eq_mul]
+        (Polynomial.aeval u Q).toLinearMap := by
   have hQ : Q = Polynomial.X * Q.divX + 1 := by
     simpa [hQ0] using (Polynomial.X_mul_divX_add Q).symm
-  have hB : ((Polynomial.aeval (i.comp (u.comp r)) (Polynomial.X * Q.divX) :
-      N →L[R] N) : N →ₗ[R] N) =
-      i.toLinearMap ∘ₗ
-        ((Polynomial.aeval u (Polynomial.X * Q.divX) : M →L[R] M) : M →ₗ[R] M) ∘ₗ
+  have hB : (Polynomial.aeval (i.comp (u.comp r)) (Polynomial.X * Q.divX)).toLinearMap =
+      i.toLinearMap ∘ₗ (Polynomial.aeval u (Polynomial.X * Q.divX)).toLinearMap ∘ₗ
         r.toLinearMap := by
     simpa only [toLinearMap_comp] using congrArg ContinuousLinearMap.toLinearMap
       (aeval_comp_comp_of_retract hri u (B := Polynomial.X * Q.divX) (by simp))
-  calc
-    ((Polynomial.aeval (i.comp (u.comp r)) Q : N →L[R] N) : N →ₗ[R] N)
-      = ((Polynomial.aeval (i.comp (u.comp r)) (Polynomial.X * Q.divX) : N →L[R] N) :
-          N →ₗ[R] N) + 1 := aeval_eq_aeval_X_mul_divX_add_one (i.comp (u.comp r)) hQ
-    _ = 1 + i.toLinearMap ∘ₗ
-          ((Polynomial.aeval u (Polynomial.X * Q.divX) : M →L[R] M) : M →ₗ[R] M) ∘ₗ
-          r.toLinearMap := by rw [hB, add_comm]
-    _ = 1 + i.toLinearMap ∘ₗ
-          (((Polynomial.aeval u Q : M →L[R] M) : M →ₗ[R] M) - 1) ∘ₗ r.toLinearMap := by
-          rw [aeval_eq_aeval_X_mul_divX_add_one u hQ, add_sub_cancel_right]
-    _ = LinearMap.splitEnd r.toLinearMap i.toLinearMap
-          ((toLinearMap_comp r i).symm.trans (ContinuousLinearMap.coe_eq_id.mpr hri))
-          ((Polynomial.aeval u Q : M →L[R] M) : M →ₗ[R] M) :=
-          (LinearMap.splitEnd_eq_one_add _ _ _ _).symm
+  have hu : (Polynomial.aeval u (Polynomial.X * Q.divX)).toLinearMap =
+      (Polynomial.aeval u Q).toLinearMap - 1 := by
+    apply eq_sub_of_add_eq
+    simpa only [map_add, map_one, toLinearMap_add, toLinearMap_one] using
+      (congrArg (fun p : Polynomial R ↦ (Polynomial.aeval u p).toLinearMap) hQ).symm
+  have hN : (Polynomial.aeval (i.comp (u.comp r)) Q).toLinearMap =
+      1 + i.toLinearMap ∘ₗ ((Polynomial.aeval u Q).toLinearMap - 1) ∘ₗ r.toLinearMap := by
+    conv_lhs => rw [hQ]
+    rw [map_add, map_one, toLinearMap_add, toLinearMap_one, hB, hu, add_comm]
+  rw [hN, LinearMap.splitEnd_eq_one_add]
 
 /-- Along a continuous linear retract `r ∘ i = id`, if a polynomial `P` has invertible constant
 coefficient, then `r` and `i` identify `ker P(i ∘ u ∘ r)` with `ker P(u)` as topological
@@ -249,6 +235,7 @@ noncomputable def kerAevalEquivOfRetract {i : M →L[R] N} {r : N →L[R] M}
     (hri : r.comp i = .id R M) (u : M →L[R] M) {P : Polynomial R} (hP : IsUnit (P.coeff 0)) :
     LinearMap.ker ((Polynomial.aeval (i.comp (u.comp r)) P : N →L[R] N) : N →ₗ[R] N) ≃L[R]
       LinearMap.ker ((Polynomial.aeval u P : M →L[R] M) : M →ₗ[R] M) :=
+  have hQ0 : (hP.unit⁻¹ • P).coeff 0 = 1 := by simp [Units.smul_def, smul_eq_mul]
   have hkerN :
       LinearMap.ker ((Polynomial.aeval (i.comp (u.comp r)) P : N →L[R] N) : N →ₗ[R] N) =
         LinearMap.ker ((Polynomial.aeval (i.comp (u.comp r)) (hP.unit⁻¹ • P) : N →L[R] N) :
@@ -260,7 +247,8 @@ noncomputable def kerAevalEquivOfRetract {i : M →L[R] N} {r : N →L[R] M}
     rw [Units.smul_def, map_smul, toLinearMap_smul, ← Units.smul_def, LinearMap.ker_units_smul]
   { toLinearEquiv :=
       ((LinearEquiv.ofEq _ _
-          (hkerN.trans (congrArg LinearMap.ker (aeval_eq_splitEnd hri u hP)))).trans
+          (hkerN.trans (congrArg LinearMap.ker
+            (toLinearMap_aeval_comp_comp_eq_splitEnd hri u hQ0)))).trans
         (LinearMap.kerSplitEndEquiv r.toLinearMap i.toLinearMap
           ((toLinearMap_comp r i).symm.trans (ContinuousLinearMap.coe_eq_id.mpr hri))
           ((Polynomial.aeval u (hP.unit⁻¹ • P) : M →L[R] M) : M →ₗ[R] M))).trans

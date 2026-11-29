@@ -84,6 +84,7 @@ theorem ker_smulRight_of_apply_eq_one {φ : M →ₗ[R] R} {w : M} (hw : φ w = 
   simpa [hw] using congrArg φ h
 
 /-- Scaling a semilinear map by a unit preserves its kernel. -/
+@[simp]
 theorem ker_units_smul {S R₂ M₂ : Type*} [Semiring R₂] [AddCommMonoid M₂] [Module R₂ M₂]
     {τ₁₂ : R →+* R₂} [Monoid S] [DistribMulAction S M₂] [SMulCommClass R₂ S M₂]
     (f : M →ₛₗ[τ₁₂] M₂) (c : Sˣ) : ker (c • f) = ker f := by
