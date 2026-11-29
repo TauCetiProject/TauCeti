@@ -57,16 +57,18 @@ theorem norm_gaussian_mul_residueClassTailNumerator_le (a : (ZMod q)ˣ) (S : Fin
     linarith only [he]
   have hterm (n : ℕ) (hn : n ∈ S) : ‖G * t (1 + z) n‖ ≤
       Real.exp (C * v - 2) * ‖t (1 + (v : ℂ)) n‖ := by
-    rw [norm_mul, hG, TauCeti.LSeries.norm_term_eq_exp_mul _ _ (1 + (v : ℂ)) n,
-      ← mul_assoc, ← Real.exp_add]
-    simp only [add_re, one_re, ofReal_re, add_sub_add_left_eq_sub]
-    gcongr
+    have hshift : ‖t (1 + z) n‖ ≤ Real.exp (C * (v - z.re)) * ‖t (1 + (v : ℂ)) n‖ := by
+      apply TauCeti.LSeries.norm_term_le_exp_mul
+      simp only [add_re, one_re, ofReal_re, add_sub_add_left_eq_sub]
+      exact mul_le_mul_of_nonneg_right (hS n hn) (sub_nonneg.mpr hv)
+    rw [norm_mul, hG]
     calc
-      C * z.re - 2 + Real.log n * (v - z.re)
-          ≤ C * z.re - 2 + C * (v - z.re) := by
-            gcongr
-            exact hS n hn
-      _ = C * v - 2 := by ring
+      _ ≤ Real.exp (C * z.re - 2) * (Real.exp (C * (v - z.re)) * ‖t (1 + (v : ℂ)) n‖) :=
+        mul_le_mul_of_nonneg_left hshift (Real.exp_pos _).le
+      _ = _ := by
+        rw [← mul_assoc, ← Real.exp_add]
+        congr 2
+        ring
   rw [residueClassTailNumerator_eq_empty_sub, mul_sub]
   refine (norm_sub_le _ _).trans (add_le_add ?_ ?_)
   · rw [norm_mul]
