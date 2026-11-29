@@ -109,8 +109,9 @@ group `G_1` is the unique Sylow `p`-subgroup of `G_0`.
   `TauCeti.IsLocalRing.isCyclic_ramificationGroup_zero_of_charZero`,
   `TauCeti.IsLocalRing.card_ramificationGroupGraded_zero_dvd_card_residueField_sub_one`, and
   `TauCeti.IsLocalRing.not_dvd_index_ramificationGroup_one`: a finite `G_0 / G_1` is
-  cyclic of order prime to the residue characteristic and dividing `#k - 1`, and finite `G_0` is
-  cyclic when `G_1 = ⊥` or in residue characteristic zero.
+  cyclic of order prime to the residue characteristic (dividing `Nat.card k - 1`, i.e., `#k - 1`
+  when `k` is finite), and finite `G_0` is cyclic when `G_1 = ⊥` or in residue characteristic
+  zero.
 * `TauCeti.IsLocalRing.eq_ramificationGroupOneSylow`,
   `TauCeti.IsLocalRing.natCard_ramificationGroup_one`, and
   `TauCeti.IsLocalRing.ramificationGroup_one_eq_bot_iff_not_dvd_card_ramificationGroup_zero`:
@@ -813,9 +814,9 @@ theorem ker_tameCharacter (R : Type*) [CommRing R] [IsLocalRing R] [Algebra R S]
   exact (mem_ramificationGroup_natCast_iff_smul_sub_mem R hπ.maximalIdeal_eq σ.property
     (n := 1)).mpr hσ
 
-/-- When `S` is a local `R`-algebra on which `G` acts by `R`-algebra automorphisms with separable
-residue extension, `TauCeti.IsLocalRing.tameCharacter` is injective if and only if the wild
-inertia group `G_1` is trivial. -/
+/-- When `S` is a discrete valuation ring and a local `R`-algebra on which `G` acts by
+`R`-algebra automorphisms with separable residue extension, `TauCeti.IsLocalRing.tameCharacter`
+is injective if and only if the wild inertia group `G_1` is trivial. -/
 theorem tameCharacter_injective_iff (R : Type*) [CommRing R] [IsLocalRing R] [Algebra R S]
     [IsLocalHom (algebraMap R S)] [SMulCommClass G R S]
     [Algebra.IsSeparable (ResidueField R) (ResidueField S)] :
@@ -823,9 +824,9 @@ theorem tameCharacter_injective_iff (R : Type*) [CommRing R] [IsLocalRing R] [Al
   rw [← MonoidHom.ker_eq_bot_iff, ker_tameCharacter R, Subgroup.subgroupOf_eq_bot,
     disjoint_iff, inf_eq_left.mpr (ramificationGroup_antitone G S (by omega : (0 : ℤ) ≤ 1))]
 
-/-- When `S` is a local `R`-algebra on which `G` acts faithfully by `R`-algebra automorphisms with
-separable residue extension, residue characteristic zero, and finite wild inertia `G_1`, the tame
-character `TauCeti.IsLocalRing.tameCharacter G S` is injective. -/
+/-- When `S` is a discrete valuation ring and a local `R`-algebra on which `G` acts faithfully by
+`R`-algebra automorphisms with separable residue extension, residue characteristic zero, and finite
+wild inertia `G_1`, the tame character `TauCeti.IsLocalRing.tameCharacter G S` is injective. -/
 theorem tameCharacter_injective_of_charZero (R : Type*) [CommRing R] [IsLocalRing R]
     [Algebra R S] [IsLocalHom (algebraMap R S)] [SMulCommClass G R S]
     [Algebra.IsSeparable (ResidueField R) (ResidueField S)] [CharZero (ResidueField S)]
@@ -868,8 +869,9 @@ theorem isCyclic_ramificationGroupGraded_zero (R : Type*) [CommRing R] [IsLocalR
   isCyclic_of_injective_ringHom ((Units.coeHom _).comp (tameCharacterGraded G S))
     (Units.val_injective.comp (tameCharacterGraded_injective R))
 
-/-- When `S` is a local `R`-algebra on which `G` acts by `R`-algebra automorphisms with separable
-residue extension, a finite inertia group `G_0` with trivial wild inertia `G_1 = ⊥` is cyclic. -/
+/-- When `S` is a discrete valuation ring and a local `R`-algebra on which `G` acts by
+`R`-algebra automorphisms with separable residue extension, a finite inertia group `G_0` with
+trivial wild inertia `G_1 = ⊥` is cyclic. -/
 theorem isCyclic_ramificationGroup_zero_of_ramificationGroup_one_eq_bot (R : Type*) [CommRing R]
     [IsLocalRing R] [Algebra R S] [IsLocalHom (algebraMap R S)] [SMulCommClass G R S]
     [Algebra.IsSeparable (ResidueField R) (ResidueField S)] [Finite (ramificationGroup G S 0)]
@@ -882,9 +884,9 @@ theorem isCyclic_ramificationGroup_zero_of_ramificationGroup_one_eq_bot (R : Typ
       (ramificationGroup G S 0))) ?_
   rw [← MonoidHom.ker_eq_bot_iff, QuotientGroup.ker_mk', zero_add, h, Subgroup.bot_subgroupOf]
 
-/-- When `S` is a local `R`-algebra on which `G` acts faithfully by `R`-algebra automorphisms with
-separable residue extension and residue characteristic zero, every finite inertia group `G_0` is
-cyclic. -/
+/-- When `S` is a discrete valuation ring and a local `R`-algebra on which `G` acts faithfully by
+`R`-algebra automorphisms with separable residue extension and residue characteristic zero, every
+finite inertia group `G_0` is cyclic. -/
 theorem isCyclic_ramificationGroup_zero_of_charZero (R : Type*) [CommRing R] [IsLocalRing R]
     [Algebra R S] [IsLocalHom (algebraMap R S)] [SMulCommClass G R S]
     [Algebra.IsSeparable (ResidueField R) (ResidueField S)] [CharZero (ResidueField S)]
@@ -1098,8 +1100,10 @@ variable (R : Type*) [CommRing R] [IsLocalRing R] [Algebra R S] [IsLocalHom (alg
 variable (G S)
 include R
 
-/-- When the residue extension is separable, the order of the tame quotient `G_0 / G_1` divides
-`#(ResidueField S) - 1`. -/
+/-- When `S` is a discrete valuation ring and the residue extension is separable,
+`Nat.card (RamificationGroupGraded G S 0)` divides `Nat.card (ResidueField S) - 1` (giving a
+divisibility bound by `#(ResidueField S) - 1` when `ResidueField S` is finite, and holding
+trivially via `Nat.card = 0` when `ResidueField S` or `G_0 / G_1` is infinite). -/
 theorem card_ramificationGroupGraded_zero_dvd_card_residueField_sub_one :
     Nat.card (RamificationGroupGraded G S 0) ∣ Nat.card (ResidueField S) - 1 := by
   rw [← Nat.card_units]
