@@ -8,13 +8,11 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.Affinoid.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.PlusWeaklyFiniteType
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Complete.Open
-public import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Discrete
+public import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Pair.Discrete
 
 import Mathlib.RingTheory.RingHom.FiniteType
-import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Complete.Basic
 import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Complete.Chart
 import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Cancel
-import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Comp
 
 /-!
 # Morphisms of adic spaces locally of finite type
@@ -279,14 +277,20 @@ theorem locallyOfFiniteType_comapOfPresentation {A : Type u} [CommRing A] [Topol
     (hsheafT : Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa T.plus))
       (presentationLimitPresheaf P' T.plus)) (φ : Pair.Hom S T) (hφ : φ.IsTopologicallyFiniteType) :
     LocallyOfFiniteType (comapOfPresentation S P hS hsheafS T P' hT hsheafT φ) := by
-  refine locallyOfFiniteType_of_forall_openImmersion_sq fun x ↦ ?_
-  obtain ⟨b₀, hb₀⟩ : x ∈ Set.range (ofCompletion P' hT hsheafT).hom.base :=
-    range_ofCompletion_hom_base P' hT hsheafT ▸ Set.mem_univ _
-  refine ⟨ofCompletion P hS hsheafS, ofCompletion P' hT hsheafT,
-    ofCompletionMap P hS hsheafS P' hT hsheafT φ,
-    isTopologicallyFiniteType_ofCompletionMap P hS hsheafS P' hT hsheafT φ hφ, b₀, hb₀, ?_⟩
-  rw [comapOfPresentation_hom]
-  exact pairComap_ofCompletionMap_comp_hom P hS hsheafS P' hT hsheafT φ
+  have hsq := pairComap_ofCompletionMap_comp_hom P hS hsheafS P' hT hsheafT φ
+  rw [pairComap, presentationLimitPreAdicSpacePairComap_def] at hsq
+  have h1 : PreAdicSpace.LocallyOfFiniteType ((ofCompletion P' hT hsheafT).hom ≫
+      (comapOfPresentation S P hS hsheafS T P' hT hsheafT φ).hom) := by
+    rw [comapOfPresentation_hom, ← hsq]
+    exact (ValuationSpectrum.locallyOfFiniteType_presentationLimitPreAdicSpaceComap
+      (ofCompletion P hS hsheafS).pairOfDefinition (ofCompletion P' hT hsheafT).pairOfDefinition
+      (ofCompletion P hS hsheafS).le_plus (ofCompletion P' hT hsheafT).le_plus
+      (ofCompletion P' hT hsheafT).isSheaf (ofCompletionMap P hS hsheafS P' hT hsheafT φ)
+      (isTopologicallyFiniteType_ofCompletionMap P hS hsheafS P' hT hsheafT φ
+        hφ)).comp_of_isOpenImmersion (ofCompletion P hS hsheafS).hom
+  exact (MorphismProperty.cancel_left_of_respectsIso @PreAdicSpace.LocallyOfFiniteType.{u}
+    (ofCompletion P' hT hsheafT).hom
+    (comapOfPresentation S P hS hsheafS T P' hT hsheafT φ).hom).mp h1
 
 /-- **Affinoid morphisms**: if `φ : S → T` is a morphism of Huber pairs topologically of finite
 type between pairs whose adic spectra are sheafy for every presentation, then `comapOfPair hS hT φ`

@@ -7,13 +7,11 @@ module
 
 public import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Pair
 
-import TauCeti.RingTheory.Huber.OpenIdeal
 import TauCeti.RingTheory.Huber.TopologicallyFiniteType.WeightedPresentation
 import TauCeti.RingTheory.Huber.WeightedEval.Finite
 import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.Iterate.Pair
 import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.OpenIdeal
 import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.OpenQuotient
-import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.PairOfDefinition
 
 /-!
 # Composition of topological finite type

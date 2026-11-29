@@ -5,11 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.FinitePresentation
-public import Mathlib.RingTheory.LocalProperties.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Adic
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.PairEquiv
-public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.RationalOpen
 public import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Pair
 
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Discrete
@@ -574,9 +571,17 @@ theorem pairComap_comp_rationalLocalization_sq {X Y Z : PreAdicSpace.{u}}
       (CY.rationalLocalization TB sB hTB).hom = CX.hom ≫ f) :
     CZ.pairComap CX (β.comp ((CY.rationalLocalizationHom TB sB hTB).comp ψ)) ≫ CZ.hom =
       CX.hom ≫ f ≫ g := by
-  rw [CZ.pairComap_comp (CY.rationalLocalization TB sB hTB) CX, Category.assoc,
-    CZ.pairComap_comp CY _ ψ, Category.assoc, hsq_g, ← Category.assoc (CY.pairComap _ _),
-    ← rationalLocalization_hom, ← Category.assoc, hsq_f, Category.assoc]
+  calc
+    CZ.pairComap CX (β.comp ((CY.rationalLocalizationHom TB sB hTB).comp ψ)) ≫ CZ.hom
+      = (CY.rationalLocalization TB sB hTB).pairComap CX β ≫
+          CY.pairComap (CY.rationalLocalization TB sB hTB) (CY.rationalLocalizationHom TB sB hTB) ≫
+            (CZ.pairComap CY ψ ≫ CZ.hom) := by
+        simp only [pairComap_comp, Category.assoc]
+    _ = ((CY.rationalLocalization TB sB hTB).pairComap CX β ≫
+          (CY.rationalLocalization TB sB hTB).hom) ≫ g := by
+        rw [hsq_g, ← rationalLocalization_hom_assoc, Category.assoc]
+    _ = CX.hom ≫ f ≫ g := by
+        rw [hsq_f, Category.assoc]
 
 /-- **Lifting a compatible chart over a rational localisation of the source**: given chart squares
 `CY.space ⟶ CZ.space` over `g` and `CX.space ⟶ CZ.space` over `f ≫ g` covering `x ∈ X` and
@@ -597,10 +602,20 @@ theorem exists_rationalLocalization_lift_sq {X Y Z : PreAdicSpace.{u}}
     exists_ofRationalLocalization_lift CX.pairOfDefinition CX.le_plus CX.isSheaf CX.hom CY f
       (a₀ := c₀) (d₀ := b₀) (by rw [PreAdicSpace.comp_base_apply, hc₀, hb₀])
   let CX₁ := CX.rationalLocalization TC sC hTC; let ιC := CX.rationalLocalizationHom TC sC hTC
-  have hφψ : φ.comp ψ = ιC.comp χ := CZ.pairComap_injective CX₁ <| by
-    rw [← cancel_mono CZ.hom, pairComap_comp_assoc, hsq_g, ← Category.assoc, hsq_f,
-      pairComap_comp_assoc, hsq_fg]
-    simp only [CX₁, ιC, ofRationalLocalization_hom, Category.assoc]
+  have hφψ : φ.comp ψ = ιC.comp χ := CZ.pairComap_injective CX₁ <| (cancel_mono CZ.hom).mp <| by
+    calc
+      CZ.pairComap CX₁ (φ.comp ψ) ≫ CZ.hom
+        = CY.pairComap CX₁ φ ≫ (CZ.pairComap CY ψ ≫ CZ.hom) := by
+          simp only [pairComap_comp, Category.assoc]
+      _ = (CY.pairComap CX₁ φ ≫ CY.hom) ≫ g := by
+          rw [hsq_g]; simp only [Category.assoc]
+      _ = CX₁.hom ≫ f ≫ g := by
+          rw [hsq_f]; rfl
+      _ = CX.pairComap CX₁ ιC ≫ (CZ.pairComap CX χ ≫ CZ.hom) := by
+          dsimp only [CX₁, ιC]
+          rw [rationalLocalization_hom_assoc, ← hsq_fg]
+      _ = CZ.pairComap CX₁ (ιC.comp χ) ≫ CZ.hom := by
+          simp only [pairComap_comp, Category.assoc]
   exact ⟨TC, sC, hTC, φ, c₁, hc₁.trans hc₀, hsq_f, hφψ⟩
 
 end CompleteAffinoidOpen
@@ -657,10 +672,18 @@ private theorem exists_rationalLocalization_ringEquiv_of_subset
     rw [CX.pairComap_comp_rationalLocalizationHom_comp_hom CT γ, hγ]
     exact IsOpenImmersion.isoOfRangeEq_inv_comp CX₁.hom CT.hom hrange_eq
   have hpath : γ.comp (ιC.comp α) = ιB.comp φ := CA.pairComap_injective CT <| by
-    rw [← Pair.Hom.comp_assoc, CA.pairComap_comp CX CT α (γ.comp ιC), hsq_α,
-      ← Category.assoc (CX.pairComap CT _), hγ_hom]
-    simp only [CT, ιB, ofRationalLocalization_hom, Category.comp_id,
-      (CA.pairComap_comp CB CT φ ιB).symm]
+    calc
+      CA.pairComap CT (γ.comp (ιC.comp α))
+        = CX.pairComap CT (γ.comp ιC) ≫ CA.pairComap CX α := by
+          rw [← Pair.Hom.comp_assoc, CA.pairComap_comp CX CT α (γ.comp ιC)]
+      _ = (CX.pairComap CT (γ.comp ιC) ≫ CX.hom) ≫ CA.pairComap CB φ := by
+          rw [hsq_α]; simp only [Category.assoc]
+      _ = CT.hom ≫ CA.pairComap CB φ := by
+          rw [hγ_hom]
+      _ = CB.pairComap CT ιB ≫ CA.pairComap CB φ := by
+          simp only [CT, ιB, ofRationalLocalization_hom, Category.comp_id]
+      _ = CA.pairComap CT (ιB.comp φ) := by
+          rw [CA.pairComap_comp]
   exact ⟨TC, sC, hTC, eγ, by
     rw [RingEquiv.toRingHom_eq_coe, coe_ringEquivOfIso, ← Pair.Hom.toRingHom_comp]
     exact congrArg Pair.Hom.toRingHom hpath⟩
@@ -708,11 +731,24 @@ private theorem exists_away_comp_of_rational_chart_discrete
     exists_rationalLocalization_ringEquiv_of_subset CA CB φ CX (β.comp ιA) hsq_α TB sB hTB hRBO
   let ιC := CX.rationalLocalizationHom TC sC hTC
   let eB := ofRationalLocalizationAwayEquiv P' hP' hsheafB (𝟙 _) TB sB hTB; let e := eγ.trans eB
+  have heB_comp : eB.toRingHom.comp (eγ.toRingHom.comp (ιC.comp (β.comp ιA)).toRingHom) =
+      eB.toRingHom.comp
+        ((toRationalLocalizationHom P' hP' hsheafB (𝟙 _) TB sB hTB).comp φ).toRingHom :=
+    congrArg (fun f ↦ eB.toRingHom.comp f) he_comp
   have hmap_eq : (algebraMap B (Localization.Away sB)).comp φ.toRingHom =
       e.toRingHom.comp (ιC.comp (β.comp ιA)).toRingHom := by
-    rw [← ofRationalLocalizationAwayEquiv_comp_toRationalLocalizationHom P' hP' hsheafB (𝟙 _) TB sB
-      hTB, ← RingEquiv.toRingHom_eq_coe, RingHom.comp_assoc, ← Pair.Hom.toRingHom_comp,
-      ← he_comp, ← RingHom.comp_assoc]; rfl
+    calc
+      (algebraMap B (Localization.Away sB)).comp φ.toRingHom
+        = (eB.toRingHom.comp
+            (toRationalLocalizationHom P' hP' hsheafB (𝟙 _) TB sB hTB).toRingHom).comp
+            φ.toRingHom := by
+          rw [← ofRationalLocalizationAwayEquiv_comp_toRationalLocalizationHom P' hP' hsheafB
+            (𝟙 _) TB sB hTB]; rfl
+      _ = eB.toRingHom.comp
+            ((toRationalLocalizationHom P' hP' hsheafB (𝟙 _) TB sB hTB).comp φ).toRingHom := by
+          simp only [Pair.Hom.toRingHom_comp, RingHom.comp_assoc]
+      _ = eB.toRingHom.comp (eγ.toRingHom.comp (ιC.comp (β.comp ιA)).toRingHom) := heB_comp.symm
+      _ = e.toRingHom.comp (ιC.comp (β.comp ιA)).toRingHom := rfl
   refine ⟨TB, sB, mem_spaBasicOpen.mp hyR, ?_⟩
   rw [hmap_eq, Pair.Hom.toRingHom_comp, Pair.Hom.toRingHom_comp]
   exact hiso.1 _ e (hcomp _ _ (hcomp _ _

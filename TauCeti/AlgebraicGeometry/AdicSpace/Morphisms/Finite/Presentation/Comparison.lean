@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.AnalyticLocus
-public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.FinitePresentation.Cancel
+public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.Finite.Presentation.Cancel
 
-import Mathlib.RingTheory.RingHom.FinitePresentation
 import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Complete.Chart
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Emptiness
 import TauCeti.RingTheory.Huber.NoetherianType.TopologicallyFiniteType
@@ -88,7 +87,8 @@ theorem locallyOfFinitePresentation_iff_locallyOfFiniteType_of_forall_discrete_i
   have : IsHuberStandard CY₁.Ring := .of_isTopologicallyFiniteType
     (CY.isTopologicallyFiniteType_rationalLocalizationHom TA sA
       hTA).isTopologicallyFiniteType_toRingHom
-  refine locallyOfFinitePresentationAt_of_openImmersion_sq CY₁ CX β hβ (fun _ ↦ ?_) hc₀ hsq
+  refine (locallyOfFinitePresentationAt_iff_exists_openImmersion_chart f x).mpr
+    ⟨CY₁, CX, inferInstance, β, hβ, (fun _ ↦ ?_), c₀, hc₀, hsq⟩
   have : IsNoetherianRing CY₁.Ring :=
     hnoeth CY₁.Ring CY₁.pair CY₁.pairOfDefinition CY₁.le_plus CY₁.hom CY₁.isOpenImmersion
   have : DiscreteTopology CX.Ring := hβ.isTopologicallyFiniteType_toRingHom.discreteTopology
@@ -170,18 +170,39 @@ theorem locallyOfFinitePresentation_comapOfPresentation {A B : Type u} [CommRing
     (φ : Pair.Hom S T) (hφ : φ.IsTopologicallyFiniteType)
     (hfp : DiscreteTopology A → φ.toRingHom.FinitePresentation) :
     LocallyOfFinitePresentation (comapOfPresentation S P hS hsheafS T P' hT hsheafT φ) := by
-  let CY := ofCompletion P hS hsheafS; let CX := ofCompletion P' hT hsheafT
+  let CY := ofCompletion P hS hsheafS
+  let CX := ofCompletion P' hT hsheafT
   have : IsHuberStandard CY.Ring := isHuberStandard_ofCompletion P hS hsheafS
-  refine (locallyOfFinitePresentation_iff _).mpr fun x ↦ ?_
-  obtain ⟨b₀, hb₀⟩ : x ∈ Set.range CX.hom.base :=
-    range_ofCompletion_hom_base P' hT hsheafT ▸ Set.mem_univ _
-  refine locallyOfFinitePresentationAt_of_openImmersion_sq CY CX
-    (ofCompletionMap P hS hsheafS P' hT hsheafT φ)
-    (isTopologicallyFiniteType_ofCompletionMap P hS hsheafS P' hT hsheafT φ hφ)
-    (fun _ ↦ finitePresentation_ofCompletionMap_of_discreteTopology P hS hsheafS P' hT hsheafT φ
-      hφ hfp) hb₀ ?_
-  rw [comapOfPresentation_hom]
-  exact pairComap_ofCompletionMap_comp_hom P hS hsheafS P' hT hsheafT φ
+  have hCY : PreAdicSpace.isAdic CY.space :=
+    isAdic_presentationLimitPreAdicSpace CY.pairOfDefinition CY.pair.plus _ CY.le_plus CY.isSheaf
+  have hCX : PreAdicSpace.isAdic CX.space :=
+    isAdic_presentationLimitPreAdicSpace CX.pairOfDefinition CX.pair.plus _ CX.le_plus CX.isSheaf
+  let eY : (⟨CY.space, hCY⟩ : AdicSpace.{u}) ≅ ofPresentation S P hS hsheafS :=
+    ObjectProperty.isoMk _ (asIso CY.hom)
+  let eX : (⟨CX.space, hCX⟩ : AdicSpace.{u}) ≅ ofPresentation T P' hT hsheafT :=
+    ObjectProperty.isoMk _ (asIso CX.hom)
+  let ψ := ofCompletionMap P hS hsheafS P' hT hsheafT φ
+  let g : (⟨CX.space, hCX⟩ : AdicSpace.{u}) ⟶ ⟨CY.space, hCY⟩ := ObjectProperty.homMk
+    (presentationLimitPreAdicSpaceComap ψ.toRingHom ψ.continuous_toRingHom ψ.map_mem_plus
+      CY.pair.isRingOfIntegralElements.isPowerBounded_of_mem
+      CX.pair.isRingOfIntegralElements.isPowerBounded_of_mem CY.le_plus CX.le_plus CX.isSheaf)
+  have hg : LocallyOfFinitePresentation g :=
+    locallyOfFinitePresentation_presentationLimitPreAdicSpaceComap
+      CY.pairOfDefinition CX.pairOfDefinition CY.le_plus CX.le_plus CX.isSheaf hCY ψ
+      (isTopologicallyFiniteType_ofCompletionMap P hS hsheafS P' hT hsheafT φ hφ)
+      fun _ ↦ finitePresentation_ofCompletionMap_of_discreteTopology P hS hsheafS P' hT hsheafT φ
+        hφ hfp
+  have hsq : eX.hom ≫ comapOfPresentation S P hS hsheafS T P' hT hsheafT φ = g ≫ eY.hom := by
+    ext1
+    dsimp only [eX, eY, g, ψ]
+    rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
+      ObjectProperty.isoMk_hom, ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom,
+      ObjectProperty.homMk_hom, asIso_hom, asIso_hom, comapOfPresentation_hom,
+      ← presentationLimitPreAdicSpacePairComap_def, ← pairComap]
+    exact (pairComap_ofCompletionMap_comp_hom P hS hsheafS P' hT hsheafT φ).symm
+  exact (MorphismProperty.cancel_left_of_respectsIso @LocallyOfFinitePresentation.{u}
+    eX.hom _).mp (hsq ▸ (MorphismProperty.cancel_right_of_respectsIso
+      @LocallyOfFinitePresentation.{u} _ eY.hom).mpr hg)
 
 /-- **Affinoid sufficient condition**: `comapOfPair hS hT φ` is locally of finite presentation
 under `IsHuberStandard A`, `φ.IsTopologicallyFiniteType`, and

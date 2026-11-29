@@ -5,11 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.Data.ZMod.Basic
-import Mathlib.NumberTheory.Padics.PadicNumbers
-import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.FinitePresentation.Comparison
+import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.Finite.Presentation.Comparison
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Emptiness
-import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.StronglyNoetherian
 import TauCeti.RingTheory.Huber.Padic.Field
 import TauCeti.RingTheory.Huber.Restricted.Noetherian
 import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Complete

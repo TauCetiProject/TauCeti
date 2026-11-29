@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.FinitePresentation
-public import Mathlib.RingTheory.LocalProperties.Basic
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Completion
 public import TauCeti.Topology.UniformSpace.DiscreteUniformity
 

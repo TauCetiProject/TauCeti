@@ -11,6 +11,8 @@ public import TauCeti.RingTheory.Huber.NoetherianType.HuberStandard
 
 import TauCeti.RingTheory.Huber.LocalizationTopology.FiniteType
 import TauCeti.RingTheory.Huber.NoetherianType.TopologicallyFiniteType
+import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Cancel
+import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Comp
 
 /-!
 # Completed presentations via `{1} / 1`
@@ -31,7 +33,15 @@ presentation `(P, S)` into a `CompleteAffinoidOpen` interface built on
   naturality (`ofCompletionMap_comp_toCompletionHom`), the commuting-square law
   (`pairComap_ofCompletionMap_comp_hom`), preservation of topological finite type
   (`isTopologicallyFiniteType_ofCompletionMap`), and conditional discrete algebraic finite
-  presentation (`finitePresentation_ofCompletionMap_of_discreteTopology`).
+  presentation (`finitePresentation_ofCompletionMap_of_discreteTopology`): under
+  `IsHuberStandard A`, `φ.IsTopologicallyFiniteType`,
+  `DiscreteTopology A → φ.toRingHom.FinitePresentation` (so `φ` is finitely presented whenever
+  the original base `A` is discrete), and discrete completed base
+  `(ofCompletion P hP hsheafA).Ring`, `ofCompletionMap ... φ` is finitely presented.
+* **Rational-localisation finiteness transfer**:
+  `isTopologicallyFiniteType_and_finitePresentation_of_comp_rationalLocalization` transfers
+  `IsTopologicallyFiniteType` and conditional discrete `FinitePresentation` across a chart
+  factorisation into a rational localisation.
 
 ## References
 
@@ -199,8 +209,10 @@ theorem isTopologicallyFiniteType_ofCompletionMap (φ : Pair.Hom S T)
     (Localization.Away 1) (P'.hasDenominatorPower_of_isOpen_span _ 1 _ (by simp))
     (map_one φ.toRingHom) (by simp) hφ (by simp)
 
-/-- Under `IsHuberStandard A`, topological finite type, discrete finite presentation of `φ`, and
-discrete `(ofCompletion P hP hsheafA).Ring`, `ofCompletionMap ... φ` is finitely presented. -/
+/-- Under `IsHuberStandard A`, topological finite type of `φ`, the conditional hypothesis that
+`φ.toRingHom` is algebraically of finite presentation whenever the original base `A` is discrete
+(`DiscreteTopology A → φ.toRingHom.FinitePresentation`), and discrete completed base
+`(ofCompletion P hP hsheafA).Ring`, `(ofCompletionMap ... φ).toRingHom` is finitely presented. -/
 theorem finitePresentation_ofCompletionMap_of_discreteTopology [IsHuberStandard A]
     (φ : Pair.Hom S T) (hφ : φ.IsTopologicallyFiniteType)
     (hfp : DiscreteTopology A → φ.toRingHom.FinitePresentation)
@@ -215,5 +227,25 @@ theorem finitePresentation_ofCompletionMap_of_discreteTopology [IsHuberStandard 
         rw [← Pair.Hom.toRingHom_comp, ofCompletionMap_comp_toCompletionHom,
           Pair.Hom.toRingHom_comp]
         exact (finitePresentation_toCompletionHom P' hP' hsheafB).comp (hfp hDiscA)
+
+/-- Transfer of topological finite type and conditional algebraic finite presentation along a
+chart factorisation `φ.comp ψ = (CX₀.rationalLocalizationHom TC sC hTC).comp χ`. -/
+theorem isTopologicallyFiniteType_and_finitePresentation_of_comp_rationalLocalization
+    {X₀ Y₀ Z₀ : PreAdicSpace.{u}} {CZ : CompleteAffinoidOpen Z₀} [IsHuberStandard CZ.Ring]
+    {CY : CompleteAffinoidOpen Y₀} {CX₀ : CompleteAffinoidOpen X₀} {TC : Finset CX₀.Ring}
+    {sC : CX₀.Ring} {hTC : IsOpen (Ideal.span (TC : Set CX₀.Ring) : Set CX₀.Ring)}
+    {ψ : Pair.Hom CZ.pair CY.pair} (hψ : ψ.IsTopologicallyFiniteType)
+    {χ : Pair.Hom CZ.pair CX₀.pair} (hχ : χ.IsTopologicallyFiniteType)
+    (hχ_fp : DiscreteTopology CZ.Ring → χ.toRingHom.FinitePresentation)
+    {φ : Pair.Hom CY.pair (CX₀.rationalLocalization TC sC hTC).pair}
+    (hcomp : φ.comp ψ = (CX₀.rationalLocalizationHom TC sC hTC).comp χ) :
+    φ.IsTopologicallyFiniteType ∧ (DiscreteTopology CY.Ring → φ.toRingHom.FinitePresentation) := by
+  have hφ_tft : φ.IsTopologicallyFiniteType :=
+    .of_comp (hcomp ▸ (CX₀.isTopologicallyFiniteType_rationalLocalizationHom TC sC hTC).comp hχ)
+  refine ⟨hφ_tft, fun _ ↦ hψ.isTopologicallyFiniteType_toRingHom.finitePresentation_of_comp
+    hφ_tft.isTopologicallyFiniteType_toRingHom fun hDiscA ↦ ?_⟩
+  have : DiscreteTopology CX₀.Ring := hχ.isTopologicallyFiniteType_toRingHom.discreteTopology
+  rw [← Pair.Hom.toRingHom_comp, hcomp, Pair.Hom.toRingHom_comp]
+  exact (CX₀.finitePresentation_rationalLocalizationHom TC sC hTC).comp (hχ_fp hDiscA)
 
 end TauCeti.PreAdicSpace.CompleteAffinoidOpen

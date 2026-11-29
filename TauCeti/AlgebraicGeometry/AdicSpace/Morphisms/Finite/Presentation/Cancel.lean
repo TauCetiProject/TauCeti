@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.FinitePresentation.Chart
+public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.Finite.Presentation.Chart
 
+import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Complete.Chart
 import TauCeti.RingTheory.Huber.NoetherianType.TopologicallyFiniteType
 
 /-!
@@ -69,8 +70,8 @@ theorem LocallyOfFinitePresentation.of_comp {f : X ⟶ Y} {g : Y ⟶ Z}
   obtain ⟨hφ_tft, hφ_fp⟩ :=
     isTopologicallyFiniteType_and_finitePresentation_of_comp_rationalLocalization
       hψ₀_tft hχ hχ_fp hφψ₀
-  exact locallyOfFinitePresentationAt_of_openImmersion_sq CY
-    (CX₀.rationalLocalization TC sC hTC) φ hφ_tft hφ_fp hc₁ hsq_f
+  exact (locallyOfFinitePresentationAt_iff_exists_openImmersion_chart f x).mpr
+    ⟨CY, CX₀.rationalLocalization TC sC hTC, inferInstance, φ, hφ_tft, hφ_fp, c₁, hc₁, hsq_f⟩
 
 /-- **Restriction of `LocallyOfFinitePresentation` along open immersions**: given a commuting
 square `g ≫ iV = iU ≫ f` of adic spaces with `iU` and `iV` open immersions and `f` locally of

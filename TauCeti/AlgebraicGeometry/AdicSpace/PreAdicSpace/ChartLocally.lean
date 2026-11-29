@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Comap
 public import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Pair
 
 import TauCeti.RingTheory.Huber.LocalizationTopology.FiniteType
-import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 
 /-!
 # Morphisms of pre-adic spaces chart-locally induced by morphisms of Huber pairs
