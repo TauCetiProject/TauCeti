@@ -16,15 +16,16 @@ set `A`, the induced map `TauCeti.inducedMap T A` is ergodic for the restriction
 (`TauCeti.ergodic_inducedMap_smul`).
 
 Every visit of an orbit to `A` is a visit of the induced orbit: if `T^[n] x ∈ A` then
-`T^[n] x = (inducedMap T A)^[k] x` for some `k` (`TauCeti.exists_iterate_inducedMap_eq`). So
-for a set `s` with `inducedMap T A ⁻¹' s = s`, a point of `A \ s` never visits `s ∩ A`, while
-every point of `s ∩ A` lies in the forward saturation `⋃ n, T^[n] ⁻¹' (s ∩ A)`. That saturation
-satisfies `T⁻¹ C ⊆ C`, so by ergodicity of `T` it is null or conull, and accordingly `s ∩ A` or
-`A \ s` is null.
+`T^[n] x = (inducedMap T A)^[k] x` for some `k` (`TauCeti.exists_iterate_inducedMap_eq`, in
+`TauCeti.Dynamics.Ergodic.InducedMap`). So for a set `s` with `inducedMap T A ⁻¹' s = s`, a
+point of `A \ s` never visits `s ∩ A`, while every point of `s ∩ A` lies in the forward
+saturation `⋃ n, T^[n] ⁻¹' (s ∩ A)`. That saturation satisfies `T⁻¹ C ⊆ C`, so by ergodicity of
+`T` it is null or conull, and accordingly `s ∩ A` or `A \ s` is null.
 
 ## Main results
 
-* `TauCeti.exists_iterate_inducedMap_eq`: visits to `A` are iterates of the induced map.
+* `TauCeti.iterate_notMem_inter_of_preimage_inducedMap_eq`: for `inducedMap T A ⁻¹' s = s`, the
+  orbit of a point outside `s` never visits `s ∩ A`.
 * `TauCeti.ergodic_inducedMap`, `TauCeti.ergodic_inducedMap_smul`.
 
 ## References
@@ -41,41 +42,13 @@ namespace TauCeti
 
 variable {X : Type*} {T : X → X} {A : Set X}
 
-/-- **Visits to `A` are induced iterates.** If the orbit of `x` is in `A` at time `n`, then
-`T^[n] x` is an iterate of `x` under the induced map. -/
-theorem exists_iterate_inducedMap_eq {n : ℕ} {x : X} (hx : T^[n] x ∈ A) :
-    ∃ k, (inducedMap T A)^[k] x = T^[n] x := by
-  induction n using Nat.strong_induction_on generalizing x with
-  | _ n ih =>
-    rcases Nat.eq_zero_or_pos n with rfl | hn
-    · exact ⟨0, rfl⟩
-    obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.1
-      (positiveReturnTime_ne_top_iff.2 ⟨n, hn, hx⟩)
-    have hmn : (m : ℕ∞) ≤ n := hm ▸ positiveReturnTime_le_of_mem hn hx
-    have hm0 : m ≠ 0 := by
-      rintro rfl
-      exact positiveReturnTime_ne_zero T A x (by simpa using hm.symm)
-    have hmn' : m ≤ n := by exact_mod_cast hmn
-    have hT : T^[n] x = T^[n - m] (inducedMap T A x) := by
-      rw [inducedMap_eq_iterate_of_positiveReturnTime_eq hm.symm, ← Function.iterate_add_apply,
-        Nat.sub_add_cancel hmn']
-    obtain ⟨k, hk⟩ := ih (n - m) (by omega) (hT ▸ hx)
-    exact ⟨k + 1, by rw [Function.iterate_succ_apply, hk, hT]⟩
-
 /-- If `inducedMap T A ⁻¹' s = s` and `x ∉ s`, then the orbit of `x` never visits `s ∩ A`. -/
 theorem iterate_notMem_inter_of_preimage_inducedMap_eq {s : Set X}
     (hs : inducedMap T A ⁻¹' s = s) {x : X} (hx : x ∉ s) (n : ℕ) : T^[n] x ∉ s ∩ A := by
-  have hk' (k : ℕ) : (inducedMap T A)^[k] x ∉ s := by
-    induction k with
-    | zero => exact hx
-    | succ k ih =>
-      rw [Function.iterate_succ_apply']
-      intro h
-      have h' : (inducedMap T A)^[k] x ∈ inducedMap T A ⁻¹' s := h
-      exact ih (hs ▸ h')
+  have hc : MapsTo (inducedMap T A) sᶜ sᶜ := fun y hy h ↦ hy (hs ▸ mem_preimage.2 h)
   rintro ⟨hns, hnA⟩
   obtain ⟨k, hk⟩ := exists_iterate_inducedMap_eq hnA
-  exact hk' k (hk ▸ hns)
+  exact hc.iterate k hx (hk ▸ hns)
 
 variable [MeasurableSpace X] {μ : Measure X}
 
