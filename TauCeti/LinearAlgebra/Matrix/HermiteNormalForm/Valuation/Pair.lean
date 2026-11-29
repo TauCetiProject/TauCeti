@@ -47,6 +47,9 @@ decomposition of `GL_ι(A)` into block triangular matrices times `GL_ι(R)`.
   the `i`-th basis vector.
 * `Subring.IsValuationPair.exists_eq_smul_col`: some `V : GL ι R` satisfies
   `p = (V⁻¹ p)_i • V e_i`.
+* `Subring.IsValuationPair.exists_blockTriangular_and_eq_zero_off_range`: for an embedding
+  `e : k ↪ ι` and a matrix `y : Matrix ι k A`, some `W : GL ι R` makes the rows of `W * y` indexed
+  by `e` block triangular for a given weight and clears all other rows.
 * `Subring.IsValuationPair.exists_blockTriangular_mul`,
   `Subring.IsValuationPair.exists_mul_blockTriangular`: some `W : GL ι R` makes `W * M`, and
   some `k : GL ι R` makes `M * k`, block triangular for a given weight.
@@ -55,7 +58,7 @@ decomposition of `GL_ι(A)` into block triangular matrices times `GL_ι(R)`.
 
 * The folder `grh` of <https://github.com/lsernau/grh-lean> at commit
   `72fead102f663d5c7a407964a13dc0cf9d977207`, `Lib/General/LinearAlgebra/HermiteForm.lean`
-  (`New.IsValuationPair.hermite`).
+  (`New.IsValuationPair.hermite` and `New.IsValuationPair.exists_mul_clear_cols`).
 * J. Tits, *Reductive groups over local fields*, in *Automorphic forms, representations and
   L-functions*, Proc. Sympos. Pure Math. 33 (1979), §3.3.2, for the Iwasawa decomposition.
 * N. Bourbaki, *Commutative Algebra*, Chapter VI (valuation rings and finitely generated ideals).
@@ -122,9 +125,7 @@ theorem IsValuationPair.exists_mulVec_apply_eq_zero (hR : R.IsValuationPair)
         ring
 
 /-- For a finite set `t` of indices avoiding the pivot `i`, a single `W : GL ι R` sends `p` to a
-vector vanishing at every index of `t`, and fixes every vector vanishing at `i` and on `t`. The
-induction on `t` is the one of `Matrix.exists_gl_mul_eq_zero_on_of_preValuationRing`, with the
-valuation-pair clearing step. -/
+vector vanishing at every index of `t`, and fixes every vector vanishing at `i` and on `t`. -/
 theorem IsValuationPair.exists_mulVec_eq_zero_on (hR : R.IsValuationPair) (p : ι → A)
     {i : ι} {t : Finset ι} (hi : i ∉ t) :
     ∃ W : GL ι R, (∀ j ∈ t, (GeneralLinearGroup.map R.subtype W *ᵥ p) j = 0) ∧
@@ -173,41 +174,59 @@ theorem IsValuationPair.exists_eq_smul_col (hR : R.IsValuationPair) (p : ι → 
         ext k
         simp [mul_comm]
 
-/-- **Triangular row reduction over a valuation pair.** For a valuation pair `R ⊆ A`, every square
-matrix `M` over `A` and every `b : ι → α` into a preorder, some `W : GL ι R` makes `W * M` block
-triangular for `b`: `(W * M) i j = 0` whenever `b j < b i`. -/
-theorem IsValuationPair.exists_blockTriangular_mul (hR : R.IsValuationPair) {α : Type*}
-    [Preorder α] (b : ι → α) (M : Matrix ι ι A) :
-    ∃ W : GL ι R, ((GeneralLinearGroup.map R.subtype W).val * M).BlockTriangular b := by
+/-- **Triangular row reduction of a rectangular matrix over a valuation pair.** For a valuation
+pair `R ⊆ A`, a matrix `y : Matrix ι k A`, an embedding `e : k ↪ ι` and a weight `b : k → α` into a
+preorder, some `W : GL ι R` makes the rows of `W * y` indexed by `e` block triangular for `b`, and
+clears every row of `W * y` outside the range of `e`. -/
+theorem IsValuationPair.exists_blockTriangular_and_eq_zero_off_range (hR : R.IsValuationPair)
+    {k α : Type*} [Preorder α] (y : Matrix ι k A) (e : k ↪ ι) (b : k → α) :
+    ∃ W : GL ι R,
+      (((GeneralLinearGroup.map R.subtype W).val * y).submatrix e id).BlockTriangular b ∧
+      ∀ i ∉ Set.range e, ∀ j, ((GeneralLinearGroup.map R.subtype W).val * y) i j = 0 := by
   classical
-  -- Replace `b` by an injective weight `f : ι → ℕ` that strictly increases along `b`.
+  have : Fintype k := .ofInjective e e.injective
+  -- Replace `b` by an injective weight `f : k → ℕ` that strictly increases along `b`.
   obtain ⟨f, hf, hfb⟩ := TauCeti.exists_injective_nat_lt_of_apply_lt b
   -- Reduce the columns in order of increasing `f`: a reduced column `j` vanishes in every row `i`
-  -- with `f j < f i`. To add the column `a`, clear its rows `i` with `f a < f i` against the pivot
-  -- row `a`; the earlier columns vanish in all these rows, so the clearing leaves them unchanged.
-  have reduce (s : Finset ι) : ∃ W : GL ι R, ∀ j ∈ s, ∀ i, f j < f i →
-      ((GeneralLinearGroup.map R.subtype W).val * M) i j = 0 := by
+  -- such that `f j < f c` whenever `i = e c`. To add the column `a`, clear these rows for `a`
+  -- against the pivot row `e a`; the earlier columns vanish in all of them, so the clearing leaves
+  -- them unchanged.
+  have reduce (s : Finset k) : ∃ W : GL ι R, ∀ j ∈ s, ∀ i, (∀ c, e c = i → f j < f c) →
+      ((GeneralLinearGroup.map R.subtype W).val * y) i j = 0 := by
     induction s using Finset.induction_on_max_value f with
     | empty => exact ⟨1, by simp⟩
     | insert a s ha hmax ih =>
       obtain ⟨W, hW⟩ := ih
       obtain ⟨V, hV, hVfix⟩ :=
-        hR.exists_mulVec_eq_zero_on (((GeneralLinearGroup.map R.subtype W).val * M).col a)
-          (i := a) (t := {i | f a < f i}) (by simp)
-      have hcol (i j : ι) : ((GeneralLinearGroup.map R.subtype (V * W)).val * M) i j =
+        hR.exists_mulVec_eq_zero_on (((GeneralLinearGroup.map R.subtype W).val * y).col a)
+          (i := e a) (t := {i | ∀ c, e c = i → f a < f c}) (by simp)
+      have hcol (i j) : ((GeneralLinearGroup.map R.subtype (V * W)).val * y) i j =
           ((GeneralLinearGroup.map R.subtype V).val *ᵥ
-            ((GeneralLinearGroup.map R.subtype W).val * M).col j) i := by
+            ((GeneralLinearGroup.map R.subtype W).val * y).col j) i := by
         rw [map_mul, Units.val_mul, Matrix.mul_assoc, ← col_mul_eq_mulVec_col, col_apply]
       refine ⟨V * W, fun j hj i hji ↦ ?_⟩
       rw [hcol]
       obtain rfl | hjs := Finset.mem_insert.1 hj
       · exact hV i (by simpa using hji)
       · have hja : f j < f a := (hmax j hjs).lt_of_ne fun h ↦ ha (hf h ▸ hjs)
-        rw [hVfix (((GeneralLinearGroup.map R.subtype W).val * M).col j) (hW j hjs a hja)
-          fun k hk ↦ hW j hjs k (hja.trans (by simpa using hk))]
+        rw [hVfix (((GeneralLinearGroup.map R.subtype W).val * y).col j)
+          (hW j hjs (e a) fun c hc ↦ e.injective hc ▸ hja)
+          fun i hi ↦ hW j hjs i fun c hc ↦ hja.trans ((Finset.mem_filter.1 hi).2 c hc)]
         exact hW j hjs i hji
   obtain ⟨W, hW⟩ := reduce Finset.univ
-  exact ⟨W, fun i j hji ↦ hW j (Finset.mem_univ j) i (hfb _ _ hji)⟩
+  refine ⟨W, fun i j hji ↦ hW j (Finset.mem_univ j) (e i) fun c hc ↦ ?_,
+    fun i hi j ↦ hW j (Finset.mem_univ j) i fun c hc ↦ (hi ⟨c, hc⟩).elim⟩
+  exact e.injective hc ▸ hfb _ _ hji
+
+/-- **Triangular row reduction over a valuation pair.** For a valuation pair `R ⊆ A`, every square
+matrix `M` over `A` and every `b : ι → α` into a preorder, some `W : GL ι R` makes `W * M` block
+triangular for `b`: `(W * M) i j = 0` whenever `b j < b i`. -/
+theorem IsValuationPair.exists_blockTriangular_mul (hR : R.IsValuationPair) {α : Type*}
+    [Preorder α] (b : ι → α) (M : Matrix ι ι A) :
+    ∃ W : GL ι R, ((GeneralLinearGroup.map R.subtype W).val * M).BlockTriangular b := by
+  obtain ⟨W, hW, -⟩ :=
+    hR.exists_blockTriangular_and_eq_zero_off_range M (Function.Embedding.refl ι) b
+  exact ⟨W, hW⟩
 
 /-- **Iwasawa decomposition over a valuation pair.** For a valuation pair `R ⊆ A`, every square
 matrix `M` over `A` and every `b : ι → α` into a preorder, some `k : GL ι R` makes `M * k`
@@ -217,15 +236,13 @@ theorem IsValuationPair.exists_mul_blockTriangular (hR : R.IsValuationPair) {α 
     [Preorder α] (b : ι → α) (M : Matrix ι ι A) :
     ∃ k : GL ι R, (M * (GeneralLinearGroup.map R.subtype k).val).BlockTriangular b := by
   obtain ⟨W, hW⟩ := hR.exists_blockTriangular_mul (OrderDual.toDual ∘ b) Mᵀ
-  refine ⟨(GeneralLinearGroup.transposeMulEquiv ι W).unop, fun i j hij ↦ ?_⟩
+  refine ⟨(GeneralLinearGroup.transposeMulEquiv ι W).unop, ?_⟩
   have hk : (GeneralLinearGroup.map R.subtype (GeneralLinearGroup.transposeMulEquiv ι W).unop).val =
       (GeneralLinearGroup.map R.subtype W).valᵀ := by
     ext r c
     simp [GeneralLinearGroup.map_apply]
   rw [hk]
-  calc (M * (GeneralLinearGroup.map R.subtype W).valᵀ) i j
-      = ((GeneralLinearGroup.map R.subtype W).val * Mᵀ)ᵀ i j := by
-        rw [transpose_mul, transpose_transpose]
-    _ = 0 := hW (OrderDual.toDual_lt_toDual.2 hij)
+  rw [← transpose_transpose M, ← transpose_mul]
+  exact hW.transpose
 
 end Subring
