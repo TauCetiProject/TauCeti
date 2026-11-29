@@ -144,7 +144,7 @@ def toSubalgebra (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) :
     Subalgebra ℤ (QuadraticAlgebra ℚ (D : ℚ) 0) := (lift D hD).range
 
 /-- The range of the integral-model embedding is the concrete quadratic order. -/
-@[simp] theorem range_lift (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) :
+theorem range_lift (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) :
     (lift D hD).range = toSubalgebra D hD := (rfl)
 
 /-- Every element of the order has two integral coefficients in the basis `1, (D + √D)/2`. -/
