@@ -33,8 +33,7 @@ namespace ModuleCat
 
 open BalancedTensorProduct (balance lift lift_tmul mk mk_apply tmul)
 
-variable {A : Type u} [Ring A] [Small.{v} A]
-  {M M' : ModuleCat.{v} Aᵐᵒᵖ} {N N' : ModuleCat.{v} A}
+variable {A : Type u} [Ring A] {M : ModuleCat.{v} Aᵐᵒᵖ} {N : ModuleCat.{v} A}
 
 private abbrev rightFunctor (M : ModuleCat.{v} Aᵐᵒᵖ) :=
   (moduleCatMulOppositeEquivModCatOp A).functor.obj M
@@ -42,15 +41,29 @@ private abbrev rightFunctor (M : ModuleCat.{v} Aᵐᵒᵖ) :=
 private abbrev leftFunctor (N : ModuleCat.{v} A) :=
   (moduleCatEquivModCat A).functor.obj N
 
+private theorem rightFunctor_map_apply {X Y : SingleObj Aᵐᵒᵖ} (f : X ⟶ Y)
+    (m : (rightFunctor M).obj.obj (Opposite.op (Opposite.op X))) :
+    (rightFunctor M).obj.map f.op.op m = SMul.smul (M := Aᵐᵒᵖ) (α := M) f m := by
+  rw [moduleCatMulOppositeEquivModCatOp_functor_obj_obj_map]
+  -- The application lemmas use the module carrier of the functor value.
+  erw [AddCommGrpCat.ofHom_apply _ (m : M), DistribSMul.toAddMonoidHom_apply M _ (m : M)]
+  rfl
+
+private theorem leftFunctor_map_apply {X Y : SingleObj Aᵐᵒᵖ} (f : X ⟶ Y)
+    (n : (leftFunctor N).obj.obj (Opposite.op Y)) :
+    (leftFunctor N).obj.map f.op n = SMul.smul (M := A) (α := N) (MulOpposite.unop f) n := by
+  rw [moduleCatEquivModCat_functor_obj_obj_map]
+  -- The application lemmas use the module carrier of the functor value.
+  erw [AddCommGrpCat.ofHom_apply _ (n : N), DistribSMul.toAddMonoidHom_apply N _ (n : N)]
+  rfl
+
+variable [Small.{v} A]
+
 private noncomputable def fromCoend :
     ModCat.tensorObj (rightFunctor M) (leftFunctor N) ⟶
       AddCommGrpCat.of (BalancedTensorProduct ℤ A M N) :=
   ModCat.tensorDesc (fun _ ↦ mk ℤ A (M := M) (N := N)) fun {_ _} f m n ↦ by
-    rw [moduleCatMulOppositeEquivModCatOp_functor_obj_obj_map,
-      moduleCatEquivModCat_functor_obj_obj_map]
-    -- Match the application rules at the functor values and their underlying groups.
-    erw [AddCommGrpCat.ofHom_apply _ (m : M), AddCommGrpCat.ofHom_apply _ (n : N),
-      DistribSMul.toAddMonoidHom_apply M _ (m : M), DistribSMul.toAddMonoidHom_apply N _ (n : N)]
+    rw [rightFunctor_map_apply, leftFunctor_map_apply]
     let x : M := m
     let y : N := n
     have h := balance ℤ A (MulOpposite.unop f) x y
@@ -63,13 +76,10 @@ private noncomputable def toCoend :
   let b : M →ₗ[ℤ] N →ₗ[ℤ] ModCat.tensorObj (rightFunctor M) (leftFunctor N) :=
     ModCat.tmulLinear (G := rightFunctor M) (F := leftFunctor N) (SingleObj.star Aᵐᵒᵖ)
   refine AddCommGrpCat.ofHom (lift b (fun a m n ↦ ?_)).toAddMonoidHom
-  have h := ModCat.tmul_balance (G := rightFunctor M) (F := leftFunctor N)
-    (X := SingleObj.star Aᵐᵒᵖ) (Y := SingleObj.star Aᵐᵒᵖ) (MulOpposite.op a) m n
-  rw [moduleCatMulOppositeEquivModCatOp_functor_obj_obj_map,
-    moduleCatEquivModCat_functor_obj_obj_map] at h
-  -- Match the application rules at the functor values and their underlying groups.
-  erw [AddCommGrpCat.ofHom_apply _ m, AddCommGrpCat.ofHom_apply _ n,
-    DistribSMul.toAddMonoidHom_apply M _ m, DistribSMul.toAddMonoidHom_apply N _ n] at h
+  let f : SingleObj.star Aᵐᵒᵖ ⟶ SingleObj.star Aᵐᵒᵖ := MulOpposite.op a
+  have h := ModCat.tmul_balance (G := rightFunctor M) (F := leftFunctor N) f m n
+  rw [rightFunctor_map_apply (M := M) f m, leftFunctor_map_apply (N := N) f n] at h
+  simp only [f, MulOpposite.unop_op] at h
   exact h
 
 private theorem fromCoend_tmul (X : SingleObj Aᵐᵒᵖ) (m : M) (n : N) :
@@ -111,20 +121,23 @@ noncomputable def tensorObjSingleObjIso (M : ModuleCat.{v} Aᵐᵒᵖ) (N : Modu
 -- Apply the pure-tensor rules before simplifying the bundled group-morphism applications.
 /-- The comparison sends a coend pure tensor to the balanced pure tensor. -/
 @[simp↓]
-theorem tensorObjSingleObjIso_hom_tmul (X : SingleObj Aᵐᵒᵖ) (m : M) (n : N) :
+theorem tensorObjSingleObjIso_hom_tmul (M : ModuleCat.{v} Aᵐᵒᵖ) {N : ModuleCat.{v} A}
+    (X : SingleObj Aᵐᵒᵖ) (m : M) (n : N) :
     (tensorObjSingleObjIso M N).hom (ModCat.tmul X m n) = tmul ℤ A m n :=
   fromCoend_tmul X m n
 
 /-- The inverse comparison sends a balanced pure tensor to the coend pure tensor at the
 unique object. -/
 @[simp↓]
-theorem tensorObjSingleObjIso_inv_tmul (m : M) (n : N) :
+theorem tensorObjSingleObjIso_inv_tmul (M : ModuleCat.{v} Aᵐᵒᵖ) {N : ModuleCat.{v} A}
+    (m : M) (n : N) :
     (tensorObjSingleObjIso M N).inv (tmul ℤ A m n) =
       ModCat.tmul (SingleObj.star Aᵐᵒᵖ) m n :=
   toCoend_tmul m n
 
 /-- Comparing the tensor products commutes with applying module maps in both factors. -/
-theorem tensorObjSingleObjIso_naturality (f : M ⟶ M') (g : N ⟶ N') :
+theorem tensorObjSingleObjIso_naturality (M : ModuleCat.{v} Aᵐᵒᵖ)
+    {M' : ModuleCat.{v} Aᵐᵒᵖ} {N N' : ModuleCat.{v} A} (f : M ⟶ M') (g : N ⟶ N') :
     (ModCat.tensor.map ((moduleCatMulOppositeEquivModCatOp A).functor.map f)).app
         ((moduleCatEquivModCat A).functor.obj N) ≫
       (ModCat.tensor.obj ((moduleCatMulOppositeEquivModCatOp A).functor.obj M')).map
@@ -147,8 +160,8 @@ theorem tensorObjSingleObjIso_naturality (f : M ⟶ M') (g : N ⟶ N') :
     AddCommGrpCat.ofHom_apply g.hom.toAddMonoidHom (n : N)]
   rw [AddCommGrpCat.ofHom_apply, LinearMap.toAddMonoidHom_coe f.hom,
     LinearMap.toAddMonoidHom_coe g.hom, LinearMap.toAddMonoidHom_coe]
-  erw [tensorObjSingleObjIso_hom_tmul X (f.hom (m : M)) (g.hom (n : N)),
-    tensorObjSingleObjIso_hom_tmul X (m : M) (n : N)]
+  erw [M'.tensorObjSingleObjIso_hom_tmul X (f.hom (m : M)) (g.hom (n : N)),
+    M.tensorObjSingleObjIso_hom_tmul X (m : M) (n : N)]
   exact (BalancedTensorProduct.map_tmul (A := A) (f.hom.restrictScalars ℤ) (g.hom.restrictScalars ℤ)
     _ _ (m : M) (n : N)).symm
 
