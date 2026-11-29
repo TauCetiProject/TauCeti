@@ -474,11 +474,8 @@ theorem HasNormalForm.mul_prod_subst_pow_of_norm_coeff_sub_le {ι : Type*}
     HasNormalForm p S pr ϖ l (H * ∏ i ∈ s, θ.subst (L i) ^ m i) := by
   have : IsUltrametricDist K := .of_normedAlgebra ℚ_[p]
   have hG : PowerSeries.constantCoeff (G : K⟦X⟧) = 0 := RingHom.mem_ker.mp G.property
-  have hL₀ (i : ι) (hi : i ∈ s) : constantCoeff (L i) = 0 := by
-    rw [← coeff_zero_eq_constantCoeff]
-    by_contra hn
-    rw [MvPowerSeries.coeff_apply] at hn
-    simpa using hL i hi 0 (Function.mem_support.mpr hn)
+  have hL₀ (i : ι) (hi : i ∈ s) : constantCoeff (L i) = 0 :=
+    (L i).constantCoeff_eq_zero_of_degree_ne_zero fun d hd ↦ by simp [hL i hi d hd]
   have hLs (i : ι) (hi : i ∈ s) : PowerSeries.HasSubst (L i) :=
     .of_constantCoeff_zero (hL₀ i hi)
   have hGsub (i : ι) (hi : i ∈ s) : constantCoeff ((G : K⟦X⟧).subst (L i)) = 0 :=

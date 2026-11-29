@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.RingTheory.MvPowerSeries.Derivative
 public import Mathlib.RingTheory.MvPowerSeries.Inverse
-import Mathlib.Algebra.Group.Submonoid.BigOperators
 import Mathlib.Analysis.Normed.Ring.Ultra
 import Mathlib.Data.Finsupp.WellFounded
 
@@ -178,16 +177,18 @@ theorem norm_coeff_mul_prod_pow_le_one (P : MvPowerSeries σ R)
     {ι : Type*} {S : Finset ι} {f : ι → MvPowerSeries σ R} (m : ι → ℕ)
     (hP : ∀ d, ‖coeff d P‖ ≤ 1) (hf : ∀ i ∈ S, ∀ d, ‖coeff d (f i)‖ ≤ 1) :
     ∀ d, ‖coeff d (P * ∏ i ∈ S, f i ^ m i)‖ ≤ 1 := by
+  let Preserves (Q : MvPowerSeries σ R) :=
+    ∀ B : MvPowerSeries σ R, (∀ d, ‖coeff d B‖ ≤ 1) → ∀ d, ‖coeff d (B * Q)‖ ≤ 1
   let M : Submonoid (MvPowerSeries σ R) :=
-    { carrier := {Q | ∀ B : MvPowerSeries σ R, (∀ d, ‖coeff d B‖ ≤ 1) →
-        ∀ d, ‖coeff d (B * Q)‖ ≤ 1}
+    { carrier := {Q | Preserves Q}
       one_mem' := fun B hB d ↦ by simpa only [mul_one] using hB d
       mul_mem' := fun h₁ h₂ B hB d ↦ by simpa only [mul_assoc] using h₂ (B * _) (h₁ B hB) d }
-  have hf_mem (i : ι) (hi : i ∈ S) : f i ∈ M := fun B hB d ↦ by
+  have mem_M (Q : MvPowerSeries σ R) : Q ∈ M ↔ Preserves Q := Iff.rfl
+  have hf_mem (i : ι) (hi : i ∈ S) : f i ∈ M := (mem_M _).mpr fun B hB d ↦ by
     simpa only [mul_one] using norm_coeff_mul_le_mul hB (hf i hi) d
   have hprod : (∏ i ∈ S, f i ^ m i) ∈ M :=
     M.prod_mem fun i hi ↦ M.pow_mem (hf_mem i hi) (m i)
-  exact hprod P hP
+  exact (mem_M _).mp hprod P hP
 
 variable [NormOneClass R] {s : σ → ℝ}
 

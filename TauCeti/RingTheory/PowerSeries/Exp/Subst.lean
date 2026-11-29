@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.PowerSeries.Exp
 public import Mathlib.RingTheory.PowerSeries.Substitution
 
 import Mathlib.Data.Nat.Choose.Cast
+import TauCeti.RingTheory.MvPowerSeries.Basic
 
 /-!
 # The functional equation of the exponential for substituted series
@@ -96,9 +97,14 @@ theorem subst_exp_sum {ι : Type*} {s : Finset ι} {f : ι → MvPowerSeries σ 
 power of its exponential. -/
 theorem subst_exp_nsmul {E : MvPowerSeries σ A} (hE : HasSubst E) (n : ℕ) :
     (exp A).subst (n • E) = ((exp A).subst E) ^ n := by
-  rw [← subst_pow hE, exp_pow_eq_rescale_exp, rescale_eq_subst,
-    subst_comp_subst_apply (HasSubst.smul_X' (n : A)) hE, subst_smul hE, subst_X hE,
-    Nat.cast_smul_eq_nsmul]
+  symm
+  calc
+    ((exp A).subst E) ^ n = ((exp A ^ n).subst E) := (subst_pow hE _ n).symm
+    _ = ((exp A).rescale (n : A)).subst E :=
+      congrArg (subst E) (exp_pow_eq_rescale_exp n)
+    _ = (exp A).subst (n • E) := by
+      rw [rescale_eq_subst, subst_comp_subst_apply (HasSubst.smul_X' (n : A)) hE, subst_smul hE]
+      simp only [subst_X hE, Nat.cast_smul_eq_nsmul]
 
 end TauCeti
 
@@ -124,10 +130,14 @@ theorem rescale_mul_prod_pow_eq_mul_subst_exp (H : MvPowerSeries σ A)
     · intro i hi
       rw [← Nat.cast_smul_eq_nsmul A]
       exact (hE i hi).smul' _
-  have hfactor : (∏ i ∈ s, rescale a (F i ^ m i)) =
-      ∏ i ∈ s, W i ^ m i * ((exp A).subst (E i)) ^ m i :=
-    Finset.prod_congr rfl fun i hi ↦ by rw [map_pow, hF i hi, mul_pow]
-  rw [map_mul, map_prod, hfactor, Finset.prod_mul_distrib, hsum, mul_assoc]
+  calc
+    (H * ∏ i ∈ s, F i ^ m i).rescale a =
+        H.rescale a * ∏ i ∈ s, ((F i).rescale a) ^ m i := by
+      simp only [map_mul, map_prod, map_pow]
+    _ = H.rescale a * ∏ i ∈ s, W i ^ m i * ((exp A).subst (E i)) ^ m i := by
+      exact congrArg (H.rescale a * ·) (Finset.prod_congr rfl fun i hi ↦ by
+        simp only [hF i hi, mul_pow])
+    _ = _ := by simp only [Finset.prod_mul_distrib, hsum, mul_assoc]
 
 end MvPowerSeries
 
@@ -143,11 +153,8 @@ theorem rescale_subst_eq_mul_subst_exp_of_rescale_eq (F : PowerSeries A)
     (hF : F.rescale a = W * (exp A).subst E) :
     (F.subst L).rescale (Function.const σ a) =
       W.subst L * (exp A).subst (E.subst L) := by
-  have hL₀ : MvPowerSeries.constantCoeff L = 0 := by
-    rw [← MvPowerSeries.coeff_zero_eq_constantCoeff_apply, MvPowerSeries.coeff_apply]
-    by_contra hn
-    simpa using hL 0 (Function.mem_support.mpr hn)
-  have hLs := HasSubst.of_constantCoeff_zero hL₀
+  have hLs : HasSubst L := .of_constantCoeff_zero
+    (L.constantCoeff_eq_zero_of_degree_ne_zero fun d hd ↦ by simp [hL d hd])
   rw [← subst_rescale_of_degree_eq_one a L hL, hF, subst_mul hLs, subst_comp_subst_apply hE hLs]
 
 end PowerSeries
