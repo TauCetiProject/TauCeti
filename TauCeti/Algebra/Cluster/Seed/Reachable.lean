@@ -191,15 +191,17 @@ end Lift
 
 section Map
 
-variable {C : Type*} [Semiring C] [Algebra R C] (f : B →ₐ[R] C) (hf : Function.Injective f)
+variable {C : Type*} [Semiring C] [Algebra R C]
 
-theorem IsMutationWord.map (h : s.IsMutationWord w t) :
+theorem IsMutationWord.map (h : s.IsMutationWord w t) (f : B →ₐ[R] C)
+    (hf : Function.Injective f) :
     (s.map f hf).IsMutationWord w (t.map f hf) :=
   h.lift (fun s ↦ s.map f hf) fun _ _ _ hk ↦ hk.map f hf
 
 /-- Along an injective ambient map reflecting units, the mutation paths from the transported
 seed are exactly the transports of mutation paths. -/
-theorem isMutationWord_map_iff [IsLocalHom f] {t' : Seed c row u C} :
+theorem isMutationWord_map_iff (f : B →ₐ[R] C) [IsLocalHom f] (hf : Function.Injective f)
+    {t' : Seed c row u C} :
     (s.map f hf).IsMutationWord w t' ↔ ∃ t, s.IsMutationWord w t ∧ t.map f hf = t' := by
   refine ⟨exists_isMutationWord_of_lift (fun s ↦ s.map f hf) (fun _ _ _ hk ↦ hk.map f hf)
     (fun s k hE ↦ ?_), fun ⟨t, h, ht⟩ ↦ ht ▸ h.map f hf⟩
@@ -210,15 +212,15 @@ end Map
 
 section Coefficients
 
-variable {𝕂' : Type*} [CommMonoidWithZero 𝕂'] {c' : CoefficientSystem 𝕂' R} (f : c.Hom c')
+variable {𝕂' : Type*} [CommMonoidWithZero 𝕂'] {c' : CoefficientSystem 𝕂' R}
 
-theorem IsMutationWord.mapCoefficients (h : s.IsMutationWord w t) :
+theorem IsMutationWord.mapCoefficients (h : s.IsMutationWord w t) (f : c.Hom c') :
     (s.mapCoefficients f).IsMutationWord w (t.mapCoefficients f) :=
   h.lift (fun s ↦ s.mapCoefficients f) fun _ _ _ hk ↦ hk.mapCoefficients f
 
 /-- A morphism of coefficient systems identifies the mutation paths of a seed with those of its
 coefficient transport. -/
-theorem isMutationWord_mapCoefficients_iff {t' : Seed c' row u B} :
+theorem isMutationWord_mapCoefficients_iff (f : c.Hom c') {t' : Seed c' row u B} :
     (s.mapCoefficients f).IsMutationWord w t' ↔
       ∃ t, s.IsMutationWord w t ∧ t.mapCoefficients f = t' :=
   ⟨exists_isMutationWord_of_lift (fun s ↦ s.mapCoefficients f)
@@ -237,6 +239,7 @@ theorem step_iff : s.Step t ↔ ∃ k, s.IsMutation k t := Iff.rfl
 
 theorem IsMutation.step (h : s.IsMutation k t) : s.Step t := ⟨k, h⟩
 
+@[symm]
 theorem Step.symm (h : s.Step t) : t.Step s :=
   let ⟨k, hk⟩ := h
   ⟨k, hk.symm⟩
@@ -248,7 +251,7 @@ def Reachable : Seed c row u B → Seed c row u B → Prop := Relation.ReflTrans
 
 theorem reachable_iff_reflTransGen : s.Reachable t ↔ Relation.ReflTransGen Step s t := Iff.rfl
 
-@[refl]
+@[refl, simp]
 theorem Reachable.refl (s : Seed c row u B) : s.Reachable s := Relation.ReflTransGen.refl
 
 theorem Reachable.rfl : s.Reachable s := Reachable.refl s
@@ -257,6 +260,7 @@ theorem Step.reachable (h : s.Step t) : s.Reachable t := Relation.ReflTransGen.s
 
 theorem IsMutation.reachable (h : s.IsMutation k t) : s.Reachable t := h.step.reachable
 
+@[trans]
 theorem Reachable.trans (h : s.Reachable t) (h' : t.Reachable v) : s.Reachable v :=
   Relation.ReflTransGen.trans h h'
 
@@ -275,6 +279,7 @@ theorem reachable_iff_exists_isMutationWord : s.Reachable t ↔ ∃ w, s.IsMutat
     obtain ⟨k, hk⟩ := hstep
     exact ⟨w ++ [k], h.append hk.isMutationWord⟩
 
+@[symm]
 theorem Reachable.symm (h : s.Reachable t) : t.Reachable s := by
   obtain ⟨w, h⟩ := reachable_iff_exists_isMutationWord.mp h
   exact h.reverse.reachable
@@ -287,6 +292,10 @@ theorem reachable_equivalence : Equivalence (Reachable (c := c) (row := row) (u 
 /-- Reachability from a reachable seed is reachability from the initial seed. -/
 theorem Reachable.reachable_iff (h : s.Reachable t) : t.Reachable v ↔ s.Reachable v :=
   ⟨h.trans, h.symm.trans⟩
+
+/-- Reachability of a reachable seed is reachability of the initial seed. -/
+theorem Reachable.reachable_right_iff (h : s.Reachable t) : v.Reachable t ↔ v.Reachable s :=
+  ⟨fun h' ↦ h'.trans h.symm, fun h' ↦ h'.trans h⟩
 
 theorem Reachable.exists_state_eq (h : s.Reachable t) :
     ∃ w, t.state = s.state.mutationWord c w :=
@@ -310,26 +319,30 @@ theorem Reachable.admissible_iff (h : s.Reachable t) : t.Admissible ↔ s.Admiss
 
 section Map
 
-variable {C : Type*} [Semiring C] [Algebra R C] (f : B →ₐ[R] C) (hf : Function.Injective f)
+variable {C : Type*} [Semiring C] [Algebra R C]
 
-theorem Step.map (h : s.Step t) : (s.map f hf).Step (t.map f hf) :=
+theorem Step.map (h : s.Step t) (f : B →ₐ[R] C) (hf : Function.Injective f) :
+    (s.map f hf).Step (t.map f hf) :=
   let ⟨_, hk⟩ := h
   (hk.map f hf).step
 
 /-- Along an injective ambient map reflecting units, the one-step neighbours of the transported
 seed are exactly the transports of one-step neighbours. -/
-theorem step_map_iff [IsLocalHom f] {t' : Seed c row u C} :
+theorem step_map_iff (f : B →ₐ[R] C) [IsLocalHom f] (hf : Function.Injective f)
+    {t' : Seed c row u C} :
     (s.map f hf).Step t' ↔ ∃ t, s.Step t ∧ t.map f hf = t' := by
   simp only [step_iff, ← isMutationWord_singleton_iff, isMutationWord_map_iff]
   exact ⟨fun ⟨k, t, h, ht⟩ ↦ ⟨t, ⟨k, h⟩, ht⟩, fun ⟨t, ⟨k, h⟩, ht⟩ ↦ ⟨k, t, h, ht⟩⟩
 
-theorem Reachable.map (h : s.Reachable t) : (s.map f hf).Reachable (t.map f hf) :=
+theorem Reachable.map (h : s.Reachable t) (f : B →ₐ[R] C) (hf : Function.Injective f) :
+    (s.map f hf).Reachable (t.map f hf) :=
   let ⟨_, h⟩ := reachable_iff_exists_isMutationWord.mp h
   (h.map f hf).reachable
 
 /-- Along an injective ambient map reflecting units, the seeds reachable from the transported
 seed are exactly the transports of reachable seeds. -/
-theorem reachable_map_iff [IsLocalHom f] {t' : Seed c row u C} :
+theorem reachable_map_iff (f : B →ₐ[R] C) [IsLocalHom f] (hf : Function.Injective f)
+    {t' : Seed c row u C} :
     (s.map f hf).Reachable t' ↔ ∃ t, s.Reachable t ∧ t.map f hf = t' := by
   simp only [reachable_iff_exists_isMutationWord, isMutationWord_map_iff]
   exact ⟨fun ⟨w, t, h, ht⟩ ↦ ⟨t, ⟨w, h⟩, ht⟩, fun ⟨t, ⟨w, h⟩, ht⟩ ↦ ⟨w, t, h, ht⟩⟩
@@ -338,28 +351,28 @@ end Map
 
 section Coefficients
 
-variable {𝕂' : Type*} [CommMonoidWithZero 𝕂'] {c' : CoefficientSystem 𝕂' R} (f : c.Hom c')
+variable {𝕂' : Type*} [CommMonoidWithZero 𝕂'] {c' : CoefficientSystem 𝕂' R}
 
-theorem Step.mapCoefficients (h : s.Step t) :
+theorem Step.mapCoefficients (h : s.Step t) (f : c.Hom c') :
     (s.mapCoefficients f).Step (t.mapCoefficients f) :=
   let ⟨_, hk⟩ := h
   (hk.mapCoefficients f).step
 
 /-- A morphism of coefficient systems identifies the one-step neighbours of a seed with those
 of its coefficient transport. -/
-theorem step_mapCoefficients_iff {t' : Seed c' row u B} :
+theorem step_mapCoefficients_iff (f : c.Hom c') {t' : Seed c' row u B} :
     (s.mapCoefficients f).Step t' ↔ ∃ t, s.Step t ∧ t.mapCoefficients f = t' := by
   simp only [step_iff, ← isMutationWord_singleton_iff, isMutationWord_mapCoefficients_iff]
   exact ⟨fun ⟨k, t, h, ht⟩ ↦ ⟨t, ⟨k, h⟩, ht⟩, fun ⟨t, ⟨k, h⟩, ht⟩ ↦ ⟨k, t, h, ht⟩⟩
 
-theorem Reachable.mapCoefficients (h : s.Reachable t) :
+theorem Reachable.mapCoefficients (h : s.Reachable t) (f : c.Hom c') :
     (s.mapCoefficients f).Reachable (t.mapCoefficients f) :=
   let ⟨_, h⟩ := reachable_iff_exists_isMutationWord.mp h
   (h.mapCoefficients f).reachable
 
 /-- A morphism of coefficient systems identifies the seeds reachable from a seed with those
 reachable from its coefficient transport. -/
-theorem reachable_mapCoefficients_iff {t' : Seed c' row u B} :
+theorem reachable_mapCoefficients_iff (f : c.Hom c') {t' : Seed c' row u B} :
     (s.mapCoefficients f).Reachable t' ↔ ∃ t, s.Reachable t ∧ t.mapCoefficients f = t' := by
   simp only [reachable_iff_exists_isMutationWord, isMutationWord_mapCoefficients_iff]
   exact ⟨fun ⟨w, t, h, ht⟩ ↦ ⟨t, ⟨w, h⟩, ht⟩, fun ⟨t, ⟨w, h⟩, ht⟩ ↦ ⟨w, t, h, ht⟩⟩
