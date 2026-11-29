@@ -22,11 +22,12 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 
 The natural reduction map `SL(n, ℤ) → SL(n, ℤ/dℤ)` is surjective for every finite matrix size.
 For `SL₂` it is jointly surjective at two coprime moduli by the Chinese remainder theorem.
-The base-change map `SL(n, R) → GL(n, S)` commutes with
-negation, sending `-I` to `-I`. Basic coordinate descriptions for `SL₂` and its image under
-`mapGL` are also recorded here for downstream matrix computations, together with what the
-determinant says about a matrix with a prescribed bottom row `(c, d)`: it is the Bézout relation
-`a d - b c = 1` for the top row `(a, b)`.
+For `n` of even cardinality, scalar extension `SL(n, R) → SL(n, S)` commutes with negation, and
+the base-change map `SL(n, R) → GL(n, S)` commutes with negation, sending `-I` to `-I`. Basic
+coordinate descriptions for `SL₂` and its image under `mapGL` are also recorded here for
+downstream matrix computations, together with what the determinant says about a matrix with a
+prescribed bottom row `(c, d)`: it is the Bézout relation `a d - b c = 1` for the top row
+`(a, b)`.
 
 `mem_center_iff_eq_one_or_eq_neg_one` pins down `±I` itself, which is what the base-change
 statement moves around:
@@ -75,6 +76,10 @@ proof is independent of the source's.
   base change on `GL ι`, and restricts to a homomorphism between these kernels.
 * `Matrix.SpecialLinearGroup.map_injective` and `Matrix.SpecialLinearGroup.mem_range_map_iff`:
   along an injective ring hom, base change is injective and its range is described entrywise.
+* `Matrix.SpecialLinearGroup.map_neg`, `Matrix.SpecialLinearGroup.map_neg_one`, and
+  `Matrix.SpecialLinearGroup.map_zpowers_neg_one`: for `n` of even cardinality,
+  `map f (-g) = -map f g`, `map f (-1) = -1`, and
+  `(Subgroup.zpowers (-1)).map (map f) = Subgroup.zpowers (-1)`.
 * `Matrix.SpecialLinearGroup.mapGL_neg` and `Matrix.SpecialLinearGroup.mapGL_neg_one`:
   `mapGL S (-g) = -mapGL S g`, in particular `mapGL S (-1) = -1`.
 * `Matrix.SpecialLinearGroup.toGL_neg_one`, `Matrix.SpecialLinearGroup.neg_one_eq_one_iff` and
@@ -393,6 +398,27 @@ theorem coe_centerMulEquivRootsOfUnityFin_symm_apply (n : ℕ) (hn : 0 < n)
     ((centerMulEquivRootsOfUnityFin n hn A).apply_symm_apply ζ)
   rw [coe_centerMulEquivRootsOfUnityFin_apply] at h
   exact h
+
+/-- For `n` of even cardinality, scalar extension `SL(n, R) →* SL(n, S)` commutes with negation. -/
+@[simp]
+protected lemma map_neg {n R S : Type*} [Fintype n] [DecidableEq n] [CommRing R] [CommRing S]
+    [Fact (Even (Fintype.card n))] (f : R →+* S) (g : SpecialLinearGroup n R) :
+    map f (-g) = -map f g :=
+  Subtype.ext <| f.mapMatrix.map_neg (g : Matrix n n R)
+
+/-- For `n` of even cardinality, `-I` maps to `-I` under scalar extension
+`SL(n, R) →* SL(n, S)`. -/
+lemma map_neg_one {n R S : Type*} [Fintype n] [DecidableEq n] [CommRing R] [CommRing S]
+    [Fact (Even (Fintype.card n))] (f : R →+* S) :
+    map f (-1 : SpecialLinearGroup n R) = -1 := by
+  rw [SpecialLinearGroup.map_neg, map_one]
+
+/-- For `n` of even cardinality, scalar extension maps `{±I}` onto `{±I}`. -/
+lemma map_zpowers_neg_one {n R S : Type*} [Fintype n] [DecidableEq n] [CommRing R] [CommRing S]
+    [Fact (Even (Fintype.card n))] (f : R →+* S) :
+    (Subgroup.zpowers (-1 : SpecialLinearGroup n R)).map (map f) =
+      Subgroup.zpowers (-1 : SpecialLinearGroup n S) := by
+  rw [MonoidHom.map_zpowers, map_neg_one]
 
 /-- The base-change map `SL(n, R) → GL(n, S)` commutes with negation. -/
 @[simp]
