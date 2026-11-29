@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.Algebra.Homology.ShortComplex.Abelian
 public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 public import Mathlib.CategoryTheory.ObjectProperty.Extensions
@@ -29,8 +30,9 @@ zero objects and, in a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0`
 `X₂` exactly when it holds for `X₃`. A closed class is closed under extensions
 (`CategoryTheory.ObjectProperty.IsClosedClass.isClosedUnderExtensions`).
 
-A property of objects of an abelian category which contains zero and is closed under isomorphisms
-and extensions, for instance a Serre class, is closed under finite coproducts
+A property of objects of a preadditive category with a zero object and finite biproducts which
+contains zero and is closed under isomorphisms and extensions, for instance a Serre class, is closed
+under finite coproducts
 (`CategoryTheory.ObjectProperty.isClosedUnderFiniteCoproducts_of_isClosedUnderExtensions`), since a
 binary coproduct is a biproduct, an extension of its two summands
 (`CategoryTheory.ObjectProperty.isClosedUnderBinaryCoproducts_of_isClosedUnderExtensions`).
@@ -60,24 +62,10 @@ theorem prop_X₂_of_exact_of_exact_of_exact {S : ShortComplex C} (hS : S.Exact)
     {a : A ⟶ S.X₁} {e : S.X₃ ⟶ E} (wa : a ≫ S.f = 0) (we : S.g ≫ e = 0)
     (ha : (ShortComplex.mk a S.f wa).Exact) (he : (ShortComplex.mk S.g e we).Exact)
     (hA : P A) (h₁ : P S.X₁) (h₃ : P S.X₃) (hE : P E) : P S.X₂ := by
-  -- `S.X₂` is an extension of the kernel of `e` by the cokernel of `a`
-  let T := ShortComplex.mk (cokernel.desc a S.f wa) (kernel.lift e S.g we) (by ext; simp)
-  have : Mono T.f := ha.mono_cokernelDesc
-  have : Epi T.g := he.epi_kernelLift
-  -- exactness of `T` follows from that of `S`, via the short complex `cokernel a ⟶ S.X₂ ⟶ S.X₃`
-  let T' := ShortComplex.mk (cokernel.desc a S.f wa) S.g (by ext; simp)
-  let φ : S ⟶ T' := ShortComplex.homMk (cokernel.π a) (𝟙 _) (𝟙 _) (by simp [T']) (by simp [T'])
-  have : Epi φ.τ₁ := inferInstanceAs (Epi (cokernel.π a))
-  have : IsIso φ.τ₂ := inferInstanceAs (IsIso (𝟙 S.X₂))
-  have : Mono φ.τ₃ := inferInstanceAs (Mono (𝟙 S.X₃))
-  let ψ : T ⟶ T' := ShortComplex.homMk (𝟙 _) (𝟙 _) (kernel.ι e) (by simp [T, T'])
-    (by simp [T, T'])
-  have : Epi ψ.τ₁ := inferInstanceAs (Epi (𝟙 (cokernel a)))
-  have : IsIso ψ.τ₂ := inferInstanceAs (IsIso (𝟙 S.X₂))
-  have : Mono ψ.τ₃ := inferInstanceAs (Mono (kernel.ι e))
-  have hT : T.Exact := (ShortComplex.exact_iff_of_epi_of_isIso_of_mono ψ).2
-    ((ShortComplex.exact_iff_of_epi_of_isIso_of_mono φ).1 hS)
-  exact P.prop_X₂_of_shortExact (S := T) ⟨hT⟩ (P.prop_cokernel a hA h₁) (P.prop_kernel e h₃ hE)
+  exact P.prop_X₂_of_shortExact (S := ShortComplex.mk
+    (cokernel.desc a S.f wa) (kernel.lift e S.g we) (by ext; simp))
+    (hS.shortExact_cokernelDesc_kernelLift wa we ha he)
+    (P.prop_cokernel a hA h₁) (P.prop_kernel e h₃ hE)
 
 end CategoryTheory.ObjectProperty
 
@@ -103,11 +91,19 @@ instance IsClosedClass.isClosedUnderExtensions (P : ObjectProperty C) [P.IsClose
     P.IsClosedUnderExtensions where
   prop_X₂_of_shortExact hS h₁ h₃ := (IsClosedClass.prop_X₂_iff_prop_X₃ hS h₁).2 h₃
 
+end CategoryTheory.ObjectProperty
+
+namespace CategoryTheory.ObjectProperty
+
+open Limits
+
+variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C]
+
 /-- **A property closed under isomorphisms and extensions is closed under binary coproducts.** In
-an abelian category a binary coproduct of `X` and `Y` is isomorphic to the biproduct `X ⊞ Y`, an
-extension of `Y` by `X`. -/
+a preadditive category with a zero object and binary biproducts, a binary coproduct of `X` and `Y`
+is isomorphic to the biproduct `X ⊞ Y`, an extension of `Y` by `X`. -/
 theorem isClosedUnderBinaryCoproducts_of_isClosedUnderExtensions (P : ObjectProperty C)
-    [P.IsClosedUnderIsomorphisms] [P.IsClosedUnderExtensions] :
+    [HasBinaryBiproducts C] [P.IsClosedUnderIsomorphisms] [P.IsClosedUnderExtensions] :
     P.IsClosedUnderBinaryCoproducts where
   colimitsOfShape_le := by
     rintro X ⟨p⟩
@@ -120,8 +116,10 @@ theorem isClosedUnderBinaryCoproducts_of_isClosedUnderExtensions (P : ObjectProp
 finite coproducts**, for instance a Serre class: a finite coproduct is an iterated extension of its
 summands. -/
 instance isClosedUnderFiniteCoproducts_of_isClosedUnderExtensions (P : ObjectProperty C)
-    [P.ContainsZero] [P.IsClosedUnderIsomorphisms] [P.IsClosedUnderExtensions] :
+    [HasFiniteBiproducts C] [P.ContainsZero] [P.IsClosedUnderIsomorphisms]
+    [P.IsClosedUnderExtensions] :
     P.IsClosedUnderFiniteCoproducts :=
+  have := hasBinaryBiproducts_of_finite_biproducts C
   have := P.isClosedUnderBinaryCoproducts_of_isClosedUnderExtensions
   .mk'
 
