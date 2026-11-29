@@ -8,11 +8,12 @@ module
 public import Mathlib.CategoryTheory.Sites.Hypercover.One
 
 /-!
-# Basic extensionality for `PreOneHypercover` and `OneHypercover`
+# Basic properties of `PreOneHypercover` and `OneHypercover`
 
 This file complements `Mathlib.CategoryTheory.Sites.Hypercover.One` by providing a pointwise
 extensionality lemma for pre-`1`-hypercovers sharing the same index types and injectivity of
-`OneHypercover.toPreOneHypercover`.
+`OneHypercover.toPreOneHypercover`. It also transports a 1-hypercover and its sheaf multifork
+along an isomorphism of its apex.
 
 ## Main results
 
@@ -63,5 +64,51 @@ lemma toPreOneHypercover_injective {C : Type u} [Category.{v} C]
     {J : GrothendieckTopology C} {S : C} :
     Function.Injective (toPreOneHypercover : J.OneHypercover.{w} S → PreOneHypercover.{w} S) :=
   fun ⟨_, _, _⟩ ⟨_, _, _⟩ h ↦ by cases h; rfl
+
+open Limits Opposite
+
+variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
+  {X Y : C} (E : J.OneHypercover.{w} X) (e : X ≅ Y)
+
+private def postcomposeIsoPre : PreOneHypercover.{w} Y where
+  I₀ := E.I₀
+  X := E.X
+  f i := E.f i ≫ e.hom
+  I₁ := E.I₁
+  Y := E.Y
+  p₁ := E.p₁
+  p₂ := E.p₂
+  w i j k := by simp only [← Category.assoc, E.w]
+
+private lemma postcomposeIsoPre_sieve₀ :
+    (postcomposeIsoPre E e).sieve₀ = E.sieve₀.pullback e.inv := by
+  -- The degree-zero arrows are those of E followed by the apex isomorphism.
+  change Sieve.ofArrows E.X (fun i ↦ E.f i ≫ e.hom) =
+    (Sieve.ofArrows E.X E.f).pullback e.inv
+  exact (Sieve.pullback_ofArrows_of_iso E.X E.f e.symm).symm
+
+/-- Postcomposing the augmentation of a 1-hypercover with an isomorphism changes its apex. -/
+def postcomposeIso : J.OneHypercover.{w} Y where
+  toPreOneHypercover := postcomposeIsoPre E e
+  mem₀ := postcomposeIsoPre_sieve₀ E e ▸ J.pullback_stable e.inv E.mem₀
+  mem₁ i j _ p₁ p₂ h := by
+    apply E.mem₁ i j p₁ p₂
+    apply (cancel_mono e.hom).mp
+    exact ((Category.assoc p₁ (E.f i) e.hom).trans h).trans
+      (Category.assoc p₂ (E.f j) e.hom).symm
+
+@[simp]
+theorem postcomposeIso_sieve₀ :
+    (postcomposeIso E e).sieve₀ = E.sieve₀.pullback e.inv :=
+  postcomposeIsoPre_sieve₀ E e
+
+/-- The sheaf multifork condition is unchanged under this change of apex. -/
+def isLimitMultiforkPostcomposeIso {A : Type*} [Category* A] (P : Cᵒᵖ ⥤ A)
+    (h : IsLimit (E.multifork P)) :
+    IsLimit ((postcomposeIso E e).multifork P) := by
+  refine h.ofIsoLimit (Multifork.ext (P.mapIso e.op).symm ?_)
+  intro i
+  change P.map e.inv.op ≫ P.map (E.f i ≫ e.hom).op = P.map (E.f i).op
+  rw [← P.map_comp, ← op_comp, Category.assoc, Iso.hom_inv_id, Category.comp_id]
 
 end CategoryTheory.GrothendieckTopology.OneHypercover
