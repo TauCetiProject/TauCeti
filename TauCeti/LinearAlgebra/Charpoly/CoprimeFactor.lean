@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import Mathlib.LinearAlgebra.Matrix.Rank
-import Mathlib.FieldTheory.SplittingField.Construction
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import TauCeti.Algebra.Polynomial.Bezout
 import TauCeti.LinearAlgebra.Charpoly.Quotient
@@ -28,9 +27,11 @@ therefore has rank `deg A`. Two idempotent matrices of the same rank over a fiel
 so `(v * B)(y)` is conjugate to the diagonal projector onto any set of `deg A` coordinates.
 
 The key input is that `p(f)` is invertible exactly when `p` is coprime to the characteristic
-polynomial of `f` (`LinearMap.isUnit_aeval_iff_isCoprime_charpoly`): a common root of the two in
-a domain would be an eigenvalue of `f` after extension of scalars, with an eigenvector killed by
-`p(f)`.
+polynomial of `f` (`LinearMap.isUnit_aeval_iff_isCoprime_charpoly`, for a finite free module over
+any commutative ring): otherwise the two have a common root in a residue field of `R[X]`, which is
+an eigenvalue of `f` after extension of scalars, with an eigenvector killed by `p(f)`. The kernel
+decomposition and the projection hold for any endomorphism of a module over a commutative semiring
+killed by `A * B`.
 
 This is the linear algebra behind the slice of block diagonal elements used to show that
 invariant distributions supported on elements whose characteristic polynomial has two coprime
@@ -72,17 +73,30 @@ open Polynomial Module
 
 namespace Matrix
 
-variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n]
+variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
 
 /-- `p(M)` is invertible if and only if `p` is coprime to the characteristic polynomial of `M`. -/
-theorem isUnit_aeval_iff_isCoprime_charpoly {M : Matrix n n K} {p : K[X]} :
+theorem isUnit_aeval_iff_isCoprime_charpoly {M : Matrix n n R} {p : R[X]} :
     IsUnit (aeval M p) ↔ IsCoprime M.charpoly p := by
   refine ⟨fun hp ↦ ?_, isUnit_aeval_of_isCoprime (aeval_self_charpoly M)⟩
-  -- A common root `a` of `charpoly M` and `p` in a domain `L` is an eigenvalue of `M` over `L`.
-  rw [isCoprime_iff_aeval_ne_zero]
-  intro L _ _ _ a
-  by_contra! h
-  set M' : Matrix n n L := M.map (algebraMap K L)
+  -- Otherwise `charpoly M` and `p` lie in a maximal ideal `𝔪` of `R[X]`, so the image `a` of `X`
+  -- in the field `L = R[X] ⧸ 𝔪` is a common root, hence an eigenvalue of `M` over `L`.
+  by_contra hc
+  obtain ⟨L, _, _, a, h⟩ : ∃ (L : Type _) (_ : Field L) (_ : Algebra R L) (a : L),
+      aeval a M.charpoly = 0 ∧ aeval a p = 0 := by
+    have hne : Ideal.span {M.charpoly, p} ≠ ⊤ := fun htop ↦ hc <| by
+      obtain ⟨c, d, h⟩ := Ideal.mem_span_pair.1 (htop ▸ Submodule.mem_top : (1 : R[X]) ∈ _)
+      exact ⟨c, d, h⟩
+    obtain ⟨𝔪, h𝔪, hle⟩ := Ideal.exists_le_maximal _ hne
+    have hroot {q : R[X]} (hq : q ∈ Ideal.span {M.charpoly, p}) :
+        aeval (Ideal.Quotient.mk 𝔪 X) q = 0 := by
+      rw [← Ideal.Quotient.mkₐ_eq_mk R, aeval_algHom_apply, aeval_X_left_apply,
+        Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem]
+      exact hle hq
+    exact ⟨R[X] ⧸ 𝔪, Ideal.Quotient.field 𝔪, inferInstance, _,
+      hroot (q := M.charpoly) (Ideal.subset_span (by simp)),
+      hroot (q := p) (Ideal.subset_span (by simp))⟩
+  set M' : Matrix n n L := M.map (algebraMap R L)
   have hdet : (scalar n a - M').det = 0 := by
     rw [← eval_charpoly, charpoly_map, eval_map_algebraMap, h.1]
   obtain ⟨v, hv0, hv⟩ := exists_mulVec_eq_zero_iff.2 hdet
@@ -92,14 +106,14 @@ theorem isUnit_aeval_iff_isCoprime_charpoly {M : Matrix n n K} {p : K[X]} :
     simpa [sub_mulVec, scalar_apply, smul_eq_diagonal_mul] using hv
   -- `p` vanishes at the eigenvalue `a`, so `p(M')` kills the eigenvector `v`.
   have hker : aeval M' p *ᵥ v = 0 := by
-    have hE := Module.End.aeval_apply_of_hasEigenvector (p := p.map (algebraMap K L)) heig
+    have hE := Module.End.aeval_apply_of_hasEigenvector (p := p.map (algebraMap R L)) heig
     rw [aeval_algHom_apply, toLinAlgEquiv'_apply, aeval_map_algebraMap] at hE
     rwa [eval_map_algebraMap, h.2, zero_smul] at hE
   -- But `p(M')` is the image of the invertible matrix `p(M)`.
-  have hpM' : aeval M' p = (Algebra.ofId K L).mapMatrix (aeval M p) := by
-    have hcoe : ⇑(Algebra.ofId K L) = algebraMap K L := funext fun r ↦ Algebra.ofId_apply L r
-    simpa [M', hcoe] using aeval_algHom_apply (Algebra.ofId K L).mapMatrix M p
-  obtain ⟨u, hu⟩ := hp.map (Algebra.ofId K L).mapMatrix
+  have hpM' : aeval M' p = (Algebra.ofId R L).mapMatrix (aeval M p) := by
+    have hcoe : ⇑(Algebra.ofId R L) = algebraMap R L := funext fun r ↦ Algebra.ofId_apply L r
+    simpa [M', hcoe] using aeval_algHom_apply (Algebra.ofId R L).mapMatrix M p
+  obtain ⟨u, hu⟩ := hp.map (Algebra.ofId R L).mapMatrix
   apply hv0
   calc v = (↑u⁻¹ * ↑u : Matrix n n L) *ᵥ v := by rw [Units.inv_mul, one_mulVec]
     _ = ↑u⁻¹ *ᵥ (aeval M' p *ᵥ v) := by rw [← mulVec_mulVec, hpM', hu]
@@ -109,13 +123,14 @@ end Matrix
 
 namespace LinearMap
 
-variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module.Free R M]
+  [Module.Finite R M]
 
 /-- `p(f)` is invertible if and only if `p` is coprime to the characteristic polynomial of `f`. -/
-theorem isUnit_aeval_iff_isCoprime_charpoly {f : Module.End K V} {p : K[X]} :
+theorem isUnit_aeval_iff_isCoprime_charpoly {f : Module.End R M} {p : R[X]} :
     IsUnit (aeval f p) ↔ IsCoprime f.charpoly p := by
   refine ⟨fun hp ↦ ?_, isUnit_aeval_of_isCoprime (aeval_self_charpoly f)⟩
-  let b := Module.finBasis K V
+  let b := Module.Free.chooseBasis R M
   rw [← f.charpoly_toMatrix b]
   refine Matrix.isUnit_aeval_iff_isCoprime_charpoly.1 ?_
   have hb : toMatrix b b f = toMatrixAlgEquiv b f := by
@@ -129,8 +144,6 @@ end LinearMap
 /-! ### Kernels of the two factors -/
 
 namespace Module.End
-
-section CommSemiring
 
 variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
 
@@ -158,16 +171,7 @@ theorem coe_aeval_restrict_apply (f : End R M) {N : Submodule R M} (hN : ∀ x �
       map_mul (aeval f), aeval_X, aeval_X]
     rw [mul_apply_eq_comp, mul_apply_eq_comp, ih, LinearMap.coe_restrict_apply]
 
-end CommSemiring
-
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {f : End R M} {A B u v : R[X]}
-
-/-- If `(A * B)(f) = 0` with `A` and `B` coprime, the kernels of `A(f)` and `B(f)` are
-complementary submodules. -/
-theorem isCompl_ker_aeval_of_isCoprime (hAB : IsCoprime A B) (hf : aeval f (A * B) = 0) :
-    IsCompl (LinearMap.ker (aeval f A)) (LinearMap.ker (aeval f B)) := by
-  refine ⟨disjoint_ker_aeval_of_isCoprime f hAB, codisjoint_iff.2 ?_⟩
-  rw [sup_ker_aeval_eq_ker_aeval_mul_of_coprime f hAB, hf, LinearMap.ker_zero]
+variable {f : End R M} {A B u v : R[X]}
 
 /-- If `u * A + v * B = 1` and `(A * B)(f) = 0`, the idempotent `(v * B)(f)` has the kernel of
 `A(f)` as its range: it is the projection onto that kernel along the kernel of `B(f)`. -/
@@ -178,6 +182,23 @@ theorem range_aeval_mul_eq_ker_aeval (huv : u * A + v * B = 1) (hf : aeval f (A 
     rw [LinearMap.mem_ker, ← mul_apply_eq_comp, ← map_mul, show A * (v * B) = v * (A * B) by ring]
     simp [hf]
   · simpa [LinearMap.mem_ker.1 hx] using congrArg (fun g : End R M ↦ g x) (congrArg (aeval f) huv)
+
+/-- If `(A * B)(f) = 0` with `A` and `B` coprime, the kernels of `A(f)` and `B(f)` are
+complementary submodules. -/
+theorem isCompl_ker_aeval_of_isCoprime (hAB : IsCoprime A B) (hf : aeval f (A * B) = 0) :
+    IsCompl (LinearMap.ker (aeval f A)) (LinearMap.ker (aeval f B)) := by
+  obtain ⟨u, v, huv⟩ := hAB
+  have hx (x : M) : aeval f (u * A) x + aeval f (v * B) x = x := by
+    simpa using congrArg (fun g : End R M ↦ g x) (congrArg (aeval f) huv)
+  refine ⟨Submodule.disjoint_def.2 fun x hA hB ↦ ?_, codisjoint_iff_le_sup.2 fun x _ ↦ ?_⟩
+  · rw [← hx x, map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp, LinearMap.mem_ker.1 hA,
+      LinearMap.mem_ker.1 hB, map_zero, map_zero, add_zero]
+  · -- `x = (v * B)(f) x + (u * A)(f) x`, with the summands in `ker A(f)` and `ker B(f)`.
+    rw [← hx x, add_comm]
+    refine Submodule.add_mem_sup ?_ ?_
+    · exact range_aeval_mul_eq_ker_aeval huv hf ▸ LinearMap.mem_range_self _ x
+    · rw [add_comm] at huv
+      exact range_aeval_mul_eq_ker_aeval huv (mul_comm A B ▸ hf) ▸ LinearMap.mem_range_self _ x
 
 end Module.End
 
