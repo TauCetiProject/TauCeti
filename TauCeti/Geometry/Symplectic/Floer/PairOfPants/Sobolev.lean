@@ -26,8 +26,9 @@ constants. This file fixes the conformal weight
 
 `ρ(w) = |w|⁻² + |w - 1|⁻²` (`TauCeti.Floer.cylindricalWeight`),
 
-a conformal weight on `S` (`TauCeti.Floer.isWeight_cylindricalWeight`). The Sobolev space
-`TauCeti.ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight` of
+a conformal weight on `S` (`TauCeti.Floer.isWeight_cylindricalWeight`) invariant under the
+exchange `w ↦ 1 - w` of the two inputs (`TauCeti.Floer.cylindricalWeight_const_sub`). The Sobolev
+space `TauCeti.ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight` of
 `TauCeti.Analysis.Sobolev.Conformal` is then the completion of the compactly supported sections of
 `S` in a norm that agrees on the ends, up to constants, with the `W^{1,2}` norm of the cylindrical
 metric, and it comes with Rellich's theorem on compact subsets of `S` and Peetre's argument.
@@ -122,6 +123,14 @@ theorem isWeight_cylindricalWeight :
     obtain ⟨h₀, h₁⟩ := mem_thricePuncturedSphereReal_iff.1 hz
     exact add_pos (inv_pos.2 (Complex.normSq_pos.2 h₀))
       (inv_pos.2 (Complex.normSq_pos.2 (sub_ne_zero.2 h₁)))
+
+/-- The cylindrical weight `|w|⁻² + |w - 1|⁻²` is invariant under the exchange `w ↦ 1 - w` of the
+two inputs. -/
+theorem cylindricalWeight_const_sub (z : ℝ × ℝ) :
+    cylindricalWeight ((1, 0) - z) = cylindricalWeight z := by
+  rw [cylindricalWeight_apply, cylindricalWeight_apply,
+    Complex.equivRealProdCLM_symm_prodMk_zero_sub, Complex.ofReal_one, sub_sub_cancel_left,
+    Complex.normSq_neg, ← Complex.normSq_neg (1 - _), neg_sub, add_comm]
 
 /-- The inverse of the cylindrical weight is continuous on the pair of pants. -/
 theorem continuousOn_inv_cylindricalWeight :

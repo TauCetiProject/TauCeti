@@ -9,7 +9,8 @@ public import TauCeti.Analysis.Sobolev.Conformal
 public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
 import TauCeti.Analysis.Calculus.FDeriv.Add
-import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.MeasureTheory.Group.Measure
 
 /-!
 # Point reflections of the conformal Sobolev space
@@ -108,16 +109,12 @@ theorem comp_const_sub_mem_testSection (hU : ∀ z, c - z ∈ U ↔ z ∈ U) {ξ
 /-! ### The reflection on `Lᵖ` -/
 
 /-- The point reflection `z ↦ c - z` preserves the Lebesgue measure restricted to a set that it
-maps onto itself. -/
-theorem measurePreserving_const_sub_restrict (hU : ∀ z, c - z ∈ U ↔ z ∈ U) :
-    MeasurePreserving (fun z ↦ c - z) (volume.restrict U) (volume.restrict U) := by
+maps onto itself: `MeasureTheory.Measure.measurePreserving_sub_left_restrict` for the Lebesgue
+measure of the plane, whose add-Haar instance is not found by instance search. -/
+private theorem measurePreserving_const_sub_restrict (hU : ∀ z, c - z ∈ U ↔ z ∈ U) :
+    MeasurePreserving (fun z ↦ c - z) (volume.restrict U) (volume.restrict U) :=
   have : (volume : Measure (ℝ × ℝ)).IsAddHaarMeasure := Measure.prod.instIsAddHaarMeasure _ _
-  have h : MeasurePreserving (fun z : ℝ × ℝ ↦ c - z) volume volume := by
-    have h := (measurePreserving_add_left volume c).comp
-      ((LinearIsometryEquiv.neg ℝ (E := ℝ × ℝ)).measurePreserving_addHaar volume)
-    simpa [Function.comp_def, sub_eq_add_neg] using h
-  have hpre : (fun z ↦ c - z) ⁻¹' U = U := Set.ext hU
-  simpa [hpre] using h.restrict_preimage_emb (Homeomorph.subLeft c).measurableEmbedding U
+  volume.measurePreserving_sub_left_restrict c hU
 
 variable (W) (p : ℝ≥0∞) [Fact (1 ≤ p)]
 
@@ -135,6 +132,17 @@ variable {W p}
 theorem coeFn_reflectionLp (hU : ∀ z, c - z ∈ U ↔ z ∈ U) (f : Lp W p (volume.restrict U)) :
     reflectionLp W c p hU f =ᵐ[volume.restrict U] fun z ↦ f (c - z) :=
   Lp.coeFn_compMeasurePreservingₗᵢEquiv ℝ _ _ _ f
+
+/-- The reflection on `Lᵖ` is an involution. -/
+@[simp]
+theorem reflectionLp_reflectionLp (hU : ∀ z, c - z ∈ U ↔ z ∈ U) (f : Lp W p (volume.restrict U)) :
+    reflectionLp W c p hU (reflectionLp W c p hU f) = f := by
+  refine Lp.ext ?_
+  filter_upwards [coeFn_reflectionLp c hU (reflectionLp W c p hU f),
+    (measurePreserving_const_sub_restrict c hU).quasiMeasurePreserving.ae_eq_comp
+      (coeFn_reflectionLp c hU f)] with z h₁ h₂
+  simp only [comp_apply, sub_sub_cancel] at h₂
+  rw [h₁, h₂]
 
 /-- The reflection on `Lᵖ` is its own inverse. -/
 @[simp]

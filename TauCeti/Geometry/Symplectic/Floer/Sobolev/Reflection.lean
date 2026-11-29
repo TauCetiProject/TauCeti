@@ -76,13 +76,8 @@ theorem floerLinearizationCoeff_comp_const_sub (J : ℝ × ℝ → V → V →L[
   have hX (K : V → ℝ) : ω.hamiltonianVectorField (-K) = -ω.hamiltonianVectorField K :=
     funext (ω.hamiltonianVectorField_neg K)
   ext v
-  simp only [floerLinearizationCoeff_apply, hX, fderiv_comp_const_sub, Pi.neg_apply, neg_apply,
-    map_neg, map_sub]
-  rw [show fderiv ℝ (-ω.hamiltonianVectorField (Ks (c - z))) (u (c - z)) =
-      -fderiv ℝ (ω.hamiltonianVectorField (Ks (c - z))) (u (c - z)) from fderiv_neg,
-    show fderiv ℝ (-ω.hamiltonianVectorField (Kt (c - z))) (u (c - z)) =
-      -fderiv ℝ (ω.hamiltonianVectorField (Kt (c - z))) (u (c - z)) from fderiv_neg]
-  simp only [neg_apply, map_neg]
+  simp only [floerLinearizationCoeff_apply, hX, fderiv_neg, fderiv_comp_const_sub, Pi.neg_apply,
+    neg_apply, map_neg, map_sub]
   abel
 
 variable {U : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ}

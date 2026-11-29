@@ -34,7 +34,9 @@ without any measurability hypotheses (for subgroups as typeclass instances), tha
 left- or right-invariant, and that restricting
 an inversion-invariant measure to a symmetric set, or weighting it by an even density, keeps it
 inversion-invariant. Likewise, restricting a left-invariant measure to a set that is invariant
-up to null sets under every left translation keeps it left-invariant. A left-invariant
+up to null sets under every left translation keeps it left-invariant, and for a measure that is
+also inversion-invariant the map `x ↦ g / x` (the point reflection `x ↦ g - x` in additive
+notation) preserves its restriction to a set that the map sends onto itself. A left-invariant
 probability measure gives mass `n⁻¹` to a measurable subgroup of finite index `n`, since its
 `n` cosets have equal mass and partition the group, and a surjective homomorphism onto a finite
 group with measurable kernel splits a left-invariant measure evenly among its fibres, the
@@ -66,6 +68,9 @@ sets forces the group to be locally compact
   symmetric set and an even density preserve inversion or negation invariance.
 * `Measure.isMulLeftInvariant_restrict`, `Measure.isAddLeftInvariant_restrict`: restriction to a
   set invariant up to null sets under left translations preserves left invariance.
+* `Measure.measurePreserving_div_left_restrict`, `Measure.measurePreserving_sub_left_restrict`:
+  for a left- and inversion-invariant measure, `x ↦ g / x` (or the point reflection `x ↦ g - x`)
+  preserves the restriction of the measure to a set that it maps onto itself.
 * `Measure.isMulLeftInvariant_comap`, `Measure.isAddLeftInvariant_comap`,
   `Measure.isMulRightInvariant_comap`, `Measure.isAddRightInvariant_comap`: the pullback of a
   left- or right-invariant measure along a group homomorphism is left- or right-invariant, without
@@ -356,6 +361,17 @@ theorem isMulLeftInvariant_restrict (μ : Measure G) [μ.IsMulLeftInvariant] {s 
     ae_eq_set_inter (.refl _ _ : (g * ·) ⁻¹' t =ᵐ[μ] (g * ·) ⁻¹' t) hpre.symm
   rw [map_apply (measurable_const_mul g) ht, restrict_apply (measurable_const_mul g ht),
     restrict_apply ht, measure_congr hinter, ← preimage_inter, measure_preimage_mul]
+
+/-- For a left- and inversion-invariant measure, the map `x ↦ g / x` preserves the restriction of
+the measure to a set that it maps onto itself. -/
+@[to_additive /-- For a left- and negation-invariant measure, the point reflection `x ↦ g - x`
+preserves the restriction of the measure to a set that it maps onto itself. -/]
+theorem measurePreserving_div_left_restrict [MeasurableInv G] (μ : Measure G) [μ.IsInvInvariant]
+    [μ.IsMulLeftInvariant] (g : G) {s : Set G} (hs : ∀ x, g / x ∈ s ↔ x ∈ s) :
+    MeasurePreserving (fun x ↦ g / x) (μ.restrict s) (μ.restrict s) := by
+  have hpre : (fun x ↦ g / x) ⁻¹' s = s := Set.ext hs
+  simpa [hpre] using (μ.measurePreserving_div_left g).restrict_preimage_emb
+    (MeasurableEquiv.divLeft g).measurableEmbedding s
 
 end LeftInvariant
 
