@@ -163,7 +163,7 @@ def lipschitzSingularChainCoefficients {n : ℕ} :
   ((lipschitzSingularSubcomplex Y).toSSet.chainsLinearEquivFinsupp (ULift.{u} ℤ) n).trans
     (Finsupp.mapRange.linearEquiv ULift.moduleEquiv)
 
-/-- The coefficient expansion of a simplex generator has a single nonzero entry. -/
+/-- The coefficient expansion of a simplex generator is `Finsupp.single σ a`. -/
 @[simp]
 theorem lipschitzSingularChainCoefficients_ι {n : ℕ}
     (σ : (lipschitzSingularSubcomplex Y).obj (.op ⦋n⦌)) (a : ℤ) :
