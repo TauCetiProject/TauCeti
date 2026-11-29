@@ -256,6 +256,14 @@ def chosenSimpleDecompIso (S : C) [Simple S] :
   chosenSimpleIso S ≪≫ biproductUniqueIso (chosenSimpleFamily S) ≪≫
     (SimpleClasses.classOfReprIso _).symm
 
+/-- The unique simple summand in the chosen simple decomposition of a simple object `S` has
+the same simple class as `S`. -/
+@[simp]
+theorem classOf_chosenSimpleFamily (S : C) [Simple S] :
+    SimpleClasses.classOf (chosenSimpleFamily S default) = SimpleClasses.classOf S :=
+  (SimpleClasses.classOf_eq_iff_nonempty_iso _ _).2
+    ⟨(SimpleClasses.classOfReprIso _).symm ≪≫ (chosenSimpleDecompIso S).symm⟩
+
 /-- The forward morphism of `chosenSimpleDecompIso` is the decomposition projection at the unique
 index. -/
 @[simp]

@@ -167,20 +167,6 @@ private theorem coendιAux_dinatural {Y Y' : C} {ι ι' : Type*} [Fintype ι] [F
 
 end CoendCowedge
 
-section SummandTransport
-
-variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
-
-private def summandTransport (X : C) {Y Z : C} (u : Y ≅ Z) :
-    Y ⊗ X ⊗ Yᘁ ≅ Z ⊗ X ⊗ Zᘁ :=
-  tensorIso u (whiskerLeftIso X u.rightAdjointMate.symm)
-
-private theorem summandTransport_hom (X : C) {Y Z : C} (u : Y ≅ Z) :
-    (summandTransport X u).hom = u.hom ▷ (X ⊗ Yᘁ) ≫ Z ◁ X ◁ (u.inv)ᘁ := by
-  simpa [summandTransport] using tensorHom_def u.hom (X ◁ (u.inv)ᘁ)
-
-end SummandTransport
-
 section Coendι
 
 variable (k : Type w) [Field k] [IsAlgClosed k]
@@ -188,7 +174,9 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C] [Monoida
   [Linear k C] [MonoidalLinear k C] [RightRigidCategory C] [IsFiniteSemisimpleCategory C]
   [Fintype (SimpleClasses C)] [∀ S : SimpleClasses C, FiniteDimensional k (S.repr ⟶ S.repr)]
 
-/-- The canonical dinatural coend coprojection `Y ⊗ X ⊗ Yᘁ ⟶ inductionObj X`. -/
+/-- The coend coprojection `Y ⊗ X ⊗ Yᘁ ⟶ inductionObj X` constructed from the chosen simple
+decomposition of `Y`. See `CategoryTheory.Center.inductionCoendι_dinatural` for the hypotheses
+under which it is dinatural in `Y`. -/
 def inductionCoendι (X Y : C) : Y ⊗ X ⊗ Yᘁ ⟶ inductionObj X :=
   coendιAux (IsFiniteSemisimpleCategory.chosenSimpleFamily Y)
     (IsFiniteSemisimpleCategory.chosenSimpleIso Y) X
@@ -212,26 +200,14 @@ theorem inductionCoendι_dinatural (X : C) {Y Y' : C} (g : Y ⟶ Y') :
 omit [MonoidalPreadditive C] in
 private theorem inductionCoendι_of_simple (X S : C) [Simple S] :
     inductionCoendι X S =
-      (summandTransport X (IsFiniteSemisimpleCategory.chosenSimpleDecompIso S)).hom ≫
+      (inductionSummandTransport X (IsFiniteSemisimpleCategory.chosenSimpleDecompIso S)).hom ≫
         biproduct.ι (inductionSummand X)
           (SimpleClasses.classOf (IsFiniteSemisimpleCategory.chosenSimpleFamily S default)) := by
   rw [inductionCoendι_eq_coendιAux]
   dsimp only [coendιAux]
   rw [Fintype.sum_unique, ← IsFiniteSemisimpleCategory.chosenSimpleDecompIso_hom,
     ← IsFiniteSemisimpleCategory.chosenSimpleDecompIso_inv,
-    summandTransport_hom, Category.assoc]
-
-omit [MonoidalPreadditive C] in
-private theorem exists_inductionCoendι_repr_iso (X : C) (S : SimpleClasses C) :
-    ∃ (R : SimpleClasses C) (u : S.repr ≅ R.repr),
-      R = S ∧
-      inductionCoendι X S.repr =
-        (summandTransport X u).hom ≫ biproduct.ι (inductionSummand X) R :=
-  let u := IsFiniteSemisimpleCategory.chosenSimpleDecompIso S.repr
-  ⟨_, u,
-    ((SimpleClasses.classOf_eq_iff_nonempty_iso _ _).2
-      ⟨(SimpleClasses.classOfReprIso _).symm ≪≫ u.symm⟩).trans (SimpleClasses.classOf_repr S),
-    inductionCoendι_of_simple X S.repr⟩
+    inductionSummandTransport_hom, Category.assoc]
 
 include k in
 /-- On the chosen representative `S.repr` of a simple class `S`, `inductionCoendι` is the biproduct
@@ -239,11 +215,11 @@ inclusion of the `S`-summand. -/
 @[reassoc] -- Not `@[simp]` because `k` cannot be inferred from the LHS.
 theorem inductionCoendι_repr (X : C) (S : SimpleClasses C) :
     inductionCoendι X S.repr = biproduct.ι (inductionSummand X) S := by
-  obtain ⟨R, u, _, hu⟩ := exists_inductionCoendι_repr_iso X S
+  let u := IsFiniteSemisimpleCategory.chosenSimpleDecompIso S.repr
   have hmate : S.repr ◁ X ◁ (u.inv)ᘁ ≫ S.repr ◁ X ◁ (u.hom)ᘁ = 𝟙 _ := by
     simpa using (whiskerLeftIso S.repr (whiskerLeftIso X u.rightAdjointMate)).inv_hom_id
-  rw [hu, summandTransport_hom, Category.assoc, ← whisker_exchange_assoc,
-    repr_codinatural k X u.hom, ← Category.assoc, hmate, Category.id_comp]
+  rw [inductionCoendι_of_simple X S.repr, inductionSummandTransport_hom, Category.assoc,
+    ← whisker_exchange_assoc, repr_codinatural k X u.hom, ← Category.assoc, hmate, Category.id_comp]
 
 omit [MonoidalPreadditive C] in
 /-- Naturality of `inductionCoendι` in `X` with respect to `inductionMap f`. -/
@@ -265,7 +241,8 @@ theorem inductionCoendι_comp_inductionEndπ_of_simple (X S : C) [Simple S] :
     inductionCoendι X S ≫ inductionEndπ X S = 𝟙 (S ⊗ X ⊗ Sᘁ) := by
   rw [inductionCoendι_of_simple, inductionEndπ_of_simple, Category.assoc,
     biproduct.ι_π_self_assoc]
-  exact (summandTransport X (IsFiniteSemisimpleCategory.chosenSimpleDecompIso S)).hom_inv_id
+  exact (inductionSummandTransport X
+    (IsFiniteSemisimpleCategory.chosenSimpleDecompIso S)).hom_inv_id
 
 end Coendι
 
@@ -375,11 +352,15 @@ theorem inductionObj_map_hom_ext_coendι {D : Type*} [Category* D] [HasZeroMorph
     (h : ∀ Y : C, F.map (inductionCoendι X Y) ≫ f₁ = F.map (inductionCoendι X Y) ≫ f₂) :
     f₁ = f₂ := by
   refine inductionObj_map_hom_ext_ι fun S ↦ ?_
-  obtain ⟨R, u, hR, hu⟩ := exists_inductionCoendι_repr_iso X S
+  let u := IsFiniteSemisimpleCategory.chosenSimpleDecompIso S.repr
+  have hcls : SimpleClasses.classOf
+      (IsFiniteSemisimpleCategory.chosenSimpleFamily S.repr default) = S :=
+    (IsFiniteSemisimpleCategory.classOf_chosenSimpleFamily S.repr).trans
+      (SimpleClasses.classOf_repr S)
   have hS := h S.repr
-  rw [hu, F.map_comp_assoc, F.map_comp_assoc] at hS
-  have hR' := (cancel_epi (F.mapIso (summandTransport X u)).hom).1 hS
-  exact hR ▸ hR'
+  rw [inductionCoendι_of_simple X S.repr, F.map_comp_assoc, F.map_comp_assoc] at hS
+  have hR := (cancel_epi (F.mapIso (inductionSummandTransport X u)).hom).1 hS
+  exact hcls ▸ hR
 
 /-- Two morphisms out of `inductionObj X` agree once they agree after every coend coprojection
 `inductionCoendι X Y`. -/
