@@ -31,6 +31,20 @@ noncomputable section
 open MeasureTheory ProbabilityTheory Matrix Metric Set Module
 open scoped ENNReal NNReal
 
+/-- The orthogonal complement of the span of all but one of `n` vectors in `𝕜^m`
+has dimension at least `m - (n - 1)`. -/
+theorem TauCeti.Probability.finrank_sub_card_sub_one_le_finrank_orthogonal_span
+    {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] {i : n}
+    (v : {j // j ≠ i} → EuclideanSpace 𝕜 m) :
+    Fintype.card m - (Fintype.card n - 1) ≤ finrank 𝕜 (Submodule.span 𝕜 (range v))ᗮ := by
+  classical
+  have hdim := (Submodule.span 𝕜 (range v)).finrank_add_finrank_orthogonal
+  rw [finrank_euclideanSpace] at hdim
+  have hspan : finrank 𝕜 (Submodule.span 𝕜 (range v)) ≤ Fintype.card n - 1 := by
+    have hcard : Fintype.card {j : n // j ≠ i} = Fintype.card n - 1 := by simp
+    exact (finrank_range_le_card (R := 𝕜) v).trans_eq hcard
+  omega
+
 namespace ProbabilityTheory.iIndepFun
 
 variable {Ω m n : Type*} [MeasurableSpace Ω] [Fintype m] {P : Measure Ω}
@@ -131,13 +145,8 @@ theorem measureReal_infDist_col_span_lt_one_sub_mul_sqrt_le
   apply hind.measureReal_infDist_col_span_lt_le_of_forall hm i
   intro v
   let U := Submodule.span ℝ (range v)
-  have hdim := U.finrank_add_finrank_orthogonal
-  rw [finrank_euclideanSpace] at hdim
-  have hspan : finrank ℝ U ≤ Fintype.card n - 1 := by
-    have hcard : Fintype.card {j : n // j ≠ i} = Fintype.card n - 1 := by
-      simp
-    exact (finrank_range_le_card (R := ℝ) v).trans_eq hcard
-  have hd : d ≤ finrank ℝ Uᗮ := by dsimp [d]; omega
+  have hd : d ≤ finrank ℝ Uᗮ :=
+    TauCeti.Probability.finrank_sub_card_sub_one_le_finrank_orthogonal_span v
   exact hcol.measureReal_infDist_lt_one_sub_mul_sqrt_le_of_indepFun hA hvar (fun _ ↦ U)
     aemeasurable_const (indepFun_const_left _ _) (.of_forall fun _ ↦ hd) hε
 

@@ -241,6 +241,26 @@ theorem det_updateRow_one {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
     ((1 : Matrix n n R).updateRow k v).det = v k := by
   rw [← Matrix.cramer_transpose_apply, Matrix.transpose_one, Matrix.cramer_one, one_apply_eq_self]
 
+/-- Replacing the top-left entry by `z` makes the determinant affine in `z`, with the
+determinant of the complementary minor as its slope. -/
+theorem det_updateRow_zero_update_zero {R : Type*} [CommRing R] {n : ℕ}
+    (A : Matrix (Fin (n + 1)) (Fin (n + 1)) R) (z : R) :
+    (A.updateRow 0 (Function.update (A 0) 0 z)).det =
+      z * (A.submatrix Fin.succ Fin.succ).det +
+        (A.updateRow 0 (Function.update (A 0) 0 0)).det := by
+  have hminor (v : R) (f : Fin n → Fin (n + 1)) :
+      (A.updateRow 0 (Function.update (A 0) 0 v)).submatrix Fin.succ f =
+        A.submatrix Fin.succ f := by
+    simpa only [Fin.succAbove_zero] using
+      submatrix_updateRow_succAbove A (Function.update (A 0) 0 v) f 0
+  have hentry (v : R) (j : Fin n) : Function.update (A 0) 0 v j.succ = A 0 j.succ :=
+    Function.update_of_ne (Fin.succ_ne_zero j) v (A 0)
+  rw [det_succ_row_zero (A.updateRow 0 (Function.update (A 0) 0 z)),
+    det_succ_row_zero (A.updateRow 0 (Function.update (A 0) 0 0)),
+    Fin.sum_univ_succ, Fin.sum_univ_succ]
+  simp only [hminor, updateRow_self, Function.update_self, hentry, Fin.val_zero, pow_zero, one_mul,
+    zero_mul, zero_add, Fin.succAbove_zero]
+
 end Matrix
 
 namespace RingHom
