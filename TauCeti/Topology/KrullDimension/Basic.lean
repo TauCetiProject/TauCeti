@@ -58,6 +58,8 @@ closed, since a proper specialization of such a point would have codimension at 
   increase point height.
 * `Topology.IsInducing.height_apply_eq_height`: an inducing specializing map preserves point
   height; `Topology.IsClosedEmbedding.height_apply_eq_height` is the case of a closed embedding.
+* `Topology.IsInducing.coheight_apply_eq_coheight`: dually, an inducing generalizing map
+  preserves the codimension of a point, with no sobriety or separation axiom.
 * `SpecializingMap.topologicalKrullDim_le_of_surjective`: a surjective specializing map from
   a T₀ space to a quasi-sober space cannot increase dimension; source sobriety is unnecessary.
 * `GeneralizingMap.coheight_apply_le_coheight`: a continuous generalizing map cannot increase
@@ -305,6 +307,19 @@ theorem Topology.IsInducing.height_apply_eq_height {X Y : Type*}
   have hlt {a b : X} : f a < f b ↔ a < b := and_congr hle (not_congr hle)
   refine (height_eq_of_strictMono f (fun _ _ ↦ hlt.mpr) (fun a b hb ↦ ?_) x).symm
   obtain ⟨a', -, rfl⟩ := hs hb.le
+  exact ⟨a', hlt.mp hb, rfl⟩
+
+attribute [local instance] specializationPreorder in
+/-- An inducing generalizing map preserves the codimension of a point in the specialization
+preorders: it reflects specializations, and every generalization of `f x` lifts to one of `x`.
+Unlike `Topology.IsOpenEmbedding.coheight_eq`, no sobriety or separation axiom is needed. -/
+theorem Topology.IsInducing.coheight_apply_eq_coheight {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {f : X → Y}
+    (hf : IsInducing f) (hg : GeneralizingMap f) (x : X) : coheight (f x) = coheight x := by
+  have hle {a b : X} : f a ≤ f b ↔ a ≤ b := hf.specializes_iff
+  have hlt {a b : X} : f a < f b ↔ a < b := and_congr hle (not_congr hle)
+  refine (coheight_eq_of_strictMono f (fun _ _ ↦ hlt.mpr) (fun a b hb ↦ ?_) x).symm
+  obtain ⟨a', -, rfl⟩ := hg hb.le
   exact ⟨a', hlt.mp hb, rfl⟩
 
 attribute [local instance] specializationPreorder in
