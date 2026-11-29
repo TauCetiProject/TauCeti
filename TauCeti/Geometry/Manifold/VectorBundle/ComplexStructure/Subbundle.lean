@@ -41,6 +41,10 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
 
 private def restrictedEndomorphism (x : B) : V x →L[ℝ] V x := (J x).restrict (hInv x)
 
+private theorem restrictedEndomorphism_coe_apply (x : B) (v : V x) :
+    (restrictedEndomorphism J hInv x v : E x) = J x v :=
+  ContinuousLinearMap.coe_restrict_apply (hInv x) v
+
 include hJ in
 private theorem contMDiff_restrictedEndomorphism :
     letI := subbundleTopology F (F' := ι → ℝ) V
@@ -53,7 +57,11 @@ private theorem contMDiff_restrictedEndomorphism :
   let := hV.fiberBundle
   let := hV.vectorBundle
   have h := hJ.comp hV.contMDiff_totalSpace_inclusion
-  exact hV.contMDiff_totalSpace_mk le_rfl h fun p ↦ hInv p.proj p.snd p.snd.property
+  refine (hV.contMDiff_totalSpace_mk le_rfl h
+    (fun p ↦ hInv p.proj p.snd p.snd.property)).congr fun p ↦ ?_
+  apply congrArg (TotalSpace.mk' (ι → ℝ) (E := fun x ↦ V x) p.proj)
+  apply Subtype.ext
+  exact restrictedEndomorphism_coe_apply J hInv p.proj p.snd
 
 /-- An invariant smooth real subbundle inherits the ambient complex structure. -/
 def subbundleComplexStructure :
@@ -68,6 +76,7 @@ def subbundleComplexStructure :
     (contMDiff_restrictedEndomorphism hV J hJ hInv).continuous ?_
   intro x v
   apply Subtype.ext
+  rw [restrictedEndomorphism_coe_apply, restrictedEndomorphism_coe_apply]
   exact J.apply_apply x (v : E x)
 
 /-- The subbundle complex structure acts by the ambient structure on underlying vectors. -/
@@ -79,7 +88,7 @@ theorem subbundleComplexStructure_coe_apply (x : B) (v : V x) :
     (hV.subbundleComplexStructure J hJ hInv x v : E x) = J x v := by
   simp only [subbundleComplexStructure,
     TauCeti.Bundle.ContinuousComplexStructure.ofContinuous_apply]
-  rfl
+  exact restrictedEndomorphism_coe_apply J hInv x v
 
 /-- The inherited complex structure has a smooth total-space endomorphism. -/
 theorem contMDiff_totalSpace_subbundleComplexStructure :
