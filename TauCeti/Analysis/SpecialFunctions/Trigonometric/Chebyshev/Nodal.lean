@@ -30,8 +30,9 @@ the error of polynomial interpolation at the Chebyshev points.
 
 ## References
 
-The node polynomial follows from Mathlib's `Polynomial.Chebyshev.roots_T_real` (through
-`TauCeti.roots_T_real_eq_map_chebyshevRoot`) with the factorization
+The node polynomial follows from Mathlib's `Polynomial.Chebyshev.roots_T_real` in
+`Mathlib/Analysis/SpecialFunctions/Trigonometric/Chebyshev/RootsExtrema.lean` (Yuval Filmus),
+through `TauCeti.roots_T_real_eq_map_chebyshevRoot`, with the factorization
 `Polynomial.C_leadingCoeff_mul_prod_multiset_X_sub_C` of a polynomial with as many roots as its
 degree.
 -/
@@ -53,12 +54,11 @@ theorem nodal_range_chebyshevRoot (n : ℕ) :
       Multiset.card_range]
   calc Lagrange.nodal (Finset.range n) (chebyshevRoot n)
       = ((T ℝ n).roots.map fun a ↦ X - C a).prod := by
-        rw [Lagrange.nodal_eq, Finset.prod_eq_multiset_prod, Finset.range_val,
-          roots_T_real_eq_map_chebyshevRoot, Multiset.map_map, Function.comp_def]
+        simp [Lagrange.nodal_eq, Finset.prod_eq_multiset_prod, roots_T_real_eq_map_chebyshevRoot]
     _ = C ((2 : ℝ) ^ (n - 1))⁻¹ *
           (C (T ℝ n).leadingCoeff * ((T ℝ n).roots.map fun a ↦ X - C a).prod) := by
-        rw [leadingCoeff_T, Int.natAbs_natCast, ← mul_assoc, ← Polynomial.C_mul,
-          inv_mul_cancel₀ (by positivity), C_1, one_mul]
+        rw [leadingCoeff_T, ← mul_assoc, ← Polynomial.C_mul]
+        simp
     _ = C ((2 : ℝ) ^ (n - 1))⁻¹ * T ℝ n := by
         rw [C_leadingCoeff_mul_prod_multiset_X_sub_C hcard]
 
