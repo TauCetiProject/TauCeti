@@ -256,8 +256,10 @@ theorem congr_trans {G'' : Type*} [Monoid G''] (e : G ≃* G') (f : G' ≃* G'')
 /-- Reversing an isomorphism inverts its transport on conjugacy classes. -/
 @[simp]
 theorem congr_symm (e : G ≃* G') : congr (K := K) e.symm = (congr e).symm := by
-  unfold congr
-  rfl
+  ext c
+  rw [eq_comm, Equiv.symm_apply_eq, congr_apply, congr_apply, MulEquiv.symm_symm,
+    ← pullback_comp, MulEquiv.toMonoidHom_eq_coe, MulEquiv.toMonoidHom_eq_coe,
+    MulEquiv.toMonoidHom_comp_toMonoidHom_symm, pullback_id]
 
 /-- The left action of source automorphisms on classes is precomposition by the inverse. -/
 instance : MulAction (MulAut G) (ConjugacyClass G K) where
