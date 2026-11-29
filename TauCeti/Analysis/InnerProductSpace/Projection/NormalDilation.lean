@@ -37,6 +37,8 @@ the multiplication by `t` respectively (`Submodule.normalDilation_map_inrL2_toLp
 * `Submodule.normalDilation_add_of_mem_orthogonal`: the normal dilation sends `p + q`, with
   `p ∈ Vᗮ` and `q ∈ V`, to `p + t q`.
 * `Submodule.normalDilation_mul`: normal dilations compose by multiplying their factors.
+* `Submodule.normalDilation_add_apply_starProjection`: fibrewise linear maps commute with the
+  normal dilations.
 * `Submodule.det_normalDilation`: `det (normalDilation V t) = t ^ dim V`.
 * `Submodule.normalDilation_comap_prod`: along a product subspace `p × q` of
   `WithLp 2 (E₁ × E₂)`, the normal dilation dilates each component along its factor.
@@ -84,6 +86,35 @@ theorem normalDilation_add_of_mem_orthogonal {p q : E} (hp : p ∈ Vᗮ) (hq : q
     V.normalDilation t (p + q) = p + t • q := by
   rw [map_add, ← (Vᗮ.starProjection_eq_self_iff).2 hp, ← (V.starProjection_eq_self_iff).2 hq,
     normalDilation_starProjection_orthogonal, normalDilation_starProjection]
+
+/-- The normal dilation does not change the horizontal part of a vector. -/
+theorem starProjection_orthogonal_normalDilation (t : ℝ) (x : E) :
+    Vᗮ.starProjection (V.normalDilation t x) = Vᗮ.starProjection x := by
+  rw [normalDilation_apply, map_add, map_smul,
+    starProjection_eq_self_iff.2 (Vᗮ.starProjection_apply_mem x),
+    (Vᗮ.starProjection_apply_eq_zero_iff).2
+      (le_orthogonal_orthogonal V (V.starProjection_apply_mem x)), smul_zero, add_zero]
+
+/-- The normal dilation by `t` multiplies the normal part of a vector by `t`. -/
+theorem starProjection_normalDilation (t : ℝ) (x : E) :
+    V.starProjection (V.normalDilation t x) = t • V.starProjection x := by
+  rw [normalDilation_apply, map_add, map_smul,
+    (V.starProjection_apply_eq_zero_iff).2 (Vᗮ.starProjection_apply_mem x),
+    starProjection_eq_self_iff.2 (V.starProjection_apply_mem x), zero_add]
+
+/-- **Fibrewise linear maps commute with the normal dilations.** Let `φ` take values in `Vᗮ` and
+let each `A p` be a linear map preserving `V`. The map
+`x ↦ φ (P_{Vᗮ} x) + A (P_{Vᗮ} x) (P_V x)`, which moves the horizontal part by `φ` and acts on the
+normal part by the linear map `A` attached to the horizontal part, commutes with the normal
+dilation by every `t`. In a tube these are the changes of tube chart that reparametrize the base
+and change the linear frame of the normal fibres. -/
+theorem normalDilation_add_apply_starProjection {φ : E → E} {A : E → E →L[ℝ] E}
+    (hφ : ∀ p, φ p ∈ Vᗮ) (hA : ∀ p, ∀ q ∈ V, A p q ∈ V) (t : ℝ) (x : E) :
+    V.normalDilation t (φ (Vᗮ.starProjection x) + A (Vᗮ.starProjection x) (V.starProjection x)) =
+      φ (Vᗮ.starProjection (V.normalDilation t x)) +
+        A (Vᗮ.starProjection (V.normalDilation t x)) (V.starProjection (V.normalDilation t x)) := by
+  rw [normalDilation_add_of_mem_orthogonal V (hφ _) (hA _ _ (V.starProjection_apply_mem x)),
+    starProjection_orthogonal_normalDilation, starProjection_normalDilation, map_smul]
 
 @[simp]
 theorem normalDilation_one : V.normalDilation 1 = ContinuousLinearMap.id ℝ E := by
