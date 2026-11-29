@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.Formation.AbsoluteArtinMap
 public import TauCeti.NumberTheory.ClassFieldTheory.UnitsLayer
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization
-import TauCeti.GroupTheory.Abelianization.Basic
 
 /-!
 # The Artin map of a class formation on the units of a field
@@ -111,6 +110,8 @@ def _root_.AlgHom.abelianizationRestrictNormalHom (ι : E →ₐ[F] SeparableClo
     (NormalLayer.abelianizationRestrict (fixingOpenNormalSubgroup F E)).comp <|
       MonoidHom.toAdditive (↑(absoluteGaloisGroupRestrictEquiv F).topologicalAbelianizationCongr)
 
+-- The transport formula is not a simp rule: it would unfold the restriction before the
+-- representative and Artin symbol simp rules can fire.
 /-- Finite restriction transports the absolute symbol to the separable-closure model, then
 projects to the finite layer and identifies its Galois group with `Gal(E/F)`. -/
 theorem _root_.AlgHom.abelianizationRestrictNormalHom_apply (ι : E →ₐ[F] SeparableClosure F)
@@ -119,6 +120,21 @@ theorem _root_.AlgHom.abelianizationRestrictNormalHom_apply (ι : E →ₐ[F] Se
       MulEquiv.toAdditive (layerGalEquiv ι).abelianizationCongr
         (NormalLayer.abelianizationRestrict (fixingOpenNormalSubgroup F E)
           (.ofMul ((absoluteGaloisGroupRestrictEquiv F).topologicalAbelianizationCongr x))) := (rfl)
+
+/-- Finite restriction sends the class of an absolute Galois automorphism to the class of
+its restriction along `ι`. -/
+@[simp]
+theorem _root_.AlgHom.abelianizationRestrictNormalHom_ofMul_mk
+    (ι : E →ₐ[F] SeparableClosure F) (g : Field.absoluteGaloisGroup F) :
+    ι.abelianizationRestrictNormalHom (.ofMul (g : Field.absoluteGaloisGroupAbelianization F)) =
+      .ofMul (Group.Abelianization.of
+        (ι.restrictNormalHom (absoluteGaloisGroupRestrictEquiv F g))) := by
+  have hg : absoluteGaloisGroupRestrictEquiv F g ∈
+      (NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup F E)).ground := by simp
+  rw [ι.abelianizationRestrictNormalHom_apply, ContinuousMulEquiv.topologicalAbelianizationCongr_mk,
+    NormalLayer.abelianizationRestrict_mk _ ⟨_, hg⟩]
+  simp only [MulEquiv.toAdditive_apply_apply, toMul_ofMul, Group.abelianizationCongr_of,
+    layerGalEquiv_mk]
 
 end Finite
 

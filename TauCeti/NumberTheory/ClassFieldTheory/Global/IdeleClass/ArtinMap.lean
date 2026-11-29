@@ -146,6 +146,17 @@ theorem abelianizationRestrictNormalHom_comp_absoluteGlobalArtinMap [IsGalois K 
     ofMul_toMul, ClassFormation.abelianizationRestrict_absoluteArtinMap, globalArtinMap_apply,
     globalArtinEquiv_mk]
 
+/-- Restricting the absolute global Artin symbol of an idele class `c` gives its finite
+global Artin symbol. -/
+@[simp]
+theorem abelianizationRestrictNormalHom_absoluteGlobalArtinMap_apply [IsGalois K L]
+    (ι : L →ₐ[K] SeparableClosure K) (c : IdeleClassGroup (𝓞 K) K) :
+    ι.abelianizationRestrictNormalHom (.ofMul (absoluteGlobalArtinMap K c)) =
+      globalArtinMap K L ι (.ofMul c) := by
+  simpa only [AddMonoidHom.comp_apply, MonoidHom.toAdditive_apply_apply, toMul_ofMul] using
+    DFunLike.congr_fun (abelianizationRestrictNormalHom_comp_absoluteGlobalArtinMap K L ι)
+      (Additive.ofMul c)
+
 /-- Restricting a representative of an absolute global Artin symbol to a finite Galois extension
 gives the finite Artin symbol in the abelianization of its Galois group. -/
 theorem globalArtinMap_eq_of_mk_eq_absoluteGlobalArtinMap [IsGalois K L]
@@ -155,10 +166,8 @@ theorem globalArtinMap_eq_of_mk_eq_absoluteGlobalArtinMap [IsGalois K L]
     globalArtinMap K L ι (.ofMul c) =
       .ofMul (Group.Abelianization.of
         (ι.restrictNormalHom (absoluteGaloisGroupRestrictEquiv K g))) := by
-  apply globalArtinMap_eq_of_mk_eq_absoluteArtinMap K L ι
-  -- Transport the representative back to the separable closure used by the class formation.
-  rw [← ContinuousMulEquiv.topologicalAbelianizationCongr_mk, hg,
-    topologicalAbelianizationCongr_absoluteGlobalArtinMap, ofMul_toMul]
+  rw [← abelianizationRestrictNormalHom_absoluteGlobalArtinMap_apply K L ι, ← hg,
+    ι.abelianizationRestrictNormalHom_ofMul_mk]
 
 /-- Over a finite abelian extension, the restriction of an absolute global Artin symbol is the
 finite Artin symbol in the Galois group itself. -/
