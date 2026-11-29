@@ -7,13 +7,13 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.NumberTheory.ArithmeticFunction.Misc
-public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Counting
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Trivial
 import Mathlib.Data.Set.Card.Arithmetic
 import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 import Mathlib.RingTheory.RamificationInertia.Inertia
 import TauCeti.NumberTheory.ArithmeticFunction.DivisorBounds
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
+import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
 /-!
 # The number of ideals of a given norm
@@ -40,7 +40,8 @@ prime ideals over the prime factors `p` of `n`; there are at most `d` primes ove
 the multiplicity of a prime over `p` is at most the exponent of `p` in `n`. Hence the count is at
 most `∏_{p ∣ n} (v_p(n) + 1) ^ d = τ(n) ^ d`. With the divisor bound `τ(n) = O(n ^ (ε / d))` this
 is `O(n ^ ε)` with a constant depending only on `d` and `ε`, not on the field, and summing over
-`n ≤ X` bounds the number of ideals of norm at most `X` by `O(X ^ (1 + ε))`.
+`n ≤ X` (`TauCeti.card_idealsLE_eq_sum_Icc_dedekindZetaCoeff`) bounds the number of ideals of norm
+at most `X` by `O(X ^ (1 + ε))`.
 
 ## Main results
 
@@ -57,8 +58,6 @@ is `O(n ^ ε)` with a constant depending only on `d` and `ε`, not on the field,
 * `TauCeti.exists_dedekindZetaCoeff_le_mul_rpow`: for each `d` and `ε > 0` there is `C` with
   `dedekindZetaCoeff K n ≤ C n ^ ε` for every number field `K` of degree at most `d` and every
   `n ≥ 1`.
-* `TauCeti.card_idealsLE_eq_sum_Icc_dedekindZetaCoeff`: the number `(idealsLE K x).card` of
-  nonzero ideals of norm at most `x` is `∑_{1 ≤ n ≤ x} dedekindZetaCoeff K n`.
 * `TauCeti.exists_card_idealsLE_le_mul_rpow`: with the same uniformity, the number of nonzero
   ideals of norm at most `X ≥ 0` is at most `C X ^ (1 + ε)`.
 
@@ -219,18 +218,13 @@ theorem dedekindZetaCoeff_le_card_divisors_pow {n : ℕ} (hn : n ≠ 0) :
     rw [Set.mem_ofPred_eq] at hI hJ
     have hI0 : I ≠ ⊥ := fun h ↦ hn (by rw [← hI, h, absNorm_bot])
     have hJ0 : J ≠ ⊥ := fun h ↦ hn (by rw [← hJ, h, absNorm_bot])
-    rw [← prod_normalizedFactors_eq_self hI0, ← prod_normalizedFactors_eq_self hJ0]
-    congr 1
-    ext Q
-    by_cases hQ : Q ∈ normalizedFactors I ∨ Q ∈ normalizedFactors J
-    · obtain ⟨p, hp, hQp⟩ : ∃ p, ∃ _ : p ∈ n.primeFactors,
-          Q ∈ primesOverFinset (span {(p : ℤ)}) (𝓞 K) := by
-        rcases hQ with hQ | hQ
-        · exact hI ▸ NumberField.exists_mem_primesOverFinset_of_mem_normalizedFactors hQ
-        · exact hJ ▸ NumberField.exists_mem_primesOverFinset_of_mem_normalizedFactors hQ
-      exact congrFun (congrFun (congrFun (congrFun hφ p) hp) Q) hQp
-    · rw [not_or] at hQ
-      rw [Multiset.count_eq_zero_of_notMem hQ.1, Multiset.count_eq_zero_of_notMem hQ.2]
+    refine eq_of_forall_count_normalizedFactors_eq hI0 hJ0 fun Q hQ ↦ ?_
+    obtain ⟨p, hp, hQp⟩ : ∃ p, ∃ _ : p ∈ n.primeFactors,
+        Q ∈ primesOverFinset (span {(p : ℤ)}) (𝓞 K) := by
+      rcases hQ with hQ | hQ
+      · exact hI ▸ exists_mem_primesOverFinset_of_mem_normalizedFactors hQ
+      · exact hJ ▸ exists_mem_primesOverFinset_of_mem_normalizedFactors hQ
+    exact congrFun (congrFun (congrFun (congrFun hφ p) hp) Q) hQp
   rw [dedekindZetaCoeff_eq_ncard]
   calc {I : Ideal (𝓞 K) | absNorm I = n}.ncard
       ≤ (T : Set _).ncard := Set.ncard_le_ncard_of_injOn φ hmaps hinj (finite_toSet T)
@@ -255,21 +249,6 @@ theorem card_normFiber_le_card_divisors_pow (n : ℕ) :
   rw [card_normFiber_eq_dedekindZetaCoeff K hn]
   exact dedekindZetaCoeff_le_card_divisors_pow hn
 
-/-- The number of nonzero ideals of norm at most `x` is the partial sum of the coefficients
-`dedekindZetaCoeff K n` over `1 ≤ n ≤ x`. -/
-theorem card_idealsLE_eq_sum_Icc_dedekindZetaCoeff (x : ℝ) :
-    (idealsLE K x).card = ∑ n ∈ Finset.Icc 1 ⌊x⌋₊, dedekindZetaCoeff K n := by
-  have h := idealSummatory_eq_sum_range_normFiber K (fun _ ↦ 1) x
-  rw [idealSummatory_apply] at h
-  simp only [← Finset.card_eq_sum_ones] at h
-  have hsplit : Finset.range (⌊x⌋₊ + 1) = insert 0 (Finset.Icc 1 ⌊x⌋₊) := by
-    ext n
-    simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Icc]
-    omega
-  rw [h, hsplit, Finset.sum_insert (by simp), normFiber_zero, Finset.card_empty, zero_add]
-  exact Finset.sum_congr rfl fun n hn ↦
-    card_normFiber_eq_dedekindZetaCoeff K (Nat.pos_iff_ne_zero.1 (Finset.mem_Icc.1 hn).1)
-
 universe u
 
 /-- **A uniform bound for the number of ideals of a given norm.** For each `d` and each `ε > 0`
@@ -279,19 +258,13 @@ The constant does not depend on the field. -/
 theorem exists_dedekindZetaCoeff_le_mul_rpow (d : ℕ) {ε : ℝ} (hε : 0 < ε) :
     ∃ C : ℝ, 0 < C ∧ ∀ (K : Type u) [Field K] [NumberField K], finrank ℚ K ≤ d →
       ∀ n : ℕ, n ≠ 0 → (dedekindZetaCoeff K n : ℝ) ≤ C * (n : ℝ) ^ ε := by
-  rcases Nat.eq_zero_or_pos d with rfl | hd
-  · exact ⟨1, one_pos, fun K _ _ hK ↦ absurd (Nat.le_zero.1 hK) finrank_pos.ne'⟩
-  have hd' : (0 : ℝ) < d := Nat.cast_pos.2 hd
-  obtain ⟨C, hC, h⟩ := exists_pos_card_divisors_le_rpow (div_pos hε hd')
-  refine ⟨C ^ d, pow_pos hC d, fun K _ _ hK n hn ↦ ?_⟩
+  obtain ⟨C, hC, h⟩ := exists_pos_card_divisors_pow_le_rpow d hε
+  refine ⟨C, hC, fun K _ _ hK n hn ↦ ?_⟩
   have hτ : 1 ≤ n.divisors.card := Finset.card_pos.2 (Nat.nonempty_divisors.2 hn)
   calc (dedekindZetaCoeff K n : ℝ) ≤ (n.divisors.card : ℝ) ^ d := by
         exact_mod_cast (dedekindZetaCoeff_le_card_divisors_pow hn).trans
           (Nat.pow_le_pow_right hτ hK)
-    _ ≤ (C * (n : ℝ) ^ (ε / d)) ^ d := pow_le_pow_left₀ (Nat.cast_nonneg _) (h n) d
-    _ = C ^ d * (n : ℝ) ^ ε := by
-        rw [mul_pow, ← Real.rpow_natCast ((n : ℝ) ^ (ε / d)) d, ← Real.rpow_mul n.cast_nonneg,
-          div_mul_cancel₀ ε hd'.ne']
+    _ ≤ C * (n : ℝ) ^ ε := h n hn
 
 /-- **A uniform bound for the number of ideals of bounded norm.** For each `d` and each `ε > 0`
 there is a constant `C > 0` such that in every number field `K` of degree at most `d` and for
@@ -311,8 +284,7 @@ theorem exists_card_idealsLE_le_mul_rpow (d : ℕ) {ε : ℝ} (hε : 0 < ε) :
         exact (h K hK n (Nat.pos_iff_ne_zero.1 hn1)).trans (mul_le_mul_of_nonneg_left
           (Real.rpow_le_rpow n.cast_nonneg ((Nat.cast_le.2 hnX).trans (Nat.floor_le hX0.le))
             hε.le) hC.le)
-    _ = ⌊X⌋₊ * (C * X ^ ε) := by
-        rw [Finset.sum_const, Nat.card_Icc, Nat.add_sub_cancel, nsmul_eq_mul]
+    _ = ⌊X⌋₊ * (C * X ^ ε) := by simp [Finset.sum_const, Nat.card_Icc]
     _ ≤ X * (C * X ^ ε) := mul_le_mul_of_nonneg_right (Nat.floor_le hX0.le) (by positivity)
     _ = C * X ^ (1 + ε) := by
         rw [Real.rpow_add hX0, Real.rpow_one]

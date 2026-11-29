@@ -32,7 +32,8 @@ by `n^s ∑' d, d^(-s)` for every real `s > 1`. Thus `σ₁(n) = O(n^(1+ε))` fo
 every `ε > 0`, as needed for the exceptional weight-two Eisenstein series.
 
 The divisor count also satisfies `d(n) ≤ Cε n^ε` for every `ε > 0`
-(`exists_pos_card_divisors_le_rpow`). This controls weight-one Eisenstein coefficients.
+(`exists_pos_card_divisors_le_rpow`), and so does every fixed power of it, for `n ≠ 0`
+(`exists_pos_card_divisors_pow_le_rpow`). This controls weight-one Eisenstein coefficients.
 The estimate follows from the prime-factor product for `d(n)`: sufficiently large primes
 need no constant, while the finitely many small primes contribute a bounded factor.
 For large `n` the power absorbs the constant: for every `δ > 0`, all sufficiently large `n`
@@ -213,6 +214,23 @@ theorem eventually_card_divisors_le_rpow {δ : ℝ} (hδ : 0 < δ) :
     (eventually_const_mul_rpow_le_rpow (half_lt_self hδ) C)] with n hn
   exact (hC n).trans hn
 
+/-- Every fixed power of the number of divisors is subpolynomial: for each `k` and each `ε > 0`
+there is a positive constant `C` with `τ(n) ^ k ≤ C n ^ ε` for every `n ≠ 0`. -/
+theorem exists_pos_card_divisors_pow_le_rpow (k : ℕ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ C : ℝ, 0 < C ∧ ∀ n : ℕ, n ≠ 0 → (n.divisors.card : ℝ) ^ k ≤ C * (n : ℝ) ^ ε := by
+  obtain ⟨C, hC, hbound⟩ := exists_pos_card_divisors_le_rpow
+    (show 0 < ε / (k + 1 : ℝ) by positivity)
+  refine ⟨C ^ (k + 1), by positivity, fun n hn ↦ ?_⟩
+  have hcard : 1 ≤ n.divisors.card :=
+    Nat.one_le_iff_ne_zero.mpr (Finset.card_ne_zero.mpr ⟨1, Nat.one_mem_divisors.mpr hn⟩)
+  calc (n.divisors.card : ℝ) ^ k ≤ (n.divisors.card : ℝ) ^ (k + 1) :=
+        pow_le_pow_right₀ (by exact_mod_cast hcard) (Nat.le_succ _)
+    _ ≤ (C * (n : ℝ) ^ (ε / (k + 1 : ℝ))) ^ (k + 1) :=
+        pow_le_pow_left₀ (by positivity) (hbound n) _
+    _ = C ^ (k + 1) * (n : ℝ) ^ ε := by
+        rw [mul_pow, ← Real.rpow_mul_natCast (Nat.cast_nonneg n),
+          Nat.cast_add, Nat.cast_one, div_mul_cancel₀ _ (by positivity)]
+
 end TauCeti
 
 namespace ArithmeticFunction
@@ -232,23 +250,13 @@ theorem exists_pos_zeta_pow_le_rpow (k : ℕ) {ε : ℝ} (hε : 0 < ε) :
     · simp only [pow_zero, ArithmeticFunction.one_apply_ne hn, Nat.cast_zero]
       positivity
   | succ k =>
-    obtain ⟨C, hC, hbound⟩ := TauCeti.exists_pos_card_divisors_le_rpow
-      (show 0 < ε / (k + 1 : ℝ) by positivity)
-    refine ⟨C ^ (k + 1), by positivity, fun n ↦ ?_⟩
+    obtain ⟨C, hC, hbound⟩ := TauCeti.exists_pos_card_divisors_pow_le_rpow k hε
+    refine ⟨C, hC, fun n ↦ ?_⟩
     rcases eq_or_ne n 0 with rfl | hn
     · simp [Real.zero_rpow hε.ne']
-    have hcard : 1 ≤ n.divisors.card :=
-      Nat.one_le_iff_ne_zero.mpr (Finset.card_ne_zero.mpr ⟨1, Nat.one_mem_divisors.mpr hn⟩)
-    calc
-      ((ζ ^ (k + 1)) n : ℝ) ≤ (n.divisors.card : ℝ) ^ k := by
-        exact_mod_cast zeta_pow_succ_apply_le_card_divisors_pow k n
-      _ ≤ (n.divisors.card : ℝ) ^ (k + 1) :=
-        pow_le_pow_right₀ (by exact_mod_cast hcard) (Nat.le_succ _)
-      _ ≤ (C * (n : ℝ) ^ (ε / (k + 1 : ℝ))) ^ (k + 1) :=
-        pow_le_pow_left₀ (by positivity) (hbound n) _
-      _ = C ^ (k + 1) * (n : ℝ) ^ ε := by
-        rw [mul_pow, ← Real.rpow_mul_natCast (Nat.cast_nonneg n),
-          Nat.cast_add, Nat.cast_one, div_mul_cancel₀ _ (by positivity)]
+    calc ((ζ ^ (k + 1)) n : ℝ) ≤ (n.divisors.card : ℝ) ^ k := by
+          exact_mod_cast zeta_pow_succ_apply_le_card_divisors_pow k n
+      _ ≤ C * (n : ℝ) ^ ε := hbound n hn
 
 open scoped ArithmeticFunction.Omega in
 /-- For a real number `x ≥ 1` and a nonzero natural number `n`, `x ^ Ω n ≤ n ^ log₂ x`, with the
