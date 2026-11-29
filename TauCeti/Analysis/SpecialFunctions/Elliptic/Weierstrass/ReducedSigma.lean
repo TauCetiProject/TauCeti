@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.AppellHumbert.ComplexLattice
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Legendre
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Sigma
 
@@ -16,6 +17,8 @@ where `s₂` removes the complex-linear part of the quasi-period map. Its transf
 involves only the Hermitian form `π conj(l) z / area(ℂ/Λ)` and a sign that is `1` exactly
 on `2Λ` and `-1` otherwise. It is entire, odd, has derivative one at zero, and has simple
 zeros exactly on the lattice. Both the correction and the function depend only on the lattice.
+In the language of Appell–Humbert data, the reduced sigma function is a theta function of degree
+one for the datum `(H, ε)` of the lattice (`PeriodPair.reducedSigma_mem_thetaSpace_sigmaSignData`).
 
 ## References
 
@@ -146,5 +149,25 @@ theorem analyticOrderAt_reducedSigma_coe (l : L.lattice) :
   rw [reducedSigma_eq_mul, analyticOrderAt_mul he (L.differentiable_weierstrassSigma.analyticAt l),
     he.analyticOrderAt_eq_zero.mpr (exp_ne_zero _), L.analyticOrderAt_weierstrassSigma_coe,
     zero_add]
+
+/-- **Reduced sigma is a theta function of degree one for the sign `ε`**: it lies in the theta
+functions of the Appell–Humbert datum `(H, ε)` of the lattice, whose factor of automorphy is
+`ε (l) exp (π (z conj(l) + |l|² / 2) / A)`. -/
+theorem reducedSigma_mem_thetaSpace_sigmaSignData :
+    L.reducedSigma ∈ (ZLattice.sigmaSignData L.lattice).thetaSpace := by
+  refine (TauCeti.AppellHumbertData.mem_thetaSpace_iff _).mpr
+    ⟨L.differentiable_reducedSigma, fun l z ↦ ?_⟩
+  have he : exp ((Real.pi / ZLattice.covolume L.lattice : ℝ) * conj (l : ℂ) * (z + l / 2)) =
+      exp (Real.pi * (z * conj (l : ℂ) + ‖(l : ℂ)‖ ^ 2 / 2) / ZLattice.covolume L.lattice) := by
+    rw [← mul_conj']
+    congr 1
+    push_cast
+    ring
+  rw [ZLattice.factor_sigmaSignData, ← he]
+  by_cases hl : (l : ℂ) / 2 ∈ L.lattice
+  · rw [L.reducedSigma_add_coe_of_div_two_mem z hl, ZLattice.sigmaSign_of_div_two_mem hl,
+      Circle.coe_one, one_mul]
+  · rw [L.reducedSigma_add_coe_of_div_two_notMem z hl, ZLattice.sigmaSign_of_div_two_notMem hl,
+      Circle.coe_neg, Circle.coe_one, neg_one_mul]
 
 end PeriodPair
