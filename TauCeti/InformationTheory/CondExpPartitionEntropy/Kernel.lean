@@ -40,16 +40,9 @@ theorem _root_.MeasureTheory.Measure.condAtomProb_comp_snd_ae_eq [StandardBorelS
     simpa only [hfst, Prod.mk.eta, id_eq] using (Measure.map_id' (μ := ρ ⊗ₘ κ))
   have hκ' : ∀ᵐ z ∂(ρ ⊗ₘ κ), condDistrib Prod.snd Prod.fst (ρ ⊗ₘ κ) z.1 = κ z.1 :=
     (measurable_fst.measurePreserving (ρ ⊗ₘ κ)).quasiMeasurePreserving.ae_eq_comp hκ
-  let f : X → ℝ := (a ⁻¹' {i}).indicator 1
-  have hf : StronglyMeasurable f := stronglyMeasurable_const.indicator ha
-  have hfi : Integrable ((a ∘ Prod.snd ⁻¹' {i}).indicator (1 : S × X → ℝ)) (ρ ⊗ₘ κ) :=
-    (integrable_const _).indicator (measurable_snd ha)
   rw [condAtomProb_def]
-  refine (condExp_ae_eq_integral_condDistrib measurable_fst measurable_snd.aemeasurable
-    hf hfi).trans ?_
-  filter_upwards [hκ'] with z hz
-  rw [hz]
-  simp [f, integral_indicator ha]
+  refine (condDistrib_ae_eq_condExp measurable_fst measurable_snd ha).symm.trans ?_
+  exact hκ'.mono fun _ hz ↦ congrArg (fun μ : Measure X ↦ μ.real (a ⁻¹' {i})) hz
 
 /-- Conditional entropy given the parameter in a joint kernel law is the integral of the fiber
 entropies. -/
