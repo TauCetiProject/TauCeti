@@ -250,23 +250,19 @@ private theorem tensor_smul_algebraMap {L X : Type*} [CommRing L] [Algebra ℝ L
       Algebra.algebraMap_self, RingHom.id_apply, Algebra.smul_def]
   · rw [smul_add, smul_add, h₁, h₂]
 
-private theorem isRepresentedBy_baseChange_real_of_ulift [Algebra K ℝ]
-    {V' W' : Type*} [AddCommGroup V'] [Module K V'] [AddCommGroup W'] [Module K W']
-    {Q : _root_.QuadraticForm K V} {R : _root_.QuadraticForm K W}
-    {Q' : _root_.QuadraticForm K V'} {R' : _root_.QuadraticForm K W'}
-    (hw : (Q.baseChange ℝ).IsRepresentedBy (R.baseChange ℝ))
-    (hstep : ∀ (L : Type u) [Field L] [Algebra K L],
-      (Q.baseChange L).IsRepresentedBy (R.baseChange L) →
-      (Q'.baseChange L).IsRepresentedBy (R'.baseChange L)) :
-    (Q'.baseChange ℝ).IsRepresentedBy (R'.baseChange ℝ) := by
-  obtain ⟨g, hg, hgQ⟩ := (QuadraticMap.isRepresentedBy_iff _ _).mp hw
-  let g0 : (ULift.{u} ℝ ⊗[K] V) →ₗ[ℝ] (ULift.{u} ℝ ⊗[K] W) :=
-    (tensorULiftEquiv (X := W)).toLinearMap.comp
-      (g.comp (tensorULiftEquiv (X := V)).symm.toLinearMap)
-  have hg0_apply (x : ULift.{u} ℝ ⊗[K] V) :
-      g0 x = tensorULiftEquiv (g (tensorULiftEquiv.symm x)) := by
-    simp only [g0, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-  have hup : (Q.baseChange (ULift.{u} ℝ)).IsRepresentedBy (R.baseChange (ULift.{u} ℝ)) := by
+private theorem isRepresentedBy_baseChange_ulift_iff [Algebra K ℝ]
+    {Q : _root_.QuadraticForm K V} {R : _root_.QuadraticForm K W} :
+    (Q.baseChange ℝ).IsRepresentedBy (R.baseChange ℝ) ↔
+      (Q.baseChange (ULift.{u} ℝ)).IsRepresentedBy (R.baseChange (ULift.{u} ℝ)) := by
+  constructor
+  · intro hw
+    obtain ⟨g, hg, hgQ⟩ := (QuadraticMap.isRepresentedBy_iff _ _).mp hw
+    let g0 : (ULift.{u} ℝ ⊗[K] V) →ₗ[ℝ] (ULift.{u} ℝ ⊗[K] W) :=
+      (tensorULiftEquiv (X := W)).toLinearMap.comp
+        (g.comp (tensorULiftEquiv (X := V)).symm.toLinearMap)
+    have hg0_apply (x : ULift.{u} ℝ ⊗[K] V) :
+        g0 x = tensorULiftEquiv (g (tensorULiftEquiv.symm x)) := by
+      simp only [g0, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     refine (QuadraticMap.isRepresentedBy_iff _ _).mpr
       ⟨{ toFun := g0
          map_add' := g0.map_add
@@ -278,18 +274,19 @@ private theorem isRepresentedBy_baseChange_real_of_ulift [Algebra K ℝ]
     apply ULift.down_injective
     rw [LinearMap.coe_mk, AddHom.coe_mk, hg0_apply, down_baseChange_ulift, hgQ,
       ← down_baseChange_ulift Q (tensorULiftEquiv.symm x), LinearEquiv.apply_symm_apply]
-  obtain ⟨f, hf, hfQ⟩ := (QuadraticMap.isRepresentedBy_iff _ _).mp (hstep (ULift.{u} ℝ) hup)
-  let f' : (ℝ ⊗[K] V') →ₗ[ℝ] (ℝ ⊗[K] W') :=
-    (tensorULiftEquiv (X := W')).symm.toLinearMap.comp
-      ((f.restrictScalars ℝ).comp (tensorULiftEquiv (X := V')).toLinearMap)
-  have hf'_apply (x : ℝ ⊗[K] V') :
-      f' x = tensorULiftEquiv.symm (f (tensorULiftEquiv x)) := by
-    simp only [f', LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      LinearMap.coe_restrictScalars]
-  refine (QuadraticMap.isRepresentedBy_iff _ _).mpr
-    ⟨f', tensorULiftEquiv.symm.injective.comp (hf.comp tensorULiftEquiv.injective), fun x ↦ ?_⟩
-  rw [hf'_apply, ← down_baseChange_ulift Q' x, ← down_baseChange_ulift R',
-    LinearEquiv.apply_symm_apply, hfQ]
+  · intro hup
+    obtain ⟨f, hf, hfQ⟩ := (QuadraticMap.isRepresentedBy_iff _ _).mp hup
+    let f' : (ℝ ⊗[K] V) →ₗ[ℝ] (ℝ ⊗[K] W) :=
+      (tensorULiftEquiv (X := W)).symm.toLinearMap.comp
+        ((f.restrictScalars ℝ).comp (tensorULiftEquiv (X := V)).toLinearMap)
+    have hf'_apply (x : ℝ ⊗[K] V) :
+        f' x = tensorULiftEquiv.symm (f (tensorULiftEquiv x)) := by
+      simp only [f', LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        LinearMap.coe_restrictScalars]
+    refine (QuadraticMap.isRepresentedBy_iff _ _).mpr
+      ⟨f', tensorULiftEquiv.symm.injective.comp (hf.comp tensorULiftEquiv.injective), fun x ↦ ?_⟩
+    rw [hf'_apply, ← down_baseChange_ulift Q x, ← down_baseChange_ulift R,
+      LinearEquiv.apply_symm_apply, hfQ]
 
 /-- If every field extension `L : Type u` of `K` carries an `IsRepresentedBy` witness for
 `Q` by `R` to one for `Q'` by `R'`, then `Q.LocallyRepresents R` implies
@@ -309,8 +306,9 @@ theorem LocallyRepresents.of_baseChange
       (by simpa only [atFinitePlace_def] using ((locallyRepresents_iff Q R).mp h).1 v)
   · let : Algebra K ℝ := (embedding_of_isReal w.property).toAlgebra
     rw [atRealPlace_def, atRealPlace_def]
-    exact isRepresentedBy_baseChange_real_of_ulift
-      (by simpa only [atRealPlace_def] using ((locallyRepresents_iff Q R).mp h).2 w) hstep
+    exact isRepresentedBy_baseChange_ulift_iff.mpr <|
+      hstep (ULift.{u} ℝ) <| isRepresentedBy_baseChange_ulift_iff.mp <|
+        by simpa only [atRealPlace_def] using ((locallyRepresents_iff Q R).mp h).2 w
 
 /-- A globally represented scalar is represented at every finite and real place. -/
 theorem LocallyRepresentsScalar.of_represents {Q : _root_.QuadraticForm K V} {a : K}
