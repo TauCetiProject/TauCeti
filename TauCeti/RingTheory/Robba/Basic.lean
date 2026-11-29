@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
+public import Mathlib.Analysis.Normed.Algebra.Ultra
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Normed.Ring.Lemmas
 public import TauCeti.Topology.Algebra.InfiniteSum.ConvolutionRing
@@ -134,6 +135,17 @@ theorem laurentGaussNorm_le_iff {ρ C : ℝ} {a : ℤ → R}
   ⟨fun h n ↦ (le_laurentGaussNorm ha n).trans h, laurentGaussNorm_le⟩
 
 end Norm
+
+/-- A Laurent family converging at the norm of a point has summable evaluated terms in a
+complete normed extension of its ultrametric coefficient field. -/
+theorem LaurentConvergesAt.summable_evalTerms {K L : Type*} [NormedField K]
+    [IsUltrametricDist K] [NormedField L] [NormedAlgebra K L] [CompleteSpace L]
+    {z : L} {a : ℤ → K} (ha : LaurentConvergesAt ‖z‖ a) :
+    Summable fun n : ℤ ↦ algebraMap K L (a n) * z ^ n := by
+  have : IsUltrametricDist L := IsUltrametricDist.of_normedAlgebra K
+  apply NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero
+  rw [tendsto_zero_iff_norm_tendsto_zero]
+  simpa only [norm_mul, norm_algebraMap', norm_zpow] using laurentConvergesAt_iff.mp ha
 
 section SeminormedAddGroup
 

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Laurent
-public import Mathlib.Analysis.Normed.Algebra.Ultra
 public import TauCeti.Analysis.Normed.Ring.UnitBall
 public import TauCeti.RingTheory.Robba.Basic
 import Mathlib.Topology.Algebra.Algebra
@@ -114,19 +113,42 @@ theorem ofLaurentPolynomial_injective (r : ℝ) : Function.Injective (ofLaurentP
   simpa only [coe_ofLaurentPolynomial] using congrArg
     (fun f : annulus K r ↦ (f.val : ℤ → K) n) h
 
+/-- Regard a Laurent polynomial as a Robba series converging at the positive radius `ρ`. -/
+noncomputable def ofLaurentPolynomialAtRadius {ρ : ℝ} (hρ : 0 < ρ) :
+    K[T;T⁻¹] →ₐ[K] atRadius K hρ :=
+  ((annulus K 0).val.comp (ofLaurentPolynomial K 0)).codRestrict (atRadius K hρ) fun P ↦ by
+    induction P using LaurentPolynomial.induction_on' with
+    | add P Q hP hQ => simpa only [map_add] using (atRadius K hρ).add_mem hP hQ
+    | C_mul_T n c =>
+      simpa only [AlgHom.comp_apply, Subalgebra.val_apply, ofLaurentPolynomial_C_mul_T] using
+        monomial_mem_atRadius K hρ n c
+
+/-- A Laurent monomial embeds at a fixed radius as the series supported in its degree. -/
+@[simp]
+theorem ofLaurentPolynomialAtRadius_C_mul_T {ρ : ℝ} (hρ : 0 < ρ) (n : ℤ) (c : K) :
+    ofLaurentPolynomialAtRadius K hρ (LaurentPolynomial.C c * LaurentPolynomial.T n) =
+      ⟨monomial n c, monomial_mem_atRadius K hρ n c⟩ := by
+  apply Subtype.ext
+  simp only [ofLaurentPolynomialAtRadius, AlgHom.coe_codRestrict, AlgHom.comp_apply,
+    Subalgebra.val_apply, ofLaurentPolynomial_C_mul_T]
+
+/-- The fixed-radius series of a Laurent polynomial has the same coefficient family. -/
+@[simp]
+theorem coe_ofLaurentPolynomialAtRadius {ρ : ℝ} (hρ : 0 < ρ) (P : K[T;T⁻¹]) :
+    ((ofLaurentPolynomialAtRadius K hρ P).val : ℤ → K) = P.coeff := by
+  simp only [ofLaurentPolynomialAtRadius, AlgHom.coe_codRestrict, AlgHom.comp_apply,
+    Subalgebra.val_apply, coe_ofLaurentPolynomial]
+
+/-- The inclusion of Laurent polynomials into the fixed-radius series is injective. -/
+theorem ofLaurentPolynomialAtRadius_injective {ρ : ℝ} (hρ : 0 < ρ) :
+    Function.Injective (ofLaurentPolynomialAtRadius K hρ) := by
+  rw [ofLaurentPolynomialAtRadius, AlgHom.injective_codRestrict]
+  exact Subtype.val_injective.comp (ofLaurentPolynomial_injective K 0)
+
 end Coefficients
 
 variable (K : Type*) [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
 variable {L : Type*} [NormedField L] [NormedAlgebra K L] [CompleteSpace L]
-
-omit [CompleteSpace K] in
-private theorem summable_evalTerms {z : L} {a : ℤ → K}
-    (ha : LaurentConvergesAt ‖z‖ a) :
-    Summable fun n : ℤ ↦ algebraMap K L (a n) * z ^ n := by
-  have : IsUltrametricDist L := IsUltrametricDist.of_normedAlgebra K
-  apply NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero
-  rw [tendsto_zero_iff_norm_tendsto_zero]
-  simpa only [norm_mul, norm_algebraMap', norm_zpow] using laurentConvergesAt_iff.mp ha
 
 variable {z : L}
 
@@ -136,8 +158,8 @@ private theorem tsum_eval_mul (hz : 0 < ‖z‖) (f g : atRadius K hz) :
         ∑' n : ℤ, algebraMap K L ((g.val : ℤ → K) n) * z ^ n := by
   let a : ℤ → L := fun n ↦ algebraMap K L ((f.val : ℤ → K) n) * z ^ n
   let b : ℤ → L := fun n ↦ algebraMap K L ((g.val : ℤ → K) n) * z ^ n
-  have ha : Summable a := summable_evalTerms K ((mem_atRadius K hz).mp f.property)
-  have hb : Summable b := summable_evalTerms K ((mem_atRadius K hz).mp g.property)
+  have ha : Summable a := ((mem_atRadius K hz).mp f.property).summable_evalTerms
+  have hb : Summable b := ((mem_atRadius K hz).mp g.property).summable_evalTerms
   have : IsUltrametricDist L := IsUltrametricDist.of_normedAlgebra K
   -- Reindex the product of the two summable families by total degree and the second index.
   let e : ℤ × ℤ ≃ ℤ × ℤ := Equiv.prodCongrLeft fun j ↦ Equiv.addRight (-j)
@@ -168,8 +190,8 @@ noncomputable def evalAt (hz : 0 < ‖z‖) : atRadius K hz →ₐ[K] L where
   map_mul' := tsum_eval_mul K hz
   map_add' f g := by
     simp only [Subalgebra.coe_add, Submodule.coe_add, Pi.add_apply, map_add, add_mul]
-    exact (summable_evalTerms K ((mem_atRadius K hz).mp f.property)).tsum_add
-      (summable_evalTerms K ((mem_atRadius K hz).mp g.property))
+    exact ((mem_atRadius K hz).mp f.property).summable_evalTerms.tsum_add
+      ((mem_atRadius K hz).mp g.property).summable_evalTerms
   commutes' c := by
     simp [coe_algebraMap, Pi.single_apply, apply_ite, ite_mul]
 
@@ -187,11 +209,24 @@ theorem evalAt_monomial (hz : 0 < ‖z‖) (n : ℤ) (c : K) :
   simp only [coe_monomial, Pi.single_apply, apply_ite, map_zero, ite_mul, zero_mul,
     tsum_ite_eq]
 
+/-- On Laurent polynomials, fixed-radius evaluation agrees with algebraic evaluation at the
+same nonzero point. -/
+@[simp]
+theorem evalAt_ofLaurentPolynomialAtRadius (u : Lˣ) (P : K[T;T⁻¹]) :
+    evalAt K (z := (u : L)) (norm_pos_iff.mpr u.ne_zero)
+      (ofLaurentPolynomialAtRadius K (norm_pos_iff.mpr u.ne_zero) P) =
+      LaurentPolynomial.eval₂ (algebraMap K L) u P := by
+  induction P using LaurentPolynomial.induction_on' with
+  | add P Q hP hQ => rw [map_add, map_add, map_add, hP, hQ]
+  | C_mul_T n c =>
+    rw [ofLaurentPolynomialAtRadius_C_mul_T, evalAt_monomial,
+      LaurentPolynomial.eval₂_C_mul_T, Units.val_zpow_eq_zpow_val]
+
 /-- The series of evaluated Laurent monomials converges to the value of the Robba series. -/
 theorem hasSum_evalAt (hz : 0 < ‖z‖) (f : atRadius K hz) :
     HasSum (fun n : ℤ ↦ algebraMap K L ((f.val : ℤ → K) n) * z ^ n) (evalAt K hz f) := by
   rw [evalAt_apply]
-  exact (summable_evalTerms K ((mem_atRadius K hz).mp f.property)).hasSum
+  exact ((mem_atRadius K hz).mp f.property).summable_evalTerms.hasSum
 
 /-- Evaluation at `z` is bounded by the Gauss norm at `‖z‖`. -/
 theorem norm_evalAt_le (hz : 0 < ‖z‖) (f : atRadius K hz) :
@@ -271,11 +306,8 @@ theorem annulusEval_ofLaurentPolynomial {r : ℝ} (u : Lˣ) (hz : 0 < ‖(u : L)
     (hr : r < ‖(u : L)‖) (h₁ : ‖(u : L)‖ < 1) (P : K[T;T⁻¹]) :
     annulusEval K hz hr h₁ (ofLaurentPolynomial K r P) =
       LaurentPolynomial.eval₂ (algebraMap K L) u P := by
-  induction P using LaurentPolynomial.induction_on' with
-  | add P Q hP hQ => rw [map_add, map_add, map_add, hP, hQ]
-  | C_mul_T n c =>
-    rw [ofLaurentPolynomial_C_mul_T, annulusEval_monomial,
-      LaurentPolynomial.eval₂_C_mul_T, Units.val_zpow_eq_zpow_val]
+  rw [annulusEval_apply, ← evalAt_ofLaurentPolynomialAtRadius K u P, evalAt_apply]
+  simp only [coe_ofLaurentPolynomialAtRadius, coe_ofLaurentPolynomial]
 
 /-- At any fixed point of the smaller annulus, restriction leaves the evaluation map unchanged. -/
 theorem annulusEval_comp_inclusion {r s : ℝ} (h : r ≤ s) (hz : 0 < ‖z‖)
