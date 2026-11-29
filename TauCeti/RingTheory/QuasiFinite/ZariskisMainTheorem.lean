@@ -30,9 +30,9 @@ finite type `R`-algebra from quasi-finiteness at `q` modulo the extension of `q.
 
 * `Algebra.QuasiFiniteAt.of_quasiFinite_quotient`: quasi-finiteness from a quasi-finite quotient.
 
-* `Algebra.QuasiFiniteAt.exists_fg_subalgebra_and_span_sup_eq_top`: the global form of Zariski's
-  main theorem over the closed subset `V(I)`, for an algebra of finite type that is quasi-finite at
-  every prime containing `I`.
+* `Ideal.exists_fg_subalgebra_and_span_sup_eq_top`: the global form of Zariski's main theorem
+  over the closed subset `V(I)`, for an algebra of finite type that is quasi-finite at every prime
+  containing `I`.
 * `Algebra.QuasiFinite.exists_fg_subalgebra_and_span_eq_top`: the global form of Zariski's main
   theorem for a quasi-finite algebra of finite type.
 
@@ -47,7 +47,7 @@ open Filter
 
 variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
 
-namespace Algebra.QuasiFiniteAt
+namespace Ideal
 
 /-- **Zariski's main theorem, global form over a closed subset.** Let `A` be an `R`-algebra of
 finite type that is quasi-finite at every prime containing the ideal `I`. Then `A` has a
@@ -63,7 +63,7 @@ theorem exists_fg_subalgebra_and_span_sup_eq_top [Algebra.FiniteType R A] (I : I
   -- Apply the local form at every prime containing `I`.
   choose B hB r hr hbij using fun P : {P : PrimeSpectrum A // I ≤ P.asIdeal} ↦
     have := hI P.val.asIdeal P.property
-    exists_fg_and_exists_notMem_and_awayMap_bijective (R := R) P.val.asIdeal
+    Algebra.QuasiFiniteAt.exists_fg_and_exists_notMem_and_awayMap_bijective (R := R) P.val.asIdeal
   -- The basic opens `D(r P)` cover `V(I)`, so finitely many of the `r P` generate `⊤` modulo `I`.
   have hspan : Ideal.span (Set.range fun P ↦ (r P : A)) ⊔ I = ⊤ := by
     by_contra hne
@@ -94,7 +94,7 @@ theorem exists_fg_subalgebra_and_span_sup_eq_top [Algebra.FiniteType R A] (I : I
   rw [← Nat.sub_add_cancel hn, pow_add, mul_assoc, ← hb']
   exact A'.mul_mem (A'.pow_mem (hsA' hy) _) (hle _ b.property)
 
-end Algebra.QuasiFiniteAt
+end Ideal
 
 namespace Algebra.QuasiFinite
 
@@ -107,7 +107,7 @@ theorem exists_fg_subalgebra_and_span_eq_top [Algebra.FiniteType R A] [Algebra.Q
     ∃ (A' : Subalgebra R A) (s : Finset A), Module.Finite R A' ∧ (s : Set A) ⊆ A' ∧
       Ideal.span (s : Set A) = ⊤ ∧ ∀ r ∈ s, ∀ x : A, ∀ᶠ m in atTop, r ^ m * x ∈ A' := by
   simpa only [sup_bot_eq] using
-    QuasiFiniteAt.exists_fg_subalgebra_and_span_sup_eq_top (R := R) (⊥ : Ideal A) fun _ _ _ ↦
+    Ideal.exists_fg_subalgebra_and_span_sup_eq_top (R := R) (⊥ : Ideal A) fun _ _ _ ↦
       inferInstance
 
 end Algebra.QuasiFinite

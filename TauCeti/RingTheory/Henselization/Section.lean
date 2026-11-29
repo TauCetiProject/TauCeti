@@ -311,7 +311,7 @@ theorem nonempty_algHom_of_bijective_reducedMap [HenselianRing S J]
       obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective x
       exact ⟨s, by simp⟩
   obtain ⟨C', s, _, hsC', hspan, hZ⟩ :=
-    Algebra.QuasiFiniteAt.exists_fg_subalgebra_and_span_sup_eq_top (R := S) (J.map (algebraMap S C))
+    Ideal.exists_fg_subalgebra_and_span_sup_eq_top (R := S) (J.map (algebraMap S C))
       fun P _ hP ↦ .of_quasiFinite_quotient P _ (Ideal.map_mono (Ideal.map_le_iff_le_comap.mp hP))
   obtain ⟨γ, hγ1, hγs, hP⟩ := exists_mul_sub_smul_mem J hC.2 C' s hsC' hspan hZ
   obtain ⟨e, he, heγ, hse⟩ := exists_isIdempotentElem_smul_eq_mul J hC.1 C' hγ1 hP
