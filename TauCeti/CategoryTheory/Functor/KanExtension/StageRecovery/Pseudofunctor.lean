@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Sites.Limits.StageRecovery.Basic
+public import TauCeti.CategoryTheory.Functor.KanExtension.StageRecovery.Diagram
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 public import Mathlib.CategoryTheory.Filtered.Basic
 
@@ -59,6 +59,14 @@ abbrev stageCompositionIso {i j k : I} (a : i ⟶ j) (b : j ⟶ k) :
     (F.mapComp' (D.map a).toLoc (D.map b).toLoc (D.map (a ≫ b)).toLoc
       (congrArg Quiver.Hom.toLoc (D.map_comp a b).symm)))).symm
 
+/-- The cone comparison on opposite objects is the hom of the underlying map-composition
+comparison. -/
+theorem stageComparison_hom_app_unop {i j : I} (a : i ⟶ j)
+    (V : (F.obj (.mk (D.obj i)))ᵒᵖ) :
+    ((F.stageComparison c a).hom.app V).unop =
+      (Cat.Hom.toNatIso (F.mapComp' (D.map a).toLoc (c.ι.app j).toLoc (c.ι.app i).toLoc
+        (congrArg Quiver.Hom.toLoc (c.w a)))).hom.app V.unop := rfl
+
 /-- The cone comparison is compatible with identity transitions. -/
 lemma stageComparison_id (i : I) :
     F.stageComparison c (𝟙 i) =
@@ -106,6 +114,8 @@ lemma stageComparison_comp {i j k : I} (a : i ⟶ j) (b : j ⟶ k) :
     (congrArg Quiver.Hom.toLoc (c.w b))
     (congrArg Quiver.Hom.toLoc (c.w (a ≫ b)))
     (congrArg Quiver.Hom.toLoc (c.w a)) X.unop
+  -- These unop components are the underlying comparison components, in the order
+  -- stated by stageComparison_hom_app_unop. C and comp name their common target data.
   change ((F.stageComparison c (a ≫ b)).hom.app X).unop ≫
       C.map (comp.hom.app X.unop) =
     ((F.stageComparison c a).hom.app X).unop ≫
@@ -150,11 +160,14 @@ theorem exists_mixedStageHom_of_sameStageHom [IsFilteredOrEmpty I]
     rw [stageComparison_comp]
     simp
   rw [hc b W, hc a V]
+  -- V' and W' are the transported objects; dV and dW are the composition
+  -- components, and eV and eW are the comparisons with the cone point.
   change (F.stageRestriction c l).map (dV.hom ≫ g ≫ dW.inv) ≫
     (F.stageRestriction c l).map dW.hom ≫ (F.stageComparison c d).hom.app W' ≫ eW.hom =
     ((F.stageRestriction c l).map dV.hom ≫
       (F.stageComparison c d).hom.app V' ≫ eV.hom) ≫ f
   have hW := ((F.stageRestriction c l).mapIso dW).inv_hom_id
+  -- The hom and inverse of the image isomorphism are the images of dW.hom and dW.inv.
   change (F.stageRestriction c l).map dW.inv ≫ (F.stageRestriction c l).map dW.hom = 𝟙 _ at hW
   simp only [Functor.map_comp, Category.assoc, reassoc_of% hW]
   rw [reassoc_of% hg]
@@ -170,17 +183,59 @@ variable [∀ i, (L i).IsLeftKanExtension (η i)]
 
 /-- Stage extensions form a diagram using the cocone's comparison isomorphisms. -/
 def stageRestrictionKanDiagram : I ⥤ (F.obj (.mk c.pt))ᵒᵖ ⥤ A :=
-  stageRestrictionDiagram (F.stageRestriction c) (fun {_ _} a ↦ F.stageTransition a)
+  TauCeti.stageRestrictionDiagram (F.stageRestriction c) (fun {_ _} a ↦ F.stageTransition a)
     (fun {_ _} a ↦ F.stageComparison c a) P L η
     (F.stageIdentityIso (D := D)) (fun {_ _ _} a b ↦ F.stageCompositionIso a b)
     (F.stageComparison_id c) (fun {_ _ _} a b ↦ F.stageComparison_comp c a b)
 
 /-- The presheaf at the cone point receives the counit from each left Kan extension. -/
 def stageRestrictionKanCocone : Cocone (F.stageRestrictionKanDiagram c P L η) :=
-  stageRestrictionCocone (F.stageRestriction c) (fun {_ _} a ↦ F.stageTransition a)
+  TauCeti.stageRestrictionCocone (F.stageRestriction c) (fun {_ _} a ↦ F.stageTransition a)
     (fun {_ _} a ↦ F.stageComparison c a) P L η
     (F.stageIdentityIso (D := D)) (fun {_ _ _} a b ↦ F.stageCompositionIso a b)
     (F.stageComparison_id c) (fun {_ _ _} a b ↦ F.stageComparison_comp c a b)
+
+local notation "Kdiagram" => F.stageRestrictionKanDiagram c P L η
+local notation "Kcocone" => F.stageRestrictionKanCocone c P L η
+
+/-- The object at a stage is its supplied left Kan extension. -/
+@[simp]
+theorem stageRestrictionKanDiagram_obj (i : I) : (Kdiagram).obj i = L i := by
+  unfold stageRestrictionKanDiagram
+  apply TauCeti.stageRestrictionDiagram_obj
+
+/-- The vertex of the canonical counit cocone is the presheaf at the cone point. -/
+@[simp]
+theorem stageRestrictionKanCocone_pt : (Kcocone).pt = P := by
+  unfold stageRestrictionKanCocone
+  apply TauCeti.stageRestrictionCocone_pt
+
+/-- The canonical transition is determined on the units by the cone comparison. -/
+@[reassoc]
+theorem stageRestrictionKanDiagram_unit_map_app {i j : I} (a : i ⟶ j)
+    (V : (F.obj (.mk (D.obj i)))ᵒᵖ) :
+    (η i).app V ≫ eqToHom (congrArg (fun G ↦ G.obj ((F.stageRestriction c i).obj V))
+        (F.stageRestrictionKanDiagram_obj c P L η i).symm) ≫
+      ((Kdiagram).map a).app ((F.stageRestriction c i).obj V) ≫
+      eqToHom (congrArg (fun G ↦ G.obj ((F.stageRestriction c i).obj V))
+        (F.stageRestrictionKanDiagram_obj c P L η j)) =
+    P.map ((F.stageComparison c a).inv.app V) ≫ (η j).app ((F.stageTransition a).obj V) ≫
+      (L j).map ((F.stageComparison c a).hom.app V) := by
+  unfold stageRestrictionKanDiagram
+  apply TauCeti.stageRestrictionDiagram_unit_map_app
+
+/-- The counit of the canonical stage extension is the identity on its unit. -/
+@[reassoc]
+theorem stageRestrictionKanCocone_unit_ι_app (i : I)
+    (V : (F.obj (.mk (D.obj i)))ᵒᵖ) :
+    (η i).app V ≫ eqToHom (congrArg (fun G ↦ G.obj ((F.stageRestriction c i).obj V))
+        (F.stageRestrictionKanDiagram_obj c P L η i).symm) ≫
+      ((Kcocone).ι.app i).app ((F.stageRestriction c i).obj V) ≫
+      eqToHom (congrArg (fun G ↦ G.obj ((F.stageRestriction c i).obj V))
+        (F.stageRestrictionKanCocone_pt c P L η)) =
+    𝟙 (P.obj ((F.stageRestriction c i).obj V)) := by
+  unfold stageRestrictionKanCocone
+  apply TauCeti.stageRestrictionCocone_unit_ι_app
 
 /-- The counit cocone for a pseudofunctorial diagram recovers the original presheaf
 if objects and morphisms have stage presentations. -/
@@ -197,7 +252,8 @@ def isColimitStageRestrictionKanCocone
           (F.stageComparison c a).hom.app V ≫ f) :
     IsColimit (F.stageRestrictionKanCocone c P L η) := by
   unfold stageRestrictionKanCocone
-  exact isColimitStageRestrictionCocone (F.stageRestriction c) (fun {_ _} a ↦ F.stageTransition a)
+  exact TauCeti.isColimitStageRestrictionCocone (F.stageRestriction c)
+    (fun {_ _} a ↦ F.stageTransition a)
     (fun {_ _} a ↦ F.stageComparison c a) P L η
     (F.stageIdentityIso (D := D)) (fun {_ _ _} a b ↦ F.stageCompositionIso a b)
     (F.stageComparison_id c) (fun {_ _ _} a b ↦ F.stageComparison_comp c a b) hObj hMor
@@ -218,26 +274,38 @@ variable
 
 /-- The left Kan extensions of a varying family of presheaves form a diagram
 on the common target category. -/
-@[expose]
 def varyingStagePresheafKanDiagram : I ⥤ (F.obj (.mk c.pt))ᵒᵖ ⥤ A :=
-  varyingStageKanDiagram (F.stageRestriction c) (fun {_ _} a ↦ F.stageTransition a)
+  TauCeti.varyingStageKanDiagram (F.stageRestriction c) (fun {_ _} a ↦ F.stageTransition a)
     (fun {_ _} a ↦ F.stageComparison c a) Q (fun {_ _} a ↦ p a)
     (F.stageIdentityIso (D := D)) (fun {_ _ _} a b ↦ F.stageCompositionIso a b)
     (F.stageComparison_id c) (fun {_ _ _} a b ↦ F.stageComparison_comp c a b)
     hpId (fun {_ _ _} a b ↦ hpComp a b) M ε
+
+local notation "Mdiagram" => F.varyingStagePresheafKanDiagram c Q
+  (fun {_ _} f ↦ p f) M ε hpId (fun {_ _ _} f g ↦ hpComp f g)
+
+/-- The stage object of the varying diagram is the supplied Kan extension. -/
+@[simp]
+theorem varyingStagePresheafKanDiagram_obj (i : I) : (Mdiagram).obj i = M i := by
+  unfold varyingStagePresheafKanDiagram
+  apply TauCeti.varyingStageKanDiagram_obj
 
 /-- The map in the diagram of stage Kan extensions is determined on the
 generators by the original presheaf transition and the cone comparison. -/
 @[reassoc]
 theorem varyingStagePresheafKanDiagram_unit_map_app {i j : I} (a : i ⟶ j)
     (V : (F.obj (.mk (D.obj i)))ᵒᵖ) :
-    (ε i).app V ≫
-        ((F.varyingStagePresheafKanDiagram c Q (fun {_ _} f ↦ p f) M ε hpId
-          (fun {_ _ _} f g ↦ hpComp f g)).map a).app ((F.stageRestriction c i).obj V) =
+    (ε i).app V ≫ eqToHom (congrArg (fun G ↦ G.obj ((F.stageRestriction c i).obj V))
+        (F.varyingStagePresheafKanDiagram_obj c Q (fun {_ _} f ↦ p f) M ε hpId
+          (fun {_ _ _} f g ↦ hpComp f g) i).symm) ≫
+      ((Mdiagram).map a).app ((F.stageRestriction c i).obj V) ≫
+      eqToHom (congrArg (fun G ↦ G.obj ((F.stageRestriction c i).obj V))
+        (F.varyingStagePresheafKanDiagram_obj c Q (fun {_ _} f ↦ p f) M ε hpId
+          (fun {_ _ _} f g ↦ hpComp f g) j)) =
       (p a).app V ≫ (ε j).app ((F.stageTransition a).obj V) ≫
         (M j).map ((F.stageComparison c a).hom.app V) := by
   unfold varyingStagePresheafKanDiagram
-  exact varyingStageKanDiagram_unit_map_app (F.stageRestriction c)
+  exact TauCeti.varyingStageKanDiagram_unit_map_app (F.stageRestriction c)
     (fun {_ _} f ↦ F.stageTransition f) (fun {_ _} f ↦ F.stageComparison c f)
     Q (fun {_ _} f ↦ p f) (F.stageIdentityIso (D := D))
     (fun {_ _ _} f g ↦ F.stageCompositionIso f g) (F.stageComparison_id c)
