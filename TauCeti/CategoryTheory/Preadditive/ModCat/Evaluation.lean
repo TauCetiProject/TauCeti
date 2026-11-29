@@ -58,7 +58,6 @@ theorem yoneda_hom_ext_of_forgetEval {X : C} {M : ModCat.{v} C}
   exact ObjectProperty.hom_ext _ (preadditiveYoneda_obj_hom_ext
     ((forgetEval_map_apply X a (𝟙 X)).symm.trans (h.trans (forgetEval_map_apply X b (𝟙 X)))))
 
--- The finite-support argument comes from `bassDiagram_factors_at_stage` in `ModCat/Bass.lean`.
 /-- A map from a representable module into a small coproduct factors through the leg of
 `finiteSubcoproductsCocone` at some finite stage. -/
 private theorem exists_factorization_finiteSubcoproductsCocone_ι_app {ι : Type*} [Small.{v} ι]
