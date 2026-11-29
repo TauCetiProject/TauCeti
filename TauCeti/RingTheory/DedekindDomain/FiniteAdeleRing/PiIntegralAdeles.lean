@@ -29,6 +29,8 @@ the finite places.
   `IsDedekindDomain.FiniteAdeleRing.coe_piIntegralAdeles`: membership is integrality of every
   coordinate, and `Ôⁱ` is the box `Set.univ.pi fun _ ↦ Ô`.
 * `IsDedekindDomain.FiniteAdeleRing.isOpen_piIntegralAdeles`: `Ôⁱ` is open for finite `ι`.
+* `IsDedekindDomain.FiniteAdeleRing.isCompact_piIntegralAdeles`: `Ôⁱ` is compact when the local
+  integer rings are compact.
 -/
 
 public section
@@ -67,5 +69,12 @@ theorem isOpen_piIntegralAdeles [Finite ι] :
     IsOpen (piIntegralAdeles R K ι : Set (ι → FiniteAdeleRing R K)) := by
   rw [coe_piIntegralAdeles]
   exact isOpen_set_pi Set.finite_univ fun _ _ ↦ isOpen_integralAdeles R K
+
+/-- When the local integer rings are compact, `Ôⁱ` is compact in `ι → FiniteAdeleRing R K`. -/
+theorem isCompact_piIntegralAdeles
+    [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIntegers K)] :
+    IsCompact (piIntegralAdeles R K ι : Set (ι → FiniteAdeleRing R K)) := by
+  rw [coe_piIntegralAdeles]
+  exact isCompact_univ_pi fun _ ↦ isCompact_integralAdeles
 
 end IsDedekindDomain.FiniteAdeleRing
