@@ -28,6 +28,41 @@ public noncomputable section
 
 open AlgebraicGeometry Scheme CategoryTheory Limits Opposite
 
+namespace AlgebraicGeometry.Scheme.Etale
+
+universe u
+
+variable {ι : Type u} [Finite ι] (R : ι → CommRingCat.{u})
+variable [∀ i, TauCeti.IsStrictlyHenselianLocalRing (R i)]
+variable (A : Type*) [Category* A] [HasColimitsOfSize.{u, u} A]
+
+local instance (i : ι) : IsSepClosed (IsLocalRing.ResidueField (R i)) :=
+  TauCeti.IsStrictlyHenselianLocalRing.isSepClosed_residueField
+
+/-- The global sections functor on a finite product of strictly henselian local spectra is
+the product of the stalks at the closed points of its components. -/
+def isLimitSheafSectionsSpecPiSheafFiber :
+    IsLimit (Fan.mk ((sheafSections (smallEtaleTopology (Spec (.of (∀ i, R i)))) A).obj
+      (op (Etale.mk (𝟙 _)))) fun i ↦
+      (sheafSections (smallEtaleTopology (Spec (.of (∀ i, R i)))) A).map
+      (specPiInclusion R i).op ≫ ((R i).localClosedPointCompSheafFiberIso A
+        (Spec.map (CommRingCat.ofHom (Pi.evalRingHom (R ·) i))) rfl).hom) := by
+  let q (i : ι) := Spec.map (CommRingCat.ofHom (Pi.evalRingHom (R ·) i))
+  let c := Fan.mk ((sheafSections (smallEtaleTopology (Spec (.of (∀ i, R i)))) A).obj
+    (op (Etale.mk (𝟙 _)))) fun i ↦
+      (sheafSections (smallEtaleTopology (Spec (.of (∀ i, R i)))) A).map (specPiInclusion R i).op
+  let d := Fan.mk c.pt fun i ↦
+    c.proj i ≫ ((R i).localClosedPointCompSheafFiberIso A (q i) rfl).hom
+  let sections (i : ι) :=
+    (sheafSections (smallEtaleTopology (Spec (.of (∀ b, R b)))) A).obj (op (Etale.mk (q i)))
+  let stalks (i : ι) := (pointSmallEtale ((R i).localClosedPoint ≫ q i)).sheafFiber (A := A)
+  let e : Discrete.functor sections ≅ Discrete.functor stalks :=
+    Discrete.natIso fun i ↦ (R i.as).localClosedPointCompSheafFiberIso A (q i.as) rfl
+  refine IsLimit.equivOfNatIsoOfIso e c d ?_ (isLimitSheafSectionsSpecPi R)
+  exact Cone.ext (Iso.refl _)
+
+end AlgebraicGeometry.Scheme.Etale
+
 namespace CommRingCat
 
 universe u v
@@ -35,45 +70,11 @@ universe u v
 private abbrev terminalSections (S : Scheme.{u}) (A : Type*) [Category* A] :=
   (sheafSections (smallEtaleTopology S) A).obj (op (Etale.mk (𝟙 S)))
 
-section Product
-
-variable {ι : Type u} [Finite ι] (R : ι → CommRingCat.{u})
-variable [∀ i, TauCeti.IsStrictlyHenselianLocalRing (R i)]
-variable (A : Type*) [Category* A] [HasColimitsOfSize.{u, u} A]
-
-local notation "component" i => Spec.map (CommRingCat.ofHom (Pi.evalRingHom (R ·) i))
-
-local instance (i : ι) : IsSepClosed (IsLocalRing.ResidueField (R i)) :=
-  TauCeti.IsStrictlyHenselianLocalRing.isSepClosed_residueField
-
-/-- The global sections functor on a finite product of strictly henselian local spectra is
-the product of the stalks at the closed points of its components. -/
-def isLimitTerminalSectionsSpecPiClosedStalks :
-    IsLimit (Fan.mk ((sheafSections (smallEtaleTopology (Spec (.of (∀ i, R i)))) A).obj
-      (op (Etale.mk (𝟙 _)))) fun i ↦
-      (sheafSections (smallEtaleTopology (Spec (.of (∀ i, R i)))) A).map
-      (Scheme.Etale.specPiInclusion R i).op ≫
-        ((R i).localClosedPointCompSheafFiberIso A (component i)).hom) := by
-  let c := Fan.mk (terminalSections (Spec (.of (∀ i, R i))) A) fun i ↦
-    (sheafSections (smallEtaleTopology (Spec (.of (∀ i, R i)))) A).map
-      (Scheme.Etale.specPiInclusion R i).op
-  let d := Fan.mk (terminalSections (Spec (.of (∀ i, R i))) A) fun i ↦
-    c.proj i ≫ ((R i).localClosedPointCompSheafFiberIso A (component i)).hom
-  let sections (i : ι) :=
-    (sheafSections (smallEtaleTopology (Spec (.of (∀ b, R b)))) A).obj (op (Etale.mk (component i)))
-  let stalks (i : ι) := (pointSmallEtale ((R i).localClosedPoint ≫ component i)).sheafFiber (A := A)
-  let e : Discrete.functor sections ≅ Discrete.functor stalks :=
-    Discrete.natIso fun i ↦ (R i.as).localClosedPointCompSheafFiberIso A (component i.as)
-  refine IsLimit.equivOfNatIsoOfIso e c d ?_ (Scheme.Etale.isLimitSheafSectionsSpecPi R)
-  exact Cone.ext (Iso.refl _)
-
-end Product
-
 private theorem preservesFiniteColimits_terminalSections_specPi
     {ι : Type u} [Finite ι] (R : ι → CommRingCat.{u})
     [∀ i, TauCeti.IsStrictlyHenselianLocalRing (R i)] :
     PreservesFiniteColimits (terminalSections (Spec (.of (∀ i, R i))) AddCommGrpCat.{max u v}) := by
-  let h := isLimitTerminalSectionsSpecPiClosedStalks R AddCommGrpCat.{max u v}
+  let h := Scheme.Etale.isLimitSheafSectionsSpecPiSheafFiber R AddCommGrpCat.{max u v}
   refine h.preservesFiniteColimits ?_
   intro i
   let q := Spec.map (CommRingCat.ofHom (Pi.evalRingHom (R ·) i.as))
