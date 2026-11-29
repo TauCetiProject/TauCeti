@@ -5,14 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Finsupp.Single
+public import Mathlib.Algebra.BigOperators.Finsupp.Basic
 public import Mathlib.Data.Int.Cast.Basic
 
 /-!
-# Casting the values of a single integer coefficient
+# Single coefficients: integer casts and finite sums
 
 The integer cast commutes with evaluating a finitely supported function with one-point support:
-the cast of `Finsupp.single a n b` is `Finsupp.single a (n : R) b` in any additive group with one.
+the cast of `Finsupp.single a n b` is `Finsupp.single a (n : R)` in any additive group with one.
+
+A finite sum `∑ i ∈ s, Finsupp.single (a i) (m i)` collects the coefficients `m i` of equal
+points `a i`. Its support lies in the image `s.image a`
+(`Finsupp.support_finsetSum_single_subset`), and summing or multiplying an additive function of
+the coefficients over it is summing or multiplying over the family
+(`Finsupp.sum_finsetSum_single_index`, `Finsupp.prod_finsetSum_single_index`).
 -/
 
 public section
@@ -24,5 +30,25 @@ namespace Finsupp
 theorem intCast_single_apply {α R : Type*} [AddGroupWithOne R] (a : α) (n : ℤ) (b : α) :
     ((single a n b : ℤ) : R) = single a (n : R) b :=
   apply_single' Int.cast Int.cast_zero a n b
+
+/-- The support of `∑ i ∈ s, Finsupp.single (a i) (m i)` lies in the image of `s` under `a`. -/
+theorem support_finsetSum_single_subset {ι α M : Type*} [DecidableEq α] [AddCommMonoid M]
+    (s : Finset ι) (a : ι → α) (m : ι → M) :
+    (∑ i ∈ s, single (a i) (m i)).support ⊆ s.image a :=
+  support_finsetSum.trans fun r hr ↦ by
+    obtain ⟨i, hi, hr⟩ := Finset.mem_biUnion.mp hr
+    rw [Finset.mem_singleton.mp (support_single_subset hr)]
+    exact Finset.mem_image_of_mem a hi
+
+/-- Multiplying a function `g b`, which turns sums of coefficients into products, over
+`∑ i ∈ s, Finsupp.single (a i) (m i)` is multiplying `g (a i) (m i)` over `i ∈ s`. -/
+@[to_additive /-- Summing an additive function `g b` of the coefficients over
+`∑ i ∈ s, Finsupp.single (a i) (m i)` is summing `g (a i) (m i)` over `i ∈ s`. -/]
+theorem prod_finsetSum_single_index {ι α M N : Type*} [AddCommMonoid M] [CommMonoid N]
+    {s : Finset ι} {a : ι → α} {m : ι → M} {g : α → M → N} (h_zero : ∀ b, g b 0 = 1)
+    (h_add : ∀ b m₁ m₂, g b (m₁ + m₂) = g b m₁ * g b m₂) :
+    (∑ i ∈ s, single (a i) (m i)).prod g = ∏ i ∈ s, g (a i) (m i) := by
+  rw [← prod_finsetSum_index h_zero h_add]
+  exact Finset.prod_congr rfl fun i _ ↦ prod_single_index (h_zero _)
 
 end Finsupp

@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionFiel
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Asymptotics
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Congruence
 import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.Data.Finsupp.Single
 import TauCeti.LinearAlgebra.Matrix.Divisibility
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
@@ -291,12 +292,15 @@ theorem IsSiegelUnitData.disjSum_iff {κ : Type*} {t : Finset κ} {b : κ → Fi
 whose exponent is `0` and whose numerator lies outside `N ℤ²` does not change the Kubert–Lang
 conditions. -/
 theorem isSiegelUnitData_iff_of_subset {t : Finset ι} (hst : s ⊆ t)
-    (hm : ∀ i ∈ t, i ∉ s → m i = 0) (ha : ∀ i ∈ t, ¬ ∀ j, (N : ℤ) ∣ a i j) :
+    (hm : ∀ i ∈ t, i ∉ s → m i = 0) (ha : ∀ i ∈ t, i ∉ s → ¬ ∀ j, (N : ℤ) ∣ a i j) :
     IsSiegelUnitData N s a m ↔ IsSiegelUnitData N t a m := by
   have hsum (f : ι → ℤ) : ∑ i ∈ s, m i * f i = ∑ i ∈ t, m i * f i :=
     Finset.sum_subset hst fun i hit his ↦ by rw [hm i hit his, zero_mul]
   have hsum' : ∑ i ∈ s, m i = ∑ i ∈ t, m i := Finset.sum_subset hst fun i hit his ↦ hm i hit his
-  refine ⟨fun h ↦ ⟨ha, ?_, ?_, ?_, ?_⟩, fun h ↦ ⟨fun i hi ↦ ha i (hst hi), ?_, ?_, ?_, ?_⟩⟩
+  refine ⟨fun h ↦ ⟨fun i hit ↦ ?_, ?_, ?_, ?_, ?_⟩,
+    fun h ↦ ⟨fun i hi ↦ h.not_dvd i (hst hi), ?_, ?_, ?_, ?_⟩⟩
+  · by_cases his : i ∈ s
+    exacts [h.not_dvd i his, ha i hit his]
   · exact hsum (fun i ↦ a i 0 ^ 2) ▸ h.dvd_sum_sq₀
   · exact hsum (fun i ↦ a i 1 ^ 2) ▸ h.dvd_sum_sq₁
   · exact hsum (fun i ↦ a i 0 * a i 1) ▸ h.dvd_sum_mul
@@ -346,7 +350,8 @@ on any finite superset avoiding `N ℤ²`. -/
 private theorem isSiegelUnitData_support_iff {m : (Fin 2 → ℤ) →₀ ℤ} {u : Finset (Fin 2 → ℤ)}
     (hu : m.support ⊆ u) (ha : ∀ r ∈ u, ¬ ∀ j, (N : ℤ) ∣ id r j) :
     IsSiegelUnitData N m.support id m ↔ IsSiegelUnitData N u id m :=
-  isSiegelUnitData_iff_of_subset hu (fun _ _ hr ↦ Finsupp.notMem_support_iff.mp hr) ha
+  isSiegelUnitData_iff_of_subset hu (fun _ _ hr ↦ Finsupp.notMem_support_iff.mp hr)
+    fun r hr _ ↦ ha r hr
 
 /-- The union of the supports of two families satisfying the Kubert–Lang conditions avoids
 `N ℤ²`. -/
@@ -386,32 +391,18 @@ theorem mem_siegelUnitExponents {m : (Fin 2 → ℤ) →₀ ℤ} :
     m ∈ siegelUnitExponents N ↔ IsSiegelUnitData N m.support id m :=
   Iff.rfl
 
-/-- The sums of the Kubert–Lang conditions for `∑ᵢ mᵢ [aᵢ]` are those for `(aᵢ, mᵢ)`. -/
-private theorem sum_support_sum_single_mul (f : (Fin 2 → ℤ) → ℤ) :
-    ∑ r ∈ (∑ i ∈ s, Finsupp.single (a i) (m i)).support,
-      (∑ i ∈ s, Finsupp.single (a i) (m i)) r * f r = ∑ i ∈ s, m i * f (a i) := by
-  refine (Finsupp.sum_of_support_subset _ subset_rfl (fun r e ↦ e * f r)
-    fun _ _ ↦ zero_mul _).symm.trans ?_
-  rw [← Finsupp.sum_finsetSum_index (fun _ ↦ zero_mul _) fun _ _ _ ↦ add_mul _ _ _]
-  exact Finset.sum_congr rfl fun i _ ↦ Finsupp.sum_single_index (zero_mul _)
-
-/-- The support of `∑ᵢ mᵢ [aᵢ]` consists of numerators `aᵢ`. -/
-private theorem support_sum_single_subset [DecidableEq (Fin 2 → ℤ)] :
-    (∑ i ∈ s, Finsupp.single (a i) (m i)).support ⊆ s.image a :=
-  Finsupp.support_finsetSum.trans fun r hr ↦ by
-    obtain ⟨i, hi, hr⟩ := Finset.mem_biUnion.mp hr
-    rw [Finset.mem_singleton.mp (Finsupp.support_single_subset hr)]
-    exact Finset.mem_image_of_mem a hi
-
 /-- **Collecting equal numerators.** If `(aᵢ, mᵢ)` satisfies the Kubert–Lang conditions of level
 `N`, then the family `∑ᵢ mᵢ [aᵢ] : ℤ² →₀ ℤ`, which adds up the exponents of equal numerators, lies
 in the exponent group of level `N`. -/
 theorem sum_single_mem_siegelUnitExponents (h : IsSiegelUnitData N s a m) :
     ∑ i ∈ s, Finsupp.single (a i) (m i) ∈ siegelUnitExponents N := by
   classical
-  have hsum (f : (Fin 2 → ℤ) → ℤ) := sum_support_sum_single_mul (s := s) (a := a) (m := m) f
+  have hsum (f : (Fin 2 → ℤ) → ℤ) : ∑ r ∈ (∑ i ∈ s, Finsupp.single (a i) (m i)).support,
+      (∑ i ∈ s, Finsupp.single (a i) (m i)) r * f r = ∑ i ∈ s, m i * f (a i) :=
+    Finsupp.sum_finsetSum_single_index (g := fun r e ↦ e * f r) (fun _ ↦ zero_mul _)
+      fun _ _ _ ↦ add_mul _ _ _
   refine ⟨fun r hr ↦ ?_, ?_, ?_, ?_, ?_⟩
-  · obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp (support_sum_single_subset hr)
+  · obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp (Finsupp.support_finsetSum_single_subset s a m hr)
     exact h.not_dvd i hi
   · simpa only [id, hsum fun r ↦ r 0 ^ 2] using h.dvd_sum_sq₀
   · simpa only [id, hsum fun r ↦ r 1 ^ 2] using h.dvd_sum_sq₁
@@ -595,7 +586,7 @@ theorem siegelMeromorphicFunction_disjSum {κ : Type*} {t : Finset κ} {b : κ �
 /-- Enlarging the index set by indices whose exponent is `0` and whose numerator lies outside
 `N ℤ²` does not change the Siegel modular unit. -/
 theorem siegelMeromorphicFunction_eq_of_subset {t : Finset ι} (hst : s ⊆ t)
-    (hm : ∀ i ∈ t, i ∉ s → m i = 0) (ha : ∀ i ∈ t, ¬ ∀ j, (N : ℤ) ∣ a i j) :
+    (hm : ∀ i ∈ t, i ∉ s → m i = 0) (ha : ∀ i ∈ t, i ∉ s → ¬ ∀ j, (N : ℤ) ∣ a i j) :
     siegelMeromorphicFunction N s a m = siegelMeromorphicFunction N t a m := by
   by_cases h : IsSiegelUnitData N s a m
   · have h' := (isSiegelUnitData_iff_of_subset hst hm ha).mp h
@@ -649,13 +640,13 @@ def siegelUnitHom : Multiplicative (siegelUnitExponents N) →*
     have ha := forall_mem_union_support_not_dvd hm hm'
     simp only [Units.val_mk0, Units.val_mul, toAdd_mul, AddSubgroup.coe_add]
     rw [siegelMeromorphicFunction_eq_of_subset Finsupp.support_add
-        (fun _ _ hr ↦ Finsupp.notMem_support_iff.mp hr) ha, Finsupp.coe_add,
+        (fun _ _ hr ↦ Finsupp.notMem_support_iff.mp hr) fun r hr _ ↦ ha r hr, Finsupp.coe_add,
       siegelMeromorphicFunction_add
         ((isSiegelUnitData_support_iff Finset.subset_union_left ha).mp hm),
       ← siegelMeromorphicFunction_eq_of_subset Finset.subset_union_left
-        (fun _ _ hr ↦ Finsupp.notMem_support_iff.mp hr) ha,
+        (fun _ _ hr ↦ Finsupp.notMem_support_iff.mp hr) fun r hr _ ↦ ha r hr,
       ← siegelMeromorphicFunction_eq_of_subset Finset.subset_union_right
-        (fun _ _ hr ↦ Finsupp.notMem_support_iff.mp hr) ha]
+        (fun _ _ hr ↦ Finsupp.notMem_support_iff.mp hr) fun r hr _ ↦ ha r hr]
 
 /-- The Siegel modular unit of the family `m` is `∏_{r ∈ supp m} g_{r/N}^{m(r)}`. -/
 @[simp]
@@ -693,7 +684,7 @@ theorem coe_siegelUnitHom_ofAdd_sum_single (h : IsSiegelUnitData N s a m) :
   refine congrArg _ ?_
   calc ∏ r ∈ M.support, siegelFunction (fun j ↦ (r j : ℝ) / N) τ ^ M r
       = ∏ r ∈ s.image a, siegelFunction (fun j ↦ (r j : ℝ) / N) τ ^ M r :=
-        Finset.prod_subset support_sum_single_subset fun r _ hr ↦ by
+        Finset.prod_subset (Finsupp.support_finsetSum_single_subset s a m) fun r _ hr ↦ by
           rw [Finsupp.notMem_support_iff.mp hr, zpow_zero]
     _ = ∏ r ∈ s.image a, ∏ i ∈ s with a i = r,
           siegelFunction (fun j ↦ (a i j : ℝ) / N) τ ^ m i :=
