@@ -46,6 +46,8 @@ its entry covariance `∑ p, E p a b * E p c d`. If a rectangular matrix `U` int
 
 ## Main results
 
+* `Matrix.pow_add_apply_pos`: positive entries in two powers of a nonnegative matrix concatenate
+  to a positive entry in the power with the sum of the exponents.
 * `Matrix.pow_apply_pos_of_le`: if `A` is entrywise nonnegative and `A ^ k` is strictly positive
   for some `k > 0`, then so is `A ^ m` for every `m ≥ k`.
 * `Matrix.nonempty_of_mul_ne_zero`, `Matrix.left_ne_zero_of_mul_ne_zero`,
@@ -99,6 +101,15 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 section StrictOrderedSemiring
 
 variable {R : Type*} [Semiring R] [PartialOrder R] [IsStrictOrderedRing R] {A : Matrix n n R}
+
+/-- Positive entries in two powers of a nonnegative matrix concatenate through their common
+index to give a positive entry in the power with the sum of the exponents. -/
+theorem pow_add_apply_pos (hA : ∀ i j, 0 ≤ A i j) {a b : ℕ} {i j k : n}
+    (ha : 0 < (A ^ a) i j) (hb : 0 < (A ^ b) j k) : 0 < (A ^ (a + b)) i k := by
+  rw [pow_add, Matrix.mul_apply]
+  exact Finset.sum_pos' (fun l _ ↦
+    mul_nonneg (pow_apply_nonneg hA a i l) (pow_apply_nonneg hA b l k))
+    ⟨j, Finset.mem_univ j, mul_pos ha hb⟩
 
 /-- If `A` is entrywise nonnegative and its power `A ^ k`, for some `k > 0`, is strictly positive,
 then every power `A ^ m` with `m ≥ k` is strictly positive. -/
