@@ -56,12 +56,25 @@ theorem volume_shell (x : X) {r₁ r₂ : ℝ} (h₁ : 0 ≤ r₁) (h12 : r₁ �
 
 /-- In dimension zero the shell with inner radius zero contains the unique position and has
 volume one. -/
-theorem volume_shell_zero_dim [FlatPositionSpace 0 X] (x : X) {r : ℝ} (hr₀ : 0 ≤ r)
-    (hr : ENNReal.ofReal r < radius 0 X) :
+theorem volume_shell_zero_dim [FlatPositionSpace 0 X] (x : X) {r : ℝ} (hr : 0 ≤ r) :
     volume {y : X | 0 ≤ ‖y - x‖ ∧ ‖y - x‖ ≤ r} = 1 := by
-  rw [volume_shell_eq_sub (d := 0) x hr₀, volume_closedBall_eq x hr,
+  have hsame (y : X) : y = x := by
+    obtain ⟨a, rfl⟩ := surjective_cover (d := 0) y
+    obtain ⟨b, rfl⟩ := surjective_cover (d := 0) x
+    rw [Subsingleton.elim a b]
+  have hshell : {y : X | 0 ≤ ‖y - x‖ ∧ ‖y - x‖ ≤ r} = univ := by
+    ext y
+    simp only [hsame y, sub_self, norm_zero, le_refl, hr, and_self, mem_ofPred_eq, mem_univ]
+  obtain ⟨s, hs0, hsρ⟩ := exists_between (radius_pos (d := 0) (X := X))
+  have hs : 0 < s.toReal := ENNReal.toReal_pos hs0.ne' hsρ.ne_top
+  have hball : ball x s.toReal = univ := by
+    ext y
+    simp only [hsame y, mem_ball, dist_self, hs, mem_univ]
+  have hle : ENNReal.ofReal s.toReal ≤ radius 0 X := by
+    simpa only [ENNReal.ofReal_toReal hsρ.ne_top] using hsρ.le
+  rw [hshell, ← hball, volume_ball_eq (d := 0) x hle,
     volume_euclideanSpace_eq_dirac]
-  simp [hr₀]
+  simp [hs]
 
 /-- The shell volume is bounded by the outer-radius derivative of the ball volume, times its
 radial thickness. -/
