@@ -76,8 +76,7 @@ This file tests `TauCeti.MemWkpLoc` across finite-dimensional real normed domain
   when `p < 2` on every set whose interior contains the origin (`TauCeti.memWkpLoc_two_norm_iff`).
 * **Half-space indicators:** for nonzero `ℓ : E →L[ℝ] ℝ`, the indicator of `{x | 0 < ℓ x}` lies in
   every local `Lᵖ` class (`StrongDual.memLpLoc_indicator_pos`) but in no local `W^{k,p}` class of
-  positive order when `interior U` meets `ker ℓ` (`TauCeti.not_memWkpLoc_indicator_clm_pos`,
-  `TauCeti.not_memWkpLoc_indicator_re_pos`).
+  positive order when `interior U` meets `ker ℓ` (`TauCeti.not_memWkpLoc_indicator_clm_pos`).
 * **The rotation `z ↦ i z` on half-discs:** the indicator of `{z | 0 < z.im}` is in every local
   Sobolev class on `ball 0 1 ∩ {z | 0 ≤ z.im}`, while its composition with `z ↦ i z` is not.
 * **Square-root profile on the half-disc:** `z ↦ √z.im` is in `W^{1,p}` on the closed upper
@@ -267,16 +266,6 @@ theorem not_memWkpLoc_indicator_clm_pos {E : Type*} [NormedAddCommGroup E] [Norm
   obtain ⟨D, hD, -⟩ := h.exists_weakFDeriv
   exact not_hasWeakFDerivOn_indicator_pos hℓ hx₀ hker D hD
 
-/-- The indicator of the right half-plane is in no local Sobolev class of positive order on a
-set whose interior meets the imaginary axis, although it is locally `Lᵖ` there
-(`StrongDual.memLpLoc_indicator_pos`). -/
-theorem not_memWkpLoc_indicator_re_pos {k : ℕ} {z₀ : ℂ} (hz₀ : z₀ ∈ interior U)
-    (hre : z₀.re = 0) :
-    ¬ MemWkpLoc p U (k + 1) ({z : ℂ | 0 < z.re}.indicator fun _ => (1 : ℝ)) :=
-  not_memWkpLoc_indicator_clm_pos (ℓ := Complex.reCLM) (fun h0 =>
-    (one_ne_zero : (1 : ℝ) ≠ 0) (by simpa using congrArg (fun f : StrongDual ℝ ℂ => f 1) h0))
-    hz₀ hre
-
 /-! ### The rotation `z ↦ i z` on the half-disc -/
 
 /-- The indicator of the open upper half-plane is in every local Sobolev class on the closed upper
@@ -307,7 +296,10 @@ theorem not_memWkpLoc_ball_inter_setOf_im_nonneg_indicator_im_pos_comp_I_mul (k 
     rw [interior_inter, isOpen_ball.interior_eq, Complex.interior_setOfPred_le_im]
     exact ⟨by norm_num [Complex.norm_div], by simp⟩
   rw [hfun]
-  exact not_memWkpLoc_indicator_re_pos hz₀ (by simp)
+  exact not_memWkpLoc_indicator_clm_pos (ℓ := Complex.reCLM)
+    (fun h0 => (one_ne_zero : (1 : ℝ) ≠ 0)
+      (by simpa using congrArg (fun f : StrongDual ℝ ℂ => f 1) h0))
+    hz₀ (by simp)
 
 /-! ### A square-root profile on the half-disc -/
 
@@ -562,7 +554,9 @@ theorem not_memWkpLoc_two_abs_im {z₀ : ℂ} (hz₀ : z₀ ∈ interior U) (him
     · rw [(hre.abs_of_pos h).fderiv,
         indicator_of_mem (s := {z : ℂ | 0 < z.re}) h]
       norm_num
-  exact not_memWkpLoc_indicator_re_pos (k := 0) (z₀ := 0)
+  exact not_memWkpLoc_indicator_clm_pos (ℓ := Complex.reCLM)
+    (fun h0 => (one_ne_zero : (1 : ℝ) ≠ 0)
+      (by simpa using congrArg (fun f : StrongDual ℝ ℂ => f 1) h0))
     (by rw [isOpen_ball.interior_eq]; exact mem_ball_self hr) rfl hind
 
 

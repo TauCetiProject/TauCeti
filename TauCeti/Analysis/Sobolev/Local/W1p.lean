@@ -85,13 +85,11 @@ theorem MemWkpLoc.exists_weakDerivStep {u : E → F} (hu : MemWkpLoc p Ω 1 u μ
   have huW : MemLp u p (μ.restrict W) := hu.memLpLoc.memLp_restrict_of_isCompact_closure hWc hWΩ
   have hDW : MemLp D p (μ.restrict W) :=
     (hu.memLpLoc_of_hasWeakFDerivOn hD).memLp_restrict_of_isCompact_closure hWc hWΩ
-  let base := ContinuousLinearMap.id ℝ (Lp F p (μ.restrict W))
-  have hDw : HasWeakFDerivOn μ W (base (huW.toLp u)) (hDW.toLp D) :=
-    ((hD.mono (SetLike.coe_subset_coe.1 (subset_closure.trans hWΩ))).congr_ae
-      huW.coeFn_toLp.symm).congr_ae_deriv hDW.coeFn_toLp.symm
-  refine ⟨WeakDerivStep.mk base (huW.toLp u) (hDW.toLp D) hDw, ?_, ?_⟩
-  · rw [WeakDerivStep.prev_mk]; exact huW.coeFn_toLp
-  · rw [WeakDerivStep.weakFDeriv_mk]; exact hDW.coeFn_toLp
+  have hDw : HasWeakFDerivOn μ W u D :=
+    hD.mono (SetLike.coe_subset_coe.1 (subset_closure.trans hWΩ))
+  exact ⟨WeakDerivStep.mkOfHasWeakFDerivOn huW hDW hDw,
+    WeakDerivStep.prev_mkOfHasWeakFDerivOn_ae huW hDW hDw,
+    WeakDerivStep.weakFDeriv_mkOfHasWeakFDerivOn_ae huW hDW hDw⟩
 
 /-- **Comparison with `WeakDerivStep` at order one for Banach-valued maps.** A map `u : E → F` into
 a Banach space lies in `MemWkpLoc p Ω 1` exactly when its restriction to every open `W` with compact

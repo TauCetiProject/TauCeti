@@ -127,6 +127,61 @@ theorem eLpNormWkp_smul_measure {c : ℝ≥0∞} (hc0 : c ≠ 0) (hc : c ≠ ∞
     simp_rw [hasWeakFDerivOn_smul_measure_iff hc0 hc,
       eLpNormWkp_smul_measure_max.{u, v} (F := E →L[ℝ] F) hc0 hc, ENNReal.mul_iInf_of_ne ha0 hat]
 
+private theorem hasWeakFDerivOn_zero_measure {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [CompleteSpace F] {Ω : Opens E} {f : E → F} :
+    HasWeakFDerivOn (0 : Measure E) Ω f 0 :=
+  hasWeakFDerivOn_iff.2 fun _ => hasWeakLineDerivOn_iff_testFunction.2
+    ⟨inferInstance, fun _ _ => ⟨Set.univ, Filter.univ_mem, by simp [IntegrableOn]⟩,
+      locallyIntegrableOn_zero, fun _ => by simp⟩
+
+private theorem memWkpLoc_zero_measure_max {F : Type max u v} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [CompleteSpace F] {f : E → F} :
+    MemWkpLoc p U k f (0 : Measure E) := by
+  induction k generalizing F with
+  | zero =>
+    exact memWkpLoc_zero_iff.2 (memLpLoc_iff.2 fun _ _ _ => by
+      rw [Measure.restrict_zero]; exact memLp_measure_zero)
+  | succ k ih =>
+    exact memWkpLoc_succ_iff.2 ⟨memLpLoc_iff.2 fun _ _ _ => by
+      rw [Measure.restrict_zero]; exact memLp_measure_zero,
+      0, hasWeakFDerivOn_zero_measure, ih⟩
+
+/-- Every function belongs to every local Sobolev class with respect to the zero measure when the
+codomain is complete. -/
+@[simp]
+theorem memWkpLoc_zero_measure [CompleteSpace F] : MemWkpLoc p U k f (0 : Measure E) := by
+  cases k with
+  | zero =>
+    exact memWkpLoc_zero_iff.2 (memLpLoc_iff.2 fun _ _ _ => by
+      rw [Measure.restrict_zero]; exact memLp_measure_zero)
+  | succ k =>
+    exact memWkpLoc_succ_iff.2 ⟨memLpLoc_iff.2 fun _ _ _ => by
+      rw [Measure.restrict_zero]; exact memLp_measure_zero,
+      0, hasWeakFDerivOn_zero_measure, memWkpLoc_zero_measure_max⟩
+
+private theorem eLpNormWkp_zero_measure_max {F : Type max u v} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [CompleteSpace F] {f : E → F} :
+    eLpNormWkp p U k f (0 : Measure E) = 0 := by
+  induction k generalizing F with
+  | zero => simp
+  | succ k ih =>
+    rw [eLpNormWkp_succ]
+    simp only [Measure.restrict_zero, eLpNorm_measure_zero, zero_add]
+    exact le_antisymm (iInf₂_le_of_le 0 hasWeakFDerivOn_zero_measure ih.le) zero_le
+
+/-- The extended `W^{k,p}` norm vanishes with respect to the zero measure when the codomain is
+complete. -/
+@[simp]
+theorem eLpNormWkp_zero_measure [CompleteSpace F] :
+    eLpNormWkp p U k f (0 : Measure E) = 0 := by
+  cases k with
+  | zero => simp
+  | succ k =>
+    rw [eLpNormWkp_succ]
+    simp only [Measure.restrict_zero, eLpNorm_measure_zero, zero_add]
+    exact le_antisymm (iInf₂_le_of_le 0 hasWeakFDerivOn_zero_measure
+      (eLpNormWkp_zero_measure_max.{u, v} (F := E →L[ℝ] F)).le) zero_le
+
 end SmulMeasure
 
 section HaarMemWkpLoc

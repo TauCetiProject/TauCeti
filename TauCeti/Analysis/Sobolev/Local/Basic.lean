@@ -136,6 +136,18 @@ theorem memWkpLoc_succ_iff_of_isOpen : MemWkpLoc p Ω (k + 1) f μ ↔ MemLpLoc 
     ∃ D : E → E →L[ℝ] F, HasWeakFDerivOn μ Ω f D ∧ MemWkpLoc p Ω k D μ := by
   simp only [memWkpLoc_succ_iff, Opens.interior_coe]
 
+/-- At order one, local Sobolev membership requires the function and a weak derivative on
+`interior U` to be locally `Lᵖ` on `U`. -/
+theorem memWkpLoc_one_iff : MemWkpLoc p U 1 f μ ↔ MemLpLoc p U f μ ∧
+    ∃ D : E → E →L[ℝ] F, HasWeakFDerivOn μ (Opens.interior U) f D ∧ MemLpLoc p U D μ :=
+  memWkpLoc_succ_iff
+
+/-- On an open domain, order-one local Sobolev membership requires the function and a weak
+derivative on the domain to be locally `Lᵖ`. -/
+theorem memWkpLoc_one_iff_of_isOpen : MemWkpLoc p Ω 1 f μ ↔ MemLpLoc p Ω f μ ∧
+    ∃ D : E → E →L[ℝ] F, HasWeakFDerivOn μ Ω f D ∧ MemLpLoc p Ω D μ :=
+  memWkpLoc_succ_iff_of_isOpen
+
 /-- For a continuous function, the `MemLpLoc` condition on the function itself is automatic, so
 membership in `W^{1,p}_loc(U; F)` is equivalent to having a weak derivative on `interior U` in
 `MemLpLoc p U`. -/
