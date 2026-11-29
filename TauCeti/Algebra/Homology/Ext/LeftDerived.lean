@@ -205,13 +205,24 @@ lemma extObjIsoLinearExtFunctor_hom_naturality_left {X X' : C} (f : X' ⟶ X) (n
     ProjectiveResolution.lift_commutes_zero f (projectiveResolution X') (projectiveResolution X)
   refine NatTrans.ext (funext fun Y ↦ ?_)
   simp only [NatTrans.comp_app, extObjIsoLinearExtFunctor_hom_app]
-  rw [(projectiveResolution X).isoExt_hom_naturality_left_assoc
-    (projectiveResolution X') f φ hcomm n Y, Category.assoc]
-  congr 1; ext x
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply,
-    ProjectiveResolution.homologyLinearYonedaIso_hom_apply]
-  exact (projectiveResolution X).homologyLinearYonedaEquiv_naturality (projectiveResolution X')
-    ⟨φ, congr($(ProjectiveResolution.lift_commutes f _ _).f 0)⟩ n x
+  have h1 := ProjectiveResolution.isoExt_hom_naturality_assoc (R := k) f
+    (projectiveResolution X') (projectiveResolution X) φ hcomm n Y
+    ((projectiveResolution X').homologyLinearYonedaIso k (Y := Y) n).hom
+  have h2 : HomologicalComplex.homologyMap
+        (K := (projectiveResolution X).complex.linearYonedaObj k Y)
+        (L := (projectiveResolution X').complex.linearYonedaObj k Y)
+        ((TauCeti.ChainComplex.linearYonedaFunctor k Y).map φ.op) n ≫
+      ((projectiveResolution X').homologyLinearYonedaIso k (Y := Y) n).hom =
+      ((projectiveResolution X).homologyLinearYonedaIso k (Y := Y) n).hom ≫
+        ((Abelian.linearExtFunctor k C n).map f.op).app Y := by
+    ext x
+    simp only [ModuleCat.hom_comp, LinearMap.comp_apply,
+      ProjectiveResolution.homologyLinearYonedaIso_hom_apply]
+    exact (projectiveResolution X).homologyLinearYonedaEquiv_naturality (projectiveResolution X')
+      ⟨φ, congr($(ProjectiveResolution.lift_commutes f _ _).f 0)⟩ n x
+  exact (Category.assoc _ _ _).symm.trans (h1.trans ((Category.assoc _ _ _).trans
+    ((congrArg (((projectiveResolution X).isoExt (R := k) n Y).hom ≫ ·) h2).trans
+      (Category.assoc _ _ _).symm)))
 
 /-- Mathlib's left-derived `_root_.Ext k C n` is naturally isomorphic as a bifunctor to the
 derived-category functor `Abelian.linearExtFunctor k C n`. -/

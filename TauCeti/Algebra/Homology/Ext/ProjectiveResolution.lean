@@ -18,10 +18,11 @@ import TauCeti.LinearAlgebra.Submodule.Quotient
 # Computing `Ext` from projective resolutions
 
 Mathlib's `CategoryTheory.ProjectiveResolution.isoExt` computes `Extⁿ(X, Y)` from any projective
-resolution `P` of `X`. When two resolutions of `X` are related by a chain map lying over
-the identity of `X`, `isoExt_hom_comp_homologyMap` identifies the resulting computations; more
-generally, `isoExt_hom_naturality_left` and `isoExt_hom_naturality_right` establish naturality of
-`isoExt` in both variables.
+resolution `P` of `X`. For a morphism lifted to a chain map between two projective resolutions,
+`isoExt_hom_naturality` identifies the induced map on `Ext` with the cohomology map; in
+particular, when two resolutions of `X` are related by a chain map lying over the identity of `X`,
+`isoExt_hom_comp_homologyMap` identifies the resulting computations, and
+`isoExt_hom_naturality_right` establishes naturality in the second variable.
 
 Mathlib computes `Extⁿ(X, Y)` from a projective resolution `R` of `X` as the `n`-th cohomology of
 the complex `Hom(R, Y)`: `CategoryTheory.ProjectiveResolution.extMk` builds a class from a cocycle,
@@ -56,8 +57,8 @@ dimension of `X` by `n`.
 
 ## Main results
 
-* `CategoryTheory.ProjectiveResolution.isoExt_hom_comp_homologyMap`,
-  `CategoryTheory.ProjectiveResolution.isoExt_hom_naturality_left`, and
+* `CategoryTheory.ProjectiveResolution.isoExt_hom_naturality`,
+  `CategoryTheory.ProjectiveResolution.isoExt_hom_comp_homologyMap`, and
   `CategoryTheory.ProjectiveResolution.isoExt_hom_naturality_right`: compatibility and naturality
   of `isoExt`.
 * `CategoryTheory.ProjectiveResolution.extMk_eq_zero_iff_eq_zero`: a degree-zero cocycle of a
@@ -88,47 +89,35 @@ open Opposite
 variable {R : Type*} [Ring R] {D : Type*} [Category* D] [Abelian D] [Linear R D]
   [EnoughProjectives D]
 
-/-- Unfold Mathlib's `ProjectiveResolution.isoExt` as the unopposed inverse of
-`isoLeftDerivedObj` followed by `(HomologicalComplex.homologyUnop _ n).inv`. -/
-private lemma isoExt_hom_eq {X : D} (P : ProjectiveResolution X) (n : ℕ) (Y : D) :
-    (P.isoExt (R := R) n Y).hom =
-      (P.isoLeftDerivedObj ((linearYoneda R D).obj Y).rightOp n).inv.unop ≫
-        (HomologicalComplex.homologyUnop _ n).inv :=
+/-- The comparison with the cohomology of the Hom complex unopposes the inverse comparison
+for the left-derived functor, then identifies the two homology objects by `homologyUnop`. -/
+theorem isoExt_hom_eq {X : D} (P : ProjectiveResolution X) (n : ℕ) (Z : D) :
+    (P.isoExt n Z).hom =
+      (P.isoLeftDerivedObj ((linearYoneda R D).obj Z).rightOp n).inv.unop ≫
+        (HomologicalComplex.homologyUnop _ n).inv := by
   rfl
 
-/-- Lift a naturality square for `isoLeftDerivedObj` (unopposed) along `homologyUnop` to a
-square for `ProjectiveResolution.isoExt`. -/
-private lemma isoExt_hom_square {X₁ X₂ Y₁ Y₂ : D}
-    (P₁ : ProjectiveResolution X₁) (P₂ : ProjectiveResolution X₂) (n : ℕ)
-    (α : ((_root_.Ext R D n).obj (op X₁)).obj Y₁ ⟶ ((_root_.Ext R D n).obj (op X₂)).obj Y₂)
-    (ψ : (((linearYoneda R D).obj Y₂).rightOp.mapHomologicalComplex _).obj P₂.complex ⟶
-      (((linearYoneda R D).obj Y₁).rightOp.mapHomologicalComplex _).obj P₁.complex)
-    {ψ' : (HomologicalComplex.unopFunctor _ _).obj (Opposite.op
-        ((((linearYoneda R D).obj Y₁).rightOp.mapHomologicalComplex _).obj P₁.complex)) ⟶
-      (HomologicalComplex.unopFunctor _ _).obj (Opposite.op
-        ((((linearYoneda R D).obj Y₂).rightOp.mapHomologicalComplex _).obj P₂.complex))}
-    (hψ : ψ' = (HomologicalComplex.unopFunctor _ _).map ψ.op)
-    (hL : α ≫ (P₂.isoLeftDerivedObj ((linearYoneda R D).obj Y₂).rightOp n).inv.unop =
-      (P₁.isoLeftDerivedObj ((linearYoneda R D).obj Y₁).rightOp n).inv.unop ≫
-        (HomologicalComplex.homologyMap ψ n).unop) :
-    α ≫ (P₂.isoExt n Y₂).hom =
-      (P₁.isoExt n Y₁).hom ≫ HomologicalComplex.homologyMap ψ' n := by
-  subst hψ
-  have hn := TauCeti.HomologicalComplex.homologyUnop_inv_naturality ψ n
-  have step1 : α ≫ (P₂.isoExt n Y₂).hom =
-      (P₁.isoLeftDerivedObj ((linearYoneda R D).obj Y₁).rightOp n).inv.unop ≫
-        (HomologicalComplex.homologyMap ψ n).unop ≫
-        (HomologicalComplex.homologyUnop _ n).inv :=
-    (congrArg (α ≫ ·) (isoExt_hom_eq P₂ n Y₂)).trans
-      ((Category.assoc _ _ _).symm.trans ((reassoc_of% hL) _))
-  have step2 : (P₁.isoLeftDerivedObj ((linearYoneda R D).obj Y₁).rightOp n).inv.unop ≫
-        (HomologicalComplex.homologyMap ψ n).unop ≫
-        (HomologicalComplex.homologyUnop _ n).inv =
-      (P₁.isoExt n Y₁).hom ≫
-        HomologicalComplex.homologyMap ((HomologicalComplex.unopFunctor _ _).map ψ.op) n := by
-    rw [hn, isoExt_hom_eq P₁ n Y₁]
-    exact (Category.assoc _ _ _).symm
-  exact step1.trans step2
+/-- A chain map lifting `f : X ⟶ Y` between projective resolutions induces the map
+`Extⁿ(Y, Z) ⟶ Extⁿ(X, Z)` under the cohomological computations of `Ext`. -/
+@[reassoc]
+theorem isoExt_hom_naturality {X Y : D} (f : X ⟶ Y)
+    (P : ProjectiveResolution X) (Q : ProjectiveResolution Y)
+    (φ : P.complex ⟶ Q.complex) (comm : φ.f 0 ≫ Q.π.f 0 = P.π.f 0 ≫ f) (n : ℕ) (Z : D) :
+    ((_root_.Ext R D n).map f.op).app Z ≫ (P.isoExt n Z).hom =
+      (Q.isoExt n Z).hom ≫ HomologicalComplex.homologyMap
+        ((HomologicalComplex.unopFunctor _ _).map
+          ((((linearYoneda R D).obj Z).rightOp.mapHomologicalComplex _).map φ).op) n := by
+  let F := ((linearYoneda R D).obj Z).rightOp
+  let ψ := (F.mapHomologicalComplex _).map φ
+  have h := isoLeftDerivedObj_inv_naturality f P Q φ comm F n
+  have hExt : ((_root_.Ext R D n).map f.op).app Z ≫ (P.isoLeftDerivedObj F n).inv.unop =
+      (Q.isoLeftDerivedObj F n).inv.unop ≫ (HomologicalComplex.homologyMap ψ n).unop :=
+    congrArg Quiver.Hom.unop h
+  rw [isoExt_hom_eq (R := R) P n Z, isoExt_hom_eq (R := R) Q n Z]
+  exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) hExt).trans
+    ((Category.assoc _ _ _).trans
+      ((congrArg (_ ≫ ·) (TauCeti.HomologicalComplex.homologyUnop_inv_naturality ψ n)).trans
+        (Category.assoc _ _ _).symm)))
 
 /-- **`Ext` computed from two resolutions related by a chain map.** If `φ : P ⟶ Q` is a chain map
 between projective resolutions of `X` lying over the identity of `X`, then computing `Extⁿ(X, Y)`
@@ -139,14 +128,11 @@ theorem isoExt_hom_comp_homologyMap {X : D} (P Q : ProjectiveResolution X)
       ((HomologicalComplex.unopFunctor _ _).map
         ((((linearYoneda R D).obj Y).rightOp.mapHomologicalComplex _).map φ).op) n =
       (P.isoExt n Y).hom := by
-  have h := isoLeftDerivedObj_hom_naturality (𝟙 X) P Q φ
-    (comm.trans (Category.comp_id _).symm) ((linearYoneda R D).obj Y).rightOp n
-  rw [CategoryTheory.Functor.map_id, Category.id_comp] at h
-  have hP := congrArg Quiver.Hom.unop ((Iso.comp_inv_eq _).2 ((Iso.eq_inv_comp _).2 h.symm))
-  rw [unop_comp] at hP
-  exact ((isoExt_hom_square Q P n (𝟙 _)
-    ((((linearYoneda R D).obj Y).rightOp.mapHomologicalComplex _).map φ) rfl
-    ((Category.id_comp _).trans hP.symm)).symm).trans (Category.id_comp _)
+  have h := isoExt_hom_naturality (R := R) (𝟙 X) P Q φ
+    (comm.trans (Category.comp_id _).symm) n Y
+  rw [CategoryTheory.op_id, CategoryTheory.Functor.map_id, CategoryTheory.NatTrans.id_app,
+    Category.id_comp] at h
+  exact h.symm
 
 end Comparison
 
@@ -347,27 +333,6 @@ open Opposite
 variable {X Y : C} (P : ProjectiveResolution X) {k : Type t} [Ring k] [Linear k C]
   [EnoughProjectives C]
 
-/-- `ProjectiveResolution.isoExt` is natural with respect to chain maps lifting morphisms in the
-first variable. -/
-@[reassoc]
-lemma isoExt_hom_naturality_left {X' : C} (P' : ProjectiveResolution X') (f : X' ⟶ X)
-    (φ : P'.complex ⟶ P.complex) (comm : φ.f 0 ≫ P.π.f 0 = P'.π.f 0 ≫ f) (n : ℕ) (Y : C) :
-    ((_root_.Ext k C n).map f.op).app Y ≫ (P'.isoExt n Y).hom =
-      (P.isoExt n Y).hom ≫ HomologicalComplex.homologyMap
-        (K := P.complex.linearYonedaObj k Y) (L := P'.complex.linearYonedaObj k Y)
-        ((TauCeti.ChainComplex.linearYonedaFunctor k Y).map φ.op) n := by
-  have hL : ((_root_.Ext k C n).map f.op).app Y ≫
-      (P'.isoLeftDerivedObj ((linearYoneda k C).obj Y).rightOp n).inv.unop =
-      (P.isoLeftDerivedObj ((linearYoneda k C).obj Y).rightOp n).inv.unop ≫
-        (HomologicalComplex.homologyMap
-          ((((linearYoneda k C).obj Y).rightOp.mapHomologicalComplex _).map φ) n).unop := by
-    have h := congrArg Quiver.Hom.unop (ProjectiveResolution.isoLeftDerivedObj_inv_naturality
-      f P' P φ comm ((linearYoneda k C).obj Y).rightOp n)
-    simp only [unop_comp] at h
-    exact h
-  exact isoExt_hom_square P P' n (((_root_.Ext k C n).map f.op).app Y)
-    ((((linearYoneda k C).obj Y).rightOp.mapHomologicalComplex _).map φ) rfl hL
-
 /-- `ProjectiveResolution.isoExt` is natural with respect to morphisms in the second variable. -/
 @[reassoc]
 lemma isoExt_hom_naturality_right {Y' : C} (g : Y ⟶ Y') (n : ℕ) :
@@ -394,8 +359,12 @@ lemma isoExt_hom_naturality_right {Y' : C} (g : Y ⟶ Y') (n : ℕ) :
     simp only [Category.assoc, hcancel, Category.comp_id,
       HomologicalComplex.homologyFunctor_map] at h'
     exact h'
-  exact isoExt_hom_square P P n (((_root_.Ext k C n).obj (op X)).map g)
-    ((NatTrans.mapHomologicalComplex α _).app P.complex) hmap hL
+  rw [hmap, isoExt_hom_eq (R := k) P n Y', isoExt_hom_eq (R := k) P n Y]
+  exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) hL).trans
+    ((Category.assoc _ _ _).trans
+      ((congrArg (_ ≫ ·) (TauCeti.HomologicalComplex.homologyUnop_inv_naturality
+        ((NatTrans.mapHomologicalComplex α _).app P.complex) n)).trans
+        (Category.assoc _ _ _).symm)))
 
 end IsoExtNaturality
 

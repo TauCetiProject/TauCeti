@@ -407,7 +407,7 @@ private theorem etaMultiplier_eq_e24_three_mul (γ : SL(2, ℤ)) (hd : 0 < γ 1 
 private theorem etaMultiplier_eq_e24_neg_three_mul (γ : SL(2, ℤ)) (hc : 0 < γ 1 0)
     (hd : γ 1 1 < 0) : etaMultiplier γ = e24 (-3) * etaMultiplier (-(γ * S)) := by
   have h6 : e24 (-3) * e24 (-3) = -I := by rw [← e24_add, ← e24_neg_six]; rfl
-  rw [etaMultiplier_neg_of_c_neg (γ * S) (by rwa [mul_S_apply_apply_zero]),
+  rw [etaMultiplier_neg (γ * S), ite_eq_right (by rw [mul_S_apply_apply_zero]; omega),
     etaMultiplier_mul_S_of_c_pos_of_d_neg γ hc hd, ← e24_neg_three]
   linear_combination (-(I * etaMultiplier γ)) * h6 + etaMultiplier γ * I_sq
 
@@ -514,8 +514,8 @@ private theorem etaMultiplier_eq_kroneckerEven (γ : SL(2, ℤ)) (heven : Even (
     have hpos : 0 < (-γ) 1 0 := by
       simpa only [Matrix.SpecialLinearGroup.coe_neg, Matrix.neg_apply, Left.neg_pos_iff]
         using hneg
-    have h := etaMultiplier_neg_of_c_pos (-γ) hpos
-    rw [neg_neg] at h
+    have h := etaMultiplier_neg (-γ)
+    rw [ite_eq_left (Or.inl hpos), neg_neg] at h
     rw [h, etaMultiplier_eq_kroneckerEven_of_pos (-γ) hpos (by
       simpa only [Matrix.SpecialLinearGroup.coe_neg, Matrix.neg_apply, even_neg] using heven)]
     simp only [Matrix.SpecialLinearGroup.coe_neg, Matrix.neg_apply]
@@ -524,13 +524,13 @@ private theorem etaMultiplier_eq_kroneckerEven (γ : SL(2, ℤ)) (heven : Even (
     have hdet := γ.fin_two_mul_sub_mul_eq_one
     rw [hzero, mul_zero, sub_zero] at hdet
     rcases Int.eq_one_or_neg_one_of_mul_eq_one' hdet with ⟨-, hd⟩ | ⟨-, hd⟩
-    · rw [etaMultiplier_of_c_eq_zero_of_d_pos γ hzero (by omega), hzero, hd,
+    · rw [etaMultiplier_of_c_eq_zero γ hzero, ite_eq_left (by omega), hzero, hd,
         kroneckerSym_one_right, Int.cast_one, one_mul, e24]
       congr 1
       simp only [evenExp]
       push_cast
       ring
-    · rw [etaMultiplier_of_c_eq_zero_of_d_neg γ hzero (by omega), hzero, hd,
+    · rw [etaMultiplier_of_c_eq_zero γ hzero, ite_eq_right (by omega), hzero, hd,
         kroneckerSym_neg_one_right, ite_eq_right (lt_irrefl 0), Int.cast_one, one_mul,
         ← e24_neg_six]
       simp only [e24, ← Complex.exp_add]

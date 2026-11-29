@@ -341,6 +341,33 @@ theorem pow_smul_mem_primaryComponent_span_singleton_iff {N : Type*} [AddCommMon
   | zero => rw [pow_zero, one_smul]
   | succ k ih => rw [pow_succ', mul_smul, smul_mem_primaryComponent_span_singleton_iff, ih]
 
+/-- The submodule of elements killed by a power of an ideal vanishes exactly when the
+submodule of elements killed by the ideal itself vanishes. -/
+theorem primaryComponent_eq_bot_iff_torsionBySet_eq_bot {N : Type*} [AddCommMonoid N]
+    [Module R N] (I : Ideal R) :
+    I.primaryComponent N = ⊥ ↔ torsionBySet R N (I : Set R) = ⊥ := by
+  constructor
+  · intro h
+    refine eq_bot_iff.mpr fun x hx ↦ ?_
+    have hx' : x ∈ I.primaryComponent N := (primaryComponent_mem N I x).2 ⟨1, by simpa using hx⟩
+    rwa [h] at hx'
+  · intro h
+    have zero_of_pow (n : ℕ) (x : N)
+        (hx : ∀ a ∈ I ^ n, a • x = 0) : x = 0 := by
+      induction n generalizing x with
+      | zero => simpa using hx 1 (by simp)
+      | succ n ih =>
+        have hx' : x ∈ torsionBySet R N (I : Set R) := (mem_torsionBySet_iff _ _).2 fun a ↦ by
+          apply ih
+          intro b hb
+          exact (mul_smul b a.val x).symm.trans (hx _ (by
+            rw [pow_succ]
+            exact Ideal.mul_mem_mul hb a.property))
+        exact (Submodule.mem_bot R).1 (h ▸ hx')
+    refine eq_bot_iff.mpr fun x hx ↦ (Submodule.mem_bot R).2 ?_
+    obtain ⟨n, hn⟩ := (primaryComponent_mem N I x).1 hx
+    exact zero_of_pow n x fun a ha ↦ (mem_torsionBySet_iff _ _).1 hn ⟨a, ha⟩
+
 /-- The `𝔞`-primary component vanishes when, for every nonzero `x` and every `n`, some `a ∈ 𝔞` has
 `aⁿ • x ≠ 0`: then no power `𝔞ⁿ` kills a nonzero element. -/
 theorem primaryComponent_eq_bot_of_forall_exists_pow_smul_ne_zero {N : Type*} [AddCommMonoid N]
