@@ -58,7 +58,7 @@ local instance : IsSepClosed (ResidueField R) :=
 
 /-- The point of the small étale site corresponding to the closed point of a strictly
 henselian local spectrum. -/
-noncomputable def localClosedPointEtalePoint : (smallEtaleTopology (Spec R)).Point :=
+@[expose] noncomputable def localClosedPointEtalePoint : (smallEtaleTopology (Spec R)).Point :=
   pointSmallEtale (localClosedPoint R)
 
 variable (A : Type*) [Category* A] [HasColimitsOfSize.{u, u} A]
@@ -73,6 +73,12 @@ geometric point `p` through which it factors. -/
 noncomputable def localClosedPointCompFiber [Etale j] :
     (pointSmallEtale p).fiber.obj (Etale.mk j) :=
   Over.homMk (localClosedPoint R) hp
+
+/-- The fibre element of the étale neighbourhood `j` is the residue-field point. -/
+@[simp]
+theorem localClosedPointCompFiber_left [Etale j] :
+    (localClosedPointCompFiber R j hp).left = localClosedPoint R :=
+  (rfl)
 
 /-- An étale `u : V ⟶ Y` with a point `t` over `localClosedPoint R ≫ j` has a unique lift
 of `j` through `t`: base change `u` along `j` and lift over the henselian base. -/
@@ -134,6 +140,12 @@ end EtaleNeighbourhood
 noncomputable def localClosedPointFiber :
     (localClosedPointEtalePoint R).fiber.obj (Etale.mk (𝟙 (Spec R))) :=
   localClosedPointCompFiber R (𝟙 _) (Category.comp_id _)
+
+/-- The identity-neighbourhood fibre element is the `j = 𝟙` case of the étale-neighbourhood
+one. -/
+theorem localClosedPointFiber_eq :
+    localClosedPointFiber R = localClosedPointCompFiber R (𝟙 _) (Category.comp_id _) :=
+  (rfl)
 
 /-- Over a strictly henselian local ring, the geometric closed-point stalk of a small étale
 presheaf is its value on the entire spectrum. The comparison sends a section to its germ. -/
