@@ -356,25 +356,21 @@ theorem addHaarScalarFactor_map_continuousLinearEquiv_symm [LocallyCompactSpace 
   have h2 : ν.map B.symm = (addHaarScalarFactor (ν.map B.symm) μ : ℝ≥0∞) • μ := by
     simpa using map_continuousLinearEquiv_add_eq_smul ν μ B.symm 0
   have hmap : μ =
-      ((addHaarScalarFactor (μ.map B) ν * addHaarScalarFactor (ν.map B.symm) μ : _) :
-        ℝ≥0∞) • μ := by
+      (addHaarScalarFactor (μ.map B) ν * addHaarScalarFactor (ν.map B.symm) μ) • μ := by
     have hcomp : (B.symm ∘ B : E → E) = id := funext B.symm_apply_apply
     have h1' := congrArg (Measure.map B.symm) h1
     rw [map_map B.symm.continuous.measurable B.continuous.measurable, hcomp, map_id,
       Measure.map_smul, h2, smul_smul, ← ENNReal.coe_mul] at h1'
-    · exact h1'
+    · ext s
+      simpa [nnreal_smul_coe_apply] using congrArg (· s) h1'
     · exact B.symm.continuous.measurable.aemeasurable
-  obtain ⟨⟨f, hf_cont⟩, hf_comp, hf_nonneg, hf_zero⟩ := exists_continuous_nonneg_pos (0 : E)
-  have hint_pos : ∫ x, f x ∂μ ≠ 0 :=
-    (hf_cont.integral_pos_of_hasCompactSupport_nonneg_ne_zero hf_comp hf_nonneg hf_zero).ne'
-  have hint := congrArg (∫ x, f x ∂·) hmap
-  simp only [integral_smul_measure, ENNReal.coe_toReal, smul_eq_mul, NNReal.coe_mul] at hint
-  have hmul : (addHaarScalarFactor (μ.map B) ν : ℝ) *
-      (addHaarScalarFactor (ν.map B.symm) μ : ℝ) = 1 :=
-    mul_left_cancel₀ hint_pos (by nlinarith)
-  exact NNReal.coe_injective (by
-    rw [NNReal.coe_inv]
-    exact eq_inv_of_mul_eq_one_right hmul)
+  have hfac : addHaarScalarFactor μ μ =
+      addHaarScalarFactor
+        ((addHaarScalarFactor (μ.map B) ν * addHaarScalarFactor (ν.map B.symm) μ) • μ) μ := by
+    congr 1
+  rw [addHaarScalarFactor_self, addHaarScalarFactor_smul, addHaarScalarFactor_self,
+    smul_eq_mul, mul_one] at hfac
+  exact eq_inv_of_mul_eq_one_right hfac.symm
 
 /-- On the same finite-dimensional real normed space, the Haar pushforward factor along a linear
 automorphism `B` with respect to `μ` is `|det B|⁻¹`. -/
@@ -384,15 +380,19 @@ theorem addHaarScalarFactor_map_continuousLinearEquiv [FiniteDimensional ℝ E]
   have hB : (μ.map B).IsAddHaarMeasure := B.isAddHaarMeasure_map μ
   have hdet : LinearMap.det (B : E →ₗ[ℝ] E) ≠ 0 :=
     (LinearEquiv.isUnit_det' B.toLinearEquiv).ne_zero
-  have h1 : μ.map B = (addHaarScalarFactor (μ.map B) μ : ℝ≥0∞) • μ := by
-    simpa using map_continuousLinearEquiv_add_eq_smul μ μ B 0
-  have h2 : μ.map B = ENNReal.ofReal |(LinearMap.det (B : E →ₗ[ℝ] E))⁻¹| • μ := by
-    simpa using map_linearMap_addHaar_eq_smul_addHaar μ hdet
-  have h := congrArg (· (Metric.ball (0 : E) 1)) (h1.symm.trans h2)
-  simp only [smul_apply, smul_eq_mul] at h
-  have hfac := (ENNReal.mul_left_inj (Metric.measure_ball_pos μ 0 one_pos).ne'
-    measure_ball_lt_top.ne).1 h
-  simpa [ENNReal.toReal_ofReal (abs_nonneg _), abs_inv] using congrArg ENNReal.toReal hfac
+  let c : NNReal := ⟨|(LinearMap.det (B : E →ₗ[ℝ] E))⁻¹|, abs_nonneg _⟩
+  have hmap : μ.map B = (c : ℝ≥0∞) • μ := by
+    rw [show (c : ℝ≥0∞) = ENNReal.ofReal |(LinearMap.det (B : E →ₗ[ℝ] E))⁻¹| from
+      (ENNReal.ofReal_eq_coe_nnreal (abs_nonneg _)).symm]
+    exact map_linearMap_addHaar_eq_smul_addHaar μ hdet
+  have h2 : μ.map B = c • μ := by
+    ext s
+    simp only [hmap, smul_apply, nnreal_smul_coe_apply, smul_eq_mul]
+  have hfac : addHaarScalarFactor (μ.map B) μ = addHaarScalarFactor (c • μ) μ := by
+    congr 1
+  rw [addHaarScalarFactor_smul, addHaarScalarFactor_self, smul_eq_mul, mul_one] at hfac
+  rw [hfac]
+  exact abs_inv _
 
 end AffinePushforward
 

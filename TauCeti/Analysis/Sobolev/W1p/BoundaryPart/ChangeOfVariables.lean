@@ -32,8 +32,10 @@ With an inverse change of variables this is an equivalence. For an invertible af
 variables `x ↦ B x + b` between finite-dimensional inner product spaces, it gives the invariance
 of `W^{1,p}_Γ` under rigid motions, dilations, and general affine automorphisms of `(Ω, Γ)` for
 every exponent `1 ≤ p ≤ ∞` (`TauCeti.Wkp.compAffineEquiv_mem_w1pVanishingOnSubmodule_iff`). For
-non-affine smooth proper measure-preserving changes of variables, the transport also holds for
-every exponent `1 ≤ p ≤ ∞` (`TauCeti.W1p.compMeasurePreservingL_mem_w1pVanishingOnSubmodule`), and
+non-affine smooth proper measure-preserving changes of variables `Φ` satisfying `U = Φ⁻¹(V)` with
+uniformly bounded derivative `‖fderiv ℝ Φ x‖ ≤ M` on `U` (and `LocallyLipschitzOn U Φ`), the
+transport also holds for every exponent `1 ≤ p ≤ ∞`
+(`TauCeti.W1p.compMeasurePreservingL_mem_w1pVanishingOnSubmodule`), and
 for rigid motions `TauCeti.W1p.compAffineIsometryEquivL_mem_w1pVanishingOnSubmodule_iff` gives the
 equivalence for `W1p.compAffineIsometryEquivL`.
 
@@ -71,7 +73,8 @@ Under the dilation by `r ≠ 0`, the dilate `u (r • ·)` of `u ∈ W^{1,p}_{r 
 * `TauCeti.W1p.compL_mem_w1pVanishingOnSubmodule_iff`: the equivalence for a change of variables
   with a smooth proper inverse.
 * `TauCeti.W1p.compMeasurePreservingL_mem_w1pVanishingOnSubmodule`: smooth proper measure-preserving
-  changes of variables, for every exponent `1 ≤ p ≤ ∞`.
+  changes of variables with `U = Φ⁻¹(V)` and uniformly bounded derivative on `U`, for every
+  exponent `1 ≤ p ≤ ∞`.
 * `TauCeti.W1p.compAffineIsometryEquivL_mem_w1pVanishingOnSubmodule_iff`: rigid motions for every
   exponent `1 ≤ p ≤ ∞`.
 * `TauCeti.W1p.compMeasurePreservingL_mem_w1pVanishingOnSubmodule_of_locallyLipschitz`: for
@@ -299,8 +302,9 @@ variable {E' : Type*} [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [Finite
   {Φ : E → E'} {M : ℝ}
 
 /-- **Measure-preserving changes of variables preserve vanishing on a boundary part**, for every
-exponent: if `Φ` is smooth, proper and measure-preserving and `U = Φ⁻¹(V)`, precomposition with
-`Φ` maps `W^{1,p}_Γ(V)` into `W^{1,p}_{Φ⁻¹(Γ)}(U)`. -/
+exponent: if `Φ` is smooth, proper and measure-preserving, satisfies `U = Φ⁻¹(V)` and
+`LocallyLipschitzOn U Φ`, and has uniformly bounded derivative `‖fderiv ℝ Φ x‖ ≤ M` on `U`,
+then precomposition with `Φ` maps `W^{1,p}_Γ(V)` into `W^{1,p}_{Φ⁻¹(Γ)}(U)`. -/
 theorem W1p.compMeasurePreservingL_mem_w1pVanishingOnSubmodule (hΦc : ContDiff ℝ ∞ Φ)
     (hΦp : IsProperMap Φ) (hΦ : MeasurePreserving Φ mu nu) (hUV : (U : Set E) = Φ ⁻¹' V)
     (hΦl : LocallyLipschitzOn U Φ) (hM : ∀ x ∈ (U : Set E), ‖fderiv ℝ Φ x‖ ≤ M) {Γ : Set E'}

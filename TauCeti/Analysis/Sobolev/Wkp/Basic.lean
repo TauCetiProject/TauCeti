@@ -1015,9 +1015,9 @@ theorem norm_le_mul_pow_of_ae_le {E' : Type*} [MeasurableSpace E'] [NormedAddCom
         (pow_le_pow_left₀ (norm_nonneg _) hgrad' 2)
 
 /-- **Inductive `W^{k,p}` norm equality along a measure-preserving map.** If `T k` commutes with
-`lowerOrder` and preserves the pointwise norms of the value at orders zero and one and of the
-highest weak derivative almost everywhere along a measure-preserving map `Φ`, then `‖T k u‖ = ‖u‖`
-for every order `k`. -/
+`lowerOrder` and preserves the pointwise norms of the value at order zero and of the highest weak
+derivative almost everywhere along a measure-preserving map `Φ`, then `‖T k u‖ = ‖u‖` for every
+order `k`. -/
 theorem norm_map_eq_of_measurePreserving_of_ae_norm_eq {E' : Type*} [MeasurableSpace E']
     [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [FiniteDimensional ℝ E'] [BorelSpace E']
     {ν : Measure E'} [ν.IsAddHaarMeasure] {W : Opens E'}
@@ -1026,8 +1026,6 @@ theorem norm_map_eq_of_measurePreserving_of_ae_norm_eq {E' : Type*} [MeasurableS
     (hlow : ∀ k (u : Wkp ν W p (k + 1)), lowerOrder k (T (k + 1) u) = T k (lowerOrder k u))
     (hval₀ : ∀ u : Wkp ν W p 0,
       ∀ᵐ x ∂mu.restrict Omega, ‖value 0 (T 0 u) x‖ = ‖value 0 u (Φ x)‖)
-    (hval₁ : ∀ u : Wkp ν W p 1,
-      ∀ᵐ x ∂mu.restrict Omega, ‖value 1 (T 1 u) x‖ = ‖value 1 u (Φ x)‖)
     (hgrad : ∀ k (u : Wkp ν W p (k + 1)),
       ∀ᵐ x ∂mu.restrict Omega,
         ‖iteratedGradient k (T (k + 1) u) x‖ = ‖iteratedGradient k u (Φ x)‖) :
@@ -1042,8 +1040,8 @@ theorem norm_map_eq_of_measurePreserving_of_ae_norm_eq {E' : Type*} [MeasurableS
       have hpt := W1p.ae_norm_coe_eq_of_ae_eq hΦ.quasiMeasurePreserving
         (v := firstOrder 0 (T 1 u)) (u := firstOrder 0 u)
         (by
-          filter_upwards [hval₁ u] with x hx
-          rwa [value_firstOrder, value_firstOrder])
+          filter_upwards [hval₀ (lowerOrder 0 u)] with x hx
+          rwa [value_firstOrder, value_firstOrder, value_succ, value_succ, hlow 0 u])
         (by
           filter_upwards [hgrad 0 u] with x hx
           rwa [firstOrder_zero, firstOrder_zero, ← iteratedGradient_zero, ← iteratedGradient_zero])
@@ -1057,7 +1055,7 @@ theorem norm_map_eq_of_measurePreserving_of_ae_norm_eq {E' : Type*} [MeasurableS
   | k + 2, u => by
       have hlow' : ‖lowerOrder (k + 1) (T (k + 2) u)‖ = ‖lowerOrder (k + 1) u‖ := by
         rw [hlow]
-        exact norm_map_eq_of_measurePreserving_of_ae_norm_eq hΦ T hlow hval₀ hval₁ hgrad (k + 1)
+        exact norm_map_eq_of_measurePreserving_of_ae_norm_eq hΦ T hlow hval₀ hgrad (k + 1)
           (lowerOrder (k + 1) u)
       have hgrad' : ‖iteratedGradient (k + 1) (T (k + 2) u)‖ = ‖iteratedGradient (k + 1) u‖ := by
         refine (Lp.norm_eq_norm_of_ae_eq ?_).trans

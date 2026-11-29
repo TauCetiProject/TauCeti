@@ -53,9 +53,11 @@ needs a continuous extended norm.
   `MeasureTheory.Measure.eLpNorm_comp_continuousLinearEquiv_add`:
   `‖u ∘ e‖_p = |det e|⁻¹ ^ (1 / p).toReal * ‖u‖_p` and
   `‖u (e · + b)‖_p = |det e|⁻¹ ^ (1 / p).toReal * ‖u‖_p`.
-* `MeasureTheory.Measure.eLpNorm_comp_continuousLinearEquiv_restrict_preimage`,
-  `MeasureTheory.Measure.eLpNorm_comp_continuousLinearEquiv_add_restrict_preimage`: the same
-  identities for the `Lᵖ` seminorms on the preimage of `s` and on `s`.
+* Two-space and single-space restricted affine `Lᵖ` seminorm identities on preimages (in
+  `MeasureTheory.Measure`):
+  `eLpNorm_comp_continuousLinearEquiv_add_restrict_preimage_of_isAddHaarMeasure`,
+  `eLpNorm_comp_continuousLinearEquiv_restrict_preimage`, and
+  `eLpNorm_comp_continuousLinearEquiv_add_restrict_preimage`.
 * `MeasureTheory.Measure.eLpNorm_comp_smul_restrict_preimage`: the dilation case,
   `‖u (c • ·)‖_{Lᵖ((c • ·)⁻¹' s)} = |c| ^ (-n / p) * ‖u‖_{Lᵖ(s)}`.
 * `MeasureTheory.MemLp.comp_continuousLinearEquiv`: so composing with `e` preserves `Lᵖ`, and
@@ -63,10 +65,12 @@ needs a continuous extended norm.
   on `e ⁻¹' s`.
 * `MeasureTheory.Lp.compContinuousLinearEquivAddRestrict`,
   `MeasureTheory.Lp.coeFn_compContinuousLinearEquivAddRestrict`,
+  `MeasureTheory.Lp.compContinuousLinearEquivAddRestrict_refl_zero`,
+  `MeasureTheory.Lp.compContinuousLinearEquivAddRestrict_comp`,
   `MeasureTheory.Lp.norm_compContinuousLinearEquivAddRestrict_le`,
   `MeasureTheory.Lp.norm_compContinuousLinearEquivAddRestrict`: restricted additive Haar `Lᵖ`
-  precomposition along an invertible affine map `x ↦ B x + b`, its `MapsTo` norm bound, and its
-  exact norm identity on preimages.
+  precomposition along an invertible affine map `x ↦ B x + b`, its identity and functoriality
+  laws, its `MapsTo` norm bound, and its exact norm identity on preimages.
 * `MeasureTheory.Lp.norm_le_mul_addHaarScalarFactor_rpow_of_ae_le`,
   `MeasureTheory.Lp.norm_le_mul_abs_det_inv_rpow_of_ae_le`: affine `Lᵖ` norm comparison for
   `MapsTo` pairs `(s, t)`.
@@ -129,6 +133,35 @@ theorem eLpNorm_comp_inv_smul (u : E → G) {r : ℝ} (hr : r ≠ 0) (p : ℝ≥
       ENNReal.ofReal (|r| ^ ((finrank ℝ E : ℝ) / p.toReal)) * eLpNorm u p μ := by
   simpa [Set.smul_set_univ₀ hr] using eLpNorm_comp_inv_smul_restrict_smul μ u hr p Set.univ
 
+/-- **Two-space affine change of variables in the `Lᵖ` seminorm on a set:** composing with
+`x ↦ B x + b`, for a continuous linear equivalence `B : E' ≃L[ℝ] F`, multiplies the `Lᵖ` seminorm
+on `(fun x ↦ B x + b) ⁻¹' s` against `μ` by
+`(Measure.addHaarScalarFactor (μ.map B) ν : ℝ≥0∞) ^ (1 / p).toReal` relative to the `Lᵖ`
+seminorm on `s` against `ν`. The set `s` need not be measurable. The exponent `(1 / p).toReal` is
+`0` at `p = 0` and `p = ∞`, where the factor is thus `1`. -/
+theorem eLpNorm_comp_continuousLinearEquiv_add_restrict_preimage_of_isAddHaarMeasure
+    {E' F G' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [MeasurableSpace E']
+    [BorelSpace E'] [NormedAddCommGroup F] [NormedSpace ℝ F] [LocallyCompactSpace F]
+    [SecondCountableTopology F] [MeasurableSpace F] [BorelSpace F]
+    (μ : Measure E') [μ.IsAddHaarMeasure] (ν : Measure F) [ν.IsAddHaarMeasure]
+    [TopologicalSpace G'] [ContinuousENorm G']
+    (u : F → G') (B : E' ≃L[ℝ] F) (b : F) (p : ℝ≥0∞) {s : Set F} :
+    eLpNorm (fun x ↦ u (B x + b)) p (μ.restrict ((fun x ↦ B x + b) ⁻¹' s)) =
+      (addHaarScalarFactor (μ.map B) ν : ℝ≥0∞) ^ (1 / p).toReal *
+        eLpNorm u p (ν.restrict s) := by
+  have : LocallyCompactSpace E' := B.toHomeomorph.isOpenEmbedding.locallyCompactSpace
+  have : SecondCountableTopology E' := B.toHomeomorph.isInducing.secondCountableTopology
+  have : (μ.map B).IsAddHaarMeasure := B.isAddHaarMeasure_map μ
+  have hC₀ : (addHaarScalarFactor (μ.map B) ν : ℝ≥0∞) ≠ 0 :=
+    ENNReal.coe_ne_zero.2 (addHaarScalarFactor_pos_of_isAddHaarMeasure (μ.map B) ν).ne'
+  have he : MeasurableEmbedding (fun x ↦ B x + b) :=
+    (B.toHomeomorph.trans (Homeomorph.addRight b)).measurableEmbedding
+  have hcomp := (he.eLpNorm_map_measure (g := u) (p := p)
+    (μ := μ.restrict ((fun x ↦ B x + b) ⁻¹' s))).symm
+  rw [map_restrict_preimage_continuousLinearEquiv_add_eq_smul_restrict μ ν B b s,
+    eLpNorm_smul_measure_of_ne_zero hC₀, smul_eq_mul] at hcomp
+  simpa only [Function.comp_def] using hcomp
+
 /-- **Affine change of variables in the `Lᵖ` seminorm on a set:** composing with `x ↦ e x + b`,
 for a linear automorphism `e`, multiplies the `Lᵖ` seminorm on `(fun x ↦ e x + b) ⁻¹' s` by
 `|det e|⁻¹ ^ (1 / p).toReal` relative to the `Lᵖ` seminorm on `s`. The set `s` need not be
@@ -139,16 +172,8 @@ theorem eLpNorm_comp_continuousLinearEquiv_add_restrict_preimage
     eLpNorm (fun x ↦ u (e x + b)) p (μ.restrict ((fun x ↦ e x + b) ⁻¹' s)) =
       ENNReal.ofReal |(LinearMap.det (e : E →ₗ[ℝ] E))⁻¹| ^ (1 / p).toReal *
         eLpNorm u p (μ.restrict s) := by
-  have hdet : LinearMap.det (e : E →ₗ[ℝ] E) ≠ 0 := (LinearEquiv.isUnit_det' e.toLinearEquiv).ne_zero
-  have hmap : map e μ = ENNReal.ofReal |(LinearMap.det (e : E →ₗ[ℝ] E))⁻¹| • μ :=
-    map_linearMap_addHaar_eq_smul_addHaar μ hdet
-  have he : MeasurableEmbedding e := e.toHomeomorph.measurableEmbedding
-  have hfun : (fun x ↦ u (e x + b)) = (u ∘ (· + b)) ∘ e := rfl
-  have hpre : (fun x ↦ e x + b) ⁻¹' s = e ⁻¹' ((· + b) ⁻¹' s) := rfl
-  rw [hfun, hpre, ← he.eLpNorm_map_measure, ← he.restrict_map, hmap, restrict_smul,
-    eLpNorm_smul_measure_of_ne_zero (by simpa using hdet), smul_eq_mul,
-    (measurePreserving_add_right μ b).eLpNorm_comp_restrict_preimage
-      (Homeomorph.addRight b).measurableEmbedding u p s]
+  rw [eLpNorm_comp_continuousLinearEquiv_add_restrict_preimage_of_isAddHaarMeasure μ μ u e b p,
+    ← ENNReal.ofReal_coe_nnreal, addHaarScalarFactor_map_continuousLinearEquiv μ e, abs_inv]
 
 /-- **Affine change of variables in the `Lᵖ` seminorm:** composing with `x ↦ e x + b`, for a
 linear automorphism `e`, multiplies the `Lᵖ` seminorm against an additive Haar measure by
@@ -398,22 +423,11 @@ theorem norm_eq_mul_addHaarScalarFactor_rpow_of_ae_eq {E' F G 𝕜 : Type*}
     (hst : s = (fun x ↦ B x + b) ⁻¹' t) {g : Lp G p (ν.restrict t)} (c : 𝕜)
     (hpt : (f : E' → G) =ᵐ[μ.restrict s] fun x ↦ c • g (B x + b)) :
     ‖f‖ = ‖c‖ * (Measure.addHaarScalarFactor (μ.map B) ν : ℝ) ^ (1 / p).toReal * ‖g‖ := by
-  have : LocallyCompactSpace E' := B.toHomeomorph.isOpenEmbedding.locallyCompactSpace
-  have : SecondCountableTopology E' := B.toHomeomorph.isInducing.secondCountableTopology
-  have : (μ.map B).IsAddHaarMeasure := B.isAddHaarMeasure_map μ
-  have hC₀ : (Measure.addHaarScalarFactor (μ.map B) ν : ℝ≥0∞) ≠ 0 :=
-    ENNReal.coe_ne_zero.2 (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure (μ.map B) ν).ne'
-  have he : MeasurableEmbedding (fun x ↦ B x + b) :=
-    (B.toHomeomorph.trans (Homeomorph.addRight b)).measurableEmbedding
-  have hmap : (μ.restrict s).map (fun x ↦ B x + b) =
-      (Measure.addHaarScalarFactor (μ.map B) ν : ℝ≥0∞) • ν.restrict t :=
-    hst ▸ Measure.map_restrict_preimage_continuousLinearEquiv_add_eq_smul_restrict μ ν B b t
   have hg : eLpNorm (fun x ↦ g (B x + b)) p (μ.restrict s) =
       (Measure.addHaarScalarFactor (μ.map B) ν : ℝ≥0∞) ^ (1 / p).toReal *
-        eLpNorm g p (ν.restrict t) := by
-    have hcomp := (he.eLpNorm_map_measure (g := (g : F → G)) (p := p) (μ := μ.restrict s)).symm
-    rw [hmap, eLpNorm_smul_measure_of_ne_zero hC₀, smul_eq_mul] at hcomp
-    simpa only [Function.comp_def] using hcomp
+        eLpNorm g p (ν.restrict t) :=
+    hst ▸ Measure.eLpNorm_comp_continuousLinearEquiv_add_restrict_preimage_of_isAddHaarMeasure
+      μ ν g B b p
   have hsmul : (fun x ↦ c • g (B x + b)) = c • fun x ↦ g (B x + b) := rfl
   rw [Lp.norm_def, eLpNorm_congr_ae hpt, hsmul, eLpNorm_const_smul, hg,
     Lp.toReal_mul_rpow_eLpNorm, toReal_eNorm, ENNReal.coe_toReal]
@@ -522,6 +536,49 @@ theorem norm_compContinuousLinearEquivAddRestrict {𝕜 : Type*} [NormedField �
     norm_compOfMapLeSmul (𝕜 := 𝕜)
       (B.continuous.add (continuous_const (y := b))).measurable.aemeasurable hC₀
       ENNReal.coe_ne_top hmap f
+
+/-- Precomposing with the identity affine map `x ↦ x + 0` is the identity operator on
+`Lᵖ(ν.restrict t)`. -/
+@[simp]
+theorem compContinuousLinearEquivAddRestrict_refl_zero (𝕜 : Type*) [NormedField 𝕜]
+    [NormedSpace 𝕜 G] (ν : Measure F) [ν.IsAddHaarMeasure] {t : Set F}
+    (ht : Set.MapsTo (fun x : F ↦ ContinuousLinearEquiv.refl ℝ F x + 0) t t) :
+    compContinuousLinearEquivAddRestrict (G := G) (p := p) 𝕜 ν ν
+        (ContinuousLinearEquiv.refl ℝ F) 0 ht =
+      ContinuousLinearMap.id 𝕜 (Lp G p (ν.restrict t)) := by
+  ext1 f
+  refine Lp.ext ?_
+  filter_upwards [coeFn_compContinuousLinearEquivAddRestrict (𝕜 := 𝕜) f
+    (ContinuousLinearEquiv.refl ℝ F) 0 ht] with x hx
+  simp [hx]
+
+/-- **Contravariant functoriality.** Precomposing with `y ↦ B₂ y + b₂` and then with
+`x ↦ B₁ x + b₁` equals precomposing with `x ↦ (B₁.trans B₂) x + (B₂ b₁ + b₂)`. -/
+theorem compContinuousLinearEquivAddRestrict_comp {H : Type*} [NormedAddCommGroup H]
+    [NormedSpace ℝ H] [LocallyCompactSpace H] [SecondCountableTopology H]
+    [MeasurableSpace H] [BorelSpace H] (𝕜 : Type*) [NormedField 𝕜] [NormedSpace 𝕜 G]
+    (μ : Measure E') [μ.IsAddHaarMeasure] (ν : Measure F) [ν.IsAddHaarMeasure]
+    (ρ : Measure H) [ρ.IsAddHaarMeasure] {s : Set E'} {t : Set F} {u : Set H}
+    (B₁ : E' ≃L[ℝ] F) (b₁ : F) (hst : Set.MapsTo (fun x ↦ B₁ x + b₁) s t)
+    (B₂ : F ≃L[ℝ] H) (b₂ : H) (htu : Set.MapsTo (fun y ↦ B₂ y + b₂) t u) :
+    (compContinuousLinearEquivAddRestrict (G := G) (p := p) 𝕜 μ ν B₁ b₁ hst).comp
+        (compContinuousLinearEquivAddRestrict (G := G) (p := p) 𝕜 ν ρ B₂ b₂ htu) =
+      compContinuousLinearEquivAddRestrict (G := G) (p := p) 𝕜 μ ρ (B₁.trans B₂) (B₂ b₁ + b₂)
+        (fun x hx ↦ by
+          simpa [ContinuousLinearEquiv.trans_apply, map_add, add_assoc] using htu (hst hx)) := by
+  ext1 f
+  refine Lp.ext ?_
+  have hqmp := Measure.quasiMeasurePreserving_continuousLinearEquiv_add_restrict μ ν B₁ b₁ hst
+  filter_upwards
+    [coeFn_compContinuousLinearEquivAddRestrict (𝕜 := 𝕜)
+      (compContinuousLinearEquivAddRestrict 𝕜 ν ρ B₂ b₂ htu f) B₁ b₁ hst,
+    hqmp.ae (coeFn_compContinuousLinearEquivAddRestrict (𝕜 := 𝕜) f B₂ b₂ htu),
+    coeFn_compContinuousLinearEquivAddRestrict (𝕜 := 𝕜) f (B₁.trans B₂) (B₂ b₁ + b₂)
+      (fun x hx ↦ by
+        simpa [ContinuousLinearEquiv.trans_apply, map_add, add_assoc] using htu (hst hx))]
+    with x h1 h2 h3
+  rw [ContinuousLinearMap.comp_apply, h1, h2, h3]
+  simp [add_assoc]
 
 end Affine
 

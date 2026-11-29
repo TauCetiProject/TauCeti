@@ -55,7 +55,8 @@ product spaces carrying additive Haar measures `μ` and `ν`, let `b : E'`, and 
   isomorphism on `W^{k,p}` for `1 ≤ p ≤ ∞`.
 * `TauCeti.Wkp.value_compAffineL_eq`, `TauCeti.Wkp.iteratedGradient_compAffineL_eq`,
   `TauCeti.Wkp.value_compAffineL_ae`, `TauCeti.Wkp.value_compAffineEquiv_ae`,
-  `TauCeti.W1p.value_compAffineEquiv_ae`, `TauCeti.Wkp.value_compAffineEquiv_symm_ae_of_ae_eq`,
+  `TauCeti.W1p.value_compAffineEquiv_ae`, `TauCeti.W1p.gradient_compAffineEquiv_ae`,
+  `TauCeti.Wkp.value_compAffineEquiv_symm_ae_of_ae_eq`,
   `TauCeti.Wkp.iteratedGradient_compAffineL_ae`,
   `TauCeti.Wkp.iteratedGradient_one_compAffineEquiv_ae`,
   `TauCeti.Wkp.iteratedGradient_one_compAffineEquiv_zero_ae`: bundled and a.e. value and
@@ -382,14 +383,14 @@ theorem compAffineL_comp {E'' : Type*} [NormedAddCommGroup E''] [InnerProductSpa
     [FiniteDimensional ℝ E''] [MeasurableSpace E''] [BorelSpace E''] {ρ : Measure E''}
     [ρ.IsAddHaarMeasure] (μ : Measure E) [μ.IsAddHaarMeasure] {O : Opens E''}
     (B₁ : E ≃L[ℝ] E') (b₁ : E') (hUW : MapsTo (fun x ↦ B₁ x + b₁) U W)
-    (B₂ : E' ≃L[ℝ] E'') (b₂ : E'') (hWO : MapsTo (fun y ↦ B₂ y + b₂) W O)
-    (hUO : MapsTo (fun x ↦ (B₁.trans B₂) x + (B₂ b₁ + b₂)) U O) (k : ℕ) :
+    (B₂ : E' ≃L[ℝ] E'') (b₂ : E'') (hWO : MapsTo (fun y ↦ B₂ y + b₂) W O) (k : ℕ) :
     (compAffineL (ν := ν) (p := p) μ B₁ b₁ hUW k).comp
         (compAffineL (ν := ρ) (p := p) ν B₂ b₂ hWO k) =
-      compAffineL (ν := ρ) (p := p) μ (B₁.trans B₂) (B₂ b₁ + b₂) hUO k := by
+      compAffineL (ν := ρ) (p := p) μ (B₁.trans B₂) (B₂ b₁ + b₂)
+        (fun x hx ↦ by simpa [add_assoc] using hWO (hUW hx)) k := by
   ext1 u
   symm
-  refine (compAffineL_eq_iff μ _ _ hUO k u _).2 ?_
+  refine (compAffineL_eq_iff μ _ _ _ k u _).2 ?_
   have hqmp := Measure.quasiMeasurePreserving_continuousLinearEquiv_add_restrict μ ν B₁ b₁ hUW
   filter_upwards [value_compAffineL_ae μ B₁ b₁ hUW k (compAffineL ν B₂ b₂ hWO k u),
     hqmp.ae (value_compAffineL_ae ν B₂ b₂ hWO k u)] with x h1 h2
@@ -410,13 +411,12 @@ def compAffineEquiv (μ : Measure E) [μ.IsAddHaarMeasure] (B : E ≃L[ℝ] E') 
     (by
       rw [compAffineL_comp (ν := ν) (ρ := μ) (p := p) μ
         B b (hUW ▸ mapsTo_preimage _ _) B.symm (-B.symm b)
-        (B.toLinearEquiv.mapsTo_symm_add_neg b hUW)
-        (fun x hx ↦ by simpa [B.symm_apply_apply] using hx) k]
+        (B.toLinearEquiv.mapsTo_symm_add_neg b hUW) k]
       simp [B.self_trans_symm])
     (by
       rw [compAffineL_comp (ν := μ) (ρ := ν) (p := p) ν
         B.symm (-B.symm b) (B.toLinearEquiv.mapsTo_symm_add_neg b hUW) B b
-        (hUW ▸ mapsTo_preimage _ _) (fun y hy ↦ by simpa using hy) k]
+        (hUW ▸ mapsTo_preimage _ _) k]
       simp [B.symm_trans_self])
 
 /-- Evaluating `compAffineEquiv` applies `compAffineL` along the preimage inclusion. -/
@@ -558,16 +558,15 @@ theorem compAffineEquiv_trans {E'' : Type*} [NormedAddCommGroup E''] [InnerProdu
     [FiniteDimensional ℝ E''] [MeasurableSpace E''] [BorelSpace E''] {ρ : Measure E''}
     [ρ.IsAddHaarMeasure] (μ : Measure E) [μ.IsAddHaarMeasure] {O : Opens E''}
     (B₁ : E ≃L[ℝ] E') (b₁ : E') (hUW : (U : Set E) = (fun x ↦ B₁ x + b₁) ⁻¹' W)
-    (B₂ : E' ≃L[ℝ] E'') (b₂ : E'') (hWO : (W : Set E') = (fun y ↦ B₂ y + b₂) ⁻¹' O)
-    (hUO : (U : Set E) = (fun x ↦ (B₁.trans B₂) x + (B₂ b₁ + b₂)) ⁻¹' O) (k : ℕ) :
+    (B₂ : E' ≃L[ℝ] E'') (b₂ : E'') (hWO : (W : Set E') = (fun y ↦ B₂ y + b₂) ⁻¹' O) (k : ℕ) :
     (compAffineEquiv (ν := ρ) (p := p) ν B₂ b₂ hWO k).trans
         (compAffineEquiv (ν := ν) (p := p) μ B₁ b₁ hUW k) =
-      compAffineEquiv (ν := ρ) (p := p) μ (B₁.trans B₂) (B₂ b₁ + b₂) hUO k :=
+      compAffineEquiv (ν := ρ) (p := p) μ (B₁.trans B₂) (B₂ b₁ + b₂)
+        (by ext x; simp [hUW, hWO, add_assoc]) k :=
   ContinuousLinearEquiv.ext <| funext fun u ↦ by
     simp only [ContinuousLinearEquiv.trans_apply, compAffineEquiv_apply,
       ← ContinuousLinearMap.comp_apply,
-      compAffineL_comp μ B₁ b₁ (hUW ▸ mapsTo_preimage _ _) B₂ b₂ (hWO ▸ mapsTo_preimage _ _)
-        (hUO ▸ mapsTo_preimage _ _) k]
+      compAffineL_comp μ B₁ b₁ (hUW ▸ mapsTo_preimage _ _) B₂ b₂ (hWO ▸ mapsTo_preimage _ _) k]
 
 /-- Pulling back an embedded test function `φ` on `W` along `x ↦ B x + b` gives the translated
 and linearly transported test function on `U`, whenever the inverse affine map carries `W` into
@@ -654,6 +653,23 @@ theorem W1p.value_compAffineEquiv_ae (μ : Measure E) [μ.IsAddHaarMeasure] (B :
   rw [← hv1, ← hv2]
   exact hx
 
+/-- Order-one gradient specialization of `TauCeti.Wkp.iteratedGradient_compAffineEquiv_ae` to
+`W1p`: since `Wkp ν W p 1` is definitionally `W1p ν W p`, the `Lᵖ` weak gradient of
+`Wkp.compAffineEquiv μ B b hUW 1 u` equals `x ↦ B† (W1p.gradient u (B x + b))` almost everywhere
+on `U`. -/
+theorem W1p.gradient_compAffineEquiv_ae (μ : Measure E) [μ.IsAddHaarMeasure] (B : E ≃L[ℝ] E')
+    (b : E') (hUW : (U : Set E) = (fun x ↦ B x + b) ⁻¹' W) (u : W1p ν W p) :
+    (W1p.gradient (Wkp.compAffineEquiv μ B b hUW 1 u : W1p μ U p) : E → E) =ᵐ[μ.restrict U]
+      fun x ↦ (B : E →L[ℝ] E').adjoint (W1p.gradient u (B x + b)) := by
+  -- `Wkp _ _ p 1` is definitionally `W1p _ _ p` via semireducible `sobolevStage 0`.
+  have hg1 := congrArg (fun f : Lp E p (μ.restrict U) ↦ (f : E → E))
+    (Wkp.iteratedGradient_zero (Wkp.compAffineEquiv μ B b hUW 1 u))
+  have hg2 := congrArg (fun f : Lp E' p (ν.restrict W) ↦ (f : E' → E'))
+    (Wkp.iteratedGradient_zero (u : Wkp ν W p 1))
+  filter_upwards [Wkp.iteratedGradient_compAffineEquiv_ae μ B b hUW 0 u] with x hx
+  rw [← hg1, ← hg2]
+  simpa only [ContinuousLinearMap.iteratedGradientPullback_zero] using hx
+
 /-- **Affine Banach-space isomorphism of `W^{k,p}_0` for all `1 ≤ p ≤ ∞`.** -/
 def Wkp0.compAffineEquiv (μ : Measure E) [μ.IsAddHaarMeasure] (B : E ≃L[ℝ] E') (b : E')
     (hUW : (U : Set E) = (fun x ↦ B x + b) ⁻¹' W) (k : ℕ) :
@@ -704,14 +720,14 @@ theorem Wkp0.compAffineEquiv_trans {E'' : Type*} [NormedAddCommGroup E''] [Inner
     [FiniteDimensional ℝ E''] [MeasurableSpace E''] [BorelSpace E''] {ρ : Measure E''}
     [ρ.IsAddHaarMeasure] (μ : Measure E) [μ.IsAddHaarMeasure] {O : Opens E''}
     (B₁ : E ≃L[ℝ] E') (b₁ : E') (hUW : (U : Set E) = (fun x ↦ B₁ x + b₁) ⁻¹' W)
-    (B₂ : E' ≃L[ℝ] E'') (b₂ : E'') (hWO : (W : Set E') = (fun y ↦ B₂ y + b₂) ⁻¹' O)
-    (hUO : (U : Set E) = (fun x ↦ (B₁.trans B₂) x + (B₂ b₁ + b₂)) ⁻¹' O) (k : ℕ) :
+    (B₂ : E' ≃L[ℝ] E'') (b₂ : E'') (hWO : (W : Set E') = (fun y ↦ B₂ y + b₂) ⁻¹' O) (k : ℕ) :
     (Wkp0.compAffineEquiv (ν := ρ) (p := p) ν B₂ b₂ hWO k).trans
         (Wkp0.compAffineEquiv (ν := ν) (p := p) μ B₁ b₁ hUW k) =
-      Wkp0.compAffineEquiv (ν := ρ) (p := p) μ (B₁.trans B₂) (B₂ b₁ + b₂) hUO k :=
+      Wkp0.compAffineEquiv (ν := ρ) (p := p) μ (B₁.trans B₂) (B₂ b₁ + b₂)
+        (by ext x; simp [hUW, hWO, add_assoc]) k :=
   ContinuousLinearEquiv.ext <| funext fun u ↦ Subtype.ext <| by
     simpa using congrArg (fun e ↦ e (u : Wkp ρ O p k))
-      (Wkp.compAffineEquiv_trans μ B₁ b₁ hUW B₂ b₂ hWO hUO k)
+      (Wkp.compAffineEquiv_trans μ B₁ b₁ hUW B₂ b₂ hWO k)
 
 /-- `Wkp0.compAffineEquiv` commutes with forgetting the highest derivative (`Wkp0.lowerOrderL`). -/
 theorem Wkp0.lowerOrderL_compAffineEquiv (μ : Measure E) [μ.IsAddHaarMeasure] (B : E ≃L[ℝ] E')
@@ -1070,10 +1086,10 @@ theorem norm_iteratedGradient_le_mul_norm_iteratedGradient_compAffineEquiv (B : 
   have h := seminorm_le_mul_seminorm_compAffineEquiv B b hUW (le_refl (k + 1)) u
   rwa [seminorm_succ_self_apply, seminorm_succ_self_apply] at h
 
-/-- **Ciarlet forward geometric `Wkp.seminorm` bound.** For any derivative order `j ≤ k`, if
-`U = (fun x ↦ B x + b) ⁻¹' W`, `W` is bounded, and `U` contains a ball of positive radius `ρ'`,
-then `seminorm k j hj (compAffineEquiv μ B b hUW k u)` is bounded in terms of
-`diam W / (2 * ρ')` and `|det B|⁻¹ ^ (1 / p).toReal`. -/
+/-- **Ciarlet forward geometric `Wkp.seminorm` bound.** For `F x = B x + b` and any derivative
+order `j ≤ k`, if `U = F ⁻¹' W`, `W` is bounded, and `U` contains a ball of positive radius `ρ'`,
+then
+`|u ∘ F|_{j,p,U} ≤ (diam W / (2 * ρ')) ^ j * |det B|⁻¹ ^ (1 / p).toReal * |u|_{j,p,W}`. -/
 theorem seminorm_compAffineEquiv_le_of_ball_subset (B : E ≃L[ℝ] E) (b : E)
     (hUW : (U : Set E) = (fun x ↦ B x + b) ⁻¹' W) {y : E} {ρ' : ℝ} (hρ' : 0 < ρ')
     (hbdd : Bornology.IsBounded (W : Set E)) (hball : Metric.ball y ρ' ⊆ (U : Set E))
@@ -1084,9 +1100,10 @@ theorem seminorm_compAffineEquiv_le_of_ball_subset (B : E ≃L[ℝ] E) (b : E)
   simpa only [Measure.addHaarScalarFactor_map_continuousLinearEquiv μ B] using
     seminorm_compAffineEquiv_le_of_ball_subset_of_isAddHaarMeasure μ B b hUW hρ' hbdd hball hj u
 
-/-- **Ciarlet reverse geometric `Wkp.seminorm` bound.** For any derivative order `j ≤ k`, if
-`U = (fun x ↦ B x + b) ⁻¹' W`, `U` is bounded, and `W` contains a ball of positive radius `ρ`, then
-`seminorm k j hj u` is bounded in terms of `diam U / (2 * ρ)` and `|det B| ^ (1 / p).toReal`. -/
+/-- **Ciarlet reverse geometric `Wkp.seminorm` bound.** For `F x = B x + b` and any derivative
+order `j ≤ k`, if `U = F ⁻¹' W`, `U` is bounded, and `W` contains a ball of positive radius `ρ`,
+then
+`|u|_{j,p,W} ≤ (diam U / (2 * ρ)) ^ j * |det B| ^ (1 / p).toReal * |u ∘ F|_{j,p,U}`. -/
 theorem seminorm_le_mul_seminorm_compAffineEquiv_of_ball_subset (B : E ≃L[ℝ] E) (b : E)
     (hUW : (U : Set E) = (fun x ↦ B x + b) ⁻¹' W) {z : E} {ρ : ℝ} (hρ : 0 < ρ)
     (hbdd : Bornology.IsBounded (U : Set E)) (hball : Metric.ball z ρ ⊆ (W : Set E))
@@ -1100,8 +1117,10 @@ theorem seminorm_le_mul_seminorm_compAffineEquiv_of_ball_subset (B : E ≃L[ℝ]
       hball hj u
 
 /-- **Ciarlet forward geometric seminorm bound.** For `F x = B x + b`, if `U = F ⁻¹' W`, `W` is
-bounded, and `U` contains a ball of positive radius `ρ'`, then the `(k + 1)`-st weak derivative of
-`u ∘ F` on `U` is bounded in terms of `diam W / (2 * ρ')` and `|det B|⁻¹ ^ (1 / p).toReal`. -/
+bounded, and `U` contains a ball of positive radius `ρ'`, then the `Lᵖ` norm of the `(k + 1)`-st
+weak derivative satisfies
+`|u ∘ F|_{k+1,p,U} ≤`
+`(diam W / (2 * ρ')) ^ (k + 1) * |det B|⁻¹ ^ (1 / p).toReal * |u|_{k+1,p,W}`. -/
 theorem norm_iteratedGradient_compAffineEquiv_le_of_ball_subset (B : E ≃L[ℝ] E) (b : E)
     (hUW : (U : Set E) = (fun x ↦ B x + b) ⁻¹' W) {y : E} {ρ' : ℝ} (hρ' : 0 < ρ')
     (hbdd : Bornology.IsBounded (W : Set E)) (hball : Metric.ball y ρ' ⊆ (U : Set E))
@@ -1112,9 +1131,10 @@ theorem norm_iteratedGradient_compAffineEquiv_le_of_ball_subset (B : E ≃L[ℝ]
   have h := seminorm_compAffineEquiv_le_of_ball_subset B b hUW hρ' hbdd hball (le_refl (k + 1)) u
   rwa [seminorm_succ_self_apply, seminorm_succ_self_apply] at h
 
-/-- **Ciarlet reverse geometric seminorm bound.** If `U = (fun x ↦ B x + b) ⁻¹' W`, `U` is bounded,
-and `W` contains a ball of positive radius `ρ`, then the `(k + 1)`-st weak derivative of `u` on `W`
-is bounded in terms of `diam U / (2 * ρ)` and `|det B| ^ (1 / p).toReal`. -/
+/-- **Ciarlet reverse geometric seminorm bound.** For `F x = B x + b`, if `U = F ⁻¹' W`, `U` is
+bounded, and `W` contains a ball of positive radius `ρ`, then the `Lᵖ` norm of the `(k + 1)`-st
+weak derivative satisfies
+`|u|_{k+1,p,W} ≤ (diam U / (2 * ρ)) ^ (k + 1) * |det B| ^ (1 / p).toReal * |u ∘ F|_{k+1,p,U}`. -/
 theorem norm_iteratedGradient_le_mul_norm_iteratedGradient_compAffineEquiv_of_ball_subset
     (B : E ≃L[ℝ] E) (b : E)
     (hUW : (U : Set E) = (fun x ↦ B x + b) ⁻¹' W) {z : E} {ρ : ℝ} (hρ : 0 < ρ)

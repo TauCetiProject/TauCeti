@@ -21,8 +21,8 @@ Each directional gradient component `⟪∇u, c⟫` of a function `u ∈ W^{2,p}
 `W^{1,p}(W)` with weak gradient given by the weak Hessian `D²u`
 (`TauCeti.Wkp.exists_w1p_value_eq_inner_gradient`). Given a continuous linear automorphism
 `e : E ≃L[ℝ] E` with `e e† = A` and `‖e⁻¹ x‖ ≤ ‖x‖ / √λ`, together with `U = e⁻¹(W)` and a
-`W^{2,p}(U)` function `v` whose weak Hessian equals `e† ∘ D²u(e ·) ∘ e`, an `Lᵖ` Hessian bound
-for the Laplacian on `U` transfers to solutions of `tr (A D²u) = f` on `W`
+`W^{2,p}(U)` function `v` whose weak Hessian equals `e† ∘ D²u(e ·) ∘ e` almost everywhere on `U`,
+an `Lᵖ` Hessian bound for the Laplacian on `U` transfers to solutions of `tr (A D²u) = f` on `W`
 (`TauCeti.Wkp.norm_iteratedGradient_le_of_ae_eq_adjoint_comp_comp`).
 
 General `Cᵏ` changes of variables in `W^{k,p}` are treated in
@@ -99,9 +99,9 @@ theorem Wkp.exists_w1p_value_eq_inner_gradient (u : Wkp mu W p 2) (c : E) :
 /-! ### Transferring Hessian estimates along a linear change of variables -/
 
 /-- **Transferring the estimate along a linear change of variables.** Let `e e† = A` with
-`‖e⁻¹ x‖ ≤ ‖x‖ / √λ`, let `U = e⁻¹(W)`, and let `v ∈ W^{2,p}(U)` have weak Hessian
-`e† ∘ D²u(e ·) ∘ e`. If `u` solves `tr (A D²u) = f` on `W` and the Hessian of `v` is bounded by
-`C` times the norm of its trace, then `‖D²u‖ ≤ (C / λ) ‖f‖`. -/
+`‖e⁻¹ x‖ ≤ ‖x‖ / √λ`, let `U = e⁻¹(W)`, and let `v ∈ W^{2,p}(U)` have weak Hessian equal to
+`e† ∘ D²u(e ·) ∘ e` almost everywhere on `U`. If `u` solves `tr (A D²u) = f` on `W` and the Hessian
+of `v` is bounded by `C` times the norm of its trace, then `‖D²u‖ ≤ (C / λ) ‖f‖`. -/
 theorem Wkp.norm_iteratedGradient_le_of_ae_eq_adjoint_comp_comp {A : E →L[ℝ] E} (e : E ≃L[ℝ] E)
     (hee : (e : E →L[ℝ] E) ∘L (e : E →L[ℝ] E).adjoint = A) {lam : ℝ}
     (he : ∀ x, ‖e.symm x‖ ≤ (√lam)⁻¹ * ‖x‖) (hUW : (U : Set E) = e ⁻¹' W)

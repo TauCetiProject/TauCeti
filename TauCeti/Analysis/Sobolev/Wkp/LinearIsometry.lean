@@ -86,17 +86,13 @@ private theorem measurePreserving_restrict (he : MeasurePreserving e μ ν)
 private theorem norm_compAffineEquiv_zero (he : MeasurePreserving e μ ν)
     (hUW : (U : Set E) = e ⁻¹' W) (k : ℕ) (u : Wkp ν W p k) :
     ‖compAffineEquiv μ e.toContinuousLinearEquiv 0 (hUW_affine hUW) k u‖ = ‖u‖ :=
-  let hval (j : ℕ) (w : Wkp ν W p j) :
-      ∀ᵐ x ∂μ.restrict U,
-        ‖value j (compAffineEquiv μ e.toContinuousLinearEquiv 0 (hUW_affine hUW) j w) x‖ =
-          ‖value j w (e x)‖ := by
-    filter_upwards [value_compAffineEquiv_ae μ e.toContinuousLinearEquiv 0
-      (hUW_affine hUW) j w] with x hx
-    rw [hx, add_zero, LinearIsometryEquiv.coe_toContinuousLinearEquiv]
   norm_map_eq_of_measurePreserving_of_ae_norm_eq (measurePreserving_restrict he hUW)
     (fun j w ↦ compAffineEquiv μ e.toContinuousLinearEquiv 0 (hUW_affine hUW) j w)
     (fun j w ↦ lowerOrder_compAffineEquiv μ e.toContinuousLinearEquiv 0 (hUW_affine hUW) j w)
-    (hval 0) (hval 1)
+    (fun w ↦ by
+      filter_upwards [value_compAffineEquiv_ae μ e.toContinuousLinearEquiv 0
+        (hUW_affine hUW) 0 w] with x hx
+      rw [hx, add_zero, LinearIsometryEquiv.coe_toContinuousLinearEquiv])
     (fun j w ↦ by
       filter_upwards [iteratedGradient_compAffineEquiv_ae μ e.toContinuousLinearEquiv 0
         (hUW_affine hUW) j w] with x hx

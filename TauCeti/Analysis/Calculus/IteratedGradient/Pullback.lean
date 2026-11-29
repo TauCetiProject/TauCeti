@@ -24,9 +24,10 @@ contravariantly in every derivative slot:
 
 Because `IteratedGradient E' j` represents a derivative of order `j + 1`, its pullback along `B` is
 homogeneous of degree `j + 1` in `B` and has operator norm at most `‖B‖ ^ (j + 1)`. Full
-contraction (`TauCeti.IteratedGradient.fullContractL`) intertwines the pullback with `B`,
-expressing the basis-free directional identity
-`(D^{j+1}(f ∘ B)(x))[h, …, h] = (D^{j+1}f(B x))[Bh, …, Bh]`.
+contraction (`TauCeti.IteratedGradient.fullContractL`) satisfies the algebraic intertwining identity
+`fullContractL j h (B.iteratedGradientPullback j G) = fullContractL j (B h) G`, expressing the
+directional chain rule `(D^{j+1}(f ∘ B)(x))[h, …, h] = (D^{j+1}f(B x))[Bh, …, Bh]` when `f` is
+sufficiently differentiable.
 
 When `e : E ≃L[ℝ] E'` is a continuous linear equivalence, the pullbacks along `e` and `e.symm` are
 mutually inverse (`ContinuousLinearEquiv.iteratedGradientPullbackEquiv`), and the classical chain
