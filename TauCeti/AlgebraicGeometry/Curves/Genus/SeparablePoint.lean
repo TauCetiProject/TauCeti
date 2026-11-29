@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.SerreDuality
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 import TauCeti.AlgebraicGeometry.Curves.Genus.ConstantExtension
+import TauCeti.AlgebraicGeometry.Curves.SeparablePoint
 import TauCeti.AlgebraicGeometry.Curves.Smooth
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Rank
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Rational
@@ -16,21 +17,15 @@ import TauCeti.FieldTheory.FunctionField.Consequences.SeparablePlace
 import TauCeti.FieldTheory.FunctionField.Consequences.SeparatingElement
 
 /-!
-# Separable points on smooth curves, of small degree in genus at least two
-
-Every integral proper curve `X` smooth over a field `k`, of any genus, has a closed point whose
-residue field is a finite separable extension of `k`, so it acquires a rational point over a finite
-separable extension. The function field `k(X)` has a separating element `t`, because `Ω_{X/k}` is
-invertible, and a place above a suitable rational place of `k(t)` has separable residue field
-(`TauCeti.exists_place_degree_le_finrank_and_isSeparable`); it is the place of a closed point of `X`
-with the same residue field. No assumption on `k` is needed: over an imperfect field a closed point
-may have inseparable residue field, and the separating element is what avoids those.
+# Separable points of small degree on curves of genus at least two
 
 Let `X` be a smooth proper geometrically integral curve of genus `g ≥ 2` over a field `k`, with no
 assumption on `k`. Then `X` has a closed point `x` whose residue field `κ(x)` is a separable
 extension of `k` of degree at most `2g - 2`. Consequently `X` acquires a rational point over a
 finite separable extension `K / k` of degree at most `2g - 2`, namely `K = κ(x)`: the base change
 `X ×_k K` has a section over `Spec K`.
+Without the degree bound, the same holds in every genus
+(`AlgebraicGeometry.Scheme.exists_finiteDimensional_and_isSeparable_and_section`).
 
 This is the first factor of the degree bound `(2g - 2) · (ℓ^{2g})!` in the Stacks Project's proof of
 semistable reduction: a rational point over a small separable extension is what lets torsion line
@@ -56,10 +51,6 @@ which is why the argument goes through a separating element.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.exists_finiteDimensional_residueField_and_isSeparable`: a smooth proper
-  integral curve has a point whose residue field is finite and separable over `k`.
-* `AlgebraicGeometry.Scheme.exists_finiteDimensional_and_isSeparable_and_section`: such a curve has
-  a rational point over a finite separable extension `K / k`.
 * `AlgebraicGeometry.Scheme.exists_finrank_residueField_le_and_isSeparable_of_two_le_genus`: a
   smooth proper geometrically integral curve of genus `g ≥ 2` has a point whose residue field is
   separable of degree at most `2g - 2` over `k`.
@@ -86,55 +77,7 @@ universe u
 
 variable {k : Type u} [Field k] (X : Scheme.{u}) [X.Over (Spec (.of k))]
   [IsProper (X ↘ Spec (.of k))] [SmoothOfRelativeDimension 1 (X ↘ Spec (.of k))]
-
-section Integral
-
-variable [IsIntegral X]
-
-/-- **A smooth proper curve has a separable point.** Let `X` be an integral proper scheme over `k`,
-smooth of relative dimension one. Then some point `x` of `X` has residue field `κ(x)` a finite
-separable extension of `k`. -/
-theorem exists_finiteDimensional_residueField_and_isSeparable :
-    ∃ x : X, FiniteDimensional k (X.residueField x) ∧ Algebra.IsSeparable k (X.residueField x) := by
-  have := SmoothOfRelativeDimension.smooth 1 (X ↘ Spec (.of k))
-  have := IsCurveOver.of_smooth k X
-  have := isDiscreteValuationRing_stalk_of_smooth (X := X) k
-  have hdim := IsCurveOver.coheight_le_one (k := k) (X := X)
-  have hex := IsCurveOver.valuativeCriterion_existence k X
-  have hF := IsCurveOver.isFunctionField (k := k) (X := X)
-  -- The differentials of `k(X)` are one-dimensional, being the generic stalk of the invertible
-  -- sheaf `Ω_{X/k}`, so `k(X)` has a separating element `t`.
-  have := isInvertible_relativeDifferentials (X := X) k
-  obtain ⟨t, -, _⟩ := exists_transcendental_and_isSeparable_adjoin_of_isInvertible hF
-  -- A place of `k(X)` above a suitable rational place of `k(t)` has separable residue field, and
-  -- it is the place of a closed point with the same residue field.
-  obtain ⟨P, -, hPsep⟩ := exists_place_degree_le_finrank_and_isSeparable hF t
-  obtain ⟨x, rfl⟩ := CodimensionOnePoint.toPlace_surjective (k := k) hex hdim P
-  let e := X.toPlaceResidueFieldAlgEquiv (k := k) (x : X)
-  have := (X.toPlace (k := k) (x : X)).finiteDimensional_residueField hF
-  exact ⟨x, e.symm.toLinearEquiv.finiteDimensional, AlgEquiv.Algebra.isSeparable e.symm⟩
-
-/-- **A smooth proper curve has a rational point over a finite separable extension.** Let `X` be
-an integral proper scheme over `k`, smooth of relative dimension one. Then there is a finite
-separable extension `K / k` such that `X ×_k K` has a `K`-rational point, that is, a section over
-`Spec K`. -/
-theorem exists_finiteDimensional_and_isSeparable_and_section :
-    ∃ (K : Type u) (_ : Field K) (_ : Algebra k K), FiniteDimensional k K ∧
-      Algebra.IsSeparable k K ∧
-      ∃ s : Spec (.of K) ⟶
-        pullback (X ↘ Spec (.of k)) (Spec.map (CommRingCat.ofHom (algebraMap k K))),
-        s ≫ pullback.snd _ _ = 𝟙 _ := by
-  obtain ⟨x, h₁, h₂⟩ := X.exists_finiteDimensional_residueField_and_isSeparable (k := k)
-  -- The point `Spec κ(x) ⟶ X` lies over `k`, so it is a section of the base change to `κ(x)`.
-  refine ⟨_, _, _, h₁, h₂, pullback.lift (X.fromSpecResidueField x) (𝟙 _) ?_,
-    pullback.lift_snd _ _ _⟩
-  rw [X.fromSpecResidueField_comp_over (k := k), Category.id_comp]
-
-end Integral
-
-section GeometricallyIntegral
-
-variable [GeometricallyIntegral (X ↘ Spec (.of k))]
+  [GeometricallyIntegral (X ↘ Spec (.of k))]
 
 /-- **A smooth curve of genus at least two has a separable point of degree at most `2g - 2`.** Let
 `X` be a smooth proper geometrically integral curve over `k` of genus
@@ -149,9 +92,6 @@ theorem exists_finrank_residueField_le_and_isSeparable_of_two_le_genus
   have := GeometricallyIntegral.isIntegral_of_subsingleton (X ↘ Spec (.of k))
   have := SmoothOfRelativeDimension.smooth 1 (X ↘ Spec (.of k))
   have := IsCurveOver.of_smooth k X
-  have := isDiscreteValuationRing_stalk_of_smooth (X := X) k
-  have hdim := IsCurveOver.coheight_le_one (k := k) (X := X)
-  have hex := IsCurveOver.valuativeCriterion_existence k X
   have hF := IsCurveOver.isFunctionField (k := k) (X := X)
   have hk : IsIntegrallyClosedIn k X.functionField :=
     isIntegrallyClosedIn_functionField_of_geometricallyIntegral
@@ -186,14 +126,10 @@ theorem exists_finrank_residueField_le_and_isSeparable_of_two_le_genus
     hF.exists_transcendental_and_isSeparable_adjoin_and_finrank_le_of_constantCompositum_eq_top hk
       hsep h H isIntegrallyClosedIn_of_isAlgClosed
       (genus_eq_genus_functionField_of_constantCompositum_eq_top h) (hgF ▸ hg)
-  obtain ⟨P, hP, hPsep⟩ := exists_place_degree_le_finrank_and_isSeparable hF t
+  obtain ⟨P, hP, _⟩ := exists_place_degree_le_finrank_and_isSeparable hF t
   -- The place is the place of a closed point, whose residue field is that of the place.
-  obtain ⟨x, rfl⟩ := CodimensionOnePoint.toPlace_surjective (k := k) hex hdim P
-  let e := X.toPlaceResidueFieldAlgEquiv (k := k) (x : X)
-  have := (X.toPlace (k := k) (x : X)).finiteDimensional_residueField hF
-  refine ⟨x, e.symm.toLinearEquiv.finiteDimensional, ?_, AlgEquiv.Algebra.isSeparable e.symm⟩
-  rw [← Scheme.toPlace_degree, ← hgF]
-  exact hP.trans ht
+  obtain ⟨x, h₁, h₂, h₃⟩ := X.exists_finrank_residueField_eq_degree_and_isSeparable P
+  exact ⟨x, h₁, h₂ ▸ hgF ▸ hP.trans ht, h₃⟩
 
 /-- **A smooth curve of genus at least two has a rational point over a separable extension of
 degree at most `2g - 2`.** Let `X` be a smooth proper geometrically integral curve over `k` of genus
@@ -209,11 +145,6 @@ theorem exists_finrank_le_and_section_of_two_le_genus
         pullback (X ↘ Spec (.of k)) (Spec.map (CommRingCat.ofHom (algebraMap k K))),
         s ≫ pullback.snd _ _ = 𝟙 _ := by
   obtain ⟨x, h₁, h₂, h₃⟩ := X.exists_finrank_residueField_le_and_isSeparable_of_two_le_genus hg
-  -- The point `Spec κ(x) ⟶ X` lies over `k`, so it is a section of the base change to `κ(x)`.
-  refine ⟨_, _, _, h₁, h₂, h₃, pullback.lift (X.fromSpecResidueField x) (𝟙 _) ?_,
-    pullback.lift_snd _ _ _⟩
-  rw [X.fromSpecResidueField_comp_over (k := k), Category.id_comp]
-
-end GeometricallyIntegral
+  exact ⟨_, _, _, h₁, h₂, h₃, X.exists_section_pullback_residueField x⟩
 
 end AlgebraicGeometry.Scheme
