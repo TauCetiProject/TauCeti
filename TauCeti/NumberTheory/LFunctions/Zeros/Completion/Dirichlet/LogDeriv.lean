@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Completed.LogDeriv
 public import TauCeti.NumberTheory.LFunctions.Zeros.Completion.Dirichlet.Basic
 
+import TauCeti.NumberTheory.LFunctions.Dirichlet.LogDeriv
+
 /-!
 # Logarithmic derivatives of completed Dirichlet functions
 
@@ -51,17 +53,8 @@ theorem logDeriv_dirichletData_entireCompletion_eq_completed (hne : χ ≠ 1) {s
     (hs : χ.completedLFunction s ≠ 0) :
     logDeriv (dirichletData χ hχ).entireCompletion s =
       (Real.log N : ℂ) / 2 + logDeriv χ.completedLFunction s := by
-  have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
-  have hpow : logDeriv (fun z : ℂ ↦ (N : ℂ) ^ (z / 2)) s = (Real.log N : ℂ) / 2 := by
-    rw [logDeriv_fun_comp (f := fun w : ℂ ↦ (N : ℂ) ^ w) (g := fun z : ℂ ↦ z / 2)
-      (by fun_prop (disch := exact Or.inl hN)) (by fun_prop)]
-    simp only [logDeriv_const_cpow hN, deriv_div_const, deriv_id'']
-    rw [natCast_log]
-    ring
-  rw [dirichletData_entireCompletion_eq χ hχ hne,
-    logDeriv_fun_mul (f := fun z : ℂ ↦ (N : ℂ) ^ (z / 2)) s (by simp [hN]) hs
-      (by fun_prop (disch := exact Or.inl hN))
-      ((DirichletCharacter.differentiable_completedLFunction hne) s), hpow]
+  rw [dirichletData_entireCompletion_of_ne_one χ hχ hne,
+    hχ.logDeriv_dirichletData_completed_eq_completed hs]
 
 /-- Away from the zeros of a primitive nonprincipal `L(χ, ·)`, the logarithmic derivative of
 its entire completion is `½ log N + Γℝ'/Γℝ (s + a) + L'/L (s, χ)`, for parity `a`. -/
@@ -93,8 +86,8 @@ theorem logDeriv_dirichletData_entireCompletion_eq_digamma (hne : χ ≠ 1) {s :
       (Real.log N : ℂ) / 2 + (digamma ((s + if χ.Even then 0 else 1) / 2) / 2 -
         (Real.log Real.pi : ℂ) / 2) + logDeriv χ.LFunction s := by
   have hN : N ≠ 1 := fun h ↦ hne (χ.level_one' h)
-  have hΓ := (χ.completedLFunction_ne_zero_and_gammaFactor_ne_zero (.inr hN) hL).2
-  rw [logDeriv_dirichletData_entireCompletion χ hχ hne hL, χ.logDeriv_gammaFactor_eq_digamma hΓ]
+  rw [dirichletData_entireCompletion_of_ne_one χ hχ hne,
+    hχ.logDeriv_dirichletData_completed_eq_digamma (.inr hN) (.inr hne) hL]
 
 /-- Away from the zeros of a primitive nonprincipal Dirichlet L-function, the logarithmic
 derivative of its entire completion has a shifted real gamma term. The correction

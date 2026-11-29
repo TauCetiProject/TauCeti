@@ -7,11 +7,11 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Digamma
 public import Mathlib.NumberTheory.LSeries.DirichletContinuation
-import TauCeti.Analysis.Calculus.LogDeriv.Symmetry
 import TauCeti.Analysis.SpecialFunctions.Gamma.SectorialDigamma
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent
-import TauCeti.NumberTheory.DirichletCharacter.LFunction.Completed.LogDeriv
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
+import TauCeti.NumberTheory.LFunctions.Data.LogDeriv
+import TauCeti.NumberTheory.LFunctions.Dirichlet.LogDeriv
 
 /-!
 # Logarithmic derivatives on left-hand Dirichlet contours
@@ -24,6 +24,8 @@ edges and on the leftward horizontal extensions used in moving Perron contours.
 ## References
 
 * D. Koukoulopoulos, *The Distribution of Prime Numbers*, Chapter 8, proof of Theorem 5.1.
+* Mathlib's digamma reflection (`Complex.digamma_one_sub`) and duplication
+  (`Complex.digamma_two_mul`) formulas give the single parity-shifted cotangent term.
 -/
 
 public section
@@ -48,11 +50,11 @@ private theorem digamma_reflected_parity_add {N : ℕ} (χ : DirichletCharacter 
   · simp only [ite_eq_right he, h₂, h₃]
 
 open scoped Classical in
-/-- On `Re s ≤ 0`, away from the poles of the parity-shifted cotangent, a primitive nonprincipal
-`L(s, χ)` is nonzero. Its logarithmic derivative is expressed in terms of digamma and the
-logarithmic derivative of the inverse character, both evaluated at `1 - s`. Mathlib's reflection
-formula `Complex.digamma_one_sub` introduces the cotangent, and its duplication formula
-`Complex.digamma_two_mul` combines the two digamma terms. -/
+/-- For a primitive nonprincipal character of conductor `N`, let `a` be `0` for even characters
+and `1` for odd characters. If `Re s ≤ 0` and `(s + a) / 2` is not an integer, then `L(s, χ) ≠ 0`
+and its logarithmic derivative is
+`log π + log 2 - log N - ψ(1 - s) + (π / 2) cot(π (s + a) / 2) - L′/L(1 - s, χ⁻¹)`,
+where `ψ` is digamma. -/
 theorem IsPrimitive.LFunction_ne_zero_and_logDeriv_eq_of_re_nonpos {N : ℕ} [NeZero N]
     {χ : DirichletCharacter ℂ N} (hχ : χ.IsPrimitive) (hne : χ ≠ 1) {s : ℂ}
     (hs : s.re ≤ 0) (hu : ∀ n : ℤ, (s + (if χ.Even then 0 else 1 : ℂ)) / 2 ≠ n) :
@@ -74,37 +76,32 @@ theorem IsPrimitive.LFunction_ne_zero_and_logDeriv_eq_of_re_nonpos {N : ℕ} [Ne
   have hinv : χ⁻¹ ≠ 1 := by simpa using hne
   have hLt := (χ⁻¹).LFunction_ne_zero_of_one_le_re (.inl hinv) ht
   have hN : N ≠ 1 := fun h ↦ hne (χ.level_one' h)
-  have hN₀ : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
-  obtain ⟨_, hΓs⟩ := χ.completedLFunction_ne_zero_and_gammaFactor_ne_zero (.inr hN) hL
-  obtain ⟨hΛt, hΓt⟩ := χ⁻¹.completedLFunction_ne_zero_and_gammaFactor_ne_zero (.inr hN) hLt
-  have heq : (fun z : ℂ ↦ χ.completedLFunction (1 - z)) =
-      fun z ↦ χ.rootNumber * ((N : ℂ) ^ (z - 1 / 2) * χ⁻¹.completedLFunction z) := by
-    funext z
-    simpa only [mul_assoc, mul_left_comm] using hχ.completedLFunction_one_sub z
-  have hf := congrArg (fun f : ℂ → ℂ ↦ logDeriv f (1 - s)) heq
-  rw [TauCeti.logDeriv_comp_const_sub, sub_sub_cancel,
-    logDeriv_const_mul _ _ (rootNumber_ne_zero hχ),
-    logDeriv_fun_mul _ (by simp [hN₀]) hΛt (by fun_prop (disch := exact Or.inl hN₀))
-      (differentiable_completedLFunction hinv _),
-    logDeriv_fun_comp (f := fun z : ℂ ↦ (N : ℂ) ^ z) (g := fun z : ℂ ↦ z - 1 / 2)
-      (by fun_prop (disch := exact Or.inl hN₀)) (by fun_prop),
-    logDeriv_const_cpow hN₀, deriv_sub_const, deriv_id'', mul_one, ← natCast_log,
-    χ.logDeriv_completedLFunction (.inr hN) (.inr hne) hL,
-    χ⁻¹.logDeriv_completedLFunction (.inr hN) (.inr hinv) hLt,
-    χ.logDeriv_gammaFactor_eq_digamma hΓs, χ⁻¹.logDeriv_gammaFactor_eq_digamma hΓt,
-    even_inv_iff] at hf
+  open TauCeti.LFunctions in
+  have hf := by
+    have hcont (η : DirichletCharacter ℂ N) (hp : η.IsPrimitive) (hnp : η ≠ 1) (z : ℂ) :
+        ContinuousAt (dirichletData η hp).completed z :=
+      ((dirichletData_hasMeromorphicContinuation η hp).analyticAt z
+        (by rw [dirichletData_polarOrder_eq_zero η hp hnp, Finsupp.zero_apply])).continuousAt
+    have hd := hcont χ⁻¹ hχ.inv hinv (1 - s)
+    rw [← dirichletData_dual χ hχ] at hd
+    have hf := (dirichletData_hasFunctionalEquation χ hχ).logDeriv_eq (hcont χ hχ hne s) hd
+    rw [dirichletData_dual,
+      hχ.logDeriv_dirichletData_completed_eq_digamma (.inr hN) (.inr hne) hL,
+      hχ.inv.logDeriv_dirichletData_completed_eq_digamma (.inr hN) (.inr hinv) hLt,
+      even_inv_iff] at hf
+    exact hf
   have htwo : 2 * ((1 - s) / 2) = 1 - s := by ring
   have hd := digamma_two_mul (s := (1 - s) / 2) (fun n hn ↦ by
     rw [htwo] at hn
     have hn' := congrArg Complex.re hn
-    simp at hn'
+    simp only [sub_re, one_re, neg_re, natCast_re] at hn'
     linarith [Nat.cast_nonneg (α := ℝ) n])
   rw [htwo] at hd
   refine ⟨hL, ?_⟩
   have hr := digamma_one_sub hu
   have hadd := digamma_reflected_parity_add χ s
   dsimp only at hadd
-  linear_combination -hf + hd + (hr - hadd) / 2
+  linear_combination hf + hd + (hr - hadd) / 2
 
 end DirichletCharacter
 
