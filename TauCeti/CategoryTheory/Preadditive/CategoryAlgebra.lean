@@ -5,16 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.EssentiallySmall
+public import Mathlib.Basic.Countable.Small
 public import Mathlib.CategoryTheory.Linear.Basic
 public import Mathlib.CategoryTheory.Preadditive.SingleObj
 public import Mathlib.Data.DFinsupp.Module
 public import Mathlib.RingTheory.Idempotents
 
-import Mathlib.Algebra.Algebra.Basic
 import Mathlib.Algebra.DirectSum.Basic
 import Mathlib.Algebra.Ring.Associator
-import Mathlib.Data.DFinsupp.BigOperators
 import Mathlib.Data.DFinsupp.Small
 
 /-!
@@ -29,10 +27,18 @@ For finite object types this is the ring of Mitchell, *Rings with several object
 §7, p. 33. For arbitrary object types we use the finite-support variant of Harada,
 *Perfect categories I*, pp. 338–339, before Lemma 7.
 
+The bundled multiplication and the ring-law proofs follow Mathlib's direct sum ring
+`Mathlib.Algebra.DirectSum.Ring`: multiplication is an additive extension of a bilinear map on
+the summands, associativity is the equality `AddMonoidHom.mulLeft₃ = AddMonoidHom.mulRight₃`
+checked on single entries, and `CategoryAlgebra.lift` follows `DirectSum.toSemiring`.
+
 ## Main declarations
 
 * `TauCeti.CategoryAlgebra`: the finitely supported morphism matrices of a preadditive category.
-* `TauCeti.CategoryAlgebra.mul_apply_support`: the entrywise product formula over a row support.
+* `TauCeti.CategoryAlgebra.mul_apply_eq_sum_row_support`: the entrywise product formula over a
+  row support.
+* `TauCeti.CategoryAlgebra.lift`: the nonunital ring homomorphism extending additive maps on the
+  morphism groups that respect composition.
 * `TauCeti.categoryAlgebraSingleObjRingEquiv`: the one-object comparison with the original ring.
 -/
 
@@ -160,27 +166,78 @@ noncomputable instance : NonUnitalRing (CategoryAlgebra C) where
       exact single_mul_assoc f g h
     exact (AddMonoidHom.mulLeft₃_eq_mulRight₃_iff_associative.mp heq).assoc
 
+section Lift
+
+variable {A : Type*} [NonUnitalNonAssocSemiring A]
+
+open Classical in
+/-- The additive extension of a family of additive maps on the morphism groups, as a nonunital
+ring homomorphism. The family must send composites to products and multiply noncomposable
+morphisms to zero. -/
+noncomputable def lift (φ : ∀ p : C × C, (p.1 ⟶ p.2) →+ A)
+    (map_comp : ∀ {X Y Z : C} (f : X ⟶ Y) (g : Y ⟶ Z),
+      φ (X, Z) (f ≫ g) = φ (X, Y) f * φ (Y, Z) g)
+    (mul_eq_zero_of_ne : ∀ {X Y Z W : C} (f : X ⟶ Y) (g : Z ⟶ W),
+      Y ≠ Z → φ (X, Y) f * φ (Z, W) g = 0) :
+    CategoryAlgebra C →ₙ+* A where
+  __ := DFinsupp.liftAddHom (β := fun p : C × C ↦ p.1 ⟶ p.2) φ
+  map_mul' := by
+    let F : CategoryAlgebra C →+ A := DFinsupp.liftAddHom φ
+    refine (AddMonoidHom.map_mul_iff F).mpr ?_
+    apply DFinsupp.addHom_ext (β := fun p : C × C ↦ p.1 ⟶ p.2)
+    rintro ⟨X, Y⟩ f
+    apply DFinsupp.addHom_ext (β := fun p : C × C ↦ p.1 ⟶ p.2)
+    rintro ⟨Z, W⟩ g
+    have hF (p : C × C) (h : p.1 ⟶ p.2) : F (single p h) = φ p h :=
+      DFinsupp.liftAddHom_apply_single φ p h
+    simp only [AddMonoidHom.compr₂_apply, AddMonoidHom.compl₂_apply, AddMonoidHom.comp_apply,
+      AddMonoidHom.mul_apply]
+    by_cases h : Y = Z
+    · subst Z
+      rw [single_mul_single, hF, hF, hF, map_comp]
+    · rw [single_mul_single_of_ne h, map_zero, hF, hF, mul_eq_zero_of_ne f g h]
+
+open Classical in
+/-- `lift` sends a single entry to the value of the given additive map on it. -/
+@[simp]
+theorem lift_single (φ : ∀ p : C × C, (p.1 ⟶ p.2) →+ A) (map_comp) (mul_eq_zero_of_ne)
+    (p : C × C) (f : p.1 ⟶ p.2) :
+    lift φ map_comp mul_eq_zero_of_ne (single p f) = φ p f :=
+  DFinsupp.liftAddHom_apply_single φ p f
+
+open Classical in
+/-- Nonunital ring homomorphisms out of the category algebra are determined by their values on
+single entries. -/
+theorem nonUnitalRingHom_ext {F G : CategoryAlgebra C →ₙ+* A}
+    (h : ∀ (p : C × C) (f : p.1 ⟶ p.2), F (single p f) = G (single p f)) : F = G :=
+  NonUnitalRingHom.toAddMonoidHom_injective <|
+    DFinsupp.addHom_ext (β := fun p : C × C ↦ p.1 ⟶ p.2) h
+
+end Lift
+
 section Linear
 
 variable {R : Type*} [Semiring R] [Linear R C]
 
+/-- An `R`-linear structure on `C` gives the entrywise `R`-module structure on the category
+algebra, for any object type. -/
 instance : Module R (CategoryAlgebra C) :=
   inferInstanceAs (Module R (Π₀ p : C × C, (p.1 ⟶ p.2)))
 
+private theorem smul_apply (r : R) (a : CategoryAlgebra C) (p : C × C) : (r • a) p = r • a p :=
+  DFinsupp.smul_apply (β := fun p : C × C ↦ p.1 ⟶ p.2) r a p
+
 end Linear
 
+/-- If the objects and all hom types are `w`-small, so is the category algebra. Finite object
+types are `w`-small by `Countable.toSmall`, so for finitely many objects `w`-small hom types
+suffice. -/
 instance [Small.{w} C] [LocallySmall.{w} C] : Small.{w} (CategoryAlgebra C) :=
   inferInstanceAs (Small.{w} (Π₀ p : C × C, (p.1 ⟶ p.2)))
 
 section Finite
 
 variable [Finite C]
-
-/-- For finitely many objects, small hom types suffice for a small category algebra. -/
-instance instSmallOfFinite [LocallySmall.{w} C] : Small.{w} (CategoryAlgebra C) := by
-  obtain ⟨_, ⟨e⟩⟩ := Finite.exists_equiv_fin C
-  let : Small.{w} C := small_map e
-  infer_instance
 
 open Classical in
 private noncomputable def identity : CategoryAlgebra C :=
@@ -286,33 +343,50 @@ theorem completeOrthogonalIdempotents_single_id [Fintype C] :
     ⟨fun _ _ h ↦ single_mul_single_of_ne h _ _, one_eq_sum_single.symm⟩
 
 open Classical in
-private theorem single_mul_apply {X Z U V : C} (f : U ⟶ V) (b : CategoryAlgebra C) :
+/-- Left multiplication by a single entry composes it with the row of `b` at its target. -/
+theorem single_mul_apply {X Z U V : C} (f : U ⟶ V) (b : CategoryAlgebra C) :
     (HMul.hMul (α := CategoryAlgebra C) (single (U, V) f) b) (X, Z) =
       single (β := fun p : C × C ↦ p.1 ⟶ p.2) (U, V) f (X, V) ≫ b (V, Z) := by
-  classical
   let product := (DFinsupp.evalAddMonoidHom (β := fun p : C × C ↦ p.1 ⟶ p.2) (X, Z)).comp
     (AddMonoidHom.mulLeft (R := CategoryAlgebra C) (single (U, V) f))
   let comp := (leftComp Z (single (β := fun p : C × C ↦ p.1 ⟶ p.2) (U, V) f (X, V))).comp
     (DFinsupp.evalAddMonoidHom (β := fun p : C × C ↦ p.1 ⟶ p.2) (V, Z))
-  suffices h : product = comp from DFunLike.congr_fun h b
+  have hproduct (c : CategoryAlgebra C) :
+      product c = (HMul.hMul (α := CategoryAlgebra C) (single (U, V) f) c) (X, Z) := rfl
+  have hcomp (c : CategoryAlgebra C) :
+      comp c = single (β := fun p : C × C ↦ p.1 ⟶ p.2) (U, V) f (X, V) ≫ c (V, Z) := rfl
+  suffices h : product = comp by rw [← hproduct, ← hcomp, h]
   apply DFinsupp.addHom_ext (β := fun p : C × C ↦ p.1 ⟶ p.2)
   rintro ⟨W, T⟩ g
-  -- Expose the entries directly so the single-entry lemmas match under the bundled maps.
-  change (HMul.hMul (α := CategoryAlgebra C) (β := CategoryAlgebra C)
-      (single (U, V) f) (single (W, T) g)) (X, Z) =
-    single (β := fun p : C × C ↦ p.1 ⟶ p.2) (U, V) f (X, V) ≫
-      single (β := fun p : C × C ↦ p.1 ⟶ p.2) (W, T) g (V, Z)
+  rw [hproduct, hcomp]
   obtain rfl | h := eq_or_ne V W
   · rw [single_mul_single]
-    change single (β := fun p : C × C ↦ p.1 ⟶ p.2) (U, T) (f ≫ g) (X, Z) = _
+    -- Read the category-algebra entries as `DFinsupp` entries, where the `single` lemmas apply.
+    change single (β := fun p : C × C ↦ p.1 ⟶ p.2) (U, T) (f ≫ g) (X, Z) =
+      single (β := fun p : C × C ↦ p.1 ⟶ p.2) (U, V) f (X, V) ≫
+        single (β := fun p : C × C ↦ p.1 ⟶ p.2) (V, T) g (V, Z)
     obtain rfl | hx := eq_or_ne U X <;> obtain rfl | hz := eq_or_ne T Z <;> simp [*]
-  · rw [single_mul_single_of_ne h]
-    change 0 = _
-    simp [Ne.symm h]
+  · rw [single_mul_single_of_ne h, DFinsupp.zero_apply,
+      DFinsupp.single_eq_of_ne (i := (W, T)) (fun e ↦ h (congrArg Prod.fst e)), comp_zero]
+
+open Classical in
+/-- A single entry from `X` multiplies the row of `b` at its target into row `X`. -/
+@[simp]
+theorem single_mul_apply_same {X Y Z : C} (f : X ⟶ Y) (b : CategoryAlgebra C) :
+    (HMul.hMul (α := CategoryAlgebra C) (single (X, Y) f) b) (X, Z) = f ≫ b (Y, Z) := by
+  rw [single_mul_apply, DFinsupp.single_eq_same]
+
+open Classical in
+/-- Left multiplication by a single entry from `U` vanishes outside row `U`. -/
+@[simp]
+theorem single_mul_apply_of_ne {X Z U V : C} (h : U ≠ X) (f : U ⟶ V) (b : CategoryAlgebra C) :
+    (HMul.hMul (α := CategoryAlgebra C) (single (U, V) f) b) (X, Z) = 0 := by
+  rw [single_mul_apply, DFinsupp.single_eq_of_ne (fun e ↦ h (congrArg Prod.fst e).symm),
+    zero_comp]
 
 open Classical in
 /-- Each product entry sums composites over the support of the corresponding row of `a`. -/
-theorem mul_apply_support (a b : CategoryAlgebra C) (X Z : C) :
+theorem mul_apply_eq_sum_row_support (a b : CategoryAlgebra C) (X Z : C) :
     (a * b) (X, Z) = ∑ Y ∈ (DFinsupp.comapDomain (β := fun p : C × C ↦ p.1 ⟶ p.2)
       (Prod.mk X) (Prod.mk_right_injective X) a).support, a (X, Y) ≫ b (Y, Z) := by
   let rowHom : CategoryAlgebra C →+ Π₀ Y : C, X ⟶ Y :=
@@ -322,39 +396,59 @@ theorem mul_apply_support (a b : CategoryAlgebra C) (X Z : C) :
   let sumComp := DFinsupp.sumAddHom fun Y ↦ rightComp X (b (Y, Z))
   let product := (DFinsupp.evalAddMonoidHom (β := fun p : C × C ↦ p.1 ⟶ p.2) (X, Z)).comp
     (AddMonoidHom.mulRight b)
+  have hrowHom (c : CategoryAlgebra C) :
+      rowHom c = DFinsupp.comapDomain (Prod.mk X) (Prod.mk_right_injective X) c := rfl
+  have hproduct (c : CategoryAlgebra C) : product c = (c * b) (X, Z) := rfl
+  have hrightComp (Y : C) (f : X ⟶ Y) : rightComp X (b (Y, Z)) f = f ≫ b (Y, Z) := rfl
   have h : product = sumComp.comp rowHom := by
     apply DFinsupp.addHom_ext (β := fun p : C × C ↦ p.1 ⟶ p.2)
     rintro ⟨U, V⟩ f
-    change (HMul.hMul (α := CategoryAlgebra C) (single (U, V) f) b) (X, Z) =
-      sumComp (rowHom (single (U, V) f))
-    rw [single_mul_apply]
+    rw [hproduct, AddMonoidHom.comp_apply, hrowHom, single_mul_apply]
     by_cases h : X = U
     · subst U
-      rw [DFinsupp.single_eq_same]
-      have hrow : rowHom (single (X, V) f) = DFinsupp.single V f :=
-        DFinsupp.comapDomain_single (β := fun p : C × C ↦ p.1 ⟶ p.2)
-          (Prod.mk X) (Prod.mk_right_injective X) V f
-      rw [hrow, DFinsupp.sumAddHom_single]
-      rfl
-    · have hrow : rowHom (single (U, V) f) = 0 := by
+      rw [DFinsupp.single_eq_same, DFinsupp.comapDomain_single, DFinsupp.sumAddHom_single,
+        hrightComp]
+    · have hrow : DFinsupp.comapDomain (Prod.mk X) (Prod.mk_right_injective X)
+          (single (β := fun p : C × C ↦ p.1 ⟶ p.2) (U, V) f) = 0 := by
         ext Y
-        change DFinsupp.comapDomain (Prod.mk X) (Prod.mk_right_injective X)
-          (single (β := fun p : C × C ↦ p.1 ⟶ p.2) (U, V) f) Y = 0
-        rw [DFinsupp.comapDomain_apply]
+        rw [DFinsupp.comapDomain_apply, DFinsupp.zero_apply]
         exact DFinsupp.single_eq_of_ne (fun e ↦ h (congrArg Prod.fst e))
       rw [hrow, map_zero, DFinsupp.single_eq_of_ne (fun e ↦ h (congrArg Prod.fst e)), zero_comp]
-  calc
-    (a * b) (X, Z) = product a := rfl
-    _ = sumComp (rowHom a) := DFunLike.congr_fun h a
-    _ = _ := by
-      rw [DFinsupp.sumAddHom_apply]
-      rfl
+  rw [← hproduct, h, AddMonoidHom.comp_apply, hrowHom, DFinsupp.sumAddHom_apply]
+  rfl
+
+open Classical in
+/-- Right multiplication by a single entry composes the column of `a` at its source with it. -/
+theorem mul_single_apply {X Z U V : C} (a : CategoryAlgebra C) (g : U ⟶ V) :
+    (HMul.hMul (β := CategoryAlgebra C) a (single (U, V) g)) (X, Z) =
+      a (X, U) ≫ single (β := fun p : C × C ↦ p.1 ⟶ p.2) (U, V) g (U, Z) := by
+  rw [mul_apply_eq_sum_row_support, Finset.sum_eq_single U]
+  · intro Y _ hY
+    rw [DFinsupp.single_eq_of_ne (fun e ↦ hY (congrArg Prod.fst e)), comp_zero]
+  · intro hU
+    rw [DFinsupp.notMem_support_iff, DFinsupp.comapDomain_apply] at hU
+    rw [hU, zero_comp]
+
+open Classical in
+/-- A single entry into `Z` multiplies the column of `a` at its source into column `Z`. -/
+@[simp]
+theorem mul_single_apply_same {X Y Z : C} (a : CategoryAlgebra C) (g : Y ⟶ Z) :
+    (HMul.hMul (β := CategoryAlgebra C) a (single (Y, Z) g)) (X, Z) = a (X, Y) ≫ g := by
+  rw [mul_single_apply, DFinsupp.single_eq_same]
+
+open Classical in
+/-- Right multiplication by a single entry into `V` vanishes outside column `V`. -/
+@[simp]
+theorem mul_single_apply_of_ne {X Z U V : C} (h : V ≠ Z) (a : CategoryAlgebra C) (g : U ⟶ V) :
+    (HMul.hMul (β := CategoryAlgebra C) a (single (U, V) g)) (X, Z) = 0 := by
+  rw [mul_single_apply, DFinsupp.single_eq_of_ne (fun e ↦ h (congrArg Prod.snd e).symm),
+    comp_zero]
 
 /-- Each product entry is the sum of the composites through the intermediate objects. -/
 theorem mul_apply [Fintype C] (a b : CategoryAlgebra C) (X Z : C) :
     (a * b) (X, Z) = ∑ Y : C, a (X, Y) ≫ b (Y, Z) := by
   classical
-  rw [mul_apply_support]
+  rw [mul_apply_eq_sum_row_support]
   exact DFinsupp.sum_eq_sum_fintype
     (DFinsupp.comapDomain (β := fun p : C × C ↦ p.1 ⟶ p.2)
       (Prod.mk X) (Prod.mk_right_injective X) a)
@@ -362,95 +456,122 @@ theorem mul_apply [Fintype C] (a b : CategoryAlgebra C) (X Z : C) :
 
 section Linear
 
+variable {R : Type*} [Semiring R] [Linear R C]
+
+/-- Scalars pass from the left factor of a product, by linearity of composition in its first
+argument. -/
+instance : IsScalarTower R (CategoryAlgebra C) (CategoryAlgebra C) where
+  smul_assoc r a b := by
+    classical
+    rw [smul_eq_mul, smul_eq_mul]
+    apply DFunLike.ext
+    rintro ⟨X, Z⟩
+    rw [smul_apply, mul_apply_eq_sum_row_support, mul_apply_eq_sum_row_support, Finset.smul_sum]
+    -- The row of `r • a` is supported inside the row of `a`; the extra terms vanish.
+    have hsub : (DFinsupp.comapDomain (β := fun p : C × C ↦ p.1 ⟶ p.2)
+          (Prod.mk X) (Prod.mk_right_injective X) (r • a)).support ⊆
+        (DFinsupp.comapDomain (β := fun p : C × C ↦ p.1 ⟶ p.2)
+          (Prod.mk X) (Prod.mk_right_injective X) a).support := by
+      intro Y hY
+      rw [DFinsupp.mem_support_iff, DFinsupp.comapDomain_apply] at hY ⊢
+      exact fun h ↦ hY (by rw [smul_apply, h, smul_zero])
+    rw [Finset.sum_subset hsub]
+    · exact Finset.sum_congr rfl fun Y _ ↦ by rw [smul_apply, Linear.smul_comp]
+    · intro Y _ hY
+      rw [DFinsupp.notMem_support_iff, DFinsupp.comapDomain_apply] at hY
+      rw [hY, zero_comp]
+
+/-- Scalars pass into the right factor of a product, by linearity of composition in its second
+argument. -/
+instance : SMulCommClass R (CategoryAlgebra C) (CategoryAlgebra C) where
+  smul_comm r a b := by
+    classical
+    rw [smul_eq_mul, smul_eq_mul]
+    apply DFunLike.ext
+    rintro ⟨X, Z⟩
+    rw [smul_apply, mul_apply_eq_sum_row_support, mul_apply_eq_sum_row_support, Finset.smul_sum]
+    exact Finset.sum_congr rfl fun Y _ ↦ by rw [smul_apply, Linear.comp_smul]
+
+end Linear
+
+section Algebra
+
 variable [Finite C] (R : Type*) [CommSemiring R] [Linear R C]
 
 /-- The entrywise scalar action makes the finite-object category ring an algebra. -/
 noncomputable instance : Algebra R (CategoryAlgebra C) :=
-  Algebra.ofModule
-    (fun r a b ↦ by
-      let := Fintype.ofFinite C
-      apply DFunLike.ext
-      rintro ⟨X, Z⟩
-      rw [mul_apply]
-      change (∑ Y : C, (r • a (X, Y)) ≫ b (Y, Z)) = r • (a * b) (X, Z)
-      simp only [Linear.smul_comp, Finset.smul_sum, mul_apply])
-    (fun r a b ↦ by
-      let := Fintype.ofFinite C
-      apply DFunLike.ext
-      rintro ⟨X, Z⟩
-      rw [mul_apply]
-      change (∑ Y : C, a (X, Y) ≫ (r • b (Y, Z))) = r • (a * b) (X, Z)
-      simp only [Linear.comp_smul, Finset.smul_sum, mul_apply])
+  Algebra.ofModule smul_mul_assoc mul_smul_comm
 
 @[simp]
 theorem algebraMap_apply_diag (r : R) (X : C) :
     (algebraMap R (CategoryAlgebra C) r) (X, X) = r • 𝟙 X := by
-  rw [Algebra.algebraMap_eq_smul_one]
-  change r • (1 : CategoryAlgebra C) (X, X) = _
-  rw [one_apply_diag]
+  rw [Algebra.algebraMap_eq_smul_one, smul_apply, one_apply_diag]
 
 @[simp]
 theorem algebraMap_apply_of_ne (r : R) {X Y : C} (h : X ≠ Y) :
     (algebraMap R (CategoryAlgebra C) r) (X, Y) = 0 := by
-  rw [Algebra.algebraMap_eq_smul_one]
-  change r • (1 : CategoryAlgebra C) (X, Y) = _
-  rw [one_apply_of_ne h, smul_zero]
+  rw [Algebra.algebraMap_eq_smul_one, smul_apply, one_apply_of_ne h, smul_zero]
 
-end Linear
+end Algebra
 
 @[simp]
-theorem intCast_apply_diag [Finite C] (n : ℤ) (X : C) : (n : CategoryAlgebra C) (X, X) = n • 𝟙 X :=
-  algebraMap_apply_diag ℤ n X
+theorem intCast_apply_diag [Finite C] (n : ℤ) (X : C) :
+    (n : CategoryAlgebra C) (X, X) = n • 𝟙 X := by
+  simpa only [eq_intCast] using algebraMap_apply_diag ℤ n X
 
 @[simp]
 theorem intCast_apply_of_ne [Finite C] (n : ℤ) {X Y : C} (h : X ≠ Y) :
-    (n : CategoryAlgebra C) (X, Y) = 0 :=
-  algebraMap_apply_of_ne ℤ n h
+    (n : CategoryAlgebra C) (X, Y) = 0 := by
+  simpa only [eq_intCast] using algebraMap_apply_of_ne ℤ n h
 
 end CategoryAlgebra
 
-/-- Evaluation at the unique entry identifies the category algebra of `SingleObj Aᵐᵒᵖ` with
-`A`. Diagrammatic composition reverses the multiplication in `Aᵐᵒᵖ`. -/
-noncomputable def categoryAlgebraSingleObjRingEquiv (A : Type u) [Ring A] :
-    CategoryAlgebra (SingleObj Aᵐᵒᵖ) ≃+* A := by
-  let : Unique (SingleObj Aᵐᵒᵖ × SingleObj Aᵐᵒᵖ) :=
+/-- The additive part of `categoryAlgebraSingleObjRingEquiv`. -/
+private noncomputable def singleObjAddEquiv (A : Type u) [Ring A] :
+    CategoryAlgebra (SingleObj Aᵐᵒᵖ) ≃+ A :=
+  letI : Unique (SingleObj Aᵐᵒᵖ × SingleObj Aᵐᵒᵖ) :=
     uniqueOfSubsingleton (SingleObj.star Aᵐᵒᵖ, SingleObj.star Aᵐᵒᵖ)
-  let e := (DirectSum.id Aᵐᵒᵖ (SingleObj Aᵐᵒᵖ × SingleObj Aᵐᵒᵖ)).trans
-    MulOpposite.opAddEquiv.symm
-  refine AddEquiv.toRingEquiv (e : CategoryAlgebra (SingleObj Aᵐᵒᵖ) ≃+ A) ?_
-  intro a b
-  change MulOpposite.unop (DirectSum.id _ _ (a * b)) =
-    MulOpposite.unop (DirectSum.id _ _ a) * MulOpposite.unop (DirectSum.id _ _ b)
-  have eval (c : CategoryAlgebra (SingleObj Aᵐᵒᵖ)) :
-      DirectSum.id Aᵐᵒᵖ (SingleObj Aᵐᵒᵖ × SingleObj Aᵐᵒᵖ) c =
-        c (SingleObj.star _, SingleObj.star _) :=
-    DirectSum.id_apply (M := Aᵐᵒᵖ) (ι := SingleObj Aᵐᵒᵖ × SingleObj Aᵐᵒᵖ) c
-  rw [eval, eval, eval]
-  rw [CategoryAlgebra.mul_apply, Fintype.sum_unique, SingleObj.comp_as_mul, MulOpposite.unop_mul]
-  rfl
+  (DirectSum.id Aᵐᵒᵖ (SingleObj Aᵐᵒᵖ × SingleObj Aᵐᵒᵖ)).trans MulOpposite.opAddEquiv.symm
+
+private theorem singleObjAddEquiv_apply (A : Type u) [Ring A]
+    (a : CategoryAlgebra (SingleObj Aᵐᵒᵖ)) :
+    singleObjAddEquiv A a = MulOpposite.unop (a (SingleObj.star _, SingleObj.star _)) :=
+  letI : Unique (SingleObj Aᵐᵒᵖ × SingleObj Aᵐᵒᵖ) :=
+    uniqueOfSubsingleton (SingleObj.star Aᵐᵒᵖ, SingleObj.star Aᵐᵒᵖ)
+  congrArg MulOpposite.unop
+    (DirectSum.id_apply (M := Aᵐᵒᵖ) (ι := SingleObj Aᵐᵒᵖ × SingleObj Aᵐᵒᵖ) a)
+
+/-- Evaluation at the unique entry followed by `MulOpposite.unop` identifies the category algebra
+of `SingleObj Aᵐᵒᵖ` with `A`. Diagrammatic composition reverses the multiplication in `Aᵐᵒᵖ`, so
+this composite is multiplicative. -/
+noncomputable def categoryAlgebraSingleObjRingEquiv (A : Type u) [Ring A] :
+    CategoryAlgebra (SingleObj Aᵐᵒᵖ) ≃+* A :=
+  AddEquiv.toRingEquiv (singleObjAddEquiv A) fun a b ↦ by
+    rw [singleObjAddEquiv_apply, singleObjAddEquiv_apply, singleObjAddEquiv_apply,
+      CategoryAlgebra.mul_apply, Fintype.sum_subsingleton _ (SingleObj.star _),
+      SingleObj.comp_as_mul, MulOpposite.unop_mul]
 
 @[simp]
 theorem categoryAlgebraSingleObjRingEquiv_apply (A : Type u) [Ring A]
     (a : CategoryAlgebra (SingleObj Aᵐᵒᵖ)) :
     categoryAlgebraSingleObjRingEquiv A a =
-      MulOpposite.unop (a (SingleObj.star _, SingleObj.star _)) := by
-  let : Unique (SingleObj Aᵐᵒᵖ × SingleObj Aᵐᵒᵖ) :=
-    uniqueOfSubsingleton (SingleObj.star Aᵐᵒᵖ, SingleObj.star Aᵐᵒᵖ)
-  exact congrArg MulOpposite.unop
-    (DirectSum.id_apply (M := Aᵐᵒᵖ) (ι := SingleObj Aᵐᵒᵖ × SingleObj Aᵐᵒᵖ) a)
+      MulOpposite.unop (a (SingleObj.star _, SingleObj.star _)) :=
+  singleObjAddEquiv_apply A a
 
 open Classical in
 @[simp]
 theorem categoryAlgebraSingleObjRingEquiv_symm_apply (A : Type u) [Ring A] (a : A) :
     (categoryAlgebraSingleObjRingEquiv A).symm a =
       DFinsupp.single (β := fun _ : SingleObj Aᵐᵒᵖ × SingleObj Aᵐᵒᵖ ↦ Aᵐᵒᵖ)
-        (SingleObj.star _, SingleObj.star _) (MulOpposite.op a) := by
-  apply DFinsupp.ext
-  intro p
-  have hp : p = (SingleObj.star Aᵐᵒᵖ, SingleObj.star Aᵐᵒᵖ) := Subsingleton.elim _ _
-  subst p
-  rw [DFinsupp.single_eq_same]
-  exact congrArg MulOpposite.op ((categoryAlgebraSingleObjRingEquiv_apply A
-    ((categoryAlgebraSingleObjRingEquiv A).symm a)).symm.trans (RingEquiv.apply_symm_apply _ _))
+        (SingleObj.star _, SingleObj.star _) (MulOpposite.op a) :=
+  letI : Unique (SingleObj Aᵐᵒᵖ × SingleObj Aᵐᵒᵖ) :=
+    uniqueOfSubsingleton (SingleObj.star Aᵐᵒᵖ, SingleObj.star Aᵐᵒᵖ)
+  calc (categoryAlgebraSingleObjRingEquiv A).symm a
+      = (DirectSum.id Aᵐᵒᵖ (SingleObj Aᵐᵒᵖ × SingleObj Aᵐᵒᵖ)).symm (MulOpposite.op a) := rfl
+    _ = _ := by
+      -- `DirectSum.of` is `DFinsupp.single` up to the choice of decidable equality.
+      rw [DirectSum.id_symm_apply, DirectSum.of, DFinsupp.singleAddHom_apply]
+      congr
+      exact Subsingleton.elim _ _
 
 end TauCeti
