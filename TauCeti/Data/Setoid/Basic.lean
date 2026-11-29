@@ -15,6 +15,8 @@ This file records small generic additions to Mathlib's `Setoid` API.
 
 ## Main declarations
 
+* `TauCeti.Quotient.congrRight_mk`: `Quotient.congrRight` sends the class of `x` under `r` to
+  the class of `x` under `r'`.
 * `TauCeti.Setoid.map_of_le_mk`: the quotient map induced by a setoid inequality sends a
   representative to the same representative in the larger quotient.
 * `TauCeti.Setoid.quotientKerEquivRange_mk`, `TauCeti.Setoid.quotientKerEquivRange_symm_mk`, and
@@ -42,6 +44,19 @@ This file records small generic additions to Mathlib's `Setoid` API.
 public section
 
 namespace TauCeti
+
+namespace Quotient
+
+/-- Mathlib's `Quotient.congrRight` sends the equivalence class of `x` under `r` to the class of
+`x` under `r'`. -/
+@[simp]
+theorem congrRight_mk {α : Sort*} {r r' : Setoid α}
+    (eq : ∀ a₁ a₂, r a₁ a₂ ↔ r' a₁ a₂) (x : α) :
+    _root_.Quotient.congrRight eq (_root_.Quotient.mk r x) = _root_.Quotient.mk r' x := by
+  rw [_root_.Quotient.congrRight, Quot.congrRight]
+  exact Quot.congr_mk (Equiv.refl α) eq x
+
+end Quotient
 
 namespace Setoid
 
@@ -90,10 +105,9 @@ theorem comapQuotientEquiv_mk {α β : Type*} (s : Setoid β) (f : α → β) (x
     comapQuotientEquiv f s ⟦x⟧ =
       ⟨Quotient.mk s (f x), Set.mem_range_self (f := @Quotient.mk'' _ s ∘ f) x⟩ := by
   apply Subtype.ext
-  have h : Quotient.congrRight (Setoid.ext_iff.1 (comap_eq (f := f) (r := s))) ⟦x⟧ =
-      Quotient.mk (ker (Quotient.mk'' ∘ f)) x :=
-    Quotient.congr_mk (Equiv.refl α) (Setoid.ext_iff.1 comap_eq) x
-  simp [comapQuotientEquiv, h, Quotient.mk''_eq_mk]
+  rw [comapQuotientEquiv, Equiv.trans_apply, TauCeti.Quotient.congrRight_mk,
+    TauCeti.Setoid.quotientKerEquivRange_mk]
+  exact congrFun (Quotient.mk''_eq_mk (s := s)) (f x)
 
 /-- The inverse of `Setoid.comapQuotientEquiv` sends the range point represented by `x : α`
 back to `⟦x⟧`. -/
