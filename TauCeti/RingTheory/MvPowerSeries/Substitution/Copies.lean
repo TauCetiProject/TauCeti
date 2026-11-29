@@ -23,13 +23,18 @@ same linear combination `∑ k, a k • z_(x, k)` of `K` copies of it. The copy 
 `x` is the variable `(x, k)` of `MvPowerSeries (σ × K) R`. The set `σ` of variables may be
 infinite; the chain rule and the coefficient formula take it finite.
 
-Products `∏ c, G_c (z_c)` of series in separate copies of the variables arise in this way, and
-the substitution of copies writes a coefficient of such a product as an integral combination of
-coefficients of the factors. The coefficient formula is the multinomial theorem: the coefficient
-of `z ^ γ` in `F (∑ a_k z_k)` is `a ^ γ` times a product of multinomial coefficients times the
-coefficient of `F` at the exponent `γ.mapDomain Prod.fst`, which adds up the copies of each
-variable. Over an ultrametric ring with integral `a_k`, the coefficients of `F (∑ a_k z_k)` are
-therefore no larger than those of `F`.
+The coefficient formula is the multinomial theorem: the coefficient of `z ^ γ` in
+`F (∑ a_k z_k)` is `a ^ γ` times a product of multinomial coefficients times the coefficient of `F`
+at the exponent `γ.mapDomain Prod.fst`, which adds up the copies of each variable. So every
+coefficient of `F (∑ a_k z_k)` is a weighted multiple of a single coefficient of `F`. If the `a_k`
+have norm at most `1` in an ultrametric ring, the weight has norm at most `1`, and the coefficients
+of `F (∑ a_k z_k)` are no larger than those of `F`.
+
+Products of series in independent copies enter separately. A product `∏ c, G_c (z_c)` of series
+in independent copies `z_c` of the variables becomes, under the linear change of variables
+`z_c = ∑ k, A c k • z'_k`, the product `∏ c, copySubst (A c) G_c` in the copies `z'_k`. Its
+coefficients are sums of products of coefficients of the factors `copySubst (A c) G_c`, each of
+which the formula above expresses through a coefficient of `G_c`.
 
 ## Main definitions and results
 
@@ -39,8 +44,8 @@ therefore no larger than those of `F`.
 * `MvPowerSeries.rescale_copySubst`, `MvPowerSeries.map_copySubst`: compatibility with scaling
   and with ring maps.
 * `MvPowerSeries.coeff_copySubst`: the coefficients, by the multinomial theorem.
-* `MvPowerSeries.norm_coeff_copySubst_le`: over an ultrametric ring, integral `a_k` do not
-  enlarge coefficients.
+* `MvPowerSeries.norm_coeff_copySubst_le`: over an ultrametric ring, coefficients `a_k` of norm at
+  most `1` do not enlarge coefficients.
 
 ## References
 
@@ -159,21 +164,22 @@ variable [Fintype σ]
 powers `(∑ k, a k • z_(x, k)) ^ d x` is `a ^ γ` times the product of the multinomial coefficients
 of the exponents `γ (x, k)`, `k : K`, if the copies of each variable `x` in `γ` add up to `d x`,
 and zero otherwise. -/
-theorem coeff_prod_sum_smul_X_pow [DecidableEq σ] (a : K → R) (d : σ →₀ ℕ) (γ : σ × K →₀ ℕ) :
-    coeff γ (∏ x : σ, (∑ k : K, a k • (X (x, k) : MvPowerSeries (σ × K) R)) ^ d x) =
+theorem coeff_prod_sum_smul_X_pow {S : Type*} [CommSemiring S] [DecidableEq σ] (a : K → S)
+    (d : σ →₀ ℕ) (γ : σ × K →₀ ℕ) :
+    coeff γ (∏ x : σ, (∑ k : K, a k • (X (x, k) : MvPowerSeries (σ × K) S)) ^ d x) =
       if γ.mapDomain Prod.fst = d then
-        (∏ y : σ × K, a y.2 ^ γ y) * ∏ x : σ, (Nat.multinomial univ fun k : K ↦ γ (x, k) : R)
+        (∏ y : σ × K, a y.2 ^ γ y) * ∏ x : σ, (Nat.multinomial univ fun k : K ↦ γ (x, k) : S)
       else 0 := by
   classical
   -- Expand each power by the multinomial theorem into monomials.
-  have h_pow (x : σ) : (∑ k : K, a k • (X (x, k) : MvPowerSeries (σ × K) R)) ^ d x =
+  have h_pow (x : σ) : (∑ k : K, a k • (X (x, k) : MvPowerSeries (σ × K) S)) ^ d x =
       ∑ f ∈ piAntidiag univ (d x), monomial (∑ k : K, Finsupp.single (x, k) (f k))
-        ((Nat.multinomial univ f : R) * ∏ k : K, a k ^ f k) := by
+        ((Nat.multinomial univ f : S) * ∏ k : K, a k ^ f k) := by
     rw [sum_pow_eq_sum_piAntidiag]
     refine sum_congr rfl fun f _ ↦ ?_
     simp_rw [smul_pow, X_pow_eq, smul_eq_C_mul, ← monomial_zero_eq_C_apply, monomial_mul_monomial,
       zero_add, mul_one]
-    rw [prod_monomial, ← map_natCast (C (σ := σ × K) (R := R)), ← monomial_zero_eq_C_apply,
+    rw [prod_monomial, ← map_natCast (C (σ := σ × K) (R := S)), ← monomial_zero_eq_C_apply,
       monomial_mul_monomial, zero_add]
   -- The exponent of the term of a choice `F` determines `F`.
   have h_exp (F : σ → K → ℕ) : γ = (∑ x : σ, ∑ k : K, Finsupp.single (x, k) (F x k)) ↔
