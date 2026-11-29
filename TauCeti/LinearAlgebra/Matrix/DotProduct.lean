@@ -69,9 +69,11 @@ open Matrix
 
 /-- Scaling both arguments of the sesquilinear form `(x, y) ↦ star x ⬝ᵥ y` by `c` multiplies it
 by `c * star c`. -/
-theorem Matrix.star_smul_dotProduct_smul {n R : Type*} [Fintype n] [CommSemiring R] [StarRing R]
-    (c : R) (x y : n → R) : star (c • x) ⬝ᵥ (c • y) = c * star c * (star x ⬝ᵥ y) := by
-  rw [star_smul, smul_dotProduct, dotProduct_smul, smul_smul, smul_eq_mul, mul_comm (star c)]
+theorem Matrix.star_smul_dotProduct_smul {n R : Type*} [Fintype n] [NonUnitalCommSemiring R]
+    [StarMul R] (c : R) (x y : n → R) :
+    star (c • x) ⬝ᵥ (c • y) = c * star c * (star x ⬝ᵥ y) := by
+  simp only [dotProduct, Finset.mul_sum, Pi.star_apply, Pi.smul_apply, smul_eq_mul, star_mul']
+  exact Finset.sum_congr rfl fun i _ ↦ by ac_rfl
 
 /-- The zero-diagonal part of a matrix bilinear form is its sum over ordered off-diagonal pairs. -/
 theorem Matrix.dotProduct_mulVec_sub_diagonal_eq_sum_offDiag {n 𝕜 : Type*}
