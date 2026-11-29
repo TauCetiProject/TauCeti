@@ -37,9 +37,10 @@ This file records general properties of quadratic-map isometries.
 * `QuadraticMap.Isometry.equivalent_restrict_map`,
   `QuadraticMap.IsometryEquiv.equivalent_restrict_map`: an injective isometry identifies the
   restriction to a submodule with the restriction to its image.
-* `QuadraticMap.IsometryEquiv.ofSubmodules`,
+* `QuadraticMap.IsometryEquiv.ofSubmodules`, `QuadraticMap.IsometryEquiv.restrictOfEq`,
   `QuadraticMap.IsometryEquiv.orthogonalRangeCompEquiv`: restricting an isometric equivalence to
-  matching submodules and to the orthogonal complements of transported embeddings.
+  matching submodules, transporting restrictions along submodule equalities, and restricting to
+  the orthogonal complements of transported embeddings.
 * `QuadraticMap.IsometryEquiv.polarKernelEquiv`: an isometric equivalence restricts to an
   equivalence of the kernels of polarization against corresponding vectors.
 * `QuadraticMap.IsometryEquiv.refl_apply`, `QuadraticMap.IsometryEquiv.symm_symm`, and
@@ -237,9 +238,8 @@ def _root_.QuadraticMap.IsometryEquiv.ofSubmodules
     (Q₁.restrict S₁).IsometryEquiv (Q₂.restrict S₂) where
   toLinearEquiv := e.toLinearEquiv.ofSubmodules S₁ S₂ h
   map_app' u := by
-    -- Expose the coercion of the restricted linear equivalence to `M₂`.
-    change Q₂ ((e.toLinearEquiv.ofSubmodules S₁ S₂ h u : S₂) : M₂) = Q₁ (u : M₁)
-    rw [e.toLinearEquiv.ofSubmodules_apply h u]
+    rw [QuadraticMap.restrict_apply, QuadraticMap.restrict_apply, LinearMap.toFun_eq_coe,
+      LinearEquiv.coe_toLinearMap, e.toLinearEquiv.ofSubmodules_apply h u]
     exact e.map_app (u : M₁)
 
 /-- The restricted isometric equivalence acts as `e` on underlying vectors. -/
@@ -265,6 +265,34 @@ theorem _root_.QuadraticMap.IsometryEquiv.coe_ofSubmodules_symm_apply
     (h : S₁.map e.toLinearMap = S₂) (u : S₂) :
     (((e.ofSubmodules S₁ S₂ h).symm u : S₁) : M₁) = e.symm (u : M₂) :=
   e.toLinearEquiv.ofSubmodules_symm_apply h u
+
+/-- Transport the restriction of a quadratic map across an equality of submodules. -/
+def _root_.QuadraticMap.IsometryEquiv.restrictOfEq
+    {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module R N] (Q : QuadraticMap R M N)
+    {S₁ S₂ : Submodule R M} (h : S₁ = S₂) :
+    (Q.restrict S₁).IsometryEquiv (Q.restrict S₂) :=
+  (IsometryEquiv.refl Q).ofSubmodules S₁ S₂ (by
+    simp only [IsometryEquiv.refl, LinearEquiv.refl_toLinearMap, Submodule.map_id, h])
+
+/-- Transporting a restriction across a submodule equality preserves ambient coordinates. -/
+@[simp]
+theorem _root_.QuadraticMap.IsometryEquiv.coe_restrictOfEq_apply
+    {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module R N] (Q : QuadraticMap R M N)
+    {S₁ S₂ : Submodule R M} (h : S₁ = S₂) (u : S₁) :
+    ((IsometryEquiv.restrictOfEq Q h u : S₂) : M) = (u : M) :=
+  (IsometryEquiv.refl Q).coe_ofSubmodules_apply _ u
+
+/-- The inverse of `restrictOfEq` preserves ambient coordinates. -/
+@[simp]
+theorem _root_.QuadraticMap.IsometryEquiv.coe_restrictOfEq_symm_apply
+    {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module R N] (Q : QuadraticMap R M N)
+    {S₁ S₂ : Submodule R M} (h : S₁ = S₂) (u : S₂) :
+    (((IsometryEquiv.restrictOfEq Q h).symm u : S₁) : M) = (u : M) :=
+  ((congrArg Subtype.val ((IsometryEquiv.restrictOfEq Q h).apply_symm_apply u)).symm.trans
+    (IsometryEquiv.coe_restrictOfEq_apply Q h _)).symm
 
 /-- Transporting an isometry on both sides maps the orthogonal complement of its range by the
 codomain equivalence. -/

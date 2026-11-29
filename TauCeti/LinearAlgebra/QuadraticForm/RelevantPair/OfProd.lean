@@ -79,7 +79,7 @@ theorem ofProd_complementEquiv_symm_apply (y : (Fin j → Fin 2 → K) × K) :
 /-- The distinguished line vector of `ofProd` is `(0, (0, 1))`. -/
 @[simp]
 theorem ofProd_lineVector : (ofProd Q_W hW j c).lineVector = (0, (0, 1)) := by
-  simp [lineVector_eq]
+  simp [lineVector_def]
 
 /-- The stabilizer embedding of `ofProd` at `g` is the product special orthogonal automorphism
 `(g, 1)`. -/
@@ -95,9 +95,8 @@ theorem ofProd_stabilizerHom_apply [FiniteDimensional K W] (g : specialOrthogona
   have hy : (0, y) ∈ (ofProd Q_W hW j c).orthogonal := by
     rw [OrthogonalRelevantPair.mem_orthogonal_iff]
     intro w'
-    rw [(ofProd Q_W hW j c).toOrthogonalRelevantPair_embed, ofProd_embed_apply,
-      QuadraticMap.polar_prod]
-    simp [← QuadraticMap.polarBilin_apply_apply]
+    rw [(ofProd Q_W hW j c).toOrthogonalRelevantPair_embed, ofProd_embed_apply]
+    exact (QuadraticMap.IsOrtho.inl_inr w' y).polar_eq_zero
   have hsplit : (w, y) = (ofProd Q_W hW j c).embed w + (0, y) := by simp
   rw [hsplit, map_add, map_add]
   dsimp only [FramedOrthogonalRelevantPair.stabilizerHom]

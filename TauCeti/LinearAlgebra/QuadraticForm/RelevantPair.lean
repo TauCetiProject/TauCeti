@@ -5,9 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.QuadraticForm.RelevantPair.Basic
-public import TauCeti.LinearAlgebra.QuadraticForm.RelevantPair.Map
-public import TauCeti.LinearAlgebra.QuadraticForm.RelevantPair.Stabilizer
 public import TauCeti.LinearAlgebra.QuadraticForm.RelevantPair.BaseChange
 public import TauCeti.LinearAlgebra.QuadraticForm.RelevantPair.OfProd
 

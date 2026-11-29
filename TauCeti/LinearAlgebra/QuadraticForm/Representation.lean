@@ -362,11 +362,8 @@ theorem Isometry.equivalent_prod_restrict_orthogonal [Invertible (2 : K)]
     {V₁ : Type*} [AddCommGroup V₁] [Module K V₁] [FiniteDimensional K V₁]
     {Q : QuadraticForm K V} {Q₁ : QuadraticForm K V₁} (f : Q₁ →qᵢ Q) (hQ₁ : Q₁.Nondegenerate) :
     Q.Equivalent (Q₁.prod (Q.restrict
-      (LinearMap.BilinForm.orthogonal Q.polarBilin (LinearMap.range f.toLinearMap)))) := by
-  obtain ⟨e⟩ := f.equivalent_restrict_range (f.injective_of_radical_eq_bot hQ₁.radical_eq_bot)
-  exact ⟨(IsometryEquiv.prodRestrictOrthogonal Q _
-    (e.nondegenerate_iff.mp hQ₁).isCompl_orthogonal).symm.trans
-      (e.symm.prod (IsometryEquiv.refl _))⟩
+      (LinearMap.BilinForm.orthogonal Q.polarBilin (LinearMap.range f.toLinearMap)))) :=
+  ⟨(f.prodOrthogonalEquiv hQ₁).symm⟩
 
 /-- **A represented finite-dimensional regular form splits off.** Over a field in which `2` is
 invertible, if a finite-dimensional regular form `Q₁` is represented by a regular form `Q`, then

@@ -27,8 +27,9 @@ the induced maps on orthogonal complements, inverse framings, and distinguished 
 * `TauCeti.OrthogonalRelevantPair.orthogonal_map`: transporting a relevant pair carries `W^⊥` to
   the transported orthogonal complement via `e_V`.
 * `TauCeti.FramedOrthogonalRelevantPair.map_complementEquiv_symm_apply`,
-  `TauCeti.FramedOrthogonalRelevantPair.map_lineVector`: transport applies `e_V` to the original
-  ambient vectors of the inverse framing and distinguished line generator.
+  `TauCeti.FramedOrthogonalRelevantPair.map_lineVector`,
+  `TauCeti.FramedOrthogonalRelevantPair.map_hyperbolicMap_apply`: transport applies `e_V` to the
+  original ambient vectors of the inverse framing, line generator, and hyperbolic summand.
 -/
 
 public section
@@ -169,8 +170,18 @@ vector `F.lineVector`. -/
 theorem map_lineVector (F : FramedOrthogonalRelevantPair Q_W Q_V j)
     (e_W : Q_W.IsometryEquiv Q_W') (e_V : Q_V.IsometryEquiv Q_V') :
     (F.map e_W e_V).lineVector = e_V F.lineVector := by
-  rw [(F.map e_W e_V).lineVector_eq, F.lineVector_eq]
+  rw [(F.map e_W e_V).lineVector_def, F.lineVector_def]
   exact F.map_complementEquiv_symm_apply e_W e_V (0, 1)
+
+/-- Transporting a framed pair applies the codomain isometry `e_V` to vectors in the framed
+hyperbolic summand. -/
+@[simp]
+theorem map_hyperbolicMap_apply (F : FramedOrthogonalRelevantPair Q_W Q_V j)
+    (e_W : Q_W.IsometryEquiv Q_W') (e_V : Q_V.IsometryEquiv Q_V')
+    (x : Fin j → Fin 2 → K) :
+    (F.map e_W e_V).hyperbolicMap x = e_V (F.hyperbolicMap x) := by
+  rw [(F.map e_W e_V).hyperbolicMap_apply, F.hyperbolicMap_apply]
+  exact F.map_complementEquiv_symm_apply e_W e_V (x, 0)
 
 /-- Transporting a framed orthogonal relevant pair along identity equivalences leaves it
 unchanged. -/

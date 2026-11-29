@@ -7,7 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.QuadraticForm.Dual
 public import TauCeti.LinearAlgebra.QuadraticForm.Binary
-public import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.Basic
+public import TauCeti.LinearAlgebra.QuadraticForm.Prod
+public import TauCeti.LinearAlgebra.QuadraticForm.Radical
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 
 /-!
@@ -19,19 +20,17 @@ form `⟨1, -1⟩`. It is nondegenerate, represents every scalar, and is isometr
 two), every plane `⟨a, -a⟩` with `a ≠ 0` is isometric to it.
 
 The main result is the hyperbolic splitting theorem: over a field of characteristic not two, every
-finite-dimensional nondegenerate isotropic quadratic form splits as the orthogonal sum of a
-hyperbolic plane and another nondegenerate form. It is the inductive step of Witt decomposition:
-iterating it splits off hyperbolic planes until the remaining part is anisotropic. The companion
-statement that such a form is universal is
-`QuadraticMap.represents_of_nondegenerate_of_not_anisotropic`, which needs no finiteness
-hypothesis and is proved directly in `TauCeti/LinearAlgebra/QuadraticForm/Representation.lean`.
+nondegenerate isotropic quadratic form splits off a hyperbolic plane spanned by an isotropic pair
+with polar pairing one (`QuadraticForm.equivalent_hyperbolicPlane_prod_restrict_orthogonal`),
+whose orthogonal complement remains nondegenerate. Diagonalizing that complement in finite
+dimensions via `TauCeti.RegularFormClass` is carried out in
+`TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.Hyperbolic`.
 
 ## Main definitions
 
 * `TauCeti.hyperbolicPlane`: the diagonal form `⟨1, -1⟩`, over a commutative ring in which two is
   invertible.
 * `TauCeti.hyperbolicSum`: the orthogonal sum of `j` copies of the hyperbolic plane.
-* `TauCeti.hyperbolicClass`: the isometry class of the hyperbolic plane.
 
 ## Main results
 
@@ -39,8 +38,8 @@ hypothesis and is proved directly in `TauCeti/LinearAlgebra/QuadraticForm/Repres
 * `TauCeti.equivalent_hyperbolicPlane_dualProd`: the hyperbolic plane is isometric to the
   `xy`-form `QuadraticForm.dualProd`.
 * `TauCeti.nondegenerate_hyperbolicSum`: `hyperbolicSum R j` is nondegenerate.
-* `TauCeti.hyperbolicSumSuccIsometryEquiv`, `TauCeti.hyperbolicSumEquivWeightedSumSquares`:
-  splitting and diagonal coordinate equivalences for `hyperbolicSum`.
+* `TauCeti.hyperbolicSumEquivWeightedSumSquares`: diagonal coordinate equivalence for
+  `hyperbolicSum`.
 * `TauCeti.equivalent_weightedSumSquares_hyperbolicPlane_of_isSquare`: a binary diagonal form
   whose discriminant differs from that of the hyperbolic plane by a square is hyperbolic.
 * `TauCeti.equivalent_weightedSumSquares_self_neg_hyperbolicPlane`: in characteristic not two, every
@@ -62,12 +61,6 @@ hypothesis and is proved directly in `TauCeti/LinearAlgebra/QuadraticForm/Repres
   splits `Q` as the `xy`-plane plus that complement.
 * `QuadraticForm.finrank_orthogonal_span_pair_add_two`: the orthogonal complement of such a
   hyperbolic plane has codimension two.
-* `TauCeti.exists_hyperbolicPlane_prod_equivalent`: in characteristic not two, every
-  finite-dimensional nondegenerate isotropic form splits off a hyperbolic plane.
-* `TauCeti.formClass_hyperbolicPlane`, `TauCeti.formClass_hyperbolicSum`: the regular-form
-  classes of the hyperbolic plane and of `hyperbolicSum`.
-* `TauCeti.RegularFormClass.mk_binary_eq_hyperbolicClass_iff`: the plane `⟨a, b⟩` is hyperbolic
-  exactly when `-ab` is a square.
 
 ## References
 
@@ -218,19 +211,6 @@ theorem nondegenerate_hyperbolicSum (j : ℕ) : (hyperbolicSum R j).Nondegenerat
     QuadraticMap.nondegenerate_polarBilin_pi_iff.mpr fun _ ↦
       nondegenerate_polar_iff.mpr nondegenerate_hyperbolicPlane
 
-/-- Peeling off the first hyperbolic plane from `hyperbolicSum R (j + 1)`. -/
-def hyperbolicSumSuccIsometryEquiv (j : ℕ) :
-    ((hyperbolicPlane R).prod (hyperbolicSum R j)).IsometryEquiv (hyperbolicSum R (j + 1)) :=
-  QuadraticMap.IsometryEquiv.consPi fun _ : Fin (j + 1) ↦ hyperbolicPlane R
-
-/-- Evaluation of `hyperbolicSumSuccIsometryEquiv` on a plane and a tail sum. -/
-@[simp]
-theorem hyperbolicSumSuccIsometryEquiv_apply (j : ℕ) (x : Fin 2 → R)
-    (y : Fin j → Fin 2 → R) :
-    hyperbolicSumSuccIsometryEquiv (R := R) j (x, y) = Fin.cons x y := by
-  dsimp only [hyperbolicSumSuccIsometryEquiv]
-  exact QuadraticMap.IsometryEquiv.consPi_apply (fun _ : Fin (j + 1) ↦ hyperbolicPlane R) x y
-
 /-- Identifying `hyperbolicSum R j` with a diagonal weighted sum of squares on `Fin j × Fin 2`. -/
 def hyperbolicSumEquivWeightedSumSquares (j : ℕ) :
     (hyperbolicSum R j).IsometryEquiv
@@ -289,86 +269,6 @@ theorem equivalent_weightedSumSquares_self_neg_hyperbolicPlane [Invertible (2 : 
     simp
   exact equivalent_weightedSumSquares_hyperbolicPlane_of_isSquare
     (a := a) (b := -a) hdisc
-
-/-! ### The hyperbolic class -/
-
-section HyperbolicClass
-
-variable [Invertible (2 : K)]
-
-/-- The diagonal presentation `⟨1, -1⟩` presents the hyperbolic plane. -/
-@[simp]
-theorem presentedForm_one_neg_one :
-    presentedForm (⟨2, ![1, -1]⟩ : RegularFormPresentation K) = hyperbolicPlane K := by
-  ext x
-  rw [presentedForm_apply, hyperbolicPlane_apply, Fin.sum_univ_two]
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Units.val_one, Units.val_neg, one_mul,
-    neg_mul]
-  ring
-
-/-- The isometry class of the hyperbolic plane `⟨1, -1⟩`.
-
-As with `TauCeti.hyperbolicPlane`, the invertibility hypothesis is not used by the formula; it
-confines the definition to characteristic not two, where `⟨1, -1⟩` is the hyperbolic plane. -/
-public def hyperbolicClass (K : Type u) [Field K] [_i2 : Invertible (2 : K)] :
-    RegularFormClass K :=
-  Quotient.mk (regularFormSetoid K) ⟨2, ![1, -1]⟩
-
-/-- The defining presentation of the hyperbolic class. -/
-theorem hyperbolicClass_def :
-    hyperbolicClass K = Quotient.mk (regularFormSetoid K) ⟨2, ![1, -1]⟩ := (rfl)
-
-/-- The hyperbolic class has rank two. -/
-@[simp]
-theorem rank_hyperbolicClass : RegularFormClass.rank (hyperbolicClass K) = 2 := by
-  rw [hyperbolicClass_def, RegularFormClass.rank_mk]
-
-/-- The sum of `m` hyperbolic classes has rank `2 * m`. -/
-theorem rank_nsmul_hyperbolicClass (m : ℕ) :
-    RegularFormClass.rank (m • hyperbolicClass K) = 2 * m := by
-  rw [RegularFormClass.rank_nsmul, rank_hyperbolicClass, mul_comm]
-
-/-- The class of the hyperbolic plane, as a form, is the hyperbolic class. -/
-@[simp]
-theorem formClass_hyperbolicPlane :
-    formClass (hyperbolicPlane K) nondegenerate_hyperbolicPlane = hyperbolicClass K := by
-  rw [hyperbolicClass_def]
-  refine formClass_mk _ _ _ ?_
-  rw [presentedForm_one_neg_one]
-  exact QuadraticMap.Equivalent.refl _
-
-/-- Over a field of characteristic not two, `hyperbolicSum K j` has class
-`j • hyperbolicClass K`. -/
-@[simp]
-theorem formClass_hyperbolicSum (j : ℕ) :
-    formClass (hyperbolicSum K j) (nondegenerate_hyperbolicSum j) = j • hyperbolicClass K := by
-  induction j with
-  | zero =>
-    rw [zero_nsmul, formClass_eq_zero_iff]
-    exact Module.finrank_zero_of_subsingleton
-  | succ j ih =>
-    have heq :=
-      (formClass_eq_iff (hyperbolicSum K (j + 1)) (nondegenerate_hyperbolicSum (j + 1))
-        ((hyperbolicPlane K).prod (hyperbolicSum K j))
-        (nondegenerate_hyperbolicPlane.prod (nondegenerate_hyperbolicSum j))).mpr
-        ⟨(hyperbolicSumSuccIsometryEquiv (R := K) j).symm⟩
-    rw [heq,
-      formClass_prod _ nondegenerate_hyperbolicPlane _ (nondegenerate_hyperbolicSum j),
-      formClass_hyperbolicPlane, ih, succ_nsmul']
-
-/-- **Hyperbolicity of a diagonal plane.** The class of `⟨a, b⟩` is the hyperbolic class exactly
-when `-ab` is a square. -/
-@[simp]
-theorem RegularFormClass.mk_binary_eq_hyperbolicClass_iff (a b : Kˣ) :
-    Quotient.mk (regularFormSetoid K) ⟨2, ![a, b]⟩ = hyperbolicClass K ↔ IsSquare (-(a * b)) := by
-  have hdisc : IsSquare (a * b * ((1 : Kˣ) * (-1))) ↔ IsSquare (-(a * b)) := by simp
-  rw [hyperbolicClass_def, RegularFormClass.mk_eq_mk_iff, presentedForm_one_neg_one,
-    presentedForm_two, ← hdisc]
-  refine ⟨fun h ↦ ((equivalent_binary_iff a b 1 (-1)).mp (h.trans ?_)).1,
-    equivalent_weightedSumSquares_hyperbolicPlane_of_isSquare⟩
-  exact (equivalent_weightedSumSquares_hyperbolicPlane_of_isSquare ⟨1, by simp⟩).symm
-
-end HyperbolicClass
 
 variable {V : Type v} [AddCommGroup V] [Module K V]
 
@@ -553,19 +453,5 @@ theorem _root_.QuadraticMap.Nondegenerate.nondegenerate_restrict_orthogonal_span
   obtain ⟨eH⟩ := Q.equivalent_restrict_span_pair_hyperbolicPlane hxQ hyQ hxy
   exact hQ.nondegenerate_restrict_orthogonal
     (eH.symm.nondegenerate_iff.mp nondegenerate_hyperbolicPlane)
-
-/-- Over a field in which two is invertible, every finite-dimensional nondegenerate isotropic
-quadratic form splits as the orthogonal sum of a hyperbolic plane and a nondegenerate diagonal
-form. -/
-theorem exists_hyperbolicPlane_prod_equivalent [FiniteDimensional K V] [Invertible (2 : K)]
-    (Q : QuadraticForm K V) (hQ : Q.Nondegenerate) (hiso : ¬Q.Anisotropic) :
-    ∃ p : RegularFormPresentation K,
-      Q.Equivalent ((hyperbolicPlane K).prod (presentedForm p)) := by
-  obtain ⟨x, y, -, hxQ, hyQ, hxy⟩ :=
-    exists_isotropic_pair_of_radical_eq_bot hQ.radical_eq_bot hiso
-  obtain ⟨p, hp⟩ := exists_presentedForm_equivalent _
-    (hQ.nondegenerate_restrict_orthogonal_span_pair hxQ hyQ hxy)
-  exact ⟨p, (Q.equivalent_hyperbolicPlane_prod_restrict_orthogonal hxQ hyQ hxy).trans
-    (QuadraticMap.Equivalent.prod (QuadraticMap.Equivalent.refl _) hp)⟩
 
 end TauCeti

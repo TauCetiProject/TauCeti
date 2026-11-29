@@ -6,18 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.RelevantPair.Map
-import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
-import TauCeti.LinearAlgebra.Prod
-import TauCeti.LinearAlgebra.QuadraticForm.Basic
 
 /-!
 # Stabilizer embeddings and intertwining for orthogonal relevant pairs
 
 Given an orthogonal relevant pair `P : OrthogonalRelevantPair Q_W Q_V j` with finite-dimensional
-domain `W`, the orthogonal decomposition `V ≃qᵢ W ⊥ W^⊥` induces an injective group
-homomorphism `SO(Q_W) →* SO(Q_V)` acting trivially on `W^⊥`. Transporting relevant pairs along
-isometric equivalences (defined in `TauCeti.LinearAlgebra.QuadraticForm.RelevantPair.Map`)
-intertwines these stabilizer embeddings.
+domain `W`, the stabilizer embedding `QuadraticMap.Isometry.stabilizerHom` of `P.embed` gives an
+injective group homomorphism `SO(Q_W) →* SO(Q_V)` acting trivially on `W^⊥`. Transporting
+relevant pairs along isometric equivalences (defined in
+`TauCeti.LinearAlgebra.QuadraticForm.RelevantPair.Map`) intertwines these stabilizer embeddings.
 
 ## Main definitions
 
@@ -59,86 +56,43 @@ variable {K : Type*} [Field K] [Invertible (2 : K)]
 identity on the orthogonal complement `W^⊥`. -/
 noncomputable def stabilizerHom :
     specialOrthogonalGroup Q_W →* specialOrthogonalGroup Q_V :=
-  have := P.finiteDimensional_orthogonal
-  (P.ambientIsometryEquiv.specialOrthogonalGroupCongr :
-      specialOrthogonalGroup (Q_W.prod (Q_V.restrict P.orthogonal)) →*
-        specialOrthogonalGroup Q_V).comp
-    ((specialOrthogonalGroupProd Q_W (Q_V.restrict P.orthogonal)).comp
-      (MonoidHom.inl (specialOrthogonalGroup Q_W)
-        (specialOrthogonalGroup (Q_V.restrict P.orthogonal))))
+  letI := P.finiteDimensional_codomain
+  P.embed.stabilizerHom P.nondegenerate_domain
+
+/-- Unfolding lemma for `OrthogonalRelevantPair.stabilizerHom` in terms of
+`QuadraticMap.Isometry.stabilizerHom`. -/
+theorem stabilizerHom_def :
+    P.stabilizerHom =
+      letI := P.finiteDimensional_codomain
+      P.embed.stabilizerHom P.nondegenerate_domain :=
+  (rfl)
 
 /-- On the embedded subspace `range P.embed`, `P.stabilizerHom g` acts via `g`. -/
 @[simp]
 theorem stabilizerHom_apply_embed (g : specialOrthogonalGroup Q_W) (w : W) :
     (P.stabilizerHom g : V ≃ₗ[K] V) (P.embed w) = P.embed ((g : W ≃ₗ[K] W) w) := by
-  have := P.finiteDimensional_orthogonal
-  simp [stabilizerHom, IsometryEquiv.coe_specialOrthogonalGroupCongr_apply]
+  have := P.finiteDimensional_codomain
+  exact P.embed.stabilizerHom_apply_self P.nondegenerate_domain g w
 
 /-- On the orthogonal complement `W^⊥`, `P.stabilizerHom g` acts as the identity. -/
 @[simp]
 theorem stabilizerHom_apply_of_mem_orthogonal (g : specialOrthogonalGroup Q_W)
     {v : V} (hv : v ∈ P.orthogonal) :
     (P.stabilizerHom g : V ≃ₗ[K] V) v = v := by
-  have := P.finiteDimensional_orthogonal
-  have hu : P.ambientIsometryEquiv.symm v = (0, ⟨v, hv⟩) :=
-    P.ambientIsometryEquiv_symm_of_mem_orthogonal ⟨v, hv⟩
-  simp [stabilizerHom, IsometryEquiv.coe_specialOrthogonalGroupCongr_apply, hu]
+  have := P.finiteDimensional_codomain
+  exact P.embed.stabilizerHom_apply_of_mem_orthogonal P.nondegenerate_domain g hv
 
 /-- The stabilizer embedding `SO(Q_W) →* SO(Q_V)` is injective. -/
 theorem stabilizerHom_injective : Function.Injective P.stabilizerHom := by
-  intro g₁ g₂ h
-  apply Subtype.ext
-  apply LinearEquiv.ext
-  intro w
-  apply P.embed_injective
-  have hw := congrArg (fun f : specialOrthogonalGroup Q_V ↦ (f : V ≃ₗ[K] V) (P.embed w)) h
-  simpa using hw
-
-private theorem mem_range_embed_of_fix_orthogonal {h : specialOrthogonalGroup Q_V}
-    (hfix : ∀ v ∈ P.orthogonal, (h : V ≃ₗ[K] V) v = v) (w : W) :
-    (h : V ≃ₗ[K] V) (P.embed w) ∈ LinearMap.range P.embed.toLinearMap := by
-  have hBnd : Q_V.polarBilin.Nondegenerate := nondegenerate_polar_iff.mpr P.nondegenerate_codomain
-  have horth : (P.orthogonal).orthogonalBilin Q_V.polarBilin =
-      LinearMap.range P.embed.toLinearMap :=
-    LinearMap.BilinForm.orthogonal_orthogonal_of_isCompl Q_V.polarBilin
-      Q_V.isSymm_polarBilin.isRefl hBnd.2 _ P.isCompl_orthogonal
-  rw [← horth, Submodule.mem_orthogonalBilin]
-  intro u hu
-  have hpol := polar_apply_of_mem_orthogonalGroup
-    (specialOrthogonalGroup_le_orthogonalGroup Q_V h.property) u (P.embed w)
-  rw [hfix u hu, QuadraticMap.polar_comm Q_V u (P.embed w),
-    P.mem_orthogonal_iff.mp hu w] at hpol
-  simpa [QuadraticMap.polarBilin_apply_apply] using hpol
+  have := P.finiteDimensional_codomain
+  exact P.embed.stabilizerHom_injective P.nondegenerate_domain
 
 /-- **Image of the stabilizer embedding.** An element of `SO(Q_V)` lies in the image of
 `P.stabilizerHom` if and only if it fixes `W^⊥` pointwise. -/
 theorem mem_range_stabilizerHom_iff {h : specialOrthogonalGroup Q_V} :
     h ∈ P.stabilizerHom.range ↔ ∀ v ∈ P.orthogonal, (h : V ≃ₗ[K] V) v = v := by
-  constructor
-  · rintro ⟨g, rfl⟩ v hv
-    exact P.stabilizerHom_apply_of_mem_orthogonal g hv
-  · intro hfix
-    have := P.finiteDimensional_orthogonal
-    set e := P.ambientIsometryEquiv
-    set h' : specialOrthogonalGroup (Q_W.prod (Q_V.restrict P.orthogonal)) :=
-      e.specialOrthogonalGroupCongr.symm h
-    have hinvariant :
-        ∀ w : W, ((h' : (W × P.orthogonal) ≃ₗ[K] W × P.orthogonal) (w, 0)).2 = 0 := by
-      intro w
-      obtain ⟨w', hw'⟩ := P.mem_range_embed_of_fix_orthogonal hfix w
-      have h'' : (h' : (W × P.orthogonal) ≃ₗ[K] W × P.orthogonal) (w, 0) = (w', 0) := by
-        simp [h', e, ← hw']
-      rw [h'']
-    have hfix' : ∀ u : P.orthogonal,
-        (h' : (W × P.orthogonal) ≃ₗ[K] W × P.orthogonal) (0, u) = (0, u) := by
-      intro u
-      simp [h', e, hfix u u.property]
-    obtain ⟨g₁, hmain⟩ :=
-      QuadraticMap.exists_specialOrthogonalGroupProd_one_of_preserves_inl_of_fixes_inr
-        Q_W (Q_V.restrict P.orthogonal) h' hinvariant hfix'
-    refine ⟨g₁, ?_⟩
-    have hcongr := congrArg e.specialOrthogonalGroupCongr hmain
-    simpa [stabilizerHom, h'] using hcongr
+  have := P.finiteDimensional_codomain
+  exact P.embed.mem_range_stabilizerHom_iff P.nondegenerate_domain P.nondegenerate_codomain
 
 end Stabilizer
 
@@ -196,27 +150,10 @@ theorem specialOrthogonalGroupCongr_stabilizerHom [FiniteDimensional K W] [Finit
     (g : specialOrthogonalGroup Q_W) :
     e_V.specialOrthogonalGroupCongr (P.stabilizerHom g) =
       P'.stabilizerHom (e_W.specialOrthogonalGroupCongr g) := by
-  have himg (w : W) : e_V (P.embed w) = P'.embed (e_W w) :=
-    DFunLike.congr_fun hcomm w
-  have horth {v' : V'} (hv' : v' ∈ P'.orthogonal) : e_V.symm v' ∈ P.orthogonal := by
-    rw [mem_orthogonal_iff]
-    intro w
-    rw [← e_V.polar_apply, e_V.apply_symm_apply, himg w]
-    exact P'.mem_orthogonal_iff.mp hv' (e_W w)
-  apply Subtype.ext
-  apply LinearEquiv.ext
-  intro v'
-  -- Verify equality on the complementary decomposition `range P'.embed ⊕ P'.orthogonal`.
-  obtain ⟨⟨w', u'⟩, rfl⟩ := P'.ambientIsometryEquiv.toLinearEquiv.surjective v'
-  rw [QuadraticMap.IsometryEquiv.coe_toLinearEquiv, P'.ambientIsometryEquiv_apply]
-  simp only [map_add, IsometryEquiv.coe_specialOrthogonalGroupCongr_apply]
-  rw [P'.stabilizerHom_apply_embed, P'.stabilizerHom_apply_of_mem_orthogonal _ u'.property]
-  congr 1
-  · have hsymm : e_V.symm (P'.embed w') = P.embed (e_W.symm w') :=
-      e_V.symm_apply_eq.mpr (by simpa using (himg (e_W.symm w')).symm)
-    rw [hsymm, P.stabilizerHom_apply_embed, himg,
-      IsometryEquiv.coe_specialOrthogonalGroupCongr_apply]
-  · rw [P.stabilizerHom_apply_of_mem_orthogonal g (horth u'.property), e_V.apply_symm_apply]
+  have := P.finiteDimensional_codomain
+  have := P'.finiteDimensional_codomain
+  exact P.embed.specialOrthogonalGroupCongr_stabilizerHom P.nondegenerate_domain
+    P'.embed P'.nondegenerate_domain e_W e_V hcomm g
 
 /-- Transporting a relevant pair along `(e_W, e_V)` intertwines the stabilizer embeddings. -/
 theorem stabilizerHom_map [FiniteDimensional K W] [FiniteDimensional K W']

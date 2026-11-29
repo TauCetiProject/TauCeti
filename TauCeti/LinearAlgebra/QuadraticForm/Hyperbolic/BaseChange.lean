@@ -12,12 +12,15 @@ public import TauCeti.LinearAlgebra.QuadraticForm.Hyperbolic.Basic
 # Base change of split hyperbolic sums
 
 Scalar extension along a commutative algebra homomorphism carries a split hyperbolic sum
-`TauCeti.hyperbolicSum R j` to the corresponding split hyperbolic sum `TauCeti.hyperbolicSum A j`.
+`TauCeti.hyperbolicSum R j` to the corresponding split hyperbolic sum `TauCeti.hyperbolicSum A j`,
+when `2` is invertible in both `R` and `A` (as recorded by `[Invertible (2 : R)]` and
+`[Invertible (2 : A)]` in the API).
 
 ## Main definitions
 
 * `TauCeti.baseChangeHyperbolicSum`: canonical isometric equivalence identifying
-  `(hyperbolicSum R j).baseChange A` with `hyperbolicSum A j`.
+  `(hyperbolicSum R j).baseChange A` with `hyperbolicSum A j` under `[Invertible (2 : R)]` and
+  `[Invertible (2 : A)]`.
 
 ## Main results
 
@@ -36,7 +39,8 @@ section HyperbolicSum
 
 variable {R : Type*} [CommRing R] [Invertible (2 : R)]
 
-/-- Base change carries `hyperbolicSum R j` to `hyperbolicSum A j`. -/
+/-- Base change carries `hyperbolicSum R j` to `hyperbolicSum A j`, assuming `2` is invertible in
+both `R` and `A` (`[Invertible (2 : R)]`, `[Invertible (2 : A)]`). -/
 def baseChangeHyperbolicSum (j : ℕ) (A : Type*) [CommRing A] [Algebra R A]
     [Invertible (2 : A)] :
     ((hyperbolicSum R j).baseChange A).IsometryEquiv (hyperbolicSum A j) :=

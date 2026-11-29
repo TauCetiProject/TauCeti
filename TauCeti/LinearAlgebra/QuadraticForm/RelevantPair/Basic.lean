@@ -188,6 +188,24 @@ theorem nondegenerate_restrict_orthogonal : (Q_V.restrict P.orthogonal).Nondegen
   exact e.nondegenerate_iff.mpr
     ((nondegenerate_hyperbolicSum j).prod (QuadraticMap.nondegenerate_smul_sq c.ne_zero))
 
+include P in
+/-- The ambient quadratic form `Q_V` of a relevant pair is nondegenerate. -/
+theorem nondegenerate_codomain : Q_V.Nondegenerate := by
+  rw [QuadraticMap.nondegenerate_iff_radical_eq_bot, Submodule.eq_bot_iff]
+  intro v hv
+  have hker : ∀ y : V, polar Q_V v y = 0 := fun y ↦ by
+    simpa only [LinearMap.mem_ker, polarBilin_apply_apply, LinearMap.zero_apply] using
+      LinearMap.congr_fun (LinearMap.mem_ker.mp (Q_V.radical_le_ker_polarBilin hv)) y
+  have hvorth : v ∈ P.orthogonal :=
+    P.mem_orthogonal_iff.mpr fun w ↦ by
+      rw [QuadraticMap.polar_comm]
+      exact hker (P.embed w)
+  rw [QuadraticMap.mem_radical_iff'] at hv
+  have hvrad : (⟨v, hvorth⟩ : P.orthogonal) ∈ (Q_V.restrict P.orthogonal).radical :=
+    QuadraticMap.mem_radical_iff'.mpr ⟨hv.1, fun u ↦ hv.2 u⟩
+  exact congrArg Subtype.val <|
+    P.nondegenerate_restrict_orthogonal.radical_eq_bot ▸ hvrad
+
 /-- The dimension of the orthogonal complement `W^⊥` is `2j + 1`. -/
 theorem finrank_orthogonal : Module.finrank K P.orthogonal = 2 * j + 1 := by
   obtain ⟨c, ⟨e⟩⟩ := P.exists_complement
@@ -207,37 +225,32 @@ variable {K : Type*} [Field K] [Invertible (2 : K)]
   (P : OrthogonalRelevantPair Q_W Q_V j)
 
 /-- For a finite-dimensional domain `W`, `range embed` and `W^⊥` are complementary in `V`. -/
-theorem isCompl_orthogonal : IsCompl (LinearMap.range P.embed.toLinearMap) P.orthogonal := by
-  have : FiniteDimensional K (LinearMap.range P.embed.toLinearMap) :=
-    Module.Finite.equiv (P.embed.equivRestrictRange P.embed_injective).toLinearEquiv
-  exact P.nondegenerate_restrict_range.isCompl_orthogonal
+theorem isCompl_orthogonal : IsCompl (LinearMap.range P.embed.toLinearMap) P.orthogonal :=
+  P.embed.isCompl_orthogonal_range P.nondegenerate_domain
 
 /-- The orthogonal splitting `Q_W ⊥ Q_V|_{W^⊥} ≃qᵢ Q_V` determined by a relevant pair. -/
 noncomputable def ambientIsometryEquiv :
     (Q_W.prod (Q_V.restrict P.orthogonal)).IsometryEquiv Q_V :=
-  ((P.embed.equivRestrictRange P.embed_injective).prod
-      (IsometryEquiv.refl (Q_V.restrict P.orthogonal))).trans
-    (IsometryEquiv.prodRestrictOrthogonal Q_V (LinearMap.range P.embed.toLinearMap)
-      P.isCompl_orthogonal)
+  P.embed.prodOrthogonalEquiv P.nondegenerate_domain
 
 /-- Evaluating the ambient splitting adds the embedded first component and the orthogonal second
 component. -/
 @[simp]
 theorem ambientIsometryEquiv_apply (x : W × P.orthogonal) :
-    P.ambientIsometryEquiv x = P.embed x.1 + x.2 := by
-  simp [ambientIsometryEquiv]
+    P.ambientIsometryEquiv x = P.embed x.1 + x.2 :=
+  P.embed.prodOrthogonalEquiv_apply P.nondegenerate_domain x
 
 /-- The inverse ambient splitting maps `P.embed w` to `(w, 0)`. -/
 @[simp]
-theorem ambientIsometryEquiv_symm_embed (w : W) :
+theorem ambientIsometryEquiv_symm_apply_embed (w : W) :
     P.ambientIsometryEquiv.symm (P.embed w) = (w, 0) :=
-  P.ambientIsometryEquiv.symm_apply_eq.mpr (by simp)
+  P.embed.prodOrthogonalEquiv_symm_apply P.nondegenerate_domain w
 
 /-- The inverse ambient splitting maps an orthogonal vector `u` to `(0, u)`. -/
 @[simp]
-theorem ambientIsometryEquiv_symm_of_mem_orthogonal (u : P.orthogonal) :
+theorem ambientIsometryEquiv_symm_apply_orthogonal (u : P.orthogonal) :
     P.ambientIsometryEquiv.symm u = (0, u) :=
-  P.ambientIsometryEquiv.symm_apply_eq.mpr (by simp)
+  P.embed.prodOrthogonalEquiv_symm_apply_orthogonal P.nondegenerate_domain u
 
 include P in
 /-- The ambient space `V` of a relevant pair with finite-dimensional domain `W` is
@@ -245,12 +258,6 @@ finite-dimensional. -/
 theorem finiteDimensional_codomain : FiniteDimensional K V := by
   have := P.finiteDimensional_orthogonal
   exact Module.Finite.equiv P.ambientIsometryEquiv.toLinearEquiv
-
-include P in
-/-- The ambient quadratic form `Q_V` of a relevant pair is nondegenerate. -/
-theorem nondegenerate_codomain : Q_V.Nondegenerate :=
-  P.ambientIsometryEquiv.nondegenerate_iff.mp
-    (P.nondegenerate_domain.prod P.nondegenerate_restrict_orthogonal)
 
 include P in
 /-- The ambient dimension satisfies `dim V = dim W + 2j + 1`. -/
@@ -292,11 +299,18 @@ variable {K : Type*} [Field K] [Invertible (2 : K)]
 /-- The polar orthogonal complement `W^⊥` of a framed relevant pair. -/
 abbrev orthogonal : Submodule K V := F.toOrthogonalRelevantPair.orthogonal
 
+/-- Forgetting the framing preserves the orthogonal complement `W^⊥`. -/
+@[simp]
+theorem toOrthogonalRelevantPair_orthogonal :
+    F.toOrthogonalRelevantPair.orthogonal =
+      LinearMap.BilinForm.orthogonal Q_V.polarBilin (LinearMap.range F.embed.toLinearMap) :=
+  (rfl)
+
 /-- The distinguished anisotropic vector in `W^⊥` corresponding to `(0, 1)` under the framing. -/
 noncomputable def lineVector : V := (F.complementEquiv.symm (0, 1) : V)
 
 /-- Unfolding lemma for `lineVector`. -/
-theorem lineVector_eq : F.lineVector = (F.complementEquiv.symm (0, 1) : V) := by
+theorem lineVector_def : F.lineVector = (F.complementEquiv.symm (0, 1) : V) := by
   rfl
 
 /-- The distinguished line generator `F.lineVector` lies in `W^⊥`. -/
@@ -329,9 +343,8 @@ noncomputable def hyperbolicMap : hyperbolicSum K j →qᵢ Q_V where
   map_app' x := by
     have h := F.complementEquiv.symm.map_app (x, (0 : K))
     rw [QuadraticMap.restrict_apply] at h
-    -- Expose the coercion of the composite linear map to the inverse framing value.
-    change Q_V (F.complementEquiv.symm (x, 0) : V) = hyperbolicSum K j x
-    simpa using h
+    simpa [LinearMap.comp_apply, Submodule.coe_subtype, LinearMap.inl_apply,
+      LinearEquiv.coe_coe, IsometryEquiv.coe_toLinearEquiv] using h
 
 /-- Evaluating `F.hyperbolicMap` at `x` recovers the ambient image of `(x, 0)` under
 `F.complementEquiv.symm`. -/
@@ -348,14 +361,11 @@ theorem hyperbolicMap_mem_orthogonal (x : Fin j → Fin 2 → K) :
 @[simp]
 theorem polar_hyperbolicMap_lineVector (x : Fin j → Fin 2 → K) :
     polar Q_V (F.hyperbolicMap x) F.lineVector = 0 := by
-  have h := F.complementEquiv.symm.polar_apply (x, (0 : K)) (0, (1 : K))
-  have hr : polar ((hyperbolicSum K j).prod ((F.lineCoeff : K) • QuadraticMap.sq))
-      (x, (0 : K)) (0, (1 : K)) = 0 := by
-    rw [QuadraticMap.polar_prod, ← QuadraticMap.polarBilin_apply_apply,
-      ← QuadraticMap.polarBilin_apply_apply, map_zero, map_zero, LinearMap.zero_apply, add_zero]
-  rw [hr, ← QuadraticMap.polarBilin_apply_apply, QuadraticMap.polarBilin_restrict,
-    LinearMap.domRestrict₁₂_apply, QuadraticMap.polarBilin_apply_apply] at h
-  exact h
+  rw [F.hyperbolicMap_apply, F.lineVector_def,
+    ← QuadraticMap.polar_restrict Q_V (LinearMap.BilinForm.orthogonal Q_V.polarBilin
+      (LinearMap.range F.embed.toLinearMap)),
+    F.complementEquiv.symm.polar_apply]
+  exact (QuadraticMap.IsOrtho.inl_inr x (1 : K)).polar_eq_zero
 
 /-- The ambient isometric decomposition `Q_W ⊥ H^j ⊥ ⟨lineCoeff⟩ ≃qᵢ Q_V` of a framed
 pair. -/
@@ -377,13 +387,13 @@ theorem ambientIsometryEquiv_apply [FiniteDimensional K W]
 
 /-- The inverse framed ambient splitting maps `F.embed w` to `(w, (0, 0))`. -/
 @[simp]
-theorem ambientIsometryEquiv_symm_embed [FiniteDimensional K W] (w : W) :
+theorem ambientIsometryEquiv_symm_apply_embed [FiniteDimensional K W] (w : W) :
     F.ambientIsometryEquiv.symm (F.embed w) = (w, (0, 0)) :=
   F.ambientIsometryEquiv.symm_apply_eq.mpr (by simp)
 
 /-- The inverse framed ambient splitting maps `F.lineVector` to `(0, (0, 1))`. -/
 @[simp]
-theorem ambientIsometryEquiv_symm_lineVector [FiniteDimensional K W] :
+theorem ambientIsometryEquiv_symm_apply_lineVector [FiniteDimensional K W] :
     F.ambientIsometryEquiv.symm F.lineVector = (0, (0, 1)) :=
   F.ambientIsometryEquiv.symm_apply_eq.mpr (by simp [lineVector])
 

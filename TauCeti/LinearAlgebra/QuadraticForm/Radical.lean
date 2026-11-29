@@ -16,6 +16,7 @@ import Mathlib.LinearAlgebra.Projection
 public import Mathlib.LinearAlgebra.QuadraticForm.Radical
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 public import TauCeti.LinearAlgebra.QuadraticForm.TotallyIsotropic
 
 /-!
@@ -57,7 +58,8 @@ regular case.
   trivial kernel is nondegenerate.
 * `QuadraticMap.nondegenerate_of_isCompl`: a quadratic map vanishing on a submodule complementary
   to another, which its polar form pairs perfectly, is nondegenerate.
-* `QuadraticMap.polarBilin_restrict`: polarization commutes with restriction to a submodule.
+* `QuadraticMap.polarBilin_restrict`, `QuadraticMap.polar_restrict`: polarization commutes with
+  restriction to a submodule.
 * `QuadraticMap.Nondegenerate.isCompl_orthogonal`: a finite-dimensional subspace on which the
   form restricts nondegenerately is complementary to its polar orthogonal complement.
 * `QuadraticMap.Nondegenerate.nondegenerate_restrict_orthogonal`: in a regular quadratic space,
@@ -69,6 +71,8 @@ regular case.
   for a nondegenerate quadratic map when `2` is invertible.
 * `QuadraticMap.Isometry.injective_of_radical_eq_bot`: an isometry out of a quadratic map with
   trivial radical is injective.
+* `QuadraticMap.Isometry.nondegenerate_restrict_range`: an isometry from a nondegenerate
+  quadratic map restricts to a nondegenerate quadratic map on its range.
 * `QuadraticMap.liftOfSurjective`: descent of a quadratic map along a surjective linear map whose
   kernel lies in the radical.
 * `QuadraticMap.IsometryEquiv.restrictComplementLiftRadical`: the restriction to a complement of
@@ -132,6 +136,13 @@ theorem polarBilin_restrict (Q : QuadraticMap R M P) (W : Submodule R M) :
   simp only [polarBilin_apply_apply, polar, restrict_apply,
     LinearMap.domRestrict₁₂_apply]
   rw [Submodule.coe_add]
+
+/-- Polarization commutes with restricting a quadratic map to a submodule. -/
+@[simp]
+theorem polar_restrict (Q : QuadraticMap R M P) (W : Submodule R M) (x y : W) :
+    polar (Q.restrict W) x y = polar Q (x : M) (y : M) := by
+  rw [← polarBilin_apply_apply, polarBilin_restrict, LinearMap.domRestrict₁₂_apply,
+    polarBilin_apply_apply]
 
 /-- Negating a quadratic map does not change its radical. -/
 @[simp]
@@ -356,6 +367,14 @@ theorem Isometry.injective_of_radical_eq_bot {Q₁ : QuadraticMap R M P} {Q₂ :
     ⟨by rw [← f.map_app, hx, map_zero], fun n => by rw [← f.map_app, ← f.map_app, map_add, hx,
       zero_add]⟩
   simpa [h] using hmem
+
+/-- An isometry from a nondegenerate quadratic map restricts to a nondegenerate quadratic map on
+its range. -/
+theorem Isometry.nondegenerate_restrict_range {Q₁ : QuadraticMap R M P} {Q₂ : QuadraticMap R M' P}
+    (f : Q₁ →qᵢ Q₂) (hQ₁ : Q₁.Nondegenerate) :
+    (Q₂.restrict (LinearMap.range f.toLinearMap)).Nondegenerate :=
+  (f.equivRestrictRange (f.injective_of_radical_eq_bot hQ₁.radical_eq_bot)).nondegenerate_iff.mp
+    hQ₁
 
 section QuotientRadicalIsometry
 
