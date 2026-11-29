@@ -6,11 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Eval
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.RingTheory.Norm.Basic
 public import Mathlib.RingTheory.Trace.Basic
 public import Mathlib.RingTheory.TensorProduct.Free
 public import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import TauCeti.RingTheory.TensorProduct.Finite
+import TauCeti.RingTheory.TensorProduct.Free
+import TauCeti.LinearAlgebra.Trace.RestrictScalars
 
 /-!
 # Norm and trace under scalar extension
@@ -37,6 +41,12 @@ noncommutative algebras.
   `T` is the image of that of `B` over `K`.
 * `Module.Basis.norm_sum_tmul_eq_aeval`: the norm of `∑ j, xⱼ ⊗ bⱼ` over `T` is the generic norm
   form of `B` evaluated at `x`.
+* `Module.Basis.norm_baseChange_equivFun_symm` gives the norm in scalar-extended basis
+  coordinates as a determinant, and `Module.Basis.norm_baseChange_equivFun_symm_smul` gives its
+  homogeneity. For the coordinates of the unit or of a product, `LinearEquiv.symm_apply_apply`
+  reduces the norm computation to `map_one` or `map_mul` for `Algebra.norm`.
+* `Module.Basis.one_le_abs_norm_baseChange_intCast` bounds the absolute norm of a nonzero
+  integer coordinate vector in a rational division algebra with integral structure constants.
 * `TauCeti.Algebra.charpoly_lmul_eq_norm`: for a finite free `K`-algebra `B`, the characteristic
   polynomial of multiplication by `x ∈ T ⊗[K] B` over `T` is the norm of `X - x` over `T[X]`.
 * `TauCeti.Algebra.trace_baseChange_tmul_of_isScalarTower`: for a tower `R → S → T` and an
@@ -68,13 +78,12 @@ theorem Algebra.leftMulMatrix_rTensor {ι : Type*} [Fintype ι] [DecidableEq ι]
     Algebra.leftMulMatrix (Algebra.TensorProduct.basis T b)
         (Algebra.TensorProduct.rTensor B φ x) =
       φ.mapMatrix (Algebra.leftMulMatrix (Algebra.TensorProduct.basis P b) x) := by
-  have key (y : P ⊗[K] B) (i : ι) : (Algebra.TensorProduct.basis T b).repr
-      (Algebra.TensorProduct.rTensor B φ y) i = φ ((Algebra.TensorProduct.basis P b).repr y i) := by
-    induction y using TensorProduct.inductionOn with
-    | tmul p m => simp
-    | add y z hy hz => simp [hy, hz]
   ext i j
-  simp [Algebra.leftMulMatrix_eq_repr_mul, ← key]
+  have hj : Algebra.TensorProduct.rTensor B φ (Algebra.TensorProduct.basis P b j) =
+      Algebra.TensorProduct.basis T b j := by simp
+  rw [AlgHom.mapMatrix_apply, Matrix.map_apply, Algebra.leftMulMatrix_eq_repr_mul,
+    Algebra.leftMulMatrix_eq_repr_mul, ← hj, ← map_mul]
+  exact Algebra.TensorProduct.basis_repr_rTensor b φ _ i
 
 end LeftMulMatrix
 
@@ -113,9 +122,8 @@ theorem Algebra.charpoly_lmul_eq_norm (x : T ⊗[K] B) :
     Algebra.norm_eq_matrix_det (Algebra.TensorProduct.basis (Polynomial T) b), map_sub,
     AlgHom.commutes, Algebra.leftMulMatrix_rTensor, ← Algebra.leftMulMatrix_apply, Matrix.charpoly]
   refine congrArg Matrix.det (Matrix.ext fun i j ↦ ?_)
-  by_cases h : i = j
-  · simp [h, Matrix.charmatrix_apply_eq, Matrix.algebraMap_matrix_apply, Polynomial.algebraMap_eq]
-  · simp [h, Matrix.charmatrix_apply_ne, Matrix.algebraMap_matrix_apply, Polynomial.algebraMap_eq]
+  simp [Matrix.charmatrix_apply, Matrix.diagonal_apply, Matrix.algebraMap_matrix_apply,
+    Polynomial.algebraMap_eq]
 
 end Semiring
 
@@ -136,6 +144,76 @@ theorem Algebra.norm_baseChange_tmul (x : B) :
     Algebra.norm_rTensor (Algebra.ofId K A) ((1 : K) ⊗ₜ[K] x)
 
 end Norm
+
+section BasisCoordinates
+
+variable {R S B : Type*} [CommSemiring R] [CommRing S] [Semiring B] [Algebra R S] [Algebra R B]
+variable {ι : Type*} [Fintype ι]
+
+/-- The regular norm in scalar-extended basis coordinates is the determinant of the
+left-multiplication matrix obtained by mapping the structure constants along `algebraMap R S`. -/
+theorem _root_.Module.Basis.norm_baseChange_equivFun_symm [DecidableEq ι]
+    (b : Module.Basis ι R B) (x : ι → S) :
+    Algebra.norm S ((b.baseChange S).equivFun.symm x) =
+      (Matrix.of fun i j => ∑ k, x k * algebraMap R S (b.repr (b k * b j) i)).det := by
+  rw [Algebra.norm_eq_matrix_det (b.baseChange S)]
+  congr 1
+  ext i j
+  simp only [Algebra.leftMulMatrix_eq_repr_mul, Module.Basis.equivFun_symm_apply,
+    Module.Basis.baseChange_apply, Finset.sum_mul, smul_mul_assoc, map_sum, map_smul,
+    Finsupp.finsetSum_apply, Finsupp.smul_apply, Algebra.TensorProduct.tmul_mul_tmul, one_mul,
+    Module.Basis.baseChange_repr_tmul, Matrix.of_apply]
+  simp only [Algebra.smul_def, Algebra.algebraMap_self_apply, mul_one]
+
+/-- The coordinate norm is homogeneous of degree equal to the number of basis vectors. -/
+theorem _root_.Module.Basis.norm_baseChange_equivFun_symm_smul
+    (b : Module.Basis ι R B) (r : S) (x : ι → S) :
+    Algebra.norm S ((b.baseChange S).equivFun.symm (r • x)) =
+      r ^ Fintype.card ι * Algebra.norm S ((b.baseChange S).equivFun.symm x) := by
+  rw [map_smul, Algebra.smul_def, map_mul, Algebra.norm_algebraMap_of_basis (b.baseChange S)]
+
+end BasisCoordinates
+
+/-- A nonzero integer coordinate vector has absolute regular norm at least one in
+a rational division algebra basis with integral structure constants. -/
+theorem _root_.Module.Basis.one_le_abs_norm_baseChange_intCast {ι D : Type*} [Finite ι]
+    [DivisionRing D] [Algebra ℚ D] (b : Module.Basis ι ℚ D)
+    (h : ∀ i j k, ∃ z : ℤ, (z : ℚ) = b.repr (b k * b j) i) (z : ι → ℤ)
+    (hz : z ≠ 0) :
+    1 ≤ |Algebra.norm ℝ ((b.baseChange ℝ).equivFun.symm fun i => (z i : ℝ))| := by
+  classical
+  let := Fintype.ofFinite ι
+  let x := b.equivFun.symm (fun i => (z i : ℚ))
+  have hcoord (i : ι) : b.repr x i = (z i : ℚ) :=
+    congrFun (b.equivFun.apply_symm_apply _) i
+  have hx : x ≠ 0 := by
+    intro hx
+    apply hz
+    funext i
+    simpa [hx, eq_comm] using hcoord i
+  have hreal : (b.baseChange ℝ).equivFun.symm (fun i => (z i : ℝ)) = 1 ⊗ₜ[ℚ] x := by
+    rw [LinearEquiv.symm_apply_eq]
+    funext i
+    simp [hcoord, Rat.smul_one_eq_cast]
+  let m : Matrix ι ι ℤ := Matrix.of fun i j => ∑ k, z k * (h i j k).choose
+  have hm : m.map (fun n => (n : ℝ)) =
+      Matrix.of (fun i j => ∑ k, (z k : ℝ) * (b.repr (b k * b j) i : ℝ)) := by
+    ext i j
+    simp only [m, Matrix.map_apply, Matrix.of_apply, Int.cast_sum, Int.cast_mul]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    congr 1
+    simpa only [Rat.cast_intCast] using
+      congrArg (fun q : ℚ => (q : ℝ)) (h i j k).choose_spec
+  have hnorm : Algebra.norm ℝ ((b.baseChange ℝ).equivFun.symm fun i => (z i : ℝ)) =
+      (m.det : ℝ) := by
+    simp only [b.norm_baseChange_equivFun_symm, eq_ratCast, ← hm, ← Int.cast_det]
+  have hne : m.det ≠ 0 := by
+    intro he
+    rw [he, Int.cast_zero, hreal, TauCeti.Algebra.norm_baseChange_tmul] at hnorm
+    exact (Algebra.norm_ne_zero_iff_of_basis b).mpr hx
+      ((algebraMap ℚ ℝ).injective (by simpa using hnorm))
+  rw [hnorm, ← Int.cast_abs, ← Int.cast_one]
+  exact_mod_cast Int.one_le_abs hne
 
 section GenericNorm
 
@@ -186,9 +264,8 @@ theorem Algebra.trace_baseChange_tmul (x : B) :
   by_cases hfin : Module.Finite K B
   · simp only [Algebra.trace_apply, ← Algebra.baseChange_lmul, LinearMap.trace_baseChange]
   · nontriviality A
-    have hfin' : ¬ Module.Finite A (A ⊗[K] B) := mt Module.Finite.of_baseChange hfin
-    rw [Algebra.trace_eq_zero_of_not_exists_basis K fun ⟨_, ⟨b⟩⟩ ↦ hfin (.of_basis b),
-      Algebra.trace_eq_zero_of_not_exists_basis A fun ⟨_, ⟨b⟩⟩ ↦ hfin' (.of_basis b)]
+    rw [Algebra.trace_eq_zero_of_not_finite hfin,
+      Algebra.trace_eq_zero_of_not_finite (mt Module.Finite.of_baseChange hfin)]
     simp
 
 /-- Trace on a scalar extension evaluates on any pure tensor `a ⊗ₜ x` as
@@ -223,13 +300,13 @@ end Trace
 
 section TraceTower
 
-variable {R S T C : Type*} [CommRing R] [CommRing S] [CommRing T] [CommRing C] [Algebra R S]
-  [Algebra S T] [Algebra R T] [IsScalarTower R S T] [Algebra R C]
+variable {R S T C : Type*} [CommSemiring R] [CommRing S] [CommRing T] [CommSemiring C]
+  [Algebra R S] [Algebra S T] [Algebra R T] [IsScalarTower R S T] [Algebra R C]
   [Module.Free S (S ⊗[R] C)]
 
-/-- Let `R → S → T` be a tower of rings and `C` an `R`-algebra with `S ⊗[R] C` free over
-`S`. The trace of `1 ⊗ c` in `T ⊗[R] C` over `T` is the image of the trace of `1 ⊗ c` in
-`S ⊗[R] C` over `S`. -/
+/-- Let `R → S → T` be a tower of commutative semirings, with `S` and `T` rings, and `C` a
+commutative `R`-algebra with `S ⊗[R] C` free over `S`. The trace of `1 ⊗ c` in `T ⊗[R] C` over
+`T` is the image of the trace of `1 ⊗ c` in `S ⊗[R] C` over `S`. -/
 theorem Algebra.trace_baseChange_tmul_of_isScalarTower (c : C) :
     Algebra.trace T (T ⊗[R] C) (1 ⊗ₜ c) =
       algebraMap S T (Algebra.trace S (S ⊗[R] C) (1 ⊗ₜ c)) := by

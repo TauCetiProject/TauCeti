@@ -18,9 +18,12 @@ function extension by zero, over any additive commutative monoid. For an arbitra
 the range of `Finsupp.mapDomain f` consists of the finitely supported functions vanishing outside
 the range of `f` (`Finsupp.mem_range_mapDomain_iff'`). Restricting to a predicate commutes with
 pushing forward along `f` when the predicate on the source is the pullback along `f` of a
-predicate on the target (`Finsupp.mapDomain_subtypeDomain`), and restricting to a predicate and
-pushing forward along the inclusion keeps the part of the function on the predicate
-(`Finsupp.mapDomain_subtypeDomain_eq_filter`). The weight of the push-forward along `f` is the
+predicate on the target (`Finsupp.mapDomain_subtypeDomain`). Pushing forward along the inclusion
+of a subtype is a section of restricting to it (`Finsupp.subtypeDomain_mapDomain_subtype`), and
+restricting to a predicate and pushing forward along the inclusion keeps the part of the function
+on the predicate (`Finsupp.mapDomain_subtypeDomain_eq_filter`); for the complement of a pair
+`{x, y}` this subtracts the components at `x` and `y`
+(`Finsupp.mapDomain_subtypeDomain_compl_pair`). The weight of the push-forward along `f` is the
 weight for the pulled-back weights (`Finsupp.weight_mapDomain`).
 
 Pushing forward along a strictly monotone map of linearly ordered indices preserves and reflects
@@ -55,6 +58,21 @@ theorem mem_range_mapDomain_iff' {α β M : Type*} [AddCommMonoid M] (f : α →
   simpa only [LinearMap.mem_range, lmapDomain_apply, mem_supported', Set.mem_range] using
     SetLike.ext_iff.1 h x
 
+/-- Pulling back a set along `Finsupp.equivMapDomain e` equals pulling it back along
+`Finsupp.mapDomain e`. -/
+theorem preimage_equivMapDomain {σ τ M : Type*} [AddCommMonoid M] (e : σ ≃ τ)
+    (D : Set (τ →₀ M)) :
+    equivMapDomain e ⁻¹' D = mapDomain e ⁻¹' D := by
+  ext; simp [equivMapDomain_eq_mapDomain]
+
+/-- Any canonically ordered finitely supported function bounded above by `α.mapDomain f` lies in
+the range of `Finsupp.mapDomain f`. -/
+theorem mem_range_mapDomain_of_le {σ τ M : Type*} [AddCommMonoid M] [PartialOrder M]
+    [CanonicallyOrderedAdd M] {f : σ → τ} {α : σ →₀ M} {γ : τ →₀ M}
+    (hle : γ ≤ α.mapDomain f) : γ ∈ Set.range (mapDomain f) :=
+  (mem_range_mapDomain_iff' f γ).mpr fun b hb ↦
+    nonpos_iff_eq_zero.mp ((hle b).trans_eq (mapDomain_of_notMem_range α b hb))
+
 /-- The weight of the push-forward of `u` along `f` is the weight of `u` for the weights `w ∘ f`. -/
 theorem weight_mapDomain {σ τ M R : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
     (f : σ → τ) (w : τ → M) (u : σ →₀ R) :
@@ -69,6 +87,14 @@ theorem mapDomain_subtypeDomain_subtype {α M : Type*} [AddCommMonoid M] {s : Se
   have h := extendDomain_subtypeDomain f (P := (· ∈ s)) fun _ ha ↦ hf ha
   rwa [extendDomain_eq_embDomain_subtype, embDomain_eq_mapDomain] at h
 
+/-- Restricting to a predicate `p` the push-forward of a function on `Subtype p` along the
+inclusion recovers the function. -/
+@[simp]
+theorem subtypeDomain_mapDomain_subtype {α M : Type*} [AddCommMonoid M] {p : α → Prop}
+    (f : Subtype p →₀ M) : (f.mapDomain Subtype.val).subtypeDomain p = f := by
+  ext a
+  rw [subtypeDomain_apply, mapDomain_apply_of_injective Subtype.val_injective]
+
 /-- Restricting a finitely supported function to a predicate `p` and pushing it forward along the
 inclusion keeps the part of the function on `p`. -/
 @[simp]
@@ -78,6 +104,27 @@ theorem mapDomain_subtypeDomain_eq_filter {α M : Type*} [AddCommMonoid M] (p : 
   by_cases ha : p a
   · simpa [ha] using mapDomain_apply_of_injective Subtype.val_injective (f.subtypeDomain p) ⟨a, ha⟩
   · rw [filter_apply_neg _ _ ha, mapDomain_of_notMem_range _ _ (by simpa using ha)]
+
+/-- Restricting to the complement of a pair `{x, y}` of distinct indices and pushing forward along
+the inclusion subtracts the components at `x` and `y`. -/
+theorem mapDomain_subtypeDomain_compl_pair {α M : Type*} [AddCommGroup M] {x y : α} (hxy : x ≠ y)
+    (f : α →₀ M) :
+    (f.subtypeDomain (· ∈ ({x, y}ᶜ : Set α))).mapDomain Subtype.val =
+      f - single x (f x) - single y (f y) := by
+  classical
+  ext i
+  rw [mapDomain_subtypeDomain_eq_filter]
+  by_cases hi : i ∈ ({x, y}ᶜ : Set α)
+  · have hix : i ≠ x := fun h ↦ hi (by simp [h])
+    have hiy : i ≠ y := fun h ↦ hi (by simp [h])
+    rw [filter_apply_pos _ _ hi]
+    simp [single_eq_of_ne hix, single_eq_of_ne hiy]
+  · rw [filter_apply_neg _ _ hi]
+    by_cases hix : i = x
+    · subst hix
+      simp [single_eq_of_ne hxy]
+    · obtain rfl : i = y := by simpa [hix] using hi
+      simp [single_eq_of_ne hix]
 
 /-- If the predicate `p` on the source is the pullback along `f` of the predicate `q` on the
 target, restricting to `p` and then pushing forward along `f` is pushing forward along `f` and
