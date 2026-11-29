@@ -889,8 +889,7 @@ private theorem exists_eventually_sign_detLineEquivOfBijective_fderiv_eq
     simp only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul]
     field_simp
     ring
-  rw [hp hb _ hK, ContinuousLinearMap.toLinearMap_smul, LinearMap.det_smul, Module.finrank_self,
-    pow_one, ContinuousLinearMap.coe_id, LinearMap.det_id, mul_one]
+  simp [hp hb _ hK]
 
 /-- **The orientations at a pitchfork for a positive cubic coefficient.** This is
 `TauCeti.exists_mem_nhds_setOf_apply_eq_zero_pitchfork_of_isDetLineCoherentOn` under the
