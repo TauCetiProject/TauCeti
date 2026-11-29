@@ -12,8 +12,9 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.LocallyOfFiniteTy
 
 A morphism `f : X ⟶ Y` of adic spaces is *locally of finite type* (Huber 1996, Definition
 1.2.1(iii); Huber 1994, §3, p. 535; Wedhorn, Definitions 8.42 and 8.48) when `f.hom` is locally of
-finite type on `PreAdicSpace`. Separating this base definition from `Morphisms/Finite/Type.lean`
-breaks import cycles with `WeaklyFiniteType` and `PlusWeaklyFiniteType`.
+finite type on `PreAdicSpace`. Separating this base definition from
+`Morphisms/FiniteType/Chart.lean` breaks import cycles with `WeaklyFiniteType` and
+`PlusWeaklyFiniteType`.
 
 ## Main results
 

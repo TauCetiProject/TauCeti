@@ -18,7 +18,7 @@ import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Cancel
 # Morphisms of adic spaces locally of finite type
 
 Using `TauCeti.AdicSpace.LocallyOfFiniteType` (defined in
-`TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.Finite.Type.Basic`) and `CompleteAffinoidOpen` from
+`TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.FiniteType.Basic`) and `CompleteAffinoidOpen` from
 `PreAdicSpace.Affinoid.Complete.Open`, this file develops chart refinement for
 `LocallyOfFiniteType`, proves Wedhorn's Proposition 8.50 (composition, right-cancellation, open
 restriction), gives the affinoid criterion for arbitrary Huber pairs, and proves for

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.Finite.Presentation.Basic
+public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.FinitePresentation.Basic
 
 import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Complete.Chart
 import TauCeti.RingTheory.Huber.NoetherianType.TopologicallyFiniteType
@@ -144,12 +144,14 @@ theorem LocallyOfFinitePresentation.exists_openImmersion_over_rationalLocalizati
   let CY₁ := CY.rationalLocalization TA sA hTA
   let CY'₁ := CY'.rationalLocalization TA' sA' hTA'
   have hα₁α₀ : α₁.comp α₀ = CY.rationalLocalizationHom TA sA hTA :=
-    CY.pairComap_comp_hom_injective CY₁ <| by
-      simp only [pairComap]
-      rw [presentationLimitPreAdicSpacePairComap_comp_assoc _ CY'₁.pairOfDefinition _ _
-          CY'₁.le_plus _ CY'₁.isSheaf,
-        ← pairComap, hsq_α₀, Category.comp_id, ← pairComap, hsq_α₁, Category.comp_id,
-        ofRationalLocalization_hom]
+    CY.pairComap_comp_hom_injective CY₁ <| calc
+      CY.pairComap CY₁ (α₁.comp α₀) ≫ CY.hom
+        = CY'₁.pairComap CY₁ α₁ ≫ (CY.pairComap CY'₁ α₀ ≫ CY.hom) := by
+          rw [CY.pairComap_comp CY'₁ CY₁ α₀ α₁, Category.assoc]
+      _ = CY'₁.pairComap CY₁ α₁ ≫ CY'₁.hom := by rw [hsq_α₀, Category.comp_id]
+      _ = CY₁.hom := by rw [hsq_α₁, Category.comp_id]
+      _ = CY.pairComap CY₁ (CY.rationalLocalizationHom TA sA hTA) ≫ CY.hom := by
+        dsimp only [CY₁]; rw [ofRationalLocalization_hom]
   let ψ₀ := α₁.comp (CY'.rationalLocalizationHom TA' sA' hTA')
   have hψ₀_tft := (Pair.Hom.IsTopologicallyFiniteType.of_comp (by
     rw [hα₁α₀]; exact isTopologicallyFiniteType_toRationalLocalizationHom

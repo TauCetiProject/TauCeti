@@ -301,7 +301,8 @@ theorem IsEtaleLocalDescription.exists_affinoid_factorization {f : Y ⟶ X}
 
 /-- **An étale morphism of analytic adic spaces is locally of finite type.** -/
 theorem IsEtaleLocalDescription.locallyOfFiniteType {f : Y ⟶ X} (hf : IsEtaleLocalDescription f) :
-    PreAdicSpace.LocallyOfFiniteType f.hom := by
+    LocallyOfFiniteType f := by
+  refine (locallyOfFiniteType_iff f).mpr ?_
   choose U V W u i j g hu hy hi hj hg hfac using hf.2.2
   let O : Y.obj → Opens Y.obj := fun y ↦ ⟨Set.range (u y).hom.base, (hu y).base_open.isOpen_range⟩
   refine PreAdicSpace.LocallyOfFiniteType.of_iSup_eq_top O

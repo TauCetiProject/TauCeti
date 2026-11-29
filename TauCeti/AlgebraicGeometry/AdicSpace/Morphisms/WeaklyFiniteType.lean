@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.Adic
-public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.Finite.Type.Basic
+public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.FiniteType.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.QuasiCompact
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.LocallyHuberStandard
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.LocallyStablySheafy
@@ -396,10 +396,9 @@ theorem IsLocallyNoetherian.of_locallyOfWeaklyFiniteType {f : X ⟶ Y}
 
 /-- **Locally noetherian structure ascends along morphisms locally of finite type.** -/
 theorem IsLocallyNoetherian.of_locallyOfFiniteType {f : X ⟶ Y}
-    (hf : PreAdicSpace.LocallyOfFiniteType f.hom) (hY : Y.IsLocallyNoetherian) :
+    (hf : LocallyOfFiniteType f) (hY : Y.IsLocallyNoetherian) :
     X.IsLocallyNoetherian :=
-  hY.of_locallyOfWeaklyFiniteType
-    (LocallyOfFiniteType.locallyOfWeaklyFiniteType ((locallyOfFiniteType_iff f).mpr hf))
+  hY.of_locallyOfWeaklyFiniteType hf.locallyOfWeaklyFiniteType
 
 /-- **Being locally of Huber's standing class ascends along morphisms locally of weakly finite
 type** (Huber 1996, (1.1.1) and §1.2): if `f : X ⟶ Y` is locally of weakly finite type and `Y` is
@@ -418,10 +417,9 @@ theorem IsLocallyHuberStandard.of_locallyOfWeaklyFiniteType {f : X ⟶ Y}
 
 /-- **Being locally of Huber's standing class ascends along morphisms locally of finite type.** -/
 theorem IsLocallyHuberStandard.of_locallyOfFiniteType {f : X ⟶ Y}
-    (hf : PreAdicSpace.LocallyOfFiniteType f.hom) (hY : Y.IsLocallyHuberStandard) :
+    (hf : LocallyOfFiniteType f) (hY : Y.IsLocallyHuberStandard) :
     X.IsLocallyHuberStandard :=
-  hY.of_locallyOfWeaklyFiniteType
-    (LocallyOfFiniteType.locallyOfWeaklyFiniteType ((locallyOfFiniteType_iff f).mpr hf))
+  hY.of_locallyOfWeaklyFiniteType hf.locallyOfWeaklyFiniteType
 
 /-- **Local stable sheafiness ascends along morphisms locally of weakly finite type** (Wedhorn,
 Proposition 6.33 and Definition 8.26): if `f : X ⟶ Y` is locally of weakly finite type and `Y` is
@@ -440,10 +438,9 @@ theorem IsLocallyStablySheafy.of_locallyOfWeaklyFiniteType {f : X ⟶ Y}
 
 /-- **Local stable sheafiness ascends along morphisms locally of finite type.** -/
 theorem IsLocallyStablySheafy.of_locallyOfFiniteType {f : X ⟶ Y}
-    (hf : PreAdicSpace.LocallyOfFiniteType f.hom) (hY : Y.IsLocallyStablySheafy) :
+    (hf : LocallyOfFiniteType f) (hY : Y.IsLocallyStablySheafy) :
     X.IsLocallyStablySheafy :=
-  hY.of_locallyOfWeaklyFiniteType
-    (LocallyOfFiniteType.locallyOfWeaklyFiniteType ((locallyOfFiniteType_iff f).mpr hf))
+  hY.of_locallyOfWeaklyFiniteType hf.locallyOfWeaklyFiniteType
 
 end Ascent
 

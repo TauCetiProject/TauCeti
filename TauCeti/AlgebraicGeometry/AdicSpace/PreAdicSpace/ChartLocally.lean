@@ -303,8 +303,8 @@ theorem exists_complete_chart_of_chartLocally
     have := T.isRingOfIntegralElements.isIntegrallyClosedIn
     let f₀ : L →+* B := g.comp UniformSpace.Completion.coeRingHom
     intro x hx
-    change x ∈ (P.rationalLocalizationPair S hP ({1} : Finset A) 1 L hden).plus at hx
-    rw [rationalLocalizationPair_plus] at hx
+    dsimp only [C] at hx
+    rw [CompleteAffinoidOpen.ofCompletion_pair_plus] at hx
     refine (P.completedPlusSubring_le_iff S.plus ({1} : Finset A) 1 L hden hclosed).mpr
       (fun c hc ↦ ?_) hx
     have hle : (Algebra.adjoin S.plus
@@ -334,10 +334,9 @@ theorem exists_complete_chart_of_chartLocally
   let φ₁ : Pair.Hom C.pair T := ⟨g, hgc, hgplus⟩
   have hcomp : φ₁.comp ιA = φ := by
     apply Pair.Hom.ext
-    rw [Pair.Hom.toRingHom_comp,
-      show ιA = CompleteAffinoidOpen.toCompletionHom P hP hsheafA from rfl,
-      CompleteAffinoidOpen.toCompletionHom_def, CompleteAffinoidOpen.toRationalLocalizationHom_def,
-      toRingHom_toCompletionLocHom]
+    dsimp only [ιA]
+    rw [Pair.Hom.toRingHom_comp, CompleteAffinoidOpen.toCompletionHom_def,
+      CompleteAffinoidOpen.toRationalLocalizationHom_def, toRingHom_toCompletionLocHom]
     exact hge
   have hφ₁ : Q φ₁ :=
     hQ (CompleteAffinoidOpen.isTopologicallyFiniteType_toCompletionHom P hP hsheafA)

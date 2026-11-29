@@ -57,10 +57,8 @@ variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [I
 
 /-- Complete Hausdorff affinoid open `Spa(A⟨{1}/1⟩, A⟨{1}/1⟩⁺) ⟶ Spa(A, A⁺)` obtained by completing
 a sheafy presentation `(P, S)` via the trivial rational localisation `R({1} / 1)`. -/
-@[expose]
-noncomputable def ofCompletion :
-    CompleteAffinoidOpen (presentationLimitPreAdicSpace P S.plus
-      S.isRingOfIntegralElements.isPowerBounded_of_mem hP) :=
+@[expose] noncomputable def ofCompletion : CompleteAffinoidOpen (presentationLimitPreAdicSpace
+    P S.plus S.isRingOfIntegralElements.isPowerBounded_of_mem hP) :=
   ofRationalLocalization P hP hsheaf (𝟙 _) ({1} : Finset A) 1 (by simp)
 
 /-- Canonical Huber-pair morphism `S → (ofCompletion P hP hsheaf).pair` from a sheafy
@@ -69,24 +67,30 @@ noncomputable def toCompletionHom : Pair.Hom S (ofCompletion P hP hsheaf).pair :
   toRationalLocalizationHom P hP hsheaf (𝟙 _) ({1} : Finset A) 1 (by simp)
 
 /-- Unfolding lemma for `CompleteAffinoidOpen.toCompletionHom`. -/
-theorem toCompletionHom_def :
-    toCompletionHom P hP hsheaf =
-      toRationalLocalizationHom P hP hsheaf (𝟙 _) ({1} : Finset A) 1 (by simp) := by
+theorem toCompletionHom_def : toCompletionHom P hP hsheaf =
+    toRationalLocalizationHom P hP hsheaf (𝟙 _) ({1} : Finset A) 1 (by simp) := by
   unfold toCompletionHom; rfl
 
 /-- The structure morphism of `ofCompletion` is the morphism induced by `toCompletionHom`. -/
-@[reassoc]
-theorem ofCompletion_hom :
-    (ofCompletion P hP hsheaf).hom =
-      presentationLimitPreAdicSpacePairComap P (ofCompletion P hP hsheaf).pairOfDefinition hP
-        (ofCompletion P hP hsheaf).le_plus (ofCompletion P hP hsheaf).isSheaf
-        (toCompletionHom P hP hsheaf) := by
-  unfold ofCompletion toCompletionHom
-  rw [ofRationalLocalization_hom, Category.comp_id]
+@[reassoc] theorem ofCompletion_hom : (ofCompletion P hP hsheaf).hom =
+    presentationLimitPreAdicSpacePairComap P (ofCompletion P hP hsheaf).pairOfDefinition hP
+      (ofCompletion P hP hsheaf).le_plus (ofCompletion P hP hsheaf).isSheaf
+      (toCompletionHom P hP hsheaf) := by
+  unfold ofCompletion toCompletionHom; rw [ofRationalLocalization_hom, Category.comp_id]
+
+/-- The plus subring of `ofCompletion` is the completed plus subring of `R({1} / 1)`. -/
+theorem ofCompletion_pair_plus :
+    let L := Localization.Away (1 : A)
+    let hden := P.hasDenominatorPower_of_isOpen_span ({1} : Finset A) 1 L (by simp)
+    letI := P.locUniformSpace ({1} : Finset A) 1 L hden
+    letI := P.isUniformAddGroup_locUniformSpace ({1} : Finset A) 1 L hden
+    letI := P.isTopologicalRing_locUniformSpace ({1} : Finset A) 1 L hden
+    (ofCompletion P hP hsheaf).pair.plus =
+      P.completedPlusSubring S.plus ({1} : Finset A) 1 L hden :=
+  ofRationalLocalization_pair_plus ..
 
 /-- The structure morphism of `ofCompletion` is surjective on underlying points. -/
-@[simp]
-theorem range_ofCompletion_hom_base :
+@[simp] theorem range_ofCompletion_hom_base :
     Set.range (ofCompletion P hP hsheaf).hom.base = Set.univ := by
   rw [ofCompletion_hom]
   exact (range_toRationalLocalizationComap_base P hP hsheaf (𝟙 _) ({1} : Finset A) 1
@@ -123,9 +127,8 @@ theorem finitePresentation_toCompletionHom [DiscreteTopology A] :
 /-- Huber's standing class ascends from a Huber ring `A` to the completed presentation
 `ofCompletion P hP hsheaf`. -/
 theorem isHuberStandard_ofCompletion [IsHuberStandard A] :
-    IsHuberStandard (ofCompletion P hP hsheaf).Ring :=
-  .of_isTopologicallyFiniteType
-    (isTopologicallyFiniteType_toCompletionHom P hP hsheaf).isTopologicallyFiniteType_toRingHom
+    IsHuberStandard (ofCompletion P hP hsheaf).Ring := .of_isTopologicallyFiniteType
+  (isTopologicallyFiniteType_toCompletionHom P hP hsheaf).isTopologicallyFiniteType_toRingHom
 
 end Single
 
@@ -153,8 +156,7 @@ pairs. -/
 theorem ofCompletionMap_comp_toCompletionHom (φ : Pair.Hom S T) :
     (ofCompletionMap P hP hsheafA P' hP' hsheafB φ).comp (toCompletionHom P hP hsheafA) =
       (toCompletionHom P' hP' hsheafB).comp φ := by
-  unfold toCompletionHom
-  rw [toRationalLocalizationHom_def, toRationalLocalizationHom_def]
+  unfold toCompletionHom; rw [toRationalLocalizationHom_def, toRationalLocalizationHom_def]
   exact P.completionLocPairMap_comp_toCompletionLocHom S hP ({1} : Finset A) 1
     (Localization.Away (1 : A)) (P.hasDenominatorPower_of_isOpen_span _ 1 _ (by simp)) P' T hP' φ
     ({1} : Finset B) 1 (Localization.Away (1 : B))
@@ -162,11 +164,9 @@ theorem ofCompletionMap_comp_toCompletionHom (φ : Pair.Hom S T) :
 
 /-- **Commuting completion square**: `pairComap` of `ofCompletionMap` intertwines the completion
 isomorphisms `(ofCompletion ...).hom` with `presentationLimitPreAdicSpacePairComap`. -/
-@[reassoc]
-theorem pairComap_ofCompletionMap_comp_hom (φ : Pair.Hom S T) :
+@[reassoc] theorem pairComap_ofCompletionMap_comp_hom (φ : Pair.Hom S T) :
     (ofCompletion P hP hsheafA).pairComap (ofCompletion P' hP' hsheafB)
-        (ofCompletionMap P hP hsheafA P' hP' hsheafB φ) ≫
-      (ofCompletion P hP hsheafA).hom =
+        (ofCompletionMap P hP hsheafA P' hP' hsheafB φ) ≫ (ofCompletion P hP hsheafA).hom =
       (ofCompletion P' hP' hsheafB).hom ≫
         presentationLimitPreAdicSpacePairComap P P' hP hP' hsheafB φ := by
   rw [ofCompletion_hom, ofCompletion_hom, pairComap,
@@ -175,19 +175,17 @@ theorem pairComap_ofCompletionMap_comp_hom (φ : Pair.Hom S T) :
 
 /-- `ofCompletionMap` sends the identity morphism of `S` to the identity morphism of the completed
 pair. -/
-@[simp]
-theorem ofCompletionMap_id :
-    ofCompletionMap P hP hsheafA P hP hsheafA (Pair.Hom.id S) =
-      Pair.Hom.id (ofCompletion P hP hsheafA).pair := by
+@[simp] theorem ofCompletionMap_id : ofCompletionMap P hP hsheafA P hP hsheafA (Pair.Hom.id S) =
+    Pair.Hom.id (ofCompletion P hP hsheafA).pair := by
   unfold ofCompletionMap ofCompletion
   exact P.completionLocPairMap_id S hP ({1} : Finset A) 1 (Localization.Away (1 : A)) _
 
 /-- `ofCompletionMap` is functorial with respect to composition of Huber-pair morphisms. -/
-@[simp]
-theorem ofCompletionMap_comp {C : Type u} [CommRing C] [TopologicalSpace C] [IsTopologicalRing C]
-    [IsHuberRing C] {U : Pair C} (P'' : PairOfDefinition C) (hU : P''.ringOfDefinition ≤ U.plus)
-    (hsheafC : Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa U.plus))
-      (presentationLimitPresheaf P'' U.plus)) (φ : Pair.Hom S T) (ψ : Pair.Hom T U) :
+@[simp] theorem ofCompletionMap_comp {C : Type u} [CommRing C] [TopologicalSpace C]
+    [IsTopologicalRing C] [IsHuberRing C] {U : Pair C} (P'' : PairOfDefinition C)
+    (hU : P''.ringOfDefinition ≤ U.plus) (hsheafC : Presheaf.IsSheaf
+      (Opens.grothendieckTopology ↥(spa U.plus)) (presentationLimitPresheaf P'' U.plus))
+    (φ : Pair.Hom S T) (ψ : Pair.Hom T U) :
     (ofCompletionMap P' hP' hsheafB P'' hU hsheafC ψ).comp
         (ofCompletionMap P hP hsheafA P' hP' hsheafB φ) =
       ofCompletionMap P hP hsheafA P'' hU hsheafC (ψ.comp φ) := by

@@ -74,8 +74,8 @@ structure CompleteAffinoidOpen (X : PreAdicSpace.{u}) where
 
 attribute [instance] CompleteAffinoidOpen.commRing CompleteAffinoidOpen.uniformSpace
   CompleteAffinoidOpen.isUniformAddGroup CompleteAffinoidOpen.isTopologicalRing
-  CompleteAffinoidOpen.completeSpace CompleteAffinoidOpen.t2Space CompleteAffinoidOpen.isHuberRing
-  CompleteAffinoidOpen.isOpenImmersion
+  CompleteAffinoidOpen.completeSpace CompleteAffinoidOpen.t2Space
+  CompleteAffinoidOpen.isHuberRing CompleteAffinoidOpen.isOpenImmersion
 
 namespace CompleteAffinoidOpen
 
@@ -93,7 +93,8 @@ noncomputable abbrev pairComap {X Y : PreAdicSpace.{u}}
   presentationLimitPreAdicSpacePairComap CY.pairOfDefinition CX.pairOfDefinition
     CY.le_plus CX.le_plus CX.isSheaf φ
 
-private theorem pairComap_comp {X Y Z : PreAdicSpace.{u}} (CZ : CompleteAffinoidOpen Z)
+/-- `pairComap` is contravariantly functorial in Huber-pair morphisms. -/
+theorem pairComap_comp {X Y Z : PreAdicSpace.{u}} (CZ : CompleteAffinoidOpen Z)
     (CY : CompleteAffinoidOpen Y) (CX : CompleteAffinoidOpen X)
     (φ : Pair.Hom CZ.pair CY.pair) (ψ : Pair.Hom CY.pair CX.pair) :
     CZ.pairComap CX (ψ.comp φ) = CY.pairComap CX ψ ≫ CZ.pairComap CY φ :=
@@ -149,14 +150,12 @@ variable {X : PreAdicSpace.{u}} {U : Opens X} {A : Type u} [CommRing A] [Uniform
 
 /-- Package an open restriction isomorphism `X|_U ≅ Spa(A, A⁺)` for a complete Hausdorff sheafy
 Huber pair `(A, A⁺)` as a `CompleteAffinoidOpen X` with immersion `eU.inv ≫ X.ofRestrict _`. -/
-@[expose]
-noncomputable def ofRestrictIso : CompleteAffinoidOpen X where
+@[expose] noncomputable def ofRestrictIso : CompleteAffinoidOpen X where
   Ring := A; pair := S; pairOfDefinition := P; le_plus := hP; isSheaf := hsheaf
   hom := eU.inv ≫ X.ofRestrict U.isOpenEmbedding; isOpenImmersion := IsOpenImmersion.comp _ _
 
 /-- The open immersion of `ofRestrictIso` is `eU.inv ≫ X.ofRestrict U.isOpenEmbedding`. -/
-@[simp]
-theorem ofRestrictIso_hom :
+@[simp] theorem ofRestrictIso_hom :
     (ofRestrictIso S P hP hsheaf eU).hom = eU.inv ≫ X.ofRestrict U.isOpenEmbedding := rfl
 
 /-- On points of `U`, the open immersion of `ofRestrictIso` sends `eU.hom.base ⟨x, hx⟩` back to
@@ -188,8 +187,7 @@ variable {Y : PreAdicSpace.{u}} {V : Opens Y} {B : Type u} [CommRing B] [Uniform
 
 /-- The induced morphism `pairComap` between two `ofRestrictIso` charts is
 `presentationLimitPreAdicSpacePairComap`. -/
-@[simp]
-theorem ofRestrictIso_pairComap (φ : Pair.Hom S T) :
+@[simp] theorem ofRestrictIso_pairComap (φ : Pair.Hom S T) :
     (ofRestrictIso S P hP hsheaf eU).pairComap (ofRestrictIso T P' hP' hsheafB eV) φ =
       presentationLimitPreAdicSpacePairComap P P' hP hP' hsheafB φ := rfl
 
@@ -229,22 +227,19 @@ noncomputable abbrev ofDiscrete :
   { Ring := A, pair := S, pairOfDefinition := P, le_plus := hP, isSheaf := hsheaf, hom := 𝟙 _ }
 
 /-- The open immersion of `ofDiscrete S P hP hsheaf` is the identity morphism `𝟙 _`. -/
-@[simp]
-theorem ofDiscrete_hom : (ofDiscrete S P hP hsheaf).hom = 𝟙 _ := rfl
+@[simp] theorem ofDiscrete_hom : (ofDiscrete S P hP hsheaf).hom = 𝟙 _ := rfl
 
 end OfDiscrete
 
 /-- Postcompose a `CompleteAffinoidOpen X` with an open immersion `g : X ⟶ Y` to obtain a
 `CompleteAffinoidOpen Y` with the same underlying complete Hausdorff Huber pair. -/
-@[expose]
-noncomputable def compOpenImmersion {X Y : PreAdicSpace.{u}} (C : CompleteAffinoidOpen X)
+@[expose] noncomputable def compOpenImmersion {X Y : PreAdicSpace.{u}} (C : CompleteAffinoidOpen X)
     (g : X ⟶ Y) [IsOpenImmersion g] : CompleteAffinoidOpen Y where
   Ring := C.Ring; pair := C.pair; pairOfDefinition := C.pairOfDefinition; le_plus := C.le_plus
   isSheaf := C.isSheaf; hom := C.hom ≫ g; isOpenImmersion := IsOpenImmersion.comp _ _
 
 /-- The open immersion of `C.compOpenImmersion g` is `C.hom ≫ g`. -/
-@[simp]
-theorem compOpenImmersion_hom {X Y : PreAdicSpace.{u}} (C : CompleteAffinoidOpen X)
+@[simp] theorem compOpenImmersion_hom {X Y : PreAdicSpace.{u}} (C : CompleteAffinoidOpen X)
     (g : X ⟶ Y) [IsOpenImmersion g] : (C.compOpenImmersion g).hom = C.hom ≫ g := rfl
 
 /-- On underlying points, `(C.compOpenImmersion g).hom.base` acts as `g.base (C.hom.base x)`. -/
@@ -284,36 +279,30 @@ noncomputable def ringEquivOfIso {X Y : PreAdicSpace.{u}} (C₁ : CompleteAffino
 
 /-- The underlying ring homomorphism of `ringEquivOfIso C₁ C₂ e` is the global-sections
 homomorphism induced by `e.hom`. -/
-@[simp]
-theorem coe_ringEquivOfIso {X Y : PreAdicSpace.{u}} (C₁ : CompleteAffinoidOpen X)
+@[simp] theorem coe_ringEquivOfIso {X Y : PreAdicSpace.{u}} (C₁ : CompleteAffinoidOpen X)
     (C₂ : CompleteAffinoidOpen Y) (e : C₁.space ≅ C₂.space) :
     (ringEquivOfIso C₁ C₂ e : C₂.Ring →+* C₁.Ring) =
       (presentationLimitHomPairHom C₂.pairOfDefinition C₁.pairOfDefinition
         C₂.pair C₁.pair C₂.le_plus C₁.le_plus e.hom).toRingHom := by ext; rfl
 
 /-- The identity isomorphism of a complete affinoid open induces the identity ring equivalence. -/
-@[simp]
-theorem ringEquivOfIso_refl {X : PreAdicSpace.{u}} (C : CompleteAffinoidOpen X) :
+@[simp] theorem ringEquivOfIso_refl {X : PreAdicSpace.{u}} (C : CompleteAffinoidOpen X) :
     ringEquivOfIso C C (Iso.refl C.space) = RingEquiv.refl C.Ring := by
-  ext x
-  rw [← RingHom.coe_coe, coe_ringEquivOfIso, Iso.refl_hom, presentationLimitHomPairHom_id,
+  ext x; rw [← RingHom.coe_coe, coe_ringEquivOfIso, Iso.refl_hom, presentationLimitHomPairHom_id,
     Pair.Hom.toRingHom_id, RingHom.id_apply, RingEquiv.refl_apply]
 
 /-- Reversing a chart isomorphism reverses the induced ring equivalence. -/
-@[simp]
-theorem ringEquivOfIso_symm {X Y : PreAdicSpace.{u}} (C₁ : CompleteAffinoidOpen X)
+@[simp] theorem ringEquivOfIso_symm {X Y : PreAdicSpace.{u}} (C₁ : CompleteAffinoidOpen X)
     (C₂ : CompleteAffinoidOpen Y) (e : C₁.space ≅ C₂.space) :
     ringEquivOfIso C₂ C₁ e.symm = (ringEquivOfIso C₁ C₂ e).symm := by ext x; rfl
 
 /-- Composing chart isomorphisms reverses and composes the induced ring equivalences. -/
-@[simp]
-theorem ringEquivOfIso_trans {X Y Z : PreAdicSpace.{u}} (C₁ : CompleteAffinoidOpen X)
-    (C₂ : CompleteAffinoidOpen Y) (C₃ : CompleteAffinoidOpen Z)
-    (e : C₁.space ≅ C₂.space) (e' : C₂.space ≅ C₃.space) :
+@[simp] theorem ringEquivOfIso_trans {X Y Z : PreAdicSpace.{u}} (C₁ : CompleteAffinoidOpen X)
+    (C₂ : CompleteAffinoidOpen Y) (C₃ : CompleteAffinoidOpen Z) (e : C₁.space ≅ C₂.space)
+    (e' : C₂.space ≅ C₃.space) :
     ringEquivOfIso C₁ C₃ (e.trans e') =
       (ringEquivOfIso C₂ C₃ e').trans (ringEquivOfIso C₁ C₂ e) := by
-  ext x
-  rw [RingEquiv.trans_apply, ← RingHom.coe_coe, coe_ringEquivOfIso, Iso.trans_hom,
+  ext x; rw [RingEquiv.trans_apply, ← RingHom.coe_coe, coe_ringEquivOfIso, Iso.trans_hom,
     presentationLimitHomPairHom_comp, Pair.Hom.toRingHom_comp, RingHom.comp_apply]; rfl
 
 section OfRationalLocalization
@@ -327,8 +316,7 @@ variable {Y : PreAdicSpace.{u}} {A : Type u} [CommRing A] [TopologicalSpace A] [
 
 /-- Complete affinoid open obtained by restricting an affinoid open immersion `kY : Spa(S) ⟶ Y`
 to the rational subset `R(T / s)`. -/
-@[expose]
-noncomputable def ofRationalLocalization : CompleteAffinoidOpen Y :=
+@[expose] noncomputable def ofRationalLocalization : CompleteAffinoidOpen Y :=
   let L := Localization.Away s; let hden := P.hasDenominatorPower_of_isOpen_span T s L hT
   letI := P.locUniformSpace T s L hden; haveI := P.isUniformAddGroup_locUniformSpace T s L hden
   haveI := P.isTopologicalRing_locUniformSpace T s L hden
@@ -378,10 +366,19 @@ noncomputable abbrev toRationalLocalizationComap :
     (toRationalLocalizationHom P hP hsheaf kY T s hT)
 
 /-- The open immersion of `ofRationalLocalization` factors as `toRationalLocalizationComap ≫ kY`. -/
-@[reassoc, simp]
-theorem ofRationalLocalization_hom :
+@[reassoc, simp] theorem ofRationalLocalization_hom :
     (ofRationalLocalization P hP hsheaf kY T s hT).hom =
       toRationalLocalizationComap P hP hsheaf kY T s hT ≫ kY := (rfl)
+
+/-- The plus subring of `ofRationalLocalization` is the completed plus subring of `R(T / s)`. -/
+theorem ofRationalLocalization_pair_plus :
+    let L := Localization.Away s; let hden := P.hasDenominatorPower_of_isOpen_span T s L hT
+    letI := P.locUniformSpace T s L hden
+    letI := P.isUniformAddGroup_locUniformSpace T s L hden
+    letI := P.isTopologicalRing_locUniformSpace T s L hden
+    (ofRationalLocalization P hP hsheaf kY T s hT).pair.plus =
+      P.completedPlusSubring S.plus T s L hden := by
+  unfold ofRationalLocalization; exact rationalLocalizationPair_plus ..
 
 /-- The image of `toRationalLocalizationComap` in `Spa(S)` is the rational basic open
 `spaBasicOpen S.plus T s`. -/
@@ -519,8 +516,8 @@ theorem pairComap_comp_rationalLocalization_sq {X Y Z : PreAdicSpace.{u}}
     ← Category.assoc, hsq_f, Category.assoc]
 
 /-- **Lifting a compatible chart over a rational localisation of the source**: given chart squares
-`CY.space ⟶ CZ.space` over `g` and `CX.space ⟶ CZ.space` over `f ≫ g`, where `CY` covers `f(x)`
-and `CX` covers `x ∈ X`, shrinks `CX` to `CX₁ = CX.rationalLocalization TC sC hTC` with a
+`CY.space ⟶ CZ.space` over `g` and `CX.space ⟶ CZ.space` over `f ≫ g`, where `CY` covers
+`f(x)` and `CX` covers `x ∈ X`, shrinks `CX` to `CX₁ = CX.rationalLocalization TC sC hTC` with a
 compatible lift `φ`. -/
 theorem exists_rationalLocalization_lift_sq {X Y Z : PreAdicSpace.{u}}
     {f : X ⟶ Y} {g : Y ⟶ Z} {x : X}
@@ -528,7 +525,8 @@ theorem exists_rationalLocalization_lift_sq {X Y Z : PreAdicSpace.{u}}
     (ψ : Pair.Hom CZ.pair CY.pair) (χ : Pair.Hom CZ.pair CX.pair) {b₀ : CY.space}
     (hb₀ : CY.hom.base b₀ = f.base x) {c₀ : CX.space} (hc₀ : CX.hom.base c₀ = x)
     (hsq_g : CZ.pairComap CY ψ ≫ CZ.hom = CY.hom ≫ g)
-    (hsq_fg : CZ.pairComap CX χ ≫ CZ.hom = CX.hom ≫ f ≫ g) : ∃ (TC : Finset CX.Ring) (sC : CX.Ring)
+    (hsq_fg : CZ.pairComap CX χ ≫ CZ.hom = CX.hom ≫ f ≫ g) :
+    ∃ (TC : Finset CX.Ring) (sC : CX.Ring)
       (hTC : IsOpen (Ideal.span (TC : Set CX.Ring) : Set CX.Ring)),
       let CX₁ := CX.rationalLocalization TC sC hTC
       ∃ (φ : Pair.Hom CY.pair CX₁.pair) (c₁ : CX₁.space),
@@ -568,7 +566,8 @@ private theorem exists_rationalLocalization_ringEquiv_of_subset
         ((toRationalLocalizationHom CB.pairOfDefinition CB.le_plus CB.isSheaf
           (𝟙 _) TB sB hTB).comp φ).toRingHom := by
   classical
-  let CT := ofRationalLocalization CB.pairOfDefinition CB.le_plus CB.isSheaf (𝟙 CB.space) TB sB hTB
+  let CT :=
+    ofRationalLocalization CB.pairOfDefinition CB.le_plus CB.isSheaf (𝟙 CB.space) TB sB hTB
   let ιB := toRationalLocalizationHom CB.pairOfDefinition CB.le_plus CB.isSheaf (𝟙 _) TB sB hTB
   have hCT_range : Set.range CT.hom.base =
       (spaBasicOpen CB.pair.plus TB sB : Set (spa CB.pair.plus)) := by
@@ -597,14 +596,16 @@ private theorem exists_rationalLocalization_ringEquiv_of_subset
       presentationLimitPreAdicSpacePairComap_presentationLimitHomPairHom]
     exact IsOpenImmersion.isoOfRangeEq_inv_comp CX₁.hom CT.hom hrange_eq
   have hpath : γ.comp (ιC.comp α) = ιB.comp φ :=
-    (presentationLimitPreAdicSpaceHomEquiv CA.pairOfDefinition CT.pairOfDefinition
-      CA.pair CT.pair CA.le_plus CT.le_plus CT.isSheaf).symm.injective <| by
-      simp only [presentationLimitPreAdicSpaceHomEquiv_symm_apply]
-      rw [← Pair.Hom.comp_assoc]
-      change CA.pairComap CT ((γ.comp ιC).comp α) = CA.pairComap CT (ιB.comp φ)
-      rw [CA.pairComap_comp CX CT α _, hsq_α, ← Category.assoc, hγ_hom,
-        CA.pairComap_comp CB CT φ ιB]
-      simp only [CT, ιB, ofRationalLocalization_hom, Category.comp_id, pairComap]
+    CA.pairComap_comp_hom_injective CT <| congrArg (· ≫ CA.hom) <| calc
+      CA.pairComap CT (γ.comp (ιC.comp α))
+        = CA.pairComap CT ((γ.comp ιC).comp α) := by rw [Pair.Hom.comp_assoc]
+      _ = CX.pairComap CT (γ.comp ιC) ≫ CA.pairComap CX α := CA.pairComap_comp CX CT α _
+      _ = (CX.pairComap CT (γ.comp ιC) ≫ CX.hom) ≫ CA.pairComap CB φ := by
+        rw [hsq_α, Category.assoc]
+      _ = CT.hom ≫ CA.pairComap CB φ := by rw [hγ_hom]
+      _ = CB.pairComap CT ιB ≫ CA.pairComap CB φ := by
+        dsimp only [CT, ιB]; rw [ofRationalLocalization_hom, Category.comp_id]
+      _ = CA.pairComap CT (ιB.comp φ) := (CA.pairComap_comp CB CT φ ιB).symm
   exact ⟨TC, sC, hTC, ringEquivOfIso CT CX₁ eCB.symm, by
     rw [RingEquiv.toRingHom_eq_coe, coe_ringEquivOfIso, ← Pair.Hom.toRingHom_comp]
     exact congrArg Pair.Hom.toRingHom hpath⟩
@@ -640,11 +641,10 @@ private theorem exists_away_comp_of_rational_chart_discrete
   let ιA := toRationalLocalizationHom P hP hsheafA (𝟙 _) TA sA hTA
   have hsq_α : CA.pairComap CX (β.comp ιA) = CX.hom ≫ CA.pairComap CB φ :=
     (Category.comp_id _).symm.trans <|
-      (congrArg (CA.pairComap CX (β.comp ιA) ≫ ·) (ofDiscrete_hom S P hP hsheafA).symm).trans <|
+      (congrArg (CA.pairComap CX (β.comp ιA) ≫ ·)
+        (ofDiscrete_hom S P hP hsheafA).symm).trans <|
         (CA.pairComap_comp_rationalLocalizationHom_comp_hom CX β).trans hsq
-  let OB : Opens (presentationLimitPreAdicSpace P' T.plus
-      T.isRingOfIntegralElements.isPowerBounded_of_mem hP') :=
-    ⟨Set.range CX.hom.base, CX.hom.isOpenEmbedding.isOpen_range⟩
+  let OB : Opens _ := ⟨Set.range CX.hom.base, CX.hom.isOpenEmbedding.isOpen_range⟩
   obtain ⟨RB, hRB, hyR, hRBO⟩ := Opens.isBasis_iff_nbhd.mp (isBasis_spaRationalOpens T.plus)
     (show y ∈ OB from Set.mem_range.mpr ⟨c₀, hc₀⟩)
   obtain ⟨TB, sB, hTB, rfl⟩ := mem_spaRationalOpens_iff_exists_spaBasicOpen.mp hRB
@@ -654,10 +654,11 @@ private theorem exists_away_comp_of_rational_chart_discrete
   let eB := ofRationalLocalizationAwayEquiv P' hP' hsheafB (𝟙 _) TB sB hTB; let e := eγ.trans eB
   have hmap_eq : (algebraMap B (Localization.Away sB)).comp φ.toRingHom =
       e.toRingHom.comp (ιC.comp (β.comp ιA)).toRingHom := by
-    rw [← ofRationalLocalizationAwayEquiv_comp_toRationalLocalizationHom P' hP' hsheafB (𝟙 _) TB sB
-      hTB, RingHom.comp_assoc, ← Pair.Hom.toRingHom_comp, ← he_comp, RingEquiv.toRingHom_eq_coe eγ,
-      RingEquiv.toRingHom_eq_coe e]
-    dsimp only [e, eB]; rw [RingEquiv.toRingHom_trans, RingHom.comp_assoc]
+    have h := congrArg (eB.toRingHom.comp ·) he_comp
+    dsimp only [CB] at h
+    simp only [Pair.Hom.toRingHom_comp, ← RingHom.comp_assoc, RingEquiv.toRingHom_eq_coe] at h
+    rw [ofRationalLocalizationAwayEquiv_comp_toRationalLocalizationHom] at h
+    simpa [e, eB, RingHom.comp_assoc, RingEquiv.toRingHom_eq_coe] using h.symm
   refine ⟨TB, sB, mem_spaBasicOpen.mp hyR, ?_⟩
   rw [hmap_eq, Pair.Hom.toRingHom_comp, Pair.Hom.toRingHom_comp]
   exact hiso.1 _ e (hcomp _ _ (hcomp _ _
@@ -688,8 +689,8 @@ theorem ringHom_prop_of_forall_rational_chart_discrete
         let CY₁ := ofRationalLocalization P hP hsheafA (𝟙 _) TA sA hTA
         ∃ (CX : CompleteAffinoidOpen (presentationLimitPreAdicSpace P' T.plus
             T.isRingOfIntegralElements.isPowerBounded_of_mem hP')) (_ : DiscreteTopology CX.Ring)
-          (β : Pair.Hom CY₁.pair CX.pair) (_ : R β.toRingHom) (c₀ : CX.space), CX.hom.base c₀ = y ∧
-          CY₁.pairComap CX β ≫ CY₁.hom =
+          (β : Pair.Hom CY₁.pair CX.pair) (_ : R β.toRingHom) (c₀ : CX.space),
+          CX.hom.base c₀ = y ∧ CY₁.pairComap CX β ≫ CY₁.hom =
             CX.hom ≫ presentationLimitPreAdicSpacePairComap P P' hP hP' hsheafB φ) :
     R φ.toRingHom := by
   classical
@@ -697,12 +698,12 @@ theorem ringHom_prop_of_forall_rational_chart_discrete
     let ⟨TA, sA, hTA, CX, _, β, hRβ, c₀, hc₀, hsq⟩ := hchart y
     exists_away_comp_of_rational_chart_discrete hcomp hiso hloc P hP hsheafA P' hP' hsheafB φ y TA
       sA hTA CX β hRβ c₀ hc₀ hsq
-  have : IsLocalization.Away (1 : B) B :=
-    IsLocalization.away_of_isUnit_of_bijective B isUnit_one Function.bijective_id
+  have := IsLocalization.away_of_isUnit_of_bijective B isUnit_one Function.bijective_id
   exact hspan φ.toRingHom (Set.range sB) (by
     simpa using span_eq_top_of_rationalSubset_subset_iUnion (Aplus := T.plus) (T := {1}) (s := 1) B
       (fun _ _ ↦ isOpen_discrete _) fun v hv ↦ by
-        rw [rationalSubset_singleton_one] at hv; exact Set.mem_iUnion.mpr ⟨⟨v, hv⟩, hyR ⟨v, hv⟩⟩)
+        rw [rationalSubset_singleton_one] at hv
+        exact Set.mem_iUnion.mpr ⟨⟨v, hv⟩, hyR ⟨v, hv⟩⟩)
     (by rintro ⟨_, y, rfl⟩; exact hR y)
 
 end DiscreteDescent

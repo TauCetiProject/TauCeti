@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.Finite.Type
+public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.FiniteType.Chart
 
 import TauCeti.RingTheory.Huber.NoetherianType.TopologicallyFiniteType
 

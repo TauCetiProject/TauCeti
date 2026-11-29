@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.Finite.Presentation.Comparison
+import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.FinitePresentation.Comparison
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Emptiness
 import TauCeti.RingTheory.Huber.Padic.Field
 import TauCeti.RingTheory.Huber.Restricted.Noetherian
