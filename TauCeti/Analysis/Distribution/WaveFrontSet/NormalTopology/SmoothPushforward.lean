@@ -182,12 +182,14 @@ private theorem exists_nhds_cone_forall_closedBall_subset
     rintro t ht _ ⟨η, hη, rfl⟩
     exact ⟨t • η, hVcone t ht η hη, map_smul B t η⟩
   -- No point of `Γ` lies over a ball around `x₀` in a direction close to `W`.
-  obtain ⟨ρ, hρ, hρΓ⟩ := exists_forall_notMem_of_mem_nearCone Ω.isOpen hΓ hcone hΓ0 hx₀
-    (ContinuousLinearMap.id ℝ E) hW ⟨0, hV0, map_zero B⟩ hWcone fun ξ ⟨η, hη, hBη⟩ hΓξ ↦ by
-      rw [ContinuousLinearMap.id_apply] at hBη
+  obtain ⟨ρ, hρ, hρΓ⟩ := exists_forall_mem_thickening_forall_notMem (ContinuousLinearMap.id ℝ E)
+    hΓ hcone hΓ0 isCompact_singleton (singleton_subset_iff.2 hx₀) hW ⟨0, hV0, map_zero B⟩ hWcone
+    fun y hy ξ hΓξ ⟨η, hη, hBη⟩ ↦ by
+      rw [mem_singleton_iff.1 hy, ContinuousLinearMap.id_apply] at *
       rcases eq_or_ne η 0 with rfl | hη0
       · exact hΓ0 _ hΓξ (by rw [← hBη, map_zero])
       · exact (hx₀V η hη hη0).2 (hBη ▸ hΓξ)
+  rw [thickening_singleton] at hρΓ
   set δ := min ρ (1 / 4)
   have hδ : 0 < δ := by positivity
   have hδ4 : δ ≤ 1 / 4 := min_le_right _ _
@@ -211,7 +213,7 @@ private theorem exists_nhds_cone_forall_closedBall_subset
     nearCone (ContinuousLinearMap.id ℝ E) W δ, isClosed_nearCone _ W δ,
     smul_mem_nearCone _ hWcone, ?_, min (κ / 2) (δ / 4), by positivity, ?_⟩
   · -- `nearCone W δ ⊆ nearCone W ρ`, since `δ ≤ ρ`.
-    refine disjoint_left.2 fun ⟨x, ξ⟩ ⟨hx, hξ⟩ ↦ hρΓ x (mem_ball.1 hx.1) ξ (mem_nearCone.2 ?_)
+    refine disjoint_left.2 fun ⟨x, ξ⟩ ⟨hx, hξ⟩ ↦ hρΓ x hx.1 ξ ?_
     exact (mem_nearCone.1 hξ).trans
       (mul_le_mul_of_nonneg_right (min_le_left _ _) (norm_nonneg _))
   · -- The conic balls around the pulled-back covectors lie in `A`.

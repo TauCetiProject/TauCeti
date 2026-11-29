@@ -10,9 +10,9 @@ public import Mathlib.Analysis.Normed.Group.InfiniteSum
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
-public import TauCeti.Analysis.Convex.Cone.InfDist
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Topology.Order.Compact
+import TauCeti.Analysis.Convex.Cone.InfDist
 import TauCeti.Analysis.Normed.Module.Normalize
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Topology.Algebra.Module.Cone
@@ -899,67 +899,6 @@ theorem forall_smul_mem_insert_zero [Module ℝ E] {Γ : Set E}
   rintro t ht ξ (rfl | hξ)
   · simp
   · exact Set.mem_insert_of_mem _ (hc t ht ξ hξ)
-
-/-- Let `Γ` be a closed cone of nonzero covectors over an open set `Ω`, that is, a subset of
-`Ω × (E \ {0})`, relatively closed there and closed under positive scaling of the covector. If no
-covector `η` of `Γ` over `y₀ ∈ Ω` has `P η` in the closed cone `V`, then for small `ε > 0` no
-covector of `Γ` over the ball `ball y₀ ε` lies in the cone `nearCone P V ε` of the `η` with
-`dist (P η, V) ≤ ε ‖η‖`. The function `max (dist (y, y₀), dist (P η, V))` is positive on the
-compact set of unit covectors of `Γ` over a closed ball around `y₀`, so it is bounded below there
-by some `κ > 0`. -/
-theorem exists_forall_notMem_of_mem_nearCone [NormedSpace ℝ E] [ProperSpace E] {F : Type*}
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {Ω : Set E} (hΩ : IsOpen Ω) {Γ : Set (E × E)}
-    (hΓ : IsOpen ((Ω ×ˢ {0}ᶜ) \ Γ))
-    (hcone : ∀ p ∈ Γ, ∀ t : ℝ, 0 < t → (p.1, t • p.2) ∈ Γ) (hΓ0 : ∀ p ∈ Γ, p.2 ≠ 0)
-    {y₀ : E} (hy₀ : y₀ ∈ Ω) (P : E →L[ℝ] F) {V : Set F} (hV : IsClosed V) (hV0 : (0 : F) ∈ V)
-    (hVcone : ∀ t : ℝ, 0 < t → ∀ ξ ∈ V, t • ξ ∈ V) (h : ∀ η, P η ∈ V → (y₀, η) ∉ Γ) :
-    ∃ ε > 0, ∀ y, dist y y₀ < ε → ∀ η ∈ nearCone P V ε, (y, η) ∉ Γ := by
-  obtain ⟨r, hr, hrΩ⟩ := Metric.isOpen_iff.1 hΩ y₀ hy₀
-  set C : Set (E × E) := closedBall y₀ (r / 2) ×ˢ sphere (0 : E) 1
-  have hCΩ : C ⊆ Ω ×ˢ {0}ᶜ := fun p hp ↦
-    ⟨hrΩ (closedBall_subset_ball (half_lt_self hr) hp.1),
-      ne_zero_of_mem_unit_sphere (⟨p.2, hp.2⟩ : sphere (0 : E) 1)⟩
-  -- The unit covectors of `Γ` over `closedBall y₀ (r / 2)` form a compact set `S`.
-  set S := C \ ((Ω ×ˢ {0}ᶜ) \ Γ)
-  have hS : IsCompact S := ((isCompact_closedBall _ _).prod (isCompact_sphere _ _)).diff hΓ
-  set k : E × E → ℝ := fun p ↦ max (dist p.1 y₀) (infDist (P p.2) V)
-  have hk : Continuous k := (continuous_fst.dist continuous_const).max
-    ((continuous_infDist_pt V).comp (P.continuous.comp continuous_snd))
-  have hkpos : ∀ p ∈ S, 0 < k p := by
-    rintro ⟨y, η⟩ ⟨hpC, hpΓ⟩
-    have hΓ' : (y, η) ∈ Γ := by
-      by_contra hn
-      exact hpΓ ⟨hCΩ hpC, hn⟩
-    by_contra hle
-    push Not at hle
-    have hy : y = y₀ := dist_le_zero.1 ((le_max_left _ _).trans hle)
-    have hPη : P η ∈ V := (hV.mem_iff_infDist_zero ⟨0, hV0⟩).2
-      (le_antisymm ((le_max_right _ _).trans hle) infDist_nonneg)
-    exact h η hPη (hy ▸ hΓ')
-  obtain ⟨κ, hκ, hκS⟩ : ∃ κ > 0, ∀ p ∈ S, κ ≤ k p := by
-    rcases S.eq_empty_or_nonempty with hS0 | hS0
-    · exact ⟨1, one_pos, by simp [hS0]⟩
-    · obtain ⟨p, hp, hmin⟩ := hS.exists_isMinOn hS0 hk.continuousOn
-      exact ⟨k p, hkpos p hp, fun q hq ↦ hmin hq⟩
-  refine ⟨min (r / 2) κ / 2, by positivity, fun y hy η hη hyη ↦ ?_⟩
-  -- Rescale `η` to the unit sphere: `(y, η / ‖η‖)` lies in `S` but `k` is less than `κ` there.
-  have hηpos : 0 < ‖η‖ := norm_pos_iff.2 (hΓ0 _ hyη)
-  set t := ‖η‖⁻¹
-  have ht : 0 < t := inv_pos.2 hηpos
-  have hmem : (y, t • η) ∈ S := by
-    refine ⟨⟨?_, ?_⟩, fun h' ↦ h'.2 (hcone _ hyη t ht)⟩
-    · rw [mem_closedBall]
-      linarith [min_le_left (r / 2) κ]
-    · rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_of_nonneg ht.le,
-        inv_mul_cancel₀ hηpos.ne']
-  have h2 : infDist (P (t • η)) V < κ := by
-    rw [map_smul]
-    calc infDist (t • P η) V ≤ t * infDist (P η) V :=
-          (infDist_smul_of_smul_mem hVcone ht _).le
-      _ ≤ t * (min (r / 2) κ / 2 * ‖η‖) := by gcongr; exact mem_nearCone.1 hη
-      _ = min (r / 2) κ / 2 := by rw [mul_left_comm, inv_mul_cancel₀ hηpos.ne', mul_one]
-      _ < κ := by linarith [min_le_right (r / 2) κ]
-  exact absurd (hκS _ hmem) (not_le.2 (max_lt (by linarith [min_le_right (r / 2) κ]) h2))
 
 /-- The set `{0}` is closed under multiplication by positive reals. -/
 theorem forall_smul_mem_singleton_zero [Module ℝ E] :

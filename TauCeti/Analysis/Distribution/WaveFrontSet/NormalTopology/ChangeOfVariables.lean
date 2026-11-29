@@ -381,9 +381,10 @@ private theorem exists_mem_nhds_forall_exists_seminorm_le
   have hx₀s : x₀ ∈ e.source := hU hx₀
   have hy₀ : e x₀ ∈ Ω := hUΩ hx₀
   -- No covector of `Γ` near `e x₀` lies in the cone `{η | dist (De(x₀)ᵀ η, V) ≤ ε ‖η‖}`.
-  obtain ⟨ε, hε, hεΓ⟩ := exists_forall_notMem_of_mem_nearCone Ω.isOpen hΓ hcone hΓ0 hy₀
-    ((fderiv ℝ e x₀)†) hV hV0 hVcone fun η hη hΓη ↦
-      hx₀V _ hη (mem_covectorPullback.2 ⟨hx₀, η, hΓη, rfl⟩)
+  obtain ⟨ε, hε, hεΓ⟩ := exists_forall_mem_thickening_forall_notMem ((fderiv ℝ e x₀)†) hΓ hcone
+    hΓ0 isCompact_singleton (singleton_subset_iff.2 hy₀) hV hV0 hVcone
+    fun y hy η hΓη hη ↦ hx₀V _ hη (mem_covectorPullback.2 ⟨hx₀, η, hy ▸ hΓη, rfl⟩)
+  rw [thickening_singleton] at hεΓ
   -- A smooth `g` equal to `e` near `x₀`.
   obtain ⟨g, hg, -, hge⟩ :=
     he.exists_contDiff_eventuallyEq_of_finiteDimensional (e.open_source.mem_nhds hx₀s)
@@ -393,7 +394,7 @@ private theorem exists_mem_nhds_forall_exists_seminorm_le
     ContDiffMapSupportedIn.exists_compacts_cutoff_lattice
       (inter_mem (ball_mem_nhds (e x₀) hε) (Ω.isOpen.mem_nhds hy₀))
   have hKΓ : Disjoint ((K : Set E) ×ˢ nearCone ((fderiv ℝ e x₀)†) V ε) Γ :=
-    disjoint_left.2 fun ⟨y, η⟩ ⟨hy, hη⟩ ↦ hεΓ y (hKsub hy).1 η hη
+    disjoint_left.2 fun ⟨y, η⟩ ⟨hy, hη⟩ ↦ hεΓ y (hKsub hy).1 η (mem_nearCone.1 hη)
   have hDg : {x | ‖fderiv ℝ g x - fderiv ℝ g x₀‖ < ε / 2} ∈ 𝓝 x₀ :=
     ((hg.continuous_fderiv (by simp)).continuousAt.eventually
       (Metric.ball_mem_nhds _ (half_pos hε))).mono fun x hx ↦ by simpa [dist_eq_norm] using hx
