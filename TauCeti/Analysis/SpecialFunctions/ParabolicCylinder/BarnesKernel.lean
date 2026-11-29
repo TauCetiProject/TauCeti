@@ -139,7 +139,7 @@ theorem exists_norm_barnes_kernel_le (A z : ℂ) {c : ℝ} (hc : ∀ n : ℕ, c 
   have hΓ₁ (y : ℝ) : ‖Gamma ((c : ℂ) + y * I)‖ ≤
       C₁ * (1 + |y|) ^ ⌈c - 1 / 2⌉₊ * Real.exp (-(π * |y|) / 2) := by
     refine (h₁ y).trans ?_
-    rw [ofReal_re, neg_div]
+    rw [ofReal_re, show -(π / 2) * |y| = -(π * |y|) / 2 by ring]
     gcongr
     exact (Real.rpow_le_rpow_of_exponent_le (by linarith [abs_nonneg y])
       (Nat.le_ceil _)).trans_eq (Real.rpow_natCast _ _)
@@ -152,7 +152,7 @@ theorem exists_norm_barnes_kernel_le (A z : ℂ) {c : ℝ} (hc : ∀ n : ℕ, c 
     have harg : A - 2 * c - ((2 * y : ℝ) : ℂ) * I = A - 2 * ((c : ℂ) + y * I) := by
       push_cast
       ring
-    have hexp : π * (2 * |y|) / 2 = π * |y| := by ring
+    have hexp : -(π / 2) * (2 * |y|) = -(π * |y|) := by ring
     rw [harg, abs_mul, abs_two, hexp] at hy
     calc _ ≤ C₂ * (2 * (1 + |y|)) ^ (⌈p⌉₊ : ℝ) * Real.exp (-(π * |y|)) := by
           refine hy.trans ?_
@@ -203,7 +203,7 @@ private theorem exists_norm_Gamma_sub_two_mul_le_of_mem_Icc (A : ℂ) (c₁ c₂
   have harg : A + (((-2 * x : ℝ) : ℂ) + ((-2 * y : ℝ) : ℂ) * I) = A - 2 * ((x : ℂ) + y * I) := by
     push_cast
     ring
-  have hexp : -(π * (2 * |y|) / 2) = -(π * |y|) := by ring
+  have hexp : -(π / 2) * (2 * |y|) = -(π * |y|) := by ring
   have hb := h (-2 * x) hx' (-2 * y) (by rw [habs]; linarith)
   rw [harg, habs, hexp] at hb
   -- `(1 + 2|y|)^K ≤ (2 (1 + |y|))^⌈K⌉₊ = 2^⌈K⌉₊ (1 + |y|)^⌈K⌉₊`
@@ -233,7 +233,8 @@ theorem exists_norm_barnes_kernel_le_of_mem_Icc (A z : ℂ) (c₁ c₂ : ℝ) :
     intro x hx y hy
     refine (h₁ _ (by simpa using hx) (by simpa using hy)).trans ?_
     simp only [add_re, ofReal_re, mul_re, I_re, mul_zero, ofReal_im, I_im, mul_one, sub_self,
-      add_zero, add_im, mul_im, zero_add, neg_div]
+      add_zero, add_im, mul_im, zero_add]
+    rw [show -(π / 2) * |y| = -(π * |y|) / 2 by ring]
     gcongr
     exact (Real.rpow_le_rpow_of_exponent_le (by linarith [abs_nonneg y])
       (by linarith [hx.2, Nat.le_ceil (c₂ - 1 / 2)])).trans_eq (Real.rpow_natCast _ _)
