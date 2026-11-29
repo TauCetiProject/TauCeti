@@ -98,10 +98,7 @@ theorem integrableExpSet_gaussianReal (hX : HasGaussianLaw X P) :
 /-- Every real exponential moment of a real Gaussian random variable is integrable. -/
 theorem integrable_exp_mul_gaussianReal (hX : HasGaussianLaw X P) (t : ℝ) :
     Integrable (fun ω ↦ Real.exp (t * X ω)) P := by
-  have ht : t ∈ integrableExpSet X P := by
-    rw [hX.integrableExpSet_gaussianReal]
-    exact Set.mem_univ t
-  simpa only [integrableExpSet, Set.mem_ofPred_eq] using ht
+  exact integrable_of_mem_integrableExpSet (by simp [hX.integrableExpSet_gaussianReal])
 
 end HasGaussianLaw
 
