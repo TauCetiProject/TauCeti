@@ -49,6 +49,7 @@ Chapter 18. The barycentric simplex, its topology, and its maps are those of Mat
 public section
 
 open scoped BigOperators
+open WithLp
 open Convexity
 
 namespace TauCeti
@@ -163,6 +164,28 @@ theorem fullSimplexEquivStdSimplex_weights_zero {p : ℕ} (x : fullSimplex p) :
     AbstractSimplicialComplex.realizationTopHomeomorphStdSimplex_apply,
     AbstractSimplicialComplex.realizationTopHomeomorphCoordinateSimplex_symm_last]
   rfl
+
+/-- Inserting the first barycentric weight `1 - ∑ i, t i` into a vector of full simplex
+coordinates gives an affine Lipschitz map of Euclidean spaces. -/
+theorem exists_lipschitzWith_coordinateWeights (p : ℕ) :
+    ∃ K, LipschitzWith K (fun t : EuclideanSpace ℝ (Fin p) ↦
+      toLp 2 (Fin.cases (motive := fun _ : Fin (p + 1) ↦ ℝ) (1 - ∑ i, t i) (fun i ↦ t i))) := by
+  let l : EuclideanSpace ℝ (Fin p) →L[ℝ] (Fin (p + 1) → ℝ) :=
+    ContinuousLinearMap.pi (Fin.cases (motive := fun _ : Fin (p + 1) ↦ _)
+      (-∑ i, EuclideanSpace.proj i) (fun i ↦ EuclideanSpace.proj i))
+  let L :=
+    (PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin (p + 1) ↦ ℝ)).symm.toContinuousLinearMap ∘L l
+  refine ⟨‖L‖₊, ?_⟩
+  have heq (t : EuclideanSpace ℝ (Fin p)) :
+      toLp 2 (Fin.cases (motive := fun _ : Fin (p + 1) ↦ ℝ) (1 - ∑ i, t i) (fun i ↦ t i)) =
+        EuclideanSpace.single 0 1 + L t := by
+    ext i
+    refine Fin.cases ?_ (fun j ↦ ?_) i
+    · simp [L, l, EuclideanSpace.single, sub_eq_add_neg]
+    · simp [L, l, EuclideanSpace.single]
+  simp_rw [heq]
+  simpa only [zero_add] using (LipschitzWith.const (EuclideanSpace.single 0 1)).add L.lipschitzWith
+
 
 /-- The inverse bridge forgets the zeroth barycentric coordinate. -/
 @[simp]
