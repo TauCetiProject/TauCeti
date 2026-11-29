@@ -193,23 +193,18 @@ theorem cmOmega_mul_mem_of_mem_iff (hd : d % 8 = 7)
     (hb : b = cmOmega d ∨ b = (starRingEnd ℂ) (cmOmega d))
     (hM : ∀ x, x ∈ M.lattice ↔ x ∈ L.lattice ∨ x + b * t ∈ L.lattice) {l : ℂ}
     (hl : l ∈ M.lattice) : cmOmega d * l ∈ M.lattice := by
-  have hLM {x : ℂ} (hx : x ∈ L.lattice) : x ∈ M.lattice := (hM x).mpr (.inl hx)
+  refine mul_mem_lattice_of_mem_iff hM (fun _ ↦ h.cmOmega_mul_mem) ?_ hl
   -- `ω (b t)` lies in `Λ ∪ (Λ - b t)`
-  have hωbt : cmOmega d * (b * t) ∈ M.lattice := by
-    rcases hb with rfl | rfl
-    · refine (hM _).mpr (.inr ?_)
-      convert sub_mem (h.two_mul_mul_mem (.inl rfl))
-        (mul_one_sub_mul_mem hd (.inl rfl) h.two_mul_mem) using 1
-      ring
-    · refine hLM ?_
-      have h₁ : 1 - (starRingEnd ℂ) (cmOmega d) = cmOmega d := by
-        linear_combination -cmOmega_add_conj (d := d)
-      convert mul_one_sub_mul_mem hd (.inr rfl) h.two_mul_mem using 1
-      rw [h₁]
-      ring
-  rcases (hM l).mp hl with hl | hl
-  · exact hLM (h.cmOmega_mul_mem hl)
-  · convert sub_mem (hLM (h.cmOmega_mul_mem hl)) hωbt using 1
+  rcases hb with rfl | rfl
+  · refine (hM _).mpr (.inr ?_)
+    convert sub_mem (h.two_mul_mul_mem (.inl rfl))
+      (mul_one_sub_mul_mem hd (.inl rfl) h.two_mul_mem) using 1
+    ring
+  · refine (hM _).mpr (.inl ?_)
+    have h₁ : 1 - (starRingEnd ℂ) (cmOmega d) = cmOmega d := by
+      linear_combination -cmOmega_add_conj (d := d)
+    convert mul_one_sub_mul_mem hd (.inr rfl) h.two_mul_mem using 1
+    rw [h₁]
     ring
 
 /-- **Recovering `Λ` from `Λ' = Λ + ℤ b t`**: for `d ≡ 7 mod 8` and `b = ω` or `conj(ω)`, the
@@ -437,11 +432,22 @@ theorem finprod_scaledDiscr_eq_neg_one_pow
 
 section Integral
 
-variable {R : Type*} [SeminormedRing R] [NormOneClass R] [NormMulClass R] [IsUltrametricDist R]
+variable {R : Type*} [SeminormedRing R] [NormMulClass R] [IsUltrametricDist R]
 
-omit hd hsq [NormMulClass R] in
-/-- `‖ι (-48)‖ ≤ 1` in an ultrametric ring. -/
+omit hd hsq [IsUltrametricDist R] in
+/-- A bound `‖x‖ ≤ 1` in a ring with multiplicative seminorm may assume `‖1‖ = 1`: otherwise
+`‖1‖ = ‖1‖²` is `0`, and then every norm vanishes. -/
+private theorem norm_le_one_of_normOneClass {x : R} (h : NormOneClass R → ‖x‖ ≤ 1) :
+    ‖x‖ ≤ 1 := by
+  rcases eq_or_ne ‖(1 : R)‖ 0 with h₁ | h₁
+  · rw [← mul_one x, norm_mul, h₁, mul_zero]
+    exact zero_le_one
+  · exact h ⟨(mul_eq_left₀ h₁).mp (by rw [← norm_mul, one_mul])⟩
+
+omit hd hsq in
+/-- `‖ι (-48)‖ ≤ 1` in an ultrametric ring with multiplicative seminorm. -/
 private theorem norm_map_neg_forty_eight_le_one (ι : ℂ →+* R) : ‖ι (-48)‖ ≤ 1 := by
+  refine norm_le_one_of_normOneClass fun _ ↦ ?_
   rw [map_neg, norm_neg, map_ofNat]
   exact_mod_cast IsUltrametricDist.norm_natCast_le_one R 48
 
@@ -451,6 +457,7 @@ ultrametric ring with multiplicative norm (such as `ℂ_[p]`), `‖ι (s_Λ(b t)
 theorem IsCMPoint.norm_map_scaledDiscr_mul_le_one (h : L.IsCMPoint d t)
     (hb : b = cmOmega d ∨ b = (starRingEnd ℂ) (cmOmega d)) (ι : ℂ →+* R) :
     ‖ι (L.scaledDiscr (b * t))‖ ≤ 1 := by
+  refine norm_le_one_of_normOneClass fun _ ↦ ?_
   have hD : (-d : ℤ) % 4 = 0 ∨ (-d : ℤ) % 4 = 1 := .inr (by omega)
   have : NeZero d := ⟨by omega⟩
   obtain ⟨Lr, tr, hLr, htr⟩ := exists_family hd (hD := hD)
@@ -489,8 +496,8 @@ theorem IsCMPoint.norm_map_scaledDiscr_le_one (h : L.IsCMPoint d t) (ι : ℂ �
 /-- **`s_Λ(t)` is a unit at every prime.** For `d ≡ 7 mod 8` squarefree, a lattice `Λ` with CM
 point `t`, and a ring homomorphism `ι` from `ℂ` into an ultrametric ring with multiplicative norm
 and `‖1‖ = 1` (such as `ℂ_[p]`), `‖ι (s_Λ(t))‖ = 1`. -/
-theorem IsCMPoint.norm_map_scaledDiscr_eq_one (h : L.IsCMPoint d t) (ι : ℂ →+* R) :
-    ‖ι (L.scaledDiscr t)‖ = 1 := by
+theorem IsCMPoint.norm_map_scaledDiscr_eq_one [NormOneClass R] (h : L.IsCMPoint d t)
+    (ι : ℂ →+* R) : ‖ι (L.scaledDiscr t)‖ = 1 := by
   have hD : (-d : ℤ) % 4 = 0 ∨ (-d : ℤ) % 4 = 1 := .inr (by omega)
   have : NeZero d := ⟨by omega⟩
   have := Fintype.ofFinite (BinaryQuadraticForm.CMHomothetyClass d hD)
@@ -530,9 +537,10 @@ theorem IsNormalizedPointed.scaledDiscr_eq (h : L.IsNormalizedPointed t a₁) :
 
 /-- **The coefficient `a₁` of a CM lattice is integral at every prime**: `a₁⁴` is the sum of the
 integral number `a₁⁴ - 64 = s_Λ(t)` and the integer `64`. -/
-theorem IsCMLattice.norm_map_le_one {R : Type*} [SeminormedRing R] [NormOneClass R]
-    [NormMulClass R] [IsUltrametricDist R] (hd : d % 8 = 7) (hsq : Squarefree d)
+theorem IsCMLattice.norm_map_le_one {R : Type*} [SeminormedRing R] [NormMulClass R]
+    [IsUltrametricDist R] (hd : d % 8 = 7) (hsq : Squarefree d)
     (h : L.IsCMLattice d t a₁) (ι : ℂ →+* R) : ‖ι a₁‖ ≤ 1 := by
+  refine norm_le_one_of_normOneClass fun _ ↦ ?_
   have h4 : ‖ι a₁‖ ^ 4 ≤ 1 := by
     rw [← norm_pow, ← map_pow, ← sub_add_cancel (a₁ ^ 4) 64, map_add]
     refine (IsUltrametricDist.norm_add_le_max _ _).trans (max_le ?_ ?_)

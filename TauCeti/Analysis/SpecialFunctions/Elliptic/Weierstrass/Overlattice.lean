@@ -27,6 +27,8 @@ Conversely, for every `u` with `2 u ∈ Λ` such a period pair exists
 
 * `PeriodPair.exists_mem_lattice_iff_of_two_mul_mem`: the lattice `Λ ∪ (Λ - u) = Λ + ℤ u` exists.
 * `PeriodPair.two_mul_mem_lattice_of_mem_iff`: `u` has order two modulo `Λ`.
+* `PeriodPair.mul_mem_lattice_of_mem_iff`: a multiplier of `Λ` that sends `u` into `Λ_M` is a
+  multiplier of `Λ_M`.
 * `PeriodPair.weierstrassP_eq_add_sub_of_mem_iff`: `℘_M(z) = ℘_Λ(z) + ℘_Λ(z + u) - ℘_Λ(u)`.
 * `PeriodPair.derivWeierstrassP_eq_add_of_mem_iff`: `℘'_M(z) = ℘'_Λ(z) + ℘'_Λ(z + u)`.
 * `PeriodPair.deriv_derivWeierstrassP_eq_add_of_mem_iff`: `℘''_M(z) = ℘''_Λ(z) + ℘''_Λ(z + u)`
@@ -89,6 +91,19 @@ theorem two_mul_mem_lattice_of_mem_iff (hu : u ∉ L.lattice)
   rcases (hM _).mp (add_mem hneg hneg) with h | h
   · simpa [two_mul] using neg_mem h
   · exact absurd (by simpa using neg_mem h) hu
+
+/-- **Multipliers of the lattice `Λ ∪ (Λ - u)`.** If the lattice of `M` is `Λ ∪ (Λ - u)`, then a
+number `a` with `a Λ ⊆ Λ` and `a u ∈ Λ_M` satisfies `a Λ_M ⊆ Λ_M`. -/
+theorem mul_mem_lattice_of_mem_iff
+    (hM : ∀ x, x ∈ M.lattice ↔ x ∈ L.lattice ∨ x + u ∈ L.lattice) {a : ℂ}
+    (ha : ∀ x ∈ L.lattice, a * x ∈ L.lattice) (hau : a * u ∈ M.lattice) {l : ℂ}
+    (hl : l ∈ M.lattice) : a * l ∈ M.lattice := by
+  have hLM {x : ℂ} (hx : x ∈ L.lattice) : x ∈ M.lattice := (hM x).mpr (.inl hx)
+  rcases (hM l).mp hl with hl | hl
+  · exact hLM (ha l hl)
+  · -- `a l = a (l + u) - a u`
+    convert sub_mem (hLM (ha _ hl)) hau using 1
+    ring
 
 /-- A sum over the lattice `Λ ∪ (Λ - u)` of `M` is the sum over `Λ` plus the sum over the coset
 `Λ - u = -u + Λ`: the case `g = -u` of `TauCeti.hasSum_union_leftAddCoset`. -/
