@@ -27,9 +27,9 @@ these arguments share, for `1 ≤ p < ∞` where needed.
   `g k → 0` in `Lᵖ`, then `∫ F k → ∫ F₀`
   (`TauCeti.tendsto_integral_of_norm_sub_le_of_isCompact`). This passes an integral identity
   against a test function to an `Lᵖ` limit.
-* If functions `Φ k` agree eventually with `g` at every point and `‖Φ k‖_{Lᵖ} ≤ Y + ε k` with
+* If functions `Φ k` converge to `g` almost everywhere and `‖Φ k‖_{Lᵖ} ≤ Y + ε k` with
   `ε k → 0`, then `‖g‖_{Lᵖ} ≤ Y`, by Fatou's lemma
-  (`TauCeti.eLpNorm_le_of_eventually_eq_of_eLpNorm_le_add`). This turns estimates for the cutoffs
+  (`TauCeti.eLpNorm_le_of_ae_tendsto_of_eLpNorm_le_add`). This turns estimates for the cutoffs
   of a function into an estimate for the function.
 * For `g ∈ Lᵖ`, `p < ∞`, the restrictions of `g` to the closed balls `B(x₀, k)` converge to `g`
   in `Lᵖ` (`TauCeti.tendsto_eLpNorm_indicator_closedBall_sub`).
@@ -121,18 +121,15 @@ section Exhaustion
 
 variable {α F : Type*} [MeasurableSpace α] {μ : Measure α} [NormedAddCommGroup F] {p : ℝ≥0∞}
 
-/-- **An `Lᵖ` bound through approximants.** If functions `Φ k` agree eventually with `g` at every
-point as `k → ∞` and `‖Φ k‖_{Lᵖ} ≤ Y + ε k` with `ε k → 0`, then `‖g‖_{Lᵖ} ≤ Y`, by Fatou's
-lemma. -/
-theorem eLpNorm_le_of_eventually_eq_of_eLpNorm_le_add {g : α → F}
+/-- **An `Lᵖ` bound through approximants.** If functions `Φ k` converge to `g` almost everywhere
+as `k → ∞` and `‖Φ k‖_{Lᵖ} ≤ Y + ε k` with `ε k → 0`, then `‖g‖_{Lᵖ} ≤ Y`, by Fatou's lemma. -/
+theorem eLpNorm_le_of_ae_tendsto_of_eLpNorm_le_add {g : α → F}
     (hg : AEStronglyMeasurable g μ) {Φ : ℕ → α → F} (hΦm : ∀ k, AEStronglyMeasurable (Φ k) μ)
-    (hΦ : ∀ x, ∀ᶠ k in atTop, Φ k x = g x) {Y : ℝ≥0∞} {ε : ℕ → ℝ≥0∞}
+    (hΦ : ∀ᵐ x ∂μ, Tendsto (fun k => Φ k x) atTop (𝓝 (g x))) {Y : ℝ≥0∞} {ε : ℕ → ℝ≥0∞}
     (hε : Tendsto ε atTop (𝓝 0)) (hb : ∀ k, eLpNorm (Φ k) p μ ≤ Y + ε k) :
     eLpNorm g p μ ≤ Y := by
   refine ENNReal.le_of_forall_pos_le_add fun η hη _ => ?_
-  refine Lp.eLpNorm_le_of_ae_tendsto (u := atTop) (f := Φ) ?_ hΦm hg
-    (ae_of_all _ fun x => tendsto_const_nhds.congr' (by
-      filter_upwards [hΦ x] with k hk using hk.symm))
+  refine Lp.eLpNorm_le_of_ae_tendsto (u := atTop) (f := Φ) ?_ hΦm hg hΦ
   filter_upwards [hε.eventually (Iic_mem_nhds (ENNReal.coe_pos.2 hη))] with k hk
   exact (hb k).trans (add_le_add_right hk _)
 

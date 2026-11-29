@@ -390,7 +390,7 @@ variable {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
 
 /-- The `Lᵖ` norm of the divergence datum `ζ G + v a ∇ζ` of a cutoff, for `|ζ| ≤ 1` and
 `‖∇ζ‖ ≤ L`. -/
-theorem eLpNorm_indicator_cutoffField_le
+theorem eLpNorm_indicator_smul_add_smul_toEuclideanCLM_le
     {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     (ha : AEStronglyMeasurable a volume) {Lam : ℝ}
     (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam) {p : ℝ≥0∞} [Fact (1 ≤ p)]
@@ -422,7 +422,7 @@ theorem eLpNorm_indicator_cutoffField_le
     exact (norm_toEuclideanCLM_apply_le _ _).trans (by gcongr; exacts [hbd y, hgradL y])
 
 /-- The `L^q` norm of the scalar forcing `⟪G, ∇ζ⟫ - ⟪∇ζ, a ∇u⟫` of a cutoff, for `‖∇ζ‖ ≤ L`. -/
-theorem eLpNorm_indicator_cutoffForcing_le
+theorem eLpNorm_indicator_inner_sub_matrixBilinearForm_le
     {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     (ha : AEStronglyMeasurable a volume) {Lam : ℝ}
     (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam) {q : ℝ≥0∞} [Fact (1 ≤ q)]
@@ -535,9 +535,9 @@ theorem exists_wholeSpace_cutoff
     ⟪G y, ∇ ζ y⟫_ℝ - matrixBilinearForm (a y) (∇ ζ y) (W1p.gradient u y)
   have hvc : MemLp (fun x => W1p.value u x - c) p (volume.restrict (ball x₀ t)) :=
     hv.sub (memLp_const c)
-  have hG₁le := eLpNorm_indicator_cutoffField_le (p := p) ha hbd hU hζ.continuous hζ1 hgζ
-    hgradL hG.aestronglyMeasurable hvc.aestronglyMeasurable
-  have hhle := eLpNorm_indicator_cutoffForcing_le (q := q) ha hbd hU hgζ hgradL
+  have hG₁le := eLpNorm_indicator_smul_add_smul_toEuclideanCLM_le (p := p) ha hbd hU hζ.continuous
+    hζ1 hgζ hgradL hG.aestronglyMeasurable hvc.aestronglyMeasurable
+  have hhle := eLpNorm_indicator_inner_sub_matrixBilinearForm_le (q := q) ha hbd hU hgζ hgradL
     hG.aestronglyMeasurable hg.aestronglyMeasurable
   have hG₁ : MemLp G₁ p volume :=
     hG₁le.trans_lt (ENNReal.add_lt_top.2 ⟨hG.eLpNorm_lt_top,

@@ -7,11 +7,12 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.ZeroOrderShift.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Calculus.BumpFunction.Exhaustion
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
 import TauCeti.Analysis.PDE.DirichletProblem.WholeSpace
 import TauCeti.Analysis.PDE.EnergyForm.Measurability
-import TauCeti.Analysis.Sobolev.Leibniz
+import TauCeti.Analysis.Sobolev.W1p.Exponent
 import TauCeti.MeasureTheory.Function.Lp.Exhaustion
 
 /-!
@@ -92,40 +93,10 @@ private theorem energyFormH1_ofTestFunctionₗ_eq_integral
     W1p.gradient_ofTestFunctionₗ_top_ae (mu := volume) (p := 2) φ] with x h1 h2
   simp [energyIntegrand_apply, jetField_apply, massForm_apply, h1, h2]
 
-/-- The cutoff `ψ u` of `u ∈ W^{1,p}(ℝ^{n+1})`, `p ≥ 2`, by a smooth compactly supported `ψ` lies
-in `H¹(ℝ^{n+1})`, with weak gradient `ψ ∇u + u ∇ψ`. -/
-private theorem exists_w1p_two_cutoff (hp : 2 ≤ p) (u : W1p volume (⊤ : Opens E) p) {ψ : E → ℝ}
-    (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ) :
-    ∃ w : W1p volume (⊤ : Opens E) 2,
-      W1p.value w =ᵐ[volume] (fun x => ψ x * W1p.value u x) ∧
-      W1p.gradient w =ᵐ[volume] fun x => ψ x • W1p.gradient u x + W1p.value u x • ∇ ψ x := by
-  obtain ⟨N, hN, hψN, hgψN⟩ := (hψ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hψc
-  have hval := W1p.memLp_smul_value hψ hN (fun x _ => hψN x) u
-  have hgrad := W1p.memLp_smul_gradient hψ hN (fun x _ => hψN x) (fun x _ => hgψN x) u
-  simp only [Opens.coe_top, Measure.restrict_univ, smul_eq_mul] at hval hgrad
-  -- Both vanish off the compact support of `ψ`, so they lie in `L²` as well.
-  have hval2 : MemLp (fun x => ψ x * W1p.value u x) 2 volume :=
-    hval.mono_exponent_of_measure_support_ne_top
-      (fun x hx => by simp [image_eq_zero_of_notMem_tsupport hx]) hψc.measure_lt_top.ne hp
-  have hgrad2 : MemLp (fun x => ψ x • W1p.gradient u x + W1p.value u x • ∇ ψ x) 2 volume :=
-    hgrad.mono_exponent_of_measure_support_ne_top
-      (fun x hx => by simp [image_eq_zero_of_notMem_tsupport hx, gradient_of_notMem_tsupport hx])
-      hψc.measure_lt_top.ne hp
-  have hweak := (W1p.hasWeakFDerivOn u).contDiff_smul_gradient hψ
-  have hD : MemLp (fun x => innerSL ℝ (ψ x • W1p.gradient u x + W1p.value u x • ∇ ψ x)) 2
-      volume :=
-    (innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ).comp_memLp' hgrad2
-  obtain ⟨w, hw1, hw2⟩ := W1p.exists_value_gradient_ae_eq_of_hasWeakFDerivOn
-    (mu := volume) (Omega := ⊤) (p := 2) (u := fun x => ψ x * W1p.value u x)
-    (D := fun x => innerSL ℝ (ψ x • W1p.gradient u x + W1p.value u x • ∇ ψ x))
-    (by simpa only [Opens.coe_top, Measure.restrict_univ] using hval2)
-    (by simpa only [Opens.coe_top, Measure.restrict_univ] using hD)
-    (by simpa only [smul_eq_mul] using hweak)
-  simp only [Opens.coe_top, Measure.restrict_univ] at hw1 hw2
-  refine ⟨w, hw1, hw2.mono fun x hx => ?_⟩
-  rw [hx, LinearIsometryEquiv.symm_apply_eq]
-  ext y
-  simp [InnerProductSpace.toDual_apply_apply]
+/-- A function vanishes, together with its gradient, off its topological support. -/
+private theorem eq_zero_and_gradient_eq_zero_of_notMem_tsupport {ψ : E → ℝ} {x : E}
+    (hx : x ∉ tsupport ψ) : ψ x = 0 ∧ ∇ ψ x = 0 :=
+  ⟨image_eq_zero_of_notMem_tsupport hx, gradient_of_notMem_tsupport hx⟩
 
 variable {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {Lam : ℝ}
   {u : W1p volume (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) p}
@@ -154,28 +125,26 @@ private theorem integrable_shiftedCutoff_terms (ha : AEStronglyMeasurable a volu
   have hgφ : Continuous (∇ (φ : E → ℝ)) := ContDiff.continuous_gradient φ.contDiff (by simp)
   have hu := W1p.memLp_value u
   have hg := W1p.memLp_gradient u
-  have hz (x : E) (hx : x ∉ tsupport ψ) : ψ x = 0 ∧ ∇ ψ x = 0 :=
-    ⟨image_eq_zero_of_notMem_tsupport hx, gradient_of_notMem_tsupport hx⟩
   refine ⟨MemLp.integrable_of_norm_le_mul_of_isCompact hg Fact.out hψc
       (aestronglyMeasurable_matrixBilinearForm_apply hBm
         ((hψ.continuous.smul hgφ).add (φ.continuous.smul hgψ)).aestronglyMeasurable
         hg.aestronglyMeasurable) (M := Lam * (2 * N * P))
       (fun x _ => (hBle x _ _).trans (by
         gcongr; exact norm_smul_gradient_add_smul_gradient_le hψN hgψN hφP hgφP x))
-      (fun x hx => by simp [hz x hx]),
+      (fun x hx => by simp [eq_zero_and_gradient_eq_zero_of_notMem_tsupport hx]),
     MemLp.integrable_of_norm_le_mul_of_isCompact hu Fact.out hψc (M := |κ| * (N * P))
       ((aestronglyMeasurable_const.mul hu.aestronglyMeasurable).mul
         (hψ.continuous.mul φ.continuous).aestronglyMeasurable)
-      (fun x _ => ?_) (fun x hx => by simp [hz x hx]),
+      (fun x _ => ?_) (fun x hx => by simp [eq_zero_and_gradient_eq_zero_of_notMem_tsupport hx]),
     MemLp.integrable_of_norm_le_mul_of_isCompact hg Fact.out hψc (M := P * (Lam * N))
       (φ.continuous.aestronglyMeasurable.mul
         (aestronglyMeasurable_matrixBilinearForm_apply hBm hgψ.aestronglyMeasurable
           hg.aestronglyMeasurable))
-      (fun x _ => ?_) (fun x hx => by simp [hz x hx]),
+      (fun x _ => ?_) (fun x hx => by simp [eq_zero_and_gradient_eq_zero_of_notMem_tsupport hx]),
     MemLp.integrable_of_norm_le_mul_of_isCompact hu Fact.out hψc (M := Lam * P * N)
       (hu.aestronglyMeasurable.mul (aestronglyMeasurable_matrixBilinearForm_apply hBm
         hgφ.aestronglyMeasurable hgψ.aestronglyMeasurable))
-      (fun x _ => ?_) (fun x hx => by simp [hz x hx])⟩
+      (fun x _ => ?_) (fun x hx => by simp [eq_zero_and_gradient_eq_zero_of_notMem_tsupport hx])⟩
   · rw [norm_mul, norm_mul, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, Real.norm_eq_abs]
     calc |κ| * ‖W1p.value u x‖ * (|ψ x| * |φ x|) = |κ| * (|ψ x| * |φ x|) * ‖W1p.value u x‖ := by
           ring
@@ -199,20 +168,19 @@ private theorem integrable_shiftedCutoff_data_terms (hG : MemLp G p volume)
     (φ.contDiff.of_le (by simp)).exists_abs_le_and_norm_gradient_le φ.hasCompactSupport
   have hgψ : Continuous (∇ ψ) := ContDiff.continuous_gradient hψ (by simp)
   have hgφ : Continuous (∇ (φ : E → ℝ)) := ContDiff.continuous_gradient φ.contDiff (by simp)
-  have hz (x : E) (hx : x ∉ tsupport ψ) : ψ x = 0 ∧ ∇ ψ x = 0 :=
-    ⟨image_eq_zero_of_notMem_tsupport hx, gradient_of_notMem_tsupport hx⟩
   refine ⟨MemLp.integrable_of_norm_le_mul_of_isCompact hf Fact.out hψc (M := N * P)
       (hf.aestronglyMeasurable.mul (hψ.continuous.mul φ.continuous).aestronglyMeasurable)
-      (fun x _ => ?_) (fun x hx => by simp [hz x hx]),
+      (fun x _ => ?_) (fun x hx => by simp [eq_zero_and_gradient_eq_zero_of_notMem_tsupport hx]),
     MemLp.integrable_of_norm_le_mul_of_isCompact hG Fact.out hψc (M := 2 * N * P)
       (hG.aestronglyMeasurable.inner
         ((hψ.continuous.smul hgφ).add (φ.continuous.smul hgψ)).aestronglyMeasurable)
       (fun x _ => (norm_inner_le_norm _ _).trans (by
         rw [mul_comm]; gcongr; exact norm_smul_gradient_add_smul_gradient_le hψN hgψN hφP hgφP x))
-      (fun x hx => by simp [hz x hx]),
+      (fun x hx => by simp [eq_zero_and_gradient_eq_zero_of_notMem_tsupport hx]),
     MemLp.integrable_of_norm_le_mul_of_isCompact hG Fact.out hψc (M := N * P)
       ((hψ.continuous.aestronglyMeasurable.smul hG.aestronglyMeasurable).inner
-        hgφ.aestronglyMeasurable) (fun x _ => ?_) (fun x hx => by simp [hz x hx])⟩
+        hgφ.aestronglyMeasurable) (fun x _ => ?_)
+      (fun x hx => by simp [eq_zero_and_gradient_eq_zero_of_notMem_tsupport hx])⟩
   · rw [norm_mul, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, mul_comm]
     gcongr <;> simp_all
   · refine (norm_inner_le_norm _ _).trans ?_
@@ -310,15 +278,14 @@ private theorem memLp_two_and_eLpNorm_cutoffData_le (hp : 2 ≤ p)
   set G' : E → E := fun x => ψ x • G x + W1p.value u x • toEuclideanCLM (𝕜 := ℝ) (a x) (∇ ψ x)
   set f' : E → ℝ := fun x => ψ x * f x + ⟪G x, ∇ ψ x⟫_ℝ -
     matrixBilinearForm (a x) (∇ ψ x) (W1p.gradient u x)
-  have hz (x : E) (hx : x ∉ tsupport ψ) : ψ x = 0 ∧ ∇ ψ x = 0 :=
-    ⟨image_eq_zero_of_notMem_tsupport hx, gradient_of_notMem_tsupport hx⟩
   have hG'le : eLpNorm G' p volume ≤
       eLpNorm G p volume + ENNReal.ofReal (Lam * L) * eLpNorm (W1p.value u : E → ℝ) p volume := by
     simpa only [indicator_univ, Measure.restrict_univ] using
-      eLpNorm_indicator_cutoffField_le (p := p) ha hbd MeasurableSet.univ hψ.continuous hψ1 hgψ hL
+      eLpNorm_indicator_smul_add_smul_toEuclideanCLM_le (p := p) ha hbd MeasurableSet.univ
+        hψ.continuous hψ1 hgψ hL
         hG.aestronglyMeasurable.restrict hum.aestronglyMeasurable.restrict
-  have hrest := eLpNorm_indicator_cutoffForcing_le (q := p) ha hbd MeasurableSet.univ hgψ hL
-    hG.aestronglyMeasurable.restrict hgm.aestronglyMeasurable.restrict
+  have hrest := eLpNorm_indicator_inner_sub_matrixBilinearForm_le (q := p) ha hbd
+    MeasurableSet.univ hgψ hL hG.aestronglyMeasurable.restrict hgm.aestronglyMeasurable.restrict
   simp only [indicator_univ, Measure.restrict_univ] at hrest
   have hψf : AEStronglyMeasurable (fun x => ψ x * f x) volume :=
     hψ.continuous.aestronglyMeasurable.mul hf.aestronglyMeasurable
@@ -344,10 +311,12 @@ private theorem memLp_two_and_eLpNorm_cutoffData_le (hp : 2 ≤ p)
           ENNReal.mul_lt_top ENNReal.ofReal_lt_top hgm.eLpNorm_lt_top⟩⟩))
   -- Both data vanish off the compact support of `ψ`, so they lie in `L²`.
   have hG'2 : MemLp G' 2 volume := hG'p.mono_exponent_of_measure_support_ne_top
-    (fun x hx => by simp [G', hz x hx]) hψc.measure_lt_top.ne hp
+    (fun x hx => by simp [G', eq_zero_and_gradient_eq_zero_of_notMem_tsupport hx])
+    hψc.measure_lt_top.ne hp
   have hf'2 : MemLp f' 2 volume := hf'p.mono_exponent_of_measure_support_ne_top
     (fun x hx => by
-      simp only [f', (hz x hx).1, (hz x hx).2, zero_mul, inner_zero_right, map_zero,
+      obtain ⟨h1, h2⟩ := eq_zero_and_gradient_eq_zero_of_notMem_tsupport hx
+      simp only [f', h1, h2, zero_mul, inner_zero_right, map_zero,
         zero_apply, add_zero, sub_zero]) hψc.measure_lt_top.ne hp
   exact ⟨hG'2, hf'2, hG'le, hf'le⟩
 
@@ -406,7 +375,9 @@ private theorem eLpNorm_cutoff_le (hp : 2 ≤ p) (ha : AEStronglyMeasurable a vo
             ENNReal.ofReal (√κ)⁻¹ * (eLpNorm G p volume +
               ENNReal.ofReal Lam * eLpNorm (W1p.gradient u : E → E) p volume)) +
             eLpNorm (W1p.value u : E → ℝ) p volume) := by
-  obtain ⟨w, hw1, hw2⟩ := exists_w1p_two_cutoff hp u hψ hψc
+  obtain ⟨w, hw1, hw2⟩ :=
+    W1p.exists_value_gradient_ae_eq_smul_of_hasCompactSupport (q := 2) hp u hψ hψc
+  simp only [Opens.coe_top, Measure.restrict_univ, smul_eq_mul] at hw1 hw2
   have hLam : 0 ≤ Lam := (ContinuousLinearMap.opNorm_nonneg _).trans (hbd 0)
   -- The data of the cutoff, and their `Lᵖ` norms.
   set G' : E → E := fun x => ψ x • G x + W1p.value u x • toEuclideanCLM (𝕜 := ℝ) (a x) (∇ ψ x)
@@ -470,8 +441,6 @@ private theorem integrable_weak_terms (ha : AEStronglyMeasurable a volume)
   obtain ⟨P, -, hφP, hgφP⟩ :=
     (φ.contDiff.of_le (by simp)).exists_abs_le_and_norm_gradient_le φ.hasCompactSupport
   have hgφ : Continuous (∇ (φ : E → ℝ)) := ContDiff.continuous_gradient φ.contDiff (by simp)
-  have hz (x : E) (hx : x ∉ tsupport (φ : E → ℝ)) : φ x = 0 ∧ ∇ (φ : E → ℝ) x = 0 :=
-    ⟨image_eq_zero_of_notMem_tsupport hx, gradient_of_notMem_tsupport hx⟩
   have hum := W1p.memLp_value v
   have hgm := W1p.memLp_gradient v
   refine ⟨MemLp.integrable_of_norm_le_mul_of_isCompact hgm Fact.out φ.hasCompactSupport
@@ -481,17 +450,18 @@ private theorem integrable_weak_terms (ha : AEStronglyMeasurable a volume)
         hgm.aestronglyMeasurable)
       (fun x _ => ((matrixBilinearForm (a x)).le_opNorm₂ _ _).trans
         (by gcongr; exacts [(ContinuousLinearMap.opNorm_nonneg _).trans (hbd x), hbd x,
-          hgφP x])) (fun x hx => by simp [hz x hx]),
+          hgφP x])) (fun x hx => by simp [eq_zero_and_gradient_eq_zero_of_notMem_tsupport hx]),
     MemLp.integrable_of_norm_le_mul_of_isCompact hum Fact.out φ.hasCompactSupport (M := |κ| * P)
       ((aestronglyMeasurable_const.mul hum.aestronglyMeasurable).mul
-        φ.continuous.aestronglyMeasurable) (fun x _ => ?_) (fun x hx => by simp [hz x hx]),
+        φ.continuous.aestronglyMeasurable) (fun x _ => ?_)
+      (fun x hx => by simp [eq_zero_and_gradient_eq_zero_of_notMem_tsupport hx]),
     MemLp.integrable_of_norm_le_mul_of_isCompact hf Fact.out φ.hasCompactSupport (M := P)
       (hf.aestronglyMeasurable.mul φ.continuous.aestronglyMeasurable) (fun x _ => ?_)
-      (fun x hx => by simp [hz x hx]),
+      (fun x hx => by simp [eq_zero_and_gradient_eq_zero_of_notMem_tsupport hx]),
     MemLp.integrable_of_norm_le_mul_of_isCompact hG Fact.out φ.hasCompactSupport (M := P)
       (hG.aestronglyMeasurable.inner hgφ.aestronglyMeasurable)
       (fun x _ => (norm_inner_le_norm _ _).trans (by rw [mul_comm]; gcongr; exact hgφP x))
-      (fun x hx => by simp [hz x hx])⟩
+      (fun x hx => by simp [eq_zero_and_gradient_eq_zero_of_notMem_tsupport hx])⟩
   · rw [norm_mul, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, mul_right_comm]
     gcongr
     exact hφP x
@@ -547,8 +517,6 @@ private theorem tendsto_integral_weak_lhs (ha : AEStronglyMeasurable a volume)
   obtain ⟨P, hP, hφP, hgφP⟩ :=
     (φ.contDiff.of_le (by simp)).exists_abs_le_and_norm_gradient_le φ.hasCompactSupport
   have hLam : 0 ≤ Lam := (ContinuousLinearMap.opNorm_nonneg _).trans (hbd 0)
-  have hz (x : E) (hx : x ∉ tsupport (φ : E → ℝ)) : φ x = 0 ∧ ∇ (φ : E → ℝ) x = 0 :=
-    ⟨image_eq_zero_of_notMem_tsupport hx, gradient_of_notMem_tsupport hx⟩
   obtain ⟨hvv, hvg⟩ := W1p.tendsto_iff_value_gradient.1 hv
   rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm'] at hvv hvg
   simp only [Opens.coe_top, Measure.restrict_univ] at hvv hvg
@@ -576,12 +544,14 @@ private theorem tendsto_integral_weak_lhs (ha : AEStronglyMeasurable a volume)
     hA₀.aestronglyMeasurable
     (fun k => (W1p.memLp_gradient (v k)).aestronglyMeasurable.sub
       (W1p.memLp_gradient v₀).aestronglyMeasurable) φ.hasCompactSupport
-    (mul_nonneg hLam hP) (fun k x _ => hbA k x) (fun k x hx => by simp [hz x hx]) hvg
+    (mul_nonneg hLam hP) (fun k x _ => hbA k x)
+    (fun k x hx => by simp [eq_zero_and_gradient_eq_zero_of_notMem_tsupport hx]) hvg
   have hB := tendsto_integral_of_norm_sub_le_of_isCompact (fun k => (hint k).2.1)
     hB₀.aestronglyMeasurable
     (fun k => (W1p.memLp_value (v k)).aestronglyMeasurable.sub
       (W1p.memLp_value v₀).aestronglyMeasurable) φ.hasCompactSupport
-    (mul_nonneg (abs_nonneg κ) hP) (fun k x _ => hbB k x) (fun k x hx => by simp [hz x hx]) hvv
+    (mul_nonneg (abs_nonneg κ) hP) (fun k x _ => hbB k x)
+    (fun k x hx => by simp [eq_zero_and_gradient_eq_zero_of_notMem_tsupport hx]) hvv
   rw [integral_add hA₀ hB₀]
   exact (hA.add hB).congr fun k => (integral_add (hint k).1 (hint k).2.1).symm
 
@@ -604,8 +574,6 @@ private theorem forall_integral_eq_of_tendsto (ha : AEStronglyMeasurable a volum
       ∫ x, f x * φ x ∂volume + ∫ x, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume := by
   obtain ⟨P, hP, hφP, hgφP⟩ :=
     (φ.contDiff.of_le (by simp)).exists_abs_le_and_norm_gradient_le φ.hasCompactSupport
-  have hz (x : E) (hx : x ∉ tsupport (φ : E → ℝ)) : φ x = 0 ∧ ∇ (φ : E → ℝ) x = 0 :=
-    ⟨image_eq_zero_of_notMem_tsupport hx, gradient_of_notMem_tsupport hx⟩
   obtain ⟨-, -, hF₀, hH₀⟩ := integrable_weak_terms (κ := κ) ha hbd v₀ hG hf φ
   have hL := tendsto_integral_weak_lhs (κ := κ) ha hbd hv φ
   have hR : Tendsto (fun k => ∫ x, fk k x * φ x ∂volume + ∫ x, ⟪Gk k x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume)
@@ -613,11 +581,13 @@ private theorem forall_integral_eq_of_tendsto (ha : AEStronglyMeasurable a volum
     refine Tendsto.add (tendsto_integral_of_norm_sub_le_of_isCompact
       (fun k => (integrable_weak_terms (κ := κ) ha hbd v₀ (hGk k) (hfk k) φ).2.2.1)
       hF₀.aestronglyMeasurable (fun k => ((hfk k).sub hf).aestronglyMeasurable)
-      φ.hasCompactSupport hP (fun k x _ => ?_) (fun k x hx => by simp [hz x hx]) hfl)
+      φ.hasCompactSupport hP (fun k x _ => ?_)
+      (fun k x hx => by simp [eq_zero_and_gradient_eq_zero_of_notMem_tsupport hx]) hfl)
       (tendsto_integral_of_norm_sub_le_of_isCompact
       (fun k => (integrable_weak_terms (κ := κ) ha hbd v₀ (hGk k) (hfk k) φ).2.2.2)
       hH₀.aestronglyMeasurable (fun k => ((hGk k).sub hG).aestronglyMeasurable)
-      φ.hasCompactSupport hP (fun k x _ => ?_) (fun k x hx => by simp [hz x hx]) hGl)
+      φ.hasCompactSupport hP (fun k x _ => ?_)
+      (fun k x hx => by simp [eq_zero_and_gradient_eq_zero_of_notMem_tsupport hx]) hGl)
     · rw [← sub_mul, norm_mul, Pi.sub_apply, mul_comm]
       gcongr
       exact hφP x
@@ -637,23 +607,15 @@ private theorem exists_w1p_forall_integral_eq {u : W1p volume (⊤ : Opens E) 2}
       ∫ x, (matrixBilinearForm (a x) (∇ (φ : E → ℝ) x) (W1p.gradient v x) +
         κ * W1p.value v x * φ x) ∂volume =
         ∫ x, f x * φ x ∂volume + ∫ x, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume := by
-  have hD : MemLp (fun x => innerSL ℝ (W1p.gradient u x)) p volume :=
-    (innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ).comp_memLp' hgp
-  obtain ⟨v, hv1, hv2⟩ := W1p.exists_value_gradient_ae_eq_of_hasWeakFDerivOn
-    (mu := volume) (Omega := ⊤) (p := p) (u := W1p.value u)
-    (D := fun x => innerSL ℝ (W1p.gradient u x))
+  obtain ⟨v, hv1, hv2⟩ := W1p.exists_value_gradient_ae_eq_of_memLp u
     (by simpa only [Opens.coe_top, Measure.restrict_univ] using hvp)
-    (by simpa only [Opens.coe_top, Measure.restrict_univ] using hD) (W1p.hasWeakFDerivOn u)
+    (by simpa only [Opens.coe_top, Measure.restrict_univ] using hgp)
   simp only [Opens.coe_top, Measure.restrict_univ] at hv1 hv2
   refine ⟨v, fun φ => ?_⟩
   rw [← hu φ, energyFormH1_ofTestFunctionₗ_eq_integral]
   refine integral_congr_ae ?_
   filter_upwards [hv1, hv2] with x h1 h2
-  have h2' : W1p.gradient v x = W1p.gradient u x := by
-    rw [h2, LinearIsometryEquiv.symm_apply_eq]
-    ext y
-    simp [InnerProductSpace.toDual_apply_apply]
-  rw [h1, h2']
+  rw [h1, h2]
 
 /-- **The distance between two solutions.** If the estimate
 `‖∇u‖_{Lᵖ} + √κ ‖u‖_{Lᵖ} ≤ C (‖G‖_{Lᵖ} + κ^{-1/2} ‖f‖_{Lᵖ})` holds for all `W^{1,p}` solutions, then
@@ -802,21 +764,6 @@ end WeakEquation
 
 section Estimate
 
-/-- Smooth compactly supported cutoffs `ψ k` with `|ψ k| ≤ 1` and `‖∇ψ k‖ ≤ c / (k + 1)`, equal to
-one at every point for all large `k`. -/
-private theorem exists_cutoff_seq : ∃ (c : ℝ) (ψ : ℕ → E → ℝ), (∀ k, ContDiff ℝ ∞ (ψ k)) ∧
-    (∀ k, HasCompactSupport (ψ k)) ∧ (∀ k x, |ψ k x| ≤ 1) ∧
-    (∀ k x, ‖∇ (ψ k) x‖ ≤ c / (k + 1)) ∧ ∀ x, ∀ᶠ k in atTop, ψ k x = 1 := by
-  obtain ⟨c, -, hcut⟩ := @exists_forall_contDiff_cutoff_ball E _ _ _
-  -- `ψ k` equals one on `closedBall 0 (k + 1)` and is supported in `ball 0 (2 (k + 1))`.
-  choose ψ hψ hψc hψr hψ1 _ hψg using fun k : ℕ =>
-    hcut (0 : E) (by positivity : (0 : ℝ) ≤ k + 1) (by linarith : (k : ℝ) + 1 < 2 * (k + 1))
-  refine ⟨c, ψ, hψ, hψc, fun k x => abs_le.2 ⟨by linarith [(hψr k ⟨x, rfl⟩).1],
-    (hψr k ⟨x, rfl⟩).2⟩, fun k x => ?_, fun x => ?_⟩
-  · simpa [show 2 * ((k : ℝ) + 1) - (k + 1) = k + 1 by ring] using hψg k x
-  · filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop ‖x‖] with k hk
-    exact hψ1 k (by simpa using hk.trans (le_add_of_nonneg_right zero_le_one))
-
 /-- **Krylov's whole-space estimate for `W^{1,p}` solutions.** Let `2 < p < ∞` and `0 < λ ≤ Λ`.
 There are constants `C` and `δ > 0`, depending only on `n`, `p`, `λ` and `Λ`, with the following
 property. Let `a` be a measurable coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with
@@ -853,12 +800,12 @@ theorem exists_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_setAverage_le_o
   obtain ⟨C, δ, hδ, hest⟩ :=
     exists_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_setAverage_le (n := n) hp hp_top
       lam Lam
-  obtain ⟨c, ψ, hψ, hψc, hψ1, hψg, hev⟩ := exists_cutoff_seq (n := n)
+  obtain ⟨c, ψ, hψ, hψc, hψ01, hψg, hev⟩ := @exists_seq_contDiff_cutoff_eventually_eq_one E _ _ _
   refine ⟨2 * C, δ, hδ, fun {a r₀ κ} hr₀ hκ ham hell hsa u G f hG hf hu => ?_⟩
   have hbd (x : E) : ‖matrixBilinearForm (a x)‖ ≤ Lam :=
     hell.opNorm_matrixBilinearForm_le (mem_univ x)
   have hb (k : ℕ) := eLpNorm_cutoff_le hp.le ham hbd (hest hr₀ hκ ham hell hsa) hG hf hu
-    (hψ k) (hψc k) (hψ1 k) (hψg k)
+    (hψ k) (hψc k) (fun x => abs_le.2 ⟨by linarith [(hψ01 k x).1], (hψ01 k x).2⟩) (hψg k)
   have hum := W1p.memLp_value u
   have hgm := W1p.memLp_gradient u
   have hK : C * (ENNReal.ofReal Lam * eLpNorm (W1p.value u : E → ℝ) p volume +
@@ -879,15 +826,17 @@ theorem exists_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_setAverage_le_o
     simpa using ENNReal.Tendsto.mul_const (ENNReal.tendsto_ofReal
       (tendsto_const_nhds.div_atTop (tendsto_atTop_add_const_right _ 1
         tendsto_natCast_atTop_atTop))) (Or.inr hK)
-  have h1 := eLpNorm_le_of_eventually_eq_of_eLpNorm_le_add hgm.aestronglyMeasurable
+  have h1 := eLpNorm_le_of_ae_tendsto_of_eLpNorm_le_add hgm.aestronglyMeasurable
     (Φ := fun k x => ψ k x • W1p.gradient u x)
     (fun k => (hψ k).continuous.aestronglyMeasurable.smul hgm.aestronglyMeasurable)
-    (fun x => by filter_upwards [hev x] with k hk using by simp [hk]) hε fun k => (hb k).1
-  have h2 := eLpNorm_le_of_eventually_eq_of_eLpNorm_le_add
+    (ae_of_all _ fun x => tendsto_const_nhds.congr' (by
+      filter_upwards [hev x] with k hk using by simp [hk])) hε fun k => (hb k).1
+  have h2 := eLpNorm_le_of_ae_tendsto_of_eLpNorm_le_add
     (hum.aestronglyMeasurable.const_smul √κ)
     (Φ := fun k => √κ • fun x => ψ k x * W1p.value u x)
     (fun k => ((hψ k).continuous.aestronglyMeasurable.mul hum.aestronglyMeasurable).const_smul _)
-    (fun x => by filter_upwards [hev x] with k hk using by simp [hk]) hε fun k => by
+    (ae_of_all _ fun x => tendsto_const_nhds.congr' (by
+      filter_upwards [hev x] with k hk using by simp [hk])) hε fun k => by
       rw [eLpNorm_const_smul, Real.eNorm_of_nonneg (Real.sqrt_nonneg κ)]
       exact (hb k).2
   rw [eLpNorm_const_smul, Real.eNorm_of_nonneg (Real.sqrt_nonneg κ)] at h2
