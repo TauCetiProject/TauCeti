@@ -311,21 +311,17 @@ private theorem exists_algEquiv_map_prod_galEquivProd_gaussSum {m : ℕ} [NeZero
   have : NeZero p := ⟨hp.out.ne_zero⟩
   let _ : Algebra K L' := RingHom.toAlgebra ((algebraMap K' L').comp e.toRingHom)
   have hcyc : IsCyclotomicExtension {p} K L' := by
+    have : IsScalarTower ℚ K L' := IsScalarTower.of_algebraMap_eq fun q ↦ by
+      simp [RingHom.algebraMap_toAlgebra, IsScalarTower.algebraMap_apply ℚ K' L']
+    have hadj : (Algebra.adjoin K {b : L' | b ^ p = 1}).restrictScalars ℚ =
+        (Algebra.adjoin K' {b : L' | b ^ p = 1}).restrictScalars ℚ :=
+      Algebra.restrictScalars_adjoin_of_algEquiv e (funext fun _ ↦ rfl) _
     rw [IsCyclotomicExtension.iff_singleton]
     refine ⟨IsCyclotomicExtension.exists_isPrimitiveRoot K' L' (Set.mem_singleton p)
       (NeZero.ne p), fun y ↦ ?_⟩
-    have hy : y ∈ Algebra.adjoin K' {b : L' | b ^ p = 1} :=
-      ((IsCyclotomicExtension.iff_singleton p K' L').mp ‹IsCyclotomicExtension {p} K' L'›).2 y
-    induction hy using Algebra.adjoin_induction with
-    | mem z hz => exact Algebra.subset_adjoin hz
-    | algebraMap c' =>
-      have hce : algebraMap K' L' c' = algebraMap K L' (e.symm c') := by
-        change algebraMap K' L' c' = algebraMap K' L' (e (e.symm c'))
-        rw [e.apply_symm_apply]
-      rw [hce]
-      exact Subalgebra.algebraMap_mem _ _
-    | add _ _ _ _ ha hb => exact add_mem ha hb
-    | mul _ _ _ _ ha hb => exact mul_mem ha hb
+    change y ∈ (Algebra.adjoin K {b : L' | b ^ p = 1}).restrictScalars ℚ
+    rw [hadj]
+    exact ((IsCyclotomicExtension.iff_singleton p K' L').mp ‹IsCyclotomicExtension {p} K' L'›).2 y
   let eL_K : L ≃ₐ[K] L' := IsCyclotomicExtension.algEquiv {p} K L L'
   have heL_K (k : K) : eL_K (algebraMap K L k) = algebraMap K' L' (e k) := eL_K.commutes k
   let eL : L ≃ₐ[ℚ] L' := AlgEquiv.ofRingEquiv (f := eL_K.toRingEquiv) fun q ↦ by
@@ -394,19 +390,11 @@ private theorem exists_algEquiv_map_prod_galEquivProd_gaussSum {m : ℕ} [NeZero
         change eL_K (algebraMap K L (algebraMap (𝓞 K) K z)) = _
         rw [heL_K]
         rfl
-      have hfwd (u : 𝓞 K ⧸ P) :
-          eO (Ideal.powerResidueSymbol P m u) = Ideal.powerResidueSymbol P' m (eQ u) := by
-        obtain ⟨β, rfl⟩ := Ideal.Quotient.mk_surjective u
-        have hcongr : ∀ {Q : Ideal (𝓞 K')} [Q.IsMaximal], Ideal.map eO P = Q →
-            (Ideal.map eO P).powerResidueSymbol m (Ideal.Quotient.mk (Ideal.map eO P) (eO β)) =
-              Q.powerResidueSymbol m (Ideal.Quotient.mk Q (eO β)) := by
-          intro Q _ hQ; subst hQ; rfl
-        rw [Ideal.map_powerResidueSymbol (n := m) P eO β, hcongr hPP'.symm,
-          Ideal.quotientEquiv_mk P P' eO hPP' β]
       have hinv :
           eO ((Ideal.powerResidueSymbol P m)⁻¹ (Ideal.Quotient.mk P α)) =
             (Ideal.powerResidueSymbol P' m)⁻¹ (eQ (Ideal.Quotient.mk P α)) :=
-        MulChar.map_inv_apply_of_map_apply (f := eO.toRingHom) hfwd (Ideal.Quotient.mk P α)
+        MulChar.map_inv_apply_of_map_apply (f := eO.toRingHom)
+          (Ideal.map_powerResidueSymbol_quotientEquiv P eO P' hPP') (Ideal.Quotient.mk P α)
       simp only [MulChar.ringHomComp_apply, RingHom.comp_apply]
       rw [heO_L, hinv]
       rfl
@@ -633,15 +621,9 @@ theorem gaussSum_inv_powerResidueSymbol_eq_of_eq {m : ℕ} [NeZero m]
     gaussSum ((Ideal.powerResidueSymbol P m)⁻¹.ringHomComp f) (AddChar.traceChar (𝓞 K ⧸ P) hζ) =
       gaussSum (χ.ringHomComp f) (AddChar.zmodChar p hζ.pow_eq_one) := by
   let _ := Ideal.Quotient.field P
-  have hcard : Fintype.card (𝓞 K ⧸ P) = p := by
-    rw [← Nat.card_eq_fintype_card, ← Ideal.absNorm_eq_natCard, hNP]
-  let eQ_ring : ZMod p ≃+* (𝓞 K ⧸ P) := ZMod.ringEquivOfPrime _ hp.out hcard
-  have heQ_ring : eQ_ring.toRingHom = algebraMap (ZMod p) (𝓞 K ⧸ P) :=
-    Subsingleton.elim _ _
-  let eQ : ZMod p ≃ₐ[ZMod p] (𝓞 K ⧸ P) := AlgEquiv.ofRingEquiv (f := eQ_ring) fun r ↦ by
-    simpa [Algebra.algebraMap_self] using DFunLike.congr_fun heQ_ring r
-  have heQ (t : ZMod p) : (eQ t : 𝓞 K ⧸ P) = algebraMap (ZMod p) (𝓞 K ⧸ P) t :=
-    DFunLike.congr_fun heQ_ring t
+  let eQ : ZMod p ≃ₐ[ZMod p] (𝓞 K ⧸ P) := P.zmodAlgEquivQuot hp.out hNP
+  have heQ (t : ZMod p) : eQ t = algebraMap (ZMod p) (𝓞 K ⧸ P) t :=
+    Ideal.zmodAlgEquivQuot_apply P hp.out hNP t
   rw [gaussSum, gaussSum]
   refine (Fintype.sum_equiv eQ.toEquiv _ _ fun t ↦ ?_).symm
   simp only [MulChar.ringHomComp_apply, AlgEquiv.toEquiv_eq_coe, EquivLike.coe_coe,

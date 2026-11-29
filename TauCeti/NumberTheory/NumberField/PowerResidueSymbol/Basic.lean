@@ -45,7 +45,8 @@ Eisenstein) reciprocity laws.
   `n ∣ q - 1`.
 * `Ideal.powerResidueSymbol_intCast_eq_one`: `(m / P)_n = 1` for an integer `m` prime to the
   rational prime `q ∈ P` when `n (q - 1) ∣ N P - 1`.
-* `Ideal.map_powerResidueSymbol`: Galois equivariance, `σ ((α / P)_n) = (σ α / σ P)_n` for a ring
+* `Ideal.map_powerResidueSymbol_quotientEquiv`, `Ideal.map_powerResidueSymbol`: Galois
+  equivariance along `Ideal.quotientEquiv` and `σ ((α / P)_n) = (σ α / σ P)_n` for a ring
   isomorphism `σ : 𝓞 K ≃+* 𝓞 L`.
 * `Ideal.powerResidueSymbol_ringHomComp_eq_pow`: read in an extension `L` with a prime `𝔓` over
   `P`, the symbol is the power `ω ^ ((N P - 1) / n)` of any multiplicative character `ω` lifting
@@ -228,6 +229,29 @@ theorem powerResidueSymbol_intCast_eq_one {q : ℕ} (hq : q.Prime)
 
 variable {L : Type*} [Field L] [NumberField L] [HasEnoughRootsOfUnity (𝓞 L) n]
 
+/-- **Pointwise Galois equivariance of the power residue symbol.** A ring isomorphism
+`σ : 𝓞 K ≃+* 𝓞 L` sending `P` to `P'` transports `(x / P)_n` along `Ideal.quotientEquiv`:
+`σ ((x / P)_n) = (Ideal.quotientEquiv P P' σ hPP' x / P')_n`. -/
+theorem map_powerResidueSymbol_quotientEquiv (P : Ideal (𝓞 K)) [P.IsMaximal]
+    (σ : 𝓞 K ≃+* 𝓞 L) (P' : Ideal (𝓞 L)) [P'.IsMaximal]
+    (hPP' : P' = P.map (σ : 𝓞 K →+* 𝓞 L)) (x : 𝓞 K ⧸ P) :
+    σ (powerResidueSymbol P n x) =
+      powerResidueSymbol P' n (quotientEquiv P P' σ hPP' x) := by
+  subst hPP'
+  let τ := quotientEquiv P (P.map (σ : 𝓞 K →+* 𝓞 L)) σ rfl
+  have hN : absNorm (P.map (σ : 𝓞 K →+* 𝓞 L)) = absNorm P := absNorm_map_of_ringEquiv σ P
+  by_cases hP : (absNorm P).Coprime n
+  · obtain rfl | hx := eq_or_ne x 0
+    · rw [MulChar.map_zero, map_zero, map_zero, MulChar.map_zero]
+    -- `σ ((x / P)_n)` is an `n`-th root of unity congruent to `τ x ^ ((N P - 1) / n)`.
+    refine ((powerResidueSymbol_eq_iff (hN ▸ hP) ?_).mpr ?_).symm
+    · rw [← map_pow, powerResidueSymbol_pow_eq_one hx, map_one]
+    · obtain ⟨α, rfl⟩ := Quotient.mk_surjective x
+      rw [quotientEquiv_mk, ← quotientEquiv_mk P (P.map (σ : 𝓞 K →+* 𝓞 L)) σ rfl,
+        mk_powerResidueSymbol hP, map_pow, hN, quotientEquiv_mk]
+  · rw [powerResidueSymbol_of_not_coprime hP, powerResidueSymbol_of_not_coprime (hN ▸ hP),
+      MulChar.map_one_apply σ τ]
+
 /-- **Galois equivariance of the power residue symbol.** A ring isomorphism `σ : 𝓞 K ≃+* 𝓞 L`
 carries the symbol at `P` to the symbol at `σ P`: `σ ((α / P)_n) = (σ α / σ P)_n`. Taking `L = K`,
 this applies to every ring automorphism of `𝓞 K`, the restrictions of the automorphisms of `K`.
@@ -235,21 +259,9 @@ No coprimality is assumed: since `N (σ P) = N P`, if `N P` is not prime to `n` 
 symbols are the trivial character. -/
 theorem map_powerResidueSymbol (P : Ideal (𝓞 K)) [P.IsMaximal] (σ : 𝓞 K ≃+* 𝓞 L) (α : 𝓞 K) :
     σ (powerResidueSymbol P n (Quotient.mk P α)) =
-      powerResidueSymbol (P.map σ) n (Quotient.mk (P.map σ) (σ α)) := by
-  -- Transport the residue class of `α` along the induced isomorphism of residue fields.
-  let τ := quotientEquiv P (P.map σ) σ rfl
-  rw [← quotientEquiv_mk P (P.map σ) σ rfl]
-  generalize Quotient.mk P α = x
-  have hN : absNorm (P.map σ) = absNorm P := absNorm_map_of_ringEquiv σ P
-  by_cases hP : (absNorm P).Coprime n
-  · obtain rfl | hx := eq_or_ne x 0
-    · rw [MulChar.map_zero, map_zero, map_zero, MulChar.map_zero]
-    -- `σ ((x / P)_n)` is an `n`-th root of unity congruent to `τ x ^ ((N P - 1) / n)`.
-    refine ((powerResidueSymbol_eq_iff (hN ▸ hP) ?_).mpr ?_).symm
-    · rw [← map_pow, powerResidueSymbol_pow_eq_one hx, map_one]
-    · rw [← quotientEquiv_mk P (P.map σ) σ rfl, mk_powerResidueSymbol hP, map_pow, hN]
-  · rw [powerResidueSymbol_of_not_coprime hP, powerResidueSymbol_of_not_coprime (hN ▸ hP),
-      MulChar.map_one_apply σ τ]
+      powerResidueSymbol (P.map σ) n (Quotient.mk (P.map σ) (σ α)) :=
+  (map_powerResidueSymbol_quotientEquiv P σ (P.map σ) rfl (Quotient.mk P α)).trans
+    (congrArg (powerResidueSymbol (P.map σ) n) (quotientEquiv_mk P (P.map σ) σ rfl α))
 
 /-- If an automorphism `σ` of `𝓞 K` raises the `n`-th root of unity `ζ` to the power `k`, then
 both sides of `map_powerResidueSymbol` at `ζ`, computed directly, are `ζ ^ (k (N P - 1) / n)`,

@@ -256,20 +256,16 @@ private theorem invPowerResidueMulChar_isPrimitiveRoot (P : Ideal (𝓞 K)) [P.I
     (g : (ZMod p)ˣ) (hg : Subgroup.zpowers g = ⊤) [Algebra (ZMod p) (𝓞 K ⧸ P)] :
     IsPrimitiveRoot (invPowerResidueMulChar m P (g : ZMod p)) m := by
   let _ := Ideal.Quotient.field P
-  let _ : Fintype (𝓞 K ⧸ P) := Fintype.ofFinite _
-  have hcard : Fintype.card (𝓞 K ⧸ P) = p := by
-    rw [← Nat.card_eq_fintype_card, ← Ideal.absNorm_eq_natCard, hNP]
-  let eQ : ZMod p ≃+* (𝓞 K ⧸ P) := ZMod.ringEquivOfPrime _ hp.out hcard
-  let eU : (ZMod p)ˣ ≃* (𝓞 K ⧸ P)ˣ := Units.mapEquiv eQ.toMulEquiv
+  let eQ : ZMod p ≃ₐ[ZMod p] (𝓞 K ⧸ P) := P.zmodAlgEquivQuot hp.out hNP
+  let eU : (ZMod p)ˣ ≃* (𝓞 K ⧸ P)ˣ := Units.mapEquiv eQ.toRingEquiv.toMulEquiv
   have hug : ∀ u : (𝓞 K ⧸ P)ˣ, u ∈ Subgroup.zpowers (eU g) := by
     have hz : Subgroup.zpowers (eU g) = ⊤ := by
       rw [← MulEquiv.coe_toMonoidHom, ← MonoidHom.map_zpowers eU.toMonoidHom g, hg]
       exact eq_top_iff.mpr fun u _ ↦
         Subgroup.mem_map.mpr ⟨eU.symm u, Subgroup.mem_top _, eU.apply_symm_apply u⟩
     exact fun u ↦ hz ▸ Subgroup.mem_top u
-  have heQ : (eU g : 𝓞 K ⧸ P) = algebraMap (ZMod p) (𝓞 K ⧸ P) (g : ZMod p) :=
-    DFunLike.congr_fun (Subsingleton.elim eQ.toRingHom (algebraMap (ZMod p) (𝓞 K ⧸ P))) (g : ZMod p)
-  rw [IsPrimitiveRoot.iff_orderOf, invPowerResidueMulChar_apply, ← heQ]
+  rw [IsPrimitiveRoot.iff_orderOf, invPowerResidueMulChar_apply,
+    ← Ideal.zmodAlgEquivQuot_apply P hp.out hNP (g : ZMod p)]
   change orderOf ((Ideal.powerResidueSymbol P m)⁻¹ ((eU g : (𝓞 K ⧸ P)ˣ) : 𝓞 K ⧸ P)) = m
   rw [MulChar.orderOf_apply_eq_orderOf _ hug, orderOf_inv,
     Ideal.orderOf_powerResidueSymbol (hNP ▸ hcop)]

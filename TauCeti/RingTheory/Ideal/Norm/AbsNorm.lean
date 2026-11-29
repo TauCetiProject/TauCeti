@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Finprod
+public import Mathlib.Data.ZMod.Defs
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
+import Mathlib.Data.ZMod.Basic
 import Mathlib.RingTheory.DedekindDomain.Factorization
 import TauCeti.Data.ZMod.Divisibility
 import TauCeti.RingTheory.Norm.Congruence
@@ -66,6 +68,8 @@ nonzero `s`, so the index `Submodule.cardQuot` is multiplicative along this chai
   proper ideal does not lie in it.
 * `Ideal.finprod_pow_count_eq_absNorm`: for a nonzero ideal `J` of a Dedekind domain `R`, the
   absolute norm equals `∏ᶠ v, (#(R ⧸ v)) ^ count v J`.
+* `Ideal.zmodAlgEquivQuot`: a quotient by an ideal of prime absolute norm `p` is canonically
+  `ZMod p`-algebra isomorphic to `ZMod p`.
 * `Int.absNorm_span_singleton`, `Int.absNorm_le_natAbs_of_dvd_span_singleton`: the absolute norm
   of the ideal `(n)` of `ℤ` is `|n|`, and that of an ideal dividing `(n)`, for `n ≠ 0`, is at most
   `|n|`.
@@ -241,6 +245,32 @@ theorem finprod_pow_count_eq_absNorm {J : Ideal R} (hJ : J ≠ ⊥) :
   refine finprod_congr fun v ↦ ?_
   simp [IsDedekindDomain.HeightOneSpectrum.maxPowDividing, Ideal.absNorm_of_ne_bot v.ne_bot,
     Submodule.cardQuot_apply]
+
+/-- **Degree-one residue field identification.** A quotient `S ⧸ P` by an ideal `P` of prime
+absolute norm `p` is canonically `ZMod p`-algebra isomorphic to `ZMod p`. -/
+noncomputable def zmodAlgEquivQuot {S : Type*} [CommRing S] [IsDedekindDomain S] [Infinite S]
+    (P : Ideal S) {p : ℕ} (hp : p.Prime) (hNP : Ideal.absNorm P = p)
+    [Algebra (ZMod p) (S ⧸ P)] :
+    ZMod p ≃ₐ[ZMod p] S ⧸ P := by
+  letI : Finite (S ⧸ P) := Nat.finite_of_card_ne_zero <| by
+    rw [← Ideal.absNorm_eq_natCard, hNP]
+    exact hp.ne_zero
+  letI : Fintype (S ⧸ P) := Fintype.ofFinite _
+  have hcard : Fintype.card (S ⧸ P) = p := by
+    rw [← Nat.card_eq_fintype_card, ← Ideal.absNorm_eq_natCard, hNP]
+  let eQ : ZMod p ≃+* S ⧸ P := ZMod.ringEquivOfPrime _ hp hcard
+  have heQ : eQ.toRingHom = algebraMap (ZMod p) (S ⧸ P) := Subsingleton.elim _ _
+  exact AlgEquiv.ofRingEquiv (f := eQ) fun r ↦ by
+    simpa [Algebra.algebraMap_self] using DFunLike.congr_fun heQ r
+
+/-- The degree-one residue field isomorphism `Ideal.zmodAlgEquivQuot` acts as
+`algebraMap (ZMod p) (S ⧸ P)`. -/
+@[simp]
+theorem zmodAlgEquivQuot_apply {S : Type*} [CommRing S] [IsDedekindDomain S] [Infinite S]
+    (P : Ideal S) {p : ℕ} (hp : p.Prime) (hNP : Ideal.absNorm P = p)
+    [Algebra (ZMod p) (S ⧸ P)] (t : ZMod p) :
+    P.zmodAlgEquivQuot hp hNP t = algebraMap (ZMod p) (S ⧸ P) t := by
+  simpa [Algebra.algebraMap_self] using (P.zmodAlgEquivQuot hp hNP).commutes t
 
 end Ideal
 

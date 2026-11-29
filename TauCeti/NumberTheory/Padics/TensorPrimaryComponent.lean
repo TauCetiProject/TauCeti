@@ -278,21 +278,17 @@ commutative group `G` of finite exponent, this homomorphism projects `G` onto it
 component via `TauCeti.AddCommGroup.primaryComponentEquivPadicIntTensor`, sending `g` to the unique
 `p`-primary element whose image in `ℤ_p ⊗[ℤ] Additive G` is `1 ⊗ Additive.ofMul g`. -/
 noncomputable def primaryProj (hG : Monoid.ExponentExists G) :
-    G →* _root_.CommGroup.primaryComponent G p where
-  toFun g :=
-    ⟨Additive.toMul (TauCeti.AddCommGroup.primaryProj p (Additive G) hG.additive
-        (Additive.ofMul g) : Additive G),
-      (TauCeti.AddCommGroup.primaryProj p (Additive G) hG.additive
-        (Additive.ofMul g)).property⟩
-  map_one' := Subtype.ext <| by
-    change Additive.toMul (TauCeti.AddCommGroup.primaryProj p (Additive G)
-      hG.additive 0 : Additive G) = 1
-    rw [map_zero, AddSubgroup.coe_zero, toMul_zero]
-  map_mul' g₁ g₂ := Subtype.ext <| by
-    change Additive.toMul (TauCeti.AddCommGroup.primaryProj p (Additive G) hG.additive
-      (Additive.ofMul g₁ + Additive.ofMul g₂) : Additive G) = _
-    rw [map_add, AddSubgroup.coe_add, toMul_add]
-    rfl
+    G →* _root_.CommGroup.primaryComponent G p :=
+  let lift : Multiplicative (_root_.AddCommGroup.primaryComponent (Additive G) p) →*
+      _root_.CommGroup.primaryComponent G p :=
+    { toFun := fun x ↦
+        ⟨Additive.toMul
+            ((Multiplicative.toAdd x : _root_.AddCommGroup.primaryComponent (Additive G) p) :
+              Additive G),
+          (Multiplicative.toAdd x).property⟩
+      map_one' := rfl
+      map_mul' := fun _ _ ↦ rfl }
+  lift.comp (TauCeti.AddCommGroup.primaryProj p (Additive G) hG.additive).toMultiplicativeRight
 
 variable {p G}
 
@@ -301,9 +297,8 @@ variable {p G}
 theorem primaryComponentEquivPadicIntTensor_primaryProj (hG : Monoid.ExponentExists G) (g : G) :
     TauCeti.AddCommGroup.primaryComponentEquivPadicIntTensor p (Additive G) hG.additive
         ⟨Additive.ofMul (primaryProj p G hG g : G), (primaryProj p G hG g).property⟩ =
-      (1 : ℤ_[p]) ⊗ₜ[ℤ] Additive.ofMul g :=
-  TauCeti.AddCommGroup.primaryComponentEquivPadicIntTensor_primaryProj
-    hG.additive (Additive.ofMul g)
+      (1 : ℤ_[p]) ⊗ₜ[ℤ] Additive.ofMul g := by
+  simp [primaryProj]
 
 /-- Canonical `simp`-normal form for the image of `CommGroup.primaryProj` in
 `ℤ_p ⊗[ℤ] Additive G`: together with `AddCommGroup.primaryComponentEquivPadicIntTensor_apply`,
@@ -312,8 +307,8 @@ this simplifies `primaryComponentEquivPadicIntTensor ... (primaryProj p G hG g)`
 @[simp]
 theorem one_tmul_primaryProj (hG : Monoid.ExponentExists G) (g : G) :
     (1 : ℤ_[p]) ⊗ₜ[ℤ] Additive.ofMul (primaryProj p G hG g : G) =
-      (1 : ℤ_[p]) ⊗ₜ[ℤ] Additive.ofMul g :=
-  TauCeti.AddCommGroup.one_tmul_primaryProj hG.additive (Additive.ofMul g)
+      (1 : ℤ_[p]) ⊗ₜ[ℤ] Additive.ofMul g := by
+  simp [primaryProj]
 
 /-- `CommGroup.primaryProj` restricts to the identity on the `p`-primary component. -/
 @[simp]
@@ -321,9 +316,9 @@ theorem primaryProj_coe (hG : Monoid.ExponentExists G)
     (g : _root_.CommGroup.primaryComponent G p) :
     primaryProj p G hG (g : G) = g := by
   apply Subtype.ext
-  have h := TauCeti.AddCommGroup.primaryProj_coe hG.additive
+  have h := TauCeti.AddCommGroup.primaryProj_coe (p := p) hG.additive
     ⟨Additive.ofMul (g : G), g.property⟩
-  exact congrArg (fun z : _root_.AddCommGroup.primaryComponent (Additive G) p ↦
+  simpa [primaryProj] using congrArg (fun z : _root_.AddCommGroup.primaryComponent (Additive G) p ↦
     Additive.toMul (z : Additive G)) h
 
 /-- Any monoid homomorphism commutes with `CommGroup.primaryProj`. -/
@@ -331,7 +326,8 @@ theorem primaryProj_map {H : Type*} [CommGroup H]
     (hG : Monoid.ExponentExists G) (hH : Monoid.ExponentExists H)
     (f : G →* H) (g : G) :
     (primaryProj p H hH (f g) : H) = f (primaryProj p G hG g : G) :=
-  TauCeti.AddCommGroup.primaryProj_map hG.additive hH.additive
-    f.toAdditive (Additive.ofMul g)
+  congrArg Additive.toMul <|
+    TauCeti.AddCommGroup.primaryProj_map (p := p) hG.additive hH.additive
+      f.toAdditive (Additive.ofMul g)
 
 end TauCeti.CommGroup

@@ -345,6 +345,49 @@ theorem prod_zpow_prod_zpow {m : ℕ} [NeZero m]
     _ = ∏ d : (ZMod m)ˣ, cyclotomicClassGroupAction m K d c ^ (x * y).coeff d :=
           Finset.prod_congr rfl fun d _ ↦ by rw [MonoidAlgebra.coeff_mul_eq_sum]
 
+private noncomputable def cyclotomicClassActionIntAlgHom (m : ℕ) [NeZero m]
+    (K : Type*) [Field K] [NumberField K] [IsCyclotomicExtension {m} ℚ K] :
+    MonoidAlgebra ℤ (ZMod m)ˣ →ₐ[ℤ] Module.End ℤ (Additive (ClassGroup (𝓞 K))) :=
+  MonoidAlgebra.lift ℤ (Module.End ℤ (Additive (ClassGroup (𝓞 K)))) (ZMod m)ˣ
+    { toFun := fun a ↦ (cyclotomicClassGroupAction m K a).toAdditive.toAddMonoidHom.toIntLinearMap
+      map_one' := by ext c; simp
+      map_mul' := fun a b ↦ by ext c; simp }
+
+private theorem cyclotomicClassActionIntAlgHom_apply {m : ℕ} [NeZero m]
+    {K : Type*} [Field K] [NumberField K] [IsCyclotomicExtension {m} ℚ K]
+    (x : MonoidAlgebra ℤ (ZMod m)ˣ) (c : ClassGroup (𝓞 K)) :
+    cyclotomicClassActionIntAlgHom m K x (Additive.ofMul c) =
+      Additive.ofMul (∏ a : (ZMod m)ˣ, cyclotomicClassGroupAction m K a c ^ x.coeff a) := by
+  rw [cyclotomicClassActionIntAlgHom, MonoidAlgebra.lift_apply_eq_sum]
+  simp only [LinearMap.sum_apply, LinearMap.smul_apply, ofMul_prod, ofMul_zpow]
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  -- `toIntLinearMap` of `(cyclotomicClassGroupAction m K a).toAdditive` acts via `Additive.ofMul`.
+  rfl
+
+private theorem cyclotomicClassActionAlgHom_mapRingHom_intCast (R : Type*) [CommRing R]
+    {m : ℕ} [NeZero m] {K : Type*} [Field K] [NumberField K] [IsCyclotomicExtension {m} ℚ K]
+    (x : MonoidAlgebra ℤ (ZMod m)ˣ) :
+    cyclotomicClassActionAlgHom R m K (MonoidAlgebra.mapRingHom (ZMod m)ˣ (Int.castRingHom R) x) =
+      Module.End.baseChangeHom ℤ R (Additive (ClassGroup (𝓞 K)))
+        (cyclotomicClassActionIntAlgHom m K x) := by
+  let φ₁ : MonoidAlgebra ℤ (ZMod m)ˣ →ₐ[ℤ]
+      Module.End R (R ⊗[ℤ] Additive (ClassGroup (𝓞 K))) :=
+    ((cyclotomicClassActionAlgHom R m K).restrictScalars ℤ).comp
+      (MonoidAlgebra.mapAlgHom (ZMod m)ˣ (Algebra.ofId ℤ R))
+  let φ₂ : MonoidAlgebra ℤ (ZMod m)ˣ →ₐ[ℤ]
+      Module.End R (R ⊗[ℤ] Additive (ClassGroup (𝓞 K))) :=
+    (Module.End.baseChangeHom ℤ R (Additive (ClassGroup (𝓞 K)))).comp
+      (cyclotomicClassActionIntAlgHom m K)
+  have hφ : φ₁ = φ₂ := by
+    refine MonoidAlgebra.algHom_ext (fun a ↦ ?_) (AlgHom.ext fun r ↦ ?_)
+    · simp only [φ₁, φ₂, AlgHom.comp_apply, AlgHom.restrictScalars_apply,
+        MonoidAlgebra.mapAlgHom_single, map_one, cyclotomicClassActionAlgHom_single, one_smul,
+        cyclotomicClassActionIntAlgHom, MonoidAlgebra.lift_single, cyclotomicClassAction_apply]
+      -- `Module.End.baseChangeHom` applies `LinearMap.baseChange R` to the underlying endomorphism.
+      rfl
+    · simp [φ₁, φ₂, MonoidAlgebra.singleOneAlgHom]
+  exact DFunLike.congr_fun hφ x
+
 /-- Comparison between the `p`-primary projection of the covariant `ℤ[(ZMod m)ˣ]`-action and the
 scalar-extended group-ring action `cyclotomicClassActionAlgHom` on
 `ℤ_[p] ⊗[ℤ] Additive (ClassGroup (𝓞 K))` under
@@ -363,18 +406,11 @@ theorem primaryComponentEquivPadicIntTensor_galEquivZMod_prod_zpow {m : ℕ} [Ne
       cyclotomicClassActionAlgHom ℤ_[p] m K
         (MonoidAlgebra.mapRingHom (ZMod m)ˣ (Int.castRingHom ℤ_[p]) x)
         ((1 : ℤ_[p]) ⊗ₜ[ℤ] Additive.ofMul c) := by
-  rw [cyclotomicClassActionAlgHom_apply]
-  simp only [MonoidAlgebra.coeff_mapRingHom, eq_intCast,
-    AddCommGroup.primaryComponentEquivPadicIntTensor_apply,
-    CommGroup.one_tmul_primaryProj, LinearMap.sum_apply, LinearMap.smul_apply,
-    cyclotomicClassAction_tmul]
-  have hsum :
-      Additive.ofMul (∏ a : (ZMod m)ˣ, cyclotomicClassGroupAction m K a c ^ x.coeff a) =
-        ∑ a : (ZMod m)ˣ, x.coeff a • Additive.ofMul (cyclotomicClassGroupAction m K a c) := by
-    simp only [ofMul_prod, ofMul_zpow]
-  rw [hsum, TensorProduct.tmul_sum]
-  refine Finset.sum_congr rfl fun a _ ↦ ?_
-  rw [TensorProduct.smul_tmul', smul_eq_mul, ← zsmul_eq_mul, TensorProduct.smul_tmul]
+  rw [cyclotomicClassActionAlgHom_mapRingHom_intCast]
+  change _ = ((cyclotomicClassActionIntAlgHom m K x).baseChange ℤ_[p])
+    ((1 : ℤ_[p]) ⊗ₜ[ℤ] Additive.ofMul c)
+  rw [LinearMap.baseChange_tmul, cyclotomicClassActionIntAlgHom_apply,
+    AddCommGroup.primaryComponentEquivPadicIntTensor_apply, CommGroup.one_tmul_primaryProj]
 
 /-- **Scalar-extended Stickelberger annihilation.** Over any commutative ring `R`, every element of
 `stickelbergerIdeal m` annihilates `R ⊗[ℤ] Additive (ClassGroup (𝓞 K))` through
@@ -385,22 +421,11 @@ theorem stickelbergerIdeal_annihilates_baseChange (R : Type*) [CommRing R]
     (z : R ⊗[ℤ] Additive (ClassGroup (𝓞 K))) :
     cyclotomicClassActionAlgHom R m K
       (MonoidAlgebra.mapRingHom (ZMod m)ˣ (Int.castRingHom R) x) z = 0 := by
-  rw [cyclotomicClassActionAlgHom_apply]
-  simp only [MonoidAlgebra.coeff_mapRingHom, eq_intCast]
-  let T : Module.End R (R ⊗[ℤ] Additive (ClassGroup (𝓞 K))) :=
-    ∑ a : (ZMod m)ˣ, (x.coeff a : R) • cyclotomicClassAction R m K a
-  refine TensorProduct.inductionOn (motive := fun w ↦ T w = 0) z (fun r c ↦ ?_)
-    (fun u v hu hv ↦ by rw [map_add, hu, hv, add_zero])
-  have hsum :
-      ∑ a : (ZMod m)ˣ,
-        x.coeff a • Additive.ofMul (cyclotomicClassGroupAction m K a (Additive.toMul c)) = 0 := by
-    have hann := stickelbergerIdeal_annihilates m K x hx (Additive.toMul c)
-    simpa only [ofMul_prod, ofMul_zpow, ofMul_one] using congrArg Additive.ofMul hann
-  change (∑ a : (ZMod m)ˣ, (x.coeff a : R) • cyclotomicClassAction R m K a)
-    (r ⊗ₜ[ℤ] Additive.ofMul (Additive.toMul c)) = 0
-  simp only [LinearMap.sum_apply, LinearMap.smul_apply, cyclotomicClassAction_tmul]
-  simp_rw [TensorProduct.smul_tmul', smul_eq_mul, ← zsmul_eq_mul, TensorProduct.smul_tmul]
-  rw [← TensorProduct.tmul_sum, hsum, TensorProduct.tmul_zero]
+  have hint : cyclotomicClassActionIntAlgHom m K x = 0 := by
+    ext c
+    rw [LinearMap.zero_apply, ← ofMul_toMul c, cyclotomicClassActionIntAlgHom_apply,
+      stickelbergerIdeal_annihilates m K x hx, ofMul_one]
+  rw [cyclotomicClassActionAlgHom_mapRingHom_intCast, hint, map_zero, LinearMap.zero_apply]
 
 /-- **Additive `p`-primary Stickelberger annihilation.** Every element of `stickelbergerIdeal m`
 annihilates `AddCommGroup.primaryComponent (Additive (ClassGroup (𝓞 K))) p`. -/
