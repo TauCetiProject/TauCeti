@@ -28,8 +28,8 @@ Blackwell's sufficient conditions, so it is a `γ`-contraction for `γ < 1`. The
 iterates of these operators from `0`. For `γ < 1` these iterates converge, so the two values are
 their limits.
 
-The monotonicity, contraction, convergence and fixed-point results assume a countable state space
-whose singletons are measurable.
+The monotonicity, Lipschitz, contraction, convergence and fixed-point results assume a countable
+state space whose singletons are measurable.
 
 ## Main results
 
@@ -39,8 +39,8 @@ whose singletons are measurable.
   the evaluation operator (the policy evaluation equation) and the optimal value is a fixed point
   of the optimality operator (the Bellman optimality equation);
   `MDP.bellmanEval_eq_self_iff`, `MDP.bellman_eq_self_iff`: for `γ < 1` these fixed points are
-  unique; `MDP.tendsto_iterate_bellmanEval`, `MDP.tendsto_iterate_bellman`: the iterates from any
-  bounded function converge to them.
+  unique; `MDP.tendsto_iterate_bellmanEval`, `MDP.tendsto_iterate_bellman`: for `γ < 1` the
+  iterates from any bounded function converge to them.
 * `MDP.norm_value_le`, `MDP.norm_optimalValue_le`: for `γ < 1` and a nonempty state space, both
   are bounded by `rewardBound / (1 - γ)`.
 * `MDP.le_optimalValue_of_le_bellman`: for `γ < 1` a bounded function `v` with `v ≤ T v` for the
