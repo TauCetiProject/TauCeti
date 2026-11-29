@@ -106,7 +106,7 @@ variable {A} [IsArtinianRing R] [Module.Finite R A] [Small.{w} A]
 /-- **Auslander's bounded-component theorem.** If one weak component of a connected Artin
 algebra's valued Auslander–Reiten quiver has a uniform bound on the lengths of its modules,
 then every vertex belongs to that component and the algebra is representation-finite. -/
-theorem forall_weaklyConnectedComponent_eq_and_isRepresentationFinite_of_length_le
+theorem forall_weaklyConnectedComponent_mk_eq_and_isRepresentationFinite_of_length_le
     (hA : centralIdempotents A ⊆ {0, 1})
     (c : WeaklyConnectedComponent (ValuedARQuiver.{u, v, w} R A))
     (b : ℕ) (hb : ∀ v : ValuedARQuiver.{u, v, w} R A, mk v = c →
@@ -152,7 +152,7 @@ theorem subsingleton_weaklyConnectedComponent_valuedARQuiver
   refine ⟨fun c d ↦ ?_⟩
   induction d using Quotient.ind' with
   | h v =>
-    exact ((forall_weaklyConnectedComponent_eq_and_isRepresentationFinite_of_length_le R hA c b
+    exact ((forall_weaklyConnectedComponent_mk_eq_and_isRepresentationFinite_of_length_le R hA c b
       (fun x _ ↦ hb _ inferInstance ((indecomposable_obj_iff _).mpr
         x.vertex.representative_property.2))).1 v).symm
 
