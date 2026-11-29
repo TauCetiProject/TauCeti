@@ -37,8 +37,9 @@ polynomial `-16 * TauCeti.weierstrassDiscrFactor R` is associated to
 ## Main results
 
 * `TauCeti.weierstrassDiscrFactor_def`,
-  `TauCeti.weierstrassDiscrFactor_eq_neg_depressedDiscr_three`: definitional identity and
-  identification with `-TauCeti.depressedDiscr R 3`.
+  `TauCeti.weierstrassDiscrFactor_eq_neg_depressedDiscr_three`,
+  `TauCeti.map_weierstrassDiscrFactor`: definitional identity, identification with
+  `-TauCeti.depressedDiscr R 3`, and base change.
 * `TauCeti.isWeightedHomogeneous_weierstrassDiscrFactor`: weighted homogeneity of weight `12` for
   weights `(4, 6)`.
 * `TauCeti.prime_weierstrassDiscrFactor`: primality over any integral domain `R` with `(2 : R) ≠ 0`
@@ -59,6 +60,13 @@ noncomputable def weierstrassDiscrFactor (R : Type*) [CommRing R] : MvPolynomial
 /-- Definitional equation for `TauCeti.weierstrassDiscrFactor`. -/
 theorem weierstrassDiscrFactor_def (R : Type*) [CommRing R] :
     weierstrassDiscrFactor R = 4 * MvPolynomial.X 0 ^ 3 + 27 * MvPolynomial.X 1 ^ 2 := (rfl)
+
+/-- Changing the coefficients of `TauCeti.weierstrassDiscrFactor` along `φ : R →+* S` gives
+`TauCeti.weierstrassDiscrFactor S`. -/
+@[simp]
+theorem map_weierstrassDiscrFactor {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S) :
+    MvPolynomial.map φ (weierstrassDiscrFactor R) = weierstrassDiscrFactor S := by
+  simp [weierstrassDiscrFactor]
 
 /-- `TauCeti.weierstrassDiscrFactor R = -TauCeti.depressedDiscr R 3`. -/
 theorem weierstrassDiscrFactor_eq_neg_depressedDiscr_three (R : Type*) [CommRing R] :

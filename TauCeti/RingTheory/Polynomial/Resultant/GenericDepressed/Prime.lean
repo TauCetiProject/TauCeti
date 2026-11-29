@@ -13,6 +13,7 @@ import Mathlib.RingTheory.MvPolynomial.Localization
 import Mathlib.RingTheory.Prime
 import TauCeti.Algebra.MvPolynomial.Coeff
 import TauCeti.Algebra.MvPolynomial.Eval
+import TauCeti.RingTheory.Localization.Defs
 import TauCeti.RingTheory.MvPolynomial.Ideal
 import TauCeti.RingTheory.Polynomial.Resultant.FreeMonic
 
@@ -29,8 +30,8 @@ carries `(Polynomial.freeMonic R m).discr` to `Polynomial.C (TauCeti.depressedDi
 (`TauCeti.prime_depressedDiscr_iff_prime_discr_freeMonic_of_isUnit`). Over an integral domain `R`
 with `2 ≤ m` and `IsUnit (m : R)`, it gives `Prime (TauCeti.depressedDiscr R m) ↔ (2 : R) ≠ 0`
 (`TauCeti.prime_depressedDiscr_iff_of_isUnit`), and hence `TauCeti.depressedDiscr_prime` (covering
-any domain with `(2 : R) ≠ 0` and `IsUnit (m : R)`, in particular fields with `(m : K) ≠ 0` via
-`IsUnit.mk0`).
+any domain with `2 ≤ m`, `(2 : R) ≠ 0`, and `IsUnit (m : R)`, in particular fields `K` with
+`2 ≤ m`, `(2 : K) ≠ 0`, and `(m : K) ≠ 0` via `IsUnit.mk0`).
 
 For `3 ≤ m` over an integral domain `R` with `(2 : R) ≠ 0` and `(m : R) ≠ 0`, localizing away
 from `m` gives primality over `Rₘ`, and specializing `X ^ m + a_{m-1} X` modulo `m` exhibits a
@@ -162,7 +163,7 @@ theorem prime_depressedDiscr_of_three_le {R : Type*} [CommRing R] [IsDomain R]
     Prime (depressedDiscr R m) := by
   set D := depressedDiscr R m with hD
   -- Step 1 (localization): over `Rₘ = Localization.Away (m : R)`, `(m : Rₘ)` is a unit so
-  -- `depressedDiscr Rₘ m` is prime, which also forces `D ≠ 0` and `¬ IsUnit D`.
+  -- `depressedDiscr Rₘ m` is prime.
   let Rₘ := Localization.Away (m : R)
   have hM : Submonoid.powers (m : R) ≤ nonZeroDivisors R := by
     rintro _ ⟨k, rfl⟩
@@ -178,11 +179,8 @@ theorem prime_depressedDiscr_of_three_le {R : Type*} [CommRing R] [IsDomain R]
   have hprimeM : Prime (MvPolynomial.map (algebraMap R Rₘ) D) := by
     rw [hD, map_depressedDiscr]
     exact depressedDiscr_prime h2M hmM (by omega)
-  have hD0 : D ≠ 0 := fun h0 ↦ hprimeM.ne_zero (by rw [h0, map_zero])
-  have hDnu : ¬ IsUnit D :=
-    fun hu ↦ hprimeM.not_isUnit (hu.map (MvPolynomial.map (algebraMap R Rₘ)))
   -- Step 2 (saturation): regularity of `depressedDiscr (R ⧸ (m)) m` makes divisibility by `D`
-  -- `m`-saturated, so divisibility in `Rₘ` descends back to `R`.
+  -- `m`-saturated, so primality in `Rₘ` descends back to `R`.
   have hreg_quot : IsRegular
       (MvPolynomial.map (Ideal.Quotient.mk (Ideal.span {(m : R)})) D) := by
     rw [hD, map_depressedDiscr]
@@ -190,30 +188,11 @@ theorem prime_depressedDiscr_of_three_le {R : Type*} [CommRing R] [IsDomain R]
   have hm_reg : IsRegular (m : R) :=
     isRegular_iff_mem_nonZeroDivisors.mpr (mem_nonZeroDivisors_of_ne_zero hm0)
   have hsat := MvPolynomial.dvd_of_C_pow_mul_dvd_of_isRegular_map_quotient hm_reg hreg_quot
-  have hdescend : ∀ {f : MvPolynomial (Fin (m - 1)) R},
-      MvPolynomial.map (algebraMap R Rₘ) D ∣ MvPolynomial.map (algebraMap R Rₘ) f → D ∣ f := by
-    intro f hf
-    let : Algebra (MvPolynomial (Fin (m - 1)) R) (MvPolynomial (Fin (m - 1)) Rₘ) :=
-      MvPolynomial.algebraMvPolynomial
-    have hmem : algebraMap (MvPolynomial (Fin (m - 1)) R) (MvPolynomial (Fin (m - 1)) Rₘ) f ∈
-        (Ideal.span {D}).map
-          (algebraMap (MvPolynomial (Fin (m - 1)) R) (MvPolynomial (Fin (m - 1)) Rₘ)) := by
-      rw [Ideal.map_span, Set.image_singleton, Ideal.mem_span_singleton]
-      exact hf
-    rw [IsLocalization.algebraMap_mem_map_algebraMap_iff
-      ((Submonoid.powers (m : R)).map (MvPolynomial.C : R →+* MvPolynomial (Fin (m - 1)) R))]
-      at hmem
-    obtain ⟨_, ⟨_, ⟨k, rfl⟩, rfl⟩, hk⟩ := hmem
-    rw [Ideal.mem_span_singleton] at hk
-    exact hsat k f hk
-  refine ⟨hD0, hDnu, fun f g hfg ↦ ?_⟩
-  have hfgM : MvPolynomial.map (algebraMap R Rₘ) D ∣
-      MvPolynomial.map (algebraMap R Rₘ) f * MvPolynomial.map (algebraMap R Rₘ) g := by
-    rw [← map_mul]
-    exact _root_.map_dvd (MvPolynomial.map (algebraMap R Rₘ)) hfg
-  rcases hprimeM.dvd_or_dvd hfgM with hf | hg
-  · exact Or.inl (hdescend hf)
-  · exact Or.inr (hdescend hg)
+  let : Algebra (MvPolynomial (Fin (m - 1)) R) (MvPolynomial (Fin (m - 1)) Rₘ) :=
+    MvPolynomial.algebraMvPolynomial
+  exact IsLocalization.prime_of_prime_algebraMap
+    ((Submonoid.powers (m : R)).map (MvPolynomial.C : R →+* MvPolynomial (Fin (m - 1)) R))
+    hprimeM (by rintro _ ⟨_, ⟨k, rfl⟩, rfl⟩ f hf; exact hsat k f hf)
 
 end Tschirnhaus
 

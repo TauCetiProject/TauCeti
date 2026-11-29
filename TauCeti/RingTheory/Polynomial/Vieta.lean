@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Polynomial.UniversalFactorizationRing
 public import Mathlib.RingTheory.Polynomial.Vieta
 import Mathlib.Algebra.Polynomial.Derivative
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
+import TauCeti.RingTheory.Polynomial.FreeMonic
 
 /-!
 # Vieta's formulas for indexed families of roots
@@ -32,6 +34,8 @@ same formula computes its coefficients.
 * `MvPolynomial.prod_X_sub_C_coeff`: over `R[Xⱼ : j ∈ σ]`, the coefficient of `T^k` in
   `∏ⱼ (T - Xⱼ)` is `(-1)^(|σ| - k) e_{|σ| - k}`; its constant coefficient is `(-1)^|σ| ∏ⱼ Xⱼ`
   (`MvPolynomial.prod_X_sub_C_coeff_zero`).
+* `Polynomial.map_aeval_esymm_freeMonic`: `Polynomial.freeMonic R n` specializes to
+  `∏ j, (X + C (X j))` at `cᵢ = eₙ₋ᵢ`.
 * `Polynomial.eq_prod_X_sub_C_of_monic_of_roots_eq`: a monic polynomial whose roots are listed by
   `x` on a finite set `s` is the product of the linear factors `X - C (x i)` over `s`.
 * `Polynomial.eq_prod_X_sub_C_of_monic_of_isRoot`: the same when the values of `x` on `s` are
@@ -143,6 +147,26 @@ theorem coeff_reverse_eq_esymm_roots_of_card {p : R[X]}
   · rw [revAt_le hk, coeff_eq_esymm_roots_of_card hroots (Nat.sub_le _ _), Nat.sub_sub_self hk]
   · rw [revAt_eq_self_of_lt hk, coeff_eq_zero_of_natDegree_lt hk,
       Multiset.esymm_of_card_lt (hroots ▸ hk), mul_zero]
+
+end Polynomial
+
+namespace Polynomial
+
+/-- **Vieta's formulas for the free monic polynomial.** Substituting the elementary symmetric
+polynomial `eₙ₋ᵢ` of `n` variables for the coefficient `cᵢ` of `Xⁱ` in the free monic polynomial
+of degree `n` gives `∏ j, (X + X j)`. -/
+theorem map_aeval_esymm_freeMonic {R : Type*} [CommRing R] (n : ℕ) :
+    (freeMonic R n).map
+        (MvPolynomial.aeval fun i : Fin n ↦ MvPolynomial.esymm (Fin n) R (n - i)).toRingHom =
+      ∏ j : Fin n, (X + C (MvPolynomial.X j)) := by
+  nontriviality R
+  have hmonic : (∏ j : Fin n, (X + C (MvPolynomial.X j : MvPolynomial (Fin n) R))).Monic :=
+    monic_prod_of_monic _ _ fun _ _ ↦ monic_X_add_C _
+  have hdeg : (∏ j : Fin n, (X + C (MvPolynomial.X j : MvPolynomial (Fin n) R))).natDegree = n := by
+    simp [natDegree_prod_of_monic _ _ fun _ _ ↦ monic_X_add_C _]
+  convert map_aeval_coeff_freeMonic hmonic hdeg using 4
+  ext i : 1
+  rw [MvPolynomial.prod_X_add_C_coeff _ _ _ (by simp [i.isLt.le]), Fintype.card_fin]
 
 end Polynomial
 

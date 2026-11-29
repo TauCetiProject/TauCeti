@@ -29,6 +29,8 @@ alternant `TauCeti.alternant (Fin m) R (fun j => (j : ℕ))` are pairwise non-as
 
 * `MvPolynomial.vandermonde_dvd_of_forall_dvd`: the Vandermonde product divides every polynomial
   divisible by each difference `X j - X i`.
+* `MvPolynomial.vandermonde_dvd_of_rename_swap`: over a domain with `2 ≠ 0`, the Vandermonde
+  product divides every polynomial that changes sign under every transposition of variables.
 * `TauCeti.alternant_fin_val_dvd_of_associated_rename`,
   `TauCeti.alternant_fin_val_dvd_of_isSymmetric`: divisibility by the Vandermonde alternant from
   a single root-difference divisor.
@@ -58,6 +60,28 @@ theorem vandermonde_dvd_of_forall_dvd {p : MvPolynomial (Fin n) R}
   simp only [map_sub, rename_X, sub_eq_zero, X_inj, Function.update_apply, id] at h0
   refine hne (Eq.symm ?_)
   split_ifs at h0 with h1 h2 h2 <;> simp only [Prod.mk.injEq] <;> grind
+
+/-- Over a domain in which `2 ≠ 0`, a polynomial that changes sign under every transposition of
+two variables is divisible by the Vandermonde product. -/
+theorem vandermonde_dvd_of_rename_swap (h2 : (2 : R) ≠ 0) {p : MvPolynomial (Fin n) R}
+    (hp : ∀ i j : Fin n, i ≠ j → rename (swap i j) p = -p) :
+    ∏ i : Fin n, ∏ j ∈ Ioi i, (X j - X i : MvPolynomial (Fin n) R) ∣ p := by
+  classical
+  refine vandermonde_dvd_of_forall_dvd fun i j hij ↦ X_sub_X_dvd_iff.2 ?_
+  -- On the diagonal `X j = X i` the transposition of `i` and `j` acts trivially, so the value
+  -- of `p` there equals its own negative.
+  have hcomp : Function.update id j i ∘ swap i j = Function.update id j i := by
+    ext k
+    simp only [Function.comp_apply, Function.update_apply, id, swap_apply_def]
+    split_ifs <;> grind
+  have hneg : rename (Function.update id j i) p = -rename (Function.update id j i) p := by
+    conv_lhs => rw [← neg_neg p, ← hp i j hij.ne, map_neg, rename_rename, hcomp]
+  have h2' : (2 : MvPolynomial (Fin n) R) ≠ 0 := by
+    rw [← map_ofNat C 2, Ne, C_eq_zero]
+    exact h2
+  refine (mul_eq_zero.1 ?_).resolve_left h2'
+  rw [two_mul]
+  exact add_eq_zero_iff_eq_neg.2 hneg
 
 end MvPolynomial
 

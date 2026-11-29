@@ -340,9 +340,9 @@ end TauCeti
 
 namespace Polynomial.Monic
 
-/-- The discriminant of a monic polynomial `p` of `natDegree` `m` with vanishing subleading
-coefficient over an `R`-algebra `S` is `TauCeti.depressedDiscr R m` evaluated at
-`aⱼ₊₂ = p.coeff (m - 2 - j)`. -/
+/-- The discriminant of a monic polynomial `p` of `natDegree` `m` satisfying `p.nextCoeff = 0`
+(which for positive `m` means `p.coeff (m - 1) = 0`, and for `m = 0` holds for `p = 1`) over an
+`R`-algebra `S` is `TauCeti.depressedDiscr R m` evaluated at `aⱼ₊₂ = p.coeff (m - 2 - j)`. -/
 theorem discr_eq_aeval_depressedDiscr {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
     {p : S[X]} {m : ℕ} (hp : p.Monic) (hdeg : p.natDegree = m) (hnext : p.nextCoeff = 0) :
     p.discr =

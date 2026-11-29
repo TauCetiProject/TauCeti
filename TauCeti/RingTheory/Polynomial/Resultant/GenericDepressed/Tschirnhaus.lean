@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.Polynomial.Resultant.GenericDepressed.Basic
 
 import TauCeti.Algebra.Polynomial.Taylor
 import TauCeti.Data.Nat.Cast.IsUnit
-import TauCeti.RingTheory.Polynomial.Resultant.FreeMonic
+import TauCeti.RingTheory.Polynomial.FreeMonic
 import TauCeti.RingTheory.Polynomial.Resultant.RootCoordinates
 
 /-!

@@ -235,6 +235,7 @@ theorem exists_eval_comp {σ τ R : Type*} [CommSemiring R] {Φ : (τ → R) →
 
 /-- Evaluating an `MvPolynomial` by sending `j₀` to `Polynomial.X` and all other variables to `0`
 yields a univariate polynomial whose `X ^ k` coefficient is `P.coeff (Finsupp.single j₀ k)`. -/
+@[simp]
 theorem coeff_aeval_ite_X {A : Type*} [CommSemiring A] [DecidableEq σ]
     (j₀ : σ) (P : MvPolynomial σ A) (k : ℕ) :
     (aeval (fun j : σ ↦ if j = j₀ then (Polynomial.X : A[X]) else 0) P).coeff k =
