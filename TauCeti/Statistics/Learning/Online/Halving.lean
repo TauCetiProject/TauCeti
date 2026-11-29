@@ -83,10 +83,12 @@ theorem two_mul_ncard_versionSpace_append_singleton_le {H : Set (X → Bool)}
   rw [versionSpace_append_singleton]
   have hsplit : {h ∈ versionSpace H s | h x = true}.ncard +
       {h ∈ versionSpace H s | h x = false}.ncard = (versionSpace H s).ncard := by
-    rw [← Set.ncard_inter_add_ncard_sdiff_eq_ncard _ {h | h x = true} hs]
-    congr 2
-    ext h
-    simp
+    have hfalse : {h ∈ versionSpace H s | h x = false} =
+        versionSpace H s \ {h | h x = true} := by
+      ext h
+      simp
+    rw [hfalse]
+    exact Set.ncard_inter_add_ncard_sdiff_eq_ncard _ {h | h x = true} hs
   cases y with
   | false =>
     rw [ne_eq, Bool.not_eq_false, halvingLearner_eq_true_iff] at hy
