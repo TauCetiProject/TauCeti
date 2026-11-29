@@ -69,17 +69,12 @@ theorem bilinForm_componentCycleSum {P : RootPairing ι R M N} {σ : P.Aut} {C :
     {x y : M} (hx : x ∈ P.componentSpace C) (hy : y ∈ P.componentSpace C) :
     B (σ.componentCycleSum C x) (σ.componentCycleSum C y) =
       minimalPeriod σ.componentEquiv C * B x y := by
-  have hpow (r : ℕ) :
-      B ((σ ^ r).toHom.weightMap x) ((σ ^ r).toHom.weightMap y) = B x y := by
-    rw [σ.weightMap_pow]
-    induction r with
-    | zero => simp
-    | succ r ih => simp only [pow_succ', mul_apply_eq_comp, hB, ih]
   simp_rw [componentCycleSum_apply, map_sum, LinearMap.sum_apply]
   rw [Finset.sum_congr rfl fun r hr ↦ by
     rw [sum_eq_single_of_mem r hr (fun s hs hsr ↦ horth
       (fun h ↦ hsr (componentEquiv_pow_injOn σ C (mem_range.mp hs) (mem_range.mp hr) h))
-      (weightMap_mem_componentSpace _ hx) (weightMap_mem_componentSpace _ hy)), hpow r],
+      (weightMap_mem_componentSpace _ hx) (weightMap_mem_componentSpace _ hy)),
+      bilinForm_weightMap_pow hB r x y],
     sum_const, card_range, nsmul_eq_mul]
 
 /-- **The cycle sum scales invariant forms by the length of the cycle.** For an invariant form `B`
