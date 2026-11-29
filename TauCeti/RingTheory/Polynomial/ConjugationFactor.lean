@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.FieldTheory.IsAlgClosed.Basic
 import TauCeti.Analysis.Complex.Polynomial.Conjugation
+import TauCeti.Data.Multiset.Filter
 
 /-!
 # Real factors selected by complex roots
@@ -22,32 +23,6 @@ public section
 namespace Polynomial
 
 open scoped ComplexConjugate
-
-private theorem exists_monic_map_roots_of_map_conj_eq (s : Multiset ℂ)
-    (hs : s.map (starRingEnd ℂ) = s) :
-    ∃ q : ℝ[X], q.Monic ∧
-      q.map (algebraMap ℝ ℂ) = (s.map fun z ↦ X - C z).prod := by
-  let p := (s.map fun z ↦ X - C z).prod
-  have hmap : p.map (starRingEnd ℂ) = p := by
-    calc
-      p.map (starRingEnd ℂ) = ((s.map (starRingEnd ℂ)).map fun z ↦ X - C z).prod := by
-        simp only [p, Polynomial.map_multiset_prod, Multiset.map_map, Function.comp_def,
-          Polynomial.map_sub, map_X, map_C]
-      _ = p := by rw [hs]
-  obtain ⟨q, hq⟩ := exists_map_of_map_conj_eq hmap
-  refine ⟨q, ?_, hq⟩
-  apply ((algebraMap ℝ ℂ).injective.monic_map_iff).2
-  rw [hq]
-  exact monic_multisetProd_X_sub_C s
-
-private theorem map_conj_roots_filter (s : Multiset ℂ) (hs : s.map (starRingEnd ℂ) = s)
-    (P : ℂ → Prop) [DecidablePred P] (hP : ∀ z ∈ s, P (starRingEnd ℂ z) ↔ P z) :
-    (s.filter P).map (starRingEnd ℂ) = s.filter P := by
-  have he := congrArg (Multiset.filter P) hs
-  rw [Multiset.filter_map] at he
-  have h : s.filter (P ∘ ⇑(starRingEnd ℂ)) = s.filter P :=
-    Multiset.filter_congr fun z hz ↦ hP z hz
-  exact (congrArg (Multiset.map (starRingEnd ℂ)) h).symm.trans he
 
 /-- A conjugation-invariant predicate on the complex roots splits a monic real polynomial into
 two coprime monic factors with the selected and unselected complex root multisets. -/
@@ -66,9 +41,11 @@ theorem Monic.exists_isCoprime_factors_of_conj_invariant {f : ℝ[X]} (hf : f.Mo
     exact Complex.conj_ofReal (f.coeff n)
   have hs : s.map (starRingEnd ℂ) = s :=
     (hspl.roots_map (starRingEnd ℂ)).symm.trans (congrArg roots hreal)
-  obtain ⟨p, hp, hpmap⟩ := exists_monic_map_roots_of_map_conj_eq _ (map_conj_roots_filter s hs P hP)
+  obtain ⟨p, hp, hpmap⟩ := exists_monic_map_roots_of_map_conj_eq _
+    (Multiset.map_filter_eq_filter_of_map_eq_self hs P hP)
   obtain ⟨q, hq, hqmap⟩ := exists_monic_map_roots_of_map_conj_eq _
-    (map_conj_roots_filter s hs (fun z ↦ ¬ P z) fun z hz ↦ not_congr (hP z hz))
+    (Multiset.map_filter_eq_filter_of_map_eq_self hs (fun z ↦ ¬ P z)
+      fun z hz ↦ not_congr (hP z hz))
   have hrp : (p.map (algebraMap ℝ ℂ)).roots = s.filter P :=
     (congrArg roots hpmap).trans (roots_multiset_prod_X_sub_C _)
   have hrq : (q.map (algebraMap ℝ ℂ)).roots = s.filter (fun z ↦ ¬ P z) :=
