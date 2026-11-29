@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.Embedding.Restriction.Surjective
 public import TauCeti.Algebra.Homology.LinearHomComplex.Single.Comparison
 public import TauCeti.Algebra.Homology.UniversalCoefficient.Naturality
+import TauCeti.Algebra.Homology.Split
 
 /-!
 # Universal coefficient sequence for dual cochain complexes
@@ -446,8 +447,8 @@ lemma linearHomComplexSingleKroneckerSection_apply (i : ℤ) [IsSplitMono (K.iCy
     (restrictionDownICyclesRetraction K i ≫
       (K.restriction ComplexShape.embeddingDownIntUpInt).homologyπ i)
     (by
-      rw [← HomologicalComplex.toCycles_i_assoc,
-        reassoc_of% (iCycles_restrictionDownICyclesRetraction K i),
+      rw [HomologicalComplex.d_retraction_assoc _ _ i
+          (iCycles_restrictionDownICyclesRetraction K i),
         HomologicalComplex.toCycles_comp_homologyπ])
     g'
   have hψ : ((_root_.ChainComplex.linearYonedaObj

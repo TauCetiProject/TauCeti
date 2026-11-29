@@ -126,13 +126,20 @@ lemma projective_cycles_of_isSplitMono (i : ι) [K.HasHomology i] [Projective (K
     [IsSplitMono (K.iCycles i)] : Projective (K.cycles i) :=
   Retract.projective ⟨K.iCycles i, retraction _, IsSplitMono.id _⟩
 
+/-- The differential into `Kᵢ` followed by a retraction `r : Kᵢ ⟶ Zᵢ` of `K.iCycles i` is the
+corestriction of the differential to the cycles. -/
+@[reassoc]
+lemma d_retraction (j i : ι) [K.HasHomology i] {r : K.X i ⟶ K.cycles i}
+    (hr : K.iCycles i ≫ r = 𝟙 _) : K.d j i ≫ r = K.toCycles j i := by
+  rw [← K.toCycles_i, Category.assoc, hr, Category.comp_id]
+
 /-- The cochain `Xᵢ ⟶ Zᵢ ⟶ Hᵢ(X)` built from a retraction of the inclusion of the cycles vanishes
 on boundaries. -/
 @[reassoc (attr := simp)]
 lemma d_comp_retraction_iCycles_comp_homologyπ {K : HomologicalComplex C c} (j i : ι)
     [K.HasHomology i] [IsSplitMono (K.iCycles i)] :
     K.d j i ≫ retraction (K.iCycles i) ≫ K.homologyπ i = 0 := by
-  rw [← K.toCycles_i, Category.assoc, IsSplitMono.id_assoc, toCycles_comp_homologyπ]
+  rw [K.d_retraction_assoc j i (IsSplitMono.id _), toCycles_comp_homologyπ]
 
 /-! ### The complex of homology objects -/
 
@@ -143,12 +150,6 @@ abbrev homologyComplex : HomologicalComplex C c :=
   graded c fun i ↦ K.homology i
 
 variable [∀ i, IsSplitMono (K.iCycles i)]
-
-/-- The differential into `Kᵢ` followed by the retraction `r : Kᵢ ⟶ Zᵢ` is the corestriction of
-the differential to the cycles. -/
-@[reassoc]
-private lemma d_retraction (j i : ι) : K.d j i ≫ retraction (K.iCycles i) = K.toCycles j i := by
-  simp [← K.toCycles_i_assoc]
 
 attribute [local simp] d_retraction d_retraction_assoc
 

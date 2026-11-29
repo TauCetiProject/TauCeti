@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.ShortComplex.Abelian
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
 # The differential onto the boundaries
@@ -106,8 +107,7 @@ def toBoundariesIsCokernel {i j : ι} (hij : c.Rel i j) :
 sequence unfolded so that its extension class has source `Hⱼ(K)` and target `Bⱼ` up to
 reducible definitional equality. -/
 lemma boundaries_shortExact (j : ι) :
-    (ShortComplex.mk (kernel.ι (K.homologyπ j)) (K.homologyπ j) (kernel.condition _)).ShortExact
-    where
-  exact := ShortComplex.kernelSequence_exact (K.homologyπ j)
+    (ShortComplex.mk (kernel.ι (K.homologyπ j)) (K.homologyπ j) (kernel.condition _)).ShortExact :=
+  TauCeti.kernelSequence_shortExact (K.homologyπ j)
 
 end HomologicalComplex

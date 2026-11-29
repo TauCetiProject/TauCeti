@@ -186,24 +186,17 @@ theorem not_exists_natural_section_linearHomComplexSingleKronecker :
     doubleπ₀ mulTwoHom up_rel_zero_one zero_ne_one
   let g₀ : singleIntComplex.homology 0 ⟶ ModuleCat.of ℤ ℤ :=
     (singleObjHomologySelfIso (ComplexShape.up ℤ) 0 (ModuleCat.of ℤ ℤ)).hom
-  let L₂ := linearHomComplex ℤ singleIntComplex singleIntComplex
   -- Express `s ℤ[0] g₀` via `homologyLinearEquiv` and identify its cocycle using Kronecker.
-  let D₂ := linearLeftHomologyData ℤ singleIntComplex singleIntComplex 0
   obtain ⟨c₂, hc₂⟩ := (homologyLinearEquiv ℤ singleIntComplex singleIntComplex 0).symm.surjective
     (s singleIntComplex g₀)
   induction c₂ using CohomologyClass.rec with | mk x => ?_
-  have hcyc₂ : (L₂.homologyπ 0).hom (D₂.cyclesIso.inv.hom x) = s singleIntComplex g₀ := by
-    rw [← hc₂, ← ModuleCat.comp_apply]
-    dsimp only [HomologicalComplex.homologyπ, ShortComplex.homologyπ, L₂]
-    rw [← Category.assoc, ← ShortComplex.LeftHomologyData.π_comp_leftHomologyIso_inv,
-      Category.assoc]
-    rfl
-  have hf₂ := toSingleEquiv_singleIntComplex_of_kronecker (D₂.cyclesIso.inv.hom x)
-    (by rw [hcyc₂, hs_sec])
-  rw [← ModuleCat.comp_apply] at hf₂
-  dsimp only [HomologicalComplex.iCycles] at hf₂
-  rw [D₂.cyclesIso_inv_comp_iCycles] at hf₂
-  dsimp only [D₂] at hf₂
+  let cyc := (linearLeftHomologyData ℤ singleIntComplex singleIntComplex 0).cyclesIso.inv.hom x
+  have hcyc₂ :
+      ((linearHomComplex ℤ singleIntComplex singleIntComplex).homologyπ 0).hom cyc =
+        s singleIntComplex g₀ := by
+    rw [← homologyLinearEquiv_symm_mk, hc₂]
+  have hf₂ := toSingleEquiv_singleIntComplex_of_kronecker cyc (by rw [hcyc₂, hs_sec])
+  rw [iCycles_linearLeftHomologyData_cyclesIso_inv] at hf₂
   let x₀ : Cocycle singleIntComplex singleIntComplex 0 :=
     Cocycle.toSingleMk (singleObjXSelf (ComplexShape.up ℤ) 0 (ModuleCat.of ℤ ℤ)).hom
       (add_zero 0) (-1) (by decide) (by simp)

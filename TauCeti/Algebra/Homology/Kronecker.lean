@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.LinearYoneda
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
+import TauCeti.Algebra.Homology.Split
 
 /-!
 # The Kronecker map from cohomology to morphisms out of homology
@@ -266,7 +267,7 @@ def kroneckerSectionOfRetraction (i : α) (r : X.X i ⟶ X.cycles i)
     (hr : X.iCycles i ≫ r = 𝟙 _) :
     (X.homology i ⟶ Y) →ₗ[k] (X.linearYonedaObj k Y).homology i :=
   homologyClassOfComp k Y (r ≫ X.homologyπ i) (by
-    rw [← X.toCycles_i, Category.assoc, reassoc_of% hr, toCycles_comp_homologyπ])
+    rw [X.d_retraction_assoc _ i hr, toCycles_comp_homologyπ])
 
 /-- `kroneckerSectionOfRetraction k X Y i r hr g` is the class of the cocycle
 `Xᵢ ⟶ Zᵢ ⟶ Hᵢ(X) ⟶ Y` built from the explicit retraction `r`. -/
