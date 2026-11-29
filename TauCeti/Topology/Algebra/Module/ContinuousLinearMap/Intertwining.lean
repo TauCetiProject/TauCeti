@@ -249,25 +249,22 @@ noncomputable def kerAevalEquivOfRetract {i : M →L[R] N} {r : N →L[R] M}
     (hri : r.comp i = .id R M) (u : M →L[R] M) {P : Polynomial R} (hP : IsUnit (P.coeff 0)) :
     LinearMap.ker ((Polynomial.aeval (i.comp (u.comp r)) P : N →L[R] N) : N →ₗ[R] N) ≃L[R]
       LinearMap.ker ((Polynomial.aeval u P : M →L[R] M) : M →ₗ[R] M) :=
+  have hkerN :
+      LinearMap.ker ((Polynomial.aeval (i.comp (u.comp r)) P : N →L[R] N) : N →ₗ[R] N) =
+        LinearMap.ker ((Polynomial.aeval (i.comp (u.comp r)) (hP.unit⁻¹ • P) : N →L[R] N) :
+          N →ₗ[R] N) := by
+    rw [Units.smul_def, map_smul, toLinearMap_smul, ← Units.smul_def, LinearMap.ker_units_smul]
+  have hkerM :
+      LinearMap.ker ((Polynomial.aeval u (hP.unit⁻¹ • P) : M →L[R] M) : M →ₗ[R] M) =
+        LinearMap.ker ((Polynomial.aeval u P : M →L[R] M) : M →ₗ[R] M) := by
+    rw [Units.smul_def, map_smul, toLinearMap_smul, ← Units.smul_def, LinearMap.ker_units_smul]
   { toLinearEquiv :=
       ((LinearEquiv.ofEq _ _
-          ((show LinearMap.ker ((Polynomial.aeval (i.comp (u.comp r)) (hP.unit⁻¹ • P) :
-              N →L[R] N) : N →ₗ[R] N) =
-              LinearMap.ker ((Polynomial.aeval (i.comp (u.comp r)) P : N →L[R] N) : N →ₗ[R] N)
-            from by
-              rw [Units.smul_def, map_smul, toLinearMap_smul]
-              exact LinearMap.ker_units_smul ((Polynomial.aeval (i.comp (u.comp r)) P :
-                N →L[R] N) : N →ₗ[R] N) hP.unit⁻¹).symm.trans
-            (congrArg LinearMap.ker (aeval_eq_splitEnd hri u hP)))).trans
+          (hkerN.trans (congrArg LinearMap.ker (aeval_eq_splitEnd hri u hP)))).trans
         (LinearMap.kerSplitEndEquiv r.toLinearMap i.toLinearMap
           ((toLinearMap_comp r i).symm.trans (ContinuousLinearMap.coe_eq_id.mpr hri))
           ((Polynomial.aeval u (hP.unit⁻¹ • P) : M →L[R] M) : M →ₗ[R] M))).trans
-        (LinearEquiv.ofEq _ _
-          (show LinearMap.ker ((Polynomial.aeval u (hP.unit⁻¹ • P) : M →L[R] M) : M →ₗ[R] M) =
-              LinearMap.ker ((Polynomial.aeval u P : M →L[R] M) : M →ₗ[R] M) from by
-            rw [Units.smul_def, map_smul, toLinearMap_smul]
-            exact LinearMap.ker_units_smul ((Polynomial.aeval u P : M →L[R] M) : M →ₗ[R] M)
-              hP.unit⁻¹))
+        (LinearEquiv.ofEq _ _ hkerM)
     continuous_toFun := continuous_induced_rng.2 <|
       (r.continuous.comp continuous_subtypeVal).congr fun x ↦ by
         simp [LinearMap.coe_kerSplitEndEquiv_apply]
