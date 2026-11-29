@@ -19,9 +19,11 @@ This file connects `TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut` with scalar 
 (`RootPairing.baseChange`, `RootPairing.Base.baseChange`) and dual-lattice restriction
 (`RootPairing.IsDualLatticePair.restrict`): lattice restriction of bases
 (`IsDualLatticePair.restrictBase`), compatibility of based automorphisms with scalar extension and
-the open-chamber criterion over an ordered field
+the open-chamber criterion over a flat, faithful ordered field extension for finite reduced
+crystallographic pairings with finite free coweight module
 (`Base.mem_basedAut_iff_smul_openDominantChamber_baseChange`), the restricted semidirect product
-`P.weylGroup ⋊ ↥(b.basedAut ⊓ P.latticeAut X₀ Y₀) ≃* P.latticeAut X₀ Y₀`
+`P.weylGroup ⋊ ↥(b.basedAut ⊓ P.latticeAut X₀ Y₀) ≃* P.latticeAut X₀ Y₀` for a finite reduced
+crystallographic pairing over a characteristic-zero domain
 (`Base.latticeAutSemidirectProductMulEquiv`), and the Cartan-matrix lift criterion for spanning
 ambient pairings (`Base.exists_basedAut_inf_latticeAut_forall_indexEquiv_eq_iff`).
 
@@ -31,7 +33,8 @@ ambient pairings (`Base.exists_basedAut_inf_latticeAut_forall_indexEquiv_eq_iff`
   lattice restriction of bases and
   `(hXY.restrictBase b).basedAut ≃* ↥(b.basedAut ⊓ P.latticeAut X₀ Y₀)` when `Y₀` is finite free
   over `R` and `X₀.subtype`, `Y₀.subtype` satisfy `IsBaseChange S`.
-* `RootPairing.Base.latticeAutSemidirectProductMulEquiv`: the restricted semidirect product
+* `RootPairing.Base.latticeAutSemidirectProductMulEquiv`: for a finite reduced crystallographic
+  pairing over a characteristic-zero domain, the restricted semidirect product
   `P.weylGroup ⋊ ↥(b.basedAut ⊓ P.latticeAut X₀ Y₀) ≃* P.latticeAut X₀ Y₀` whenever
   `P.weylGroup ≤ P.latticeAut X₀ Y₀` (in particular for every dual lattice pair via
   `IsDualLatticePair.weylGroup_le_latticeAut`).
@@ -79,10 +82,11 @@ theorem Base.autBaseChangeHom_mem_basedAut_iff {g : P.Aut} :
 
 end BaseBaseChange
 
-/-- **An automorphism of a finite reduced crystallographic root pairing is based if and only if
-its scalar extension to an ordered field `K` (such as `ℚ` or `ℝ`) preserves the open dominant
-chamber of `b.baseChange K`** (which by `RootPairing.preimage_rootSpanProj_openDominantChamber`
-is the open cylinder chamber over `(P.baseChange K).restrictScalars' K`). -/
+/-- **An automorphism of a finite reduced crystallographic root pairing with finite free coweight
+module over `R` is based if and only if its scalar extension to a flat, faithful ordered field
+`R`-algebra `K` (such as `ℚ` or `ℝ` when `R = ℤ`) preserves the open dominant chamber of
+`b.baseChange K`** (which by `RootPairing.preimage_rootSpanProj_openDominantChamber` is the open
+cylinder chamber over `(P.baseChange K).restrictScalars' K`). -/
 theorem Base.mem_basedAut_iff_smul_openDominantChamber_baseChange {ι R M N : Type*} [CommRing R]
     [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N}
     [Finite ι] [P.IsCrystallographic] [P.IsReduced] [Free R N] [Module.Finite R N] (b : P.Base)
@@ -162,14 +166,11 @@ noncomputable def basedAutMulEquiv (b : P.Base) :
     (hXY.restrictBase b).basedAut ≃* ↥(b.basedAut ⊓ P.latticeAut X₀ Y₀) :=
   let hmap : (hXY.restrictBase b).basedAut.map (hXY.autMulEquiv hX hY).toMonoidHom =
       (b.basedAut ⊓ P.latticeAut X₀ Y₀).subgroupOf (P.latticeAut X₀ Y₀) := by
+    rw [Subgroup.map_equiv_eq_comap_symm']
     ext g
-    simp only [Subgroup.mem_map, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
-      IsDualLatticePair.autMulEquiv_apply, Subgroup.mem_subgroupOf, Subgroup.mem_inf,
-      g.property, and_true]
-    refine ⟨?_, fun hg ↦ ⟨hXY.restrictAutHom g, (hXY.restrictAutHom_mem_basedAut_iff b).mpr hg,
-      hXY.extendAutHom_restrictAutHom hX hY g⟩⟩
-    rintro ⟨u, hu, rfl⟩
-    exact (hXY.extendAutHom_mem_basedAut_iff hX hY b).mpr hu
+    rw [Subgroup.mem_comap, Subgroup.mem_subgroupOf, Subgroup.mem_inf,
+      MulEquiv.coe_toMonoidHom, hXY.autMulEquiv_symm_apply]
+    exact (hXY.restrictAutHom_mem_basedAut_iff b).trans (and_iff_left g.property).symm
   ((hXY.autMulEquiv hX hY).subgroupMap (hXY.restrictBase b).basedAut).trans
     ((MulEquiv.subgroupCongr hmap).trans (Subgroup.subgroupOfEquivOfLe inf_le_right))
 
@@ -243,7 +244,8 @@ private theorem isLocalComplement_weylGroup_basedAut (b : P.Base)
 
 include hW
 
-/-- **The Weyl group complements the based automorphisms inside `P.latticeAut X₀ Y₀`** whenever
+/-- **For a finite reduced crystallographic pairing over a characteristic-zero domain, the Weyl
+group complements the based automorphisms inside `P.latticeAut X₀ Y₀`** whenever
 `P.weylGroup ≤ P.latticeAut X₀ Y₀` (in particular for every dual lattice pair via
 `IsDualLatticePair.weylGroup_le_latticeAut`). -/
 theorem isComplement'_weylGroup_basedAut_subgroupOf :

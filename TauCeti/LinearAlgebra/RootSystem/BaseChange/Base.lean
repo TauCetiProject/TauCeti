@@ -17,11 +17,12 @@ This file provides transport operations for `RootPairing.Base`:
 * Pulling back a base `b : P.Base` along injective `R`-linear maps `fM : M₀ →ₗ[R] M` and
   `fN : N₀ →ₗ[R] N` compatible with roots and coroots over a faithful `R`-algebra `S`
   (`RootPairing.Base.comapOfInjective`, `RootPairing.Base.support_comapOfInjective`).
-* Extending a base of a root pairing along an injective flat ring map to a base of the
-  tensor-product root pairing (`RootPairing.Base.baseChange`), with the same simple-root indices.
-  The positive cones, integer root coefficients, heights and Cartan matrices are preserved. No
-  spanning hypothesis is imposed on the roots or coroots: in particular this construction applies to
-  integral reductive root data with central directions in their character and cocharacter lattices.
+* Extending a base of a root pairing with finite free coweight module along an injective flat
+  ring map (`[FaithfulSMul R S]`, `[Flat R S]`) to a base of the tensor-product root pairing
+  (`RootPairing.Base.baseChange`), with the same simple-root indices. The positive cones, integer
+  root coefficients, heights and Cartan matrices are preserved. No spanning hypothesis is imposed
+  on the roots or coroots: in particular this construction applies to integral reductive root data
+  with central directions in their character and cocharacter lattices.
 
 For an integral datum, `b.baseChange ℚ` gives its chosen base over the rationals. One can then
 restrict to the rational root and coroot spans using `Base.restrictScalars'` and decompose into
@@ -84,7 +85,8 @@ variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 
 variable {P} (b : P.Base) [Flat R S]
 
-/-- Extension of a base along an injective flat ring map, on the same simple-root support. -/
+/-- Extension of a base of a root pairing with finite free coweight module along an injective flat
+ring map, on the same simple-root support. -/
 noncomputable def Base.baseChange : (P.baseChange S).Base where
   support := b.support
   linearIndepOn_root := by

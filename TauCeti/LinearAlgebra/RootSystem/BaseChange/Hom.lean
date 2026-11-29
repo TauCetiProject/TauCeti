@@ -199,6 +199,12 @@ theorem autBaseChangeHom_injective : Injective (P.autBaseChangeHom S) :=
     P.autBaseChangeHom S g • (a ⊗ₜ[R] m) = a ⊗ₜ[R] (g • m) :=
   congr($(Equiv.baseChange_weightEquiv S g) (a ⊗ₜ[R] m)).trans (LinearEquiv.baseChange_tmul ..)
 
+/-- The contravariant coweight map of the extended automorphism acts on pure tensors through the
+coweight map of `g`. -/
+@[simp] theorem autBaseChangeHom_coweightMap_tmul (g : P.Aut) (a : S) (n : N) :
+    (P.autBaseChangeHom S g).coweightMap (a ⊗ₜ[R] n) = a ⊗ₜ[R] g.coweightMap n := by
+  simp [autBaseChangeHom_apply, Equiv.baseChange]
+
 /-- The forward coweight action of the extended automorphism acts on pure tensors through the
 forward coweight action of `g`. -/
 @[simp] theorem autBaseChangeHom_coweightEquiv_symm_tmul (g : P.Aut) (a : S) (n : N) :

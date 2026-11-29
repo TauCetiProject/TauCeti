@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
 public import Mathlib.LinearAlgebra.RootSystem.Chain
 public import Mathlib.LinearAlgebra.RootSystem.Reduced
 public import TauCeti.LinearAlgebra.Matrix.Dual
+public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Base
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Pi
 import TauCeti.Algebra.Algebra.Pi
@@ -52,9 +53,13 @@ proved over the new base ring rather than transported.
 ## Main results
 
 * `TauCeti.rootPairingBaseChangeEquiv_weightEquiv`,
-  `TauCeti.rootPairingBaseChangeEquiv_coweightEquiv_symm`, and
-  `TauCeti.rootPairingBaseChangeEquiv_indexEquiv`: formulas for the weight, forward coweight, and
-  index maps of `rootPairingBaseChangeEquiv`.
+  `TauCeti.rootPairingBaseChangeEquiv_coweightEquiv_symm`,
+  `TauCeti.rootPairingBaseChangeEquiv_indexEquiv`,
+  `TauCeti.rootPairingBaseChangeEquiv_weightEquiv_one_tmul`, and
+  `TauCeti.rootPairingBaseChangeEquiv_coweightEquiv_symm_one_tmul`: formulas for the weight,
+  forward coweight, and index maps of `rootPairingBaseChangeEquiv`.
+* `TauCeti.map_baseChange_rootPairingBaseChangeEquiv`: `rootPairingBaseChangeEquiv` transports
+  `b.baseChange S` to `rootPairingBaseChangeBase S P hP b`.
 * `TauCeti.isCrystallographic_rootPairingBaseChange`: base change preserves being crystallographic.
 * `TauCeti.isReduced_rootPairingBaseChange`: base change preserves being reduced.
 * `TauCeti.span_range_root_rootPairingBaseChange_eq_top` and
@@ -256,6 +261,15 @@ theorem rootPairingBaseChangeEquiv_weightEquiv_one_tmul (x : κ → R) :
   rw [rootPairingBaseChangeEquiv_weightEquiv]
   exact TensorProduct.piScalarRight_one_tmul R S κ x
 
+/-- On unit tensors, the forward coweight map of `rootPairingBaseChangeEquiv` applies
+`Pi.algebraMap`. -/
+theorem rootPairingBaseChangeEquiv_coweightEquiv_symm_one_tmul (y : κ → R) :
+    (rootPairingBaseChangeEquiv S P hP).coweightEquiv.symm (1 ⊗ₜ[R] y) =
+      Pi.algebraMap κ R S y := by
+  classical
+  rw [rootPairingBaseChangeEquiv_coweightEquiv_symm]
+  exact TensorProduct.piScalarRight_one_tmul R S κ y
+
 end Equiv
 
 /-! ## Transport of the axioms a Lie-theoretic consumer needs -/
@@ -357,6 +371,13 @@ def supportEquivRootPairingBaseChangeBase :
       b.cartanMatrix (supportEquivRootPairingBaseChangeBase S P hP b i)
         (supportEquivRootPairingBaseChangeBase S P hP b j) :=
   pairingIn_rootPairingBaseChange S P hP i j
+
+/-- Transporting the tensor-product extended base `b.baseChange S` along
+`rootPairingBaseChangeEquiv` yields `rootPairingBaseChangeBase`. -/
+@[simp] theorem map_baseChange_rootPairingBaseChangeEquiv [Module.Flat R S] :
+    (b.baseChange S).map (rootPairingBaseChangeEquiv S P hP) =
+      rootPairingBaseChangeBase S P hP b := by
+  classical exact RootPairing.Base.ext_iff.mpr (by simp [RootPairing.Base.support_map_eq])
 
 end Base
 

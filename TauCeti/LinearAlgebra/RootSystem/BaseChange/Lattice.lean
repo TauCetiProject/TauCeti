@@ -316,17 +316,13 @@ coweight map. -/
 @[simp] theorem coe_restrictAutHom_coweightMap (g : P.latticeAut X₀ Y₀) (y : Y₀) :
     ((hXY.restrictAutHom g).coweightMap y : N) = (g : P.Aut).coweightMap y := (rfl)
 
-/-- Coercing the restricted contravariant coweight action back to `N` agrees with the ambient
-coweight action. -/
-theorem coe_restrictAutHom_coweightEquiv (g : P.latticeAut X₀ Y₀) (y : Y₀) :
-    ((hXY.restrictAutHom g).coweightEquiv y : N) = (g : P.Aut).coweightEquiv y := (rfl)
-
 /-- Coercing the restricted forward coweight action back to `N` agrees with the ambient forward
 coweight action. -/
 @[simp] theorem coe_restrictAutHom_coweightEquiv_symm (g : P.latticeAut X₀ Y₀) (y : Y₀) :
     ((hXY.restrictAutHom g).coweightEquiv.symm y : N) = (g : P.Aut).coweightEquiv.symm y :=
   (g : P.Aut).coweightEquiv.injective <| by
-    rw [← hXY.coe_restrictAutHom_coweightEquiv, LinearEquiv.apply_symm_apply,
+    rw [LinearEquiv.apply_symm_apply, Equiv.coweightEquiv_apply,
+      ← hXY.coe_restrictAutHom_coweightMap, ← Equiv.coweightEquiv_apply,
       LinearEquiv.apply_symm_apply]
 
 /-- Restriction of automorphisms preserves the root-index permutation. -/
@@ -350,14 +346,9 @@ theorem weylGroup_subgroupOf_map_restrictAutHom :
   have hS₀ : (Subgroup.closure S₀).map (P.latticeAut X₀ Y₀).subtype = P.weylGroup := by
     rw [MonoidHom.map_closure, ← range_comp, weylGroup]
     rfl
-  have hsub : P.weylGroup.subgroupOf (P.latticeAut X₀ Y₀) = Subgroup.closure S₀ := by
-    refine le_antisymm (fun g hg ↦ ?_) ((Subgroup.closure_le _).mpr ?_)
-    · rw [Subgroup.mem_subgroupOf, ← hS₀, Subgroup.mem_map] at hg
-      obtain ⟨g', hg', hgg'⟩ := hg
-      exact (Subtype.ext hgg') ▸ hg'
-    · rintro _ ⟨i, rfl⟩
-      exact Subgroup.subset_closure (mem_range_self i)
-  rw [hsub, MonoidHom.map_closure, ← range_comp, weylGroup]
+  rw [← hS₀, Subgroup.subgroupOf,
+    Subgroup.comap_map_eq_self_of_injective (P.latticeAut X₀ Y₀).subtype_injective,
+    MonoidHom.map_closure, ← range_comp, weylGroup]
   exact congrArg Subgroup.closure <| congrArg range <| funext hXY.restrictAutHom_reflection
 
 section IsBaseChange
@@ -460,6 +451,13 @@ theorem coe_extendAutHom_apply (u : hXY.restrict.Aut) : (hXY.extendAutHom hX hY 
   Equiv.weightHom_injective _ <| LinearEquiv.ext fun x ↦
     Subtype.ext (hXY.extendAutHom_smul_coe hX hY u x)
 
+/-- Extending an automorphism of `hXY.restrict` agrees with its contravariant coweight map on
+`Y₀`. -/
+@[simp] theorem extendAutHom_coweightMap_coe (u : hXY.restrict.Aut) (y : Y₀) :
+    (hXY.extendAutHom hX hY u : P.Aut).coweightMap (y : N) = (u.coweightMap y : N) := by
+  rw [← hXY.coe_restrictAutHom_coweightMap (hXY.extendAutHom hX hY u) y,
+    hXY.restrictAutHom_extendAutHom]
+
 /-- Extending the restriction of a lattice-preserving automorphism recovers that automorphism. -/
 @[simp] theorem extendAutHom_restrictAutHom (g : P.latticeAut X₀ Y₀) :
     hXY.extendAutHom hX hY (hXY.restrictAutHom g) = g := by
@@ -510,13 +508,9 @@ include hX hY in
 `P.latticeAut X₀ Y₀`. -/
 theorem weylGroup_map_extendAutHom :
     hXY.restrict.weylGroup.map (hXY.extendAutHom hX hY) =
-      P.weylGroup.subgroupOf (P.latticeAut X₀ Y₀) := by
-  ext g
-  simp only [Subgroup.mem_map, Subgroup.mem_subgroupOf]
-  refine ⟨?_, fun hg ↦ ⟨hXY.restrictAutHom g,
-    (hXY.restrictAutHom_mem_weylGroup_iff hX hY).mpr hg, hXY.extendAutHom_restrictAutHom hX hY g⟩⟩
-  rintro ⟨u, hu, rfl⟩
-  exact (hXY.extendAutHom_mem_weylGroup_iff hX hY).mpr hu
+      P.weylGroup.subgroupOf (P.latticeAut X₀ Y₀) :=
+  (Subgroup.map_symm_eq_iff_map_eq (K := _) (e := hXY.autMulEquiv hX hY)).mp
+    hXY.weylGroup_subgroupOf_map_restrictAutHom
 
 include hX hY in
 /-- **Scalar extension and lattice restriction identify `hXY.restrict.weylGroup` with
@@ -587,6 +581,13 @@ noncomputable def IsDualLatticePair.autMulEquivOfIsFullLattice (hXY : P.IsDualLa
   rw [← hXY.coe_restrictAutHom_smul, ← autMulEquivOfIsFullLattice_symm_apply,
     MulEquiv.symm_apply_apply]
 
+/-- `autMulEquivOfIsFullLattice` extends the contravariant coweight map of `u` on `Y₀`. -/
+@[simp] theorem IsDualLatticePair.autMulEquivOfIsFullLattice_coweightMap_coe
+    (hXY : P.IsDualLatticePair X₀ Y₀) (u : hXY.restrict.Aut) (y : Y₀) :
+    (hXY.autMulEquivOfIsFullLattice u : P.Aut).coweightMap (y : N) = (u.coweightMap y : N) := by
+  rw [← hXY.coe_restrictAutHom_coweightMap, ← hXY.autMulEquivOfIsFullLattice_symm_apply,
+    MulEquiv.symm_apply_apply]
+
 /-- `autMulEquivOfIsFullLattice` extends the forward coweight action of `u` on `Y₀`. -/
 @[simp] theorem IsDualLatticePair.autMulEquivOfIsFullLattice_coweightEquiv_symm_coe
     (hXY : P.IsDualLatticePair X₀ Y₀) (u : hXY.restrict.Aut) (y : Y₀) :
@@ -606,7 +607,7 @@ noncomputable def IsDualLatticePair.autMulEquivOfIsFullLattice (hXY : P.IsDualLa
 `autMulEquivOfIsFullLattice` agrees with `extendAutHom` along the lattice base-change maps.
 
 Not a `simp` lemma: the right-hand side requires `[Module.Free R X₀]` and `[Module.Finite R Y₀]`;
-use `autMulEquivOfIsFullLattice_smul_coe`,
+use `autMulEquivOfIsFullLattice_smul_coe`, `autMulEquivOfIsFullLattice_coweightMap_coe`,
 `autMulEquivOfIsFullLattice_coweightEquiv_symm_coe`, and `autMulEquivOfIsFullLattice_indexEquiv`
 for hypothesis-free `simp` evaluation. -/
 theorem IsDualLatticePair.autMulEquivOfIsFullLattice_apply (hXY : P.IsDualLatticePair X₀ Y₀)
@@ -745,9 +746,13 @@ automorphism. -/
 theorem range_autBaseChangeHom :
     (D.autBaseChangeHom S).range = (D.baseChange S).latticeAut
       (LinearMap.range (TensorProduct.mk R S X 1))
-      (LinearMap.range (TensorProduct.mk R S Y 1)) :=
-  le_antisymm (by rintro _ ⟨g, rfl⟩; exact D.autBaseChangeHom_mem_latticeAut S g) fun g hg ↦
-    ⟨_, D.autBaseChangeHom_autCongr_symm_restrictAutHom S ⟨g, hg⟩⟩
+      (LinearMap.range (TensorProduct.mk R S Y 1)) := by
+  have hcomp : D.autBaseChangeHom S =
+      ((D.baseChange S).latticeAut (LinearMap.range (TensorProduct.mk R S X 1))
+        (LinearMap.range (TensorProduct.mk R S Y 1))).subtype.comp
+          ↑(D.autMulEquivLatticeAutBaseChange S) :=
+    MonoidHom.ext fun g ↦ (D.coe_autMulEquivLatticeAutBaseChange_apply S g).symm
+  rw [hcomp, MonoidHom.range_comp, MulEquiv.range_eq_top, Subgroup.map_top, Subgroup.range_subtype]
 
 end UnitTmul
 
