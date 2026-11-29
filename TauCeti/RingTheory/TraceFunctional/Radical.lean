@@ -69,7 +69,7 @@ theorem traceRadical_restrictScalars_eq_ker :
 /-- Representatives of a linearly independent family in the trace quotient induce linearly
 independent multiplication-pairing functionals on the original algebra. -/
 theorem linearIndependent_trace_mul_of_quotient
-    {k A ι : Type*} [Field k] [Ring A] [Algebra k A]
+    {k A ι : Type*} [CommRing k] [Ring A] [Algebra k A]
     (t : A →ₗ[k] k) (t_comm : ∀ x y, t (x * y) = t (y * x)) (s : ι → A)
     (hs : LinearIndependent k (Ideal.Quotient.mk (t.traceRadical t_comm) ∘ s)) :
     LinearIndependent k fun i y ↦ t (s i * y) := by
