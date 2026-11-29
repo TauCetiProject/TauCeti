@@ -15,7 +15,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
-# Differentiable sections of the complex bundle of a complex structure
+# Smoothness of the complex bundle of a complex structure
 
 Let `V` be a real vector bundle over a manifold `B`, with model fibre `F`, and let `J` be a
 continuous complex structure on `V` (`TauCeti.Bundle.ContinuousComplexStructure`). Its fibres
@@ -33,11 +33,13 @@ derivatives, be stated on sections of the complex bundle `J.Fiber`.
 
 When `J` is `C^n` within a set `s` at `b₀`, the identity of the fibres is `C^n` within the part of
 either total space over `s`, at any point over `b₀`, in both directions; no regularity of `V` is
-needed for this chart-local statement. When moreover `V` is a `C^n` real vector bundle and `J` is
-a `C^n` section of its endomorphism bundle, the induced bundle has `C^n` transition operators over
-the real base, and the identity of the fibres is a `C^n` diffeomorphism between the total spaces
-(`TauCeti.Bundle.ContinuousComplexStructure.totalSpaceDiffeomorph`); so it transports `C^n`
-sections both ways.
+needed for this chart-local statement. When `J` is a global `C^n` section of the endomorphism
+bundle of `V`, the identity of the fibres is a `C^n` diffeomorphism between the total spaces
+(`TauCeti.Bundle.ContinuousComplexStructure.totalSpaceDiffeomorph`), so it transports `C^n`
+sections both ways; again no regularity of `V` is needed. When moreover `V` is a `C^n` real
+vector bundle, the induced bundle `J.Fiber`, viewed as a real vector bundle, has `C^n` transition
+operators and so is a `C^n` vector bundle
+(`TauCeti.Bundle.ContinuousComplexStructure.contMDiffVectorBundle_fiber`).
 -/
 
 public section
