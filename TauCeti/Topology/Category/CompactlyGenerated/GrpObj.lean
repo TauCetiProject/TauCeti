@@ -85,8 +85,7 @@ instance instGrpObjOf (M : Type w) [Group M] [TopologicalSpace M] [UCompactlyGen
 
 @[simp]
 theorem of_inv_apply {M : Type w} [Group M] [TopologicalSpace M] [UCompactlyGeneratedSpace.{u} M]
-    [IsTopologicalGroup M] (x : M) :
-    (ι[of.{u, w} M] : of.{u, w} M ⟶ of.{u, w} M) x = x⁻¹ := rfl
+    [IsTopologicalGroup M] (x : M) : (ι[of.{u, w} M] : of.{u, w} M ⟶ of.{u, w} M) x = x⁻¹ := rfl
 
 /-- A continuous monoid homomorphism between `u`-compactly generated topological monoids is a
 morphism of monoid objects in `CompactlyGenerated.{u, w}`. -/
@@ -110,18 +109,25 @@ def monoidOfMonObj (X : CompactlyGenerated.{u, w}) [MonObj X] : Monoid X where
   mul_assoc x y z := by
     -- `X ⊗ X` and `(X ⊗ X) ⊗ X` have underlying types `X × X` and `(X × X) × X`.
     change μ[X] (μ[X] (x, y), z) = μ[X] (x, μ[X] (y, z))
-    exact ConcreteCategory.congr_hom (MonObj.mul_assoc (X := X))
-      (((x, y), z) : ↑((X ⊗ X) ⊗ X))
+    exact ConcreteCategory.congr_hom (MonObj.mul_assoc (X := X)) (((x, y), z) : ↑((X ⊗ X) ⊗ X))
   one_mul x := by
     -- `𝟙_ CompactlyGenerated ⊗ X` has underlying type `PUnit × X`.
     change μ[X] (η[X] PUnit.unit, x) = x
-    exact ConcreteCategory.congr_hom (MonObj.one_mul (X := X))
-      ((PUnit.unit, x) : ↑(𝟙_ _ ⊗ X))
+    exact ConcreteCategory.congr_hom (MonObj.one_mul (X := X)) ((PUnit.unit, x) : ↑(𝟙_ _ ⊗ X))
   mul_one x := by
     -- `X ⊗ 𝟙_ CompactlyGenerated` has underlying type `X × PUnit`.
     change μ[X] (x, η[X] PUnit.unit) = x
-    exact ConcreteCategory.congr_hom (MonObj.mul_one (X := X))
-      ((x, PUnit.unit) : ↑(X ⊗ 𝟙_ _))
+    exact ConcreteCategory.congr_hom (MonObj.mul_one (X := X)) ((x, PUnit.unit) : ↑(X ⊗ 𝟙_ _))
+
+/-- The unit of `monoidOfMonObj X` is `η[X] PUnit.unit`. -/
+@[simp]
+theorem monoidOfMonObj_one (X : CompactlyGenerated.{u, w}) [MonObj X] :
+    (letI := monoidOfMonObj X; (1 : X)) = η[X] PUnit.unit := rfl
+
+/-- Multiplication in `monoidOfMonObj X` is `μ[X]`. -/
+@[simp]
+theorem monoidOfMonObj_mul (X : CompactlyGenerated.{u, w}) [MonObj X] (x y : X) :
+    (letI := monoidOfMonObj X; x * y) = μ[X] (x, y) := rfl
 
 /-- The `Group` structure on the underlying type of a group object in
 `CompactlyGenerated.{u, w}`. -/
@@ -169,8 +175,7 @@ theorem isTopologicalGroup_of_grpObj (X : CompactlyGenerated.{u, w}) [GrpObj X]
 /-- A morphism of monoid objects in `CompactlyGenerated.{u, w}` is a monoid homomorphism with
 respect to `monoidOfMonObj`. -/
 def monoidHomOfIsMonHom {X Y : CompactlyGenerated.{u, w}} [MonObj X] [MonObj Y] (f : X ⟶ Y)
-    [IsMonHom f] :
-    @MonoidHom X Y (monoidOfMonObj X).toMulOne (monoidOfMonObj Y).toMulOne :=
+    [IsMonHom f] : @MonoidHom X Y (monoidOfMonObj X).toMulOne (monoidOfMonObj Y).toMulOne :=
   letI := monoidOfMonObj X
   letI := monoidOfMonObj Y
   { toFun := f

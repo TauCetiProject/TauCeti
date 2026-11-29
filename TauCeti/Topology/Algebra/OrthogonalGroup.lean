@@ -30,8 +30,9 @@ unitary groups for the trivial scalar star operation, so their closedness follow
 corresponding unitary results. Likewise the block inclusions `TauCeti.orthogonalBlockSucc` and
 `TauCeti.specialOrthogonalBlockSucc` are continuous closed embeddings (bundled as
 `TauCeti.continuousOrthogonalBlockSucc` and `TauCeti.continuousSpecialOrthogonalBlockSucc`),
-`Matrix.specialOrthogonalGroup.toOrthogonalGroup` is a continuous closed embedding whose determinant
-sign descends to `TauCeti.orthogonalDetSign : O(n) →* ℤˣ`, and reindexing along an equivalence
+`Matrix.specialOrthogonalGroup.toOrthogonalGroup` is a continuous closed embedding, the determinant
+sign `TauCeti.orthogonalDetSign : O(n) →* ℤˣ` is continuous
+(`TauCeti.continuous_orthogonalDetSign`), and reindexing along an equivalence
 `e : m ≃ n` induces `Matrix.specialOrthogonalReindexContinuousMulEquiv : SO(m, k) ≃ₜ* SO(n, k)`.
 
 Over `ℝ` the special orthogonal group is path-connected, so two orthogonal matrices lie in the
@@ -116,10 +117,8 @@ attribute [local instance] starRingOfComm
 
 /-- The canonical inclusion `SO(n, R) → O(n, R)` is continuous. -/
 theorem continuous_toOrthogonalGroup {n R : Type*} [Fintype n] [DecidableEq n]
-    [CommRing R] [TopologicalSpace R] :
-    Continuous (toOrthogonalGroup (n := n) (R := R)) :=
-  continuous_induced_rng.2 <|
-    continuous_subtypeVal.congr fun A ↦ (coe_toOrthogonalGroup A).symm
+    [CommRing R] [TopologicalSpace R] : Continuous (toOrthogonalGroup (n := n) (R := R)) :=
+  continuous_induced_rng.2 <| continuous_subtypeVal.congr fun A ↦ (coe_toOrthogonalGroup A).symm
 
 /-- Over a `T₁` topological commutative ring, `SO(n, R) → O(n, R)` is a closed embedding. -/
 theorem isClosedEmbedding_toOrthogonalGroup {n R : Type*} [Fintype n] [DecidableEq n]
@@ -168,8 +167,7 @@ def specialOrthogonalReindexContinuousMulEquiv (e : m ≃ n) :
       simpa using congrArg Subtype.val (map_mul u ⟨A.val, A.property.1⟩ ⟨B.val, B.property.1⟩)
     continuous_toFun := continuous_induced_rng.2 <|
       (continuous_subtypeVal.comp (map_continuous u)).comp
-        (continuous_subtypeVal.subtype_mk fun A : Matrix.specialOrthogonalGroup m k ↦
-          A.property.1)
+        (continuous_subtypeVal.subtype_mk fun A : Matrix.specialOrthogonalGroup m k ↦ A.property.1)
     continuous_invFun := continuous_induced_rng.2 <|
       (continuous_subtypeVal.comp (map_continuous u.symm)).comp
         (continuous_subtypeVal.subtype_mk fun B : Matrix.specialOrthogonalGroup n k ↦
@@ -211,8 +209,7 @@ private theorem isClosedEmbedding_blockSucc_subtype (k : Type*) [CommRing k]
         (_root_.Matrix.blockSucc : _root_.Matrix (Fin n) (Fin n) k → _) := by
     ext B
     refine ⟨?_, ?_⟩
-    · rintro ⟨A, rfl⟩
-      exact ⟨A.val, (hf_coe A).symm⟩
+    · rintro ⟨A, rfl⟩; exact ⟨A.val, (hf_coe A).symm⟩
     · rintro ⟨M, hM⟩
       exact ⟨⟨M, (hmem M).mp (hM.symm ▸ B.property)⟩, Subtype.ext ((hf_coe _).trans hM)⟩
   rw [hrange]
@@ -226,8 +223,7 @@ theorem continuous_orthogonalBlockSucc (k : Type*) [CommRing k] [TopologicalSpac
 
 /-- Over a `T₁` space, the block inclusion `O(n, k) → O(n + 1, k)` is a closed embedding. -/
 theorem isClosedEmbedding_orthogonalBlockSucc (k : Type*) [CommRing k] [TopologicalSpace k]
-    [T1Space k] (n : ℕ) :
-    Topology.IsClosedEmbedding (orthogonalBlockSucc k n) :=
+    [T1Space k] (n : ℕ) : Topology.IsClosedEmbedding (orthogonalBlockSucc k n) :=
   isClosedEmbedding_blockSucc_subtype k n (orthogonalBlockSucc k n)
     (continuous_orthogonalBlockSucc k n) (coe_orthogonalBlockSucc k n)
     fun _ ↦ _root_.Matrix.blockSucc_mem_orthogonalGroup_iff
@@ -243,8 +239,7 @@ def continuousOrthogonalBlockSucc (k : Type*) [CommRing k] [TopologicalSpace k] 
 @[simp]
 theorem continuousOrthogonalBlockSucc_apply (k : Type*) [CommRing k] [TopologicalSpace k] (n : ℕ)
     (A : _root_.Matrix.orthogonalGroup (Fin n) k) :
-    continuousOrthogonalBlockSucc k n A = orthogonalBlockSucc k n A :=
-  (rfl)
+    continuousOrthogonalBlockSucc k n A = orthogonalBlockSucc k n A := (rfl)
 
 /-- Over a `T₁` space, `TauCeti.continuousOrthogonalBlockSucc` is a closed embedding. -/
 theorem isClosedEmbedding_continuousOrthogonalBlockSucc (k : Type*) [CommRing k]
@@ -256,24 +251,20 @@ theorem isClosedEmbedding_continuousOrthogonalBlockSucc (k : Type*) [CommRing k]
 
 /-- The block inclusion `SO(n, k) → SO(n + 1, k)` is continuous. -/
 theorem continuous_specialOrthogonalBlockSucc (k : Type*) [CommRing k] [TopologicalSpace k]
-    (n : ℕ) :
-    Continuous (specialOrthogonalBlockSucc k n) :=
-  continuous_induced_rng.2 <|
-    continuous_subtypeVal.matrix_blockSucc.congr
-      fun A ↦ (coe_specialOrthogonalBlockSucc k n A).symm
+    (n : ℕ) : Continuous (specialOrthogonalBlockSucc k n) :=
+  continuous_induced_rng.2 <| continuous_subtypeVal.matrix_blockSucc.congr
+    fun A ↦ (coe_specialOrthogonalBlockSucc k n A).symm
 
 /-- Over a `T₁` space, the block inclusion `SO(n, k) → SO(n + 1, k)` is a closed embedding. -/
 theorem isClosedEmbedding_specialOrthogonalBlockSucc (k : Type*) [CommRing k] [TopologicalSpace k]
-    [T1Space k] (n : ℕ) :
-    Topology.IsClosedEmbedding (specialOrthogonalBlockSucc k n) :=
+    [T1Space k] (n : ℕ) : Topology.IsClosedEmbedding (specialOrthogonalBlockSucc k n) :=
   isClosedEmbedding_blockSucc_subtype k n (specialOrthogonalBlockSucc k n)
     (continuous_specialOrthogonalBlockSucc k n) (coe_specialOrthogonalBlockSucc k n)
     fun _ ↦ _root_.Matrix.blockSucc_mem_specialOrthogonalGroup_iff
 
 /-- The special orthogonal block inclusion as a continuous monoid homomorphism
 `SO(n, k) →ₜ* SO(n + 1, k)`. -/
-def continuousSpecialOrthogonalBlockSucc (k : Type*) [CommRing k] [TopologicalSpace k]
-    (n : ℕ) :
+def continuousSpecialOrthogonalBlockSucc (k : Type*) [CommRing k] [TopologicalSpace k] (n : ℕ) :
     _root_.Matrix.specialOrthogonalGroup (Fin n) k →ₜ*
       _root_.Matrix.specialOrthogonalGroup (Fin (n + 1)) k where
   __ := specialOrthogonalBlockSucc k n
@@ -284,8 +275,7 @@ def continuousSpecialOrthogonalBlockSucc (k : Type*) [CommRing k] [TopologicalSp
 @[simp]
 theorem continuousSpecialOrthogonalBlockSucc_apply (k : Type*) [CommRing k] [TopologicalSpace k]
     (n : ℕ) (A : _root_.Matrix.specialOrthogonalGroup (Fin n) k) :
-    continuousSpecialOrthogonalBlockSucc k n A = specialOrthogonalBlockSucc k n A :=
-  (rfl)
+    continuousSpecialOrthogonalBlockSucc k n A = specialOrthogonalBlockSucc k n A := (rfl)
 
 /-- Over a `T₁` space, `TauCeti.continuousSpecialOrthogonalBlockSucc` is a closed embedding. -/
 theorem isClosedEmbedding_continuousSpecialOrthogonalBlockSucc (k : Type*) [CommRing k]
@@ -309,11 +299,9 @@ theorem continuous_orthogonalDetSign {n R : Type*} [Fintype n] [DecidableEq n] [
   refine Continuous.if ?_ continuous_const continuous_const
   intro A hA
   have hdet : Continuous fun B : _root_.Matrix.orthogonalGroup n R ↦
-      (B : _root_.Matrix n n R).det :=
-    continuous_subtypeVal.matrix_det
+      (B : _root_.Matrix n n R).det := continuous_subtypeVal.matrix_det
   have hclosed1 : IsClosed {B : _root_.Matrix.orthogonalGroup n R |
-      (B : _root_.Matrix n n R).det = 1} :=
-    isClosed_singleton.preimage hdet
+      (B : _root_.Matrix n n R).det = 1} := isClosed_singleton.preimage hdet
   have hopen1 : IsOpen {B : _root_.Matrix.orthogonalGroup n R |
       (B : _root_.Matrix n n R).det = 1} := by
     rw [← isClosed_compl_iff]
@@ -323,16 +311,13 @@ theorem continuous_orthogonalDetSign {n R : Type*} [Fintype n] [DecidableEq n] [
         ext B
         rcases det_eq_one_or_neg_one_of_mem_orthogonalGroup B.property with hB | hB <;>
           simp [hB, h1]
-      rw [hc]
-      exact isClosed_empty
-    · have hc : {B : _root_.Matrix.orthogonalGroup n R |
-          (B : _root_.Matrix n n R).det = 1}ᶜ =
+      exact hc ▸ isClosed_empty
+    · have hc : {B : _root_.Matrix.orthogonalGroup n R | (B : _root_.Matrix n n R).det = 1}ᶜ =
           {B : _root_.Matrix.orthogonalGroup n R | (B : _root_.Matrix n n R).det = -1} := by
         ext B
         rcases det_eq_one_or_neg_one_of_mem_orthogonalGroup B.property with hB | hB <;>
           simp [hB, h1, Ne.symm h1]
-      rw [hc]
-      exact isClosed_singleton.preimage hdet
+      exact hc ▸ isClosed_singleton.preimage hdet
   rw [IsClopen.frontier_eq ⟨hclosed1, hopen1⟩] at hA
   exact hA.elim
 

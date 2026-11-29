@@ -65,8 +65,7 @@ attribute [local instance] starRingOfComm
 groups `O(n)` along the block inclusions `A ↦ diag(A, 1)`, equipped with the sequential colimit
 topology (which is `T4`, compactly generated, and makes multiplication and inversion jointly
 continuous). -/
-abbrev StableOrthogonalGroup : Type :=
-  SequentialColimitGroup (continuousOrthogonalBlockSucc ℝ)
+abbrev StableOrthogonalGroup : Type := SequentialColimitGroup (continuousOrthogonalBlockSucc ℝ)
 
 namespace StableOrthogonalGroup
 
@@ -82,8 +81,10 @@ instance instT4Space : T4Space StableOrthogonalGroup :=
 def det : StableOrthogonalGroup →ₜ* ℤˣ :=
   SequentialColimitGroup.lift (continuousOrthogonalBlockSucc ℝ)
     (fun n ↦ ⟨orthogonalDetSign (Fin n) ℝ, continuous_orthogonalDetSign⟩) fun n A ↦ by
+      -- Unfold the `ContinuousMonoidHom` coercion of `⟨orthogonalDetSign ..., _⟩`.
       change orthogonalDetSign (Fin (n + 1)) ℝ (continuousOrthogonalBlockSucc ℝ n A) =
         orthogonalDetSign (Fin n) ℝ A
+      rw [continuousOrthogonalBlockSucc_apply]
       simp [orthogonalDetSign_apply, Matrix.det_blockSucc]
 
 open Classical in
@@ -118,8 +119,7 @@ theorem det_surjective : Function.Surjective det := fun s ↦ by
   · exact ⟨1, map_one det⟩
   · refine ⟨SequentialColimitGroup.of (continuousOrthogonalBlockSucc ℝ) 1
       (orthogonalDiagonalReflection ℝ 0), ?_⟩
-    rw [det_of, det_orthogonalDiagonalReflection]
-    simp [show (-1 : ℝ) ≠ 1 by norm_num]
+    rw [det_of, det_orthogonalDiagonalReflection]; simp [show (-1 : ℝ) ≠ 1 by norm_num]
 
 end StableOrthogonalGroup
 
@@ -155,6 +155,9 @@ def toStableOrthogonalGroup : StableSpecialOrthogonalGroup →ₜ* StableOrthogo
       ⟨Matrix.specialOrthogonalGroup.toOrthogonalGroup,
         Matrix.specialOrthogonalGroup.continuous_toOrthogonalGroup⟩)
     (fun n A ↦ by
+      rw [ContinuousMonoidHom.coe_comp, Function.comp_apply, ContinuousMonoidHom.coe_comp,
+        Function.comp_apply]
+      -- Unfold the `ContinuousMonoidHom` coercion of `⟨toOrthogonalGroup, _⟩` to `O(n)`.
       change SequentialColimitGroup.of (continuousOrthogonalBlockSucc ℝ) (n + 1)
           (Matrix.specialOrthogonalGroup.toOrthogonalGroup
             (continuousSpecialOrthogonalBlockSucc ℝ n A)) =
@@ -171,7 +174,9 @@ theorem toStableOrthogonalGroup_of (n : ℕ) (A : Matrix.specialOrthogonalGroup 
         (SequentialColimitGroup.of (continuousSpecialOrthogonalBlockSucc ℝ) n A) =
       SequentialColimitGroup.of (continuousOrthogonalBlockSucc ℝ) n
         (Matrix.specialOrthogonalGroup.toOrthogonalGroup A) := by
-  rw [toStableOrthogonalGroup, SequentialColimitGroup.lift_of]
+  rw [toStableOrthogonalGroup, SequentialColimitGroup.lift_of, ContinuousMonoidHom.coe_comp,
+    Function.comp_apply]
+  -- Unfold the `ContinuousMonoidHom` coercion of `⟨toOrthogonalGroup, _⟩`.
   rfl
 
 /-- The canonical inclusion `SO → O` is injective. -/
@@ -189,17 +194,15 @@ theorem toStableOrthogonalGroup_injective : Function.Injective toStableOrthogona
 @[simp]
 theorem det_toStableOrthogonalGroup (x : StableSpecialOrthogonalGroup) :
     StableOrthogonalGroup.det (toStableOrthogonalGroup x) = 1 := by
-  obtain ⟨n, A, rfl⟩ :=
-    SequentialColimitGroup.exists_of (continuousSpecialOrthogonalBlockSucc ℝ) x
+  obtain ⟨n, A, rfl⟩ := SequentialColimitGroup.exists_of (continuousSpecialOrthogonalBlockSucc ℝ) x
   rw [toStableOrthogonalGroup_of, StableOrthogonalGroup.det_of,
     Matrix.specialOrthogonalGroup.coe_toOrthogonalGroup,
     (Matrix.mem_specialOrthogonalGroup_iff.1 A.property).2]
   simp
 
 /-- The image of `SO → O` is the kernel of `StableOrthogonalGroup.det`. -/
-theorem range_toStableOrthogonalGroup :
-    Set.range toStableOrthogonalGroup =
-      (StableOrthogonalGroup.det : StableOrthogonalGroup →* ℤˣ).ker := by
+theorem range_toStableOrthogonalGroup : Set.range toStableOrthogonalGroup =
+    (StableOrthogonalGroup.det : StableOrthogonalGroup →* ℤˣ).ker := by
   ext y
   refine ⟨by rintro ⟨x, rfl⟩; exact det_toStableOrthogonalGroup x, fun hy ↦ ?_⟩
   obtain ⟨n, B, rfl⟩ := SequentialColimitGroup.exists_of (continuousOrthogonalBlockSucc ℝ) y
@@ -238,12 +241,10 @@ theorem isClosedEmbedding_toStableOrthogonalGroup :
       exact ⟨_, hB', toStableOrthogonalGroup_of n B'⟩
   rw [hpre]
   exact Matrix.specialOrthogonalGroup.isClosedEmbedding_toOrthogonalGroup.isClosedMap _
-    (hZ.preimage (SequentialColimitGroup.of
-      (continuousSpecialOrthogonalBlockSucc ℝ) n).continuous)
+    (hZ.preimage (SequentialColimitGroup.of (continuousSpecialOrthogonalBlockSucc ℝ) n).continuous)
 
 /-- `SO → O` is an open embedding (its image is the clopen kernel of `det`). -/
-theorem isOpenEmbedding_toStableOrthogonalGroup :
-    IsOpenEmbedding toStableOrthogonalGroup := by
+theorem isOpenEmbedding_toStableOrthogonalGroup : IsOpenEmbedding toStableOrthogonalGroup := by
   refine (isOpenEmbedding_iff _).2 ⟨isClosedEmbedding_toStableOrthogonalGroup.isEmbedding, ?_⟩
   rw [range_toStableOrthogonalGroup]
   exact (isOpen_discrete ({1} : Set ℤˣ)).preimage StableOrthogonalGroup.det.continuous

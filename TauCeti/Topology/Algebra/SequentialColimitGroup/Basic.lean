@@ -120,8 +120,7 @@ def transition {m n : ℕ} (h : m ≤ n) : G m →ₜ* G n :=
 
 /-- The identity transition `m ≤ m` is the identity continuous homomorphism. -/
 @[simp]
-theorem transition_refl (m : ℕ) :
-    transition φ (le_refl m) = ContinuousMonoidHom.id (G m) :=
+theorem transition_refl (m : ℕ) : transition φ (le_refl m) = ContinuousMonoidHom.id (G m) :=
   Nat.leRec_self _ _
 
 /-- Extending a transition by one step composes with `φ n`. -/
@@ -135,6 +134,20 @@ theorem transition_le_succ (n : ℕ) : transition φ n.le_succ = φ n := by
   ext x
   rw [transition_succ φ (le_refl n), transition_refl φ n, ContinuousMonoidHom.coe_comp,
     Function.comp_apply, ContinuousMonoidHom.coe_id, id_eq]
+
+/-- Composing two consecutive transitions gives the transition along the composite inequality. -/
+@[simp]
+theorem transition_comp {i j k : ℕ} (hij : i ≤ j) (hjk : j ≤ k) :
+    (transition φ hjk).comp (transition φ hij) = transition φ (hij.trans hjk) := by
+  ext x
+  induction hjk with
+  | refl =>
+    rw [transition_refl, ContinuousMonoidHom.coe_comp, Function.comp_apply,
+      ContinuousMonoidHom.coe_id, id_eq]
+  | @step m h ih =>
+    rw [transition_succ φ h, transition_succ φ (hij.trans h)]
+    simp only [ContinuousMonoidHom.coe_comp, Function.comp_apply] at ih ⊢
+    exact congrArg (φ m) ih
 
 private theorem apply_transition {Y : Type*} (f : ∀ n, G n → Y)
     (hf : ∀ n a, f (n + 1) (φ n a) = f n a) {m n : ℕ} (h : m ≤ n) (a : G m) :
@@ -176,10 +189,12 @@ instance instT4SpaceTopDiagramObj (n : ℕ) [T4Space (G n)] :
 /-- On successor steps `n ⟶ n + 1`, `topDiagram φ` acts as `φ n`. -/
 theorem topDiagram_map_succ (n : ℕ) (x : G n) :
     (topDiagram φ).map (homOfLE n.le_succ) x = φ n x := by
-  change (Grp.forget CompactlyGenerated.{w, w} ⋙
-    CompactlyGenerated.compactlyGeneratedToTop.{w, w}).map
-      ((Functor.ofSequence (grpStep φ)).map (homOfLE (Nat.le_add_right n 1))) x = _
+  -- Unfold `topDiagram` and `grpDiagram` (`Functor.ofSequence (grpStep φ)`) so
+  -- `Functor.ofSequence_map_homOfLE_succ` applies.
+  dsimp only [topDiagram, grpDiagram, Functor.comp_map]
   rw [Functor.ofSequence_map_homOfLE_succ]
+  -- Reduce `grpStep` through `Grp.forget` (`Grp.Hom.hom`), `CompactlyGenerated.ofHom`,
+  -- and `compactlyGeneratedToTop`.
   rfl
 
 /-- On arbitrary arrows `m ≤ n`, `topDiagram φ` acts as `transition φ h`. -/
@@ -188,19 +203,20 @@ theorem topDiagram_map_homOfLE {m n : ℕ} (h : m ≤ n) (x : G m) :
   induction h with
   | refl =>
     rw [Subsingleton.elim (homOfLE (le_refl m)) (𝟙 m), (topDiagram φ).map_id, transition_refl]
-    rfl
+    -- Unfold `(topDiagram φ).obj m` to `TopCat.of (G m)` so `TopCat.id_app` applies.
+    change (𝟙 (TopCat.of (G m))) x = ContinuousMonoidHom.id (G m) x
+    rw [TopCat.id_app, ContinuousMonoidHom.coe_id, id_eq]
   | @step k h ih =>
     rw [← homOfLE_comp h k.le_succ, (topDiagram φ).map_comp]
+    -- Reduce `TopCat` composition `≫` across `(topDiagram φ).obj _ = TopCat.of (G _)`.
     change ((topDiagram φ).map (homOfLE k.le_succ)) (((topDiagram φ).map (homOfLE h)) x) = _
-    rw [ih, topDiagram_map_succ, transition_succ, ContinuousMonoidHom.coe_comp,
-      Function.comp_apply]
+    rw [ih, topDiagram_map_succ, transition_succ, ContinuousMonoidHom.coe_comp, Function.comp_apply]
 
 /-- The colimit cocone in `TopCat.{w}` underlying `SequentialColimitGroup φ`. -/
 @[expose]
 def topCocone : Cocone (topDiagram φ) :=
   (Grp.forget CompactlyGenerated.{w, w} ⋙
-    CompactlyGenerated.compactlyGeneratedToTop.{w, w}).mapCocone
-      (colimit.cocone (grpDiagram φ))
+    CompactlyGenerated.compactlyGeneratedToTop.{w, w}).mapCocone (colimit.cocone (grpDiagram φ))
 
 /-- `topCocone φ` is a colimit cocone in `TopCat.{w}`. -/
 def isColimitTopCocone : IsColimit (topCocone φ) :=
@@ -214,8 +230,7 @@ instance instTopologicalSpace : TopologicalSpace (SequentialColimitGroup φ) :=
 instance instGroup : Group (SequentialColimitGroup φ) :=
   CompactlyGenerated.groupOfGrpObj (colimit (grpDiagram φ)).X
 
-instance instUCompactlyGeneratedSpace :
-    UCompactlyGeneratedSpace.{w} (SequentialColimitGroup φ) :=
+instance instUCompactlyGeneratedSpace : UCompactlyGeneratedSpace.{w} (SequentialColimitGroup φ) :=
   (colimit (grpDiagram φ)).X.is_compactly_generated
 
 /-- Every successor transition map in `topDiagram φ` is a closed embedding when each `φ n` is. -/
@@ -224,8 +239,7 @@ theorem isClosedEmbedding_topDiagram_succ (hφ : ∀ n, IsClosedEmbedding (φ n)
   (show ((topDiagram φ).map (homOfLE n.le_succ) : G n → G (n + 1)) = φ n from
     funext (topDiagram_map_succ φ n)) ▸ hφ n
 
-private theorem uCompactlyGeneratedSpace_prod
-    [∀ n, CompactSpace (G n)] [∀ n, T2Space (G n)]
+private theorem uCompactlyGeneratedSpace_prod [∀ n, CompactSpace (G n)] [∀ n, T2Space (G n)]
     (hφ : ∀ n, IsClosedEmbedding (φ n)) :
     UCompactlyGeneratedSpace.{w} (SequentialColimitGroup φ × SequentialColimitGroup φ) :=
   let hι := fun n ↦ (TopCat.isClosedEmbedding_ι_of_isColimit_of_succ
@@ -236,8 +250,7 @@ private theorem uCompactlyGeneratedSpace_prod
 /-- When the stages are compact Hausdorff and the transition maps are closed embeddings,
 `SequentialColimitGroup φ` is a topological group. -/
 theorem isTopologicalGroup [∀ n, CompactSpace (G n)] [∀ n, T2Space (G n)]
-    (hφ : ∀ n, IsClosedEmbedding (φ n)) :
-    IsTopologicalGroup (SequentialColimitGroup φ) :=
+    (hφ : ∀ n, IsClosedEmbedding (φ n)) : IsTopologicalGroup (SequentialColimitGroup φ) :=
   CompactlyGenerated.isTopologicalGroup_of_grpObj (colimit (grpDiagram φ)).X
     (uCompactlyGeneratedSpace_prod φ hφ)
 
@@ -264,8 +277,7 @@ theorem coe_of (n : ℕ) : ⇑(of φ n) = ⇑((topCocone φ).ι.app n) :=
 
 /-- The underlying continuous map of `SequentialColimitGroup.of φ n` agrees with the
 `topCocone` leg. -/
-theorem toContinuousMap_of (n : ℕ) :
-    (of φ n).toContinuousMap = ((topCocone φ).ι.app n).hom :=
+theorem toContinuousMap_of (n : ℕ) : (of φ n).toContinuousMap = ((topCocone φ).ι.app n).hom :=
   ContinuousMap.ext (congrFun (coe_of φ n))
 
 /-- A subset of `SequentialColimitGroup φ` is closed if and only if its preimage under every
@@ -352,8 +364,7 @@ stage `G n`. -/
 theorem continuousMap_ext {Y : Type*} [TopologicalSpace Y]
     {f g : C(SequentialColimitGroup φ, Y)}
     (h : ∀ n, f.comp (of φ n : C(G n, SequentialColimitGroup φ)) =
-      g.comp (of φ n : C(G n, SequentialColimitGroup φ))) :
-    f = g := by
+      g.comp (of φ n : C(G n, SequentialColimitGroup φ))) : f = g := by
   ext x
   obtain ⟨n, a, rfl⟩ := exists_of φ x
   exact ContinuousMap.congr_fun (h n) a
@@ -371,10 +382,14 @@ theorem of_eq_of_iff {m n : ℕ} {a : G m} {b : G n} :
       fun ⟨k, hm, hn, hk⟩ ↦ ⟨k, homOfLE hm, homOfLE hn, ?_⟩⟩
   · rw [Subsingleton.elim f₁ (homOfLE (leOfHom f₁)),
       Subsingleton.elim f₂ (homOfLE (leOfHom f₂))] at hk
+    -- Reduce `(topDiagram φ ⋙ forget TopCat).map` through `Functor.comp_map` and
+    -- `forget TopCat` across `(topDiagram φ).obj _ = TopCat.of (G _)`.
     change (topDiagram φ).map (homOfLE (leOfHom f₁)) a =
       (topDiagram φ).map (homOfLE (leOfHom f₂)) b at hk
     rwa [topDiagram_map_homOfLE, topDiagram_map_homOfLE] at hk
-  · change (topDiagram φ).map (homOfLE hm) a = (topDiagram φ).map (homOfLE hn) b
+  · -- Reduce `(topDiagram φ ⋙ forget TopCat).map` through `Functor.comp_map` and
+    -- `forget TopCat` across `(topDiagram φ).obj _ = TopCat.of (G _)`.
+    change (topDiagram φ).map (homOfLE hm) a = (topDiagram φ).map (homOfLE hn) b
     rwa [topDiagram_map_homOfLE, topDiagram_map_homOfLE]
 
 private def liftFun {Y : Type*} (f : ∀ n, G n → Y) (x : SequentialColimitGroup φ) : Y :=
@@ -404,12 +419,14 @@ def liftContinuous {Y : Type*} [TopologicalSpace Y]
 @[simp]
 theorem liftContinuous_of {Y : Type*} [TopologicalSpace Y]
     (f : ∀ n, C(G n, Y)) (hf : ∀ n a, f (n + 1) (φ n a) = f n a) (n : ℕ) (a : G n) :
-    liftContinuous φ f hf (of φ n a) = f n a :=
-  liftFun_of φ (fun k ↦ f k) hf n a
+    liftContinuous φ f hf (of φ n a) = f n a := liftFun_of φ (fun k ↦ f k) hf n a
 
-/-- **Universal property of `SequentialColimitGroup` as a topological group**: a family of
-continuous homomorphisms out of `G n` into any group `H` with a topology compatible with `φ`
-descends to a unique continuous homomorphism `SequentialColimitGroup φ →ₜ* H`. -/
+/-- **Descent of compatible continuous homomorphisms out of `SequentialColimitGroup`**: a family
+of continuous homomorphisms out of `G n` into any group `H` equipped with a topology, compatible
+with `φ`, descends to a unique continuous homomorphism `SequentialColimitGroup φ →ₜ* H`. When the
+stages are compact Hausdorff and the transition maps are closed embeddings, `isTopologicalGroup`
+makes `SequentialColimitGroup φ` a topological group, so this is its universal property as a
+topological group. -/
 def lift {H : Type*} [Group H] [TopologicalSpace H]
     (f : ∀ n, G n →ₜ* H) (hf : ∀ n a, f (n + 1) (φ n a) = f n a) :
     SequentialColimitGroup φ →ₜ* H :=
@@ -430,8 +447,7 @@ def lift {H : Type*} [Group H] [TopologicalSpace H]
 @[simp]
 theorem lift_of {H : Type*} [Group H] [TopologicalSpace H]
     (f : ∀ n, G n →ₜ* H) (hf : ∀ n a, f (n + 1) (φ n a) = f n a) (n : ℕ) (a : G n) :
-    lift φ f hf (of φ n a) = f n a :=
-  liftContinuous_of φ (fun n ↦ (f n).toContinuousMap) hf n a
+    lift φ f hf (of φ n a) = f n a := liftContinuous_of φ (fun n ↦ (f n).toContinuousMap) hf n a
 
 end Basic
 
