@@ -380,6 +380,7 @@ theorem tvBetweenStarts_antitone : Antitone κ.tvBetweenStarts := by
 
 /-- The mixing time is at most `t` exactly when the distance to the reference measure is at most
 `ε` at time `t`, since this distance is nonincreasing in time. -/
+@[simp]
 theorem mixingTime_le_iff {ε : ℝ} : κ.mixingTime π ε ≤ t ↔ κ.tvToStationary π t ≤ ε :=
   mixingTime_le_iff_exists.trans
     ⟨fun ⟨_, hst, hs⟩ ↦ (tvToStationary_antitone hst).trans hs, fun h ↦ ⟨t, le_rfl, h⟩⟩
@@ -418,9 +419,9 @@ theorem mixingTime_le_ceil_logb_mul [IsProbabilityMeasure π] (hπ : κ.Invarian
     rw [← ht, ← Nat.cast_mul]
     refine mixingTime_le_of_tvToStationary_le ((tvToStationary_mul_le hπ k).trans ?_)
     have h4 : κ.tvToStationary π t ≤ 1 / 4 := mixingTime_le_iff.mp ht.ge
-    calc (2 * κ.tvToStationary π t) ^ k ≤ (2 * (1 / 4)) ^ k :=
+    calc (2 * κ.tvToStationary π t) ^ k ≤ 2⁻¹ ^ k :=
           pow_le_pow_left₀ (mul_nonneg zero_le_two tvToStationary_nonneg) (by linarith) k
-      _ = (2 ^ k)⁻¹ := by rw [show (2 : ℝ) * (1 / 4) = 2⁻¹ by norm_num, inv_pow]
+      _ = (2 ^ k)⁻¹ := inv_pow 2 k
       _ ≤ ε := inv_le_of_inv_le₀ hε hk
 
 end ProbabilityTheory.Kernel
