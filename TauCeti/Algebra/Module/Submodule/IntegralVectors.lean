@@ -27,11 +27,22 @@ variable (A : Type*) {K V : Type*} [CommSemiring A] [Semiring K] [Algebra A K]
 def integralVectors (a : I → V →ₗ[A] K) : Submodule A V :=
   ⨅ i, (LinearMap.range (Algebra.linearMap A K)).comap (a i)
 
+/-- The integral vectors form the intersection of the pullbacks of the scalar image
+along the tests. -/
+theorem integralVectors_def (a : I → V →ₗ[A] K) :
+    integralVectors A a = ⨅ i, (LinearMap.range (Algebra.linearMap A K)).comap (a i) := (rfl)
+
+/-- A submodule lies in the integral vectors exactly when every test maps it into the
+scalar image. -/
+theorem le_integralVectors_iff (a : I → V →ₗ[A] K) {S : Submodule A V} :
+    S ≤ integralVectors A a ↔ ∀ i, S ≤ (LinearMap.range (Algebra.linearMap A K)).comap (a i) := by
+  rw [integralVectors_def, le_iInf_iff]
+
 /-- A vector belongs to `integralVectors A a` exactly when each test value lies in the image
 of the algebra map. -/
 @[simp] theorem mem_integralVectors_iff (a : I → V →ₗ[A] K) {v : V} :
     v ∈ integralVectors A a ↔ ∀ i, a i v ∈ Set.range (algebraMap A K) := by
-  simp only [integralVectors, mem_iInf, mem_comap, LinearMap.mem_range,
+  simp only [integralVectors_def, mem_iInf, mem_comap, LinearMap.mem_range,
     Algebra.linearMap_apply, ← Set.mem_range]
 
 /-- Pulling back the integral submodule amounts to composing each coordinate with the map. -/
