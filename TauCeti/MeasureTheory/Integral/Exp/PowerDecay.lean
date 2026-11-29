@@ -227,10 +227,19 @@ theorem hasSum_integral_cpow_mul_cexp_mul_sub_mul_cpow_Ioi {p : ℝ} (hp : 1 < p
     ((‖z‖ * t) ^ n / (n ! : ℝ)) * (t ^ s.re * rexp (-b.re * t ^ p))
   have hbound_sum : ∀ t : ℝ, 0 < t →
       HasSum (fun n => bound n t) (t ^ s.re * rexp (‖z‖ * t - b.re * t ^ p)) := fun t _ => by
-    have hexp := (Real.exp_eq_exp_ℝ ▸ NormedSpace.expSeries_div_hasSum_exp (‖z‖ * t)).mul_right
+    have hexp := (NormedSpace.expSeries_div_hasSum_exp (‖z‖ * t)).mul_right
       (t ^ s.re * rexp (-b.re * t ^ p))
-    simpa only [bound, ← mul_assoc, mul_left_comm (rexp (‖z‖ * t)), ← Real.exp_add,
-      add_comm (-(b.re * t ^ p)), sub_eq_add_neg, neg_mul] using hexp
+    rw [← Real.exp_eq_exp_ℝ] at hexp
+    have hsum : rexp (‖z‖ * t) * (t ^ s.re * rexp (-b.re * t ^ p)) =
+        t ^ s.re * rexp (‖z‖ * t - b.re * t ^ p) := by
+      calc rexp (‖z‖ * t) * (t ^ s.re * rexp (-b.re * t ^ p))
+          = t ^ s.re * (rexp (‖z‖ * t) * rexp (-b.re * t ^ p)) := by ring
+        _ = t ^ s.re * rexp (‖z‖ * t - b.re * t ^ p) := by
+          rw [← Real.exp_add]
+          congr 2
+          ring
+    rw [hsum] at hexp
+    exact hexp
   have hdom : HasSum (fun n => ∫ t in Ioi (0 : ℝ), F n t)
       (∫ t in Ioi (0 : ℝ), (t : ℂ) ^ s * cexp (z * t - b * (t : ℂ) ^ (p : ℂ))) := by
     refine hasSum_integral_of_dominated_convergence bound
@@ -247,11 +256,19 @@ theorem hasSum_integral_cpow_mul_cexp_mul_sub_mul_cpow_Ioi {p : ℝ} (hp : 1 < p
     · refine (integrableOn_rpow_mul_exp_mul_sub_mul_rpow hp hs hb ‖z‖).congr_fun
         (fun t (ht : 0 < t) => (hbound_sum t ht).tsum_eq.symm) measurableSet_Ioi
     · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t _
-      have hexp := (Complex.exp_eq_exp_ℂ ▸
-        NormedSpace.expSeries_div_hasSum_exp (z * (t : ℂ))).mul_right
+      have hexp := (NormedSpace.expSeries_div_hasSum_exp (z * (t : ℂ))).mul_right
         ((t : ℂ) ^ s * cexp (-b * (t : ℂ) ^ (p : ℂ)))
-      simpa only [F, ← mul_assoc, mul_left_comm (cexp (z * (t : ℂ))), ← Complex.exp_add,
-        add_comm (-(b * (t : ℂ) ^ (p : ℂ))), sub_eq_add_neg, neg_mul] using hexp
+      rw [← Complex.exp_eq_exp_ℂ] at hexp
+      have hsum : cexp (z * (t : ℂ)) * ((t : ℂ) ^ s * cexp (-b * (t : ℂ) ^ (p : ℂ))) =
+          (t : ℂ) ^ s * cexp (z * (t : ℂ) - b * (t : ℂ) ^ (p : ℂ)) := by
+        calc cexp (z * (t : ℂ)) * ((t : ℂ) ^ s * cexp (-b * (t : ℂ) ^ (p : ℂ)))
+            = (t : ℂ) ^ s * (cexp (z * (t : ℂ)) * cexp (-b * (t : ℂ) ^ (p : ℂ))) := by ring
+          _ = (t : ℂ) ^ s * cexp (z * (t : ℂ) - b * (t : ℂ) ^ (p : ℂ)) := by
+            rw [← Complex.exp_add]
+            congr 2
+            ring
+      rw [hsum] at hexp
+      exact hexp
   refine hdom.congr_fun fun n => ?_
   have hsn : -1 < (s + n).re := by
     rw [Complex.add_re, Complex.natCast_re]
