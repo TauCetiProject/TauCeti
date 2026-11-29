@@ -308,4 +308,14 @@ theorem norm_inv_sin_le {z : ℂ} (hz : Real.sin z.re ≠ 0) :
   rw [Real.exp_neg]
   field_simp [hsin_pos.ne']
 
+/-- The norm of the complex sine is bounded by the exponential of the absolute imaginary part. -/
+theorem norm_sin_le_exp_abs_im (z : ℂ) : ‖sin z‖ ≤ Real.exp |z.im| := by
+  have h₁ : ‖exp (-z * I)‖ ≤ Real.exp |z.im| := by
+    simpa only [norm_exp, mul_I_re, neg_im, neg_neg] using
+      Real.exp_le_exp.mpr (le_abs_self z.im)
+  have h₂ : ‖exp (z * I)‖ ≤ Real.exp |z.im| := by
+    simpa only [norm_exp, mul_I_re] using Real.exp_le_exp.mpr (neg_le_abs z.im)
+  rw [Complex.sin, norm_div, norm_mul, norm_I, mul_one, show ‖(2 : ℂ)‖ = 2 by norm_num]
+  exact (div_le_iff₀ two_pos).mpr ((norm_sub_le _ _).trans (by linarith))
+
 end Complex

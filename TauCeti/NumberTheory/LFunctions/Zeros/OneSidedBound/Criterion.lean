@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Riesz.Mellin
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Laplace
-public import TauCeti.NumberTheory.LSeries.Quadratic.LegendreTwistSelection
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.FiniteFamily.CompensatedRiesz
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Poles
 
@@ -20,20 +19,14 @@ For zero exclusion we use the meromorphic normal form of the signed transform:
 a one-sided upper bound and twist nonvanishing on the real segment give analyticity.
 At a point where the twists do not vanish, analyticity rules out an untwisted zero.
 
-The auxiliary prime is chosen at the height of the proposed zero. If the primes of a reduced
-class whose Legendre twists have a zero in the box up to that height have a power-saving count,
-then some odd prime of the class has zero-free twists there, and the fixed-prime step applies to
-it (`LFunction_ne_zero_of_primeRemainder_le_of_density`).
-
-This is `New.LFunction_ne_zero_of_primeRemainder_le` in
+This is the fixed-prime step of `New.LFunction_ne_zero_of_primeRemainder_le` in
 `grh/src/New/Reduction/Zeros/Criterion.lean` of [grh-lean](https://github.com/lsernau/grh-lean),
-revision `72fead1`, with the prime chosen as in
-`grh-compact/src/New/Endgame/OneSidedCriterion.lean`.
+revision `72fead1`.
 -/
 
 public section
 
-open ArithmeticFunction.vonMangoldt Asymptotics Complex DirichletCharacter Filter
+open ArithmeticFunction.vonMangoldt Complex DirichletCharacter Filter
 
 namespace TauCeti.OneSidedBound
 
@@ -107,27 +100,5 @@ theorem LFunction_ne_zero_of_primeRemainder_le {q d : ℕ} [NeZero q] [Fact d.Pr
     rw [entireLFunction_one, LFunctionTrivChar₁_apply_of_ne_one q hρ₁] at hE
     exact right_ne_zero_of_mul hE
   · rwa [entireLFunction_of_ne_one hχ] at hE
-
-/-- One-sided bounds for the signed remainders of all odd primes in a reduced class `a` give zero
-exclusion at `ρ`, provided the primes of the class whose Legendre twists vanish in the box
-`β ≤ Re s`, `|Im s| ≤ H` have a power-saving count for some height `H ≥ |Im ρ|`. The threshold
-of each one-sided bound may depend on the prime. -/
-theorem LFunction_ne_zero_of_primeRemainder_le_of_density {q : ℕ} [NeZero q] {a : ZMod q}
-    (ha : IsUnit a) (χ : DirichletCharacter ℂ q) {β H B : ℝ} {ρ : ℂ}
-    (hβ : 0 ≤ β) (hρ : β < ρ.re) (hH : |ρ.im| ≤ H) (hreg : ρ ≠ 1 ∨ χ ≠ 1) (hB : B < 1)
-    (hcount : (fun x : ℝ ↦ ({d ∈ quadraticTwistBadPrimes a β H | (d : ℝ) ≤ x}.ncard : ℝ))
-      =O[atTop] (· ^ B))
-    (hR : ∀ (d : ℕ) [Fact d.Prime], (d : ZMod q) = a → d ≠ 2 →
-      ∀ᶠ y : ℝ in atTop, primeRemainder d q y ≤ y ^ (β - 1)) :
-    χ.LFunction ρ ≠ 0 := by
-  obtain ⟨d, hd₂, hd, hda, -, hfree⟩ :=
-    exists_prime_entireLFunction_legendreTwist_ne_zero_of_density ha hB hcount 2
-  let _ : Fact d.Prime := ⟨hd⟩
-  replace hd₂ : d ≠ 2 := hd₂.ne'
-  have hc : q.Coprime d := ((ZMod.isUnit_iff_coprime d q).mp (hda ▸ ha)).symm
-  refine LFunction_ne_zero_of_primeRemainder_le hd₂ hc χ hβ hρ hreg (hR d hda hd₂)
-    fun ψ z hz _ him ↦ ?_
-  rw [← entireLFunction_legendreTwist ψ d hd₂ hc]
-  exact hfree ψ z hz.le (him.trans hH)
 
 end TauCeti.OneSidedBound
