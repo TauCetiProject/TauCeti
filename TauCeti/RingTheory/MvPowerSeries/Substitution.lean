@@ -52,10 +52,6 @@ uniformities are shadowed, so the evaluation the statement is about is never re-
 * `MvPowerSeries.pairSubstitution` : the substitution family `Unit ⊕ Unit → MvPowerSeries σ O`
   sending the left variable to `q₁` and the right one to `q₂`; substituting a pair of series into
   a two-variable one is `subst (pairSubstitution q₁ q₂) f`.
-* `MvPowerSeries.pairSubstitution_self` : substituting the same series into both variables of a
-  `Unit ⊕ Unit`-indexed series gives the constant family `fun _ ↦ q`.
-* `MvPowerSeries.comp_pairSubstitution` : postcomposing a `pairSubstitution` family acts
-  componentwise on the two entries.
 * `MvPowerSeries.hasSubst_pair` and `MvPowerSeries.hasSubst_pair_of_hasSubst` : a pair of series
   with vanishing (or nilpotent) constant coefficient is a legitimate substitution family for the
   two variables indexed by `Unit ⊕ Unit`.
@@ -263,21 +259,6 @@ theorem hasSubst_pair_of_hasSubst (hq₁ : PowerSeries.HasSubst q₁)
     HasSubst (pairSubstitution q₁ q₂) :=
   hasSubst_of_constantCoeff_nilpotent fun i ↦ by
     rcases i with ⟨⟨⟩⟩ | ⟨⟨⟩⟩ <;> simpa [pairSubstitution]
-
-omit [CommRing O] in
-/-- Substituting the same series into both variables of a `Unit ⊕ Unit`-indexed series is the
-constant substitution family `fun _ ↦ q`. -/
-theorem pairSubstitution_self (q : MvPowerSeries σ O) :
-    pairSubstitution q q = fun _ ↦ q :=
-  funext fun s ↦ by rcases s with ⟨⟨⟩⟩ | ⟨⟨⟩⟩ <;> rfl
-
-omit [CommRing O] in
-/-- Postcomposing a `pairSubstitution` family with a function `f` acts componentwise on the two
-entries of the pair. -/
-theorem comp_pairSubstitution {α : Type*} (f : MvPowerSeries σ O → α)
-    (q₁ q₂ : MvPowerSeries σ O) :
-    (fun s ↦ f (pairSubstitution q₁ q₂ s)) = Sum.elim (fun _ ↦ f q₁) (fun _ ↦ f q₂) :=
-  funext fun s ↦ by rcases s with ⟨⟨⟩⟩ | ⟨⟨⟩⟩ <;> rfl
 
 end HasSubstPair
 

@@ -250,8 +250,9 @@ theorem subst_invPair_formalThirdRoot :
   have hι : MvPowerSeries.map W.specialize (formalInverse Universal.curve) = formalInverse W :=
     (map_formalInverse Universal.curve W.specialize).symm.trans
       (congrArg formalInverse W.map_specialize)
-  rw [MvPowerSeries.map_subst (hasSubst_invPair Universal.curve)] at h
-  simpa only [MvPowerSeries.comp_pairSubstitution, PowerSeries.X_apply, MvPowerSeries.map_X,
+  rw [MvPowerSeries.map_subst (hasSubst_invPair Universal.curve), MvPowerSeries.pairSubstitution,
+    ← Function.comp_def, Sum.comp_elim, Function.comp_def, Function.comp_def] at h
+  simpa only [MvPowerSeries.pairSubstitution, PowerSeries.X_apply, MvPowerSeries.map_X,
     ← map_formalThirdRoot, W.map_specialize, hι, map_zero] using h
 
 /-- **The inverse law of the chord group law**: `F(z, ι(z)) = 0`.

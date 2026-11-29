@@ -294,9 +294,8 @@ theorem algebraMap_subst_formalInverseDenom_eq {σ T : Type*} [CommRing T]
         (W.map ((algebraMap (MvPowerSeries σ R) T).comp
             (algebraMap R (MvPowerSeries σ R)))).a₃ *
           algebraMap (MvPowerSeries σ R) T (PowerSeries.subst q (formalW W)) := by
-  rw [W.subst_formalInverseDenom_eq hq, map_sub, map_sub, map_one, map_mul, map_mul,
-    WeierstrassCurve.map_a₁, WeierstrassCurve.map_a₃, RingHom.comp_apply, RingHom.comp_apply,
-    MvPowerSeries.c_eq_algebraMap]
+  rw [W.subst_formalInverseDenom_eq hq]
+  simp [MvPowerSeries.c_eq_algebraMap]
 
 /-- The `w`-expansion at the inverted parameter: `w(ι(q)) = -(w(q) * u(q)⁻¹)`.
 

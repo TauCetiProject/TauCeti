@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.EllipticCurve.Projective.Basic
 public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.RingTheory.PowerSeries.SelfConvolution
-import Mathlib.RingTheory.MvPowerSeries.Inverse
+import Mathlib.RingTheory.PowerSeries.Inverse
 
 /-!
 # The `w`-expansion of a Weierstrass curve
@@ -72,8 +72,9 @@ equation at the substituted parameter rather than at `z`.
   `WeierstrassCurve.algebraMap_subst_formalW_eq_zero_iff`,
   `WeierstrassCurve.subst_formalW_ne_zero`, and `WeierstrassCurve.algebraMap_subst_formalW_ne_zero`:
   over any commutative ring, `w(q) = 0 ↔ q ^ 3 = 0` for every substitutable `q`, and the same
-  after any faithful algebra map; over a ring without zero divisors, `w(q) ≠ 0` when `q ≠ 0` and
-  `constantCoeff q = 0`.
+  after any faithful algebra map; when `q ≠ 0`, `subst_formalW_ne_zero` deduces `w(q) ≠ 0` from
+  `HasSubst q` and `NoZeroDivisors S`, and `algebraMap_subst_formalW_ne_zero` deduces nonvanishing
+  in `KK` from `IsReduced KK`, `FaithfulSMul`, and `constantCoeff q = 0`.
 * `WeierstrassCurve.formalWCoeff_recurrence`: the coefficientwise recurrence — each coefficient
   of `w(z)` above the leading one, from the strictly earlier ones. This is the form to compute
   with; the strong recursion behind `formalWCoeff` is an implementation detail.
@@ -668,10 +669,8 @@ if the cube of the parameter vanishes: `w(q) = q ^ 3 * u(q)` where `u(q)` is a u
 theorem subst_formalW_eq_zero_iff {σ S : Type*} [CommRing S] [Algebra R S]
     {q : MvPowerSeries σ S} (hq : PowerSeries.HasSubst q) :
     PowerSeries.subst q (formalW W) = 0 ↔ q ^ 3 = 0 := by
-  have hu : IsUnit (formalU W) := by
-    rw [MvPowerSeries.isUnit_iff_constantCoeff, ← PowerSeries.constantCoeff_eq,
-      constantCoeff_formalU]
-    exact isUnit_one
+  have hu : IsUnit (formalU W) :=
+    PowerSeries.isUnit_iff_constantCoeff.mpr (by rw [constantCoeff_formalU]; exact isUnit_one)
   have hsu : IsUnit (PowerSeries.subst q (formalU W)) := by
     simpa only [PowerSeries.coe_substAlgHom] using
       hu.map (PowerSeries.substAlgHom (R := R) (S := S) hq)
@@ -704,7 +703,7 @@ theorem algebraMap_subst_formalW_ne_zero {σ KK : Type*} [CommRing KK] [IsReduce
     {q : MvPowerSeries σ R} (hq : MvPowerSeries.constantCoeff q = 0) (hq0 : q ≠ 0) :
     algebraMap (MvPowerSeries σ R) KK (PowerSeries.subst q (formalW W)) ≠ 0 := by
   have hinj := FaithfulSMul.algebraMap_injective (MvPowerSeries σ R) KK
-  let := isReduced_of_injective (algebraMap (MvPowerSeries σ R) KK) hinj
+  have := isReduced_of_injective (algebraMap (MvPowerSeries σ R) KK) hinj
   rw [ne_eq, W.algebraMap_subst_formalW_eq_zero_iff (PowerSeries.HasSubst.of_constantCoeff_zero hq)]
   exact pow_ne_zero 3 hq0
 

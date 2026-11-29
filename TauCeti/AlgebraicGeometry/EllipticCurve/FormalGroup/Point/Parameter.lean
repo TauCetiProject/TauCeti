@@ -64,11 +64,11 @@ variable {O : Type*} [CommRing O]
 
 /-- The curve `W` base changed to a commutative ring `KK` over the series ring
 `MvPowerSeries σ O`. The parameters of the chord construction are series, so the group law they
-satisfy is the group law of this curve; the group-law arguments specialize `KK` to a fraction
-field of the series ring, which is where the chord construction needs division, but the base change
-itself asks only for a commutative algebra. There is no `Algebra O KK` to run
-`WeierstrassCurve.baseChange` along, so this is the composite `map`, and it is Mathlib's `map_*`
-lemmas that unfolding it exposes. -/
+satisfy is the group law of this curve; the group-law arguments take `KK` to be a field on which the
+series ring acts faithfully (e.g. a fraction field), which is where the chord construction needs
+division, while the base change itself asks only for a commutative algebra. There is no
+`Algebra O KK` to run `WeierstrassCurve.baseChange` along, so this is the composite `map`, and it
+is Mathlib's `map_*` lemmas that unfolding it exposes. -/
 noncomputable def fracCurve (W : WeierstrassCurve O) (σ : Type*) (KK : Type*)
     [CommRing KK] [Algebra (MvPowerSeries σ O) KK] : WeierstrassCurve KK :=
   W.map <| (algebraMap (MvPowerSeries σ O) KK).comp (algebraMap O (MvPowerSeries σ O))
@@ -154,9 +154,9 @@ theorem thetaPoint_nonsingular (hΔ : (fracCurve W σ KK).Δ ≠ 0)
       (-1 / algebraMap (MvPowerSeries σ O) KK (PowerSeries.subst q (formalW W))) :=
   nonsingular_of_wEquation (fracCurve W σ KK)
     (by
-      simpa [fracCurve_def] using
-        W.algebraMap_subst_formalW_wEquation (T := KK)
-          (PowerSeries.HasSubst.of_constantCoeff_zero hq))
+      rw [fracCurve_def]
+      exact W.algebraMap_subst_formalW_wEquation (T := KK)
+        (PowerSeries.HasSubst.of_constantCoeff_zero hq))
     (W.algebraMap_subst_formalW_ne_zero hq hq0)
     hΔ
 
@@ -168,7 +168,7 @@ noncomputable def thetaPoint (hΔ : (fracCurve W σ KK).Δ ≠ 0)
   Affine.Point.some _ _ (W.thetaPoint_nonsingular hΔ hq hq0)
 
 /-- The coordinates of the parametrized point: `θ(q)` is the affine point
-`(q / w(q), -1 / w(q))`, read in `KK`. The nonsingularity proof is taken rather than built. -/
+`(q / w(q), -1 / w(q))`, read in `KK`, for any nonsingularity witness `h`. -/
 theorem thetaPoint_eq_some (hΔ : (fracCurve W σ KK).Δ ≠ 0) {q : MvPowerSeries σ O}
     (hq : constantCoeff q = 0) (hq0 : q ≠ 0)
     (h : (fracCurve W σ KK).toAffine.Nonsingular
@@ -253,7 +253,8 @@ theorem thetaPoint_subst_formalInverse (hΔ : (fracCurve W σ KK).Δ ≠ 0)
   have hueq : ρ (PowerSeries.subst q (formalInverseDenom W)) =
       1 - (fracCurve W σ KK).a₁ * ρ q -
         (fracCurve W σ KK).a₃ * ρ (PowerSeries.subst q (formalW W)) := by
-    simpa [← fracCurve_def] using W.algebraMap_subst_formalInverseDenom_eq (T := KK) hs
+    rw [fracCurve_def]
+    exact W.algebraMap_subst_formalInverseDenom_eq (T := KK) hs
   have hw0 : ρ (PowerSeries.subst q (formalW W)) ≠ 0 :=
     W.algebraMap_subst_formalW_ne_zero hq hq0
   have ⟨hi, hi0⟩ := W.constantCoeff_subst_formalInverse_and_ne_zero hq hq0

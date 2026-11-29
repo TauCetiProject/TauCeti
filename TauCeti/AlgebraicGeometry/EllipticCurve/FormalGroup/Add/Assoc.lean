@@ -56,11 +56,12 @@ The source's `wSeries` and `vSeries` are `formalW` and `formalU` here, continuin
 this repository applies to that development.
 
 The `Universal` section of the same file (declaration `assoc_addSeries_universal`) is
-`assoc_formalAdd_universal`. Four of that section's nine declarations are not
-ported, because this repository already has them: `universal`, `exists_map_universal` and
-`universal_Δ_ne_zero` are `Universal.curve`, `map_specialize` and `Universal.curve_Δ_ne_zero`,
-and the source's `X_ne_X` and `X_ne_zero'` are Mathlib's `MvPowerSeries.X_inj` and
-`nonZeroDivisors.ne_zero MvPowerSeries.X_mem_nonZeroDivisors`.
+`assoc_formalAdd_universal`. Four of that section's declarations are not ported, because this
+repository or Mathlib already has them: `universal` and `exists_map_universal` are
+`Universal.curve` and `map_specialize`, and the source's `X_ne_X` and `X_ne_zero'` are Mathlib's
+`MvPowerSeries.X_inj` and `nonZeroDivisors.ne_zero MvPowerSeries.X_mem_nonZeroDivisors` (while
+`universal_Δ_ne_zero` is generalized by `fracCurve_Δ_ne_zero` in
+`FormalGroup/Point/Parameter.lean`, applied here to `Universal.curve_Δ_ne_zero`).
 
 The source's `interceptSeries_ne_zero` and `X_pair_intercept_ne_zero` have no counterpart. The
 source needs them only because it supplies the nonvanishing intercept two different ways, an
@@ -104,7 +105,8 @@ private theorem map_subst_pair_X_formalAdd {σ' S : Type*} [CommRing S] (φ : O 
         (formalAdd W)) =
       subst (pairSubstitution (X s₁ : MvPowerSeries σ' S) (X s₂)) (formalAdd (W.map φ)) := by
   rw [MvPowerSeries.map_subst (hasSubst_pair (constantCoeff_X _) (constantCoeff_X _)),
-    map_formalAdd, comp_pairSubstitution, MvPowerSeries.map_X, MvPowerSeries.map_X]
+    map_formalAdd, pairSubstitution, ← Function.comp_def, Sum.comp_elim]
+  simp only [Function.comp_def, MvPowerSeries.map_X]
 
 /-- The addition series at a pair, read through a further substitution `g` that sends the first
 parameter to `X` and the second to `0`: the right unit law makes the result `X`. -/
@@ -114,8 +116,9 @@ private theorem subst_subst_pair_formalAdd_eq_X {σ' : Type*}
     (hga : subst g a = PowerSeries.X) (hgb : subst g b = 0) :
     subst g (subst (pairSubstitution a b)
       (formalAdd W)) = PowerSeries.X := by
-  rw [subst_comp_subst_apply (hasSubst_pair ha hb) hg, comp_pairSubstitution,
-    hga, hgb, PowerSeries.X_apply]
+  rw [subst_comp_subst_apply (hasSubst_pair ha hb) hg, pairSubstitution, ← Function.comp_def,
+    Sum.comp_elim]
+  simp only [Function.comp_def, hga, hgb, PowerSeries.X_apply]
   exact subst_unitR_formalAdd W
 
 /-- The addition series at a pair of parameters is nonzero, as soon as some substitution

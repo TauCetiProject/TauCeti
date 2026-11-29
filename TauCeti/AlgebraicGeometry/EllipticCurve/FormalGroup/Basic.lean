@@ -130,7 +130,7 @@ theorem nsmulSeries_two_formalGroup (W : WeierstrassCurve R) :
     formalGroup_toPowerSeries,
     subst_rename_unitSumUnitEquivFinTwo (formalAdd W)
       PowerSeries.HasSubst.X' PowerSeries.HasSubst.X',
-    pairSubstitution_self, formalAdd_def, ← PowerSeries.subst_def,
+    pairSubstitution, Sum.elim_lam_const_lam_const, formalAdd_def, ← PowerSeries.subst_def,
     subst_powerSeriesSubst hX
       (PowerSeries.HasSubst.of_constantCoeff_zero W.constantCoeff_formalThirdRoot)]
 

@@ -415,8 +415,10 @@ theorem formalAddEval_formalInverseEval {t : O} (ht : PowerSeries.HasEval t) :
   have hfam : (fun s : Unit ⊕ Unit ↦ MvPowerSeries.eval₂ (RingHom.id O) (fun _ : Unit ↦ t)
         (MvPowerSeries.pairSubstitution (PowerSeries.X : PowerSeries O) (formalInverse W) s)) =
       Sum.elim (fun _ ↦ t) fun _ ↦ W.formalInverseEval t := by
-    rw [MvPowerSeries.comp_pairSubstitution, W.formalInverseEval_def, PowerSeries.eval₂]
-    exact congrArg (Sum.elim · _) (funext fun _ ↦ PowerSeries.eval₂_X _ _)
+    rw [MvPowerSeries.pairSubstitution, ← Function.comp_def, Sum.comp_elim,
+      W.formalInverseEval_def, PowerSeries.eval₂]
+    refine congrArg (Sum.elim · _) (funext fun _ ↦ ?_)
+    rw [Function.comp_apply, PowerSeries.X_apply, MvPowerSeries.eval₂_X]
   have hpair : MvPowerSeries.HasEval
       (fun s : Unit ⊕ Unit ↦ MvPowerSeries.aeval (PowerSeries.hasEval ht)
         (MvPowerSeries.pairSubstitution (PowerSeries.X : PowerSeries O) (formalInverse W) s)) := by
