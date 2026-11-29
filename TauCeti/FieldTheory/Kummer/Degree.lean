@@ -64,8 +64,9 @@ base field here need not be, so the pairing below takes its values in the top fi
   base; so if `a` has an `n`-th root in a `K`-algebra `R` mapping to `M`, every `n`-th root of
   `a` in `M` comes from `R` (`TauCeti.mem_range_algebraMap_of_pow_eq`).
 * `TauCeti.exists_eq_mul_pow_of_apply_div_self_eq`: in a Galois extension, if two `n`-th roots
-  `y, y'` of elements `a, a'` of `K` have the same Kummer pairing, then `a = a' c ^ n` for some
-  `c ∈ K`; for nonzero radicands, `a` and `a'` have the same class in `Kˣ ⧸ (Kˣ)ⁿ`.
+  `y, y'` of elements `a, a'` of `K` satisfy `σ y / y = σ y' / y'` for every `K`-automorphism
+  `σ`, then `a = a' c ^ n` for some `c ∈ K`; for nonzero radicands, `a` and `a'` have the same
+  class in `Kˣ ⧸ (Kˣ)ⁿ`.
 * `TauCeti.adjoin_pow_eq_algebraMap_kummerField_eq_top`: `K(Δ^{1/n})` is generated over `K` by
   the `n`-th roots of elements of `Δ` that it contains.
 * `AlgEquiv.apply_div_self_eq_of_pow_eq`, `AlgEquiv.apply_div_self_eq_mul_of_pow_eq`,
@@ -165,7 +166,8 @@ theorem linearIndependent_of_injective_apply_div_self {κ : Type*} {y : κ → F
     (hinj : Function.Injective fun t (σ : F ≃ₐ[K] F) ↦ σ (y t) / y t) :
     LinearIndependent K y := by
   have hlin := (linearIndependent_monoidHom (F ≃ₐ[K] F) F).comp
-    (fun t ↦ kummerPairing (hy t) (hy0 t)) fun t t' h ↦ hinj (congrArg DFunLike.coe h)
+    (fun t ↦ kummerPairing (hy t) (hy0 t)) fun t t' h ↦ hinj <| funext fun σ ↦ by
+      simpa using DFunLike.congr_fun h σ
   rw [linearIndependent_iff'] at hlin ⊢
   intro s g hg t ht
   have := hlin s (fun t ↦ algebraMap K F (g t) * y t) (funext fun σ ↦ ?_) t ht
@@ -211,7 +213,7 @@ theorem mem_range_algebraMap_of_pow_eq {K R M : Type*} [Field K] [CommRing R] [F
     (by rw [hx, ← map_pow, hc, ← IsScalarTower.algebraMap_apply])
   exact ⟨algebraMap K R z * c, by rw [map_mul, ← IsScalarTower.algebraMap_apply, hz]⟩
 
-/-- **Equal Kummer characters relate the radicands by an `n`-th power.** In a Galois extension
+/-- **Equal automorphism ratios relate the radicands by an `n`-th power.** In a Galois extension
 `F/K`, if `y ^ n = a` and `y' ^ n = a'` with `a, a' ∈ K` and every automorphism moves `y` and `y'`
 by the same factor `σ y / y = σ y' / y'`, then `a = a' c ^ n` for some `c ∈ K`. -/
 theorem exists_eq_mul_pow_of_apply_div_self_eq {K F : Type*} [Field K] [Field F] [Algebra K F]
@@ -372,9 +374,7 @@ theorem exponent_algEquiv_kummerField_dvd :
     Subtype.ext (by simpa using hx)
   have hy0 : y ≠ 0 := ne_zero_of_pow_eq_algebraMap hy
   have hpow (k : ℕ) : (σ ^ k) y / y = (σ y / y) ^ k := by
-    induction k with
-    | zero => simp [hy0]
-    | succ k ih => rw [pow_succ, AlgEquiv.mul_apply_div_self_of_pow_eq _ _ hy, ih, pow_succ]
+    simpa using map_pow (kummerPairing hy hy0) σ k
   have hone : (σ y / y) ^ n = 1 := by
     rw [div_pow, ← map_pow, hy, AlgEquiv.commutes, div_self (by simp)]
   rw [AlgEquiv.coe_toAlgHom, AlgEquiv.coe_toAlgHom, AlgEquiv.one_apply, ← div_eq_one_iff_eq hy0,
@@ -428,15 +428,24 @@ private theorem relIndex_le_natCard_algEquiv_kummerField
   have hmul (σ : kummerField E n Δ ≃ₐ[K] _) (a b : Δ) :
       σ (r (a * b)) / r (a * b) = σ (r a) / r a * (σ (r b) / r b) :=
     σ.apply_div_self_eq_mul_of_pow_eq (n := n) (by simp [mul_pow, hr])
+  let κ : Δ →* ((kummerField E n Δ ≃ₐ[K] _) →* kummerField E n Δ) :=
+    { toFun a := kummerPairing (hr a) (hr0 a)
+      map_one' := MonoidHom.ext fun σ ↦ by
+        rw [kummerPairing_apply, MonoidHom.one_apply]
+        exact σ.apply_div_self_eq_one_of_pow_eq (n := n) (c := 1) (by simp [hr])
+      map_mul' a b := MonoidHom.ext fun σ ↦ by
+        rw [MonoidHom.mul_apply, kummerPairing_apply, kummerPairing_apply, kummerPairing_apply]
+        exact hmul σ a b }
+  have hκ (a : Δ) (σ : kummerField E n Δ ≃ₐ[K] _) : κ a σ = σ (r a) / r a := by
+    simp only [κ, MonoidHom.coe_mk, OneHom.coe_mk, kummerPairing_apply]
   let ψ : Δ ⧸ P.subgroupOf Δ →* ((kummerField E n Δ ≃ₐ[K] _) →* kummerField E n Δ) :=
-    QuotientGroup.lift _
-      { toFun a := kummerPairing (hr a) (hr0 a)
-        map_one' := MonoidHom.ext fun σ ↦
-          σ.apply_div_self_eq_one_of_pow_eq (n := n) (c := 1) (by simp [hr])
-        map_mul' a b := MonoidHom.ext fun σ ↦ hmul σ a b }
-      fun a ha ↦ MonoidHom.ext fun σ ↦ by
-        obtain ⟨c, hc⟩ := Subgroup.mem_subgroupOf.1 ha
-        exact σ.apply_div_self_eq_one_of_pow_eq (n := n) (c := c) (by simp [hr, ← hc])
+    QuotientGroup.lift _ κ fun a ha ↦ MonoidHom.mem_ker.2 <| MonoidHom.ext fun σ ↦ by
+      obtain ⟨c, hc⟩ := Subgroup.mem_subgroupOf.1 ha
+      rw [hκ, MonoidHom.one_apply]
+      exact σ.apply_div_self_eq_one_of_pow_eq (n := n) (c := c) (by simp [hr, ← hc])
+  have hψ_mk (a : Δ) (σ : kummerField E n Δ ≃ₐ[K] _) :
+      ψ (QuotientGroup.mk a) σ = σ (r a) / r a := by
+    rw [QuotientGroup.lift_mk, hκ]
   -- If `a, b ∈ Δ` pair alike with every automorphism, the Galois group fixes `r b / r a`, so
   -- `a⁻¹ * b` is an `n`-th power.
   have hψ : Function.Injective ψ := by
@@ -444,8 +453,8 @@ private theorem relIndex_le_natCard_algEquiv_kummerField
     induction d₁ using QuotientGroup.induction_on with | H a => ?_
     induction d₂ using QuotientGroup.induction_on with | H b => ?_
     refine QuotientGroup.eq.2 (Subgroup.mem_subgroupOf.2 ?_)
-    obtain ⟨c, hc⟩ := exists_eq_mul_pow_of_apply_div_self_eq (hr b) (hr a)
-      fun σ ↦ (DFunLike.congr_fun h σ).symm
+    obtain ⟨c, hc⟩ := exists_eq_mul_pow_of_apply_div_self_eq (hr b) (hr a) fun σ ↦ by
+      rw [← hψ_mk, ← hψ_mk, h]
     have hc0 : c ≠ 0 := by
       rintro rfl
       simp [zero_pow (NeZero.ne n)] at hc

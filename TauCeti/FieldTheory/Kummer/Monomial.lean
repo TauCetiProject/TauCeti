@@ -98,8 +98,8 @@ theorem span_range_prod_pow_eq_adjoin (hβ : ∀ i, β i ^ n = algebraMap K E (�
       Subalgebra.toSubmodule (adjoin K (Set.range β)).toSubalgebra := by
   have halg : ∀ x ∈ Set.range β, IsAlgebraic K x := by
     rintro _ ⟨i, rfl⟩
-    exact ⟨Polynomial.X ^ n - Polynomial.C (α i),
-      Polynomial.X_pow_sub_C_ne_zero (NeZero.pos n) _, by simp [hβ]⟩
+    exact (IsIntegral.of_pow (NeZero.pos n)
+      (by rw [hβ i]; exact isIntegral_algebraMap)).isAlgebraic
   rw [adjoin_toSubalgebra_of_isAlgebraic halg, Algebra.adjoin_eq_span]
   refine le_antisymm (Submodule.span_le.2 ?_) (Submodule.span_le.2 ?_)
   · rintro _ ⟨r, rfl⟩
@@ -204,8 +204,8 @@ private theorem linearIndependent_prod_pow_of_forall_dvd
   have hm (r : ι → Fin n) : m r ^ n = algebraMap K M (∏ i, α i ^ (r i : ℕ)) :=
     prod_pow_pow_eq_algebraMap hb _
   have hm0 (r : ι → Fin n) : m r ≠ 0 :=
-    Finset.prod_ne_zero_iff.2 fun i _ ↦ pow_ne_zero _ fun h ↦ hα0 i <|
-      (algebraMap K M).injective (by rw [← hb, h, zero_pow (NeZero.ne n), map_zero])
+    Finset.prod_ne_zero_iff.2 fun i _ ↦ pow_ne_zero _ <|
+      ne_zero_of_pow_eq_algebraMap (a := Units.mk0 (α i) (hα0 i)) (hb i)
   -- Distinct exponents `r ≠ s` give distinct characters: otherwise `∏ αᵢ ^ rᵢ = c ^ n ∏ αᵢ ^ sᵢ`,
   -- and `∏ αᵢ ^ (rᵢ + (n - 1) sᵢ)` is an `n`-th power.
   have hli : LinearIndependent K m := by

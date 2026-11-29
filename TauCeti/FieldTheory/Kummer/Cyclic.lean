@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.KummerExtension
 public import TauCeti.Algebra.Polynomial.XPow.SubC
 public import TauCeti.FieldTheory.Kummer.Character
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
+import TauCeti.FieldTheory.Kummer.Degree
 
 /-!
 # Radical extensions over a field with enough roots of unity
@@ -121,23 +122,10 @@ automorphism group `Gal(L/K)` to `Lˣ`. -/
 private theorem exists_injective_monoidHom_apply_div_self (hs0 : s ≠ 0)
     (hs : s ^ n = algebraMap K L b) (hgen : K⟮s⟯ = ⊤) :
     ∃ ψ : (L ≃ₐ[K] L) →* Lˣ, Function.Injective ψ ∧ ∀ σ, (ψ σ : L) = σ s / s := by
-  have hζL := hζ.map_of_injective (algebraMap K L).injective
-  -- every automorphism moves `s` by an `n`-th root of unity, which lies in `K`
-  have hroot (σ : L ≃ₐ[K] L) : ∃ i < n, algebraMap K L (ζ ^ i) = σ s / s := by
-    obtain ⟨i, hi, h⟩ := hζL.eq_pow_of_pow_eq_one (ξ := σ s / s)
-      (apply_div_pow_eq_one hs0 (by rw [hs, AlgEquiv.commutes]))
-    exact ⟨i, hi, by rw [map_pow, h]⟩
-  have hfix (σ τ : L ≃ₐ[K] L) : σ (τ s / s) = τ s / s := by
-    obtain ⟨i, -, h⟩ := hroot τ
-    rw [← h, AlgEquiv.commutes]
-  let ψ : (L ≃ₐ[K] L) →* Lˣ :=
-    { toFun := fun σ ↦ Units.mk0 (σ s / s) (div_ne_zero ((map_ne_zero σ).2 hs0) hs0)
-      map_one' := Units.ext (by simp [hs0])
-      map_mul' := fun σ τ ↦ Units.ext <| by
-        have h : σ (τ s) = σ (τ s / s) * σ s := by rw [← map_mul, div_mul_cancel₀ _ hs0]
-        simp only [AlgEquiv.mul_apply, Units.val_mk0, Units.val_mul, h, hfix]
-        field_simp }
-  have hψ (σ : L ≃ₐ[K] L) : (ψ σ : L) = σ s / s := rfl
+  have : HasEnoughRootsOfUnity K n := ⟨⟨ζ, hζ⟩, inferInstance⟩
+  let ψ : (L ≃ₐ[K] L) →* Lˣ := (kummerPairing hs hs0).toHomUnits
+  have hψ (σ : L ≃ₐ[K] L) : (ψ σ : L) = σ s / s := by
+    rw [MonoidHom.coe_toHomUnits, kummerPairing_apply]
   refine ⟨ψ, fun σ τ h ↦ ?_, hψ⟩
   have h' : σ s = τ s := by
     have := congrArg Units.val h
