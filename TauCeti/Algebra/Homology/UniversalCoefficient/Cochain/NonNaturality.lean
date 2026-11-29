@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import TauCeti.Algebra.Homology.UniversalCoefficient.Cochain.Basic
 import Mathlib.Algebra.Homology.Double
 import Mathlib.RingTheory.Finiteness.Basic
+import TauCeti.Algebra.Homology.CochainComplex.Double
 import TauCeti.Algebra.Homology.HomologicalComplex.Double
 import TauCeti.Algebra.Homology.LinearHomComplex.Cohomology
 
@@ -45,25 +46,24 @@ section NonNaturality
 private abbrev mulTwoHom : ModuleCat.of ℤ ℤ ⟶ ModuleCat.of ℤ ℤ :=
   ModuleCat.ofHom ((2 : ℤ) • (LinearMap.id : ℤ →ₗ[ℤ] ℤ))
 
-private lemma up_rel_zero_one : (ComplexShape.up ℤ).Rel (0 : ℤ) 1 := by simp
-
 /-- The two-term bounded finite free `ℤ`-cochain complex `0 ⟶ ℤ xrightarrow{×2} ℤ ⟶ 0` in degrees
 `0` and `1` witnessing that the universal coefficient splitting cannot be chosen naturally. -/
 private abbrev mulTwoCochainComplex : CochainComplex (ModuleCat.{0} ℤ) ℤ :=
-  HomologicalComplex.double mulTwoHom up_rel_zero_one
+  HomologicalComplex.double mulTwoHom ComplexShape.up_rel_zero_one
 
 private lemma mulTwoCochainComplex_free_and_finite (i : ℤ) :
     Module.Free ℤ (mulTwoCochainComplex.X i) ∧ Module.Finite ℤ (mulTwoCochainComplex.X i) := by
   by_cases hi0 : i = 0
   · subst hi0
-    have e := (doubleXIso₀ mulTwoHom up_rel_zero_one).symm.toLinearEquiv
+    have e := (doubleXIso₀ mulTwoHom ComplexShape.up_rel_zero_one).symm.toLinearEquiv
     exact ⟨Module.Free.of_equiv e, Module.Finite.equiv e⟩
   · by_cases hi1 : i = 1
     · subst hi1
-      have e := (doubleXIso₁ mulTwoHom up_rel_zero_one (by decide)).symm.toLinearEquiv
+      have e := (doubleXIso₁ mulTwoHom ComplexShape.up_rel_zero_one (by decide)).symm.toLinearEquiv
       exact ⟨Module.Free.of_equiv e, Module.Finite.equiv e⟩
     · have : Subsingleton (mulTwoCochainComplex.X i) :=
-        ModuleCat.isZero_iff_subsingleton.1 (isZero_double_X mulTwoHom up_rel_zero_one i hi0 hi1)
+        ModuleCat.isZero_iff_subsingleton.1
+          (isZero_double_X mulTwoHom ComplexShape.up_rel_zero_one i hi0 hi1)
       exact ⟨inferInstance, inferInstance⟩
 
 private instance (i : ℤ) : Module.Free ℤ (mulTwoCochainComplex.X i) :=
@@ -74,11 +74,11 @@ private instance (i : ℤ) : Module.Finite ℤ (mulTwoCochainComplex.X i) :=
 
 private instance : mulTwoCochainComplex.IsStrictlyGE 0 :=
   (CochainComplex.isStrictlyGE_iff _ _).2 fun i hi ↦
-    isZero_double_X mulTwoHom up_rel_zero_one i (by omega) (by omega)
+    isZero_double_X mulTwoHom ComplexShape.up_rel_zero_one i (by omega) (by omega)
 
 private instance : mulTwoCochainComplex.IsStrictlyLE 1 :=
   (CochainComplex.isStrictlyLE_iff _ _).2 fun i hi ↦
-    isZero_double_X mulTwoHom up_rel_zero_one i (by omega) (by omega)
+    isZero_double_X mulTwoHom ComplexShape.up_rel_zero_one i (by omega) (by omega)
 
 private lemma isZero_homology_zero_mulTwoCochainComplex :
     IsZero (mulTwoCochainComplex.homology 0) := by
@@ -93,13 +93,15 @@ private lemma isZero_homology_zero_mulTwoCochainComplex :
 
 private lemma not_exists_leftInverse_mulTwoCochainComplex_d :
     ¬ ∃ g : mulTwoCochainComplex.X 1 ⟶ ModuleCat.of ℤ ℤ,
-      mulTwoCochainComplex.d 0 1 ≫ g = (doubleXIso₀ mulTwoHom up_rel_zero_one).hom := by
+      mulTwoCochainComplex.d 0 1 ≫ g =
+        (doubleXIso₀ mulTwoHom ComplexShape.up_rel_zero_one).hom := by
   rintro ⟨g, hg⟩
-  rw [double_d mulTwoHom up_rel_zero_one (by decide), Category.assoc, Category.assoc] at hg
+  rw [double_d mulTwoHom ComplexShape.up_rel_zero_one (by decide), Category.assoc,
+    Category.assoc] at hg
   let f : ModuleCat.of ℤ ℤ ⟶ ModuleCat.of ℤ ℤ :=
-    (doubleXIso₁ mulTwoHom up_rel_zero_one (by decide)).inv ≫ g
+    (doubleXIso₁ mulTwoHom ComplexShape.up_rel_zero_one (by decide)).inv ≫ g
   have hg' : mulTwoHom ≫ f = 𝟙 (ModuleCat.of ℤ ℤ) := by
-    rw [← cancel_epi (doubleXIso₀ mulTwoHom up_rel_zero_one).hom, Category.comp_id]
+    rw [← cancel_epi (doubleXIso₀ mulTwoHom ComplexShape.up_rel_zero_one).hom, Category.comp_id]
     exact hg
   have h1 : (2 : ℤ) * f.hom (1 : ℤ) = (1 : ℤ) := by
     have h := ConcreteCategory.congr_hom hg' (1 : ℤ)
@@ -183,7 +185,7 @@ theorem not_exists_natural_section_linearHomComplexSingleKronecker :
   rintro ⟨s, hs_sec, hs_nat⟩
   -- Map `mulTwoCochainComplex` to `ℤ[0]` by the identity in degree `0`.
   let φ : mulTwoCochainComplex ⟶ singleIntComplex :=
-    doubleπ₀ mulTwoHom up_rel_zero_one zero_ne_one
+    doubleπ₀ mulTwoHom ComplexShape.up_rel_zero_one zero_ne_one
   let g₀ : singleIntComplex.homology 0 ⟶ ModuleCat.of ℤ ℤ :=
     (singleObjHomologySelfIso (ComplexShape.up ℤ) 0 (ModuleCat.of ℤ ℤ)).hom
   -- Express `s ℤ[0] g₀` via `homologyLinearEquiv` and identify its cocycle using Kronecker.
@@ -208,8 +210,10 @@ theorem not_exists_natural_section_linearHomComplexSingleKronecker :
   rw [isZero_homology_zero_mulTwoCochainComplex.eq_of_src (homologyMap φ 0 ≫ g₀) 0,
     map_zero, ← hc₂] at hpull
   let y₀ : Cocycle mulTwoCochainComplex singleIntComplex 0 :=
-    Cocycle.toSingleMk (doubleXIso₀ mulTwoHom up_rel_zero_one).hom (add_zero 0) (-1) (by decide)
-      (by rw [double_d_to₀_eq_zero mulTwoHom up_rel_zero_one zero_ne_one (-1), zero_comp])
+    Cocycle.toSingleMk (doubleXIso₀ mulTwoHom ComplexShape.up_rel_zero_one).hom
+      (add_zero 0) (-1) (by decide)
+      (by rw [double_d_to₀_eq_zero mulTwoHom ComplexShape.up_rel_zero_one zero_ne_one (-1),
+        zero_comp])
   have hclass := congrArg (homologyLinearEquiv ℤ mulTwoCochainComplex singleIntComplex 0) hpull
   rw [map_zero, homologyLinearEquiv_homologyMap_symm_mk ℤ
       (linearHomComplexPrecomp ℤ φ singleIntComplex) x₀ y₀ (by
@@ -222,7 +226,8 @@ theorem not_exists_natural_section_linearHomComplexSingleKronecker :
     CohomologyClass.mk_eq_zero_iff] at hclass
   exact not_exists_leftInverse_mulTwoCochainComplex_d
     ((Cocycle.toSingleMk_mem_coboundaries_iff _ (add_zero 0) (-1) (by decide)
-      (by rw [double_d_to₀_eq_zero mulTwoHom up_rel_zero_one zero_ne_one (-1), zero_comp])
+      (by rw [double_d_to₀_eq_zero mulTwoHom ComplexShape.up_rel_zero_one zero_ne_one (-1),
+        zero_comp])
       1 (by decide)).1 hclass)
 
 end NonNaturality
