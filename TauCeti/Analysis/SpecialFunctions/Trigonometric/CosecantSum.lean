@@ -59,11 +59,10 @@ private lemma one_sub_pi_div_four_le_log_four_div_pi : 1 - π / 4 ≤ log (4 / �
 
 /-- Each midpoint-Jensen step interval `[π(b - 1/2)/q, π(b + 1/2)/q]` for `2 ≤ b` and
 `b + 1 ≤ q - 1` lies inside `(0, π)`. -/
-private lemma Icc_mid_step_subset_Ioo {q b : ℕ} (hq : 0 < q) (hb2 : 2 ≤ b)
-    (hbq : b + 1 ≤ q - 1) :
+private lemma Icc_mid_step_subset_Ioo {q b : ℕ} (hb2 : 2 ≤ b) (hbq : b + 1 ≤ q - 1) :
     Set.Icc (π * ((b : ℝ) - 1 / 2) / q) (π * (((b + 1 : ℕ) : ℝ) - 1 / 2) / q) ⊆
       Set.Ioo 0 π := by
-  have hqpos : (0 : ℝ) < q := by exact_mod_cast hq
+  have hqpos : (0 : ℝ) < q := by exact_mod_cast (by omega : 0 < q)
   have hbR : (2 : ℝ) ≤ b := by exact_mod_cast hb2
   have hbqR : ((b + 1 : ℕ) : ℝ) ≤ (q : ℝ) - 1 := by
     have h : ((b + 1 + 1 : ℕ) : ℝ) ≤ q := by exact_mod_cast (by omega : b + 1 + 1 ≤ q)
@@ -74,12 +73,11 @@ private lemma Icc_mid_step_subset_Ioo {q b : ℕ} (hq : 0 < q) (hb2 : 2 ≤ b)
   nlinarith [pi_pos]
 
 /-- Midpoint Jensen bound on a single step `[π(b - 1/2)/q, π(b + 1/2)/q]` for `(sin x)⁻¹`. -/
-private lemma inv_sin_le_mul_integral {q b : ℕ} (hq : 0 < q) (hb2 : 2 ≤ b)
-    (hbq : b + 1 ≤ q - 1) :
+private lemma inv_sin_le_mul_integral {q b : ℕ} (hb2 : 2 ≤ b) (hbq : b + 1 ≤ q - 1) :
     (sin (π * b / q))⁻¹ ≤
       (q / π) * ∫ x in (π * ((b : ℝ) - 1 / 2) / q)..(π * (((b + 1 : ℕ) : ℝ) - 1 / 2) / q),
         (sin x)⁻¹ := by
-  have hqpos : (0 : ℝ) < q := by exact_mod_cast hq
+  have hqpos : (0 : ℝ) < q := by exact_mod_cast (by omega : 0 < q)
   have hsub : π * (((b + 1 : ℕ) : ℝ) - 1 / 2) / q - π * ((b : ℝ) - 1 / 2) / q = π / q := by
     push_cast
     ring
@@ -89,7 +87,7 @@ private lemma inv_sin_le_mul_integral {q b : ℕ} (hq : 0 < q) (hb2 : 2 ≤ b)
     ring
   have hle : π * ((b : ℝ) - 1 / 2) / q ≤ π * (((b + 1 : ℕ) : ℝ) - 1 / 2) / q := by
     linarith [hsub, div_pos pi_pos hqpos]
-  have hsub_Ioo := Icc_mid_step_subset_Ioo hq hb2 hbq
+  have hsub_Ioo := Icc_mid_step_subset_Ioo hb2 hbq
   have hj := (convexOn_inv_sin_Ioo.subset hsub_Ioo (convex_Icc _ _)).sub_mul_le_intervalIntegral hle
   rw [hsub, hmid] at hj
   rw [← mul_le_mul_iff_right₀ (div_pos pi_pos hqpos)]
@@ -146,14 +144,14 @@ private lemma sum_Ico_mid_inv_sin_le {q : ℕ} (hq : 4 ≤ q) :
     calc
       ∑ b ∈ Ico 2 (q - 1), (sin (π * b / q))⁻¹
         ≤ ∑ b ∈ Ico 2 (q - 1), (q / π) * ∫ x in a b..a (b + 1), (sin x)⁻¹ :=
-          sum_le_sum fun b hb ↦ inv_sin_le_mul_integral (by omega) (mem_Ico.mp hb).1
+          sum_le_sum fun b hb ↦ inv_sin_le_mul_integral (mem_Ico.mp hb).1
             (by have := (mem_Ico.mp hb).2; omega)
       _ = (q / π) * ∑ b ∈ Ico 2 (q - 1), ∫ x in a b..a (b + 1), (sin x)⁻¹ := by rw [← mul_sum]
       _ = (q / π) * ∫ x in a 2..a (q - 1), (sin x)⁻¹ := by
           congr 1
           refine intervalIntegral.sum_integral_adjacent_intervals_Ico (by omega) fun b hb ↦ ?_
           rw [Set.mem_Ico] at hb
-          have hsub_Ioo := Icc_mid_step_subset_Ioo (q := q) (by omega) hb.1 (by omega)
+          have hsub_Ioo := Icc_mid_step_subset_Ioo (q := q) hb.1 (by omega)
           have hle : a b ≤ a (b + 1) := by dsimp only [a]; gcongr; linarith
           exact (continuousOn_inv_sin_Ioo.mono hsub_Ioo).intervalIntegrable_of_Icc hle
   have ha2 : a 2 = 3 * π / (2 * q) := by dsimp only [a]; push_cast; ring

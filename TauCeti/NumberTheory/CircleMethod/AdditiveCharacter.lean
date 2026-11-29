@@ -187,23 +187,31 @@ theorem stdAddChar_intCast_mul {q : ℕ} [NeZero q] (n : ℤ) (b : ZMod q) :
   conv_lhs => rw [← ZMod.natCast_zmod_val b]
   rw [stdAddChar_intCast_mul_natCast]
 
+/-- Normalize the phase of `e(α)` to match Mathlib's `Complex.exp_ofReal_mul_I` API. -/
+private lemma expTwoPiI_eq_exp_ofReal_mul_I (α : ℝ) :
+    expTwoPiI α = Complex.exp (((2 * π * α : ℝ) : ℂ) * I) := by
+  rw [expTwoPiI_def]
+  congr 1
+  push_cast
+  ring
+
 /-- The real part of `ZMod.stdAddChar ((n : ZMod q) * (b : ZMod q))` is
 `cos (2 * π * b * n / q)`. -/
+@[simp]
 theorem re_stdAddChar_intCast_mul_natCast {q : ℕ} [NeZero q] (n : ℤ) (b : ℕ) :
     (ZMod.stdAddChar ((n : ZMod q) * (b : ZMod q))).re = Real.cos (2 * π * b * n / q) := by
-  rw [stdAddChar_intCast_mul_natCast, expTwoPiI_def,
-    show 2 * (π : ℂ) * I * (((b : ℝ) * n / q : ℝ) : ℂ) = ((2 * π * b * n / q : ℝ) : ℂ) * I by
-      push_cast; ring,
-    Complex.exp_ofReal_mul_I_re]
+  rw [stdAddChar_intCast_mul_natCast, expTwoPiI_eq_exp_ofReal_mul_I, Complex.exp_ofReal_mul_I_re]
+  congr 1
+  ring
 
 /-- The imaginary part of `ZMod.stdAddChar ((n : ZMod q) * (b : ZMod q))` is
 `sin (2 * π * b * n / q)`. -/
+@[simp]
 theorem im_stdAddChar_intCast_mul_natCast {q : ℕ} [NeZero q] (n : ℤ) (b : ℕ) :
     (ZMod.stdAddChar ((n : ZMod q) * (b : ZMod q))).im = Real.sin (2 * π * b * n / q) := by
-  rw [stdAddChar_intCast_mul_natCast, expTwoPiI_def,
-    show 2 * (π : ℂ) * I * (((b : ℝ) * n / q : ℝ) : ℂ) = ((2 * π * b * n / q : ℝ) : ℂ) * I by
-      push_cast; ring,
-    Complex.exp_ofReal_mul_I_im]
+  rw [stdAddChar_intCast_mul_natCast, expTwoPiI_eq_exp_ofReal_mul_I, Complex.exp_ofReal_mul_I_im]
+  congr 1
+  ring
 
 /-- **Orthogonality** on `ℝ / ℤ`: `∫₀¹ e(mα) dα = 1` if `m = 0` and `0` otherwise. -/
 theorem integral_expTwoPiI_intCast (m : ℤ) :
