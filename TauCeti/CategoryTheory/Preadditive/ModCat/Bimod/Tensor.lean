@@ -110,16 +110,22 @@ private theorem liftDiagramMap_add_right (M : Bimod.{w} D C) {N N' : Bimod.{w} C
     (β β' : N ⟶ N') :
     liftDiagramMap T (𝟙 M) (β + β') = liftDiagramMap T (𝟙 M) β + liftDiagramMap T (𝟙 M) β' :=
   liftDiagram_hom_ext T fun d e ↦ by
-    simp [liftDiagram_add_hom_app_hom_app, liftDiagramMap_hom_app_hom_app]
-    -- The two sums differ only in how the source and target of the components are written.
+    simp only [liftDiagram_add_hom_app_hom_app, liftDiagramMap_hom_app_hom_app,
+      CategoryTheory.Functor.map_add, Preadditive.comp_add]
+    -- The left sum uses `Preadditive.homGroup` between the values of `T` on the slices; the right
+    -- sum uses `AddCommGrpCat.instAddHom` between the values of `liftDiagram`. They agree only
+    -- after unfolding `liftDiagram` and the instances.
     rfl
 
 private theorem liftDiagramMap_add_left (N : Bimod.{w} C E) {M M' : Bimod.{w} D C}
     (α α' : M ⟶ M') :
     liftDiagramMap T (α + α') (𝟙 N) = liftDiagramMap T α (𝟙 N) + liftDiagramMap T α' (𝟙 N) :=
   liftDiagram_hom_ext T fun d e ↦ by
-    simp [liftDiagram_add_hom_app_hom_app, liftDiagramMap_hom_app_hom_app]
-    -- The two sums differ only in how the source and target of the components are written.
+    simp only [liftDiagram_add_hom_app_hom_app, liftDiagramMap_hom_app_hom_app,
+      CategoryTheory.Functor.map_add, NatTrans.app_add, Preadditive.add_comp]
+    -- The left sum uses `Preadditive.homGroup` between the values of `T` on the slices; the right
+    -- sum uses `AddCommGrpCat.instAddHom` between the values of `liftDiagram`. They agree only
+    -- after unfolding `liftDiagram` and the instances.
     rfl
 
 -- Implicitly reducible, so that its values are recognised in the sources and targets of the
@@ -311,6 +317,22 @@ theorem zero_tmul (X : C) (y : N.eval X e) : tmul (M := M) (d := d) X 0 y = 0 :=
 
 end BimodulePureTensors
 
+/-- A map of evaluated tensors that corresponds, through the evaluation comparisons, to a map of
+slice coends sending one slice pure tensor to another sends the corresponding pure tensors to
+each other. -/
+private theorem apply_tmul_of_comp_tensorObjEvalIso_hom {M M' : Bimod.{w} D C}
+    {N N' : Bimod.{w} C E} {d d' : D} {e e' : E}
+    {φ : (tensorObj M N).eval d e ⟶ (tensorObj M' N').eval d' e'}
+    {ψ : ModCat.tensorObj (M.sliceRight d) (N.sliceLeft e) ⟶
+      ModCat.tensorObj (M'.sliceRight d') (N'.sliceLeft e')}
+    (h : φ ≫ (tensorObjEvalIso M' N' d' e').hom = (tensorObjEvalIso M N d e).hom ≫ ψ)
+    {X : C} {x : M.eval d X} {y : N.eval X e} {x' : M'.eval d' X} {y' : N'.eval X e'}
+    (hψ : ψ (ModCat.tmul X x y) = ModCat.tmul X x' y') :
+    φ (tmul X x y) = tmul X x' y' := by
+  apply (ConcreteCategory.bijective_of_isIso (tensorObjEvalIso M' N' d' e').hom).1
+  rw [← ConcreteCategory.comp_apply, h, ConcreteCategory.comp_apply, tensorObjEvalIso_hom_tmul,
+    tensorObjEvalIso_hom_tmul, hψ]
+
 /-- The outer morphisms act on their respective entries of a pure tensor. -/
 @[simp]
 theorem tensorObj_map_tmul (M : Bimod.{w} D C) (N : Bimod.{w} C E)
@@ -318,24 +340,14 @@ theorem tensorObj_map_tmul (M : Bimod.{w} D C) (N : Bimod.{w} C E)
     (X : C) (x : M.eval d' X) (y : N.eval X e) :
     (tensorObj M N).obj.map (LinearTensor.tmul f g.op).op (tmul X x y) =
       tmul X (M.obj.map (LinearTensor.tmul f (𝟙 (op X))).op x)
-        (N.obj.map (LinearTensor.tmul (𝟙 X) g.op).op y) := by
+        (N.obj.map (LinearTensor.tmul (𝟙 X) g.op).op y) :=
   -- `tensor` is `lift ModCat.tensor`, whose evaluation comparison is `tensorObjEvalIso`.
-  have h : (tensorObj M N).obj.map (LinearTensor.tmul f g.op).op ≫
-        (tensorObjEvalIso M N d e').hom =
-      (tensorObjEvalIso M N d' e).hom ≫
-        (ModCat.tensor.obj (M.sliceRight d')).map (N.leftSlices.map g) ≫
-          (ModCat.tensor.map (M.rightSlices.map f.op)).app (N.sliceLeft e') :=
-    lift_obj_obj_map_tmul ModCat.tensor M N f g
-  have hx := ConcreteCategory.congr_hom h (tmul X x y)
-  simp only [ConcreteCategory.comp_apply] at hx
-  rw [tensorObjEvalIso_hom_tmul] at hx
-  apply (ConcreteCategory.bijective_of_isIso (tensorObjEvalIso M N d e').hom).1
-  -- The slice maps act on the entries through `M` and `N` applied to the pure tensors of the
-  -- outer morphisms with identities.
-  exact hx.trans <|
-    (congrArg _ (ModCat.tensor_obj_map_tmul (M.sliceRight d') (N.leftSlices.map g) X x y)).trans <|
-      (ModCat.tensor_map_app_tmul (M.rightSlices.map f.op) (N.sliceLeft e') X x _).trans
-        (tensorObjEvalIso_hom_tmul X _ _).symm
+  apply_tmul_of_comp_tensorObjEvalIso_hom (lift_obj_obj_map_tmul ModCat.tensor M N f g) <|
+    -- The slice maps act on the entries through `M` and `N` applied to the pure tensors of the
+    -- outer morphisms with identities.
+    (ConcreteCategory.comp_apply _ _ _).trans <|
+      (congrArg _ (ModCat.tensor_obj_map_tmul (M.sliceRight d') (N.leftSlices.map g) X x y)).trans
+        (ModCat.tensor_map_app_tmul (M.rightSlices.map f.op) (N.sliceLeft e') X x _)
 
 private theorem tensorMap_tmul {M M' : Bimod.{w} D C} {N N' : Bimod.{w} C E}
     (α : M ⟶ M') (β : N ⟶ N') (d : D) (e : E)
@@ -343,23 +355,15 @@ private theorem tensorMap_tmul {M M' : Bimod.{w} D C} {N N' : Bimod.{w} C E}
     ((tensor.obj M').map β).hom.app (op ⟨d, op e⟩)
         (((tensor.map α).app N).hom.app (op ⟨d, op e⟩) (tmul X x y)) =
       tmul X (α.hom.app (op ⟨d, op X⟩) x) (β.hom.app (op ⟨X, op e⟩) y) := by
+  rw [← ConcreteCategory.comp_apply]
   -- `tensor` is `lift ModCat.tensor`, whose evaluation comparison is `tensorObjEvalIso`.
-  have h : ((tensor.map α).app N).hom.app (op ⟨d, op e⟩) ≫
-        ((tensor.obj M').map β).hom.app (op ⟨d, op e⟩) ≫ (tensorObjEvalIso M' N' d e).hom =
-      (tensorObjEvalIso M N d e).hom ≫
-        (ModCat.tensor.map ((LinearBimod.sliceRightFunctor d).map α)).app (N.sliceLeft e) ≫
-          (ModCat.tensor.obj (M'.sliceRight d)).map ((LinearBimod.sliceLeftFunctor e).map β) :=
-    liftObjEvalIso_hom_naturality ModCat.tensor α β d e
-  have hx := ConcreteCategory.congr_hom h (tmul X x y)
-  simp only [ConcreteCategory.comp_apply] at hx
-  rw [tensorObjEvalIso_hom_tmul] at hx
-  apply (ConcreteCategory.bijective_of_isIso (tensorObjEvalIso M' N' d e).hom).1
+  refine apply_tmul_of_comp_tensorObjEvalIso_hom
+    ((Category.assoc _ _ _).trans (liftObjEvalIso_hom_naturality ModCat.tensor α β d e)) ?_
   -- The slice maps act on the entries by the components of `α` and `β`.
-  exact hx.trans <|
+  exact (ConcreteCategory.comp_apply _ _ _).trans <|
     (congrArg _ (ModCat.tensor_map_app_tmul ((LinearBimod.sliceRightFunctor d).map α)
-      (N.sliceLeft e) X x y)).trans <|
-      (ModCat.tensor_obj_map_tmul (M'.sliceRight d) ((LinearBimod.sliceLeftFunctor e).map β) X _
-        y).trans (tensorObjEvalIso_hom_tmul X _ _).symm
+      (N.sliceLeft e) X x y)).trans
+      (ModCat.tensor_obj_map_tmul (M'.sliceRight d) ((LinearBimod.sliceLeftFunctor e).map β) X _ y)
 
 /-- A map of the first bimodule acts on the first entry of a pure tensor. -/
 @[simp]
@@ -500,8 +504,9 @@ theorem tensorLeft_obj_obj_map (M : Bimod.{w} D C) (F : ModCat.{w} C) {d d' : D}
     ((tensorLeft M).obj F).obj.map f.op =
       (tensorLeftCompEvaluationIso M d').hom.app F ≫
         (ModCat.tensor.map (M.rightSlices.map f.op)).app F ≫
-          (tensorLeftCompEvaluationIso M d).inv.app F := by
-  simp [tensorLeftCompEvaluationIso, tensorLeft]
+          (tensorLeftCompEvaluationIso M d).inv.app F :=
+  -- Both comparisons are identities, and `tensorLeft` maps `f` by the coend tensor of the slices.
+  (rfl)
 
 /-- A morphism of `D` acts on the first entry of a pure tensor in the left tensor. -/
 @[simp]
