@@ -37,10 +37,10 @@ open Filter Real
 
 namespace TauCeti.OneSidedBound.Parameters
 
-/-- For every sufficiently large integer `x`, the least dyadic chain length and least
-ternary target rank admit the prescribed separated cutoffs. In particular `b` is rounded
-to a multiple of `q₁ * x₁` for the tower determined by that chain length. The same tower
-satisfies the sparsity threshold and the search-modulus bound for the level primes.
+/-- For `0 < ε < 1 / 100` and every sufficiently large integer `x`, the least dyadic chain
+length and least ternary target rank admit the prescribed separated cutoffs. In particular
+`b` is rounded to a multiple of `q₁ * x₁` for the tower determined by that chain length.
+The same tower satisfies the sparsity threshold and the search-modulus bound for the level primes.
 A fixed digit dimension `n` works at all sufficiently large cutoffs; at each cutoff the
 dyadic side length `H` fits modulo `2 ^ s` and its sphere-count lower bound, multiplied by `log b`,
 covers the tower degree. The real parameter `C` is the required lower bound for `log (log b)`. -/

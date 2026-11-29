@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Parameters
-import TauCeti.Combinatorics.Additive.NoRelation
+import TauCeti.Combinatorics.Additive.ModularBehrend
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.DigitBox.Basic
 
 /-!
@@ -15,8 +15,9 @@ import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.DigitBox.Basic
 To construct sparse sets of places in a cyclotomic tower, one takes powers of a unit of
 order `2 ^ s` with exponents from a modular Behrend set. The exponents must avoid weighted
 means with total weight at most `2 * l₀ s`, and the set must be large compared with
-`towerDeg s = 3 * l₀ s * 2 ^ s`. The theorem `exists_large_sparse_exponents` uses
-`exists_sparse_place_digit_bound` for the cardinality budget when the scale fits.
+`towerDeg s = 3 * l₀ s * 2 ^ s`. The theorem `exists_large_sparse_exponents` specializes
+`exists_large_modular_behrend_set` and uses `sparse_place_cardinality_factor_le` for the
+tower-specific loss.
 -/
 
 public section
@@ -33,24 +34,20 @@ theorem exists_large_sparse_exponents {s n : ℕ} {W : ℝ} (hn : 0 < n)
     ∃ S : Finset ℕ, (∀ e ∈ S, e < 2 ^ s) ∧ (towerDeg s : ℝ) ≤ #S * W ^ 6 ∧
       ∀ e₁ ∈ S, ∀ e₂ ∈ S, ∀ e₃ ∈ S, ∀ a b : ℕ, 0 < a → 0 < b → a + b ≤ 2 * l₀ s →
         (a + b) * e₂ ≡ a * e₁ + b * e₃ [MOD 2 ^ s] → e₁ = e₂ ∧ e₂ = e₃ := by
-  have hL : 0 < l₀ s := by rw [l₀_def]; positivity
-  by_cases hW : W ≤ (2 : ℝ) ^ s
-  · have hmod : (2 * l₀ s) ^ n ≤ 2 ^ s := by exact_mod_cast hbase.trans hW
-    obtain ⟨H, _, hfit, hbudget, _⟩ := exists_sparse_place_digit_bound hn hmod ho hbase
-    obtain ⟨S, hS, hcard, hmean⟩ :=
-      exists_eq_and_eq_of_add_mul_modEq (n := n) (H := H) (L := 2 * l₀ s) (by omega) hfit
-    refine ⟨S, hS, hbudget.trans ?_, hmean⟩
-    push_cast at hcard
-    gcongr
-  · have hL' : (1 : ℝ) ≤ l₀ s := by exact_mod_cast hL
-    have hLW : (2 : ℝ) * l₀ s ≤ W := (le_self_pow₀ (by linarith) hn.ne').trans hbase
-    have hW₁ : 1 ≤ W := by linarith
-    have hC : (3 : ℝ) * l₀ s ≤ W ^ 2 :=
-      (by nlinarith : (3 : ℝ) * l₀ s ≤ (2 * l₀ s) ^ 2).trans (by gcongr)
-    refine ⟨{0}, by simp, ?_, by simp⟩
-    simpa [towerDeg_def] using (calc
-      3 * (l₀ s : ℝ) * 2 ^ s ≤ W ^ 2 * W := by gcongr; exact (not_le.mp hW).le
-      _ = W ^ 3 := (pow_succ W 2).symm
-      _ ≤ W ^ 6 := pow_le_pow_right₀ hW₁ (by decide))
+  have hbase' : ((2 * l₀ s : ℕ) : ℝ) ^ n ≤ W := by exact_mod_cast hbase
+  have ho' : ((2 ^ s : ℕ) : ℝ) ≤ W ^ (n + 1) := by exact_mod_cast ho
+  obtain ⟨S, hS, hcard, hmean⟩ := exists_large_modular_behrend_set hn.ne' hbase' ho'
+  have hW : 0 ≤ W := (by positivity : 0 ≤ (2 * (l₀ s : ℝ)) ^ n).trans hbase
+  have hsize : (3 * l₀ s * n * 2 ^ n : ℝ) ≤ W ^ 3 := sparse_place_cardinality_factor_le hbase
+  refine ⟨S, hS, ?_, hmean⟩
+  rw [towerDeg_def]
+  push_cast
+  calc
+    3 * (l₀ s : ℝ) * 2 ^ s ≤ 3 * l₀ s * (#S * ((n : ℝ) * 2 ^ n * W ^ 3)) := by
+      gcongr
+      exact_mod_cast hcard
+    _ = #S * ((3 * (l₀ s : ℝ) * n * 2 ^ n) * W ^ 3) := by ring
+    _ ≤ #S * (W ^ 3 * W ^ 3) := by gcongr
+    _ = #S * W ^ 6 := by rw [← pow_add]
 
 end TauCeti.OneSidedBound
