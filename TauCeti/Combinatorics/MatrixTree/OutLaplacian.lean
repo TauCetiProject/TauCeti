@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 public import Mathlib.LinearAlgebra.Matrix.Stochastic
-public import Mathlib.LinearAlgebra.Matrix.Adjugate
 
 /-!
 # The out-degree Laplacian of directed weights
