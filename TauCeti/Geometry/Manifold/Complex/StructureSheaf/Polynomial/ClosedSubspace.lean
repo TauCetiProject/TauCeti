@@ -47,12 +47,7 @@ theorem toHolomorphic_def (I : Ideal 𝒫) :
 theorem mem_zeroLocus_toHolomorphic_iff {I : Ideal 𝒫} {x : 𝒰} :
     x ∈ closedAnalyticSubspace.zeroLocus (toHolomorphic I) ↔
       ∀ p ∈ I, MvPolynomial.eval x.val p = 0 := by
-  have hspan : toHolomorphic I =
-      Ideal.span ((polynomialToHolomorphic n).toRingHom '' (I : Set 𝒫)) := by
-    rw [toHolomorphic_def]
-    simpa only [Ideal.span_eq] using
-      Ideal.map_span (polynomialToHolomorphic n).toRingHom (I : Set 𝒫)
-  rw [hspan, closedAnalyticSubspace.zeroLocus_span]
+  rw [toHolomorphic_def, Ideal.map, closedAnalyticSubspace.zeroLocus_span]
   simp only [Set.mem_ofPred_eq, Set.forall_mem_image]
   exact forall₂_congr fun p _ ↦ (congrArg (· = 0) (p.polynomialToHolomorphic_apply x)).to_iff
 

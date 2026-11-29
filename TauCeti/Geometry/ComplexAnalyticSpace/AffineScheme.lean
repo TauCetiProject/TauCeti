@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.ComplexAnalyticSpace.Basic
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Polynomial.ClosedSubspace
-import TauCeti.AlgebraicGeometry.GammaSpecAdjunction
+import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.GammaSpecAdjunction
 import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.RingTheory.Finiteness.Ideal
 
@@ -23,7 +23,7 @@ in place of the constant-section map. It is a morphism over
 `Spec (ULift ℂ)` in every universe. The analytic structure sheaf uses the extended ideal,
 so the construction retains the equations of nonreduced schemes.
 `Ideal.toSpecQuotient_mem_asIdeal_iff` computes the image prime by vanishing, and
-`Ideal.toSpecQuotient_Γ` computes the pullback on global sections using
+`Ideal.toSpecQuotient_Γ` identifies pullback with `Ideal.polynomialQuotientToGlobalSections` using
 `AlgebraicGeometry.LocallyRingedSpace.Γ_map_toΓSpec_comp`.
 
 See SGA 1, Exposé XII, Theorem and Definition 1.1, for the affine construction.
@@ -66,6 +66,20 @@ theorem toComplexAnalyticSpace_left (I : Ideal 𝒫) :
   (congrArg Over.left (toComplexAnalyticSpace_obj.{u} I)).trans
     (closedAnalyticSubspace.toOver_left _)
 
+/-- Polynomial classes as sections of the universe lift of the closed analytic subspace. -/
+private def polynomialQuotientToLiftedSections (I : Ideal 𝒫) :
+    CommRingCat.of (ULift.{u} (𝒫 ⧸ I)) ⟶
+      LocallyRingedSpace.Γ.obj (op (closedAnalyticSubspace (toHolomorphic I)).ulift.{u}) :=
+  CommRingCat.ofHom (polynomialQuotientToSections I).ulift ≫
+    (closedAnalyticSubspace (toHolomorphic I)).uliftΓIso.{u}.inv
+
+/-- Polynomial classes restrict to global sections of the affine analytic model. -/
+def polynomialQuotientToGlobalSections (I : Ideal 𝒫) :
+    CommRingCat.of (ULift.{u} (𝒫 ⧸ I)) ⟶
+      LocallyRingedSpace.Γ.obj (op (toComplexAnalyticSpace.{u} I).obj.left) :=
+  polynomialQuotientToLiftedSections I ≫
+    LocallyRingedSpace.Γ.map (eqToHom (toComplexAnalyticSpace_left.{u} I)).op
+
 /-- The canonical map from the analytic model to the spectrum of the polynomial quotient, over
 `Spec (ULift ℂ)`. The map is induced by restriction of polynomial functions to the analytic
 quotient. -/
@@ -74,10 +88,9 @@ def toSpecQuotient (I : Ideal 𝒫) :
       Over.mk (Spec.locallyRingedSpaceMap
         (CommRingCat.ofHom (algebraMap ℂ (𝒫 ⧸ I)).ulift)) :=
   let A := closedAnalyticSubspace (toHolomorphic I)
-  let f : CommRingCat.of (ULift.{u} (𝒫 ⧸ I)) ⟶ LocallyRingedSpace.Γ.obj (op A.ulift.{u}) :=
-    CommRingCat.ofHom (polynomialQuotientToSections I).ulift ≫ A.uliftΓIso.{u}.inv
   eqToHom (toComplexAnalyticSpace_obj.{u} I) ≫
-  Over.homMk (A.ulift.{u}.toΓSpec ≫ Spec.locallyRingedSpaceMap f) (by
+  Over.homMk (A.ulift.{u}.toΓSpec ≫
+    Spec.locallyRingedSpaceMap (polynomialQuotientToLiftedSections I)) (by
     have h₀ : CommRingCat.ofHom (algebraMap ℂ (𝒫 ⧸ I)) ≫
         CommRingCat.ofHom (polynomialQuotientToSections I) =
           CommRingCat.ofHom (closedAnalyticSubspace.constRingHom (toHolomorphic I)) := by
@@ -85,13 +98,14 @@ def toSpecQuotient (I : Ideal 𝒫) :
       exact polynomialQuotientToSections_algebraMap I c
     have h := congrArg (CommRingCat.uliftFunctor.{u}.map) h₀
     rw [Functor.map_comp] at h
-    have hcomp : CommRingCat.ofHom (algebraMap ℂ (𝒫 ⧸ I)).ulift ≫ f =
+    have hcomp : CommRingCat.ofHom (algebraMap ℂ (𝒫 ⧸ I)).ulift ≫
+        polynomialQuotientToLiftedSections I =
         CommRingCat.ofHom (closedAnalyticSubspace.constRingHom
           (toHolomorphic I)).ulift ≫ A.uliftΓIso.{u}.inv :=
       (Category.assoc _ _ _).symm.trans (congrArg (· ≫ A.uliftΓIso.{u}.inv) h)
     calc
       _ = A.ulift.{u}.toΓSpec ≫ Spec.locallyRingedSpaceMap
-          (CommRingCat.ofHom (algebraMap ℂ (𝒫 ⧸ I)).ulift ≫ f) :=
+          (CommRingCat.ofHom (algebraMap ℂ (𝒫 ⧸ I)).ulift ≫ polynomialQuotientToLiftedSections I) :=
         (Category.assoc _ _ _).trans
           (congrArg (A.ulift.{u}.toΓSpec ≫ ·) (Spec.locallyRingedSpaceMap_comp _ _).symm)
       _ = _ := by
@@ -99,13 +113,11 @@ def toSpecQuotient (I : Ideal 𝒫) :
 
 /-- The comparison morphism is induced by the map from the polynomial quotient to global
 sections of the analytic model. -/
-theorem toSpecQuotient_left (I : Ideal 𝒫) :
+private theorem toSpecQuotient_left (I : Ideal 𝒫) :
     (toSpecQuotient.{u} I).left =
       eqToHom (toComplexAnalyticSpace_left.{u} I) ≫
         (closedAnalyticSubspace (toHolomorphic I)).ulift.{u}.toΓSpec ≫
-        Spec.locallyRingedSpaceMap
-          (CommRingCat.ofHom (polynomialQuotientToSections I).ulift ≫
-            (closedAnalyticSubspace (toHolomorphic I)).uliftΓIso.{u}.inv) := by
+        Spec.locallyRingedSpaceMap (polynomialQuotientToLiftedSections I) := by
   rw [toSpecQuotient, Over.comp_left, Over.eqToHom_left]
   exact congrArg (eqToHom (toComplexAnalyticSpace_left.{u} I) ≫ ·)
     (Over.homMk_left _ _)
@@ -135,8 +147,7 @@ theorem toSpecQuotient_mem_asIdeal_iff (I : Ideal 𝒫)
       MvPolynomial.eval (toComplexAnalyticSpaceHomeomorph I x).down.val.val p = 0 := by
   let A := closedAnalyticSubspace (toHolomorphic I)
   let z := (toComplexAnalyticSpaceHomeomorph I x).down
-  let f : CommRingCat.of (ULift.{u} (𝒫 ⧸ I)) ⟶ LocallyRingedSpace.Γ.obj (op A.ulift.{u}) :=
-    CommRingCat.ofHom (polynomialQuotientToSections I).ulift ≫ A.uliftΓIso.{u}.inv
+  let f := polynomialQuotientToLiftedSections.{u} I
   have hpoint : (toSpecQuotient I).left.base x =
       PrimeSpectrum.comap f.hom (A.ulift.{u}.toΓSpecFun (ULift.up z)) := by
     rw [toSpecQuotient_left, LocallyRingedSpace.comp_base, TopCat.comp_app,
@@ -153,27 +164,23 @@ theorem toSpecQuotient_mem_asIdeal_iff (I : Ideal 𝒫)
     (J := toHolomorphic I) (z := z) (g := polynomialToHolomorphic n p)).trans
       (not_congr (congrArg (· = 0) (p.polynomialToHolomorphic_apply z.val)).to_iff)
 
-/-- After the spectrum and universe-lift identifications, pullback on global sections is
-restriction of polynomial classes to the affine analytic model. -/
--- Match before simplifying the spectrum and universe-lift identifications.
+/-- Pullback on global sections along the affine comparison is polynomial restriction, under
+the canonical identification of the global sections of the spectrum with the quotient ring. -/
+-- Match before simplifying the spectrum identification and the pullback.
 @[simp↓, reassoc (attr := simp↓)]
 theorem toSpecQuotient_Γ (I : Ideal 𝒫) :
     toSpecΓ (CommRingCat.of (ULift.{u} (𝒫 ⧸ I))) ≫
-      LocallyRingedSpace.Γ.map
-        (eqToHom ((toComplexAnalyticSpace_left.{u} I).symm) ≫
-          (toSpecQuotient.{u} I).left).op ≫
-      (closedAnalyticSubspace (toHolomorphic I)).uliftΓIso.{u}.hom =
-        CommRingCat.ofHom (polynomialQuotientToSections I).ulift := by
-  let A := closedAnalyticSubspace (toHolomorphic I)
-  let f : CommRingCat.of (ULift.{u} (𝒫 ⧸ I)) ⟶ LocallyRingedSpace.Γ.obj (op A.ulift.{u}) :=
-    CommRingCat.ofHom (polynomialQuotientToSections I).ulift ≫ A.uliftΓIso.{u}.inv
-  have hleft : eqToHom ((toComplexAnalyticSpace_left.{u} I).symm) ≫
-      (toSpecQuotient.{u} I).left = A.ulift.{u}.toΓSpec ≫ Spec.locallyRingedSpaceMap f := by
-    simp only [toSpecQuotient_left, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, f, A]
+      LocallyRingedSpace.Γ.map (toSpecQuotient.{u} I).left.op =
+        polynomialQuotientToGlobalSections I := by
+  let A := (closedAnalyticSubspace (toHolomorphic I)).ulift.{u}
+  let f := polynomialQuotientToLiftedSections.{u} I
+  let e := eqToHom (toComplexAnalyticSpace_left.{u} I)
+  let g := A.toΓSpec ≫ Spec.locallyRingedSpaceMap f
+  have hleft : (toSpecQuotient.{u} I).left = e ≫ g := toSpecQuotient_left I
+  have hmap : LocallyRingedSpace.Γ.map (e ≫ g).op =
+      LocallyRingedSpace.Γ.map g.op ≫ LocallyRingedSpace.Γ.map e.op :=
+    (congrArg LocallyRingedSpace.Γ.map op_comp).trans (Functor.map_comp _ _ _)
   rw [hleft]
-  have hcancel : f ≫ A.uliftΓIso.{u}.hom =
-      CommRingCat.ofHom (polynomialQuotientToSections I).ulift :=
-    A.uliftΓIso.{u}.eq_comp_inv.mp rfl
-  exact (A.ulift.{u}.Γ_map_toΓSpec_comp_assoc f _).trans hcancel
+  exact (congrArg (toSpecΓ _ ≫ ·) hmap).trans (A.Γ_map_toΓSpec_comp_assoc f _)
 
 end Ideal

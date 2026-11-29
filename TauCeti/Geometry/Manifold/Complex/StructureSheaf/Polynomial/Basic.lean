@@ -70,10 +70,18 @@ theorem polynomialToHolomorphic_apply (p : 𝒫) (x : 𝒰) :
     holomorphicStructureSheaf.toFun (no_index 𝓘(ℂ, Fin n → ℂ)) (no_index 𝒰) (no_index (op ⊤))
       (no_index (polynomialToHolomorphic n p)) (no_index ⟨x, trivial⟩) =
         MvPolynomial.eval x.val p := by
-  rw [← holomorphicStructureSheaf.evalAlgHom_apply, polynomialToHolomorphic,
-    MvPolynomial.comp_aeval_apply, ← MvPolynomial.aeval_eq_eval]
+  let F := (holomorphicStructureSheaf 𝓘(ℂ, Fin n → ℂ) 𝒰).presheaf
+  have heval (g : F.obj (op ⊤)) :
+      holomorphicStructureSheaf.eval 𝓘(ℂ, Fin n → ℂ) 𝒰 x (F.Γgerm x g) =
+        holomorphicStructureSheaf.toFun 𝓘(ℂ, Fin n → ℂ) 𝒰 (op ⊤) g ⟨x, trivial⟩ :=
+    holomorphicStructureSheaf.eval_germ _ _ ⊤ x trivial g
+  let e : F.obj (op ⊤) →ₐ[ℂ] ℂ := {
+    __ := (holomorphicStructureSheaf.eval 𝓘(ℂ, Fin n → ℂ) 𝒰 x).comp (F.Γgerm x).hom
+    commutes' := fun c ↦ (heval _).trans (holomorphicStructureSheaf.algebraMap_apply _ c _) }
+  have he (g : F.obj (op ⊤)) :
+      e g = holomorphicStructureSheaf.toFun 𝓘(ℂ, Fin n → ℂ) 𝒰 (op ⊤) g ⟨x, trivial⟩ := heval g
+  rw [← he, polynomialToHolomorphic, MvPolynomial.comp_aeval_apply, ← MvPolynomial.aeval_eq_eval]
   apply congrArg (fun coords : Fin n → ℂ ↦ MvPolynomial.aeval coords p)
-  exact funext fun _ ↦ (holomorphicStructureSheaf.evalAlgHom_apply _ _).trans
-    (holomorphicCoordinate_apply _ x)
+  exact funext fun i ↦ (he (holomorphicCoordinate i)).trans (holomorphicCoordinate_apply i x)
 
 end MvPolynomial
