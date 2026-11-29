@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.FormPowIntegral
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.Analysis.SpecialFunctions.Exp
-import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import TauCeti.Analysis.SpecialFunctions.Pow.ExpMul
 
 /-!
 # Entropy for complex Hessian equations
@@ -21,7 +20,7 @@ according to whether `|F| ≥ 1` and then use monotonicity of the top-form integ
 
 The definition and mass estimate are in Guo, Phong and Tong, *On L∞ estimates for complex
 Monge–Ampère equations*, [arXiv:2106.02224v1](https://arxiv.org/abs/2106.02224v1),
-equations (1.3) and (3.2). See ComplexHessianEquations §3.4.
+equations (1.3) and (3.2).
 -/
 
 public section
@@ -32,11 +31,6 @@ open Module
 open scoped ContDiff Manifold TauCeti.ComplexManifold
 
 namespace TauCeti
-
-private theorem continuous_hessianEntropyIntegrand {X : Type*} [TopologicalSpace X]
-    {F : X → ℝ} {p : ℝ} (n : ℝ) (hF : Continuous F) (hp : 0 ≤ p) :
-    Continuous (fun x ↦ Real.exp (n * F x) * |F x| ^ p) :=
-  (Real.continuous_exp.comp (continuous_const.mul hF)).mul (hF.abs.rpow_const fun _ ↦ Or.inr hp)
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
   {X : Type*} [TopologicalSpace X] [ChartedSpace E X] [IsManifold 𝓘(ℂ, E) ∞ X]
@@ -86,8 +80,9 @@ theorem Tames.div_formPowIntegral_exp_le_hessianEntropy_add_exp [CompactSpace X]
     (hF : Continuous F) (hp : 0 ≤ p) :
     formPowIntegral κ (fun x ↦ Real.exp (finrank ℂ E * F x)) / formPowIntegral κ 1 ≤
       hessianEntropy κ p F + Real.exp (finrank ℂ E) := by
+  have h_scale : Continuous (fun x ↦ finrank ℂ E * F x) := continuous_const.mul hF
   have h_exp : Continuous (fun x ↦ Real.exp (finrank ℂ E * F x)) :=
-    Real.continuous_exp.comp (continuous_const.mul hF)
+    Real.continuous_exp.comp h_scale
   have hV : 0 ≤ formPowIntegral κ 1 := hκ.formPowIntegral_nonneg fun _ ↦ zero_le_one
   have hpoint (x : X) : Real.exp (finrank ℂ E * F x) ≤
       Real.exp (finrank ℂ E * F x) * |F x| ^ p + Real.exp (finrank ℂ E) := by
@@ -100,7 +95,7 @@ theorem Tames.div_formPowIntegral_exp_le_hessianEntropy_add_exp [CompactSpace X]
           mul_le_mul_of_nonneg_left hFx (Nat.cast_nonneg (α := ℝ) (finrank ℂ E)))
       exact hle.trans (le_add_of_nonneg_left
         (mul_nonneg (Real.exp_pos _).le (Real.rpow_nonneg (abs_nonneg _) _)))
-  have h_entropy := continuous_hessianEntropyIntegrand (finrank ℂ E) hF hp
+  have h_entropy := h_scale.exp_mul_abs_rpow hF hp
   have hsum : Continuous (fun x ↦
       Real.exp (finrank ℂ E * F x) * |F x| ^ p + Real.exp (finrank ℂ E)) :=
     h_entropy.add continuous_const
@@ -121,15 +116,16 @@ theorem Tames.hessianEntropy_le_add_div_formPowIntegral_exp [CompactSpace X]
     (hF : Continuous F) (hq : 0 ≤ q) (hqp : q ≤ p) :
     hessianEntropy κ q F ≤ hessianEntropy κ p F +
       formPowIntegral κ (fun x ↦ Real.exp (finrank ℂ E * F x)) / formPowIntegral κ 1 := by
+  have h_scale : Continuous (fun x ↦ finrank ℂ E * F x) := continuous_const.mul hF
   have h_exp : Continuous (fun x ↦ Real.exp (finrank ℂ E * F x)) :=
-    Real.continuous_exp.comp (continuous_const.mul hF)
+    Real.continuous_exp.comp h_scale
   have hp := hq.trans hqp
   have hV : 0 ≤ formPowIntegral κ 1 := hκ.formPowIntegral_nonneg fun _ ↦ zero_le_one
   rw [hessianEntropy, hessianEntropy, ← add_div,
-    ← formPowIntegral_add κ (continuous_hessianEntropyIntegrand (finrank ℂ E) hF hp) h_exp]
+    ← formPowIntegral_add κ (h_scale.exp_mul_abs_rpow hF hp) h_exp]
   refine div_le_div_of_nonneg_right (hκ.formPowIntegral_mono
-    (continuous_hessianEntropyIntegrand (finrank ℂ E) hF hq)
-    ((continuous_hessianEntropyIntegrand (finrank ℂ E) hF hp).add h_exp) fun x ↦ ?_) hV
+    (h_scale.exp_mul_abs_rpow hF hq)
+    ((h_scale.exp_mul_abs_rpow hF hp).add h_exp) fun x ↦ ?_) hV
   suffices |F x| ^ q ≤ |F x| ^ p + 1 by
     simpa only [mul_add, mul_one] using mul_le_mul_of_nonneg_left this (Real.exp_pos _).le
   by_cases hx : 1 ≤ |F x|
