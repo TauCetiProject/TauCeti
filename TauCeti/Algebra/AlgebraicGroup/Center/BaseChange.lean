@@ -5,8 +5,12 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Center.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
+import Mathlib.RingTheory.FiniteStability
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Vanishing
+import TauCeti.RingTheory.FiniteType.PointSeparation
 
 /-!
 # Base change of the center of an affine group scheme
@@ -28,6 +32,9 @@ point of `H`, so it kills every equation of the original center.
 
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_centerDefiningIdeal`: the defining ideal of the
   center commutes with extension of the ground field.
+* `TauCeti.CommHopfAlgCat.isNilpotent_map_of_mem_centerDefiningIdeal_of_forall_mem_center`:
+  functions defining the center pull back to nilpotents when the geometric-point image
+  lies in the abstract center.
 * `TauCeti.CommHopfAlgCat.isCentral_baseChangeHopfIdeal_iff`: a field extension
   preserves and reflects centrality of closed subgroup schemes.
 * `TauCeti.CommHopfAlgCat.centerDefiningIdeal_baseChange_eq_augmentation_iff`: a field extension
@@ -50,7 +57,7 @@ open WithConv
 
 namespace TauCeti.CommHopfAlgCat
 
-universe u v
+universe u v w
 
 variable {k : Type u} {K : Type v} [Field k] [Field K] [Algebra k K]
 
@@ -90,6 +97,36 @@ theorem baseChangeHopfIdeal_centerDefiningIdeal
     exact HopfIdeal.mem_toIdeal.mp (Ideal.Quotient.eq_zero_iff_mem.mp hquot)
   · exact (centerDefiningIdeal_le_iff _ _).mpr
       (isCentral_baseChangeHopfIdeal (isCentral_centerDefiningIdeal H))
+
+open scoped TensorProduct
+
+/-- Let a finite-type affine scheme map to a finite-type affine group. If the group is
+reduced over an algebraically closed extension and all points of the source over that field
+map into the abstract center, each function defining the center pulls back to a nilpotent. -/
+theorem isNilpotent_map_of_mem_centerDefiningIdeal_of_forall_mem_center [IsAlgClosed K]
+    {P : _root_.CommHopfAlgCat.{v} k} {Q : Type w} [CommRing Q] [Algebra k Q]
+    [Algebra.FiniteType k P] [Algebra.FiniteType k Q] [IsReduced (K ⊗[k] P)]
+    (f : P →ₐ[k] Q) (hc : ∀ p : Q →ₐ[k] K, toConv (p.comp f) ∈ Subgroup.center _)
+    {x : P} (hx : x ∈ centerDefiningIdeal P) : IsNilpotent (f x) := by
+  apply (forall_algHom_apply_eq_zero_iff_isNilpotent (k := k) (K := K) _).mp
+  intro p
+  let g := toConv (p.comp f)
+  let e := AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := P) (R := K)
+  let PK := baseChange (K := K) P
+  have : Algebra.FiniteType K PK := inferInstanceAs (Algebra.FiniteType K (K ⊗[k] P))
+  let S := Subgroup.center (WithConv (PK →ₐ[K] K))
+  have hg : g ∈ Subgroup.center _ := hc p
+  have hge : e g ∈ S := MulEquivClass.apply_mem_center e hg
+  -- The closure of the abstract center lies in the represented center of the reduced target.
+  have hcentral := (HopfIdeal.isCentral_vanishingIdeal_iff S).mpr le_rfl
+  have hJ := (centerDefiningIdeal_le_iff PK _).mpr hcentral
+  have hxK : (1 ⊗ₜ[k] x) ∈ centerDefiningIdeal PK := by
+    rw [← baseChangeHopfIdeal_centerDefiningIdeal]
+    exact one_tmul_mem_baseChangeHopfIdeal hx
+  have hz := (HopfIdeal.mem_vanishingIdeal S _).mp (hJ hxK) ⟨e g, hge⟩
+  change (e g).ofConv (1 ⊗ₜ[k] x) = 0 at hz
+  rw [AlgHom.baseChangePointsMulEquiv_apply_tmul, one_smul] at hz
+  simpa only [g, WithConv.ofConv_toConv, _root_.AlgHom.comp_apply] using hz
 
 /-- A field extension preserves and reflects centrality of closed subgroup schemes. -/
 -- Do not index on the bundled carrier, whose coercion may reduce before simplification.
