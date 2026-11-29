@@ -46,8 +46,10 @@ morphism.
 * `CategoryTheory.leftAdjointMate_rightAdjointMate` and
   `CategoryTheory.rightAdjointMate_leftAdjointMate`: taking the opposite-handed mate recovers the
   original morphism, so `CategoryTheory.rightAdjointMate_injective`;
-* `CategoryTheory.Iso.rightAdjointMate`: the isomorphism `Yᘁ ≅ Xᘁ` induced by `X ≅ Y`;
-* `CategoryTheory.Iso.leftAdjointMate`: the isomorphism `ᘁY ≅ ᘁX` induced by `X ≅ Y`;
+* `CategoryTheory.Iso.rightAdjointMate`: the isomorphism `Yᘁ ≅ Xᘁ` induced by `X ≅ Y`, and
+  `CategoryTheory.rightAdjointMate_eqToHom` for `eqToHom`;
+* `CategoryTheory.Iso.leftAdjointMate`: the isomorphism `ᘁY ≅ ᘁX` induced by `X ≅ Y`, and
+  `CategoryTheory.leftAdjointMate_eqToHom` for `eqToHom`;
 * `CategoryTheory.ExactPairing.rightMate`: the right adjoint mate with respect to explicit exact
   pairings, characterized by `CategoryTheory.ExactPairing.rightMate_comp_evaluation` (and its
   whiskered form `CategoryTheory.ExactPairing.whiskerRight_rightMate_evaluation`) and
@@ -563,6 +565,22 @@ theorem Iso.leftAdjointMate_hom {X Y : C} [HasLeftDual X] [HasLeftDual Y] (e : X
 theorem Iso.leftAdjointMate_inv {X Y : C} [HasLeftDual X] [HasLeftDual Y] (e : X ≅ Y) :
     e.leftAdjointMate.inv = ᘁe.inv :=
   (rfl)
+
+/-- The right adjoint mate of `eqToHom h` is the equality-induced morphism between the right duals
+in the reverse direction. -/
+@[simp]
+theorem rightAdjointMate_eqToHom [RightRigidCategory C] {X Y : C} (h : X = Y) :
+    (eqToHom h)ᘁ = eqToHom (congrArg (fun Z : C => Zᘁ) h.symm) := by
+  subst h
+  exact rightAdjointMate_id
+
+/-- The left adjoint mate of `eqToHom h` is the equality-induced morphism between the left duals
+in the reverse direction. -/
+@[simp]
+theorem leftAdjointMate_eqToHom [LeftRigidCategory C] {X Y : C} (h : X = Y) :
+    (ᘁ(eqToHom h)) = eqToHom (congrArg (fun Z : C => (ᘁZ : C)) h.symm) := by
+  subst h
+  exact leftAdjointMate_id
 
 end CategoryTheory
 

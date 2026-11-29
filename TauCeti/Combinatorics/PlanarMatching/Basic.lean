@@ -43,7 +43,8 @@ lemma: on at least one boundary point, some arc joins two consecutive points.
 ## Main results
 
 * `TauCeti.PlanarMatching.exists_val_apply_eq_val_add_one`: the innermost cup lemma.
-* `TauCeti.PlanarMatching.rotate_pow_self`: `rotate k ^ k = 1`.
+* `TauCeti.PlanarMatching.rotate_pow_self`, `TauCeti.PlanarMatching.rotate_pow_add_inv`:
+  `rotate k ^ k = 1`, and the inverse of `rotate (n + m) ^ n` is `rotate (n + m) ^ m`.
 * `TauCeti.PlanarMatching.reflect_mul_self`: `reflect k * reflect k = 1`.
 * `TauCeti.PlanarMatching.reflect_mul_rotate_mul_reflect`: the dihedral relation
   `reflect k * rotate k * reflect k = (rotate k)⁻¹`, and its form
@@ -144,13 +145,13 @@ theorem coe_rotate_pow_apply (j : ℕ) (x : PlanarMatching k) :
 /-- Rotating `k` times around a circle of `k` boundary points is the identity. -/
 @[simp]
 theorem rotate_pow_self (k : ℕ) : rotate k ^ k = 1 := by
-  have hr : (finRotate k ^ k : Perm (Fin k)) = 1 := by
-    rcases eq_or_ne k 0 with rfl | hk
-    · simp
-    · simpa [orderOf_finRotate hk] using pow_orderOf_eq_one (finRotate k)
   refine Equiv.ext fun x => Subtype.ext ?_
-  rw [coe_rotate_pow_apply, hr, Perm.one_apply]
+  rw [coe_rotate_pow_apply, Fin.finRotate_pow_self, Perm.one_apply]
   exact PerfectMatching.congr_refl _
+
+/-- The inverse of `rotate (n + m) ^ n` is the complementary power `rotate (n + m) ^ m`. -/
+theorem rotate_pow_add_inv (n m : ℕ) : (rotate (n + m) ^ n)⁻¹ = rotate (n + m) ^ m := by
+  rw [inv_eq_iff_eq_inv, eq_inv_iff_mul_eq_one, ← pow_add, rotate_pow_self]
 
 /-! ### Reflection -/
 

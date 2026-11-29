@@ -42,8 +42,9 @@ along a middle boundary and counts the circles closed there, is not defined here
   or bottom-left corner point to the top, `TLDiagram (n + 1) m ≃ TLDiagram n (m + 1)`.
 * `TauCeti.TLDiagram.verticalReflect n m`: vertical reflection, `TLDiagram n m ≃ TLDiagram m n`.
 * `TauCeti.TLDiagram.reflect n m`: horizontal reflection, a permutation of `TLDiagram n m`.
-* `TauCeti.TLDiagram.id n`, `TauCeti.TLDiagram.cup`, `TauCeti.TLDiagram.cap`: the identity
-  diagram on `n` strands, the cup `0 → 2` and the cap `2 → 0`.
+* `TauCeti.TLDiagram.id n`, `TauCeti.TLDiagram.cup`, `TauCeti.TLDiagram.cap`,
+  `TauCeti.TLDiagram.nestedCup n`, `TauCeti.TLDiagram.nestedCap n`: the identity diagram on `n`
+  strands, the cup `0 → 2`, the cap `2 → 0`, and the `n`-strand nested cup and cap.
 
 ## Main results
 
@@ -51,12 +52,16 @@ along a middle boundary and counts the circles closed there, is not defined here
 * `TauCeti.TLDiagram.dragLeft_rotate`: one rotation followed by dragging the bottom-left corner
   up is dragging the bottom-right corner up.
 * `TauCeti.TLDiagram.reflect_reflect`, `TauCeti.TLDiagram.verticalReflect_verticalReflect`: both
-  reflections are involutions, and `TauCeti.TLDiagram.reflect_verticalReflect` says they commute.
+  reflections are involutions, `TauCeti.TLDiagram.reflect_verticalReflect` says they commute, and
+  `TauCeti.TLDiagram.cast_verticalReflect` says vertical reflection commutes with `cast`.
 * `TauCeti.TLDiagram.reflect_rotate`, `TauCeti.TLDiagram.verticalReflect_rotate`: each reflection
   conjugates the rotation to its inverse.
 * `TauCeti.TLDiagram.reflect_dragRight`: horizontal reflection exchanges the two corner drags;
   `TauCeti.TLDiagram.verticalReflect_dragRight` and `TauCeti.TLDiagram.verticalReflect_dragLeft`:
   vertical reflection turns dragging a bottom corner up into dragging a top corner down.
+* `TauCeti.TLDiagram.reflect_id`, `TauCeti.TLDiagram.verticalReflect_id`,
+  `TauCeti.TLDiagram.verticalReflect_nestedCup`, `TauCeti.TLDiagram.verticalReflect_nestedCap`:
+  reflections of the identity, nested cup, and nested cap.
 * `TauCeti.TLDiagram.dragRight_id_one`, `TauCeti.TLDiagram.dragLeft_id_one`,
   `TauCeti.TLDiagram.dragRight_symm_id_one`: dragging a corner of the identity on one strand
   gives the cup or the cap.
@@ -281,6 +286,12 @@ theorem verticalReflect_verticalReflect (x : TLDiagram n m) :
   · simp [← PlanarMatching.cast_reflect]
   · simp
 
+/-- Vertical reflection commutes with transporting the numbers of points. -/
+@[simp]
+theorem cast_verticalReflect (hn : n = n') (hm : m = m') (f : TLDiagram n m) :
+    verticalReflect n' m' (cast hn hm f) = cast hm hn (verticalReflect n m f) := by
+  subst hn hm; simp
+
 /-- Vertical reflection is its own inverse. -/
 @[simp]
 theorem verticalReflect_symm (n m : ℕ) : (verticalReflect n m).symm = verticalReflect m n :=
@@ -318,13 +329,8 @@ can be done in either order. -/
 theorem reflect_verticalReflect (x : TLDiagram n m) :
     reflect m n (verticalReflect n m x) = verticalReflect n m (reflect n m x) := by
   ext : 1
-  · -- Both matchings are the original one rotated, by `m` steps and by `-n` steps respectively,
-    -- and these agree because rotating `n + m` times is the identity.
-    have h : (PlanarMatching.rotate (n + m) ^ m) =
-        (PlanarMatching.rotate (n + m) ^ n)⁻¹ := by
-      rw [eq_inv_iff_mul_eq_one, ← pow_add, add_comm, PlanarMatching.rotate_pow_self]
-    simp [← PlanarMatching.cast_reflect, ← PlanarMatching.cast_rotate_pow,
-      PlanarMatching.reflect_rotate_pow, h]
+  · simp [← PlanarMatching.cast_reflect, ← PlanarMatching.cast_rotate_pow,
+      PlanarMatching.reflect_rotate_pow, PlanarMatching.rotate_pow_add_inv]
   · simp
 
 /-- Horizontal reflection conjugates the rotation to its inverse. -/
@@ -397,6 +403,12 @@ theorem circles_id (n : ℕ) : (id n).circles = 0 := (rfl)
 /-- The circle-free diagram of the fully nested matching is the identity diagram. -/
 theorem mk_nested_zero (n : ℕ) : (⟨PlanarMatching.nested n, 0⟩ : TLDiagram n n) = id n := (rfl)
 
+/-- Transporting the identity diagram along equalities `hn : n = n'` gives the identity
+diagram on `n'`. -/
+@[simp]
+theorem cast_id (hn : n = n') : cast hn hn (id n) = id n' := by
+  subst hn; simp
+
 /-- The identity diagram is symmetric under vertical reflection. -/
 @[simp]
 theorem verticalReflect_id (n : ℕ) : verticalReflect n n (id n) = id n := by
@@ -409,31 +421,24 @@ theorem verticalReflect_id (n : ℕ) : verticalReflect n n (id n) = id n := by
 @[simp]
 theorem reflect_id (n : ℕ) : reflect n n (id n) = id n := by
   ext : 1
-  · ext a
-    simp only [matching_reflect, matching_id, PlanarMatching.coe_rotate_pow_apply,
+  · refine Subtype.ext (Subtype.ext ?_)
+    have hconj : ((Fin.revPerm.trans (finRotate (n + n) ^ n : Perm (Fin (n + n)))).permCongr
+        Fin.revPerm) = Fin.revPerm := by
+      calc ((Fin.revPerm.trans (finRotate (n + n) ^ n : Perm (Fin (n + n)))).permCongr
+            Fin.revPerm)
+          = (finRotate (n + n) ^ n : Perm (Fin (n + n))) * (Fin.revPerm * Fin.revPerm *
+              Fin.revPerm) * (finRotate (n + n) ^ n)⁻¹ := by
+              ext i; simp [Perm.inv_def]
+        _ = (finRotate (n + n) ^ n : Perm (Fin (n + n))) * Fin.revPerm *
+              (finRotate (n + n) ^ n)⁻¹ := by
+              rw [show (Fin.revPerm : Perm (Fin (n + n))) * Fin.revPerm * Fin.revPerm =
+                Fin.revPerm by ext i; simp]
+        _ = Fin.revPerm * (finRotate (n + n) ^ n) * (finRotate (n + n) ^ n)⁻¹ := by
+              rw [Fin.finRotate_pow_half_mul_revPerm]
+        _ = Fin.revPerm := mul_inv_cancel_right _ _
+    simpa only [matching_reflect, matching_id, PlanarMatching.coe_rotate_pow_apply,
       PlanarMatching.coe_reflect_apply, PerfectMatching.congr_trans, PerfectMatching.congr_val,
-      Equiv.permCongr_apply, Equiv.trans_apply, Equiv.symm_trans_apply, PlanarMatching.nested_val,
-      Fin.revPerm_apply, Fin.revPerm_symm, Fin.rev_rev]
-    have hpow : (finRotate (n + n) ^ n : Perm (Fin (n + n))).symm = finRotate (n + n) ^ n := by
-      rw [← Perm.inv_def]
-      apply inv_eq_of_mul_eq_one_right
-      rw [← pow_add]
-      rcases eq_or_ne n 0 with rfl | hn
-      · simp
-      · simpa [orderOf_finRotate (by omega : n + n ≠ 0)] using
-          pow_orderOf_eq_one (finRotate (n + n))
-    rw [hpow]
-    simp only [Fin.coe_finRotate_pow, Fin.val_rev]
-    have ha : (a : ℕ) < n + n := a.isLt
-    by_cases hlt : (a : ℕ) < n
-    · have h1 : ((a : ℕ) + n) % (n + n) = (a : ℕ) + n := Nat.mod_eq_of_lt (by omega)
-      rw [h1, Nat.mod_eq_of_lt (by omega)]
-      omega
-    · have h1 : ((a : ℕ) + n) % (n + n) = (a : ℕ) - n := by
-        rw [show (a : ℕ) + n = ((a : ℕ) - n) + (n + n) by omega, Nat.add_mod_right,
-          Nat.mod_eq_of_lt (by omega)]
-      rw [h1, show n + n - ((a : ℕ) - n + 1) + n = (n + n - ((a : ℕ) + 1)) + (n + n) by omega,
-        Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+      PlanarMatching.nested_val] using hconj
   · simp
 
 /-- The **cup** `0 → 2`, joining the two top points, with no circles. -/
@@ -477,6 +482,84 @@ theorem verticalReflect_cap : verticalReflect 2 0 cap = cup := by
       cup_matching_val, cap_matching_val]
     decide
   · simp
+
+/-- The **nested cup** `0 → n + n` on `n` strands: `n` nested arcs joining the top boundary point
+`i` to `2n - 1 - i`, with no circles. -/
+def nestedCup (n : ℕ) : TLDiagram 0 (n + n) :=
+  ⟨PlanarMatching.cast (Nat.zero_add (n + n)).symm (PlanarMatching.nested n), 0⟩
+
+/-- The **nested cap** `n + n → 0` on `n` strands: `n` nested arcs joining the bottom boundary
+point `i` to `2n - 1 - i`, with no circles. -/
+def nestedCap (n : ℕ) : TLDiagram (n + n) 0 :=
+  ⟨PlanarMatching.nested n, 0⟩
+
+@[simp]
+theorem matching_nestedCup (n : ℕ) :
+    (nestedCup n).matching =
+      PlanarMatching.cast (Nat.zero_add (n + n)).symm (PlanarMatching.nested n) := (rfl)
+
+@[simp]
+theorem circles_nestedCup (n : ℕ) : (nestedCup n).circles = 0 := (rfl)
+
+@[simp]
+theorem matching_nestedCap (n : ℕ) : (nestedCap n).matching = PlanarMatching.nested n := (rfl)
+
+@[simp]
+theorem circles_nestedCap (n : ℕ) : (nestedCap n).circles = 0 := (rfl)
+
+/-- On one strand, the nested cup is `TLDiagram.cup`. -/
+@[simp]
+theorem nestedCup_one : nestedCup 1 = cup := by
+  ext : 1
+  · refine Subtype.ext (Subtype.ext ?_)
+    simp only [matching_nestedCup, PlanarMatching.coe_cast_apply, PerfectMatching.congr_val,
+      PlanarMatching.nested_val, cup_matching_val]
+    decide
+  · simp
+
+/-- On one strand, the nested cap is `TLDiagram.cap`. -/
+@[simp]
+theorem nestedCap_one : nestedCap 1 = cap := by
+  ext : 1
+  · refine Subtype.ext (Subtype.ext ?_)
+    simp only [matching_nestedCap, PlanarMatching.nested_val, cap_matching_val]
+    decide
+  · simp
+
+/-- On zero strands, the nested cup is the empty identity diagram `id 0`. -/
+@[simp]
+theorem nestedCup_zero : nestedCup 0 = id 0 := by
+  ext : 1
+  · exact PlanarMatching.ext fun i => Fin.elim0 i
+  · simp
+
+/-- On zero strands, the nested cap is the empty identity diagram `id 0`. -/
+@[simp]
+theorem nestedCap_zero : nestedCap 0 = id 0 := by
+  ext : 1
+  · exact PlanarMatching.ext fun i => Fin.elim0 i
+  · simp
+
+/-- Turning the nested cup upside down gives the nested cap. -/
+@[simp]
+theorem verticalReflect_nestedCup (n : ℕ) :
+    verticalReflect 0 (n + n) (nestedCup n) = nestedCap n := by
+  ext : 1
+  · refine PlanarMatching.ext fun a => ?_
+    simp only [matching_verticalReflect, matching_nestedCup, matching_nestedCap,
+      PlanarMatching.coe_cast_apply, PlanarMatching.coe_reflect_apply, PerfectMatching.congr_trans,
+      PerfectMatching.congr_val, Equiv.permCongr_apply, Equiv.trans_apply, Equiv.symm_trans_apply,
+      PlanarMatching.nested_val, Fin.revPerm_apply]
+    ext
+    simp [Fin.val_rev]
+    omega
+  · simp
+
+/-- Turning the nested cap upside down gives the nested cup. -/
+@[simp]
+theorem verticalReflect_nestedCap (n : ℕ) :
+    verticalReflect (n + n) 0 (nestedCap n) = nestedCup n := by
+  rw [← verticalReflect_nestedCup n, verticalReflect_verticalReflect]
 
 /-- Dragging the bottom-right corner of the identity on one strand up gives the cup. -/
 theorem dragRight_id_one : dragRight 0 1 (id 1) = cup := by

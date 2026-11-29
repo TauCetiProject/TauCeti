@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Basic
 public import TauCeti.Combinatorics.PlanarMatching.Duality
 public import TauCeti.Combinatorics.PlanarMatching.Rigid
+import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
 
 /-!
 # Pivotal structure of the Temperley–Lieb diagram category
@@ -20,29 +21,25 @@ Both the right and left adjoint mates of a morphism `f : X ⟶ Y` coincide with 
 rotation `TLDiagram.verticalReflect X.as Y.as (TLDiagram.reflect X.as Y.as f.diagram)`
 (`TauCeti.TLDiagCat.diagram_rightAdjointMate`,
 `TauCeti.TLDiagCat.leftAdjointMate_eq_rightAdjointMate`),
-so the double right dual functor is strictly the identity on objects and morphisms. The dual
-tensor comparison `rightDualTensorIso X Y` is the equality-induced isomorphism from
-`Nat.add_comm X.as Y.as` (`TauCeti.TLDiagCat.rightDualTensorIso_eq`), and the dual unit comparison
+so taking the right adjoint mate twice is the identity
+(`TauCeti.TLDiagCat.rightAdjointMate_rightAdjointMate`). The dual tensor comparison
+`rightDualTensorIso X Y` is the equality-induced isomorphism from `Nat.add_comm X.as Y.as`
+(`TauCeti.TLDiagCat.rightDualTensorIso_eq`), and the dual unit comparison
 `rightDualUnitIso TLDiagCat` is the identity isomorphism
 (`TauCeti.TLDiagCat.rightDualUnitIso_eq`), so the double dual tensor and unit comparisons are
 identities.
 
 ## Main definitions
 
-* `TauCeti.TLDiagCat.nestedCup`, `TauCeti.TLDiagCat.nestedCap`: the nested cup and cap morphisms
-  in `TLDiagCat`.
 * `PivotalCategory TauCeti.TLDiagCat`: the trivial pivotal structure on `TLDiagCat`.
 
 ## Main results
 
-* `TauCeti.TLDiagCat.coevaluation_eq_nestedCup`, `TauCeti.TLDiagCat.evaluation_eq_nestedCap`:
-  the coevaluation and evaluation of `X` in `TLDiagCat` equal `nestedCup X.as` and
-  `nestedCap X.as`.
-* `TauCeti.TLDiagCat.nestedCup_comp_nestedCap`: composing the nested cup and cap yields
-  `(End.of TLDiagCat.circle ^ n).asHom`.
 * `TauCeti.TLDiagCat.diagram_rightAdjointMate`,
   `TauCeti.TLDiagCat.leftAdjointMate_eq_rightAdjointMate`,
-  `TauCeti.TLDiagCat.rightAdjointMate_rightAdjointMate`: both mates are 180-degree rotation.
+  `TauCeti.TLDiagCat.diagram_leftAdjointMate`: both adjoint mates equal 180-degree rotation.
+* `TauCeti.TLDiagCat.rightAdjointMate_rightAdjointMate`: taking the right adjoint mate twice is the
+  identity on morphisms.
 * `TauCeti.TLDiagCat.rightDualTensorIso_eq`, `TauCeti.TLDiagCat.rightDualUnitIso_eq`: the dual
   monoidal comparisons are equality-induced.
 * `TauCeti.TLDiagCat.pivotalIsoApp_eq_refl`: the pivotal isomorphism at every object is `Iso.refl`.
@@ -60,60 +57,6 @@ namespace TauCeti
 
 namespace TLDiagCat
 
-/-! ### Nested cups and caps in `TLDiagCat` -/
-
-/-- The **nested cup** `𝟙_ TLDiagCat ⟶ of n ⊗ of n` on `n` strands. -/
-def nestedCup (n : ℕ) : 𝟙_ TLDiagCat ⟶ of n ⊗ of n :=
-  Hom.mk (TLDiagram.nestedCup n)
-
-/-- The **nested cap** `of n ⊗ of n ⟶ 𝟙_ TLDiagCat` on `n` strands. -/
-def nestedCap (n : ℕ) : of n ⊗ of n ⟶ 𝟙_ TLDiagCat :=
-  Hom.mk (TLDiagram.nestedCap n)
-
-@[simp]
-theorem diagram_nestedCup (n : ℕ) : (nestedCup n).diagram = TLDiagram.nestedCup n := (rfl)
-
-@[simp]
-theorem diagram_nestedCap (n : ℕ) : (nestedCap n).diagram = TLDiagram.nestedCap n := (rfl)
-
-/-- On one strand, the nested cup is `TLDiagCat.cup`. -/
-@[simp]
-theorem nestedCup_one : nestedCup 1 = cup :=
-  hom_ext (by rw [diagram_nestedCup, diagram_cup, TLDiagram.nestedCup_one])
-
-/-- On one strand, the nested cap is `TLDiagCat.cap`. -/
-@[simp]
-theorem nestedCap_one : nestedCap 1 = cap :=
-  hom_ext (by rw [diagram_nestedCap, diagram_cap, TLDiagram.nestedCap_one])
-
-/-- On zero strands, the nested cup is the identity of `𝟙_ TLDiagCat`. -/
-@[simp]
-theorem nestedCup_zero : nestedCup 0 = 𝟙 (𝟙_ TLDiagCat) :=
-  hom_ext (by rw [diagram_nestedCup, diagram_id]; exact TLDiagram.nestedCup_zero)
-
-/-- On zero strands, the nested cap is the identity of `𝟙_ TLDiagCat`. -/
-@[simp]
-theorem nestedCap_zero : nestedCap 0 = 𝟙 (𝟙_ TLDiagCat) :=
-  hom_ext (by rw [diagram_nestedCap, diagram_id]; exact TLDiagram.nestedCap_zero)
-
-/-- Composing the nested cup and nested cap on `n` strands produces `n` closed circles. -/
-@[simp]
-theorem nestedCup_comp_nestedCap (n : ℕ) :
-    nestedCup n ≫ nestedCap n = ((End.of circle) ^ n).asHom :=
-  hom_ext (by rw [diagram_comp, diagram_nestedCup, diagram_nestedCap,
-    TLDiagram.nestedCup_comp_nestedCap, diagram_circle_pow])
-
-/-- The coevaluation of `X` in `TLDiagCat` is `nestedCup X.as`. -/
-theorem coevaluation_eq_nestedCup (X : TLDiagCat) : η_ X X = nestedCup X.as :=
-  hom_ext <| (diagram_coevaluation X).trans <| TLDiagram.ext
-    (TLDiagram.matching_nestedCup X.as).symm (TLDiagram.circles_nestedCup X.as).symm
-
-/-- The evaluation of `X` in `TLDiagCat` is `nestedCap X.as`. -/
-theorem evaluation_eq_nestedCap (X : TLDiagCat) : ε_ X X = nestedCap X.as := by
-  refine hom_ext ((diagram_evaluation X).trans (TLDiagram.ext ?_
-    (TLDiagram.circles_nestedCap X.as).symm))
-  rw [diagram_nestedCap, TLDiagram.matching_nestedCap, PlanarMatching.cast_refl, Equiv.refl_apply]
-
 /-! ### Adjoint mates and dual comparisons -/
 
 /-- The right adjoint mate `fᘁ` of `f : X ⟶ Y` has underlying diagram the 180-degree rotation
@@ -127,19 +70,24 @@ theorem diagram_rightAdjointMate {X Y : TLDiagCat} (f : X ⟶ Y) :
   rw [h, rightUnitor_inv, associator_inv, leftUnitor_hom, diagram_eqToHom_comp,
     diagram_comp_eqToHom, TLDiagram.cast_cast, diagram_comp, diagram_eqToHom_comp,
     diagram_whiskerLeft, diagram_comp, diagram_whiskerRight, diagram_whiskerRight,
-    coevaluation_eq_nestedCup, evaluation_eq_nestedCap, diagram_nestedCup, diagram_nestedCap]
+    diagram_coevaluation, diagram_evaluation]
   exact TLDiagram.rightMate_eq f.diagram
+
+/-- Isolates the definitional identifications `Xᘁ = X` and `Yᘁ = Y` in the diagram of `(fᘁ)ᘁ` so
+that `TLDiagram.verticalReflect_verticalReflect` and `TLDiagram.reflect_reflect` can rewrite
+without type mismatches in the dependent `TLDiagram` indices. -/
+private theorem diagram_rightAdjointMate_rightAdjointMate {X Y : TLDiagCat} (f : X ⟶ Y) :
+    ((fᘁ)ᘁ).diagram = TLDiagram.verticalReflect Y.as X.as (TLDiagram.reflect Y.as X.as
+      (TLDiagram.verticalReflect X.as Y.as (TLDiagram.reflect X.as Y.as f.diagram))) := by
+  rw [diagram_rightAdjointMate, diagram_rightAdjointMate]
+  rfl
 
 /-- Taking the right adjoint mate twice is the identity on morphisms of `TLDiagCat`. -/
 @[simp]
 theorem rightAdjointMate_rightAdjointMate {X Y : TLDiagCat} (f : X ⟶ Y) : (fᘁ)ᘁ = f := by
   refine hom_ext ?_
-  rw [diagram_rightAdjointMate, diagram_rightAdjointMate]
-  -- `Xᘁ = X` and `Yᘁ = Y` definitionally.
-  change TLDiagram.verticalReflect Y.as X.as (TLDiagram.reflect Y.as X.as
-    (TLDiagram.verticalReflect X.as Y.as (TLDiagram.reflect X.as Y.as f.diagram))) = f.diagram
-  rw [← TLDiagram.reflect_verticalReflect, TLDiagram.verticalReflect_verticalReflect,
-    TLDiagram.reflect_reflect]
+  rw [diagram_rightAdjointMate_rightAdjointMate, ← TLDiagram.reflect_verticalReflect,
+    TLDiagram.verticalReflect_verticalReflect, TLDiagram.reflect_reflect]
 
 /-- In `TLDiagCat`, the left and right adjoint mates of every morphism coincide. -/
 @[simp]
@@ -152,9 +100,16 @@ theorem diagram_leftAdjointMate {X Y : TLDiagCat} (f : X ⟶ Y) :
     (ᘁf).diagram = TLDiagram.verticalReflect X.as Y.as (TLDiagram.reflect X.as Y.as f.diagram) := by
   rw [leftAdjointMate_eq_rightAdjointMate, diagram_rightAdjointMate]
 
-private theorem rightAdjointMate_eqToHom {X Y : TLDiagCat} (h : X = Y) :
-    (eqToHom h)ᘁ = eqToHom h.symm := by
-  subst h; exact rightAdjointMate_id
+/-- Isolates the definitional identifications `Xᘁ = X` and `Yᘁ = Y` in the tensor pairing
+evaluation `ε_ (X ⊗ Y) (Yᘁ ⊗ Xᘁ)` so `ExactPairing.tensor_evaluation` applies directly. -/
+private theorem tensor_evaluation_rightDual (X Y : TLDiagCat) :
+    @ExactPairing.evaluation TLDiagCat _ _ (X ⊗ Y) (Yᘁ ⊗ Xᘁ) ExactPairing.tensor =
+      @ExactPairing.evaluation TLDiagCat _ _ (X ⊗ Y) (Y ⊗ X) ExactPairing.tensor := rfl
+
+/-- Isolates the definitional identification `Zᘁ = Z` in the evaluation `ε_ Z Zᘁ`. -/
+private theorem evaluation_rightDual (Z : TLDiagCat) :
+    @ExactPairing.evaluation TLDiagCat _ _ Z Zᘁ (RightRigidCategory.rightDual Z).exact =
+      ε_ Z Z := rfl
 
 /-- The dual tensor comparison `(X ⊗ Y)ᘁ ≅ Yᘁ ⊗ Xᘁ` is the equality-induced isomorphism from
 `Nat.add_comm X.as Y.as`. -/
@@ -164,27 +119,30 @@ theorem rightDualTensorIso_eq (X Y : TLDiagCat) :
   rw [rightDualTensorIso_hom_whiskerRight_evaluation]
   refine hom_ext ?_
   symm
-  -- Unfold `Xᘁ = X`, `Yᘁ = Y`, `eqToIso.hom`, and rewrite `ε_ (X ⊗ Y) (X ⊗ Y) = nestedCap`.
-  change (eqToHom (congrArg of (Nat.add_comm X.as Y.as)) ▷ (X ⊗ Y) ≫
-    @ExactPairing.evaluation TLDiagCat _ _ (X ⊗ Y) (Y ⊗ X) ExactPairing.tensor).diagram =
-    (ε_ (X ⊗ Y) (X ⊗ Y)).diagram
-  rw [evaluation_eq_nestedCap]
+  rw [eqToIso.hom, tensor_evaluation_rightDual, evaluation_rightDual]
   have hev : @ExactPairing.evaluation TLDiagCat _ _ (X ⊗ Y) (Y ⊗ X) ExactPairing.tensor =
       eqToHom (congrArg of (by omega : Y.as + X.as + (X.as + Y.as) =
         Y.as + (X.as + X.as + Y.as))) ≫
-        Y ◁ (nestedCap X.as ▷ Y) ≫
+        Y ◁ (ε_ X X ▷ Y) ≫
         eqToHom (congrArg of (by omega : Y.as + (0 + Y.as) = Y.as + Y.as)) ≫
-        nestedCap Y.as := by
+        ε_ Y Y := by
     simp [ExactPairing.tensor_evaluation, monoidalComp, associator_hom, associator_inv,
-      leftUnitor_hom, whiskerLeft_eqToHom, eqToHom_trans, evaluation_eq_nestedCap]
+      leftUnitor_hom, whiskerLeft_eqToHom, eqToHom_trans]
   rw [hev, ← Category.assoc (eqToHom _ ▷ _), eqToHom_whiskerRight,
     eqToHom_trans, diagram_eqToHom_comp, diagram_comp, diagram_eqToHom_comp, diagram_whiskerLeft,
-    diagram_whiskerRight, diagram_nestedCap, diagram_nestedCap,
-    TLDiagram.id_tensor_nestedCap_comp_nestedCap, TLDiagram.cast_cast]
+    diagram_whiskerRight, diagram_evaluation, diagram_evaluation,
+    TLDiagram.id_tensor_nestedCap_comp_nestedCap, TLDiagram.cast_cast, diagram_evaluation]
   have hcap : ∀ {a b : ℕ} (h : a = b),
       TLDiagram.cast (by omega : a + a = b + b) rfl (TLDiagram.nestedCap a) =
         TLDiagram.nestedCap b := fun h => by subst h; simp
   exact hcap (Nat.add_comm Y.as X.as)
+
+/-- Isolates the definitional identification `(𝟙_ TLDiagCat)ᘁ = of 0` in the ambient unit
+evaluation morphism so `evaluation_zero` applies without a dependent `Hom` index mismatch. -/
+private theorem evaluation_unit_rightDual :
+    @ExactPairing.evaluation TLDiagCat _ _ (𝟙_ TLDiagCat) _
+        (RightRigidCategory.rightDual (𝟙_ TLDiagCat)).exact =
+      ε_ (of 0) (of 0) := rfl
 
 /-- The canonical identification `(𝟙_ TLDiagCat)ᘁ ≅ 𝟙_ TLDiagCat` is the identity isomorphism. -/
 theorem rightDualUnitIso_eq :
@@ -192,49 +150,93 @@ theorem rightDualUnitIso_eq :
   refine Iso.ext
     (@rightHom_ext TLDiagCat _ _ (𝟙_ TLDiagCat) (𝟙_ TLDiagCat) (𝟙_ TLDiagCat) exactPairingUnit _ _
       ?_)
-  rw [rightDualUnitIso_hom,
-    rightDualIso_hom_whiskerRight_evaluation (RightRigidCategory.rightDual (𝟙_ TLDiagCat)).exact
-      exactPairingUnit]
-  -- Unfold `(𝟙_ TLDiagCat)ᘁ = 𝟙_ TLDiagCat = of 0` and the unit pairing evaluation `(ρ_ _).hom`.
-  change ε_ (of 0) (of 0) =
-    (Iso.refl (𝟙_ TLDiagCat)).hom ▷ 𝟙_ TLDiagCat ≫ (ρ_ (𝟙_ TLDiagCat)).hom
-  rw [evaluation_zero, Iso.refl_hom, id_whiskerRight, Category.id_comp, rightUnitor_hom]
+  rw [rightDualUnitIso_hom]
+  refine (rightDualIso_hom_whiskerRight_evaluation
+    (RightRigidCategory.rightDual (𝟙_ TLDiagCat)).exact exactPairingUnit).trans ?_
+  rw [evaluation_unit_rightDual, evaluation_zero, Iso.refl_hom, id_whiskerRight, Category.id_comp,
+    ExactPairing.unit_evaluation, rightUnitor_hom]
   simp
 
 /-! ### Pivotal structure -/
 
 open Functor.LaxMonoidal Functor.OplaxMonoidal in
+/-- Isolates the definitional identifications `Xᘁᘁ = X` and `Yᘁᘁ = Y` in the naturality square of
+the trivial pivotal isomorphism, where `eqToIso rfl : X ≅ (doubleRightDualFunctor TLDiagCat).obj X`
+reduces to the identity morphism. -/
+private theorem pivotalIso_naturality {X Y : TLDiagCat} (f : X ⟶ Y) :
+    (𝟭 TLDiagCat).map f ≫ (eqToIso (rfl : (𝟭 TLDiagCat).obj Y =
+        (doubleRightDualFunctor TLDiagCat).obj Y)).hom =
+      (eqToIso (rfl : (𝟭 TLDiagCat).obj X = (doubleRightDualFunctor TLDiagCat).obj X)).hom ≫
+        (doubleRightDualFunctor TLDiagCat).map f := by
+  rw [doubleRightDualFunctor_map, rightAdjointMate_rightAdjointMate, Functor.id_map,
+    eqToIso.hom, eqToIso.hom, eqToHom_refl, eqToHom_refl]
+  exact (Category.comp_id f).trans (Category.id_comp f).symm
+
+open Functor.LaxMonoidal Functor.OplaxMonoidal in
+/-- Isolates the definitional identification `(𝟙_ TLDiagCat)ᘁᘁ = 𝟙_ TLDiagCat` and the ambient
+right-dual pairing on `𝟙_ TLDiagCat` in the unit axiom of `pivotalIso_isMonoidal`. -/
+private theorem unit_pivotalIso_isMonoidal :
+    ε (𝟭 TLDiagCat) ≫ (eqToIso (rfl : (𝟭 TLDiagCat).obj (𝟙_ TLDiagCat) =
+        (doubleRightDualFunctor TLDiagCat).obj (𝟙_ TLDiagCat))).hom =
+      ε (doubleRightDualFunctor TLDiagCat) := by
+  rw [doubleRightDualFunctor_ε_eq_rightAdjointMate, ← rightDualUnitIso_inv,
+    ← rightDualUnitIso_hom, rightDualUnitIso_eq, Functor.LaxMonoidal.id_ε, eqToIso.hom,
+    eqToHom_refl, Iso.refl_hom, Iso.refl_inv]
+  have hunit : 𝟙 (𝟙_ TLDiagCat) =
+      @rightAdjointMate TLDiagCat _ _ _ _ (RightRigidCategory.rightDual _)
+        (RightRigidCategory.rightDual (𝟙_ TLDiagCat)) (𝟙 (𝟙_ TLDiagCat)) :=
+    (@rightAdjointMate_id TLDiagCat _ _ (𝟙_ TLDiagCat)
+      (RightRigidCategory.rightDual (𝟙_ TLDiagCat))).symm
+  exact (Category.id_comp _).trans
+    ((Category.id_comp _).symm.trans (congrArg (𝟙 (𝟙_ TLDiagCat) ≫ ·) hunit))
+
+open Functor.LaxMonoidal Functor.OplaxMonoidal in
+/-- Isolates the definitional identifications `(X ⊗ Y)ᘁᘁ = X ⊗ Y`, `Xᘁᘁ = X`, and `Yᘁᘁ = Y` in
+the tensor axiom of `pivotalIso_isMonoidal`. -/
+private theorem tensor_pivotalIso_isMonoidal (X Y : TLDiagCat) :
+    μ (𝟭 TLDiagCat) X Y ≫ (eqToIso (rfl : (𝟭 TLDiagCat).obj (X ⊗ Y) =
+        (doubleRightDualFunctor TLDiagCat).obj (X ⊗ Y))).hom =
+      ((eqToIso (rfl : (𝟭 TLDiagCat).obj X = (doubleRightDualFunctor TLDiagCat).obj X)).hom ⊗ₘ
+          (eqToIso (rfl : (𝟭 TLDiagCat).obj Y =
+            (doubleRightDualFunctor TLDiagCat).obj Y)).hom) ≫
+        μ (doubleRightDualFunctor TLDiagCat) X Y := by
+  rw [doubleRightDualFunctor_μ, Functor.LaxMonoidal.id_μ, eqToIso.hom, eqToIso.hom, eqToIso.hom,
+    eqToHom_refl, eqToHom_refl, eqToHom_refl, id_tensorHom_id]
+  have hrhs : (rightDualTensorIso Yᘁ Xᘁ).inv ≫ ((rightDualTensorIso X Y).hom)ᘁ =
+      𝟙 (X ⊗ Y) := by
+    rw [rightDualTensorIso_eq, rightDualTensorIso_eq, eqToIso.inv, eqToIso.hom,
+      CategoryTheory.rightAdjointMate_eqToHom, eqToHom_trans, eqToHom_refl]
+    rfl
+  rw [Category.id_comp]
+  exact (Category.comp_id _).symm.trans (congrArg (𝟙 (X ⊗ Y) ≫ ·) hrhs.symm)
+
+open Functor.LaxMonoidal Functor.OplaxMonoidal in
 /-- `TLDiagCat` is a **pivotal category**, with trivial pivotal isomorphism `φ_X = 𝟙 X`. -/
 noncomputable instance : PivotalCategory TLDiagCat where
-  pivotalIso := NatIso.ofComponents (fun X => Iso.refl X) fun f => by
-    dsimp only [Functor.id_map, Iso.refl_hom]
-    rw [doubleRightDualFunctor_map, rightAdjointMate_rightAdjointMate]
-    -- `Xᘁᘁ = X` and `Yᘁᘁ = Y` definitionally.
-    change f ≫ 𝟙 _ = 𝟙 _ ≫ f
-    rw [Category.comp_id, Category.id_comp]
+  pivotalIso :=
+    NatIso.ofComponents
+      (fun X => eqToIso (rfl : (𝟭 TLDiagCat).obj X = (doubleRightDualFunctor TLDiagCat).obj X))
+      fun f => by exact pivotalIso_naturality f
   pivotalIso_isMonoidal :=
     { unit := by
-        rw [doubleRightDualFunctor_ε_eq_rightAdjointMate, ← rightDualUnitIso_inv,
-          ← rightDualUnitIso_hom, rightDualUnitIso_eq]
-        -- Unfold the identity functor's unit comparison `ε (𝟭 _) = 𝟙 _` and `Iso.refl`.
-        change 𝟙 (𝟙_ TLDiagCat) ≫ 𝟙 (𝟙_ TLDiagCat) =
-          𝟙 (𝟙_ TLDiagCat) ≫ @rightAdjointMate TLDiagCat _ _ _ _ (RightRigidCategory.rightDual _)
-            (RightRigidCategory.rightDual (𝟙_ TLDiagCat)) (𝟙 (𝟙_ TLDiagCat))
-        rw [Category.id_comp, Category.id_comp]
-        exact (@rightAdjointMate_id TLDiagCat _ _ (𝟙_ TLDiagCat)
-          (RightRigidCategory.rightDual (𝟙_ TLDiagCat))).symm
+        simp only [NatIso.ofComponents_hom_app]
+        exact unit_pivotalIso_isMonoidal
       tensor := fun X Y => by
-        rw [doubleRightDualFunctor_μ]
-        -- Unfold the identity functor's tensor comparison `μ (𝟭 _) = 𝟙 _` and `Iso.refl`.
-        change 𝟙 (X ⊗ Y) ≫ 𝟙 (X ⊗ Y) = (𝟙 X ⊗ₘ 𝟙 Y) ≫
-          (rightDualTensorIso Y X).inv ≫ ((rightDualTensorIso X Y).hom)ᘁ
-        rw [id_tensorHom_id, Category.id_comp, Category.id_comp,
-          rightDualTensorIso_eq, rightDualTensorIso_eq, eqToIso.inv, eqToIso.hom,
-          rightAdjointMate_eqToHom, eqToHom_trans, eqToHom_refl] }
+        simp only [NatIso.ofComponents_hom_app]
+        exact tensor_pivotalIso_isMonoidal X Y }
 
+/-- Every component of the pivotal isomorphism on `TLDiagCat` is the identity isomorphism. -/
 @[simp]
-theorem pivotalIsoApp_eq_refl (X : TLDiagCat) : pivotalIsoApp X = Iso.refl X :=
-  Iso.ext (by rw [← pivotalIso_hom_app]; rfl)
+theorem pivotalIsoApp_eq_refl (X : TLDiagCat) : pivotalIsoApp X = Iso.refl X := by
+  refine Iso.ext ?_
+  have h : (PivotalCategory.pivotalIso (C := TLDiagCat)).hom.app X =
+      (eqToIso (rfl : (𝟭 TLDiagCat).obj X = (doubleRightDualFunctor TLDiagCat).obj X)).hom :=
+    NatIso.ofComponents_hom_app (F := 𝟭 TLDiagCat) (G := doubleRightDualFunctor TLDiagCat)
+      (fun X => eqToIso (rfl : (𝟭 TLDiagCat).obj X = (doubleRightDualFunctor TLDiagCat).obj X))
+      (fun f => pivotalIso_naturality f) X
+  rw [← pivotalIso_hom_app, h, eqToIso.hom, eqToHom_refl]
+  dsimp only [Functor.id_obj]
+  exact (Iso.refl_hom X).symm
 
 end TLDiagCat
 

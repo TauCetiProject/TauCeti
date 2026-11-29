@@ -56,6 +56,12 @@ range, so the value is a `dite` rather than a plain application.
   `Fin.coe_finRotate_of_add_one_lt` is the step away from the last index, where no wrapping occurs.
 * `Fin.coe_finRotate_eq_ite`: the value of `finRotate n` on any `Fin n`, with wrap-around
   determined by whether the index plus one equals `n`.
+* `Fin.finRotate_pow_self`, `Fin.finRotate_pow_add_inv`: rotating `Fin n` `n` times is the
+  identity, and the inverse of `finRotate (n + m) ^ n` is `finRotate (n + m) ^ m`.
+* `Fin.revPerm_mul_finRotate_mul_revPerm`, `Fin.revPerm_mul_finRotate_pow_mul_revPerm`,
+  `Fin.finRotate_pow_mul_revPerm`, `Fin.commute_finRotate_pow_half_revPerm`, and
+  `Fin.finRotate_pow_half_mul_revPerm`: conjugating `finRotate` and its powers by `Fin.revPerm`
+  inverts them, so a half-turn on `Fin (n + n)` commutes with `Fin.revPerm`.
 * `Finset.sum_range_const_sub_succ`: the sum of a reversed initial segment of natural numbers.
 * `Finset.card_filter_castSucc_lt_succ`: counting the elements of a set of indices below `i.succ`
   rather than `i.castSucc` adds `1` exactly when `i` belongs to it.
@@ -405,6 +411,64 @@ theorem coe_finRotate_eq_ite {n : ℕ} (i : Fin n) :
   | succ m =>
     rw [coe_finRotate]
     simp [Fin.ext_iff]
+
+/-- Rotating a finite ordinal `n` times is the identity. -/
+theorem finRotate_pow_self (n : ℕ) : (finRotate n ^ n : Equiv.Perm (Fin n)) = 1 := by
+  ext i
+  simp [coe_finRotate_pow, Nat.mod_eq_of_lt i.isLt]
+
+/-- The inverse of `finRotate (n + m) ^ n` is the complementary power `finRotate (n + m) ^ m`. -/
+theorem finRotate_pow_add_inv (n m : ℕ) :
+    (finRotate (n + m) ^ n : Equiv.Perm (Fin (n + m)))⁻¹ = finRotate (n + m) ^ m := by
+  rw [inv_eq_iff_eq_inv, eq_inv_iff_mul_eq_one, ← pow_add, finRotate_pow_self]
+
+/-- Conjugating `finRotate n` by order reversal gives its inverse. -/
+theorem revPerm_mul_finRotate_mul_revPerm (n : ℕ) :
+    Fin.revPerm * finRotate n * Fin.revPerm = (finRotate n)⁻¹ := by
+  ext i
+  have := i.neZero
+  simp [Equiv.Perm.inv_def]
+
+/-- Conjugating a power of `finRotate n` by order reversal gives its inverse. -/
+theorem revPerm_mul_finRotate_pow_mul_revPerm (n k : ℕ) :
+    Fin.revPerm * finRotate n ^ k * Fin.revPerm = (finRotate n ^ k)⁻¹ := by
+  have hrev : (Fin.revPerm : Equiv.Perm (Fin n)) * Fin.revPerm = 1 := by
+    ext i
+    simp
+  induction k with
+  | zero => simpa using hrev
+  | succ k ih =>
+    calc Fin.revPerm * finRotate n ^ (k + 1) * Fin.revPerm
+        = Fin.revPerm * (finRotate n ^ k * (Fin.revPerm * Fin.revPerm) * finRotate n) *
+            Fin.revPerm := by rw [pow_succ, hrev, mul_one]
+      _ = (Fin.revPerm * finRotate n ^ k * Fin.revPerm) *
+            (Fin.revPerm * finRotate n * Fin.revPerm) := by simp only [mul_assoc]
+      _ = (finRotate n ^ k)⁻¹ * (finRotate n)⁻¹ := by
+            rw [ih, revPerm_mul_finRotate_mul_revPerm]
+      _ = (finRotate n ^ (k + 1))⁻¹ := by
+            rw [pow_succ', mul_inv_rev]
+
+/-- Moving `Fin.revPerm` past a power of `finRotate n` inverts the power. -/
+theorem finRotate_pow_mul_revPerm (n k : ℕ) :
+    (finRotate n ^ k : Equiv.Perm (Fin n)) * Fin.revPerm = Fin.revPerm * (finRotate n ^ k)⁻¹ := by
+  have hrev : (Fin.revPerm : Equiv.Perm (Fin n)) * Fin.revPerm = 1 := by
+    ext i
+    simp
+  calc (finRotate n ^ k : Equiv.Perm (Fin n)) * Fin.revPerm
+      = (Fin.revPerm * Fin.revPerm) * (finRotate n ^ k * Fin.revPerm) := by rw [hrev, one_mul]
+    _ = Fin.revPerm * (Fin.revPerm * finRotate n ^ k * Fin.revPerm) := by simp only [mul_assoc]
+    _ = Fin.revPerm * (finRotate n ^ k)⁻¹ := by rw [revPerm_mul_finRotate_pow_mul_revPerm]
+
+/-- A half-turn rotation of `Fin (n + n)` commutes with order reversal. -/
+theorem commute_finRotate_pow_half_revPerm (n : ℕ) :
+    Commute (finRotate (n + n) ^ n : Equiv.Perm (Fin (n + n))) Fin.revPerm := by
+  rw [Commute, SemiconjBy, finRotate_pow_mul_revPerm, finRotate_pow_add_inv]
+
+/-- A half-turn rotation of `Fin (n + n)` commutes with order reversal. -/
+theorem finRotate_pow_half_mul_revPerm (n : ℕ) :
+    (finRotate (n + n) ^ n : Equiv.Perm (Fin (n + n))) * Fin.revPerm =
+      Fin.revPerm * finRotate (n + n) ^ n :=
+  (commute_finRotate_pow_half_revPerm n).eq
 
 /-- Collapsing the hole opened immediately after `p` back onto `p` inverts the embedding
 `p.succ.succAbove`. -/
