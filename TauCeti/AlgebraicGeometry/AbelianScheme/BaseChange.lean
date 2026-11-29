@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Basic
-public import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
+public import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism

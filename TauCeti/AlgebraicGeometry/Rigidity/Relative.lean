@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import TauCeti.AlgebraicGeometry.Rigidity.Basic
 import TauCeti.AlgebraicGeometry.Descent.GeometricFibers
-import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf.Basic
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!

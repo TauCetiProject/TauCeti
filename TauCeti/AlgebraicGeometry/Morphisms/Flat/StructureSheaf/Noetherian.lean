@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Noetherian
-public import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
+public import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf.Basic
 import Mathlib.AlgebraicGeometry.ResidueField
 import Mathlib.RingTheory.Filtration
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.Limits.GlobalSections
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf.Artinian
-import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf.Limit
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
 import TauCeti.RingTheory.Length
 
 /-!
@@ -49,7 +50,7 @@ variable {X S : Scheme.{u}}
 all infinitesimal neighbourhoods of points of `S` vanish. The neighbourhood of order `n + 1` at a
 point `s` is the spectrum of the quotient of the stalk by the `(n + 1)`-st power of its maximal
 ideal. -/
-theorem appTop_eq_zero_of_forall_infinitesimal [IsLocallyNoetherian X] (f : X ⟶ S)
+theorem eq_zero_of_forall_infinitesimal [IsLocallyNoetherian X] (f : X ⟶ S)
     (a : Γ(X, ⊤))
     (h : ∀ (s : S) (n : ℕ),
       (pullback.fst f
@@ -105,31 +106,27 @@ theorem isIso_appTop_of_forall_infinitesimal [IsLocallyNoetherian X] (f : X ⟶ 
         (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk
           (maximalIdeal (S.presheaf.stalk s) ^ (n + 1)))) ≫ S.fromSpecStalk s)).appTop) :
     IsIso f.appTop := by
-  have he' : f.appTop ≫ e.appTop = 𝟙 _ := by
-    rw [← Scheme.Hom.comp_appTop, he, Scheme.Hom.id_appTop]
-  have hleft : Function.LeftInverse e.appTop f.appTop := fun a ↦ by
-    simpa only [CommRingCat.comp_apply, CommRingCat.id_apply] using
-      congrArg (fun g : Γ(S, ⊤) ⟶ Γ(S, ⊤) ↦ g a) he'
-  refine (ConcreteCategory.isIso_iff_bijective _).mpr ⟨hleft.injective, fun a ↦ ?_⟩
-  refine ⟨e.appTop a, sub_eq_zero.mp (f.appTop_eq_zero_of_forall_infinitesimal _ fun s n ↦ ?_)⟩
+  let hf : SplitEpi f := ⟨e, he⟩
+  suffices hzero : ∀ a, e.appTop a = 0 → a = 0 by
+    let split : SplitMono f.appTop := hf.op.map Scheme.Γ
+    have : Mono split.retraction :=
+      ConcreteCategory.mono_of_injective _ ((injective_iff_map_eq_zero e.appTop.hom).mpr hzero)
+    exact IsIso.of_mono_retraction' split
+  intro a ha
+  apply f.eq_zero_of_forall_infinitesimal a
+  intro s n
   let b := Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk
     (maximalIdeal (S.presheaf.stalk s) ^ (n + 1)))) ≫ S.fromSpecStalk s
-  let e' : _ ⟶ pullback f b := pullback.lift (b ≫ e) (𝟙 _) (by simp [he])
-  have hc : (pullback.snd f b).appTop ≫ e'.appTop = 𝟙 _ := by
-    rw [← Scheme.Hom.comp_appTop, pullback.lift_snd, Scheme.Hom.id_appTop]
+  let e' := (hf.pullback b).section_
   have : IsIso (pullback.snd f b).appTop := h s n
-  obtain ⟨c, hca⟩ := (ConcreteCategory.bijective_of_isIso (pullback.snd f b).appTop).2
-    ((pullback.fst f b).appTop a)
-  have hbc : b.appTop (e.appTop a) = c := by
-    have hcomp : e' ≫ pullback.fst f b = b ≫ e := pullback.lift_fst _ _ _
-    calc
-      b.appTop (e.appTop a) = e'.appTop ((pullback.fst f b).appTop a) := by
-        simp only [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, hcomp]
-      _ = c := by rw [← hca, ← CommRingCat.comp_apply, hc, CommRingCat.id_apply]
-  have hfa : (pullback.fst f b).appTop (f.appTop (e.appTop a)) =
-      (pullback.snd f b).appTop (b.appTop (e.appTop a)) := by
-    simp only [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, pullback.condition_assoc]
-  exact (map_sub _ _ _).trans (sub_eq_zero.mpr (hfa.trans (by rw [hbc, hca])))
+  have hc : (pullback.snd f b).appTop ≫ e'.appTop = 𝟙 _ :=
+    ((hf.pullback b).op.map Scheme.Γ).id
+  have : IsIso ((pullback.snd f b).appTop ≫ e'.appTop) := by rw [hc]; infer_instance
+  have : IsIso e'.appTop := IsIso.of_isIso_comp_left (pullback.snd f b).appTop e'.appTop
+  apply (ConcreteCategory.bijective_of_isIso e'.appTop).injective
+  rw [map_zero, ← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop,
+    hf.pullback_section_fst b, Scheme.Hom.comp_appTop, CommRingCat.comp_apply]
+  simp [hf, ha]
 
 /-- A proper flat morphism with a section and geometrically reduced and geometrically connected
 fibres over a locally Noetherian base induces an isomorphism on global functions. -/
@@ -151,7 +148,8 @@ theorem isIso_appTop_of_isLocallyNoetherian_of_section [IsLocallyNoetherian S] (
   let b : Spec (.of (R ⧸ I)) ⟶ S :=
     Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I)) ≫ S.fromSpecStalk s
   let p := pullback.snd f b
-  let e' : _ ⟶ pullback f b := pullback.lift (b ≫ e) (𝟙 _) (by simp [he])
+  let hf : SplitEpi f := ⟨e, he⟩
+  let e' := hf.pullback b
   let k := ResidueField (R ⧸ I)
   let ξ := Spec.map (CommRingCat.ofHom (IsLocalRing.residue (R ⧸ I)))
   let Y := pullback p ξ
@@ -166,7 +164,7 @@ theorem isIso_appTop_of_isLocallyNoetherian_of_section [IsLocallyNoetherian S] (
     inferInstanceAs (GeometricallyConnected (pullback.snd (pullback.snd f b) ξ))
   have : IsIso (pullback.snd p ξ).appTop := (ConcreteCategory.isIso_iff_bijective _).mpr
     (Y.appTop_bijective_of_geometricallyReduced_of_geometricallyConnected k)
-  exact p.isIso_appTop_of_artinian_of_isIso_residueField e' (pullback.lift_snd _ _ _)
+  exact p.isIso_appTop_of_artinian_of_isIso_residueField e'.section_ e'.id
 
 variable {T : Scheme.{u}}
 
@@ -203,9 +201,10 @@ theorem isIso_app_pullback_snd_of_isLocallyNoetherian_of_section [IsLocallyNoeth
   have : IsIso (pullback.snd fV g).appTop := by
     apply fV.isIso_appTop_pullback_snd_of_noetherian_tests _ g
     intro Y _ _ j
-    let eY : Y ⟶ pullback fV j := pullback.lift (j ≫ eV) (𝟙 _) (by simp [heV])
+    let hfV : SplitEpi fV := ⟨eV, heV⟩
     exact (pullback.snd fV j).isIso_appTop_of_isLocallyNoetherian_of_section
-      (e := eY) (pullback.lift_snd _ _ _)
+      (hfV.pullback j).id
+  -- Instance search matches `app ⊤` before identifying the preimage of `⊤` with `⊤`.
   have : IsIso H.isoPullback.hom.appTop :=
     inferInstanceAs (IsIso (H.isoPullback.hom.app ⊤))
   rw [← H.isoPullback_hom_snd, Scheme.Hom.comp_appTop]

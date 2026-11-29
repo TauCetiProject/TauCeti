@@ -126,33 +126,28 @@ theorem isIso_appTop_pullback_snd_of_noetherian_tests {X S : Scheme.{u}} [IsAffi
       naturality i j g := by
         simp only [D, Functor.comp_map, Functor.op_map, Scheme.Spec_map,
           TauCeti.CommRingCat.adjoinFinsetDiagram_map, Functor.const_obj_map]
-        -- The diagram maps are inclusions of subalgebras, so they commute with algebraMap.
+        -- Identify the affine stages with the spectra of the generated subalgebras.
         change Spec.map (CommRingCat.ofHom (Subalgebra.inclusion
           (Algebra.adjoin_mono (Finset.coe_subset.mpr g.unop.le))).toRingHom) ≫
           Spec.map (CommRingCat.ofHom (algebraMap A (Algebra.adjoin A (j.unop : Set B)))) ≫
           S.isoSpec.inv = (Spec.map (CommRingCat.ofHom
             (algebraMap A (Algebra.adjoin A (i.unop : Set B)))) ≫ S.isoSpec.inv) ≫ 𝟙 S
-        rw [Category.comp_id, ← Spec.map_comp_assoc]
-        rfl }
+        rw [Category.comp_id, ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp,
+          AlgHom.toRingHom_eq_coe, AlgHom.comp_algebraMap] }
   have hb (j : (Finset B)ᵒᵖ) : c.π.app j ≫ t.app j = b := by
     -- The explicit affine model identifies the cone map with the inclusion of coordinate rings.
     change (T.isoSpec.hom ≫ Spec.map (CommRingCat.ofHom
       (Algebra.adjoin A (j.unop : Set B)).val.toRingHom)) ≫
       Spec.map (CommRingCat.ofHom (algebraMap A (Algebra.adjoin A (j.unop : Set B)))) ≫
         S.isoSpec.inv = b
-    rw [Category.assoc, ← Spec.map_comp_assoc,
-      show CommRingCat.ofHom (algebraMap A (Algebra.adjoin A (j.unop : Set B))) ≫
-        CommRingCat.ofHom (Algebra.adjoin A (j.unop : Set B)).val.toRingHom = b.appTop from rfl,
-      Scheme.isoSpec_hom_naturality_assoc, Iso.hom_inv_id, Category.comp_id]
-  have := f.isIso_appTop_pullback_fst_of_isLimit D t hc b hb fun j ↦ by
-    have := h (D.obj j) (t.app j)
+    rw [Category.assoc, ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp,
+      AlgHom.toRingHom_eq_coe, AlgHom.comp_algebraMap, RingHom.algebraMap_toAlgebra,
+      CommRingCat.ofHom_hom, Scheme.isoSpec_hom_naturality_assoc, Iso.hom_inv_id, Category.comp_id]
+  have hlim := f.isIso_appTop_pullback_fst_of_isLimit D t hc b hb fun j ↦ by
     rw [← pullbackSymmetry_hom_comp_snd (f := t.app j) (g := f), Scheme.Hom.comp_appTop]
-    have : IsIso ((pullbackSymmetry (t.app j) f).hom.appTop) :=
-      inferInstanceAs (IsIso (Scheme.Γ.map (pullbackSymmetry (t.app j) f).hom.op))
-    infer_instance
+    exact (h (D.obj j) (t.app j)).comp_isIso'
+      (inferInstance : IsIso ((pullbackSymmetry (t.app j) f).hom.app ⊤))
   rw [← pullbackSymmetry_hom_comp_fst (f := f) (g := b), Scheme.Hom.comp_appTop]
-  have : IsIso ((pullbackSymmetry f b).hom.appTop) :=
-    inferInstanceAs (IsIso (Scheme.Γ.map (pullbackSymmetry f b).hom.op))
-  infer_instance
+  exact hlim.comp_isIso' (inferInstance : IsIso ((pullbackSymmetry f b).hom.app ⊤))
 
 end AlgebraicGeometry.Scheme.Hom

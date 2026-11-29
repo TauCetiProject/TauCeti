@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Artinian.Ring
 import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Scheme.Opens
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
 import TauCeti.RingTheory.Flat.FiniteLength
 import TauCeti.RingTheory.Flat.Pi
 import Mathlib.LinearAlgebra.TensorProduct.Pi
@@ -81,7 +82,7 @@ private lemma evaluateSections_restrict (s : Spec (.of R) ⟶ X)
   simp only [AlgHom.toLinearMap_apply, AlgHom.coe_mk, RingHom.comp_apply]
   congr 1
   rw [← CommRingCat.comp_apply, s.map_appLE]
-  rfl
+  exact ConcreteCategory.congr_hom (s.appLE_eq_app (U := ⊤)) a
 
 variable {ι : Type u} (U : ι → X.Opens) (i₀ : ι)
   (s : Spec (.of R) ⟶ X) (hs : s ≫ (X ↘ Spec (.of R)) = 𝟙 _)
@@ -121,8 +122,8 @@ private lemma injective_sectionsDifference_of_isIso_appTop
   have hc : c = 0 := by
     apply (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso (.of R)).hom).1
     rw [map_zero]
-    have hsplit : (X ↘ Spec (.of R)).appTop ≫ s.appTop = 𝟙 _ := by
-      rw [← Scheme.Hom.comp_appTop, hs, Scheme.Hom.id_appTop]
+    have hsplit : (X ↘ Spec (.of R)).appTop ≫ s.appTop = 𝟙 _ :=
+      ((⟨s, hs⟩ : SplitEpi (X ↘ Spec (.of R))).op.map Scheme.Γ).id
     have hsc : s.appTop ((X ↘ Spec (.of R)).appTop c) = c :=
       ConcreteCategory.congr_hom hsplit c
     rwa [hsc] at he'
@@ -134,33 +135,26 @@ private lemma injective_sectionsDifference_of_isIso_appTop
 private lemma isIso_appTop_of_injective_sectionsDifference
     (hcover : ⨆ i, U i = ⊤) (hinj : Function.Injective (sectionsDifference U i₀ s hs hU₀)) :
     IsIso (X ↘ Spec (.of R)).appTop := by
-  have hsplit : (X ↘ Spec (.of R)).appTop ≫ s.appTop = 𝟙 _ := by
-    rw [← Scheme.Hom.comp_appTop, hs, Scheme.Hom.id_appTop]
-  refine (ConcreteCategory.isIso_iff_bijective _).mpr ⟨?_, ?_⟩
-  · exact fun a b h ↦ by
-      simpa [← CommRingCat.comp_apply, hsplit] using congrArg s.appTop h
-  · intro a
-    refine ⟨s.appTop a, ?_⟩
-    let b := (X ↘ Spec (.of R)).appTop (s.appTop a) - a
-    suffices b = 0 by exact sub_eq_zero.mp this
-    have hB : sectionsDifference U i₀ s hs hU₀
-        (fun i ↦ restrictSections (R := R) le_top b) = 0 := by
-      rw [sectionsDifference_apply]
-      ext
-      · simp only [restrictSections, AlgHom.toLinearMap_apply, AlgHom.coe_mk]
-        rw [← CommRingCat.comp_apply, ← X.presheaf.map_comp, ← CommRingCat.comp_apply,
-          ← X.presheaf.map_comp]
-        exact sub_self _
-      · rw [evaluateSections_restrict]
-        have hzero : s.appTop b = 0 := by
-          dsimp only [b]
-          rw [map_sub, ← CommRingCat.comp_apply, hsplit]
-          exact sub_self _
-        exact hzero ▸ map_zero _
-    refine X.sheaf.eq_of_locally_eq' U ⊤ (fun i ↦ (U i).leTop) hcover.ge b 0 (fun i ↦ ?_)
-    have h := congrFun (hinj (hB.trans (map_zero _).symm)) i
-    rw [map_zero]
-    exact h
+  let split : SplitMono (X ↘ Spec (.of R)).appTop :=
+    (⟨s, hs⟩ : SplitEpi (X ↘ Spec (.of R))).op.map Scheme.Γ
+  suffices hzero : ∀ a, s.appTop a = 0 → a = 0 by
+    have : Mono split.retraction :=
+      ConcreteCategory.mono_of_injective _ ((injective_iff_map_eq_zero s.appTop.hom).mpr hzero)
+    exact IsIso.of_mono_retraction' split
+  intro a ha
+  have hA : sectionsDifference U i₀ s hs hU₀
+      (fun i ↦ restrictSections (R := R) le_top a) = 0 := by
+    rw [sectionsDifference_apply]
+    ext
+    · simp only [restrictSections, AlgHom.toLinearMap_apply, AlgHom.coe_mk]
+      rw [← CommRingCat.comp_apply, ← X.presheaf.map_comp, ← CommRingCat.comp_apply,
+        ← X.presheaf.map_comp]
+      exact sub_self _
+    · simp only [evaluateSections_restrict, ha, map_zero, Prod.snd_zero]
+  refine X.sheaf.eq_of_locally_eq' U ⊤ (fun i ↦ (U i).leTop) hcover.ge a 0 (fun i ↦ ?_)
+  have h := congrFun (hinj (hA.trans (map_zero _).symm)) i
+  rw [map_zero]
+  exact h
 
 section BaseChange
 
@@ -169,7 +163,8 @@ variable {g : Y ⟶ X}
     (Spec.map (CommRingCat.ofHom (algebraMap R S))))
 
 private def baseChangedSections {W : X.Opens} (hW : IsAffineOpen W) :
-    (Γ(X, W) ⊗[R] S) ≃+ Γ(Y, g ⁻¹ᵁ W) := by
+    {e : (Γ(X, W) ⊗[R] S) ≃+ Γ(Y, g ⁻¹ᵁ W) //
+      ∀ a b, e (a ⊗ₜ b) = algebraMap S Γ(Y, g ⁻¹ᵁ W) b * g.app W a} := by
   let : Algebra Γ(X, W) Γ(Y, g ⁻¹ᵁ W) := (g.app W).hom.toAlgebra
   let : Algebra R Γ(Y, g ⁻¹ᵁ W) :=
     ((g.app W).hom.comp (algebraMap R Γ(X, W))).toAlgebra
@@ -177,22 +172,23 @@ private def baseChangedSections {W : X.Opens} (hW : IsAffineOpen W) :
   have : IsScalarTower R S Γ(Y, g ⁻¹ᵁ W) :=
     Scheme.Modules.isScalarTower_baseRingToStructurePresheaf_app g W H.toCommSq
   have := Scheme.algebraIsPushout_baseRingToStructurePresheaf_of_isAffineOpen H hW
-  exact (TensorProduct.comm R Γ(X, W) S).toAddEquiv.trans
-    (Algebra.IsPushout.equiv R S Γ(X, W) Γ(Y, g ⁻¹ᵁ W)).toAddEquiv
+  refine ⟨(TensorProduct.comm R Γ(X, W) S).toAddEquiv.trans
+    (Algebra.IsPushout.equiv R S Γ(X, W) Γ(Y, g ⁻¹ᵁ W)).toAddEquiv, fun a b ↦ ?_⟩
+  -- The additive equivalence uses the same underlying map as the pushout algebra equivalence.
+  simpa only [AddEquiv.trans_apply, LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply,
+    TensorProduct.comm_tmul, RingHom.algebraMap_toAlgebra] using!
+    Algebra.IsPushout.equiv_tmul R S Γ(X, W) Γ(Y, g ⁻¹ᵁ W) b a
 
 private lemma baseChangedSections_tmul {W : X.Opens} (hW : IsAffineOpen W) (a : Γ(X, W)) (b : S) :
-    baseChangedSections H hW (a ⊗ₜ b) = algebraMap S Γ(Y, g ⁻¹ᵁ W) b * g.app W a := by
-  let : Algebra Γ(X, W) Γ(Y, g ⁻¹ᵁ W) := (g.app W).hom.toAlgebra
-  let : Algebra R Γ(Y, g ⁻¹ᵁ W) :=
-    ((g.app W).hom.comp (algebraMap R Γ(X, W))).toAlgebra
-  have : IsScalarTower R Γ(X, W) Γ(Y, g ⁻¹ᵁ W) := .of_algebraMap_eq' rfl
-  have : IsScalarTower R S Γ(Y, g ⁻¹ᵁ W) :=
-    Scheme.Modules.isScalarTower_baseRingToStructurePresheaf_app g W H.toCommSq
-  have := Scheme.algebraIsPushout_baseRingToStructurePresheaf_of_isAffineOpen H hW
-  -- The additive comparison is obtained by changing the order of the tensor factors.
-  change _ = algebraMap S Γ(Y, g ⁻¹ᵁ W) b * algebraMap Γ(X, W) Γ(Y, g ⁻¹ᵁ W) a
-  exact Algebra.IsPushout.equiv_tmul R S Γ(X, W) Γ(Y, g ⁻¹ᵁ W) b a
+    (baseChangedSections H hW).val (a ⊗ₜ b) = algebraMap S Γ(Y, g ⁻¹ᵁ W) b * g.app W a :=
+  (baseChangedSections H hW).property a b
 
+private lemma baseChangedSections_tmul_restrictSections {V W : X.Opens} (h : V ≤ W)
+    (hV : IsAffineOpen V) (hW : IsAffineOpen W) (a : Γ(X, W)) (b : S) :
+    (baseChangedSections H hV).val (restrictSections (R := R) h a ⊗ₜ b) =
+      restrictSections (R := S) (g.preimage_mono h) ((baseChangedSections H hW).val (a ⊗ₜ b)) := by
+  simp only [baseChangedSections_tmul, ← Algebra.smul_def, map_smul]
+  exact congrArg (b • ·) (ConcreteCategory.congr_hom (g.naturality (homOfLE h).op) a)
 
 variable (s' : Spec (.of S) ⟶ Y) (hs' : s' ≫ (Y ↘ Spec (.of S)) = 𝟙 _)
   (hcomm : s' ≫ g = Spec.map (CommRingCat.ofHom (algebraMap R S)) ≫ s)
@@ -227,41 +223,52 @@ private lemma injective_rTensor_sectionsDifference [Finite ι]
   let := Fintype.ofFinite ι
   let E : ((∀ i, Γ(X, U i)) ⊗[R] S) ≃+ (∀ i, Γ(Y, g ⁻¹ᵁ U i)) :=
     (TensorProduct.piLeft R S (fun i ↦ Γ(X, U i))).toAddEquiv.trans
-      (AddEquiv.piCongrRight fun i ↦ baseChangedSections H (hV i))
+      (AddEquiv.piCongrRight fun i ↦ (baseChangedSections H (hV i)).val)
+  let e (ij : ι × ι) : (Γ(X, U ij.1 ⊓ U ij.2) ⊗[R] S) ≃+
+      Γ(Y, (g ⁻¹ᵁ U ij.1) ⊓ (g ⁻¹ᵁ U ij.2)) :=
+    (baseChangedSections H (hV' ij.1 ij.2)).val
   let F : (((∀ ij : ι × ι, Γ(X, U ij.1 ⊓ U ij.2)) × R) ⊗[R] S) ≃+
-      (∀ ij : ι × ι, Γ(Y, g ⁻¹ᵁ (U ij.1 ⊓ U ij.2))) × S :=
+      (∀ ij : ι × ι, Γ(Y, (g ⁻¹ᵁ U ij.1) ⊓ (g ⁻¹ᵁ U ij.2))) × S :=
     (TensorProduct.prodLeft R R _ _ S).toAddEquiv.trans
       (((TensorProduct.piLeft R S (fun ij : ι × ι ↦ Γ(X, U ij.1 ⊓ U ij.2))).toAddEquiv.trans
-        (AddEquiv.piCongrRight fun ij ↦ baseChangedSections H (hV' ij.1 ij.2))).prodCongr
-        (TensorProduct.lid R S).toAddEquiv)
+        (AddEquiv.piCongrRight e)).prodCongr (TensorProduct.lid R S).toAddEquiv)
+  have hE (a : ∀ i, Γ(X, U i)) (b : S) :
+      E (a ⊗ₜ b) = fun i ↦ (baseChangedSections H (hV i)).val (a i ⊗ₜ b) := by
+    funext i
+    simp [E, AddEquiv.piCongrRight_apply, LinearEquiv.piCongrRight_apply]
+  have hF (a : (∀ ij : ι × ι, Γ(X, U ij.1 ⊓ U ij.2)) × R) (b : S) :
+      F (a ⊗ₜ b) = (fun ij ↦ e ij (a.1 ij ⊗ₜ b), a.2 • b) := by
+    obtain ⟨c, r⟩ := a
+    unfold F
+    rw [AddEquiv.trans_apply]
+    simp only [LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply,
+      TensorProduct.prodLeft_tmul]
+    dsimp only [AddEquiv.prodCongr, AddEquiv.coe_mk, Equiv.prodCongr_apply]
+    apply Prod.ext
+    · funext ij
+      simp [AddEquiv.piCongrRight_apply, LinearEquiv.piCongrRight_apply]
+    · exact TensorProduct.lid_tmul b r
   have h (z : (∀ i, Γ(X, U i)) ⊗[R] S) :
       F ((sectionsDifference U i₀ s hs hU₀).rTensor S z) =
         sectionsDifference (fun i ↦ g ⁻¹ᵁ U i) i₀ s' hs' hU₀' (E z) := by
     induction z with
-    | add x y hx hy => simp only [map_add, hx, hy]; rfl
+    | add x y hx hy => simp only [map_add, hx, hy]
     | tmul a b =>
       -- The comparison is local on the affine charts and their intersections.
-      rw [LinearMap.rTensor_tmul]
+      rw [LinearMap.rTensor_tmul, hE, hF, sectionsDifference_apply, sectionsDifference_apply]
       apply Prod.ext
       · funext ij
-        -- Each coordinate is the affine tensor comparison on an intersection.
-        change baseChangedSections H (hV' ij.1 ij.2)
-            ((sectionsDifference U i₀ s hs hU₀ a).1 ij ⊗ₜ b) =
-          (sectionsDifference (fun i ↦ g ⁻¹ᵁ U i) i₀ s' hs' hU₀'
-            (fun i ↦ baseChangedSections H (hV i) (a i ⊗ₜ b))).1 ij
-        simp [sectionsDifference_apply, baseChangedSections_tmul, map_sub, map_mul,
-          mul_sub, restrictSections]
-        rfl
+        simp only [sub_tmul, map_sub]
+        exact congrArg₂ (· - ·)
+          (baseChangedSections_tmul_restrictSections H inf_le_left (hV' ij.1 ij.2) (hV ij.1) _ b)
+          (baseChangedSections_tmul_restrictSections H inf_le_right (hV' ij.1 ij.2) (hV ij.2) _ b)
       · -- Project to evaluation on the chart containing the section.
-        change evaluateSections s hs hU₀ (a i₀) • b =
-          evaluateSections s' hs' hU₀' (baseChangedSections H (hV i₀) (a i₀ ⊗ₜ b))
-        rw [baseChangedSections_tmul, ← Algebra.smul_def, map_smul,
-          evaluateSections_pullback U i₀ s hs hU₀ s' hs' hcomm hU₀', Algebra.smul_def, mul_comm]
-        rfl
+        simp only [baseChangedSections_tmul]
+        rw [← Algebra.smul_def, map_smul,
+          evaluateSections_pullback U i₀ s hs hU₀ s' hs' hcomm hU₀', Algebra.smul_def, smul_eq_mul,
+          mul_comm]
   intro x y hxy
-  apply E.injective
-  apply hinj
-  exact (h x).symm.trans ((congrArg F hxy).trans (h y))
+  exact E.injective (hinj ((h x).symm.trans ((congrArg F hxy).trans (h y))))
 
 end BaseChange
 
@@ -283,26 +290,27 @@ theorem isIso_appTop_of_artinian_of_isIso_residueField
   let q : Spec (.of k) ⟶ Spec (.of R) := Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))
   let Y := pullback f q
   let : Y.Over (Spec (.of k)) := ⟨pullback.snd f q⟩
-  let s' : Spec (.of k) ⟶ Y := pullback.lift (q ≫ s) (𝟙 _) (by simp [hs])
+  let hf : SplitEpi f := ⟨s, hs⟩
+  let s' := (hf.pullback q).section_
   let V := X.affineCover.finiteSubcover
   let U : V.I₀ → X.Opens := fun i ↦ (V.f i).opensRange
   let i₀ := V.idx (s (IsLocalRing.closedPoint R))
   have hU₀ : (⊤ : (Spec (.of R)).Opens) ≤ s ⁻¹ᵁ U i₀ :=
     (Scheme.preimage_eq_top_of_closedPoint_mem s (V.covers _)).ge
   have hU₀' : (⊤ : (Spec (.of k)).Opens) ≤ s' ⁻¹ᵁ (pullback.fst f q ⁻¹ᵁ U i₀) := by
-    rw [← Scheme.Hom.comp_preimage, pullback.lift_fst, Scheme.Hom.comp_preimage,
+    rw [← Scheme.Hom.comp_preimage, hf.pullback_section_fst q, Scheme.Hom.comp_preimage,
       top_le_iff.mp hU₀, Scheme.Hom.preimage_top]
   have hcover : ⨆ i, U i = ⊤ := V.isOpenCover_opensRange.iSup_eq_top
   have hV (i : V.I₀) : IsAffineOpen (U i) := isAffineOpen_opensRange (V.f i)
   have : Scheme.IsSeparated X := Scheme.IsSeparated.of_isSeparated f
   have hV' (i j : V.I₀) : IsAffineOpen (U i ⊓ U j) := (hV i).inf (hV j)
-  have hsection : s' ≫ (Y ↘ Spec (.of k)) = 𝟙 _ := pullback.lift_snd _ _ _
+  have hsection : s' ≫ (Y ↘ Spec (.of k)) = 𝟙 _ := (hf.pullback q).id
   have hcover' : ⨆ i, pullback.fst f q ⁻¹ᵁ U i = ⊤ :=
     (pullback.fst f q).iSup_preimage_eq_top hcover
   have : IsIso (Y ↘ Spec (.of k)).appTop := inferInstanceAs (IsIso (pullback.snd f q).appTop)
   have hinj := injective_sectionsDifference_of_isIso_appTop _ i₀ s' hsection hU₀' hcover'
   have hκ := injective_rTensor_sectionsDifference U i₀ s hs hU₀ (IsPullback.of_hasPullback f q)
-    s' hsection (pullback.lift_fst _ _ _) hU₀' hV hV' hinj
+    s' hsection (hf.pullback_section_fst q) hU₀' hV hV' hinj
   have (ij : V.I₀ × V.I₀) : Module.Flat R Γ(X, U ij.1 ⊓ U ij.2) := by
     rw [← RingHom.flat_algebraMap_iff, Scheme.algebraMap_eq_baseRingToStructurePresheaf_app,
       Scheme.baseRingToStructurePresheaf_app_eq_appLE]

@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.GlobalSections
 import Mathlib.AlgebraicGeometry.PullbackCarrier
-import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf.Basic
 
 /-!
 # The structure sheaf of an elliptic curve pushes forward to the structure sheaf of the base
