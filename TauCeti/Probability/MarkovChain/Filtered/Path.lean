@@ -6,6 +6,7 @@ Authors: pi
 module
 
 public import TauCeti.Probability.MarkovChain.Filtered.Basic
+import TauCeti.Probability.Kernel.Condexp
 import TauCeti.Probability.Process.Filtration.Comp
 
 /-!
@@ -94,28 +95,12 @@ theorem condExp_processShift (h : IsMarkovChain ℱ X κ μ) (n : ℕ)
   have := h.isFiniteMeasure
   obtain ⟨C, hC⟩ := hb
   have hshift := measurable_processShift (fun _ => h.adapted.measurable) (m := n)
-  have hi (ν : Measure (ℕ → S)) [IsFiniteMeasure ν] : Integrable f ν :=
+  have hi : Integrable f (μ.map (processShift X n)) :=
     ⟨hf.aestronglyMeasurable, .of_bounded (Eventually.of_forall hC)⟩
-  have hg : StronglyMeasurable[ℱ n]
-      (fun ω => ∫ w, f w ∂κ.markovChainKernel (X n ω)) :=
-    hf.stronglyMeasurable.integral_kernel.comp_measurable (h.adapted n)
-  have hgi : Integrable (fun ω => ∫ w, f w ∂κ.markovChainKernel (X n ω)) μ :=
-    ⟨(hg.mono (ℱ.le n)).aestronglyMeasurable, .of_bounded
-      (Eventually.of_forall fun ω => by
-        simpa using norm_integral_le_of_norm_le_const
-          (μ := κ.markovChainKernel (X n ω)) (Eventually.of_forall hC))⟩
-  refine (ae_eq_condExp_of_forall_setIntegral_eq (ℱ.le n)
-    ⟨(hf.comp hshift).aestronglyMeasurable,
-      .of_bounded (Eventually.of_forall fun ω => hC _)⟩
-    (fun _ _ _ => hgi.integrableOn) ?_ hg.aestronglyMeasurable).symm
-  intro A hA _
-  symm
-  simp only [Function.comp_def]
-  rw [← integral_map hshift.aemeasurable hf.aestronglyMeasurable,
-    h.map_processShift_restrict n hA, Measure.markovChainLaw_eq_comp,
-    Measure.comp_eq_comp_const_apply, Kernel.integral_comp (hi _), Kernel.const_apply,
-    integral_map h.adapted.measurable.aemeasurable
-      hf.stronglyMeasurable.integral_kernel.aestronglyMeasurable]
+  refine μ.condExp_ae_eq_integral_of_map_restrict_eq_comp (ℱ.le n) (h.adapted n).aemeasurable
+    hshift.aemeasurable ?_ hi
+  intro A hA
+  simpa only [Measure.markovChainLaw_eq_comp] using h.map_processShift_restrict n hA
 
 /-- Conditional probabilities of measurable future-path events, relative to the
 specified filtration. -/

@@ -6,7 +6,6 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.MarkovChain.Filtered.Basic
-import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.Probability.Kernel.Condexp
 
 /-!
@@ -40,23 +39,10 @@ private theorem isMarkovChain_of_map_restrict_add_one [IsFiniteMeasure μ]
       (μ.restrict A).map (X (n + 1)) = κ ∘ₘ (μ.restrict A).map (X n)) :
     IsMarkovChain ℱ X κ μ := by
   refine ⟨hX, fun n f hf ⟨C, hC⟩ => ?_⟩
-  have hi (ν : Measure S) [IsFiniteMeasure ν] : Integrable f ν :=
+  have hi : Integrable f (μ.map (X (n + 1))) :=
     ⟨hf.aestronglyMeasurable, .of_bounded (.of_forall hC)⟩
-  have hg : StronglyMeasurable[ℱ n] (fun ω => ∫ y, f y ∂κ (X n ω)) :=
-    hf.stronglyMeasurable.integral_kernel.comp_measurable (hX n)
-  have hgi : Integrable (fun ω => ∫ y, f y ∂κ (X n ω)) μ :=
-    ⟨(hg.mono (ℱ.le n)).aestronglyMeasurable, .of_bounded (.of_forall fun ω => by
-      simpa using norm_integral_le_of_norm_le_const (μ := κ (X n ω)) (.of_forall hC))⟩
-  have hfi : Integrable (fun ω => f (X (n + 1) ω)) μ :=
-    ⟨(hf.comp hX.measurable).aestronglyMeasurable, .of_bounded (.of_forall fun ω => hC _)⟩
-  refine (ae_eq_condExp_of_forall_setIntegral_eq (ℱ.le n) hfi
-    (fun _ _ _ => hgi.integrableOn) ?_ hg.aestronglyMeasurable).symm
-  intro A hA _
-  symm
-  rw [← integral_map hX.measurable.aemeasurable hf.aestronglyMeasurable, h n hA,
-    Measure.integral_bind κ.aemeasurable (hi _),
-    integral_map hX.measurable.aemeasurable
-      hf.stronglyMeasurable.integral_kernel.aestronglyMeasurable]
+  exact μ.condExp_ae_eq_integral_of_map_restrict_eq_comp (ℱ.le n) (hX n).aemeasurable
+    hX.measurable.aemeasurable (h n) hi
 
 /-- An adapted process is Markov exactly when the conditional probability of entering each
 measurable set at the next step agrees with the transition kernel. Taking the whole state space
@@ -74,7 +60,8 @@ theorem isMarkovChain_iff_condExp_indicator (hX : Adapted ℱ X) :
     exact isMarkovChain_of_map_restrict_add_one hX fun n A hA =>
       Measure.ext fun B hB =>
         μ.map_restrict_apply_eq_comp_of_condExp_indicator (ℱ.le n) hX.measurable.aemeasurable
-          hX.measurable.aemeasurable hA hB (h n hB)
+          hX.measurable.aemeasurable hA hB (measure_ne_top _ _)
+          (.of_forall fun _ => measure_ne_top _ _) (h n hB)
 
 /-- For an adapted process with countably many measurable states and a finite sample measure,
 the one-step conditional probabilities of singletons characterize the Markov property. -/
@@ -87,6 +74,7 @@ theorem isMarkovChain_iff_condExp_indicator_singleton [Countable S]
     fun h => isMarkovChain_of_map_restrict_add_one hX fun n A hA => ?_⟩
   exact Measure.ext_of_singleton fun y =>
     μ.map_restrict_apply_eq_comp_of_condExp_indicator (ℱ.le n) hX.measurable.aemeasurable
-      hX.measurable.aemeasurable hA (measurableSet_singleton y) (h n y)
+      hX.measurable.aemeasurable hA (measurableSet_singleton y) (measure_ne_top _ _)
+      (.of_forall fun _ => measure_ne_top _ _) (h n y)
 
 end TauCeti.Probability
