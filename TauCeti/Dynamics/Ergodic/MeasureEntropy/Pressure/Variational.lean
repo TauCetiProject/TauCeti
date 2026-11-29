@@ -61,7 +61,7 @@ theorem topologicalPressure_eq_iSup_ergodic_measureEntropy_add_integral {T : X �
   · let S := ⨆ ν : ProbabilityMeasure X, ⨆ (_ : Ergodic T (ν : Measure X)),
       (measureEntropy (ν : Measure X) T : EReal) + (∫ x, F x ∂(ν : Measure X))
     by_contra! hs
-    obtain ⟨c, hSc, hc⟩ := EReal.exists_between_coe_real (show S < _ from hs)
+    obtain ⟨c, hSc, hc⟩ := EReal.exists_between_coe_real hs
     let μ : Measure X := ν
     let G (x : X) := ∫ y, F y ∂ergodicComponentKernel μ T x
     have hμ : MeasurePreserving T μ μ := mem_invariantProbabilities.1 hν
