@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Functor
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
+import TauCeti.Topology.ConnectedComponents
 
 /-!
 # The point topology of a closed subgroup scheme of `GL_n`
@@ -20,12 +21,18 @@ points vanishing on `I` onto this matrix subgroup. The vanishing locus is closed
 topology (`TauCeti.PointTopology.isClosed_quotientPointsSubgroup`).
 
 The identification of the points of the quotient coordinate ring with this matrix subgroup is a
-homeomorphism for the subspace topology.
+homeomorphism for the subspace topology and transfers finiteness of connected components.
+For real points, importing `TauCeti.Topology.Algebra.PointTopology.RealComponents` supplies
+finiteness on the quotient coordinate algebra, which is of finite type. This gives the component
+assertion of Platonov, Rapinchuk and Rapinchuk, *Algebraic Groups and Number Theory*, vol. 1,
+second edition, Theorem 3.12.
 
 ## Main declarations
 
 * `TauCeti.GeneralLinear.isHomeomorph_hopfIdealPointsSubgroupMulEquiv`: the intrinsic point
   topology agrees with that induced from the matrix group.
+* `TauCeti.GeneralLinear.instFiniteConnectedComponentsHopfIdealPointsSubgroup`: component
+  finiteness transfers from the quotient point space to the matrix subgroup.
 * `TauCeti.GeneralLinear.isClosed_hopfIdealPointsSubgroup`: over a T1 topological ring, the
   points of a closed subgroup scheme of `GL_n` form a closed subgroup of `GL (Fin n) R`.
 -/
@@ -53,6 +60,15 @@ theorem isHomeomorph_hopfIdealPointsSubgroupMulEquiv
       coe_hopfIdealPointsSubgroupMulEquiv_apply n I (CommAlgCat.of k R) x
   rw [heq]
   exact (pointsContinuousMulEquiv (k := k) n).isEmbedding.comp (isEmbedding_quotientPointsHom R H I)
+
+/-- The matrix subgroup has finitely many connected components whenever the points of the
+quotient coordinate algebra do. -/
+instance instFiniteConnectedComponentsHopfIdealPointsSubgroup
+    (I : HopfIdeal k (coordinateHopfAlgebra k n))
+    [Finite (ConnectedComponents (WithConv (CommHopfAlgCat.quotient (coordinateHopfAlgebra k n) I
+      →ₐ[k] R)))] : Finite (ConnectedComponents (hopfIdealPointsSubgroup n I R)) := by
+  have h := isHomeomorph_hopfIdealPointsSubgroupMulEquiv (R := R) n I
+  exact h.continuous.finite_connectedComponents_of_surjective h.surjective
 
 /-- **The points of a closed subgroup scheme of `GL_n` form a closed subgroup.** Over a T1
 topological ring `R`, the invertible matrices cut out by a Hopf ideal `I` of the coordinate Hopf

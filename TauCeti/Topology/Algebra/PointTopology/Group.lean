@@ -144,13 +144,6 @@ theorem BialgHom.continuous_mapDomain (φ : H₁ →ₐc[k] H₂) :
     simp only [BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.comp_apply]
     exact continuous_eval_ofConv _
 
-omit [TopologicalSpace R] in
-private theorem BialgHom.ofConv_comp_mapDomain (φ : H₁ →ₐc[k] H₂) :
-    ofConv ∘ mapDomain (A := R) φ =
-      (fun x : H₂ →ₐ[k] R ↦ x.comp (φ : H₁ →ₐ[k] H₂)) ∘ ofConv := by
-  funext x
-  simp only [Function.comp_apply, BialgHom.mapDomain_apply, ofConv_toConv]
-
 /-- Precomposition with a surjective bialgebra map embeds the points of its codomain into the
 points of its domain in the evaluation topology. -/
 theorem BialgHom.isEmbedding_mapDomain_of_surjective (φ : H₁ →ₐc[k] H₂)
