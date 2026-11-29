@@ -10,7 +10,6 @@ public import Mathlib.CategoryTheory.Elements
 public import Mathlib.CategoryTheory.Limits.Final
 public import Mathlib.CategoryTheory.Limits.Shapes.Grothendieck
 public import TauCeti.CategoryTheory.Grothendieck.Basic
-public import TauCeti.CategoryTheory.Elements.WeightedColimit
 
 import Mathlib.CategoryTheory.Limits.Types.Filtered
 import TauCeti.CategoryTheory.Elements.CostructuredArrow
