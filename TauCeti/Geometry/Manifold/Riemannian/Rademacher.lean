@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Calculus.Rademacher
 public import TauCeti.Geometry.Manifold.Riemannian.Distance
 import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
-import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.MeasureTheory.Function.Gluing
 import TauCeti.Topology.EMetricSpace.Lipschitz
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Null
@@ -160,36 +159,27 @@ theorem ae_mdifferentiableAt_of_locallyLipschitzOn {f : F → M} {O : Set F}
       ∃ U : Set F, x.val ∈ U ∧ IsOpen U ∧
         ∀ᵐ y ∂μ.restrict U, MDifferentiableAt 𝓘(ℝ, F) I f y := by
     let p := f x
-    let W := extChartAt I p
+    let T := trivializationAt E (fun z : M ↦ TangentSpace I z) p
     obtain ⟨V, hV, hpV, hVlip⟩ :=
-      Manifold.exists_open_enorm_apply_extChartAt_sub_le (I := I) (F := E) p one_lt_two
-    let L := (trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ p
-    have hchartLip : LipschitzOnWith (2 * ‖L‖₊) W V := by
-      intro y hy z hz
-      rw [edist_comm, eDist_eq_eNorm_sub]
-      have h := hVlip y hy z hz L
-      have hL (v : E) : L v = v :=
-        Manifold.continuousLinearMapAt_trivializationAt_self (I := I) p v
-      rw [hL] at h
-      simpa only [W, ← ofReal_norm, ← coe_nnNorm, ENNReal.ofReal_coe_nnreal,
-        ENNReal.ofReal_ofNat, ENNReal.coe_mul, ENNReal.coe_ofNat] using h
-    obtain ⟨K, S, hS, hK⟩ := hf x.property
-    rw [nhdsWithin_eq_nhds.mpr (hO.mem_nhds x.property)] at hS
-    have hcont := (hf.continuousOn x x.property).continuousAt (hO.mem_nhds x.property)
-    obtain ⟨U, hUsub, hUopen, hxU⟩ := _root_.mem_nhds_iff.1 (inter_mem hS
-      (hcont ((hV.inter (isOpen_extChartAt_source (I := I) p)).mem_nhds ⟨hpV, by simp [p]⟩)))
-    have hWU : MapsTo f U V := fun _ hy ↦ (hUsub hy).2.1
-    have hWs (y : F) (hy : y ∈ U) : f y ∈ (chartAt H p).source := by
+      Manifold.exists_open_lipschitzOnWith_extChartAt_tangentSpace (I := I) p one_lt_two
+    let L := T.continuousLinearMapAt ℝ p
+    have hchartLip : LipschitzOnWith (‖L‖₊ * 2) (extChartAt I p) V := by
+      simpa only [Function.comp_def, L, T, Trivialization.continuousLinearMapAt_symmL _
+        (FiberBundle.mem_baseSet_trivializationAt' p)] using
+        L.lipschitzWith.comp_lipschitzOnWith hVlip
+    let U := O ∩ f ⁻¹' (V ∩ (extChartAt I p).source)
+    have hUopen : IsOpen U :=
+      hf.continuousOn.isOpen_inter_preimage hO (hV.inter (isOpen_extChartAt_source p))
+    have hL : LocallyLipschitzOn U (extChartAt I p ∘ f) :=
+      hchartLip.locallyLipschitzOn.comp (hf.mono inter_subset_left) fun _ hy ↦ hy.2.1
+    refine ⟨U, ⟨x.property, hpV, mem_extChartAt_source (I := I) p⟩, hUopen,
+      (ae_restrict_iff' hUopen.measurableSet).2 ?_⟩
+    filter_upwards [hL.ae_differentiableAt_of_mem (μ := μ) hUopen] with y hyd hyU
+    have hy : f y ∈ (chartAt H p).source := by
       rw [← extChartAt_source I]
-      exact (hUsub hy).2.2
-    have hL := hchartLip.comp (hK.mono (fun _ h ↦ (hUsub h).1)) hWU
-    refine ⟨U, hxU, hUopen, (ae_restrict_iff' hUopen.measurableSet).2 ?_⟩
-    filter_upwards [hL.locallyLipschitzOn.ae_differentiableAt_of_mem (μ := μ) hUopen]
-      with y hyd hyU
-    exact (mdifferentiableAt_iff_target_of_mem_source (hWs y hyU)).2
-      ⟨(hK.continuousOn y (hUsub hyU).1).continuousAt
-        (mem_of_superset (hUopen.mem_nhds hyU) fun _ h ↦ (hUsub h).1),
-        (hyd hyU).mdifferentiableAt⟩
+      exact hyU.2.2
+    exact (mdifferentiableAt_iff_target_of_mem_source hy).2
+      ⟨(hf.continuousOn y hyU.1).continuousAt (hO.mem_nhds hyU.1), (hyd hyU).mdifferentiableAt⟩
   choose U hxU hU hdiff using hpatch
   exact ae_restrict_of_subset_iUnion_isOpen hU (fun x hx ↦ mem_iUnion.2 ⟨⟨x, hx⟩, hxU _⟩) hdiff
 

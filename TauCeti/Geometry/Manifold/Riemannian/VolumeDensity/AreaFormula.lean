@@ -10,14 +10,13 @@ public import TauCeti.MeasureTheory.Function.AreaFormula.Multiplicity
 import Mathlib.Analysis.Convex.Measure
 import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 import TauCeti.MeasureTheory.Integral.FiberCardinality
-import TauCeti.MeasureTheory.Integral.Hausdorff.FiberCardinality
-import TauCeti.Topology.EMetricSpace.Lipschitz
 import TauCeti.Topology.Instances.ENNReal
 
 /-!
 # The Riemannian area formula
 
-The Riemannian Jacobian, weighted by a measurable function on the source, integrates to the
+The Riemannian Jacobian, weighted by an almost everywhere measurable function on the source,
+integrates to the
 normalized Hausdorff integral of the weighted fiber sums. With weight one the fiber sums are the
 extended fiber cardinalities. Locally one compares both the Riemannian distance and the Jacobian
 to their Euclidean counterparts using the tangent norm at the chart center.
@@ -29,6 +28,10 @@ to their Euclidean counterparts using the tangent norm at the chart center.
 * `OrthonormalBasis.riemannian_area_formula`: the area formula with multiplicity.
 * `LocallyLipschitzOn.aemeasurable_tsum_fiber_of_isOpen`: the weighted fiber sums are almost
   everywhere measurable for normalized Hausdorff measure.
+* `OrthonormalBasis.riemannian_area_formula_tsum_of_ae_eq_interior`,
+  `OrthonormalBasis.riemannian_area_formula_of_ae_eq_interior`,
+  `LocallyLipschitzOn.aemeasurable_tsum_fiber_of_ae_eq_interior`: the same results on a carrier
+  that agrees almost everywhere with its interior.
 * `OrthonormalBasis.riemannian_area_formula_tsum_of_convex`,
   `OrthonormalBasis.riemannian_area_formula_of_convex`,
   `LocallyLipschitzOn.aemeasurable_tsum_fiber_of_convex`: the same results on a convex carrier.
@@ -57,12 +60,12 @@ attribute [local instance] normedAddCommGroupTangentSpaceVectorSpace
 /-- On a sufficiently small coordinate neighborhood, the Hausdorff integral of each
 weighted fiber sum and the integral of the weighted Riemannian Jacobian compare with constants
 arbitrarily close to one. -/
-theorem _root_.OrthonormalBasis.exists_open_riemannian_area_comparison {ι : Type*}
+private theorem _root_.OrthonormalBasis.exists_open_riemannian_area_comparison {ι : Type*}
     [Fintype ι] [DecidableEq ι]
     (b : OrthonormalBasis ι ℝ F) (p : M) {r : ℝ≥0} (hr : 1 < r) :
     ∃ U : Set M, IsOpen U ∧ p ∈ U ∧ ∀ (f : F → M) (O s : Set F) (K : ℝ≥0) (w : F → ℝ≥0∞),
       IsOpen O → NullMeasurableSet s volume → s ⊆ O → MapsTo f O U → LipschitzOnWith K f O →
-      Measurable w →
+      AEMeasurable w (volume.restrict s) →
       let d := Module.finrank ℝ F
       let J := fun x ↦ ENNReal.ofReal (riemannianJacobian (I := I) b.toBasis f x) * w x
       let N := fun y ↦ ∑' x : ↥(s ∩ f ⁻¹' {y}), w x
@@ -104,7 +107,7 @@ theorem _root_.OrthonormalBasis.exists_open_riemannian_area_comparison {ι : Typ
   let _ : MeasurableSpace (TangentSpace I p) := borel _
   let _ : BorelSpace (TangentSpace I p) := ⟨rfl⟩
   refine hf.lintegral_tsum_fiber_comparison_of_biLipschitz hO hs hsO
-    hU.measurableSet.nullMeasurableSet hfU hj hi hij hw fun x hx ↦ ?_
+    hU.measurableSet.nullMeasurableSet hfU hj hi hij hw ((ae_restrict_mem₀ hs).mono fun x hx ↦ ?_)
   have hfc := (hf.continuousOn x (hsO hx)).continuousAt (hO.mem_nhds (hsO hx))
   obtain ⟨h₄, h₅⟩ := h₃ f x hfc (hfU (hsO hx)).1.2
   have hE : ENNReal.ofReal ((r : ℝ) ^ Module.finrank ℝ F) = (r : ℝ≥0∞) ^ Module.finrank ℝ F := by
@@ -118,46 +121,49 @@ theorem _root_.OrthonormalBasis.exists_open_riemannian_area_comparison {ι : Typ
 /-- On a null-measurable subset of an open set where a map is locally Lipschitz, the weighted
 fiber sums are almost everywhere measurable, and their Hausdorff integral compares with the
 weighted Riemannian Jacobian integral with any constant larger than one. -/
-theorem _root_.OrthonormalBasis.riemannian_area_comparison {ι : Type*} [Fintype ι]
+private theorem _root_.OrthonormalBasis.riemannian_area_comparison {ι : Type*} [Fintype ι]
     [DecidableEq ι] (b : OrthonormalBasis ι ℝ F) {f : F → M} {O s : Set F} {w : F → ℝ≥0∞}
     (hO : IsOpen O) (hf : LocallyLipschitzOn O f) (hs : NullMeasurableSet s volume) (hsO : s ⊆ O)
-    (hw : Measurable w) {r : ℝ≥0} (hr : 1 < r) :
+    (hw : AEMeasurable w (volume.restrict s)) {r : ℝ≥0} (hr : 1 < r) :
     let d := Module.finrank ℝ F
     let J := fun x ↦ ENNReal.ofReal (riemannianJacobian (I := I) b.toBasis f x) * w x
     let N := fun y ↦ ∑' x : ↥(s ∩ f ⁻¹' {y}), w x
     AEMeasurable N μHE[d] ∧
     (∫⁻ y, N y ∂μHE[d]) ≤ (r : ℝ≥0∞) ^ (d + d) * (∫⁻ x in s, J x) ∧
     (∫⁻ x in s, J x) ≤ (r : ℝ≥0∞) ^ (d + d) * (∫⁻ y, N y ∂μHE[d]) := by
-  refine MeasureTheory.tsum_fiber_comparison_glue hs fun x hx ↦ ?_
+  refine MeasureTheory.tsum_fiber_comparison_glue hs (HereditarilyLindelofSpace.isLindelof s)
+    fun x hx ↦ ?_
   obtain ⟨U, hU, hxU, hchart⟩ := b.exists_open_riemannian_area_comparison (I := I) (f x) hr
   obtain ⟨K, W, hW, hK⟩ := hf (hsO hx)
   have hOmem : O ∈ 𝓝 x := hO.mem_nhds (hsO hx)
   rw [nhdsWithin_eq_nhds.mpr hOmem] at hW
   have hfc := (hf.continuousOn x (hsO hx)).continuousAt hOmem
   obtain ⟨P, hP, hPopen, hxP⟩ := mem_nhds_iff.1 (inter_mem hW (hfc (hU.mem_nhds hxU)))
-  exact ⟨P, hPopen, hxP, fun t htP ht ↦ hchart f P t K w hPopen ht htP (fun _ h ↦ (hP h).2)
-    (hK.mono fun _ h ↦ (hP h).1) hw⟩
+  exact ⟨P, hPopen, hxP, fun t htP ht ↦ hchart f P t K w hPopen ht
+    (htP.trans inter_subset_right) (fun _ h ↦ (hP h).2) (hK.mono fun _ h ↦ (hP h).1)
+    (hw.mono_measure (Measure.restrict_mono (htP.trans inter_subset_left) le_rfl))⟩
 
 include I in
 /-- On a null-measurable subset of an open set where a map from a finite-dimensional inner
-product space to a Riemannian manifold is locally Lipschitz, the weighted fiber sums of a
-measurable weight are almost everywhere measurable for normalized Hausdorff measure in the
-dimension of the source. -/
+product space to a Riemannian manifold is locally Lipschitz, the weighted fiber sums of an almost
+everywhere measurable weight are almost everywhere measurable for normalized Hausdorff measure in
+the dimension of the source. -/
 theorem _root_.LocallyLipschitzOn.aemeasurable_tsum_fiber_of_isOpen {f : F → M} {O s : Set F}
     {w : F → ℝ≥0∞} (hf : LocallyLipschitzOn O f) (hO : IsOpen O)
-    (hs : NullMeasurableSet s volume) (hsO : s ⊆ O) (hw : Measurable w) :
+    (hs : NullMeasurableSet s volume) (hsO : s ⊆ O) (hw : AEMeasurable w (volume.restrict s)) :
     AEMeasurable (fun y ↦ ∑' x : ↥(s ∩ f ⁻¹' {y}), w x) μHE[Module.finrank ℝ F] :=
   ((stdOrthonormalBasis ℝ F).riemannian_area_comparison (I := I) hO hf hs hsO hw
     (r := 2) one_lt_two).1
 
 /-- **Weighted Riemannian area formula.** A locally Lipschitz map on an open subset of a
 finite-dimensional inner product space has a weighted Riemannian Jacobian integral on every
-null-measurable subset of its domain. For a measurable weight, that integral equals the
-normalized Hausdorff integral of the weighted fiber sums, in the dimension of the source. -/
+null-measurable subset of its domain. For an almost everywhere measurable weight, that integral
+equals the normalized Hausdorff integral of the weighted fiber sums, in the dimension of the
+source. -/
 theorem _root_.OrthonormalBasis.riemannian_area_formula_tsum {ι : Type*} [Fintype ι]
     [DecidableEq ι] (b : OrthonormalBasis ι ℝ F) {f : F → M} {O s : Set F} {w : F → ℝ≥0∞}
     (hO : IsOpen O) (hf : LocallyLipschitzOn O f) (hs : NullMeasurableSet s volume) (hsO : s ⊆ O)
-    (hw : Measurable w) :
+    (hw : AEMeasurable w (volume.restrict s)) :
     (∫⁻ x in s, ENNReal.ofReal (riemannianJacobian (I := I) b.toBasis f x) * w x) =
       ∫⁻ y, ∑' x : ↥(s ∩ f ⁻¹' {y}), w x ∂μHE[Module.finrank ℝ F] := by
   let d := Module.finrank ℝ F
@@ -180,49 +186,72 @@ theorem _root_.OrthonormalBasis.riemannian_area_formula {ι : Type*} [Fintype ι
     (∫⁻ x in s, ENNReal.ofReal (riemannianJacobian (I := I) b.toBasis f x)) =
       ∫⁻ y, ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞) ∂μHE[Module.finrank ℝ F] := by
   simpa only [mul_one, ENNReal.tsum_set_one] using
-    b.riemannian_area_formula_tsum (I := I) hO hf hs hsO (w := fun _ ↦ 1) measurable_const
-
-/-- A convex set and its interior agree up to normalized Hausdorff measure in the dimension of
-the space, so they have the same weighted fiber sums almost everywhere. -/
-private theorem tsum_fiber_interior_ae_eq_of_convex {f : F → M} {s : Set F} {w : F → ℝ≥0∞}
-    (hs : Convex ℝ s) (hf : LocallyLipschitzOn s f) :
-    s =ᵐ[volume] interior s ∧
-      (fun y ↦ ∑' x : ↥(interior s ∩ f ⁻¹' {y}), w x) =ᵐ[μHE[Module.finrank ℝ F]]
-        fun y ↦ ∑' x : ↥(s ∩ f ⁻¹' {y}), w x := by
-  have heq : s =ᵐ[volume] interior s :=
-    (interior_ae_eq_of_null_frontier (hs.addHaar_frontier volume)).symm
-  refine ⟨heq, hf.tsum_fiber_congr_ae_set interior_subset subset_rfl ?_ w⟩
-  simpa only [InnerProductSpace.euclideanHausdorffMeasure_eq_volume] using heq.symm
+    b.riemannian_area_formula_tsum (I := I) hO hf hs hsO (w := fun _ ↦ 1) aemeasurable_const
 
 include I in
-/-- On a convex carrier where a map is locally Lipschitz, the weighted fiber sums of a measurable
-weight are almost everywhere measurable for normalized Hausdorff measure. -/
-theorem _root_.LocallyLipschitzOn.aemeasurable_tsum_fiber_of_convex {f : F → M} {s : Set F}
-    {w : F → ℝ≥0∞} (hf : LocallyLipschitzOn s f) (hs : Convex ℝ s) (hw : Measurable w) :
+/-- On a carrier that agrees almost everywhere with its interior and where a map is locally
+Lipschitz, the weighted fiber sums of an almost everywhere measurable weight are almost
+everywhere measurable for normalized Hausdorff measure. -/
+theorem _root_.LocallyLipschitzOn.aemeasurable_tsum_fiber_of_ae_eq_interior {f : F → M}
+    {s : Set F} {w : F → ℝ≥0∞} (hf : LocallyLipschitzOn s f) (hs : s =ᵐ[volume] interior s)
+    (hw : AEMeasurable w (volume.restrict s)) :
     AEMeasurable (fun y ↦ ∑' x : ↥(s ∩ f ⁻¹' {y}), w x) μHE[Module.finrank ℝ F] :=
   ((hf.mono interior_subset).aemeasurable_tsum_fiber_of_isOpen (I := I) isOpen_interior
-    isOpen_interior.measurableSet.nullMeasurableSet subset_rfl hw).congr
-      (tsum_fiber_interior_ae_eq_of_convex hs hf).2
+    isOpen_interior.measurableSet.nullMeasurableSet subset_rfl
+    (hw.mono_measure (Measure.restrict_mono interior_subset le_rfl))).congr
+      (hf.tsum_fiber_interior_ae_eq hs w)
 
-/-- The weighted Riemannian area formula holds on a convex carrier, since its difference from
-its interior is Haar-null and does not affect the weighted fiber sums almost everywhere. -/
-theorem _root_.OrthonormalBasis.riemannian_area_formula_tsum_of_convex {ι : Type*} [Fintype ι]
-    [DecidableEq ι] (b : OrthonormalBasis ι ℝ F) {f : F → M} {s : Set F} {w : F → ℝ≥0∞}
-    (hs : Convex ℝ s) (hf : LocallyLipschitzOn s f) (hw : Measurable w) :
+include I in
+/-- On a convex carrier where a map is locally Lipschitz, the weighted fiber sums of an almost
+everywhere measurable weight are almost everywhere measurable for normalized Hausdorff measure. -/
+theorem _root_.LocallyLipschitzOn.aemeasurable_tsum_fiber_of_convex {f : F → M} {s : Set F}
+    {w : F → ℝ≥0∞} (hf : LocallyLipschitzOn s f) (hs : Convex ℝ s)
+    (hw : AEMeasurable w (volume.restrict s)) :
+    AEMeasurable (fun y ↦ ∑' x : ↥(s ∩ f ⁻¹' {y}), w x) μHE[Module.finrank ℝ F] :=
+  hf.aemeasurable_tsum_fiber_of_ae_eq_interior (I := I)
+    (interior_ae_eq_of_null_frontier (hs.addHaar_frontier volume)).symm hw
+
+/-- The weighted Riemannian area formula holds on a carrier that agrees almost everywhere with its
+interior, since replacing the carrier by its interior changes neither side. -/
+theorem _root_.OrthonormalBasis.riemannian_area_formula_tsum_of_ae_eq_interior {ι : Type*}
+    [Fintype ι] [DecidableEq ι] (b : OrthonormalBasis ι ℝ F) {f : F → M} {s : Set F}
+    {w : F → ℝ≥0∞} (hs : s =ᵐ[volume] interior s) (hf : LocallyLipschitzOn s f)
+    (hw : AEMeasurable w (volume.restrict s)) :
     (∫⁻ x in s, ENNReal.ofReal (riemannianJacobian (I := I) b.toBasis f x) * w x) =
       ∫⁻ y, ∑' x : ↥(s ∩ f ⁻¹' {y}), w x ∂μHE[Module.finrank ℝ F] := by
-  obtain ⟨heq, hfiber⟩ := tsum_fiber_interior_ae_eq_of_convex (w := w) hs hf
-  rw [setLIntegral_congr heq, b.riemannian_area_formula_tsum (I := I) isOpen_interior
-    (hf.mono interior_subset) isOpen_interior.measurableSet.nullMeasurableSet subset_rfl hw]
-  exact lintegral_congr_ae hfiber
+  rw [setLIntegral_congr hs, b.riemannian_area_formula_tsum (I := I) isOpen_interior
+    (hf.mono interior_subset) isOpen_interior.measurableSet.nullMeasurableSet subset_rfl
+    (hw.mono_measure (Measure.restrict_mono interior_subset le_rfl))]
+  exact lintegral_congr_ae (hf.tsum_fiber_interior_ae_eq hs w)
+
+/-- The Riemannian area formula with multiplicity holds on a carrier that agrees almost
+everywhere with its interior. -/
+theorem _root_.OrthonormalBasis.riemannian_area_formula_of_ae_eq_interior {ι : Type*}
+    [Fintype ι] [DecidableEq ι] (b : OrthonormalBasis ι ℝ F) {f : F → M} {s : Set F}
+    (hs : s =ᵐ[volume] interior s) (hf : LocallyLipschitzOn s f) :
+    (∫⁻ x in s, ENNReal.ofReal (riemannianJacobian (I := I) b.toBasis f x)) =
+      ∫⁻ y, ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞) ∂μHE[Module.finrank ℝ F] := by
+  simpa only [mul_one, ENNReal.tsum_set_one] using
+    b.riemannian_area_formula_tsum_of_ae_eq_interior (I := I) hs hf (w := fun _ ↦ 1)
+      aemeasurable_const
+
+/-- The weighted Riemannian area formula holds on a convex carrier, since its difference from
+its interior is Haar-null. -/
+theorem _root_.OrthonormalBasis.riemannian_area_formula_tsum_of_convex {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (b : OrthonormalBasis ι ℝ F) {f : F → M} {s : Set F} {w : F → ℝ≥0∞}
+    (hs : Convex ℝ s) (hf : LocallyLipschitzOn s f) (hw : AEMeasurable w (volume.restrict s)) :
+    (∫⁻ x in s, ENNReal.ofReal (riemannianJacobian (I := I) b.toBasis f x) * w x) =
+      ∫⁻ y, ∑' x : ↥(s ∩ f ⁻¹' {y}), w x ∂μHE[Module.finrank ℝ F] :=
+  b.riemannian_area_formula_tsum_of_ae_eq_interior (I := I)
+    (interior_ae_eq_of_null_frontier (hs.addHaar_frontier volume)).symm hf hw
 
 /-- The Riemannian area formula with multiplicity holds on a convex carrier. -/
 theorem _root_.OrthonormalBasis.riemannian_area_formula_of_convex {ι : Type*} [Fintype ι]
     [DecidableEq ι] (b : OrthonormalBasis ι ℝ F) {f : F → M} {s : Set F}
     (hs : Convex ℝ s) (hf : LocallyLipschitzOn s f) :
     (∫⁻ x in s, ENNReal.ofReal (riemannianJacobian (I := I) b.toBasis f x)) =
-      ∫⁻ y, ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞) ∂μHE[Module.finrank ℝ F] := by
-  simpa only [mul_one, ENNReal.tsum_set_one] using
-    b.riemannian_area_formula_tsum_of_convex (I := I) hs hf (w := fun _ ↦ 1) measurable_const
+      ∫⁻ y, ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞) ∂μHE[Module.finrank ℝ F] :=
+  b.riemannian_area_formula_of_ae_eq_interior (I := I)
+    (interior_ae_eq_of_null_frontier (hs.addHaar_frontier volume)).symm hf
 
 end TauCeti

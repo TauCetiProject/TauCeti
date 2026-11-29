@@ -115,8 +115,8 @@ theorem map_restrict_euclideanHausdorffMeasure_le_smul_of_leftInvOn {K : ℝ≥0
   rw [Measure.map_apply_of_aemeasurable (hf.aemeasurable₀ hs) ht,
     Measure.restrict_apply₀' hs, smul_apply, Measure.restrict_apply ht, smul_eq_mul]
   have himage : g '' (t ∩ f '' s) = f ⁻¹' t ∩ s := by
-    rw [← image_preimage_inter, ← image_comp]
-    exact (hgf.eqOn.mono inter_subset_right).image_eq_self
+    rw [← image_preimage_inter]
+    exact hgf.image_image' inter_subset_right
   rw [← himage]
   exact (hg.mono inter_subset_right).euclideanHausdorffMeasure_image_le d
 

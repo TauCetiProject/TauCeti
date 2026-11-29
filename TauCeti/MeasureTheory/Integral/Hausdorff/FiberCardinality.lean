@@ -84,8 +84,8 @@ theorem tsum_fiber_comparison_of_comp_eqOn {X Y Z : Type*} [EMetricSpace Y]
     (support_tsum_fiber_subset_image f s w).trans hfs.image_subset
   have hgSupport : Function.support G ⊆ j '' U :=
     (support_tsum_fiber_subset_image g s w).trans (by
-      rintro _ ⟨x, hx, rfl⟩
-      exact ⟨f x, hfs hx, (hg hx).symm⟩)
+      rw [hg.image_eq, image_comp]
+      exact image_mono hfs.image_subset)
   have hameas' : AEMeasurable N μHE[d] := by
     have hp := (aemeasurable_indicator_iff₀ hU).mpr ((ha.comp_aemeasurable hmapmeas).congr hae)
     rwa [indicator_eq_self.2 hsupport] at hp
