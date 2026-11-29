@@ -264,12 +264,9 @@ noncomputable def restrict (b : Basis n R M) (s : Set n) (U : Submodule R M)
     rintro _ ⟨i, rfl⟩
     exact hmem i.val i.property
   · intro x hx
-    rw [← b.linearCombination_repr x, Finsupp.linearCombination_apply, Finsupp.sum]
-    refine Submodule.sum_mem _ fun i hi ↦ Submodule.smul_mem _ _ ?_
-    by_cases his : i ∈ s
-    · exact Submodule.subset_span ⟨⟨i, his⟩, rfl⟩
-    · exfalso
-      exact Finsupp.mem_support_iff.mp hi (hzero hx his)
+    change x ∈ Submodule.span R (Set.range fun i : s ↦ b i)
+    rw [← Set.image_eq_range, b.mem_span_image]
+    exact Finsupp.support_subset_iff.mpr fun _ hi ↦ hzero hx hi
 
 /-- The vectors of `Module.Basis.restrict` in the ambient module are the original basis vectors. -/
 @[simp]

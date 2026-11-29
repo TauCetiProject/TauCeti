@@ -304,28 +304,27 @@ omit [P.IsRootSystem] in
 
 private noncomputable def componentCycleFixedEquiv (σ : P.Aut) (C : P.Component) :
     (cycleWeightEquiv (P := P) σ C).toLinearMap.fixedSubmodule ≃ₗ[R]
-      P.componentCycleFixedSubmodule σ C where
-  toFun z := ⟨⟨(z.val : M), LinearMap.mem_fixedSubmodule_iff.mpr <| by
-    simpa using congrArg Subtype.val (LinearMap.mem_fixedSubmodule_iff.mp z.property)⟩,
-    P.mem_componentCycleFixedSubmodule.mpr z.val.property⟩
-  invFun y := ⟨⟨(y.val : M), P.mem_componentCycleFixedSubmodule.mp y.property⟩,
-    LinearMap.mem_fixedSubmodule_iff.mpr <| Subtype.ext <| by
-      simpa using LinearMap.mem_fixedSubmodule_iff.mp y.val.property⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+      P.componentCycleFixedSubmodule σ C :=
+  (LinearEquiv.ofEq _ _ (congrArg LinearMap.fixedSubmodule
+      (LinearMap.ext fun x ↦ Subtype.ext (coe_cycleWeightEquiv_apply σ C x)))).trans
+    ((LinearMap.infFixedSubmoduleEquivRestrict σ.weightMap
+      (fun _ hx ↦ P.weightMap_mem_componentCycleSpace hx)).symm.trans
+      ((LinearEquiv.ofEq _ _ (by ext x; simp [and_comm])).trans
+        ((σ.weightMap.fixedSubmodule).equivSubtypeMap
+          (P.componentCycleFixedSubmodule σ C)).symm))
 
 omit [P.IsRootSystem] in
 @[simp] private theorem coe_componentCycleFixedEquiv_apply (σ : P.Aut) (C : P.Component)
     (z : (cycleWeightEquiv (P := P) σ C).toLinearMap.fixedSubmodule) :
     ((componentCycleFixedEquiv (P := P) σ C z : LinearMap.fixedSubmodule σ.weightMap) : M) =
-      (z.val : M) := (rfl)
+      (z.val : M) := by
+  simp [componentCycleFixedEquiv]
 
 omit [P.IsRootSystem] in
 @[simp] private theorem coe_componentCycleFixedEquiv_symm_apply (σ : P.Aut) (C : P.Component)
     (y : P.componentCycleFixedSubmodule σ C) :
-    (((componentCycleFixedEquiv (P := P) σ C).symm y).val : M) = (y.val : M) := (rfl)
+    (((componentCycleFixedEquiv (P := P) σ C).symm y).val : M) = (y.val : M) := by
+  simp [componentCycleFixedEquiv]
 
 variable (σ : P.Aut) (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support) (C : P.Component)
 
