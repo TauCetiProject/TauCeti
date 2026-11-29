@@ -60,9 +60,7 @@ theorem unitarySubgroup_isFiniteRelIndex {K : Type*} [Field K] [Algebra R K]
   have hfg : Γ.toSubmodule.FG := Module.Finite.iff_fg.1 P.isOrder.finite
   obtain ⟨r, hr, hrΓ⟩ := hfg.exists_smul_mem_of_le_span (F := K) (M := Λ.toSubmodule) R⁰ (by
     intro v _
-    -- The subalgebra and its underlying submodule have the same carrier.
-    change v ∈ Submodule.span K (Λ : Set E)
-    rw [O.isOrder.span_eq_top]
+    rw [Subalgebra.coe_toSubmodule, O.isOrder.span_eq_top]
     trivial)
   have hr0 : r ≠ 0 := nonZeroDivisors.ne_zero hr
   -- Reduce the unitary subgroup of Γ into the units of the finite quotient Γ / rΓ.
