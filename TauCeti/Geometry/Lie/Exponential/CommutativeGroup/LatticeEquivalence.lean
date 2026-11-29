@@ -54,6 +54,7 @@ tori `(S¹)ⁿ`, whose models live in the lowest universe, so the equivalence is
 * `TauCeti.lieExpKerFunctor_obj_obj`, `TauCeti.standardTorus_obj`: the objects.
 * `TauCeti.coe_lieExpKerFunctor_map_hom_hom_apply`: the functor acts on morphisms by the Lie map.
 * `TauCeti.finrank_lieExpKerFunctor_obj_standardTorus`: the lattice of `(S¹)ⁿ` has rank `n`.
+* `TauCeti.lieExpKerEquivalence_functor`: the functor of the equivalence is `lieExpKerFunctor`.
 
 ## References
 
@@ -225,5 +226,10 @@ compact connected commutative Lie groups to finitely generated free `ℤ`-module
 def lieExpKerEquivalence :
     isTorus.{0, 0, 0}.FullSubcategory ≌ (isFreeFiniteModule.{0} ℤ).FullSubcategory :=
   lieExpKerFunctor.asEquivalence
+
+/-- The functor of `lieExpKerEquivalence` is the exponential lattice functor. -/
+@[simp]
+theorem lieExpKerEquivalence_functor : lieExpKerEquivalence.functor = lieExpKerFunctor :=
+  (rfl)
 
 end TauCeti

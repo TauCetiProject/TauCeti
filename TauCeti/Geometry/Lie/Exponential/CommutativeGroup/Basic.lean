@@ -338,7 +338,8 @@ instance isZLattice_lieExpLattice : IsZLattice ℝ (lieExpLattice (I := I) (G :=
     exact span_ker_lieExpAddMonoidHom_eq_top (I := I) (G := G)
 
 omit [IsTopologicalGroup G] in
-/-- The rank of the exponential lattice is the dimension of the group. -/
+/-- For a compact commutative Lie group, the rank of the exponential lattice is the dimension of
+the group. -/
 theorem finrank_lieExpLattice :
     Module.finrank ℤ (lieExpLattice (I := I) (G := G)) =
       Module.finrank ℝ (LeftInvariantDerivation I G) := by
@@ -346,7 +347,8 @@ theorem finrank_lieExpLattice :
   exact ZLattice.rank ℝ _
 
 omit [IsTopologicalGroup G] in
-/-- The rank of the kernel of the exponential is the dimension of the group. -/
+/-- For a compact commutative Lie group, the rank of the kernel of the exponential is the
+dimension of the group. -/
 theorem finrank_ker_lieExpAddMonoidHom :
     Module.finrank ℤ (lieExpAddMonoidHom (I := I) (G := G)).ker =
       Module.finrank ℝ (LeftInvariantDerivation I G) :=
