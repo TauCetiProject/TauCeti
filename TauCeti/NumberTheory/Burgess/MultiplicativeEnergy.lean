@@ -13,9 +13,9 @@ import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
+import TauCeti.Algebra.CharP.Interval
 import TauCeti.Data.Int.LinearDiophantine.IntervalCount
 import TauCeti.Data.ZMod.Units
-import TauCeti.Data.ZMod.ValMinAbs
 import TauCeti.NumberTheory.PrimeCounting
 
 /-!
@@ -100,9 +100,11 @@ theorem burgessCount_le_card (𝒜 : Finset ℕ) {I : Finset ℤ}
 
 /-- If `N ≤ p`, then the count `v(x)` of `𝒜` and `(M, M + N]` is at most `#𝒜`. -/
 theorem burgessCount_Ioc_le_card (𝒜 : Finset ℕ) (M : ℤ) {N : ℕ} (h : N ≤ p) (x : ZMod p) :
-    burgessCount p 𝒜 (Ioc M (M + N)) x ≤ #𝒜 :=
-  burgessCount_le_card 𝒜 (fun m hm n hn hmn ↦ TauCeti.ZMod.eq_of_intCast_eq_of_natAbs_sub_lt
-    (by simp only [coe_Ioc, Set.mem_Ioc] at hm hn; omega) hmn) x
+    burgessCount p 𝒜 (Ioc M (M + N)) x ≤ #𝒜 := by
+  obtain rfl | hN := N.eq_zero_or_pos
+  · simp
+  have : NeZero p := ⟨by omega⟩
+  exact burgessCount_le_card 𝒜 (by rw [coe_Ioc, CharP.intCast_injOn_Ioc_iff (ZMod p) p]; omega) x
 
 /-- For one multiplier `a`, if the cast `ℤ → ZMod p` is injective on `I`, then `v(x)` is `1` if
 some `n ∈ I` satisfies `n ≡ a x (mod p)`, and `0` otherwise. -/
