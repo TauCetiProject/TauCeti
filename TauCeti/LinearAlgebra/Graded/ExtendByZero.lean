@@ -25,6 +25,8 @@ module enters the signed-degree API.
 
 * `TauCeti.Graded.isInternal_extendByZero_iff`: the extension of a family of submodules is an
   internal direct sum exactly when the family is.
+* `TauCeti.Graded.iSup_extendByZero`: the supremum of the extension equals the supremum of the
+  original family.
 * `TauCeti.Graded.mul_mem_extendByZero`: if multiplication adds degrees in the `ℕ`-indexed
   family, it adds signed degrees in its extension.
 -/
@@ -52,6 +54,19 @@ theorem extendByZero_natCast (𝒜 : ℕ → α) (n : ℕ) : extendByZero 𝒜 n
 /-- The extension by zero vanishes in negative degrees. -/
 theorem extendByZero_of_neg (𝒜 : ℕ → α) {d : ℤ} (hd : d < 0) : extendByZero 𝒜 d = ⊥ := by
   simp [extendByZero, not_le_of_gt hd]
+
+/-- The supremum of the extension by zero equals the supremum of the original family. -/
+@[simp]
+theorem iSup_extendByZero {β : Type*} [CompleteLattice β] (𝒜 : ℕ → β) :
+    (⨆ d : ℤ, extendByZero 𝒜 d) = ⨆ n : ℕ, 𝒜 n := by
+  refine le_antisymm (iSup_le fun d ↦ ?_) (iSup_le fun n ↦ ?_)
+  · rcases lt_or_ge d 0 with hd | hd
+    · simp [extendByZero_of_neg 𝒜 hd]
+    · lift d to ℕ using hd
+      rw [extendByZero_natCast]
+      exact le_iSup 𝒜 d
+  · rw [← extendByZero_natCast 𝒜 n]
+    exact le_iSup (extendByZero 𝒜) (n : ℤ)
 
 /-- **The extension by zero of a family is an internal direct sum exactly when the family is**:
 its pieces in nonnegative degrees are those of `𝒜`, and those in negative degrees vanish. -/
