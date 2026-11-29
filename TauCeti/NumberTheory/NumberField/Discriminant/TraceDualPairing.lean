@@ -16,12 +16,12 @@ If a nonzero ideal `J` carries the integral dual of a lattice into the lattice i
 of two vectors in its rational trace dual belongs to `(𝔇² J)⁻¹`, where `𝔇` is the absolute
 different. For a positive definite Hermitian lattice this controls the denominator of the
 self-pairing, so a field norm estimate gives a lower bound for the trace length.
+-/
 
-The denominator calculation is the one used for short bases in
-`grh/src/Lib/Adelic/Reduction/FirstMinimumShortBases.lean` of
-[lsernau/grh-lean][short-proof].
-
-[short-proof]: https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207
+/-
+The denominator calculation follows the short-basis argument in
+`grh/src/Lib/Adelic/Reduction/FirstMinimumShortBases.lean` of lsernau/grh-lean:
+https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207
 -/
 
 public section
@@ -32,28 +32,25 @@ open FractionalIdeal
 namespace LinearMap
 
 variable {K V : Type*} [Field K] [NumberField K]
-  [AddCommGroup V] [Module K V] [Module (𝓞 K) V] [IsScalarTower (𝓞 K) K V]
+  [AddCommMonoid V] [Module K V] [Module (𝓞 K) V] [IsScalarTower (𝓞 K) K V]
 
 /-- A linear functional is trace-integral on an integer submodule exactly when it takes
 that submodule into the inverse different. -/
 theorem forall_trace_apply_mem_range_iff (f : V →ₗ[K] K) (L : Submodule (𝓞 K) V) :
     (∀ z ∈ L, Algebra.trace ℚ K (f z) ∈ (algebraMap ℤ ℚ).range) ↔
       ∀ z ∈ L, f z ∈ (↑(differentIdeal ℤ (𝓞 K)) : FractionalIdeal (𝓞 K)⁰ K)⁻¹ := by
-  let M := L.map (f.restrictScalars (𝓞 K))
-  have h := (Submodule.le_traceDual_iff_map_le_one
-    (A := ℤ) (K := ℚ) (I := M) (J := (1 : Submodule (𝓞 K) K))).symm
-  rw [mul_one, ← coeToSubmodule_dual_one, ← inv_inv (dual ℤ ℚ (1 : FractionalIdeal (𝓞 K)⁰ K)),
-    ← coeIdeal_differentIdeal ℤ ℚ K] at h
-  simp only [M, Submodule.restrictScalars_map] at h
-  rw [Submodule.map_le_iff_le_comap, Submodule.map_le_iff_le_comap,
-    Submodule.map_le_iff_le_comap] at h
-  simpa only [IsConcreteLE.le_iff, Submodule.mem_comap, Submodule.restrictScalars_mem,
-    LinearMap.restrictScalars_apply, Submodule.mem_one, RingHom.mem_range,
-    mem_coeToSubmodule] using h
+  simp only [coeIdeal_differentIdeal ℤ ℚ K, inv_inv, mem_dual one_ne_zero,
+    Algebra.traceForm_apply]
+  constructor
+  · intro h z hz a ha
+    obtain ⟨r, rfl⟩ := (mem_one_iff _).mp ha
+    simpa only [f.map_smul_of_tower, Algebra.smul_def, mul_comm (algebraMap (𝓞 K) K r)]
+      using h (r • z) (L.smul_mem r hz)
+  · intro h z hz
+    simpa only [mul_one] using h z hz 1 (one_mem_one _)
 
-variable {σ : K ≃ₐ[ℚ] K} (B : V →ₛₗ[σ.toRingHom] V →ₗ[K] K)
-  {hσ : ∀ r : 𝓞 K, σ (algebraMap (𝓞 K) K r) ∈ (1 : Submodule (𝓞 K) K)}
-
+variable {σ : K →+* K} (B : V →ₛₗ[σ] V →ₗ[K] K)
+  {hσ : ∀ r : 𝓞 K, σ (algebraMap (𝓞 K) K r) ∈ (1 : Submodule (𝓞 K) K)} in
 /-- Multiplying a trace-dual vector by a scalar whose image under `σ` lies in the different
 places the vector in the integral dual for the original sesquilinear form. -/
 theorem smul_mem_dualSubmodule_of_forall_trace_mem {L : Submodule (𝓞 K) V} {x : V} {a : K}
@@ -66,6 +63,9 @@ theorem smul_mem_dualSubmodule_of_forall_trace_mem {L : Submodule (𝓞 K) V} {x
   rw [map_smulₛₗ, LinearMap.smul_apply, smul_eq_mul, ← coeToSubmodule_one, mem_coeToSubmodule,
     mul_comm]
   exact (mem_inv_iff (by simp [coeIdeal_differentIdeal ℤ ℚ K])).mp hx' _ ha
+
+variable {σ : K ≃ₐ[ℚ] K} (B : V →ₛₗ[σ.toRingHom] V →ₗ[K] K)
+  {hσ : ∀ r : 𝓞 K, σ (algebraMap (𝓞 K) K r) ∈ (1 : Submodule (𝓞 K) K)}
 
 /-- If `J` carries the integral dual into `L`, the original pairing of two trace-dual
 vectors belongs to the inverse of `𝔇² J`. No nondegeneracy or positivity of the form
