@@ -112,8 +112,7 @@ theorem mul_index_range_nsmul_eq_natCard_torsionBy_of_ringEquivReal {F : Type*} 
     ← TauCeti.natCard_ker_nsmulAddMonoidHom_eq_natCard_torsionBy,
     ← TauCeti.natCard_ker_nsmulAddMonoidHom_eq_natCard_torsionBy, eqv.card_ker_nsmulAddMonoidHom]
 
-/-- **An elliptic curve over a field isomorphic to `ℝ` has infinitely many points**: for every
-`n ≠ 0`, `E(F)[n]` has `n · #(E(F) ⧸ n E(F)) ≥ n` points. -/
+/-- **An elliptic curve over a field isomorphic to `ℝ` has infinitely many points.** -/
 theorem Affine.infinite_point_of_ringEquivReal {F : Type*} [Field F] (W : Affine F) [W.IsElliptic]
     (e : F ≃+* ℝ) : Infinite W.Point := by
   classical
