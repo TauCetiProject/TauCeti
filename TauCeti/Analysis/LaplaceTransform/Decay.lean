@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.Analysis.Normed.Lp.SmoothApprox
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Integral.Exp.Complex
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
@@ -54,12 +55,12 @@ private theorem integral_Ici_smul_laplace_sub {f g : ℝ → E}
       ∫ s : ℝ in Ici 0, exp (-z * s) • (f s - g s) := by
   have hi {h : ℝ → E} (hh : IntegrableOn h (Ici 0)) :
       IntegrableOn (fun s : ℝ ↦ exp (-z * s) • h s) (Ici 0) := by
-    have hk : Continuous (fun s : ℝ ↦ exp (-z * s)) := by fun_prop
-    refine hh.norm.mono' (hk.aestronglyMeasurable.smul
-      hh.aestronglyMeasurable) ?_
-    filter_upwards [ae_restrict_mem measurableSet_Ici] with s hs
-    rw [norm_smul]
-    exact mul_le_of_le_one_left (norm_nonneg _) (norm_laplaceKernel_le_one hz hs)
+    have hh' : Integrable h (volume.restrict (Ici 0)) := hh
+    have h0 : Integrable (fun s : ℝ ↦ exp (-(0 : ℂ) * s) • h s)
+        (volume.restrict (Ici 0)) := by
+      simpa only [neg_zero, zero_mul, exp_zero, one_smul] using hh'
+    exact integrable_cexp_neg_mul_smul_of_re_le h0 (ae_restrict_mem measurableSet_Ici)
+      (by simpa only [zero_re] using hz)
   simp only [smul_sub, integral_sub (hi hf) (hi hg)]
 
 private theorem norm_intervalIntegral_laplace_le {g : ℝ → E} (hg : ContDiff ℝ 1 g)
