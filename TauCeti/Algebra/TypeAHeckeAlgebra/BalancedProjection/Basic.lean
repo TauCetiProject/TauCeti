@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.FreeAlgebra
-public import Mathlib.Algebra.Ring.Idempotent
 public import Mathlib.Algebra.RingQuot
 public import TauCeti.Algebra.Algebra.Subalgebra.Prefix
-import Mathlib.Tactic.Abel
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.Algebra.Ring.Idempotent.Pair
 
 /-!
 # The balanced projection presentation of the type-A Hecke algebra
@@ -28,10 +27,9 @@ indices `i` and `j`. It is implied by, but does not require, the vanishing of bo
 is the pair of Jones relations of the Temperley-Lieb quotient.
 
 For every `τ`, sending all generators to one idempotent scalar `c` defines a scalar character, and
-adjacent idempotents `p` and `q` satisfying the balanced relation obey the cube identity
-`(p - q) ^ 3 = (1 - τ) • (p - q)`. A representation sending all generators to one element `P` is
-determined by `P` and the two scalar characters `e i ↦ 1` and `e i ↦ 0`, and a normalized Markov
-functional through it is a scalar character.
+adjacent generators satisfy the cube identity `(e i - e (i + 1)) ^ 3 = (1 - τ) • (e i - e (i + 1))`.
+A representation sending all generators to one element `P` is determined by `P` and the two scalar
+characters `e i ↦ 1` and `e i ↦ 0`.
 
 The isomorphism with `InfiniteTypeAHeckeAlgebra R q` when `τ * (q + q⁻¹) ^ 2 = 1` is developed in
 `TauCeti.Algebra.TypeAHeckeAlgebra.BalancedProjection.HeckeComparison.Basic`. No star structure,
@@ -55,16 +53,10 @@ positivity or completion is considered here, and the case `τ = 0` is treated se
 * `TauCeti.BalancedProjectionAlgebra.toSubmodule_stage_add_two`: the stage of the first `n + 2`
   strands is spanned by the stage `A` of the first `n + 1` strands and the products `a * e n * b`
   with `a, b ∈ A`.
-* `TauCeti.BalancedProjectionAlgebra.eq_of_markov`: two normalized tracial Markov functionals
-  with the same parameter are equal.
 * `TauCeti.BalancedProjectionAlgebra.commute_map_of_commute_map_e_succ`: a representation sending
   adjacent generators to commuting elements has commutative image.
-* `IsIdempotentElem.sub_pow_three_eq_smul`: `(p - q) ^ 3 = (1 - τ) • (p - q)` for idempotents
-  satisfying the balanced relation.
 * `TauCeti.BalancedProjectionAlgebra.map_eq_character_smul_add_character_smul_of_map_e_eq`: a
   representation with a constant generator factors through the two scalar characters.
-* `TauCeti.BalancedProjectionAlgebra.apply_map_eq_character_of_markov_of_map_e_eq`: a Markov
-  functional through such a representation is a scalar character.
 
 ## References
 
@@ -77,25 +69,6 @@ positivity or completion is considered here, and the case `τ = 0` is treated se
 -/
 
 public section
-
-namespace IsIdempotentElem
-
-variable {S A : Type*} [Ring S] [Ring A] [Module S A] {t : S} {p q : A}
-
-/-- For idempotents `p` and `q` satisfying the balanced relation
-`p * q * p - t • p = q * p * q - t • q`, the difference `p - q` satisfies
-`(p - q) ^ 3 = (1 - t) • (p - q)`. -/
-theorem sub_pow_three_eq_smul (hp : IsIdempotentElem p) (hq : IsIdempotentElem q)
-    (h : p * q * p - t • p = q * p * q - t • q) : (p - q) ^ 3 = (1 - t) • (p - q) := by
-  have h' := sub_eq_sub_iff_sub_eq_sub.mp h
-  calc (p - q) ^ 3 = p - p * q * p + q * p * q - q := by
-        simp only [pow_succ, pow_zero, one_mul, sub_mul, mul_sub, mul_assoc, hp.eq, hq.eq]
-        abel
-    _ = (1 - t) • (p - q) := by
-        rw [sub_smul, one_smul, smul_sub, ← h']
-        abel
-
-end IsIdempotentElem
 
 namespace TauCeti
 
@@ -383,30 +356,6 @@ theorem toSubmodule_stage_add_two_le_iff {n : ℕ}
   exact Algebra.toSubmodule_adjoinPrefix_succ_le_iff (fun _ _ h ↦ commute_e (Or.inr (by omega)))
     e_mul_self_mem_adjoinPrefixSplit e_succ_mul_e_mul_e_succ_mem_adjoinPrefixSplit
 
-/-- **Uniqueness of Markov functionals.** Two normalized tracial functionals with the Markov
-property for the same parameter `η`, `μ (w * e n) = η * μ w` for `w` in the stage of the first
-`n + 1` strands, are equal: by `toSubmodule_stage_add_two_le_iff`, the values
-`μ (a * e n * b) = μ (b * a * e n) = η * μ (b * a)` determine them stage by stage. -/
-theorem eq_of_markov {η : R} {μ ν : BalancedProjectionAlgebra R τ →ₗ[R] R}
-    (h1 : μ 1 = 1) (htrace : ∀ x y, μ (x * y) = μ (y * x))
-    (hmarkov : ∀ {n w}, w ∈ stage R τ (n + 1) → μ (w * e τ n) = η * μ w)
-    (h1' : ν 1 = 1) (htrace' : ∀ x y, ν (x * y) = ν (y * x))
-    (hmarkov' : ∀ {n w}, w ∈ stage R τ (n + 1) → ν (w * e τ n) = η * ν w) : μ = ν := by
-  have key (n : ℕ) : Subalgebra.toSubmodule (stage R τ (n + 1)) ≤ LinearMap.eqLocus μ ν := by
-    induction n with
-    | zero =>
-      intro x hx
-      rw [Subalgebra.mem_toSubmodule, stage_eq_bot_of_le_one le_rfl, Algebra.mem_bot] at hx
-      obtain ⟨r, rfl⟩ := hx
-      rw [LinearMap.mem_eqLocus, Algebra.algebraMap_eq_smul_one, map_smul, map_smul, h1, h1']
-    | succ n ih =>
-      refine toSubmodule_stage_add_two_le_iff.2 ⟨ih, fun a ha b hb ↦ LinearMap.mem_eqLocus.2 ?_⟩
-      rw [htrace, htrace', ← mul_assoc, hmarkov (mul_mem hb ha), hmarkov' (mul_mem hb ha),
-        LinearMap.mem_eqLocus.1 (ih ((Subalgebra.mem_toSubmodule _).2 (mul_mem hb ha)))]
-  ext x
-  obtain ⟨n, hn⟩ := exists_mem_stage x
-  exact LinearMap.mem_eqLocus.1 (key n (stage_mono n.le_succ hn))
-
 end Decomposition
 
 /-! ### Scalar characters -/
@@ -469,35 +418,6 @@ theorem map_eq_character_smul_add_character_smul_of_map_e_eq
   have hφψ : AlgHom.ofClass φ = ψ := hom_ext fun i ↦ by
     simp [ψ, hφ i, P]
   exact congr($hφψ x)
-
-variable {M : Type*} [FunLike M A R] {μ : M} {η : R}
-
-/-- Let `φ` be a representation of the balanced projection algebra sending every generator to the
-same element, and `μ` a functional with `μ 1 = 1` such that `x ↦ μ (φ x)` obeys the Markov rule
-with parameter `η`. Then `η` is idempotent. -/
-theorem isIdempotentElem_of_markov_of_map_e_eq (hφ : ∀ i, φ (e τ i) = φ (e τ 0)) (h1 : μ 1 = 1)
-    (hmarkov : ∀ n w, w ∈ stage R τ (n + 1) → μ (φ (w * e τ n)) = η * μ (φ w)) :
-    IsIdempotentElem η := by
-  have hη : μ (φ (e τ 0)) = η := by
-    simpa [h1] using hmarkov 0 1 (Subalgebra.one_mem _)
-  have h01 := hmarkov 1 (e τ 0) (e_mem_stage (by omega))
-  rw [map_mul, hφ 1, ((isIdempotentElem_e 0).map φ).eq, hη] at h01
-  exact h01.symm
-
-/-- Under the hypotheses of
-`TauCeti.BalancedProjectionAlgebra.isIdempotentElem_of_markov_of_map_e_eq`, the functional
-`x ↦ μ (φ x)` is the scalar character sending every generator to `η`. -/
-theorem apply_map_eq_character_of_markov_of_map_e_eq [LinearMapClass M R A R]
-    (hφ : ∀ i, φ (e τ i) = φ (e τ 0)) (h1 : μ 1 = 1)
-    (hmarkov : ∀ n w, w ∈ stage R τ (n + 1) → μ (φ (w * e τ n)) = η * μ (φ w))
-    (x : BalancedProjectionAlgebra R τ) :
-    μ (φ x) = character η (isIdempotentElem_of_markov_of_map_e_eq φ hφ h1 hmarkov) x := by
-  have hη : μ (φ (e τ 0)) = η := by
-    simpa [h1] using hmarkov 0 1 (Subalgebra.one_mem _)
-  have hη' := isIdempotentElem_of_markov_of_map_e_eq φ hφ h1 hmarkov
-  rw [map_eq_character_smul_add_character_smul_of_map_e_eq φ hφ x,
-    map_eq_character_smul_add_character_smul_of_map_e_eq (character η hη') (fun i ↦ by simp) x,
-    map_add, map_smul, map_smul, map_sub, h1, hη, character_e]
 
 end ConstantGenerator
 

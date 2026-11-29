@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.TypeAHeckeAlgebra.BalancedProjection.HeckeComparison.Basic
+public import TauCeti.Algebra.TypeAHeckeAlgebra.BalancedProjection.HeckeComparison.Wenzl
 public import TauCeti.Algebra.TypeAHeckeAlgebra.BalancedProjection.MarkovTrace
 public import TauCeti.Algebra.TypeAHeckeAlgebra.MarkovTrace
 import Mathlib.Tactic.LinearCombination
@@ -15,14 +15,20 @@ import Mathlib.Tactic.LinearCombination
 
 When `τ * (q + q⁻¹) ^ 2 = 1`, projection Markov traces of parameter `η` on
 `BalancedProjectionAlgebra R τ` correspond bijectively under `heckeEquiv` to Hecke Markov traces
-of parameter `z = q * η - q⁻¹ * (1 - η)`.
+of parameter `z = q * η - q⁻¹ * (1 - η)`, and under `wenzlHeckeEquiv` to Hecke Markov traces of
+parameter `z = q * (1 - η) - q⁻¹ * η`.
 
 ## Main results
 
 * `TauCeti.BalancedProjectionAlgebra.isMarkovTrace_comp_heckeEquiv_iff`,
-  `TauCeti.BalancedProjectionAlgebra.heckeParam_eq`: Markov trace transport and parameter recovery.
-* `TauCeti.InfiniteTypeAHeckeAlgebra.IsMarkovTrace.map_heckeEquiv_mul_e`: projection parameter of a
-  Hecke Markov trace.
+  `TauCeti.BalancedProjectionAlgebra.heckeParam_eq`: Markov trace transport and parameter recovery
+  along `heckeEquiv`.
+* `TauCeti.BalancedProjectionAlgebra.isMarkovTrace_comp_wenzlHeckeEquiv_iff`,
+  `TauCeti.BalancedProjectionAlgebra.wenzlHeckeParam_eq`: Markov trace transport and parameter
+  recovery along `wenzlHeckeEquiv`.
+* `TauCeti.InfiniteTypeAHeckeAlgebra.IsMarkovTrace.map_heckeEquiv_mul_e`,
+  `TauCeti.InfiniteTypeAHeckeAlgebra.IsMarkovTrace.map_wenzlHeckeEquiv_mul_e`: projection
+  parameters of a Hecke Markov trace in the native and Wenzl conventions.
 
 ## References
 
@@ -93,6 +99,31 @@ theorem heckeParam_eq {q : Rˣ} (hτ : τ * ((q : R) + ↑q⁻¹) ^ 2 = 1) (z : 
       ↑q⁻¹ * (1 - τ * ((q : R) + ↑q⁻¹) * (z + ↑q⁻¹)) := by
   linear_combination -(z + ↑q⁻¹) * hτ
 
+/-- Transporting along `wenzlHeckeEquiv` identifies Hecke Markov traces of parameter
+`z = q * (1 - η) - q⁻¹ * η` with projection Markov traces of parameter `η`. -/
+theorem isMarkovTrace_comp_wenzlHeckeEquiv_iff {q : Rˣ} (hτ : τ * ((q : R) + ↑q⁻¹) ^ 2 = 1)
+    {z η : R} (hz : z = (q : R) * (1 - η) - ↑q⁻¹ * η)
+    {μ : InfiniteTypeAHeckeAlgebra R q →ₗ[R] R} :
+    IsMarkovTrace η (μ.comp (wenzlHeckeEquiv q hτ).toLinearMap) ↔
+      InfiniteTypeAHeckeAlgebra.IsMarkovTrace z μ := by
+  have hcomp : μ.comp (wenzlHeckeEquiv q hτ).toLinearMap =
+      (μ.comp (InfiniteTypeAHeckeAlgebra.complementEquiv q).toLinearMap).comp
+        (heckeEquiv q hτ).toLinearMap := by
+    ext x
+    simp [wenzlHeckeEquiv_apply]
+  have hz' : (q : R) - ↑q⁻¹ - z = (q : R) * η - ↑q⁻¹ * (1 - η) := by
+    rw [hz]
+    ring
+  rw [hcomp, isMarkovTrace_comp_heckeEquiv_iff hτ hz',
+    InfiniteTypeAHeckeAlgebra.isMarkovTrace_comp_complementEquiv_iff]
+
+/-- Recovering the Hecke Markov parameter `z` from the transported Wenzl projection parameter
+`η = τ * (q + q⁻¹) * (q - z)` when `τ * (q + q⁻¹) ^ 2 = 1`. -/
+theorem wenzlHeckeParam_eq {q : Rˣ} (hτ : τ * ((q : R) + ↑q⁻¹) ^ 2 = 1) (z : R) :
+    z = (q : R) * (1 - τ * ((q : R) + ↑q⁻¹) * ((q : R) - z)) -
+      ↑q⁻¹ * (τ * ((q : R) + ↑q⁻¹) * ((q : R) - z)) := by
+  linear_combination ((q : R) - z) * hτ
+
 end BalancedProjectionAlgebra
 
 namespace InfiniteTypeAHeckeAlgebra.IsMarkovTrace
@@ -112,6 +143,16 @@ theorem map_heckeEquiv_mul_e (hμ : IsMarkovTrace z μ) (hτ : τ * ((q : R) + �
     μ (heckeEquiv q hτ (w * e τ n)) =
       τ * ((q : R) + ↑q⁻¹) * (z + ↑q⁻¹) * μ (heckeEquiv q hτ w) :=
   ((isMarkovTrace_comp_heckeEquiv_iff hτ (heckeParam_eq hτ z)).mpr hμ).map_mul_e hw
+
+/-- **The Wenzl projection parameter of a Hecke Markov trace.** Transported along
+`wenzlHeckeEquiv`, a Markov trace with parameter `z` multiplies by `(q - z) / (q + q⁻¹)` when a
+new last projection `e n` is appended, where `(q + q⁻¹)⁻¹ = τ * (q + q⁻¹)`. -/
+theorem map_wenzlHeckeEquiv_mul_e (hμ : IsMarkovTrace z μ) (hτ : τ * ((q : R) + ↑q⁻¹) ^ 2 = 1)
+    {n : ℕ} {w : BalancedProjectionAlgebra R τ}
+    (hw : w ∈ BalancedProjectionAlgebra.stage R τ (n + 1)) :
+    μ (wenzlHeckeEquiv q hτ (w * e τ n)) =
+      τ * ((q : R) + ↑q⁻¹) * ((q : R) - z) * μ (wenzlHeckeEquiv q hτ w) :=
+  ((isMarkovTrace_comp_wenzlHeckeEquiv_iff hτ (wenzlHeckeParam_eq hτ z)).mpr hμ).map_mul_e hw
 
 end InfiniteTypeAHeckeAlgebra.IsMarkovTrace
 

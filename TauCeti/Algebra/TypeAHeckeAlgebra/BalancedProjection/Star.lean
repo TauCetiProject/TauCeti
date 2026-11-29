@@ -140,9 +140,6 @@ def liftStarAlgHom (f : ℕ → A) (hf : ∀ i, IsStarProjection (f i))
   { lift f (fun i ↦ (hf i).isIdempotentElem) hbal hdist with
     map_star' := map_star_iff.mpr fun i ↦ by simpa using (hf i).isSelfAdjoint }
 
-theorem liftStarAlgHom_e (f : ℕ → A) (hf) (hbal) (hdist) (i : ℕ) :
-    liftStarAlgHom (τ := τ) f hf hbal hdist (e τ i) = f i := lift_e _ _ _ _ i
-
 @[simp]
 theorem liftStarAlgHom_apply (f : ℕ → A) (hf) (hbal) (hdist)
     (x : BalancedProjectionAlgebra R τ) :
@@ -199,13 +196,6 @@ theorem complementStarAlgEquiv_symm :
     (complementStarAlgEquiv (R := R) τ).symm = complementStarAlgEquiv τ :=
   StarAlgEquiv.toAlgEquiv_injective (complementEquiv_symm τ)
 
-theorem complementStarAlgEquiv_complementStarAlgEquiv (x : BalancedProjectionAlgebra R τ) :
-    complementStarAlgEquiv (R := R) τ (complementStarAlgEquiv τ x) = x :=
-  complementEquiv_complementEquiv τ x
-
-theorem complementStarAlgEquiv_e (i : ℕ) :
-    complementStarAlgEquiv (R := R) τ (e τ i) = 1 - e τ i := complementEquiv_e τ i
-
 /-- A scalar character at a self-adjoint idempotent `c : R` preserves `star`. -/
 @[simp]
 theorem character_star {c : R} (hc : IsIdempotentElem c) (hcsa : IsSelfAdjoint c)
@@ -227,10 +217,6 @@ theorem toAlgHom_characterStarAlgHom (c : R) (hc : IsStarProjection c) :
 theorem characterStarAlgHom_apply (c : R) (hc : IsStarProjection c)
     (x : BalancedProjectionAlgebra R τ) :
     characterStarAlgHom (τ := τ) c hc x = character c hc.isIdempotentElem x := (rfl)
-
-/-- Evaluating `characterStarAlgHom` on any generator `e τ i` returns `c`. -/
-theorem characterStarAlgHom_e (c : R) (hc : IsStarProjection c) (i : ℕ) :
-    characterStarAlgHom (τ := τ) c hc (e τ i) = c := character_e c hc.isIdempotentElem i
 
 end Star
 

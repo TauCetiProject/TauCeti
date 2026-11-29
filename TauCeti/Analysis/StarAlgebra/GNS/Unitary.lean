@@ -56,12 +56,11 @@ variable [StarModule ℂ A] [IsScalarTower ℂ A A]
 /-- Left multiplication by a unitary element preserves norms on the algebraic GNS space. -/
 @[simp]
 theorem norm_leftMul_of_mem_unitary {u : A} (hu : u ∈ unitary A) (x : φ.GNS) :
-    ‖φ.leftMul u x‖ = ‖x‖ := by
-  obtain ⟨b, rfl⟩ := φ.classMap_surjective x
-  refine sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _) |>.mp ?_
-  rw [φ.leftMul_classMap, φ.norm_classMap_sq, φ.norm_classMap_sq]
-  simpa only [star_mul, ← mul_assoc] using
-    congrArg Complex.re (φ.apply_star_mul_self_of_mem_unitary hu b)
+    ‖φ.leftMul u x‖ = ‖x‖ :=
+  (LinearMap.norm_map_iff_inner_map_map (φ.leftMul u)).mpr (fun v w => by
+    rw [φ.inner_leftMul, ← φ.nonUnitalRepresentation_apply, ← φ.nonUnitalRepresentation_apply,
+      ← mul_apply_eq_comp, ← map_mul, Unitary.star_mul_self_of_mem hu,
+      φ.nonUnitalRepresentation_apply, φ.leftMul_one, LinearMap.id_apply]) x
 
 /-- Left multiplication by a unitary element is an isometry on the algebraic GNS space. -/
 theorem isometry_leftMul_of_mem_unitary {u : A} (hu : u ∈ unitary A) :

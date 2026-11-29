@@ -9,7 +9,6 @@ public import TauCeti.Algebra.TypeAHeckeAlgebra.BalancedProjection.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Infinite
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
-import TauCeti.Algebra.Ring.Units
 
 /-!
 # Algebraic comparison between the balanced projection and type-A Hecke presentations

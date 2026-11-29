@@ -12,6 +12,8 @@ import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unital
 import Mathlib.Analysis.CStarAlgebra.Unitization
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import Mathlib.LinearAlgebra.Complex.Module
+import TauCeti.Algebra.Ring.Idempotent.Pair
+import TauCeti.Algebra.TypeAHeckeAlgebra.BalancedProjection.MarkovTrace
 
 /-!
 # Balanced projections in C⋆-algebras outside the interval `[0, 1)`

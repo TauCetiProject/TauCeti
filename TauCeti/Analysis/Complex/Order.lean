@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Order
-import Mathlib.Tactic.Linarith
 
 /-!
 # Order lemmas for complex numbers

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.BalancedProjection.Basic
-import Mathlib.Tactic.Abel
 import TauCeti.Algebra.Ring.Idempotent.Pair
 
 /-!

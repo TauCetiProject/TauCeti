@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.GroupWithZero.Action.Defs
+public import Mathlib.Algebra.Module.Defs
 public import Mathlib.Algebra.Ring.Idempotent
-import Mathlib.Tactic.Abel
 import Mathlib.Tactic.NoncommRing
 
 /-!
@@ -19,7 +19,8 @@ difference commutes with both `p` and `q`, and their intertwiner
 `intertwiner p q * p = q * intertwiner p q`. For star projections the polar decomposition of the
 intertwiner conjugates `p` to `q` when `‖p - q‖ < 1`; see `TauCeti.Algebra.Star.Projection.Pair`.
 For an arbitrary scalar action, replacing `p` and `q` by `1 - p` and `1 - q` negates the balanced
-defect `(p * q * p - t • p) - (q * p * q - t • q)`.
+defect `(p * q * p - t • p) - (q * p * q - t • q)`, and balanced idempotents satisfy the cube
+identity `(p - q) ^ 3 = (1 - t) • (p - q)`.
 
 ## Main definitions
 
@@ -100,6 +101,8 @@ theorem intertwiner_mul (hp : IsIdempotentElem p) (hq : IsIdempotentElem q) :
 
 section Balanced
 
+section
+
 variable {S : Type*} [DistribSMul S R] {t : S}
 
 /-- Replacing idempotents `p` and `q` by `1 - p` and `1 - q` negates their balanced defect. -/
@@ -116,6 +119,27 @@ theorem one_sub_mul_mul_sub_smul_eq (hp : IsIdempotentElem p) (hq : IsIdempotent
     (h : p * q * p - t • p = q * p * q - t • q) :
     (1 - p) * (1 - q) * (1 - p) - t • (1 - p) = (1 - q) * (1 - p) * (1 - q) - t • (1 - q) :=
   sub_eq_zero.mp <| by rw [hp.one_sub_mul_mul_sub_smul_sub hq, sub_eq_zero.mpr h, neg_zero]
+
+end
+
+section
+
+variable {S : Type*} [Ring S] [Module S R] {t : S}
+
+/-- For idempotents `p` and `q` satisfying the balanced relation
+`p * q * p - t • p = q * p * q - t • q`, the difference `p - q` satisfies
+`(p - q) ^ 3 = (1 - t) • (p - q)`. -/
+theorem sub_pow_three_eq_smul (hp : IsIdempotentElem p) (hq : IsIdempotentElem q)
+    (h : p * q * p - t • p = q * p * q - t • q) : (p - q) ^ 3 = (1 - t) • (p - q) := by
+  have h' := sub_eq_sub_iff_sub_eq_sub.mp h
+  calc (p - q) ^ 3 = p - p * q * p + q * p * q - q := by
+        simp only [pow_succ, pow_zero, one_mul, sub_mul, mul_sub, mul_assoc, hp.eq, hq.eq]
+        abel
+    _ = (1 - t) • (p - q) := by
+        rw [sub_smul, one_smul, smul_sub, ← h']
+        abel
+
+end
 
 end Balanced
 

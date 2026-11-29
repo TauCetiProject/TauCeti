@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.TypeAHeckeAlgebra.GNS
 import TauCeti.Algebra.Ring.Units
 import TauCeti.Algebra.TypeAHeckeAlgebra.BalancedProjection.ExceptionalPositivity
+import TauCeti.Algebra.TypeAHeckeAlgebra.BalancedProjection.HeckeComparison.MarkovTrace
 import TauCeti.Algebra.TypeAHeckeAlgebra.BalancedProjection.HeckeComparison.Star
 import TauCeti.Algebra.TypeAHeckeAlgebra.RepeatedRoot
 import TauCeti.Analysis.Complex.Order
@@ -73,8 +74,10 @@ theorem apply_eq_indexCharacter_mul_apply_one
     (φ : StarPositiveFunctional (InfiniteTypeAHeckeAlgebra ℂ q)) (hq0 : (q : ℂ) + ↑q⁻¹ = 0)
     (x : InfiniteTypeAHeckeAlgebra ℂ q) :
     φ x = indexCharacter ℂ q x * φ 1 := by
-  simpa only [gnsRepresentation, φ.hilbertPositiveLinearMap_boundedRepresentation, map_smul,
-    φ.hilbertPositiveLinearMap_one, smul_eq_mul] using
+  simpa only [StarPositiveFunctional.hilbertPositiveLinearMap_apply,
+    gnsRepresentation_hilbertCyclicVector, one_apply_eq_self,
+    StarPositiveFunctional.inner_hilbertCyclicVector_hilbertClassMap, map_smul,
+    StarPositiveFunctional.inner_hilbertCyclicVector_self, smul_eq_mul] using
     congrArg φ.hilbertPositiveLinearMap (gnsRepresentation_eq_smul_one φ hq0 x)
 
 /-- **Unique normalized positive functional at `q + q⁻¹ = 0` (`q = ±i`).** -/

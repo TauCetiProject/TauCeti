@@ -62,7 +62,9 @@ theorem commute_gnsRepresentation_of_zero
 /-- At `τ = 0`, every algebraically positive linear functional is automatically tracial. -/
 theorem apply_mul_comm_of_zero (φ : StarPositiveFunctional (BalancedProjectionAlgebra ℂ 0))
     (x y : BalancedProjectionAlgebra ℂ 0) : φ (x * y) = φ (y * x) := by
-  simpa only [gnsRepresentation, ← map_mul, φ.hilbertPositiveLinearMap_boundedRepresentation] using
+  simpa only [← map_mul, StarPositiveFunctional.hilbertPositiveLinearMap_apply,
+    gnsRepresentation_hilbertCyclicVector,
+    StarPositiveFunctional.inner_hilbertCyclicVector_hilbertClassMap] using
     congrArg φ.hilbertPositiveLinearMap (commute_gnsRepresentation_of_zero φ x y).eq
 
 end ZeroEndpoint
@@ -87,8 +89,10 @@ theorem apply_eq_character_mul_add_character_mul
     (φ : StarPositiveFunctional (BalancedProjectionAlgebra ℂ τ))
     (hτ : τ ∉ ((↑) : ℝ → ℂ) '' Set.Ico 0 1) (x : BalancedProjectionAlgebra ℂ τ) :
     φ x = character 1 .one x * φ (e τ 0) + character 0 .zero x * (φ 1 - φ (e τ 0)) := by
-  simpa only [gnsRepresentation, φ.hilbertPositiveLinearMap_boundedRepresentation, map_add,
-    map_smul, map_sub, map_one, φ.hilbertPositiveLinearMap_one, smul_eq_mul] using
+  simpa only [StarPositiveFunctional.hilbertPositiveLinearMap_apply,
+    gnsRepresentation_hilbertCyclicVector, one_apply_eq_self,
+    StarPositiveFunctional.inner_hilbertCyclicVector_hilbertClassMap, map_add, map_smul, map_sub,
+    map_one, StarPositiveFunctional.inner_hilbertCyclicVector_self, smul_eq_mul] using
     congrArg φ.hilbertPositiveLinearMap
       (map_eq_character_smul_add_character_smul (gnsRepresentation φ)
         (isStarProjection_gnsRepresentation_e φ) hτ x)
@@ -112,12 +116,14 @@ theorem isMarkovTrace_and_forall_star_mul_self_nonneg_iff
     have hmarkov : ∀ n w, w ∈ stage ℂ τ (n + 1) →
         φ.hilbertPositiveLinearMap (gnsRepresentation φ (w * e τ n)) =
           η * φ.hilbertPositiveLinearMap (gnsRepresentation φ w) := fun n w hw ↦ by
-      simp only [gnsRepresentation, φ.hilbertPositiveLinearMap_boundedRepresentation, hφ,
-        hμ.map_mul_e hw]
+      simp only [StarPositiveFunctional.hilbertPositiveLinearMap_apply,
+        gnsRepresentation_hilbertCyclicVector,
+        StarPositiveFunctional.inner_hilbertCyclicVector_hilbertClassMap, hφ, hμ.map_mul_e hw]
     have hη := isIdempotentElem_of_markov (gnsRepresentation φ)
       (isStarProjection_gnsRepresentation_e φ) hτ h1 hmarkov
     have hchar : μ = (character η hη).toLinearMap := LinearMap.ext fun x ↦ by
-      rw [← hφ x, ← φ.hilbertPositiveLinearMap_boundedRepresentation (continuous_leftMul φ) x]
+      have hx : φ.hilbertPositiveLinearMap (gnsRepresentation φ x) = φ x := by simp
+      rw [← hφ x, ← hx]
       exact apply_map_eq_character_of_markov (gnsRepresentation φ)
         (isStarProjection_gnsRepresentation_e φ) hτ h1 hmarkov x
     rcases IsIdempotentElem.iff_eq_zero_or_one.mp hη with rfl | rfl
