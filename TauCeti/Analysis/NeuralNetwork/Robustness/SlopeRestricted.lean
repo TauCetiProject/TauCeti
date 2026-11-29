@@ -193,7 +193,7 @@ theorem slopeRestricted_id : SlopeRestricted 1 1 id :=
 
 /-- The linear function `t ↦ c * t` is slope-restricted in `[c, c]`. -/
 theorem slopeRestricted_const_mul (c : ℝ) : SlopeRestricted c c fun t ↦ c * t :=
-  slopeRestricted_iff.2 fun a b ↦ by ring_nf; exact le_rfl
+  slopeRestricted_iff.2 fun a b ↦ (by ring : (0 : ℝ) = _).le
 
 /-- If `σ` is slope-restricted in `[α, β]`, then `t ↦ c * σ t` is slope-restricted in
 `[c * α, c * β]`, for every real `c`. -/
@@ -272,7 +272,6 @@ example : ¬ SlopeRestricted (3 / 5) 1 fun t ↦ max t (1 / 2 * t) := fun h ↦ 
 
 /-- `t ↦ 2 * t` is slope-restricted in `[2, 2]`, hence `2`-Lipschitz. -/
 example : LipschitzWith 2 fun t : ℝ ↦ 2 * t := by
-  have h : SlopeRestricted 2 2 fun t ↦ 2 * t := by simpa using slopeRestricted_max_mul 2 2
-  simpa using h.lipschitzWith
+  simpa using (slopeRestricted_const_mul 2).lipschitzWith
 
 end TauCeti
