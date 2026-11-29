@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Ring.QPochhammer.Basic
 -- Non-public: `Matrix.card_GL_field` is what the two factorizations below are read off, in the
 -- proofs only.
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 -- Non-public: the determinant surjection transfers vanishing cardinality for infinite fields.
 import Mathlib.SetTheory.Cardinal.NatCard
 -- Non-public: the density identity reverses its product and clears denominators.
@@ -147,6 +148,21 @@ theorem prod_range_pow_sub_pow_div_pow {q : F} (hq : q ≠ 0) (n : ℕ) :
 end TauCeti
 
 namespace Matrix
+
+/-- The number of rectangular matrices divides the order of the general linear group on the
+sum of the two index sets, via the subgroup of upper block shears. -/
+theorem natCard_matrix_dvd_natCard_GL_sum (m n R : Type*) [Fintype m] [Fintype n]
+    [DecidableEq m] [DecidableEq n] [Ring R] :
+    Nat.card (Matrix m n R) ∣ Nat.card (GL (m ⊕ n) R) := by
+  let shear : Multiplicative (Matrix m n R) →* GL (m ⊕ n) R :=
+    { toFun := fun s ↦ upperBlockGL s.toAdd
+      map_one' := upperBlockGL_zero
+      map_mul' := fun s t ↦ upperBlockGL_add s.toAdd t.toAdd }
+  rw [← Nat.card_congr (Multiplicative.toAdd : Multiplicative (Matrix m n R) ≃ Matrix m n R)]
+  refine Subgroup.card_dvd_of_injective shear fun s t hst ↦ Multiplicative.toAdd.injective ?_
+  have he := congrArg (fun g : GL (m ⊕ n) R ↦ (g : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₁₂) hst
+  simpa only [shear, MonoidHom.coe_mk, OneHom.coe_mk, coe_upperBlockGL,
+    toBlocks_fromBlocks₁₂] using he
 
 /-- **The order of `GL n` along a surjective local homomorphism.** If `f : R →+* S` is surjective
 and reflects units, then `|GL n R| = |ker f| ^ (n²) · |GL n S|`: this is the unit count of
