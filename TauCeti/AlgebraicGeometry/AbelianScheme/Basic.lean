@@ -127,7 +127,8 @@ lemma mulBy_eq_zpowMap (A : AbelianScheme S) (n : ℤ) :
     A.mulBy n = GrpObj.zpowMap A.toOver n :=
   (rfl)
 
-/-- Multiplication by `n` is the `n`-th power of the identity morphism in `End A.toOver`. -/
+/-- Multiplication by `n` is the `n`-th power of the identity morphism in the pointwise group of
+morphisms `A.toOver ⟶ A.toOver`. -/
 lemma mulBy_eq_zpow (A : AbelianScheme S) (n : ℤ) :
     A.mulBy n = 𝟙 A.toOver ^ n :=
   GrpObj.zpowMap_eq_zpow A.toOver n
