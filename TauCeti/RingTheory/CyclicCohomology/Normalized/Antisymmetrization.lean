@@ -16,10 +16,12 @@ import TauCeti.GroupTheory.Perm.Basic
 /-!
 # Antisymmetrized normalized Hochschild cycles
 
-The signed permutation sum of a tensor, alternating over all entries after the first, is
-a cycle for any commutative algebra. A transposition pairs the terms of each interior
-face, and rotating the permuted entries matches the first and last faces with opposite
-boundary signs.
+Antisymmetrization supplies the differential-forms-to-homology direction of the
+Hochschild–Kostant–Rosenberg comparison. For a commutative algebra the signed
+permutation tensors give cycles and homology classes alternating in the entries
+after the initial coefficient. In degree one these homology classes satisfy the
+Leibniz relation with multiplication on the initial coefficient, as required for
+the map from Kähler differentials.
 
 ## References
 
