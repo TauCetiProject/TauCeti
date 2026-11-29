@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.Mass.Slice.Basic
-import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox
+import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Basic
 import TauCeti.Analysis.Normed.Module.Alternating.SecondCountable
 import TauCeti.MeasureTheory.Measure.Regular
