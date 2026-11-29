@@ -33,12 +33,16 @@ def mapRight : CategoricalPullback F G' ⥤ CategoricalPullback F G where
     exact congrArg (x.iso.hom ≫ ·) h⟩
 
 /-- The image object under the right-leg comparison. -/
+@[simp]
 lemma mapRight_obj (x : CategoricalPullback F G') :
     (mapRight F K e).obj x = ⟨x.fst, K.obj x.snd, x.iso ≪≫ e.app x.snd⟩ :=
   (rfl)
 
+-- Apply the projection rules before simp expands the projections of composed morphisms.
+
 /-- The first projection of the image arrow, after identifying the endpoints by
 `mapRight_obj`. -/
+@[simp↓]
 lemma mapRight_map_fst {x y : CategoricalPullback F G'} (f : x ⟶ y) :
     (eqToHom (mapRight_obj F K e x).symm ≫ (mapRight F K e).map f ≫
       eqToHom (mapRight_obj F K e y)).fst = f.fst := by
@@ -49,6 +53,7 @@ lemma mapRight_map_fst {x y : CategoricalPullback F G'} (f : x ⟶ y) :
 
 /-- The second projection of the image arrow, after identifying the endpoints by
 `mapRight_obj`. -/
+@[simp↓]
 lemma mapRight_map_snd {x y : CategoricalPullback F G'} (f : x ⟶ y) :
     (eqToHom (mapRight_obj F K e x).symm ≫ (mapRight F K e).map f ≫
       eqToHom (mapRight_obj F K e y)).snd = K.map f.snd := by

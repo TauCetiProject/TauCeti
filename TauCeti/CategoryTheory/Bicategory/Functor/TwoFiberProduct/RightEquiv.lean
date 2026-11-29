@@ -50,6 +50,7 @@ def mapRightCompSnd : mapRight α κ e ≫ snd α β ≅ snd α β' ≫ κ :=
 
 /-- On each fibre, the comparison 2-cell pastes the original structure isomorphism with the
 component of the invertible triangle. -/
+@[simp]
 lemma mapRightSquareIso_hom_app (U : LocallyDiscrete Cᵒᵖ)
     (x : (twoFiberProduct α β').obj U) :
     ((mapRightSquareIso α κ e).hom.as.app U).toNatTrans.app x =
