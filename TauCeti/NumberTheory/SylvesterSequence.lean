@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-public import Mathlib.Order.Monotone.Defs
 public import Mathlib.Data.Nat.GCD.Basic
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Order.Monotone.Basic
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 
 /-!
 # Sylvester's sequence
@@ -37,6 +35,8 @@ indexed here from `0`.
 ## References
 
 * M. B. Nathanson, *Underapproximation by Egyptian fractions*, §1, equation (4).
+* Ji Hoon Chun, *Egyptian fractions, Sylvester's sequence, and the Erdős–Straus conjecture*,
+  §1.5.2, p. 5, for the quadratic recursion indexed from `0`.
 -/
 
 public section
@@ -59,17 +59,20 @@ theorem sylvester_zero : sylvester 0 = 2 := by
 theorem sylvester_succ (k : ℕ) : sylvester (k + 1) = sylvester k ^ 2 - sylvester k + 1 := by
   rw [sylvester]
 
+/-- A term that is at least `2` is smaller than the next term. -/
+private theorem sylvester_lt_sylvester_succ_of_two_le {k : ℕ} (h : 2 ≤ sylvester k) :
+    sylvester k < sylvester (k + 1) := by
+  have h2 : 2 * sylvester k ≤ sylvester k ^ 2 := by
+    rw [sq]
+    exact Nat.mul_le_mul_right _ h
+  rw [sylvester_succ]
+  omega
+
 /-- Every term of Sylvester's sequence is at least `2`. -/
 theorem two_le_sylvester (k : ℕ) : 2 ≤ sylvester k := by
   induction k with
   | zero => simp
-  | succ k ih =>
-    rw [sylvester_succ]
-    have h : sylvester k ≤ sylvester k ^ 2 := Nat.le_self_pow two_ne_zero _
-    have h2 : 2 * sylvester k ≤ sylvester k ^ 2 := by
-      rw [sq]
-      exact Nat.mul_le_mul_right _ ih
-    omega
+  | succ k ih => exact ih.trans (sylvester_lt_sylvester_succ_of_two_le ih).le
 
 /-- The recursion without subtraction: `s (k + 1) + s k = s k ^ 2 + 1`. -/
 theorem sylvester_succ_add (k : ℕ) : sylvester (k + 1) + sylvester k = sylvester k ^ 2 + 1 := by
@@ -94,14 +97,8 @@ theorem sylvester_eq_prod_add_one (k : ℕ) :
     omega
 
 /-- Sylvester's sequence is strictly increasing. -/
-theorem sylvester_strictMono : StrictMono sylvester := by
-  refine strictMono_nat_of_lt_succ fun k ↦ ?_
-  have h2 := two_le_sylvester k
-  have h : 2 * sylvester k ≤ sylvester k ^ 2 := by
-    rw [sq]
-    exact Nat.mul_le_mul_right _ h2
-  rw [sylvester_succ]
-  omega
+theorem sylvester_strictMono : StrictMono sylvester :=
+  strictMono_nat_of_lt_succ fun k ↦ sylvester_lt_sylvester_succ_of_two_le (two_le_sylvester k)
 
 /-- An earlier term divides the predecessor of a later one. -/
 theorem sylvester_dvd_sylvester_sub_one {i j : ℕ} (h : i < j) :
@@ -119,12 +116,10 @@ theorem coprime_sylvester_iff {i j : ℕ} : (sylvester i).Coprime (sylvester j) 
     omega
   wlog hij : i < j generalizing i j
   · exact (this h.symm (lt_of_le_of_ne (not_lt.1 hij) h.symm)).symm
+  -- The earlier term divides the predecessor of the later one, which is coprime to it.
   have h1 : 1 ≤ sylvester j := Nat.le_trans (by decide) (two_le_sylvester j)
-  have hd1 : (sylvester i).gcd (sylvester j) ∣ sylvester j - 1 :=
-    (Nat.gcd_dvd_left _ _).trans (sylvester_dvd_sylvester_sub_one hij)
-  have hd := Nat.dvd_sub (Nat.gcd_dvd_right (sylvester i) (sylvester j)) hd1
-  rw [Nat.sub_sub_self h1] at hd
-  exact Nat.eq_one_of_dvd_one hd
+  exact Nat.Coprime.of_dvd_left (sylvester_dvd_sylvester_sub_one hij)
+    ((Nat.coprime_self_sub_right h1).2 (by simp)).symm
 
 /-- **Doubly exponential growth**: `2 ^ 2 ^ k + 1 ≤ s (k + 1)`. -/
 theorem two_pow_two_pow_add_one_le_sylvester_succ (k : ℕ) :
