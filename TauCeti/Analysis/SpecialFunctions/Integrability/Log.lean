@@ -50,6 +50,10 @@ which is continuous on `[0, R]`. Against the planar polar weight `r dr` these gi
 integrals behind the unbounded `W^{1,2}` functions `log log (c / ‖z‖)` of the plane: the square
 of the profile and the square of its derivative `-(r log (c / r))⁻¹`.
 
+For a real measure, a finite second moment implies integrability of `log (x² + 1)`.
+For a finite measure, that logarithmic moment suffices for integrability of the regularized
+kernel `log (x² + t²) / 2` at nonzero height.
+
 ## Main declarations
 
 * `TauCeti.locallyIntegrable_log_norm_pow`: `x ↦ (log ‖x‖) ^ k` is locally integrable.
@@ -76,6 +80,54 @@ of the profile and the square of its derivative `-(r log (c / r))⁻¹`.
 -/
 
 public section
+
+namespace MeasureTheory
+
+variable {μ : Measure ℝ}
+
+/-- A finite second moment implies integrability of the nonnegative logarithm of one plus
+the square. -/
+theorem integrable_log_sq_add_one (h : Integrable (fun x : ℝ ↦ x ^ 2) μ) :
+    Integrable (fun x ↦ Real.log (x ^ 2 + 1)) μ := by
+  refine h.mono ((Real.measurable_log.comp (by fun_prop)).aestronglyMeasurable)
+    (ae_of_all _ fun x ↦ ?_)
+  have hpos : 0 < x ^ 2 + 1 := by positivity
+  have hle := Real.log_le_sub_one_of_pos hpos
+  have hnonneg := Real.log_nonneg (le_add_of_nonneg_left (sq_nonneg x))
+  rw [Real.norm_of_nonneg hnonneg, Real.norm_of_nonneg (sq_nonneg x)]
+  linarith
+
+variable [IsFiniteMeasure μ]
+
+/-- The assumption of a logarithmic moment at infinity suffices for integrability at every
+nonzero height. -/
+theorem integrable_half_log_add_sq (hlog : Integrable (fun x ↦ Real.log (x ^ 2 + 1)) μ)
+    {η : ℝ} (hη : η ≠ 0) :
+    Integrable (fun x ↦ Real.log (x ^ 2 + η ^ 2) / 2) μ := by
+  refine (hlog.add (integrable_const |Real.log (η ^ 2)|)).mono
+    (by fun_prop : Measurable (fun x : ℝ ↦ Real.log (x ^ 2 + η ^ 2) / 2)).aestronglyMeasurable
+    (ae_of_all _ fun x ↦ ?_)
+  have hpos : 0 < x ^ 2 + η ^ 2 := by positivity
+  have hlo := Real.log_le_log (by positivity : 0 < η ^ 2)
+    (le_add_of_nonneg_left (sq_nonneg x) : η ^ 2 ≤ x ^ 2 + η ^ 2)
+  have hhi := Real.log_le_log hpos (y := (x ^ 2 + 1) * max 1 (η ^ 2)) (by
+    calc
+      x ^ 2 + η ^ 2 ≤ x ^ 2 * max 1 (η ^ 2) + max 1 (η ^ 2) :=
+        add_le_add (le_mul_of_one_le_right (sq_nonneg _) (le_max_left _ _)) (le_max_right _ _)
+      _ = _ := by ring)
+  rw [Real.log_mul (by positivity) (by positivity)] at hhi
+  have hmax : Real.log (max 1 (η ^ 2)) ≤ |Real.log (η ^ 2)| := by
+    rcases le_total 1 (η ^ 2) with h | h
+    · rw [max_eq_right h]
+      exact le_abs_self _
+    · simp [max_eq_left h]
+  have hx : 0 ≤ Real.log (x ^ 2 + 1) := Real.log_nonneg (by nlinarith [sq_nonneg x])
+  simp only [Pi.add_apply, Real.norm_eq_abs]
+  rw [abs_of_nonneg (add_nonneg hx (abs_nonneg _))]
+  exact abs_le.mpr ⟨by linarith [neg_abs_le (Real.log (η ^ 2)), abs_nonneg (Real.log (η ^ 2))],
+    by linarith [abs_nonneg (Real.log (η ^ 2))]⟩
+
+end MeasureTheory
 
 namespace TauCeti
 

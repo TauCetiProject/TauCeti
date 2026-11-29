@@ -50,6 +50,15 @@ theorem hasDerivAt_half_log_add_sq (x : ℝ) {η : ℝ} (h : x ^ 2 + η ^ 2 ≠ 
   simp only [Nat.cast_two, Nat.reduceSub, pow_one]
   ring
 
+/-- The logarithmic kernel on the imaginary axis in real coordinates. -/
+theorem log_norm_mul_I_sub (t x : ℝ) :
+    Real.log ‖(t : ℂ) * Complex.I - x‖ = Real.log (x ^ 2 + t ^ 2) / 2 := by
+  have hnorm : ‖(t : ℂ) * Complex.I - x‖ ^ 2 = x ^ 2 + t ^ 2 := by
+    rw [Complex.sq_norm]
+    simp [Complex.normSq_apply, pow_two]
+  rw [← hnorm, Real.log_pow]
+  ring
+
 /-- The logarithmic kernel converges to its real-axis value away from its singularity. -/
 theorem tendsto_log_norm_add_mul_I_sub (x y : ℝ) (hxy : y ≠ x) :
     Tendsto (fun ε : ℝ ↦ Real.log ‖(x : ℂ) + (ε : ℂ) * Complex.I - y‖)

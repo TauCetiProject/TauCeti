@@ -8,6 +8,10 @@ module
 public import TauCeti.Probability.Distributions.CircularLaw
 public import TauCeti.Probability.RandomMatrix.CircularLaw.SelfConsistency
 
+import TauCeti.Analysis.SpecialFunctions.Integrability.Log
+import TauCeti.MeasureTheory.Integral.Bochner.Fatou
+import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Basic
+import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Kernel
 import TauCeti.MeasureTheory.Measure.ResolventTransform.LogIntegral
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 
@@ -65,16 +69,9 @@ theorem isProbabilityMeasure_of_im_resolventTransform_eq_shiftedSingularValueRes
   have hlim : Tendsto (fun n ↦ ∫ x, K n x ∂μ) atTop (𝓝 1) := by
     exact ((tendsto_mul_shiftedSingularValueResolventIm r).comp ht).congr fun n ↦ (hlin n).symm
   have hpoint := ae_of_all μ fun x ↦ (Real.tendsto_sq_div_sq_add_sq_atTop x).comp ht
-  have htop : liminf (fun n ↦ ∫⁻ x, ‖K n x‖ₑ ∂μ) atTop ≠ ⊤ := by
-    refine ne_top_of_le_ne_top (ENNReal.ofReal_ne_top (r := 2))
-      (liminf_le_of_frequently_le' ?_)
-    apply (hlim.eventually_le_const one_lt_two).frequently.mono
-    intro n hn
-    rw [← ofReal_integral_norm_eq_lintegral_eNorm (hki n),
-      integral_congr_ae ((hK₀ n).mono fun _ hx ↦ Real.norm_of_nonneg hx)]
-    exact ENNReal.ofReal_le_ofReal hn
   have hone : Integrable (fun _ : ℝ ↦ (1 : ℝ)) μ :=
-    integrable_of_tendsto hpoint (fun n ↦ (hki n).aestronglyMeasurable) htop
+    integrable_of_tendsto_of_integral_le (.of_forall hki) (.of_forall hK₀) hpoint
+      (hlim.eventually_le_const one_lt_two).frequently
   have : IsFiniteMeasure μ := (integrable_const_iff_isFiniteMeasure one_ne_zero).mp hone
   have hmass : Tendsto (fun n ↦ ∫ x, K n x ∂μ) atTop (𝓝 (μ.real univ)) := by
     have hDCT := tendsto_integral_of_dominated_convergence (fun _ ↦ 1)
@@ -122,30 +119,28 @@ theorem integrable_sq_of_im_resolventTransform_eq_shiftedSingularValueResolventI
   have hG₀ (n) (x) : 0 ≤ G n x := by dsimp [G]; positivity
   have hG (n) : AEStronglyMeasurable (G n) μ :=
     (by unfold G; fun_prop : Measurable (G n)).aestronglyMeasurable
-  refine integrable_of_tendsto (G := G) (ae_of_all _ fun x ↦ ?_) hG ?_
-  · have ht : Tendsto t atTop atTop := tendsto_atTop_add_const_right atTop 1
-      tendsto_natCast_atTop_atTop
-    have hden := (((tendsto_inv_atTop_zero.comp ht).pow 2).const_mul (x ^ 2)).add_const 1
-    have hg := (tendsto_const_nhds (x := x ^ 2)).div hden (by simp)
-    norm_num at hg
-    apply hg.congr
-    intro n
+  have hint (n : ℕ) : Integrable (G n) μ := Integrable.of_bound (hG n) (t n ^ 2)
+    (ae_of_all _ fun x ↦ by
+      rw [Real.norm_of_nonneg (hG₀ n x)]
+      exact mul_le_of_le_one_right (sq_nonneg _) ((div_le_one (by positivity)).2
+        (le_add_of_nonneg_right (sq_nonneg _))))
+  have ht : Tendsto t atTop atTop :=
+    tendsto_atTop_add_const_right atTop 1 tendsto_natCast_atTop_atTop
+  refine integrable_of_tendsto_of_integral_le (l := atTop) (F := G) (D := 2 + r ^ 2)
+    (.of_forall hint) (.of_forall fun n ↦ ae_of_all _ (hG₀ n)) (ae_of_all _ fun x ↦ ?_)
+    (Eventually.frequently (.of_forall fun n ↦ ?_))
+  · have hden : Tendsto (fun n ↦ x ^ 2 * (t n)⁻¹ ^ 2 + 1) atTop (𝓝 1) := by
+      simpa using (((tendsto_inv_atTop_zero.comp ht).pow 2).const_mul (x ^ 2)).add_const 1
+    have hg : Tendsto (fun n ↦ x ^ 2 / (x ^ 2 * (t n)⁻¹ ^ 2 + 1)) atTop (𝓝 (x ^ 2)) := by
+      simpa only [Pi.div_def, div_one] using
+        (tendsto_const_nhds (x := x ^ 2)).div hden one_ne_zero
+    refine hg.congr fun n ↦ ?_
     dsimp [G]
-    field_simp [ne_of_gt (ht₀ n)]
-  · refine ne_top_of_le_ne_top (ENNReal.ofReal_ne_top (r := 2 + r ^ 2))
-      (liminf_le_of_frequently_le' (.of_forall fun n ↦ ?_))
-    have hint : Integrable (G n) μ := Integrable.of_bound (hG n) (t n ^ 2)
-      (ae_of_all _ fun x ↦ by
-        rw [Real.norm_of_nonneg (hG₀ n x)]
-        exact mul_le_of_le_one_right (sq_nonneg _) ((div_le_one (by positivity)).2
-          (le_add_of_nonneg_right (sq_nonneg _))))
-    rw [← ofReal_integral_norm_eq_lintegral_eNorm hint,
-      integral_congr_ae (ae_of_all _ fun x ↦ Real.norm_of_nonneg (hG₀ n x))]
-    exact ENNReal.ofReal_le_ofReal (by
-      rw [integral_const_mul,
-        integral_sq_div_sq_add_sq_eq_sub_mul_im_resolventTransform (ht₀ n).ne', probReal_univ,
-        haxis _ (ht₀ n)]
-      exact sq_mul_one_sub_mul_shiftedSingularValueResolventIm_le r (ht₀ n).le)
+    field_simp [(ht₀ n).ne']
+  · rw [integral_const_mul,
+      integral_sq_div_sq_add_sq_eq_sub_mul_im_resolventTransform (ht₀ n).ne', probReal_univ,
+      haxis _ (ht₀ n)]
+    exact sq_mul_one_sub_mul_shiftedSingularValueResolventIm_le r (ht₀ n).le
 
 private noncomputable def shiftedRegularizedLogIntegral (r t : ℝ) : ℝ :=
   Real.log ((t + shiftedSingularValueResolventIm r t) ^ 2 + r ^ 2) / 2 -
@@ -224,8 +219,9 @@ theorem integral_half_log_add_sq_of_im_resolventTransform_eq_shiftedSingularValu
     (fun s hs ↦ (hf s hs).differentiableAt.differentiableWithinAt)
     (fun s hs ↦ (hg s hs).differentiableAt.differentiableWithinAt)
     (fun s hs ↦ (hf s hs).deriv.trans (hg s hs).deriv.symm)
-  have hlim := (tendsto_integral_half_log_add_sq_sub_log hlog).sub
-    (tendsto_shiftedRegularizedLogIntegral_sub_log r)
+  have hnorm := Measure.tendsto_integral_log_norm_mul_I_sub_log_atTop μ hlog
+  simp_rw [Real.log_norm_mul_I_sub] at hnorm
+  have hlim := hnorm.sub (tendsto_shiftedRegularizedLogIntegral_sub_log r)
   rw [sub_self] at hlim
   have ha' : Tendsto (fun _ : ℝ ↦ a) atTop (𝓝 0) := hlim.congr' (by
     filter_upwards [eventually_gt_atTop (0 : ℝ)] with s hs

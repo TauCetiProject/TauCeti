@@ -32,8 +32,9 @@ measure.
 
 Compactly supported finite real measures have integrable off-axis kernels and a complex
 logarithmic kernel integral whose derivative in the upper half-plane is minus the resolvent
-transform. Bounded real probability measures admit normalization at imaginary infinity; at
-non-atomic points their vertical boundary values converge when the real kernel is integrable.
+transform. Real probability measures with a finite logarithmic moment admit normalization at
+imaginary infinity. At non-atomic points their vertical boundary values converge when the real
+kernel is integrable.
 
 The recovery formula is the measure-theoretic form of the identity in T. Tao,
 *Topics in Random Matrix Theory*, §2.8.3. The single-pole identity used here is
@@ -213,21 +214,49 @@ theorem log_le_integral_log_norm_mul_I_sub_and_le_log_add (μ : Measure ℝ) [Is
   · simpa [integral_const] using integral_mono_ae (integrable_const (Real.log t)) hInt hlow
   · simpa [integral_const] using integral_mono_ae hInt (integrable_const (Real.log (t + R))) hhigh
 
-/-- The logarithmic potential of a bounded real probability measure, minus `log t`, tends
-to zero along the positive imaginary axis. -/
+/-- The logarithmic kernel integral of a real probability measure with a finite logarithmic
+moment, minus `log t`, tends to zero along the positive imaginary axis. -/
 theorem tendsto_integral_log_norm_mul_I_sub_log_atTop (μ : Measure ℝ) [IsProbabilityMeasure μ]
-    (R : ℝ) (hR : ∀ᵐ y ∂μ, |y| ≤ R) :
-    Tendsto (fun t : ℝ ↦ (∫ y : ℝ, Real.log ‖(t : ℂ) * Complex.I - y‖ ∂μ) -
-      Real.log t) atTop (𝓝 0) := by
-  have hlog : Tendsto (fun t : ℝ ↦ Real.log (t + R) - Real.log t) atTop (𝓝 0) := by
-    simpa using Real.tendsto_log_comp_add_sub_log R
-  refine Filter.Tendsto.squeeze' tendsto_const_nhds hlog ?_ ?_
-  · filter_upwards [eventually_gt_atTop 0] with t ht
-    have h := (log_le_integral_log_norm_mul_I_sub_and_le_log_add μ R hR t ht).1
-    linarith
-  · filter_upwards [eventually_gt_atTop 0] with t ht
-    have h := (log_le_integral_log_norm_mul_I_sub_and_le_log_add μ R hR t ht).2
-    linarith
+    (hlog : Integrable (fun x ↦ Real.log (x ^ 2 + 1)) μ) :
+    Tendsto (fun η : ℝ ↦ (∫ x : ℝ, Real.log ‖(η : ℂ) * Complex.I - x‖ ∂μ) - Real.log η)
+      atTop (𝓝 0) := by
+  have hlim : Tendsto (fun η : ℝ ↦ ∫ x, Real.log (x ^ 2 / η ^ 2 + 1) / 2 ∂μ)
+      atTop (𝓝 0) := by
+    suffices hlim : Tendsto (fun η : ℝ ↦ ∫ x, Real.log (x ^ 2 / η ^ 2 + 1) / 2 ∂μ)
+        atTop (𝓝 (∫ _ : ℝ, (0 : ℝ) ∂μ)) by
+      simpa only [integral_zero] using hlim
+    refine tendsto_integral_filter_of_dominated_convergence
+      (fun x ↦ Real.log (x ^ 2 + 1))
+      (Eventually.of_forall fun t ↦ (Measurable.div_const (Real.measurable_log.comp
+        (by fun_prop : Measurable (fun x : ℝ ↦ x ^ 2 / t ^ 2 + 1))) 2).aestronglyMeasurable)
+      ?_ hlog ?_
+    · filter_upwards [eventually_ge_atTop (1 : ℝ)] with η hη
+      refine ae_of_all _ fun x ↦ ?_
+      have hlo : 0 ≤ Real.log (x ^ 2 / η ^ 2 + 1) :=
+        Real.log_nonneg (le_add_of_nonneg_left (by positivity))
+      rw [Real.norm_of_nonneg (div_nonneg hlo (by norm_num))]
+      have hsq : 1 ≤ η ^ 2 := by nlinarith
+      have hx := Real.log_le_log (by positivity : 0 < x ^ 2 / η ^ 2 + 1)
+        (add_le_add_left (div_le_self (sq_nonneg x) hsq) 1)
+      have hbase : 1 ≤ x ^ 2 + 1 := le_add_of_nonneg_left (sq_nonneg x)
+      linarith [Real.log_nonneg hbase]
+    · refine ae_of_all _ fun x ↦ ?_
+      have hinv := tendsto_inv_atTop_zero (𝕜 := ℝ)
+      have hh := ((hinv.pow 2).const_mul (x ^ 2)).add_const 1
+      have hq : Tendsto (fun η : ℝ ↦ x ^ 2 / η ^ 2 + 1) atTop (𝓝 1) := by
+        simpa [div_eq_mul_inv] using hh
+      have hh' := ((Real.continuousAt_log one_ne_zero).tendsto.comp hq).div_const 2
+      simpa using hh'
+  refine hlim.congr' ?_
+  filter_upwards [eventually_gt_atTop (0 : ℝ)] with η hη
+  have hconst : (∫ _ : ℝ, Real.log η ∂μ) = Real.log η := by simp
+  simp_rw [Real.log_norm_mul_I_sub]
+  rw [← hconst, ← integral_sub (integrable_half_log_add_sq hlog hη.ne') (integrable_const _)]
+  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+  have hquot : (x ^ 2 + η ^ 2) / η ^ 2 = x ^ 2 / η ^ 2 + 1 := by field_simp
+  dsimp only
+  rw [← hquot, Real.log_div (by positivity) (by positivity), Real.log_pow]
+  ring
 
 /-- The logarithmic potential of a Dirac mass is the translated logarithmic kernel. -/
 @[simp]

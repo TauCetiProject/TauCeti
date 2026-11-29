@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Semicircle.ResolventTransform
+import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Basic
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 
@@ -242,10 +243,15 @@ private theorem real_logPotential_eq_primitive_re {z : ℂ} (hz : 0 < z.im) :
       (fun t : ℝ ↦
         (∫ y : ℝ, Real.log ‖(t : ℂ) * Complex.I - y‖ ∂semicircleReal 0 1) -
           (primitive ((t : ℂ) * Complex.I)).re) atTop (𝓝 0) := by
-    have hH := Measure.tendsto_integral_log_norm_mul_I_sub_log_atTop (semicircleReal 0 1) 2 (by
+    have hsq : Integrable (fun y : ℝ ↦ y ^ 2) (semicircleReal 0 1) := by
+      refine Integrable.of_bound (by fun_prop : Measurable (fun y : ℝ ↦ y ^ 2)).aestronglyMeasurable
+        4 ?_
       filter_upwards [ae_mem_Icc_semicircleReal 0 1] with y hy
-      apply abs_le.mpr
-      simpa using hy)
+      rw [Real.norm_of_nonneg (sq_nonneg y)]
+      have hy' : y ∈ Icc (-2 : ℝ) 2 := by simpa using hy
+      exact (sq_le_sq' hy'.1 hy'.2).trans_eq (by norm_num)
+    have hH := Measure.tendsto_integral_log_norm_mul_I_sub_log_atTop (semicircleReal 0 1)
+      (integrable_log_sq_add_one hsq)
     have hF := tendsto_primitive_re_sub_log_atTop
     have h := hH.sub hF
     have hfun :

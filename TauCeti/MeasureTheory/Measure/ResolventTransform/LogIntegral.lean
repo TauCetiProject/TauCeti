@@ -6,18 +6,18 @@ Authors: Codex
 module
 
 public import TauCeti.MeasureTheory.Measure.ResolventTransform.Atoms
+import TauCeti.Analysis.SpecialFunctions.Integrability.Log
+import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Kernel
 import Mathlib.Analysis.Calculus.ParametricIntegral
-import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 
 /-!
 # Logarithmic integrals on the imaginary axis
 
 For a finite real measure, differentiating the regularized logarithmic integral in the
-height gives the imaginary part of the resolvent transform. For a probability measure,
-subtracting the logarithm of the height gives a function tending to zero at infinity.
-At height zero, the logarithmic integral is recovered when the transform is bounded
-near zero and the measure has an integrable logarithmic moment at infinity.
+height gives the imaginary part of the resolvent transform. At height zero, the logarithmic
+integral is recovered when the transform is bounded near zero and the measure has an integrable
+logarithmic moment at infinity.
 -/
 
 public section
@@ -29,47 +29,6 @@ open scoped Topology
 namespace MeasureTheory
 
 variable {μ : Measure ℝ} [IsFiniteMeasure μ]
-
-omit [IsFiniteMeasure μ] in
-/-- A finite second moment implies integrability of the nonnegative logarithm of one plus
-the square. -/
-theorem integrable_log_sq_add_one (h : Integrable (fun x : ℝ ↦ x ^ 2) μ) :
-    Integrable (fun x ↦ Real.log (x ^ 2 + 1)) μ := by
-  refine h.mono ((Real.measurable_log.comp (by fun_prop)).aestronglyMeasurable)
-    (ae_of_all _ fun x ↦ ?_)
-  have hpos : 0 < x ^ 2 + 1 := by positivity
-  have hle := Real.log_le_sub_one_of_pos hpos
-  have hnonneg := Real.log_nonneg (le_add_of_nonneg_left (sq_nonneg x))
-  rw [Real.norm_of_nonneg hnonneg, Real.norm_of_nonneg (sq_nonneg x)]
-  linarith
-
-/-- The assumption of a logarithmic moment at infinity suffices for integrability at every
-nonzero height. -/
-theorem integrable_half_log_add_sq (hlog : Integrable (fun x ↦ Real.log (x ^ 2 + 1)) μ)
-    {η : ℝ} (hη : η ≠ 0) :
-    Integrable (fun x ↦ Real.log (x ^ 2 + η ^ 2) / 2) μ := by
-  refine (hlog.add (integrable_const |Real.log (η ^ 2)|)).mono
-    (measurable_half_log_add_sq η).aestronglyMeasurable
-    (ae_of_all _ fun x ↦ ?_)
-  have hpos : 0 < x ^ 2 + η ^ 2 := by positivity
-  have hlo := Real.log_le_log (by positivity : 0 < η ^ 2)
-    (le_add_of_nonneg_left (sq_nonneg x) : η ^ 2 ≤ x ^ 2 + η ^ 2)
-  have hhi := Real.log_le_log hpos (y := (x ^ 2 + 1) * max 1 (η ^ 2)) (by
-    calc
-      x ^ 2 + η ^ 2 ≤ x ^ 2 * max 1 (η ^ 2) + max 1 (η ^ 2) :=
-        add_le_add (le_mul_of_one_le_right (sq_nonneg _) (le_max_left _ _)) (le_max_right _ _)
-      _ = _ := by ring)
-  rw [Real.log_mul (by positivity) (by positivity)] at hhi
-  have hmax : Real.log (max 1 (η ^ 2)) ≤ |Real.log (η ^ 2)| := by
-    rcases le_total 1 (η ^ 2) with h | h
-    · rw [max_eq_right h]
-      exact le_abs_self _
-    · simp [max_eq_left h]
-  have hx : 0 ≤ Real.log (x ^ 2 + 1) := Real.log_nonneg (by nlinarith [sq_nonneg x])
-  simp only [Pi.add_apply, Real.norm_eq_abs]
-  rw [abs_of_nonneg (add_nonneg hx (abs_nonneg _))]
-  exact abs_le.mpr ⟨by linarith [neg_abs_le (Real.log (η ^ 2)), abs_nonneg (Real.log (η ^ 2))],
-    by linarith [abs_nonneg (Real.log (η ^ 2))]⟩
 
 /-- The vertical derivative of the regularized logarithmic integral at a nonzero height is
 the imaginary part of the resolvent transform. -/
@@ -104,48 +63,6 @@ theorem hasDerivAt_integral_half_log_add_sq
   · refine ae_of_all _ fun x t ht ↦ hasDerivAt_half_log_add_sq x ?_
     have ht₀ : t ≠ 0 := abs_pos.mp ((half_pos hη₀).trans ht)
     positivity
-
-omit [IsFiniteMeasure μ] in
-/-- At large heights, the regularized logarithmic integral of a probability measure is
-asymptotic to the logarithm of the height with a difference tending to zero. -/
-theorem tendsto_integral_half_log_add_sq_sub_log [IsProbabilityMeasure μ]
-    (hlog : Integrable (fun x ↦ Real.log (x ^ 2 + 1)) μ) :
-    Tendsto (fun η : ℝ ↦ (∫ x, Real.log (x ^ 2 + η ^ 2) / 2 ∂μ) - Real.log η)
-      atTop (𝓝 0) := by
-  have hlim : Tendsto (fun η : ℝ ↦ ∫ x, Real.log (x ^ 2 / η ^ 2 + 1) / 2 ∂μ)
-      atTop (𝓝 (∫ _ : ℝ, (0 : ℝ) ∂μ)) := by
-    refine tendsto_integral_filter_of_dominated_convergence
-      (fun x ↦ Real.log (x ^ 2 + 1))
-      (Eventually.of_forall fun t ↦ (Measurable.div_const (Real.measurable_log.comp
-        (by fun_prop : Measurable (fun x : ℝ ↦ x ^ 2 / t ^ 2 + 1))) 2).aestronglyMeasurable)
-      ?_ hlog ?_
-    · filter_upwards [eventually_ge_atTop (1 : ℝ)] with η hη
-      refine ae_of_all _ fun x ↦ ?_
-      have hlo : 0 ≤ Real.log (x ^ 2 / η ^ 2 + 1) :=
-        Real.log_nonneg (le_add_of_nonneg_left (by positivity))
-      rw [Real.norm_of_nonneg (div_nonneg hlo (by norm_num))]
-      have hsq : 1 ≤ η ^ 2 := by nlinarith
-      have hx := Real.log_le_log (by positivity : 0 < x ^ 2 / η ^ 2 + 1)
-        (add_le_add_left (div_le_self (sq_nonneg x) hsq) 1)
-      have hbase : 1 ≤ x ^ 2 + 1 := le_add_of_nonneg_left (sq_nonneg x)
-      linarith [Real.log_nonneg hbase]
-    · refine ae_of_all _ fun x ↦ ?_
-      have hinv := tendsto_inv_atTop_zero (𝕜 := ℝ)
-      have hh := ((hinv.pow 2).const_mul (x ^ 2)).add_const 1
-      have hq : Tendsto (fun η : ℝ ↦ x ^ 2 / η ^ 2 + 1) atTop (𝓝 1) := by
-        simpa [div_eq_mul_inv] using hh
-      have hh' := ((Real.continuousAt_log one_ne_zero).tendsto.comp hq).div_const 2
-      simpa using hh'
-  rw [integral_zero] at hlim
-  refine hlim.congr' ?_
-  filter_upwards [eventually_gt_atTop (0 : ℝ)] with η hη
-  have hconst : (∫ _ : ℝ, Real.log η ∂μ) = Real.log η := by simp
-  rw [← hconst, ← integral_sub (integrable_half_log_add_sq hlog hη.ne') (integrable_const _)]
-  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-  have hquot : (x ^ 2 + η ^ 2) / η ^ 2 = x ^ 2 / η ^ 2 + 1 := by field_simp
-  dsimp only
-  rw [← hquot, Real.log_div (by positivity) (by positivity), Real.log_pow]
-  ring
 
 private theorem exists_eventually_integrable_and_integral_norm_half_log_add_sq_le
     (hlog : Integrable (fun x ↦ Real.log (x ^ 2 + 1)) μ) {C : ℝ}
@@ -211,26 +128,17 @@ theorem integrable_log_and_tendsto_integral_half_log_add_sq
     simpa using h
   have hpoint : ∀ᵐ x ∂μ, Tendsto (fun η ↦ F η x) (𝓝[>] 0) (𝓝 (Real.log x)) :=
     hnonzero.mono fun x hx ↦ by
-      have hnorm (t : ℝ) : ‖(t : ℂ) * Complex.I - x‖ ^ 2 = x ^ 2 + t ^ 2 := by
-        rw [← Complex.normSq_eq_norm_sq]
-        simp [Complex.normSq_apply, pow_two]
-      simpa [F, ← hnorm, Real.log_pow, Real.log_abs] using
+      simpa [F, Real.log_norm_mul_I_sub, Real.log_abs] using
         Real.tendsto_log_norm_add_mul_I_sub 0 x hx
   have hmeas (t : ℝ) : AEStronglyMeasurable (F t) μ :=
     (measurable_half_log_add_sq t).aestronglyMeasurable
   have hlog' : Integrable Real.log μ := by
-    let t (n : ℕ) : ℝ := ((n : ℝ) + 1)⁻¹
-    have ht : Tendsto t atTop (𝓝[>] 0) := tendsto_inv_atTop_nhdsGT_zero.comp
-      (tendsto_atTop_add_const_right atTop 1 tendsto_natCast_atTop_atTop)
-    refine integrable_of_tendsto (G := fun n ↦ F (t n)) (hpoint.mono fun x hx ↦ hx.comp ht)
-      (fun n ↦ hmeas (t n)) ?_
     obtain ⟨M, hM⟩ := exists_eventually_integrable_and_integral_norm_half_log_add_sq_le hlog h
-    refine ne_top_of_le_ne_top (ENNReal.ofReal_ne_top (r := M))
-      (liminf_le_of_frequently_le' ?_)
-    apply Eventually.frequently
-    filter_upwards [ht.eventually hM] with n hn
-    rw [← ofReal_integral_norm_eq_lintegral_eNorm hn.1]
-    exact ENNReal.ofReal_le_ofReal hn.2
+    refine (integrable_norm_iff Real.measurable_log.aestronglyMeasurable).mp
+      (TauCeti.integrable_of_tendsto_of_integral_le (F := fun t x ↦ ‖F t x‖)
+        (hM.mono fun _ ht ↦ ht.1.norm)
+        (.of_forall fun _ ↦ ae_of_all _ fun _ ↦ norm_nonneg _)
+        (hpoint.mono fun _ hx ↦ hx.norm) (hM.mono fun _ ht ↦ ht.2).frequently)
   refine ⟨hlog', tendsto_integral_filter_of_dominated_convergence
     (fun x ↦ |Real.log x| + Real.log (x ^ 2 + 1)) (.of_forall hmeas) ?_
     (hlog'.abs.add hlog) hpoint⟩
