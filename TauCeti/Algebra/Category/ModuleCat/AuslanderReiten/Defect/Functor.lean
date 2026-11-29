@@ -126,6 +126,11 @@ def stableCovariantDefect :
     rw [Functor.mem_kerIdeal_hom, Functor.map_comp,
       hzero.eq_of_src ((covariantDefectFunctor R f).map b) 0, Limits.comp_zero])
 
+/-- The stable covariant defect is additive, as the functor it is induced from. -/
+instance : (stableCovariantDefect R f).Additive := by
+  unfold stableCovariantDefect
+  infer_instance
+
 /-- The stable covariant defect on the class of a module is its covariant defect. -/
 @[simp]
 theorem stableCovariantDefect_obj
@@ -223,6 +228,12 @@ def stableDualContravariantDefect :
     have hzero := isZero_dualContravariantDefectFunctor_obj R Q g P
     rw [Functor.mem_kerIdeal_hom, Functor.map_comp,
       hzero.eq_of_tgt ((dualContravariantDefectFunctor R Q g).map b) 0, Limits.zero_comp])
+
+
+/-- The stable dual contravariant defect is additive, as the functor it is induced from. -/
+instance : (stableDualContravariantDefect R Q g).Additive := by
+  unfold stableDualContravariantDefect
+  infer_instance
 
 /-- The stable dual contravariant defect on the class of a module is its dual contravariant
 defect. -/

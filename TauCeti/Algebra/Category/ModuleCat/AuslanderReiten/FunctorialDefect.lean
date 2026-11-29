@@ -178,6 +178,33 @@ theorem stableDefectFormula_hom_app (X : FinitelyPresentedStableModule.{u, max u
               (stableTranslateObjIsoMatlisDualTranspose (R := R) (E := Q) X).inv :=
   (rfl)
 
+/-- The inverse component is the comparison between the stable translate and the chosen `D Tr X`,
+followed by the inverse of the presentation defect formula. -/
+@[simp]
+theorem stableDefectFormula_inv_app (X : FinitelyPresentedStableModule.{u, max u v} A) :
+    letI := hS.epi_g
+    letI := hS.mono_f
+    (hS.stableDefectFormula (R := R) (Q := Q)).inv.app X =
+      (stableCovariantDefect R S.f).map
+          (stableTranslateObjIsoMatlisDualTranspose (R := R) (E := Q) X).hom ≫
+        eqToHom (stableCovariantDefect_obj R S.f _) ≫
+          (hS.defectFormulaEquiv (FinitelyPresentedStableModule.presentation X)).toModuleIso.inv ≫
+            eqToHom (stableDualContravariantDefect_obj R Q S.g X.obj).symm := by
+  have := hS.epi_g
+  have := hS.mono_f
+  have h : (hS.stableDefectFormula (R := R) (Q := Q)).app X =
+      eqToIso (stableDualContravariantDefect_obj R Q S.g X.obj) ≪≫
+        (hS.defectFormulaEquiv (FinitelyPresentedStableModule.presentation X)).toModuleIso ≪≫
+          eqToIso (stableCovariantDefect_obj R S.f _).symm ≪≫
+            (stableCovariantDefect R S.f).mapIso
+              (stableTranslateObjIsoMatlisDualTranspose (R := R) (E := Q) X).symm :=
+    Iso.ext <| by
+      rw [Iso.app_hom, stableDefectFormula_hom_app]
+      rfl
+  rw [← Iso.app_inv, h]
+  simp only [Iso.trans_inv, Category.assoc]
+  rfl
+
 section SequenceNaturality
 
 variable {S' : ShortComplex (ModuleCat.{max u v} A)} (hS' : S'.ShortExact)
