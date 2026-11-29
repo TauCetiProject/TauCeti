@@ -138,7 +138,8 @@ theorem diagGL_inv_mul_mul_mem_map_iwahoriOne_of_isLowerTriangular {t : m → K�
       (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)) := by
   obtain ⟨h1, hlow, hdiag⟩ := (mem_map_iwahoriOne_iff A).mp hl
   have hinv : (diagGL t)⁻¹ = diagGL t⁻¹ := (map_inv diagGL t).symm
-  rw [hinv, show diagGL t = (diagGL t⁻¹)⁻¹ by simp, mem_map_iwahoriOne_iff]
+  have hinv_inv : diagGL t = (diagGL t⁻¹)⁻¹ := by rw [map_inv, inv_inv]
+  rw [hinv, hinv_inv, mem_map_iwahoriOne_iff]
   have hstep (i j : m) (hji : j ≤ i) :
       A.valuation (((t⁻¹ i : Kˣ) : K) * l i j * ((t⁻¹ j)⁻¹ : Kˣ)) ≤ A.valuation (l i j) := by
     have heq : ((t⁻¹ i : Kˣ) : K) * l i j * ((t⁻¹ j)⁻¹ : Kˣ) = (t j : K) * l i j * (t i : K)⁻¹ := by
