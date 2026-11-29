@@ -356,6 +356,21 @@ theorem finiteRationalPoints_smul (g : (adelicUnitaryGroup E s)ᵐᵒᵖ) :
   -- the finite component of `g⁻¹ h g` is `g_f⁻¹ h_f g_f`
   exact congrArg V.rationalPoints.map (MonoidHom.ext fun h ↦ by simp)
 
+/-- The archimedean frame of the space moved by a rational point is `γ x_∞`: moving `V` by
+`x⁻¹ γ x` multiplies its frame by `γ` on the left. -/
+theorem frame_smul_rationalEmbedding_fst (γ : unitaryGroupOf V.gram) :
+    (MulOpposite.op (V.rationalEmbedding γ) • V).frame.1 =
+      GeneralLinearGroup.map (algebraMap E (InfiniteAdeleRing E)) (γ : GL ι E) * V.frame.1 := by
+  simp only [frame_smul, MulOpposite.unop_op, coe_rationalEmbedding, Prod.fst_mul, ← mul_assoc,
+    mul_inv_cancel, one_mul]
+
+/-- The finite frame of the space moved by a rational point is `γ x_f`. -/
+theorem frame_smul_rationalEmbedding_snd (γ : unitaryGroupOf V.gram) :
+    (MulOpposite.op (V.rationalEmbedding γ) • V).frame.2 =
+      GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) (γ : GL ι E) * V.frame.2 := by
+  simp only [frame_smul, MulOpposite.unop_op, coe_rationalEmbedding, Prod.snd_mul, ← mul_assoc,
+    mul_inv_cancel, one_mul]
+
 /-- Moving a space by an element of `G(s)` whose finite component lies in
 `K₀ = G_f ∩ GL_n(Ô)` does not change its lattice. -/
 theorem lattice_smul_of_mem_integralAdelicUnitaryGroup (g : (adelicUnitaryGroup E s)ᵐᵒᵖ)
