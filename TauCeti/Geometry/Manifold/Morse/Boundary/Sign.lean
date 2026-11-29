@@ -92,9 +92,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 ## Main results
 
-* `bijective_trajectoryComparison`, `bijective_mvfderiv_prod_stableNormal`: the comparison map and
-  the stable comparison map `v ↦ (df_y v, Nq v)` are isomorphisms at the points of trajectories
-  between critical points of consecutive index (and top source index).
+* `bijective_trajectoryComparison`: the comparison map is an isomorphism at the points of
+  trajectories between critical points of consecutive index.
 * `trajectorySign_eq_one_or_eq_neg_one`: so the sign of such a trajectory is `±1`.
 * `exists_trajectorySign_eq_and_map_eq`, `trajectorySign_eq_of_map_eq`: where the comparison map
   is an isomorphism, the sign is the unit by which it scales the target orientation; the second
@@ -108,9 +107,11 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   reversing an orientation or reversing the induced comparison orientation reverses the signs.
 * `signBasis_mul_trajectorySign`: changing the orientation at the target to that of a basis
   multiplies the sign by their relative sign.
-* `exists_trajectorySign_eq_one_and_eq_neg_one_of_trajectorySign_eq_neg` and
-  `signedTrajectoryCount_eq_zero_of_exists_trajectorySign`: opposite-signed trajectories give slice
-  points of signs `+1` and `-1`, and on a two-point slice their signed count vanishes.
+* `exists_trajectorySign_eq_one_and_eq_neg_one_of_trajectorySign_eq_neg`,
+  `signedTrajectoryCount_eq_zero_of_exists_trajectorySign`, and
+  `exists_trajectorySign_eq_one_and_eq_neg_one_of_signedTrajectoryCount_eq_zero`: opposite-signed
+  trajectories give slice points of signs `+1` and `-1`, on a two-point slice their signed count
+  vanishes, and conversely a two-point slice with zero signed count has signs `+1` and `-1`.
 * `unstableFrameEquiv_symm_trans_trajectoryComparison_apply`: reading the comparison map from a
   top-index critical point in local chart coordinates at the target critical point.
 * `intCast_signedTrajectoryCount`,
@@ -473,26 +474,6 @@ theorem bijective_trajectoryComparison (hMS : hX.IsMorseSmale) (hf : IsMorse �
     φq.finrank_negativeWeight_fun]
   omega
 
-omit hφp hφq in
-/-- **The stable comparison map along a trajectory from a critical point of top index.** At a
-point `z` of a trajectory from a critical point `p` of index `n` to a critical point `q` of index
-`n - 1`, the map `v ↦ (df_z v, N_q v)` is an isomorphism: it is the comparison map after the
-inverse of the unstable frame of `p`. -/
-theorem bijective_mvfderiv_prod_stableNormal (hMS : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
-    (hφp : ∀ y ∈ φp.toChart.source, φp.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φp.toChart y (X y)) =
-      fun i ↦ -(φp.weight i * φp.coord (φp.toChart y) i))
-    (hφq : ∀ y ∈ φq.toChart.source, φq.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φq.toChart y (X y)) =
-      fun i ↦ -(φq.weight i * φq.coord (φq.toChart y) i))
-    (hp : manifoldMorseIndex 𝓘(ℝ, E) f p = Module.finrank ℝ E)
-    (hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1) {z : M}
-    (hz : z ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q) :
-    Bijective ((mvfderiv 𝓘(ℝ, E) f z).prod (hX.stableNormal φq z)) := by
-  obtain ⟨S, hS⟩ := (hX.eventually_mem_linearBackwardTimes hφp hf hz.1).exists
-  refine (Bijective.of_comp_iff _ (bijective_unstableFrame hφp hp hS)).1 ?_
-  convert bijective_trajectoryComparison hφp hφq hMS hf hpq hz using 1
-  funext c
-  rw [comp_apply, trajectoryComparison_apply, ContinuousLinearMap.prod_apply]
-
 /-- **The sign of a trajectory between critical points of consecutive index is `±1`.** -/
 theorem trajectorySign_eq_one_or_eq_neg_one (hMS : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
     {y : M}
@@ -500,6 +481,30 @@ theorem trajectorySign_eq_one_or_eq_neg_one (hMS : hX.IsMorseSmale) (hf : IsMors
     hX.trajectorySign φp φq op oq hpq y = 1 ∨ hX.trajectorySign φp φq op oq hpq y = -1 :=
   trajectorySign_eq_one_or_eq_neg_one_of_bijective
     (bijective_trajectoryComparison hφp hφq hMS hf hpq hy)
+
+/-- If a trajectory slice has cardinality `2` and its signed trajectory count vanishes, then its
+two points carry opposite signs `+1` and `-1`. -/
+theorem exists_trajectorySign_eq_one_and_eq_neg_one_of_signedTrajectoryCount_eq_zero
+    (hMS : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
+    (hncard : (hX.morseTrajectorySlice p q).ncard = 2)
+    (hcount : hX.signedTrajectoryCount φp φq op oq hpq = 0) :
+    ∃ y₁ ∈ hX.morseTrajectorySlice p q, ∃ y₂ ∈ hX.morseTrajectorySlice p q,
+      hX.trajectorySign φp φq op oq hpq y₁ = 1 ∧ hX.trajectorySign φp φq op oq hpq y₂ = -1 := by
+  obtain ⟨y₁, y₂, hyne, hslice⟩ := Set.ncard_eq_two.1 hncard
+  have hy₁ : y₁ ∈ hX.morseTrajectorySlice p q := by simp [hslice]
+  have hy₂ : y₂ ∈ hX.morseTrajectorySlice p q := by simp [hslice]
+  have hs₁ := trajectorySign_eq_one_or_eq_neg_one (op := op) (oq := oq) (hpq := hpq)
+    hφp hφq hMS hf
+    ⟨(hX.mem_morseTrajectorySlice.1 hy₁).1, (hX.mem_morseTrajectorySlice.1 hy₁).2.1⟩
+  have hs₂ := trajectorySign_eq_one_or_eq_neg_one (op := op) (oq := oq) (hpq := hpq)
+    hφp hφq hMS hf
+    ⟨(hX.mem_morseTrajectorySlice.1 hy₂).1, (hX.mem_morseTrajectorySlice.1 hy₂).2.1⟩
+  rw [signedTrajectoryCount_def, hslice, finsum_mem_pair hyne] at hcount
+  rcases hs₁ with h₁ | h₁ <;> rcases hs₂ with h₂ | h₂
+  · omega
+  · exact ⟨y₁, hy₁, y₂, hy₂, h₁, h₂⟩
+  · exact ⟨y₂, hy₂, y₁, hy₁, h₂, h₁⟩
+  · omega
 
 /-- **The sign is constant along a trajectory.** Moving a point of a trajectory between critical
 points of consecutive index by the flow does not change its sign, so the sign is an invariant of

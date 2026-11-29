@@ -81,7 +81,7 @@ theorem isOrientationPreservingAt_flowOf (o : Manifold.Orientation I M ι)
       rw [hev.mfderiv_eq, mfderiv_id, ContinuousLinearMap.comp_id]
       exact ⟨tangentSpaceCast I _ _, rfl⟩
     exact (isInvertible_mfderiv_of_isInvertible_mfderiv_comp rfl hd₂ hd₁ hcomp).1
-  let p₀ : U := ⟨0, mem_flowDomain.1 (mem_flowDomain_zero hv x)⟩
+  let p₀ : U := ⟨0, mem_flowDomain.1 (mem_flowDomain_zero (hv x))⟩
   exact isOrientationPreservingAt_family_of_id (L := 𝓘(ℝ, ℝ)) o x hF hD (p₀ := p₀)
     (Filter.Eventually.of_forall (flowOf_zero v)) ⟨t, mem_flowDomain.1 ht⟩
 

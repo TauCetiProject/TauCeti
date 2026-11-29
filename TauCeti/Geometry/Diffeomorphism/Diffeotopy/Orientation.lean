@@ -47,11 +47,12 @@ theorem isOrientationPreservingAt_timeSlice (Φ : Diffeotopy I n M) (hn : 1 ≤ 
   have hs (s : unitInterval) : (fun y => Φ (s, y)) = Φ.timeSlice s :=
     funext fun y => (Φ.timeSlice_apply s y).symm
   rw [← hs t]
-  exact Manifold.Orientation.isOrientationPreservingAt_of_family_eq_id o (Φ.contMDiff.of_le hn) x
+  exact Manifold.Orientation.isOrientationPreservingAt_family_of_id o x
+    (fun _ => (Φ.contMDiff.of_le hn).contMDiffAt)
     (fun s => by
       rw [hs s]
       exact (Φ.timeSlice s).isInvertible_mfderiv (ne_of_gt (lt_of_lt_of_le (by simp) hn)))
-    (funext Φ.apply_zero) t
+    (Filter.Eventually.of_forall Φ.apply_zero) t
 
 /-- The final diffeomorphism of a positive-order diffeotopy preserves every ambient
 orientation. -/
