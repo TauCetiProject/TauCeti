@@ -286,6 +286,17 @@ theorem finrank_symplecticNormal_add_two_mul_finrank (hinj : Function.Injective 
   rw [inf_eq_left.2 hW] at this
   omega
 
+/-- If `W ≤ W^⊥` meets the kernel of a scalar-valued bilinear form trivially, the symplectic
+normal space `W^⊥ ⧸ W` has dimension `dim V - 2 dim W`. -/
+theorem finrank_symplecticNormal {B : LinearMap.BilinForm K V} (hker : W ⊓ B.ker = ⊥)
+    (hW : W ≤ W.orthogonalBilin B) :
+    finrank K (SymplecticNormal B W) = finrank K V - 2 * finrank K W := by
+  have horth := BilinForm.finrank_add_finrank_orthogonal' (B := B) W
+  rw [hker, finrank_bot, add_zero, BilinForm.orthogonal] at horth
+  dsimp only [SymplecticNormal]
+  rw [Submodule.finrank_quotient, (Submodule.comapSubtypeEquivOfLe hW).finrank_eq]
+  omega
+
 /-- **The symplectic normal space of a half-dimensional isotropic subspace is zero.** If the
 bilinear map `B : V → Hom(V, Q)` is injective, `Q` is one-dimensional and `W` is isotropic,
 then the symplectic normal space `W^⊥ ⧸ W` is zero exactly when
