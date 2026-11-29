@@ -41,9 +41,10 @@ The metric is the `RiemannianBundle` instance of the tangent bundle, as for
 `TauCeti.Manifold.laplaceBeltrami`. This file develops the operator itself, its two basic
 examples, and the transformation law of scalar curvature:
 
-* on Euclidean space, `L u = aₙ (-Δ u)` at every point where `∇ u` is differentiable, so the
-  bubble equation `aₙ (-Δ U) = n (n - 1) U ^ (pₙ - 1)` says that every bubble `U` of scale `t > 0`
-  solves the Yamabe equation `L U = n (n - 1) U ^ (pₙ - 1)` of the unit round sphere;
+* on Euclidean space, `L u = aₙ (-Δ u)` at every point where `∇ u` is differentiable, so for
+  `n ≠ 2` the bubble equation `aₙ (-Δ U) = n (n - 1) U ^ (pₙ - 1)` says that every bubble `U` of
+  scale `t > 0` solves the Yamabe equation `L U = n (n - 1) U ^ (pₙ - 1)` of the unit round
+  sphere;
 * under multiplication of the metric by a positive constant `c`, both `Δ` and `Scal` are
   multiplied by `c⁻¹`, so `L_{c g} u = c⁻¹ L_g u` on `C²` functions `u`;
 * for `n ≠ 2` and `u > 0` such that `u ^ (4 / (n - 2)) g` is smooth (making `u` smooth), writing
@@ -63,8 +64,8 @@ examples, and the transformation law of scalar curvature:
   functions.
 * `TauCeti.Yamabe.conformalLaplacian_eq_conformalCoefficient_mul_neg_laplacian`: on Euclidean
   space, `L u x = aₙ (-Δ u x)` at any point `x` where `∇ u` is differentiable.
-* `TauCeti.Yamabe.conformalLaplacian_bubble`: the bubbles of scale `t > 0` solve
-  `L U = n (n - 1) U ^ (pₙ - 1)`.
+* `TauCeti.Yamabe.conformalLaplacian_bubble`: in dimension `n ≠ 2`, the bubbles of scale `t > 0`
+  solve `L U = n (n - 1) U ^ (pₙ - 1)`.
 * `TauCeti.Yamabe.conformalLaplacian_rescale_const`: `L_{c g} u = c⁻¹ L_g u` for a constant
   `c > 0` and a `C²` function `u`.
 * `TauCeti.Yamabe.scalarCurvature_rescale_eq_rpow_mul_conformalLaplacian`: the scalar curvature

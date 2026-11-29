@@ -18,8 +18,9 @@ normalized `n`-dimensional Hausdorff measure. The *Yamabe constant of the sphere
 For `n > 2` it is the value of the Yamabe quotient `Q(u) = ∫ (aₙ |du|² + Scal u²) / ‖u‖_{pₙ}²` of
 the round metric (scalar curvature `n (n - 1)`) at a nonzero constant function `u`
 (`TauCeti.Analysis.PDE.Yamabe.Sphere.Basic`), and it bounds every lower bound of `Q_g` on
-nonnegative smooth compactly supported test functions on any boundaryless `n`-manifold
-(`TauCeti.Analysis.PDE.Yamabe.UpperBound`), implying as a consequence the classical upper bound for
+nonnegative smooth compactly supported test functions with positive critical-power integral on any
+nonempty boundaryless `n`-manifold of dimension `n > 2` (`TauCeti.Analysis.PDE.Yamabe.UpperBound`),
+implying as a consequence the classical upper bound for
 the Yamabe invariant of every closed `n`-manifold; it is also the sharp constant of the Euclidean
 Sobolev inequality `aₙ ∫ |du|² ≥ Y(Sⁿ) ‖u‖_{pₙ}²` (`TauCeti.Analysis.PDE.Yamabe.SharpSobolev`).
 This file introduces the numerical constant and its elementary algebraic identities so both

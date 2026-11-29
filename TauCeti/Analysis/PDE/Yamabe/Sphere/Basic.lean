@@ -153,8 +153,8 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
 /-- **Stereographic conformal covariance of the conformal Laplacian.** In dimension `n ≠ 2`, let
 `t ≥ 0` and `Φ(y) = σ⁻¹((2 / t) (y - b))`. For any `u : Sⁿ → ℝ` that is `C²` at `Φ(x)`,
 `aₙ (-Δ (U_{t,b} · (u ∘ Φ)))(x) = U_{t,b}(x) ^ ((n + 2) / (n - 2)) (L u)(Φ(x))` (derived for
-`t > 0` from the local Riemannian isometry onto `Sⁿ`, and holding degenerately at `t = 0` where
-`U_{0,b} = 0`). -/
+`t > 0` from the local Riemannian isometry onto the punctured sphere `Sⁿ \ {v}`, and holding
+degenerately at `t = 0` where `U_{0,b} = 0`). -/
 theorem conformalCoefficient_mul_neg_laplacian_bubble_mul_comp_stereographic'_symm_smul_sub
     (hn : n ≠ 2) (v : sphere (0 : E) 1) {t : ℝ} (ht : 0 ≤ t)
     (b x : EuclideanSpace ℝ (Fin n)) {u : sphere (0 : E) 1 → ℝ}
@@ -203,16 +203,15 @@ theorem conformalCoefficient_mul_neg_laplacian_bubble_mul_comp_stereographic'_sy
   have hresc := conformalLaplacian_bubbleMetric hn ht b huΦ
   rw [hiso_L, hflat] at hresc
   have hU : 0 < bubble t b x := bubble_pos ht b x
+  set e : ℝ := ((n : ℝ) + 2) / (n - 2)
   rw [hmul]
   calc
     conformalCoefficient n * -Δ (bubble t b * (u ∘ Φ)) x
-      = bubble t b x ^ (((n : ℝ) + 2) / ((n : ℝ) - 2)) *
-          (bubble t b x ^ (-((n : ℝ) + 2) / ((n : ℝ) - 2)) *
-            (conformalCoefficient n * -Δ (bubble t b * (u ∘ Φ)) x)) := by
-          rw [← mul_assoc, ← Real.rpow_add hU, ← add_div, add_neg_cancel, zero_div,
-            Real.rpow_zero, one_mul]
-    _ = bubble t b x ^ (((n : ℝ) + 2) / (n - 2)) * conformalLaplacian (𝓡 n) u (Φ x) := by
-          rw [← hresc]
+      = bubble t b x ^ e *
+          ((bubble t b x ^ e)⁻¹ * (conformalCoefficient n * -Δ (bubble t b * (u ∘ Φ)) x)) :=
+          (mul_inv_cancel_left₀ (Real.rpow_pos_of_pos hU e).ne' _).symm
+    _ = bubble t b x ^ e * conformalLaplacian (𝓡 n) u (Φ x) := by
+          rw [← Real.rpow_neg hU.le, ← neg_div, ← hresc]
 
 end StereographicCovariance
 
@@ -244,7 +243,8 @@ theorem integral_abs_rpow_criticalExponent_roundSphereVolume_rpow_neg_inv
 
 /-- **The Yamabe quotient of `1` on the unit round sphere is `Y(Sⁿ)`.** This identity for Lean's
 totalized `yamabeQuotient` and `sphereYamabeConstant` holds in every dimension `n ≥ 0` (yielding `0`
-for `n = 0, 1, 2`, and the classical quotient evaluation for `n > 2`). -/
+in dimensions `0` and `1`, `8 * Real.pi` in dimension `2`, and the classical quotient evaluation for
+`n > 2`). -/
 @[simp 1100]
 theorem yamabeQuotient_sphere_one
     [SigmaCompactSpace (sphere (0 : E) 1)]
