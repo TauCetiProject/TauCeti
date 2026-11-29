@@ -148,6 +148,18 @@ namespace MeasureTheory.Lp
 
 open scoped ENNReal
 
+/-- The `Lᵖ` norm of a representative that equals the zero extension from a measurable set
+is no larger than its norm on the original set, even after restriction to another set. -/
+theorem norm_le_of_ae_eq_indicator {α F : Type*} [MeasurableSpace α] [NormedAddCommGroup F]
+    {μ : Measure α} {s t : Set α} {p : ℝ≥0∞} (hs : MeasurableSet s)
+    {u : Lp F p (μ.restrict s)} {w : Lp F p (μ.restrict t)}
+    (hw : (w : α → F) =ᵐ[μ.restrict t] s.indicator u) : ‖w‖ ≤ ‖u‖ := by
+  rw [Lp.norm_def w, Lp.norm_def u, eLpNorm_congr_ae hw,
+    eLpNorm_indicator_eq_eLpNorm_restrict hs.nullMeasurableSet,
+    Measure.restrict_restrict hs]
+  exact ENNReal.toReal_mono (Lp.eLpNorm_ne_top u)
+    (eLpNorm_mono_measure _ (Measure.restrict_mono Set.inter_subset_left le_rfl))
+
 variable {α E : Type*} {m : MeasurableSpace α} {μ : Measure α} {p : ℝ≥0∞}
 
 /-- Pointwise norm `x ↦ ‖f x‖` bundled as an element of `Lp ℝ p μ`. -/
