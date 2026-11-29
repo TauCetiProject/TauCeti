@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.ZLattice.Basic
+import TauCeti.Algebra.Module.ZLattice.BaseChange
+import TauCeti.LinearAlgebra.Basis.RestrictScalars
 
 /-!
 # Fundamental domains of integer spans
@@ -32,8 +34,14 @@ is a discrete subgroup of finite index in one (`IsZLattice.of_relIndex_ne_zero`)
 vectors whose integer span contains a full lattice are linearly independent
 (`IsZLattice.linearIndependent_of_le_span`).
 
+For a finite index type `d`, the integer vectors `d → ℤ` are the standard lattice
+`ℤ^d ⊆ ℝ^d`, so sums over them can be read as sums over that lattice
+(`TauCeti.summable_pi_int_iff_summable_span`).
+
 ## Main results
 
+* `ZLattice.isAddFundamentalDomain_op`: a lattice basis parallelepiped is a fundamental domain
+  for right translations.
 * `ZSpan.convex_fundamentalDomain`: the fundamental domain of a real basis is convex.
 * `ZSpan.eq_of_sub_mem_fundamentalDomain`: two integer-span translates placing a point in the
   fundamental domain are equal.
@@ -45,12 +53,15 @@ vectors whose integer span contains a full lattice are linearly independent
   tiled by the lattice translates of a bounded convex cell of arbitrarily large measure.
 * `Module.Basis.mem_span_basisFun_iff`: a point of `ℝ^ι` lies in the standard lattice `ℤ^ι`
   exactly when it is the coordinate vector of an element of `Λ` in a `ℤ`-basis of `Λ`.
+* `TauCeti.summable_pi_int_iff_summable_span`: for a finite index type `d`, summability over
+  the integer vectors `d → ℤ` is summability over the standard lattice `ℤ^d ⊆ ℝ^d`.
 * `ZLattice.exists_basis_span_eq`: a full lattice is the `ℤ`-span of a basis of the ambient space.
 * `ZLattice.module_free_and_finite_of_injective`: the source of an injective linear map whose
   range is a full lattice is a free `ℤ`-module of finite rank.
 * `ZLattice.mem_comap`: `x ∈ ZLattice.comap K L e` if and only if `e x ∈ L`.
 * `ZLattice.instDiscreteTopologyComapSubtype`: the restriction `L ∩ V` of a discrete subgroup `L`
   to a subspace `V` is discrete.
+* `ZLattice.instIsZLatticeComapSpanSubtype`: a discrete subgroup is a full lattice in its span.
 * `ZLattice.instDiscreteTopologyComapLinearIsometryEquiv`,
   `ZLattice.instIsZLatticeComapLinearIsometryEquiv`: the pull-back of a discrete subgroup, or of a
   full lattice, along a linear isometry equivalence is again one.
@@ -66,6 +77,8 @@ vectors whose integer span contains a full lattice are linearly independent
   full lattice are linearly independent.
 * `ZLattice.instDiscreteTopologySpanSingleton`: the `ℤ`-span of a single vector in a real normed
   space is discrete.
+* `AddMonoidHom.exists_continuousLinearMap_eq_on_lattice`: an additive homomorphism from a full
+  lattice into a real topological vector space extends to a continuous `ℝ`-linear map.
 -/
 
 public section
@@ -192,6 +205,23 @@ theorem _root_.Module.Basis.mem_span_basisFun_iff [Finite ι] {Λ : Type*} [AddC
   · rintro ⟨l, rfl⟩ i
     simp
 
+/-- For a finite index type `d`, through `n ↦ (fun i ↦ (n i : ℝ))`, the integer vectors `d → ℤ`
+are the standard lattice `ℤ^d ⊆ ℝ^d`, the `ℤ`-span of the standard basis. So a function on `d → ℝ`
+is summable over the integer vectors exactly when it is summable over that lattice. The
+equivalence is the coordinate map of the integral basis `Module.Basis.restrictScalars ℤ` of the
+standard basis (`Module.Basis.coe_restrictScalars_equivFun_symm`). -/
+theorem summable_pi_int_iff_summable_span {d : Type*} [Finite d] {α : Type*} [AddCommMonoid α]
+    [TopologicalSpace α] {f : (d → ℝ) → α} :
+    (Summable fun n : d → ℤ ↦ f fun i ↦ (n i : ℝ)) ↔
+      Summable fun ℓ : Submodule.span ℤ (Set.range (Pi.basisFun ℝ d)) ↦ f ℓ := by
+  -- The lattice vector with coordinates `n` is the real vector `fun i ↦ (n i : ℝ)`.
+  have hcoe (n : d → ℤ) :
+      (((Pi.basisFun ℝ d).restrictScalars ℤ).equivFun.symm n : d → ℝ) = fun i ↦ (n i : ℝ) := by
+    simp [Module.Basis.coe_restrictScalars_equivFun_symm]
+  rw [← ((Pi.basisFun ℝ d).restrictScalars ℤ).equivFun.symm.toEquiv.summable_iff]
+  simp only [Function.comp_def, LinearEquiv.coe_toEquiv, hcoe]
+
+
 end TauCeti
 
 universe u
@@ -212,6 +242,13 @@ instance instDiscreteTopologyComapSubtype {K : Type*} [NormedField K] {E : Type*
     [NormedAddCommGroup E] [NormedSpace K E] (L : Submodule ℤ E) [DiscreteTopology L]
     (V : Submodule K E) : DiscreteTopology (ZLattice.comap K L V.subtype) :=
   comap_discreteTopology K L continuous_subtypeVal V.injective_subtype
+
+/-- A discrete subgroup `L` is a full lattice in its `K`-span: viewed as a subgroup of
+`span K L`, it spans that space. -/
+instance instIsZLatticeComapSpanSubtype {K : Type*} [NormedField K] {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace K E] (L : Submodule ℤ E) [DiscreteTopology L] :
+    IsZLattice K (ZLattice.comap K L (Submodule.span K (L : Set E)).subtype) :=
+  ⟨by rw [ZLattice.coe_comap]; exact Submodule.span_span_coe_preimage⟩
 
 section LinearIsometryEquiv
 
@@ -342,3 +379,38 @@ theorem module_free_and_finite_of_injective {Λ : Type*} [AddCommGroup Λ] (f : 
     Module.Finite.equiv (LinearEquiv.ofInjective f hf).symm⟩
 
 end ZLattice
+
+namespace AddMonoidHom
+
+/-- Every additive homomorphism `F : L →+ W` from a full lattice `L` of a finite-dimensional real
+normed space `E` into a real topological vector space `W` extends to a continuous `ℝ`-linear map
+`E →L[ℝ] W` via the base-change universal property of the lattice inclusion. -/
+theorem exists_continuousLinearMap_eq_on_lattice {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] {L : Submodule ℤ E} [DiscreteTopology L]
+    [IsZLattice ℝ L] {W : Type*} [AddCommGroup W] [Module ℝ W] [TopologicalSpace W]
+    [IsTopologicalAddGroup W] [ContinuousSMul ℝ W] (F : L →+ W) :
+    ∃ B : E →L[ℝ] W, ∀ l : L, B l = F l := by
+  let h := ZLattice.isBaseChange_subtype ℝ L
+  exact ⟨LinearMap.toContinuousLinearMap (h.lift F.toIntLinearMap),
+    fun l ↦ h.lift_eq F.toIntLinearMap l⟩
+
+end AddMonoidHom
+
+section
+
+open MeasureTheory
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {L : Submodule ℤ E} [DiscreteTopology L] [IsZLattice ℝ L]
+
+/-- A lattice basis parallelepiped is also a fundamental domain for right translation. -/
+theorem ZLattice.isAddFundamentalDomain_op {ι : Type*} [Finite ι] [MeasurableSpace E]
+    [OpensMeasurableSpace E] (b : Module.Basis ι ℤ L) (μ : Measure E) :
+    IsAddFundamentalDomain L.toAddSubgroup.op
+      (ZSpan.fundamentalDomain (b.ofZLatticeBasis ℝ)) μ := by
+  have hF : IsAddFundamentalDomain L.toAddSubgroup
+      (ZSpan.fundamentalDomain (b.ofZLatticeBasis ℝ)) μ := ZLattice.isAddFundamentalDomain b μ
+  exact hF.preimage_of_equiv (MeasurePreserving.id μ).quasiMeasurePreserving
+    L.toAddSubgroup.equivOp.bijective fun g x ↦ add_comm x (g : E)
+
+end

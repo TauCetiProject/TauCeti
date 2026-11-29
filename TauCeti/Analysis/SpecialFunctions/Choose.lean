@@ -30,17 +30,25 @@ The statement includes boundary limits such as `x = 0`; no divergence hypothesis
 needed. It is useful for finite-population limits, where one of a population and its complement
 may stay bounded.
 
+For a fixed positive lower index, `n.choose k` itself tends to infinity with `n`, so limits along
+`n` can be reindexed by these binomial coefficients.
+
 When the lower index is a sufficiently small fraction of the upper index, any fixed
-exponential rate bounds the binomial coefficient times a fixed base to the lower index.
+exponential rate bounds the binomial coefficient times a fixed base to the lower index. Every
+tail of the binomial sum, being at most the full sum `2 ^ n`, is at most `exp n`.
 
 ## Main results
 
+* `TauCeti.tendsto_choose_atTop` — for a fixed positive lower index, `n.choose k` tends to
+  infinity.
 * `TauCeti.tendsto_choose_div_pow_of_tendsto_div` — the normalized fixed-order binomial
   coefficient along an asymptotically proportional sequence.
 * `TauCeti.tendsto_choose_mul_div_choose_of_tendsto_div` — the resulting limit of the ratio
   of products of normalized binomial coefficients, as in the hypergeometric-to-binomial limit.
 * `TauCeti.exists_pos_choose_mul_pow_le_exp` — an exponential bound for weighted binomial
   coefficients at small index ratios.
+* `TauCeti.sum_range_choose_add_le_exp` — every tail `∑_{j ≥ c} n.choose j` of the binomial sum
+  is at most `exp n`.
 -/
 
 public section
@@ -48,6 +56,19 @@ public section
 open Filter Polynomial Topology
 
 namespace TauCeti
+
+/-- For a fixed positive lower index `k`, the binomial coefficients `n.choose k` tend to infinity
+with `n`. -/
+theorem tendsto_choose_atTop {k : ℕ} (hk : k ≠ 0) :
+    Tendsto (fun n : ℕ ↦ n.choose k) atTop atTop := by
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
+  refine tendsto_atTop_atTop_of_monotone (Nat.choose_mono _) fun b ↦ ⟨b + j + 1, ?_⟩
+  clear hk
+  induction j with
+  | zero => simp
+  | succ j ih =>
+    rw [show b + (j + 1) + 1 = b + j + 1 + 1 by omega, Nat.choose_succ_succ']
+    exact ih.trans (Nat.le_add_right _ _)
 
 /-- A fixed-order binomial coefficient has its expected leading-term limit along any sequence
 whose ratio to a common denominator converges.
@@ -144,5 +165,21 @@ theorem exists_pos_choose_mul_pow_le_exp (B : ℝ) {a : ℝ} (ha : 0 < a) :
       have hbudget := mul_le_mul_of_nonneg_right hδb (Nat.cast_nonneg d)
       dsimp only [r] at hbudget ⊢
       nlinarith only [hbk, hbudget]
+
+/-- The sum of the binomial coefficients `n.choose j` with `j ≥ c` is at most `exp n`. -/
+theorem sum_range_choose_add_le_exp (n c : ℕ) :
+    ∑ j ∈ Finset.range (n + 1 - c), (n.choose (j + c) : ℝ) ≤ Real.exp n := by
+  calc _ = ∑ j ∈ Finset.Ico c (n + 1), (n.choose j : ℝ) := by
+        simp_rw [Finset.sum_Ico_eq_sum_range, add_comm c]
+    _ ≤ ∑ j ∈ Finset.range (n + 1), (n.choose j : ℝ) :=
+        Finset.sum_le_sum_of_subset_of_nonneg
+          (by rw [Finset.range_eq_Ico]; exact Finset.Ico_subset_Ico_left (Nat.zero_le c))
+          fun _ _ _ ↦ by positivity
+    _ ≤ Real.exp n := by
+        rcases n.eq_zero_or_pos with rfl | hn
+        · simp
+        · have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
+          simpa only [div_mul_cancel₀ _ hn', ← Real.exp_natCast_mul, mul_one] using
+            (Real.sum_choose_le_exp_pow (d := n) (m := n) le_rfl)
 
 end TauCeti

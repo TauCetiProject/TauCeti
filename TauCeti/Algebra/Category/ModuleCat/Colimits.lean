@@ -13,9 +13,6 @@ public import Mathlib.RingTheory.Finiteness.Basic
 public import TauCeti.CategoryTheory.Preadditive.SequenceDifference.Basic
 public import TauCeti.LinearAlgebra.FreeModule.Filtration
 
-import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
-import TauCeti.CategoryTheory.Limits.ConcreteCategory.Basic
-
 /-!
 # Colimits of modules
 
@@ -50,6 +47,8 @@ the homology of a space exhausted by subspaces whose successive relative homolog
 
 * `TauCeti.ModuleCat.iSup_range_eq_top_of_isColimit`: the ranges of the legs of a colimit cocone
   span its point.
+* `TauCeti.ModuleCat.colimit_linearMap_ext`: two linear maps out of a colimit of modules agree as
+  soon as they agree on the image of every member of the diagram.
 * `TauCeti.ModuleCat.finite_coproduct_of_finite_support`: a coproduct of finite modules is finite if
   only finitely many summands are nonzero.
 * `TauCeti.ModuleCat.isIso_of_isIso_app_self`: a natural transformation between
@@ -100,6 +99,20 @@ theorem iSup_range_eq_top_of_isColimit {J : Type*} [Category* J] {F : J ⥤ Modu
     simpa [Submodule.Quotient.mk_eq_zero] using
       Submodule.mem_iSup_of_mem j (LinearMap.mem_range_self (c.ι.app j).hom x)
   rw [← Submodule.ker_mkQ T, show T.mkQ = 0 from congr_arg Hom.hom h, LinearMap.ker_zero]
+
+/-- **Linear maps out of a colimit of modules are determined on the legs.** Two linear maps out of
+the colimit of a diagram of modules are equal as soon as they agree on the image of every member of
+the diagram. -/
+theorem colimit_linearMap_ext {J : Type*} [Category* J] {F : J ⥤ ModuleCat.{v} R} [HasColimit F]
+    {Q : Type v} [AddCommGroup Q] [Module R Q] {φ ψ : ↑(colimit F) →ₗ[R] Q}
+    (h : ∀ (j : J) (y : F.obj j), φ ((colimit.ι F j).hom y) = ψ ((colimit.ι F j).hom y)) :
+    φ = ψ := by
+  have hφψ : (_root_.ModuleCat.ofHom φ : colimit F ⟶ _root_.ModuleCat.of R Q) =
+      _root_.ModuleCat.ofHom ψ :=
+    colimit.hom_ext fun j ↦ _root_.ModuleCat.hom_ext (LinearMap.ext fun y ↦ by
+      simpa only [_root_.ModuleCat.hom_comp, _root_.ModuleCat.hom_ofHom, LinearMap.comp_apply]
+        using h j y)
+  simpa only [_root_.ModuleCat.hom_ofHom] using congrArg _root_.ModuleCat.Hom.hom hφψ
 
 /-- A natural transformation between colimit-preserving functors out of `ModuleCat R` is an
 isomorphism as soon as its component at `R` is. -/
@@ -310,20 +323,38 @@ theorem injective_ι_app_of_isColimit {c : Cocone F} (hc : IsColimit c)
     (hinj : ∀ n : ℕ, Function.Injective (F.map (homOfLE (n.le_add_right 1))).hom) (n : ℕ) :
     Function.Injective (c.ι.app n).hom := by
   refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
-  have := preservesSmallestFilteredColimits_of_preservesFilteredColimits
-    (CategoryTheory.forget (ModuleCat.{v} R))
-  obtain ⟨m, f, hm⟩ := Concrete.exists_map_eq_zero_of_ι_eq_zero F hc hx
-  have hinj_le : ∀ {m : ℕ} (hnm : n ≤ m), Function.Injective (F.map (homOfLE hnm)).hom := by
-    intro m hnm
-    induction m, hnm using Nat.le_induction with
-    | base =>
-      rw [Subsingleton.elim (homOfLE _) (𝟙 n), F.map_id]
-      exact Function.injective_id
-    | succ m hnm ih =>
-      rw [← homOfLE_comp hnm (m.le_add_right 1), F.map_comp, ModuleCat.hom_comp]
-      exact (hinj m).comp ih
-  exact (injective_iff_map_eq_zero _).1 (hinj_le (leOfHom f)) x
-    (Subsingleton.elim f (homOfLE (leOfHom f)) ▸ hm)
+  -- Placed in degree `n`, `x` lies in the kernel of the telescope sequence, hence in the image
+  -- of the difference map: `x = a n - φ (a (n - 1))` and `a (m + 1) = φ (a m)` in other degrees.
+  obtain ⟨a, ha'⟩ : ∃ a : ⨁ n, F.obj n, telescopeDiff F a = lof R ℕ (fun n ↦ F.obj n) n x :=
+    (ShortComplex.moduleCat_exact_iff _).1 (shortExact_telescopeShortComplex F hc).exact
+      (lof R ℕ (fun n ↦ F.obj n) n x) (by
+        -- The second map of the telescope sequence is by definition induced by the legs.
+        change toModule R ℕ c.pt (fun n ↦ (c.ι.app n).hom) (lof R ℕ (fun n ↦ F.obj n) n x) = 0
+        rw [toModule_lof]
+        exact hx)
+  have hlt (m : ℕ) (hm : m < n) : a m = 0 := by
+    induction m with
+    | zero => simpa [lof_eq_of, of_eq_of_ne _ _ _ hm.ne] using congr($ha' 0)
+    | succ m ih =>
+      simpa [lof_eq_of, of_eq_of_ne _ _ _ hm.ne, ih (by lia)] using congr($ha' (m + 1))
+  have hn : a n = x := by
+    rcases n with _ | n
+    · simpa [lof_eq_of] using congr($ha' 0)
+    · simpa [lof_eq_of, hlt n (by lia)] using congr($ha' (n + 1))
+  have hsucc (m : ℕ) (hm : n ≤ m) :
+      a (m + 1) = F.map (homOfLE (m.le_add_right 1)) (a m) := by
+    have := congr($ha' (m + 1))
+    simp only [telescopeDiff_apply_succ, lof_eq_of, of_eq_of_ne _ _ _ (by lia : m + 1 ≠ n)] at this
+    exact sub_eq_zero.1 this
+  -- Far out the component of `a` vanishes, and by injectivity so do all the earlier ones.
+  have hzero (m : ℕ) (hm : n ≤ m) (h : a m = 0) : x = 0 := by
+    induction m, hm using Nat.le_induction with
+    | base => rwa [hn] at h
+    | succ m hm ih =>
+      exact ih (hinj m (by rw [← hsucc m hm, h, map_zero]))
+  classical
+  obtain ⟨m, hm⟩ := a.support.exists_nat_subset_range
+  exact hzero (n + m) (by lia) (DFinsupp.notMem_support_iff.1 fun h ↦ by simpa using hm h)
 
 /-- **A sequential colimit of injections with free cokernels is free.** Let `F₀ → F₁ → F₂ → ⋯` be
 a sequence of modules with `F₀` free, whose transition maps `φₙ : Fₙ → Fₙ₊₁` are injective with

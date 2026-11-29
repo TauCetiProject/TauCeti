@@ -7,9 +7,14 @@ module
 
 public import Mathlib.CategoryTheory.Limits.ConcreteCategory.Basic
 public import Mathlib.CategoryTheory.Limits.Preserves.Filtered
+public import Mathlib.CategoryTheory.Limits.Shapes.Products
 
 /-!
-# Filtered colimits in concrete categories
+# Limits and filtered colimits in concrete categories
+
+The `j`-th coordinate of the image of an element under the map `IsLimit.map c hd α` between limit
+cones in a concrete category is the image under `α j` of its `j`-th coordinate
+(`CategoryTheory.Limits.IsLimit.map_π_apply`).
 
 Every element of the point of a colimit cocone of a filtered diagram in a concrete category comes
 from some stage (Mathlib's `CategoryTheory.Limits.Concrete.isColimit_exists_rep`). Finitely many
@@ -18,6 +23,10 @@ category.
 
 ## Main results
 
+* `CategoryTheory.Limits.IsLimit.map_π_apply`: the elementwise form of
+  `CategoryTheory.Limits.IsLimit.map_π`.
+* `CategoryTheory.Limits.Concrete.bijective_fan_projections`: a limiting fan identifies its
+  elements with families of elements when the forgetful functor preserves the product.
 * `CategoryTheory.Limits.Concrete.isColimit_exists_rep_fin`: finitely many elements of the point
   of a colimit cocone of a filtered diagram come from a common stage.
 * `CategoryTheory.Limits.Concrete.exists_map_eq_zero_of_ι_eq_zero`: elements in a filtered colimit
@@ -28,7 +37,41 @@ public section
 
 open CategoryTheory Limits
 
+universe u
+
+namespace CategoryTheory.Limits.IsLimit
+
+/-- The `j`-th coordinate of the image of an element `x` under the map `hd.map c α` between limit
+cones in a concrete category is the image under `α j` of the `j`-th coordinate of `x`. -/
+@[simp]
+theorem map_π_apply {C : Type*} [Category C]
+    {FC : C → C → Type*} {CC : C → Type*} [∀ X Y, FunLike (FC X Y) (CC X) (CC Y)]
+    [ConcreteCategory C FC] {J : Type*} [Category J] {F G : J ⥤ C} (c : Cone F) {d : Cone G}
+    (hd : IsLimit d) (α : F ⟶ G) (j : J) (x : ToType c.pt) :
+    -- The source of `d.π.app j` is given as `d.pt`, as `elementwise` does, so that the left-hand
+    -- side is in simp normal form; `simp` still rewrites the usual `d.π.app j (hd.map c α x)`.
+    ConcreteCategory.hom (X := d.pt) (d.π.app j) (hd.map c α x) = α.app j (c.π.app j x) := by
+  rw [← ConcreteCategory.comp_apply, IsLimit.map_π, ConcreteCategory.comp_apply]
+
+end CategoryTheory.Limits.IsLimit
+
 namespace CategoryTheory.Limits.Concrete
+
+/-- When the forgetful functor preserves the product, the projections of a limiting fan identify
+its elements with families of elements of its factors. -/
+theorem bijective_fan_projections {C : Type*} [Category C]
+    {FC : C → C → Type*} {CC : C → Type u} [∀ X Y, FunLike (FC X Y) (CC X) (CC Y)]
+    [ConcreteCategory C FC] {ι : Type*} {X : ι → C}
+    [PreservesLimit (Discrete.functor X) (forget C)] {c : Fan X} (hc : IsLimit c) :
+    Function.Bijective (fun x : ToType c.pt ↦ fun i ↦ c.proj i x) := by
+  constructor
+  · intro x y hxy
+    exact Concrete.isLimit_ext _ hc x y (fun i ↦ congrFun hxy i.as)
+  · intro y
+    let h := (Fan.isLimitMapConeEquiv (forget C) X c) (isLimitOfPreserves (forget C) hc)
+    let q : Fan (fun i ↦ (forget C).obj (X i)) := Fan.mk PUnit.{u + 1} fun i ↦ ↾fun _ ↦ y i
+    exact ⟨h.lift q PUnit.unit, funext fun i ↦
+      congrArg (fun f ↦ f PUnit.unit) (h.fac q (Discrete.mk i))⟩
 
 /-- Finitely many elements of the point of a colimit cocone of a filtered diagram in a concrete
 category come from a common stage. -/

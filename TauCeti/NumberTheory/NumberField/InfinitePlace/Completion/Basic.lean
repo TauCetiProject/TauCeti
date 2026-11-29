@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Completion.InfinitePlace
 public import TauCeti.Analysis.Normed.Ring.WithAbs
+import TauCeti.Analysis.Complex.Basic
 
 /-!
 # Normalized absolute values on archimedean completions
@@ -19,11 +20,17 @@ idele norm.
 
 `NumberField.InfinitePlace.Completion.norm_algebraMap` compares the completion norm with the place
 absolute value on the dense base field, and
+`NumberField.InfinitePlace.Completion.extensionEmbeddingOfIsReal_algebraMap` the real embedding of
+the completion at a real place with the real embedding of the place. Moreover
 `NumberField.InfinitePlace.Completion.funext_of_continuous` says that continuous maps out of the
 completion are determined by their values on it. The normalized value is continuous.
 
-Archimedean completions are nontrivially normed fields of characteristic zero, and the diagonal
-embeddings form scalar towers over any commutative semiring base.
+Archimedean completions are nontrivially normed fields of characteristic zero, second countable
+since they are isometric to `ℝ` or `ℂ`, and the diagonal embeddings form scalar towers over any
+commutative semiring base.
+
+Since there is no ring homomorphism `ℂ →+* ℝ`, the completion at a real place is not isomorphic
+to `ℂ` (`NumberField.InfinitePlace.IsReal.not_nonempty_ringEquiv_complex`).
 
 ## References
 
@@ -53,11 +60,29 @@ instance Completion.instNontriviallyNormedField (v : InfinitePlace K) :
 instance Completion.instCharZero (w : InfinitePlace K) : CharZero w.Completion :=
   (Completion.extensionEmbedding w).charZero
 
+/-- An archimedean completion is second countable, being isometric to `ℝ` or `ℂ`. -/
+instance Completion.instSecondCountableTopology (w : InfinitePlace K) :
+    SecondCountableTopology w.Completion := by
+  by_cases hw : w.IsReal
+  · exact (Completion.isometryEquivRealOfIsReal hw).toHomeomorph.secondCountableTopology
+  · exact (Completion.isometryEquivComplexOfIsComplex
+      (not_isReal_iff_isComplex.mp hw)).toHomeomorph.secondCountableTopology
+
 /-- The algebra map of `K` into its completion at an infinite place is the coercion. -/
 theorem Completion.algebraMap_apply_eq_coe (w : InfinitePlace K) (x : K) :
     algebraMap K w.Completion x = (x : w.Completion) := by
   rw [AbsoluteValue.Completion.algebraMap_def, WithAbs.algebraMap_right_apply,
     Algebra.algebraMap_self_apply]
+
+/-- At a real place `w`, the real embedding of the completion `K_w` restricts on `K` to the real
+embedding of `w`. -/
+@[simp]
+theorem Completion.extensionEmbeddingOfIsReal_algebraMap {w : InfinitePlace K} (hw : w.IsReal)
+    (x : K) :
+    Completion.extensionEmbeddingOfIsReal hw (algebraMap K w.Completion x) =
+      embedding_of_isReal hw x := by
+  rw [Completion.algebraMap_apply_eq_coe, Completion.extensionEmbeddingOfIsReal_coe,
+    WithAbs.equiv_apply, WithAbs.ofAbs_toAbs]
 
 /-- The diagonal algebra structures on an archimedean completion form a scalar tower. -/
 instance {R : Type*} [CommSemiring R] [Algebra R K] (w : InfinitePlace K) :
@@ -133,5 +158,10 @@ theorem continuous_completionNormalizedAbsValue (w : InfinitePlace K) :
   convert continuous_norm.pow w.mult using 1
   ext x
   exact completionNormalizedAbsValue_apply w x
+
+/-- The completion of a field at a real place is not isomorphic to `ℂ` as a ring. -/
+theorem IsReal.not_nonempty_ringEquiv_complex {w : InfinitePlace K} (hw : w.IsReal) :
+    ¬ Nonempty (w.val.Completion ≃+* ℂ) := fun ⟨e⟩ =>
+  IsEmpty.false ((Completion.ringEquivRealOfIsReal hw).toRingHom.comp e.symm.toRingHom)
 
 end NumberField.InfinitePlace

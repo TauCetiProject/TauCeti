@@ -43,6 +43,14 @@ each of its rows is shorter (`YoungDiagram.le_iff_forall_rowLen_le`), from which
 has only finitely many sub-diagrams (`YoungDiagram.finite_Iic`).  Columns are monotone in
 containment as well (`YoungDiagram.colLen_le_of_le`).
 
+Rows also describe prepending full columns.  If `μ` and `ν` have at most `N` rows and
+`ν.rowLen i = μ.rowLen i + d` for every `i < N`, then `ν` is `μ` with `d` columns of the full
+height `N` prepended: its cells are those of `μ` shifted `d` columns to the right
+(`YoungDiagram.add_mem_iff_of_rowLen_eq_add`) together with the first `d` columns
+(`YoungDiagram.mem_of_rowLen_eq_add`), which have height `N`
+(`YoungDiagram.colLen_eq_of_rowLen_eq_add`), followed by the columns of `μ`
+(`YoungDiagram.colLen_add_of_rowLen_eq_add`).
+
 The file closes with the two degenerate shapes, at the bottom and at the top of the dominance
 order.  A diagram with at most one column has its cells described one row at a time by
 `YoungDiagram.mem_iff_of_rowLen_le_one` and counted by
@@ -60,10 +68,16 @@ public section
 
 namespace YoungDiagram
 
-/-- A row past the last one of a Young diagram is empty. -/
-theorem rowLen_eq_zero_of_colLen_le {μ : YoungDiagram} {i : ℕ} (hi : μ.colLen 0 ≤ i) :
-    μ.rowLen i = 0 :=
-  Nat.eq_zero_of_not_pos fun h => (mem_iff_lt_colLen.mp (mem_iff_lt_rowLen.mpr h)).not_ge hi
+/-- A row of a Young diagram is nonempty exactly when it is one of the rows of the diagram, that
+is, when it lies above the end of the first column. -/
+theorem rowLen_pos_iff {μ : YoungDiagram} {i : ℕ} : 0 < μ.rowLen i ↔ i < μ.colLen 0 :=
+  -- both sides say that the cell `(i, 0)` lies in the diagram
+  mem_iff_lt_rowLen.symm.trans mem_iff_lt_colLen
+
+/-- A row of a Young diagram is empty exactly when it lies past the last row, that is, at or
+below the end of the first column. -/
+theorem rowLen_eq_zero_iff {μ : YoungDiagram} {i : ℕ} : μ.rowLen i = 0 ↔ μ.colLen 0 ≤ i := by
+  rw [← Nat.not_lt, ← rowLen_pos_iff, Nat.not_lt, Nat.le_zero]
 
 /-- The row of a cell is one of the rows of the diagram. -/
 theorem lt_colLen_zero_of_mem {μ : YoungDiagram} {i j : ℕ} (h : (i, j) ∈ μ) :
@@ -92,7 +106,7 @@ theorem getD_rowLens (μ : YoungDiagram) (i : ℕ) : μ.rowLens.getD i 0 = μ.ro
   by_cases hi : i < μ.rowLens.length
   · rw [List.getD_eq_getElem _ _ hi, get_rowLens]
   · rw [List.getD_eq_default _ _ (Nat.le_of_not_lt hi),
-      rowLen_eq_zero_of_colLen_le (le_of_eq_of_le length_rowLens.symm (Nat.le_of_not_lt hi))]
+      rowLen_eq_zero_iff.mpr (le_of_eq_of_le length_rowLens.symm (Nat.le_of_not_lt hi))]
 
 /-- Merge-sorting the row lengths of a Young diagram recovers them: they are already
 decreasing. This is stated for `List.mergeSort` in the shape `simp` produces from
@@ -189,7 +203,7 @@ theorem sum_take_rowLens_eq_card_filter_fst (μ : YoungDiagram) (k : ℕ) :
   rw [← sum_range_rowLen_eq_card_filter_fst, rowLens, ← List.map_take, List.take_range]
   -- the rows past the last one are empty, so summing up to `k` or to `min k (μ.colLen 0)` agrees
   rw [← Finset.sum_subset (Finset.range_subset_range.mpr (min_le_left k _)) fun i hi hi' =>
-    rowLen_eq_zero_of_colLen_le
+    rowLen_eq_zero_iff.mpr
       (by simpa [lt_min_iff, Finset.mem_range.mp hi] using Finset.mem_range.not.mp hi')]
   -- a sum over `List.range` is a sum over `Finset.range`, read through `Multiset.range`
   rw [Finset.sum_eq_multiset_sum, Finset.range_val, ← Multiset.coe_range, Multiset.map_coe,
@@ -284,6 +298,45 @@ theorem finite_Iic (μ : YoungDiagram) : (Set.Iic μ).Finite := by
   refine Set.Finite.subset (μ.cells.powerset : Finset (Finset (ℕ × ℕ))).finite_toSet ?_
   rintro s ⟨ξ, hξ, rfl⟩
   exact Finset.mem_coe.mpr (Finset.mem_powerset.mpr fun c hc => Set.mem_Iic.mp hξ hc)
+
+section FullColumns
+
+variable {N d : ℕ} {μ ν : YoungDiagram}
+
+/-- Let `ν` be `μ` with `d` columns of the full height `N` prepended, both with at most `N` rows.
+Shifting a cell of `μ` by the `d` prepended columns gives a cell of `ν`, and conversely. -/
+theorem add_mem_iff_of_rowLen_eq_add (hμ : μ.colLen 0 ≤ N) (hν : ν.colLen 0 ≤ N)
+    (h : ∀ i < N, ν.rowLen i = μ.rowLen i + d) {i j : ℕ} : (i, j + d) ∈ ν ↔ (i, j) ∈ μ := by
+  rcases lt_or_ge i N with hi | hi
+  · rw [mem_iff_lt_rowLen, mem_iff_lt_rowLen, h i hi]
+    omega
+  · exact iff_of_false (fun hc => absurd ((lt_colLen_zero_of_mem hc).trans_le hν) (not_lt.mpr hi))
+      fun hc => absurd ((lt_colLen_zero_of_mem hc).trans_le hμ) (not_lt.mpr hi)
+
+/-- If the first `N` rows of `ν` are `d` cells longer than those of `μ`, the first `d` columns of
+`ν` contain the full height `N`. -/
+theorem mem_of_rowLen_eq_add (h : ∀ i < N, ν.rowLen i = μ.rowLen i + d) {i j : ℕ}
+    (hi : i < N) (hj : j < d) : (i, j) ∈ ν := by
+  rw [mem_iff_lt_rowLen, h i hi]
+  omega
+
+/-- If `ν` is `μ` with `d` columns of the full height `N` prepended, these columns have height
+`N`. -/
+theorem colLen_eq_of_rowLen_eq_add (hν : ν.colLen 0 ≤ N)
+    (h : ∀ i < N, ν.rowLen i = μ.rowLen i + d) {j : ℕ} (hj : j < d) : ν.colLen j = N :=
+  eq_of_forall_lt_iff fun i => by
+    rw [← mem_iff_lt_colLen]
+    exact ⟨fun hc => (lt_colLen_zero_of_mem hc).trans_le hν, fun hi => mem_of_rowLen_eq_add h hi hj⟩
+
+/-- If `ν` is `μ` with `d` columns of the full height `N` prepended (both with at most `N` rows),
+the column `j + d` of `ν` is the column `j` of `μ`. -/
+theorem colLen_add_of_rowLen_eq_add (hμ : μ.colLen 0 ≤ N) (hν : ν.colLen 0 ≤ N)
+    (h : ∀ i < N, ν.rowLen i = μ.rowLen i + d) (j : ℕ) : ν.colLen (j + d) = μ.colLen j :=
+  eq_of_forall_lt_iff fun i => by
+    rw [← mem_iff_lt_colLen, ← mem_iff_lt_colLen]
+    exact add_mem_iff_of_rowLen_eq_add hμ hν h
+
+end FullColumns
 
 /-- **The cells of a Young diagram with at most one column.**  Every row is then either empty or
 the single cell in column `0`, so a cell is a cell of the first column, and the diagram reaches
