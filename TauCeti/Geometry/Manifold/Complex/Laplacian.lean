@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
 import TauCeti.Geometry.Manifold.Riemannian.CriticalHessian
-import TauCeti.Geometry.Manifold.VectorField.LieBracket
+import TauCeti.Geometry.Manifold.VectorField.CoordinateFrame
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.CompatibleMetric
@@ -63,23 +63,6 @@ private theorem extend_I_smul_eventuallyEq (x : M) (v : TangentSpace 𝓘(ℝ, E
   have hJv := SmoothAlmostComplexStructure.ofComplexManifold_apply (E := E) (M := M) x (v : E)
   exact h'.trans (hJv.symm.trans hr.symm)
 
-private theorem mlieBracket_extend_eq_zero (x : M) (u v : TangentSpace 𝓘(ℝ, E) x) :
-    VectorField.mlieBracket 𝓘(ℝ, E) (chartExtend x u) (chartExtend x v) x = 0 := by
-  have hconst (w : TangentSpace 𝓘(ℝ, E) x) :
-      (fun y ↦ mvfderiv 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) x) y (chartExtend x w y)) =ᶠ[𝓝 x]
-        fun _ ↦ (w : E) := by
-    filter_upwards [chart_source_mem_nhds E x] with y hy
-    rw [mvfderiv_apply_eq_mfderiv_apply, Manifold.mfderiv_extChartAt_extend w hy]
-  let _ : IsManifold 𝓘(ℝ, E) (minSmoothness ℝ 2) M :=
-    IsManifold.of_le (n := ∞) (by simp)
-  symm
-  apply eq_mlieBracket_of_mvfderiv_extChartAt (mdifferentiableAt_extend 𝓘(ℝ, E) E u)
-    (mdifferentiableAt_extend 𝓘(ℝ, E) E v)
-  have hz (a : E) : mvfderiv 𝓘(ℝ, E) (fun _ : M ↦ a) x = 0 :=
-    mvfderiv_const a
-  rw [(hconst u).mvfderiv_eq, (hconst v).mvfderiv_eq, hz (v : E), hz (u : E)]
-  simp only [map_zero, zero_apply, sub_zero]
-
 section Metric
 
 variable [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
@@ -105,7 +88,18 @@ private theorem leviCivita_extend_swap (x : M) (v w : TangentSpace 𝓘(ℝ, E) 
     (CovariantDerivative.torsion_leviCivitaConnection_eq_zero 𝓘(ℝ, E))
     (mdifferentiableAt_extend 𝓘(ℝ, E) E (x := x) v)
     (mdifferentiableAt_extend 𝓘(ℝ, E) E (x := x) w)
-  rw [mlieBracket_extend_eq_zero, extend_apply_self, extend_apply_self] at ht
+  let _ : IsManifold 𝓘(ℝ, E) (minSmoothness ℝ 2) M :=
+    IsManifold.of_le (n := ∞) (by simp)
+  have he (a : TangentSpace 𝓘(ℝ, E) x) :
+      chartExtend x a = fun y ↦ (trivializationAt E (TangentSpace 𝓘(ℝ, E)) x).symm y a := by
+    funext y
+    simp only [chartExtend, extend, TangentBundle.trivializationAt_apply]
+    exact congrArg ((trivializationAt E (TangentSpace 𝓘(ℝ, E)) x).symm y)
+      (tangentCoordChange_self (I := 𝓘(ℝ, E)) (v := a) (mem_extChartAt_source x))
+  have hb : VectorField.mlieBracket 𝓘(ℝ, E) (chartExtend x v) (chartExtend x w) x = 0 := by
+    rw [he v, he w]
+    exact Manifold.mlieBracket_symm_trivializationAt (I := 𝓘(ℝ, E)) x (mem_extChartAt_source x) v w
+  rw [hb, extend_apply_self, extend_apply_self] at ht
   exact sub_eq_zero.mp ht
 
 /-- For a parallel complex structure, four times the real Levi diagonal is the sum of the
