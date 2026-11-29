@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Lipschitz.Basic
 public import TauCeti.Geometry.Convex.FullSimplex
-import TauCeti.Analysis.Convex.StdSimplex.EuclideanLipschitz
 
 /-!
 # Lipschitz simplices in full simplex coordinates
@@ -35,31 +34,13 @@ def simplexOnFull (σ : (lipschitzSingularSubcomplex M).obj (.op ⦋n⦌)) : C(f
 
 /-- The value of a native simplex in full simplex coordinates is its value at the associated
 barycentric point. -/
+@[simp]
 theorem simplexOnFull_apply
     (σ : (lipschitzSingularSubcomplex M).obj (.op ⦋n⦌)) (t : fullSimplex n) :
     simplexOnFull σ t =
       (TopCat.of M).toSSetObjEquiv (.op ⦋n⦌) σ.val (fullSimplexEquivStdSimplex n t) := by
   unfold simplexOnFull
   rfl
-
-private theorem exists_lipschitzWith_coordinateWeights (p : ℕ) :
-    ∃ K, LipschitzWith K (fun t : EuclideanSpace ℝ (Fin p) ↦
-      toLp 2 (Fin.cases (motive := fun _ : Fin (p + 1) ↦ ℝ) (1 - ∑ i, t i) (fun i ↦ t i))) := by
-  let l : EuclideanSpace ℝ (Fin p) →L[ℝ] (Fin (p + 1) → ℝ) :=
-    ContinuousLinearMap.pi (Fin.cases (motive := fun _ : Fin (p + 1) ↦ _)
-      (-∑ i, EuclideanSpace.proj i) (fun i ↦ EuclideanSpace.proj i))
-  let L :=
-    (PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin (p + 1) ↦ ℝ)).symm.toContinuousLinearMap ∘L l
-  refine ⟨‖L‖₊, ?_⟩
-  have heq (t : EuclideanSpace ℝ (Fin p)) :
-      toLp 2 (Fin.cases (motive := fun _ : Fin (p + 1) ↦ ℝ) (1 - ∑ i, t i) (fun i ↦ t i)) =
-        EuclideanSpace.single 0 1 + L t := by
-    ext i
-    refine Fin.cases ?_ (fun j ↦ ?_) i
-    · simp [L, l, EuclideanSpace.single, sub_eq_add_neg]
-    · simp [L, l, EuclideanSpace.single]
-  simp_rw [heq]
-  simpa only [zero_add] using (LipschitzWith.const (EuclideanSpace.single 0 1)).add L.lipschitzWith
 
 /-- Every native Lipschitz simplex is Lipschitz on the full coordinate simplex. -/
 theorem exists_lipschitzWith_simplexOnFull
