@@ -32,6 +32,8 @@ Mathlib's `incMatrix` at the edges), `Q = U Uᵀ` over each non-associative semi
   entries of `Q`.
 * `SimpleGraph.isSymm_signlessLapMatrix`, `SimpleGraph.isHermitian_signlessLapMatrix`: `Q` is
   symmetric.
+* `SimpleGraph.transpose_signlessLapMatrix`, `SimpleGraph.conjTranspose_signlessLapMatrix`:
+  `Qᵀ = Q` and `Qᴴ = Q`, as simp lemmas.
 * `SimpleGraph.signlessLapMatrix_mulVec_one`: `Q 𝟙 = 2 d`.
 * `SimpleGraph.dotProduct_mulVec_signlessLapMatrix_self`: `uᵀ Q u = ∑_{xy ∈ E} (u_x + u_y)²`.
 * `SimpleGraph.posSemidef_signlessLapMatrix`: `Q` is positive semidefinite over a linearly
@@ -92,6 +94,18 @@ theorem isHermitian_signlessLapMatrix (R : Type*) [NonAssocSemiring R] [StarRing
     (G.signlessLapMatrix R).IsHermitian :=
   (G.isHermitian_degMatrix R).add (G.isHermitian_adjMatrix R)
 
+/-- The transpose of the signless Laplacian is the signless Laplacian. -/
+@[simp]
+theorem transpose_signlessLapMatrix {R : Type*} [AddMonoidWithOne R] :
+    (G.signlessLapMatrix R)ᵀ = G.signlessLapMatrix R :=
+  (G.isSymm_signlessLapMatrix R).eq
+
+/-- The conjugate transpose of the signless Laplacian is the signless Laplacian. -/
+@[simp]
+theorem conjTranspose_signlessLapMatrix {R : Type*} [NonAssocSemiring R] [StarRing R] :
+    (G.signlessLapMatrix R)ᴴ = G.signlessLapMatrix R :=
+  (G.isHermitian_signlessLapMatrix R).eq
+
 /-- The `i`-th entry of `Q u` is the sum of `u i + u j` over the neighbours `j` of `i`. -/
 theorem signlessLapMatrix_mulVec_apply {R : Type*} [NonAssocSemiring R] (u : V → R) (i : V) :
     (G.signlessLapMatrix R *ᵥ u) i = ∑ j ∈ G.neighborFinset i, (u i + u j) := by
@@ -139,18 +153,11 @@ theorem signlessLapMatrix_mulVec_eq_zero_iff {R : Type*} [Ring R] [LinearOrder R
     exact sum_eq_zero fun j hj ↦ h ((mem_neighborFinset _ _ _).1 hj)
 
 /-- The unsigned incidence matrix `U` satisfies `U Uᵀ = Q`. -/
+@[simp]
 theorem unsignedIncMatrix_mul_transpose (R : Type*) [NonAssocSemiring R] :
     G.unsignedIncMatrix R * (G.unsignedIncMatrix R)ᵀ = G.signlessLapMatrix R := by
+  rw [unsignedIncMatrix_mul_transpose_eq_incMatrix_mul_transpose]
   ext i j
-  have hsum : (G.unsignedIncMatrix R * (G.unsignedIncMatrix R)ᵀ) i j =
-      (G.incMatrix R * (G.incMatrix R)ᵀ) i j := by
-    simp only [Matrix.mul_apply, transpose_apply, unsignedIncMatrix_apply_eq_incMatrix]
-    rw [← sum_subtype G.edgeFinset (fun _ ↦ mem_edgeFinset)
-      (fun e ↦ G.incMatrix R i e * G.incMatrix R j e)]
-    refine sum_subset (subset_univ _) fun e _ he ↦ ?_
-    rw [incMatrix_of_notMem_incidenceSet, zero_mul]
-    exact fun h ↦ he (mem_edgeFinset.2 h.1)
-  rw [hsum]
   rcases eq_or_ne i j with rfl | hij
   · rw [incMatrix_mul_transpose_diag, signlessLapMatrix_apply_self]
   rw [signlessLapMatrix_apply_of_ne _ hij, adjMatrix_apply, Matrix.mul_apply]

@@ -22,9 +22,13 @@ edges: it is the vertex-edge matrix `U` with `U_{x e} = 1` when `x ∈ e` and `0
 ## Main results
 
 * `SimpleGraph.unsignedIncMatrix_apply`: `U_{x e} = 1` when `x ∈ e` and `0` otherwise.
+* `SimpleGraph.unsignedIncMatrix_mul_transpose_eq_incMatrix_mul_transpose`: `U Uᵀ` is the
+  product of `incMatrix` with its transpose.
 -/
 
 public section
+
+open Finset Matrix
 
 namespace SimpleGraph
 
@@ -53,5 +57,29 @@ theorem unsignedIncMatrix_apply {R : Type*} [Zero R] [One R] (x : V) (e : G.edge
     G.unsignedIncMatrix R x e = if x ∈ (e : Sym2 V) then 1 else 0 := by
   rw [unsignedIncMatrix_apply_eq_incMatrix, incMatrix_apply, Set.indicator_apply]
   simp [incidenceSet, e.property]
+
+/-- An entry of the unsigned incidence matrix is `0` exactly when `x` is not an endpoint
+of `e`. -/
+theorem unsignedIncMatrix_apply_eq_zero_iff {R : Type*} [Zero R] [One R] [NeZero (1 : R)]
+    {x : V} {e : G.edgeSet} : G.unsignedIncMatrix R x e = 0 ↔ x ∉ (e : Sym2 V) := by
+  simp
+
+/-- An entry of the unsigned incidence matrix is `1` exactly when `x` is an endpoint of `e`. -/
+theorem unsignedIncMatrix_apply_eq_one_iff {R : Type*} [Zero R] [One R] [NeZero (1 : R)]
+    {x : V} {e : G.edgeSet} : G.unsignedIncMatrix R x e = 1 ↔ x ∈ (e : Sym2 V) := by
+  simp
+
+/-- The product `U Uᵀ` of the unsigned incidence matrix with its transpose is the product of
+`incMatrix` with its transpose, since the columns of `incMatrix` outside the edges are zero. -/
+theorem unsignedIncMatrix_mul_transpose_eq_incMatrix_mul_transpose (R : Type*)
+    [NonAssocSemiring R] [Fintype V] :
+    G.unsignedIncMatrix R * (G.unsignedIncMatrix R)ᵀ = G.incMatrix R * (G.incMatrix R)ᵀ := by
+  ext i j
+  simp only [Matrix.mul_apply, transpose_apply, unsignedIncMatrix_apply_eq_incMatrix]
+  rw [← sum_subtype G.edgeFinset (fun _ ↦ mem_edgeFinset)
+    (fun e ↦ G.incMatrix R i e * G.incMatrix R j e)]
+  refine sum_subset (subset_univ _) fun e _ he ↦ ?_
+  rw [incMatrix_of_notMem_incidenceSet, zero_mul]
+  exact fun h ↦ he (mem_edgeFinset.2 h.1)
 
 end SimpleGraph
