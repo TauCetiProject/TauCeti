@@ -17,6 +17,13 @@ unit blocks and a block bound for larger blocks. Off-diagonal pivot pairs are co
 by the lift and lattice-sum bounds.
 
 The tower data and hypotheses are defined in `TauCeti.Analysis.Fourier.LargeSieve.Tower.Defs`.
+
+## References
+
+* Levent Alpöge's formalization sources `Formalism/HermitianCurvature/StatementTC.lean`,
+  `Formalism.FourierDecayAlt.TC.TheoremAAfter`, `Formalism/HermitianCurvature/StatementTB.lean`,
+  and `Formalism.FourierDecayAlt.TB.Data`.
+* `TauCetiRoadmap/RiemannHypothesisForDirichletLFunctions`, §5.19.
 -/
 
 public section
