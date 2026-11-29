@@ -40,10 +40,12 @@ coefficients of small mean oscillation holds for those solutions whose gradient 
 The weak equation, stated against test functions, extends by density to every element of
 `D^{1,2}_0(Ω)` in the place of `∇φ`
 (`TauCeti.PDE.integral_matrixBilinearForm_eq_integral_inner_of_forall`): both sides are continuous
-in the test field, the left one because the coefficients are essentially bounded. Testing the
-equation of `u` with a solution `v ∈ D^{1,2}_0(Ω)` of the adjoint problem
-`-∂ᵢ((aᵀ)ⁱʲ ∂ⱼv) = -div Φ` in `Ω`, `v = 0` on `∂Ω`, with `Φ ∈ L²(Ω; ℝⁿ)`, and that of `v` with
-`u`, gives the reciprocity `∫_Ω ⟨∇u, Φ⟩ = ∫_Ω ⟨G, ∇v⟩`
+in the test field, the left one because the coefficients are essentially bounded. Let
+`Φ ∈ L²(Ω; ℝⁿ)` and let `v ∈ D^{1,2}_0(Ω)` solve the adjoint equation
+`-∂ᵢ((aᵀ)ⁱʲ ∂ⱼv) = -div Φ` weakly in `Ω`. As for `u`, the homogeneous Dirichlet condition on `v`
+is not a pointwise or trace condition on `∂Ω`: it is encoded by the membership of `∇v` in
+`D^{1,2}_0(Ω)`, the closure of the gradients of test functions. Testing the equation of `u` with
+`v`, and that of `v` with `u`, gives the reciprocity `∫_Ω ⟨∇u, Φ⟩ = ∫_Ω ⟨G, ∇v⟩`
 (`TauCeti.PDE.integral_inner_eq_integral_inner_of_forall_transpose`), the basis of duality
 arguments for `Lᵖ` estimates of `∇u`.
 
