@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Local.Morrey.HalfDisc
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Bordered.Basic
 public import Mathlib.Topology.ContinuousMap.Compact
+import TauCeti.Analysis.Sobolev.Local.Morrey.HalfDisc.Higher
 import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 
@@ -27,6 +28,12 @@ exponent `1 - 2 / p` on compact subsets of the chart images, which may meet the 
 (`TauCeti.BorderedSobolevSection.exists_holderOnWith_halfCoord_toSection`). In particular every
 element of `W^{1,p}(V)` has well-defined values at the boundary points of `M`, and these values
 depend continuously on the element (`TauCeti.BorderedSobolevSection.evalL`).
+
+For every natural order `k` with `2 < k p`, the same continuous representative and bounded
+evaluation are available through `TauCeti.BorderedSobolevSection.toSectionOfTwoLtMul` and
+`TauCeti.BorderedSobolevSection.evalLOfTwoLtMul`. This uses higher-order Morrey continuity
+on each chart and preserves the representative when lowering to another order in the same
+range. For example, it applies at `k = 2` and `p = 3 / 2`.
 
 The proof is local and follows the boundaryless case `TauCeti.SobolevSection.toSection`. An element
 `w` consists of the components of some section `s`, defined only up to null sets, whose chart
@@ -63,6 +70,10 @@ its closure, which contains the points of the chart image on the real axis.
 
 ## Main results
 
+* `TauCeti.BorderedSobolevSection.existsUnique_continuous_ae_eq_halfCoord_of_two_lt_mul`:
+  uniqueness of the continuous representative of any bordered Sobolev section with `2 < k p`.
+* `TauCeti.BorderedSobolevSection.toSectionOfTwoLtMul_lowerOrdersL`: compatibility of the
+  continuous representative with lowering the Sobolev order.
 * `TauCeti.BorderedSobolevSection.existsUnique_continuous_ae_eq_halfCoord`: an element of
   `W^{1,p}(V)`, for `p > 2`, has a unique continuous representative.
 * `TauCeti.BorderedSobolevSection.toSection`: that continuous section; it is linear in the element
@@ -137,20 +148,18 @@ namespace BorderedSobolevSection
 
 open FiniteBundleAtlas
 
-/-- The representatives constructed in the proof of
-`TauCeti.BorderedSobolevSection.existsUnique_continuous_ae_eq_halfCoord`: given a section `s` whose
-chart expressions are in `MemWkpLoc p (A.halfClosedImage i) 1`, their representatives up to the
-real axis are the chart expressions of a continuous section on the chart images. -/
-private theorem exists_continuous_eqOn_halfPlanePreciseRepresentative (hp : 2 < p)
-    {s : ∀ x, V x} (hs : ∀ i, MemWkpLoc p (A.halfClosedImage i) 1 (A.halfCoord i s)) :
+section HigherOrder
+
+variable {k : ℕ}
+
+omit [FiniteDimensional ℝ F] in
+/-- Glue continuous representatives of the coordinates of one section across the chart overlaps. -/
+private theorem exists_continuous_eqOn_halfCoord_of_ae_eq
+    {s : ∀ x, V x} {g : Fin A.n → ℂ → F}
+    (hg_cont : ∀ i, ContinuousOn (g i) (A.halfClosedImage i))
+    (hg_ae : ∀ i, A.halfCoord i s =ᵐ[volume.restrict (A.halfImage i : Set ℂ)] g i) :
     ∃ t : ∀ x, V x, Continuous (fun x ↦ TotalSpace.mk' F x (t x)) ∧
-      ∀ i, EqOn (A.halfCoord i t) (halfPlanePreciseRepresentative (A.halfCoord i s))
-        (A.halfClosedImage i) := by
-  set g : Fin A.n → ℂ → F := fun i ↦ halfPlanePreciseRepresentative (A.halfCoord i s)
-  have hg_cont (i : Fin A.n) : ContinuousOn (g i) (A.halfClosedImage i) :=
-    A.continuousOn_halfPlanePreciseRepresentative hp (hs i)
-  have hg_ae (i : Fin A.n) : A.halfCoord i s =ᵐ[volume.restrict (A.halfImage i : Set ℂ)] g i :=
-    A.ae_eq_halfPlanePreciseRepresentative (hs i)
+      ∀ i, EqOn (A.halfCoord i t) (g i) (A.halfClosedImage i) := by
   -- The representatives satisfy the cocycle relation at every interior point of every overlap.
   have hcompat (i i' : Fin A.n) : EqOn (g i')
       (fun z ↦ (A.triv i).coordChangeL ℝ (A.triv i')
@@ -169,6 +178,314 @@ private theorem exists_continuous_eqOn_halfPlanePreciseRepresentative (hp : 2 < 
     rw [← h', ← h, A.halfCoord_eq_coordChange s hz]
   exact A.exists_continuous_halfCoord_eqOn hg_cont hcompat
 
+/-- A bordered Sobolev section of order `k` with `2 < k p` has a unique continuous representative.
+Its chart expressions agree almost everywhere on the chart interiors with the given chart data. -/
+theorem existsUnique_continuous_ae_eq_halfCoord_of_two_lt_mul
+    (hkp : 2 < (k : ℝ≥0∞) * p) (w : BorderedSobolevSection A p k) :
+    ∃! s : ∀ x, V x, Continuous (fun x ↦ TotalSpace.mk' F x (s x)) ∧
+      ∀ i, A.halfSectionChartData.chartValueL volume p k i w
+        =ᵐ[volume.restrict (A.halfImage i : Set ℂ)] A.halfCoord i s := by
+  obtain ⟨s, hs, hmem⟩ := exists_section_memWkpLoc w
+  have hrep (i : Fin A.n) : ∃ g : ℂ → F, ContinuousOn g (A.halfClosedImage i) ∧
+      A.halfCoord i s =ᵐ[volume.restrict (A.halfClosedImage i)] g := by
+    have hi := hmem i
+    rw [A.halfClosedImage_eq_inter] at hi ⊢
+    exact hi.exists_continuousOn_ae_eq_of_two_lt_mul_inter_setOf_im_nonneg Fact.out hkp
+  choose g hgc hga using hrep
+  have hga' (i : Fin A.n) : A.halfCoord i s =ᵐ[volume.restrict (A.halfImage i : Set ℂ)] g i :=
+    ae_restrict_of_ae_restrict_of_subset (A.halfImage_subset_halfClosedImage i) (hga i)
+  obtain ⟨t, ht, hts⟩ := exists_continuous_eqOn_halfCoord_of_ae_eq hgc hga'
+  have hae (i : Fin A.n) :
+      A.halfSectionChartData.chartValueL volume p k i w
+        =ᵐ[volume.restrict (A.halfImage i : Set ℂ)] A.halfCoord i t := by
+    filter_upwards [hs i, hga' i, ae_restrict_mem (A.halfImage i).isOpen.measurableSet]
+      with z hz hz' hzU
+    rw [hz, hz', hts i (A.halfImage_subset_halfClosedImage i hzU)]
+  exact ⟨t, ⟨ht, hae⟩, fun t' ht' ↦ A.eq_of_continuous_of_halfCoord_ae_eq (μ := volume) ht'.1 ht
+    fun i ↦ (ht'.2 i).symm.trans (hae i)⟩
+
+/-- The continuous representative of an element of `W^{k,p}(V)`, for `2 < k p`: the unique
+continuous section whose chart expressions agree almost everywhere with the chart data
+(`TauCeti.BorderedSobolevSection.existsUnique_continuous_ae_eq_halfCoord_of_two_lt_mul`).
+Its values at the boundary points of `M` are the boundary values of the element. -/
+def toSectionOfTwoLtMul (hkp : 2 < (k : ℝ≥0∞) * p) (w : BorderedSobolevSection A p k) : ∀ x, V x :=
+  (existsUnique_continuous_ae_eq_halfCoord_of_two_lt_mul hkp w).exists.choose
+
+/-- The continuous representative is a continuous section. -/
+theorem continuous_toSectionOfTwoLtMul (hkp : 2 < (k : ℝ≥0∞) * p)
+    (w : BorderedSobolevSection A p k) :
+    Continuous fun x ↦ TotalSpace.mk' F x (toSectionOfTwoLtMul hkp w x) :=
+  (existsUnique_continuous_ae_eq_halfCoord_of_two_lt_mul hkp w).exists.choose_spec.1
+
+/-- The chart data of an element of `W^{k,p}(V)` are the chart expressions of its continuous
+representative, almost everywhere. -/
+theorem chartValueL_ae_eq_halfCoord_toSectionOfTwoLtMul (hkp : 2 < (k : ℝ≥0∞) * p)
+    (w : BorderedSobolevSection A p k) (i : Fin A.n) :
+    A.halfSectionChartData.chartValueL volume p k i w
+      =ᵐ[volume.restrict (A.halfImage i : Set ℂ)] A.halfCoord i (toSectionOfTwoLtMul hkp w) :=
+  (existsUnique_continuous_ae_eq_halfCoord_of_two_lt_mul hkp w).exists.choose_spec.2 i
+
+/-- **Uniqueness of the continuous representative.** A continuous section whose chart
+expressions agree almost everywhere with the chart data of `w` is the continuous representative
+of `w`. -/
+theorem eq_toSectionOfTwoLtMul (hkp : 2 < (k : ℝ≥0∞) * p)
+    {w : BorderedSobolevSection A p k} {s : ∀ x, V x}
+    (hs : Continuous fun x ↦ TotalSpace.mk' F x (s x))
+    (hw : ∀ i, A.halfSectionChartData.chartValueL volume p k i w
+      =ᵐ[volume.restrict (A.halfImage i : Set ℂ)] A.halfCoord i s) :
+    s = toSectionOfTwoLtMul hkp w :=
+  (existsUnique_continuous_ae_eq_halfCoord_of_two_lt_mul hkp w).unique ⟨hs, hw⟩
+    ⟨continuous_toSectionOfTwoLtMul hkp w, chartValueL_ae_eq_halfCoord_toSectionOfTwoLtMul hkp w⟩
+
+/-- The chart data of an element of `W^{k,p}(V)` are, almost everywhere, the readings of its
+continuous representative in the chart data `A.halfSectionChartData`. -/
+private theorem chartValueL_ae_eq_coord_toSectionOfTwoLtMul (hkp : 2 < (k : ℝ≥0∞) * p)
+    (w : BorderedSobolevSection A p k) (i : Fin A.n) :
+    A.halfSectionChartData.chartValueL volume p k i w
+      =ᵐ[volume.restrict (A.halfImage i : Set ℂ)]
+        A.halfSectionChartData.coord i (toSectionOfTwoLtMul hkp w) :=
+  (chartValueL_ae_eq_halfCoord_toSectionOfTwoLtMul hkp w i).trans
+    (A.halfSectionChartData_coord_ae_eq i _).symm
+
+/-- **Injectivity.** Distinct elements of `W^{k,p}(V)` have distinct continuous
+representatives. -/
+theorem toSectionOfTwoLtMul_injective (hkp : 2 < (k : ℝ≥0∞) * p) :
+    Function.Injective (toSectionOfTwoLtMul hkp : BorderedSobolevSection A p k → ∀ x, V x) :=
+  fun w w' h ↦ SectionChartData.eq_of_ae_eq_coord
+    (chartValueL_ae_eq_coord_toSectionOfTwoLtMul hkp w)
+    (h ▸ chartValueL_ae_eq_coord_toSectionOfTwoLtMul hkp w')
+
+/-- The continuous representative of a `Cᵏ` section, viewed as an element of `W^{k,p}(V)`, is the
+section itself. The smoothness instances are stated at `k`, as in
+`TauCeti.BorderedSobolevSection.ofContMDiffSection`. -/
+@[simp]
+theorem toSectionOfTwoLtMul_ofContMDiffSection [IsManifold closedUpperHalfPlaneModel (k : ℕ) M]
+    [ContMDiffVectorBundle (k : ℕ) F V closedUpperHalfPlaneModel] (hkp : 2 < (k : ℝ≥0∞) * p)
+    (s : Cₛ^(k : ℕ)⟮closedUpperHalfPlaneModel; F, V⟯) :
+    toSectionOfTwoLtMul hkp (ofContMDiffSection A p k s) = s :=
+  (eq_toSectionOfTwoLtMul hkp s.contMDiff.continuous
+    (chartValueL_ofContMDiffSection_ae A p k s)).symm
+
+/-- Taking continuous representatives is additive. -/
+@[simp]
+theorem toSectionOfTwoLtMul_add (hkp : 2 < (k : ℝ≥0∞) * p) (w v : BorderedSobolevSection A p k) :
+    toSectionOfTwoLtMul hkp (w + v) = toSectionOfTwoLtMul hkp w + toSectionOfTwoLtMul hkp v := by
+  refine (eq_toSectionOfTwoLtMul hkp ?_ fun (i : Fin A.n) ↦ ?_).symm
+  · exact contMDiff_zero_iff.1 (ContMDiff.add_section (I := closedUpperHalfPlaneModel)
+      (contMDiff_zero_iff.2 (continuous_toSectionOfTwoLtMul hkp w))
+      (contMDiff_zero_iff.2 (continuous_toSectionOfTwoLtMul hkp v)))
+  · filter_upwards [Lp.coeFn_add (A.halfSectionChartData.chartValueL volume p k i w)
+        (A.halfSectionChartData.chartValueL volume p k i v),
+      chartValueL_ae_eq_coord_toSectionOfTwoLtMul hkp w i,
+      chartValueL_ae_eq_coord_toSectionOfTwoLtMul hkp v i,
+      ae_restrict_mem (A.halfImage i).isOpen.measurableSet] with z hz hw hv hzU
+    rw [AddMemClass.coe_add, map_add, hz, Pi.add_apply, hw, hv,
+      ← A.halfSectionChartData.coord_add i _ _ z hzU, A.halfSectionChartData_coord_of_mem _ hzU]
+
+/-- Taking continuous representatives commutes with real scalar multiplication. -/
+@[simp]
+theorem toSectionOfTwoLtMul_smul (hkp : 2 < (k : ℝ≥0∞) * p) (c : ℝ)
+    (w : BorderedSobolevSection A p k) :
+    toSectionOfTwoLtMul hkp (c • w) = c • toSectionOfTwoLtMul hkp w := by
+  refine (eq_toSectionOfTwoLtMul hkp ?_ fun (i : Fin A.n) ↦ ?_).symm
+  · exact contMDiff_zero_iff.1 (ContMDiff.const_smul_section (I := closedUpperHalfPlaneModel)
+      (a := c) (contMDiff_zero_iff.2 (continuous_toSectionOfTwoLtMul hkp w)))
+  · filter_upwards [Lp.coeFn_smul c (A.halfSectionChartData.chartValueL volume p k i w),
+      chartValueL_ae_eq_coord_toSectionOfTwoLtMul hkp w i,
+      ae_restrict_mem (A.halfImage i).isOpen.measurableSet] with z hz hw hzU
+    rw [SetLike.val_smul, map_smul, hz, Pi.smul_apply, hw,
+      ← A.halfSectionChartData.coord_smul i _ _ z hzU, A.halfSectionChartData_coord_of_mem _ hzU]
+
+/-- Taking continuous representatives, as a real-linear map from `W^{k,p}(V)` to sections. -/
+def toSectionOfTwoLtMulₗ (hkp : 2 < (k : ℝ≥0∞) * p) :
+    BorderedSobolevSection A p k →ₗ[ℝ] ∀ x, V x where
+  toFun := toSectionOfTwoLtMul hkp
+  map_add' := toSectionOfTwoLtMul_add hkp
+  map_smul' := toSectionOfTwoLtMul_smul hkp
+
+@[simp]
+theorem toSectionOfTwoLtMulₗ_apply (hkp : 2 < (k : ℝ≥0∞) * p) (w : BorderedSobolevSection A p k) :
+    toSectionOfTwoLtMulₗ hkp w = toSectionOfTwoLtMul hkp w :=
+  (rfl)
+
+/-- The continuous representative of `0` is the zero section. -/
+@[simp]
+theorem toSectionOfTwoLtMul_zero (hkp : 2 < (k : ℝ≥0∞) * p) :
+    toSectionOfTwoLtMul hkp (0 : BorderedSobolevSection A p k) = 0 :=
+  map_zero (toSectionOfTwoLtMulₗ hkp)
+
+/-- Taking continuous representatives commutes with negation. -/
+@[simp]
+theorem toSectionOfTwoLtMul_neg (hkp : 2 < (k : ℝ≥0∞) * p) (w : BorderedSobolevSection A p k) :
+    toSectionOfTwoLtMul hkp (-w) = -toSectionOfTwoLtMul hkp w :=
+  map_neg (toSectionOfTwoLtMulₗ hkp) w
+
+/-- Taking continuous representatives commutes with subtraction. -/
+@[simp]
+theorem toSectionOfTwoLtMul_sub (hkp : 2 < (k : ℝ≥0∞) * p) (w v : BorderedSobolevSection A p k) :
+    toSectionOfTwoLtMul hkp (w - v) = toSectionOfTwoLtMul hkp w - toSectionOfTwoLtMul hkp v :=
+  map_sub (toSectionOfTwoLtMulₗ hkp) w v
+
+/-- On the closure of the interior of the chart image, the chart expression of the continuous
+representative is additive in the element of `W^{k,p}(V)`. -/
+private theorem halfCoord_toSectionOfTwoLtMul_add (hkp : 2 < (k : ℝ≥0∞) * p) {i : Fin A.n} {z : ℂ}
+    (hz : z ∈ closure (A.halfImage i : Set ℂ)) (w v : BorderedSobolevSection A p k) :
+    A.halfCoord i (toSectionOfTwoLtMul hkp (w + v)) z =
+      A.halfCoord i (toSectionOfTwoLtMul hkp w) z +
+        A.halfCoord i (toSectionOfTwoLtMul hkp v) z := by
+  simp only [A.halfCoord_eq_continuousLinearMapAt hz, toSectionOfTwoLtMul_add,
+    Pi.add_apply, map_add]
+
+/-- On the closure of the interior of the chart image, the chart expression of the continuous
+representative is homogeneous in the element of `W^{k,p}(V)`. -/
+private theorem halfCoord_toSectionOfTwoLtMul_smul (hkp : 2 < (k : ℝ≥0∞) * p) {i : Fin A.n} {z : ℂ}
+    (hz : z ∈ closure (A.halfImage i : Set ℂ)) (c : ℝ) (w : BorderedSobolevSection A p k) :
+    A.halfCoord i (toSectionOfTwoLtMul hkp (c • w)) z =
+      c • A.halfCoord i (toSectionOfTwoLtMul hkp w) z := by
+  simp only [A.halfCoord_eq_continuousLinearMapAt hz, toSectionOfTwoLtMul_smul,
+    Pi.smul_apply, map_smul]
+
+/-- The chart expression in chart `i` of the continuous representative, restricted to the closure
+of the interior of the chart image, as a linear map to continuous functions. -/
+private def halfCoordOfTwoLtMulₗ (hkp : 2 < (k : ℝ≥0∞) * p) (i : Fin A.n) :
+    BorderedSobolevSection A p k →ₗ[ℝ] C(closure (A.halfImage i : Set ℂ), F) where
+  toFun w := ⟨fun z ↦ A.halfCoord i (toSectionOfTwoLtMul hkp w) z,
+    continuousOn_iff_continuous_domRestrict.1
+      (A.continuousOn_halfCoord_closure_halfImage (continuous_toSectionOfTwoLtMul hkp w) i)⟩
+  map_add' w v := ContinuousMap.ext fun z ↦ halfCoord_toSectionOfTwoLtMul_add hkp z.property w v
+  map_smul' c w := ContinuousMap.ext fun z ↦ halfCoord_toSectionOfTwoLtMul_smul hkp z.property c w
+
+private theorem halfCoordOfTwoLtMulₗ_apply (hkp : 2 < (k : ℝ≥0∞) * p) (i : Fin A.n)
+    (w : BorderedSobolevSection A p k) (z : closure (A.halfImage i : Set ℂ)) :
+    halfCoordOfTwoLtMulₗ hkp i w z = A.halfCoord i (toSectionOfTwoLtMul hkp w) z :=
+  rfl
+
+/-- If `wₙ → w` in `W^{k,p}(V)` and the chart expressions in chart `i` of the continuous
+representatives of `wₙ` converge to `y` at almost every point of the interior of the chart image,
+then `y` is the chart expression of the continuous representative of `w` there. -/
+private theorem ae_eq_halfCoord_toSectionOfTwoLtMul_of_tendsto
+    (hkp : 2 < (k : ℝ≥0∞) * p) (i : Fin A.n) {u : ℕ → BorderedSobolevSection A p k}
+    {w : BorderedSobolevSection A p k} {y : ℂ → F}
+    (hu : Tendsto u atTop (𝓝 w))
+    (hy : ∀ z ∈ A.halfImage i,
+      Tendsto (fun n ↦ A.halfCoord i (toSectionOfTwoLtMul hkp (u n)) z) atTop (𝓝 (y z))) :
+    y =ᵐ[volume.restrict (A.halfImage i : Set ℂ)] A.halfCoord i (toSectionOfTwoLtMul hkp w) := by
+  have hL := (((A.halfSectionChartData.chartValueL volume p k i).continuous.comp
+    continuous_subtypeVal).tendsto w).comp hu
+  obtain ⟨ns, hns, hae⟩ := (tendstoInMeasure_of_tendsto_Lp hL).exists_seq_tendsto_ae
+  filter_upwards [hae,
+    ae_all_iff.2 fun n ↦ chartValueL_ae_eq_halfCoord_toSectionOfTwoLtMul hkp (u n) i,
+    chartValueL_ae_eq_halfCoord_toSectionOfTwoLtMul hkp w i,
+    ae_restrict_mem (A.halfImage i).isOpen.measurableSet] with z hz hn hw hzU
+  simp only [Function.comp_apply, hn, hw] at hz
+  exact tendsto_nhds_unique ((hy z hzU).comp hns.tendsto_atTop) hz
+
+/-- The restriction of the chart expression of the continuous representative is continuous, by
+the closed graph theorem. -/
+private theorem continuous_halfCoordOfTwoLtMulₗ (hkp : 2 < (k : ℝ≥0∞) * p) (i : Fin A.n) :
+    Continuous (halfCoordOfTwoLtMulₗ (A := A) hkp i) := by
+  classical
+  have := isCompact_iff_compactSpace.1 (A.isCompact_closure_halfImage i)
+  refine (halfCoordOfTwoLtMulₗ hkp i).continuous_of_seq_closed_graph fun u w g hu hg ↦ ?_
+  let G : ℂ → F := fun z ↦ if h : z ∈ closure (A.halfImage i : Set ℂ) then g ⟨z, h⟩ else 0
+  have hGK : (closure (A.halfImage i : Set ℂ)).domRestrict G = g := by
+    ext z
+    simp only [domRestrict_apply, G, dite_eq_left z.property]
+  have hG : ContinuousOn G (closure (A.halfImage i : Set ℂ)) :=
+    continuousOn_iff_continuous_domRestrict.2 (hGK ▸ g.continuous)
+  have hcont := A.continuousOn_halfCoord_closure_halfImage (continuous_toSectionOfTwoLtMul hkp w) i
+  have hae : G =ᵐ[volume.restrict (A.halfImage i : Set ℂ)]
+      A.halfCoord i (toSectionOfTwoLtMul hkp w) := by
+    refine ae_eq_halfCoord_toSectionOfTwoLtMul_of_tendsto hkp i hu fun z hz ↦ ?_
+    have hzK : z ∈ closure (A.halfImage i : Set ℂ) := subset_closure hz
+    have h := ((continuous_eval_const (⟨z, hzK⟩ : closure (A.halfImage i : Set ℂ))).tendsto
+      g).comp hg
+    simp only [G, dite_eq_left hzK]
+    exact h
+  have heq := (Measure.eqOn_open_of_ae_eq hae (A.halfImage i).isOpen (hG.mono subset_closure)
+    (hcont.mono subset_closure)).of_subset_closure hG hcont subset_closure subset_rfl
+  ext z
+  rw [halfCoordOfTwoLtMulₗ_apply, ← heq z.property, ← hGK, domRestrict_apply]
+
+/-- The chart expression in chart `i` of the continuous representative of an element of
+`W^{k,p}(V)`, for `2 < k p`, on the closure of the interior of the chart image, as a continuous
+linear map to the continuous functions on this compact set. The closure contains the points of the
+chart image on the real axis. -/
+def halfCoordLOfTwoLtMul (hkp : 2 < (k : ℝ≥0∞) * p) (i : Fin A.n) :
+    BorderedSobolevSection A p k →L[ℝ] C(closure (A.halfImage i : Set ℂ), F) where
+  toLinearMap := halfCoordOfTwoLtMulₗ hkp i
+  cont := continuous_halfCoordOfTwoLtMulₗ hkp i
+
+@[simp]
+theorem halfCoordLOfTwoLtMul_apply (hkp : 2 < (k : ℝ≥0∞) * p) (i : Fin A.n)
+    (w : BorderedSobolevSection A p k) (z : closure (A.halfImage i : Set ℂ)) :
+    halfCoordLOfTwoLtMul hkp i w z = A.halfCoord i (toSectionOfTwoLtMul hkp w) z :=
+  (rfl)
+
+/-- **Morrey's inequality for Sobolev sections over surfaces with boundary.** For `2 < k p`, the
+chart expression in chart `i` of the continuous representative of an element `w` of `W^{k,p}(V)`
+is bounded by a constant times the norm of `w`, on the closure of the interior of the chart image,
+which contains the points of the chart image on the real axis. -/
+theorem exists_norm_halfCoord_toSectionOfTwoLtMul_le (hkp : 2 < (k : ℝ≥0∞) * p) (i : Fin A.n) :
+    ∃ C : ℝ≥0, ∀ (w : BorderedSobolevSection A p k), ∀ z ∈ closure (A.halfImage i : Set ℂ),
+      ‖A.halfCoord i (toSectionOfTwoLtMul hkp w) z‖ ≤ C * ‖w‖ := by
+  have := isCompact_iff_compactSpace.1 (A.isCompact_closure_halfImage i)
+  refine ⟨‖halfCoordLOfTwoLtMul (A := A) hkp i‖₊, fun w z hz ↦ ?_⟩
+  have h := ((halfCoordLOfTwoLtMul hkp i w).norm_coe_le_norm ⟨z, hz⟩).trans
+    ((halfCoordLOfTwoLtMul hkp i).le_opNorm w)
+  rwa [halfCoordLOfTwoLtMul_apply] at h
+
+/-- The value of the continuous representative at a point depends continuously on the element of
+`W^{k,p}(V)`. -/
+theorem continuous_toSectionOfTwoLtMul_apply (hkp : 2 < (k : ℝ≥0∞) * p) (x : M) :
+    Continuous fun w : BorderedSobolevSection A p k ↦ toSectionOfTwoLtMul hkp w x := by
+  obtain ⟨i, hx⟩ := A.exists_mem_dom x
+  have hb := A.dom_subset_baseSet i hx
+  have hz : (A.chart i x : ℂ) ∈ closure (A.halfImage i : Set ℂ) :=
+    A.halfClosedImage_subset_closure_halfImage i
+      (A.coe_mem_halfClosedImage.2 (A.mem_image.2 ⟨x, hx, rfl⟩))
+  set e := (A.triv i).continuousLinearEquivAt ℝ x hb
+  have h (w : BorderedSobolevSection A p k) :
+      toSectionOfTwoLtMul hkp w x = e.symm (halfCoordLOfTwoLtMul hkp i w ⟨_, hz⟩) := by
+    rw [halfCoordLOfTwoLtMul_apply, A.halfCoord_coe_chart _ hx]
+    exact (e.symm_apply_apply _).symm
+  simp only [h]
+  exact e.symm.continuous.comp ((continuous_eval_const _).comp
+    (halfCoordLOfTwoLtMul hkp i).continuous)
+
+/-- Evaluation of the continuous representative at a point `x` of `M`, boundary points included,
+as a continuous linear map from `W^{k,p}(V)`, for `2 < k p`, to the fibre of `V` at `x`. -/
+def evalLOfTwoLtMul (hkp : 2 < (k : ℝ≥0∞) * p) (x : M) :
+    BorderedSobolevSection A p k →L[ℝ] V x where
+  toFun w := toSectionOfTwoLtMul hkp w x
+  map_add' w v := by rw [toSectionOfTwoLtMul_add, Pi.add_apply]
+  map_smul' c w := by rw [toSectionOfTwoLtMul_smul, Pi.smul_apply, RingHom.id_apply]
+  cont := continuous_toSectionOfTwoLtMul_apply hkp x
+
+@[simp]
+theorem evalLOfTwoLtMul_apply (hkp : 2 < (k : ℝ≥0∞) * p) (x : M)
+    (w : BorderedSobolevSection A p k) :
+    evalLOfTwoLtMul hkp x w = toSectionOfTwoLtMul hkp w x :=
+  (rfl)
+
+/-- Lowering the Sobolev order preserves the continuous representative when both orders lie
+in the Morrey range. -/
+theorem toSectionOfTwoLtMul_lowerOrdersL {d : ℕ}
+    (hkp : 2 < (k : ℝ≥0∞) * p) (hhigh : 2 < ((k + d : ℕ) : ℝ≥0∞) * p)
+    (w : BorderedSobolevSection A p (k + d)) :
+    toSectionOfTwoLtMul hkp (A.halfSectionChartData.lowerOrdersL volume p k d w) =
+      toSectionOfTwoLtMul hhigh w := by
+  refine (eq_toSectionOfTwoLtMul hkp (continuous_toSectionOfTwoLtMul hhigh w) fun i ↦ ?_).symm
+  rw [SectionChartData.chartValueL_lowerOrdersL]
+  exact chartValueL_ae_eq_halfCoord_toSectionOfTwoLtMul hhigh w i
+
+end HigherOrder
+
+/-! ### Order-one representatives -/
+
+omit [Fact (1 ≤ p)] in
+private theorem two_lt_one_mul (hp : 2 < p) : 2 < ((1 : ℕ) : ℝ≥0∞) * p := by simpa using hp
+
 /-- **Morrey's embedding for Sobolev sections over surfaces with boundary: continuous
 representatives.** For `2 < p ≤ ∞`, every element `w` of `W^{1,p}(V)` has exactly one continuous
 representative: there is a unique continuous section `s` of `V` whose chart expression
@@ -178,29 +495,20 @@ theorem existsUnique_continuous_ae_eq_halfCoord (hp : 2 < p)
     (w : BorderedSobolevSection A p 1) :
     ∃! s : ∀ x, V x, Continuous (fun x ↦ TotalSpace.mk' F x (s x)) ∧
       ∀ i, A.halfSectionChartData.chartValueL volume p 1 i w
-        =ᵐ[volume.restrict (A.halfImage i : Set ℂ)] A.halfCoord i s := by
-  obtain ⟨s, hs, hmem⟩ := exists_section_memWkpLoc w
-  obtain ⟨t, ht, hts⟩ := exists_continuous_eqOn_halfPlanePreciseRepresentative hp hmem
-  have hae (i : Fin A.n) :
-      A.halfSectionChartData.chartValueL volume p 1 i w
-        =ᵐ[volume.restrict (A.halfImage i : Set ℂ)] A.halfCoord i t := by
-    filter_upwards [hs i, A.ae_eq_halfPlanePreciseRepresentative (hmem i),
-      ae_restrict_mem (A.halfImage i).isOpen.measurableSet] with z hz hz' hzU
-    rw [hz, hz', hts i (A.halfImage_subset_halfClosedImage i hzU)]
-  exact ⟨t, ⟨ht, hae⟩, fun t' ht' ↦ A.eq_of_continuous_of_halfCoord_ae_eq (μ := volume) ht'.1 ht
-    fun i ↦ (ht'.2 i).symm.trans (hae i)⟩
+        =ᵐ[volume.restrict (A.halfImage i : Set ℂ)] A.halfCoord i s :=
+  existsUnique_continuous_ae_eq_halfCoord_of_two_lt_mul (two_lt_one_mul hp) w
 
 /-- The continuous representative of an element of `W^{1,p}(V)`, for `2 < p ≤ ∞`: the unique
 continuous section whose chart expressions agree almost everywhere with the chart data
 (`TauCeti.BorderedSobolevSection.existsUnique_continuous_ae_eq_halfCoord`). Its values at the
 boundary points of `M` are the boundary values of the element. -/
 def toSection (hp : 2 < p) (w : BorderedSobolevSection A p 1) : ∀ x, V x :=
-  (existsUnique_continuous_ae_eq_halfCoord hp w).exists.choose
+  toSectionOfTwoLtMul (two_lt_one_mul hp) w
 
 /-- The continuous representative is a continuous section. -/
 theorem continuous_toSection (hp : 2 < p) (w : BorderedSobolevSection A p 1) :
     Continuous fun x ↦ TotalSpace.mk' F x (toSection hp w x) :=
-  (existsUnique_continuous_ae_eq_halfCoord hp w).exists.choose_spec.1
+  continuous_toSectionOfTwoLtMul (two_lt_one_mul hp) w
 
 /-- The chart data of an element of `W^{1,p}(V)` are the chart expressions of its continuous
 representative, almost everywhere. -/
@@ -208,7 +516,7 @@ theorem chartValueL_ae_eq_halfCoord_toSection (hp : 2 < p) (w : BorderedSobolevS
     (i : Fin A.n) :
     A.halfSectionChartData.chartValueL volume p 1 i w
       =ᵐ[volume.restrict (A.halfImage i : Set ℂ)] A.halfCoord i (toSection hp w) :=
-  (existsUnique_continuous_ae_eq_halfCoord hp w).exists.choose_spec.2 i
+  chartValueL_ae_eq_halfCoord_toSectionOfTwoLtMul (two_lt_one_mul hp) w i
 
 /-- **Uniqueness of the continuous representative.** A continuous section whose chart
 expressions agree almost everywhere with the chart data of `w` is the continuous representative
@@ -218,25 +526,13 @@ theorem eq_toSection (hp : 2 < p) {w : BorderedSobolevSection A p 1} {s : ∀ x,
     (hw : ∀ i, A.halfSectionChartData.chartValueL volume p 1 i w
       =ᵐ[volume.restrict (A.halfImage i : Set ℂ)] A.halfCoord i s) :
     s = toSection hp w :=
-  (existsUnique_continuous_ae_eq_halfCoord hp w).unique ⟨hs, hw⟩
-    ⟨continuous_toSection hp w, chartValueL_ae_eq_halfCoord_toSection hp w⟩
-
-/-- The chart data of an element of `W^{1,p}(V)` are, almost everywhere, the readings of its
-continuous representative in the chart data `A.halfSectionChartData`. -/
-private theorem chartValueL_ae_eq_coord_toSection (hp : 2 < p) (w : BorderedSobolevSection A p 1)
-    (i : Fin A.n) :
-    A.halfSectionChartData.chartValueL volume p 1 i w
-      =ᵐ[volume.restrict (A.halfImage i : Set ℂ)]
-        A.halfSectionChartData.coord i (toSection hp w) :=
-  (chartValueL_ae_eq_halfCoord_toSection hp w i).trans
-    (A.halfSectionChartData_coord_ae_eq i _).symm
+  eq_toSectionOfTwoLtMul (two_lt_one_mul hp) hs hw
 
 /-- **Injectivity.** Distinct elements of `W^{1,p}(V)` have distinct continuous
 representatives. -/
 theorem toSection_injective (hp : 2 < p) :
     Function.Injective (toSection hp : BorderedSobolevSection A p 1 → ∀ x, V x) :=
-  fun w w' h ↦ SectionChartData.eq_of_ae_eq_coord (chartValueL_ae_eq_coord_toSection hp w)
-    (h ▸ chartValueL_ae_eq_coord_toSection hp w')
+  toSectionOfTwoLtMul_injective (two_lt_one_mul hp)
 
 /-- The continuous representative of a `C¹` section, viewed as an element of `W^{1,p}(V)`, is the
 section itself. The smoothness instances are stated at `(1 : ℕ)`, as in
@@ -246,63 +542,90 @@ theorem toSection_ofContMDiffSection [IsManifold closedUpperHalfPlaneModel (1 : 
     [ContMDiffVectorBundle (1 : ℕ) F V closedUpperHalfPlaneModel] (hp : 2 < p)
     (s : Cₛ^(1 : ℕ)⟮closedUpperHalfPlaneModel; F, V⟯) :
     toSection hp (ofContMDiffSection A p 1 s) = s :=
-  (eq_toSection hp s.contMDiff.continuous (chartValueL_ofContMDiffSection_ae A p 1 s)).symm
+  toSectionOfTwoLtMul_ofContMDiffSection (two_lt_one_mul hp) s
 
 /-- Taking continuous representatives is additive. -/
 @[simp]
 theorem toSection_add (hp : 2 < p) (w v : BorderedSobolevSection A p 1) :
-    toSection hp (w + v) = toSection hp w + toSection hp v := by
-  refine (eq_toSection hp ?_ fun (i : Fin A.n) ↦ ?_).symm
-  · exact contMDiff_zero_iff.1 (ContMDiff.add_section (I := closedUpperHalfPlaneModel)
-      (contMDiff_zero_iff.2 (continuous_toSection hp w))
-      (contMDiff_zero_iff.2 (continuous_toSection hp v)))
-  · filter_upwards [Lp.coeFn_add (A.halfSectionChartData.chartValueL volume p 1 i w)
-        (A.halfSectionChartData.chartValueL volume p 1 i v),
-      chartValueL_ae_eq_coord_toSection hp w i, chartValueL_ae_eq_coord_toSection hp v i,
-      ae_restrict_mem (A.halfImage i).isOpen.measurableSet] with z hz hw hv hzU
-    rw [AddMemClass.coe_add, map_add, hz, Pi.add_apply, hw, hv,
-      ← A.halfSectionChartData.coord_add i _ _ z hzU, A.halfSectionChartData_coord_of_mem _ hzU]
+    toSection hp (w + v) = toSection hp w + toSection hp v :=
+  toSectionOfTwoLtMul_add (two_lt_one_mul hp) w v
 
 /-- Taking continuous representatives commutes with real scalar multiplication. -/
 @[simp]
 theorem toSection_smul (hp : 2 < p) (c : ℝ) (w : BorderedSobolevSection A p 1) :
-    toSection hp (c • w) = c • toSection hp w := by
-  refine (eq_toSection hp ?_ fun (i : Fin A.n) ↦ ?_).symm
-  · exact contMDiff_zero_iff.1 (ContMDiff.const_smul_section (I := closedUpperHalfPlaneModel)
-      (a := c) (contMDiff_zero_iff.2 (continuous_toSection hp w)))
-  · filter_upwards [Lp.coeFn_smul c (A.halfSectionChartData.chartValueL volume p 1 i w),
-      chartValueL_ae_eq_coord_toSection hp w i,
-      ae_restrict_mem (A.halfImage i).isOpen.measurableSet] with z hz hw hzU
-    rw [SetLike.val_smul, map_smul, hz, Pi.smul_apply, hw,
-      ← A.halfSectionChartData.coord_smul i _ _ z hzU, A.halfSectionChartData_coord_of_mem _ hzU]
+    toSection hp (c • w) = c • toSection hp w :=
+  toSectionOfTwoLtMul_smul (two_lt_one_mul hp) c w
 
 /-- Taking continuous representatives, as a real-linear map from `W^{1,p}(V)` to sections. -/
-def toSectionₗ (hp : 2 < p) : BorderedSobolevSection A p 1 →ₗ[ℝ] ∀ x, V x where
-  toFun := toSection hp
-  map_add' := toSection_add hp
-  map_smul' := toSection_smul hp
+def toSectionₗ (hp : 2 < p) : BorderedSobolevSection A p 1 →ₗ[ℝ] ∀ x, V x :=
+  toSectionOfTwoLtMulₗ (two_lt_one_mul hp)
 
 @[simp]
 theorem toSectionₗ_apply (hp : 2 < p) (w : BorderedSobolevSection A p 1) :
     toSectionₗ hp w = toSection hp w :=
-  (rfl)
+  toSectionOfTwoLtMulₗ_apply (two_lt_one_mul hp) w
 
 /-- The continuous representative of `0` is the zero section. -/
 @[simp]
 theorem toSection_zero (hp : 2 < p) : toSection hp (0 : BorderedSobolevSection A p 1) = 0 :=
-  map_zero (toSectionₗ hp)
+  toSectionOfTwoLtMul_zero (two_lt_one_mul hp)
 
 /-- Taking continuous representatives commutes with negation. -/
 @[simp]
 theorem toSection_neg (hp : 2 < p) (w : BorderedSobolevSection A p 1) :
     toSection hp (-w) = -toSection hp w :=
-  map_neg (toSectionₗ hp) w
+  toSectionOfTwoLtMul_neg (two_lt_one_mul hp) w
 
 /-- Taking continuous representatives commutes with subtraction. -/
 @[simp]
 theorem toSection_sub (hp : 2 < p) (w v : BorderedSobolevSection A p 1) :
     toSection hp (w - v) = toSection hp w - toSection hp v :=
-  map_sub (toSectionₗ hp) w v
+  toSectionOfTwoLtMul_sub (two_lt_one_mul hp) w v
+
+/-- The chart expression in chart `i` of the continuous representative of an element of
+`W^{1,p}(V)`, for `2 < p ≤ ∞`, on the closure of the interior of the chart image, as a continuous
+linear map to the continuous functions on this compact set. The closure contains the points of the
+chart image on the real axis. -/
+def halfCoordL (hp : 2 < p) (i : Fin A.n) :
+    BorderedSobolevSection A p 1 →L[ℝ] C(closure (A.halfImage i : Set ℂ), F) :=
+  halfCoordLOfTwoLtMul (two_lt_one_mul hp) i
+
+@[simp]
+theorem halfCoordL_apply (hp : 2 < p) (i : Fin A.n) (w : BorderedSobolevSection A p 1)
+    (z : closure (A.halfImage i : Set ℂ)) :
+    halfCoordL hp i w z = A.halfCoord i (toSection hp w) z :=
+  halfCoordLOfTwoLtMul_apply (two_lt_one_mul hp) i w z
+
+/-- **Morrey's inequality for Sobolev sections over surfaces with boundary.** For `2 < p ≤ ∞`, the
+chart expression in chart `i` of the continuous representative of an element `w` of `W^{1,p}(V)`
+is bounded by a constant times the norm of `w`, on the closure of the interior of the chart image,
+which contains the points of the chart image on the real axis. -/
+theorem exists_norm_halfCoord_toSection_le (hp : 2 < p) (i : Fin A.n) :
+    ∃ C : ℝ≥0, ∀ (w : BorderedSobolevSection A p 1), ∀ z ∈ closure (A.halfImage i : Set ℂ),
+      ‖A.halfCoord i (toSection hp w) z‖ ≤ C * ‖w‖ :=
+  exists_norm_halfCoord_toSectionOfTwoLtMul_le (two_lt_one_mul hp) i
+
+/-- The value of the continuous representative at a point depends continuously on the element of
+`W^{1,p}(V)`. -/
+theorem continuous_toSection_apply (hp : 2 < p) (x : M) :
+    Continuous fun w : BorderedSobolevSection A p 1 ↦ toSection hp w x :=
+  continuous_toSectionOfTwoLtMul_apply (two_lt_one_mul hp) x
+
+/-- Evaluation of the continuous representative at a point `x` of `M`, boundary points included,
+as a continuous linear map from `W^{1,p}(V)`, for `2 < p ≤ ∞`, to the fibre of `V` at `x`. -/
+def evalL (hp : 2 < p) (x : M) : BorderedSobolevSection A p 1 →L[ℝ] V x :=
+  evalLOfTwoLtMul (two_lt_one_mul hp) x
+
+@[simp]
+theorem evalL_apply (hp : 2 < p) (x : M) (w : BorderedSobolevSection A p 1) :
+    evalL hp x w = toSection hp w x :=
+  evalLOfTwoLtMul_apply (two_lt_one_mul hp) x w
+
+/-- At order one the higher-order Morrey representative is the existing representative. -/
+theorem toSectionOfTwoLtMul_one (hp : 2 < p) (hkp : 2 < ((1 : ℕ) : ℝ≥0∞) * p)
+    (w : BorderedSobolevSection A p 1) : toSectionOfTwoLtMul hkp w = toSection hp w :=
+  (eq_toSectionOfTwoLtMul hkp (continuous_toSection hp w)
+    (chartValueL_ae_eq_halfCoord_toSection hp w)).symm
 
 /-- The chart expressions of the continuous representative are, on the chart images and including
 their points on the real axis, the representatives `TauCeti.halfPlanePreciseRepresentative` of the
@@ -335,138 +658,6 @@ theorem exists_holderOnWith_halfCoord_toSection (hp : 2 < p) (w : BorderedSobole
   refine ⟨C, fun x hx y hy ↦ ?_⟩
   rw [eqOn_halfCoord_toSection hp hs i (hKi hx), eqOn_halfCoord_toSection hp hs i (hKi hy)]
   exact hC x hx y hy
-
-/-- On the closure of the interior of the chart image, the chart expression of the continuous
-representative is additive in the element of `W^{1,p}(V)`. -/
-private theorem halfCoord_toSection_add (hp : 2 < p) {i : Fin A.n} {z : ℂ}
-    (hz : z ∈ closure (A.halfImage i : Set ℂ)) (w v : BorderedSobolevSection A p 1) :
-    A.halfCoord i (toSection hp (w + v)) z =
-      A.halfCoord i (toSection hp w) z + A.halfCoord i (toSection hp v) z := by
-  simp only [A.halfCoord_eq_continuousLinearMapAt hz, toSection_add, Pi.add_apply, map_add]
-
-/-- On the closure of the interior of the chart image, the chart expression of the continuous
-representative is homogeneous in the element of `W^{1,p}(V)`. -/
-private theorem halfCoord_toSection_smul (hp : 2 < p) {i : Fin A.n} {z : ℂ}
-    (hz : z ∈ closure (A.halfImage i : Set ℂ)) (c : ℝ) (w : BorderedSobolevSection A p 1) :
-    A.halfCoord i (toSection hp (c • w)) z = c • A.halfCoord i (toSection hp w) z := by
-  simp only [A.halfCoord_eq_continuousLinearMapAt hz, toSection_smul, Pi.smul_apply, map_smul]
-
-/-- The chart expression in chart `i` of the continuous representative, restricted to the closure
-of the interior of the chart image, as a linear map to continuous functions. -/
-private def halfCoordₗ (hp : 2 < p) (i : Fin A.n) :
-    BorderedSobolevSection A p 1 →ₗ[ℝ] C(closure (A.halfImage i : Set ℂ), F) where
-  toFun w := ⟨fun z ↦ A.halfCoord i (toSection hp w) z,
-    continuousOn_iff_continuous_domRestrict.1
-      (A.continuousOn_halfCoord_closure_halfImage (continuous_toSection hp w) i)⟩
-  map_add' w v := ContinuousMap.ext fun z ↦ halfCoord_toSection_add hp z.property w v
-  map_smul' c w := ContinuousMap.ext fun z ↦ halfCoord_toSection_smul hp z.property c w
-
-private theorem halfCoordₗ_apply (hp : 2 < p) (i : Fin A.n) (w : BorderedSobolevSection A p 1)
-    (z : closure (A.halfImage i : Set ℂ)) :
-    halfCoordₗ hp i w z = A.halfCoord i (toSection hp w) z :=
-  (rfl)
-
-/-- If `wₙ → w` in `W^{1,p}(V)` and the chart expressions in chart `i` of the continuous
-representatives of `wₙ` converge to `y` at almost every point of the interior of the chart image,
-then `y` is the chart expression of the continuous representative of `w` there. -/
-private theorem ae_eq_halfCoord_toSection_of_tendsto (hp : 2 < p) (i : Fin A.n)
-    {u : ℕ → BorderedSobolevSection A p 1} {w : BorderedSobolevSection A p 1} {y : ℂ → F}
-    (hu : Tendsto u atTop (𝓝 w))
-    (hy : ∀ z ∈ A.halfImage i,
-      Tendsto (fun n ↦ A.halfCoord i (toSection hp (u n)) z) atTop (𝓝 (y z))) :
-    y =ᵐ[volume.restrict (A.halfImage i : Set ℂ)] A.halfCoord i (toSection hp w) := by
-  have hL := (((A.halfSectionChartData.chartValueL volume p 1 i).continuous.comp
-    continuous_subtypeVal).tendsto w).comp hu
-  obtain ⟨ns, hns, hae⟩ := (tendstoInMeasure_of_tendsto_Lp hL).exists_seq_tendsto_ae
-  filter_upwards [hae, ae_all_iff.2 fun n ↦ chartValueL_ae_eq_halfCoord_toSection hp (u n) i,
-    chartValueL_ae_eq_halfCoord_toSection hp w i,
-    ae_restrict_mem (A.halfImage i).isOpen.measurableSet] with z hz hn hw hzU
-  simp only [Function.comp_apply, hn, hw] at hz
-  exact tendsto_nhds_unique ((hy z hzU).comp hns.tendsto_atTop) hz
-
-/-- The restriction of the chart expression of the continuous representative is continuous, by
-the closed graph theorem. -/
-private theorem continuous_halfCoordₗ (hp : 2 < p) (i : Fin A.n) :
-    Continuous (halfCoordₗ (A := A) hp i) := by
-  classical
-  have := isCompact_iff_compactSpace.1 (A.isCompact_closure_halfImage i)
-  refine (halfCoordₗ hp i).continuous_of_seq_closed_graph fun u w g hu hg ↦ ?_
-  let G : ℂ → F := fun z ↦ if h : z ∈ closure (A.halfImage i : Set ℂ) then g ⟨z, h⟩ else 0
-  have hGK : (closure (A.halfImage i : Set ℂ)).domRestrict G = g := by
-    ext z
-    simp only [domRestrict_apply, G, dite_eq_left z.property]
-  have hG : ContinuousOn G (closure (A.halfImage i : Set ℂ)) :=
-    continuousOn_iff_continuous_domRestrict.2 (hGK ▸ g.continuous)
-  have hcont := A.continuousOn_halfCoord_closure_halfImage (continuous_toSection hp w) i
-  have hae : G =ᵐ[volume.restrict (A.halfImage i : Set ℂ)] A.halfCoord i (toSection hp w) := by
-    refine ae_eq_halfCoord_toSection_of_tendsto hp i hu fun z hz ↦ ?_
-    have hzK : z ∈ closure (A.halfImage i : Set ℂ) := subset_closure hz
-    have h := ((continuous_eval_const (⟨z, hzK⟩ : closure (A.halfImage i : Set ℂ))).tendsto
-      g).comp hg
-    simp only [G, dite_eq_left hzK]
-    exact h
-  have heq := (Measure.eqOn_open_of_ae_eq hae (A.halfImage i).isOpen (hG.mono subset_closure)
-    (hcont.mono subset_closure)).of_subset_closure hG hcont subset_closure subset_rfl
-  ext z
-  rw [halfCoordₗ_apply, ← heq z.property, ← hGK, domRestrict_apply]
-
-/-- The chart expression in chart `i` of the continuous representative of an element of
-`W^{1,p}(V)`, for `2 < p ≤ ∞`, on the closure of the interior of the chart image, as a continuous
-linear map to the continuous functions on this compact set. The closure contains the points of the
-chart image on the real axis. -/
-def halfCoordL (hp : 2 < p) (i : Fin A.n) :
-    BorderedSobolevSection A p 1 →L[ℝ] C(closure (A.halfImage i : Set ℂ), F) where
-  toLinearMap := halfCoordₗ hp i
-  cont := continuous_halfCoordₗ hp i
-
-@[simp]
-theorem halfCoordL_apply (hp : 2 < p) (i : Fin A.n) (w : BorderedSobolevSection A p 1)
-    (z : closure (A.halfImage i : Set ℂ)) :
-    halfCoordL hp i w z = A.halfCoord i (toSection hp w) z :=
-  (rfl)
-
-/-- **Morrey's inequality for Sobolev sections over surfaces with boundary.** For `2 < p ≤ ∞`, the
-chart expression in chart `i` of the continuous representative of an element `w` of `W^{1,p}(V)`
-is bounded by a constant times the norm of `w`, on the closure of the interior of the chart image,
-which contains the points of the chart image on the real axis. -/
-theorem exists_norm_halfCoord_toSection_le (hp : 2 < p) (i : Fin A.n) :
-    ∃ C : ℝ≥0, ∀ (w : BorderedSobolevSection A p 1), ∀ z ∈ closure (A.halfImage i : Set ℂ),
-      ‖A.halfCoord i (toSection hp w) z‖ ≤ C * ‖w‖ := by
-  have := isCompact_iff_compactSpace.1 (A.isCompact_closure_halfImage i)
-  refine ⟨‖halfCoordL (A := A) hp i‖₊, fun w z hz ↦ ?_⟩
-  have h := ((halfCoordL hp i w).norm_coe_le_norm ⟨z, hz⟩).trans ((halfCoordL hp i).le_opNorm w)
-  rwa [halfCoordL_apply] at h
-
-/-- The value of the continuous representative at a point depends continuously on the element of
-`W^{1,p}(V)`. -/
-theorem continuous_toSection_apply (hp : 2 < p) (x : M) :
-    Continuous fun w : BorderedSobolevSection A p 1 ↦ toSection hp w x := by
-  obtain ⟨i, hx⟩ := A.exists_mem_dom x
-  have hb := A.dom_subset_baseSet i hx
-  have hz : (A.chart i x : ℂ) ∈ closure (A.halfImage i : Set ℂ) :=
-    A.halfClosedImage_subset_closure_halfImage i
-      (A.coe_mem_halfClosedImage.2 (A.mem_image.2 ⟨x, hx, rfl⟩))
-  set e := (A.triv i).continuousLinearEquivAt ℝ x hb
-  have h (w : BorderedSobolevSection A p 1) :
-      toSection hp w x = e.symm (halfCoordL hp i w ⟨_, hz⟩) := by
-    rw [halfCoordL_apply, A.halfCoord_coe_chart _ hx]
-    exact (e.symm_apply_apply _).symm
-  simp only [h]
-  exact e.symm.continuous.comp ((continuous_eval_const _).comp
-    (halfCoordL hp i).continuous)
-
-/-- Evaluation of the continuous representative at a point `x` of `M`, boundary points included,
-as a continuous linear map from `W^{1,p}(V)`, for `2 < p ≤ ∞`, to the fibre of `V` at `x`. -/
-def evalL (hp : 2 < p) (x : M) : BorderedSobolevSection A p 1 →L[ℝ] V x where
-  toFun w := toSection hp w x
-  map_add' w v := by rw [toSection_add, Pi.add_apply]
-  map_smul' c w := by rw [toSection_smul, Pi.smul_apply, RingHom.id_apply]
-  cont := continuous_toSection_apply hp x
-
-@[simp]
-theorem evalL_apply (hp : 2 < p) (x : M) (w : BorderedSobolevSection A p 1) :
-    evalL hp x w = toSection hp w x :=
-  (rfl)
 
 end BorderedSobolevSection
 
