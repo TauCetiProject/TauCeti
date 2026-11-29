@@ -20,10 +20,9 @@ the iterated weak derivatives as iterated gradients instead. This file shows tha
 finite `W^{k,p}(Ω)` norm is represented by an element of `Wkp volume Ω p k` whose norm is at most
 `eLpNormWkp p Ω k u` (`TauCeti.exists_wkp_norm_le_eLpNormWkp`). Bounds stated with
 `eLpNormWkp`, such as the interior estimates of elliptic equations, thereby become bounds in the
-space `Wkp`, to which Rellich's theorem applies. Conversely the extended norm of the
-value of a `Wkp` element is bounded by `k + 1` times its norm. The analogue for the space
-`TauCeti.W1p` is
-`TauCeti.exists_w1p_enorm_le_eLpNormWkp`.
+space `Wkp`, to which Rellich's theorem applies. The analogue for the space `TauCeti.W1p` is
+`TauCeti.exists_w1p_enorm_le_eLpNormWkp`. Conversely, `TauCeti.Wkp.eLpNormWkp_value_le`
+bounds the extended norm of the value of a `Wkp` element by `k + 1` times its norm.
 
 The proof builds a chain of iterated weak gradients from the weak derivatives realizing the norm,
 reading the first derivative through the inverse Riesz isomorphism, which has norm at most one,
@@ -146,8 +145,7 @@ private theorem eLpNormWkp_iteratedGradient_toOrderL_le
     ring
 
 /-- The recursive Sobolev norm of the value is bounded by `k + 1` times the `Wkp` norm.
-Each of the `k + 1` terms of the recursive norm is controlled by the corresponding component
-of the canonical weak-derivative chain. -/
+This is the converse of `TauCeti.exists_wkp_norm_le_eLpNormWkp` up to that factor. -/
 theorem Wkp.eLpNormWkp_value_le {k : ℕ}
     (u : Wkp volume Ω p k) :
     eLpNormWkp p Ω k (Wkp.value k u) ≤ (k + 1 : ℝ≥0∞) * ENNReal.ofReal ‖u‖ := by

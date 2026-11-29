@@ -199,9 +199,6 @@ theorem exists_eLpNormWkp_le_of_chartValueL_ae_eq (k : ℕ) :
   set U := C.image i
   set L : Fin (finrank ℝ F) → ℝ →L[ℝ] F :=
     fun j ↦ ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) (finBasis ℝ F j)
-  have hsum : f = ∑ j, fun y ↦ L j (coordL j (f y)) := by
-    funext y
-    simp [L, coordL, Finset.sum_apply, Basis.coord_apply, (finBasis ℝ F).sum_repr]
   have hj (j : Fin (finrank ℝ F)) :
       eLpNormWkp p U k (fun y ↦ coordL j (f y)) ≤ (k + 1 : ℝ≥0∞) * ENNReal.ofReal ‖w i‖ := by
     have hg : ContDiffOn ℝ k (fun y ↦ coordL j (f y)) U :=
@@ -220,12 +217,9 @@ theorem exists_eLpNormWkp_le_of_chartValueL_ae_eq (k : ℕ) :
               (norm_le_pi_norm (w i) j))
       _ = (k + 1 : ℝ≥0∞) * ENNReal.ofReal ‖w i‖ := by
           simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul, Nat.cast_add, Nat.cast_one]
-  calc eLpNormWkp p U k f = eLpNormWkp p U k (∑ j, fun y ↦ L j (coordL j (f y))) := by
-        rw [← hsum]
-    _ ≤ ∑ j, eLpNormWkp p U k (fun y ↦ L j (coordL j (f y))) :=
-        eLpNormWkp_sum_le (Fact.out : 1 ≤ p)
-    _ ≤ ∑ j, ‖L j‖ₑ * ((k + 1 : ℝ≥0∞) * ENNReal.ofReal ‖w i‖) :=
-        Finset.sum_le_sum fun j _ ↦ (eLpNormWkp_clm_comp_le (L j)).trans (by gcongr; exact hj j)
+  calc eLpNormWkp p U k f ≤ ∑ j, ‖L j‖ₑ * eLpNormWkp p U k (fun y ↦ coordL j (f y)) :=
+      eLpNormWkp_le_sum_basis_coord (finBasis ℝ F) (Fact.out : 1 ≤ p)
+    _ ≤ ∑ j, ‖L j‖ₑ * ((k + 1 : ℝ≥0∞) * ENNReal.ofReal ‖w i‖) := by gcongr with j; exact hj j
     _ ≤ ∑ j, (‖finBasis ℝ F j‖₊ : ℝ≥0∞) * ((k + 1 : ℝ≥0∞) * ENNReal.ofReal ‖w i‖) := by
         gcongr with j
         rw [eNorm_eq_nnNorm, ENNReal.coe_le_coe, ← NNReal.coe_le_coe, coe_nnNorm, coe_nnNorm]
