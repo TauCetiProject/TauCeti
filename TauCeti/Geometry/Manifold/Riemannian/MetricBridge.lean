@@ -18,9 +18,10 @@ This file supplies local analytic bridges between the Riemannian distance and co
 If the chart derivative is bounded along a `C¹` path, the coordinate displacement of the path is
 bounded by that derivative bound times its Riemannian length. Fix a point `x` and `r > 1`. Every
 continuous linear map from `T_x M` to a real normed space, read in the extended chart at `x`,
-satisfies a Lipschitz bound at the base point `x` for the Riemannian distance: for all `y` in a
-neighbourhood of `x` (depending on `r`), its displacement from `x` to `y` is at most `r` times its
-norm times the distance from `x` to `y`.
+is Lipschitz on a neighborhood of `x` with constant `r` times its operator norm. The same
+neighborhood works for every continuous linear map. In particular, the chart taking values in the
+tangent space at `x` with its Riemannian norm is `r`-Lipschitz there. Its inverse has the
+same estimate after shrinking the neighborhood.
 
 This is the chart-level estimate needed when transferring vector-valued variation estimates to
 `Manifold.pathELength` in the Hopf--Rinow lower-semicontinuity argument.  The proof uses the
@@ -37,8 +38,13 @@ corresponding constructions in Mathlib's `Geometry/Manifold/Riemannian/Basic.lea
 * `TauCeti.Manifold.enorm_extChartAt_sub_le_mul_pathELength`: the chart-valued specialization.
 * `ContinuousLinearMap.enorm_apply_extChartAt_sub_le_mul_pathELength`: the specialization to a
   continuous linear map applied to chart coordinates, with a bound on chart distortion.
-* `TauCeti.Manifold.eventually_enorm_apply_extChartAt_sub_le`: the sharp local chart--distance
+* `TauCeti.Manifold.exists_open_enorm_apply_extChartAt_sub_le` and
+  `TauCeti.Manifold.eventually_enorm_apply_extChartAt_sub_le`: the sharp local chart--distance
   estimate for continuous linear maps.
+* `TauCeti.Manifold.exists_open_lipschitzOnWith_extChartAt_tangentSpace`: the chart taking values
+  in the tangent space at its center has Lipschitz constant arbitrarily close to one.
+* `TauCeti.Manifold.exists_open_edist_le_mul_edist_extChartAt_tangentSpace`: the reverse distance
+  bound in the same tangent norm.
 * `TauCeti.Manifold.edist_le_mul_riemannianEDist`: a `C¹` map whose differential stretches tangent
   vectors by at most `C ≠ 0` is `C`-Lipschitz from the Riemannian distance.
 * `TauCeti.Manifold.exists_eventually_dist_extChartAt_le_mul_dist` and
@@ -212,6 +218,84 @@ variable {M : Type*} [PseudoEMetricSpace M] [ChartedSpace H M]
 attribute [local instance] normedAddCommGroupTangentSpaceVectorSpace
   normedSpaceTangentSpaceVectorSpace
 
+/-- Near the chart center, every pair of points satisfies the sharp upper distance distortion
+bound measured by a continuous linear map on the tangent space at the center. -/
+theorem exists_open_enorm_apply_extChartAt_sub_le [IsRiemannianManifold I M]
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+    (x : M) {r : ℝ} (hr : 1 < r) :
+    ∃ U : Set M, IsOpen U ∧ x ∈ U ∧ ∀ y ∈ U, ∀ z ∈ U,
+      ∀ ℓ : TangentSpace I x →L[ℝ] F,
+        ‖ℓ (extChartAt I x z - extChartAt I x y)‖ₑ ≤ ENNReal.ofReal r * ‖ℓ‖ₑ * edist y z := by
+  have hu : {y | y ∈ (chartAt H x).source ∧
+      ‖(trivializationAt E (fun x : M ↦ TangentSpace I x) x).symmL ℝ x ∘L
+        (trivializationAt E (fun x : M ↦ TangentSpace I x) x).continuousLinearMapAt ℝ y‖ < r}
+      ∈ 𝓝 x :=
+    inter_mem (chart_source_mem_nhds H x)
+      (eventually_norm_symmL_trivializationAt_self_comp_lt E (fun x : M ↦ TangentSpace I x) x hr)
+  -- Points at Riemannian distance less than `c` from `x` lie in this good neighbourhood.
+  obtain ⟨C, hC, hCu⟩ := setOfPred_riemannianEDist_lt_subset_nhds' I hu
+  let c := min C 1
+  have hc : 0 < c := lt_min hC zero_lt_one
+  have hcfin : c ≠ ⊤ := ((min_le_right C 1).trans_lt ENNReal.one_lt_top).ne
+  have hcu {y : M} (hy : Manifold.riemannianEDist I x y < c) :=
+    hCu (hy.trans_le (min_le_left C 1))
+  have hc2 : 0 < c / 2 := ENNReal.div_pos hc.ne' (by norm_num)
+  have hc4 : 0 < c / 2 / 2 := ENNReal.div_pos hc2.ne' (by norm_num)
+  refine ⟨Metric.eball x (c / 2 / 2), Metric.isOpen_eball, ?_, ?_⟩
+  · exact Metric.mem_eball_self hc4
+  intro y hy z hz ℓ
+  have hy' : Manifold.riemannianEDist I x y < c / 2 / 2 := by
+    rw [← IsRiemannianManifold.out (I := I), edist_comm]
+    exact hy
+  have hz' : Manifold.riemannianEDist I x z < c / 2 / 2 := by
+    rw [← IsRiemannianManifold.out (I := I), edist_comm]
+    exact hz
+  have hyz : Manifold.riemannianEDist I y z < c / 2 := by
+    calc
+      _ ≤ Manifold.riemannianEDist I y x + Manifold.riemannianEDist I x z :=
+        Manifold.riemannianEDist_triangle
+      _ < c / 2 / 2 + c / 2 / 2 := by
+        have hyx : Manifold.riemannianEDist I y x < c / 2 / 2 := by
+          rwa [Manifold.riemannianEDist_comm]
+        exact ENNReal.add_lt_add hyx hz'
+      _ = c / 2 := ENNReal.add_halves _
+  -- A short path between two points of the ball remains in the good neighbourhood.
+  have hδ : ∀ δ, Manifold.riemannianEDist I y z < δ → δ ≤ c / 2 →
+      ‖ℓ (extChartAt I x z - extChartAt I x y)‖ₑ ≤ ENNReal.ofReal r * ‖ℓ‖ₑ * δ := by
+    intro δ hyδ hδc
+    obtain ⟨γ, hγ0, hγ1, hγ, hlen, -, -⟩ :=
+      Manifold.exists_lt_locally_constant_of_riemannianEDist_lt hyδ zero_lt_one
+    have hmem : ∀ s ∈ Icc (0 : ℝ) 1, γ s ∈ _ := fun s hs ↦ hcu <|
+      calc
+        Manifold.riemannianEDist I x (γ s) ≤ Manifold.riemannianEDist I x y +
+            Manifold.riemannianEDist I y (γ s) := Manifold.riemannianEDist_triangle
+        _ ≤ c / 2 / 2 + Manifold.pathELength I γ 0 s :=
+          add_le_add hy'.le (Manifold.riemannianEDist_le_pathELength hγ.contMDiffOn hγ0 rfl hs.1)
+        _ ≤ c / 2 / 2 + Manifold.pathELength I γ 0 1 :=
+          add_le_add_right (Manifold.pathELength_mono le_rfl hs.2) _
+        _ < c / 2 / 2 + c / 2 := ENNReal.add_lt_add_left (by finiteness) (hlen.trans_le hδc)
+        _ ≤ c := by
+          calc
+            c / 2 / 2 + c / 2 ≤ c / 2 + c / 2 := by
+              apply add_le_add_left
+              calc
+                c / 2 / 2 ≤ c / 2 / 2 + c / 2 / 2 := le_self_add
+                _ = c / 2 := ENNReal.add_halves _
+            _ = c := ENNReal.add_halves c
+    have key := ℓ.enorm_apply_extChartAt_sub_le_mul_pathELength zero_le_one hγ.contMDiffOn
+      (fun s hs ↦ ⟨(hmem s hs).1, (hmem s hs).2.le⟩)
+    rw [hγ0, hγ1] at key
+    exact key.trans (by gcongr)
+  -- Letting `δ` decrease to the distance gives the claim.
+  rw [IsRiemannianManifold.out (I := I) y z]
+  have : (𝓝[>] (Manifold.riemannianEDist I y z)).NeBot := nhdsGT_neBot_of_exists_gt ⟨c / 2, hyz⟩
+  have hlim : Tendsto (fun δ ↦ ENNReal.ofReal r * ‖ℓ‖ₑ * δ)
+      (𝓝[>] (Manifold.riemannianEDist I y z))
+      (𝓝 (ENNReal.ofReal r * ‖ℓ‖ₑ * Manifold.riemannianEDist I y z)) :=
+    (ENNReal.Tendsto.const_mul tendsto_id (Or.inr (by finiteness))).mono_left nhdsWithin_le_nhds
+  refine ge_of_tendsto hlim ?_
+  filter_upwards [Ioo_mem_nhdsGT hyz] with δ hδmem using hδ δ hδmem.1 hδmem.2.le
+
 /-- **Sharp local Lipschitz bound for the extended chart.** For `r > 1`, near `x` every continuous
 linear map `ℓ` from `T_x M` to a real normed space, read in the extended chart at `x`, is
 `(r ‖ℓ‖)`-Lipschitz at `x` for the Riemannian distance. -/
@@ -220,39 +304,132 @@ theorem eventually_enorm_apply_extChartAt_sub_le [IsRiemannianManifold I M]
     (x : M) {r : ℝ} (hr : 1 < r) :
     ∀ᶠ y in 𝓝 x, ∀ ℓ : TangentSpace I x →L[ℝ] F,
       ‖ℓ (extChartAt I x y - extChartAt I x x)‖ₑ ≤ ENNReal.ofReal r * ‖ℓ‖ₑ * edist x y := by
-  have hu : {y | y ∈ (chartAt H x).source ∧
-      ‖(trivializationAt E (fun x : M ↦ TangentSpace I x) x).symmL ℝ x ∘L
-        (trivializationAt E (fun x : M ↦ TangentSpace I x) x).continuousLinearMapAt ℝ y‖ < r}
-      ∈ 𝓝 x :=
-    inter_mem (chart_source_mem_nhds H x)
-      (eventually_norm_symmL_trivializationAt_self_comp_lt E (fun x : M ↦ TangentSpace I x) x hr)
-  -- Points at Riemannian distance less than `c` from `x` lie in this good neighbourhood.
-  obtain ⟨c, hc, hcu⟩ := setOfPred_riemannianEDist_lt_subset_nhds' I hu
-  filter_upwards [eventually_riemannianEDist_lt I x hc] with y hy ℓ
-  -- A path from `x` to `y` of length less than `δ ≤ c` stays in the good neighbourhood.
-  have hδ : ∀ δ, Manifold.riemannianEDist I x y < δ → δ ≤ c →
-      ‖ℓ (extChartAt I x y - extChartAt I x x)‖ₑ ≤ ENNReal.ofReal r * ‖ℓ‖ₑ * δ := by
-    intro δ hyδ hδc
-    obtain ⟨γ, hγ0, hγ1, hγ, hlen, -, -⟩ :=
-      Manifold.exists_lt_locally_constant_of_riemannianEDist_lt hyδ zero_lt_one
-    have hmem : ∀ s ∈ Icc (0 : ℝ) 1, γ s ∈ _ := fun s hs ↦ hcu <|
-      calc Manifold.riemannianEDist I x (γ s) ≤ Manifold.pathELength I γ 0 s :=
-            Manifold.riemannianEDist_le_pathELength hγ.contMDiffOn hγ0 rfl hs.1
-        _ ≤ Manifold.pathELength I γ 0 1 := Manifold.pathELength_mono le_rfl hs.2
-        _ < c := hlen.trans_le hδc
-    have key := ℓ.enorm_apply_extChartAt_sub_le_mul_pathELength zero_le_one hγ.contMDiffOn
-      (fun s hs ↦ ⟨(hmem s hs).1, (hmem s hs).2.le⟩)
-    rw [hγ0, hγ1] at key
-    exact key.trans (by gcongr)
-  -- Letting `δ` decrease to the distance gives the claim.
-  rw [IsRiemannianManifold.out (I := I) x y]
-  have : (𝓝[>] (Manifold.riemannianEDist I x y)).NeBot := nhdsGT_neBot_of_exists_gt ⟨c, hy⟩
-  have hlim : Tendsto (fun δ ↦ ENNReal.ofReal r * ‖ℓ‖ₑ * δ)
-      (𝓝[>] (Manifold.riemannianEDist I x y))
-      (𝓝 (ENNReal.ofReal r * ‖ℓ‖ₑ * Manifold.riemannianEDist I x y)) :=
-    (ENNReal.Tendsto.const_mul tendsto_id (Or.inr (by finiteness))).mono_left nhdsWithin_le_nhds
-  refine ge_of_tendsto hlim ?_
-  filter_upwards [Ioo_mem_nhdsGT hy] with δ hδmem using hδ δ hδmem.1 hδmem.2.le
+  obtain ⟨U, hU, hxU, h⟩ := exists_open_enorm_apply_extChartAt_sub_le (I := I) (F := F) x hr
+  filter_upwards [hU.mem_nhds hxU] with y hy
+  exact h x hxU y hy
+
+/-- For every `r > 1`, the chart coordinates transferred to the tangent space at their center
+are `r`-Lipschitz on an open neighborhood of the center. The target uses the Riemannian norm. -/
+theorem exists_open_lipschitzOnWith_extChartAt_tangentSpace [IsRiemannianManifold I M]
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+    (x : M) {r : ℝ≥0} (hr : 1 < r) :
+    ∃ U : Set M, IsOpen U ∧ x ∈ U ∧ LipschitzOnWith r
+      (fun y ↦ (trivializationAt E (fun z : M ↦ TangentSpace I z) x).symmL ℝ x
+        (extChartAt I x y)) U := by
+  obtain ⟨U, hU, hxU, h⟩ := exists_open_enorm_apply_extChartAt_sub_le
+    (I := I) (F := TangentSpace I x) x (show 1 < (r : ℝ) from hr)
+  refine ⟨U, hU, hxU, fun y hy z hz ↦ ?_⟩
+  let T := (trivializationAt E (fun z : M ↦ TangentSpace I z) x).symmL ℝ x
+  rw [edist_comm, eDist_eq_eNorm_sub, ← map_sub]
+  have hb := h y hy z hz (ContinuousLinearMap.id ℝ (TangentSpace I x))
+  have hT (v : E) :
+      (ContinuousLinearMap.id ℝ (TangentSpace I x)) v = T v :=
+    (symmL_trivializationAt_self (I := I) x v).symm
+  rw [hT, ENNReal.ofReal_coe_nnreal] at hb
+  refine hb.trans ?_
+  have hid : ‖ContinuousLinearMap.id ℝ (TangentSpace I x)‖ₑ ≤ 1 := by
+    rw [← ofReal_norm, ← ENNReal.ofReal_one]
+    exact ENNReal.ofReal_le_ofReal ContinuousLinearMap.norm_id_le
+  calc
+    _ ≤ (r : ℝ≥0∞) * 1 * edist y z := by gcongr
+    _ = _ := by rw [mul_one]
+
+/-- The ambient distance is bounded by `r` times the distance in the tangent norm of the
+chart center, for every pair in a neighborhood of that center. -/
+theorem exists_open_edist_le_mul_edist_extChartAt_tangentSpace [IsRiemannianManifold I M]
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+    (x : M) {r : ℝ≥0} (hr : 1 < r) :
+    ∃ U : Set M, IsOpen U ∧ x ∈ U ∧ ∀ y ∈ U, ∀ z ∈ U,
+      edist y z ≤ (r : ℝ≥0∞) *
+        edist ((trivializationAt E (fun w : M ↦ TangentSpace I w) x).symmL ℝ x (extChartAt I x y))
+          ((trivializationAt E (fun w : M ↦ TangentSpace I w) x).symmL ℝ x (extChartAt I x z)) := by
+  -- Follow Mathlib's inverse-chart segment proof of
+  -- `eventually_riemannianEDist_le_edist_extChartAt`, using the center's tangent norm.
+  let T := trivializationAt E (fun w : M ↦ TangentSpace I w) x
+  let A := T.continuousLinearMapAt ℝ x
+  let W := extChartAt I x
+  have hbd : ∀ᶠ v in 𝓝[range I] (W x),
+      ‖mfderiv[range I] W.symm v ∘L A‖ < (r : ℝ) := by
+    have hF := eventually_norm_symmL_trivializationAt_comp_self_lt E
+      (fun w : M ↦ TangentSpace I w) x (show 1 < (r : ℝ) from hr)
+    have hc : ContinuousAt W.symm (W x) := continuousAt_extChartAt_symm x
+    have hcenter : W.symm (W x) = x := extChartAt_to_inv x
+    have ht : Tendsto W.symm (𝓝[range I] (W x)) (𝓝 x) := by
+      have h : Tendsto W.symm (𝓝[range I] (W x)) (𝓝 (W.symm (W x))) :=
+        hc.continuousWithinAt
+      rwa [hcenter] at h
+    filter_upwards [ht.eventually hF, extChartAt_target_mem_nhdsWithin x] with v hv hvW
+    have hvsrc : W.symm v ∈ (chartAt H x).source :=
+      (extChartAt_source I x).symm ▸ W.map_target hvW
+    have hder := TangentBundle.symmL_trivializationAt (I := I) hvsrc
+    have hv' : extChartAt I x (W.symm v) = v := W.right_inv hvW
+    rw [hv'] at hder
+    rw [← hder]
+    exact hv
+  obtain ⟨ε, hε, hεU⟩ : ∃ ε > 0,
+      Metric.ball (W x) ε ∩ range I ⊆
+        W.target ∩ {v | ‖mfderiv[range I] W.symm v ∘L A‖ < (r : ℝ)} :=
+    Metric.mem_nhdsWithin_iff.1 (inter_mem (extChartAt_target_mem_nhdsWithin x) hbd)
+  have hW : W ⁻¹' (Metric.ball (W x) ε ∩ range I) ∈ 𝓝 x := by
+    apply extChartAt_preimage_mem_nhds_of_mem_nhdsWithin (by simp)
+    rw [inter_comm]
+    exact inter_mem_nhdsWithin _ (Metric.ball_mem_nhds _ hε)
+  obtain ⟨U, hU, hUopen, hxU⟩ :=
+    mem_nhds_iff.1 (inter_mem hW (chart_source_mem_nhds H x))
+  refine ⟨U, hUopen, hxU, fun y hy z hz ↦ ?_⟩
+  let η := ContinuousAffineMap.lineMap (R := ℝ) (W y) (W z)
+  let γ := W.symm ∘ η
+  have hη : Icc (0 : ℝ) 1 ⊆ η ⁻¹'
+      (W.target ∩ {v | ‖mfderiv[range I] W.symm v ∘L A‖ < (r : ℝ)}) := by
+    simp only [← image_subset_iff, ContinuousAffineMap.coe_lineMap_eq, ← segment_eq_image_lineMap,
+      η]
+    exact (((convex_ball _ _).inter I.convex_range).segment_subset
+      (hU hy).1 (hU hz).1).trans hεU
+  simp only [preimage_inter, subset_inter_iff] at hη
+  have hηsmooth : CMDiff[Icc 0 1] 1 η := by
+    apply ContMDiff.contMDiffOn
+    rw [contMDiff_iff_contDiff]
+    exact ContinuousAffineMap.contDiff _
+  have hγsmooth : CMDiff[Icc 0 1] 1 γ := (contMDiffOn_extChartAt_symm x).comp hηsmooth hη.1
+  have hγ₀ : γ 0 = y := by simp [γ, η, ContinuousAffineMap.coe_lineMap_eq, W, (hU hy).2]
+  have hγ₁ : γ 1 = z := by simp [γ, η, ContinuousAffineMap.coe_lineMap_eq, W, (hU hz).2]
+  rw [IsRiemannianManifold.out (I := I)]
+  refine (Manifold.riemannianEDist_le_pathELength hγsmooth hγ₀ hγ₁ zero_le_one).trans ?_
+  -- The inverse-chart segment has constant frozen coordinate velocity.
+  rw [pathELength_eq_lintegral_mfderivWithin_Icc]
+  have hnorm (v : E) : A (T.symmL ℝ x v) = v := by
+    rw [show A = T.continuousLinearMapAt ℝ x from rfl]
+    exact (continuousLinearMapAt_trivializationAt_self (I := I) x _).trans
+      (symmL_trivializationAt_self (I := I) x _)
+  refine le_trans (b := ∫⁻ _ in Icc (0 : ℝ) 1,
+    (r : ℝ≥0∞) * ‖T.symmL ℝ x (W z - W y)‖ₑ) ?_ ?_
+  · refine setLIntegral_mono' measurableSet_Icc fun t ht ↦ ?_
+    have hcomp : mfderiv[Icc 0 1] γ t =
+        mfderiv[range I] W.symm (η t) ∘L mfderiv[Icc 0 1] η t := by
+      apply mfderivWithin_comp
+      · exact mdifferentiableWithinAt_extChartAt_symm (hη.1 ht)
+      · exact hηsmooth.mdifferentiableOn one_ne_zero t ht
+      · exact hη.1.trans (preimage_mono (extChartAt_target_subset_range x))
+      · rw [uniqueMDiffWithinAt_iff_uniqueDiffWithinAt]
+        exact uniqueDiffOn_Icc zero_lt_one t ht
+    have hvel : mfderiv[Icc 0 1] η t 1 = W z - W y := by
+      rw [mfderivWithin_eq_fderivWithin]
+      rw [fderivWithin_eq_fderiv (uniqueDiffOn_Icc zero_lt_one t ht)
+        (ContinuousAffineMap.differentiableAt _)]
+      -- Both tangent spaces of the normed model carry its original normed-space structure.
+      change fderiv ℝ η t 1 = W z - W y
+      simp [η]
+    rw [hcomp, ContinuousLinearMap.comp_apply, hvel]
+    have hvelA := hnorm (W z - W y)
+    conv_lhs => rw [← hvelA]
+    rw [← ContinuousLinearMap.comp_apply]
+    have hv : ‖mfderiv[range I] W.symm (η t) ∘L A‖ₑ ≤ (r : ℝ≥0∞) := by
+      rw [← ofReal_norm, ← ENNReal.ofReal_coe_nnreal]
+      exact ENNReal.ofReal_le_ofReal (hη.2 ht).le
+    exact ((mfderiv[range I] W.symm (η t) ∘L A).le_opENorm _).trans (mul_le_mul' hv le_rfl)
+  · rw [lintegral_const, Measure.restrict_apply MeasurableSet.univ]
+    simp only [univ_inter, Real.volume_Icc, sub_zero, ENNReal.ofReal_one, mul_one]
+    rw [map_sub, ← eDist_eq_eNorm_sub, edist_comm]
 
 end LocalComparison
 
