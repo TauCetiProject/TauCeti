@@ -129,8 +129,8 @@ theorem parahoricSubgroup_toDual_eq_upperTriangularCongruenceSubgroup (I : Ideal
 /-- For any antitone labelling `τ : m → α` and ideal `I` of a commutative ring `R`, the
 upper-triangular congruence subgroup `upperTriangularCongruenceSubgroup m I` is contained in
 `parahoricSubgroup τ I`. -/
-theorem upperTriangularCongruenceSubgroup_le_parahoricSubgroup {α : Type*} [LinearOrder α]
-    {τ : m → α} (hτ : Antitone τ) (I : Ideal R) :
+theorem _root_.Antitone.upperTriangularCongruenceSubgroup_le_parahoricSubgroup {α : Type*}
+    [LinearOrder α] {τ : m → α} (hτ : Antitone τ) (I : Ideal R) :
     upperTriangularCongruenceSubgroup m I ≤ parahoricSubgroup τ I := by
   intro g hg
   rw [mem_parahoricSubgroup]

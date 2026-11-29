@@ -56,7 +56,7 @@ modulo `maximalIdeal R` are stated over `R ⧸ maximalIdeal R`; this file restat
   211 (2018), §5.2.1.
 * N. Iwahori and H. Matsumoto, *On some Bruhat decomposition and the structure of the Hecke rings
   of p-adic Chevalley groups*, Publ. Math. IHÉS 25 (1965).
-* `TauCeti.iwahoriOne_le_parahoricSubgroup` is adapted from `New.proIwahori_le_blockParahoric` in
+* `Antitone.iwahoriOne_le_parahoricSubgroup` is adapted from `New.proIwahori_le_blockParahoric` in
   `src/Lib/LocalGL/Iwahori/QuadraticRelation.lean` of `lsernau/grh-lean`
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC).
 -/
@@ -87,11 +87,11 @@ theorem iwahoriOne_le_iwahori : iwahoriOne m R ≤ iwahori m R :=
 
 /-- For any antitone labelling `τ : m → α`, the pro-`p` Iwahori subgroup `iwahoriOne m R` is
 contained in `parahoricSubgroup τ (maximalIdeal R)`. -/
-theorem iwahoriOne_le_parahoricSubgroup {α : Type*} [LinearOrder α] {τ : m → α}
+theorem _root_.Antitone.iwahoriOne_le_parahoricSubgroup {α : Type*} [LinearOrder α] {τ : m → α}
     (hτ : Antitone τ) :
     iwahoriOne m R ≤ parahoricSubgroup τ (maximalIdeal R) :=
   iwahoriOne_le_iwahori.trans
-    (upperTriangularCongruenceSubgroup_le_parahoricSubgroup hτ (maximalIdeal R))
+    (hτ.upperTriangularCongruenceSubgroup_le_parahoricSubgroup (maximalIdeal R))
 
 /-- The Iwahori subgroup is the preimage of the upper-triangular subgroup of `GL_m` of the residue
 field. -/
