@@ -394,25 +394,6 @@ theorem _root_.Filter.IsApproximateUnit.isQuasicentralApproximateUnit_map_subtyp
     simp only [mul_comm _ a, sub_self]
     exact tendsto_const_nhds⟩
 
-omit [PartialOrder A] in
-private theorem coe_map_subset_closure_image {B F : Type*} [NonUnitalSeminormedRing B]
-    [FunLike F A B] [NonUnitalRingHomClass F A B] {f : F} (hf : DenseRange f)
-    (I : TwoSidedIdeal A) :
-    (I.map f : Set B) ⊆ closure (f '' (I : Set A)) := by
-  let K : TwoSidedIdeal B := TwoSidedIdeal.mk' (closure (f '' (I : Set A)))
-    (subset_closure ⟨0, I.zero_mem, map_zero f⟩)
-    (fun hx hy => map_mem_closure₂ continuous_add hx hy
-      (by rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩; exact ⟨a + b, I.add_mem ha hb, map_add f a b⟩))
-    (fun hx => map_mem_closure continuous_neg hx
-      (by rintro _ ⟨a, ha, rfl⟩; exact ⟨-a, I.neg_mem ha, map_neg f a⟩))
-    (fun {b _} hy => map_mem_closure₂ continuous_mul (hf b) hy
-      (by rintro _ ⟨a, rfl⟩ _ ⟨x, hx, rfl⟩; exact ⟨a * x, I.mul_mem_left a x hx, map_mul f a x⟩))
-    (fun {_ b} hx => map_mem_closure₂ continuous_mul hx (hf b)
-      (by rintro _ ⟨x, hx, rfl⟩ _ ⟨a, rfl⟩; exact ⟨x * a, I.mul_mem_right x a hx, map_mul f x a⟩))
-  have hle : I.map f ≤ K := TwoSidedIdeal.span_le.mpr fun _ hb =>
-    (TwoSidedIdeal.mem_mk' _ _ _ _ _ _ _).mpr (subset_closure hb)
-  exact fun b hb => (TwoSidedIdeal.mem_mk' _ _ _ _ _ _ b).mp (hle hb)
-
 /-- The image of a quasicentral approximate unit of `I` under a continuous,
 nonnegativity-preserving, unit-ball-contractive dense-range nonunital ring homomorphism `f`
 between partially ordered seminormed rings is a quasicentral approximate unit of `I.map f`. -/
@@ -427,7 +408,7 @@ theorem IsQuasicentralApproximateUnit.map_of_continuous {B F : Type*} [NonUnital
       TwoSidedIdeal.subset_span (Set.mem_image_of_mem f he))
     (eventually_map.mpr <| hl.eventually_nonneg.mono fun _ hx => hfn _ hx)
     (eventually_map.mpr <| hl.eventually_norm.mono fun _ he => hf1 _ he)
-    (coe_map_subset_closure_image hf I) hf
+    (TwoSidedIdeal.coe_map_subset_closure_image hf I) hf
     (fun _ hy => ?_)
     (fun _ hb => ?_)
   · obtain ⟨x, hx, rfl⟩ := hy
