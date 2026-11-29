@@ -49,8 +49,7 @@ fields, for instance between a number field and a copy of it in another universe
 * `GlobalFormInvariants.hasseProduct_map`: the Hasse product is unchanged.
 * `GlobalFormInvariants.map_refl`, `GlobalFormInvariants.map_trans`: transport along the identity
   is trivial, and transport along a composite is the composite of the transports.
-* `GlobalFormInvariants.map_symm_map`, `GlobalFormInvariants.map_map_symm`: transporting back along
-  `e.symm` recovers the system.
+* `GlobalFormInvariants.map_symm_map`: transporting back along `e.symm` recovers the system.
 * `GlobalFormInvariants.isAdmissible_map_iff`: a system is admissible exactly when its transport
   is.
 * `GlobalFormInvariants.IsLocalRealization.map`,
@@ -171,6 +170,7 @@ theorem map_refl : I.map (RingEquiv.refl K) = I := by
   · simp
 
 /-- Transporting along `e` and then along `f` is transporting along the composite `e.trans f`. -/
+@[simp]
 theorem map_trans {M : Type*} [Field M] [NumberField M] (f : L ≃+* M) :
     (I.map e).map f = I.map (e.trans f) := by
   refine GlobalFormInvariants.ext rfl ?_ (funext fun w ↦ ?_) (funext fun w ↦ ?_)
@@ -181,15 +181,10 @@ theorem map_trans {M : Type*} [Field M] [NumberField M] (f : L ≃+* M) :
       asIdeal_equivOfRingEquiv_symm, Ideal.comap_mapRingEquiv_trans]
   · simp [RingEquiv.symm_trans]
 
+-- Not `@[simp]`: `simp` proves it from `map_trans`, `RingEquiv.self_trans_symm` and `map_refl`.
 /-- Transporting along `e` and then back along `e.symm` recovers the system. -/
-@[simp]
 theorem map_symm_map : (I.map e).map e.symm = I := by
   rw [map_trans, RingEquiv.self_trans_symm, map_refl]
-
-/-- Transporting along `e.symm` and then along `e` recovers the system. -/
-@[simp]
-theorem map_map_symm (J : GlobalFormInvariants L) : (J.map e.symm).map e = J := by
-  simpa using map_symm_map e.symm J
 
 /-- Transport of systems along a ring isomorphism is injective. -/
 theorem map_injective : Function.Injective (map (K := K) (L := L) e) :=
@@ -216,9 +211,8 @@ theorem IsAdmissible.map {I : GlobalFormInvariants K} (hI : I.IsAdmissible) :
     rw [discrAtFinitePlace_map e I τ.toRingHom (adicCompletionCongr_algebraMap _),
       RingEquiv.toRingHom_eq_coe] at hd
     have h := congrArg τ.symm.toRingHom.squareClassMap hd
-    rw [RingEquiv.toRingHom_eq_coe, ← RingHom.squareClassMap_comp_apply, RingEquiv.symm_comp,
-      RingHom.squareClassMap_id, LinearMap.id_apply] at h
-    rw [h, RingHom.squareClassMap_apply, RingHom.toMonoidHom_eq_coe, Units.map_neg_one]
+    rw [← RingHom.squareClassMap_comp_apply] at h
+    simpa [Units.map_neg_one] using h
   hasseProduct_eq_one := by rw [hasseProduct_map, hI.hasseProduct_eq_one]
 
 /-- **A system is admissible exactly when its transport is.** -/
