@@ -58,12 +58,17 @@ theorem contDiffAt_logBranch {a v : ℂ} (h : v / exp a ∈ slitPlane) {n : With
     ContDiffAt ℂ n (logBranch a) v :=
   contDiffAt_const.add ((contDiffAt_log h).comp v (contDiffAt_id.div_const _))
 
+/-- For `z₀ ≠ 0`, the branch `Complex.logBranch (Complex.log z₀)` equals
+`fun z : ℂ ↦ log z₀ + log (z / z₀)`. -/
+theorem logBranch_log {z₀ : ℂ} (hz₀ : z₀ ≠ 0) :
+    logBranch (log z₀) = fun z : ℂ ↦ log z₀ + log (z / z₀) :=
+  funext fun z ↦ by rw [logBranch_apply, exp_log hz₀]
+
 /-- The centered branch `z ↦ log z₀ + log (z / z₀)` is `C^n` (over `ℂ`, hence holomorphic) at any
 nonzero `z₀`, even when `z₀` lies on the principal branch cut. -/
 theorem contDiffAt_log_add_log_div {z₀ : ℂ} (hz₀ : z₀ ≠ 0) {n : WithTop ℕ∞} :
     ContDiffAt ℂ n (fun z : ℂ ↦ log z₀ + log (z / z₀)) z₀ := by
-  rw [show (fun z : ℂ ↦ log z₀ + log (z / z₀)) = logBranch (log z₀) from
-    funext fun z ↦ by rw [logBranch_apply, exp_log hz₀]]
+  rw [← logBranch_log hz₀]
   exact contDiffAt_logBranch (by rw [exp_log hz₀, div_self hz₀]; exact one_mem_slitPlane)
 
 end Complex

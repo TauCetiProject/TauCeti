@@ -342,6 +342,23 @@ of `x` to the orbit class of `x`. -/
         (letI := logTranslationMulAction P l; Quotient.mk _ x) =
       (letI := logTranslationMulAction P (l + m • μ); Quotient.mk _ x) := (rfl)
 
+/-- Function-level composition of `logTranslationQuotientAddNsmulEquiv` with `Quotient.mk`. -/
+@[simp] theorem logTranslationQuotientAddNsmulEquiv_comp_mk (l μ : Λ) :
+    letI := periodAddAction (powPullbackPeriod m r P)
+    ⇑(logTranslationQuotientAddNsmulEquiv P l μ) ∘
+        (letI := logTranslationMulAction P (l + m • μ); Quotient.mk _) =
+      (letI := logTranslationMulAction P l; Quotient.mk _) :=
+  funext (logTranslationQuotientAddNsmulEquiv_mk P l μ)
+
+/-- Function-level composition of `(logTranslationQuotientAddNsmulEquiv).symm` with
+`Quotient.mk`. -/
+@[simp] theorem logTranslationQuotientAddNsmulEquiv_symm_comp_mk (l μ : Λ) :
+    letI := periodAddAction (powPullbackPeriod m r P)
+    ⇑(logTranslationQuotientAddNsmulEquiv P l μ).symm ∘
+        (letI := logTranslationMulAction P l; Quotient.mk _) =
+      (letI := logTranslationMulAction P (l + m • μ); Quotient.mk _) :=
+  funext (logTranslationQuotientAddNsmulEquiv_symm_mk P l μ)
+
 /-- The canonical identification between the cyclic quotients for `l + m • μ` and `l` preserves the
 descended base coordinate `t = z ^ m`. -/
 @[simp] theorem torusFamilyCyclicQuotientProjection_logTranslationQuotientAddNsmulEquiv

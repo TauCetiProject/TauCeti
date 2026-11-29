@@ -575,10 +575,7 @@ noncomputable def logTranslationQuotientAddNsmulDiffeomorph (l μ : Λ)
     (logTranslationQuotientAddNsmulEquiv P l μ)
     (fun _ ↦ isLocalDiffeomorph_logTranslationQuotient_mk P hP hinj l hfree)
     (fun _ ↦ by
-      rw [show (⇑(logTranslationQuotientAddNsmulEquiv P l μ).symm ∘
-          (letI := logTranslationMulAction P l; Quotient.mk _)) =
-          (letI := logTranslationMulAction P (l + m • μ); Quotient.mk _) from
-        funext (logTranslationQuotientAddNsmulEquiv_symm_mk P l μ)]
+      rw [logTranslationQuotientAddNsmulEquiv_symm_comp_mk]
       exact isLocalDiffeomorph_logTranslationQuotient_mk P hP hinj (l + m • μ)
         (isCancelSMul_logTranslationMulAction_add_nsmul P l μ hfree))
 
