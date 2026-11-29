@@ -208,7 +208,7 @@ theorem closure_reducedBoundary_cell (hW : ContDiff ℝ 1 W) (hn : 2 ≤ finrank
     iUnion₂_subset fun _ _ _ hx => (mem_interface.1 hx).1
   rw [closure_reducedBoundary_eq_closure_inter_of_ae hn
     (T := ⋃ (j) (_ : j ≠ i), Ω.interface i j) ?_, inter_eq_right.2 hsub]
-  filter_upwards [Ω.ae_existsUnique_mem_interface_of_mem_reducedBoundary_cell hW hn i]
+  filter_upwards [Ω.ae_existsUnique_mem_interface_of_mem_reducedBoundary_cell hW i]
     with x hx hxi
   obtain ⟨j, ⟨hj, hxj⟩, -⟩ := hx hxi
   exact mem_iUnion₂.2 ⟨j, hj, hxj⟩

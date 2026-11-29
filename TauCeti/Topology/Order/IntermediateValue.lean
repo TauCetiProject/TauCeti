@@ -45,8 +45,9 @@ If `[a, b]` is covered by `P ∪ N`, `a` is adherent to `P` and `b` is not, then
 
 A continuous function with values in `Icc l u` near `a⁺` that tends neither to `l` nor to `u` at
 `a⁺` takes values in a fixed subinterval `Icc c d`, with `l < c` and `d < u`, arbitrarily close to
-`a`, `ContinuousOn.exists_frequently_mem_Icc_of_not_tendsto`. For instance, the proportion of a set
-in small balls takes intermediate values at arbitrarily small radii unless it tends to `0` or `1`.
+`a`, `ContinuousOn.exists_frequently_mem_Icc_of_not_tendsto`. In particular, if `f` is continuous on
+`Ioo a b`, lies in `Icc 0 u` near `a⁺`, and `u ≤ f + g` with `min f g → 0`, then `f → 0` or
+`f → u`, `ContinuousOn.tendsto_zero_or_tendsto_of_tendsto_min`.
 
 A function continuous and strictly monotone on a neighbourhood `s` of `x` maps it onto a
 neighbourhood of `f x`, `StrictMonoOn.image_mem_nhds`.
@@ -260,6 +261,38 @@ theorem ContinuousOn.exists_frequently_mem_Icc_of_not_tendsto [OrderTopology α]
   · refine hu (tendsto_order.2 ⟨fun b hb => ?_, fun b hb => hlu.mono fun x hx => hx.2.trans_lt hb⟩)
     filter_upwards [H p (max b q) hlp (max_lt hb hqu), Ioo_mem_nhdsGT hε] with x hx hxε
     exact lt_of_not_ge fun hxb => hx ⟨hpq.le.trans (hge x hxε), hxb.trans (le_max_left _ _)⟩
+
+/-- If `f` is continuous on `Ioo a b` (`a < b`), eventually lies in `Icc 0 u` as `x → a⁺`, and
+satisfies `u ≤ f x + g x` near `a⁺` with `min (f x) (g x) → 0`, then `f` tends to `0` or `u` as
+`x → a⁺`. -/
+theorem ContinuousOn.tendsto_zero_or_tendsto_of_tendsto_min [OrderTopology α]
+    [DenselyOrdered α] [AddCommGroup α] [IsOrderedAddMonoid α]
+    [ConditionallyCompleteLinearOrder X] [OrderTopology X] [DenselyOrdered X] [NoMaxOrder X]
+    {f g : X → α} {a b : X} {u : α} (hf : ContinuousOn f (Ioo a b)) (hab : a < b)
+    (hfu : ∀ᶠ x in 𝓝[>] a, f x ∈ Icc 0 u) (hsum : ∀ᶠ x in 𝓝[>] a, u ≤ f x + g x)
+    (hmin : Tendsto (fun x => min (f x) (g x)) (𝓝[>] a) (𝓝 0)) :
+    Tendsto f (𝓝[>] a) (𝓝 0) ∨ Tendsto f (𝓝[>] a) (𝓝 u) := by
+  by_contra! hnot
+  -- Clamp `x ↦ min x m` (`a < m < b`) so `f'` is continuous on `Ioi a` and equals `f` near `a⁺`.
+  obtain ⟨m, ham, hmb⟩ := exists_between hab
+  let f' : X → α := fun x => f (min x m)
+  have hf'_cont : ContinuousOn f' (Ioi a) :=
+    hf.comp (continuous_id.min continuous_const).continuousOn
+      fun x hx => ⟨lt_min hx ham, (min_le_right _ _).trans_lt hmb⟩
+  have hf'_eq : f' =ᶠ[𝓝[>] a] f :=
+    eventually_of_mem (Ioo_mem_nhdsGT ham) fun x hx => congrArg f (min_eq_left hx.2.le)
+  have hf'_Icc : ∀ᶠ x in 𝓝[>] a, f' x ∈ Icc 0 u := by
+    filter_upwards [hfu, hf'_eq] with x hx heq
+    rwa [heq]
+  -- Since `f'` tends to neither `0` nor `u`, it visits `[c, d] ⊆ (0, u)` near `a⁺`.
+  obtain ⟨c, d, hc, hd, hfreq⟩ := hf'_cont.exists_frequently_mem_Icc_of_not_tendsto hf'_Icc
+    (fun h0 => hnot.1 (h0.congr' hf'_eq)) (fun h1 => hnot.2 (h1.congr' hf'_eq))
+  have hfreq_min : ∃ᶠ x in 𝓝[>] a, min c (u - d) ≤ min (f x) (g x) := by
+    refine (hfreq.and_eventually (hf'_eq.and hsum)).mono fun x ⟨hxf, heq, hxsum⟩ => ?_
+    rw [heq] at hxf
+    refine le_min ((min_le_left _ _).trans hxf.1) ((min_le_right _ _).trans ?_)
+    exact sub_le_iff_le_add'.2 (hxsum.trans (add_le_add hxf.2 le_rfl))
+  exact (lt_min hc (sub_pos.2 hd)).not_ge (ge_of_tendsto_of_frequently hmin hfreq_min)
 
 /-- A function continuous and strictly monotone on a neighbourhood `s` of `x` maps `s` onto a
 neighbourhood of `f x`. -/
