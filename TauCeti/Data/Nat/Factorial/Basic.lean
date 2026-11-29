@@ -156,14 +156,17 @@ theorem factorial_div_mul_factorial_div_dvd (d i j : ℕ) :
 `c * n ! ≤ n ^ n`. -/
 theorem mul_factorial_le_pow_of_le {c m n : ℕ} (hmn : m ≤ n) (hm : c * m ! ≤ m ^ m) :
     c * n ! ≤ n ^ n := by
-  induction n, hmn using Nat.le_induction with
-  | base => exact hm
-  | succ k _ ih =>
-    calc
-      c * (k + 1)! = (k + 1) * (c * k !) := by rw [Nat.factorial_succ, Nat.mul_left_comm]
-      _ ≤ (k + 1) * k ^ k := Nat.mul_le_mul_left _ ih
-      _ ≤ (k + 1) * (k + 1) ^ k := Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (Nat.le_succ k) k)
-      _ = (k + 1) ^ (k + 1) := Nat.pow_succ'.symm
+  calc
+    c * n ! = c * (m ! * n.descFactorial (n - m)) := by
+      have hsub : n - (n - m) = m := Nat.sub_sub_self hmn
+      rw [← Nat.factorial_mul_descFactorial (Nat.sub_le n m), hsub]
+    _ = (c * m !) * n.descFactorial (n - m) := (Nat.mul_assoc c _ _).symm
+    _ ≤ m ^ m * n ^ (n - m) :=
+      Nat.mul_le_mul hm (Nat.descFactorial_le_pow n (n - m))
+    _ ≤ n ^ m * n ^ (n - m) :=
+      Nat.mul_le_mul_right _ (Nat.pow_le_pow_left hmn m)
+    _ = n ^ n := by
+      rw [← Nat.pow_add, Nat.add_sub_of_le hmn]
 
 /-- For `4 ≤ n`, `6 * n ! ≤ n ^ n`. -/
 theorem six_mul_factorial_le_pow {n : ℕ} (hn : 4 ≤ n) : 6 * n ! ≤ n ^ n :=

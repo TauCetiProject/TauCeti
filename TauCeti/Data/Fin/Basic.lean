@@ -122,6 +122,8 @@ range, so the value is a `dite` rather than a plain application.
   embeddings of `Fin n` skipping either of them.
 * `Fin.card_filter_prod_succAbove`: a count of pairs in `Fin (n + 1)` split at a point in each
   coordinate.
+* `Fin.card_filter_univ_adjacent`: counting indices `i : Fin (n + 1)` satisfying a guarded
+  adjacent-pair predicate `P i (i + 1)` by reindexing along `Fin.castSucc`.
 * `Fin.val_orderSucc_of_lt` and `Fin.orderSucc_eq_self_of_not_lt`: the order successor of `Fin n`
   read off the value, below and at the top element.  Mathlib's `Fin.orderSucc_castSucc` and
   `Fin.orderSucc_last` state the same thing in the `castSucc`/`last` normal form; these are the
@@ -652,6 +654,24 @@ theorem card_filter_prod_succAbove {n : ℕ} (P : Fin (n + 1) × Fin (n + 1) →
   rw [sum_univ_succAbove _ a]
   simp_rw [sum_univ_succAbove _ b]
   rw [Finset.sum_add_distrib, ← add_assoc]
+
+/-- Filtering `Fin (n + 1)` by a guarded adjacent-pair predicate `P i (i + 1)` (excluding the
+last index `Fin.last n`) has the same cardinality as filtering `Fin n` by `P i.castSucc i.succ`.
+-/
+theorem card_filter_univ_adjacent {n : ℕ} (P : Fin (n + 1) → Fin (n + 1) → Prop)
+    [DecidableRel P] :
+    (Finset.univ.filter fun i : Fin (n + 1) =>
+      if h : i.val + 1 < n + 1 then P i ⟨i.val + 1, h⟩ else False).card =
+      (Finset.univ.filter fun i : Fin n => P i.castSucc i.succ).card := by
+  have hlast : ¬ (if h : (Fin.last n).val + 1 < n + 1 then
+      P (Fin.last n) ⟨(Fin.last n).val + 1, h⟩ else False) := by
+    simp [Fin.val_last]
+  rw [Fin.univ_castSuccEmb, Finset.filter_cons_of_neg, Finset.filter_map, Finset.card_map]
+  · congr 1
+    refine Finset.filter_congr fun i _ => ?_
+    simp
+    rfl
+  · exact hlast
 
 /-- Adding one commutes with `Fin.castSucc` away from the last index. -/
 theorem castSucc_add_one_of_ne_last {n : ℕ} {i : Fin (n + 1)} (hi : i ≠ last n) :
