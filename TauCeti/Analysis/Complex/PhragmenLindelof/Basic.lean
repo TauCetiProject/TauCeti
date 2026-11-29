@@ -106,8 +106,8 @@ theorem norm_le_mul_exp_im_of_norm_le_exp {a B : ℝ} (hf : Differentiable ℂ f
     (by simpa [neg_mul, mul_re] using hz)
   have hrot : I * (-I * z) = z := by rw [← mul_assoc, mul_neg, I_mul_I, neg_neg, one_mul]
   have him : (-I * z).re = z.im := by simp [neg_mul, mul_re]
-  rw [show g (-I * z) = Complex.exp (-(a : ℂ) * (-I * z)) • f (I * (-I * z)) from rfl,
-    norm_exp_smul_rotated, hrot, him] at hright
+  dsimp only [g] at hright
+  rw [norm_exp_smul_rotated, hrot, him] at hright
   rw [neg_mul, Real.exp_neg, mul_comm, ← div_eq_mul_inv] at hright
   exact (div_le_iff₀ (Real.exp_pos _)).mp hright
 

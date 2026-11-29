@@ -14,7 +14,7 @@ import TauCeti.Analysis.Fourier.PaleyWiener.Reconstruction
 import TauCeti.Analysis.Fourier.LpSpace
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
-import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 
 /-!
 # The `L²` Paley–Wiener converse
@@ -51,30 +51,17 @@ private theorem shrinkingWindow_pos (n : ℕ) : 0 < shrinkingWindow n := by
 private theorem tendsto_shrinkingWindow : Tendsto shrinkingWindow atTop (𝓝 0) :=
   tendsto_one_div_add_atTop_nhds_zero_nat
 
-private theorem ae_fourier_band_of_tendsto {u : ℕ → Lp ℂ 2 (volume : Measure ℝ)}
-    {v : Lp ℂ 2 (volume : Measure ℝ)} {a : ℕ → ℝ} {t : ℝ}
-    (hu : Tendsto u atTop (𝓝 v)) (ha : Tendsto a atTop (𝓝 t))
-    (hs : ∀ n, ∀ᵐ ξ ∂volume, a n < 2 * π * |ξ| → u n ξ = 0) :
-    ∀ᵐ ξ ∂volume, t < 2 * π * |ξ| → v ξ = 0 := by
-  obtain ⟨ns, hns, hae⟩ := (tendstoInMeasure_of_tendsto_Lp hu).exists_seq_tendsto_ae
-  have hall : ∀ᵐ ξ ∂volume, ∀ n, a (ns n) < 2 * π * |ξ| → u (ns n) ξ = 0 :=
-    ae_all_iff.mpr fun n ↦ hs (ns n)
-  filter_upwards [hae, hall] with ξ hξ hξn hx
-  have he : (fun n ↦ u (ns n) ξ) =ᶠ[atTop] fun _ ↦ 0 :=
-    ((ha.comp hns.tendsto_atTop).eventually (gt_mem_nhds hx)).mono fun n hn ↦ hξn n hn
-  exact tendsto_nhds_unique hξ (tendsto_const_nhds.congr' he.symm)
-
 private theorem ae_fourier_band_of_horizontal_bound {F : ℂ → ℂ} {t C : ℝ}
     (hF : Differentiable ℂ F) (hL : MemLp (fun x : ℝ ↦ F x) 2)
     (h : ∀ x y : ℝ, ‖F (x + y * I)‖ ≤ C * Real.exp (t * |y|)) :
     ∀ᵐ ξ ∂volume, t < 2 * π * |ξ| → (𝓕 (hL.toLp _) : Lp ℂ 2 (volume : Measure ℝ)) ξ = 0 := by
-  obtain ⟨hm, hl⟩ := tendsto_toLp_entireSincRegularization hF hL tendsto_shrinkingWindow
+  obtain ⟨hm, hl⟩ := tendsto_toLp_entireSincRegularization hL tendsto_shrinkingWindow
   have hband (n : ℕ) := norm_entireSincRegularization_le_of_horizontal_bound
     (shrinkingWindow_pos n) h
   have hi (n : ℕ) : Integrable (fun x : ℝ ↦ entireSincRegularization (shrinkingWindow n) F x) :=
     (integrable_inv_one_add_sq.const_mul _).mono'
       (hm n).aestronglyMeasurable (ae_of_all _ fun x ↦ by simpa using hband n x 0)
-  refine ae_fourier_band_of_tendsto
+  refine Lp.ae_eq_zero_of_lt_of_tendsto
     (((Lp.fourierTransformₗᵢ ℝ ℂ).continuous.continuousAt.tendsto).comp hl)
     (by simpa only [mul_zero, add_zero] using
       (tendsto_shrinkingWindow.const_mul 2).const_add t) ?_
@@ -97,7 +84,7 @@ private theorem ae_fourier_band_of_exp_type {F : ℂ → ℂ} {t : ℝ} (ht : 0 
     tendsto_nhdsWithin_iff.mpr ⟨tendsto_shrinkingWindow,
       Eventually.of_forall fun n ↦ shrinkingWindow_pos n⟩
   have hT : Tendsto T atTop (𝓝 v) := (tendsto_entireHorizontalAverageLp v).comp hwin
-  refine ae_fourier_band_of_tendsto
+  refine Lp.ae_eq_zero_of_lt_of_tendsto
     (((Lp.fourierTransformₗᵢ ℝ ℂ).continuous.continuousAt.tendsto).comp hT)
     (a := fun _ ↦ t) tendsto_const_nhds ?_
   intro n

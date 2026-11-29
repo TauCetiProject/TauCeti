@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.PaleyWiener
-import TauCeti.Analysis.Fourier.PaleyWiener.DecaySupport
+import Mathlib.Analysis.Calculus.FDeriv.Mul
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
 # Sinc regularization of entire functions
@@ -42,15 +43,6 @@ private theorem norm_entireSinc_le (z : ℂ) : ‖entireSinc z‖ ≤ Real.exp |
   rw [entireSinc, norm_mul, norm_inv, show ‖(2 : ℂ)‖ = 2 by norm_num]
   linarith
 
-private theorem norm_sin_le_exp_abs_im (z : ℂ) : ‖sin z‖ ≤ Real.exp |z.im| := by
-  have h₁ : ‖exp (-z * I)‖ ≤ Real.exp |z.im| := by
-    simpa only [norm_exp, mul_I_re, neg_im, neg_neg] using
-      Real.exp_le_exp.mpr (le_abs_self z.im)
-  have h₂ : ‖exp (z * I)‖ ≤ Real.exp |z.im| := by
-    simpa only [norm_exp, mul_I_re] using Real.exp_le_exp.mpr (neg_le_abs z.im)
-  rw [Complex.sin, norm_div, norm_mul, norm_I, mul_one, show ‖(2 : ℂ)‖ = 2 by norm_num]
-  exact (div_le_iff₀ two_pos).mpr ((norm_sub_le _ _).trans (by linarith))
-
 private theorem norm_entireSinc_mul_abs_re_le (z : ℂ) :
     ‖entireSinc z‖ * |z.re| ≤ Real.exp |z.im| := by
   by_cases hz : z = 0
@@ -65,9 +57,25 @@ private theorem norm_entireSinc_mul_abs_re_le (z : ℂ) :
     _ = ‖sin z‖ := div_mul_cancel₀ _ (norm_ne_zero_iff.mpr hz)
     _ ≤ _ := norm_sin_le_exp_abs_im z
 
-/-- Multiply an entire function by the square of the sinc at scale `r`. -/
+/-- Multiply a function by the square of the entire sinc at scale `r`. -/
 def entireSincRegularization (r : ℝ) (F : ℂ → ℂ) (z : ℂ) : ℂ :=
   entireSinc (r * z) ^ 2 * F z
+
+/-- The sinc multiplier is the transform of the constant function on `[-1,1]`, divided by two. -/
+theorem entireSincRegularization_def (r : ℝ) (F : ℂ → ℂ) (z : ℂ) :
+    entireSincRegularization r F z =
+      ((2 : ℂ)⁻¹ * paleyWienerFunction 1 1 (r * z)) ^ 2 * F z := by
+  unfold entireSincRegularization entireSinc
+  rfl
+
+@[simp] theorem entireSincRegularization_scale_zero (F : ℂ → ℂ) :
+    entireSincRegularization 0 F = F := by
+  funext z
+  simp [entireSincRegularization, entireSinc_zero]
+
+@[simp] theorem entireSincRegularization_apply_zero (r : ℝ) (F : ℂ → ℂ) :
+    entireSincRegularization r F 0 = F 0 := by
+  simp [entireSincRegularization, entireSinc_zero]
 
 /-- The regularization remains entire. -/
 theorem differentiable_entireSincRegularization {F : ℂ → ℂ} (hF : Differentiable ℂ F) (r : ℝ) :
@@ -132,14 +140,15 @@ private theorem continuous_sinc_regularization_ofReal (F : ℂ → ℂ) (x : ℝ
     (continuous_ofReal.mul continuous_const)).pow 2).mul continuous_const)
 
 /-- The sinc-square regularizations tend to the original real trace in `L²`. -/
-theorem tendsto_toLp_entireSincRegularization {F : ℂ → ℂ} (hF : Differentiable ℂ F)
+theorem tendsto_toLp_entireSincRegularization {F : ℂ → ℂ}
     (h : MemLp (fun x : ℝ ↦ F x) 2) {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
     {r : ι → ℝ} (hr : Tendsto r l (𝓝 0)) :
     ∃ hm : ∀ i, MemLp (fun x : ℝ ↦ entireSincRegularization (r i) F x) 2,
       Tendsto (fun i ↦ (hm i).toLp _) l (𝓝 (h.toLp _)) := by
-  have hm (i : ι) : MemLp (fun x : ℝ ↦ entireSincRegularization (r i) F x) 2 :=
-    h.of_le ((differentiable_entireSincRegularization hF (r i)).continuous.comp
-      continuous_ofReal).aestronglyMeasurable
+  have hm (i : ι) : MemLp (fun x : ℝ ↦ entireSincRegularization (r i) F x) 2 := by
+    have hmult : Continuous (fun x : ℝ ↦ entireSinc ((r i : ℂ) * x) ^ 2) :=
+      (differentiable_entireSinc.continuous.comp (continuous_const.mul continuous_ofReal)).pow 2
+    exact h.of_le (hmult.aestronglyMeasurable.mul h.aestronglyMeasurable)
       (ae_of_all _ (norm_entireSincRegularization_ofReal_le (r i) F))
   refine ⟨hm, tendsto_toLp_of_ae_tendsto_of_norm_le (by simp) hm h.coeFn_toLp
     (fun i ↦ ae_of_all _ (norm_entireSincRegularization_ofReal_le (r i) F)) ?_⟩

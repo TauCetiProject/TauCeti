@@ -36,43 +36,6 @@ private theorem norm_fourierTwist (F : ℂ → ℂ) (ξ x y : ℝ) :
     re_ofNat, im_ofNat, I_re, I_im]
   ring
 
-private theorem integral_eq_zero_of_horizontal_exp_decay {G : ℂ → ℂ} {C k : ℝ}
-    (hG : Differentiable ℂ G) (hk : 0 < k)
-    (hn : ∀ x y : ℝ, y ≤ 0 →
-      ‖G (x + y * I)‖ ≤ (C * Real.exp (k * y)) * (1 + x ^ 2)⁻¹) :
-    (∫ x : ℝ, G (x + (0 : ℝ) * I)) = 0 := by
-  have hC : 0 ≤ C := (norm_nonneg (G 0)).trans (by simpa using hn 0 0 le_rfl)
-  have hi (y : ℝ) (hy : y ≤ 0) : Integrable (fun x : ℝ ↦ G (x + y * I)) :=
-    (integrable_inv_one_add_sq.const_mul _).mono'
-      (hG.continuous.comp (by fun_prop)).aestronglyMeasurable (ae_of_all _ fun x ↦ hn x y hy)
-  have hshift (y : ℝ) (hy : y ≤ 0) :
-      (∫ x : ℝ, G (x + (0 : ℝ) * I)) = ∫ x : ℝ, G (x + y * I) := by
-    apply Contour.integral_horizontal_eq_of_norm_le hy hG.continuous.continuousOn
-      hG.differentiableOn (hi y hy) (hi 0 le_rfl) (B := fun T ↦ C * (1 + T ^ 2)⁻¹)
-    · have hp : Tendsto (fun T : ℝ ↦ 1 + T ^ 2) atTop atTop :=
-        tendsto_atTop_add_const_left _ _ (tendsto_pow_atTop (by decide : (2 : ℕ) ≠ 0))
-      simpa only [Function.comp_def, mul_zero] using (tendsto_inv_atTop_zero.comp hp).const_mul C
-    · filter_upwards with T s hs
-      have he : Real.exp (k * s) ≤ 1 :=
-        Real.exp_le_one_iff.mpr (mul_nonpos_of_nonneg_of_nonpos hk.le hs.2)
-      have hle (x : ℝ) := (hn x s hs.2).trans
-        (mul_le_mul_of_nonneg_right (mul_le_of_le_one_right hC he) (by positivity))
-      exact ⟨hle T, by simpa only [neg_sq] using hle (-T)⟩
-  have hnorm (y : ℝ) (hy : y ≤ 0) :
-      ‖∫ x : ℝ, G (x + (0 : ℝ) * I)‖ ≤
-        (C * Real.exp (k * y)) * ∫ x : ℝ, (1 + x ^ 2)⁻¹ := by
-    rw [hshift y hy, ← integral_const_mul]
-    exact norm_integral_le_of_norm_le (integrable_inv_one_add_sq.const_mul _)
-      (ae_of_all _ fun x ↦ hn x y hy)
-  have ht : Tendsto (fun y : ℝ ↦ Real.exp (k * y)) atBot (𝓝 0) :=
-    Real.tendsto_exp_atBot.comp (tendsto_id.const_mul_atBot hk)
-  have hlim : Tendsto (fun y : ℝ ↦ (C * Real.exp (k * y)) *
-      ∫ x : ℝ, (1 + x ^ 2)⁻¹) atBot (𝓝 0) := by
-    simpa only [mul_zero, zero_mul] using
-      (ht.const_mul C).mul_const (∫ x : ℝ, (1 + x ^ 2)⁻¹)
-  apply norm_eq_zero.mp
-  exact le_antisymm (ge_of_tendsto hlim ((eventually_le_atBot 0).mono hnorm)) (norm_nonneg _)
-
 /-- Under uniform quadratic decay in the real direction, a radial type bound on horizontal
 lines makes the Fourier transform vanish above the corresponding positive frequency. -/
 theorem fourier_eq_zero_of_horizontal_decay (F : ℂ → ℂ) {a C ξ : ℝ}
@@ -93,7 +56,7 @@ theorem fourier_eq_zero_of_horizontal_decay (F : ℂ → ℂ) {a C ξ : ℝ}
     congr 3
     dsimp only [k]
     ring
-  have hzero := integral_eq_zero_of_horizontal_exp_decay hG hk hn
+  have hzero := Contour.integral_eq_zero_of_horizontal_exp_decay hG hk hn
   rw [Real.fourier_real_eq_integral_exp_smul, ← hzero]
   apply integral_congr_ae
   refine ae_of_all _ fun x ↦ ?_
