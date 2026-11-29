@@ -45,6 +45,28 @@ variable {O₁ : Type u₁} {H₁ : Category.{h₁} O₁} {V₁ : Category.{v₁
 
 namespace StrictDoubleFunctor
 
+/-- Expanded functors preserve canonical horizontal comparison cells between paths
+with equal composites, after identifying the mapped path boundaries. -/
+theorem expand_map_expandHorizontalIso_hom_cell (F : StrictDoubleFunctor D₁ D₂)
+    {a b : O₁} {p q : Edge (pathCategory O₁ H₁.toQuiver) a b}
+    {p' q' : Edge (pathCategory O₂ H₂.toQuiver) (F.obj a) (F.obj b)}
+    (hpq : @composePath O₁ H₁ _ _ p = @composePath O₁ H₁ _ _ q)
+    (hpq' : @composePath O₂ H₂ _ _ p' = @composePath O₂ H₂ _ _ q')
+    (hp : F.expand.hMap p = p') (hq : F.expand.hMap q = q') :
+    F.expand.map (D₁.expandHorizontalIso hpq).hom.cell =
+      ((D₂.expandHorizontalIso hpq').hom.cell).cast hp.symm hq.symm
+        (F.expand.vMap_id a).symm (F.expand.vMap_id b).symm := by
+  rw [expand_map, expandHorizontalIso_hom_cell]
+  erw [F.map_cast, F.map_vId]
+  rw [expandHorizontalIso_hom_cell]
+  -- Normalize expanded boundary transports in the original cell family.
+  erw [D₂.expand_cast]
+  erw [Cell.cast_cast, Cell.cast_cast, Cell.cast_cast]
+  apply eq_of_heq
+  refine (Cell.cast_heq _ _ _ _ _).trans (HEq.trans ?_ (Cell.cast_heq _ _ _ _ _).symm)
+  apply congr_arg_heq (fun f ↦ D₂.vId f)
+  exact (F.hMap_composePath p).trans (congrArg (fun r ↦ @composePath O₂ H₂ _ _ r) hp)
+
 /-- Expansion preserves the canonical horizontal representation, including its
 nullary and binary comparison cells. -/
 theorem expand_preservesHorizontalRepresentation (F : StrictDoubleFunctor D₁ D₂) :
@@ -53,33 +75,11 @@ theorem expand_preservesHorizontalRepresentation (F : StrictDoubleFunctor D₁ D
   map_unit a := F.hMap_id a
   map_mul f g := F.hMap_comp f g
   map_unitIso_hom a := by
-    rw [expand_map]
-    rw [expandHorizontalRepresentation_unitIso, expandHorizontalIso_hom_cell]
-    erw [F.map_cast, F.map_vId]
-    rw [expandHorizontalRepresentation_unitIso, expandHorizontalIso_hom_cell]
-    -- The comparisons are original cells; normalize the expanded boundary transport first.
-    erw [D₂.expand_cast]
-    erw [Cell.cast_cast, Cell.cast_cast, Cell.cast_cast]
-    apply eq_of_heq
-    refine (Cell.cast_heq _ _ _ _ _).trans (HEq.trans ?_ (Cell.cast_heq _ _ _ _ _).symm)
-    apply congr_arg_heq (fun f ↦ D₂.vId f)
-    simp only [composePath_nil, expand_obj]
-    exact F.hMap_id _
+    rw [expandHorizontalRepresentation_unitIso, expandHorizontalRepresentation_unitIso]
+    apply F.expand_map_expandHorizontalIso_hom_cell <;> simp [F.hMap_id]
   map_mulIso_hom f g := by
-    rw [expand_map]
-    rw [expandHorizontalRepresentation_mulIso, expandHorizontalIso_hom_cell]
-    erw [F.map_cast, F.map_vId]
-    rw [expandHorizontalRepresentation_mulIso, expandHorizontalIso_hom_cell]
-    -- Path-category composition is semireducible when evaluating the two-arrow boundary.
-    erw [D₂.expand_cast]
-    erw [Cell.cast_cast, Cell.cast_cast, Cell.cast_cast]
-    apply eq_of_heq
-    refine (Cell.cast_heq _ _ _ _ _).trans (HEq.trans ?_ (Cell.cast_heq _ _ _ _ _).symm)
-    apply congr_arg_heq (fun f ↦ D₂.vId f)
-    simp only [edgeComp, expand_hGenerator]
-    erw [composePath_comp, composePath_comp, composePath_toPath, composePath_toPath,
-      composePath_toPath, composePath_toPath]
-    exact F.hMap_comp _ _
+    rw [expandHorizontalRepresentation_mulIso, expandHorizontalRepresentation_mulIso]
+    apply F.expand_map_expandHorizontalIso_hom_cell <;> simp [edgeComp, F.hMap_comp]
 
 /-- Expansion preserves the canonical vertical representation, including its
 nullary and binary comparison cells. -/
