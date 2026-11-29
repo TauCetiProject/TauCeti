@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 public import TauCeti.Analysis.Meromorphic.Continuation
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Estimates
+import TauCeti.Analysis.Meromorphic.Continuation.Conjugate
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Meromorphic
 
 /-!
@@ -33,7 +34,10 @@ with `riemannZeta` as punctured germs everywhere and pointwise away from the pol
 
 ## Main results
 
+* `TauCeti.LFunctions.dedekindZetaC_conj`: reflection symmetry
+  `dedekindZetaC K (conj s) = conj (dedekindZetaC K s)`.
 * `TauCeti.LFunctions.meromorphicNFOn_dedekindZetaC`: it is in meromorphic normal form on `ℂ`.
+* `TauCeti.LFunctions.meromorphic_dedekindZetaC`: it is meromorphic on `ℂ`.
 * `TauCeti.LFunctions.analyticOnNhd_dedekindZetaC`: it is holomorphic on `Re s > 1`.
 * `TauCeti.LFunctions.dedekindZeta_rat_eq_riemannZeta`,
   `TauCeti.LFunctions.dedekindZetaC_rat_eventuallyEq_riemannZeta`, and
@@ -67,9 +71,27 @@ results on `meromorphicContinuation` apply to it. -/
 theorem dedekindZetaC_def :
     dedekindZetaC K = meromorphicContinuation 1 (NumberField.dedekindZeta K) := (rfl)
 
+open scoped ComplexConjugate in
+/-- **Reflection symmetry of the continued Dedekind zeta function**:
+`dedekindZetaC K (conj s) = conj (dedekindZetaC K s)` for every `s : ℂ`, including at its
+pole `s = 1` where both sides are zero. -/
+@[simp]
+theorem dedekindZetaC_conj (s : ℂ) :
+    dedekindZetaC K (conj s) = conj (dedekindZetaC K s) := by
+  have hseries : conj ∘ NumberField.dedekindZeta K ∘ conj = NumberField.dedekindZeta K := by
+    funext z
+    simp only [Function.comp_apply, NumberField.dedekindZeta_conj, Complex.conj_conj]
+  simpa only [dedekindZetaC_def, hseries, Function.comp_apply, Complex.conj_conj] using
+    congrFun (meromorphicContinuation_conj_conj 1 (NumberField.dedekindZeta K)) (conj s)
+
 /-- The continued Dedekind zeta function is in meromorphic normal form on the plane. -/
 theorem meromorphicNFOn_dedekindZetaC : MeromorphicNFOn (dedekindZetaC K) univ :=
   meromorphicNFOn_meromorphicContinuation _ _
+
+/-- The continued Dedekind zeta function is meromorphic on the plane. -/
+@[fun_prop]
+theorem meromorphic_dedekindZetaC : Meromorphic (dedekindZetaC K) :=
+  meromorphicOn_univ.mp (meromorphicNFOn_dedekindZetaC K).meromorphicOn
 
 /-- The continued Dedekind zeta function is holomorphic on `Re s > 1`. -/
 theorem analyticOnNhd_dedekindZetaC : AnalyticOnNhd ℂ (dedekindZetaC K) {s | 1 < s.re} :=

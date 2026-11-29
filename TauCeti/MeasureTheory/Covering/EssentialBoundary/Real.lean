@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Covering.EssentialBoundary
+public import TauCeti.MeasureTheory.Covering.EssentialBoundary.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
@@ -44,6 +44,15 @@ open scoped Topology ENNReal Interval
 namespace TauCeti.Real
 
 variable {s : Set ℝ} {x : ℝ}
+
+/-- The essential boundary of a nonempty bounded open interval consists of its endpoints. -/
+@[simp]
+theorem essentialBoundary_Ioo {a b : ℝ} (hab : a < b) :
+    essentialBoundary volume (Ioo a b) = {a, b} := by
+  have hn : (interior (Ioo a b)).Nonempty := by
+    rw [interior_Ioo]
+    exact nonempty_Ioo.2 hab
+  rw [(convex_Ioo a b).essentialBoundary_eq_frontier hn, frontier_Ioo hab]
 
 /-- `TauCeti.Real.hasDerivAt_integral_indicator_of_hasDensityAt_zero` for a measurable set. -/
 private theorem hasDerivAt_integral_indicator_of_hasDensityAt_zero_aux (hs : MeasurableSet s)

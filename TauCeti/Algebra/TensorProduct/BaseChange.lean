@@ -33,6 +33,8 @@ with passing to the opposite algebra, and composes in stages:
   `Algebra.TensorProduct.map (AlgHom.id S R') f` agrees, as an `S`-linear map (and as a function),
   with `f.toLinearMap.baseChange R'`, for any intermediate commutative semiring `S` between `R`
   and `R'`.
+* `Subalgebra.coe_lTensor_val_eq_lTensor_subtype`: scalar extension of a subalgebra inclusion
+  acts as the tensor of its submodule inclusion.
 * `TauCeti.Algebra.TensorProduct.baseChangeTensorAlgEquiv`:
   `L ⊗[K] (A ⊗[K] B) ≃ₐ[L] (L ⊗[K] A) ⊗[L] (L ⊗[K] B)`;
 * `TauCeti.Algebra.mulBaseChange`: the map
@@ -57,6 +59,7 @@ with passing to the opposite algebra, and composes in stages:
   intertwines the action of `σ` with a `σ`-semilinear map fixing the images of the tensors `1 ⊗ a`.
 * `TauCeti.ScalarAut.toAlgAut` and `TauCeti.ScalarAut.instMulSemiringAction`: scalar
   automorphisms act on a scalar extension through its scalar factor, by algebra automorphisms.
+* `TauCeti.ScalarAut.toAlgAut_apply`: this algebra automorphism is the linear map `σ ⊗ id`.
 * `TauCeti.ScalarAut.baseChangeMap_smul`: scalar extension of an algebra map is equivariant for
   scalar automorphisms.
 * `TauCeti.Algebra.TensorProduct.baseChangeSemilinearAction`: the semilinear ring-automorphism
@@ -140,6 +143,16 @@ theorem _root_.AlgHom.coe_tensorProduct_map_id {R S R' A B : Type*}
     ⇑(Algebra.TensorProduct.map (AlgHom.id S R') f) = ⇑(f.toLinearMap.baseChange R') := by
   simpa only [AlgHom.coe_toLinearMap, LinearMap.coe_restrictScalars] using
     congrArg DFunLike.coe (f.toLinearMap_tensorProduct_map_id (S := S) (R' := R'))
+
+/-- The scalar extension of a subalgebra inclusion acts as the tensor of the underlying
+submodule inclusion. -/
+theorem _root_.Subalgebra.coe_lTensor_val_eq_lTensor_subtype {R A S R' : Type*}
+    [CommSemiring R] [Semiring A] [Algebra R A] [CommSemiring S] [Algebra R S]
+    [Semiring R'] [Algebra R R'] [Algebra S R'] [IsScalarTower R S R']
+    (P : Subalgebra R A) :
+    ⇑(Algebra.TensorProduct.lTensor (S := S) R' P.val) = ⇑(P.toSubmodule.subtype.lTensor R') := by
+  rw [AlgHom.coe_tensorProduct_map_id, LinearMap.baseChange_eq_lTensor,
+    Subalgebra.toSubmodule_subtype, AlgHom.toLinearMap_eq_coe]
 
 namespace Algebra.TensorProduct
 
@@ -470,6 +483,12 @@ factor, `σ ↦ σ ⊗ id`. -/
 @[simp]
 theorem toAlgAut_tmul (σ : L ≃ₐ[K] L) (a : L) (x : A) :
     toAlgAut (A := A) σ (a ⊗ₜ[K] x) = σ a ⊗ₜ[K] x :=
+  (rfl)
+
+/-- The algebra automorphism attached to a scalar automorphism `σ` is the tensor product of the
+linear maps `σ` and `id`. -/
+theorem toAlgAut_apply (σ : L ≃ₐ[K] L) (x : L ⊗[K] A) :
+    toAlgAut (A := A) σ x = TensorProduct.map σ.toLinearMap LinearMap.id x :=
   (rfl)
 
 /-- Scalar automorphisms act on a scalar extension through the scalar factor. -/

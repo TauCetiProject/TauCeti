@@ -14,6 +14,7 @@ import Mathlib.RingTheory.Binomial
 import Mathlib.Algebra.Polynomial.OfFn
 import Mathlib.Analysis.Analytic.Constructions
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.UniformLimit
@@ -56,8 +57,9 @@ with no condition on the lower parameters.
 * `Complex.hasSum_regularizedHGFun_of_mem_eball`,
   `Complex.summable_norm_regularizedHGFun_of_mem_eball` — `HasSum` and absolute convergence on the
   formal convergence ball of `regularizedHGFunSeries`.
-* `Complex.hasSum_regularizedHGFun` — the power series of `regularizedHGFun a b` converges to it
-  everywhere when `a.card ≤ b.card`, absolutely by `Complex.summable_norm_regularizedHGFun`.
+* `Complex.hasSum_regularizedHGFun`, `Complex.tendsto_sum_range_ceil_regularizedHGFunCoeff` — the
+  power series of `regularizedHGFun a b` converges to it everywhere when `a.card ≤ b.card` (and
+  along ceiling-truncated partial sums), absolutely by `Complex.summable_norm_regularizedHGFun`.
 * `Complex.differentiable_regularizedHGFun_of_card_le` — `regularizedHGFun a b` is entire when
   `a.card ≤ b.card`, and `Complex.hasSum_deriv_regularizedHGFun` expresses its derivative as the
   termwise differentiated series.
@@ -121,6 +123,8 @@ with no condition on the lower parameters.
 * `Complex.hasSum_choose_mul_coeff_regularizedGaussHGFunSeries`,
   `Complex.hasSum_norm_choose_mul_coeff_regularizedGaussHGFunSeries` — the absolutely convergent
   binomial double series of `𝐅(a, b; c; u + z)` in powers of `u` and `z` for `‖u‖ + ‖z‖ < 1`.
+* `Complex.coeff_regularizedGaussHGFunSeries_eq_sub_mul_add_mul` — the shift of DLMF 15.5.15 for
+  the coefficients of the series, which holds for every `z`.
 * `Complex.analyticAt_uncurry_regularizedGaussHGFun`, `AnalyticAt.regularizedGaussHGFun`,
   `DifferentiableAt.regularizedGaussHGFun`, `DifferentiableWithinAt.regularizedGaussHGFun`,
   `DifferentiableOn.regularizedGaussHGFun`, `Differentiable.regularizedGaussHGFun` — joint
@@ -186,6 +190,16 @@ series converges to `regularizedHGFun a b z` at every `z`. -/
 theorem hasSum_regularizedHGFun {a b : Multiset ℂ} (h : a.card ≤ b.card) (z : ℂ) :
     HasSum (fun n => regularizedHGFunCoeff a b n * z ^ n) (regularizedHGFun a b z) :=
   hasSum_regularizedHGFun_of_mem_eball (by simp [radius_regularizedHGFunSeries_eq_top h])
+
+/-- Partial sums of `regularizedHGFunCoeff a b k * z ^ k` up to `⌈N + x⌉₊` converge to
+`regularizedHGFun a b z` as `N → ∞` when `a.card ≤ b.card`. -/
+theorem tendsto_sum_range_ceil_regularizedHGFunCoeff {a b : Multiset ℂ} (h : a.card ≤ b.card)
+    (z : ℂ) (x : ℝ) :
+    Tendsto (fun N : ℕ => ∑ k ∈ Finset.range ⌈(N : ℝ) + x⌉₊,
+        regularizedHGFunCoeff a b k * z ^ k)
+      atTop (𝓝 (regularizedHGFun a b z)) :=
+  (hasSum_regularizedHGFun h z).tendsto_sum_nat.comp
+    (tendsto_nat_ceil_atTop.comp (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds))
 
 /-- When there is one more upper than lower parameter, the regularized hypergeometric series
 converges to `regularizedHGFun a b z` on the open unit disk `‖z‖ < 1`. -/
@@ -613,17 +627,20 @@ theorem coeff_regularizedGaussHGFunSeries_zero (a b c : ℂ) :
     (regularizedGaussHGFunSeries a b c).coeff 0 = (Gamma c)⁻¹ := by
   simp [coeff_regularizedGaussHGFunSeries]
 
-private theorem coeff_regularizedGaussHGFunSeries_c_shift (a b c : ℂ) (k : ℕ) :
-    (regularizedGaussHGFunSeries a b c).coeff k =
-      (c - a) * (regularizedGaussHGFunSeries a b (c + 1)).coeff k +
-        a * (regularizedGaussHGFunSeries (a + 1) b (c + 1)).coeff k := by
-  have hap : a * (ascPochhammer ℂ k).eval (a + 1) = (a + k) * (ascPochhammer ℂ k).eval a := by
+/-- The coefficients of the regularized Gauss series satisfy the contiguous shift in `c` and `a`
+of DLMF 15.5.15, for all complex parameters: the `n`-th coefficient of `𝐅(a, b; c; ·)` is
+`c − a` times that of `𝐅(a, b; c + 1; ·)` plus `a` times that of `𝐅(a + 1, b; c + 1; ·)`. -/
+theorem coeff_regularizedGaussHGFunSeries_eq_sub_mul_add_mul (a b c : ℂ) (n : ℕ) :
+    (regularizedGaussHGFunSeries a b c).coeff n =
+      (c - a) * (regularizedGaussHGFunSeries a b (c + 1)).coeff n +
+        a * (regularizedGaussHGFunSeries (a + 1) b (c + 1)).coeff n := by
+  have hap : a * (ascPochhammer ℂ n).eval (a + 1) = (a + n) * (ascPochhammer ℂ n).eval a := by
     rw [ascPochhammer_eval_succ, mul_comm]
-  have hΓ := one_div_Gamma_eq_self_mul_one_div_Gamma_add_one (c + k)
+  have hΓ := one_div_Gamma_eq_self_mul_one_div_Gamma_add_one (c + n)
   simp only [coeff_regularizedGaussHGFunSeries, div_eq_mul_inv, mul_inv]
-  rw [add_right_comm c 1 (k : ℂ), hΓ]
+  rw [add_right_comm c 1 (n : ℂ), hΓ]
   linear_combination
-    (ascPochhammer ℂ k).eval b * (k ! : ℂ)⁻¹ * (Gamma (c + k + 1))⁻¹ * (-hap)
+    (ascPochhammer ℂ n).eval b * (n ! : ℂ)⁻¹ * (Gamma (c + n + 1))⁻¹ * (-hap)
 
 private theorem coeff_regularizedGaussHGFunSeries_b_shift (a b c : ℂ) (k : ℕ) :
     (regularizedGaussHGFunSeries a b c).coeff (k + 1) =
@@ -649,7 +666,7 @@ private theorem regularizedGaussHGFun_eq_sub_mul_add_mul_of_summable {a b c z : 
   simp_rw [regularizedGaussHGFun_eq_tsum_coeff_mul_pow, ← tsum_mul_left,
     ← (hs₁.mul_left (c - a)).tsum_add (hs₂.mul_left a)]
   refine tsum_congr fun k => ?_
-  rw [coeff_regularizedGaussHGFunSeries_c_shift]
+  rw [coeff_regularizedGaussHGFunSeries_eq_sub_mul_add_mul]
   ring
 
 private theorem regularizedGaussHGFun_eq_sub_mul_mul_of_summable {a b c z : ℂ}

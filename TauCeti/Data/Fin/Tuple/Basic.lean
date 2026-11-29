@@ -6,10 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Defs
+public import Mathlib.Algebra.Notation.Pi.Basic
 public import Mathlib.Data.Fin.Tuple.Basic
+public import Mathlib.Logic.Equiv.Fin.Basic
+public import Mathlib.Order.Interval.Set.Defs
 import Mathlib.Algebra.NeZero
 import Mathlib.Data.Set.Image
 import Mathlib.Data.Set.Insert
+import Mathlib.Order.Interval.Set.Fin
 import TauCeti.Data.Fin.Basic
 
 /-!
@@ -21,9 +25,11 @@ the entry of an insertion at one of them in the other position, and compares upd
 insertions there. It also shows how `Fin.snoc` interacts with reindexing along a map extended to
 send the last position to the last position. The image of an initial segment under `Fin.cons`
 is obtained by inserting the first entry into the corresponding image for the tail.
+Dropping the first entries of a tuple corresponds to `List.drop` on its list of entries.
 A tuple of length three is determined by its three entries. A tuple in a sum type that starts on
 the left, ends on the right and never steps from right to left steps from left to right exactly
-once.
+once. Finally, a tuple can be built by finite dependent choice, each entry chosen relative to the
+set of the earlier ones.
 
 ## Main results
 
@@ -37,6 +43,10 @@ once.
   away from the first (last) one commutes with dropping the first (last) entry.
 * `Fin.snoc_comp_swap_castSucc`: exchanging two entries other than the last one commutes with
   appending.
+* `Fin.cons_comp_swap_succ`: exchanging two entries other than the first one commutes with
+  prepending.
+* `Fin.tail_tail_comp_swap_zero_one`: exchanging the first two entries leaves
+  `Fin.tail (Fin.tail a)` unchanged.
 * `Fin.tail_snoc`: dropping the first entry commutes with appending a last one.
 * `Fin.snoc_tail_comp_rev`: appending the first entry to the reversed tail reverses the tuple.
 * `Fin.init_comp_rev`: dropping the last entry of the reversed tuple is reversing the tail.
@@ -51,6 +61,10 @@ once.
 * `Fin.comp_append`, `Fin.comp_append_comp_cast`, `Fin.comp_cast_comp_cast`: postcomposing an
   appended (or casted appended) tuple with a function, and collapsing nested `Fin.cast`
   precompositions.
+* `Fin.append_comp_finSumFinEquiv`, `Fin.sumElim_comp_finSumFinEquiv_symm`: converting between
+  `Fin.append` and `Sum.elim` across `finSumFinEquiv`.
+* `Fin.append_single_zero`, `Fin.append_zero_single`: padding `Pi.single` on the right or left by
+  `0` reindexes `Pi.single` by `Fin.castAdd` or `Fin.natAdd`.
 * `Fin.contractNth_zero_cons`, `Fin.contractNth_succ_cons`: contracting entries of a tuple
   `Fin.cons x a`.
 * `Fin.contractNth_castSucc_castSucc_snoc`, `Fin.contractNth_castSucc_last_snoc`: contracting
@@ -74,6 +88,8 @@ once.
   consecutive entries is contracting them in the whole tuple.
 * `Fin.insertNth_apply_zero_of_ne_zero`, `Fin.insertNth_apply_last_of_ne_last`: inserting away
   from the first (last) position keeps the first (last) entry.
+* `Fin.insertNth_apply_of_ne_fin_two`: in a pair, inserting at one position puts the single entry
+  of the tuple at the other one.
 * `Fin.contractNth_castSucc_insertNth_succ_castSucc`: contracting the two steps of a path that
   meet at an inserted vertex.
 * `Fin.removeNth_succ_cons`: deleting an entry of `Fin.cons x a` other than the first deletes
@@ -91,6 +107,10 @@ once.
   tuple.
 * `Fin.insertNth_comp_succAbove_eq_comp_swap`: inserting `f i.castSucc` at `i.succ.succ` and
   deleting `i.castSucc.castSucc` swaps the entries of `f` at `i.castSucc` and `i.succ`.
+* `Fin.ofFn_drop_eq_drop_ofFn`: dropping the first `s` entries of a tuple is `List.drop s` of
+  its list of entries.
+* `Fin.exists_tuple_forall_image_Iio`: finite dependent choice, building a tuple each of whose
+  entries is chosen relative to the set of the earlier entries.
 -/
 
 public section
@@ -144,6 +164,24 @@ theorem snoc_comp_swap_castSucc {n : ℕ} (c : Fin n → α) (z : α) (j k : Fin
   · simp [Equiv.swap_apply_of_ne_of_ne, (castSucc_lt_last j).ne.symm, (castSucc_lt_last k).ne.symm]
   · rw [Function.comp_apply, ← (castSucc_injective n).map_swap j k i]
     simp
+
+/-- Exchanging the entries `j.succ` and `k.succ` of `Fin.cons z c` is prepending `z` to `c` with
+the entries `j` and `k` exchanged. -/
+theorem cons_comp_swap_succ {n : ℕ} (z : α) (c : Fin n → α) (j k : Fin n) :
+    cons z c ∘ Equiv.swap j.succ k.succ = cons z (c ∘ Equiv.swap j k) := by
+  funext i
+  refine cases ?_ (fun i ↦ ?_) i
+  · simp [Equiv.swap_apply_of_ne_of_ne, (succ_ne_zero j).symm, (succ_ne_zero k).symm]
+  · rw [Function.comp_apply, ← (succ_injective n).map_swap j k i]
+    simp
+
+/-- Swapping the first two entries of a tuple of length at least two leaves `Fin.tail (Fin.tail a)`
+unchanged. -/
+@[simp]
+theorem tail_tail_comp_swap_zero_one {n : ℕ} (a : Fin (n + 2) → α) :
+    tail (tail (a ∘ Equiv.swap 0 1)) = tail (tail a) :=
+  funext fun r => by
+    simp [tail, Equiv.swap_apply_of_ne_of_ne (succ_ne_zero _) (succ_succ_ne_one r)]
 
 /-- Dropping the first entry of `Fin.snoc a x` is appending `x` to the tail of `a`. -/
 theorem tail_snoc {n : ℕ} (a : Fin (n + 1) → α) (x : α) :
@@ -238,6 +276,43 @@ theorem comp_cast_comp_cast {k n : ℕ} (u : Fin n → α) (h₁ : k = m) (h₂ 
     (u ∘ Fin.cast h₂) ∘ Fin.cast h₁ = u ∘ Fin.cast (h₁.trans h₂) :=
   rfl
 
+/-- Reindexing `Fin.append u v` along `finSumFinEquiv` gives `Sum.elim u v`. -/
+theorem append_comp_finSumFinEquiv {n : ℕ} (u : Fin m → α) (v : Fin n → α) :
+    (append u v : Fin (m + n) → α) ∘ finSumFinEquiv = Sum.elim u v :=
+  Fin.append_comp_sumElim
+
+/-- Reindexing `Sum.elim u v` along `finSumFinEquiv.symm` gives `Fin.append u v`. -/
+theorem sumElim_comp_finSumFinEquiv_symm {n : ℕ} (u : Fin m → α) (v : Fin n → α) :
+    Sum.elim u v ∘ finSumFinEquiv.symm = append u v := by
+  rw [← append_comp_finSumFinEquiv u v, Function.comp_assoc, Equiv.self_comp_symm,
+    Function.comp_id]
+
+/-- Padding `Pi.single i a` on the right with `0` gives `Pi.single (Fin.castAdd n i) a`. -/
+@[simp]
+theorem append_single_zero {α : Type*} [Zero α] {m n : ℕ} (i : Fin m) (a : α) :
+    append (Pi.single i a) (0 : Fin n → α) = Pi.single (castAdd n i) a := by
+  funext k
+  refine addCases (fun j ↦ ?_) (fun j ↦ ?_) k
+  · simp [Pi.single_apply]
+  · rw [append_right, Pi.zero_apply, Pi.single_apply, ite_eq_right]
+    intro h
+    have hv := congrArg Fin.val h
+    simp at hv
+    omega
+
+/-- Padding `Pi.single i a` on the left with `0` gives `Pi.single (Fin.natAdd m i) a`. -/
+@[simp]
+theorem append_zero_single {α : Type*} [Zero α] {m n : ℕ} (i : Fin n) (a : α) :
+    append (0 : Fin m → α) (Pi.single i a) = Pi.single (natAdd m i) a := by
+  funext k
+  refine addCases (fun j ↦ ?_) (fun j ↦ ?_) k
+  · rw [append_left, Pi.zero_apply, Pi.single_apply, ite_eq_right]
+    intro h
+    have hv := congrArg Fin.val h
+    simp at hv
+    omega
+  · simp [Pi.single_apply]
+
 section ContractNth
 
 variable {n : ℕ} (op : α → α → α)
@@ -331,6 +406,38 @@ theorem contractNth_castSucc_const (j : Fin n) (x : α) :
   · rw [Function.update_self, contractNth_apply_of_eq _ _ _ _ rfl]
   · rw [Function.update_of_ne hkj.ne', contractNth_apply_of_gt _ _ _ _ hkj]
 
+/-- Swapping the adjacent entries selected by a contraction with a commutative operation
+leaves the contracted tuple unchanged. -/
+theorem contractNth_castSucc_comp_swap (hcomm : ∀ x y : α, op x y = op y x)
+    (j : Fin n) (a : Fin (n + 1) → α) :
+    contractNth j.castSucc op (a ∘ Equiv.swap j.castSucc j.succ) =
+      contractNth j.castSucc op a := by
+  funext k
+  rcases lt_trichotomy k j with h | rfl | h
+  · have h₁ : k.castSucc ≠ j.castSucc := by
+      exact fun he ↦ h.ne (Fin.castSucc_injective _ he)
+    have h₂ : k.castSucc ≠ j.succ := by
+      intro he
+      have hv := congrArg Fin.val he
+      simp only [Fin.val_castSucc, Fin.val_succ] at hv
+      omega
+    have hk : (k : ℕ) < (j.castSucc : ℕ) := h
+    simp only [Fin.contractNth_apply_of_lt _ _ _ _ hk, Function.comp_apply,
+      Equiv.swap_apply_of_ne_of_ne h₁ h₂]
+  · have hk : (k : ℕ) = (k.castSucc : ℕ) := rfl
+    simp only [Fin.contractNth_apply_of_eq _ _ _ _ hk, Function.comp_apply, Equiv.swap_apply_left,
+      Equiv.swap_apply_right, hcomm]
+  · have h₁ : k.succ ≠ j.castSucc := by
+      intro he
+      have hv := congrArg Fin.val he
+      simp only [Fin.val_castSucc, Fin.val_succ] at hv
+      omega
+    have h₂ : k.succ ≠ j.succ := by
+      exact fun he ↦ h.ne' (Fin.succ_injective _ he)
+    have hk : (j.castSucc : ℕ) < (k : ℕ) := h
+    simp only [Fin.contractNth_apply_of_gt _ _ _ _ hk, Function.comp_apply,
+      Equiv.swap_apply_of_ne_of_ne h₁ h₂]
+
 /-- Inserting `x` at `j.castSucc` and then contracting the entries `j` and `j + 1` overwrites
 entry `j` of the tuple by `op x (a j)`. -/
 theorem contractNth_castSucc_insertNth_castSucc (j : Fin n) (x : α) (a : Fin n → α) :
@@ -405,6 +512,12 @@ theorem insertNth_apply_last_of_ne_last {β : Type*} {n : ℕ} {p : Fin (n + 2)}
     (hp : p ≠ last (n + 1)) (v : β) (x : Fin (n + 1) → β) :
     insertNth (α := fun _ => β) p v x (last (n + 1)) = x (last n) := by
   rw [← succAbove_ne_last_last hp, insertNth_apply_succAbove]
+
+/-- In a pair, inserting at one position puts the single entry of the tuple at the other one. -/
+theorem insertNth_apply_of_ne_fin_two {β : Type*} {i j : Fin 2} (h : i ≠ j) (v : β)
+    (x : Fin 1 → β) : insertNth (α := fun _ => β) i v x j = x 0 := by
+  obtain ⟨k, rfl⟩ := exists_succAbove_eq h.symm
+  rw [insertNth_apply_succAbove, Subsingleton.elim k 0]
 
 /-- **Contracting along a path with an inserted vertex.** Let `f k` be a function of the two
 endpoints of the `k`-th step of a path. Along the path obtained from `x` by inserting `v` after
@@ -585,5 +698,78 @@ theorem insertNth_comp_succAbove_eq_comp_swap {n : ℕ} (i : Fin (n + 1)) (f : F
         simp only [val_succAbove, Fin.ext_iff, val_castSucc, val_succ] at hj hj' ⊢
         split_ifs <;> omega
     rw [h, insertNth_apply_succAbove]
+
+/-- Finite dependent choice along `Fin N`: if for every tuple `p` of length less than `N` some `a`
+satisfies `Q (range p) a`, then there is a tuple `p : Fin N → α` each of whose entries `p j`
+satisfies `Q` relative to the set of the earlier entries. -/
+theorem exists_tuple_forall_image_Iio {α : Type*} {Q : Set α → α → Prop} {N : ℕ}
+    (h : ∀ m < N, ∀ p : Fin m → α, ∃ a, Q (Set.range p) a) :
+    ∃ p : Fin N → α, ∀ j, Q (p '' Set.Iio j) (p j) := by
+  induction N with
+  | zero => exact ⟨finZeroElim, finZeroElim⟩
+  | succ N ih =>
+    obtain ⟨p, hp⟩ := ih fun m hm ↦ h m (hm.trans N.lt_succ_self)
+    obtain ⟨a, ha⟩ := h N N.lt_succ_self p
+    refine ⟨snoc p a, lastCases ?_ fun i ↦ ?_⟩
+    · have hIio : Set.Iio (last N) = Set.range castSucc := by
+        ext i
+        simp [lt_def]
+      rwa [hIio, ← Set.range_comp, snoc_comp_castSucc, snoc_last]
+    · rw [← image_castSucc_Iio, ← Set.image_comp, snoc_comp_castSucc, snoc_castSucc]
+      exact hp i
+
+/-- Dropping the first `s` entries of a tuple intertwines with `List.drop` via `List.ofFn`. -/
+theorem ofFn_drop_eq_drop_ofFn {α : Type*} {n : ℕ} (s : ℕ) (a : Fin n → α) :
+    List.ofFn (fun l : Fin (n - s) ↦ a ⟨s + l, by have := l.isLt; omega⟩) = (List.ofFn a).drop s :=
+  List.ext_getElem (by simp) fun m _ _ ↦ by simp
+
+end Fin
+
+namespace Nat
+
+/-- Insert an entry at a natural position in a sequence, shifting later entries one place. -/
+def insertNat {X : Type*} (p : ℕ) (x : X) (f : ℕ → X) (k : ℕ) : X :=
+  if k < p then f k else if k = p then x else f (k - 1)
+
+/-- The defining formula for insertion into a sequence indexed by natural numbers. -/
+theorem insertNat_def {X : Type*} (p : ℕ) (x : X) (f : ℕ → X) (k : ℕ) :
+    insertNat p x f k = (if k < p then f k else if k = p then x else f (k - 1)) := by
+  unfold insertNat
+  rfl
+
+/-- At the insertion position, the sequence takes the inserted value. -/
+@[simp]
+theorem insertNat_apply_same {X : Type*} (p : ℕ) (x : X) (f : ℕ → X) :
+    insertNat p x f p = x := by
+  simp [insertNat]
+
+/-- Entries below the insertion position keep their original indices. -/
+@[simp]
+theorem insertNat_apply_below {X : Type*} {p k : ℕ} (h : k < p) (x : X) (f : ℕ → X) :
+    insertNat p x f k = f k := by
+  simp [insertNat, h]
+
+/-- Entries above the insertion position come from the preceding original index. -/
+@[simp]
+theorem insertNat_apply_above {X : Type*} {p k : ℕ} (h : p < k) (x : X) (f : ℕ → X) :
+    insertNat p x f k = f (k - 1) := by
+  simp [insertNat, h.not_gt, h.ne']
+
+end Nat
+
+namespace Fin
+
+/-- Restricting insertion on natural indices to a finite tuple agrees with tuple insertion. -/
+theorem insertNth_comp_val_apply {X : Type*} {n : ℕ} (p k : Fin (n + 1)) (x : X)
+    (f : ℕ → X) :
+    p.insertNth (α := fun _ ↦ X) x (fun i ↦ f i.val) k = Nat.insertNat p.val x f k.val := by
+  rcases lt_trichotomy k p with h | rfl | h
+  · have hk : k.val < p.val := h
+    rw [Fin.insertNth_apply_below h, Nat.insertNat_apply_below hk]
+    simp
+  · rw [Fin.insertNth_apply_same, Nat.insertNat_apply_same]
+  · have hk : p.val < k.val := h
+    rw [Fin.insertNth_apply_above h, Nat.insertNat_apply_above hk]
+    simp
 
 end Fin

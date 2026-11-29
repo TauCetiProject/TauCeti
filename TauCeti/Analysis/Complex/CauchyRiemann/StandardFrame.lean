@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.CauchyRiemann.Weak
+public import TauCeti.Analysis.Complex.Wirtinger.Basic
 public import TauCeti.Analysis.Complex.Wirtinger.Similarity.Transported
 public import Mathlib.Analysis.Normed.Ring.Units
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
@@ -216,6 +217,24 @@ theorem fderiv_add_apply_fderiv_add_apply_eq_apply_frameCoeff {η : ℂ → V}
   abel
 
 omit [CompleteSpace V] in
+/-- In an invertible frame intertwining `J` with multiplication by `I`, the classical
+linear Cauchy–Riemann equation gives the conjugate Wirtinger equation for the coordinates. -/
+theorem frameEquation_conjWirtingerDeriv {η : ℂ → V}
+    (hξη : ξ =ᶠ[𝓝 z] fun w ↦ Φ w (η w)) (hΦ : DifferentiableAt ℝ Φ z)
+    (hη : DifferentiableAt ℝ η z) (hu : IsUnit (Φ z))
+    (hJ : J z ∘L Φ z = Φ z ∘L (I • ContinuousLinearMap.id ℝ V))
+    (hξ : fderiv ℝ ξ z 1 + J z (fderiv ℝ ξ z I) + C z (ξ z) = 0) :
+    conjWirtingerDeriv η z 1 + (2⁻¹ : ℝ) • frameCoeff J C Φ (fderiv ℝ Φ) z (η z) = 0 := by
+  have h := fderiv_add_apply_fderiv_add_apply_eq_apply_frameCoeff (C := C) hξη hΦ hη hu hJ
+  have hη' : fderiv ℝ η z 1 + I • fderiv ℝ η z I +
+      frameCoeff J C Φ (fderiv ℝ Φ) z (η z) = 0 := by
+    apply (ContinuousLinearEquiv.unitsEquiv ℝ V hu.unit).injective
+    simpa only [ContinuousLinearEquiv.unitsEquiv_apply, IsUnit.unit_spec, map_zero]
+      using h.symm.trans hξ
+  simp only [conjWirtingerDeriv_apply, smul_eq_mul, mul_one]
+  rw [← Complex.ofReal_ofNat, ← Complex.ofReal_inv, Complex.coe_smul, ← smul_add, hη', smul_zero]
+
+omit [CompleteSpace V] in
 /-- The derivative part `∂ₛΦ + J ∂ₜΦ` of the coefficient `C'` is continuous where `J` and `DΦ`
 are. -/
 private theorem continuousWithinAt_frameCoeffAux {s : Set ℂ} (hJ : ContinuousWithinAt J s z)
@@ -297,7 +316,7 @@ theorem isWeakLinearCauchyRiemannOn_iff_frame [FiniteDimensional ℂ V] (hp : 2 
       (hηp : MemLpLoc p Ω η) (hDηp : MemLpLoc p Ω Dη) :
       HasWeakFDerivOn volume Ω (fun z => Φ z (η z))
         (fun z => B.precompL ℂ (DΦ z) (η z) + B.precompR ℂ (Φ z) (Dη z)) :=
-    hΦ.bilin_of_memLpLoc B hp hp1 le_rfl hΦc.memLpLoc hDΦ hη hηp hDηp
+    hΦ.bilin_of_finrank_lt B (by simpa using hp) hp1 le_rfl hΦc.memLpLoc hDΦ hη hηp hDηp
   have halg (z : ℂ) (hz : z ∈ (Ω : Set ℂ)) (Dη : ℂ →L[ℝ] V) (w : V) :
       (B.precompL ℂ (DΦ z) w + B.precompR ℂ (Φ z) Dη) 1 +
           J z ((B.precompL ℂ (DΦ z) w + B.precompR ℂ (Φ z) Dη) I) + C z (Φ z w) =
