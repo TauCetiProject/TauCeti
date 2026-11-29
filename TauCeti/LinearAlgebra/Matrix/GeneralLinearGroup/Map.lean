@@ -5,10 +5,14 @@ Authors: Chris Birkbeck
 -/
 module
 
+public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 -- `Matrix.GeneralLinearGroup.upperRightHom` occurs in the statement of `map_upperRightHom`.
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
+-- Non-public: `ZMod.eq_of_forall_cast_eq_of_prime_pow_dvd` proves
+-- `zmod_eq_of_forall_map_castHom_eq_of_prime_pow_dvd`.
+import TauCeti.Data.ZMod.Divisibility
 -- Non-public: diagonal matrices give the reverse inclusion in `map_det_ker_map`.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 
@@ -35,6 +39,8 @@ all of which a construction transporting a group of matrices along a change of s
 * `Matrix.GeneralLinearGroup.ker_map_quotientMk_mono`: that kernel decreases with the ideal.
 * `Matrix.GeneralLinearGroup.map_det_ker_map`: the determinants of `ker (GL_n(R) → GL_n(S))` are
   the units in `ker (Rˣ → Sˣ)`.
+* `Matrix.GeneralLinearGroup.zmod_eq_of_forall_map_castHom_eq_of_prime_pow_dvd`: an invertible
+  matrix over `ZMod m` is determined by its reductions modulo prime powers dividing `m`.
 * `Matrix.GeneralLinearGroup.map_upperRightHom`: change of scalars sends the unipotent matrix
   `[[1, b], [0, 1]]` to the unipotent matrix with entry `f b`.
 * `Matrix.GeneralLinearGroup.map_mem_glpos_iff`: a monotone ring hom preserves and reflects
@@ -135,6 +141,22 @@ theorem map_det_ker_map [Nonempty n] (f : R →+* S) :
     rcases eq_or_ne j i with rfl | hj
     · simpa using MonoidHom.mem_ker.mp hu
     · simp [hj]
+
+/-- **An invertible matrix over `ZMod m` is determined by its reductions modulo prime powers.**
+Two elements of `GL n (ZMod m)` whose images under
+`Matrix.GeneralLinearGroup.map (ZMod.castHom hpk _)` agree for every nontrivial prime power
+`p ^ k` dividing `m` are equal. -/
+theorem zmod_eq_of_forall_map_castHom_eq_of_prime_pow_dvd {m : ℕ} {g₁ g₂ : GL n (ZMod m)}
+    (h : ∀ (p k : ℕ), p.Prime → k ≠ 0 → (hpk : p ^ k ∣ m) →
+      Matrix.GeneralLinearGroup.map (ZMod.castHom hpk (ZMod (p ^ k))) g₁ =
+        Matrix.GeneralLinearGroup.map (ZMod.castHom hpk (ZMod (p ^ k))) g₂) :
+    g₁ = g₂ := by
+  ext i j
+  refine ZMod.eq_of_forall_cast_eq_of_prime_pow_dvd fun p k hp hk hpk ↦ ?_
+  have hcast := congrArg
+    (fun x : GL n (ZMod (p ^ k)) ↦ (x : Matrix n n (ZMod (p ^ k))) i j)
+    (h p k hp hk hpk)
+  simpa [Matrix.GeneralLinearGroup.map_apply, ZMod.castHom_apply] using hcast
 
 /-- Change of scalars sends the unipotent matrix `[[1, b], [0, 1]]` to the unipotent matrix
 `[[1, f b], [0, 1]]`. -/

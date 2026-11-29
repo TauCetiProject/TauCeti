@@ -15,7 +15,6 @@ public import TauCeti.Topology.Algebra.Group.Units
 public import TauCeti.Topology.Instances.Matrix
 import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.Algebra.Group.Subgroup.Pi
-import TauCeti.Data.ZMod.Divisibility
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.Topology.Algebra.Group.Profinite.Limit
@@ -226,24 +225,12 @@ theorem Gamma_le_Gamma_iff {m n : ℕ+} : Gamma n ≤ Gamma m ↔ (m : ℕ) ∣ 
             (AddChar.map_zero_eq_one _).symm
   exact (ZMod.natCast_eq_zero_iff n m).mp (GeneralLinearGroup.injective_upperRightHom hgm)
 
-private theorem gl_zmod_eq_of_forall_map_castHom_eq_of_prime_pow_dvd
-    {ι : Type*} [Fintype ι] [DecidableEq ι] {n : ℕ} {g₁ g₂ : GL ι (ZMod n)}
-    (h : ∀ (p k : ℕ) (_hp : p.Prime) (_hk : k ≠ 0) (hpk : p ^ k ∣ n),
-      GeneralLinearGroup.map (ZMod.castHom hpk (ZMod (p ^ k))) g₁ =
-        GeneralLinearGroup.map (ZMod.castHom hpk (ZMod (p ^ k))) g₂) :
-    g₁ = g₂ := by
-  ext i j
-  refine ZMod.eq_of_forall_cast_eq_of_prime_pow_dvd fun p k hp hk hpk ↦ ?_
-  have hcast := congrArg
-    (fun x : GL ι (ZMod (p ^ k)) ↦ (x : Matrix ι ι (ZMod (p ^ k))) i j)
-    (h p k hp hk hpk)
-  simpa [GeneralLinearGroup.map_apply, ZMod.castHom_apply] using hcast
-
 private theorem mem_Gamma_of_forall_prime_pow {n : ℕ+} {g : GL2Zhat}
     (h : ∀ (p k : ℕ) (hp : p.Prime), p ^ k ∣ n →
       red ⟨p ^ k, pow_pos hp.pos k⟩ g = 1) : g ∈ Gamma n := by
   rw [mem_Gamma_iff]
-  refine gl_zmod_eq_of_forall_map_castHom_eq_of_prime_pow_dvd fun p k hp _ hpk ↦ ?_
+  refine GeneralLinearGroup.zmod_eq_of_forall_map_castHom_eq_of_prime_pow_dvd
+    fun p k hp _ hpk ↦ ?_
   exact (map_castHom_red (m := ⟨p ^ k, pow_pos hp.pos k⟩) hpk g).trans
     ((h p k hp hpk).trans (map_one _).symm)
 
