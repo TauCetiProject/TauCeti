@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
 public import Mathlib.NumberTheory.Padics.PadicIntegers
+public import TauCeti.GroupTheory.SpecificGroups.Cyclic.Character
 public import TauCeti.RepresentationTheory.CharacterTable.CentralIdempotent.Split
 public import TauCeti.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
@@ -128,15 +128,15 @@ variable {K : Type*} [Field K] {ζ : K} (hζ : IsPrimitiveRoot ζ 3)
 
 /-- The character `r ↦ ζ ^ j` of `C₃ = Multiplicative (ZMod 3)`, for a primitive cube root of
 unity `ζ`, where `r = ofAdd 1`. -/
-noncomputable def cubeCharacter (j : ℕ) : Multiplicative (ZMod 3) →* Kˣ :=
-  (AddChar.zmodChar 3 (by
-    rw [← pow_mul, mul_comm, pow_mul, (hζ.isUnit_unit (by norm_num)).pow_eq_one, one_pow] :
-      ((hζ.isUnit (by norm_num)).unit ^ j) ^ 3 = 1)).toMonoidHom
+noncomputable abbrev cubeCharacter (j : ℕ) : Multiplicative (ZMod 3) →* Kˣ :=
+  MulEquiv.zmodCoordChar (.refl _) (ζ := (hζ.isUnit (by norm_num)).unit ^ j) (by
+    rw [← pow_mul, mul_comm, pow_mul, (hζ.isUnit_unit (by norm_num)).pow_eq_one, one_pow])
 
-@[simp]
-theorem cubeCharacter_apply (j : ℕ) (m : ZMod 3) :
-    (cubeCharacter hζ j (Multiplicative.ofAdd m) : K) = ζ ^ (j * m.val) := by
-  simp [cubeCharacter, AddChar.zmodChar_apply, pow_mul]
+/-- `|C₃| = 3` is invertible in a field containing a primitive cube root of unity. -/
+noncomputable abbrev invertibleNatCardCyclicThree :
+    Invertible (Nat.card (Multiplicative (ZMod 3)) : K) :=
+  have := hζ.neZero'
+  invertibleOfNonzero (by simpa using NeZero.ne ((3 : ℕ) : K))
 
 /-- `e_j = (1/3)(1 + ζ^{-j} r + ζ^{-2j} r²)` for the character `r ↦ ζ ^ j` of `C₃`. -/
 theorem primitiveCentralIdempotent_cubeCharacter (j : ℕ) :
@@ -148,14 +148,13 @@ theorem primitiveCentralIdempotent_cubeCharacter (j : ℕ) :
   obtain ⟨m, rfl⟩ : ∃ m : ZMod 3, Multiplicative.ofAdd m = g := ⟨g.toAdd, rfl⟩
   have h20 : (2 : ZMod 3) ≠ 0 := by decide
   have h21 : (2 : ZMod 3) ≠ 1 := by decide
-  have hv1 : (1 : ZMod 3).val = 1 := rfl
-  have hv2 : (2 : ZMod 3).val = 2 := rfl
   have hm : (1 : Multiplicative (ZMod 3)) ≠ Multiplicative.ofAdd 2 := by decide
   obtain rfl | rfl | rfl : m = 0 ∨ m = 1 ∨ m = 2 := by revert m; decide
   all_goals
-    simp [primitiveCentralIdempotent_coeff, Representation.char_ofLinearCharacter,
-      MonoidAlgebra.coeff_single, Nat.card_eq_fintype_card, ZMod.card, h20, h21,
-      h21.symm, hv1, hv2, hm, mul_comm j 2]
+    rw [primitiveCentralIdempotent_coeff, Representation.char_ofLinearCharacter,
+      Representation.char_ofLinearCharacter, map_inv, Units.val_inv_eq_inv_val]
+    simp [MonoidAlgebra.coeff_single, Nat.card_eq_fintype_card, ZMod.card, h20, h21,
+      h21.symm, ZMod.val_one_eq_one_mod, ZMod.val_two_eq_two_mod, hm, ← pow_mul, mul_comm j 2]
 
 instance isIrreducible_baseChange_cubeCharacter (j : ℕ) :
     ((Representation.ofLinearCharacter (cubeCharacter hζ j)).baseChange
@@ -172,16 +171,14 @@ theorem isEmpty_equiv_baseChange_cubeCharacter {i j : ℕ} (hi : i < 3) (hj : j 
   refine ⟨fun φ ↦ hij (hζ.pow_inj hi hj ?_)⟩
   have h := congrFun (Representation.char_iso φ) (Multiplicative.ofAdd 1)
   simp only [Representation.character_baseChange, Representation.char_ofLinearCharacter,
-    cubeCharacter_apply] at h
-  simpa [show (1 : ZMod 3).val = 1 from rfl] using (algebraMap K (AlgebraicClosure K)).injective h
+    MulEquiv.zmodCoordChar_apply] at h
+  simpa [ZMod.val_one_eq_one_mod] using (algebraMap K (AlgebraicClosure K)).injective h
 
 -- `e_i e_j = 0` for `i ≠ j` in `{0, 1, 2}`.
 example {i j : ℕ} (hi : i < 3) (hj : j < 3) (hij : i ≠ j) :
     primitiveCentralIdempotent (Representation.ofLinearCharacter (cubeCharacter hζ i)) *
       primitiveCentralIdempotent (Representation.ofLinearCharacter (cubeCharacter hζ j)) = 0 :=
-  have := hζ.neZero'
-  have : Invertible (Nat.card (Multiplicative (ZMod 3)) : K) :=
-    invertibleOfNonzero (by simpa using NeZero.ne ((3 : ℕ) : K))
+  have := invertibleNatCardCyclicThree hζ
   primitiveCentralIdempotent_mul_primitiveCentralIdempotent_of_baseChange _ (AlgebraicClosure K) _
     (isEmpty_equiv_baseChange_cubeCharacter hζ hi hj hij)
 
@@ -189,9 +186,7 @@ example {i j : ℕ} (hi : i < 3) (hj : j < 3) (hij : i ≠ j) :
 -- classes.
 example : ∑ j : Fin 3,
     primitiveCentralIdempotent (Representation.ofLinearCharacter (cubeCharacter hζ j)) = 1 := by
-  have := hζ.neZero'
-  have : Invertible (Nat.card (Multiplicative (ZMod 3)) : K) :=
-    invertibleOfNonzero (by simpa using NeZero.ne ((3 : ℕ) : K))
+  have := invertibleNatCardCyclicThree hζ
   refine sum_primitiveCentralIdempotent_of_baseChange (AlgebraicClosure K)
     (fun j : Fin 3 ↦ Representation.ofLinearCharacter (cubeCharacter hζ j))
     (fun i j hij ↦
