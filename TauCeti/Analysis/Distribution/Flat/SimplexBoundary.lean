@@ -73,9 +73,10 @@ private theorem lipschitzPushforward_simplexCurrent_comp_extDerivCLM_of_lipschit
     simp_rw [T, lipschitzPushforward_simplexFace]
   rw [lipschitzPushforward_comp_extDerivCLM (isNormal_simplexCurrent (p + 1) ⊤)
     (isCompact_dsupport_simplexCurrent (p + 1)) (by simp) hf.lipschitzOnWith univ_mem, hb,
-    lipschitzPushforward_sum_top hf _ _
+    lipschitzPushforward_sum hf.lipschitzOnWith _ _
       (fun i _ ↦ (hT i).smul _) (fun i _ ↦ (hTc i).of_isClosed_subset
-        isClosed_dsupport (by rw [FunLike.coe_smul]; exact dsupport_smul_subset _ _))]
+        isClosed_dsupport (by rw [FunLike.coe_smul]; exact dsupport_smul_subset _ _))
+      (fun _ _ ↦ by simp) (fun _ _ ↦ univ_mem)]
   apply Finset.sum_congr rfl
   intro i _
   rw [lipschitzPushforward_smul]

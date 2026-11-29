@@ -107,10 +107,9 @@ theorem dsupport_simplexCurrent_subset (Ω : Opens (EuclideanSpace ℝ (Fin p)))
   simp [image_eq_zero_of_notMem_tsupport fun h ↦ hω h hx]
 
 /-- A simplex current has compact support. -/
-theorem isCompact_dsupport_simplexCurrent (p : ℕ) :
-    IsCompact (dsupport (simplexCurrent p (⊤ : Opens (EuclideanSpace ℝ (Fin p))) :
-      𝓓^{n}((⊤ : Opens (EuclideanSpace ℝ (Fin p))),
-        EuclideanSpace ℝ (Fin p) [⋀^Fin p]→L[ℝ] ℝ) → ℝ)) :=
+theorem isCompact_dsupport_simplexCurrent (p : ℕ) {Ω : Opens (EuclideanSpace ℝ (Fin p))} :
+    IsCompact (dsupport (simplexCurrent p Ω :
+      𝓓^{n}(Ω, EuclideanSpace ℝ (Fin p) [⋀^Fin p]→L[ℝ] ℝ) → ℝ)) :=
   (isCompact_fullSimplex p).of_isClosed_subset isClosed_dsupport
     (dsupport_simplexCurrent_subset _)
 

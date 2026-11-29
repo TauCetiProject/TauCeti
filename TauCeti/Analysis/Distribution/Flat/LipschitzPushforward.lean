@@ -467,31 +467,38 @@ theorem lipschitzPushforward_add {S : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[�
   exact tendsto_nhds_unique (h (hT.add hS) (dsupport_add_subset ⇑T ⇑S) ω)
     (by simpa using (h hT subset_union_left ω).add (h hS subset_union_right ω))
 
-/-- Pushforward along a globally Lipschitz map preserves finite sums of compactly
-supported normal currents on the whole source space. -/
-theorem lipschitzPushforward_sum_top {ι : Type*} (hf : LipschitzWith L f)
-    (s : Finset ι) (T : ι → (𝓓((⊤ : Opens E), E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ))
-    (hT : ∀ i ∈ s, IsNormal (T i)) (hc : ∀ i ∈ s, IsCompact (dsupport (T i))) :
+/-- Pushforward preserves finite sums of compactly supported normal currents when the map
+is Lipschitz on a common neighbourhood of their supports. -/
+theorem lipschitzPushforward_sum {ι : Type*} (hf : LipschitzOnWith L f U)
+    (s : Finset ι) (T : ι → (𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ))
+    (hT : ∀ i ∈ s, IsNormal (T i)) (hc : ∀ i ∈ s, IsCompact (dsupport (T i)))
+    (hΩ : ∀ i ∈ s, dsupport (T i) ⊆ Ω) (hU : ∀ i ∈ s, U ∈ 𝓝ˢ (dsupport (T i))) :
     (lipschitzPushforward (∑ i ∈ s, T i) f : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) =
       ∑ i ∈ s, lipschitzPushforward (T i) f := by
   classical
-  suffices h : ∀ t ⊆ s, IsNormal (∑ i ∈ t, T i) ∧
-      IsCompact (dsupport ((∑ i ∈ t, T i) : 𝓓((⊤ : Opens E), E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ)) ∧
-      (lipschitzPushforward (∑ i ∈ t, T i) f : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) =
+  let S (t : Finset ι) := ∑ i ∈ t, T i
+  suffices h : ∀ t ⊆ s, IsNormal (S t) ∧ IsCompact (dsupport (S t)) ∧ dsupport (S t) ⊆ Ω ∧
+      U ∈ 𝓝ˢ (dsupport (S t)) ∧
+      (lipschitzPushforward (S t) f : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) =
         ∑ i ∈ t, lipschitzPushforward (T i) f by
-    exact (h s Subset.rfl).2.2
+    exact (h s Subset.rfl).2.2.2.2
   intro t
   induction t using Finset.induction_on with
-  | empty => simp [dsupport_zero]
+  | empty => simp [S, dsupport_zero]
   | insert i t hit ih =>
     intro ht
     have hi := ht (Finset.mem_insert_self _ _)
-    obtain ⟨htn, htc, hteq⟩ := ih ((Finset.subset_insert _ _).trans ht)
-    rw [Finset.sum_insert hit, Finset.sum_insert hit]
-    refine ⟨(hT i hi).add htn, ((hc i hi).union htc).of_isClosed_subset
-      isClosed_dsupport (dsupport_add_subset _ _), ?_⟩
-    rw [lipschitzPushforward_add (hT i hi) htn (hc i hi) htc (by simp) (by simp)
-      hf.lipschitzOnWith univ_mem univ_mem, hteq]
+    obtain ⟨htn, htc, htΩ, htU, hteq⟩ := ih ((Finset.subset_insert _ _).trans ht)
+    have hS : S (insert i t) = T i + S t := Finset.sum_insert hit
+    rw [hS]
+    have hsub := dsupport_add_subset (⇑(T i)) (⇑(S t))
+    have hnu : U ∈ 𝓝ˢ (dsupport (T i) ∪ dsupport (S t)) := by
+      rw [nhdsSet_union]
+      exact mem_sup.2 ⟨hU i hi, htU⟩
+    refine ⟨(hT i hi).add htn, ((hc i hi).union htc).of_isClosed_subset isClosed_dsupport hsub,
+      hsub.trans (union_subset (hΩ i hi) htΩ), nhdsSet_mono hsub hnu, ?_⟩
+    rw [Finset.sum_insert hit, lipschitzPushforward_add (hT i hi) htn (hc i hi) htc
+      (hΩ i hi) htΩ hf (hU i hi) htU, hteq]
 
 omit [CompleteSpace F] in
 /-- Smooth approximations of a map which is Lipschitz near the support, and a cutoff. -/
