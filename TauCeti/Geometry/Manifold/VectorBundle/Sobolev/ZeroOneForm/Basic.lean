@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Antilinear
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContMDiffSection
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.SMul
 public import TauCeti.Topology.VectorBundle.RestrictScalars
 import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Chart
@@ -39,8 +40,12 @@ on `(A.tangentHom 𝓘(ℝ, ℂ)).sectionChartData` and using
 
 * `TauCeti.FiniteBundleAtlas.complexAntilinearPartL_coordChangeL_comp`: taking the complex
   antilinear part commutes with the one-form coordinate change `η ↦ g ∘ η ∘ dτ` on overlaps.
+* `TauCeti.FiniteBundleAtlas.isZeroOneForm_smul_chartSection`: a one-form read in a chart as
+  antilinear maps, cut off outside the chart domain, is a `(0,1)`-form.
 * `TauCeti.mem_zeroOneSobolevSections_iff`, `TauCeti.mem_zeroOneSobolevSections_iff_isZeroOneForm`,
-  `TauCeti.mem_zeroOneSobolevSections_of_isZeroOneForm`, `TauCeti.isClosed_zeroOneSobolevSections`,
+  `TauCeti.mem_zeroOneSobolevSections_of_isZeroOneForm`,
+  `TauCeti.ofContMDiffSection_mem_zeroOneSobolevSections`,
+  `TauCeti.isClosed_zeroOneSobolevSections`,
   `TauCeti.zeroOneSobolevSections.instCompleteSpace`,
   `TauCeti.zeroOneSobolevSections.instNormedAddCommGroup`,
   `TauCeti.zeroOneSobolevSections.instNormedSpace`,
@@ -50,8 +55,10 @@ on `(A.tangentHom 𝓘(ℝ, ℂ)).sectionChartData` and using
   `TauCeti.chartValueL_zeroOnePartSobolevL_ae`,
   `TauCeti.chartValueL_zeroOnePartSobolevL_ae_coord`: properties of the `(0,1)`-projection.
 * `TauCeti.zeroOneLowerOrdersL_zeroOnePartSobolevL`,
-  `TauCeti.zeroOneContMDiffSMulL_zeroOnePartSobolevL`: commutation with order inclusions and smooth
-  real multiplication.
+  `TauCeti.zeroOneLowerOrdersL_zero`, `TauCeti.zeroOneLowerOrdersL_zeroOneLowerOrdersL`,
+  `TauCeti.zeroOneLowerOrdersL_injective`,
+  `TauCeti.zeroOneContMDiffSMulL_zeroOnePartSobolevL`: order inclusions, commutation with the
+  projection, and smooth real multiplication.
 
 ## References
 
@@ -74,6 +81,40 @@ namespace FiniteBundleAtlas
 
 open SmoothAlmostComplexStructure
 
+section TangentHomSmul
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
+  [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)] [∀ x, TopologicalSpace (V x)]
+  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [VectorBundle ℂ F V]
+  (A : FiniteBundleAtlas E M F V)
+
+variable [∀ x, IsScalarTower ℝ ℂ (V x)] in
+/-- A real multiple of the one-form that reads in chart `i` as `G`, and vanishes off the chart
+domain, is a `(0,1)`-form if `G` takes complex antilinear values on the chart image. -/
+theorem isZeroOneForm_smul_chartSection {i : Fin A.n} {G : E → E →L[ℝ] F}
+    (hG : ∀ z ∈ A.image i, ∀ v, G z (Complex.I • v) = -(Complex.I • G z v)) (c : ℝ) (x : M) :
+    (ofComplexManifold E M).IsZeroOneForm
+      (c • (A.tangentHom 𝓘(ℝ, E)).chartSection i G x) := by
+  set η := (A.tangentHom 𝓘(ℝ, E)).chartSection i G
+  have hηx : (ofComplexManifold E M).IsZeroOneForm (η x) := by
+    by_cases hx : x ∈ A.dom i
+    · have hy : A.chart i x ∈ A.image i := A.mem_image.2 ⟨x, hx, rfl⟩
+      have hη : (A.tangentHom 𝓘(ℝ, E)).coord i η (A.chart i x) = G (A.chart i x) :=
+        coord_chartSection _ (by rwa [image_tangentHom])
+      have h := (A.isZeroOneForm_iff_coord_tangentHom i η hy).2 fun v ↦ by
+        rw [hη]; exact hG _ hy v
+      rwa [(A.chart i).left_inv (A.dom_subset_chart_source i hx)] at h
+    · have h0 : η x = 0 := chartSection_eq_zero fun h ↦ (hx h).elim
+      rw [h0]
+      exact isZeroOneForm_iff.2 fun v ↦ by simp
+  refine isZeroOneForm_iff.2 fun v ↦ ?_
+  simp only [smul_apply, isZeroOneForm_iff.1 hηx v, smul_neg, smul_comm c Complex.I]
+
+end TangentHomSmul
 section TangentHom
 
 variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ) ∞ M]
@@ -206,7 +247,22 @@ theorem mem_zeroOneSobolevSections_of_isZeroOneForm
     w ∈ zeroOneSobolevSections A μ p k :=
   (mem_zeroOneSobolevSections_iff_isZeroOneForm hw).2 fun _ ↦ .of_forall fun _ ↦ hθ _
 
-/-- The `(0,1)`-forms form a closed subspace of `SobolevSection`. -/
+/-- **`Cᵏ` `(0,1)`-forms are Sobolev `(0,1)`-forms.** The element of `W^{k,p}` of a `Cᵏ` `V`-valued
+one-form which is a `(0,1)`-form at every point is a `(0,1)`-form. -/
+theorem ofContMDiffSection_mem_zeroOneSobolevSections [IsManifold 𝓘(ℝ, ℂ) k M]
+    [ContMDiffVectorBundle k (ℂ →L[ℝ] F) (fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x) 𝓘(ℝ, ℂ)]
+    {σ : Cₛ^k⟮𝓘(ℝ, ℂ); ℂ →L[ℝ] F, fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x⟯}
+    (hσ : ∀ x, (ofComplexManifold ℂ M).IsZeroOneForm (σ x)) :
+    SobolevSection.ofContMDiffSection (A.tangentHom 𝓘(ℝ, ℂ)) μ p k σ ∈
+      zeroOneSobolevSections A μ p k :=
+  mem_zeroOneSobolevSections_of_isZeroOneForm (fun i ↦
+    (SobolevSection.chartValueL_ofContMDiffSection_ae
+      (A.tangentHom 𝓘(ℝ, ℂ)) μ p k σ i).filter_mono
+      (ae_mono (Measure.restrict_mono
+        ((A.tangentHom 𝓘(ℝ, ℂ)).sectionChartData_image i).le le_rfl))) hσ
+
+/-- The `(0,1)`-forms form a closed subspace: it is the intersection of the kernels of continuous
+linear maps. -/
 theorem isClosed_zeroOneSobolevSections :
     IsClosed
       (zeroOneSobolevSections A μ p k : Set (SobolevSection (A.tangentHom 𝓘(ℝ, ℂ)) μ p k)) :=

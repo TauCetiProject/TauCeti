@@ -10,6 +10,7 @@ public import Mathlib.Topology.FiberBundle.Constructions
 public import Mathlib.Topology.VectorBundle.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Basic
 import TauCeti.Topology.VectorBundle.Coordinates
+import TauCeti.Topology.VectorBundle.Hom
 
 /-!
 # Finite bundle atlases of derived bundles
@@ -51,14 +52,16 @@ compact space (`TauCeti.FiniteBundleAtlas.exists_closure_dom_subset_baseSet`).
   `TauCeti.FiniteBundleAtlas.coord_hom_apply`, `TauCeti.FiniteBundleAtlas.coord_tangentHom`,
   `TauCeti.FiniteBundleAtlas.coord_tangentHom_apply`: the chart readings of sections of the derived
   bundles.
+* `TauCeti.FiniteBundleAtlas.coord_tangentHom_prod`: a one-form with values in `V ×ᵇ V'` is read
+  in the charts of `A.prod h` as the `prod` of the readings of its components.
 * `TauCeti.FiniteBundleAtlas.coord_hom_eq_coordChange`,
   `TauCeti.FiniteBundleAtlas.coord_tangentHom_eq_coordChange`: on an overlap, the readings of a
   section of the hom bundle in two charts differ by the coordinate changes of both bundles; in the
   boundaryless case `I = 𝓘(𝕜, E)`, for a `V`-valued one-form these are the derivative of the chart
   transition (`TauCeti.FiniteBundleAtlas.fderiv_transition`) and the coordinate change of `V`.
-* `TauCeti.FiniteBundleAtlas.image_tangentHom`, `TauCeti.FiniteBundleAtlas.overlap_tangentHom`,
-  `TauCeti.FiniteBundleAtlas.transition_tangentHom`: the atlas of `V`-valued one-forms has the
-  chart images, overlaps and transitions of `A`.
+* `TauCeti.FiniteBundleAtlas.chart_tangentHom`, `TauCeti.FiniteBundleAtlas.image_tangentHom`,
+  `TauCeti.FiniteBundleAtlas.overlap_tangentHom`, `TauCeti.FiniteBundleAtlas.transition_tangentHom`:
+  the atlas of `V`-valued one-forms has the charts, chart images, overlaps and transitions of `A`.
 -/
 
 public section
@@ -116,6 +119,20 @@ theorem transition_prod (i i' : Fin A.n) : (A.prod h).transition i i' = A.transi
   transition_ofBaseSet i i'
 
 end Prod
+
+omit [∀ x, Zero (V x)] in
+/-- The product atlas on the charts of `A.ofBaseSet h₁` is the atlas of the product bundle on the
+charts of `A`. -/
+@[simp]
+theorem prod_ofBaseSet {F₁ : Type*} [TopologicalSpace F₁] {V₁ : M → Type*}
+    [TopologicalSpace (TotalSpace F₁ V₁)] [∀ x, TopologicalSpace (V₁ x)] [FiberBundle F₁ V₁]
+    [∀ x, Zero (V₁ x)]
+    (h₁ : ∀ i, closure (A.dom i) ⊆ (trivializationAt F₁ V₁ (A.center i)).baseSet)
+    (h : ∀ i, closure ((A.ofBaseSet h₁).dom i) ⊆
+      (trivializationAt F' V' ((A.ofBaseSet h₁).center i)).baseSet) :
+    (A.ofBaseSet h₁).prod h =
+      A.ofBaseSet (V' := V₁ ×ᵇ V') fun i ↦ subset_inter (h₁ i) (h i) :=
+  (rfl)
 
 /-- A section of `V ×ᵇ V'` read in a chart of `A.prod h` is the pair of its components read in the
 corresponding charts of `A` and `A.ofBaseSet h`. -/
@@ -310,6 +327,11 @@ abbrev tangentHom :
     FiniteBundleAtlas H M (E →L[𝕜] F) (fun x ↦ TangentSpace I x →L[𝕜] V x) :=
   (A.tangent I).hom A.closure_dom_subset_baseSet
 
+/-- The charts of the atlas of `V`-valued one-forms are those of `A`. -/
+@[simp]
+theorem chart_tangentHom (i : Fin A.n) : (A.tangentHom I).chart i = A.chart i :=
+  (chart_hom (A := A.tangent I) i).trans (chart_ofBaseSet i)
+
 /-- The chart images of the atlas of `V`-valued one-forms are those of `A`. -/
 @[simp]
 theorem image_tangentHom (i : Fin A.n) : (A.tangentHom I).image i = A.image i :=
@@ -326,6 +348,14 @@ theorem overlap_tangentHom (i i' : Fin A.n) :
 theorem transition_tangentHom (i i' : Fin A.n) :
     (A.tangentHom I).transition i i' = A.transition i i' :=
   (transition_hom (A := A.tangent I) i i').trans (transition_ofBaseSet i i')
+
+/-- The base set of the trivialization of one-forms of chart `i` consists of the points of the chart
+source in the base set of the trivialization of `V`. -/
+theorem mem_tangentHom_triv_baseSet_iff {i : Fin A.n} {x : M} :
+    x ∈ ((A.tangentHom I).triv i).baseSet ↔ x ∈ (A.chart i).source ∧ x ∈ (A.triv i).baseSet := by
+  simp only [hom_trivializationAt_baseSet, TangentBundle.trivializationAt_baseSet, mem_inter_iff]
+  -- The centres of the one-form atlas are those of `A`, by definition.
+  exact Iff.rfl
 
 /-- A `V`-valued one-form read in a chart of `A.tangentHom I` is its value at the corresponding
 point of `M` expressed in the preferred trivializations of the tangent bundle and of `V` at the
@@ -344,6 +374,28 @@ theorem coord_tangentHom_apply (i : Fin A.n) (ω : ∀ x, TangentSpace I x →L[
       A.coord i (fun x ↦ ω x (v x)) y :=
   (A.tangent I).coord_hom_apply A.closure_dom_subset_baseSet i ω v
     ((A.tangent I).mem_image.2 (A.mem_image.1 hy))
+
+variable {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] {V' : M → Type*}
+  [TopologicalSpace (TotalSpace F' V')] [∀ x, AddCommGroup (V' x)] [∀ x, Module 𝕜 (V' x)]
+  [∀ x, TopologicalSpace (V' x)] [FiberBundle F' V'] [VectorBundle 𝕜 F' V']
+  [∀ x, IsTopologicalAddGroup (V' x)] [∀ x, ContinuousSMul 𝕜 (V' x)]
+
+/-- On the image of a chart, a one-form with values in `V ×ᵇ V'` is read in the chart of
+`A.prod h` as the pair of the readings of its two components in the charts of `A` and of
+`A.ofBaseSet h`. -/
+theorem coord_tangentHom_prod
+    (h : ∀ i, closure (A.dom i) ⊆ (trivializationAt F' V' (A.center i)).baseSet) (i : Fin A.n)
+    (ω : ∀ x, TangentSpace I x →L[𝕜] (V ×ᵇ V') x) {y : H} (hy : y ∈ A.image i) :
+    ((A.prod h).tangentHom I).coord i ω y =
+      ((A.tangentHom I).coord i
+          (fun x ↦ (ContinuousLinearMap.fst 𝕜 (V x) (V' x)).comp (ω x)) y).prod
+        (((A.ofBaseSet h).tangentHom I).coord i
+          (fun x ↦ (ContinuousLinearMap.snd 𝕜 (V x) (V' x)).comp (ω x)) y) := by
+  have hx := A.symm_mem_dom hy
+  refine ((A.prod h).coord_tangentHom I i ω y).trans ?_
+  rw [A.coord_tangentHom I, ((A.ofBaseSet h).coord_tangentHom I i _ y : _)]
+  exact ContinuousLinearMap.inCoordinates_prod_eq (A.dom_subset_baseSet i hx)
+    (h i (subset_closure hx)) _
 
 end TangentHom
 
