@@ -432,25 +432,19 @@ theorem tendsto_stripToUnitDisc_mul_I_atTop {θ : ℝ} (hθ : θ ∈ Ioo 0 1) :
   rw [hfun]
   exact ((continuous_circleMap 0 1).tendsto _).comp (tendsto_leftBoundaryAngle_atTop hθ)
 
-private theorem boundary_pullback {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {g d k : ℝ → ℝ} {b : ℝ → ℂ} {s : Set ℝ} (ψ : ℂ → E)
-    (hrange : range g = s) (hinj : Function.Injective g) (hd : ∀ t, HasDerivAt g (d t) t)
-    (habs : ∀ t, |d t| = 2 * π * k t) (hb : ∀ t, circleMap 0 1 (g t) = b t) :
-    (IntegrableOn (fun φ ↦ ψ (circleMap 0 1 φ)) s ↔ Integrable (fun t ↦ k t • ψ (b t))) ∧
-      (∫ φ in s, ψ (circleMap 0 1 φ)) = (2 * π) • ∫ t, k t • ψ (b t) :=
-  ⟨integrableOn_circleMap_iff_of_hasDerivAt hrange hinj hd habs hb,
-    setIntegral_circleMap_eq_of_hasDerivAt hrange hinj hd habs hb⟩
-
 private theorem rightBoundary_pullback {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {θ : ℝ} (hθ : θ ∈ Ioo 0 1) (ψ : ℂ → E) :
     (IntegrableOn (fun φ ↦ ψ (circleMap 0 1 φ)) (Ioo 0 (2 * π * θ)) ↔
       Integrable (fun t ↦ stripPoissonKernel₁ θ t • ψ (stripToUnitDisc θ (1 + t * I)))) ∧
       (∫ φ in Ioo 0 (2 * π * θ), ψ (circleMap 0 1 φ)) =
         (2 * π) • ∫ t, stripPoissonKernel₁ θ t • ψ (stripToUnitDisc θ (1 + t * I)) :=
-  boundary_pullback ψ (range_rightBoundaryAngle hθ)
-    (strictMono_rightBoundaryAngle hθ).injective (hasDerivAt_rightBoundaryAngle hθ)
-    (fun t ↦ abs_of_pos (mul_pos two_pi_pos (stripPoissonKernel₁_pos hθ t)))
-    (circleMap_rightBoundaryAngle hθ)
+  let hrange := range_rightBoundaryAngle hθ
+  let hinj := (strictMono_rightBoundaryAngle hθ).injective
+  let hd := hasDerivAt_rightBoundaryAngle hθ
+  let habs t := abs_of_pos (mul_pos two_pi_pos (stripPoissonKernel₁_pos hθ t))
+  let hb := circleMap_rightBoundaryAngle hθ
+  ⟨integrableOn_circleMap_iff_of_hasDerivAt hrange hinj hd habs hb,
+    setIntegral_circleMap_eq_of_hasDerivAt hrange hinj hd habs hb⟩
 
 private theorem leftBoundary_pullback {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {θ : ℝ} (hθ : θ ∈ Ioo 0 1) (ψ : ℂ → E) :
@@ -458,10 +452,13 @@ private theorem leftBoundary_pullback {E : Type*} [NormedAddCommGroup E] [Normed
       Integrable (fun t ↦ stripPoissonKernel₀ θ t • ψ (stripToUnitDisc θ (t * I)))) ∧
       (∫ φ in Ioo (2 * π * θ) (2 * π), ψ (circleMap 0 1 φ)) =
         (2 * π) • ∫ t, stripPoissonKernel₀ θ t • ψ (stripToUnitDisc θ (t * I)) :=
-  boundary_pullback ψ (range_leftBoundaryAngle hθ)
-    (strictAnti_leftBoundaryAngle hθ).injective (hasDerivAt_leftBoundaryAngle hθ)
-    (fun t ↦ (abs_neg _).trans (abs_of_pos (mul_pos two_pi_pos (stripPoissonKernel₀_pos hθ t))))
-    (circleMap_leftBoundaryAngle hθ)
+  let hrange := range_leftBoundaryAngle hθ
+  let hinj := (strictAnti_leftBoundaryAngle hθ).injective
+  let hd := hasDerivAt_leftBoundaryAngle hθ
+  let habs t := (abs_neg _).trans (abs_of_pos (mul_pos two_pi_pos (stripPoissonKernel₀_pos hθ t)))
+  let hb := circleMap_leftBoundaryAngle hθ
+  ⟨integrableOn_circleMap_iff_of_hasDerivAt hrange hinj hd habs hb,
+    setIntegral_circleMap_eq_of_hasDerivAt hrange hinj hd habs hb⟩
 
 /-- The right-boundary strip Poisson kernel is integrable on `ℝ`. -/
 theorem integrable_stripPoissonKernel₁ {θ : ℝ} (hθ : θ ∈ Ioo 0 1) :
@@ -702,9 +699,6 @@ def unitDiscToStrip (θ : ℝ) (w : ℂ) : ℂ :=
 theorem unitDiscToStrip_def (θ : ℝ) (w : ℂ) : unitDiscToStrip θ w =
     Complex.log ((exp (I * π * θ) - w * exp (-I * π * θ)) / (1 - w)) / (I * π) := (rfl)
 
-private theorem unitDiscToStrip_eq_log_div (θ : ℝ) (w : ℂ) :
-    unitDiscToStrip θ w = Complex.log (unitDiscToExpStrip θ w) / (I * π) := (rfl)
-
 private theorem im_unitDiscToExpStrip_pos {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {w : ℂ}
     (hw : w ∈ ball 0 1) : 0 < (unitDiscToExpStrip θ w).im := by
   have hu_lt : ‖w‖ < 1 := mem_ball_zero_iff.1 hw
@@ -754,7 +748,7 @@ theorem stripToUnitDisc_unitDiscToStrip {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {w : �
   have hw_ne : unitDiscToExpStrip θ w ≠ 0 := fun h ↦ by
     have := im_unitDiscToExpStrip_pos hθ hw; simp [h] at this
   have hexp : exp (I * π * unitDiscToStrip θ w) = unitDiscToExpStrip θ w := by
-    rw [unitDiscToStrip_eq_log_div,
+    rw [unitDiscToStrip_def, ← unitDiscToExpStrip.eq_1,
       mul_div_cancel₀ _ (mul_ne_zero I_ne_zero (ofReal_ne_zero.2 pi_pos.ne')),
       Complex.exp_log hw_ne]
   rw [stripToUnitDisc, hexp]
@@ -771,7 +765,7 @@ private theorem im_I_pi_mul_mem_Ioo {z : ℂ} (hz : z ∈ verticalStrip 0 1) :
 theorem unitDiscToStrip_stripToUnitDisc {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {z : ℂ}
     (hz : z ∈ verticalStrip 0 1) : unitDiscToStrip θ (stripToUnitDisc θ z) = z := by
   have him := im_I_pi_mul_mem_Ioo hz
-  rw [unitDiscToStrip_eq_log_div,
+  rw [unitDiscToStrip_def, ← unitDiscToExpStrip.eq_1,
     unitDiscToExpStrip_stripToUnitDisc hθ (verticalStrip_subset_verticalClosedStrip 0 1 hz),
     Complex.log_exp him.1 him.2,
     mul_div_cancel_left₀ _ (mul_ne_zero I_ne_zero (ofReal_ne_zero.2 pi_pos.ne'))]
