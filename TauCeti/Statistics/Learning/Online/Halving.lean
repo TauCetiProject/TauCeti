@@ -12,18 +12,22 @@ public import TauCeti.Statistics.Learning.Online.MistakeBound
 /-!
 # The halving bound
 
-The version space of a class `H : Set (X → Bool)` after a sequence `s` of labelled examples is
-the set of the members of `H` that give every example of `s` its label. The halving learner
-predicts the majority vote of the version space, counted with `Set.ncard`, with ties broken
-towards `true`. At each mistake the members that voted for the wrong label leave the version
-space, and they are at least half of it. So on a finite class, after `M` mistakes the version
-space has at most `|H| / 2 ^ M` members. On a realizable sequence it is never empty, and the
-learner makes at most `⌊log₂ |H|⌋` mistakes.
+The version space `Set.versionSpace H s` of a class `H : Set (X → Bool)` after a sequence `s` of
+labelled examples, defined in `TauCeti.Statistics.Learning.Online.MistakeBound`, is the set of
+the members of `H` that give every example of `s` its label. The halving learner predicts `true`
+at `x` exactly when `|V| ≤ 2 * |{h ∈ V | h x = true}|`, where `V` is the version space and `|·|`
+is `Set.ncard`. On a finite version space this is the majority vote, with ties broken towards
+`true`. On an infinite version space the left side is `0`, and the learner predicts `true`.
+
+On a finite class, at each mistake the members that voted for the wrong label leave the version
+space, and they are at least half of it. So after `M` mistakes the version space has at most
+`|H| / 2 ^ M` members. On a realizable sequence it is never empty, and the learner makes at most
+`⌊log₂ |H|⌋` mistakes.
 
 ## Main definitions
 
-* `Set.versionSpace H s`: the members of `H` consistent with every example of `s`.
-* `Set.halvingLearner H`: the majority vote of the version space, ties to `true`.
+* `Set.halvingLearner H`: on a finite version space, the majority vote of the version space,
+  ties to `true`.
 
 ## Main results
 
@@ -55,53 +59,16 @@ open TauCeti
 
 variable {X : Type*}
 
-/-- The version space of the class `H` after the sequence `s`: the members of `H` that give
-every example of `s` its label. -/
-def versionSpace (H : Set (X → Bool)) (s : List (X × Bool)) : Set (X → Bool) :=
-  {h ∈ H | ∀ p ∈ s, h p.1 = p.2}
-
-/-- The defining property of `versionSpace`. -/
-@[simp]
-theorem mem_versionSpace {H : Set (X → Bool)} {s : List (X × Bool)} {h : X → Bool} :
-    h ∈ versionSpace H s ↔ h ∈ H ∧ ∀ p ∈ s, h p.1 = p.2 :=
-  Iff.rfl
-
-/-- The version space is a subset of the class. -/
-theorem versionSpace_subset (H : Set (X → Bool)) (s : List (X × Bool)) :
-    versionSpace H s ⊆ H :=
-  fun _ hh ↦ hh.1
-
-/-- Before any example, the version space is the whole class. -/
-@[simp]
-theorem versionSpace_nil (H : Set (X → Bool)) : versionSpace H [] = H := by
-  simp [versionSpace]
-
-/-- More examples give a smaller version space. -/
-theorem versionSpace_append_subset (H : Set (X → Bool)) (s t : List (X × Bool)) :
-    versionSpace H (s ++ t) ⊆ versionSpace H s :=
-  fun _ hh ↦ ⟨hh.1, fun p hp ↦ hh.2 p (List.mem_append_left t hp)⟩
-
-/-- One more example `(x, y)` keeps the members of the version space that are `y` at `x`. -/
-@[simp]
-theorem versionSpace_append_singleton (H : Set (X → Bool)) (s : List (X × Bool)) (x : X)
-    (y : Bool) : versionSpace H (s ++ [(x, y)]) = {h ∈ versionSpace H s | h x = y} := by
-  ext h
-  simp only [Set.mem_ofPred_eq, mem_versionSpace, List.forall_mem_append,
-    List.forall_mem_singleton]
-  exact and_assoc.symm
-
-/-- A sequence is realizable by `H` exactly when its version space is nonempty. -/
-theorem isRealizable_iff_versionSpace_nonempty {H : Set (X → Bool)} {s : List (X × Bool)} :
-    IsRealizable H s ↔ (versionSpace H s).Nonempty := by
-  simp [isRealizable_iff, Set.Nonempty]
-
-/-- The halving learner of the class `H`: it predicts `true` at `x` exactly when at least half of
-the version space, counted with `Set.ncard`, is `true` at `x`. Ties go to `true`. -/
+/-- The halving learner of the class `H`: it predicts `true` at `x` exactly when
+`(versionSpace H s).ncard ≤ 2 * {h ∈ versionSpace H s | h x = true}.ncard`. On a finite version
+space this is the majority vote, with ties to `true`. On an infinite version space the left side
+is `0`, and the learner predicts `true`. -/
 noncomputable def halvingLearner (H : Set (X → Bool)) : Learner X := fun s x ↦
   decide ((versionSpace H s).ncard ≤ 2 * {h ∈ versionSpace H s | h x = true}.ncard)
 
-/-- The halving learner predicts `true` at `x` exactly when at least half of the version space
-is `true` at `x`. -/
+/-- The halving learner predicts `true` at `x` exactly when
+`(versionSpace H s).ncard ≤ 2 * {h ∈ versionSpace H s | h x = true}.ncard`. For a finite version
+space, this says that at least half of its members are `true` at `x`. -/
 @[simp]
 theorem halvingLearner_eq_true_iff {H : Set (X → Bool)} {s : List (X × Bool)} {x : X} :
     halvingLearner H s x = true ↔
