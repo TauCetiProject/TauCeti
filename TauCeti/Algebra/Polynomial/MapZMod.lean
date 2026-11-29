@@ -65,6 +65,7 @@ theorem eval_map_intCastRingHom_zmod_eq_zero_iff (G : ℤ[X]) (a : ℤ) :
 
 /-- Divisibility of a value of an integer polynomial by `m` depends only on the residue of the
 argument modulo `m`. -/
+@[simp]
 theorem dvd_eval_emod_iff (G : ℤ[X]) (m a : ℤ) : m ∣ G.eval (a % m) ↔ m ∣ G.eval a := by
   have hsub : m * -(a / m) = a % m - a := by
     rw [Int.emod_def]
