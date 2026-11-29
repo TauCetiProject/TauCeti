@@ -176,7 +176,7 @@ private theorem integral_log_sum_split_le {α : Type*} [MeasurableSpace α] (μ 
       exact hx hhx
     rw [integral_congr_ae hfzero]
     simp
-  rw [← Real.mul_log_div _ _ hBzero]
+  rw [← Real.mul_log_div_of_zero_imp _ _ hBzero]
   exact hsum
 
 /-- For an a.e. nonnegative function, entropy is convex under mixtures if

@@ -29,7 +29,7 @@ example (t : ℝ) :
 
 example : (-2 : ℝ) * Real.log ((-2) / (-3)) =
     (-2) * Real.log (-2) - (-2) * Real.log (-3) :=
-  Real.mul_log_div (-2) (-3) (by norm_num)
+  Real.mul_log_div_of_zero_imp (-2) (-3) (by norm_num)
 
 example {α : Type*} [MeasurableSpace α] (μ : Measure α) [IsProbabilityMeasure μ] (c : ℝ) :
     entropy μ (fun _ ↦ c) = 0 := by

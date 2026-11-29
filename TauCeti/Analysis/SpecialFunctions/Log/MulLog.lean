@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import Mathlib.Analysis.Convex.Jensen
+import TauCeti.Analysis.SpecialFunctions.Log.Basic
 
 /-!
 # Estimates for `x ↦ x * log x` and the logarithm
@@ -86,13 +87,12 @@ theorem mul_log_mul (c t : ℝ) :
 
 /-- The weighted logarithm of a quotient splits when a zero denominator forces the numerator
 to vanish, including at zero. -/
-theorem mul_log_div (a b : ℝ) (h : b = 0 → a = 0) :
+theorem mul_log_div_of_zero_imp (a b : ℝ) (h : b = 0 → a = 0) :
     a * log (a / b) = a * log a - a * log b := by
   by_cases ha : a = 0
   · simp [ha]
   · have hb : b ≠ 0 := fun hb ↦ ha (h hb)
-    rw [log_div ha hb]
-    ring
+    exact mul_log_div _ hb
 
 /-- If `|s| ≤ t`, then `‖s * log s‖ ≤ ‖t * log t‖ + 1`. The additive constant bounds
 the negative part of `x * log x` on nonnegative inputs. -/

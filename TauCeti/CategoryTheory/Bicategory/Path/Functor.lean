@@ -105,8 +105,9 @@ private theorem singleton_associator {x y z t : B} (f : x ⟶ y) (g : y ⟶ z) (
         (q' := (g ≫ h).toPath) (𝟙 (g ≫ h)) ≫ 𝟙 _ := by
   -- The path associator is transport; the nontrivial comparison is evalComp on [f,g,h].
   erw [Path.whiskerLeftEval_def, Path.whiskerRightEval_def]
-  simp only [Path.comp_toPath_eq_cons, Path.evalComp_toPath_cons, Path.evalComp_toPath]
-  simp [Quiver.Hom.toPath, Path.evalCons_cons]
+  simp only [Path.comp_toPath_eq_cons, Path.evalComp_toPath]
+  simpa [Quiver.Hom.toPath, Path.evalCons_cons] using
+    congrArg Iso.hom (Path.evalComp_cons_toPath_cons Path.nil f g h).symm
 
 variable (B) in
 /-- The singleton pseudofunctor into the strict path bicategory. Its unit and
