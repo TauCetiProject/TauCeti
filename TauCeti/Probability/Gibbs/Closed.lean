@@ -23,7 +23,8 @@ A specification `γ` on `X` is *quasilocal* (`TauCeti.Specification.IsQuasilocal
 `γ_Λ (C | ω)` of every cylinder event `C` is a continuous function of `ω`. For a quasilocal
 specification the Gibbs probability measures form a weakly closed set, compact for a finite
 alphabet (`TauCeti.Specification.isClosed_setOf_isGibbs`,
-`TauCeti.Specification.isCompact_setOf_isGibbs`).
+`TauCeti.Specification.isCompact_setOf_isGibbs`); so does the set of solutions of a single DLR
+equation on a cylinder event (`TauCeti.Specification.isClosed_setOf_lintegral_kernel_eq`).
 The invariant probability measures on `X` form a weakly closed set, as for every continuous
 action on a metrisable Borel space
 (`MeasureTheory.ProbabilityMeasure.isClosed_setOf_smulInvariantMeasure`), so the invariant Gibbs
@@ -79,6 +80,23 @@ private theorem continuous_lintegral_kernel (hγ : γ.IsQuasilocal) (Λ : Finset
   simp only [← hf]
   exact ProbabilityMeasure.continuous_lintegral_boundedContinuousFunction f
 
+/-- For a quasilocal specification, the probability measures satisfying the DLR equation
+`∫ γ_Λ (C | ω) dμ(ω) = μ(C)` of one finite set `Λ` and one measurable cylinder `C` form a
+weakly closed set. -/
+theorem isClosed_setOf_lintegral_kernel_eq (hγ : γ.IsQuasilocal) (Λ : Finset I)
+    {A : Set (I → S)} (hA : A ∈ measurableCylinders fun _ : I => S) :
+    IsClosed {μ : ProbabilityMeasure X |
+      ∫⁻ ω, γ.kernel Λ ω ((↑) ⁻¹' A) ∂(μ : Measure X) = (μ : Measure X) ((↑) ⁻¹' A)} := by
+  refine isClosed_eq (continuous_lintegral_kernel hγ Λ hA) ?_
+  obtain ⟨s, t, -, rfl⟩ := (mem_measurableCylinders A).1 hA
+  simp_rw [← ProbabilityMeasure.ennreal_coeFn_eq_coeFn_toMeasure]
+  refine ENNReal.continuous_coe.comp ?_
+  -- `↥X` is definitionally, though not syntactically, the set subtype `↥(X : Set (I → S))`,
+  -- so the clopen cylinder lemma for subtypes of `I → S` applies with `X` read as a set.
+  exact continuous_iff_continuousAt.2 fun μ =>
+    ProbabilityMeasure.tendsto_measure_of_isClopen_of_tendsto tendsto_id
+      (isClopen_preimage_cylinder (X := (X : Set (I → S))) s t)
+
 /-- **Gibbs measures are weakly closed.** For a quasilocal specification on a subshift over a
 countable discrete alphabet, the Gibbs probability measures form a weakly closed set. -/
 theorem isClosed_setOf_isGibbs (hγ : γ.IsQuasilocal) :
@@ -91,16 +109,8 @@ theorem isClosed_setOf_isGibbs (hγ : γ.IsQuasilocal) :
     simp only [mem_ofPred_eq, mem_iInter]
     exact isGibbs_iff_forall_lintegral_eq
   rw [key]
-  refine isClosed_iInter fun Λ => isClosed_biInter fun A hA =>
-    isClosed_eq (continuous_lintegral_kernel hγ Λ hA) ?_
-  obtain ⟨s, t, -, rfl⟩ := (mem_measurableCylinders A).1 hA
-  simp_rw [← ProbabilityMeasure.ennreal_coeFn_eq_coeFn_toMeasure]
-  refine ENNReal.continuous_coe.comp ?_
-  -- `↥X` is definitionally, though not syntactically, the set subtype `↥(X : Set (I → S))`,
-  -- so the clopen cylinder lemma for subtypes of `I → S` applies with `X` read as a set.
-  exact continuous_iff_continuousAt.2 fun μ =>
-    ProbabilityMeasure.tendsto_measure_of_isClopen_of_tendsto tendsto_id
-      (isClopen_preimage_cylinder (X := (X : Set (I → S))) s t)
+  exact isClosed_iInter fun Λ => isClosed_biInter fun A hA =>
+    isClosed_setOf_lintegral_kernel_eq hγ Λ hA
 
 /-- For a quasilocal specification on a subshift over a finite alphabet, the Gibbs probability
 measures form a weakly compact set. -/
