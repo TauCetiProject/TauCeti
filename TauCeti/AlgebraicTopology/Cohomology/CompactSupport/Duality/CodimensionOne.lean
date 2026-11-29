@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.Manifold
-import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient
 import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Comparison
-import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Homological
 import TauCeti.CategoryTheory.Linear.Int
-import TauCeti.Topology.Homotopy.HomotopyGroup.Basic
+import TauCeti.Geometry.Manifold.ModelTransport.Finrank
 
 /-!
 # Codimension-one homology of a closed simply connected manifold
@@ -18,7 +16,8 @@ import TauCeti.Topology.Homotopy.HomotopyGroup.Basic
 A simply connected manifold admits a homological orientation. On a closed manifold, capping
 with its fundamental class identifies codimension-one homology with first cohomology.
 The latter vanishes for every abelian coefficient group by the degree-one Kronecker
-isomorphism and the vanishing of first integral homology.
+isomorphism and the vanishing of first integral homology. Here the manifold and coefficients
+live in universe zero, and the chart model may live in any universe.
 
 ## References
 
@@ -32,15 +31,19 @@ open AlgebraicTopology CategoryTheory Limits Module
 namespace TauCeti
 
 /-- The codimension-one singular homology of a closed simply connected manifold without
-boundary vanishes with coefficients in any abelian group. -/
+boundary vanishes with abelian coefficients. Both the manifold and coefficient group live in
+universe zero. -/
 theorem isZero_singularHomology_codim_one_of_simplyConnectedSpace
-    {M E : Type} [TopologicalSpace M] [T2Space M] [CompactSpace M] [SimplyConnectedSpace M]
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [ChartedSpace E M]
+    {M : Type} {E : Type*} [TopologicalSpace M] [T2Space M] [CompactSpace M]
+    [SimplyConnectedSpace M] [NormedAddCommGroup E] [NormedSpace ℝ E] [ChartedSpace E M]
     {q : ℕ} (hd : finrank ℝ E = q + 1) (L : ModuleCat ℤ) :
     IsZero (((singularHomologyFunctor (ModuleCat ℤ) q).obj L).obj (TopCat.of M)) := by
   have : FiniteDimensional ℝ E := .of_finrank_pos (by omega)
+  let F := Fin (q + 1) → ℝ
+  have hF : finrank ℝ F = q + 1 := by simp [F]
+  let : ChartedSpace F M := ChartedSpace.ofFinrankEq (𝕜 := ℝ) (E := E) M (hd.trans hF.symm)
   obtain ⟨x⟩ := (inferInstance : Nonempty M)
-  obtain ⟨o⟩ := HomologicalOrientation.nonempty_of_simplyConnectedSpace (M := M) hd
+  obtain ⟨o⟩ := HomologicalOrientation.nonempty_of_simplyConnectedSpace (M := M) hF
   have h₁ := isZero_singularHomologyFunctor_ulift_of_subsingleton_homotopyGroup
     (X := TopCat.of M) (fun _ ↦ subsingleton_homotopyGroup_of_lt_two x) ℤ one_ne_zero
     (by decide : 1 < 2)
@@ -48,7 +51,7 @@ theorem isZero_singularHomology_codim_one_of_simplyConnectedSpace
     (ModuleCat.of ℤ (ULift.{0} ℤ)) L 0 h₁
   rw [ModuleCat.isZero_iff_subsingleton]
   refine @Function.Surjective.subsingleton _ _ _ ?_
-    (o.bijective_singularCapAddHom_fundamentalClass hd L 1 q (Nat.add_comm ..)).2
+    (o.bijective_singularCapAddHom_fundamentalClass hF L 1 q (Nat.add_comm ..)).2
   -- The two cohomology constructions use the module and preadditive ℤ-linear structures.
   convert ModuleCat.subsingleton_of_isZero hc using 2
   congr 1
