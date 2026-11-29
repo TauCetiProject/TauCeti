@@ -45,7 +45,7 @@ is `0`, and in `Γ = ⟨2⟩ ≤ ℚˣ` the equation `x₁ - x₂ = 0` has the i
 
 ## Main results
 
-* `TauCeti.exists_finset_submodule_lt_ker_cover_degenerateHomogeneousSolutions`: over a
+* `TauCeti.exists_finset_submodule_lt_ker_of_not_isNondegenerateHomogeneousSolution`: over a
   commutative ring `R` without zero divisors, for nonzero coefficients, at most `2 ^ n` proper
   submodules of the kernel of `y ↦ ∑ aᵢyᵢ` on `Rⁿ` contain every degenerate solution of
   `∑ aᵢyᵢ = 0`.
@@ -79,7 +79,7 @@ variable {R : Type*} [CommRing R] [NoZeroDivisors R] {a : ι → R}
 /-- Over a commutative ring `R` without zero divisors, if all `aᵢ` are nonzero, the degenerate
 solutions of `∑ aᵢyᵢ = 0` in `Rⁿ` are covered by at most `2 ^ n` proper submodules of the
 kernel of `y ↦ ∑ aᵢyᵢ`. -/
-theorem exists_finset_submodule_lt_ker_cover_degenerateHomogeneousSolutions
+theorem exists_finset_submodule_lt_ker_of_not_isNondegenerateHomogeneousSolution
     (ha : ∀ i, a i ≠ 0) :
     ∃ T : Finset (Submodule R (ι → R)), #T ≤ 2 ^ Fintype.card ι ∧
       (∀ V ∈ T, V < LinearMap.ker (Fintype.linearCombination R a)) ∧
@@ -175,7 +175,7 @@ theorem exists_set_submodule_lt_ker_cover_homogeneousUnitEquationSolutions (ha :
         ∃ V ∈ T, (fun i ↦ ((x i : Kˣ) : K)) ∈ V := by
   obtain ⟨j, k, l, hjk, hjl, hkl⟩ := Fintype.two_lt_card_iff.mp hι
   obtain ⟨T₀, hT₀card, hT₀, hcov₀⟩ :=
-    exists_finset_submodule_lt_ker_cover_degenerateHomogeneousSolutions ha
+    exists_finset_submodule_lt_ker_of_not_isNondegenerateHomogeneousSolution ha
   let N : Set (ι → Γ) :=
     {y | y i₀ = 1 ∧ IsNondegenerateHomogeneousSolution a fun i ↦ ((y i : Kˣ) : K)}
   refine ⟨↑T₀ ∪ (fun y : ι → Γ ↦ K ∙ fun i ↦ ((y i : Kˣ) : K)) '' N, ?_, fun V hV ↦ ?_,
