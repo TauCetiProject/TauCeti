@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Sites.Etale
 
 import Mathlib.CategoryTheory.Limits.FunctorCategory.Basic
+import TauCeti.AlgebraicGeometry.Sites.Small
 
 /-!
 # Sections on a disjoint open cover of an étale scheme
@@ -39,18 +40,6 @@ universe u
 
 variable {X : Scheme.{u}} {A : Type*} [Category* A]
 
-/-- A sheaf on the small étale site takes an empty étale scheme to a terminal object. -/
-def isTerminalSectionsOfIsEmpty (F : Sheaf (smallEtaleTopology X) A) (W : X.Etale)
-    [IsEmpty W.left] : IsTerminal (F.obj.obj (op W)) := by
-  let V : Empty → X.Etale := Empty.elim
-  let f (i : Empty) : V i ⟶ W := i.elim
-  have h : Sieve.ofArrows _ f ∈ smallEtaleTopology X W :=
-    (ofArrows_mem_smallEtaleTopology_iff f).2 (Subsingleton.elim _ _)
-  refine IsTerminal.ofUniqueHom (fun B ↦ F.property.amalgamateOfArrows
-    (E := B) f h (fun i ↦ i.elim) (fun {_ i _} _ _ _ ↦ i.elim)) ?_
-  intro B f'
-  exact F.property.hom_ext_ofArrows f h (fun i ↦ i.elim)
-
 private theorem disjointCover_compatible {ι : Type*} {U : X.Etale} {V : ι → X.Etale}
     (f : ∀ i, V i ⟶ U) [∀ i, Mono (f i).left]
     (h : Pairwise fun i j ↦ Disjoint (Set.range (f i).left) (Set.range (f j).left))
@@ -66,7 +55,7 @@ private theorem disjointCover_compatible {ι : Type*} {U : X.Etale} {V : ι → 
   · have : IsEmpty W.left := ⟨fun w ↦
       (Set.disjoint_left.mp (h he)) ⟨a.left w, rfl⟩
         ⟨b.left w, (congrArg (fun k : W.left ⟶ U.left ↦ k w) e').symm⟩⟩
-    exact (isTerminalSectionsOfIsEmpty F W).hom_ext _ _
+    exact (F.isTerminalOfBotCover W (Scheme.bot_mem_smallGrothendieckTopology W)).hom_ext _ _
 
 /-- Restriction to the pieces of a disjoint open cover in the small étale site
 is a product cone for any sheaf of objects of `A`. -/
@@ -148,9 +137,11 @@ def isLimitSheafSectionsSigma :
     rw [Set.mem_iUnion]
     exact iff_true_intro ((sigmaOpenCover Y).exists_eq x)
   · intro i j hij
-    simp only [sigmaInclusion_left, Set.disjoint_left]
-    rintro x ⟨y, hy⟩ ⟨z, hz⟩
-    exact hij (congrArg Sigma.fst ((sigmaι_eq_iff Y i j y z).1 (hy.trans hz.symm)))
+    -- The site-arrow inclusions have the same underlying maps as the coproduct inclusions.
+    change Disjoint (Set.range (Sigma.ι Y i)) (Set.range (Sigma.ι Y j))
+    simpa only [Scheme.Hom.coe_opensRange] using
+      (TopologicalSpace.Opens.coe_disjoint).mpr
+        (AlgebraicGeometry.disjoint_opensRange_sigmaι Y i j hij)
 
 end Coproduct
 
@@ -195,10 +186,15 @@ def isLimitSheafSectionsSpecPi [Finite ι] :
     exact iff_true_intro ⟨i, y, hι i y⟩
   have hdisjoint : Pairwise fun i j ↦ Disjoint (Set.range (f i)) (Set.range (f j)) := by
     intro i j hij
-    rw [Set.disjoint_left]
-    rintro x ⟨y, hy⟩ ⟨z, hz⟩
-    have e := hbij.injective ((hι i y).symm.trans ((hy.trans hz.symm).trans (hι j z)))
-    exact hij (congrArg Sigma.fst ((sigmaι_eq_iff (fun i ↦ Spec (R i)) i j y z).1 e))
+    have hImage (k : ι) : sigmaSpec R '' Set.range (Sigma.ι (fun i ↦ Spec (R i)) k) =
+        Set.range (f k) := by
+      rw [← Set.range_comp]
+      exact congrArg Set.range (funext fun x ↦ (hι k x).symm)
+    rw [← hImage i, ← hImage j]
+    apply Set.disjoint_image_of_injective hbij.injective
+    simpa only [Scheme.Hom.coe_opensRange] using
+      (TopologicalSpace.Opens.coe_disjoint).mpr
+        (AlgebraicGeometry.disjoint_opensRange_sigmaι (fun k ↦ Spec (R k)) i j hij)
   apply isLimitSheafSectionsDisjointCover
   · -- The underlying map of each site arrow is the spectrum of its ring projection.
     change (⋃ i, Set.range (f i)) = Set.univ
