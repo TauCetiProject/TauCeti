@@ -60,10 +60,9 @@ theorem sum_quotient_out_selfDualAddChar_star_dotProduct_eq_ite
         starAddEquiv.toAddMonoidHom).comp (piIntegralAdeles (𝓞 E) E n).subtype)
   have hχ (u : piIntegralAdeles (𝓞 E) E n) :
       χ u = W.selfDualAddChar (star (u : n → FiniteAdeleRing (𝓞 E) E) ⬝ᵥ a) := by
-    simp only [χ, AddChar.compAddMonoidHom_apply, MonoidHom.compAddChar_apply, Function.comp_apply,
-      AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe, dotProductBilin_apply_apply,
-      AddEquiv.coe_toAddMonoidHom, starAddEquiv_apply, AddSubgroup.coe_subtype, dotProduct_comm]
-    exact Circle.coeHom_apply _
+    suffices χ u = Circle.coeHom (W.selfDualAddChar (star (u : n → FiniteAdeleRing (𝓞 E) E) ⬝ᵥ a))
+      from this.trans (Circle.coeHom_apply _)
+    simp [χ, dotProduct_comm]
   have hχH : ∀ u ∈ H, χ u = 1 := by
     intro u hu
     rw [hχ, ha u hu, Circle.coe_one]

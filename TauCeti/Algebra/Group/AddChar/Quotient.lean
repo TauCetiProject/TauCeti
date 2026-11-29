@@ -47,7 +47,7 @@ on the normal subgroup `H`. -/
 def quotientLift (ψ : AddChar A M) (H : AddSubgroup A) [H.Normal] (hψ : ∀ h ∈ H, ψ h = 1) :
     AddChar (A ⧸ H) M :=
   toAddMonoidHomEquiv.symm <| QuotientAddGroup.lift H (toAddMonoidHomEquiv ψ) fun h hh ↦ by
-    rw [AddMonoidHom.mem_ker, coe_toAddMonoidHomEquiv, Function.comp_apply, hψ h hh, ofMul_one]
+    simp [hψ h hh]
 
 /-- The induced character takes the value of `ψ` at a representative. -/
 @[simp]
