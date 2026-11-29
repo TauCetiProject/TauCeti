@@ -28,7 +28,8 @@ projection in `Over R`, then the restriction of `f.left` to the fibre of
 `pullback.snd X.hom Y.hom` over `y : R ⟶ Y.left` factors through the projection to `R`.
 
 `CategoryTheory.Over.mapPullbackAdj_homEquiv_symm_smul` identifies the transpose of an action
-on base-changed points with the action on their transposes.
+on base-changed points with the action on their transposes. For monoid objects the transpose
+preserves the product and unit of points.
 
 Finally, `CategoryTheory.Over.mapGrpPullbackComp` lifts Mathlib's `Over.pullbackComp` to group
 objects: base change of group objects along `f ≫ g` is base change along `g` followed by base change
@@ -97,6 +98,30 @@ lemma mapPullbackAdj_homEquiv_symm_smul
         Functor.Monoidal.μ_snd, lift_snd]
   rw [Hom.smul_def, Hom.smul_def, Functor.modObjObj_smul, ← Category.assoc,
     Adjunction.homEquiv_naturality_right_symm, h]
+
+section
+
+open scoped MonObj
+
+variable {S' : C} (s : S' ⟶ S) {G : Over S} [MonObj G] {T : Over S'}
+
+/-- The transpose along `Over.map s ⊣ Over.pullback s` preserves products of points. -/
+lemma mapPullbackAdj_homEquiv_symm_mul (p q : T ⟶ (Over.pullback s).obj G) :
+    ((Over.mapPullbackAdj s).homEquiv T G).symm (p * q) =
+      ((Over.mapPullbackAdj s).homEquiv T G).symm p *
+        ((Over.mapPullbackAdj s).homEquiv T G).symm q := by
+  -- For the regular action, both the original and base-changed actions are multiplication.
+  let := ModObj.regular G
+  simpa only [Hom.smul_def, Hom.mul_def, Functor.modObjObj_smul, Functor.obj.μ_def,
+    ModObj.smul_eq_mul] using mapPullbackAdj_homEquiv_symm_smul s p q
+
+/-- The transpose along `Over.map s ⊣ Over.pullback s` sends the unit point to the unit point. -/
+lemma mapPullbackAdj_homEquiv_symm_one :
+    ((Over.mapPullbackAdj s).homEquiv T G).symm 1 = 1 := by
+  apply ((Over.mapPullbackAdj s).homEquiv T G).symm_apply_eq.mpr
+  simp only [Adjunction.homEquiv_unit, Functor.map_one, MonObj.comp_one]
+
+end
 
 /-! ### Multiplicative morphisms between slices over different bases -/
 

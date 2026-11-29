@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 import Mathlib.Tactic.Abel
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
 # The pairing of a line bundle class on a group scheme
@@ -174,22 +175,14 @@ lemma pairing_pullback_fst (c : LineBundleClass G.left) {T : Over S'}
     pairing (pullback (Limits.pullback.fst G.hom s) c) x y =
       pairing c (((Over.mapPullbackAdj s).homEquiv T G).symm x)
         (((Over.mapPullbackAdj s).homEquiv T G).symm y) := by
-  let e := (Over.mapPullbackAdj s).homEquiv T G
-  have e_mul (a b : (Over.map s).obj T ⟶ G) : e (a * b) = e a * e b := by
-    simp only [e, Adjunction.homEquiv_unit, Functor.map_mul, MonObj.comp_mul]
-  have e_one : e 1 = 1 := by
-    simp only [e, Adjunction.homEquiv_unit, Functor.map_one, MonObj.comp_one]
-  have hmul : e.symm (x * y) = e.symm x * e.symm y := by
-    apply e.injective
-    simp only [Equiv.apply_symm_apply, e_mul]
-  have hone : e.symm 1 = 1 := e.symm_apply_eq.mpr e_one.symm
-  -- The inverse adjunction bijection projects a point along the first pullback projection.
+  -- The counit of the pullback adjunction is the first pullback projection.
   have hcomp (p : T ⟶ (Over.pullback s).obj G) :
       pullback p.left (pullback (Limits.pullback.fst G.hom s) c) =
-        pullback (e.symm p).left c :=
-    pullback_comp _ _ _
-  change _ = pairing c (e.symm x) (e.symm y)
-  simp only [pairing_def, hcomp, hmul, hone]
+        pullback (((Over.mapPullbackAdj s).homEquiv T G).symm p).left c := by
+    simp only [Adjunction.homEquiv_counit, Over.comp_left, Over.map_map_left,
+      Over.mapPullbackAdj_counit_app, Over.homMk_left, pullback_comp]
+  simp only [pairing_def, hcomp, Over.mapPullbackAdj_homEquiv_symm_mul,
+    Over.mapPullbackAdj_homEquiv_symm_one]
 
 end BaseChange
 

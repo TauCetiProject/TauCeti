@@ -34,6 +34,7 @@ numbers it is the binomial coefficient `n.choose 2`.
 * `Int.two_dvd_sq_sub_self` : `2 ∣ c ^ 2 - c`.
 * `Int.two_mul_mul_sub_one_ediv_two` : `n * (n - 1) / 2` is an exact quotient.
 * `Int.add_mul_add_sub_one_ediv_two` : the addition law for `n * (n - 1) / 2`.
+* `Int.mul_add_one_ediv_two_add_mul_sub_one_ediv_two` : the adjacent halved products sum to `n²`.
 * `Int.mul_sub_one_ediv_two_ne_zero` : `n * (n - 1) / 2 ≠ 0` for `n ∉ {0, 1}`.
 * `Int.one_sub_mul_one_sub_sub_one_ediv_two` : the reflection `n ↦ 1 - n` fixes `n * (n - 1) / 2`.
 * `Int.natCast_choose_two` : `n.choose 2 = n * (n - 1) / 2` for a natural number `n`.
@@ -76,6 +77,13 @@ theorem add_mul_add_sub_one_ediv_two (n k : ℤ) :
     (n + k) * (n + k - 1) / 2 = n * (n - 1) / 2 + k * (k - 1) / 2 + n * k := by
   refine mul_left_cancel₀ two_ne_zero ?_
   simp only [mul_add, two_mul_mul_sub_one_ediv_two]
+  ring
+
+/-- The halved products `n (n + 1) / 2` and `n (n - 1) / 2` sum to the square of `n`. -/
+theorem mul_add_one_ediv_two_add_mul_sub_one_ediv_two (n : ℤ) :
+    n * (n + 1) / 2 + n * (n - 1) / 2 = n ^ 2 := by
+  refine mul_left_cancel₀ two_ne_zero ?_
+  rw [mul_add, two_mul_ediv_two_of_even (even_mul_succ_self n), two_mul_mul_sub_one_ediv_two]
   ring
 
 /-- The halved product `n (n - 1) / 2` of consecutive integers vanishes only at `n = 0` and

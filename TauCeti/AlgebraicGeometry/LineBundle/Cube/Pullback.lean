@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.LineBundle.Cube.Basic
 import TauCeti.Data.Int.MulPred
 import Mathlib.Tactic.Abel
-import Mathlib.Tactic.Ring
 
 /-!
 # Integer multiplication and the cube identity
@@ -37,14 +36,6 @@ universe u
 
 variable {S : AlgebraicGeometry.Scheme.{u}} {G T : Over S}
 
-private lemma triangular_succ (n : ℤ) : n * (n + 1) / 2 = n * (n - 1) / 2 + n := by
-  simpa [mul_comm] using Int.add_mul_add_sub_one_ediv_two n 1
-
-private lemma triangular_sum (n : ℤ) : n * (n + 1) / 2 + n * (n - 1) / 2 = n ^ 2 := by
-  calc
-    _ = n + 2 * (n * (n - 1) / 2) := by rw [triangular_succ]; ring
-    _ = _ := by rw [Int.two_mul_mul_sub_one_ediv_two]; ring
-
 variable [GrpObj G] {c : LineBundleClass G.left}
 
 private lemma pullback_inv_point (x : T ⟶ G) :
@@ -56,9 +47,7 @@ private lemma pairing_self_eq (hc : cubeClass c = 1) (x : T ⟶ G) :
       (pullback x.left c / pullback (1 : T ⟶ G).left c) *
       (pullback (x⁻¹).left c / pullback (1 : T ⟶ G).left c) := by
   have h := div_pullback_one_mul c x x⁻¹
-  have hinv : pairing c x x⁻¹ = (pairing c x x)⁻¹ := by
-    simpa only [pairingHom_apply] using map_inv (pairingHom hc T x) x
-  rw [mul_inv_cancel, div_self', hinv, ← div_eq_mul_inv] at h
+  rw [mul_inv_cancel, div_self', pairing_inv_right_of_cubeClass_eq_one hc, ← div_eq_mul_inv] at h
   exact (div_eq_one.mp h.symm).symm
 
 private lemma zpow_div_pullback_one (hc : cubeClass c = 1) (x : T ⟶ G) (n : ℤ) :
@@ -76,7 +65,8 @@ private lemma zpow_div_pullback_one (hc : cubeClass c = 1) (x : T ⟶ G) (n : �
     simpa only [q, zpow_add_one, zpow_one, hz, _root_.mul_assoc] using
       div_pullback_one_mul c (x ^ k) x
   have hr (k : ℤ) : r (k + 1) = r k * (q 1 * b ^ k) := by
-    simp only [r, add_sub_cancel_right, mul_comm (k + 1) k, triangular_succ, zpow_add, zpow_one]
+    simp only [r, Int.add_mul_add_sub_one_ediv_two, sub_self, mul_zero, Int.zero_ediv, add_zero,
+      zpow_add, zpow_one]
     ac_rfl
   -- Both sequences start at one and their common successor relation is reversible.
   suffices h : q n = r n by simpa only [q, r, zpow_one] using h
@@ -98,7 +88,10 @@ lemma pullback_zpow_of_cubeClass_eq_one (hc : cubeClass c = 1) (x : T ⟶ G) (n 
   have h := zpow_div_pullback_one hc x n
   rw [pairing_self_eq hc x] at h
   refine (div_eq_iff_eq_mul.mp h).trans ?_
-  simp only [mul_zpow, div_zpow, ← triangular_sum n, triangular_succ, zpow_add, zpow_sub, zpow_one]
+  have hshift : n * (n + 1) / 2 = n * (n - 1) / 2 + n := by
+    simpa [mul_comm] using Int.add_mul_add_sub_one_ediv_two n 1
+  simp only [mul_zpow, div_zpow, ← Int.mul_add_one_ediv_two_add_mul_sub_one_ediv_two n, hshift,
+    zpow_add, zpow_sub, zpow_one]
   apply Additive.ofMul.injective
   simp only [ofMul_mul, ofMul_div, ofMul_inv]
   abel
@@ -119,7 +112,7 @@ lemma pullback_zpow_of_cubeClass_eq_one_of_symmetric (hc : cubeClass c = 1)
     (x : T ⟶ G) (n : ℤ) :
     pullback (x ^ n).left c = pullback x.left c ^ (n ^ 2) := by
   rw [pullback_zpow_of_cubeClass_eq_one_of_unit_eq_one hc hunit, pullback_inv_point, hsym,
-    ← zpow_add, triangular_sum]
+    ← zpow_add, Int.mul_add_one_ediv_two_add_mul_sub_one_ediv_two]
 
 /-- For an antisymmetric class trivial along the unit, the cube identity makes pullback
 along `xⁿ` the `n`-th power of pullback along `x`. -/
@@ -127,8 +120,11 @@ lemma pullback_zpow_of_cubeClass_eq_one_of_antisymmetric (hc : cubeClass c = 1)
     (hunit : pullback η[G].left c = 1) (hanti : pullback ι[G].left c = c⁻¹)
     (x : T ⟶ G) (n : ℤ) :
     pullback (x ^ n).left c = pullback x.left c ^ n := by
-  simp only [pullback_zpow_of_cubeClass_eq_one_of_unit_eq_one hc hunit, pullback_inv_point, hanti,
-    pullback_inv, inv_zpow, ← zpow_sub, triangular_succ, add_sub_cancel_left]
+  have hp : pairing c x x = 1 := by
+    rw [pairing_self_eq hc x, pullback_inv_point, hanti, pullback_inv, pullback_one_point hunit,
+      div_one, div_one, mul_inv_cancel]
+  simpa only [pullback_one_point hunit, div_one, hp, one_zpow, _root_.mul_one] using
+    zpow_div_pullback_one hc x n
 
 /-- A symmetric class with trivial cube satisfies the parallelogram law. In particular,
 the sum–difference map pulls the exterior product of a normalized symmetric class with
@@ -137,8 +133,6 @@ lemma parallelogramLaw_of_cubeClass_eq_one (hc : cubeClass c = 1)
     (hsym : pullback ι[G].left c = c) : ParallelogramLaw c := by
   rw [parallelogramLaw_iff]
   intro T x y
-  have hinv : pairing c x y⁻¹ = (pairing c x y)⁻¹ := by
-    simpa only [pairingHom_apply] using map_inv (pairingHom hc T x) y
   have hy : pullback (y⁻¹).left c = pullback y.left c := by rw [pullback_inv_point, hsym]
   calc
     _ = (pairing c x y * pairing c x y⁻¹) * (pullback x.left c * pullback y.left c) ^ 2 := by
@@ -146,6 +140,6 @@ lemma parallelogramLaw_of_cubeClass_eq_one (hc : cubeClass c = 1)
       apply Additive.ofMul.injective
       simp only [pow_two, ofMul_mul, ofMul_inv]
       abel
-    _ = _ := by rw [hinv, mul_inv_cancel, _root_.one_mul]
+    _ = _ := by rw [pairing_inv_right_of_cubeClass_eq_one hc, mul_inv_cancel, _root_.one_mul]
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

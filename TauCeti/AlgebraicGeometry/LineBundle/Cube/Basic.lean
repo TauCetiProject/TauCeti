@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.GroupPairing
 import Mathlib.Tactic.Abel
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
 # The cube class of a line bundle
@@ -135,6 +136,12 @@ lemma cubeClass_mul_pullback (c : LineBundleClass G.left) (d : LineBundleClass S
 
 end Monoid
 
+/-- For a class with trivial cube, inverting the second point inverts the pairing. -/
+lemma pairing_inv_right_of_cubeClass_eq_one {G : Over S} [GrpObj G] {c : LineBundleClass G.left}
+    (hc : cubeClass c = 1) {T : Over S} (x y : T ⟶ G) :
+    pairing c x y⁻¹ = (pairing c x y)⁻¹ := by
+  simpa only [pairingHom_apply] using map_inv (pairingHom hc T x) y
+
 section BaseChange
 
 open scoped CategoryTheory.Obj
@@ -160,8 +167,11 @@ lemma cubeClass_pullback_fst (c : LineBundleClass G.left) :
   let a := Over.mapPullbackAdj s
   let π₃' := (a.homEquiv T ((G ⊗ G) ⊗ G)).symm π₃
   let e := (a.homEquiv T G).symm
-  change cubeClass (G := H) (pullback (Limits.pullback.fst G.hom s) c) =
-    pullback π₃'.left c.cubeClass
+  have hπ : π₃'.left = π₃.left ≫ Limits.pullback.fst ((G ⊗ G) ⊗ G).hom s := by
+    simp only [π₃', a, Adjunction.homEquiv_counit, Over.comp_left, Over.map_map_left,
+      Over.mapPullbackAdj_counit_app, Over.homMk_left]
+  dsimp only
+  rw [← hπ]
   have hl : CartesianMonoidalCategory.lift (CartesianMonoidalCategory.lift x y) z = 𝟙 T := by
     dsimp only [x, y, z, T]
     rw [← comp_lift, lift_fst_snd, Category.comp_id, lift_fst_snd]
@@ -181,19 +191,11 @@ lemma cubeClass_pullback_fst (c : LineBundleClass G.left) :
       (e z) := by
     ext <;> simp only [Category.assoc, lift_fst, lift_snd, hx, hy, hz]
   rw [hp, pullback_cubeClass]
+  have hmul : e (x * y) = e x * e y := Over.mapPullbackAdj_homEquiv_symm_mul s x y
+  rw [← hmul]
   have hbase := pullback_cubeClass (pullback (Limits.pullback.fst G.hom s) c) x y z
-  have hmul : e (x * y) = e x * e y := by
-    let f := a.homEquiv T G
-    change f.symm (x * y) = f.symm x * f.symm y
-    have hf (p q : (Over.map s).obj T ⟶ G) : f (p * q) = f p * f q := by
-      simp only [f, a, Adjunction.homEquiv_unit, Functor.map_mul, MonObj.comp_mul]
-    apply f.injective
-    simp only [Equiv.apply_symm_apply, hf]
   rw [hl, Over.id_left, pullback_id] at hbase
-  simp only [pairing_pullback_fst] at hbase
-  change _ = pairing c (e (x * y)) (e z) / (pairing c (e x) (e z) * pairing c (e y) (e z))
-    at hbase
-  rwa [hmul] at hbase
+  simpa only [pairing_pullback_fst] using hbase
 
 /-- A trivial cube class remains trivial after any base change of the monoid scheme. -/
 lemma cubeClass_pullback_fst_eq_one {c : LineBundleClass G.left} (hc : cubeClass c = 1) :
