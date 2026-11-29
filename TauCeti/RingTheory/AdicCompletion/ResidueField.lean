@@ -5,21 +5,28 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.PrimaryComponent
 public import Mathlib.RingTheory.AdicCompletion.LocalRing
+import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 
 /-!
-# Residue field of the adic completion of a local ring
+# Residue field of the completion of a local ring
 
-Let `R` be a local ring with finitely generated maximal ideal `𝔪` and `𝔪`-adic completion
-`R̂ = AdicCompletion 𝔪 R`. The canonical map `R → R̂` induces a bijection on residue fields
-(`AdicCompletion.residueField_map_bijective_of_fg`), giving an `R`-algebra isomorphism
-`ResidueField R ≃ₐ[R] ResidueField R̂` (`TauCeti.AdicCompletion.residueFieldAlgEquiv`) via
-`IsLocalRing.ResidueField.mapAlgHom`.
+Let `R` be a Noetherian local ring with maximal ideal `𝔪` and `𝔪`-adic completion `R̂`. The
+canonical map `R → R̂` induces an isomorphism on residue fields
+(`AdicCompletion.residueField_map_bijective`).
+This file packages it as the `R`-algebra equivalence `TauCeti.AdicCompletion.residueFieldEquiv`,
+and records that the residue field of `R̂` is `𝔪`-power torsion over `R`
+(`TauCeti.AdicCompletion.mem_primaryComponent_maximalIdeal_residueField`).
 
-## Main declarations
+## Main results
 
-* `TauCeti.AdicCompletion.residueFieldAlgEquiv`: the canonical `R`-algebra isomorphism
-  `ResidueField R ≃ₐ[R] ResidueField R̂`.
+* `TauCeti.AdicCompletion.residueFieldEquiv`: the `R`-algebra equivalence
+  `ResidueField R ≃ₐ[R] ResidueField R̂` induced by `R → R̂`.
+* `TauCeti.AdicCompletion.residueFieldEquiv_apply`: `residueFieldEquiv` agrees with
+  `IsLocalRing.ResidueField.map` of `algebraMap R R̂`.
+* `TauCeti.AdicCompletion.mem_primaryComponent_maximalIdeal_residueField`: the residue field of
+  `R̂` is `𝔪`-power torsion over `R`.
 -/
 
 public section
@@ -28,42 +35,42 @@ open IsLocalRing
 
 namespace TauCeti.AdicCompletion
 
-variable {R : Type*} [CommRing R] [IsLocalRing R]
+section
 
-/-- The canonical `R`-algebra isomorphism between the residue field of a local ring with finitely
-generated maximal ideal and the residue field of its maximal-ideal completion, induced by
-`algebraMap`. -/
-noncomputable def residueFieldAlgEquiv (fg : (maximalIdeal R).FG) :
-    letI := _root_.AdicCompletion.isLocalRing_of_fg fg
-    ResidueField R ≃ₐ[R] ResidueField (_root_.AdicCompletion (maximalIdeal R) R) :=
-  letI := _root_.AdicCompletion.isLocalRing_of_fg fg
-  haveI : IsLocalHom (Algebra.ofId R (_root_.AdicCompletion (maximalIdeal R) R)) :=
-    ⟨fun _ h ↦ (_root_.AdicCompletion.algebraMap_isLocalHom_of_fg fg).map_nonunit _ h⟩
+variable {R : Type*} [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
+
+/-- The `R`-algebra equivalence `ResidueField R ≃ₐ[R] ResidueField R̂` induced by `R → R̂`. -/
+noncomputable def residueFieldEquiv (R : Type*) [CommRing R] [IsLocalRing R] [IsNoetherianRing R] :
+    ResidueField R ≃ₐ[R] ResidueField (AdicCompletion (maximalIdeal R) R) :=
+  have : IsLocalHom (Algebra.ofId R (AdicCompletion (maximalIdeal R) R)) :=
+    ⟨IsLocalHom.map_nonunit (f := algebraMap R (AdicCompletion (maximalIdeal R) R))⟩
   AlgEquiv.ofBijective
-    (ResidueField.mapAlgHom (Algebra.ofId R (_root_.AdicCompletion (maximalIdeal R) R)))
-    (_root_.AdicCompletion.residueField_map_bijective_of_fg fg)
+    (ResidueField.mapAlgHom (Algebra.ofId R (AdicCompletion (maximalIdeal R) R)))
+    (_root_.AdicCompletion.residueField_map_bijective R)
 
-/-- `residueFieldAlgEquiv` sends `residue R r` to
-`residue R̂ (algebraMap R R̂ r)`. -/
+/-- `residueFieldEquiv` agrees with `ResidueField.map` of the canonical map `R → R̂`. -/
 @[simp]
-theorem residueFieldAlgEquiv_residue (fg : (maximalIdeal R).FG) (r : R) :
-    letI := _root_.AdicCompletion.isLocalRing_of_fg fg
-    residueFieldAlgEquiv fg (residue R r) =
-      residue (_root_.AdicCompletion (maximalIdeal R) R) (algebraMap R _ r) := by
-  let := _root_.AdicCompletion.isLocalRing_of_fg fg
-  have : IsLocalHom (Algebra.ofId R (_root_.AdicCompletion (maximalIdeal R) R)) :=
-    ⟨fun _ h ↦ (_root_.AdicCompletion.algebraMap_isLocalHom_of_fg fg).map_nonunit _ h⟩
-  rw [residueFieldAlgEquiv]
-  exact ResidueField.mapAlgHom_residue (Algebra.ofId R (_root_.AdicCompletion (maximalIdeal R) R)) r
+theorem residueFieldEquiv_apply (x : ResidueField R) :
+    residueFieldEquiv R x =
+      ResidueField.map (algebraMap R (AdicCompletion (maximalIdeal R) R)) x :=
+  AlgEquiv.ofBijective_apply _ _ x
 
-/-- The inverse of `residueFieldAlgEquiv` sends `residue R̂ (algebraMap R R̂ r)` to
-`residue R r`. -/
-@[simp]
-theorem residueFieldAlgEquiv_symm_residue (fg : (maximalIdeal R).FG) (r : R) :
-    letI := _root_.AdicCompletion.isLocalRing_of_fg fg
-    (residueFieldAlgEquiv fg).symm
-        (residue (_root_.AdicCompletion (maximalIdeal R) R) (algebraMap R _ r)) =
-      residue R r :=
-  (residueFieldAlgEquiv fg).symm_apply_eq.mpr (residueFieldAlgEquiv_residue fg r).symm
+/-- The residue field of `AdicCompletion (maximalIdeal R) R` is `(maximalIdeal R)`-power torsion
+over `R` (in fact annihilated by `maximalIdeal R`). -/
+theorem mem_primaryComponent_maximalIdeal_residueField
+    (x : ResidueField (AdicCompletion (maximalIdeal R) R)) :
+    x ∈ (maximalIdeal R).primaryComponent
+      (ResidueField (AdicCompletion (maximalIdeal R) R)) := by
+  have htop : (maximalIdeal (AdicCompletion (maximalIdeal R) R)).primaryComponent
+      (ResidueField (AdicCompletion (maximalIdeal R) R)) = ⊤ := by
+    have h := Ideal.primaryComponent_quotient_pow_eq_top
+      (maximalIdeal (AdicCompletion (maximalIdeal R) R)) 1
+    rw [pow_one] at h
+    exact h
+  rw [← Ideal.mem_primaryComponent_map_iff (S := AdicCompletion (maximalIdeal R) R),
+    ← _root_.AdicCompletion.maximalIdeal_eq_map, htop]
+  exact Submodule.mem_top
+
+end
 
 end TauCeti.AdicCompletion

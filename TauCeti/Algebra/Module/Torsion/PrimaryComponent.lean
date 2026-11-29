@@ -10,7 +10,6 @@ public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Algebra.Module.Submodule.Defs
 public import Mathlib.Algebra.Module.Torsion.PrimaryComponent
 public import Mathlib.GroupTheory.Torsion
-import TauCeti.Algebra.Module.Torsion.ScalarAction
 import TauCeti.GroupTheory.Torsion
 
 /-!
@@ -69,8 +68,13 @@ For finitely generated `𝔞`, the quotient `N ⧸ Γ_𝔞(N)` has no `𝔞`-pow
   `N`-regular element.
 * `Ideal.primaryComponent_quotient_primaryComponent`: for finitely generated `𝔞`,
   `Γ_𝔞(N ⧸ Γ_𝔞(N)) = 0`.
-* `Ideal.mem_primaryComponent_map_of_mem`: `I`-power torsion transfers to `I.map (algebraMap R A)`
-  along any compatible commutative `R`-algebra action.
+* `Submodule.restrictScalars_torsionBySet_map` and `Submodule.mem_torsionBySet_map_iff`: in a
+  scalar tower `R → S` acting on `M`, the `I S`-torsion submodule restricts to the `I`-torsion
+  submodule.
+* `Ideal.restrictScalars_primaryComponent_map`, `Ideal.mem_primaryComponent_map_iff`, and
+  `Ideal.mem_primaryComponent_linearMap_of_finite`: in a scalar tower `R → S` acting on `M`, the
+  `I S`-primary component restricts to the `I`-primary component, and every `S`-linear map from a
+  finite `S`-module into an `I`-power-torsion module is killed by a power of `I`.
 
 ## References
 
@@ -179,7 +183,49 @@ end Exact
 
 end TauCeti
 
+namespace Submodule
+
+variable {R S M : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
+  [AddCommMonoid M] [Module R M] [Module S M] [IsScalarTower R S M]
+
+/-- Restricting scalars of the `(I.map (algebraMap R S))`-torsion submodule gives the
+`I`-torsion submodule. -/
+@[simp]
+theorem restrictScalars_torsionBySet_map (I : Ideal R) :
+    (torsionBySet S M ↑(I.map (algebraMap R S))).restrictScalars R = torsionBySet R M ↑I := by
+  ext x
+  have h1 : x ∈ (torsionBySet S M ↑(I.map (algebraMap R S))).restrictScalars R ↔
+      I.map (algebraMap R S) ≤ Ideal.torsionOf S M x := by
+    simp [Submodule.restrictScalars_mem, mem_torsionBySet_iff, IsConcreteLE.le_iff,
+      Ideal.mem_torsionOf_iff]
+  rw [h1, Ideal.map_le_iff_le_comap, mem_torsionBySet_iff]
+  simp [IsConcreteLE.le_iff, Ideal.mem_torsionOf_iff, algebraMap_smul]
+
+/-- An element is killed by the extended ideal `I.map (algebraMap R S)` iff it is killed by `I`. -/
+theorem mem_torsionBySet_map_iff (I : Ideal R) {x : M} :
+    x ∈ torsionBySet S M ↑(I.map (algebraMap R S)) ↔ x ∈ torsionBySet R M ↑I := by
+  simpa only [Submodule.restrictScalars_mem] using
+    SetLike.ext_iff.mp (restrictScalars_torsionBySet_map (S := S) (M := M) I) x
+
+end Submodule
+
 namespace Ideal
+
+section Map
+
+variable {R S M : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
+  [AddCommMonoid M] [Module R M] [Module S M] [IsScalarTower R S M]
+
+/-- An element is annihilated by every element of the extended ideal `I.map (algebraMap R S)` iff
+it is annihilated by every element of `I`. This is the `simp`-normal form of
+`Submodule.mem_torsionBySet_map_iff`. -/
+@[simp]
+theorem forall_mem_map_smul_eq_zero_iff (I : Ideal R) {x : M} :
+    (∀ a ∈ I.map (algebraMap R S), a • x = 0) ↔ ∀ r ∈ I, r • x = 0 := by
+  simpa only [Submodule.mem_torsionBySet_iff, SetLike.coe_sort_coe, Subtype.forall] using
+    Submodule.mem_torsionBySet_map_iff (S := S) (M := M) I (x := x)
+
+end Map
 
 open Submodule
 open scoped DirectSum
@@ -346,17 +392,41 @@ theorem primaryComponent_quotient_primaryComponent {N : Type*} [AddCommGroup N] 
   obtain ⟨k, hk⟩ := hn g hg
   exact ⟨k + n, by rw [pow_add, mul_smul, hk]⟩
 
-/-- For any commutative `R`-algebra `A` acting compatibly on an `R`-module `M`, every element in
-the `I`-primary component of `M` lies in the `(I.map (algebraMap R A))`-primary component of `M`. -/
-theorem mem_primaryComponent_map_of_mem {A M : Type*} [CommRing A] [Algebra R A]
-    [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M]
-    (I : Ideal R) {x : M} (hx : x ∈ I.primaryComponent M) :
-    x ∈ (I.map (algebraMap R A)).primaryComponent M := by
-  obtain ⟨n, hn⟩ := (I.primaryComponent_mem M x).mp hx
-  refine ((I.map (algebraMap R A)).primaryComponent_mem M x).mpr ⟨n, ?_⟩
-  rw [Submodule.mem_torsionBySet_iff]
-  rintro ⟨a, ha⟩
-  rw [SetLike.mem_coe, ← Ideal.map_pow] at ha
-  exact TauCeti.map_le_ker_toSpanSingleton_of_mem_torsionBySet hn ha
+/-- Restricting scalars of the `(I.map (algebraMap R S))`-primary component recovers the
+`I`-primary component. -/
+@[simp]
+theorem restrictScalars_primaryComponent_map {S M : Type*} [CommRing S] [Algebra R S]
+    [AddCommMonoid M] [Module R M] [Module S M] [IsScalarTower R S M] (I : Ideal R) :
+    ((I.map (algebraMap R S)).primaryComponent M).restrictScalars R = I.primaryComponent M := by
+  ext x
+  simp only [Submodule.restrictScalars_mem, primaryComponent_mem, ← Ideal.map_pow,
+    Submodule.mem_torsionBySet_map_iff]
+
+/-- An element lies in the `(I.map (algebraMap R S))`-primary component iff it lies in the
+`I`-primary component. -/
+@[simp]
+theorem mem_primaryComponent_map_iff {S M : Type*} [CommRing S] [Algebra R S]
+    [AddCommMonoid M] [Module R M] [Module S M] [IsScalarTower R S M] (I : Ideal R) {x : M} :
+    x ∈ (I.map (algebraMap R S)).primaryComponent M ↔ x ∈ I.primaryComponent M := by
+  simpa only [Submodule.restrictScalars_mem] using
+    SetLike.ext_iff.mp (restrictScalars_primaryComponent_map (S := S) (M := M) I) x
+
+/-- Every `S`-linear map from a finite `S`-module into an `I`-power-torsion module is killed by a
+power of `I`. -/
+theorem mem_primaryComponent_linearMap_of_finite {S M N : Type*} [CommRing S] [Algebra R S]
+    [AddCommMonoid M] [Module R M] [Module S M] [IsScalarTower R S M]
+    [AddCommMonoid N] [Module S N] [Module.Finite S N]
+    (I : Ideal R) (hM : ∀ x : M, x ∈ I.primaryComponent M) (f : N →ₗ[S] M) :
+    f ∈ I.primaryComponent (N →ₗ[S] M) := by
+  obtain ⟨n, hn⟩ :=
+    (I.map (algebraMap R S)).exists_forall_mem_torsionBySet_pow_of_mem_primaryComponent f
+      fun _ ↦ (mem_primaryComponent_map_iff I).mpr (hM _)
+  refine (primaryComponent_mem _ I f).mpr ⟨n, (mem_torsionBySet_iff _ _).mpr
+    fun ⟨r, hr⟩ ↦ LinearMap.ext fun x ↦ ?_⟩
+  have hxn : f x ∈ torsionBySet R M ↑(I ^ n) := by
+    rw [← Submodule.mem_torsionBySet_map_iff (S := S), Ideal.map_pow]
+    exact hn x
+  simpa only [LinearMap.smul_apply, LinearMap.zero_apply] using
+    (mem_torsionBySet_iff _ _).mp hxn ⟨r, hr⟩
 
 end Ideal

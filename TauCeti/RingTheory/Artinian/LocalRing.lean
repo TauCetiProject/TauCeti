@@ -17,8 +17,7 @@ Let `R` be a commutative local ring with maximal ideal `𝔪`. Every element `x`
 (`TauCeti.primaryComponent_maximalIdeal_eq_top_of_isArtinian`). Indeed, `R ⧸ Ann(x)` embeds
 `R`-linearly into `M`, hence is a commutative Artinian ring whose Jacobson radical is nilpotent;
 since `R` is local, `𝔪` maps into that Jacobson radical, so a power of `𝔪` annihilates `x`.
-No Noetherian hypothesis on `R` is needed, and `M` carries the canonical action of the `𝔪`-adic
-completion `R̂`.
+No Noetherian or finitely-generated maximal ideal hypothesis on `R` is needed.
 
 ## Main results
 
