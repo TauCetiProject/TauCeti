@@ -10,6 +10,7 @@ public import Mathlib.Data.Fintype.Powerset
 public import Mathlib.Data.Finset.Piecewise
 public import Mathlib.Order.Lattice.Nat
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
+import Mathlib.Data.Finset.Pairwise
 
 /-!
 # Certificates, sensitivity and block sensitivity
@@ -66,37 +67,42 @@ variable {n : ℕ}
 
 /-- The input `x` with the variables of the block `B` negated. -/
 def flipBlock (x : Fin n → Bool) (B : Finset (Fin n)) : Fin n → Bool :=
-  fun i => if i ∈ B then !x i else x i
-
-/-- The value of `flipBlock x B` at a variable `i`. -/
-theorem flipBlock_apply (x : Fin n → Bool) (B : Finset (Fin n)) (i : Fin n) :
-    flipBlock x B i = if i ∈ B then !x i else x i := by
-  rw [flipBlock]
+  B.piecewise (fun i => !x i) x
 
 /-- Flipping a block is the piecewise function that negates `x` on the block and keeps `x`
 outside it. -/
 theorem flipBlock_eq_piecewise (x : Fin n → Bool) (B : Finset (Fin n)) :
-    flipBlock x B = B.piecewise (fun i => !x i) x := by
-  ext i
-  rw [flipBlock_apply, piecewise]
+    flipBlock x B = B.piecewise (fun i => !x i) x :=
+  (rfl)
+
+/-- The value of `flipBlock x B` at a variable `i`. -/
+theorem flipBlock_apply (x : Fin n → Bool) (B : Finset (Fin n)) (i : Fin n) :
+    flipBlock x B i = if i ∈ B then !x i else x i :=
+  (rfl)
 
 /-- Flipping a block negates the variables of the block. -/
 @[simp]
 theorem flipBlock_apply_of_mem {x : Fin n → Bool} {B : Finset (Fin n)} {i : Fin n}
-    (hi : i ∈ B) : flipBlock x B i = !x i := by
-  rw [flipBlock_eq_piecewise, piecewise_eq_of_mem _ _ _ hi]
+    (hi : i ∈ B) : flipBlock x B i = !x i :=
+  piecewise_eq_of_mem _ _ _ hi
 
 /-- Flipping a block does not change the variables outside the block. -/
 @[simp]
 theorem flipBlock_apply_of_notMem {x : Fin n → Bool} {B : Finset (Fin n)} {i : Fin n}
-    (hi : i ∉ B) : flipBlock x B i = x i := by
-  rw [flipBlock_eq_piecewise, piecewise_eq_of_notMem _ _ _ hi]
+    (hi : i ∉ B) : flipBlock x B i = x i :=
+  piecewise_eq_of_notMem _ _ _ hi
 
 /-- Flipping the empty block does not change the input. -/
 @[simp]
-theorem flipBlock_empty (x : Fin n → Bool) : flipBlock x ∅ = x := by
+theorem flipBlock_empty (x : Fin n → Bool) : flipBlock x ∅ = x :=
+  piecewise_empty _ _
+
+/-- Flipping the same block twice gives back the input. -/
+@[simp]
+theorem flipBlock_flipBlock (x : Fin n → Bool) (B : Finset (Fin n)) :
+    flipBlock (flipBlock x B) B = x := by
   ext i
-  simp
+  by_cases hi : i ∈ B <;> simp [hi]
 
 /-! ### Certificates and certificate complexity -/
 
@@ -122,6 +128,7 @@ theorem IsCertificate.mono (hS : IsCertificate f x S) (hST : S ⊆ T) : IsCertif
   isCertificate_iff.2 fun _ hy => hS.apply_eq fun i hi => hy i (hST hi)
 
 /-- The set of all variables is a certificate at every input. -/
+@[simp]
 theorem isCertificate_univ (f : (Fin n → Bool) → Bool) (x : Fin n → Bool) :
     IsCertificate f x univ :=
   isCertificate_iff.2 fun y hy => by rw [show y = x from funext fun i => hy i (mem_univ i)]
@@ -172,6 +179,11 @@ theorem certComplexityAt_eq_zero_iff : certComplexityAt f x = 0 ↔ ∀ y, f y =
   rw [← Nat.le_zero, certComplexityAt_le_iff]
   simp [isCertificate_empty_iff]
 
+/-- A constant Boolean function has certificate complexity `0` at every input. -/
+@[simp]
+theorem certComplexityAt_const (b : Bool) : certComplexityAt (fun _ : Fin n → Bool => b) x = 0 :=
+  certComplexityAt_eq_zero_iff.2 fun _ => rfl
+
 variable (f) in
 /-- The certificate complexity `C(f)`: the largest certificate complexity at an input. -/
 noncomputable def certComplexity : ℕ :=
@@ -187,6 +199,13 @@ theorem certComplexityAt_le_certComplexity : certComplexityAt f x ≤ certComple
 theorem certComplexity_le_iff {k : ℕ} :
     certComplexity f ≤ k ↔ ∀ x, certComplexityAt f x ≤ k := by
   simp [certComplexity]
+
+variable (f) in
+/-- Some input has certificate complexity exactly `C(f)`. -/
+theorem exists_certComplexityAt_eq_certComplexity :
+    ∃ x, certComplexityAt f x = certComplexity f := by
+  obtain ⟨x, -, hx⟩ := exists_mem_eq_sup univ univ_nonempty (certComplexityAt f)
+  exact ⟨x, hx.symm⟩
 
 variable (f) in
 /-- The certificate complexity of a Boolean function on `n` variables is at most `n`. -/
@@ -227,6 +246,23 @@ theorem certComplexityOn_le_iff {b : Bool} {k : ℕ} :
   simp [certComplexityOn]
 
 variable (f) in
+/-- `C^(b)(f)` is at most `C(f)`. -/
+theorem certComplexityOn_le_certComplexity (b : Bool) :
+    certComplexityOn f b ≤ certComplexity f :=
+  certComplexityOn_le_iff.2 fun x _ => certComplexityAt_le_certComplexity f x
+
+variable (f) in
+/-- `C^(b)(f)` of a Boolean function on `n` variables is at most `n`. -/
+theorem certComplexityOn_le (b : Bool) : certComplexityOn f b ≤ n :=
+  (certComplexityOn_le_certComplexity f b).trans (certComplexity_le f)
+
+/-- A constant Boolean function has `C^(c)` equal to `0` for each value `c`. -/
+@[simp]
+theorem certComplexityOn_const (b c : Bool) :
+    certComplexityOn (fun _ : Fin n → Bool => b) c = 0 :=
+  Nat.le_zero.1 (certComplexityOn_le_iff.2 fun x _ => (certComplexityAt_const (x := x) b).le)
+
+variable (f) in
 /-- `C(f)` is the larger of `C^(0)(f)` and `C^(1)(f)`, since every input has one of the two
 values. -/
 theorem certComplexity_eq_max :
@@ -235,7 +271,7 @@ theorem certComplexity_eq_max :
   · cases hx : f x
     · exact (certComplexityAt_le_certComplexityOn hx).trans (le_max_left _ _)
     · exact (certComplexityAt_le_certComplexityOn hx).trans (le_max_right _ _)
-  all_goals exact certComplexityOn_le_iff.2 fun x _ => certComplexityAt_le_certComplexity f x
+  all_goals exact certComplexityOn_le_certComplexity f _
 
 /-! ### Sensitivity and block sensitivity -/
 
@@ -264,6 +300,17 @@ theorem sensitivityAt_le_sensitivity : sensitivityAt f x ≤ sensitivity f := by
 /-- `s(f) ≤ k` exactly when the sensitivity at every input is at most `k`. -/
 theorem sensitivity_le_iff {k : ℕ} : sensitivity f ≤ k ↔ ∀ x, sensitivityAt f x ≤ k := by
   simp [sensitivity]
+
+variable (f) in
+/-- Some input has sensitivity exactly `s(f)`. -/
+theorem exists_sensitivityAt_eq_sensitivity : ∃ x, sensitivityAt f x = sensitivity f := by
+  obtain ⟨x, -, hx⟩ := exists_mem_eq_sup univ univ_nonempty (sensitivityAt f)
+  exact ⟨x, hx.symm⟩
+
+/-- A constant Boolean function has sensitivity `0` at every input. -/
+@[simp]
+theorem sensitivityAt_const (b : Bool) : sensitivityAt (fun _ : Fin n → Bool => b) x = 0 := by
+  simp [sensitivityAt_eq_card]
 
 open Classical in
 variable (f x) in
@@ -322,6 +369,21 @@ theorem blockSensitivity_le_iff {k : ℕ} :
     blockSensitivity f ≤ k ↔ ∀ x, blockSensitivityAt f x ≤ k := by
   simp [blockSensitivity]
 
+variable (f) in
+/-- Some input has block sensitivity exactly `bs(f)`. -/
+theorem exists_blockSensitivityAt_eq_blockSensitivity :
+    ∃ x, blockSensitivityAt f x = blockSensitivity f := by
+  obtain ⟨x, -, hx⟩ := exists_mem_eq_sup univ univ_nonempty (blockSensitivityAt f)
+  exact ⟨x, hx.symm⟩
+
+/-- A constant Boolean function has block sensitivity `0` at every input. -/
+@[simp]
+theorem blockSensitivityAt_const (b : Bool) :
+    blockSensitivityAt (fun _ : Fin n → Bool => b) x = 0 :=
+  Nat.le_zero.1 <| blockSensitivityAt_le_iff.2 fun 𝓑 _ hf => by
+    rw [Nat.le_zero, card_eq_zero, eq_empty_iff_forall_notMem]
+    exact fun B hB => hf B hB rfl
+
 /-! ### The chain `s(f) ≤ bs(f) ≤ C(f)` -/
 
 variable (f x) in
@@ -329,11 +391,8 @@ variable (f x) in
 theorem sensitivityAt_le_blockSensitivityAt : sensitivityAt f x ≤ blockSensitivityAt f x := by
   rw [sensitivityAt_eq_card, ← card_map ⟨singleton, singleton_injective⟩]
   refine card_le_blockSensitivityAt ?_ ?_
-  · intro B hB C hC hBC
-    simp only [coe_map, Set.mem_image, mem_coe] at hB hC
-    obtain ⟨i, -, rfl⟩ := hB
-    obtain ⟨j, -, rfl⟩ := hC
-    exact disjoint_singleton.2 fun hij => hBC (by simp [hij])
+  · rw [coe_map]
+    exact pairwiseDisjoint_range_singleton.subset (Set.image_subset_range _ _)
   · simp
 
 variable (f x) in
@@ -344,9 +403,7 @@ theorem blockSensitivityAt_le_certComplexityAt :
   refine blockSensitivityAt_le_iff.2 fun 𝓑 h𝓑 hf => hcard ▸ ?_
   refine card_le_card_of_forall_subsingleton (fun B i => i ∈ B)
     (fun B hB => (hS.inter_nonempty (hf B hB)).imp fun i hi => mem_inter.1 hi) ?_
-  rintro i - B ⟨hB, hiB⟩ C ⟨hC, hiC⟩
-  by_contra hBC
-  exact disjoint_left.1 (h𝓑 hB hC hBC) hiB hiC
+  exact fun i _ B hB C hC => h𝓑.elim_finset hB.1 hC.1 i hB.2 hC.2
 
 variable (f) in
 /-- Sensitivity is at most block sensitivity: `s(f) ≤ bs(f)`. -/
@@ -366,14 +423,19 @@ pairwise disjoint blocks are sensitive at an input. -/
 theorem blockSensitivity_le : blockSensitivity f ≤ n :=
   (blockSensitivity_le_certComplexity f).trans (certComplexity_le f)
 
+variable (f) in
+/-- The sensitivity of a Boolean function on `n` variables is at most `n`. -/
+theorem sensitivity_le : sensitivity f ≤ n :=
+  (sensitivity_le_blockSensitivity f).trans (blockSensitivity_le f)
+
 /-- A constant Boolean function has block sensitivity `0`. -/
 @[simp]
 theorem blockSensitivity_const (b : Bool) : blockSensitivity (fun _ : Fin n → Bool => b) = 0 :=
-  Nat.le_zero.1 ((blockSensitivity_le_certComplexity _).trans_eq (certComplexity_const b))
+  Nat.le_zero.1 (blockSensitivity_le_iff.2 fun _ => (blockSensitivityAt_const b).le)
 
 /-- A constant Boolean function has sensitivity `0`. -/
 @[simp]
 theorem sensitivity_const (b : Bool) : sensitivity (fun _ : Fin n → Bool => b) = 0 :=
-  Nat.le_zero.1 ((sensitivity_le_blockSensitivity _).trans_eq (blockSensitivity_const b))
+  Nat.le_zero.1 (sensitivity_le_iff.2 fun _ => (sensitivityAt_const b).le)
 
 end TauCeti
