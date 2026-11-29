@@ -15,9 +15,10 @@ For a sequence of complex coefficients `a : ℕ → ℂ` and a real cutoff `y`, 
 
 `TauCeti.rieszSum a y = ∑ n ∈ Finset.Icc 1 ⌊y⌋₊, a n * (y / n - 1)`.
 
-As a function of `y`, `TauCeti.rieszSum a` vanishes on `(-∞, 1]`, is continuous on `ℝ`, and is
-affine on every unit interval `[m, m + 1]`. Dividing `TauCeti.rieszSum (fun n ↦ n * a n) y` by `y`
-recovers the classical first Riesz mean `∑_{1 ≤ n ≤ y} a(n) (1 - n / y)`. See
+As a function of `y`, `TauCeti.rieszSum a` vanishes on `(-∞, 1]`, is a sum of ramps
+`a(n) max (y / n - 1) 0` (`TauCeti.rieszSum_eq_sum_max_of_floor_le`), is continuous on `ℝ`, and
+is affine on every unit interval `[m, m + 1]`. Dividing `TauCeti.rieszSum (fun n ↦ n * a n) y` by
+`y` recovers the classical first Riesz mean `∑_{1 ≤ n ≤ y} a(n) (1 - n / y)`. See
 `TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Ideal` for the ideal-coefficient form,
 `TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Mellin` for the forward Mellin transform, and
 `TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Inversion` for Perron–Riesz inversion.
@@ -57,6 +58,17 @@ theorem rieszSum_zero (y : ℝ) : rieszSum 0 y = 0 := by
 theorem rieszSum_add (a b : ℕ → ℂ) (y : ℝ) :
     rieszSum (a + b) y = rieszSum a y + rieszSum b y := by
   simp only [rieszSum_def, Pi.add_apply, add_mul, Finset.sum_add_distrib]
+
+/-- The first Riesz sum respects subtraction of coefficient sequences. -/
+theorem rieszSum_sub (a b : ℕ → ℂ) (y : ℝ) :
+    rieszSum (a - b) y = rieszSum a y - rieszSum b y := by
+  simp only [rieszSum_def, Pi.sub_apply, sub_mul, Finset.sum_sub_distrib]
+
+/-- The first Riesz sum commutes with finite sums of coefficient sequences. -/
+theorem rieszSum_sum {ι : Type*} (s : Finset ι) (a : ι → ℕ → ℂ) (y : ℝ) :
+    rieszSum (∑ i ∈ s, a i) y = ∑ i ∈ s, rieszSum (a i) y := by
+  simp only [rieszSum_def, Finset.sum_apply, Finset.sum_mul]
+  exact Finset.sum_comm
 
 /-- Scalar homogeneity of the first Riesz sum in the coefficient sequence. -/
 theorem rieszSum_smul (c : ℂ) (a : ℕ → ℂ) (y : ℝ) :
