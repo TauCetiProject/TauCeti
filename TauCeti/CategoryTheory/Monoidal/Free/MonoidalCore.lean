@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Category
-import TauCeti.CategoryTheory.Monoidal.EqToHom
+public import Mathlib.CategoryTheory.Monoidal.Functor
+import Mathlib.CategoryTheory.InducedCategory
+import Mathlib.CategoryTheory.Monoidal.Transport
+import TauCeti.CategoryTheory.EqToHom
 
 /-!
 # Shared monoidal presentation core for free monoidal categories
@@ -201,6 +204,15 @@ theorem homMk_eq_iff {X Y : Free P}
     (f g : Hom P.unitObj P.tensorObj P.Gen X.as Y.as) :
     homMk f = homMk g ↔ HomEquiv P.Rel f g :=
   Quotient.eq
+
+/-- Equivalence classes of heterogeneously equal formal morphisms with equal endpoints are
+heterogeneously equal. -/
+theorem homMk_heq {X X' Y Y' : Free P} (hX : X = X') (hY : Y = Y')
+    {f : Hom P.unitObj P.tensorObj P.Gen X.as Y.as}
+    {f' : Hom P.unitObj P.tensorObj P.Gen X'.as Y'.as} (hf : HEq f f') :
+    HEq (homMk f) (homMk f') := by
+  subst hX hY
+  rw [eq_of_heq hf]
 
 @[simp]
 theorem homMk_id (X : Free P) : homMk (Hom.id X.as) = 𝟙 X := rfl
@@ -413,16 +425,6 @@ propositional `hunit` and `htensor` supports both definitionally strict interpre
   whiskerRight := fun {_ _} f X ↦ cast (by rw [htensor, htensor]) (f ▷ obj X)
   tensorHom := fun {_ _ _ _} f g ↦ cast (by rw [htensor, htensor]) (f ⊗ₘ g)
 
-private theorem eq_eqToHom_comp_of_heq {C : Type u'} [Category.{v'} C]
-    {X X' Y : C} {f : X ⟶ Y} {g : X' ⟶ Y} (hX : X = X') (h : HEq f g) :
-    f = eqToHom hX ≫ g := by
-  simpa using (conj_eqToHom_iff_heq f g hX rfl).mpr h
-
-private theorem eq_comp_eqToHom_of_heq {C : Type u'} [Category.{v'} C]
-    {X Y Y' : C} {f : X ⟶ Y} {g : X ⟶ Y'} (hY : Y' = Y) (h : HEq f g) :
-    f = g ≫ eqToHom hY := by
-  simpa using (conj_eqToHom_iff_heq f g rfl hY.symm).mpr h
-
 private structure MonoidalConj [MonoidalCategory D] (E : MonoidalEval unitObj tensorObj D)
     (hunit : E.obj unitObj = 𝟙_ D)
     (htensor : ∀ X Y, E.obj (tensorObj X Y) = E.obj X ⊗ E.obj Y) : Prop where
@@ -574,46 +576,76 @@ private theorem Lawful.of_conj [MonoidalCategory D] {E : MonoidalEval unitObj te
     {hunit : E.obj unitObj = 𝟙_ D}
     {htensor : ∀ X Y, E.obj (tensorObj X Y) = E.obj X ⊗ E.obj Y}
     (h : MonoidalConj E hunit htensor) : E.Lawful := by
-  -- Close each monoidal axiom using the `eqToHom`-conjugated form of `E`'s operations and the
-  -- transport lemmas in `TauCeti.CategoryTheory.Monoidal.EqToHom`.
+  -- Package `E`'s operations as a `MonoidalCategoryStruct` on `InducedCategory D E.obj` and let
+  -- `Monoidal.induced (inducedFunctor E.obj)` verify every monoidal coherence axiom.
   obtain ⟨eα_hom, eα_inv, el_hom, el_inv, eρ_hom, eρ_inv, ewL, ewR, etens⟩ := h
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro X₁ Y₁ X₂ Y₂ f g; simp [etens, ewR, ewL, MonoidalCategory.tensorHom_def]
-  · intro X Y; simp [etens]
-  · intro X₁ Y₁ Z₁ X₂ Y₂ Z₂ f₁ f₂ g₁ g₂; simp [etens]
-  · intro X Y; simp [ewL]
-  · intro X Y; simp [ewR]
-  · intro X Y Z; simp [eα_hom, eα_inv]
-  · intro X Y Z; simp [eα_hom, eα_inv]
-  · intro X₁ X₂ X₃ Y₁ Y₂ Y₃ f₁ f₂ f₃
-    simp only [etens, eα_hom, Category.assoc]
-    rw [eqToHom_conjugate_tensorHom_left (htensor X₁ X₂) (htensor Y₁ Y₂).symm,
-      eqToHom_conjugate_tensorHom_right (htensor X₂ X₃) (htensor Y₂ Y₃).symm]
-    simp
-  · intro X; simp [eρ_hom, eρ_inv]
-  · intro X; simp [eρ_hom, eρ_inv]
-  · intro X Y f
-    simp only [ewR, eρ_hom, Category.assoc]
-    rw [eqToHom_trans_assoc (htensor Y unitObj).symm (by rw [htensor, hunit]),
-      reassoc_of% (whiskerRight_comp_eqToHom_right f hunit)]
-    simp
-  · intro X; simp [el_hom, el_inv]
-  · intro X; simp [el_hom, el_inv]
-  · intro X Y f
-    simp only [ewL, el_hom, Category.assoc]
-    rw [eqToHom_trans_assoc (htensor unitObj Y).symm (by rw [htensor, hunit]),
-      reassoc_of% (whiskerLeft_comp_eqToHom_left hunit f)]
-    simp
-  · intro W X Y Z
-    simp only [ewR, ewL, eα_hom, Category.assoc]
-    rw [eqToHom_conjugate_associator_hom rfl (htensor X Y) rfl,
-      eqToHom_conjugate_associator_hom (htensor W X) rfl rfl,
-      eqToHom_conjugate_associator_hom rfl rfl (htensor Y Z)]
-    simp
-  · intro X Y
-    simp only [ewR, ewL, eα_hom, el_hom, eρ_hom, Category.assoc]
-    rw [eqToHom_conjugate_associator_hom rfl hunit rfl]
-    simp
+  let : MonoidalCategoryStruct (InducedCategory D E.obj) :=
+    { tensorObj := tensorObj
+      whiskerLeft := fun X {_ _} f ↦ InducedCategory.homMk (E.whiskerLeft X f.hom)
+      whiskerRight := fun {_ _} f Y ↦ InducedCategory.homMk (E.whiskerRight f.hom Y)
+      tensorHom := fun {_ _ _ _} f g ↦ InducedCategory.homMk (E.tensorHom f.hom g.hom)
+      tensorUnit := unitObj
+      associator := fun X Y Z ↦ InducedCategory.isoMk
+        ⟨E.αHom X Y Z, E.αInv X Y Z, by simp [eα_hom, eα_inv], by simp [eα_hom, eα_inv]⟩
+      leftUnitor := fun X ↦ InducedCategory.isoMk
+        ⟨E.lHom X, E.lInv X, by simp [el_hom, el_inv], by simp [el_hom, el_inv]⟩
+      rightUnitor := fun X ↦ InducedCategory.isoMk
+        ⟨E.ρHom X, E.ρInv X, by simp [eρ_hom, eρ_inv], by simp [eρ_hom, eρ_inv]⟩ }
+  let : MonoidalCategory (InducedCategory D E.obj) :=
+    Monoidal.induced (inducedFunctor E.obj)
+      { μIso := fun X Y ↦ eqToIso (htensor X Y).symm
+        εIso := eqToIso hunit.symm
+        whiskerLeft_eq := fun X {_ _} f ↦ by
+          change E.whiskerLeft X f.hom = _
+          simpa using ewL X f.hom
+        whiskerRight_eq := fun {_ _} f Y ↦ by
+          change E.whiskerRight f.hom Y = _
+          simpa using ewR f.hom Y
+        tensorHom_eq := fun {_ _ _ _} f g ↦ by
+          change E.tensorHom f.hom g.hom = _
+          simpa using etens f.hom g.hom
+        associator_eq := fun X Y Z ↦ by
+          change E.αHom X Y Z = _
+          simpa using eα_hom X Y Z
+        leftUnitor_eq := fun X ↦ by
+          change E.lHom X = _
+          simpa using el_hom X
+        rightUnitor_eq := fun X ↦ by
+          change E.ρHom X = _
+          simpa using eρ_hom X }
+  exact
+    { tensorHom_def := fun f g ↦ congrArg InducedCategory.Hom.hom
+        (MonoidalCategory.tensorHom_def (X₁ := _) (InducedCategory.homMk f)
+          (InducedCategory.homMk g))
+      id_tensorHom_id := fun X Y ↦ congrArg InducedCategory.Hom.hom
+        (MonoidalCategory.id_tensorHom_id (C := InducedCategory D E.obj) X Y)
+      tensorHom_comp_tensorHom := fun f₁ f₂ g₁ g₂ ↦ congrArg InducedCategory.Hom.hom
+        (MonoidalCategory.tensorHom_comp_tensorHom (C := InducedCategory D E.obj)
+          (InducedCategory.homMk f₁) (InducedCategory.homMk f₂)
+          (InducedCategory.homMk g₁) (InducedCategory.homMk g₂))
+      whiskerLeft_id := fun X Y ↦ congrArg InducedCategory.Hom.hom
+        (MonoidalCategory.whiskerLeft_id (C := InducedCategory D E.obj) X Y)
+      id_whiskerRight := fun X Y ↦ congrArg InducedCategory.Hom.hom
+        (MonoidalCategory.id_whiskerRight (C := InducedCategory D E.obj) X Y)
+      α_hom_inv := fun X Y Z ↦ by simp [eα_hom, eα_inv]
+      α_inv_hom := fun X Y Z ↦ by simp [eα_hom, eα_inv]
+      associator_naturality := fun f₁ f₂ f₃ ↦ congrArg InducedCategory.Hom.hom
+        (MonoidalCategory.associator_naturality (C := InducedCategory D E.obj)
+          (InducedCategory.homMk f₁) (InducedCategory.homMk f₂) (InducedCategory.homMk f₃))
+      ρ_hom_inv := fun X ↦ by simp [eρ_hom, eρ_inv]
+      ρ_inv_hom := fun X ↦ by simp [eρ_hom, eρ_inv]
+      ρ_naturality := fun {X Y} f ↦ congrArg InducedCategory.Hom.hom
+        (MonoidalCategory.rightUnitor_naturality (C := InducedCategory D E.obj)
+          (X := X) (Y := Y) (InducedCategory.homMk f))
+      l_hom_inv := fun X ↦ by simp [el_hom, el_inv]
+      l_inv_hom := fun X ↦ by simp [el_hom, el_inv]
+      l_naturality := fun {X Y} f ↦ congrArg InducedCategory.Hom.hom
+        (MonoidalCategory.leftUnitor_naturality (C := InducedCategory D E.obj)
+          (X := X) (Y := Y) (InducedCategory.homMk f))
+      pentagon := fun W X Y Z ↦ congrArg InducedCategory.Hom.hom
+        (MonoidalCategory.pentagon (C := InducedCategory D E.obj) W X Y Z)
+      triangle := fun X Y ↦ congrArg InducedCategory.Hom.hom
+        (MonoidalCategory.triangle (C := InducedCategory D E.obj) X Y) }
 
 /-- When `E.obj` sends `unitObj` to `𝟙_ D` and `tensorObj` to `⊗` in a monoidal category `D`,
 and its operations agree heterogeneously with the monoidal structure of `D`, `E` is lawful.
@@ -850,6 +882,339 @@ theorem lift_map_rightUnitor_inv (X : Free P) :
 
 end LiftLemmas
 
+private theorem free_tensorUnit_as (P : Presentation.{u, v}) :
+    (𝟙_ (Free P)).as = P.unitObj := rfl
+
+private theorem free_tensor_as {P : Presentation.{u, v}} (X Y : Free P) :
+    (X ⊗ Y).as = P.tensorObj X.as Y.as := rfl
+
+/-- Strong monoidal data (`Functor.CoreMonoidal`) for
+`lift (MonoidalEval.ofMonoidal obj hunit htensor)`. When `hunit := rfl` and
+`htensor := fun _ _ ↦ rfl`, `εIso` and `μIso` reduce definitionally to identities (`eqToIso rfl`),
+preserving definitional `ε = 𝟙 _`, `η = 𝟙 _`, `μ = 𝟙 _`, and `δ = 𝟙 _`. -/
+@[expose] def liftCoreMonoidal {P : Presentation.{u, v}} [MonoidalCategory D] (obj : P.Obj → D)
+    (hunit : obj P.unitObj = 𝟙_ D) (htensor : ∀ X Y, obj (P.tensorObj X Y) = obj X ⊗ obj Y)
+    (fg : ∀ {X Y : P.Obj}, P.Gen X Y → (obj X ⟶ obj Y))
+    (hrel : ∀ {X Y : P.Obj} {f g : Hom P.unitObj P.tensorObj P.Gen X Y}, P.Rel f g →
+      liftMapAux (MonoidalEval.ofMonoidal obj hunit htensor) fg f =
+        liftMapAux (MonoidalEval.ofMonoidal obj hunit htensor) fg g) :
+    (lift (MonoidalEval.ofMonoidal obj hunit htensor)
+      (MonoidalEval.ofMonoidal_lawful obj hunit htensor) fg hrel).CoreMonoidal where
+  εIso := eqToIso hunit.symm
+  μIso X Y := eqToIso (htensor X.as Y.as).symm
+  μIso_hom_natural_left f Z := by
+    have h1 := lift_map_whiskerRight (E := MonoidalEval.ofMonoidal obj hunit htensor)
+      (hE := MonoidalEval.ofMonoidal_lawful obj hunit htensor) (fg := fg) (hrel := hrel) f Z
+    have h2 := MonoidalEval.ofMonoidal_whiskerRight obj hunit htensor
+      ((lift (MonoidalEval.ofMonoidal obj hunit htensor)
+        (MonoidalEval.ofMonoidal_lawful obj hunit htensor) fg hrel).map f) Z.as
+    rw [h1, h2]
+    dsimp only [lift, MonoidalEval.ofMonoidal]
+    simp [free_tensor_as, eqToHom_trans_assoc]
+  μIso_hom_natural_right Z f := by
+    have h1 := lift_map_whiskerLeft (E := MonoidalEval.ofMonoidal obj hunit htensor)
+      (hE := MonoidalEval.ofMonoidal_lawful obj hunit htensor) (fg := fg) (hrel := hrel) Z f
+    have h2 := MonoidalEval.ofMonoidal_whiskerLeft obj hunit htensor Z.as
+      ((lift (MonoidalEval.ofMonoidal obj hunit htensor)
+        (MonoidalEval.ofMonoidal_lawful obj hunit htensor) fg hrel).map f)
+    rw [h1, h2]
+    dsimp only [lift, MonoidalEval.ofMonoidal]
+    simp [free_tensor_as, eqToHom_trans_assoc]
+  associativity X Y Z := by
+    rw [show (lift (MonoidalEval.ofMonoidal obj hunit htensor)
+      (MonoidalEval.ofMonoidal_lawful obj hunit htensor) fg hrel).map (α_ X Y Z).hom =
+        (MonoidalEval.ofMonoidal obj hunit htensor).αHom X.as Y.as Z.as from rfl]
+    dsimp only [lift, MonoidalEval.ofMonoidal]
+    apply eq_of_heq
+    simp only [eqToIso, eqToHom_whiskerRight, whiskerLeft_eqToHom]
+    rw [eqToHom_comp_heq_iff, eqToHom_comp_heq_iff]
+    simp only [← Category.assoc]
+    rw [heq_comp_eqToHom_iff, heq_comp_eqToHom_iff]
+    exact cast_heq _ _
+  left_unitality X := by
+    rw [show (lift (MonoidalEval.ofMonoidal obj hunit htensor)
+      (MonoidalEval.ofMonoidal_lawful obj hunit htensor) fg hrel).map (λ_ X).hom =
+        (MonoidalEval.ofMonoidal obj hunit htensor).lHom X.as from rfl]
+    dsimp only [lift, MonoidalEval.ofMonoidal]
+    apply eq_of_heq
+    simp only [eqToIso, eqToHom_whiskerRight]
+    rw [heq_eqToHom_comp_iff, heq_eqToHom_comp_iff]
+    exact (cast_heq _ _).symm
+  right_unitality X := by
+    rw [show (lift (MonoidalEval.ofMonoidal obj hunit htensor)
+      (MonoidalEval.ofMonoidal_lawful obj hunit htensor) fg hrel).map (ρ_ X).hom =
+        (MonoidalEval.ofMonoidal obj hunit htensor).ρHom X.as from rfl]
+    dsimp only [lift, MonoidalEval.ofMonoidal]
+    apply eq_of_heq
+    simp only [eqToIso, whiskerLeft_eqToHom]
+    rw [heq_eqToHom_comp_iff, heq_eqToHom_comp_iff]
+    exact (cast_heq _ _).symm
+
 end Lift
+
+section Subst
+
+variable {Obj : Type u} {unitObj : Obj} {tensorObj : Obj → Obj → Obj} {Gen : Obj → Obj → Type v}
+  {Obj' : Type u'} {unitObj' : Obj'} {tensorObj' : Obj' → Obj' → Obj'}
+  {Gen' : Obj' → Obj' → Type v'}
+
+/-- Substitute syntactic objects along `φ` (preserving unit and tensor up to `hunit` and `htensor`)
+and replace extra generators `Gen` by formal morphisms `fg` in `Hom unitObj' tensorObj' Gen'`.
+
+Because `φ`, `unitObj`, and `tensorObj` are abstract parameters here, `cast` aligns the endpoints;
+when instantiated with `hunit := rfl` and `htensor := fun _ _ ↦ rfl`, every `cast` collapses
+definitionally so structural computation rules hold by `rfl`. -/
+@[expose] def Hom.subst {φ : Obj → Obj'}
+    (hunit : φ unitObj = unitObj')
+    (htensor : ∀ X Y, φ (tensorObj X Y) = tensorObj' (φ X) (φ Y))
+    (fg : ∀ {X Y : Obj}, Gen X Y → Hom unitObj' tensorObj' Gen' (φ X) (φ Y)) :
+    ∀ {X Y : Obj}, Hom unitObj tensorObj Gen X Y →
+      Hom unitObj' tensorObj' Gen' (φ X) (φ Y)
+  | _, _, Hom.id X => Hom.id (φ X)
+  | _, _, Hom.α_hom X Y Z =>
+    cast (congrArg₂ (Hom unitObj' tensorObj' Gen')
+      (by rw [htensor, htensor]) (by rw [htensor, htensor]))
+      (Hom.α_hom (φ X) (φ Y) (φ Z))
+  | _, _, Hom.α_inv X Y Z =>
+    cast (congrArg₂ (Hom unitObj' tensorObj' Gen')
+      (by rw [htensor, htensor]) (by rw [htensor, htensor]))
+      (Hom.α_inv (φ X) (φ Y) (φ Z))
+  | _, _, Hom.l_hom X =>
+    cast (congrArg (fun Z ↦ Hom unitObj' tensorObj' Gen' Z (φ X)) (by rw [htensor, hunit]))
+      (Hom.l_hom (φ X))
+  | _, _, Hom.l_inv X =>
+    cast (congrArg (fun Z ↦ Hom unitObj' tensorObj' Gen' (φ X) Z) (by rw [htensor, hunit]))
+      (Hom.l_inv (φ X))
+  | _, _, Hom.ρ_hom X =>
+    cast (congrArg (fun Z ↦ Hom unitObj' tensorObj' Gen' Z (φ X)) (by rw [htensor, hunit]))
+      (Hom.ρ_hom (φ X))
+  | _, _, Hom.ρ_inv X =>
+    cast (congrArg (fun Z ↦ Hom unitObj' tensorObj' Gen' (φ X) Z) (by rw [htensor, hunit]))
+      (Hom.ρ_inv (φ X))
+  | _, _, Hom.gen g => fg g
+  | _, _, Hom.comp f g => (Hom.subst hunit htensor fg f).comp (Hom.subst hunit htensor fg g)
+  | _, _, Hom.whiskerLeft X f =>
+    cast (congrArg₂ (Hom unitObj' tensorObj' Gen') (htensor _ _).symm (htensor _ _).symm)
+      ((Hom.subst hunit htensor fg f).whiskerLeft (φ X))
+  | _, _, Hom.whiskerRight f X =>
+    cast (congrArg₂ (Hom unitObj' tensorObj' Gen') (htensor _ _).symm (htensor _ _).symm)
+      ((Hom.subst hunit htensor fg f).whiskerRight (φ X))
+  | _, _, Hom.tensor f g =>
+    cast (congrArg₂ (Hom unitObj' tensorObj' Gen') (htensor _ _).symm (htensor _ _).symm)
+      ((Hom.subst hunit htensor fg f).tensor (Hom.subst hunit htensor fg g))
+
+private theorem hom_comp_heq {X₁ X₂ Y₁ Y₂ Z₁ Z₂ : Obj'}
+    (hX : X₁ = X₂) (hY : Y₁ = Y₂) (hZ : Z₁ = Z₂)
+    {f₁ : Hom unitObj' tensorObj' Gen' X₁ Y₁} {f₂ : Hom unitObj' tensorObj' Gen' X₂ Y₂}
+    {g₁ : Hom unitObj' tensorObj' Gen' Y₁ Z₁} {g₂ : Hom unitObj' tensorObj' Gen' Y₂ Z₂}
+    (hf : HEq f₁ f₂) (hg : HEq g₁ g₂) :
+    HEq (f₁.comp g₁) (f₂.comp g₂) := by
+  subst hX hY hZ
+  rw [eq_of_heq hf, eq_of_heq hg]
+
+private theorem hom_whiskerLeft_heq {X₁ X₂ Y₁ Y₂ Z₁ Z₂ : Obj'}
+    (hX : X₁ = X₂) (hY : Y₁ = Y₂) (hZ : Z₁ = Z₂)
+    {f₁ : Hom unitObj' tensorObj' Gen' Y₁ Z₁} {f₂ : Hom unitObj' tensorObj' Gen' Y₂ Z₂}
+    (hf : HEq f₁ f₂) :
+    HEq (f₁.whiskerLeft X₁) (f₂.whiskerLeft X₂) := by
+  subst hX hY hZ
+  rw [eq_of_heq hf]
+
+private theorem hom_whiskerRight_heq {X₁ X₂ Y₁ Y₂ Z₁ Z₂ : Obj'}
+    (hX : X₁ = X₂) (hY : Y₁ = Y₂) (hZ : Z₁ = Z₂)
+    {f₁ : Hom unitObj' tensorObj' Gen' X₁ Y₁} {f₂ : Hom unitObj' tensorObj' Gen' X₂ Y₂}
+    (hf : HEq f₁ f₂) :
+    HEq (f₁.whiskerRight Z₁) (f₂.whiskerRight Z₂) := by
+  subst hX hY hZ
+  rw [eq_of_heq hf]
+
+private theorem hom_tensor_heq {W₁ W₂ X₁ X₂ Y₁ Y₂ Z₁ Z₂ : Obj'}
+    (hW : W₁ = W₂) (hX : X₁ = X₂) (hY : Y₁ = Y₂) (hZ : Z₁ = Z₂)
+    {f₁ : Hom unitObj' tensorObj' Gen' W₁ Y₁} {f₂ : Hom unitObj' tensorObj' Gen' W₂ Y₂}
+    {g₁ : Hom unitObj' tensorObj' Gen' X₁ Z₁} {g₂ : Hom unitObj' tensorObj' Gen' X₂ Z₂}
+    (hf : HEq f₁ f₂) (hg : HEq g₁ g₂) :
+    HEq (f₁.tensor g₁) (f₂.tensor g₂) := by
+  subst hW hX hY hZ
+  rw [eq_of_heq hf, eq_of_heq hg]
+
+/-- Compare `Hom.subst hunit htensor fg f` heterogeneously against any interpretation `F f`
+whose object map `ψ` agrees pointwise with `φ` via `hφψ`. -/
+theorem Hom.subst_heq {φ ψ : Obj → Obj'} (hφψ : ∀ Z, φ Z = ψ Z)
+    {hunit : φ unitObj = unitObj'}
+    {htensor : ∀ X Y, φ (tensorObj X Y) = tensorObj' (φ X) (φ Y)}
+    {fg : ∀ {X Y : Obj}, Gen X Y → Hom unitObj' tensorObj' Gen' (φ X) (φ Y)}
+    (F : ∀ {X Y : Obj}, Hom unitObj tensorObj Gen X Y →
+      Hom unitObj' tensorObj' Gen' (ψ X) (ψ Y))
+    (h_gen : ∀ {X Y : Obj} (g : Gen X Y), HEq (fg g) (F (Hom.gen g)))
+    {X Y : Obj} (f : Hom unitObj tensorObj Gen X Y)
+    (h_id : ∀ X, HEq (Hom.id (ψ X) : Hom unitObj' tensorObj' Gen' _ _)
+      (F (Hom.id X)) := by intros; rfl)
+    (h_α_hom : ∀ X Y Z,
+      HEq (Hom.α_hom (ψ X) (ψ Y) (ψ Z) : Hom unitObj' tensorObj' Gen' _ _)
+        (F (Hom.α_hom X Y Z)) := by intros; rfl)
+    (h_α_inv : ∀ X Y Z,
+      HEq (Hom.α_inv (ψ X) (ψ Y) (ψ Z) : Hom unitObj' tensorObj' Gen' _ _)
+        (F (Hom.α_inv X Y Z)) := by intros; rfl)
+    (h_l_hom : ∀ X, HEq (Hom.l_hom (ψ X) : Hom unitObj' tensorObj' Gen' _ _)
+      (F (Hom.l_hom X)) := by intros; rfl)
+    (h_l_inv : ∀ X, HEq (Hom.l_inv (ψ X) : Hom unitObj' tensorObj' Gen' _ _)
+      (F (Hom.l_inv X)) := by intros; rfl)
+    (h_ρ_hom : ∀ X, HEq (Hom.ρ_hom (ψ X) : Hom unitObj' tensorObj' Gen' _ _)
+      (F (Hom.ρ_hom X)) := by intros; rfl)
+    (h_ρ_inv : ∀ X, HEq (Hom.ρ_inv (ψ X) : Hom unitObj' tensorObj' Gen' _ _)
+      (F (Hom.ρ_inv X)) := by intros; rfl)
+    (h_comp : ∀ {X Y Z} (f : Hom unitObj tensorObj Gen X Y)
+      (g : Hom unitObj tensorObj Gen Y Z), HEq ((F f).comp (F g)) (F (f.comp g)) := by intros; rfl)
+    (h_whiskerLeft : ∀ X {Y Z} (f : Hom unitObj tensorObj Gen Y Z),
+      HEq ((F f).whiskerLeft (ψ X)) (F (f.whiskerLeft X)) := by intros; rfl)
+    (h_whiskerRight : ∀ {X Y} (f : Hom unitObj tensorObj Gen X Y) Z,
+      HEq ((F f).whiskerRight (ψ Z)) (F (f.whiskerRight Z)) := by intros; rfl)
+    (h_tensor : ∀ {W X Y Z} (f : Hom unitObj tensorObj Gen W Y)
+      (g : Hom unitObj tensorObj Gen X Z),
+      HEq ((F f).tensor (F g)) (F (f.tensor g)) := by intros; rfl) :
+    HEq (Hom.subst hunit htensor fg f) (F f) := by
+  induction f with
+  | id X =>
+    exact (congr_arg_heq (fun Z ↦ (Hom.id Z : Hom unitObj' tensorObj' Gen' _ _)) (hφψ X)).trans
+      (h_id X)
+  | α_hom X Y Z =>
+    refine (cast_heq _ _).trans ?_
+    exact (congr_arg_heq
+      (fun p : _ × _ × _ ↦ (Hom.α_hom p.1 p.2.1 p.2.2 : Hom unitObj' tensorObj' Gen' _ _))
+      (congrArg₂ Prod.mk (hφψ X) (congrArg₂ Prod.mk (hφψ Y) (hφψ Z)))).trans (h_α_hom X Y Z)
+  | α_inv X Y Z =>
+    refine (cast_heq _ _).trans ?_
+    exact (congr_arg_heq
+      (fun p : _ × _ × _ ↦ (Hom.α_inv p.1 p.2.1 p.2.2 : Hom unitObj' tensorObj' Gen' _ _))
+      (congrArg₂ Prod.mk (hφψ X) (congrArg₂ Prod.mk (hφψ Y) (hφψ Z)))).trans (h_α_inv X Y Z)
+  | l_hom X =>
+    exact ((cast_heq _ _).trans (congr_arg_heq
+      (fun Z ↦ (Hom.l_hom Z : Hom unitObj' tensorObj' Gen' _ _)) (hφψ X))).trans (h_l_hom X)
+  | l_inv X =>
+    exact ((cast_heq _ _).trans (congr_arg_heq
+      (fun Z ↦ (Hom.l_inv Z : Hom unitObj' tensorObj' Gen' _ _)) (hφψ X))).trans (h_l_inv X)
+  | ρ_hom X =>
+    exact ((cast_heq _ _).trans (congr_arg_heq
+      (fun Z ↦ (Hom.ρ_hom Z : Hom unitObj' tensorObj' Gen' _ _)) (hφψ X))).trans (h_ρ_hom X)
+  | ρ_inv X =>
+    exact ((cast_heq _ _).trans (congr_arg_heq
+      (fun Z ↦ (Hom.ρ_inv Z : Hom unitObj' tensorObj' Gen' _ _)) (hφψ X))).trans (h_ρ_inv X)
+  | gen g => exact h_gen g
+  | comp f g hf hg =>
+    exact (hom_comp_heq (hφψ _) (hφψ _) (hφψ _) hf hg).trans (h_comp f g)
+  | whiskerLeft X f hf =>
+    refine (cast_heq _ _).trans ?_
+    exact (hom_whiskerLeft_heq (hφψ X) (hφψ _) (hφψ _) hf).trans (h_whiskerLeft X f)
+  | whiskerRight f X hf =>
+    refine (cast_heq _ _).trans ?_
+    exact (hom_whiskerRight_heq (hφψ _) (hφψ _) (hφψ X) hf).trans (h_whiskerRight f X)
+  | tensor f g hf hg =>
+    refine (cast_heq _ _).trans ?_
+    exact (hom_tensor_heq (hφψ _) (hφψ _) (hφψ _) (hφψ _) hf hg).trans (h_tensor f g)
+
+/-- Interpreting `homMk f` under `lift` into `Free P'` computes as `homMk` of `Hom.subst`. -/
+theorem lift_map_homMk_subst {P : Presentation.{u, v}} {P' : Presentation.{u', v'}}
+    (obj : P.Obj → Free P')
+    (hunit : obj P.unitObj = 𝟙_ (Free P'))
+    (htensor : ∀ X Y, obj (P.tensorObj X Y) = obj X ⊗ obj Y)
+    (fg_quot : ∀ {X Y : P.Obj}, P.Gen X Y → (obj X ⟶ obj Y))
+    (fg : ∀ {X Y : P.Obj}, P.Gen X Y →
+      Hom P'.unitObj P'.tensorObj P'.Gen (obj X).as (obj Y).as)
+    (hfg : ∀ {X Y : P.Obj} (g : P.Gen X Y), fg_quot g = homMk (fg g))
+    (hrel : ∀ {X Y : P.Obj} {f g : Hom P.unitObj P.tensorObj P.Gen X Y}, P.Rel f g →
+      liftMapAux (MonoidalEval.ofMonoidal obj hunit htensor) fg_quot f =
+        liftMapAux (MonoidalEval.ofMonoidal obj hunit htensor) fg_quot g)
+    {X Y : P.Obj} (f : Hom P.unitObj P.tensorObj P.Gen X Y) :
+    (lift (MonoidalEval.ofMonoidal obj hunit htensor)
+      (MonoidalEval.ofMonoidal_lawful obj hunit htensor) fg_quot hrel).map
+        (homMk (X := ⟨X⟩) (Y := ⟨Y⟩) f) =
+      homMk (Hom.subst (φ := fun Z ↦ (obj Z).as) (congrArg Free.as hunit)
+        (fun X Y ↦ congrArg Free.as (htensor X Y)) fg f) := by
+  induction f with
+  | id X => rfl
+  | α_hom X Y Z =>
+    refine (lift_map_associator_hom _ _ _).trans (eq_of_heq ?_)
+    dsimp only [MonoidalEval.ofMonoidal, Hom.subst]
+    exact (cast_heq _ _).trans
+      (homMk_heq (by rw [htensor, htensor]; rfl) (by rw [htensor, htensor]; rfl)
+        (cast_heq _ _).symm)
+  | α_inv X Y Z =>
+    refine (lift_map_associator_inv _ _ _).trans (eq_of_heq ?_)
+    dsimp only [MonoidalEval.ofMonoidal, Hom.subst]
+    exact (cast_heq _ _).trans
+      (homMk_heq (by rw [htensor, htensor]; rfl) (by rw [htensor, htensor]; rfl)
+        (cast_heq _ _).symm)
+  | l_hom X =>
+    refine (lift_map_leftUnitor_hom _).trans (eq_of_heq ?_)
+    dsimp only [MonoidalEval.ofMonoidal, Hom.subst]
+    exact (cast_heq _ _).trans
+      (homMk_heq (by rw [htensor, hunit]; rfl) rfl (cast_heq _ _).symm)
+  | l_inv X =>
+    refine (lift_map_leftUnitor_inv _).trans (eq_of_heq ?_)
+    dsimp only [MonoidalEval.ofMonoidal, Hom.subst]
+    exact (cast_heq _ _).trans
+      (homMk_heq rfl (by rw [htensor, hunit]; rfl) (cast_heq _ _).symm)
+  | ρ_hom X =>
+    refine (lift_map_rightUnitor_hom _).trans (eq_of_heq ?_)
+    dsimp only [MonoidalEval.ofMonoidal, Hom.subst]
+    exact (cast_heq _ _).trans
+      (homMk_heq (by rw [htensor, hunit]; rfl) rfl (cast_heq _ _).symm)
+  | ρ_inv X =>
+    refine (lift_map_rightUnitor_inv _).trans (eq_of_heq ?_)
+    dsimp only [MonoidalEval.ofMonoidal, Hom.subst]
+    exact (cast_heq _ _).trans
+      (homMk_heq rfl (by rw [htensor, hunit]; rfl) (cast_heq _ _).symm)
+  | gen g =>
+    dsimp only [Hom.subst]
+    exact (lift_map_gen g).trans (hfg g)
+  | comp f g hf hg =>
+    dsimp only [Hom.subst]
+    exact ((lift _ _ _ _).map_comp (homMk f) (homMk g)).trans (congrArg₂ (· ≫ ·) hf hg)
+  | whiskerLeft X f hf =>
+    refine (lift_map_whiskerLeft ⟨X⟩ (homMk f)).trans ?_
+    rw [hf]
+    dsimp only [MonoidalEval.ofMonoidal, Hom.subst]
+    refine eq_of_heq ((cast_heq _ _).trans ?_)
+    rw [← homMk_whiskerLeft]
+    exact homMk_heq (htensor _ _).symm (htensor _ _).symm (cast_heq _ _).symm
+  | whiskerRight f X hf =>
+    refine (lift_map_whiskerRight (homMk f) ⟨X⟩).trans ?_
+    rw [hf]
+    dsimp only [MonoidalEval.ofMonoidal, Hom.subst]
+    refine eq_of_heq ((cast_heq _ _).trans ?_)
+    rw [← homMk_whiskerRight]
+    exact homMk_heq (htensor _ _).symm (htensor _ _).symm (cast_heq _ _).symm
+  | tensor f g hf hg =>
+    refine (lift_map_tensorHom (homMk f) (homMk g)).trans ?_
+    rw [hf, hg]
+    dsimp only [MonoidalEval.ofMonoidal, Hom.subst]
+    refine eq_of_heq ((cast_heq _ _).trans ?_)
+    rw [← homMk_tensor]
+    exact homMk_heq (htensor _ _).symm (htensor _ _).symm (cast_heq _ _).symm
+
+/-- Substitution respects `HomEquiv` whenever extra relations `P.Rel` are respected by `lift`. -/
+theorem homEquiv_subst {P : Presentation.{u, v}} {P' : Presentation.{u', v'}}
+    (obj : P.Obj → Free P')
+    (hunit : obj P.unitObj = 𝟙_ (Free P'))
+    (htensor : ∀ X Y, obj (P.tensorObj X Y) = obj X ⊗ obj Y)
+    (fg_quot : ∀ {X Y : P.Obj}, P.Gen X Y → (obj X ⟶ obj Y))
+    (fg : ∀ {X Y : P.Obj}, P.Gen X Y →
+      Hom P'.unitObj P'.tensorObj P'.Gen (obj X).as (obj Y).as)
+    (hfg : ∀ {X Y : P.Obj} (g : P.Gen X Y), fg_quot g = homMk (fg g))
+    (hrel : ∀ {X Y : P.Obj} {f g : Hom P.unitObj P.tensorObj P.Gen X Y}, P.Rel f g →
+      liftMapAux (MonoidalEval.ofMonoidal obj hunit htensor) fg_quot f =
+        liftMapAux (MonoidalEval.ofMonoidal obj hunit htensor) fg_quot g)
+    {X Y : P.Obj} {f g : Hom P.unitObj P.tensorObj P.Gen X Y} (h : HomEquiv P.Rel f g) :
+    HomEquiv P'.Rel
+      (Hom.subst (φ := fun Z ↦ (obj Z).as) (congrArg Free.as hunit)
+        (fun X Y ↦ congrArg Free.as (htensor X Y)) fg f)
+      (Hom.subst (φ := fun Z ↦ (obj Z).as) (congrArg Free.as hunit)
+        (fun X Y ↦ congrArg Free.as (htensor X Y)) fg g) := by
+  rw [← homMk_eq_iff (X := obj X) (Y := obj Y)]
+  rw [← lift_map_homMk_subst obj hunit htensor fg_quot fg hfg hrel f,
+    ← lift_map_homMk_subst obj hunit htensor fg_quot fg hfg hrel g]
+  exact congrArg (lift _ _ _ _).map ((homMk_eq_iff (X := ⟨X⟩) (Y := ⟨Y⟩) f g).mpr h)
+
+end Subst
 
 end TauCeti.MonoidalCore

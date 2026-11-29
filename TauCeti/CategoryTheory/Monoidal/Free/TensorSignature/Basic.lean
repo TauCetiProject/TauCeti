@@ -110,12 +110,6 @@ namespace FreeMonoidal
 
 variable {S : TensorSignature.{u, v}}
 
-/-- Construct an object of `S.FreeMonoidal` from a formal tensor word. -/
-abbrev mk (as : FreeMonoidalCategory S.Obj) : S.FreeMonoidal := ⟨as⟩
-
-/-- Extract the underlying formal tensor word of an object of `S.FreeMonoidal`. -/
-abbrev as (X : S.FreeMonoidal) : FreeMonoidalCategory S.Obj := MonoidalCore.Free.as X
-
 /-- The object of the free monoidal category given by a single generating object. -/
 @[expose] def of (a : S.Obj) : S.FreeMonoidal := ⟨.of a⟩
 
@@ -132,7 +126,8 @@ abbrev Hom (X Y : FreeMonoidalCategory S.Obj) : Type (max u v) :=
 /-- The word underlying the interpretation of a tensor word by objects `h` of the free monoidal
 category on a signature is its interpretation by the words underlying those objects. -/
 theorem as_projectObj {A : Type*} (h : A → S.FreeMonoidal) (X : FreeMonoidalCategory A) :
-    (projectObj h X).as = projectObj (fun a ↦ (h a).as) X := by
+    (projectObj h X).as =
+      projectObj (D := FreeMonoidalCategory S.Obj) (fun a ↦ (h a).as) X := by
   induction X with
   | of a => rfl
   | unit => rfl
@@ -142,7 +137,7 @@ theorem as_projectObj {A : Type*} (h : A → S.FreeMonoidal) (X : FreeMonoidalCa
 `FreeMonoidalCategory.projectObj_of` for the free monoidal category on a signature. -/
 @[simp]
 theorem projectObj_of (X : FreeMonoidalCategory S.Obj) : projectObj (of (S := S)) X = ⟨X⟩ :=
-  congrArg FreeMonoidal.mk ((as_projectObj of X).trans (FreeMonoidalCategory.projectObj_of X))
+  congrArg MonoidalCore.Free.mk ((as_projectObj of X).trans (FreeMonoidalCategory.projectObj_of X))
 
 /-- Interpreting a tensor word after replacing its generating objects by tensor words `h` is
 interpreting it by the interpretations of those words; this is
@@ -151,19 +146,17 @@ theorem projectObj_projectObj {T : TensorSignature.{u', v'}} {D : Type*} [Catego
     [MonoidalCategory D] (f : T.Obj → D) (h : S.Obj → T.FreeMonoidal)
     (X : FreeMonoidalCategory S.Obj) :
     projectObj f (projectObj h X).as = projectObj (fun a ↦ projectObj f (h a).as) X := by
-  rw [as_projectObj, FreeMonoidalCategory.projectObj_projectObj]
-
-/-- The morphism of the free monoidal category represented by a formal morphism. -/
-abbrev homMk {X Y : S.FreeMonoidal} (f : Hom (S := S) X.as Y.as) : X ⟶ Y :=
-  MonoidalCore.homMk f
+  exact (congrArg (projectObj f) (as_projectObj h X)).trans
+    (FreeMonoidalCategory.projectObj_projectObj f (fun a ↦ (h a).as) X)
 
 /-- The generating morphism given by a coupon, from its source word to its target word. -/
 @[expose] def coupon (g : S.Coupon) : (⟨S.src g⟩ : S.FreeMonoidal) ⟶ ⟨S.tgt g⟩ :=
-  homMk (Hom.coupon g)
+  MonoidalCore.homMk (Hom.coupon g)
 
 @[simp]
 theorem homMk_coupon (g : S.Coupon) :
-    homMk (X := ⟨S.src g⟩) (Y := ⟨S.tgt g⟩) (Hom.coupon g) = coupon g := rfl
+    MonoidalCore.homMk (X := (⟨S.src g⟩ : S.FreeMonoidal)) (Y := ⟨S.tgt g⟩) (Hom.coupon g) =
+      coupon g := rfl
 
 /-- Induction principle for morphisms of the free monoidal category: a property of morphisms
 holding for identities, associators, unitors and coupons, and stable under composition and
@@ -267,34 +260,9 @@ theorem lift_map_rightUnitor_inv (X : S.FreeMonoidal) :
     (lift fo fc).map (ρ_ X).inv = (ρ_ ((lift fo fc).obj X)).inv :=
   MonoidalCore.lift_map_rightUnitor_inv (hrel := fun h ↦ False.elim h) X
 
-/- The tensorator and unit comparison of `lift fo fc` are identities. The coherence goals mix
-the objects `(lift fo fc).obj (X ⊗ Y)` and `(lift fo fc).obj X ⊗ (lift fo fc).obj Y`, which agree
-only after unfolding `lift`, so `dsimp only [lift_obj_tensor, lift_obj_tensorUnit]` first aligns
-them syntactically for `simp`. -/
 instance : (lift fo fc).Monoidal :=
-  Functor.CoreMonoidal.toMonoidal
-    { εIso := Iso.refl _
-      μIso := fun _ _ ↦ Iso.refl _
-      μIso_hom_natural_left := by
-        intros
-        dsimp only [Iso.refl_hom, lift_obj_tensor]
-        simp
-      μIso_hom_natural_right := by
-        intros
-        dsimp only [Iso.refl_hom, lift_obj_tensor]
-        simp
-      associativity := by
-        intros
-        dsimp only [Iso.refl_hom, lift_obj_tensor]
-        simp
-      left_unitality := by
-        intros
-        dsimp only [Iso.refl_hom, lift_obj_tensor, lift_obj_tensorUnit]
-        simp [lift_map_leftUnitor_hom]
-      right_unitality := by
-        intros
-        dsimp only [Iso.refl_hom, lift_obj_tensor, lift_obj_tensorUnit]
-        simp [lift_map_rightUnitor_hom] }
+  (MonoidalCore.liftCoreMonoidal (P := S.freeMonoidalPresentation) (projectObj fo) rfl
+    (fun _ _ ↦ rfl) (fun | .coupon g => fc g) (fun h ↦ False.elim h)).toMonoidal
 
 @[simp]
 theorem lift_ε : Functor.LaxMonoidal.ε (lift fo fc) = 𝟙 _ := rfl

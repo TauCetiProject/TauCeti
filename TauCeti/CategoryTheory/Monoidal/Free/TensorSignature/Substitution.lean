@@ -62,22 +62,10 @@ namespace FreeMonoidal
 
 /-- Substitute tensor expressions for object generators and raw expressions for coupons.
 The endpoints are interpreted by the native tensor-word interpreter `projectObj`. -/
-def Hom.subst (σ : Substitution S T) : ∀ {X Y}, Hom X Y →
-    Hom (projectObj σ.obj X).as (projectObj σ.obj Y).as
-  | _, _, .id X => .id (projectObj σ.obj X).as
-  | _, _, .α_hom X Y Z => .α_hom (projectObj σ.obj X).as
-      (projectObj σ.obj Y).as (projectObj σ.obj Z).as
-  | _, _, .α_inv X Y Z => .α_inv (projectObj σ.obj X).as
-      (projectObj σ.obj Y).as (projectObj σ.obj Z).as
-  | _, _, .l_hom X => .l_hom (projectObj σ.obj X).as
-  | _, _, .l_inv X => .l_inv (projectObj σ.obj X).as
-  | _, _, .ρ_hom X => .ρ_hom (projectObj σ.obj X).as
-  | _, _, .ρ_inv X => .ρ_inv (projectObj σ.obj X).as
-  | _, _, .coupon g => σ.coupon g
-  | _, _, .comp f g => (Hom.subst σ f).comp (Hom.subst σ g)
-  | _, _, .whiskerLeft X f => (Hom.subst σ f).whiskerLeft (projectObj σ.obj X).as
-  | _, _, .whiskerRight f X => (Hom.subst σ f).whiskerRight (projectObj σ.obj X).as
-  | _, _, .tensor f g => (Hom.subst σ f).tensor (Hom.subst σ g)
+@[expose] def Hom.subst (σ : Substitution S T) : ∀ {X Y}, Hom X Y →
+    Hom (projectObj σ.obj X).as (projectObj σ.obj Y).as :=
+  MonoidalCore.Hom.subst (φ := fun Z ↦ (projectObj σ.obj Z).as) rfl (fun _ _ ↦ rfl)
+    (fun | .coupon g => σ.coupon g)
 
 @[simp]
 theorem Hom.subst_id (σ : Substitution S T) (X) :
@@ -148,10 +136,10 @@ of the specified object expressions and the equivalence classes of the replacing
 Its object action is exposed so that raw substituted expressions have the required endpoint
 types in the representative computation rules. -/
 @[expose] def toFunctor : S.FreeMonoidal ⥤ T.FreeMonoidal :=
-  FreeMonoidal.lift σ.obj (fun g ↦ FreeMonoidal.homMk (σ.coupon g))
+  FreeMonoidal.lift σ.obj (fun g ↦ MonoidalCore.homMk (σ.coupon g))
 
 instance : σ.toFunctor.Monoidal := inferInstanceAs
-  (FreeMonoidal.lift σ.obj (fun g ↦ FreeMonoidal.homMk (σ.coupon g))).Monoidal
+  (FreeMonoidal.lift σ.obj (fun g ↦ MonoidalCore.homMk (σ.coupon g))).Monoidal
 
 @[simp]
 theorem toFunctor_ε : Functor.LaxMonoidal.ε σ.toFunctor = 𝟙 _ :=
@@ -177,37 +165,19 @@ theorem toFunctor_obj (X : S.FreeMonoidal) :
 
 @[simp]
 theorem toFunctor_map_coupon (g : S.Coupon) :
-    σ.toFunctor.map (FreeMonoidal.coupon g) = FreeMonoidal.homMk (σ.coupon g) :=
+    σ.toFunctor.map (FreeMonoidal.coupon g) = MonoidalCore.homMk (σ.coupon g) :=
   FreeMonoidal.lift_map_coupon _ _ g
 
 /-- Interpreting a raw expression by the induced functor is the equivalence class of its
 substitution. This is also the representative computation rule for the descended operation. -/
 @[simp]
 theorem toFunctor_map_homMk {X Y : FreeMonoidalCategory S.Obj} (f : FreeMonoidal.Hom X Y) :
-    σ.toFunctor.map (FreeMonoidal.homMk (X := ⟨X⟩) (Y := ⟨Y⟩) f) =
-      FreeMonoidal.homMk (Hom.subst σ f) := by
-  -- Use the computation lemmas for `lift`; the `homMk` structural generators and the wrapped
-  -- interpreted endpoints are definitionally the corresponding native categorical objects and
-  -- morphisms.
-  induction f with
-  | id X => exact (lift σ.obj _).map_id ⟨X⟩
-  | α_hom X Y Z => exact lift_map_associator_hom _ _ ⟨X⟩ ⟨Y⟩ ⟨Z⟩
-  | α_inv X Y Z => exact lift_map_associator_inv _ _ ⟨X⟩ ⟨Y⟩ ⟨Z⟩
-  | l_hom X => exact lift_map_leftUnitor_hom _ _ ⟨X⟩
-  | l_inv X => exact lift_map_leftUnitor_inv _ _ ⟨X⟩
-  | ρ_hom X => exact lift_map_rightUnitor_hom _ _ ⟨X⟩
-  | ρ_inv X => exact lift_map_rightUnitor_inv _ _ ⟨X⟩
-  | gen g => cases g with | coupon g => exact lift_map_coupon _ _ g
-  | comp f g hf hg =>
-    exact ((lift σ.obj _).map_comp (homMk f) (homMk g)).trans (congrArg₂ (· ≫ ·) hf hg)
-  | whiskerLeft X f hf =>
-    exact (lift_map_whiskerLeft _ _ ⟨X⟩ (homMk f)).trans
-      (congrArg (projectObj σ.obj X ◁ ·) hf)
-  | whiskerRight f X hf =>
-    exact (lift_map_whiskerRight _ _ (homMk f) ⟨X⟩).trans
-      (congrArg (· ▷ projectObj σ.obj X) hf)
-  | tensor f g hf hg =>
-    exact (lift_map_tensorHom _ _ (homMk f) (homMk g)).trans (congrArg₂ (· ⊗ₘ ·) hf hg)
+    σ.toFunctor.map (MonoidalCore.homMk (X := (⟨X⟩ : S.FreeMonoidal)) (Y := ⟨Y⟩) f) =
+      MonoidalCore.homMk (Hom.subst σ f) :=
+  MonoidalCore.lift_map_homMk_subst (P := S.freeMonoidalPresentation)
+    (P' := T.freeMonoidalPresentation) (projectObj σ.obj) rfl (fun _ _ ↦ rfl)
+    (fun | .coupon g => MonoidalCore.homMk (σ.coupon g))
+    (fun | .coupon g => σ.coupon g) (fun | .coupon _ => rfl) (fun h ↦ False.elim h) f
 
 end Substitution
 
@@ -217,11 +187,11 @@ namespace FreeMonoidal
 No equation between the replacing coupons is required. -/
 theorem homEquiv_subst (σ : Substitution S T) {X Y} {f g : Hom X Y}
     (h : MonoidalCore.HomEquiv (fun _ _ ↦ False) f g) :
-    MonoidalCore.HomEquiv (fun _ _ ↦ False) (Hom.subst σ f) (Hom.subst σ g) := by
-  apply Quotient.exact (s := MonoidalCore.setoidHom _ _ _ _ _ _)
-  exact (σ.toFunctor_map_homMk f).symm.trans
-    ((congrArg (σ.toFunctor.map (X := ⟨X⟩) (Y := ⟨Y⟩)) (Quotient.sound h)).trans
-      (σ.toFunctor_map_homMk g))
+    MonoidalCore.HomEquiv (fun _ _ ↦ False) (Hom.subst σ f) (Hom.subst σ g) :=
+  MonoidalCore.homEquiv_subst (P := S.freeMonoidalPresentation)
+    (P' := T.freeMonoidalPresentation) (projectObj σ.obj) rfl (fun _ _ ↦ rfl)
+    (fun | .coupon g => MonoidalCore.homMk (σ.coupon g))
+    (fun | .coupon g => σ.coupon g) (fun | .coupon _ => rfl) (fun h ↦ False.elim h) h
 
 end FreeMonoidal
 
@@ -292,71 +262,12 @@ theorem Hom.subst_congr_heq (σ : Substitution S T) {X X' Y Y' : FreeMonoidalCat
   subst hX hY
   rw [eq_of_heq h]
 
-/-! The constructors of raw expressions respect heterogeneous equality, given equal words. -/
-
-private theorem α_hom_heq {X X' Y Y' Z Z' : FreeMonoidalCategory S.Obj} (hX : X = X')
-    (hY : Y = Y') (hZ : Z = Z') :
-    (MonoidalCore.Hom.α_hom X Y Z : Hom (S := S) _ _) ≍
-      (MonoidalCore.Hom.α_hom X' Y' Z' : Hom (S := S) _ _) := by
-  subst hX hY hZ
-  rfl
-
-private theorem α_inv_heq {X X' Y Y' Z Z' : FreeMonoidalCategory S.Obj} (hX : X = X')
-    (hY : Y = Y') (hZ : Z = Z') :
-    (MonoidalCore.Hom.α_inv X Y Z : Hom (S := S) _ _) ≍
-      (MonoidalCore.Hom.α_inv X' Y' Z' : Hom (S := S) _ _) := by
-  subst hX hY hZ
-  rfl
-
-private theorem comp_heq {X X' Y Y' Z Z' : FreeMonoidalCategory S.Obj} {f : Hom X Y}
-    {f' : Hom X' Y'} {g : Hom Y Z} {g' : Hom Y' Z'} (hX : X = X') (hY : Y = Y') (hZ : Z = Z')
-    (hf : f ≍ f') (hg : g ≍ g') : f.comp g ≍ f'.comp g' := by
-  subst hX hY hZ
-  rw [eq_of_heq hf, eq_of_heq hg]
-
-private theorem whiskerLeft_heq {X X' Y₁ Y₁' Y₂ Y₂' : FreeMonoidalCategory S.Obj}
-    {f : Hom Y₁ Y₂} {f' : Hom Y₁' Y₂'} (hX : X = X') (h₁ : Y₁ = Y₁') (h₂ : Y₂ = Y₂')
-    (hf : f ≍ f') : f.whiskerLeft X ≍ f'.whiskerLeft X' := by
-  subst hX h₁ h₂
-  rw [eq_of_heq hf]
-
-private theorem whiskerRight_heq {X₁ X₁' X₂ X₂' Y Y' : FreeMonoidalCategory S.Obj}
-    {f : Hom X₁ X₂} {f' : Hom X₁' X₂'} (h₁ : X₁ = X₁') (h₂ : X₂ = X₂') (hY : Y = Y')
-    (hf : f ≍ f') : f.whiskerRight Y ≍ f'.whiskerRight Y' := by
-  subst h₁ h₂ hY
-  rw [eq_of_heq hf]
-
-private theorem tensor_heq {W W' X X' Y Y' Z Z' : FreeMonoidalCategory S.Obj} {f : Hom W Y}
-    {f' : Hom W' Y'} {g : Hom X Z} {g' : Hom X' Z'} (hW : W = W') (hX : X = X') (hY : Y = Y')
-    (hZ : Z = Z') (hf : f ≍ f') (hg : g ≍ g') : f.tensor g ≍ f'.tensor g' := by
-  subst hW hX hY hZ
-  rw [eq_of_heq hf, eq_of_heq hg]
-
-private theorem homMk_heq {X X' Y Y' : FreeMonoidalCategory S.Obj} {f : Hom X Y}
-    {f' : Hom X' Y'} (hX : X = X') (hY : Y = Y') (hf : f ≍ f') :
-    homMk (X := ⟨X⟩) (Y := ⟨Y⟩) f ≍ homMk (X := ⟨X'⟩) (Y := ⟨Y'⟩) f' := by
-  subst hX hY
-  rw [eq_of_heq hf]
-
 /-- Substituting the identity substitution into a raw expression gives the expression itself, up
 to the identification of each word with its interpretation by its own generating objects. -/
 theorem Hom.subst_substitutionId_heq {X Y : FreeMonoidalCategory S.Obj} (f : Hom X Y) :
-    Hom.subst (Substitution.id S) f ≍ f := by
-  have h (X : FreeMonoidalCategory S.Obj) : (projectObj (Substitution.id S).obj X).as = X :=
-    congrArg FreeMonoidal.as (projectObj_of X)
-  induction f with
-  | id X => exact congr_arg_heq (fun Z ↦ (MonoidalCore.Hom.id Z : Hom (S := S) _ _)) (h X)
-  | α_hom X Y Z => exact α_hom_heq (h X) (h Y) (h Z)
-  | α_inv X Y Z => exact α_inv_heq (h X) (h Y) (h Z)
-  | l_hom X => exact congr_arg_heq (fun Z ↦ (MonoidalCore.Hom.l_hom Z : Hom (S := S) _ _)) (h X)
-  | l_inv X => exact congr_arg_heq (fun Z ↦ (MonoidalCore.Hom.l_inv Z : Hom (S := S) _ _)) (h X)
-  | ρ_hom X => exact congr_arg_heq (fun Z ↦ (MonoidalCore.Hom.ρ_hom Z : Hom (S := S) _ _)) (h X)
-  | ρ_inv X => exact congr_arg_heq (fun Z ↦ (MonoidalCore.Hom.ρ_inv Z : Hom (S := S) _ _)) (h X)
-  | gen g => cases g with | coupon g => exact Substitution.id_coupon_heq g
-  | comp f g hf hg => exact comp_heq (h _) (h _) (h _) hf hg
-  | whiskerLeft X f hf => exact whiskerLeft_heq (h X) (h _) (h _) hf
-  | whiskerRight f X hf => exact whiskerRight_heq (h _) (h _) (h X) hf
-  | tensor f g hf hg => exact tensor_heq (h _) (h _) (h _) (h _) hf hg
+    Hom.subst (Substitution.id S) f ≍ f :=
+  MonoidalCore.Hom.subst_heq (fun Z ↦ congrArg MonoidalCore.Free.as (projectObj_of Z))
+    (fun {_ _} f ↦ f) (fun | .coupon g => Substitution.id_coupon_heq g) f
 
 variable {U : TensorSignature.{u'', v''}}
 
@@ -364,23 +275,13 @@ variable {U : TensorSignature.{u'', v''}}
 the identification of the boundary words given by `projectObj_projectObj`. -/
 theorem Hom.subst_subst_heq (σ : Substitution S T) (τ : Substitution T U)
     {X Y : FreeMonoidalCategory S.Obj} (f : Hom X Y) :
-    Hom.subst τ (Hom.subst σ f) ≍ Hom.subst (σ.comp τ) f := by
-  have h (X : FreeMonoidalCategory S.Obj) :
-      (projectObj τ.obj (projectObj σ.obj X).as).as = (projectObj (σ.comp τ).obj X).as :=
-    congrArg FreeMonoidal.as (projectObj_projectObj τ.obj σ.obj X)
-  induction f with
-  | id X => exact congr_arg_heq (fun Z ↦ (MonoidalCore.Hom.id Z : Hom (S := U) _ _)) (h X)
-  | α_hom X Y Z => exact α_hom_heq (h X) (h Y) (h Z)
-  | α_inv X Y Z => exact α_inv_heq (h X) (h Y) (h Z)
-  | l_hom X => exact congr_arg_heq (fun Z ↦ (MonoidalCore.Hom.l_hom Z : Hom (S := U) _ _)) (h X)
-  | l_inv X => exact congr_arg_heq (fun Z ↦ (MonoidalCore.Hom.l_inv Z : Hom (S := U) _ _)) (h X)
-  | ρ_hom X => exact congr_arg_heq (fun Z ↦ (MonoidalCore.Hom.ρ_hom Z : Hom (S := U) _ _)) (h X)
-  | ρ_inv X => exact congr_arg_heq (fun Z ↦ (MonoidalCore.Hom.ρ_inv Z : Hom (S := U) _ _)) (h X)
-  | gen g => cases g with | coupon g => exact (Substitution.comp_coupon_heq σ τ g).symm
-  | comp f g hf hg => exact comp_heq (h _) (h _) (h _) hf hg
-  | whiskerLeft X f hf => exact whiskerLeft_heq (h X) (h _) (h _) hf
-  | whiskerRight f X hf => exact whiskerRight_heq (h _) (h _) (h X) hf
-  | tensor f g hf hg => exact tensor_heq (h _) (h _) (h _) (h _) hf hg
+    Hom.subst τ (Hom.subst σ f) ≍ Hom.subst (σ.comp τ) f :=
+  (MonoidalCore.Hom.subst_heq
+    (φ := fun Z ↦ (projectObj (σ.comp τ).obj Z).as)
+    (ψ := fun Z ↦ (projectObj τ.obj (projectObj σ.obj Z).as).as)
+    (fun Z ↦ (congrArg MonoidalCore.Free.as (projectObj_projectObj τ.obj σ.obj Z)).symm)
+    (fun {_ _} f ↦ Hom.subst τ (Hom.subst σ f))
+    (fun | .coupon g => Substitution.comp_coupon_heq σ τ g) f).symm
 
 end FreeMonoidal
 
@@ -394,8 +295,8 @@ variable {U : TensorSignature.{u'', v''}}
 @[simp]
 theorem id_comp (σ : Substitution S T) : (Substitution.id S).comp σ = σ :=
   hext rfl fun g ↦ (comp_coupon_heq _ σ g).trans
-    (Hom.subst_congr_heq σ (congrArg FreeMonoidal.as (projectObj_of _))
-      (congrArg FreeMonoidal.as (projectObj_of _)) (id_coupon_heq g))
+    (Hom.subst_congr_heq σ (congrArg MonoidalCore.Free.as (projectObj_of _))
+      (congrArg MonoidalCore.Free.as (projectObj_of _)) (id_coupon_heq g))
 
 /-- The identity substitution is a right unit for composition. -/
 @[simp]
@@ -409,8 +310,8 @@ theorem comp_assoc {W : TensorSignature.{u''', v'''}} (σ : Substitution S T)
   hext (funext fun a ↦ projectObj_projectObj ρ.obj τ.obj (σ.obj a).as) fun g ↦
     ((comp_coupon_heq _ ρ g).trans
       (Hom.subst_congr_heq ρ
-        (congrArg FreeMonoidal.as (FreeMonoidal.projectObj_projectObj _ _ _)).symm
-        (congrArg FreeMonoidal.as (FreeMonoidal.projectObj_projectObj _ _ _)).symm
+        (congrArg MonoidalCore.Free.as (FreeMonoidal.projectObj_projectObj _ _ _)).symm
+        (congrArg MonoidalCore.Free.as (FreeMonoidal.projectObj_projectObj _ _ _)).symm
         (comp_coupon_heq σ τ g))).trans
       ((Hom.subst_subst_heq τ ρ _).trans (comp_coupon_heq σ _ g).symm)
 
@@ -420,8 +321,7 @@ theorem toFunctor_id : (Substitution.id S).toFunctor = 𝟭 S.FreeMonoidal := by
   refine Functor.hext (fun X ↦ projectObj_of X.as) fun ⟨X⟩ ⟨Y⟩ f ↦ ?_
   induction f using Quotient.inductionOn with | _ f
   exact ((Substitution.id S).toFunctor_map_homMk f).heq.trans
-    (homMk_heq (congrArg FreeMonoidal.as (projectObj_of X))
-      (congrArg FreeMonoidal.as (projectObj_of Y)) (Hom.subst_substitutionId_heq f))
+    (MonoidalCore.homMk_heq (projectObj_of X) (projectObj_of Y) (Hom.subst_substitutionId_heq f))
 
 /-- The functor induced by a composite substitution is the composite of the induced
 functors. -/
@@ -434,8 +334,8 @@ theorem toFunctor_comp (σ : Substitution S T) (τ : Substitution T U) :
   refine ((σ.comp τ).toFunctor_map_homMk f).heq.trans (HEq.trans ?_
     ((congrArg τ.toFunctor.map (σ.toFunctor_map_homMk f)).trans
       (τ.toFunctor_map_homMk _)).symm.heq)
-  exact homMk_heq (congrArg FreeMonoidal.as (projectObj_projectObj τ.obj σ.obj X)).symm
-    (congrArg FreeMonoidal.as (projectObj_projectObj τ.obj σ.obj Y)).symm
+  exact MonoidalCore.homMk_heq (projectObj_projectObj τ.obj σ.obj X).symm
+    (projectObj_projectObj τ.obj σ.obj Y).symm
     (Hom.subst_subst_heq σ τ f).symm
 
 end Substitution

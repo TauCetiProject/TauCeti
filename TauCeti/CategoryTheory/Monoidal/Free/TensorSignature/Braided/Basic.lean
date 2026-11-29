@@ -131,12 +131,6 @@ namespace FreeBraided
 
 variable {S : TensorSignature.{u, v}}
 
-/-- Construct an object of `S.FreeBraided` from a formal tensor word. -/
-abbrev mk (as : FreeMonoidalCategory S.Obj) : S.FreeBraided := ⟨as⟩
-
-/-- Extract the underlying formal tensor word of an object of `S.FreeBraided`. -/
-abbrev as (X : S.FreeBraided) : FreeMonoidalCategory S.Obj := MonoidalCore.Free.as X
-
 -- Exposed so that `(of a).as` reduces to `.of a` in downstream `rfl` lemmas (such as
 -- `BraidedSubstitution.toFunctor_obj_of`), matching `FreeMonoidal.of`.
 /-- The object of the free braided monoidal category given by a single generating object. -/
@@ -202,28 +196,25 @@ instance : BraidedCategory S.FreeBraided where
   hexagon_forward _ _ _ := Quotient.sound (.extra .hexagon_forward)
   hexagon_reverse _ _ _ := Quotient.sound (.extra .hexagon_reverse)
 
-/-- The morphism of the free braided monoidal category represented by a formal morphism. -/
-abbrev homMk {X Y : S.FreeBraided} (f : Hom (S := S) X.as Y.as) : X ⟶ Y :=
-  MonoidalCore.homMk f
-
 /-- The generating morphism given by a coupon, from its source word to its target word. -/
 def coupon (g : S.Coupon) : (⟨S.src g⟩ : S.FreeBraided) ⟶ ⟨S.tgt g⟩ :=
-  homMk (Hom.coupon g)
+  MonoidalCore.homMk (Hom.coupon g)
 
 /-- `Hom.βHom` represents the forward braiding. -/
 @[simp]
 theorem homMk_β_hom (X Y : S.FreeBraided) :
-    homMk (X := X ⊗ Y) (Y := Y ⊗ X) (Hom.βHom X.as Y.as) = (β_ X Y).hom := (rfl)
+    MonoidalCore.homMk (X := X ⊗ Y) (Y := Y ⊗ X) (Hom.βHom X.as Y.as) = (β_ X Y).hom := (rfl)
 
 /-- `Hom.βInv` represents the inverse braiding. -/
 @[simp]
 theorem homMk_β_inv (X Y : S.FreeBraided) :
-    homMk (X := Y ⊗ X) (Y := X ⊗ Y) (Hom.βInv X.as Y.as) = (β_ X Y).inv := (rfl)
+    MonoidalCore.homMk (X := Y ⊗ X) (Y := X ⊗ Y) (Hom.βInv X.as Y.as) = (β_ X Y).inv := (rfl)
 
 /-- `Hom.coupon g` represents `coupon g`. -/
 @[simp]
 theorem homMk_coupon (g : S.Coupon) :
-    homMk (X := ⟨S.src g⟩) (Y := ⟨S.tgt g⟩) (Hom.coupon g) = coupon g := (rfl)
+    MonoidalCore.homMk (X := (⟨S.src g⟩ : S.FreeBraided)) (Y := ⟨S.tgt g⟩) (Hom.coupon g) =
+      coupon g := (rfl)
 
 /-- Induction principle for morphisms of the free braided monoidal category: a property of
 morphisms holding for identities, associators, unitors, braidings, inverse braidings and coupons,
@@ -404,29 +395,8 @@ theorem lift_map_braiding_inv (X Y : S.FreeBraided) :
 
 /-- `lift fo fc` is strong monoidal, with identity unit comparison and tensorator. -/
 instance : (lift fo fc).Monoidal :=
-  Functor.CoreMonoidal.toMonoidal
-    { εIso := Iso.refl _
-      μIso := fun _ _ ↦ Iso.refl _
-      μIso_hom_natural_left := by
-        intros
-        dsimp only [Iso.refl_hom, lift_obj_tensor]
-        simp
-      μIso_hom_natural_right := by
-        intros
-        dsimp only [Iso.refl_hom, lift_obj_tensor]
-        simp
-      associativity := by
-        intros
-        dsimp only [Iso.refl_hom, lift_obj_tensor]
-        simp
-      left_unitality := by
-        intros
-        dsimp only [Iso.refl_hom, lift_obj_tensor, lift_obj_tensorUnit]
-        simp [lift_map_leftUnitor_hom]
-      right_unitality := by
-        intros
-        dsimp only [Iso.refl_hom, lift_obj_tensor, lift_obj_tensorUnit]
-        simp [lift_map_rightUnitor_hom] }
+  (MonoidalCore.liftCoreMonoidal (P := S.freeBraidedPresentation) (projectObj fo) rfl
+    (fun _ _ ↦ rfl) (liftGen fo fc) (lift_hrel fo fc)).toMonoidal
 
 /-- The unit morphism of `lift fo fc` is the identity. -/
 @[simp]

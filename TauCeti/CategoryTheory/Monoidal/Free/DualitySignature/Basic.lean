@@ -205,12 +205,6 @@ namespace FreeRigid
 
 variable {S}
 
-/-- Construct an object of `S.FreeRigid` from a formal rigid object. -/
-abbrev mk (as : RigidObject S.Obj) : S.FreeRigid := ⟨as⟩
-
-/-- Extract the underlying formal rigid object of an object of `S.FreeRigid`. -/
-abbrev as (X : S.FreeRigid) : RigidObject S.Obj := MonoidalCore.Free.as X
-
 /-- The object of the free rigid monoidal category given by a single generating object. -/
 @[expose] def of (a : S.Obj) : S.FreeRigid := ⟨.of a⟩
 
@@ -249,18 +243,18 @@ abbrev Hom (X Y : RigidObject S.Obj) : Type (max u v) :=
 @[match_pattern] abbrev Hom.coupon (g : S.Coupon) : Hom (S := S) (S.src g) (S.tgt g) :=
   MonoidalCore.Hom.gen (.coupon g)
 
-/-- The morphism of the free rigid monoidal category represented by a formal morphism. -/
-abbrev homMk {X Y : S.FreeRigid} (f : Hom (S := S) X.as Y.as) : X ⟶ Y :=
-  MonoidalCore.homMk f
-
 /-- The chosen right dual of an object of `S.FreeRigid` is its formal right dual, with the
 formal evaluation and coevaluation. -/
 instance : RightRigidCategory S.FreeRigid where
   rightDual X :=
     { rightDual := ⟨X.as.rightDual⟩
       exact :=
-        { coevaluation' := homMk (X := 𝟙_ _) (Y := X ⊗ ⟨X.as.rightDual⟩) (Hom.ηRight X.as)
-          evaluation' := homMk (X := ⟨X.as.rightDual⟩ ⊗ X) (Y := 𝟙_ _) (Hom.εRight X.as)
+        { coevaluation' :=
+            MonoidalCore.homMk (P := freeRigidPresentation S)
+              (X := 𝟙_ _) (Y := X ⊗ ⟨X.as.rightDual⟩) (Hom.ηRight X.as)
+          evaluation' :=
+            MonoidalCore.homMk (P := freeRigidPresentation S)
+              (X := ⟨X.as.rightDual⟩ ⊗ X) (Y := 𝟙_ _) (Hom.εRight X.as)
           coevaluation_evaluation' := Quotient.sound (.extra .right_coevaluation_evaluation)
           evaluation_coevaluation' := Quotient.sound (.extra .right_evaluation_coevaluation) } }
 
@@ -270,8 +264,12 @@ instance : LeftRigidCategory S.FreeRigid where
   leftDual X :=
     { leftDual := ⟨X.as.leftDual⟩
       exact :=
-        { coevaluation' := homMk (X := 𝟙_ _) (Y := ⟨X.as.leftDual⟩ ⊗ X) (Hom.ηLeft X.as)
-          evaluation' := homMk (X := X ⊗ ⟨X.as.leftDual⟩) (Y := 𝟙_ _) (Hom.εLeft X.as)
+        { coevaluation' :=
+            MonoidalCore.homMk (P := freeRigidPresentation S)
+              (X := 𝟙_ _) (Y := ⟨X.as.leftDual⟩ ⊗ X) (Hom.ηLeft X.as)
+          evaluation' :=
+            MonoidalCore.homMk (P := freeRigidPresentation S)
+              (X := X ⊗ ⟨X.as.leftDual⟩) (Y := 𝟙_ _) (Hom.εLeft X.as)
           coevaluation_evaluation' := Quotient.sound (.extra .left_coevaluation_evaluation)
           evaluation_coevaluation' := Quotient.sound (.extra .left_evaluation_coevaluation) } }
 
@@ -305,7 +303,7 @@ theorem of_ne_doubleRightDual (a : S.Obj) : (of a : S.FreeRigid) ≠ ((of a : S.
   intro h
   rw [of, ← mk_rightDual, ← mk_rightDual] at h
   exact RigidObject.normalize_rightDual_rightDual_ne a
-    (congrArg (RigidObject.normalize ∘ FreeRigid.as) h).symm
+    (congrArg (fun X : S.FreeRigid ↦ RigidObject.normalize X.as) h).symm
 
 /-- Evaluating a formal rigid object in `S.FreeRigid` at the generating objects recovers the object
 itself. -/
@@ -325,34 +323,35 @@ theorem eval_of (X : RigidObject S.Obj) :
 
 /-- The generating morphism given by a coupon, from its source to its target. -/
 def coupon (g : S.Coupon) : (⟨S.src g⟩ : S.FreeRigid) ⟶ ⟨S.tgt g⟩ :=
-  homMk (Hom.coupon g)
+  MonoidalCore.homMk (Hom.coupon g)
 
 /-- `Hom.εRight` represents the evaluation of the chosen right dual. -/
 @[simp]
 theorem homMk_ε_right (X : S.FreeRigid) :
-    homMk (X := Xᘁ ⊗ X) (Y := 𝟙_ _) (Hom.εRight X.as) = ε_ X Xᘁ := (rfl)
+    MonoidalCore.homMk (X := Xᘁ ⊗ X) (Y := 𝟙_ _) (Hom.εRight X.as) = ε_ X Xᘁ := (rfl)
 
 /-- `Hom.ηRight` represents the coevaluation of the chosen right dual. -/
 @[simp]
 theorem homMk_η_right (X : S.FreeRigid) :
-    homMk (X := 𝟙_ _) (Y := X ⊗ Xᘁ) (Hom.ηRight X.as) = η_ X Xᘁ := (rfl)
+    MonoidalCore.homMk (X := 𝟙_ _) (Y := X ⊗ Xᘁ) (Hom.ηRight X.as) = η_ X Xᘁ := (rfl)
 
 /-- `Hom.εLeft` represents the evaluation of the chosen left dual. -/
 @[simp]
 theorem homMk_ε_left (X : S.FreeRigid) :
-    homMk (X := X ⊗ (ᘁX : S.FreeRigid)) (Y := 𝟙_ _) (Hom.εLeft X.as) =
+    MonoidalCore.homMk (X := X ⊗ (ᘁX : S.FreeRigid)) (Y := 𝟙_ _) (Hom.εLeft X.as) =
       ε_ (ᘁX : S.FreeRigid) X := (rfl)
 
 /-- `Hom.ηLeft` represents the coevaluation of the chosen left dual. -/
 @[simp]
 theorem homMk_η_left (X : S.FreeRigid) :
-    homMk (X := 𝟙_ _) (Y := (ᘁX : S.FreeRigid) ⊗ X) (Hom.ηLeft X.as) =
+    MonoidalCore.homMk (X := 𝟙_ _) (Y := (ᘁX : S.FreeRigid) ⊗ X) (Hom.ηLeft X.as) =
       η_ (ᘁX : S.FreeRigid) X := (rfl)
 
 /-- `Hom.coupon g` represents `coupon g`. -/
 @[simp]
 theorem homMk_coupon (g : S.Coupon) :
-    homMk (X := ⟨S.src g⟩) (Y := ⟨S.tgt g⟩) (Hom.coupon g) = coupon g := (rfl)
+    MonoidalCore.homMk (X := (⟨S.src g⟩ : S.FreeRigid)) (Y := ⟨S.tgt g⟩) (Hom.coupon g) =
+      coupon g := (rfl)
 
 /-- Induction principle for morphisms of the free rigid monoidal category: a property of
 morphisms holding for identities, associators, unitors, evaluations and coevaluations of the
@@ -551,29 +550,8 @@ theorem lift_map_coevaluation_leftDual (X : S.FreeRigid) :
 
 /-- `lift fo fc` is strong monoidal, with identity unit comparison and tensorator. -/
 instance : (lift fo fc).Monoidal :=
-  Functor.CoreMonoidal.toMonoidal
-    { εIso := Iso.refl _
-      μIso := fun _ _ ↦ Iso.refl _
-      μIso_hom_natural_left := by
-        intros
-        dsimp only [Iso.refl_hom, lift_obj_tensor]
-        simp
-      μIso_hom_natural_right := by
-        intros
-        dsimp only [Iso.refl_hom, lift_obj_tensor]
-        simp
-      associativity := by
-        intros
-        dsimp only [Iso.refl_hom, lift_obj_tensor]
-        simp
-      left_unitality := by
-        intros
-        dsimp only [Iso.refl_hom, lift_obj_tensor, lift_obj_tensorUnit]
-        simp [lift_map_leftUnitor_hom]
-      right_unitality := by
-        intros
-        dsimp only [Iso.refl_hom, lift_obj_tensor, lift_obj_tensorUnit]
-        simp [lift_map_rightUnitor_hom] }
+  (MonoidalCore.liftCoreMonoidal (P := freeRigidPresentation S) (RigidObject.eval fo) rfl
+    (fun _ _ ↦ rfl) (liftGen fo fc) (lift_hrel fo fc)).toMonoidal
 
 /-- The unit morphism of `lift fo fc` is the identity. -/
 @[simp]
@@ -725,7 +703,7 @@ theorem couponCount_eqToHom (g₀ : S.Coupon) {X Y : S.FreeRigid} (h : X = Y) :
 /-- No coupon is identified with an identity morphism in `S.FreeRigid`. In particular, a nullary
 coupon `𝟙_ S.FreeRigid ⟶ 𝟙_ S.FreeRigid` is distinct from `𝟙 (𝟙_ S.FreeRigid)`. -/
 theorem coupon_ne_id (g : S.Coupon) (h : S.src g = S.tgt g) :
-    coupon g ≠ eqToHom (congrArg FreeRigid.mk h) := by
+    coupon g ≠ eqToHom (congrArg MonoidalCore.Free.mk h) := by
   intro heq
   have hc := congrArg (couponCount g) heq
   simp at hc
@@ -734,8 +712,8 @@ theorem coupon_ne_id (g : S.Coupon) (h : S.src g = S.tgt g) :
 theorem coupon_ne_coupon {g₁ g₂ : S.Coupon} (hsrc : S.src g₁ = S.src g₂)
     (htgt : S.tgt g₁ = S.tgt g₂) (hne : g₁ ≠ g₂) :
     coupon g₁ ≠
-      eqToHom (congrArg FreeRigid.mk hsrc) ≫ coupon g₂ ≫
-        eqToHom (congrArg FreeRigid.mk htgt.symm) := by
+      eqToHom (congrArg MonoidalCore.Free.mk hsrc) ≫ coupon g₂ ≫
+        eqToHom (congrArg MonoidalCore.Free.mk htgt.symm) := by
   intro heq
   have hc := congrArg (couponCount g₁) heq
   simp [hne.symm] at hc
@@ -1329,6 +1307,19 @@ theorem ofFreeMonoidal_obj_tensor (S : TensorSignature.{u, v}) (X Y : S.FreeMono
 theorem ofFreeMonoidal_obj (S : TensorSignature.{u, v}) (X : S.FreeMonoidal) :
     (ofFreeMonoidal S).obj X = ⟨X.as.toRigidObject⟩ :=
   projectObj_of_toDualitySignature S X.as
+
+/-- `ofFreeMonoidal S` is injective on objects. -/
+theorem ofFreeMonoidal_obj_injective (S : TensorSignature.{u, v}) :
+    Function.Injective (ofFreeMonoidal S).obj := by
+  intro X Y h
+  rw [ofFreeMonoidal_obj, ofFreeMonoidal_obj] at h
+  exact MonoidalCore.Free.ext
+    (FreeMonoidalCategory.toRigidObject_injective (congrArg MonoidalCore.Free.as h))
+
+@[simp]
+theorem ofFreeMonoidal_obj_inj (S : TensorSignature.{u, v}) {X Y : S.FreeMonoidal} :
+    (ofFreeMonoidal S).obj X = (ofFreeMonoidal S).obj Y ↔ X = Y :=
+  (ofFreeMonoidal_obj_injective S).eq_iff
 
 instance (S : TensorSignature.{u, v}) : (ofFreeMonoidal S).Monoidal := by
   unfold ofFreeMonoidal; infer_instance

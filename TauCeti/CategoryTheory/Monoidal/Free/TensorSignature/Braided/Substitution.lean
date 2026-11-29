@@ -76,27 +76,14 @@ namespace FreeBraided
 
 /-- Substitute formal tensor words for generating objects and raw braided expressions for coupons.
 Endpoints are interpreted by `FreeMonoidalCategory.projectObj`. -/
-def Hom.subst (σ : BraidedSubstitution S T) :
+@[expose] def Hom.subst (σ : BraidedSubstitution S T) :
     ∀ {X Y : FreeMonoidalCategory S.Obj},
-      Hom X Y → Hom (projectObj σ.obj X).as (projectObj σ.obj Y).as
-  | _, _, .id X => MonoidalCore.Hom.id (projectObj σ.obj X).as
-  | _, _, .α_hom X Y Z =>
-    MonoidalCore.Hom.α_hom (projectObj σ.obj X).as (projectObj σ.obj Y).as (projectObj σ.obj Z).as
-  | _, _, .α_inv X Y Z =>
-    MonoidalCore.Hom.α_inv (projectObj σ.obj X).as (projectObj σ.obj Y).as (projectObj σ.obj Z).as
-  | _, _, .l_hom X => MonoidalCore.Hom.l_hom (projectObj σ.obj X).as
-  | _, _, .l_inv X => MonoidalCore.Hom.l_inv (projectObj σ.obj X).as
-  | _, _, .ρ_hom X => MonoidalCore.Hom.ρ_hom (projectObj σ.obj X).as
-  | _, _, .ρ_inv X => MonoidalCore.Hom.ρ_inv (projectObj σ.obj X).as
-  | _, _, .gen g =>
-    match g with
-    | .β_hom X Y => .βHom (projectObj σ.obj X).as (projectObj σ.obj Y).as
-    | .β_inv X Y => .βInv (projectObj σ.obj X).as (projectObj σ.obj Y).as
-    | .coupon g => σ.coupon g
-  | _, _, .comp f g => (Hom.subst σ f).comp (Hom.subst σ g)
-  | _, _, .whiskerLeft X f => (Hom.subst σ f).whiskerLeft (projectObj σ.obj X).as
-  | _, _, .whiskerRight f X => (Hom.subst σ f).whiskerRight (projectObj σ.obj X).as
-  | _, _, .tensor f g => (Hom.subst σ f).tensor (Hom.subst σ g)
+      Hom X Y → Hom (projectObj σ.obj X).as (projectObj σ.obj Y).as :=
+  MonoidalCore.Hom.subst (φ := fun Z ↦ (projectObj σ.obj Z).as) rfl (fun _ _ ↦ rfl)
+    (fun
+      | .β_hom X Y => Hom.βHom (projectObj σ.obj X).as (projectObj σ.obj Y).as
+      | .β_inv X Y => Hom.βInv (projectObj σ.obj X).as (projectObj σ.obj Y).as
+      | .coupon g => σ.coupon g)
 
 /-- Raw braided substitution sends a formal identity to the formal identity at the substituted
 word. -/
@@ -200,19 +187,19 @@ open FreeBraided
 variable (σ : BraidedSubstitution S T)
 
 -- Exposed so that `σ.toFunctor.obj ⟨X⟩` reduces to `projectObj σ.obj X`, matching the dependent
--- endpoint types of `FreeBraided.homMk (f.subst σ)` in `toFunctor_map_homMk`.
+-- endpoint types of `MonoidalCore.homMk (Hom.subst σ f)` in `toFunctor_map_homMk`.
 /-- The strong braided functor induced by a raw braided substitution: the universal lift of `σ.obj`
 and the equivalence classes of `σ.coupon`. -/
 @[expose] def toFunctor : S.FreeBraided ⥤ T.FreeBraided :=
-  FreeBraided.lift σ.obj (fun g ↦ FreeBraided.homMk (σ.coupon g))
+  FreeBraided.lift σ.obj (fun g ↦ MonoidalCore.homMk (σ.coupon g))
 
 /-- `σ.toFunctor` is strong monoidal, with identity unit comparison and tensorator. -/
 instance : σ.toFunctor.Monoidal :=
-  inferInstanceAs (FreeBraided.lift σ.obj (fun g ↦ FreeBraided.homMk (σ.coupon g))).Monoidal
+  inferInstanceAs (FreeBraided.lift σ.obj (fun g ↦ MonoidalCore.homMk (σ.coupon g))).Monoidal
 
 /-- `σ.toFunctor` is a strong braided functor. -/
 instance : σ.toFunctor.Braided :=
-  inferInstanceAs (FreeBraided.lift σ.obj (fun g ↦ FreeBraided.homMk (σ.coupon g))).Braided
+  inferInstanceAs (FreeBraided.lift σ.obj (fun g ↦ MonoidalCore.homMk (σ.coupon g))).Braided
 
 /-- The unit morphism of `σ.toFunctor` is the identity. -/
 @[simp]
@@ -258,7 +245,7 @@ theorem toFunctor_obj_tensorUnit :
 /-- `σ.toFunctor` sends each coupon `g` to the equivalence class of `σ.coupon g`. -/
 @[simp]
 theorem toFunctor_map_coupon (g : S.Coupon) :
-    σ.toFunctor.map (FreeBraided.coupon g) = FreeBraided.homMk (σ.coupon g) :=
+    σ.toFunctor.map (FreeBraided.coupon g) = MonoidalCore.homMk (σ.coupon g) :=
   FreeBraided.lift_map_coupon _ _ g
 
 /-- `σ.toFunctor` preserves left whiskering strictly. -/
@@ -325,35 +312,33 @@ theorem toFunctor_map_braiding_inv (X Y : S.FreeBraided) :
   FreeBraided.lift_map_braiding_inv _ _ X Y
 
 /-- Applying `σ.toFunctor` to the equivalence class of a raw braided expression gives the
-equivalence class of its raw substitution `f.subst σ`. -/
+equivalence class of its raw substitution `Hom.subst σ f`. -/
 @[simp]
 theorem toFunctor_map_homMk {X Y : FreeMonoidalCategory S.Obj} (f : FreeBraided.Hom X Y) :
-    σ.toFunctor.map (FreeBraided.homMk (X := ⟨X⟩) (Y := ⟨Y⟩) f) =
-      FreeBraided.homMk (Hom.subst σ f) := by
-  induction f with
-  | id X => exact (lift σ.obj _).map_id ⟨X⟩
-  | α_hom X Y Z => exact lift_map_associator_hom _ _ ⟨X⟩ ⟨Y⟩ ⟨Z⟩
-  | α_inv X Y Z => exact lift_map_associator_inv _ _ ⟨X⟩ ⟨Y⟩ ⟨Z⟩
-  | l_hom X => exact lift_map_leftUnitor_hom _ _ ⟨X⟩
-  | l_inv X => exact lift_map_leftUnitor_inv _ _ ⟨X⟩
-  | ρ_hom X => exact lift_map_rightUnitor_hom _ _ ⟨X⟩
-  | ρ_inv X => exact lift_map_rightUnitor_inv _ _ ⟨X⟩
-  | gen g =>
-    cases g with
-    | β_hom X Y => exact lift_map_braiding_hom _ _ ⟨X⟩ ⟨Y⟩
-    | β_inv X Y => exact lift_map_braiding_inv _ _ ⟨X⟩ ⟨Y⟩
-    | coupon g =>
-      exact (congrArg σ.toFunctor.map (homMk_coupon g)).trans (lift_map_coupon σ.obj _ g)
-  | comp f g hf hg =>
-    exact ((lift σ.obj _).map_comp (homMk f) (homMk g)).trans (congrArg₂ (· ≫ ·) hf hg)
-  | whiskerLeft X f hf =>
-    exact (lift_map_whiskerLeft _ _ ⟨X⟩ (homMk f)).trans
-      (congrArg (projectObj σ.obj X ◁ ·) hf)
-  | whiskerRight f X hf =>
-    exact (lift_map_whiskerRight _ _ (homMk f) ⟨X⟩).trans
-      (congrArg (· ▷ projectObj σ.obj X) hf)
-  | tensor f g hf hg =>
-    exact (lift_map_tensorHom _ _ (homMk f) (homMk g)).trans (congrArg₂ (· ⊗ₘ ·) hf hg)
+    σ.toFunctor.map (MonoidalCore.homMk (X := (⟨X⟩ : S.FreeBraided)) (Y := ⟨Y⟩) f) =
+      MonoidalCore.homMk (Hom.subst σ f) :=
+  MonoidalCore.lift_map_homMk_subst (P := S.freeBraidedPresentation)
+    (P' := T.freeBraidedPresentation) (projectObj σ.obj) rfl (fun _ _ ↦ rfl) _
+    (fun
+      | .β_hom X Y => FreeBraided.Hom.βHom (projectObj σ.obj X).as (projectObj σ.obj Y).as
+      | .β_inv X Y => FreeBraided.Hom.βInv (projectObj σ.obj X).as (projectObj σ.obj Y).as
+      | .coupon g => σ.coupon g)
+    (fun
+      | .β_hom X Y =>
+        (MonoidalCore.lift_map_gen (P := S.freeBraidedPresentation)
+          (hrel := FreeBraided.lift_hrel σ.obj (fun g ↦ MonoidalCore.homMk (σ.coupon g)))
+          (.β_hom X Y)).symm.trans (FreeBraided.lift_map_braiding_hom _ _ ⟨X⟩ ⟨Y⟩)
+      | .β_inv X Y =>
+        (MonoidalCore.lift_map_gen (P := S.freeBraidedPresentation)
+          (hrel := FreeBraided.lift_hrel σ.obj (fun g ↦ MonoidalCore.homMk (σ.coupon g)))
+          (.β_inv X Y)).symm.trans (FreeBraided.lift_map_braiding_inv _ _ ⟨X⟩ ⟨Y⟩)
+      | .coupon g =>
+        ((MonoidalCore.lift_map_gen (P := S.freeBraidedPresentation)
+          (hrel := FreeBraided.lift_hrel σ.obj (fun g ↦ MonoidalCore.homMk (σ.coupon g)))
+          (.coupon g)).symm.trans
+          (congrArg (FreeBraided.lift σ.obj _).map (FreeBraided.homMk_coupon g))).trans
+          (FreeBraided.lift_map_coupon _ _ g))
+    (FreeBraided.lift_hrel σ.obj (fun g ↦ MonoidalCore.homMk (σ.coupon g))) f
 
 end BraidedSubstitution
 
@@ -363,11 +348,29 @@ namespace FreeBraided
 without requiring any equation among the replacing coupons. -/
 theorem homEquiv_subst (σ : BraidedSubstitution S T) {X Y} {f g : Hom X Y}
     (h : MonoidalCore.HomEquiv (FreeBraidedRel S) f g) :
-    MonoidalCore.HomEquiv (FreeBraidedRel T) (Hom.subst σ f) (Hom.subst σ g) := by
-  apply Quotient.exact (s := MonoidalCore.setoidHom _ _ _ _ _ _)
-  exact (σ.toFunctor_map_homMk f).symm.trans
-    ((congrArg (σ.toFunctor.map (X := ⟨X⟩) (Y := ⟨Y⟩)) (Quotient.sound h)).trans
-      (σ.toFunctor_map_homMk g))
+    MonoidalCore.HomEquiv (FreeBraidedRel T) (Hom.subst σ f) (Hom.subst σ g) :=
+  MonoidalCore.homEquiv_subst (P := S.freeBraidedPresentation)
+    (P' := T.freeBraidedPresentation) (projectObj σ.obj) rfl (fun _ _ ↦ rfl) _
+    (fun
+      | .β_hom X Y => FreeBraided.Hom.βHom (projectObj σ.obj X).as (projectObj σ.obj Y).as
+      | .β_inv X Y => FreeBraided.Hom.βInv (projectObj σ.obj X).as (projectObj σ.obj Y).as
+      | .coupon g => σ.coupon g)
+    (fun
+      | .β_hom X Y =>
+        (MonoidalCore.lift_map_gen (P := S.freeBraidedPresentation)
+          (hrel := FreeBraided.lift_hrel σ.obj (fun g ↦ MonoidalCore.homMk (σ.coupon g)))
+          (.β_hom X Y)).symm.trans (FreeBraided.lift_map_braiding_hom _ _ ⟨X⟩ ⟨Y⟩)
+      | .β_inv X Y =>
+        (MonoidalCore.lift_map_gen (P := S.freeBraidedPresentation)
+          (hrel := FreeBraided.lift_hrel σ.obj (fun g ↦ MonoidalCore.homMk (σ.coupon g)))
+          (.β_inv X Y)).symm.trans (FreeBraided.lift_map_braiding_inv _ _ ⟨X⟩ ⟨Y⟩)
+      | .coupon g =>
+        ((MonoidalCore.lift_map_gen (P := S.freeBraidedPresentation)
+          (hrel := FreeBraided.lift_hrel σ.obj (fun g ↦ MonoidalCore.homMk (σ.coupon g)))
+          (.coupon g)).symm.trans
+          (congrArg (FreeBraided.lift σ.obj _).map (FreeBraided.homMk_coupon g))).trans
+          (FreeBraided.lift_map_coupon _ _ g))
+    (FreeBraided.lift_hrel σ.obj (fun g ↦ MonoidalCore.homMk (σ.coupon g))) h
 
 end FreeBraided
 
@@ -402,8 +405,8 @@ def id (S : TensorSignature.{u, v}) : BraidedSubstitution S S where
   obj := FreeBraided.of
   coupon g :=
     cast (congrArg₂ FreeBraided.Hom
-      (congrArg FreeBraided.as (projectObj_of (S.src g))).symm
-      (congrArg FreeBraided.as (projectObj_of (S.tgt g))).symm)
+      (congrArg MonoidalCore.Free.as (projectObj_of (S.src g))).symm
+      (congrArg MonoidalCore.Free.as (projectObj_of (S.tgt g))).symm)
       (FreeBraided.Hom.coupon g)
 
 /-- The identity braided substitution sends each generating object `a` to `FreeBraided.of a`. -/
@@ -423,8 +426,8 @@ def comp (σ : BraidedSubstitution S T) (τ : BraidedSubstitution T U) :
   obj a := τ.toFunctor.obj (σ.obj a)
   coupon g :=
     cast (congrArg₂ FreeBraided.Hom
-      (congrArg FreeBraided.as (projectObj_comp σ.obj τ.obj (S.src g))).symm
-      (congrArg FreeBraided.as (projectObj_comp σ.obj τ.obj (S.tgt g))).symm)
+      (congrArg MonoidalCore.Free.as (projectObj_comp σ.obj τ.obj (S.src g))).symm
+      (congrArg MonoidalCore.Free.as (projectObj_comp σ.obj τ.obj (S.tgt g))).symm)
       (Hom.subst τ (σ.coupon g))
 
 /-- On generating objects, `σ.comp τ` applies `τ.toFunctor` to the object word `σ.obj a`. -/
@@ -439,163 +442,45 @@ theorem comp_coupon_heq (σ : BraidedSubstitution S T) (τ : BraidedSubstitution
     HEq ((σ.comp τ).coupon g) (Hom.subst τ (σ.coupon g)) :=
   cast_heq _ _
 
-private theorem hom_comp_heq {X₁ X₂ Y₁ Y₂ Z₁ Z₂ : FreeMonoidalCategory S.Obj}
-    (hX : X₁ = X₂) (hY : Y₁ = Y₂) (hZ : Z₁ = Z₂)
-    {f₁ : FreeBraided.Hom X₁ Y₁} {f₂ : FreeBraided.Hom X₂ Y₂}
-    {g₁ : FreeBraided.Hom Y₁ Z₁} {g₂ : FreeBraided.Hom Y₂ Z₂}
-    (hf : HEq f₁ f₂) (hg : HEq g₁ g₂) :
-    HEq (f₁.comp g₁) (f₂.comp g₂) := by
-  subst hX; subst hY; subst hZ
-  cases eq_of_heq hf; cases eq_of_heq hg
-  rfl
-
-private theorem hom_whiskerLeft_heq {X₁ X₂ Y₁ Y₂ Z₁ Z₂ : FreeMonoidalCategory S.Obj}
-    (hX : X₁ = X₂) (hY : Y₁ = Y₂) (hZ : Z₁ = Z₂)
-    {f₁ : FreeBraided.Hom Y₁ Z₁} {f₂ : FreeBraided.Hom Y₂ Z₂} (hf : HEq f₁ f₂) :
-    HEq (f₁.whiskerLeft X₁) (f₂.whiskerLeft X₂) := by
-  subst hX; subst hY; subst hZ
-  cases eq_of_heq hf
-  rfl
-
-private theorem hom_whiskerRight_heq {X₁ X₂ Y₁ Y₂ Z₁ Z₂ : FreeMonoidalCategory S.Obj}
-    (hX : X₁ = X₂) (hY : Y₁ = Y₂) (hZ : Z₁ = Z₂)
-    {f₁ : FreeBraided.Hom X₁ Y₁} {f₂ : FreeBraided.Hom X₂ Y₂} (hf : HEq f₁ f₂) :
-    HEq (f₁.whiskerRight Z₁) (f₂.whiskerRight Z₂) := by
-  subst hX; subst hY; subst hZ
-  cases eq_of_heq hf
-  rfl
-
-private theorem hom_tensor_heq
-    {W₁ W₂ X₁ X₂ Y₁ Y₂ Z₁ Z₂ : FreeMonoidalCategory S.Obj}
-    (hW : W₁ = W₂) (hX : X₁ = X₂) (hY : Y₁ = Y₂) (hZ : Z₁ = Z₂)
-    {f₁ : FreeBraided.Hom W₁ Y₁} {f₂ : FreeBraided.Hom W₂ Y₂}
-    {g₁ : FreeBraided.Hom X₁ Z₁} {g₂ : FreeBraided.Hom X₂ Z₂}
-    (hf : HEq f₁ f₂) (hg : HEq g₁ g₂) :
-    HEq (f₁.tensor g₁) (f₂.tensor g₂) := by
-  subst hW; subst hX; subst hY; subst hZ
-  cases eq_of_heq hf; cases eq_of_heq hg
-  rfl
-
-private theorem homMk_heq_of_heq {X₁ X₂ Y₁ Y₂ : S.FreeBraided}
-    (hX : X₁ = X₂) (hY : Y₁ = Y₂)
-    {f₁ : FreeBraided.Hom X₁.as Y₁.as} {f₂ : FreeBraided.Hom X₂.as Y₂.as}
-    (hf : HEq f₁ f₂) :
-    HEq (homMk f₁) (homMk f₂) := by
-  subst hX; subst hY
-  cases eq_of_heq hf
-  rfl
-
-private theorem subst_heq_of {σ : BraidedSubstitution S U}
-    (φ : FreeMonoidalCategory S.Obj → FreeMonoidalCategory U.Obj)
-    (has : ∀ Z, (projectObj σ.obj Z).as = φ Z)
-    (F : ∀ {X Y}, FreeBraided.Hom X Y → FreeBraided.Hom (φ X) (φ Y))
-    (h_coupon : ∀ g, HEq (σ.coupon g) (F (.coupon g)))
-    {X Y : FreeMonoidalCategory S.Obj} (f : FreeBraided.Hom X Y)
-    (h_id : ∀ X, HEq (MonoidalCore.Hom.id (φ X) : FreeBraided.Hom (S := U) _ _)
-      (F (.id X)) := by intros; rfl)
-    (h_α_hom : ∀ X Y Z,
-      HEq (MonoidalCore.Hom.α_hom (φ X) (φ Y) (φ Z) : FreeBraided.Hom (S := U) _ _)
-        (F (.α_hom X Y Z)) := by intros; rfl)
-    (h_α_inv : ∀ X Y Z,
-      HEq (MonoidalCore.Hom.α_inv (φ X) (φ Y) (φ Z) : FreeBraided.Hom (S := U) _ _)
-        (F (.α_inv X Y Z)) := by intros; rfl)
-    (h_l_hom : ∀ X, HEq (MonoidalCore.Hom.l_hom (φ X) : FreeBraided.Hom (S := U) _ _)
-      (F (.l_hom X)) := by intros; rfl)
-    (h_l_inv : ∀ X, HEq (MonoidalCore.Hom.l_inv (φ X) : FreeBraided.Hom (S := U) _ _)
-      (F (.l_inv X)) := by intros; rfl)
-    (h_ρ_hom : ∀ X, HEq (MonoidalCore.Hom.ρ_hom (φ X) : FreeBraided.Hom (S := U) _ _)
-      (F (.ρ_hom X)) := by intros; rfl)
-    (h_ρ_inv : ∀ X, HEq (MonoidalCore.Hom.ρ_inv (φ X) : FreeBraided.Hom (S := U) _ _)
-      (F (.ρ_inv X)) := by intros; rfl)
-    (h_β_hom : ∀ X Y, HEq (FreeBraided.Hom.βHom (φ X) (φ Y)) (F (.βHom X Y)) := by intros; rfl)
-    (h_β_inv : ∀ X Y, HEq (FreeBraided.Hom.βInv (φ X) (φ Y)) (F (.βInv X Y)) := by intros; rfl)
-    (h_comp : ∀ {X Y Z} (f : FreeBraided.Hom X Y) (g : FreeBraided.Hom Y Z),
-      HEq ((F f).comp (F g)) (F (f.comp g)) := by intros; rfl)
-    (h_whiskerLeft : ∀ X {Y Z} (f : FreeBraided.Hom Y Z),
-      HEq ((F f).whiskerLeft (φ X)) (F (f.whiskerLeft X)) := by intros; rfl)
-    (h_whiskerRight : ∀ {X Y} (f : FreeBraided.Hom X Y) Z,
-      HEq ((F f).whiskerRight (φ Z)) (F (f.whiskerRight Z)) := by intros; rfl)
-    (h_tensor : ∀ {W X Y Z} (f : FreeBraided.Hom W Y) (g : FreeBraided.Hom X Z),
-      HEq ((F f).tensor (F g)) (F (f.tensor g)) := by intros; rfl) :
-    HEq (Hom.subst σ f) (F f) := by
-  induction f with
-  | id X =>
-    rw [Hom.subst_id]
-    exact (congr_arg_heq (fun Z ↦ (MonoidalCore.Hom.id Z : FreeBraided.Hom (S := U) _ _))
-      (has X)).trans (h_id X)
-  | α_hom X Y Z =>
-    rw [Hom.subst_α_hom]
-    exact (congr_arg_heq
-      (fun p : _ × _ × _ ↦ (MonoidalCore.Hom.α_hom p.1 p.2.1 p.2.2 :
-        FreeBraided.Hom (S := U) _ _))
-      (congrArg₂ Prod.mk (has X) (congrArg₂ Prod.mk (has Y) (has Z)))).trans (h_α_hom X Y Z)
-  | α_inv X Y Z =>
-    rw [Hom.subst_α_inv]
-    exact (congr_arg_heq
-      (fun p : _ × _ × _ ↦ (MonoidalCore.Hom.α_inv p.1 p.2.1 p.2.2 :
-        FreeBraided.Hom (S := U) _ _))
-      (congrArg₂ Prod.mk (has X) (congrArg₂ Prod.mk (has Y) (has Z)))).trans (h_α_inv X Y Z)
-  | l_hom X =>
-    rw [Hom.subst_l_hom]
-    exact (congr_arg_heq (fun Z ↦ (MonoidalCore.Hom.l_hom Z : FreeBraided.Hom (S := U) _ _))
-      (has X)).trans (h_l_hom X)
-  | l_inv X =>
-    rw [Hom.subst_l_inv]
-    exact (congr_arg_heq (fun Z ↦ (MonoidalCore.Hom.l_inv Z : FreeBraided.Hom (S := U) _ _))
-      (has X)).trans (h_l_inv X)
-  | ρ_hom X =>
-    rw [Hom.subst_ρ_hom]
-    exact (congr_arg_heq (fun Z ↦ (MonoidalCore.Hom.ρ_hom Z : FreeBraided.Hom (S := U) _ _))
-      (has X)).trans (h_ρ_hom X)
-  | ρ_inv X =>
-    rw [Hom.subst_ρ_inv]
-    exact (congr_arg_heq (fun Z ↦ (MonoidalCore.Hom.ρ_inv Z : FreeBraided.Hom (S := U) _ _))
-      (has X)).trans (h_ρ_inv X)
-  | gen g =>
-    cases g with
-    | β_hom X Y =>
-      rw [Hom.subst_β_hom]
-      exact (congr_arg_heq (fun p : _ × _ ↦ FreeBraided.Hom.βHom p.1 p.2)
-        (congrArg₂ Prod.mk (has X) (has Y))).trans (h_β_hom X Y)
-    | β_inv X Y =>
-      rw [Hom.subst_β_inv]
-      exact (congr_arg_heq (fun p : _ × _ ↦ FreeBraided.Hom.βInv p.1 p.2)
-        (congrArg₂ Prod.mk (has X) (has Y))).trans (h_β_inv X Y)
-    | coupon g =>
-      rw [Hom.subst_coupon]
-      exact h_coupon g
-  | comp f g hf hg =>
-    rw [Hom.subst_comp]
-    exact (hom_comp_heq (has _) (has _) (has _) hf hg).trans (h_comp f g)
-  | whiskerLeft X f hf =>
-    rw [Hom.subst_whiskerLeft]
-    exact (hom_whiskerLeft_heq (has X) (has _) (has _) hf).trans (h_whiskerLeft X f)
-  | whiskerRight f X hf =>
-    rw [Hom.subst_whiskerRight]
-    exact (hom_whiskerRight_heq (has _) (has _) (has X) hf).trans (h_whiskerRight f X)
-  | tensor f g hf hg =>
-    rw [Hom.subst_tensor]
-    exact (hom_tensor_heq (has _) (has _) (has _) (has _) hf hg).trans (h_tensor f g)
-
 /-- Substituting along the identity braided substitution leaves every raw braided expression
 heterogeneously unchanged. -/
 theorem id_subst_heq {X Y : FreeMonoidalCategory S.Obj} (f : FreeBraided.Hom X Y) :
     HEq (Hom.subst (id S) f) f :=
-  subst_heq_of _root_.id
-    (fun Z ↦ congrArg FreeBraided.as (projectObj_of Z))
-    (fun {_ _} f ↦ f) id_coupon_heq f
+  MonoidalCore.Hom.subst_heq
+    (fun Z ↦ congrArg MonoidalCore.Free.as (projectObj_of Z))
+    (fun {_ _} f ↦ f)
+    (fun
+      | .β_hom X Y => congr_arg_heq (fun p : _ × _ ↦ FreeBraided.Hom.βHom p.1 p.2)
+        (congrArg₂ Prod.mk (congrArg MonoidalCore.Free.as (projectObj_of X))
+          (congrArg MonoidalCore.Free.as (projectObj_of Y)))
+      | .β_inv X Y => congr_arg_heq (fun p : _ × _ ↦ FreeBraided.Hom.βInv p.1 p.2)
+        (congrArg₂ Prod.mk (congrArg MonoidalCore.Free.as (projectObj_of X))
+          (congrArg MonoidalCore.Free.as (projectObj_of Y)))
+      | .coupon g => id_coupon_heq g)
+    f
 
 /-- Substituting along a composite braided substitution `σ.comp τ` agrees heterogeneously with
 substituting along `σ` followed by `τ`. -/
 theorem comp_subst_heq (σ : BraidedSubstitution S T) (τ : BraidedSubstitution T U)
     {X Y : FreeMonoidalCategory S.Obj} (f : FreeBraided.Hom X Y) :
     HEq (Hom.subst (σ.comp τ) f) (Hom.subst τ (Hom.subst σ f)) :=
-  subst_heq_of (fun Z ↦ (projectObj τ.obj (projectObj σ.obj Z).as).as)
-    (fun Z ↦ by
-      rw [show (σ.comp τ).obj = fun a ↦ projectObj τ.obj (σ.obj a).as from
-        funext fun a ↦ (comp_obj σ τ a).trans (τ.toFunctor_obj (σ.obj a))]
-      exact congrArg FreeBraided.as (projectObj_comp σ.obj τ.obj Z))
-    (fun {_ _} f ↦ Hom.subst τ (Hom.subst σ f)) (comp_coupon_heq σ τ) f
+  have has (Z : FreeMonoidalCategory S.Obj) :
+      (projectObj (σ.comp τ).obj Z).as = (projectObj τ.obj (projectObj σ.obj Z).as).as := by
+    rw [show (σ.comp τ).obj = fun a ↦ projectObj τ.obj (σ.obj a).as from
+      funext fun a ↦ (comp_obj σ τ a).trans (τ.toFunctor_obj (σ.obj a))]
+    exact congrArg MonoidalCore.Free.as (projectObj_comp σ.obj τ.obj Z)
+  MonoidalCore.Hom.subst_heq
+    (φ := fun Z ↦ (projectObj (σ.comp τ).obj Z).as)
+    (ψ := fun Z ↦ (projectObj τ.obj (projectObj σ.obj Z).as).as)
+    has
+    (fun {_ _} f ↦ Hom.subst τ (Hom.subst σ f))
+    (fun
+      | .β_hom X Y => congr_arg_heq (fun p : _ × _ ↦ FreeBraided.Hom.βHom p.1 p.2)
+        (congrArg₂ Prod.mk (has X) (has Y))
+      | .β_inv X Y => congr_arg_heq (fun p : _ × _ ↦ FreeBraided.Hom.βInv p.1 p.2)
+        (congrArg₂ Prod.mk (has X) (has Y))
+      | .coupon g => comp_coupon_heq σ τ g)
+    f
 
 /-- The strong braided functor induced by the identity braided substitution is the identity functor
 on `S.FreeBraided`. -/
@@ -605,7 +490,7 @@ theorem id_toFunctor (S : TensorSignature.{u, v}) :
   refine Functor.hext (fun X ↦ projectObj_of X.as) fun X Y f ↦ ?_
   induction f using Quotient.inductionOn with | _ f
   exact (heq_of_eq ((id S).toFunctor_map_homMk f)).trans
-    (homMk_heq_of_heq (projectObj_of X.as) (projectObj_of Y.as) (id_subst_heq f))
+    (MonoidalCore.homMk_heq (projectObj_of X.as) (projectObj_of Y.as) (id_subst_heq f))
 
 /-- The strong braided functor induced by a composite braided substitution is the composite of the
 induced strong braided functors. -/
@@ -615,7 +500,7 @@ theorem comp_toFunctor (σ : BraidedSubstitution S T) (τ : BraidedSubstitution 
   refine Functor.hext (fun X ↦ projectObj_comp σ.obj τ.obj X.as) fun X Y f ↦ ?_
   induction f using Quotient.inductionOn with | _ f
   refine (heq_of_eq ((σ.comp τ).toFunctor_map_homMk f)).trans ?_
-  refine (homMk_heq_of_heq (projectObj_comp σ.obj τ.obj X.as)
+  refine (MonoidalCore.homMk_heq (projectObj_comp σ.obj τ.obj X.as)
     (projectObj_comp σ.obj τ.obj Y.as) (comp_subst_heq σ τ f)).trans ?_
   exact heq_of_eq ((τ.toFunctor_map_homMk (Hom.subst σ f)).symm.trans
     (congrArg τ.toFunctor.map (σ.toFunctor_map_homMk f).symm))
@@ -627,8 +512,9 @@ theorem id_comp (σ : BraidedSubstitution S T) : (id S).comp σ = σ := by
     (Function.hfunext rfl fun g _ hg ↦ ?_)
   cases eq_of_heq hg
   refine (comp_coupon_heq (id S) σ g).trans ?_
-  exact (FreeBraided.Hom.subst_congr_heq σ (congrArg FreeBraided.as (projectObj_of (S.src g)))
-    (congrArg FreeBraided.as (projectObj_of (S.tgt g))) (id_coupon_heq g)).trans
+  exact (FreeBraided.Hom.subst_congr_heq σ
+    (congrArg MonoidalCore.Free.as (projectObj_of (S.src g)))
+    (congrArg MonoidalCore.Free.as (projectObj_of (S.tgt g))) (id_coupon_heq g)).trans
     (heq_of_eq (FreeBraided.Hom.subst_coupon σ g))
 
 /-- Postcomposing with the identity braided substitution leaves a substitution unchanged. -/
@@ -649,8 +535,8 @@ theorem comp_assoc (σ : BraidedSubstitution S T) (τ : BraidedSubstitution T U)
   cases eq_of_heq hg
   refine (comp_coupon_heq (σ.comp τ) υ g).trans ?_
   refine (FreeBraided.Hom.subst_congr_heq υ
-    (congrArg FreeBraided.as (projectObj_comp σ.obj τ.obj (S.src g)))
-    (congrArg FreeBraided.as (projectObj_comp σ.obj τ.obj (S.tgt g)))
+    (congrArg MonoidalCore.Free.as (projectObj_comp σ.obj τ.obj (S.src g)))
+    (congrArg MonoidalCore.Free.as (projectObj_comp σ.obj τ.obj (S.tgt g)))
     (comp_coupon_heq σ τ g)).trans ?_
   exact (comp_subst_heq τ υ (σ.coupon g)).symm.trans (comp_coupon_heq σ (τ.comp υ) g).symm
 

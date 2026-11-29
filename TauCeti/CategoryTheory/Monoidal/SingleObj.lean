@@ -92,6 +92,7 @@ theorem whiskerRight_eq {X₁ X₂ : SingleObj M} (f : X₁ ⟶ X₂) (Y : Singl
     f ▷ Y = f := rfl
 
 /-- Tensoring morphisms in `SingleObj M` is multiplication in `M`. -/
+@[simp]
 theorem tensorHom_as_mul {X₁ Y₁ X₂ Y₂ : SingleObj M} (f : X₁ ⟶ Y₁) (g : X₂ ⟶ Y₂) :
     f ⊗ₘ g = (f : M) * (g : M) := rfl
 
@@ -110,28 +111,12 @@ theorem rightUnitor_eq_refl (X : SingleObj M) : ρ_ X = Iso.refl _ := rfl
 /-- The right-rigid structure on `SingleObj M`, with `SingleObj.star M` self-dual and unit
 evaluation and coevaluation. -/
 scoped instance rightRigidCategory : RightRigidCategory (SingleObj M) where
-  rightDual _ :=
-    { rightDual := star M
-      exact :=
-        { coevaluation' := (1 : M)
-          evaluation' := (1 : M)
-          coevaluation_evaluation' := by
-            simp [id_as_one, comp_as_mul]
-          evaluation_coevaluation' := by
-            simp [id_as_one, comp_as_mul] } }
+  rightDual _ := hasRightDualUnit
 
 /-- The left-rigid structure on `SingleObj M`, with `SingleObj.star M` self-dual and unit
 evaluation and coevaluation. -/
 scoped instance leftRigidCategory : LeftRigidCategory (SingleObj M) where
-  leftDual _ :=
-    { leftDual := star M
-      exact :=
-        { coevaluation' := (1 : M)
-          evaluation' := (1 : M)
-          coevaluation_evaluation' := by
-            simp [id_as_one, comp_as_mul]
-          evaluation_coevaluation' := by
-            simp [id_as_one, comp_as_mul] } }
+  leftDual _ := hasLeftDualUnit
 
 /-- The rigid structure on `SingleObj M`. -/
 scoped instance rigidCategory : RigidCategory (SingleObj M) where

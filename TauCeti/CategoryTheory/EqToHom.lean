@@ -21,6 +21,8 @@ and avoid exposing the definitional equality of the objects being transported.
 
 * `TauCeti.eqToHom_self_comp`: transporting along an equality of an object with itself, which may
   only be definitional, leaves a composite unchanged.
+* `TauCeti.eq_eqToHom_comp_of_heq` and `TauCeti.eq_comp_eqToHom_of_heq`: one-sided `eqToHom`
+  factorizations of heterogeneously equal morphisms with a shared endpoint.
 * `TauCeti.eqToHom_conjugate_cancel`: transporting a morphism and then transporting it back leaves
   it unchanged.
 * `TauCeti.eqToHom_conjugate_eq_id`, `TauCeti.eqToHom_conjugate_eq_comp` and
@@ -68,6 +70,20 @@ between objects that are definitionally equal but not syntactically equal, so th
 `eqToHom_refl` does not apply. -/
 theorem eqToHom_self_comp {C : Type*} [Category* C] {Y Z : C} (h : Y = Y) (f : Y ⟶ Z) :
     eqToHom h ≫ f = f := by simp
+
+/-- A morphism heterogeneously equal to `g` with equal targets factors through `eqToHom` on the
+left. -/
+theorem eq_eqToHom_comp_of_heq {C : Type*} [Category* C]
+    {X X' Y : C} {f : X ⟶ Y} {g : X' ⟶ Y} (hX : X = X') (h : HEq f g) :
+    f = eqToHom hX ≫ g := by
+  simpa using (conj_eqToHom_iff_heq f g hX rfl).mpr h
+
+/-- A morphism heterogeneously equal to `g` with equal sources factors through `eqToHom` on the
+right. -/
+theorem eq_comp_eqToHom_of_heq {C : Type*} [Category* C]
+    {X Y Y' : C} {f : X ⟶ Y} {g : X ⟶ Y'} (hY : Y' = Y) (h : HEq f g) :
+    f = g ≫ eqToHom hY := by
+  simpa using (conj_eqToHom_iff_heq f g rfl hY.symm).mpr h
 
 /-- Transporting a morphism along object equalities and then back leaves it unchanged. -/
 theorem eqToHom_conjugate_cancel {C : Type*} [Category* C] {X X' Y Y' : C}
