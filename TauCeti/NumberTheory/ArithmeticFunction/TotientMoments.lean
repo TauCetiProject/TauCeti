@@ -7,182 +7,114 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Data.Nat.Totient
-public import Mathlib.NumberTheory.ArithmeticFunction.Misc
 public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 public import Mathlib.NumberTheory.Harmonic.Defs
-import Mathlib.NumberTheory.Harmonic.Bounds
 import Mathlib.NumberTheory.SumPrimeReciprocals
+import TauCeti.NumberTheory.ArithmeticFunction.DivisorBounds
+import TauCeti.NumberTheory.ArithmeticFunction.JordanTotient
 import TauCeti.NumberTheory.ArithmeticFunction.Misc
-import TauCeti.NumberTheory.Divisors
+import TauCeti.NumberTheory.ArithmeticFunction.Moebius
 import TauCeti.NumberTheory.EulerProduct.Squarefree
 
 /-!
 # Divisor moments over reciprocal totients
 
-For every fixed `j ≥ 0`, the sum `∑_{1 ≤ q ≤ Q} τ(q) ^ j / φ(q)` of the `j`-th power of the
-number-of-divisors function against the reciprocal of Euler's totient is at most
-`C_j (1 + log Q) ^ (2 ^ j)`. The proof has two parts.
+For every fixed `j ≥ 0` there is a constant `C_j > 0` such that, for every real `Q ≥ 1`, the sum
+`∑_{1 ≤ q ≤ Q} τ(q) ^ j / φ(q)` of the `j`-th power of the number-of-divisors function against
+the reciprocal of Euler's totient is at most `C_j (1 + log Q) ^ (2 ^ j)`. Since every term is
+nonnegative, the same bound, with the same constant, holds for the sum restricted to the `q`
+coprime to any fixed `s`. Sieve estimates use this to bound sums over moduli `q` weighted by
+powers of `τ(q)`, such as the remainder terms summed over the moduli of a sieve, uniformly in a
+coprimality restriction on `q`.
 
-* The sum `∑_{q ≤ N} τ(q) ^ j / q` is at most `H_N ^ (2 ^ j)`, by induction on `j`: since
-  `τ(d e) ≤ τ(d) τ(e)` (`Nat.card_divisors_mul_le`), one has
-  `τ(q) ^ (j + 1) / q ≤ ∑_{d e = q} (τ(d) ^ j / d) (τ(e) ^ j / e)`, and summing over `q ≤ N` is
-  bounded by the square of the sum for `j`.
-* Writing `q / φ(q) = ∑_{d ∣ q} μ(d)² / φ(d)` and `q = d l`, the sum against `1 / φ(q)` is at most
-  `K_j ∑_{l ≤ N} τ(l) ^ j / l` with `K_j = ∑_d μ(d)² τ(d) ^ j / (d φ(d))`, a series that converges
-  because its terms are supported on squarefree `d`, multiplicative, and `O(2 ^ j / p ^ 2)` at the
-  primes.
+The proof has two parts.
 
-Since every term is nonnegative, the same bound holds for the sum restricted to `q` coprime to
-any fixed `s`, uniformly in `s`.
+* The sum `∑_{l ≤ N} τ(l) ^ j / l` is at most `H_N ^ (2 ^ j)`, with `H_N` the harmonic number
+  (`ArithmeticFunction.sum_Ioc_card_divisors_pow_div_le_harmonic_pow`, in
+  `TauCeti.NumberTheory.ArithmeticFunction.DivisorBounds`).
+* Writing `q / φ(q) = ∑_{d ∈ q.divisors} μ(d)² / φ(d)`
+  (`Nat.div_totient_eq_sum_divisors_moebius_sq_div_totient`) and `q = d l`, the weighted
+  convolution identity `ArithmeticFunction.sum_Ioc_mul_smul_eq_sum_sum` reindexes the sum over `q`
+  as a double sum over `d` and `l`. Since `τ(d l) ^ j / (d l) ≤ (τ(d) ^ j / d) (τ(l) ^ j / l)`
+  (`Nat.card_divisors_pow_div_mul_le`), the sum against `1 / φ(q)` is at most
+  `K_j ∑_{l ≤ N} τ(l) ^ j / l` with `K_j = ∑_d μ(d)² τ(d) ^ j / (d φ(d))`.
+
+The series `K_j` converges: its terms are nonnegative, multiplicative, zero at the prime powers
+`p ^ k` with `k ≥ 2`, and equal to `2 ^ j / (p (p - 1)) ≤ 2 ^ (j + 1) / p ^ 2` at a prime `p`, so
+`TauCeti.summable_of_summable_primes_of_squarefree` reduces the convergence to that of
+`∑_p 1 / p ^ 2`.
 
 ## Main results
 
-* `TauCeti.sum_Ioc_card_divisors_pow_div_le_harmonic_pow`:
-  `∑_{q ≤ N} τ(q) ^ j / q ≤ H_N ^ (2 ^ j)`.
-* `TauCeti.div_totient_eq_sum_divisors_moebius_sq_div_totient`:
-  `n / φ(n) = ∑_{d ∣ n} μ(d)² / φ(d)`.
-* `TauCeti.summable_moebius_sq_mul_card_divisors_pow_div`: the series `K_j` converges.
+* `TauCeti.summable_moebius_sq_mul_card_divisors_pow_div_mul_totient`: the series `K_j` converges.
+* `TauCeti.sum_Ioc_card_divisors_pow_div_totient_le_tsum_mul_sum`:
+  `∑_{q ≤ N} τ(q) ^ j / φ(q) ≤ K_j ∑_{l ≤ N} τ(l) ^ j / l`.
 * `TauCeti.sum_Ioc_card_divisors_pow_div_totient_le`:
   `∑_{q ≤ N} τ(q) ^ j / φ(q) ≤ K_j H_N ^ (2 ^ j)`.
-* `TauCeti.exists_sum_Ioc_card_divisors_pow_div_totient_le`: the bound
-  `C (1 + log Q) ^ (2 ^ j)` with a real cutoff `Q ≥ 1`, also for the sum over `q` coprime to `s`.
+* `TauCeti.exists_sum_Ioc_filter_coprime_card_divisors_pow_div_totient_le_mul_one_add_log_pow`:
+  the bound `C (1 + log Q) ^ (2 ^ j)` with a real cutoff `Q ≥ 1`, for the sum over all `q ≤ Q` and
+  for the sum over the `q ≤ Q` coprime to `s`, with one constant `C`.
 
 ## References
 
-* K. S. Kedlaya, *Notes on analytic number theory*, Chapter 18, §18.1, proof of Theorem 18.3.
+* K. S. Kedlaya, *Notes on analytic number theory*, Chapter 18, §18.1: the proof of Theorem 18.3
+  uses the case `j = 1`.
 -/
 
 public section
 
 open Finset ArithmeticFunction
-open scoped ArithmeticFunction.Moebius ArithmeticFunction.zeta
+open scoped ArithmeticFunction.Moebius ArithmeticFunction.zeta ArithmeticFunction.sigma
 
 namespace TauCeti
 
 /-- The arithmetic function `n ↦ τ(n) ^ j / n`. -/
 private noncomputable def divisorPowDiv (j : ℕ) : ArithmeticFunction ℝ :=
-  ⟨fun n ↦ (#n.divisors : ℝ) ^ j / n, by simp⟩
+  (((σ 0 : ArithmeticFunction ℕ) : ArithmeticFunction ℝ).ppow j).pdiv ↑ArithmeticFunction.id
 
 private theorem divisorPowDiv_apply (j n : ℕ) :
-    divisorPowDiv j n = (#n.divisors : ℝ) ^ j / n := rfl
+    divisorPowDiv j n = (#n.divisors : ℝ) ^ j / n := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · rw [ArithmeticFunction.map_zero, Nat.cast_zero, div_zero]
+  rcases Nat.eq_zero_or_pos j with rfl | hj
+  · rw [divisorPowDiv, pdiv_apply, ppow_zero, natCoe_apply, zeta_apply_ne hn, natCoe_apply,
+      id_apply, pow_zero, Nat.cast_one]
+  · rw [divisorPowDiv, pdiv_apply, ppow_apply hj, natCoe_apply, natCoe_apply, sigma_zero_apply,
+      id_apply]
+
+private theorem isMultiplicative_divisorPowDiv (j : ℕ) : (divisorPowDiv j).IsMultiplicative :=
+  isMultiplicative_sigma.natCast.ppow.pdiv isMultiplicative_id.natCast
 
 private theorem divisorPowDiv_nonneg (j n : ℕ) : 0 ≤ divisorPowDiv j n := by
   rw [divisorPowDiv_apply]
   positivity
 
-/-- `τ(n) ^ (j + 1) / n ≤ ∑_{d e = n} (τ(d) ^ j / d) (τ(e) ^ j / e)`. -/
-private theorem divisorPowDiv_succ_le (j n : ℕ) :
-    divisorPowDiv (j + 1) n ≤ (divisorPowDiv j * divisorPowDiv j) n := by
-  have hsum : divisorPowDiv (j + 1) n = ∑ _d ∈ n.divisors, (#n.divisors : ℝ) ^ j / n := by
-    rw [sum_const, nsmul_eq_mul, divisorPowDiv_apply, pow_succ]
-    ring
-  rw [ArithmeticFunction.mul_apply,
-    Nat.sum_divisorsAntidiagonal fun a b ↦ divisorPowDiv j a * divisorPowDiv j b, hsum]
-  refine sum_le_sum fun d hd ↦ ?_
-  obtain ⟨e, rfl⟩ := Nat.dvd_of_mem_divisors hd
-  have hd0 : d ≠ 0 := left_ne_zero_of_mul (Nat.ne_zero_of_mem_divisors hd)
-  have hle : (#(d * e).divisors : ℝ) ^ j ≤ (#d.divisors : ℝ) ^ j * (#e.divisors : ℝ) ^ j := by
-    rw [← mul_pow]
-    exact pow_le_pow_left₀ (Nat.cast_nonneg _) (mod_cast Nat.card_divisors_mul_le d e) j
-  rw [Nat.mul_div_cancel_left e (Nat.pos_of_ne_zero hd0), divisorPowDiv_apply,
-    divisorPowDiv_apply, div_mul_div_comm, ← Nat.cast_mul]
-  exact div_le_div_of_nonneg_right hle (Nat.cast_nonneg _)
+/-- `τ(d l) ^ j / (d l) ≤ (τ(d) ^ j / d) (τ(l) ^ j / l)`, for all `d` and `l`. -/
+private theorem divisorPowDiv_mul_le (j d l : ℕ) :
+    divisorPowDiv j (d * l) ≤ divisorPowDiv j d * divisorPowDiv j l := by
+  simpa only [divisorPowDiv_apply] using Nat.card_divisors_pow_div_mul_le (K := ℝ) j d l
 
-/-- **Divisor moments against `1 / n`.** For all `j` and `N`,
-`∑_{1 ≤ n ≤ N} τ(n) ^ j / n ≤ H_N ^ (2 ^ j)`, where `H_N` is the harmonic number. -/
-theorem sum_Ioc_card_divisors_pow_div_le_harmonic_pow (j N : ℕ) :
-    ∑ n ∈ Ioc 0 N, (#n.divisors : ℝ) ^ j / n ≤ (harmonic N : ℝ) ^ 2 ^ j := by
-  induction j with
-  | zero =>
-    simp only [pow_zero, pow_one, harmonic_eq_sum_Icc, Rat.cast_sum, Rat.cast_inv,
-      Rat.cast_natCast, one_div, ← Icc_add_one_left_eq_Ioc, zero_add]
-    exact le_rfl
-  | succ j ih =>
-    have hnonneg : 0 ≤ ∑ n ∈ Ioc 0 N, (#n.divisors : ℝ) ^ j / n :=
-      sum_nonneg fun n _ ↦ divisorPowDiv_nonneg j n
-    calc ∑ n ∈ Ioc 0 N, (#n.divisors : ℝ) ^ (j + 1) / n
-        ≤ ∑ n ∈ Ioc 0 N, (divisorPowDiv j * divisorPowDiv j) n • (1 : ℝ) :=
-          sum_le_sum fun n _ ↦ by
-            rw [smul_eq_mul, mul_one]
-            exact divisorPowDiv_succ_le j n
-      _ = ∑ m ∈ Ioc 0 N, divisorPowDiv j m • ∑ l ∈ Ioc 0 (N / m), divisorPowDiv j l • (1 : ℝ) :=
-          sum_Ioc_mul_smul_eq_sum_sum _ _ _ N
-      _ ≤ ∑ m ∈ Ioc 0 N, divisorPowDiv j m * ∑ l ∈ Ioc 0 N, divisorPowDiv j l :=
-          sum_le_sum fun m _ ↦ by
-            rw [smul_eq_mul]
-            refine mul_le_mul_of_nonneg_left ?_ (divisorPowDiv_nonneg j m)
-            simp only [smul_eq_mul, mul_one]
-            exact sum_le_sum_of_subset_of_nonneg
-              (Ioc_subset_Ioc_right (Nat.div_le_self N m)) fun l _ _ ↦ divisorPowDiv_nonneg j l
-      _ = (∑ n ∈ Ioc 0 N, (#n.divisors : ℝ) ^ j / n) ^ 2 := by
-          rw [← sum_mul, sq]
-          rfl
-      _ ≤ ((harmonic N : ℝ) ^ 2 ^ j) ^ 2 := pow_le_pow_left₀ hnonneg ih 2
-      _ = (harmonic N : ℝ) ^ 2 ^ (j + 1) := by rw [← pow_mul, pow_succ]
-
-/-- The arithmetic function `d ↦ μ(d)² / φ(d)`. -/
+/-- The arithmetic function `d ↦ μ(d)² / φ(d)`, with the totient bundled as
+`ArithmeticFunction.jordanTotient 1`. -/
 private noncomputable def moebiusSqDivTotient : ArithmeticFunction ℝ :=
-  ⟨fun d ↦ (μ d : ℝ) ^ 2 / d.totient, by simp⟩
+  (((μ : ArithmeticFunction ℤ) : ArithmeticFunction ℝ).ppow 2).pdiv ↑(jordanTotient 1)
 
 private theorem moebiusSqDivTotient_apply (d : ℕ) :
-    moebiusSqDivTotient d = (μ d : ℝ) ^ 2 / d.totient := rfl
+    moebiusSqDivTotient d = (μ d : ℝ) ^ 2 / d.totient := by
+  rw [moebiusSqDivTotient, pdiv_apply, ppow_apply two_pos, intCoe_apply, intCoe_apply,
+    jordanTotient_one_apply, Int.cast_natCast]
+
+private theorem isMultiplicative_moebiusSqDivTotient : moebiusSqDivTotient.IsMultiplicative :=
+  isMultiplicative_moebius.intCast.ppow.pdiv (isMultiplicative_jordanTotient 1).intCast
 
 private theorem moebiusSqDivTotient_nonneg (d : ℕ) : 0 ≤ moebiusSqDivTotient d := by
   rw [moebiusSqDivTotient_apply]
   positivity
 
-private theorem isMultiplicative_moebiusSqDivTotient : moebiusSqDivTotient.IsMultiplicative := by
-  refine ⟨by simp [moebiusSqDivTotient_apply], fun {m n} hmn ↦ ?_⟩
-  simp only [moebiusSqDivTotient_apply, isMultiplicative_moebius.map_mul_of_coprime hmn,
-    Nat.totient_mul hmn, Int.cast_mul, Nat.cast_mul, mul_pow]
-  rw [mul_div_mul_comm]
-
-/-- The arithmetic function `n ↦ n / φ(n)`. -/
-private noncomputable def divTotient : ArithmeticFunction ℝ :=
-  ⟨fun n ↦ (n : ℝ) / n.totient, by simp⟩
-
-private theorem isMultiplicative_divTotient : divTotient.IsMultiplicative := by
-  refine ⟨by simp [divTotient], fun {m n} hmn ↦ ?_⟩
-  simp only [divTotient, ArithmeticFunction.coe_mk, Nat.totient_mul hmn, Nat.cast_mul]
-  rw [mul_div_mul_comm]
-
-/-- **The totient quotient as a sum over squarefree divisors.** For `n ≠ 0`,
-`n / φ(n) = ∑_{d ∣ n} μ(d)² / φ(d)`. -/
-theorem div_totient_eq_sum_divisors_moebius_sq_div_totient (n : ℕ) :
-    (n : ℝ) / n.totient = ∑ d ∈ n.divisors, (μ d : ℝ) ^ 2 / d.totient := by
-  have hmul : (moebiusSqDivTotient * (ζ : ArithmeticFunction ℝ)).IsMultiplicative :=
-    isMultiplicative_moebiusSqDivTotient.mul isMultiplicative_zeta.natCast
-  have key : moebiusSqDivTotient * (ζ : ArithmeticFunction ℝ) = divTotient := by
-    refine (hmul.eq_iff_eq_on_prime_powers _ _ isMultiplicative_divTotient).2 fun p i hp ↦ ?_
-    have hp1 : ((p : ℝ) - 1) ≠ 0 := sub_ne_zero.2 (by exact_mod_cast hp.one_lt.ne')
-    have hp0 : (p : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hp.ne_zero
-    rw [coe_mul_zeta_apply, Nat.sum_divisors_prime_pow hp]
-    rcases Nat.eq_zero_or_pos i with rfl | hi
-    · simp [moebiusSqDivTotient_apply, divTotient]
-    obtain ⟨i, rfl⟩ : ∃ k, i = k + 1 := ⟨i - 1, by omega⟩
-    rw [sum_range_succ', sum_range_succ', sum_eq_zero fun l _ ↦ ?_]
-    · simp only [moebiusSqDivTotient_apply, divTotient, ArithmeticFunction.coe_mk, zero_add,
-        pow_one, pow_zero, moebius_apply_prime hp, isMultiplicative_moebius.map_one,
-        Nat.totient_prime hp, Nat.totient_one, Nat.totient_prime_pow_succ hp i, Nat.cast_mul,
-        Nat.cast_pow, Nat.cast_pred hp.pos, Int.cast_neg, Int.cast_one, Nat.cast_one]
-      field_simp
-      ring
-    · rw [moebiusSqDivTotient_apply, moebius_apply_prime_pow hp (by omega),
-        ite_eq_right (by omega)]
-      simp
-  have h := congrArg (fun f : ArithmeticFunction ℝ ↦ f n) key
-  rw [coe_mul_zeta_apply] at h
-  exact h.symm
-
-/-- `τ(d l) ^ j / (d l) ≤ (τ(d) ^ j / d) (τ(l) ^ j / l)`, for all `d` and `l`. -/
-private theorem divisorPowDiv_mul_le (j d l : ℕ) :
-    divisorPowDiv j (d * l) ≤ divisorPowDiv j d * divisorPowDiv j l := by
-  have hle : (#(d * l).divisors : ℝ) ^ j ≤ (#d.divisors : ℝ) ^ j * (#l.divisors : ℝ) ^ j := by
-    rw [← mul_pow]
-    exact pow_le_pow_left₀ (Nat.cast_nonneg _) (mod_cast Nat.card_divisors_mul_le d l) j
-  rw [divisorPowDiv_apply, divisorPowDiv_apply, divisorPowDiv_apply, div_mul_div_comm,
-    ← Nat.cast_mul]
-  exact div_le_div_of_nonneg_right hle (Nat.cast_nonneg _)
+/-- `μ(p ^ k)² / φ(p ^ k) = 0` for a prime `p` and `k ≥ 2`. -/
+private theorem moebiusSqDivTotient_apply_prime_pow {p k : ℕ} (hp : p.Prime) (hk : 2 ≤ k) :
+    moebiusSqDivTotient (p ^ k) = 0 := by
+  rw [moebiusSqDivTotient_apply, moebius_sq_apply_prime_pow hp, ite_eq_right (by omega), zero_div]
 
 /-- The weight `μ(d)² τ(d) ^ j / (d φ(d))` as a product of the two auxiliary functions. -/
 private theorem moebiusSqDivTotient_mul_divisorPowDiv (j d : ℕ) :
@@ -190,62 +122,58 @@ private theorem moebiusSqDivTotient_mul_divisorPowDiv (j d : ℕ) :
       (μ d : ℝ) ^ 2 * (#d.divisors : ℝ) ^ j / (d * d.totient) := by
   rw [moebiusSqDivTotient_apply, divisorPowDiv_apply, div_mul_div_comm, mul_comm (d : ℝ)]
 
-/-- **The squarefree divisor weight is summable.** For every `j`, the series
-`∑_d μ(d)² τ(d) ^ j / (d φ(d))` converges: its terms are supported on squarefree `d`, are
-multiplicative, and are `2 ^ j / (p (p - 1))` at a prime `p`. -/
-theorem summable_moebius_sq_mul_card_divisors_pow_div (j : ℕ) :
+/-- For every `j`, the series `∑_d μ(d)² τ(d) ^ j / (d φ(d))` over the natural numbers `d`
+converges, where `τ(d)` is the number of divisors of `d`. The term at `d = 0` is `0`. -/
+theorem summable_moebius_sq_mul_card_divisors_pow_div_mul_totient (j : ℕ) :
     Summable fun d : ℕ ↦ (μ d : ℝ) ^ 2 * (#d.divisors : ℝ) ^ j / (d * d.totient) := by
+  have hmul : (moebiusSqDivTotient.pmul (divisorPowDiv j)).IsMultiplicative :=
+    isMultiplicative_moebiusSqDivTotient.pmul (isMultiplicative_divisorPowDiv j)
   simp_rw [← moebiusSqDivTotient_mul_divisorPowDiv]
   refine summable_of_summable_primes_of_squarefree
     (fun n ↦ mul_nonneg (moebiusSqDivTotient_nonneg n) (divisorPowDiv_nonneg j n)) ?_ ?_ ?_ ?_
-  · simp [moebiusSqDivTotient_apply, divisorPowDiv_apply]
+  · simpa only [pmul_apply] using hmul.map_one
   · intro m n hmn
-    rw [isMultiplicative_moebiusSqDivTotient.map_mul_of_coprime hmn, divisorPowDiv_apply,
-      divisorPowDiv_apply, divisorPowDiv_apply, hmn.card_divisors_mul, Nat.cast_mul,
-      Nat.cast_mul, mul_pow, ← div_mul_div_comm]
-    ring
+    simpa only [pmul_apply] using hmul.map_mul_of_coprime hmn
   · intro p k hp hk
-    rw [moebiusSqDivTotient_apply, moebius_apply_prime_pow hp (by omega),
-      ite_eq_right (by omega)]
-    simp
-  · have hsum : Summable fun p : Nat.Primes ↦ (2 : ℝ) ^ (j + 1) * ((p : ℕ) : ℝ) ^ (-2 : ℝ) :=
+    rw [moebiusSqDivTotient_apply_prime_pow hp hk, zero_mul]
+  · -- At a prime `p` the term is `2 ^ j / (p (p - 1)) ≤ 2 ^ (j + 1) / p ^ 2`.
+    have hsum : Summable fun p : Nat.Primes ↦ (2 : ℝ) ^ (j + 1) * ((p : ℕ) : ℝ) ^ (-2 : ℝ) :=
       (Nat.Primes.summable_rpow.2 (by norm_num)).mul_left _
     refine hsum.of_nonneg_of_le (fun p ↦ mul_nonneg (moebiusSqDivTotient_nonneg p)
       (divisorPowDiv_nonneg j p)) fun p ↦ ?_
     have hp := p.prop
-    have hp2 : (2 : ℝ) ≤ (p : ℕ) := by exact_mod_cast hp.two_le
-    rw [moebiusSqDivTotient_apply, divisorPowDiv_apply, moebius_apply_prime hp,
-      Nat.totient_prime hp, hp.divisors, card_pair hp.one_lt.ne, Nat.cast_pred hp.pos,
-      Real.rpow_neg (Nat.cast_nonneg _), Real.rpow_two]
-    calc (((-1 : ℤ) : ℝ)) ^ 2 / (((p : ℕ) : ℝ) - 1) * (((2 : ℕ) : ℝ) ^ j / ((p : ℕ) : ℝ))
-        = (2 : ℝ) ^ j / ((((p : ℕ) : ℝ) - 1) * (p : ℕ)) := by
-          push_cast
-          rw [div_mul_div_comm]
-          congr 1
-          ring
-      _ ≤ (2 : ℝ) ^ j / (((p : ℕ) : ℝ) ^ 2 / 2) :=
+    have hp2 : (2 : ℝ) ≤ (p : ℕ) := mod_cast hp.two_le
+    have hval : moebiusSqDivTotient p * divisorPowDiv j p =
+        (2 : ℝ) ^ j / (((p : ℕ) : ℝ) * (((p : ℕ) : ℝ) - 1)) := by
+      rw [moebiusSqDivTotient_mul_divisorPowDiv, moebius_apply_prime hp, Nat.totient_prime hp,
+        hp.divisors, card_pair hp.one_lt.ne, Nat.cast_pred hp.pos]
+      norm_num
+    rw [hval, Real.rpow_neg (Nat.cast_nonneg _), Real.rpow_two]
+    calc (2 : ℝ) ^ j / (((p : ℕ) : ℝ) * (((p : ℕ) : ℝ) - 1))
+        ≤ (2 : ℝ) ^ j / (((p : ℕ) : ℝ) ^ 2 / 2) :=
           div_le_div_of_nonneg_left (by positivity) (by positivity) (by nlinarith)
       _ = (2 : ℝ) ^ (j + 1) * (((p : ℕ) : ℝ) ^ 2)⁻¹ := by
           rw [div_div_eq_mul_div, div_eq_mul_inv, pow_succ (2 : ℝ) j]
 
-/-- **Divisor moments over reciprocal totients.** For all `j` and `N`,
-`∑_{1 ≤ q ≤ N} τ(q) ^ j / φ(q) ≤ K_j H_N ^ (2 ^ j)`, where `H_N` is the harmonic number and
-`K_j = ∑_d μ(d)² τ(d) ^ j / (d φ(d))` is a convergent series depending only on `j`. -/
-theorem sum_Ioc_card_divisors_pow_div_totient_le (j N : ℕ) :
+/-- For all `j` and `N`, `∑_{1 ≤ q ≤ N} τ(q) ^ j / φ(q) ≤ K_j ∑_{1 ≤ l ≤ N} τ(l) ^ j / l`, where
+`τ` is the number of divisors and `K_j = ∑_d μ(d)² τ(d) ^ j / (d φ(d))` is a convergent series
+depending only on `j`
+(`TauCeti.summable_moebius_sq_mul_card_divisors_pow_div_mul_totient`). -/
+theorem sum_Ioc_card_divisors_pow_div_totient_le_tsum_mul_sum (j N : ℕ) :
     ∑ q ∈ Ioc 0 N, (#q.divisors : ℝ) ^ j / q.totient ≤
       (∑' d : ℕ, (μ d : ℝ) ^ 2 * (#d.divisors : ℝ) ^ j / (d * d.totient)) *
-        (harmonic N : ℝ) ^ 2 ^ j := by
-  have hK := summable_moebius_sq_mul_card_divisors_pow_div j
+        ∑ l ∈ Ioc 0 N, (#l.divisors : ℝ) ^ j / l := by
+  have hK := summable_moebius_sq_mul_card_divisors_pow_div_mul_totient j
   have hw (d : ℕ) : 0 ≤ (μ d : ℝ) ^ 2 * (#d.divisors : ℝ) ^ j / (d * d.totient) := by
     positivity
   calc ∑ q ∈ Ioc 0 N, (#q.divisors : ℝ) ^ j / q.totient
       = ∑ q ∈ Ioc 0 N, (moebiusSqDivTotient * (ζ : ArithmeticFunction ℝ)) q •
           divisorPowDiv j q := sum_congr rfl fun q hq ↦ by
         have hq0 : (q : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (mem_Ioc.1 hq).1.ne'
-        have hid := div_totient_eq_sum_divisors_moebius_sq_div_totient q
         rw [coe_mul_zeta_apply, smul_eq_mul, divisorPowDiv_apply]
         simp only [moebiusSqDivTotient_apply]
-        rw [← hid, div_mul_div_comm, mul_comm, mul_div_mul_right _ _ hq0]
+        rw [← Nat.div_totient_eq_sum_divisors_moebius_sq_div_totient (K := ℝ) q,
+          div_mul_div_comm, mul_comm, mul_div_mul_right _ _ hq0]
     _ = ∑ d ∈ Ioc 0 N, moebiusSqDivTotient d • ∑ l ∈ Ioc 0 (N / d),
           ((ζ : ArithmeticFunction ℝ) l) • divisorPowDiv j (d * l) :=
         sum_Ioc_mul_smul_eq_sum_sum _ _ _ N
@@ -264,62 +192,73 @@ theorem sum_Ioc_card_divisors_pow_div_totient_le (j N : ℕ) :
                 fun l _ _ ↦ mul_nonneg (divisorPowDiv_nonneg j d) (divisorPowDiv_nonneg j l)
     _ = (∑ d ∈ Ioc 0 N, (μ d : ℝ) ^ 2 * (#d.divisors : ℝ) ^ j / (d * d.totient)) *
           ∑ l ∈ Ioc 0 N, (#l.divisors : ℝ) ^ j / l := by
-        rw [sum_mul]
-        exact sum_congr rfl fun d _ ↦ by rw [moebiusSqDivTotient_mul_divisorPowDiv]; rfl
+        simp_rw [sum_mul, moebiusSqDivTotient_mul_divisorPowDiv, divisorPowDiv_apply]
     _ ≤ (∑' d : ℕ, (μ d : ℝ) ^ 2 * (#d.divisors : ℝ) ^ j / (d * d.totient)) *
-          (harmonic N : ℝ) ^ 2 ^ j :=
-        mul_le_mul (hK.sum_le_tsum _ fun d _ ↦ hw d)
-          (sum_Ioc_card_divisors_pow_div_le_harmonic_pow j N)
-          (sum_nonneg fun l _ ↦ divisorPowDiv_nonneg j l) (tsum_nonneg hw)
+          ∑ l ∈ Ioc 0 N, (#l.divisors : ℝ) ^ j / l :=
+        mul_le_mul_of_nonneg_right (hK.sum_le_tsum _ fun d _ ↦ hw d)
+          (sum_nonneg fun l _ ↦ by positivity)
+
+/-- **Divisor moments over reciprocal totients.** For all `j` and `N`,
+`∑_{1 ≤ q ≤ N} τ(q) ^ j / φ(q) ≤ K_j H_N ^ (2 ^ j)`, where `τ` is the number of divisors, `H_N` is
+the harmonic number and `K_j = ∑_d μ(d)² τ(d) ^ j / (d φ(d))` is a convergent series depending
+only on `j` (`TauCeti.summable_moebius_sq_mul_card_divisors_pow_div_mul_totient`). -/
+theorem sum_Ioc_card_divisors_pow_div_totient_le (j N : ℕ) :
+    ∑ q ∈ Ioc 0 N, (#q.divisors : ℝ) ^ j / q.totient ≤
+      (∑' d : ℕ, (μ d : ℝ) ^ 2 * (#d.divisors : ℝ) ^ j / (d * d.totient)) *
+        (harmonic N : ℝ) ^ 2 ^ j :=
+  (sum_Ioc_card_divisors_pow_div_totient_le_tsum_mul_sum j N).trans
+    (mul_le_mul_of_nonneg_left (sum_Ioc_card_divisors_pow_div_le_harmonic_pow j N)
+      (tsum_nonneg fun d ↦ by positivity))
 
 /-- **Divisor moments over reciprocal totients, with a real cutoff.** For every `j` there is a
-constant `C > 0` such that `∑_{1 ≤ q ≤ Q} τ(q) ^ j / φ(q) ≤ C (1 + log Q) ^ (2 ^ j)` for every real
-`Q ≥ 1`. The same bound holds for the sum restricted to the `q` coprime to any `s`, with the same
-constant. -/
-theorem exists_sum_Ioc_card_divisors_pow_div_totient_le (j : ℕ) :
-    ∃ C : ℝ, 0 < C ∧ ∀ Q : ℝ, 1 ≤ Q → ∀ s : ℕ,
-      ∑ q ∈ Ioc 0 ⌊Q⌋₊ with q.Coprime s, (#q.divisors : ℝ) ^ j / q.totient ≤
+constant `C > 0` such that, for every real `Q ≥ 1`,
+`∑_{1 ≤ q ≤ Q} τ(q) ^ j / φ(q) ≤ C (1 + log Q) ^ (2 ^ j)`, and the sum restricted to the `q`
+coprime to `s` satisfies the same bound for every `s`. Here `τ` is the number of divisors. -/
+theorem exists_sum_Ioc_filter_coprime_card_divisors_pow_div_totient_le_mul_one_add_log_pow
+    (j : ℕ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ Q : ℝ, 1 ≤ Q →
+      ∑ q ∈ Ioc 0 ⌊Q⌋₊, (#q.divisors : ℝ) ^ j / q.totient ≤ C * (1 + Real.log Q) ^ 2 ^ j ∧
+      ∀ s : ℕ, ∑ q ∈ Ioc 0 ⌊Q⌋₊ with q.Coprime s, (#q.divisors : ℝ) ^ j / q.totient ≤
         C * (1 + Real.log Q) ^ 2 ^ j := by
-  have hK := summable_moebius_sq_mul_card_divisors_pow_div j
+  have hK := summable_moebius_sq_mul_card_divisors_pow_div_mul_totient j
   have hw (d : ℕ) : 0 ≤ (μ d : ℝ) ^ 2 * (#d.divisors : ℝ) ^ j / (d * d.totient) := by
     positivity
+  -- The term of the series at `d = 1` is `1`, so the constant `K_j` is at least `1`.
   have hC : (1 : ℝ) ≤ ∑' d : ℕ, (μ d : ℝ) ^ 2 * (#d.divisors : ℝ) ^ j / (d * d.totient) := by
     refine le_trans (le_of_eq ?_) (hK.le_tsum 1 fun d _ ↦ hw d)
     simp
-  refine ⟨_, zero_lt_one.trans_le hC, fun Q hQ s ↦ ?_⟩
-  have hH : 0 ≤ (harmonic ⌊Q⌋₊ : ℝ) := by
-    simp only [harmonic_eq_sum_Icc, Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast]
-    exact sum_nonneg fun n _ ↦ inv_nonneg.2 (Nat.cast_nonneg n)
-  calc ∑ q ∈ Ioc 0 ⌊Q⌋₊ with q.Coprime s, (#q.divisors : ℝ) ^ j / q.totient
-      ≤ ∑ q ∈ Ioc 0 ⌊Q⌋₊, (#q.divisors : ℝ) ^ j / q.totient :=
-        sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun q _ _ ↦ by positivity
-    _ ≤ _ * (harmonic ⌊Q⌋₊ : ℝ) ^ 2 ^ j := sum_Ioc_card_divisors_pow_div_totient_le j ⌊Q⌋₊
-    _ ≤ _ * (1 + Real.log Q) ^ 2 ^ j :=
-        mul_le_mul_of_nonneg_left
-          (pow_le_pow_left₀ hH (harmonic_floor_le_one_add_log Q hQ) _) (tsum_nonneg hw)
+  refine ⟨_, zero_lt_one.trans_le hC, fun Q hQ ↦ ?_⟩
+  have hall : ∑ q ∈ Ioc 0 ⌊Q⌋₊, (#q.divisors : ℝ) ^ j / q.totient ≤
+      (∑' d : ℕ, (μ d : ℝ) ^ 2 * (#d.divisors : ℝ) ^ j / (d * d.totient)) *
+        (1 + Real.log Q) ^ 2 ^ j :=
+    (sum_Ioc_card_divisors_pow_div_totient_le_tsum_mul_sum j ⌊Q⌋₊).trans
+      (mul_le_mul_of_nonneg_left (sum_Ioc_card_divisors_pow_div_le_one_add_log_pow j hQ)
+        (tsum_nonneg hw))
+  exact ⟨hall, fun s ↦ (sum_le_sum_of_subset_of_nonneg (filter_subset _ _)
+    fun q _ _ ↦ by positivity).trans hall⟩
 
 /-! ### Examples -/
 
-/-- At `Q = 2` and `j = 0` the sum is `1 / φ(1) + 1 / φ(2) = 2`. -/
-example : ∑ q ∈ Ioc 0 2, (#q.divisors : ℝ) ^ 0 / q.totient = 2 := by
-  rw [show Ioc 0 2 = {1, 2} by decide, sum_pair (by decide)]
-  norm_num
-
-/-- At `Q = 2` the sums for `j = 1` and `j = 2` are `3` and `5`. -/
-example : ∑ q ∈ Ioc 0 2, (#q.divisors : ℝ) ^ 1 / q.totient = 3 ∧
+/-- At `Q = 2` the sums for `j = 0`, `1` and `2` are `1 + 1 = 2`, `1 + 2 = 3` and `1 + 4 = 5`. -/
+example : ∑ q ∈ Ioc 0 2, (#q.divisors : ℝ) ^ 0 / q.totient = 2 ∧
+    ∑ q ∈ Ioc 0 2, (#q.divisors : ℝ) ^ 1 / q.totient = 3 ∧
     ∑ q ∈ Ioc 0 2, (#q.divisors : ℝ) ^ 2 / q.totient = 5 := by
-  rw [show Ioc 0 2 = {1, 2} by decide, sum_pair (by decide), sum_pair (by decide),
-    show #(Nat.divisors 2) = 2 by decide]
+  have hIoc : Ioc 0 2 = {1, 2} := by decide
+  have hτ : #(Nat.divisors 2) = 2 := by decide
+  rw [hIoc, sum_pair (by decide), sum_pair (by decide), sum_pair (by decide), hτ]
   norm_num
 
 /-- At `Q = 3` and `j = 1` the sum is `1 + 2 + 1 = 4`, and its part over the `q` coprime to `2`
 is `1 + 1 = 2`. -/
 example : ∑ q ∈ Ioc 0 3, (#q.divisors : ℝ) ^ 1 / q.totient = 4 ∧
     ∑ q ∈ Ioc 0 3 with q.Coprime 2, (#q.divisors : ℝ) ^ 1 / q.totient = 2 := by
-  rw [show (Ioc 0 3).filter (·.Coprime 2) = {1, 3} by decide, show Ioc 0 3 = {1, 2, 3} by decide,
-    sum_pair (by decide), sum_insert (by decide), sum_pair (by decide),
-    show #(Nat.divisors 2) = 2 by decide, show #(Nat.divisors 3) = 2 by decide,
-    show Nat.totient 3 = 2 by decide]
+  have hIoc : Ioc 0 3 = {1, 2, 3} := by decide
+  have hfilter : (Ioc 0 3).filter (·.Coprime 2) = {1, 3} := by decide
+  have hτ₂ : #(Nat.divisors 2) = 2 := by decide
+  have hτ₃ : #(Nat.divisors 3) = 2 := by decide
+  have hφ₃ : Nat.totient 3 = 2 := by decide
+  rw [hfilter, hIoc, sum_pair (by decide), sum_insert (by decide), sum_pair (by decide), hτ₂,
+    hτ₃, hφ₃]
   norm_num
 
 end TauCeti

@@ -217,9 +217,9 @@ theorem le_div_two_of_mem_properDivisors {n d : ℕ} (hd : d ∈ n.properDivisor
 
 open Finset in
 /-- The number of divisors is submultiplicative: `τ(a b) ≤ τ(a) τ(b)` for all `a` and `b`, coprime
-or not, because every divisor of `a b` is a product of a divisor of `a` and a divisor of `b`. For
-coprime arguments this is Mathlib's equality `Nat.Coprime.card_divisors_mul`. -/
+or not. For coprime arguments this is Mathlib's equality `Nat.Coprime.card_divisors_mul`. -/
 theorem card_divisors_mul_le (a b : ℕ) : #(a * b).divisors ≤ #a.divisors * #b.divisors := by
+  -- Every divisor of `a b` is a product of a divisor of `a` and a divisor of `b`.
   rw [Nat.divisors_mul]
   exact card_mul_le
 

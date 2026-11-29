@@ -24,6 +24,9 @@ are bounded by powers of the ordinary divisor count. The analytic subpower estim
 The distinct-prime-factor powers are bounded by the corresponding divisor coefficients,
 `2 ^ ω n ≤ n` for `n ≠ 0`, and the fourth divisor coefficient dominates the squared ordinary
 divisor count. Since `2 ^ ω n ≤ σ₀ n ≤ 2 √n`, also `2 ^ ω n ≤ 2 * Nat.sqrt n` for `n ≠ 0`.
+More generally `τ(n) ^ j ≤ (ζ ^ (2 ^ j)) n` for `n ≠ 0` and every `j`
+(`ArithmeticFunction.card_divisors_pow_le_zeta_pow`), by induction on `j` from the
+submultiplicativity `τ(d e) ≤ τ(d) τ(e)` (`Nat.card_divisors_mul_le`).
 
 The prime-power argument is adapted from `d_apply_prime_pow` in
 [Alex Kontorovich, Terence Tao and contributors, *Prime Number Theorem and More*][PNT].
@@ -134,5 +137,24 @@ theorem sigma_zero_sq_le_zeta_pow_four (n : ℕ) :
   simp only [ArithmeticFunction.pmul_apply]
   rw [← pow_two, sigma_zero_apply_prime_pow hpp, zeta_pow_succ_apply_prime_pow 3 _ hpp]
   exact hbound _
+
+/-- For `n ≠ 0`, the `j`-th power of the number of divisors of `n` is at most the value at `n` of
+the `2 ^ j`-fold Dirichlet convolution power of `ζ`. For `j = 1` this is the equality
+`σ₀ = ζ * ζ`, and for `j = 2` it is `sigma_zero_sq_le_zeta_pow_four`. -/
+theorem card_divisors_pow_le_zeta_pow (j : ℕ) {n : ℕ} (hn : n ≠ 0) :
+    #n.divisors ^ j ≤ (ζ ^ 2 ^ j : ArithmeticFunction ℕ) n := by
+  induction j generalizing n with
+  | zero => simp [zeta_apply_ne hn]
+  | succ j ih =>
+    have hsum : #n.divisors ^ (j + 1) = ∑ _d ∈ n.divisors, #n.divisors ^ j := by
+      rw [sum_const, smul_eq_mul, pow_succ']
+    rw [pow_succ 2 j, pow_mul, sq, ArithmeticFunction.mul_apply,
+      Nat.sum_divisorsAntidiagonal fun a b ↦ (ζ ^ 2 ^ j) a * (ζ ^ 2 ^ j) b, hsum]
+    refine sum_le_sum fun d hd ↦ ?_
+    -- Write `n = d * e`; then `τ(d e) ^ j ≤ τ(d) ^ j τ(e) ^ j`.
+    obtain ⟨e, rfl⟩ := Nat.dvd_of_mem_divisors hd
+    rw [Nat.mul_div_cancel_left e (Nat.pos_of_ne_zero (left_ne_zero_of_mul hn))]
+    exact ((Nat.pow_le_pow_left (Nat.card_divisors_mul_le d e) j).trans_eq (mul_pow _ _ j)).trans
+      (Nat.mul_le_mul (ih (left_ne_zero_of_mul hn)) (ih (right_ne_zero_of_mul hn)))
 
 end ArithmeticFunction

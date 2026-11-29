@@ -64,9 +64,13 @@ The ordered divisor functions also satisfy coefficient-one harmonic and summator
 bounds, with natural cutoffs including zero and real cutoffs at least one. The pointwise
 coefficient comparisons give explicit mean bounds for three to the number of distinct prime
 factors and for the squared ordinary divisor count. The ordinary divisor count itself satisfies
-`∑_{n ≤ Z} σ₀(n) ≤ Z (1 + log Z)`. Over the integers, the pairs `(c, d)` with `d ∣ c` and
-`0 < |c| < Y` therefore number at most `4 Y (1 + log Y)`, where a pointwise bound for each
-`σ₀(|c|)` would lose a power of `Y`.
+`∑_{n ≤ Z} σ₀(n) ≤ Z (1 + log Z)`, and its `j`-th power satisfies the harmonic bound
+`∑_{n ≤ N} τ(n) ^ j / n ≤ H_N ^ (2 ^ j)`
+(`ArithmeticFunction.sum_Ioc_card_divisors_pow_div_le_harmonic_pow`, from the pointwise
+comparison `ArithmeticFunction.card_divisors_pow_le_zeta_pow`). The weight `τ(n) ^ j / n` is
+submultiplicative (`Nat.card_divisors_pow_div_mul_le`). Over the integers, the pairs `(c, d)`
+with `d ∣ c` and `0 < |c| < Y` therefore number at most `4 Y (1 + log Y)`, where a pointwise bound
+for each `σ₀(|c|)` would lose a power of `Y`.
 
 These mean bounds extend Arend Mellendijk's 2023 formalization of the squarefree divisor
 majorants in [Prime Number Theorem and More][PNT-Aux]. Heath-Brown's Lemma 3.1, in notes by
@@ -361,6 +365,29 @@ theorem sum_Ioc_zeta_pow_div_le_one_add_log_pow (k : ℕ) {Z : ℝ} (hZ : 1 ≤ 
   exact (sum_Ioc_zeta_pow_div_le_harmonic_pow k ⌊Z⌋₊).trans
     (pow_le_pow_left₀ hH (harmonic_floor_le_one_add_log Z hZ) k)
 
+/-- `τ(n) ^ j / n ≤ (ζ ^ (2 ^ j)) n / n` for every `n`, including `n = 0`, where both sides are
+`0`. -/
+private theorem card_divisors_pow_div_le_zeta_pow_div (j n : ℕ) :
+    (#n.divisors : ℝ) ^ j / n ≤ ((ζ ^ 2 ^ j) n : ℝ) / n := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  · exact div_le_div_of_nonneg_right (mod_cast card_divisors_pow_le_zeta_pow j hn) n.cast_nonneg
+
+/-- For all `j` and `N`, `∑_{1 ≤ n ≤ N} τ(n) ^ j / n ≤ H_N ^ (2 ^ j)`, where `τ(n)` is the number
+of divisors of `n` and `H_N` is the harmonic number. Both sides are `0` at `N = 0`. -/
+theorem sum_Ioc_card_divisors_pow_div_le_harmonic_pow (j N : ℕ) :
+    ∑ n ∈ Ioc 0 N, (#n.divisors : ℝ) ^ j / n ≤ (harmonic N : ℝ) ^ 2 ^ j :=
+  (sum_le_sum fun n _ ↦ card_divisors_pow_div_le_zeta_pow_div j n).trans
+    (sum_Ioc_zeta_pow_div_le_harmonic_pow (2 ^ j) N)
+
+/-- For every `j` and every real `Z ≥ 1`,
+`∑_{1 ≤ n ≤ Z} τ(n) ^ j / n ≤ (1 + log Z) ^ (2 ^ j)`, where `τ(n)` is the number of divisors of
+`n`. -/
+theorem sum_Ioc_card_divisors_pow_div_le_one_add_log_pow (j : ℕ) {Z : ℝ} (hZ : 1 ≤ Z) :
+    ∑ n ∈ Ioc 0 ⌊Z⌋₊, (#n.divisors : ℝ) ^ j / n ≤ (1 + Real.log Z) ^ 2 ^ j :=
+  (sum_le_sum fun n _ ↦ card_divisors_pow_div_le_zeta_pow_div j n).trans
+    (sum_Ioc_zeta_pow_div_le_one_add_log_pow (2 ^ j) hZ)
+
 /-- The summatory ordered-divisor bound with a real cutoff and coefficient one. -/
 theorem sum_Ioc_zeta_pow_le_mul_one_add_log_pow (k : ℕ) {Z : ℝ} (hZ : 1 ≤ Z) :
     (∑ n ∈ Ioc 0 ⌊Z⌋₊, ((ζ ^ k) n : ℝ)) ≤
@@ -448,6 +475,18 @@ end TauCeti
 namespace Nat
 
 open Finset
+
+/-- For all `d` and `l` and every `j`, `τ(d l) ^ j / (d l) ≤ (τ(d) ^ j / d) (τ(l) ^ j / l)` in a
+linearly ordered field, where `τ(n)` is the number of divisors of `n`: the weight `τ(n) ^ j / n`
+is submultiplicative, by `Nat.card_divisors_mul_le`. -/
+theorem card_divisors_pow_div_mul_le {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    (j d l : ℕ) :
+    (#(d * l).divisors : K) ^ j / (d * l : ℕ) ≤
+      (#d.divisors : K) ^ j / d * ((#l.divisors : K) ^ j / l) := by
+  rw [_root_.div_mul_div_comm, ← Nat.cast_mul, ← mul_pow, ← Nat.cast_mul]
+  exact div_le_div_of_nonneg_right
+    (pow_le_pow_left₀ (Nat.cast_nonneg _) (mod_cast Nat.card_divisors_mul_le d l) j)
+    (Nat.cast_nonneg _)
 
 variable {y : ℝ}
 
