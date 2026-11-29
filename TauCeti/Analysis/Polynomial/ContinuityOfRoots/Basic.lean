@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Polynomial.SymmetricPower
 public import TauCeti.RingTheory.Polynomial.Roots
 
+import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Topology.MetricSpace.SeparatedBalls
 
 /-!
@@ -169,10 +170,8 @@ private theorem exists_bijOn_roots_toFinset_of_norm_sub_lt [DecidableEq K] {f g 
     intro i j h
     exact hinj (by simp) (by simp) (by rw [hψ, hψ, h])
   have he : ∀ i, Function.extend a b id (a i) = b i := hab'.extend_apply id
-  have hcount : ∀ i, g.rootMultiplicity (b i) = f.rootMultiplicity (a i) := fun i => by
-    rw [← count_roots, ← count_roots, hf, hg, Multiset.count_map, Multiset.count_map]
-    exact congrArg Multiset.card (Multiset.filter_congr fun j _ =>
-      ⟨fun h => (hba h.symm).symm, fun h => (hab' h.symm).symm⟩)
+  have hcount : ∀ i, g.rootMultiplicity (b i) = f.rootMultiplicity (a i) := fun i =>
+    rootMultiplicity_eq_of_roots_eq_map hg hf fun _ _ => ⟨fun h => hba h, fun h => hab' h⟩
   simp only [Set.BijOn, Set.MapsTo, Set.InjOn, Set.SurjOn, Set.subset_def, Finset.mem_coe,
     Multiset.mem_toFinset, hf, hg, Multiset.mem_map, Finset.mem_val, Finset.mem_univ, true_and,
     Set.mem_image, forall_exists_index, forall_apply_eq_imp_iff]
