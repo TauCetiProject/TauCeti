@@ -208,6 +208,30 @@ theorem disjoint_hodgeTateMaps (hj : Set.range j ∈ 𝓝 1) {u v : ℤ} (huv : 
     (fun _ ↦ hv) hu (Submodule.subset_span ⟨(), rfl⟩)
   simpa [Ne.symm huv] using this
 
+/-- Let the image of `j` be a neighbourhood of `1`. If for each weight `u : ℤ` the family `f u`
+consists of Hodge–Tate maps of weight `u` and is `PadicAlgCl p`-linearly independent, then the
+combined family `(u, i) ↦ f u i` across all weights is `ℂ_[p]`-linearly independent. -/
+theorem linearIndependent_sigma_of_hodgeTateMaps (hj : Set.range j ∈ 𝓝 1)
+    {ι : ℤ → Type*} {f : ∀ u, ι u → T →ₛₗ[γ] ℂ_[p]}
+    (hf : ∀ u i, f u i ∈ hodgeTateMaps j ρ γ u)
+    (hli : ∀ u, LinearIndependent (PadicAlgCl p) (f u)) :
+    LinearIndependent ℂ_[p] (fun x : Σ u, ι u ↦ f x.fst x.snd) := by
+  rw [linearIndependent_iff_notMem_span]
+  rintro ⟨u, i⟩ hmem
+  rw [Set.image_eq_range] at hmem
+  have hg : ∀ x : ↥(Set.univ \ ({⟨u, i⟩} : Set (Σ v, ι v))),
+      (fun y : Σ v, ι v ↦ f y.fst y.snd) x.val ∈ hodgeTateMaps j ρ γ x.val.fst :=
+    fun x ↦ hf x.val.fst x.val.snd
+  have hspan := mem_span_image_of_mem_hodgeTateMaps hj hg (hf u i) hmem
+  have hsub : (fun x : ↥(Set.univ \ ({⟨u, i⟩} : Set (Σ v, ι v))) ↦ f x.val.fst x.val.snd) ''
+      {x | x.val.fst = u} ⊆ f u '' (Set.univ \ {i}) := by
+    rintro y ⟨⟨⟨v, k⟩, hne⟩, hv, rfl⟩
+    have hv' : v = u := hv
+    subst hv'
+    exact ⟨k, ⟨trivial, fun hki ↦ hne.right (by rw [Set.mem_singleton_iff] at hki ⊢; rw [hki])⟩,
+      rfl⟩
+  exact linearIndependent_iff_notMem_span.mp (hli u) i (Submodule.span_mono hsub hspan)
+
 /-- Let the image of `j` be a neighbourhood of `1`. If a `ℂ_p`-basis `b` of the `γ`-semilinear maps
 `T → ℂ_p` consists of Hodge–Tate maps, `b i` of weight `k i`, then the Hodge–Tate maps of weight `u`
 are spanned over `PadicAlgCl p` by the `b i` with `k i = u`. -/
