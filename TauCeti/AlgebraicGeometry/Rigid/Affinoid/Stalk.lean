@@ -454,6 +454,16 @@ noncomputable def localizationCompletionRingEquiv :
   (AdicCompletion.equivMaximalIdealOfAtPrime x.asIdeal
     (Localization.AtPrime x.asIdeal)).toRingEquiv.symm.trans (completionRingEquiv K x)
 
+/-- The completed local-ring comparison applies inverse localization before the germ comparison. -/
+private theorem localizationCompletionRingEquiv_apply
+    (z : AdicCompletion (maximalIdeal (Localization.AtPrime x.asIdeal))
+      (Localization.AtPrime x.asIdeal)) :
+    localizationCompletionRingEquiv K x z =
+      completionRingEquiv K x ((AdicCompletion.equivMaximalIdealOfAtPrime x.asIdeal
+        (Localization.AtPrime x.asIdeal)).symm z) := by
+  simp only [localizationCompletionRingEquiv, RingEquiv.trans_apply, AlgEquiv.toRingEquiv_symm,
+    AlgEquiv.coe_toRingEquiv]
+
 /-- Reduction of the completed local-ring comparison modulo the `n`th power is the
 inverse localization comparison followed by the germ comparison. -/
 @[simp]
@@ -463,8 +473,7 @@ theorem evalₐ_localizationCompletionRingEquiv (n : ℕ)
     AdicCompletion.evalₐ _ n (localizationCompletionRingEquiv K x z) =
       quotientPowEquiv K x n ((IsLocalization.AtPrime.equivQuotMaximalIdealPow x.asIdeal
         (Localization.AtPrime x.asIdeal) n).symm (AdicCompletion.evalₐ _ n z)) := by
-  rw [localizationCompletionRingEquiv, RingEquiv.trans_apply, evalₐ_completionRingEquiv,
-    AlgEquiv.toRingEquiv_symm, AlgEquiv.coe_toRingEquiv]
+  rw [localizationCompletionRingEquiv_apply, evalₐ_completionRingEquiv]
   congr 1
   rw [AlgEquiv.eq_symm_apply, ← AdicCompletion.evalₐ_equivMaximalIdealOfAtPrime,
     AlgEquiv.apply_symm_apply]
@@ -494,8 +503,7 @@ theorem localizationCompletionRingEquiv_comp_algebraMap :
   simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
     localizationToStalk_algebraMap, AdicCompletion.algebraMap_apply,
     Algebra.algebraMap_self_apply]
-  rw [localizationCompletionRingEquiv, RingEquiv.trans_apply, ← he,
-    AlgEquiv.toRingEquiv_symm, AlgEquiv.coe_toRingEquiv, AlgEquiv.symm_apply_apply,
+  rw [localizationCompletionRingEquiv_apply, ← he, AlgEquiv.symm_apply_apply,
     completionRingEquiv_of]
 
 variable (K x) in
