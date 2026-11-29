@@ -9,6 +9,8 @@ public import TauCeti.Probability.Kernel.Invariant
 public import TauCeti.Probability.Ergodic.PointwiseErgodic
 import TauCeti.Probability.Ergodic.InvariantSigma
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Coding
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Ext
+import TauCeti.Probability.Kernel.ConditionalExpectation
 
 /-!
 # Ergodic decomposition of a measurable endomorphism
@@ -25,87 +27,10 @@ detected by Birkhoff averages on a countable generating set algebra.
 public section
 
 open Filter Function MeasureTheory ProbabilityTheory Set MeasurableSpace
+open TauCeti.Probability
 open scoped ENNReal MeasureTheory ProbabilityTheory Topology
 
 namespace TauCeti
-
-section Kernel
-
-variable {X : Type*} {m : MeasurableSpace X} [mX : MeasurableSpace X]
-  [StandardBorelSpace X] {μ : Measure X} [IsFiniteMeasure μ]
-
-/-- A conditional kernel is almost surely concentrated on a single value of each
-measurable observable of the conditioning σ-algebra. -/
-private theorem ae_ae_eq_condExpKernel_of_measurable {Y : Type*} [MeasurableSpace Y]
-    [MeasurableEq Y] {f : X → Y} (hm : m ≤ mX) (hf : Measurable[m] f) :
-    ∀ᵐ x ∂μ, ∀ᵐ y ∂condExpKernel μ m x, f y = f x := by
-  apply ae_of_ae_trim hm
-  refine Measure.ae_ae_of_ae_compProd (p := fun z : X × X ↦ f z.2 = f z.1) ?_
-  rw [compProd_trim_condExpKernel hm]
-  have h₁ : @Measurable (X × X) Y (m.prod mX) _ (f ∘ Prod.fst) := hf.comp measurable_fst
-  have h₂ : @Measurable (X × X) Y (m.prod mX) _ (f ∘ Prod.snd) :=
-    (hf.mono hm le_rfl).comp measurable_snd
-  let : MeasurableSpace (X × X) := m.prod mX
-  exact (ae_map_iff ((measurable_id'' hm).prodMk measurable_id).aemeasurable
-    (measurableSet_eq_fun h₂ h₁)).2 (Eventually.of_forall fun _ ↦ rfl)
-
-/-- Every ambient almost-sure property also holds almost surely for almost every
-conditional measure. -/
-private theorem ae_ae_condExpKernel {p : X → Prop} (hm : m ≤ mX) (hp : ∀ᵐ x ∂μ, p x) :
-    ∀ᵐ x ∂μ, ∀ᵐ y ∂condExpKernel μ m x, p y := by
-  apply ae_of_ae_trim hm
-  apply Measure.ae_ae_of_ae_comp (κ := condExpKernel μ m)
-  rw [condExpKernel_comp_trim hm]
-  exact hp
-
-end Kernel
-
-section Ergodic
-
-variable {X : Type*} [mX : MeasurableSpace X] {μ : Measure X} [IsProbabilityMeasure μ] {T : X → X}
-
-/-- If the invariant conditional expectations of a generating π-system of indicators are
-almost surely constant, the transformation is ergodic. -/
-theorem ergodic_of_condExp_indicator {S : Set (Set X)}
-    (hT : MeasurePreserving T μ μ) (hS : IsPiSystem S) (hU : univ ∈ S)
-    (hgen : mX = generateFrom S)
-    (h : ∀ A ∈ S, μ[A.indicator (fun _ ↦ (1 : ℝ)) | invariants T] =ᵐ[μ]
-      fun _ ↦ μ.real A) :
-    Ergodic T μ := by
-  apply Ergodic.of_preimage_eq hT
-  intro B hBm hBi
-  have hB : MeasurableSet[invariants T] B := measurableSet_invariants.2 ⟨hBm, hBi⟩
-  have heq : μ.restrict B = μ B • μ := by
-    apply Measure.ext_of_generateFrom_of_cover_subset hgen hS
-      (T := {univ}) (singleton_subset_iff.2 hU) (countable_singleton _) (by simp)
-      (by simp only [mem_singleton_iff]; rintro _ rfl; exact measure_ne_top _ _)
-    intro A hA
-    have hAm : MeasurableSet A := hgen.ge A (measurableSet_generateFrom hA)
-    have htop : (μ B • μ) A ≠ ∞ := by
-      rw [smul_apply, smul_eq_mul]
-      exact ENNReal.mul_ne_top (measure_ne_top _ _) (measure_ne_top _ _)
-    apply (measureReal_eq_measureReal_iff (measure_ne_top _ _) htop).1
-    have hi : Integrable (A.indicator (fun _ ↦ (1 : ℝ))) μ :=
-      (integrable_const _).indicator hAm
-    calc
-      (μ.restrict B).real A = ∫ x in B, A.indicator (fun _ ↦ (1 : ℝ)) x ∂μ :=
-        (integral_indicator_one hAm).symm
-      _ = ∫ x in B, (μ[A.indicator (fun _ ↦ (1 : ℝ)) | invariants T]) x ∂μ :=
-        (setIntegral_condExp (invariants_le T) hi hB).symm
-      _ = ∫ _ in B, μ.real A ∂μ := integral_congr_ae (ae_restrict_of_ae (h A hA))
-      _ = _ := by
-        rw [setIntegral_const, smul_eq_mul]
-        change (μ B).toReal * (μ A).toReal = ((μ B • μ) A).toReal
-        rw [smul_apply, smul_eq_mul, ENNReal.toReal_mul]
-  have hzero : μ B * μ Bᶜ = 0 := by
-    have hb := congrArg (fun ν : Measure X ↦ ν Bᶜ) heq
-    rwa [Measure.restrict_apply hBm.compl, compl_inter_self, measure_empty,
-      smul_apply, smul_eq_mul, eq_comm] at hb
-  rw [eventuallyEmptyOrUniv_iff]
-  exact (mul_eq_zero.1 hzero).symm.imp (fun h ↦ ae_iff.2 h)
-    (fun h ↦ ae_iff.2 (by simpa using h))
-
-end Ergodic
 
 section Components
 
@@ -119,7 +44,9 @@ noncomputable abbrev ergodicComponentKernel (μ : Measure X) [IsFiniteMeasure μ
 
 /-- For every integrable observable, conditional expectation on the invariant σ-algebra
 is its integral against the corresponding component law almost everywhere. -/
-theorem condExp_invariants_ae_eq_integral_ergodicComponentKernel {f : X → ℝ} (hf : Integrable f μ) :
+theorem condExp_invariants_ae_eq_integral_ergodicComponentKernel {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] {f : X → F}
+    (hf : Integrable f μ) :
     μ[f | invariants T] =ᵐ[μ] fun x ↦ ∫ y, f y ∂ergodicComponentKernel μ T x :=
   condExp_ae_eq_integral_condExpKernel (invariants_le T) hf
 
@@ -129,14 +56,16 @@ theorem ergodicComponentKernel_comp_trim (μ : Measure X) [IsFiniteMeasure μ] (
   condExpKernel_comp_trim (invariants_le T)
 
 /-- The components of a measure-preserving endomorphism are invariant almost surely. -/
-theorem ae_measurePreserving_ergodicComponentKernel (hT : MeasurePreserving T μ μ) :
+theorem _root_.MeasureTheory.MeasurePreserving.ae_measurePreserving_ergodicComponentKernel
+    (hT : MeasurePreserving T μ μ) :
     ∀ᵐ x ∂μ, MeasurePreserving T (ergodicComponentKernel μ T x) (ergodicComponentKernel μ T x) := by
   filter_upwards [Probability.map_condExpKernel_ae_eq_of_invariant (m := invariants T) hT
     fun s hs ↦ by rw [(measurableSet_invariants.1 hs).2]] with x hx
   exact ⟨hT.measurable, hx⟩
 
 /-- Almost every component of a measurable measure-preserving endomorphism is ergodic. -/
-theorem ae_ergodic_ergodicComponentKernel (hT : MeasurePreserving T μ μ) :
+theorem _root_.MeasureTheory.MeasurePreserving.ae_ergodic_ergodicComponentKernel
+    (hT : MeasurePreserving T μ μ) :
     ∀ᵐ x ∂μ, Ergodic T (ergodicComponentKernel μ T x) := by
   let S := generateSetAlgebra (countableGeneratingSet X)
   have hgen : ‹MeasurableSpace X› = generateFrom S :=
@@ -160,9 +89,9 @@ theorem ae_ergodic_ergodicComponentKernel (hT : MeasurePreserving T μ μ) :
     have hval : g y = (ergodicComponentKernel μ T x).real A.val :=
       hy'.trans (h₃.trans (integral_indicator_one hA))
     simpa only [← hval] using hy
-  filter_upwards [ae_measurePreserving_ergodicComponentKernel hT, ae_all_iff.2 hpt] with x hx h
+  filter_upwards [hT.ae_measurePreserving_ergodicComponentKernel, ae_all_iff.2 hpt] with x hx h
   let ν := ergodicComponentKernel μ T x
-  apply ergodic_of_condExp_indicator hx
+  apply hx.ergodic_of_condExp_indicator
     isSetAlgebra_generateSetAlgebra.isSetRing.isSetSemiring.isPiSystem
     isSetAlgebra_generateSetAlgebra.univ_mem hgen
   intro A hA
@@ -179,24 +108,23 @@ theorem ae_eq_ergodicComponentKernel_of_indicator {ν : X → Measure X}
     (h : ∀ s : Set X, MeasurableSet s →
       μ[s.indicator (fun _ ↦ (1 : ℝ)) | invariants T] =ᵐ[μ] fun x ↦ (ν x).real s) :
     ∀ᵐ x ∂μ, ν x = ergodicComponentKernel μ T x := by
-  have htest (A : MeasureTheory.ProbabilityMeasureCodeIndex X) :
-      ∀ᵐ x ∂μ, (ν x).real A.val = (ergodicComponentKernel μ T x).real A.val := by
-    have hA := MeasureTheory.measurableSet_probabilityMeasureCodeIndex A
-    let f := A.val.indicator (fun _ ↦ (1 : ℝ))
-    have hf : Integrable f μ := (integrable_const _).indicator hA
-    filter_upwards [h A.val hA,
-      condExp_invariants_ae_eq_integral_ergodicComponentKernel (T := T) hf] with x hx h'x
-    exact hx.symm.trans (h'x.trans (integral_indicator_one hA))
-  filter_upwards [hν, ae_all_iff.2 htest] with x hprob hx
-  have hP (A : MeasureTheory.ProbabilityMeasureCodeIndex X) :
-      ν x A.val = ergodicComponentKernel μ T x A.val :=
-    (measureReal_eq_measureReal_iff (measure_ne_top _ _) (measure_ne_top _ _)).1 (hx A)
-  let P : ProbabilityMeasure X := ⟨ν x, hprob⟩
-  let Q : ProbabilityMeasure X := ⟨ergodicComponentKernel μ T x, inferInstance⟩
-  have he : P = Q := MeasureTheory.probabilityMeasureCode_injective (funext fun A ↦ by
-    rw [MeasureTheory.probabilityMeasureCode_apply, MeasureTheory.probabilityMeasureCode_apply]
-    exact hP A)
-  exact congrArg (fun p : ProbabilityMeasure X ↦ (p : Measure X)) he
+  classical
+  let Q (x : X) : ProbabilityMeasure X := ⟨ergodicComponentKernel μ T x, inferInstance⟩
+  let P (x : X) : ProbabilityMeasure X :=
+    if hx : IsProbabilityMeasure (ν x) then ⟨ν x, hx⟩ else Q x
+  have he : P =ᵐ[μ] Q := by
+    apply ProbabilityMeasure.ae_eq_of_forall_apply_ae_eq
+    intro s hs
+    have hi : Integrable (s.indicator (fun _ ↦ (1 : ℝ))) μ :=
+      (integrable_const _).indicator hs
+    filter_upwards [hν, h s hs,
+      condExp_invariants_ae_eq_integral_ergodicComponentKernel (T := T) hi] with x hprob hx hy
+    have hm : (ν x) s = ergodicComponentKernel μ T x s :=
+      (measureReal_eq_measureReal_iff (measure_ne_top _ _) (measure_ne_top _ _)).1
+        (hx.symm.trans (hy.trans (integral_indicator_one hs)))
+    simpa [P, hprob, Q] using hm
+  filter_upwards [hν, he] with x hprob hx
+  simpa [P, hprob, Q] using congrArg (fun p : ProbabilityMeasure X ↦ (p : Measure X)) hx
 
 /-- Each measurable event has measure equal to its average over the component laws. -/
 theorem measure_eq_lintegral_ergodicComponentKernel {s : Set X} (hs : MeasurableSet s) :
@@ -213,7 +141,7 @@ variable {X : Type*} [MeasurableSpace X] [StandardBorelSpace X]
 
 /-- The component kernel of an ergodic probability measure is almost everywhere constant
 with that same probability measure. -/
-theorem ae_ergodicComponentKernel_eq_of_ergodic (hT : Ergodic T μ) :
+theorem _root_.Ergodic.ae_ergodicComponentKernel_eq_of_ergodic (hT : Ergodic T μ) :
     ∀ᵐ x ∂μ, ergodicComponentKernel μ T x = μ := by
   have h := ae_eq_ergodicComponentKernel_of_indicator (T := T) (ν := fun _ ↦ μ)
     (.of_forall fun _ ↦ inferInstance) fun s hs ↦
