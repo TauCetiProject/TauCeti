@@ -8,8 +8,6 @@ module
 public import Mathlib.Analysis.Convex.Caratheodory
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
-public import Mathlib.Order.Filter.Extr
-import Mathlib.Analysis.Convex.Topology
 import Mathlib.Analysis.InnerProductSpace.Projection.Minimal
 import Mathlib.Topology.Order.Lattice
 import TauCeti.Analysis.InnerProductSpace.CompleteSquare
