@@ -169,8 +169,7 @@ theorem congr_conj (g : G) : congr (MulAut.conj g) = MulEquiv.refl (OuterAut G) 
   obtain ⟨f, rfl⟩ := QuotientGroup.mk_surjective a
   have hf : MulAut.congr (MulAut.conj g) f = MulAut.conj g * f * (MulAut.conj g)⁻¹ :=
     MulEquiv.ext fun _ ↦ rfl
-  rw [congr_mk, hf]
-  change mk (MulAut.conj g * f * (MulAut.conj g)⁻¹) = mk f
+  rw [congr_mk, hf, MulEquiv.refl_apply]
   simp
 
 /-- Inversion `Gᵐᵒᵖ ≃* G`, `op g ↦ g⁻¹`, identifies the outer automorphism group of the opposite

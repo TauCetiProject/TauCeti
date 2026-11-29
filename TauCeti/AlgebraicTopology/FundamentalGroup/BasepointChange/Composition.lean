@@ -25,7 +25,7 @@ variable {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalS
 
 /-- Transporting a composite induced map back along the composite path agrees with
 transporting each induced map back in turn. -/
-theorem map_comp_transport_symm (f : C(Y, Z)) (g : C(X, Y)) (δ : Path z (f y))
+theorem _root_.ContinuousMap.map_comp_transport_symm (f : C(Y, Z)) (g : C(X, Y)) (δ : Path z (f y))
     (ε : Path y (g x)) (a : FundamentalGroup X x) :
     (fundamentalGroupMulEquivOfPath (δ.trans (ε.map f.continuous))).symm (map (f.comp g) x a) =
       (fundamentalGroupMulEquivOfPath δ).symm
@@ -47,7 +47,7 @@ theorem map_comp_transport_symm (f : C(Y, Z)) (g : C(X, Y)) (δ : Path z (f y))
 
 /-- Transport back along the constant path cast by a basepoint equality agrees with
 `mapOfEq`. -/
-theorem mapOfEq_eq_transport_const_symm (f : C(X, Y)) (h : f x = y)
+theorem _root_.ContinuousMap.mapOfEq_eq_transport_const_symm (f : C(X, Y)) (h : f x = y)
     (a : FundamentalGroup X x) :
     (fundamentalGroupMulEquivOfPath ((Path.refl y).cast rfl h)).symm (map f x a) =
       mapOfEq f h a := by
