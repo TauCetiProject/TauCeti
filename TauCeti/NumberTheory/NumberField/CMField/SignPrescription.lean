@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar
+public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 import Mathlib.Algebra.Field.Shrink
 import Mathlib.Algebra.Ring.Shrink
 import Mathlib.RingTheory.Finiteness.Small

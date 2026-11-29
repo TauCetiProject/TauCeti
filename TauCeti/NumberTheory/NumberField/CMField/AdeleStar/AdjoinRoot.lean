@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar
-public import TauCeti.NumberTheory.NumberField.CMField.Basic
+public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AdjoinRoot
 
 /-!
@@ -37,6 +36,7 @@ variable {E : Type*} [Field E] [NumberField E] {P : E[X]} [Fact (Irreducible P)]
 `E[X]/(P)` be CM and let `c` represent the conjugate of the root of `P`. Conjugating the
 coefficients of a polynomial `q` over the finite adeles of `E` and substituting `c` for `X`
 conjugates the value of `q` at the diagonal image of the root. -/
+@[simp]
 theorem aeval_finiteAdele_map_star_comp [IsCMField E] [IsCMField (AdjoinRoot P)] {c : E[X]}
     (hc : mk P c = star (root P)) (q : 𝔸ᶠ[E][X]) :
     aeval (algebraMap (AdjoinRoot P) 𝔸ᶠ[AdjoinRoot P] (root P))

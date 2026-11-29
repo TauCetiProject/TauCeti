@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.AdjoinRoot
-public import Mathlib.NumberTheory.NumberField.AdeleRing
+public import Mathlib.NumberTheory.NumberField.FiniteAdeleRing
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.FiniteBaseChange
+import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
 # Finite adeles of a field obtained by adjoining a root
@@ -58,10 +59,11 @@ theorem finiteAdeleAlgEquiv_root :
       algebraMap (AdjoinRoot P) 𝔸ᶠ[AdjoinRoot P] (root P) := by
   simp [finiteAdeleAlgEquiv]
 
-/-- Evaluation at the diagonal root is the quotient map followed by the adelic presentation. -/
-theorem aeval_finiteAdele_eq (q : 𝔸ᶠ[E][X]) :
-    aeval (algebraMap (AdjoinRoot P) 𝔸ᶠ[AdjoinRoot P] (root P)) q =
-      finiteAdeleAlgEquiv (P := P) (mk (P.map (algebraMap E 𝔸ᶠ[E])) q) := by
+/-- The adelic presentation sends the class of a polynomial to its value at the diagonal root. -/
+@[simp]
+theorem finiteAdeleAlgEquiv_mk (q : 𝔸ᶠ[E][X]) :
+    finiteAdeleAlgEquiv (P := P) (mk (P.map (algebraMap E 𝔸ᶠ[E])) q) =
+      aeval (algebraMap (AdjoinRoot P) 𝔸ᶠ[AdjoinRoot P] (root P)) q := by
   rw [← aeval_eq, ← aeval_algHom_apply, finiteAdeleAlgEquiv_root]
 
 /-- Every finite adele of `E[X]/(P)` is the value at the diagonal image of the root of a
@@ -71,13 +73,14 @@ theorem aeval_finiteAdele_surjective :
       (aeval (R := 𝔸ᶠ[E]) (algebraMap (AdjoinRoot P) 𝔸ᶠ[AdjoinRoot P] (root P))) := by
   intro x
   obtain ⟨q, hq⟩ := mk_surjective ((finiteAdeleAlgEquiv (P := P)).symm x)
-  exact ⟨q, by rw [aeval_finiteAdele_eq, hq, AlgEquiv.apply_symm_apply]⟩
+  exact ⟨q, by rw [← finiteAdeleAlgEquiv_mk, hq, AlgEquiv.apply_symm_apply]⟩
 
 /-- A polynomial over the finite adeles of `E` vanishes at the diagonal image of the root of `P` in
 the finite adeles of `E[X]/(P)` exactly when the image of `P` divides it. -/
+@[simp]
 theorem aeval_finiteAdele_eq_zero_iff (q : 𝔸ᶠ[E][X]) :
     aeval (algebraMap (AdjoinRoot P) 𝔸ᶠ[AdjoinRoot P] (root P)) q = 0 ↔
       P.map (algebraMap E 𝔸ᶠ[E]) ∣ q := by
-  rw [aeval_finiteAdele_eq, map_eq_zero_iff _ (AlgEquiv.injective _), mk_eq_zero]
+  rw [← finiteAdeleAlgEquiv_mk, map_eq_zero_iff _ (AlgEquiv.injective _), mk_eq_zero]
 
 end AdjoinRoot

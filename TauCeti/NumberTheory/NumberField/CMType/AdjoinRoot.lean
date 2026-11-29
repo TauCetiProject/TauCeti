@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMType.Basic
-public import Mathlib.RingTheory.AdjoinRoot
 
 /-!
 # Embeddings at roots over a CM type

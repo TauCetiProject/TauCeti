@@ -140,6 +140,7 @@ theorem range_eq_rootSet (hx : IsRootEnumeration f x) : Set.range x = f.rootSet 
   simp
 
 /-- Every entry of a root enumeration is a root of the polynomial. -/
+@[simp]
 theorem aeval_eq_zero (hx : IsRootEnumeration f x) (i : ι) : aeval (x i) f = 0 :=
   aeval_eq_zero_of_mem_rootSet (hx.range_eq_rootSet ▸ Set.mem_range_self i)
 
