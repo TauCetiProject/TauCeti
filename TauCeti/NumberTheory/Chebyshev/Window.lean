@@ -27,7 +27,8 @@ The window is the set of `n` with `m e ^ (-c₀ / T) ≤ n ≤ m e ^ (c₀ / T)`
 to `0`.
 
 For `m` below a threshold depending on `c₀` the bound follows from Chebyshev's `ψ(x) = O(x)`. Above
-it the interval has length `y ≥ e² m ^ (1 / 4)`, so `log (m e ^ (c₀ / T)) ≤ (4 + c₀) log y` and the
+it the interval `(m e ^ (-c₀ / T) - 1, m e ^ (c₀ / T)]`, whose lower endpoint is shifted down by
+one, has length `y = m (e ^ (c₀ / T) - e ^ (-c₀ / T)) + 1 ≥ e² m ^ (1 / 4)`, so `log (m e ^ (c₀ / T)) ≤ (4 + c₀) log y` and the
 factor `log` lost on each prime is recovered from the Brun–Titchmarsh bound `O(y / log y)`. A
 window of radius `c₀ ≤ 0` is contained in the window of radius `1`, so the main theorem is stated
 for every real `c₀`.
@@ -52,8 +53,9 @@ namespace TauCeti
 
 open Chebyshev
 
-/-- The von Mangoldt weight of the window `|log (n / m)| ≤ δ` is at most the mass
-`ψ(m e ^ δ) - ψ(m e ^ (-δ) - 1)` of an interval containing it. -/
+/-- For `δ ≥ 0`, the von Mangoldt weight of the window of the natural numbers
+`1 ≤ n ≤ ⌊m e ^ δ⌋₊` with `|log (n / m)| ≤ δ` is at most the mass `ψ(m e ^ δ) - ψ(m e ^ (-δ) - 1)`
+of an interval containing it. -/
 private theorem sum_window_le_psi_sub_psi (m : ℝ) {δ : ℝ} (hδ : 0 ≤ δ) :
     ∑ n ∈ (Icc 1 ⌊m * exp δ⌋₊).filter (fun n : ℕ ↦ |log (n / m)| ≤ δ), Λ n ≤
       ψ (m * exp δ) - ψ (m * exp (-δ) - 1) := by
@@ -113,8 +115,10 @@ private theorem window_params {c₀ T m : ℝ} (hc₀ : 0 < c₀) (hT : 1 ≤ T)
   calc √m * √(exp δ) ≤ m / T * exp c₀ := mul_le_mul hRm hsq (sqrt_nonneg _) (by positivity)
     _ = exp c₀ * (m / T) := mul_comm _ _
 
-/-- For a window above the threshold `m ≥ (e² / c₀) ^ 4`, the length `y` of the interval is at
-least `e²` and `log (m e ^ (c₀ / T)) ≤ (4 + c₀) log y`. -/
+/-- Let `c₀ > 0`, `T ≥ 1` and `m ≥ T²`, and let `y = m (e ^ (c₀ / T) - e ^ (-c₀ / T)) + 1` be the
+length of the interval `(m e ^ (-c₀ / T) - 1, m e ^ (c₀ / T)]`, whose lower endpoint is shifted
+down by one. If moreover `m ≥ (e² / c₀) ^ 4`, then `y ≥ e²` and
+`log (m e ^ (c₀ / T)) ≤ (4 + c₀) log y`. -/
 private theorem window_log_le {c₀ T m : ℝ} (hc₀ : 0 < c₀) (hT : 1 ≤ T) (hm : T ^ 2 ≤ m)
     (hlarge : (exp 2 / c₀) ^ 4 ≤ m) :
     exp 2 ≤ m * (exp (c₀ / T) - exp (-(c₀ / T))) + 1 ∧
