@@ -89,7 +89,7 @@ theorem exists_matrix_approximant_with_pos_size {k : ℕ}
       ∀ a b, ‖ψ (a * b) - ψ a * ψ b‖ = ‖φ (a * b) - φ a * φ b‖ := by
   rcases Nat.eq_zero_or_pos k with rfl | hk
   · have hzero (m : CStarMatrix (Fin 0) (Fin 0) ℂ) : m = 0 :=
-      CStarMatrix.ext_iff.mp fun i _ => Fin.elim0 i
+      CStarMatrix.ofMatrix.symm.injective (Subsingleton.elim _ _)
     exact ⟨1, 0, one_pos, fun a => by rw [hzero (φ a)]; simp,
       fun a => by rw [hzero (φ a)]; simp, fun a b => by simp [hzero (φ (a * b) - φ a * φ b)],
       fun a b => by simp [hzero (φ (a * b) - φ a * φ b)]⟩
