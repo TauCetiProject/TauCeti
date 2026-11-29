@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.Character.Twist
-import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
 # Semisimplicity under a linear character twist
