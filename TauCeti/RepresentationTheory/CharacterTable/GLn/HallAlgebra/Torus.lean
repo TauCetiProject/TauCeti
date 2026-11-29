@@ -13,6 +13,7 @@ public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Semisi
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.RingTheory.AdjoinRoot
@@ -239,28 +240,13 @@ theorem greenCuspidal_ofEnd_lsmul (hz : Algebra.adjoin k {z} = ⊤) {K : Type*} 
     mul_one]
   ring
 
-/-- `∏_{i < m} (Q ^ m - Q ^ i) = ∏_{i < m} Q ^ i (Q ^ (i + 1) - 1)`, the two usual forms of the
-order of `GL_m` over a field with `Q` elements. -/
-private theorem prod_range_pow_sub_pow {R : Type*} [CommRing R] (Q : R) (m : ℕ) :
-    ∏ i ∈ range m, (Q ^ m - Q ^ i) = ∏ i ∈ range m, (Q ^ i * (Q ^ (i + 1) - 1)) := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    have h : ∏ i ∈ range m, (Q ^ (m + 1) - Q ^ (i + 1)) =
-        Q ^ m * ∏ i ∈ range m, (Q ^ m - Q ^ i) := by
-      calc ∏ i ∈ range m, (Q ^ (m + 1) - Q ^ (i + 1)) = ∏ i ∈ range m, (Q * (Q ^ m - Q ^ i)) :=
-            Finset.prod_congr rfl fun _ _ ↦ by ring
-        _ = _ := by rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range]
-    rw [prod_range_succ', prod_range_succ, h, ih]
-    ring
-
 /-- For `N = ∏_{0 ≤ i ≤ n} (X - Q ^ i)`:
-`-N'(1) N(0) (Q ^ (n + 1) - 1) = ∏_{i ≤ n} (Q ^ (n + 1) - Q ^ i)`, which is the order of
-`GL_{n+1}` over a field with `Q` elements. -/
+`-N'(1) N(0) (Q ^ (n + 1) - 1) = Q ^ binom(n + 1, 2) ∏_{i ≤ n} (Q ^ (i + 1) - 1)`, which is the
+order of `GL_{n+1}` over a field with `Q` elements. -/
 private theorem neg_derivative_nodal_mul_eval_zero (Q : ℂ) (n : ℕ) :
     -(nodal (range (n + 1)) fun i ↦ Q ^ i).derivative.eval 1 *
         (nodal (range (n + 1)) fun i ↦ Q ^ i).eval 0 * (Q ^ (n + 1) - 1) =
-      ∏ i ∈ range (n + 1), (Q ^ (n + 1) - Q ^ i) := by
+      Q ^ (n + 1).choose 2 * ∏ i ∈ range (n + 1), (Q ^ (i + 1) - 1) := by
   classical
   -- `N'(1) = ∏_{0 < i ≤ n} (1 - Q ^ i)`, as `1 = Q ^ 0` is a node.
   have h_der : (nodal (range (n + 1)) fun i ↦ Q ^ i).derivative.eval 1 =
@@ -273,15 +259,16 @@ private theorem neg_derivative_nodal_mul_eval_zero (Q : ℂ) (n : ℕ) :
           Finset.prod_congr rfl fun _ _ ↦ by ring
       _ = _ := by rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range]
   have h_zero : (nodal (range (n + 1)) fun i ↦ Q ^ i).eval 0 =
-      (-1) ^ (n + 1) * ∏ i ∈ range (n + 1), Q ^ i := by
+      (-1) ^ (n + 1) * Q ^ (n + 1).choose 2 := by
     rw [eval_nodal]
     calc ∏ i ∈ range (n + 1), (0 - Q ^ i) = ∏ i ∈ range (n + 1), ((-1) * Q ^ i) :=
           Finset.prod_congr rfl fun _ _ ↦ by ring
-      _ = _ := by rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range]
+      _ = _ := by
+        rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range,
+          Finset.prod_pow_eq_pow_sum, Finset.sum_range_id, Nat.choose_two_right]
   have h_sq : ((-1 : ℂ) ^ n) * (-1) ^ n = 1 := by rw [← mul_pow]; norm_num
-  rw [h_der, h_zero, prod_range_pow_sub_pow, Finset.prod_mul_distrib,
-    prod_range_succ (fun i ↦ Q ^ (i + 1) - 1)]
-  linear_combination (∏ i ∈ range (n + 1), Q ^ i) * (∏ i ∈ range n, (Q ^ (i + 1) - 1)) *
+  rw [h_der, h_zero, prod_range_succ (fun i ↦ Q ^ (i + 1) - 1)]
+  linear_combination Q ^ (n + 1).choose 2 * (∏ i ∈ range n, (Q ^ (i + 1) - 1)) *
     (Q ^ (n + 1) - 1) * h_sq
 
 /-- Let `z` generate the finite extension `F = k[z]`, and let `g` be multiplication by `z` on a
@@ -297,20 +284,18 @@ theorem greenCuspidal_mul_moebius_ofEnd_lsmul (hz : Algebra.adjoin k {z} = ⊤) 
   have : Module.Finite F V := .of_restrictScalars_finite k F V
   have := Fintype.ofFinite F
   obtain ⟨n, hn⟩ : ∃ n, finrank F V = n + 1 := Nat.exists_eq_add_one.2 finrank_pos
-  -- The centraliser of `z` is `GL_F(V)`, of order `∏_{i ≤ n} (|F| ^ (n + 1) - |F| ^ i)`.
+  -- The centraliser of `z` is `GL_F(V)`, of order
+  -- `|F| ^ binom(n + 1, 2) ∏_{i ≤ n} (|F| ^ (i + 1) - 1)`.
   have h_card : Nat.card {h : V ≃ₗ[k] V // ∀ x, h (z • x) = z • h x} =
       Nat.card (GL (Fin (finrank F V)) F) :=
     Nat.card_congr ((Module.End.linearEquivEquivCommuteGenerator V hz).symm.trans
       ((LinearMap.GeneralLinearGroup.generalLinearEquiv F V).symm.trans
         (Matrix.GeneralLinearGroup.toLin.trans (LinearMap.GeneralLinearGroup.congrLinearEquiv
           (finBasis F V).equivFun.symm)).symm).toEquiv)
-  have h_le (i : ℕ) (hi : i ≤ n + 1) : Nat.card F ^ i ≤ Nat.card F ^ (n + 1) :=
-    Nat.pow_le_pow_right Nat.card_pos hi
-  rw [greenCuspidal_ofEnd_lsmul hz, moebius_ofEnd_lsmul hz, h_card, Matrix.card_GL_field,
-    Module.natCard_eq_pow_finrank (K := F) (V := V), hn, Fin.prod_univ_eq_prod_range
-      (fun i ↦ Fintype.card F ^ (n + 1) - Fintype.card F ^ i), Fintype.card_eq_nat_card,
-    Nat.cast_sub (Nat.one_le_pow _ _ Nat.card_pos), Nat.cast_prod,
-    Finset.prod_congr rfl fun i hi ↦ Nat.cast_sub (h_le i (mem_range.1 hi).le)]
+  rw [greenCuspidal_ofEnd_lsmul hz, moebius_ofEnd_lsmul hz, h_card, natCard_GL_fin,
+    Module.natCard_eq_pow_finrank (K := F) (V := V), hn,
+    Nat.cast_sub (Nat.one_le_pow _ _ Nat.card_pos), Nat.cast_mul, Nat.cast_prod,
+    Finset.prod_congr rfl fun i _ ↦ Nat.cast_sub (Nat.one_le_pow _ _ Nat.card_pos)]
   push_cast
   rw [← neg_derivative_nodal_mul_eval_zero]
   ring

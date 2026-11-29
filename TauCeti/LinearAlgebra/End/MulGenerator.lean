@@ -20,6 +20,9 @@ Let `z` generate the field `F` as a `k`-algebra, and let `V` be an `F`-vector sp
 by `z` is a `k`-linear endomorphism of `V`. A `k`-subspace of `V` invariant under it is invariant
 under all of `F`, so its invariant subspaces are the `F`-subspaces of `V`. When `V` is
 finite-dimensional, its characteristic polynomial is a power of the minimal polynomial of `z`.
+Likewise a `k`-linear map commuting with multiplication by `z` is `F`-linear, so the `F`-linear
+automorphisms of `V` are the `k`-linear automorphisms commuting with multiplication by `z`:
+`GL_F(V)` is the centraliser of `z` in `GL_k(V)`.
 
 ## Main results
 
@@ -29,6 +32,10 @@ finite-dimensional, its characteristic polynomial is a power of the minimal poly
   `F`-subspaces.
 * `Module.End.charpoly_lsmul_eq_minpoly_pow`: multiplication by `z` has characteristic polynomial
   `minpoly k z ^ dim_F V`.
+* `LinearMap.map_smul_of_map_smul_generator`: a `k`-linear map commuting with multiplication by `z`
+  commutes with multiplication by every element of `F`.
+* `Module.End.linearEquivEquivCommuteGenerator`: the `F`-linear automorphisms of `V` are the
+  `k`-linear automorphisms commuting with multiplication by `z`.
 -/
 
 public section
@@ -37,8 +44,8 @@ open Module Polynomial
 
 namespace Module.End
 
-variable {k F V : Type*} [Field k] [Field F] [Algebra k F] [AddCommGroup V] [Module k V]
-  [Module F V] [IsScalarTower k F V] {z : F}
+variable {k F V : Type*} [CommSemiring k] [Semiring F] [Algebra k F] [AddCommMonoid V]
+  [Module k V] [Module F V] [IsScalarTower k F V] {z : F}
 
 /-- If `z` generates `F` as a `k`-algebra, a `k`-subspace of an `F`-vector space `V` that is
 invariant under multiplication by `z` is stable under multiplication by every element of `F`. -/
@@ -81,6 +88,73 @@ theorem restrictScalars_invtSubmoduleLsmulOrderIso (hz : Algebra.adjoin k {z} = 
     (invtSubmoduleLsmulOrderIso V hz W).restrictScalars k = W :=
   rfl
 
+/-- The invariant subspace attached to an `F`-subspace `U` is `U` viewed as a `k`-subspace. -/
+@[simp]
+theorem coe_invtSubmoduleLsmulOrderIso_symm_apply (hz : Algebra.adjoin k {z} = ⊤)
+    (U : Submodule F V) :
+    ((invtSubmoduleLsmulOrderIso V hz).symm U : Submodule k V) = U.restrictScalars k :=
+  rfl
+
+end Module.End
+
+namespace LinearMap
+
+variable {k F V : Type*} [CommSemiring k] [Semiring F] [Algebra k F] [AddCommMonoid V]
+  [Module k V] [Module F V] [IsScalarTower k F V] {z : F}
+
+/-- If `z` generates `F` as a `k`-algebra, a `k`-linear map between `F`-modules that commutes
+with multiplication by `z` commutes with multiplication by every element of `F`. -/
+theorem map_smul_of_map_smul_generator {W : Type*} [AddCommMonoid W] [Module k W] [Module F W]
+    [IsScalarTower k F W] (hz : Algebra.adjoin k {z} = ⊤) (f : V →ₗ[k] W)
+    (hf : ∀ x, f (z • x) = z • f x) (c : F) (x : V) : f (c • x) = c • f x := by
+  have hc : c ∈ Algebra.adjoin k {z} := hz ▸ Algebra.mem_top
+  induction hc using Algebra.adjoin_induction generalizing x with
+  | mem a ha => rw [Set.mem_singleton_iff.1 ha]; exact hf x
+  | algebraMap r => simp only [algebraMap_smul, map_smul]
+  | add a b _ _ ha hb => simp only [add_smul, map_add, ha, hb]
+  | mul a b _ _ ha hb => simp only [mul_smul, ha, hb]
+
+end LinearMap
+
+namespace Module.End
+
+variable {k F V : Type*} [CommSemiring k] [Semiring F] [Algebra k F] [AddCommMonoid V]
+  [Module k V] [Module F V] [IsScalarTower k F V] {z : F}
+
+variable (V) in
+/-- If `z` generates `F` as a `k`-algebra, the `F`-linear automorphisms of an `F`-vector space `V`
+are the `k`-linear automorphisms that commute with multiplication by `z`. -/
+def linearEquivEquivCommuteGenerator (hz : Algebra.adjoin k {z} = ⊤) :
+    (V ≃ₗ[F] V) ≃ {e : V ≃ₗ[k] V // ∀ x, e (z • x) = z • e x} where
+  toFun e := ⟨e.restrictScalars k, fun x ↦ e.map_smul z x⟩
+  invFun e :=
+    { e.val with
+      map_smul' := LinearMap.map_smul_of_map_smul_generator hz e.val.toLinearMap e.property }
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- The `k`-linear automorphism attached to an `F`-linear automorphism `e` is `e` itself. -/
+@[simp]
+theorem coe_linearEquivEquivCommuteGenerator_apply (hz : Algebra.adjoin k {z} = ⊤)
+    (e : V ≃ₗ[F] V) (x : V) :
+    (linearEquivEquivCommuteGenerator V hz e : V ≃ₗ[k] V) x = e x :=
+  (rfl)
+
+/-- The `F`-linear automorphism attached to a `k`-linear automorphism `e` commuting with
+multiplication by `z` is `e` itself. -/
+@[simp]
+theorem linearEquivEquivCommuteGenerator_symm_apply_apply (hz : Algebra.adjoin k {z} = ⊤)
+    (e : {e : V ≃ₗ[k] V // ∀ x, e (z • x) = z • e x}) (x : V) :
+    (linearEquivEquivCommuteGenerator V hz).symm e x = (e : V ≃ₗ[k] V) x :=
+  (rfl)
+
+end Module.End
+
+namespace Module.End
+
+variable {k F V : Type*} [Field k] [Field F] [Algebra k F] [AddCommGroup V] [Module k V]
+  [Module F V] [IsScalarTower k F V] {z : F}
+
 /-- If `z` generates the finite extension `F` of `k` as a `k`-algebra, multiplication by `z` on a
 finite-dimensional `F`-vector space `V` has characteristic polynomial `minpoly k z ^ dim_F V`. -/
 theorem charpoly_lsmul_eq_minpoly_pow [FiniteDimensional k F] [Module.Finite k V]
@@ -101,29 +175,5 @@ theorem charpoly_lsmul_eq_minpoly_pow [FiniteDimensional k F] [Module.Finite k V
       LinearMap.charpoly_natDegree]
   rw [hj, Nat.eq_of_mul_eq_mul_left (finrank_pos (R := k) (M := F))
     (show finrank k F * j = finrank k F * finrank F V by rw [mul_comm]; exact h_dim)]
-
-/-- If `z` generates `F` as a `k`-algebra, a `k`-linear map between `F`-vector spaces that commutes
-with multiplication by `z` commutes with multiplication by every element of `F`. -/
-theorem map_smul_of_map_smul_generator {W : Type*} [AddCommGroup W] [Module k W] [Module F W]
-    [IsScalarTower k F W] (hz : Algebra.adjoin k {z} = ⊤) (f : V →ₗ[k] W)
-    (hf : ∀ x, f (z • x) = z • f x) (c : F) (x : V) : f (c • x) = c • f x := by
-  have hc : c ∈ Algebra.adjoin k {z} := hz ▸ Algebra.mem_top
-  induction hc using Algebra.adjoin_induction generalizing x with
-  | mem a ha => rw [Set.mem_singleton_iff.1 ha]; exact hf x
-  | algebraMap r => simp only [algebraMap_smul, map_smul]
-  | add a b _ _ ha hb => simp only [add_smul, map_add, ha, hb]
-  | mul a b _ _ ha hb => simp only [mul_smul, ha, hb]
-
-variable (V) in
-/-- If `z` generates `F` as a `k`-algebra, the `F`-linear automorphisms of an `F`-vector space `V`
-are the `k`-linear automorphisms that commute with multiplication by `z`. -/
-@[expose] def linearEquivEquivCommuteGenerator (hz : Algebra.adjoin k {z} = ⊤) :
-    (V ≃ₗ[F] V) ≃ {e : V ≃ₗ[k] V // ∀ x, e (z • x) = z • e x} where
-  toFun e := ⟨e.restrictScalars k, fun x ↦ e.map_smul z x⟩
-  invFun e :=
-    { e.val with
-      map_smul' := map_smul_of_map_smul_generator hz e.val.toLinearMap e.property }
-  left_inv _ := rfl
-  right_inv _ := rfl
 
 end Module.End
