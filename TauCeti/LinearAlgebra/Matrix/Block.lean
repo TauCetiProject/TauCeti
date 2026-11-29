@@ -30,8 +30,7 @@ On a single diagonal block `{i | b i = a}` of a ranking `b`, the square block of
 block triangular matrices is the product of their square blocks, and the block diagonal matrix
 with prescribed diagonal blocks on the fibres of `b` is block triangular with those blocks.
 Mathlib's nonsingular inverse `M⁻¹` preserves zero entries from columns in a subset `s` to rows
-outside `s`; in particular, if the entries of `M` vanish between indices of distinct labels, so do
-those of Mathlib's nonsingular inverse `M⁻¹`, for labels in any type.
+outside `s`.
 
 On a set of indices that is down-closed for a ranking `b`, the square block of a product with a
 block lower triangular left factor, or a block upper triangular right factor, is the product of
@@ -69,8 +68,6 @@ a chain of nonzero entries of one gives a chain of nonzero entries of the other.
   diagonal blocks `M a`.
 * `Matrix.inv_apply_eq_zero_of_notMem_of_mem`: Mathlib's nonsingular inverse preserves a zero block
   from columns in a subset `s` to rows outside `s`.
-* `Matrix.inv_apply_eq_zero_of_label_ne`: Mathlib's nonsingular inverse of a matrix whose entries
-  vanish between distinct labels has the same property.
 * `Matrix.BlockTriangular.toSquareBlockProp_mul_of_toDual` and
   `Matrix.BlockTriangular.toSquareBlockProp_mul`: square blocks of products on down-closed sets.
 * `Matrix.submatrix_mul_mul_of_isLowerTriangular_of_isUpperTriangular`: rectangular leading
@@ -274,16 +271,6 @@ public theorem inv_apply_eq_zero_of_notMem_of_mem [Fintype m] [DecidableEq m] [C
       exact hM k l hlk.2 hlk.1
     exact blockTriangular_inv_of_blockTriangular hb (by simp [b, Bool.lt_iff, hi, hj])
   · rw [nonsing_inv_apply_not_isUnit M h, Matrix.zero_apply]
-
-/-- If the entries of `M` vanish between indices with distinct labels `f k ≠ f l`, then the
-corresponding entries of Mathlib's nonsingular inverse `M⁻¹` also vanish. The labels need not be
-ordered; when `M.det` is not a unit, `M⁻¹ = 0` by definition of Mathlib's nonsingular inverse, so
-the conclusion holds trivially. -/
-public theorem inv_apply_eq_zero_of_label_ne [Fintype m] [DecidableEq m] [CommRing R]
-    {f : m → α} (M : Matrix m m R) (hM : ∀ i j, f i ≠ f j → M i j = 0) {i j : m}
-    (hij : f i ≠ f j) : M⁻¹ i j = 0 :=
-  M.inv_apply_eq_zero_of_notMem_of_mem (s := {k | f k = f j})
-    (fun k l hk hl ↦ hM k l (hl ▸ hk)) hij rfl
 
 end DiagonalBlocks
 

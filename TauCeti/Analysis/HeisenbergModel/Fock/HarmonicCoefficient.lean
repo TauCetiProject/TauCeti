@@ -157,8 +157,7 @@ theorem innerSL_vacuum_weilRep_X_mul_eq_zero
     innerSL vacuum (weilRep ε u (polyVector ε (X j * Q))) = 0 := by
   have hd_inv (k i : ι) (hk : d k ≠ d j) (hi : d i = d j) (hε : ε i = ε j) :
       ((u⁻¹ : unitaryGroup ε) : GL ι ℂ) k i = 0 := by
-    rw [Subgroup.coe_inv, val_inv_of_mem_unitaryGroupOf isUnit_signMatrix u.property,
-      inv_signMatrix, signMatrix_eq_diagonal]
+    rw [val_inv_unitaryGroup, signMatrix_eq_diagonal]
     simp [diagonal_mul, mul_diagonal, hd k i hk hi hε]
   have hvac : innerSL (polyVector ε (X j * Q)) (weilRep ε u⁻¹ vacuum) = 0 := by
     simpa [polyVector_one] using innerSL_X_mul_weilRep u⁻¹ hd_inv 1 hQ

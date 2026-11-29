@@ -231,8 +231,7 @@ This is a statement about the group inverse of `g`, rather than the matrix inver
 theorem complexLinearPart_inv (g : unitaryGroup ε) :
     complexLinearPart ε (((g⁻¹ : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ) =
       (complexLinearPart ε ((g : GL ι ℂ) : Matrix ι ι ℂ))ᴴ := by
-  rw [← complexLinearPart_conjTranspose, Subgroup.coe_inv,
-    val_inv_of_mem_unitaryGroupOf isUnit_signMatrix g.property, inv_signMatrix]
+  rw [← complexLinearPart_conjTranspose, val_inv_unitaryGroup]
   ext i j
   by_cases h : ε i = ε j
   · rw [complexLinearPart_apply, complexLinearPart_apply]
