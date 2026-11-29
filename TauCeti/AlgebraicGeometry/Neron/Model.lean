@@ -44,6 +44,7 @@ to a Néron model using the group law.
   `(Over.pullback j).obj Y ⟶ A`, for a test object `Y`.
 * `Model.extend`: the unique extension of a generic morphism from a test object.
 * `Model.genericι`: the morphism from the marked fibre to the total space of the model.
+* `Model.ofIso`: a model with its marking transported along an isomorphism of generic fibres.
 * `Model.ofLE`: a model for a class of test morphisms, regarded as a model for a smaller class.
 * `WeakNeronModel.ofNeronModel`: a Néron model, regarded as a weak Néron model.
 * `Model.ofIsTerminal`: the base `S` is the model of a terminal object of `Over η`.
@@ -144,6 +145,14 @@ theorem genericι_comp_hom : M.genericι ≫ M.model.hom = A.hom ≫ j := by
 theorem isPullback_genericι : IsPullback M.genericι A.hom M.model.hom j :=
   .of_iso_pullback ⟨M.genericι_comp_hom⟩ ((Over.forget η).mapIso M.genericIso.symm) rfl
     (Over.w M.genericIso.inv)
+
+/-- The marked fibre map is affine when the base morphism is affine. -/
+instance isAffineHom_genericι [IsAffineHom j] : IsAffineHom M.genericι :=
+  MorphismProperty.of_isPullback M.isPullback_genericι.flip inferInstance
+
+/-- The marked fibre map is an open immersion when the base morphism is an open immersion. -/
+instance isOpenImmersion_genericι [IsOpenImmersion j] : IsOpenImmersion M.genericι :=
+  MorphismProperty.of_isPullback M.isPullback_genericι.flip inferInstance
 
 /-- Two `S`-morphisms from a test object into a model are equal as soon as their marked
 restrictions to `A` are. -/
@@ -276,6 +285,28 @@ theorem extend_comp_extend_genericIso_hom (N : Model Q j A) {Y : Over S} (hY : P
     (hY' : Q Y.hom) (hM : Q M.model.hom) (f : (Over.pullback j).obj Y ⟶ A) :
     M.extend Y hY f ≫ N.extend M.model hM M.genericIso.hom = N.extend Y hY' f := by
   simpa using M.extend_comp_extend N hY hY' hM f (𝟙 A)
+
+-- Exposed so the transported marking and extensions have the original total space
+-- definitionally in importing modules.
+/-- Transport the marking along an isomorphism of generic fibres, preserving the total space
+and its mapping property. -/
+@[expose] def ofIso (e : A ≅ B) : Model P j B where
+  model := M.model
+  genericIso := M.genericIso ≪≫ e
+  smooth := M.smooth
+  isSeparated := M.isSeparated
+  quasiCompact := M.quasiCompact
+  mappingProperty := M.mappingProperty
+
+/-- Transporting the marking preserves the total space. -/
+@[simp]
+theorem ofIso_model (e : A ≅ B) : (M.ofIso e).model = M.model :=
+  (rfl)
+
+/-- The transported marking is the original marking followed by the given isomorphism. -/
+@[simp]
+theorem ofIso_genericIso (e : A ≅ B) : (M.ofIso e).genericIso = M.genericIso ≪≫ e :=
+  (rfl)
 
 -- Exposed so that importing modules see `(M.ofLE hPQ).model` as definitionally `M.model`, for
 -- instance to compose morphisms into the converted model with morphisms out of `M.model`.
