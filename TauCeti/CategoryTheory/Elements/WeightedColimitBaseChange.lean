@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Elements
+public import TauCeti.CategoryTheory.Elements
 public import Mathlib.CategoryTheory.Limits.HasLimits
 
 /-!
@@ -32,42 +32,14 @@ variable {C D E A : Type*} [Category* C] [Category* D] [Category* E] [Category* 
 variable {W : C ⥤ Type w} {V : D ⥤ Type w} {U : E ⥤ Type w}
 variable {P : Cᵒᵖ ⥤ A} {Q : Dᵒᵖ ⥤ A} {R : Eᵒᵖ ⥤ A}
 
-/-- A natural transformation to a weight restricted along `F` induces a functor
-on the categories of elements over `F`. -/
-def mapElementsAlong (F : C ⥤ D) (α : W ⟶ F ⋙ V) : W.Elements ⥤ V.Elements :=
-  α.mapElements ⋙ Functor.Elements.precomp F V
-
-/-- A stage element is sent to its image under the weight transformation. -/
-@[simp]
-theorem mapElementsAlong_obj (F : C ⥤ D) (α : W ⟶ F ⋙ V) (a : W.Elements) :
-    (mapElementsAlong F α).obj a = V.elementsMk (F.obj a.obj) (α.app a.obj a.val) := by
-  unfold mapElementsAlong
-  rfl
-
 /-- Maps of weights and presheaves over a base functor induce a comparison of
 weighted colimits. -/
 def mapWeightedColimit [HasColimit ((π W).op ⋙ P)] [HasColimit ((π V).op ⋙ Q)]
     (F : C ⥤ D) (α : W ⟶ F ⋙ V) (φ : P ⟶ F.op ⋙ Q) :
     colimit ((π W).op ⋙ P) ⟶ colimit ((π V).op ⋙ Q) :=
-  colimit.desc ((π W).op ⋙ P) {
-    pt := colimit ((π V).op ⋙ Q)
-    ι.app a := φ.app (op a.unop.obj) ≫ colimit.ι ((π V).op ⋙ Q)
-      (op (V.elementsMk (F.obj a.unop.obj) (α.app a.unop.obj a.unop.val)))
-    ι.naturality a b f := by
-      let x (a : W.Elementsᵒᵖ) :=
-        op (V.elementsMk (F.obj a.unop.obj) (α.app a.unop.obj a.unop.val))
-      let ι := colimit.ι ((π V).op ⋙ Q)
-      have hp := φ.naturality f.unop.hom.op
-      change P.map f.unop.hom.op ≫ φ.app (op b.unop.obj) =
-        φ.app (op a.unop.obj) ≫ Q.map (F.map f.unop.hom).op at hp
-      have hι : Q.map (F.map f.unop.hom).op ≫ ι (x b) = ι (x a) :=
-        colimit.w ((π V).op ⋙ Q) ((mapElementsAlong F α).op.map f)
-      change P.map f.unop.hom.op ≫ φ.app (op b.unop.obj) ≫ ι (x b) =
-        (φ.app (op a.unop.obj) ≫ ι (x a)) ≫ 𝟙 _
-      exact (Category.assoc _ _ _).symm.trans <|
-        (congrArg (· ≫ ι (x b)) hp).trans <|
-          (Category.assoc _ _ _).trans <|
-            (congrArg (φ.app (op a.unop.obj) ≫ ·) hι).trans (Category.comp_id _).symm }
+  colimit.desc ((π W).op ⋙ P) <|
+    (Cocone.precompose (whiskerLeft (π W).op φ)).obj
+      ((colimit.cocone ((π V).op ⋙ Q)).whisker (mapElementsAlong F α).op)
 
 /-- The weighted colimit map acts on each colimit inclusion by the presheaf map
 followed by the inclusion of the corresponding element. -/
@@ -87,6 +59,7 @@ theorem mapWeightedColimit_id [HasColimit ((π W).op ⋙ P)] :
   apply colimit.hom_ext
   intro a
   rw [ι_mapWeightedColimit]
+  -- Identity components leave the original element, whose reconstruction is definitional.
   change 𝟙 _ ≫ colimit.ι ((π W).op ⋙ P) a =
     colimit.ι ((π W).op ⋙ P) a ≫ 𝟙 _
   rw [Category.id_comp, Category.comp_id]
@@ -108,23 +81,24 @@ theorem mapWeightedColimit_comp
   rfl
 
 /-- Transporting the coefficient map and the weight map along the same base
-isomorphism induces the same map of weighted colimits. -/
+transformation induces the same map of weighted colimits. -/
 theorem mapWeightedColimit_congr_base
     [HasColimit ((π W).op ⋙ P)] [HasColimit ((π V).op ⋙ Q)]
-    {F G : C ⥤ D} (e : F ≅ G) (α : W ⟶ F ⋙ V) (φ : P ⟶ G.op ⋙ Q) :
-    mapWeightedColimit F α (φ ≫ whiskerRight (NatTrans.op e.hom) Q) =
-      mapWeightedColimit G (α ≫ whiskerRight e.hom V) φ := by
+    {F G : C ⥤ D} (e : F ⟶ G) (α : W ⟶ F ⋙ V) (φ : P ⟶ G.op ⋙ Q) :
+    mapWeightedColimit F α (φ ≫ whiskerRight (NatTrans.op e) Q) =
+      mapWeightedColimit G (α ≫ whiskerRight e V) φ := by
   apply colimit.hom_ext
   intro a
   rw [ι_mapWeightedColimit, ι_mapWeightedColimit]
   let X := a.unop.obj
   let x := V.elementsMk (F.obj X) (α.app X a.unop.val)
-  let y := V.elementsMk (G.obj X) (V.map (e.hom.app X) (α.app X a.unop.val))
-  let f : x ⟶ y := ⟨e.hom.app X, rfl⟩
+  let y := V.elementsMk (G.obj X) (V.map (e.app X) (α.app X a.unop.val))
+  let f : x ⟶ y := ⟨e.app X, rfl⟩
   let ι := colimit.ι ((π V).op ⋙ Q)
-  have h : Q.map (e.hom.app X).op ≫ ι (op x) = ι (op y) :=
+  have h : Q.map (e.app X).op ≫ ι (op x) = ι (op y) :=
     colimit.w ((π V).op ⋙ Q) f.op
-  change (φ.app (op X) ≫ Q.map (e.hom.app X).op) ≫ ι (op x) =
+  -- Expanding the whiskered components identifies the two legs with the element arrow f.
+  change (φ.app (op X) ≫ Q.map (e.app X).op) ≫ ι (op x) =
     φ.app (op X) ≫ ι (op y)
   exact (Category.assoc _ _ _).trans (congrArg (φ.app (op X) ≫ ·) h)
 

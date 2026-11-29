@@ -104,6 +104,8 @@ theorem act_totalEquiv (a : Quiver.Total F.Elements) : act F (totalEquiv F a) = 
 
 section BaseChange
 
+universe w
+
 variable {D : Type*} [Category D] (K : D ⥤ C)
 
 /-- The total space of the pulled-back family is the fiber product of the object map and
@@ -136,6 +138,36 @@ theorem precompEquiv_symm_apply_obj (q : K.obj.Pullback (Functor.Elements.obj (F
 theorem precomp_obj_precompEquiv_symm (q : K.obj.Pullback (Functor.Elements.obj (F := F))) :
     (precomp K F).obj ((precompEquiv F K).symm q) = q.val.2 := by
   exact congrArg (fun p => p.val.2) ((precompEquiv F K).apply_symm_apply q)
+
+end BaseChange
+
+section BaseChange
+
+universe w
+
+variable {D : Type*} [Category* D]
+variable {W : C ⥤ Type w} {V : D ⥤ Type w}
+
+/-- A natural transformation to a weight restricted along `F` induces a functor
+on the categories of elements over `F`. -/
+@[expose]
+def mapElementsAlong (F : C ⥤ D) (α : W ⟶ F ⋙ V) : W.Elements ⥤ V.Elements :=
+  α.mapElements ⋙ Functor.Elements.precomp F V
+
+/-- A stage element is sent to its image under the weight transformation. -/
+@[simp]
+theorem mapElementsAlong_obj (F : C ⥤ D) (α : W ⟶ F ⋙ V) (a : W.Elements) :
+    (mapElementsAlong F α).obj a = V.elementsMk (F.obj a.obj) (α.app a.obj a.val) := by
+  unfold mapElementsAlong
+  rfl
+
+/-- The induced functor of elements projects to the base functor on arrows. -/
+@[simp]
+theorem mapElementsAlong_map_hom (F : C ⥤ D) (α : W ⟶ F ⋙ V) {a b : W.Elements}
+    (f : a ⟶ b) :
+    ((mapElementsAlong F α).map f).hom = F.map f.hom := by
+  unfold mapElementsAlong
+  rfl
 
 end BaseChange
 
