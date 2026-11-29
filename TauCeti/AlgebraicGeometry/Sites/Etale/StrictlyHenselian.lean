@@ -30,6 +30,8 @@ derived degrees.
 * CommRingCat.existsUnique_lift_localClosedPoint gives the section through a
   residue-field point, already over a henselian local base.
 * CommRingCat.localClosedPointSheafFiberIso identifies sections with the stalk.
+* CommRingCat.localClosedPointCompSheafFiberIso identifies sections over an étale
+  neighbourhood `Spec R ⟶ Y` with the stalk at the image of the closed point.
 * CommRingCat.smallEtalePushforwardLocalClosedPointStalkIso computes direct-image stalks.
 * CommRingCat.isZero_rightDerived_sheafSections_localClosedPoint_succ gives vanishing.
 
@@ -58,13 +60,6 @@ henselian local spectrum. -/
 noncomputable def localClosedPointEtalePoint : (smallEtaleTopology (Spec R)).Point :=
   pointSmallEtale (localClosedPoint R)
 
-/-- The canonical closed point of the small étale site is the point associated with the
-residue-field morphism. -/
-theorem localClosedPointEtalePoint_eq :
-    localClosedPointEtalePoint R = pointSmallEtale (localClosedPoint R) := by
-  unfold localClosedPointEtalePoint
-  rfl
-
 private noncomputable abbrev localClosedPointSiteObj : (Spec R).Etale :=
   Etale.mk (𝟙 (Spec R))
 
@@ -85,32 +80,30 @@ private theorem existsUnique_map_localClosedPointFiber (U : (Spec R).Etale)
 
 variable (A : Type*) [Category* A] [HasColimitsOfSize.{u, u} A]
 
-private theorem isIso_toPresheafFiber_localClosedPoint (P : (Spec R).Etaleᵒᵖ ⥤ A) :
-    IsIso ((localClosedPointEtalePoint R).toPresheafFiber
-      (localClosedPointSiteObj R) (localClosedPointFiber R) P) := by
-  let Φ := localClosedPointEtalePoint R
-  let W := Φ.fiber.elementsMk (localClosedPointSiteObj R) (localClosedPointFiber R)
-  have h : IsInitial W := IsInitial.ofUniqueHom
-    (fun e ↦
-      ⟨(existsUnique_map_localClosedPointFiber R e.obj e.val).exists.choose,
-        (existsUnique_map_localClosedPointFiber R e.obj e.val).exists.choose_spec⟩)
+/-- If every element of the fibre of `Φ` receives a unique map from `x`, the germ at `x`
+identifies sections over `X` with the presheaf fibre: `(X, x)` is initial among elements. -/
+private noncomputable def presheafFiberIsoOfExistsUnique {Y : Scheme.{u}}
+    (Φ : (smallEtaleTopology Y).Point) {X : Y.Etale} (x : Φ.fiber.obj X)
+    (h : ∀ (U : Y.Etale) (s : Φ.fiber.obj U), ∃! g : X ⟶ U, Φ.fiber.map g x = s) :
+    (CategoryTheory.evaluation Y.Etaleᵒᵖ A).obj (op X) ≅ Φ.presheafFiber := by
+  have hW : IsInitial (Φ.fiber.elementsMk X x) := IsInitial.ofUniqueHom
+    (fun e ↦ ⟨(h e.obj e.val).exists.choose, (h e.obj e.val).exists.choose_spec⟩)
     (fun e f ↦ by
       apply Functor.Elements.hom_ext
-      exact (existsUnique_map_localClosedPointFiber R e.obj e.val).unique f.map_val
-        (existsUnique_map_localClosedPointFiber R e.obj e.val).exists.choose_spec)
-  exact (colimit.isColimit _).isIso_ι_app_of_isTerminal _ h.op
+      exact (h e.obj e.val).unique f.map_val (h e.obj e.val).exists.choose_spec)
+  let η := Φ.toPresheafFiberNatTrans X x (A := A)
+  have (P : Y.Etaleᵒᵖ ⥤ A) : IsIso (η.app P) :=
+    (colimit.isColimit _).isIso_ι_app_of_isTerminal _ hW.op
+  exact @asIso _ _ _ _ η ((NatTrans.isIso_iff_isIso_app η).2 this)
 
 /-- Over a strictly henselian local ring, the geometric closed-point stalk of a small étale
 presheaf is its value on the entire spectrum. The comparison sends a section to its germ. -/
 @[stacks 03QO]
 noncomputable def localClosedPointPresheafFiberIso :
     (CategoryTheory.evaluation (Spec R).Etaleᵒᵖ A).obj (op (Etale.mk (𝟙 (Spec R)))) ≅
-      (localClosedPointEtalePoint R).presheafFiber := by
-  let η := (localClosedPointEtalePoint R).toPresheafFiberNatTrans
-    (localClosedPointSiteObj R) (localClosedPointFiber R) (A := A)
-  have (P : (Spec R).Etaleᵒᵖ ⥤ A) : IsIso (η.app P) :=
-    isIso_toPresheafFiber_localClosedPoint R A P
-  exact @asIso _ _ _ _ η ((NatTrans.isIso_iff_isIso_app η).2 this)
+      (localClosedPointEtalePoint R).presheafFiber :=
+  presheafFiberIsoOfExistsUnique A _ (localClosedPointFiber R)
+    (existsUnique_map_localClosedPointFiber R)
 
 /-- The comparison from sections to the stalk takes the germ in the identity neighbourhood. -/
 @[simp]
@@ -142,6 +135,56 @@ theorem localClosedPointSheafFiberIso_hom_app
     Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app,
     localClosedPointPresheafFiberIso_hom_app]
   rfl
+
+section EtaleNeighbourhood
+
+variable {Y : Scheme.{u}} (j : Spec R ⟶ Y) [Etale j]
+
+/-- The residue-field point as an element in the fibre of the étale neighbourhood `j`. -/
+private noncomputable def localClosedPointCompFiber :
+    (pointSmallEtale (localClosedPoint R ≫ j)).fiber.obj (Etale.mk j) :=
+  Over.homMk (localClosedPoint R) rfl
+
+omit [Etale j] in
+/-- An étale `u : V ⟶ Y` with a point `t` over `localClosedPoint R ≫ j` has a unique lift
+of `j` through `t`: base change `u` along `j` and lift over the henselian base. -/
+private theorem existsUnique_lift_localClosedPoint_comp {V : Scheme.{u}} (u : V ⟶ Y) [Etale u]
+    (t : Spec (.of (ResidueField R)) ⟶ V) (ht : t ≫ u = localClosedPoint R ≫ j) :
+    ∃! g : Spec R ⟶ V, g ≫ u = j ∧ localClosedPoint R ≫ g = t := by
+  obtain ⟨g, ⟨hg₁, hg₂⟩, hg_unique⟩ := R.existsUnique_lift_localClosedPoint
+    (pullback.snd u j) (pullback.lift t (localClosedPoint R) ht) (pullback.lift_snd ..)
+  refine ⟨g ≫ pullback.fst _ _, ⟨?_, ?_⟩, fun f ⟨hf₁, hf₂⟩ ↦ ?_⟩
+  · rw [Category.assoc, pullback.condition, reassoc_of% hg₁]
+  · rw [reassoc_of% hg₂, pullback.lift_fst]
+  · have h := hg_unique (pullback.lift f (𝟙 _) (by rw [hf₁, Category.id_comp]))
+      ⟨pullback.lift_snd _ _ _, pullback.hom_ext (by simp [hf₂]) (by simp)⟩
+    rw [← h, pullback.lift_fst]
+
+/-- An étale neighbourhood of `localClosedPoint R ≫ j` receives a unique map from `j`
+through that point. -/
+private theorem existsUnique_map_localClosedPointCompFiber (U : Y.Etale)
+    (s : (pointSmallEtale (localClosedPoint R ≫ j)).fiber.obj U) :
+    ∃! g : Etale.mk j ⟶ U,
+      (pointSmallEtale (localClosedPoint R ≫ j)).fiber.map g (localClosedPointCompFiber R j) =
+        s := by
+  obtain ⟨g, ⟨hg₁, hg₂⟩, hg_unique⟩ :=
+    existsUnique_lift_localClosedPoint_comp R j U.hom s.left (Over.w s)
+  refine ⟨MorphismProperty.Over.homMk g hg₁, Over.OverMorphism.ext hg₂, fun f hf ↦ ?_⟩
+  apply MorphismProperty.Over.Hom.ext
+  exact hg_unique f.left ⟨MorphismProperty.Over.w f, congrArg Over.Hom.left hf⟩
+
+/-- For an étale morphism `j : Spec R ⟶ Y` from a strictly henselian local spectrum, sections
+over the étale neighbourhood `j` are naturally isomorphic to the geometric stalk at the image
+`localClosedPoint R ≫ j` of the closed point. The comparison sends a section to its germ. -/
+noncomputable def localClosedPointCompSheafFiberIso :
+    (sheafSections (smallEtaleTopology Y) A).obj (op (Etale.mk j)) ≅
+      (pointSmallEtale (localClosedPoint R ≫ j)).sheafFiber :=
+  sheafSectionsNatIsoEvaluation _ _ ≪≫
+    Functor.isoWhiskerLeft (sheafToPresheaf _ _) (presheafFiberIsoOfExistsUnique A _
+      (localClosedPointCompFiber R j) (existsUnique_map_localClosedPointCompFiber R j)) ≪≫
+      (pointSmallEtale (localClosedPoint R ≫ j)).sheafToPresheafCompPresheafFiberIso
+
+end EtaleNeighbourhood
 
 /-- At the geometric closed point of a strictly henselian local base, the stalk of
 small étale direct image is naturally isomorphic to global sections on the source. -/

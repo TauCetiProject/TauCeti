@@ -39,23 +39,12 @@ section Product
 
 variable {ι : Type u} [Finite ι] (R : ι → CommRingCat.{u})
 variable [∀ i, TauCeti.IsStrictlyHenselianLocalRing (R i)]
-variable (A : Type*) [Category* A] [HasProducts.{u} A] [HasColimitsOfSize.{u, u} A]
+variable (A : Type*) [Category* A] [HasColimitsOfSize.{u, u} A]
 
 local notation "component" i => Spec.map (CommRingCat.ofHom (Pi.evalRingHom (R ·) i))
 
 local instance (i : ι) : IsSepClosed (IsLocalRing.ResidueField (R i)) :=
   TauCeti.IsStrictlyHenselianLocalRing.isSepClosed_residueField
-
-/-- Restricting to a component of the spectrum of a product of strictly henselian local rings
-and taking the germ identifies the section functor on that component with its closed stalk. -/
-def specPiComponentSectionsIsoClosedStalk (i : ι) :
-    (sheafSections (smallEtaleTopology (Spec (.of (∀ i, R i)))) A).obj
-      (op (Etale.mk (component i))) ≅
-      (pointSmallEtale ((R i).localClosedPoint ≫ component i)).sheafFiber := by
-  refine ((component i).smallEtalePullbackCompSectionsIso A).symm ≪≫
-    Functor.isoWhiskerLeft _ ((R i).localClosedPointSheafFiberIso A) ≪≫ ?_
-  rw [localClosedPointEtalePoint_eq]
-  exact (component i).smallEtalePullbackCompSheafFiberIso A (R i).localClosedPoint
 
 /-- The global sections functor on a finite product of strictly henselian local spectra is
 the product of the stalks at the closed points of its components. -/
@@ -64,17 +53,17 @@ def isLimitTerminalSectionsSpecPiClosedStalks :
       (op (Etale.mk (𝟙 _)))) fun i ↦
       (sheafSections (smallEtaleTopology (Spec (.of (∀ i, R i)))) A).map
       (Scheme.Etale.specPiInclusion R i).op ≫
-        (specPiComponentSectionsIsoClosedStalk R A i).hom) := by
+        ((R i).localClosedPointCompSheafFiberIso A (component i)).hom) := by
   let c := Fan.mk (terminalSections (Spec (.of (∀ i, R i))) A) fun i ↦
     (sheafSections (smallEtaleTopology (Spec (.of (∀ i, R i)))) A).map
       (Scheme.Etale.specPiInclusion R i).op
   let d := Fan.mk (terminalSections (Spec (.of (∀ i, R i))) A) fun i ↦
-    c.proj i ≫ (specPiComponentSectionsIsoClosedStalk R A i).hom
+    c.proj i ≫ ((R i).localClosedPointCompSheafFiberIso A (component i)).hom
   let sections (i : ι) :=
     (sheafSections (smallEtaleTopology (Spec (.of (∀ b, R b)))) A).obj (op (Etale.mk (component i)))
   let stalks (i : ι) := (pointSmallEtale ((R i).localClosedPoint ≫ component i)).sheafFiber (A := A)
   let e : Discrete.functor sections ≅ Discrete.functor stalks :=
-    Discrete.natIso fun i ↦ specPiComponentSectionsIsoClosedStalk R A i.as
+    Discrete.natIso fun i ↦ (R i.as).localClosedPointCompSheafFiberIso A (component i.as)
   refine IsLimit.equivOfNatIsoOfIso e c d ?_ (Scheme.Etale.isLimitSheafSectionsSpecPi R)
   exact Cone.ext (Iso.refl _)
 
