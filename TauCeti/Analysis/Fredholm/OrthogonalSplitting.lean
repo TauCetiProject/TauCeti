@@ -11,6 +11,7 @@ public import TauCeti.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.InnerProductSpace.OrthogonalSplitting
 public import TauCeti.Analysis.InnerProductSpace.RangeProjection
 import TauCeti.Analysis.Calculus.FDeriv.SecondOrderIdentity
+import TauCeti.Analysis.Normed.Operator.ClosedRange
 
 /-!
 # Orthogonal kernel projections and right inverses of Fredholm families
@@ -81,10 +82,19 @@ of the kernel are `-Q (T'' (π e) + T'_v (π'_w e) + T'_w (π'_v e))` and
 Second derivatives are stated as derivatives of first derivatives applied to fixed vectors, such
 as `fderiv ℝ (fun x ↦ fderiv ℝ Q x v y) x₀ w`, which take values in `E` or `F`.
 
+When `F` is a Hilbert space as well, `ι ∘ Q x` is an operator between Hilbert spaces with an
+adjoint `(ι ∘ Q x)†`, formally the operator `(T x T x*)⁻¹ T x` on `H`. On the `ι`-orthogonal
+complement of `ker (T x₀)` the derivative of these adjoints is
+`(ι ∘ Q')† g = -(T' ∘ Q)† ((ι ∘ Q)† g)`: the kernel component of `Q' y` pairs to zero with such a
+`g`, and the complement component is `-Q T' Q y`.
+
 ## Main results
 
-* `ContinuousLinearMap.IsOrthogonalKerProjection.isOrthogonalKerProjection_orthogonalKerProjection`
-  and `ContinuousLinearMap.IsFredholm.isOrthogonalRightInverse_orthogonalRightInverse`: the
+* `ContinuousLinearMap.exists_norm_le_mul_norm_of_forall_inner_eq_zero`: an operator with closed
+  range and finite-dimensional kernel is bounded below on the `ι`-orthogonal complement of its
+  kernel, `‖e‖ ≤ C ‖T e‖`.
+* `ContinuousLinearMap.isOrthogonalKerProjection_orthogonalKerProjection` and
+  `ContinuousLinearMap.IsFredholm.isOrthogonalRightInverse_orthogonalRightInverse`: the
   orthogonal kernel projection and right inverse (defined in
   `TauCeti.Analysis.InnerProductSpace.OrthogonalSplitting`) exist when the kernel is
   finite-dimensional, respectively when `T` is Fredholm and onto.
@@ -129,6 +139,9 @@ as `fderiv ℝ (fun x ↦ fderiv ℝ Q x v y) x₀ w`, which take values in `E` 
   `IsFredholm.sub_orthogonalKerProjection_fderiv_fun_fderiv_orthogonalRightInverse_apply` and
   `ContinuousLinearMap.IsFredholm.inner_fderiv_fun_fderiv_orthogonalRightInverse_apply`: the
   same for the orthogonal right inverses.
+* `ContinuousLinearMap.IsFredholm.adjoint_comp_fderiv_orthogonalRightInverse_apply`: on the
+  `ι`-orthogonal complement of the kernel, the derivative of the adjoints `(ι ∘ Q x)†` is
+  `-(T' ∘ Q)† ∘ (ι ∘ Q)†`.
 
 ## References
 
@@ -144,7 +157,6 @@ open Function Module Set Topology Filter
 open scoped InnerProductSpace
 
 namespace ContinuousLinearMap
-
 
 section Family
 
@@ -330,6 +342,26 @@ theorem isOrthogonalKerProjection_orthogonalKerProjection (hι : Injective ι) (
   · have hkκ : k = κ ((euclideanEquiv T.ker).symm ⟨k, hk⟩) := by simp [κ]
     rw [hkκ]
     exact gramProjection_inner_eq_zero hG e _
+
+/-- **A closed-range operator is bounded below on the `ι`-orthogonal complement of its kernel.**
+Let `T` be an operator between Banach spaces with closed range and finite-dimensional kernel, for
+instance a Fredholm operator, and let `ι` be an injective operator into a Hilbert space. There is
+`C > 0` with `‖e‖ ≤ C * ‖T e‖` for every `e` such that `ι e` is orthogonal to `ι k` for every `k`
+in the kernel. With `ι` the inclusion of a Sobolev space into `L²`, this is the a priori estimate
+of an elliptic operator on the `L²`-orthogonal complement of its kernel, with no lower-order term.
+-/
+theorem exists_norm_le_mul_norm_of_forall_inner_eq_zero (hι : Injective ι) {T : E →L[𝕜] F}
+    (hT : IsClosed (T.range : Set F)) [FiniteDimensional 𝕜 T.ker] :
+    ∃ C > 0, ∀ e, (∀ k ∈ T.ker, ⟪ι e, ι k⟫_𝕜 = 0) → ‖e‖ ≤ C * ‖T e‖ := by
+  set π := orthogonalKerProjection ι T
+  have hπ : IsOrthogonalKerProjection ι T π :=
+    isOrthogonalKerProjection_orthogonalKerProjection hι T
+  -- The kernel of `π` is a closed complement of the kernel of `T`, on which `T` is bounded below
+  -- by the open mapping theorem, and it contains every `e` that is `ι`-orthogonal to the kernel.
+  obtain ⟨C, hC, hbound⟩ := T.exists_norm_le_mul_norm_of_mem hT
+    (Submodule.IsCompl.isTopCompl_of_isClosed_of_finiteDimensional (hπ.isCompl_ker hι)
+      π.isClosed_ker).symm
+  exact ⟨C, hC, fun e he ↦ hbound e (LinearMap.mem_ker.2 ((hπ.apply_eq_zero_iff hι).2 he))⟩
 
 /-- Near a Fredholm operator `T₀` that is onto, the orthogonal kernel projections and right
 inverses exist and depend continuously on the operator. -/
@@ -935,5 +967,42 @@ theorem IsFredholm.inner_fderiv_fun_fderiv_orthogonalKerProjection_apply (hι : 
   linarith
 
 end SecondDerivative
+
+section AdjointDerivative
+
+/-! ### The derivative of the adjoints of the orthogonal right inverses -/
+
+variable {E F H X : Type*}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  [NormedAddCommGroup F] [InnerProductSpace ℝ F] [CompleteSpace F]
+  [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  [NormedAddCommGroup X] [NormedSpace ℝ X] {ι : E →L[ℝ] H} {T : X → E →L[ℝ] F} {x₀ : X}
+
+/-- **The derivative of the adjoints of the orthogonal right inverses.** In the setting of
+`ContinuousLinearMap.IsFredholm.apply_fderiv_orthogonalRightInverse_apply`, with `F` a Hilbert
+space, let `Q x` be the right inverse of `T x` with values `ι`-orthogonal to `ker (T x)`, read as
+the operator `ι ∘ Q x` between Hilbert spaces. If `g` is orthogonal to `ι` of the kernel of `T x₀`,
+then `(ι ∘ Q')† g = -(T' ∘ Q)† ((ι ∘ Q)† g)`, where `Q'` and `T'` are the derivatives of `Q` and
+`T` at `x₀` along `v`. -/
+theorem IsFredholm.adjoint_comp_fderiv_orthogonalRightInverse_apply (hι : Injective ι)
+    (hT : IsFredholm (T x₀)) (hsurj : Surjective (T x₀)) (hd : DifferentiableAt ℝ T x₀)
+    (v : X) {g : H} (hg : ∀ k ∈ (T x₀).ker, ⟪g, ι k⟫_ℝ = 0) :
+    adjoint (ι ∘L fderiv ℝ (fun x ↦ orthogonalRightInverse ι (T x)) x₀ v) g =
+      -adjoint (fderiv ℝ T x₀ v ∘L orthogonalRightInverse ι (T x₀))
+        (adjoint (ι ∘L orthogonalRightInverse ι (T x₀)) g) := by
+  have := hT.finite_ker
+  have hπ := isOrthogonalKerProjection_orthogonalKerProjection hι (T x₀)
+  refine ext_inner_right ℝ fun y ↦ ?_
+  -- `Q' y` is `-Q (T' (Q y))` plus a kernel element, which pairs to zero with `g`.
+  have hQ' : fderiv ℝ (fun x ↦ orthogonalRightInverse ι (T x)) x₀ v y =
+      -orthogonalRightInverse ι (T x₀) (fderiv ℝ T x₀ v (orthogonalRightInverse ι (T x₀) y)) +
+        orthogonalKerProjection ι (T x₀)
+          (fderiv ℝ (fun x ↦ orthogonalRightInverse ι (T x)) x₀ v y) :=
+    eq_add_of_sub_eq (hT.sub_orthogonalKerProjection_fderiv_orthogonalRightInverse_apply hι hsurj
+      hd v y)
+  rw [adjoint_inner_left, comp_apply, hQ']
+  simp [adjoint_inner_left, inner_add_right, hg _ (hπ.mem_ker _)]
+
+end AdjointDerivative
 
 end ContinuousLinearMap
