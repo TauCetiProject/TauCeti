@@ -10,7 +10,6 @@ public import Mathlib.Topology.Algebra.Valued.LocallyCompact
 public import Mathlib.Topology.Algebra.LinearTopology
 
 import Mathlib.Analysis.Normed.Operator.NNNorm
-import Mathlib.Topology.Algebra.Valued.WithZeroMulInt
 import TauCeti.Topology.Algebra.Valued.NormedValued
 
 /-!
@@ -21,9 +20,7 @@ closed unit ball) and maximal ideal `𝓂[K]` (the open unit ball).
 
 For an arbitrary valued ring, its integer ring has a linear topology, and it is
 complete when the ring is complete. These instances support topological evaluation
-of power series with integral coefficients. A finite family becomes integral after
-multiplication by a large power of a contracting element; for a nonintegral family there is a
-last power before it does, which yields the simple poles used by the neighbour method.
+of power series with integral coefficients.
 
 Every `𝒪[K]`-linear map between finite products of copies of `K` is `K`-linear, since `K` is the
 fraction field of `𝒪[K]`; hence it is continuous and carries bounded sets to bounded sets. If the
@@ -38,10 +35,6 @@ are the coefficient maps along which reductions modulo the maximal ideal are fun
 
 * `Valued.instIsLinearTopologyInteger`: the integer ring of a valued ring has a linear topology.
 * `Valued.instCompleteSpaceInteger`: the integer ring of a complete valued ring is complete.
-* `Valued.exists_pow_mul_mem_integer`: a power of a contracting element clears the denominators
-  of a finite family.
-* `Valued.exists_mul_pow_mul_mem_integer_and_not_forall_pow_mul_mem_integer`: a nonintegral
-  finite family has a last nonintegral multiple by powers of a contracting element.
 * `Valued.integer.mem_maximalIdeal_iff`: the maximal ideal of `𝒪[K]` is the open unit ball.
 * `Valued.integer.residue_eq_residue_iff_norm_sub_lt_one`: elements of `𝒪[K]` have the same
   residue exactly when their difference has norm less than `1`.
@@ -96,31 +89,6 @@ instance instIsLinearTopologyInteger :
 instance instCompleteSpaceInteger [CompleteSpace K] :
     CompleteSpace (Valued.v : Valuation K Γ₀).integer :=
   (isClosed_integer K).completeSpace_coe
-
-/-- A finite family of elements of a valued ring becomes integral after multiplication by a
-sufficiently large power of any element of valuation less than one. -/
-theorem exists_pow_mul_mem_integer [MulArchimedean Γ₀] {ι : Type*} [Finite ι] {π : K}
-    (hπ : Valued.v π < 1) (x : ι → K) :
-    ∃ n : ℕ, ∀ i, π ^ n * x i ∈ (Valued.v : Valuation K Γ₀).integer := by
-  have ht := Valued.tendsto_zero_pow_of_v_lt_one hπ
-  have hi (i : ι) :
-      ∀ᶠ n : ℕ in Filter.atTop, π ^ n * x i ∈ (Valued.v : Valuation K Γ₀).integer := by
-    have hm := ht.mul_const (x i)
-    rw [zero_mul] at hm
-    exact hm.eventually ((isOpen_integer K).mem_nhds (zero_mem _))
-  exact (Filter.eventually_all.mpr hi).exists
-
-/-- For a contracting `π`, a nonintegral finite family `x` has a multiple `π ^ n * x` by a
-nonnegative power of `π` which is still nonintegral, while `π * (π ^ n * x)` is integral. -/
-theorem exists_mul_pow_mul_mem_integer_and_not_forall_pow_mul_mem_integer [MulArchimedean Γ₀]
-    {ι : Type*} [Finite ι] {π : K} (hπ : Valued.v π < 1) (x : ι → K)
-    (hx : ¬ ∀ i, x i ∈ (Valued.v : Valuation K Γ₀).integer) :
-    ∃ n : ℕ, (∀ i, π * (π ^ n * x i) ∈ (Valued.v : Valuation K Γ₀).integer) ∧
-      ¬ ∀ i, π ^ n * x i ∈ (Valued.v : Valuation K Γ₀).integer := by
-  obtain ⟨n, hn, hn'⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists
-    (p := fun n ↦ ∀ i, π ^ n * x i ∈ (Valued.v : Valuation K Γ₀).integer) (by simpa using hx)
-    (exists_pow_mul_mem_integer hπ x)
-  exact ⟨n, by simpa only [pow_succ', mul_assoc] using hn', hn⟩
 
 end Valued
 
