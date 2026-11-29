@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.AubinLions.Basic
 public import TauCeti.Analysis.Sobolev.GraphStep.LocalCompactness
 public import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Analysis.Normed.Group.CompactSupport
 import TauCeti.Analysis.Sobolev.GraphStep.Density
 import TauCeti.Order.Filter.AtTopBot
 
@@ -70,16 +71,28 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
   {u' : ℕ → ℝ → StrongDual ℝ
     (WeakDerivStep μ ⊤ 2 (ContinuousLinearMap.id ℝ (Lp F 2 (μ.restrict (⊤ : Opens E)))))}
 
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- A smooth function with compact support is bounded on `⊤ : Opens E`, the bound that
+`WeakDerivStep.smulLeftCLM` asks of a multiplier on the whole space. -/
+private theorem exists_forall_mem_top_norm_le {ψ : E → ℝ} (hψ : ContDiff ℝ ∞ ψ)
+    (hc : HasCompactSupport ψ) : ∃ C, ∀ x ∈ (⊤ : Opens E), ‖ψ x‖ ≤ C :=
+  hψ.continuous.continuousOn.exists_forall_norm_le_of_hasCompactSupport (⊤ : Opens E).isOpen hc
+    (subset_univ _)
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- A smooth function with compact support has bounded derivative on `⊤ : Opens E`, the derivative
+bound that `WeakDerivStep.smulLeftCLM` asks of a multiplier on the whole space. -/
+private theorem exists_forall_mem_top_norm_fderiv_le {ψ : E → ℝ} (hψ : ContDiff ℝ ∞ ψ)
+    (hc : HasCompactSupport ψ) : ∃ C, ∀ x ∈ (⊤ : Opens E), ‖fderiv ℝ ψ x‖ ≤ C :=
+  (hψ.of_le (by exact_mod_cast le_top)).contDiffOn
+    |>.exists_forall_norm_fderiv_le_of_hasCompactSupport (⊤ : Opens E).isOpen hc (subset_univ _)
+
 /-- Multiplication by a smooth function `ψ` with compact support, as an operator on `H¹(E, F)`. -/
 private noncomputable def cutoffL {ψ : E → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hc : HasCompactSupport ψ) :
     WeakDerivStep μ ⊤ 2 (ContinuousLinearMap.id ℝ (Lp F 2 (μ.restrict (⊤ : Opens E)))) →L[ℝ]
       WeakDerivStep μ ⊤ 2 (ContinuousLinearMap.id ℝ (Lp F 2 (μ.restrict (⊤ : Opens E)))) :=
-  WeakDerivStep.smulLeftCLM ψ hψ.contDiffOn
-    (hψ.continuous.continuousOn.exists_forall_norm_le_of_hasCompactSupport (⊤ : Opens E).isOpen hc
-      (subset_univ _))
-    ((hψ.of_le (by exact_mod_cast le_top)).contDiffOn
-      |>.exists_forall_norm_fderiv_le_of_hasCompactSupport (⊤ : Opens E).isOpen hc (subset_univ _))
-    fun _ _ ↦ rfl
+  WeakDerivStep.smulLeftCLM ψ hψ.contDiffOn (exists_forall_mem_top_norm_le hψ hc)
+    (exists_forall_mem_top_norm_fderiv_le hψ hc) fun _ _ ↦ rfl
 
 /-- If `ψ = 1` almost everywhere on `B`, then multiplication by `ψ` leaves the restriction to `B` of
 the field of `w ∈ H¹(E, F)` unchanged. -/
@@ -115,22 +128,20 @@ private theorem exists_subseq_tendsto_eLpNorm_prev_cutoffL {ψ : E → ℝ} (hψ
       MemLp g p (volume.restrict (Ioo a b)) ∧
       Tendsto (fun n ↦ eLpNorm (fun t ↦ WeakDerivStep.prev _ (cutoffL hψ hc (u (φ n) t)) - g t) p
         (volume.restrict (Ioo a b))) atTop (𝓝 0) := by
-  have h₀ := hψ.continuous.continuousOn.exists_forall_norm_le_of_hasCompactSupport
-    (⊤ : Opens E).isOpen hc (subset_univ _)
-  have h₁ := (hψ.of_le (by exact_mod_cast le_top)).contDiffOn
-    |>.exists_forall_norm_fderiv_le_of_hasCompactSupport (⊤ : Opens E).isOpen hc (subset_univ _)
   have hm (v w : WeakDerivStep μ ⊤ 2
       (ContinuousLinearMap.id ℝ (Lp F 2 (μ.restrict (⊤ : Opens E))))) :
       ⟪WeakDerivStep.prevL _ (cutoffL hψ hc v), WeakDerivStep.prevL _ w⟫_ℝ =
         ⟪WeakDerivStep.prevL _ v, WeakDerivStep.prevL _ (cutoffL hψ hc w)⟫_ℝ := by
     simpa only [cutoffL, WeakDerivStep.prevL_apply] using
-      WeakDerivStep.inner_prev_smulLeftCLM hψ.contDiffOn h₀ h₁ (fun _ _ ↦ rfl) v w
+      WeakDerivStep.inner_prev_smulLeftCLM hψ.contDiffOn (exists_forall_mem_top_norm_le hψ hc)
+        (exists_forall_mem_top_norm_fderiv_le hψ hc) (fun _ _ ↦ rfl) v w
   have hi : IsCompactOperator ((WeakDerivStep.prevL
       (ContinuousLinearMap.id ℝ (Lp F 2 (μ.restrict (⊤ : Opens E))))).comp (cutoffL hψ hc)) := by
     simpa only [cutoffL, ContinuousLinearMap.id_comp] using
       WeakDerivStep.isCompactOperator_comp_prevL_comp_smulLeftCLM
         (T := ContinuousLinearMap.id ℝ (Lp F 2 (μ.restrict (⊤ : Opens E)))) (fun _ _ ↦ rfl)
-        hψ.contDiffOn h₀ h₁ hc (subset_univ _)
+        hψ.contDiffOn (exists_forall_mem_top_norm_le hψ hc)
+        (exists_forall_mem_top_norm_fderiv_le hψ hc) hc (subset_univ _)
   obtain ⟨φ, hφ, g, hg, hconv⟩ :=
     hi.exists_subseq_tendsto_eLpNorm_of_hasWeakLineDerivOn_gelfandDual hm hp hr huM
       (fun n ↦ by simpa only [WeakDerivStep.prevL_apply] using hderiv n) hu'M

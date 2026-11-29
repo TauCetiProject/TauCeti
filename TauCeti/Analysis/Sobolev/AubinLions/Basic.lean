@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Normed.Operator.Compact.Ehrling
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Restrict
 import TauCeti.Topology.ContinuousMap.Bounded.ArzelaAscoli
 
 /-!
@@ -317,20 +318,25 @@ theorem exists_subseq_tendsto_eLpNorm_of_hasWeakLineDerivOn_gelfandDual {V H : T
   have hK (v : V) : ι v ∈ K :=
     Submodule.le_topologicalClosure _ (LinearMap.mem_range_self (ι : V →ₗ[ℝ] H) v)
   set ι' : V →L[ℝ] K := ι.codRestrict K hK
-  have hι' : DenseRange ι' := by
-    refine Topology.IsInducing.subtypeVal.dense_iff.2 fun x ↦ ?_
-    rw [← Set.range_comp]
-    exact x.property
+  have hι' : DenseRange ι' := ι.denseRange_codRestrict_topologicalClosure
   have hdual (v : V) : ι'.gelfandDual (ι' v) = ι.gelfandDual (ι v) := by
     ext w
     simp [ι']
-  have hi' : IsCompactOperator (ι'.comp m) :=
-    hi.codRestrict (fun v ↦ hK (m v)) (LinearMap.range (ι : V →ₗ[ℝ] H)).isClosed_topologicalClosure
+  have hi' : IsCompactOperator (ι'.comp m) := by
+    have hKm (v : V) : ι.comp m v ∈ K := by
+      rw [ContinuousLinearMap.comp_apply]
+      exact hK (m v)
+    have hcomp : ⇑(ι'.comp m) = Set.codRestrict (ι.comp m) K hKm := by
+      ext v
+      simp [ι']
+    rw [hcomp]
+    exact hi.codRestrict hKm (Submodule.isClosed_topologicalClosure _)
   obtain ⟨φ, hφ, g, hg, hconv⟩ :=
     exists_subseq_tendsto_eLpNorm_of_hasWeakLineDerivOn_gelfandDual_of_denseRange hi' hι'
       (by simpa [ι'] using hm) hp hr huM (by simpa only [hdual] using hderiv) hu'M
   refine ⟨φ, hφ, fun t ↦ g t, K.subtypeL.comp_memLp' hg, hconv.congr fun n ↦ ?_⟩
   rw [← LinearIsometry.eLpNorm_comp K.subtypeₗᵢ]
-  congr 1
+  simp only [Submodule.coe_subtypeₗᵢ, Submodule.subtype_apply, Submodule.coe_sub, ι',
+    ContinuousLinearMap.coe_codRestrict_apply]
 
 end IsCompactOperator
