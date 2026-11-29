@@ -39,7 +39,9 @@ which the canonical form appears with a plus sign. In particular, if `s` is a La
 description of its fibres, this says that `Φ_s` induces a bijective symplectic local
 diffeomorphism from `T*B / Λ` onto `M`, which is how Duistermaat identifies a regular Lagrangian
 torus fibration with a Lagrangian section with its period torus bundle. The quotient `T*B / Λ` of
-an arbitrary period lattice is not constructed here.
+a lattice family locally spanned by closed one-forms is `TauCeti.CotangentBundle.TorusBundle`;
+applying it here still requires showing that the period lattice is such a family
+(`TauCeti.CotangentBundle.IsClosedLatticeFamily`).
 
 ## Implementation notes
 
