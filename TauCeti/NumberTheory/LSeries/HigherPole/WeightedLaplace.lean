@@ -9,6 +9,7 @@ public import TauCeti.Analysis.LaplaceTransform.Basic
 public import TauCeti.NumberTheory.LSeries.HigherPole.DelangeWeight
 public import TauCeti.NumberTheory.LSeries.HigherPole.Regularized
 public import TauCeti.NumberTheory.LSeries.HigherPole.SquaredSinc
+import Mathlib.Analysis.Fourier.FourierTransform
 import TauCeti.Analysis.LaplaceTransform.Elementary
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.MeasureTheory.Integral.Prod
@@ -126,13 +127,17 @@ theorem hasLaplace_delangeWeight_mul {f : ℝ → ℂ} {G : ℂ → ℂ} {a : �
     have hsu : a < (s + u).re := by
       rw [add_re, ofReal_re]
       linarith [hu.1]
-    have hD := (hasLaplace_neg_smul_deriv_of_re_gt hG hsu).integral_eq
-    simp only [smul_eq_mul] at hD
-    have hΦ_shift (t : ℝ) : Φ u t = cexp (-(s + u) * t) * (-(t : ℂ) * f t) *
+    -- Multiplying by `exp (-u t)` shifts the transform of `-t f` from `s + u` back to `s`.
+    have hD : HasLaplace (fun t : ℝ ↦ cexp (-(u : ℂ) * t) • (-(t : ℂ) • f t)) s
+        (deriv G (s + u)) :=
+      HasLaplace.cexp_mul_smul (by
+        rw [sub_neg_eq_add]
+        exact hasLaplace_neg_smul_deriv_of_re_gt hG hsu)
+    have hΦ_eq (t : ℝ) : Φ u t = cexp (-s * t) • (cexp (-(u : ℂ) * t) • (-(t : ℂ) • f t)) *
         ((u ^ k / k ! : ℝ) : ℂ) := by
-      rw [Φ_def, h_def, neg_add, add_mul, Complex.exp_add]
+      simp only [Φ_def, h_def, smul_eq_mul]
       ring
-    simp_rw [hΦ_shift, integral_mul_const, hD]
+    simp_rw [hΦ_eq, integral_mul_const, hD.integral_eq]
   refine HasLaplace.intro ?_ ?_
   · refine (hΦ.integral_prod_right.neg).congr (.of_forall fun t ↦ ?_)
     simp only [Function.uncurry_apply_pair, uIoc_of_le zero_le_one,
@@ -177,52 +182,67 @@ theorem integrableOn_cexp_mul_squaredSinc_sub {g : ℝ → ℂ} {s z : ℂ} (hg 
     (Continuous.aestronglyMeasurable (by fun_prop [continuous_squaredSinc]))
     (.of_forall fun t ↦ ?_)).congr
     (.of_forall fun t ↦ by simp only [smul_eq_mul])
-  rw [norm_real, Real.norm_eq_abs, squaredSinc_def, abs_mul, abs_div, abs_of_pos Real.pi_pos,
-    abs_pow]
-  exact mul_le_of_le_one_right (div_nonneg (abs_nonneg _) Real.pi_pos.le)
-    (pow_le_one₀ (abs_nonneg _) (Real.abs_sinc_le_one _))
+  rw [norm_real, Real.norm_eq_abs]
+  exact abs_squaredSinc_le ell (t - T)
 
-/-- The Fubini step behind `integral_cexp_mul_squaredSinc_sub`: the integrand
-`(y, t) ↦ (1 - |y| / 2λ) e^(i y (T - t)) exp (-s t) g(t)` is integrable on
-`(-2λ, 2λ] × (0, ∞)`, and its `t`-integral at each `y ∈ (-2λ, 2λ]` is
-`G(s + i y) (1 - |y| / 2λ) e^(i y T)`. -/
-private theorem integrable_uncurry_and_setIntegral_eq {g : ℝ → ℂ} {G : ℂ → ℂ} {s : ℂ} {ell : ℝ}
-    (hell : 0 ≤ ell)
-    (hG : ∀ y ∈ Icc (-(2 * ell)) (2 * ell), HasLaplace g (s + y * I) (G (s + y * I))) (T : ℝ) :
-    Integrable (Function.uncurry fun (y t : ℝ) ↦
-        ((1 - |y| / (2 * ell) : ℝ) : ℂ) * cexp (I * y * ((T - t : ℝ) : ℂ)) * (cexp (-s * t) * g t))
-        ((volume.restrict (uIoc (-(2 * ell)) (2 * ell))).prod (volume.restrict (Ioi 0))) ∧
-      ∀ y ∈ uIoc (-(2 * ell)) (2 * ell),
-        ∫ t in Ioi (0 : ℝ), ((1 - |y| / (2 * ell) : ℝ) : ℂ) *
-            cexp (I * y * ((T - t : ℝ) : ℂ)) * (cexp (-s * t) * g t) =
-          G (s + y * I) * ((1 - |y| / (2 * ell) : ℝ) : ℂ) * cexp (I * y * T) := by
-  have hq : Integrable (fun t : ℝ ↦ cexp (-s * t) * g t) (volume.restrict (Ioi 0)) := by
-    have h0 := (hG 0 ⟨by linarith, by linarith⟩).integrable
-    simpa only [ofReal_zero, zero_mul, add_zero, smul_eq_mul] using h0
-  refine ⟨?_, fun y hy ↦ ?_⟩
-  · refine integrable_uncurry_mul_of_norm_le (C := 1) measurableSet_uIoc measurableSet_Ioi
-      measure_Ioc_lt_top.ne (Continuous.aestronglyMeasurable (by fun_prop)) (fun y hy t _ ↦ ?_) hq
-    have hphase : I * y * ((T - t : ℝ) : ℂ) = ((y * (T - t) : ℝ) : ℂ) * I := by
-      push_cast
-      ring
-    rw [uIoc_of_le (by linarith)] at hy
-    rw [norm_mul, hphase, norm_exp_ofReal_mul_I, mul_one, norm_real, Real.norm_eq_abs]
-    exact abs_one_sub_abs_div_le_one (abs_le.mpr ⟨hy.1.le, hy.2⟩)
-  · rw [uIoc_of_le (by linarith)] at hy
-    have hD := (hG y ⟨hy.1.le, hy.2⟩).integral_eq
-    simp only [smul_eq_mul] at hD
-    have hshift (t : ℝ) : ((1 - |y| / (2 * ell) : ℝ) : ℂ) * cexp (I * y * ((T - t : ℝ) : ℂ)) *
-        (cexp (-s * t) * g t) = cexp (-(s + y * I) * t) * g t *
-          (((1 - |y| / (2 * ell) : ℝ) : ℂ) * cexp (I * y * T)) := by
-      have hexp : cexp (I * y * ((T - t : ℝ) : ℂ)) * cexp (-s * t) =
-          cexp (-(s + y * I) * t) * cexp (I * y * T) := by
-        rw [← Complex.exp_add, ← Complex.exp_add]
-        congr 1
-        push_cast
-        ring
-      linear_combination (((1 - |y| / (2 * ell) : ℝ) : ℂ) * g t) * hexp
-    simp_rw [hshift, integral_mul_const, hD]
-    ring
+/-- The pairing `(t, y) ↦ t y / 2π`. With it, the additive character `𝐞` gives the
+angular-frequency phase `𝐞 (-(t y / 2π)) = e^(-i y t)`. -/
+private noncomputable abbrev angularPairing : ℝ →ₗ[ℝ] ℝ →ₗ[ℝ] ℝ :=
+  (2 * π)⁻¹ • LinearMap.mul ℝ ℝ
+
+/-- The pairing `(t, y) ↦ t y / 2π` is jointly continuous. -/
+private theorem continuous_angularPairing :
+    Continuous fun p : ℝ × ℝ ↦ angularPairing p.1 p.2 := by
+  simp only [LinearMap.smul_apply, LinearMap.mul_apply', smul_eq_mul]
+  fun_prop
+
+/-- The phase `𝐞 (-(t y / 2π))` is `e^(-i y t)`. -/
+private theorem fourierChar_neg_angularPairing (t y : ℝ) :
+    ((Real.fourierChar (-angularPairing t y) : Circle) : ℂ) = cexp (-(y * I) * t) := by
+  simp only [LinearMap.smul_apply, LinearMap.mul_apply', smul_eq_mul, Real.fourierChar_apply]
+  congr 1
+  push_cast
+  field_simp
+
+/-- The Laplace integrand at `s` is integrable on `(0, ∞)` when `s` is one of the points
+`s + i y` at which the transform exists. -/
+private theorem integrable_cexp_mul_of_forall_hasLaplace {g : ℝ → ℂ} {G : ℂ → ℂ} {s : ℂ}
+    {ell : ℝ} (hell : 0 ≤ ell)
+    (hG : ∀ y ∈ Icc (-(2 * ell)) (2 * ell), HasLaplace g (s + y * I) (G (s + y * I))) :
+    Integrable (fun t : ℝ ↦ cexp (-s * t) * g t) (volume.restrict (Ioi 0)) := by
+  simpa only [ofReal_zero, zero_mul, add_zero, smul_eq_mul] using
+    (hG 0 ⟨by linarith, by linarith⟩).integrable
+
+/-- The angular-frequency Fourier integral of `t ↦ exp (-s t) g(t)` on `(0, ∞)` at `y` is the
+Laplace transform of `g` at `s + i y`. -/
+private theorem fourierIntegral_cexp_mul_eq {g : ℝ → ℂ} {s z : ℂ} {y : ℝ}
+    (hg : HasLaplace g (s + y * I) z) :
+    VectorFourier.fourierIntegral Real.fourierChar (volume.restrict (Ioi 0)) angularPairing
+      (fun t ↦ cexp (-s * t) * g t) y = z := by
+  have h : HasLaplace (fun t : ℝ ↦ cexp (-(y * I) * t) • g t) s z :=
+    HasLaplace.cexp_mul_smul (by rwa [sub_neg_eq_add])
+  rw [← h.integral_eq, VectorFourier.fourierIntegral]
+  refine integral_congr_ae (.of_forall fun t ↦ ?_)
+  simp only [Circle.smul_def, fourierChar_neg_angularPairing, smul_eq_mul]
+  ring
+
+/-- The angular-frequency Fourier integral of `y ↦ (1 - |y| / 2λ) e^(i y T)` on `(-2λ, 2λ]` at
+`t` is `2π K_λ(t - T)`, by `TauCeti.HigherPoleTauberian.squaredSinc_fourier`. -/
+private theorem fourierIntegral_flip_triangle {ell : ℝ} (hell : 0 ≤ ell) (T t : ℝ) :
+    VectorFourier.fourierIntegral Real.fourierChar
+      (volume.restrict (Ioc (-(2 * ell)) (2 * ell))) angularPairing.flip
+      (fun y : ℝ ↦ ((1 - |y| / (2 * ell) : ℝ) : ℂ) * cexp (I * y * T)) t =
+      2 * π * squaredSinc ell (t - T) := by
+  rw [← squaredSinc_neg_right, neg_sub, squaredSinc_fourier hell,
+    intervalIntegral.integral_of_le (by linarith), ← mul_assoc,
+    mul_one_div_cancel (by exact_mod_cast Real.two_pi_pos.ne'), one_mul,
+    VectorFourier.fourierIntegral]
+  refine integral_congr_ae (.of_forall fun y ↦ ?_)
+  simp only [LinearMap.flip_apply, Circle.smul_def, fourierChar_neg_angularPairing, smul_eq_mul]
+  rw [mul_left_comm, ← Complex.exp_add]
+  congr 2
+  push_cast
+  ring
 
 /-- **Smoothing a Laplace integrand against the squared-sinc kernel.** Let `λ ≥ 0` and let `G` be
 the one-sided Laplace transform of `g` at every point `s + i y` with `y ∈ [-2λ, 2λ]`. Then for
@@ -239,18 +259,20 @@ theorem integral_cexp_mul_squaredSinc_sub {g : ℝ → ℂ} {G : ℂ → ℂ} {s
     ∫ t in Ioi (0 : ℝ), cexp (-s * t) * g t * (squaredSinc ell (t - T) : ℂ) =
       1 / (2 * π) * ∫ y in (-(2 * ell))..(2 * ell),
         G (s + y * I) * ((1 - |y| / (2 * ell) : ℝ) : ℂ) * cexp (I * y * T) := by
-  obtain ⟨hΨ, hD⟩ := integrable_uncurry_and_setIntegral_eq hell hG T
-  -- The `y`-integral of `(1 - |y| / 2λ) e^(i y (T - t)) exp (-s t) g(t)` is
-  -- `2π K_λ(t - T) exp (-s t) g(t)`.
-  have hinner (t : ℝ) : cexp (-s * t) * g t * (squaredSinc ell (t - T) : ℂ) =
-      1 / (2 * π) * ∫ y in (-(2 * ell))..(2 * ell), ((1 - |y| / (2 * ell) : ℝ) : ℂ) *
-        cexp (I * y * ((T - t : ℝ) : ℂ)) * (cexp (-s * t) * g t) := by
-    simp only [intervalIntegral.integral_mul_const]
-    rw [← squaredSinc_neg_right, neg_sub, squaredSinc_fourier hell]
-    ring
-  simp_rw [hinner]
-  rw [integral_const_mul, ← intervalIntegral_integral_swap hΨ,
-    intervalIntegral.integral_congr_ae (.of_forall fun y hy ↦ hD y hy)]
+  have hφ : IntegrableOn (fun y : ℝ ↦ ((1 - |y| / (2 * ell) : ℝ) : ℂ) * cexp (I * y * T))
+      (Ioc (-(2 * ell)) (2 * ell)) :=
+    (Continuous.integrableOn_Icc (by fun_prop)).mono_set Ioc_subset_Icc_self
+  -- Parseval-type Fubini for the Fourier integral: the transform of the damped function, paired
+  -- with the triangle, equals the damped function paired with the transform of the triangle.
+  have key := VectorFourier.integral_fourierIntegral_smul_eq_flip Real.continuous_fourierChar
+    continuous_angularPairing (integrable_cexp_mul_of_forall_hasLaplace hell hG) hφ
+  simp only [fourierIntegral_flip_triangle hell, smul_eq_mul] at key
+  rw [intervalIntegral.integral_of_le (by linarith),
+    setIntegral_congr_fun measurableSet_Ioc fun y hy ↦ by
+      rw [← fourierIntegral_cexp_mul_eq (hG y (Ioc_subset_Icc_self hy)), mul_assoc],
+    key, ← integral_const_mul]
+  refine integral_congr_ae (.of_forall fun t ↦ ?_)
+  field_simp
 
 /-- **Integrability of the frequency-side integrand.** Under the hypotheses of
 `TauCeti.HigherPoleTauberian.integral_cexp_mul_squaredSinc_sub`, the function
@@ -260,9 +282,16 @@ theorem intervalIntegrable_mul_one_sub_abs_div_mul_cexp {g : ℝ → ℂ} {G : �
     (hG : ∀ y ∈ Icc (-(2 * ell)) (2 * ell), HasLaplace g (s + y * I) (G (s + y * I))) (T : ℝ) :
     IntervalIntegrable (fun y : ℝ ↦ G (s + y * I) * ((1 - |y| / (2 * ell) : ℝ) : ℂ) *
       cexp (I * y * T)) volume (-(2 * ell)) (2 * ell) := by
-  obtain ⟨hΨ, hD⟩ := integrable_uncurry_and_setIntegral_eq hell hG T
-  rw [intervalIntegrable_iff]
-  exact hΨ.integral_prod_left.congr ((ae_restrict_iff' measurableSet_uIoc).mpr (.of_forall hD))
+  -- On `[-2λ, 2λ]`, `y ↦ G(s + i y)` is the continuous Fourier integral of the damped function.
+  refine ContinuousOn.intervalIntegrable (ContinuousOn.congr (f := fun y ↦
+    VectorFourier.fourierIntegral Real.fourierChar (volume.restrict (Ioi 0)) angularPairing
+      (fun t ↦ cexp (-s * t) * g t) y * ((1 - |y| / (2 * ell) : ℝ) : ℂ) * cexp (I * y * T))
+    ?_ fun y hy ↦ ?_)
+  · exact ((VectorFourier.fourierIntegral_continuous Real.continuous_fourierChar
+      continuous_angularPairing (integrable_cexp_mul_of_forall_hasLaplace hell hG)).mul
+      (by fun_prop)).mul (by fun_prop) |>.continuousOn
+  · rw [uIcc_of_le (by linarith)] at hy
+    simp only [fourierIntegral_cexp_mul_eq (hG y hy)]
 
 /-- **The damped identity for Delange's regularised remainder.** Let `α` have transform `F` on the
 half-plane `Re s > a`, let `ε > 0` and `λ ≥ 0`, and write `H` for

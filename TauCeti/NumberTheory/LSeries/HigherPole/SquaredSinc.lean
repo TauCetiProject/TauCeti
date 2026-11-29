@@ -35,9 +35,9 @@ only.
 
 ## Main results
 
-* `squaredSinc_nonneg`, `squaredSinc_le`, `squaredSinc_neg_right`, `continuous_squaredSinc`,
-  `integrable_squaredSinc`: positivity, the bound `K_λ ≤ λ / π`, evenness, continuity and
-  integrability.
+* `squaredSinc_nonneg`, `squaredSinc_le`, `abs_squaredSinc_le`, `squaredSinc_neg_right`,
+  `continuous_squaredSinc`, `integrable_squaredSinc`: positivity, the bounds `K_λ ≤ λ / π` and
+  `|K_λ| ≤ |λ| / π`, evenness, continuity and integrability.
 * `squaredSinc_intCast_mul_pi_div`, `squaredSinc_pi_div`: `K_λ` vanishes at the nonzero multiples
   of `π / λ`.
 * `squaredSinc_mass`: `∫ v, K_λ v = 1` for `λ > 0`.
@@ -103,6 +103,13 @@ theorem squaredSinc_le (hell : 0 ≤ ell) (v : ℝ) : squaredSinc ell v ≤ ell 
   rw [squaredSinc_def]
   exact mul_le_of_le_one_right (by positivity)
     ((sq_le_one_iff_abs_le_one _).2 (abs_sinc_le_one _))
+
+/-- The kernel is bounded in absolute value by `|λ| / π` for every bandwidth. -/
+theorem abs_squaredSinc_le (ell v : ℝ) : |squaredSinc ell v| ≤ |ell| / π := by
+  have h : |squaredSinc ell v| = squaredSinc |ell| v := by
+    rcases abs_choice ell with h | h <;>
+      simp [h, squaredSinc_def, abs_mul, abs_div, abs_of_pos pi_pos, neg_mul, sinc_neg]
+  exact h ▸ squaredSinc_le (abs_nonneg ell) v
 
 /-- The kernel vanishes at every nonzero integer multiple of `π / λ`. -/
 theorem squaredSinc_intCast_mul_pi_div (ell : ℝ) {n : ℤ} (hn : n ≠ 0) :

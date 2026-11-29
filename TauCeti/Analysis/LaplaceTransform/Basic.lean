@@ -521,24 +521,6 @@ theorem differentiableOn_of_hasLaplace_re_gt {E : Type*}
     DifferentiableOn ℂ F {s : ℂ | a < s.re} :=
   differentiableOn_of_hasLaplace (isOpen_lt continuous_const Complex.continuous_re) hF
 
-/-- **The derivative of a Laplace transform.** If `F` is the one-sided Laplace transform of `f`
-near `s`, then `F'(s)` is the Laplace transform of `t ↦ -(t : ℂ) • f t` at `s`. -/
-theorem hasLaplace_neg_smul_deriv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    {f : ℝ → E} {F : ℂ → E} {s : ℂ} (hF : ∀ᶠ w in 𝓝 s, HasLaplace f w (F w)) :
-    HasLaplace (fun t : ℝ ↦ -(t : ℂ) • f t) s (deriv F s) := by
-  obtain ⟨_, hz', hder⟩ := exists_hasLaplace_neg_smul_and_hasDerivAt hF
-  rwa [hder.deriv]
-
-/-- **The derivative of a Laplace transform on a half-plane.** If `F` is the one-sided Laplace
-transform of `f` on the open half-plane `Re s > a`, then at every point of that half-plane `F'(s)`
-is the Laplace transform of `t ↦ -(t : ℂ) • f t`. -/
-theorem hasLaplace_neg_smul_deriv_of_re_gt {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    {f : ℝ → E} {F : ℂ → E} {a : ℝ} (hF : ∀ s : ℂ, a < s.re → HasLaplace f s (F s)) {s : ℂ}
-    (hs : a < s.re) :
-    HasLaplace (fun t : ℝ ↦ -(t : ℂ) • f t) s (deriv F s) :=
-  hasLaplace_neg_smul_deriv
-    (((isOpen_lt continuous_const Complex.continuous_re).eventually_mem hs).mono hF)
-
 /-- **Derivatives of a Laplace transform.** If `F` is the one-sided Laplace transform of `f` near
 `s`, then the `n`-th derivative of `F` at `s` is the Laplace transform of `u ↦ (-u) ^ n • f u`. -/
 theorem hasLaplace_neg_pow_smul_iteratedDeriv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
@@ -551,6 +533,23 @@ theorem hasLaplace_neg_pow_smul_iteratedDeriv {E : Type*} [NormedAddCommGroup E]
       (hF.eventually_nhds.mono fun w hw ↦ ih hw)
     rw [iteratedDeriv_succ, hder.deriv]
     simpa only [pow_succ', mul_smul] using hz'
+
+/-- **The derivative of a Laplace transform.** If `F` is the one-sided Laplace transform of `f`
+near `s`, then `F'(s)` is the Laplace transform of `t ↦ -(t : ℂ) • f t` at `s`. -/
+theorem hasLaplace_neg_smul_deriv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {f : ℝ → E} {F : ℂ → E} {s : ℂ} (hF : ∀ᶠ w in 𝓝 s, HasLaplace f w (F w)) :
+    HasLaplace (fun t : ℝ ↦ -(t : ℂ) • f t) s (deriv F s) := by
+  simpa only [pow_one, iteratedDeriv_one] using hasLaplace_neg_pow_smul_iteratedDeriv hF 1
+
+/-- **The derivative of a Laplace transform on a half-plane.** If `F` is the one-sided Laplace
+transform of `f` on the open half-plane `Re s > a`, then at every point of that half-plane `F'(s)`
+is the Laplace transform of `t ↦ -(t : ℂ) • f t`. -/
+theorem hasLaplace_neg_smul_deriv_of_re_gt {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {f : ℝ → E} {F : ℂ → E} {a : ℝ} (hF : ∀ s : ℂ, a < s.re → HasLaplace f s (F s)) {s : ℂ}
+    (hs : a < s.re) :
+    HasLaplace (fun t : ℝ ↦ -(t : ℂ) • f t) s (deriv F s) :=
+  hasLaplace_neg_smul_deriv
+    (((isOpen_lt continuous_const Complex.continuous_re).eventually_mem hs).mono hF)
 
 open scoped Nat in
 /-- **Taylor coefficients of a Laplace transform.** If `F` is the one-sided Laplace transform of

@@ -44,6 +44,8 @@ when `F` is redefined at the pole so that the raw remainder `R` is discontinuous
 
 * `TauCeti.HigherPoleTauberian.regularizedBoundaryL1`: compact `L¹` boundary convergence of `H`
   as `ε → 0⁺` from `PoleBoundary F a k A`.
+* `TauCeti.HigherPoleTauberian.regularizedRemainder_congr`: the regularised remainder at `s` with
+  `a ≤ s.re` only depends on the values of `F` on `Re s > a`.
 * `TauCeti.HigherPoleTauberian.regularizedRemainder_eq_zero_of_eq_on_re_gt`: if `F` agrees with
   `A / (s - a) ^ (k + 1)` on `Re s > a`, then the regularised integral vanishes at every `s` with
   `a ≤ s.re`.
@@ -600,24 +602,32 @@ theorem regularizedBoundaryL1 {F : ℂ → ℂ} {a A : ℝ} {k : ℕ} (h : PoleB
       (by filter_upwards [hae_ne] with y hy
           simpa using ((h_ptwise y hy.2).sub_const (b y)).norm)
 
+/-- **Half-plane congruence of the regularised remainder.** If `F` and `G` agree on the open right
+half-plane `Re s > a`, then their regularised remainders agree at every `s` with `a ≤ s.re`
+(including on the boundary line `Re s = a`), whatever their values on `Re s ≤ a`. -/
+theorem regularizedRemainder_congr {F G : ℂ → ℂ} {a A : ℝ} {k : ℕ}
+    (hFG : ∀ s : ℂ, a < s.re → F s = G s) {s : ℂ} (hs : a ≤ s.re) :
+    regularizedRemainder F a k A s = regularizedRemainder G a k A s := by
+  rw [regularizedRemainder_apply, regularizedRemainder_apply]
+  refine congrArg Neg.neg (integral_congr_ae (.of_forall fun u hu ↦ ?_))
+  rw [uIoc_of_le zero_le_one] at hu
+  have hre : a < (s + u).re := by
+    simp only [add_re, ofReal_re]
+    linarith [hu.1]
+  have hev : (fun z : ℂ ↦ F z - (A : ℂ) / (z - a) ^ (k + 1)) =ᶠ[𝓝 (s + u)]
+      fun z : ℂ ↦ G z - (A : ℂ) / (z - a) ^ (k + 1) :=
+    eventuallyEq_of_mem ((isOpen_re_gt a).mem_nhds hre) fun z hz ↦ by rw [hFG z hz]
+  rw [hev.deriv_eq]
+
 /-- If `F` agrees on the open right half-plane `Re s > a` with the model pole
 `s ↦ A / (s - a) ^ (k + 1)`, then its regularised remainder integral vanishes at every `s` with
 `a ≤ s.re` (including on the boundary line `Re s = a`). -/
 theorem regularizedRemainder_eq_zero_of_eq_on_re_gt {F : ℂ → ℂ} {a A : ℝ} {k : ℕ}
     (hF : ∀ s : ℂ, a < s.re → F s = (A : ℂ) / (s - a) ^ (k + 1)) {s : ℂ} (hs : a ≤ s.re) :
     regularizedRemainder F a k A s = 0 := by
-  rw [regularizedRemainder_apply]
-  rw [neg_eq_zero]
-  have hzero : ∫ _ : ℝ in (0 : ℝ)..1, (0 : ℂ) = 0 := intervalIntegral.integral_zero
-  rw [← hzero]
-  refine integral_congr_ae (.of_forall fun u hu ↦ ?_)
-  rw [uIoc_of_le zero_le_one] at hu
-  have hre : a < (s + u).re := by
-    simp only [add_re, ofReal_re]
-    linarith [hu.1]
-  have hev : (fun z : ℂ ↦ F z - (A : ℂ) / (z - a) ^ (k + 1)) =ᶠ[𝓝 (s + u)] 0 :=
-    eventuallyEq_of_mem ((isOpen_re_gt a).mem_nhds hre) fun z hz ↦ sub_eq_zero.mpr (hF z hz)
-  simp [hev.deriv_eq]
+  rw [regularizedRemainder_congr (G := fun z : ℂ ↦ (A : ℂ) / (z - a) ^ (k + 1)) hF hs,
+    regularizedRemainder_apply]
+  simp
 
 /-- Updating the model pole `s ↦ A / (s - a) ^ (k + 1)` at `a` to any nonzero value `w` makes the
 raw remainder `s ↦ F s - A / (s - a) ^ (k + 1)` discontinuous at `a` (it equals `w` at `a` and
