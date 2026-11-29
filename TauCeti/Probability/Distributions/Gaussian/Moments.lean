@@ -215,11 +215,13 @@ theorem integral_abs_sub_pow_gaussianReal (hX : HasLaw X (gaussianReal m v) P) (
     hX.integral_comp (by fun_prop),
     TauCeti.Probability.integral_abs_sub_pow_gaussianReal]
 
-/-- The mean absolute value of a centered real Gaussian random variable. -/
-theorem integral_abs_gaussianReal (hX : HasLaw X (gaussianReal 0 v) P) :
-    ∫ ω, |X ω| ∂P = √(2 * v / Real.pi) := by
-  rw [← Function.comp_def (f := fun x : ℝ ↦ |x|), hX.integral_comp (by fun_prop),
-    TauCeti.Probability.integral_abs_gaussianReal]
+/-- The mean absolute deviation of a real Gaussian random variable. -/
+theorem integral_abs_sub_gaussianReal (hX : HasLaw X (gaussianReal m v) P) :
+    ∫ ω, |X ω - m| ∂P = √(2 * v / Real.pi) := by
+  have h := hX.integral_abs_sub_pow_gaussianReal 1
+  simp only [pow_one, Nat.cast_one] at h
+  rw [h, show ((1 : ℝ) + 1) / 2 = 1 by norm_num, Real.Gamma_one, mul_one,
+    ← Real.sqrt_eq_rpow, Real.sqrt_div' _ Real.pi_pos.le]
 
 /-- The even centered moments of a real Gaussian random variable. -/
 theorem integral_sub_pow_two_mul_gaussianReal
@@ -232,9 +234,9 @@ theorem integral_sub_pow_two_mul_gaussianReal
 /-- The even central moments of a real Gaussian random variable. -/
 theorem centralMoment_two_mul_gaussianReal
     (hX : HasLaw X (gaussianReal m v) P) (n : ℕ) :
-    centralMoment X (2 * n) P = (v : ℝ) ^ n * (2 * n - 1 : ℕ)‼ := by
-  rw [centralMoment, hX.integral_gaussianReal]
-  exact hX.integral_sub_pow_two_mul_gaussianReal n
+    centralMoment X (2 * n) P = (v : ℝ) ^ n * (2 * n - 1 : ℕ)‼ :=
+  (TauCeti.centralMoment_eq_integral_sub_pow hX.integral_gaussianReal _).trans
+    (hX.integral_sub_pow_two_mul_gaussianReal n)
 
 /-- The second raw moment of a real Gaussian random variable. -/
 theorem integral_sq_gaussianReal (hX : HasLaw X (gaussianReal m v) P) :
@@ -260,8 +262,8 @@ theorem integral_sub_pow_two_mul_add_one_gaussianReal
 /-- The odd central moments of a real Gaussian random variable vanish. -/
 theorem centralMoment_two_mul_add_one_gaussianReal
     (hX : HasLaw X (gaussianReal m v) P) (n : ℕ) :
-    centralMoment X (2 * n + 1) P = 0 := by
-  rw [centralMoment, hX.integral_gaussianReal]
-  exact hX.integral_sub_pow_two_mul_add_one_gaussianReal n
+    centralMoment X (2 * n + 1) P = 0 :=
+  (TauCeti.centralMoment_eq_integral_sub_pow hX.integral_gaussianReal _).trans
+    (hX.integral_sub_pow_two_mul_add_one_gaussianReal n)
 
 end ProbabilityTheory.HasLaw

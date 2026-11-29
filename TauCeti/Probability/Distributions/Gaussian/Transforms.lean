@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 public import Mathlib.Probability.Moments.Basic
 
 import Mathlib.Probability.Distributions.Gaussian.Fernique
@@ -31,9 +32,9 @@ measurable, including sigma algebras larger than the Borel sigma algebra.
 
 ## Main results
 
-* `ProbabilityTheory.HasLaw.integrable_exp_mul_gaussianReal` states that every real exponential
-  moment of a real Gaussian random variable is integrable.
-* `ProbabilityTheory.HasLaw.integrableExpSet_gaussianReal` identifies its exact
+* `ProbabilityTheory.HasGaussianLaw.integrable_exp_mul_gaussianReal` states that every real
+  exponential moment of a real Gaussian random variable is integrable.
+* `ProbabilityTheory.HasGaussianLaw.integrableExpSet_gaussianReal` identifies its exact
   exponential-integrability domain with all of `ℝ`.
 * `ProbabilityTheory.IsGaussian.integrableExpSet_dual` identifies the exponential-integrability
   domain of an almost everywhere measurable continuous linear functional of a Gaussian measure
@@ -81,25 +82,25 @@ open scoped NNReal
 
 namespace ProbabilityTheory
 
-namespace HasLaw
+namespace HasGaussianLaw
 
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ} {m : ℝ} {v : ℝ≥0}
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 
 /-- Every real exponential moment of a real Gaussian random variable is integrable. -/
-theorem integrable_exp_mul_gaussianReal (hX : HasLaw X (gaussianReal m v) P) (t : ℝ) :
+theorem integrable_exp_mul_gaussianReal (hX : HasGaussianLaw X P) (t : ℝ) :
     Integrable (fun ω ↦ Real.exp (t * X ω)) P := by
+  have hLaw : HasLaw X (gaussianReal P[X] Var[X; P].toNNReal) P :=
+    ⟨hX.aemeasurable, hX.map_eq_gaussianReal⟩
   simpa only [Function.comp_def] using
-    hX.integrable_comp (ProbabilityTheory.integrable_exp_mul_gaussianReal t)
+    hLaw.integrable_comp (ProbabilityTheory.integrable_exp_mul_gaussianReal t)
 
 /-- The exact exponential-integrability domain of a real Gaussian random variable is all of the
 real line. -/
-theorem integrableExpSet_gaussianReal (hX : HasLaw X (gaussianReal m v) P) :
-    integrableExpSet X P = Set.univ := by
-  ext t
-  simp only [integrableExpSet, Set.mem_ofPred_eq, Set.mem_univ, iff_true]
-  exact hX.integrable_exp_mul_gaussianReal t
+theorem integrableExpSet_gaussianReal (hX : HasGaussianLaw X P) :
+    integrableExpSet X P = Set.univ :=
+  Set.eq_univ_of_forall hX.integrable_exp_mul_gaussianReal
 
-end HasLaw
+end HasGaussianLaw
 
 namespace IsGaussian
 
@@ -109,14 +110,8 @@ variable {E : Type*} [TopologicalSpace E] [AddCommMonoid E] [Module ℝ E]
 /-- An almost everywhere measurable continuous linear functional of a Gaussian measure has finite
 exponential moments of every real order. -/
 theorem integrableExpSet_dual (L : StrongDual ℝ E) (hL : AEMeasurable L μ := by fun_prop) :
-    integrableExpSet L μ = Set.univ := by
-  rw [Set.eq_univ_iff_forall]
-  intro t
-  simp only [integrableExpSet, Set.mem_ofPred_eq]
-  refine (integrable_map_measure (f := L) (g := fun x : ℝ ↦ Real.exp (t * x))
-    (by fun_prop) hL).mp ?_
-  rw [IsGaussian.map_eq_gaussianReal L]
-  exact integrable_exp_mul_gaussianReal t
+    integrableExpSet L μ = Set.univ :=
+  (HasLaw.mk hL (IsGaussian.map_eq_gaussianReal L)).hasGaussianLaw.integrableExpSet_gaussianReal
 
 /-- The moment-generating function of an almost everywhere measurable continuous linear functional
 of a Gaussian measure is determined by its mean and variance. -/
