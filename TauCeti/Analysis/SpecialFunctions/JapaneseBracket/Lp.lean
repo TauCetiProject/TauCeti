@@ -175,14 +175,8 @@ theorem eLpNorm_rpow_neg_norm_add {c : ℝ} (hc : 0 < c) (s : ℝ) (r : ℝ≥0�
     eLpNorm (fun x : V => (‖x‖ + c) ^ (-s)) r μ =
       ENNReal.ofReal (c ^ ((finrank ℝ V : ℝ) / r.toReal - s)) *
         eLpNorm (fun x : V => (‖x‖ + 1) ^ (-s)) r μ := by
-  have hfun : (fun x : V => (‖x‖ + c) ^ (-s)) =
-      c ^ (-s) • fun x : V => (‖c⁻¹ • x‖ + 1) ^ (-s) := by
-    funext x
-    rw [Pi.smul_apply, smul_eq_mul, rpow_neg_norm_add_eq hc]
-  rw [hfun, eLpNorm_const_smul,
-    Measure.eLpNorm_comp_inv_smul μ (fun x : V => (‖x‖ + 1) ^ (-s)) hc.ne' r, ← mul_assoc,
-    Real.eNorm_eq_ofReal (by positivity), ← ENNReal.ofReal_mul (by positivity),
-    abs_of_nonneg hc.le, ← Real.rpow_add hc, neg_add_eq_sub]
+  rw [funext (rpow_neg_norm_add_eq hc s)]
+  exact Measure.eLpNorm_rpow_neg_smul_comp_inv_smul μ (fun x : V => (‖x‖ + 1) ^ (-s)) hc s r
 
 /-- **`Lʳ` bounds on the weight `(‖x‖ + c) ^ (-s)`, uniform in `c` and `r`.** For `s > d`, the
 dimension of `V`, there is `M` with `‖(‖·‖ + c) ^ (-s)‖_r ≤ M c ^ (d/r - s)` for all `c > 0` and

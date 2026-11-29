@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.HeatKernel.Basic
-import TauCeti.MeasureTheory.Integral.Gamma
+import TauCeti.MeasureTheory.Integral.RpowLaplace
 
 /-!
 # Time integrals of the heat kernel
@@ -135,16 +135,16 @@ private theorem integral_heatKernel_div_pow_le_of_ne_zero {t : ℝ} (ht : 0 < t)
   have : 0 ≤ d := Nat.cast_nonneg _
   have hα : 0 < α := by linarith
   have hb : 0 < b := by have := norm_pos_iff.2 hx; positivity
-  set g : ℝ → ℝ := fun s => s ^ (-α - 1) * exp (-b / s) with hg_def
-  have hαexp : -α - 1 = -d / 2 - n := by rw [hα_def]; ring
+  set g : ℝ → ℝ := fun s => s ^ (-(α + 1)) * exp (-(b / s)) with hg_def
+  have hαexp : -(α + 1) = -d / 2 - n := by rw [hα_def]; ring
   have heq : ∀ s, 0 < s → heatKernel s x / s ^ n = (4 * π) ^ (-d / 2) * g s := by
     intro s hs
-    have hgauss : -‖x‖ ^ 2 / (4 * s) = -b / s := by rw [hb_def]; ring
+    have hgauss : -‖x‖ ^ 2 / (4 * s) = -(b / s) := by rw [hb_def]; ring
     rw [heatKernel_apply, mul_rpow (by positivity) hs.le, hg_def]
     dsimp only
     rw [hαexp, rpow_sub hs, rpow_natCast, hgauss]
     ring
-  have hg_int : IntegrableOn g (Ioi 0) := integrableOn_rpow_neg_sub_one_mul_exp_neg_div hα hb
+  have hg_int : IntegrableOn g (Ioi 0) := integrableOn_rpow_mul_exp_neg_div_Ioi hα hb
   have hg_nonneg : ∀ s ∈ Ioi (0 : ℝ), 0 ≤ g s := fun s hs => by
     have hs : 0 < s := hs
     rw [hg_def]
@@ -157,7 +157,7 @@ private theorem integral_heatKernel_div_pow_le_of_ne_zero {t : ℝ} (ht : 0 < t)
           ((ae_restrict_iff' measurableSet_Ioi).2 (Eventually.of_forall hg_nonneg))
           (Eventually.of_forall fun y hy => Ioi_subset_Ioi ht.le hy)) (by positivity)
     _ = (4 * π) ^ (-d / 2) * Gamma α * b ^ (-α) := by
-        rw [integral_rpow_neg_sub_one_mul_exp_neg_div hα hb]
+        rw [integral_rpow_mul_exp_neg_div_Ioi hα hb, one_div, inv_rpow hb.le, ← rpow_neg hb.le]
         ring
 
 /-- The time integrals of the heat kernel are related by the heat equation:

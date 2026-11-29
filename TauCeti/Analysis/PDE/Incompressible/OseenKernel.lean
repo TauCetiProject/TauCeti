@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.HeatKernel.Basic
 import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.PDE.HeatKernel.TimeIntegral
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Lp
+import TauCeti.Topology.Algebra.Module.Trace
 
 /-!
 # The Oseen kernel
@@ -86,19 +87,12 @@ the second index, `(div F)ⱼ = ∂ₖFⱼₖ`, moving the divergence onto this 
   - (∫_t^∞ K_s(x)/s³ ds / 8) ⟪x, A x⟫ x`,
 which is the definition used here. It is meaningful for `t > 0`. -/
 def oseenKernel (t : ℝ) (x : E) : (E →L[ℝ] E) →L[ℝ] E :=
-  LinearMap.toContinuousLinearMap
-    { toFun := fun A => (-(heatKernel t x / (2 * t))) • A x +
-        ((∫ s in Ioi t, heatKernel s x / s ^ 2) / 4) •
-          (LinearMap.trace ℝ E (A : E →ₗ[ℝ] E) • x + A x + ContinuousLinearMap.adjoint A x) -
-        ((∫ s in Ioi t, heatKernel s x / s ^ 3) / 8 * ⟪x, A x⟫) • x
-      map_add' := fun A B => by
-        simp only [add_apply, ContinuousLinearMap.toLinearMap_add, map_add,
-          inner_add_right, mul_add, add_smul, smul_add]
-        abel
-      map_smul' := fun c A => by
-        simp only [smul_apply, ContinuousLinearMap.toLinearMap_smul, map_smul,
-          inner_smul_right, RingHom.id_apply, smul_eq_mul]
-        module }
+  let ev := ContinuousLinearMap.apply ℝ E x
+  let adj : (E →L[ℝ] E) →L[ℝ] E →L[ℝ] E := (starL' ℝ).toContinuousLinearMap
+  (-(heatKernel t x / (2 * t))) • ev +
+    ((∫ s in Ioi t, heatKernel s x / s ^ 2) / 4) •
+      ((traceCLM ℝ E).smulRight x + ev + ev.comp adj) -
+    ((∫ s in Ioi t, heatKernel s x / s ^ 3) / 8) • ((innerSL ℝ x).comp ev).smulRight x
 
 /-- The defining formula of the Oseen kernel. -/
 theorem oseenKernel_apply (t : ℝ) (x : E) (A : E →L[ℝ] E) :
@@ -106,8 +100,10 @@ theorem oseenKernel_apply (t : ℝ) (x : E) (A : E →L[ℝ] E) :
       ((∫ s in Ioi t, heatKernel s x / s ^ 2) / 4) •
         (LinearMap.trace ℝ E (A : E →ₗ[ℝ] E) • x + A x + ContinuousLinearMap.adjoint A x) -
       ((∫ s in Ioi t, heatKernel s x / s ^ 3) / 8 * ⟪x, A x⟫) • x :=
-  by simp only [oseenKernel, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk,
-    AddHom.coe_mk]
+  by simp only [oseenKernel, sub_apply, add_apply, smul_apply,
+    ContinuousLinearMap.smulRight_apply, traceCLM_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.apply_apply, ContinuousLinearEquiv.coe_coe,
+    starL'_apply, ContinuousLinearMap.star_eq_adjoint, innerSL_apply_apply, mul_smul]
 
 /-- The Oseen kernel annihilates the identity matrix: `e^{tΔ} ℙ div (φ 1) = e^{tΔ} ℙ ∇φ = 0`. -/
 @[simp]
@@ -223,14 +219,9 @@ private theorem exists_norm_oseenKernel_one_le :
   have hC₂0 : 0 ≤ C₂ := by simpa using hC₂ 0
   have hC₃0 : 0 ≤ C₃ := by simpa using hC₃ 0
   -- The trace is a continuous linear functional on the finite-dimensional space `E →L[ℝ] E`.
-  let τ : (E →L[ℝ] E) →L[ℝ] ℝ :=
-    LinearMap.toContinuousLinearMap ((LinearMap.trace ℝ E).comp (ContinuousLinearMap.coeLM ℝ))
+  let τ := traceCLM ℝ E
   have hτ : ∀ A : E →L[ℝ] E, |LinearMap.trace ℝ E (A : E →ₗ[ℝ] E)| ≤ ‖τ‖ * ‖A‖ := fun A => by
-    have hτA : τ A = LinearMap.trace ℝ E (A : E →ₗ[ℝ] E) := by
-      simp only [τ, LinearMap.coe_toContinuousLinearMap', LinearMap.comp_apply,
-        ContinuousLinearMap.coeLM_apply]
-    rw [← hτA, ← Real.norm_eq_abs]
-    exact τ.le_opNorm A
+    simpa only [τ, traceCLM_apply, Real.norm_eq_abs] using τ.le_opNorm A
   set a : ℝ := (Module.finrank ℝ E + ‖τ‖ + 4) / 4
   refine ⟨a * C₂ + C₃ / 8, by positivity, fun x => ?_⟩
   have h2 : ‖x‖ * (∫ s in Ioi 1, heatKernel s x / s ^ 2) ≤
