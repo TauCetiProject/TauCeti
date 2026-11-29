@@ -22,7 +22,8 @@ import TauCeti.Analysis.CStarAlgebra.CStarMatrix.Basic
 Every completely positive map `φ : A →CP (H →L[ℂ] H)` from a (possibly nonunital) C⋆-algebra `A`
 into `H →L[ℂ] H` dilates to a nondegenerate `⋆`-representation `π` on a Hilbert space `K`
 compressed by `V : H →L[ℂ] K`: `φ a = V† ∘L π a ∘L V`, with `‖V‖ ^ 2 = ‖φ‖` and minimal spanning
-subspace `closure (span {π a (V ξ)}) = ⊤`.
+subspace `closure (span {π a (V ξ)}) = ⊤`. For a unital domain, `V` is an isometry exactly when
+`φ` is unital.
 
 Here `φ.PreStinespring` is `A ⊗[ℂ] H` with semi-inner product
 `⟪a ⊗ ξ, b ⊗ η⟫ = ⟪ξ, φ (star a * b) η⟫_ℂ`, completed to `φ.Stinespring`; `φ.stinespringOp` is the
@@ -650,15 +651,18 @@ theorem norm_stinespringOp_sq_eq_norm_map_one : ‖φ.stinespringOp‖ ^ 2 = ‖
 theorem isometry_stinespringOp_iff : Isometry φ.stinespringOp ↔ φ 1 = 1 := by
   rw [ContinuousLinearMap.isometry_iff_adjoint_comp_self, φ.stinespringOp_adjoint_comp_self]
 
-/-- **Stinespring's dilation theorem** (Stinespring 1955, Theorem 1; Blackadar II.6.9.7). -/
+/-- **Stinespring's dilation theorem (unital domain)**. The implementing operator `V` of the
+minimal dilation is an isometry exactly when `φ 1 = 1`
+(Stinespring 1955, Theorem 1 and §3, p. 213; Blackadar II.6.9.7). -/
 theorem stinespring :
     ∃ (K : Type (max u v)) (_ : NormedAddCommGroup K) (_ : InnerProductSpace ℂ K)
       (_ : CompleteSpace K) (π : D →⋆ₐ[ℂ] (K →L[ℂ] K)) (V : H →L[ℂ] K),
       (∀ a, φ a = V.adjoint.comp ((π a).comp V)) ∧ ‖V‖ ^ 2 = ‖φ 1‖ ∧
-      (Submodule.span ℂ {x : K | ∃ (a : D) (ξ : H), x = π a (V ξ)}).topologicalClosure = ⊤ :=
+      (Submodule.span ℂ {x : K | ∃ (a : D) (ξ : H), x = π a (V ξ)}).topologicalClosure = ⊤ ∧
+      (Isometry V ↔ φ 1 = 1) :=
   ⟨φ.Stinespring, inferInstance, inferInstance, inferInstance, φ.stinespringStarAlgHom,
     φ.stinespringOp, fun a => (φ.stinespring_eq a).symm, φ.norm_stinespringOp_sq_eq_norm_map_one,
-    φ.topologicalClosure_span_stinespring⟩
+    φ.topologicalClosure_span_stinespring, φ.isometry_stinespringOp_iff⟩
 
 end Unital
 

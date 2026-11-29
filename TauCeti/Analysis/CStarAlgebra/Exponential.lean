@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Star.StarProjection
 public import Mathlib.Analysis.CStarAlgebra.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-public import TauCeti.Algebra.Star.Unitary
+public import TauCeti.Algebra.Star.Unitary.Basic
 import TauCeti.Analysis.Normed.Algebra.Exponential
 
 /-!
@@ -21,7 +21,7 @@ The adjoint of the unitary `selfAdjoint.expUnitary h` is `expUnitary (-h)`
 For a star projection `p`, `expUnitary (t • p)` has value `1 + (exp (t * I) - 1) • p` (and
 `1 - 2 • p` at `t = π`), and every self-adjoint unitary `u` equals `expUnitary (π • r)` for the
 star projection `r = 2⁻¹ • (1 - u)` (`Unitary.isStarProjection_half_one_sub` in
-`TauCeti.Algebra.Star.Unitary`, yielding `Unitary.expUnitary_pi_smul_half_one_sub`).
+`TauCeti.Algebra.Star.Unitary.Basic`, yielding `Unitary.expUnitary_pi_smul_half_one_sub`).
 
 ## Main declarations
 
