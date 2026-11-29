@@ -48,8 +48,8 @@ theorem range_quotientSubgroupOfEmbeddingOfLE_inf_normalizer (hPH : P ≤ H) :
       quotientSubgroupOfEmbeddingOfLE_apply_mk _ _ _⟩⟩
     induction n using QuotientGroup.induction_on with
     | H n =>
-      rw [quotientSubgroupOfEmbeddingOfLE_apply_mk, QuotientGroup.eq, mem_subgroupOf] at hn
-      have hn' : ((inclusion inf_le_left n : H) : G) ∈ normalizer (P : Set G) := n.property.2
-      simpa using mul_mem hn' (le_normalizer hn)
+      rw [quotientSubgroupOfEmbeddingOfLE_apply_mk, QuotientGroup.eq, mem_subgroupOf,
+        coe_mul, coe_inv, coe_inclusion] at hn
+      simpa using mul_mem n.property.2 (le_normalizer hn)
 
 end Subgroup

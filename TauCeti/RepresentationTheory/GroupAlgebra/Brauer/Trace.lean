@@ -87,7 +87,7 @@ theorem coeff_relTrace_eq_inf_normalizer_of_mem_centralizer (hP : IsPGroup p P) 
   refine Finset.sum_congr rfl fun q _ => ?_
   induction q using QuotientGroup.induction_on with
   | H n =>
-    rw [Subgroup.quotientSubgroupOfEmbeddingOfLE_apply_mk, hf]
+    rw [Subgroup.quotientSubgroupOfEmbeddingOfLE_apply_mk, hf, Subgroup.coe_inclusion]
     exact (hf _ n).symm
 
 /-- **The Brauer projection of a relative trace only sees the normalizer.** For a `p`-subgroup
