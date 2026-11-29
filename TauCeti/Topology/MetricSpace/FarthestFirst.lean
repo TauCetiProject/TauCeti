@@ -141,7 +141,8 @@ theorem IsFarthestFirst.exists_dist_le_two_mul {l : List V} (hl : l.IsFarthestFi
     (by simpa using Nat.lt_succ_of_le hC)
   have hpq : dist (p a) (p b) ≤ 2 * r := by
     have ha := hg a
-    rw [show g a = g b from congrArg Subtype.val he] at ha
+    have hgab : g a = g b := congrArg Subtype.val he
+    rw [hgab] at ha
     linarith [hg b, dist_triangle_right (p a) (p b) (g b)]
   -- Two different ones of these `l.length + 1` points are at distance more than `2 * r`:
   -- by `hx` when one of them is `x`, and by `lt_dist_getElem` when both are entries of `l`.
