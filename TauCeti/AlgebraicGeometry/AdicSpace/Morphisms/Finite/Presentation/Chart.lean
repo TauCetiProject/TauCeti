@@ -33,9 +33,8 @@ this is equivalent to the pointwise complete Hausdorff chart condition
 
 * `locallyOfFinitePresentation_iff`: equivalence between `LocallyOfFinitePresentation` and
   `∀ x, LocallyOfFinitePresentationAt f x`.
-* `locallyOfFinitePresentationAt_iff_exists_openImmersion_chart`,
-  `LocallyOfFinitePresentation.exists_openImmersion_chart`,
-  `locallyOfFinitePresentation_iff_forall_exists_openImmersion_chart`: open-immersion charts.
+* `locallyOfFinitePresentationAt_iff_exists_openImmersion_chart`: unfolding equivalence for
+  `LocallyOfFinitePresentationAt`.
 * `LocallyOfFinitePresentation.exists_openImmersion_over_rationalLocalization`, `.comp`,
   `.isStableUnderComposition`: rational chart refinement and composition closure.
 
@@ -125,27 +124,6 @@ theorem locallyOfFinitePresentation_iff (f : X ⟶ Y) :
     rw [IsOpenImmersion.isoOfRangeEq_inv_comp (Y.obj.ofRestrict V.isOpenEmbedding) CY.hom
       (Opens.set_range_inclusion' V)]
 
-/-- **Open-immersion chart extraction for `LocallyOfFinitePresentation`**. -/
-theorem LocallyOfFinitePresentation.exists_openImmersion_chart {f : X ⟶ Y}
-    (hf : LocallyOfFinitePresentation f) (x : X.obj) :
-    ∃ (CY : CompleteAffinoidOpen Y.obj) (CX : CompleteAffinoidOpen X.obj)
-      (_ : IsHuberStandard CY.Ring) (φ : Pair.Hom CY.pair CX.pair) (_ : φ.IsTopologicallyFiniteType)
-      (_ : DiscreteTopology CY.Ring → φ.toRingHom.FinitePresentation) (b₀ : CX.space),
-      CX.hom.base b₀ = x ∧ CY.pairComap CX φ ≫ CY.hom = CX.hom ≫ f.hom :=
-  (locallyOfFinitePresentationAt_iff_exists_openImmersion_chart f x).mp
-    ((locallyOfFinitePresentation_iff f).mp hf x)
-
-/-- **Open-immersion chart characterisation of `LocallyOfFinitePresentation`**. -/
-theorem locallyOfFinitePresentation_iff_forall_exists_openImmersion_chart (f : X ⟶ Y) :
-    LocallyOfFinitePresentation f ↔
-      ∀ x : X.obj, ∃ (CY : CompleteAffinoidOpen Y.obj) (CX : CompleteAffinoidOpen X.obj)
-        (_ : IsHuberStandard CY.Ring) (φ : Pair.Hom CY.pair CX.pair)
-        (_ : φ.IsTopologicallyFiniteType)
-        (_ : DiscreteTopology CY.Ring → φ.toRingHom.FinitePresentation) (b₀ : CX.space),
-        CX.hom.base b₀ = x ∧ CY.pairComap CX φ ≫ CY.hom = CX.hom ≫ f.hom :=
-  (locallyOfFinitePresentation_iff f).trans
-    (forall_congr' (locallyOfFinitePresentationAt_iff_exists_openImmersion_chart f))
-
 /-- **Chart refinement over a prescribed target open for `LocallyOfFinitePresentation`**: refines
 an arbitrary complete affinoid open `CY` of `Y` to a rational localisation `CY₁` containing `a₀`
 with `IsHuberStandard CY₁.Ring`, together with a compatible source chart containing `x` that maps
@@ -160,7 +138,9 @@ theorem LocallyOfFinitePresentation.exists_openImmersion_over_rationalLocalizati
         (_ : β.IsTopologicallyFiniteType)
         (_ : DiscreteTopology CY₁.Ring → β.toRingHom.FinitePresentation) (c₀ : CX.space),
         CX.hom.base c₀ = x ∧ CY₁.pairComap CX β ≫ CY₁.hom = CX.hom ≫ f.hom := by
-  obtain ⟨CY', CX₀, _, φ', hφ', hfp', c₀₀, hc₀₀, hsq'⟩ := hf.exists_openImmersion_chart x
+  obtain ⟨CY', CX₀, _, φ', hφ', hfp', c₀₀, hc₀₀, hsq'⟩ :=
+    (locallyOfFinitePresentationAt_iff_exists_openImmersion_chart f x).mp
+      ((locallyOfFinitePresentation_iff f).mp hf x)
   have had₀ : CY'.hom.base ((CY'.pairComap CX₀ φ').base c₀₀) = CY.hom.base a₀ := by
     rw [CY'.pairComap_comp_hom_base CX₀ φ' hsq' c₀₀, hc₀₀, ha₀]
   obtain ⟨TA', sA', hTA', -, a'₁, α₀, ha'₁, hsq_α₀⟩ := exists_ofRationalLocalization_lift
@@ -169,9 +149,19 @@ theorem LocallyOfFinitePresentation.exists_openImmersion_over_rationalLocalizati
     CY.pairOfDefinition CY.le_plus CY.isSheaf CY.hom (CY'.rationalLocalization TA' sA' hTA')
     (𝟙 Y.obj) (by rw [PreAdicSpace.comp_base_apply, PreAdicSpace.id_base_apply, ← had₀, ← ha'₁])
   let CY₁ := CY.rationalLocalization TA sA hTA
-  have hα₁α₀ : α₁.comp α₀ = CY.rationalLocalizationHom TA sA hTA := CY.pairComap_injective CY₁ <| by
-    rw [← cancel_mono CY.hom, pairComap_comp_assoc, hsq_α₀, Category.comp_id, hsq_α₁,
-      Category.comp_id, ← CY.rationalLocalization_hom TA sA hTA]
+  have hα₁α₀ : α₁.comp α₀ = CY.rationalLocalizationHom TA sA hTA :=
+    CY.pairComap_injective CY₁ <| (cancel_mono CY.hom).mp <| calc
+      CY.pairComap CY₁ (α₁.comp α₀) ≫ CY.hom
+        = (CY'.rationalLocalization TA' sA' hTA').pairComap CY₁ α₁ ≫
+            (CY.pairComap (CY'.rationalLocalization TA' sA' hTA') α₀ ≫ CY.hom) := by
+          simp only [pairComap_comp, Category.assoc]
+      _ = (CY'.rationalLocalization TA' sA' hTA').pairComap CY₁ α₁ ≫
+            (CY'.rationalLocalization TA' sA' hTA').hom := by
+          rw [hsq_α₀]; simp only [Category.comp_id]
+      _ = CY₁.hom := by
+          rw [hsq_α₁]; simp only [Category.comp_id]; rfl
+      _ = CY.pairComap CY₁ (CY.rationalLocalizationHom TA sA hTA) ≫ CY.hom :=
+          CY.rationalLocalization_hom TA sA hTA
   let ψ₀ := α₁.comp (CY'.rationalLocalizationHom TA' sA' hTA')
   have hψ₀_tft := (Pair.Hom.IsTopologicallyFiniteType.of_comp
     (hα₁α₀ ▸ CY.isTopologicallyFiniteType_rationalLocalizationHom TA sA hTA)).comp
@@ -193,7 +183,9 @@ presentation. -/
 theorem LocallyOfFinitePresentation.comp {f : X ⟶ Y} {g : Y ⟶ Z}
     (hf : LocallyOfFinitePresentation f) (hg : LocallyOfFinitePresentation g) :
     LocallyOfFinitePresentation (f ≫ g) := (locallyOfFinitePresentation_iff (f ≫ g)).mpr fun x ↦ by
-  obtain ⟨CZ, CY, _, ψ, hψ, hψ_fp, b₀, hb₀, hsq_g⟩ := hg.exists_openImmersion_chart (f.hom.base x)
+  obtain ⟨CZ, CY, _, ψ, hψ, hψ_fp, b₀, hb₀, hsq_g⟩ :=
+    (locallyOfFinitePresentationAt_iff_exists_openImmersion_chart g (f.hom.base x)).mp
+      ((locallyOfFinitePresentation_iff g).mp hg (f.hom.base x))
   obtain ⟨TB, sB, hTB, -, -, CX, β, hβ, hβ_fp, c₀, hc₀, hsq_f⟩ :=
     hf.exists_openImmersion_over_rationalLocalization CY x hb₀
   let ψ₁ := (CY.rationalLocalizationHom TB sB hTB).comp ψ

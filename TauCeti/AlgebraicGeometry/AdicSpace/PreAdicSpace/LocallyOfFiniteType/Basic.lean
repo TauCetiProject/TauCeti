@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.ChartLocally
-public import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Pair
+public import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Pair.Basic
 
 /-!
 # Morphisms of pre-adic spaces locally of finite type

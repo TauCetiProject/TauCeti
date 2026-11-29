@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Adic
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Comap
-public import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Pair
+public import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Pair.Basic
 
 import TauCeti.RingTheory.Huber.LocalizationTopology.FiniteType
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Adic
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.PairEquiv
-public import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Pair
+public import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Pair.Basic
 
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Discrete
 import TauCeti.RingTheory.Huber.LocalizationTopology.Discrete
@@ -742,13 +742,15 @@ private theorem exists_away_comp_of_rational_chart_discrete
         = (eB.toRingHom.comp
             (toRationalLocalizationHom P' hP' hsheafB (𝟙 _) TB sB hTB).toRingHom).comp
             φ.toRingHom := by
-          rw [← ofRationalLocalizationAwayEquiv_comp_toRationalLocalizationHom P' hP' hsheafB
-            (𝟙 _) TB sB hTB]; rfl
+          rw [RingEquiv.toRingHom_eq_coe,
+            ofRationalLocalizationAwayEquiv_comp_toRationalLocalizationHom P' hP' hsheafB
+              (𝟙 _) TB sB hTB]
       _ = eB.toRingHom.comp
             ((toRationalLocalizationHom P' hP' hsheafB (𝟙 _) TB sB hTB).comp φ).toRingHom := by
           simp only [Pair.Hom.toRingHom_comp, RingHom.comp_assoc]
       _ = eB.toRingHom.comp (eγ.toRingHom.comp (ιC.comp (β.comp ιA)).toRingHom) := heB_comp.symm
-      _ = e.toRingHom.comp (ιC.comp (β.comp ιA)).toRingHom := rfl
+      _ = e.toRingHom.comp (ιC.comp (β.comp ιA)).toRingHom := by
+          simp only [e, RingEquiv.toRingHom_eq_coe, RingEquiv.toRingHom_trans, RingHom.comp_assoc]
   refine ⟨TB, sB, mem_spaBasicOpen.mp hyR, ?_⟩
   rw [hmap_eq, Pair.Hom.toRingHom_comp, Pair.Hom.toRingHom_comp]
   exact hiso.1 _ e (hcomp _ _ (hcomp _ _
@@ -757,8 +759,10 @@ private theorem exists_away_comp_of_rational_chart_discrete
 
 /-- **Discrete rational-chart descent for local ring-homomorphism properties**: if `R` is stable
 under composition, respects isomorphisms, holds for `Away` localisations, and satisfies
-`OfLocalizationSpanTarget`, and every point of `Spa(T)` is covered by a discrete chart over a
-rational localisation of `Spa(S)` satisfying `R`, then `R φ.toRingHom` holds globally. -/
+`OfLocalizationSpanTarget`, the underlying rings `A` and `B` of the original Huber pairs `S` and
+`T` are discrete, and every point of `Spa(T)` is covered by a discrete chart over a rational
+localisation of `Spa(S)` via a compatible chart square induced by a ring map satisfying `R`, then
+`R φ.toRingHom` holds globally. -/
 theorem ringHom_prop_of_forall_rational_chart_discrete
     {R : ∀ {X Y : Type u} [CommRing X] [CommRing Y], (X →+* Y) → Prop}
     (hcomp : RingHom.StableUnderComposition @R) (hiso : RingHom.RespectsIso @R)

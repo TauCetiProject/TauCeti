@@ -56,7 +56,9 @@ presentation. -/
 theorem LocallyOfFinitePresentation.of_comp {f : X ⟶ Y} {g : Y ⟶ Z}
     (hfg : LocallyOfFinitePresentation (f ≫ g)) (hg : LocallyOfFiniteType g) :
     LocallyOfFinitePresentation f := (locallyOfFinitePresentation_iff f).mpr fun x ↦ by
-  obtain ⟨CZ, CX₀, _, χ, hχ, hχ_fp, c₀₀, hc₀₀, hsq_fg⟩ := hfg.exists_openImmersion_chart x
+  obtain ⟨CZ, CX₀, _, χ, hχ, hχ_fp, c₀₀, hc₀₀, hsq_fg⟩ :=
+    (locallyOfFinitePresentationAt_iff_exists_openImmersion_chart (f ≫ g) x).mp
+      ((locallyOfFinitePresentation_iff (f ≫ g)).mp hfg x)
   obtain ⟨TA, sA, hTA, -, CY, ψ, hψ, b₀, hb₀, hsq_g⟩ :=
     hg.exists_openImmersion_over_rationalLocalization CZ (f.hom.base x)
       (CZ.pairComap_comp_hom_base_comp CX₀ χ (f := f.hom) (g := g.hom) hsq_fg hc₀₀)
@@ -93,11 +95,14 @@ theorem locallyOfFinitePresentation_iff_of_iSup_eq_top_source {f : X ⟶ Y} {ι 
     (U : ι → Opens X.obj) (hU : iSup U = ⊤) :
     LocallyOfFinitePresentation f ↔ ∀ i, LocallyOfFinitePresentation (X.ofRestrict (U i) ≫ f) := by
   refine ⟨fun hf i ↦ hf.restrict (iU := X.ofRestrict (U i)) (iV := 𝟙 Y) (Category.comp_id _),
-    fun h ↦ (locallyOfFinitePresentation_iff_forall_exists_openImmersion_chart f).mpr fun x ↦ ?_⟩
+    fun h ↦ (locallyOfFinitePresentation_iff f).mpr fun x ↦ ?_⟩
   obtain ⟨i, hx⟩ := Opens.mem_iSup.mp (hU.ge (Opens.mem_top x))
   let xᵢ : (X.restrict (U i)).obj := ⟨x, hx⟩
-  obtain ⟨CY, CX, _, φ, hφ, hfp, b₀, hb₀, hsq⟩ := (h i).exists_openImmersion_chart xᵢ
-  refine ⟨CY, CX.compOpenImmersion (X.ofRestrict (U i)).hom, inferInstance, φ, hφ, hfp, b₀, ?_, ?_⟩
+  obtain ⟨CY, CX, _, φ, hφ, hfp, b₀, hb₀, hsq⟩ :=
+    (locallyOfFinitePresentationAt_iff_exists_openImmersion_chart _ xᵢ).mp
+      ((locallyOfFinitePresentation_iff _).mp (h i) xᵢ)
+  refine (locallyOfFinitePresentationAt_iff_exists_openImmersion_chart f x).mpr
+    ⟨CY, CX.compOpenImmersion (X.ofRestrict (U i)).hom, inferInstance, φ, hφ, hfp, b₀, ?_, ?_⟩
   · rw [compOpenImmersion_hom_base, hb₀, AdicSpace.ofRestrict_base_apply]
   · rw [pairComap_compOpenImmersion_right_eq_comp_iff]
     simpa only [ObjectProperty.FullSubcategory.comp_hom] using hsq
