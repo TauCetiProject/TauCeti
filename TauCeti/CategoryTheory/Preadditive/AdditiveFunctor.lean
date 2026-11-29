@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.Grp.Colimits
 public import Mathlib.Algebra.Category.Grp.EpiMono
 public import Mathlib.Algebra.Category.Grp.Preadditive
+public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 public import Mathlib.CategoryTheory.Center.Linear
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
@@ -16,6 +17,10 @@ public import Mathlib.CategoryTheory.ObjectProperty.Kernels
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import Mathlib.CategoryTheory.Preadditive.FunctorCategory
+
+import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.FunctorCategory
+import Mathlib.CategoryTheory.Limits.FunctorCategory.Finite
+import Mathlib.CategoryTheory.ObjectProperty.FiniteLimits
 
 /-!
 # Closure properties and linear structures of additive functors
@@ -34,6 +39,15 @@ of additive functors is again additive. Hence the additive functors `D ⥤ A` in
 category `A` contain zero and are closed under kernels, cokernels, and all limits and colimits
 that exist in `A`. They are also closed under every finite product that exists in `D ⥤ A`, since
 such a product is a biproduct and the additive evaluation functors preserve it.
+In particular, additive functors have filtered colimits when the target does.
+
+Colimits of a shape `J` are exact in `D ⥤+ A` when they are exact in a target `A` with finite
+limits. For the ordinary functor category `D ⥤ A` this is Mathlib's instance in
+`Mathlib/CategoryTheory/Abelian/GrothendieckAxioms/FunctorCategory.lean`, which is the pointwise
+step. The inclusion `D ⥤+ A ⥤ D ⥤ A` of the additive full subcategory is fully faithful and
+preserves finite limits and colimits of shape `J`, so Mathlib's
+`CategoryTheory.HasExactColimitsOfShape.domain_of_functor` transfers the result through it. For
+filtered shapes this gives AB5 for `D ⥤+ A` when `A` satisfies AB5.
 
 When `D` is linear over a ring `R`, so is the category `D ⥤+ A` of additive functors into any
 preadditive `A`, with `r ∈ R` acting on `φ : F ⟶ G` by `φ ≫ G(r • 𝟙)` ([Mitchell, §11]). This
@@ -43,6 +57,8 @@ target is different.
 
 ## Main definitions
 
+* `CategoryTheory.Equivalence.additiveCongrLeft`: precomposition with the inverse of an additive
+  equivalence induces an equivalence of additive functor categories.
 * `CategoryTheory.AdditiveFunctor.smulEnd R r G : G ⟶ G`: the action of `r ∈ R` on an additive
   functor `G` out of an `R`-linear category.
 * `CategoryTheory.AdditiveFunctor.sourceToCatCenter R : R →+* CatCenter (D ⥤+ A)`: this action as
@@ -75,7 +91,7 @@ target is different.
 
 public section
 
-universe v
+universe v w w'
 
 open CategoryTheory Limits ZeroObject
 
@@ -167,6 +183,28 @@ instance additiveFunctor_isClosedUnderColimitsOfShape (J : Type*) [Category* J]
       ((h.ι.app j).naturality u).symm
     simp only [Functor.mapCocone_ι_app, evaluation_obj_map, Preadditive.comp_add, hn,
       Functor.map_add, Preadditive.add_comp]
+
+/-- Additive functors have filtered colimits of every size supported by the target category. -/
+instance [HasFilteredColimitsOfSize.{w, w'} A] : HasFilteredColimitsOfSize.{w, w'} (D ⥤+ A) where
+  HasColimitsOfShape _ _ _ := inferInstance
+
+/-- Colimits of shape `J` of additive functors are exact if they are exact in a target with
+finite limits. Mathlib's instance for the functor category `D ⥤ A`
+(`Mathlib/CategoryTheory/Abelian/GrothendieckAxioms/FunctorCategory.lean`) gives exactness
+pointwise, and `HasExactColimitsOfShape.domain_of_functor` transfers it through the inclusion of
+the full subcategory of additive functors, which preserves finite limits and colimits of shape
+`J`. -/
+instance hasExactColimitsOfShape_additiveFunctor (J : Type*) [Category* J] [HasFiniteLimits A]
+    [HasColimitsOfShape J A] [HasExactColimitsOfShape J A] :
+    HasExactColimitsOfShape J (D ⥤+ A) := by
+  have : (additiveFunctor D A).IsClosedUnderFiniteLimits := ⟨fun _ _ _ ↦ inferInstance⟩
+  exact HasExactColimitsOfShape.domain_of_functor J (additiveFunctor D A).ι
+
+/-- Filtered colimits of additive functors are exact if they are exact in a target with finite
+limits: apply `hasExactColimitsOfShape_additiveFunctor` to each filtered shape. -/
+noncomputable instance [HasFiniteLimits A] [HasFilteredColimitsOfSize.{w, w'} A]
+    [AB5OfSize.{w, w'} A] : AB5OfSize.{w, w'} (D ⥤+ A) where
+  ofShape J _ _ := hasExactColimitsOfShape_additiveFunctor J
 
 /-- The zero functor is additive. -/
 instance [HasZeroObject A] : (additiveFunctor D A).ContainsZero where
@@ -336,3 +374,63 @@ theorem sourceLinear_smul_int [Linear ℤ D] (n : ℤ) {F G : D ⥤+ A} (φ : F 
   int_smul_eq_zsmul ((sourceLinear ℤ).homModule F G) n φ
 
 end CategoryTheory.AdditiveFunctor
+
+namespace CategoryTheory.Equivalence
+
+variable {C : Type*} [Category* C] [Preadditive C] {D : Type*} [Category* D] [Preadditive D]
+  {E : Type*} [Category* E] [Preadditive E] (e : C ≌ D) [e.functor.Additive]
+
+/-- Precomposition with an additive equivalence `e : C ≌ D` induces an equivalence of
+additive functor categories: a functor `F` out of `C` goes to `e.inverse ⋙ F`. -/
+@[expose] def additiveCongrLeft : (C ⥤+ E) ≌ (D ⥤+ E) :=
+  letI : (additiveFunctor D E).IsClosedUnderIsomorphisms :=
+    ⟨fun i h ↦ by
+      have := (additiveFunctor_iff _).1 h
+      exact Functor.additive_of_iso i⟩
+  (e.congrLeft (E := E)).congrFullSubcategory <| by
+    ext F
+    refine ⟨fun (_ : (e.inverse ⋙ F).Additive) ↦ ?_, fun (_ : F.Additive) ↦ ?_⟩
+    · exact Functor.additive_of_iso (e.funInvIdAssoc F)
+    · exact (inferInstance : (e.inverse ⋙ F).Additive)
+
+/-- The functor of `e.additiveCongrLeft` precomposes an additive functor out of `C`
+with `e.inverse`. -/
+@[simp]
+theorem additiveCongrLeft_functor_obj_obj (F : C ⥤+ E) :
+    (e.additiveCongrLeft.functor.obj F).obj = e.inverse ⋙ F.obj :=
+  rfl
+
+/-- The functor of `e.additiveCongrLeft` whiskers a natural transformation out of `C`
+by `e.inverse`. -/
+@[simp]
+theorem additiveCongrLeft_functor_map_hom {F G : C ⥤+ E} (φ : F ⟶ G) :
+    (e.additiveCongrLeft.functor.map φ).hom = Functor.whiskerLeft e.inverse φ.hom :=
+  rfl
+
+/-- Precomposition along an additive equivalence preserves addition of natural transformations. -/
+instance : (e.additiveCongrLeft (E := E)).functor.Additive where
+  map_add {_ _ f g} := by
+    ext X
+    rw [additiveCongrLeft_functor_map_hom, Functor.whiskerLeft_app]
+    -- Addition in each full subcategory is inherited from natural transformations.
+    change (f.hom + g.hom).app (e.inverse.obj X) =
+      ((e.additiveCongrLeft.functor.map f).hom + (e.additiveCongrLeft.functor.map g).hom).app X
+    rw [NatTrans.app_add, NatTrans.app_add]
+    simp only [additiveCongrLeft_functor_map_hom, Functor.whiskerLeft_app]
+    rfl
+
+/-- The inverse of `e.additiveCongrLeft` precomposes an additive functor out of `D`
+with `e.functor`. -/
+@[simp]
+theorem additiveCongrLeft_inverse_obj_obj (F : D ⥤+ E) :
+    (e.additiveCongrLeft.inverse.obj F).obj = e.functor ⋙ F.obj :=
+  rfl
+
+/-- The inverse of `e.additiveCongrLeft` whiskers a natural transformation out of `D`
+by `e.functor`. -/
+@[simp]
+theorem additiveCongrLeft_inverse_map_hom {F G : D ⥤+ E} (φ : F ⟶ G) :
+    (e.additiveCongrLeft.inverse.map φ).hom = Functor.whiskerLeft e.functor φ.hom :=
+  rfl
+
+end CategoryTheory.Equivalence
