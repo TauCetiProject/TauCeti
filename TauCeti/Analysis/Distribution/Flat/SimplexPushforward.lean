@@ -9,7 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.NormDet
 public import TauCeti.Analysis.Distribution.Flat.LipschitzPushforward
 public import TauCeti.Analysis.Distribution.TestFunction.SimplexCurrent
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.NormDet
-import TauCeti.Analysis.Calculus.BumpFunction.SmoothApproxFDeriv
+import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.FDeriv
 import TauCeti.Analysis.Convex.Measure
 public import TauCeti.MeasureTheory.Function.AreaFormula.Multiplicity
 

@@ -14,6 +14,8 @@ import TauCeti.Analysis.Calculus.BumpFunction.Normed
 import TauCeti.Analysis.Calculus.BumpFunction.Rescale
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Convolution.Holder
+import TauCeti.Analysis.Sobolev.Mollification.Basic
+import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
@@ -532,3 +534,30 @@ theorem Continuous.exists_contDiff_norm_le_lintegral_sub_le {E F : Type*}
     simpa using this
   obtain ⟨n, hn⟩ := (hlim.eventually (gt_mem_nhds (pos_iff_ne_zero.2 hε))).exists
   exact ⟨ψ n, hψd n, hψM n, hψs n, hn.le⟩
+
+section FDeriv
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] {K : ℝ≥0} {f : E → F}
+
+/-- The derivative of a normalized-bump mollification of a Lipschitz function is the
+mollification of its almost-everywhere Fréchet derivative. -/
+theorem LipschitzWith.fderiv_normed_convolution (hf : LipschitzWith K f)
+    (ρ : ContDiffBump (0 : E)) (x : E) :
+    fderiv ℝ (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f) x =
+      (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] fderiv ℝ f) x := by
+  have hD : TauCeti.HasWeakFDerivOn μ ⊤ f (fderiv ℝ f) :=
+    hf.locallyLipschitz.locallyLipschitzOn.hasWeakFDerivOn_fderiv
+  have hU : LocallyIntegrable (fderiv ℝ f) μ := by
+    borelize (E →L[ℝ] F)
+    exact (locallyIntegrable_const (K : ℝ)).mono
+      (measurable_fderiv ℝ f).aestronglyMeasurable
+      (.of_forall fun z ↦ by simpa only [Real.norm_eq_abs, abs_of_nonneg K.coe_nonneg] using
+        (norm_fderiv_le_of_lipschitz ℝ hf (x₀ := z)))
+  have h := hD.fderiv_convolution_right hf.continuous.locallyIntegrable hU
+    (ρ.normed μ) ρ.contDiff_normed ρ.hasCompactSupport_normed x (fun _ _ ↦ trivial)
+  rw [convolution_flip, convolution_flip] at h
+  exact h
+
+end FDeriv
