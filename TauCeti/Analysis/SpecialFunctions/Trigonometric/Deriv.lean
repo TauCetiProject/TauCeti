@@ -43,9 +43,6 @@ Every iterated derivative of `sin` is `±sin` or `±cos`. Hence it is bounded by
 Away from `f x = ±1`, the chain rule for `Real.arccos` gives the derivative
 `-(1 / √(1 - f x ^ 2)) * f'` of `y ↦ arccos (f y)` (`HasDerivAt.arccos`), the counterpart of
 Mathlib's `HasDerivAt.arctan`.
-
-On `(0, π)`, the cosecant `x ↦ (sin x)⁻¹` has antiderivative `log (tan (x / 2))`
-(`TauCeti.hasDerivAt_log_tan_div_two`).
 -/
 
 public section
@@ -162,25 +159,6 @@ theorem exists_abs_iteratedDeriv_sin_eq_one (n : ℕ) : ∃ x, |iteratedDeriv n 
   obtain ⟨m, rfl | rfl⟩ := Nat.even_or_odd' n
   · exact ⟨π / 2, by simp⟩
   · exact ⟨0, by simp⟩
-
-/-- The antiderivative of `(sin x)⁻¹` on `(0, π)` is `log (tan (x / 2))`. -/
-theorem hasDerivAt_log_tan_div_two {x : ℝ} (hx₀ : 0 < x) (hxπ : x < π) :
-    HasDerivAt (fun t : ℝ ↦ log (tan (t / 2))) (sin x)⁻¹ x := by
-  have hx₂ : x / 2 ∈ Set.Ioo 0 (π / 2) := ⟨by linarith, by linarith⟩
-  have hsin : 0 < sin (x / 2) := sin_pos_of_pos_of_lt_pi hx₂.1 (by linarith [hx₂.2, pi_pos])
-  have hcos : 0 < cos (x / 2) := cos_pos_of_mem_Ioo ⟨by linarith [hx₂.1, pi_pos], hx₂.2⟩
-  have htan : 0 < tan (x / 2) := by
-    rw [tan_eq_sin_div_cos]
-    exact div_pos hsin hcos
-  have hhalf : HasDerivAt (fun t : ℝ ↦ t / 2) (1 / 2) x := (hasDerivAt_id' x).div_const 2
-  have htan_d := (Real.hasDerivAt_tan hcos.ne').comp x hhalf
-  have hlog_d := htan_d.log htan.ne'
-  convert hlog_d using 1
-  · rfl
-  · simp only [Function.comp_apply, tan_eq_sin_div_cos]
-    have hx_eq : x = 2 * (x / 2) := by ring
-    rw [hx_eq, sin_two_mul]
-    field_simp [hsin.ne', hcos.ne']
 
 end TauCeti
 

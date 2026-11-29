@@ -10,7 +10,9 @@ public import Mathlib.NumberTheory.ArithmeticFunction.Misc
 public import Mathlib.RingTheory.Radical.NatInt
 public import TauCeti.NumberTheory.DirichletCharacter.IntervalSum
 
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.CosecantSum
+import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Analysis.Real.Pi.Bounds
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosecant
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.NumberTheory.CircleMethod.AdditiveCharacter
 import TauCeti.NumberTheory.DirichletCharacter.Basic
@@ -31,16 +33,16 @@ discrete Fourier inversion `DirichletCharacter.norm_sum_range_add_le_fourier` to
 
 where each inner geometric sum has modulus at most `min N (sin (π * b / q))⁻¹`
 (`ZMod.norm_sum_range_stdAddChar_mul_add_le_min`). Dropping the length cap (`min_le_right`) and
-applying Pomerance's cosecant-sum inequality `TauCeti.sum_Ico_inv_sin_pi_mul_div_lt` yields
+applying Pomerance's cosecant-sum inequality `Real.sum_inv_sin_pi_mul_div_lt` yields
 
-  `‖S_χ(M, N)‖ < (2 / π) * √q * (log q + log (4 / π) + π ^ 2 / (12 * q ^ 2))`,
+  `‖S_χ(M, N)‖ < (2 / π) * √q * log (4 * q / π)`,
 
 both pointwise (`DirichletCharacter.polya_vinogradov_classical`) and for the maximal
 interval sum `χ.maxIntervalSum` (`DirichletCharacter.maxIntervalSum_lt_of_isPrimitive`). Combining
 this with the primitive reduction
 `DirichletCharacter.maxIntervalSum_le_pow_mul_maxIntervalSum_primitiveCharacter` extends the bound
 to every nonprincipal character modulo `q ≥ 1`. When `q ≥ 3` and `χ` is primitive (in particular
-for any nonprincipal character modulo a prime `p`), `TauCeti.two_div_pi_mul_log_add_le_log` gives
+for any nonprincipal character modulo a prime `p`), `(2 / π) * log (4 * q / π) ≤ log q` gives
 `‖S_χ(M, N)‖ < √q * log q`.
 
 ## Main statements
@@ -110,17 +112,16 @@ theorem norm_intervalSum_le_inv_sqrt_mul_sum_min {q : ℕ} {χ : DirichletCharac
 
 /-- **Classical explicit Pólya–Vinogradov inequality.** For a primitive complex Dirichlet
 character `χ` modulo `q ≥ 2` and all `M : ℤ`, `N : ℕ`,
-`‖S_χ(M, N)‖ < (2 / π) * √q * (log q + log (4 / π) + π ^ 2 / (12 * q ^ 2))`. -/
+`‖S_χ(M, N)‖ < (2 / π) * √q * log (4 * q / π)`. -/
 theorem polya_vinogradov_classical {q : ℕ} (χ : DirichletCharacter ℂ q)
     (hχ : χ.IsPrimitive) (hq : 2 ≤ q) (M : ℤ) (N : ℕ) :
-    ‖χ.intervalSum M N‖ <
-      2 / π * Real.sqrt q * (Real.log q + Real.log (4 / π) + π ^ 2 / (12 * (q : ℝ) ^ 2)) := by
+    ‖χ.intervalSum M N‖ < 2 / π * Real.sqrt q * Real.log (4 * q / π) := by
   have hqpos : (0 : ℝ) < q := by exact_mod_cast (by omega : 0 < q)
   have hsqrt_pos : 0 < Real.sqrt q := Real.sqrt_pos.mpr hqpos
   have hmin : ∑ b ∈ Ico 1 q, min (N : ℝ) (Real.sin (π * b / q))⁻¹ ≤
       ∑ b ∈ Ico 1 q, (Real.sin (π * b / q))⁻¹ :=
     sum_le_sum fun _ _ ↦ min_le_right _ _
-  have hcsc := TauCeti.sum_Ico_inv_sin_pi_mul_div_lt (Nat.le_of_succ_le hq)
+  have hcsc := Real.sum_inv_sin_pi_mul_div_lt (by omega : 0 < q)
   have hq_div : (Real.sqrt q)⁻¹ * (2 * (q : ℝ) / π) = 2 / π * Real.sqrt q := by
     calc
       (Real.sqrt q)⁻¹ * (2 * (q : ℝ) / π)
@@ -132,31 +133,28 @@ theorem polya_vinogradov_classical {q : ℕ} (χ : DirichletCharacter ℂ q)
         norm_intervalSum_le_inv_sqrt_mul_sum_min hχ hq M N
     _ ≤ (Real.sqrt q)⁻¹ * ∑ b ∈ Ico 1 q, (Real.sin (π * b / q))⁻¹ :=
         mul_le_mul_of_nonneg_left hmin (by positivity)
-    _ < (Real.sqrt q)⁻¹ *
-          (2 * q / π * (Real.log q + Real.log (4 / π) + π ^ 2 / (12 * (q : ℝ) ^ 2))) :=
+    _ < (Real.sqrt q)⁻¹ * ((2 * q / π) * Real.log (4 * q / π)) :=
         mul_lt_mul_of_pos_left hcsc (inv_pos.mpr hsqrt_pos)
-    _ = 2 / π * Real.sqrt q * (Real.log q + Real.log (4 / π) + π ^ 2 / (12 * (q : ℝ) ^ 2)) := by
+    _ = 2 / π * Real.sqrt q * Real.log (4 * q / π) := by
         rw [← mul_assoc, hq_div]
 
 /-- **Classical explicit Pólya–Vinogradov inequality** for the maximal interval sum `M_χ` of a
 primitive character modulo `q ≥ 2`. -/
 theorem maxIntervalSum_lt_of_isPrimitive {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q)
     (hχ : χ.IsPrimitive) (hq : 2 ≤ q) :
-    χ.maxIntervalSum <
-      2 / π * Real.sqrt q * (Real.log q + Real.log (4 / π) + π ^ 2 / (12 * (q : ℝ) ^ 2)) := by
+    χ.maxIntervalSum < 2 / π * Real.sqrt q * Real.log (4 * q / π) := by
   obtain ⟨M, -, N, -, hMN⟩ := χ.exists_norm_intervalSum_eq_maxIntervalSum
   rw [← hMN]
   exact χ.polya_vinogradov_classical hχ hq M N
 
 /-- **Classical explicit Pólya–Vinogradov inequality for arbitrary nonprincipal characters:** for
 `χ ≠ 1` modulo `q ≥ 1` with conductor `q*` and `r = radical q / gcd (radical q) q*`,
-`M_χ < 2 ^ ω r * (2 / π * √q* * (log q* + log (4 / π) + π ^ 2 / (12 * q* ^ 2)))`. -/
+`M_χ < 2 ^ ω r * (2 / π * √q* * log (4 * q* / π))`. -/
 theorem maxIntervalSum_lt_of_ne_one {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q)
     (hχ : χ ≠ 1) :
     χ.maxIntervalSum <
       2 ^ ω (radical q / (radical q).gcd χ.conductor) *
-        (2 / π * Real.sqrt χ.conductor *
-          (Real.log χ.conductor + Real.log (4 / π) + π ^ 2 / (12 * (χ.conductor : ℝ) ^ 2))) := by
+        (2 / π * Real.sqrt χ.conductor * Real.log (4 * χ.conductor / π)) := by
   have hc₂ := Nat.le_of_succ_le (three_le_conductor_of_ne_one hχ)
   have hωpos : (0 : ℝ) < 2 ^ ω (radical q / (radical q).gcd χ.conductor) := by positivity
   calc
@@ -165,8 +163,7 @@ theorem maxIntervalSum_lt_of_ne_one {q : ℕ} [NeZero q] (χ : DirichletCharacte
           χ.primitiveCharacter.maxIntervalSum :=
         χ.maxIntervalSum_le_pow_mul_maxIntervalSum_primitiveCharacter hχ
     _ < 2 ^ ω (radical q / (radical q).gcd χ.conductor) *
-          (2 / π * Real.sqrt χ.conductor *
-            (Real.log χ.conductor + Real.log (4 / π) + π ^ 2 / (12 * (χ.conductor : ℝ) ^ 2))) :=
+          (2 / π * Real.sqrt χ.conductor * Real.log (4 * χ.conductor / π)) :=
         mul_lt_mul_of_pos_left
           (χ.primitiveCharacter.maxIntervalSum_lt_of_isPrimitive
             χ.primitiveCharacter_isPrimitive hc₂)
@@ -178,9 +175,27 @@ theorem norm_intervalSum_lt_of_ne_one {q : ℕ} [NeZero q] (χ : DirichletCharac
     (hχ : χ ≠ 1) (M : ℤ) (N : ℕ) :
     ‖χ.intervalSum M N‖ <
       2 ^ ω (radical q / (radical q).gcd χ.conductor) *
-        (2 / π * Real.sqrt χ.conductor *
-          (Real.log χ.conductor + Real.log (4 / π) + π ^ 2 / (12 * (χ.conductor : ℝ) ^ 2))) :=
+        (2 / π * Real.sqrt χ.conductor * Real.log (4 * χ.conductor / π)) :=
   (norm_intervalSum_le_maxIntervalSum hχ M N).trans_lt (χ.maxIntervalSum_lt_of_ne_one hχ)
+
+private lemma two_div_pi_mul_log_four_mul_div_pi_le_log {x : ℝ} (hx : 3 ≤ x) :
+    2 / π * Real.log (4 * x / π) ≤ Real.log x := by
+  have hxpos : 0 < x := by linarith
+  have hlog_eq : Real.log (4 * x / π) = Real.log x + Real.log (4 / π) := by
+    rw [show (4 * x / π : ℝ) = x * (4 / π) by ring, Real.log_mul hxpos.ne' (by positivity)]
+  have hlogx : 1.09 ≤ Real.log x :=
+    ((by norm_num : (1.09 : ℝ) < 1.0986122885).trans Real.log_three_gt_d9).le.trans
+      (Real.log_le_log (by norm_num) hx)
+  have hlog_pi : Real.log (4 / π) ≤ 4 / π - 1 :=
+    Real.log_le_sub_one_of_pos (div_pos (by norm_num) Real.pi_pos)
+  have hpi_gt : 3.1415 < π := Real.pi_gt_d4
+  have h4pi : 4 / π ≤ 4 / 3.1415 := by gcongr
+  have h1 : 2 * Real.log (4 / π) ≤ (π - 2) * Real.log x := by
+    have h1b : (π - 2) * 1.09 ≤ (π - 2) * Real.log x :=
+      mul_le_mul_of_nonneg_left hlogx (by linarith)
+    linarith
+  rw [hlog_eq, div_mul_eq_mul_div, div_le_iff₀ Real.pi_pos]
+  linarith
 
 /-- Every interval sum of a primitive character modulo `q ≥ 2` has norm strictly less than
 `√q * log q` (note that no primitive character exists modulo `2`, so `q ≥ 3`). -/
@@ -193,13 +208,12 @@ theorem norm_intervalSum_lt_sqrt_mul_log_of_isPrimitive {q : ℕ} (χ : Dirichle
     omega
   calc
     ‖χ.intervalSum M N‖
-      < 2 / π * Real.sqrt q * (Real.log q + Real.log (4 / π) + π ^ 2 / (12 * (q : ℝ) ^ 2)) :=
+      < 2 / π * Real.sqrt q * Real.log (4 * q / π) :=
         χ.polya_vinogradov_classical hχ hq M N
-    _ = Real.sqrt q * (2 / π * (Real.log q + Real.log (4 / π) + π ^ 2 / (12 * (q : ℝ) ^ 2))) := by
-        ring
+    _ = Real.sqrt q * (2 / π * Real.log (4 * q / π)) := by ring
     _ ≤ Real.sqrt q * Real.log q :=
         mul_le_mul_of_nonneg_left
-          (TauCeti.two_div_pi_mul_log_add_le_log (by exact_mod_cast hq3))
+          (two_div_pi_mul_log_four_mul_div_pi_le_log (by exact_mod_cast hq3))
           (Real.sqrt_nonneg _)
 
 /-- The maximal interval sum of a primitive character modulo `q ≥ 2` is strictly less than

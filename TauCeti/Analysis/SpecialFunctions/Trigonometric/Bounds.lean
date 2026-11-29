@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-import Mathlib.Analysis.Convex.Mul
-import Mathlib.Analysis.Convex.SpecificFunctions.Deriv
 import Mathlib.Analysis.SpecialFunctions.Arcosh
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
 # Trigonometric bounds and nonvanishing criteria
@@ -20,13 +18,10 @@ The sine of `x * π / l` is positive for real `0 < x < l` (in particular `sin (�
 real `x > 2`.
 The sine of `π * x` is nonzero for nonzero `x ∈ (-1, 1)`, a criterion used to detect nonflat
 Schwarz–Christoffel turns. The sine exceeds `1/2` on `(π/6, 5π/6)`. The sine is nonpositive
-on `[π, 2π]` and negative on `(π, 2π)`. On `(0, π)`, the cosecant `x ↦ (sin x)⁻¹` is continuous
-(`TauCeti.continuousOn_inv_sin_Ioo`) and convex (`TauCeti.convexOn_inv_sin_Ioo`).
-For real `a < 1` the quantity `1 - a sin² θ` is
+on `[π, 2π]` and negative on `(π, 2π)`. For real `a < 1` the quantity `1 - a sin² θ` is
 positive, a bound `a sin² φ < 1` with `φ ≤ π / 2` gives `a sin² θ < 1` for `|θ| ≤ φ`, and
 `1 - k² ≤ 1 - k² sin² θ ≤ 1` for every real `k`. Jordan's inequality gives `θ ≤ π / 2 * sin θ` on
-`[0, π / 2]`, and `(sin x)⁻¹ ≤ (1 + x ^ 2 / 5) / x` on `(0, 1]`
-(`TauCeti.inv_sin_le_of_pos_of_le_one`). Cosine is positive strictly between two
+`[0, π / 2]`. Cosine is positive strictly between two
 angles in `[-π/2, π/2]`, in either orientation (`TauCeti.cos_pos_of_mem_uIoo`). On
 `(-π / 2, π / 2)` the square of the sine is less than `1`, so `sin (x / 2) ^ 2 < 1` for `|x| < π`.
 If `cos (2πr) < cos (2πx)` with `r ≥ 0`, then `x` lies within `r` of an integer
@@ -45,6 +40,11 @@ For `|x| ≤ 1` the Taylor polynomials of degree `6` of the cosine and of degree
 approximate them within `|x| ^ 8 / 35840` and `|x| ^ 9 / 326592` (`TauCeti.cos_bound_six`,
 `TauCeti.sin_bound_seven`); these refine Mathlib's `Real.cos_bound` and `Real.sin_bound` enough to
 locate the roots of trigonometric equations to three decimal places.
+
+For complex arguments, `(Complex.sin z).re = Real.sin z.re * Real.cosh z.im` (`Complex.sin_re`),
+which yields the vertical-line lower bound `|Real.sin z.re| * Real.cosh z.im ≤ ‖Complex.sin z‖`
+(`Complex.abs_sin_re_mul_cosh_im_le_norm_sin`) and the reciprocal exponential decay bound
+`‖(Complex.sin z)⁻¹‖ ≤ 2 / |Real.sin z.re| * Real.exp (-|z.im|)` (`Complex.norm_inv_sin_le`).
 -/
 
 public section
@@ -259,38 +259,6 @@ theorem le_pi_div_two_mul_sin {θ : ℝ} (h0 : 0 ≤ θ) (h1 : θ ≤ π / 2) : 
   calc θ = π / 2 * (2 / π * θ) := by field_simp
     _ ≤ π / 2 * sin θ := by gcongr; exact mul_le_sin h0 h1
 
-/-- For `0 < x ≤ 1`, `(sin x)⁻¹ ≤ (1 + x ^ 2 / 5) / x`. -/
-theorem inv_sin_le_of_pos_of_le_one {x : ℝ} (hx₀ : 0 < x) (hx₁ : x ≤ 1) :
-    (sin x)⁻¹ ≤ (1 + x ^ 2 / 5) / x := by
-  have hsin_pos : 0 < sin x := sin_pos_of_pos_of_lt_pi hx₀ (hx₁.trans_lt (by linarith [two_le_pi]))
-  have hxsq : x ^ 2 ≤ 1 := by nlinarith
-  have hnonneg : 0 ≤ x ^ 3 * (1 - x ^ 2) / 30 := by positivity
-  have hdiff : (1 + x ^ 2 / 5) * (x - x ^ 3 / 6) - x = x ^ 3 * (1 - x ^ 2) / 30 := by ring
-  have hpoly : x ≤ (1 + x ^ 2 / 5) * (x - x ^ 3 / 6) := by linarith [hdiff]
-  have hmul : x < (1 + x ^ 2 / 5) * sin x :=
-    hpoly.trans_lt (mul_lt_mul_of_pos_left (sin_gt_sub_cube hx₀) (by positivity))
-  rw [inv_eq_one_div, div_le_div_iff₀ hsin_pos hx₀]
-  linarith
-
-/-- The function `x ↦ (sin x)⁻¹` is continuous on `(0, π)`. -/
-theorem continuousOn_inv_sin_Ioo : ContinuousOn (fun x : ℝ ↦ (sin x)⁻¹) (Set.Ioo 0 π) :=
-  continuousOn_sin.inv₀ fun _ hx ↦ (sin_pos_of_pos_of_lt_pi hx.1 hx.2).ne'
-
-/-- The function `x ↦ (sin x)⁻¹` is convex on `(0, π)`. -/
-theorem convexOn_inv_sin_Ioo : ConvexOn ℝ (Set.Ioo 0 π) (fun x : ℝ ↦ (sin x)⁻¹) := by
-  have hsub : sin '' Set.Ioo 0 π ⊆ Set.Ioi 0 := by
-    rintro _ ⟨x, hx, rfl⟩
-    exact sin_pos_of_pos_of_lt_pi hx.1 hx.2
-  have hconv : Convex ℝ (sin '' Set.Ioo 0 π) :=
-    (isPreconnected_Ioo.image sin continuous_sin.continuousOn).convex
-  have hinv0 : ConvexOn ℝ (Set.Ioi 0) (fun y : ℝ ↦ y⁻¹) := by
-    simpa only [zpow_neg, zpow_one] using convexOn_zpow (𝕜 := ℝ) (-1)
-  have hinv : ConvexOn ℝ (sin '' Set.Ioo 0 π) (fun y : ℝ ↦ y⁻¹) :=
-    hinv0.subset hsub hconv
-  exact hinv.comp_concaveOn
-    (strictConcaveOn_sin_Icc.concaveOn.subset Set.Ioo_subset_Icc_self (convex_Ioo 0 π))
-    (antitoneOn_inv_pos.mono hsub)
-
 /-- **The parameters of the hyperbolic law of cosines.** Positive angles `α, β` and `γ ≥ 0` with
 `α + β + γ < π` determine `K` with `K sin α sin β = cos α cos β + cos γ` and `t > 1` with
 `t + t⁻¹ = 2 K`, that is `t ^ 2 + 1 = 2 K t`. Here `t` is the exponential of the positive number
@@ -304,3 +272,50 @@ theorem exists_cosine_rule_parameter {α β γ : ℝ} (hα : 0 < α) (hβ : 0 < 
   field_simp
 
 end TauCeti
+
+namespace Complex
+
+/-- The real part of the complex sine is `Real.sin z.re * Real.cosh z.im`. -/
+theorem sin_re (z : ℂ) : (sin z).re = Real.sin z.re * Real.cosh z.im := by
+  rw [sin_eq]
+  simp only [add_re, mul_re, mul_im, I_re, I_im, sin_ofReal_re, sin_ofReal_im,
+    cos_ofReal_im, cosh_ofReal_re, cosh_ofReal_im, sinh_ofReal_im]
+  ring
+
+/-- The modulus of `Complex.sin z` is at least `|Real.sin z.re| * Real.cosh z.im`, the magnitude
+of its real part. -/
+theorem abs_sin_re_mul_cosh_im_le_norm_sin (z : ℂ) :
+    |Real.sin z.re| * Real.cosh z.im ≤ ‖sin z‖ := by
+  calc |Real.sin z.re| * Real.cosh z.im
+      = |(sin z).re| := by rw [sin_re, abs_mul, abs_of_pos (Real.cosh_pos _)]
+    _ ≤ ‖sin z‖ := abs_re_le_norm (sin z)
+
+/-- Whenever `Real.sin z.re ≠ 0`, the reciprocal of `Complex.sin z` decays exponentially in
+`|z.im|`: `‖(Complex.sin z)⁻¹‖ ≤ 2 / |Real.sin z.re| * Real.exp (-|z.im|)`. -/
+theorem norm_inv_sin_le {z : ℂ} (hz : Real.sin z.re ≠ 0) :
+    ‖(sin z)⁻¹‖ ≤ 2 / |Real.sin z.re| * Real.exp (-|z.im|) := by
+  have hsin_pos : 0 < |Real.sin z.re| := abs_pos.mpr hz
+  have hcosh : Real.exp |z.im| / 2 ≤ Real.cosh z.im := by
+    rw [← Real.cosh_abs, div_le_iff₀ two_pos, mul_comm]
+    exact Real.exp_le_two_mul_cosh |z.im|
+  have hge : |Real.sin z.re| * Real.exp |z.im| / 2 ≤ ‖sin z‖ :=
+    calc |Real.sin z.re| * Real.exp |z.im| / 2
+        = |Real.sin z.re| * (Real.exp |z.im| / 2) := by ring
+      _ ≤ |Real.sin z.re| * Real.cosh z.im := by gcongr
+      _ ≤ ‖sin z‖ := abs_sin_re_mul_cosh_im_le_norm_sin z
+  rw [norm_inv]
+  refine ((inv_le_inv₀ (lt_of_lt_of_le (by positivity) hge) (by positivity)).mpr hge).trans_eq ?_
+  rw [Real.exp_neg]
+  field_simp [hsin_pos.ne']
+
+/-- The norm of the complex sine is bounded by the exponential of the absolute imaginary part. -/
+theorem norm_sin_le_exp_abs_im (z : ℂ) : ‖sin z‖ ≤ Real.exp |z.im| := by
+  have h₁ : ‖exp (-z * I)‖ ≤ Real.exp |z.im| := by
+    simpa only [norm_exp, mul_I_re, neg_im, neg_neg] using
+      Real.exp_le_exp.mpr (le_abs_self z.im)
+  have h₂ : ‖exp (z * I)‖ ≤ Real.exp |z.im| := by
+    simpa only [norm_exp, mul_I_re] using Real.exp_le_exp.mpr (neg_le_abs z.im)
+  rw [Complex.sin, norm_div, norm_mul, norm_I, mul_one, show ‖(2 : ℂ)‖ = 2 by norm_num]
+  exact (div_le_iff₀ two_pos).mpr ((norm_sub_le _ _).trans (by linarith))
+
+end Complex

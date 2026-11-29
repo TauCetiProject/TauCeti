@@ -50,6 +50,9 @@ by at most two `n'`, so `∑_{0 < n' ≤ H} w(|n - n'|) ≤ 2 w(0) + 2 ∑_{1 �
 
 ## Main results
 
+* `Finset.sum_Ioc_eq_sum_range`: the sum over a natural interval `(m, n]` is a sum over
+  `range (n - m)` shifted by `m + 1`, via `Finset.sum_Ico_eq_sum_range`.
+
 * `Finset.sum_range_sum_range_ite_int_sub_eq_nsmul`: pairs `i, j < N` with integer difference
   `k` contribute `N - k.natAbs` copies of a fixed element of an additive commutative monoid.
 
@@ -94,6 +97,11 @@ by at most two `n'`, so `∑_{0 < n' ≤ H} w(|n - n'|) ≤ 2 w(0) + 2 ∑_{1 �
 public section
 
 namespace Finset
+
+/-- Reindex the sum over a natural interval `(m, n]` as a sum starting at `m + 1`. -/
+theorem sum_Ioc_eq_sum_range {A : Type*} [AddCommMonoid A] (m n : ℕ) (f : ℕ → A) :
+    ∑ i ∈ Ioc m n, f i = ∑ i ∈ range (n - m), f (m + 1 + i) := by
+  rw [← Ico_add_one_add_one_eq_Ioc, sum_Ico_eq_sum_range, Nat.add_sub_add_right]
 
 /-- Counting pairs of natural numbers below `N` with prescribed integer difference, with
 one copy of `c` for each pair. There are `N - |k|` such pairs, truncated to zero. -/
