@@ -8,10 +8,7 @@ module
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.ZMod.Basic
-import Mathlib.Data.Int.GCD
 import Mathlib.Data.Nat.Cast.Field
-import Mathlib.Data.Rat.Cast.Order
-import Mathlib.RingTheory.Coprime.Lemmas
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
