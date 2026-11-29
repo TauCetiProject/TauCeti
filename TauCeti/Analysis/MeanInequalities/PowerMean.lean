@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.MeanInequalitiesPow
 public import Mathlib.Analysis.MeanInequalities
+public import TauCeti.Analysis.MeanInequalities.Pow
 import Mathlib.Analysis.Convex.Jensen
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Slope
@@ -24,6 +24,11 @@ it is monotone in its real exponent, including negative and zero exponents.
 The comparison is strict exactly when two positive-weight entries differ. The mean is
 continuous in its exponent; the derivative of the logarithm of the moment sum supplies
 the limit at zero.
+
+The strict comparison of positive exponents uses Mathlib's
+`StrictConvexOn.map_sum_lt_iff_of_nonneg` for the strictly convex real-power function.
+The comparison with exponent zero uses Mathlib's
+`Real.geom_mean_lt_arith_mean_weighted_iff_of_nonneg`, the strict weighted AM–GM criterion.
 
 ## Main results
 
@@ -67,13 +72,6 @@ theorem powerMean_of_ne_zero (w x : ι → ℝ) {r : ℝ} (hr : r ≠ 0) :
     powerMean w x (-1) = (∑ i, w i / x i)⁻¹ := by
   simp [powerMean, Real.rpow_neg_one, div_eq_mul_inv]
 
-private theorem weighted_rpow_sum_pos {w x : ι → ℝ} (hw : ∀ i, 0 ≤ w i)
-    (hwpos : 0 < ∑ i, w i) (hx : ∀ i, 0 < x i) (r : ℝ) : 0 < ∑ i, w i * x i ^ r := by
-  obtain ⟨i, hi, hwi⟩ := (sum_pos_iff_of_nonneg (fun i _ ↦ hw i)).mp
-    hwpos
-  exact sum_pos' (fun j _ ↦ mul_nonneg (hw j) (Real.rpow_pos_of_pos (hx j) r).le)
-    ⟨i, hi, mul_pos hwi (Real.rpow_pos_of_pos (hx i) r)⟩
-
 /-- A power mean of positive entries with nonnegative weights of positive total mass is positive. -/
 theorem powerMean_pos {w x : ι → ℝ} (hw : ∀ i, 0 ≤ w i) (hwpos : 0 < ∑ i, w i)
     (hx : ∀ i, 0 < x i) (r : ℝ) : 0 < powerMean w x r := by
@@ -82,7 +80,8 @@ theorem powerMean_pos {w x : ι → ℝ} (hw : ∀ i, 0 ≤ w i) (hwpos : 0 < �
     rw [powerMean_zero]
     exact prod_pos fun i _ ↦ Real.rpow_pos_of_pos (hx i) _
   · rw [powerMean_of_ne_zero w x hr]
-    exact Real.rpow_pos_of_pos (weighted_rpow_sum_pos hw hwpos hx r) _
+    exact Real.rpow_pos_of_pos
+      (Real.sum_mul_rpow_pos univ (fun i _ ↦ hw i) hwpos (fun i _ _ ↦ hx i) r) _
 
 /-- Negating the exponent is equivalent to inverting both entries and the resulting mean. -/
 theorem powerMean_neg {w x : ι → ℝ} (hw : ∀ i, 0 ≤ w i) (hx : ∀ i, 0 ≤ x i) (r : ℝ) :
@@ -211,8 +210,8 @@ private theorem powerMean_eq_of_not_nonconstant {w x : ι → ℝ}
     (hconst : ¬ ∃ i j, 0 < w i ∧ 0 < w j ∧ x i ≠ x j) (r s : ℝ) :
     powerMean w x r = powerMean w x s := by
   push Not at hconst
-  obtain ⟨j, _, hj⟩ := (sum_pos_iff_of_nonneg (fun i _ ↦ hw i)).mp
-    (show 0 < ∑ i, w i by rw [hw1]; exact zero_lt_one)
+  have hmass : 0 < ∑ i, w i := by rw [hw1]; exact zero_lt_one
+  obtain ⟨j, _, hj⟩ := (sum_pos_iff_of_nonneg (fun i _ ↦ hw i)).mp hmass
   have hc (i : ι) (hi : w i ≠ 0) : x i = x j :=
     hconst i j (lt_of_le_of_ne (hw i) hi.symm) hj
   rw [powerMean_eq_of_eq_on_support hw1 (hx j).le hc r,
@@ -280,7 +279,8 @@ theorem continuous_powerMean {w x : ι → ℝ} (hw : ∀ i, 0 ≤ w i) (hw1 : �
       intro i _
       exact (continuousAt_const.rpow continuousAt_id (Or.inl (hx i).ne')).const_mul (w i)
     have hcont := hsum.rpow (continuousAt_inv₀ hr)
-      (Or.inl (weighted_rpow_sum_pos hw (by rw [hw1]; exact zero_lt_one) hx r).ne')
+      (Or.inl (Real.sum_mul_rpow_pos univ (fun i _ ↦ hw i)
+        (by rw [hw1]; exact zero_lt_one) (fun i _ _ ↦ hx i) r).ne')
     apply hcont.congr_of_eventuallyEq
     filter_upwards [eventually_ne_nhds hr] with t ht
     exact powerMean_of_ne_zero w x ht
