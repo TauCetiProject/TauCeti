@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
 /-!
 # Conjugating the entries of a matrix
@@ -21,6 +23,7 @@ pairings for `A`.
 ## Main results
 
 * `Matrix.map_star_eq_map_starRingEnd`: `M.map star = M.map (starRingEnd α)`.
+* `Matrix.conjTranspose_map_mul_mul`: a star-preserving ring map preserves matrix pairings.
 * `Matrix.transpose_map_starRingEnd`: `(M.map (starRingEnd α))ᵀ = Mᴴ`.
 * `Matrix.conjTranspose_map_intCast`: an integral matrix, viewed as a matrix over a star ring
   such as `ℂ`, has `Xᴴ = Xᵀ`.
@@ -28,6 +31,8 @@ pairings for `A`.
   submatrix of the rows `t` of `vᴴ * J * M`.
 * `Matrix.conjTranspose_mul_mul_mul_of_star_mul_mul_eq`: if `star x * A * x = B`, then
   `(x F)ᴴ A (x F') = Fᴴ B F'`.
+* `Matrix.conjTranspose_inv_mul_mul_mul_inv_mul`: for invertible `x` with `star x * A * x = B`,
+  `(x⁻¹ F)ᴴ B (x⁻¹ G) = Fᴴ A G`.
 -/
 
 public section
@@ -65,6 +70,15 @@ theorem submatrix_conjTranspose_mul_mul_eq_submatrix {k n p R : Type*} [Fintype 
   rw [conjTranspose_submatrix, Matrix.mul_assoc, Matrix.mul_assoc,
     submatrix_mul _ _ _ _ _ Function.bijective_id, submatrix_id_id]
 
+/-- A ring homomorphism commuting with star preserves matrix pairings, applying it to the
+form and both families of vectors. -/
+theorem conjTranspose_map_mul_mul {n q r R S : Type*} [Fintype n] [NonAssocSemiring R]
+    [StarRing R] [NonAssocSemiring S] [StarRing S] {f : R →+* S}
+    (hf : ∀ a, f (star a) = star (f a)) (A : Matrix n n R)
+    (F : Matrix n q R) (G : Matrix n r R) :
+    (F.map f)ᴴ * A.map f * G.map f = (Fᴴ * A * G).map f := by
+  rw [← conjTranspose_map f hf, ← Matrix.map_mul, ← Matrix.map_mul]
+
 section NonUnitalSemiring
 
 variable {n R : Type*} [Fintype n] [NonUnitalSemiring R] [StarRing R] {A : Matrix n n R}
@@ -81,5 +95,19 @@ theorem conjTranspose_mul_mul_mul_of_star_mul_mul_eq {m' : Type*} {B x : Matrix 
   simp only [conjTranspose_mul, star_eq_conjTranspose, Matrix.mul_assoc]
 
 end NonUnitalSemiring
+
+section CommRing
+
+variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] [StarRing R] {A : Matrix n n R}
+
+/-- Pulling both families of vectors back by an invertible frame changes their pairing
+from the pulled-back form `B` to the original form `A`. -/
+theorem conjTranspose_inv_mul_mul_mul_inv_mul {q r : Type*} {B : Matrix n n R} {x : GL n R}
+    (hx : star (x : Matrix n n R) * A * x = B) (F : Matrix n q R) (G : Matrix n r R) :
+    ((x : Matrix n n R)⁻¹ * F)ᴴ * B * ((x : Matrix n n R)⁻¹ * G) = Fᴴ * A * G := by
+  rw [← conjTranspose_mul_mul_mul_of_star_mul_mul_eq hx]
+  simp only [mul_nonsing_inv_cancel_left _ _ (isUnits_det_units x)]
+
+end CommRing
 
 end Matrix
