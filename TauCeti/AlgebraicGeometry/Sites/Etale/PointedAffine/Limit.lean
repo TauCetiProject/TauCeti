@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.AffineScheme
-public import TauCeti.AlgebraicGeometry.Sites.Etale.PointedAffine
+public import TauCeti.AlgebraicGeometry.Sites.Etale.PointedAffine.Basic
 
 import Mathlib.CategoryTheory.Filtered.Connected
 import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
@@ -75,6 +75,7 @@ private theorem neighbourhoodOverDiagram_obj_isAffine (B : (Neighbourhood R Ω)�
   rw [← op_unop B]
   have h := congrArg (fun U : (Spec (.of R)).Etale ↦ U.left)
     (neighbourhoodSpec_obj_obj R Ω B.unop)
+  -- Forgetting the point and the étale structure keeps the source scheme.
   change IsAffine (((neighbourhoodSpec R Ω).obj (op B.unop)).obj.left)
   rw [h]
   exact (inferInstance : IsAffine (Spec (.of B.unop.obj.left)))
@@ -85,6 +86,7 @@ theorem isAffine_smallPullbackNeighbourhoodObj
     IsAffine ((smallPullbackNeighbourhoodDiagram R Ω f).obj B).left := by
   let U := (neighbourhoodOverDiagram R Ω).obj ((smallNeighbourhoodInclusion R Ω).obj B)
   let : IsAffine U.left := neighbourhoodOverDiagram_obj_isAffine R Ω _
+  -- The source of the base-changed slice object is the scheme pullback.
   change IsAffine (pullback U.hom f)
   infer_instance
 
