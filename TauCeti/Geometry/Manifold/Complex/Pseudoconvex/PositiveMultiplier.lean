@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Complex.LeviForm
-import Mathlib.Geometry.Manifold.Algebra.SMul
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import TauCeti.Geometry.Manifold.Complex.Pseudoconvex.Strong
 import TauCeti.Topology.Algebra.Order.Field
@@ -41,49 +40,7 @@ open scoped ContDiff Manifold
 namespace TauCeti
 
 variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-  [TopologicalSpace M] [ChartedSpace E M] {p r : M → ℝ} {x : M}
-
-/-- At a point where `p` is strictly plurisubharmonic, adding a sufficiently large constant
-multiple of `p` to a `C²` function makes the sum strictly plurisubharmonic. -/
-theorem IsManifoldStrictlyPlurisubharmonicAt.eventually_atTop_add_smul
-    [FiniteDimensional ℂ E] (h : IsManifoldStrictlyPlurisubharmonicAt E p x)
-    (hp : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 p x) (hr : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 r x) :
-    ∀ᶠ c : ℝ in atTop, IsManifoldStrictlyPlurisubharmonicAt E (r + c • p) x := by
-  have : FiniteDimensional ℝ E := Module.Finite.trans ℂ E
-  rw [isManifoldStrictlyPlurisubharmonicAt_iff] at h
-  have hcont (f : M → ℝ) : Continuous fun v : E ↦ (manifoldLeviForm E f x v v).re := by
-    simp only [re_manifoldLeviForm_apply]
-    let B : E →L[ℝ] E →L[ℝ] ℝ := criticalHessian 𝓘(ℝ, E) f x
-    have hB : Continuous fun v : E ↦ B v v := (B.continuous.clm_apply continuous_id)
-    exact (hB.add (hB.comp (continuous_const_smul I))).div_const 4
-  have hunit (v : E) (hv : v ∈ Metric.sphere (0 : E) 1) :
-      0 < (manifoldLeviForm E p x v v).re :=
-    h v (ne_zero_of_mem_sphere one_ne_zero ⟨v, hv⟩)
-  have hlarge := (isCompact_sphere (0 : E) 1).eventually_forall_mul_add_pos
-    (hcont p).continuousOn (hcont r).continuousOn
-    (fun v hv ↦ (hunit v hv).le) (fun v hv hz ↦ ((hunit v hv).ne' hz).elim)
-  filter_upwards [hlarge] with c hc
-  rw [isManifoldStrictlyPlurisubharmonicAt_iff]
-  intro v hv
-  let u : E := (‖v‖⁻¹ : ℂ) • v
-  have hvnorm : ‖v‖ ≠ 0 := norm_ne_zero_iff.mpr hv
-  -- Normalize the tangent vector so that the compact-sphere estimate applies.
-  have hu : u ∈ Metric.sphere (0 : E) 1 := by
-    have hnorm : ‖(‖v‖ : ℂ)‖ = ‖v‖ :=
-      (Complex.norm_real _).trans (Real.norm_of_nonneg (norm_nonneg _))
-    rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, hnorm, inv_mul_cancel₀ hvnorm]
-  have hvu : (‖v‖ : ℂ) • u = v := by
-    rw [smul_smul, mul_inv_cancel₀ (Complex.ofReal_ne_zero.mpr hvnorm), one_smul]
-  rw [← hvu, LinearMap.map_smulₛₗ₂, LinearMap.map_smul]
-  simp only [Complex.conj_ofReal, smul_eq_mul, Complex.re_ofReal_mul]
-  have hdiag := hc u hu
-  have hcp : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 (c • p) x :=
-    (ContMDiffSMul.contMDiff_const_smul (I := 𝓘(ℝ)) (I' := 𝓘(ℝ)) c).contMDiffAt.comp x hp
-  rw [manifoldLeviForm_add hr hcp, manifoldLeviForm_smul]
-  simp only [LinearMap.add_apply, LinearMap.smul_apply, Complex.add_re, smul_eq_mul,
-    Complex.re_ofReal_mul]
-  exact mul_pos (norm_pos_iff.mpr hv) (mul_pos (norm_pos_iff.mpr hv)
-    (by simpa only [add_comm] using hdiag))
+  [TopologicalSpace M] [ChartedSpace E M] {p r : M → ℝ}
 
 variable [FiniteDimensional ℂ E]
 
@@ -105,8 +62,8 @@ theorem exists_pos_contMDiff_add_mul_isManifoldStrictlyPlurisubharmonicAt
     (inferInstance : IsManifold 𝓘(ℂ, E) ∞ M)
   let A (x : M) : Set ℝ := {c | 0 < c ∧
     (x ∈ S → IsManifoldStrictlyPlurisubharmonicAt E (r + c • p) x)}
-  have hsmul (c : ℝ) : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 (c • p) :=
-    (ContMDiffSMul.contMDiff_const_smul (I := 𝓘(ℝ)) (I' := 𝓘(ℝ)) c).comp hp
+  have hsmul (c : ℝ) : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 (c • p) := by
+    simpa only [Pi.smul_def, smul_eq_mul, Pi.mul_def] using (contMDiff_const (c := c)).mul hp
   -- Larger coefficients preserve positivity on `S`, so the admissible sets are convex.
   have hupper (x : M) : IsUpperSet (A x) := by
     intro c d hcd hc
