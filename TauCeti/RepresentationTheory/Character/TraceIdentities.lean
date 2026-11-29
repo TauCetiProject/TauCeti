@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Semisimplification
-public import TauCeti.RepresentationTheory.Character.Basic
+public import TauCeti.RepresentationTheory.Character.OfGL
 import TauCeti.RingTheory.TraceFunctional.Realization
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
@@ -139,12 +139,8 @@ theorem exists_isSemisimpleRepresentation_character_eq_of_trace_identities
     ext g
     simpa only [ρ, Representation.character_ofGL_apply] using hr g
   let σ := ρ.semisimplification
-  have hdim : Module.finrank k (TauCeti.semisimplification k[G] ρ.asModule) = Fintype.card n := by
-    apply Nat.cast_injective (R := k)
-    have hc := congrFun ρ.char_semisimplification 1
-    simpa [Representation.char_one, ρ] using hc
   let e : TauCeti.semisimplification k[G] ρ.asModule ≃ₗ[k] (n → k) :=
-    LinearEquiv.ofFinrankEq _ _ (by simpa using hdim)
+    LinearEquiv.ofFinrankEq _ _ ρ.finrank_semisimplification
   let σ' : Representation k G (n → k) := (e.conjAlgEquiv k).toMonoidHom.comp σ
   have he : σ.Equiv σ' := .mk e fun g ↦ by
     ext v
@@ -163,8 +159,8 @@ theorem exists_gl_trace_eq_of_trace_identities [IsAlgClosed k] [CharZero k] {T :
   classical
   obtain ⟨ρ, hρ, hchar⟩ := exists_isSemisimpleRepresentation_character_eq_of_trace_identities h
   let r : G →* GL n k :=
-    (Units.map ↑(LinearMap.toMatrixAlgEquiv' (R := k) (n := n)).toMulEquiv).comp ρ.asGroupHom
-  have heq : Representation.ofGL r = ρ := ρ.ofGL_map_toMatrix_asGroupHom
+    Matrix.GeneralLinearGroup.toLin.symm.toMonoidHom.comp ρ.asGroupHom
+  have heq : Representation.ofGL r = ρ := ρ.ofGL_mapEquiv_toMatrix_asGroupHom
   refine ⟨r, heq ▸ hρ, fun g ↦ ?_⟩
   have hg := congrFun hchar g
   simpa only [← heq, Representation.character_ofGL_apply] using hg
