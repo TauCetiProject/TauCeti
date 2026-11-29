@@ -163,27 +163,15 @@ namespace IsometryEquiv
 
 /-- The Levi action in a complete hyperbolic splitting `e`: conjugate the coordinate
 Levi action by `e`, as an element of the isometry group of the target space. -/
-def levi (e : IsometryEquiv (hyperbolic R σ ε ι) H) : GL ι R →* H.form.isometryGroup where
-  toFun a := ⟨e.toLinearEquiv.symm.trans ((hyperbolicLevi σ a).trans e.toLinearEquiv), by
-    rw [LinearMap.mem_isometryGroup_iff]
-    intro x y
-    simp only [LinearEquiv.trans_apply, coe_toLinearEquiv, coe_symm_toLinearEquiv, e.map_app]
-    rw [LinearMap.mem_isometryGroup_iff.mp (hyperbolicLevi_mem_isometryGroup a)]
-    exact e.symm.map_app x y⟩
-  map_one' := by
-    apply Subtype.ext
-    ext x
-    simp
-  map_mul' a b := by
-    apply Subtype.ext
-    ext x
-    simp [mul_apply_eq_comp]
+def levi (e : IsometryEquiv (hyperbolic R σ ε ι) H) : GL ι R →* H.form.isometryGroup :=
+  e.isometryGroupCongr.toMonoidHom.comp
+    ((hyperbolicLevi σ).codRestrict _ (hyperbolicLevi_mem_isometryGroup (ε := ε)))
 
 /-- The defining conjugation formula for a Levi element in a splitting. -/
 theorem levi_apply (e : IsometryEquiv (hyperbolic R σ ε ι) H) (a : GL ι R) (v : V) :
     (e.levi a : V ≃ₗ[R] V) v = e (hyperbolicLevi σ a (e.symm v)) := by
-  simp only [levi, MonoidHom.coe_mk, OneHom.coe_mk, LinearEquiv.trans_apply,
-    coe_toLinearEquiv, coe_symm_toLinearEquiv]
+  simp only [levi, MonoidHom.coe_comp, MulEquiv.coe_toMonoidHom, Function.comp_apply,
+    coe_isometryGroupCongr_apply, MonoidHom.codRestrict_apply]
 
 /-- The underlying linear map of a Levi element is conjugated by the splitting. -/
 theorem levi_toLinearMap (e : IsometryEquiv (hyperbolic R σ ε ι) H) (a : GL ι R) :
@@ -237,23 +225,12 @@ theorem eq_levi_iff (e : IsometryEquiv (hyperbolic R σ ε ι) H)
   · rintro rfl
     constructor <;> intro x <;> simp
   · rintro ⟨hfirst, hsecond⟩
-    let f := e.toLinearEquiv.trans ((g : V ≃ₗ[R] V).trans e.toLinearEquiv.symm)
-    have hf : f ∈ (hyperbolic R σ ε ι).form.isometryGroup := by
-      rw [LinearMap.mem_isometryGroup_iff]
-      intro x y
-      simp only [f, LinearEquiv.trans_apply, coe_toLinearEquiv, coe_symm_toLinearEquiv,
-        e.symm.map_app]
-      rw [LinearMap.isometryGroup_map_app, e.map_app]
-    have hf_eq : f = hyperbolicLevi σ a := eq_hyperbolicLevi_of_apply_snd f hf a
-      (fun x ↦ by simpa only [f, LinearEquiv.trans_apply, coe_toLinearEquiv,
-        coe_symm_toLinearEquiv] using hfirst x)
-      (fun y ↦ by simp [f, hsecond])
-    apply Subtype.ext
-    apply LinearEquiv.ext
-    intro v
-    apply e.toLinearEquiv.symm.injective
-    have hv := DFunLike.congr_fun hf_eq (e.symm v)
-    simpa [f, levi_apply, coe_toLinearEquiv, coe_symm_toLinearEquiv] using hv
+    let g₀ := e.isometryGroupCongr.symm g
+    have h₀ : (g₀ : ((ι → R) × (ι → R)) ≃ₗ[R] ((ι → R) × (ι → R))) = hyperbolicLevi σ a :=
+      eq_hyperbolicLevi_of_apply_snd _ g₀.property a (fun x ↦ by simpa [g₀] using hfirst x)
+        (fun y ↦ by simp [g₀, hsecond])
+    apply e.isometryGroupCongr.symm.injective
+    exact Subtype.ext (h₀.trans (coe_isometryGroupCongr_symm_levi e a).symm)
 
 end IsometryEquiv
 
