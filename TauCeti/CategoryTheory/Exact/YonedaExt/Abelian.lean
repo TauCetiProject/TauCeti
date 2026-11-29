@@ -176,41 +176,4 @@ theorem abelianEquiv_symm_zero [EnoughProjectives C] :
 
 end Ext1
 
-section OfShortExact
-
-variable {D : Type*} [Category* D] [Abelian D]
-
-/-- The extension of the abelian exact structure carried by a short exact short complex. -/
--- Exposed: the statements of `ofShortExact_f` and `ofShortExact_g` typecheck only when the middle
--- term reduces to `S.X₂`.
-@[expose] def Extension.ofShortExact (S : ShortComplex D) (hS : S.ShortExact) :
-    (ExactStructure.abelian D).Extension S.X₃ S.X₁ :=
-  ⟨S.X₂, S.f, S.g, S.zero, (abelian_conflation _).mpr hS⟩
-
-/-- The middle term of `Extension.ofShortExact S hS` is that of `S`. -/
-@[simp]
-theorem Extension.ofShortExact_obj (S : ShortComplex D) (hS : S.ShortExact) :
-    (Extension.ofShortExact S hS).obj = S.X₂ :=
-  (rfl)
-
-/-- The inflation of `Extension.ofShortExact S hS` is the first map of `S`. -/
-@[simp]
-theorem Extension.ofShortExact_f (S : ShortComplex D) (hS : S.ShortExact) :
-    (Extension.ofShortExact S hS).f = S.f :=
-  (rfl)
-
-/-- The deflation of `Extension.ofShortExact S hS` is the second map of `S`. -/
-@[simp]
-theorem Extension.ofShortExact_g (S : ShortComplex D) (hS : S.ShortExact) :
-    (Extension.ofShortExact S hS).g = S.g :=
-  (rfl)
-
-/-- The short complex underlying `Extension.ofShortExact S hS` is `S`. -/
-@[simp]
-theorem Extension.ofShortExact_shortComplex (S : ShortComplex D) (hS : S.ShortExact) :
-    (Extension.ofShortExact S hS).shortComplex = S :=
-  (rfl)
-
-end OfShortExact
-
 end TauCeti.ExactStructure

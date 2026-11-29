@@ -66,24 +66,25 @@ variable {E : ExactStructure C} {W X Y Z : C}
 
 /-- A projective presentation `K ⟶ P ⟶ X` as an extension of `X` by `K`. -/
 def ProjectivePresentation.extension (P : E.ProjectivePresentation X) : E.Extension X P.K :=
-  ⟨P.P, P.i, P.p, P.zero, P.conflation⟩
+  Extension.ofConflation (ShortComplex.mk P.i P.p P.zero) P.conflation
 
 /-- The middle term of the extension of a projective presentation `K ⟶ P ⟶ X` is `P`. -/
 @[simp]
 theorem ProjectivePresentation.extension_obj (P : E.ProjectivePresentation X) :
     P.extension.obj = P.P :=
-  (rfl)
+  Extension.ofConflation_obj _ _
 
 /-- The short complex of the extension of a projective presentation is `K ⟶ P ⟶ X`. -/
 @[simp]
 theorem ProjectivePresentation.extension_shortComplex (P : E.ProjectivePresentation X) :
     P.extension.shortComplex = ShortComplex.mk P.i P.p P.zero :=
-  (rfl)
+  Extension.ofConflation_shortComplex _ _
 
 /-- The middle term of the extension of a projective presentation is relatively projective. -/
 theorem ProjectivePresentation.isProjective_extension_obj (P : E.ProjectivePresentation X) :
-    E.isProjective P.extension.obj :=
-  P.isProjective
+    E.isProjective P.extension.obj := by
+  rw [P.extension_obj]
+  exact P.isProjective
 
 namespace Extension
 

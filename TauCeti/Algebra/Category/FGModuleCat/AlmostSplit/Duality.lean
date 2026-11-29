@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Category.FGModuleCat.AlmostSplit.Sequence
 public import TauCeti.CategoryTheory.Exact.YonedaExt.AuslanderReitenDuality
 import TauCeti.Algebra.Category.FGModuleCat.Ext.FiniteLength
-import TauCeti.CategoryTheory.Exact.YonedaExt.Abelian
+import TauCeti.CategoryTheory.Exact.YonedaExt.Abelian.Basic
 import TauCeti.Algebra.Category.FGModuleCat.KrullSchmidt
 import TauCeti.Algebra.Category.FGModuleCat.Projective
 
@@ -81,7 +81,7 @@ variable {Q : Type u} [AddCommGroup Q] [Module R Q] [Module.Injective R Q]
 satisfying `length_R Hom_R(R/𝔪, Q) = 1` for every maximal ideal `𝔪` has translate isomorphic in
 the injectively stable category to the minimal transpose dualized with the same `Q`. For a
 projective module both sides are zero objects. -/
-theorem nonempty_iso_quotient_obj_arTranslate_of_auslanderReitenDuality :
+theorem nonempty_iso_quotientFunctor_obj_arTranslate_of_auslanderReitenDuality :
     letI : IsNoetherianRing A := IsNoetherianRing.of_finite R A
     ∀ (D : (ExactStructure.abelian (FGModuleCat.{max u v w} A)).AuslanderReitenDuality R Q)
       (hQ : ∀ 𝔪 : Ideal R, 𝔪.IsMaximal → Module.length R (R ⧸ 𝔪 →ₗ[R] Q) = 1),
@@ -94,20 +94,14 @@ theorem nonempty_iso_quotient_obj_arTranslate_of_auslanderReitenDuality :
   intro D hQ Z hZ
   have : Module.Finite R Q := finite_of_forall_isMaximal hQ
   by_cases hP : Projective Z
-  · -- Both sides vanish: `D Tr` of a projective module is zero, and a projective object is zero
-    -- in the projectively stable category.
-    have hτ : IsZero (_root_.FGModuleCat.arTranslate R Q Z) := by
-      rw [IsZero.iff_id_eq_zero]
-      apply (ObjectProperty.ι _).map_injective
-      rw [CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_zero]
-      have h₀ : IsZero (ModuleCat.arTranslate R Q Z.obj) :=
-        (ModuleCat.isZero_arTranslate_iff (nontrivial_linearMap_of_isMaximal hQ) Z.obj).mpr
-          ((_root_.FGModuleCat.projective_obj_iff Z).mpr hP)
-      rw [← _root_.FGModuleCat.arTranslate_obj R Q Z] at h₀
-      exact (IsZero.iff_id_eq_zero _).mp h₀
+  · -- Both sides vanish: `D Tr` of a projective module is injective, hence zero in the
+    -- injectively stable category, and a projective object is zero in the projectively stable
+    -- category.
     have := D.isEquivalence
     let E := ExactStructure.abelian (FGModuleCat.{max u v w} A)
-    exact ⟨(E.injectivelyTrivialIdeal.quotientFunctor.map_isZero hτ).iso
+    exact ⟨((MorphismIdeal.isZero_quotientFunctor_obj_iff _ _).mpr
+      ((E.id_mem_injectivelyTrivialIdeal_iff _).mpr ((ExactStructure.abelian_isInjective_iff _).mpr
+        ((_root_.FGModuleCat.injective_arTranslate_iff R Q hQ Z).mpr hP)))).iso
       (D.functor.map_isZero ((MorphismIdeal.isZero_quotientFunctor_obj_iff _ Z).mpr
         ((E.id_mem_projectivelyTrivialIdeal_iff Z).mpr
           ((ExactStructure.abelian_isProjective_iff Z).mpr hP))))⟩

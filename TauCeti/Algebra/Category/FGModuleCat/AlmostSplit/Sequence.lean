@@ -171,7 +171,7 @@ theorem exists_isAlmostSplit_arTranslate (M : FGModuleCat.{max u v w} A)
     ((indecomposable_obj_iff M).mpr hM) ((projective_obj_iff M).not.mpr hP)
   obtain ⟨i', p', h', hS', -⟩ := (ObjectProperty.ι _).exists_isAlmostSplit_of_obj_iso hS
     (X₁ := arTranslate R E M) (X₂ := ⟨Y, (ModuleCat.isFG_iff _).mpr hY⟩) (X₃ := M)
-    (Iso.refl _) (Iso.refl _) (Iso.refl _)
+    (eqToIso (by rw [ObjectProperty.ι_obj, arTranslate_obj])) (Iso.refl _) (Iso.refl _)
   exact ⟨_, i', p', h', hS'⟩
 
 /-- **The Auslander–Reiten theorem in `FGModuleCat`, existence on the left.** Over an Artin
@@ -191,7 +191,11 @@ theorem exists_isAlmostSplit_arInverseTranslate (N : FGModuleCat.{max u v w} A)
       ((ModuleCat.indecomposable_arInverseTranslate_iff hE N.obj hN').mpr hI'))
     ((projective_obj_iff M).not.mp
       ((ModuleCat.projective_arInverseTranslate_iff hE N.obj).not.mpr hI'))
-  obtain ⟨f⟩ := ModuleCat.nonempty_iso_arTranslate_arInverseTranslate hE N.obj hN' hI'
+  have hf : Nonempty ((ObjectProperty.ι _).obj (arTranslate R E M) ≅
+      (ObjectProperty.ι _).obj N) := by
+    simp only [M, ObjectProperty.ι_obj, arTranslate_obj, arInverseTranslate_obj]
+    exact ModuleCat.nonempty_iso_arTranslate_arInverseTranslate hE N.obj hN' hI'
+  obtain ⟨f⟩ := hf
   let e : arTranslate R E M ≅ N := (ObjectProperty.fullyFaithfulι _).preimageIso f
   have h' : (e.inv ≫ i) ≫ p = 0 := by simp [h]
   exact ⟨Y, e.inv ≫ i, p, h', ShortComplex.isAlmostSplit_of_iso (S₁ := ShortComplex.mk i p h)
