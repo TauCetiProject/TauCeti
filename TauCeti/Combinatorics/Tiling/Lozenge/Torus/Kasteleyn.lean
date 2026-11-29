@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Combinatorics.Tiling.Lozenge.Torus.Basic
 public import Mathlib.Algebra.BigOperators.Finprod
+public import Mathlib.Algebra.CharP.Basic
 public import Mathlib.Data.Fin.Basic
+public import Mathlib.Data.ZMod.Defs
 public import Mathlib.LinearAlgebra.Matrix.Defs
 import Mathlib.Data.Set.Card
 
@@ -43,6 +45,8 @@ finite, and at `w ≡ 1` it counts the torus tilings.
 
 * `TauCeti.torusPoint u`: the point of the fundamental domain with coordinates
   `u : Fin n₁ × Fin n₂`.
+* `TauCeti.torusIndex n₁ n₂ p`: the class of `p ∈ ℤ²` modulo `L` in `Fin n₁ × Fin n₂`, an
+  additive homomorphism with kernel `L` (`TauCeti.torusIndex_eq_zero_iff`).
 * `TauCeti.twistedKasteleyn n₁ n₂ w a b`: the twisted Kasteleyn matrix `K_{ab}`.
 * `TauCeti.torusPartitionFunction n₁ n₂ w`: the torus partition function.
 
@@ -77,6 +81,77 @@ theorem torusPoint_def (u : Fin n₁ × Fin n₂) :
 theorem torusPoint_mem_torusDomain (u : Fin n₁ × Fin n₂) :
     torusPoint u ∈ torusDomain n₁ n₂ := by
   simp [torusPoint_def]
+
+/-! ### Reduction modulo `L` -/
+
+section torusIndex
+
+open Fin.CommRing
+
+variable [NeZero n₁] [NeZero n₂]
+
+variable (n₁ n₂) in
+/-- The class of `p ∈ ℤ²` modulo `L = n₁ℤ × n₂ℤ`, in the fundamental domain
+`Fin n₁ × Fin n₂`. -/
+def torusIndex (p : ℤ × ℤ) : Fin n₁ × Fin n₂ :=
+  ((p.1 : Fin n₁), (p.2 : Fin n₂))
+
+theorem torusIndex_def (p : ℤ × ℤ) : torusIndex n₁ n₂ p = ((p.1 : Fin n₁), (p.2 : Fin n₂)) :=
+  (rfl)
+
+@[simp] theorem torusIndex_zero : torusIndex n₁ n₂ 0 = 0 := by
+  simp [torusIndex_def]
+
+@[simp] theorem torusIndex_add (p q : ℤ × ℤ) :
+    torusIndex n₁ n₂ (p + q) = torusIndex n₁ n₂ p + torusIndex n₁ n₂ q := by
+  simp [torusIndex_def]
+
+@[simp] theorem torusIndex_neg (p : ℤ × ℤ) : torusIndex n₁ n₂ (-p) = -torusIndex n₁ n₂ p := by
+  simp [torusIndex_def]
+
+@[simp] theorem torusIndex_sub (p q : ℤ × ℤ) :
+    torusIndex n₁ n₂ (p - q) = torusIndex n₁ n₂ p - torusIndex n₁ n₂ q := by
+  simp [torusIndex_def]
+
+@[simp] theorem torusIndex_torusPoint (u : Fin n₁ × Fin n₂) :
+    torusIndex n₁ n₂ (torusPoint u) = u := by
+  simp [torusIndex_def, torusPoint_def]
+
+/-- The kernel of `torusIndex` is `L`. -/
+theorem torusIndex_eq_zero_iff {p : ℤ × ℤ} :
+    torusIndex n₁ n₂ p = 0 ↔ ∃ m₁ m₂ : ℤ, p = (m₁ * n₁, m₂ * n₂) := by
+  rw [torusIndex_def, Prod.mk_eq_zero, CharP.intCast_eq_zero_iff (Fin n₁) n₁,
+    CharP.intCast_eq_zero_iff (Fin n₂) n₂]
+  constructor
+  · rintro ⟨⟨m₁, h₁⟩, ⟨m₂, h₂⟩⟩
+    exact ⟨m₁, m₂, Prod.ext (h₁.trans (mul_comm _ _)) (h₂.trans (mul_comm _ _))⟩
+  · rintro ⟨m₁, m₂, rfl⟩
+    exact ⟨Dvd.intro_left m₁ rfl, Dvd.intro_left m₂ rfl⟩
+
+@[simp] theorem torusIndex_mul_mul (m₁ m₂ : ℤ) :
+    torusIndex n₁ n₂ ((m₁ * n₁, m₂ * n₂) : ℤ × ℤ) = 0 :=
+  torusIndex_eq_zero_iff.2 ⟨m₁, m₂, rfl⟩
+
+/-- `p` and `q` have the same class exactly when they differ by an element of `L`. -/
+theorem torusIndex_eq_torusIndex_iff {p q : ℤ × ℤ} :
+    torusIndex n₁ n₂ p = torusIndex n₁ n₂ q ↔ ∃ m₁ m₂ : ℤ, p = (m₁ * n₁, m₂ * n₂) + q := by
+  simp_rw [← sub_eq_zero (a := torusIndex n₁ n₂ p), ← torusIndex_sub, torusIndex_eq_zero_iff,
+    sub_eq_iff_eq_add]
+
+/-- A point of the fundamental domain is the representative of its class. -/
+theorem torusPoint_torusIndex_of_mem {p : ℤ × ℤ} (hp : p ∈ torusDomain n₁ n₂) :
+    torusPoint (torusIndex n₁ n₂ p) = p := by
+  obtain ⟨⟨h₁, h₁'⟩, h₂, h₂'⟩ := mem_torusDomain.1 hp
+  simp [torusPoint_def, torusIndex_def, Int.emod_eq_of_lt, *]
+
+/-- Edges of a torus tiling at points with the same class are in it together. -/
+theorem IsTorusTiling.mem_iff_of_torusIndex_eq {M : Set TriEdge} (h : IsTorusTiling n₁ n₂ M)
+    {p q : ℤ × ℤ} (hpq : torusIndex n₁ n₂ p = torusIndex n₁ n₂ q) (k : Fin 3) :
+    (⟨p, k⟩ : TriEdge) ∈ M ↔ (⟨q, k⟩ : TriEdge) ∈ M := by
+  obtain ⟨m₁, m₂, rfl⟩ := torusIndex_eq_torusIndex_iff.1 hpq
+  rw [← TriEdge.vadd_mk, h.vadd_mem_iff]
+
+end torusIndex
 
 /-- The twisted Kasteleyn matrix `K_{ab}` of the `n₁ × n₂` torus for the edge weight `w`: rows the
 white faces, columns the black faces of the fundamental domain, both indexed by
