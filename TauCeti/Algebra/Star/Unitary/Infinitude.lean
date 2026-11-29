@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Star.SelfAdjoint
 public import Mathlib.Algebra.Star.Unitary
-public import Mathlib.Data.Fintype.Prod
+import TauCeti.Algebra.Star.SelfAdjoint
 import Mathlib.Algebra.Field.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
@@ -27,8 +27,6 @@ lets a scalar translate avoid the complement of a Cayley chart.
 
 ## Main results
 
-* `TauCeti.infinite_selfAdjoint_of_exists_star_ne`: an infinite commutative ring without zero
-  divisors whose involution is not the identity has infinitely many self-adjoint elements.
 * `TauCeti.infinite_unitary_of_exists_star_ne`: an infinite field whose involution is not the
   identity has infinitely many unitary elements.
 -/
@@ -37,28 +35,11 @@ public section
 
 namespace TauCeti
 
-/-- An infinite commutative ring without zero divisors whose involution is not the identity has
-infinitely many self-adjoint elements. -/
-theorem infinite_selfAdjoint_of_exists_star_ne {R : Type*} [CommRing R] [NoZeroDivisors R]
-    [StarRing R] [Infinite R] (h : ∃ z : R, star z ≠ z) : Infinite (selfAdjoint R) := by
-  obtain ⟨z, hz⟩ := h
-  -- An element `x` is determined by the self-adjoint elements `x + star x` and
-  -- `z * x + star (z * x)`.
-  let T : R → selfAdjoint R := fun x ↦ ⟨x + star x, IsSelfAdjoint.add_star_self x⟩
-  have hinj : Function.Injective (fun x ↦ (T x, T (z * x))) := by
-    intro x y hxy
-    have h₁ : x + star x = y + star y := congrArg (fun p ↦ (p.1 : R)) hxy
-    have h₂ : z * x + star z * star x = z * y + star z * star y := by
-      simpa [T, star_mul, mul_comm] using congrArg (fun p ↦ (p.2 : R)) hxy
-    exact mul_left_cancel₀ (sub_ne_zero.mpr hz.symm) (by linear_combination h₂ - star z * h₁)
-  have : Infinite (selfAdjoint R × selfAdjoint R) := Infinite.of_injective _ hinj
-  exact (infinite_prod.mp inferInstance).elim And.left And.right
-
 /-- **An infinite field whose involution is not the identity has infinitely many unitary
 elements**, in every characteristic. -/
 theorem infinite_unitary_of_exists_star_ne {K : Type*} [Field K] [Infinite K] [StarRing K]
     (h : ∃ z : K, star z ≠ z) : Infinite (unitary K) := by
-  have := infinite_selfAdjoint_of_exists_star_ne h
+  have := infinite_selfAdjoint (R := K)
   obtain ⟨z, hz⟩ := h
   have hden : ∀ m : selfAdjoint K, (m : K) + star z ≠ 0 := by
     intro m hm
