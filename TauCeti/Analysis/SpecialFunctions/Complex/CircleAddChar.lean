@@ -67,27 +67,29 @@ theorem coe_toCircle_natCast_self (n : ℕ) [NeZero n] :
     field_simp
   rw [this, Complex.exp_pi_mul_I]
 
+/-- For any integer representative `j` modulo the nonzero modulus `N`, the chord from `1`
+has length `2 * |sin (π * j / N)|`. -/
+private theorem norm_stdAddChar_intCast_sub_one {N : ℕ} [NeZero N] (j : ℤ) :
+    ‖stdAddChar (j : ZMod N) - 1‖ = 2 * |Real.sin (π * j / N)| := by
+  have hchar : stdAddChar (j : ZMod N) =
+      Complex.exp (Complex.I * (↑(2 * (π * j / N)) : ℂ)) := by
+    rw [stdAddChar_coe]
+    push_cast
+    congr 1
+    ring
+  rw [hchar, Complex.norm_exp_I_mul_ofReal_sub_one, mul_div_cancel_left₀ _ two_ne_zero]
+  rw [norm_mul, Real.norm_of_nonneg two_pos.le, Real.norm_eq_abs]
+
 /-- The chord from `1` to the standard character at `k` has length `2 * sin (π * k.val / N)`,
 where `k.val` is the least nonnegative representative modulo the nonzero modulus `N`. -/
 theorem norm_stdAddChar_sub_one_eq_two_mul_sin {N : ℕ} [NeZero N] (k : ZMod N) :
     ‖stdAddChar k - 1‖ = 2 * Real.sin (π * k.val / N) := by
-  have hchar : stdAddChar k = Complex.exp (Complex.I * (↑(2 * (π * k.val / N)) : ℂ)) := by
-    calc
-      stdAddChar k = stdAddChar ((k.val : ℤ) : ZMod N) := by
-        rw [Int.cast_natCast, natCast_zmod_val]
-      _ = _ := by
-        rw [stdAddChar_coe]
-        push_cast
-        congr 1
-        ring
   have hval : (k.val : ℝ) ≤ N := Nat.cast_le.mpr (val_lt k).le
   have hangle : π * k.val / N ≤ π :=
     (div_le_iff₀ (Nat.cast_pos.mpr (NeZero.pos N))).mpr (by gcongr)
   have hsin := Real.sin_nonneg_of_nonneg_of_le_pi (by positivity) hangle
-  have hhalf : 2 * (π * k.val / N) / 2 = π * k.val / N :=
-    mul_div_cancel_left₀ _ two_ne_zero
-  simp only [hchar, Complex.norm_exp_I_mul_ofReal_sub_one, hhalf,
-    Real.norm_eq_abs, abs_of_nonneg (mul_nonneg two_pos.le hsin)]
+  simpa only [Int.cast_natCast, natCast_zmod_val, abs_of_nonneg hsin] using
+    norm_stdAddChar_intCast_sub_one (N := N) k.val
 
 /-- The standard additive character of `ZMod (2 * n)` sends `n` to `-1`. -/
 @[simp]
@@ -137,24 +139,16 @@ theorem le_norm_stdAddChar_sub_one {N : ℕ} [NeZero N] (k : ZMod N) :
     exact_mod_cast Nat.le_div_two_iff_mul_two_le.mp k.natAbs_valMinAbs_le
   have habs : |(k.valMinAbs : ℝ)| = k.valMinAbs.natAbs := by
     simp only [← Int.cast_abs, ← Int.natCast_natAbs, Int.cast_natCast]
-  have hchar : stdAddChar k = Complex.exp (Complex.I * (↑(2 * (π *
-      ((k.valMinAbs : ℝ) / N))) : ℂ)) := by
-    calc
-      stdAddChar k = stdAddChar (k.valMinAbs : ZMod N) := by rw [coe_valMinAbs]
-      _ = _ := by
-        rw [stdAddChar_coe]
-        push_cast
-        congr 1
-        ring
-  have harg : |π * ((k.valMinAbs : ℝ) / N)| = π * ((k.valMinAbs.natAbs : ℝ) / N) := by
-    rw [abs_mul, abs_of_pos Real.pi_pos, abs_div, habs, abs_of_pos hN]
-  have hhalf : |π * ((k.valMinAbs : ℝ) / N)| ≤ π / 2 := by
+  have harg : |π * (k.valMinAbs : ℝ) / N| = π * ((k.valMinAbs.natAbs : ℝ) / N) := by
+    rw [abs_div, abs_mul, abs_of_pos Real.pi_pos, habs, abs_of_pos hN, mul_div_assoc]
+  have hhalf : |π * (k.valMinAbs : ℝ) / N| ≤ π / 2 := by
     rw [harg, div_eq_mul_inv π 2]
     exact mul_le_mul_of_nonneg_left ((div_le_iff₀ hN).mpr (by linarith)) Real.pi_pos.le
-  rw [hchar, Complex.norm_exp_I_mul_ofReal_sub_one, Real.norm_eq_abs,
-    mul_div_cancel_left₀ _ two_ne_zero, abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)]
+  have hchord := norm_stdAddChar_intCast_sub_one (N := N) k.valMinAbs
+  rw [coe_valMinAbs] at hchord
+  rw [hchord]
   calc
-    _ = 2 * (2 / π * |π * ((k.valMinAbs : ℝ) / N)|) := by
+    _ = 2 * (2 / π * |π * (k.valMinAbs : ℝ) / N|) := by
       rw [harg]
       field_simp [Real.pi_ne_zero]
       ring

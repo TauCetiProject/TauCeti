@@ -11,7 +11,6 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.Data.ZMod.Ico
-import TauCeti.NumberTheory.DirichletCharacter.Conductor
 import TauCeti.NumberTheory.DirichletCharacter.GaussSum
 
 /-!
