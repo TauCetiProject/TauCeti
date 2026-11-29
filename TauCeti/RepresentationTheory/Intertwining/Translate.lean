@@ -131,6 +131,7 @@ theorem translateComp_smul (f : IntertwiningMap ρ σ) (c : A) (P : U →ₗ[A] 
 
 /-- The image of the translated composite after scaling the intertwiner by a unit is the
 translate of the unscaled composite's image. -/
+@[simp↓] -- Remove the normalization before simplifying `translateComp` at `1` or `LinearMap.id`.
 theorem range_translateComp_of_isUnit (f : IntertwiningMap ρ σ) {c : A} (hc : IsUnit c)
     (P : U →ₗ[A] V) (g : G) :
     ((c • f).translateComp P g).range = (f.toLinearMap.comp P).range.map (σ g) := by
