@@ -629,11 +629,12 @@ as `φ`. -/
 theorem numAtoms_nnf : φ.nnf.numAtoms = φ.numAtoms := numAtoms_toNNF φ true
 
 /-- A formula in negation normal form is its own negation normal form. -/
+@[simp]
 theorem IsNNF.nnf_eq {φ : PropForm V} (h : φ.IsNNF) : φ.nnf = φ := by
   induction h <;> simp_all [nnf_eq_toNNF]
 
-/-- The negation normal form of the negation normal form is the negation normal form. -/
-@[simp]
+/-- The negation normal form of the negation normal form is the negation normal form. `simp`
+proves it with `IsNNF.nnf_eq` and `isNNF_nnf`. -/
 theorem nnf_nnf : φ.nnf.nnf = φ.nnf := (isNNF_nnf φ).nnf_eq
 
 section DecidableEq
