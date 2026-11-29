@@ -31,7 +31,9 @@ path-connectedness, CW, or finite-generation assumption is needed on `Y`, and `m
 prime or nonzero. For `m = 2` this is the **mod-two vanishing theorem**: if `π₁(Y, y)` is trivial
 and the reduced mod-two singular homology of `Y` vanishes in every degree, then multiplication by
 `2` is bijective on every higher homotopy group `π_{n + 2}(Y, y)`
-(`TauCeti.bijective_zsmul_homotopyGroup_of_isZero_reducedSingularHomology_zmod`), so
+(`TauCeti.bijective_zsmul_homotopyGroup_of_isZero_reducedSingularHomology_zmod`, and
+multiplicatively `a ↦ a ^ 2` via
+`TauCeti.bijective_pow_homotopyGroup_of_isZero_reducedSingularHomology_zmod`), so
 `π_{n + 2}(Y, y)` is uniquely two-divisible, becomes a `ℤ[1/2]`-module, and satisfies
 `π_{n + 2}(Y, y) ⊗ 𝔽₂ = 0`.
 
@@ -70,8 +72,10 @@ connected, its `πₙ ≅ ℤ` is not uniquely two-divisible
 
 * `TauCeti.bijective_zsmul_homotopyGroup_of_isZero_singularHomology_ringEquiv`,
   `TauCeti.bijective_zsmul_homotopyGroup_of_isZero_singularHomology_zmod`,
+  `TauCeti.bijective_pow_homotopyGroup_of_isZero_singularHomology_zmod`,
   `TauCeti.bijective_zsmul_homotopyGroup_of_isZero_reducedSingularHomology_ringEquiv`,
-  `TauCeti.bijective_zsmul_homotopyGroup_of_isZero_reducedSingularHomology_zmod`: sharp
+  `TauCeti.bijective_zsmul_homotopyGroup_of_isZero_reducedSingularHomology_zmod`,
+  `TauCeti.bijective_pow_homotopyGroup_of_isZero_reducedSingularHomology_zmod`: sharp
   finite-range and reduced-homology mod-`m` vanishing theorems in any universe `u`.
 * `TauCeti.bijective_zsmul_homotopyGroup_of_subsingleton_singularHomology_pathComponent`,
   `TauCeti.isUniquelyTwoDivisible_homotopyGroup_of_subsingleton_singularHomology_pathComponent`:
@@ -141,6 +145,22 @@ theorem bijective_zsmul_homotopyGroup_of_isZero_singularHomology_zmod {Y : Type 
       exact ((TopCat.of Y).isZero_singularHomology_zmod_iff_of_ringEquiv m
         (ULift.ringEquiv : ULift.{u} (ZMod m) ≃+* ZMod m) q).1 (hY q hq1 hq2)
 
+/-- **Multiplicative sharp finite-range mod-`m` vanishing theorem.** Under the hypotheses of
+`TauCeti.bijective_zsmul_homotopyGroup_of_isZero_singularHomology_zmod`, raising to the `m`-th
+power (for `m = 2`, squaring `a ↦ a ^ 2`) is a bijection on `π_{n + 2}(Y, y)`. -/
+theorem bijective_pow_homotopyGroup_of_isZero_singularHomology_zmod {Y : Type u}
+    [TopologicalSpace Y] {y : Y} [Subsingleton (π_ 1 Y y)] {m n : ℕ}
+    (hY : ∀ q, 2 ≤ q → q ≤ n + 3 →
+      IsZero (((singularHomologyFunctor (ModuleCat.{u} ℤ) q).obj
+        (ModuleCat.of ℤ (ULift.{u} (ZMod m)))).obj (TopCat.of Y))) :
+    Function.Bijective fun a : π_ (n + 2) Y y ↦ a ^ m := by
+  have hbij := bijective_zsmul_homotopyGroup_of_isZero_singularHomology_zmod (y := y) hY
+  have hfun : (fun a : π_ (n + 2) Y y ↦ a ^ m) =
+      Additive.toMul ∘ (fun a : Additive (π_ (n + 2) Y y) ↦ (m : ℤ) • a) ∘ Additive.ofMul :=
+    funext fun a ↦ by simp
+  rw [hfun]
+  exact Additive.toMul.bijective.comp (hbij.comp Additive.ofMul.bijective)
+
 /-- **Reduced-homology mod-`m` vanishing theorem with ring coefficients.** If `π₁(Y, y)` is trivial
 and the reduced singular homology of `Y` with coefficients in a ring `k ≃+* ZMod m` in the universe
 of `Y` vanishes in every degree, then multiplication by `m` is a bijection on every higher homotopy
@@ -166,6 +186,19 @@ theorem bijective_zsmul_homotopyGroup_of_isZero_reducedSingularHomology_zmod {Y 
       (ModuleCat.of ℤ (ULift.{u} (ZMod m))) q).obj (TopCat.of Y))) (n : ℕ) :
     Function.Bijective fun a : Additive (π_ (n + 2) Y y) ↦ (m : ℤ) • a :=
   bijective_zsmul_homotopyGroup_of_isZero_singularHomology_zmod fun q hq _ ↦
+    (isZero_singularHomologyFunctor_iff_isZero_reducedSingularHomologyFunctor
+      (ModuleCat.of ℤ (ULift.{u} (ZMod m))) (TopCat.of Y) (by omega)).2 (hY q)
+
+/-- **Multiplicative reduced-homology mod-`m` vanishing theorem.** If `π₁(Y, y)` is trivial and
+the reduced singular homology of `Y` with coefficients in the lifted integer module `ℤ/m` vanishes
+in every degree, then raising to the `m`-th power (for `m = 2`, squaring `a ↦ a ^ 2`) is a
+bijection on every higher homotopy group `π_{n + 2}(Y, y)`. -/
+theorem bijective_pow_homotopyGroup_of_isZero_reducedSingularHomology_zmod {Y : Type u}
+    [TopologicalSpace Y] {y : Y} [Subsingleton (π_ 1 Y y)] {m : ℕ}
+    (hY : ∀ q, IsZero ((reducedSingularHomologyFunctor
+      (ModuleCat.of ℤ (ULift.{u} (ZMod m))) q).obj (TopCat.of Y))) (n : ℕ) :
+    Function.Bijective fun a : π_ (n + 2) Y y ↦ a ^ m :=
+  bijective_pow_homotopyGroup_of_isZero_singularHomology_zmod (y := y) fun q hq _ ↦
     (isZero_singularHomologyFunctor_iff_isZero_reducedSingularHomologyFunctor
       (ModuleCat.of ℤ (ULift.{u} (ZMod m))) (TopCat.of Y) (by omega)).2 (hY q)
 
