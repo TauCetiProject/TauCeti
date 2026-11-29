@@ -42,20 +42,6 @@ abbrev realFieldAlgebra {m n : ℕ} [NeZero m] [NeZero n] (h : m ∣ n) :
   letI := T.fieldAlgebra ℚ h
   NumberField.maximalRealSubfieldAlgebra (T.field ℚ m) (T.field ℚ n)
 
-/-- Real-level inclusions are compatible with rational scalars. -/
-theorem isScalarTower_realFieldAlgebra {m n : ℕ} [NeZero m] [NeZero n] (h : m ∣ n) :
-    letI := T.realFieldAlgebra h
-    IsScalarTower ℚ (T.realField m) (T.realField n) := by
-  let := T.fieldAlgebra ℚ h
-  exact NumberField.isScalarTower_maximalRealSubfieldAlgebra _ _
-
-/-- Real-level inclusions are finite. -/
-theorem finite_realFieldAlgebra {m n : ℕ} [NeZero m] [NeZero n] (h : m ∣ n) :
-    letI := T.realFieldAlgebra h
-    Module.Finite (T.realField m) (T.realField n) := by
-  let := T.fieldAlgebra ℚ h
-  exact NumberField.finite_maximalRealSubfieldAlgebra _ _
-
 /-- Real-level inclusions compose along a divisibility chain. -/
 theorem isScalarTower_realFieldAlgebra_realFieldAlgebra {m n k : ℕ}
     [NeZero m] [NeZero n] [NeZero k] (hmn : m ∣ n) (hnk : n ∣ k) :

@@ -239,20 +239,12 @@ theorem coe_algebraMap_maximalRealSubfield (x : maximalRealSubfield K) :
       algebraMap K L (x : K) := by
   simp only [RingHom.algebraMap_toAlgebra, RingHom.coe_restrict_apply]
 
-/-- The induced real algebra is compatible with rational scalars. -/
-theorem isScalarTower_maximalRealSubfieldAlgebra [CharZero K] [CharZero L] :
-    letI := maximalRealSubfieldAlgebra K L
-    IsScalarTower ℚ (maximalRealSubfield K) (maximalRealSubfield L) := by
-  let := maximalRealSubfieldAlgebra K L
-  exact IsScalarTower.of_algebraMap_eq' (Subsingleton.elim _ _)
-
 /-- The induced real algebra is finite for number fields. -/
 theorem finite_maximalRealSubfieldAlgebra [NumberField L] :
     letI := maximalRealSubfieldAlgebra K L
     Module.Finite (maximalRealSubfield K) (maximalRealSubfield L) := by
   have : CharZero K := (algebraMap K L).charZero
   let := maximalRealSubfieldAlgebra K L
-  have := isScalarTower_maximalRealSubfieldAlgebra K L
   exact Module.Finite.of_restrictScalars_finite ℚ _ _
 
 /-- The real and full inclusions commute in the square of maximal real subfields. -/
