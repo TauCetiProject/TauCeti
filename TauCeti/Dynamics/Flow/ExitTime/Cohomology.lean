@@ -84,12 +84,12 @@ section Topological
 
 variable [TopologicalSpace α] {ϕ : Flow ℝ α} {P : Set α}
 
-/-- **The stopped flow deforms the exit set onto the points leaving by time `t`.** Let `P` be a
+/-- **The stopped flow deforms the points leaving by time `t` into the exit set.** Let `P` be a
 closed compact set on which the exit time is continuous, `L` the set of points of `P` of exit
 time zero, and `E` the set of points of `P` leaving `P` by time `t`. Then the identity map of pairs
-`(P, L) → (P, E)` induces a surjection `H^K(P, E; M) → H^K(P, L; M)`: the flow stopped at the exit
-after time `t` is a map of pairs `(P, E) → (P, L)` which is homotopic to the identity of `(P, L)`
-through maps of pairs, so pulling back along it gives a section. -/
+`(P, L) → (P, E)` induces a surjection `H^K(P, E; M) → H^K(P, L; M)`. The flow stopped at the exit
+after time `t` is a map of pairs `(P, E) → (P, L)` homotopic to the identity of `(P, L)` through
+maps of pairs. -/
 theorem surjective_homologyMap_relativeCochainComplexMap_id {R : Type w} [Ring R] {M : Type v}
     [AddCommGroup M] [Module R M] (hPc : IsClosed P) (hPk : IsCompact P)
     (hτ : ContinuousOn (ϕ.exitTime P) P) {L : Set P} (hL : ∀ x : P, x ∈ L ↔ ϕ.exitTime P x = 0)
@@ -227,7 +227,7 @@ theorem cohomologyMap_subtypeVal_setOf_exitTime_eq_top_apply_eq_zero [T2Space α
   obtain ⟨_, hU'o, hSU', hU'U⟩ := mem_nhdsSet_iff_exists.1 hU
   obtain ⟨V, hVo, rfl⟩ := isOpen_induced_iff.1 hU'o
   have hInvV : {x | ∀ t, ϕ t x ∈ P} ⊆ V := fun x hx ↦
-    hSU' (show (⟨x, by simpa using hx 0⟩ : P) ∈ {x : P | ∀ t, ϕ t x ∈ P} from hx)
+    hSU' (a := ⟨x, by simpa using hx 0⟩) (by simpa using hx)
   -- The flow carries the forward-trapped set `S⁺` into `V` at some time `T ≥ 0`.
   obtain ⟨T, hT, hTV⟩ := ((eventually_ge_atTop 0).and
     (eventually_mapsTo_setOf_exitTime_eq_top (ϕ := ϕ) hP hVo hInvV)).exists
