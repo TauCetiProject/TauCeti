@@ -58,6 +58,20 @@ noncomputable abbrev additiveFunctorEvaluationModule {D : Type u} [Category.{v} 
         map_add' _ _ := rfl : End (F.obj.obj X) →+* AddMonoid.End (F.obj.obj X) }.comp
       (F.obj.mapEndRingHom X)).comp φ)
 
+/-- Scalar multiplication in `TauCeti.additiveFunctorEvaluationModule` acts by
+`F.obj.map (φ r).asHom`. -/
+@[simp]
+theorem additiveFunctorEvaluationModule_smul {D : Type u} [Category.{v} D] [Preadditive D]
+    {X : D} {R : Type u'} [Ring R] (φ : R →+* End X) (F : D ⥤+ AddCommGrpCat.{w})
+    (r : R) (x : F.obj.obj X) :
+    letI : Module R (F.obj.obj X) := additiveFunctorEvaluationModule φ F
+    r • x = (F.obj.map (φ r).asHom).hom x := by
+  have h :
+      letI : Module R (F.obj.obj X) := additiveFunctorEvaluationModule φ F
+      r • x = (F.obj.mapEndRingHom X (φ r)).asHom.hom x :=
+    rfl
+  rw [h, Functor.mapEndRingHom_apply_asHom]
+
 /-- **Evaluation of additive functors as `R`-modules.** Given `φ : R →+* End X`, an additive
 functor `F : D ⥤+ AddCommGrpCat.{w}` evaluates at `X` to an `R`-module with scalar action
 `r • x = F(φ r)(x)`. -/
@@ -74,9 +88,7 @@ functor `F : D ⥤+ AddCommGrpCat.{w}` evaluates at `X` to an `R`-module with sc
       { toFun := (θ.hom.app X).hom
         map_add' := map_add _
         map_smul' := fun r x ↦ by
-          change (θ.hom.app X).hom ((F.obj.mapEndRingHom X (φ r)).asHom.hom x) =
-            (G.obj.mapEndRingHom X (φ r)).asHom.hom ((θ.hom.app X).hom x)
-          rw [Functor.mapEndRingHom_apply_asHom, Functor.mapEndRingHom_apply_asHom]
+          rw [additiveFunctorEvaluationModule_smul, additiveFunctorEvaluationModule_smul]
           exact NatTrans.naturality_apply θ.hom (φ r).asHom x }
   map_id _ := rfl
   map_comp _ _ := rfl
@@ -87,9 +99,8 @@ as `F.obj.map (φ r).asHom`. -/
 theorem additiveFunctorEvaluationFunctor_obj_smul {D : Type u} [Category.{v} D] [Preadditive D]
     {X : D} {R : Type u'} [Ring R] (φ : R →+* End X) (F : D ⥤+ AddCommGrpCat.{w}) (r : R)
     (x : (additiveFunctorEvaluationFunctor.{w} φ).obj F) :
-    r • x = (F.obj.map (φ r).asHom).hom x := by
-  change (F.obj.mapEndRingHom X (φ r)).asHom.hom x = _
-  rw [Functor.mapEndRingHom_apply_asHom]
+    r • x = (F.obj.map (φ r).asHom).hom x :=
+  additiveFunctorEvaluationModule_smul φ F r x
 
 /-- A natural transformation `θ : F ⟶ G` acts under `TauCeti.additiveFunctorEvaluationFunctor φ`
 by its component `(θ.hom.app X).hom`. -/

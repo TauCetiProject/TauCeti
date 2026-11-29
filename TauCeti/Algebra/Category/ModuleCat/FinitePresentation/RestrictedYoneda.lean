@@ -159,11 +159,14 @@ private theorem regularMulRightEndHom_asHom (r : R) :
       ((finiteProjectiveModules R).fullyFaithfulι.ringEquivEnd_symm_apply_asHom
         (finiteProjectiveModulesRegular R) g)).trans
       ((finiteProjectiveModules R).fullyFaithfulι.map_preimage g.asHom)
-  refine hp.trans (hq.trans (ModuleCat.hom_ext (LinearMap.ext ?_)))
-  have h (y : R) : (ModuleCat.Hom.hom g.asHom) y = y * r := by
-    change MulOpposite.op r • y = y * r
-    exact op_smul_eq_mul r y
-  exact fun y ↦ h y
+  have hg : ModuleCat.Hom.hom g.asHom = RingEquiv.moduleEndSelf R (MulOpposite.op r) := by
+    rw [← ModuleCat.endRingEquiv_apply]
+    exact (ModuleCat.endRingEquiv (ModuleCat.of R R)).apply_symm_apply _
+  have hmul : RingEquiv.moduleEndSelf R (MulOpposite.op r) = LinearMap.mulRight R r := by
+    refine LinearMap.ext fun y ↦ ?_
+    rw [RingEquiv.moduleEndSelf_apply, DistribSMul.toLinearMap_apply, op_smul_eq_mul,
+      LinearMap.mulRight_apply]
+  exact hp.trans (hq.trans (ModuleCat.hom_ext (hg.trans hmul)))
 
 private theorem mulRight_comp_apply_one {M : ModuleCat.{u} R}
     (ψ : (finiteProjectiveModulesRegular R).obj ⟶ M) (r : R) :
@@ -177,8 +180,7 @@ private theorem mulRight_comp_apply_one {M : ModuleCat.{u} R}
     ModuleCat.hom_comp _ _
   have h1 := LinearMap.congr_fun hcomp (1 : R)
   have hmul : (LinearMap.mulRight R r) (1 : R) = r • (1 : R) := by
-    change (1 : R) * r = r • (1 : R)
-    rw [one_mul, smul_eq_mul, mul_one]
+    rw [LinearMap.mulRight_apply, one_mul, smul_eq_mul, mul_one]
   exact h1.trans <| (congrArg ψ.hom hmul).trans (map_smul ψ.hom r (1 : R))
 
 private noncomputable def finitePresentationEvalModule :
