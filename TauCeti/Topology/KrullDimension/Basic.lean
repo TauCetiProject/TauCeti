@@ -56,6 +56,8 @@ closed, since a proper specialization of such a point would have codimension at 
   point of an irreducible component has dimension at most `d`.
 * `SpecializingMap.height_apply_le_height`: a specializing map from a T₀ space cannot
   increase point height.
+* `Topology.IsInducing.height_apply_eq_height`: an inducing specializing map preserves point
+  height; `Topology.IsClosedEmbedding.height_apply_eq_height` is the case of a closed embedding.
 * `SpecializingMap.topologicalKrullDim_le_of_surjective`: a surjective specializing map from
   a T₀ space to a quasi-sober space cannot increase dimension; source sobriety is unnecessary.
 * `GeneralizingMap.coheight_apply_le_coheight`: a continuous generalizing map cannot increase
@@ -291,6 +293,28 @@ theorem SpecializingMap.height_apply_le_height {X Y : Type*}
     have hx'x : x' < x := lt_of_le_of_ne hxx' (by rintro rfl; exact hlt.ne hx'.symm)
     grw [RelSeries.snoc_length, Nat.cast_add, Nat.cast_one, ih x' hx'.symm]
     exact height_add_one_le hx'x
+
+attribute [local instance] specializationPreorder in
+/-- An inducing specializing map preserves the height of a point in the specialization preorders:
+it reflects specializations, and every specialization of `f x` lifts to one of `x`. No continuity
+or separation axiom is needed. -/
+theorem Topology.IsInducing.height_apply_eq_height {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {f : X → Y}
+    (hf : IsInducing f) (hs : SpecializingMap f) (x : X) : height (f x) = height x := by
+  have hle {a b : X} : f a ≤ f b ↔ a ≤ b := hf.specializes_iff
+  have hlt {a b : X} : f a < f b ↔ a < b := and_congr hle (not_congr hle)
+  refine (height_eq_of_strictMono f (fun _ _ ↦ hlt.mpr) (fun a b hb ↦ ?_) x).symm
+  obtain ⟨a', -, rfl⟩ := hs hb.le
+  exact ⟨a', hlt.mp hb, rfl⟩
+
+attribute [local instance] specializationPreorder in
+/-- A closed embedding preserves the height of a point in the specialization preorders, that is,
+the dimension of the closure of the point: the specializations of `f x` lie in the closed range
+of `f`. -/
+theorem Topology.IsClosedEmbedding.height_apply_eq_height {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {f : X → Y}
+    (hf : IsClosedEmbedding f) (x : X) : height (f x) = height x :=
+  hf.isInducing.height_apply_eq_height hf.isClosedMap.specializingMap x
 
 attribute [local instance] specializationPreorder specializationOrder in
 /-- A surjective specializing map from a T₀ space to a quasi-sober space cannot increase
