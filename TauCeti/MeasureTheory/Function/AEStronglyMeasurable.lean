@@ -46,9 +46,10 @@ of translations, and star-scalar-product lemmas show that replacing a scalar mul
   measurable function with `‖f‖ ≤ C` almost everywhere agrees almost everywhere with a strongly
   measurable function bounded everywhere by `max C 0`.
 - `MeasureTheory.aestronglyMeasurable_star_smul_of_aestronglyMeasurable` and
-  `MeasureTheory.aestronglyMeasurable_star_smul_iff`: over a normed field `𝕜` with a
-  norm-preserving additive star involution and a normed `𝕜`-space `E`, for an a.e. strongly
-  measurable `u : α → E`, `t ↦ star (f t) • u t` is a.e. strongly measurable if and only if
+  `MeasureTheory.aestronglyMeasurable_star_smul_iff`: over a normed ring `𝕜` with a
+  norm-preserving additive star involution and a normed `𝕜`-module `E` with `‖c • x‖ = ‖c‖ * ‖x‖`
+  (for instance a normed space over a normed field, or a quaternionic module), for an a.e.
+  strongly measurable `u : α → E`, `t ↦ star (f t) • u t` is a.e. strongly measurable if and only if
   `t ↦ f t • u t` is, with no measurability hypothesis on `f`.
 - `TauCeti.not_aestronglyMeasurable_restrict_of_pairwise_le_dist`: under a null-singleton measure, a
   map sending a set of nonzero measure to pairwise `ε`-separated points (`ε > 0`) is not a.e.
@@ -249,12 +250,13 @@ theorem aestronglyMeasurable_uncurry_sum_indicator {ι M : Type*} [Fintype ι]
 /-- An a.e. strongly measurable function with `‖f‖ ≤ C` almost everywhere agrees almost
 everywhere with a strongly measurable function bounded everywhere by `max C 0`. -/
 theorem AEStronglyMeasurable.exists_stronglyMeasurable_ae_eq_norm_le {E : Type*}
-    [SeminormedAddCommGroup E] {f : α → E} (hf : AEStronglyMeasurable f μ) {C : ℝ}
+    [SeminormedAddGroup E] {f : α → E} (hf : AEStronglyMeasurable f μ) {C : ℝ}
     (hC : ∀ᵐ x ∂μ, ‖f x‖ ≤ C) :
     ∃ f₀ : α → E, StronglyMeasurable f₀ ∧ f =ᵐ[μ] f₀ ∧ ∀ x, ‖f₀ x‖ ≤ max C 0 := by
   set g := hf.mk f
   refine ⟨{x | ‖g x‖ ≤ C}.indicator g, hf.stronglyMeasurable_mk.indicator
-    (measurableSet_le hf.stronglyMeasurable_mk.norm.measurable measurable_const), ?_, fun x ↦ ?_⟩
+    (measurableSet_le (continuous_norm.comp_stronglyMeasurable hf.stronglyMeasurable_mk).measurable
+      measurable_const), ?_, fun x ↦ ?_⟩
   · filter_upwards [hf.ae_eq_mk, hC] with x hx hxC
     rw [hx]
     exact (Set.indicator_of_mem (show x ∈ {x | ‖g x‖ ≤ C} by simpa [g, ← hx] using hxC) g).symm
@@ -270,8 +272,8 @@ namespace MeasureTheory
 
 section StarSMul
 
-variable {𝕜 E : Type*} [NormedField 𝕜] [StarAddMonoid 𝕜] [NormedStarGroup 𝕜]
-  [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+variable {𝕜 E : Type*} [NormedRing 𝕜] [StarAddMonoid 𝕜] [NormedStarGroup 𝕜]
+  [NormedAddCommGroup E] [Module 𝕜 E] [NormSMulClass 𝕜 E]
 
 private def starPairMap (q : {r : E × E // ∃ c : 𝕜, r.2 = c • r.1}) : E :=
   letI := Classical.propDecidable
@@ -284,7 +286,11 @@ private theorem starPairMap_apply {x : E} {c : 𝕜}
   dsimp [starPairMap]
   split_ifs with hx
   · simp [hx]
-  · rw [smul_left_injective 𝕜 hx h.choose_spec.symm]
+  · -- The scalar is determined by `x ≠ 0`, since `‖(c' - c) • x‖ = ‖c' - c‖ * ‖x‖`.
+    have hspec : h.choose • x = c • x := h.choose_spec.symm
+    have hnorm : ‖h.choose - c‖ * ‖x‖ = 0 := by
+      rw [← norm_smul, sub_smul, hspec, sub_self, norm_zero]
+    rw [show h.choose = c by simpa [sub_eq_zero, hx] using hnorm]
 
 private theorem continuous_starPairMap :
     Continuous (starPairMap (𝕜 := 𝕜) (E := E)) := by
@@ -326,9 +332,10 @@ section Measure
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
 
-/-- Over a normed field `𝕜` with a norm-preserving additive star involution, if `u : α → E` and
-`t ↦ f t • u t` are almost-everywhere strongly measurable, then so is `t ↦ star (f t) • u t`
-(with no measurability hypothesis on `f`). -/
+/-- Over a normed ring `𝕜` with a norm-preserving additive star involution, acting on a normed
+module `E` with `‖c • x‖ = ‖c‖ * ‖x‖`, if `u : α → E` and `t ↦ f t • u t` are almost-everywhere
+strongly measurable, then so is `t ↦ star (f t) • u t` (with no measurability hypothesis
+on `f`). -/
 theorem aestronglyMeasurable_star_smul_of_aestronglyMeasurable {f : α → 𝕜} {u : α → E}
     (hu : AEStronglyMeasurable u μ)
     (hfu : AEStronglyMeasurable (fun t ↦ f t • u t) μ) :
@@ -340,9 +347,10 @@ theorem aestronglyMeasurable_star_smul_of_aestronglyMeasurable {f : α → 𝕜}
   exact (continuous_starPairMap.comp_aestronglyMeasurable hg).congr
     (Filter.Eventually.of_forall fun _ ↦ starPairMap_apply _)
 
-/-- Over a normed field `𝕜` with a norm-preserving additive star involution, for an
-almost-everywhere strongly measurable vector function `u : α → E`, `t ↦ star (f t) • u t` is
-almost-everywhere strongly measurable if and only if `t ↦ f t • u t` is. -/
+/-- Over a normed ring `𝕜` with a norm-preserving additive star involution, acting on a normed
+module `E` with `‖c • x‖ = ‖c‖ * ‖x‖`, for an almost-everywhere strongly measurable vector
+function `u : α → E`, `t ↦ star (f t) • u t` is almost-everywhere strongly measurable if and only
+if `t ↦ f t • u t` is. -/
 theorem aestronglyMeasurable_star_smul_iff {f : α → 𝕜} {u : α → E}
     (hu : AEStronglyMeasurable u μ) :
     AEStronglyMeasurable (fun t ↦ star (f t) • u t) μ ↔
