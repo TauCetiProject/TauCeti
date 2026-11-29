@@ -33,10 +33,10 @@ through a homomorphism `FreeGroup α →* H`, then `#α ≤ #ι`. It applies to 
 `FreeGroup ι →* FreeGroup α` that sends each basis element to a preimage.
 
 Consequently, a group with a free basis is finitely generated exactly when the basis is
-finite, and its rank is the cardinality of that basis (`FreeGroupBasis.rank_eq_nat_card`). In
-particular, the rank of the free group on a finite type `α` is the cardinality of `α`
-(`TauCeti.rank_freeGroup`). These results allow rank computations from explicit free
-coordinates, for example the non-tree edges of a graph.
+finite. When the basis is finite, the group's rank equals its cardinality
+(`FreeGroupBasis.rank_eq_nat_card`). In particular, the rank of the free group on a finite type
+`α` is the cardinality of `α` (`TauCeti.rank_freeGroup`). These results allow rank computations
+from explicit free coordinates, for example the non-tree edges of a graph.
 
 The abelianization of a group with a free basis is a free abelian group with basis the classes of
 the same elements (`FreeGroupBasis.abelianizationBasis`, in
@@ -111,7 +111,7 @@ theorem rank_eq_nat_card (b : FreeGroupBasis ι H) [Group.FG H] :
   have := Fintype.ofFinite ι
   refine le_antisymm ?_ ?_
   · refine (Group.rank_le (S := Finset.univ.image b) ?_).trans ?_
-    · rw [Finset.coe_image, Finset.coe_univ, Set.image_univ, b.closure_range_eq_top]
+    · simp
     · exact Finset.card_image_le.trans (by simp [Nat.card_eq_fintype_card])
   obtain ⟨S, hcard, hS⟩ := Group.rank_spec H
   have hsurj : Function.Surjective (FreeGroup.lift (Subtype.val : S → H)) := by
@@ -126,6 +126,7 @@ namespace TauCeti
 
 /-- The rank of the free group on a finite type `α`, the least number of generators, is the
 cardinality of `α`. -/
+@[simp]
 theorem rank_freeGroup (α : Type*) [Finite α] : Group.rank (FreeGroup α) = Nat.card α :=
   (FreeGroupBasis.ofFreeGroup α).rank_eq_nat_card
 
