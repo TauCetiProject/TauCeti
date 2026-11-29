@@ -45,11 +45,13 @@ adjunction `Center.forget C ⊣ Center.induction k C`.
   `CategoryTheory.Center.inductionMapLift_comp_map_π`,
   `CategoryTheory.Center.inductionMapLift_comp_map_endπ`,
   `CategoryTheory.Center.inductionObj_map_hom_ext`, and
-  `CategoryTheory.Center.inductionObj_map_hom_ext_endπ`: the universal end lift and uniqueness
-  principles under an additive functor `F : C ⥤ D`;
-* `CategoryTheory.Center.inductionLift`, `CategoryTheory.Center.inductionLift_comp_endπ`, and
-  `CategoryTheory.Center.inductionObj_hom_ext_endπ`: the universal end lift and uniqueness
-  principle in `C`;
+  `CategoryTheory.Center.inductionObj_map_hom_ext_endπ`: simple-summand assembly into
+  `F.obj (inductionObj X)`, universal end factorization under an additive functor `F : C ⥤ D`,
+  and uniqueness principles;
+* `CategoryTheory.Center.inductionLift`, `CategoryTheory.Center.inductionLift_comp_π`,
+  `CategoryTheory.Center.inductionLift_comp_endπ`, and
+  `CategoryTheory.Center.inductionObj_hom_ext_endπ`: simple-summand assembly, universal end
+  factorization, and uniqueness principles in `C`;
 * `CategoryTheory.Center.inductionBifunctor`, `CategoryTheory.Center.inductionBifunctorMap`,
   `CategoryTheory.Center.inductionWedge`, `CategoryTheory.Center.isLimitInductionWedge`,
   `CategoryTheory.Center.hasEnd_inductionBifunctor`, and
@@ -305,8 +307,11 @@ theorem inductionObj_map_hom_ext {D : Type*} [Category* D] [Preadditive D]
     f₁ = f₂ :=
   Fan.IsLimit.hom_ext (isBilimitOfPreserves F (biproduct.isBilimit _)).isLimit _ _ h
 
-/-- Universal end lift into `F.obj (inductionObj X)` associated to a family
-`w : ∀ Y : C, W ⟶ F.obj (Y ⊗ X ⊗ Yᘁ)` under a functor `F : C ⥤ D`. -/
+/-- Assemble a morphism `W ⟶ F.obj (inductionObj X)` from the components `w S.repr` on the
+simple summands of `inductionObj X`, by summing
+`w S.repr ≫ F.map (biproduct.ι (inductionSummand X) S)`. See
+`CategoryTheory.Center.inductionMapLift_comp_map_endπ` for factorization of a dinatural family
+under an additive functor `F : C ⥤ D` when `C` is finite semisimple and monoidal preadditive. -/
 def inductionMapLift {D : Type*} [Category* D] [Preadditive D]
     {F : C ⥤ D} {W : D} {X : C}
     (w : ∀ Y : C, W ⟶ F.obj (Y ⊗ X ⊗ Yᘁ)) :
@@ -329,7 +334,9 @@ theorem inductionMapLift_comp_map_π {D : Type*} [Category* D] [Preadditive D]
   · intro hS
     exact absurd (Finset.mem_univ S) hS
 
-/-- Universal end lift into `inductionObj X` associated to a wedge `w : ∀ Y : C, W ⟶ Y ⊗ X ⊗ Yᘁ`. -/
+/-- Assemble a morphism `W ⟶ inductionObj X` from the components `w S.repr` on the simple
+summands of `inductionObj X`. See `CategoryTheory.Center.inductionLift_comp_endπ` for
+factorization of a dinatural family when `C` is finite semisimple and monoidal preadditive. -/
 def inductionLift {W X : C} (w : ∀ Y : C, W ⟶ Y ⊗ X ⊗ Yᘁ) : W ⟶ inductionObj X :=
   inductionMapLift (F := 𝟭 C) w
 
@@ -370,7 +377,7 @@ theorem inductionObj_hom_ext_endπ {W X : C}
 variable [MonoidalPreadditive C]
 
 /-- Universal property of `inductionEndπ` under an additive functor `F : C ⥤ D`: any dinatural
-wedge `w : ∀ Y : C, W ⟶ F.obj (Y ⊗ X ⊗ Yᘁ)` factors through `inductionMapLift w`. -/
+family `w : ∀ Y : C, W ⟶ F.obj (Y ⊗ X ⊗ Yᘁ)` factors through `inductionMapLift w`. -/
 @[reassoc]
 theorem inductionMapLift_comp_map_endπ {D : Type*} [Category* D] [Preadditive D]
     {F : C ⥤ D} [F.Additive] {W : D} {X : C}

@@ -48,13 +48,14 @@ right adjunction `forgetInductionAdjunction : Center.forget C ⊣ Center.inducti
   `CategoryTheory.Center.map_ι_comp_inductionMapDesc`,
   `CategoryTheory.Center.map_coendι_comp_inductionMapDesc`,
   `CategoryTheory.Center.inductionObj_map_hom_ext_ι`, and
-  `CategoryTheory.Center.inductionObj_map_hom_ext_coendι`: the universal coend descent and
-  uniqueness principles under a functor `F : C ⥤ D`;
+  `CategoryTheory.Center.inductionObj_map_hom_ext_coendι`: simple-summand assembly out of
+  `F.obj (inductionObj X)`, universal coend factorization under an additive functor `F : C ⥤ D`,
+  and uniqueness principles;
 * `CategoryTheory.Center.inductionDesc`,
   `CategoryTheory.Center.ι_comp_inductionDesc`,
   `CategoryTheory.Center.inductionCoendι_comp_inductionDesc`, and
-  `CategoryTheory.Center.inductionObj_hom_ext_coendι`: the universal coend descent and uniqueness
-  principle in `C`;
+  `CategoryTheory.Center.inductionObj_hom_ext_coendι`: simple-summand assembly, universal coend
+  factorization, and uniqueness principles in `C`;
 * `CategoryTheory.Center.inductionCowedge`,
   `CategoryTheory.Center.isColimitInductionCowedge`,
   `CategoryTheory.Center.hasCoend_inductionBifunctor`, and
@@ -313,8 +314,10 @@ theorem inductionObj_map_hom_ext_ι {D : Type*} [Category* D] [HasZeroMorphisms 
     f₁ = f₂ :=
   Cofan.IsColimit.hom_ext (isBilimitOfPreserves F (biproduct.isBilimit _)).isColimit _ _ h
 
-/-- Universal coend descent out of `F.obj (inductionObj X)` associated to a family
-`w : ∀ Y : C, F.obj (Y ⊗ X ⊗ Yᘁ) ⟶ W` under a biproduct-preserving functor `F : C ⥤ D`. -/
+/-- Assemble a morphism out of `F.obj (inductionObj X)` from the components `w S.repr` on the
+simple summands of `inductionObj X`, via the preserved biproduct colimit. See
+`CategoryTheory.Center.map_coendι_comp_inductionMapDesc` for factorization of a dinatural family
+under an additive functor `F : C ⥤ D` when `C` is finite semisimple and monoidal preadditive. -/
 def inductionMapDesc {D : Type*} [Category* D] [HasZeroMorphisms D]
     {F : C ⥤ D} [F.PreservesZeroMorphisms] {X : C}
     [PreservesBiproduct (inductionSummand X) F] {W : D}
@@ -333,8 +336,9 @@ theorem map_ι_comp_inductionMapDesc {D : Type*} [Category* D] [HasZeroMorphisms
   (isBilimitOfPreserves F (biproduct.isBilimit _)).isColimit.fac
     (Cofan.mk W fun T : SimpleClasses C ↦ w T.repr) ⟨S⟩
 
-/-- Universal coend descent out of `inductionObj X` associated to a cowedge
-`w : ∀ Y : C, Y ⊗ X ⊗ Yᘁ ⟶ W`. -/
+/-- Assemble a morphism `inductionObj X ⟶ W` from the components `w S.repr` on the simple
+summands of `inductionObj X`. See `CategoryTheory.Center.inductionCoendι_comp_inductionDesc` for
+factorization of a dinatural family when `C` is finite semisimple and monoidal preadditive. -/
 def inductionDesc {X W : C} (w : ∀ Y : C, Y ⊗ X ⊗ Yᘁ ⟶ W) : inductionObj X ⟶ W :=
   inductionMapDesc (F := 𝟭 C) w
 
@@ -377,7 +381,7 @@ theorem inductionObj_hom_ext_coendι {X W : C}
 variable [MonoidalPreadditive C]
 
 /-- Universal property of `inductionCoendι` under an additive functor `F : C ⥤ D`: any dinatural
-cowedge `w : ∀ Y : C, F.obj (Y ⊗ X ⊗ Yᘁ) ⟶ W` factors through `inductionMapDesc w`. -/
+family `w : ∀ Y : C, F.obj (Y ⊗ X ⊗ Yᘁ) ⟶ W` factors through `inductionMapDesc w`. -/
 @[reassoc]
 theorem map_coendι_comp_inductionMapDesc {D : Type*} [Category* D] [Preadditive D]
     {F : C ⥤ D} [F.Additive] {X : C} {W : D}
