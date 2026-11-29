@@ -124,8 +124,7 @@ theorem apply_mem_realRoots_iff (w : R.weylGroup hA) {α : Dual K H} :
   have hsmul : w • R.realRoots hA = R.realRoots hA := by
     simp only [realRoots, Set.smul_set_iUnion, MulAction.smul_orbit]
   rw [← LinearEquiv.smul_def, ← Subgroup.smul_def w α]
-  nth_rw 1 [← hsmul]
-  exact Set.smul_mem_smul_set_iff (a := w) (x := α) (s := R.realRoots hA)
+  simpa only [hsmul] using Set.smul_mem_smul_set_iff (a := w) (x := α) (s := R.realRoots hA)
 
 /-- Negation preserves and reflects membership in the real roots. -/
 @[simp]
@@ -311,8 +310,8 @@ theorem realCoroot_weylGroup_apply_eq_ambientAction (hdiag : ∀ i, A i i = 2)
         ((R.apply_mem_realRoots_iff (diag_map_intCast hdiag) w).mpr hα) =
       R.ambientAction (diag_map_intCast hdiag) w (R.realCoroot hdiag hoff hzero hα) := by
   obtain ⟨u, i, rfl⟩ := (R.mem_realRoots_iff (diag_map_intCast hdiag)).mp hα
-  rw [R.realCoroot_eq_of_apply_root hdiag hoff hzero _
-      (by rw [Subgroup.coe_mul, mul_apply_eq_comp]),
+  rw [R.realCoroot_eq_of_apply_root hdiag hoff hzero _ (w := w * u) (i := i)
+      (by simp [mul_apply_eq_comp]),
     map_mul, mul_apply_eq_comp, R.realCoroot_eq_ambientAction_coroot hdiag hoff hzero u i]
 
 /-- Negating a real root negates its real coroot: `(-α)^∨ = -α^∨`. -/
@@ -444,8 +443,8 @@ theorem realReflection_weylGroup_apply_eq_conj (hdiag : ∀ i, A i i = 2)
         ((R.apply_mem_realRoots_iff (diag_map_intCast hdiag) w).mpr hα) =
       w * R.realReflection hdiag hoff hzero hα * w⁻¹ := by
   obtain ⟨u, i, rfl⟩ := (R.mem_realRoots_iff (diag_map_intCast hdiag)).mp hα
-  rw [R.realReflection_eq_of_apply_root hdiag hoff hzero _
-      (by rw [Subgroup.coe_mul, mul_apply_eq_comp]),
+  rw [R.realReflection_eq_of_apply_root hdiag hoff hzero _ (w := w * u) (i := i)
+      (by simp [mul_apply_eq_comp]),
     R.realReflection_eq_conj_weylSimple hdiag hoff hzero u i]
   simp [mul_assoc]
 

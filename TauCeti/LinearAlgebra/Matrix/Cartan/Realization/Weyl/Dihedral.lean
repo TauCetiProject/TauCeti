@@ -77,7 +77,10 @@ noncomputable def dihedralGroupMulEquivWeyl {I K H : Type*} [Field K]
     {i j : I} (hpair : ∀ k : I, k = i ∨ k = j) {n : ℕ}
     (hn : orderOf (R.weylSimple hdiag i * R.weylSimple hdiag j) = n) :
     DihedralGroup n ≃* R.weylGroup hdiag := by
-  have hp : ({i, j} : Set I) = Set.univ := Set.eq_univ_of_forall hpair
+  have hmem : ∀ k : I, k ∈ ({i, j} : Set I) := fun k ↦ by
+    rw [Set.mem_insert_iff, Set.mem_singleton_iff]
+    exact hpair k
+  have hp : ({i, j} : Set I) = Set.univ := Set.eq_univ_of_forall hmem
   have hrange : ({R.weylSimple hdiag i, R.weylSimple hdiag j} : Set _) =
       Set.range (R.weylSimple hdiag) := by
     rw [← Set.image_pair, hp, Set.image_univ]
