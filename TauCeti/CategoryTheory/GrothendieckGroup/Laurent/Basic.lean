@@ -309,12 +309,12 @@ noncomputable def mapEquiv (h : GradedExactEquiv E E') :
     LaurentK0 E ≃ₗ[LaurentPolynomial ℤ] LaurentK0 E' :=
   LinearEquiv.ofLinearMap (map h.toGradedConflationExact) (map h.symm.toGradedConflationExact)
     (hom_ext E' fun X => by
-      simp only [LinearMap.comp_apply, map_of, GradedExactEquiv.symm_equiv,
-        Equivalence.symm_functor, LinearMap.id_coe, id_eq]
+      simp only [LinearMap.comp_apply, map_of, GradedExactEquiv.symm_toExactEquiv,
+        ExactEquiv.symm_equiv, Equivalence.symm_functor, LinearMap.id_coe, id_eq]
       exact of_congr E' (h.equiv.counitIso.app X))
     (hom_ext E fun X => by
-      simp only [LinearMap.comp_apply, map_of, GradedExactEquiv.symm_equiv,
-        Equivalence.symm_functor, LinearMap.id_coe, id_eq]
+      simp only [LinearMap.comp_apply, map_of, GradedExactEquiv.symm_toExactEquiv,
+        ExactEquiv.symm_equiv, Equivalence.symm_functor, LinearMap.id_coe, id_eq]
       exact of_congr E (h.equiv.unitIso.app X).symm)
 
 @[simp]

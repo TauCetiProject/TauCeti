@@ -317,11 +317,6 @@ theorem refl_toExactEquiv (E : GradedExactStructure C) :
     (GradedExactEquiv.refl E).toExactEquiv = ExactEquiv.refl E.toExactStructure :=
   (rfl)
 
-/-- The equivalence underlying the identity graded exact equivalence. -/
-theorem refl_equiv (E : GradedExactStructure C) :
-    (GradedExactEquiv.refl E).equiv = CategoryTheory.Equivalence.refl :=
-  ExactEquiv.refl_equiv E.toExactStructure
-
 /-- The identity graded exact equivalence commutes with the shift by the canonical identity
 morphism. -/
 @[simp]
@@ -345,10 +340,6 @@ protected def symm (h : GradedExactEquiv E E') : GradedExactEquiv E' E where
 theorem symm_toExactEquiv (h : GradedExactEquiv E E') :
     h.symm.toExactEquiv = h.toExactEquiv.symm :=
   (rfl)
-
-/-- The equivalence underlying the inverse of a graded exact equivalence. -/
-theorem symm_equiv (h : GradedExactEquiv E E') : h.symm.equiv = h.equiv.symm :=
-  ExactEquiv.symm_equiv h.toExactEquiv
 
 /-- The shift commutation of the inverse equivalence is the inverse of the original commutation,
 conjugated by the unit and counit of the equivalence. -/
@@ -376,11 +367,6 @@ protected def trans (h : GradedExactEquiv E E') (h' : GradedExactEquiv E' E'') :
 theorem trans_toExactEquiv (h : GradedExactEquiv E E') (h' : GradedExactEquiv E' E'') :
     (h.trans h').toExactEquiv = h.toExactEquiv.trans h'.toExactEquiv :=
   (rfl)
-
-/-- The equivalence underlying a composite of graded exact equivalences. -/
-theorem trans_equiv (h : GradedExactEquiv E E') (h' : GradedExactEquiv E' E'') :
-    (h.trans h').equiv = h.equiv.trans h'.equiv :=
-  ExactEquiv.trans_equiv h.toExactEquiv h'.toExactEquiv
 
 /-- The shift commutation of a composite equivalence composes the two shift commutations. -/
 @[simp]
