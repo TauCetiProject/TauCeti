@@ -9,12 +9,16 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Genus
 public import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
 
 /-!
-# The genus of a geometrically connected, geometrically reduced proper scheme
+# Genus and Euler characteristic of geometrically connected schemes
 
-`Scheme.genus_eq_iff_eulerCharBelow_trivial_eq` gives the pointwise numerical comparison
-in `StableReduction/README.md` §2.2. It uses
-`Scheme.baseRingToGlobalSections_bijective_of_geometricallyReduced_of_geometricallyConnected`
-and `TauCeti.AlgebraicGeometry.eulerCharBelow_trivial_eq_one_sub_genus_of_surjective`.
+`Scheme.genus_eq_iff_eulerCharBelow_trivial_eq` recovers the genus of a geometrically connected,
+geometrically reduced proper scheme over a field from the degree-`2` truncation of the Euler
+characteristic of its structure sheaf. It applies in particular to individual geometric fibres
+and needs only universal closedness and quasi-separatedness instead of properness.
+
+The comparison specializes
+`TauCeti.AlgebraicGeometry.eulerCharBelow_trivial_eq_one_sub_genus_of_surjective` using
+`Scheme.baseRingToGlobalSections_bijective_of_geometricallyReduced_of_geometricallyConnected`.
 -/
 
 public section
@@ -25,13 +29,13 @@ namespace TauCeti.AlgebraicGeometry
 
 universe u
 
-/-- For a geometrically connected, geometrically reduced proper scheme over a field `k`
-with finite-dimensional `H¹(X, 𝒪_X)`, the genus is `g` exactly when the truncated Euler
-characteristic `dim H⁰ - dim H¹` is `1 - g`. This is the pointwise comparison for
-geometric fibres in `StableReduction/README.md` §2.2. -/
-theorem _root_.AlgebraicGeometry.Scheme.genus_eq_iff_eulerCharBelow_trivial_eq {X : Scheme.{u}}
+/-- For a universally closed, quasi-separated, geometrically connected and geometrically
+reduced scheme over a field `k` with finite-dimensional `H¹(X, 𝒪_X)`, the genus is `g`
+exactly when the truncated Euler characteristic `dim H⁰ - dim H¹` is `1 - g`. -/
+theorem _root_.AlgebraicGeometry.Scheme.genus_eq_iff_eulerCharBelow_trivial_eq (X : Scheme.{u})
     (k : Type u) [Field k]
-    [X.Over (Spec (.of k))] [IsProper (X ↘ Spec (.of k))]
+    [X.Over (Spec (.of k))] [UniversallyClosed (X ↘ Spec (.of k))]
+    [QuasiSeparated (X ↘ Spec (.of k))]
     [GeometricallyReduced (X ↘ Spec (.of k))] [GeometricallyConnected (X ↘ Spec (.of k))]
     [FiniteDimensional k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1)] (g : ℕ) :
     X.genus k = g ↔ Scheme.Modules.eulerCharBelow k X (InvertibleSheaf.trivial X).obj 2 =
