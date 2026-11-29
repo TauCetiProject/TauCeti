@@ -33,7 +33,8 @@ solution satisfies the Riccati equation `W' = z − W²`.
 * `TauCeti.hasDerivAt_deriv_div_of_airy_ode_at`, `TauCeti.hasDerivAt_deriv_div_of_airy_ode`: the
   Riccati form (DLMF 9.2.16), pointwise and for entire solutions;
 * `TauCeti.airy_ode_comp_mul_left`: if `w'' = z w` and `ν³ = 1`, then `z ↦ w(νz)` solves the same
-  equation;
+  equation; `TauCeti.airyAi_ode_comp_mul_left`, `TauCeti.airyBi_ode_comp_mul_left`: in particular
+  `z ↦ Ai(νz)` and `z ↦ Bi(νz)` do (DLMF 9.2.2);
 * `TauCeti.airy_inhomogeneous_ode_rotation`: for a cube root of unity `ν`, the rotation
   `f ↦ (z ↦ ν f(ν z))` preserves every equation `w'' = z w + c`.
 
@@ -267,6 +268,16 @@ theorem airy_ode_comp_mul_left {w : ℂ → ℂ} {ν : ℂ} (hw : ∀ z, deriv^[
   simp only [← iteratedDeriv_eq_iterate, iteratedDeriv_comp_mul_left, smul_eq_mul]
   rw [iteratedDeriv_eq_iterate, hw]
   linear_combination z * w (ν * z) * hν
+
+/-- For a cube root of unity `ν`, `z ↦ Ai(νz)` solves Airy's equation (DLMF 9.2.2). -/
+theorem airyAi_ode_comp_mul_left {ν : ℂ} (hν : ν ^ 3 = 1) (z : ℂ) :
+    deriv^[2] (fun u => airyAi (ν * u)) z = z * airyAi (ν * z) :=
+  airy_ode_comp_mul_left airyAi_ode hν z
+
+/-- For a cube root of unity `ν`, `z ↦ Bi(νz)` solves Airy's equation (DLMF 9.2.2). -/
+theorem airyBi_ode_comp_mul_left {ν : ℂ} (hν : ν ^ 3 = 1) (z : ℂ) :
+    deriv^[2] (fun u => airyBi (ν * u)) z = z * airyBi (ν * z) :=
+  airy_ode_comp_mul_left airyBi_ode hν z
 
 /-- **Rotation symmetry** of the inhomogeneous Airy equation: if `f'' = z f + c` and `ν³ = 1`,
 then the rotated function `z ↦ ν f(ν z)` satisfies the same equation. No differentiability of `f`

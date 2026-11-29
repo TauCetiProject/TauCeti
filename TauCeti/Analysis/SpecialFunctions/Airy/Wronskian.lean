@@ -6,19 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Airy.Equation
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # Airy functions: rotated solutions and their Wronskians
 
 For a cube root of unity `ν`, the functions `z ↦ Ai(νz)` and `z ↦ Bi(νz)` solve Airy's equation
-(DLMF 9.2.2). Their Wronskians with one another are constants, which DLMF 9.2.8–9.2.9 evaluate for
-`ν = ω^{±1}`, where `ω = e^{2πi/3}`.
+(DLMF 9.2.2, `TauCeti.airyAi_ode_comp_mul_left` in `Airy/Equation.lean`). Their Wronskians with one
+another are constants, which DLMF 9.2.8–9.2.9 evaluate for `ν = ω^{±1}`, where `ω = e^{2πi/3}`.
 
 ## Main results
 
-* `TauCeti.airyAi_ode_comp_mul_left`, `TauCeti.airyBi_ode_comp_mul_left`: `z ↦ Ai(νz)` and
-  `z ↦ Bi(νz)` solve Airy's equation (DLMF 9.2.2);
 * `TauCeti.airyAi_zero_mul_deriv_airyAi_zero`: `Ai(0) Ai′(0) = −1/(2π√3)`;
 * `TauCeti.wronskian_airyAi_comp_mul_left`: for cube roots of unity `μ` and `ν`,
   `𝒲{Ai(μz), Ai(νz)} = (μ − ν)/(2π√3)`;
@@ -50,16 +49,6 @@ open Complex
 open scoped Real
 
 namespace TauCeti
-
-/-- For a cube root of unity `ν`, `z ↦ Ai(νz)` solves Airy's equation (DLMF 9.2.2). -/
-theorem airyAi_ode_comp_mul_left {ν : ℂ} (hν : ν ^ 3 = 1) (z : ℂ) :
-    deriv^[2] (fun u => airyAi (ν * u)) z = z * airyAi (ν * z) :=
-  airy_ode_comp_mul_left airyAi_ode hν z
-
-/-- For a cube root of unity `ν`, `z ↦ Bi(νz)` solves Airy's equation (DLMF 9.2.2). -/
-theorem airyBi_ode_comp_mul_left {ν : ℂ} (hν : ν ^ 3 = 1) (z : ℂ) :
-    deriv^[2] (fun u => airyBi (ν * u)) z = z * airyBi (ν * z) :=
-  airy_ode_comp_mul_left airyBi_ode hν z
 
 /-- `Ai(0) Ai′(0) = −1/(2π√3)`. -/
 theorem airyAi_zero_mul_deriv_airyAi_zero :
@@ -121,11 +110,6 @@ private theorem exp_two_pi_mul_I_div_three_pow_three : cexp (2 * π * I / 3) ^ 3
 private theorem exp_neg_two_pi_mul_I_div_three_pow_three : cexp (-(2 * π * I / 3)) ^ 3 = 1 := by
   rw [exp_neg, inv_pow, exp_two_pi_mul_I_div_three_pow_three, inv_one]
 
-/-- `(√3 : ℂ)² = 3`. -/
-private theorem ofReal_sqrt_three_sq : (√3 : ℂ) ^ 2 = 3 := by
-  rw [← ofReal_pow, Real.sq_sqrt (by norm_num)]
-  norm_num
-
 /-- `𝒲{Ai(z), Ai(zν)} = (1 − ν)/(2π√3)` for a cube root of unity `ν`. -/
 private theorem wronskian_airyAi_mul {ν : ℂ} (hν : ν ^ 3 = 1) (z : ℂ) :
     airyAi z * deriv (fun u => airyAi (u * ν)) z - deriv airyAi z * airyAi (z * ν) =
@@ -143,7 +127,7 @@ theorem wronskian_airyAi_mul_exp_neg_two_pi_mul_I_div_three (z : ℂ) :
   have hs : (√3 : ℂ) ≠ 0 := ofReal_ne_zero.mpr (by positivity)
   have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
   field_simp
-  linear_combination -ofReal_sqrt_three_sq
+  linear_combination -(sq_ofReal_sqrt (x := 3) (by norm_num)).trans (ofReal_ofNat 3)
 
 /-- `𝒲{Ai(z), Ai(z e^{2πi/3})} = e^{−πi/6}/(2π)` (DLMF 9.2.8, lower signs). -/
 theorem wronskian_airyAi_mul_exp_two_pi_mul_I_div_three (z : ℂ) :
@@ -155,7 +139,7 @@ theorem wronskian_airyAi_mul_exp_two_pi_mul_I_div_three (z : ℂ) :
   have hs : (√3 : ℂ) ≠ 0 := ofReal_ne_zero.mpr (by positivity)
   have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
   field_simp
-  linear_combination -ofReal_sqrt_three_sq
+  linear_combination -(sq_ofReal_sqrt (x := 3) (by norm_num)).trans (ofReal_ofNat 3)
 
 /-- `𝒲{Ai(z e^{−2πi/3}), Ai(z e^{2πi/3})} = 1/(2πi)` (DLMF 9.2.9). -/
 theorem wronskian_airyAi_rotations (z : ℂ) :
