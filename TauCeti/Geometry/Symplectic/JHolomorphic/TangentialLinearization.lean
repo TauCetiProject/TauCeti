@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Analysis.Complex.Wirtinger.Basic
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Linearization
+import TauCeti.Analysis.Calculus.LeftInverseAlong
+import TauCeti.Analysis.Normed.Module.ContinuousInverse
+import Mathlib.Analysis.Normed.Module.Connected
 
 /-!
 # Tangential Cauchy–Riemann linearization
@@ -14,7 +17,9 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.Linearization
 In a holomorphic source coordinate, the half-normalized linearization on an
 infinitesimal reparametrization is the differential applied to the conjugate
 Wirtinger derivative of the source field. The identity and the commutation
-with the complex structures hold at critical points as well.
+with the complex structures hold at critical points as well. Continuity of the linearization
+extends the commutation to continuously differentiable fields tangent on the punctured
+neighbourhood.
 
 See Wendl, *Automatic transversality and orbifolds of punctured holomorphic
 curves in dimension four*, Lemma 3.8, for the unhalved convention.
@@ -22,7 +27,7 @@ curves in dimension four*, Lemma 3.8, for the unhalved convention.
 
 public noncomputable section
 
-open ContinuousLinearMap Filter
+open ContinuousLinearMap Filter Set TopologicalSpace
 open scoped ContDiff Topology
 
 namespace TauCeti
@@ -95,5 +100,53 @@ theorem zeroOrder_eq_zero_on_fderiv_of_normalizedCauchyRiemannLinearization
   have h_apply := congrArg (J (u x)) h_test
   rw [map_zero, map_smul, hJ_sq, smul_neg, ← neg_smul, neg_neg] at h_apply
   exact (smul_eq_zero.mp h_apply.symm).resolve_left (by norm_num)
+
+local notation "j" => (lsmul ℝ ℂ Complex.I : ℂ →L[ℝ] ℂ)
+
+/-- The normalized linearization is complex-linear on tangent directions across an isolated
+branch point. The direction need only lie in the differential range on the punctured
+neighbourhood. -/
+theorem normalizedCauchyRiemannLinearization_commutes_on_tangent
+    {Ω : Opens ℂ} {W : Set V} {u ξ : ℂ → V} {J : V → V →L[ℝ] V}
+    {x : ℂ} (hx : x ∈ Ω)
+    (hu : ContDiffOn ℝ 2 u Ω) (hW : IsOpen W) (huW : MapsTo u Ω W)
+    (hJ : ContDiffOn ℝ 1 J W) (hξ : ContDiffOn ℝ 1 ξ Ω)
+    (hhol : ∀ z ∈ Ω, cauchyRiemannOperator j J u z = 0)
+    (ht : ∀ z ∈ Ω, z ≠ x → Function.Injective (fderiv ℝ u z) ∧
+      ξ z ∈ (fderiv ℝ u z).toLinearMap.range) (v : ℂ) :
+    normalizedCauchyRiemannLinearization j J u (fun z ↦ J (u z) (ξ z)) x v =
+      J (u x) (normalizedCauchyRiemannLinearization j J u ξ x v) := by
+  let η (z : ℂ) := J (u z) (ξ z)
+  have hη : ContDiffOn ℝ 1 η Ω := (hJ.comp (hu.of_le (by norm_num)) huW).clm_apply hξ
+  have hNx := Ω.isOpen.mem_nhds hx
+  have hJx := hJ.contDiffAt (hW.mem_nhds (huW hx))
+  have hu₁ : ContDiffAt ℝ 1 u x := (hu.contDiffAt hNx).of_le (by norm_num)
+  have hv : ContinuousAt (fun _ : ℂ ↦ v) x := continuousAt_const
+  have hL := (continuousAt_normalizedCauchyRiemannLinearization («j» := j)
+    hu₁ (hη.contDiffAt hNx) hJx).clm_apply hv
+  have hR := (hJx.continuousAt.comp (hu.contDiffAt hNx).continuousAt).clm_apply
+    ((continuousAt_normalizedCauchyRiemannLinearization («j» := j)
+      hu₁ (hξ.contDiffAt hNx) hJx).clm_apply hv)
+  apply tendsto_nhds_unique_of_eventuallyEq (l := 𝓝[≠] x)
+    hL.continuousWithinAt hR.continuousWithinAt
+  filter_upwards [self_mem_nhdsWithin (a := x) (s := ({x} : Set ℂ)ᶜ),
+    mem_nhdsWithin_of_mem_nhds hNx] with z hzx hz
+  have hz' : z ≠ x := hzx
+  have hzN := Ω.isOpen.mem_nhds hz
+  have hhol' : ∀ᶠ y in 𝓝 z, cauchyRiemannOperator j J u y = 0 := by
+    filter_upwards [hzN] with y hy using hhol y hy
+  have hr : ∀ᶠ y in 𝓝 z, ξ y ∈ (fderiv ℝ u y).toLinearMap.range := by
+    filter_upwards [hzN, isOpen_ne.mem_nhds hz'] with y hy hy' using (ht y hy hy').2
+  have huz := hu.contDiffAt hzN
+  have hd := (huz.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
+  obtain ⟨a, ha, hEq⟩ := hd.exists_differentiableAt_eventually_eq_apply
+    (.of_injective_of_finiteDimensional_domain (ht z hz hz').1)
+    ((hξ.contDiffAt hzN).differentiableAt one_ne_zero) hr
+  have hηEq : η =ᶠ[𝓝 z] fun y ↦ J (u y) (fderiv ℝ u y (a y)) :=
+    hEq.mono fun y h ↦ congrArg (J (u y)) h
+  have hEq' : ξ =ᶠ[𝓝 z] fun y ↦ fderiv ℝ u y (a y) := hEq
+  rw [hηEq.normalizedCauchyRiemannLinearization_eq, hEq'.normalizedCauchyRiemannLinearization_eq]
+  exact normalizedCauchyRiemannLinearization_fderiv_apply_complex huz ha
+    ((hJ.contDiffAt (hW.mem_nhds (huW hz))).differentiableAt one_ne_zero) hhol' v
 
 end TauCeti
