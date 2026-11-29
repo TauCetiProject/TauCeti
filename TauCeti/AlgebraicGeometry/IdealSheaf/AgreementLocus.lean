@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.WeilRestriction
 
-import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 
 /-!
@@ -21,12 +20,14 @@ relative diagonal `pullback.diagonal` along the pair of maps and applying Tau Ce
 `Scheme.IdealSheafData.weilRestriction`. The criterion
 `Scheme.Hom.agreementLocus_le_ker_iff` says that the agreement ideal lies in the kernel of a test
 map exactly when the two morphisms agree on the pulled-back family, not just on its points.
-Without separatedness, `CategoryTheory.IsPullback.agreementLocus_le_ker_iff_diagonal_ker_le`
-instead tests whether the relative diagonal ideal vanishes on the pulled-back pair. The theorem
-`Scheme.Hom.existsUnique_comp_subschemeι_agreementLocus_iff` gives the unique factorization
-through the closed locus, and `Scheme.Hom.pullback_snd_subschemeι_agreementLocus_comp_eq`
-gives agreement on the family over the locus itself. Its defining ideal commutes with arbitrary
-base change by `CategoryTheory.IsPullback.comap_agreementLocus`.
+Without separatedness, `CategoryTheory.IsPullback.agreementLocus_le_ker_iff_ker_diagonal_le`
+instead tests whether the relative diagonal ideal vanishes on the pulled-back pair.
+When `p` is separated, `simp` reduces unique factorization through the closed locus to
+agreement on the pulled-back family, using `Scheme.Hom.existsUnique_comp_eq_iff_ker_le`,
+`Scheme.IdealSheafData.ker_subschemeι`, and `Scheme.Hom.agreementLocus_le_ker_iff`.
+`Scheme.Hom.pullback_snd_subschemeι_agreementLocus_comp_eq` gives agreement on the family over
+the locus itself. Its defining ideal commutes with arbitrary base change by
+`CategoryTheory.IsPullback.comap_agreementLocus`.
 
 ## References
 
@@ -56,7 +57,7 @@ variable {g} in
 /-- In any pullback square for the finite locally free family, the agreement ideal vanishes on
 the base map exactly when the relative diagonal ideal vanishes on the pulled-back pair.
 This does not require `p` to be separated. -/
-theorem _root_.CategoryTheory.IsPullback.agreementLocus_le_ker_iff_diagonal_ker_le
+theorem _root_.CategoryTheory.IsPullback.agreementLocus_le_ker_iff_ker_diagonal_le
     {T X' : Scheme.{u}} {t : T ⟶ S} {g' : X' ⟶ T} {i : X' ⟶ X}
     (H : IsPullback g' i t g) {h : a ≫ p = b ≫ p} :
     g.agreementLocus h ≤ t.ker ↔ (pullback.diagonal p).ker ≤ (i ≫ pullback.lift a b h).ker := by
@@ -74,7 +75,7 @@ theorem _root_.CategoryTheory.IsPullback.agreementLocus_le_ker_iff [IsSeparated 
     {T X' : Scheme.{u}} {t : T ⟶ S} {g' : X' ⟶ T} {i : X' ⟶ X}
     (H : IsPullback g' i t g) (h : a ≫ p = b ≫ p) :
     g.agreementLocus h ≤ t.ker ↔ i ≫ a = i ≫ b := by
-  rw [H.agreementLocus_le_ker_iff_diagonal_ker_le, p.ker_diagonal_le_ker_iff]
+  rw [H.agreementLocus_le_ker_iff_ker_diagonal_le, p.ker_diagonal_le_ker_iff]
   simp only [Category.assoc, pullback.lift_fst, pullback.lift_snd]
 
 variable {g} in
@@ -85,18 +86,6 @@ variable {g} in
 theorem agreementLocus_le_ker_iff [IsSeparated p] {T : Scheme.{u}} {t : T ⟶ S} :
     g.agreementLocus h ≤ t.ker ↔ pullback.snd t g ≫ a = pullback.snd t g ≫ b :=
   (IsPullback.of_hasPullback t g).agreementLocus_le_ker_iff h
-
-variable {g} in
-/-- If `p : Y ⟶ B` is separated, a map `t : T ⟶ S` factors uniquely through the closed subscheme
-of `g.agreementLocus h` if and only if `a` and `b` agree on the family pulled back to `T`.
-This is not a separate `@[simp]` lemma: the general closed-immersion criterion and the
-agreement kernel criterion already simplify the factorization. -/
-theorem existsUnique_comp_subschemeι_agreementLocus_iff [IsSeparated p]
-    {T : Scheme.{u}} {t : T ⟶ S} :
-    (∃! u : T ⟶ (g.agreementLocus h).subscheme, u ≫ (g.agreementLocus h).subschemeι = t) ↔
-      pullback.snd t g ≫ a = pullback.snd t g ≫ b := by
-  rw [Scheme.Hom.existsUnique_comp_eq_iff_ker_le, IdealSheafData.ker_subschemeι,
-    agreementLocus_le_ker_iff]
 
 /-- If `p : Y ⟶ B` is separated, the two maps over `B` agree on the family pulled back to
 the closed subscheme of `g.agreementLocus h`. -/
