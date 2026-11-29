@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Group.Subgroup.Map
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Ring.Idempotent
-public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Topology.Algebra.Ring.Basic
 
 import Mathlib.Tactic.LinearCombination
@@ -42,8 +41,7 @@ unipotent unit `he.radicalHom (ofAdd (aeval x p - aeval g p))`
 ## Main results
 
 * `IsIdempotentElem.units_map_radicalHom`: ring homomorphisms carry `he.radicalHom` to the
-  `radicalHom` of the image idempotent, and `Matrix.GeneralLinearGroup.map_radicalHom` is the
-  same statement for entrywise maps of `GL n`.
+  `radicalHom` of the image idempotent.
 * `IsIdempotentElem.mem_range_radicalHom_iff`:
   `u ∈ he.radicalHom.range ↔ (u : A) - 1 ∈ upperBlocks k e`.
 * `IsIdempotentElem.continuous_radicalHom`: over a topological ring `A`, `he.radicalHom` is
@@ -170,17 +168,6 @@ theorem units_map_radicalHom {B F : Type*} [Ring B] [FunLike F A B] [RingHomClas
   ext
   simp only [Units.coe_map, MonoidHom.coe_ofClass, coe_radicalHom, toAdd_ofAdd, map_add, map_mul,
     map_sub, map_one]
-
-/-- **Naturality of `radicalHom` in `GL n`.** Applying a ring homomorphism `f : R → S` entrywise
-to `1 + e * y * (1 - e) ∈ GL n R`, for an idempotent matrix `e` with `e.map f = e'`, gives
-`1 + e' * y.map f * (1 - e') ∈ GL n S`. -/
-theorem _root_.Matrix.GeneralLinearGroup.map_radicalHom {n R S : Type*} [Fintype n] [DecidableEq n]
-    [CommRing R] [CommRing S] (f : R →+* S) {e : Matrix n n R} (he : IsIdempotentElem e)
-    {e' : Matrix n n S} (he' : IsIdempotentElem e') (hf : e.map f = e')
-    (y : Multiplicative (Matrix n n R)) :
-    Matrix.GeneralLinearGroup.map f (he.radicalHom y) = he'.radicalHom (ofAdd (y.toAdd.map f)) :=
-  -- `GeneralLinearGroup.map f` is by definition `Units.map` of the entrywise map `f.mapMatrix`.
-  he.units_map_radicalHom he' f.mapMatrix hf y
 
 /-- A unit `u : Aˣ` lies in the range of `he.radicalHom` iff `(u : A) - 1 ∈ upperBlocks k e`. -/
 theorem mem_range_radicalHom_iff {k : Type*} [Semiring k] [Module k A] [SMulCommClass k A A]

@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
 public import TauCeti.LinearAlgebra.Matrix.Idempotent.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace
 public import TauCeti.RepresentationTheory.Smooth.CompactSupport.ConvIndicator
-public import TauCeti.RingTheory.Idempotents.Radical
 public import Mathlib.Topology.Algebra.Group.Units
-public import Mathlib.Topology.Instances.Matrix
 
 /-!
 # Functions on the finite adelic unitary group that are cuspidal at a split place
