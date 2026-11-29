@@ -70,7 +70,7 @@ section Of
 variable {𝓕 : Set (Finset α)}
 
 /-- Two members of `𝓕` are adjacent in `kneserGraphOf 𝓕` when they are distinct and disjoint. -/
-@[simp]
+@[simp, grind =]
 theorem kneserGraphOf_adj {A B : 𝓕} :
     (kneserGraphOf 𝓕).Adj A B ↔ A ≠ B ∧ Disjoint (A : Finset α) B := by
   rw [kneserGraphOf, fromRel_adj]
@@ -99,7 +99,7 @@ theorem kneserGraph_eq_kneserGraphOf (α : Type*) (k : ℕ) :
   (rfl)
 
 /-- Two `k`-subsets are adjacent in `KG(α, k)` when they are distinct and disjoint. -/
-@[simp]
+@[simp, grind =]
 theorem kneserGraph_adj {A B : {s : Finset α | s.card = k}} :
     (kneserGraph α k).Adj A B ↔ A ≠ B ∧ Disjoint (A : Finset α) B := by
   rw [kneserGraph_eq_kneserGraphOf, kneserGraphOf_adj]
