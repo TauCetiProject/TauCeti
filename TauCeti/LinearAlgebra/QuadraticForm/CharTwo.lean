@@ -105,9 +105,9 @@ that underpins the Arf invariant:
 * `QuadraticMap.nondegenerate_iff_finrank_ker_polarBilin_eq_one_and_anisotropic_of_odd_finrank`:
   in characteristic two and odd dimension, nondegeneracy is equivalent to an anisotropic
   restriction on a one-dimensional polar kernel.
-* `QuadraticMap.Nondegenerate.exists_equivalent_restrict_prod_smul_sq_of_odd_finrank`:
-  in characteristic two, an odd-dimensional nondegenerate form splits into its restriction to a
-  polar-kernel complement and a unit-scaled square on the kernel line, using
+* `QuadraticMap.exists_equivalent_restrict_prod_smul_sq_of_isCompl_ker_polarBilin`:
+  a form with an anisotropic polar-kernel line splits into its restriction to a polar-kernel
+  complement and a unit-scaled square on the kernel line, using
   `QuadraticMap.IsometryEquiv.prodRestrictOrthogonal` and `isRepresentedBy_smul_sq_iff`.
 * `QuadraticMap.nondegenerate_polar_iff_of_even_finrank`: on an even-dimensional space over any
   field, nonsingularity (nondegenerate polar form) agrees with `QuadraticMap.Nondegenerate`.
@@ -584,16 +584,15 @@ theorem nondegenerate_iff_finrank_ker_polarBilin_eq_one_and_anisotropic_of_odd_f
       exact congrArg Subtype.val (hA y ((restrict_apply Q _ y).trans hzero))
     · rw [← Module.finrank_eq_rank', hdim, Nat.cast_one]
 
-/-- In characteristic two, an odd-dimensional nondegenerate quadratic form splits as its
-restriction to any complement of the polar kernel and a unit-scaled square
-on the kernel line (SGA 7 II, Exposé XII, §1.1). -/
+/-- A quadratic form over a field with a one-dimensional, anisotropic polar kernel splits as its
+restriction to any complement of that kernel and a unit-scaled square on the kernel line
+(SGA 7 II, Exposé XII, §1.1). -/
 @[simp]
-theorem Nondegenerate.exists_equivalent_restrict_prod_smul_sq_of_odd_finrank [CharP K 2]
-    {Q : QuadraticForm K V} (hQ : Q.Nondegenerate) (hV : Odd (Module.finrank K V))
+theorem exists_equivalent_restrict_prod_smul_sq_of_isCompl_ker_polarBilin
+    {Q : QuadraticForm K V} (hL : Module.finrank K (LinearMap.ker Q.polarBilin) = 1)
+    (hA : (Q.restrict (LinearMap.ker Q.polarBilin)).Anisotropic)
     {W : Submodule K V} (hW : IsCompl W (LinearMap.ker Q.polarBilin)) :
     ∃ a : Kˣ, Q.Equivalent ((Q.restrict W).prod ((a : K) • QuadraticMap.sq)) := by
-  obtain ⟨hL, hA⟩ :=
-    (nondegenerate_iff_finrank_ker_polarBilin_eq_one_and_anisotropic_of_odd_finrank hV).mp hQ
   let L := LinearMap.ker Q.polarBilin
   have : FiniteDimensional K L := Module.finite_of_finrank_eq_succ hL
   have hdim : Module.finrank K K = Module.finrank K L := (Module.finrank_self K).trans hL.symm

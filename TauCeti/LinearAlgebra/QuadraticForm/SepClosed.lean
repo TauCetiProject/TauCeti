@@ -14,13 +14,12 @@ import TauCeti.LinearAlgebra.QuadraticForm.CharTwo
 /-!
 # Quadratic forms over a separably closed field
 
-This file proves that a finite-dimensional nondegenerate quadratic form over a separably closed
-field of characteristic different from two is equivalent to a sum of squares, so that such forms
-are classified up to equivalence by their dimension, and that such a form has a basis whose Gram
-matrix is the identity. It also characterizes representation by the dimension inequality and
-proves isotropy in dimension at least two.
+This file gives normal forms for finite-dimensional nondegenerate quadratic forms over a separably
+closed field, with separate arguments in characteristic two.
 
 ## Main results
+
+### Characteristic different from two
 
 * `QuadraticForm.equivalent_weightedSumSquares_of_isSepClosed`: a nondegenerate quadratic form is
   equivalent to the standard sum of squares.
@@ -36,10 +35,15 @@ proves isotropy in dimension at least two.
   quadratic forms is characterized by the inequality of their dimensions.
 * `QuadraticForm.not_anisotropic_of_isSepClosed`: every form in dimension at least two is isotropic.
 
+### Characteristic two
+
 * `TauCeti.equivalent_binaryQuadraticForm_zero_of_isSepClosed`: `a x² + xy + b y²` is isometric to
   `xy` over a separably closed field of characteristic two, using
   `IsSepClosed.exists_root_C_mul_X_pow_add_C_mul_X_add_C'` and
   `QuadraticMap.equivalent_binaryQuadraticForm_zero_iff_not_anisotropic`.
+
+### All characteristics
+
 * `QuadraticForm.equivalent_pi_binaryQuadraticForm_zero_of_isSepClosed`: a nondegenerate form
   of even rank is hyperbolic. In characteristic two its polar form is nondegenerate, so
   `QuadraticMap.isometryEquivPiBinaryQuadraticForm` gives the decomposition into binary planes.
@@ -48,7 +52,7 @@ proves isotropy in dimension at least two.
   a nondegenerate form of odd rank is the sum of hyperbolic planes and a nonzero square line.
   In characteristic two the symplectic decomposition applies only on the polar-kernel complement.
   The splitting uses `QuadraticMap.IsometryEquiv.prodRestrictOrthogonal` through
-  `QuadraticMap.Nondegenerate.exists_equivalent_restrict_prod_smul_sq_of_odd_finrank`.
+  `QuadraticMap.exists_equivalent_restrict_prod_smul_sq_of_isCompl_ker_polarBilin`.
   The shared polar-kernel dimension calculation
   `QuadraticMap.finrank_ker_polarBilin_eq_mod_two_of_le_one` is also used by
   `QuadraticMap.nondegenerate_polar_iff_of_even_finrank`.
@@ -271,7 +275,9 @@ theorem Nondegenerate.exists_equivalent_pi_binaryQuadraticForm_zero_prod_smul_sq
   let : CharP K 2 := CharTwo.of_one_ne_zero_of_two_eq_zero one_ne_zero (not_ne_iff.mp h2)
   obtain ⟨W, hW⟩ := (LinearMap.ker Q.polarBilin).exists_isCompl
   have hodd : Odd (finrank K V) := ⟨m, hdim⟩
-  obtain ⟨a, ha⟩ := hQ.exists_equivalent_restrict_prod_smul_sq_of_odd_finrank hodd hW.symm
+  obtain ⟨hL, hA⟩ :=
+    (nondegenerate_iff_finrank_ker_polarBilin_eq_one_and_anisotropic_of_odd_finrank hodd).mp hQ
+  obtain ⟨a, ha⟩ := exists_equivalent_restrict_prod_smul_sq_of_isCompl_ker_polarBilin hL hA hW.symm
   have hWpol : (Q.restrict W).polarBilin.Nondegenerate := by
     rw [polarBilin_restrict]
     exact (LinearMap.BilinForm.IsAlt.isRefl (Q.isAlt_polarBilin))
