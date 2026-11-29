@@ -86,9 +86,11 @@ variation. -/
 theorem apply_eq_of_ae_eq {s t : Set X} (hs : MeasurableSet s) (ht : MeasurableSet t)
     (hst : s =ᵐ[μ.variation] t) : μ s = μ t := by
   obtain ⟨hst', hts'⟩ := ae_eq_set.1 hst
-  rw [← apply_sdiff_of_variation_eq_zero hs (hs.diff ht) hst',
-    ← apply_sdiff_of_variation_eq_zero ht (ht.diff hs) hts',
-    Set.sdiff_sdiff_right_self, Set.sdiff_sdiff_right_self, Set.inter_comm]
+  have hst0 : μ (s \ t) = 0 :=
+    (variation_apply_eq_zero (hs.diff ht)).1 hst' _ subset_rfl (hs.diff ht)
+  have hts0 : μ (t \ s) = 0 :=
+    (variation_apply_eq_zero (ht.diff hs)).1 hts' _ subset_rfl (ht.diff hs)
+  rw [← of_sdiff_of_sdiff_eq_zero hs ht hts0, hst0, zero_add]
 
 /-- **`ε`–`δ` absolute continuity of a vector measure.** A vector measure of finite variation has
 variation absolutely continuous with respect to a positive measure `ν` exactly when `‖μ s‖ₑ` is
