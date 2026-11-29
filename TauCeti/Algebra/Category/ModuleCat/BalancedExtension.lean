@@ -717,8 +717,7 @@ private theorem splitSummandEquiv_apply {E : Type u₁} {A : Type u₂} [Ring E]
     (hL : ∀ e a, e * j a = j (p e * a)) (hR : ∀ a e, j a * e = j (a * p e))
     (c : Subring.center E) (hc : (c : E) = j 1) (hc_idem : IsIdempotentElem c)
     (P : ModuleCat.{v} E) (x : ↥(c • (⊤ : Submodule E P))) :
-    splitSummandEquiv p j hpj hL hR c hc hc_idem P x = splitInclude p P (x : P) :=
-  rfl
+    splitSummandEquiv p j hpj hL hR c hc hc_idem P x = splitInclude p P (x : P) := rfl
 
 private theorem splitSummandEquiv_symm_apply {E : Type u₁} {A : Type u₂} [Ring E] [Ring A]
     (p : E →+* A) (j : A →+ E) (hpj : ∀ a, p (j a) = a)
@@ -726,8 +725,7 @@ private theorem splitSummandEquiv_symm_apply {E : Type u₁} {A : Type u₂} [Ri
     (c : Subring.center E) (hc : (c : E) = j 1) (hc_idem : IsIdempotentElem c)
     (P : ModuleCat.{v} E)
     (q : (ModuleCat.restrictScalars p).obj (ModuleCat.of A (BalancedExtension p P))) :
-    ((splitSummandEquiv p j hpj hL hR c hc hc_idem P).symm q : P) = splitLift p j hL hR P q :=
-  rfl
+    ((splitSummandEquiv p j hpj hL hR c hc hc_idem P).symm q : P) = splitLift p j hL hR P q := rfl
 
 variable (R : Type u₁) (S : Type u₂) [Ring R] [Ring S]
 
@@ -737,33 +735,19 @@ private def prodCenterFst : Subring.center (R × S) :=
 private def prodCenterSnd : Subring.center (R × S) :=
   ⟨(0, 1), Subring.mem_center_iff.mpr fun _ ↦ by ext <;> simp⟩
 
-private theorem isIdempotentElem_prodCenterFst :
-    IsIdempotentElem (prodCenterFst R S) :=
+private theorem isIdempotentElem_prodCenterFst : IsIdempotentElem (prodCenterFst R S) :=
   Subtype.ext (by ext <;> simp [prodCenterFst])
 
-private theorem isIdempotentElem_prodCenterSnd :
-    IsIdempotentElem (prodCenterSnd R S) :=
+private theorem isIdempotentElem_prodCenterSnd : IsIdempotentElem (prodCenterSnd R S) :=
   Subtype.ext (by ext <;> simp [prodCenterSnd])
 
-private theorem prodCenterFst_add_prodCenterSnd :
-    prodCenterFst R S + prodCenterSnd R S = 1 :=
+private theorem prodCenterFst_add_prodCenterSnd : prodCenterFst R S + prodCenterSnd R S = 1 :=
   Subtype.ext (by ext <;> simp [prodCenterFst, prodCenterSnd])
 
-private theorem fst_inl_apply (a : R) :
-    RingHom.fst R S (AddMonoidHom.inl R S a) = a :=
-  rfl
-
-private theorem snd_inr_apply (b : S) :
-    RingHom.snd R S (AddMonoidHom.inr R S b) = b :=
-  rfl
-
-private theorem coe_prodCenterFst :
-    (prodCenterFst R S : R × S) = AddMonoidHom.inl R S 1 :=
-  rfl
-
-private theorem coe_prodCenterSnd :
-    (prodCenterSnd R S : R × S) = AddMonoidHom.inr R S 1 :=
-  rfl
+private theorem fst_inl_apply (a : R) : RingHom.fst R S (AddMonoidHom.inl R S a) = a := rfl
+private theorem snd_inr_apply (b : S) : RingHom.snd R S (AddMonoidHom.inr R S b) = b := rfl
+private theorem coe_prodCenterFst : (prodCenterFst R S : R × S) = AddMonoidHom.inl R S 1 := rfl
+private theorem coe_prodCenterSnd : (prodCenterSnd R S : R × S) = AddMonoidHom.inr R S 1 := rfl
 
 /-- **Coordinate decomposition of a module over a product ring `R × S`.** Any `(R × S)`-module `P`
 is canonically isomorphic to the product of its extensions of scalars along `RingHom.fst R S` and
