@@ -53,8 +53,9 @@ theorem norm_stirlingSeriesRemainder_succ_le_of_re_nonneg {n : ℕ} (hn : 1 ≤ 
   have hK : Integrable K := integrable_one_add_sq_div_rpow (sq_pos_of_pos hr) hhalf
   have hmass : ∫ u in Ioi (0 : ℝ), K u =
       ‖z‖ * beta (1 / 2) ((n : ℝ) - 1 / 2) / 2 := by
-    have heven := integral_one_add_sq_div_rpow_eq_two_mul_integral_Ioi (‖z‖ ^ 2) (n : ℝ)
-    rw [integral_one_add_sq_div_rpow (sq_pos_of_pos hr) hhalf, Real.sqrt_sq hr.le] at heven
+    have heven := integral_comp_abs (f := fun u : ℝ => (1 + u ^ 2 / ‖z‖ ^ 2) ^ (-(n : ℝ)))
+    simp only [sq_abs, integral_one_add_sq_div_rpow (sq_pos_of_pos hr) hhalf,
+      Real.sqrt_sq hr.le] at heven
     linarith
   have hpoint (u : ℝ) (hu : 0 < u) :
       ‖(bernoulliFun (2 * n) (Int.fract u) : ℂ) / ((2 * n : ℂ) * ((u : ℂ) + z) ^ (2 * n))‖
@@ -99,8 +100,11 @@ theorem norm_stirlingSeriesRemainder_succ_lt_of_re_nonneg {n : ℕ} (hn : 1 ≤ 
   have hcoef : Real.sqrt Real.pi * Real.Gamma ((n : ℝ) + 1 / 2) / Real.Gamma n <
       Real.sqrt (Real.pi * n) := by
     rw [Real.sqrt_mul Real.pi_pos.le, mul_div_assoc]
-    exact mul_lt_mul_of_pos_left (Real.Gamma_add_half_div_Gamma_lt_sqrt (by linarith))
-      (Real.sqrt_pos.2 Real.pi_pos)
+    have hnpos : (0 : ℝ) < n := Nat.cast_pos'.mpr hn
+    have hratio : Real.Gamma ((n : ℝ) + 1 / 2) / Real.Gamma n < Real.sqrt n := by
+      simpa only [Real.sqrt_eq_rpow] using
+        (Real.Gamma_add_div_Gamma_lt_rpow hnpos (a := 1 / 2) (by norm_num) (by norm_num))
+    exact mul_lt_mul_of_pos_left hratio (Real.sqrt_pos.2 Real.pi_pos)
   have hterm : 0 < ‖stirlingTerm n z‖ := by
     have hB : (bernoulli (2 * n) : ℝ) ≠ 0 := by exact_mod_cast bernoulli_two_mul_ne_zero n
     rw [norm_stirlingTerm]

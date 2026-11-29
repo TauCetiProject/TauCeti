@@ -30,7 +30,6 @@ Log-convexity also bounds and orders the ratios of Gamma values at shifted point
   interpolation step of Wendel's inequalities.
 * `Real.Gamma_add_div_Gamma_lt_rpow`: `Γ(x + a) / Γ(x) < x^a` for `x > 0` and `0 < a < 1`,
   using the Gamma recurrence and the strict Bernoulli inequality.
-* `Real.Gamma_add_half_div_Gamma_lt_sqrt`: `Γ(x + 1/2) / Γ(x) < √x` for `x > 0`.
 * `Real.rpow_one_sub_le_Gamma_add_one_div_Gamma_add`,
   `Real.Gamma_add_one_div_Gamma_add_le_rpow`: Wendel's inequalities for `0 ≤ s ≤ 1`, the lower
   bound `x^{1-s} ≤ Γ(x + 1)/Γ(x + s)` for `x ≥ 0` and the upper bound
@@ -123,14 +122,6 @@ theorem Gamma_add_div_Gamma_lt_rpow {x a : ℝ} (hx : 0 < x) (ha₀ : 0 < a) (ha
     _ = ((x + 1) ^ a * x) * Gamma x := (mul_assoc _ _ _).symm
     _ < (x ^ a * (x + a)) * Gamma x := mul_lt_mul_of_pos_right hpow hΓ
     _ = (x + a) * (x ^ a * Gamma x) := by ring
-
-/-- The half-step Gamma quotient at a positive argument is strictly below its square root
-(Brent, *On asymptotic approximations to the log-Gamma and Riemann-Siegel theta functions*,
-Corollary 1). -/
-theorem Gamma_add_half_div_Gamma_lt_sqrt {x : ℝ} (hx : 0 < x) :
-    Gamma (x + 1 / 2) / Gamma x < sqrt x := by
-  rw [sqrt_eq_rpow]
-  exact Gamma_add_div_Gamma_lt_rpow hx (by norm_num) (by norm_num)
 
 /-- Wendel's lower bound: for `x ≥ 0` and `0 ≤ s ≤ 1`, `x^{1-s} ≤ Γ(x + 1)/Γ(x + s)`. The case
 `(x, s) = (0, 0)`, a pole of `Γ(x + s)`, extends the classical inequality under Mathlib's

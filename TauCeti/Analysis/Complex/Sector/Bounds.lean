@@ -13,11 +13,10 @@ import TauCeti.Analysis.Complex.NormSq
 /-!
 # Norm and argument bounds in complex sectors
 
-For a complex number `s` separated in argument from the negative real axis and a nonnegative
-real `t`, the norm of the translate `s + t` is bounded below by a fixed multiple of `‖s‖ + t`:
-`√c * (‖s‖ + t) ≤ ‖s + t‖` whenever `(2c - 1) ‖s‖ ≤ re s` and `0 ≤ c ≤ 1`
-(`Complex.sqrt_mul_norm_add_le_norm_add_ofReal`), which sharpens `c * (‖s‖ + t) ≤ ‖s + t‖`
-(`Complex.mul_norm_add_le_norm_add_ofReal`). More sharply,
+For a complex number `s` and a real `t`, the norm of the translate `s + t` satisfies
+`√c * (‖s‖ + t) ≤ ‖s + t‖` whenever `(2c - 1) ‖s‖ ≤ re s` and `c ≤ 1`
+(`Complex.sqrt_mul_norm_add_le_norm_add_ofReal`). For `0 ≤ c` and `0 ≤ t` this sharpens
+`c * (‖s‖ + t) ≤ ‖s + t‖` (`Complex.mul_norm_add_le_norm_add_ofReal`). More sharply,
 `cos (arg z / 2) * (‖z‖ + t) ≤ ‖z + t‖` for every `z : ℂ` and `t : ℝ`, and on the closed sector
 `|arg z| ≤ π - δ` with `0 ≤ δ` the sharp constant is `sin (δ / 2)`
 (`Complex.sin_half_mul_norm_add_le_norm_add_ofReal_of_abs_arg_le`), strengthening the squared
@@ -59,20 +58,29 @@ open Complex Real
 
 namespace Complex
 
-/-- If `(2c - 1) ‖s‖ ≤ re s` with `0 ≤ c ≤ 1`, then `√c * (‖s‖ + t) ≤ ‖s + t‖` for every
-nonnegative real `t`. This sharpens `Complex.mul_norm_add_le_norm_add_ofReal`. -/
+/-- If `(2c - 1) ‖s‖ ≤ re s` with `c ≤ 1`, then `√c * (‖s‖ + t) ≤ ‖s + t‖` for every real `t`.
+For nonnegative `c` and `t` this sharpens `Complex.mul_norm_add_le_norm_add_ofReal`. -/
 theorem sqrt_mul_norm_add_le_norm_add_ofReal {s : ℂ} {c t : ℝ}
-    (hc : 0 ≤ c) (hc1 : c ≤ 1) (ht : 0 ≤ t)
-    (hs : (2 * c - 1) * ‖s‖ ≤ s.re) :
+    (hc1 : c ≤ 1) (hs : (2 * c - 1) * ‖s‖ ≤ s.re) :
     Real.sqrt c * (‖s‖ + t) ≤ ‖s + t‖ := by
-  have h : c * (‖s‖ + t) ^ 2 ≤ ‖s + t‖ ^ 2 := by
-    rw [norm_add_ofReal_sq]
-    nlinarith [mul_nonneg (sub_nonneg.mpr hc1) (sq_nonneg (‖s‖ - t)),
-      mul_le_mul_of_nonneg_left hs (by positivity : 0 ≤ 2 * t)]
-  have h2 : (Real.sqrt c * (‖s‖ + t)) ^ 2 ≤ ‖s + t‖ ^ 2 := by
-    rw [mul_pow, Real.sq_sqrt hc]
-    exact h
-  nlinarith [norm_nonneg (s + t), Real.sqrt_nonneg c, norm_nonneg s]
+  by_cases hc : 0 ≤ c
+  · by_cases ht : 0 ≤ t
+    · have h : c * (‖s‖ + t) ^ 2 ≤ ‖s + t‖ ^ 2 := by
+        rw [norm_add_ofReal_sq]
+        nlinarith [mul_nonneg (sub_nonneg.mpr hc1) (sq_nonneg (‖s‖ - t)),
+          mul_le_mul_of_nonneg_left hs (by positivity : 0 ≤ 2 * t)]
+      have h2 : (Real.sqrt c * (‖s‖ + t)) ^ 2 ≤ ‖s + t‖ ^ 2 := by
+        rw [mul_pow, Real.sq_sqrt hc]
+        exact h
+      nlinarith [norm_nonneg (s + t), Real.sqrt_nonneg c, norm_nonneg s]
+    · have hrev : ‖s‖ + t ≤ ‖s + t‖ := by
+        simpa only [norm_neg, norm_real, Real.norm_eq_abs, abs_of_neg (lt_of_not_ge ht),
+          sub_neg_eq_add] using norm_sub_norm_le s (-(t : ℂ))
+      calc Real.sqrt c * (‖s‖ + t) ≤ Real.sqrt c * ‖s + t‖ :=
+            mul_le_mul_of_nonneg_left hrev (Real.sqrt_nonneg c)
+        _ ≤ ‖s + t‖ := mul_le_of_le_one_left (norm_nonneg _) (Real.sqrt_le_one.mpr hc1)
+  · rw [Real.sqrt_eq_zero_of_nonpos (le_of_not_ge hc), zero_mul]
+    exact norm_nonneg _
 
 /-- If `(2c - 1) ‖s‖ ≤ re s` with `0 ≤ c ≤ 1`, then `c * (‖s‖ + t) ≤ ‖s + t‖` for every
 nonnegative real `t`. -/
@@ -80,7 +88,7 @@ theorem mul_norm_add_le_norm_add_ofReal {s : ℂ} {c t : ℝ}
     (hc : 0 ≤ c) (hc1 : c ≤ 1) (ht : 0 ≤ t)
     (hs : (2 * c - 1) * ‖s‖ ≤ s.re) :
     c * (‖s‖ + t) ≤ ‖s + t‖ := by
-  refine le_trans ?_ (sqrt_mul_norm_add_le_norm_add_ofReal hc hc1 ht hs)
+  refine le_trans ?_ (sqrt_mul_norm_add_le_norm_add_ofReal hc1 hs)
   have hle : c ≤ Real.sqrt c := by
     rw [Real.le_sqrt hc hc]
     nlinarith
