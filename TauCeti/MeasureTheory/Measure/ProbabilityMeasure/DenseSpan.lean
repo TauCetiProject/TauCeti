@@ -13,8 +13,9 @@ import TauCeti.MeasureTheory.Integral.ContinuousMap
 # Dense-span criteria for weak convergence of probability measures
 
 On a compact space, integration against a probability measure is `1`-Lipschitz in the supremum norm
-on `C(X, 𝕜)`. Consequently, weak convergence of probability measures is equivalent to convergence
-of integrals on any family of continuous functions whose linear span is uniformly dense
+on `C(X, 𝕜)`. Consequently, weak convergence of probability measures to `μ` is equivalent to
+convergence of integrals to their values at `μ` on any family of continuous functions whose linear
+span is uniformly dense
 (`MeasureTheory.ProbabilityMeasure.tendsto_iff_forall_integral_tendsto_of_span_closure_eq_top`), and
 when `ProbabilityMeasure X` is Hausdorff, a probability measure is determined by its integrals on
 such a family (`MeasureTheory.ProbabilityMeasure.ext_of_forall_integral_eq_of_span_closure_eq_top`).
@@ -32,8 +33,9 @@ variable {X : Type*} [TopologicalSpace X] [CompactSpace X] [MeasurableSpace X]
   [OpensMeasurableSpace X] {ι : Type*} {L : Filter ι}
   {μs : ι → ProbabilityMeasure X} {μ : ProbabilityMeasure X}
 
-/-- On a compact space, probability measures converge weakly if and only if their integrals converge
-on a set of continuous functions whose linear span is uniformly dense. -/
+/-- On a compact space, probability measures converge weakly to `μ` if and only if their integrals
+converge to their values at `μ` on a set of continuous functions whose linear span is uniformly
+dense. -/
 theorem tendsto_iff_forall_integral_tendsto_of_span_closure_eq_top (𝕜 : Type*) [RCLike 𝕜]
     {S : Set C(X, 𝕜)} (hS : (Submodule.span 𝕜 S).topologicalClosure = ⊤) :
     Tendsto μs L (𝓝 μ) ↔ ∀ f ∈ S,

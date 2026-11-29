@@ -11,9 +11,7 @@ public import Mathlib.Algebra.Notation.Indicator
 public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Data.Nat.Dist
 public import Mathlib.Data.Int.Interval
-import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Order.SuccPred.Int
 import Mathlib.Tactic.Abel
@@ -89,9 +87,6 @@ by at most two `n'`, so `∑_{0 < n' ≤ H} w(|n - n'|) ≤ 2 w(0) + 2 ∑_{1 �
   `0 < n ≤ H` and nonnegative `w`.
 * `Finset.sum_range_sum_Ico_sub`: reindex pairs `0 ≤ h₁ < h₂ < H` by lag `h = h₂ - h₁` with
   multiplicity `H - h`.
-* `Finset.sum_range_sum_range_eq_diag_add_Ico`: split a square sum over `range H × range H` into
-  its diagonal `S i i` and upper triangle `i < j`, where each upper-triangle pair contributes
-  both `S i j` and `S j i`.
 -/
 
 public section
@@ -468,23 +463,5 @@ theorem sum_range_sum_Ico_sub {M : Type*} [AddCommMonoid M] (H : ℕ) (φ : ℕ 
     simp_rw [hrefl]; rw [sum_range_diag_flip n (fun i _ ↦ φ (i + 1)), sum_Ico_eq_sum_range,
       add_tsub_cancel_right]
     exact sum_congr rfl fun m _ ↦ by rw [sum_const, card_range, add_comm 1 m, Nat.succ_sub_succ]
-
-/-- Splitting a square sum over `range H × range H` into its diagonal `S i i` and upper triangle
-`i < j`, with each upper-triangle pair contributing both `S i j` and `S j i`. -/
-theorem sum_range_sum_range_eq_diag_add_Ico {M : Type*} [AddCommMonoid M] (H : ℕ)
-    (S : ℕ → ℕ → M) :
-    ∑ h₁ ∈ range H, ∑ h₂ ∈ range H, S h₁ h₂ =
-      (∑ h₁ ∈ range H, S h₁ h₁) +
-        ∑ h₁ ∈ range H, ∑ h₂ ∈ Ico (h₁ + 1) H, (S h₁ h₂ + S h₂ h₁) := by
-  simp_rw [← Fin.sum_univ_eq_sum_range]
-  have hsplit : ∑ i : Fin H, ∑ j : Fin H, S i j =
-      (∑ i : Fin H, S i i) + ∑ i : Fin H, ∑ j ∈ {i}ᶜ, S i j := by
-    simp_rw [fun i : Fin H ↦ Fintype.sum_eq_add_sum_compl i (S i ·), sum_add_distrib]
-  rw [hsplit, ← sum_sum_Ioi_add_eq_sum_sum_off_diag (fun j i : Fin H ↦ S i j)]
-  congr 1
-  refine sum_congr rfl fun i _ ↦ ?_
-  rw [← (by ext j; simp only [mem_Ioo, mem_Ico]; omega : Ioo (i : ℕ) H = Ico ((i : ℕ) + 1) H),
-    ← Fin.map_valEmbedding_Ioi, sum_map]
-  rfl
 
 end Finset

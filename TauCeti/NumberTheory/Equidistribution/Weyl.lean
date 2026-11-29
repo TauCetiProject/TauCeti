@@ -182,14 +182,12 @@ private theorem asympEquidistributed_fract_of_forall_Ico {u : ℕ → ℝ}
   classical
   rw [asympEquidistributed_def]
   let μ := TauCeti.Probability.empiricalMeasure (fun i ↦ Int.fract (u i))
-  have hpi : IsPiSystem {s : Set ℝ | ∃ a b : ℝ, s = Ico a b} := by
-    rintro _ ⟨a₁, b₁, rfl⟩ _ ⟨a₂, b₂, rfl⟩ -; exact ⟨max a₁ a₂, min b₁ b₂, Ico_inter_Ico⟩
-  refine hpi.tendsto_probabilityMeasure_of_tendsto_of_mem
-    (by rintro _ ⟨a, b, rfl⟩; exact measurableSet_Ico) (fun U hU x hx ↦ by
+  refine (isPiSystem_Ico (id : ℝ → ℝ) id).tendsto_probabilityMeasure_of_tendsto_of_mem
+    (by rintro _ ⟨a, b, -, rfl⟩; exact measurableSet_Ico) (fun U hU x hx ↦ by
       obtain ⟨a, b, ⟨hax, hxb⟩, hsub⟩ := mem_nhds_iff_exists_Ioo_subset.mp (hU.mem_nhds hx)
-      exact ⟨Ico ((a + x) / 2) b, ⟨(a + x) / 2, b, rfl⟩, Ico_mem_nhds (by linarith) hxb,
-        fun y hy ↦ hsub ⟨by linarith [hy.1], hy.2⟩⟩) ?_
-  rintro _ ⟨c, d, rfl⟩; rw [← NNReal.tendsto_coe]
+      exact ⟨Ico ((a + x) / 2) b, ⟨(a + x) / 2, b, show (a + x) / 2 < b by linarith, rfl⟩,
+        Ico_mem_nhds (by linarith) hxb, fun y hy ↦ hsub ⟨by linarith [hy.1], hy.2⟩⟩) ?_
+  rintro _ ⟨c, d, -, rfl⟩; simp only [id_eq]; rw [← NNReal.tendsto_coe]
   have hμ (n : ℕ) : (μ n (Ico c d) : ℝ) = (((range (n + 1)).filter
       (fun i ↦ Int.fract (u i) ∈ Ico (max c 0) (min d 1))).card : ℝ) / ((n + 1 : ℕ) : ℝ) := by
     rw [← ProbabilityMeasure.measureReal_eq_coe_coeFn, Measure.real_def,

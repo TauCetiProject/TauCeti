@@ -56,11 +56,11 @@ theorem exists_sum_range_mul_add_pow_zsmul_eq_of_forall_zsmul_eq_zero {s j₀ : 
     obtain ⟨t, rfl⟩ := Nat.exists_eq_add_of_le' ht
     rw [pow_succ, mul_right_comm (q ^ t) q, mul_right_comm _ q, mul_zsmul, hqkill j hj, smul_zero]
   refine ⟨γ, ?_, fun n ↦ ?_⟩
-  · have hsplit : Ico j₀ (s + 1) = insert j₀ (Ioc j₀ s) := by
-      ext j; simp only [mem_Ico, mem_insert, mem_Ioc]; omega
-    simp only [γ, hsplit, sum_insert (by simp : j₀ ∉ Ioc j₀ s),
-      sum_eq_zero fun j hj ↦ hkill j₀ j hj₀_ge hj, add_zero, Nat.sub_self, pow_zero, mul_one,
-      Nat.choose_self, Nat.cast_one]
+  · dsimp only [γ]
+    rw [(Finset.insert_Ico_add_one_left_eq_Ico (Nat.lt_succ_of_le hj₀_le)).symm,
+      Nat.succ_eq_add_one, Finset.Ico_add_one_add_one_eq_Ioc, sum_insert (by simp : j₀ ∉ Ioc j₀ s),
+      sum_eq_zero fun j hj ↦ hkill j₀ j hj₀_ge hj]
+    simp
   · rw [sum_range_mul_add_pow_zsmul, ← sum_range_add_sum_Ico _ (by omega : j₀ + 1 ≤ s + 1),
       sum_eq_zero (s := Ico (j₀ + 1) (s + 1)) fun t ht ↦ ?_, add_zero]
     have ht_gt : j₀ < t := (mem_Ico.mp ht).1

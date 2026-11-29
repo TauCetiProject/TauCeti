@@ -36,8 +36,8 @@ functions on the torus are the same as continuous `ℤ^d`-periodic functions on 
   `d → ℝ` descends to a continuous function on the torus.
 * `TauCeti.UnitAddTorus.pairing`, `TauCeti.UnitAddTorus.continuous_pairing`: the biadditive
   integer pairing `(k, α) ↦ ∑ i, k i • α i` and its continuity in `α`.
-* `TauCeti.UnitAddTorus.exists_addOrderOf_eq_zero_of_forall_pairing`: non-annihilation of a finite
-  family of torus points implies existence of an infinite-order pairing for every nonzero frequency.
+* `Finset.exists_addOrderOf_eq_zero_of_forall_pairing`: non-annihilation of a finite family of
+  torus points implies existence of an infinite-order pairing for every nonzero frequency.
 * `TauCeti.TorusIrrational`: irrationality on `UnitAddTorus d` via non-annihilation by nonzero
   integer frequency vectors, with singleton, empty-type, and nonzero-scaling characterizations.
 -/
@@ -120,9 +120,7 @@ noncomputable def pairing : (d → ℤ) →+ UnitAddTorus d →+ UnitAddCircle :
   let F : (d → ℤ) →ₗ[ℤ] UnitAddTorus d →ₗ[ℤ] UnitAddCircle :=
     (LinearMap.lsum ℤ (fun _ : d ↦ UnitAddCircle) ℤ).toLinearMap.comp
       (LinearMap.pi fun i ↦ (LinearMap.lsmul ℤ UnitAddCircle).comp (LinearMap.proj i))
-  { toFun := fun k ↦ (F k).toAddMonoidHom
-    map_zero' := by rw [map_zero]; rfl
-    map_add' := fun k l ↦ by rw [map_add]; rfl }
+  LinearMap.toAddMonoidHom'.comp F.toAddMonoidHom
 
 /-- Evaluating the biadditive integer pairing `pairing k α` gives `∑ i, k i • α i`. -/
 @[simp] theorem pairing_apply (k : d → ℤ) (α : UnitAddTorus d) :
@@ -135,20 +133,6 @@ noncomputable def pairing : (d → ℤ) →+ UnitAddTorus d →+ UnitAddCircle :
   have h : (pairing k : UnitAddTorus d → UnitAddCircle) = fun α ↦ ∑ i, k i • α i :=
     funext (pairing_apply k)
   rw [h]; fun_prop
-
-/-- If no nonzero integer frequency annihilates all points of a finite family `α` over `S`, then
-every nonzero frequency produces an infinite-order pairing at some `j ∈ S`. -/
-theorem exists_addOrderOf_eq_zero_of_forall_pairing {ι : Type*} (S : Finset ι)
-    (α : ι → UnitAddTorus d) (h : ∀ k : d → ℤ, k ≠ 0 → ∃ j ∈ S, ∑ i, k i • α j i ≠ 0) :
-    ∀ k : d → ℤ, k ≠ 0 → ∃ j ∈ S, addOrderOf (∑ i, k i • α j i) = 0 := by
-  intro k hk; by_contra hfin; push Not at hfin
-  have hpi : IsOfFinAddOrder (fun j : S ↦ ∑ i, k i • α j.val i) :=
-    IsOfFinAddOrder.pi fun j ↦ addOrderOf_pos_iff.mp (Nat.pos_of_ne_zero (hfin j.val j.property))
-  obtain ⟨M, hMpos, hM⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.mp hpi
-  obtain ⟨j, hj, hne⟩ := h ((M : ℤ) • k) (smul_ne_zero (Int.natCast_ne_zero.mpr hMpos.ne') hk)
-  refine hne ?_
-  rw [← pairing_apply, map_zsmul, AddMonoidHom.zsmul_apply, pairing_apply, natCast_zsmul]
-  exact congrFun hM ⟨j, hj⟩
 
 end Pairing
 
@@ -203,3 +187,22 @@ theorem TorusIrrational.nsmul {α : UnitAddTorus d} (hα : TorusIrrational α) {
 end TorusIrrational
 
 end TauCeti
+
+namespace Finset
+
+/-- If no nonzero integer frequency annihilates all points of a finite family `α` over `S`, then
+every nonzero frequency produces an infinite-order pairing at some `j ∈ S`. -/
+theorem exists_addOrderOf_eq_zero_of_forall_pairing {d ι : Type*} [Fintype d] (S : Finset ι)
+    (α : ι → UnitAddTorus d) (h : ∀ k : d → ℤ, k ≠ 0 → ∃ j ∈ S, ∑ i, k i • α j i ≠ 0) :
+    ∀ k : d → ℤ, k ≠ 0 → ∃ j ∈ S, addOrderOf (∑ i, k i • α j i) = 0 := by
+  intro k hk; by_contra hfin; push Not at hfin
+  have hpi : IsOfFinAddOrder (fun j : S ↦ ∑ i, k i • α j.val i) :=
+    IsOfFinAddOrder.pi fun j ↦ addOrderOf_pos_iff.mp (Nat.pos_of_ne_zero (hfin j.val j.property))
+  obtain ⟨M, hMpos, hM⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.mp hpi
+  obtain ⟨j, hj, hne⟩ := h ((M : ℤ) • k) (smul_ne_zero (Int.natCast_ne_zero.mpr hMpos.ne') hk)
+  refine hne ?_
+  rw [← TauCeti.UnitAddTorus.pairing_apply, map_zsmul, AddMonoidHom.zsmul_apply,
+    TauCeti.UnitAddTorus.pairing_apply, natCast_zsmul]
+  exact congrFun hM ⟨j, hj⟩
+
+end Finset

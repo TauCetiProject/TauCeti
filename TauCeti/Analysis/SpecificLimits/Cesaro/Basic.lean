@@ -10,6 +10,7 @@ import Mathlib.Algebra.Order.Floor.Semifield
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Tactic.Positivity
 import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Algebra.BigOperators.ModEq
 import TauCeti.Analysis.SpecificLimits.Basic
 
 /-!

@@ -56,8 +56,9 @@ these natural numbers is zero.
 * `TauCeti.fwdDiff_iter_pow_apply_zero`: `Δᵏ (t ↦ t ^ m) (0) = k! S(m, k)`.
 * `TauCeti.fwdDiff_iter_pow_eq_sum`: the `k`-th difference of `y ↦ y ^ m` with step `h` at `x`
   as `∑ₗ C(m, l) x ^ (m - l) h ^ l k! S(l, k)`.
-* `TauCeti.fwdDiff_sum_range_pow_nsmul`: forward finite-difference identity for a degree-`s`
-  polynomial sequence `m ↦ ∑ j ∈ range (s + 1), m ^ j • α j` in an additive abelian group.
+* `TauCeti.fwdDiff_sum_range_pow_nsmul`: forward finite-difference identity for a polynomial
+  sequence `m ↦ ∑ j ∈ range (s + 1), m ^ j • α j` given by an expansion through index `s` in an
+  additive abelian group.
 * `Polynomial.eq_zero_of_eval_natCast_eq_zero`: over a commutative ring without additive
   torsion, a polynomial vanishing at `0, 1, …, natDegree p` is zero.
 -/
@@ -97,8 +98,8 @@ private theorem add_pow_nsmul_sub_nsmul (n h j : ℕ) (a : G) :
   simp [add_nsmul, sum_smul, mul_assoc, mul_nsmul']
 
 open Finset in
-/-- Forward finite-difference identity for a degree-`s` polynomial sequence in an additive abelian
-group. -/
+/-- Forward finite-difference identity for a polynomial sequence given by an expansion through
+index `s` in an additive abelian group. -/
 theorem fwdDiff_sum_range_pow_nsmul (s h : ℕ) (α : ℕ → G) (n : ℕ) :
     fwdDiff h (fun m : ℕ ↦ ∑ j ∈ range (s + 1), m ^ j • α j) n =
       ∑ r ∈ range s, n ^ r • ∑ j ∈ Ico (r + 1) (s + 1), (h ^ (j - r) * j.choose r) • α j := by

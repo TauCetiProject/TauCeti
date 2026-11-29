@@ -44,7 +44,8 @@ theorem asympEquidistributed_def {x : ℕ → X} {μ : ProbabilityMeasure X} :
     AsympEquidistributed x μ ↔
       Tendsto (TauCeti.Probability.empiricalMeasure x) atTop (𝓝 μ) := Iff.rfl
 
-/-- Asymptotic equidistribution iff Cesàro averages converge for every `𝕜`-valued `X →ᵇ 𝕜`. -/
+/-- Asymptotic equidistribution for `μ` iff each `𝕜`-valued test function `f : X →ᵇ 𝕜` has Cesàro
+averages converging to its integral against `μ`. -/
 theorem asympEquidistributed_iff_integral_rclike_tendsto (𝕜 : Type*) [RCLike 𝕜]
     {x : ℕ → X} {μ : ProbabilityMeasure X} :
     AsympEquidistributed x μ ↔ ∀ f : X →ᵇ 𝕜, Tendsto (fun n : ℕ ↦ ((n + 1 : ℕ) : 𝕜)⁻¹ *
@@ -53,7 +54,8 @@ theorem asympEquidistributed_iff_integral_rclike_tendsto (𝕜 : Type*) [RCLike 
   exact forall_congr' fun f ↦ by simp_rw [TauCeti.Probability.integral_empiricalMeasure_rclike
     (𝕜 := 𝕜) f.continuous.stronglyMeasurable]
 
-/-- Asymptotic equidistribution iff Cesàro averages converge for every real `X →ᵇ ℝ`. -/
+/-- Asymptotic equidistribution for `μ` iff each real test function `f : X →ᵇ ℝ` has Cesàro
+averages converging to its integral against `μ`. -/
 theorem asympEquidistributed_iff_integral_tendsto {x : ℕ → X} {μ : ProbabilityMeasure X} :
     AsympEquidistributed x μ ↔ ∀ f : X →ᵇ ℝ, Tendsto (fun n : ℕ ↦ ((n + 1 : ℕ) : ℝ)⁻¹ *
       ∑ i ∈ range (n + 1), f (x i)) atTop (𝓝 (∫ y, f y ∂(μ : Measure X))) :=

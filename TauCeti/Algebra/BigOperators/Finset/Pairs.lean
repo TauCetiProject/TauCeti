@@ -65,6 +65,8 @@ by `ℕ`, and the positions of `Fin n` form the initial segment of length `n.cho
   off-diagonal pairs is twice its sum over the strictly increasing pairs.
 * `Finset.sum_mul_sum_Ioi_sub_sum_Iio`: folds a weighted antisymmetric difference of upper and
   lower sums onto strictly increasing index pairs.
+* `Finset.sum_range_sum_range_eq_diag_add_Ico`: splits a square sum over `range H × range H` into
+  its diagonal `S i i` and upper triangle `i < j`.
 * `TauCeti.prod_prod_Ioi_eq_of_two`: separates the first pair and its cross terms from a product
   over the increasing pairs of a finite ordinal.
 * `TauCeti.prod_prod_Ioi_three` and `TauCeti.prod_prod_Ioi_four`: the products over the increasing
@@ -149,6 +151,23 @@ theorem sum_mul_sum_Ioi_sub_sum_Iio {ι R : Type*} [Fintype ι] [Preorder ι]
       ∑ i, ∑ j ∈ Ioi i, (w i - w j) * g i j := by
   simp_rw [mul_sub, mul_sum, sum_sub_distrib,
     sum_sum_Iio_eq_sum_sum_Ioi (fun i j ↦ w i * g j i), ← sum_sub_distrib, sub_mul]
+
+/-- Splitting a square sum over `range H × range H` into its diagonal `S i i` and upper triangle
+`i < j`, with each upper-triangle pair contributing both `S i j` and `S j i`. -/
+theorem sum_range_sum_range_eq_diag_add_Ico {M : Type*} [AddCommMonoid M] (H : ℕ)
+    (S : ℕ → ℕ → M) :
+    ∑ h₁ ∈ range H, ∑ h₂ ∈ range H, S h₁ h₂ =
+      (∑ h₁ ∈ range H, S h₁ h₁) +
+        ∑ h₁ ∈ range H, ∑ h₂ ∈ Ico (h₁ + 1) H, (S h₁ h₂ + S h₂ h₁) := by
+  simp_rw [← Fin.sum_univ_eq_sum_range]
+  have hsplit : ∑ i : Fin H, ∑ j : Fin H, S i j =
+      (∑ i : Fin H, S i i) + ∑ i : Fin H, ∑ j ∈ {i}ᶜ, S i j := by
+    simp_rw [fun i : Fin H ↦ Fintype.sum_eq_add_sum_compl i (S i ·), sum_add_distrib]
+  rw [hsplit, ← sum_sum_Ioi_add_eq_sum_sum_off_diag (fun j i : Fin H ↦ S i j)]
+  congr 1
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [Finset.Ico_add_one_left_eq_Ioo (i : ℕ) H, ← Fin.map_valEmbedding_Ioi, sum_map]
+  rfl
 
 end Finset
 

@@ -12,7 +12,6 @@ public import Mathlib.Algebra.Algebra.Defs
 import Mathlib.Algebra.Algebra.Basic
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Ring
 
@@ -105,8 +104,6 @@ as those of noncrossing partitions, into sums over `Finset.range`.
 * `Finset.sum_range_sum_range_split_gap`: split a double sum over `range n × range n` by the gap
   `N` between the indices into the pairs with `k < l - N`, those with `l < k - N` and those with
   `|k - l| ≤ N`, as in Bony's decomposition of a product of two Littlewood–Paley partial sums.
-* `Finset.sum_range_succ_eq_sum_mod`: exact residue-class decomposition of
-  `∑ i ∈ range (n + 1), f i`.
 -/
 
 public section
@@ -809,35 +806,5 @@ theorem sum_range_succ_sum_range_succ_comm {M : Type*} [AddCommMonoid M] (n : �
         sum_range_diag_flip (n + 1) fun k j => f (k + j) k
     _ = _ := sum_congr rfl fun k hk => by
         rw [Nat.sub_add_comm (mem_range_succ_iff.mp hk)]
-
-/-- Splitting `∑ i ∈ range (n + 1), f i` into residue classes modulo `q > 0`. -/
-theorem sum_range_succ_eq_sum_mod {M : Type*} [AddCommMonoid M]
-    (f : ℕ → M) {q : ℕ} (hq : 0 < q) (n : ℕ) :
-    ∑ i ∈ range (n + 1), f i =
-      ∑ r ∈ range q, ∑ m ∈ range ((n + q - r) / q), f (q * m + r) := by
-  have : NeZero q := ⟨hq.ne'⟩
-  let e := Nat.divModEquiv q
-  rw [sum_sigma' (f := fun r m ↦ f (q * m + r))]
-  refine sum_nbij' (fun i ↦ ⟨(e i).2.val, (e i).1⟩) (fun p ↦ q * p.2 + p.1) ?_ ?_ ?_ ?_
-    (fun i _ ↦ ?_)
-  · intro i hi
-    simp only [e, Nat.divModEquiv_apply, Fin.val_ofNat, mem_sigma, mem_range] at hi ⊢
-    refine ⟨Nat.mod_lt i hq, (Nat.le_div_iff_mul_le hq).mpr ?_⟩
-    have hdiv := e.symm_apply_apply i
-    simp only [e, Nat.divModEquiv_apply, Nat.divModEquiv_symm_apply, Fin.val_ofNat] at hdiv
-    rw [Nat.succ_mul]; omega
-  · rintro ⟨r, m⟩ h
-    simp only [mem_sigma, mem_range] at h ⊢
-    have hmul := (Nat.le_div_iff_mul_le hq).mp (Nat.succ_le_of_lt h.2)
-    rw [Nat.succ_mul, Nat.mul_comm m q] at hmul; omega
-  · intro i _
-    simpa [e, mul_comm] using e.symm_apply_apply i
-  · rintro ⟨r, m⟩ h
-    simp only [mem_sigma, mem_range] at h
-    have hinv : e (q * m + r) = (m, ⟨r, h.1⟩) := by
-      simpa [e, mul_comm] using e.apply_symm_apply (m, ⟨r, h.1⟩)
-    rw [hinv]
-  · dsimp only
-    rw [show q * (e i).1 + ((e i).2 : ℕ) = i from by simpa [e, mul_comm] using e.symm_apply_apply i]
 
 end Finset

@@ -158,7 +158,7 @@ theorem polynomial_equidistribution_tfae {d : Type*} [Fintype d] (s : ℕ) (α :
   tfae_have 3 → 1 := fun h ↦ by simpa only [hcast] using h.natCast
   tfae_have 2 → 1 := TotallyAsympEquidistributed.asympEquidistributed
   tfae_have 1 → 5 := forall_pairing_ne_zero_of_asympEquidistributed_poly s α
-  tfae_have 5 → 6 := UnitAddTorus.exists_addOrderOf_eq_zero_of_forall_pairing (Icc 1 s) α
+  tfae_have 5 → 6 := (Icc 1 s).exists_addOrderOf_eq_zero_of_forall_pairing α
   tfae_finish
 
 /-- A polynomial sequence in `UnitAddTorus d` is Haar-equidistributed iff no nonzero frequency

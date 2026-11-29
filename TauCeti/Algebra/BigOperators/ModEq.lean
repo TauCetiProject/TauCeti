@@ -7,12 +7,15 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Nat.GCD.Basic
+import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Data.Nat.ModEq
+import Mathlib.Logic.Equiv.Fin.Basic
 
 /-!
 # Reindexing products and sums of residues
 
-Multiplication by a unit modulo `n` permutes `0, …, n - 1`.
+Multiplication by a unit modulo `n` permutes `0, …, n - 1`, and sums over `Finset.range (n + 1)`
+split into residue classes modulo `q > 0` (`Finset.sum_range_succ_eq_sum_mod`).
 -/
 
 public section
@@ -36,3 +39,37 @@ theorem Coprime.prod_range_mul_mod {M : Type*} [CommMonoid M] {a n : ℕ} (han :
   rw [← Finset.prod_image hinj, himage]
 
 end Nat
+
+namespace Finset
+
+/-- Splitting `∑ i ∈ range (n + 1), f i` into residue classes modulo `q > 0`. -/
+theorem sum_range_succ_eq_sum_mod {M : Type*} [AddCommMonoid M]
+    (f : ℕ → M) {q : ℕ} (hq : 0 < q) (n : ℕ) :
+    ∑ i ∈ range (n + 1), f i =
+      ∑ r ∈ range q, ∑ m ∈ range ((n + q - r) / q), f (q * m + r) := by
+  have : NeZero q := ⟨hq.ne'⟩
+  let e := Nat.divModEquiv q
+  rw [sum_sigma' (f := fun r m ↦ f (q * m + r))]
+  refine sum_nbij' (fun i ↦ ⟨(e i).2.val, (e i).1⟩) (fun p ↦ q * p.2 + p.1) ?_ ?_ ?_ ?_
+    (fun i _ ↦ ?_)
+  · intro i hi
+    simp only [e, Nat.divModEquiv_apply, Fin.val_ofNat, mem_sigma, mem_range] at hi ⊢
+    refine ⟨Nat.mod_lt i hq, (Nat.le_div_iff_mul_le hq).mpr ?_⟩
+    have hdiv := e.symm_apply_apply i
+    simp only [e, Nat.divModEquiv_apply, Nat.divModEquiv_symm_apply, Fin.val_ofNat] at hdiv
+    rw [Nat.succ_mul]; omega
+  · rintro ⟨r, m⟩ h
+    simp only [mem_sigma, mem_range] at h ⊢
+    have hmul := (Nat.le_div_iff_mul_le hq).mp (Nat.succ_le_of_lt h.2)
+    rw [Nat.succ_mul, Nat.mul_comm m q] at hmul; omega
+  · intro i _
+    simpa [e, mul_comm] using e.symm_apply_apply i
+  · rintro ⟨r, m⟩ h
+    simp only [mem_sigma, mem_range] at h
+    have hinv : e (q * m + r) = (m, ⟨r, h.1⟩) := by
+      simpa [e, mul_comm] using e.apply_symm_apply (m, ⟨r, h.1⟩)
+    rw [hinv]
+  · dsimp only
+    rw [show q * (e i).1 + ((e i).2 : ℕ) = i from by simpa [e, mul_comm] using e.symm_apply_apply i]
+
+end Finset

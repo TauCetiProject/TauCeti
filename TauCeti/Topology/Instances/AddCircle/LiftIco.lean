@@ -72,8 +72,8 @@ theorem frontier_preimage_equivIco_Ico_subset {T c a b : ℝ} [Fact (0 < T)] (hc
       (QuotientAddGroup.isOpenMap_coe _ isOpen_Ioo)
   intro x hx; obtain ⟨y, hy, rfl⟩ := hcl hx.1
   have hy_not : y ∉ Ioo a b := fun hyo ↦ hx.2 (hint ⟨y, hyo, rfl⟩)
-  rcases eq_or_lt_of_le hy.1 with rfl | hlt
-  · simp
-  · simp [le_antisymm hy.2 (not_lt.mp fun h ↦ hy_not ⟨hlt, h⟩)]
+  have hy_mem : y ∈ Icc a b \ Ioo a b := ⟨hy, hy_not⟩
+  rw [Set.Icc_sdiff_Ioo_same (hy.1.trans hy.2)] at hy_mem
+  simpa using Set.mem_image_of_mem ((↑) : ℝ → AddCircle T) hy_mem
 
 end AddCircle

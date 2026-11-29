@@ -15,7 +15,8 @@ import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.DenseSpan
 
 Applying Stone–Weierstrass density of trigonometric polynomials (`span_fourier_closure_eq_top`,
 `UnitAddTorus.span_mFourier_closure_eq_top`) to `DenseSpan`, probability measures on `AddCircle T`
-or `UnitAddTorus d` converge weakly iff all Fourier moments converge, and are determined by them.
+or `UnitAddTorus d` converge weakly to a proposed limit measure `μ` iff all Fourier moments
+converge to the corresponding moments of `μ`, and are determined by them.
 -/
 
 public section
@@ -31,7 +32,8 @@ section AddCircle
 variable {T : ℝ} [Fact (0 < T)] {ι : Type*} {L : Filter ι}
   {μs : ι → ProbabilityMeasure (AddCircle T)} {μ : ProbabilityMeasure (AddCircle T)}
 
-/-- Weak convergence of circle probability measures iff convergence of all Fourier moments. -/
+/-- Weak convergence of circle probability measures to `μ` iff all Fourier moments converge to the
+corresponding Fourier moments of `μ`. -/
 theorem tendsto_iff_forall_integral_fourier_tendsto :
     Tendsto μs L (𝓝 μ) ↔ ∀ n : ℤ,
       Tendsto (fun i ↦ ∫ x, fourier n x ∂(μs i : Measure (AddCircle T))) L
@@ -64,7 +66,8 @@ section UnitAddTorus
 variable {d : Type*} [Fintype d] {ι : Type*} {L : Filter ι}
   {μs : ι → ProbabilityMeasure (UnitAddTorus d)} {μ : ProbabilityMeasure (UnitAddTorus d)}
 
-/-- Weak convergence on `UnitAddTorus d` iff convergence of all integer Fourier moments. -/
+/-- Weak convergence on `UnitAddTorus d` to `μ` iff all integer Fourier moments converge to the
+corresponding Fourier moments of `μ`. -/
 theorem tendsto_iff_forall_integral_mFourier_tendsto :
     Tendsto μs L (𝓝 μ) ↔ ∀ k : d → ℤ,
       Tendsto (fun i ↦ ∫ x, UnitAddTorus.mFourier k x ∂(μs i : Measure (UnitAddTorus d))) L
