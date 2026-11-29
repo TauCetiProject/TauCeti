@@ -403,13 +403,17 @@ theorem isConnectedComponentOf_induce_singleton_iff_isIsolated {x : α} (hx : x 
     (G.induce {x}).IsConnectedComponentOf G ↔
       G.toSimpleGraph.IsIsolated ⟨x, hx⟩ := by
   constructor
-  · intro hC y hxy
-    have hy : (y : α) ∈ V(G.induce {x}) :=
+  · intro hC
+    apply SimpleGraph.IsIsolated.of_neighborSet_eq_empty
+    rw [Set.eq_empty_iff_forall_notMem]
+    intro y hy
+    rw [SimpleGraph.mem_neighborSet] at hy
+    have hy' : (y : α) ∈ V(G.induce {x}) :=
       hC.isClosedSubgraph.mem_vertexSet_of_reachable
         (by simp only [vertexSet_induce, Set.mem_singleton_iff])
-        (toSimpleGraph_reachable_iff.mp hxy.reachable)
-    exact hxy.ne' (Subtype.ext
-      (by simpa only [vertexSet_induce, Set.mem_singleton_iff] using hy))
+        (toSimpleGraph_reachable_iff.mp hy.reachable)
+    exact hy.ne' (Subtype.ext
+      (by simpa only [vertexSet_induce, Set.mem_singleton_iff] using hy'))
   · intro hxi
     rw [← connectedComponentOf_eq_induce_singleton_of_isIsolated hx hxi]
     exact (G.connectedComponentOf x hx).property
