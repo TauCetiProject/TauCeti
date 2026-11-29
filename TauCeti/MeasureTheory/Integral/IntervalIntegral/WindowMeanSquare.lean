@@ -1,0 +1,230 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
+
+/-!
+# Mean-square bounds on a window
+
+A family of primitives with a mean-square bound at the left endpoint and an almost-everywhere
+mean-square bound on its integrands admits a bound at independently chosen points of the window.
+This controls the number of indices for which a smoothed sum exceeds a given power somewhere on
+the window, without discretizing the possible points of exceedance.
+-/
+
+public section
+
+open Finset MeasureTheory Real Set
+open scoped Interval
+
+namespace TauCeti
+
+/-- The squared increment of a primitive, divided by `y ^ (1 + r)`, is bounded by the integral
+of the squared norm of its integrand with weight `t ^ (-r)`. -/
+theorem norm_intervalIntegral_sq_div_rpow_le {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {g : ℝ → E} {Y y r : ℝ} (hY : 0 < Y) (hy : Y ≤ y) (hr : 0 ≤ r)
+    (hg : IntervalIntegrable (fun t ↦ ‖g t‖ ^ 2) volume Y y) :
+    ‖∫ t in Y..y, g t‖ ^ 2 / y ^ (1 + r) ≤ ∫ t in Y..y, t ^ (-r) * ‖g t‖ ^ 2 := by
+  have hy₀ := hY.trans_le hy
+  have hcs := sq_setIntegral_le_measureReal_mul_setIntegral_sq
+    (μ := volume) (fun t ↦ ‖g t‖) (Ioc Y y) measure_Ioc_lt_top.ne hg.1
+  rw [Real.volume_real_Ioc_of_le hy, ← intervalIntegral.integral_of_le hy,
+    ← intervalIntegral.integral_of_le hy] at hcs
+  have hnonneg : 0 ≤ ∫ t in Y..y, ‖g t‖ ^ 2 :=
+    intervalIntegral.integral_nonneg hy fun _ _ ↦ sq_nonneg _
+  have htri := intervalIntegral.norm_integral_le_integral_norm (f := g) (μ := volume) hy
+  have hnorm : ‖∫ t in Y..y, g t‖ ^ 2 ≤ y * ∫ t in Y..y, ‖g t‖ ^ 2 :=
+    (pow_le_pow_left₀ (norm_nonneg _) htri 2).trans
+      (hcs.trans (mul_le_mul_of_nonneg_right (by linarith) hnonneg))
+  have hweight : ContinuousOn (fun t : ℝ ↦ t ^ (-r)) [[Y, y]] := by
+    rw [uIcc_of_le hy]
+    exact continuousOn_id.rpow_const fun _ ht ↦ Or.inl (hY.trans_le ht.1).ne'
+  calc
+    _ ≤ (y * ∫ t in Y..y, ‖g t‖ ^ 2) / y ^ (1 + r) :=
+      div_le_div_of_nonneg_right hnorm (rpow_nonneg hy₀.le _)
+    _ = ∫ t in Y..y, y ^ (-r) * ‖g t‖ ^ 2 := by
+      rw [intervalIntegral.integral_const_mul, rpow_add hy₀, rpow_one, rpow_neg hy₀.le]
+      field_simp
+    _ ≤ _ := intervalIntegral.integral_mono_on hy (hg.const_mul _)
+      (hg.continuousOn_mul hweight) fun t ht ↦
+        mul_le_mul_of_nonneg_right
+          (rpow_le_rpow_of_nonpos (hY.trans_le ht.1) ht.2 (neg_nonpos.mpr hr)) (sq_nonneg _)
+
+/-- The normalized squared norms of independently sampled primitives are controlled by the
+initial squared norms and the integral of the sum of the weighted squared integrands. -/
+theorem sum_norm_sq_div_rpow_le_of_eq_add_intervalIntegral {ι E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {S : Finset ι} {f g : ι → ℝ → E} {Y X r : ℝ} {y : ι → ℝ}
+    (hY : 0 < Y) (hr : 0 ≤ r) (hy : ∀ i ∈ S, y i ∈ Icc Y X)
+    (hg : ∀ i ∈ S, IntervalIntegrable (fun t ↦ ‖g i t‖ ^ 2) volume Y X)
+    (hf : ∀ i ∈ S, f i (y i) = f i Y + ∫ t in Y..y i, g i t) :
+    ∑ i ∈ S, ‖f i (y i)‖ ^ 2 / (y i) ^ (1 + r) ≤
+      2 * ((∑ i ∈ S, ‖f i Y‖ ^ 2) / Y ^ (1 + r)) +
+        2 * ∫ t in Y..X, ∑ i ∈ S, t ^ (-r) * ‖g i t‖ ^ 2 := by
+  obtain rfl | ⟨j, hj⟩ := S.eq_empty_or_nonempty
+  · simp
+  have hYX := (hy j hj).1.trans (hy j hj).2
+  have hw : ContinuousOn (fun t : ℝ ↦ t ^ (-r)) [[Y, X]] := by
+    rw [uIcc_of_le hYX]
+    exact continuousOn_id.rpow_const fun _ ht ↦ Or.inl (hY.trans_le ht.1).ne'
+  have hwi (i) (hi : i ∈ S) := (hg i hi).continuousOn_mul hw
+  calc
+    _ ≤ ∑ i ∈ S, (2 * (‖f i Y‖ ^ 2 / Y ^ (1 + r)) +
+        2 * ∫ t in Y..X, t ^ (-r) * ‖g i t‖ ^ 2) := by
+      refine sum_le_sum fun i hi ↦ ?_
+      obtain ⟨hYi, hiX⟩ := hy i hi
+      have hsub : [[Y, y i]] ⊆ [[Y, X]] := by
+        rw [uIcc_of_le hYi, uIcc_of_le hYX]
+        exact Icc_subset_Icc_right hiX
+      have hinc := norm_intervalIntegral_sq_div_rpow_le hY hYi hr ((hg i hi).mono_set hsub)
+      have hmono : (∫ t in Y..y i, t ^ (-r) * ‖g i t‖ ^ 2) ≤
+          ∫ t in Y..X, t ^ (-r) * ‖g i t‖ ^ 2 := by
+        refine intervalIntegral.integral_mono_interval le_rfl hYi hiX ?_ (hwi i hi)
+        exact (ae_restrict_mem measurableSet_Ioc).mono fun t ht ↦
+          mul_nonneg (rpow_nonneg (hY.trans ht.1).le _) (sq_nonneg _)
+      have htri := pow_le_pow_left₀ (norm_nonneg _) (norm_add_le (f i Y)
+        (∫ t in Y..y i, g i t)) 2
+      rw [hf i hi]
+      refine (div_le_div_of_nonneg_right (htri.trans add_sq_le)
+        (rpow_nonneg (hY.trans_le hYi).le _)).trans ?_
+      rw [mul_div_assoc, add_div, ← mul_add]
+      have hinitial := div_le_div_of_nonneg_left (sq_nonneg ‖f i Y‖)
+        (rpow_pos_of_pos hY (1 + r)) (rpow_le_rpow hY.le hYi (by positivity : 0 ≤ 1 + r))
+      exact mul_le_mul_of_nonneg_left (add_le_add hinitial (hinc.trans hmono)) (by norm_num)
+    _ = _ := by
+      rw [sum_add_distrib, ← mul_sum, ← mul_sum, ← sum_div, intervalIntegral.integral_finsetSum hwi]
+
+/-- An integrand dominated by `A * (log t / t)` has weighted integral at most
+`A * Y ^ (-τ) / τ²` on a positive interval starting at `Y`, with weight `t ^ (-2 * τ)`. -/
+theorem integral_rpow_mul_le_of_ae_le_log_div {F : ℝ → ℝ} {Y X A τ : ℝ}
+    (hY : 0 < Y) (hYX : Y ≤ X) (hA : 0 ≤ A) (hτ : 0 < τ)
+    (h : ∀ᵐ t ∂volume.restrict (Ioc Y X), F t ≤ A * (log t / t)) :
+    (∫ t in Y..X, t ^ (-(2 * τ)) * F t) ≤ A * Y ^ (-τ) / τ ^ 2 := by
+  rw [intervalIntegral.integral_of_le hYX]
+  by_cases hi : IntegrableOn (fun t ↦ t ^ (-(2 * τ)) * F t) (Ioc Y X) volume
+  swap
+  · rw [integral_undef hi]
+    positivity
+  have htail : IntegrableOn (fun t : ℝ ↦ (A / τ) * t ^ (-τ - 1)) (Ioi Y) volume :=
+    (integrableOn_Ioi_rpow_of_lt (by linarith : -τ - 1 < -1) hY).const_mul _
+  have hdom : ∀ᵐ t ∂volume.restrict (Ioc Y X),
+      t ^ (-(2 * τ)) * F t ≤ (A / τ) * t ^ (-τ - 1) := by
+    filter_upwards [h, ae_restrict_mem measurableSet_Ioc (μ := volume)] with t ht hmem
+    have ht₀ := hY.trans hmem.1
+    calc
+      _ ≤ t ^ (-(2 * τ)) * (A * (log t / t)) :=
+        mul_le_mul_of_nonneg_left ht (rpow_nonneg ht₀.le _)
+      _ ≤ t ^ (-(2 * τ)) * (A * (t ^ τ / τ / t)) := by
+        gcongr; exact log_le_rpow_div ht₀.le hτ
+      _ = _ := by
+        have he : -(2 * τ) + τ = -τ := by ring
+        have hmul : t ^ (-(2 * τ)) * t ^ τ = t ^ (-τ) := by rw [← rpow_add ht₀, he]
+        rw [rpow_sub ht₀, rpow_one, ← hmul]
+        ring
+  calc
+    _ ≤ ∫ t in Ioc Y X, (A / τ) * t ^ (-τ - 1) :=
+      integral_mono_ae hi (htail.mono_set Ioc_subset_Ioi_self) hdom
+    _ ≤ ∫ t in Ioi Y, (A / τ) * t ^ (-τ - 1) :=
+      setIntegral_mono_set htail
+        ((ae_restrict_mem measurableSet_Ioi).mono fun t ht ↦ by
+          have ht₀ := hY.trans ht
+          positivity) (.of_forall Ioc_subset_Ioi_self)
+    _ = _ := by
+      have he : -τ - 1 + 1 = -τ := by ring
+      rw [integral_const_mul, integral_Ioi_rpow_of_lt (by linarith) hY, he]
+      ring
+
+/-- Quantitative mean-square bound at independently chosen points of a window. Only the initial
+mean square and an almost-everywhere bound on the mean square of the integrands are needed. -/
+theorem sum_norm_sq_div_rpow_le_of_mean_square {ι E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {S : Finset ι} {f g : ι → ℝ → E} {Y X M τ : ℝ} {y : ι → ℝ}
+    (hY : 0 < Y) (hM : 0 ≤ M) (hτ : 0 < τ) (hy : ∀ i ∈ S, y i ∈ Icc Y X)
+    (hg : ∀ i ∈ S, AEStronglyMeasurable (g i) (volume.restrict (Ioc Y X)))
+    (hf : ∀ i ∈ S, f i (y i) = f i Y + ∫ t in Y..y i, g i t)
+    (hstart : ∑ i ∈ S, ‖f i Y‖ ^ 2 ≤ M * Y * log Y * S.card)
+    (henergy : ∀ᵐ t ∂volume.restrict (Ioc Y X),
+      ∑ i ∈ S, ‖g i t‖ ^ 2 ≤ M * (log t / t) * S.card) :
+    ∑ i ∈ S, ‖f i (y i)‖ ^ 2 / (y i) ^ (1 + 2 * τ) ≤
+      (2 / τ + 2 / τ ^ 2) * M * Y ^ (-τ) * S.card := by
+  obtain rfl | ⟨j, hj⟩ := S.eq_empty_or_nonempty
+  · simp
+  have hYX := (hy j hj).1.trans (hy j hj).2
+  have hne (t : ℝ) (ht : t ∈ Icc Y X) : t ≠ 0 := (hY.trans_le ht.1).ne'
+  have hlog : ContinuousOn log (Icc Y X) := continuousOn_log.mono fun t ht ↦ hne t ht
+  have hb : ContinuousOn (fun t : ℝ ↦ M * (log t / t) * S.card) (Icc Y X) :=
+    (continuousOn_const.mul (hlog.div continuousOn_id hne)).mul continuousOn_const
+  have hsq (i) (hi : i ∈ S) : IntervalIntegrable (fun t ↦ ‖g i t‖ ^ 2) volume Y X := by
+    rw [intervalIntegrable_iff_integrableOn_Ioc_of_le hYX]
+    refine (hb.integrableOn_Icc.mono_set Ioc_subset_Icc_self).mono'
+      ((hg i hi).norm.pow 2) (henergy.mono fun t ht ↦ ?_)
+    rw [Real.norm_of_nonneg (sq_nonneg _)]
+    exact (single_le_sum (fun j _ ↦ sq_nonneg ‖g j t‖) hi).trans ht
+  have hinit : (∑ i ∈ S, ‖f i Y‖ ^ 2) / Y ^ (1 + 2 * τ) ≤ M * S.card * Y ^ (-τ) / τ := by
+    refine (div_le_div_of_nonneg_right hstart (rpow_nonneg hY.le _)).trans ?_
+    calc
+      _ ≤ (M * Y * (Y ^ τ / τ) * S.card) / Y ^ (1 + 2 * τ) := by
+        gcongr; exact log_le_rpow_div hY.le hτ
+      _ = _ := by
+        rw [rpow_add hY, rpow_one, rpow_neg hY.le, two_mul, rpow_add hY]
+        field_simp
+  have hsum : (∫ t in Y..X, ∑ i ∈ S, t ^ (-(2 * τ)) * ‖g i t‖ ^ 2) ≤
+      M * S.card * Y ^ (-τ) / τ ^ 2 := by
+    simp only [← mul_sum]
+    refine integral_rpow_mul_le_of_ae_le_log_div hY hYX (by positivity) hτ ?_
+    exact henergy.mono fun _ ht ↦ ht.trans_eq (by ring)
+  refine (sum_norm_sq_div_rpow_le_of_eq_add_intervalIntegral hY (by positivity) hy hsq hf).trans ?_
+  exact (add_le_add (mul_le_mul_of_nonneg_left hinit (by norm_num))
+    (mul_le_mul_of_nonneg_left hsum (by norm_num))).trans_eq (by ring)
+
+/-- Count indices of a family of primitives whose norm exceeds `y ^ (1/2 + τ) / 2` somewhere
+on `[Y, X]`. With the stated initial and integrand mean-square bounds, the exceptional proportion
+is at most `(8 / τ + 8 / τ²) * Y ^ (-τ) * M`. -/
+theorem card_filter_exists_norm_gt_of_mean_square {ι E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {S : Finset ι} {f g : ι → ℝ → E} {Y X M τ : ℝ}
+    (hY : 0 < Y) (hM : 0 ≤ M) (hτ : 0 < τ)
+    (hg : ∀ i ∈ S, AEStronglyMeasurable (g i) (volume.restrict (Ioc Y X)))
+    (hf : ∀ i ∈ S, ∀ y ∈ Icc Y X, f i y = f i Y + ∫ t in Y..y, g i t)
+    (hstart : ∑ i ∈ S, ‖f i Y‖ ^ 2 ≤ M * Y * log Y * S.card)
+    (henergy : ∀ᵐ t ∂volume.restrict (Ioc Y X),
+      ∑ i ∈ S, ‖g i t‖ ^ 2 ≤ M * (log t / t) * S.card) :
+    haveI := Classical.propDecidable
+    ((S.filter fun i ↦ ∃ y ∈ Icc Y X, y ^ ((1 : ℝ) / 2 + τ) / 2 < ‖f i y‖).card : ℝ) ≤
+      (8 / τ + 8 / τ ^ 2) * M * Y ^ (-τ) * S.card := by
+  classical
+  by_cases hYX : Y ≤ X
+  swap
+  · have hzero : 0 ≤ (8 / τ + 8 / τ ^ 2) * M * Y ^ (-τ) * (S.card : ℝ) := by positivity
+    simpa [Set.Icc_eq_empty hYX] using hzero
+  let B := S.filter fun i ↦ ∃ y ∈ Icc Y X, y ^ ((1 : ℝ) / 2 + τ) / 2 < ‖f i y‖
+  have hs (i : ι) : ∃ y ∈ Icc Y X, i ∈ B → y ^ ((1 : ℝ) / 2 + τ) / 2 < ‖f i y‖ := by
+    by_cases hi : i ∈ B
+    · obtain ⟨z, hz, hlt⟩ := (mem_filter.mp hi).2
+      exact ⟨z, hz, fun _ ↦ hlt⟩
+    · exact ⟨Y, ⟨le_rfl, hYX⟩, fun h ↦ (hi h).elim⟩
+  choose y hy hlt using hs
+  have hsample := sum_norm_sq_div_rpow_le_of_mean_square hY hM hτ (fun i _ ↦ hy i)
+    hg (fun i hi ↦ hf i hi (y i) (hy i)) hstart henergy
+  have hcount : (B.card : ℝ) / 4 ≤ ∑ i ∈ S, ‖f i (y i)‖ ^ 2 / (y i) ^ (1 + 2 * τ) := calc
+    _ = ∑ _i ∈ B, (1 / 4 : ℝ) := by simp [div_eq_mul_inv, mul_comm]
+    _ ≤ ∑ i ∈ B, ‖f i (y i)‖ ^ 2 / (y i) ^ (1 + 2 * τ) := by
+      refine sum_le_sum fun i hi ↦ (le_div_iff₀ (rpow_pos_of_pos (hY.trans_le (hy i).1) _)).mpr ?_
+      have hi₀ := hY.trans_le (hy i).1
+      have hb := pow_le_pow_left₀ (by positivity : 0 ≤ y i ^ ((1 : ℝ) / 2 + τ) / 2) (hlt i hi).le 2
+      have he : (1 / 2 + τ) * (2 : ℝ) = 1 + 2 * τ := by ring
+      rw [div_pow, ← rpow_two (x := y i ^ (1 / 2 + τ)), ← rpow_mul hi₀.le, he] at hb
+      convert hb using 1; ring
+    _ ≤ _ := sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun i _ _ ↦
+      div_nonneg (sq_nonneg _) (rpow_nonneg (hY.trans_le (hy i).1).le _)
+  calc
+    _ = (B.card : ℝ) := rfl
+    _ ≤ 4 * ((2 / τ + 2 / τ ^ 2) * M * Y ^ (-τ) * S.card) := by
+      linarith [hcount.trans hsample]
+    _ = _ := by ring
+
+end TauCeti
