@@ -50,18 +50,19 @@ namespace TauCeti
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- The cutoff product has a bounded derivative of every available order, with the binomial
-Leibniz bound. The source function is unrestricted outside the open set. -/
-theorem norm_iteratedFDeriv_cutoff_smul_le {k j : ℕ} {s : Set E} {f : E → F} {χ : E → ℝ}
+/-- The binomial Leibniz bound for a cutoff product only uses bounds on the derivatives of the
+source function on the support of the cutoff. -/
+theorem norm_iteratedFDeriv_cutoff_smul_le_on_tsupport {k j : ℕ} {s : Set E}
+    {f : E → F} {χ : E → ℝ}
     {M N : ℝ≥0} (hf : ContDiffOn ℝ k f s) (hχ : ContDiff ℝ k χ) (hs : IsOpen s)
     (hχs : tsupport χ ⊆ s) (hj : j ≤ k)
-    (hfb : ∀ i ≤ k, ∀ x ∈ s, ‖iteratedFDeriv ℝ i f x‖ ≤ M)
+    (hfb : ∀ i ≤ k, ∀ x ∈ tsupport χ, ‖iteratedFDeriv ℝ i f x‖ ≤ M)
     (hχb : ∀ i ≤ k, ∀ x, ‖iteratedFDeriv ℝ i χ x‖ ≤ N) (x : E) :
     ‖iteratedFDeriv ℝ j (fun y => χ y • f y) x‖ ≤ (2 : ℝ)^j * N * M := by
-  by_cases hx : x ∈ s
+  by_cases hx : x ∈ tsupport χ
   · have hjorder : (j : WithTop ℕ∞) ≤ k := by exact_mod_cast hj
-    have h := norm_iteratedFDerivWithin_smul_le hχ.contDiffOn hf hs.uniqueDiffOn hx hjorder
-    simp_rw [iteratedFDerivWithin_of_isOpen _ hs hx] at h
+    have h := norm_iteratedFDerivWithin_smul_le hχ.contDiffOn hf hs.uniqueDiffOn (hχs hx) hjorder
+    simp_rw [iteratedFDerivWithin_of_isOpen _ hs (hχs hx)] at h
     refine h.trans ?_
     calc
       _ ≤ ∑ i ∈ Finset.range (j + 1), (j.choose i : ℝ) * N * M := by
@@ -75,11 +76,22 @@ theorem norm_iteratedFDeriv_cutoff_smul_le {k j : ℕ} {s : Set E} {f : E → F}
         congr 2
         exact_mod_cast Nat.sum_range_choose j
   · have h0 : (fun y => χ y • f y) =ᶠ[𝓝 x] 0 := by
-      filter_upwards [notMem_tsupport_iff_eventuallyEq.1 fun h => hx (hχs h)] with y hy
+      filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hx] with y hy
       simp [hy]
     rw [(h0.iteratedFDeriv (𝕜 := ℝ) j).self_of_nhds]
     have hnonneg : (0 : ℝ) ≤ 2^j * N * M := by positivity
     simpa using hnonneg
+
+/-- The cutoff product has a bounded derivative of every available order, with the binomial
+Leibniz bound. The source function is unrestricted outside the open set. -/
+theorem norm_iteratedFDeriv_cutoff_smul_le {k j : ℕ} {s : Set E} {f : E → F} {χ : E → ℝ}
+    {M N : ℝ≥0} (hf : ContDiffOn ℝ k f s) (hχ : ContDiff ℝ k χ) (hs : IsOpen s)
+    (hχs : tsupport χ ⊆ s) (hj : j ≤ k)
+    (hfb : ∀ i ≤ k, ∀ x ∈ s, ‖iteratedFDeriv ℝ i f x‖ ≤ M)
+    (hχb : ∀ i ≤ k, ∀ x, ‖iteratedFDeriv ℝ i χ x‖ ≤ N) (x : E) :
+    ‖iteratedFDeriv ℝ j (fun y => χ y • f y) x‖ ≤ (2 : ℝ)^j * N * M :=
+  norm_iteratedFDeriv_cutoff_smul_le_on_tsupport hf hχ hs hχs hj
+    (fun i hi y hy => hfb i hi y (hχs hy)) hχb x
 
 /-- The top derivative of a cutoff product is globally Hölder. The constant involves only the
 source jet bound, its top Hölder constant, and the cutoff jets through order `k + 1`. -/
