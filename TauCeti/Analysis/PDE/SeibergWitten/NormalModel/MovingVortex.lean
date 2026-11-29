@@ -120,20 +120,13 @@ section MovingFamily
 variable [Fact (finrank ℝ V = 4)] {Φ : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)} {y : V}
 
 omit [Fact (finrank ℝ V = 4)] in
-/-- The slice of a family over a base point, made constant along the base, is differentiable
-where the family is. -/
-private theorem differentiableAt_slice_comp_snd {w₀ z₀ : ℂ} (hΦ : DifferentiableAt ℝ Φ (w₀, z₀)) :
-    DifferentiableAt ℝ ((fun z ↦ Φ (w₀, z)) ∘ Prod.snd) (w₀, z₀) :=
-  differentiableAt_comp_snd_iff.2 hΦ.hasFDerivAt_slice_snd.differentiableAt
-
-omit [Fact (finrank ℝ V = 4)] in
 /-- The family minus its slice over a base point, made constant along the base, is differentiable
 where the family is. -/
 private theorem differentiableAt_sub_comp_snd
     (hΦ : DifferentiableAt ℝ Φ (baseCoord e y, normalCoord e y)) :
     DifferentiableAt ℝ (Φ - (fun z ↦ Φ (baseCoord e y, z)) ∘ Prod.snd)
       (baseCoord e y, normalCoord e y) :=
-  hΦ.sub (differentiableAt_slice_comp_snd hΦ)
+  hΦ.sub (differentiableAt_comp_snd_iff.2 hΦ.hasFDerivAt_slice_snd.differentiableAt)
 
 omit [Fact (finrank ℝ V = 4)] in
 /-- The connection of a family is the base-independent connection of its slice over a base point
@@ -201,15 +194,6 @@ private theorem pairedRow_sub_comp_snd (w₀ z₀ : ℂ) :
   have h : (fun z ↦ (0 : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)) (w₀, z)) = 0 := rfl
   rw [h, Vortex.gaugeFixedAdjoint_zero, Pi.zero_apply, zero_add, fderiv_sub_comp_snd]
 
-/-- The base-independent spinor of the slice of a family is differentiable where the family is. -/
-private theorem differentiableAt_normalModelSpinor_slice {u₀ : positiveHalfSpinors o ρ}
-    (hΦ : DifferentiableAt ℝ Φ (baseCoord e y, normalCoord e y)) :
-    DifferentiableAt ℝ
-      (fun y' ↦ (normalModelSpinor e u₀ (fun z ↦ Φ (baseCoord e y, z)) 0 y' : W)) y := by
-  have h := differentiableAt_familyNormalModelSpinor (Η := 0) u₀
-    (differentiableAt_slice_comp_snd hΦ) (differentiableAt_zero _)
-  rwa [← Pi.zero_comp Prod.snd, familyNormalModelSpinor_comp_snd] at h
-
 variable [FiniteDimensional ℂ W] (hQ : ∀ v, Q v = -‖v‖ ^ 2) (hkl : 2 + 2 = finrank ℝ V)
   (he : e.toBasis.orientation = o) (h₀ : J (e 0) = e 1) (h₂ : J (e 2) = e 3)
   (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
@@ -236,7 +220,9 @@ theorem flatDirac_familyNormalModel_eq_add
     (baseCoord e y, normalCoord e y)
   rw [familyNormalModelConnection_eq_add (baseCoord e y),
     familyNormalModelSpinor_eq_add u₀ (baseCoord e y),
-    flatDirac_add_eq_add_flatDeformationDirac_add e (differentiableAt_normalModelSpinor_slice hΦ)
+    flatDirac_add_eq_add_flatDeformationDirac_add e
+      (differentiableAt_normalModelSpinor hΦ.hasFDerivAt_slice_snd.differentiableAt
+        (differentiableAt_zero _))
       (differentiableAt_familyNormalModelSpinor u₀ hΞ h0),
     familyNormalModelSpinor_sub_comp_snd_apply,
     flatDeformationDirac_familyNormalModel hQ h₀ h₂ hu₀ _ hΞ h0, normalRow_sub_comp_snd,
