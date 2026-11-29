@@ -9,15 +9,13 @@ public import Mathlib.Probability.Process.LocalProperty
 public import TauCeti.Probability.BrownianMotion.Integral.Energy.Localization
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.L2
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Stopping
-public import TauCeti.Probability.Process.Filtration.Completion
-public import TauCeti.Probability.Process.Filtration.NullAugmentation
 import TauCeti.Probability.BrownianMotion.Integral.Progressive
 import TauCeti.Probability.Martingale.Local.Congruence
 import TauCeti.Probability.Process.Patching
 import TauCeti.Probability.Process.Stopping
 
 /-!
-# Local-martingale property, localized existence, and usual-augmentation transport
+# Local-martingale property and localized existence
 
 `TauCeti.LocallyBrownianIntegrable ℱ P H` relaxes `TauCeti.BrownianIntegrable ℱ P H` to predictable
 integrands with a.s. finite pathwise square energy on every finite horizon. Building on optional
@@ -30,20 +28,15 @@ stopping and localization stability (`TauCeti.Probability.IsItoIntegral.stoppedP
   `TauCeti.Probability.IsItoIntegral.locally_martingale_sq_sub`: strongly progressive continuous Itô
   integrals `I` and their square-compensated brackets `I t ^ 2 - ∫ s, H s ^ 2 ∂timeMeasure t` are
   native local martingales on the raw filtration;
-* `TauCeti.Probability.IsItoIntegral.completion`,
-  `TauCeti.Probability.IsItoIntegral.nullAugment`, and
-  `TauCeti.Probability.IsItoIntegral.rightCont_nullAugment`: transport of `IsItoIntegral` to the
-  ambient-completed raw filtration, its null augmentation, and its usual right-continuous
-  augmentation `(ℱ.nullAugment P).rightCont` under `P.completion`;
 * `TauCeti.LocallyBrownianIntegrable.exists_isItoIntegral` and
   `TauCeti.Probability.IsFilteredPreBrownianReal.exists_isItoIntegral_of_isStronglyProgressive`:
   existence of a strongly progressive continuous local-martingale Itô integral for
   `LocallyBrownianIntegrable` integrands (and predictable representative for strongly progressive
   inputs) whenever `W` has a.s. continuous paths.
 
-No completeness or right continuity of the filtration is assumed anywhere; the transport theorems
-allow downstream uniqueness results on the usual augmentation to identify raw and augmented
-versions.
+No completeness or right continuity of the filtration is assumed anywhere; transport of
+`IsItoIntegral` to the completion and usual augmentation is in
+`TauCeti.Probability.BrownianMotion.Integral.Ito.Filtration`.
 
 ## References
 
@@ -150,31 +143,6 @@ theorem locally_martingale_sq_sub
   rw [hstop_sub, ← hE_eq]
   simp only [energyStage, τ]
 
-/-- Ambient completion preserves the Itô integral predicate on the raw filtration without changing
-its time slices or approximating strategies. -/
-theorem completion (hI : IsItoIntegral ℱ P W H I) :
-    @IsItoIntegral (NullMeasurableSpace Ω P) _
-      (ℱ.monoAmbient le_eventuallyMeasurableSpace) P.completion W H I where
-  isStronglyPredictable := hI.isStronglyPredictable
-  ae_continuous := P.ae_completion.symm ▸ hI.ae_continuous
-  exists_approx t := by
-    obtain ⟨n, τ, a, hτ, ha, henergy, hgains⟩ := hI.exists_approx t
-    refine ⟨n, τ, a, hτ, ha, fun ε hε ↦ (henergy ε hε).congr fun _ ↦ Measure.completion_apply _ _,
-      fun ε hε ↦ (hgains ε hε).congr fun _ ↦ Measure.completion_apply _ _⟩
-
-/-- Adjoining ambient null sets under `P.completion` preserves the Itô integral predicate. -/
-theorem nullAugment (hI : IsItoIntegral ℱ P W H I) :
-    @IsItoIntegral (NullMeasurableSpace Ω P) _
-      (ℱ.nullAugment P) P.completion W H I :=
-  hI.completion.mono_filtration (ℱ.le_nullAugment P)
-
-/-- An Itô integral on a raw filtration remains an Itô integral on the usual right-continuous
-augmentation `(ℱ.nullAugment P).rightCont` under `P.completion`. -/
-theorem rightCont_nullAugment (hI : IsItoIntegral ℱ P W H I) :
-    @IsItoIntegral (NullMeasurableSpace Ω P) _
-      (ℱ.nullAugment P).rightCont P.completion W H I :=
-  hI.nullAugment.mono_filtration (ℱ.nullAugment P).le_rightCont
-
 end IsItoIntegral
 
 end Probability
@@ -238,17 +206,11 @@ theorem Probability.IsFilteredPreBrownianReal.exists_isItoIntegral_of_isStrongly
         Locally (fun Y ↦ Martingale Y ℱ P) ℱ I P := by
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
   have henergy (n : ℕ) : ∀ᵐ ω ∂P,
-      (∫⁻ t, ‖H t ω‖ₑ ^ 2 ∂((volume.restrict (Ioc 0 (n : ℝ))).comap
-        ((↑) : ℝ≥0 → ℝ))) < ∞ := by
+      (∫⁻ t, ‖H t ω‖ₑ ^ 2 ∂Probability.timeMeasure n) < ∞ := by
     filter_upwards [hHmem] with ω hω
-    have hmem : MemLp (fun t ↦ H t ω) 2
-        ((volume.restrict (Ioc 0 (n : ℝ))).comap ((↑) : ℝ≥0 → ℝ)) := by
-      rw [← NNReal.coe_natCast n, NNReal.comap_volume_restrict_Ioc, ← Probability.timeMeasure_def]
-      exact hω n
-    exact hmem.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.mp hmem
+    exact (hω n).aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.mp (hω n)
   obtain ⟨G, hG_loc, hGH⟩ := hH.exists_locallyBrownianIntegrable_ae_prod henergy
   obtain ⟨I, hI, hIprog, hIloc⟩ := hG_loc.exists_isItoIntegral hW hcont
-  refine ⟨G, I, hG_loc.isStronglyPredictable, fun T ↦ ?_, hI, hIprog, hIloc⟩
-  simpa only [Probability.timeMeasure_def, ← NNReal.comap_volume_restrict_Ioc T] using hGH T
+  exact ⟨G, I, hG_loc.isStronglyPredictable, hGH, hI, hIprog, hIloc⟩
 
 end TauCeti

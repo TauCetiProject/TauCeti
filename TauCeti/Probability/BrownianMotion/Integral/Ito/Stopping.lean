@@ -95,13 +95,13 @@ private theorem tendstoInMeasure_stoppedProcess_simpleGains_dyadicCeilTime
     hI.tendstoInMeasure_simpleGains hW hτ₀ ha fun ε hε ↦
       MeasureTheory.tendsto_measure_lintegral_mono (timeMeasure_mono (hsT hs)) henergy hε
   exact fun ε hε ↦ tendsto_measure_of_subset_biUnion_finset S (fun s hs ↦ hgains_s hs ε hε)
-    fun m ω hω ↦ by
+    (Eventually.of_forall fun m ω hω ↦ by
       let s := (min (T : WithTop ℝ≥0) (dyadicCeilTime k (σ ω))).untopA
       have hs : s ∈ S := hrange ω
       dsimp only at hω
       rw [Set.mem_ofPred_eq, MeasureTheory.stoppedProcess_apply,
         MeasureTheory.stoppedProcess_apply] at hω
-      exact mem_biUnion hs hω
+      exact mem_biUnion hs hω)
 
 private theorem tendstoInMeasure_stoppedProcess_diag
     (hW : IsFilteredPreBrownianReal ℱ W P)
@@ -335,39 +335,64 @@ theorem IsItoIntegral.of_stoppedProcess [IsFiniteMeasure P]
   choose m n σ a hσ ha hGm hEk hMk using exists_simpleHolding_stage_approx hU hG_lim
   have hinv : Tendsto (fun k : ℕ ↦ ((k : ℝ≥0∞) + 1)⁻¹) atTop (𝓝 0) :=
     ENNReal.tendsto_inv_natCast_add_nhds_zero 1
+  have hinv_half : Tendsto (fun k : ℕ ↦ ((k : ℝ≥0∞) + 1)⁻¹ / 2) atTop (𝓝 0) := by
+    simpa only [div_eq_mul_inv, zero_mul] using
+      ENNReal.Tendsto.mul_const hinv (Or.inr (by norm_num))
   refine ⟨n, σ, a, hσ, ha, fun ε hε ↦ ?_, fun ε hε ↦ ?_⟩
-  · refine TauCeti.tendsto_measure_of_subset_union hinv measure_empty
-      (Eventually.of_forall fun k ↦ (hGm k).le) (Eventually.of_forall fun k ↦ (hEk k).le) ?_
-    filter_upwards [hinv.eventually (gt_mem_nhds hε)] with k hk ω hω
-    by_cases hGω : ω ∈ goodEvent τ Hseq H t (m k)
-    · refine Or.inr (Or.inr ?_)
-      have hHeq_ae : (fun s ↦ Hseq (m k) s ω) =ᵐ[timeMeasure t] fun s ↦ H s ω :=
-        (TauCeti.ae_eq_iff_lintegral_enorm_sub_sq_eq_zero
-          (((hdiff_meas (m k)).comp measurable_prodMk_right).eNorm.pow_const 2).aemeasurable).mpr
-          hGω.2
-      have hlint : (∫⁻ s, ‖Finance.simpleHolding (σ k) (n k) (a k) s ω - H s ω‖ₑ ^ 2
-            ∂timeMeasure t) =
-          ∫⁻ s, ‖Finance.simpleHolding (σ k) (n k) (a k) s ω - Hseq (m k) s ω‖ₑ ^ 2
-            ∂timeMeasure t :=
-        lintegral_congr_ae (hHeq_ae.mono fun _ hs ↦ by dsimp only at hs ⊢; rw [hs])
-      dsimp only [Set.mem_ofPred_eq] at hω ⊢
-      exact hk.le.trans (hlint ▸ hω)
-    · exact Or.inr (Or.inl hGω)
+  · refine tendsto_measure_of_subset_biUnion_finset (univ : Finset Bool)
+      (A := fun (b : Bool) (k : ℕ) ↦ if b then
+        {ω | ((k : ℝ≥0∞) + 1)⁻¹ ≤ ∫⁻ s, ‖Finance.simpleHolding (σ k) (n k) (a k) s ω -
+          Hseq (m k) s ω‖ₑ ^ 2 ∂timeMeasure t}
+        else (goodEvent τ Hseq H t (m k))ᶜ) ?_ ?_
+    · intro b _
+      refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hinv_half
+        (fun _ ↦ zero_le) fun k ↦ ?_
+      cases b
+      · exact (hGm k).le
+      · exact (hEk k).le
+    · filter_upwards [hinv.eventually (gt_mem_nhds hε)] with k hk ω hω
+      by_cases hGω : ω ∈ goodEvent τ Hseq H t (m k)
+      · refine mem_biUnion (mem_univ true) ?_
+        have hHeq_ae : (fun s ↦ Hseq (m k) s ω) =ᵐ[timeMeasure t] fun s ↦ H s ω :=
+          (TauCeti.ae_eq_iff_lintegral_enorm_sub_sq_eq_zero
+            (((hdiff_meas (m k)).comp measurable_prodMk_right).eNorm.pow_const 2).aemeasurable).mpr
+            hGω.2
+        have hlint : (∫⁻ s, ‖Finance.simpleHolding (σ k) (n k) (a k) s ω - H s ω‖ₑ ^ 2
+              ∂timeMeasure t) =
+            ∫⁻ s, ‖Finance.simpleHolding (σ k) (n k) (a k) s ω - Hseq (m k) s ω‖ₑ ^ 2
+              ∂timeMeasure t :=
+          lintegral_congr_ae (hHeq_ae.mono fun _ hs ↦ by dsimp only at hs ⊢; rw [hs])
+        dsimp only [Set.mem_ofPred_eq, ite_true] at hω ⊢
+        exact hk.le.trans (hlint ▸ hω)
+      · exact mem_biUnion (mem_univ false) (by simpa using hGω)
   · let N : Set Ω := {ω | ¬ ∀ j, MeasureTheory.stoppedProcess I (τ j) t ω = U j t ω}
     have hN : P N = 0 := ae_iff.mp ((ae_all_iff.mpr fun j ↦ hstop j t).mono fun ω hω j ↦ hω j)
-    refine TauCeti.tendsto_measure_of_subset_union hinv hN
-      (Eventually.of_forall fun k ↦ (hGm k).le) (Eventually.of_forall fun k ↦ (hMk k).le) ?_
-    filter_upwards [hinv.eventually (gt_mem_nhds hε)] with k hk ω hω
-    by_cases hNω : ω ∈ N
-    · exact Or.inl hNω
-    · by_cases hGω : ω ∈ goodEvent τ Hseq H t (m k)
-      · refine Or.inr (Or.inr ?_)
-        have hIU : I t ω = U (m k) t ω := by
-          have h1 := (not_not.mp hNω) (m k)
-          rwa [MeasureTheory.stoppedProcess_eq_of_le hGω.1.le] at h1
-        dsimp only [Set.mem_ofPred_eq] at hω ⊢
-        exact hk.le.trans (hIU ▸ hω)
-      · exact Or.inr (Or.inl hGω)
+    let A (j : Fin 3) (k : ℕ) : Set Ω :=
+      match j with
+      | ⟨0, _⟩ => N
+      | ⟨1, _⟩ => (goodEvent τ Hseq H t (m k))ᶜ
+      | ⟨2, _⟩ => {ω | ((k : ℝ≥0∞) + 1)⁻¹ ≤
+        edist (Finance.simpleGains (σ k) (n k) (a k) W t ω) (U (m k) t ω)}
+    refine tendsto_measure_of_subset_biUnion_finset (univ : Finset (Fin 3)) (A := A) ?_ ?_
+    · intro j _
+      rcases j with ⟨_ | _ | _ | _, hn⟩
+      · simp [A, hN]
+      · exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hinv_half
+          (fun _ ↦ zero_le) fun k ↦ (hGm k).le
+      · exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hinv_half
+          (fun _ ↦ zero_le) fun k ↦ (hMk k).le
+      · omega
+    · filter_upwards [hinv.eventually (gt_mem_nhds hε)] with k hk ω hω
+      by_cases hNω : ω ∈ N
+      · exact mem_biUnion (mem_univ (0 : Fin 3)) hNω
+      · by_cases hGω : ω ∈ goodEvent τ Hseq H t (m k)
+        · refine mem_biUnion (mem_univ (2 : Fin 3)) ?_
+          have hIU : I t ω = U (m k) t ω := by
+            have h1 := (not_not.mp hNω) (m k)
+            rwa [MeasureTheory.stoppedProcess_eq_of_le hGω.1.le] at h1
+          dsimp only [A, Set.mem_ofPred_eq] at hω ⊢
+          exact hk.le.trans (hIU ▸ hω)
+        · exact mem_biUnion (mem_univ (1 : Fin 3)) hGω
 
 /-- **Adjacent stochastic-interval concatenation for stopped Itô integrals.** For ordered random
 times `σ ≤ τ ≤ ρ` where `σ` and `ρ` are stopping times, summing Itô integrals of `1_{(σ, τ]} H` and

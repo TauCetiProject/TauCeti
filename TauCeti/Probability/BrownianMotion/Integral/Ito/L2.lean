@@ -7,11 +7,9 @@ module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Isometry
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
-import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.SquaredNorm
 import TauCeti.Probability.BrownianMotion.Integral.Process
-import TauCeti.Probability.BrownianMotion.Integral.Simple
 import TauCeti.Probability.BrownianMotion.Integral.Square
 import TauCeti.Probability.Finance.SimpleStrategy.Energy
 import TauCeti.Probability.Martingale.LpLimit
@@ -212,13 +210,13 @@ private theorem exists_martingale_sq_sub_ae_eq (hW : IsFilteredPreBrownianReal �
   have hIZ (t : ℝ≥0) : Z t =ᵐ[P] I t :=
     (hZL t).trans (hI.ae_eq_l2Integral hW hH t).symm
   let B (k : ℕ) (t : ℝ≥0) (ω : Ω) : ℝ :=
-    ∑ j ∈ Finset.range (h.elem k).n,
-      (h.elem k).positions j ω ^ 2 *
-        (↑(min ((h.elem k).dates (j + 1)) t) - ↑(min ((h.elem k).dates j) t))
+    ∫ s, (h.elem k).toProcess s ω ^ 2 ∂timeMeasure t
   -- Pass the elementary square-compensated martingales `M_k^2 - B_k` to the limit in `L¹(P)`.
   refine ⟨Z, hZ, hIZ, hZmem, martingale_of_tendsto_eLpNorm_one
     (fun k ↦ by
-      simpa only [(h.elem k).simpleGains_dates_positions W] using
+      simpa only [(h.elem k).simpleGains_dates_positions W,
+        ← Finance.integral_sq_simpleHolding_timeMeasure (h.strictMonoOn_dates k).monotoneOn,
+        (h.elem k).simpleHolding_dates_positions] using
         hW.martingale_sq_simpleGains_sub (h.strictMonoOn_dates k).monotoneOn
           (h.elem k).measurable_positions (h.memLp_positions k))
     (fun t ↦ (hZ.stronglyAdapted t).pow 2 |>.sub
@@ -226,19 +224,10 @@ private theorem exists_martingale_sq_sub_ae_eq (hW : IsFilteredPreBrownianReal �
   have hsq_lim : Tendsto (fun k ↦ eLpNorm
       (fun ω ↦ (h.elem k).integral W t ω ^ 2 - Z t ω ^ 2) 1 P) atTop (𝓝 0) := by
     simpa only [Real.norm_eq_abs, sq_abs] using
-      tendsto_eLpNorm_norm_sq_sub (hZmem t) (h.tendsto_eLpNorm_integral_sub (hZmem t) (hZL t))
+      tendsto_eLpNorm_norm_sq_sub (hZmem t) (h.tendsto_eLpNorm_integral_sub (hZL t))
   have henergy_lim : Tendsto (fun k ↦ eLpNorm
       (fun ω ↦ B k t ω - ∫ s, H s ω ^ 2 ∂timeMeasure t) 1 P) atTop (𝓝 0) := by
-    have heq (k : ℕ) :
-        (fun ω ↦ B k t ω - ∫ s, H s ω ^ 2 ∂timeMeasure t) =
-          fun ω ↦ (∫ s, (h.elem k).toProcess s ω ^ 2 ∂timeMeasure t) -
-            ∫ s, H s ω ^ 2 ∂timeMeasure t := by
-      ext ω
-      simp only [B,
-        ← Finance.integral_sq_simpleHolding_timeMeasure (h.strictMonoOn_dates k).monotoneOn t,
-        (h.elem k).simpleHolding_dates_positions]
-    simp_rw [heq]
-    simpa only [Real.norm_eq_abs, sq_abs] using TauCeti.tendsto_eLpNorm_integral_norm_sq_sub
+    simpa only [B, Real.norm_eq_abs, sq_abs] using TauCeti.tendsto_eLpNorm_integral_norm_sq_sub
       (hH.memLp_timeMeasure t) (h.tendsto_holding t)
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
     (by simpa only [zero_add] using hsq_lim.add henergy_lim) (fun _ ↦ zero_le) fun k ↦ ?_

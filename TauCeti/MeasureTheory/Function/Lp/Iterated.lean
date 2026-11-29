@@ -262,7 +262,7 @@ theorem tendsto_eLpNorm_integral_norm_sq_sub [SFinite μ] [SFinite ν] {E ι : T
   have hK_sq : ∀ᶠ k in l, Integrable (fun p : α × β ↦ ‖K k p.1 p.2‖ ^ 2) (μ.prod ν) := by
     filter_upwards [hK_lim.eventually (eventually_lt_nhds ENNReal.zero_lt_top)] with k hk
     have hk_mem : MemLp (Function.uncurry (K k)) 2 (μ.prod ν) := by
-      simpa only [sub_add_cancel] using MemLp.add hk hf
+      simpa only [sub_add_cancel] using MemLp.add (memLp_iff.mpr hk) hf
     exact (memLp_two_iff_integrable_sq_norm hk_mem.aestronglyMeasurable).mp hk_mem
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
     (tendsto_eLpNorm_norm_sq_sub hf hK_lim) (.of_forall fun _ ↦ zero_le) ?_

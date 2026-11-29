@@ -174,6 +174,27 @@ theorem height_ofTotal {n : ℕ} {τ : ℕ → ℝ≥0} {a : ℕ → Ω → ℝ}
   unfold ofTotal
   rfl
 
+/-- The extended grid dates of `ofTotal` clamp `j` at `n` and evaluate `τ`. -/
+@[simp]
+theorem dates_ofTotal {n : ℕ} {τ : ℕ → ℝ≥0} {a : ℕ → Ω → ℝ}
+    (hτ : MonotoneOn τ (Set.Iic n))
+    (ha : ∀ j < n, StronglyMeasurable[ℱ (τ j)] (a j))
+    (hb : ∀ j < n, ∃ C : ℝ, ∀ ω, |a j ω| ≤ C) (j : ℕ) :
+    (ofTotal n τ a hτ ha hb).dates j = τ (min j n) := by
+  unfold dates ofTotal
+  rfl
+
+/-- The extended positions of `ofTotal` agree with `a` below `n` and vanish from `n` onward. -/
+@[simp]
+theorem positions_ofTotal {n : ℕ} {τ : ℕ → ℝ≥0} {a : ℕ → Ω → ℝ}
+    (hτ : MonotoneOn τ (Set.Iic n))
+    (ha : ∀ j < n, StronglyMeasurable[ℱ (τ j)] (a j))
+    (hb : ∀ j < n, ∃ C : ℝ, ∀ ω, |a j ω| ≤ C) (j : ℕ) :
+    (ofTotal n τ a hτ ha hb).positions j = if j < n then a j else 0 := by
+  by_cases hj : j < n
+  · simp [positions_of_lt, hj]
+  · simp [positions_of_ge, not_lt.mp hj]
+
 /-- Finite-sum formula for the represented predictable process. -/
 theorem toProcess_def (t : ℝ≥0) (ω : Ω) :
     K.toProcess t ω = ∑ i : Fin K.n,

@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
 public import TauCeti.Probability.BrownianMotion.Integral.L2
+public import TauCeti.Probability.BrownianMotion.Integral.Simple
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Probability.BrownianMotion.Integral.Energy.Basic
 import TauCeti.Probability.BrownianMotion.Integral.Process
-import TauCeti.Probability.BrownianMotion.Integral.Simple
 import TauCeti.Probability.Martingale.ContinuousLimit
 
 /-!
@@ -90,22 +90,6 @@ private structure ItoIntegralApprox {Ω : Type*} {mΩ : MeasurableSpace Ω}
   ae_tendstoUniformlyOn : ∀ᵐ ω ∂P, ∀ T : ℝ≥0, TendstoUniformlyOn (fun m t ↦
     (approx.elem (subseq m)).integral W t ω) (fun t ↦ I t ω) atTop (Iic T)
 
-private theorem tendsto_energy_simpleHolding
-    {hW : IsFilteredPreBrownianReal ℱ W P} {hH : BrownianIntegrable ℱ P H}
-    (h : SimpleHoldingApprox ℱ P W H hW hH) (t : ℝ≥0) (ε : ℝ≥0∞) (hε : 0 < ε) :
-    Tendsto (fun m ↦ P {ω | ε ≤ ∫⁻ s, ‖Finance.simpleHolding (h.elem m).dates
-      (h.elem m).n (h.elem m).positions s ω - H s ω‖ₑ ^ 2 ∂timeMeasure t})
-      atTop (𝓝 0) := by
-  simpa only [(h.elem _).simpleHolding_dates_positions] using h.tendsto_energy t ε hε
-
-private theorem tendstoInMeasure_simpleGains_l2Integral
-    {hW : IsFilteredPreBrownianReal ℱ W P} {hH : BrownianIntegrable ℱ P H}
-    (h : SimpleHoldingApprox ℱ P W H hW hH) (T : ℝ≥0) :
-    TendstoInMeasure P (fun m ↦ Finance.simpleGains (h.elem m).dates
-      (h.elem m).n (h.elem m).positions W T) atTop
-      (hW.l2Integral T ((hH.memLp_predictableMeasure T).toLp (Function.uncurry H))) := by
-  simpa only [(h.elem _).simpleGains_dates_positions] using h.tendstoInMeasure_l2Integral T
-
 private theorem isItoIntegral_of_tendstoInMeasure
     {hW : IsFilteredPreBrownianReal ℱ W P} {hH : BrownianIntegrable ℱ P H}
     (h : SimpleHoldingApprox ℱ P W H hW hH) (hIcont : ∀ᵐ ω ∂P, Continuous fun t ↦ I t ω)
@@ -115,7 +99,9 @@ private theorem isItoIntegral_of_tendstoInMeasure
   ⟨hH.isStronglyPredictable, hIcont, fun T ↦
     ⟨fun m ↦ (h.elem m).n, fun m ↦ (h.elem m).dates, fun m ↦ (h.elem m).positions,
       fun m ↦ (h.strictMonoOn_dates m).monotoneOn, fun m ↦ (h.elem m).measurable_positions,
-      tendsto_energy_simpleHolding h T, hT T⟩⟩
+      fun ε hε ↦ by
+        simpa only [(h.elem _).simpleHolding_dates_positions] using h.tendsto_energy T ε hε,
+      hT T⟩⟩
 
 private theorem exists_itoIntegralApprox
     (hW : IsFilteredPreBrownianReal ℱ W P)
@@ -137,43 +123,25 @@ private theorem exists_itoIntegralApprox
 
 /-- **Existence and uniform approximation of the `L²` Brownian Itô integral**: every
 `BrownianIntegrable` integrand against a filtered pre-Brownian motion `W` with a.s. continuous
-paths admits a predictable continuous martingale Itô integral on the raw filtration, approximated
-simultaneously on every finite horizon by one sequence of bounded simple strategies in `L²`,
+paths admits a predictable continuous martingale Itô integral `I` on the raw filtration, together
+with a `SimpleHoldingApprox` sequence approximating `I` in `L²(P)` at every horizon `T`,
 uniformly in probability on `[0, T]`, and along a subsequence a.s. uniformly on `[0, T]`. -/
 theorem _root_.TauCeti.BrownianIntegrable.exists_isItoIntegral_approx
     (hW : IsFilteredPreBrownianReal ℱ W P)
     (hcont : ∀ᵐ ω ∂P, Continuous (fun t ↦ W t ω))
     (hH : BrownianIntegrable ℱ P H) :
-    ∃ (I : ℝ≥0 → Ω → ℝ) (n : ℕ → ℕ) (τ : ℕ → ℕ → ℝ≥0) (a : ℕ → ℕ → Ω → ℝ) (C : ℕ → ℝ),
+    ∃ (I : ℝ≥0 → Ω → ℝ) (h : SimpleHoldingApprox ℱ P W H hW hH),
       IsItoIntegral ℱ P W H I ∧ IsStronglyPredictable ℱ I ∧ Martingale I ℱ P ∧
-      (∀ m, τ m 0 = 0) ∧
-      (∀ m, StrictMonoOn (τ m) (Iic (n m))) ∧
-      (∀ m j, j < n m → StronglyMeasurable[ℱ (τ m j)] (a m j)) ∧
-      (∀ m j, j < n m → ∀ ω, ‖a m j ω‖ ≤ C m) ∧
-      (∀ T : ℝ≥0, Tendsto (fun m ↦ eLpNorm
-        (fun p ↦ Finance.simpleHolding (τ m) (n m) (a m) p.1 p.2 - H p.1 p.2) 2
-          ((timeMeasure T).prod P)) atTop (𝓝 0)) ∧
-      (∀ T : ℝ≥0, Tendsto (fun m ↦
-        eLpNorm (Finance.simpleGains (τ m) (n m) (a m) W T - I T) 2 P) atTop (𝓝 0)) ∧
+      (∀ T : ℝ≥0, Tendsto (fun m ↦ eLpNorm ((h.elem m).integral W T - I T) 2 P) atTop (𝓝 0)) ∧
       (∀ (T : ℝ≥0) (ε : ℝ≥0), 0 < ε → Tendsto (fun m ↦
-        P {ω | ∃ t ≤ T, (ε : ℝ) < ‖Finance.simpleGains (τ m) (n m) (a m) W t ω - I t ω‖})
-          atTop (𝓝 0)) ∧
+        P {ω | ∃ t ≤ T, (ε : ℝ) < ‖(h.elem m).integral W t ω - I t ω‖}) atTop (𝓝 0)) ∧
       ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ᵐ ω ∂P, ∀ T : ℝ≥0,
-        TendstoUniformlyOn (fun m t ↦ Finance.simpleGains (τ (φ m)) (n (φ m)) (a (φ m)) W t ω)
+        TendstoUniformlyOn (fun m t ↦ (h.elem (φ m)).integral W t ω)
           (fun t ↦ I t ω) atTop (Iic T) := by
   obtain ⟨h⟩ := exists_itoIntegralApprox hW hcont hH
-  exact ⟨h.I, fun m ↦ (h.approx.elem m).n, fun m ↦ (h.approx.elem m).dates,
-    fun m ↦ (h.approx.elem m).positions, h.approx.C, h.isItoIntegral, h.isStronglyPredictable,
-    h.martingale, h.approx.dates_zero, h.approx.strictMonoOn_dates,
-    fun m ↦ (h.approx.elem m).measurable_positions, h.approx.norm_positions_le,
-    fun T ↦ by simpa only [(h.approx.elem _).simpleHolding_dates_positions] using
-      h.approx.tendsto_holding T,
-    fun T ↦ by simpa only [(h.approx.elem _).simpleGains_dates_positions] using
-      h.tendsto_l2_gains T,
-    fun T ε hε ↦ by simpa only [(h.approx.elem _).simpleGains_dates_positions] using
-      h.tendsto_unif_inMeasure T ε hε,
-    h.subseq, h.strictMono_subseq, h.ae_tendstoUniformlyOn.mono fun _ hω T ↦ by
-      simpa only [(h.approx.elem _).simpleGains_dates_positions] using hω T⟩
+  exact ⟨h.I, h.approx, h.isItoIntegral, h.isStronglyPredictable, h.martingale,
+    h.tendsto_l2_gains, h.tendsto_unif_inMeasure, h.subseq, h.strictMono_subseq,
+    h.ae_tendstoUniformlyOn⟩
 
 /-- **Existence of the Itô integral for square-integrable integrands.** Against a pre-Brownian
 motion relative to the filtration with almost surely continuous paths, every predictable
@@ -193,8 +161,10 @@ theorem IsItoIntegral.ae_eq_l2Integral (hW : IsFilteredPreBrownianReal ℱ W P)
   have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
   obtain ⟨h⟩ := hW.exists_simpleHoldingApprox hH
   exact hI.ae_eq_of_tendstoInMeasure hW (fun m ↦ (h.strictMonoOn_dates m).monotoneOn)
-    (fun m ↦ (h.elem m).measurable_positions) (tendsto_energy_simpleHolding h T)
-    (tendstoInMeasure_simpleGains_l2Integral h T)
+    (fun m ↦ (h.elem m).measurable_positions)
+    (fun ε hε ↦ by
+      simpa only [(h.elem _).simpleHolding_dates_positions] using h.tendsto_energy T ε hε)
+    (by simpa only [(h.elem _).simpleGains_dates_positions] using h.tendstoInMeasure_l2Integral T)
 
 /-- **L² characterization of Itô integrals.** For a Brownian-integrable integrand `H`, an almost
 surely continuous process `I` is an Itô integral of `H` if and only if `I T` agrees almost surely
@@ -208,8 +178,9 @@ theorem IsFilteredPreBrownianReal.isItoIntegral_iff_ae_eq_l2Integral
         hW.l2Integral T ((hH.memLp_predictableMeasure T).toLp (Function.uncurry H)) := by
   refine ⟨fun hI T ↦ hI.ae_eq_l2Integral hW hH T, fun hT ↦ ?_⟩
   obtain ⟨h⟩ := hW.exists_simpleHoldingApprox hH
-  exact isItoIntegral_of_tendstoInMeasure h hIcont fun T ↦
-    (tendstoInMeasure_simpleGains_l2Integral h T).congr_right (hT T).symm
+  exact isItoIntegral_of_tendstoInMeasure h hIcont fun T ↦ by
+    simpa only [(h.elem _).simpleGains_dates_positions] using
+      (h.tendstoInMeasure_l2Integral T).congr_right (hT T).symm
 
 /-- **The martingale property of the Itô integral.** Against a pre-Brownian motion relative to
 the filtration, an adapted Itô integral of a Brownian-integrable integrand is a martingale.

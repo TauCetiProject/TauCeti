@@ -8,14 +8,12 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import TauCeti.Probability.BrownianMotion.Integral.Integrable
 public import TauCeti.Probability.BrownianMotion.Integral.L2
-public import TauCeti.Probability.Finance.SimpleStrategy.Basic
 public import TauCeti.Probability.StochasticIntegral.Elementary
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.Probability.BrownianMotion.Integral.Energy.Basic
 import TauCeti.Probability.BrownianMotion.Martingale
 import TauCeti.Probability.Finance.SimpleStrategy.Approximation
-import TauCeti.Probability.Finance.SimpleStrategy.Energy
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 
 /-!
@@ -144,12 +142,12 @@ theorem tendstoInMeasure_l2Integral (T : ℝ≥0) :
   (MeasureTheory.tendstoInMeasure_of_tendsto_Lp (h.tendsto_l2Integral T)).congr_left
     fun m ↦ (h.memLp m T).coeFn_toLp
 
-/-- For any process `Z` whose time-`t` slice is in `L²(P)` and agrees almost surely with
-`hW.l2Integral t`, the approximating elementary integrals converge in `L²(P)` to `Z t`. -/
+/-- For any process `Z` agreeing almost surely at time `t` with `hW.l2Integral t`, the
+approximating elementary integrals converge in `L²(P)` to `Z t`. -/
 theorem tendsto_eLpNorm_integral_sub {Z : ℝ≥0 → Ω → ℝ} {t : ℝ≥0}
-    (hZmem : MemLp (Z t) 2 P)
     (hZeq : Z t =ᵐ[P] hW.l2Integral t ((hH.memLp_predictableMeasure t).toLp (Function.uncurry H))) :
     Tendsto (fun m ↦ eLpNorm ((h.elem m).integral W t - Z t) 2 P) atTop (𝓝 0) := by
+  have hZmem : MemLp (Z t) 2 P := (Lp.memLp _).ae_eq hZeq.symm
   have hZlp : hZmem.toLp (Z t) =
       hW.l2Integral t ((hH.memLp_predictableMeasure t).toLp (Function.uncurry H)) :=
     Lp.ext (hZmem.coeFn_toLp.trans hZeq)

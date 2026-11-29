@@ -76,8 +76,9 @@ between equivalent finite measures.
   in mean square has an almost everywhere convergent subsequence.
 * `MeasureTheory.ae_le_of_tendsto_integral_norm_sub_sq`: almost everywhere bounds
   `φ x (f n x) ≤ c n`, for continuous `φ x`, pass to the limit in mean square.
-* `MeasureTheory.tendsto_measure_of_subset_biUnion_finset`: an event covered by finitely many
-  events of vanishing measure has vanishing measure, along any filter and on varying spaces.
+* `MeasureTheory.tendsto_measure_of_subset_biUnion_finset`: an event eventually covered by
+  finitely many events of vanishing measure has vanishing measure, along any filter and on varying
+  spaces.
 * `Topology.IsInducing.tendsto_measure_notMem_nhds_iff`: convergence in measure to a constant
   can be checked on a family of metric-valued tests inducing the topology, even when the
   measure spaces vary with the index.
@@ -94,8 +95,6 @@ between equivalent finite measures.
   term tending to zero for every `δ > 0` tends to zero.
 * `TauCeti.tendsto_measure_lt_of_tendstoInMeasure`: real functions tending to zero in measure
   have upper tails of measure tending to zero.
-* `TauCeti.tendsto_measure_of_subset_union`: sets eventually covered by a null set and two
-  halves of measure at most `δ i / 2 → 0` have measure tending to zero.
 * `MeasureTheory.TendstoInMeasure.prodMk`: convergence in measure of paired functions,
   for arbitrary measures and filters, without measurability assumptions.
 * `MeasureTheory.TendstoInMeasure.continuous_comp`: continuous unary transformations on
@@ -231,25 +230,6 @@ theorem tendsto_measure_lt_of_tendstoInMeasure {f : ι → α → ℝ}
     (fun _ ↦ zero_le) fun i ↦ measure_mono fun x hx ↦ by
       simp only [Set.mem_ofPred_eq] at hx ⊢
       exact hx.le.trans (le_abs_self _)
-
-/-- If `A i` is eventually covered by a null set `N` together with `B i ∪ C i`, where both
-`μ (B i)` and `μ (C i)` are eventually at most `δ i / 2` for some `δ i → 0` along `l`,
-then `μ (A i)` tends to zero along `l`. -/
-theorem tendsto_measure_of_subset_union {δ : ι → ℝ≥0∞}
-    (hδ : Tendsto δ l (𝓝 0)) {N : Set α} (hN : μ N = 0)
-    {A B C : ι → Set α}
-    (hB : ∀ᶠ i in l, μ (B i) ≤ δ i / 2) (hC : ∀ᶠ i in l, μ (C i) ≤ δ i / 2)
-    (hsub : ∀ᶠ i in l, A i ⊆ N ∪ (B i ∪ C i)) :
-    Tendsto (fun i ↦ μ (A i)) l (𝓝 0) := by
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hδ
-    (Eventually.of_forall fun _ ↦ zero_le) ?_
-  filter_upwards [hB, hC, hsub] with i hiB hiC hisub
-  calc μ (A i) ≤ μ N + (μ (B i) + μ (C i)) :=
-        (measure_mono hisub).trans ((measure_union_le _ _).trans
-          (add_le_add le_rfl (measure_union_le _ _)))
-    _ ≤ 0 + (δ i / 2 + δ i / 2) := by
-        rw [hN]; exact add_le_add le_rfl (add_le_add hiB hiC)
-    _ = δ i := by rw [zero_add, ENNReal.add_halves]
 
 end TauCeti
 
@@ -806,17 +786,19 @@ theorem tendsto_measure_lintegral_enorm_add_sq {α β ι E : Type*}
       (ENNReal.add_lt_add hnot.1 hnot.2)).trans_le h4
 
 /-- **A finite union bound along a filter.** If each of finitely many events `A j i` has measure
-tending to zero along `l` and every `B i` is covered by them, then `P i (B i)` tends to zero. The
-sample spaces and measures may vary with the index, and no measurability is needed because the
-statement uses outer measures. -/
+tending to zero along `l` and `B i` is eventually covered by them, then `P i (B i)` tends to zero.
+The sample spaces and measures may vary with the index, and no measurability is needed because
+the statement uses outer measures. -/
 theorem tendsto_measure_of_subset_biUnion_finset {ι J : Type*} {Ω : ι → Type*}
     [∀ i, MeasurableSpace (Ω i)] {P : (i : ι) → Measure (Ω i)} {l : Filter ι} (s : Finset J)
     {A : J → (i : ι) → Set (Ω i)} {B : (i : ι) → Set (Ω i)}
-    (hA : ∀ j ∈ s, Tendsto (fun i ↦ P i (A j i)) l (𝓝 0)) (hB : ∀ i, B i ⊆ ⋃ j ∈ s, A j i) :
+    (hA : ∀ j ∈ s, Tendsto (fun i ↦ P i (A j i)) l (𝓝 0))
+    (hB : ∀ᶠ i in l, B i ⊆ ⋃ j ∈ s, A j i) :
     Tendsto (fun i ↦ P i (B i)) l (𝓝 0) := by
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (by simpa using tendsto_finsetSum s hA) (fun _ ↦ zero_le) fun i ↦ ?_
-  exact (measure_mono (hB i)).trans (measure_biUnion_finset_le s _)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+    (by simpa using tendsto_finsetSum s hA) (Eventually.of_forall fun _ ↦ zero_le) ?_
+  filter_upwards [hB] with i hi
+  exact (measure_mono hi).trans (measure_biUnion_finset_le s _)
 
 end MeasureTheory
 
@@ -849,7 +831,7 @@ theorem tendsto_measure_notMem_nhds_iff {X J E ι : Type*} [TopologicalSpace X]
     obtain ⟨s, W, hW, hWV⟩ := hV
     choose δ hδ hδW using fun j ↦ Metric.mem_nhds_iff.1 (hW j)
     refine tendsto_measure_of_subset_biUnion_finset s (fun j _ ↦ h j (δ j) (hδ j))
-      fun i ω hω ↦ ?_
+      (Eventually.of_forall fun i ω hω ↦ ?_)
     simp only [mem_iUnion, mem_ofPred_eq]
     by_contra! hgood
     exact hω (hVU (hWV fun j hj ↦ hδW j (hgood j hj)))
