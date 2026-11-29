@@ -596,6 +596,13 @@ theorem unramifiedZHatHom_apply_of_isArithFrobeniusLift {σ : Field.absoluteGalo
     (hσ : IsArithFrobeniusLift K σ) : unramifiedZHatHom K σ = zHat.gen :=
   unramifiedZHatHom_eq_gen_iff.2 hσ
 
+variable (K) in
+/-- The unramified projection sends the chosen Frobenius lift `arithFrobLift K` to the generator
+of `ℤ̂`. -/
+@[simp]
+theorem unramifiedZHatHom_arithFrobLift : unramifiedZHatHom K (arithFrobLift K) = zHat.gen :=
+  unramifiedZHatHom_apply_of_isArithFrobeniusLift (isArithFrobeniusLift_arithFrobLift K)
+
 variable (K)
 
 /-- **The kernel of the unramified projection** `G_K → ℤ̂` is the inertia subgroup. -/

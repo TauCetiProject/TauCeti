@@ -172,7 +172,7 @@ theorem exists_hom_gen_mul {N : Type v} [CommMonoid N] [TopologicalSpace N] [Con
     ∃ ψ : zHat.{u} →ₜ* N, ψ gen = a * b := by
   obtain ⟨ψa, rfl⟩ := ha
   obtain ⟨ψb, rfl⟩ := hb
-  exact ⟨ψa * ψb, rfl⟩
+  exact ⟨ψa * ψb, ContinuousMonoidHom.mul_apply ψa ψb gen⟩
 
 section Lift
 

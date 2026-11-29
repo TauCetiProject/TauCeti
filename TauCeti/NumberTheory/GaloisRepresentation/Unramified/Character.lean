@@ -34,6 +34,8 @@ The geometric variant is `σ ↦ λ(α)(σ⁻¹)`, which sends every arithmetic 
   `TauCeti.GaloisRep.unramifiedCharacter_apply_of_isArithFrobeniusLift`: `λ(α)` is trivial on
   inertia and sends Frobenius lifts to `α`.
 * `TauCeti.GaloisRep.eq_unramifiedCharacter`: uniqueness given the value at one Frobenius lift.
+* `TauCeti.GaloisRep.exists_eq_unramifiedCharacter_iff`: for Hausdorff `M`, a continuous character
+  of `G_K` is unramified exactly when it is trivial on inertia.
 * `TauCeti.GaloisRep.unramifiedCharacter_eq_comp`, `TauCeti.GaloisRep.unramifiedCharacter_apply`:
   for Hausdorff `M`, `λ(α)` is any continuous extension `ψ : ℤ̂ → M` of `n ↦ α ^ n` composed
   with `G_K → ℤ̂`.
@@ -118,6 +120,19 @@ theorem eq_unramifiedCharacter [T2Space M] (α : M) (hα : ∃ ψ : zHat.{u} →
       unramifiedZHatHom_apply_of_isArithFrobeniusLift hσ])
   rw [unramifiedCharacter, this]
 
+/-- For Hausdorff `M`, a continuous character of `G_K` is unramified, that is of the form `λ(α)`,
+exactly when it is trivial on inertia. -/
+theorem exists_eq_unramifiedCharacter_iff [T2Space M] {χ : Field.absoluteGaloisGroup K →ₜ* M} :
+    (∃ (α : M) (hα : ∃ ψ : zHat.{u} →ₜ* M, ψ zHat.gen = α), χ = unramifiedCharacter K α hα) ↔
+      ∀ σ ∈ inertiaSubgroup K, χ σ = 1 := by
+  refine ⟨?_, fun hχ ↦ ?_⟩
+  · rintro ⟨α, hα, rfl⟩ σ hσ
+    exact unramifiedCharacter_apply_of_mem_inertiaSubgroup α hα hσ
+  · obtain ⟨ψ, hψ⟩ := exists_eq_comp_unramifiedZHatHom χ hχ
+    have hα : ψ zHat.gen = χ (arithFrobLift K) := by
+      rw [hψ, ContinuousMonoidHom.comp_toFun, unramifiedZHatHom_arithFrobLift]
+    exact ⟨_, ⟨ψ, hα⟩, eq_unramifiedCharacter _ _ χ hχ (isArithFrobeniusLift_arithFrobLift K) rfl⟩
+
 /-- For Hausdorff `M`, the unramified character `λ(α)` is any continuous extension `ψ : ℤ̂ → M` of
 `n ↦ α ^ n` composed with the unramified projection `G_K → ℤ̂`. -/
 theorem unramifiedCharacter_eq_comp [T2Space M] {α : M} (hα : ∃ ψ : zHat.{u} →ₜ* M, ψ zHat.gen = α)
@@ -134,10 +149,11 @@ theorem unramifiedCharacter_apply [T2Space M] {α : M} (hα : ∃ ψ : zHat.{u} 
 
 variable (K) in
 /-- `λ(1) = 1`. -/
+@[simp]
 theorem unramifiedCharacter_one [T2Space M] (h : ∃ ψ : zHat.{u} →ₜ* M, ψ zHat.gen = 1) :
     unramifiedCharacter K (1 : M) h = 1 :=
-  (eq_unramifiedCharacter 1 h 1 (fun _ _ ↦ rfl) (isArithFrobeniusLift_arithFrobLift K)
-    rfl).symm
+  (eq_unramifiedCharacter 1 h 1 (fun _ _ ↦ ContinuousMonoidHom.one_toFun ..)
+    (isArithFrobeniusLift_arithFrobLift K) (ContinuousMonoidHom.one_toFun ..)).symm
 
 /-- `λ(αβ) = λ(α) λ(β)` for `α` and `β` in a commutative Hausdorff topological monoid. -/
 theorem unramifiedCharacter_mul {N : Type v} [CommMonoid N] [TopologicalSpace N]

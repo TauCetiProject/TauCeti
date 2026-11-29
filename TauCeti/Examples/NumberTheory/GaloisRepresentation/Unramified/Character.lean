@@ -46,8 +46,7 @@ example (ℓ : ℕ) [Fact ℓ.Prime] (hℓ : ℓ.Coprime (ringChar (𝓀[K]))) :
   obtain ⟨ψ, hψ⟩ := exists_eq_comp_unramifiedZHatHom _ hχ
   have hu : ∃ ψ : zHat.{u} →ₜ* ℤ_[ℓ]ˣ,
       ψ zHat.gen = continuousLocalCyclotomicCharacter ℓ K (arithFrobLift K) :=
-    ⟨ψ, by rw [hψ, ContinuousMonoidHom.comp_toFun,
-      unramifiedZHatHom_apply_of_isArithFrobeniusLift (isArithFrobeniusLift_arithFrobLift K)]⟩
+    ⟨ψ, by rw [hψ, ContinuousMonoidHom.comp_toFun, unramifiedZHatHom_arithFrobLift]⟩
   refine ⟨_, hu, ?_,
     (eq_unramifiedCharacter _ hu _ hχ (isArithFrobeniusLift_arithFrobLift K) rfl).symm⟩
   rw [continuousLocalCyclotomicCharacter_apply]
