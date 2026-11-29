@@ -29,62 +29,6 @@ namespace TauCeti
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
-/-- The half-normalized Cauchy–Riemann linearization in coordinates, obtained
-by applying the target complex structure and dividing the defect linearization
-by two at a pseudoholomorphic map. -/
-def normalizedCauchyRiemannLinearization {U : Type*} [NormedAddCommGroup U] [NormedSpace ℝ U]
-    (j : U →L[ℝ] U) (J : V → V →L[ℝ] V) (u ξ : U → V) (x : U) : U →L[ℝ] V :=
-  (2⁻¹ : ℝ) • (J (u x)).comp (cauchyRiemannLinearization j J u ξ x)
-
-/-- Pointwise evaluation of the half-normalized linearization. -/
-theorem normalizedCauchyRiemannLinearization_apply
-    {U : Type*} [NormedAddCommGroup U] [NormedSpace ℝ U]
-    (j : U →L[ℝ] U) (J : V → V →L[ℝ] V) (u ξ : U → V) (x v : U) :
-    normalizedCauchyRiemannLinearization j J u ξ x v =
-      (2⁻¹ : ℝ) • J (u x) (cauchyRiemannLinearization j J u ξ x v) := by
-  rfl
-
-/-- The half-normalized linearization differentiates the half-normalized
-Cauchy–Riemann expression along a map family at a zero of the defect. -/
-theorem fderiv_normalizedCauchyRiemannOperator_apply
-    {P U : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
-    [NormedAddCommGroup U] [NormedSpace ℝ U]
-    (j : U →L[ℝ] U) (J : V → V →L[ℝ] V) (u : P → U → V)
-    (p : P) (x : U) (hu : ContDiffAt ℝ 2 (Function.uncurry u) (p, x))
-    (hJ : DifferentiableAt ℝ J (u p x))
-    (hJ_sq : ∀ᶠ y in 𝓝 (u p x), ∀ w, J y (J y w) = -w)
-    (hhol : cauchyRiemannOperator j J (u p) x = 0) (h : P) (v : U) :
-    fderiv ℝ (fun q ↦ (2⁻¹ : ℝ) •
-      (fderiv ℝ (u q) x v + J (u q x) (fderiv ℝ (u q) x (j v)))) p h =
-      normalizedCauchyRiemannLinearization j J (u p) (fun y ↦ fderiv ℝ (u · y) p h) x v := by
-  have hu_p : DifferentiableAt ℝ (u · x) p := by
-    exact (hu.differentiableAt (by norm_num)).comp p
-      (hasFDerivAt_prodMk_left (𝕜 := ℝ) p x).differentiableAt
-  have hJ_p : DifferentiableAt ℝ (Function.uncurry fun _ : P ↦ J) (p, u p x) :=
-    hJ.comp (p, u p x) differentiableAt_snd
-  have h_defect := differentiableAt_cauchyRiemannOperator j (fun _ : P ↦ J) u p x hu hJ_p
-  have h_defect_eval : DifferentiableAt ℝ (fun q ↦ cauchyRiemannOperator j J (u q) x v) p :=
-    h_defect.clm_apply (differentiableAt_const v)
-  have h_eq : (fun q ↦ (2⁻¹ : ℝ) •
-      (fderiv ℝ (u q) x v + J (u q x) (fderiv ℝ (u q) x (j v)))) =ᶠ[𝓝 p]
-      (fun q ↦ (2⁻¹ : ℝ) • J (u q x) (cauchyRiemannOperator j J (u q) x v)) := by
-    filter_upwards [hu_p.continuousAt.eventually hJ_sq] with q hq
-    simp only [cauchyRiemannOperator_apply, map_sub, hq, sub_neg_eq_add, add_comm]
-  have h_eval :
-      fderiv ℝ (fun q ↦ cauchyRiemannOperator j J (u q) x v) p h =
-        fderiv ℝ (fun q ↦ cauchyRiemannOperator j J (u q) x) p h v := by
-    rw [fderiv_clm_apply h_defect (differentiableAt_const v)]
-    simp
-  rw [h_eq.fderiv_eq, normalizedCauchyRiemannLinearization_apply]
-  have h_Ju : DifferentiableAt ℝ (fun q ↦ J (u q x)) p := hJ.comp p hu_p
-  have h_prod := (h_Ju.hasFDerivAt.clm_apply h_defect_eval.hasFDerivAt
-    |>.const_smul (2⁻¹ : ℝ)).fderiv
-  rw [Pi.smul_def] at h_prod
-  rw [h_prod]
-  simp only [smul_apply, comp_apply, hhol, zero_apply, map_zero, add_zero]
-  rw [h_eval, fderiv_cauchyRiemannOperator_apply j (fun _ : P ↦ J) u p x hu hJ_p]
-  simp
-
 /-- Linearizing on the direction `du · a` gives `du` applied to the conjugate Wirtinger
 derivative of `a` in a holomorphic source coordinate. The differential is allowed to vanish. -/
 theorem normalizedCauchyRiemannLinearization_fderiv_apply
@@ -123,8 +67,7 @@ theorem normalizedCauchyRiemannLinearization_fderiv_apply_complex
     exact (fderiv_apply_eq_of_cauchyRiemannOperator_eq_zero hy (a y)).symm
   have h_Ia : DifferentiableAt ℝ (Complex.I • a) x :=
     (lsmul ℝ ℂ Complex.I).differentiableAt.comp x ha
-  rw [normalizedCauchyRiemannLinearization_apply,
-    h_eq.cauchyRiemannLinearization_eq, ← normalizedCauchyRiemannLinearization_apply,
+  rw [h_eq.normalizedCauchyRiemannLinearization_eq,
     normalizedCauchyRiemannLinearization_fderiv_apply hu h_Ia hJ hhol,
     normalizedCauchyRiemannLinearization_fderiv_apply hu ha hJ hhol,
     conjWirtingerDeriv_const_smul, smul_apply]
