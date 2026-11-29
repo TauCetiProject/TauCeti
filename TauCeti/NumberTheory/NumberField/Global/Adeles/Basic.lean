@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.AdeleRing
+public import Mathlib.Topology.Algebra.IsOpenUnits
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 
 /-!
@@ -49,6 +50,11 @@ variable (R K : Type*) [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
 places. -/
 instance InfiniteAdeleRing.instT2Space : T2Space (InfiniteAdeleRing K) :=
   inferInstanceAs <| T2Space ((v : InfinitePlace K) → v.Completion)
+
+/-- The infinite adele ring has open units with continuous inversion, as a finite product of the
+completions at the infinite places, which are fields. -/
+instance InfiniteAdeleRing.instIsOpenUnits [NumberField K] : IsOpenUnits (InfiniteAdeleRing K) :=
+  inferInstanceAs <| IsOpenUnits ((v : InfinitePlace K) → v.Completion)
 
 open scoped Classical in
 /-- The infinite adele ring is homeomorphic to the Minkowski mixed space.  This is the topological
