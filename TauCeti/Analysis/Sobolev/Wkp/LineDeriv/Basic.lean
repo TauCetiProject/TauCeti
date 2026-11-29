@@ -790,11 +790,10 @@ theorem W1p.exists_lowerOrder_eq_and_iteratedGradient_ae_eq_of_forall_hasWeakLin
           filter_upwards [(innerSL ℝ (b i)).coeFn_compLp (W1p.gradient (d j))] with x hx
           rw [hx, innerSL_apply_apply, real_inner_comm])⟩
   -- The weak derivative of `V` in the direction `b i` is `d i`.
-  have hlin (i : ι) : Wkp.lineDerivL (b i) 1 V = d i := by
-    refine W1p.ext_value (Lp.ext ?_)
-    have h1 := Wkp.hasWeakLineDerivOn_lineDerivL (b i) 1 V
-    rw [← Wkp.value_lowerOrder_one, hV] at h1
-    simpa only [Wkp.value_one] using h1.ae_eq (hd i)
+  have hlin (i : ι) : Wkp.lineDerivL (b i) 1 V = d i :=
+    Wkp.lineDerivL_eq_of_hasWeakLineDerivOn (by
+      rw [← Wkp.value_lowerOrder_one, hV, Wkp.value_one (d i)]
+      exact hd i)
   refine ⟨V, hV, fun i => ?_⟩
   filter_upwards [Wkp.iteratedGradient_lineDerivL_ae (b i) 0 V] with x h1
   rw [← h1, Wkp.iteratedGradient_zero, hlin i]

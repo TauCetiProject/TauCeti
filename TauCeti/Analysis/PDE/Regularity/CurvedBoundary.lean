@@ -200,22 +200,23 @@ private theorem exists_value_eq_value_restrictL_of_isChangeOfVariables_of_flat {
   -- The flat domain `Ω' = H ∩ B(y₀, r)` and the curved one `D = Ω ∩ O`, `O = U ∩ Ψ⁻¹ B(y₀, r)`.
   let B'' : Opens (EuclideanSpace ℝ ι) := ⟨ball y₀ r, isOpen_ball⟩
   let Ω' : Opens (EuclideanSpace ℝ ι) := H ⊓ B''
-  let O : Opens (EuclideanSpace ℝ ι) := ⟨U ∩ Ψ ⁻¹' ball y₀ r,
-    hΨc.continuousOn.isOpen_inter_preimage U.isOpen isOpen_ball⟩
-  let D : Opens (EuclideanSpace ℝ ι) := Omega ⊓ O
   have hBU' : (B'' : Set (EuclideanSpace ℝ ι)) ⊆ U' :=
     ball_subset_closedBall.trans (hrB.trans inter_subset_left)
+  obtain ⟨O, hO, hΦB, hΦk, hΨk⟩ :=
+    exists_isChangeOfVariables_inf_of_image_eq (H := H) hΦ hΨ (fun x _ => hΨΦ x) himage hBU'
+  replace hO : (O : Set (EuclideanSpace ℝ ι)) = (U : Set (EuclideanSpace ℝ ι)) ∩ Ψ ⁻¹' ball y₀ r :=
+    hO
+  let D : Opens (EuclideanSpace ℝ ι) := Omega ⊓ O
   have hOW : (O : Set (EuclideanSpace ℝ ι)) ⊆ W := fun y hy => by
-    simpa [hΦΨ] using (hrB (ball_subset_closedBall hy.2)).2
-  have hΦmaps : MapsTo Φ Ω' D :=
-    mapsTo_inter_inter_preimage_of_image_eq hBU' (fun x _ => hΨΦ x) himage
-  have hΨmaps : MapsTo Ψ D Ω' := mapsTo_setOf_lt_inner_inter_of_image_eq (fun x _ => hΨΦ x) himage
-  have hDU : D ≤ U := fun y hy => hy.2.1
-  have hΦ' := (hΦ.mono_set (fun x hx => hBU' hx.2 : Ω' ≤ U') hΦmaps).mono hk
+    have h := (hrB (ball_subset_closedBall (hO.subset hy).2)).2
+    rwa [mem_preimage, hΦΨ] at h
+  have hΦmaps : MapsTo Φ Ω' D := hΦk.mapsTo
+  have hΨmaps : MapsTo Ψ D Ω' := hΨk.mapsTo
+  have hDU : D ≤ U := fun y hy => (hO.subset hy.2).1
+  have hΦ' := hΦk.mono hk
   -- `u ∘ Φ` vanishes on `∂Ω' ∩ B(y₀, r)`.
   have hu0' := hΦ'.exists_w1p0_value_ae_eq_mul_value_w1pCompL ENNReal.ofNat_ne_top
-    hΦc.continuousOn hΨc.continuousOn hΨmaps (fun x _ => hΨΦ x)
-    (fun x hx => ⟨hΦ.mapsTo (hBU' hx), by rw [mem_preimage, hΨΦ]; exact hx⟩ : MapsTo Φ B'' O)
+    hΦc.continuousOn hΨc.continuousOn hΨmaps (fun x _ => hΨΦ x) hΦB.mapsTo
     (fun χ hχ hχc hχs => hu0 χ hχ hχc (hχs.trans hOW))
   -- Regularity near the flat boundary, on `Ω' ∩ B(y₀, r / 2)`.
   let V'' : Opens (EuclideanSpace ℝ ι) := ⟨ball y₀ (r / 2), isOpen_ball⟩
@@ -223,7 +224,7 @@ private theorem exists_value_eq_value_restrictL_of_isChangeOfVariables_of_flat {
   obtain ⟨w'', hw''⟩ := hflat H (fun _ => Iff.rfl) r hrB Ω' D (fun _ hx => hx.2)
     (by rw [Opens.coe_inf, inter_assoc]; exact congrArg _ (inter_self _))
     ⟨z, ⟨hzH, mem_ball_comm.1 hz⟩, mem_ball_comm.1 hz⟩ inf_le_left hΦ'
-    ((hΨ.mono_set hDU hΨmaps).mono hk) (fun x hx => ⟨(hΦmaps hx).1, hOW (hΦmaps hx).2⟩) hu0' V''
+    (hΨk.mono hk) (fun x hx => ⟨(hΦmaps hx).1, hOW (hΦmaps hx).2⟩) hu0' V''
     ((isCompact_closedBall y₀ (r / 2)).of_isClosed_subset isClosed_closure
       closure_ball_subset_closedBall)
     (closure_ball_subset_closedBall.trans (closedBall_subset_ball (half_lt_self hr)))
@@ -231,8 +232,9 @@ private theorem exists_value_eq_value_restrictL_of_isChangeOfVariables_of_flat {
   let V : Opens (EuclideanSpace ℝ ι) := ⟨U ∩ Ψ ⁻¹' ball y₀ (r / 2),
     hΨc.continuousOn.isOpen_inter_preimage U.isOpen isOpen_ball⟩
   have hVD : Omega ⊓ V ≤ D := fun y hy => by
-    simp only [D, O, V, Opens.mem_inf, Opens.mem_mk, mem_inter_iff, mem_preimage] at hy ⊢
-    exact ⟨hy.1, hy.2.1, ball_subset_ball (half_le_self hr.le) hy.2.2⟩
+    simp only [D, V, Opens.mem_inf, Opens.mem_mk, mem_inter_iff, mem_preimage] at hy ⊢
+    exact ⟨hy.1, hO.symm.subset
+      ⟨hy.2.1, mem_preimage.2 (ball_subset_ball (half_le_self hr.le) hy.2.2)⟩⟩
   exact ⟨V, ⟨hΦ.mapsTo hy₀, by rw [mem_preimage, hΨΦ]; exact mem_ball_self (half_pos hr)⟩,
     Wkp.exists_value_eq_value_restrictL_of_w1pCompL ENNReal.ofNat_ne_top inf_le_left hVD hΦ'
       (hΨ.mono_set (hVD.trans hDU) fun y hy => ⟨hΨmaps (hVD hy), hy.2.2⟩) (fun y _ => hΦΨ y)

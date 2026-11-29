@@ -531,41 +531,6 @@ private theorem flat_data_le {W B V D H : Opens (EuclideanSpace ℝ (Fin (n + 1)
   rw [NNReal.coe_mul]
   nlinarith [KG.coe_nonneg, norm_nonneg u, cG.coe_nonneg]
 
-/-- **The pieces of a flattening chart over a ball.** For an open `B ⊆ U'` there are open sets
-`V` and `D` such that `Φ` is a change of variables from `B` into `V` and from `B ∩ H` into `D`,
-with inverse `Ψ` from `D` into `B ∩ H`, where `V ⊆ U`, `D ⊆ V ∩ Ω` and `D` contains every point of
-`Ω ∩ U` that `Ψ` maps into `B`. -/
-private theorem exists_opens_of_isChangeOfVariables
-    (hΦ : Wkp.IsChangeOfVariables 1 U' U Φ L 1) (hΨ : Wkp.IsChangeOfVariables 1 U U' Ψ L 1)
-    (hΨΦ : LeftInvOn Ψ Φ U')
-    (himage : Φ '' ({y | c₀ < ⟪y, ν⟫_ℝ} ∩ U') = (Ω : Set _) ∩ U)
-    {B H : Opens (EuclideanSpace ℝ (Fin (n + 1)))} (hH : ∀ y, y ∈ H ↔ c₀ < ⟪y, ν⟫_ℝ)
-    (hBU' : (B : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ U') :
-    ∃ V D : Opens (EuclideanSpace ℝ (Fin (n + 1))),
-      (∀ x ∈ (V : Set (EuclideanSpace ℝ (Fin (n + 1)))), Ψ x ∈ B) ∧ D ≤ V ∧
-      (D : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ Ω ∧ V ≤ U ∧
-      (∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) ∩ U, Ψ x ∈ B → x ∈ D) ∧
-      Wkp.IsChangeOfVariables 1 B V Φ L 1 ∧ Wkp.IsChangeOfVariables 1 (B ⊓ H) D Φ L 1 ∧
-      Wkp.IsChangeOfVariables 1 D (B ⊓ H) Ψ L 1 := by
-  let V : Opens (EuclideanSpace ℝ (Fin (n + 1))) :=
-    ⟨U ∩ Ψ ⁻¹' B, hΨ.differentiableOn.continuousOn.isOpen_inter_preimage U.isOpen B.isOpen⟩
-  have hΦB : Wkp.IsChangeOfVariables 1 B V Φ L 1 :=
-    hΦ.mono_set (fun y hy => hBU' hy) fun y hy =>
-      ⟨hΦ.mapsTo (hBU' hy), by rw [mem_preimage, hΨΦ (hBU' hy)]; exact hy⟩
-  refine ⟨V, V ⊓ Ω, fun x hx => hx.2, inf_le_left, fun x hx => hx.2, fun x hx => hx.1,
-    fun x hx hxB => ⟨⟨hx.2, hxB⟩, hx.1⟩, hΦB, ?_, ?_⟩
-  · refine hΦ.mono_set (fun y hy => hBU' hy.1) fun y hy => ⟨hΦB.mapsTo hy.1, ?_⟩
-    have hmem : Φ y ∈ (Ω : Set _) ∩ U := by
-      rw [← himage]
-      exact mem_image_of_mem Φ ⟨(hH y).1 hy.2, hBU' hy.1⟩
-    exact hmem.1
-  · refine hΨ.mono_set (fun x hx => hx.1.1) fun x hx => ?_
-    have hx' : x ∈ Φ '' ({y | c₀ < ⟪y, ν⟫_ℝ} ∩ U') := by
-      rw [himage]
-      exact ⟨hx.2, hx.1.1⟩
-    obtain ⟨y, hy, rfl⟩ := hx'
-    exact ⟨hx.1.2, by rw [hΨΦ hy.2]; exact (hH y).2 hy.1⟩
-
 /-- **The folded flattened coefficients.** Let `Φ` and `Ψ` be mutually inverse changes of
 variables with Jacobian determinant one and `DΨ` `α`-Hölder, let `B(y₀, r) ⊆ U'` be centred on the
 hyperplane `{⟪y, ν⟫ = c₀}`, and let `Φ` be `L`-Lipschitz on `B(y₀, r)` and map its part in the
@@ -725,8 +690,17 @@ theorem exists_holderOnWith_gradient_of_isChangeOfVariables
       ⟨hy.2, hrU' hy.1⟩,
       hΦball hy.1⟩
   have hy₀s : y₀ ∈ ball y₀ r ∩ {y | c₀ ≤ ⟪y, ν⟫_ℝ} := ⟨mem_ball_self hr, hy₀ν.ge⟩
-  obtain ⟨V, D', hVB, hDV, hDΩ, hVU, hsubD, hΦB, hΦD, hΨD⟩ :=
-    exists_opens_of_isChangeOfVariables hΦ hΨ hΨΦ himage hH (B := B) hrU'
+  obtain ⟨V, hV, hΦB, hΦD, hΨD⟩ :=
+    exists_isChangeOfVariables_inf_of_image_eq (H := H) (B := B) hΦ hΨ hΨΦ himage hrU'
+  rw [inf_comm H B] at hΦD hΨD
+  set D' : Opens (EuclideanSpace ℝ (Fin (n + 1))) := Ω ⊓ V
+  have hVB (x : EuclideanSpace ℝ (Fin (n + 1))) (hx : x ∈ (V : Set _)) : Ψ x ∈ B :=
+    (hV.subset hx).2
+  have hDV : D' ≤ V := inf_le_right
+  have hDΩ : (D' : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ Ω := fun x hx => hx.1
+  have hVU : V ≤ U := fun x hx => (hV.subset hx).1
+  have hsubD (x : EuclideanSpace ℝ (Fin (n + 1))) (hx : x ∈ (Ω : Set _) ∩ U) (hxB : Ψ x ∈ B) :
+      x ∈ D' := ⟨hx.1, hV.symm.subset ⟨hx.2, hxB⟩⟩
   have hD'U : D' ≤ U := hDV.trans hVU
   have hΨΦB : LeftInvOn Ψ Φ (B ⊓ H) := hΨΦ.mono fun y hy => hrU' hy.1
   have hΦΨD : RightInvOn Ψ Φ D' := hΦΨ.mono hD'U

@@ -65,10 +65,9 @@ compactness, which bounds those of the shear.
 * `TauCeti.mapsTo_closure_of_image_eq` and `TauCeti.mapsTo_setOf_le_inner_of_image_eq`: a
   flattening chart maps the closed half-space part of its domain into the closure of the domain,
   and its inverse maps the closure of the domain back into the closed half-space.
-* `TauCeti.mapsTo_inter_inter_preimage_of_image_eq` and
-  `TauCeti.mapsTo_setOf_lt_inner_inter_of_image_eq`: on a piece `B` of the chart domain, a
-  flattening chart maps the half-space part of `B` into the part of the domain that its inverse
-  sends into `B`, and its inverse maps that part back into the half-space part of `B`.
+* `TauCeti.exists_isChangeOfVariables_inf_of_image_eq`: on an open piece `B` of the chart domain,
+  a flattening chart restricts to changes of variables from `B` onto `V = U ∩ Ψ⁻¹ B` and from the
+  flat part `H ∩ B` onto `Ω ∩ V`, with inverse `Ψ` back onto `H ∩ B`.
 
 ## References
 
@@ -468,23 +467,25 @@ theorem mapsTo_setOf_le_inner_of_image_eq {Omega U U' : Set F} {Φ Ψ : F → F}
   exact closure_minimal hΨim (isClosed_le continuous_const (continuous_id.inner continuous_const))
     (mem_closure_image (hΨc.continuousAt (hU.mem_nhds hx.2)) hx')
 
-/-- **A flattening chart on a piece of its domain.** If `Φ` maps the part of `U'` in the open
-half-space `{c₀ < ⟪y, ν⟫}` onto `Ω ∩ U`, and `Ψ (Φ y) = y` for `y` in a subset `B ⊆ U'`, then `Φ`
-maps the part of `B` in the half-space into `Ω ∩ (U ∩ Ψ⁻¹ B)`. -/
-theorem mapsTo_inter_inter_preimage_of_image_eq {Omega U U' B : Set F} {Φ Ψ : F → F} {ν : F}
-    {c₀ : ℝ} (hBU' : B ⊆ U') (hΨΦ : LeftInvOn Ψ Φ B)
-    (himage : Φ '' ({y | c₀ < ⟪y, ν⟫_ℝ} ∩ U') = Omega ∩ U) :
-    MapsTo Φ ({y | c₀ < ⟪y, ν⟫_ℝ} ∩ B) (Omega ∩ (U ∩ Ψ ⁻¹' B)) := fun y hy => by
-  have h : Φ y ∈ Omega ∩ U := himage ▸ mem_image_of_mem Φ ⟨hy.1, hBU' hy.2⟩
-  exact ⟨h.1, h.2, by rw [mem_preimage, hΨΦ hy.2]; exact hy.2⟩
-
-/-- **The inverse of a flattening chart on a piece of its domain.** If `Φ` maps the part of `U'`
-in the open half-space `{c₀ < ⟪y, ν⟫}` onto `Ω ∩ U`, and `Ψ (Φ y) = y` for `y` in that part, then
-for every set `B` the map `Ψ` sends `Ω ∩ (U ∩ Ψ⁻¹ B)` into the part of `B` in the half-space. -/
-theorem mapsTo_setOf_lt_inner_inter_of_image_eq {Omega U U' B : Set F} {Φ Ψ : F → F} {ν : F}
-    {c₀ : ℝ} (hΨΦ : LeftInvOn Ψ Φ ({y | c₀ < ⟪y, ν⟫_ℝ} ∩ U'))
-    (himage : Φ '' ({y | c₀ < ⟪y, ν⟫_ℝ} ∩ U') = Omega ∩ U) :
-    MapsTo Ψ (Omega ∩ (U ∩ Ψ ⁻¹' B)) ({y | c₀ < ⟪y, ν⟫_ℝ} ∩ B) := fun _ hx =>
-  ⟨(hΨΦ.mapsTo himage.symm.subset ⟨hx.1, hx.2.1⟩).1, hx.2.2⟩
+/-- **A flattening chart on a piece of its domain.** Let `Φ` and `Ψ` be changes of variables of
+order `k` from `U'` into `U` and from `U` into `U'`, with `Ψ (Φ y) = y` on `U'`, such that `Φ` maps
+the part of `U'` in an open set `H` onto `Ω ∩ U`. For an open `B ⊆ U'`, the open set
+`V = U ∩ Ψ⁻¹ B` makes `Φ` a change of variables from `B` into `V` and from `H ∩ B` into `Ω ∩ V`,
+and `Ψ` one from `Ω ∩ V` into `H ∩ B`. -/
+theorem exists_isChangeOfVariables_inf_of_image_eq {k : ℕ} {L c : ℝ} {Ω U' U H B : Opens F}
+    {Φ Ψ : F → F} (hΦ : Wkp.IsChangeOfVariables k U' U Φ L c)
+    (hΨ : Wkp.IsChangeOfVariables k U U' Ψ L c) (hΨΦ : LeftInvOn Ψ Φ U')
+    (himage : Φ '' ((H : Set F) ∩ U') = (Ω : Set F) ∩ U) (hBU' : (B : Set F) ⊆ U') :
+    ∃ V : Opens F, (V : Set F) = (U : Set F) ∩ Ψ ⁻¹' B ∧ Wkp.IsChangeOfVariables k B V Φ L c ∧
+      Wkp.IsChangeOfVariables k (H ⊓ B) (Ω ⊓ V) Φ L c ∧
+      Wkp.IsChangeOfVariables k (Ω ⊓ V) (H ⊓ B) Ψ L c := by
+  let V : Opens F :=
+    ⟨U ∩ Ψ ⁻¹' B, hΨ.differentiableOn.continuousOn.isOpen_inter_preimage U.isOpen B.isOpen⟩
+  have hΦB : MapsTo Φ B V := fun y hy =>
+    ⟨hΦ.mapsTo (hBU' hy), by rw [mem_preimage, hΨΦ (hBU' hy)]; exact hy⟩
+  refine ⟨V, rfl, hΦ.mono_set hBU' hΦB, hΦ.mono_set (fun y hy => hBU' hy.2) fun y hy =>
+    ⟨(himage ▸ mem_image_of_mem Φ ⟨hy.1, hBU' hy.2⟩ : Φ y ∈ (Ω : Set F) ∩ U).1, hΦB hy.2⟩,
+    hΨ.mono_set (fun x hx => hx.2.1) fun x hx =>
+      ⟨((hΨΦ.mono inter_subset_right).mapsTo himage.symm.subset ⟨hx.1, hx.2.1⟩).1, hx.2.2⟩⟩
 
 end TauCeti

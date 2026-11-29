@@ -19,7 +19,8 @@ A continuous bilinear map sends two bounded Hölder functions of the same expone
 function. The estimate keeps the uniform bounds separate from the Hölder constants, so it also
 applies to restrictions and yields the product estimate for the supremum-plus-Hölder norm. On a
 compact set the uniform bounds are automatic for a positive exponent
-(`ContinuousLinearMap.exists_holderOnWith_comp₂_of_isCompact`).
+(`ContinuousLinearMap.exists_holderOnWith_comp₂_of_isCompact`), and on a bounded set for every
+exponent (`ContinuousLinearMap.exists_holderOnWith_comp₂_of_isBounded`).
 
 If one argument vanishes off a set `s`, the other need only be Hölder and bounded on `s`
 (`ContinuousLinearMap.holderWith_comp₂_of_eq_zero`, and `HolderWith.smul_of_eq_zero` for scalar
@@ -117,6 +118,20 @@ theorem exists_holderOnWith_comp₂_of_isCompact (B : E →SL[σ₁₃] F →SL[
   exact ⟨_, B.holderOnWith_comp₂ hf hg (Mf := Mf.toNNReal) (Mg := Mg.toNNReal)
     (fun x hx ↦ (hMf x hx).trans (Real.le_coe_toNNReal Mf))
     (fun x hx ↦ (hMg x hx).trans (Real.le_coe_toNNReal Mg))⟩
+
+/-- On a bounded set, a bilinear map sends two functions that are `α`-Hölder there to an
+`α`-Hölder function: Hölder functions have bounded image on a bounded set
+(`HolderOnWith.isBounded_image`). Unlike `exists_holderOnWith_comp₂_of_isCompact`, no positivity
+of `α` is needed. -/
+theorem exists_holderOnWith_comp₂_of_isBounded {Y : Type*} [PseudoMetricSpace Y]
+    (B : E →SL[σ₁₃] F →SL[σ₂₃] G) {α Kf Kg : ℝ≥0} {f : Y → E} {g : Y → F} {s : Set Y}
+    (hs : Bornology.IsBounded s) (hf : HolderOnWith Kf α f s) (hg : HolderOnWith Kg α g s) :
+    ∃ C, HolderOnWith C α (fun x ↦ B (f x) (g x)) s := by
+  obtain ⟨Mf, hMf⟩ := isBounded_iff_forall_norm_le.1 (hf.isBounded_image hs)
+  obtain ⟨Mg, hMg⟩ := isBounded_iff_forall_norm_le.1 (hg.isBounded_image hs)
+  exact ⟨_, B.holderOnWith_comp₂ hf hg (Mf := Mf.toNNReal) (Mg := Mg.toNNReal)
+    (fun x hx ↦ (hMf _ (mem_image_of_mem f hx)).trans (Real.le_coe_toNNReal Mf))
+    (fun x hx ↦ (hMg _ (mem_image_of_mem g hx)).trans (Real.le_coe_toNNReal Mg))⟩
 
 /-- A bilinear map preserves global Hölder continuity for uniformly bounded functions. -/
 theorem holderWith_comp₂ (B : E →SL[σ₁₃] F →SL[σ₂₃] G)

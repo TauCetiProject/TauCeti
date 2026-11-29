@@ -52,7 +52,8 @@ Hölder on the `ρ / 2`-thickening with every exponent at most one
 `ρ / 2`-thickening is derived in the proof from `u ∈ Lᵖ` and the local Lipschitz estimate.
 On a bounded convex domain, an essentially bounded weak gradient gives `u` a representative that is
 `α`-Hölder on the closure for every `α ≤ 1`
-(`TauCeti.W1p.exists_holderOnWith_closure_ae_eq_of_ae_norm_gradient_le`).
+(`TauCeti.W1p.exists_holderOnWith_closure_ae_eq_of_ae_norm_gradient_le`); so does a weak gradient
+continuous up to the boundary (`TauCeti.W1p.exists_holderOnWith_closure_ae_eq_of_gradient_ae_eq`).
 
 For `p` above the dimension `n`, **Morrey's inequality holds up to the boundary of a bounded
 convex domain** `Ω`: the precise representative of `u ∈ W^{1,p}(Ω)` is Hölder continuous
@@ -84,6 +85,8 @@ then gives the Hölder bound.
   on thickenings from an essential bound on the weak gradient.
 * `TauCeti.W1p.exists_holderOnWith_closure_ae_eq_of_ae_norm_gradient_le`: on a bounded convex
   domain, an essentially bounded gradient gives a representative Hölder up to the boundary.
+* `TauCeti.W1p.exists_holderOnWith_closure_ae_eq_of_gradient_ae_eq`: the same when the gradient
+  agrees almost everywhere with a field continuous up to the boundary.
 * `TauCeti.W1p.exists_holderOnWith_preciseRepresentative_of_convex`: Morrey's inequality on a
   bounded convex domain, for the precise representative.
 * `TauCeti.W1p.exists_holderOnWith_closure_ae_eq_of_convex`: a representative Hölder continuous
@@ -317,6 +320,24 @@ theorem W1p.exists_holderOnWith_closure_ae_eq_of_ae_norm_gradient_le {p : ℝ≥
   filter_upwards [W1p.ae_eq_preciseRepresentative u, ae_restrict_mem Ω.isOpen.measurableSet]
     with x h hx
   rw [h, hgeq hx]
+
+/-- **A gradient continuous up to the boundary gives a Hölder function up to the boundary.** On a
+bounded open convex set `Ω`, an element of `W^{1,p}(Ω)` whose weak gradient agrees almost
+everywhere with a field continuous on `closure Ω` agrees almost everywhere with a function that is
+`α`-Hölder on `closure Ω` for any `α ≤ 1`: the field is bounded on the compact closure, so the weak
+gradient is essentially bounded. -/
+theorem W1p.exists_holderOnWith_closure_ae_eq_of_gradient_ae_eq {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {α : ℝ≥0} (hα1 : α ≤ 1) (hconv : Convex ℝ (Ω : Set E))
+    (hb : Bornology.IsBounded (Ω : Set E)) (u : W1p μ Ω p) {G : E → E}
+    (hG : ContinuousOn G (closure (Ω : Set E)))
+    (hGae : (W1p.gradient u : E → E) =ᵐ[μ.restrict Ω] G) :
+    ∃ g : E → ℝ, (∃ C : ℝ≥0, HolderOnWith C α g (closure (Ω : Set E))) ∧
+      (W1p.value u : E → ℝ) =ᵐ[μ.restrict Ω] g := by
+  obtain ⟨M, hM⟩ := hb.isCompact_closure.exists_bound_of_continuousOn hG
+  refine W1p.exists_holderOnWith_closure_ae_eq_of_ae_norm_gradient_le hα1 hconv hb u
+    (M := M.toNNReal) ?_
+  filter_upwards [hGae, ae_restrict_mem Ω.isOpen.measurableSet] with x h hx
+  exact h ▸ (hM x (subset_closure hx)).trans (Real.le_coe_toNNReal M)
 
 /-- The precise representative of a `W^{1,∞}` class is locally Lipschitz on its open domain: it
 is Lipschitz on every ball contained in the domain. -/

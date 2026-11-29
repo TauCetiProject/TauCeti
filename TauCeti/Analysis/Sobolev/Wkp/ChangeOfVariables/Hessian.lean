@@ -69,7 +69,7 @@ theorem (`TauCeti.Wkp.exists_norm_le_of_forall_exists_value_ae_eq`).
   with a Hölder representative.
 * `TauCeti.Wkp.exists_holderOnWith_iteratedGradient_compL`: along a change of variables of order
   two with Hölder derivatives, a weak Hessian and weak gradient with Hölder representatives give a
-  weak Hessian of `u ∘ Φ` with a Hölder representative.
+  weak Hessian of `u ∘ Φ` with a Hölder representative, on any bounded set.
 * `TauCeti.Wkp.compOfLipschitzFDerivL`: precomposition with a change of variables of class
   `C^{1,1}` as a bounded operator on `W^{2,p}`, with
   `TauCeti.Wkp.firstOrder_compOfLipschitzFDerivL`, `TauCeti.Wkp.value_compOfLipschitzFDerivL_ae`,
@@ -242,36 +242,37 @@ theorem inner_iteratedGradient_compL_ae (h : IsChangeOfVariables 2 U V Φ L c) (
 
 /-- **A Hölder weak gradient along a change of variables.** Let `Φ` be a change of variables of
 order `k + 1` from `U` into `V` and let `u ∈ W^{k+1,p}(V)` have the weak gradient of its first-order
-part equal almost everywhere on `V` to a field `P` that is `α`-Hölder on a set `S`, `0 < α`. If `Φ`
-maps a compact set `K` into `S`, is Lipschitz on `K` and has `α`-Hölder derivative on `K`, then the
-weak gradient of the first-order part of `u ∘ Φ` agrees almost everywhere on `U` with a field that
-is `α`-Hölder on `K`: by the chain rule `gradient_firstOrder_compL_ae`, it is `DΦ† P(Φ ·)`. -/
-theorem exists_holderOnWith_gradient_firstOrder_compL {α : ℝ≥0} (hα : 0 < α) {k : ℕ}
+part equal almost everywhere on `V` to a field `P` that is `α`-Hölder on a set `S`. If `Φ` maps a
+bounded set `K` into `S`, is Lipschitz on `K` and has `α`-Hölder derivative on `K`, then the weak
+gradient of the first-order part of `u ∘ Φ` agrees almost everywhere on `U` with a field that is
+`α`-Hölder on `K`: by the chain rule `gradient_firstOrder_compL_ae`, it is `DΦ† P(Φ ·)`. -/
+theorem exists_holderOnWith_gradient_firstOrder_compL {α : ℝ≥0} {k : ℕ}
     (h : IsChangeOfVariables (k + 1) U V Φ L c) (u : Wkp mu V p (k + 1)) {S K : Set E}
-    (hK : IsCompact K) (hΦK : MapsTo Φ K S) {LΦ : ℝ≥0} (hΦL : LipschitzOnWith LΦ Φ K)
+    (hK : Bornology.IsBounded K) (hΦK : MapsTo Φ K S) {LΦ : ℝ≥0} (hΦL : LipschitzOnWith LΦ Φ K)
     {CD : ℝ≥0} (hDΦ : HolderOnWith CD α (fderiv ℝ Φ) K) {P : E → E} {CP : ℝ≥0}
     (hP : HolderOnWith CP α P S)
     (hPae : (W1p.gradient (firstOrder k u) : E → E) =ᵐ[mu.restrict V] P) :
     ∃ Q : E → E, (∃ C : ℝ≥0, HolderOnWith C α Q K) ∧
       (W1p.gradient (firstOrder k (compL h u)) : E → E) =ᵐ[mu.restrict U] Q := by
-  obtain ⟨C, hC⟩ := (ContinuousLinearMap.id ℝ (E →L[ℝ] E)).exists_holderOnWith_comp₂_of_isCompact
-    hK hα (ContinuousLinearMap.adjoint.isometry.comp_holderOnWith hDΦ)
+  obtain ⟨C, hC⟩ := (ContinuousLinearMap.id ℝ (E →L[ℝ] E)).exists_holderOnWith_comp₂_of_isBounded
+    hK (ContinuousLinearMap.adjoint.isometry.comp_holderOnWith hDΦ)
     (hP.comp_lipschitzOnWith hΦL hΦK)
+  simp only [Function.comp_apply, ContinuousLinearMap.id_apply] at hC
   refine ⟨fun x => (fderiv ℝ Φ x).adjoint (P (Φ x)), ⟨C, hC⟩, ?_⟩
   filter_upwards [gradient_firstOrder_compL_ae h u, h.ae_comp hPae] with x h1 h2
   rw [h1, h2]
 
 /-- **A Hölder weak Hessian along a change of variables.** Let `Φ` be a change of variables of
 order two from `U` into `V`, `1 ≤ p < ∞`, and let `u ∈ W^{2,p}(V)` have weak Hessian and weak
-gradient equal almost everywhere on `V` to fields `G` and `P` that are `α`-Hölder on a set `S`,
-`0 < α`. If `Φ` maps a compact set `K` into `S`, is Lipschitz on `K` and has `α`-Hölder first and
-second derivatives on `K`, then the weak Hessian of `u ∘ Φ` agrees almost everywhere on `U` with a
-field that is `α`-Hölder on `K`: by the chain rule `inner_iteratedGradient_compL_ae`,
-`⟪D²(u ∘ Φ) h, g⟫ = ⟪G(Φ ·) (DΦ h), DΦ g⟫ + ⟪P(Φ ·), D²Φ h g⟫`. -/
-theorem exists_holderOnWith_iteratedGradient_compL {α : ℝ≥0} (hα : 0 < α)
+gradient equal almost everywhere on `V` to fields `G` and `P` that are `α`-Hölder on a set `S`. If
+`Φ` maps a bounded set `K` into `S`, is Lipschitz on `K` and has `α`-Hölder first and second
+derivatives on `K`, then the weak Hessian of `u ∘ Φ` agrees almost everywhere on `U` with a field
+that is `α`-Hölder on `K`: by the chain rule `inner_iteratedGradient_compL_ae`, it is the operator
+`DΦ† ∘ G(Φ ·) ∘ DΦ + (h ↦ (D²Φ h)† P(Φ ·))`. -/
+theorem exists_holderOnWith_iteratedGradient_compL {α : ℝ≥0}
     (h : IsChangeOfVariables 2 U V Φ L c) (hp : p ≠ ⊤) (u : Wkp mu V p 2) {S K : Set E}
-    (hK : IsCompact K) (hΦK : MapsTo Φ K S) {LΦ : ℝ≥0} (hΦL : LipschitzOnWith LΦ Φ K)
-    (hDΦ : ∀ e : E, ∃ C : ℝ≥0, HolderOnWith C α (fun x => fderiv ℝ Φ x e) K)
+    (hK : Bornology.IsBounded K) (hΦK : MapsTo Φ K S) {LΦ : ℝ≥0} (hΦL : LipschitzOnWith LΦ Φ K)
+    {CD : ℝ≥0} (hDΦ : HolderOnWith CD α (fderiv ℝ Φ) K)
     {KT : ℝ≥0} (hD2 : HolderOnWith KT α (fderiv ℝ (fderiv ℝ Φ)) K)
     {G : E → E →L[ℝ] E} {P : E → E} {CG CP : ℝ≥0} (hG : HolderOnWith CG α G S)
     (hP : HolderOnWith CP α P S)
@@ -279,39 +280,34 @@ theorem exists_holderOnWith_iteratedGradient_compL {α : ℝ≥0} (hα : 0 < α)
     (hPae : (W1p.gradient (lowerOrder 1 u) : E → E) =ᵐ[mu.restrict V] P) :
     ∃ G' : E → E →L[ℝ] E, (∃ C : ℝ≥0, HolderOnWith C α G' K) ∧
       (iteratedGradient 1 (compL h u) : E → E →L[ℝ] E) =ᵐ[mu.restrict U] G' := by
-  let b := stdOrthonormalBasis ℝ E
-  let Q : E → E → E → ℝ := fun x f g => ⟪G (Φ x) (fderiv ℝ Φ x f), fderiv ℝ Φ x g⟫_ℝ +
-    ⟪P (Φ x), fderiv ℝ (fderiv ℝ Φ) x f g⟫_ℝ
-  -- The entries of the chain-rule Hessian in the basis are `α`-Hölder on `K`.
-  have hQ (k l : Fin (Module.finrank ℝ E)) :
-      ∃ C : ℝ≥0, HolderOnWith C α (fun x => Q x (b k) (b l)) K := by
-    obtain ⟨Ck, hCk⟩ := hDΦ (b k)
-    obtain ⟨Cl, hCl⟩ := hDΦ (b l)
-    obtain ⟨C₁, h₁⟩ := (ContinuousLinearMap.id ℝ (E →L[ℝ] E)).exists_holderOnWith_comp₂_of_isCompact
-      hK hα (hG.comp_lipschitzOnWith hΦL hΦK) hCk
-    obtain ⟨C₂, h₂⟩ := (innerSL ℝ).exists_holderOnWith_comp₂_of_isCompact hK hα h₁ hCl
-    obtain ⟨C₃, h₃⟩ := (innerSL ℝ).exists_holderOnWith_comp₂_of_isCompact hK hα
-      (hP.comp_lipschitzOnWith hΦL hΦK) ((hD2.clm_apply_of_norm_le_one
-        (b.orthonormal.1 k).le).clm_apply_of_norm_le_one (b.orthonormal.1 l).le)
-    have h := h₂.add h₃
-    simp only [innerSL_apply_apply, ContinuousLinearMap.id_apply] at h
-    exact ⟨C₂ + C₃, h⟩
-  choose CQ hCQ using hQ
-  refine ⟨fun x => ∑ k, ∑ l, Q x (b k) (b l) • (innerSL ℝ (b k)).smulRight (b l),
-    ⟨_, HolderOnWith.sum fun k _ => HolderOnWith.sum fun l _ =>
-      ((ContinuousLinearMap.toSpanSingleton ℝ
-        ((innerSL ℝ (b k)).smulRight (b l))).lipschitzWith.comp_holderOnWith (hCQ k l))⟩, ?_⟩
+  -- The first term `DΦ† ∘ G(Φ ·) ∘ DΦ` is `α`-Hölder on `K`.
+  obtain ⟨C₁, h₁⟩ := (ContinuousLinearMap.compL ℝ E E E).exists_holderOnWith_comp₂_of_isBounded hK
+    (hG.comp_lipschitzOnWith hΦL hΦK) hDΦ
+  obtain ⟨C₂, h₂⟩ := (ContinuousLinearMap.compL ℝ E E E).exists_holderOnWith_comp₂_of_isBounded hK
+    (ContinuousLinearMap.adjoint.isometry.comp_holderOnWith hDΦ) h₁
+  -- The second term `h ↦ (D²Φ h)† P(Φ ·)`, with the adjoint as a real-linear map.
+  let adj : (E →L[ℝ] E) →L[ℝ] E →L[ℝ] E :=
+    (ContinuousLinearMap.adjoint : (E →L[ℝ] E) ≃ₗᵢ⋆[ℝ] E →L[ℝ] E).toLinearEquiv.toAddMonoidHom
+      |>.toRealLinearMap ContinuousLinearMap.adjoint.continuous
+  have hadj_apply (A : E →L[ℝ] E) : adj A = A.adjoint := rfl
+  have hadj : LipschitzWith ‖adj‖₊ fun M : E →L[ℝ] E →L[ℝ] E => adj.comp M :=
+    LipschitzWith.of_dist_le_mul fun M N => by
+      rw [dist_eq_norm, dist_eq_norm, ← ContinuousLinearMap.comp_sub]
+      exact adj.opNorm_comp_le _
+  have hA := hadj.comp_holderOnWith hD2
+  have hPΦ := hP.comp_lipschitzOnWith hΦL hΦK
+  obtain ⟨MA, hMA⟩ := isBounded_iff_forall_norm_le.1 (hA.isBounded_image hK)
+  obtain ⟨MP, hMP⟩ := isBounded_iff_forall_norm_le.1 (hPΦ.isBounded_image hK)
+  have h₃ := ContinuousLinearMap.holderOnWith_flip_apply hA hPΦ (Mf := MA.toNNReal)
+    (Mg := MP.toNNReal)
+    (fun x hx => (hMA _ (mem_image_of_mem _ hx)).trans (Real.le_coe_toNNReal MA))
+    (fun x hx => (hMP _ (mem_image_of_mem _ hx)).trans (Real.le_coe_toNNReal MP))
+  refine ⟨_, ⟨_, h₂.add h₃⟩, ?_⟩
   filter_upwards [inner_iteratedGradient_compL_ae h hp u, h.ae_comp hGae, h.ae_comp hPae]
     with x h1 h2 h3
   refine ContinuousLinearMap.ext fun f => ext_inner_right ℝ fun g => ?_
   rw [h1 f g, iteratedGradient_zero, h2, h3]
-  conv_lhs => rw [← b.sum_repr' f, ← b.sum_repr' g]
-  simp only [Q, map_sum, map_smul, sum_apply, smul_apply,
-    inner_sum, sum_inner, real_inner_smul_left, real_inner_smul_right,
-    ContinuousLinearMap.smulRight_apply, innerSL_apply_apply]
-  simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => by ring
+  simp [hadj_apply, ContinuousLinearMap.adjoint_inner_left, inner_add_left]
 
 /-! ### Changes of variables of class `C^{1,1}` -/
 
