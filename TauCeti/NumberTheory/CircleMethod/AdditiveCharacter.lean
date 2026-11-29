@@ -11,9 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Exp
-import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Normed.Group.AddCircle.Trigonometric
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
 # The additive character `e(α) = exp(2πiα)` and geometric sums
@@ -32,10 +30,9 @@ This file sets up the additive toolkit of the Hardy–Littlewood circle method o
   most `1 / 2`, and it controls the sine: `2‖α‖ ≤ |sin (πα)|`
   (`Real.two_mul_norm_unitAddCircle_le_abs_sin`).
 * `TauCeti.sum_expTwoPiI_eq`: the geometric sum
-  `∑_{n=1}^N e(nβ) = e(β) (e(Nβ) - 1) / (e(β) - 1)` off the integers,
-  `TauCeti.norm_sum_Ioc_expTwoPiI_eq` for its exact modulus `|sin (πNβ)| / |sin (πβ)|`, and
+  `∑_{n=1}^N e(nβ) = e(β) (e(Nβ) - 1) / (e(β) - 1)` off the integers, and
   `TauCeti.norm_sum_expTwoPiI_le`, the bound `|∑_{n=1}^N e(nβ)| ≤ min(N, 1 / (2‖β‖))`, with its
-  forms `TauCeti.norm_sum_Ioc_expTwoPiI_le` and `TauCeti.norm_sum_Ioc_expTwoPiI_mul_div_le`.
+  form `TauCeti.norm_sum_Ioc_expTwoPiI_le` over an interval `A < m ≤ B`.
 
 The bound `1 / (2‖β‖)` is stated with the value `N` when `‖β‖ = 0`, by an explicit `if`: with
 Lean's convention `1 / 0 = 0` the minimum would be `0` there, while the sum has norm exactly `N`
@@ -385,68 +382,6 @@ theorem norm_sum_Ioc_expTwoPiI_le (A B : ℕ) (β : ℝ) :
     rw [← expTwoPiI_add, addRightEmbedding_apply, Nat.cast_add, add_mul, add_comm]
   rw [h, norm_mul, norm_expTwoPiI, one_mul]
   exact norm_sum_expTwoPiI_le _ β
-
-/-- Exact modulus of a shifted geometric sum off the integers: for `M : ℤ`, `N : ℕ`, and `β : ℝ`
-with `distInt β ≠ 0`, `‖∑ n ∈ Ioc M (M + N), e(nβ)‖ = |sin (π N β)| / |sin (π β)|`. -/
-theorem norm_sum_Ioc_expTwoPiI_eq (M : ℤ) (N : ℕ) {β : ℝ} (hβ : distInt β ≠ 0) :
-    ‖∑ n ∈ Finset.Ioc M (M + N), expTwoPiI (n * β)‖ =
-      |Real.sin (π * N * β)| / |Real.sin (π * β)| := by
-  have hshift : ∑ n ∈ Finset.Ioc M (M + N), expTwoPiI (n * β) =
-      expTwoPiI (M * β) * ∑ k ∈ Finset.Icc 1 N, expTwoPiI (k * β) := by
-    rw [Finset.sum_Ioc_int_add_eq_sum_range, Finset.mul_sum,
-      ← Finset.Ico_add_one_right_eq_Icc, Finset.sum_Ico_eq_sum_range]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [← expTwoPiI_add]
-    congr 1
-    push_cast
-    ring
-  rw [hshift, norm_mul, sum_expTwoPiI_eq N hβ]
-  simp only [norm_expTwoPiI, Complex.norm_div, Complex.norm_mul, one_mul, norm_expTwoPiI_sub_one]
-  rw [mul_div_mul_left _ _ two_ne_zero, mul_assoc]
-
-/-- Exact modulus of a character-expansion geometric sum: for `1 ≤ b < q`, `M : ℤ`, and `N : ℕ`,
-`‖∑ n ∈ Ioc M (M + N), e(b * n / q)‖ = |sin (π * b * N / q)| / sin (π * b / q)`. -/
-theorem norm_sum_Ioc_expTwoPiI_mul_div_eq {b q : ℕ} (hb₀ : 1 ≤ b) (hbq : b < q)
-    (M : ℤ) (N : ℕ) :
-    ‖∑ n ∈ Finset.Ioc M (M + N), expTwoPiI ((b : ℝ) * n / q)‖ =
-      |Real.sin (π * b * N / q)| / Real.sin (π * b / q) := by
-  have hqpos : (0 : ℝ) < q := by exact_mod_cast (by omega : 0 < q)
-  have hbpos : (0 : ℝ) < b := by exact_mod_cast (by omega : 0 < b)
-  have hdist : distInt ((b : ℝ) / q) ≠ 0 := by
-    intro h
-    obtain ⟨m, hm⟩ := distInt_eq_zero_iff.mp h
-    have hm₀ : (0 : ℝ) < m := hm ▸ div_pos hbpos hqpos
-    have hm₁ : (m : ℝ) < 1 := hm ▸ (div_lt_one hqpos).mpr (by exact_mod_cast hbq)
-    have : (0 : ℤ) < m := Int.cast_pos.mp hm₀
-    have : m < 1 := Int.cast_lt.mp (by exact_mod_cast hm₁)
-    omega
-  have heq : ∑ n ∈ Finset.Ioc M (M + N), expTwoPiI ((b : ℝ) * n / q) =
-      ∑ n ∈ Finset.Ioc M (M + N), expTwoPiI (n * ((b : ℝ) / q)) := by
-    refine Finset.sum_congr rfl fun n _ ↦ ?_
-    congr 2
-    ring
-  have hargN : π * (N : ℝ) * ((b : ℝ) / q) = π * b * N / q := by ring
-  have harg1 : π * ((b : ℝ) / q) = π * b / q := by ring
-  have hsin_pos : 0 < Real.sin (π * b / q) := by
-    simpa only [mul_comm π] using sin_mul_pi_div_pos hbpos (by exact_mod_cast hbq)
-  rw [heq, norm_sum_Ioc_expTwoPiI_eq M N hdist, hargN, harg1, abs_of_pos hsin_pos]
-
-/-- Upper bound for a character-expansion geometric sum: for `1 ≤ b < q`, `M : ℤ`, and `N : ℕ`,
-`‖∑ n ∈ Ioc M (M + N), e(b * n / q)‖ ≤ min N (sin (π * b / q))⁻¹`. -/
-theorem norm_sum_Ioc_expTwoPiI_mul_div_le {b q : ℕ} (hb₀ : 1 ≤ b) (hbq : b < q)
-    (M : ℤ) (N : ℕ) :
-    ‖∑ n ∈ Finset.Ioc M (M + N), expTwoPiI ((b : ℝ) * n / q)‖ ≤
-      min (N : ℝ) (Real.sin (π * b / q))⁻¹ := by
-  have hsin_pos : 0 < Real.sin (π * b / q) := by
-    simpa only [mul_comm π] using
-      sin_mul_pi_div_pos (by exact_mod_cast (by omega : 0 < b)) (by exact_mod_cast hbq)
-  refine le_min ?_ ?_
-  · calc
-      ‖∑ n ∈ Finset.Ioc M (M + N), expTwoPiI ((b : ℝ) * n / q)‖
-        ≤ ∑ _n ∈ Finset.Ioc M (M + N), ‖expTwoPiI ((b : ℝ) * _n / q)‖ := norm_sum_le _ _
-      _ = N := by simp [norm_expTwoPiI, Int.card_Ioc]
-  · rw [norm_sum_Ioc_expTwoPiI_mul_div_eq hb₀ hbq, inv_eq_one_div]
-    exact div_le_div_of_nonneg_right (Real.abs_sin_le_one _) hsin_pos.le
 
 /-! ### Checks -/
 

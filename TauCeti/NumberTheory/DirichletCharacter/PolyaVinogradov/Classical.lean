@@ -10,7 +10,8 @@ public import Mathlib.NumberTheory.ArithmeticFunction.Misc
 public import Mathlib.RingTheory.Radical.NatInt
 public import TauCeti.NumberTheory.DirichletCharacter.IntervalSum
 
-import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.CosecantSum
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.NumberTheory.CircleMethod.AdditiveCharacter
@@ -28,12 +29,11 @@ For a primitive character `χ : DirichletCharacter ℂ q` (`q ≥ 2`) and intege
 discrete Fourier inversion `DirichletCharacter.norm_sum_range_add_le_fourier` together with
 `DirichletCharacter.intervalSum_eq_sum_range` gives
 
-  `‖S_χ(M, N)‖ ≤ (√q)⁻¹ * ∑_{1 ≤ b < q} ‖∑_{M < n ≤ M + N} e(b * n / q)‖`,
+  `‖S_χ(M, N)‖ ≤ (√q)⁻¹ * ∑_{1 ≤ b < q} ‖∑_{j=0}^{N-1} e(b * (M + 1 + j) / q)‖`,
 
-where each inner geometric sum has modulus
-`|sin (π * b * N / q)| / sin (π * b / q) ≤ min N (sin (π * b / q))⁻¹`
-(`TauCeti.norm_sum_Ioc_expTwoPiI_mul_div_le`). Bounding each inner sum by `(sin (π * b / q))⁻¹`
-and applying Pomerance's cosecant-sum inequality `TauCeti.sum_Ico_inv_sin_pi_mul_div_lt` yields
+where each inner geometric sum has modulus at most `(sin (π * b / q))⁻¹`
+(`ZMod.norm_sum_range_stdAddChar_mul_add_le` and `TauCeti.norm_expTwoPiI_sub_one`). Applying
+Pomerance's cosecant-sum inequality `TauCeti.sum_Ico_inv_sin_pi_mul_div_lt` yields
 
   `‖S_χ(M, N)‖ < (2 / π) * √q * (log q + log (4 / π) + π ^ 2 / (12 * q ^ 2))`,
 
@@ -47,8 +47,8 @@ for any nonprincipal character modulo a prime `p`), `TauCeti.two_div_pi_mul_log_
 
 ## Main statements
 
-* `DirichletCharacter.norm_intervalSum_le_inv_sqrt_mul_sum_min`:
-  `‖S_χ(M, N)‖ ≤ (√q)⁻¹ * ∑_{1 ≤ b < q} min N (sin (π * b / q))⁻¹`.
+* `DirichletCharacter.norm_intervalSum_le_inv_sqrt_mul_sum_inv_sin`:
+  `‖S_χ(M, N)‖ ≤ (√q)⁻¹ * ∑_{1 ≤ b < q} (sin (π * b / q))⁻¹`.
 * `DirichletCharacter.polya_vinogradov_classical`,
   `DirichletCharacter.maxIntervalSum_lt_of_isPrimitive`: classical explicit Pólya–Vinogradov
   inequality for primitive `χ` modulo `q ≥ 2`.
@@ -79,33 +79,38 @@ namespace DirichletCharacter
 /-! ### Pointwise bound from discrete Fourier inversion -/
 
 /-- Bounding every character interval sum of a primitive character modulo `q ≥ 2` by the
-normalized sum of `min N (sin (π * b / q))⁻¹`. -/
-theorem norm_intervalSum_le_inv_sqrt_mul_sum_min {q : ℕ} {χ : DirichletCharacter ℂ q}
+normalized sum of `(sin (π * b / q))⁻¹`. -/
+theorem norm_intervalSum_le_inv_sqrt_mul_sum_inv_sin {q : ℕ} {χ : DirichletCharacter ℂ q}
     (hχ : χ.IsPrimitive) (hq : 2 ≤ q) (M : ℤ) (N : ℕ) :
     ‖χ.intervalSum M N‖ ≤
-      (Real.sqrt q)⁻¹ * ∑ b ∈ Ico 1 q, min (N : ℝ) (Real.sin (π * b / q))⁻¹ := by
+      (Real.sqrt q)⁻¹ * ∑ b ∈ Ico 1 q, (Real.sin (π * b / q))⁻¹ := by
   have : NeZero q := ⟨by omega⟩
   have hχ₀ : χ ≠ 1 := fun h ↦ by
     have := hχ.eq_one_iff.mp h
     omega
-  let f : ℕ → ℝ := fun b ↦
-    ‖∑ j ∈ range N, ZMod.stdAddChar ((b : ZMod q) * ((M : ZMod q) + 1 + (j : ZMod q)))‖
-  have hsum_eq : ∑ k ∈ univ.erase (0 : ZMod q),
-      ‖∑ j ∈ range N, ZMod.stdAddChar (k * ((M : ZMod q) + 1 + (j : ZMod q)))‖ =
-      ∑ b ∈ Ico 1 q, f b := by
-    simpa only [f, ZMod.natCast_zmod_val] using ZMod.sum_val_erase_zero_eq_sum_Ico_one (n := q) f
-  have hterm (b : ℕ) (hb : b ∈ Ico 1 q) :
-      f b ≤ min (N : ℝ) (Real.sin (π * b / q))⁻¹ := by
-    have hgeom : ∑ j ∈ range N, ZMod.stdAddChar ((b : ZMod q) * ((M : ZMod q) + 1 + (j : ZMod q))) =
-        ∑ n ∈ Ioc M (M + N), TauCeti.expTwoPiI ((b : ℝ) * n / q) := by
-      rw [sum_Ioc_int_add_eq_sum_range]
-      refine sum_congr rfl fun j _ ↦ ?_
-      rw [mul_comm, ← Int.cast_one, ← Int.cast_natCast j, ← Int.cast_add, ← Int.cast_add,
-        TauCeti.stdAddChar_intCast_mul_natCast]
-    rw [mem_Ico] at hb
-    dsimp only [f]
-    rw [hgeom]
-    exact TauCeti.norm_sum_Ioc_expTwoPiI_mul_div_le hb.1 hb.2 M N
+  have hterm (k : ZMod q) (hk : k ∈ univ.erase (0 : ZMod q)) :
+      ‖∑ j ∈ range N, ZMod.stdAddChar (k * ((M : ZMod q) + 1 + (j : ZMod q)))‖ ≤
+        (Real.sin (π * k.val / q))⁻¹ := by
+    have hk₀ : k ≠ 0 := (mem_erase.mp hk).1
+    have hval_pos : 0 < k.val := ZMod.val_pos.mpr hk₀
+    have hsin_pos : 0 < Real.sin (π * k.val / q) := by
+      simpa only [mul_comm π] using
+        TauCeti.sin_mul_pi_div_pos (by exact_mod_cast hval_pos) (by exact_mod_cast ZMod.val_lt k)
+    have hnorm : ‖ZMod.stdAddChar k - 1‖ = 2 * Real.sin (π * k.val / q) := by
+      have hk_cast : k = ((k.val : ℤ) : ZMod q) := by
+        rw [Int.cast_natCast, ZMod.natCast_zmod_val]
+      nth_rw 1 [hk_cast]
+      rw [TauCeti.stdAddChar_intCast_eq_expTwoPiI, Int.cast_natCast,
+        TauCeti.norm_expTwoPiI_sub_one, ← mul_div_assoc, abs_of_pos hsin_pos]
+    calc
+      ‖∑ j ∈ range N, ZMod.stdAddChar (k * ((M : ZMod q) + 1 + (j : ZMod q)))‖
+        ≤ 2 / ‖ZMod.stdAddChar k - 1‖ :=
+          ZMod.norm_sum_range_stdAddChar_mul_add_le ((M : ZMod q) + 1) k N hk₀
+      _ = (Real.sin (π * k.val / q))⁻¹ := by
+          rw [hnorm, div_mul_eq_div_div, div_self two_ne_zero, one_div]
+  have hsum_eq : ∑ k ∈ univ.erase (0 : ZMod q), (Real.sin (π * k.val / q))⁻¹ =
+      ∑ b ∈ Ico 1 q, (Real.sin (π * b / q))⁻¹ :=
+    ZMod.sum_val_erase_zero_eq_sum_Ico_one (n := q) (fun b ↦ (Real.sin (π * b / q))⁻¹)
   calc
     ‖χ.intervalSum M N‖
       = ‖∑ j ∈ range N, χ ((M : ZMod q) + 1 + (j : ZMod q))‖ := by
@@ -113,9 +118,10 @@ theorem norm_intervalSum_le_inv_sqrt_mul_sum_min {q : ℕ} {χ : DirichletCharac
     _ ≤ (Real.sqrt q / q) * ∑ k ∈ univ.erase (0 : ZMod q),
           ‖∑ j ∈ range N, ZMod.stdAddChar (k * ((M : ZMod q) + 1 + (j : ZMod q)))‖ :=
         norm_sum_range_add_le_fourier χ hχ hχ₀ ((M : ZMod q) + 1) N
-    _ = (Real.sqrt q)⁻¹ * ∑ b ∈ Ico 1 q, f b := by rw [Real.sqrt_div_self, hsum_eq]
-    _ ≤ (Real.sqrt q)⁻¹ * ∑ b ∈ Ico 1 q, min (N : ℝ) (Real.sin (π * b / q))⁻¹ :=
+    _ ≤ (Real.sqrt q / q) * ∑ k ∈ univ.erase (0 : ZMod q), (Real.sin (π * k.val / q))⁻¹ :=
         mul_le_mul_of_nonneg_left (sum_le_sum hterm) (by positivity)
+    _ = (Real.sqrt q)⁻¹ * ∑ b ∈ Ico 1 q, (Real.sin (π * b / q))⁻¹ := by
+        rw [Real.sqrt_div_self, hsum_eq]
 
 /-! ### The classical explicit Pólya–Vinogradov inequality -/
 
@@ -128,9 +134,6 @@ theorem polya_vinogradov_classical {q : ℕ} (χ : DirichletCharacter ℂ q)
       2 / π * Real.sqrt q * (Real.log q + Real.log (4 / π) + π ^ 2 / (12 * (q : ℝ) ^ 2)) := by
   have hqpos : (0 : ℝ) < q := by exact_mod_cast (by omega : 0 < q)
   have hsqrt_pos : 0 < Real.sqrt q := Real.sqrt_pos.mpr hqpos
-  have hmin : ∑ b ∈ Ico 1 q, min (N : ℝ) (Real.sin (π * b / q))⁻¹ ≤
-      ∑ b ∈ Ico 1 q, (Real.sin (π * b / q))⁻¹ :=
-    sum_le_sum fun _ _ ↦ min_le_right _ _
   have hcsc := TauCeti.sum_Ico_inv_sin_pi_mul_div_lt (Nat.le_of_succ_le hq)
   have hq_div : (Real.sqrt q)⁻¹ * (2 * (q : ℝ) / π) = 2 / π * Real.sqrt q := by
     calc
@@ -139,10 +142,8 @@ theorem polya_vinogradov_classical {q : ℕ} (χ : DirichletCharacter ℂ q)
       _ = 2 / π * Real.sqrt q := by rw [Real.div_sqrt]
   calc
     ‖χ.intervalSum M N‖
-      ≤ (Real.sqrt q)⁻¹ * ∑ b ∈ Ico 1 q, min (N : ℝ) (Real.sin (π * b / q))⁻¹ :=
-        norm_intervalSum_le_inv_sqrt_mul_sum_min hχ hq M N
-    _ ≤ (Real.sqrt q)⁻¹ * ∑ b ∈ Ico 1 q, (Real.sin (π * b / q))⁻¹ :=
-        mul_le_mul_of_nonneg_left hmin (by positivity)
+      ≤ (Real.sqrt q)⁻¹ * ∑ b ∈ Ico 1 q, (Real.sin (π * b / q))⁻¹ :=
+        norm_intervalSum_le_inv_sqrt_mul_sum_inv_sin hχ hq M N
     _ < (Real.sqrt q)⁻¹ *
           (2 * q / π * (Real.log q + Real.log (4 / π) + π ^ 2 / (12 * (q : ℝ) ^ 2))) :=
         mul_lt_mul_of_pos_left hcsc (inv_pos.mpr hsqrt_pos)
@@ -239,13 +240,6 @@ theorem maxIntervalSum_lt_sqrt_mul_log {p : ℕ} [NeZero p] (hp : p.Prime)
     (isPrimitive_of_ne_one_of_prime hp hχ) hp.two_le
 
 /-! ### Checks -/
-
-example : ‖∑ n ∈ Ioc (0 : ℤ) 1, TauCeti.expTwoPiI ((1 : ℝ) * n / (3 : ℕ))‖ = 1 := by
-  have h := TauCeti.norm_sum_Ioc_expTwoPiI_mul_div_eq (b := 1) (q := 3) (by omega) (by omega) 0 1
-  simp only [Nat.cast_one, Nat.cast_ofNat, one_mul, mul_one, zero_add,
-    Real.sin_pi_div_three] at h
-  simp only [Nat.cast_ofNat, one_mul]
-  rw [h, abs_of_pos (by positivity), div_self (by positivity)]
 
 example (χ : DirichletCharacter ℂ 5) (hχ : χ ≠ 1) (M : ℤ) (N : ℕ) :
     ‖χ.intervalSum M N‖ < Real.sqrt 5 * Real.log 5 :=
