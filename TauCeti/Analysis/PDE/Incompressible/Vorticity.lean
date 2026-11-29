@@ -103,6 +103,7 @@ theorem adjoint_vorticity (u : E → E) (x : E) : adjoint (vorticity u x) = -vor
   rw [vorticity_def, map_sub, adjoint_adjoint, neg_sub]
 
 /-- The vorticity vanishes exactly where the gradient is self-adjoint. -/
+@[simp]
 theorem vorticity_eq_zero_iff (u : E → E) (x : E) :
     vorticity u x = 0 ↔ IsSelfAdjoint (fderiv ℝ u x) := by
   rw [vorticity_def, sub_eq_zero, IsSelfAdjoint, star_eq_adjoint, eq_comm]
@@ -119,6 +120,7 @@ theorem vorticity_add {u v : E → E} {x : E} (hu : DifferentiableAt ℝ u x)
   abel
 
 /-- The vorticity commutes with real scalar multiplication of the velocity field. -/
+@[simp]
 theorem vorticity_const_smul (c : ℝ) (u : E → E) (x : E) :
     vorticity (c • u) x = c • vorticity u x := by
   rcases eq_or_ne c 0 with rfl | hc
@@ -294,6 +296,7 @@ theorem scalarVorticity_add {u v : E → E} {x : E} (hu : DifferentiableAt ℝ u
     map_add, neg_add]
 
 /-- The scalar vorticity commutes with real scalar multiplication of the velocity field. -/
+@[simp]
 theorem scalarVorticity_const_smul (c : ℝ) (u : E → E) (x : E) :
     o.scalarVorticity (c • u) x = c * o.scalarVorticity u x := by
   rcases eq_or_ne c 0 with rfl | hc
@@ -331,6 +334,17 @@ theorem vorticity_eq_scalarVorticity_smul (u : E → E) (x : E) :
   simp only [ContinuousLinearMap.coe_coe, inner_vorticity_apply]
   simp [h₁, h₂, inner_add_left, inner_add_right, inner_smul_left, inner_smul_right, he,
     real_inner_comm e (J e)]
+
+/-- The scalar vorticity vanishes exactly where the gradient is self-adjoint, that is, where the
+vorticity tensor vanishes. -/
+@[simp]
+theorem scalarVorticity_eq_zero_iff (u : E → E) (x : E) :
+    o.scalarVorticity u x = 0 ↔ IsSelfAdjoint (fderiv ℝ u x) := by
+  obtain ⟨e, he⟩ : ∃ e : E, ‖e‖ = 1 :=
+    ⟨_, (o.finOrthonormalBasis two_pos Fact.out).orthonormal.1 0⟩
+  have hJ : (J : E →L[ℝ] E) ≠ 0 := fun h ↦ by
+    simpa [he] using congrArg (fun T : E →L[ℝ] E ↦ ‖T e‖) h
+  rw [← vorticity_eq_zero_iff, o.vorticity_eq_scalarVorticity_smul, smul_eq_zero, or_iff_left hJ]
 
 /-- **The scalar vorticity equation.** Let `u` be jointly `C²` in `(t, x)` on an oriented plane
 and `p t` be `C²` at `x`, and suppose that `∂ₜu + (u·∇)u + ∇p = 0` holds at time `t` near `x`.
