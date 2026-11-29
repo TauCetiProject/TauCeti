@@ -81,7 +81,9 @@ between equivalent finite measures.
   have upper tails of measure tending to zero.
 * `TauCeti.tendsto_measure_dist_ge_of_tendsto`: for a fixed threshold `ε > 0`, a vanishing
   concentration tail at `ε / 2` around centers `a i` converging to `c` yields a vanishing tail
-  around `c` at `ε`; applying this for every `ε > 0` gives convergence in measure.
+  around `c` at `ε` on possibly varying measure spaces; applying this for every `ε > 0` gives
+  vanishing tails at every positive threshold on varying spaces, and gives
+  `MeasureTheory.TendstoInMeasure` when the domain and measure are fixed.
 * `MeasureTheory.TendstoInMeasure.prodMk`: convergence in measure of paired functions,
   for arbitrary measures and filters, without measurability assumptions.
 * `MeasureTheory.TendstoInMeasure.continuous_comp`: continuous unary transformations on
@@ -229,7 +231,8 @@ open scoped Topology
 `a : ι → E` converge to `c` along a filter `l` and, for a fixed threshold `0 < ε`, the measure of
 the concentration tail `ε / 2 ≤ dist (X i ω) (a i)` on possibly varying measure spaces tends to
 `0`, then the measure of `ε ≤ dist (X i ω) c` tends to `0` along `l`; applying this for every
-`0 < ε` gives convergence in measure to `c`. -/
+`0 < ε` gives vanishing tails at every positive threshold on varying spaces, and gives
+`MeasureTheory.TendstoInMeasure` to `c` when the domain and measure are fixed. -/
 theorem tendsto_measure_dist_ge_of_tendsto {ι E : Type*} [PseudoMetricSpace E] {l : Filter ι}
     {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)]
     {P : (i : ι) → Measure (Ω i)}

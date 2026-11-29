@@ -10,7 +10,6 @@ public import TauCeti.Probability.RandomMatrix.SpectralMoment.Expected
 public import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
 public import TauCeti.Probability.Moments.Variance
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
-import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 
 /-!
 # Covariance, variance, and concentration of Wigner empirical spectral moments
@@ -24,15 +23,14 @@ off-diagonal coordinates and uniformly bounded moments.
 
 Since `(n + 1)⁻² → 0`, the `O((n + 1)⁻²)` variance bound yields Chebyshev concentration in
 probability for all empirical spectral moment fluctuations around their expectations, including for
-triangular arrays on varying probability spaces. Combined with the `O((n + 1)⁻¹/²)` expectation
-bound for odd traces, every odd empirical spectral moment converges to zero in probability; combined
-with the general expected-moment convergence in
-`TauCeti.Probability.RandomMatrix.SpectralMoment.Expected`, every `k`-th empirical spectral moment
-converges in probability to the `k`-th moment of `semicircleReal 0 s` when the diagonal and
-strictly upper-triangular entries are jointly independent within each corner, both entry families
-lie in `L^(2k)` in each corner with uniformly bounded `2k`-th absolute moment integrals, and the
-strictly upper-triangular entries are centered (with common second absolute moment `s` across all
-corners when `k` is positive and even).
+triangular arrays on varying probability spaces. Combined with the general expected-moment
+convergence in `TauCeti.Probability.RandomMatrix.SpectralMoment.Expected`, every `k`-th empirical
+spectral moment converges in probability to the `k`-th moment of `semicircleReal 0 s` when the
+diagonal and strictly upper-triangular entries are jointly independent within each corner, both
+entry families lie in `L^(2k)` in each corner with uniformly bounded `2k`-th absolute moment
+integrals, and the strictly upper-triangular entries are centered (with common second absolute
+moment `s` across all corners when `k` is positive and even; in particular, odd orders `2m + 1`
+specialize directly to zero without a common second-moment assumption).
 Almost-sure convergence on a fixed probability space via summability of `∑ (n + 1)⁻²` and the
 Borel--Cantelli lemma is established in
 `TauCeti.Probability.RandomMatrix.SpectralMoment.AlmostSure`.
@@ -45,18 +43,12 @@ Borel--Cantelli lemma is established in
 * `measure_integral_pow_spectralMeasure_wignerMatrix_sub_mean_ge` and
   `tendsto_integral_pow_spectralMeasure_wignerMatrix_sub_mean_probability`: Chebyshev tail bound
   and convergence in probability of moment fluctuations to zero, allowing varying spaces.
-* `tendsto_integral_integral_pow_two_mul_add_one_spectralMeasure_wignerMatrix`: convergence to
-  zero of expected odd empirical spectral moments under within-corner independence, centered
-  off-diagonal entries, and corner-local `(2m + 1)`-st moment bounds (with no moments of higher
-  order required), from the `O((n + 1)⁻¹/²)` bound
-  `TauCeti.Probability.abs_integral_integral_pow_two_mul_add_one_spectralMeasure_wignerMatrix_le`.
-* `tendsto_integral_pow_spectralMeasure_wignerMatrix_sub_semicircleReal_probability` and
-  `tendsto_integral_pow_two_mul_add_one_spectralMeasure_wignerMatrix_probability`: convergence in
+* `tendsto_integral_pow_spectralMeasure_wignerMatrix_sub_semicircleReal_probability`: convergence in
   probability of the `k`-th empirical spectral moment to `∫ x, x ^ k ∂semicircleReal 0 s` when
   the diagonal and strictly upper-triangular entries are jointly independent within each corner,
   both entry families lie in `L^(2k)` in each corner with uniformly bounded `2k`-th absolute moment
   integrals, and the strictly upper-triangular entries are centered (with common second absolute
-  moment `s` when `k` is positive and even), together with the odd-order specialization to zero.
+  moment `s` when `k` is positive and even).
 
 ## References
 
@@ -190,35 +182,6 @@ end FixedSpace
 
 section VaryingSpaces
 
-/-- Every expected odd empirical spectral moment of a Wigner matrix converges to zero under
-independent corner entries in `L^(2m + 1)` with centered strictly upper coordinates and uniformly
-bounded `(2m + 1)`-st absolute moments, including for triangular arrays on varying probability
-spaces. -/
-theorem tendsto_integral_integral_pow_two_mul_add_one_spectralMeasure_wignerMatrix
-    {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)]
-    {P : (n : ℕ) → Measure (Ω n)}
-    {ξ : (n : ℕ) → StrictUpper → Ω n → ℂ} {η : (n : ℕ) → ℕ → Ω n → ℝ} {m : ℕ} {B : ℝ}
-    (hindep : ∀ n, iIndepFun
-      (fun r : {ij : StrictUpper // ij.val.2 < n + 1} ⊕ {i : ℕ // i < n + 1} ↦
-        Sum.elim (fun ij ↦ ξ n ij.val) (fun i ω ↦ (η n i.val ω : ℂ)) r) (P n))
-    (hξzero : ∀ n (ij : StrictUpper), ij.val.2 < n + 1 → ∫ ω, ξ n ij ω ∂P n = 0)
-    (hξp : ∀ n (ij : StrictUpper), ij.val.2 < n + 1 → MemLp (ξ n ij) (2 * m + 1 : ℕ) (P n))
-    (hηp : ∀ n, ∀ i < n + 1, MemLp (η n i) (2 * m + 1 : ℕ) (P n))
-    (hξ : ∀ n (ij : StrictUpper), ij.val.2 < n + 1 → ∫ ω, ‖ξ n ij ω‖ ^ (2 * m + 1) ∂P n ≤ B)
-    (hη : ∀ n, ∀ i < n + 1, ∫ ω, ‖η n i ω‖ ^ (2 * m + 1) ∂P n ≤ B) :
-    Tendsto (fun n ↦ ∫ ω, (∫ x, x ^ (2 * m + 1)
-      ∂((wignerMatrix (ξ n) (η n) (n + 1) ω).spectralMeasure
-        (wignerMatrix_isHermitian (ξ n) (η n) ω (n + 1)) : Measure ℝ)) ∂P n)
-      atTop (𝓝 0) := by
-  have hlim : Tendsto (fun n : ℕ ↦
-      (m + 1 : ℝ) ^ (2 * m + 1) * B / Real.sqrt (n + 1 : ℕ)) atTop (𝓝 0) := by
-    simpa using tendsto_const_nhds.div_atTop (Real.tendsto_sqrt_atTop.comp
-      (tendsto_natCast_atTop_atTop.comp (tendsto_add_atTop_nat 1)))
-  exact squeeze_zero_norm (fun n ↦ by
-    simpa only [Real.norm_eq_abs] using
-      abs_integral_integral_pow_two_mul_add_one_spectralMeasure_wignerMatrix_le
-        (hindep n) (hξzero n) (hξp n) (hηp n) (hξ n) (hη n)) hlim
-
 /-- Empirical spectral moment fluctuations around their expectations vanish in probability under
 independent corner entries in `L^(2k)` with centered strictly upper coordinates and uniformly
 bounded `2k`-th absolute moments, including for triangular arrays on varying probability spaces. -/
@@ -279,47 +242,12 @@ theorem tendsto_integral_pow_spectralMeasure_wignerMatrix_sub_semicircleReal_pro
       |(∫ x, x ^ k ∂((wignerMatrix (ξ n) (η n) (n + 1) ω).spectralMeasure
         (wignerMatrix_isHermitian (ξ n) (η n) ω (n + 1)) : Measure ℝ)) -
       ∫ x, x ^ k ∂semicircleReal 0 s|}) atTop (𝓝 0) := by
-  have (n : ℕ) : IsProbabilityMeasure (P n) := (hindep n).isProbabilityMeasure
-  have hle : (k : ℝ≥0∞) ≤ (2 * k : ℕ) := by exact_mod_cast Nat.le_mul_of_pos_left k two_pos
-  have hmean := tendsto_integral_integral_pow_spectralMeasure_wignerMatrix' (k := k) (B := √B)
-    (s := s) hindep hξzero
-    (fun n ij hij ↦ (hξp n ij hij).mono_exponent hle)
-    (fun n i hi ↦ (hηp n i hi).mono_exponent hle)
-    (fun n ij hij ↦ (hξp n ij hij).integral_norm_pow_le_sqrt (hξ n ij hij) prob_le_one)
-    (fun n i hi ↦ (hηp n i hi).integral_norm_pow_le_sqrt (hη n i hi) prob_le_one) hξsq
+  have hmean := tendsto_integral_integral_pow_spectralMeasure_wignerMatrix_of_memLp_two_mul'
+    hindep hξzero hξp hηp hξ hη hξsq
   have hfluc := tendsto_integral_pow_spectralMeasure_wignerMatrix_sub_mean_probability
     hindep hξzero hξp hηp hξ hη (half_pos hε)
   simpa only [Real.dist_eq] using tendsto_measure_dist_ge_of_tendsto hmean hε
     (by simpa only [Real.dist_eq] using hfluc)
-
-/-- Every odd empirical spectral moment of a Wigner matrix converges to zero in probability under
-independent corner entries in `L^(4m + 2)` with centered strictly upper coordinates and uniformly
-bounded `(4m + 2)`-th absolute moments, including for triangular arrays on varying probability
-spaces. -/
-theorem tendsto_integral_pow_two_mul_add_one_spectralMeasure_wignerMatrix_probability
-    {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)]
-    {P : (n : ℕ) → Measure (Ω n)}
-    {ξ : (n : ℕ) → StrictUpper → Ω n → ℂ} {η : (n : ℕ) → ℕ → Ω n → ℝ} {m : ℕ} {B : ℝ}
-    (hindep : ∀ n, iIndepFun
-      (fun r : {ij : StrictUpper // ij.val.2 < n + 1} ⊕ {i : ℕ // i < n + 1} ↦
-        Sum.elim (fun ij ↦ ξ n ij.val) (fun i ω ↦ (η n i.val ω : ℂ)) r) (P n))
-    (hξzero : ∀ n (ij : StrictUpper), ij.val.2 < n + 1 → ∫ ω, ξ n ij ω ∂P n = 0)
-    (hξp : ∀ n (ij : StrictUpper), ij.val.2 < n + 1 →
-      MemLp (ξ n ij) (2 * (2 * m + 1) : ℕ) (P n))
-    (hηp : ∀ n, ∀ i < n + 1, MemLp (η n i) (2 * (2 * m + 1) : ℕ) (P n))
-    (hξ : ∀ n (ij : StrictUpper), ij.val.2 < n + 1 →
-      ∫ ω, ‖ξ n ij ω‖ ^ (2 * (2 * m + 1)) ∂P n ≤ B)
-    (hη : ∀ n, ∀ i < n + 1, ∫ ω, ‖η n i ω‖ ^ (2 * (2 * m + 1)) ∂P n ≤ B)
-    {ε : ℝ} (hε : 0 < ε) :
-    Tendsto (fun n ↦ P n {ω | ε ≤
-      |∫ x, x ^ (2 * m + 1) ∂((wignerMatrix (ξ n) (η n) (n + 1) ω).spectralMeasure
-        (wignerMatrix_isHermitian (ξ n) (η n) ω (n + 1)) : Measure ℝ)|})
-      atTop (𝓝 0) := by
-  simpa only [integral_pow_two_mul_add_one_semicircleReal_zero, sub_zero] using
-    tendsto_integral_pow_spectralMeasure_wignerMatrix_sub_semicircleReal_probability
-      (k := 2 * m + 1) (s := 0) hindep hξzero
-      (fun _ heven ↦ absurd heven (Nat.not_even_two_mul_add_one m))
-      hξp hηp hξ hη hε
 
 end VaryingSpaces
 

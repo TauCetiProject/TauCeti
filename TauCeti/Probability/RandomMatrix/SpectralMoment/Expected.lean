@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Integral.Bind
 public import TauCeti.Probability.Distributions.Semicircle.Moments
 public import TauCeti.Probability.Moments.WeakConvergence
 public import TauCeti.Probability.RandomMatrix.LeadingMoments
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.Probability.RandomMatrix.Wigner.Trace.Integrability
 
 /-!
@@ -52,7 +53,8 @@ expected empirical spectral measure — has finite moments of every order and co
 * `TauCeti.Probability.abs_integral_integral_pow_two_mul_spectralMeasure_wignerMatrix_sub_le` and
   `TauCeti.Probability.abs_integral_integral_pow_two_mul_add_one_spectralMeasure_wignerMatrix_le`:
   quantitative `O((n + 1)⁻¹)` and `O((√(n + 1))⁻¹)` error bounds against `semicircleReal 0 s`.
-* `TauCeti.Probability.tendsto_integral_integral_pow_spectralMeasure_wignerMatrix'` and
+* `TauCeti.Probability.tendsto_integral_integral_pow_spectralMeasure_wignerMatrix'`,
+  `tendsto_integral_integral_pow_spectralMeasure_wignerMatrix_of_memLp_two_mul'`, and
   `TauCeti.Probability.tendsto_integral_integral_pow_spectralMeasure_wignerMatrix`: convergence of
   expected empirical spectral moments of every order `k : ℕ` to `semicircleReal 0 s`.
 * `TauCeti.Probability.tendsto_bind_spectralMeasure_wignerMatrix'` and
@@ -349,6 +351,37 @@ theorem tendsto_integral_integral_pow_spectralMeasure_wignerMatrix'
     rw [Real.norm_eq_abs]
     exact abs_integral_integral_pow_two_mul_add_one_spectralMeasure_wignerMatrix_le
       (hindep n) (hξzero n) (hξp n) (hηp n) (hξ n) (hη n)
+
+/-- **Expected spectral moment convergence for triangular Wigner arrays under `L^(2k)` bounds.**
+Specializes `tendsto_integral_integral_pow_spectralMeasure_wignerMatrix'` from `k`-th to `2k`-th
+entry moment bounds via Cauchy--Schwarz (`MeasureTheory.MemLp.integral_norm_pow_le_sqrt`), for use
+with the variance-based in-probability and almost-sure convergence theorems. -/
+theorem tendsto_integral_integral_pow_spectralMeasure_wignerMatrix_of_memLp_two_mul'
+    {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)] {P : (n : ℕ) → Measure (Ω n)}
+    {ξ : (n : ℕ) → StrictUpper → Ω n → ℂ} {η : (n : ℕ) → ℕ → Ω n → ℝ}
+    {k : ℕ} {B : ℝ} {s : ℝ≥0}
+    (hindep : ∀ n, iIndepFun
+      (fun r : {ij : StrictUpper // ij.val.2 < n + 1} ⊕ {i : ℕ // i < n + 1} ↦
+        Sum.elim (fun ij ↦ ξ n ij.val) (fun i ω ↦ (η n i.val ω : ℂ)) r) (P n))
+    (hξzero : ∀ n (ij : StrictUpper), ij.val.2 < n + 1 → ∫ ω, ξ n ij ω ∂P n = 0)
+    (hξp : ∀ n (ij : StrictUpper), ij.val.2 < n + 1 → MemLp (ξ n ij) (2 * k : ℕ) (P n))
+    (hηp : ∀ n, ∀ i < n + 1, MemLp (η n i) (2 * k : ℕ) (P n))
+    (hξ : ∀ n (ij : StrictUpper), ij.val.2 < n + 1 → ∫ ω, ‖ξ n ij ω‖ ^ (2 * k) ∂P n ≤ B)
+    (hη : ∀ n, ∀ i < n + 1, ∫ ω, ‖η n i ω‖ ^ (2 * k) ∂P n ≤ B)
+    (hξsq : 0 < k → Even k →
+      ∀ n (ij : StrictUpper), ij.val.2 < n + 1 → ∫ ω, ‖ξ n ij ω‖ ^ 2 ∂P n = s) :
+    Tendsto (fun n ↦ ∫ ω, (∫ x, x ^ k
+        ∂((wignerMatrix (ξ n) (η n) (n + 1) ω).spectralMeasure
+          (wignerMatrix_isHermitian (ξ n) (η n) ω (n + 1)) : Measure ℝ)) ∂P n)
+      atTop (𝓝 (∫ x, x ^ k ∂semicircleReal 0 s)) := by
+  have (n : ℕ) : IsProbabilityMeasure (P n) := (hindep n).isProbabilityMeasure
+  have hle : (k : ℝ≥0∞) ≤ (2 * k : ℕ) := by exact_mod_cast Nat.le_mul_of_pos_left k two_pos
+  exact tendsto_integral_integral_pow_spectralMeasure_wignerMatrix' (k := k) (B := √B)
+    (s := s) hindep hξzero
+    (fun n ij hij ↦ (hξp n ij hij).mono_exponent hle)
+    (fun n i hi ↦ (hηp n i hi).mono_exponent hle)
+    (fun n ij hij ↦ (hξp n ij hij).integral_norm_pow_le_sqrt (hξ n ij hij) prob_le_one)
+    (fun n i hi ↦ (hηp n i hi).integral_norm_pow_le_sqrt (hη n i hi) prob_le_one) hξsq
 
 /-- **Expected spectral moment convergence for Wigner matrices.** On a single infinite entry array
 with independent coordinates, centered off-diagonal entries (with common second absolute moment `s`
