@@ -233,7 +233,7 @@ theorem inner_toEuclideanLin_toLp_eq_dotProduct_mulVec (A : Matrix ι ι ℝ) (x
   simp [EuclideanSpace.inner_toLp_toLp]
 
 /-- The real part of the Euclidean quadratic form of a matrix agrees with the real part of
-its coordinate star-dot-product form. The operator may occur in either inner-product slot. -/
+its coordinate star-dot-product form. -/
 theorem re_inner_toEuclideanLin_self_eq_re_star_dotProduct_mulVec (A : Matrix ι ι 𝕜)
     (x : EuclideanSpace 𝕜 ι) :
     RCLike.re ⟪A.toEuclideanLin x, x⟫_𝕜 = RCLike.re (star x.ofLp ⬝ᵥ A *ᵥ x.ofLp) := by
