@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Asymptotics.Expansion.Basic
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import Mathlib.Analysis.SpecificLimits.RCLike
 import TauCeti.Analysis.Complex.Sector.RealPart
 import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.Analysis.LaplaceTransform.Remainder
@@ -119,39 +120,6 @@ theorem integral_cexp_neg_mul_mul_sub_sum_eq {q : ℝ → ℂ} {α c : ℕ → �
   refine setIntegral_congr_fun measurableSet_Ioi fun t _ => ?_
   simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, neg_mul]
 
-/-- **Watson's lemma** (DLMF 2.3.7–2.3.8, for a general sequence of exponents). Let `α : ℕ → ℂ`
-have `Re α_s > 0` for all `s`, and let `q : ℝ → ℂ` have `t ↦ e^{-σt} q(t)` integrable on
-`(0, ∞)` and, for every `N`, `q(t) - ∑_{s<N} c_s t^{α_s - 1} = O(t^{Re α_N - 1})` as
-`t → 0+`. Then `∫₀^∞ e^{-xt} q(t) dt ∼ ∑ Γ(α_s) c_s x^{-α_s}` as `x → +∞`, in the sense of
-`HasAsymptoticExpansion`: for every `N` the remainder after `N` terms is `O(x^{-Re α_N})`. This is
-an asymptotic expansion in DLMF's sense when `Re α_s` is strictly increasing, which makes
-`fun s x => (x : ℂ) ^ (-α s)` an `IsAsymptoticScale`; otherwise it is only this family of
-remainder bounds, and the coefficients need not be unique.
-
-If instead `q` is locally integrable on `(0, ∞)` (`hloc`) and `t ↦ e^{-σt} q(t)` is integrable
-on `(1, ∞)` (`hint₁`), pass `(TauCeti.integrableOn_exp_neg_mul_smul_iff (hα 0) hq0).mpr
-⟨hloc, hint₁⟩` as `hint`, where `hq0 : q =O[𝓝[>] 0] fun t => t ^ ((α 0).re - 1)` is
-`by simpa using hq 0`. -/
-theorem hasAsymptoticExpansion_laplace {q : ℝ → ℂ} {α c : ℕ → ℂ} {σ : ℝ}
-    (hα : ∀ s, 0 < (α s).re) (hint : IntegrableOn (fun t => Real.exp (-σ * t) • q t) (Ioi 0))
-    (hq : ∀ N, (fun t : ℝ => q t - ∑ s ∈ range N, c s * (t : ℂ) ^ (α s - 1))
-      =O[𝓝[>] 0] fun t => t ^ ((α N).re - 1)) :
-    HasAsymptoticExpansion atTop (fun s (x : ℝ) => (x : ℂ) ^ (-α s)) (fun s => Gamma (α s) * c s)
-      fun x : ℝ => ∫ t in Ioi (0 : ℝ), cexp (-(x * t)) * q t := by
-  refine HasAsymptoticExpansion.of_isBigO fun N => ?_
-  have hre : Tendsto re (map ofReal atTop) atTop :=
-    tendsto_map'_iff.mpr (tendsto_id.congr fun x => (ofReal_re x).symm)
-  have hb := (isBigO_integral_cexp_neg_mul_smul hre (hq N)).comp_tendsto tendsto_map
-  simp only [Function.comp_def, ofReal_re] at hb
-  -- compare the real power `x^{-Re α_N}` with the norm of the complex scale
-  have hnorm : (fun x : ℝ => x ^ (-(α N).re)) =ᶠ[atTop] fun x => ‖(x : ℂ) ^ (-α N)‖ := by
-    filter_upwards [eventually_gt_atTop 0] with x hx
-    rw [norm_cpow_eq_rpow_re_of_pos hx, neg_re]
-  refine (isBigO_norm_right.mp (hb.congr' EventuallyEq.rfl hnorm)).congr' ?_ EventuallyEq.rfl
-  filter_upwards [eventually_ge_atTop σ, eventually_gt_atTop 0] with x hxσ hx
-  exact (integral_cexp_neg_mul_mul_sub_sum_eq (fun s _ => hα s) hint (by simpa using hxσ)
-    (by simpa using hx)).symm
-
 /-- **Watson's lemma in a sector** (DLMF 2.4.1, for a general sequence of exponents). Let
 `α : ℕ → ℂ` have `Re α_s > 0` for all `s`, and let `q : ℝ → ℂ` have `t ↦ e^{-σt} q(t)`
 integrable on `(0, ∞)` and, for every `N`, `q(t) - ∑_{s<N} c_s t^{α_s - 1} = O(t^{Re α_N - 1})`
@@ -189,6 +157,31 @@ theorem hasAsymptoticExpansion_laplace_sector_of_re_pos {q : ℝ → ℂ} {α c 
   filter_upwards [hre.eventually (eventually_ge_atTop σ), hre.eventually (eventually_gt_atTop 0)]
     with z hσ hz
   exact (integral_cexp_neg_mul_mul_sub_sum_eq (fun s _ => hα s) hint hσ hz).symm
+
+/-- **Watson's lemma** (DLMF 2.3.7–2.3.8, for a general sequence of exponents). Let `α : ℕ → ℂ`
+have `Re α_s > 0` for all `s`, and let `q : ℝ → ℂ` have `t ↦ e^{-σt} q(t)` integrable on
+`(0, ∞)` and, for every `N`, `q(t) - ∑_{s<N} c_s t^{α_s - 1} = O(t^{Re α_N - 1})` as
+`t → 0+`. Then `∫₀^∞ e^{-xt} q(t) dt ∼ ∑ Γ(α_s) c_s x^{-α_s}` as `x → +∞`, in the sense of
+`HasAsymptoticExpansion`: for every `N` the remainder after `N` terms is `O(x^{-Re α_N})`. This is
+an asymptotic expansion in DLMF's sense when `Re α_s` is strictly increasing, which makes
+`fun s x => (x : ℂ) ^ (-α s)` an `IsAsymptoticScale`; otherwise it is only this family of
+remainder bounds, and the coefficients need not be unique. It is the restriction of
+`Asymptotics.hasAsymptoticExpansion_laplace_sector_of_re_pos` to the positive real axis.
+
+If instead `q` is locally integrable on `(0, ∞)` (`hloc`) and `t ↦ e^{-σt} q(t)` is integrable
+on `(1, ∞)` (`hint₁`), pass `(TauCeti.integrableOn_exp_neg_mul_smul_iff (hα 0) hq0).mpr
+⟨hloc, hint₁⟩` as `hint`, where `hq0 : q =O[𝓝[>] 0] fun t => t ^ ((α 0).re - 1)` is
+`by simpa using hq 0`. -/
+theorem hasAsymptoticExpansion_laplace {q : ℝ → ℂ} {α c : ℕ → ℂ} {σ : ℝ}
+    (hα : ∀ s, 0 < (α s).re) (hint : IntegrableOn (fun t => Real.exp (-σ * t) • q t) (Ioi 0))
+    (hq : ∀ N, (fun t : ℝ => q t - ∑ s ∈ range N, c s * (t : ℂ) ^ (α s - 1))
+      =O[𝓝[>] 0] fun t => t ^ ((α N).re - 1)) :
+    HasAsymptoticExpansion atTop (fun s (x : ℝ) => (x : ℂ) ^ (-α s)) (fun s => Gamma (α s) * c s)
+      fun x : ℝ => ∫ t in Ioi (0 : ℝ), cexp (-(x * t)) * q t :=
+  -- the positive real axis lies in the degenerate sector `|arg z| ≤ π/2 - π/2 = 0`
+  (hasAsymptoticExpansion_laplace_sector_of_re_pos hα (half_pos Real.pi_pos) hint hq).comp_tendsto
+    (tendsto_inf.2 ⟨RCLike.tendsto_ofReal_atTop_cobounded ℂ, tendsto_principal.2 <|
+      (eventually_ge_atTop 0).mono fun x hx => by simp [arg_ofReal_of_nonneg hx]⟩)
 
 /-- **Watson's lemma in a sector** (DLMF 2.4.1, for a general sequence of exponents). Let
 `α : ℕ → ℂ` have `Re α_0 > 0` and strictly increasing real parts, and let `q : ℝ → ℂ` have
