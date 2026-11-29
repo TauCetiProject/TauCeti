@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.RingTheory.IsGaloisGroup.Defs
-public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.RingTheory.Valuation.Center
 public import TauCeti.RingTheory.Valuation.RamificationGroup
 import Mathlib.FieldTheory.Galois.IsGaloisGroup
@@ -112,9 +110,10 @@ theorem isGaloisGroup_decompositionSubgroup_of_eq_top (B : ValuationSubring L) [
   have hfix (g : L ≃ₐ[K] L) : g (b : L) = b := by
     have hg : g ∈ B.decompositionSubgroup K := hB ▸ Subgroup.mem_top g
     simpa only [coe_decompositionSubgroup_smul] using congrArg Subtype.val (hb ⟨g, hg⟩)
-  obtain ⟨a, ha⟩ := (InfiniteGalois.mem_range_algebraMap_iff_fixed (b : L)).mpr hfix
-  have ha_mem : a ∈ B.comap (algebraMap K L) := mem_comap.mpr (ha ▸ b.property)
-  exact ⟨⟨a, ha_mem⟩, Subtype.ext ((coe_algebraMap_comap B _).trans ha)⟩
+  -- The pullback algebra map is the field map restricted to the preimage of `B`.
+  change b ∈ Set.range ((B : Set L).restrictPreimage (algebraMap K L))
+  rw [Set.range_restrictPreimage]
+  exact (InfiniteGalois.mem_range_algebraMap_iff_fixed (b : L)).mpr hfix
 
 variable [IsGalois K L]
 

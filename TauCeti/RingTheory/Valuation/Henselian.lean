@@ -6,13 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Henselian
-public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
 public import Mathlib.RingTheory.Valuation.RamificationGroup
 import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.RingTheory.Henselian.Integral
 import TauCeti.RingTheory.Valuation.AlgebraicExtension
 import TauCeti.RingTheory.Valuation.RamificationGroup
-import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # Unique prolongation of a henselian valuation
@@ -122,7 +120,9 @@ instance isIntegralClosure_comap (B : ValuationSubring L) [Algebra.IsAlgebraic K
   algebraMap_injective := IsFractionRing.injective B L
   isIntegral_iff {x} := by
     rw [← mem_iff_isIntegral_of_comap_eq (B := B) rfl (Algebra.IsAlgebraic.isAlgebraic x)]
-    exact ⟨fun hx ↦ ⟨⟨x, hx⟩, rfl⟩, fun ⟨y, hy⟩ ↦ hy ▸ y.property⟩
+    -- The algebra map from `B` into `L` is the subtype inclusion.
+    change x ∈ (B : Set L) ↔ x ∈ Set.range ((↑) : B → L)
+    rw [Subtype.range_coe]
 
 /-- A henselian valuation subring has a unique prolongation to every algebraic field extension.
 Uniqueness is equality of valuation subrings, hence is independent of normalization. -/
