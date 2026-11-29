@@ -247,9 +247,8 @@ theorem isoSetoid_iff_type_eq {c d : RelationalConfiguration Language.order V}
     obtain ⟨f⟩ := Ordinal.type_eq.1 h
     have hrel : codeRel leSymb (f.toEquiv • c) = codeRel leSymb d := by
       ext x y
-      rw [codeRel_perm_smul]
-      convert (f.map_rel_iff (a := f.symm x) (b := f.symm y)).symm using 2 <;>
-        first | rfl | simp
+      rw [codeRel_perm_smul, ← f.map_rel_iff, ← RelIso.coe_fn_toEquiv, Equiv.apply_symm_apply,
+        Equiv.apply_symm_apply]
     exact ⟨f.toEquiv, (ofRel_codeRel _).symm.trans ((congrArg ofRel hrel).trans (ofRel_codeRel d))⟩
 
 /-! ### Coded trees -/

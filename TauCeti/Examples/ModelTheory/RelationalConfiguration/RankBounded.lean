@@ -56,7 +56,7 @@ example (ρ : RelationalConfiguration Language.graph ℕ → Ordinal.{0}) :
       ∀ A ⊆ graphClass, AnalyticSet A → ∃ α < ω₁, ∀ c ∈ A, ρ c ≤ α) :=
   fun h ↦ not_borelComplete_of_rank_bounded ρ h.1 h.2 borelComplete_graphClass
 
-section WellOrder
+namespace TauCeti.Examples.RankBounded
 
 /-- The rank of the well-order example: the order type of a coded strict well-order, `0` on the
 other codes. -/
@@ -104,4 +104,4 @@ example : ¬ BorelComplete (wellOrderClass (V := ℕ) (L := Language.order) leSy
   · obtain ⟨β, hβ, hb⟩ := exists_type_lt_omega_one_of_analyticSet hA hAK
     exact ⟨β, hβ, fun c hc ↦ (wellOrderRank_of_mem (hAK hc)).trans_le (hb c hc).le⟩
 
-end WellOrder
+end TauCeti.Examples.RankBounded
