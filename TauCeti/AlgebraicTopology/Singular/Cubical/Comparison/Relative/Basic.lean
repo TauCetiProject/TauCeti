@@ -100,6 +100,9 @@ relative homotopy invariance of cubical homology is transported from the simplic
 * `TopPair.mem_range_map_ofInclusion_iff`, `TopPair.sub_mem_range_map_ofInclusion`: for nested
   subsets `A ⊆ T` of a space, the chains of the subspace of the pair `(T, A)` are the chains of `T`
   whose push-forward is supported in `A`.
+* `TopPair.sub_d_mem_range_ofSubset_map_f_iff`, `TopPair.d_mem_range_ofSubset_map_f_iff`,
+  `TopPair.exists_sub_boundary_mem_supportedIn_of_isZero`: relative boundaries and relative cycles
+  of the pair `(X, S)` of a subset, read on chains of `X` supported in `S`.
 * `TopPair.quasiIsoAt_cubicalChainComplexMap_iff`: a map of pairs induces a quasi-isomorphism of
   relative chains in a degree exactly when, on chains of the ambient spaces, every relative cycle
   of the target is the image of a relative cycle up to a boundary and the chains of the subspace,
@@ -708,6 +711,48 @@ theorem sub_mem_range_map_ofInclusion {A T : Set X} (h : A ⊆ T) {n : ℕ}
     c - c' ∈ LinearMap.range (NormalizedCubicalChain.map k
       (TopPair.ofInclusion (X := TopCat.of X) h).map.hom n) :=
   (mem_range_map_ofInclusion_iff h (c - c')).2 (by rwa [map_sub])
+
+/-- **Relative boundaries of the pair of a subset, on chains.** For chains `x` and `v` of `X`,
+`x - d v` is a chain of `S` exactly when `x - ∂v` is supported in `S`. -/
+theorem sub_d_mem_range_ofSubset_map_f_iff {S : Set X} {n : ℕ}
+    (x : ((normalizedCubicalChainComplex k).obj (ofSubset (X := TopCat.of X) S).fst).X n)
+    (v : ((normalizedCubicalChainComplex k).obj (ofSubset (X := TopCat.of X) S).fst).X (n + 1)) :
+    x - ((normalizedCubicalChainComplex k).obj (ofSubset (X := TopCat.of X) S).fst).d (n + 1) n
+        v ∈ LinearMap.range (((normalizedCubicalChainComplex k).map
+          (ofSubset (X := TopCat.of X) S).map).f n).hom ↔
+      normalizedCubicalChainComplexXEquiv _ n x - NormalizedCubicalChain.boundary _ k n
+          (normalizedCubicalChainComplexXEquiv _ (n + 1) v) ∈
+        NormalizedCubicalChain.supportedIn k S n := by
+  rw [mem_range_normalizedCubicalChainComplex_map_f_iff, range_ofSubset_map, map_sub,
+    normalizedCubicalChainComplexXEquiv_d_apply]
+  exact Iff.rfl
+
+/-- **Relative cycles of the pair of a subset, on chains.** The boundary of a chain `u` of `X` is
+a chain of `S` exactly when `∂u` is supported in `S`. -/
+theorem d_mem_range_ofSubset_map_f_iff {S : Set X} {n : ℕ}
+    (u : ((normalizedCubicalChainComplex k).obj (ofSubset (X := TopCat.of X) S).fst).X (n + 1)) :
+    ((normalizedCubicalChainComplex k).obj (ofSubset (X := TopCat.of X) S).fst).d (n + 1) n u ∈
+        LinearMap.range (((normalizedCubicalChainComplex k).map
+          (ofSubset (X := TopCat.of X) S).map).f n).hom ↔
+      NormalizedCubicalChain.boundary _ k n (normalizedCubicalChainComplexXEquiv _ (n + 1) u) ∈
+        NormalizedCubicalChain.supportedIn k S n := by
+  rw [mem_range_normalizedCubicalChainComplex_map_f_iff, range_ofSubset_map,
+    normalizedCubicalChainComplexXEquiv_d_apply]
+  exact Iff.rfl
+
+/-- **Relative cycles bound when the relative homology vanishes, on chains**: if `Hₙ(X, S) = 0`,
+every `n`-chain `u` of `X` whose boundary is a chain of `S` is the boundary of a chain of `X` up to
+a chain supported in `S`. -/
+theorem exists_sub_boundary_mem_supportedIn_of_isZero {S : Set X} {n : ℕ}
+    (hS : Limits.IsZero (((ofSubset (X := TopCat.of X) S).cubicalChainComplex k).homology n))
+    (u : NormalizedCubicalChain X k n)
+    (hu : ((normalizedCubicalChainComplex k).obj (ofSubset (X := TopCat.of X) S).fst).d n (n - 1)
+        u ∈ LinearMap.range (((normalizedCubicalChainComplex k).map
+          (ofSubset (X := TopCat.of X) S).map).f (n - 1)).hom) :
+    ∃ v : NormalizedCubicalChain X k (n + 1),
+      u - NormalizedCubicalChain.boundary X k n v ∈ NormalizedCubicalChain.supportedIn k S n := by
+  obtain ⟨v, hv⟩ := exists_d_sub_mem_range_of_isZero hS u hu
+  exact ⟨v, (sub_d_mem_range_ofSubset_map_f_iff u v).1 hv⟩
 
 end Support
 

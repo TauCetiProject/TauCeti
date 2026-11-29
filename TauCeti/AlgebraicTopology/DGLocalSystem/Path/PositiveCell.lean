@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Basic
+public import TauCeti.Algebra.Module.GradedModule.RelativeBoundary
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.Cell
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.Excision
-import TauCeti.Algebra.Homology.ComplexShape.Basic
 
 /-!
 # The chains on the based path space over the cells of positive dimension
@@ -39,9 +39,12 @@ onto the quotient of the two stages
 Their relative homology vanishes below degree `m + 1`
 (`TauCeti.isZero_homology_cubicalChainComplex_ofSubset_sigmaCellMap`), and above it is a direct sum
 of copies of the homology of the loop space, one for each cell, through the action on the section
-cubes (`TauCeti.cellPathPullbackHomologyEquiv`). Read on chains, these say that a cycle of the free
-module whose action on the section cubes bounds modulo `∂P` is itself a boundary, and that every
-relative cycle of `(P, ∂P)` is, up to a relative boundary, the action of a cycle of the free module.
+cubes (`TauCeti.cellPathPullbackHomologyEquiv`). Read on chains
+(`TopPair.exists_boundary_eq_of_sum_sub_boundary_mem_supportedIn`,
+`TopPair.exists_sub_sum_sub_boundary_mem_supportedIn`), these say that a cycle of the free module
+whose action on the section cubes bounds modulo `∂P` is itself a boundary, and that every relative
+cycle of `(P, ∂P)` is, up to a relative boundary, the action of a cycle of the free module. The two
+quasi-isomorphisms compose (`TauCeti.exists_relative_boundary_comp_of_homogeneous`).
 
 ## Main definitions
 
@@ -73,142 +76,6 @@ namespace TauCeti
 
 variable {B : Type} [TopologicalSpace B] [T2Space B] {b : B} {C D : Set B} [RelCWComplex C D]
   {R : Type} [CommRing R]
-
-section Homology
-
-variable {m : ℕ} (γ : ∀ j : cell C (m + 1), MoorePathBetween B b (map (m + 1) j 0))
-
-omit [T2Space B] in
-/-- **Relative boundaries of the pullback over the cells, on chains.** For chains `x` and `v` of
-the pullback `P` over the `(m + 1)`-cells, `x - d v` lies in the image of the chains of its part
-`∂P` over the boundary spheres if and only if `x - ∂v` is supported over the spheres. -/
-private theorem sub_d_mem_range_cellPathPullbackPair_map_f_iff {n : ℕ}
-    (x : ((normalizedCubicalChainComplex R).obj (cellPathPullbackPair b C (m + 1)).fst).X n)
-    (v : ((normalizedCubicalChainComplex R).obj (cellPathPullbackPair b C (m + 1)).fst).X (n + 1)) :
-    x - ((normalizedCubicalChainComplex R).obj (cellPathPullbackPair b C (m + 1)).fst).d (n + 1) n
-        v ∈ LinearMap.range (((normalizedCubicalChainComplex R).map
-          (cellPathPullbackPair b C (m + 1)).map).f n).hom ↔
-      normalizedCubicalChainComplexXEquiv _ n x - NormalizedCubicalChain.boundary _ R n
-          (normalizedCubicalChainComplexXEquiv _ (n + 1) v) ∈
-        NormalizedCubicalChain.supportedIn R (MoorePathPullback.proj (sigmaCellMap C (m + 1)) b ⁻¹'
-          {q | ‖(q.2 : Fin (m + 1) → ℝ)‖ = 1}) n := by
-  rw [TopPair.mem_range_normalizedCubicalChainComplex_map_f_iff, TopPair.range_ofSubset_map,
-    map_sub, normalizedCubicalChainComplexXEquiv_d_apply]
-  exact Iff.rfl
-
-omit [T2Space B] in
-/-- **Relative cycles of the pullback over the cells, on chains.** The boundary of a chain `u` of
-the pullback `P` over the `(m + 1)`-cells lies in the image of the chains of its part `∂P` over
-the boundary spheres if and only if `∂u` is supported over the spheres. -/
-private theorem d_mem_range_cellPathPullbackPair_map_f_iff {n : ℕ}
-    (u : ((normalizedCubicalChainComplex R).obj (cellPathPullbackPair b C (m + 1)).fst).X (n + 1)) :
-    ((normalizedCubicalChainComplex R).obj (cellPathPullbackPair b C (m + 1)).fst).d (n + 1) n
-        u ∈ LinearMap.range (((normalizedCubicalChainComplex R).map
-          (cellPathPullbackPair b C (m + 1)).map).f n).hom ↔
-      NormalizedCubicalChain.boundary _ R n (normalizedCubicalChainComplexXEquiv _ (n + 1) u) ∈
-        NormalizedCubicalChain.supportedIn R (MoorePathPullback.proj (sigmaCellMap C (m + 1)) b ⁻¹'
-          {q | ‖(q.2 : Fin (m + 1) → ℝ)‖ = 1}) n := by
-  rw [TopPair.mem_range_normalizedCubicalChainComplex_map_f_iff, TopPair.range_ofSubset_map,
-    normalizedCubicalChainComplexXEquiv_d_apply]
-  exact Iff.rfl
-
-omit [T2Space B] in
-/-- **Injectivity of `TauCeti.cellPathPullbackHomologyEquiv` on chains.** If `∑ⱼ aⱼ · cⱼ` is a
-relative boundary of the pullback over the `(m + 1)`-cells, for `q`-cycles `aⱼ` of the Moore loops
-and the section cubes `cⱼ`, then every `aⱼ` is a boundary. -/
-private theorem exists_boundary_eq_of_sum_leftAct_sub_boundary_mem {q : ℕ}
-    (s : Finset (cell C (m + 1)))
-    (a : cell C (m + 1) → NormalizedCubicalChain (MooreLoopSpace B b) R q)
-    (ha : ∀ j, ((normalizedCubicalChainComplex R).obj (_root_.TopCat.of (MooreLoopSpace B b))).d q
-      (q - 1) (a j) = 0)
-    (u : NormalizedCubicalChain (MoorePathPullback (sigmaCellMap C (m + 1)) b) R (q + (m + 1) + 1))
-    (hu : ∑ j ∈ s, NormalizedCubicalChain.leftAct (MooreLoopSpace B b)
-        (MoorePathPullback (sigmaCellMap C (m + 1)) b) R q (m + 1) (a j)
-          (NormalizedCubicalChain.ofCube _ R (cellSectionCube C (m + 1) γ j)) -
-        NormalizedCubicalChain.boundary _ R (q + (m + 1)) u ∈
-      NormalizedCubicalChain.supportedIn R (MoorePathPullback.proj (sigmaCellMap C (m + 1)) b ⁻¹'
-        {q | ‖(q.2 : Fin (m + 1) → ℝ)‖ = 1}) (q + (m + 1))) :
-    ∀ j ∈ s, ∃ a' : NormalizedCubicalChain (MooreLoopSpace B b) R (q + 1),
-      NormalizedCubicalChain.boundary _ R q a' = a j := by
-  classical
-  intro j hj
-  set K := (normalizedCubicalChainComplex R).obj (_root_.TopCat.of (MooreLoopSpace B b))
-  let z (j : cell C (m + 1)) : K.cycles q :=
-    K.moduleCatCyclesMk (a j) (q - 1) (ChainComplex.next_nat q) (ha j)
-  have hz (j : cell C (m + 1)) : K.iCycles q (z j) = a j := K.iCycles_moduleCatCyclesMk _ _ _ _ _
-  have hrep := TopPair.IsCubicalRepresentative.sum (s := s) fun j _ ↦ by
-    have h := isCubicalRepresentative_cellPathPullbackHomologyEquiv γ R q j (z j)
-    rwa [normalizedCubicalChainComplexXEquiv_apply, hz] at h
-  have h0 := hrep.eq_zero_iff.2 ⟨u, (sub_d_mem_range_cellPathPullbackPair_map_f_iff _ u).2 hu⟩
-  rw [← map_sum, LinearEquiv.map_eq_zero_iff] at h0
-  have hj0 : K.homologyπ q (z j) = 0 := by
-    simpa [DirectSum.lof_eq_of, DirectSum.of_apply, hj] using congrArg (fun x ↦ x j) h0
-  obtain ⟨a', ha'⟩ := (K.moduleCat_homologyπ_eq_zero_iff (m := q + 1) (by simp) (z j)).1 hj0
-  refine ⟨a', ?_⟩
-  have := congrArg (K.iCycles q) ha'
-  rw [HomologicalComplex.moduleCat_iCycles_toCycles_apply, hz] at this
-  exact (normalizedCubicalChainComplex_obj_d_apply _ q a').symm.trans this
-
-omit [T2Space B] in
-/-- **Surjectivity of `TauCeti.cellPathPullbackHomologyEquiv` on chains.** Every relative cycle of
-dimension `q + m + 1` of the pullback over the `(m + 1)`-cells is, up to a relative boundary,
-`∑ⱼ aⱼ · cⱼ` for `q`-cycles `aⱼ` of the Moore loops and the section cubes `cⱼ`. -/
-private theorem exists_sub_sum_leftAct_sub_boundary_mem {q : ℕ}
-    (u : NormalizedCubicalChain (MoorePathPullback (sigmaCellMap C (m + 1)) b) R (q + (m + 1)))
-    (hu : NormalizedCubicalChain.boundary _ R (q + m) u ∈
-      NormalizedCubicalChain.supportedIn R (MoorePathPullback.proj (sigmaCellMap C (m + 1)) b ⁻¹'
-        {q | ‖(q.2 : Fin (m + 1) → ℝ)‖ = 1}) (q + m)) :
-    ∃ (s : Finset (cell C (m + 1)))
-      (a : cell C (m + 1) → NormalizedCubicalChain (MooreLoopSpace B b) R q),
-      (∀ j, ((normalizedCubicalChainComplex R).obj (_root_.TopCat.of (MooreLoopSpace B b))).d q
-        (q - 1) (a j) = 0) ∧
-      ∃ v : NormalizedCubicalChain (MoorePathPullback (sigmaCellMap C (m + 1)) b) R
-          (q + (m + 1) + 1),
-        u - ∑ j ∈ s, NormalizedCubicalChain.leftAct (MooreLoopSpace B b)
-            (MoorePathPullback (sigmaCellMap C (m + 1)) b) R q (m + 1) (a j)
-              (NormalizedCubicalChain.ofCube _ R (cellSectionCube C (m + 1) γ j)) -
-          NormalizedCubicalChain.boundary _ R (q + (m + 1)) v ∈
-        NormalizedCubicalChain.supportedIn R (MoorePathPullback.proj (sigmaCellMap C (m + 1)) b ⁻¹'
-          {q | ‖(q.2 : Fin (m + 1) → ℝ)‖ = 1}) (q + (m + 1)) := by
-  classical
-  set K := (normalizedCubicalChainComplex R).obj (_root_.TopCat.of (MooreLoopSpace B b))
-  obtain ⟨μ, hμ⟩ := TopPair.exists_isCubicalRepresentative_of_d_mem
-    (P := cellPathPullbackPair b C (m + 1)) (n := q + m + 1) u (by
-      rw [Nat.add_sub_cancel]
-      exact (d_mem_range_cellPathPullbackPair_map_f_iff u).2 hu)
-  set ν := (cellPathPullbackHomologyEquiv γ R q).symm μ
-  choose z hz using fun j ↦ K.moduleCat_homologyπ_surjective q (ν j)
-  have hrep := TopPair.IsCubicalRepresentative.sum (s := ν.support) fun j _ ↦
-    isCubicalRepresentative_cellPathPullbackHomologyEquiv γ R q j (z j)
-  have hsum : ∑ j ∈ ν.support, cellPathPullbackHomologyEquiv γ R q
-      (DirectSum.lof R _ _ j (K.homologyπ q (z j))) = μ := by
-    rw [← map_sum, ← (cellPathPullbackHomologyEquiv γ R q).apply_symm_apply μ]
-    congr 1
-    simp_rw [hz, DirectSum.lof_eq_of]
-    exact DirectSum.sum_support_of ν
-  rw [hsum] at hrep
-  obtain ⟨v, hv⟩ := (hμ.sub hrep).eq_zero_iff.1 (sub_self μ)
-  refine ⟨ν.support, fun j ↦ normalizedCubicalChainComplexXEquiv _ q (K.iCycles q (z j)),
-    fun j ↦ K.moduleCat_d_iCycles_apply q _ (z j), v, ?_⟩
-  exact (sub_d_mem_range_cellPathPullbackPair_map_f_iff _ v).1 hv
-
-/-- **Relative cycles below the cell dimension bound.** A relative cycle of dimension `p < m + 1`
-of the pullback over the `(m + 1)`-cells is a relative boundary. -/
-private theorem exists_sub_boundary_mem_of_lt {p : ℕ} (hp : p < m + 1)
-    (u : NormalizedCubicalChain (MoorePathPullback (sigmaCellMap C (m + 1)) b) R p)
-    (hu : ((normalizedCubicalChainComplex R).obj (cellPathPullbackPair b C (m + 1)).fst).d p
-        (p - 1) u ∈
-      LinearMap.range (((normalizedCubicalChainComplex R).map
-        (cellPathPullbackPair b C (m + 1)).map).f (p - 1)).hom) :
-    ∃ v : NormalizedCubicalChain (MoorePathPullback (sigmaCellMap C (m + 1)) b) R (p + 1),
-      u - NormalizedCubicalChain.boundary _ R p v ∈
-        NormalizedCubicalChain.supportedIn R (MoorePathPullback.proj (sigmaCellMap C (m + 1)) b ⁻¹'
-          {q | ‖(q.2 : Fin (m + 1) → ℝ)‖ = 1}) p := by
-  obtain ⟨v, hv⟩ := TopPair.exists_d_sub_mem_range_of_isZero
-    (isZero_homology_cubicalChainComplex_ofSubset_sigmaCellMap R b C hp) u hu
-  exact ⟨v, (sub_d_mem_range_cellPathPullbackPair_map_f_iff u v).1 hv⟩
-
-end Homology
 
 section Chains
 
@@ -439,7 +306,12 @@ private theorem exists_mapRange_eq_of_linearCombination_sub_differential_mem {i 
   obtain ⟨u, rfl⟩ := exists_cubicalChainModuleLof_eq hu (q + m + 1 + 1) (by push_cast; omega)
   rw [hy', linearCombination_sum_single, cubicalChainModuleDifferential_lof_succ, ← map_sub,
     cubicalChainModuleLof_mem_cubicalChainModuleSupportedIn_iff] at hyu
-  choose! c hc using exists_boundary_eq_of_sum_leftAct_sub_boundary_mem γ y.support a hcyc u hyu
+  choose! c hc using TopPair.exists_boundary_eq_of_sum_sub_boundary_mem_supportedIn
+    (cellPathPullbackHomologyEquiv γ R q)
+    (fun j a ↦ NormalizedCubicalChain.leftAct (MooreLoopSpace B b)
+      (MoorePathPullback (sigmaCellMap C (m + 1)) b) R q (m + 1) a
+        (NormalizedCubicalChain.ofCube _ R (cellSectionCube C (m + 1) γ j)))
+    (isCubicalRepresentative_cellPathPullbackHomologyEquiv γ R q) y.support a hcyc u hyu
   refine ⟨∑ j ∈ y.support, single j (cubicalChainLof (MooreLoopSpace B b) R (q + 1) (c j)),
     fun j ↦ ?_, ?_⟩
   · rw [Finsupp.finsetSum_apply]
@@ -480,14 +352,15 @@ private theorem exists_sub_linearCombination_sub_differential_mem {i : ℤ}
   obtain ⟨p, hp⟩ : ∃ p : ℕ, (p : ℤ) = -i := ⟨(-i).toNat, Int.toNat_of_nonneg (by omega)⟩
   rcases lt_or_ge p (m + 1) with hpm | hpm
   · obtain ⟨r, rfl⟩ := exists_cubicalChainModuleLof_eq hr p hp
-    obtain ⟨v, hv⟩ := exists_sub_boundary_mem_of_lt hpm r (by
+    obtain ⟨v, hv⟩ := TopPair.exists_sub_boundary_mem_supportedIn_of_isZero
+      (isZero_homology_cubicalChainComplex_ofSubset_sigmaCellMap R b C hpm) r (by
       rcases p with _ | p
       · rw [HomologicalComplex.shape _ 0 (0 - 1) (by simp)]
         exact zero_mem _
       · rw [cubicalChainModuleDifferential_lof_succ,
           cubicalChainModuleLof_mem_cubicalChainModuleSupportedIn_iff] at hdr
         rw [Nat.add_sub_cancel]
-        exact (d_mem_range_cellPathPullbackPair_map_f_iff r).2 hdr)
+        exact (TopPair.d_mem_range_ofSubset_map_f_iff r).2 hdr)
     refine ⟨0, cubicalChainModuleLof _ H R (p + 1) v, map_zero _, ?_⟩
     rw [map_zero, sub_zero, cubicalChainModuleDifferential_lof_succ, ← map_sub]
     exact cubicalChainModuleLof_mem_cubicalChainModuleSupportedIn hv
@@ -495,7 +368,12 @@ private theorem exists_sub_linearCombination_sub_differential_mem {i : ℤ}
     obtain ⟨r, rfl⟩ := exists_cubicalChainModuleLof_eq hr (q + m + 1) (by push_cast; omega)
     rw [cubicalChainModuleDifferential_lof_succ,
       cubicalChainModuleLof_mem_cubicalChainModuleSupportedIn_iff] at hdr
-    obtain ⟨s, a, ha, v, hv⟩ := exists_sub_sum_leftAct_sub_boundary_mem γ r hdr
+    obtain ⟨s, a, ha, v, hv⟩ := TopPair.exists_sub_sum_sub_boundary_mem_supportedIn (n := q + m)
+      (cellPathPullbackHomologyEquiv γ R q)
+      (fun j a ↦ NormalizedCubicalChain.leftAct (MooreLoopSpace B b)
+        (MoorePathPullback (sigmaCellMap C (m + 1)) b) R q (m + 1) a
+          (NormalizedCubicalChain.ofCube _ R (cellSectionCube C (m + 1) γ j)))
+      (isCubicalRepresentative_cellPathPullbackHomologyEquiv γ R q) r hdr
     refine ⟨∑ j ∈ s, single j (cubicalChainLof _ R q (a j)),
       cubicalChainModuleLof _ H R (q + m + 1 + 1) v, ?_, ?_⟩
     · rw [map_sum]
@@ -513,57 +391,6 @@ section Model
 open Finsupp
 
 variable {m : ℕ} (γ : ∀ j : cell C (m + 1), MoorePathBetween B b (map (m + 1) j 0)) {H : Type*}
-
-/-- For a relative cycle `(y, w)` of a single degree `i`, the quasi-isomorphism from the relative
-chains of the pullback over the cells onto the quotient of the filtration
-(`TauCeti.exists_add_differential_sub_mem_pathFromChainSkeleton`) gives a chain `u₀` of the
-pullback, of degree `i - 1`, bounding the action of `y` on the section cubes modulo the boundary
-spheres, and a chain `v₀` of the `(m + 1)`-th stage with `π u₀ + d v₀ ≡ w` modulo the `m`-th. -/
-private theorem exists_differential_sub_mem_of_homogeneous {i : ℤ}
-    {y : cell C (m + 1) →₀ loopChainAlgebra B b R}
-    (hy : ∀ j, y j ∈ cubicalChainGrading (MooreLoopSpace B b) R (i + (m + 1 : ℕ)))
-    (hdy : mapRange.linearMap (cubicalChainDifferential (MooreLoopSpace B b) R) y = 0)
-    {w : cubicalChainModule (MoorePathFrom B b) H R}
-    (hwi : w ∈ cubicalChainModuleGrading _ H R (i - 1))
-    (hw : w ∈ pathFromChainSkeleton b C H R (m + 1 : ℕ))
-    (hyw : linearCombination (loopChainAlgebra B b R) (cellSectionPathChain (H := H) (R := R) γ)
-        y - cubicalChainModuleDifferential (MoorePathFrom B b) H R w ∈
-      pathFromChainSkeleton b C H R (((m + 1 : ℕ) : ℤ) - 1)) :
-    ∃ u₀ ∈ cubicalChainModuleGrading (MoorePathPullback (sigmaCellMap C (m + 1)) b) H R (i - 1),
-      ∃ v₀ ∈ pathFromChainSkeleton b C H R (m + 1 : ℕ),
-        linearCombination (loopChainAlgebra B b R) (cellSectionChain (H := H) (R := R) γ) y -
-            cubicalChainModuleDifferential _ H R u₀ ∈
-          cubicalChainModuleSupportedIn H R (MoorePathPullback.proj (sigmaCellMap C (m + 1)) b ⁻¹'
-            {q | ‖(q.2 : Fin (m + 1) → ℝ)‖ = 1}) ∧
-        cubicalChainModuleLinearMap (G' := H) R MoorePathPullback.toMoorePathFrom u₀ +
-            cubicalChainModuleDifferential _ H R v₀ - w ∈
-          pathFromChainSkeleton b C H R (((m + 1 : ℕ) : ℤ) - 1) := by
-  classical
-  have hx := differential_linearCombination_sub_mem (H := H) γ hy
-  rw [hdy, map_zero, sub_zero] at hx
-  obtain ⟨u, v, hv, hu, huv⟩ := exists_add_differential_sub_mem_pathFromChainSkeleton (H := H)
-    (n := m + 1) hx hw (by rwa [cubicalChainModuleLinearMap_linearCombination])
-  have hΦy : linearCombination (loopChainAlgebra B b R) (cellSectionChain (H := H) (R := R) γ) y ∈
-      cubicalChainModuleGrading _ H R i :=
-    linearCombination_mem_of_mem_rowFiniteTotalGrading (ind := fun _ ↦ ((m + 1 : ℕ) : ℤ))
-      (fun _ ↦ cubicalChainModuleLof_mem _) ((mem_rowFiniteTotalGrading_iff _ _).2 hy)
-  have hπu : (DirectSum.decompose (cubicalChainModuleGrading _ H R)
-      (cubicalChainModuleLinearMap (G' := H) R MoorePathPullback.toMoorePathFrom u) (i - 1) :
-        cubicalChainModule (MoorePathFrom B b) H R) =
-      cubicalChainModuleLinearMap (G' := H) R MoorePathPullback.toMoorePathFrom
-        (DirectSum.decompose (cubicalChainModuleGrading _ H R) u (i - 1) :
-          cubicalChainModule (MoorePathPullback (sigmaCellMap C (m + 1)) b) H R) := by
-    rw [(cubicalChainModuleLinearMap_isHomogeneous _).map_decompose, add_zero]
-  -- Keep the components of `u` and `v` of the degrees of `y` and `w`.
-  refine ⟨_, SetLike.coe_mem (DirectSum.decompose (cubicalChainModuleGrading _ H R) u (i - 1)),
-    _, isHomogeneous_pathFromChainSkeleton b C H R _ (i - 1 - 1) hv, ?_, ?_⟩
-  · have h := neg_mem (isHomogeneous_cubicalChainModuleSupportedIn _ i hu)
-    rwa [DirectSum.decompose_sub, DirectSum.sub_apply, AddSubgroupClass.coe_sub,
-      DirectSum.decompose_of_mem_same _ hΦy, decompose_cubicalChainModuleDifferential, neg_sub] at h
-  · have h := isHomogeneous_pathFromChainSkeleton b C H R _ (i - 1) huv
-    rwa [DirectSum.decompose_sub, DirectSum.decompose_add, DirectSum.sub_apply,
-      DirectSum.add_apply, AddSubgroupClass.coe_sub, AddMemClass.coe_add,
-      DirectSum.decompose_of_mem_same _ hwi, hπu, decompose_cubicalChainModuleDifferential] at h
 
 /-- The quasi-isomorphism of
 `exists_mapRange_eq_and_linearCombination_add_differential_sub_mem_pathFromChainSkeleton_succ`,
@@ -585,45 +412,38 @@ private theorem exists_mapRange_eq_and_add_sub_mem_of_homogeneous {i : ℤ}
           linearCombination (loopChainAlgebra B b R) (cellSectionPathChain (H := H) (R := R) γ)
               y' + cubicalChainModuleDifferential (MoorePathFrom B b) H R w' - w ∈
             pathFromChainSkeleton b C H R (((m + 1 : ℕ) : ℤ) - 1) := by
-  obtain ⟨u₀, hu₀i, v₀, hv₀, hu₀, huv₀⟩ :=
-    exists_differential_sub_mem_of_homogeneous γ hy hdy hwi hw hyw
-  -- `y` is a boundary `d y'`, and `u₀ - Φ y'` is a relative cycle.
-  obtain ⟨y', hy'i, hy'⟩ :=
-    exists_mapRange_eq_of_linearCombination_sub_differential_mem γ hy hdy hu₀i hu₀
-  have hr : cubicalChainModuleDifferential _ H R
-      (u₀ - linearCombination (loopChainAlgebra B b R) (cellSectionChain (H := H) (R := R) γ) y') ∈
-        cubicalChainModuleSupportedIn H R (MoorePathPullback.proj (sigmaCellMap C (m + 1)) b ⁻¹'
-          {q | ‖(q.2 : Fin (m + 1) → ℝ)‖ = 1}) := by
-    have h := add_mem (differential_linearCombination_sub_mem (H := H) γ hy'i) hu₀
-    rw [hy'] at h
-    convert neg_mem h using 1
-    rw [map_sub]
-    abel
-  -- That relative cycle is the action of a cycle `z`, up to a relative boundary `d u''`.
-  obtain ⟨z, u'', hz, hzu⟩ := exists_sub_linearCombination_sub_differential_mem γ
-    (sub_mem hu₀i (linearCombination_mem_of_mem_rowFiniteTotalGrading
-      (ind := fun _ ↦ ((m + 1 : ℕ) : ℤ)) (fun _ ↦ cubicalChainModuleLof_mem _)
-        ((mem_rowFiniteTotalGrading_iff _ _).2 hy'i))) hr
-  refine ⟨y' + z, cubicalChainModuleLinearMap (G' := H) R MoorePathPullback.toMoorePathFrom u'' +
-    v₀, add_mem (cubicalChainModuleLinearMap_mem_pathFromChainSkeleton_succ _) hv₀,
-    by rw [map_add, hy', hz, add_zero], ?_⟩
-  have key : linearCombination (loopChainAlgebra B b R) (cellSectionPathChain (H := H) (R := R) γ)
-        (y' + z) + cubicalChainModuleDifferential (MoorePathFrom B b) H R
-          (cubicalChainModuleLinearMap (G' := H) R MoorePathPullback.toMoorePathFrom u'' + v₀) -
-            w =
-      (cubicalChainModuleLinearMap (G' := H) R MoorePathPullback.toMoorePathFrom u₀ +
-        cubicalChainModuleDifferential _ H R v₀ - w) -
-      cubicalChainModuleLinearMap (G' := H) R MoorePathPullback.toMoorePathFrom
-        (u₀ - linearCombination (loopChainAlgebra B b R) (cellSectionChain (H := H) (R := R) γ) y' -
-          linearCombination (loopChainAlgebra B b R) (cellSectionChain (H := H) (R := R) γ) z -
-          cubicalChainModuleDifferential _ H R u'') := by
-    rw [map_add, map_add, cubicalChainModuleDifferential_linearMap,
-      ← cubicalChainModuleLinearMap_linearCombination,
-      ← cubicalChainModuleLinearMap_linearCombination]
-    simp only [map_sub]
-    abel
-  rw [key]
-  exact sub_mem huv₀ (cubicalChainModuleLinearMap_mem_pathFromChainSkeleton_of_mem hzu)
+  -- Compose the quasi-isomorphism onto the relative chains of the pullback over the cells with
+  -- the one onto the quotient of the filtration.
+  rw [← cubicalChainModuleLinearMap_linearCombination] at hyw
+  obtain ⟨y', w', hw', hy', hyw'⟩ := exists_relative_boundary_comp_of_homogeneous
+    (𝒢 := rowFiniteTotalGrading (cubicalChainGrading (MooreLoopSpace B b) R)
+      fun _ : cell C (m + 1) ↦ ((m + 1 : ℕ) : ℤ))
+    (Φ := (linearCombination (loopChainAlgebra B b R)
+      (cellSectionChain (H := H) (R := R) γ)).restrictScalars R)
+    (π := cubicalChainModuleLinearMap (G' := H) R MoorePathPullback.toMoorePathFrom)
+    (S := (pathFromChainSkeleton b C H R (((m + 1 : ℕ) : ℤ) - 1)).restrictScalars R)
+    (T := (pathFromChainSkeleton b C H R (m + 1 : ℕ)).restrictScalars R)
+    (cubicalChainModuleDifferential_isHomogeneous _ H R)
+    (cubicalChainModuleDifferential_isHomogeneous _ H R)
+    (cubicalChainModuleLinearMap_isHomogeneous _)
+    (fun _ _ hy ↦ linearCombination_mem_of_mem_rowFiniteTotalGrading
+      (ind := fun _ ↦ ((m + 1 : ℕ) : ℤ)) (fun _ ↦ cubicalChainModuleLof_mem _) hy)
+    (isHomogeneous_cubicalChainModuleSupportedIn _) (isHomogeneous_pathFromChainSkeleton b C H R _)
+    (isHomogeneous_pathFromChainSkeleton b C H R _)
+    (fun _ hx ↦ cubicalChainModuleLinearMap_mem_pathFromChainSkeleton_of_mem hx)
+    cubicalChainModuleLinearMap_mem_pathFromChainSkeleton_succ
+    (fun _ ↦ cubicalChainModuleDifferential_linearMap _ _)
+    (fun _ _ hy ↦
+      differential_linearCombination_sub_mem γ ((mem_rowFiniteTotalGrading_iff _ _).1 hy))
+    (fun _ _ hx hw hxw ↦ exists_add_differential_sub_mem_pathFromChainSkeleton (n := m + 1) hx hw
+      hxw)
+    (fun _ _ hy _ hu hdy hyu ↦
+      let ⟨y', hy', h⟩ := exists_mapRange_eq_of_linearCombination_sub_differential_mem γ
+        ((mem_rowFiniteTotalGrading_iff _ _).1 hy) hdy hu hyu
+      ⟨y', (mem_rowFiniteTotalGrading_iff _ _).2 hy', h⟩)
+    (fun _ _ hr hdr ↦ exists_sub_linearCombination_sub_differential_mem γ hr hdr)
+    ((mem_rowFiniteTotalGrading_iff _ _).2 hy) hdy hwi hw hyw
+  exact ⟨y', w', hw', hy', by rwa [← cubicalChainModuleLinearMap_linearCombination]⟩
 
 /-- **The free module on the `(m + 1)`-cells is quasi-isomorphic to the `(m + 1)`-th quotient of
 the skeletal filtration of the chains on the based path space.** Choose a Moore path from `b` to

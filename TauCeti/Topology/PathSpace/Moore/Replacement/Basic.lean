@@ -304,6 +304,7 @@ theorem isEmbedding_val : Topology.IsEmbedding (val : Fiber p b → MooreReplace
   Topology.IsEmbedding.subtypeVal
 
 /-- The fibre `F'` over `b` is the preimage of `b` under the endpoint map. -/
+@[simp]
 theorem range_val : Set.range (val : Fiber p b → MooreReplacement p) = endpoint p ⁻¹' {b} :=
   Set.ext fun x ↦ ⟨by rintro ⟨y, rfl⟩; exact y.property, fun h ↦ ⟨⟨x, h⟩, rfl⟩⟩
 
