@@ -23,13 +23,34 @@ public section
 open Function MeasureTheory Metric
 open scoped InnerProductSpace
 
-namespace HardSphere
+namespace TauCeti.HardSphere
 
 variable {E : Type*} [NormedAddCommGroup E]
 
 /-- Exchange both particle labels and reverse the oriented line of centers. -/
 def collisionSwap (z : (E × E) × sphere (0 : E) 1) : (E × E) × sphere (0 : E) 1 :=
   (z.1.swap, -z.2)
+
+/-- Particle exchange swaps the velocity pair and negates the normal. -/
+theorem collisionSwap_def (z : (E × E) × sphere (0 : E) 1) :
+    collisionSwap z = (z.1.swap, -z.2) := by
+  unfold collisionSwap
+  rfl
+
+/-- The first exchanged velocity is the original second velocity. -/
+@[simp]
+theorem collisionSwap_fst_fst (z : (E × E) × sphere (0 : E) 1) :
+    (collisionSwap z).1.1 = z.1.2 := by rw [collisionSwap_def]; rfl
+
+/-- The second exchanged velocity is the original first velocity. -/
+@[simp]
+theorem collisionSwap_fst_snd (z : (E × E) × sphere (0 : E) 1) :
+    (collisionSwap z).1.2 = z.1.1 := by rw [collisionSwap_def]; rfl
+
+/-- The exchanged normal is the negative of the original normal. -/
+@[simp]
+theorem collisionSwap_snd (z : (E × E) × sphere (0 : E) 1) :
+    (collisionSwap z).2 = -z.2 := by rw [collisionSwap_def]
 
 /-- Exchanging the labels twice gives the original collision variables. -/
 theorem collisionSwap_involutive : Involutive (collisionSwap (E := E)) := by
@@ -85,4 +106,4 @@ theorem measurePreserving_collisionSwap_volume [NormedSpace ℝ E] [FiniteDimens
       ((volume.prod volume).prod (volume : Measure E).toSphere) :=
   measurePreserving_collisionSwap volume volume (volume : Measure E).toSphere
 
-end HardSphere
+end TauCeti.HardSphere
