@@ -46,11 +46,11 @@ R-series equals its variance.
   `MeasureTheory.Measure.freeCumulant_eq_coeff_freeCumulantSeries`,
   `MeasureTheory.Measure.freeCumulant_succ_eq_coeff_rSeries`,
   `MeasureTheory.Measure.freeCumulant_zero`,
-  `MeasureTheory.Measure.zero_freeCumulant`,
+  `MeasureTheory.Measure.freeCumulant_zero_measure`,
   `MeasureTheory.Measure.freeCumulant_one`,
   `MeasureTheory.Measure.freeCumulant_two_eq_variance`,
   `MeasureTheory.Measure.freeCumulant_integral_const_eq`,
-  `MeasureTheory.Measure.rSeries_zero`,
+  `MeasureTheory.Measure.rSeries_zero_measure`,
   `MeasureTheory.Measure.rSeries_dirac`,
   `MeasureTheory.Measure.freeCumulant_dirac`,
   `MeasureTheory.Measure.rSeries_map_affine`,
@@ -128,7 +128,7 @@ theorem freeCumulant_succ_eq_coeff_rSeries (μ : Measure ℝ) (n : ℕ) :
     TauCeti.constantCoeff_freeCumulantSeries]
 
 /-- Every positive-order free cumulant of the zero measure is `0`. -/
-@[simp] theorem zero_freeCumulant {n : ℕ} (hn : n ≠ 0) :
+@[simp] theorem freeCumulant_zero_measure {n : ℕ} (hn : n ≠ 0) :
     (0 : Measure ℝ).freeCumulant n = 0 := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
   rw [freeCumulant_def, TauCeti.freeCumulant_eq_sum_mu_mul_partitionMoment]
@@ -137,7 +137,7 @@ theorem freeCumulant_succ_eq_coeff_rSeries (μ : Measure ℝ) (n : ℕ) :
   simp [TauCeti.partitionMoment_def, prod_eq_zero hB]
 
 /-- The formal R-series of the zero measure is `0`. -/
-@[simp] theorem rSeries_zero : (0 : Measure ℝ).rSeries = 0 := by
+@[simp] theorem rSeries_zero_measure : (0 : Measure ℝ).rSeries = 0 := by
   ext n
   simp
 
