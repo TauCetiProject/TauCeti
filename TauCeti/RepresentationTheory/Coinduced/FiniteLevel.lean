@@ -5,8 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.RepresentationTheory.Coinduced
-public import Mathlib.GroupTheory.DoubleCoset
+public import TauCeti.RepresentationTheory.Coinduced.Level
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 
 /-!
@@ -36,56 +35,6 @@ algebraic modular forms of character level.
 public section
 
 namespace Representation
-
-section Evaluation
-
-variable {R H G V : Type*} [CommSemiring R] [Group H] [Group G]
-  [AddCommMonoid V] [Module R V]
-  (ρ : Representation R H V) (φ : H →* G) {K : Subgroup G} (χ : K →* R)
-  (c : DoubleCoset.Quotient (φ.range : Set G) K → G)
-
-/-- Evaluation of a coinduced function of character level at a family of double coset
-representatives. This is injective when `c` represents every class. -/
-def weightSpaceCoindEval :
-    weightSpace ((coind φ ρ).comp K.subtype) χ →ₗ[R]
-      (DoubleCoset.Quotient (φ.range : Set G) K → V) :=
-  LinearMap.pi fun q ↦ (LinearMap.proj (c q)).comp
-    ((coindV φ ρ).subtype.comp
-      (weightSpace ((coind φ ρ).comp K.subtype) χ).subtype)
-
-/-- Evaluation at `q` is the value of the underlying function at `c q`. -/
--- Evaluate before `MonoidHom.coe_range` normalizes the dependent double coset index type.
-@[simp↓]
-theorem weightSpaceCoindEval_apply
-    (f : weightSpace ((coind φ ρ).comp K.subtype) χ)
-    (q : DoubleCoset.Quotient (φ.range : Set G) K) :
-    weightSpaceCoindEval ρ φ χ c f q = f.val.val (c q) := (rfl)
-
-/-- Two coinduced functions of the same character level agree if they agree at representatives
-of every double coset. -/
-theorem weightSpace_coind_ext
-    (hc : ∀ q, DoubleCoset.mk φ.range K (c q) = q)
-    {f g : weightSpace ((coind φ ρ).comp K.subtype) χ}
-    (hfg : ∀ q, f.val.val (c q) = g.val.val (c q)) : f = g := by
-  have hf := mem_weightSpace_coind_comp_subtype_iff.mp f.property
-  have hg := mem_weightSpace_coind_comp_subtype_iff.mp g.property
-  apply Subtype.ext
-  apply Subtype.ext
-  funext x
-  obtain ⟨a, ⟨h, rfl⟩, k, hk, hx⟩ :=
-    DoubleCoset.eq.mp (hc (DoubleCoset.mk φ.range K x))
-  rw [hx, hf ⟨k, hk⟩, hg ⟨k, hk⟩]
-  rw [f.val.property, g.val.property, hfg]
-
-/-- Evaluation on double coset representatives is injective on the character level of a
-coinduced representation. -/
-theorem weightSpaceCoindEval_injective
-    (hc : ∀ q, DoubleCoset.mk φ.range K (c q) = q) :
-    Function.Injective (weightSpaceCoindEval ρ φ χ c) := by
-  intro f g hfg
-  exact weightSpace_coind_ext ρ φ χ c hc fun q ↦ congrFun hfg q
-
-end Evaluation
 
 section Dimension
 

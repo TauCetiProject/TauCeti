@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
-public import TauCeti.RepresentationTheory.Coinduced
+public import TauCeti.RepresentationTheory.Coinduced.Level
 public import TauCeti.RepresentationTheory.Smooth.Basic
 
 /-!
@@ -187,6 +187,31 @@ theorem algebraicModularFormsOfLevel_def {K : Subgroup (finiteAdelicUnitaryGroup
   ext φ
   simp only [mem_algebraicModularFormsOfLevel_iff, Submodule.mem_inf,
     Subrepresentation.mem_toSubmodule, mem_weightSpace_coind_comp_subtype_iff]
+
+/-- Algebraic modular forms at the same character level are determined by their values at any
+family of representatives of the finite rational double cosets. The class set need not be
+finite for this extensionality statement. -/
+theorem algebraicModularFormsOfLevel_ext
+    {K : Subgroup (finiteAdelicUnitaryGroup E ι)} {χ : K →* A}
+    (c : DoubleCoset.Quotient (V.finiteRationalPoints :
+      Set (finiteAdelicUnitaryGroup E ι)) (K : Set _) → finiteAdelicUnitaryGroup E ι)
+    (hc : ∀ q : DoubleCoset.Quotient (V.finiteRationalPoints :
+      Set (finiteAdelicUnitaryGroup E ι)) (K : Set _),
+      DoubleCoset.mk V.finiteRationalPoints K (c q) = q)
+    {f g : V.algebraicModularFormsOfLevel ρ K χ}
+    (hfg : ∀ q, f.val.val (c q) = g.val.val (c q)) : f = g := by
+  -- Rewrite the class set before introducing its dependent family of representatives.
+  revert c
+  rw [finiteRationalPoints_def]
+  intro c hc hfg
+  have hf := (V.mem_algebraicModularFormsOfLevel_iff ρ).mp f.property
+  have hg := (V.mem_algebraicModularFormsOfLevel_iff ρ).mp g.property
+  have h := weightSpace_coind_ext (V.coefficientRep ρ) V.finiteRationalEmbedding χ c hc
+    (f := ⟨f.val, mem_weightSpace_coind_comp_subtype_iff.mpr hf.2⟩)
+    (g := ⟨g.val, mem_weightSpace_coind_comp_subtype_iff.mpr hg.2⟩) hfg
+  exact Subtype.ext (congrArg
+    (fun u : weightSpace ((coind V.finiteRationalEmbedding (V.coefficientRep ρ)).comp
+      K.subtype) χ ↦ u.val) h)
 
 /-- **Forms of an open level.** For an open subgroup `K` of `G_f`, the forms of level `(K, 1)` are
 all the coinduced functions invariant under right translation by `K`: these are automatically
