@@ -11,7 +11,8 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.Group.Indicator
 import Mathlib.Algebra.GroupWithZero.Indicator
-import Mathlib.Combinatorics.Enumerative.DoubleCounting
+import TauCeti.Algebra.BigOperators.Finset.Filter
+import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 
 /-!
 # Fractional covers of finite set systems
@@ -36,8 +37,8 @@ fractional cover (Bar-Yehuda and Even).
 * `TauCeti.IsFractionalCover.sum_le_sum_mul`: weak duality.
 * `TauCeti.exists_one_le_mul_and_mem`: an element that lies in at least one and at most `f`
   sets, with total weight at least one on these sets, lies in a set `i` with `1 ≤ f * x i`.
-* `TauCeti.IsFractionalCover.finsum_cost_le_mul_of_card_le`: rounding by frequency, for
-  nonnegative costs.
+* `TauCeti.IsFractionalCover.covers_and_finsum_cost_le_mul_of_card_le`: rounding by frequency,
+  for nonnegative costs.
 * `TauCeti.finsum_tight_cost_le_mul_sum`: the tight sets of a pricing cost at most `f` times the
   total price.
 * `TauCeti.IsFractionalCover.finsum_tight_cost_le_mul`: the tight sets of a pricing cost at most
@@ -130,19 +131,15 @@ theorem exists_one_le_mul_and_mem {f : ℕ} {e : α} (hx : 1 ≤ ∑ i with e �
 and let the costs be nonnegative. Then the sets `i` of a fractional cover `x` with
 `1 ≤ f * x i` cover every element of the system, and their total cost is at most `f` times the
 cost of `x`. -/
-theorem IsFractionalCover.finsum_cost_le_mul_of_card_le (hx : IsFractionalCover S x)
+theorem IsFractionalCover.covers_and_finsum_cost_le_mul_of_card_le (hx : IsFractionalCover S x)
     (hc : ∀ i, 0 ≤ c i) {f : ℕ} (hf : ∀ e, #{i | e ∈ S i} ≤ f) :
     (∀ j, ∀ e ∈ S j, ∃ i, 1 ≤ f * x i ∧ e ∈ S i) ∧
       ∑ᶠ i ∈ {i | 1 ≤ f * x i}, c i ≤ f * ∑ i, c i * x i := by
   refine ⟨fun j e he ↦ exists_one_le_mul_and_mem (hx.one_le_sum j e he) (hf e), ?_⟩
   rw [← coe_filter_univ, finsum_mem_coe_finset, mul_sum]
-  calc ∑ i with 1 ≤ f * x i, c i ≤ ∑ i with 1 ≤ f * x i, f * (c i * x i) :=
-        sum_le_sum fun i hi ↦ by
-          rw [mul_left_comm]
-          exact le_mul_of_one_le_right (hc i) (mem_filter.mp hi).2
-    _ ≤ ∑ i, f * (c i * x i) :=
-        sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun i _ _ ↦
-          mul_nonneg (Nat.cast_nonneg f) (mul_nonneg (hc i) (hx.nonneg i))
+  exact (sum_filter_one_le_le_sum_mul (fun i _ ↦ hc i)
+    fun i _ ↦ mul_nonneg f.cast_nonneg (hx.nonneg i)).trans_eq
+      (sum_congr rfl fun i _ ↦ mul_left_comm _ _ _)
 
 /-- Pricing, the double counting step. Let `y` be nonnegative prices on the union, and call a
 set tight when its elements cost exactly its budget. If every element lies in at most `f` tight
@@ -153,18 +150,14 @@ theorem finsum_tight_cost_le_mul_sum {f : ℕ} {y : α → ℝ}
     ∑ᶠ i ∈ {i | ∑ e ∈ S i, y e = c i}, c i ≤ f * ∑ e ∈ univ.biUnion S, y e := by
   rw [← coe_filter_univ, finsum_mem_coe_finset, mul_sum]
   calc ∑ i with ∑ e ∈ S i, y e = c i, c i
-        = ∑ i with ∑ e ∈ S i, y e = c i,
-            ∑ e ∈ (univ.biUnion S).bipartiteAbove (fun i e ↦ e ∈ S i) i, y e := by
+        = ∑ i with ∑ e ∈ S i, y e = c i, ∑ e ∈ univ.biUnion S with e ∈ S i, y e := by
         refine sum_congr rfl fun i hi ↦ ?_
-        rw [bipartiteAbove, filter_mem_eq_inter,
-          inter_eq_right.mpr (subset_biUnion_of_mem S (mem_univ i)), (mem_filter.mp hi).2]
-    _ = ∑ e ∈ univ.biUnion S,
-          ∑ _ ∈ ({i | ∑ e ∈ S i, y e = c i} : Finset ι).bipartiteBelow (fun i e ↦ e ∈ S i) e,
-            y e :=
-        sum_sum_bipartiteAbove_eq_sum_sum_bipartiteBelow _ _
+        rw [filter_mem_eq_of_subset (subset_biUnion_of_mem S (mem_univ i)), (mem_filter.mp hi).2]
+    _ = ∑ e ∈ univ.biUnion S, #{i ∈ ({i | ∑ e ∈ S i, y e = c i} : Finset ι) | e ∈ S i} • y e :=
+        sum_sum_filter_eq_sum_card_nsmul _ _ y fun e i ↦ e ∈ S i
     _ ≤ ∑ e ∈ univ.biUnion S, f * y e := by
         refine sum_le_sum fun e he ↦ ?_
-        rw [sum_const, nsmul_eq_mul, bipartiteBelow, filter_filter]
+        rw [nsmul_eq_mul, filter_filter]
         exact mul_le_mul_of_nonneg_right (by exact_mod_cast hf e) (hy₀ e he)
 
 /-- Pricing (Bar-Yehuda and Even). Let `y` be nonnegative prices on the union under which the
