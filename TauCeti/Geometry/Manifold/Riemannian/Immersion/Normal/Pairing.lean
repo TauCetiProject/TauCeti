@@ -82,10 +82,9 @@ theorem forall_normalField_eq_zero_iff_forall_integral_inner_eq_zero
   let η (y : M) : V y →L[ℝ] ℝ := (innerSL ℝ (U y)).comp (P y)
   have hηapply (y : M) (v : V y) : η y v = ⟪U y, P y v⟫_ℝ := rfl
   have hη : Continuous (fun p : TotalSpace F V ↦ η p.proj p.snd) := by
-    have hU' := hU.comp (Pullback.continuous_proj F (TangentSpace J) f₀)
-    have hP' := (Pullback.continuous_lift F (TangentSpace J) f₀).comp hproj.continuous
     simp only [hηapply]
-    exact hU'.inner_bundle hP'
+    exact (hU.comp (Pullback.continuous_proj F (TangentSpace J) f₀)).inner_bundle
+      ((Pullback.continuous_lift F (TangentSpace J) f₀).comp hproj.continuous)
   have htest (s : Cₛ^m⟮I; F, V⟯) (hsc : IsCompact s.tsupport) :
       ∫ y, η y (s y) ∂μ = 0 := by
     let L (y : M) : V y →ₗ[ℝ] V y := (P y).toLinearMap
@@ -96,25 +95,21 @@ theorem forall_normalField_eq_zero_iff_forall_integral_inner_eq_zero
     have hXs : ContMDiff I J.tangent m (fun y ↦ TotalSpace.mk' F (f y) (Xval y)) := by
       simpa only [Xval, Pullback.lift, f₀, ContinuousMap.coe_mk, ModelWithCorners.tangent] using
         ((Pullback.contMDiff_iff f₀ hfm).mp X.contMDiff).2
-    have hXn (y : M) : Xval y ∈ orthogonalNormalSpace I J f y := by
-      rw [hXval]
-      exact Submodule.starProjection_apply_mem _ _
+    have hXn (y : M) : Xval y ∈ orthogonalNormalSpace I J f y :=
+      hXval y ▸ Submodule.starProjection_apply_mem _ _
     have hXc : IsCompact (closure {y | Xval y ≠ 0}) := by
-      have hX : X ∈ ContMDiffSection.compactlySupported I F m V :=
-        ContMDiffSection.mapLinearMap_mem_compactlySupported L hproj
-          (ContMDiffSection.mem_compactlySupported.mpr hsc)
-      have hsupp := ContMDiffSection.mem_compactlySupported.mp hX
+      have hsupp := ContMDiffSection.mem_compactlySupported.mp
+        (ContMDiffSection.mapLinearMap_mem_compactlySupported L hproj
+          (ContMDiffSection.mem_compactlySupported.mpr hsc))
       rw [ContMDiffSection.tsupport_def] at hsupp
       convert hsupp using 2
       rfl
     simpa only [hηapply, hXval] using h Xval hXs hXn hXc
   have hz := isOpen_univ.eq_zero_of_integral_clm_apply_contMDiffSection_eq_zero
     (μ := μ) (n := m) hη.continuousOn (fun s hsc _ ↦ htest s hsc) x (mem_univ x)
-  have hx : ⟪U x, P x (U x)⟫_ℝ = 0 :=
-    (hηapply x (U x)).symm.trans (DFunLike.congr_fun hz (U x))
-  have hPx : P x (U x) = U x := Submodule.starProjection_eq_self_iff.mpr (hUn x)
-  rw [hPx] at hx
-  exact inner_self_eq_zero.mp hx
+  apply (inner_self_eq_zero (𝕜 := ℝ)).mp
+  have hx := (hηapply x (U x)).symm.trans (DFunLike.congr_fun hz (U x))
+  rwa [Submodule.starProjection_eq_self_iff.mpr (hUn x)] at hx
 
 /-- An immersion with continuous mean curvature has zero mean curvature exactly when its
 integral pairing with every compactly supported `C^m` normal field vanishes. The ambient manifold
