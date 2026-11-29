@@ -12,6 +12,7 @@ public import Mathlib.Data.DFinsupp.Module
 public import Mathlib.RingTheory.Idempotents
 
 import Mathlib.Algebra.Algebra.Basic
+import Mathlib.Algebra.DirectSum.Basic
 import Mathlib.Algebra.Ring.Associator
 import Mathlib.Data.DFinsupp.BigOperators
 import Mathlib.Data.DFinsupp.Small
@@ -44,12 +45,15 @@ namespace TauCeti
 universe u v w
 
 /-- The direct sum of the morphism groups of a preadditive category, with diagrammatic
-matrix multiplication. The representation is exposed for the inherited additive and
-function-like instances. -/
-@[expose] def CategoryAlgebra (C : Type u) [Category.{v} C] [Preadditive C] : Type (max u v) :=
+matrix multiplication. The representation is exposed so Mathlib’s `DFinsupp` API can be
+used directly for the inherited additive and function-like operations. -/
+@[expose, implicit_reducible]
+def CategoryAlgebra (C : Type u) [Category.{v} C] [Preadditive C] : Type (max u v) :=
   Π₀ p : C × C, (p.1 ⟶ p.2)
 
 namespace CategoryAlgebra
+
+open DFinsupp (single)
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
 
@@ -58,38 +62,6 @@ instance : DFunLike (CategoryAlgebra C) (C × C) (fun p ↦ p.1 ⟶ p.2) :=
 
 instance : AddCommGroup (CategoryAlgebra C) :=
   inferInstanceAs (AddCommGroup (Π₀ p : C × C, (p.1 ⟶ p.2)))
-
-@[ext]
-theorem ext {a b : CategoryAlgebra C} (h : ∀ p, a p = b p) : a = b :=
-  DFunLike.ext a b h
-
-@[simp]
-theorem zero_apply (p : C × C) : (0 : CategoryAlgebra C) p = 0 := (rfl)
-
-@[simp]
-theorem add_apply (a b : CategoryAlgebra C) (p : C × C) : (a + b) p = a p + b p := (rfl)
-
-open Classical in
-/-- The matrix with a single morphism in the indicated entry. Its body is exposed so that
-the additive API for `DFinsupp.single` also applies to these entries. -/
-@[expose] noncomputable def single (p : C × C) (f : p.1 ⟶ p.2) : CategoryAlgebra C :=
-  DFinsupp.single p f
-
-@[simp]
-theorem single_apply_same (p : C × C) (f : p.1 ⟶ p.2) : single p f p = f := by
-  classical
-  exact DFinsupp.single_eq_same (β := fun q : C × C ↦ q.1 ⟶ q.2)
-
-@[simp]
-theorem single_apply_of_ne {p q : C × C} (h : q ≠ p) (f : p.1 ⟶ p.2) :
-    single p f q = 0 := by
-  classical
-  exact DFinsupp.single_eq_of_ne (β := fun q : C × C ↦ q.1 ⟶ q.2) h
-
-@[simp]
-theorem single_zero (p : C × C) : single p 0 = 0 := by
-  classical
-  exact DFinsupp.single_zero p
 
 private noncomputable def mulEntry (p q : C × C) :
     (p.1 ⟶ p.2) →+ (q.1 ⟶ q.2) →+ (Π₀ r : C × C, r.1 ⟶ r.2) := by
@@ -123,35 +95,46 @@ noncomputable instance : NonUnitalNonAssocRing (CategoryAlgebra C) where
 
 open Classical in
 private theorem single_mul_single_eq (p q : C × C) (f : p.1 ⟶ p.2) (g : q.1 ⟶ q.2) :
-    single p f * single q g =
-      if h : p.2 = q.1 then single (p.1, q.2) (f ≫ eqToHom h ≫ g) else 0 := by
+    HMul.hMul (α := CategoryAlgebra C) (β := CategoryAlgebra C) (single p f) (single q g) =
+      if h : p.2 = q.1 then
+        single (β := fun p : C × C ↦ p.1 ⟶ p.2) (p.1, q.2) (f ≫ eqToHom h ≫ g)
+      else 0 := by
   calc
     _ = mulEntry p q f g := by
-      rw [mul_def, mulHom, single, DFinsupp.sumAddHom_single (β := fun p : C × C ↦ p.1 ⟶ p.2)]
+      rw [mul_def, mulHom, DFinsupp.sumAddHom_single (β := fun p : C × C ↦ p.1 ⟶ p.2)]
       exact DFinsupp.liftAddHom_apply_single (fun q ↦ mulEntry p q f) q g
     _ = _ := by
       unfold mulEntry
       split_ifs
-      · exact congrArg (single (p.1, q.2)) (Category.assoc _ _ _)
+      · exact congrArg (single (β := fun p : C × C ↦ p.1 ⟶ p.2) (p.1, q.2))
+          (Category.assoc _ _ _)
       · rfl
 
+open Classical in
 /-- Single entries multiply by composing their morphisms at the common object. -/
 @[simp]
 theorem single_mul_single {X Y Z : C} (f : X ⟶ Y) (g : Y ⟶ Z) :
-    single (X, Y) f * single (Y, Z) g = single (X, Z) (f ≫ g) := by
+    HMul.hMul (α := CategoryAlgebra C) (β := CategoryAlgebra C)
+      (single (X, Y) f) (single (Y, Z) g) =
+      single (β := fun p : C × C ↦ p.1 ⟶ p.2) (X, Z) (f ≫ g) := by
   rw [single_mul_single_eq]
   simp
 
+open Classical in
 /-- Single entries with mismatched middle objects multiply to zero. -/
 @[simp]
 theorem single_mul_single_of_ne {X Y Z W : C} (h : Y ≠ Z) (f : X ⟶ Y) (g : Z ⟶ W) :
-    single (X, Y) f * single (Z, W) g = 0 := by
+    HMul.hMul (α := CategoryAlgebra C) (β := CategoryAlgebra C)
+      (single (X, Y) f) (single (Z, W) g) = 0 := by
   rw [single_mul_single_eq]
   exact dite_eq_right h
 
+open Classical in
 private theorem single_mul_assoc {X Y Z W U V : C} (f : X ⟶ Y) (g : Z ⟶ W) (h : U ⟶ V) :
-    single (X, Y) f * single (Z, W) g * single (U, V) h =
-      single (X, Y) f * (single (Z, W) g * single (U, V) h) := by
+    let mul : CategoryAlgebra C → CategoryAlgebra C → CategoryAlgebra C := (· * ·)
+    mul (mul (single (X, Y) f) (single (Z, W) g)) (single (U, V) h) =
+      mul (single (X, Y) f) (mul (single (Z, W) g) (single (U, V) h)) := by
+  dsimp only
   by_cases h₁ : Y = Z
   · subst Z
     by_cases h₂ : W = U
@@ -184,10 +167,6 @@ variable {R : Type*} [Semiring R] [Linear R C]
 instance : Module R (CategoryAlgebra C) :=
   inferInstanceAs (Module R (Π₀ p : C × C, (p.1 ⟶ p.2)))
 
-@[simp]
-theorem smul_apply (r : R) (a : CategoryAlgebra C) (p : C × C) :
-    (r • a) p = r • a p := (rfl)
-
 end Linear
 
 instance [Small.{w} C] [LocallySmall.{w} C] : Small.{w} (CategoryAlgebra C) :=
@@ -203,12 +182,15 @@ instance instSmallOfFinite [LocallySmall.{w} C] : Small.{w} (CategoryAlgebra C) 
   let : Small.{w} C := small_map e
   infer_instance
 
+open Classical in
 private noncomputable def identity : CategoryAlgebra C :=
   letI := Fintype.ofFinite C
-  ∑ X : C, single (X, X) (𝟙 X)
+  ∑ X : C, single (β := fun p : C × C ↦ p.1 ⟶ p.2) (X, X) (𝟙 X)
 
+open Classical in
 private theorem identity_mul_single (p : C × C) (f : p.1 ⟶ p.2) :
-    identity * single p f = single p f := by
+    HMul.hMul (α := CategoryAlgebra C) (β := CategoryAlgebra C)
+      identity (single p f) = single p f := by
   classical
   let := Fintype.ofFinite C
   rw [identity, Finset.sum_mul, Finset.sum_eq_single p.1]
@@ -218,8 +200,10 @@ private theorem identity_mul_single (p : C × C) (f : p.1 ⟶ p.2) :
     exact single_mul_single_of_ne h _ _
   · simp
 
+open Classical in
 private theorem single_mul_identity (p : C × C) (f : p.1 ⟶ p.2) :
-    single p f * identity = single p f := by
+    HMul.hMul (α := CategoryAlgebra C) (β := CategoryAlgebra C)
+      (single p f) identity = single p f := by
   classical
   let := Fintype.ofFinite C
   rw [identity, Finset.mul_sum, Finset.sum_eq_single p.2]
@@ -259,12 +243,14 @@ noncomputable instance : Ring (CategoryAlgebra C) where
 
 end Finite
 
+open Classical in
 /-- The unit is the sum of the identity morphisms in the diagonal entries. -/
 theorem one_eq_sum_single [Fintype C] :
-    (1 : CategoryAlgebra C) = ∑ X : C, single (X, X) (𝟙 X) := by
+    (1 : CategoryAlgebra C) = ∑ X : C, (single (X, X) (𝟙 X) : CategoryAlgebra C) := by
   -- The two sums differ only in their chosen enumeration of the finite object type.
   have h : Fintype.ofFinite C = (inferInstance : Fintype C) := Subsingleton.elim _ _
-  exact congrArg (fun i : Fintype C ↦ @Finset.univ C i |>.sum (fun X ↦ single (X, X) (𝟙 X))) h
+  exact congrArg (fun i : Fintype C ↦
+    @Finset.univ C i |>.sum fun X ↦ (single (X, X) (𝟙 X) : CategoryAlgebra C)) h
 
 @[simp]
 theorem one_apply_diag [Finite C] (X : C) : (1 : CategoryAlgebra C) (X, X) = 𝟙 X := by
@@ -272,70 +258,65 @@ theorem one_apply_diag [Finite C] (X : C) : (1 : CategoryAlgebra C) (X, X) = �
   let := Fintype.ofFinite C
   rw [one_eq_sum_single]
   calc
-    _ = ∑ Y : C, single (Y, Y) (𝟙 Y) (X, X) :=
+    _ = ∑ Y : C, single (β := fun p : C × C ↦ p.1 ⟶ p.2) (Y, Y) (𝟙 Y) (X, X) :=
       DFinsupp.finsetSum_apply (β := fun p : C × C ↦ p.1 ⟶ p.2) _ _ _
     _ = _ := by
       rw [Finset.sum_eq_single X]
-      · exact single_apply_same _ _
+      · exact DFinsupp.single_eq_same
       · intro Y _ h
-        exact single_apply_of_ne (fun e ↦ h (congrArg Prod.fst e).symm) _
+        exact DFinsupp.single_eq_of_ne (fun e ↦ h (congrArg Prod.fst e).symm)
       · simp
 
 @[simp]
 theorem one_apply_of_ne [Finite C] {X Y : C} (h : X ≠ Y) : (1 : CategoryAlgebra C) (X, Y) = 0 := by
+  classical
   let := Fintype.ofFinite C
   rw [one_eq_sum_single]
   calc
-    _ = ∑ Z : C, single (Z, Z) (𝟙 Z) (X, Y) :=
+    _ = ∑ Z : C, single (β := fun p : C × C ↦ p.1 ⟶ p.2) (Z, Z) (𝟙 Z) (X, Y) :=
       DFinsupp.finsetSum_apply (β := fun p : C × C ↦ p.1 ⟶ p.2) _ _ _
-    _ = 0 := Finset.sum_eq_zero fun Z _ ↦ single_apply_of_ne
-      (fun e ↦ h ((congrArg Prod.fst e).trans (congrArg Prod.snd e).symm)) _
+    _ = 0 := Finset.sum_eq_zero fun Z _ ↦ DFinsupp.single_eq_of_ne
+      (fun e ↦ h ((congrArg Prod.fst e).trans (congrArg Prod.snd e).symm))
 
+open Classical in
 /-- The diagonal identity entries are a complete family of orthogonal idempotents. -/
 theorem completeOrthogonalIdempotents_single_id [Fintype C] :
-    CompleteOrthogonalIdempotents (fun X : C ↦ single (X, X) (𝟙 X)) :=
+    CompleteOrthogonalIdempotents (R := CategoryAlgebra C) (fun X : C ↦ single (X, X) (𝟙 X)) :=
   CompleteOrthogonalIdempotents.iff_ortho_complete.mpr
     ⟨fun _ _ h ↦ single_mul_single_of_ne h _ _, one_eq_sum_single.symm⟩
 
-/-- The row at `X`, viewed as a finitely supported family of morphisms out of `X`. -/
-noncomputable def row (a : CategoryAlgebra C) (X : C) : Π₀ Y : C, X ⟶ Y :=
-  DFinsupp.comapDomain (Prod.mk X) (Prod.mk_right_injective X) a
-
-@[simp]
-theorem row_apply (a : CategoryAlgebra C) (X Y : C) : a.row X Y = a (X, Y) :=
-  DFinsupp.comapDomain_apply (β := fun p : C × C ↦ p.1 ⟶ p.2)
-    (Prod.mk X) (Prod.mk_right_injective X) a Y
-
+open Classical in
 private theorem single_mul_apply {X Z U V : C} (f : U ⟶ V) (b : CategoryAlgebra C) :
-    (single (U, V) f * b) (X, Z) = single (U, V) f (X, V) ≫ b (V, Z) := by
+    (HMul.hMul (α := CategoryAlgebra C) (single (U, V) f) b) (X, Z) =
+      single (β := fun p : C × C ↦ p.1 ⟶ p.2) (U, V) f (X, V) ≫ b (V, Z) := by
   classical
   let product := (DFinsupp.evalAddMonoidHom (β := fun p : C × C ↦ p.1 ⟶ p.2) (X, Z)).comp
-    (AddMonoidHom.mulLeft (single (U, V) f))
-  let comp := (leftComp Z (single (U, V) f (X, V))).comp
+    (AddMonoidHom.mulLeft (R := CategoryAlgebra C) (single (U, V) f))
+  let comp := (leftComp Z (single (β := fun p : C × C ↦ p.1 ⟶ p.2) (U, V) f (X, V))).comp
     (DFinsupp.evalAddMonoidHom (β := fun p : C × C ↦ p.1 ⟶ p.2) (V, Z))
   suffices h : product = comp from DFunLike.congr_fun h b
   apply DFinsupp.addHom_ext (β := fun p : C × C ↦ p.1 ⟶ p.2)
   rintro ⟨W, T⟩ g
   -- Expose the entries directly so the single-entry lemmas match under the bundled maps.
-  change (single (U, V) f * single (W, T) g) (X, Z) =
-    single (U, V) f (X, V) ≫ single (W, T) g (V, Z)
-  by_cases h : V = W
-  · subst W
-    by_cases h₁ : X = U
-    · subst U
-      by_cases h₂ : Z = T
-      · subst T
-        simp
-      · simp [h₂]
-    · simp [h₁]
-  · simp [h, single_mul_single_of_ne h f g]
+  change (HMul.hMul (α := CategoryAlgebra C) (β := CategoryAlgebra C)
+      (single (U, V) f) (single (W, T) g)) (X, Z) =
+    single (β := fun p : C × C ↦ p.1 ⟶ p.2) (U, V) f (X, V) ≫
+      single (β := fun p : C × C ↦ p.1 ⟶ p.2) (W, T) g (V, Z)
+  obtain rfl | h := eq_or_ne V W
+  · rw [single_mul_single]
+    change single (β := fun p : C × C ↦ p.1 ⟶ p.2) (U, T) (f ≫ g) (X, Z) = _
+    obtain rfl | hx := eq_or_ne U X <;> obtain rfl | hz := eq_or_ne T Z <;> simp [*]
+  · rw [single_mul_single_of_ne h]
+    change 0 = _
+    simp [Ne.symm h]
 
 open Classical in
 /-- Each product entry sums composites over the support of the corresponding row of `a`. -/
 theorem mul_apply_support (a b : CategoryAlgebra C) (X Z : C) :
-    (a * b) (X, Z) = ∑ Y ∈ (a.row X).support, a (X, Y) ≫ b (Y, Z) := by
+    (a * b) (X, Z) = ∑ Y ∈ (DFinsupp.comapDomain (β := fun p : C × C ↦ p.1 ⟶ p.2)
+      (Prod.mk X) (Prod.mk_right_injective X) a).support, a (X, Y) ≫ b (Y, Z) := by
   let rowHom : CategoryAlgebra C →+ Π₀ Y : C, X ⟶ Y :=
-    { toFun := fun a ↦ a.row X
+    { toFun := DFinsupp.comapDomain (Prod.mk X) (Prod.mk_right_injective X)
       map_zero' := DFinsupp.comapDomain_zero _ _
       map_add' := DFinsupp.comapDomain_add _ _ }
   let sumComp := DFinsupp.sumAddHom fun Y ↦ rightComp X (b (Y, Z))
@@ -344,25 +325,27 @@ theorem mul_apply_support (a b : CategoryAlgebra C) (X Z : C) :
   have h : product = sumComp.comp rowHom := by
     apply DFinsupp.addHom_ext (β := fun p : C × C ↦ p.1 ⟶ p.2)
     rintro ⟨U, V⟩ f
-    -- The bundled row map is definitionally row extraction, which lets us rewrite its value.
-    change (single (U, V) f * b) (X, Z) = sumComp ((single (U, V) f).row X)
+    change (HMul.hMul (α := CategoryAlgebra C) (single (U, V) f) b) (X, Z) =
+      sumComp (rowHom (single (U, V) f))
     rw [single_mul_apply]
     by_cases h : X = U
     · subst U
-      rw [single_apply_same]
-      have hrow : (single (X, V) f).row X = DFinsupp.single V f :=
+      rw [DFinsupp.single_eq_same]
+      have hrow : rowHom (single (X, V) f) = DFinsupp.single V f :=
         DFinsupp.comapDomain_single (β := fun p : C × C ↦ p.1 ⟶ p.2)
           (Prod.mk X) (Prod.mk_right_injective X) V f
       rw [hrow, DFinsupp.sumAddHom_single]
       rfl
-    · have hrow : (single (U, V) f).row X = 0 := by
+    · have hrow : rowHom (single (U, V) f) = 0 := by
         ext Y
-        simp [h]
-      rw [hrow, map_zero]
-      simp [h]
+        change DFinsupp.comapDomain (Prod.mk X) (Prod.mk_right_injective X)
+          (single (β := fun p : C × C ↦ p.1 ⟶ p.2) (U, V) f) Y = 0
+        rw [DFinsupp.comapDomain_apply]
+        exact DFinsupp.single_eq_of_ne (fun e ↦ h (congrArg Prod.fst e))
+      rw [hrow, map_zero, DFinsupp.single_eq_of_ne (fun e ↦ h (congrArg Prod.fst e)), zero_comp]
   calc
     (a * b) (X, Z) = product a := rfl
-    _ = sumComp (a.row X) := DFunLike.congr_fun h a
+    _ = sumComp (rowHom a) := DFunLike.congr_fun h a
     _ = _ := by
       rw [DFinsupp.sumAddHom_apply]
       rfl
@@ -372,8 +355,10 @@ theorem mul_apply [Fintype C] (a b : CategoryAlgebra C) (X Z : C) :
     (a * b) (X, Z) = ∑ Y : C, a (X, Y) ≫ b (Y, Z) := by
   classical
   rw [mul_apply_support]
-  exact DFinsupp.sum_of_support_subset (f := a.row X) (g := fun Y f ↦ f ≫ b (Y, Z))
-    (Finset.subset_univ _) (fun _ _ ↦ zero_comp)
+  exact DFinsupp.sum_eq_sum_fintype
+    (DFinsupp.comapDomain (β := fun p : C × C ↦ p.1 ⟶ p.2)
+      (Prod.mk X) (Prod.mk_right_injective X) a)
+    (f := fun Y f ↦ f ≫ b (Y, Z)) (fun _ ↦ zero_comp)
 
 section Linear
 
@@ -384,24 +369,32 @@ noncomputable instance : Algebra R (CategoryAlgebra C) :=
   Algebra.ofModule
     (fun r a b ↦ by
       let := Fintype.ofFinite C
-      apply ext
+      apply DFunLike.ext
       rintro ⟨X, Z⟩
-      simp only [mul_apply, smul_apply, Linear.smul_comp, Finset.smul_sum])
+      rw [mul_apply]
+      change (∑ Y : C, (r • a (X, Y)) ≫ b (Y, Z)) = r • (a * b) (X, Z)
+      simp only [Linear.smul_comp, Finset.smul_sum, mul_apply])
     (fun r a b ↦ by
       let := Fintype.ofFinite C
-      apply ext
+      apply DFunLike.ext
       rintro ⟨X, Z⟩
-      simp only [mul_apply, smul_apply, Linear.comp_smul, Finset.smul_sum])
+      rw [mul_apply]
+      change (∑ Y : C, a (X, Y) ≫ (r • b (Y, Z))) = r • (a * b) (X, Z)
+      simp only [Linear.comp_smul, Finset.smul_sum, mul_apply])
 
 @[simp]
 theorem algebraMap_apply_diag (r : R) (X : C) :
     (algebraMap R (CategoryAlgebra C) r) (X, X) = r • 𝟙 X := by
-  rw [Algebra.algebraMap_eq_smul_one, smul_apply, one_apply_diag]
+  rw [Algebra.algebraMap_eq_smul_one]
+  change r • (1 : CategoryAlgebra C) (X, X) = _
+  rw [one_apply_diag]
 
 @[simp]
 theorem algebraMap_apply_of_ne (r : R) {X Y : C} (h : X ≠ Y) :
     (algebraMap R (CategoryAlgebra C) r) (X, Y) = 0 := by
-  rw [Algebra.algebraMap_eq_smul_one, smul_apply, one_apply_of_ne h, smul_zero]
+  rw [Algebra.algebraMap_eq_smul_one]
+  change r • (1 : CategoryAlgebra C) (X, Y) = _
+  rw [one_apply_of_ne h, smul_zero]
 
 end Linear
 
@@ -416,34 +409,48 @@ theorem intCast_apply_of_ne [Finite C] (n : ℤ) {X Y : C} (h : X ≠ Y) :
 
 end CategoryAlgebra
 
-open CategoryAlgebra in
 /-- Evaluation at the unique entry identifies the category algebra of `SingleObj Aᵐᵒᵖ` with
 `A`. Diagrammatic composition reverses the multiplication in `Aᵐᵒᵖ`. -/
 noncomputable def categoryAlgebraSingleObjRingEquiv (A : Type u) [Ring A] :
-    CategoryAlgebra (SingleObj Aᵐᵒᵖ) ≃+* A where
-  toFun a := MulOpposite.unop (a (SingleObj.star _, SingleObj.star _))
-  invFun a := single (SingleObj.star _, SingleObj.star _) (MulOpposite.op a)
-  left_inv a := by
-    apply CategoryAlgebra.ext
-    intro p
-    have h : p = (SingleObj.star _, SingleObj.star _) := Subsingleton.elim _ _
-    subst p
-    exact single_apply_same _ _
-  right_inv a := congrArg MulOpposite.unop (single_apply_same _ _)
-  map_mul' a b := by
-    rw [CategoryAlgebra.mul_apply, Fintype.sum_unique, SingleObj.comp_as_mul, MulOpposite.unop_mul]
-    rfl
-  map_add' a b := by rw [CategoryAlgebra.add_apply, MulOpposite.unop_add]
+    CategoryAlgebra (SingleObj Aᵐᵒᵖ) ≃+* A := by
+  let : Unique (SingleObj Aᵐᵒᵖ × SingleObj Aᵐᵒᵖ) :=
+    uniqueOfSubsingleton (SingleObj.star Aᵐᵒᵖ, SingleObj.star Aᵐᵒᵖ)
+  let e := (DirectSum.id Aᵐᵒᵖ (SingleObj Aᵐᵒᵖ × SingleObj Aᵐᵒᵖ)).trans
+    MulOpposite.opAddEquiv.symm
+  refine AddEquiv.toRingEquiv (e : CategoryAlgebra (SingleObj Aᵐᵒᵖ) ≃+ A) ?_
+  intro a b
+  change MulOpposite.unop (DirectSum.id _ _ (a * b)) =
+    MulOpposite.unop (DirectSum.id _ _ a) * MulOpposite.unop (DirectSum.id _ _ b)
+  have eval (c : CategoryAlgebra (SingleObj Aᵐᵒᵖ)) :
+      DirectSum.id Aᵐᵒᵖ (SingleObj Aᵐᵒᵖ × SingleObj Aᵐᵒᵖ) c =
+        c (SingleObj.star _, SingleObj.star _) :=
+    DirectSum.id_apply (M := Aᵐᵒᵖ) (ι := SingleObj Aᵐᵒᵖ × SingleObj Aᵐᵒᵖ) c
+  rw [eval, eval, eval]
+  rw [CategoryAlgebra.mul_apply, Fintype.sum_unique, SingleObj.comp_as_mul, MulOpposite.unop_mul]
+  rfl
 
 @[simp]
 theorem categoryAlgebraSingleObjRingEquiv_apply (A : Type u) [Ring A]
     (a : CategoryAlgebra (SingleObj Aᵐᵒᵖ)) :
     categoryAlgebraSingleObjRingEquiv A a =
-      MulOpposite.unop (a (SingleObj.star _, SingleObj.star _)) := (rfl)
+      MulOpposite.unop (a (SingleObj.star _, SingleObj.star _)) := by
+  let : Unique (SingleObj Aᵐᵒᵖ × SingleObj Aᵐᵒᵖ) :=
+    uniqueOfSubsingleton (SingleObj.star Aᵐᵒᵖ, SingleObj.star Aᵐᵒᵖ)
+  exact congrArg MulOpposite.unop
+    (DirectSum.id_apply (M := Aᵐᵒᵖ) (ι := SingleObj Aᵐᵒᵖ × SingleObj Aᵐᵒᵖ) a)
 
+open Classical in
 @[simp]
 theorem categoryAlgebraSingleObjRingEquiv_symm_apply (A : Type u) [Ring A] (a : A) :
     (categoryAlgebraSingleObjRingEquiv A).symm a =
-      CategoryAlgebra.single (SingleObj.star _, SingleObj.star _) (MulOpposite.op a) := (rfl)
+      DFinsupp.single (β := fun _ : SingleObj Aᵐᵒᵖ × SingleObj Aᵐᵒᵖ ↦ Aᵐᵒᵖ)
+        (SingleObj.star _, SingleObj.star _) (MulOpposite.op a) := by
+  apply DFinsupp.ext
+  intro p
+  have hp : p = (SingleObj.star Aᵐᵒᵖ, SingleObj.star Aᵐᵒᵖ) := Subsingleton.elim _ _
+  subst p
+  rw [DFinsupp.single_eq_same]
+  exact congrArg MulOpposite.op ((categoryAlgebraSingleObjRingEquiv_apply A
+    ((categoryAlgebraSingleObjRingEquiv A).symm a)).symm.trans (RingEquiv.apply_symm_apply _ _))
 
 end TauCeti
