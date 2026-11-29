@@ -433,40 +433,25 @@ lemma linearHomComplexSingleKroneckerSection_apply (i : ℤ) [IsSplitMono (K.iCy
     linearHomComplexSingleKroneckerSection k K Y i g =
       ((linearHomComplex k K ((singleFunctor C 0).obj Y)).homologyπ i).hom φ := by
   rw [Cochain.toSingleLinearEquiv_apply, AddEquiv.toFun_eq_coe] at hφ
+  let ψ := (linearHomComplexSingleCyclesIso k K Y i).hom.hom φ
   let g' : (K.restriction ComplexShape.embeddingDownIntUpInt).homology i ⟶ Y :=
     (Linear.homCongr k (restrictionDownHomologyIso K i) (Iso.refl Y)).symm g
-  let ψ := TauCeti.ChainComplex.cocycleOfComp k Y
-    (X := K.restriction ComplexShape.embeddingDownIntUpInt)
-    (restrictionDownICyclesRetraction K i ≫
-      (K.restriction ComplexShape.embeddingDownIntUpInt).homologyπ i)
-    (by
-      rw [HomologicalComplex.d_retraction_assoc _ _ i
-          (iCycles_restrictionDownICyclesRetraction K i),
-        HomologicalComplex.toCycles_comp_homologyπ])
-    g'
   have hψ : ((_root_.ChainComplex.linearYonedaObj
       (K.restriction ComplexShape.embeddingDownIntUpInt) k Y).iCycles i).hom ψ =
-      (K.restrictionXIso ComplexShape.embeddingDownIntUpInt
-        (ComplexShape.embeddingDownIntUpInt_f i)).hom ≫
-        Cochain.toSingleEquiv (neg_add_cancel i)
-          (((linearHomComplex k K ((singleFunctor C 0).obj Y)).iCycles i).hom φ) := by
-    have hψ0 : (restrictionDownICyclesRetraction K i ≫
-          (K.restriction ComplexShape.embeddingDownIntUpInt).homologyπ i) ≫ g' =
-        (K.restrictionXIso ComplexShape.embeddingDownIntUpInt
-          (ComplexShape.embeddingDownIntUpInt_f i)).hom ≫
-          Cochain.toSingleEquiv (neg_add_cancel i)
-            (((linearHomComplex k K ((singleFunctor C 0).obj Y)).iCycles i).hom φ) := by
-      dsimp only [g']
-      rw [Linear.homCongr_symm_apply, Iso.refl_inv, Category.comp_id, ← Category.assoc,
-        HomologicalComplex.restrictionICyclesRetractionOfSurjective_comp_homologyπ
-          ComplexShape.embeddingDownIntUpInt ComplexShape.surjective_embeddingDownIntUpInt_f]
-      simp only [Category.assoc, Iso.inv_hom_id_assoc, hφ]
-    exact (TauCeti.ChainComplex.iCycles_cocycleOfComp _ _ g').trans hψ0
+      restrictionDownICyclesRetraction K i ≫
+        (K.restriction ComplexShape.embeddingDownIntUpInt).homologyπ i ≫ g' := by
+    dsimp only [g']
+    rw [iCycles_linearHomComplexSingleCyclesIso_hom_apply K Y i φ, hφ, ← Category.assoc,
+      HomologicalComplex.restrictionICyclesRetractionOfSurjective_comp_homologyπ_assoc
+        ComplexShape.embeddingDownIntUpInt ComplexShape.surjective_embeddingDownIntUpInt_f,
+      Linear.homCongr_symm_apply, Iso.refl_inv, Category.comp_id, Iso.inv_hom_id_assoc,
+      Category.assoc]
   exact (congrArg (linearHomComplexSingleHomologyIso k K Y i).inv.hom
     (TauCeti.ChainComplex.kroneckerSectionOfRetraction_apply i
-      (restrictionDownICyclesRetraction K i) (iCycles_restrictionDownICyclesRetraction K i) g' ψ
-      ((TauCeti.ChainComplex.iCycles_cocycleOfComp _ _ g').trans (Category.assoc ..)))).trans
-    (linearHomComplexSingleHomologyIso_inv_homologyπ K Y i φ ψ hψ)
+      (restrictionDownICyclesRetraction K i) (iCycles_restrictionDownICyclesRetraction K i)
+      g' ψ hψ)).trans
+    (linearHomComplexSingleHomologyIso_inv_homologyπ K Y i φ ψ
+      (iCycles_linearHomComplexSingleCyclesIso_hom_apply K Y i φ))
 
 /-- `linearHomComplexSingleKroneckerSection` is a right inverse of
 `linearHomComplexSingleKronecker`. -/
