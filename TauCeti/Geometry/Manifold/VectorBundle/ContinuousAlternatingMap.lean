@@ -210,41 +210,38 @@ end Bilinear
 
 section CurryLeft
 
+variable [∀ x, IsTopologicalAddGroup (E₂ x)] [∀ x, ContinuousSMul 𝕜 (E₂ x)]
+
 /-- Fibrewise contraction (`ContinuousAlternatingMap.curryLeftTopological`) of a `C^n` family of
-alternating maps into a fixed normed space `G` with a `C^n` section of the domain bundle `E₁` is
-`C^n` at `x₀`. -/
+bundle-valued alternating maps with a `C^n` section of the domain bundle `E₁` is `C^n` at `x₀`. -/
 theorem _root_.ContMDiffAt.curryLeftTopological_bundle {k : ℕ}
-    {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
-    {φ : ∀ x, E₁ x [⋀^Fin (k + 1)]→L[𝕜] G} {a : ∀ x, E₁ x} {x₀ : B}
-    (hφ : ContMDiffAt IB (IB.prod 𝓘(𝕜, F₁ [⋀^Fin (k + 1)]→L[𝕜] G)) n
-      (fun x ↦ TotalSpace.mk' (F₁ [⋀^Fin (k + 1)]→L[𝕜] G)
-        (E := fun y ↦ E₁ y [⋀^Fin (k + 1)]→L[𝕜] G) x (φ x)) x₀)
+    {φ : ∀ x, E₁ x [⋀^Fin (k + 1)]→L[𝕜] E₂ x} {a : ∀ x, E₁ x} {x₀ : B}
+    (hφ : ContMDiffAt IB (IB.prod 𝓘(𝕜, F₁ [⋀^Fin (k + 1)]→L[𝕜] F₂)) n
+      (fun x ↦ TotalSpace.mk' (F₁ [⋀^Fin (k + 1)]→L[𝕜] F₂)
+        (E := fun y ↦ E₁ y [⋀^Fin (k + 1)]→L[𝕜] E₂ y) x (φ x)) x₀)
     (ha : ContMDiffAt IB (IB.prod 𝓘(𝕜, F₁)) n
       (fun x ↦ TotalSpace.mk' F₁ x (a x)) x₀) :
-    ContMDiffAt IB (IB.prod 𝓘(𝕜, F₁ [⋀^Fin k]→L[𝕜] G)) n
-      (fun x ↦ TotalSpace.mk' (F₁ [⋀^Fin k]→L[𝕜] G)
-        (E := fun y ↦ E₁ y [⋀^Fin k]→L[𝕜] G) x ((φ x).curryLeftTopological (a x))) x₀ := by
-  rw [contMDiffAt_section_iff]
-  let e := trivializationAt F₁ E₁ x₀
-  let L := (ContinuousAlternatingMap.curryLeftLI (𝕜 := 𝕜) (E := F₁) (F := G)
-    (n := k)).toContinuousLinearMap
-  have hmodel := ((contMDiffAt_const (c := L)).clm_apply
-    ((contMDiffAt_section_iff x₀).1 hφ)).clm_apply ((contMDiffAt_section_iff x₀).1 ha)
-  refine hmodel.congr_of_eventuallyEq ?_
-  filter_upwards [e.open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt F₁ E₁ x₀)]
-    with x hx
-  ext v
-  simp only [L, FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd,
-    ContinuousAlternatingMap.compContinuousLinearMap_apply,
-    ContinuousAlternatingMap.curryLeftTopological_apply_apply,
-    LinearIsometry.coe_toContinuousLinearMap, ContinuousAlternatingMap.curryLeftLI_apply,
-    ContinuousAlternatingMap.curryLeft_apply_apply]
-  refine congrArg (φ x) (funext fun i ↦ ?_)
-  cases i using Fin.cases with
-  | zero =>
-    simp only [Matrix.cons_val_zero, Function.comp_apply]
-    rw [(trivializationAt F₁ E₁ x₀).symmL_apply hx, e.symm_apply_apply_mk hx]
-  | succ j => rfl
+    ContMDiffAt IB (IB.prod 𝓘(𝕜, F₁ [⋀^Fin k]→L[𝕜] F₂)) n
+      (fun x ↦ TotalSpace.mk' (F₁ [⋀^Fin k]→L[𝕜] F₂)
+        (E := fun y ↦ E₁ y [⋀^Fin k]→L[𝕜] E₂ y) x ((φ x).curryLeftTopological (a x))) x₀ := by
+  have hφ' := (contMDiffAt_continuousAlternatingMap_bundle (E₁ := E₁) (E₂ := E₂) _).1 hφ
+  have ha' := (contMDiffAt_section_iff x₀).1 ha
+  rw [contMDiffAt_continuousAlternatingMap_bundle]
+  refine ⟨contMDiffAt_id, ?_⟩
+  refine (((ContinuousAlternatingMap.curryLeftLI (𝕜 := 𝕜) (E := F₁) (F := F₂)
+    (n := k)).toContinuousLinearMap.contDiff.comp_contMDiffAt hφ'.2).clm_apply
+      ha').congr_of_eventuallyEq ?_
+  let e₁ := trivializationAt F₁ E₁ x₀
+  filter_upwards [e₁.open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt F₁ E₁ x₀)]
+    with y hy
+  ext w
+  have hcons :
+      (fun i : Fin (k + 1) ↦ e₁.symmL 𝕜 y (Matrix.vecCons (e₁ ⟨y, a y⟩).2 w i)) =
+        Matrix.vecCons (a y) (fun j ↦ e₁.symmL 𝕜 y (w j)) := by
+    ext i
+    refine Fin.cases ?_ (fun _ ↦ rfl) i
+    simp [e₁, Trivialization.symmL_apply e₁ hy, e₁.symm_apply_apply_mk hy]
+  simp [ContinuousAlternatingMap.inCoordinates, Function.comp_def, e₁, hcons]
 
 end CurryLeft
 

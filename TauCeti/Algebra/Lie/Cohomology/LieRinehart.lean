@@ -276,6 +276,8 @@ theorem extDeriv_succ_apply {n : ℕ} (ω : L [⋀^Fin (n + 1)]→ₗ[A] A) (v :
     extDeriv R A L (n + 1) (extDeriv R A L n ω) = 0 :=
   restrictScalars_injective R <| by simp
 
+/-- Consecutive Lie–Rinehart Chevalley–Eilenberg differentials compose to the zero `R`-linear
+map. -/
 theorem extDeriv_comp_extDeriv (n : ℕ) : extDeriv R A L (n + 1) ∘ₗ extDeriv R A L n = 0 :=
   LinearMap.ext (extDeriv_extDeriv n)
 

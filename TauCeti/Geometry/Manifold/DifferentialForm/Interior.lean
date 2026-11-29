@@ -437,11 +437,11 @@ theorem RoughForm.contMDiffAt_interior {F : Type*} [NormedAddCommGroup F]
       (fun y ↦ Bundle.TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F) y (ω.interior X y)) x := by
   have heq : (fun y ↦ Bundle.TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F) y (ω.interior X y)) =
       fun y ↦ Bundle.TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
-        (E := fun z ↦ TangentSpace I z [⋀^Fin k]→L[ℝ] F) y
+        (E := fun z ↦ TangentSpace I z [⋀^Fin k]→L[ℝ] Bundle.Trivial M F z) y
         ((ω y).curryLeftTopological (X y)) :=
     funext fun y ↦ by rw [RoughForm.interior_def, bundleInterior_apply_eq_curryLeftTopological]
   rw [heq]
-  exact hω.curryLeftTopological_bundle hX
+  exact hω.curryLeftTopological_bundle (E₂ := Bundle.Trivial M F) hX
 
 /-- The interior product of a `C^n` vector field and a `C^n` fixed-coefficient form is a `C^n`
 form. -/

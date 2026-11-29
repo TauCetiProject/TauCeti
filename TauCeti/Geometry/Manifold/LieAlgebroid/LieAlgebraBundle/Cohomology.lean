@@ -249,46 +249,21 @@ theorem trivialLieAlgebraFunctionEquiv_lie (ξ : 𝔤) (f : C^∞⟮I, M; ℝ⟯
     simp [Sections.lie_def]
   rw [h0, map_zero, trivial_lie_zero]
 
-omit [FiniteDimensional ℝ E] in
-/-- Over a one-point manifold, every `ℝ`-multilinear alternating map on sections of
-`trivialLieAlgebra I M 𝔤` is automatically `C^∞(M)`-multilinear. -/
-private theorem trivialLieAlgebra_map_update_smul {k : ℕ}
-    (α : (trivialLieAlgebra I M 𝔤).Sections [⋀^Fin k]→ₗ[ℝ] C^∞⟮I, M; ℝ⟯)
-    (v : Fin k → (trivialLieAlgebra I M 𝔤).Sections) (i : Fin k)
-    (f : C^∞⟮I, M; ℝ⟯) (y : (trivialLieAlgebra I M 𝔤).Sections) :
-    α (update v i (f • y)) = f • α (update v i y) := by
-  have hf : f = algebraMap ℝ C^∞⟮I, M; ℝ⟯ (f default) := by
-    ext x
-    rw [Unique.eq_default x]
-    simp [ContMDiffMap.algebraMap_apply]
-  have hfy : f • y = (f default) • y := by
-    conv_lhs => rw [hf]
-    rw [algebraMap_smul]
-  rw [hfy, α.map_update_smul]
-  conv_rhs => rw [hf]
-  rw [algebraMap_smul]
-
-/-- Over a one-point manifold, scalar restriction from `C^∞⟮I, M; ℝ⟯` to `ℝ` is a linear
-equivalence on alternating cochains of `trivialLieAlgebra I M 𝔤`. -/
-private def trivialLieAlgebraRestrictEquiv (k : ℕ) :
-    ((trivialLieAlgebra I M 𝔤).Sections [⋀^Fin k]→ₗ[C^∞⟮I, M; ℝ⟯] C^∞⟮I, M; ℝ⟯) ≃ₗ[ℝ]
-      ((trivialLieAlgebra I M 𝔤).Sections [⋀^Fin k]→ₗ[ℝ] C^∞⟮I, M; ℝ⟯) where
-  toLinearMap := AlternatingMap.restrictScalarsₗ ℝ ℝ
-  invFun α := α.ofRestrictScalars C^∞⟮I, M; ℝ⟯ (trivialLieAlgebra_map_update_smul I M 𝔤 α)
-  left_inv _ := by ext; simp
-  right_inv _ := by ext; simp
-
 /-- Over a one-point manifold, degree-`k` cochains of `trivialLieAlgebra I M 𝔤` identify
 `ℝ`-linearly with Chevalley–Eilenberg `k`-cochains of `𝔤` with trivial coefficients `ℝ`. -/
 def trivialLieAlgebraCochainEquiv (k : ℕ) :
     Cₛ^∞⟮I; TrivialModel ℝ 𝔤 [⋀^Fin k]→L[ℝ] ℝ,
         fun x ↦ Bundle.Trivial M 𝔤 x [⋀^Fin k]→L[ℝ] ℝ⟯ ≃ₗ[ℝ]
-      (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) :=
-  (((trivialLieAlgebra I M 𝔤).cochainEquiv k).restrictScalars ℝ).trans <|
-    (trivialLieAlgebraRestrictEquiv I M 𝔤 k).trans <|
-      TauCeti.LieModule.Cohomology.cochainEquiv
-        (trivialLieAlgebraFunctionEquiv I M 𝔤) (trivialLieAlgebraEvalEquiv I M 𝔤).symm k
+      (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) where
+  __ := trivialLieAlgebraEvalCochain I M 𝔤 default k
+  invFun := trivialLieAlgebraConstCochain I M 𝔤 k
+  left_inv φ := ContMDiffSection.ext fun x ↦ by
+    ext v
+    rw [Unique.eq_default x, trivialLieAlgebraConstCochain_apply]
+    exact trivialLieAlgebraEvalCochain_apply I M 𝔤 default k φ v
+  right_inv := trivialLieAlgebraEvalCochain_constCochain I M 𝔤 default k
 
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
 /-- Evaluating `trivialLieAlgebraCochainEquiv I M 𝔤 k φ` on `ξ : Fin k → 𝔤` evaluates `φ` at
 `default` on `ξ`. -/
 @[simp]
@@ -297,21 +272,20 @@ theorem trivialLieAlgebraCochainEquiv_apply (k : ℕ)
       fun x ↦ Bundle.Trivial M 𝔤 x [⋀^Fin k]→L[ℝ] ℝ⟯)
     (ξ : Fin k → 𝔤) :
     trivialLieAlgebraCochainEquiv I M 𝔤 k φ ξ =
-      (TrivialLieModule.equiv ℝ 𝔤 ℝ).symm (φ default fun i ↦ ξ i) := by
-  simp [trivialLieAlgebraCochainEquiv, trivialLieAlgebraRestrictEquiv]
+      (TrivialLieModule.equiv ℝ 𝔤 ℝ).symm (φ default fun i ↦ ξ i) :=
+  (TrivialLieModule.equiv ℝ 𝔤 ℝ).injective <| by
+    rw [LinearEquiv.apply_symm_apply]
+    exact trivialLieAlgebraEvalCochain_apply I M 𝔤 default k φ ξ
 
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
 /-- The inverse of `trivialLieAlgebraCochainEquiv I M 𝔤 k` constructs the constant alternating
 section determined by a Lie-algebra cochain. -/
 @[simp]
 theorem trivialLieAlgebraCochainEquiv_symm_apply (k : ℕ)
     (α : 𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) (x : M) (v : Fin k → 𝔤) :
     ((trivialLieAlgebraCochainEquiv I M 𝔤 k).symm α) x v =
-      TrivialLieModule.equiv ℝ 𝔤 ℝ (α v) := by
-  have h2 := congrArg (fun ψ ↦ (TrivialLieModule.equiv ℝ 𝔤 ℝ) (ψ v))
-    ((trivialLieAlgebraCochainEquiv I M 𝔤 k).apply_symm_apply α)
-  rw [trivialLieAlgebraCochainEquiv_apply, LinearEquiv.apply_symm_apply,
-    ← Unique.eq_default x] at h2
-  exact h2
+      TrivialLieModule.equiv ℝ 𝔤 ℝ (α v) :=
+  trivialLieAlgebraConstCochain_apply I M 𝔤 k α x v
 
 /-- Under `trivialLieAlgebraCochainEquiv`, the algebroid exterior derivative on
 `trivialLieAlgebra I M 𝔤` corresponds to the Lie-algebra Chevalley–Eilenberg differential `d`. -/
@@ -320,17 +294,8 @@ theorem trivialLieAlgebraCochainEquiv_extDeriv (k : ℕ)
       fun x ↦ Bundle.Trivial M 𝔤 x [⋀^Fin k]→L[ℝ] ℝ⟯) :
     trivialLieAlgebraCochainEquiv I M 𝔤 (k + 1) ((trivialLieAlgebra I M 𝔤).extDeriv k φ) =
       TauCeti.LieModule.Cohomology.d ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ) k
-        (trivialLieAlgebraCochainEquiv I M 𝔤 k φ) := by
-  have heq (n : ℕ)
-      (ψ : Cₛ^∞⟮I; TrivialModel ℝ 𝔤 [⋀^Fin n]→L[ℝ] ℝ,
-        fun x ↦ Bundle.Trivial M 𝔤 x [⋀^Fin n]→L[ℝ] ℝ⟯) :
-      trivialLieAlgebraCochainEquiv I M 𝔤 n ψ =
-        trivialLieAlgebraEvalCochain I M 𝔤 default n ψ := by
-    ext ξ
-    apply (TrivialLieModule.equiv ℝ 𝔤 ℝ).injective
-    simp
-  rw [heq (k + 1), heq k]
-  exact trivialLieAlgebraEvalCochain_extDeriv I M 𝔤 default k φ
+        (trivialLieAlgebraCochainEquiv I M 𝔤 k φ) :=
+  trivialLieAlgebraEvalCochain_extDeriv I M 𝔤 default k φ
 
 end Point
 
