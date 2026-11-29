@@ -377,6 +377,26 @@ theorem radical_injective (e : IsometryEquiv (hyperbolic R σ ε ι) H) :
   simp only [coe_isometryGroupCongr_symm_radical] at h₀
   exact toAdd.injective (Subtype.ext (toAdd.symm.injective (hyperbolicRadical_injective h₀)))
 
+/-- The radical elements of a complete splitting are exactly the isometries fixing its
+Lagrangian pointwise and acting trivially modulo that Lagrangian. -/
+theorem exists_eq_radical_iff (e : IsometryEquiv (hyperbolic R σ ε ι) H)
+    (g : H.form.isometryGroup) :
+    (∃ β, g = e.radical β) ↔
+      (∀ x, (g : V ≃ₗ[R] V) (e (x, 0)) = e (x, 0)) ∧
+        ∀ y, (e.symm ((g : V ≃ₗ[R] V) (e (0, y)))).2 = y := by
+  constructor
+  · rintro ⟨β, rfl⟩
+    constructor <;> intro x <;> simp
+  · rintro ⟨hfirst, hsecond⟩
+    let g₀ := e.isometryGroupCongr.symm g
+    obtain ⟨β, hβ, h₀⟩ := (exists_eq_hyperbolicRadical_iff
+      (g₀ : ((ι → R) × (ι → R)) ≃ₗ[R] ((ι → R) × (ι → R)))).2
+        ⟨g₀.property, fun x ↦ by simp [g₀, hfirst],
+          fun y ↦ by simpa [g₀] using hsecond y⟩
+    refine ⟨ofAdd ⟨β, hβ⟩, e.isometryGroupCongr.symm.injective (Subtype.ext ?_)⟩
+    rw [coe_isometryGroupCongr_symm_radical]
+    exact h₀
+
 variable [DecidableEq ι]
 
 /-- The Levi elements of a splitting normalize its radical: `m(a) n(β) m(a)⁻¹ = n(A β a⁻¹)`, where
