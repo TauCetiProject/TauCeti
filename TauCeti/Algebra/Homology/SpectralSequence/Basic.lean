@@ -129,6 +129,9 @@ def fromPageFunctor (C : Type u) [Category.{v} C] [Abelian C] {κ : Type*}
   obj E := E.fromPage s hs
   map f := f.fromPage s hs
 
+@[simp]
+lemma fromPage_self : E.fromPage r₀ le_rfl = E := rfl
+
 lemma fromPage_fromPage (s t : ℤ) (hs : r₀ ≤ s) (hst : s ≤ t) :
     (E.fromPage s hs).fromPage t hst = E.fromPage t (hs.trans hst) := rfl
 
