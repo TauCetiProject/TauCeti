@@ -297,17 +297,13 @@ theorem ι_comp_biproductObjIsoPi_hom {J : Type} [Finite J] [DecidableEq J]
     (f : J → S.FullSubcategory) [HasBiproduct f] (j : J) :
     (biproduct.ι f j).hom ≫ (S.biproductObjIsoPi f).hom =
       ModuleCat.ofHom (LinearMap.single R (fun i ↦ (f i).obj) j) := by
-  refine ModuleCat.hom_ext <| LinearMap.ext fun x ↦ funext fun k ↦ ?_
-  have h : ((biproduct.ι f j).hom ≫ (S.biproductObjIsoPi f).hom) ≫
-      ModuleCat.ofHom (LinearMap.proj k) =
-      ModuleCat.ofHom (LinearMap.single R (fun i ↦ (f i).obj) j) ≫
-        ModuleCat.ofHom (LinearMap.proj k) := by
-    rw [Category.assoc, S.biproductObjIsoPi_hom_comp_proj f k, ← FullSubcategory.comp_hom,
-      biproduct.ι_π, ← ModuleCat.ofHom_comp]
-    rcases eq_or_ne j k with rfl | hne
-    · simp [LinearMap.proj_comp_single_same]
-    · simp [hne, LinearMap.proj_comp_single_ne _ _ _ _ hne.symm]
-  simpa [-biproductObjIsoPi_hom_comp_proj] using ConcreteCategory.congr_hom h x
+  refine (ModuleCat.HasLimit.productLimitCone fun i ↦ (f i).obj).isLimit.hom_ext fun ⟨k⟩ ↦ ?_
+  dsimp [ModuleCat.HasLimit.productLimitCone]
+  rw [Category.assoc, S.biproductObjIsoPi_hom_comp_proj f k, ← FullSubcategory.comp_hom,
+    biproduct.ι_π, ← ModuleCat.ofHom_comp, LinearMap.proj_comp_single]
+  rcases eq_or_ne j k with rfl | hne
+  · simp [LinearMap.diag]
+  · simp [hne, LinearMap.diag, hne.symm]
 
 /-- `LinearMap.single` followed by the inverse of `biproductObjIsoPi` is the `j`-th biproduct
 inclusion. -/

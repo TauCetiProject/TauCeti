@@ -114,6 +114,20 @@ category. -/
 instance mono_homMk {X Y : P.FullSubcategory} (f : X.obj ⟶ Y.obj) [Mono f] : Mono (homMk f) :=
   P.ι.mono_of_mono_map (by simpa only [ι_map, homMk_hom] using (inferInstance : Mono f))
 
+variable {P Q} in
+/-- The component of `ιOfLECompιIso h` at `X` is the identity on `X.obj`. -/
+@[simp]
+theorem ιOfLECompιIso_hom_app (h : P ≤ Q) (X : P.FullSubcategory) :
+    (ιOfLECompιIso h).hom.app X = 𝟙 X.obj :=
+  (rfl)
+
+variable {P Q} in
+/-- The inverse component of `ιOfLECompιIso h` at `X` is the identity on `X.obj`. -/
+@[simp]
+theorem ιOfLECompιIso_inv_app (h : P ≤ Q) (X : P.FullSubcategory) :
+    (ιOfLECompιIso h).inv.app X = 𝟙 X.obj :=
+  (rfl)
+
 /-- Two successive full-subcategory restrictions agree with restriction to the intersection.
 The comparison and its inverse leave the underlying objects and morphisms unchanged. -/
 -- The object and functor data are exposed so that morphisms, including the identity

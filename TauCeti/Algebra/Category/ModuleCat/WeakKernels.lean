@@ -42,28 +42,25 @@ theorem range_ι_eq_ker_of_isWeakLimit {R₀ : S.FullSubcategory} (eR : R₀.obj
     {A B : S.FullSubcategory} {φ : A ⟶ B} {c : KernelFork φ} (hc : IsWeakLimit c) :
     LinearMap.range c.ι.hom.hom = LinearMap.ker φ.hom.hom := by
   apply le_antisymm
-  · rintro _ ⟨y, rfl⟩
-    have hw : (c.ι ≫ φ).hom.hom y = 0 := by
-      rw [KernelFork.condition, ObjectProperty.zero_hom, ModuleCat.hom_zero, LinearMap.zero_apply]
-    rw [ObjectProperty.FullSubcategory.comp_hom, ModuleCat.hom_comp, LinearMap.comp_apply] at hw
-    exact hw
+  · exact LinearMap.range_le_ker_iff.mpr <| by
+      rw [← ModuleCat.hom_comp, ← FullSubcategory.comp_hom, KernelFork.condition, zero_hom,
+        ModuleCat.hom_zero]
   · intro x hx
     let g : R₀ ⟶ A := ObjectProperty.homMk
       (ModuleCat.ofHom (LinearMap.toSpanSingleton R A.obj x ∘ₗ eR.toLinearMap))
-    have hg_hom : (g ≫ φ).hom = 0 := by
-      rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.homMk_hom]
-      refine ModuleCat.hom_ext (LinearMap.ext fun r ↦ ?_)
-      rw [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply, LinearMap.comp_apply,
-        LinearMap.toSpanSingleton_apply, map_smul, LinearMap.mem_ker.mp hx, smul_zero,
-        ModuleCat.hom_zero, LinearMap.zero_apply]
-    have hg : g ≫ φ = 0 := ObjectProperty.hom_ext _ hg_hom
-    have hu := congrArg (fun k ↦ k.hom.hom (eR.symm 1))
-      (hc.fac (KernelFork.ofι g hg) WalkingParallelPair.zero)
-    rw [Fork.app_zero_eq_ι, Fork.app_zero_eq_ι, KernelFork.ι_ofι,
-      ObjectProperty.FullSubcategory.comp_hom, ModuleCat.hom_comp, LinearMap.comp_apply] at hu
+    have hg_apply (r : R₀.obj) : g.hom.hom r = eR r • x := rfl
+    have hg : g ≫ φ = 0 := ObjectProperty.hom_ext _ <| ModuleCat.hom_ext <| LinearMap.ext fun r ↦ by
+      rw [FullSubcategory.comp_hom, ModuleCat.hom_comp, LinearMap.comp_apply, hg_apply, map_smul,
+        LinearMap.mem_ker.mp hx, smul_zero, zero_hom, ModuleCat.hom_zero, LinearMap.zero_apply]
+    have hfac : hc.lift (KernelFork.ofι g hg) ≫ c.ι = g :=
+      hc.fac (KernelFork.ofι g hg) WalkingParallelPair.zero
+    have hu : c.ι.hom.hom ((hc.lift (KernelFork.ofι g hg)).hom.hom (eR.symm 1)) =
+        g.hom.hom (eR.symm 1) :=
+      LinearMap.congr_fun
+        (by simpa [FullSubcategory.comp_hom, ModuleCat.hom_comp] using congrArg (·.hom.hom) hfac)
+        (eR.symm 1)
     have hgx : g.hom.hom (eR.symm 1) = x := by
-      rw [ObjectProperty.homMk_hom, ModuleCat.hom_ofHom, LinearMap.comp_apply,
-        LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply, LinearMap.toSpanSingleton_apply_one]
+      rw [hg_apply, LinearEquiv.apply_symm_apply, one_smul]
     exact ⟨(hc.lift (KernelFork.ofι g hg)).hom.hom (eR.symm 1), hu.trans hgx⟩
 
 /-- For a full subcategory `S` of `ModuleCat.{v} R` containing an object `R₀` linearly equivalent to

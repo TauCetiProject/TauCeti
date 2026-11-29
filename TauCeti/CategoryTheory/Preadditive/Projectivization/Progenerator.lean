@@ -49,23 +49,31 @@ noncomputable def projectiveEquivalence (hP : IsProgenerator P) [IsIdempotentCom
   (ObjectProperty.ιOfLE hP.isProjective_le_additiveClosure).asEquivalence.trans
     (projectivizationFunctor P).asEquivalence
 
+/-- The forward functor of `hP.projectiveEquivalence` factors through `add P`. -/
+theorem projectiveEquivalence_functor (hP : IsProgenerator P) [IsIdempotentComplete C] :
+    hP.projectiveEquivalence.functor =
+      ObjectProperty.ιOfLE hP.isProjective_le_additiveClosure ⋙ projectivizationFunctor P := by
+  simp only [projectiveEquivalence, Equivalence.trans_functor, Functor.asEquivalence_functor]
+
 /-- `hP.projectiveEquivalence.functor` followed by the inclusion into `ModuleCat (End P)ᵐᵒᵖ` is
 naturally isomorphic to `Hom(P, -)` on projective objects. -/
 noncomputable def projectiveEquivalenceCompιIso (hP : IsProgenerator P)
     [IsIdempotentComplete C] :
     hP.projectiveEquivalence.functor ⋙ (finiteProjectiveModules (End P)ᵐᵒᵖ).ι ≅
       (isProjective C).ι ⋙ preadditiveCoyonedaObj P :=
-  Functor.associator _ _ _ ≪≫
+  eqToIso (congrArg (· ⋙ (finiteProjectiveModules (End P)ᵐᵒᵖ).ι)
+      hP.projectiveEquivalence_functor) ≪≫
+    Functor.associator _ _ _ ≪≫
     Functor.isoWhiskerLeft (ObjectProperty.ιOfLE hP.isProjective_le_additiveClosure)
       (projectivizationFunctorCompιIso (M := P)) ≪≫
     (Functor.associator _ _ _).symm ≪≫
     Functor.isoWhiskerRight (ObjectProperty.ιOfLECompιIso hP.isProjective_le_additiveClosure) _
 
 instance additive_projectiveEquivalence_functor (hP : IsProgenerator P) [IsIdempotentComplete C] :
-    hP.projectiveEquivalence.functor.Additive :=
-  have : (hP.projectiveEquivalence.functor ⋙ (finiteProjectiveModules (End P)ᵐᵒᵖ).ι).Additive :=
-    Functor.additive_of_iso hP.projectiveEquivalenceCompιIso.symm
-  Functor.additive_of_comp_faithful _ (finiteProjectiveModules (End P)ᵐᵒᵖ).ι
+    hP.projectiveEquivalence.functor.Additive := by
+  rw [projectiveEquivalence_functor]
+  unfold projectivizationFunctor
+  infer_instance
 
 /-- The underlying module of `hP.projectiveEquivalence.functor.obj X` is
 `(preadditiveCoyonedaObj P).obj X.obj`. -/
@@ -80,22 +88,17 @@ theorem projectiveEquivalenceCompιIso_hom_app (hP : IsProgenerator P) [IsIdempo
     (X : (isProjective C).FullSubcategory) :
     hP.projectiveEquivalenceCompιIso.hom.app X =
       eqToHom (hP.projectiveEquivalence_functor_obj_obj X) := by
-  dsimp [projectiveEquivalenceCompιIso, projectiveEquivalence, Equivalence.trans,
-    Functor.asEquivalence, ObjectProperty.ιOfLECompιIso]
-  simp only [projectivizationFunctorCompιIso_hom_app, Functor.comp_obj, ObjectProperty.ι_obj,
-    preadditiveCoyonedaObj_map, Category.comp_id, Category.id_comp]
-  exact ModuleCat.hom_ext (LinearMap.ext fun _ ↦ rfl)
+  simp [-preadditiveCoyonedaObj_map, projectiveEquivalenceCompιIso]
+  dsimp [projectivizationFunctor]
+  simp
 
 @[simp]
 theorem projectiveEquivalenceCompιIso_inv_app (hP : IsProgenerator P) [IsIdempotentComplete C]
     (X : (isProjective C).FullSubcategory) :
     hP.projectiveEquivalenceCompιIso.inv.app X =
       eqToHom (hP.projectiveEquivalence_functor_obj_obj X).symm := by
-  dsimp [projectiveEquivalenceCompιIso, projectiveEquivalence, Equivalence.trans,
-    Functor.asEquivalence, ObjectProperty.ιOfLECompιIso]
-  simp only [preadditiveCoyonedaObj_map, Category.comp_id, projectivizationFunctorCompιIso_inv_app,
-    Functor.comp_obj, ObjectProperty.ι_obj, ObjectProperty.ιOfLE_obj_obj]
-  exact ModuleCat.hom_ext (LinearMap.ext fun _ ↦ rfl)
+  rw [← cancel_epi (hP.projectiveEquivalenceCompιIso.hom.app X), Iso.hom_inv_id_app,
+    projectiveEquivalenceCompιIso_hom_app, eqToHom_trans, eqToHom_refl]
 
 /-- The action of `hP.projectiveEquivalence.functor` on morphisms agrees with `Hom(P, -)` modulo the
 comparison isomorphism `hP.projectiveEquivalenceCompιIso`. -/

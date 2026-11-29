@@ -141,12 +141,16 @@ theorem finitePresentationModules_preadditiveCoyonedaObj_obj (hP : IsProgenerato
     ⟨finiteProjectiveModules_preadditiveCoyonedaObj_obj hQ₀,
       finiteProjectiveModules_preadditiveCoyonedaObj_obj hQ₁⟩
 
+private theorem faithful_preadditiveCoyonedaObj (hP : IsProgenerator P) :
+    (preadditiveCoyonedaObj P).Faithful :=
+  (isSeparator_iff_faithful_preadditiveCoyonedaObj P).mp hP.isSeparator
+
 /-- For a progenerator `P` of an abelian category `C`, `Hom(P, -)` is bijective on morphisms
 between arbitrary objects of `C`. -/
 theorem preadditiveCoyonedaObj_map_bijective (hP : IsProgenerator P) (X Y : C) :
     Function.Bijective ((preadditiveCoyonedaObj P).map : (X ⟶ Y) → _) := by
   have := hP.projective
-  have := (isSeparator_iff_faithful_preadditiveCoyonedaObj P).mp hP.isSeparator
+  have := hP.faithful_preadditiveCoyonedaObj
   refine ⟨fun _ _ h ↦ (preadditiveCoyonedaObj P).map_injective h, fun φ ↦ ?_⟩
   · obtain @⟨Q₀, Q₁, u, c, hc, hQ₀, hQ₁⟩ := hP.presented_additiveClosure X
     obtain ⟨h, hh⟩ := (TauCeti.preadditiveCoyonedaObj_map_bijective hQ₁ Y).2
@@ -210,7 +214,7 @@ instance full_progeneratorFunctor (hP : IsProgenerator P) : hP.progeneratorFunct
 
 instance faithful_progeneratorFunctor (hP : IsProgenerator P) :
     hP.progeneratorFunctor.Faithful :=
-  have := (isSeparator_iff_faithful_preadditiveCoyonedaObj P).mp hP.isSeparator
+  have := hP.faithful_preadditiveCoyonedaObj
   by unfold progeneratorFunctor; infer_instance
 
 /-- **The progenerator equivalence.** For a progenerator `P` of an abelian category `C`, `Hom(P, -)`
@@ -267,26 +271,22 @@ theorem additiveClosureCompProgeneratorFunctorIso_hom_app (hP : IsProgenerator P
       eqToHom (hP.progeneratorFunctor_obj_obj X.obj) := by
   rw [additiveClosureCompProgeneratorFunctorIso, Functor.fullyFaithfulCancelRight_hom_app,
     ← ObjectProperty.ι_map, Functor.map_preimage]
-  simp only [Functor.comp_obj, ObjectProperty.ι_obj, ObjectProperty.ιOfLE_obj_obj, Iso.trans_hom,
-    Functor.isoWhiskerLeft_hom, Iso.symm_hom, NatTrans.comp_app, Functor.associator_hom_app,
-    Functor.whiskerLeft_app, progeneratorFunctorCompιIso_hom_app,
-    projectivizationFunctorCompιIso_inv_app, Functor.associator_inv_app, Category.comp_id,
-    Category.id_comp]
-  exact ModuleCat.hom_ext (LinearMap.ext fun _ ↦ rfl)
+  simp
+  dsimp [projectivizationFunctor]
+  simp
 
 @[simp]
 theorem additiveClosureCompProgeneratorFunctorIso_inv_app (hP : IsProgenerator P)
     (X : (additiveClosure P).FullSubcategory) :
     (hP.additiveClosureCompProgeneratorFunctorIso.inv.app X).hom =
       eqToHom (hP.progeneratorFunctor_obj_obj X.obj).symm := by
-  rw [additiveClosureCompProgeneratorFunctorIso, Functor.fullyFaithfulCancelRight_inv_app,
-    ← ObjectProperty.ι_map, Functor.map_preimage]
-  simp only [Functor.comp_obj, ObjectProperty.ιOfLE_obj_obj, ObjectProperty.ι_obj, Iso.trans_inv,
-    Iso.symm_inv, Functor.isoWhiskerLeft_inv, Category.assoc, NatTrans.comp_app,
-    Functor.associator_hom_app, Functor.whiskerLeft_app, projectivizationFunctorCompιIso_hom_app,
-    progeneratorFunctorCompιIso_inv_app, Functor.associator_inv_app, Category.comp_id,
-    Category.id_comp]
-  exact ModuleCat.hom_ext (LinearMap.ext fun _ ↦ rfl)
+  have : IsIso (hP.additiveClosureCompProgeneratorFunctorIso.hom.app X).hom :=
+    ((finitePresentationModules _).ι.mapIso
+      (hP.additiveClosureCompProgeneratorFunctorIso.app X)).isIso_hom
+  refine (cancel_epi (hP.additiveClosureCompProgeneratorFunctorIso.hom.app X).hom).mp ?_
+  rw [← ObjectProperty.FullSubcategory.comp_hom, Iso.hom_inv_id_app,
+    additiveClosureCompProgeneratorFunctorIso_hom_app]
+  simp [projectivizationFunctor]
 
 /-- On `proj C`, `hP.progeneratorEquivalence.functor` restricts to
 `hP.projectiveEquivalence.functor` followed by the inclusion of finitely generated projective
@@ -312,16 +312,20 @@ theorem isProjectiveCompProgeneratorEquivalenceFunctorIso_hom_app (hP : IsProgen
       eqToHom (by simp) := by
   rw [isProjectiveCompProgeneratorEquivalenceFunctorIso, Functor.fullyFaithfulCancelRight_hom_app,
     ← ObjectProperty.ι_map, Functor.map_preimage]
-  simp [ObjectProperty.ιOfLECompιIso]
+  simp
 
 @[simp]
 theorem isProjectiveCompProgeneratorEquivalenceFunctorIso_inv_app (hP : IsProgenerator P)
     (X : (isProjective C).FullSubcategory) :
     (hP.isProjectiveCompProgeneratorEquivalenceFunctorIso.inv.app X).hom =
       eqToHom (by simp) := by
-  rw [isProjectiveCompProgeneratorEquivalenceFunctorIso, Functor.fullyFaithfulCancelRight_inv_app,
-    ← ObjectProperty.ι_map, Functor.map_preimage]
-  simp [ObjectProperty.ιOfLECompιIso]
+  have : IsIso (hP.isProjectiveCompProgeneratorEquivalenceFunctorIso.hom.app X).hom :=
+    ((finitePresentationModules _).ι.mapIso
+      (hP.isProjectiveCompProgeneratorEquivalenceFunctorIso.app X)).isIso_hom
+  refine (cancel_epi (hP.isProjectiveCompProgeneratorEquivalenceFunctorIso.hom.app X).hom).mp ?_
+  rw [← ObjectProperty.FullSubcategory.comp_hom, Iso.hom_inv_id_app,
+    isProjectiveCompProgeneratorEquivalenceFunctorIso_hom_app]
+  simp
 
 end IsProgenerator
 

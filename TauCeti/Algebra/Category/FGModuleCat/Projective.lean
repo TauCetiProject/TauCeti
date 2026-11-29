@@ -78,6 +78,8 @@ instance projective_tensorObj {S : Type u} [CommRing S]
 /-- A finitely generated projective module is a projective object of `FGModuleCat R`. -/
 theorem projective_of_moduleProjective (X : FGModuleCat.{v} R)
     [Module.Projective R X] : Projective X :=
+  have : (ModuleCat.isFG.{v} R).ι.PreservesEpimorphisms :=
+    inferInstanceAs (forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R)).PreservesEpimorphisms
   (ModuleCat.isFG.{v} R).projective_of_moduleProjective X
 
 /-- Every finite free module is a projective object. -/
