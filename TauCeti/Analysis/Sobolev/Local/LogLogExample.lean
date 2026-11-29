@@ -14,6 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import Mathlib.MeasureTheory.Function.L2Space
+import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.PDE.FundamentalSolution.Planar.DistributionalLaplacian
@@ -53,9 +54,12 @@ from the origin `u` is smooth. Hence `u` lies in the local class `W^{1,p}` of `b
 
 On the other hand `u(z) → ∞` as `z → 0` (`TauCeti.tendsto_logLogInterior`), so no function equal
 to `u` almost everywhere near the origin is continuous at the origin
-(`TauCeti.not_continuousAt_of_ae_eq_logLogInterior`). Cutting `u` off with a bump function and
-translating it, every planar set `U` with nonempty interior carries, for `p ≤ 2`, a member of the
-local class `W^{1,p}` of `U` with no continuous representative on `U`
+(`TauCeti.not_continuousAt_of_ae_eq_logLogInterior`). On any normed group, against a measure
+positive on open sets and null on points, no function equal to `log log (4 / ‖x‖)` almost
+everywhere on the closed unit ball is essentially bounded
+(`TauCeti.not_memLp_top_of_ae_eq_log_log`). Cutting `u` off with a bump function and translating
+it, every planar set `U` with nonempty interior carries, for `p ≤ 2`, a member of the local
+class `W^{1,p}` of `U` with no continuous representative on `U`
 (`TauCeti.exists_memWkpLoc_one_forall_ae_eq_not_continuousOn`). For `p > 2` and `U` open there is
 always one, by Morrey's inequality `TauCeti.MemWkpLoc.continuousOn_preciseRepresentative`. So
 continuity of `W^{1,p}_loc` functions, needed to define Sobolev maps into a manifold through
@@ -261,6 +265,33 @@ theorem not_continuousAt_of_ae_eq_logLogInterior {s : Set ℂ} {g : ℂ → ℝ}
     (hg : g =ᵐ[volume.restrict s] logLogInterior) :
     ¬ ContinuousAt g 0 :=
   not_continuousAt_of_tendsto_of_ae_eq tendsto_logLogInterior (disjoint_nhds_atTop _) hs hg
+
+/-- **`log log (4 / ‖x‖)` is not essentially bounded.** On a normed group with a measure `μ` that
+is positive on nonempty open sets and vanishes on points, such as an additive Haar measure in
+positive dimension, a function equal almost everywhere on the closed unit ball to
+`log log (4 / ‖x‖)`, which tends to `∞` at the origin, is not in `L^∞(μ)`. -/
+theorem not_memLp_top_of_ae_eq_log_log {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E]
+    {μ : Measure E} [μ.IsOpenPosMeasure] [NullSingletonClass μ] {f : E → ℝ}
+    (hf : ∀ᵐ x ∂μ, ‖x‖ ≤ 1 → f x = Real.log (Real.log (4 / ‖x‖))) :
+    ¬ MemLp f ∞ μ := by
+  intro hmem
+  set M := lpNorm f ∞ μ
+  -- Near the origin, `log log (4 / ‖x‖)` exceeds the essential bound `M`.
+  have hlim : Tendsto (fun x : E ↦ Real.log (Real.log (4 / ‖x‖))) (𝓝[≠] 0) atTop :=
+    (Real.tendsto_log_log_const_div_nhdsNE_zero four_ne_zero).comp
+      ((tendsto_norm_nhdsNE_zero (E := E)).mono_right (nhdsGT_le_nhdsNE 0))
+  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff_ball.1 (eventually_nhdsWithin_iff.1
+    ((hlim.eventually_gt_atTop M).and eventually_mem_nhdsWithin |>.and
+      (eventually_nhdsWithin_of_eventually_nhds (closedBall_mem_nhds 0 one_pos))))
+  -- So almost every point of `ball 0 δ` is the origin, which is impossible.
+  have hnull : μ (ball 0 δ) = 0 := by
+    refine measure_eq_zero_iff_ae_notMem.2 ?_
+    filter_upwards [hf, ae_le_lpNorm_exponent_top hmem,
+      measure_eq_zero_iff_ae_notMem.1 (measure_singleton (μ := μ) (0 : E))] with x hfx hM hx0 hx
+    obtain ⟨⟨hgt, -⟩, hx1⟩ := hball x hx hx0
+    rw [hfx (mem_closedBall_zero_iff.1 hx1)] at hM
+    exact (hgt.trans_le ((le_abs_self _).trans_eq (Real.norm_eq_abs _ ▸ rfl) |>.trans hM)).false
+  exact (measure_ball_pos μ 0 hδ).ne' hnull
 
 /-- **For `p ≤ 2` some member of the local class `W^{1,p}` has no continuous representative.**
 For every `p ≤ 2` and every planar set `U` with nonempty interior, some function in the local

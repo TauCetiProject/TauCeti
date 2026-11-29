@@ -5,17 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.Dilation
 public import TauCeti.Analysis.Sobolev.W1p.Basic
-public import Mathlib.Analysis.Calculus.ContDiff.Defs
-import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
-import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
-import Mathlib.MeasureTheory.Measure.OpenPos
-import TauCeti.Analysis.SpecialFunctions.Log.InvLog
-import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.Sobolev.Local.LogLogExample
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
 import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
@@ -27,8 +19,9 @@ The `L²`-based Gagliardo–Nirenberg inequality on a space `E` of dimension `d`
 
 `‖u‖_q ≤ C ‖u‖₂ ^ (1 - θ) ‖∇u‖₂ ^ θ`,  `θ = d (1/2 - 1/q)`,
 
-for `2 ≤ q ≤ 2d / (d - 2)` when `d ≥ 3` and `2 ≤ q < ∞` when `d = 2`. This file records the two
-facts that fix its exponents.
+for `2 ≤ q ≤ 2d / (d - 2)` when `d ≥ 3` and `2 ≤ q < ∞` when `d = 2`. Two facts fix its
+exponents; the first is proved in `TauCeti.Analysis.Sobolev.GagliardoNirenberg`, and this file
+proves the second.
 
 * **Scaling forces `θ`.** Replacing `u` by its dilate `u (r⁻¹ •)` multiplies `‖u‖_q` by
   `r ^ (d / q)`, `‖u‖₂` by `r ^ (d / 2)` and `‖∇u‖₂` by `r ^ (d / 2 - 1)`
@@ -36,9 +29,11 @@ facts that fix its exponents.
   `MeasureTheory.Measure.eLpNorm_fderiv_comp_inv_smul`). If the inequality held, for some `θ`
   and some constant, for all compactly supported smooth functions, then applying it to the
   dilates of one bump function would bound `r ^ (d / q - d / 2 + θ)` uniformly in `r > 0`, so
-  that exponent vanishes and `θ = d / 2 - d / q` (`eq_of_forall_eLpNorm_le_mul_rpow_mul_rpow`).
-  This holds for every exponent `q`, `q = ∞` included, and on every finite-dimensional real
-  normed space with an additive Haar measure.
+  that exponent vanishes and `θ = d / 2 - d / q`
+  (`TauCeti.eq_of_forall_eLpNorm_le_mul_rpow_mul_rpow`, in
+  `TauCeti.Analysis.Sobolev.GagliardoNirenberg`). This holds for every exponent `q ≠ 0`,
+  `q = ∞` included, on every nontrivial finite-dimensional real normed space with an additive
+  Haar measure.
 * **In dimension two the endpoint `q = ∞` is excluded.** In a two-dimensional real inner product
   space, the function `log log (4 / ‖x‖)`, multiplied by a smooth cutoff equal to `1` near the
   origin, lies in `W^{1,2}` of the whole space but is not essentially bounded
@@ -46,7 +41,8 @@ facts that fix its exponents.
   `‖u‖_∞ ≤ C ‖u‖₂ ^ (1 - θ) ‖∇u‖₂ ^ θ` with `0 ≤ θ ≤ 1` holds on `W^{1,2}`
   (`not_exists_eLpNorm_w1p_value_top_le_of_finrank_eq_two`), although scaling alone allows
   `θ = 1` there. The function is transported from the planar example `TauCeti.logLogInterior`
-  on `ℂ` along a linear isometry onto `ℂ`.
+  on `ℂ` along a linear isometry onto `ℂ`, and it is unbounded by
+  `TauCeti.not_memLp_top_of_ae_eq_log_log`.
 
 ## References
 
@@ -68,97 +64,6 @@ open scoped ENNReal NNReal
 
 namespace TauCeti.Examples.GagliardoNirenberg
 
-section Scaling
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
-  [FiniteDimensional ℝ E] {μ : Measure E} [μ.IsAddHaarMeasure]
-
-/-- Testing a putative Gagliardo–Nirenberg inequality on the dilate `u (r⁻¹ •)` of a compactly
-supported `Cᵏ` function `u` and collecting the powers of `r`: the left side carries
-`r ^ (d / q)` and the right side `r ^ (d / 2 - θ)`. -/
-private theorem ofReal_rpow_mul_eLpNorm_le_of_forall {q : ℝ≥0∞} {k : ℕ∞} {θ : ℝ} {C : ℝ≥0}
-    (h : ∀ u : E → ℝ, ContDiff ℝ k u → HasCompactSupport u →
-      eLpNorm u q μ ≤ C * (eLpNorm u 2 μ ^ (1 - θ) * eLpNorm (fderiv ℝ u) 2 μ ^ θ))
-    {u : E → ℝ} (hu : ContDiff ℝ k u) (huc : HasCompactSupport u) (hB : eLpNorm u 2 μ ≠ ∞)
-    (hG : eLpNorm (fderiv ℝ u) 2 μ ≠ ∞) {r : ℝ} (hr : 0 < r) :
-    ENNReal.ofReal (r ^ ((finrank ℝ E : ℝ) / q.toReal)) * eLpNorm u q μ ≤
-      C * (ENNReal.ofReal (r ^ ((finrank ℝ E : ℝ) / 2 - θ)) *
-        (eLpNorm u 2 μ ^ (1 - θ) * eLpNorm (fderiv ℝ u) 2 μ ^ θ)) := by
-  have h1 := h (fun x ↦ u (r⁻¹ • x))
-    (hu.comp (ContDiff.const_smul r⁻¹ (contDiff_id (𝕜 := ℝ) (E := E))))
-    (huc.comp_homeomorph (Homeomorph.smul (Units.mk0 r⁻¹ (inv_ne_zero hr.ne'))))
-  rw [μ.eLpNorm_comp_inv_smul _ hr.ne' q, μ.eLpNorm_comp_inv_smul _ hr.ne' 2,
-    μ.eLpNorm_fderiv_comp_inv_smul _ hr.ne' 2, abs_of_pos hr, ENNReal.toReal_ofNat] at h1
-  refine h1.trans_eq ?_
-  rw [ENNReal.mul_rpow_of_ne_top ENNReal.ofReal_ne_top hB,
-    ENNReal.mul_rpow_of_ne_top ENNReal.ofReal_ne_top hG,
-    ENNReal.ofReal_rpow_of_pos (Real.rpow_pos_of_pos hr _),
-    ENNReal.ofReal_rpow_of_pos (Real.rpow_pos_of_pos hr _), ← Real.rpow_mul hr.le,
-    ← Real.rpow_mul hr.le, mul_mul_mul_comm, ← ENNReal.ofReal_mul (by positivity),
-    ← Real.rpow_add hr]
-  congr 4
-  ring
-
-/-- **Scaling forces the exponent of the Gagliardo–Nirenberg inequality.** Let `E` be a nontrivial
-finite-dimensional real normed space of dimension `d` with an additive Haar measure `μ`, and let
-`q ≠ 0`. If for some real `θ` and some constant `C` the inequality
-
-`‖u‖_q ≤ C ‖u‖₂ ^ (1 - θ) ‖Du‖₂ ^ θ`
-
-holds for every compactly supported `Cᵏ` function `u : E → ℝ`, then `θ = d / 2 - d / q`, where
-`1 / q` is `0` for `q = ∞`. -/
-theorem eq_of_forall_eLpNorm_le_mul_rpow_mul_rpow [Nontrivial E] {q : ℝ≥0∞} (hq : q ≠ 0)
-    {k : ℕ∞} {θ : ℝ} {C : ℝ≥0}
-    (h : ∀ u : E → ℝ, ContDiff ℝ k u → HasCompactSupport u →
-      eLpNorm u q μ ≤ C * (eLpNorm u 2 μ ^ (1 - θ) * eLpNorm (fderiv ℝ u) 2 μ ^ θ)) :
-    θ = finrank ℝ E / 2 - finrank ℝ E * (q⁻¹).toReal := by
-  -- Fix one bump function; its dilates are admissible test functions.
-  set φ : ContDiffBump (0 : E) := ⟨1, 2, one_pos, one_lt_two⟩
-  have hφc : Continuous (φ : E → ℝ) := (φ.contDiff (n := 0)).continuous
-  have hdφc : Continuous (fderiv ℝ (φ : E → ℝ)) :=
-    (φ.contDiff (n := 1)).continuous_fderiv one_ne_zero
-  have hφ0 : (φ : E → ℝ) 0 ≠ 0 := by
-    rw [φ.one_of_mem_closedBall (by simp [φ.rIn_pos.le])]
-    exact one_ne_zero
-  -- The bump is not constant, since it vanishes at distance `2` from the origin.
-  have hdφ : ∃ x, fderiv ℝ (φ : E → ℝ) x ≠ 0 := by
-    by_contra! hcon
-    obtain ⟨y, hy⟩ := exists_norm_eq E (zero_le_two (α := ℝ))
-    refine hφ0 ((is_const_of_fderiv_eq_zero (φ.contDiff (n := 1)).differentiable_one hcon
-      0 y).trans (φ.zero_of_le_dist ?_))
-    rw [dist_zero_right, hy]
-  obtain ⟨x₁, hx₁⟩ := hdφ
-  set A := eLpNorm (φ : E → ℝ) q μ
-  set B := eLpNorm (φ : E → ℝ) 2 μ
-  set G := eLpNorm (fderiv ℝ (φ : E → ℝ)) 2 μ with hG
-  -- A continuous function vanishing almost everywhere vanishes identically.
-  have hφne : (φ : E → ℝ) ≠ 0 := fun h1 ↦ hφ0 (congrFun h1 0)
-  have hA : A ≠ 0 := fun h0 ↦ hφne
-    ((Continuous.ae_eq_iff_eq μ hφc continuous_zero).1 ((eLpNorm_eq_zero_iff hq).1 h0))
-  have hB0 : B ≠ 0 := fun h0 ↦ hφne
-    ((Continuous.ae_eq_iff_eq μ hφc continuous_zero).1 ((eLpNorm_eq_zero_iff two_ne_zero).1 h0))
-  have hG0 : G ≠ 0 := by
-    intro h0
-    replace h0 := (eLpNorm_norm _ hdφc.aestronglyMeasurable).trans (hG ▸ h0)
-    have h1 : (fun x ↦ ‖fderiv ℝ (φ : E → ℝ) x‖) = 0 :=
-      (Continuous.ae_eq_iff_eq μ hdφc.norm continuous_zero).1
-        ((eLpNorm_eq_zero_iff two_ne_zero).1 h0)
-    exact hx₁ (norm_eq_zero.1 (congrFun h1 x₁))
-  have hBt : B ≠ ∞ :=
-    (hφc.memLp_of_hasCompactSupport (μ := μ) (p := 2) φ.hasCompactSupport).eLpNorm_lt_top.ne
-  have hGt : G ≠ ∞ := (hdφc.memLp_of_hasCompactSupport (μ := μ) (p := 2)
-    (φ.hasCompactSupport.fderiv (𝕜 := ℝ))).eLpNorm_lt_top.ne
-  have hK : B ^ (1 - θ) * G ^ θ ≠ ∞ :=
-    ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_ne_zero hB0 hBt)
-      (ENNReal.rpow_ne_top_of_ne_zero hG0 hGt)
-  have he := Real.eq_zero_of_forall_rpow_le (K := C * (B ^ (1 - θ) * G ^ θ).toReal / A.toReal)
-    fun r hr ↦ Real.rpow_sub_le_div_of_ofReal_rpow_mul_le hr hA hK
-      (ofReal_rpow_mul_eLpNorm_le_of_forall h (φ.contDiff (n := k)) φ.hasCompactSupport hBt hGt hr)
-  rw [ENNReal.toReal_inv, ← div_eq_mul_inv]
-  linarith
-
-end Scaling
-
 section Endpoint
 
 /-- The planar example `log log (4 / ‖z‖)` agrees on the closed unit disc with an element of
@@ -179,31 +84,6 @@ private theorem exists_w1p_value_eq_logLogInterior :
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
-
-/-- A function equal near the origin to `log log (4 / ‖x‖)`, which tends to `∞` at the origin, is
-not essentially bounded against any additive Haar measure. -/
-private theorem not_memLp_top_of_ae_eq_log_log [Nontrivial E] {μ : Measure E}
-    [μ.IsAddHaarMeasure] {f : E → ℝ}
-    (hf : ∀ᵐ x ∂μ, ‖x‖ ≤ 1 → f x = Real.log (Real.log (4 / ‖x‖))) :
-    ¬ MemLp f ∞ μ := by
-  intro hmem
-  set M := lpNorm f ∞ μ
-  -- Near the origin, `log log (4 / ‖x‖)` exceeds the essential bound `M`.
-  have hlim : Tendsto (fun x : E ↦ Real.log (Real.log (4 / ‖x‖))) (𝓝[≠] 0) atTop :=
-    (Real.tendsto_log_log_const_div_nhdsNE_zero four_ne_zero).comp
-      ((tendsto_norm_nhdsNE_zero (E := E)).mono_right (nhdsGT_le_nhdsNE 0))
-  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff_ball.1 (eventually_nhdsWithin_iff.1
-    ((hlim.eventually_gt_atTop M).and eventually_mem_nhdsWithin |>.and
-      (eventually_nhdsWithin_of_eventually_nhds (closedBall_mem_nhds 0 one_pos))))
-  -- So almost every point of `ball 0 δ` is the origin, which is impossible.
-  have hnull : μ (ball 0 δ) = 0 := by
-    refine measure_eq_zero_iff_ae_notMem.2 ?_
-    filter_upwards [hf, ae_le_lpNorm_exponent_top hmem,
-      measure_eq_zero_iff_ae_notMem.1 (measure_singleton (μ := μ) (0 : E))] with x hfx hM hx0 hx
-    obtain ⟨⟨hgt, -⟩, hx1⟩ := hball x hx hx0
-    rw [hfx (mem_closedBall_zero_iff.1 hx1)] at hM
-    exact (hgt.trans_le ((le_abs_self _).trans_eq (Real.norm_eq_abs _ ▸ rfl) |>.trans hM)).false
-  exact (measure_ball_pos μ 0 hδ).ne' hnull
 
 /-- **`W^{1,2}` in dimension two contains unbounded functions.** In a two-dimensional real inner
 product space `E`, some `u ∈ W^{1,2}(E)` equals `log log (4 / ‖x‖)` almost everywhere on the closed
@@ -237,8 +117,8 @@ two-dimensional real inner product space `E` there is no constant `C` and no `θ
 
 for every `u ∈ W^{1,2}(E)`: the right side is always finite, while
 `exists_w1p_value_eq_log_log_not_memLp_top_of_finrank_eq_two` supplies an element of `W^{1,2}(E)`
-that is not essentially bounded. By `eq_of_forall_eLpNorm_le_mul_rpow_mul_rpow`, `θ = 1` is the
-only exponent that scaling allows at `q = ∞` in dimension two. -/
+that is not essentially bounded. By `TauCeti.eq_of_forall_eLpNorm_le_mul_rpow_mul_rpow`, `θ = 1`
+is the only exponent that scaling allows at `q = ∞` in dimension two. -/
 theorem not_exists_eLpNorm_w1p_value_top_le_of_finrank_eq_two (hE : finrank ℝ E = 2) :
     ¬ ∃ (C : ℝ≥0) (θ : ℝ), 0 ≤ θ ∧ θ ≤ 1 ∧ ∀ u : W1p (volume : Measure E) ⊤ 2,
       eLpNorm (W1p.value u) ∞ volume ≤
