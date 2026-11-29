@@ -149,7 +149,9 @@ theorem continuousOn_branchLog (x₀ : M) :
   have hΦ : Continuous Φ := (continuous_postcomp_manifoldWeakWhitney G).comp
     (continuous_prodMk_manifoldWeakWhitney.comp (continuous_id.prodMk continuous_const))
   have hΦ_apply (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (x : M) :
-      Φ f x = w₀ x + logNearOne (f x * exp (-w₀ x)) := rfl
+      Φ f x = w₀ x + logNearOne (f x * exp (-w₀ x)) := by
+    rw [ContMDiffMap.comp_apply, ContMDiffMap.prodMk_apply, ContMDiffMap.id_apply,
+      ContMDiffMap.coeFn_mk]
   have hΦ₀ : Φ f₀ x₀ = log (f₀ x₀) := by
     rw [hΦ_apply, hinv, mul_inv_cancel₀ (hf₀ x₀), logNearOne_eq (by simp), log_one, add_zero,
       branchLog_apply_self hf₀]

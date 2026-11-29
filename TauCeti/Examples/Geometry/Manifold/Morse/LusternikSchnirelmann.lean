@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.Morse.Sphere.Degenerate
 public import TauCeti.Geometry.Manifold.Morse.Torus.Basic
 public import TauCeti.Topology.Homotopy.LusternikSchnirelmann.RealProjective
 public import TauCeti.Topology.Homotopy.LusternikSchnirelmann.Sphere
+import TauCeti.Topology.Order.Interval.Contractible
 
 /-!
 # The Lusternik–Schnirelmann bound on small manifolds
@@ -227,8 +228,6 @@ example : ContMDiff (𝓡∂ 1) 𝓘(ℝ) ∞ (Subtype.val : Icc x y → ℝ) �
     simp only [mfderiv_subtypeVal_Icc_one, zero_apply] at h
     -- The tangent spaces of `ℝ` are `ℝ` itself, with its own unit.
     exact one_ne_zero (α := ℝ) h
-  have : ContractibleSpace (Icc x y) :=
-    (convex_Icc x y).contractibleSpace (nonempty_Icc.2 (Fact.out : x < y).le)
   refine ⟨contMDiff_subtypeVal_Icc, hcrit, lsCategoryCount_univ_of_contractibleSpace, ?_⟩
   rw [hcrit, lsCategoryCount_univ_of_contractibleSpace]
   exact not_le.2 zero_lt_one

@@ -5,16 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Connected.LocallyPathConnected
 public import Mathlib.Topology.UnitInterval
-import Mathlib.Topology.Algebra.Module.LocallyConvex
+public import TauCeti.Topology.Order.Interval.Contractible
 
 /-!
-# Path-connectedness and local path-connectedness of the unit interval
+# Path-connectedness of the unit interval
 
-The unit interval `I = [0, 1]` in `ℝ` is convex, hence locally path-connected
-(`unitInterval.instLocallyPathConnectedSpace`) and path-connected
-(`unitInterval.instPathConnectedSpace`).
+The unit interval `I = [0, 1]` in `ℝ` is a closed interval, hence locally path-connected
+(`Set.Icc.locallyPathConnectedSpace`), and path-connected (`unitInterval.instPathConnectedSpace`).
 -/
 
 public section
@@ -22,10 +20,6 @@ public section
 open Set
 
 namespace unitInterval
-
-/-- **The unit interval `I = [0, 1]` is locally path-connected.** -/
-instance instLocallyPathConnectedSpace : LocallyPathConnectedSpace I :=
-  Convex.locallyPathConnectedSpace ℝ (convex_Icc (0 : ℝ) 1)
 
 /-- **The unit interval `I = [0, 1]` is path-connected.** -/
 instance instPathConnectedSpace : PathConnectedSpace I :=
