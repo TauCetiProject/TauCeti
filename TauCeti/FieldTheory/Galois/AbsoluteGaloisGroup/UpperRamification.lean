@@ -7,8 +7,8 @@ module
 
 public import Mathlib.FieldTheory.AbsoluteGaloisGroup
 public import Mathlib.FieldTheory.Galois.GaloisClosure
-public import TauCeti.RingTheory.LocalRing.Herbrand
-import Mathlib.FieldTheory.Galois.Profinite
+public import TauCeti.RingTheory.LocalRing.Herbrand.Basic
+import TauCeti.FieldTheory.Galois.FiniteLevel
 import TauCeti.FieldTheory.Galois.GaloisClosure
 import TauCeti.RingTheory.Valuation.RamificationGroup
 import TauCeti.RingTheory.Valuation.ValuationSubring
@@ -25,8 +25,8 @@ preimages, and `le_absoluteUpperRamificationGroup_iff` tests subgroup bounds at 
 `absoluteUpperRamificationGroup_antitone` and `isClosed_absoluteUpperRamificationGroup` give a
 decreasing filtration by Krull-closed subgroups, using
 `TauCeti.IsLocalRing.upperRamificationGroup_antitone` and
-`InfiniteGalois.restrictNormalHom_continuous`. `absoluteUpperRamificationGroup_zero` identifies the
-term at zero with the image of inertia, using
+`TauCeti.isClosed_iInf_comap_restrictNormalHom`. `absoluteUpperRamificationGroup_zero` identifies
+the term at zero with the image of inertia, using
 `TauCeti.IsLocalRing.ramificationGroup_zero_eq_inertiaSubgroup` and
 `FiniteGaloisIntermediateField.exists_expChar_pow_mem`.
 
@@ -96,12 +96,8 @@ theorem absoluteUpperRamificationGroup_antitone :
 /-- Each absolute upper ramification subgroup is closed in the Krull topology. -/
 theorem isClosed_absoluteUpperRamificationGroup (u : ℝ) :
     IsClosed (O.absoluteUpperRamificationGroup u : Set (Field.absoluteGaloisGroup K)) := by
-  rw [absoluteUpperRamificationGroup_def, Subgroup.coe_iInf]
-  refine isClosed_iInter fun M ↦ ?_
-  rw [@Subgroup.coe_comap (Field.absoluteGaloisGroup K) _ _ _ _ (AlgEquiv.restrictNormalHom ↥M)]
-  -- The absolute Galois group carries the Krull topology of the algebraic closure.
-  exact (isClosed_discrete _).preimage
-    (InfiniteGalois.restrictNormalHom_continuous M.toIntermediateField)
+  rw [absoluteUpperRamificationGroup_def]
+  exact TauCeti.isClosed_iInf_comap_restrictNormalHom _
 
 /-- At zero the absolute upper ramification subgroup is inertia, viewed in the full absolute
 Galois group. This holds for every valuation subring of the algebraic closure. -/
