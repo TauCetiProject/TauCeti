@@ -90,8 +90,8 @@ theorem cubicExtendHom_injective (N : ℕ) : Function.Injective (cubicExtendHom 
 
 theorem cubicFactor_cubicExtendHom (N : ℕ) (a b : Multiplicative (Fin N → ZMod 3)) :
     cubicFactor (N + 1) (cubicExtendHom N a) (cubicExtendHom N b) = cubicFactor N a b := by
-  rw [cubicFactor_apply, cubicFactor_apply]
-  exact congrArg (fun z ↦ cubeRootPow (2 * z)) (chainForm_snoc_zero a.toAdd b.toAdd)
+  rw [cubicFactor_apply, cubicFactor_apply, cubicExtendHom_apply, cubicExtendHom_apply,
+    toAdd_ofAdd, toAdd_ofAdd, chainForm_snoc_zero]
 
 variable (N : ℕ)
 
@@ -186,8 +186,10 @@ noncomputable def cubicFixedIncl (N : ℕ) : cubicFixed N →ₐ[ℂ] cubicFixed
 theorem coe_cubicFixedIncl (N : ℕ) (x : cubicFixed N) :
     (cubicFixedIncl N x : CubicTorus (N + 1)) = cubicIncl N x := (rfl)
 
-theorem cubicFixedIncl_injective (N : ℕ) : Function.Injective (cubicFixedIncl N) :=
-  fun _ _ h ↦ Subtype.ext (cubicIncl_injective N (congrArg Subtype.val h))
+theorem cubicFixedIncl_injective (N : ℕ) : Function.Injective (cubicFixedIncl N) := by
+  intro _ _ h
+  exact Subtype.ext <| cubicIncl_injective N <| by
+    simpa only [coe_cubicFixedIncl] using congrArg Subtype.val h
 
 end Inclusion
 
@@ -214,8 +216,10 @@ theorem cubicHom_strandIncl (n : ℕ) (x : TemperleyLieb ℂ (Real.sqrt 3 : ℂ)
 /-- `cubicHom` intertwines `TemperleyLieb.strandIncl` with `cubicFixedIncl`. -/
 theorem cubicHom_strandIncl_eq_cubicFixedIncl (n : ℕ)
     (x : TemperleyLieb ℂ (Real.sqrt 3 : ℂ) (n + 1)) :
-    cubicHom (n + 2) (strandIncl x) = cubicFixedIncl n (cubicHom (n + 1) x) :=
-  Subtype.ext (cubicHom_strandIncl n x)
+    cubicHom (n + 2) (strandIncl x) = cubicFixedIncl n (cubicHom (n + 1) x) := by
+  apply Subtype.ext
+  rw [coe_cubicFixedIncl]
+  exact cubicHom_strandIncl n x
 
 /-- The unnormalized Markov trace on `TemperleyLieb ℂ (√3 : ℂ) m` obtained by pulling back
 `(√3) ^ m` times the scalar coefficient along the cubic comparison map. -/

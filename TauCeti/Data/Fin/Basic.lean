@@ -369,16 +369,12 @@ theorem partialProd_last_eq_of_eq_one {M : Type*} [Monoid M] :
       partialProd f (last n) = f j
   | 0, _, j, _ => j.elim0
   | n + 1, f, j, hf => by
-    rw [partialProd_last_eq_init_mul]
-    induction j using Fin.lastCases with
-    | last =>
-      have hinit : init f = fun _ ↦ 1 := funext fun i ↦ hf i.castSucc (Fin.castSucc_ne_last i)
-      rw [hinit, partialProd_one, one_mul]
-    | cast j =>
-      have hinit : ∀ i, i ≠ j → init f i = 1 := fun i hi ↦
-        hf i.castSucc (mt (fun h ↦ Fin.castSucc_inj.mp h) hi)
-      rw [partialProd_last_eq_of_eq_one hinit, hf (last n) (Fin.castSucc_ne_last j).symm, mul_one,
-        init_def]
+    have hfun : f = fun i ↦ if i = j then f j else 1 := funext fun i ↦ by
+      split_ifs with h
+      · rw [h]
+      · exact hf i h
+    conv_lhs => rw [hfun]
+    rw [partialProd_last_eq_prod_ofFn, List.prod_ofFn_ite, one_pow, one_pow, one_mul, mul_one]
 
 /-- The final partial product of `Pi.mulSingle j a` in a monoid is `a`. -/
 @[simp]

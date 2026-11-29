@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.MonoidAlgebra.Twisted.MapDomain
+import TauCeti.Algebra.MonoidAlgebra.Twisted.NoZeroDivisors
 
 /-!
 # The scalar trace on a twisted monoid algebra
@@ -87,16 +88,15 @@ variable {k G : Type*} [CommSemiring k] [Group G] {α : G → G → kˣ} [IsFact
 /-- Right-multiplying `x` by `of g` picks out the `g⁻¹`-coordinate weighted by `α g⁻¹ g`. -/
 @[simp] theorem scalarTrace_mul_of (x : twistedMonoidAlgebra k G α) (g : G) :
     scalarTrace k G α (x * of g) = (basis k G α).repr x g⁻¹ * (α g⁻¹ g : k) := by
-  classical
-  induction (basis k G α).mem_span x using Submodule.span_induction with
-  | mem _ hx₀ =>
-    obtain ⟨h, rfl⟩ := hx₀
-    rw [basis_apply, of_mul_of, map_smul, smul_eq_mul, scalarTrace_of, repr_of,
-      Finsupp.single_apply, mul_eq_one_iff_eq_inv]
-    split_ifs with hh <;> simp [hh]
-  | zero => simp
-  | add _ _ _ _ hx₁ hx₂ => simp [add_mul, hx₁, hx₂]
-  | smul _ _ _ hx₁ => simp [mul_assoc, hx₁]
+  have huniq :
+      UniqueMul ((basis k G α).repr x).support
+        ((basis k G α).repr (of (k := k) (α := α) g)).support g⁻¹ g := fun _ b _ hb hab ↦ by
+    rw [repr_of] at hb
+    obtain rfl : b = g := Finset.mem_singleton.mp (Finsupp.support_single_subset hb)
+    exact ⟨mul_right_cancel hab, rfl⟩
+  have h := repr_mul_apply_of_uniqueMul huniq
+  rw [inv_mul_cancel, repr_of, Finsupp.single_eq_same, mul_one, ← scalarTrace_apply] at h
+  exact h
 
 /-- Left-multiplying `x` by `of g` picks out the `g⁻¹`-coordinate weighted by `α g g⁻¹`. -/
 @[simp] theorem scalarTrace_of_mul (g : G) (x : twistedMonoidAlgebra k G α) :
@@ -110,8 +110,8 @@ theorem eq_zero_of_forall_scalarTrace_mul_eq_zero {x : twistedMonoidAlgebra k G 
   refine (basis k G α).repr.injective (Finsupp.ext fun g ↦ ?_)
   have hg := hx (of g⁻¹)
   rw [scalarTrace_mul_of, inv_inv] at hg
-  simpa [← mul_assoc, mul_assoc _ (α g g⁻¹ : k), ← Units.val_mul] using
-    congrArg (· * (((α g g⁻¹)⁻¹ : kˣ) : k)) hg
+  rw [map_zero, Finsupp.zero_apply]
+  exact (Units.mul_left_inj (α g g⁻¹)).mp (hg.trans (zero_mul _).symm)
 
 end Group
 
