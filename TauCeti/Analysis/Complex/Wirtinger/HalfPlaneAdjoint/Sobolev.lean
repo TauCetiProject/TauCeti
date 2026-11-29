@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Basic.Complex.Basic
 public import TauCeti.Analysis.Sobolev.Trace.Green
-import Mathlib.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.Holder
 
 /-!
 # Sobolev Green pairing for the half-plane Cauchy–Riemann operator
@@ -30,8 +30,9 @@ local notation "𝓧" => WithLp 2 (ℝ × ℝ)
 local notation "𝓗" => normalHalfSpace (E := ℝ)
 local notation "𝓦[" a "]" => W1p (volume : Measure 𝓧) (𝓗 a)
 
-/-- The unnormalized Cauchy–Riemann operator `∂ₛ + i∂ₜ` in weak Sobolev coordinates.
-The first coordinate of the half-plane is the inward normal `t`, and the second is `s`. -/
+/-- The unnormalized Cauchy–Riemann operator `∂ₛ + i∂ₜ` on the section `u + i v`, with real
+Sobolev components `u` and `v`. The first coordinate is the inward normal `t`, and the second is
+the tangential coordinate `s`. -/
 def halfPlaneCauchyRiemann (a : ℝ) (u v : 𝓦[a] p) (x : 𝓧) : ℂ :=
   let s : 𝓧 := WithLp.toLp 2 (0, 1)
   let t : 𝓧 := WithLp.toLp 2 (1, 0)
@@ -46,39 +47,40 @@ theorem halfPlaneCauchyRiemann_apply (a : ℝ) (u v : 𝓦[a] p) (x : 𝓧) :
         ⟪s, W1p.gradient v x⟫_ℝ + ⟪t, W1p.gradient u x⟫_ℝ⟩ :=
   (rfl)
 
-/-- The weak coordinate realization of the formal adjoint `-∂ₛ + i∂ₜ`. -/
-def halfPlaneCauchyRiemannAdjoint (a : ℝ) (u v : 𝓦[a] q) (x : 𝓧) : ℂ :=
+/-- The formal adjoint `-∂ₛ + i∂ₜ` in weak coordinates on the section `u + i v`, with real
+Sobolev components `u` and `v`. -/
+def halfPlaneCauchyRiemannFormalAdjoint (a : ℝ) (u v : 𝓦[a] q) (x : 𝓧) : ℂ :=
   let s : 𝓧 := WithLp.toLp 2 (0, 1)
   let t : 𝓧 := WithLp.toLp 2 (1, 0)
   ⟨-⟪s, W1p.gradient u x⟫_ℝ - ⟪t, W1p.gradient v x⟫_ℝ,
     -⟪s, W1p.gradient v x⟫_ℝ + ⟪t, W1p.gradient u x⟫_ℝ⟩
 
-theorem halfPlaneCauchyRiemannAdjoint_apply (a : ℝ) (u v : 𝓦[a] q) (x : 𝓧) :
+theorem halfPlaneCauchyRiemannFormalAdjoint_apply (a : ℝ) (u v : 𝓦[a] q) (x : 𝓧) :
     let s : 𝓧 := WithLp.toLp 2 (0, 1)
     let t : 𝓧 := WithLp.toLp 2 (1, 0)
-    halfPlaneCauchyRiemannAdjoint a u v x =
+    halfPlaneCauchyRiemannFormalAdjoint a u v x =
       ⟨-⟪s, W1p.gradient u x⟫_ℝ - ⟪t, W1p.gradient v x⟫_ℝ,
         -⟪s, W1p.gradient v x⟫_ℝ + ⟪t, W1p.gradient u x⟫_ℝ⟩ :=
   (rfl)
 
-/-- The pairing of the weak Cauchy–Riemann derivative with the test section minus the pairing
-of the section with the weak formal adjoint derivative. -/
+/-- The real Green pairing `Re ⟪D u, w⟫ − Re ⟪u, D* w⟫` of the Sobolev sections
+`u = ur + i ui` and `w = wr + i wi`, with `D = ∂ₛ + i∂ₜ` and `D* = -∂ₛ + i∂ₜ`. -/
 def halfPlaneCauchyRiemannGreenIntegrand (a : ℝ)
     (ur ui : 𝓦[a] p)
     (wr wi : 𝓦[a] q)
     (x : 𝓧) : ℝ :=
   ((halfPlaneCauchyRiemann a ur ui x).re * W1p.value wr x +
     (halfPlaneCauchyRiemann a ur ui x).im * W1p.value wi x) -
-    (W1p.value ur x * (halfPlaneCauchyRiemannAdjoint a wr wi x).re +
-      W1p.value ui x * (halfPlaneCauchyRiemannAdjoint a wr wi x).im)
+    (W1p.value ur x * (halfPlaneCauchyRiemannFormalAdjoint a wr wi x).re +
+      W1p.value ui x * (halfPlaneCauchyRiemannFormalAdjoint a wr wi x).im)
 
 theorem halfPlaneCauchyRiemannGreenIntegrand_apply (a : ℝ)
     (ur ui : 𝓦[a] p) (wr wi : 𝓦[a] q) (x : 𝓧) :
     halfPlaneCauchyRiemannGreenIntegrand a ur ui wr wi x =
       ((halfPlaneCauchyRiemann a ur ui x).re * W1p.value wr x +
         (halfPlaneCauchyRiemann a ur ui x).im * W1p.value wi x) -
-      (W1p.value ur x * (halfPlaneCauchyRiemannAdjoint a wr wi x).re +
-        W1p.value ui x * (halfPlaneCauchyRiemannAdjoint a wr wi x).im) :=
+      (W1p.value ur x * (halfPlaneCauchyRiemannFormalAdjoint a wr wi x).re +
+        W1p.value ui x * (halfPlaneCauchyRiemannFormalAdjoint a wr wi x).im) :=
   (rfl)
 
 private theorem halfPlaneCauchyRiemannGreenIntegrand_eq (a : ℝ)
@@ -92,7 +94,7 @@ private theorem halfPlaneCauchyRiemannGreenIntegrand_eq (a : ℝ)
         halfSpaceGreenIntegrand a t ui wr x + halfSpaceGreenIntegrand a t ur wi x := by
   dsimp only
   simp only [halfPlaneCauchyRiemannGreenIntegrand_apply, halfPlaneCauchyRiemann_apply,
-    halfPlaneCauchyRiemannAdjoint_apply, halfSpaceGreenIntegrand_apply]
+    halfPlaneCauchyRiemannFormalAdjoint_apply, halfSpaceGreenIntegrand_apply]
   ring
 
 /-- The Green pairing is integrable at Hölder-conjugate exponents. -/
@@ -109,9 +111,9 @@ theorem integrable_halfPlaneCauchyRiemannGreenIntegrand (a : ℝ) [p.HolderConju
   exact (((hrs.add his).sub hil).add hir).congr
     (.of_forall fun x ↦ (halfPlaneCauchyRiemannGreenIntegrand_eq a ur ui wr wi x).symm)
 
-/-- The real Green pairing of the weak Cauchy–Riemann operator and its formal adjoint equals the
-normal flux of their traces. In the order `t,s` of the coordinates, the outward normal is
-`-∂ₜ`, so this is minus the real pairing of `i Tr(u)` with `Tr(w)`. -/
+/-- The real Green pairing for the Sobolev sections `u = ur + i ui` and `w = wr + i wi`
+equals the boundary flux. In coordinates `(t, s)` the outward normal is `-∂ₜ`, so the flux is
+`-Re ⟪i Tr(u), Tr(w)⟫` integrated along the boundary, with each trace taken componentwise. -/
 theorem setIntegral_halfPlaneCauchyRiemannGreenIntegrand (a : ℝ) (hp : p ≠ ⊤) (hq : q ≠ ⊤)
     [p.HolderConjugate q] (ur ui : 𝓦[a] p) (wr wi : 𝓦[a] q) :
     (∫ x in 𝓗 a, halfPlaneCauchyRiemannGreenIntegrand a ur ui wr wi x) =
@@ -148,13 +150,13 @@ theorem setIntegral_halfPlaneCauchyRiemannGreenIntegrand_eq_zero (a : ℝ) (hp :
   have hpair (f : Lp ℝ p (volume : Measure ℝ)) (g : Lp ℝ q (volume : Measure ℝ)) :
       (∫ y : ℝ, f y * g y) = P f g := by
     dsimp only [P]
-    rw [ContinuousLinearMap.lpPairing_eq_integral]
-    rfl
+    exact (ContinuousLinearMap.lpPairing_mul_eq_integral (𝕜 := ℝ) f g).symm
   rw [hpair, hpair, hu, hw]
   simp
 
-/-- The finite-dimensional vector-valued Green identity for the orthogonal real boundary
-condition in the standard complex basis. -/
+/-- The summed real Green pairing over a finite family of components vanishes when every
+imaginary trace `Tr(ui j)` and `Tr(wi j)` is zero. This is the boundary condition that both
+traces take values in `ℝ^ι ⊆ ℂ^ι`. -/
 theorem setIntegral_sum_halfPlaneCauchyRiemannGreenIntegrand_eq_zero (a : ℝ)
     (hp : p ≠ ⊤) (hq : q ≠ ⊤) [p.HolderConjugate q]
     {ι : Type*} [Fintype ι]

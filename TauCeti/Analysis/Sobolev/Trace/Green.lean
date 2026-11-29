@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Trace.IntegrationByParts
-import Mathlib.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.Holder
 
 /-!
 # Gauss–Green for conjugate Sobolev exponents on a half-space
@@ -66,11 +66,11 @@ private theorem halfSpaceGreenIntegrand_lpPairing (a : ℝ) (v : 𝓧) [p.Holder
       ∫ x in 𝓗 a, halfSpaceGreenIntegrand a v u w x := by
   dsimp only
   unfold halfSpaceGreenIntegrand
-  rw [ContinuousLinearMap.lpPairing_eq_integral, ContinuousLinearMap.lpPairing_eq_integral]
+  rw [ContinuousLinearMap.lpPairing_mul_eq_integral, ContinuousLinearMap.lpPairing_mul_eq_integral]
   rw [← integral_add]
   · apply integral_congr_ae
     filter_upwards [directionalGradientL_ae a v u, directionalGradientL_ae a v w] with x hu hw
-    simp only [ContinuousLinearMap.mul_apply', hu, hw, mul_comm]
+    simp only [hu, hw, mul_comm]
   · exact (Lp.memLp (W1p.value u)).integrable_mul (Lp.memLp (directionalGradientL a v w))
   · exact (Lp.memLp (directionalGradientL a v u)).integrable_mul (Lp.memLp (W1p.value w))
 
@@ -91,8 +91,7 @@ theorem setIntegral_halfSpaceGreenIntegrand (a : ℝ) (hp : p ≠ ⊤) (hq : q �
       T (W1p.halfSpaceTrace hp a u) (W1p.halfSpaceTrace hq a w) =
         ∫ y : E, W1p.halfSpaceTrace hp a u y * W1p.halfSpaceTrace hq a w y := by
     dsimp only [T]
-    rw [ContinuousLinearMap.lpPairing_eq_integral]
-    rfl
+    exact ContinuousLinearMap.lpPairing_mul_eq_integral (𝕜 := ℝ) _ _
   rw [← hleft, ← hright]
   refine (W1p.denseRange_restrictL_ofTestFunctionₗ_normalHalfSpace (E := E)
     (p := q) hq a).induction_on w ?_ ?_
@@ -105,6 +104,8 @@ theorem setIntegral_halfSpaceGreenIntegrand (a : ℝ) (hp : p ≠ ⊤) (hq : q �
         ((T (W1p.halfSpaceTrace hp a u)).continuous.comp (W1p.halfSpaceTrace hq a).continuous)).neg
   · intro φ
     let z := W1p.restrictL (le_top : 𝓗 a ≤ ⊤) (W1p.ofTestFunctionₗ volume ⊤ q φ)
+    -- The dense-range induction substitutes the restricted test function. Name it here
+    -- so the two pairing identities both apply to the same Sobolev element.
     change M (W1p.value u) (directionalGradientL a v z) +
         M (directionalGradientL a v u) (W1p.value z) =
       -(v.fst * T (W1p.halfSpaceTrace hp a u) (W1p.halfSpaceTrace hq a z))
@@ -123,8 +124,7 @@ theorem setIntegral_halfSpaceGreenIntegrand (a : ℝ) (hp : p ≠ ⊤) (hq : q �
     convert hg using 1
     · apply integral_congr_ae
       filter_upwards [hval, hgrad] with x hx hgx
-      rw [hx, hgx, inner_gradient_right]
-      rfl
+      rw [hx, hgx, inner_gradient_right, conj_trivial]
     · congr 2
       apply integral_congr_ae
       filter_upwards [htrace] with y hy
