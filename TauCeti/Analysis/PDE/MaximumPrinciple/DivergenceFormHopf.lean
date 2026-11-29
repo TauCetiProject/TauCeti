@@ -55,27 +55,7 @@ example (`TauCeti.Analysis.PDE.MaximumPrinciple.HalfDisk`); in non-divergence fo
 of the coefficients is needed
 (`TauCeti.PDE.exists_pos_mul_le_sub_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv`).
 
-## The argument
-
-The proof follows Rosales. For small `ε` the homothety `T z = ε z + y + (R - ε) ν` maps the closed
-unit ball into `closedBall y R` and `ν` to `x₀`, and `u ∘ T` is a weak supersolution on the annulus
-`D = {1/2 < ‖z‖ < 1}` for coefficients `a ∘ T` close to the frozen matrix `A = a x₀`, the drift
-`ε β ∘ T`, and the mass `ε² c ∘ T`. The exponent enters twice. First, the scaling condition
-`q > n + 1` makes the drift `ε β ∘ T` small in `L^q(D)` as `ε → 0`. The Gaussian
-`Φ(z) = e^{-κ‖z‖²} - e^{-κ}` vanishes on the unit sphere and satisfies `div (A ∇Φ) ≥ λ κ e^{-κ}`
-on `D` for `κ` large; unlike Rosales we use this explicit barrier, so `A` need not be symmetric.
-Lax–Milgram gives corrections `ψ, χ ∈ H¹₀(D)` with
-`-div ((a ∘ T) ∇ψ) = div ((a ∘ T - A) ∇Φ)` and `-div ((a ∘ T) ∇χ) = -(B + 2) |ε β ∘ T|`, `B` a
-bound for `|∇Φ|`. The global `C^{1,β}` estimate on the
-annulus (`TauCeti.PDE.exists_holderOnWith_gradient_closure_of_isBounded`, with the charts
-`TauCeti.exists_affineIsometryEquiv_graph_of_mem_frontier_annulus`) makes `∇ψ` and `∇χ` small,
-so `χ` absorbs the drift term `β · ∇(Φ + ψ + χ)`, the margin of `Φ` absorbs the mass term, and
-`ψ, χ` have representatives vanishing at `ν` with small Lipschitz constants. Second, the weak
-comparison principle with a drift in `L^q`
-(`TauCeti.PDE.UniformlyEllipticOn.value_le_of_memLp_drift_of_measure_ne_top`), whose hypotheses
-are `q > 2` and `n + 1 < q.toReal`, so that `q` is finite, then gives
-`g x₀ + θ (Φ + ψ + χ) ≤ u ∘ T` on `D` for some `θ > 0`, and the left-hand side grows like
-`θ κ e^{-κ} t / 2` along the normal at `ν`.
+The proof follows Rosales's Theorem 4.1 with an explicit Gaussian barrier, so `a` may be asymmetric.
 
 ## References
 
@@ -1097,7 +1077,8 @@ private theorem rescaled_coefficient {a : E → Matrix (Fin (n + 1)) (Fin (n + 1
         matrixBilinearForm (a (y + R • ν))‖ ≤ Ka * (2 * ε) ^ (α : ℝ) := by
   -- `‖T z - y‖ ≤ ε ‖z‖ + (R - ε)`.
   have hnorm : ∀ z : E, dist (ε • z + (y + (R - ε) • ν)) y ≤ ε * ‖z‖ + (R - ε) := fun z => by
-    rw [dist_eq_norm, show ε • z + (y + (R - ε) • ν) - y = ε • z + (R - ε) • ν by abel]
+    have hsub : ε • z + (y + (R - ε) • ν) - y = ε • z + (R - ε) • ν := by abel
+    rw [dist_eq_norm, hsub]
     refine (norm_add_le _ _).trans_eq ?_
     rw [norm_smul, norm_smul, hν, mul_one, Real.norm_eq_abs, Real.norm_eq_abs,
       abs_of_pos hε, abs_of_nonneg (by linarith)]
@@ -1256,6 +1237,25 @@ private theorem memLp_rescaled_drift {β : E → E} {y p : E} {R ε : ℝ} {q : 
   rw [hexp, Real.rpow_add hε, Real.rpow_one, Real.rpow_mul hε.le, Real.rpow_neg hε.le,
     Real.rpow_natCast]
 
+/- Outline of the proof of `exists_pos_mul_le_sub_of_forall_energyFormH1_nonneg_of_memLp`. For
+small `ε` the homothety `T z = ε z + y + (R - ε) ν` maps the closed unit ball into
+`closedBall y R` and `ν` to `x₀`, and `u ∘ T` is a weak supersolution on the annulus
+`D = {1/2 < ‖z‖ < 1}` for coefficients `a ∘ T` close to the frozen matrix `A = a x₀`, the drift
+`ε β ∘ T`, and the mass `ε² c ∘ T`. The exponent enters twice. First, the scaling condition
+`q > n + 1` makes the drift `ε β ∘ T` small in `L^q(D)` as `ε → 0`. The Gaussian
+`Φ(z) = e^{-κ‖z‖²} - e^{-κ}` vanishes on the unit sphere and satisfies `div (A ∇Φ) ≥ λ κ e^{-κ}`
+on `D` for `κ` large; unlike Rosales we use this explicit barrier, so `A` need not be symmetric.
+Lax–Milgram gives corrections `ψ, χ ∈ H¹₀(D)` with `-div ((a ∘ T) ∇ψ) = div ((a ∘ T - A) ∇Φ)`
+and `-div ((a ∘ T) ∇χ) = -(B + 2) |ε β ∘ T|`, `B` a bound for `|∇Φ|`. The global `C^{1,β}`
+estimate on the annulus (`TauCeti.PDE.exists_holderOnWith_gradient_closure_of_isBounded`, with
+the charts `TauCeti.exists_affineIsometryEquiv_graph_of_mem_frontier_annulus`) makes `∇ψ` and
+`∇χ` small, so `χ` absorbs the drift term `β · ∇(Φ + ψ + χ)`, the margin of `Φ` absorbs the mass
+term, and `ψ, χ` have representatives vanishing at `ν` with small Lipschitz constants. Second, the
+weak comparison principle with a drift in `L^q`
+(`TauCeti.PDE.UniformlyEllipticOn.value_le_of_memLp_drift_of_measure_ne_top`), whose hypotheses
+are `q > 2` and `n + 1 < q.toReal`, so that `q` is finite, then gives
+`g x₀ + θ (Φ + ψ + χ) ≤ u ∘ T` on `D` for some `θ > 0`, and the left-hand side grows like
+`θ κ e^{-κ} t / 2` along the normal at `ν`. -/
 /-- **Hopf's lemma with a drift and a mass term, under the sign condition `c g(x₀) ≤ 0`.** Let
 `B = ball y R ⊆ Ω ⊆ ℝⁿ⁺¹` and let `x₀` lie on its bounding sphere. Let `a` be uniformly elliptic on
 `B` with constants `λ, Λ`, not necessarily symmetric, and `α`-Hölder on `closedBall y R`, `α > 0`,
