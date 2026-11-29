@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
+import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import TauCeti.Analysis.Convex.Function.Basic
 
 /-!
@@ -27,6 +28,8 @@ Log-convexity also bounds and orders the ratios of Gamma values at shifted point
 
 * `Real.Gamma_add_le_rpow_mul_Gamma`: `Γ(y + a) ≤ y^a Γ(y)` for `0 < y` and `0 ≤ a ≤ 1`, the
   interpolation step of Wendel's inequalities.
+* `Real.Gamma_add_div_Gamma_lt_rpow`: `Γ(x + a) / Γ(x) < x^a` for `x > 0` and `0 < a < 1`,
+  using the Gamma recurrence and the strict Bernoulli inequality.
 * `Real.Gamma_add_half_div_Gamma_lt_sqrt`: `Γ(x + 1/2) / Γ(x) < √x` for `x > 0`.
 * `Real.rpow_one_sub_le_Gamma_add_one_div_Gamma_add`,
   `Real.Gamma_add_one_div_Gamma_add_le_rpow`: Wendel's inequalities for `0 ≤ s ≤ 1`, the lower
@@ -94,29 +97,40 @@ theorem Gamma_add_le_rpow_mul_Gamma {y a : ℝ} (hy : 0 < y) (ha0 : 0 ≤ a) (ha
       ring
     _ = y ^ a * Gamma y := by rw [← rpow_add' hΓ.le (by simp), add_sub_cancel, rpow_one]
 
+/-- The strict Wendel bound `Γ(x + a) / Γ(x) < x^a` for `x > 0` and `0 < a < 1`. -/
+theorem Gamma_add_div_Gamma_lt_rpow {x a : ℝ} (hx : 0 < x) (ha₀ : 0 < a) (ha₁ : a < 1) :
+    Gamma (x + a) / Gamma x < x ^ a := by
+  have hstep : (x + a) * Gamma (x + a) ≤ (x + 1) ^ a * (x * Gamma x) := by
+    have h := Gamma_add_le_rpow_mul_Gamma (y := x + 1) (a := a)
+      (by positivity) ha₀.le ha₁.le
+    rwa [add_right_comm x, Gamma_add_one (add_pos hx ha₀).ne', Gamma_add_one hx.ne'] at h
+  have hpow : (x + 1) ^ a * x < x ^ a * (x + a) := by
+    have hbase : (x + 1) / x = 1 + x⁻¹ := by
+      rw [add_div, div_self hx.ne', one_div]
+    have hrhs : (x + a) / x = 1 + a * x⁻¹ := by
+      rw [add_div, div_self hx.ne', div_eq_mul_inv]
+    have h : ((x + 1) / x) ^ a < (x + a) / x := by
+      rw [hbase, hrhs]
+      have hinv : -1 ≤ x⁻¹ := (by norm_num : (-1 : ℝ) ≤ 0).trans (by positivity)
+      exact rpow_one_add_lt_one_add_mul_self hinv (inv_ne_zero hx.ne') ha₀ ha₁
+    rw [div_rpow (by positivity : 0 ≤ x + 1) hx.le] at h
+    simpa only [mul_comm (x + a)] using (div_lt_div_iff₀ (rpow_pos_of_pos hx _) hx).mp h
+  have hΓ := Gamma_pos_of_pos hx
+  apply (div_lt_iff₀ hΓ).mpr
+  apply lt_of_mul_lt_mul_left _ (add_pos hx ha₀).le
+  calc
+    (x + a) * Gamma (x + a) ≤ (x + 1) ^ a * (x * Gamma x) := hstep
+    _ = ((x + 1) ^ a * x) * Gamma x := (mul_assoc _ _ _).symm
+    _ < (x ^ a * (x + a)) * Gamma x := mul_lt_mul_of_pos_right hpow hΓ
+    _ = (x + a) * (x ^ a * Gamma x) := by ring
+
 /-- The half-step Gamma quotient at a positive argument is strictly below its square root
 (Brent, *On asymptotic approximations to the log-Gamma and Riemann-Siegel theta functions*,
 Corollary 1). -/
 theorem Gamma_add_half_div_Gamma_lt_sqrt {x : ℝ} (hx : 0 < x) :
     Gamma (x + 1 / 2) / Gamma x < sqrt x := by
-  have hstep : (x + 1 / 2) * Gamma (x + 1 / 2) ≤ sqrt (x + 1) * (x * Gamma x) := by
-    have h := Gamma_add_le_rpow_mul_Gamma (y := x + 1) (a := 1 / 2)
-      (by positivity) (by norm_num) (by norm_num)
-    have hadd : x + 1 + 1 / 2 = x + 1 / 2 + 1 := by ring
-    rwa [hadd, Gamma_add_one (by positivity : x + 1 / 2 ≠ 0), Gamma_add_one hx.ne',
-      ← sqrt_eq_rpow] at h
-  have hsqrt : sqrt (x + 1) * x < sqrt x * (x + 1 / 2) := by
-    apply (pow_lt_pow_iff_left₀ (by positivity) (by positivity) two_ne_zero).mp
-    rw [mul_pow, mul_pow, sq_sqrt (by positivity), sq_sqrt hx.le]
-    nlinarith only [hx]
-  have hΓ := Gamma_pos_of_pos hx
-  apply (div_lt_iff₀ hΓ).mpr
-  apply lt_of_mul_lt_mul_left _ (by positivity : 0 ≤ x + 1 / 2)
-  calc
-    (x + 1 / 2) * Gamma (x + 1 / 2) ≤ sqrt (x + 1) * (x * Gamma x) := hstep
-    _ = (sqrt (x + 1) * x) * Gamma x := (mul_assoc _ _ _).symm
-    _ < (sqrt x * (x + 1 / 2)) * Gamma x := mul_lt_mul_of_pos_right hsqrt hΓ
-    _ = (x + 1 / 2) * (sqrt x * Gamma x) := by ring
+  rw [sqrt_eq_rpow]
+  exact Gamma_add_div_Gamma_lt_rpow hx (by norm_num) (by norm_num)
 
 /-- Wendel's lower bound: for `x ≥ 0` and `0 ≤ s ≤ 1`, `x^{1-s} ≤ Γ(x + 1)/Γ(x + s)`. The case
 `(x, s) = (0, 0)`, a pole of `Γ(x + s)`, extends the classical inequality under Mathlib's

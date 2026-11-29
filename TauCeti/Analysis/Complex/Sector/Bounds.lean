@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 import Mathlib.Topology.MetricSpace.Thickening
+import TauCeti.Analysis.Complex.NormSq
 
 /-!
 # Norm and argument bounds in complex sectors
@@ -64,10 +65,8 @@ theorem sqrt_mul_norm_add_le_norm_add_ofReal {s : ℂ} {c t : ℝ}
     (hc : 0 ≤ c) (hc1 : c ≤ 1) (ht : 0 ≤ t)
     (hs : (2 * c - 1) * ‖s‖ ≤ s.re) :
     Real.sqrt c * (‖s‖ + t) ≤ ‖s + t‖ := by
-  have hsq : ‖s + t‖ ^ 2 = ‖s‖ ^ 2 + 2 * t * s.re + t ^ 2 := by
-    simp only [Complex.sq_norm, normSq_apply, add_re, ofReal_re, add_im, ofReal_im, add_zero]
-    ring
   have h : c * (‖s‖ + t) ^ 2 ≤ ‖s + t‖ ^ 2 := by
+    rw [norm_add_ofReal_sq]
     nlinarith [mul_nonneg (sub_nonneg.mpr hc1) (sq_nonneg (‖s‖ - t)),
       mul_le_mul_of_nonneg_left hs (by positivity : 0 ≤ 2 * t)]
   have h2 : (Real.sqrt c * (‖s‖ + t)) ^ 2 ≤ ‖s + t‖ ^ 2 := by
@@ -161,14 +160,11 @@ theorem mul_one_add_le_norm_one_sub_mul {c : ℝ} {r : ℂ} (hr : r.re ≤ c * �
 theorem norm_add_ofReal_sq_sub_cos_half_arg_sq (z : ℂ) (t : ℝ) :
     ‖z + (t : ℂ)‖ ^ 2 - (Real.cos (z.arg / 2) * (‖z‖ + t)) ^ 2 =
       (Real.sin (z.arg / 2) * (‖z‖ - t)) ^ 2 := by
-  have hsq : ‖z + (t : ℂ)‖ ^ 2 = ‖z‖ ^ 2 + 2 * t * z.re + t ^ 2 := by
-    simp only [Complex.sq_norm, normSq_apply, add_re, ofReal_re, add_im, ofReal_im, add_zero]
-    ring
   have hre : z.re = ‖z‖ * (2 * Real.cos (z.arg / 2) ^ 2 - 1) := by
     rw [← norm_mul_cos_arg z, ← Real.cos_two_mul]
     ring_nf
   have hcs := Real.sin_sq_add_cos_sq (z.arg / 2)
-  rw [hsq, hre]
+  rw [norm_add_ofReal_sq, hre]
   linear_combination -((‖z‖ - t) ^ 2) * hcs
 
 /-- Because `arg z ∈ (-π, π]`, the half-angle cosine `cos (arg z / 2)` is always nonnegative. -/

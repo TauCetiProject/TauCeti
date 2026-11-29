@@ -96,6 +96,8 @@ and `TauCeti/Probability/Distributions/StudentT/Basic.lean` normalizes its densi
   `TauCeti.integrable_one_add_sq_div_rpow`, and `TauCeti.integral_one_add_sq_div_rpow` — the
   Cauchy-type kernel `(1 + x ^ 2 / ν) ^ (-s)` is integrable on the line for `0 < ν` and
   `1 / 2 < s`, with total mass `√ν * Β(1 / 2, s - 1 / 2)`;
+* `TauCeti.integral_one_add_sq_div_rpow_eq_two_mul_integral_Ioi` — the full-line mass is twice
+  the positive half-line mass by `integral_comp_abs`;
 * `ProbabilityTheory.beta_comm` — symmetry of `Β`;
 * `ProbabilityTheory.beta_one_half_left_eq_two_rpow_mul_beta_self` — Legendre's duplication
   formula as a relation between `Β(1/2, a)` and `Β(a, a)`;
@@ -134,7 +136,7 @@ second integrand with first parameter `1 / 2`, using
 `MeasureTheory.integral_image_eq_integral_abs_deriv_smul`.
 Full-line integrability is an instance of Mathlib's
 `integrable_rpow_neg_one_add_norm_sq`, and the integral value folds the two halves of the line
-together with `MeasureTheory.integral_comp_abs`.
+together with `integral_comp_abs`.
 
 ## References
 
@@ -620,6 +622,14 @@ theorem integrable_one_add_sq_rpow (hs : 1 / 2 < s) :
   simp only [Real.norm_eq_abs, sq_abs]
   ring_nf
 
+/-- The integral of the even Cauchy-type kernel `(1 + x ^ 2 / ν) ^ (-s)` over the real line
+is twice its integral over the positive half-line. -/
+theorem integral_one_add_sq_div_rpow_eq_two_mul_integral_Ioi (ν s : ℝ) :
+    ∫ x : ℝ, (1 + x ^ 2 / ν) ^ (-s) = 2 * ∫ x in Ioi (0 : ℝ), (1 + x ^ 2 / ν) ^ (-s) := by
+  have h := integral_comp_abs (f := fun x : ℝ => (1 + x ^ 2 / ν) ^ (-s))
+  simp only [sq_abs] at h
+  exact h
+
 /-- The total mass of the Cauchy-type kernel `(1 + x ^ 2) ^ (-s)` is `Β(1/2, s - 1/2)`. -/
 theorem integral_one_add_sq_rpow (hs : 1 / 2 < s) :
     ∫ x : ℝ, (1 + x ^ 2) ^ (-s) = beta (1 / 2) (s - 1 / 2) := by
@@ -629,9 +639,7 @@ theorem integral_one_add_sq_rpow (hs : 1 / 2 < s) :
   have hsub : (1 / 2 : ℝ) - 1 = -(1 / 2) := by norm_num
   rw [hsum, hsub] at hbp
   have habs : ∫ x : ℝ, (1 + x ^ 2) ^ (-s) = 2 * ∫ x in Ioi (0 : ℝ), (1 + x ^ 2) ^ (-s) := by
-    have h := integral_comp_abs (f := fun y : ℝ => (1 + y ^ 2) ^ (-s))
-    simp only [sq_abs] at h
-    exact h
+    simpa only [div_one] using integral_one_add_sq_div_rpow_eq_two_mul_integral_Ioi 1 s
   rw [habs, ← image_sqrt_Ioi,
     integral_image_eq_integral_abs_deriv_smul measurableSet_Ioi
       (fun t ht => (Real.hasDerivAt_sqrt (ne_of_gt (mem_Ioi.mp ht))).hasDerivWithinAt)

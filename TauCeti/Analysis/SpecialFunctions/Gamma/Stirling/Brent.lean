@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Series
+import TauCeti.Analysis.Complex.NormSq
+import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.LogConvex
 import TauCeti.NumberTheory.Bernoulli.Values
@@ -14,10 +16,11 @@ import TauCeti.NumberTheory.ZetaValues
 /-!
 # Brent's bound for the Stirling remainder
 
-`norm_stirlingSeriesRemainder_succ_le_of_re_nonneg` bounds the remainder after the `n`-th
-term by that term times `√π Γ(n + 1/2) / Γ(n)` in the closed right half-plane away from zero.
-The strict bounds `norm_stirlingSeriesRemainder_succ_lt_of_re_nonneg` and
-`norm_stirlingSeriesRemainder_lt_of_re_nonneg` replace the Gamma quotient by a square root.
+In the closed right half-plane away from zero, `norm_stirlingSeriesRemainder_succ_le_of_re_nonneg`
+bounds the norm of the remainder after the `n`-th term by `√π Γ(n + 1/2) / Γ(n)` times the norm of
+that term. The strict bounds `norm_stirlingSeriesRemainder_succ_lt_of_re_nonneg` and
+`norm_stirlingSeriesRemainder_lt_of_re_nonneg` compare the remainder norm to the same term norm
+with factors `√(πn)` after the `n`-th term and `1 + √(πn)` before it, respectively.
 The estimate uses `stirlingSeriesRemainder_succ_eq_neg_integral`,
 `abs_bernoulliFun_even_fract_le` and `integral_one_add_sq_div_rpow`.
 
@@ -42,25 +45,22 @@ theorem norm_stirlingSeriesRemainder_succ_le_of_re_nonneg {n : ℕ} (hn : 1 ≤ 
   have hn' : (1 : ℝ) ≤ n := Nat.one_le_cast.mpr hn
   have hhalf : (1 / 2 : ℝ) < n := by linarith
   have hr : 0 < ‖z‖ := norm_pos_iff.mpr hz₀
-  have hslit : z ∈ slitPlane := by
-    rw [mem_slitPlane_iff]
-    by_contra! h
-    exact hz₀ (Complex.ext (le_antisymm h.1 hz) h.2)
+  have hslit : z ∈ slitPlane :=
+    (mem_slitPlane_union_zero_iff.mpr (Or.inl hz)).resolve_right
+      (fun h => hz₀ (mem_singleton_iff.mp h))
   let K (u : ℝ) : ℝ := (1 + u ^ 2 / ‖z‖ ^ 2) ^ (-(n : ℝ))
   let C : ℝ := |(bernoulli (2 * n) : ℝ)| / ((2 * n : ℝ) * (‖z‖ ^ 2) ^ n)
   have hK : Integrable K := integrable_one_add_sq_div_rpow (sq_pos_of_pos hr) hhalf
   have hmass : ∫ u in Ioi (0 : ℝ), K u =
       ‖z‖ * beta (1 / 2) ((n : ℝ) - 1 / 2) / 2 := by
-    have heven := integral_comp_abs
-      (f := fun u : ℝ ↦ (1 + u ^ 2 / ‖z‖ ^ 2) ^ (-(n : ℝ)))
-    simp only [sq_abs, integral_one_add_sq_div_rpow (sq_pos_of_pos hr) hhalf,
-      Real.sqrt_sq hr.le] at heven
+    have heven := integral_one_add_sq_div_rpow_eq_two_mul_integral_Ioi (‖z‖ ^ 2) (n : ℝ)
+    rw [integral_one_add_sq_div_rpow (sq_pos_of_pos hr) hhalf, Real.sqrt_sq hr.le] at heven
     linarith
   have hpoint (u : ℝ) (hu : 0 < u) :
       ‖(bernoulliFun (2 * n) (Int.fract u) : ℂ) / ((2 * n : ℂ) * ((u : ℂ) + z) ^ (2 * n))‖
         ≤ C * K u := by
     have hsq : u ^ 2 + ‖z‖ ^ 2 ≤ ‖(u : ℂ) + z‖ ^ 2 := by
-      simp only [Complex.sq_norm, normSq_apply, add_re, add_im, ofReal_re, ofReal_im, zero_add]
+      rw [add_comm (u : ℂ), norm_add_ofReal_sq]
       nlinarith only [mul_nonneg hu.le hz]
     have hbase : 0 ≤ 1 + u ^ 2 / ‖z‖ ^ 2 := by positivity
     have hnorm : C * K u = |(bernoulli (2 * n) : ℝ)| / ((2 * n : ℝ) * (u ^ 2 + ‖z‖ ^ 2) ^ n) := by
