@@ -29,7 +29,7 @@ indexed here from `0`.
 
 * `Nat.sylvester_eq_prod_add_one`: `sylvester k = ∏ j ∈ Finset.range k, sylvester j + 1`.
 * `Nat.sylvester_strictMono`: the sequence is strictly increasing.
-* `Nat.coprime_sylvester_iff`: two terms are coprime exactly when their indices differ.
+* `Nat.coprime_sylvester_sylvester_iff`: two terms are coprime exactly when their indices differ.
 * `Nat.two_pow_two_pow_add_one_le_sylvester_succ`: `2 ^ 2 ^ k + 1 ≤ sylvester (k + 1)`.
 
 ## References
@@ -75,13 +75,14 @@ theorem two_le_sylvester (k : ℕ) : 2 ≤ sylvester k := by
   | succ k ih => exact ih.trans (sylvester_lt_sylvester_succ_of_two_le ih).le
 
 /-- The recursion without subtraction: `s (k + 1) + s k = s k ^ 2 + 1`. -/
-theorem sylvester_succ_add (k : ℕ) : sylvester (k + 1) + sylvester k = sylvester k ^ 2 + 1 := by
+theorem sylvester_succ_add_sylvester (k : ℕ) :
+    sylvester (k + 1) + sylvester k = sylvester k ^ 2 + 1 := by
   have h : sylvester k ≤ sylvester k ^ 2 := Nat.le_self_pow two_ne_zero _
   rw [sylvester_succ]
   omega
 
 /-- The recursion in product form: `s (k + 1) = s k * (s k - 1) + 1`. -/
-theorem sylvester_succ_eq_mul_add_one (k : ℕ) :
+theorem sylvester_succ_eq_mul_sub_one_add_one (k : ℕ) :
     sylvester (k + 1) = sylvester k * (sylvester k - 1) + 1 := by
   rw [sylvester_succ, Nat.mul_sub_one, sq]
 
@@ -92,7 +93,7 @@ theorem sylvester_eq_prod_add_one (k : ℕ) :
   induction k with
   | zero => simp
   | succ k ih =>
-    rw [prod_range_succ, sylvester_succ_eq_mul_add_one, mul_comm]
+    rw [prod_range_succ, sylvester_succ_eq_mul_sub_one_add_one, mul_comm]
     congr 2
     omega
 
@@ -109,7 +110,8 @@ theorem sylvester_dvd_sylvester_sub_one {i j : ℕ} (h : i < j) :
 /-- **Distinct terms of Sylvester's sequence are coprime**: two terms are coprime exactly when
 their indices differ. -/
 @[simp]
-theorem coprime_sylvester_iff {i j : ℕ} : (sylvester i).Coprime (sylvester j) ↔ i ≠ j := by
+theorem coprime_sylvester_sylvester_iff {i j : ℕ} :
+    (sylvester i).Coprime (sylvester j) ↔ i ≠ j := by
   refine ⟨fun h hij ↦ ?_, fun h ↦ ?_⟩
   · rw [hij, Nat.coprime_self] at h
     have := two_le_sylvester j
@@ -129,7 +131,7 @@ theorem two_pow_two_pow_add_one_le_sylvester_succ (k : ℕ) :
   | succ k ih =>
     have h1 : 2 ^ 2 ^ k ≤ sylvester (k + 1) - 1 := Nat.le_sub_one_of_lt ih
     have h2 : 2 ^ 2 ^ k ≤ sylvester (k + 1) := h1.trans (Nat.sub_le _ _)
-    rw [sylvester_succ_eq_mul_add_one (k + 1), pow_succ, pow_mul, sq]
+    rw [sylvester_succ_eq_mul_sub_one_add_one (k + 1), pow_succ, pow_mul, sq]
     exact Nat.add_le_add_right (Nat.mul_le_mul h2 h1) 1
 
 /-! ### Examples -/
