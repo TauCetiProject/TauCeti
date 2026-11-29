@@ -87,6 +87,24 @@ theorem mul_im_resolventTransform {a η : ℝ} :
   ext x
   simp [sq, mul_div_assoc]
 
+/-- At a nonzero height, integrating the kernel complementary to the rescaled Poisson kernel
+gives the total mass minus the rescaled imaginary part of the resolvent transform. -/
+theorem integral_sq_div_sq_add_sq_eq_sub_mul_im_resolventTransform {η : ℝ} (hη : η ≠ 0) :
+    (∫ x, x ^ 2 / (x ^ 2 + η ^ 2) ∂μ) =
+      μ.real univ - η * (resolventTransform μ (η * I)).im := by
+  have hpos (x : ℝ) : 0 < x ^ 2 + η ^ 2 := by positivity
+  have hint : Integrable (fun x : ℝ ↦ η ^ 2 / (x ^ 2 + η ^ 2)) μ :=
+    Integrable.of_bound (Measurable.aestronglyMeasurable (by fun_prop)) 1 (ae_of_all _ fun x ↦ by
+      rw [Real.norm_of_nonneg (by positivity), div_le_one (hpos x)]
+      exact le_add_of_nonneg_left (sq_nonneg x))
+  have hkernel (x : ℝ) : x ^ 2 / (x ^ 2 + η ^ 2) = 1 - η ^ 2 / (x ^ 2 + η ^ 2) := by
+    apply eq_sub_of_add_eq
+    rw [← add_div, div_self (hpos x).ne']
+  have him : η * (resolventTransform μ (η * I)).im = ∫ x, η ^ 2 / (x ^ 2 + η ^ 2) ∂μ := by
+    simpa using (mul_im_resolventTransform (μ := μ) (a := 0) (η := η))
+  rw [integral_congr_ae (ae_of_all μ hkernel), integral_sub (integrable_const _) hint,
+    integral_const, smul_eq_mul, mul_one, him]
+
 /-- For a finite measure, the mass in a closed ball of radius `η > 0` is bounded by twice `η`
 times the imaginary transform at height `η` over the center. -/
 theorem measureReal_closedBall_le_two_mul_mul_im_resolventTransform

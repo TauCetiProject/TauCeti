@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.MeasureTheory.Measure.ResolventTransform.Atoms
+import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Kernel
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 
@@ -35,7 +36,8 @@ theorem integrable_log_sq_add_one (h : Integrable (fun x : ℝ ↦ x ^ 2) μ) :
     Integrable (fun x ↦ Real.log (x ^ 2 + 1)) μ := by
   refine h.mono ((Real.measurable_log.comp (by fun_prop)).aestronglyMeasurable)
     (ae_of_all _ fun x ↦ ?_)
-  have hle := Real.log_le_sub_one_of_pos (show 0 < x ^ 2 + 1 by positivity)
+  have hpos : 0 < x ^ 2 + 1 := by positivity
+  have hle := Real.log_le_sub_one_of_pos hpos
   have hnonneg := Real.log_nonneg (le_add_of_nonneg_left (sq_nonneg x))
   rw [Real.norm_of_nonneg hnonneg, Real.norm_of_nonneg (sq_nonneg x)]
   linarith
@@ -136,7 +138,8 @@ theorem tendsto_integral_half_log_add_sq_sub_log [IsProbabilityMeasure μ]
       have hsq : 1 ≤ η ^ 2 := by nlinarith
       have hx := Real.log_le_log (by positivity : 0 < x ^ 2 / η ^ 2 + 1)
         (add_le_add_left (div_le_self (sq_nonneg x) hsq) 1)
-      linarith [Real.log_nonneg (show 1 ≤ x ^ 2 + 1 by nlinarith)]
+      have hbase : 1 ≤ x ^ 2 + 1 := le_add_of_nonneg_left (sq_nonneg x)
+      linarith [Real.log_nonneg hbase]
     · refine ae_of_all _ fun x ↦ ?_
       have hinv := tendsto_inv_atTop_zero (𝕜 := ℝ)
       have hh := ((hinv.pow 2).const_mul (x ^ 2)).add_const 1
@@ -162,7 +165,8 @@ private theorem ae_ne_zero_of_im_resolventTransform_le {C : ℝ}
   simp only [Complex.ofReal_zero, zero_add] at ht
   have hupper : ∀ᶠ η : ℝ in 𝓝[>] 0,
       η * (resolventTransform μ (η * Complex.I)).im ≤ η * C := by
-    filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < 1 by norm_num)] with η hη
+    have h₀₁ : (0 : ℝ) < 1 := zero_lt_one
+    filter_upwards [Ioo_mem_nhdsGT h₀₁] with η hη
     exact mul_le_mul_of_nonneg_left (h η hη) hη.1.le
   have hC : Tendsto (fun η : ℝ ↦ η * C) (𝓝[>] 0) (𝓝 0) := by
     simpa using (tendsto_id.mono_left
@@ -171,15 +175,6 @@ private theorem ae_ne_zero_of_im_resolventTransform_le {C : ℝ}
     (by positivity)
   have hnull : μ {0} = 0 := (measureReal_eq_zero_iff (by finiteness)).mp hzero
   exact ae_iff.mpr (by simpa using hnull)
-
-private theorem tendsto_half_log_add_sq_nhdsGT_zero {x : ℝ} (hx : x ≠ 0) :
-    Tendsto (fun t : ℝ ↦ Real.log (x ^ 2 + t ^ 2) / 2) (𝓝[>] 0) (𝓝 (Real.log x)) := by
-  have ht : ContinuousAt (fun t : ℝ ↦ Real.log (x ^ 2 + t ^ 2) / 2) 0 := by
-    apply ContinuousAt.div_const
-    exact (by fun_prop : ContinuousAt (fun t : ℝ ↦ x ^ 2 + t ^ 2) 0).log
-      (by simpa using pow_ne_zero 2 hx)
-  simpa [Real.log_pow] using ht.tendsto.mono_left
-    (nhdsWithin_le_nhds : 𝓝[>] (0 : ℝ) ≤ 𝓝 0)
 
 private theorem abs_integral_half_log_add_sq_le
     (hlog : Integrable (fun x ↦ Real.log (x ^ 2 + 1)) μ) {C : ℝ}
@@ -214,8 +209,8 @@ private theorem integral_norm_half_log_add_sq_le
       Real.log (x ^ 2 + 1) - Real.log (x ^ 2 + η ^ 2) / 2 := by
     rw [Real.norm_eq_abs, abs_le]
     have h₁ := Real.log_nonneg (le_add_of_nonneg_left (sq_nonneg x))
-    have h₂ := Real.log_le_log (by positivity : 0 < x ^ 2 + η ^ 2)
-      (show x ^ 2 + η ^ 2 ≤ x ^ 2 + 1 by nlinarith)
+    have hs : x ^ 2 + η ^ 2 ≤ x ^ 2 + 1 := by nlinarith
+    have h₂ := Real.log_le_log (by positivity) hs
     constructor <;> linarith
   calc
     ∫ x, ‖Real.log (x ^ 2 + η ^ 2) / 2‖ ∂μ ≤
@@ -239,8 +234,12 @@ theorem integrable_log_and_tendsto_integral_half_log_add_sq
   let F (η x : ℝ) := Real.log (x ^ 2 + η ^ 2) / 2
   have hnonzero := ae_ne_zero_of_im_resolventTransform_le h
   have hpoint : ∀ᵐ x ∂μ, Tendsto (fun η ↦ F η x) (𝓝[>] 0) (𝓝 (Real.log x)) :=
-    hnonzero.mono fun _ hx ↦
-      tendsto_half_log_add_sq_nhdsGT_zero hx
+    hnonzero.mono fun x hx ↦ by
+      have hnorm (t : ℝ) : ‖(t : ℂ) * Complex.I - x‖ ^ 2 = x ^ 2 + t ^ 2 := by
+        rw [← Complex.normSq_eq_norm_sq]
+        simp [Complex.normSq_apply, pow_two]
+      simpa [F, ← hnorm, Real.log_pow, Real.log_abs] using
+        Real.tendsto_log_norm_add_mul_I_sub 0 x hx
   have hmeas (t : ℝ) : AEStronglyMeasurable (F t) μ :=
     (measurable_half_log_add_sq t).aestronglyMeasurable
   have hfi (t : ℝ) (ht : t ≠ 0) : Integrable (F t) μ := integrable_half_log_add_sq hlog ht
@@ -254,18 +253,20 @@ theorem integrable_log_and_tendsto_integral_half_log_add_sq
     refine ne_top_of_le_ne_top (ENNReal.ofReal_ne_top (r := M))
       (liminf_le_of_frequently_le' ?_)
     apply Eventually.frequently
-    filter_upwards [ht.eventually (Ioo_mem_nhdsGT (show (0 : ℝ) < 1 / 2 by norm_num))] with n hn
+    have hhalf : (0 : ℝ) < 1 / 2 := by norm_num
+    filter_upwards [ht.eventually (Ioo_mem_nhdsGT hhalf)] with n hn
     rw [← ofReal_integral_norm_eq_lintegral_eNorm (hfi (t n) hn.1.ne')]
     exact ENNReal.ofReal_le_ofReal (integral_norm_half_log_add_sq_le hlog h hn.1 hn.2)
   refine ⟨hlog', tendsto_integral_filter_of_dominated_convergence
     (fun x ↦ |Real.log x| + Real.log (x ^ 2 + 1)) (.of_forall hmeas) ?_
     (hlog'.abs.add hlog) hpoint⟩
-  filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < 1 by norm_num)] with t ht
+  have h₀₁ : (0 : ℝ) < 1 := zero_lt_one
+  filter_upwards [Ioo_mem_nhdsGT h₀₁] with t ht
   exact hnonzero.mono fun x hx ↦ by
     have hlo := Real.log_le_log (sq_pos_of_ne_zero hx)
       (le_add_of_nonneg_right (sq_nonneg t) : x ^ 2 ≤ x ^ 2 + t ^ 2)
-    have hhi := Real.log_le_log (by positivity : 0 < x ^ 2 + t ^ 2)
-      (show x ^ 2 + t ^ 2 ≤ x ^ 2 + 1 by nlinarith [ht.1, ht.2])
+    have hs : x ^ 2 + t ^ 2 ≤ x ^ 2 + 1 := by nlinarith [ht.1, ht.2]
+    have hhi := Real.log_le_log (by positivity) hs
     norm_num [Real.log_pow] at hlo
     rw [Real.norm_eq_abs]
     refine abs_le.mpr ⟨?_, ?_⟩

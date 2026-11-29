@@ -106,25 +106,6 @@ private theorem sq_mul_one_sub_mul_shiftedSingularValueResolventIm_le (r : ℝ) 
     _ = t * u + u ^ 2 + r ^ 2 := hid
     _ ≤ 2 + r ^ 2 := by linarith
 
-private theorem integral_truncated_sq_eq (μ : Measure ℝ) [IsProbabilityMeasure μ]
-    {t : ℝ} (ht : 0 < t) :
-    (∫ x, t ^ 2 * (x ^ 2 / (x ^ 2 + t ^ 2)) ∂μ) =
-      t ^ 2 * (1 - t * (resolventTransform μ (t * Complex.I)).im) := by
-  have hb (x : ℝ) : t ^ 2 / (x ^ 2 + t ^ 2) ≤ 1 :=
-    (div_le_one (by positivity)).2 (le_add_of_nonneg_left (sq_nonneg _))
-  have hi : Integrable (fun x : ℝ ↦ t ^ 2 / (x ^ 2 + t ^ 2)) μ :=
-    Integrable.of_bound (Measurable.aestronglyMeasurable (by fun_prop)) 1 (ae_of_all _ fun x ↦ by
-      rw [Real.norm_of_nonneg (by positivity)]
-      exact hb x)
-  rw [integral_const_mul,
-    ← integral_congr_ae (g := fun x : ℝ ↦ x ^ 2 / (x ^ 2 + t ^ 2)) (ae_of_all μ (fun x ↦
-      show 1 - t ^ 2 / (x ^ 2 + t ^ 2) = x ^ 2 / (x ^ 2 + t ^ 2) by field_simp; ring)),
-    integral_sub (integrable_const _) hi, integral_const, probReal_univ, smul_eq_mul, one_mul]
-  have hmul : t * (resolventTransform μ (t * Complex.I)).im =
-      ∫ x, t ^ 2 / (x ^ 2 + t ^ 2) ∂μ := by
-    simpa using (mul_im_resolventTransform (μ := μ) (a := 0) (η := t))
-  rw [hmul]
-
 /-- A probability law satisfying the shifted singular-value equation on the imaginary axis
 has finite second moment. -/
 theorem integrable_sq_of_im_resolventTransform_eq_shiftedSingularValueResolventIm
@@ -158,7 +139,9 @@ theorem integrable_sq_of_im_resolventTransform_eq_shiftedSingularValueResolventI
     rw [← ofReal_integral_norm_eq_lintegral_eNorm hint,
       integral_congr_ae (ae_of_all _ fun x ↦ Real.norm_of_nonneg (hG₀ n x))]
     exact ENNReal.ofReal_le_ofReal (by
-      rw [integral_truncated_sq_eq μ (ht₀ n), haxis _ (ht₀ n)]
+      rw [integral_const_mul,
+        integral_sq_div_sq_add_sq_eq_sub_mul_im_resolventTransform (ht₀ n).ne', probReal_univ,
+        haxis _ (ht₀ n)]
       exact sq_mul_one_sub_mul_shiftedSingularValueResolventIm_le r (ht₀ n))
 
 private noncomputable def shiftedRegularizedLogIntegral (r t : ℝ) : ℝ :=
