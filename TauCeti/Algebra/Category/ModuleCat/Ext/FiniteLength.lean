@@ -75,8 +75,9 @@ theorem isFiniteLength_ext1_cokernel (f : P₁ →ₗ[A] P₀) {N : ModuleCat.{t
   -- `Hom_A(range f, N)` embeds in `Hom_A(P₁, N)`.
   let ι : (S.X₁ ⟶ N) →ₗ[R] (P₁ →ₗ[A] N) :=
     f.rangeRestrict.lcomp R N ∘ₗ (ModuleCat.homLinearEquiv (S := R)).toLinearMap
-  have hι : Function.Injective ι := fun a b h ↦ ModuleCat.hom_ext
-    ((cancel_right f.surjective_rangeRestrict).mp h)
+  have hι : Function.Injective ι :=
+    (LinearMap.lcomp_injective_of_surjective (S := R) (N := N) f.rangeRestrict
+      f.surjective_rangeRestrict).comp ModuleCat.homLinearEquiv.injective
   exact e.isFiniteLength_ext1_of_isProjective hP R N
     ((isFiniteLength_linearMap P₁ N hN).of_injective hι)
 

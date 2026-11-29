@@ -46,4 +46,11 @@ theorem Extension.ofShortExact_shortComplex (S : ShortComplex D) (hS : S.ShortEx
     (Extension.ofShortExact S hS).shortComplex = S :=
   Extension.ofConflation_shortComplex S _
 
+/-- Rebuilding an abelian extension from its own short exact complex gives it back. -/
+@[simp]
+theorem Extension.ofShortExact_shortComplex_shortExact {Z X : D}
+    (e : (ExactStructure.abelian D).Extension Z X) :
+    Extension.ofShortExact e.shortComplex e.shortExact = e :=
+  Extension.ofConflation_shortComplex_conflation e
+
 end TauCeti.ExactStructure

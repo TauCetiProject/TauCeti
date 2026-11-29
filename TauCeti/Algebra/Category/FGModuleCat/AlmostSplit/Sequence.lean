@@ -197,10 +197,9 @@ theorem exists_isAlmostSplit_arInverseTranslate (N : FGModuleCat.{max u v w} A)
     exact ModuleCat.nonempty_iso_arTranslate_arInverseTranslate hE N.obj hN' hI'
   obtain ⟨f⟩ := hf
   let e : arTranslate R E M ≅ N := (ObjectProperty.fullyFaithfulι _).preimageIso f
-  have h' : (e.inv ≫ i) ≫ p = 0 := by simp [h]
-  exact ⟨Y, e.inv ≫ i, p, h', ShortComplex.isAlmostSplit_of_iso (S₁ := ShortComplex.mk i p h)
-    (S₂ := ShortComplex.mk (e.inv ≫ i) p h')
-    (ShortComplex.isoMk e (Iso.refl _) (Iso.refl _) (by simp) (by simp)) hS⟩
+  obtain ⟨i', p', h', hS', -⟩ := (𝟭 _).exists_isAlmostSplit_of_obj_iso hS (X₁ := N) (X₂ := Y)
+    (X₃ := M) e.symm (Iso.refl _) (Iso.refl _)
+  exact ⟨Y, i', p', h', hS'⟩
 
 end Translate
 

@@ -143,6 +143,12 @@ theorem ofConflation_shortComplex (S : ShortComplex C) (hS : E.Conflation S) :
     (ofConflation S hS).shortComplex = S :=
   (rfl)
 
+/-- Rebuilding an extension from its own conflation gives it back. -/
+@[simp]
+theorem ofConflation_shortComplex_conflation (e : E.Extension Z X) :
+    ofConflation e.shortComplex e.conflation = e :=
+  (rfl)
+
 /-- **A morphism of extensions is an isomorphism.** A morphism of middle terms compatible with
 the inflations and the deflations is invertible, by the short five lemma. -/
 theorem isIso_of_f_comp_eq_of_comp_g_eq {e e' : E.Extension Z X} (φ : e.obj ⟶ e'.obj)
