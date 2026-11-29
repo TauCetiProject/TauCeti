@@ -29,9 +29,10 @@ A ring endomorphism `σ` of `R'` with `σ μ = μ ^ t` and `σ ζ = ζ ^ c` acts
 `σ ∘ χ = χ ^ t` and `σ ∘ ψ = ψ ^ c` (`MulChar.ringHomComp_eq_pow`,
 `MonoidHom.compAddChar_eq_pow`), and `ψ ^ c` is the shift `x ↦ ψ (c x)`. So if `c` is a unit of
 `R`, then `σ (g(χ, ψ)) = (χ ^ t)⁻¹ (c) g(χ ^ t, ψ)`; this needs only the action on the two
-characters, for values in any commutative ring. The two special cases are the automorphism
-`σ_c` that fixes `μ`, which multiplies `g(χ, ψ)` by `χ⁻¹ (c)`, and the automorphism `τ_t` that
-fixes `ζ`, which sends `g(χ, ψ)` to `g(χ ^ t, ψ)`.
+characters, for values in any commutative ring (`TauCeti.map_gaussSum_of_ringHomComp_eq_pow` in
+`TauCeti.NumberTheory.GaussSum.Basic`). The two special cases are an endomorphism `σ_c` that fixes
+`μ`, which multiplies `g(χ, ψ)` by `χ⁻¹ (c)`, and an endomorphism `τ_t` that fixes `ζ`, which
+sends `g(χ, ψ)` to `g(χ ^ t, ψ)`.
 
 Over a finite field, Mathlib's `gaussSum_pow_eq_prod_jacobiSum` writes `g(χ, ψ) ^ m` for a
 primitive `ψ` and `m = orderOf χ ≥ 2` as `χ (-1) #F` times a product of Jacobi sums, all of which
@@ -41,9 +42,8 @@ fixes `g(χ, ψ) ^ m`.
 ## Main results
 
 * `TauCeti.gaussSum_mem_algebraAdjoin`: `g(χ, ψ) ∈ ℤ[μ, ζ]`.
-* `TauCeti.map_gaussSum_of_ringHomComp_eq_pow`: `σ (g(χ, ψ)) = (χ ^ t)⁻¹ (c) g(χ ^ t, ψ)` if
-  `σ ∘ χ = χ ^ t`, `σ ∘ ψ = ψ ^ c` and `c` is a unit of `R`, with values in any commutative ring.
-* `TauCeti.map_gaussSum_of_apply_eq_pow`: the same if `σ μ = μ ^ t` and `σ ζ = ζ ^ c`.
+* `TauCeti.map_gaussSum_of_apply_eq_pow`: `σ (g(χ, ψ)) = (χ ^ t)⁻¹ (c) g(χ ^ t, ψ)` if
+  `σ μ = μ ^ t`, `σ ζ = ζ ^ c` and `c` is a unit of `R`.
 * `TauCeti.map_gaussSum_eq_inv_apply_mul`: `σ_c (g(χ, ψ)) = χ⁻¹ (c) g(χ, ψ)` if `σ` fixes `μ`.
 * `TauCeti.map_gaussSum_eq_gaussSum_pow`: `τ_t (g(χ, ψ)) = g(χ ^ t, ψ)` if `σ` fixes `ζ`.
 * `AddChar.gaussSum_pow_mem_algebraAdjoin`: over a finite field, `g(χ, ψ) ^ m ∈ ℤ[μ]`.
@@ -60,18 +60,7 @@ namespace TauCeti
 
 section FiniteRing
 
-variable {R R' : Type*} [CommRing R] [Fintype R] [CommRing R']
-
-/-- **The Galois action on a Gauss sum.** If a ring endomorphism `σ` of the values sends `χ` to
-`χ ^ t` and `ψ` to `ψ ^ c`, and `c` is a unit, then `σ (g(χ, ψ)) = (χ ^ t)⁻¹ (c) g(χ ^ t, ψ)`. -/
-theorem map_gaussSum_of_ringHomComp_eq_pow {χ : MulChar R R'} {ψ : AddChar R R'}
-    {σ : R' →+* R'} {t c : ℕ} (hχ : χ.ringHomComp σ = χ ^ t)
-    (hψ : σ.toMonoidHom.compAddChar ψ = ψ ^ c) (hc : IsUnit (c : R)) :
-    σ (gaussSum χ ψ) = (χ ^ t)⁻¹ c * gaussSum (χ ^ t) ψ := by
-  rw [← MulChar.gaussSum_ringHomComp, hχ, hψ, AddChar.pow_mulShift, ← hc.unit_spec,
-    gaussSum_mulShift_eq]
-
-variable [IsDomain R']
+variable {R R' : Type*} [CommRing R] [Fintype R] [CommRing R'] [IsDomain R']
 
 /-- **The field of definition of a Gauss sum.** If `χ ^ m = 1` and `ψ ^ n = 1`, and `μ` and `ζ`
 are primitive `m`-th and `n`-th roots of unity, then `g(χ, ψ) ∈ ℤ[μ, ζ]`. -/
@@ -101,7 +90,7 @@ theorem map_gaussSum_of_apply_eq_pow {χ : MulChar R R'} {ψ : AddChar R R'} {m 
   map_gaussSum_of_ringHomComp_eq_pow (MulChar.ringHomComp_eq_pow hχ hμ hσμ)
     (MonoidHom.compAddChar_eq_pow hψ hζ (σ := σ.toMonoidHom) hσζ) hc
 
-/-- **The automorphism `σ_c`.** If `σ` fixes the primitive `m`-th root of unity `μ`, with
+/-- **The endomorphism `σ_c`.** If `σ` fixes the primitive `m`-th root of unity `μ`, with
 `χ ^ m = 1`, and sends `ζ` to `ζ ^ c` for a unit `c`, then `σ (g(χ, ψ)) = χ⁻¹ (c) g(χ, ψ)`. -/
 theorem map_gaussSum_eq_inv_apply_mul {χ : MulChar R R'} {ψ : AddChar R R'} {m n : ℕ} [NeZero m]
     [NeZero n] (hχ : χ ^ m = 1) (hψ : ψ ^ n = 1) {μ ζ : R'} (hμ : IsPrimitiveRoot μ m)
@@ -109,7 +98,7 @@ theorem map_gaussSum_eq_inv_apply_mul {χ : MulChar R R'} {ψ : AddChar R R'} {m
     (hc : IsUnit (c : R)) : σ (gaussSum χ ψ) = χ⁻¹ c * gaussSum χ ψ := by
   simpa using map_gaussSum_of_apply_eq_pow hχ hψ hμ hζ (t := 1) (by rw [hσμ, pow_one]) hσζ hc
 
-/-- **The automorphism `τ_t`.** If `σ` sends the primitive `m`-th root of unity `μ` to `μ ^ t`,
+/-- **The endomorphism `τ_t`.** If `σ` sends the primitive `m`-th root of unity `μ` to `μ ^ t`,
 with `χ ^ m = 1`, and fixes `ζ`, then `σ (g(χ, ψ)) = g(χ ^ t, ψ)`. -/
 theorem map_gaussSum_eq_gaussSum_pow {χ : MulChar R R'} {ψ : AddChar R R'} {m n : ℕ} [NeZero m]
     [NeZero n] (hχ : χ ^ m = 1) (hψ : ψ ^ n = 1) {μ ζ : R'} (hμ : IsPrimitiveRoot μ m)
