@@ -651,14 +651,12 @@ theorem normDet_sq_mul_det_compression_range
       refine LinearMap.ext fun y ↦ ext_inner_left 𝕜 fun x ↦ ?_
       rw [coe_coe, inner_compression_apply]
       simp only [LinearMap.comp_apply, coe_coe, comp_apply, LinearEquiv.coe_coe]
-      dsimp only [S]
-      rw [adjoint_inner_right, h_apply, compression_apply, Submodule.adjoint_subtypeL,
-        LinearEquiv.symm_symm, Submodule.subtypeL_apply]
-      have h_image : (e y : V) = u y := LinearEquiv.ofInjective_apply u.toLinearMap y
-      rw [h_image]
+      rw [adjoint_inner_right, h_apply, LinearEquiv.symm_symm]
       let xRange : u.range := ⟨u x, x, rfl⟩
-      exact ((u.range.coe_inner xRange _).symm.trans
-        (u.range.inner_orthogonalProjectionOnto_eq_of_mem_left xRange (T (u y)))).symm
+      have h_image : (e y : V) = u y := LinearEquiv.ofInjective_apply u.toLinearMap y
+      have h_range := T.inner_compression_apply u.range.subtypeL xRange (e y)
+      rw [Submodule.subtypeL_apply, Submodule.subtypeL_apply, h_image] at h_range
+      exact ((u.range.coe_inner xRange (S (e y))).symm.trans h_range).symm
     rw [u.normDet_sq]
     simp only [ContinuousLinearMap.det, h_comp, LinearMap.det_comp, LinearMap.det_conj]
     rfl
