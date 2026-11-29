@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
 public import TauCeti.Geometry.Manifold.Instances.Icc
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
+import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.WithSeminorms
 
 /-!
 # Interval-valued maps in the weak Whitney topology
@@ -22,6 +24,9 @@ interval-valued maps can be checked on the real functions, where the linear stru
 
 * `ContMDiffMap.isEmbedding_subtypeValIcc_comp`: composition with the inclusion `[a, b] → ℝ` is a
   topological embedding, for a locally compact source model.
+* `ContMDiffMap.continuous_of_apply_eq_convexComb`: a family of interval-valued maps given
+  pointwise by convex combinations `Set.Icc.convexComb` of two continuous families, with a
+  continuously varying weight, is continuous.
 
 The reason is that both preferred charts of the interval are affine functions of the real
 coordinate, `x ↦ x - a` on `[a, b)` and `x ↦ b - x` on `(a, b]`, with sources cut out by an
@@ -135,5 +140,26 @@ theorem isEmbedding_subtypeValIcc_comp [LocallyCompactSpace E] :
       toEuclideanFinOne).continuous)).mem_nhds hf₀.2)
   filter_upwards [h₀, hm'] with f h₀ hm'
   exact (mem_chartJetSet_Icc_iff hm f).mpr ⟨h₀, hm'⟩
+
+/-- **Pointwise convex combinations of interval-valued maps depend continuously on the data.** For
+a locally compact source model, a family `T` of `C^n` maps into `[a, b]` whose value at each point
+is the convex combination `Set.Icc.convexComb (F x p) (G x p) (w x)` of two continuous families
+`F` and `G`, with continuous weight `w`, is continuous: on real functions it is the affine
+expression `F x + w x • (G x - F x)`. -/
+theorem continuous_of_apply_eq_convexComb [LocallyCompactSpace E] {X : Type*} [TopologicalSpace X]
+    {T F G : X → C^n⟮I, M; 𝓡∂ 1, Icc a b⟯} {w : X → unitInterval} (hF : Continuous F)
+    (hG : Continuous G) (hw : Continuous w)
+    (hT : ∀ x p, T x p = Icc.convexComb (F x p) (G x p) (w x)) : Continuous T := by
+  have := isTopologicalAddGroup_manifoldWeakWhitney (I := I) (M := M) (F := ℝ) (n := n)
+  have := (withSeminorms_manifoldWeakWhitney (I := I) (M := M) (F := ℝ) (n := n)).continuousSMul
+  have hemb := isEmbedding_subtypeValIcc_comp (I := I) (M := M) (n := n) (a := a) (b := b)
+  set ι : C^n⟮𝓡∂ 1, Icc a b; 𝓘(ℝ), ℝ⟯ := subtypeValIcc
+  refine hemb.continuous_iff.mpr (Continuous.congr
+    (f := fun x ↦ ι.comp (F x) + (w x : ℝ) • (ι.comp (G x) - ι.comp (F x)))
+    ((hemb.continuous.comp hF).add ((continuous_subtypeVal.comp hw).smul
+      ((hemb.continuous.comp hG).sub (hemb.continuous.comp hF)))) fun x ↦ ext fun p ↦ ?_)
+  simp only [ι, Function.comp_apply, coe_add, coe_smul, coe_sub, Pi.add_apply, Pi.smul_apply,
+    Pi.sub_apply, comp_apply, coe_subtypeValIcc, hT, Icc.coe_convexComb, smul_eq_mul]
+  ring
 
 end ContMDiffMap

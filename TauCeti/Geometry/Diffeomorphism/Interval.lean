@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Diffeomorphism.Topology
 public import Mathlib.Geometry.Manifold.Instances.Icc
 public import Mathlib.Topology.Homotopy.Contractible
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Icc
-import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.WithSeminorms
 import TauCeti.Geometry.Manifold.Instances.Icc
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 
@@ -40,7 +39,8 @@ so it is a homeomorphism of `ℝ` with `C^n` inverse by the inverse function the
 Continuity in the diffeomorphism is checked on the real functions: composition with the inclusion
 `[a, b] → ℝ` is an embedding of the interval-valued `C^n` maps into the real ones
 (`ContMDiffMap.isEmbedding_subtypeValIcc_comp`), and on real functions the contraction is the
-affine expression `x ↦ x + (1 - t) (f x - x)`.
+affine expression `x ↦ x + (1 - t) (f x - x)`
+(`ContMDiffMap.continuous_of_apply_eq_convexComb`).
 
 ## Main definitions
 
@@ -305,33 +305,12 @@ theorem contMDiff_straightenIcc (hn : n ≠ 0)
 for the weak Whitney topology. -/
 theorem continuous_straightenIcc (hn : n ≠ 0) :
     Continuous fun q : Diffeomorph.nhdsFixingSubgroup (I := 𝓡∂ 1) (n := n)
-        ((𝓡∂ 1).boundary (Icc a b)) × unitInterval ↦ straightenIcc hn q.1 q.2 := by
-  have := ContMDiffMap.isTopologicalAddGroup_manifoldWeakWhitney (I := 𝓡∂ 1) (M := Icc a b)
-    (F := ℝ) (n := n)
-  have := (ContMDiffMap.withSeminorms_manifoldWeakWhitney (I := 𝓡∂ 1) (M := Icc a b)
-    (F := ℝ) (n := n)).continuousSMul
-  set ι : C^n⟮𝓡∂ 1, Icc a b; 𝓘(ℝ), ℝ⟯ := ContMDiffMap.subtypeValIcc
-  have hemb := ContMDiffMap.isEmbedding_subtypeValIcc_comp (I := 𝓡∂ 1) (M := Icc a b) (n := n)
-    (a := a) (b := b)
-  refine continuous_induced_rng.mpr
-    (Diffeomorph.continuous_weakWhitney_iff.mpr (hemb.continuous_iff.mpr ?_))
-  have hf : Continuous fun q : Diffeomorph.nhdsFixingSubgroup (I := 𝓡∂ 1) (n := n)
-      ((𝓡∂ 1).boundary (Icc a b)) × unitInterval ↦
-      ι.comp (q.1 : Icc a b ≃ₘ^n⟮𝓡∂ 1, 𝓡∂ 1⟯ Icc a b).toContMDiffMap :=
-    hemb.continuous.comp
+        ((𝓡∂ 1).boundary (Icc a b)) × unitInterval ↦ straightenIcc hn q.1 q.2 :=
+  continuous_induced_rng.mpr (Diffeomorph.continuous_weakWhitney_iff.mpr
+    (ContMDiffMap.continuous_of_apply_eq_convexComb
       (Diffeomorph.continuous_toContMDiffMap.comp (continuous_subtypeVal.comp continuous_fst))
-  -- On real functions the contraction is the affine expression `x ↦ x + (1 - t) (f x - x)`.
-  refine Continuous.congr (f := fun q ↦ ι + (1 - (q.2 : ℝ)) •
-      (ι.comp (q.1 : Icc a b ≃ₘ^n⟮𝓡∂ 1, 𝓡∂ 1⟯ Icc a b).toContMDiffMap - ι))
-    (continuous_const.add (((continuous_const.sub
-      (continuous_subtypeVal.comp continuous_snd)).smul (hf.sub continuous_const))))
-    fun q ↦ ContMDiffMap.ext fun p ↦ ?_
-  rw [Function.comp_apply, Function.comp_apply, ContMDiffMap.comp_apply,
-    Diffeomorph.coe_toContMDiffMap, straightenIcc_apply]
-  simp only [ι, ContMDiffMap.coe_add, ContMDiffMap.coe_subtypeValIcc, ContMDiffMap.coe_smul,
-    ContMDiffMap.coe_sub, Pi.add_apply, Pi.smul_apply, Pi.sub_apply, ContMDiffMap.comp_apply,
-    Diffeomorph.coe_coe, smul_eq_mul, Icc.coe_convexComb]
-  ring
+      continuous_const continuous_snd (G := fun _ ↦ ContMDiffMap.id)
+      fun q p ↦ straightenIcc_apply hn q.1 q.2 p))
 
 variable (a b) in
 /-- **The straight-line contraction as a homotopy.** It joins the identity map of the group of
