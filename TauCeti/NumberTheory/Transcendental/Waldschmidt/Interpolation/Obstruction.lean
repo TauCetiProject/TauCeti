@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Residual
 import TauCeti.LinearAlgebra.FreeModule.BoxPoints
+import TauCeti.LinearAlgebra.Quotient.IntPointCard
 
 /-!
 # The subgroup obstruction of Waldschmidt's rank argument
@@ -67,48 +68,6 @@ open scoped Pointwise
 namespace TauCeti
 
 variable {n : ℕ} {K : Type*} [Field K]
-
-/-- The inequality `(d + 1) #π_V(S) ≤ (m + 1) T₀^(m-d)` of a residual subspace `V` of dimension `d`
-turns `(m + 1) T₀^m x < y #S` into `(d + 1) T₀^d x < y #((S - S) ∩ V)`, because each class of `S`
-modulo `V` is a translate of a subset of `(S - S) ∩ V`. -/
-private theorem mul_pow_mul_lt_mul_ncard_sub_inter {S : Set (Fin (n + 1) → ℤ)} {T₀ x y : ℕ}
-    {V : Submodule K (Fin (n + 1) → K)}
-    (hV : (finrank K V + 1) * ((fun s ↦ V.mkQ fun i ↦ (s i : K)) '' S).ncard ≤
-      (n + 2) * T₀ ^ (n + 1 - finrank K V))
-    (hcard : (n + 2) * T₀ ^ (n + 1) * x < y * S.ncard) :
-    (finrank K V + 1) * T₀ ^ finrank K V * x <
-      y * ((S - S) ∩ {s | (fun i ↦ (s i : K)) ∈ V}).ncard := by
-  set d := finrank K V
-  have hS : S.Finite := finite_of_ncard_pos (Nat.pos_of_ne_zero fun h ↦ by simp [h] at hcard)
-  have hcount := ncard_image_le_ncard_image_mkQ_mul_ncard_image_sub_inter (AddMonoidHom.id _) hS V
-  rw [AddMonoidHom.coe_id, image_id, image_id] at hcount
-  have hd : d ≤ n + 1 := (Submodule.finrank_le V).trans_eq (by simp)
-  have hpow : T₀ ^ (n + 1) = T₀ ^ (n + 1 - d) * T₀ ^ d := by
-    rw [← pow_add]
-    congr 1
-    lia
-  refine Nat.lt_of_mul_lt_mul_left (a := (n + 2) * T₀ ^ (n + 1 - d)) ?_
-  calc (n + 2) * T₀ ^ (n + 1 - d) * ((d + 1) * T₀ ^ d * x)
-      = (d + 1) * ((n + 2) * T₀ ^ (n + 1) * x) := by rw [hpow]; ring
-    _ < (d + 1) * (y * S.ncard) := Nat.mul_lt_mul_of_pos_left hcard d.succ_pos
-    _ ≤ y * ((d + 1) * ((fun s ↦ V.mkQ fun i ↦ (s i : K)) '' S).ncard *
-          ((S - S) ∩ {s | (fun i ↦ (s i : K)) ∈ V}).ncard) := by
-        rw [mul_left_comm, mul_assoc]
-        exact Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ hcount)
-    _ ≤ (n + 2) * T₀ ^ (n + 1 - d) * (y * ((S - S) ∩ {s | (fun i ↦ (s i : K)) ∈ V}).ncard) := by
-        rw [mul_left_comm]
-        exact Nat.mul_le_mul_right _ hV
-
-/-- If `S` is nonempty and finite, the set `(S - S) ∩ V` is finite and contains `0`. -/
-private theorem finite_and_nonempty_sub_inter {S : Set (Fin (n + 1) → ℤ)} (hS : 0 < S.ncard)
-    (V : Submodule K (Fin (n + 1) → K)) :
-    ((S - S) ∩ {s | (fun i ↦ (s i : K)) ∈ V}).Finite ∧
-      ((S - S) ∩ {s | (fun i ↦ (s i : K)) ∈ V}).Nonempty := by
-  have hfin : S.Finite := finite_of_ncard_pos hS
-  obtain ⟨s, hs⟩ := (ncard_pos hfin).mp hS
-  exact ⟨(hfin.sub hfin).inter_of_left _, 0, ⟨s, hs, s, hs, sub_self s⟩, by
-    simp only [Set.mem_ofPred_eq, Pi.zero_apply, Int.cast_zero]
-    exact V.zero_mem⟩
 
 /-- The residual count in the form `(d + 1) T₀^d ≤ (d' + 1) T₀^(d') #π_{W'}(Σ₀ · y)`, for every
 subspace `W'` of `W = V · y + K e₀` containing `e₀`, of dimension `d'`; for `W' = W` both sides
