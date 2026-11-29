@@ -34,8 +34,10 @@ logarithmic estimate, after summing over nonzero frequencies.
   a `ZMod (2n)` shift inside `stdAddChar`.
 * `ZMod.stdAddChar_sum_add_ite_eq_prod_pow_mul_stdAddChar`: expanding a sum of conditional `n`
   shifts inside `stdAddChar` into a product of `{±1}` powers.
-* `ZMod.norm_stdAddChar_sub_one_eq_two_mul_sin`: the exact distance to `1`, using Mathlib's
-  `Complex.norm_exp_I_mul_ofReal_sub_one`.
+* `ZMod.norm_stdAddChar_intCast_sub_one`: the exact distance to `1` for any integer representative,
+  using Mathlib's `Complex.norm_exp_I_mul_ofReal_sub_one`.
+* `ZMod.norm_stdAddChar_sub_one_eq_two_mul_sin`: the same distance in terms of the least nonnegative
+  representative, whose sine is nonnegative.
 * `ZMod.le_norm_stdAddChar_sub_one`: a lower bound for the distance to `1`.
 * `ZMod.map_stdAddChar_of_map_stdAddChar_one`: a multiplicative map of `ℂ` sending `ζ_N` to
   `ζ_N^d` sends every character value `stdAddChar j` to `stdAddChar (d * j)`.
@@ -67,9 +69,9 @@ theorem coe_toCircle_natCast_self (n : ℕ) [NeZero n] :
     field_simp
   rw [this, Complex.exp_pi_mul_I]
 
-/-- For any integer representative `j` modulo the nonzero modulus `N`, the chord from `1`
-has length `2 * |sin (π * j / N)|`. -/
-private theorem norm_stdAddChar_intCast_sub_one {N : ℕ} [NeZero N] (j : ℤ) :
+/-- The chord from `1` to the standard additive character at the residue of `j` modulo the
+nonzero modulus `N` has length `2 * |sin (π * j / N)|`. -/
+theorem norm_stdAddChar_intCast_sub_one {N : ℕ} [NeZero N] (j : ℤ) :
     ‖stdAddChar (j : ZMod N) - 1‖ = 2 * |Real.sin (π * j / N)| := by
   have hchar : stdAddChar (j : ZMod N) =
       Complex.exp (Complex.I * (↑(2 * (π * j / N)) : ℂ)) := by
