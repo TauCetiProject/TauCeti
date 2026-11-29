@@ -83,9 +83,10 @@ requiring the reference measure itself to be sigma-finite.
 * `MeasureTheory.withDensity_eq_iff_of_sigmaFinite_withDensity`: two a.e. measurable densities
   presenting the same sigma-finite weighted measure agree almost everywhere against the reference
   measure.
-* `MeasureTheory.withDensity_le_withDensity_iff`: a density vanishing off a set on which the
-  reference measure is σ-finite gives a weighted measure below another exactly when it is below
-  the other density almost everywhere.
+* `MeasureTheory.withDensity_le_withDensity_iff`: an a.e. finitely strongly measurable density
+  (a.e. measurable and vanishing almost everywhere off a measurable set on which the reference
+  measure is σ-finite) gives a weighted measure below another exactly when it is below the other
+  density almost everywhere.
 * `MeasureTheory.continuous_eq_of_withDensity_ofReal_eq`: continuous nonnegative real densities
   presenting the same weighted measure against a sigma-finite measure positive on nonempty open
   sets are equal pointwise.
