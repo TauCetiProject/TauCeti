@@ -26,8 +26,11 @@ file proves, for every `s ≥ 0`:
 
 At `s = 0` the first is the identity `∫₀^∞ ‖∇e^{νtΔ} f‖²₂ dt = ‖f‖²₂ / (2ν)`. At `s = 1/2` the
 second is the linear estimate of the Fujita–Kato theorem,
-`‖e^{νtΔ} u₀‖_{L⁴(0,∞; \dot H^1)} ≤ (4ν)^{-1/4} |u₀|_{\dot H^{1/2}}`: the free heat flow of data in
-the critical space `\dot H^{1/2}(ℝ³)` lies in `L⁴(0,∞; \dot H^1)`, the space in which the
+`‖e^{νtΔ} u₀‖_{L⁴(0,∞; \dot H^1)} ≤ (4ν)^{-1/4} |u₀|_{\dot H^{1/2}}` for initial data `u₀ ∈ L²`
+(with `|u₀|_{\dot H^{1/2}}` possibly infinite, in which case the bound is vacuous). This file does
+not form the homogeneous space `\dot H^{1/2}` itself; the estimate on `L²` data with finite
+`\dot H^{1/2}` seminorm is the motivation for the general statement that the free heat flow of data
+in the critical space `\dot H^{1/2}(ℝ³)` lies in `L⁴(0,∞; \dot H^1)`, the space in which the
 Navier–Stokes equations are solved by a fixed-point argument. Both estimates are invariant under
 the scaling `f ↦ f(λ·)`, `t ↦ λ²t`.
 
@@ -96,10 +99,10 @@ private theorem lintegral_Ioi_weight_mul_exp_eq {ν s : ℝ} (hν : 0 < ν) (hs 
         ENNReal.ofReal (exp (-(8 * π ^ 2 * (ν * t) * r ^ 2))) =
       ENNReal.ofReal (2 * ν)⁻¹ * ENNReal.ofReal (2 * π * r) ^ (2 * s) := by
   have hc : 0 < 8 * π ^ 2 * ν * r ^ 2 := by positivity
-  simp_rw [show ∀ t : ℝ, -(8 * π ^ 2 * (ν * t) * r ^ 2) = -(8 * π ^ 2 * ν * r ^ 2) * t from
-    fun t ↦ by ring]
-  rw [lintegral_const_mul' _ _ (by finiteness), lintegral_Ioi_ofReal_exp_neg_mul hc,
-    show 2 * (s + 1) = 2 * s + 2 by ring,
+  have hexp (t : ℝ) : -(8 * π ^ 2 * (ν * t) * r ^ 2) = -(8 * π ^ 2 * ν * r ^ 2) * t := by ring
+  have hpow : 2 * (s + 1) = 2 * s + 2 := by ring
+  simp_rw [hexp]
+  rw [lintegral_const_mul' _ _ (by finiteness), lintegral_Ioi_ofReal_exp_neg_mul hc, hpow,
     ENNReal.rpow_add_of_nonneg _ _ (by positivity) zero_le_two, ENNReal.rpow_two,
     ← ENNReal.ofReal_pow (by positivity), mul_assoc, ← ENNReal.ofReal_mul (by positivity), mul_comm]
   congr 2
@@ -170,7 +173,8 @@ theorem eHomogeneousSobolevNorm_heatSemigroup_pow_four_le {s : ℝ} (hs : 0 ≤ 
   have hhalf : (0 : ℝ) ≤ 1 / 2 := by norm_num
   -- Cauchy–Schwarz for the measure `‖𝓕 f(ξ)‖² dξ`, splitting the weight of the left side as
   -- `(2π‖ξ‖)^{2s+1} exp(-8π²t‖ξ‖²) = (2π‖ξ‖)^s · (2π‖ξ‖)^{s+1} exp(-8π²t‖ξ‖²)`.
-  rw [show 4 = 2 * 2 by rfl, pow_mul, eHomogeneousSobolevNorm_heatSemigroup_sq (by positivity),
+  have h4 (x : ℝ≥0∞) : x ^ 4 = (x ^ 2) ^ 2 := by ring
+  rw [h4, eHomogeneousSobolevNorm_heatSemigroup_sq (by positivity),
     eHomogeneousSobolevNorm_heatSemigroup_sq (by positivity), Lp.eHomogeneousSobolevNorm_sq hs,
     ← hsq ((∫⁻ ξ, _) * _), ENNReal.mul_rpow_of_nonneg _ _ hhalf]
   gcongr

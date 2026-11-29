@@ -28,6 +28,11 @@ critical one is `|u₀|_{\dot H^{1/2}}`.
 ## Main declarations
 
 * `MeasureTheory.Lp.eHomogeneousSobolevNorm f s`: the seminorm `|f|_{\dot H^s}`.
+* `MeasureTheory.Lp.eHomogeneousSobolevNorm_zero_left`,
+  `MeasureTheory.Lp.eHomogeneousSobolevNorm_smul`,
+  `MeasureTheory.Lp.eHomogeneousSobolevNorm_add_le`:
+  `f ↦ |f|_{\dot H^s}` vanishes at zero, is absolutely homogeneous and satisfies the triangle
+  inequality.
 * `MeasureTheory.Lp.eHomogeneousSobolevNorm_sq`: for `s ≥ 0`,
   `|f|²_{\dot H^s} = ∫ (2π‖ξ‖)^{2s} ‖𝓕 f(ξ)‖² dξ`.
 * `MeasureTheory.Lp.eHomogeneousSobolevNorm_zero`: Plancherel, `|f|_{\dot H^0} = ‖f‖_{L²}`.
@@ -74,6 +79,37 @@ theorem eHomogeneousSobolevNorm_def (f : Lp F 2 (volume : Measure E)) (s : ℝ) 
     eHomogeneousSobolevNorm f s =
       eLpNorm (fun ξ ↦ (2 * π * ‖ξ‖) ^ s • (𝓕 f : Lp F 2 (volume : Measure E)) ξ) 2 volume :=
   (rfl)
+
+/-- The homogeneous seminorms of the zero function vanish: `|0|_{\dot H^s} = 0`. -/
+@[simp]
+theorem eHomogeneousSobolevNorm_zero_left (s : ℝ) :
+    eHomogeneousSobolevNorm (0 : Lp F 2 (volume : Measure E)) s = 0 := by
+  rw [eHomogeneousSobolevNorm_def, FourierTransform.fourier_zero]
+  refine (eLpNorm_congr_ae ?_).trans eLpNorm_zero
+  filter_upwards [Lp.coeFn_zero F 2 (volume : Measure E)] with ξ hξ
+  rw [hξ, Pi.zero_apply, smul_zero]
+
+/-- The homogeneous seminorms are absolutely homogeneous: `|c • f|_{\dot H^s} = ‖c‖ |f|_{\dot H^s}`
+for `c : ℂ`. -/
+@[simp]
+theorem eHomogeneousSobolevNorm_smul (c : ℂ) (f : Lp F 2 (volume : Measure E)) (s : ℝ) :
+    eHomogeneousSobolevNorm (c • f) s = ‖c‖ₑ * eHomogeneousSobolevNorm f s := by
+  rw [eHomogeneousSobolevNorm_def, eHomogeneousSobolevNorm_def, FourierTransform.fourier_smul,
+    ← eLpNorm_const_smul]
+  refine eLpNorm_congr_ae ?_
+  filter_upwards [Lp.coeFn_smul c (𝓕 f : Lp F 2 (volume : Measure E))] with ξ hξ
+  simp [hξ, smul_comm c]
+
+/-- **The triangle inequality** for the homogeneous seminorms:
+`|f + g|_{\dot H^s} ≤ |f|_{\dot H^s} + |g|_{\dot H^s}`. -/
+theorem eHomogeneousSobolevNorm_add_le (f g : Lp F 2 (volume : Measure E)) (s : ℝ) :
+    eHomogeneousSobolevNorm (f + g) s ≤
+      eHomogeneousSobolevNorm f s + eHomogeneousSobolevNorm g s := by
+  rw [eHomogeneousSobolevNorm_def, eHomogeneousSobolevNorm_def, eHomogeneousSobolevNorm_def,
+    FourierTransform.fourier_add]
+  refine (eLpNorm_congr_ae ?_).trans_le (eLpNorm_add_le one_le_two)
+  filter_upwards [Lp.coeFn_add (𝓕 f : Lp F 2 (volume : Measure E)) (𝓕 g)] with ξ hξ
+  simp only [hξ, Pi.add_apply, smul_add]
 
 /-- **The Fourier integral of a homogeneous Sobolev seminorm.** For `s ≥ 0`,
 `|f|²_{\dot H^s} = ∫ (2π‖ξ‖)^{2s} ‖𝓕 f(ξ)‖² dξ`. -/
@@ -155,8 +191,9 @@ theorem eHomogeneousSobolevNorm_half_sq_le (f : Lp F 2 (volume : Measure E)) :
     eHomogeneousSobolevNorm f (1 / 2) ^ 2 ≤ ‖f‖ₑ * eHomogeneousSobolevNorm f 1 := by
   have h := eHomogeneousSobolevNorm_le_rpow_mul_rpow le_rfl zero_le_one (θ := 1 / 2)
     (by norm_num) (by norm_num) f
-  rw [show (1 - 1 / 2 : ℝ) * 0 + 1 / 2 * 1 = 1 / 2 by norm_num,
-    show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, eHomogeneousSobolevNorm_zero,
+  have hs : (1 - 1 / 2 : ℝ) * 0 + 1 / 2 * 1 = 1 / 2 := by norm_num
+  have hθ : (1 : ℝ) - 1 / 2 = 1 / 2 := by norm_num
+  rw [hs, hθ, eHomogeneousSobolevNorm_zero,
     ← ENNReal.mul_rpow_of_nonneg _ _ (by norm_num)] at h
   calc _ ≤ ((‖f‖ₑ * eHomogeneousSobolevNorm f 1) ^ (1 / 2 : ℝ)) ^ 2 := ENNReal.pow_le_pow_left h
     _ = _ := by rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]; norm_num
