@@ -222,18 +222,20 @@ theorem trace_seidelMatrix [Fintype V] [AddCommMonoid R] [One R] [Neg R] :
   simp [trace]
 
 /-- The entries of the Seidel matrix off the diagonal have square `1`. -/
-theorem seidelMatrix_apply_mul_self_of_ne [NonAssocRing R] {u v : V} (h : u ≠ v) :
+theorem seidelMatrix_apply_mul_self_of_ne [Zero R] [MulOneClass R] [HasDistribNeg R] {u v : V}
+    (h : u ≠ v) :
     G.seidelMatrix R u v * G.seidelMatrix R u v = 1 := by
   by_cases hG : G.Adj u v <;> simp [hG, h]
 
 /-- The entries of the Seidel matrix off the diagonal are units. -/
-theorem isUnit_seidelMatrix_apply_of_ne [Ring R] {u v : V} (h : u ≠ v) :
+theorem isUnit_seidelMatrix_apply_of_ne [Zero R] [Monoid R] [HasDistribNeg R] {u v : V}
+    (h : u ≠ v) :
     IsUnit (G.seidelMatrix R u v) :=
   ⟨⟨_, _, G.seidelMatrix_apply_mul_self_of_ne R h, G.seidelMatrix_apply_mul_self_of_ne R h⟩, rfl⟩
 
 /-- The Seidel matrix of a graph is `A(Gᶜ) - A(G)`, the difference of the adjacency matrices of
 the complement and of the graph. -/
-theorem seidelMatrix_eq_adjMatrix_compl_sub_adjMatrix [SubtractionMonoid R] [One R] :
+theorem seidelMatrix_eq_adjMatrix_compl_sub_adjMatrix [SubNegZeroMonoid R] [One R] :
     G.seidelMatrix R = Gᶜ.adjMatrix R - G.adjMatrix R := by
   ext u v
   by_cases huv : u = v
@@ -327,7 +329,7 @@ variable [Fintype V] (U : Set V) [DecidablePred (· ∈ U)]
 
 /-- Switching with respect to `U` conjugates the Seidel matrix by the diagonal matrix with `-1` at
 the vertices of `U` and `1` elsewhere. -/
-theorem seidelMatrix_switch [NonAssocRing R] :
+theorem seidelMatrix_switch [NonAssocSemiring R] [HasDistribNeg R] :
     (G.switch U).seidelMatrix R =
       diagonal (fun v => if v ∈ U then (-1 : R) else 1) * G.seidelMatrix R *
         diagonal (fun v => if v ∈ U then (-1 : R) else 1) := by
