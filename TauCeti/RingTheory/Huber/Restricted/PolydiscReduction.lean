@@ -46,8 +46,7 @@ when `unitGaussValuation n K f.val < 1`; equivalently, its reduction is nonzero 
 * `TauCeti.Huber.coeff_polydiscReduction`, `TauCeti.Huber.polydiscReduction_weightedPolynomialHom`,
   `TauCeti.Huber.polydiscReduction_weightedC`, `TauCeti.Huber.polydiscReduction_weightedX`, and
   `TauCeti.Huber.polydiscReduction_surjective`: coefficient, generator, and surjectivity API.
-* `TauCeti.Huber.polydiscReduction_eq_restrictedReduction` and
-  `TauCeti.Huber.restrictedReduction_eq_polydiscReduction`: compatibility of `polydiscReduction`
+* `TauCeti.Huber.polydiscReduction_eq_restrictedReduction`: compatibility of `polydiscReduction`
   with `TauCeti.MvPowerSeries.restrictedReduction`.
 * `TauCeti.Huber.polydiscReduction_eq_zero_iff` and
   `TauCeti.Huber.polydiscReduction_ne_zero_iff`: vanishing of the reduced polynomial is
@@ -170,16 +169,6 @@ theorem polydiscReduction_eq_restrictedReduction
   refine congrArg (IsLocalRing.residue 𝒪[K]) (Subtype.ext ?_)
   simp
 
-/-- Compatibility of `TauCeti.MvPowerSeries.restrictedReduction` with `polydiscReduction` under
-`weightedSubringEquivUnitClosedBall.symm`. -/
-theorem restrictedReduction_eq_polydiscReduction
-    {n : ℕ} {K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K]
-    (g : Subring.unitClosedBall (MvPowerSeries.IsRestricted.subring (R := K)
-      (fun _ : Fin n ↦ 1))) :
-    TauCeti.MvPowerSeries.restrictedReduction g =
-      polydiscReduction n K (weightedSubringEquivUnitClosedBall.symm g) := by
-  rw [polydiscReduction_eq_restrictedReduction, RingEquiv.apply_symm_apply]
-
 variable {n : ℕ} {K : Type*} [NormedField K] [IsUltrametricDist K]
 
 /-- The reduction of a unit-bounded series vanishes if and only if its unit Gauss valuation is
@@ -233,7 +222,7 @@ theorem residue_comp_weightedSubringEvalHom (a : Fin n → powerBoundedSubring K
   have hid : Ideal.quotientMap (topologicallyNilpotentIdeal K)
         (RingHom.id (powerBoundedSubring K)) (by simp) =
       RingHom.id (powerBoundedSubring K ⧸ topologicallyNilpotentIdeal K) :=
-    RingHom.ext fun q ↦ by obtain ⟨c, rfl⟩ := Ideal.Quotient.mk_surjective q; rfl
+    Ideal.Quotient.ringHom_ext (RingHom.ext fun c ↦ by simp [Ideal.quotientMap_mk])
   rw [hid, ← RingEquiv.coe_toRingHom, MvPolynomial.hom_eval₂, RingHom.comp_id,
     ← MvPolynomial.eval_map]
   simp [polydiscReduction_def]

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Polydisc.Eval
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Polydisc.GaussPoint.Unit
-public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Polydisc.Reduction
+public import TauCeti.RingTheory.Huber.Restricted.PolydiscReduction
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basic
 
 import Mathlib.Algebra.MvPolynomial.Funext

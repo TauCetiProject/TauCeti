@@ -150,16 +150,10 @@ theorem weightedSubringEvalHom_weightedX (a : Fin n → powerBoundedSubring K) (
 /-- Evaluation `weightedSubringEvalHom a` is continuous for the subspace topologies on
 `K°⟨T₁, …, Tₙ⟩` and `K°`. -/
 theorem continuous_weightedSubringEvalHom (a : Fin n → powerBoundedSubring K) :
-    Continuous (weightedSubringEvalHom a) := by
-  refine continuous_induced_rng.mpr ?_
-  have h : (fun f ↦ ((weightedSubringEvalHom a f : powerBoundedSubring K) : K)) =
-      fun f ↦ weightedEvalHom isWeightFamily_one_weight continuousAt_id
-        ((isWeightBounded_one_weight_iff_forall_isPowerBounded (RingHom.id K) _).mpr fun i ↦
-          mem_powerBoundedSubring.mp (a i).property)
-        f.val :=
-    funext (coe_weightedSubringEvalHom a)
-  rw [Function.comp_def, h]
-  exact (continuous_weightedEvalHom _ _ _).comp continuous_subtypeVal
+    Continuous (weightedSubringEvalHom a) :=
+  (continuous_weightedEvalHom isWeightFamily_one_weight continuousAt_id
+    (isWeightBounded_powerBoundedSubring a)).comp
+    (continuous_weightedRestrictedSubringEquivWeightedSubring_symm (powerBoundedSubring K))
 
 /-- `weightedSubringEvalHom a` evaluates an embedded integral polynomial `p` to
 `MvPolynomial.eval a p`. -/

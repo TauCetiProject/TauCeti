@@ -153,10 +153,10 @@ Gauss valuation. -/
 @[simp]
 theorem isRankLeOne_unitGaussPoint (n : ℕ) (K : Type*) [NormedField K] [IsUltrametricDist K] :
     @ValuativeRel.IsRankLeOne _ _ (unitGaussPoint n K).val.toValuativeRel :=
-  letI := (unitGaussPoint n K).val.toValuativeRel
-  haveI : (unitGaussValuation n K).Compatible := ⟨fun f g ↦ by
-    rw [unitGaussPoint_vle_iff, ← NNReal.coe_le_coe, coe_unitGaussValuation,
-      coe_unitGaussValuation]⟩
+  let r := (unitGaussPoint n K).val.toValuativeRel
+  have : (unitGaussValuation n K).Compatible := ⟨fun f g ↦ by
+    change (unitGaussPoint n K).val.toValuativeRel.vle f g ↔ _
+    rw [unitGaussPoint_val, vle_ofValuation]⟩
   ValuativeRel.IsRankLeOne.of_compatible_mulArchimedean (unitGaussValuation n K)
 
 /-- `unitGaussPoint n K` satisfies `IsUnitGaussPoint`. -/

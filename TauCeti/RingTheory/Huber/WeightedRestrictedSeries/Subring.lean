@@ -38,6 +38,10 @@ series over `R`.
   `TauCeti.Huber.weightedRestrictedSubringEquivWeightedSubring_weightedX`, and
   `TauCeti.Huber.weightedRestrictedSubringEquivWeightedSubring_weightedPolynomialHom` (with their
   `.symm` counterparts): behavior on constants, coordinate variables, and polynomials.
+* `TauCeti.Huber.isInducing_weightedRestrictedSubringEquivWeightedSubring`,
+  `TauCeti.Huber.continuous_weightedRestrictedSubringEquivWeightedSubring`, and
+  `TauCeti.Huber.continuous_weightedRestrictedSubringEquivWeightedSubring_symm`: topological
+  embedding and continuity in both directions.
 -/
 
 public section
@@ -205,5 +209,26 @@ theorem weightedRestrictedSubringEquivWeightedSubring_symm_weightedPolynomialHom
       weightedPolynomialHom _ isWeightFamily_one_weight p :=
   (weightedRestrictedSubringEquivWeightedSubring R).symm_apply_eq.mpr
     (weightedRestrictedSubringEquivWeightedSubring_weightedPolynomialHom R p).symm
+
+/-- `weightedRestrictedSubringEquivWeightedSubring R` is a topological embedding (inducing map)
+between `(↥R)⟨X₁, …, Xₖ⟩` and `R⟨X₁, …, Xₖ⟩` equipped with the subspace topology from
+`A⟨X₁, …, Xₖ⟩`. -/
+theorem isInducing_weightedRestrictedSubringEquivWeightedSubring (R : Subring A) :
+    IsInducing (weightedRestrictedSubringEquivWeightedSubring (k := k) R) := by
+  have hind : IsInducing
+      (Subtype.val ∘ (weightedRestrictedSubringEquivWeightedSubring (k := k) R)) :=
+    (IsInducing.subtypeVal : IsInducing (Subtype.val : R → A)).weightedMap_one_weight
+  exact IsInducing.of_comp (continuous_induced_rng.mpr hind.continuous) continuous_subtypeVal hind
+
+/-- `weightedRestrictedSubringEquivWeightedSubring R` is continuous. -/
+theorem continuous_weightedRestrictedSubringEquivWeightedSubring (R : Subring A) :
+    Continuous (weightedRestrictedSubringEquivWeightedSubring (k := k) R) :=
+  (isInducing_weightedRestrictedSubringEquivWeightedSubring R).continuous
+
+/-- `(weightedRestrictedSubringEquivWeightedSubring R).symm` is continuous. -/
+theorem continuous_weightedRestrictedSubringEquivWeightedSubring_symm (R : Subring A) :
+    Continuous (weightedRestrictedSubringEquivWeightedSubring (k := k) R).symm :=
+  (isInducing_weightedRestrictedSubringEquivWeightedSubring R).continuous_iff.mpr
+    (continuous_id.congr fun x ↦ by simp)
 
 end TauCeti.Huber
