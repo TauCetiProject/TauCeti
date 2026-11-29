@@ -158,15 +158,6 @@ theorem evalAlgHom_comp_tensorProductEquivPiBaseChange_comp_comm (φ : A →ₐ[
   intro a t
   simp [mul_comm]
 
-omit [_root_.Algebra.IsFiniteSplit Ω (Ω ⊗[K] A)] in
-private theorem productMap_comp_lTensor_aut (σ : Ω ≃ₐ[K] Ω) (φ : A →ₐ[K] Ω) :
-    (productMap φ (AlgHom.id K Ω)).comp (lTensor (S := K) A σ.toAlgHom) =
-      σ.toAlgHom.comp (productMap (σ⁻¹ • φ) (AlgHom.id K Ω)) := by
-  rw [AlgHom.productMap_comp_lTensor, AlgHom.id_comp, comp_productMap, AlgHom.comp_id]
-  congr 1
-  ext a
-  simp
-
 /-- Under the splitting `tensorProductEquivPi`, the action of `σ ∈ Gal(Ω/K)` on the scalar factor
 of `Ω ⊗[K] A` becomes conjugation by `σ` on functions of the points of `A`. -/
 theorem tensorProductEquivPi_map (σ : Ω ≃ₐ[K] Ω)
@@ -185,7 +176,7 @@ theorem tensorProductEquivPi_map (σ : Ω ≃ₐ[K] Ω)
     simpa only [LinearMap.rTensor_def, AlgEquiv.toAlgHom_toLinearMap] using
       AlgHom.rTensor_toLinearMap_apply A σ.toAlgHom t
   rw [h, h, hmap, Algebra.TensorProduct.comm_comp_map_apply]
-  exact AlgHom.congr_fun (productMap_comp_lTensor_aut σ φ)
+  exact AlgHom.congr_fun (φ.productMap_comp_lTensor_algEquiv σ)
     (Algebra.TensorProduct.comm K Ω A t)
 
 variable (K Ω A T)
@@ -246,6 +237,6 @@ theorem algHomTensorProductEquivPi_lTensor
   ext c
   simp only [algHomTensorProductEquivPi_apply, AlgHom.comp_apply, RingHom.coe_comp,
     Function.comp_apply, RingHom.coe_coe]
-  exact AlgHom.congr_fun (productMap_comp_lTensor_aut σ φ) (g c)
+  exact AlgHom.congr_fun (φ.productMap_comp_lTensor_algEquiv σ) (g c)
 
 end TauCeti.Algebra.IsFiniteSplit

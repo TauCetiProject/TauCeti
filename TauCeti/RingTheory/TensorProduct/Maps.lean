@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.TensorProduct.Maps
+public import TauCeti.Algebra.GroupAction.AlgHom
 
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.LinearAlgebra.TensorProduct.Basic
@@ -54,6 +55,10 @@ ones, so the public `LinearMap.baseChange` API applies.
 * `AlgHom.lTensor_rTensor_comm`: scalar extension of an algebra map commutes with changing the
   coefficient algebra.
 * `AlgHom.productMap_comp_lTensor`: precomposition of a product map along its second factor.
+* `AlgHom.productMap_comp_lTensor_algEquiv`: precomposition on the scalar factor by an
+  automorphism transports the other factor by the inverse automorphism.
+* `AlgHom.map_comp_productMap_includeRight`: changing the coefficient algebra of a product map
+  postcomposes its first factor and preserves the canonical inclusion of the second factor.
 * `LinearMap.tensorProduct_tmul`, `LinearMap.tensorProductEnd_tmul`: the extension of linear maps
   and of endomorphisms sends `a ⊗ f` to `a • f.baseChange A`.
 * `Algebra.TensorProduct.mulLeft`, `Algebra.TensorProduct.mulRight`: the
@@ -201,6 +206,32 @@ theorem AlgHom.productMap_comp_lTensor {R A B C D : Type*}
     [Algebra R C] [Algebra R D] (f : A →ₐ[R] D) (g : C →ₐ[R] D) (h : B →ₐ[R] C) :
     (productMap f g).comp (lTensor (S := R) A h) = productMap f (g.comp h) :=
   Algebra.TensorProduct.ext' (by simp)
+
+open Algebra.TensorProduct in
+/-- Precomposing the scalar factor of a product map by an automorphism is the automorphism
+applied to the product map whose other factor is transported by its inverse. -/
+theorem AlgHom.productMap_comp_lTensor_algEquiv {R A B : Type*}
+    [CommSemiring R] [Semiring A] [CommSemiring B] [Algebra R A] [Algebra R B]
+    (f : A →ₐ[R] B) (σ : B ≃ₐ[R] B) :
+    (productMap f (AlgHom.id R B)).comp (lTensor (S := R) A σ.toAlgHom) =
+      σ.toAlgHom.comp (productMap (σ⁻¹ • f) (AlgHom.id R B)) := by
+  rw [AlgHom.productMap_comp_lTensor, AlgHom.id_comp, comp_productMap, AlgHom.comp_id]
+  congr 1
+  ext a
+  simp
+
+open Algebra.TensorProduct in
+/-- Changing the coefficient algebra of a product map postcomposes its first factor and
+preserves the canonical inclusion of the second factor. -/
+theorem AlgHom.map_comp_productMap_includeRight {R A S T B : Type*}
+    [CommSemiring R] [Semiring A] [CommSemiring S] [CommSemiring T] [CommSemiring B]
+    [Algebra R A] [Algebra R S] [Algebra R T] [Algebra R B]
+    (f : A →ₐ[R] S) (σ : S →ₐ[R] T) :
+    (map σ (AlgHom.id R B)).comp
+        (productMap ((includeLeft : S →ₐ[R] S ⊗[R] B).comp f) includeRight) =
+      productMap ((includeLeft : T →ₐ[R] T ⊗[R] B).comp (σ.comp f)) includeRight := by
+  rw [comp_productMap, ← AlgHom.comp_assoc, map_comp_includeLeft, AlgHom.comp_assoc,
+    map_comp_includeRight, AlgHom.comp_id]
 
 namespace Algebra.TensorProduct
 
