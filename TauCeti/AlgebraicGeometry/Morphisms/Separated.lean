@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.CategoryTheory.MorphismProperty.Limits
 
 /-!
@@ -54,6 +55,10 @@ pointwise with members of a finite group on a dense set of rational points.
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.Hom.ker_diagonal_le_iff`: the ideal of the relative diagonal of a
+  separated morphism vanishes on a map to the relative product exactly when its two projections
+  agree. This uses the closed-immersion factorization criterion
+  `Scheme.Hom.existsUnique_comp_eq_iff_ker_le`.
 * `AlgebraicGeometry.IsSeparated.of_openCover`: `f` is separated if each piece of an open cover of
   its source is separated over the target and the pieces meet in closed subschemes of their
   products over the target.
@@ -89,6 +94,23 @@ open CategoryTheory Limits
 namespace AlgebraicGeometry
 
 universe u
+
+/-- For `p` separated, the ideal of its relative diagonal vanishes on `k` exactly when the
+two projections of `k` to the source of `p` agree. -/
+theorem Scheme.Hom.ker_diagonal_le_iff {X Y B : Scheme.{u}} (p : Y ⟶ B) [IsSeparated p]
+    {k : X ⟶ pullback p p} :
+    (pullback.diagonal p).ker ≤ k.ker ↔ k ≫ pullback.fst p p = k ≫ pullback.snd p p := by
+  constructor
+  · intro hk
+    obtain ⟨u, rfl, _⟩ := ((pullback.diagonal p).existsUnique_comp_eq_iff_ker_le k).2 hk
+    simp only [Category.assoc, pullback.diagonal_fst, pullback.diagonal_snd]
+  · intro he
+    have hk : k = (k ≫ pullback.fst p p) ≫ pullback.diagonal p := by
+      apply pullback.hom_ext
+      · simp only [Category.assoc, pullback.diagonal_fst, Category.comp_id]
+      · simp only [Category.assoc, pullback.diagonal_snd, Category.comp_id, he]
+    rw [hk]
+    exact (k ≫ pullback.fst p p).le_ker_comp (pullback.diagonal p)
 
 variable {X S : Scheme.{u}}
 

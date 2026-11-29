@@ -12,7 +12,9 @@ import TauCeti.Topology.Sets.Opens
 # Closed immersions over a base
 
 Mathlib's `IsClosedImmersion.lift` factors a scheme morphism through a closed immersion
-when the defining ideal vanishes on the source. The factor remains over the same base.
+when the defining ideal vanishes on the source. `Scheme.Hom.existsUnique_comp_eq_iff_ker_le`
+characterizes this unique factorization by the kernel inequality. The factor remains over the
+same base.
 When the morphism is itself a closed immersion, so is the lift
 (`AlgebraicGeometry.IsClosedImmersion.isClosedImmersion_lift`).
 This file packages that lift in `Over S`, for use with structure maps of group schemes.
@@ -77,6 +79,20 @@ instance AlgebraicGeometry.IsClosedImmersion.isClosedImmersion_lift {X Y Z : Sch
   .of_comp_isClosedImmersion _ f
 
 namespace AlgebraicGeometry.Scheme.Hom
+
+/-- A morphism `t` factors uniquely through a closed immersion `j` exactly when the defining
+ideal of `j` vanishes on `t`. -/
+theorem existsUnique_comp_eq_iff_ker_le {Z S T : Scheme.{u}} (j : Z ⟶ S)
+    [IsClosedImmersion j] (t : T ⟶ S) :
+    (∃! u : T ⟶ Z, u ≫ j = t) ↔ j.ker ≤ t.ker := by
+  have hinj : Function.Injective (fun u : T ⟶ Z ↦ u ≫ j) :=
+    fun _ _ hu ↦ (cancel_mono j).mp hu
+  rw [hinj.existsUnique_iff_exists]
+  constructor
+  · rintro ⟨u, rfl⟩
+    exact u.le_ker_comp j
+  · intro ht
+    exact ⟨IsClosedImmersion.lift j t ht, IsClosedImmersion.lift_fac j t ht⟩
 
 /-- A closed immersion preserves the height of points for the specialization order, that is, the
 dimension of the closure of a point: the specializations of `f x` all lie in the closed image of
