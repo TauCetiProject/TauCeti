@@ -35,8 +35,14 @@ direction, so it holds for every digraph with this property.
   vertices are joined by an arc in at least one direction has a spanning path.
 * `Digraph.IsTournament.exists_isSpanningPath`: every tournament on a finite vertex type has a
   spanning path.
-* `Digraph.isTournament_lt`: the strict order of a linear order is a tournament.
-* `Digraph.IsSpanningCycle.nontrivial`: a digraph with a spanning cycle has at least two vertices.
+* `Digraph.isTournament_lt`: an asymmetric and trichotomous relation `<` is a tournament.
+* `Digraph.IsSpanningPath.finite`, `Digraph.not_isSpanningPath_of_infinite`: a digraph with a
+  spanning path has a finite vertex type.
+* `Digraph.IsSpanningPath.length_eq`: a spanning path has one entry for each vertex.
+* `Digraph.IsSpanningCycle.nontrivial`, `Digraph.not_isSpanningCycle_of_subsingleton`: a digraph
+  with a spanning cycle has at least two vertices.
+* `Digraph.IsSpanningPath.mono`, `Digraph.IsSpanningCycle.mono`: spanning paths and spanning
+  cycles pass to digraphs with more arcs.
 * `Digraph.isSpanningCycle_finRotate`: `finRotate` is a spanning cycle of the digraph of its arcs.
 -/
 
@@ -96,39 +102,75 @@ theorem adj_iff_not_adj (hT : T.IsTournament) {u v : W} (h : u ≠ v) :
 
 end IsTournament
 
-/-- The strict order of a linear order is a tournament. -/
-theorem isTournament_lt [LinearOrder W] : ({ Adj := (· < ·) } : Digraph W).IsTournament where
-  asymm _ _ := lt_asymm
-  adj_or_adj _ _ := lt_or_gt_of_ne
+/-- The relation `<` is a tournament when it is asymmetric and trichotomous, for example the strict
+order of a linear order. -/
+theorem isTournament_lt [LT W] [Std.Asymm (α := W) (· < ·)] [Std.Trichotomous (α := W) (· < ·)] :
+    ({ Adj := (· < ·) } : Digraph W).IsTournament where
+  asymm u v := Std.Asymm.asymm u v
+  adj_or_adj u v huv :=
+    or_iff_not_and_not.2 fun h => huv (Std.Trichotomous.trichotomous u v h.1 h.2)
 
-/-- On an empty vertex type the empty list is a spanning path of every digraph. -/
-theorem isSpanningPath_nil [IsEmpty W] (D : Digraph W) : D.IsSpanningPath [] where
-  nodup := List.nodup_nil
-  mem v := isEmptyElim v
-  isChain := List.isChain_nil
+/-- The empty list is a spanning path exactly when the vertex type is empty. -/
+@[simp]
+theorem isSpanningPath_nil_iff {D : Digraph W} : D.IsSpanningPath [] ↔ IsEmpty W :=
+  ⟨fun hl => ⟨fun v => by simpa using hl.mem v⟩,
+    fun _ => ⟨List.nodup_nil, isEmptyElim, List.isChain_nil⟩⟩
 
-/-- On a vertex type with at most one element, the list of any one vertex is a spanning path of
-every digraph. -/
-theorem isSpanningPath_singleton [Subsingleton W] (D : Digraph W) (v : W) :
-    D.IsSpanningPath [v] where
-  nodup := List.nodup_singleton v
-  mem w := List.mem_singleton.2 (Subsingleton.elim w v)
-  isChain := List.isChain_singleton v
+/-- The list of one vertex is a spanning path exactly when the vertex type has at most one
+element. -/
+@[simp]
+theorem isSpanningPath_singleton_iff {D : Digraph W} {v : W} :
+    D.IsSpanningPath [v] ↔ Subsingleton W :=
+  ⟨fun hl => ⟨fun a b =>
+      (List.mem_singleton.1 (hl.mem a)).trans (List.mem_singleton.1 (hl.mem b)).symm⟩,
+    fun _ => ⟨List.nodup_singleton v, fun w => List.mem_singleton.2 (Subsingleton.elim w v),
+      List.isChain_singleton v⟩⟩
+
+namespace IsSpanningPath
+
+variable {D : Digraph W} {l : List W}
+
+/-- A digraph with a spanning path has a finite vertex type. -/
+theorem finite (hl : D.IsSpanningPath l) : Finite W :=
+  Set.finite_univ_iff.1 (l.finite_toSet.subset fun v _ => hl.mem v)
 
 /-- A spanning path of a digraph has one entry for each vertex. -/
-theorem IsSpanningPath.length_eq {D : Digraph W} {l : List W}
-    (hl : D.IsSpanningPath l) : l.length = Nat.card W := by
-  have : Finite W := Set.finite_univ_iff.1 (l.finite_toSet.subset fun v _ => hl.mem v)
+theorem length_eq (hl : D.IsSpanningPath l) : l.length = Nat.card W := by
+  have := hl.finite
   have := Fintype.ofFinite W
   classical
   rw [Nat.card_eq_fintype_card, ← List.toFinset_card_of_nodup hl.nodup,
     Finset.eq_univ_of_forall fun v => List.mem_toFinset.2 (hl.mem v), Finset.card_univ]
+
+/-- A spanning path of a digraph is a spanning path of every digraph with more arcs. -/
+theorem mono {E : Digraph W} (hDE : D ≤ E) (hl : D.IsSpanningPath l) : E.IsSpanningPath l :=
+  ⟨hl.nodup, hl.mem, hl.isChain.imp fun _ _ h => hDE h⟩
+
+end IsSpanningPath
+
+/-- A digraph on an infinite vertex type has no spanning path. -/
+@[simp]
+theorem not_isSpanningPath_of_infinite [Infinite W] {D : Digraph W} {l : List W} :
+    ¬D.IsSpanningPath l := fun hl =>
+  have := hl.finite
+  not_finite W
 
 /-- A digraph with a spanning cycle has at least two vertices. -/
 theorem IsSpanningCycle.nontrivial {D : Digraph W} {σ : Equiv.Perm W}
     (hσ : D.IsSpanningCycle σ) : Nontrivial W := by
   obtain ⟨v, hv, -⟩ := hσ.isCycle
   exact ⟨σ v, v, hv⟩
+
+/-- A digraph on a vertex type with at most one element has no spanning cycle. -/
+@[simp]
+theorem not_isSpanningCycle_of_subsingleton [Subsingleton W] {D : Digraph W}
+    {σ : Equiv.Perm W} : ¬D.IsSpanningCycle σ := fun hσ =>
+  not_nontrivial W hσ.nontrivial
+
+/-- A spanning cycle of a digraph is a spanning cycle of every digraph with more arcs. -/
+theorem IsSpanningCycle.mono {D E : Digraph W} {σ : Equiv.Perm W} (hDE : D ≤ E)
+    (hσ : D.IsSpanningCycle σ) : E.IsSpanningCycle σ :=
+  ⟨hσ.isCycle, hσ.apply_ne, fun v => hDE (hσ.adj v)⟩
 
 /-- The rotation `finRotate (n + 2)` of `Fin (n + 2)` is a spanning cycle of the digraph whose arcs
 go from each `i` to `finRotate (n + 2) i`. -/
