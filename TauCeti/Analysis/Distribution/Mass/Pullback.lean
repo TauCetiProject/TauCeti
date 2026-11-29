@@ -57,9 +57,8 @@ private theorem lintegral_pullbackCLM_smulLeftCLM_sub_indicator
   refine (setLIntegral_eq_of_support_subset fun x hx => ?_).symm
   by_contra hxC
   have hP1 : TestFunction.pullbackCLM Φ hΦ hΦp (TestFunction.smulLeftCLM hχ φ) x = 0 :=
-    image_eq_zero_of_notMem_tsupport fun h =>
-      hxC ((TestFunction.tsupport_pullbackCLM_subset _ h).imp_right fun hmem =>
-        TestFunction.tsupport_smulLeftCLM_subset_right hχ φ hmem)
+    image_eq_zero_of_notMem_tsupport fun h => hxC ((TestFunction.tsupport_pullbackCLM_subset _ h
+      ).imp_right fun hmem => TestFunction.tsupport_smulLeftCLM_subset_right hχ φ hmem)
   have hP2 : TestFunction.pullbackCLM Φ hΦ hΦp φ x = 0 :=
     image_eq_zero_of_notMem_tsupport fun h => hxC (TestFunction.tsupport_pullbackCLM_subset φ h)
   rw [Function.mem_support] at hx
@@ -83,17 +82,13 @@ private theorem enorm_pullbackCLM_smulLeftCLM_sub_indicator_le
   have hP1 : TestFunction.pullbackCLM Φ hΦ hΦp (TestFunction.smulLeftCLM hχ φ) x =
       χ y • TestFunction.pullbackCLM Φ hΦ hΦp φ x := by
     rw [TestFunction.pullbackCLM_apply_of_mem _ x.property,
-      TestFunction.pullbackCLM_apply_of_mem _ x.property, ← hy]
-    ext v; simp
+      TestFunction.pullbackCLM_apply_of_mem _ x.property, ← hy]; ext v; simp
   have hsub : TestFunction.pullbackCLM Φ hΦ hΦp (TestFunction.smulLeftCLM hχ φ) x -
       A.indicator (fun z : Ω => TestFunction.pullbackCLM Φ hΦ hΦp φ z) x =
       (χ y - (B ∩ (↑) ⁻¹' tsupport φ).indicator (1 : Ω' → ℝ) y) •
         TestFunction.pullbackCLM Φ hΦ hΦp φ x := by
-    rw [hP1]
-    by_cases hyB : y ∈ B <;> simp [hxAB, hyB, hyK, sub_smul]
-  rw [hsub, eNorm_smul]
-  gcongr
-  rw [← ofReal_norm, ← ofReal_norm]
+    rw [hP1]; by_cases hyB : y ∈ B <;> simp [hxAB, hyB, hyK, sub_smul]
+  rw [hsub, eNorm_smul]; gcongr; rw [← ofReal_norm, ← ofReal_norm]
   exact ENNReal.ofReal_le_ofReal (BoundedContinuousFunction.norm_coe_le_norm
     (TestFunction.pullbackCLM Φ hΦ hΦp φ : E →ᵇ E [⋀^Fin k]→L[ℝ] F) x)
 
@@ -110,16 +105,14 @@ theorem massRestrict_comp_pullbackCLM [FiniteDimensional ℝ E'] [CompleteSpace 
         ((Ω'.isOpen.measurableSet.subtype_image hB).preimage
           hΦ.continuousOn.domRestrict.measurable) ∘L
         TestFunction.pullbackCLM Φ hΦ hΦp := by
-  set P : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) :=
-    TestFunction.pullbackCLM Φ hΦ hΦp
+  set P := TestFunction.pullbackCLM (F := F) (k := k) Φ hΦ hΦp
   by_cases hE : FiniteDimensional ℝ E
   swap
   · have hP : P = 0 := by ext1 φ; exact TestFunction.eq_zero_of_not_finiteDimensional (P φ) hE
     simp [hP]
   have hΦc : Continuous fun x : Ω => Φ x := hΦ.continuousOn.domRestrict
   set A : Set Ω := (Ω : Set E).domRestrict Φ ⁻¹' ((↑) '' B : Set E')
-  have hA : MeasurableSet A :=
-    (Ω'.isOpen.measurableSet.subtype_image hB).preimage hΦc.measurable
+  have hA : MeasurableSet A := (Ω'.isOpen.measurableSet.subtype_image hB).preimage hΦc.measurable
   rw [massRestrict_congr_set (T := T) _ hA rfl]
   ext φ
   cases isEmpty_or_nonempty Ω' with
@@ -134,10 +127,9 @@ theorem massRestrict_comp_pullbackCLM [FiniteDimensional ℝ E'] [CompleteSpace 
     ((hΦc.comp continuous_subtypeVal).subtype_mk fun p => p.property).measurable
     measurable_const (Ω'.isOpen.preimage hΦc).measurableSet
   let CΩ : Set Ω := (↑) ⁻¹' ((Ω : Set E) ∩ Φ ⁻¹' tsupport φ)
-  have hCΩ : IsCompact CΩ :=
-    Ω.isOpen.isOpenEmbedding_subtypeVal.isInducing.isCompact_preimage'
-      (hΦp _ φ.hasCompactSupport φ.tsupport_subset)
-      (by rw [Subtype.range_coe]; exact inter_subset_left)
+  have hCΩ : IsCompact CΩ := Ω.isOpen.isOpenEmbedding_subtypeVal.isInducing.isCompact_preimage'
+    (hΦp _ φ.hasCompactSupport φ.tsupport_subset)
+    (by rw [Subtype.range_coe]; exact inter_subset_left)
   have : LocallyCompactSpace Ω := Ω.isOpen.locallyCompactSpace
   have : IsFiniteMeasure ((massMeasure T).restrict CΩ) := ⟨by simp [hCΩ.measure_lt_top]⟩
   let ν : Measure Ω' := ((massMeasure T).restrict CΩ).map g
@@ -169,9 +161,8 @@ theorem massRestrict_comp_pullbackCLM [FiniteDimensional ℝ E'] [CompleteSpace 
     have hgx : (g x : E') = Φ x := by simp [g, hxΩ']
     exact enorm_pullbackCLM_smulLeftCLM_sub_indicator_le (hχc m) φ hgx hxC.2 (by
       simp [A, mem_preimage, Set.domRestrict_apply, ← hgx, Subtype.val_injective.mem_set_image])
-  have hf_meas : AEMeasurable (fun y : Ω' =>
-      ‖χ m y - (B ∩ K').indicator (1 : Ω' → ℝ) y‖ₑ *
-        ‖(P φ : E →ᵇ E [⋀^Fin k]→L[ℝ] F)‖ₑ) ν :=
+  have hf_meas : AEMeasurable (fun y : Ω' => ‖χ m y - (B ∩ K').indicator (1 : Ω' → ℝ) y‖ₑ *
+      ‖(P φ : E →ᵇ E [⋀^Fin k]→L[ℝ] F)‖ₑ) ν :=
     (((χ m).continuous.comp continuous_subtypeVal).aestronglyMeasurable.sub
       (aestronglyMeasurable_const.indicator
         (hB.inter hK'.isClosed.measurableSet))).eNorm.mul_const _

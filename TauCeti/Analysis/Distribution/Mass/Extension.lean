@@ -620,9 +620,7 @@ private theorem enorm_smul_sub_indicator_le {U : Opens E} (φ : 𝓓^{n}(U, F)) 
     have hpoint : c • φ x - B.indicator (fun y : U => φ y) x =
         (c - (B ∩ (↑) ⁻¹' tsupport φ).indicator (1 : U → ℝ) x) • φ x := by
       by_cases hxB : x ∈ B <;> simp [hxB, hxpre, sub_smul]
-    rw [hpoint, eNorm_smul]
-    gcongr
-    rw [← ofReal_norm, ← ofReal_norm]
+    rw [hpoint, eNorm_smul]; gcongr; rw [← ofReal_norm, ← ofReal_norm]
     exact ENNReal.ofReal_le_ofReal (BoundedContinuousFunction.norm_coe_le_norm (φ : E →ᵇ F) x)
   · have hφ0 : φ x = 0 := image_eq_zero_of_notMem_tsupport hxK
     by_cases hxB : x ∈ B <;> simp [hxB, hφ0]
@@ -640,8 +638,7 @@ private theorem tendsto_extendL1_of_lintegral_eNorm_sub_le
     (by simpa only [zero_mul] using ENNReal.Tendsto.mul_const he (Or.inr hC))
     (fun _ => bot_le) fun m => ?_
   rw [← MemLp.toLp_sub, Lp.eNorm_toLp,
-    eLpNorm_one_eq_lintegral_eNorm ((hf m).sub hg).aestronglyMeasurable]
-  exact hle m
+    eLpNorm_one_eq_lintegral_eNorm ((hf m).sub hg).aestronglyMeasurable]; exact hle m
 
 /-- If test functions `ψ m` converge to `A.indicator φ` in `L¹(‖T‖)` (with error bounded by
 `e m * C` where `e m → 0` and `C < ⊤`), then `T (ψ m) → (T ⌞ A) φ`. -/
@@ -746,8 +743,7 @@ theorem mass_massRestrict_sub_le (T : 𝓕) (hA : MeasurableSet A) (hB : Measura
         (by rw [inter_comm]; exact (inter_union_sdiff _ _).symm),
       massRestrict_union (hA.inter hB) (hA.diff hB) disjoint_inf_sdiff,
       massRestrict_union (hA.inter hB) (hB.diff hA)
-        (disjoint_sdiff_self_right.mono_left inter_subset_left),
-      add_sub_add_left_eq_sub]
+        (disjoint_sdiff_self_right.mono_left inter_subset_left), add_sub_add_left_eq_sub]
   rw [hsplit, Set.symmDiff_def, measure_union disjoint_sdiff_sdiff (hB.diff hA)]
   exact mass_sub_le.trans <| add_le_add (mass_massRestrict_le _) (mass_massRestrict_le _)
 

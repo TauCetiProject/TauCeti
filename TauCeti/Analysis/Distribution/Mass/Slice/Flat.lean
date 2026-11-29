@@ -71,8 +71,7 @@ theorem lintegral_normalFlatMass_slice_sub_slice_le {K₁ K₂ : ℝ≥0}
       ext φ; simp [St, Rt, slice_apply _ hu_meas, slice_apply _ hv_meas]; ring
     have hRt : IsNormal Rt := by
       have hRt_eq : Rt = (slice T v t - slice T u t) - St ∘L extDerivCLM := by rw [hdecomp]; abel
-      rw [hRt_eq]
-      exact (hNv_s.sub hNu_s).sub (hNv_r.sub hNu_r).comp_extDerivCLM
+      rw [hRt_eq]; exact (hNv_s.sub hNu_s).sub (hNv_r.sub hNu_r).comp_extDerivCLM
     refine ((slice T v t - slice T u t).normalFlatMass_le_of_eq_add_comp_extDerivCLM
       hRt (hNv_r.sub hNu_r) hdecomp).trans ?_
     rw [FunLike.coe_neg, mass_neg, _root_.add_apply, add_comm]
@@ -95,11 +94,9 @@ private theorem lintegral_normalFlatMass_slice_le_aux
     (hS_maj : ∀ S : 𝓓(Ω, E [⋀^Fin (k + 2)]→L[ℝ] ℝ) →L[ℝ] ℝ, IsLocallyNormal S →
       ∃ m : ℝ → ℝ≥0∞, Measurable m ∧ (∀ t, mass (slice S u t) ≤ m t) ∧ ∫⁻ t, m t ≤ c * mass S) :
     ∫⁻ t : ℝ, (slice N u t).normalFlatMass ≤ c * N.normalFlatMass := by
-  rw [normalFlatMass_def]
-  simp_rw [ENNReal.mul_iInf_of_ne hc0 hctop]
+  rw [normalFlatMass_def]; simp_rw [ENNReal.mul_iInf_of_ne hc0 hctop]
   refine le_iInf fun S => le_iInf fun hS => le_iInf fun hR => ?_
-  let R := N - S ∘L extDerivCLM
-  obtain ⟨mR, hmR_meas, hmR_le, hmR_int⟩ := hR_maj R hR.isLocallyNormal
+  obtain ⟨mR, hmR_meas, hmR_le, hmR_int⟩ := hR_maj (N - S ∘L extDerivCLM) hR.isLocallyNormal
   obtain ⟨mS, -, hmS_le, hmS_int⟩ := hS_maj S hS.isLocallyNormal
   have hae : ∀ᵐ t : ℝ, (slice N u t).normalFlatMass ≤ mR t + mS t := by
     filter_upwards [ae_isNormal_slice_of_lipschitzOnWith hR hu,

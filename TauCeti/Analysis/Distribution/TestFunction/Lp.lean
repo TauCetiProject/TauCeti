@@ -449,12 +449,9 @@ theorem exists_tendsto_lintegral_indicator [FiniteDimensional ℝ E] (μ : Measu
   have hd := denseRange_toLp (Ω := Ω) (n := ⊤) (F := ℝ) (μ := μ) ENNReal.one_ne_top (hmem.toLp _)
   obtain ⟨u, hu_mem, hu_lim⟩ := mem_closure_iff_seq_limit.mp hd
   choose χ hχ using hu_mem
-  refine ⟨χ, ?_⟩
-  rw [tendsto_iff_edist_tendsto_0] at hu_lim
-  refine hu_lim.congr fun m => ?_
+  refine ⟨χ, (tendsto_iff_edist_tendsto_0.1 hu_lim).congr fun m => ?_⟩
   rw [← hχ m, toLp_apply, Lp.edist_toLp_toLp,
-    eLpNorm_one_eq_lintegral_eNorm ((memLp_subtype (χ m)).sub hmem).aestronglyMeasurable]
-  rfl
+    eLpNorm_one_eq_lintegral_eNorm ((memLp_subtype (χ m)).sub hmem).aestronglyMeasurable]; rfl
 
 /-- A continuous bilinear map applied to a test function and an `Lᵖ` function, `1 ≤ p`, is
 integrable, for a measure that is finite on compact sets. -/

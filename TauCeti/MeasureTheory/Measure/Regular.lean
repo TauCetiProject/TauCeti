@@ -217,37 +217,28 @@ theorem lintegral_lintegral_le_of_isOpen {β : Type*} [MeasurableSpace β]
     {w : α → ℝ≥0∞} (hw : Measurable w) :
     ∫⁻ t, ∫⁻ x, w x ∂μ t ∂ν ≤ c₀ * ∫⁻ x, w x ∂ρ := by
   by_cases hc₀0 : c₀ = 0
-  · subst hc₀0
-    obtain ⟨m, hm_meas, hm_le, hm_int⟩ := hmaj univ isOpen_univ
+  · subst hc₀0; obtain ⟨m, hm_meas, hm_le, hm_int⟩ := hmaj univ isOpen_univ
     have hm0 : ∀ᵐ t ∂ν, m t = 0 :=
       (lintegral_eq_zero_iff hm_meas).1 (nonpos_iff_eq_zero.1 (by simpa using hm_int))
     have hae : ∀ᵐ t ∂ν, ∫⁻ x, w x ∂μ t = 0 := by
       filter_upwards [hm_le, hm0] with t hle hmt
-      have hμ0 : μ t = 0 :=
-        Measure.measure_univ_eq_zero.1 (nonpos_iff_eq_zero.1 (hle.trans_eq hmt))
-      simp [hμ0]
+      simp [Measure.measure_univ_eq_zero.1 (nonpos_iff_eq_zero.1 (hle.trans_eq hmt))]
     simp [lintegral_congr_ae hae]
   by_cases hwint : ∫⁻ x, w x ∂ρ = ⊤
-  · rw [hwint, ENNReal.mul_top hc₀0]
-    exact le_top
+  · rw [hwint, ENNReal.mul_top hc₀0]; exact le_top
   -- Approximate `w` by the indicator sum `∑' p, c p * 1_{A p}` over the nonzero fibres of
   -- `SimpleFunc.eapproxDiff w`, thicken each fibre `A p` to an open set `U p` with `ρ`-error
   -- at most `δ p`, apply the open-set majorant hypothesis to each `U p`, and sum the errors.
   refine ENNReal.le_of_forall_pos_le_add fun ε hε _ => ?_
-  have hε' : 0 < (ε : ℝ≥0∞) / c₀ :=
-    ENNReal.div_pos (ENNReal.coe_pos.2 hε).ne' hc₀top
+  have hε' : 0 < (ε : ℝ≥0∞) / c₀ := ENNReal.div_pos (ENNReal.coe_pos.2 hε).ne' hc₀top
   let d : ℕ → SimpleFunc α ℝ≥0 := SimpleFunc.eapproxDiff w
   let ι := Σ n : ℕ, {r : ℝ≥0 // r ∈ (d n).range.erase 0}
   let c (p : ι) : ℝ≥0∞ := (p.snd.val : ℝ≥0∞)
   let A (p : ι) : Set α := (d p.fst) ⁻¹' {p.snd.val}
-  have hc_pos (p : ι) : c p ≠ 0 :=
-    ENNReal.coe_ne_zero.2 (Finset.mem_erase.1 p.snd.property).1
+  have hc_pos (p : ι) : c p ≠ 0 := ENNReal.coe_ne_zero.2 (Finset.mem_erase.1 p.snd.property).1
   have hw_int_eq := lintegral_eq_tsum_eapproxDiff_fibre ρ hw
-  have hA_fin (p : ι) : ρ (A p) ≠ ⊤ := by
-    have hle : c p * ρ (A p) ≤ ∫⁻ x, w x ∂ρ := by
-      rw [hw_int_eq]
-      exact le_tsum (fun p => c p * ρ (A p)) p
-    exact fun htop => hwint (top_le_iff.1 (by rw [← ENNReal.mul_top (hc_pos p), ← htop]; exact hle))
+  have hA_fin (p : ι) : ρ (A p) ≠ ⊤ := fun htop => hwint (top_le_iff.1 (by
+    rw [← ENNReal.mul_top (hc_pos p), ← htop, hw_int_eq]; exact le_tsum (fun p => c p * ρ (A p)) p))
   -- Thicken each fibre `A p` to an open set `U p` with `ρ (U p) < ρ (A p) + δ p`.
   obtain ⟨δ, hδ_pos, hδ_sum⟩ :=
     ENNReal.exists_pos_tsum_mul_lt_of_countable hε'.ne' c fun _ => ENNReal.coe_ne_top
@@ -262,29 +253,21 @@ theorem lintegral_lintegral_le_of_isOpen {β : Type*} [MeasurableSpace β]
     exact tsum_le_tsum fun p => mul_le_mul_right (measure_mono (hAU p)) (c p)
   have hae_le : ∀ᵐ t ∂ν, ∫⁻ x, w x ∂μ t ≤ ∑' p : ι, c p * m p t := by
     filter_upwards [ae_all_iff.2 hm_le] with t ht
-    refine (hstep1 t).trans (tsum_le_tsum fun p => ?_)
-    gcongr
-    exact ht p
+    exact (hstep1 t).trans (tsum_le_tsum fun p => mul_le_mul_right (ht p) _)
   calc ∫⁻ t, ∫⁻ x, w x ∂μ t ∂ν
       ≤ ∫⁻ t, ∑' p : ι, c p * m p t ∂ν := lintegral_mono_ae hae_le
     _ = ∑' p : ι, c p * ∫⁻ t, m p t ∂ν := by
         rw [lintegral_tsum fun p => ((hm_meas p).const_mul (c p)).aemeasurable]
-        refine tsum_congr fun p => ?_
-        rw [lintegral_const_mul _ (hm_meas p)]
-    _ ≤ ∑' p : ι, c p * (c₀ * ρ (U p)) :=
-        tsum_le_tsum fun p => by gcongr; exact hm_int p
+        exact tsum_congr fun p => lintegral_const_mul _ (hm_meas p)
+    _ ≤ ∑' p : ι, c p * (c₀ * ρ (U p)) := tsum_le_tsum fun p => by gcongr; exact hm_int p
     _ = c₀ * ∑' p : ι, c p * ρ (U p) := by
         simp_rw [← mul_assoc, mul_comm (c _) c₀, mul_assoc, ENNReal.tsum_mul_left]
-    _ ≤ c₀ * ∑' p : ι, c p * (ρ (A p) + δ p) := by
-        gcongr with p
-        exact (hU_lt p).le
+    _ ≤ c₀ * ∑' p : ι, c p * (ρ (A p) + δ p) := by gcongr with p; exact (hU_lt p).le
     _ = c₀ * (∫⁻ x, w x ∂ρ + ∑' p : ι, c p * δ p) := by
-        congr 1
-        rw [tsum_congr fun p => mul_add (c p) _ _,
+        congr 1; rw [tsum_congr fun p => mul_add (c p) _ _,
           Summable.tsum_add CompleteLattice.summable CompleteLattice.summable, hw_int_eq]
     _ ≤ c₀ * (∫⁻ x, w x ∂ρ + (ε : ℝ≥0∞) / c₀) := by gcongr
-    _ = c₀ * ∫⁻ x, w x ∂ρ + (ε : ℝ≥0∞) := by
-        rw [mul_add, ENNReal.mul_div_cancel hc₀0 hc₀top]
+    _ = c₀ * ∫⁻ x, w x ∂ρ + (ε : ℝ≥0∞) := by rw [mul_add, ENNReal.mul_div_cancel hc₀0 hc₀top]
 
 end MeasureTheory.Measure
 

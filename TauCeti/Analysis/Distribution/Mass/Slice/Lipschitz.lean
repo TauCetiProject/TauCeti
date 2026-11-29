@@ -88,8 +88,7 @@ theorem exists_contDiff_lipschitzWith_slice_tendsto [FiniteDimensional ℝ E]
   have hg_bounds (x : Ω) (j : ℕ) : u x < g j x ∧ g j x - u x < ((j : ℝ) + 1)⁻¹ := by
     have hdist : |w j x - u x| < ((j : ℝ) + 1)⁻¹ / 4 := by
       simpa [Real.dist_eq, hu_eq x.property] using hw_dist j x
-    obtain ⟨hd1, hd2⟩ := abs_lt.1 hdist
-    exact ⟨by dsimp [g]; linarith, by dsimp [g]; linarith⟩
+    obtain ⟨hd1, hd2⟩ := abs_lt.1 hdist; exact ⟨by dsimp [g]; linarith, by dsimp [g]; linarith⟩
   have hg_lim (x : Ω) : Tendsto (fun j => g j x) atTop (𝓝 (u x)) :=
     tendsto_iff_dist_tendsto_zero.2 <| squeeze_zero (fun _ => dist_nonneg) (fun j => by
       rw [Real.dist_eq, abs_of_pos (sub_pos.2 (hg_bounds x j).1)]; exact (hg_bounds x j).2.le)
@@ -117,8 +116,7 @@ theorem measurable_uncurry_slice_apply_of_lipschitzOnWith {α : Type*} [Measurab
   swap
   · have hzero (p : α × ℝ) : slice (T p.1) u p.2 φ = 0 := by
       rw [slice_eq_zero_of_not_finiteDimensional (T := T p.1) hE]; rfl
-    simp_rw [hzero]
-    exact measurable_const
+    simp_rw [hzero]; exact measurable_const
   obtain ⟨g, hg_smooth, -, -, -, hg_slice⟩ := exists_contDiff_lipschitzWith_slice_tendsto hu
   exact measurable_of_tendsto_metrizable
     (fun j => measurable_uncurry_slice_apply_of_contDiff hTm hTn (hg_smooth j) φ)
@@ -143,9 +141,7 @@ theorem aemeasurable_uncurry_slice_apply_of_lipschitzOnWith {α : Type*} [Measur
   refine (measurable_uncurry_slice_apply_of_lipschitzOnWith hT'm hT'n hu φ).aemeasurable.congr ?_
   rw [EventuallyEq, ae_iff]
   exact measure_mono_null (fun p hp => by
-    by_contra h
-    have hp1 : p.1 ∉ N := fun hN => h (by simp [hN])
-    exact hp (by simp [T', hp1]))
+    by_contra h; have hp1 : p.1 ∉ N := fun hN => h (by simp [hN]); exact hp (by simp [T', hp1]))
     (by rw [Measure.prod_prod, hN0, zero_mul] : (ν.prod volume) (N ×ˢ (univ : Set ℝ)) = 0)
 
 /-! ### The slicing inequality for Lipschitz functions -/
@@ -166,9 +162,8 @@ private theorem exists_measurable_mass_slice_le_of_lipschitzOnWith_aux
     ∃ m : ℝ → ℝ≥0∞, Measurable m ∧ (∀ t, mass (slice T u t) ≤ m t) ∧
       ∫⁻ t, m t ≤ c * (K : ℝ≥0∞) * mass T := by
   by_cases hE : FiniteDimensional ℝ E
-  swap
-  · refine ⟨0, measurable_const, fun t => ?_, by simp⟩
-    simp [slice_eq_zero_of_not_finiteDimensional (T := T) hE]
+  swap; · exact ⟨0, measurable_const, fun t => by
+    simp [slice_eq_zero_of_not_finiteDimensional (T := T) hE], by simp⟩
   obtain ⟨g, hg_smooth, hg_lip, -, -, hg_slice⟩ := exists_contDiff_lipschitzWith_slice_tendsto hu
   choose mj hmj_meas hmj_le hmj_int using fun j => hsmooth (g j) (hg_smooth j)
   refine ⟨fun t => liminf (fun j => mj j t) atTop, Measurable.liminf hmj_meas,
@@ -176,8 +171,7 @@ private theorem exists_measurable_mass_slice_le_of_lipschitzOnWith_aux
       (liminf_le_liminf (.of_forall fun j => hmj_le j t)),
     (lintegral_liminf_le hmj_meas).trans <| liminf_le_of_frequently_le' <| .of_forall fun j =>
       (hmj_int j).trans ?_⟩
-  rw [mul_assoc]
-  exact mul_le_mul_right (lintegral_massMeasure_le_mul_mass hT.hasLocallyFiniteMass
+  rw [mul_assoc]; exact mul_le_mul_right (lintegral_massMeasure_le_mul_mass hT.hasLocallyFiniteMass
     fun x => (hg_lip j).eNorm_fderiv_le ℝ) c
 
 /-- **Measurable majorant for the mass of Lipschitz slices** on a general normed space:
@@ -283,8 +277,7 @@ theorem ae_hasLocallyFiniteMass_slice_of_locallyLipschitzOn
       (by rwa [Subtype.range_coe]))
   refine ne_top_of_le_ne_top ?_ (localMass_mono (U' := (W n : Set E)) fun x hx =>
     ⟨⟨x, hK₀Ω hx⟩, Kex.subset_interior_succ n (hn hx), rfl⟩)
-  rw [localMass_slice_eq_mass_slice_comp_monoCLM (hW_le n) hT hu_meas t]
-  exact (ht n).ne
+  rw [localMass_slice_eq_mass_slice_comp_monoCLM (hW_le n) hT hu_meas t]; exact (ht n).ne
 
 /-- **Slices of a locally normal current by a locally Lipschitz function are locally normal
 almost everywhere.** -/
@@ -298,8 +291,7 @@ theorem ae_isLocallyNormal_slice_of_locallyLipschitzOn
   | succ k =>
     filter_upwards [ae_hasLocallyFiniteMass_slice_of_locallyLipschitzOn hT hu,
       ae_hasLocallyFiniteMass_slice_of_locallyLipschitzOn hT.comp_extDerivCLM hu] with t ht1 ht2
-    rw [isLocallyNormal_succ_iff, slice_comp_extDerivCLM T u t]
-    exact ⟨ht1, ht2.neg⟩
+    rw [isLocallyNormal_succ_iff, slice_comp_extDerivCLM T u t]; exact ⟨ht1, ht2.neg⟩
 
 /-- **Sublevel restrictions `T ⌞ {u < t}` of a locally normal current by a locally Lipschitz
 function on `Ω` are locally normal almost everywhere.** -/
@@ -360,8 +352,7 @@ private theorem lintegral_lintegral_massMeasure_slice_le_of_lipschitzOnWith_aux
   · filter_upwards [ae_hasLocallyFiniteMass_slice_of_locallyLipschitzOn hT
       hu.locallyLipschitzOn] with t ht
     rw [massMeasure_eq_localMass_image ht hU, ← hV_coe,
-      localMass_slice_eq_mass_slice_comp_monoCLM hV hT hu_meas t]
-    exact hm_le t
+      localMass_slice_eq_mass_slice_comp_monoCLM hV hT hu_meas t]; exact hm_le t
   · rw [massMeasure_eq_localMass_image hT.hasLocallyFiniteMass hU, ← hV_coe, ← mass_comp_monoCLM hV]
     simpa only [coe_comp] using hm_int
 
@@ -389,16 +380,13 @@ private theorem setLIntegral_mass_slice_le_of_weighted
   have hS : MeasurableSet S := measurableSet_Ioo.preimage hu.continuousOn.domRestrict.measurable
   have hae : ∀ᵐ t ∂volume.restrict (Ioo a b),
       mass (slice T u t) = ∫⁻ x : Ω, S.indicator 1 x ∂massMeasure (slice T u t) := by
-    filter_upwards [ae_restrict_mem measurableSet_Ioo,
-      ae_restrict_of_ae (ae_hasLocallyFiniteMass_slice_of_locallyLipschitzOn hT
-        hu.locallyLipschitzOn)] with t htI ht
+    filter_upwards [ae_restrict_mem measurableSet_Ioo, ae_restrict_of_ae
+      (ae_hasLocallyFiniteMass_slice_of_locallyLipschitzOn hT hu.locallyLipschitzOn)] with t htI ht
     have hSc : massMeasure (slice T u t) Sᶜ = 0 := by
       refine measure_mono_null ?_ (massMeasure_compl_dsupport ht)
       intro x hx hxs
-      have hux : u x ∈ Ioo a b := by
-        rw [(dsupport_slice_inter_subset hT hu.continuousOn t ⟨hxs, x.property⟩).2]
-        exact htI
-      exact hx hux
+      exact hx (by dsimp [S]; rw [(dsupport_slice_inter_subset hT hu.continuousOn t
+        ⟨hxs, x.property⟩).2]; exact htI)
     rw [← massMeasure_univ ht, ← measure_add_measure_compl hS, hSc, add_zero]
     simp only [lintegral_indicator hS, Pi.one_apply, setLIntegral_one]
   refine (lintegral_congr_ae hae).trans_le ((setLIntegral_le_lintegral _ _).trans ?_)

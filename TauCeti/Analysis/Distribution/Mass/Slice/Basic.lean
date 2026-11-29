@@ -124,8 +124,7 @@ give the same slice. -/
 theorem slice_congr {v : E → ℝ} (hu : Measurable fun x : Ω => u x)
     (hv : Measurable fun x : Ω => v x) (h : {x : Ω | u x < t} = {x : Ω | v x < t}) :
     slice T u t = slice T v t := by
-  ext φ
-  rw [slice_apply _ hu, slice_apply _ hv, massRestrict_congr_set (T := T) _ _ h,
+  ext φ; rw [slice_apply _ hu, slice_apply _ hv, massRestrict_congr_set (T := T) _ _ h,
     massRestrict_congr_set (T := T ∘L extDerivCLM) _ _ h]
 
 /-- The slice depends only on the restriction of `u` to `Ω`. -/
@@ -150,8 +149,7 @@ theorem slice_eq_zero_of_not_finiteDimensional (hE : ¬FiniteDimensional ℝ E) 
 @[simp]
 theorem slice_smul (a : ℝ) : slice (a • T) u t = a • slice T u t := by
   by_cases hu : Measurable fun x : Ω => u x
-  · ext φ
-    simp [slice_apply _ hu, smul_comp, mul_sub]
+  · ext φ; simp [slice_apply _ hu, smul_comp, mul_sub]
   · simp [hu]
 
 /-- Slicing commutes with negation. -/
@@ -166,8 +164,7 @@ end Defs
 theorem slice_const {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ} (hT : IsLocallyNormal T)
     (c t : ℝ) : slice T (fun _ => c) t = 0 := by
   obtain ⟨hT₁, hT₂⟩ := isLocallyNormal_succ_iff.1 hT
-  ext φ
-  rw [slice_apply _ measurable_const, zero_apply]
+  ext φ; rw [slice_apply _ measurable_const, zero_apply]
   by_cases hct : c < t
   · have h : {_x : Ω | c < t} = univ := eq_univ_of_forall fun _ => hct
     rw [massRestrict_congr_set (T := T) _ MeasurableSet.univ h,
@@ -186,10 +183,8 @@ theorem slice_add {T S : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ}
   · obtain ⟨hT₁, hT₂⟩ := isLocallyNormal_succ_iff.1 hT
     obtain ⟨hS₁, hS₂⟩ := isLocallyNormal_succ_iff.1 hS
     let hA := measurableSet_lt hu (measurable_const (a := t))
-    ext φ
-    simp only [slice_apply _ hu, add_apply, add_comp, massRestrict_add hT₁ hS₁ hA,
-      massRestrict_add hT₂ hS₂ hA]
-    ring
+    ext φ; simp only [slice_apply _ hu, add_apply, add_comp, massRestrict_add hT₁ hS₁ hA,
+      massRestrict_add hT₂ hS₂ hA]; ring
   · simp [hu]
 
 /-- Slicing commutes with subtraction on locally normal currents. -/
@@ -204,10 +199,7 @@ theorem slice_sub {T S : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ}
 theorem slice_comp_extDerivCLM (T : 𝓓(Ω, E [⋀^Fin (k + 2)]→L[ℝ] F) →L[ℝ] ℝ) (u : E → ℝ)
     (t : ℝ) : slice T u t ∘L extDerivCLM = -slice (T ∘L extDerivCLM) u t := by
   by_cases hu : Measurable fun x : Ω => u x
-  · ext φ
-    have hdd : (T ∘L extDerivCLM) ∘L extDerivCLM = 0 := by
-      rw [comp_assoc, extDerivCLM_comp_extDerivCLM, comp_zero]
-    simp [slice_apply _ hu, hdd]
+  · ext φ; simp [slice_apply _ hu, comp_assoc]
   · simp [hu]
 
 /-! ### Support, uniform bound, and measurability in the level -/
@@ -228,16 +220,15 @@ private theorem dsupport_slice_subset_of_open {T : 𝓓(Ω, E [⋀^Fin (k + 1)]�
         ((dsupport_massRestrict_subset hA).trans (dsupport_comp_extDerivCLM_subset T))))
     simp [slice_apply _ hum, h₁, h₂]
   have hv₂ : IsVanishingOn (slice T u t) U₁ := fun φ hφ => by
-    rw [slice_apply _ hum,
-      massRestrict_apply_eq_apply_of_ae hT₁ hA (ae_of_all _ fun x hx =>
+    rw [slice_apply _ hum, massRestrict_apply_eq_apply_of_ae hT₁ hA (ae_of_all _ fun x hx =>
         image_eq_zero_of_notMem_tsupport fun h =>
           hx (h1' _ (hφ (tsupport_extDerivCLM_subset φ h)))),
       massRestrict_apply_eq_apply_of_ae hT₂ hA (ae_of_all _ fun x hx =>
         image_eq_zero_of_notMem_tsupport fun h => hx (h1' _ (hφ h))), comp_apply, sub_self]
   have hv₃ : IsVanishingOn (slice T u t) U₂ := fun φ hφ => by
-    rw [slice_apply _ hum,
-      massRestrict_apply_eq_zero_of_ae hA (ae_of_all _ fun x hx => image_eq_zero_of_notMem_tsupport
-        fun h => lt_asymm (a := u x) (b := t) hx (h2' _ (hφ (tsupport_extDerivCLM_subset φ h)))),
+    rw [slice_apply _ hum, massRestrict_apply_eq_zero_of_ae hA (ae_of_all _ fun x hx =>
+        image_eq_zero_of_notMem_tsupport fun h =>
+          lt_asymm (a := u x) (b := t) hx (h2' _ (hφ (tsupport_extDerivCLM_subset φ h)))),
       massRestrict_apply_eq_zero_of_ae hA (ae_of_all _ fun x hx => image_eq_zero_of_notMem_tsupport
         fun h => lt_asymm (a := u x) (b := t) hx (h2' _ (hφ h))), sub_zero]
   rintro x ⟨hx, hxS⟩
@@ -273,8 +264,7 @@ theorem enorm_slice_apply_le (T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[
       ∫⁻ x, ‖φ x‖ₑ ∂massMeasure (T ∘L extDerivCLM) := by
   by_cases hu : Measurable fun x : Ω => u x
   · let hA := measurableSet_lt hu (measurable_const (a := t))
-    rw [slice_apply T hu φ]
-    exact eNorm_sub_le.trans (add_le_add
+    rw [slice_apply T hu φ]; exact eNorm_sub_le.trans (add_le_add
       ((enorm_massRestrict_apply_le hA _).trans (setLIntegral_le_lintegral _ _))
       ((enorm_massRestrict_apply_le hA _).trans (setLIntegral_le_lintegral _ _)))
   · simp [hu]
@@ -293,16 +283,16 @@ theorem slice_apply_eq_zero_of_notMem_Ioc {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[
   · have hv {m : ℕ} {ψ : 𝓓(Ω, E [⋀^Fin m]→L[ℝ] F)} (hψ : tsupport ψ ⊆ tsupport φ) :
         ∀ x : Ω, x ∈ {x : Ω | u x < t} → ψ x = 0 := fun x hx => image_eq_zero_of_notMem_tsupport
       fun h => (not_lt.2 ht1) ((neg_lt_of_abs_lt (hφ x (hψ h))).trans hx)
-    rw [slice_apply _ hum,
-      massRestrict_apply_eq_zero_of_ae hA (ae_of_all _ (hv (tsupport_extDerivCLM_subset φ))),
-      massRestrict_apply_eq_zero_of_ae hA (ae_of_all _ (hv Subset.rfl)), sub_zero]
+    rw [slice_apply _ hum, massRestrict_apply_eq_zero_of_ae hA (ae_of_all _ (hv
+      (tsupport_extDerivCLM_subset φ))), massRestrict_apply_eq_zero_of_ae hA
+      (ae_of_all _ (hv Subset.rfl)), sub_zero]
   · have htM : M < t := not_le.1 fun hle => ht ⟨ht1, hle⟩
     have hv {m : ℕ} {ψ : 𝓓(Ω, E [⋀^Fin m]→L[ℝ] F)} (hψ : tsupport ψ ⊆ tsupport φ) :
         ∀ x : Ω, x ∉ {x : Ω | u x < t} → ψ x = 0 := fun x hx => image_eq_zero_of_notMem_tsupport
       fun h => hx ((le_abs_self (u x)).trans_lt ((hφ x (hψ h)).trans htM))
-    rw [slice_apply _ hum,
-      massRestrict_apply_eq_apply_of_ae hT₁ hA (ae_of_all _ (hv (tsupport_extDerivCLM_subset φ))),
-      massRestrict_apply_eq_apply_of_ae hT₂ hA (ae_of_all _ (hv Subset.rfl)), comp_apply, sub_self]
+    rw [slice_apply _ hum, massRestrict_apply_eq_apply_of_ae hT₁ hA (ae_of_all _ (hv
+      (tsupport_extDerivCLM_subset φ))), massRestrict_apply_eq_apply_of_ae hT₂ hA
+      (ae_of_all _ (hv Subset.rfl)), comp_apply, sub_self]
 
 /-- If `T` is locally normal and `u` is continuous on `Ω`, then `t ↦ ⟨T, u, t⟩ φ` vanishes outside
 a bounded interval of levels `t`, hence has compact support. -/
@@ -321,9 +311,8 @@ pairing `t ↦ ⟨T, u, t⟩ φ` is Borel measurable. -/
 theorem measurable_slice_apply (T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ) (u : E → ℝ)
     (φ : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F)) : Measurable fun t : ℝ => slice T u t φ := by
   by_cases hu : Measurable fun x : Ω => u x
-  · simp_rw [slice_apply T hu φ]
-    exact (measurable_massRestrict_lt_apply T hu (extDerivCLM φ)).sub
-      (measurable_massRestrict_lt_apply (T ∘L extDerivCLM) hu φ)
+  · simp_rw [slice_apply T hu φ]; exact (measurable_massRestrict_lt_apply T hu
+      (extDerivCLM φ)).sub (measurable_massRestrict_lt_apply (T ∘L extDerivCLM) hu φ)
   · simp [hu]
 
 /-- For a second countable codomain `F`, `t ↦ localMass ⟨T, u, t⟩ U` is Borel measurable for every
@@ -334,10 +323,9 @@ theorem measurable_localMass_slice [SecondCountableTopology F]
   by_cases hE : FiniteDimensional ℝ E
   · exact measurable_localMass (fun t => (slice T u t).continuous) (measurable_slice_apply T u) U
   · have hzero (t : ℝ) : localMass (slice T u t) U = 0 := le_antisymm
-      (localMass_le_iff.2 fun φ _ _ => by simp [TestFunction.eq_zero_of_not_finiteDimensional φ hE])
-      bot_le
-    simp_rw [hzero]
-    exact measurable_const
+      (localMass_le_iff.2 fun φ _ _ => by
+        simp [TestFunction.eq_zero_of_not_finiteDimensional φ hE]) bot_le
+    simp_rw [hzero]; exact measurable_const
 
 /-- For a second countable codomain `F`, `t ↦ mass ⟨T, u, t⟩` is Borel measurable. -/
 theorem measurable_mass_slice [SecondCountableTopology F]
@@ -355,8 +343,8 @@ theorem integrable_slice_apply {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →
     ‖TestFunction.toLp 1 (massMeasure (T ∘L extDerivCLM)) φ‖ₑ
   refine (integrableOn_iff_integrable_of_support_subset (subset_tsupport _)).1
     ⟨(measurable_slice_apply T u φ).aestronglyMeasurable, ?_⟩
-  rw [hasFiniteIntegral_def]
-  refine (setLIntegral_mono' (g := fun _ => C) hcpt.isClosed.measurableSet fun t _ => ?_).trans_lt
+  rw [hasFiniteIntegral_def]; refine (setLIntegral_mono' (g := fun _ => C)
+      hcpt.isClosed.measurableSet fun t _ => ?_).trans_lt
     (by rw [setLIntegral_const]; exact ENNReal.mul_lt_top (by finiteness) hcpt.measure_lt_top)
   simpa [C, TestFunction.enorm_toLp_one] using enorm_slice_apply_le T u t φ
 
@@ -444,8 +432,7 @@ theorem tendsto_neg_oneFormWedgeCLM_slice_apply
     simpa [sub_pos] using Real.smoothTransition.tendsto_indicator (fun y : Ω => t - u y) 0 x
   have h := (tendsto_apply_smulLeftCLM_massRestrict hT₁ hA hf hfC hlim (extDerivCLM φ)).sub
     (tendsto_apply_smulLeftCLM_massRestrict hT₂ hA hf hfC hlim φ)
-  rw [← slice_apply _ hum] at h
-  exact h.congr fun m => apply_smulLeftCLM_extDerivCLM_sub T (hf m) φ
+  rw [← slice_apply _ hum] at h; exact h.congr fun m => apply_smulLeftCLM_extDerivCLM_sub T (hf m) φ
 
 /-- For a weakly measurable family of locally normal `(k + 1)`-currents
 `T : α → 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ` and a smooth function `u : E → ℝ` on the ambient
@@ -481,9 +468,8 @@ private theorem exists_measurable_mass_slice_le_aux
     ∃ G : ℝ → ℝ≥0∞, Measurable G ∧ (∀ t, mass (slice T u t) ≤ G t) ∧
       ∫⁻ t, G t ≤ c * ∫⁻ x, ‖fderiv ℝ u x‖ₑ ∂massMeasure T := by
   by_cases hE : FiniteDimensional ℝ E
-  swap
-  · exact ⟨0, measurable_const, fun t => by simp [slice_eq_zero_of_not_finiteDimensional _ hE],
-      by simp⟩
+  swap; · exact ⟨0, measurable_const, fun t => by
+    simp [slice_eq_zero_of_not_finiteDimensional _ hE], by simp⟩
   have : LocallyCompactSpace Ω := Ω.isOpen.locallyCompactSpace
   have hum : Measurable fun x : Ω => u x := hu.continuous.measurable.comp measurable_subtypeVal
   have hdu : Measurable fun x : Ω => ‖fderiv ℝ u x‖ₑ := (continuous_eNorm.comp
@@ -496,12 +482,10 @@ private theorem exists_measurable_mass_slice_le_aux
         deriv Real.smoothTransition (((m : ℝ) + 1) * (t - u x))) * ‖fderiv ℝ u x‖ₑ ∂massMeasure T :=
     (hg' m).lintegral_prod_right'.const_mul c
   refine ⟨_, .liminf hg, fun t => ?_, (lintegral_liminf_le hg).trans_eq ?_⟩
-  · refine (mass_le_liminf (fs := fun m =>
-        -(T ∘ oneFormWedgeCLM (k := k) (contDiff_infty_iff_fderiv.1 (hf t m)).2))
-        (tendsto_neg_oneFormWedgeCLM_slice_apply hT hu t)).trans
-      (liminf_le_liminf (.of_forall fun m => ?_))
-    rw [mass_neg]
-    refine (hwedge _).trans_eq ?_
+  · refine (mass_le_liminf (fs := fun m => -(T ∘ oneFormWedgeCLM (k := k)
+        (contDiff_infty_iff_fderiv.1 (hf t m)).2)) (tendsto_neg_oneFormWedgeCLM_slice_apply hT hu t)
+        ).trans (liminf_le_liminf (.of_forall fun m => ?_))
+    rw [mass_neg]; refine (hwedge _).trans_eq ?_
     simp_rw [(hu.differentiable (by simp) _).enorm_fderiv_smoothTransition_mul_sub
       (c := (m : ℝ) + 1) (by positivity)]
   · simp_rw [lintegral_const_mul _ (hg' _).lintegral_prod_right',
