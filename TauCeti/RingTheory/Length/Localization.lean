@@ -12,7 +12,6 @@ public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.RingTheory.Spectrum.Maximal.Localization
 import Mathlib.RingTheory.Localization.BaseChange
-import Mathlib.RingTheory.Localization.LocalizationLocalization
 import Mathlib.Algebra.GroupWithZero.Indicator
 import Mathlib.RingTheory.RingHom.Surjective
 import Mathlib.RingTheory.SurjectiveOnStalks
@@ -40,9 +39,9 @@ The proof decomposes the Artinian ring `C = B ⧸ J` as the product of its local
 `IsLocalRing.length_restrictScalars`, and identifies `C_q` with `B_m ⧸ J B_m` for the maximal
 ideal `m` of `B` under `q`.
 
-The repeated localization formula below uses Mathlib's
-`IsLocalization.isLocalization_isLocalization_atPrime_isLocalization` and
-`LocalizedModule.isBaseChange`.
+If `S` is a localization of `R`, the length over `S_q` of the scalar extension of `M`
+localized at `q` equals the length of `M_p` over `R_p`, where `p` is the contraction of `q`.
+The comparison uses Mathlib's `isLocalizedModule_iff_isBaseChange` and `IsLocalizedModule.iso`.
 
 ## Main results
 
@@ -113,27 +112,25 @@ theorem Submonoid.length_localizedModule_under {R S : Type*} [CommRing R]
   let p := q.under R
   let Rp := Localization.AtPrime p
   let Sq := Localization.AtPrime q
-  let Mp := LocalizedModule.AtPrime p M
   let Lq := LocalizedModule.AtPrime q (S ⊗[R] M)
   let _ := Localization.AtPrime.algebraOfLiesOver p q
   have : IsLocalization.AtPrime Sq p :=
     IsLocalization.isLocalization_isLocalization_atPrime_isLocalization U Sq q
-  have hbij : Function.Bijective (algebraMap Rp Sq) :=
-    IsLocalization.bijective p.primeCompl _ (IsScalarTower.algebraMap_eq R Rp Sq).symm
-  let eRing := AlgEquiv.ofBijective (Algebra.ofId Rp Sq) hbij
-  have hq := (TensorProduct.isBaseChange R M S).comp
+  let f : M →ₗ[R] Lq :=
+    (LocalizedModule.mkLinearMap q.primeCompl (S ⊗[R] M)).restrictScalars R ∘ₗ
+      TensorProduct.mk R S M 1
+  have hq : IsBaseChange Sq f := (TensorProduct.isBaseChange R M S).comp
     (LocalizedModule.isBaseChange q.primeCompl (S ⊗[R] M))
-  -- The two local modules become equivalent after extending scalars to the same local ring.
-  let eUnit : Sq ⊗[Rp] Mp ≃ₗ[Rp] Mp :=
-    (TensorProduct.congr eRing.symm.toLinearEquiv (LinearEquiv.refl Rp Mp)).trans
-      (TensorProduct.lid Rp Mp)
+  have : IsLocalizedModule p.primeCompl f :=
+    (isLocalizedModule_iff_isBaseChange p.primeCompl Sq f).mpr hq
   let _ : Module Rp Lq := Module.compHom Lq (algebraMap Rp Sq)
   have : IsScalarTower Rp Sq Lq := IsScalarTower.of_compHom _ _ _
-  let eLocal : Sq ⊗[Rp] Mp ≃ₗ[Rp] Lq :=
-    ((LocalizedModule.isBaseChange p.primeCompl M).tensorEquiv Sq).trans
-      (hq.equiv.restrictScalars Rp)
-  exact eUnit.length_eq.symm.trans (eLocal.length_eq.trans
-    (Module.length_eq_of_surjective hbij.surjective))
+  have : IsScalarTower R Rp Lq := .to₁₂₄ R Rp Sq Lq
+  have hsurj : Function.Surjective (algebraMap Rp Sq) :=
+    (IsLocalization.bijective p.primeCompl _ (IsScalarTower.algebraMap_eq R Rp Sq).symm).surjective
+  rw [← Module.length_eq_of_surjective (M := Lq) hsurj]
+  exact ((IsLocalizedModule.iso p.primeCompl f).extendScalarsOfIsLocalization
+    p.primeCompl Rp).length_eq
 
 namespace Ideal
 
