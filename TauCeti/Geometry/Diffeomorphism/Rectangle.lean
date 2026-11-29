@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Diffeomorphism.FixingSubgroup.Basic
+public import TauCeti.Geometry.Diffeomorphism.Prod
 public import TauCeti.Geometry.Diffeomorphism.Topology
 public import Mathlib.Geometry.Manifold.Instances.Icc
 public import Mathlib.Topology.Homotopy.Contractible
@@ -15,10 +16,11 @@ import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Icc
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Prod
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.WithSeminorms
 import TauCeti.Geometry.Manifold.Instances.Icc
+import TauCeti.Geometry.Manifold.Instances.Icc.Boundary
 import TauCeti.Geometry.Manifold.Instances.Rectangle
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Prod
-import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 
 /-!
 # Diffeomorphisms of a rectangle that slide along its horizontal segments
@@ -50,13 +52,13 @@ the open rectangle and it is `C^n`, because `f` is the identity near the boundar
 horizontal line `x ↦ x + δ (x, y)` is a continuous injection, the identity far out, hence strictly
 increasing, with nonvanishing and so positive derivative. The deformation
 `(x, y) ↦ (x + s δ (x, y), y)`, `s ∈ [0, 1]`, is then a bijection of the plane whose differential
-is triangular with positive diagonal; by the inverse function theorem it is a homeomorphism with
-`C^n` inverse (`Homeomorph.contDiff_symm`), and it restricts to a diffeomorphism of `R`.
+is triangular with positive diagonal; by the inverse function theorem
+(`TauCeti.isLocalDiffeomorphAt_of_injective_mfderiv`) it is a bijective local diffeomorphism, hence
+a diffeomorphism of the plane (`IsLocalDiffeomorph.diffeomorphOfBijective`), and it restricts to a
+diffeomorphism of `R`.
 
 ## Main definitions
 
-* `Diffeomorph.sndPreservingSubgroup`: the diffeomorphisms of a product `M × N` that preserve
-  the second coordinate.
 * `TauCeti.rectangleRowSubgroup`: the diffeomorphisms of `[a, b] × [c, d]` equal to the identity
   near the boundary that preserve the second coordinate.
 * `TauCeti.straightenRectangle`: the row-wise straight-line contraction of such a diffeomorphism.
@@ -83,35 +85,6 @@ noncomputable section
 open Set Filter Topology
 open scoped Manifold ContDiff TauCeti.DiffeomorphWeakWhitney TauCeti.ManifoldWeakWhitney
 
-namespace Diffeomorph
-
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
-  {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners 𝕜 E' H'}
-  {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] {n : ℕ∞ω}
-
-/-- The subgroup of self-diffeomorphisms of a product `M × N` that preserve the second coordinate,
-that is, map each slice `M × {y}` to itself. -/
-def sndPreservingSubgroup : Subgroup ((M × N) ≃ₘ^n⟮I.prod J, I.prod J⟯ (M × N)) where
-  carrier := {f | ∀ p, (f p).2 = p.2}
-  one_mem' _ := rfl
-  mul_mem' {f g} hf hg p := (hf (g p)).trans (hg p)
-  inv_mem' {f} hf p := by
-    have h := hf (f.symm p)
-    rw [apply_symm_apply] at h
-    exact h.symm
-
-/-- Membership in `Diffeomorph.sndPreservingSubgroup` is preservation of the second coordinate. -/
-@[simp]
-theorem mem_sndPreservingSubgroup_iff {f : (M × N) ≃ₘ^n⟮I.prod J, I.prod J⟯ (M × N)} :
-    f ∈ sndPreservingSubgroup ↔ ∀ p, (f p).2 = p.2 :=
-  Iff.rfl
-
-end Diffeomorph
-
 namespace TauCeti
 
 variable {a b c d : ℝ} [Fact (a < b)] [Fact (c < d)] {n : ℕ∞ω}
@@ -124,6 +97,16 @@ abbrev rectangleRowSubgroup : Subgroup
   Diffeomorph.nhdsFixingSubgroup (((𝓡∂ 1).prod (𝓡∂ 1)).boundary (Icc a b × Icc c d)) ⊓
     Diffeomorph.sndPreservingSubgroup
 
+/-- A diffeomorphism of the rectangle lies in `TauCeti.rectangleRowSubgroup` exactly when it is the
+identity on a neighbourhood of the boundary and preserves the second coordinate. -/
+theorem mem_rectangleRowSubgroup_iff
+    {f : (Icc a b × Icc c d) ≃ₘ^n⟮(𝓡∂ 1).prod (𝓡∂ 1), (𝓡∂ 1).prod (𝓡∂ 1)⟯ (Icc a b × Icc c d)} :
+    f ∈ rectangleRowSubgroup a b c d n ↔
+      (∀ᶠ p in 𝓝ˢ (((𝓡∂ 1).prod (𝓡∂ 1)).boundary (Icc a b × Icc c d)), f p = p) ∧
+        ∀ p, (f p).2 = p.2 :=
+  Subgroup.mem_inf.trans
+    (and_congr Diffeomorph.mem_nhdsFixingSubgroup_iff Diffeomorph.mem_sndPreservingSubgroup_iff)
+
 /-- The projection of the plane onto the rectangle `[a, b] × [c, d]`. -/
 private def projRect (z : ℝ × ℝ) : Icc a b × Icc c d :=
   (projIcc a b (Fact.out : a < b).le z.1, projIcc c d (Fact.out : c < d).le z.2)
@@ -134,15 +117,6 @@ private theorem continuous_projRect : Continuous (projRect (a := a) (b := b) (c 
 private theorem projRect_of_mem {z : ℝ × ℝ} (h₁ : z.1 ∈ Icc a b) (h₂ : z.2 ∈ Icc c d) :
     projRect z = (⟨z.1, h₁⟩, ⟨z.2, h₂⟩) :=
   Prod.ext (projIcc_of_mem (Fact.out : a < b).le h₁) (projIcc_of_mem (Fact.out : c < d).le h₂)
-
-/-- A real number outside `(a, b)` projects to an endpoint of `[a, b]`. -/
-private theorem projIcc_mem_boundary {x : ℝ} (hx : x ∉ Ioo a b) :
-    projIcc a b (Fact.out : a < b).le x ∈ (𝓡∂ 1).boundary (Icc a b) := by
-  rw [boundary_Icc]
-  rw [mem_Ioo, not_and_or, not_lt, not_lt] at hx
-  rcases hx with hx | hx
-  · exact Or.inl (Subtype.ext (by rw [projIcc_of_le_left _ hx, Icc.coe_bot]))
-  · exact Or.inr (Subtype.ext (by rw [projIcc_of_right_le _ hx, Icc.coe_top]))
 
 /-- A point of the plane outside the open rectangle projects to the boundary of the rectangle. -/
 private theorem projRect_mem_boundary {z : ℝ × ℝ} (hz : z.1 ∉ Ioo a b ∨ z.2 ∉ Ioo c d) :
@@ -211,7 +185,7 @@ private theorem rectDisplacement_inv_add (hf : f ∈ rectangleRowSubgroup a b c 
       ring
     have h₂ : projRect (((f p).1 : ℝ), z.2) = f p := by
       refine Prod.ext (projIcc_val (Fact.out : a < b).le _) ?_
-      rw [Diffeomorph.mem_sndPreservingSubgroup_iff.mp hf.2 p]
+      rw [(mem_rectangleRowSubgroup_iff.mp hf).2 p]
       exact projIcc_of_mem (Fact.out : c < d).le hz.2
     rw [h₁, rectDisplacement, h₂, Diffeomorph.inv_apply, Diffeomorph.symm_apply_apply]
     ring
@@ -308,23 +282,25 @@ private theorem bijective_rectStraighten (hn : n ≠ 0) (hf : f ∈ rectangleRow
         (hfix x fun h ↦ (hx.trans_lt h.1).false).symm)) w.1
     exact ⟨(x, w.2), Prod.ext hx rfl⟩
 
-/-- For `s ∈ [0, 1]`, the differential of the deformation is invertible everywhere: it is
+/-- The deformation is `C^n` on the plane. -/
+private theorem contDiff_rectStraighten (hf : f ∈ rectangleRowSubgroup a b c d n) (s : ℝ) :
+    ContDiff ℝ n (rectStraighten f s) :=
+  (contDiff_fst.add (contDiff_const.mul (contDiff_rectDisplacement hf))).prodMk contDiff_snd
+
+/-- For `s ∈ [0, 1]`, the differential of the deformation is injective everywhere: it is
 triangular, with diagonal entries `1 + s ∂ₓδ` and `1`. -/
-private theorem exists_hasStrictFDerivAt_rectStraighten (hn : n ≠ 0)
+private theorem injective_fderiv_rectStraighten (hn : n ≠ 0)
     (hf : f ∈ rectangleRowSubgroup a b c d n) {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) (z : ℝ × ℝ) :
-    ∃ L : (ℝ × ℝ) ≃L[ℝ] ℝ × ℝ,
-      HasStrictFDerivAt (rectStraighten f s) (L : ℝ × ℝ →L[ℝ] ℝ × ℝ) z := by
-  have hd := contDiff_rectDisplacement hf
+    Function.Injective (fderiv ℝ (rectStraighten f s) z) := by
   set D := fderiv ℝ (rectDisplacement f) z
-  have hD : HasStrictFDerivAt (rectDisplacement f) D z :=
-    hd.contDiffAt.hasStrictFDerivAt (hd.differentiable hn z).hasFDerivAt hn
-  set L : ℝ × ℝ →L[ℝ] ℝ × ℝ :=
-    (ContinuousLinearMap.fst ℝ ℝ ℝ + s • D).prod (ContinuousLinearMap.snd ℝ ℝ ℝ)
-  have hL : HasStrictFDerivAt (rectStraighten f s) L z :=
-    (hasStrictFDerivAt_fst.add (hD.const_smul s)).prodMk hasStrictFDerivAt_snd
+  have hD : HasFDerivAt (rectDisplacement f) D z :=
+    ((contDiff_rectDisplacement hf).differentiable hn z).hasFDerivAt
+  have hL : fderiv ℝ (rectStraighten f s) z =
+      (ContinuousLinearMap.fst ℝ ℝ ℝ + s • D).prod (ContinuousLinearMap.snd ℝ ℝ ℝ) :=
+    ((hasFDerivAt_fst.add (hD.const_smul s)).prodMk hasFDerivAt_snd).fderiv
   -- The horizontal partial derivative is the derivative along the horizontal line.
   have hq : D (1, 0) = deriv (fun x ↦ rectDisplacement f (x, z.2)) z.1 :=
-    ((hD.hasFDerivAt.comp_hasDerivAt z.1
+    ((hD.comp_hasDerivAt z.1
       (HasDerivAt.prodMk (hasDerivAt_id z.1) (hasDerivAt_const z.1 z.2))).deriv).symm
   have hpos : 0 < 1 + s * D (1, 0) := by
     have h := one_add_deriv_rectDisplacement_pos hn hf z.1 z.2
@@ -332,44 +308,33 @@ private theorem exists_hasStrictFDerivAt_rectStraighten (hn : n ≠ 0)
     rcases hs.2.lt_or_eq with hs₁ | rfl
     · nlinarith [hs.1]
     · simpa [one_mul] using h
-  have hinj : Function.Injective (L : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ) := by
-    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-    rintro ⟨u, v⟩ h
-    have h₂ : v = 0 := congrArg Prod.snd h
-    subst h₂
-    have h₁ : u + s * D (u, 0) = 0 := congrArg Prod.fst h
-    have hu : D (u, 0) = u * D (1, 0) := by
-      rw [← smul_eq_mul, ← D.map_smul, Prod.smul_mk, smul_eq_mul, mul_one, smul_zero]
-    rw [hu] at h₁
-    have : u * (1 + s * D (1, 0)) = 0 := by linarith
-    refine Prod.ext ?_ rfl
-    exact (mul_eq_zero.mp this).resolve_right hpos.ne'
-  refine ⟨(LinearEquiv.ofInjectiveEndo _ hinj).toContinuousLinearEquiv, ?_⟩
-  convert hL using 1
-  exact ContinuousLinearMap.ext fun _ ↦ rfl
+  rw [hL, injective_iff_map_eq_zero]
+  rintro ⟨u, v⟩ h
+  have h₂ : v = 0 := congrArg Prod.snd h
+  subst h₂
+  have h₁ : u + s * D (u, 0) = 0 := congrArg Prod.fst h
+  have hu : D (u, 0) = u * D (1, 0) := by
+    rw [← smul_eq_mul, ← D.map_smul, Prod.smul_mk, smul_eq_mul, mul_one, smul_zero]
+  rw [hu] at h₁
+  have : u * (1 + s * D (1, 0)) = 0 := by linarith
+  refine Prod.ext ?_ rfl
+  exact (mul_eq_zero.mp this).resolve_right hpos.ne'
 
-/-- For `s ∈ [0, 1]`, the deformation `(x, y) ↦ (x + s δ (x, y), y)` as a homeomorphism of the
-plane. -/
-private def rectStraightenHomeomorph (hn : n ≠ 0) (hf : f ∈ rectangleRowSubgroup a b c d n)
-    {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) : ℝ × ℝ ≃ₜ ℝ × ℝ :=
-  (Equiv.ofBijective _ (bijective_rectStraighten hn hf hs)).toHomeomorphOfContinuousOpen
-    (continuous_iff_continuousAt.mpr fun z ↦
-      (exists_hasStrictFDerivAt_rectStraighten hn hf hs z).choose_spec.continuousAt)
-    (isOpenMap_of_hasStrictFDerivAt_equiv fun z ↦
-      (exists_hasStrictFDerivAt_rectStraighten hn hf hs z).choose_spec)
+/-- For `s ∈ [0, 1]`, the deformation `(x, y) ↦ (x + s δ (x, y), y)` as a diffeomorphism of the
+plane: by the inverse function theorem it is a local diffeomorphism, and it is bijective. -/
+private def rectStraightenDiffeomorph (hn : n ≠ 0) (hf : f ∈ rectangleRowSubgroup a b c d n)
+    {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) : (ℝ × ℝ) ≃ₘ^n⟮𝓘(ℝ, ℝ × ℝ), 𝓘(ℝ, ℝ × ℝ)⟯ (ℝ × ℝ) :=
+  IsLocalDiffeomorph.diffeomorphOfBijective
+    (fun z ↦ isLocalDiffeomorphAt_of_injective_mfderiv
+      (contDiff_rectStraighten hf s).contMDiff.contMDiffOn isOpen_univ (mem_univ z)
+      BoundarylessManifold.isInteriorPoint (ENat.one_le_iff_ne_zero_withTop.mpr hn)
+      (by rw [mfderiv_eq_fderiv]; exact injective_fderiv_rectStraighten hn hf hs z) rfl)
+    (bijective_rectStraighten hn hf hs)
 
-private theorem coe_rectStraightenHomeomorph (hn : n ≠ 0)
+private theorem coe_rectStraightenDiffeomorph (hn : n ≠ 0)
     (hf : f ∈ rectangleRowSubgroup a b c d n) {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) :
-    ⇑(rectStraightenHomeomorph hn hf hs) = rectStraighten f s :=
-  rfl
-
-/-- The inverse of the deformation is `C^n`, by the inverse function theorem. -/
-private theorem contDiff_rectStraightenHomeomorph_symm (hn : n ≠ 0)
-    (hf : f ∈ rectangleRowSubgroup a b c d n) {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) :
-    ContDiff ℝ n (rectStraightenHomeomorph hn hf hs).symm :=
-  Homeomorph.contDiff_symm _
-    (fun z ↦ (exists_hasStrictFDerivAt_rectStraighten hn hf hs z).choose_spec.hasFDerivAt)
-    ((contDiff_fst.add (contDiff_const.mul (contDiff_rectDisplacement hf))).prodMk contDiff_snd)
+    ⇑(rectStraightenDiffeomorph hn hf hs) = rectStraighten f s :=
+  IsLocalDiffeomorph.coe_diffeomorphOfBijective _ _
 
 /-- For `t ∈ [0, 1]`, the deformation with `s = 1 - t` restricts to
 `(x, y) ↦ ((1 - t) (f (x, y)).1 + t x, y)` on the rectangle. -/
@@ -384,22 +349,24 @@ private theorem rectStraighten_one_sub (t : unitInterval) (p : Icc a b × Icc c 
   · rfl
 
 /-- The inverse of the deformation preserves the second coordinate. -/
-private theorem snd_rectStraightenHomeomorph_symm (hn : n ≠ 0)
+private theorem snd_rectStraightenDiffeomorph_symm (hn : n ≠ 0)
     (hf : f ∈ rectangleRowSubgroup a b c d n) {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) (w : ℝ × ℝ) :
-    ((rectStraightenHomeomorph hn hf hs).symm w).2 = w.2 := by
-  have h := congrArg Prod.snd ((rectStraightenHomeomorph hn hf hs).apply_symm_apply w)
+    ((rectStraightenDiffeomorph hn hf hs).symm w).2 = w.2 := by
+  have h := congrArg Prod.snd ((rectStraightenDiffeomorph hn hf hs).apply_symm_apply w)
+  rw [coe_rectStraightenDiffeomorph] at h
   exact h
 
 /-- The inverse of the deformation maps the rectangle into itself, since the deformation fixes
 every point off the open rectangle. -/
-private theorem fst_rectStraightenHomeomorph_symm_mem (hn : n ≠ 0)
+private theorem fst_rectStraightenDiffeomorph_symm_mem (hn : n ≠ 0)
     (hf : f ∈ rectangleRowSubgroup a b c d n) {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1)
     (p : Icc a b × Icc c d) :
-    ((rectStraightenHomeomorph hn hf hs).symm ((p.1 : ℝ), (p.2 : ℝ))).1 ∈ Icc a b := by
-  set e := rectStraightenHomeomorph hn hf hs
+    ((rectStraightenDiffeomorph hn hf hs).symm ((p.1 : ℝ), (p.2 : ℝ))).1 ∈ Icc a b := by
+  set e := rectStraightenDiffeomorph hn hf hs
   by_contra h
-  have hfix : e (e.symm ((p.1 : ℝ), (p.2 : ℝ))) = e.symm ((p.1 : ℝ), (p.2 : ℝ)) :=
-    rectStraighten_eq_self hf _ (Or.inl fun h' ↦ h (Ioo_subset_Icc_self h'))
+  have hfix : e (e.symm ((p.1 : ℝ), (p.2 : ℝ))) = e.symm ((p.1 : ℝ), (p.2 : ℝ)) := by
+    rw [coe_rectStraightenDiffeomorph]
+    exact rectStraighten_eq_self hf _ (Or.inl fun h' ↦ h (Ioo_subset_Icc_self h'))
   rw [e.apply_symm_apply] at hfix
   exact h (congrArg Prod.fst hfix ▸ p.1.property)
 
@@ -412,25 +379,24 @@ private theorem exists_diffeomorph_rectangle (hn : n ≠ 0)
       ∀ p, g p = (Icc.convexComb (f p).1 p.1 t, p.2) := by
   have hs : (1 - t : ℝ) ∈ Icc (0 : ℝ) 1 :=
     ⟨sub_nonneg.mpr t.property.2, sub_le_self _ t.property.1⟩
-  set e := rectStraightenHomeomorph hn hf hs
+  set e := rectStraightenDiffeomorph hn hf hs
   have hinv : ContMDiff ((𝓡∂ 1).prod (𝓡∂ 1)) 𝓘(ℝ) n
       fun p : Icc a b × Icc c d ↦ (e.symm ((p.1 : ℝ), (p.2 : ℝ))).1 :=
-    (contDiff_fst.comp (contDiff_rectStraightenHomeomorph_symm hn hf hs)).contMDiff.comp
-      contMDiff_subtypeVal_rectangle
+    (contDiff_fst.contMDiff.comp e.symm.contMDiff).comp contMDiff_subtypeVal_rectangle
   refine ⟨{ toFun p := (Icc.convexComb (f p).1 p.1 t, p.2)
             invFun p := (⟨(e.symm ((p.1 : ℝ), (p.2 : ℝ))).1,
-              fst_rectStraightenHomeomorph_symm_mem hn hf hs p⟩, p.2)
+              fst_rectStraightenDiffeomorph_symm_mem hn hf hs p⟩, p.2)
             left_inv p := by
               have h := e.symm_apply_apply ((p.1 : ℝ), (p.2 : ℝ))
-              rw [coe_rectStraightenHomeomorph, rectStraighten_one_sub] at h
+              rw [coe_rectStraightenDiffeomorph, rectStraighten_one_sub] at h
               exact Prod.ext (Subtype.ext (congrArg Prod.fst h)) rfl
             right_inv p := by
               set w : ℝ × ℝ := ((p.1 : ℝ), (p.2 : ℝ))
               have h := rectStraighten_one_sub (f := f) t
-                (⟨(e.symm w).1, fst_rectStraightenHomeomorph_symm_mem hn hf hs p⟩, p.2)
+                (⟨(e.symm w).1, fst_rectStraightenDiffeomorph_symm_mem hn hf hs p⟩, p.2)
               have hq : (((e.symm w).1 : ℝ), (p.2 : ℝ)) = e.symm w :=
-                Prod.ext rfl (snd_rectStraightenHomeomorph_symm hn hf hs w).symm
-              rw [hq, ← coe_rectStraightenHomeomorph hn hf hs, e.apply_symm_apply] at h
+                Prod.ext rfl (snd_rectStraightenDiffeomorph_symm hn hf hs w).symm
+              rw [hq, ← coe_rectStraightenDiffeomorph hn hf hs, e.apply_symm_apply] at h
               exact Prod.ext (Subtype.ext (congrArg Prod.fst h).symm) rfl
             contMDiff_toFun := (ContMDiff.convexComb (contMDiff_fst.comp f.contMDiff) contMDiff_fst
               contMDiff_const).prodMk contMDiff_snd
@@ -449,10 +415,8 @@ def straightenRectangle (hn : n ≠ 0) (f : rectangleRowSubgroup a b c d n) (t :
     rectangleRowSubgroup a b c d n :=
   ⟨(exists_diffeomorph_rectangle hn f.property t).choose, by
     have h := (exists_diffeomorph_rectangle hn f.property t).choose_spec
-    refine Subgroup.mem_inf.mpr
-      ⟨?_, Diffeomorph.mem_sndPreservingSubgroup_iff.mpr fun p ↦ by rw [h p]⟩
-    rw [Diffeomorph.mem_nhdsFixingSubgroup_iff]
-    filter_upwards [Diffeomorph.mem_nhdsFixingSubgroup_iff.mp f.property.1] with p hp
+    refine mem_rectangleRowSubgroup_iff.mpr ⟨?_, fun p ↦ by rw [h p]⟩
+    filter_upwards [(mem_rectangleRowSubgroup_iff.mp f.property).1] with p hp
     rw [h p, hp, Icc.convexComb_eq]⟩
 
 /-- The row-wise straight-line contraction at time `t` is
@@ -469,7 +433,7 @@ theorem straightenRectangle_zero (hn : n ≠ 0) (f : rectangleRowSubgroup a b c 
     straightenRectangle hn f 0 = f :=
   Subtype.ext (Diffeomorph.ext fun p ↦ by
     rw [straightenRectangle_apply, Icc.convexComb_zero]
-    exact Prod.ext rfl (Diffeomorph.mem_sndPreservingSubgroup_iff.mp f.property.2 p).symm)
+    exact Prod.ext rfl ((mem_rectangleRowSubgroup_iff.mp f.property).2 p).symm)
 
 /-- At time `1` the row-wise straight-line contraction is the identity. -/
 @[simp]

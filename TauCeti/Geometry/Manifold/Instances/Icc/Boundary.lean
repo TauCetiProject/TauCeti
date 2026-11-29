@@ -12,7 +12,8 @@ public import Mathlib.Geometry.Manifold.Instances.Icc
 
 For `a < b`, a point of the manifold `[a, b]` is a boundary point exactly when it is one of the
 two endpoints (`TauCeti.Icc_isBoundaryPoint_iff`), and an interior point exactly when it lies
-strictly between them (`TauCeti.Icc_isInteriorPoint_iff`).
+strictly between them (`TauCeti.Icc_isInteriorPoint_iff`). The projection `Set.projIcc` maps every
+real number outside `(a, b)` to a boundary point (`TauCeti.projIcc_mem_boundary`).
 
 Boundary constructions on an `(n + 1)`-dimensional manifold, such as boundary defining functions,
 specialize at `n = 0` to the model `𝓡∂ (0 + 1)`. Mathlib's interval charts are stated for the model
@@ -47,6 +48,16 @@ instance instIsManifoldIccZeroAddOne {k : ℕ∞ω} : IsManifold (𝓡∂ (0 + 1
 dimension `0 + 1` (`TauCeti.instChartedSpaceIccZeroAddOne`), is `{0, 1}`. -/
 theorem boundary_unitInterval : (𝓡∂ (0 + 1)).boundary unitInterval = {0, 1} :=
   boundary_Icc
+
+/-- A real number outside `(a, b)` projects to an endpoint of `[a, b]`, a manifold boundary
+point. -/
+theorem projIcc_mem_boundary {x : ℝ} (hx : x ∉ Ioo a b) :
+    projIcc a b (Fact.out : a < b).le x ∈ (𝓡∂ 1).boundary (Icc a b) := by
+  rw [boundary_Icc]
+  rw [mem_Ioo, not_and_or, not_lt, not_lt] at hx
+  rcases hx with hx | hx
+  · exact Or.inl (Subtype.ext (by rw [projIcc_of_le_left _ hx, Icc.coe_bot]))
+  · exact Or.inr (Subtype.ext (by rw [projIcc_of_right_le _ hx, Icc.coe_top]))
 
 /-- A point of `[a, b]` is a manifold boundary point exactly when it is one of the endpoints. -/
 @[simp]
