@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Sites.SheafCohomology.AcyclicResolution
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.DegreeZero
 
 import Mathlib.Algebra.Homology.ShortComplex.Ab
+import TauCeti.Algebra.Category.Grp.ForgetCorepresentable
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Leray
 
@@ -37,15 +38,6 @@ variable {C : Type u} [Category.{v} C] [HasFiniteProducts C] {J : GrothendieckTo
     [HasSheafify J AddCommGrpCat.{v}] {ι : Type v} (U : ι → C) {T : C} (hT : IsTerminal T)
 
 private abbrev cech (F : Sheaf J AddCommGrpCat.{v}) := (cechComplexFunctor U).obj F.obj
-
-private def intPoint {G : AddCommGrpCat.{v}} (g : G) :
-    AddCommGrpCat.of (ULift.{v} ℤ) ⟶ G :=
-  AddCommGrpCat.ofHom ((zmultiplesHom _ g).comp AddEquiv.ulift.toAddMonoidHom)
-
-@[simp]
-private lemma intPoint_apply_one {G : AddCommGrpCat.{v}} (g : G) :
-    intPoint g (ULift.up 1) = g :=
-  one_zsmul g
 
 omit [HasSheafify J AddCommGrpCat.{v}] in
 private theorem cechExactAt_one_lift
@@ -87,7 +79,8 @@ private theorem exists_local_cech_primitive
     exact (Sheaf.H'.resolutionClass_succ_eq_zero_iff (R.ι.f 0)
       R.ι_f_zero_comp_complex_d R.exact₀ R.cocomplex_exactAt_succ V (hA V) _ _).mp ex
   choose b hb using hlocal
-  let c : C₀.X 0 := Pi.lift (fun i ↦ intPoint (b i)) (ULift.up 1)
+  let bHom (i : Fin 1 → ι) := (AddCommGrpCat.uliftZMultiplesAddEquiv _).symm (b i)
+  let c : C₀.X 0 := Pi.lift bHom (ULift.up 1)
   refine ⟨c, ?_⟩
   apply Concrete.limit_ext
   rintro ⟨i⟩
@@ -97,8 +90,8 @@ private theorem exists_local_cech_primitive
   have hβ : π I₁ (β.f 0 c) = d.hom.app (op V) (π I₀ c) :=
     ConcreteCategory.congr_hom (cechComplexFunctor_map_f_π U I₀.obj d.hom 0 i) c
   have hi : π I₀ c = b i :=
-    (ConcreteCategory.congr_hom (Pi.lift_comp_π (fun i ↦ intPoint (b i)) i)
-      (ULift.up 1)).trans (intPoint_apply_one (b i))
+    (ConcreteCategory.congr_hom (Pi.lift_comp_π bHom i) (ULift.up 1)).trans
+      (AddCommGrpCat.uliftZMultiplesAddEquiv_symm_apply_one (b i))
   have haug : π I₁ (cechAugmentation₀ U hT I₁.obj s) = I₁.obj.map (hT.from V).op s :=
     ConcreteCategory.congr_hom (cechAugmentation₀_comp_π U hT I₁.obj i) s
   exact hβ.trans ((congrArg _ hi).trans ((hb i).trans haug.symm))
