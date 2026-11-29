@@ -137,9 +137,9 @@ end Monomial
 
 /-- A matrix whose columns are scalar multiples of distinct standard basis vectors, with scalars
 squaring to one, satisfies `Mᵀ * M = 1`. -/
-theorem transpose_mul_self_of_eq_ite {ι κ R : Type*} [Fintype κ] [DecidableEq ι] [DecidableEq κ]
-    [Semiring R] {M : Matrix κ ι R} {f : ι → κ} (hf : Function.Injective f) {u : ι → R}
-    (hu : ∀ j, u j ^ 2 = 1) (hM : ∀ i j, M i j = if f j = i then u j else 0) :
+theorem transpose_mul_self_eq_one_of_eq_ite {ι κ R : Type*} [Fintype κ] [DecidableEq ι]
+    [DecidableEq κ] [Semiring R] {M : Matrix κ ι R} {f : ι → κ} (hf : Function.Injective f)
+    {u : ι → R} (hu : ∀ j, u j ^ 2 = 1) (hM : ∀ i j, M i j = if f j = i then u j else 0) :
     Mᵀ * M = 1 := by
   ext i j
   simp only [Matrix.mul_apply, Matrix.transpose_apply, hM, Matrix.one_apply, ite_mul, zero_mul,

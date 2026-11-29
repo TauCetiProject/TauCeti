@@ -25,6 +25,9 @@ to the number of negative factors.
 `Finset.sum_div_sub_lt_sum_div_sub` is the strict monotonicity of a sum of simple poles
 `∑ i ∈ s, w i / (f i - t)` with nonnegative weights, not all zero, in `t` above every pole.
 
+`Finset.abs_le_of_sum_sq_le_sq` bounds each term `|v i|` by `b` when `∑ j ∈ s, v j ^ 2 ≤ b ^ 2`
+and `0 ≤ b`.
+
 `TauCeti.sub_one_mul_sum_Ico_add_le_of_mul_le` derives the finite-horizon telescoping bound
 `(c - 1) * ∑ j ∈ Finset.Ico M m, f j + f M ≤ f m` for a sequence `f : ℕ → R` in a preordered,
 not necessarily associative ring with monotone addition satisfying `c * f k ≤ f (k + 1)` on
@@ -85,6 +88,13 @@ theorem sum_div_sub_lt_sum_div_sub {ι K : Type*} [Field K] [LinearOrder K] [IsS
   rcases (hw i hi).lt_or_eq with h | h
   · exact (key h hi).le
   · simp [← h]
+
+/-- If a finite sum of squares is at most `b ^ 2` with `0 ≤ b`, then every summand has absolute
+value at most `b`. -/
+theorem abs_le_of_sum_sq_le_sq {ι R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R]
+    {s : Finset ι} {v : ι → R} {b : R} {i : ι} (hi : i ∈ s) (hb : 0 ≤ b)
+    (hsum : ∑ j ∈ s, v j ^ 2 ≤ b ^ 2) : |v i| ≤ b :=
+  abs_le_of_sq_le_sq ((single_le_sum (fun j _ ↦ sq_nonneg (v j)) hi).trans hsum) hb
 
 end Finset
 

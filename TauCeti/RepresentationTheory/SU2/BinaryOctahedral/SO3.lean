@@ -91,7 +91,7 @@ theorem toSO3_binaryDihedralRotation_four :
   have hz : ((ZMod.toCircle (1 : ZMod (2 * 4)) : ℂ) ^ 2) = Complex.I := by
     have h : ((binaryDihedralRotation 4 ^ 2 : SU2) : Matrix (Fin 2) (Fin 2) ℂ) =
         (binaryDihedralRotation 2 : Matrix (Fin 2) (Fin 2) ℂ) :=
-      congrArg Subtype.val (binaryDihedralRotation_two_mul_sq 2)
+      congrArg Subtype.val (binaryDihedralRotation_two_mul_sq_eq_binaryDihedralRotation 2)
     have h00 := congrFun (congrFun h 0) 0
     rw [binaryDihedralRotation_def, ← map_pow, coe_torusHom, torusMatrix_apply_zero_zero,
       Circle.coe_pow, coe_binaryDihedralRotation] at h00

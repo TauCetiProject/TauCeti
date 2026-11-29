@@ -213,7 +213,7 @@ theorem coe_binaryDihedralRotation_four_eq_toComplexMatrix :
     Real.sin_pi_div_four, Real.sqrt_div_self']
 
 /-- Squaring the rotation generator at level `2n` gives the rotation generator at level `n`. -/
-theorem binaryDihedralRotation_two_mul_sq :
+theorem binaryDihedralRotation_two_mul_sq_eq_binaryDihedralRotation :
     binaryDihedralRotation (2 * n) ^ 2 = binaryDihedralRotation n := by
   have hn : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne n)
   refine Subtype.ext ?_

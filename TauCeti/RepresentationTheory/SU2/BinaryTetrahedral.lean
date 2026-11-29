@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.SU2.BinaryDihedral
+import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Algebra.Quaternion.Basic
 
 /-!
@@ -87,12 +88,6 @@ theorem binaryTetrahedralCoords_def : binaryTetrahedralCoords =
 theorem card_binaryTetrahedralCoords : binaryTetrahedralCoords.card = 24 := by
   decide
 
-private theorem abs_le_two_of_sum_sq_eq_four {v : Fin 4 → ℤ} (hv : ∑ i, v i ^ 2 = 4)
-    (i : Fin 4) : |v i| ≤ 2 := by
-  have hi : v i ^ 2 ≤ 4 :=
-    hv ▸ Finset.single_le_sum (fun j _ => sq_nonneg (v j)) (Finset.mem_univ i)
-  exact abs_le_of_sq_le_sq (by norm_num [hi]) (by norm_num)
-
 /-- **The doubled coordinate vectors are the integer solutions of `v₀² + v₁² + v₂² + v₃² = 4`.** -/
 theorem mem_binaryTetrahedralCoords_iff {v : Fin 4 → ℤ} :
     v ∈ binaryTetrahedralCoords ↔ ∑ i, v i ^ 2 = 4 := by
@@ -100,7 +95,8 @@ theorem mem_binaryTetrahedralCoords_iff {v : Fin 4 → ℤ} :
     fun hv => ?_⟩
   -- Each coordinate is bounded by `2`, which reduces the claim to a finite check.
   have hb (i : Fin 4) : v i ∈ Finset.Icc (-2 : ℤ) 2 :=
-    Finset.mem_Icc.mpr (abs_le.mp (abs_le_two_of_sum_sq_eq_four hv i))
+    Finset.mem_Icc.mpr (abs_le.mp (Finset.abs_le_of_sum_sq_le_sq (Finset.mem_univ i)
+      (by norm_num) (by rw [hv]; norm_num)))
   have key : ∀ a ∈ Finset.Icc (-2 : ℤ) 2, ∀ b ∈ Finset.Icc (-2 : ℤ) 2,
       ∀ c ∈ Finset.Icc (-2 : ℤ) 2, ∀ d ∈ Finset.Icc (-2 : ℤ) 2,
         a ^ 2 + b ^ 2 + c ^ 2 + d ^ 2 = 4 → ![a, b, c, d] ∈ binaryTetrahedralCoords := by
@@ -113,7 +109,8 @@ theorem mem_binaryTetrahedralCoords_iff {v : Fin 4 → ℤ} :
 /-- Each doubled coordinate of a binary tetrahedral point has absolute value at most `2`. -/
 theorem abs_le_two_of_mem_binaryTetrahedralCoords {v : Fin 4 → ℤ}
     (hv : v ∈ binaryTetrahedralCoords) (i : Fin 4) : |v i| ≤ 2 :=
-  abs_le_two_of_sum_sq_eq_four (mem_binaryTetrahedralCoords_iff.mp hv) i
+  Finset.abs_le_of_sum_sq_le_sq (Finset.mem_univ i) (by norm_num)
+    (by rw [mem_binaryTetrahedralCoords_iff.mp hv]; norm_num)
 
 /-- The four doubled coordinates of each point share a parity. -/
 theorem even_iff_even_of_mem_binaryTetrahedralCoords {v : Fin 4 → ℤ}

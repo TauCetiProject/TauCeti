@@ -130,7 +130,7 @@ theorem mulVec_mul_self_of_mem_cubeRotationGroup {A : SpecialLinearGroup (Fin 3)
 theorem transpose_mul_self_of_mem_cubeRotationGroup {A : SpecialLinearGroup (Fin 3) ℤ}
     (hA : A ∈ cubeRotationGroup) : (A : Matrix (Fin 3) (Fin 3) ℤ)ᵀ * A = 1 := by
   obtain ⟨σ, ε, h⟩ := mem_cubeRotationGroup_iff.mp hA
-  exact transpose_mul_self_of_eq_ite σ.injective
+  exact transpose_mul_self_eq_one_of_eq_ite σ.injective
     (fun j ↦ by simp [sq, ← Units.val_mul, Int.units_mul_self]) h
 
 /-- The rotation group of the cube acts on the vertices `{-1, 1}³ = Fin 3 → ℤˣ` by matrix
@@ -635,6 +635,14 @@ theorem coe_cubeRotationToSpecialOrthogonalGroup (R : Type*) [CommRing R] (A : c
     Matrix.SpecialOrthogonalGroup.coe_map, cubeRotationToIntSpecialOrthogonalGroup,
     MonoidHom.codRestrict_apply, Subgroup.coe_subtype, SpecialLinearGroup.coeMonoidHom_apply]
 
+/-- Mapping coefficients along a ring homomorphism commutes with the cube rotation embedding. -/
+@[simp]
+theorem map_cubeRotationToSpecialOrthogonalGroup {R S : Type*} [CommRing R] [CommRing S]
+    (f : R →+* S) (A : cubeRotationGroup) :
+    Matrix.SpecialOrthogonalGroup.map f (cubeRotationToSpecialOrthogonalGroup R A) =
+      cubeRotationToSpecialOrthogonalGroup S A :=
+  Subtype.ext (by ext i j; simp [Matrix.SpecialOrthogonalGroup.coe_map])
+
 /-- **The homomorphism `cubeRotationGroup →* SO(3, R)` is injective whenever `2 ≠ 0` in `R`**:
 signed permutation matrices have entries in `{-1, 0, 1}`, and those three integers remain distinct
 in `R` as soon as `2 ≠ 0`. -/
@@ -695,7 +703,7 @@ theorem mem_range_cubeRotationToSpecialOrthogonalGroup_iff {R : Type*} [CommRing
       · simp [u, h]
       · simp [u, h, hne.symm]
     let M : Matrix (Fin 3) (Fin 3) ℤ := Matrix.of fun i j => if σ j = i then (u j : ℤ) else 0
-    have hMM : Mᵀ * M = 1 := transpose_mul_self_of_eq_ite σ.injective
+    have hMM : Mᵀ * M = 1 := transpose_mul_self_eq_one_of_eq_ite σ.injective
       (fun j => by simp [sq, ← Units.val_mul, Int.units_mul_self]) fun _ _ => rfl
     have hmap : M.map (Int.castRingHom R) = (A : Matrix (Fin 3) (Fin 3) R) := by
       ext i j

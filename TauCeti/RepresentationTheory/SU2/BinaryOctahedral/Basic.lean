@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.InvariantForm
 public import TauCeti.RepresentationTheory.SU2.BinaryTetrahedral
 public import TauCeti.RepresentationTheory.SU2.SymmetricPower
 import Mathlib.GroupTheory.IndexNormal
+import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Algebra.Quaternion.Basic
 import TauCeti.GroupTheory.Index.Two
 import TauCeti.GroupTheory.SpecificGroups.Quaternion.Basic
@@ -121,13 +122,16 @@ theorem card_binaryOctahedralCosetCoords : binaryOctahedralCosetCoords.card = 24
 theorem mem_binaryOctahedralCosetCoords_iff {w : Fin 4 → ℤ} :
     w ∈ binaryOctahedralCosetCoords ↔ ∑ i, w i ^ 2 = 2 := by
   refine ⟨fun hw => (Finset.mem_filter.mp hw).2, fun hw => Finset.mem_filter.mpr ⟨?_, hw⟩⟩
-  -- Each coordinate is bounded by `1`.
+  -- Each coordinate is bounded by `√2 < 2`, hence by `1` as an integer.
   refine Fintype.mem_piFinset.mpr fun i => ?_
-  have hi : w i ^ 2 ≤ 2 := by
-    rw [← hw]
-    exact Finset.single_le_sum (fun j _ => sq_nonneg (w j)) (Finset.mem_univ i)
-  have h1 : -1 ≤ w i := by nlinarith
-  have h2 : w i ≤ 1 := by nlinarith
+  have hsum : ∑ j, (w j : ℝ) ^ 2 ≤ √2 ^ 2 := by
+    rw [Real.sq_sqrt zero_le_two]
+    exact_mod_cast hw.le
+  have hlt : |(w i : ℝ)| < 2 :=
+    (Finset.abs_le_of_sum_sq_le_sq (Finset.mem_univ i) (Real.sqrt_nonneg 2) hsum).trans_lt
+      ((Real.sqrt_lt' (by norm_num)).mpr (by norm_num))
+  have hlt' : |w i| < 2 := by exact_mod_cast hlt
+  rw [abs_lt] at hlt'
   simp only [Finset.mem_insert, Finset.mem_singleton]
   omega
 
@@ -281,6 +285,21 @@ theorem mem_binaryOctahedralSubgroup_iff {g : SU2} :
       ∃ w ∈ binaryOctahedralCosetCoords, (g : Matrix (Fin 2) (Fin 2) ℂ) =
         toComplexMatrix ⟨w 0 / √2, w 1 / √2, w 2 / √2, w 3 / √2⟩ :=
   Iff.rfl
+
+/-- An element of `SU(2)` lies in the nontrivial coset of `binaryTetrahedralSubgroup` inside
+`binaryOctahedralSubgroup` exactly when its quaternion coordinates are the scaled coordinates of
+one of the 24 points of the second family, divided by `√2`. -/
+theorem mem_binaryOctahedralSubgroup_and_notMem_binaryTetrahedralSubgroup_iff {g : SU2} :
+    g ∈ binaryOctahedralSubgroup ∧ g ∉ binaryTetrahedralSubgroup ↔
+      ∃ w ∈ binaryOctahedralCosetCoords, (g : Matrix (Fin 2) (Fin 2) ℂ) =
+        toComplexMatrix ⟨w 0 / √2, w 1 / √2, w 2 / √2, w 3 / √2⟩ := by
+  constructor
+  · rintro ⟨hg, hnT⟩
+    exact (mem_binaryOctahedralSubgroup_iff.mp hg).resolve_left hnT
+  · rintro ⟨w, hw, hg⟩
+    refine ⟨mem_binaryOctahedralSubgroup_iff.mpr (.inr ⟨w, hw, hg⟩), fun hT => ?_⟩
+    obtain ⟨v, -, hv⟩ := mem_binaryTetrahedralSubgroup_iff.mp hT
+    exact toComplexMatrix_ne_of_mem_binaryOctahedralCosetCoords hw (hv.symm.trans hg)
 
 /-- **The binary octahedral subgroup consists of the unit quaternions whose coordinates all lie in
 `ℤ/2` or all lie in `ℤ/√2`.** -/
@@ -611,7 +630,7 @@ theorem binaryOctahedralSubgroup_eq_closure_pair :
       Set.insert_subset_iff, Set.singleton_subset_iff]
     refine ⟨Subgroup.subset_closure (by simp), ?_, Subgroup.subset_closure (by simp)⟩
     rw [← binaryTetrahedralOmega_inv_conj_binaryDihedralRotation_two,
-      ← binaryDihedralRotation_two_mul_sq 2]
+      ← binaryDihedralRotation_two_mul_sq_eq_binaryDihedralRotation 2]
     exact mul_mem (mul_mem (inv_mem (Subgroup.subset_closure (by simp)))
       (pow_mem (Subgroup.subset_closure (by simp)) 2)) (Subgroup.subset_closure (by simp))
   · rw [binaryOctahedralSubgroup_eq_closure]
@@ -628,7 +647,7 @@ theorem coe_binaryDihedralRotation_four_inv_mul_binaryTetrahedralOmega :
   ext <;> simp <;> ring
 
 /-- The presentation relation `(τ⁻¹ ω)² = -1` complementing `τ⁴ = -1` and `ω³ = 1`. -/
-theorem binaryDihedralRotation_four_inv_mul_binaryTetrahedralOmega_sq :
+theorem binaryDihedralRotation_four_inv_mul_binaryTetrahedralOmega_sq_eq_torusHom_neg_one :
     ((binaryDihedralRotation 4)⁻¹ * binaryTetrahedralOmega) ^ 2 = torusHom (-1) := by
   apply Subtype.ext
   have hnorm : normSq (⟨0, 1 / √2, 1 / √2, 0⟩ : ℍ[ℝ]) = 1 := by
@@ -646,7 +665,7 @@ theorem orderOf_binaryDihedralRotation_four_inv_mul_binaryTetrahedralOmega :
     orderOf ((binaryDihedralRotation 4)⁻¹ * binaryTetrahedralOmega) = 4 := by
   set u := (binaryDihedralRotation 4)⁻¹ * binaryTetrahedralOmega
   have hsq : u ^ 2 = torusHom (-1) :=
-    binaryDihedralRotation_four_inv_mul_binaryTetrahedralOmega_sq
+    binaryDihedralRotation_four_inv_mul_binaryTetrahedralOmega_sq_eq_torusHom_neg_one
   have h4 : u ^ (2 ^ 2) = 1 := by
     rw [sq, pow_mul, hsq, ← map_pow]
     simp
