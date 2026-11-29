@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Core
+public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.Fiber.Action
 public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.Fiber.HomSheaf
+public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.FiberHomTransport
 public import TauCeti.CategoryTheory.Sites.Descent.IsomTorsor.Basic
 public import TauCeti.CategoryTheory.Sites.Descent.PresheafHomMap
 
@@ -27,6 +29,14 @@ Together these make `x ↦ (X ↦ H_x(X))` a functor on the core of the fibre
 (`BandedMorphism.selfHomSheafObjectFunctor`) (Olsson, Remark 31.5; Groechenig, Wyss and Ziegler,
 §2.2.1).
 
+When the fibres are groupoids, a section of `H_x(X)` over `t` is an isomorphism
+`F(t) x ≅ X_T (F(t) x)` (`BandedMorphism.fiberHomTransportIsoEquiv`), and under this identification
+`T_e` is the fibre transport `BandedMorphism.selfTransportActionIso` along `F(t) e`
+(`BandedMorphism.selfHomSheafTransport_transport`). Since the fibre transport does not depend on
+the isomorphism, neither does `T_e` (`BandedMorphism.selfHomSheafTransport_independent`), so the
+functor on the core sends parallel arrows to the same natural transformation
+(`BandedMorphism.selfHomSheafObjectFunctor_map_eq`).
+
 ## Main declarations
 
 In the namespace `CategoryTheory.Pseudofunctor.BandedMorphism`:
@@ -40,6 +50,9 @@ In the namespace `CategoryTheory.Pseudofunctor.BandedMorphism`:
   `selfHomSheafTransportNatIso_refl` and `selfHomSheafTransportNatIso_trans`.
 * `selfHomSheafObjectFunctor b U`, with `selfHomSheafObjectFunctor_obj` and
   `selfHomSheafObjectFunctor_map`.
+* `selfHomSheafTransport_transport`, `selfHomSheafTransport_independent`,
+  `selfHomSheafTransportIso_independent`, `selfHomSheafTransportNatIso_independent`,
+  `selfHomSheafTransport_self` and `selfHomSheafObjectFunctor_map_eq`, for groupoid fibres.
 
 ## References
 
@@ -218,5 +231,65 @@ theorem selfHomSheafObjectFunctor_obj (x : Core (F.obj (.mk (op U)))) :
 theorem selfHomSheafObjectFunctor_map {x y : Core (F.obj (.mk (op U)))} (e : x ⟶ y) :
     (selfHomSheafObjectFunctor b U).map e = (selfHomSheafTransportNatIso e.iso).hom :=
   (rfl)
+
+section Groupoid
+
+variable [∀ V : C, IsGroupoid (F.obj (.mk (op V)))]
+
+/-- **The sheaf transport is the fibre transport**: over `t : T ⟶ U`, the isomorphism
+`F(t) x' ≅ X_T (F(t) x')` of the transported section `T_e(p)` is the fibre transport
+`selfTransportActionIso` along `F(t) e` of the isomorphism of `p`. -/
+theorem selfHomSheafTransport_transport (X : HomCategory b b) {x x' : F.obj (.mk (op U))}
+    (e : x ≅ x') (T : Over U) (p : ((fiberHomSheafFunctor b b J U x x).obj X).obj.obj (op T)) :
+    fiberHomTransportIsoEquiv x' x' X T ((selfHomSheafTransport X e).hom.app (op T) p) =
+      (selfTransportActionIso X ((F.map T.hom.op.toLoc).toFunctor.mapIso e)).hom.hom
+        (fiberHomTransportIsoEquiv x x X T p) := by
+  ext
+  rw [fiberHomTransportIsoEquiv_apply_hom, selfTransportActionIso_hom_hom, Iso.trans_hom,
+    Iso.trans_hom, fiberHomTransportIsoEquiv_apply_hom, selfHomSheafTransport_hom_app]
+  simp only [Iso.symm_hom, Functor.mapIso_inv, Functor.mapIso_hom]
+  -- Term mode: `p` is a morphism only after unfolding `presheafHom`, so `rw` cannot reassociate
+  -- around it; the naturality of the restriction comparison closes the tail.
+  exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) ((Category.assoc _ _ _).trans
+    ((congrArg (p ≫ ·) (restrictionIso_hom_naturality T.hom X.obj e.hom)).trans
+      (Category.assoc _ _ _).symm)))
+
+/-- **Independence of the sheaf transport**: for a band-preserving `X`, the transport
+`T_e : H_x(X) ⟶ H_{x'}(X)` does not depend on the isomorphism `e : x ≅ x'`. -/
+theorem selfHomSheafTransport_independent (X : HomCategory b b) {x x' : F.obj (.mk (op U))}
+    (e f : x ≅ x') : selfHomSheafTransport X e = selfHomSheafTransport X f := by
+  apply Sheaf.hom_ext
+  ext T p
+  apply (fiberHomTransportIsoEquiv x' x' X T.unop).injective
+  refine (selfHomSheafTransport_transport X e T.unop p).trans ?_
+  rw [selfTransportActionIso_independent X _ ((F.map T.unop.hom.op.toLoc).toFunctor.mapIso f)]
+  exact (selfHomSheafTransport_transport X f T.unop p).symm
+
+/-- The transport isomorphism `H_x(X) ≅ H_{x'}(X)` does not depend on `e : x ≅ x'`. -/
+theorem selfHomSheafTransportIso_independent (X : HomCategory b b) {x x' : F.obj (.mk (op U))}
+    (e f : x ≅ x') : selfHomSheafTransportIso X e = selfHomSheafTransportIso X f :=
+  Iso.ext (selfHomSheafTransport_independent X e f)
+
+/-- The transport natural isomorphism does not depend on `e : x ≅ x'`. -/
+theorem selfHomSheafTransportNatIso_independent {x x' : F.obj (.mk (op U))} (e f : x ≅ x') :
+    selfHomSheafTransportNatIso (b := b) (J := J) e = selfHomSheafTransportNatIso f := by
+  refine Iso.ext (NatTrans.ext (funext fun X ↦ ?_))
+  rw [← Iso.app_hom, ← Iso.app_hom, selfHomSheafTransportNatIso_app,
+    selfHomSheafTransportNatIso_app, selfHomSheafTransportIso_independent X e f]
+
+/-- **Transport around an automorphism is the identity**: for every `e : x ≅ x`, the transport
+`T_e : H_x(X) ⟶ H_x(X)` is the identity. -/
+@[simp]
+theorem selfHomSheafTransport_self (X : HomCategory b b) {x : F.obj (.mk (op U))} (e : x ≅ x) :
+    selfHomSheafTransport X e = 𝟙 _ := by
+  rw [selfHomSheafTransport_independent X e (Iso.refl x), selfHomSheafTransport_id]
+
+/-- The functor on the core sends any two parallel arrows to the same natural transformation. -/
+theorem selfHomSheafObjectFunctor_map_eq {x y : Core (F.obj (.mk (op U)))} (e f : x ⟶ y) :
+    (selfHomSheafObjectFunctor (J := J) b U).map e = (selfHomSheafObjectFunctor b U).map f := by
+  rw [selfHomSheafObjectFunctor_map, selfHomSheafObjectFunctor_map,
+    selfHomSheafTransportNatIso_independent e.iso f.iso]
+
+end Groupoid
 
 end CategoryTheory.Pseudofunctor.BandedMorphism
