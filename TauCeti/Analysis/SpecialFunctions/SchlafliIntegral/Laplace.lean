@@ -85,8 +85,7 @@ theorem norm_schlafliAmplitude_le_of_abs_arg_le (p : ℂ) {δ : ℝ} (hδ₀ : 0
     ‖schlafliAmplitude p w‖ ≤
       4 ^ |p.re| * Real.exp (Real.pi * |p.im|) / Real.sqrt (Real.sin (δ / 2)) *
         (1 + ‖w‖) ^ (|p.re| - 1 / 2) := by
-  have hδπ : δ ≤ Real.pi := by linarith [abs_nonneg w.arg]
-  have hs_pos : 0 < Real.sin (δ / 2) := Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)
+  have hs_pos : 0 < Real.sin (δ / 2) := sin_half_pos_of_abs_arg_le hδ₀ hw
   have hw2_ge : Real.sin (δ / 2) * (1 + ‖w‖) ≤ ‖w + 2‖ := by
     have h := Complex.sin_half_mul_norm_add_le_norm_add_ofReal_of_abs_arg_le hδ₀.le hw 2
     have hle : Real.sin (δ / 2) * (1 + ‖w‖) ≤ Real.sin (δ / 2) * (‖w‖ + 2) :=

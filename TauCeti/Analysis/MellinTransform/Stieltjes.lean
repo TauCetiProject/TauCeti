@@ -15,6 +15,7 @@ import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.HalfLineRational
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Expansion of Stieltjes transforms (DLMF 2.6.27–2.6.30)
@@ -54,6 +55,8 @@ neighbourhood (`TauCeti.tendsto_mellinContAtTop_add_inv_smul`).
 
 ## Main results
 
+* `TauCeti.integrableOn_pow_mul_inv_add_smul_sub_sum`: the remainder integrals converge
+  absolutely for `z` in the slit plane.
 * `TauCeti.stieltjes_eq`: the exact identity DLMF 2.6.27, for `z` in the slit plane.
 * `TauCeti.isBigO_stieltjes_remainder`: `R_n(z) = O(‖z‖^{-n-α})` in closed sectors.
 * `TauCeti.stieltjes_eq_log`: the exact identity DLMF 2.6.28 for `α = 1`.
@@ -71,12 +74,13 @@ converges absolutely at `n + 1`. The new term `a_n t^{-n-α}` contributes the mo
 The continued Mellin transform at `s + 1 ≤ n` is unchanged by subtracting the term `k = n`.
 
 For `α = 1` the integral `∫₀^∞ tⁿ f_{n+1}(t) dt` can diverge at `0` (it does when `a_n ≠ 0`),
-so the induction step splits
-`(0, ∞)` at `1` instead: on `(0, 1]` it keeps `f_n`, on `(1, ∞)` it subtracts the new term
-`a_n t^{-n-1}`, whose contribution `∫₁^∞ t^{-1} / (t + z) dt = z⁻¹ log (1 + z)` combines with
-`∫₀¹ 1 / (t + z) dt = log (1 + z) - log z` into `z⁻¹ log z`
-(`Complex.integral_Ioi_inv_mul_inv_add`). What remains is `∫₀¹ tⁿ f_n + ∫₁^∞ tⁿ f_{n+1}`, which is
-the continued Mellin transform at its candidate pole `n + 1` with the singular term dropped
+so the induction step splits `(0, ∞)` at `1` instead: on `(0, 1]` it keeps `f_n`, on `(1, ∞)` it
+subtracts the new term `a_n t^{-n-1}`. Writing `(t + z)⁻¹ = z⁻¹ - z⁻¹ t (t + z)⁻¹`, the
+coefficient `a_n` collects `+∫₁^∞ t^{-1} (t + z)⁻¹ dt = z⁻¹ log (1 + z)` from `(1, ∞)`
+(`TauCeti.integral_Ioi_inv_mul_inv_add`) and `-z⁻¹ ∫₀¹ (t + z)⁻¹ dt = -z⁻¹ [log (1 + z) - log z]`
+from `(0, 1]`, and these cancel to `z⁻¹ log (1 + z) - z⁻¹ [log (1 + z) - log z] = z⁻¹ log z`.
+What remains is `∫₀¹ tⁿ f_n + ∫₁^∞ tⁿ f_{n+1}`, which is the continued Mellin transform at its
+candidate pole `n + 1` with the singular term dropped
 (`TauCeti.mellinContAtTop_natCast_add_one_eq_integral_add`). The finite-part limits of DLMF 2.6.29
 (`TauCeti.tendsto_mellinContAtTop_natCast_add_one_add_inv_smul`) live with the continued Mellin
 transform, since they do not involve the Stieltjes transform.
@@ -100,8 +104,10 @@ variable {α : ℝ} {f : ℝ → E} {a : ℕ → E}
 /-! ### Integrability of the remainders -/
 
 /-- `t ^ m (t + z)⁻¹` times the remainder after `j` terms, `m ≤ j` and `j + α < m + 2`, is
-integrable on `(0, ∞)` for `z` in the slit plane. -/
-private theorem integrableOn_pow_mul_inv_add_smul_sub_sum (hα₀ : 0 < α)
+integrable on `(0, ∞)` for `z` in the slit plane. With `m = j = n` this is the absolute
+convergence of the remainder integral of `TauCeti.stieltjes_eq` (`0 < α < 1`) and of
+`TauCeti.stieltjes_eq_log` (`α = 1`). -/
+theorem integrableOn_pow_mul_inv_add_smul_sub_sum (hα₀ : 0 < α)
     (hf : LocallyIntegrableOn f (Ici 0)) {j : ℕ}
     (hj : (fun t : ℝ ↦ f t - ∑ k ∈ Finset.range j, (t : ℂ) ^ (-((k : ℂ) + α)) • a k) =O[atTop]
       fun t ↦ (t : ℂ) ^ (-((j : ℂ) + α)))
@@ -113,8 +119,7 @@ private theorem integrableOn_pow_mul_inv_add_smul_sub_sum (hα₀ : 0 < α)
   refine IntegrableOn.union ?_ ?_
   · -- on `(0, 1]` the factor `(t + z)⁻¹` is bounded
     refine IntegrableOn.congr_fun ((integrableOn_Ioc_pow_smul_sub_sum (a := a)
-      (integrableOn_Ioc_pow_smul ((hf.integrableOn_compact_subset Icc_subset_Ici_self
-        isCompact_Icc).mono_set Ioc_subset_Icc_self) m) hjm).bdd_smul
+      (integrableOn_Ioc_pow_smul (hf.integrableOn_Ioc_of_Ici 1) m) hjm).bdd_smul
       C (by fun_prop : Measurable fun t : ℝ ↦ ((t : ℂ) + z)⁻¹).aestronglyMeasurable ?_)
       (fun t _ ↦ by rw [Pi.smul_apply', smul_smul, mul_comm]) measurableSet_Ioc
     filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
@@ -139,6 +144,16 @@ private theorem integrableOn_pow_mul_inv_add_smul_sub_sum (hα₀ : 0 < α)
 
 /-! ### The expansion -/
 
+/-- The kernel recurrence `tⁿ (t + z)⁻¹ = z⁻¹ tⁿ - z⁻¹ tⁿ⁺¹ (t + z)⁻¹`, for `t > 0` and `z` in
+the slit plane. -/
+private theorem pow_mul_inv_add_eq {z : ℂ} (hz : z ∈ slitPlane) (n : ℕ) {t : ℝ} (ht : 0 < t) :
+    (t : ℂ) ^ n * ((t : ℂ) + z)⁻¹ =
+      z⁻¹ * (t : ℂ) ^ n - z⁻¹ * ((t : ℂ) ^ (n + 1) * ((t : ℂ) + z)⁻¹) := by
+  have hz0 : z ≠ 0 := slitPlane_ne_zero hz
+  have htz : (t : ℂ) + z ≠ 0 := slitPlane_ne_zero (ofReal_add_mem_slitPlane hz ht.le)
+  field_simp
+  ring
+
 /-- Splitting `tⁿ⁺¹ / (t + z) = tⁿ - z tⁿ / (t + z)` in the remainder integral: the first part is
 a Mellin integral, the second the remainder integral of one order lower. -/
 private theorem integral_pow_succ_mul_inv_add_smul {z : ℂ} (hz : z ∈ slitPlane) {n : ℕ}
@@ -148,18 +163,14 @@ private theorem integral_pow_succ_mul_inv_add_smul {z : ℂ} (hz : z ∈ slitPla
         ((t : ℂ) ^ (n + 1) * ((t : ℂ) + z)⁻¹) • g t =
       -(((-1) ^ n * z⁻¹ ^ (n + 1)) • ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ n • g t) +
         ((-1) ^ n * z⁻¹ ^ n) • ∫ t in Ioi (0 : ℝ), ((t : ℂ) ^ n * ((t : ℂ) + z)⁻¹) • g t := by
-  have hz0 : z ≠ 0 := slitPlane_ne_zero hz
   rw [← integral_smul, ← integral_smul, ← integral_smul, ← integral_neg,
     ← integral_add (f := fun t : ℝ ↦ -(((-1) ^ n * z⁻¹ ^ (n + 1)) • (t : ℂ) ^ n • g t))
       (g := fun t : ℝ ↦ ((-1) ^ n * z⁻¹ ^ n) • ((t : ℂ) ^ n * ((t : ℂ) + z)⁻¹) • g t)
       (h₁.smul _).neg (h₂.smul _)]
   refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
-  have hne : (t : ℂ) + z ≠ 0 := by
-    simpa [add_comm] using slitPlane_ne_zero (add_ofReal_mem_slitPlane hz ht.le)
   simp only [smul_smul, ← neg_smul, ← add_smul]
   congr 1
-  linear_combination (-((-1) ^ n * z⁻¹ ^ (n + 1) * (t : ℂ) ^ n)) * mul_inv_cancel₀ hne +
-    ((-1) ^ n * z⁻¹ ^ n * (t : ℂ) ^ n * ((t : ℂ) + z)⁻¹) * mul_inv_cancel₀ hz0
+  linear_combination (-((-1) ^ n * z⁻¹ ^ n)) * pow_mul_inv_add_eq hz n ht
 
 /-- Subtracting `t^{-n-α} c` from `g` subtracts the model integral
 `∫₀^∞ t^{-α} / (t + z) dt = π / sin (π α) * z^{-α}` times `c` from the remainder integral. -/
@@ -289,10 +300,7 @@ private theorem pow_mul_inv_add_smul_eq {z : ℂ} (hz : z ∈ slitPlane) {n : �
     simpa [add_comm] using slitPlane_ne_zero (add_ofReal_mem_slitPlane hz ht.le)
   have hp : (t : ℂ) ^ (-((n : ℂ) + 1)) = ((t : ℂ) ^ (n + 1))⁻¹ := by
     rw [cpow_neg, ← Nat.cast_add_one, cpow_natCast]
-  have hg : (t : ℂ) ^ n * ((t : ℂ) + z)⁻¹ =
-      z⁻¹ * (t : ℂ) ^ n - z⁻¹ * ((t : ℂ) ^ (n + 1) * ((t : ℂ) + z)⁻¹) := by
-    field_simp
-    ring
+  have hg := pow_mul_inv_add_eq hz n ht
   have hc₁ : z⁻¹ * ((t : ℂ) ^ (n + 1) * ((t : ℂ) + z)⁻¹) * (t : ℂ) ^ (-((n : ℂ) + 1)) -
       z⁻¹ * ((t : ℂ) + z)⁻¹ = 0 := by
     rw [hp]
@@ -334,7 +342,8 @@ private theorem integral_pow_mul_inv_add_smul_eq_log [CompleteSpace E] {z : ℂ}
         slitPlane_ne_zero (add_ofReal_mem_slitPlane hz ht.1))).smul continuousOn_const)
   have h₅ : IntegrableOn (fun t : ℝ ↦ (z⁻¹ * ((t : ℂ) + z)⁻¹) • c) (Ioc 0 1) :=
     (hcont.integrableOn_Icc).mono_set Ioc_subset_Icc_self
-  have h₆ := (Complex.integrableOn_Ioi_inv_mul_inv_add one_pos hz).smul_const c
+  have h1z : ((1 : ℝ) : ℂ) + z ∈ slitPlane := ofReal_add_mem_slitPlane hz zero_le_one
+  have h₆ := (integrableOn_Ioi_inv_mul_inv_add one_pos h1z).smul_const c
   -- `∫₀¹ (t + z)⁻¹ dt = log (1 + z) - log z`
   have hlog : ∫ t in Ioc (0 : ℝ) 1, ((t : ℂ) + z)⁻¹ = log (1 + z) - log z := by
     have h := TauCeti.integral_inv_linear_mul_eq_log_sub (u := 1) (z₀ := z) (d := 1) (a₀ := 0)
@@ -362,7 +371,7 @@ private theorem integral_pow_mul_inv_add_smul_eq_log [CompleteSpace E] {z : ℂ}
         z⁻¹ • (∫ t in Ioi (1 : ℝ), ((t : ℂ) ^ (n + 1) * ((t : ℂ) + z)⁻¹) •
           (g t - (t : ℂ) ^ (-((n : ℂ) + 1)) • c)) +
         (z⁻¹ * (log (1 + z) - log 1)) • c := by
-    have h := Complex.integral_Ioi_inv_mul_inv_add one_pos hz
+    have h := integral_Ioi_inv_mul_inv_add one_pos h1z (slitPlane_ne_zero hz)
     rw [ofReal_one] at h
     have h₄' := h₄.mono_set (Ioi_subset_Ioi zero_le_one)
     rw [setIntegral_congr_fun measurableSet_Ioi fun t (ht : 1 < t) ↦
@@ -406,8 +415,7 @@ private theorem stieltjes_log_rhs_succ [CompleteSpace E] (hf : LocallyIntegrable
     simp only [hR, hR', Finset.sum_range_succ]
     abel
   have h01 : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ n • f t) (Ioc 0 1) :=
-    integrableOn_Ioc_pow_smul ((hf.integrableOn_compact_subset Icc_subset_Ici_self
-      isCompact_Icc).mono_set Ioc_subset_Icc_self) n
+    integrableOn_Ioc_pow_smul (hf.integrableOn_Ioc_of_Ici 1) n
   have h₁ : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ n • R t) (Ioc 0 1) := by
     simpa only [ofReal_one] using
       integrableOn_Ioc_pow_smul_sub_sum (α := 1) (a := a) h01 (j := n) (by linarith)
@@ -473,6 +481,16 @@ theorem stieltjes_eq_log [CompleteSpace E] (hf : LocallyIntegrableOn f (Ici 0)) 
 
 /-! ### The remainder bound -/
 
+/-- The norm of the remainder with its prefactor: `‖(-1)ⁿ z⁻ⁿ x‖ = ‖z‖⁻ⁿ ‖x‖`. -/
+private theorem norm_neg_one_pow_mul_inv_pow_smul (z : ℂ) (n : ℕ) (x : E) :
+    ‖((-1) ^ n * z⁻¹ ^ n) • x‖ = ‖z‖⁻¹ ^ n * ‖x‖ := by
+  rw [norm_smul, norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul, norm_pow, norm_inv]
+
+/-- The real-power split of the remainder order: `r^{-(n + α)} = r⁻ⁿ r^{-α}` for `r > 0`. -/
+private theorem rpow_neg_natCast_add {r : ℝ} (hr : 0 < r) (n : ℕ) (α : ℝ) :
+    r ^ (-((n : ℝ) + α)) = r⁻¹ ^ n * r ^ (-α) := by
+  rw [neg_add, Real.rpow_add hr, Real.rpow_neg hr.le, Real.rpow_natCast, inv_pow]
+
 /-- On the sector `|arg z| ≤ π - δ`, the integrand of the remainder is at most
 `sin (δ / 2)⁻¹ tⁿ ‖x‖ / (t + ‖z‖)`. -/
 private theorem norm_pow_mul_inv_add_smul_le_div {n : ℕ} {δ : ℝ} (hδ : 0 < δ) {z : ℂ}
@@ -482,7 +500,7 @@ private theorem norm_pow_mul_inv_add_smul_le_div {n : ℕ} {δ : ℝ} (hδ : 0 <
   -- `‖t + z‖ ≥ sin (δ / 2) (t + ‖z‖)` on the sector
   have hinv : ‖z + t‖⁻¹ ≤ (Real.sin (δ / 2))⁻¹ * (t + ‖z‖)⁻¹ := by
     rw [add_comm t]
-    exact norm_add_ofReal_inv_le_of_abs_arg_le hδ hz ht.le
+    exact inv_norm_add_ofReal_le_of_abs_arg_le hδ hz ht.le
   rw [norm_smul, norm_mul, norm_inv, norm_pow, norm_real, Real.norm_of_nonneg ht.le,
     add_comm (t : ℂ) z]
   calc t ^ n * ‖z + t‖⁻¹ * ‖x‖ ≤ t ^ n * ((Real.sin (δ / 2))⁻¹ * (t + ‖z‖)⁻¹) * ‖x‖ := by
@@ -530,10 +548,12 @@ private theorem norm_pow_mul_inv_add_smul_le_of_norm_le {n : ℕ} {C δ : ℝ} (
 `‖g t‖ ≤ C t^{-n-α}` for `t ≥ T`, `T ≥ 1`, and let `z` lie in the sector `|arg z| ≤ π - δ`
 with `z ≠ 0`. Then the integrand of the remainder is at most
 `sin (δ / 2)⁻¹ ((T + 1) / ‖z‖ ψ(t) + C t^{-α} / (t + ‖z‖))`, where
-`ψ(t) = tⁿ ‖g t‖ / (t + 1)` is integrable. -/
+`ψ(t) = tⁿ ‖g t‖ / (t + 1)`. Its integrability over `(0, ∞)` is not claimed here: for `g = f_n` it
+follows from `TauCeti.integrableOn_pow_mul_inv_add_smul_sub_sum` at `z = 1`, as in
+`TauCeti.isBigO_stieltjes_remainder`. -/
 private theorem norm_pow_mul_inv_add_smul_le {g : ℝ → E} {n : ℕ} {C T δ : ℝ}
     (hT : ∀ t, T ≤ t → ‖g t‖ ≤ C * ‖(t : ℂ) ^ (-((n : ℂ) + α))‖) (hT1 : 1 ≤ T)
-    (hC0 : 0 < C) (hδ : 0 < δ) {z : ℂ} (hz : |z.arg| ≤ Real.pi - δ) (hr : 0 < ‖z‖) {t : ℝ}
+    (hC0 : 0 ≤ C) (hδ : 0 < δ) {z : ℂ} (hz : |z.arg| ≤ Real.pi - δ) (hr : 0 < ‖z‖) {t : ℝ}
     (ht : 0 < t) :
     ‖((t : ℂ) ^ n * ((t : ℂ) + z)⁻¹) • g t‖ ≤
       (Real.sin (δ / 2))⁻¹ * ((T + 1) / ‖z‖ * ‖((t : ℂ) ^ n * ((t : ℂ) + 1)⁻¹) • g t‖ +
@@ -582,7 +602,7 @@ theorem isBigO_stieltjes_remainder (hα₀ : 0 < α) (hα₁ : α < 1)
   have hmodel := integrableOn_rpow_neg_div_add α ‖z‖ hα₀ hα₁ hr0
   have hI := norm_integral_le_of_norm_le (((hψ.const_mul _).add (hmodel.const_mul C)).const_mul _)
     ((ae_restrict_mem measurableSet_Ioi).mono fun t ht ↦
-      norm_pow_mul_inv_add_smul_le (fun t ht ↦ (hT t ht).1) (hT T le_rfl).2 hC0 hδ hz hr0 ht)
+      norm_pow_mul_inv_add_smul_le (fun t ht ↦ (hT t ht).1) (hT T le_rfl).2 hC0.le hδ hz hr0 ht)
   rw [integral_const_mul] at hI
   simp only [Pi.add_apply] at hI
   rw [integral_add (hψ.const_mul _) (hmodel.const_mul C), integral_const_mul,
@@ -595,9 +615,8 @@ theorem isBigO_stieltjes_remainder (hα₀ : 0 < α) (hα₁ : α < 1)
       (T + 1) * (∫ t in Ioi (0 : ℝ), ψ t) * ‖z‖ ^ (-α) := by
     rw [div_mul_eq_mul_div, div_eq_mul_inv]
     exact mul_le_mul_of_nonneg_left hrα (mul_nonneg (by linarith [(hT T le_rfl).2]) hΨ)
-  simp only [norm_smul, norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul, norm_inv,
-    Real.norm_rpow_of_nonneg (norm_nonneg _), norm_norm]
-  rw [neg_add, Real.rpow_add hr0, Real.rpow_neg (norm_nonneg _), Real.rpow_natCast, ← inv_pow]
+  rw [norm_neg_one_pow_mul_inv_pow_smul, Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _),
+    rpow_neg_natCast_add hr0]
   calc ‖z‖⁻¹ ^ n * ‖∫ t in Ioi (0 : ℝ), ((t : ℂ) ^ n * ((t : ℂ) + z)⁻¹) • R t‖
       ≤ ‖z‖⁻¹ ^ n * ((Real.sin (δ / 2))⁻¹ * ((T + 1) / ‖z‖ * (∫ t in Ioi (0 : ℝ), ψ t) +
           C * (Real.pi / Real.sin (Real.pi * α) * ‖z‖ ^ (-α)))) := by gcongr
@@ -608,21 +627,33 @@ theorem isBigO_stieltjes_remainder (hα₀ : 0 < α) (hα₁ : α < 1)
 
 /-! ### The remainder bound for `α = 1` -/
 
+/-- For `T ≥ 1` and `log r ≥ 1`, `log (T + r) - log T ≤ log (1 + r) ≤ log 2 + log r ≤ 2 log r`,
+as `log 2 < 1`. -/
+private theorem log_add_sub_log_le_two_mul_log {T r : ℝ} (hT : 1 ≤ T) (hr : 0 < r)
+    (hlog : 1 ≤ Real.log r) : Real.log (T + r) - Real.log T ≤ 2 * Real.log r := by
+  have hr1 : 1 ≤ r := le_of_not_gt fun h ↦ by linarith [Real.log_neg hr h]
+  have h2 := Real.log_lt_sub_one_of_pos two_pos (by norm_num)
+  calc _ ≤ Real.log (1 + r) := log_add_sub_log_le_log_one_add hT hr.le
+    _ ≤ Real.log (2 * r) := Real.log_le_log (by positivity) (by linarith)
+    _ ≤ 2 * Real.log r := by
+      rw [Real.log_mul two_ne_zero hr.ne']
+      linarith
+
 /-- The integrated bound behind `TauCeti.isBigO_stieltjes_log_remainder`. Let `g = f_n` with
 `‖g t‖ ≤ C t^{-n-1}` for `t ≥ T`, `T ≥ 1`, and let `z` lie in the sector `|arg z| ≤ π - δ` with
 `log ‖z‖ ≥ 1`. Then the remainder integral is at most `K log ‖z‖ / ‖z‖`, where
-`K = sin (δ / 2)⁻¹ ((T + 1) ∫₀^∞ ψ + C (log (T + 1) + 1))` and `ψ(t) = tⁿ ‖g t‖ / (t + 1)`: the
-integral over `(0, T]` is compared with `ψ`, the integral over `(T, ∞)` with
-`∫_T^∞ (t (t + ‖z‖))⁻¹ dt = (log (T + ‖z‖) - log T) / ‖z‖`. -/
+`K = sin (δ / 2)⁻¹ ((T + 1) ∫₀^∞ ψ + 2 C)` and `ψ(t) = tⁿ ‖g t‖ / (t + 1)`: the integral over
+`(0, T]` is compared with `ψ`, the integral over `(T, ∞)` with
+`∫_T^∞ (t (t + ‖z‖))⁻¹ dt = (log (T + ‖z‖) - log T) / ‖z‖ ≤ 2 log ‖z‖ / ‖z‖`. -/
 private theorem norm_integral_pow_mul_inv_add_smul_le_log {g : ℝ → E} {n : ℕ} {C T δ : ℝ}
-    (hT : ∀ t, T ≤ t → ‖g t‖ ≤ C * ‖(t : ℂ) ^ (-((n : ℂ) + 1))‖) (hT1 : 1 ≤ T) (hC0 : 0 < C)
+    (hT : ∀ t, T ≤ t → ‖g t‖ ≤ C * ‖(t : ℂ) ^ (-((n : ℂ) + 1))‖) (hT1 : 1 ≤ T) (hC0 : 0 ≤ C)
     (hδ : 0 < δ) {z : ℂ} (hz : |z.arg| ≤ Real.pi - δ) (hlog : 1 ≤ Real.log ‖z‖)
     (hF : IntegrableOn (fun t : ℝ ↦ ((t : ℂ) ^ n * ((t : ℂ) + z)⁻¹) • g t) (Ioi 0))
     (hψ : IntegrableOn (fun t : ℝ ↦ ‖((t : ℂ) ^ n * ((t : ℂ) + 1)⁻¹) • g t‖) (Ioi 0)) :
     ‖∫ t in Ioi (0 : ℝ), ((t : ℂ) ^ n * ((t : ℂ) + z)⁻¹) • g t‖ ≤
       ((Real.sin (δ / 2))⁻¹ * ((T + 1) *
           ∫ t in Ioi (0 : ℝ), ‖((t : ℂ) ^ n * ((t : ℂ) + 1)⁻¹) • g t‖) +
-        (Real.sin (δ / 2))⁻¹ * (C * (Real.log (T + 1) + 1))) * (Real.log ‖z‖ / ‖z‖) := by
+        (Real.sin (δ / 2))⁻¹ * (C * 2)) * (Real.log ‖z‖ / ‖z‖) := by
   have hT0 : 0 < T := one_pos.trans_le hT1
   -- `log ‖z‖ ≥ 1` forces `‖z‖ > 1`
   have hr : 1 ≤ ‖z‖ := le_of_not_ge fun h ↦ by
@@ -646,8 +677,8 @@ private theorem norm_integral_pow_mul_inv_add_smul_le_log {g : ℝ → E} {n : �
         (Eventually.of_forall fun _ ↦ norm_nonneg _)
         (ae_of_all _ fun _ hx ↦ Ioc_subset_Ioi_self hx)) (by positivity)) hs
   -- on `(T, ∞)`, `tⁿ ‖g t‖ ≤ C t⁻¹`
-  have hb := Real.integrableOn_Ioi_inv_mul_add hT0 hr0
-  have hbval := Real.integral_Ioi_inv_mul_add hT0 hr0
+  have hb := integrableOn_Ioi_mul_add_inv hT0 (by positivity : 0 < T + ‖z‖)
+  have hbval := integral_Ioi_mul_add_inv hT0 (by positivity : 0 < T + ‖z‖) hr0.ne'
   have h₂ : ‖∫ t in Ioi T, ((t : ℂ) ^ n * ((t : ℂ) + z)⁻¹) • g t‖ ≤
       (Real.sin (δ / 2))⁻¹ * (C * ((Real.log (T + ‖z‖) - Real.log T) / ‖z‖)) := by
     refine (norm_integral_le_of_norm_le ((hb.const_mul C).const_mul (Real.sin (δ / 2))⁻¹)
@@ -658,12 +689,12 @@ private theorem norm_integral_pow_mul_inv_add_smul_le_log {g : ℝ → E} {n : �
       (by simpa only [ofReal_one] using hT t ht.le)
     have he : t⁻¹ / (t + ‖z‖) = (t * (t + ‖z‖))⁻¹ := by rw [mul_inv, div_eq_mul_inv]
     rwa [Real.rpow_neg_one, he] at h
-  have hlogT := Real.log_add_sub_log_le hT1 hr hlog
+  have hlogT := log_add_sub_log_le_two_mul_log hT1 hr0 hlog
   rw [hsplit]
   calc _ ≤ _ := (norm_add_le _ _).trans (add_le_add h₁ h₂)
     _ ≤ (Real.sin (δ / 2))⁻¹ * ((T + 1) *
           (∫ t in Ioi (0 : ℝ), ‖((t : ℂ) ^ n * ((t : ℂ) + 1)⁻¹) • g t‖) * Real.log ‖z‖ / ‖z‖) +
-        (Real.sin (δ / 2))⁻¹ * (C * ((Real.log (T + 1) + 1) * Real.log ‖z‖ / ‖z‖)) := by
+        (Real.sin (δ / 2))⁻¹ * (C * (2 * Real.log ‖z‖ / ‖z‖)) := by
       refine add_le_add (mul_le_mul_of_nonneg_left ?_ hs) (mul_le_mul_of_nonneg_left ?_ hs)
       · rw [div_mul_eq_mul_div]
         exact div_le_div_of_nonneg_right (le_mul_of_one_le_right (by positivity) hlog) hr0.le
@@ -699,17 +730,16 @@ theorem isBigO_stieltjes_log_remainder (hf : LocallyIntegrableOn f (Ici 0)) {n :
   refine IsBigO.of_bound ((Real.sin (δ / 2))⁻¹ * ((T + 1) * ∫ t in Ioi (0 : ℝ),
       ‖((t : ℂ) ^ n * ((t : ℂ) + 1)⁻¹) •
         (f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-((k : ℂ) + 1)) • a k)‖) +
-    (Real.sin (δ / 2))⁻¹ * (C * (Real.log (T + 1) + 1))) ?_
+    (Real.sin (δ / 2))⁻¹ * (C * 2)) ?_
   filter_upwards [hlow] with z ⟨hr, hz⟩
   have hr0 : 0 < ‖z‖ := (Real.exp_pos 1).trans_le hr
   have hlog : 1 ≤ Real.log ‖z‖ := (Real.le_log_iff_exp_le hr0).mpr hr
   have hI := norm_integral_pow_mul_inv_add_smul_le_log (fun t ht ↦ (hT t ht).1) (hT T le_rfl).2
-    hC0 hδ hz hlog (hF (mem_slitPlane_of_abs_arg_le hδ hz (norm_pos_iff.mp hr0)))
+    hC0.le hδ hz hlog (hF (mem_slitPlane_of_abs_arg_le hδ hz (norm_pos_iff.mp hr0)))
     (hF one_mem_slitPlane).norm
-  rw [norm_smul, norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul, norm_pow, norm_inv,
+  rw [norm_neg_one_pow_mul_inv_pow_smul,
     Real.norm_of_nonneg (mul_nonneg (Real.rpow_nonneg (norm_nonneg z) _) (zero_le_one.trans hlog)),
-    neg_add, Real.rpow_add hr0, Real.rpow_neg (norm_nonneg _), Real.rpow_natCast,
-    Real.rpow_neg_one, ← inv_pow]
+    rpow_neg_natCast_add hr0, Real.rpow_neg_one]
   refine (mul_le_mul_of_nonneg_left hI (by positivity)).trans_eq ?_
   ring
 

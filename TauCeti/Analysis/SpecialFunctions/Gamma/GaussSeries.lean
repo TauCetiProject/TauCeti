@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Complex.HalfPlane
 public import Mathlib.Analysis.Complex.Convex
 public import Mathlib.Analysis.Complex.LocallyUniformLimit
 public import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma
 
@@ -316,31 +317,11 @@ theorem hasSum_deriv_digamma {s : ℂ} (hs : ∀ m : ℕ, s ≠ -(m : ℂ)) :
 private theorem tendsto_log_add_natCast_sub_log (s : ℂ) :
     Tendsto (fun N : ℕ ↦ Complex.log (s + N) - Complex.log (((N : ℝ) + 2 : ℝ) : ℂ))
       atTop (𝓝 0) := by
-  have hiR : Tendsto (fun N : ℕ ↦ ((N : ℝ) + 2)⁻¹) atTop (𝓝 0) :=
-    tendsto_inv_atTop_zero.comp
-      (tendsto_atTop_add_const_right atTop 2 tendsto_natCast_atTop_atTop)
-  have hi : Tendsto (fun N : ℕ ↦ ((N : ℂ) + 2)⁻¹) atTop (𝓝 0) := by
-    simpa only [Function.comp_def, ofReal_inv, ofReal_add, ofReal_natCast, ofReal_ofNat,
-      ofReal_zero] using continuous_ofReal.continuousAt.tendsto.comp hiR
-  let z : ℕ → ℂ := fun N ↦ 1 + (s - 2) * ((N : ℂ) + 2)⁻¹
-  have hz : Tendsto z atTop (𝓝 (1 : ℂ)) := by
-    simpa only [z, mul_zero, add_zero] using (hi.const_mul (s - 2)).const_add 1
-  have hl : Tendsto (fun N : ℕ ↦ Complex.log (z N)) atTop (𝓝 0) := by
-    simpa [Function.comp_def] using (continuousAt_clog one_mem_slitPlane).tendsto.comp hz
-  have heq (N : ℕ) : s + N = z N * (((N : ℝ) + 2 : ℝ) : ℂ) := by
-    dsimp [z]
-    push_cast
-    have hn : (N : ℂ) + 2 ≠ 0 := by
-      intro hn
-      have h := congrArg Complex.re hn
-      norm_num at h
-      linarith [Nat.cast_nonneg (α := ℝ) N]
-    field_simp
-    ring
-  refine hl.congr' ?_
-  filter_upwards [hz.eventually_ne one_ne_zero] with N hnz
-  rw [heq N, Complex.log_mul_ofReal ((N : ℝ) + 2) (by positivity) (z N) hnz,
-    ofReal_log (by positivity : (0 : ℝ) ≤ (N : ℝ) + 2)]
+  refine ((TauCeti.tendsto_log_ofReal_add_sub_log_ofReal (s - 2)).comp
+    (tendsto_atTop_add_const_right atTop 2 tendsto_natCast_atTop_atTop)).congr fun N ↦ ?_
+  simp only [Function.comp_apply]
+  congr 2
+  push_cast
   ring
 
 /-- Euler–Gauss limit representation of the digamma function: for every non-pole `s`

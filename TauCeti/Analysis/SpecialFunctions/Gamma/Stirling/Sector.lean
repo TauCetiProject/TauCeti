@@ -56,10 +56,8 @@ namespace TauCeti
 
 private theorem sin_half_pos_le_cos_half_arg {z : ℂ} {δ : ℝ} (hδ : 0 < δ)
     (hz : |z.arg| ≤ π - δ) :
-    0 < Real.sin (δ / 2) ∧ Real.sin (δ / 2) ≤ Real.cos (z.arg / 2) := by
-  have hδπ : δ ≤ π := by linarith [abs_nonneg z.arg]
-  exact ⟨Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith [Real.pi_pos]),
-    Complex.sin_half_le_cos_half_arg_of_abs_arg_le hδ.le hz⟩
+    0 < Real.sin (δ / 2) ∧ Real.sin (δ / 2) ≤ Real.cos (z.arg / 2) :=
+  ⟨sin_half_pos_of_abs_arg_le hδ hz, Complex.sin_half_le_cos_half_arg_of_abs_arg_le hδ.le hz⟩
 
 /-- Comparison of the slit-plane derivative `‖r_n^{(k)}(z)‖` to its positive real-axis value at
 `‖z‖`: for `n ≥ 1`, `k : ℕ`, and `z ∈ slitPlane`,

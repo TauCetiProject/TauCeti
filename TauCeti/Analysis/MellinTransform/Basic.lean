@@ -56,6 +56,10 @@ substitution rescales the parameter, and multiplying the kernel by a complex pow
 * `TauCeti.integrableOn_Ioc_pow_smul`, `TauCeti.integrableOn_Ioc_pow_smul_cpow_smul`: on `(0, 1]`,
   `t ^ m f(t)` is integrable for `f` integrable on `(0, 1]`, and so is
   `t ^ m t ^ (-k-α) c` for `k + α < m + 1`.
+* `TauCeti.integrableOn_Ioc_pow_smul_sub_sum`, `TauCeti.integral_Ioc_pow_smul_sub_sum`: on
+  `(0, 1]`, `t ^ m` times the remainder after `j` terms of a power sum `∑ a_k t^{-k-α}`,
+  `j + α < m + 2`, is integrable when `t ^ m f(t)` is, and its integral subtracts the principal
+  parts `a_k / (m + 1 - k - α)`.
 * `TauCeti.continuousOn_sum_cpow_smul`, `TauCeti.locallyIntegrableOn_sum_cpow_smul`,
   `TauCeti.locallyIntegrableOn_cpow_smul`: finite power sums `∑_{k<n} t^{w_k} c_k` are continuous
   on `(0, ∞)`, and multiplying by `t^z` keeps local integrability there.
@@ -258,6 +262,41 @@ theorem integrableOn_Ioc_pow_smul_cpow_smul {α : ℝ} {m k : ℕ} (hkm : (k : �
     (fun t _ ↦ ?_) measurableSet_Ioc
   simp only [add_sub_cancel_right, cpow_natCast]
 
+/-- Near `0`, if `t ^ m f(t)` is integrable on `(0, 1]`, then so is `t ^ m` times the remainder
+after `j` terms, `j + α < m + 2`. -/
+theorem integrableOn_Ioc_pow_smul_sub_sum {α : ℝ} {f : ℝ → E} {a : ℕ → E} {m : ℕ}
+    (h₀ : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ m • f t) (Ioc 0 1)) {j : ℕ}
+    (hj : (j : ℝ) + α < m + 2) :
+    IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ m •
+      (f t - ∑ k ∈ Finset.range j, (t : ℂ) ^ (-((k : ℂ) + α)) • a k)) (Ioc 0 1) := by
+  simp_rw [smul_sub, Finset.smul_sum]
+  refine h₀.sub (integrable_finsetSum _ fun k hk ↦ integrableOn_Ioc_pow_smul_cpow_smul ?_ (a k))
+  have hk : (k : ℝ) + 1 ≤ j := by exact_mod_cast Finset.mem_range.mp hk
+  linarith
+
+/-- Near `0`, integrating `t ^ m` times the remainder after `j` terms, `j + α < m + 2`, over
+`(0, 1]` subtracts from `∫₀¹ tᵐ f(t) dt` the principal parts `a_k / (m + 1 - k - α)`, `k < j`. -/
+theorem integral_Ioc_pow_smul_sub_sum [CompleteSpace E] {α : ℝ} {f : ℝ → E} {a : ℕ → E}
+    {m : ℕ}
+    (h₀ : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ m • f t) (Ioc 0 1)) {j : ℕ}
+    (hj : (j : ℝ) + α < m + 2) :
+    ∫ t in Ioc (0 : ℝ) 1, (t : ℂ) ^ m •
+        (f t - ∑ k ∈ Finset.range j, (t : ℂ) ^ (-((k : ℂ) + α)) • a k) =
+      (∫ t in Ioc (0 : ℝ) 1, (t : ℂ) ^ m • f t) -
+        ∑ k ∈ Finset.range j, ((m : ℂ) + 1 - ((k : ℂ) + α))⁻¹ • a k := by
+  have hk {k : ℕ} (hk : k ∈ Finset.range j) : (k : ℝ) + α < m + 1 := by
+    have hk : (k : ℝ) + 1 ≤ j := by exact_mod_cast Finset.mem_range.mp hk
+    linarith
+  have hint (k : ℕ) (hk' : k ∈ Finset.range j) :=
+    integrableOn_Ioc_pow_smul_cpow_smul (hk hk') (a k)
+  simp_rw [smul_sub (_ : ℂ) (f _), Finset.smul_sum]
+  rw [integral_sub h₀ (integrable_finsetSum _ hint), integral_finsetSum _ hint]
+  refine congrArg _ (Finset.sum_congr rfl fun k hk' ↦ ?_)
+  -- each subtracted term integrates to its principal part
+  have h := integral_Ioc_cpow_smul_cpow_smul (z := (m : ℂ) + 1) (w := -((k : ℂ) + α))
+    (by simp only [add_re, neg_re, natCast_re, ofReal_re, one_re]; linarith [hk hk']) (a k)
+  simpa only [add_sub_cancel_right, cpow_natCast, ← sub_eq_add_neg] using h
+
 /-! ### Finite power sums and the split point -/
 
 /-- The function `t ↦ ∑_{k<n} t^{w_k} c_k` is continuous on `(0, ∞)`. -/
@@ -459,13 +498,12 @@ theorem differentiableAt_integral_Ioc_cpow_smul_of_isBigO (hg : LocallyIntegrabl
 theorem continuousOn_integral_Ioc_cpow_smul {σ : ℝ}
     (hσ : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ ((σ : ℂ) - 1) • g t) (Ioc 0 1)) :
     ContinuousOn (fun z : ℂ ↦ ∫ t : ℝ in Ioc 0 1, (t : ℂ) ^ (z - 1) • g t) {z | σ ≤ z.re} := by
-  -- `g = t ^ (1 - σ) • (t ^ (σ - 1) • g)` on `(0, 1]`, so `g` is measurable there
+  -- the weight `t ^ (σ - 1)` vanishes nowhere on `(0, 1]`, so `g` is measurable there
   have hg : AEStronglyMeasurable g (volume.restrict (Ioc 0 1)) := by
-    refine ((by fun_prop : Measurable fun t : ℝ ↦ (t : ℂ) ^ (1 - (σ : ℂ))).aestronglyMeasurable.smul
-      hσ.aestronglyMeasurable).congr ?_
+    refine (aestronglyMeasurable_fun_smul_iff₀ (by fun_prop : Measurable fun t : ℝ ↦
+      (t : ℂ) ^ ((σ : ℂ) - 1)).aestronglyMeasurable ?_).mp hσ.aestronglyMeasurable
     filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
-    rw [Pi.smul_apply', smul_smul, ← cpow_add _ _ (ofReal_ne_zero.mpr ht.1.ne'),
-      show 1 - (σ : ℂ) + (σ - 1) = 0 by ring, cpow_zero, one_smul]
+    exact cpow_ne_zero_iff.mpr (Or.inl (ofReal_ne_zero.mpr ht.1.ne'))
   refine continuousOn_of_dominated (fun z _ ↦
     (by fun_prop : Measurable fun t : ℝ ↦ (t : ℂ) ^ (z - 1)).aestronglyMeasurable.smul hg)
     (fun z (hz : σ ≤ z.re) ↦ ?_) hσ.norm ?_

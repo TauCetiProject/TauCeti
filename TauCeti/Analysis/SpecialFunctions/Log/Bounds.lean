@@ -72,8 +72,8 @@ In the other direction, a small logarithm bounds a power from above: if `log z �
 * `TauCeti.pow_le_one_add_two_mul_of_log_le`: `z^n ≤ 1 + 2 ε` when `log z ≤ L`, `n L ≤ ε` and
   `0 ≤ ε ≤ 1 / 2`.
 * `Real.log_sub_one_div_le_log`: `log a - 1 / m ≤ log m` for `0 ≤ m` and `0 ≤ a ≤ m + 1`.
-* `Real.log_add_sub_log_le`: `log (T + r) - log T ≤ (log (T + 1) + 1) log r` for `T ≥ 1`, `r ≥ 1`
-  and `log r ≥ 1`.
+* `TauCeti.log_add_sub_log_le_log_one_add`: `log (T + r) - log T ≤ log (1 + r)` for `T ≥ 1` and
+  `r ≥ 0`.
 -/
 
 public section
@@ -221,23 +221,19 @@ theorem log_sub_one_div_le_log {a m : ℝ} (ha : 0 ≤ a) (hm : 0 ≤ m) (h : a 
     linarith
   linarith
 
-/-- A shift by `T ≥ 1` of a logarithmically large argument costs at most a factor
-`log (T + 1) + 1`: `log (T + r) - log T ≤ (log (T + 1) + 1) log r` for `T ≥ 1`, `r ≥ 1` and
-`log r ≥ 1`. -/
-theorem log_add_sub_log_le {T r : ℝ} (hT : 1 ≤ T) (hr : 1 ≤ r) (hlog : 1 ≤ log r) :
-    log (T + r) - log T ≤ (log (T + 1) + 1) * log r := by
-  have h₁ : 0 ≤ log T := log_nonneg hT
-  have h₂ : 0 ≤ log (T + 1) := log_nonneg (by linarith)
-  have h₃ : log (T + r) ≤ log (T + 1) + log r := by
-    rw [← log_mul (by positivity) (by positivity)]
-    exact log_le_log (by positivity) (by nlinarith)
-  nlinarith
-
 end Real
 
 namespace TauCeti
 
 open _root_.Real
+
+/-- Shifting by `r ≥ 0` raises the logarithm of `T ≥ 1` by at most `log (1 + r)`:
+`log (T + r) - log T ≤ log (1 + r)`, since `T + r ≤ T (1 + r)`. -/
+theorem log_add_sub_log_le_log_one_add {T r : ℝ} (hT : 1 ≤ T) (hr : 0 ≤ r) :
+    log (T + r) - log T ≤ log (1 + r) := by
+  have hT0 : 0 < T := one_pos.trans_le hT
+  rw [sub_le_iff_le_add, ← log_mul (by positivity) hT0.ne']
+  exact log_le_log (by positivity) (by nlinarith)
 
 /-- **A power with a small logarithm is at most `1 + 2 ε`.** For every real `z`, if `log z ≤ L`
 and `n L ≤ ε` with `0 ≤ ε ≤ 1 / 2`, then `z^n ≤ 1 + 2 ε`. -/
