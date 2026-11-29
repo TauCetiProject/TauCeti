@@ -143,26 +143,22 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
 /-- The **Riemann form** `E (u, v) = Im (B (v, u) - B (u, v)) / (2π)` associated to a continuous
 `(ℝ, ℂ)`-bilinear form `B : V →L[ℝ] V →L[ℂ] ℂ`, an alternating real bilinear form on `V`. -/
 noncomputable def riemannForm (B : V →L[ℝ] V →L[ℂ] ℂ) : LinearMap.BilinForm ℝ V :=
-  LinearMap.mk₂ ℝ (fun u v ↦ (B v u - B u v).im / (2 * π))
-    (fun u u' v ↦ by
-      simp only [map_add, _root_.add_apply, Complex.sub_im, Complex.add_im]
-      ring)
-    (fun c u v ↦ by
-      simp only [map_smul, _root_.smul_apply, ContinuousLinearMap.map_smul_of_tower]
-      simp only [Complex.real_smul, ← mul_sub, Complex.im_ofReal_mul]
-      ring)
-    (fun u v v' ↦ by
-      simp only [map_add, _root_.add_apply, Complex.sub_im, Complex.add_im]
-      ring)
-    (fun c u v ↦ by
-      simp only [map_smul, _root_.smul_apply, ContinuousLinearMap.map_smul_of_tower]
-      simp only [Complex.real_smul, ← mul_sub, Complex.im_ofReal_mul]
-      ring)
+  let F : V →ₗ[ℝ] V →ₗ[ℝ] ℂ :=
+    ContinuousLinearMap.toLinearMap₁₂
+      ((ContinuousLinearMap.restrictScalarsL ℂ V ℂ ℝ ℝ).comp B)
+  (2 * π)⁻¹ • (F.flip - F).compr₂ Complex.imLm
 
 /-- The defining formula `E (u, v) = Im (B (v, u) - B (u, v)) / (2π)` of
 `ContinuousLinearMap.riemannForm`. -/
 theorem riemannForm_apply (B : V →L[ℝ] V →L[ℂ] ℂ) (u v : V) :
-    B.riemannForm u v = (B v u - B u v).im / (2 * π) := (rfl)
+    B.riemannForm u v = (B v u - B u v).im / (2 * π) := by
+  simp [riemannForm, div_eq_inv_mul]
+
+/-- Doubling both arguments of a continuous `(ℝ, ℂ)`-bilinear form multiplies its value by `4`. -/
+theorem apply_two_nsmul (B : V →L[ℝ] V →L[ℂ] ℂ) (u v : V) :
+    B (2 • u) (2 • v) = 4 * B u v := by
+  rw [map_nsmul B, _root_.smul_apply, map_nsmul (B u), nsmul_eq_mul, nsmul_eq_mul]
+  ring
 
 /-- The Riemann form of a continuous `(ℝ, ℂ)`-bilinear form is alternating. -/
 @[simp]
@@ -266,7 +262,8 @@ theorem riemannForm_eq_form_riemannForm : D.riemannForm = D.form.riemannForm := 
 
 /-- The defining formula `E (u, v) = Im (B (v, u) - B (u, v)) / (2π)` of the Riemann form. -/
 theorem riemannForm_apply (u v : V) :
-    D.riemannForm u v = (D.form v u - D.form u v).im / (2 * π) := (rfl)
+    D.riemannForm u v = (D.form v u - D.form u v).im / (2 * π) :=
+  D.form.riemannForm_apply u v
 
 /-- The Riemann form is alternating. -/
 @[simp]
@@ -819,6 +816,31 @@ theorem semichar_ofCanonicalSemichar_eq_circleExp (l : L) :
   rw [semichar_ofCanonicalSemichar_apply, riemannForm_ofCanonicalSemichar_apply]
 
 end CanonicalSemichar
+
+/-- For an Appell–Humbert datum `D` whose semicharacter has order dividing `n`, the rescaled power
+`z ↦ g (2 • z) ^ n` of a theta function `g` of `D` is a theta function of `(4 * n) • D`. -/
+theorem comp_two_smul_pow_mem_thetaSpace {D : AppellHumbertData L} {g : V → ℂ} {n : ℕ}
+    (hχn : ∀ l : L, D.semichar l ^ n = 1) (hg : g ∈ D.thetaSpace) :
+    (fun z ↦ g ((2 : ℂ) • z) ^ n) ∈ ((4 * n) • D).thetaSpace := by
+  refine (mem_thetaSpace_iff _).mpr ⟨?_, fun l z ↦ ?_⟩
+  · have hdiff := differentiable_of_mem_thetaSpace hg
+    exact (hdiff.comp (differentiable_id.const_smul (2 : ℂ))).pow n
+  · have h2l : (2 : ℂ) • (l : V) = ((2 • l : L) : V) := by
+      rw [AddSubmonoidClass.coe_nsmul, ofNat_smul_eq_nsmul ℂ]
+    have hmul : (2 : ℂ) • (z + l) = (2 : ℂ) • z + ((2 • l : L) : V) := by
+      rw [smul_add, h2l]
+    have hχ2 : (D.semichar (2 • l) : ℂ) ^ n = 1 := by
+      simpa using congrArg ((↑) : Circle → ℂ) (hχn (2 • l))
+    have hχ4 : (D.semichar l : ℂ) ^ (4 * n) = 1 := by
+      have h4 : D.semichar l ^ (4 * n) = 1 := by rw [pow_mul', hχn l, one_pow]
+      simpa using congrArg ((↑) : Circle → ℂ) h4
+    rw [hmul, apply_add_of_mem_thetaSpace hg (2 • l), factor_def, mul_pow, mul_pow, hχ2, one_mul,
+      factor_nsmul, factor_def, mul_pow, hχ4, one_mul, ← exp_natCast_mul, ← exp_natCast_mul]
+    congr 2
+    rw [AddSubmonoidClass.coe_nsmul, ofNat_smul_eq_nsmul ℂ, D.form.apply_two_nsmul,
+      D.form.apply_two_nsmul]
+    push_cast
+    ring
 
 end AppellHumbertData
 

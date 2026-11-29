@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.Algebra.Module.ZLattice.TorsionPoints
 public import TauCeti.Analysis.Complex.AppellHumbert.Frobenius
-import Mathlib.Analysis.Calculus.FDeriv.Pow
+public import TauCeti.Analysis.Complex.AppellHumbert.TorsionTranslation
+public import TauCeti.RingTheory.Valuation.Basic
+import TauCeti.Algebra.Order.GroupWithZero.Pow
 
 /-!
 # Valuation sizes of theta functions at torsion points
@@ -67,7 +68,6 @@ generalised to `TauCeti.AppellHumbertData.thetaNorm_pos` for continuous function
 `src/Lib/Shimura/ThetaNormality/NormalGeneration.lean`) in grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 The statements are restated for `TauCeti.AppellHumbertData` with Riemann form `E = Im H`.
-`TauCeti.AppellHumbertData.IsAmpleType.add_ofAddChar_riemannChar` is new here.
 -/
 
 public section
@@ -80,26 +80,6 @@ open scoped ENNReal NNReal Real
 namespace TauCeti.AppellHumbertData
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] {L : Submodule ℤ V}
-
-/-! ### Twisting data of ample type -/
-
-/-- Twisting a datum of ample type by the Riemann character of a torsion point preserves being of
-ample type. -/
-theorem IsAmpleType.add_ofAddChar_riemannChar {D : AppellHumbertData L} (hD : D.IsAmpleType)
-    (w : L.torsionPoints) : (D + ofAddChar (D.riemannChar w)).IsAmpleType := by
-  obtain ⟨r, hr, hrw⟩ := Submodule.mem_torsionPoints_iff.mp w.property
-  have hchar : IsOfFinOrder (D.riemannChar w : L → Circle) := by
-    refine isOfFinOrder_iff_pow_eq_one.mpr ⟨r, Nat.pos_of_ne_zero hr, funext fun l ↦ ?_⟩
-    have hmul : r • (2 * π * D.riemannForm w l) = 2 * π * D.riemannForm (r • (w : V)) l := by
-      simp [nsmul_eq_mul, mul_left_comm]
-    rw [Pi.pow_apply, riemannChar_apply, ← Circle.exp_nsmul, hmul]
-    exact D.circleExp_two_pi_mul_riemannForm_eq_one ⟨r • (w : V), hrw⟩ l
-  refine ⟨?_, ?_⟩
-  · rw [isPositive_iff_hasPositiveRiemannForm, form_add_ofAddChar,
-      ← isPositive_iff_hasPositiveRiemannForm]
-    exact hD.isPositive
-  · rw [semichar_add, semichar_ofAddChar]
-    exact hD.isOfFinOrder_semichar.mul hchar
 
 /-! ### Valuation sizes, theta norms, good reduction, and shift bounds -/
 
@@ -183,9 +163,20 @@ theorem hasShiftBound_iff {w : L.torsionPoints} {C : ℝ≥0} :
 theorem thetaSize_zero (x : L.torsionPoints) : thetaSize L v B 0 x = 0 := by
   simp [thetaSize_apply]
 
+/-- The theta size at `x` vanishes if and only if `f x = 0`. -/
+@[simp]
+theorem thetaSize_eq_zero_iff (f : V → ℂ) (x : L.torsionPoints) :
+    thetaSize L v B f x = 0 ↔ f x = 0 := by
+  simp [thetaSize_apply, exp_ne_zero]
+
 /-- The theta norm of the zero function is `0`. -/
 @[simp]
 theorem thetaNorm_zero : thetaNorm L v B 0 = 0 := by
+  simp [thetaNorm_def]
+
+/-- The theta norm vanishes if and only if `f` vanishes at every torsion point. -/
+theorem thetaNorm_eq_zero_iff (f : V → ℂ) :
+    thetaNorm L v B f = 0 ↔ ∀ x : L.torsionPoints, f x = 0 := by
   simp [thetaNorm_def]
 
 /-- Scaling `f` by `c : ℂ` scales `thetaSize` by `v c`. -/
@@ -199,6 +190,14 @@ theorem thetaSize_add_le_max (f g : V → ℂ) (x : L.torsionPoints) :
     thetaSize L v B (f + g) x ≤ max (thetaSize L v B f x) (thetaSize L v B g x) := by
   simp only [thetaSize_apply, Pi.add_apply, mul_add]
   exact v.map_add _ _
+
+/-- If every summand in a finite sum has theta size at most `C` at `x`, then so does the sum. -/
+theorem thetaSize_sum_le {ι : Type*} {s : Finset ι} {g : ι → V → ℂ} {x : L.torsionPoints}
+    {C : ℝ≥0} (h : ∀ i ∈ s, thetaSize L v B (g i) x ≤ C) :
+    thetaSize L v B (∑ i ∈ s, g i) x ≤ C := by
+  rw [thetaSize_apply, Finset.sum_apply, Finset.mul_sum]
+  exact v.map_sum_le fun i hi ↦ by
+    simpa only [thetaSize_apply] using h i hi
 
 /-- Each size is at most the theta norm. -/
 theorem thetaSize_le_thetaNorm (f : V → ℂ) (x : L.torsionPoints) :
@@ -239,6 +238,33 @@ theorem thetaSize_nsmul_pow (n : ℕ) (f : V → ℂ) :
   simp only [thetaSize_apply, _root_.smul_apply, nsmul_eq_mul, Pi.pow_apply, mul_div_assoc,
     ← mul_neg, exp_natCast_mul, ← mul_pow, map_pow]
 
+/-- The theta norm of `f ^ n` in degree `n • B` is the `n`-th power of the theta norm of `f` in
+degree `B`. -/
+@[simp]
+theorem thetaNorm_nsmul_pow (n : ℕ) (f : V → ℂ) :
+    thetaNorm L v (n • B) (f ^ n) = thetaNorm L v B f ^ n := by
+  induction n with
+  | zero =>
+    simp only [thetaNorm_def, thetaSize_apply, _root_.smul_apply, nsmul_eq_mul, Nat.cast_zero,
+      zero_mul, zero_div, neg_zero, exp_zero, pow_zero, Pi.one_apply, one_mul, map_one,
+      ENNReal.coe_one, ciSup_const]
+  | succ n ih =>
+    simp only [thetaNorm_def, thetaSize_nsmul_pow, Pi.pow_apply, ENNReal.coe_pow] at ih ⊢
+    refine le_antisymm
+      (iSup_le fun x ↦ pow_le_pow_left'
+        (le_iSup (fun z : L.torsionPoints ↦ (thetaSize L v B f z : ℝ≥0∞)) x) (n + 1)) ?_
+    rw [pow_succ, ← ih, ENNReal.iSup_mul]
+    refine iSup_le fun x ↦ ?_
+    rw [ENNReal.mul_iSup]
+    refine iSup_le fun y ↦ ?_
+    rcases le_total (thetaSize L v B f x : ℝ≥0∞) (thetaSize L v B f y : ℝ≥0∞) with h | h
+    · exact (mul_le_mul_left (pow_le_pow_left' h n) _).trans <| by
+        rw [← pow_succ]
+        exact le_iSup (fun z : L.torsionPoints ↦ (thetaSize L v B f z : ℝ≥0∞) ^ (n + 1)) y
+    · exact (mul_le_mul_right h _).trans <| by
+        rw [← pow_succ]
+        exact le_iSup (fun z : L.torsionPoints ↦ (thetaSize L v B f z : ℝ≥0∞) ^ (n + 1)) x
+
 /-- Unfolding lemma for membership in `thetaSizes`. -/
 theorem mem_thetaSizes_iff {φ : L.torsionPoints → ℝ≥0} :
     φ ∈ thetaSizes L v B ↔
@@ -258,11 +284,6 @@ theorem thetaSize_eq_valuation_twistedTranslate (D : AppellHumbertData L) (f : V
 
 /-! ### Products, translates, and periodicity of sizes -/
 
-/-- A root of unity has valuation `1`. -/
-private theorem valuation_eq_one_of_pow_eq_one {z : ℂ} {n : ℕ} (hn : n ≠ 0) (hz : z ^ n = 1) :
-    v z = 1 :=
-  (pow_eq_one_iff_of_nonneg zero_le hn).mp (by rw [← map_pow, hz, map_one])
-
 /-- At torsion points `a`, `b`, the phase `exp (-(π i E(a, b)))` is a root of unity, so it has
 valuation `1`. -/
 theorem valuation_exp_neg_pi_mul_I_riemannForm_eq_one (D : AppellHumbertData L)
@@ -280,7 +301,7 @@ theorem valuation_exp_neg_pi_mul_I_riemannForm_eq_one (D : AppellHumbertData L)
     rw [h_eq, neg_mul, exp_neg, ← Circle.coe_exp,
       D.circleExp_two_pi_mul_riemannForm_eq_one ⟨n • (a : V), ha⟩ ⟨m • (b : V), hb⟩,
       Circle.coe_one, inv_one]
-  exact valuation_eq_one_of_pow_eq_one (by positivity) hpow
+  exact v.map_eq_one_of_pow_eq_one (by positivity) hpow
 
 /-- The size at `x` of the twisted translate `D.twistedTranslate w f` is the size of `f` at `x + w`,
 for torsion points `w`, `x`. -/
@@ -291,6 +312,14 @@ theorem thetaSize_twistedTranslate (D : AppellHumbertData L) (f : V → ℂ)
   rw [thetaSize_eq_valuation_twistedTranslate, D.twistedTranslate_twistedTranslate,
     Pi.smul_apply, smul_eq_mul, map_mul, valuation_exp_neg_pi_mul_I_riemannForm_eq_one, one_mul,
     ← Submodule.coe_add, ← thetaSize_eq_valuation_twistedTranslate]
+
+/-- Twisted translation by a torsion point `w` preserves the theta norm. -/
+@[simp]
+theorem thetaNorm_twistedTranslate (D : AppellHumbertData L) (f : V → ℂ) (w : L.torsionPoints) :
+    thetaNorm L v D.form (D.twistedTranslate w f) = thetaNorm L v D.form f := by
+  simp only [thetaNorm_def, thetaSize_twistedTranslate]
+  exact (Equiv.addRight w).iSup_comp
+    (g := fun x : L.torsionPoints ↦ (thetaSize L v D.form f x : ℝ≥0∞))
 
 /-- Sizes are periodic modulo `L`: a size `φ` of degree `B` takes the same value at torsion points
 with the same class in `V ⧸ L`. -/
@@ -304,7 +333,7 @@ theorem factorsThrough_mkQ_of_mem_thetaSizes {φ : L.torsionPoints → ℝ≥0}
     simp only [Submodule.mkQ_apply] at h_mkQ
     exact (Submodule.Quotient.eq L).mp h_mkQ
   have hval : v (D.semichar ⟨x - y, hxy⟩ : ℂ) = 1 :=
-    valuation_eq_one_of_pow_eq_one hn (by
+    v.map_eq_one_of_pow_eq_one hn (by
       rw [← Circle.coe_pow, hχ ⟨x - y, hxy⟩, Circle.coe_one])
   calc thetaSize L v D.form f x
       = thetaSize L v D.form (D.twistedTranslate (x - y : L.torsionPoints) f) y := by
@@ -382,117 +411,30 @@ theorem HasShiftBound.of_doubling {ι : Sort*} (B : ι → V →L[ℝ] V →L[�
   calc φ y ^ 2 ≤ D * ⨆ x, φ x * φ (x + w i) := hD i φ hφ hb y
     _ ≤ C * ⨆ x, φ x * φ (x + w i) := by gcongr
 
-/-- For an Appell–Humbert datum `D` whose semicharacter has order dividing `n`, the rescaled power
-`z ↦ g (2 • z) ^ n` of a theta function `g` of `D` is a theta function of `(4 * n) • D`. -/
-private theorem comp_two_smul_pow_mem_thetaSpace {D : AppellHumbertData L} {g : V → ℂ} {n : ℕ}
-    (hχn : ∀ l : L, D.semichar l ^ n = 1) (hg : g ∈ D.thetaSpace) :
-    (fun z ↦ g ((2 : ℂ) • z) ^ n) ∈ ((4 * n) • D).thetaSpace := by
-  refine (mem_thetaSpace_iff _).mpr ⟨?_, fun l z ↦ ?_⟩
-  · have hdiff := differentiable_of_mem_thetaSpace hg
-    exact (hdiff.comp (differentiable_id.const_smul (2 : ℂ))).pow n
-  · have h2l : (2 : ℂ) • (l : V) = ((2 • l : L) : V) := by
-      rw [AddSubmonoidClass.coe_nsmul, ofNat_smul_eq_nsmul ℂ]
-    have hmul : (2 : ℂ) • (z + l) = (2 : ℂ) • z + ((2 • l : L) : V) := by
-      rw [smul_add, h2l]
-    have hχ2 : (D.semichar (2 • l) : ℂ) ^ n = 1 := by
-      simpa using congrArg ((↑) : Circle → ℂ) (hχn (2 • l))
-    have hχ4 : (D.semichar l : ℂ) ^ (4 * n) = 1 := by
-      have h4 : D.semichar l ^ (4 * n) = 1 := by rw [pow_mul', hχn l, one_pow]
-      simpa using congrArg ((↑) : Circle → ℂ) h4
-    rw [hmul, apply_add_of_mem_thetaSpace hg (2 • l), factor_def, mul_pow, mul_pow, hχ2, one_mul,
-      factor_nsmul, factor_def, mul_pow, hχ4, one_mul, ← exp_natCast_mul, ← exp_natCast_mul]
-    congr 2
-    have hform1 : D.form ((2 • l : L) : V) ((2 : ℂ) • z) = 4 * D.form l z := by
-      rw [AddSubmonoidClass.coe_nsmul, map_nsmul, _root_.smul_apply, map_smul, smul_eq_mul,
-        nsmul_eq_mul]
-      push_cast
-      ring
-    have hform2 : D.form ((2 • l : L) : V) ((2 • l : L) : V) = 4 * D.form l l := by
-      rw [AddSubmonoidClass.coe_nsmul, map_nsmul (D.form _), map_nsmul D.form, _root_.smul_apply,
-        nsmul_eq_mul, nsmul_eq_mul]
-      ring
-    rw [hform1, hform2]
-    push_cast
-    ring
-
 /-- The theta size in degree `(4 * n) • B` of `a • (z ↦ g (2 • z) ^ n)` at `y` is
 `thetaSize L v B g (2 • y) ^ n * v a`. -/
 private theorem thetaSize_nsmul_comp_two_smul (a : ℂ) (g : V → ℂ) (n : ℕ) (y : L.torsionPoints) :
     thetaSize L v ((4 * n) • B) (a • fun z ↦ g ((2 : ℂ) • z) ^ n) y =
       thetaSize L v B g (2 • y) ^ n * v a := by
-  have h2y : (2 : ℂ) • (y : V) = ((2 • y : L.torsionPoints) : V) := by
-    rw [AddSubmonoidClass.coe_nsmul, ofNat_smul_eq_nsmul ℂ]
-  have hform : B ((2 • y : L.torsionPoints) : V) ((2 • y : L.torsionPoints) : V) = 4 * B y y := by
-    rw [AddSubmonoidClass.coe_nsmul, map_nsmul (B _), map_nsmul B, _root_.smul_apply, nsmul_eq_mul,
-      nsmul_eq_mul]
-    ring
-  rw [thetaSize_smul, mul_comm (v a), thetaSize_apply, thetaSize_apply, ← map_pow, mul_pow,
-    ← exp_natCast_mul]
-  congr 2
-  simp only [h2y, _root_.smul_apply, nsmul_eq_mul, hform]
-  congr 2
-  push_cast
-  ring
-
-/-- If `D` and `D'` are Appell–Humbert data and `u₀, t ∈ V` satisfy
-`D.riemannForm u₀ = D'.riemannForm t`, then the product of twisted translates
-`D'.twistedTranslate (u₀ - t) f * (D - D').twistedTranslate u₀ g` lies in `D.thetaSpace`. -/
-private theorem twistedTranslate_mul_twistedTranslate_sub_mem_thetaSpace
-    {D D' : AppellHumbertData L} {f g : V → ℂ} (hf : f ∈ D'.thetaSpace)
-    (hg : g ∈ (D - D').thetaSpace) {u₀ t : V}
-    (hu₀ : ∀ y : V, D.riemannForm u₀ y = D'.riemannForm t y) :
-    D'.twistedTranslate (u₀ - t) f * (D - D').twistedTranslate u₀ g ∈ D.thetaSpace := by
-  have h_char : D'.riemannChar (u₀ - t) * (D - D').riemannChar u₀ = 1 := by
-    ext l
-    simp only [mul_apply, riemannChar_apply, one_apply, ← Circle.exp_add, ← mul_add, map_sub,
-      LinearMap.sub_apply, riemannForm_sub]
-    have h0 : D'.riemannForm u₀ l - D'.riemannForm t l +
-        (D.riemannForm u₀ l - D'.riemannForm u₀ l) = 0 := by
-      linarith [hu₀ l]
-    rw [h0, mul_zero, Circle.exp_zero]
-  have h1 := mul_mem_thetaSpace_add (twistedTranslate_mem_thetaSpace hf (u₀ - t))
-    (twistedTranslate_mem_thetaSpace hg u₀)
-  have h_eq : D' + ofAddChar (D'.riemannChar (u₀ - t)) +
-      ((D - D') + ofAddChar ((D - D').riemannChar u₀)) = D := by
-    rw [add_add_add_comm, add_sub_cancel, ← ofAddChar_mul, h_char, ofAddChar_one, add_zero]
-  rwa [h_eq] at h1
+  have h1 : thetaSize L v (4 • B) (fun z ↦ g ((2 : ℂ) • z)) y = thetaSize L v B g (2 • y) := by
+    simp only [thetaSize_apply, _root_.smul_apply, nsmul_eq_mul, Nat.cast_ofNat,
+      AddSubmonoidClass.coe_nsmul, ofNat_smul_eq_nsmul ℂ, B.apply_two_nsmul]
+  have h2 : thetaSize L v ((4 * n) • B) (fun z ↦ g ((2 : ℂ) • z) ^ n) y =
+      thetaSize L v B g (2 • y) ^ n := by
+    have hB : (4 * n) • B = n • (4 • B) := by
+      ext u z
+      simp only [_root_.smul_apply, nsmul_eq_mul, Nat.cast_mul, Nat.cast_ofNat]
+      ring
+    have hpow : (fun z ↦ g ((2 : ℂ) • z) ^ n) = (fun z ↦ g ((2 : ℂ) • z)) ^ n :=
+      funext fun _ ↦ (Pi.pow_apply _ _ _).symm
+    rw [hB, hpow, thetaSize_nsmul_pow, Pi.pow_apply, h1]
+  rw [thetaSize_smul, h2, mul_comm]
 
 /-! ### Boundedness and shift bounds for full lattices -/
 
 section FullLattice
 
 variable [FiniteDimensional ℂ V] [DiscreteTopology L] [IsZLattice ℝ L]
-
-/-- For an ample datum `D` with semicharacter of order dividing `n ≠ 0` on a full lattice `L` and
-`g ∈ D.thetaSpace`, `g ^ (4 * n)` lies in the `ℂ`-span of the twisted translates of
-`z ↦ g (2 • z) ^ n` by the dual lattice of `(4 * n) • D`. -/
-private theorem pow_mem_span_twistedTranslate_comp_two_smul {D : AppellHumbertData L} {g : V → ℂ}
-    {n : ℕ} (hD : D.IsPositive) (hn : n ≠ 0) (hχn : ∀ l : L, D.semichar l ^ n = 1)
-    (hg : g ∈ D.thetaSpace) :
-    g ^ (4 * n) ∈ Submodule.span ℂ
-      ((fun a ↦ ((4 * n) • D).twistedTranslate a (fun z ↦ g ((2 : ℂ) • z) ^ n)) ''
-        (((4 * n) • D).riemannForm.dualSubmodule L : Set V)) := by
-  have h4n : 4 * n ≠ 0 := mul_ne_zero (by norm_num) hn
-  obtain rfl | hg0 := eq_or_ne g 0
-  · rw [zero_pow h4n]
-    exact Submodule.zero_mem _
-  obtain ⟨w, hw⟩ := Function.ne_iff.mp hg0
-  have hg₂0 : (fun z ↦ g ((2 : ℂ) • z) ^ n) ≠ 0 :=
-    Function.ne_iff.mpr ⟨(2 : ℂ)⁻¹ • w, by simpa [smul_smul] using pow_ne_zero n hw⟩
-  exact (hD.nsmul h4n).thetaSpace_le_of_twistedTranslate_mem
-    (comp_two_smul_pow_mem_thetaSpace hχn hg) hg₂0 _
-    (fun a ha ↦ Submodule.subset_span (Set.mem_image_of_mem _ ha))
-    (pow_mem_thetaSpace_nsmul hg (4 * n))
-
-/-- If `M ^ (4 * n) ≤ M ^ n * K` with `n ≠ 0`, then `M ≤ 1 ⊔ K`. -/
-private theorem le_one_sup_of_pow_four_mul_le {M K : ℝ≥0} {n : ℕ} (hn : n ≠ 0)
-    (h : M ^ (4 * n) ≤ M ^ n * K) : M ≤ 1 ⊔ K := by
-  obtain hM | hM := le_or_gt M 1
-  · exact le_sup_of_le_left hM
-  · refine le_sup_of_le_right (le_of_mul_le_mul_left ?_ (pow_pos (zero_lt_one.trans hM) n))
-    calc M ^ n * M = M ^ (n + 1) := (pow_succ M n).symm
-      _ ≤ M ^ (4 * n) := pow_le_pow_right₀ hM.le (by omega)
-      _ ≤ M ^ n * K := h
 
 /-- Every size function of a full lattice is bounded above on the torsion points. -/
 theorem bddAbove_of_mem_thetaSizes {φ : L.torsionPoints → ℝ≥0} (hφ : φ ∈ thetaSizes L v B) :
@@ -504,7 +446,7 @@ theorem bddAbove_of_mem_thetaSizes {φ : L.torsionPoints → ℝ≥0} (hφ : φ 
   set N := L.toAddSubgroup.relIndex (((4 * n) • D).riemannForm.dualSubmodule L).toAddSubgroup
   let g₂ : V → ℂ := fun z ↦ g ((2 : ℂ) • z) ^ n
   obtain ⟨t, ht, c, hc⟩ := (Submodule.mem_span_image_iff_exists_fun ℂ).mp
-    (pow_mem_span_twistedTranslate_comp_two_smul hD.isPositive hn hχn hg)
+    (hD.isPositive.pow_mem_span_twistedTranslate_comp_two_smul hn hχn hg)
   refine ⟨1 ⊔ iSup (v ∘ c), forall_mem_range.mpr fun x ↦ ?_⟩
   obtain ⟨m, hm, hx⟩ := Submodule.mem_torsionPoints_iff.mp x.property
   let H : Submodule ℤ L.torsionPoints := L.comap ((N * m) • L.torsionPoints.subtype)
@@ -519,13 +461,13 @@ theorem bddAbove_of_mem_thetaSizes {φ : L.torsionPoints → ℝ≥0} (hφ : φ 
     le_ciSup h_fin.bddAbove ⟨z, hz⟩
   have h_size_pow_le (z : H) :
       thetaSize L v ((4 * n) • D).form (g ^ (4 * n)) z ≤ M ^ n * iSup (v ∘ c) := by
-    rw [← hc, thetaSize_eq_valuation_twistedTranslate, map_sum, Finset.sum_apply]
-    refine v.map_sum_le fun i _ ↦ ?_
+    rw [← hc]
+    refine thetaSize_sum_le fun i _ ↦ ?_
     let a : L.torsionPoints :=
       ⟨i, Submodule.mem_torsionPoints_iff.mpr ⟨N, hN, hNL _ (ht i.property)⟩⟩
     have ha : a ∈ H := (hmem_H a).mpr (by
       rw [mul_comm, mul_smul]; exact nsmul_mem (hNL _ (ht i.property)) m)
-    rw [← map_smul, ← thetaSize_eq_valuation_twistedTranslate]
+    rw [← map_smul]
     calc thetaSize L v ((4 * n) • D).form (((4 * n) • D).twistedTranslate a (c i • g₂)) z
         = thetaSize L v ((4 * n) • D).form (c i • g₂) (z + a) :=
           thetaSize_twistedTranslate ((4 * n) • D) (c i • g₂) a z
@@ -541,7 +483,7 @@ theorem bddAbove_of_mem_thetaSizes {φ : L.torsionPoints → ℝ≥0} (hφ : φ 
     simpa only [form_nsmul, thetaSize_nsmul_pow, Pi.pow_apply] using h_size_pow_le z
   have hx_H : x ∈ H :=
     (hmem_H x).mpr (by rw [mul_smul]; exact nsmul_mem hx N)
-  exact (h_le _ hx_H).trans (le_one_sup_of_pow_four_mul_le hn h_pow)
+  exact (h_le _ hx_H).trans (TauCeti.le_one_sup_of_pow_le_pow_mul (by omega) h_pow)
 
 /-- Every value of a size function is at most its supremum. -/
 theorem le_iSup_of_mem_thetaSizes {φ : L.torsionPoints → ℝ≥0} (hφ : φ ∈ thetaSizes L v B)
@@ -634,23 +576,6 @@ theorem mul_le_iSup_of_hasShiftBound {φ ψ : L.torsionPoints → ℝ≥0}
       exact lt_of_mul_lt_mul_left h2 (zero_le : 0 ≤ ρ k)
   exact (strictMono_nat_of_lt_succ h_step (Nat.pos_of_ne_zero hn)).ne h_per
 
-/-- For a positive datum `D` on a full lattice, any datum `D'` and a torsion point `t`, there is a
-torsion point `u` with `D.riemannForm u = D'.riemannForm t`. -/
-private theorem exists_torsionPoint_riemannForm_eq {D : AppellHumbertData L} (hD : D.IsPositive)
-    (D' : AppellHumbertData L) (t : L.torsionPoints) :
-    ∃ u : L.torsionPoints, ∀ y : V, D.riemannForm u y = D'.riemannForm t y := by
-  obtain ⟨hN, hNL⟩ := D.relIndex_ne_zero_and_nsmul_relIndex_mem hD.nondegenerate
-  let u₀ : V := (D.riemannForm.toDual hD.nondegenerate).symm (D'.riemannForm t)
-  have hu₀ (y : V) : D.riemannForm u₀ y = D'.riemannForm t y := by simp [u₀]
-  obtain ⟨r, hr, hrt⟩ := Submodule.mem_torsionPoints_iff.mp t.property
-  -- `r • u₀` pairs with `L` as `r • t` does under `D'`, hence integrally.
-  have h_dual : r • u₀ ∈ D.riemannForm.dualSubmodule L :=
-    (LinearMap.BilinForm.mem_dualSubmodule _).mpr fun l hl ↦ by
-      rw [map_nsmul, LinearMap.smul_apply, hu₀, ← LinearMap.smul_apply, ← map_nsmul]
-      exact (LinearMap.BilinForm.mem_dualSubmodule _).mp (D'.le_dualSubmodule hrt) l hl
-  exact ⟨⟨u₀, Submodule.mem_torsionPoints_iff.mpr
-    ⟨_ * r, mul_ne_zero hN hr, by simpa [mul_smul] using hNL _ h_dual⟩⟩, hu₀⟩
-
 /-- If `D` is ample, `D.form - B'` has positive Riemann form, and the shift bound for `w` with
 constant `C` holds for the sizes of all theta functions of `D`, then `HasShiftBound L v B' w C`
 holds. -/
@@ -677,7 +602,7 @@ theorem HasShiftBound.of_hasPositiveRiemannForm_sub {D : AppellHumbertData L} (h
   set S : ℝ≥0 := ⨆ z : L.torsionPoints, φ z * φ (z + w)
   have h_sq_le (s : L.torsionPoints) : φ x ^ 2 * σ s ^ 2 ≤ C * (S * iSup σ ^ 2) := by
     let t : L.torsionPoints := s - x
-    obtain ⟨u, hu⟩ := exists_torsionPoint_riemannForm_eq hD.isPositive D' t
+    obtain ⟨u, hu⟩ := D.exists_torsionPoint_riemannForm_eq hD.isPositive.nondegenerate D' t
     have h_mem : D'.twistedTranslate (u - t : L.torsionPoints) f *
         (D - D').twistedTranslate u g ∈ D.thetaSpace :=
       twistedTranslate_mul_twistedTranslate_sub_mem_thetaSpace hf hg hu

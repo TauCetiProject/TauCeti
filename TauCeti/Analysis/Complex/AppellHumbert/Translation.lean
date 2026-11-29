@@ -132,6 +132,7 @@ noncomputable def ofAddChar (ψ : AddChar L Circle) : AppellHumbertData L where
 theorem form_ofAddChar (ψ : AddChar L Circle) : (ofAddChar ψ).form = 0 := (rfl)
 
 /-- Twisting an Appell–Humbert datum by a unitary character does not change its form. -/
+@[simp high]
 theorem form_add_ofAddChar (D : AppellHumbertData L) (ψ : AddChar L Circle) :
     (D + ofAddChar ψ).form = D.form := by
   rw [form_add, form_ofAddChar]
@@ -172,10 +173,7 @@ theorem ofAddChar_one : ofAddChar (1 : AddChar L Circle) = 0 :=
 theorem ofAddChar_mul (ψ φ : AddChar L Circle) :
     ofAddChar (ψ * φ) = ofAddChar ψ + ofAddChar φ := by
   apply AppellHumbertData.ext
-  · simp only [form_add, form_ofAddChar]
-    ext u v
-    simp only [_root_.add_apply, _root_.zero_apply]
-    exact (add_zero (0 : ℂ)).symm
+  · simpa only [form_ofAddChar] using (form_add_ofAddChar (ofAddChar ψ) φ).symm
   · ext l
     rfl
 
@@ -475,5 +473,28 @@ theorem mem_thetaSpace_ofCanonicalSemichar_iff {f : V → ℂ} :
     linear_combination h'
 
 end CanonicalSemichar
+
+/-- If `D` and `D'` are Appell–Humbert data and `u₀, t ∈ V` satisfy
+`D.riemannForm u₀ = D'.riemannForm t`, then the product of twisted translates
+`D'.twistedTranslate (u₀ - t) f * (D - D').twistedTranslate u₀ g` lies in `D.thetaSpace`. -/
+theorem twistedTranslate_mul_twistedTranslate_sub_mem_thetaSpace
+    {D D' : AppellHumbertData L} {f g : V → ℂ} (hf : f ∈ D'.thetaSpace)
+    (hg : g ∈ (D - D').thetaSpace) {u₀ t : V}
+    (hu₀ : ∀ y : V, D.riemannForm u₀ y = D'.riemannForm t y) :
+    D'.twistedTranslate (u₀ - t) f * (D - D').twistedTranslate u₀ g ∈ D.thetaSpace := by
+  have h_char : D'.riemannChar (u₀ - t) * (D - D').riemannChar u₀ = 1 := by
+    ext l
+    simp only [mul_apply, riemannChar_apply, one_apply, ← Circle.exp_add, ← mul_add, map_sub,
+      LinearMap.sub_apply, riemannForm_sub]
+    have h0 : D'.riemannForm u₀ l - D'.riemannForm t l +
+        (D.riemannForm u₀ l - D'.riemannForm u₀ l) = 0 := by
+      linarith [hu₀ l]
+    rw [h0, mul_zero, Circle.exp_zero]
+  have h1 := mul_mem_thetaSpace_add (twistedTranslate_mem_thetaSpace hf (u₀ - t))
+    (twistedTranslate_mem_thetaSpace hg u₀)
+  have h_eq : D' + ofAddChar (D'.riemannChar (u₀ - t)) +
+      ((D - D') + ofAddChar ((D - D').riemannChar u₀)) = D := by
+    rw [add_add_add_comm, add_sub_cancel, ← ofAddChar_mul, h_char, ofAddChar_one, add_zero]
+  rwa [h_eq] at h1
 
 end TauCeti.AppellHumbertData

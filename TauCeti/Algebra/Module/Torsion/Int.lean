@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.QuotSMulTop
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.ZMod.QuotientRing
 import Mathlib.FieldTheory.Finiteness
+import TauCeti.Algebra.Module.Torsion.Snake
 import TauCeti.RingTheory.Finiteness.Nakayama
 
 /-!
@@ -264,21 +265,21 @@ theorem finite_range_on_nsmul_torsionPoints_of_factorsThrough_mkQ [HasUniqueDiv 
     {n : ℕ} (hn : n ≠ 0) (hp : p.FactorsThrough fun x : L.torsionPoints ↦ L.mkQ x) :
     (Set.range fun x : L.comap (n • L.torsionPoints.subtype) ↦ p x).Finite := by
   have : NeZero (n : ℤ) := ⟨Int.natCast_ne_zero.mpr hn⟩
+  have hz_inj : Function.Injective fun x : V ↦ (n : ℤ) • x := fun x y h ↦
+    nsmul_right_injective hn (by simpa [natCast_zsmul] using h)
+  have hfin : Finite (Submodule.torsionBy ℤ (V ⧸ L) (n : ℤ)) :=
+    Finite.of_injective _ (TauCeti.injective_torsionByδ (r := (n : ℤ))
+      (LinearMap.exact_subtype_mkQ L) L.injective_subtype L.mkQ_surjective hz_inj)
   have hmem (x : L.comap (n • L.torsionPoints.subtype)) : n • (x : V) ∈ L := by
     simpa using Submodule.mem_comap.mp x.property
-  let q (x : L.comap (n • L.torsionPoints.subtype)) : QuotSMulTop (n : ℤ) L :=
-    Submodule.Quotient.mk ⟨n • (x : V), hmem x⟩
-  -- If `n • x ≡ n • y` modulo `nL`, then `x - y ∈ L` because `V` is torsion-free.
+  let q (x : L.comap (n • L.torsionPoints.subtype)) : Submodule.torsionBy ℤ (V ⧸ L) (n : ℤ) :=
+    ⟨L.mkQ x, by
+      rw [Submodule.mem_torsionBy_iff, ← map_zsmul, natCast_zsmul, Submodule.mkQ_apply,
+        Submodule.Quotient.mk_eq_zero]
+      exact hmem x⟩
   have hq : Function.FactorsThrough (fun x : L.comap (n • L.torsionPoints.subtype) ↦ p x) q := by
     intro x y hxy
-    obtain ⟨l, -, hl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp
-      ((Submodule.Quotient.eq _).mp hxy)
-    refine hp ((Submodule.Quotient.eq L).mpr ?_)
-    have h : (n : ℤ) • (l : V) = n • ((x : V) - y) := by
-      simpa [smul_sub] using congrArg Subtype.val hl
-    rw [natCast_zsmul] at h
-    rw [← nsmul_right_injective hn h]
-    exact l.property
+    exact hp (congrArg Subtype.val hxy)
   refine (Set.finite_range (Function.extend q (fun x ↦ p x) fun _ ↦ p 0)).subset ?_
   rintro _ ⟨x, rfl⟩
   exact ⟨q x, hq.extend_apply _ x⟩

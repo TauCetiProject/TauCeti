@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.Torsion.Int
 public import TauCeti.Analysis.Complex.AppellHumbert.PoincareSeries
 public import TauCeti.Analysis.Complex.AppellHumbert.Translation
 public import Mathlib.GroupTheory.Index
@@ -48,7 +49,12 @@ preserve `Θ` (`TauCeti.AppellHumbertData.twistedTranslateEnd`). This file prove
   scalar (`TauCeti.AppellHumbertData.IsPositive.thetaSpace_le_of_twistedTranslate_mem`,
   `TauCeti.AppellHumbertData.IsPositive.exists_eq_smul_one_of_commute`);
 * some `N ≥ 1`, for example `[L^⊥ : L]`, has `N L^⊥ ⊆ L`, again for any nondegenerate Riemann form
-  (`TauCeti.AppellHumbertData.relIndex_ne_zero_and_nsmul_relIndex_mem`).
+  (`TauCeti.AppellHumbertData.relIndex_ne_zero_and_nsmul_relIndex_mem`), and every torsion point of
+  another datum lifts to a torsion point with the same Riemann linear functional
+  (`TauCeti.AppellHumbertData.exists_torsionPoint_riemannForm_eq`);
+* for a positive datum whose semicharacter has order dividing `n ≠ 0`, `g ^ (4 * n)` lies in the
+  span of the twisted translates of `z ↦ g (2 • z) ^ n` by the dual lattice of `(4 * n) • D`
+  (`TauCeti.AppellHumbertData.IsPositive.pow_mem_span_twistedTranslate_comp_two_smul`).
 
 No symplectic basis of `L` enters the statements or the proofs.
 
@@ -588,6 +594,43 @@ theorem relIndex_ne_zero_and_nsmul_relIndex_mem (hE : D.riemannForm.Nondegenerat
         L.toAddSubgroup.relIndex (D.riemannForm.dualSubmodule L).toAddSubgroup • a ∈ L :=
   ⟨D.riemannForm.relIndex_dualSubmodule_ne_zero hE L D.le_dualSubmodule,
     fun _ ha ↦ L.toAddSubgroup.nsmul_relIndex_mem ha⟩
+
+/-- For a datum `D` with nondegenerate Riemann form on a full lattice, any datum `D'` and a torsion
+point `t`, there is a torsion point `u` with `D.riemannForm u = D'.riemannForm t`. -/
+theorem exists_torsionPoint_riemannForm_eq (hE : D.riemannForm.Nondegenerate)
+    (D' : AppellHumbertData L) (t : L.torsionPoints) :
+    ∃ u : L.torsionPoints, ∀ y : V, D.riemannForm u y = D'.riemannForm t y := by
+  obtain ⟨hN, hNL⟩ := D.relIndex_ne_zero_and_nsmul_relIndex_mem hE
+  let u₀ : V := (D.riemannForm.toDual hE).symm (D'.riemannForm t)
+  have hu₀ (y : V) : D.riemannForm u₀ y = D'.riemannForm t y := by simp [u₀]
+  obtain ⟨r, hr, hrt⟩ := Submodule.mem_torsionPoints_iff.mp t.property
+  -- `r • u₀` pairs with `L` as `r • t` does under `D'`, hence integrally.
+  have h_dual : r • u₀ ∈ D.riemannForm.dualSubmodule L :=
+    (LinearMap.BilinForm.mem_dualSubmodule _).mpr fun l hl ↦ by
+      rw [map_nsmul, LinearMap.smul_apply, hu₀, ← LinearMap.smul_apply, ← map_nsmul]
+      exact (LinearMap.BilinForm.mem_dualSubmodule _).mp (D'.le_dualSubmodule hrt) l hl
+  exact ⟨⟨u₀, Submodule.mem_torsionPoints_iff.mpr
+    ⟨_ * r, mul_ne_zero hN hr, by simpa [mul_smul] using hNL _ h_dual⟩⟩, hu₀⟩
+
+/-- For a positive datum `D` with semicharacter of order dividing `n ≠ 0` on a full lattice `L` and
+`g ∈ D.thetaSpace`, `g ^ (4 * n)` lies in the `ℂ`-span of the twisted translates of
+`z ↦ g (2 • z) ^ n` by the dual lattice of `(4 * n) • D`. -/
+theorem IsPositive.pow_mem_span_twistedTranslate_comp_two_smul (hD : D.IsPositive) {g : V → ℂ}
+    {n : ℕ} (hn : n ≠ 0) (hχn : ∀ l : L, D.semichar l ^ n = 1) (hg : g ∈ D.thetaSpace) :
+    g ^ (4 * n) ∈ Submodule.span ℂ
+      ((fun a ↦ ((4 * n) • D).twistedTranslate a (fun z ↦ g ((2 : ℂ) • z) ^ n)) ''
+        (((4 * n) • D).riemannForm.dualSubmodule L : Set V)) := by
+  have h4n : 4 * n ≠ 0 := mul_ne_zero (by norm_num) hn
+  obtain rfl | hg0 := eq_or_ne g 0
+  · rw [zero_pow h4n]
+    exact Submodule.zero_mem _
+  obtain ⟨w, hw⟩ := Function.ne_iff.mp hg0
+  have hg₂0 : (fun z ↦ g ((2 : ℂ) • z) ^ n) ≠ 0 :=
+    Function.ne_iff.mpr ⟨(2 : ℂ)⁻¹ • w, by simpa [smul_smul] using pow_ne_zero n hw⟩
+  exact (hD.nsmul h4n).thetaSpace_le_of_twistedTranslate_mem
+    (comp_two_smul_pow_mem_thetaSpace hχn hg) hg₂0 _
+    (fun a ha ↦ Submodule.subset_span (Set.mem_image_of_mem _ ha))
+    (pow_mem_thetaSpace_nsmul hg (4 * n))
 
 end Dimension
 
