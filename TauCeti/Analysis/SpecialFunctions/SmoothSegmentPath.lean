@@ -27,7 +27,7 @@ with prescribed limits at `±∞`.
   for `s ≤ 0` and `y` for `s ≥ 1`.
 * `TauCeti.eventuallyEq_smoothSegmentPath_atBot` and
   `TauCeti.eventuallyEq_smoothSegmentPath_atTop`: it is eventually constant at `±∞`.
-* `AffineMap.map_smoothSegmentPath`: affine maps transport `TauCeti.smoothSegmentPath`.
+* `AffineMap.apply_smoothSegmentPath`: affine maps transport `TauCeti.smoothSegmentPath`.
 -/
 
 public section
@@ -84,7 +84,7 @@ end TauCeti
 
 /-- An affine map transports `TauCeti.smoothSegmentPath` to the smooth segment path between the
 images of its endpoints. -/
-theorem AffineMap.map_smoothSegmentPath {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+theorem AffineMap.apply_smoothSegmentPath {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [NormedAddCommGroup F] [NormedSpace ℝ F] (f : E →ᵃ[ℝ] F) (x y : E) (s : ℝ) :
     f (TauCeti.smoothSegmentPath x y s) = TauCeti.smoothSegmentPath (f x) (f y) s := by
   simpa only [TauCeti.smoothSegmentPath_def, AffineMap.lineMap_apply, vsub_eq_sub, vadd_eq_add,

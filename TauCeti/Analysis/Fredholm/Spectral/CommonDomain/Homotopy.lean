@@ -286,23 +286,22 @@ theorem domainSpectralFlow_sub_smul_smoothSegmentPath {B : D →L[𝕜] H}
   have heq : (fun s ↦ B - ((smoothSegmentPath c₁ c₂ s : ℝ) : 𝕜) • ι) =
       (fun σ ↦ B - (((1 - σ) * c₁ + σ * c₂ : ℝ) : 𝕜) • ι) ∘ Real.smoothTransition := by
     funext s
-    simp only [Function.comp_apply, smoothSegmentPath_def, smul_eq_mul]
-    congr 3
-    ring
-  rw [hcut, heq]
-  simpa [Real.smoothTransition.zero_of_nonpos le_rfl,
-    Real.smoothTransition.one_of_one_le le_rfl] using
-    domainSpectralFlow_comp_of_mapsTo
-      (A := fun σ ↦ B - (((1 - σ) * c₁ + σ * c₂ : ℝ) : 𝕜) • ι) hι
-      zero_le_one Real.smoothTransition.continuous.continuousOn
-      (fun s _ ↦ ⟨Real.smoothTransition.nonneg s, Real.smoothTransition.le_one s⟩)
-      (by simp [Real.smoothTransition.zero_of_nonpos le_rfl,
-        Real.smoothTransition.one_of_one_le le_rfl])
-      (by fun_prop)
-      (fun σ _ _ _ ↦
-        ContinuousLinearMap.inner_sub_ofReal_smul_apply_eq_inner_sub_ofReal_smul_apply
-          (hSymm _ _) _)
-      fun _ _ ↦ h0
+    rw [Function.comp_apply, smoothSegmentPath_def, smul_eq_mul,
+      show c₁ + Real.smoothTransition s * (c₂ - c₁) =
+        (1 - Real.smoothTransition s) * c₁ + Real.smoothTransition s * c₂ by ring]
+  have hst0 : Real.smoothTransition 0 = 0 := Real.smoothTransition.zero_of_nonpos le_rfl
+  have hst1 : Real.smoothTransition 1 = 1 := Real.smoothTransition.one_of_one_le le_rfl
+  have hcomp := domainSpectralFlow_comp_of_mapsTo
+    (A := fun σ ↦ B - (((1 - σ) * c₁ + σ * c₂ : ℝ) : 𝕜) • ι) hι
+    zero_le_one Real.smoothTransition.continuous.continuousOn
+    (fun s _ ↦ ⟨Real.smoothTransition.nonneg s, Real.smoothTransition.le_one s⟩)
+    (by rw [hst0, hst1]; exact zero_le_one) (by fun_prop)
+    (fun σ _ _ _ ↦
+      ContinuousLinearMap.inner_sub_ofReal_smul_apply_eq_inner_sub_ofReal_smul_apply
+        (hSymm _ _) _)
+    fun _ _ ↦ h0
+  rw [hst0, hst1] at hcomp
+  rw [hcut, heq, hcomp]
 
 /-- **Triangle identity for affine shift segments.** For `B` symmetric through `ι` with
 `B - c₁ ι` invertible, the spectral flow along the affine segment from `B` to `B - c₁ ι` plus

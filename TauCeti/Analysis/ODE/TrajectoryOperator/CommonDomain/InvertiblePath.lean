@@ -8,10 +8,10 @@ module
 public import TauCeti.Analysis.Fredholm.Spectral.CommonDomain
 public import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
 public import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.Fredholm
+public import TauCeti.MeasureTheory.Function.Lp.SmoothSegmentPath
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Basic
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.Bounds
 import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.IndexLocalization
-import TauCeti.MeasureTheory.Function.Lp.SmoothSegmentPath
 
 /-!
 # The index of the trajectory operator between limits joined by invertible operators
@@ -53,6 +53,12 @@ on `t`. At `t = 0` the family is constant, with index zero, and at `t = 1` it ha
 
 ## Main results
 
+* `TauCeti.WeakDerivStep.isFredholm_familyDomainTrajectoryOperator_smoothSegmentPathL`,
+  `TauCeti.WeakDerivStep.index_familyDomainTrajectoryOperator_eq_smoothSegmentPathL`,
+  `TauCeti.WeakDerivStep.index_familyDomainTrajectoryOperator_smoothSegmentPathL_self`,
+  `TauCeti.WeakDerivStep.index_familyDomainTrajectoryOperator_smoothSegmentPathL_eq_add`,
+  `TauCeti.WeakDerivStep.index_familyDomainTrajectoryOperator_smoothSegmentPathL_eq_zero_of_path`:
+  Fredholm and index lemmas for the smooth segment model `TauCeti.smoothSegmentPathL`.
 * `TauCeti.WeakDerivStep.index_familyDomainTrajectoryOperator_eq_zero_of_path`: the index vanishes
   when the limits are joined by a path of invertible `ι`-symmetric operators.
 * `TauCeti.WeakDerivStep.index_familyDomainTrajectoryOperator_eq_zero_of_isInvertible_sub_smul`:
@@ -83,6 +89,99 @@ local notation "μ₀" => (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))
 variable {D H : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D] [NormedAddCommGroup H]
   [InnerProductSpace ℝ H] {ι : D →L[ℝ] H}
 
+/-- The trajectory operator along `TauCeti.smoothSegmentPathL B₀ B₁` is Fredholm when `B₀` and
+`B₁` are invertible, `ι`-symmetric, and `B₁ - B₀` is bounded through `ι`. -/
+theorem isFredholm_familyDomainTrajectoryOperator_smoothSegmentPathL [CompleteSpace D]
+    [CompleteSpace H] (hι : IsCompactOperator ι) {B₀ B₁ : D →L[ℝ] H}
+    (hSymm₀ : ∀ x y : D, ⟪B₀ x, ι y⟫_ℝ = ⟪ι x, B₀ y⟫_ℝ) (hB₀ : B₀.IsInvertible)
+    (hSymm₁ : ∀ x y : D, ⟪B₁ x, ι y⟫_ℝ = ⟪ι x, B₁ y⟫_ℝ) (hB₁ : B₁.IsInvertible)
+    (hbdd : ∃ c, ∀ x, ‖(B₁ - B₀) x‖ ≤ c * ‖ι x‖) :
+    (familyDomainTrajectoryOperator (p := 2) ι
+      (smoothSegmentPathL (μ := μ₀) B₀ B₁)).IsFredholm :=
+  isFredholm_familyDomainTrajectoryOperator hι hSymm₀ hB₀ hSymm₁ hB₁
+    (coeFn_smoothSegmentPathL B₀ B₁) (eventuallyEq_smoothSegmentPath_atBot B₀ B₁).tendsto
+    (eventuallyEq_smoothSegmentPath_atTop B₀ B₁).tendsto
+    (ContinuousLinearMap.exists_ae_norm_smoothSegmentPath_sub_apply_le hbdd)
+
+/-- A family `AL` with invertible `ι`-symmetric limits `B₀` and `B₁` whose difference `B₁ - B₀`
+is bounded through `ι` has the same index as `TauCeti.smoothSegmentPathL B₀ B₁`. -/
+theorem index_familyDomainTrajectoryOperator_eq_smoothSegmentPathL [CompleteSpace D]
+    [CompleteSpace H] (hι : IsCompactOperator ι) {B₀ B₁ : D →L[ℝ] H}
+    (hSymm₀ : ∀ x y : D, ⟪B₀ x, ι y⟫_ℝ = ⟪ι x, B₀ y⟫_ℝ) (hB₀ : B₀.IsInvertible)
+    (hSymm₁ : ∀ x y : D, ⟪B₁ x, ι y⟫_ℝ = ⟪ι x, B₁ y⟫_ℝ) (hB₁ : B₁.IsInvertible)
+    {A : ℝ → D →L[ℝ] H} {AL : Lp (D →L[ℝ] H) ∞ μ₀} (hAL : AL =ᵐ[μ₀] A)
+    (hbot : Tendsto A atBot (𝓝 B₀)) (htop : Tendsto A atTop (𝓝 B₁))
+    (hc : ∀ T, ∃ c, ∀ᵐ s ∂volume, s ∈ Ioo (-T) T → ∀ x, ‖(A s - B₁) x‖ ≤ c * ‖ι x‖)
+    (hbdd : ∃ c, ∀ x, ‖(B₁ - B₀) x‖ ≤ c * ‖ι x‖) :
+    (familyDomainTrajectoryOperator (p := 2) ι AL).index =
+      (familyDomainTrajectoryOperator (p := 2) ι (smoothSegmentPathL (μ := μ₀) B₀ B₁)).index :=
+  index_familyDomainTrajectoryOperator_eq hι hSymm₀ hB₀ hSymm₁ hB₁ hAL hbot htop hc
+    (coeFn_smoothSegmentPathL B₀ B₁) (eventuallyEq_smoothSegmentPath_atBot B₀ B₁).tendsto
+    (eventuallyEq_smoothSegmentPath_atTop B₀ B₁).tendsto
+    (ContinuousLinearMap.exists_ae_norm_smoothSegmentPath_sub_apply_le hbdd)
+
+/-- The trajectory operator along `TauCeti.smoothSegmentPathL B B` has index zero when `B` is
+invertible and `ι`-symmetric. -/
+theorem index_familyDomainTrajectoryOperator_smoothSegmentPathL_self [CompleteSpace D]
+    [CompleteSpace H] {B : D →L[ℝ] H} (hSymm : ∀ x y : D, ⟪B x, ι y⟫_ℝ = ⟪ι x, B y⟫_ℝ)
+    (hB : B.IsInvertible) :
+    (familyDomainTrajectoryOperator (p := 2) ι (smoothSegmentPathL (μ := μ₀) B B)).index = 0 := by
+  rw [smoothSegmentPathL_self, familyDomainTrajectoryOperator_toLp_const]
+  exact index_domainTrajectoryOperator hSymm hB
+
+/-- Catenation for the index of `TauCeti.smoothSegmentPathL`. -/
+theorem index_familyDomainTrajectoryOperator_smoothSegmentPathL_eq_add [CompleteSpace D]
+    [CompleteSpace H] (hι : IsCompactOperator ι) {B₁ B₂ B₃ : D →L[ℝ] H}
+    (hSymm₁ : ∀ x y : D, ⟪B₁ x, ι y⟫_ℝ = ⟪ι x, B₁ y⟫_ℝ) (hB₁ : B₁.IsInvertible)
+    (hSymm₂ : ∀ x y : D, ⟪B₂ x, ι y⟫_ℝ = ⟪ι x, B₂ y⟫_ℝ) (hB₂ : B₂.IsInvertible)
+    (hSymm₃ : ∀ x y : D, ⟪B₃ x, ι y⟫_ℝ = ⟪ι x, B₃ y⟫_ℝ) (hB₃ : B₃.IsInvertible)
+    (h₁₂ : ∃ c, ∀ x, ‖(B₂ - B₁) x‖ ≤ c * ‖ι x‖)
+    (h₂₃ : ∃ c, ∀ x, ‖(B₃ - B₂) x‖ ≤ c * ‖ι x‖) :
+    (familyDomainTrajectoryOperator (p := 2) ι (smoothSegmentPathL (μ := μ₀) B₁ B₃)).index =
+      (familyDomainTrajectoryOperator (p := 2) ι (smoothSegmentPathL (μ := μ₀) B₁ B₂)).index +
+        (familyDomainTrajectoryOperator (p := 2) ι (smoothSegmentPathL (μ := μ₀) B₂ B₃)).index := by
+  obtain ⟨c₁₂, hc₁₂⟩ := h₁₂
+  obtain ⟨c₂₃, hc₂₃⟩ := h₂₃
+  have h₁₃ : ∃ c, ∀ x, ‖(B₃ - B₁) x‖ ≤ c * ‖ι x‖ := ⟨c₁₂ + c₂₃, fun x ↦ by
+    rw [add_comm c₁₂ c₂₃, add_mul]
+    exact (norm_sub_le_norm_sub_add_norm_sub (B₃ x) (B₂ x) (B₁ x)).trans
+      (add_le_add (hc₂₃ x) (hc₁₂ x))⟩
+  have h₂₃' : ∃ c, ∀ x, ‖(B₂ - B₃) x‖ ≤ c * ‖ι x‖ :=
+    ⟨c₂₃, fun x ↦ by simpa only [sub_apply, norm_sub_rev] using hc₂₃ x⟩
+  exact index_familyDomainTrajectoryOperator_eq_add hι hSymm₁ hB₁ hSymm₂ hB₂ hSymm₃ hB₃ h₂₃'
+    (coeFn_smoothSegmentPathL B₁ B₂) (eventuallyEq_smoothSegmentPath_atBot B₁ B₂).tendsto
+    (eventuallyEq_smoothSegmentPath_atTop B₁ B₂).tendsto
+    (ContinuousLinearMap.exists_ae_norm_smoothSegmentPath_sub_apply_le ⟨c₁₂, hc₁₂⟩)
+    (coeFn_smoothSegmentPathL B₂ B₃) (eventuallyEq_smoothSegmentPath_atBot B₂ B₃).tendsto
+    (eventuallyEq_smoothSegmentPath_atTop B₂ B₃).tendsto
+    (ContinuousLinearMap.exists_ae_norm_smoothSegmentPath_sub_apply_le ⟨c₂₃, hc₂₃⟩)
+    (coeFn_smoothSegmentPathL B₁ B₃) (eventuallyEq_smoothSegmentPath_atBot B₁ B₃).tendsto
+    (eventuallyEq_smoothSegmentPath_atTop B₁ B₃).tendsto
+    (ContinuousLinearMap.exists_ae_norm_smoothSegmentPath_sub_apply_le h₁₃)
+
+/-- **The index of `TauCeti.smoothSegmentPathL B₀ B₁` vanishes between limits joined by invertible
+operators.** -/
+theorem index_familyDomainTrajectoryOperator_smoothSegmentPathL_eq_zero_of_path [CompleteSpace D]
+    [CompleteSpace H] (hι : IsCompactOperator ι) {B₀ B₁ : D →L[ℝ] H} (γ : Path B₀ B₁)
+    (hSymm : ∀ t, ∀ x y : D, ⟪γ t x, ι y⟫_ℝ = ⟪ι x, γ t y⟫_ℝ) (hγ : ∀ t, (γ t).IsInvertible)
+    (hbdd : ∀ t, ∃ c, ∀ x, ‖(γ t - B₀) x‖ ≤ c * ‖ι x‖) :
+    (familyDomainTrajectoryOperator (p := 2) ι (smoothSegmentPathL (μ := μ₀) B₀ B₁)).index = 0 := by
+  have hSymm₀ : ∀ x y : D, ⟪B₀ x, ι y⟫_ℝ = ⟪ι x, B₀ y⟫_ℝ := by
+    simpa only [Path.source] using hSymm 0
+  have hB₀ : B₀.IsInvertible := by simpa only [Path.source] using hγ 0
+  -- The smooth segment family from `B₀` to `γ t` satisfies the hypotheses of the Fredholm theorem.
+  have hF (t : unitInterval) :
+      (familyDomainTrajectoryOperator (p := 2) ι (smoothSegmentPathL B₀ (γ t))).IsFredholm :=
+    isFredholm_familyDomainTrajectoryOperator_smoothSegmentPathL hι hSymm₀ hB₀ (hSymm t) (hγ t)
+      (hbdd t)
+  -- Along the path, the index of the smooth segment family is constant.
+  have hpath := Continuous.index_eq_of_preconnectedSpace
+    ((continuous_familyDomainTrajectoryOperator ι).comp
+      ((lipschitzWith_smoothSegmentPathL B₀).continuous.comp γ.continuous)) hF 0 1
+  simp only [Path.source, Path.target] at hpath
+  rw [← hpath]
+  exact index_familyDomainTrajectoryOperator_smoothSegmentPathL_self hSymm₀ hB₀
+
 /-- **The index vanishes between limits joined by invertible operators.** Let `ι` be compact and
 let `γ` be a path from `B₀` to `B₁` of invertible `ι`-symmetric operators `γ t` whose differences
 `γ t - B₀` are bounded through `ι`. Let `A(s)` converge to `B₀` at `-∞` and to `B₁` at `∞`, and
@@ -97,29 +196,15 @@ theorem index_familyDomainTrajectoryOperator_eq_zero_of_path [CompleteSpace D] [
     (htop : Tendsto A atTop (𝓝 B₁))
     (hc : ∀ T, ∃ c, ∀ᵐ s ∂volume, s ∈ Ioo (-T) T → ∀ x, ‖(A s - B₁) x‖ ≤ c * ‖ι x‖) :
     (familyDomainTrajectoryOperator (p := 2) ι AL).index = 0 := by
-  have hSymm₀ : ∀ x y : D, ⟪B₀ x, ι y⟫_ℝ = ⟪ι x, B₀ y⟫_ℝ := by simpa using hSymm 0
-  have hB₀ : B₀.IsInvertible := by simpa using hγ 0
-  have hSymm₁ : ∀ x y : D, ⟪B₁ x, ι y⟫_ℝ = ⟪ι x, B₁ y⟫_ℝ := by simpa using hSymm 1
-  have hB₁ : B₁.IsInvertible := by simpa using hγ 1
-  -- The smooth segment family from `B₀` to `γ t` satisfies the hypotheses of the Fredholm theorem.
-  have hF (t : unitInterval) :
-      (familyDomainTrajectoryOperator (p := 2) ι (smoothSegmentPathL B₀ (γ t))).IsFredholm :=
-    isFredholm_familyDomainTrajectoryOperator hι hSymm₀ hB₀ (hSymm t) (hγ t)
-      (coeFn_smoothSegmentPathL _ _) (eventuallyEq_smoothSegmentPath_atBot _ _).tendsto
-      (eventuallyEq_smoothSegmentPath_atTop _ _).tendsto
-      (ContinuousLinearMap.exists_ae_norm_smoothSegmentPath_sub_apply_le (hbdd t))
-  -- Along the path, the index of the smooth segment family is constant.
-  have hpath := Continuous.index_eq_of_preconnectedSpace
-    ((continuous_familyDomainTrajectoryOperator ι).comp
-      ((lipschitzWith_smoothSegmentPathL B₀).continuous.comp γ.continuous)) hF 0 1
-  simp only [Path.source, Path.target] at hpath
-  -- At `t = 0` the smooth segment family is constant, at `t = 1` it has the limits of `A`.
-  rw [index_familyDomainTrajectoryOperator_eq hι hSymm₀ hB₀ hSymm₁ hB₁ hAL hbot htop hc
-    (coeFn_smoothSegmentPathL B₀ B₁) (eventuallyEq_smoothSegmentPath_atBot _ _).tendsto
-    (eventuallyEq_smoothSegmentPath_atTop _ _).tendsto
-    (ContinuousLinearMap.exists_ae_norm_smoothSegmentPath_sub_apply_le (by simpa using hbdd 1)),
-    ← hpath, smoothSegmentPathL_self, familyDomainTrajectoryOperator_toLp_const]
-  exact index_domainTrajectoryOperator hSymm₀ hB₀
+  have hSymm₀ : ∀ x y : D, ⟪B₀ x, ι y⟫_ℝ = ⟪ι x, B₀ y⟫_ℝ := by
+    simpa only [Path.source] using hSymm 0
+  have hB₀ : B₀.IsInvertible := by simpa only [Path.source] using hγ 0
+  have hSymm₁ : ∀ x y : D, ⟪B₁ x, ι y⟫_ℝ = ⟪ι x, B₁ y⟫_ℝ := by
+    simpa only [Path.target] using hSymm 1
+  have hB₁ : B₁.IsInvertible := by simpa only [Path.target] using hγ 1
+  rw [index_familyDomainTrajectoryOperator_eq_smoothSegmentPathL hι hSymm₀ hB₀ hSymm₁ hB₁ hAL hbot
+    htop hc (by simpa only [Path.target] using hbdd 1)]
+  exact index_familyDomainTrajectoryOperator_smoothSegmentPathL_eq_zero_of_path hι γ hSymm hγ hbdd
 
 /-- **The index vanishes between shifts across no eigenvalue.** Let `ι` be compact and `B` an
 `ι`-symmetric operator such that `B - c ι` is invertible for every `c` between `a` and `b`. Let
