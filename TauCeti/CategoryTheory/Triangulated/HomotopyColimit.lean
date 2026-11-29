@@ -158,14 +158,13 @@ def isColimitMapCoconeOfMilnorTriangle {X : ℕ ⥤ T} [HasCoproduct X.obj] {M :
     IsCokernel.ofIso _ hex.gIsCokernel _ iso.symm iso.symm (Iso.refl _)
       (by simp [iso, hcomp]) (by simp [iso])
   exact IsColimit.ofIsoColimit ((X ⋙ F).isColimitCoconeOfSequenceDifference hcok)
-    (Cocone.ext (Iso.refl _) fun n ↦
-      (Category.comp_id _).trans <|
-        (Functor.coconeOfSequenceDifference_ι_app (X ⋙ F) _ _ n).trans <|
-          (congrArg (Sigma.ι (X ⋙ F).obj n ≫ ·) (Cofork.π_ofπ _ _)).trans <|
-            (ι_comp_sigmaComparison_assoc F X.obj n (F.map ψ)).trans <|
-              (F.map_comp (Sigma.ι X.obj n) ψ).symm.trans <|
-                (congrArg F.map (coconeOfMilnorTriangle_ι_app ht n).symm).trans
-                  (Functor.mapCocone_ι_app F (coconeOfMilnorTriangle ht) n).symm)
+    (Cocone.ext (Iso.refl _) fun n ↦ by
+      -- Unfold the cocone legs (`coconeOfSequenceDifference_ι_app`, `Cofork.π_ofπ`,
+      -- `coconeOfMilnorTriangle_ι_app`, `mapCocone_ι_app`) and bridge the dependent
+      -- `HasCoproduct` instance between `X ⋙ F` and `fun b ↦ F.obj (X.obj b)`.
+      change (Sigma.ι (fun b ↦ F.obj (X.obj b)) n ≫ sigmaComparison F X.obj ≫ F.map ψ) ≫
+          𝟙 (F.obj M) = F.map (Sigma.ι X.obj n ≫ ψ)
+      simp only [Category.comp_id, ι_comp_sigmaComparison_assoc, ← F.map_comp])
 
 /-- **Factoring out of a compact object into a Milnor homotopy colimit:** if `Hom(A, -)` preserves
 countable coproducts, then every morphism from `A` into a Milnor homotopy colimit `M` of `X`
@@ -842,20 +841,21 @@ def milnorShortComplexAddIso (ht : Triangle.mk X.sequenceDifference ψ δ ∈ di
     (Iso.refl (E.obj (op M)))
     (Tower.ofFunctorLimEquiv (X.op ⋙ E)).symm.toAddCommGrpIso
     (AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun z ↦ by
-      have h1 : E.milnorLimOneToObjAdd ht
+      -- Unfold `ShortComplex.map (forget₂ (ModuleCat ℤ) AddCommGrpCat)`, `toAddCommGrpIso.hom`,
+      -- and `AddCommGrpCat.ofHom`/`ModuleCat.ofHom` wrappers across `AddCommGrpCat.toIntModule`.
+      change E.milnorLimOneToObjAdd ht
             ((Tower.ofFunctorLimOneEquiv ((X ⋙ shiftFunctor T (1 : ℤ)).op ⋙ E)).symm z) =
-          ((E ⋙ AddCommGrpCat.toIntModule.{s}).milnorLimOneToObj ht) z :=
-        (E.milnorLimOneToObjAdd_apply ht _).trans <|
-          congrArg ((E ⋙ AddCommGrpCat.toIntModule.{s}).milnorLimOneToObj ht)
-            ((Tower.ofFunctorLimOneEquiv
-              ((X ⋙ shiftFunctor T (1 : ℤ)).op ⋙ E)).apply_symm_apply z)
-      exact h1)
+          ((E ⋙ AddCommGrpCat.toIntModule.{s}).milnorLimOneToObj ht) z
+      rw [E.milnorLimOneToObjAdd_apply ht]
+      exact congrArg ((E ⋙ AddCommGrpCat.toIntModule.{s}).milnorLimOneToObj ht)
+        ((Tower.ofFunctorLimOneEquiv ((X ⋙ shiftFunctor T (1 : ℤ)).op ⋙ E)).apply_symm_apply z))
     (AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun u ↦ by
-      have h1 : E.milnorObjToLimAdd ht u =
+      -- Unfold `ShortComplex.map (forget₂ (ModuleCat ℤ) AddCommGrpCat)`, `toAddCommGrpIso.hom`,
+      -- and `AddCommGrpCat.ofHom`/`ModuleCat.ofHom` wrappers across `AddCommGrpCat.toIntModule`.
+      change E.milnorObjToLimAdd ht u =
           (Tower.ofFunctorLimEquiv (X.op ⋙ E)).symm
-            (((E ⋙ AddCommGrpCat.toIntModule.{s}).milnorObjToLim ht) u) :=
-        E.milnorObjToLimAdd_apply ht u
-      exact h1)
+            (((E ⋙ AddCommGrpCat.toIntModule.{s}).milnorObjToLim ht) u)
+      exact E.milnorObjToLimAdd_apply ht u)
 
 @[simp]
 theorem milnorShortComplexAddIso_hom_τ₁
