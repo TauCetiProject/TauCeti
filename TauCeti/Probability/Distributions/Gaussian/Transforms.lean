@@ -97,8 +97,10 @@ theorem integrable_exp_mul_gaussianReal (hX : HasGaussianLaw X P) (t : ℝ) :
 /-- The exact exponential-integrability domain of a real Gaussian random variable is all of the
 real line. -/
 theorem integrableExpSet_gaussianReal (hX : HasGaussianLaw X P) :
-    integrableExpSet X P = Set.univ :=
-  Set.eq_univ_of_forall hX.integrable_exp_mul_gaussianReal
+    integrableExpSet X P = Set.univ := by
+  apply Set.eq_univ_of_forall
+  intro t
+  simpa only [integrableExpSet, Set.mem_ofPred_eq] using hX.integrable_exp_mul_gaussianReal t
 
 end HasGaussianLaw
 
@@ -207,8 +209,8 @@ theorem integrable_exp_mul_sum_mul_gaussianReal {Ω γ : Type*} {mΩ : Measurabl
   have hcard : (0 : ℝ) < s.card := mod_cast hs.card_pos
   refine integrable_exp_mul_sum_of_integrable_exp_mul (p := fun _ ↦ (s.card : ℝ))
     (fun _ _ ↦ hcard) (by simp [hcard.ne']) fun i hi ↦ ?_
-  simpa only [mul_assoc] using (hLaw i hi).integrable_fun_comp
-    (integrable_exp_mul_gaussianReal (s.card * r * y i))
+  simpa only [mul_assoc] using
+    (hLaw i hi).hasGaussianLaw.integrable_exp_mul_gaussianReal (s.card * r * y i)
 
 /-- The moment-generating function of a linear form `g ↦ y ⬝ᵥ g` under a finite product of
 real Gaussian laws `gaussianReal (μ l) (v l)`, that is, for a vector of independent Gaussian

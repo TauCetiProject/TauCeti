@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 public import TauCeti.MeasureTheory.Function.PolynomialMemLp
 
 /-!
@@ -30,9 +31,9 @@ Mathlib's `memLp_id_gaussianReal'` (Fernique) and Gaussian density API
 (`gaussianReal_of_var_ne_zero`, `measurable_gaussianPDF`, `gaussianPDFReal_def`) are consumed, not
 re-derived.
 
-The companion `ProbabilityTheory.HasLaw.integrable_abs_sub_pow_gaussianReal` and
-`ProbabilityTheory.HasLaw.integrable_sub_pow_gaussianReal` transport shifted-power integrability
-to random variables with a real Gaussian law.
+The companion `ProbabilityTheory.HasGaussianLaw.integrable_abs_sub_pow_gaussianReal` and
+`ProbabilityTheory.HasGaussianLaw.integrable_sub_pow_gaussianReal` give shifted-power
+integrability for real Gaussian random variables.
 -/
 
 public section
@@ -126,24 +127,29 @@ theorem integrable_eval_mul_exp_neg_sq (q : ℝ[X]) :
 
 end TauCeti
 
-namespace ProbabilityTheory.HasLaw
+namespace ProbabilityTheory.HasGaussianLaw
 
 open MeasureTheory
 open scoped ENNReal NNReal
 
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ} {m : ℝ} {v : ℝ≥0}
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 
 /-- Every natural power of the deviation of a real Gaussian random variable from any fixed center
 is integrable. -/
-theorem integrable_sub_pow_gaussianReal (hX : HasLaw X (gaussianReal m v) P) (a : ℝ) (n : ℕ) :
-    Integrable (fun ω ↦ (X ω - a) ^ n) P :=
-  (ProbabilityTheory.gaussianReal_sub_const hX a).integrable_fun_comp
-    (TauCeti.integrable_pow_gaussianReal (m - a) v n)
+theorem integrable_sub_pow_gaussianReal (hX : HasGaussianLaw X P) (a : ℝ) (n : ℕ) :
+    Integrable (fun ω ↦ (X ω - a) ^ n) P := by
+  let _ := hX.isProbabilityMeasure
+  have hXa : MemLp (fun ω ↦ X ω - a) (n : ℝ≥0∞) P :=
+    (hX.memLp (by simp)).sub (memLp_const a)
+  have hmeas : AEStronglyMeasurable (fun ω ↦ (X ω - a) ^ n) P :=
+    ((hX.aemeasurable.sub_const a).pow_const n).aestronglyMeasurable
+  rw [← integrable_norm_iff hmeas]
+  simpa only [norm_pow] using hXa.integrable_norm_pow'
 
 /-- Every natural power of the absolute deviation of a real Gaussian random variable from any
 fixed center is integrable. -/
-theorem integrable_abs_sub_pow_gaussianReal (hX : HasLaw X (gaussianReal m v) P) (a : ℝ) (n : ℕ) :
+theorem integrable_abs_sub_pow_gaussianReal (hX : HasGaussianLaw X P) (a : ℝ) (n : ℕ) :
     Integrable (fun ω ↦ |X ω - a| ^ n) P := by
   simpa only [abs_pow] using (hX.integrable_sub_pow_gaussianReal a n).abs
 
-end ProbabilityTheory.HasLaw
+end ProbabilityTheory.HasGaussianLaw
