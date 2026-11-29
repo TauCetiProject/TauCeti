@@ -188,7 +188,7 @@ lemma exact_ι₀ {Z : C} (I : InjectiveResolution Z) :
   I.exact₀
 
 /-- The comparison `desc f I J` of injective resolutions lifts `f` along the augmentations. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma ι₀_comp_desc_f_zero {Y Z : C} (f : Z ⟶ Y)
     (I : InjectiveResolution Y) (J : InjectiveResolution Z) :
     J.ι₀ ≫ (desc f I J).f 0 = f ≫ I.ι₀ := by
