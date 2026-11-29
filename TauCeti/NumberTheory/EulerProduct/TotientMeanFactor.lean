@@ -47,9 +47,8 @@ does not depend on `S`. In particular the product over any set of primes `p > lo
   upper bound.
 * `TauCeti.sum_totientMeanFactor_sub_one_le`: `∑_{k ∈ s} (γ_n(k) - 1) ≤ 4 (2 ^ n - 1) / (m + 1)`
   for a finite set `s` of natural numbers `k > m`.
-* `TauCeti.multipliable_totientMeanFactor`, `TauCeti.one_le_tprod_totientMeanFactor`: the product
-  of `γ_n(k)` over any set of natural numbers converges and is at least `1`, with no condition on
-  the set.
+* `TauCeti.multipliable_totientMeanFactor`: the product of `γ_n(k)` over any set of natural
+  numbers converges, with no condition on the set.
 * `TauCeti.tsum_totientMeanFactor_sub_one_le`, `TauCeti.tprod_totientMeanFactor_le_exp`: for a
   set `S` of natural numbers `k > m`, `∑_{k ∈ S} (γ_n(k) - 1) ≤ 4 (2 ^ n - 1) / (m + 1)` and
   `∏_{k ∈ S} γ_n(k) ≤ exp (4 (2 ^ n - 1) / (m + 1))`; these upper bounds need every element of
@@ -201,12 +200,6 @@ theorem multipliable_totientMeanFactor (n : ℕ) (S : Set ℕ) :
     ((summable_totientMeanFactor_sub_one n).subtype (· ∈ S))
   simpa only [Function.comp_def, add_sub_cancel] using h
 
-/-- The product of the factors `γ_n(k)` over any set of natural numbers is at least `1`. -/
-theorem one_le_tprod_totientMeanFactor (n : ℕ) (S : Set ℕ) :
-    1 ≤ ∏' k : S, totientMeanFactor n k :=
-  le_hasProd_of_le_prod (multipliable_totientMeanFactor n S).hasProd fun _ ↦
-    one_le_prod₀ fun k _ ↦ one_le_totientMeanFactor_natCast n k
-
 /-- `γ_n(k) - 1` is nonnegative, so it is its own norm. -/
 private theorem norm_totientMeanFactor_natCast_sub_one (n k : ℕ) :
     ‖totientMeanFactor n k - 1‖ = totientMeanFactor n k - 1 :=
@@ -243,6 +236,11 @@ theorem abs_tprod_totientMeanFactor_sub_one_le (n : ℕ) {y : ℝ} (hy : 0 < y) 
   have hK : (0 : ℝ) ≤ 4 * (2 ^ n - 1) :=
     mul_nonneg zero_le_four (sub_nonneg.2 (one_le_pow₀ one_le_two))
   have hfloor : ∀ k ∈ S, ⌊y⌋₊ < k := fun k hk ↦ (Nat.floor_lt hy.le).2 (hS k hk)
+  have hone : 1 ≤ ∏' k : S, totientMeanFactor n k := by
+    simpa only [Finset.prod_empty] using
+      Multipliable.prod_le_tprod_of_nonneg (f := fun k : S ↦ totientMeanFactor n k) (s := ∅)
+        (by simp) (fun k _ ↦ one_le_totientMeanFactor_natCast n k)
+        (multipliable_totientMeanFactor n S)
   have ht0 : 0 ≤ 4 * (2 ^ n - 1) / ((⌊y⌋₊ : ℝ) + 1) := div_nonneg hK (by positivity)
   have hty : 4 * (2 ^ n - 1) / ((⌊y⌋₊ : ℝ) + 1) ≤ 4 * (2 ^ n - 1) / y :=
     div_le_div_of_nonneg_left hK hy (Nat.lt_floor_add_one y).le
@@ -252,7 +250,7 @@ theorem abs_tprod_totientMeanFactor_sub_one_le (n : ℕ) {y : ℝ} (hy : 0 < y) 
     ((abs_of_nonneg ht0).trans_le ht1)
   calc |∏' k : S, totientMeanFactor n k - 1|
       = ∏' k : S, totientMeanFactor n k - 1 :=
-        abs_of_nonneg (sub_nonneg.2 (one_le_tprod_totientMeanFactor n S))
+        abs_of_nonneg (sub_nonneg.2 hone)
     _ ≤ Real.exp (4 * (2 ^ n - 1) / ((⌊y⌋₊ : ℝ) + 1)) - 1 :=
         sub_le_sub_right (tprod_totientMeanFactor_le_exp n hfloor) 1
     _ ≤ |Real.exp (4 * (2 ^ n - 1) / ((⌊y⌋₊ : ℝ) + 1)) - 1| := le_abs_self _
