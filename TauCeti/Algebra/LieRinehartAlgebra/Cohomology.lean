@@ -136,6 +136,11 @@ theorem lie_smul_right {ι : Type*} [Fintype ι] [DecidableEq ι]
   restrictScalars_injective R <| by
     simp only [restrictScalars_lieDeriv, restrictScalars_smul, restrictScalars_add,
       lie_smul_right]
+/-- Scaling the differentiating element `x` by `a : A` in degree `0` scales the Lie derivative. -/
+@[simp] theorem lieDeriv_smul_left_zero (a : A) (x : L) (ω : L [⋀^Fin 0]→ₗ[A] A) :
+    lieDeriv R (a • x) ω = a • lieDeriv R x ω := by
+  ext v
+  simp [LieRinehartRing.lie_smul_eq_mul]
 end LieDeriv
 
 section Differential
@@ -178,20 +183,21 @@ private theorem curryLeft_d_restrictScalars_smul :
           mul_comm (⁅w k, a⁆), smul_mul_assoc, mul_comm _ (⁅w k, a⁆)]
       simp only [restrictScalars_apply, LieRinehartRing.lie_smul_eq_mul, hterm, sub_eq_add_neg,
         Finset.sum_add_distrib, Finset.sum_neg_distrib, ← Finset.mul_sum]; ring
-    rw [hlie, curryLeft_restrictScalars_smul R ω a x,
+    rw [hlie, curryLeft_restrictScalars_apply_smul R ω a x,
       lieModule_d_smul_apply a ((ω.curryLeft x).restrictScalars R) w, curryLeft_restrictScalars]
     simp only [restrictScalars_apply, smul_eq_mul, mul_sub]; abel
 
 /-- The Chevalley–Eilenberg differential on `A`-multilinear alternating cochains of `(R, A, L)`. -/
 def d (n : ℕ) : (L [⋀^Fin n]→ₗ[A] A) →ₗ[R] L [⋀^Fin (n + 1)]→ₗ[A] A where
-  toFun ω := ofCurryLeftSMul A (LieModule.Cohomology.d R L A n (ω.restrictScalars R))
-    (curryLeft_d_restrictScalars_smul ω)
+  toFun ω :=
+    (LieModule.Cohomology.d R L A n (ω.restrictScalars R)).ofRestrictScalarsOfCurryLeftApplySMul
+      A (curryLeft_d_restrictScalars_smul ω)
   map_add' _ _ := restrictScalars_injective R (by simp)
   map_smul' _ _ := restrictScalars_injective R (by simp)
 variable {R A L}
 @[simp] theorem restrictScalars_d (n : ℕ) (ω : L [⋀^Fin n]→ₗ[A] A) :
     (d R A L n ω).restrictScalars R = LieModule.Cohomology.d R L A n (ω.restrictScalars R) :=
-  restrictScalars_ofCurryLeftSMul _ (curryLeft_d_restrictScalars_smul ω)
+  restrictScalars_ofRestrictScalarsOfCurryLeftApplySMul _ (curryLeft_d_restrictScalars_smul ω)
 /-- Evaluating the Lie–Rinehart differential `d` agrees with `TauCeti.LieModule.Cohomology.d`. -/
 theorem d_apply_eq_lieModule_d_apply (n : ℕ) (ω : L [⋀^Fin n]→ₗ[A] A) (v : Fin (n + 1) → L) :
     d R A L n ω v = LieModule.Cohomology.d R L A n (ω.restrictScalars R) v := by
@@ -207,6 +213,12 @@ theorem d_apply_eq_lieModule_d_apply (n : ℕ) (ω : L [⋀^Fin n]→ₗ[A] A) (
   restrictScalars_injective R <| by
     simpa only [← curryLeft_restrictScalars, restrictScalars_d, restrictScalars_sub,
       restrictScalars_lieDeriv] using LieModule.Cohomology.curryLeft_d_succ (ω.restrictScalars R) x
+/-- Scaling the differentiating element `x` by `a : A` in positive degree satisfies Cartan's
+formula `L_{a • x} ω = a • ι_x (d ω) + d (a • ι_x ω)`. -/
+theorem lieDeriv_smul_left_succ {n : ℕ} (a : A) (x : L) (ω : L [⋀^Fin (n + 1)]→ₗ[A] A) :
+    lieDeriv R (a • x) ω =
+      a • (d R A L (n + 1) ω).curryLeft x + d R A L n (a • ω.curryLeft x) := by
+  rw [eq_add_of_sub_eq (curryLeft_d_succ ω (a • x)).symm, map_smul, map_smul]
 /-- The differential of a `0`-cochain evaluates to the anchor action on its value `ω ![]`. -/
 @[simp] theorem d_zero_apply (ω : L [⋀^Fin 0]→ₗ[A] A) (v : Fin 1 → L) :
     d R A L 0 ω v = ⁅v 0, ω ![]⁆ := by
@@ -234,7 +246,7 @@ theorem d_smul_apply {n : ℕ} (a : A) (ω : L [⋀^Fin n]→ₗ[A] A) (v : Fin 
   restrictScalars_injective R <| by simp
 variable (R A L)
 /-- The Chevalley–Eilenberg differential squares to zero as a composite of linear maps. -/
-theorem d_comp_d (n : ℕ) : d R A L (n + 1) ∘ₗ d R A L n = 0 := LinearMap.ext (d_d n)
+@[simp] theorem d_comp_d (n : ℕ) : d R A L (n + 1) ∘ₗ d R A L n = 0 := LinearMap.ext (d_d n)
 /-- The Chevalley–Eilenberg cochain complex of `(R, A, L)` in `ModuleCat R`. -/
 noncomputable def cochainComplex : CochainComplex (ModuleCat R) ℕ :=
   CochainComplex.of (fun n ↦ ModuleCat.of R (L [⋀^Fin n]→ₗ[A] A))

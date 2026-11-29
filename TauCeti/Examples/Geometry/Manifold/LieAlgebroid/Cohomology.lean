@@ -58,18 +58,18 @@ theorem scaledTangentReal_bracket (u v : VFℝ) : scaledTangentReal.bracket u v 
     scaledTangentReal.bracket u v x = x • mlieBracket 𝓘(ℝ, ℝ) u v x := by
   simp [scaledTangentReal_bracket, ContMDiffSection.smul_apply]
 /-- Degree-zero Chevalley–Eilenberg differential on `scaledTangentReal`: `d_A f (∂_x) = x f'(x)`. -/
-theorem scaledTangentReal_extDeriv_zero_apply (f : C∞ℝ) (x : ℝ) :
+theorem scaledTangentReal_extDeriv_zero_apply_const_one (f : C∞ℝ) (x : ℝ) :
     (scaledTangentReal.extDeriv 0
         (ContMDiffSection.constOfIsEmptyEquiv 𝓘(ℝ, ℝ) ℝ ∞ (TangentSpace 𝓘(ℝ, ℝ)) (Fin 0) f)) x
           ![constVectorFieldSection ∞ (1 : ℝ) x] = x * fderiv ℝ f x 1 := by
   rw [scaledTangentReal.extDeriv_zero_apply]
   simp [mvfderiv_eq_fderiv]
 /-- `d_A x` on `scaledTangentReal` evaluates on `∂_x` to `x` and vanishes at `0`. -/
-theorem scaledTangentReal_extDeriv_zero_id_apply (x : ℝ) :
+theorem scaledTangentReal_extDeriv_zero_id_apply_const_one (x : ℝ) :
     (scaledTangentReal.extDeriv 0
         (ContMDiffSection.constOfIsEmptyEquiv 𝓘(ℝ, ℝ) ℝ ∞ (TangentSpace 𝓘(ℝ, ℝ)) (Fin 0)
           ContMDiffMap.id)) x ![constVectorFieldSection ∞ (1 : ℝ) x] = x := by
-  rw [scaledTangentReal_extDeriv_zero_apply, ContMDiffMap.coe_id]; simp
+  rw [scaledTangentReal_extDeriv_zero_apply_const_one, ContMDiffMap.coe_id]; simp
 /-- Degree-zero cocycles of `scaledTangentReal` on `ℝ` are precisely the constant functions. -/
 theorem scaledTangentReal_extDeriv_zero_eq_zero_iff
     (η : Cₛ^∞⟮𝓘(ℝ, ℝ); ℝ [⋀^Fin 0]→L[ℝ] ℝ,
@@ -87,7 +87,8 @@ theorem scaledTangentReal_extDeriv_zero_eq_zero_iff
         (Fin 0)).apply_symm_apply η |>.symm
     have hcompl : ∀ x ∈ ({0}ᶜ : Set ℝ), lineDerivation ℝ (1 : ℝ) f x = 0 := fun x hx ↦ by
       have hx' := congr($hη x ![constVectorFieldSection ∞ (1 : ℝ) x])
-      rw [hηf, scaledTangentReal_extDeriv_zero_apply, ← lineDerivation_apply_apply] at hx'
+      rw [hηf, scaledTangentReal_extDeriv_zero_apply_const_one,
+        ← lineDerivation_apply_apply] at hx'
       exact (mul_eq_zero.mp hx').resolve_left hx
     have hfderiv (x : ℝ) : fderiv ℝ f x = 0 := by
       ext; rw [← lineDerivation_apply_apply]

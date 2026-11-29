@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Alternating.Curry
+import TauCeti.LinearAlgebra.Alternating.Curry
 
 /-!
 # Restriction of scalars for alternating maps
@@ -22,6 +23,9 @@ and `N`, `AlternatingMap.restrictScalars R f` reinterprets `f` as an `R`-alterna
 * `AlternatingMap.restrictScalarsₗ`: `AlternatingMap.restrictScalars` bundled as a linear map.
 * `AlternatingMap.ofRestrictScalars`: upgrade an `R`-alternating map that is `A`-homogeneous in
   each coordinate to an `A`-alternating map `M [⋀^ι]→ₗ[A] N`.
+* `AlternatingMap.ofRestrictScalarsOfCurryLeftApplySMul`: upgrade an `R`-alternating map in `n + 1`
+  arguments that is `A`-homogeneous in its first argument (`curryLeft`) to
+  `M [⋀^Fin (n + 1)]→ₗ[A] N`.
 -/
 
 public section
@@ -170,75 +174,69 @@ theorem curryLeft_restrictScalars {n : ℕ} (f : M [⋀^Fin (n + 1)]→ₗ[A] N)
 
 /-- Currying an `A`-multilinear alternating map after scalar restriction commutes with `A`-scalar
 multiplication in the first argument. -/
-theorem curryLeft_restrictScalars_smul [SMulCommClass R A N] {n : ℕ}
+theorem curryLeft_restrictScalars_apply_smul [SMulCommClass R A N] {n : ℕ}
     (f : M [⋀^Fin (n + 1)]→ₗ[A] N) (a : A) (m : M) :
     (f.restrictScalars R).curryLeft (a • m) = a • (f.curryLeft m).restrictScalars R := by
   rw [curryLeft_restrictScalars, map_smul, restrictScalars_smul]
 
 end Curry
 
-section OfCurryLeftSMul
+section OfRestrictScalarsOfCurryLeftApplySMul
 
 variable (A : Type*) {R M N : Type*} [CommSemiring R] [Semiring A]
   [AddCommMonoid M] [AddCommMonoid N] [Module R M] [Module A M] [Module R N] [Module A N]
   {n : ℕ}
 
-private theorem map_update_zero_smul (f : M [⋀^Fin (n + 1)]→ₗ[R] N)
-    (hf : ∀ (a : A) (m : M) (w : Fin n → M), f.curryLeft (a • m) w = a • f.curryLeft m w)
-    (v : Fin (n + 1) → M) (a : A) (m : M) :
-    f (Function.update v 0 (a • m)) = a • f (Function.update v 0 m) := by
-  rw [← Fin.cons_self_tail v, Fin.update_cons_zero, Fin.update_cons_zero]
-  simpa only [curryLeft_apply_apply, Matrix.vecCons] using hf a m (Fin.tail v)
-
 /-- Upgrade an `R`-alternating map `f` to an `A`-alternating map given `A`-homogeneity in its
 first argument (`curryLeft`). -/
-def ofCurryLeftSMul (f : M [⋀^Fin (n + 1)]→ₗ[R] N)
+def ofRestrictScalarsOfCurryLeftApplySMul (f : M [⋀^Fin (n + 1)]→ₗ[R] N)
     (hf : ∀ (a : A) (m : M) (w : Fin n → M), f.curryLeft (a • m) w = a • f.curryLeft m w) :
     M [⋀^Fin (n + 1)]→ₗ[A] N :=
-  f.ofRestrictScalars A fun v i a m ↦ by
-    by_cases hi : i = 0
-    · subst hi; exact map_update_zero_smul A f hf v a m
-    · set u₁ := Function.update v i (a • m); set u₂ := Function.update v i m
-      have hswap : f (u₁ ∘ Equiv.swap 0 i) = a • f (u₂ ∘ Equiv.swap 0 i) := by
-        simp only [u₁, u₂, Function.update_comp_equiv, Equiv.symm_swap, Equiv.swap_apply_right]
-        exact map_update_zero_smul A f hf (v ∘ Equiv.swap 0 i) a m
-      have h₁ : f (u₁ ∘ Equiv.swap 0 i) + f u₁ = 0 := f.map_swap_add u₁ (Ne.symm hi)
-      have h₂ : f (u₁ ∘ Equiv.swap 0 i) + a • f u₂ = 0 := by
-        rw [hswap, ← smul_add, f.map_swap_add u₂ (Ne.symm hi), smul_zero]
-      rw [← zero_add (f u₁), ← h₂, add_right_comm _ (a • f u₂), h₁, zero_add]
+  f.ofRestrictScalars A ((forall_map_update_smul_iff_curryLeft_apply_smul A f).2 hf)
 
 @[simp]
-theorem coe_ofCurryLeftSMul (f : M [⋀^Fin (n + 1)]→ₗ[R] N)
+theorem coe_ofRestrictScalarsOfCurryLeftApplySMul (f : M [⋀^Fin (n + 1)]→ₗ[R] N)
     (hf : ∀ (a : A) (m : M) (w : Fin n → M), f.curryLeft (a • m) w = a • f.curryLeft m w) :
-    ⇑(ofCurryLeftSMul A f hf) = f := (rfl)
+    ⇑(f.ofRestrictScalarsOfCurryLeftApplySMul A hf) = f := (rfl)
 
 @[simp]
-theorem ofCurryLeftSMul_apply (f : M [⋀^Fin (n + 1)]→ₗ[R] N)
+theorem ofRestrictScalarsOfCurryLeftApplySMul_apply (f : M [⋀^Fin (n + 1)]→ₗ[R] N)
     (hf : ∀ (a : A) (m : M) (w : Fin n → M), f.curryLeft (a • m) w = a • f.curryLeft m w)
-    (v : Fin (n + 1) → M) : ofCurryLeftSMul A f hf v = f v := (rfl)
+    (v : Fin (n + 1) → M) : f.ofRestrictScalarsOfCurryLeftApplySMul A hf v = f v := (rfl)
 
 @[simp]
-theorem restrictScalars_ofCurryLeftSMul {R A M N : Type*} [CommSemiring R] [Semiring A] [SMul R A]
-    [AddCommMonoid M] [AddCommMonoid N] [Module R M] [Module A M] [IsScalarTower R A M]
+theorem restrictScalars_ofRestrictScalarsOfCurryLeftApplySMul {R A M N : Type*}
+    [CommSemiring R] [Semiring A] [SMul R A] [AddCommMonoid M] [AddCommMonoid N]
+    [Module R M] [Module A M] [IsScalarTower R A M]
     [Module R N] [Module A N] [IsScalarTower R A N] {n : ℕ} (f : M [⋀^Fin (n + 1)]→ₗ[R] N)
     (hf : ∀ (a : A) (m : M) (w : Fin n → M), f.curryLeft (a • m) w = a • f.curryLeft m w) :
-    (ofCurryLeftSMul A f hf).restrictScalars R = f := ext fun _ ↦ rfl
+    (f.ofRestrictScalarsOfCurryLeftApplySMul A hf).restrictScalars R = f := ext fun _ ↦ rfl
+
+@[simp]
+theorem ofRestrictScalarsOfCurryLeftApplySMul_restrictScalars {R A M N : Type*}
+    [CommSemiring R] [Semiring A] [SMul R A] [AddCommMonoid M] [AddCommMonoid N]
+    [Module R M] [Module A M] [IsScalarTower R A M]
+    [Module R N] [Module A N] [IsScalarTower R A N] {n : ℕ} (f : M [⋀^Fin (n + 1)]→ₗ[A] N)
+    (hf : ∀ (a : A) (m : M) (w : Fin n → M),
+      (f.restrictScalars R).curryLeft (a • m) w = a • (f.restrictScalars R).curryLeft m w) :
+    (f.restrictScalars R).ofRestrictScalarsOfCurryLeftApplySMul A hf = f := ext fun _ ↦ rfl
 
 /-- An `R`-alternating map in `n + 1` variables lifts uniquely along `restrictScalars R` to an
 `A`-alternating map if and only if it is `A`-homogeneous in its first argument (`curryLeft`). -/
-theorem existsUnique_restrictScalars_eq_iff_curryLeft_smul (A : Type*) {R M N : Type*}
+theorem existsUnique_restrictScalars_eq_iff_curryLeft_apply_smul (A : Type*) {R M N : Type*}
     [CommSemiring R] [Semiring A] [SMul R A] [AddCommMonoid M] [AddCommMonoid N]
     [Module R M] [Module A M] [IsScalarTower R A M] [Module R N] [Module A N] [IsScalarTower R A N]
     {n : ℕ} (f : M [⋀^Fin (n + 1)]→ₗ[R] N) :
     (∃! F : M [⋀^Fin (n + 1)]→ₗ[A] N, F.restrictScalars R = f) ↔
       ∀ (a : A) (m : M) (w : Fin n → M), f.curryLeft (a • m) w = a • f.curryLeft m w := by
-  refine ⟨?_, fun hf ↦ ⟨ofCurryLeftSMul A f hf, restrictScalars_ofCurryLeftSMul f hf,
+  refine ⟨?_, fun hf ↦ ⟨f.ofRestrictScalarsOfCurryLeftApplySMul A hf,
+    restrictScalars_ofRestrictScalarsOfCurryLeftApplySMul f hf,
     fun F hF ↦ (restrictScalars_injective R)
-      (hF.trans (restrictScalars_ofCurryLeftSMul f hf).symm)⟩⟩
+      (hF.trans (restrictScalars_ofRestrictScalarsOfCurryLeftApplySMul f hf).symm)⟩⟩
   rintro ⟨F, rfl, -⟩ a m w
   simpa only [curryLeft_apply_apply, restrictScalars_apply, Matrix.vecCons,
     Fin.update_cons_zero] using F.map_update_smul (Fin.cons m w) 0 a m
 
-end OfCurryLeftSMul
+end OfRestrictScalarsOfCurryLeftApplySMul
 
 end AlternatingMap

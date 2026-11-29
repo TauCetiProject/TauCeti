@@ -7,11 +7,11 @@ module
 
 public import Mathlib.Geometry.Manifold.VectorField.Pullback
 public import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
-public import TauCeti.Geometry.Manifold.VectorField.Constant
 import Mathlib.Geometry.Manifold.Algebra.LieGroup
 import Mathlib.Geometry.Manifold.BumpFunction
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Geometry.Manifold.VectorField.Constant
 
 /-!
 # Vector fields read in the charts of a manifold modelled on its own model space

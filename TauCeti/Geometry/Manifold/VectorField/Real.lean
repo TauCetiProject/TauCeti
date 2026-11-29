@@ -44,10 +44,15 @@ theorem eq_realFieldCoord_smul {n : ℕ∞ω}
     u = u.realFieldCoord • constVectorFieldSection n (1 : ℝ) := by
   ext x; apply (NormedSpace.fromTangentSpace x).injective; simp [ContMDiffSection.smul_apply]
 
+/-- The scalar coordinate of the unit constant vector field `∂_x` is `1`. -/
+@[simp] theorem realFieldCoord_constVectorFieldSection_one {n : ℕ∞ω} :
+    (constVectorFieldSection n (1 : ℝ)).realFieldCoord = 1 := by
+  ext x; simp
+
 /-- Taking the scalar coordinate of `f • constVectorFieldSection n 1` recovers `f`. -/
-@[simp] theorem realFieldCoord_smul_constVectorFieldSection {n : ℕ∞ω} (f : C^n⟮𝓘(ℝ, ℝ), ℝ; ℝ⟯) :
+theorem realFieldCoord_smul_constVectorFieldSection {n : ℕ∞ω} (f : C^n⟮𝓘(ℝ, ℝ), ℝ; ℝ⟯) :
     (f • constVectorFieldSection n (1 : ℝ)).realFieldCoord = f := by
-  ext x; simp [ContMDiffSection.smul_apply]
+  ext x; simp
 
 /-- `C^n`-function-linear equivalence between `C^n` vector fields on `ℝ` and `C^n` scalar
 functions `ℝ → ℝ`. -/
@@ -73,7 +78,7 @@ noncomputable def realFieldCoordEquiv {n : ℕ∞ω} :
     (u + v).realFieldCoord = u.realFieldCoord + v.realFieldCoord :=
   realFieldCoordEquiv.map_add u v
 
-theorem realFieldCoord_smul {n : ℕ∞ω} (f : C^n⟮𝓘(ℝ, ℝ), ℝ; ℝ⟯)
+@[simp] theorem realFieldCoord_smul {n : ℕ∞ω} (f : C^n⟮𝓘(ℝ, ℝ), ℝ; ℝ⟯)
     (u : Cₛ^n⟮𝓘(ℝ, ℝ); ℝ, (TangentSpace 𝓘(ℝ, ℝ) : ℝ → Type _)⟯) :
     (f • u).realFieldCoord = f * u.realFieldCoord :=
   realFieldCoordEquiv.map_smul f u
