@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.Equiv.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.Transport
 public import TauCeti.NumberTheory.QuadraticForm.Global.FormInvariants
 public import TauCeti.NumberTheory.QuadraticForm.Global.LocalRealization
 public import TauCeti.NumberTheory.QuadraticForm.Global.Transport.Basic
 import TauCeti.LinearAlgebra.Basis.Semilinear
+import TauCeti.NumberTheory.QuadraticForm.Global.Transport.Predicates
 
 /-!
 # Transporting systems of local invariants along isomorphisms of number fields
@@ -45,6 +47,8 @@ fields, for instance between a number field and a copy of it in another universe
 * `GlobalFormInvariants.discrAtFinitePlace_map`, `GlobalFormInvariants.discrAtRealPlace_map`: the
   local discriminants of the transported system are the transported local discriminants.
 * `GlobalFormInvariants.hasseProduct_map`: the Hasse product is unchanged.
+* `GlobalFormInvariants.map_refl`, `GlobalFormInvariants.map_trans`: transport along the identity
+  is trivial, and transport along a composite is the composite of the transports.
 * `GlobalFormInvariants.map_symm_map`, `GlobalFormInvariants.map_map_symm`: transporting back along
   `e.symm` recovers the system.
 * `GlobalFormInvariants.isAdmissible_map_iff`: a system is admissible exactly when its transport
@@ -120,28 +124,6 @@ theorem realPositiveIndex_map (w : {w : InfinitePlace L // w.IsReal}) :
     (I.map e).realPositiveIndex w = I.realPositiveIndex ((realEquivOfRingEquiv e).symm w) :=
   (rfl)
 
--- Not `@[simp]`: `simp` proves it from `realPositiveIndex_map` and the functoriality of
--- `realEquivOfRingEquiv`.
-/-- The positive index of the transported system at the real place corresponding to `w` is the
-positive index of the system at `w`. -/
-theorem realPositiveIndex_map_realEquivOfRingEquiv (w : {w : InfinitePlace K // w.IsReal}) :
-    (I.map e).realPositiveIndex (realEquivOfRingEquiv e w) = I.realPositiveIndex w := by
-  rw [realPositiveIndex_map, Equiv.symm_apply_apply]
-
--- Not `@[simp]`: `simp` proves it from `realNegativeIndex_def` and `realPositiveIndex_map`.
-/-- The negative index of the transported system at the real place corresponding to `w` is the
-negative index of the system at `w`. -/
-theorem realNegativeIndex_map_realEquivOfRingEquiv (w : {w : InfinitePlace K // w.IsReal}) :
-    (I.map e).realNegativeIndex (realEquivOfRingEquiv e w) = I.realNegativeIndex w := by
-  simp
-
--- Not `@[simp]`: `simp` proves it from `realHasse_def` and `realPositiveIndex_map`.
-/-- The real Hasse sign of the transported system at the real place corresponding to `w` is the
-real Hasse sign of the system at `w`. -/
-theorem realHasse_map_realEquivOfRingEquiv (w : {w : InfinitePlace K // w.IsReal}) :
-    (I.map e).realHasse (realEquivOfRingEquiv e w) = I.realHasse w := by
-  simp
-
 /-- **Local discriminants of the transported system.** For finite places `v` of `K` and `w` of `L`
 and a ring homomorphism `τ : K_v →+* L_w` extending `e`, the discriminant of the transported system
 at `w` is the image under `τ` of the discriminant of the system at `v`. -/
@@ -152,8 +134,8 @@ theorem discrAtFinitePlace_map {v : HeightOneSpectrum (𝓞 K)} {w : HeightOneSp
   have h : (algebraMap L (w.adicCompletion L)).comp (e : K →+* L) =
       (τ : _ →+* _).comp (algebraMap K (v.adicCompletion K)) :=
     RingHom.ext fun x ↦ (hτ x).symm
-  rw [discrAtFinitePlace_def, discrAtFinitePlace_def, discr_map, ← LinearMap.comp_apply,
-    ← RingHom.squareClassMap_comp, h, RingHom.squareClassMap_comp, LinearMap.comp_apply]
+  rw [discrAtFinitePlace_def, discrAtFinitePlace_def, discr_map,
+    ← RingHom.squareClassMap_comp_apply, h, RingHom.squareClassMap_comp_apply]
 
 -- Not `@[simp]`: `simp` proves it from `discrAtRealPlace_def` and
 -- `NumberField.InfinitePlace.embedding_of_isReal_equivOfRingEquiv`.
@@ -164,8 +146,8 @@ theorem discrAtRealPlace_map (w : {w : InfinitePlace K // w.IsReal}) :
   have h : (embedding_of_isReal (realEquivOfRingEquiv e w).property).comp (e : K →+* L) =
       embedding_of_isReal w.property :=
     RingHom.ext fun x ↦ by simp [coe_realEquivOfRingEquiv]
-  rw [discrAtRealPlace_def, discrAtRealPlace_def, discr_map, ← LinearMap.comp_apply,
-    ← RingHom.squareClassMap_comp, h]
+  rw [discrAtRealPlace_def, discrAtRealPlace_def, discr_map,
+    ← RingHom.squareClassMap_comp_apply, h]
 
 open scoped Classical in
 /-- **The Hasse product is invariant under transport.** -/
@@ -175,22 +157,28 @@ theorem hasseProduct_map : (I.map e).hasseProduct = I.hasseProduct := by
     ← finprod_comp_equiv (HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e))
       (f := (I.map e).finiteHasse),
     ← Equiv.prod_comp (realEquivOfRingEquiv e) (I.map e).realHasse]
-  simp only [finiteHasse_map_equivOfRingEquiv, realHasse_map_realEquivOfRingEquiv]
+  simp only [finiteHasse_map_equivOfRingEquiv]
+  simp
+
+/-- Transporting along the identity of `K` leaves the system unchanged. -/
+@[simp]
+theorem map_refl : I.map (RingEquiv.refl K) = I := by
+  -- the finite places are reindexed by comaps along the identity, definitionally the identity
+  refine GlobalFormInvariants.ext rfl ?_ rfl (funext fun w ↦ ?_) <;> simp
+
+/-- Transporting along `e` and then along `f` is transporting along the composite `e.trans f`. -/
+theorem map_trans {M : Type*} [Field M] [NumberField M] (f : L ≃+* M) :
+    (I.map e).map f = I.map (e.trans f) := by
+  -- the finite places are reindexed by comaps, and a comap along a composite is definitionally the
+  -- composite of the comaps
+  refine GlobalFormInvariants.ext rfl ?_ rfl (funext fun w ↦ ?_)
+  · simp
+  · simp [RingEquiv.symm_trans]
 
 /-- Transporting along `e` and then back along `e.symm` recovers the system. -/
 @[simp]
 theorem map_symm_map : (I.map e).map e.symm = I := by
-  have hψ (v : HeightOneSpectrum (𝓞 K)) :
-      (HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e.symm)).symm v =
-        HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e) v :=
-    HeightOneSpectrum.ext <| by
-      rw [asIdeal_equivOfRingEquiv_symm, asIdeal_equivOfRingEquiv,
-        ← RingOfIntegers.mapRingEquiv_symm, Ideal.comap_symm]
-  refine GlobalFormInvariants.ext rfl (RingEquiv.squareClassMap_symm_squareClassMap e I.discr)
-    (funext fun v ↦ ?_) (funext fun w ↦ ?_)
-  · rw [finiteHasse_map, finiteHasse_map, hψ, Equiv.symm_apply_apply]
-  · rw [realPositiveIndex_map, realPositiveIndex_map, realEquivOfRingEquiv_symm e.symm,
-      RingEquiv.symm_symm, Equiv.symm_apply_apply]
+  rw [map_trans, RingEquiv.self_trans_symm, map_refl]
 
 /-- Transporting along `e.symm` and then along `e` recovers the system. -/
 @[simp]
@@ -208,12 +196,12 @@ theorem IsAdmissible.map {I : GlobalFormInvariants K} (hI : I.IsAdmissible) :
   realPositiveIndex_le_rank w := hI.realPositiveIndex_le_rank _
   discrAtRealPlace_eq w := by
     obtain ⟨w, rfl⟩ := (realEquivOfRingEquiv e).surjective w
-    rw [discrAtRealPlace_map, realNegativeIndex_map_realEquivOfRingEquiv, hI.discrAtRealPlace_eq]
-  hasFiniteMulSupport_finiteHasse := by
-    have h := hI.hasFiniteMulSupport_finiteHasse
-    rw [Function.HasFiniteMulSupport] at h ⊢
-    exact h.preimage
-      (HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e)).symm.injective.injOn
+    rw [discrAtRealPlace_map, hI.discrAtRealPlace_eq]
+    simp
+  hasFiniteMulSupport_finiteHasse :=
+    Function.HasFiniteMulSupport.fun_comp_of_injective (f := I.finiteHasse)
+      (HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e)).symm.injective
+      hI.hasFiniteMulSupport_finiteHasse
   finiteHasse_eq_one_of_rank_eq_one hn w := hI.finiteHasse_eq_one_of_rank_eq_one hn _
   finiteHasse_eq_one_of_rank_eq_two hn w hd := by
     rw [finiteHasse_map]
@@ -222,10 +210,7 @@ theorem IsAdmissible.map {I : GlobalFormInvariants K} (hI : I.IsAdmissible) :
     rw [discrAtFinitePlace_map e I τ.toRingHom (adicCompletionCongr_algebraMap _),
       RingEquiv.toRingHom_eq_coe] at hd
     apply RingEquiv.squareClassMap_injective τ
-    rw [hd, RingHom.squareClassMap_apply]
-    congr 1
-    ext
-    simp
+    rw [hd, RingHom.squareClassMap_apply, RingHom.toMonoidHom_eq_coe, Units.map_neg_one]
   hasseProduct_eq_one := by rw [hasseProduct_map, hI.hasseProduct_eq_one]
 
 /-- **A system is admissible exactly when its transport is.** -/
@@ -293,7 +278,7 @@ open TauCeti TauCeti.NumberField.QuadraticForm
 
 variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L]
 variable {V V' : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V]
-  [AddCommGroup V'] [Module L V'] [FiniteDimensional L V']
+  [AddCommGroup V'] [Module L V']
 
 /-- **The system of a transported form is the transported system.** For a regular form `Q` over a
 number field `K` and a semilinear equivalence `f : V ≃ₛₗ[e] V'` over a ring isomorphism
@@ -302,33 +287,23 @@ number field `K` and a semilinear equivalence `f : V ≃ₛₗ[e] V'` over a rin
 positive indices reindexed along the bijections of finite and real places. -/
 theorem globalInvariants_transport (e : K ≃+* L) (f : V ≃ₛₗ[(e : K →+* L)] V')
     (Q : _root_.QuadraticForm K V) (hQ : Q.Nondegenerate) :
+    letI : FiniteDimensional L V' := Module.Finite.of_surjective f.toLinearMap f.surjective
     (Q.transport f).globalInvariants ((nondegenerate_transport_iff f Q).mpr hQ) =
       (Q.globalInvariants hQ).map e := by
-  let _ : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
-  let _ : Invertible (2 : L) := invertibleOfNonzero two_ne_zero
-  obtain ⟨⟨n, a⟩, ha⟩ := exists_presentedForm_equivalent Q hQ
-  rw [presentedForm_eq_weightedSumSquares_coe] at ha
-  have ha' := ha.transport f (LinearEquiv.piCongrRightₛₗ fun _ ↦ e.toSemilinearEquiv)
-  rw [transport_weightedSumSquares] at ha'
-  replace ha' : (Q.transport f).Equivalent
-      (weightedSumSquares L fun i ↦ (Units.map (e : K →* L) (a i) : L)) := by
-    simpa only [Units.coe_map, MonoidHom.coe_ofClass] using ha'
+  let _ : FiniteDimensional L V' := Module.Finite.of_surjective f.toLinearMap f.surjective
   refine GlobalFormInvariants.ext ?_ ?_ (funext fun w ↦ ?_) (funext fun w ↦ ?_)
   · -- the rank: a semilinear equivalence over a ring isomorphism preserves the dimension
     simpa using f.finrank_eqₛₗ.symm
   · rw [globalInvariants_discr, GlobalFormInvariants.discr_map, globalInvariants_discr,
       discr_formClass_eq_squareClassMap_of_semilinearEquiv hQ _ f (transport_apply_apply f Q)]
-  · obtain ⟨v, rfl⟩ :=
-      (HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e)).surjective w
-    rw [GlobalFormInvariants.finiteHasse_map_equivOfRingEquiv, globalInvariants_finiteHasse,
-      globalInvariants_finiteHasse, finiteHasse_eq_prod_hilbertSymbol _ _ ha',
-      finiteHasse_eq_prod_hilbertSymbol _ _ ha]
-    simp only [hilbertSymbol_unitAtFinitePlace_equivOfRingEquiv]
+  · rw [GlobalFormInvariants.finiteHasse_map, globalInvariants_finiteHasse,
+      globalInvariants_finiteHasse]
+    exact finiteHasse_eq_of_semilinearEquiv_of_valuation_eq hQ _ f (transport_apply_apply f Q)
+      (e.valuation_eq_valuation_equivOfRingEquiv_symm w)
   · obtain ⟨w, rfl⟩ := (realEquivOfRingEquiv e).surjective w
-    rw [GlobalFormInvariants.realPositiveIndex_map_realEquivOfRingEquiv,
+    rw [GlobalFormInvariants.realPositiveIndex_map, Equiv.symm_apply_apply,
       globalInvariants_realPositiveIndex, globalInvariants_realPositiveIndex,
-      ha'.realPositiveIndex_eq, ha.realPositiveIndex_eq, realPositiveIndex_weightedSumSquares,
-      realPositiveIndex_weightedSumSquares]
-    simp [coe_realEquivOfRingEquiv]
+      realPositiveIndex_eq_sigPos, realPositiveIndex_eq_sigPos, atRealPlace_transport]
+    exact (QuadraticMap.Equivalent.sigPos_eq ⟨⟨_, transport_apply_apply _ _⟩⟩).symm
 
 end QuadraticForm

@@ -40,6 +40,8 @@ may move between the two conventions without choosing representatives.
   isomorphism, pushforward of square classes is inverted by pushforward along the inverse.
 * `RingHom.multiplicativeSquareClassMap` and `RingHom.squareClassMap`: pushforward of square
   classes along a field homomorphism, in the two conventions.
+* `RingHom.squareClassMap_comp_apply`: pushforward along a composite is the composite of the
+  pushforwards, pointwise.
 -/
 
 public section
@@ -273,6 +275,12 @@ theorem squareClassMap_comp (g : L →+* F) (f : K →+* L) :
   simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, elementaryTwoQuotientMap_comp_apply,
     LinearEquiv.symm_apply_apply]
 
+-- Not `@[simp]`: `simp` proves it from `squareClassMap_comp` and `LinearMap.comp_apply`.
+/-- Pointwise form of `RingHom.squareClassMap_comp`. -/
+theorem squareClassMap_comp_apply (g : L →+* F) (f : K →+* L) (x : SquareClassGroup K) :
+    (g.comp f).squareClassMap x = g.squareClassMap (f.squareClassMap x) := by
+  rw [squareClassMap_comp, LinearMap.comp_apply]
+
 end RingHom
 
 namespace RingEquiv
@@ -284,8 +292,8 @@ pushforward along its inverse. -/
 @[simp]
 theorem squareClassMap_symm_squareClassMap (e : K ≃+* L) (x : TauCeti.SquareClassGroup K) :
     (e.symm : L →+* K).squareClassMap ((e : K →+* L).squareClassMap x) = x := by
-  rw [← LinearMap.comp_apply, ← RingHom.squareClassMap_comp, RingEquiv.symm_comp,
-    RingHom.squareClassMap_id, LinearMap.id_apply]
+  rw [← RingHom.squareClassMap_comp_apply, RingEquiv.symm_comp, RingHom.squareClassMap_id,
+    LinearMap.id_apply]
 
 /-- Pushforward of additive square classes along a ring isomorphism of fields is injective. -/
 theorem squareClassMap_injective (e : K ≃+* L) :
@@ -297,8 +305,8 @@ undone by pushforward along the isomorphism. -/
 @[simp]
 theorem squareClassMap_squareClassMap_symm (e : K ≃+* L) (y : TauCeti.SquareClassGroup L) :
     (e : K →+* L).squareClassMap ((e.symm : L →+* K).squareClassMap y) = y := by
-  rw [← LinearMap.comp_apply, ← RingHom.squareClassMap_comp, RingEquiv.comp_symm,
-    RingHom.squareClassMap_id, LinearMap.id_apply]
+  rw [← RingHom.squareClassMap_comp_apply, RingEquiv.comp_symm, RingHom.squareClassMap_id,
+    LinearMap.id_apply]
 
 /-- Pushforward of additive square classes along a ring isomorphism of fields is surjective. -/
 theorem squareClassMap_surjective (e : K ≃+* L) :
