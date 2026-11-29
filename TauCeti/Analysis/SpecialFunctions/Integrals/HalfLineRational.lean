@@ -56,7 +56,8 @@ integral of the Stieltjes transform of `t⁻¹`, which diverges at `0`.
   `TauCeti.integral_Ioi_one_div_ofReal_add_pow`: integrability and exact value of
   `∫_{u > 0} 1 / (u + z) ^ (j + 2) du` on `Complex.slitPlane`;
 * `TauCeti.integrableOn_Ioi_inv_mul_inv_add` and `TauCeti.integral_Ioi_inv_mul_inv_add`:
-  integrability and exact value of `∫_c^∞ t⁻¹ (t + z)⁻¹ dt` for `c + z ∈ Complex.slitPlane`;
+  integrability and exact value `z⁻¹ (log (c + z) - log c)` of `∫_c^∞ t⁻¹ (t + z)⁻¹ dt` for `c > 0`
+  and `c + z ∈ Complex.slitPlane`, the value formula also for `z ≠ 0`;
 * `TauCeti.integrableOn_Ioi_one_div_mul_add` and `TauCeti.integral_Ioi_one_div_mul_add`: the real
   case `∫_c^∞ 1 / (t (t + r)) dt = (log (c + r) - log c) / r` for `c > 0`, `c + r > 0` and
   `r ≠ 0`.

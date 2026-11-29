@@ -74,6 +74,8 @@ In the other direction, a small logarithm bounds a power from above: if `log z �
 * `Real.log_sub_one_div_le_log`: `log a - 1 / m ≤ log m` for `0 ≤ m` and `0 ≤ a ≤ m + 1`.
 * `TauCeti.log_add_sub_log_le_log_one_add`: `log (T + r) - log T ≤ log (1 + r)` for `T ≥ 1` and
   `r ≥ 0`.
+* `TauCeti.log_add_sub_log_le_two_mul_log`: `log (T + r) - log T ≤ 2 log r` for `T ≥ 1`, `r ≥ 0`
+  and `log r ≥ 1`.
 -/
 
 public section
@@ -234,6 +236,14 @@ theorem log_add_sub_log_le_log_one_add {T r : ℝ} (hT : 1 ≤ T) (hr : 0 ≤ r)
   have hT0 : 0 < T := one_pos.trans_le hT
   rw [sub_le_iff_le_add, ← log_mul (by positivity) hT0.ne']
   exact log_le_log (by positivity) (by nlinarith)
+
+/-- For `T ≥ 1`, `r ≥ 0` and `log r ≥ 1`,
+`log (T + r) - log T ≤ log (1 + r) ≤ log r + log 2 ≤ 2 log r`, as `log 2 < 1`. -/
+theorem log_add_sub_log_le_two_mul_log {T r : ℝ} (hT : 1 ≤ T) (hr : 0 ≤ r) (hlog : 1 ≤ log r) :
+    log (T + r) - log T ≤ 2 * log r := by
+  have h := log_one_add_le_posLog (x := r)
+  rw [posLog_apply, max_eq_right (by linarith)] at h
+  linarith [log_add_sub_log_le_log_one_add hT hr, log_lt_sub_one_of_pos two_pos (by norm_num)]
 
 /-- **A power with a small logarithm is at most `1 + 2 ε`.** For every real `z`, if `log z ≤ L`
 and `n L ≤ ε` with `0 ≤ ε ≤ 1 / 2`, then `z^n ≤ 1 + 2 ε`. -/

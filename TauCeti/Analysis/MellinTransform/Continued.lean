@@ -64,7 +64,8 @@ of integrals `∫₀^∞ f(t) h(xt) dt` (DLMF §2.5(iii)) and of the distributio
 * `TauCeti.mellinContAtZero_eq_mellin`, `TauCeti.mellinContAtTop_eq_mellin`: the continuations
   agree with `mellin f` wherever it converges absolutely.
 * `TauCeti.mellinContAtZero_eq_of_le`, `TauCeti.mellinContAtTop_eq_of_le`: independence of the
-  number of terms where the domains overlap.
+  number of terms where the domains overlap. `TauCeti.mellinContAtTop_eq_of_le_of_isBigO`: the
+  same at `+∞` from remainder bounds at the intermediate orders only.
 * `TauCeti.differentiableOn_mellinContAtZero_sub_sum`,
   `TauCeti.differentiableOn_mellinContAtTop_add_sum`: holomorphy on the whole strip after removing
   the principal parts `a_k/(z + α_k)` (DLMF 2.5.25) and `-b_k/(z - β_k)` (DLMF 2.5.27).
@@ -465,20 +466,35 @@ theorem mellinContAtTop_succ [CompleteSpace E]
   exact hint.congr_fun (fun t ht ↦ by rw [sub_sum_comp_inv (zero_lt_one.trans ht)])
     measurableSet_Ioi
 
+/-- The continuations at `+∞` through `n ≤ m` terms agree at `z` when, for every intermediate
+order `n ≤ k < m`, the remainder after `k` terms is `O(t^{-Re β_k})` at `+∞` and
+`Re z < Re β_k`. -/
+theorem mellinContAtTop_eq_of_le_of_isBigO [CompleteSpace E] (hf : LocallyIntegrableOn f (Ioi 0))
+    {m : ℕ} (hnm : n ≤ m)
+    (hrem : ∀ k, n ≤ k → k < m →
+      (fun t : ℝ ↦ f t - ∑ i ∈ Finset.range k, (t : ℂ) ^ (-β i) • b i) =O[atTop]
+        fun t ↦ (t : ℂ) ^ (-β k))
+    (hz : ∀ k, n ≤ k → k < m → z.re < (β k).re) :
+    mellinContAtTop f b β m z = mellinContAtTop f b β n z := by
+  induction m, hnm using Nat.le_induction with
+  | base => rfl
+  | succ m hnm ih =>
+    have hzm : z.re < (β m).re := hz m hnm (Nat.lt_succ_self m)
+    rw [mellinContAtTop_succ (integrableOn_Ioi_cpow_smul_of_isBigO
+      (hf.sub (locallyIntegrableOn_sum_cpow_smul (fun k ↦ -β k) b m))
+      ((hrem m hnm (Nat.lt_succ_self m)).trans_ofReal_cpow_rpow (eventually_gt_atTop 0)
+        (neg_re (β m))) hzm)
+      (Or.inr hzm), ih (fun k hk hkm ↦ hrem k hk (hkm.trans (Nat.lt_succ_self m)))
+      (fun k hk hkm ↦ hz k hk (hkm.trans (Nat.lt_succ_self m)))]
+
 /-- The continuations at `+∞` through `n ≤ m` terms agree on the domain `Re z < Re β_n` of the
 first, for an expansion at `+∞` with `Re β_k` increasing. -/
 theorem mellinContAtTop_eq_of_le [CompleteSpace E] (hf : LocallyIntegrableOn f (Ioi 0))
     (hexp : HasAsymptoticExpansion atTop (fun k (t : ℝ) ↦ (t : ℂ) ^ (-β k)) b f)
     (hβ : Monotone fun k ↦ (β k).re) {m : ℕ} (hnm : n ≤ m) (hz : z.re < (β n).re) :
-    mellinContAtTop f b β m z = mellinContAtTop f b β n z := by
-  induction m, hnm using Nat.le_induction with
-  | base => rfl
-  | succ m hnm ih =>
-    have hzm : z.re < (β m).re := hz.trans_le (hβ hnm)
-    rw [mellinContAtTop_succ (integrableOn_Ioi_cpow_smul_of_isBigO
-      (hf.sub (locallyIntegrableOn_sum_cpow_smul (fun k ↦ -β k) b m))
-      ((hexp.isBigO m).trans_ofReal_cpow_rpow (eventually_gt_atTop 0) (neg_re (β m))) hzm)
-      (Or.inr hzm), ih]
+    mellinContAtTop f b β m z = mellinContAtTop f b β n z :=
+  mellinContAtTop_eq_of_le_of_isBigO hf hnm (fun k _ _ ↦ hexp.isBigO k)
+    fun _ hk _ ↦ hz.trans_le (hβ hk)
 
 /-- Removing the principal parts `-b_k/(z - β_k)`, i.e. adding `∑ b_k/(z - β_k)`, leaves a function
 holomorphic on the whole strip `-c < Re z < Re β_n`, for `f = O(t^c)` at `0+` (DLMF 2.5.27). The
@@ -728,18 +744,19 @@ theorem integrableOn_Ioi_cpow_smul_sub_sum (hf : LocallyIntegrableOn f (Ioi 0)) 
   have h := hj.trans (isBigO_ofReal_cpow_rpow (eventually_gt_atTop 0) (-((j : ℂ) + α)))
   rwa [hre] at h
 
-/-- `tⁿ` times the remainder after `n + 1` terms is integrable on `(0, ∞)`. -/
+/-- `tⁿ` times the remainder after `n + 1` terms is integrable on `(0, ∞)` when `f` is locally
+integrable on `(0, ∞)` and `tⁿ f(t)` is integrable on `(0, 1]`. -/
 theorem integrableOn_pow_smul_sub_sum_succ (hα₀ : 0 < α) (hα₁ : α < 1)
-    (hf : LocallyIntegrableOn f (Ici 0)) {n : ℕ}
+    (hf : LocallyIntegrableOn f (Ioi 0)) {n : ℕ}
+    (h₀ : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ n • f t) (Ioc 0 1))
     (hn : (fun t : ℝ ↦ f t - ∑ k ∈ Finset.range (n + 1), (t : ℂ) ^ (-((k : ℂ) + α)) • a k)
       =O[atTop] fun t ↦ (t : ℂ) ^ (-(((n + 1 : ℕ) : ℂ) + α))) :
     IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ n •
       (f t - ∑ k ∈ Finset.range (n + 1), (t : ℂ) ^ (-((k : ℂ) + α)) • a k)) (Ioi 0) := by
   rw [← Ioc_union_Ioi_eq_Ioi zero_le_one]
-  refine (integrableOn_Ioc_pow_smul_sub_sum (integrableOn_Ioc_pow_smul
-    (hf.integrableOn_Ioc_of_Ici 1) n) (by push_cast; linarith)).union ?_
+  refine (h₀.pow_smul_sub_sum_Ioc (by push_cast; linarith)).union ?_
   simpa only [add_sub_cancel_right, cpow_natCast] using
-    integrableOn_Ioi_cpow_smul_sub_sum (hf.mono_set Ioi_subset_Ici_self) hn (w := (n : ℂ) + 1)
+    integrableOn_Ioi_cpow_smul_sub_sum hf hn (w := (n : ℂ) + 1)
       (by push_cast; simp only [add_re, natCast_re, one_re]; linarith)
 
 /-- An expansion at `+∞` through `n + 1` terms gives one through `n` terms. -/
@@ -763,37 +780,48 @@ theorem isBigO_sub_sum_of_succ {n : ℕ}
   rw [Finset.sum_range_succ]
   abel
 
+/-- An expansion at `+∞` through `n` terms gives one through every `m ≤ n` terms. -/
+theorem isBigO_sub_sum_of_le {m n : ℕ} (hmn : m ≤ n)
+    (hn : (fun t : ℝ ↦ f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-((k : ℂ) + α)) • a k) =O[atTop]
+      fun t ↦ (t : ℂ) ^ (-((n : ℂ) + α))) :
+    (fun t : ℝ ↦ f t - ∑ k ∈ Finset.range m, (t : ℂ) ^ (-((k : ℂ) + α)) • a k) =O[atTop]
+      fun t ↦ (t : ℂ) ^ (-((m : ℂ) + α)) := by
+  induction n, hmn using Nat.le_induction with
+  | base => exact hn
+  | succ n _ ih => exact ih (isBigO_sub_sum_of_succ hn)
+
 /-- Subtracting the term `k = n` does not change the continued Mellin transform at `s + 1`,
 `s < n`. -/
 theorem mellinContAtTop_succ_natCast_add_one [CompleteSpace E] (hα₀ : 0 < α)
-    (hf : LocallyIntegrableOn f (Ici 0)) {n : ℕ}
+    (hf : LocallyIntegrableOn f (Ioi 0)) {n : ℕ}
     (hn : (fun t : ℝ ↦ f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-((k : ℂ) + α)) • a k) =O[atTop]
       fun t ↦ (t : ℂ) ^ (-((n : ℂ) + α)))
     {s : ℕ} (hs : s < n) :
     mellinContAtTop f a (fun k ↦ (k : ℂ) + α) (n + 1) ((s : ℂ) + 1) =
       mellinContAtTop f a (fun k ↦ (k : ℂ) + α) n ((s : ℂ) + 1) := by
   have hs' : (s : ℝ) + 1 ≤ n := by exact_mod_cast hs
-  exact mellinContAtTop_succ (integrableOn_Ioi_cpow_smul_sub_sum (hf.mono_set Ioi_subset_Ici_self)
-    hn (by simp only [add_re, natCast_re, one_re]; linarith))
+  exact mellinContAtTop_succ (integrableOn_Ioi_cpow_smul_sub_sum hf hn
+    (by simp only [add_re, natCast_re, one_re]; linarith))
     (Or.inr (by simp only [add_re, natCast_re, ofReal_re, one_re]; linarith))
 
 /-- At `n + 1`, the continued Mellin transform through `n + 1` terms is the absolutely convergent
-Mellin integral of the remainder `f_{n+1}`. -/
+Mellin integral of the remainder `f_{n+1}`, when `f` is locally integrable on `(0, ∞)` and `tⁿ f(t)`
+is integrable on `(0, 1]`. -/
 theorem mellinContAtTop_natCast_add_one_eq_integral [CompleteSpace E] (hα₀ : 0 < α)
-    (hα₁ : α < 1) (hf : LocallyIntegrableOn f (Ici 0)) {n : ℕ}
+    (hα₁ : α < 1) (hf : LocallyIntegrableOn f (Ioi 0)) {n : ℕ}
+    (h₀ : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ n • f t) (Ioc 0 1))
     (hn : (fun t : ℝ ↦ f t - ∑ k ∈ Finset.range (n + 1), (t : ℂ) ^ (-((k : ℂ) + α)) • a k)
       =O[atTop] fun t ↦ (t : ℂ) ^ (-(((n + 1 : ℕ) : ℂ) + α))) :
     mellinContAtTop f a (fun k ↦ (k : ℂ) + α) (n + 1) ((n : ℂ) + 1) =
       ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ n •
         (f t - ∑ k ∈ Finset.range (n + 1), (t : ℂ) ^ (-((k : ℂ) + α)) • a k) := by
-  have h := integrableOn_pow_smul_sub_sum_succ hα₀ hα₁ hf hn
+  have h := integrableOn_pow_smul_sub_sum_succ hα₀ hα₁ hf h₀ hn
   rw [← Ioc_union_Ioi_eq_Ioi zero_le_one, setIntegral_union (Ioc_disjoint_Ioi le_rfl)
     measurableSet_Ioi (h.mono_set Ioc_subset_Ioi_self) (h.mono_set (Ioi_subset_Ioi zero_le_one)),
     mellinContAtTop_def]
   simp only [add_sub_cancel_right, cpow_natCast]
   -- on `(0, 1]` the subtracted terms integrate to the principal parts
-  rw [integral_Ioc_pow_smul_sub_sum (integrableOn_Ioc_pow_smul
-    (hf.integrableOn_Ioc_of_Ici 1) n) (by push_cast; linarith)]
+  rw [integral_Ioc_pow_smul_sub_sum h₀ (by push_cast; linarith)]
   abel
 
 /-- At `n + 1`, the continued Mellin transform through `n + 1` terms of an expansion with
@@ -839,26 +867,18 @@ theorem mellinContAtTop_natCast_add_one_eq_integral_add_of_lt [CompleteSpace E]
         (f t - ∑ k ∈ Finset.range s, (t : ℂ) ^ (-((k : ℂ) + 1)) • a k)) +
       ∫ t in Ioi (1 : ℝ), (t : ℂ) ^ s •
         (f t - ∑ k ∈ Finset.range (s + 1), (t : ℂ) ^ (-((k : ℂ) + 1)) • a k) := by
-  induction n with
-  | zero => exact absurd hs (Nat.not_lt_zero s)
-  | succ m ih =>
-    rcases (Nat.lt_succ_iff.mp hs).lt_or_eq with hsm | rfl
-    · -- the bound through `m + 1` terms gives the one through `m`, and the term `k = m` does
-      -- not change the value at `s + 1`
-      have hm : (fun t : ℝ ↦ f t - ∑ k ∈ Finset.range m,
-          (t : ℂ) ^ (-((k : ℂ) + ((1 : ℝ) : ℂ))) • a k) =O[atTop]
-          fun t ↦ (t : ℂ) ^ (-((m : ℂ) + ((1 : ℝ) : ℂ))) :=
-        isBigO_sub_sum_of_succ (by simpa only [ofReal_one] using hn)
-      have h := mellinContAtTop_succ (n := m) (z := (s : ℂ) + 1)
-        (integrableOn_Ioi_cpow_smul_sub_sum hf hm (by
-          simp only [add_re, natCast_re, one_re]
-          exact_mod_cast Nat.add_lt_add_right hsm 1))
-        (Or.inr (by simp only [add_re, natCast_re, one_re, ofReal_re]
-                    exact_mod_cast Nat.add_lt_add_right hsm 1))
-      simp only [ofReal_one] at h hm
-      rw [h]
-      exact ih hm hsm
-    · exact mellinContAtTop_natCast_add_one_eq_integral_add h₀
+  -- the bound through `n` terms gives those through `s + 1 ≤ k < n`, and the terms `k ≥ s + 1`
+  -- do not change the value at `s + 1`
+  have hn₁ : (fun t : ℝ ↦ f t - ∑ k ∈ Finset.range n,
+      (t : ℂ) ^ (-((k : ℂ) + ((1 : ℝ) : ℂ))) • a k) =O[atTop]
+      fun t ↦ (t : ℂ) ^ (-((n : ℂ) + ((1 : ℝ) : ℂ))) := by
+    simpa only [ofReal_one] using hn
+  rw [mellinContAtTop_eq_of_le_of_isBigO hf hs
+    (fun k _ hkn ↦ by simpa only [ofReal_one] using isBigO_sub_sum_of_le hkn.le hn₁)
+    fun k hk _ ↦ by
+      simp only [add_re, natCast_re, one_re]
+      exact_mod_cast Nat.add_lt_add_right hk 1]
+  exact mellinContAtTop_natCast_add_one_eq_integral_add h₀
 
 /-- **The finite parts at the candidate poles `s + 1`** (DLMF 2.6.29). Let `f` be locally
 integrable on `[0, ∞)` with `f(t) - ∑_{k<n} a_k t^{-k-1} = O(t^{-n-1})` as `t → +∞`, the

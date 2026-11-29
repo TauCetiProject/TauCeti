@@ -131,49 +131,42 @@ theorem isBigO_cpow_neg_half_mul_schlafliAmplitude_rpow_sector (p : ℂ) {δ : �
     (fun w : ℂ ↦ w ^ (-(1 / 2 : ℂ)) * schlafliAmplitude p w)
       =O[Bornology.cobounded ℂ ⊓ 𝓟 {w : ℂ | |w.arg| ≤ Real.pi - δ}]
       (fun w : ℂ ↦ ‖w‖ ^ (|p.re| - 1)) := by
-  rcases lt_or_ge Real.pi δ with hπδ | hδπ
-  · have hemp : {w : ℂ | |w.arg| ≤ Real.pi - δ} = ∅ :=
-      eq_empty_iff_forall_notMem.mpr fun w hw ↦ by
-        rw [mem_ofPred_eq] at hw; linarith [abs_nonneg w.arg]
-    simp [hemp]
-  · set C := 4 ^ |p.re| * Real.exp (Real.pi * |p.im|) / Real.sqrt (Real.sin (δ / 2))
-    have hs_pos : 0 < Real.sin (δ / 2) :=
-      Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)
-    have hC : 0 ≤ C := by dsimp [C]; positivity
-    refine IsBigO.of_bound (max (2 ^ (|p.re| - 1 / 2)) 1 * C) ?_
-    filter_upwards [Filter.mem_inf_of_left (eventually_cobounded_le_norm 1),
-      Filter.mem_inf_of_right (mem_principal_self _)] with w hw1 hw_sec
-    have hw_pos : 0 < ‖w‖ := lt_of_lt_of_le zero_lt_one hw1
-    have hwn : ‖w ^ (-(1 / 2 : ℂ))‖ = ‖w‖ ^ (-(1 / 2 : ℝ)) := by
-      simpa using Complex.norm_cpow_real w (-(1 / 2))
-    have hrpow : (1 + ‖w‖) ^ (|p.re| - 1 / 2) ≤
-        max (2 ^ (|p.re| - 1 / 2)) 1 * ‖w‖ ^ (|p.re| - 1 / 2) := by
-      by_cases hexp : 0 ≤ |p.re| - 1 / 2
-      · calc (1 + ‖w‖) ^ (|p.re| - 1 / 2)
-            ≤ (2 * ‖w‖) ^ (|p.re| - 1 / 2) :=
-              Real.rpow_le_rpow (by positivity) (by linarith) hexp
-          _ = 2 ^ (|p.re| - 1 / 2) * ‖w‖ ^ (|p.re| - 1 / 2) :=
-              Real.mul_rpow zero_le_two hw_pos.le
-          _ ≤ max (2 ^ (|p.re| - 1 / 2)) 1 * ‖w‖ ^ (|p.re| - 1 / 2) :=
-              mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity)
-      · calc (1 + ‖w‖) ^ (|p.re| - 1 / 2)
-            ≤ ‖w‖ ^ (|p.re| - 1 / 2) :=
-              Real.rpow_le_rpow_of_nonpos hw_pos (by linarith) (not_le.mp hexp).le
-          _ = 1 * ‖w‖ ^ (|p.re| - 1 / 2) := (one_mul _).symm
-          _ ≤ max (2 ^ (|p.re| - 1 / 2)) 1 * ‖w‖ ^ (|p.re| - 1 / 2) :=
-              mul_le_mul_of_nonneg_right (le_max_right _ _) (by positivity)
-    have hcombine : ‖w‖ ^ (-(1 / 2 : ℝ)) * ‖w‖ ^ (|p.re| - 1 / 2) = ‖w‖ ^ (|p.re| - 1) := by
-      rw [← Real.rpow_add hw_pos]; congr 1; ring
-    rw [norm_mul, hwn, Real.norm_of_nonneg (by positivity)]
-    calc ‖w‖ ^ (-(1 / 2 : ℝ)) * ‖schlafliAmplitude p w‖
-        ≤ ‖w‖ ^ (-(1 / 2 : ℝ)) *
-            (C * (max (2 ^ (|p.re| - 1 / 2)) 1 * ‖w‖ ^ (|p.re| - 1 / 2))) :=
-          mul_le_mul_of_nonneg_left
-            ((norm_schlafliAmplitude_le_of_abs_arg_le p hδ₀ hw_sec).trans
-              (mul_le_mul_of_nonneg_left hrpow hC)) (by positivity)
-      _ = max (2 ^ (|p.re| - 1 / 2)) 1 * C *
-            (‖w‖ ^ (-(1 / 2 : ℝ)) * ‖w‖ ^ (|p.re| - 1 / 2)) := by ring
-      _ = max (2 ^ (|p.re| - 1 / 2)) 1 * C * ‖w‖ ^ (|p.re| - 1) := by rw [hcombine]
+  set C := 4 ^ |p.re| * Real.exp (Real.pi * |p.im|) / Real.sqrt (Real.sin (δ / 2))
+  have hC : 0 ≤ C := by dsimp [C]; positivity
+  refine IsBigO.of_bound (max (2 ^ (|p.re| - 1 / 2)) 1 * C) ?_
+  filter_upwards [Filter.mem_inf_of_left (eventually_cobounded_le_norm 1),
+    Filter.mem_inf_of_right (mem_principal_self _)] with w hw1 hw_sec
+  have hw_pos : 0 < ‖w‖ := lt_of_lt_of_le zero_lt_one hw1
+  have hwn : ‖w ^ (-(1 / 2 : ℂ))‖ = ‖w‖ ^ (-(1 / 2 : ℝ)) := by
+    simpa using Complex.norm_cpow_real w (-(1 / 2))
+  have hrpow : (1 + ‖w‖) ^ (|p.re| - 1 / 2) ≤
+      max (2 ^ (|p.re| - 1 / 2)) 1 * ‖w‖ ^ (|p.re| - 1 / 2) := by
+    by_cases hexp : 0 ≤ |p.re| - 1 / 2
+    · calc (1 + ‖w‖) ^ (|p.re| - 1 / 2)
+          ≤ (2 * ‖w‖) ^ (|p.re| - 1 / 2) :=
+            Real.rpow_le_rpow (by positivity) (by linarith) hexp
+        _ = 2 ^ (|p.re| - 1 / 2) * ‖w‖ ^ (|p.re| - 1 / 2) :=
+            Real.mul_rpow zero_le_two hw_pos.le
+        _ ≤ max (2 ^ (|p.re| - 1 / 2)) 1 * ‖w‖ ^ (|p.re| - 1 / 2) :=
+            mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity)
+    · calc (1 + ‖w‖) ^ (|p.re| - 1 / 2)
+          ≤ ‖w‖ ^ (|p.re| - 1 / 2) :=
+            Real.rpow_le_rpow_of_nonpos hw_pos (by linarith) (not_le.mp hexp).le
+        _ = 1 * ‖w‖ ^ (|p.re| - 1 / 2) := (one_mul _).symm
+        _ ≤ max (2 ^ (|p.re| - 1 / 2)) 1 * ‖w‖ ^ (|p.re| - 1 / 2) :=
+            mul_le_mul_of_nonneg_right (le_max_right _ _) (by positivity)
+  have hcombine : ‖w‖ ^ (-(1 / 2 : ℝ)) * ‖w‖ ^ (|p.re| - 1 / 2) = ‖w‖ ^ (|p.re| - 1) := by
+    rw [← Real.rpow_add hw_pos]; congr 1; ring
+  rw [norm_mul, hwn, Real.norm_of_nonneg (by positivity)]
+  calc ‖w‖ ^ (-(1 / 2 : ℝ)) * ‖schlafliAmplitude p w‖
+      ≤ ‖w‖ ^ (-(1 / 2 : ℝ)) *
+          (C * (max (2 ^ (|p.re| - 1 / 2)) 1 * ‖w‖ ^ (|p.re| - 1 / 2))) :=
+        mul_le_mul_of_nonneg_left
+          ((norm_schlafliAmplitude_le_of_abs_arg_le p hδ₀ hw_sec).trans
+            (mul_le_mul_of_nonneg_left hrpow hC)) (by positivity)
+    _ = max (2 ^ (|p.re| - 1 / 2)) 1 * C *
+          (‖w‖ ^ (-(1 / 2 : ℝ)) * ‖w‖ ^ (|p.re| - 1 / 2)) := by ring
+    _ = max (2 ^ (|p.re| - 1 / 2)) 1 * C * ‖w‖ ^ (|p.re| - 1) := by rw [hcombine]
 
 /-- When `|p.re| ≤ 1`, `w ↦ w ^ (-1 / 2) * schlafliAmplitude p w` is bounded near infinity on
 every closed subsector `{w : ℂ | |w.arg| ≤ π - δ}` (`0 < δ`). -/
