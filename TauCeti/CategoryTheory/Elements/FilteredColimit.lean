@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Elements
 public import Mathlib.CategoryTheory.Limits.Final
 public import Mathlib.CategoryTheory.Limits.Shapes.Grothendieck
 public import TauCeti.CategoryTheory.Grothendieck.Basic
+public import TauCeti.CategoryTheory.Elements.WeightedColimit
 
 import Mathlib.CategoryTheory.Limits.Types.Filtered
 import TauCeti.CategoryTheory.Elements.CostructuredArrow
@@ -259,95 +260,87 @@ end Colimits
 
 section WeightedColimits
 
-variable {C : Type*} [Category* C] {A : Type*} [Category* A]
-  (P : Cᵒᵖ ⥤ A) [∀ W : C ⥤ Type w, HasColimit ((π W).op ⋙ P)]
+variable {A : Type*} [Category* A]
+variable (P : Cᵒᵖ ⥤ A)
+variable [∀ W : C ⥤ Type w, HasColimitsOfShape W.Elementsᵒᵖ A]
+variable {J : Type*} [Category* J] {W : J ⥤ C ⥤ Type w} (t : Cocone W)
 
-/-- The colimit against a covariant weight, functorial in the weight. -/
-noncomputable abbrev colimitWithWeight : (C ⥤ Type w) ⥤ A where
-  obj W := colimit ((π W).op ⋙ P)
-  map {W W'} f :=
-    colimit.desc ((π W).op ⋙ P) ((colimit.cocone ((π W').op ⋙ P)).whisker f.mapElements.op)
-  map_id W := by
+private noncomputable def weightedCoconeTypes (s : Cocone (W ⋙ colimitWithWeight P)) (X : C) :
+    (W ⋙ (evaluation C (Type w)).obj X).CoconeTypes where
+  pt := P.obj (op X) ⟶ s.pt
+  ι j x := colimit.ι ((π (W.obj j)).op ⋙ P) (op ((W.obj j).elementsMk X x)) ≫ s.ι.app j
+  ι_naturality {j k} f := by
+    funext x
+    have h := congrArg
+      (colimit.ι ((π (W.obj j)).op ⋙ P) (op ((W.obj j).elementsMk X x)) ≫ ·) (s.w f)
+    simpa only [Functor.comp_map, Category.assoc, ι_colimitWithWeight_map_assoc,
+      Functor.const_obj_map, Category.comp_id] using! h
+
+variable (ht : ∀ X : C, IsColimit (((evaluation C (Type w)).obj X).mapCocone t))
+
+private noncomputable def weightedDescLeg (s : Cocone (W ⋙ colimitWithWeight P))
+    (X : C) (x : t.pt.obj X) : P.obj (op X) ⟶ s.pt :=
+  ((Types.isColimit_iff_coconeTypesIsColimit _).mp ⟨ht X⟩).desc
+    (weightedCoconeTypes P s X) x
+
+private theorem weightedDescLeg_apply (s : Cocone (W ⋙ colimitWithWeight P))
+    (j : J) (X : C) (x : (W.obj j).obj X) :
+    weightedDescLeg P t ht s X ((t.ι.app j).app X x) =
+      colimit.ι ((π (W.obj j)).op ⋙ P) (op ((W.obj j).elementsMk X x)) ≫ s.ι.app j :=
+  Functor.CoconeTypes.IsColimit.fac_apply
+    ((Types.isColimit_iff_coconeTypesIsColimit _).mp ⟨ht X⟩) _ j x
+
+private theorem weightedDescLeg_natural (s : Cocone (W ⋙ colimitWithWeight P))
+    {X Y : C} (f : X ⟶ Y) (x : t.pt.obj X) :
+    P.map f.op ≫ weightedDescLeg P t ht s X x =
+      weightedDescLeg P t ht s Y (t.pt.map f x) := by
+  obtain ⟨j, y, rfl⟩ := Types.jointly_surjective_of_isColimit (ht X) x
+  have hn := (t.ι.app j).naturality_apply f y
+  change (t.ι.app j).app Y ((W.obj j).map f y) =
+    t.pt.map f ((t.ι.app j).app X y) at hn
+  change P.map f.op ≫ weightedDescLeg P t ht s X ((t.ι.app j).app X y) =
+    weightedDescLeg P t ht s Y (t.pt.map f ((t.ι.app j).app X y))
+  rw [← hn, weightedDescLeg_apply, weightedDescLeg_apply]
+  let a := (W.obj j).elementsMk X y
+  let b := (W.obj j).elementsMk Y ((W.obj j).map f y)
+  let g : a ⟶ b := homMk f rfl
+  exact (reassoc_of% colimit.w ((π (W.obj j)).op ⋙ P) g.op) (s.ι.app j)
+
+private noncomputable def weightedDescCocone (s : Cocone (W ⋙ colimitWithWeight P)) :
+    Cocone ((π t.pt).op ⋙ P) where
+  pt := s.pt
+  ι.app x := weightedDescLeg P t ht s x.unop.obj x.unop.val
+  ι.naturality x y f := by
+    simp only [Functor.const_obj_map]
+    exact (weightedDescLeg_natural P t ht s f.unop.hom y.unop.val).trans
+      ((congrArg (weightedDescLeg P t ht s x.unop.obj) f.unop.map_val).trans
+        (Category.comp_id _).symm)
+
+/-- Weighting a presheaf by a pointwise colimit of weights gives the colimit of
+the corresponding weighted colimits. -/
+noncomputable def isColimitMapCoconeColimitWithWeight :
+    IsColimit ((colimitWithWeight P).mapCocone t) where
+  desc s := colimit.desc ((π t.pt).op ⋙ P) (weightedDescCocone P t ht s)
+  fac s j := by
     apply colimit.hom_ext
-    intro a
-    simp
-    rfl
-  map_comp f g := by
-    apply colimit.hom_ext
-    intro a
-    simp
-    rfl
-
-/-- A weight map sends each colimit injection to the injection indexed by its image. -/
-@[reassoc]
-theorem ι_colimitWithWeight_map {W W' : C ⥤ Type w} (f : W ⟶ W') (a : W.Elementsᵒᵖ) :
-    colimit.ι ((π W).op ⋙ P) a ≫ (colimitWithWeight P).map f =
-      colimit.ι ((π W').op ⋙ P) (f.mapElements.op.obj a) := by
-  exact colimit.ι_desc _ _
-
-section Filtered
-
-variable {J : Type*} [Category* J] [IsFilteredOrEmpty J]
-  {W : J ⥤ C ⥤ Type w} (t : Cocone W)
-
-/-- Weighting a presheaf by the pointwise filtered colimit of a diagram of weights gives the
-filtered colimit of the stagewise weighted colimits. -/
-noncomputable def isColimitMapCoconeColimitWithWeight
-    (ht : ∀ X : C, IsColimit (((evaluation C (Type w)).obj X).mapCocone t)) :
-    IsColimit ((colimitWithWeight P).mapCocone t) := by
-  let Q := colimitWithWeight P
-  let H := (π t.pt).op ⋙ P
-  let L := oppositeGrothendieckComparison t
-  have := final_oppositeGrothendieckComparison ht
-  let d := (colimit.cocone H).whisker L
-  have hd : IsColimit d :=
-    (Functor.Final.isColimitWhiskerEquiv L _).symm (colimit.isColimit H)
-  let make : Cocone (W ⋙ Q) → Cocone (L ⋙ H) := fun s ↦
-    { pt := s.pt
-      ι :=
-        { app := fun X ↦ colimit.ι ((π (W.obj X.base)).op ⋙ P) X.fiber ≫ s.ι.app X.base
-          naturality := by
-            intro X Y f
-            have h₁ := colimit.w ((π (W.obj Y.base)).op ⋙ P) f.fiber
-            have h₂ := s.w f.base
-            change P.map (((L.map f).unop.hom).op) ≫ _ = _
-            rw [oppositeGrothendieckComparison_map_unop_hom, Functor.const_obj_map]
-            -- Project the stage arrow to the base category before using the colimit relation.
-            change ((π (W.obj Y.base)).op ⋙ P).map f.fiber ≫
-              colimit.ι ((π (W.obj Y.base)).op ⋙ P) Y.fiber ≫ s.ι.app Y.base = _
-            calc
-              _ = colimit.ι ((π (W.obj Y.base)).op ⋙ P)
-                    ((W.map f.base).mapElements.op.obj X.fiber) ≫ s.ι.app Y.base :=
-                (reassoc_of% h₁) (s.ι.app Y.base)
-              _ = _ := by
-                erw [← ι_colimitWithWeight_map_assoc]
-                exact (congrArg
-                  (colimit.ι ((π (W.obj X.base)).op ⋙ P) X.fiber ≫ ·) h₂).trans
-                    (Category.comp_id _).symm
-
-            } }
-  exact
-    { desc := fun s ↦ hd.desc (make s)
-      fac := by
-        intro s j
-        apply colimit.hom_ext
-        intro x
-        change colimit.ι ((π (W.obj j)).op ⋙ P) x ≫
-          Q.map (t.ι.app j) ≫ hd.desc (make s) = _
-        rw [ι_colimitWithWeight_map_assoc]
-        exact hd.fac (make s) ⟨j, x⟩
-      uniq := by
-        intro s m hm
-        refine hd.uniq (make s) m ?_
-        intro X
-        change colimit.ι H (L.obj X) ≫ m =
-          colimit.ι ((π (W.obj X.base)).op ⋙ P) X.fiber ≫ s.ι.app X.base
-        have h := ι_colimitWithWeight_map_assoc P (t.ι.app X.base) X.fiber m
-        exact h.symm.trans (congrArg
-          (colimit.ι ((π (W.obj X.base)).op ⋙ P) X.fiber ≫ ·) (hm X.base)) }
-
-end Filtered
+    intro x
+    -- The mapped cocone leg is the action of the weight transformation.
+    change colimit.ι _ x ≫ (colimitWithWeight P).map (t.ι.app j) ≫ _ = _
+    erw [ι_colimitWithWeight_map_assoc P (t.ι.app j) x, colimit.ι_desc]
+    exact weightedDescLeg_apply P t ht s j x.unop.obj x.unop.val
+  uniq s m hm := by
+    apply colimit.hom_ext (F := (π t.pt).op ⋙ P)
+    intro x
+    obtain ⟨j, y, hy⟩ := Types.jointly_surjective_of_isColimit (ht x.unop.obj) x.unop.val
+    let a := op ((W.obj j).elementsMk x.unop.obj y)
+    have hx : (t.ι.app j).mapElements.op.obj a = x := by
+      exact congrArg (fun z : t.pt.obj x.unop.obj ↦ op (t.pt.elementsMk x.unop.obj z)) hy
+    have hleg : (colimitWithWeight P).map (t.ι.app j) ≫ m = s.ι.app j := hm j
+    rw [← hx]
+    erw [← ι_colimitWithWeight_map_assoc P (t.ι.app j) a, hleg, colimit.ι_desc]
+    exact (weightedDescLeg_apply P t ht s j x.unop.obj y).symm
 
 end WeightedColimits
+
 
 end CategoryTheory.Functor.Elements

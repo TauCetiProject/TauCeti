@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Elements.CostructuredArrow
-public import TauCeti.CategoryTheory.Elements.FilteredColimit
+public import TauCeti.CategoryTheory.Elements.WeightedColimit
 
 /-!
 # The weighted computation of presheaf left Kan extension
@@ -46,5 +46,16 @@ noncomputable def weightedPresheafIso (h : E.IsPointwiseLeftKanExtension) :
         IsPointwiseLeftKanExtensionAt.ι_isoColimitHomElements_inv_assoc]
       rw [← E.right.map_comp]
       rfl)
+
+/-- The weighted presheaf comparison sends a generator to the Kan unit at its
+source, followed by the map induced by the corresponding Hom element. -/
+@[reassoc (attr := simp)]
+theorem ι_weightedPresheafIso_hom_app (h : E.IsPointwiseLeftKanExtension) (X : D)
+    (a : (F ⋙ coyoneda.obj (op X)).Elementsᵒᵖ) :
+    colimit.ι ((Elements.π (F ⋙ coyoneda.obj (op X))).op ⋙ P) a ≫
+      (E.weightedPresheafIso h).hom.app (op X) =
+    E.hom.app (op a.unop.obj) ≫ E.right.map a.unop.val.op := by
+  unfold weightedPresheafIso
+  exact (h (op X)).ι_isoColimitHomElements_inv a
 
 end CategoryTheory.Functor.LeftExtension
