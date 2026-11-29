@@ -1,0 +1,605 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.BigOperators.Pi
+public import Mathlib.Algebra.Category.ModuleCat.Basic
+public import Mathlib.Algebra.Homology.Homotopy
+public import Mathlib.Algebra.Homology.HomotopyCategory.HomComplexSingle
+public import Mathlib.CategoryTheory.Limits.Shapes.Kernels
+public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
+
+/-!
+# Constructions on chain homotopies
+
+Constructions of chain homotopies, including composition of homotopy-commutative squares,
+transport and iteration of homotopies, and assembly of null-homotopies from components.
+
+`Homotopy.compSquare` composes specified square homotopies by postcomposing the first
+and precomposing the second, retaining their sum rather than choosing a new outer homotopy.
+
+`HomotopyEquiv.invNaturality` turns a strictly commutative square whose horizontal sides are the
+forward maps of chain homotopy equivalences, `e₁.hom ≫ b = a ≫ e₂.hom`, into a square of homotopy
+inverses commuting up to chain homotopy: `e₁.inv ≫ a` is homotopic to `b ≫ e₂.inv`. This is how a
+strictly natural chain homotopy equivalence, such as the inclusion of smooth singular chains into
+singular chains, has a homotopy inverse which is natural up to chain homotopy.
+
+`HomotopyEquiv.homologyMap_inv` says that the inverse of a chain homotopy equivalence induces on
+homology the inverse of the map induced by its forward map, the inverse law of Mathlib's
+`HomotopyEquiv.toHomologyIso` stated for the induced maps themselves.
+
+`Homotopy.restrict` restricts a homotopy to subcomplexes: when its components, restricted to a
+complex mapping into the source, lift through a degreewise monomorphism into the target, the lifts
+form a homotopy between the restricted maps.
+
+`Homotopy.descCokernel` descends a homotopy along a degreewise cokernel.  Let `p : L ⟶ M` exhibit
+`M` in each degree as the cokernel of `u : K ⟶ L`, and let `p' : L' ⟶ M'` be any morphism of
+complexes.  A chain homotopy between morphisms `L ⟶ L'` whose components send the image of `u`
+into the kernel of `p'` then descends to a chain homotopy between the induced morphisms `M ⟶ M'`.
+Only the source side is assumed to be a degreewise cokernel; on the target side the hypothesis is
+the bare vanishing `u.f i ≫ HL.hom i j ≫ p'.f j = 0`, which is what the universal property needs.
+This is the mechanism behind homotopy invariance of relative homology, where `M` is the relative
+chain complex of a pair, that is, the degreewise cokernel of the chains of the subspace, and the
+vanishing holds because the homotopy restricts to the subspace.
+
+`Homotopy.idPow` iterates a chain homotopy from the identity of `K` to an endomorphism `s`: it
+exhibits every power `sᵐ` as homotopic to the identity, through the explicit operator
+`∑_{k < m} sᵏ ≫ h`.  Its components are needed, and not just the existence of some homotopy, when
+`m` is allowed to vary from one summand of `K` to another, as in the proof that small singular
+chains for an open cover include as a chain homotopy equivalence.
+
+`Homotopy.mkChainComplex` builds a null-homotopy of a chain map between `ℕ`-indexed chain
+complexes from its components `h n : P.X n ⟶ Q.X (n + 1)`, given all at once together with the
+homotopy identities in degree zero and in positive degrees.  It is the non-inductive counterpart of
+Mathlib's `Homotopy.mkInductive`, for the situation where the components are constructed by a
+recursion of their own rather than one degree at a time from the previous two.
+
+`Homotopy.mkCochainComplex` is its counterpart for `ℕ`-indexed cochain complexes: a null-homotopy
+of `e : P ⟶ Q` from components `h n : P.X (n + 1) ⟶ Q.X n` and the homotopy identities in degree
+zero and in positive degrees. It is the non-inductive counterpart of `Homotopy.mkCoinductive`.
+
+`Homotopy.mkCochainComplexInt` is the counterpart for `ℤ`-indexed cochain complexes: a
+null-homotopy of `e : P ⟶ Q` from components `h n : P.X (n + 1) ⟶ Q.X n` and the homotopy
+identities `e.f (n + 1) = d ≫ h (n + 1) + h n ≫ d`, stated in every degree `n + 1` so that no
+index is a difference.
+
+`Homotopy.ofIsColimit` glues homotopies along a coproduct of complexes computed degreewise: two
+maps out of the coproduct are homotopic as soon as their restrictions to every summand are.
+
+`Homotopy.comm_zero_apply` and `Homotopy.comm_succ_apply` are the homotopy identities of a
+homotopy between maps of `ℕ`-indexed chain complexes of modules, evaluated on elements.
+
+`CochainComplex.nonempty_homotopy_mkHomToSingle_zero_iff` characterizes null-homotopic chain maps
+from a cochain complex `K` to an object `A` placed in degree `i`: the map given by `φ : Kⁱ ⟶ A` is
+null-homotopic if and only if `φ` factors through the differential `Kⁱ ⟶ Kⁱ⁺¹`. It is Mathlib's
+criterion `CochainComplex.HomComplex.Cocycle.toSingleMk_mem_coboundaries_iff`, translated from
+coboundaries to homotopies.
+Dually, `CochainComplex.nonempty_homotopy_zero_iff_of_single` characterizes null-homotopic chain
+maps from an object `X` placed in degree `p` to a cochain complex `K`: such a map is null-homotopic
+if and only if its component `X ⟶ Kᵖ` factors through the differential `Kᵖ⁻¹ ⟶ Kᵖ`.
+
+`Homotopy.cyclesMap_sub_eq` expresses the difference of the maps on cycles induced by
+homotopic maps as a factorization through a term of the target complex. In particular, these
+maps agree after passing to a stable category that kills that term.
+
+`Homotopy.acyclic` says that a contractible complex, one whose identity is null-homotopic, is
+acyclic.
+
+`Homotopy.f_eq_of_dFrom_eq_zero_of_dTo_eq_zero` says that homotopic maps agree in a degree `i`
+where the differential out of the source and the differential into the target vanish.
+
+`Homotopy.equivSubZero_apply_hom` computes the components of the homotopy from `f - g` to `0`
+that Mathlib's `Homotopy.equivSubZero` builds from a homotopy from `f` to `g`.
+
+`HomotopyEquiv.ofKernel` splits off a contractible direct summand: the kernel of an idempotent
+endomorphism `p` of a complex that is homotopic to zero is a deformation retract of the complex,
+with retraction `𝟙 - p`. Cancelling a contractible disk from a complex is an instance.
+-/
+
+@[expose] public section
+
+noncomputable section
+
+open CategoryTheory Limits
+
+universe w v u
+
+namespace Homotopy
+
+section Squares
+
+variable {C : Type u} [Category.{v} C] [Preadditive C]
+  {ι : Type*} {c : ComplexShape ι}
+  {K₁ L₁ K₂ L₂ K₃ L₃ : HomologicalComplex C c}
+  {φ₁ : K₁ ⟶ L₁} {φ₂ : K₂ ⟶ L₂} {φ₃ : K₃ ⟶ L₃}
+  {a : K₁ ⟶ K₂} {b : L₁ ⟶ L₂} {a' : K₂ ⟶ K₃} {b' : L₂ ⟶ L₃}
+
+/-- Compose two specified homotopy-commutative squares. The homotopy is the sum of the
+postcomposition of the first homotopy and the precomposition of the second. -/
+def compSquare (H : Homotopy (φ₁ ≫ b) (a ≫ φ₂))
+    (H' : Homotopy (φ₂ ≫ b') (a' ≫ φ₃)) :
+    Homotopy (φ₁ ≫ (b ≫ b')) ((a ≫ a') ≫ φ₃) :=
+  (Homotopy.ofEq (Category.assoc _ _ _).symm).trans
+    ((H.compRight b').trans
+      ((Homotopy.ofEq (Category.assoc _ _ _)).trans
+        ((H'.compLeft a).trans (Homotopy.ofEq (Category.assoc _ _ _).symm))))
+
+@[simp]
+lemma compSquare_hom (H : Homotopy (φ₁ ≫ b) (a ≫ φ₂))
+    (H' : Homotopy (φ₂ ≫ b') (a' ≫ φ₃)) (p q : ι) :
+    (H.compSquare H').hom p q = H.hom p q ≫ b'.f q + a.f p ≫ H'.hom p q := by
+  simp [compSquare]
+
+/-- **Naturality up to chain homotopy of homotopy inverses.** If the forward maps of chain
+homotopy equivalences `e₁` and `e₂` commute with `a` and `b`, that is `e₁.hom ≫ b = a ≫ e₂.hom`,
+then `e₁.inv ≫ a` is homotopic to `b ≫ e₂.inv`. -/
+def _root_.HomotopyEquiv.invNaturality (e₁ : HomotopyEquiv K₁ L₁) (e₂ : HomotopyEquiv K₂ L₂)
+    (w : e₁.hom ≫ b = a ≫ e₂.hom) :
+    Homotopy (e₁.inv ≫ a) (b ≫ e₂.inv) :=
+  (Homotopy.ofEq (Category.comp_id (e₁.inv ≫ a)).symm).trans <|
+    (e₂.homotopyHomInvId.symm.compLeft (e₁.inv ≫ a)).trans <|
+      (Homotopy.ofEq (by
+        simp only [Category.assoc]
+        rw [← reassoc_of% w])).trans <|
+        (e₁.homotopyInvHomId.compRight (b ≫ e₂.inv)).trans <|
+          Homotopy.ofEq (Category.id_comp (b ≫ e₂.inv))
+
+end Squares
+
+section HomologyMap
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] {ι : Type*} {c : ComplexShape ι}
+  {K L : HomologicalComplex C c}
+
+/-- The inverse of a chain homotopy equivalence `e` induces on homology the inverse of the map
+induced by `e.hom`. -/
+theorem _root_.HomotopyEquiv.homologyMap_inv (e : HomotopyEquiv K L) (i : ι) [K.HasHomology i]
+    [L.HasHomology i] :
+    HomologicalComplex.homologyMap e.inv i = inv (HomologicalComplex.homologyMap e.hom i) :=
+  IsIso.eq_inv_of_hom_inv_id (e.toHomologyIso i).hom_inv_id
+
+end HomologyMap
+
+section Restrict
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] {ι : Type*} {c : ComplexShape ι}
+  {K L A B : HomologicalComplex C c} {f g : K ⟶ L} {f' g' : A ⟶ B}
+
+/-- **The restriction of a homotopy to subcomplexes.** Let `h` be a homotopy between
+`f g : K ⟶ L`, let `e : A ⟶ K` be a morphism and `m : B ⟶ L` a degreewise monomorphism, and let
+`f' g' : A ⟶ B` lift `e ≫ f` and `e ≫ g` through `m`. If the components of `h` precomposed with
+`e` lift through `m`, as `k i j : Aⁱ ⟶ Bʲ`, then these lifts form a homotopy between `f'` and
+`g'`. -/
+@[no_expose]
+def restrict (h : Homotopy f g) (e : A ⟶ K) (m : B ⟶ L) [∀ i, Mono (m.f i)]
+    (hf : f' ≫ m = e ≫ f) (hg : g' ≫ m = e ≫ g) (k : ∀ i j, A.X i ⟶ B.X j)
+    (hk : ∀ i j, k i j ≫ m.f j = e.f i ≫ h.hom i j) : Homotopy f' g' where
+  hom := k
+  zero i j hij := by rw [← cancel_mono (m.f j), hk, h.zero i j hij, comp_zero, zero_comp]
+  comm i := by
+    have hk' : (fun i j ↦ k i j ≫ m.f j) = fun i j ↦ e.f i ≫ h.hom i j :=
+      funext fun i ↦ funext fun j ↦ hk i j
+    rw [← cancel_mono (m.f i), Preadditive.add_comp, Preadditive.add_comp,
+      ← HomologicalComplex.comp_f, ← HomologicalComplex.comp_f, hf, hg, ← dNext_comp_right,
+      ← prevD_comp_right, hk', dNext_comp_left, prevD_comp_left, HomologicalComplex.comp_f,
+      HomologicalComplex.comp_f, ← Preadditive.comp_add, ← Preadditive.comp_add, ← h.comm i]
+
+@[simp]
+lemma restrict_hom (h : Homotopy f g) (e : A ⟶ K) (m : B ⟶ L) [∀ i, Mono (m.f i)]
+    (hf : f' ≫ m = e ≫ f) (hg : g' ≫ m = e ≫ g) (k : ∀ i j, A.X i ⟶ B.X j)
+    (hk : ∀ i j, k i j ≫ m.f j = e.f i ≫ h.hom i j) : (h.restrict e m hf hg k hk).hom = k :=
+  (rfl)
+
+end Restrict
+
+/-- On cycles, the difference of homotopic maps factors through the preceding target term.
+This identity does not require exactness of either complex. -/
+theorem cyclesMap_sub_eq {C : Type u} [Category.{v} C] [Preadditive C]
+    {ι : Type*} {c : ComplexShape ι} {K L : HomologicalComplex C c} {f g : K ⟶ L}
+    (h : Homotopy f g) (i : ι) [K.HasHomology i] [L.HasHomology i] :
+    HomologicalComplex.cyclesMap f i - HomologicalComplex.cyclesMap g i =
+      K.iCycles i ≫ h.hom i (c.prev i) ≫ L.toCycles (c.prev i) i := by
+  apply (cancel_mono (L.iCycles i)).mp
+  simp only [Preadditive.sub_comp, HomologicalComplex.cyclesMap_i, Category.assoc,
+    HomologicalComplex.toCycles_i]
+  rw [h.comm i]
+  simp [dNext, prevD, Preadditive.comp_add, ← Category.assoc]
+
+/-- A contractible complex is acyclic. -/
+lemma acyclic {C : Type u} [Category.{v} C] [Preadditive C]
+    {ι : Type*} {c : ComplexShape ι} {K : HomologicalComplex C c} [∀ i, K.HasHomology i]
+    (h : Homotopy (𝟙 K) 0) : K.Acyclic := fun i ↦ by
+  rw [HomologicalComplex.exactAt_iff_isZero_homology, IsZero.iff_id_eq_zero]
+  simpa only [HomologicalComplex.homologyMap_id, HomologicalComplex.homologyMap_zero] using
+    h.homologyMap_eq i
+
+/-- Homotopic maps agree in a degree `i` where the differential out of `Kⁱ` and the differential
+into `Lⁱ` vanish. -/
+lemma f_eq_of_dFrom_eq_zero_of_dTo_eq_zero {C : Type u} [Category.{v} C] [Preadditive C]
+    {ι : Type*} {c : ComplexShape ι} {K L : HomologicalComplex C c} {g₁ g₂ : K ⟶ L}
+    (h : Homotopy g₁ g₂) {i : ι} (hK : K.dFrom i = 0) (hL : L.dTo i = 0) : g₁.f i = g₂.f i := by
+  simpa [dNext_eq_dFrom_fromNext, prevD_eq_toPrev_dTo, hK, hL] using h.comm i
+
+/-- The homotopy from `f - g` to `0` obtained from a homotopy from `f` to `g` has the same
+components. -/
+@[simp]
+lemma equivSubZero_apply_hom {C : Type u} [Category.{v} C] [Preadditive C]
+    {ι : Type*} {c : ComplexShape ι} {K L : HomologicalComplex C c} {f g : K ⟶ L}
+    (h : Homotopy f g) : (equivSubZero h).hom = h.hom :=
+  (rfl)
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] {ι : Type*} {c : ComplexShape ι}
+  {K L M L' M' : HomologicalComplex C c}
+  {fL gL : L ⟶ L'} {fM gM : M ⟶ M'}
+  (HL : Homotopy fL gL)
+  (u : K ⟶ L) (p : L ⟶ M) (p' : L' ⟶ M')
+  (hw : ∀ i, u.f i ≫ p.f i = 0)
+  (hp : ∀ i, IsColimit (CokernelCofork.ofπ (p.f i) (hw i)))
+  (hcomm : ∀ i j, u.f i ≫ HL.hom i j ≫ p'.f j = 0)
+
+include hw hp hcomm
+
+/-- The components of the chain homotopy that `Homotopy.descCokernel` obtains on the quotient
+complex `M`. -/
+@[no_expose]
+def descCokernelHom (i j : ι) : M.X i ⟶ M'.X j :=
+  (CokernelCofork.IsColimit.desc' (hp i) (HL.hom i j ≫ p'.f j) (hcomm i j)).val
+
+@[reassoc (attr := simp)]
+lemma π_descCokernelHom (i j : ι) :
+    p.f i ≫ descCokernelHom HL u p p' hw hp hcomm i j = HL.hom i j ≫ p'.f j :=
+  (CokernelCofork.IsColimit.desc' (hp i) (HL.hom i j ≫ p'.f j) (hcomm i j)).property
+
+private lemma π_comp_dNext (i : ι) :
+    p.f i ≫ dNext i (descCokernelHom HL u p p' hw hp hcomm) = dNext i HL.hom ≫ p'.f i := by
+  rw [← dNext_comp_left, ← dNext_comp_right]
+  exact congrArg (fun F ↦ dNext i F) (by funext a b; exact π_descCokernelHom ..)
+
+private lemma π_comp_prevD (i : ι) :
+    p.f i ≫ prevD i (descCokernelHom HL u p p' hw hp hcomm) = prevD i HL.hom ≫ p'.f i := by
+  rw [← prevD_comp_left, ← prevD_comp_right]
+  exact congrArg (fun F ↦ prevD i F) (by funext a b; exact π_descCokernelHom ..)
+
+/-- A chain homotopy on the total complexes whose components kill the subcomplex after composing
+with `p'` descends to a chain homotopy on the quotient complex `M`. -/
+@[no_expose]
+def descCokernel (hf : p ≫ fM = fL ≫ p') (hg : p ≫ gM = gL ≫ p') : Homotopy fM gM where
+  hom := descCokernelHom HL u p p' hw hp hcomm
+  zero i j hij := Cofork.IsColimit.hom_ext (hp i) (by simp [HL.zero i j hij])
+  comm i := Cofork.IsColimit.hom_ext (hp i) (by
+    simp only [Cofork.π_ofπ, Preadditive.comp_add, π_comp_dNext, π_comp_prevD,
+      ← HomologicalComplex.comp_f p fM, ← HomologicalComplex.comp_f p gM, hf, hg,
+      HomologicalComplex.comp_f]
+    rw [← Preadditive.add_comp, ← Preadditive.add_comp, ← HL.comm i])
+
+@[simp]
+lemma descCokernel_hom (hf : p ≫ fM = fL ≫ p') (hg : p ≫ gM = gL ≫ p') :
+    (descCokernel HL u p p' hw hp hcomm hf hg).hom = descCokernelHom HL u p p' hw hp hcomm := (rfl)
+
+@[reassoc]
+lemma π_descCokernel_hom (hf : p ≫ fM = fL ≫ p') (hg : p ≫ gM = gL ≫ p') (i j : ι) :
+    p.f i ≫ (descCokernel HL u p p' hw hp hcomm hf hg).hom i j = HL.hom i j ≫ p'.f j :=
+  π_descCokernelHom HL u p p' hw hp hcomm i j
+
+end Homotopy
+
+section Pow
+
+variable {C : Type u} [Category.{v} C] {ι : Type*} {c : ComplexShape ι}
+
+namespace Homotopy
+
+variable [Preadditive C] {K : HomologicalComplex C c} {s : K ⟶ K}
+
+/-- Iterating a chain homotopy from the identity.  If `h` is a chain homotopy from the identity of
+`K` to a chain endomorphism `s`, then `h.idPow m` is a chain homotopy from the identity to the
+`m`-th power of `s`, whose operator in bidegree `(i, j)` is `∑_{k < m} (sᵏ)ᵢ ≫ hᵢⱼ`. -/
+@[no_expose]
+def idPow (h : Homotopy (𝟙 K) s) (m : ℕ) : Homotopy (𝟙 K) (End.of s ^ m).asHom where
+  hom i j := ∑ k ∈ Finset.range m, (End.of s ^ k).asHom.f i ≫ h.hom i j
+  zero i j hij := by simp [h.zero i j hij]
+  comm i := by
+    have hdn : dNext i (fun a b ↦ ∑ k ∈ Finset.range m, (End.of s ^ k).asHom.f a ≫ h.hom a b) =
+        ∑ k ∈ Finset.range m, (End.of s ^ k).asHom.f i ≫ dNext i h.hom := by
+      simpa only [Finset.sum_fn, dNext_comp_left] using
+        map_sum (dNext i) (fun k a b ↦ (End.of s ^ k).asHom.f a ≫ h.hom a b) (Finset.range m)
+    have hpv : prevD i (fun a b ↦ ∑ k ∈ Finset.range m, (End.of s ^ k).asHom.f a ≫ h.hom a b) =
+        ∑ k ∈ Finset.range m, (End.of s ^ k).asHom.f i ≫ prevD i h.hom := by
+      simpa only [Finset.sum_fn, prevD_comp_left] using
+        map_sum (prevD i) (fun k a b ↦ (End.of s ^ k).asHom.f a ≫ h.hom a b) (Finset.range m)
+    have hstep : ∀ k ∈ Finset.range m, (End.of s ^ k).asHom.f i ≫ dNext i h.hom +
+        (End.of s ^ k).asHom.f i ≫ prevD i h.hom =
+        (End.of s ^ k).asHom.f i - (End.of s ^ (k + 1)).asHom.f i := fun k _ ↦ by
+      have hsum : dNext i h.hom + prevD i h.hom = 𝟙 (K.X i) - s.f i := by
+        have hc := h.comm i
+        rw [HomologicalComplex.id_f] at hc
+        rw [hc]
+        abel
+      rw [← Preadditive.comp_add, hsum, Preadditive.comp_sub, Category.comp_id,
+        HomologicalComplex.pow_f_succ]
+    rw [hdn, hpv, ← Finset.sum_add_distrib, Finset.sum_congr rfl hstep,
+      Finset.sum_range_sub' (fun k ↦ (End.of s ^ k).asHom.f i) m, pow_zero, End.one_asHom,
+      HomologicalComplex.id_f]
+    abel
+
+@[simp]
+lemma idPow_hom (h : Homotopy (𝟙 K) s) (m : ℕ) (i j : ι) :
+    (h.idPow m).hom i j = ∑ k ∈ Finset.range m, (End.of s ^ k).asHom.f i ≫ h.hom i j := (rfl)
+
+end Homotopy
+
+end Pow
+
+section MkChainComplex
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] {P Q : ChainComplex C ℕ}
+
+namespace Homotopy
+
+/-- A null-homotopy of a chain map `e : P ⟶ Q` between `ℕ`-indexed chain complexes, from its
+components `h n : P.X n ⟶ Q.X (n + 1)` and the homotopy identities `e.f 0 = h 0 ≫ d` and
+`e.f (n + 1) = d ≫ h n + h (n + 1) ≫ d`. The components are given all at once; compare
+`Homotopy.mkInductive`, which constructs them one degree at a time. -/
+@[no_expose]
+def mkChainComplex (e : P ⟶ Q) (h : ∀ n, P.X n ⟶ Q.X (n + 1)) (comm_zero : e.f 0 = h 0 ≫ Q.d 1 0)
+    (comm_succ : ∀ n, e.f (n + 1) = P.d (n + 1) n ≫ h n + h (n + 1) ≫ Q.d (n + 2) (n + 1)) :
+    Homotopy e 0 where
+  hom i j := if hij : i + 1 = j then h i ≫ eqToHom (congrArg Q.X hij) else 0
+  zero i j hij := dite_eq_right (by simpa [ComplexShape.down_Rel] using hij)
+  comm i := by
+    cases i with
+    | zero =>
+        rw [dNext_zero_chainComplex, prevD_chainComplex]
+        simpa using comm_zero
+    | succ i =>
+        rw [dNext_succ_chainComplex, prevD_chainComplex]
+        simpa using comm_succ i
+
+@[simp]
+lemma mkChainComplex_hom_succ (e : P ⟶ Q) (h : ∀ n, P.X n ⟶ Q.X (n + 1))
+    (comm_zero : e.f 0 = h 0 ≫ Q.d 1 0)
+    (comm_succ : ∀ n, e.f (n + 1) = P.d (n + 1) n ≫ h n + h (n + 1) ≫ Q.d (n + 2) (n + 1))
+    (n : ℕ) : (mkChainComplex e h comm_zero comm_succ).hom n (n + 1) = h n := by
+  simp [mkChainComplex]
+
+end Homotopy
+
+end MkChainComplex
+
+section MkCochainComplex
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] {P Q : CochainComplex C ℕ}
+
+namespace Homotopy
+
+/-- A null-homotopy of a map `e : P ⟶ Q` between `ℕ`-indexed cochain complexes, from its
+components `h n : P.X (n + 1) ⟶ Q.X n` and the homotopy identities `e.f 0 = d ≫ h 0` and
+`e.f (n + 1) = d ≫ h (n + 1) + h n ≫ d`. The components are given all at once, as in
+`Homotopy.mkChainComplex`; compare `Homotopy.mkCoinductive`, which constructs them one degree at a
+time. -/
+@[no_expose]
+def mkCochainComplex (e : P ⟶ Q) (h : ∀ n, P.X (n + 1) ⟶ Q.X n)
+    (comm_zero : e.f 0 = P.d 0 1 ≫ h 0)
+    (comm_succ : ∀ n, e.f (n + 1) = P.d (n + 1) (n + 2) ≫ h (n + 1) + h n ≫ Q.d n (n + 1)) :
+    Homotopy e 0 where
+  hom i j := if hij : j + 1 = i then eqToHom (congrArg P.X hij.symm) ≫ h j else 0
+  zero i j hij := dite_eq_right (by simpa [ComplexShape.up_Rel] using hij)
+  comm i := by
+    cases i with
+    | zero =>
+        rw [dNext_cochainComplex, prevD_zero_cochainComplex]
+        simpa using comm_zero
+    | succ i =>
+        rw [dNext_cochainComplex, prevD_succ_cochainComplex]
+        simpa using comm_succ i
+
+@[simp]
+lemma mkCochainComplex_hom_succ (e : P ⟶ Q) (h : ∀ n, P.X (n + 1) ⟶ Q.X n)
+    (comm_zero : e.f 0 = P.d 0 1 ≫ h 0)
+    (comm_succ : ∀ n, e.f (n + 1) = P.d (n + 1) (n + 2) ≫ h (n + 1) + h n ≫ Q.d n (n + 1))
+    (n : ℕ) : (mkCochainComplex e h comm_zero comm_succ).hom (n + 1) n = h n := by
+  simp [mkCochainComplex]
+
+end Homotopy
+
+end MkCochainComplex
+
+section MkCochainComplexInt
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] {P Q : CochainComplex C ℤ}
+
+namespace Homotopy
+
+/-- A null-homotopy of a map `e : P ⟶ Q` between `ℤ`-indexed cochain complexes, from its
+components `h n : P.X (n + 1) ⟶ Q.X n` and the homotopy identities
+`e.f (n + 1) = d ≫ h (n + 1) + h n ≫ d`. Every degree is written as `n + 1`, so that no index is
+ever a difference. The components are given all at once, as in `Homotopy.mkChainComplex`. -/
+@[no_expose]
+def mkCochainComplexInt (e : P ⟶ Q) (h : ∀ n, P.X (n + 1) ⟶ Q.X n)
+    (comm : ∀ n, e.f (n + 1) = P.d (n + 1) (n + 1 + 1) ≫ h (n + 1) + h n ≫ Q.d n (n + 1)) :
+    Homotopy e 0 where
+  hom i j := if hij : j + 1 = i then eqToHom (congrArg P.X hij.symm) ≫ h j else 0
+  zero i j hij := dite_eq_right (by simpa [ComplexShape.up_Rel] using hij)
+  comm i := by
+    obtain ⟨n, rfl⟩ : ∃ n, i = n + 1 := ⟨i - 1, by omega⟩
+    rw [dNext_eq _ (ComplexShape.up_mk (n + 1) (n + 1 + 1) rfl),
+      prevD_eq _ (ComplexShape.up_mk n (n + 1) rfl)]
+    simpa using comm n
+
+@[simp]
+lemma mkCochainComplexInt_hom (e : P ⟶ Q) (h : ∀ n, P.X (n + 1) ⟶ Q.X n)
+    (comm : ∀ n, e.f (n + 1) = P.d (n + 1) (n + 1 + 1) ≫ h (n + 1) + h n ≫ Q.d n (n + 1))
+    (n : ℤ) : (mkCochainComplexInt e h comm).hom (n + 1) n = h n := by
+  simp [mkCochainComplexInt]
+
+end Homotopy
+
+end MkCochainComplexInt
+
+section OfIsColimit
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] {ι : Type*} {c : ComplexShape ι}
+  {J : Type w} {K : Discrete J ⥤ HomologicalComplex C c} {s : Cocone K}
+
+namespace Homotopy
+
+/-- Homotopies glue along a coproduct of complexes which is computed degreewise: two maps out of
+the coproduct are homotopic as soon as their restrictions to every summand are. -/
+def ofIsColimit (hs : ∀ i, IsColimit ((HomologicalComplex.eval C c i).mapCocone s))
+    {L : HomologicalComplex C c} {f g : s.pt ⟶ L}
+    (h : ∀ j, Homotopy (s.ι.app j ≫ f) (s.ι.app j ≫ g)) : Homotopy f g :=
+  let H (i i' : ι) : s.pt.X i ⟶ L.X i' :=
+    (hs i).desc (Cocone.mk _ (Discrete.natTrans fun j ↦ (h j).hom i i'))
+  have hH (j : Discrete J) : (fun i i' ↦ (s.ι.app j).f i ≫ H i i') = (h j).hom :=
+    funext₂ fun i _ ↦ (hs i).fac _ j
+  { hom := H
+    zero i i' hii' := (hs i).hom_ext fun j ↦ by
+      rw [comp_zero]
+      exact ((hs i).fac _ j).trans ((h j).zero i i' hii')
+    comm i := (hs i).hom_ext fun j ↦ by
+      simp only [Functor.mapCocone_ι_app, HomologicalComplex.eval_map]
+      rw [Preadditive.comp_add, Preadditive.comp_add, ← dNext_comp_left, ← prevD_comp_left,
+        hH, ← HomologicalComplex.comp_f, (h j).comm i, HomologicalComplex.comp_f] }
+
+@[simp]
+lemma ofIsColimit_hom (hs : ∀ i, IsColimit ((HomologicalComplex.eval C c i).mapCocone s))
+    {L : HomologicalComplex C c} {f g : s.pt ⟶ L}
+    (h : ∀ j, Homotopy (s.ι.app j ≫ f) (s.ι.app j ≫ g)) (j : Discrete J) (i i' : ι) :
+    (s.ι.app j).f i ≫ (ofIsColimit hs h).hom i i' = (h j).hom i i' :=
+  (hs i).fac _ j
+
+end Homotopy
+
+end OfIsColimit
+
+section ModuleCat
+
+variable {R : Type*} [Ring R] {P Q : ChainComplex (ModuleCat R) ℕ} {e e' : P ⟶ Q}
+
+namespace Homotopy
+
+/-- The homotopy identity in degree zero, on elements: the difference of the two maps is the
+boundary of the homotopy. -/
+theorem comm_zero_apply (h : Homotopy e e') (x : P.X 0) :
+    e.f 0 x = Q.d 1 0 (h.hom 0 1 x) + e'.f 0 x := by
+  have hc := h.comm 0
+  rw [dNext_zero_chainComplex, prevD_chainComplex, zero_add] at hc
+  simpa using congrArg (fun φ : P.X 0 ⟶ Q.X 0 ↦ φ x) hc
+
+/-- The homotopy identity in positive degrees, on elements. -/
+theorem comm_succ_apply (h : Homotopy e e') (n : ℕ) (x : P.X (n + 1)) :
+    e.f (n + 1) x =
+      h.hom n (n + 1) (P.d (n + 1) n x) + Q.d (n + 2) (n + 1) (h.hom (n + 1) (n + 2) x) +
+        e'.f (n + 1) x := by
+  have hc := h.comm (n + 1)
+  rw [dNext_succ_chainComplex, prevD_chainComplex] at hc
+  simpa [add_assoc] using congrArg (fun φ : P.X (n + 1) ⟶ Q.X (n + 1) ↦ φ x) hc
+
+/-- On a cycle, the difference of homotopic maps is the boundary of the homotopy. -/
+theorem d_hom_apply_of_d_eq_zero (h : Homotopy e e') {n : ℕ} (x : P.X n)
+    (hx : P.d n (n - 1) x = 0) :
+    Q.d (n + 1) n (h.hom n (n + 1) x) = e.f n x - e'.f n x := by
+  cases n with
+  | zero =>
+    exact eq_sub_iff_add_eq.mpr (h.comm_zero_apply x).symm
+  | succ n =>
+    have hx' : P.d (n + 1) n x = 0 := by simpa using hx
+    have hc := h.comm_succ_apply n x
+    rw [hx', map_zero, zero_add] at hc
+    exact eq_sub_iff_add_eq.mpr hc.symm
+
+end Homotopy
+
+end ModuleCat
+
+namespace CochainComplex
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C]
+
+open HomComplex in
+/-- **Null-homotopic chain maps to an object in one degree**: the chain map from `K` to `A`
+placed in degree `i` given by `φ : Kⁱ ⟶ A` is null-homotopic if and only if `φ` factors through
+the differential `Kⁱ ⟶ Kʲ`, where `j = i + 1`. -/
+lemma nonempty_homotopy_mkHomToSingle_zero_iff (K : CochainComplex C ℤ) {i j : ℤ}
+    (hij : i + 1 = j) {A : C} (φ : K.X i ⟶ A)
+    (hφ : ∀ k, (ComplexShape.up ℤ).Rel k i → K.d k i ≫ φ = 0) :
+    Nonempty (Homotopy (HomologicalComplex.mkHomToSingle φ hφ) 0) ↔
+      ∃ g : K.X j ⟶ A, K.d i j ≫ g = φ := by
+  have hφ' : K.d (i - 1) i ≫ φ = 0 := hφ _ (by simp)
+  rw [← Cocycle.toSingleMk_mem_coboundaries_iff φ (add_zero i) (i - 1) (by lia) hφ' j hij,
+    mem_coboundaries_iff _ (-1) (by simp)]
+  -- The cocycle of `Cocycle.toSingleMk` is the zero-cochain of the chain map.
+  have h : (Cocycle.toSingleMk φ (add_zero i) (i - 1) (by lia) hφ' : Cochain _ _ 0) =
+      Cochain.ofHom (HomologicalComplex.mkHomToSingle φ hφ) :=
+    (Cochain.toSingleEquiv (add_zero i)).injective (by
+      simp [Cochain.toSingleEquiv, HomologicalComplex.mkHomToSingle_f])
+  rw [h]
+  exact ⟨fun ⟨ho⟩ ↦ ⟨Cochain.ofHomotopy ho, by simp [δ_ofHomotopy]⟩,
+    fun ⟨z, hz⟩ ↦ ⟨(Cochain.equivHomotopy _ _).symm ⟨z, by simpa using hz.symm⟩⟩⟩
+
+open HomComplex in
+/-- **Null-homotopic chain maps from an object in one degree**: a chain map `χ` from `X` placed
+in degree `p` to `K` is null-homotopic if and only if its component `X ⟶ K^p` factors through the
+differential `K^q ⟶ K^p`, where `q + 1 = p`. -/
+lemma nonempty_homotopy_zero_iff_of_single (K : CochainComplex C ℤ) {X : C} {p q : ℤ}
+    (hqp : q + 1 = p) (χ : (singleFunctor C p).obj X ⟶ K) :
+    Nonempty (Homotopy χ 0) ↔
+      ∃ g : X ⟶ K.X q, g ≫ K.d q p =
+        (HomologicalComplex.singleObjXSelf (.up ℤ) p X).inv ≫ χ.f p := by
+  have hf : ((HomologicalComplex.singleObjXSelf (.up ℤ) p X).inv ≫ χ.f p) ≫ K.d p (p + 1) = 0 := by
+    rw [Category.assoc, χ.comm]
+    simp
+  rw [← Cocycle.fromSingleMk_mem_coboundaries_iff _ (add_zero p) (p + 1) rfl hf q hqp,
+    mem_coboundaries_iff _ (-1) (by simp)]
+  -- The cocycle of `Cocycle.fromSingleMk` is the zero-cochain of `χ`.
+  have h : (Cocycle.fromSingleMk _ (add_zero p) (p + 1) rfl hf : Cochain _ _ 0) =
+      Cochain.ofHom χ :=
+    (Cochain.fromSingleEquiv (add_zero p)).injective (by simp [Cochain.fromSingleEquiv_apply])
+  rw [h]
+  exact ⟨fun ⟨ho⟩ ↦ ⟨Cochain.ofHomotopy ho, by simp [δ_ofHomotopy]⟩,
+    fun ⟨z, hz⟩ ↦ ⟨(Cochain.equivHomotopy _ _).symm ⟨z, by simpa using hz.symm⟩⟩⟩
+
+end CochainComplex
+
+namespace HomotopyEquiv
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] {ι : Type*} {c : ComplexShape ι}
+  {K : HomologicalComplex C c} (p : K ⟶ K) [HasKernel p]
+
+/-- **The kernel of a null-homotopic idempotent is a deformation retract.** If an idempotent
+endomorphism `p` of a complex `K` is homotopic to zero, the inclusion of its kernel is a homotopy
+equivalence. Its homotopy inverse is the projection `𝟙 - p`
+(`HomotopyEquiv.ofKernel_inv_comp_kernel_ι`), which retracts the inclusion on the nose
+(`HomotopyEquiv.kernel_ι_comp_ofKernel_inv`). -/
+@[no_expose]
+def ofKernel (hp : p ≫ p = p) (h : Homotopy p 0) : HomotopyEquiv (kernel p) K where
+  hom := kernel.ι p
+  inv := kernel.lift p (𝟙 K - p) (by rw [Preadditive.sub_comp, Category.id_comp, hp, sub_self])
+  homotopyHomInvId := Homotopy.ofEq ((cancel_mono (kernel.ι p)).1 (by simp))
+  homotopyInvHomId := (Homotopy.ofEq (kernel.lift_ι _ _ _)).trans <| Homotopy.equivSubZero.symm <|
+    (Homotopy.ofEq (by abel)).trans (Homotopy.equivSubZero h.symm)
+
+variable {p}
+
+@[simp]
+lemma ofKernel_hom (hp : p ≫ p = p) (h : Homotopy p 0) : (ofKernel p hp h).hom = kernel.ι p :=
+  (rfl)
+
+/-- The inclusion of the kernel of a null-homotopic idempotent `p` followed by the projection
+`𝟙 - p` is the identity of the kernel. -/
+@[reassoc (attr := simp)]
+lemma kernel_ι_comp_ofKernel_inv (hp : p ≫ p = p) (h : Homotopy p 0) :
+    kernel.ι p ≫ (ofKernel p hp h).inv = 𝟙 _ :=
+  (cancel_mono (kernel.ι p)).1 (by simp [ofKernel])
+
+/-- The projection onto the kernel of a null-homotopic idempotent `p`, followed by the inclusion,
+is the complementary idempotent `𝟙 - p`. -/
+@[reassoc (attr := simp)]
+lemma ofKernel_inv_comp_kernel_ι (hp : p ≫ p = p) (h : Homotopy p 0) :
+    (ofKernel p hp h).inv ≫ kernel.ι p = 𝟙 K - p :=
+  kernel.lift_ι _ _ _
+
+end HomotopyEquiv

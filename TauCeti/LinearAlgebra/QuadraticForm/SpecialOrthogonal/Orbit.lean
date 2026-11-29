@@ -1,0 +1,56 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.QuadraticForm.CartanDieudonne.SpecialOrthogonal
+
+/-!
+# Orbits of nondegenerate special orthogonal groups
+
+A special orthogonal transformation carries any vector of a fixed nonzero norm to any other,
+provided the nondegenerate quadratic space has dimension at least two. This is the linear-algebra
+input for transitive actions on nonzero quadratic levels; see Lawson--Michelsohn, *Spin Geometry*,
+Chapter I, Section 2.
+-/
+
+public section
+
+open Module Submodule
+open TauCeti.QuadraticMap
+
+namespace QuadraticMap
+
+noncomputable section
+
+universe u v
+
+variable {K : Type u} {V : Type v} [Field K] [NeZero (2 : K)]
+  [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+
+/-- A nondegenerate special orthogonal group acts transitively on every nonzero quadratic level
+set when the quadratic space has dimension at least two. -/
+theorem exists_specialOrthogonal_map_eq_of_nondegenerate (Q : QuadraticForm K V)
+    (hQ : Q.Nondegenerate) (hrank : 2 ≤ finrank K V) {x y : V} (hxy : Q x = Q y)
+    (hy : Q y ≠ 0) : ∃ g : specialOrthogonalGroup Q, (g : V ≃ₗ[K] V) x = y := by
+  rcases isUnit_sub_or_add_of_map_eq Q x y hxy hy with hsub | hadd
+  · let _ : Invertible (Q (x - y)) := hsub.invertible
+    obtain ⟨z, hzy, hzQ⟩ :=
+      exists_orthogonal_anisotropic Q hQ hrank (y := y) hy
+    let _ : Invertible (Q z) := (isUnit_iff_ne_zero.mpr hzQ).invertible
+    refine ⟨reflectionPairSpecialOrthogonal Q z (x - y), ?_⟩
+    rw [reflectionPairSpecialOrthogonal_apply]
+    rw [reflection_sub_apply_eq_of_map_eq Q x y hxy]
+    exact reflection_apply_of_isOrtho Q z hzy
+  · let _ : Invertible (Q (x + y)) := hadd.invertible
+    have hyUnit : IsUnit (Q y) := isUnit_iff_ne_zero.mpr hy
+    let _ : Invertible (Q y) := hyUnit.invertible
+    refine ⟨reflectionPairSpecialOrthogonal Q y (x + y), ?_⟩
+    rw [reflectionPairSpecialOrthogonal_apply, reflection_add_apply_eq_neg_of_map_eq Q x y hxy]
+    simp
+
+end
+
+end QuadraticMap

@@ -1,0 +1,326 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Matrix.Order
+import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.ConjSqrt
+public import Mathlib.LinearAlgebra.Matrix.SchurComplement
+public import TauCeti.Analysis.Matrix.EuclideanLin
+
+/-!
+# Sandwiches by the square root of a positive-semidefinite matrix
+
+The continuous-functional-calculus square root `CFC.sqrt S` of a matrix `S` is positive
+semidefinite (`CFC.sqrt_nonneg`), hence Hermitian. Sandwiching a Hermitian matrix `Θ` between
+two copies of it gives the Hermitian matrix `CFC.sqrt S * Θ * CFC.sqrt S`, whose quadratic form
+is the pullback of the quadratic form of `Θ` along `CFC.sqrt S`. For positive-semidefinite `S`,
+its pencils `1 - c • (CFC.sqrt S * Θ * CFC.sqrt S)` have the same determinant as those of
+`Θ * S`, by Sylvester's determinant identity and `CFC.sqrt S * CFC.sqrt S = S`; by cyclicity, the
+sandwich and its square also have the same traces as `Θ * S` and `Θ * S * Θ * S`.
+
+Over the reals the square root is symmetric, so for a positive-definite `T` the identity
+`CFC.sqrt T * CFC.sqrt T = T` exhibits `T` as `C * Cᵀ` with `C` invertible.
+
+The sandwich is the matrix whose eigenvalues govern the exponential moments of a Gaussian
+quadratic form, and the determinant identity is what turns its spectral formula into a formula
+in the original parameters.
+
+When `S` is positive definite the same pencil has a scale form: for any `X`, the matrix `S⁻¹ - X`
+is the congruence of `1 - CFC.sqrt S * X * CFC.sqrt S` by `(CFC.sqrt S)⁻¹`, so the two are positive
+definite together. Taking `X` to be a scaled matrix `c • Θ` gives the form that appears in an
+exponential weight `exp (-trace ((S⁻¹ - c • Θ) * A) / 2)`, where `S` is a scale matrix and `c • Θ`
+the tilt of a trace statistic. Its determinant needs no positivity at all, and is computed over a
+commutative ring in `TauCeti/LinearAlgebra/Matrix/InvSub.lean`.
+
+## Main results
+
+* `Matrix.isHermitian_sqrt_mul_mul_sqrt` and `Matrix.PosSemidef.sqrt_mul_mul_sqrt` — the
+  sandwich of a Hermitian (positive-semidefinite) matrix by a square root is Hermitian (positive
+  semidefinite);
+* `Matrix.PosSemidef.rank_sqrt` — the square root of a positive-semidefinite matrix has the same
+  rank;
+* `Matrix.PosSemidef.sqrt_mul_transpose_sqrt` — over the reals, the square root times its
+  transpose recovers the matrix;
+* `Matrix.PosSemidef.range_toEuclideanLin_sqrt` — its Euclidean linear map has the same range;
+* `Matrix.sqrt_diagonal_ofReal` — the square root of a diagonal matrix with nonnegative real
+  entries is computed entry by entry, with the real form `Matrix.sqrt_diagonal`;
+* `Matrix.inner_toEuclideanCLM_sqrt_toEuclideanLin` — the quadratic form of `Θ` at
+  `CFC.sqrt S x` is the quadratic form of the sandwich at `x`;
+* `Matrix.PosSemidef.inv_sqrt_mul_inv_sqrt` — the inverse square root squares to the inverse;
+* `Matrix.PosSemidef.norm_sq_toEuclideanLin_inv_sqrt` — the squared length of `(CFC.sqrt S)⁻¹ x`
+  is the quadratic form of `S⁻¹` at `x` (in these two results `⁻¹` is Lean's totalized matrix
+  inverse, which is `0` on a singular matrix; for singular `S` the square root is singular too,
+  and both identities reduce to `0 = 0`);
+* `Matrix.PosSemidef.det_one_sub_smul_sqrt_mul_mul_sqrt_eq_det_one_sub_smul_mul` — for
+  positive-semidefinite `S`, the pencil determinants of the sandwich and of `Θ * S` agree;
+* `Matrix.PosSemidef.trace_sqrt_mul_mul_sqrt`,
+  `Matrix.PosSemidef.trace_sqrt_mul_mul_sqrt_mul_self` and
+  `Matrix.PosSemidef.det_sqrt_mul_mul_sqrt` — for positive-semidefinite `S`, the traces of the
+  sandwich and of its square are those of `Θ * S` and `Θ * S * Θ * S`, and its determinant is
+  `det S * det Θ`;
+* `Matrix.PosDef.isUnit_det_sqrt` — the square root of a positive-definite matrix is invertible;
+* `Matrix.PosDef.inv_sqrt_mul_mul_conjTranspose_inv_sqrt` — the inverse square root whitens `S`:
+  `(CFC.sqrt S)⁻¹ * S * ((CFC.sqrt S)⁻¹)ᴴ = 1`, with the transpose form
+  `Matrix.PosDef.inv_sqrt_mul_mul_transpose_inv_sqrt` over a field with trivial star such as `ℝ`;
+* `Matrix.PosDef.rank_mul_mul_conjTranspose` — `M * S * Mᴴ` has the rank of `M` when `S` is
+  positive definite;
+* `Matrix.PosDef.inv_sub_eq_conjugate` and `Matrix.PosDef.posDef_inv_sub_iff` — the scale form
+  `S⁻¹ - X` of the pencil and its positive-definiteness;
+* `Matrix.PosDef.inv_sub_smul_eq_conjugate` and `Matrix.PosDef.posDef_inv_sub_smul_iff` — the same
+  two statements for a scaled perturbation `c • Θ`;
+* `Matrix.PosDef.exists_generalLinearGroup_mul_transpose_eq` — every positive-definite real
+  matrix is `C * Cᵀ` for an invertible `C`.
+-/
+
+public section
+
+noncomputable section
+
+open scoped ComplexOrder InnerProductSpace MatrixOrder Matrix.Norms.L2Operator
+
+namespace Matrix
+
+variable {𝕜 : Type*} [RCLike 𝕜] {ι : Type*} [Fintype ι]
+
+open scoped Classical in
+/-- The square root of a positive-semidefinite matrix has the same rank as the matrix. -/
+@[simp]
+theorem PosSemidef.rank_sqrt {S : Matrix ι ι 𝕜} (hS : S.PosSemidef) :
+    (CFC.sqrt S).rank = S.rank := by
+  have hh : (CFC.sqrt S).IsHermitian :=
+    (Matrix.nonneg_iff_posSemidef.1 (CFC.sqrt_nonneg S)).isHermitian
+  have hfac : (CFC.sqrt S)ᴴ * CFC.sqrt S = S := by
+    rw [hh.eq, CFC.sqrt_mul_sqrt_self S hS.nonneg]
+  conv_rhs => rw [← hfac]
+  rw [Matrix.rank_conjTranspose_mul_self]
+
+open scoped Classical in
+/-- For a real positive-semidefinite matrix, its square root times its transpose is the matrix. -/
+theorem PosSemidef.sqrt_mul_transpose_sqrt {S : Matrix ι ι ℝ} (hS : S.PosSemidef) :
+    CFC.sqrt S * (CFC.sqrt S)ᵀ = S := by
+  rw [← Matrix.conjTranspose_eq_transpose_of_trivial,
+    (Matrix.LE.le.posSemidef (CFC.sqrt_nonneg S)).isHermitian.eq]
+  exact CFC.sqrt_mul_sqrt_self S hS.nonneg
+
+/-- The square root of a diagonal matrix whose entries are nonnegative reals is computed entry by
+entry. -/
+theorem sqrt_diagonal_ofReal [DecidableEq ι] {d : ι → ℝ} (hd : 0 ≤ d) :
+    CFC.sqrt (diagonal fun i ↦ (d i : 𝕜)) = diagonal fun i ↦ ((√(d i) : ℝ) : 𝕜) := by
+  refine CFC.sqrt_unique ?_
+    (PosSemidef.diagonal fun i ↦ RCLike.ofReal_nonneg.2 (Real.sqrt_nonneg (d i))).nonneg
+  rw [diagonal_mul_diagonal]
+  congr 1
+  ext i
+  rw [← RCLike.ofReal_mul, Real.mul_self_sqrt (hd i)]
+
+/-- The square root of a real diagonal matrix with nonnegative entries is computed entry by
+entry. -/
+theorem sqrt_diagonal [DecidableEq ι] {d : ι → ℝ} (hd : 0 ≤ d) :
+    CFC.sqrt (diagonal d) = diagonal fun i ↦ √(d i) := by
+  simpa using sqrt_diagonal_ofReal (𝕜 := ℝ) hd
+
+open scoped Classical in
+/-- The Euclidean linear maps of a positive-semidefinite matrix and its square root have the same
+range. -/
+@[simp]
+theorem PosSemidef.range_toEuclideanLin_sqrt [DecidableEq ι] {S : Matrix ι ι 𝕜}
+    (hS : S.PosSemidef) :
+    LinearMap.range (toEuclideanLin (CFC.sqrt S)) = LinearMap.range (toEuclideanLin S) := by
+  apply (Submodule.eq_of_le_of_finrank_le ?_ ?_).symm
+  · rintro _ ⟨x, rfl⟩
+    refine ⟨toEuclideanLin (CFC.sqrt S) x, ?_⟩
+    conv_rhs => rw [← CFC.sqrt_mul_sqrt_self S hS.nonneg]
+    simp only [toEuclideanLin, toLpLin_mul_same, LinearMap.comp_apply]
+  · rw [← rank_eq_finrank_range_toEuclideanLin, ← rank_eq_finrank_range_toEuclideanLin,
+      hS.rank_sqrt]
+
+open scoped Classical in
+/-- Sandwiching a Hermitian matrix between two copies of a square root gives a Hermitian
+matrix. -/
+theorem isHermitian_sqrt_mul_mul_sqrt (S : Matrix ι ι 𝕜) {Θ : Matrix ι ι 𝕜}
+    (hΘ : Θ.IsHermitian) : (CFC.sqrt S * Θ * CFC.sqrt S).IsHermitian := by
+  simpa only [(Matrix.LE.le.posSemidef (CFC.sqrt_nonneg S)).1.eq] using
+    isHermitian_conjTranspose_mul_mul (CFC.sqrt S) hΘ
+
+open scoped Classical in
+/-- Sandwiching a positive-semidefinite matrix between two copies of a square root gives a
+positive-semidefinite matrix. -/
+theorem PosSemidef.sqrt_mul_mul_sqrt (S : Matrix ι ι 𝕜) {Θ : Matrix ι ι 𝕜}
+    (hΘ : Θ.PosSemidef) : (CFC.sqrt S * Θ * CFC.sqrt S).PosSemidef := by
+  simpa only [(Matrix.LE.le.posSemidef (CFC.sqrt_nonneg S)).1.eq] using
+    hΘ.mul_mul_conjTranspose_same (CFC.sqrt S)
+
+/-- The quadratic form of `Θ` at `CFC.sqrt S x` is the quadratic form of the sandwich
+`CFC.sqrt S * Θ * CFC.sqrt S` at `x`. -/
+theorem inner_toEuclideanCLM_sqrt_toEuclideanLin [DecidableEq ι] (S Θ : Matrix ι ι 𝕜)
+    (x : EuclideanSpace 𝕜 ι) :
+    ⟪toEuclideanCLM (𝕜 := 𝕜) (CFC.sqrt S) x,
+        Θ.toEuclideanLin (toEuclideanCLM (𝕜 := 𝕜) (CFC.sqrt S) x)⟫_𝕜 =
+      ⟪x, (CFC.sqrt S * Θ * CFC.sqrt S).toEuclideanLin x⟫_𝕜 := by
+  simp only [← ContinuousLinearMap.coe_coe, coe_toEuclideanCLM_eq_toEuclideanLin,
+    inner_toEuclideanLin_toEuclideanLin, (Matrix.LE.le.posSemidef (CFC.sqrt_nonneg S)).1.eq]
+
+/-- For positive-semidefinite `S`, the inverse of the square root squares to the inverse of
+`S`. Here `⁻¹` is Lean's totalized matrix inverse, which is `0` on a singular matrix; for singular
+`S` both sides are `0`. -/
+@[simp]
+theorem PosSemidef.inv_sqrt_mul_inv_sqrt [DecidableEq ι] {S : Matrix ι ι 𝕜} (hS : S.PosSemidef) :
+    (CFC.sqrt S)⁻¹ * (CFC.sqrt S)⁻¹ = S⁻¹ := by
+  rw [← Matrix.mul_inv_rev, CFC.sqrt_mul_sqrt_self S hS.nonneg]
+
+/-- For positive-semidefinite `S`, the squared length of `(CFC.sqrt S)⁻¹ x` is the quadratic form
+of `S⁻¹` at `x`. Here `⁻¹` is Lean's totalized matrix inverse, which is `0` on a singular matrix;
+for singular `S` both sides are `0`. -/
+theorem PosSemidef.norm_sq_toEuclideanLin_inv_sqrt [DecidableEq ι] {S : Matrix ι ι 𝕜}
+    (hS : S.PosSemidef) (x : EuclideanSpace 𝕜 ι) :
+    (‖(CFC.sqrt S)⁻¹.toEuclideanLin x‖ : 𝕜) ^ 2 = ⟪x, S⁻¹.toEuclideanLin x⟫_𝕜 := by
+  have hconj : ((CFC.sqrt S)⁻¹)ᴴ * 1 * (CFC.sqrt S)⁻¹ = S⁻¹ := by
+    rw [mul_one, (Matrix.LE.le.posSemidef (CFC.sqrt_nonneg S)).isHermitian.inv.eq,
+      hS.inv_sqrt_mul_inv_sqrt]
+  rw [← inner_self_eq_norm_sq_to_K, ← hconj, ← inner_toEuclideanLin_toEuclideanLin]
+  simp
+
+/-- For positive-semidefinite `S`, the pencils of the sandwich `CFC.sqrt S * Θ * CFC.sqrt S` and
+of the product `Θ * S` have the same determinant. -/
+theorem PosSemidef.det_one_sub_smul_sqrt_mul_mul_sqrt_eq_det_one_sub_smul_mul [DecidableEq ι]
+    {S : Matrix ι ι 𝕜} (hS : S.PosSemidef) (Θ : Matrix ι ι 𝕜) (c : 𝕜) :
+    (1 - c • (CFC.sqrt S * Θ * CFC.sqrt S)).det = (1 - c • (Θ * S)).det := by
+  have hsq : CFC.sqrt S * CFC.sqrt S = S :=
+    CFC.sqrt_mul_sqrt_self S hS.nonneg
+  rw [← Matrix.smul_mul, det_one_sub_mul_comm, Matrix.mul_smul, ← Matrix.mul_assoc, hsq,
+    ← Matrix.smul_mul, det_one_sub_mul_comm, Matrix.mul_smul]
+
+open scoped Classical in
+/-- For positive-semidefinite `S`, the trace of the sandwich `CFC.sqrt S * M * CFC.sqrt S` is the
+trace of `M * S`. -/
+theorem PosSemidef.trace_sqrt_mul_mul_sqrt {S : Matrix ι ι 𝕜} (hS : S.PosSemidef)
+    (M : Matrix ι ι 𝕜) :
+    (CFC.sqrt S * M * CFC.sqrt S).trace = (M * S).trace := by
+  rw [trace_mul_cycle, CFC.sqrt_mul_sqrt_self S hS.nonneg, trace_mul_comm]
+
+open scoped Classical in
+/-- For positive-semidefinite `S`, the trace of the square of the sandwich
+`CFC.sqrt S * M * CFC.sqrt S` is the trace of `M * S * M * S`. -/
+theorem PosSemidef.trace_sqrt_mul_mul_sqrt_mul_self {S : Matrix ι ι 𝕜} (hS : S.PosSemidef)
+    (M : Matrix ι ι 𝕜) :
+    ((CFC.sqrt S * M * CFC.sqrt S) * (CFC.sqrt S * M * CFC.sqrt S)).trace =
+      (M * S * M * S).trace := by
+  have hreassoc :
+      (CFC.sqrt S * M * CFC.sqrt S) * (CFC.sqrt S * M * CFC.sqrt S) =
+        CFC.sqrt S * (M * (CFC.sqrt S * CFC.sqrt S) * M) * CFC.sqrt S := by
+    simp only [Matrix.mul_assoc]
+  rw [hreassoc, trace_mul_cycle, CFC.sqrt_mul_sqrt_self S hS.nonneg, trace_mul_comm]
+
+/-- For positive-semidefinite `S`, the determinant of the sandwich `CFC.sqrt S * M * CFC.sqrt S`
+is `det S * det M`. -/
+theorem PosSemidef.det_sqrt_mul_mul_sqrt [DecidableEq ι] {S : Matrix ι ι 𝕜} (hS : S.PosSemidef)
+    (M : Matrix ι ι 𝕜) : (CFC.sqrt S * M * CFC.sqrt S).det = S.det * M.det := by
+  rw [det_mul_right_comm, CFC.sqrt_mul_sqrt_self S hS.nonneg, det_mul]
+
+/-! ### The scale form of the pencil -/
+
+section PosDef
+
+variable [DecidableEq ι] {S : Matrix ι ι 𝕜}
+
+/-- The square root of a positive-definite matrix has a unit determinant, so it is invertible. -/
+theorem PosDef.isUnit_det_sqrt (hS : S.PosDef) : IsUnit (CFC.sqrt S).det :=
+  (isUnit_iff_isUnit_det _).1 (hS.isStrictlyPositive.isUnit_cfcSqrt S)
+
+/-- **The scale form of the pencil.** For positive-definite `S` and any `X`, the matrix `S⁻¹ - X`
+is the congruence of the sandwich pencil `1 - CFC.sqrt S * X * CFC.sqrt S` by `(CFC.sqrt S)⁻¹`. -/
+theorem PosDef.inv_sub_eq_conjugate (hS : S.PosDef) (X : Matrix ι ι 𝕜) :
+    S⁻¹ - X = (CFC.sqrt S)⁻¹ * (1 - CFC.sqrt S * X * CFC.sqrt S) * (CFC.sqrt S)⁻¹ := by
+  have hsp : IsStrictlyPositive S := hS.isStrictlyPositive
+  have hroot : (CFC.sqrt S)⁻¹ = CFC.sqrt (Ring.inverse S) := by
+    rw [hS.posSemidef.inv_sqrt, Matrix.nonsing_inv_eq_ringInverse]
+  have hone : (CFC.sqrt S)⁻¹ * 1 * (CFC.sqrt S)⁻¹ = S⁻¹ := by
+    rw [mul_one, hS.posSemidef.inv_sqrt_mul_inv_sqrt]
+  have hundo : (CFC.sqrt S)⁻¹ * (CFC.sqrt S * X * CFC.sqrt S) * (CFC.sqrt S)⁻¹ = X := by
+    rw [hroot, ← CFC.conjSqrt_apply, ← CFC.conjSqrt_apply,
+      CFC.conjSqrt_ringInverse_conjSqrt S X hsp]
+  rw [Matrix.mul_sub, Matrix.sub_mul, hone, hundo]
+
+/-- The scale pencil `S⁻¹ - X` is positive definite exactly when the sandwich pencil
+`1 - CFC.sqrt S * X * CFC.sqrt S` is. `X` needs no hypothesis: congruence by the invertible
+Hermitian matrix `(CFC.sqrt S)⁻¹` transports positive definiteness in both directions. -/
+theorem PosDef.posDef_inv_sub_iff (hS : S.PosDef) (X : Matrix ι ι 𝕜) :
+    (S⁻¹ - X).PosDef ↔ (1 - CFC.sqrt S * X * CFC.sqrt S).PosDef := by
+  have hunit : IsUnit ((CFC.sqrt S)⁻¹ : Matrix ι ι 𝕜) :=
+    Matrix.isUnit_nonsing_inv_iff.2 (hS.isStrictlyPositive.isUnit_cfcSqrt S)
+  have hstar : star ((CFC.sqrt S)⁻¹ : Matrix ι ι 𝕜) = (CFC.sqrt S)⁻¹ := by
+    rw [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_nonsing_inv,
+      ← Matrix.star_eq_conjTranspose, (CFC.sqrt_nonneg S).star_eq]
+  rw [hS.inv_sub_eq_conjugate X]
+  nth_rewrite 1 [← hstar]
+  exact Matrix.IsUnit.posDef_star_left_conjugate_iff hunit
+
+/-- For positive-definite `S`, the inverse square root whitens `S`:
+`(CFC.sqrt S)⁻¹ * S * ((CFC.sqrt S)⁻¹)ᴴ = 1`. Over the reals simp rewrites the conjugate
+transpose to the transpose first; `Matrix.PosDef.inv_sqrt_mul_mul_transpose_inv_sqrt` is the form
+that applies there. -/
+@[simp]
+theorem PosDef.inv_sqrt_mul_mul_conjTranspose_inv_sqrt (hS : S.PosDef) :
+    (CFC.sqrt S)⁻¹ * S * ((CFC.sqrt S)⁻¹)ᴴ = 1 := by
+  rw [(Matrix.LE.le.posSemidef (CFC.sqrt_nonneg S)).isHermitian.inv.eq, hS.posSemidef.inv_sqrt,
+    Matrix.nonsing_inv_eq_ringInverse, ← CFC.conjSqrt_apply,
+    CFC.conjSqrt_ringInverse_self S hS.isStrictlyPositive]
+
+/-- Over a field with trivial star, such as `ℝ`, the inverse square root whitens a
+positive-definite `S` with the transpose: `(CFC.sqrt S)⁻¹ * S * ((CFC.sqrt S)⁻¹)ᵀ = 1`. -/
+@[simp]
+theorem PosDef.inv_sqrt_mul_mul_transpose_inv_sqrt [TrivialStar 𝕜] (hS : S.PosDef) :
+    (CFC.sqrt S)⁻¹ * S * ((CFC.sqrt S)⁻¹)ᵀ = 1 := by
+  rw [← Matrix.conjTranspose_eq_transpose_of_trivial, hS.inv_sqrt_mul_mul_conjTranspose_inv_sqrt]
+
+/-- The scale form of the pencil, for a scaled perturbation: `S⁻¹ - c • Θ` is the congruence of
+`1 - c • (CFC.sqrt S * Θ * CFC.sqrt S)` by `(CFC.sqrt S)⁻¹`. -/
+theorem PosDef.inv_sub_smul_eq_conjugate (hS : S.PosDef) (Θ : Matrix ι ι 𝕜) (c : 𝕜) :
+    S⁻¹ - c • Θ =
+      (CFC.sqrt S)⁻¹ * (1 - c • (CFC.sqrt S * Θ * CFC.sqrt S)) * (CFC.sqrt S)⁻¹ := by
+  rw [hS.inv_sub_eq_conjugate (c • Θ), Matrix.mul_smul, Matrix.smul_mul]
+
+/-- The scale pencil `S⁻¹ - c • Θ` is positive definite exactly when the sandwich pencil
+`1 - c • (CFC.sqrt S * Θ * CFC.sqrt S)` is. Neither `Θ` nor `c` needs a hypothesis. -/
+theorem PosDef.posDef_inv_sub_smul_iff (hS : S.PosDef) (Θ : Matrix ι ι 𝕜) (c : 𝕜) :
+    (S⁻¹ - c • Θ).PosDef ↔ (1 - c • (CFC.sqrt S * Θ * CFC.sqrt S)).PosDef := by
+  rw [hS.posDef_inv_sub_iff (c • Θ), Matrix.mul_smul, Matrix.smul_mul]
+
+end PosDef
+
+open scoped Classical in
+/-- Congruence of a positive-definite matrix `S` by `M` has the rank of `M`:
+`(M * S * Mᴴ).rank = M.rank`. -/
+theorem PosDef.rank_mul_mul_conjTranspose {m : Type*} [Finite m] {S : Matrix ι ι 𝕜}
+    (hS : S.PosDef) (M : Matrix m ι 𝕜) : (M * S * Mᴴ).rank = M.rank := by
+  have hh : (CFC.sqrt S).IsHermitian :=
+    (Matrix.nonneg_iff_posSemidef.1 (CFC.sqrt_nonneg S)).isHermitian
+  calc (M * S * Mᴴ).rank = (M * CFC.sqrt S * (M * CFC.sqrt S)ᴴ).rank := by
+        conv_lhs => rw [← CFC.sqrt_mul_sqrt_self S hS.posSemidef.nonneg]
+        rw [conjTranspose_mul, hh.eq]
+        simp only [Matrix.mul_assoc]
+    _ = (M * CFC.sqrt S).rank := rank_self_mul_conjTranspose _
+    _ = M.rank := rank_mul_eq_left_of_isUnit_det _ _ hS.isUnit_det_sqrt
+
+/-! ### The square-root factorization over the reals -/
+
+/-- Every positive-definite real matrix is `C * Cᵀ` for an invertible `C`, namely its square
+root, which is symmetric. Congruence by that `C` is what absorbs a positive-definite scale
+matrix into the positive-definite cone. -/
+theorem PosDef.exists_generalLinearGroup_mul_transpose_eq [DecidableEq ι]
+    {T : Matrix ι ι ℝ} (hT : T.PosDef) :
+    ∃ C : Matrix.GeneralLinearGroup ι ℝ, (C : Matrix ι ι ℝ) * (C : Matrix ι ι ℝ)ᵀ = T := by
+  have hsq : CFC.sqrt T * CFC.sqrt T = T := CFC.sqrt_mul_sqrt_self T hT.posSemidef.nonneg
+  have htr : (CFC.sqrt T)ᵀ = CFC.sqrt T := by
+    rw [← Matrix.conjTranspose_eq_transpose_of_trivial,
+      (Matrix.nonneg_iff_posSemidef.1 (CFC.sqrt_nonneg T)).isHermitian.eq]
+  have hdet : (CFC.sqrt T).det ≠ 0 := fun h => by
+    have hpos := hT.det_pos
+    rw [← hsq, Matrix.det_mul, h, mul_zero] at hpos
+    exact lt_irrefl 0 hpos
+  exact ⟨Matrix.GeneralLinearGroup.mkOfDetNeZero _ hdet, by simpa [htr] using hsq⟩
+
+end Matrix

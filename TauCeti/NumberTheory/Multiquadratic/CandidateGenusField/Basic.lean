@@ -1,0 +1,193 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.Multiquadratic.CandidateGenusField.Construction
+public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Factorization
+public import Mathlib.Analysis.Complex.Polynomial.Basic
+
+import TauCeti.Algebra.Squarefree
+
+/-!
+# The candidate genus field of `ℚ(√d)`
+
+For a squarefree integer `d`, the *candidate genus field* of `ℚ(√d)` built here is the compositum
+over `ℚ` of the quadratic fields `ℚ(√(radicand P))` attached to the prime discriminants `P` dividing
+the fundamental discriminant `fundamentalDiscriminant d`. This compositum is unramified at the
+*finite* places. For every `d` that is not a rational square, of either signature, it is the
+*narrow* genus field of `ℚ(√d)`, which imposes no condition at the infinite places; this is
+`isNarrowGenusField_candidateGenusField` in
+`TauCeti.NumberTheory.Multiquadratic.Unramified.NarrowGenusField`. For imaginary `d`, where the
+narrow and ordinary genus fields coincide, it is also the genus field of `ℚ(√d)`. For real `d` it
+may ramify at the infinite places: e.g. `d = 3` has `disc = 12 = (-4)·(-3)`, so the compositum is
+`ℚ(i, √3)`, ramified at the real places over `ℚ(√3)`. The imaginary identification is
+`isGenusField_candidateGenusField`. For positive nonsquare `d`,
+`isGenusField_candidateGenusFieldReal` instead identifies the ordinary genus field with the maximal
+totally real subfield `candidateGenusFieldReal hd` of the compositum. Both ordinary genus-field
+theorems are in `TauCeti.NumberTheory.Multiquadratic.GenusField`.
+
+This file gives the object a name. `CandidateGenusField.Construction` proves the underlying
+square-class facts for an arbitrary finite set of prime discriminants with chosen roots; here we
+fix a choice — the factorization finset `genusPrimeDiscriminants` from
+`Int.IsFundamentalDiscr.exists_finset_primeDiscriminant`, and chosen complex roots
+`genusFieldRoot` of the radicands (using that `ℂ` is algebraically closed) — and package the
+compositum as `candidateGenusField`. The factorization is uniquely characterized by
+`genusPrimeDiscriminants_eq`; only the roots retain a choice. As a first property we record that it
+contains a square root of `d`, so it really is a candidate genus field *of `ℚ(√d)`*.
+
+The prime-discriminant description is classical; see D. A. Cox, *Primes of the Form x² + ny²*, and
+F. Lemmermeyer, *Reciprocity Laws*.
+
+## Main definitions
+
+* `TauCeti.Multiquadratic.candidateGenusField`: the candidate genus field of `ℚ(√d)`, as an
+  intermediate field of `ℂ / ℚ`.
+* `TauCeti.Multiquadratic.candidateGenusFieldGen`: each chosen root, viewed inside the candidate
+  genus field.
+
+## Main results
+
+* `TauCeti.Multiquadratic.genusPrimeDiscriminants_eq`: the chosen factor finset is equal to every
+  prime-discriminant factorization satisfying the defining conditions.
+* `TauCeti.Multiquadratic.genusPrimeDiscriminants_eq_empty_of_isSquare`: the factor finset is empty
+  when `d` is a rational square (that is, `d = 1`).
+* `TauCeti.Multiquadratic.candidateGenusFieldGen_ne_zero`: every chosen generator is nonzero.
+* `TauCeti.Multiquadratic.candidateGenusField_le_iff`: its universal property — it is below an
+  intermediate field iff that field contains every chosen root.
+* `TauCeti.Multiquadratic.exists_mem_candidateGenusField_sq_eq`: it contains an element squaring
+  to `d`.
+-/
+
+public section
+
+open IntermediateField
+
+namespace TauCeti.Multiquadratic
+
+/-- The chosen prime-discriminant factorization of `fundamentalDiscriminant d`: for squarefree `d`,
+the finite set of prime discriminants dividing the discriminant of `ℚ(√d)`, from
+`Int.IsFundamentalDiscr.exists_finset_primeDiscriminant`. -/
+noncomputable def genusPrimeDiscriminants {d : ℤ} (hd : Squarefree d) : Finset ℤ :=
+  (isFundamentalDiscr_fundamentalDiscriminant hd).exists_finset_primeDiscriminant.choose
+
+/-- The defining properties of `genusPrimeDiscriminants`: its members are prime discriminants, at
+most one of which is even, and their product is `fundamentalDiscriminant d`. -/
+theorem genusPrimeDiscriminants_spec {d : ℤ} (hd : Squarefree d) :
+    (∀ P ∈ genusPrimeDiscriminants hd, IsPrimeDiscriminant P) ∧
+      (∀ P ∈ genusPrimeDiscriminants hd, ∀ Q ∈ genusPrimeDiscriminants hd,
+        IsEvenPrimeDiscriminant P → IsEvenPrimeDiscriminant Q → P = Q) ∧
+      ∏ P ∈ genusPrimeDiscriminants hd, P = fundamentalDiscriminant d := by
+  have h := (isFundamentalDiscr_fundamentalDiscriminant hd).exists_finset_primeDiscriminant
+  simpa only [genusPrimeDiscriminants] using h.choose_spec
+
+/-- **Characterization of the chosen prime-discriminant factorization.** Every factorization of
+`fundamentalDiscriminant d` into distinct prime discriminants is the finset
+`genusPrimeDiscriminants hd`. -/
+theorem genusPrimeDiscriminants_eq {d : ℤ} (hd : Squarefree d) {s : Finset ℤ}
+    (hs : ∀ P ∈ s, IsPrimeDiscriminant P)
+    (hprod : ∏ P ∈ s, P = fundamentalDiscriminant d) : genusPrimeDiscriminants hd = s := by
+  obtain ⟨hgenus, _, hgenusProd⟩ := genusPrimeDiscriminants_spec hd
+  exact finset_primeDiscriminant_eq_of_prod_eq hgenus hs (hgenusProd.trans hprod.symm)
+
+/-- A squarefree integer that is a rational square is `1`, and then the prime-discriminant
+factorization of its fundamental discriminant is empty. -/
+@[simp]
+theorem genusPrimeDiscriminants_eq_empty_of_isSquare {d : ℤ} (hd : Squarefree d)
+    (hsq : IsSquare (((d : ℤ) : ℚ))) : genusPrimeDiscriminants hd = ∅ := by
+  have hd1 : d = 1 := by
+    by_contra h
+    exact not_isSquare_intCast_of_squarefree_of_ne_one hd h hsq
+  subst hd1
+  exact genusPrimeDiscriminants_eq hd (by simp) (by simp)
+
+/-- A chosen complex square root of the radicand of each prime discriminant in
+`genusPrimeDiscriminants hd` (available since `ℂ` is algebraically closed). -/
+noncomputable def genusFieldRoot {d : ℤ} (hd : Squarefree d)
+    (P : {P // P ∈ genusPrimeDiscriminants hd}) : ℂ :=
+  (IsAlgClosed.exists_pow_nat_eq ((primeDiscriminantRadicand P.val : ℤ) : ℂ) (n := 2)
+    (by norm_num)).choose
+
+/-- Each `genusFieldRoot` squares to its radicand (in `ℂ`-cast normal form). -/
+@[simp] theorem genusFieldRoot_sq {d : ℤ} (hd : Squarefree d)
+    (P : {P // P ∈ genusPrimeDiscriminants hd}) :
+    genusFieldRoot hd P ^ 2 = ((primeDiscriminantRadicand P.val : ℤ) : ℂ) := by
+  simp only [genusFieldRoot]
+  exact (IsAlgClosed.exists_pow_nat_eq _ (n := 2) (by norm_num)).choose_spec
+
+/-- **The candidate genus field of `ℚ(√d)`.** For squarefree `d`, the compositum over `ℚ` of the
+chosen complex square roots of the radicands of the prime discriminants dividing
+`fundamentalDiscriminant d`. Unramified at the finite places, it is the narrow genus field of
+`ℚ(√d)` for every `d` that is not a rational square, by `isNarrowGenusField_candidateGenusField`,
+and also the genus field for imaginary `d`, by `isGenusField_candidateGenusField`. For positive
+nonsquare `d` the genus field is instead its maximal totally real subfield
+`candidateGenusFieldReal hd`, by `isGenusField_candidateGenusFieldReal`. -/
+noncomputable def candidateGenusField {d : ℤ} (hd : Squarefree d) : IntermediateField ℚ ℂ :=
+  adjoin ℚ (Set.range (genusFieldRoot hd))
+
+/-- `candidateGenusField` presented as the `adjoin` of its chosen roots. -/
+theorem candidateGenusField_def {d : ℤ} (hd : Squarefree d) :
+    candidateGenusField hd = adjoin ℚ (Set.range (genusFieldRoot hd)) := by
+  simp only [candidateGenusField]
+
+/-- Each chosen root lies in the candidate genus field. -/
+@[simp] theorem genusFieldRoot_mem_candidateGenusField {d : ℤ} (hd : Squarefree d)
+    (P : {P // P ∈ genusPrimeDiscriminants hd}) :
+    genusFieldRoot hd P ∈ candidateGenusField hd := by
+  rw [candidateGenusField_def]
+  exact subset_adjoin ℚ _ ⟨P, rfl⟩
+
+/-- The chosen root indexed by `P`, regarded as an element of the candidate genus field. -/
+noncomputable def candidateGenusFieldGen {d : ℤ} (hd : Squarefree d)
+    (P : {P // P ∈ genusPrimeDiscriminants hd}) : candidateGenusField hd :=
+  ⟨genusFieldRoot hd P, genusFieldRoot_mem_candidateGenusField hd P⟩
+
+/-- The chosen candidate-genus-field generator has the corresponding chosen complex root as its
+underlying value. -/
+@[simp] theorem candidateGenusFieldGen_val {d : ℤ} (hd : Squarefree d)
+    (P : {P // P ∈ genusPrimeDiscriminants hd}) :
+    (candidateGenusFieldGen hd P : ℂ) = genusFieldRoot hd P := by
+  rfl
+
+/-- The chosen candidate-genus-field generator squares to its prime-discriminant radicand. -/
+@[simp] theorem candidateGenusFieldGen_sq {d : ℤ} (hd : Squarefree d)
+    (P : {P // P ∈ genusPrimeDiscriminants hd}) :
+    candidateGenusFieldGen hd P ^ 2 =
+      algebraMap ℚ (candidateGenusField hd)
+        (((primeDiscriminantRadicand P.val : ℤ) : ℚ)) := by
+  apply Subtype.ext
+  simp [candidateGenusFieldGen]
+
+/-- Every chosen candidate-genus-field generator is nonzero. -/
+@[simp] theorem candidateGenusFieldGen_ne_zero {d : ℤ} (hd : Squarefree d)
+    (P : {P // P ∈ genusPrimeDiscriminants hd}) : candidateGenusFieldGen hd P ≠ 0 := by
+  have hrad : primeDiscriminantRadicand P.val ≠ 0 :=
+    primeDiscriminantRadicand_ne_zero ((genusPrimeDiscriminants_spec hd).1 P.val P.property)
+  have hq : (((primeDiscriminantRadicand P.val : ℤ) : ℚ)) ≠ 0 := by
+    exact_mod_cast hrad
+  have hmap : algebraMap ℚ (candidateGenusField hd)
+      (((primeDiscriminantRadicand P.val : ℤ) : ℚ)) ≠ 0 :=
+    by simpa using (algebraMap ℚ (candidateGenusField hd)).injective.ne hq
+  intro hzero
+  apply hmap
+  simpa [hzero] using (candidateGenusFieldGen_sq hd P).symm
+
+/-- **Universal property of the candidate genus field.** It is contained in an intermediate field
+`F` exactly when `F` contains every chosen root. -/
+@[simp] theorem candidateGenusField_le_iff {d : ℤ} (hd : Squarefree d) {F : IntermediateField ℚ ℂ} :
+    candidateGenusField hd ≤ F ↔ ∀ P, genusFieldRoot hd P ∈ F := by
+  simp only [candidateGenusField_def, adjoin_le_iff, Set.range_subset_iff, SetLike.mem_coe]
+
+/-- **The candidate genus field of `ℚ(√d)` contains a square root of `d`.** This is what makes it a
+candidate genus field *of `ℚ(√d)`*; it specializes the square-class containment from
+`CandidateGenusField.Construction` to the chosen factorization and roots. -/
+theorem exists_mem_candidateGenusField_sq_eq {d : ℤ} (hd : Squarefree d) :
+    ∃ x ∈ candidateGenusField hd, x ^ 2 = algebraMap ℚ ℂ ((d : ℤ) : ℚ) := by
+  obtain ⟨_, _, hprod⟩ := genusPrimeDiscriminants_spec hd
+  simpa only [candidateGenusField] using
+    exists_mem_adjoin_sq_eq_of_prod_primeDiscriminant_eq hprod (genusFieldRoot hd)
+      (fun P => by simp)
+
+end TauCeti.Multiquadratic

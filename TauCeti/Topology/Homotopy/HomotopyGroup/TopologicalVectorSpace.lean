@@ -1,0 +1,53 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Topology.Homotopy.Affine
+public import Mathlib.Topology.Homotopy.HomotopyGroup
+
+/-!
+# Homotopy groups of a real topological vector space
+
+Any two generalized loops with the same basepoint in a real topological vector space are
+homotopic relative to the cube boundary: Mathlib's affine homotopy
+`ContinuousMap.Homotopy.affine`, which interpolates linearly at each point of the cube, is
+constant at the basepoint on the boundary. Consequently every homotopy group of such a space
+is a subsingleton.
+
+## Main declarations
+
+* `GenLoop.homotopic_of_topologicalVectorSpace`: generalized loops in a real
+  topological vector space with the same basepoint are homotopic.
+* `HomotopyGroup.subsingleton_of_topologicalVectorSpace`: all homotopy groups of a
+  real topological vector space are subsingletons.
+-/
+
+public section
+
+open scoped Topology.Homotopy
+
+variable {N E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
+  [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] {x : E}
+
+namespace GenLoop
+
+/-- Any two generalized loops based at the same point in a real topological vector space are
+homotopic relative to the cube boundary. The homotopy is pointwise linear interpolation. -/
+theorem homotopic_of_topologicalVectorSpace (f g : Ω^ N E x) :
+    Homotopic f g :=
+  ⟨{ toHomotopy := .affine f.val g.val
+     prop' := fun _ u hu ↦ by simp [boundary f u hu, boundary g u hu] }⟩
+
+end GenLoop
+
+namespace HomotopyGroup
+
+/-- Every homotopy group of a real topological vector space is a subsingleton. This includes
+dimension zero: a real topological vector space is path connected. -/
+instance subsingleton_of_topologicalVectorSpace : Subsingleton (HomotopyGroup N E x) :=
+  ⟨Quotient.ind₂ fun f g ↦ Quotient.sound (GenLoop.homotopic_of_topologicalVectorSpace f g)⟩
+
+end HomotopyGroup

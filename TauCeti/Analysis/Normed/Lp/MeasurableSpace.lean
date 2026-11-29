@@ -1,0 +1,95 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
+public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+
+/-!
+# The `ℓ^p` product distance as a measurable function
+
+For a positive finite exponent `p` the extended distance on `WithLp p (X × Y)` is the
+`ℓ^p` combination `(d₁ ^ p + d₂ ^ p) ^ (1 / p)` of the two factor distances. This file records
+the two facts that make that distance usable as the ground distance of a measure-theoretic
+construction on the product: raising it to the power `p` makes it additive in the two factors,
+and it is jointly measurable for every exponent, including `0` and `∞`, as soon as the two factor
+distances are.
+
+The measurable structure of `WithLp p (X × Y)` is the one pulled back from `X × Y`, so
+measurability is a statement about the product measurable space and only the distance changes
+along the type synonym.
+
+We also record `PiLp.measurable_coordIndicator`: coordinatewise masking of a `PiLp` vector onto
+a measurable set is measurable.
+
+## Main statements
+
+* `TauCeti.edist_toLp_rpow` — the `p`-th power of the `ℓ^p` product distance is the sum of the
+  `p`-th powers of the two factor distances;
+* `TauCeti.measurable_edist_withLp_prod` — joint measurability of the `ℓ^p` product distance;
+* `PiLp.measurable_coordIndicator` — measurability of coordinatewise masking.
+-/
+
+public section
+
+noncomputable section
+
+open scoped ENNReal
+
+namespace TauCeti
+
+universe u v
+
+variable {p : ℝ≥0∞} {X : Type u} {Y : Type v} [EDist X] [EDist Y]
+
+/-- Raising the `ℓ^p` product distance to the power `p` makes it additive in the two factors. -/
+theorem edist_toLp_rpow (hp : 0 < p.toReal) (z w : X × Y) :
+    edist (WithLp.toLp p z) (WithLp.toLp p w) ^ p.toReal
+      = edist z.1 w.1 ^ p.toReal + edist z.2 w.2 ^ p.toReal := by
+  simp [WithLp.prod_edist_eq_add hp, one_div, hp.ne']
+
+variable [MeasurableSpace X] [MeasurableSpace Y]
+
+/-- The `ℓ^p` product distance is jointly measurable for every exponent, including `0` and `∞`,
+as soon as the two factor distances are. -/
+theorem measurable_edist_withLp_prod
+    (hdX : Measurable fun z : X × X ↦ edist z.1 z.2)
+    (hdY : Measurable fun z : Y × Y ↦ edist z.1 z.2) :
+    Measurable fun w : WithLp p (X × Y) × WithLp p (X × Y) ↦ edist w.1 w.2 := by
+  have h₁ : Measurable fun w : WithLp p (X × Y) × WithLp p (X × Y) ↦ edist w.1.fst w.2.fst := by
+    simp only [← WithLp.ofLp_fst]
+    fun_prop
+  have h₂ : Measurable fun w : WithLp p (X × Y) × WithLp p (X × Y) ↦ edist w.1.snd w.2.snd := by
+    simp only [← WithLp.ofLp_snd]
+    fun_prop
+  rcases p.trichotomy with rfl | rfl | hp
+  · simp only [WithLp.prod_edist_eq_card]
+    exact (Measurable.ite (h₁ (measurableSet_singleton 0)) measurable_const measurable_const).add
+      (Measurable.ite (h₂ (measurableSet_singleton 0)) measurable_const measurable_const)
+  · simp only [WithLp.prod_edist_eq_sup]
+    fun_prop
+  · simp only [WithLp.prod_edist_eq_add hp]
+    fun_prop
+
+end TauCeti
+
+namespace PiLp
+
+/-- Coordinatewise masking onto a measurable set is measurable. -/
+theorem measurable_coordIndicator {p : ℝ≥0∞} {ι' α : Type*} [Zero α] [MeasurableSpace α]
+    {s : Set α} (hs : MeasurableSet s) :
+    Measurable (coordIndicator (p := p) (ι' := ι') s) := by
+  have hfun : coordIndicator (p := p) (ι' := ι') s =
+      WithLp.toLp p ∘ fun g : PiLp p (fun _ : ι' ↦ α) ↦ fun i ↦ s.indicator id (g i) := by
+    ext g i
+    exact coordIndicator_apply s g i
+  rw [hfun]
+  refine (WithLp.measurable_toLp p (ι' → α)).comp (Measurable.of_eval fun i ↦ ?_)
+  exact (measurable_id.indicator hs).comp
+    ((measurable_pi_apply i).comp (WithLp.measurable_ofLp p (ι' → α)))
+
+end PiLp

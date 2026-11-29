@@ -1,0 +1,206 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
+public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
+public import TauCeti.RingTheory.TensorProduct.Maps
+
+/-!
+# Base change of bialgebra points
+
+This file records that the usual algebraic base-change adjunction is compatible with the
+convolution monoid structure on the functor of points of a bialgebra. For a bialgebra `A` over
+`k`, a `k`-algebra `K`, and a commutative `K`-algebra `R`, the `R`-points of the base-changed
+bialgebra `K ⊗[k] A` over `K` are the same as `k`-algebra maps `A →ₐ[k] R`, and this
+identification is a monoid isomorphism for convolution. When `A` is a Hopf algebra, these are
+the convolution groups of points.
+
+This construction builds on Mathlib's tensor-product bialgebra instance, Mathlib's
+tensor-product Hopf algebra antipode formula, and `AlgHom.liftEquiv`.
+
+## Main definitions
+
+* `TauCeti.AlgHom.baseChangePointsMulEquiv`: the convolution monoid isomorphism between
+  `A →ₐ[k] R` and `K ⊗[k] A →ₐ[K] R`. When `A` is a Hopf algebra these are convolution
+  groups, so this is automatically an isomorphism of groups.
+* `TauCeti.AlgHom.pointsBaseChange`: base change of base-valued points,
+  `WithConv (A →ₐ[k] k) →* WithConv (K ⊗[k] A →ₐ[K] K)`, as a convolution monoid homomorphism.
+* `TauCeti.AlgHom.pointsLTensor`: base change of arbitrary points,
+  `WithConv (A →ₐ[k] T) →* WithConv (K ⊗[k] A →ₐ[K] K ⊗[k] T)`, `f ↦ K ⊗[k] f`, as a convolution
+  monoid homomorphism.
+* `TauCeti.AlgHom.baseChangePointsMulEquiv_inv_apply_tmul` and
+  `TauCeti.AlgHom.baseChangePointsMulEquiv_symm_inv_apply`: pointwise formulas for
+  convolution inverses of base-changed points.
+
+## See also
+
+The tensor-product bialgebra and Hopf-algebra structures and algebra base-change adjunction
+used here are from Mathlib, respectively `Mathlib.RingTheory.Bialgebra.TensorProduct`,
+`Mathlib.RingTheory.HopfAlgebra.TensorProduct`, and `AlgHom.liftEquiv`.
+-/
+
+public section
+
+open _root_.Coalgebra HopfAlgebra TensorProduct WithConv
+
+namespace TauCeti
+
+namespace AlgHom
+
+variable {k K A R : Type*} [CommSemiring k] [CommSemiring K] [Semiring A]
+  [CommSemiring R] [Algebra k K] [_root_.Bialgebra k A] [Algebra K R] [Algebra k R]
+  [IsScalarTower k K R]
+
+private lemma liftEquiv_map_mul
+    (f g : WithConv (A →ₐ[k] R)) :
+    AlgHom.liftEquiv k K A R
+      (WithConv.ofConv (f * g)) =
+    WithConv.ofConv
+      ((WithConv.toConv (AlgHom.liftEquiv k K A R f.ofConv) *
+        WithConv.toConv (AlgHom.liftEquiv k K A R g.ofConv)) :
+          WithConv (K ⊗[k] A →ₐ[K] R)) := by
+  ext a
+  suffices
+      (Algebra.TensorProduct.lift f.ofConv g.ofConv (fun _ _ => .all _ _))
+        (Coalgebra.comul (R := k) a) =
+      (Algebra.TensorProduct.lift (AlgHom.liftEquiv k K A R f.ofConv)
+        (AlgHom.liftEquiv k K A R g.ofConv) (fun _ _ => .all _ _))
+        ((AlgebraTensorModule.tensorTensorTensorComm k K k K K K A A)
+          (1 ⊗ₜ[K] 1 ⊗ₜ[k] Coalgebra.comul (R := k) a)) by
+    simpa only [AlgHom.coe_comp, AlgHom.coe_restrictScalars', Function.comp_apply,
+      Algebra.TensorProduct.includeRight_apply, AlgHom.liftEquiv_tmul, one_smul,
+      AlgHom.convMul_apply, TensorProduct.comul_tmul, Bialgebra.comul_one,
+      Algebra.TensorProduct.one_def] using this
+  induction Coalgebra.comul (R := k) a with
+  | add x y hx hy => simp only [tmul_add, map_add, hx, hy]
+  | tmul a₁ a₂ =>
+      simp only [Algebra.TensorProduct.lift_tmul, AlgebraTensorModule.tensorTensorTensorComm_tmul,
+        AlgHom.liftEquiv_tmul, Algebra.smul_def, map_one, one_mul]
+
+/-- Base change of bialgebra points is a monoid isomorphism for the convolution product.
+
+The forward direction sends `f : A →ₐ[k] R` to `s ⊗ a ↦ s • f a`; the inverse restricts a
+`K`-algebra map `K ⊗[k] A →ₐ[K] R` along `a ↦ 1 ⊗ a`. -/
+@[expose] noncomputable def baseChangePointsMulEquiv :
+    WithConv (A →ₐ[k] R) ≃* WithConv (K ⊗[k] A →ₐ[K] R) :=
+  { WithConv.congr (AlgHom.liftEquiv k K A R) with
+  map_mul' f g := by
+    apply WithConv.ext
+    ext a
+    simp [liftEquiv_map_mul] }
+
+/-- The base-change convolution-monoid isomorphism sends `f` to `s ⊗ a ↦ s • f a`. -/
+@[simp]
+lemma baseChangePointsMulEquiv_apply_ofConv (f : WithConv (A →ₐ[k] R)) :
+    (baseChangePointsMulEquiv (k := k) (K := K) (A := A) (R := R) f).ofConv =
+      AlgHom.liftEquiv k K A R f.ofConv :=
+  rfl
+
+/-- The inverse base-change convolution-monoid isomorphism is restriction along
+`A → K ⊗[k] A`. -/
+@[simp]
+lemma baseChangePointsMulEquiv_symm_ofConv (f : WithConv (K ⊗[k] A →ₐ[K] R)) :
+    ((baseChangePointsMulEquiv (k := k) (K := K) (A := A) (R := R)).symm f).ofConv =
+      (AlgHom.liftEquiv k K A R).symm f.ofConv :=
+  rfl
+
+/-- The base-change convolution-monoid isomorphism sends `f` to `s ⊗ a ↦ s • f a`. -/
+@[simp]
+lemma baseChangePointsMulEquiv_apply_tmul (f : WithConv (A →ₐ[k] R)) (s : K) (a : A) :
+    baseChangePointsMulEquiv (k := k) (K := K) (A := A) (R := R) f (s ⊗ₜ[k] a) =
+      s • f.ofConv a :=
+  rfl
+
+/-- The inverse of the base-change convolution-monoid isomorphism restricts along
+`a ↦ 1 ⊗ a`. -/
+@[simp]
+lemma baseChangePointsMulEquiv_symm_apply (f : WithConv (K ⊗[k] A →ₐ[K] R)) (a : A) :
+    ((baseChangePointsMulEquiv (k := k) (K := K) (A := A) (R := R)).symm f).ofConv a =
+      f.ofConv (1 ⊗ₜ[k] a) :=
+  rfl
+
+end AlgHom
+
+namespace AlgHom
+
+variable {k K A R : Type*} [CommSemiring k] [CommSemiring K] [Semiring A]
+  [CommSemiring R] [Algebra k K] [_root_.HopfAlgebra k A] [Algebra K R] [Algebra k R]
+  [IsScalarTower k K R]
+
+/-- Pointwise inverse formula after base change: on a pure tensor `s ⊗ a`, the convolution
+inverse of a base-changed point has value `s • f (S a)`.
+
+The `≃*` `AlgHom.baseChangePointsMulEquiv` is automatically a group isomorphism here, since
+`A` is a Hopf algebra; this records the value of an inverse point on pure tensors. -/
+lemma baseChangePointsMulEquiv_inv_apply_tmul (f : WithConv (A →ₐ[k] R)) (s : K) (a : A) :
+    (baseChangePointsMulEquiv (k := k) (K := K) (A := A) (R := R) f)⁻¹ (s ⊗ₜ[k] a) =
+      s • f.ofConv (antipode k a) := by
+  rw [algHom_inv_apply]
+  simp
+
+/-- Pointwise inverse formula after restricting a base-changed point along `a ↦ 1 ⊗ a`:
+the inverse of `(e.symm f)` has value `f (1 ⊗ S a)` at `a`. -/
+lemma baseChangePointsMulEquiv_symm_inv_apply (f : WithConv (K ⊗[k] A →ₐ[K] R)) (a : A) :
+    (((baseChangePointsMulEquiv (k := k) (K := K) (A := A) (R := R)).symm f)⁻¹).ofConv a =
+      f.ofConv (1 ⊗ₜ[k] antipode k a) := by
+  rw [algHom_inv_apply, baseChangePointsMulEquiv_symm_apply]
+
+end AlgHom
+
+namespace AlgHom
+
+variable {k A : Type*} (K : Type*) [CommSemiring k] [CommSemiring K] [Semiring A] [Algebra k K]
+  [_root_.Bialgebra k A]
+
+/-- Base change of base-valued points along `k → K`: a point `f : A →ₐ[k] k` of a bialgebra gives
+the point `s ⊗ a ↦ s * f a` of `K ⊗[k] A` over `K`. It is a monoid homomorphism for convolution,
+the composite of `AlgHom.mapValue (Algebra.ofId k K)` with `AlgHom.baseChangePointsMulEquiv`. -/
+noncomputable def pointsBaseChange : WithConv (A →ₐ[k] k) →* WithConv (K ⊗[k] A →ₐ[K] K) :=
+  (baseChangePointsMulEquiv (k := k) (K := K) (A := A) (R := K)).toMonoidHom.comp
+    (AlgHom.mapValue (Algebra.ofId k K))
+
+/-- Base change of base-valued points is `AlgHom.mapValue (Algebra.ofId k K)` followed by the
+base-change point equivalence. -/
+lemma pointsBaseChange_def :
+    pointsBaseChange (k := k) (A := A) K =
+      (baseChangePointsMulEquiv (k := k) (K := K) (A := A) (R := K)).toMonoidHom.comp
+        (AlgHom.mapValue (Algebra.ofId k K)) :=
+  (rfl)
+
+/-- The base change of a point `f` sends `s ⊗ a` to `s * f a`. -/
+@[simp]
+lemma pointsBaseChange_apply_tmul (f : WithConv (A →ₐ[k] k)) (s : K) (a : A) :
+    pointsBaseChange K f (s ⊗ₜ[k] a) = s * algebraMap k K (f.ofConv a) := by
+  simp [pointsBaseChange, smul_eq_mul]
+
+/-- The base change of a point `f` is the base change `AlgHom.sectionBaseChange` of the section
+`f` of `Spec A → Spec k`. -/
+lemma ofConv_pointsBaseChange (f : WithConv (A →ₐ[k] k)) :
+    (pointsBaseChange K f).ofConv = f.ofConv.sectionBaseChange K := by
+  ext a
+  simp
+
+variable {T : Type*} [CommSemiring T] [Algebra k T]
+
+/-- Base change of points along `k → K`: a point `f : A →ₐ[k] T` of a bialgebra gives the point
+`K ⊗[k] f : K ⊗[k] A →ₐ[K] K ⊗[k] T`, `s ⊗ a ↦ s ⊗ f a`, of the base change. It is a monoid
+homomorphism for convolution, the composite of `AlgHom.mapValue` along `T → K ⊗[k] T` with
+`AlgHom.baseChangePointsMulEquiv`. -/
+noncomputable def pointsLTensor : WithConv (A →ₐ[k] T) →* WithConv (K ⊗[k] A →ₐ[K] K ⊗[k] T) :=
+  (baseChangePointsMulEquiv (k := k) (K := K) (A := A) (R := K ⊗[k] T)).toMonoidHom.comp
+    (AlgHom.mapValue Algebra.TensorProduct.includeRight)
+
+/-- The base change of a point `f` is the algebra map `K ⊗[k] f`. -/
+@[simp]
+lemma ofConv_pointsLTensor (f : WithConv (A →ₐ[k] T)) :
+    (pointsLTensor K f).ofConv = Algebra.TensorProduct.lTensor K f.ofConv := by
+  ext a
+  simp [pointsLTensor]
+
+end AlgHom
+
+end TauCeti

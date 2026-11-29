@@ -1,0 +1,66 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Squarefree.Basic
+public import TauCeti.RingTheory.AdjoinRoot.Basic
+public import Mathlib.NumberTheory.NumberField.Basic
+import TauCeti.NumberTheory.NumberField.IntegralSqrt
+import Mathlib.FieldTheory.KummerPolynomial
+import Mathlib.Data.Nat.Squarefree
+
+/-!
+# The `AdjoinRoot (X² + 21)` model of `ℚ(√-21)`
+
+The concrete number field `AdjoinRoot (X² + 21)` serving as the canonical model of `ℚ(√-21)`,
+together with its integral generator. This presentation datum is foundational: it is shared by both
+the class-number and the `2`-rank worked examples for this field, so it lives here rather than in
+either of them. The squarefreeness of `-21` is shared with the genus-field example.
+
+## Main results
+
+* `TauCeti.Multiquadratic.squarefree_neg_twenty_one`: the radicand `-21` is squarefree.
+
+* `TauCeti.NumberField.exists_minpoly_eq_X_sq_add_twenty_one_and_adjoin_eq_top`: the model has an
+  integral generator with minimal polynomial `X² + 21` generating the field over `ℚ`.
+-/
+
+public section
+
+open NumberField Polynomial
+open scoped NumberField
+
+namespace TauCeti.Multiquadratic
+
+/-- The radicand `-21` is squarefree. -/
+theorem squarefree_neg_twenty_one : Squarefree (-21 : ℤ) := by
+  rw [← Int.squarefree_natAbs]
+  simpa using (Nat.squarefree_mul (by decide : Nat.Coprime 3 7)).mpr
+    ⟨(by decide : Nat.Prime 3).squarefree, (by decide : Nat.Prime 7).squarefree⟩
+
+end TauCeti.Multiquadratic
+
+namespace TauCeti.NumberField
+
+/-- `X² + 21` is irreducible over `ℚ`, so `AdjoinRoot (X² + 21)` is a field. Declared once here (and
+reused via `public import` by both worked-example modules) with an explicit, field-specific name: an
+anonymous `Fact (Irreducible …)` instance receives an auto-generated name that ignores the radicand,
+so the `-21` and `-5` instances would collide under one name when the whole library is loaded for
+the axioms audit. -/
+instance irreducible_X_sq_add_twenty_one : Fact (Irreducible (X ^ 2 - C (-21 : ℚ))) := ⟨by
+  exact (irreducible_X_pow_sub_C_iff_of_prime Nat.prime_two).mpr
+    (fun q _ => by nlinarith [sq_nonneg q])⟩
+
+/-- The concrete model `AdjoinRoot (X² + 21)` of `ℚ(√-21)` carries an integral generator with
+minimal polynomial `X² + 21` generating the field over `ℚ`: the presentation data shared by the
+class-number and `2`-rank worked examples for this field. -/
+theorem exists_minpoly_eq_X_sq_add_twenty_one_and_adjoin_eq_top :
+    ∃ θ : 𝓞 (AdjoinRoot (X ^ 2 - C (-21 : ℚ))),
+      minpoly ℤ θ = X ^ 2 - C (-21 : ℤ) ∧
+        Algebra.adjoin ℚ {(θ : AdjoinRoot (X ^ 2 - C (-21 : ℚ)))} = ⊤ :=
+  exists_minpoly_eq_X_sq_sub_C_and_adjoin_eq_top_adjoinRoot (-21 : ℤ) (-21 : ℚ) (by norm_num)
+
+end TauCeti.NumberField

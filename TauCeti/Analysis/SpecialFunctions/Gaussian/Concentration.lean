@@ -1,0 +1,84 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Probability.Distributions.Gaussian.Real
+
+/-!
+# Gaussian densities and complex-kernel estimates
+
+For `c > 0`, the function `t ↦ c exp (-(c t)²) / √π` is the density of the centred Gaussian law
+of variance `(2 c²)⁻¹`, that is, of width `c⁻¹`. This file identifies the density with
+Mathlib’s Gaussian probability density and records that its total mass is one.
+
+This file also records the complex Gaussian estimates needed to differentiate integrals against
+the translated kernel `z ↦ exp (-(c (t - z))²)` under the integral sign: a Gaussian bound in `t`,
+uniform for `z` in a ball. The complex derivative in `z` is the case `a = -c²`, `b = t` of
+`Complex.hasDerivAt_cexp_mul_sub_sq` in `TauCeti.Analysis.SpecialFunctions.Gaussian.Basic`.
+
+## Main definitions
+
+* `Real.gaussianDensity`: the function `t ↦ c exp (-(c t)²) / √π`.
+
+## Main statements
+
+* `Real.gaussianDensity_eq_gaussianPDFReal`: for `c > 0` it is Mathlib's Gaussian
+  density `ProbabilityTheory.gaussianPDFReal` with mean `0` and variance `(2 c²)⁻¹`.
+* `Real.integral_gaussianDensity`: for `c > 0` it has total mass one.
+* `Complex.norm_cexp_neg_mul_sub_sq_le`: the Gaussian bound
+  `‖exp (-(c (t - z))²)‖ ≤ exp (c² D²) exp (-(c² / 2) t²)` for `‖z‖ ≤ D`.
+-/
+
+public section
+
+noncomputable section
+
+open Complex MeasureTheory Real
+
+namespace Real
+
+/-- The real Gaussian density `t ↦ c exp (-(c t)²) / √π` of width `c⁻¹`. It is odd in `c`, and
+for `c > 0` it is the density of the centred Gaussian law of variance `(2 c²)⁻¹`. -/
+def gaussianDensity (c t : ℝ) : ℝ := c * ((√π)⁻¹ * rexp (-(c * t) ^ 2))
+
+/-- The defining formula of the Gaussian density. -/
+theorem gaussianDensity_def (c t : ℝ) :
+    gaussianDensity c t = c * ((√π)⁻¹ * rexp (-(c * t) ^ 2)) := by
+  rw [gaussianDensity]
+
+/-- For `c ≥ 0` the Gaussian density is nonnegative. -/
+theorem gaussianDensity_nonneg {c : ℝ} (hc : 0 ≤ c) (t : ℝ) : 0 ≤ gaussianDensity c t := by
+  rw [gaussianDensity]
+  positivity
+
+/-- For `c > 0`, the Gaussian density of width `c⁻¹` is the centred Gaussian probability density
+of variance `(2 c²)⁻¹`. -/
+theorem gaussianDensity_eq_gaussianPDFReal {c : ℝ} (hc : 0 < c) :
+    gaussianDensity c = ProbabilityTheory.gaussianPDFReal 0 (2 * c ^ 2)⁻¹.toNNReal := by
+  ext t
+  simp [gaussianDensity, ProbabilityTheory.gaussianPDFReal, hc.le]
+  field_simp
+
+/-- For `c > 0`, the Gaussian density of width `c⁻¹` has total mass one. -/
+theorem integral_gaussianDensity {c : ℝ} (hc : 0 < c) : ∫ t, gaussianDensity c t = 1 := by
+  rw [gaussianDensity_eq_gaussianPDFReal hc]
+  exact ProbabilityTheory.integral_gaussianPDFReal_eq_one 0 (by positivity)
+
+end Real
+
+namespace Complex
+
+/-- The Gaussian bound `‖exp (-(c (t - z))²)‖ ≤ exp (c² D²) exp (-(c² / 2) t²)` for `‖z‖ ≤ D`. -/
+theorem norm_cexp_neg_mul_sub_sq_le (c t : ℝ) {z : ℂ} {D : ℝ} (hz : ‖z‖ ≤ D) :
+    ‖cexp (-(c * (t - z)) ^ 2)‖ ≤ rexp (c ^ 2 * D ^ 2) * rexp (-(c ^ 2 / 2) * t ^ 2) := by
+  have hz' : ‖z‖ ^ 2 ≤ D ^ 2 := pow_le_pow_left₀ (norm_nonneg z) hz 2
+  rw [norm_exp, ← Real.exp_add, Real.exp_le_exp]
+  rw [Complex.sq_norm, normSq_apply] at hz'
+  simp only [sq, neg_re, mul_re, mul_im, sub_re, sub_im, ofReal_re, ofReal_im] at hz' ⊢
+  nlinarith [mul_nonneg (sq_nonneg c) (sq_nonneg (t - 2 * z.re)), mul_le_mul_of_nonneg_left hz'
+    (sq_nonneg c)]
+
+end Complex

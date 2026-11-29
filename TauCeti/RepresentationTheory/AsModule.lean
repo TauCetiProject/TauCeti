@@ -1,0 +1,387 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Category.ModuleCat.Algebra
+public import Mathlib.CategoryTheory.Skeletal
+public import Mathlib.RepresentationTheory.Intertwining
+public import TauCeti.Algebra.MonoidAlgebra.MapDomain
+public import TauCeti.RepresentationTheory.FDRep.Basic
+public import TauCeti.RepresentationTheory.Subrepresentation
+
+/-!
+# Isomorphism of representations and of the modules they carry
+
+Mathlib's `Representation.IntertwiningMap.equivLinearMapAsModule` identifies the intertwining maps
+`ρ → σ` with the `k[G]`-linear maps `ρ.asModule → σ.asModule`. This file extends that dictionary
+to equivalences, transporting both the forward maps and their inverses. It also gives the induced
+equivalence of `Nonempty`s for isomorphism classification.
+
+The point of the dictionary is that classification statements are naturally proved on one side and
+used on the other. The isomorphism classes of simple `k[G]`-modules are what the semisimple-algebra
+theory counts, while the objects being classified are representations. In the same way, a section
+of a free cover of a projective `k[G]`-module transports to the representation side, so that a
+representation with projective group-algebra module is a retract of Mathlib's free representation
+`Representation.free k G V`.
+
+## Main results
+
+* `Representation.asModuleEquiv_apply`, `Representation.asModuleEquiv_symm_apply`, and
+  `Representation.IntertwiningMap.equivLinearMapAsModule_symm_apply`: evaluation of the two
+  identifications Mathlib leaves definitional, of `ρ.asModule` with `V` and of the intertwining
+  map attached to a `k[G]`-linear map.
+* An instance `Module.Free k ρ.asModule` for a representation on a free `k`-module, next to
+  Mathlib's `Module.Finite` one.
+* `Representation.isNoetherian_asModule`, `Representation.isArtinian_asModule`: the
+  `k[G]`-module of a representation on a Noetherian (Artinian) `k`-module is Noetherian (Artinian),
+  so the `k[G]`-module of a finite-dimensional representation over a field has finite length.
+* `Representation.IntertwiningMap.equivLinearMapAsModule_surjective_iff`: an intertwining map
+  is surjective exactly when its attached `k[G]`-linear map is.
+* `Representation.finrank_moduleCat_asModule`: bundling the attached module and restricting
+  scalars preserves the dimension of the representation.
+* `FDRep.finrank_end_eq_finrank_moduleEnd`: the categorical endomorphism space has
+  the same dimension as the endomorphism algebra of the attached group-algebra module.
+* `TauCeti.Representation.equivOfAsModuleLinearEquiv`: a `k[G]`-linear isomorphism
+  `ρ.asModule ≃ₗ σ.asModule` is an equivalence of representations.
+* `TauCeti.Representation.asModuleLinearEquivOfEquiv`: the converse.
+* `TauCeti.Representation.nonempty_equiv_iff`: the two notions of isomorphism agree.
+* `Representation.exists_retract_free_of_projective`: a representation whose
+  `k[G]`-module is projective is a retract of the free representation `Representation.free k G V`.
+* `Representation.prodAsModuleEquiv`: the module of a product of representations is the
+  product of their modules.
+* `Representation.linearEquivAsModuleComp`: an isomorphism onto `ρ.asModule` restricts
+  along `f : H →* G` to an isomorphism onto `(ρ.comp f).asModule`.
+* `TauCeti.fdRepIsoOfAsModuleLinearEquiv`: over a commutative ring, and for module-finite carriers,
+  such an isomorphism of modules is an isomorphism of the objects of `FDRep k G` that the
+  representations name.
+* `TauCeti.nonempty_fdRepIso_iff`: the two notions of isomorphism agree on `FDRep k G`, so a
+  classification proved for representations reads off as a classification of objects.
+* `TauCeti.toSkeleton_fdRepOf_toRepresentation_eq_iff`: two subrepresentations determine the same
+  module-finite representation class exactly when their associated submodules are linearly
+  equivalent.
+-/
+
+public section
+
+namespace FDRep
+
+open CategoryTheory
+open scoped MonoidAlgebra
+
+/-- Passing from a finite-dimensional representation to its group-algebra module
+preserves the dimension of its endomorphism space. -/
+theorem finrank_end_eq_finrank_moduleEnd {k G : Type*} [CommRing k] [Monoid G]
+    (V : FDRep k G) :
+    Module.finrank k (V ⟶ V) =
+      Module.finrank k (Module.End k[G] (Representation.asModule V.ρ)) := by
+  rw [← (Representation.IntertwiningMap.equivAlgEnd V.ρ).toLinearEquiv.finrank_eq]
+  have h := ((forget₂HomLinearEquiv V V).symm.trans
+    (Rep.homLinearEquiv _ _)).finrank_eq
+  -- The carrier instances of the forgotten object reduce to those of `V`; the named
+  -- action comparison then identifies the two intertwining spaces.
+  simpa only [forget₂_ρ] using! h
+
+end FDRep
+
+namespace TauCeti
+
+open CategoryTheory
+open scoped MonoidAlgebra
+
+/-- Bundling the group-algebra module of a representation and restricting scalars to the
+coefficient ring preserves its finrank. The scalar action is restriction along `algebraMap`,
+rather than the original structure on `ρ.asModule`. -/
+@[simp]
+theorem _root_.Representation.finrank_moduleCat_asModule
+    {k G V : Type*} [CommRing k] [Monoid G] [AddCommGroup V] [Module k V]
+    (ρ : Representation k G V) :
+    letI := Module.restrictScalars k k[G] (ModuleCat.of k[G] ρ.asModule)
+    Module.finrank k (ModuleCat.of k[G] ρ.asModule) = Module.finrank k V := by
+  let := Module.restrictScalars k k[G] (ModuleCat.of k[G] ρ.asModule)
+  let e : (ModuleCat.of k[G] ρ.asModule) ≃ₗ[k] V :=
+    { toFun := fun x ↦ ρ.asModuleEquiv x
+      invFun := fun x ↦ ρ.asModuleEquiv.symm x
+      left_inv := fun x ↦ by exact ρ.asModuleEquiv.toEquiv.left_inv x
+      right_inv := fun x ↦ by exact ρ.asModuleEquiv.toEquiv.right_inv x
+      map_add' := fun x y ↦ by exact ρ.asModuleEquiv.map_add x y
+      map_smul' := fun r x ↦ by
+        -- The bundled scalar action is definitionally the action of `algebraMap r`.
+        change ρ.asModuleEquiv (algebraMap k k[G] r • x) = r • ρ.asModuleEquiv x
+        rw [Representation.asModuleEquiv_map_smul, ρ.asAlgebraHom.commutes]
+        rfl }
+  exact e.finrank_eq
+
+namespace Representation
+
+section Semiring
+
+variable {k G V : Type*} [Semiring k] [Monoid G] [AddCommMonoid V] [Module k V]
+variable {ρ : _root_.Representation k G V}
+
+/-- **Evaluation of the identification of `ρ.asModule` with `V`.** `Representation.asModuleEquiv`
+is the identity map of the underlying type, so it may be erased from an application; naming that
+fact keeps proofs that cross the type synonym from unfolding it. -/
+@[simp]
+theorem _root_.Representation.asModuleEquiv_apply (x : ρ.asModule) :
+    ρ.asModuleEquiv x = (x : V) :=
+  (rfl)
+
+/-- **Evaluation of the inverse identification of `ρ.asModule` with `V`.** -/
+@[simp]
+theorem _root_.Representation.asModuleEquiv_symm_apply (x : V) :
+    ρ.asModuleEquiv.symm x = x :=
+  (rfl)
+
+/-- The `k[G]`-module of a representation on a free `k`-module is free over `k`, being `V` itself
+(`Representation.asModuleEquiv`). This complements Mathlib's instance for `Module.Finite`. -/
+instance [Module.Free k V] : Module.Free k ρ.asModule :=
+  .of_equiv ρ.asModuleEquiv.symm
+
+end Semiring
+
+variable {k G V W : Type*} [CommSemiring k] [Monoid G]
+variable [AddCommMonoid V] [Module k V] [AddCommMonoid W] [Module k W]
+variable {ρ : _root_.Representation k G V} {σ : _root_.Representation k G W}
+
+/-- The `k[G]`-module of a representation on a Noetherian `k`-module is Noetherian. -/
+instance _root_.Representation.isNoetherian_asModule [IsNoetherian k V] :
+    IsNoetherian k[G] ρ.asModule :=
+  isNoetherian_of_tower k (isNoetherian_of_linearEquiv ρ.asModuleEquiv.symm)
+
+/-- The `k[G]`-module of a representation on an Artinian `k`-module is Artinian. -/
+instance _root_.Representation.isArtinian_asModule [IsArtinian k V] :
+    IsArtinian k[G] ρ.asModule :=
+  isArtinian_of_tower k (isArtinian_of_linearEquiv ρ.asModuleEquiv.symm)
+
+/-- **Evaluation of the intertwining map attached to a `k[G]`-linear map.** This is the inverse
+direction of `Representation.IntertwiningMap.equivLinearMapAsModule_apply`, with the changes of
+underlying type made explicit by `Representation.asModuleEquiv`. -/
+@[simp]
+theorem _root_.Representation.IntertwiningMap.equivLinearMapAsModule_symm_apply
+    (f : ρ.asModule →ₗ[k[G]] σ.asModule) (v : V) :
+    ((_root_.Representation.IntertwiningMap.equivLinearMapAsModule ρ σ).symm f) v =
+      σ.asModuleEquiv (f (ρ.asModuleEquiv.symm v)) :=
+  (rfl)
+
+/-- **Surjectivity transfers across the module dictionary.** The `k[G]`-linear map that
+`Representation.IntertwiningMap.equivLinearMapAsModule` attaches to an intertwining map is
+surjective exactly when the intertwining map is. -/
+theorem _root_.Representation.IntertwiningMap.equivLinearMapAsModule_surjective_iff
+    (f : _root_.Representation.IntertwiningMap ρ σ) :
+    Function.Surjective (_root_.Representation.IntertwiningMap.equivLinearMapAsModule ρ σ f) ↔
+      Function.Surjective f := by
+  have h : ⇑(_root_.Representation.IntertwiningMap.equivLinearMapAsModule ρ σ f) =
+      σ.asModuleEquiv.symm ∘ f ∘ ρ.asModuleEquiv := by
+    ext x
+    rw [Function.comp_apply, Function.comp_apply, _root_.Representation.asModuleEquiv_apply,
+      _root_.Representation.asModuleEquiv_symm_apply,
+      _root_.Representation.IntertwiningMap.equivLinearMapAsModule_apply]
+  rw [h, EquivLike.comp_surjective, EquivLike.surjective_comp]
+
+/-- **A `k[G]`-linear isomorphism of the attached modules is an equivalence of representations.**
+The underlying intertwining map is the one attached by
+`Representation.IntertwiningMap.equivLinearMapAsModule`; the inverse is transported from
+`f.symm`. -/
+noncomputable def equivOfAsModuleLinearEquiv (f : ρ.asModule ≃ₗ[k[G]] σ.asModule) : ρ.Equiv σ where
+  toLinearEquiv := ρ.asModuleEquiv.symm ≪≫ₗ f.restrictScalars k ≪≫ₗ σ.asModuleEquiv
+  isIntertwining' :=
+    ((_root_.Representation.IntertwiningMap.equivLinearMapAsModule ρ σ).symm
+      f.toLinearMap).isIntertwining'
+
+@[simp]
+theorem equivOfAsModuleLinearEquiv_apply (f : ρ.asModule ≃ₗ[k[G]] σ.asModule) (v : V) :
+    equivOfAsModuleLinearEquiv f v = σ.asModuleEquiv (f (ρ.asModuleEquiv.symm v)) :=
+  (rfl)
+
+/-- The inverse representation equivalence evaluates as `f.symm` through the carrier
+identifications. This simp rule removes the representation/module conversion from applications. -/
+@[simp]
+theorem equivOfAsModuleLinearEquiv_symm_apply (f : ρ.asModule ≃ₗ[k[G]] σ.asModule) (w : W) :
+    (equivOfAsModuleLinearEquiv f).symm w =
+      ρ.asModuleEquiv (f.symm (σ.asModuleEquiv.symm w)) :=
+  (rfl)
+
+/-- **An equivalence of representations is a `k[G]`-linear isomorphism of the attached modules.**
+The inverse of `TauCeti.Representation.equivOfAsModuleLinearEquiv`; the underlying map is the one
+`Representation.IntertwiningMap.equivLinearMapAsModule` attaches to the intertwining map. -/
+noncomputable def asModuleLinearEquivOfEquiv (φ : ρ.Equiv σ) : ρ.asModule ≃ₗ[k[G]] σ.asModule where
+  toAddEquiv := (ρ.asModuleEquiv ≪≫ₗ φ.toLinearEquiv ≪≫ₗ σ.asModuleEquiv.symm).toAddEquiv
+  map_smul' :=
+    (_root_.Representation.IntertwiningMap.equivLinearMapAsModule ρ σ
+      φ.toIntertwiningMap).map_smul
+
+@[simp]
+theorem asModuleLinearEquivOfEquiv_apply (φ : ρ.Equiv σ) (x : ρ.asModule) :
+    asModuleLinearEquivOfEquiv φ x = σ.asModuleEquiv.symm (φ (ρ.asModuleEquiv x)) :=
+  (rfl)
+
+/-- The inverse module equivalence evaluates as `φ.symm` through the carrier identifications.
+This simp rule removes the representation/module conversion from applications. -/
+@[simp]
+theorem asModuleLinearEquivOfEquiv_symm_apply (φ : ρ.Equiv σ) (y : σ.asModule) :
+    (asModuleLinearEquivOfEquiv φ).symm y =
+      ρ.asModuleEquiv.symm (φ.symm (σ.asModuleEquiv y)) :=
+  (rfl)
+
+@[simp]
+theorem equivOfAsModuleLinearEquiv_asModuleLinearEquivOfEquiv (φ : ρ.Equiv σ) :
+    equivOfAsModuleLinearEquiv (asModuleLinearEquivOfEquiv φ) = φ := by
+  ext v
+  rw [equivOfAsModuleLinearEquiv_apply, asModuleLinearEquivOfEquiv_apply,
+    LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
+
+@[simp]
+theorem asModuleLinearEquivOfEquiv_equivOfAsModuleLinearEquiv
+    (f : ρ.asModule ≃ₗ[k[G]] σ.asModule) :
+    asModuleLinearEquivOfEquiv (equivOfAsModuleLinearEquiv f) = f := by
+  ext x
+  rfl
+
+/-- **The two notions of isomorphism agree.** Two representations are equivalent exactly when the
+`k[G]`-modules they carry are isomorphic. -/
+theorem nonempty_equiv_iff :
+    Nonempty (ρ.Equiv σ) ↔ Nonempty (ρ.asModule ≃ₗ[k[G]] σ.asModule) :=
+  ⟨fun ⟨φ⟩ ↦ ⟨asModuleLinearEquivOfEquiv φ⟩, fun ⟨f⟩ ↦ ⟨equivOfAsModuleLinearEquiv f⟩⟩
+
+variable (ρ) in
+/-- **A projective representation is a retract of a free representation.** If the `k[G]`-module
+underlying `ρ` is projective, then there is an intertwining map onto `ρ` out of the free
+representation `Representation.free k G V` on its carrier, together with an intertwining section. -/
+theorem _root_.Representation.exists_retract_free_of_projective
+    [Module.Projective k[G] ρ.asModule] :
+    ∃ (F : (_root_.Representation.free k G V).IntertwiningMap ρ)
+      (S : ρ.IntertwiningMap (_root_.Representation.free k G V)), ∀ v, F (S v) = v := by
+  -- Lift the identity of `ρ.asModule` along the surjection `Finsupp.linearCombination`, indexed by
+  -- the carrier `V`, to get a section; it is transported to the free representation below.
+  obtain ⟨s, hs⟩ := Module.projective_lifting_property
+    (Finsupp.linearCombination k[G] ρ.asModuleEquiv.symm) LinearMap.id
+    (Finsupp.linearCombination_surjective k[G] ρ.asModuleEquiv.symm.surjective)
+  refine ⟨(_root_.Representation.IntertwiningMap.equivLinearMapAsModule _ ρ).symm
+      (Finsupp.linearCombination k[G] ρ.asModuleEquiv.symm ∘ₗ
+        (_root_.Representation.finsuppLEquivFreeAsModule k G V).symm.toLinearMap),
+    (_root_.Representation.IntertwiningMap.equivLinearMapAsModule ρ _).symm
+      ((_root_.Representation.finsuppLEquivFreeAsModule k G V).toLinearMap ∘ₗ s), fun v => ?_⟩
+  simp only [_root_.Representation.IntertwiningMap.equivLinearMapAsModule_symm_apply,
+    LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+  rw [← LinearMap.comp_apply, hs, LinearMap.id_apply, LinearEquiv.apply_symm_apply]
+
+variable (ρ σ) in
+/-- **The module of a product representation is equivalent to the product of the modules.** -/
+noncomputable def _root_.Representation.prodAsModuleEquiv :
+    (ρ.prod σ).asModule ≃ₗ[k[G]] ρ.asModule × σ.asModule where
+  toAddEquiv := ((ρ.prod σ).asModuleEquiv ≪≫ₗ
+    ρ.asModuleEquiv.symm.prodCongr σ.asModuleEquiv.symm).toAddEquiv
+  map_smul' :=
+    ((_root_.Representation.IntertwiningMap.equivLinearMapAsModule _ _
+        (_root_.Representation.IntertwiningMap.fst k ρ σ)).prod
+      (_root_.Representation.IntertwiningMap.equivLinearMapAsModule _ _
+        (_root_.Representation.IntertwiningMap.snd k ρ σ))).map_smul
+
+@[simp]
+theorem _root_.Representation.prodAsModuleEquiv_apply (x : (ρ.prod σ).asModule) :
+    ρ.prodAsModuleEquiv σ x =
+      (ρ.asModuleEquiv.symm (x : V × W).1, σ.asModuleEquiv.symm (x : V × W).2) :=
+  (rfl)
+
+/-- The inverse product-module equivalence pairs the underlying vectors in the product
+representation. This simp rule removes the product-module conversion from applications. -/
+@[simp]
+theorem _root_.Representation.prodAsModuleEquiv_symm_apply (x : ρ.asModule × σ.asModule) :
+    (ρ.prodAsModuleEquiv σ).symm x =
+      (ρ.prod σ).asModuleEquiv.symm (ρ.asModuleEquiv x.1, σ.asModuleEquiv x.2) :=
+  (rfl)
+
+variable {H Q : Type*} [Monoid H] [AddCommMonoid Q] [Module k[G] Q] [Module k[H] Q]
+
+variable (ρ) in
+/-- **Restricting an isomorphism onto `ρ.asModule` along a monoid homomorphism.** If
+`f : H →* G` and `k[H]` acts on `Q` through `f`, then a `k[G]`-linear isomorphism
+`Q ≃ ρ.asModule` is also a `k[H]`-linear isomorphism `Q ≃ (ρ.comp f).asModule`. -/
+noncomputable def _root_.Representation.linearEquivAsModuleComp (f : H →* G)
+    (hQ : ∀ (a : k[H]) (q : Q), a • q = MonoidAlgebra.mapDomainRingHom k f a • q)
+    (e : Q ≃ₗ[k[G]] ρ.asModule) :
+    Q ≃ₗ[k[H]] _root_.Representation.asModule (ρ.comp f) where
+  toFun := e
+  invFun := e.symm
+  map_add' := e.map_add
+  map_smul' a x := by
+    -- The two semireducible `asModule` carriers are `V`; read their actions through
+    -- `asAlgebraHom` before rewriting across the carrier change.
+    change e (a • x) = _root_.Representation.asAlgebraHom (ρ.comp f) a (e x)
+    rw [hQ, e.map_smul]
+    exact congrArg (fun T : Module.End k V ↦ T (e x))
+      (MonoidAlgebra.lift_mapDomain ρ f a)
+  left_inv := e.left_inv
+  right_inv := e.right_inv
+
+@[simp]
+theorem _root_.Representation.linearEquivAsModuleComp_apply (f : H →* G)
+    (hQ : ∀ (a : k[H]) (q : Q), a • q = MonoidAlgebra.mapDomainRingHom k f a • q)
+    (e : Q ≃ₗ[k[G]] ρ.asModule) (q : Q) :
+    (_root_.Representation.linearEquivAsModuleComp ρ f hQ e q : V) = (e q : V) :=
+  (rfl)
+
+@[simp]
+theorem _root_.Representation.linearEquivAsModuleComp_symm_apply (f : H →* G)
+    (hQ : ∀ (a : k[H]) (q : Q), a • q = MonoidAlgebra.mapDomainRingHom k f a • q)
+    (e : Q ≃ₗ[k[G]] ρ.asModule) (v : V) :
+    (_root_.Representation.linearEquivAsModuleComp ρ f hQ e).symm v = e.symm v :=
+  (rfl)
+
+end Representation
+
+universe u v
+
+variable {k V W : Type u} {G : Type v} [CommRing k] [Monoid G]
+variable [AddCommGroup V] [Module k V] [Module.Finite k V]
+variable [AddCommGroup W] [Module k W] [Module.Finite k W]
+variable {ρ : Representation k G V} {σ : Representation k G W}
+
+/-- **A `k[G]`-linear isomorphism of the attached modules is an isomorphism in `FDRep k G`.** The
+finitely generated representations are a full subcategory of `Rep k G`, where an equivalence of
+representations is already an isomorphism. -/
+noncomputable def fdRepIsoOfAsModuleLinearEquiv (f : ρ.asModule ≃ₗ[k[G]] σ.asModule) :
+    FDRep.of ρ ≅ FDRep.of σ :=
+  (CategoryTheory.forget₂ (FDRep k G) (Rep k G)).preimageIso
+    (Rep.mkIso (Representation.equivOfAsModuleLinearEquiv f))
+
+/-- **The two notions of isomorphism agree on `FDRep k G`.** Two objects are isomorphic exactly when
+the representations they carry are equivalent, so a classification of representations up to
+equivalence is a classification of the objects of `FDRep k G` up to isomorphism. -/
+theorem nonempty_fdRepIso_iff {X Y : FDRep k G} :
+    Nonempty (X ≅ Y) ↔ Nonempty (_root_.Representation.Equiv X.ρ Y.ρ) :=
+  by
+    constructor
+    · rintro ⟨i⟩
+      have e := _root_.Representation.equivOfIso
+        ((CategoryTheory.forget₂ (FDRep k G) (Rep k G)).mapIso i)
+      -- Transport the equivalence along the forgetful functor's representation comparison.
+      rw [FDRep.forget₂_ρ, FDRep.forget₂_ρ] at e
+      exact ⟨e⟩
+    · rintro ⟨φ⟩
+      have i := fdRepIsoOfAsModuleLinearEquiv
+        (Representation.asModuleLinearEquivOfEquiv φ)
+      -- `FDRep.of_ρ_eq_self` records the definitional object identifications here.
+      rw [FDRep.of_ρ_eq_self, FDRep.of_ρ_eq_self] at i
+      exact ⟨i⟩
+
+/-- **The module-finite representation classes carried by two subrepresentations agree
+exactly when their associated group-algebra submodules are linearly equivalent.** -/
+theorem toSkeleton_fdRepOf_toRepresentation_eq_iff
+    {K X : Type u} [CommRing K] [AddCommGroup X] [Module K X]
+    {π : _root_.Representation K G X} (S T : Subrepresentation π)
+    [Module.Finite K S.toSubmodule] [Module.Finite K T.toSubmodule] :
+    toSkeleton (FDRep.of S.toRepresentation) = toSkeleton (FDRep.of T.toRepresentation) ↔
+      Nonempty (S.asSubmodule ≃ₗ[K[G]] T.asSubmodule) := by
+  rw [toSkeleton_eq_toSkeleton_iff, nonempty_fdRepIso_iff,
+    Representation.nonempty_equiv_iff]
+  exact Nonempty.congr
+    (fun e => (S.asModuleEquivAsSubmodule).symm.trans e |>.trans
+      T.asModuleEquivAsSubmodule)
+    (fun e => S.asModuleEquivAsSubmodule.trans e |>.trans
+      T.asModuleEquivAsSubmodule.symm)
+
+end TauCeti

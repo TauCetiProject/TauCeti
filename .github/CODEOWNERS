@@ -1,0 +1,35 @@
+# Code ownership encodes the human/AI governance boundary.
+#
+# Humans own everything EXCEPT the AI-authored mathematics under `TauCeti/`, which is
+# reviewed by the AI review agents (see the TauCetiReview repo), not by human code owners.
+# The `/TauCeti/` line below lists no owner, so GitHub requests no human review for a
+# mathematics PR. Last-match-wins keeps every other path — this file, `.github/`, `lakefile.toml`,
+# and the human dirs — human-governed; the bump-guarded pin/toolchain files below are the exception.
+
+*                 @TauCetiProject/humans
+
+# AI-authored mathematics: no human code owner; the AI review agents gate these PRs.
+/TauCeti/
+
+# The root aggregator is a generated list of `import TauCeti.*` lines, re-synced on main after
+# merge. A PR may add its new module's import here; that edit is mechanical and covered by the
+# sandboxed build + axiom audit + import-boundary guard, so it needs no human review. Leaving it
+# human-owned also blocks the merge queue from enqueuing math PRs (the App bypasses code-owner
+# review for a direct merge, but not at enqueue time), so it is AI-gated like /TauCeti/.
+/TauCeti.lean
+
+# Lake dependency pin and Lean toolchain. A mathlib/Lean bump (the review bot opens these as
+# `bump-mathlib/` PRs) changes only these two files; both are validated by the forward-only
+# bump-guard check plus the sandboxed build, so they need no human review. As with /TauCeti.lean,
+# leaving them human-owned would also block the merge queue from enqueuing a bump PR (the App
+# bypasses code-owner review for a direct merge, but not at enqueue time), so they are AI-gated.
+/lake-manifest.json
+/lean-toolchain
+
+# The bibliography doc-gen4 resolves docstring citations against. pr-build.yml already permits it
+# for the same reason it permits the pins, and states that reasoning at length: filling in an entry
+# is the same work as writing the docstring that cites it, and it is BibTeX read only by the pages
+# build, never by Lake or the harness. Leaving it human-owned here left the two definitions of
+# "in scope" disagreeing, and #4029 sat fully green for six days as a result. The rest of docbuild/
+# stays human-owned; its lakefile, pin and generator scripts feed the docs build itself.
+/docbuild/docs/references.bib

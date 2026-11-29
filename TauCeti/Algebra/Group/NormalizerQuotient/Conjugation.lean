@@ -1,0 +1,198 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Group.NormalizerQuotient.Basic
+
+/-!
+# Transporting normalizer quotients along group isomorphisms
+
+In covering space theory, the deck group of the connected cover attached to a subgroup `H` of the
+fundamental group is the algebraic quotient `N(H) / H`. The unpointed correspondence between covers
+and subgroups identifies subgroups only up to conjugacy, so when subgroups are transported by a
+basepoint change or by an isomorphism of covers, the corresponding normalizer quotients have to be
+identified.
+
+This file records the generic group-theoretic transport: a multiplicative equivalence
+`e : G ≃* K` carries `N(H)` to `N(e(H))`, and therefore induces a multiplicative equivalence
+`N(H) / H ≃* N(e(H)) / e(H)`.
+
+## Main declarations
+
+* `Subgroup.normalizerEquivMap`: the normalizer of `H` is identified with the
+  normalizer of `H.map e`.
+* `Subgroup.normalizerQuotientEquivMap`: the induced equivalence of normalizer
+  quotients.
+* Representative formulas, including compatibility with composition, inverse, and identity
+  equivalences on representatives.
+-/
+
+public section
+
+namespace Subgroup
+
+variable {G K L : Type*} [Group G] [Group K] [Group L]
+
+/-- A group isomorphism identifies the normalizer of a subgroup with the normalizer of its
+image. -/
+noncomputable abbrev normalizerEquivMap (H : Subgroup G) (e : G ≃* K) :
+    normalizer (H : Set G) ≃*
+      normalizer ((H.map (e : G →* K)) : Set K) :=
+  (e.subgroupMap (normalizer (H : Set G))).trans
+    (MulEquiv.subgroupCongr (map_equiv_normalizer_eq H e))
+
+/-- On underlying group elements, `normalizerEquivMap` is the given group isomorphism. -/
+lemma normalizerEquivMap_apply_coe (H : Subgroup G) (e : G ≃* K)
+    (g : normalizer (H : Set G)) : (H.normalizerEquivMap e g : K) = e (g : G) :=
+  rfl
+
+/-- On underlying group elements, the inverse of `normalizerEquivMap` is the inverse group
+isomorphism. -/
+lemma normalizerEquivMap_symm_apply_coe (H : Subgroup G) (e : G ≃* K)
+    (k : normalizer ((H.map (e : G →* K)) : Set K)) :
+    ((H.normalizerEquivMap e).symm k : G) = e.symm (k : K) :=
+  rfl
+
+/-- Transporting normalizer representatives along the identity group isomorphism is the identity
+on underlying representatives. -/
+lemma normalizerEquivMap_refl (H : Subgroup G) (g : normalizer (H : Set G)) :
+    H.normalizerEquivMap (MulEquiv.refl G) g =
+      ⟨(g : G), by simp [g.property]⟩ := by
+  ext
+  rfl
+
+/-- Transporting a normalizer representative through two group isomorphisms has underlying value
+`f (e g)`. -/
+lemma normalizerEquivMap_trans_apply_coe (H : Subgroup G) (e : G ≃* K) (f : K ≃* L)
+    (g : normalizer (H : Set G)) :
+    ((H.map (e : G →* K)).normalizerEquivMap f (H.normalizerEquivMap e g) : L) =
+      f (e (g : G)) :=
+  rfl
+
+/-- Rephrasing the inverse of `normalizerEquivMap` as transport along the inverse group
+isomorphism sends a representative to its inverse image. -/
+lemma normalizerEquivMap_symm_apply_coe' (H : Subgroup G) (e : G ≃* K)
+    (k : normalizer ((H.map (e : G →* K)) : Set K)) :
+    ((H.map (e : G →* K)).normalizerEquivMap e.symm k : G) = e.symm (k : K) :=
+  rfl
+
+/-- The copy of `H` inside its normalizer maps to the copy of `e(H)` inside the target
+normalizer. -/
+lemma subgroupOf_map_normalizerEquivMap (H : Subgroup G) (e : G ≃* K) :
+    (H.subgroupOf (normalizer (H : Set G))).map ((H.normalizerEquivMap e :
+          normalizer (H : Set G) ≃*
+            normalizer ((H.map (e : G →* K)) : Set K)) :
+          normalizer (H : Set G) →*
+            normalizer ((H.map (e : G →* K)) : Set K)) =
+      (H.map (e : G →* K)).subgroupOf
+        (normalizer ((H.map (e : G →* K)) : Set K)) := by
+  ext k
+  constructor
+  · rintro ⟨g, hg, hgk⟩
+    exact ⟨(g : G), hg, by
+      exact (H.normalizerEquivMap_apply_coe e g).trans (congrArg Subtype.val hgk)⟩
+  · rintro ⟨g, hg, hgk⟩
+    refine ⟨⟨g, le_normalizer hg⟩, hg, ?_⟩
+    ext
+    exact hgk
+
+/-- A group isomorphism induces an isomorphism on normalizer quotients. -/
+noncomputable abbrev normalizerQuotientEquivMap (H : Subgroup G) (e : G ≃* K) :
+    H.normalizerQuotient ≃*
+      (H.map (e : G →* K)).normalizerQuotient :=
+  QuotientGroup.congr
+    (H.subgroupOf (normalizer (H : Set G)))
+    ((H.map (e : G →* K)).subgroupOf
+      (normalizer ((H.map (e : G →* K)) : Set K)))
+    (H.normalizerEquivMap e) (H.subgroupOf_map_normalizerEquivMap e)
+
+/-- The induced equivalence on normalizer quotients sends a representative to the image
+representative. -/
+lemma normalizerQuotientEquivMap_mk (H : Subgroup G) (e : G ≃* K)
+    (g : normalizer (H : Set G)) :
+    H.normalizerQuotientEquivMap e (H.normalizerQuotientMk g) =
+      (H.map (e : G →* K)).normalizerQuotientMk
+        (H.normalizerEquivMap e g) :=
+  rfl
+
+/-- The inverse induced equivalence sends a target representative to the inverse-image
+representative. -/
+lemma normalizerQuotientEquivMap_symm_mk (H : Subgroup G) (e : G ≃* K)
+    (k : normalizer ((H.map (e : G →* K)) : Set K)) :
+    (H.normalizerQuotientEquivMap e).symm ((H.map (e : G →* K)).normalizerQuotientMk k) =
+      H.normalizerQuotientMk ((H.normalizerEquivMap e).symm k) :=
+  rfl
+
+/-- After identifying `H.map (MulEquiv.refl G)` with `H`, identity transport on normalizer
+quotients fixes representatives. -/
+lemma normalizerQuotientEquivMap_refl_mk (H : Subgroup G)
+    (g : normalizer (H : Set G)) :
+    H.normalizerQuotientEquivMap (MulEquiv.refl G) (H.normalizerQuotientMk g) =
+      (H.map ((MulEquiv.refl G : G ≃* G) : G →* G)).normalizerQuotientMk
+        ⟨(g : G), by simp [g.property]⟩ := by
+  rw [normalizerQuotientEquivMap_mk]
+  rfl
+
+/-- Composing two normalizer-quotient transports sends representatives through the two
+successive normalizer transports. -/
+lemma normalizerQuotientEquivMap_trans_mk (H : Subgroup G) (e : G ≃* K) (f : K ≃* L)
+    (g : normalizer (H : Set G)) :
+    (H.map (e : G →* K)).normalizerQuotientEquivMap f
+        (H.normalizerQuotientEquivMap e (H.normalizerQuotientMk g)) =
+      ((H.map (e : G →* K)).map (f : K →* L)).normalizerQuotientMk
+        ((H.map (e : G →* K)).normalizerEquivMap f (H.normalizerEquivMap e g)) := by
+  rw [normalizerQuotientEquivMap_mk, normalizerQuotientEquivMap_mk]
+
+/-- After the subgroup equality `H.map id = H`, identity transport on normalizer quotients is
+the canonical identity on representatives. -/
+lemma normalizerQuotientEquivMap_refl_mk_congr (H : Subgroup G)
+    (g : normalizer (H : Set G)) :
+    normalizerQuotientCongr
+        (by rw [MulEquiv.toMonoidHom_refl, map_id] :
+          H.map ((MulEquiv.refl G : G ≃* G) : G →* G) = H)
+      (H.normalizerQuotientEquivMap (MulEquiv.refl G) (H.normalizerQuotientMk g)) =
+      H.normalizerQuotientMk g := by
+  rw [normalizerQuotientEquivMap_mk]
+  rfl
+
+/-- After identifying the twice-mapped subgroup with the subgroup mapped by `e.trans f`,
+composing normalizer-quotient transports agrees with transport by the composite isomorphism on
+representatives. -/
+lemma normalizerQuotientEquivMap_trans_mk_congr (H : Subgroup G) (e : G ≃* K) (f : K ≃* L)
+    (g : normalizer (H : Set G)) :
+    normalizerQuotientCongr
+        (by rw [map_map, ← MulEquiv.toMonoidHom_trans] :
+          (H.map (e : G →* K)).map (f : K →* L) =
+            H.map ((e.trans f : G ≃* L) : G →* L))
+      ((H.map (e : G →* K)).normalizerQuotientEquivMap f
+        (H.normalizerQuotientEquivMap e (H.normalizerQuotientMk g))) =
+      H.normalizerQuotientEquivMap (e.trans f) (H.normalizerQuotientMk g) := by
+  rw [normalizerQuotientEquivMap_mk, normalizerQuotientEquivMap_mk]
+  rfl
+
+/-- Transporting a representative of `H.map e` along `e.symm` gives the stated inverse-image
+representative in `(H.map e).map e.symm`. -/
+lemma normalizerQuotientEquivMap_symm_mk' (H : Subgroup G) (e : G ≃* K)
+    (k : normalizer ((H.map (e : G →* K)) : Set K)) :
+    (H.map (e : G →* K)).normalizerQuotientEquivMap e.symm
+        ((H.map (e : G →* K)).normalizerQuotientMk k) =
+      ((H.map (e : G →* K)).map (e.symm : K →* G)).normalizerQuotientMk
+        ((H.map (e : G →* K)).normalizerEquivMap e.symm k) := by
+  rw [normalizerQuotientEquivMap_mk]
+
+/-- On representatives, `normalizerQuotientEquivMap` applies the original group
+isomorphism. -/
+lemma normalizerQuotientEquivMap_mk_coe (H : Subgroup G) (e : G ≃* K)
+    (g : normalizer (H : Set G)) :
+    H.normalizerQuotientEquivMap e (H.normalizerQuotientMk g) =
+      (H.map (e : G →* K)).normalizerQuotientMk
+        ⟨e (g : G), by
+          rw [← H.normalizerEquivMap_apply_coe e g]
+          exact (H.normalizerEquivMap e g).property⟩ := by
+  rw [normalizerQuotientEquivMap_mk]
+  rfl
+
+end Subgroup

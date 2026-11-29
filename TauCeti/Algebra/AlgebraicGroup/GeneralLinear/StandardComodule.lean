@@ -1,0 +1,332 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.FromMatrix
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
+import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.ChangeBasis
+
+/-!
+# The standard representation of the general linear group
+
+The generic matrix defines a coaction of the coordinate Hopf algebra `O(GLₙ)` on the column
+space `Rⁿ`: the `j`-th standard basis vector goes to the `j`-th column of the generic matrix.
+This is the standard representation of `GLₙ`, and this file constructs it and establishes the
+properties of it that the structure theory uses.
+
+It is **faithful**: its coefficient matrix is the generic matrix, so its coordinate morphism
+`O(GLₙ) ⟶ O(GLₙ)` is the identity, hence surjective, and the associated morphism of group
+schemes is a closed immersion.
+
+Over a field and for `n ≠ 0` it is **simple**: the only subcomodules of `kⁿ` are `0` and `kⁿ`.
+Contracting the coaction of a vector of a subcomodule against the linear functional given by a
+point of `GLₙ` valued in `k` shows that a subcomodule is stable under the action of every
+invertible matrix, and `GL(n, k)` is transitive on nonzero vectors.
+
+## Main declarations
+
+* `TauCeti.GeneralLinear.standardComodule`: the standard comodule of `O(GLₙ)` on `Rⁿ`.
+* `TauCeti.GeneralLinear.isFaithful_standardComodule`: the standard comodule is faithful.
+* `TauCeti.GeneralLinear.piScalarRight_comp_endOfPoint`: a point acts on the standard comodule
+  by the invertible matrix it names.
+* `TauCeti.GeneralLinear.piScalarRight_comp_endOfPoint_corestrictStandardComodule`: a point `g`
+  acts on the standard comodule corestricted along `f` by the invertible matrix of `g ∘ f`.
+* `TauCeti.GeneralLinear.mulVec_mem`: a subcomodule of the standard comodule is stable under
+  every invertible matrix.
+* `TauCeti.GeneralLinear.pointToGeneralLinear_mul_map_toMatrix`: change of basis conjugates the
+  matrix of a point into the coefficient matrix of the corestricted standard comodule.
+* `TauCeti.GeneralLinear.instIsSimpleOrderSubcomodule`: over a field and in
+  positive size, the standard comodule is simple.
+
+## References
+
+* J. S. Milne, *Algebraic Groups* (2017), §4.a and §5.
+* J. C. Jantzen, *Representations of Algebraic Groups*, I.2.
+
+Faithfulness and simplicity of the standard representation are the two representation-theoretic
+inputs to the statement that `GLₙ` is reductive. The remaining input is that the invariants of a
+normal closed subgroup form a subrepresentation.
+
+Corestriction along the coordinate morphism `O(GLₙ) → O(Uₙ)` gives the standard
+upper-unitriangular comodule in `TauCeti.Algebra.AlgebraicGroup.UpperUnitriangular.Unipotent`.
+-/
+
+public section
+
+open Module WithConv
+open scoped Matrix TensorProduct
+
+namespace TauCeti.GeneralLinear
+
+universe u
+
+variable (R : Type u) [CommRing R] (n : ℕ)
+
+/-- The standard coaction of `O(GLₙ)` on column vectors. On the `j`-th basis vector it is the
+`j`-th column of the generic matrix. -/
+noncomputable def standardCoact :
+    (Fin n → R) →ₗ[R] (Fin n → R) ⊗[R] coordinateHopfAlgebra R n :=
+  Comodule.matrixCoact R (genericMatrix R n)
+
+/-- The standard coaction on a basis vector is the corresponding column of the generic
+matrix. -/
+@[simp]
+theorem standardCoact_apply_basisFun (j : Fin n) :
+    standardCoact R n (Pi.single j 1) =
+      ∑ i, (Pi.single i (1 : R) : Fin n → R) ⊗ₜ[R]
+        coordinateHopfAlgebraAlgEquiv R n (coordinateRingMap R n (MvPolynomial.X (i, j))) := by
+  simpa only [← Pi.basisFun_apply, standardCoact, genericMatrix_apply] using
+    Comodule.matrixCoact_apply_basisFun R (genericMatrix R n) j
+
+/-- The standard right comodule of the general linear coordinate Hopf algebra. -/
+@[instance_reducible]
+noncomputable def standardComodule :
+    Comodule R (coordinateHopfAlgebra R n) (Fin n → R) :=
+  Comodule.matrixComodule R (genericMatrix R n) (map_comul_genericMatrix R n)
+    (Comodule.counit_basisFun_of_map_counit R (genericMatrix R n)
+      (map_counit_genericMatrix R n))
+
+/-- The coaction of the standard comodule is `standardCoact`. -/
+theorem standardComodule_coact :
+    (standardComodule R n).coact = standardCoact R n := by
+  simpa only [standardComodule, standardCoact] using
+    Comodule.matrixComodule_coact R (genericMatrix R n) (map_comul_genericMatrix R n)
+      (Comodule.counit_basisFun_of_map_counit R (genericMatrix R n)
+        (map_counit_genericMatrix R n))
+
+attribute [local instance] standardComodule
+
+/-- The coefficient matrix of the standard comodule is the generic matrix. -/
+theorem coefficientMatrix_basisFun :
+    Comodule.coefficientMatrix (C := coordinateHopfAlgebra R n)
+        (Pi.basisFun R (Fin n)) = genericMatrix R n := by
+  simpa only [standardComodule] using
+    Comodule.coefficientMatrix_matrixComodule R (genericMatrix R n)
+      (map_comul_genericMatrix R n)
+      (Comodule.counit_basisFun_of_map_counit R (genericMatrix R n)
+        (map_counit_genericMatrix R n))
+
+/-- The coordinate morphism of the standard comodule is the identity of `O(GLₙ)`. -/
+@[simp]
+theorem coordinateBialgHom_basisFun :
+    Comodule.coordinateBialgHom (H := coordinateHopfAlgebra R n)
+        (Pi.basisFun R (Fin n)) = BialgHom.id R (coordinateHopfAlgebra R n) := by
+  apply BialgHom.ext
+  intro x
+  have hAlg :
+      (Comodule.coordinateBialgHom (H := coordinateHopfAlgebra R n)
+          (Pi.basisFun R (Fin n))).toAlgHom =
+        (BialgHom.id R (coordinateHopfAlgebra R n)).toAlgHom := by
+    apply coordinateHopfAlgebra_algHom_ext
+    intro i j
+    calc
+      _ = Comodule.coefficientMatrix (C := coordinateHopfAlgebra R n)
+            (Pi.basisFun R (Fin n)) i j :=
+        Comodule.coordinateBialgHom_X (Pi.basisFun R (Fin n)) i j
+      _ = _ := by
+        rw [coefficientMatrix_basisFun, genericMatrix_apply]
+        exact (_root_.BialgHom.id_apply R _ _).symm
+  exact DFunLike.congr_fun hAlg x
+
+/-- **The standard comodule of `GLₙ` is faithful.** -/
+theorem isFaithful_standardComodule :
+    Comodule.IsFaithful (k := R) (H := coordinateHopfAlgebra R n) (V := Fin n → R) := by
+  rw [Comodule.isFaithful_iff_isClosedImmersion_coordinateGroupSchemeHom
+      (b := Pi.basisFun R (Fin n)),
+    Comodule.isClosedImmersion_coordinateGroupSchemeHom_iff,
+    coordinateBialgHom_basisFun]
+  exact Function.surjective_id
+
+/-- Contracting the standard coaction against a linear functional on `O(GLₙ)` multiplies by the
+matrix of the functional's values on the generic entries. -/
+theorem rid_lTensor_comp_standardCoact (f : coordinateHopfAlgebra R n →ₗ[R] R) :
+    (TensorProduct.rid R (Fin n → R)).toLinearMap ∘ₗ
+        LinearMap.lTensor (Fin n → R) f ∘ₗ standardCoact R n =
+      Matrix.mulVecLin (Matrix.of fun i j ↦
+        f (coordinateHopfAlgebraAlgEquiv R n
+          (coordinateRingMap R n (MvPolynomial.X (i, j))))) := by
+  apply (Pi.basisFun R (Fin n)).ext
+  intro j
+  simp only [LinearMap.coe_comp, Function.comp_apply, Pi.basisFun_apply,
+    standardCoact_apply_basisFun, map_sum, LinearMap.lTensor_tmul,
+    LinearEquiv.coe_coe, TensorProduct.rid_tmul]
+  ext i
+  simp [Matrix.mulVec, dotProduct, Pi.single_apply, Finset.sum_ite_eq']
+
+/-- A base-valued point acts on the standard comodule by multiplication with its matrix. -/
+@[simp]
+theorem basePointsRepresentation_eq_mulVec
+    (g : WithConv (coordinateHopfAlgebra R n →ₐ[R] R)) (w : Fin n → R) :
+    Comodule.basePointsRepresentation (H := coordinateHopfAlgebra R n) (Fin n → R) g w =
+      (pointToGeneralLinear n g : Matrix (Fin n) (Fin n) R) *ᵥ w := by
+  rw [Comodule.basePointsRepresentation_apply, Comodule.endOfPoint_tmul, one_smul,
+    TensorProduct.lid_comm]
+  rw [standardComodule_coact R n]
+  have h := DFunLike.congr_fun
+    (rid_lTensor_comp_standardCoact R n g.ofConv.toLinearMap) w
+  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe] at h
+  rw [h, Matrix.mulVecLin_apply]
+  congr 1
+  ext i j
+  simp [pointToGeneralLinear_apply]
+
+/-- **A subcomodule of the standard comodule of `GLₙ` is stable under every invertible
+matrix.** -/
+theorem mulVec_mem (N : Subcomodule R (coordinateHopfAlgebra R n) (Fin n → R))
+    (g : Matrix.GeneralLinearGroup (Fin n) R) {w : Fin n → R} (hw : w ∈ N) :
+    (g : Matrix (Fin n) (Fin n) R) *ᵥ w ∈ N := by
+  have h := Comodule.basePointsRepresentation_mem N
+    (generalLinearToPoint (R := R) n g) hw
+  simpa only [basePointsRepresentation_eq_mulVec, pointToGeneralLinear_generalLinearToPoint]
+    using h
+
+/-! ## Standard comodules induced by coordinate morphisms -/
+
+/-- The standard comodule corestricted along a coordinate Hopf-algebra morphism. -/
+@[expose, instance_reducible]
+noncomputable def corestrictStandardComodule {H : Type*} [CommRing H] [HopfAlgebra R H]
+    (f : coordinateHopfAlgebra R n →ₐc[R] H) : Comodule R H (Fin n → R) :=
+  let _ := standardComodule R n
+  Comodule.Corestrict f.toCoalgHom
+
+/-- A surjective coordinate morphism gives a faithful corestricted standard representation. -/
+theorem isFaithful_corestrictStandardComodule {H : Type u} [CommRing H] [HopfAlgebra R H]
+    (f : coordinateHopfAlgebra R n →ₐc[R] H) (hf : Function.Surjective f) :
+    let _ := corestrictStandardComodule R n f
+    Comodule.IsFaithful (k := R) (H := H) (V := Fin n → R) :=
+  Comodule.isFaithful_corestrict_of_surjective f hf (isFaithful_standardComodule R n)
+
+/-- A subcomodule of the corestricted standard representation is stable under base-valued points,
+acting through their ambient invertible matrices. -/
+theorem corestrictStandardComodule_mulVec_mem {H : Type*} [CommRing H] [HopfAlgebra R H]
+    (f : coordinateHopfAlgebra R n →ₐc[R] H) :
+    let _ := corestrictStandardComodule R n f
+    ∀ (N : Subcomodule R H (Fin n → R)) (g : WithConv (H →ₐ[R] R))
+      {w : Fin n → R}, w ∈ N →
+      (pointToGeneralLinear n (BialgHom.mapDomain f g) : Matrix (Fin n) (Fin n) R) *ᵥ w ∈ N := by
+  let _ := corestrictStandardComodule R n f
+  dsimp only
+  intro N g w hw
+  have h := Comodule.basePointsRepresentation_mem N g hw
+  rwa [Comodule.basePointsRepresentation_corestrict f g, basePointsRepresentation_eq_mulVec] at h
+
+/-- **Change of basis for the corestricted standard representation.** Let `P` be the matrix whose
+columns are the vectors of a basis `b` of `Rⁿ`. An `H`-valued point `f` of `GLₙ` satisfies
+`f P = P C`, where `C` is the coefficient matrix of `b` in the standard comodule corestricted
+along `f`. -/
+theorem pointToGeneralLinear_mul_map_toMatrix {H : Type*} [CommRing H] [HopfAlgebra R H]
+    (f : coordinateHopfAlgebra R n →ₐc[R] H) (b : Basis (Fin n) R (Fin n → R)) :
+    let _ := corestrictStandardComodule R n f
+    (pointToGeneralLinear n (toConv (f : coordinateHopfAlgebra R n →ₐ[R] H)) :
+        Matrix (Fin n) (Fin n) H) * ((Pi.basisFun R (Fin n)).toMatrix b).map (algebraMap R H) =
+      ((Pi.basisFun R (Fin n)).toMatrix b).map (algebraMap R H) *
+        Comodule.coefficientMatrix (C := H) b := by
+  let _ := corestrictStandardComodule R n f
+  dsimp only
+  have hbasisFun : Comodule.coefficientMatrix (C := H) (Pi.basisFun R (Fin n)) =
+      (genericMatrix R n).map f := by
+    let _ := standardComodule R n
+    rw [← coefficientMatrix_basisFun]
+    exact Comodule.coefficientMatrix_corestrict (Pi.basisFun R (Fin n)) f.toCoalgHom
+  have h := Module.Basis.coefficientMatrix_mul_toMatrix (C := H) (Pi.basisFun R (Fin n)) b
+  rw [hbasisFun] at h
+  rw [← map_genericMatrix_eq_coe_pointToGeneralLinear]
+  exact h
+
+section PointAction
+
+variable {A : Type*} [CommRing A] [Algebra R A]
+
+/-- Under the canonical scalar-extension identification `A ⊗[R] Rⁿ ≃ Aⁿ`, a point of `GLₙ` acts
+on the standard comodule by multiplication with the invertible matrix it names. -/
+theorem piScalarRight_comp_endOfPoint (g : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)) :
+    (TensorProduct.piScalarRight R A A (Fin n)).toLinearMap.comp
+        (Comodule.endOfPoint (Fin n → R) g.ofConv) =
+      (Matrix.GeneralLinearGroup.toLin (pointToGeneralLinear n g) :
+          (Fin n → A) →ₗ[A] Fin n → A).comp
+        (TensorProduct.piScalarRight R A A (Fin n)).toLinearMap := by
+  apply ((Pi.basisFun R (Fin n)).baseChange A).ext
+  intro j
+  simp only [LinearMap.comp_apply, Module.Basis.baseChange_apply]
+  rw [Comodule.endOfPoint_tmul, standardComodule_coact, Pi.basisFun_apply,
+    standardCoact_apply_basisFun]
+  simp only [map_sum, LinearMap.lTensor_tmul, AlgHom.toLinearMap_apply,
+    TensorProduct.comm_tmul, one_smul, Matrix.GeneralLinearGroup.toLin_apply,
+    Matrix.mulVecLin_apply]
+  ext i
+  simp only [Finset.sum_apply, Matrix.mulVec, dotProduct]
+  simp [TensorProduct.piScalarRight_apply, TensorProduct.piScalarRightHom_tmul,
+    Pi.single_apply, pointToGeneralLinear_apply]
+
+/-- Under the canonical scalar-extension identification `A ⊗[R] Rⁿ ≃ Aⁿ`, a point `g` of `H` acts
+on the standard comodule corestricted along `f` by the invertible matrix named by the point
+`g ∘ f` of `GLₙ`. -/
+theorem piScalarRight_comp_endOfPoint_corestrictStandardComodule {H : Type*} [CommRing H]
+    [HopfAlgebra R H] (f : coordinateHopfAlgebra R n →ₐc[R] H) (g : H →ₐ[R] A) :
+    letI := corestrictStandardComodule R n f
+    (TensorProduct.piScalarRight R A A (Fin n)).toLinearMap.comp
+        (Comodule.endOfPoint (Fin n → R) g) =
+      (Matrix.GeneralLinearGroup.toLin
+          (pointToGeneralLinear n (toConv (g.comp (f : coordinateHopfAlgebra R n →ₐ[R] H)))) :
+          (Fin n → A) →ₗ[A] Fin n → A).comp
+        (TensorProduct.piScalarRight R A A (Fin n)).toLinearMap := by
+  let _ := standardComodule R n
+  rw [← piScalarRight_comp_endOfPoint, ofConv_toConv, ← Comodule.endOfPoint_corestrict]
+
+end PointAction
+
+section Simple
+
+variable (k : Type u) [Field k] (m : ℕ) [NeZero m]
+
+omit [NeZero m] in
+/-- Every nonzero vector of `kᵐ` is the image of every other one under an invertible matrix. -/
+private theorem exists_generalLinearGroup_mulVec {v w : Fin m → k} (hv : v ≠ 0) (hw : w ≠ 0) :
+    ∃ g : Matrix.GeneralLinearGroup (Fin m) k, (g : Matrix (Fin m) (Fin m) k) *ᵥ w = v := by
+  let e : (k ∙ w) ≃ₗ[k] (k ∙ v) :=
+    (LinearEquiv.toSpanNonzeroSingleton k (Fin m → k) w hw).symm.trans
+      (LinearEquiv.toSpanNonzeroSingleton k (Fin m → k) v hv)
+  obtain ⟨φ, hφ⟩ := Submodule.exists_linearEquiv_restrict_eq e
+  have hφw : φ w = v := by
+    have hone := hφ ⟨w, Submodule.mem_span_singleton_self w⟩
+    have he : e ⟨w, Submodule.mem_span_singleton_self w⟩ =
+        ⟨v, Submodule.mem_span_singleton_self v⟩ := by
+      simp only [e, LinearEquiv.trans_apply]
+      have hw_coord :
+          (LinearEquiv.toSpanNonzeroSingleton k (Fin m → k) w hw).symm
+              ⟨w, Submodule.mem_span_singleton_self w⟩ = 1 :=
+        LinearEquiv.coord_self k (Fin m → k) w hw
+      rw [hw_coord]
+      exact LinearEquiv.toSpanNonzeroSingleton_one k (Fin m → k) v hv
+    rw [he] at hone
+    exact hone.symm
+  refine ⟨⟨LinearMap.toMatrix' (φ : (Fin m → k) →ₗ[k] Fin m → k),
+    LinearMap.toMatrix' (φ.symm : (Fin m → k) →ₗ[k] Fin m → k), ?_, ?_⟩, ?_⟩
+  · rw [← LinearMap.toMatrix'_comp]
+    simp
+  · rw [← LinearMap.toMatrix'_comp]
+    simp
+  · rw [← Matrix.toLin'_apply, Matrix.toLin'_toMatrix']
+    exact hφw
+
+/-- **The standard comodule of `GLₘ` over a field is simple** for `m ≠ 0`: its only subcomodules
+are the zero comodule and the whole column space. -/
+instance instIsSimpleOrderSubcomodule :
+    IsSimpleOrder (Subcomodule k (coordinateHopfAlgebra k m) (Fin m → k)) := by
+  refine Subcomodule.isSimpleOrder_of_transitive
+    (Pi.single (0 : Fin m) (1 : k) : Fin m → k) ?_
+    (fun (g : Matrix.GeneralLinearGroup (Fin m) k) w ↦
+      (g : Matrix (Fin m) (Fin m) k) *ᵥ w) ?_ ?_
+  · intro h
+    simpa using congrFun h (0 : Fin m)
+  · exact fun hv hw ↦ exists_generalLinearGroup_mulVec k m hv hw
+  · exact fun N g _ hw ↦ mulVec_mem k m N g hw
+
+end Simple
+
+end TauCeti.GeneralLinear

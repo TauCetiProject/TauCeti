@@ -1,0 +1,462 @@
+/-
+Copyright (c) 2026 Tau Ceti Project. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.CliffordAlgebra.Prod
+public import Mathlib.RingTheory.MatrixAlgebra
+public import TauCeti.LinearAlgebra.CliffordAlgebra.RealForm.OneOne
+public import TauCeti.LinearAlgebra.CliffordAlgebra.SignSwitch
+public import TauCeti.LinearAlgebra.Matrix.TensorProduct
+
+/-!
+# Hyperbolic Bott periodicity for real Clifford algebras
+
+This file proves the `(1, 1)` periodicity step for Clifford algebras: adding one positive and one
+negative generator is equivalent to tensoring with two-by-two real matrices. It also derives the
+signature-switch recurrence `Cliff(p + 2, q) ≅ Cliff(q, p) ⊗ M₂(ℝ)` from
+`CliffordAlgebra.signSwitchEquiv`.
+
+## Main results
+
+* `CliffordAlgebra.hyperbolicEquivTensor`: adjoining a hyperbolic plane to an arbitrary
+  real quadratic module tensors its Clifford algebra with `M₂(ℝ)`;
+* `TauCeti.realCliffordBottEquiv`: the corresponding equivalence for the standard signature forms;
+* `TauCeti.realCliffordBottIterEquiv`: the iterated standard-signature equivalence, with matrix
+  size `2 ^ n` after adjoining `n` hyperbolic planes;
+* `TauCeti.realCliffordSignatureSwitchRecurrenceEquiv`: the recurrence which switches a real
+  signature while adding two positive generators.
+
+## References
+
+* H. B. Lawson and M.-L. Michelsohn, *Spin Geometry* (1989), Chapter I. Their `Cl(r, s)` is
+  `CliffordAlgebra (realCliffordForm s r)` here.
+-/
+
+public section
+
+open CliffordAlgebra
+open scoped Matrix TensorProduct
+
+namespace CliffordAlgebra
+
+section Hyperbolic
+
+open TauCeti
+
+variable {M : Type*} [AddCommGroup M] [Module ℝ M]
+variable (Q : QuadraticForm ℝ M)
+
+private abbrev HyperbolicAlgebra :=
+  CliffordAlgebra (Q.prod (realCliffordForm 1 1))
+
+/-! ### The forward map -/
+
+private def hyperbolicMatrixGenerator :
+    M × (Fin (1 + 1) → ℝ) →ₗ[ℝ] Matrix (Fin 2) (Fin 2) (CliffordAlgebra Q) where
+  toFun x :=
+    !![algebraMap ℝ _ (x.2 0), ι Q x.1 + algebraMap ℝ _ (x.2 1);
+       ι Q x.1 - algebraMap ℝ _ (x.2 1), -algebraMap ℝ _ (x.2 0)]
+  map_add' x y := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp <;> abel
+  map_smul' r x := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [Algebra.smul_def, mul_add, mul_sub]
+
+private theorem hyperbolicMatrixGenerator_sq (x : M × (Fin (1 + 1) → ℝ)) :
+    hyperbolicMatrixGenerator Q x * hyperbolicMatrixGenerator Q x =
+      algebraMap ℝ _ ((Q.prod (realCliffordForm 1 1)) x) := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [hyperbolicMatrixGenerator, Matrix.mul_apply, Fin.sum_univ_two,
+      realCliffordForm_one_one_apply, Algebra.algebraMap_eq_smul_one,
+      mul_add, add_mul, mul_sub, sub_mul] <;>
+    module
+
+private def hyperbolicToMatrix :
+    HyperbolicAlgebra Q →ₐ[ℝ] Matrix (Fin 2) (Fin 2) (CliffordAlgebra Q) :=
+  lift _ ⟨hyperbolicMatrixGenerator Q, hyperbolicMatrixGenerator_sq Q⟩
+
+private theorem hyperbolicToMatrix_ι (x : M × (Fin (1 + 1) → ℝ)) :
+    hyperbolicToMatrix Q (ι _ x) =
+      !![algebraMap ℝ _ (x.2 0), ι Q x.1 + algebraMap ℝ _ (x.2 1);
+         ι Q x.1 - algebraMap ℝ _ (x.2 1), -algebraMap ℝ _ (x.2 0)] :=
+  lift_ι_apply _ _ x
+
+private def hyperbolicToTensor :
+    HyperbolicAlgebra Q →ₐ[ℝ] (CliffordAlgebra Q ⊗[ℝ] Matrix (Fin 2) (Fin 2) ℝ) :=
+  (matrixEquivTensor (Fin 2) ℝ (CliffordAlgebra Q)).toAlgHom.comp (hyperbolicToMatrix Q)
+
+private theorem hyperbolicToTensor_ι_base (m : M) :
+    hyperbolicToTensor Q (ι _ (m, 0)) = ι Q m ⊗ₜ[ℝ] !![0, 1; 1, 0] := by
+  apply (matrixEquivTensor (Fin 2) ℝ (CliffordAlgebra Q)).symm.injective
+  rw [hyperbolicToTensor, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.symm_apply_apply,
+    hyperbolicToMatrix_ι, matrixEquivTensor_apply_symm]
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_fin_one]
+
+private theorem hyperbolicToTensor_ι_hyperbolic (v : Fin (1 + 1) → ℝ) :
+    hyperbolicToTensor Q (ι _ (0, v)) = 1 ⊗ₜ[ℝ] !![v 0, v 1; -v 1, -v 0] := by
+  apply (matrixEquivTensor (Fin 2) ℝ (CliffordAlgebra Q)).symm.injective
+  rw [hyperbolicToTensor, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.symm_apply_apply,
+    hyperbolicToMatrix_ι, matrixEquivTensor_apply_symm]
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_fin_one]
+
+/-! ### The two inclusions into the hyperbolic extension -/
+
+private def hyperbolicRightInclusion :
+    CliffordAlgebra (realCliffordForm 1 1) →ₐ[ℝ] HyperbolicAlgebra Q :=
+  map (QuadraticMap.Isometry.inr Q (realCliffordForm 1 1))
+
+private noncomputable def hyperbolicVolume : HyperbolicAlgebra Q :=
+  hyperbolicRightInclusion Q realCliffordOneOneVolume
+
+private noncomputable def hyperbolicMatrixInclusion :
+    Matrix (Fin 2) (Fin 2) ℝ →ₐ[ℝ] HyperbolicAlgebra Q :=
+  (hyperbolicRightInclusion Q).comp realCliffordOneOneEquivMatrix.symm.toAlgHom
+
+private theorem hyperbolicMatrixInclusion_apply (x : CliffordAlgebra (realCliffordForm 1 1)) :
+    hyperbolicMatrixInclusion Q (realCliffordOneOneEquivMatrix x) =
+      hyperbolicRightInclusion Q x := by
+  simp [hyperbolicMatrixInclusion]
+
+private theorem hyperbolicMatrixInclusion_comp_oneOneEquiv :
+    (hyperbolicMatrixInclusion Q).comp realCliffordOneOneEquivMatrix.toAlgHom =
+      hyperbolicRightInclusion Q :=
+  AlgHom.ext (hyperbolicMatrixInclusion_apply Q)
+
+private theorem hyperbolicMatrixInclusion_sigmaX :
+    hyperbolicMatrixInclusion Q !![(0 : ℝ), 1; 1, 0] = hyperbolicVolume Q := by
+  rw [← realCliffordOneOneEquivMatrix_e₀_mul_e₁, ← realCliffordOneOneVolume_def,
+    hyperbolicMatrixInclusion_apply, hyperbolicVolume]
+
+private theorem sigmaX_sq :
+    (!![(0 : ℝ), 1; 1, 0] : Matrix (Fin 2) (Fin 2) ℝ) * !![0, 1; 1, 0] = 1 := by
+  simp [Matrix.one_fin_two]
+
+private theorem hyperbolicVolume_sq : hyperbolicVolume Q * hyperbolicVolume Q = 1 := by
+  rw [hyperbolicVolume, ← map_mul, realCliffordOneOneVolume_mul_self, map_one]
+
+private theorem hyperbolicBase_comm_volume (m : M) :
+    Commute (ι _ (m, 0)) (hyperbolicVolume Q) := by
+  simpa [hyperbolicVolume, hyperbolicRightInclusion, realCliffordOneOneVolume_def] using
+    commute_map_mul_map_of_isOrtho_of_mem_evenOdd_zero_right
+      (f₁ := QuadraticMap.Isometry.inl Q (realCliffordForm 1 1))
+      (f₂ := QuadraticMap.Isometry.inr Q (realCliffordForm 1 1))
+      (hf := fun _ _ => QuadraticMap.IsOrtho.inl_inr _ _)
+      (ι Q m)
+      (ι _ (Pi.single 0 1) * ι _ (Pi.single 1 1))
+      (ι_mem_evenOdd_one Q m)
+      (ι_mul_ι_mem_evenOdd_zero (realCliffordForm 1 1) (Pi.single 0 1) (Pi.single 1 1))
+
+private noncomputable def hyperbolicBaseGenerator : M →ₗ[ℝ] HyperbolicAlgebra Q :=
+  (LinearMap.mulRight ℝ (hyperbolicVolume Q)).comp
+    ((ι _).comp (LinearMap.inl ℝ M (Fin (1 + 1) → ℝ)))
+
+private theorem hyperbolicBaseGenerator_sq (m : M) :
+    hyperbolicBaseGenerator Q m * hyperbolicBaseGenerator Q m = algebraMap ℝ _ (Q m) := by
+  rw [hyperbolicBaseGenerator, LinearMap.comp_apply, LinearMap.mulRight_apply,
+    LinearMap.comp_apply, LinearMap.inl_apply, ← pow_two,
+    (hyperbolicBase_comm_volume Q m).mul_pow, pow_two, pow_two, ι_sq_scalar, hyperbolicVolume_sq]
+  simp [QuadraticMap.prod_apply]
+
+private noncomputable def hyperbolicBaseInclusion :
+    CliffordAlgebra Q →ₐ[ℝ] HyperbolicAlgebra Q :=
+  lift Q ⟨hyperbolicBaseGenerator Q, hyperbolicBaseGenerator_sq Q⟩
+
+private theorem hyperbolicBaseInclusion_ι (m : M) :
+    hyperbolicBaseInclusion Q (ι Q m) = ι _ (m, 0) * hyperbolicVolume Q := by
+  rw [hyperbolicBaseInclusion, lift_ι_apply]
+  simp [hyperbolicBaseGenerator]
+
+private theorem hyperbolicMatrixInclusion_hyperbolic (v : Fin (1 + 1) → ℝ) :
+    hyperbolicMatrixInclusion Q !![v 0, v 1; -v 1, -v 0] = ι _ (0, v) := by
+  rw [← realCliffordOneOneEquivMatrix_ι v, hyperbolicMatrixInclusion_apply]
+  simp [hyperbolicRightInclusion]
+
+/-- The hyperbolic volume element anticommutes with every generator coming from the hyperbolic
+factor. -/
+private theorem hyperbolicVolume_anticomm_rightGenerator (v : Fin (1 + 1) → ℝ) :
+    hyperbolicVolume Q * ι _ (0, v) = -(ι _ (0, v) * hyperbolicVolume Q) := by
+  -- Both factors come from the `(1, 1)` factor, so the identity is the matrix identity
+  -- `σₓ A = -(A σₓ)` transported through `hyperbolicMatrixInclusion`.
+  have h : (!![(0 : ℝ), 1; 1, 0] : Matrix (Fin 2) (Fin 2) ℝ) * !![v 0, v 1; -v 1, -v 0] =
+      -(!![v 0, v 1; -v 1, -v 0] * !![0, 1; 1, 0]) := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
+  rw [← hyperbolicMatrixInclusion_sigmaX, ← hyperbolicMatrixInclusion_hyperbolic, ← map_mul, h,
+    map_neg, map_mul]
+
+private theorem hyperbolicBaseInclusion_comm_rightInclusion
+    (x : CliffordAlgebra Q) (y : CliffordAlgebra (realCliffordForm 1 1)) :
+    Commute (hyperbolicBaseInclusion Q x) (hyperbolicRightInclusion Q y) := by
+  have hgen : ∀ (m : M) (z : CliffordAlgebra (realCliffordForm 1 1)),
+      Commute (hyperbolicBaseInclusion Q (ι Q m)) (hyperbolicRightInclusion Q z) := by
+    intro m z
+    induction z using induction with
+    | algebraMap r =>
+        rw [(hyperbolicRightInclusion Q).commutes]
+        exact (Algebra.commutes r _).symm
+    | ι v =>
+        rw [hyperbolicBaseInclusion, lift_ι_apply]
+        simp only [hyperbolicBaseGenerator, LinearMap.comp_apply, LinearMap.mulRight_apply,
+          LinearMap.inl_apply, hyperbolicRightInclusion, map_apply_ι,
+          QuadraticMap.Isometry.inr_apply]
+        -- `ι (0, v)` anticommutes with both `ι (m, 0)` (orthogonal summands) and the volume
+        -- element, so it commutes with their product.
+        have hic := ι_mul_ι_comm_of_isOrtho
+          (QuadraticMap.IsOrtho.inl_inr (Q₁ := Q) (Q₂ := realCliffordForm 1 1) m v)
+        rw [Commute, SemiconjBy, mul_assoc, hyperbolicVolume_anticomm_rightGenerator, mul_neg,
+          ← mul_assoc, hic, neg_mul, neg_neg, mul_assoc]
+    | mul a b ha hb => simpa only [map_mul] using ha.mul_right hb
+    | add a b ha hb => simpa only [map_add] using ha.add_right hb
+  induction x using induction with
+  | algebraMap r =>
+      rw [(hyperbolicBaseInclusion Q).commutes]
+      exact Algebra.commutes r _
+  | ι m => exact hgen m y
+  | mul a b ha hb => simpa only [map_mul] using ha.mul_left hb
+  | add a b ha hb => simpa only [map_add] using ha.add_left hb
+
+private noncomputable def tensorToHyperbolic :
+    (CliffordAlgebra Q ⊗[ℝ] Matrix (Fin 2) (Fin 2) ℝ) →ₐ[ℝ] HyperbolicAlgebra Q :=
+  Algebra.TensorProduct.lift (hyperbolicBaseInclusion Q) (hyperbolicMatrixInclusion Q) fun x y => by
+    simpa only [hyperbolicMatrixInclusion, AlgHom.comp_apply] using
+      hyperbolicBaseInclusion_comm_rightInclusion Q x
+        (realCliffordOneOneEquivMatrix.symm.toAlgHom y)
+
+/-! ### Mutual inverses and the hyperbolic equivalence -/
+
+private theorem tensorToHyperbolic_ι_base (m : M) :
+    tensorToHyperbolic Q (ι Q m ⊗ₜ[ℝ] !![(0 : ℝ), 1; 1, 0]) = ι _ (m, 0) := by
+  rw [tensorToHyperbolic, Algebra.TensorProduct.lift_tmul, hyperbolicBaseInclusion_ι,
+    hyperbolicMatrixInclusion_sigmaX, mul_assoc, hyperbolicVolume_sq, mul_one]
+
+private theorem tensorToHyperbolic_ι_hyperbolic (v : Fin (1 + 1) → ℝ) :
+    tensorToHyperbolic Q (1 ⊗ₜ[ℝ] !![v 0, v 1; -v 1, -v 0]) = ι _ (0, v) := by
+  rw [tensorToHyperbolic, Algebra.TensorProduct.lift_tmul, map_one, one_mul,
+    hyperbolicMatrixInclusion_hyperbolic]
+
+private theorem tensorToHyperbolic_comp_hyperbolicToTensor :
+    (tensorToHyperbolic Q).comp (hyperbolicToTensor Q) = AlgHom.id ℝ _ := by
+  apply hom_ext
+  apply LinearMap.ext
+  rintro ⟨m, v⟩
+  simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, AlgHom.comp_apply, AlgHom.id_apply]
+  rw [← Prod.fst_add_snd (m, v), map_add, map_add, hyperbolicToTensor_ι_base,
+    hyperbolicToTensor_ι_hyperbolic, map_add, tensorToHyperbolic_ι_base,
+    tensorToHyperbolic_ι_hyperbolic]
+
+private theorem hyperbolicToTensor_volume :
+    hyperbolicToTensor Q (hyperbolicVolume Q) = 1 ⊗ₜ[ℝ] !![(0 : ℝ), 1; 1, 0] := by
+  simp [hyperbolicVolume, hyperbolicRightInclusion, realCliffordOneOneVolume_def,
+    hyperbolicToTensor_ι_hyperbolic]
+
+private theorem hyperbolicToTensor_comp_baseInclusion :
+    (hyperbolicToTensor Q).comp (hyperbolicBaseInclusion Q) =
+      Algebra.TensorProduct.includeLeft := by
+  apply hom_ext
+  ext m
+  simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply]
+  rw [AlgHom.comp_apply, hyperbolicBaseInclusion_ι, map_mul, hyperbolicToTensor_ι_base,
+    hyperbolicToTensor_volume, Algebra.TensorProduct.tmul_mul_tmul, mul_one,
+    Algebra.TensorProduct.includeLeft_apply, sigmaX_sq]
+
+private theorem hyperbolicToTensor_comp_matrixInclusion :
+    (hyperbolicToTensor Q).comp (hyperbolicMatrixInclusion Q) =
+      Algebra.TensorProduct.includeRight := by
+  apply (AlgHom.cancel_right (R := ℝ) (f := realCliffordOneOneEquivMatrix.toAlgHom)
+    realCliffordOneOneEquivMatrix.surjective).mp
+  rw [AlgHom.comp_assoc, hyperbolicMatrixInclusion_comp_oneOneEquiv]
+  apply hom_ext
+  ext v
+  simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply]
+  rw [AlgHom.comp_apply, AlgHom.comp_apply, hyperbolicRightInclusion, map_apply_ι,
+    QuadraticMap.Isometry.inr_apply, hyperbolicToTensor_ι_hyperbolic,
+    Algebra.TensorProduct.includeRight_apply]
+  congr 1
+  exact (realCliffordOneOneEquivMatrix_ι _).symm
+
+private theorem hyperbolicToTensor_comp_tensorToHyperbolic :
+    (hyperbolicToTensor Q).comp (tensorToHyperbolic Q) = AlgHom.id ℝ _ := by
+  apply Algebra.TensorProduct.ext'
+  intro x y
+  rw [AlgHom.comp_apply, tensorToHyperbolic, Algebra.TensorProduct.lift_tmul, map_mul,
+    ← AlgHom.comp_apply, ← AlgHom.comp_apply, hyperbolicToTensor_comp_baseInclusion,
+    hyperbolicToTensor_comp_matrixInclusion]
+  simp
+
+/-- Adjoining a hyperbolic plane to a real quadratic module tensors its
+Clifford algebra with two-by-two real matrices. -/
+noncomputable def hyperbolicEquivTensor :
+    CliffordAlgebra (Q.prod (realCliffordForm 1 1)) ≃ₐ[ℝ]
+      (CliffordAlgebra Q ⊗[ℝ] Matrix (Fin 2) (Fin 2) ℝ) :=
+  AlgEquiv.ofAlgHom (hyperbolicToTensor Q) (tensorToHyperbolic Q)
+    (hyperbolicToTensor_comp_tensorToHyperbolic Q)
+    (tensorToHyperbolic_comp_hyperbolicToTensor Q)
+
+/-- The image of a generator under `hyperbolicEquivTensor`, split into its original-module and
+hyperbolic-plane components. -/
+@[simp]
+theorem hyperbolicEquivTensor_ι (x : M × (Fin (1 + 1) → ℝ)) :
+    hyperbolicEquivTensor Q (ι _ x) =
+      ι Q x.1 ⊗ₜ[ℝ] !![0, 1; 1, 0] +
+        1 ⊗ₜ[ℝ] !![x.2 0, x.2 1; -x.2 1, -x.2 0] := by
+  rw [hyperbolicEquivTensor, AlgEquiv.ofAlgHom_apply]
+  conv_lhs => rw [← Prod.fst_add_snd x]
+  rw [map_add, map_add, hyperbolicToTensor_ι_base, hyperbolicToTensor_ι_hyperbolic]
+
+/-- The inverse of `hyperbolicEquivTensor` on the tensor representing an original generator. -/
+@[simp]
+theorem hyperbolicEquivTensor_symm_apply_ι_base (m : M) :
+    (hyperbolicEquivTensor Q).symm (ι Q m ⊗ₜ[ℝ] !![0, 1; 1, 0]) = ι _ (m, 0) :=
+  tensorToHyperbolic_ι_base Q m
+
+/-- The inverse of `hyperbolicEquivTensor` on a tensor representing a hyperbolic generator. -/
+@[simp]
+theorem hyperbolicEquivTensor_symm_apply_ι_hyperbolic (v : Fin (1 + 1) → ℝ) :
+    (hyperbolicEquivTensor Q).symm (1 ⊗ₜ[ℝ] !![v 0, v 1; -v 1, -v 0]) = ι _ (0, v) :=
+  tensorToHyperbolic_ι_hyperbolic Q v
+
+end Hyperbolic
+
+end CliffordAlgebra
+
+namespace TauCeti
+
+/-! ### Standard real signatures -/
+
+/-- The hyperbolic Bott step for the standard real signature forms:
+`Cliff(p + 1, q + 1) ≅ Cliff(p, q) ⊗ M₂(ℝ)`. -/
+noncomputable def realCliffordBottEquiv (p q : ℕ) :
+    CliffordAlgebra (realCliffordForm (p + 1) (q + 1)) ≃ₐ[ℝ]
+      (CliffordAlgebra (realCliffordForm p q) ⊗[ℝ] Matrix (Fin 2) (Fin 2) ℝ) :=
+  (equivOfIsometry (realBottSplitIsometry p q)).trans
+    (hyperbolicEquivTensor (realCliffordForm p q))
+
+/-- `realCliffordBottEquiv` first separates the last positive and negative coordinates, then
+applies the hyperbolic-plane equivalence. -/
+@[simp]
+theorem realCliffordBottEquiv_ι (p q : ℕ) (v : Fin ((p + 1) + (q + 1)) → ℝ) :
+    realCliffordBottEquiv p q (ι _ v) =
+      ι (realCliffordForm p q) (realBottSplitIsometry p q v).1 ⊗ₜ[ℝ] !![0, 1; 1, 0] +
+        1 ⊗ₜ[ℝ]
+          !![(realBottSplitIsometry p q v).2 0, (realBottSplitIsometry p q v).2 1;
+             -(realBottSplitIsometry p q v).2 1, -(realBottSplitIsometry p q v).2 0] := by
+  rw [realCliffordBottEquiv, AlgEquiv.trans_apply, equivOfIsometry_apply, map_apply_ι,
+    hyperbolicEquivTensor_ι]
+  rfl
+
+/-! ### Iterated hyperbolic reduction -/
+
+private def tensorMatrixMulEquiv (R A : Type*) [CommSemiring R] [Semiring A] [Algebra R A]
+    (m n : ℕ) :
+    (A ⊗[R] Matrix (Fin m) (Fin m) R) ⊗[R] Matrix (Fin n) (Fin n) R ≃ₐ[R]
+      A ⊗[R] Matrix (Fin (m * n)) (Fin (m * n)) R :=
+  (Algebra.TensorProduct.assoc R R R A
+      (Matrix (Fin m) (Fin m) R) (Matrix (Fin n) (Fin n) R)).trans
+    (Algebra.TensorProduct.congr (AlgEquiv.refl : A ≃ₐ[R] A) (Matrix.kroneckerFinAlgEquiv m n R))
+
+private def tensorMatrixOneEquiv (R A : Type*) [CommSemiring R] [Semiring A] [Algebra R A] :
+    A ≃ₐ[R] A ⊗[R] Matrix (Fin 1) (Fin 1) R :=
+  (Matrix.finOneAlgEquiv R A).trans (matrixEquivTensor (Fin 1) R A)
+
+private noncomputable def realCliffordBottIterEquivImpl (p q : ℕ) : (n : ℕ) →
+    CliffordAlgebra (realCliffordForm (p + n) (q + n)) ≃ₐ[ℝ]
+      CliffordAlgebra (realCliffordForm p q) ⊗[ℝ] Matrix (Fin (2 ^ n)) (Fin (2 ^ n)) ℝ
+  | 0 => by
+      simpa using tensorMatrixOneEquiv ℝ (CliffordAlgebra (realCliffordForm p q))
+  | n + 1 =>
+      (realCliffordBottEquiv (p + n) (q + n)).trans
+        ((Algebra.TensorProduct.congr (realCliffordBottIterEquivImpl p q n)
+          (AlgEquiv.refl : Matrix (Fin 2) (Fin 2) ℝ ≃ₐ[ℝ] _)).trans
+            (tensorMatrixMulEquiv ℝ (CliffordAlgebra (realCliffordForm p q)) (2 ^ n) 2))
+
+/-- Iterating the hyperbolic Bott step `n` times identifies
+`Cliff(p + n, q + n)` with `Cliff(p, q) ⊗ M_(2 ^ n)(ℝ)`. -/
+@[irreducible]
+noncomputable def realCliffordBottIterEquiv (p q n : ℕ) :
+    CliffordAlgebra (realCliffordForm (p + n) (q + n)) ≃ₐ[ℝ]
+      CliffordAlgebra (realCliffordForm p q) ⊗[ℝ] Matrix (Fin (2 ^ n)) (Fin (2 ^ n)) ℝ :=
+  realCliffordBottIterEquivImpl p q n
+
+/-- At zero iterations, `realCliffordBottIterEquiv` is the canonical identification with a
+one-by-one matrix tensor factor. -/
+@[simp]
+theorem realCliffordBottIterEquiv_zero_apply (p q : ℕ)
+    (x : CliffordAlgebra (realCliffordForm p q)) :
+    let e : CliffordAlgebra (realCliffordForm p q) ≃ₐ[ℝ]
+        CliffordAlgebra (realCliffordForm p q) ⊗[ℝ]
+          Matrix (Fin 1) (Fin 1) ℝ := realCliffordBottIterEquiv p q 0
+    e x = x ⊗ₜ[ℝ] (1 : Matrix (Fin 1) (Fin 1) ℝ) := by
+  unfold realCliffordBottIterEquiv
+  -- Expose the zero branch of the private recursive implementation.
+  change tensorMatrixOneEquiv ℝ (CliffordAlgebra (realCliffordForm p q)) x = _
+  rw [tensorMatrixOneEquiv, AlgEquiv.trans_apply, matrixEquivTensor_apply,
+    Fintype.sum_prod_type, Fin.sum_univ_one, Fin.sum_univ_one, Matrix.finOneAlgEquiv_apply]
+  -- The unfolded tensor equivalence leaves the unique matrix unit to identify with `1`.
+  change x ⊗ₜ[ℝ] Matrix.single 0 0 1 = x ⊗ₜ[ℝ] 1
+  congr 1
+  ext i j
+  fin_cases i
+  fin_cases j
+  simp
+
+/-- The successor iteration first applies one hyperbolic Bott step, transports the previous
+iteration through the left tensor factor, and absorbs the two matrix factors by the Kronecker
+equivalence. -/
+@[simp]
+theorem realCliffordBottIterEquiv_succ (p q n : ℕ) :
+    realCliffordBottIterEquiv p q (n + 1) =
+      (realCliffordBottEquiv (p + n) (q + n)).trans
+        ((Algebra.TensorProduct.congr (realCliffordBottIterEquiv p q n)
+          (AlgEquiv.refl : Matrix (Fin 2) (Fin 2) ℝ ≃ₐ[ℝ] _)).trans
+          ((Algebra.TensorProduct.assoc ℝ ℝ ℝ
+              (CliffordAlgebra (realCliffordForm p q))
+              (Matrix (Fin (2 ^ n)) (Fin (2 ^ n)) ℝ)
+              (Matrix (Fin 2) (Fin 2) ℝ)).trans
+            (Algebra.TensorProduct.congr
+              (AlgEquiv.refl : CliffordAlgebra (realCliffordForm p q) ≃ₐ[ℝ] _)
+              (Matrix.kroneckerFinAlgEquiv (2 ^ n) 2 ℝ)))) := by
+  unfold realCliffordBottIterEquiv
+  rw [realCliffordBottIterEquivImpl]
+  rfl
+
+/-! ### Signature-switch recurrence -/
+
+/-- One sign switch followed by the hyperbolic Bott step gives the signature-switch recurrence
+`Cliff(p + 2, q) ≅ Cliff(q, p) ⊗ M₂(ℝ)`. -/
+noncomputable def realCliffordSignatureSwitchRecurrenceEquiv (p q : ℕ) :
+    CliffordAlgebra (realCliffordForm (p + 1 + 1) q) ≃ₐ[ℝ]
+      CliffordAlgebra (realCliffordForm q p) ⊗[ℝ] Matrix (Fin 2) (Fin 2) ℝ :=
+  (equivOfIsometry (realCliffordPositiveSplitIsometry (p + 1) q)).trans
+    ((signSwitchEquiv (realCliffordForm (p + 1) q)).trans
+      ((equivOfIsometry (realCliffordSignSwitchStandardIsometry (p + 1) q)).trans
+        (realCliffordBottEquiv q p)))
+
+/-- The signature-switch recurrence sends a Clifford generator through its two coordinate
+isometries and the sign-switch generator formula, then transports the result through
+`realCliffordBottEquiv q p`. -/
+@[simp]
+theorem realCliffordSignatureSwitchRecurrenceEquiv_ι (p q : ℕ)
+    (v : Fin ((p + 1 + 1) + q) → ℝ) :
+    realCliffordSignatureSwitchRecurrenceEquiv p q (ι _ v) =
+      realCliffordBottEquiv q p (ι _
+        (realCliffordSignSwitchStandardIsometry (p + 1) q (0, 1))) *
+        realCliffordBottEquiv q p (ι _
+          (realCliffordSignSwitchStandardIsometry (p + 1) q
+            ((realCliffordPositiveSplitIsometry (p + 1) q v).1, 0))) +
+        (realCliffordPositiveSplitIsometry (p + 1) q v).2 •
+          realCliffordBottEquiv q p (ι _
+            (realCliffordSignSwitchStandardIsometry (p + 1) q (0, 1))) := by
+  simp only [realCliffordSignatureSwitchRecurrenceEquiv, AlgEquiv.trans_apply,
+    equivOfIsometry_apply, map_apply_ι, signSwitchEquiv_ι, map_add, map_mul, map_smul,
+    QuadraticMap.IsometryEquiv.toIsometry_apply]
+
+end TauCeti

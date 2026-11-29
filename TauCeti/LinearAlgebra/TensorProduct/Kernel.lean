@@ -1,0 +1,124 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Exact.Basic
+public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+public import Mathlib.RingTheory.Flat.Basic
+public import Mathlib.Algebra.Module.FinitePresentation
+public import Mathlib.LinearAlgebra.TensorProduct.Prod
+import Mathlib.RingTheory.Flat.Equalizer
+
+/-!
+# Kernels after extension of scalars
+
+Mathlib's `Submodule.baseChange` extends a submodule of `M` to an `A`-submodule of `A ⊗[R] M`,
+and `LinearMap.baseChange` extends a linear map.  For a general map the two constructions satisfy
+only the containment `(ker f).baseChange A ≤ ker (f.baseChange A)`; it is an equality when `A` is
+flat over `R`. This file records that case and two cases in which it is an equality for an
+arbitrary coefficient algebra, flat or not: the kernel of a *surjective* map, and more generally
+the kernel of a map whose cokernel `N ⧸ range f` is flat.
+
+The first is the form wanted when the map is a quotient map, where the kernel of the extension is
+to be identified with the extension of the submodule quotiented by. The second is the form wanted
+for a kernel that should commute with every base change, such as the ring of invariants
+`B^G = ker (b ↦ (g • b - b)_g)` of a finite group acting on an algebra `B` over a Dedekind domain,
+where flatness of the cokernel is its torsion-freeness.
+
+## Main results
+
+* `LinearMap.ker_baseChange_of_flat`: over a flat coefficient algebra, the kernel of an extended
+  linear map is the extension of its kernel.
+* `LinearMap.ker_baseChange_of_surjective`: **for a surjective map the kernel of an extended
+  linear map is the extension of its kernel**, with no hypothesis on the coefficient algebra.
+* `LinearMap.ker_baseChange_of_flat_quotient_range`: the same for a map with flat cokernel.
+* `Submodule.ker_baseChange_mkQ_prod_mkQ`: the kernel of `A ⊗ M → A ⊗ (M ⧸ M₁ × M ⧸ M₂)` is the
+  intersection of `A ⊗ M₁` and `A ⊗ M₂` inside `A ⊗ M`.
+* `LinearMap.finite_tensorProduct_ker`: over a flat coefficient algebra, the scalar extension of
+  the kernel of a surjection is finite if the extended source is finite and the extended target is
+  finitely presented.
+
+## References
+
+* [N. Bourbaki, *Algebra I, Chapters 1-3*][bourbaki1989], Chapter II, §3, n°6, for the exactness
+  properties of the tensor product.
+-/
+
+public section
+
+open TensorProduct
+
+namespace LinearMap
+
+universe u v w x
+
+variable {R : Type u} (A : Type v) {M : Type w} {N : Type x}
+variable [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+variable [Ring A] [Algebra R A]
+
+/-- Over a flat coefficient algebra, extension of scalars commutes with kernels. -/
+theorem ker_baseChange_of_flat [Module.Flat R A] (f : M →ₗ[R] N) :
+    ker (f.baseChange A) = (ker f).baseChange A := by
+  have h : Function.Exact ((ker f).subtype.baseChange A) (f.baseChange A) := by
+    simpa only [baseChange_eq_lTensor] using
+      Module.Flat.lTensor_exact A f.exact_subtype_ker_map
+  exact h.linearMap_ker_eq
+
+/-- **Extension of scalars commutes with the kernel of a surjective map**, with no hypothesis on
+the coefficient algebra.  Dropping surjectivity, the same equality holds when `A` is flat over
+`R`, which is `LinearMap.ker_baseChange_of_flat`. -/
+theorem ker_baseChange_of_surjective (f : M →ₗ[R] N) (hf : Function.Surjective f) :
+    ker (f.baseChange A) = (ker f).baseChange A :=
+  have h : Function.Exact ((ker f).subtype.baseChange A) (f.baseChange A) :=
+    lTensor_exact A f.exact_subtype_ker_map hf
+  h.linearMap_ker_eq
+
+/-- **Extension of scalars commutes with the kernel of a map with flat cokernel**, with no
+hypothesis on the coefficient algebra. This generalizes `LinearMap.ker_baseChange_of_surjective`,
+the case of zero cokernel. Over a Dedekind domain, for instance a principal ideal domain, a module
+is flat if and only if it is torsion-free, so the hypothesis is then that `N ⧸ range f` is
+torsion-free. -/
+theorem ker_baseChange_of_flat_quotient_range (f : M →ₗ[R] N) [Module.Flat R (N ⧸ range f)] :
+    ker (f.baseChange A) = (ker f).baseChange A := by
+  -- `f` factors as the surjection `M → range f` followed by the inclusion `range f → N`, which
+  -- stays injective after extending scalars because its cokernel is flat.
+  have hinj : Function.Injective ((range f).subtype.baseChange A) := by
+    rw [baseChange_eq_lTensor]
+    exact lTensor_injective_of_exact_of_flat _ (range f).mkQ_surjective _
+      (range f).injective_subtype (exact_subtype_mkQ _) A
+  rw [← f.subtype_comp_rangeRestrict, baseChange_comp, ker_comp_of_ker_eq_bot _ (ker_eq_bot.2 hinj),
+    ker_baseChange_of_surjective A _ f.surjective_rangeRestrict, ker_comp_of_ker_eq_bot _
+      (range f).ker_subtype]
+
+/-- For a flat scalar extension, the extended kernel of a surjection is finite whenever the
+extended source is finite and the extended target is finitely presented. -/
+theorem finite_tensorProduct_ker {S : Type*} [Ring S] [Algebra R S] [Module.Flat R S]
+    [Module.Finite S (S ⊗[R] M)] [Module.FinitePresentation S (S ⊗[R] N)]
+    (f : M →ₗ[R] N) (hf : Function.Surjective f) : Module.Finite S (S ⊗[R] ker f) := by
+  have hfg := Module.FinitePresentation.fg_ker (f.baseChange S) (f.baseChange_surjective S hf)
+  rw [ker_baseChange_of_flat] at hfg
+  have : Module.Finite S ((ker f).baseChange S) := Module.Finite.iff_fg.mpr hfg
+  exact Module.Finite.equiv (Submodule.toBaseChange.toLinearEquiv S (ker f)).symm
+
+end LinearMap
+
+namespace Submodule
+
+variable {R : Type*} (A : Type*) {M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Ring A]
+  [Algebra R A] (M₁ M₂ : Submodule R M)
+
+/-- The kernel of the extension of scalars of `M → M ⧸ M₁ × M ⧸ M₂` is the intersection of the
+extensions of `M₁` and `M₂`. -/
+theorem ker_baseChange_mkQ_prod_mkQ :
+    LinearMap.ker ((M₁.mkQ.prod M₂.mkQ).baseChange A) = M₁.baseChange A ⊓ M₂.baseChange A := by
+  have h : (TensorProduct.prodRight R A A (M ⧸ M₁) (M ⧸ M₂)).toLinearMap ∘ₗ
+      (M₁.mkQ.prod M₂.mkQ).baseChange A = (M₁.mkQ.baseChange A).prod (M₂.mkQ.baseChange A) := by
+    ext x <;> simp
+  rw [← LinearEquiv.ker_comp (TensorProduct.prodRight R A A (M ⧸ M₁) (M ⧸ M₂)), h,
+    LinearMap.ker_prod, LinearMap.ker_baseChange_of_surjective A _ M₁.mkQ_surjective,
+    LinearMap.ker_baseChange_of_surjective A _ M₂.mkQ_surjective, ker_mkQ, ker_mkQ]
+
+end Submodule

@@ -1,0 +1,567 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Codex
+-/
+module
+
+public import TauCeti.Combinatorics.DenseGraphLimits.Kernel.Integral
+import Mathlib.MeasureTheory.Measure.FiniteMeasure
+import TauCeti.MeasureTheory.Function.PosPart
+
+/-!
+# The cut norm of a symmetric kernel
+
+This file defines the cut norm of a bounded symmetric kernel on a finite measure space by
+
+`‖K‖□ = sup |∫_(S × T) K|`,
+
+where the supremum ranges over measurable sets `S` and `T`.  The file develops the interface needed
+by the cut distance and the counting lemma: the bound of every rectangle by the cut norm, the
+seminorm laws, and the comparison with the `L¹` norm.  The integrals themselves —
+`rectIntegral`, `testIntegral`, `partialIntegral` and their analytic API — are in
+`Kernel.Integral`, so a consumer needing only those need not import this file.
+
+The definition uses strict representatives, consistently with `SymmKernel`.  Consequently all
+pointwise algebra happens before integration; invariance under a.e. equality is
+`TauCeti.DenseGraphLimits.cutNorm_congr_ae`.
+
+## Main definitions
+
+* `TauCeti.DenseGraphLimits.cutNorm` is the supremum of the absolute rectangle integrals.
+* `TauCeti.DenseGraphLimits.cutNormSet` is the textbook set-form name for the same quantity.
+* `TauCeti.DenseGraphLimits.cutNormSigned` is the signed cut norm: the same supremum taken over
+  measurable `[-1,1]`-valued test functions rather than over indicators.
+
+## Main results
+
+* `abs_rectIntegral_le_cutNorm` and `cutNorm_le` are the introduction and elimination rules for the
+  supremum, and `exists_cutNorm_eq_abs_rectIntegral` says it is attained on a finite carrier.
+* `cutNorm_zero`, `cutNorm_neg`, `cutNorm_add_le`, and `cutNorm_smul` are the seminorm laws.
+* `cutNorm_le_integral_abs` bounds the cut norm by the `L¹` norm, and
+  `cutNorm_eq_abs_of_forall_eq` computes it for a constant kernel on a probability carrier.
+* `rectIntegral_comap_preimage` and `cutNorm_le_cutNorm_comap` are the change of variables along a
+  pushforward: a rectangle downstairs pulls back to one upstairs with the same integral, so the cut
+  norm does not increase when a carrier is replaced by one it is a pushforward of.
+* `abs_testIntegral_le_cutNorm` bounds every `[0,1]`-test integral by the cut norm itself, with no
+  loss of constant — the form the counting lemma consumes, where the weights read off the other
+  edges of a graph are `[0,1]`-valued.
+* `cutNorm_eq_iSup_abs_testIntegral` is the set/test-function equivalence: the cut norm is the
+  supremum of the absolute values of the `[0,1]`-test integrals.
+* `abs_testIntegral_le_cutNormSigned` and `cutNormSigned_le` are the corresponding introduction and
+  elimination rules for the signed cut norm.
+* `cutNorm_le_cutNormSigned` and `cutNormSigned_le_four_mul_cutNorm` are the two sides of the
+  factor sandwich relating the two forms.
+
+## References
+
+* L. Lovász, *Large Networks and Graph Limits*, §8.2.1.
+* S. Janson, *Graphons, cut norm and distance, couplings and rearrangements*, §4.
+* The definition and rectangle-integral interface follow `Graphon/CutNorm.lean` in
+  `cameronfreer/graphon` (Apache 2.0) at commit
+  `6eccca5bbe5c9df46d7129bf59575b8b9b1d6699`; the strict-kernel integrability and full seminorm
+  API are developed here.
+-/
+
+public section
+
+open MeasureTheory Set
+
+namespace TauCeti
+
+namespace DenseGraphLimits
+
+variable {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
+
+
+/-- The set form of the cut norm: the supremum of the absolute kernel integrals over measurable
+rectangles. -/
+noncomputable def cutNormSet [IsFiniteMeasure μ] (K : SymmKernel Ω μ) : ℝ :=
+  let ν : FiniteMeasure Ω := ⟨μ, inferInstance⟩
+  ⨆ (S : Set Ω) (_ : MeasurableSet S) (T : Set Ω) (_ : MeasurableSet T),
+    |K.rectIntegral (ν : Measure Ω) S T|
+
+/-- The cut norm of a symmetric kernel: the supremum over measurable sets `S` and `T` of the
+absolute integral over `S × T`. -/
+noncomputable def cutNorm [IsFiniteMeasure μ] (K : SymmKernel Ω μ) : ℝ := cutNormSet μ K
+
+/-- The **signed cut norm**: the supremum, over measurable `[-1,1]`-valued test functions `u` and
+`v`, of `|∫∫ u(x) v(y) K(x,y)|`.
+
+Relaxing the indicators of `cutNorm` to `[-1,1]`-valued functions can only increase the supremum
+(`cutNorm_le_cutNormSigned`), and increases it by at most a factor of `4`
+(`cutNormSigned_le_four_mul_cutNorm`), so the two forms define the same topology.
+
+`[IsFiniteMeasure μ]` is required, as for `cutNorm`, and is not decoration: on an infinite measure
+the test integrals are unbounded — take `μ` Lebesgue, `K` the constant kernel `1`, and `u = v` the
+indicator of `[0, n]`, giving `n²` — so the conditionally complete supremum on `ℝ` would collapse to
+its junk value `0` for a kernel that is nowhere near zero.  Finiteness is what makes
+`abs_testIntegral_le_integral_abs` bound the range, and hence what makes this a faithful
+supremum. -/
+noncomputable def cutNormSigned [IsFiniteMeasure μ] (K : SymmKernel Ω μ) : ℝ :=
+  let ν : FiniteMeasure Ω := ⟨μ, inferInstance⟩
+  ⨆ (u : Ω → ℝ) (_ : Measurable u) (_ : ∀ x, u x ∈ Icc (-1 : ℝ) 1)
+    (v : Ω → ℝ) (_ : Measurable v) (_ : ∀ y, v y ∈ Icc (-1 : ℝ) 1),
+    |K.testIntegral (ν : Measure Ω) u v|
+
+section FiniteMeasure
+
+variable [IsFiniteMeasure μ]
+
+/-- The cut norm is definitionally its measurable-set form.  This is not a `simp` lemma: `cutNorm`
+is the normal form that the rest of the API, and hence the `simp` set, is stated in. -/
+theorem cutNorm_eq_cutNormSet (K : SymmKernel Ω μ) : cutNorm μ K = cutNormSet μ K := (rfl)
+
+/-- The set-form cut norm is the iterated supremum over measurable rectangles. -/
+theorem cutNormSet_def (K : SymmKernel Ω μ) :
+    cutNormSet μ K =
+      ⨆ (S : Set Ω) (_ : MeasurableSet S) (T : Set Ω) (_ : MeasurableSet T),
+        |K.rectIntegral μ S T| := (rfl)
+
+omit [IsFiniteMeasure μ] in
+private theorem integral_abs_nonneg (K : SymmKernel Ω μ) :
+    0 ≤ ∫ p, |K p.1 p.2| ∂(μ.prod μ) :=
+  integral_nonneg fun _ => abs_nonneg _
+
+namespace SymmKernel
+
+/-- Multiplying a partial pairing by a measurable `[-1,1]`-valued function preserves
+integrability.  Private: its only consumers are the extremal argument below, which is why it sits
+here rather than with the integration API it is built from. -/
+private theorem integrable_mul_partialIntegral (K : SymmKernel Ω μ)
+    {v w : Ω → ℝ} (hv : Measurable v) (hv1 : ∀ y, v y ∈ Icc (-1 : ℝ) 1)
+    (hw : Measurable w) (hw1 : ∀ x, w x ∈ Icc (-1 : ℝ) 1) :
+    Integrable (fun x => w x * K.partialIntegral μ v x) μ :=
+  (K.integrable_partialIntegral μ hv hv1).bdd_mul hw.aestronglyMeasurable
+    (ae_of_all _ fun x => abs_le.2 (hw1 x))
+
+end SymmKernel
+
+/-- To prove an upper bound on the cut norm, it suffices to prove it for every measurable
+rectangle. -/
+theorem cutNorm_le {K : SymmKernel Ω μ} {C : ℝ}
+    (h : ∀ S, MeasurableSet S → ∀ T, MeasurableSet T → |K.rectIntegral μ S T| ≤ C) :
+    cutNorm μ K ≤ C := by
+  have hC : 0 ≤ C := by simpa using h ∅ MeasurableSet.empty ∅ MeasurableSet.empty
+  rw [cutNorm_eq_cutNormSet, cutNormSet_def]
+  apply Real.iSup_le _ hC
+  intro S
+  apply Real.iSup_le _ hC
+  intro hS
+  apply Real.iSup_le _ hC
+  intro T
+  apply Real.iSup_le _ hC
+  exact h S hS T
+
+private theorem iSup_measurableSet_right_le_integral_abs
+    (K : SymmKernel Ω μ) (S T : Set Ω) :
+    (⨆ (_ : MeasurableSet T), |K.rectIntegral μ S T|) ≤
+      ∫ p, |K p.1 p.2| ∂(μ.prod μ) :=
+  Real.iSup_le (fun _ => K.abs_rectIntegral_le_integral_abs μ S T) (integral_abs_nonneg μ K)
+
+private theorem iSup_right_le_integral_abs (K : SymmKernel Ω μ) (S : Set Ω) :
+    (⨆ (T : Set Ω) (_ : MeasurableSet T), |K.rectIntegral μ S T|) ≤
+      ∫ p, |K p.1 p.2| ∂(μ.prod μ) :=
+  Real.iSup_le (fun T => iSup_measurableSet_right_le_integral_abs μ K S T)
+    (integral_abs_nonneg μ K)
+
+private theorem iSup_measurableSet_left_le_integral_abs
+    (K : SymmKernel Ω μ) (S : Set Ω) :
+    (⨆ (_ : MeasurableSet S) (T : Set Ω) (_ : MeasurableSet T),
+      |K.rectIntegral μ S T|) ≤ ∫ p, |K p.1 p.2| ∂(μ.prod μ) :=
+  Real.iSup_le (fun _ => iSup_right_le_integral_abs μ K S) (integral_abs_nonneg μ K)
+
+private theorem bddAbove_range_of_forall_le {I : Sort*} {f : I → ℝ} {C : ℝ}
+    (h : ∀ i, f i ≤ C) : BddAbove (range f) :=
+  ⟨C, Set.forall_mem_range.2 h⟩
+
+omit [IsFiniteMeasure μ] in
+/-- A six-fold supremum of uniformly bounded test integrals is at most the (nonnegative) bound. -/
+private theorem iSup_six_le (K : SymmKernel Ω μ) {P Q R : (Ω → ℝ) → Prop} {C : ℝ} (hC : 0 ≤ C)
+    (hf : ∀ u v, P u → Q u → P v → R v → |K.testIntegral μ u v| ≤ C) :
+    (⨆ (u) (_ : P u) (_ : Q u) (v) (_ : P v) (_ : R v), |K.testIntegral μ u v|) ≤ C :=
+  Real.iSup_le (fun u => Real.iSup_le (fun hu => Real.iSup_le (fun hu1 =>
+    Real.iSup_le (fun v => Real.iSup_le (fun hv => Real.iSup_le (fun hv1 =>
+      hf u v hu hu1 hv hv1) hC) hC) hC) hC) hC) hC
+
+omit [IsFiniteMeasure μ] in
+/-- If the admissible absolute test integrals are uniformly bounded, then every admissible absolute
+test integral lies below their six-fold supremum. -/
+private theorem le_iSup_six (K : SymmKernel Ω μ) {P Q R : (Ω → ℝ) → Prop} {C : ℝ}
+    (hf : ∀ u v, P u → Q u → P v → R v → |K.testIntegral μ u v| ≤ C) {u v : Ω → ℝ}
+    (hu : P u) (hu1 : Q u) (hv : P v) (hv1 : R v) :
+    |K.testIntegral μ u v| ≤
+      ⨆ (u) (_ : P u) (_ : Q u) (v) (_ : P v) (_ : R v), |K.testIntegral μ u v| := by
+  -- Each level of the iterated supremum is bounded by `max C 0`, so each step down is a
+  -- `le_ciSup`.
+  have h0 : 0 ≤ max C 0 := le_max_right _ _
+  have h1 (u v) (hu : P u) (hu1 : Q u) (hv : P v) : (⨆ _ : R v, |K.testIntegral μ u v|) ≤ max C 0 :=
+    Real.iSup_le (fun hv1 => (hf u v hu hu1 hv hv1).trans (le_max_left _ _)) h0
+  have h2 (u v) (hu : P u) (hu1 : Q u) :
+      (⨆ (_ : P v) (_ : R v), |K.testIntegral μ u v|) ≤ max C 0 :=
+    Real.iSup_le (h1 u v hu hu1) h0
+  have h3 (u) (hu : P u) (hu1 : Q u) :
+      (⨆ (v) (_ : P v) (_ : R v), |K.testIntegral μ u v|) ≤ max C 0 :=
+    Real.iSup_le (fun v => h2 u v hu hu1) h0
+  have h4 (u) (hu : P u) :
+      (⨆ (_ : Q u) (v) (_ : P v) (_ : R v), |K.testIntegral μ u v|) ≤ max C 0 :=
+    Real.iSup_le (h3 u hu) h0
+  refine le_ciSup_of_le (bddAbove_range_of_forall_le fun u => Real.iSup_le (h4 u) h0) u ?_
+  refine le_ciSup_of_le (bddAbove_range_of_forall_le (h4 u)) hu ?_
+  refine le_ciSup_of_le (bddAbove_range_of_forall_le (h3 u hu)) hu1 ?_
+  refine le_ciSup_of_le (bddAbove_range_of_forall_le fun v => h2 u v hu hu1) v ?_
+  refine le_ciSup_of_le (bddAbove_range_of_forall_le (h1 u v hu hu1)) hv ?_
+  exact le_ciSup (bddAbove_range_of_forall_le (hf u v hu hu1 hv)) hv1
+
+/-- Every rectangle integral is bounded by the cut norm. -/
+theorem abs_rectIntegral_le_cutNorm (K : SymmKernel Ω μ) (S T : Set Ω) :
+    |K.rectIntegral μ S T| ≤ cutNorm μ K := by
+  rw [SymmKernel.rectIntegral_toMeasurable μ K S T, cutNorm_eq_cutNormSet, cutNormSet_def]
+  apply le_ciSup_of_le (bddAbove_range_of_forall_le fun S =>
+    iSup_measurableSet_left_le_integral_abs μ K S) (toMeasurable μ S)
+  apply le_ciSup_of_le (bddAbove_range_of_forall_le fun _ =>
+    iSup_right_le_integral_abs μ K (toMeasurable μ S)) (measurableSet_toMeasurable μ S)
+  apply le_ciSup_of_le (bddAbove_range_of_forall_le fun T =>
+    iSup_measurableSet_right_le_integral_abs μ K (toMeasurable μ S) T) (toMeasurable μ T)
+  exact le_ciSup (bddAbove_range_of_forall_le fun _ =>
+    K.abs_rectIntegral_le_integral_abs μ (toMeasurable μ S) (toMeasurable μ T))
+    (measurableSet_toMeasurable μ T)
+
+/-- The cut norm is at most `C` exactly when every measurable rectangle integral is. -/
+theorem cutNorm_le_iff {K : SymmKernel Ω μ} {C : ℝ} :
+    cutNorm μ K ≤ C ↔
+      ∀ S, MeasurableSet S → ∀ T, MeasurableSet T → |K.rectIntegral μ S T| ≤ C := by
+  constructor
+  · intro h S _ T _
+    exact (abs_rectIntegral_le_cutNorm μ K S T).trans h
+  · exact cutNorm_le μ
+
+/-- Any strict lower bound on the cut norm is exceeded by some measurable rectangle integral. -/
+theorem exists_lt_abs_rectIntegral (K : SymmKernel Ω μ) {c : ℝ} (h : c < cutNorm μ K) :
+    ∃ S T, MeasurableSet S ∧ MeasurableSet T ∧ c < |K.rectIntegral μ S T| := by
+  by_contra h'
+  apply (not_le_of_gt h)
+  apply cutNorm_le μ
+  intro S hS T hT
+  exact le_of_not_gt fun hST => h' ⟨S, T, hS, hT, hST⟩
+
+/-- **On a finite carrier the cut norm is attained.** When the carrier is finite, the supremum
+defining the cut norm is a maximum over rectangles. -/
+theorem exists_cutNorm_eq_abs_rectIntegral [Finite Ω]
+    (K : SymmKernel Ω μ) : ∃ S T : Set Ω, cutNorm μ K = |K.rectIntegral μ S T| := by
+  obtain ⟨p, hp⟩ := Finite.exists_max fun p : Set Ω × Set Ω => |K.rectIntegral μ p.1 p.2|
+  exact ⟨p.1, p.2, le_antisymm (cutNorm_le μ fun S _ T _ => hp (S, T))
+    (abs_rectIntegral_le_cutNorm μ K p.1 p.2)⟩
+
+/-- The cut norm is nonnegative. -/
+theorem cutNorm_nonneg (K : SymmKernel Ω μ) : 0 ≤ cutNorm μ K := by
+  rw [cutNorm_eq_cutNormSet, cutNormSet_def]
+  exact Real.iSup_nonneg fun _ => Real.iSup_nonneg fun _ =>
+    Real.iSup_nonneg fun _ => Real.iSup_nonneg fun _ => abs_nonneg _
+
+/-- The cut norm is bounded by the integral of the absolute value of the kernel. -/
+theorem cutNorm_le_integral_abs (K : SymmKernel Ω μ) :
+    cutNorm μ K ≤ ∫ p, |K p.1 p.2| ∂(μ.prod μ) :=
+  cutNorm_le μ fun S _ T _ => K.abs_rectIntegral_le_integral_abs μ S T
+
+/-- The cut norm is bounded by the `L¹` seminorm of the kernel, read as a real number.  This is
+`cutNorm_le_integral_abs` in the `eLpNorm` language of `L¹` convergence. -/
+theorem cutNorm_le_toReal_eLpNorm (K : SymmKernel Ω μ) :
+    cutNorm μ K ≤ (eLpNorm (fun p : Ω × Ω => K p.1 p.2) 1 (μ.prod μ)).toReal := by
+  refine (cutNorm_le_integral_abs μ K).trans (le_of_eq ?_)
+  have hK : AEStronglyMeasurable (fun p : Ω × Ω => K p.1 p.2) (μ.prod μ) :=
+    K.measurable.aestronglyMeasurable
+  rw [eLpNorm_one_eq_lintegral_eNorm hK, ← integral_norm_eq_lintegral_eNorm hK]
+  simp only [Real.norm_eq_abs]
+
+end FiniteMeasure
+
+/-- A pointwise bound on a kernel bounds its cut norm, on a probability carrier.
+
+The rectangle integrals defining the cut norm are integrals over subsets of a probability space, so
+no factor for the total mass appears. -/
+theorem cutNorm_le_of_forall_abs_le [IsProbabilityMeasure μ] (K : SymmKernel Ω μ) {C : ℝ}
+    (hK : ∀ x y, |K x y| ≤ C) : cutNorm μ K ≤ C := by
+  refine (cutNorm_le_integral_abs μ K).trans ?_
+  calc
+    ∫ p, |K p.1 p.2| ∂(μ.prod μ) ≤ ∫ _p : Ω × Ω, C ∂(μ.prod μ) :=
+      integral_mono K.integrable_uncurry.abs (integrable_const C) fun p => hK p.1 p.2
+    _ = C := by simp
+
+/-- A kernel with the constant value `c` has cut norm `|c|` on a probability carrier: the whole
+square is an extremal rectangle. -/
+theorem cutNorm_eq_abs_of_forall_eq [IsProbabilityMeasure μ] {K : SymmKernel Ω μ} {c : ℝ}
+    (hK : ∀ x y, K x y = c) : cutNorm μ K = |c| := by
+  refine le_antisymm (cutNorm_le_of_forall_abs_le μ K fun x y => (hK x y).symm ▸ le_rfl) ?_
+  simpa [hK] using abs_rectIntegral_le_cutNorm μ K Set.univ Set.univ
+
+variable [IsFiniteMeasure μ]
+
+/-- The zero kernel has cut norm zero. -/
+@[simp]
+theorem cutNorm_zero : cutNorm μ (0 : SymmKernel Ω μ) = 0 := by
+  apply le_antisymm
+  · apply cutNorm_le μ
+    simp
+  · exact cutNorm_nonneg μ 0
+
+/-- Negating a kernel does not change its cut norm. -/
+@[simp]
+theorem cutNorm_neg (K : SymmKernel Ω μ) : cutNorm μ (-K) = cutNorm μ K := by
+  rw [cutNorm_eq_cutNormSet, cutNormSet_def, cutNorm_eq_cutNormSet, cutNormSet_def]
+  simp
+
+/-- Reversing a difference does not change its cut norm: `‖K - L‖□ = ‖L - K‖□`.
+
+Deliberately not `@[simp]`: neither argument order is a meaningful canonical form, so there is
+nothing for such a rule to normalize towards. -/
+theorem cutNorm_sub_rev (K L : SymmKernel Ω μ) :
+    cutNorm μ (K - L) = cutNorm μ (L - K) := by
+  rw [← neg_sub L K, cutNorm_neg]
+
+/-- The cut norm satisfies the triangle inequality. -/
+theorem cutNorm_add_le (K L : SymmKernel Ω μ) :
+    cutNorm μ (K + L) ≤ cutNorm μ K + cutNorm μ L := by
+  apply cutNorm_le μ
+  intro S _ T _
+  rw [SymmKernel.rectIntegral_add]
+  exact (abs_add_le _ _).trans (add_le_add
+    (abs_rectIntegral_le_cutNorm μ K S T) (abs_rectIntegral_le_cutNorm μ L S T))
+
+/-- The cut norm of a difference is at most the sum of the two cut norms. -/
+theorem cutNorm_sub_le (K L : SymmKernel Ω μ) :
+    cutNorm μ (K - L) ≤ cutNorm μ K + cutNorm μ L := by
+  simpa [sub_eq_add_neg] using cutNorm_add_le μ K (-L)
+
+/-- The triangle inequality for the cut norm of differences. -/
+theorem cutNorm_sub_le_cutNorm_sub_add_cutNorm_sub (K L M : SymmKernel Ω μ) :
+    cutNorm μ (K - M) ≤ cutNorm μ (K - L) + cutNorm μ (L - M) := by
+  rw [← sub_add_sub_cancel K L M]
+  exact cutNorm_add_le μ _ _
+
+/-- The cut norm is absolutely homogeneous. -/
+@[simp]
+theorem cutNorm_smul (c : ℝ) (K : SymmKernel Ω μ) :
+    cutNorm μ (c • K) = |c| * cutNorm μ K := by
+  rw [cutNorm_eq_cutNormSet, cutNormSet_def, cutNorm_eq_cutNormSet, cutNormSet_def]
+  simp only [SymmKernel.rectIntegral_smul, abs_mul,
+    Real.mul_iSup_of_nonneg (abs_nonneg c)]
+
+/-- **The cut norm does not increase along a pushforward.** If `f` pushes `ν` forward to `μ`, then
+the cut norm of `K` over `μ` is at most the cut norm of its pullback over `ν`.
+
+Every measurable rectangle downstairs pulls back to a measurable rectangle upstairs with the same
+integral (`rectIntegral_comap_preimage`), so the upstairs supremum ranges over at least as much.
+The swap application obtains equality by applying this bound in both directions. The common-carrier
+application only needs the stated inequality and identifies the pulled-back kernel outright. -/
+theorem cutNorm_le_cutNorm_comap {α : Type*} [MeasurableSpace α] {ν : Measure α} [IsFiniteMeasure ν]
+    {f : α → Ω} (hf : MeasurePreserving f ν μ) (K : SymmKernel Ω μ) :
+    cutNorm μ K ≤ cutNorm ν (K.comap f hf.measurable ν) :=
+  cutNorm_le μ fun S hS T hT => by
+    rw [← SymmKernel.rectIntegral_comap_preimage μ hf K hS hT]
+    exact abs_rectIntegral_le_cutNorm ν _ _ _
+
+omit [MeasurableSpace Ω] in
+/-- An indicator of the constant-one function takes values in `[-1,1]`. -/
+private theorem indicator_one_mem_Icc_neg_one_one (A : Set Ω) (x : Ω) :
+    A.indicator (1 : Ω → ℝ) x ∈ Icc (-1 : ℝ) 1 := by
+  by_cases hx : x ∈ A <;> simp [hx]
+
+/-- The extremal step for `[0,1]`-valued test functions.  The pairing is affine in the left test
+function, so it lies between the pairings against the indicator of the set where the partial
+pairing is nonnegative and the indicator of the complement; one of those two indicators therefore
+does at least as well in absolute value. -/
+private theorem exists_indicator_left_of_mem_Icc (K : SymmKernel Ω μ)
+    {u v : Ω → ℝ} (hu : Measurable u) (hv : Measurable v)
+    (hu1 : ∀ x, u x ∈ Icc (0 : ℝ) 1) (hv1 : ∀ y, v y ∈ Icc (-1 : ℝ) 1) :
+    ∃ S : Set Ω, MeasurableSet S ∧
+      |K.testIntegral μ u v| ≤ |K.testIntegral μ (S.indicator 1) v| := by
+  classical
+  have hu1' : ∀ x, u x ∈ Icc (-1 : ℝ) 1 := fun x => ⟨by linarith [(hu1 x).1], (hu1 x).2⟩
+  set g := K.partialIntegral μ v
+  have hgm : Measurable g := K.measurable_partialIntegral μ hv
+  set S : Set Ω := {x | 0 ≤ g x} with hSdef
+  have hS : MeasurableSet S := measurableSet_le measurable_const hgm
+  have hind : ∀ A : Set Ω, MeasurableSet A → Measurable (A.indicator (1 : Ω → ℝ)) :=
+    fun _ hA => measurable_one.indicator hA
+  have hrepr : ∀ w : Ω → ℝ, Measurable w → (∀ x, w x ∈ Icc (-1 : ℝ) 1) →
+      K.testIntegral μ w v = ∫ x, w x * g x ∂μ := fun w hw hw1 =>
+    K.testIntegral_eq_integral_partialIntegral μ (K.integrable_testIntegrand μ hw hv hw1 hv1)
+  have hgnonpos : ∀ x ∉ S, g x ≤ 0 := fun x hx =>
+    le_of_lt (lt_of_not_ge (by simpa [hSdef] using hx))
+  have hlow : ∀ x, Sᶜ.indicator (1 : Ω → ℝ) x * g x ≤ u x * g x := by
+    intro x
+    by_cases hx : x ∈ S
+    · rw [Set.indicator_of_notMem (by simpa using hx), zero_mul]
+      exact mul_nonneg (hu1 x).1 hx
+    · have hgx := hgnonpos x hx
+      rw [Set.indicator_of_mem (by simpa using hx), Pi.one_apply]
+      exact mul_le_mul_of_nonpos_right (hu1 x).2 hgx
+  have hhigh : ∀ x, u x * g x ≤ S.indicator (1 : Ω → ℝ) x * g x := by
+    intro x
+    by_cases hx : x ∈ S
+    · rw [Set.indicator_of_mem hx, Pi.one_apply]
+      exact mul_le_mul_of_nonneg_right (hu1 x).2 hx
+    · have hgx := hgnonpos x hx
+      rw [Set.indicator_of_notMem hx, zero_mul]
+      nlinarith [(hu1 x).1, hgx]
+  set IA := ∫ x, S.indicator (1 : Ω → ℝ) x * g x ∂μ with hIA
+  set IB := ∫ x, Sᶜ.indicator (1 : Ω → ℝ) x * g x ∂μ with hIB
+  set IC := ∫ x, u x * g x ∂μ with hIC
+  have hBC : IB ≤ IC :=
+    integral_mono
+      (K.integrable_mul_partialIntegral μ hv hv1 (hind _ hS.compl)
+        (indicator_one_mem_Icc_neg_one_one _))
+      (K.integrable_mul_partialIntegral μ hv hv1 hu hu1') hlow
+  have hCA : IC ≤ IA :=
+    integral_mono (K.integrable_mul_partialIntegral μ hv hv1 hu hu1')
+      (K.integrable_mul_partialIntegral μ hv hv1 (hind _ hS)
+        (indicator_one_mem_Icc_neg_one_one _)) hhigh
+  have hA0 : 0 ≤ IA := by
+    refine integral_nonneg fun x => ?_
+    simp only [Pi.zero_apply]
+    by_cases hx : x ∈ S
+    · rw [Set.indicator_of_mem hx, Pi.one_apply, one_mul]; exact hx
+    · rw [Set.indicator_of_notMem hx, zero_mul]
+  have hB0 : IB ≤ 0 := by
+    refine integral_nonpos fun x => ?_
+    simp only [Pi.zero_apply]
+    by_cases hx : x ∈ S
+    · rw [Set.indicator_of_notMem (by simpa using hx), zero_mul]
+    · have hgx := hgnonpos x hx
+      rw [Set.indicator_of_mem (by simpa using hx), Pi.one_apply, one_mul]
+      exact hgx
+  rcases le_total (-IB) IA with h | h
+  · refine ⟨S, hS, ?_⟩
+    rw [hrepr u hu hu1', hrepr _ (hind _ hS) (indicator_one_mem_Icc_neg_one_one _),
+      ← hIC, ← hIA, abs_of_nonneg hA0]
+    exact abs_le.2 ⟨by linarith, hCA⟩
+  · refine ⟨Sᶜ, hS.compl, ?_⟩
+    rw [hrepr u hu hu1',
+      hrepr _ (hind _ hS.compl) (indicator_one_mem_Icc_neg_one_one _), ← hIC, ← hIB,
+      abs_of_nonpos hB0]
+    exact abs_le.2 ⟨by linarith, by linarith⟩
+
+/-- **Every `[0,1]`-test integral is bounded by the cut norm.**  The pairing is affine in each test
+function, so replacing a `[0,1]`-valued test function by a suitable indicator only increases the
+absolute pairing; doing so on both sides lands on a measurable rectangle.  Unlike the
+`[-1,1]`-valued case (`cutNormSigned_le_four_mul_cutNorm`) there is no factor of `4`, which is what
+makes this the form the counting lemma consumes. -/
+theorem abs_testIntegral_le_cutNorm (K : SymmKernel Ω μ) {u v : Ω → ℝ}
+    (hu : Measurable u) (hv : Measurable v)
+    (hu1 : ∀ x, u x ∈ Icc (0 : ℝ) 1) (hv1 : ∀ y, v y ∈ Icc (0 : ℝ) 1) :
+    |K.testIntegral μ u v| ≤ cutNorm μ K := by
+  have hv1' : ∀ y, v y ∈ Icc (-1 : ℝ) 1 := fun y => ⟨by linarith [(hv1 y).1], (hv1 y).2⟩
+  obtain ⟨S, hS, hSle⟩ := exists_indicator_left_of_mem_Icc μ K hu hv hu1 hv1'
+  rw [K.testIntegral_comm μ (S.indicator 1) v] at hSle
+  obtain ⟨T, hT, hTle⟩ :=
+    exists_indicator_left_of_mem_Icc μ K hv (measurable_one.indicator hS) hv1
+      (indicator_one_mem_Icc_neg_one_one _)
+  calc |K.testIntegral μ u v|
+      ≤ |K.testIntegral μ v (S.indicator 1)| := hSle
+    _ ≤ |K.testIntegral μ (T.indicator 1) (S.indicator 1)| := hTle
+    _ = |K.rectIntegral μ T S| := by rw [K.testIntegral_indicator_one μ hT hS]
+    _ ≤ cutNorm μ K := abs_rectIntegral_le_cutNorm μ K T S
+
+/-- **The cut norm is the `[0,1]`-test-function supremum.**  The cut norm of `K` is the supremum,
+over measurable `[0,1]`-valued test functions `u` and `v`, of `|∫∫ u(x) v(y) K(x,y)|`.
+
+This is the set/test-function equivalence of the cut norm: indicators of measurable sets are
+`[0,1]`-valued test functions, and conversely `abs_testIntegral_le_cutNorm` bounds every
+`[0,1]`-test integral by the cut norm.  Unlike `cutNormSigned`, the supremum is an equality with
+`cutNorm`, not a comparison up to a factor of `4`. -/
+theorem cutNorm_eq_iSup_abs_testIntegral (K : SymmKernel Ω μ) :
+    cutNorm μ K =
+      ⨆ (u : Ω → ℝ) (_ : Measurable u) (_ : ∀ x, u x ∈ Icc (0 : ℝ) 1)
+        (v : Ω → ℝ) (_ : Measurable v) (_ : ∀ y, v y ∈ Icc (0 : ℝ) 1),
+        |K.testIntegral μ u v| := by
+  have h0 : 0 ≤ cutNorm μ K := cutNorm_nonneg μ K
+  have hind : ∀ (A : Set Ω) (x : Ω), A.indicator (1 : Ω → ℝ) x ∈ Icc (0 : ℝ) 1 := fun A x => by
+    by_cases hx : x ∈ A <;> simp [hx]
+  refine le_antisymm (cutNorm_le μ fun S hS T hT => ?_) (iSup_six_le μ K h0
+    fun _ _ hu hu1 hv hv1 => abs_testIntegral_le_cutNorm μ K hu hv hu1 hv1)
+  rw [← K.testIntegral_indicator_one μ hS hT]
+  exact le_iSup_six μ K (fun _ _ hu hu1 hv hv1 => abs_testIntegral_le_cutNorm μ K hu hv hu1 hv1)
+    (measurable_one.indicator hS) (hind S) (measurable_one.indicator hT) (hind T)
+
+/-- The signed cut norm is the iterated supremum over measurable `[-1,1]`-valued test functions. -/
+theorem cutNormSigned_def (K : SymmKernel Ω μ) :
+    cutNormSigned μ K =
+      ⨆ (u : Ω → ℝ) (_ : Measurable u) (_ : ∀ x, u x ∈ Icc (-1 : ℝ) 1)
+        (v : Ω → ℝ) (_ : Measurable v) (_ : ∀ y, v y ∈ Icc (-1 : ℝ) 1),
+        |K.testIntegral μ u v| := (rfl)
+
+/-- Every `[-1,1]`-test integral is bounded by the signed cut norm.  This is the introduction rule
+for the supremum, mirroring `abs_rectIntegral_le_cutNorm`. -/
+theorem abs_testIntegral_le_cutNormSigned (K : SymmKernel Ω μ) {u v : Ω → ℝ}
+    (hu : Measurable u) (hv : Measurable v)
+    (hu1 : ∀ x, u x ∈ Icc (-1 : ℝ) 1) (hv1 : ∀ y, v y ∈ Icc (-1 : ℝ) 1) :
+    |K.testIntegral μ u v| ≤ cutNormSigned μ K := by
+  rw [cutNormSigned_def]
+  exact le_iSup_six μ K
+    (fun _ _ hu hu1 hv hv1 => K.abs_testIntegral_le_integral_abs μ hu hv hu1 hv1) hu hu1 hv hv1
+
+/-- To prove an upper bound on the signed cut norm, it suffices to prove it for every pair of
+measurable `[-1,1]`-valued test functions.  Nonnegativity of the bound is not a hypothesis: it
+follows by testing against the zero function. -/
+theorem cutNormSigned_le {K : SymmKernel Ω μ} {C : ℝ}
+    (h : ∀ u v : Ω → ℝ, Measurable u → Measurable v → (∀ x, u x ∈ Icc (-1 : ℝ) 1) →
+      (∀ y, v y ∈ Icc (-1 : ℝ) 1) → |K.testIntegral μ u v| ≤ C) :
+    cutNormSigned μ K ≤ C := by
+  have hzero : ∀ x : Ω, (0 : Ω → ℝ) x ∈ Icc (-1 : ℝ) 1 := fun _ => by norm_num
+  have hC : 0 ≤ C := by
+    simpa [SymmKernel.testIntegral_def] using
+      h 0 0 measurable_const measurable_const hzero hzero
+  rw [cutNormSigned_def]
+  exact iSup_six_le μ K hC fun u v hu hu1 hv hv1 => h u v hu hv hu1 hv1
+
+/-- The signed cut norm is nonnegative. -/
+theorem cutNormSigned_nonneg (K : SymmKernel Ω μ) : 0 ≤ cutNormSigned μ K := by
+  rw [cutNormSigned_def]
+  exact Real.iSup_nonneg fun _ => Real.iSup_nonneg fun _ => Real.iSup_nonneg fun _ =>
+    Real.iSup_nonneg fun _ => Real.iSup_nonneg fun _ => Real.iSup_nonneg fun _ => abs_nonneg _
+
+/-- The signed cut norm is bounded by the `L¹` norm of the kernel, as the cut norm is. -/
+theorem cutNormSigned_le_integral_abs (K : SymmKernel Ω μ) :
+    cutNormSigned μ K ≤ ∫ p, |K p.1 p.2| ∂(μ.prod μ) :=
+  cutNormSigned_le μ fun _ _ hu hv hu1 hv1 => K.abs_testIntegral_le_integral_abs μ hu hv hu1 hv1
+
+/-- **Lower side of the factor sandwich.** The cut norm is at most the signed cut norm: indicators
+are `[-1,1]`-valued test functions, so the signed supremum ranges over more pairs. -/
+theorem cutNorm_le_cutNormSigned (K : SymmKernel Ω μ) : cutNorm μ K ≤ cutNormSigned μ K := by
+  refine cutNorm_le μ fun S hS T hT => ?_
+  rw [← K.testIntegral_indicator_one μ hS hT]
+  refine abs_testIntegral_le_cutNormSigned μ K (measurable_one.indicator hS)
+    (measurable_one.indicator hT) (indicator_one_mem_Icc_neg_one_one _)
+      (indicator_one_mem_Icc_neg_one_one _)
+
+/-- Splitting a `[-1,1]`-valued left test function into its positive and negative parts bounds a
+test integral against a `[0,1]`-valued right one by twice the cut norm. -/
+private theorem abs_testIntegral_le_two_mul_cutNorm (K : SymmKernel Ω μ) {u v : Ω → ℝ}
+    (hu : Measurable u) (hv : Measurable v)
+    (hu1 : ∀ x, u x ∈ Icc (-1 : ℝ) 1) (hv1 : ∀ y, v y ∈ Icc (0 : ℝ) 1) :
+    |K.testIntegral μ u v| ≤ 2 * cutNorm μ K := by
+  have h01 : Icc (0 : ℝ) 1 ⊆ Icc (-1) 1 := Icc_subset_Icc (by norm_num) le_rfl
+  obtain ⟨p, n, hp, hn, hp1, hn1, rfl⟩ := hu.exists_eq_sub_of_mem_Icc hu1
+  rw [K.testIntegral_sub_left μ
+    (K.integrable_testIntegrand μ hp hv (fun x => h01 (hp1 x)) fun y => h01 (hv1 y))
+    (K.integrable_testIntegrand μ hn hv (fun x => h01 (hn1 x)) fun y => h01 (hv1 y)), two_mul]
+  exact (abs_sub _ _).trans (add_le_add (abs_testIntegral_le_cutNorm μ K hp hv hp1 hv1)
+    (abs_testIntegral_le_cutNorm μ K hn hv hn1 hv1))
+
+/-- **Upper side of the factor sandwich.** Relaxing indicators to `[-1,1]`-valued test functions
+increases the cut norm by at most a factor of `4`. -/
+theorem cutNormSigned_le_four_mul_cutNorm (K : SymmKernel Ω μ) :
+    cutNormSigned μ K ≤ 4 * cutNorm μ K := by
+  refine cutNormSigned_le μ fun u v hu hv hu1 hv1 => ?_
+  have h01 : Icc (0 : ℝ) 1 ⊆ Icc (-1) 1 := Icc_subset_Icc (by norm_num) le_rfl
+  obtain ⟨p, n, hp, hn, hp1, hn1, rfl⟩ := hv.exists_eq_sub_of_mem_Icc hv1
+  rw [K.testIntegral_sub_right μ (K.integrable_testIntegrand μ hu hp hu1 fun y => h01 (hp1 y))
+    (K.integrable_testIntegrand μ hu hn hu1 fun y => h01 (hn1 y))]
+  linarith [abs_sub (K.testIntegral μ u p) (K.testIntegral μ u n),
+    abs_testIntegral_le_two_mul_cutNorm μ K hu hp hu1 hp1,
+    abs_testIntegral_le_two_mul_cutNorm μ K hu hn hu1 hn1]
+
+end DenseGraphLimits
+
+end TauCeti

@@ -1,0 +1,111 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Lie.BaseChange
+public import TauCeti.Algebra.Module.Lattice
+
+/-!
+# Rationalizing integral Lie lattices
+
+Let `M` be a free full Lie lattice over a commutative ring `R` in a Lie algebra `L` over a
+commutative `R`-algebra `K`. The underlying submodule inclusion exhibits `L` as the scalar
+extension `K ⊗[R] M`. This file proves that the canonical rationalization equivalence respects
+the Lie bracket, giving
+
+```text
+K ⊗[R] M ≃ₗ⁅K⁆ L.
+```
+
+The source carries Mathlib's scalar-extended Lie bracket. Thus the result identifies the scalar
+extension as a Lie algebra. Its pure-tensor and inverse equations make the equivalence usable
+without unfolding either the tensor-product bracket or the lattice
+rationalization construction.
+
+## Main declaration
+
+* `LieSubalgebra.rationalizationEquiv`: the canonical Lie equivalence from the scalar
+  extension of a free full Lie subalgebra to its ambient Lie algebra.
+
+## References
+
+* J. E. Humphreys, *Introduction to Lie Algebras and Representation Theory*, §25.2.
+* J. C. Jantzen, *Representations of Algebraic Groups*, II.1.
+
+This is the generic-fibre step for the Chevalley integral form used in the pinned
+Chevalley--Demazure construction.
+-/
+
+public section
+
+open scoped TensorProduct
+
+namespace LieSubalgebra
+
+section
+
+universe u v w
+
+variable {R : Type u} {K : Type v} {L : Type w}
+  [CommRing R] [CommRing K] [Algebra R K]
+  [LieRing L] [LieAlgebra R L] [LieAlgebra K L] [IsScalarTower R K L]
+
+private theorem rationalizationEquiv_map_lie (M : LieSubalgebra R L)
+    [Module.Free R M] [M.toSubmodule.IsFullLattice K] (x y : K ⊗[R] M) :
+    Submodule.rationalizationEquiv (K := K) M.toSubmodule ⁅x, y⁆ =
+      ⁅Submodule.rationalizationEquiv (K := K) M.toSubmodule x,
+        Submodule.rationalizationEquiv (K := K) M.toSubmodule y⁆ := by
+  -- `rw` cannot key Mathlib's Lie-module lemmas against the scalar-extension bracket, whose
+  -- `Bracket` instance is not syntactically a `LieRingModule.toBracket` projection, so the
+  -- rewrites on `K ⊗[R] M` name their arguments explicitly.
+  induction x using TensorProduct.inductionOn with
+  | tmul q x =>
+      induction y using TensorProduct.inductionOn with
+      | tmul r y =>
+          rw [LieAlgebra.ExtendScalars.bracket_tmul]
+          rw [Submodule.rationalizationEquiv_tmul, Submodule.rationalizationEquiv_tmul,
+            Submodule.rationalizationEquiv_tmul]
+          rw [smul_lie, lie_smul, LieSubalgebra.coe_bracket, smul_smul]
+      | add y z hy hz =>
+          rw [lie_add (q ⊗ₜ[R] x) y z, map_add, hy, hz, map_add, lie_add]
+  | add x₁ x₂ hx₁ hx₂ =>
+      rw [add_lie x₁ x₂ y, map_add, hx₁, hx₂, map_add, add_lie]
+
+/-- The canonical rationalization of a free full integral Lie subalgebra, as a Lie algebra
+equivalence.
+
+The underlying linear equivalence is `Submodule.rationalizationEquiv`. The bracket on its
+source is Mathlib's scalar-extension bracket on `K ⊗[R] M`. -/
+noncomputable def rationalizationEquiv (M : LieSubalgebra R L)
+    [Module.Free R M] [M.toSubmodule.IsFullLattice K] :
+    K ⊗[R] M ≃ₗ⁅K⁆ L where
+  __ := Submodule.rationalizationEquiv (K := K) M.toSubmodule
+  map_lie' := by
+    intro x y
+    -- `LieEquiv` exposes the underlying `LinearEquiv` through a generated coercion wrapper.
+    change Submodule.rationalizationEquiv (K := K) M.toSubmodule ⁅x, y⁆ =
+      ⁅Submodule.rationalizationEquiv (K := K) M.toSubmodule x,
+        Submodule.rationalizationEquiv (K := K) M.toSubmodule y⁆
+    exact LieSubalgebra.rationalizationEquiv_map_lie (K := K) M x y
+
+/-- Rationalization sends a pure tensor to scalar multiplication of the embedded integral
+element. -/
+@[simp]
+theorem rationalizationEquiv_tmul (M : LieSubalgebra R L)
+    [Module.Free R M] [M.toSubmodule.IsFullLattice K] (q : K) (x : M) :
+    LieSubalgebra.rationalizationEquiv (K := K) M (q ⊗ₜ[R] x) = q • (x : L) :=
+  Submodule.rationalizationEquiv_tmul (K := K) M.toSubmodule q x
+
+/-- The inverse rationalization sends an embedded integral element to its unit pure tensor. -/
+@[simp]
+theorem rationalizationEquiv_symm_coe (M : LieSubalgebra R L)
+    [Module.Free R M] [M.toSubmodule.IsFullLattice K] (x : M) :
+    (LieSubalgebra.rationalizationEquiv (K := K) M).symm (x : L) = 1 ⊗ₜ[R] x :=
+  Submodule.rationalizationEquiv_symm_coe (K := K) M.toSubmodule x
+
+end
+
+end LieSubalgebra

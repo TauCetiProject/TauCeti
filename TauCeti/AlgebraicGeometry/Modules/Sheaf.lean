@@ -1,0 +1,230 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
+public import Mathlib.AlgebraicGeometry.Modules.Sheaf
+public import Mathlib.AlgebraicGeometry.AffineScheme
+public import TauCeti.CategoryTheory.Sites.ExactImageSieve
+
+/-!
+# The underlying abelian sheaf of a sheaf of modules on a scheme
+
+Mathlib packages the forgetful functors out of the category `X.Modules` of `𝒪_X`-modules on a
+scheme that land in presheaves: `AlgebraicGeometry.Scheme.Modules.toPresheafOfModules` and
+`AlgebraicGeometry.Scheme.Modules.toPresheaf`. This file adds the one that lands in abelian
+sheaves, and records that it is exact.
+It also gives epimorphism criteria using surjectivity on sections over the members of a basis
+(in particular over affine opens) or local generators of the target, and an isomorphism criterion
+using sections over the members of a basis.
+
+## Main declarations
+
+* `TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf`, the functor sending an `𝒪_X`-module to its
+  underlying sheaf of abelian groups, with instances saying that it is additive and preserves
+  finite limits and finite colimits;
+* `AlgebraicGeometry.Scheme.Modules.sectionsLinearEquiv`, the `Γ(X, U)`-linear equivalence of
+  sections over `U` induced by an isomorphism of `𝒪_X`-modules;
+* `TauCeti.AlgebraicGeometry.Scheme.Modules.shortExact_map_toSheaf`: a short exact sequence of
+  `𝒪_X`-modules stays short exact after forgetting the module structures;
+* `AlgebraicGeometry.Scheme.Modules.exists_app_eq_of_exact`: in an exact sequence of
+  `𝒪_X`-modules, a section of the middle term killed by the second map lifts locally;
+* `AlgebraicGeometry.Scheme.Modules.Hom.epi_of_surjective_app_of_isBasis`: a morphism of
+  `𝒪_X`-modules that is surjective on the sections over the members of a basis is an epimorphism;
+* `AlgebraicGeometry.Scheme.Modules.Hom.naturality_apply`: a morphism of `𝒪_X`-modules commutes
+  with restriction of sections;
+* `AlgebraicGeometry.Scheme.Modules.Hom.epi_of_forall_exists_surjective_smul`: a morphism of
+  `𝒪_X`-modules is an epimorphism if every point has a neighbourhood on which the image of a single
+  section generates the target;
+* `AlgebraicGeometry.Scheme.Modules.Hom.isIso_of_isBasis`: a morphism of `𝒪_X`-modules that is an
+  isomorphism on the sections over the members of a basis is an isomorphism.
+
+`TauCeti/AlgebraicGeometry/Cohomology/Basic.lean` defines the cohomology of an `𝒪_X`-module as
+the sheaf cohomology of its underlying abelian sheaf, so this exactness is what puts that
+cohomology into a long exact sequence. No formalization is vendored: the functor is
+Mathlib's `SheafOfModules.toSheaf` for the sheaf of rings `X.ringCatSheaf`, and its exactness is
+`TauCeti/Algebra/Category/ModuleCat/Sheaf/Exactness.lean`.
+-/
+
+public section
+
+open CategoryTheory Limits AlgebraicGeometry
+
+namespace TauCeti
+
+namespace AlgebraicGeometry
+
+universe u
+
+noncomputable section
+
+/-- Composition of scheme-module morphisms acts sectionwise by composition. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.comp_val_app_apply
+    {X : Scheme.{u}} {M N P : X.Modules}
+    (f : M ⟶ N) (g : N ⟶ P) (U : X.Opens) (m : M.val.obj (.op U)) :
+    dsimp% only [sheafCompose_obj_obj, Functor.comp_obj, CommRingCat.forgetToRingCat_obj]
+    ((f ≫ g).val.app (.op U) m = g.val.app (.op U) (f.val.app (.op U) m)) := rfl
+
+namespace Scheme.Modules
+
+variable (X : Scheme.{u})
+
+variable {X} in
+/-- An isomorphism of `𝒪_X`-modules induces a `Γ(X, U)`-linear equivalence between the modules
+of sections over `U`, given by the components of the isomorphism and of its inverse at `U`. -/
+def _root_.AlgebraicGeometry.Scheme.Modules.sectionsLinearEquiv {M N : X.Modules} (e : M ≅ N)
+    (U : X.Opens) : Γ(M, U) ≃ₗ[Γ(X, U)] Γ(N, U) where
+  toFun := e.hom.app U
+  invFun := e.inv.app U
+  map_add' := map_add _
+  map_smul' := Scheme.Modules.Hom.app_smul e.hom
+  left_inv x := by simp [← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app]
+  right_inv x := by simp [← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app]
+
+variable {X} in
+/-- The linear equivalence induced by `e` on sections over `U` is the component of `e.hom`. -/
+@[simp]
+lemma _root_.AlgebraicGeometry.Scheme.Modules.sectionsLinearEquiv_apply {M N : X.Modules}
+    (e : M ≅ N) (U : X.Opens) (x : Γ(M, U)) :
+    Scheme.Modules.sectionsLinearEquiv e U x = e.hom.app U x := by
+  rw [Scheme.Modules.sectionsLinearEquiv]
+  rfl
+
+variable {X} in
+/-- The inverse of the linear equivalence induced by `e` on sections over `U` is the component
+of `e.inv`. -/
+@[simp]
+lemma _root_.AlgebraicGeometry.Scheme.Modules.sectionsLinearEquiv_symm_apply {M N : X.Modules}
+    (e : M ≅ N) (U : X.Opens) (x : Γ(N, U)) :
+    (Scheme.Modules.sectionsLinearEquiv e U).symm x = e.inv.app U x := by
+  rw [Scheme.Modules.sectionsLinearEquiv]
+  rfl
+
+variable {X} in
+/-- A morphism of `𝒪_X`-modules acts on sections over `U` as its underlying morphism of presheaves
+of modules does. -/
+lemma _root_.AlgebraicGeometry.Scheme.Modules.Hom.app_apply {M N : X.Modules} (φ : M ⟶ N)
+    (U : X.Opens) (x : Γ(M, U)) :
+    φ.app U x = φ.val.app (Opposite.op U) x :=
+  (rfl)
+
+/-- The forgetful functor from `𝒪_X`-modules to sheaves of abelian groups on `X`.
+
+This is `SheafOfModules.toSheaf` for the sheaf of rings `X.ringCatSheaf`, packaged so that the
+source is the category `X.Modules`; compare `AlgebraicGeometry.Scheme.Modules.toPresheaf`. -/
+@[expose]
+def toSheaf : X.Modules ⥤ Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u} :=
+  _root_.SheafOfModules.toSheaf X.ringCatSheaf
+
+variable {X} in
+/-- The morphism of abelian sheaves underlying the image of `φ` under `toSheaf X` is the morphism
+of underlying presheaves `φ.mapPresheaf`. -/
+@[simp]
+lemma toSheaf_map_hom {M N : X.Modules} (φ : M ⟶ N) : ((toSheaf X).map φ).hom = φ.mapPresheaf :=
+  (rfl)
+
+instance : (toSheaf X).Additive :=
+  inferInstanceAs (_root_.SheafOfModules.toSheaf X.ringCatSheaf).Additive
+
+instance : (toSheaf X).Faithful :=
+  inferInstanceAs (_root_.SheafOfModules.toSheaf X.ringCatSheaf).Faithful
+
+instance : PreservesFiniteLimits (toSheaf X) :=
+  inferInstanceAs (PreservesFiniteLimits (_root_.SheafOfModules.toSheaf X.ringCatSheaf))
+
+instance : PreservesFiniteColimits (toSheaf X) :=
+  inferInstanceAs (PreservesFiniteColimits (_root_.SheafOfModules.toSheaf X.ringCatSheaf))
+
+variable {X}
+
+/-- Forgetting the module structures of a short exact sequence of `𝒪_X`-modules leaves a short
+exact sequence of sheaves of abelian groups. -/
+theorem shortExact_map_toSheaf {S : ShortComplex X.Modules} (hS : S.ShortExact) :
+    (S.map (toSheaf X)).ShortExact :=
+  hS.map_of_exact _
+
+/-- **Kernel sections lift locally.** In an exact sequence `F' ⟶ F ⟶ F''` of `𝒪_X`-modules, a
+section of `F` over `U` with image zero in `F''` comes from `F'` near every point of `U`. The
+sequence stays exact after `toSheaf X`, where kernel sections lift locally
+(`CategoryTheory.ShortComplex.Exact.imageSieve_mem`). -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.exists_app_eq_of_exact
+    {K : ShortComplex X.Modules} (hK : K.Exact) {U : X.Opens} (s : Γ(K.X₂, U))
+    (hs : K.g.app U s = 0) {x : X} (hx : x ∈ U) :
+    ∃ (V : X.Opens) (i : V ⟶ U) (t : Γ(K.X₁, V)), x ∈ V ∧
+      K.f.app V t = K.X₂.presheaf.map i.op s := by
+  -- `toSheaf X` sends a morphism to its `mapPresheaf`, rewritten below; the sections of the
+  -- underlying sheaf of an `𝒪_X`-module are its sections by definition.
+  obtain ⟨V, i, ⟨t, ht⟩, hxV⟩ := (hK.map (toSheaf X)).imageSieve_mem (U := U) s (by
+    rw [ShortComplex.map_g, toSheaf_map_hom, Scheme.Modules.mapPresheaf_app]
+    exact hs) x hx
+  rw [ShortComplex.map_f, toSheaf_map_hom, Scheme.Modules.mapPresheaf_app] at ht
+  exact ⟨V, i, t, hxV, ht⟩
+
+/-- A morphism of `𝒪_X`-modules that is surjective on the sections over the members of a basis of
+the topology of `X` is an epimorphism. No quasicoherence hypothesis is required. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.epi_of_surjective_app_of_isBasis
+    {M N : X.Modules} (f : M ⟶ N) {ι : Type*} {B : ι → X.Opens}
+    (hB : TopologicalSpace.Opens.IsBasis (Set.range B))
+    (hf : ∀ i, Function.Surjective (f.app (B i))) : Epi f := by
+  have : Sheaf.IsLocallySurjective ((toSheaf X).map f) := by
+    constructor
+    intro U s x hx
+    obtain ⟨_, ⟨i, rfl⟩, hxi, hiU⟩ := (TopologicalSpace.Opens.isBasis_iff_nbhd.mp hB) hx
+    exact ⟨B i, homOfLE hiU, hf i (N.presheaf.map (homOfLE hiU).op s), hxi⟩
+  exact (toSheaf X).epi_of_epi_map (Sheaf.epi_of_isLocallySurjective _)
+
+/-- Surjectivity on sections over affine opens implies that a module-sheaf morphism is an
+epimorphism. No quasicoherence hypothesis is required. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.epi_of_surjective_on_affineOpens
+    {M N : X.Modules} (f : M ⟶ N)
+    (hf : ∀ U : X.Opens, IsAffineOpen U → Function.Surjective (f.app U)) : Epi f :=
+  Scheme.Modules.Hom.epi_of_surjective_app_of_isBasis f (B := fun U : X.affineOpens ↦ U.val)
+    (by rw [Subtype.range_coe]; exact X.isBasis_affineOpens) fun U ↦ hf U.val U.property
+
+/-- A morphism of `𝒪_X`-modules commutes with restriction of sections. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.naturality_apply {M N : X.Modules}
+    (f : M ⟶ N) {U V : X.Opens} (i : V ⟶ U) (s : Γ(M, U)) :
+    f.app V (M.presheaf.map i.op s) = N.presheaf.map i.op (f.app U s) :=
+  PresheafOfModules.naturality_apply f.val i.op s
+
+/-- **A morphism onto local generators is an epimorphism.** If every point of `X` has an open
+neighbourhood `V` and a section `s` of `M` over `V` such that, on every open `W ⊆ V`, every section
+of `N` is a regular multiple of the restriction of `f s`, then `f : M ⟶ N` is an epimorphism. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.epi_of_forall_exists_surjective_smul
+    {M N : X.Modules} (f : M ⟶ N)
+    (h : ∀ x : X, ∃ (V : X.Opens) (_ : x ∈ V) (s : Γ(M, V)), ∀ (W : X.Opens) (i : W ⟶ V),
+      Function.Surjective fun r : Γ(X, W) ↦ r • N.presheaf.map i.op (f.app V s)) : Epi f := by
+  have : Sheaf.IsLocallySurjective ((toSheaf X).map f) := by
+    constructor
+    intro U t x hx
+    obtain ⟨V, hxV, s, hs⟩ := h x
+    obtain ⟨r, hr⟩ := hs (U ⊓ V) (homOfLE inf_le_right)
+      (N.presheaf.map (homOfLE inf_le_left).op t)
+    refine ⟨U ⊓ V, homOfLE inf_le_left, ⟨r • M.presheaf.map (homOfLE inf_le_right).op s, ?_⟩,
+      ⟨hx, hxV⟩⟩
+    refine (f.app_smul r _).trans ((congrArg (r • ·) ?_).trans hr)
+    exact f.naturality_apply (homOfLE inf_le_right) s
+  exact (toSheaf X).epi_of_epi_map (Sheaf.epi_of_isLocallySurjective _)
+
+/-- A morphism of `𝒪_X`-modules is an isomorphism as soon as it is one on the sections over the
+members of a basis of the topology of `X`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.isIso_of_isBasis {M N : X.Modules}
+    (φ : M ⟶ N) {ι : Type*} {B : ι → X.Opens} (hB : TopologicalSpace.Opens.IsBasis (Set.range B))
+    (h : ∀ i, IsIso (φ.app (B i))) : IsIso φ := by
+  let ψ : (⟨M.presheaf, M.isSheaf⟩ : TopCat.Sheaf AddCommGrpCat.{u} X) ⟶ ⟨N.presheaf, N.isSheaf⟩ :=
+    ObjectProperty.homMk φ.mapPresheaf
+  have : IsIso ψ := TopCat.Sheaf.isIso_iff_isIso_basis hB h
+  have : IsIso ((TopCat.Sheaf.forget _ _).map ψ) := Functor.map_isIso _ _
+  exact Scheme.Modules.Hom.isIso_iff_isIso_app.2 fun U ↦
+    NatIso.isIso_app_of_isIso ((TopCat.Sheaf.forget _ _).map ψ) (Opposite.op U)
+
+end Scheme.Modules
+
+end
+
+end AlgebraicGeometry
+
+end TauCeti

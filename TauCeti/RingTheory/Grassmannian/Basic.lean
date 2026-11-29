@@ -1,0 +1,513 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.Grassmannian
+public import TauCeti.RingTheory.TensorProduct.IsBaseChange
+
+import Mathlib.RingTheory.Flat.LocallyFree
+import TauCeti.Algebra.Module.Projective.Complement
+import TauCeti.RingTheory.Spectrum.Prime.Rank.Exact
+-- Proof-only: the body of `Module.Grassmannian.baseChangeMkQ` is not exposed.
+import all Mathlib.RingTheory.Grassmannian
+
+/-!
+# Complements to Mathlib's Grassmannian
+
+Let `M` be a module over a commutative ring `R`. Mathlib's `Module.Grassmannian R M k`, written
+`G(k, M; R)`, is the set of submodules `N ≤ M` whose quotient `M ⧸ N` is finite projective of
+constant rank `k`. This file adds general facts about it: the kernel of a surjection onto a
+finite projective module of constant rank `k` is a point of `G(k, M; R)`, a point of the
+Grassmannian of a finite module is finitely generated, comparable points are equal, a point of
+the Grassmannian of a finite flat module of constant rank `k + l` is a direct summand of constant
+rank `l`, extreme-dimension characterisations (`G(0, M; R)` has unique point `⊤`, `G(k, M; R)` is
+empty when `M` is finite flat of rank `< k` at some prime, and `G(n, M; R)` has unique point `⊥`
+when `M` is finite projective of constant rank `n`), field-point dimensions (`finrank_quotient`,
+`finrank_toSubmodule`), and the behaviour of
+`Module.Grassmannian.baseChangeMkQ`, the map underlying base change of points, on pure tensors and
+on vectors coming from `A ⊗[R] M`. In particular a vector of a point maps into each of its base
+changes, and, when `B` is an `A`-algebra, the base change of `N` along the structure map is the
+kernel of `baseChangeMkQ B N` for the given algebra structure on `B`, and in general the base
+change of `N` is spanned by the image of `N`. Base change along an injective map is injective on
+points.
+
+A linear equivalence `M ≃ M'` identifies `G(k, M; R)` with `G(k, M'; R)`. For an `R`-algebra `R'`
+and an `R'`-algebra `A`, the isomorphism `A ⊗[R'] (R' ⊗[R] M) ≃ A ⊗[R] M` therefore identifies the
+points over `A` of the Grassmannian of the base change `R' ⊗[R] M` with those of the Grassmannian
+of `M`, naturally in `A`. This is the functorial form of base change of the Grassmannian scheme.
+
+## Main definitions
+
+* `Module.Grassmannian.ofSurjective`: the kernel of a surjection onto a finite projective module
+  of constant rank `k`, as a point of `G(k, M; R)`.
+* `Module.Grassmannian.uniqueZero`: `G(0, M; R)` has unique point `⊤`.
+* `Module.Grassmannian.uniqueOfRankAtStalkEq`: for finite projective `M` of constant rank `n`,
+  `G(n, M; R)` has unique point `⊥`.
+* `LinearEquiv.grassmannianCongr`: a linear equivalence `M ≃ₗ[R] M'` identifies `G(k, M; R)` with
+  `G(k, M'; R)`.
+* `Module.Grassmannian.baseChangeEquiv`: the points of the Grassmannian of `R' ⊗[R] M` over an
+  `R'`-algebra `A` are the points of the Grassmannian of `M` over `A`.
+* `IsBaseChange.grassmannianEquiv hf`: the same for any base change `f : M → M'` along
+  `R → R'`, through `IsBaseChange.cancelBaseChange`.
+
+## Main results
+
+* `Module.Grassmannian.fg_toSubmodule`: over a finite module, every point is finitely generated.
+* `Module.Grassmannian.eq_of_le`: comparable points of `G(k, M; R)` are equal.
+* `Module.Grassmannian.rankAtStalk_toSubmodule`: a point of `G(k, M; R)` is a subbundle of rank
+  `l` when `M` is finite flat of constant rank `k + l`.
+* `Module.Grassmannian.toSubmodule_eq_top_zero`, `Module.Grassmannian.isEmpty_of_rankAtStalk_lt`,
+  and `Module.Grassmannian.toSubmodule_eq_bot_of_rankAtStalk_eq`: extreme-dimension behaviour of
+  `G(k, M; R)`.
+* `Module.Grassmannian.finrank_quotient` and `Module.Grassmannian.finrank_toSubmodule`: dimensions
+  of `V ⧸ N` and `N` for a field point `N ∈ G(k, V; K)`.
+* `Module.Grassmannian.baseChangeMkQ_tmul`: `baseChangeMkQ B N` sends `b ⊗ₜ m` to
+  `b ⊗ₜ [1 ⊗ₜ m]`.
+* `Module.Grassmannian.baseChangeMkQ_rTensor`: `baseChangeMkQ B N` sends the image of
+  `x ∈ A ⊗[R] M` to `1 ⊗ₜ [x]`.
+* `Module.Grassmannian.ker_baseChangeMkQ`: the kernel of `baseChangeMkQ B N` is spanned by the
+  image of `N`, and `Module.Grassmannian.ker_baseChangeMkQ_le_ker_iff`: a linear map vanishes on it
+  exactly when it vanishes on the image of `N`.
+* `Module.Grassmannian.map_toAlgHom_toSubmodule`: the base change of a point along the structure
+  map of an `A`-algebra `B` is the kernel of `baseChangeMkQ B N`.
+* `Module.Grassmannian.map_toSubmodule_eq_span`: the base change of a point is spanned by its
+  image.
+* `Module.Grassmannian.rTensor_mem_map`: a vector of a point maps into every base change of it.
+* `Module.Grassmannian.rTensor_mem_map_iff_of_injective` and
+  `Module.Grassmannian.map_injective`: along an injective map, a point is recovered from its base
+  change.
+* `LinearEquiv.grassmannianCongr_refl` and `LinearEquiv.grassmannianCongr_trans`: functoriality
+  of `grassmannianCongr` in the linear equivalence.
+* `Module.Grassmannian.map_grassmannianCongr_baseChange`: transport along the base change of a
+  linear equivalence is natural in the algebra.
+* `Module.Grassmannian.baseChangeEquiv_map`: `baseChangeEquiv` is natural in the algebra.
+* `IsBaseChange.grassmannianEquiv_map`: so is `IsBaseChange.grassmannianEquiv`, and
+  `Module.Grassmannian.baseChangeEquiv_eq_grassmannianEquiv`: `baseChangeEquiv` is its case for
+  the base change `m ↦ 1 ⊗ m`.
+* `Module.Grassmannian.baseChangeEquiv_grassmannianCongr`: `baseChangeEquiv` commutes with
+  transport along a linear equivalence.
+
+## References
+
+* [The Stacks Project, Tag 089R](https://stacks.math.columbia.edu/tag/089R), for the Grassmannian
+  functor.
+-/
+
+public section
+
+universe u v w
+
+open TensorProduct
+
+namespace Module.Grassmannian
+
+variable {R : Type u} [CommRing R] {M : Type v} [AddCommGroup M] [Module R M] {k : ℕ}
+
+section OfSurjective
+
+variable {P : Type*} [AddCommGroup P] [Module R P] [Module.Finite R P] [Module.Projective R P]
+
+/-- The kernel of a surjection `φ : M → P` onto a finite projective module `P` of constant rank
+`k`, as a point of `G(k, M; R)`. -/
+noncomputable def ofSurjective (φ : M →ₗ[R] P) (hφ : Function.Surjective φ)
+    (hP : ∀ p, rankAtStalk (R := R) P p = k) : G(k, M; R) where
+  toSubmodule := LinearMap.ker φ
+  finite_quotient := Module.Finite.equiv (φ.quotKerEquivOfSurjective hφ).symm
+  projective_quotient := Module.Projective.of_equiv (φ.quotKerEquivOfSurjective hφ).symm
+  rankAtStalk_eq p := by
+    rw [rankAtStalk_eq_of_equiv (φ.quotKerEquivOfSurjective hφ)]
+    exact hP p
+
+@[simp]
+theorem toSubmodule_ofSurjective (φ : M →ₗ[R] P) (hφ : Function.Surjective φ)
+    (hP : ∀ p, rankAtStalk (R := R) P p = k) :
+    (ofSurjective φ hφ hP).toSubmodule = LinearMap.ker φ :=
+  (rfl)
+
+end OfSurjective
+
+/-- For `M` finite over `R`, a point `N` of `G(k, M; R)` is a finitely generated submodule: its
+quotient is finite projective, hence finitely presented. -/
+theorem fg_toSubmodule [Module.Finite R M] (N : G(k, M; R)) : N.toSubmodule.FG := by
+  have : Module.FinitePresentation R (M ⧸ N.toSubmodule) :=
+    Module.finitePresentation_of_projective _ _
+  simpa using Module.FinitePresentation.fg_ker N.toSubmodule.mkQ N.toSubmodule.mkQ_surjective
+
+/-- **Points of a Grassmannian are incomparable unless equal.** If `N₁ ≤ N₂` are points of
+`G(k, M; R)`, the induced surjection `M ⧸ N₁ → M ⧸ N₂` of finite projective modules of the same
+constant rank `k` is bijective, so `N₁ = N₂`. -/
+theorem eq_of_le {N₁ N₂ : G(k, M; R)} (h : N₁.toSubmodule ≤ N₂.toSubmodule) : N₁ = N₂ := by
+  have hbij := Module.bijective_of_surjective_of_rankAtStalk_eq (Submodule.factor_surjective h)
+    fun m _ ↦ (N₁.rankAtStalk_eq _).trans (N₂.rankAtStalk_eq _).symm
+  ext1
+  refine le_antisymm h fun x hx ↦ ?_
+  have hx' : Submodule.factor h (N₁.toSubmodule.mkQ x) = Submodule.factor h 0 := by
+    simpa using hx
+  simpa using hbij.1 hx'
+
+section Extreme
+
+/-- Every point of `G(0, M; R)` is the full submodule `⊤`. -/
+@[simp]
+theorem toSubmodule_eq_top_zero (N : G(0, M; R)) : N.toSubmodule = ⊤ := by
+  have := (Module.rankAtStalk_eq_zero_iff_subsingleton (R := R) (M := M ⧸ N.toSubmodule)).mp
+    (funext N.rankAtStalk_eq)
+  ext x
+  exact ⟨fun _ ↦ trivial, fun _ ↦ (Submodule.Quotient.mk_eq_zero _).mp (Subsingleton.elim _ 0)⟩
+
+/-- `G(0, M; R)` has a unique point, namely the full submodule `⊤`, whose quotient is zero. -/
+@[instance_reducible]
+noncomputable instance uniqueZero : Unique G(0, M; R) where
+  default := ofSurjective (0 : M →ₗ[R] Fin 0 → R)
+    (fun x ↦ ⟨0, Subsingleton.elim _ x⟩)
+    (fun p ↦ congrFun (Module.rankAtStalk_eq_zero_of_subsingleton (R := R) (M := Fin 0 → R)) p)
+  uniq N := Grassmannian.ext ((toSubmodule_eq_top_zero N).trans (toSubmodule_eq_top_zero _).symm)
+
+/-- If `M` is finite flat over `R` and has rank strictly less than `k` at some prime of `R`, then
+`G(k, M; R)` is empty. -/
+theorem isEmpty_of_rankAtStalk_lt [Module.Finite R M] [Module.Flat R M]
+    (h : ∃ p, rankAtStalk (R := R) M p < k) : IsEmpty G(k, M; R) := by
+  refine ⟨fun N ↦ ?_⟩
+  obtain ⟨p, hp⟩ := h
+  have hle := LinearMap.finrank_le_finrank_of_surjective
+    (f := N.toSubmodule.mkQ.baseChange p.asIdeal.ResidueField)
+    (LinearMap.lTensor_surjective _ N.toSubmodule.mkQ_surjective)
+  rw [← Module.rankAtStalk_eq, ← Module.rankAtStalk_eq, N.rankAtStalk_eq] at hle
+  omega
+
+/-- If `M` is finite flat over `R` of constant rank `n`, then every point of `G(n, M; R)` is the
+zero submodule `⊥`. -/
+theorem toSubmodule_eq_bot_of_rankAtStalk_eq [Module.Finite R M] [Module.Flat R M] {n : ℕ}
+    (h : ∀ p, rankAtStalk (R := R) M p = n) (N : G(n, M; R)) : N.toSubmodule = ⊥ := by
+  have hbij := Module.bijective_of_surjective_of_rankAtStalk_eq N.toSubmodule.mkQ_surjective
+    fun m _ ↦ (h _).trans (N.rankAtStalk_eq _).symm
+  rw [← Submodule.ker_mkQ N.toSubmodule, LinearMap.ker_eq_bot.mpr hbij.1]
+
+/-- If `M` is finite projective over `R` of constant rank `n`, then `G(n, M; R)` has a unique point,
+namely the zero submodule `⊥`. -/
+@[instance_reducible]
+noncomputable def uniqueOfRankAtStalkEq [Module.Finite R M] [Module.Projective R M] {n : ℕ}
+    (h : ∀ p, rankAtStalk (R := R) M p = n) : Unique G(n, M; R) where
+  default := ofSurjective LinearMap.id Function.surjective_id h
+  uniq N := Grassmannian.ext <|
+    (toSubmodule_eq_bot_of_rankAtStalk_eq h N).trans (toSubmodule_eq_bot_of_rankAtStalk_eq h _).symm
+
+end Extreme
+
+section Subbundle
+
+/-- A point of a Grassmannian of a finite module is a finite module. -/
+instance finite_toSubmodule [Module.Finite R M] (N : G(k, M; R)) :
+    Module.Finite R N.toSubmodule :=
+  Module.Finite.iff_fg.mpr (fg_toSubmodule N)
+
+/-- A point of a Grassmannian of a projective module is a projective module. -/
+instance projective_toSubmodule [Module.Projective R M] (N : G(k, M; R)) :
+    Module.Projective R N.toSubmodule := by
+  obtain ⟨_, hT⟩ := N.toSubmodule.isComplemented_of_projective_quotient
+  exact .of_isCompl hT
+
+/-- **Quotients of rank `k` are subbundles of rank `l`.** If `M` is finite flat of constant rank
+`k + l`, a point of `G(k, M; R)` has constant rank `l`. -/
+theorem rankAtStalk_toSubmodule [Module.Finite R M] [Module.Flat R M] {l : ℕ}
+    (h : ∀ p, rankAtStalk (R := R) M p = k + l) (N : G(k, M; R))
+    (p : PrimeSpectrum R) : rankAtStalk (R := R) N.toSubmodule p = l := by
+  have h₁ := congrFun ((LinearMap.exact_subtype_mkQ N.toSubmodule).rankAtStalk_eq_add
+    N.toSubmodule.injective_subtype N.toSubmodule.mkQ_surjective) p
+  simp only [Pi.add_apply, N.rankAtStalk_eq, h] at h₁
+  omega
+
+end Subbundle
+
+section Field
+
+variable {K : Type u} [Field K] {V : Type v} [AddCommGroup V] [Module K V]
+
+/-- Over a field `K`, the quotient of a point `N ∈ G(k, V; K)` has dimension `k`. -/
+@[simp]
+theorem finrank_quotient (N : G(k, V; K)) : Module.finrank K (V ⧸ N.toSubmodule) = k := by
+  have h := congrFun (Module.rankAtStalk_eq_finrank_of_free (R := K) (M := V ⧸ N.toSubmodule)) ⊥
+  simpa [N.rankAtStalk_eq] using h.symm
+
+/-- Over a field `K`, a point `N ∈ G(k, V; K)` of a finite-dimensional vector space `V` has
+dimension `finrank K V - k`. -/
+theorem finrank_toSubmodule [Module.Finite K V] (N : G(k, V; K)) :
+    Module.finrank K N.toSubmodule = Module.finrank K V - k := by
+  have hsum := N.toSubmodule.finrank_quotient_add_finrank
+  rw [N.finrank_quotient] at hsum
+  omega
+
+end Field
+
+@[simp]
+theorem baseChangeMkQ_tmul {A B : Type w} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
+    [Algebra A B] [IsScalarTower R A B] (N : Submodule A (A ⊗[R] M)) (b : B) (m : M) :
+    baseChangeMkQ B N (b ⊗ₜ m) = b ⊗ₜ Submodule.Quotient.mk (1 ⊗ₜ m) := by
+  simp [baseChangeMkQ]
+
+section BaseChange
+
+variable {A B : Type w} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
+
+/-- The base change map `B ⊗[R] M → B ⊗[A] ((A ⊗[R] M) ⧸ N)` sends the image of `x ∈ A ⊗[R] M`
+to `1 ⊗ₜ [x]`. -/
+@[simp]
+theorem baseChangeMkQ_rTensor [Algebra A B] [IsScalarTower R A B] (N : Submodule A (A ⊗[R] M))
+    (x : A ⊗[R] M) :
+    baseChangeMkQ B N ((IsScalarTower.toAlgHom R A B).toLinearMap.rTensor M x) =
+      (1 : B) ⊗ₜ N.mkQ x := by
+  induction x using TensorProduct.inductionOn with
+  | tmul a m =>
+    simp [Algebra.algebraMap_eq_smul_one, TensorProduct.smul_tmul, ← Submodule.Quotient.mk_smul,
+      TensorProduct.smul_tmul']
+  | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, tmul_add]
+
+/-- By right exactness of the tensor product, the kernel of `baseChangeMkQ B N` is spanned over `B`
+by the image of `N`. -/
+theorem ker_baseChangeMkQ [Algebra A B] [IsScalarTower R A B] (N : Submodule A (A ⊗[R] M)) :
+    LinearMap.ker (baseChangeMkQ B N) =
+      Submodule.span B ((IsScalarTower.toAlgHom R A B).toLinearMap.rTensor M '' N) := by
+  have hker : LinearMap.ker (N.mkQ.baseChange B) = N.baseChange B := by
+    ext x
+    rw [LinearMap.mem_ker, LinearMap.baseChange_eq_lTensor, ← LinearMap.mem_ker, lTensor_mkQ,
+      Submodule.baseChange, LinearMap.mem_range, LinearMap.mem_range]
+    simp only [LinearMap.baseChange_eq_lTensor]
+  have hcancel (x : A ⊗[R] M) : AlgebraTensorModule.cancelBaseChange R A B B M ((1 : B) ⊗ₜ x) =
+      (IsScalarTower.toAlgHom R A B).toLinearMap.rTensor M x := by
+    induction x using TensorProduct.inductionOn with
+    | tmul a m => simp [Algebra.algebraMap_eq_smul_one]
+    | add x y hx hy => simp [tmul_add, hx, hy]
+  rw [baseChangeMkQ, LinearMap.ker_comp, hker, Submodule.comap_equiv_eq_map_symm,
+    LinearEquiv.symm_symm, Submodule.baseChange_eq_span, Submodule.map_span, Submodule.map_coe,
+    ← Set.image_comp]
+  exact congrArg _ (Set.image_congr fun x _ ↦ hcancel x)
+
+/-- A `B`-linear map `Φ` out of `B ⊗[R] M` vanishes on the kernel of `baseChangeMkQ B N` exactly
+when it vanishes on the image of `N`. -/
+theorem ker_baseChangeMkQ_le_ker_iff [Algebra A B] [IsScalarTower R A B]
+    (N : Submodule A (A ⊗[R] M)) {Y : Type*} [AddCommMonoid Y] [Module B Y]
+    (Φ : B ⊗[R] M →ₗ[B] Y) :
+    LinearMap.ker (baseChangeMkQ B N) ≤ LinearMap.ker Φ ↔
+      ∀ x ∈ N, Φ ((IsScalarTower.toAlgHom R A B).toLinearMap.rTensor M x) = 0 := by
+  simp only [ker_baseChangeMkQ, Submodule.span_le, Set.subset_def, SetLike.mem_coe,
+    LinearMap.mem_ker, Set.forall_mem_image]
+
+/-- With an algebra structure in place, the base change `map f N` along the structure map
+`f : A → B` is the kernel of `baseChangeMkQ B N`. -/
+theorem map_toAlgHom_toSubmodule [Algebra A B] [IsScalarTower R A B] (N : G(k, A ⊗[R] M; A)) :
+    (map (IsScalarTower.toAlgHom R A B) N).toSubmodule =
+      LinearMap.ker (baseChangeMkQ B N.toSubmodule) := by
+  have h : (IsScalarTower.toAlgHom R A B).toRingHom.toAlgebra = ‹Algebra A B› :=
+    Algebra.algebra_ext _ _ fun _ ↦ rfl
+  rw [map_toSubmodule]
+  -- the two sides differ only in the algebra structure, `f.toAlgebra` against the given one, and
+  -- in the proofs of `IsScalarTower` built on it
+  congr 2 <;> first | rw [h] | exact proof_irrel_heq _ _
+
+/-- **The base change of a point is spanned by its image.** For `f : A →ₐ[R] B`, the base change
+`map f N` of `N ∈ G(k, A ⊗[R] M; A)` is the `B`-submodule of `B ⊗[R] M` spanned by the image of
+`N` under `f ⊗ id`. -/
+theorem map_toSubmodule_eq_span (f : A →ₐ[R] B) (N : G(k, A ⊗[R] M; A)) :
+    (map f N).toSubmodule = Submodule.span B (f.toLinearMap.rTensor M '' N.toSubmodule) := by
+  algebraize [f.toRingHom]
+  have hf : IsScalarTower.toAlgHom R A B = f := AlgHom.ext fun _ ↦ rfl
+  rw [← hf, map_toAlgHom_toSubmodule, ker_baseChangeMkQ]
+
+/-- A vector of `A ⊗[R] M` lying in a point `N` of the Grassmannian maps into every base change
+of `N`. -/
+theorem rTensor_mem_map (f : A →ₐ[R] B) {N : G(k, A ⊗[R] M; A)} {x : A ⊗[R] M}
+    (hx : x ∈ N.toSubmodule) : f.toLinearMap.rTensor M x ∈ (map f N).toSubmodule := by
+  algebraize [f.toRingHom]
+  rw [map_toSubmodule, LinearMap.mem_ker]
+  -- `algebraize` makes `f` the structure map of `B` as an `A`-algebra, so `f` is the map
+  -- `IsScalarTower.toAlgHom R A B` that appears in `baseChangeMkQ_rTensor`
+  have hf : IsScalarTower.toAlgHom R A B = f := AlgHom.ext fun _ ↦ rfl
+  have := baseChangeMkQ_rTensor (B := B) N.toSubmodule x
+  rw [hf] at this
+  rw [this, Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero _).mpr hx, tmul_zero]
+
+/-- **A point is recovered from its base change along an injective map.** For an injective
+`f : A →ₐ[R] B`, a vector of `A ⊗[R] M` lies in `N` exactly when its image lies in the base change
+of `N` to `B`. -/
+theorem rTensor_mem_map_iff_of_injective {f : A →ₐ[R] B} (hf : Function.Injective f)
+    {N : G(k, A ⊗[R] M; A)} {x : A ⊗[R] M} :
+    f.toLinearMap.rTensor M x ∈ (map f N).toSubmodule ↔ x ∈ N.toSubmodule := by
+  algebraize [f.toRingHom]
+  have hf' : IsScalarTower.toAlgHom R A B = f := AlgHom.ext fun _ ↦ rfl
+  have hmk := baseChangeMkQ_rTensor (B := B) N.toSubmodule x
+  rw [hf'] at hmk
+  rw [map_toSubmodule, LinearMap.mem_ker, hmk]
+  -- `q ↦ 1 ⊗ₜ q` is injective on the flat quotient, so `1 ⊗ₜ [x]` vanishes exactly when `[x]` does
+  have : FaithfulSMul A B := (faithfulSMul_iff_algebraMap_injective A B).mpr hf
+  simpa using map_eq_zero_iff _
+    (Module.Flat.tensorProduct_mk_injective (R := A) (S := B) _) (x := N.mkQ x)
+
+/-- **Base change along an injective map is injective on points.** -/
+theorem map_injective {f : A →ₐ[R] B} (hf : Function.Injective f) :
+    Function.Injective (map (k := k) (M := M) f) := fun N N' h ↦ by
+  ext x
+  rw [← rTensor_mem_map_iff_of_injective hf, h, rTensor_mem_map_iff_of_injective hf]
+
+end BaseChange
+
+section Congr
+
+variable {M' : Type*} [AddCommGroup M'] [Module R M']
+
+/-- **Transport of points along a linear equivalence.** A linear equivalence `e : M ≃ₗ[R] M'`
+identifies `G(k, M; R)` with `G(k, M'; R)` by sending `N` to its image `e(N)`
+(`LinearEquiv.toSubmodule_grassmannianCongr_apply`), whose quotient is isomorphic to `M ⧸ N`. -/
+noncomputable def _root_.LinearEquiv.grassmannianCongr (e : M ≃ₗ[R] M') :
+    G(k, M; R) ≃ G(k, M'; R) where
+  toFun N := ofSurjective (N.toSubmodule.mkQ ∘ₗ e.symm.toLinearMap)
+    (N.toSubmodule.mkQ_surjective.comp e.symm.surjective) N.rankAtStalk_eq
+  invFun N := ofSurjective (N.toSubmodule.mkQ ∘ₗ e.toLinearMap)
+    (N.toSubmodule.mkQ_surjective.comp e.surjective) N.rankAtStalk_eq
+  left_inv N := by ext; simp [LinearMap.ker_comp]
+  right_inv N := by ext; simp [LinearMap.ker_comp]
+
+@[simp]
+theorem _root_.LinearEquiv.toSubmodule_grassmannianCongr_apply (e : M ≃ₗ[R] M')
+    (N : G(k, M; R)) :
+    (e.grassmannianCongr N).toSubmodule = N.toSubmodule.map e.toLinearMap := by
+  simp [LinearEquiv.grassmannianCongr, LinearMap.ker_comp, Submodule.comap_equiv_eq_map_symm]
+
+@[simp]
+theorem _root_.LinearEquiv.grassmannianCongr_symm (e : M ≃ₗ[R] M') :
+    (e.grassmannianCongr (k := k)).symm = e.symm.grassmannianCongr :=
+  Equiv.ext fun N ↦ Module.Grassmannian.ext <| by
+    simp [LinearEquiv.grassmannianCongr, LinearMap.ker_comp, Submodule.comap_equiv_eq_map_symm]
+
+/-- Transport along the identity is the identity. -/
+@[simp]
+theorem _root_.LinearEquiv.grassmannianCongr_refl :
+    (LinearEquiv.refl R M).grassmannianCongr (k := k) = Equiv.refl _ :=
+  Equiv.ext fun N ↦ Module.Grassmannian.ext <| by simp
+
+/-- Transport along a composite is the composite of the transports. -/
+theorem _root_.LinearEquiv.grassmannianCongr_trans {M'' : Type*} [AddCommGroup M'']
+    [Module R M''] (e : M ≃ₗ[R] M') (e' : M' ≃ₗ[R] M'') :
+    (e.trans e').grassmannianCongr (k := k) = e.grassmannianCongr.trans e'.grassmannianCongr :=
+  Equiv.ext fun N ↦ Module.Grassmannian.ext <| by
+    simp only [LinearEquiv.toSubmodule_grassmannianCongr_apply, Equiv.trans_apply]
+    rw [LinearEquiv.coe_trans, Submodule.map_comp]
+
+variable {A B : Type w} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
+
+/-- **Naturality of transport along a linear equivalence.** For `e : M ≃ₗ[R] M'`, transporting
+points of `G(k, A ⊗[R] M; A)` along the base change of `e` commutes with base change of points
+along an `R`-algebra map `f : A → B`. -/
+theorem map_grassmannianCongr_baseChange (e : M ≃ₗ[R] M') (f : A →ₐ[R] B)
+    (N : G(k, A ⊗[R] M; A)) :
+    map f ((e.baseChange R A M M').grassmannianCongr N) =
+      (e.baseChange R B M M').grassmannianCongr (map f N) := by
+  ext : 1
+  simp only [LinearEquiv.toSubmodule_grassmannianCongr_apply, map_toSubmodule_eq_span,
+    Submodule.map_span, Submodule.map_coe, ← Set.image_comp]
+  exact congrArg _ (Set.image_congr' rfl fun x ↦ LinearMap.rTensor_baseChange f x e.toLinearMap)
+
+end Congr
+
+section GrassmannianEquiv
+
+variable {R' : Type*} [CommRing R'] [Algebra R R'] {M' : Type*} [AddCommGroup M'] [Module R' M']
+  [Module R M'] [IsScalarTower R R' M'] {f : M →ₗ[R] M'} (hf : IsBaseChange R' f)
+  (A : Type w) [CommRing A] [Algebra R A] [Algebra R' A] [IsScalarTower R R' A]
+
+/-- **Points of the Grassmannian along a base change.** For a base change `f : M → M'` along
+`R → R'` and an `R'`-algebra `A`, the points of the Grassmannian of `M'` over `A` are the points
+of the Grassmannian of `M` over `A`, through the isomorphism `A ⊗[R'] M' ≃ A ⊗[R] M`
+(`IsBaseChange.cancelBaseChange`). This bijection is natural in `A`
+(`IsBaseChange.grassmannianEquiv_map`). -/
+noncomputable def _root_.IsBaseChange.grassmannianEquiv :
+    G(k, A ⊗[R'] M'; A) ≃ G(k, A ⊗[R] M; A) :=
+  (hf.cancelBaseChange A).grassmannianCongr
+
+variable {A}
+
+/-- `IsBaseChange.grassmannianEquiv` is transport along `A ⊗[R'] M' ≃ A ⊗[R] M`. -/
+theorem _root_.IsBaseChange.grassmannianEquiv_apply (N : G(k, A ⊗[R'] M'; A)) :
+    hf.grassmannianEquiv A N = (hf.cancelBaseChange A).grassmannianCongr N := by
+  rw [IsBaseChange.grassmannianEquiv]
+
+@[simp]
+theorem _root_.IsBaseChange.toSubmodule_grassmannianEquiv (N : G(k, A ⊗[R'] M'; A)) :
+    (hf.grassmannianEquiv A N).toSubmodule =
+      N.toSubmodule.map (hf.cancelBaseChange A).toLinearMap :=
+  LinearEquiv.toSubmodule_grassmannianCongr_apply _ N
+
+variable {B : Type w} [CommRing B] [Algebra R B] [Algebra R' B] [IsScalarTower R R' B]
+
+/-- **Naturality of `IsBaseChange.grassmannianEquiv`.** Base change of points along an
+`R'`-algebra map `g : A → B` corresponds to base change along `g` as an `R`-algebra map. -/
+theorem _root_.IsBaseChange.grassmannianEquiv_map (g : A →ₐ[R'] B) (N : G(k, A ⊗[R'] M'; A)) :
+    hf.grassmannianEquiv B (map g N) = map (g.restrictScalars R) (hf.grassmannianEquiv A N) := by
+  ext : 1
+  simp only [IsBaseChange.toSubmodule_grassmannianEquiv, map_toSubmodule_eq_span,
+    Submodule.map_span, Submodule.map_coe, ← Set.image_comp]
+  refine congrArg _ (Set.image_congr' rfl fun x ↦ ?_)
+  induction x using hf.tensorProduct_induction A with
+  | add x y hx hy => simp only [Function.comp_apply, map_add] at hx hy ⊢; rw [hx, hy]
+  | tmul a m => simp
+
+end GrassmannianEquiv
+
+section BaseChangeEquiv
+
+variable (R' : Type*) [CommRing R'] [Algebra R R'] {A B : Type w} [CommRing A] [Algebra R A]
+  [Algebra R' A] [IsScalarTower R R' A] [CommRing B] [Algebra R B] [Algebra R' B]
+  [IsScalarTower R R' B]
+
+/-- **Points of the Grassmannian of a base change.** For an `R`-algebra `R'` and an
+`R'`-algebra `A`, the points of the Grassmannian of `R' ⊗[R] M` over `A` are the points of the
+Grassmannian of `M` over `A`, through the isomorphism `A ⊗[R'] (R' ⊗[R] M) ≃ A ⊗[R] M`. This
+bijection is natural in `A` (`Module.Grassmannian.baseChangeEquiv_map`). -/
+noncomputable def baseChangeEquiv :
+    G(k, A ⊗[R'] (R' ⊗[R] M); A) ≃ G(k, A ⊗[R] M; A) :=
+  (AlgebraTensorModule.cancelBaseChange R R' A A M).grassmannianCongr
+
+@[simp]
+theorem toSubmodule_baseChangeEquiv (N : G(k, A ⊗[R'] (R' ⊗[R] M); A)) :
+    (baseChangeEquiv R' N).toSubmodule =
+      N.toSubmodule.map (AlgebraTensorModule.cancelBaseChange R R' A A M).toLinearMap :=
+  LinearEquiv.toSubmodule_grassmannianCongr_apply _ N
+
+variable {R'} in
+/-- `baseChangeEquiv` is `IsBaseChange.grassmannianEquiv` for the base change `m ↦ 1 ⊗ m`. -/
+theorem baseChangeEquiv_eq_grassmannianEquiv (N : G(k, A ⊗[R'] (R' ⊗[R] M); A)) :
+    baseChangeEquiv R' N = (TensorProduct.isBaseChange R M R').grassmannianEquiv A N := by
+  ext : 1
+  rw [toSubmodule_baseChangeEquiv, IsBaseChange.toSubmodule_grassmannianEquiv]
+  congr 1
+  refine LinearMap.ext fun x ↦ ?_
+  induction x using (TensorProduct.isBaseChange R M R').tensorProduct_induction A with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a m => simpa using ((TensorProduct.isBaseChange R M R').cancelBaseChange_tmul A a m).symm
+
+/-- **Naturality of `baseChangeEquiv`.** Base change of points along an `R'`-algebra map
+`f : A → B` corresponds to base change along `f` as an `R`-algebra map. -/
+theorem baseChangeEquiv_map (f : A →ₐ[R'] B) (N : G(k, A ⊗[R'] (R' ⊗[R] M); A)) :
+    baseChangeEquiv R' (map f N) = map (f.restrictScalars R) (baseChangeEquiv R' N) := by
+  rw [baseChangeEquiv_eq_grassmannianEquiv, baseChangeEquiv_eq_grassmannianEquiv,
+    IsBaseChange.grassmannianEquiv_map]
+
+/-- **`baseChangeEquiv` commutes with transport along a linear equivalence.** For
+`e : M ≃ₗ[R] M'`, transporting along the base change of `e` to `R'` and then to `A` corresponds,
+under `baseChangeEquiv`, to transporting along the base change of `e` to `A`. -/
+theorem baseChangeEquiv_grassmannianCongr {M' : Type*} [AddCommGroup M'] [Module R M']
+    (e : M ≃ₗ[R] M') (N : G(k, A ⊗[R'] (R' ⊗[R] M); A)) :
+    baseChangeEquiv R' (((e.baseChange R R' M M').baseChange R' A _ _).grassmannianCongr N) =
+      (e.baseChange R A M M').grassmannianCongr (baseChangeEquiv R' N) := by
+  ext : 1
+  simp only [toSubmodule_baseChangeEquiv, LinearEquiv.toSubmodule_grassmannianCongr_apply,
+    ← Submodule.map_comp]
+  congr 1
+  ext
+  simp
+
+end BaseChangeEquiv
+
+end Module.Grassmannian

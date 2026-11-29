@@ -1,0 +1,200 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Degree
+public import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.ZSMul
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Integrality
+-- Not `public`: `evalEval_ψ₂_sq` is used only inside `den_dvd_four_of_order_two`'s proof,
+-- so importers of this file have no reason to see `Discriminant`.
+import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Discriminant
+
+/-!
+# Integrality of torsion away from order two, under a squarefree hypothesis
+
+The Nagell–Lutz statement is that a torsion point of an integral Weierstrass model has integral
+coordinates. **This file does not prove that.** It proves the cases a squarefree hypothesis makes
+accessible — an `n`-torsion point for odd `n` with `(n : R)` squarefree, or for even `n` with
+`(n / 2 : R)` squarefree provided the point is not itself two-torsion — over an arbitrary unique
+factorisation domain `R` with fraction field `K` rather than only over `ℤ/ℚ`. Order two is
+genuinely excluded: such a point need not be integral, and what is proved instead is the
+denominator bound `den(x) ∣ 4`.
+
+The bridge from the group law to polynomials is `ZSMul.lean`: if `n • P = 0` then `ψₙ` vanishes
+at `P`, and so does its univariate factor `preΨₙ` at the abscissa of `P` — for even `n` provided
+`P` is not two-torsion. That turns a torsion hypothesis into a root of a polynomial over `R`. The
+polynomial `preΨₙ` has leading coefficient `n` for odd `n` and `n / 2` for even `n` whenever that
+coefficient is nonzero in `R`, and the root feeds
+`isInteger_x_of_equation_of_is_root_of_squarefree_leadingCoeff` from
+`EllipticCurve/Integrality.lean`, which needs that leading coefficient squarefree. At order two the
+polynomial is instead `Ψ₂Sq`, with leading coefficient `4`, and the rational-root bound
+`den_dvd_of_is_root` gives `den(x) ∣ 4`. Only the `x`-coordinate is stated: `y` is then integral by
+`Integrality.lean`'s `isInteger_y_of_equation_of_isInteger_x`, which needs nothing about torsion.
+
+## Main results
+
+* `WeierstrassCurve.isInteger_x_of_odd_torsion_of_squarefree`: for an **odd** `n` with `(n : R)`
+  squarefree, an `n`-torsion point has integral `x`. The odd-prime case the Nagell–Lutz route
+  quotes is the specialisation `n = p`; primality is not used.
+* `WeierstrassCurve.isInteger_x_of_even_torsion_of_squarefree`: for an **even** `n` with
+  `(n / 2 : R)` squarefree, an `n`-torsion point that is not two-torsion has integral `x`;
+  `WeierstrassCurve.isInteger_x_of_order_four_of_squarefree` is the case `n = 4`.
+* `WeierstrassCurve.den_dvd_four_of_order_two`: order two is the genuine exception — the
+  coordinates need not be integral, but the denominator of `x` divides `4`.
+
+These are the UFD-level statements that specialise to the Nagell–Lutz theorem over `ℚ`, for both
+integral models.
+
+## Provenance
+
+Ported from J. Xu and D. K. Angdinata's
+`projects/NagellLutz/LutzNagell/LutzNagellTheorem/PIDPrimeOrder.lean` in AINTLIB
+(`github.com/CBirkbeck/AINTLIB`, Apache-2.0, `main @ 1c1c74664e40071c2c2165bc55ca2616a67ccd6b`):
+`x_isInteger_of_odd_prime_torsion_squarefree`
+(`:118`), `two_nsmul_eq_zero_of_ψ₂_eq_zero` (`:143`), `integrality_of_order_four_squarefree`
+(`:156`) and `den_dvd_of_order_two` (`:183`). That file is byte-identical at `9fec8eba7652`
+(`dev/modular-curves`), so the citations hold at either.
+
+Its remaining two declarations are **already in this repository** and are called rather than
+restated: `isInteger_of_root_squarefree_leading_coeff` (`:88`) is `Integrality.lean`'s
+`isInteger_x_of_equation_of_is_root_of_squarefree_leadingCoeff`, and
+`y_isInteger_of_x_isInteger_on_curve` (`:42`) is its `isInteger_y_of_equation_of_isInteger_x`.
+
+Five adaptations. The source's `curveK R K W` (`PIDCurve.lean:32`) is **not ported**: it is a bare
+abbreviation for `W.map (algebraMap R K)`, and Mathlib defines `W.baseChange K` to be exactly that
+— `rfl`-equal — so this file uses `baseChange`, matching `Integrality.lean` and `Denominator.lean`.
+Its companion `curveK_equation_iff` is then just `Affine.equation_iff` and is not needed at all.
+Two wrappers are likewise declined because this repository already carries both of their halves:
+`evalEval_ψ_odd` (`EvalBridge.lean:62`) is the composite
+`(evalEval_ψ_eq_evalEval_Ψ …).trans (evalEval_Ψ_odd …)`, which `ZSMul.lean`'s
+`eval_preΨ_eq_zero_iff_zsmul_eq_zero_of_odd` subsumes; and
+`prime_order_integrality_squarefree` (`:205`) is the conjunction of
+`x_isInteger_of_odd_prime_torsion_squarefree` with `y_isInteger_of_x_isInteger_on_curve`, so
+callers pair `isInteger_x_of_odd_torsion_of_squarefree` with
+`isInteger_y_of_equation_of_isInteger_x` directly.
+The source's `evalEval_ψ_eq_zero_of_zsmul_eq_zero` (`:67`) is ported, but **into `ZSMul.lean`**
+rather than here: it is a field-level corollary of `zsmul_point_eq_smulEval` with no UFD content,
+so placing it beside its own input keeps consumers of the scalar-multiplication bridge from having
+to import this file. It also drops the source's `[DecidableEq F]`, which TauCeti's
+`zsmul_point_eq_smulEval` does not require. Finally the names are restated to describe their
+conclusions: `x_isInteger_of_odd_prime_torsion_squarefree` →
+`isInteger_x_of_odd_torsion_of_squarefree` (**generalised**: the source assumes an odd prime, but
+primality is used there only to rule out `n = 2`, so this holds for any odd index and covers odd
+composite torsion), `integrality_of_order_four_squarefree` →
+`isInteger_x_of_even_torsion_of_squarefree` (**generalised** the same way: the source's argument
+splits `ψ₄ = preΨ₄ * ψ₂` and reads off `leadingCoeff preΨ₄ = 2`, and `Ψ n = C (preΨ n) * ψ₂` with
+`leadingCoeff (preΨ n) = n / 2` runs it verbatim at every even index; the source's own index is
+kept as `isInteger_x_of_order_four_of_squarefree`), `den_dvd_of_order_two` →
+`den_dvd_four_of_order_two`, `two_nsmul_eq_zero_of_ψ₂_eq_zero` →
+`zsmul_eq_zero_of_evalEval_ψ_eq_zero` at `n = 2`: a vanishing `ψₙ` annihilates the point at every
+index, and two-torsion is the case `n = 2`. It is stated for the Jacobian point, so the even-index
+theorem needs no `[DecidableEq K]`, and it carries no integrality content, so it lives in
+`DivisionPolynomial/ZSMul.lean`.
+-/
+
+public section
+
+open Polynomial
+
+namespace WeierstrassCurve
+
+variable {R : Type*} [CommRing R] [UniqueFactorizationMonoid R]
+variable {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
+variable (W : WeierstrassCurve R)
+
+/-- For an **odd** `n` with `(n : R)` squarefree, an `n`-torsion point has integral
+`x`-coordinate.
+
+`ψₙ` vanishes at the point; for odd `n` that value is `preΨₙ` evaluated at `x` alone, whose
+leading coefficient is `n` — squarefree by hypothesis, which is what the rational-root argument
+in `Integrality.lean` needs.
+
+Oddness is the only arithmetic input: the source states this for an odd prime, but primality is
+used there solely to rule out `n = 2`, so odd composite torsion is covered by the same proof.
+The `y`-coordinate follows by `isInteger_y_of_equation_of_isInteger_x`. -/
+theorem isInteger_x_of_odd_torsion_of_squarefree {x y : K}
+    (hns : (W.baseChange K).toAffine.Nonsingular x y)
+    {n : ℤ} (hodd : ¬Even n)
+    (htors : n • (Jacobian.Point.fromAffine (Affine.Point.some _ _ hns)) = 0)
+    (hsf : Squarefree (n : R)) : IsLocalization.IsInteger R x := by
+  have := IsDomain.of_faithfulSMul R K
+  have hpreΨ := (eval_preΨ_eq_zero_iff_zsmul_eq_zero_of_odd (W.baseChange K) hodd hns).mpr htors
+  have hmap : (W.baseChange K).preΨ n = (W.preΨ n).map (algebraMap R K) :=
+    WeierstrassCurve.map_preΨ ..
+  rw [hmap, eval_map, ← aeval_def] at hpreΨ
+  have hsf_lc : Squarefree (W.preΨ n).leadingCoeff := by
+    rw [W.leadingCoeff_preΨ hsf.ne_zero, ite_eq_right hodd]
+    exact hsf
+  exact isInteger_x_of_equation_of_is_root_of_squarefree_leadingCoeff W hns.left hpreΨ hsf_lc
+
+/-- For an **even** `n` with `(n / 2 : R)` squarefree, a point killed by `n` but **not** by `2`
+has integral `x`-coordinate.
+
+The abscissa is a root of `preΨₙ`, whose leading coefficient is `n / 2`. Excluding order two is
+not a technicality — a two-torsion point need not be integral at all, and
+`den_dvd_four_of_order_two` is everything that survives there.
+
+No hypothesis `(2 : R) ≠ 0` is needed: `(n / 2 : R) ≠ 0` alone already makes `n / 2` the leading
+coefficient of `preΨₙ`, so the statement also holds when `2 = 0` in `R`. The `y`-coordinate
+follows by `isInteger_y_of_equation_of_isInteger_x`. -/
+theorem isInteger_x_of_even_torsion_of_squarefree {x y : K}
+    (hns : (W.baseChange K).toAffine.Nonsingular x y)
+    {n : ℤ} (heven : Even n)
+    (htors : n • (Jacobian.Point.fromAffine (Affine.Point.some _ _ hns)) = 0)
+    (h2ne : (2 : ℤ) • Jacobian.Point.fromAffine (Affine.Point.some _ _ hns) ≠ 0)
+    (hsf : Squarefree ((n / 2 : ℤ) : R)) :
+    IsLocalization.IsInteger R x := by
+  have := IsDomain.of_faithfulSMul R K
+  have hpreΨ := eval_preΨ_eq_zero_of_zsmul_eq_zero (W.baseChange K) hns htors h2ne
+  have hmap : (W.baseChange K).preΨ n = (W.preΨ n).map (algebraMap R K) :=
+    WeierstrassCurve.map_preΨ ..
+  rw [hmap, eval_map, ← aeval_def] at hpreΨ
+  -- Read the leading coefficient off `natDegree_preΨ_le` and `coeff_preΨ`: Mathlib's
+  -- `leadingCoeff_preΨ` would ask for `(n : R) ≠ 0`, which fails when `2 = 0` in `R`.
+  have hcoeff : (W.preΨ n).coeff ((n.natAbs ^ 2 - if Even n then 4 else 1) / 2) =
+      ((n / 2 : ℤ) : R) := by
+    rw [W.coeff_preΨ, ite_eq_left heven]
+  have hlc : (W.preΨ n).leadingCoeff = ((n / 2 : ℤ) : R) := by
+    rw [leadingCoeff, natDegree_eq_of_le_of_coeff_ne_zero (W.natDegree_preΨ_le n)
+      (hcoeff ▸ hsf.ne_zero), hcoeff]
+  exact isInteger_x_of_equation_of_is_root_of_squarefree_leadingCoeff W hns.left hpreΨ
+    (hlc ▸ hsf)
+
+/-- **An order-four point is integral when `(2 : R)` is squarefree.** The index-four case of
+`isInteger_x_of_even_torsion_of_squarefree`, and the statement the Nagell–Lutz route quotes,
+since `4 / 2 = 2`. -/
+theorem isInteger_x_of_order_four_of_squarefree {x y : K}
+    (hns : (W.baseChange K).toAffine.Nonsingular x y)
+    (h4 : (4 : ℤ) • (Jacobian.Point.fromAffine (Affine.Point.some _ _ hns)) = 0)
+    (h2ne : (2 : ℤ) • Jacobian.Point.fromAffine (Affine.Point.some _ _ hns) ≠ 0)
+    (hsf : Squarefree (2 : R)) : IsLocalization.IsInteger R x :=
+  isInteger_x_of_even_torsion_of_squarefree W hns (by decide) h4 h2ne (by simpa using hsf)
+
+variable [IsDomain R]
+
+/-- **Order two is the exception, and its denominator divides `4`.** A two-torsion point need not
+have integral coordinates; `ψ₂` vanishing forces `Ψ₂Sq` to vanish at `x`, and that polynomial's
+leading coefficient is `4`. -/
+theorem den_dvd_four_of_order_two {x y : K}
+    (hns : (W.baseChange K).toAffine.Nonsingular x y)
+    (h2 : (2 : ℤ) • (Jacobian.Point.fromAffine (Affine.Point.some _ _ hns)) = 0) :
+    (IsFractionRing.den R x : R) ∣ (4 : R) := by
+  -- In characteristic dividing `4` the statement is `_ ∣ 0`; the rational-root argument is only
+  -- needed when `Ψ₂Sq` actually has leading coefficient `4`.
+  rcases eq_or_ne (4 : R) 0 with h4 | h4_ne
+  · rw [h4]
+    exact dvd_zero _
+  have hψ := evalEval_ψ_eq_zero_of_zsmul_eq_zero (W.baseChange K) hns 2 h2
+  rw [WeierstrassCurve.ψ_two] at hψ
+  have hΨ_zero : (W.baseChange K).Ψ₂Sq.eval x = 0 := by
+    rw [← evalEval_ψ₂_sq (W.baseChange K) hns.left, hψ, zero_pow two_ne_zero]
+  have hmap : (W.baseChange K).Ψ₂Sq = W.Ψ₂Sq.map (algebraMap R K) :=
+    WeierstrassCurve.map_Ψ₂Sq ..
+  rw [hmap, eval_map, ← aeval_def] at hΨ_zero
+  have hdvd := den_dvd_of_is_root hΨ_zero
+  rwa [W.leadingCoeff_Ψ₂Sq h4_ne] at hdvd
+
+end WeierstrassCurve

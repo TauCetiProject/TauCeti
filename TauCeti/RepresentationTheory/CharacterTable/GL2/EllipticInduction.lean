@@ -1,0 +1,415 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+-- `Subgroup.indClassFun` is the object computed here.
+public import TauCeti.RepresentationTheory.Induction.ClassFunction
+-- `FDRep.ofLinearCharacter` and `TauCeti.indFDRep` are the bodies of the constructions below.
+public import TauCeti.RepresentationTheory.Induction.LinearCharacter
+-- `TauCeti.GL2NonSplitTorus`, `TauCeti.diagGL` and `TauCeti.jordanGL` occur in the statements
+-- below, and the centralizer of an elliptic element is what pins the two contributing cosets.
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Centralizer
+-- Non-public: the conjugacy classification of the non-scalar elements of `GL₂` is used only
+-- inside the proofs.
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ConjugacyClasses
+-- Non-public: the `q`-power map on a quadratic extension of a finite field, whose fixed points
+-- are the base field, is used only inside the proofs.
+import TauCeti.FieldTheory.Finite.FrobeniusFixed
+-- Non-public: `TauCeti.smul_quotientGroup_mk_eq_self_iff` is used only inside a proof.
+import TauCeti.GroupTheory.QuotientGroup.Basic
+
+/-!
+# The class function of `GL₂(𝔽_q)` induced from the non-split torus
+
+Let `E/F` be a quadratic extension of a finite field with `q` elements and let
+`T = TauCeti.GL2NonSplitTorus F E` be the resulting elliptic torus of `GL₂(F)`, a copy of `Eˣ`.
+This file computes the induced class function `Subgroup.indClassFun T f` on the four families of
+conjugacy classes of `GL₂(F)`: at a central scalar `a` it is `[GL₂(F) : T] = q (q - 1)` copies of
+`f(a)`, it vanishes on the split semisimple and the non-semisimple families, and at an elliptic
+element coming from `u : Eˣ` outside `F` it is `f(u) + f(u^q)`.
+
+It then specialises those four values to the inducing datum the character table needs. A character
+`θ` of `Eˣ` is a linear character of the torus, and the representation it induces,
+`TauCeti.GL2EllipticInduction`, has dimension `q (q - 1)` and the four character values
+`q (q - 1) θ(a)`, `0`, `0` and `θ(u) + θ(u^q)`. This is one of the two induced characters whose
+difference is the cuspidal (discrete series) character attached to a character of `Eˣ` in general
+position; the other is induced from the product of the centre with the unipotent radical. The
+difference has degree the difference of the two inducing indices,
+`[GL₂(F) : Z·U] - [GL₂(F) : Eˣ] = (q² - 1) - q (q - 1) = q - 1`.
+
+## The geometry behind the four values
+
+Everything follows from which conjugates of an element land in `T`, and `T` is small: away from the
+scalars its elements have no eigenvalue in `F`
+(`TauCeti.GL2NonSplitTorus.det_sub_algebraMap_ne_zero`).
+
+* A **scalar** matrix is central, so every conjugate of it lies in `T`, and the sum has one equal
+  summand for each of the `[GL₂(F) : T]` cosets.
+* A **split semisimple** or **non-semisimple** element is non-scalar with an eigenvalue in `F`, and
+  both properties are conjugation invariant, so no conjugate of it meets `T` at all.
+* An **elliptic** element `u : Eˣ` outside `F` meets `T` in exactly the two points `u` and `u^q`:
+  a conjugate of it inside `T` has the same trace and norm as `u`, and the only elements of `E`
+  with those invariants are the two roots `u, u^q` of `X² - Tr(u) X + N(u)`
+  (`TauCeti.GL2NonSplitTorus.isConj_gl2NonSplitTorusHom_iff`). The centralizer of an elliptic
+  element being `T` itself, those two points contribute one coset each.
+
+## Main definitions
+
+* `TauCeti.GL2NonSplitTorusRep`: the line of a character `θ` of `Eˣ`, as a representation of the
+  non-split torus.
+* `TauCeti.GL2EllipticInduction`: the representation it induces to `GL₂(F)`.
+
+## Main results
+
+* `TauCeti.GL2NonSplitTorus.indClassFun_eq_zero_of_det_sub_algebraMap_eq_zero`: the induced class
+  function vanishes on a non-scalar element with an eigenvalue in `F`.
+* `TauCeti.GL2NonSplitTorus.indClassFun_scalar`,
+  `TauCeti.GL2NonSplitTorus.indClassFun_diagGL`,
+  `TauCeti.GL2NonSplitTorus.indClassFun_jordanGL` and
+  `TauCeti.GL2NonSplitTorus.indClassFun_gl2NonSplitTorusHom`: **the four values**, on the central,
+  split semisimple, non-semisimple and elliptic normal forms.
+* `TauCeti.GL2NonSplitTorusRep_def` and `TauCeti.GL2EllipticInduction_def`: the defining
+  equations of the two representations.
+* `TauCeti.finrank_GL2EllipticInduction`: the induced representation has dimension `q (q - 1)`.
+* `TauCeti.character_GL2EllipticInduction_scalar`,
+  `TauCeti.character_GL2EllipticInduction_diagGL`,
+  `TauCeti.character_GL2EllipticInduction_jordanGL` and
+  `TauCeti.character_GL2EllipticInduction_gl2NonSplitTorusHom`: its four character values.
+
+That the four normal forms exhaust the conjugacy classes is
+`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ConjugacyClasses`; as in
+`TauCeti/RepresentationTheory/CharacterTable/GL2/CharacterValues.lean`, the values below are
+stated at the normal forms themselves rather than assembled into a single case distinction. None
+of the four class-function values is a `simp` lemma: they evaluate `Subgroup.indClassFun` of an
+arbitrary
+function at a normal form, and the right-hand side, a value of that function, is no normal form for
+`simp` either. The four character values they specialise to are `simp` lemmas: there the left-hand
+side is the character of `TauCeti.GL2EllipticInduction` at a normal form and the right-hand side is
+the closed form it reduces to.
+
+## References
+
+* C. Bonnafé, *Representations of `SL₂(𝔽_q)`*, Springer (2011), Chapter 6.
+* W. Fulton and J. Harris, *Representation Theory: A First Course*, GTM 129, §5.2.
+* I. Piatetski-Shapiro, *Complex Representations of `GL(2, K)` for Finite Fields `K`*,
+  Contemporary Mathematics 16, AMS (1983), §5.
+-/
+
+public section
+
+open Matrix
+
+namespace TauCeti
+
+namespace GL2NonSplitTorus
+
+variable {F : Type*} [Field F] {E : Type*} [Field E] [Algebra F E]
+  {k : Type*} [AddCommMonoid k] [Algebra.IsQuadraticExtension F E]
+
+variable [Finite F]
+
+/-- **The induced class function vanishes on a non-scalar element with an eigenvalue in `F`**: no
+coset contributes, by `TauCeti.GL2NonSplitTorus.conj_notMem_of_det_sub_algebraMap_eq_zero`. -/
+theorem indClassFun_eq_zero_of_det_sub_algebraMap_eq_zero (f : GL2NonSplitTorus F E → k)
+    {g : GL (Fin 2) F}
+    (hg : (g : Matrix (Fin 2) (Fin 2) F) ∉ Set.range (Matrix.scalar (Fin 2))) {a : F}
+    (ha : ((g : Matrix (Fin 2) (Fin 2) F) -
+      algebraMap F (Matrix (Fin 2) (Fin 2) F) a).det = 0) :
+    Subgroup.indClassFun (GL2NonSplitTorus F E) f g = 0 := by
+  classical
+  rw [Subgroup.indClassFun_apply]
+  exact Finset.sum_eq_zero fun t _ =>
+    dite_eq_right (conj_notMem_of_det_sub_algebraMap_eq_zero hg ha _)
+
+/-! ### The four values -/
+
+/-- **The induced class function at a central element**: every conjugate of a scalar matrix is
+itself and lies in the torus, so each of the `[GL₂(F) : T]` cosets contributes the same value.
+Over a field with `q` elements the index is `q (q - 1)` by
+`TauCeti.GL2NonSplitTorus.index_eq`. -/
+theorem indClassFun_scalar (f : GL2NonSplitTorus F E → k) (a : Fˣ) :
+    Subgroup.indClassFun (GL2NonSplitTorus F E) f (Matrix.GeneralLinearGroup.scalar (Fin 2) a) =
+      (GL2NonSplitTorus F E).index •
+        f ⟨Matrix.GeneralLinearGroup.scalar (Fin 2) a, scalar_mem a⟩ := by
+  classical
+  have hconj : ∀ x : GL (Fin 2) F,
+      x⁻¹ * Matrix.GeneralLinearGroup.scalar (Fin 2) a * x =
+        Matrix.GeneralLinearGroup.scalar (Fin 2) a := fun x => by
+    rw [mul_assoc, Matrix.GeneralLinearGroup.scalar_commute a x, ← mul_assoc, inv_mul_cancel,
+      one_mul]
+  let _ : Fintype (GL (Fin 2) F ⧸ GL2NonSplitTorus F E) := Fintype.ofFinite _
+  rw [Subgroup.indClassFun_apply, Subgroup.index_eq_card, Nat.card_eq_fintype_card, ←
+    Finset.card_univ]
+  exact Finset.sum_eq_card_nsmul fun t _ => by rw [hconj, dite_eq_left (scalar_mem a)]
+
+/-- **The induced class function vanishes on the split semisimple classes**: an invertible
+diagonal matrix with distinct entries is non-scalar and has its entries as eigenvalues in `F`. -/
+theorem indClassFun_diagGL (f : GL2NonSplitTorus F E → k) {t : Fin 2 → Fˣ} (ht : t 0 ≠ t 1) :
+    Subgroup.indClassFun (GL2NonSplitTorus F E) f (diagGL t) = 0 := by
+  refine indClassFun_eq_zero_of_det_sub_algebraMap_eq_zero f
+    (notMem_range_scalar_diagGL ht) (a := (t 0 : F)) ?_
+  have hsub : ((diagGL t : Matrix (Fin 2) (Fin 2) F) -
+      algebraMap F (Matrix (Fin 2) (Fin 2) F) (t 0 : F)) =
+      !![0, 0; 0, (t 1 : F) - (t 0 : F)] := by
+    ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [Matrix.algebraMap_matrix_apply, diagGL_coe]
+  rw [hsub, Matrix.det_fin_two_of, mul_zero, zero_mul, sub_zero]
+
+/-- **The induced class function vanishes on the non-semisimple classes**: a Jordan block with
+`b ≠ 0` is non-scalar and has its repeated diagonal entry as an eigenvalue in `F`. -/
+theorem indClassFun_jordanGL (f : GL2NonSplitTorus F E → k) (a : Fˣ) {b : F} (hb : b ≠ 0) :
+    Subgroup.indClassFun (GL2NonSplitTorus F E) f (jordanGL a b) = 0 := by
+  refine indClassFun_eq_zero_of_det_sub_algebraMap_eq_zero f
+    (notMem_range_scalar_jordanGL hb) (a := (a : F)) ?_
+  have hsub : ((jordanGL a b : Matrix (Fin 2) (Fin 2) F) -
+      algebraMap F (Matrix (Fin 2) (Fin 2) F) (a : F)) = !![0, b; 0, 0] := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [coe_jordanGL, Matrix.algebraMap_matrix_apply]
+  rw [hsub, Matrix.det_fin_two_of, mul_zero, mul_zero, sub_zero]
+
+/-! ### The elliptic classes -/
+
+section Elliptic
+
+variable {u : Eˣ}
+
+/-- There is a conjugator taking an elliptic torus element to its Frobenius conjugate, and this
+conjugator represents a nontrivial coset and normalizes the torus. -/
+private theorem exists_frobenius_conjugator_normalizes
+    (hu : (u : E) ∉ Set.range (algebraMap F E)) :
+    ∃ d : GL (Fin 2) F,
+      d⁻¹ * GL2NonSplitTorusHom F E u * d =
+        GL2NonSplitTorusHom F E (u ^ Nat.card F) ∧
+      d ∉ GL2NonSplitTorus F E ∧
+      ∀ y ∈ GL2NonSplitTorus F E, d⁻¹ * y * d ∈ GL2NonSplitTorus F E := by
+  have hupow : ((u ^ Nat.card F : Eˣ) : E) ∉ Set.range (algebraMap F E) := by
+    rw [Units.val_pow_eq_pow_val]
+    exact FiniteField.pow_natCard_notMem_range_algebraMap hu
+  have hune : (u ^ Nat.card F : Eˣ) ≠ u := fun h =>
+    FiniteField.pow_natCard_ne hu (by rw [← Units.val_pow_eq_pow_val, h])
+  have hmemT : ∀ y : GL (Fin 2) F, y ∈ GL2NonSplitTorus F E ↔
+      GL2NonSplitTorusHom F E u * y = y * GL2NonSplitTorusHom F E u := by
+    intro y
+    rw [← centralizer_gl2NonSplitTorusHom hu, Subgroup.mem_centralizer_iff]
+    exact ⟨fun h => h _ rfl, fun h z hz => by rw [Set.mem_singleton_iff.mp hz]; exact h⟩
+  have hmemT' : ∀ y : GL (Fin 2) F, y ∈ GL2NonSplitTorus F E ↔
+      GL2NonSplitTorusHom F E (u ^ Nat.card F) * y =
+        y * GL2NonSplitTorusHom F E (u ^ Nat.card F) := by
+    intro y
+    rw [← centralizer_gl2NonSplitTorusHom hupow, Subgroup.mem_centralizer_iff]
+    exact ⟨fun h => h _ rfl, fun h z hz => by rw [Set.mem_singleton_iff.mp hz]; exact h⟩
+  obtain ⟨c, hc⟩ := isConj_iff.mp
+    ((isConj_gl2NonSplitTorusHom_iff (v := u ^ Nat.card F) hu).mpr (Or.inr rfl))
+  refine ⟨c⁻¹, ?_, ?_, ?_⟩
+  · rw [inv_inv]
+    exact hc
+  · intro hmem
+    apply hune
+    apply gl2NonSplitTorusHom_injective (F := F) (E := E)
+    rw [← hc]
+    have hcomm := (hmemT c⁻¹).mp hmem
+    calc c * GL2NonSplitTorusHom F E u * c⁻¹
+        = c * (GL2NonSplitTorusHom F E u * c⁻¹) := by group
+      _ = c * (c⁻¹ * GL2NonSplitTorusHom F E u) := by rw [hcomm]
+      _ = GL2NonSplitTorusHom F E u := by group
+  · intro y hy
+    have hcomm := (hmemT y).mp hy
+    refine (hmemT' _).mpr ?_
+    rw [← hc]
+    calc c * GL2NonSplitTorusHom F E u * c⁻¹ * (c * y * c⁻¹)
+        = c * (GL2NonSplitTorusHom F E u * y) * c⁻¹ := by group
+      _ = c * (y * GL2NonSplitTorusHom F E u) * c⁻¹ := by rw [hcomm]
+      _ = c * y * c⁻¹ * (c * GL2NonSplitTorusHom F E u * c⁻¹) := by group
+
+/-- If conjugation by `x` carries an elliptic element into the torus, the coset of `x` is either
+the identity coset or that of a chosen Frobenius conjugator. -/
+private theorem quotient_eq_one_or_frobenius_conjugator_of_conj_mem
+    (hu : (u : E) ∉ Set.range (algebraMap F E)) {d x : GL (Fin 2) F}
+    (hdg : d⁻¹ * GL2NonSplitTorusHom F E u * d = GL2NonSplitTorusHom F E (u ^ Nat.card F))
+    (hdnorm : ∀ y ∈ GL2NonSplitTorus F E, d⁻¹ * y * d ∈ GL2NonSplitTorus F E)
+    (hx : x⁻¹ * GL2NonSplitTorusHom F E u * x ∈ GL2NonSplitTorus F E) :
+    (x : GL (Fin 2) F ⧸ GL2NonSplitTorus F E) = ((1 : GL (Fin 2) F) : _) ∨
+      (x : GL (Fin 2) F ⧸ GL2NonSplitTorus F E) = (d : _) := by
+  have hmemT : ∀ y : GL (Fin 2) F, y ∈ GL2NonSplitTorus F E ↔
+      GL2NonSplitTorusHom F E u * y = y * GL2NonSplitTorusHom F E u := by
+    intro y
+    rw [← centralizer_gl2NonSplitTorusHom hu, Subgroup.mem_centralizer_iff]
+    exact ⟨fun h => h _ rfl, fun h z hz => by rw [Set.mem_singleton_iff.mp hz]; exact h⟩
+  obtain ⟨w, hw⟩ := mem_iff.mp hx
+  have hconj : IsConj (GL2NonSplitTorusHom F E u) (GL2NonSplitTorusHom F E w) :=
+    isConj_iff.mpr ⟨x⁻¹, by rw [inv_inv]; exact hw.symm⟩
+  rcases (isConj_gl2NonSplitTorusHom_iff hu).mp hconj with h | h
+  · refine Or.inl ?_
+    rw [QuotientGroup.eq, mul_one]
+    refine Subgroup.inv_mem _ ((hmemT x).mpr ?_)
+    have hxg : x⁻¹ * GL2NonSplitTorusHom F E u * x =
+        GL2NonSplitTorusHom F E u := by rw [← hw, h]
+    calc GL2NonSplitTorusHom F E u * x
+        = x * (x⁻¹ * GL2NonSplitTorusHom F E u * x) := by group
+      _ = x * GL2NonSplitTorusHom F E u := by rw [hxg]
+  · refine Or.inr ?_
+    rw [QuotientGroup.eq]
+    have hxd : x⁻¹ * GL2NonSplitTorusHom F E u * x =
+        d⁻¹ * GL2NonSplitTorusHom F E u * d := by rw [hdg, ← hw, h]
+    have hmem : d * x⁻¹ ∈ GL2NonSplitTorus F E := by
+      refine (hmemT _).mpr ?_
+      calc GL2NonSplitTorusHom F E u * (d * x⁻¹)
+          = d * (d⁻¹ * GL2NonSplitTorusHom F E u * d) * d⁻¹ * (d * x⁻¹) := by group
+        _ = d * (x⁻¹ * GL2NonSplitTorusHom F E u * x) * d⁻¹ * (d * x⁻¹) := by
+          rw [hxd]
+        _ = d * x⁻¹ * GL2NonSplitTorusHom F E u := by group
+    have hconjmem := hdnorm _ hmem
+    have hrw : d⁻¹ * (d * x⁻¹) * d = x⁻¹ * d := by group
+    rwa [hrw] at hconjmem
+
+/-- **The induced class function at an elliptic element.** For `u : Eˣ` outside `F` exactly two
+cosets contribute, the trivial one and the one that conjugates `u` to `u^q`, so the value is
+`f(u) + f(u^q)`.
+
+The two cosets are pinned by two facts: the elements of the torus conjugate to `u` are `u` and
+`u^q` (`TauCeti.GL2NonSplitTorus.isConj_gl2NonSplitTorusHom_iff`), and the centralizer of an
+elliptic element is the whole torus
+(`TauCeti.GL2NonSplitTorus.centralizer_gl2NonSplitTorusHom`), so each of the two accounts for a
+single coset. -/
+theorem indClassFun_gl2NonSplitTorusHom (f : GL2NonSplitTorus F E → k)
+    (hu : (u : E) ∉ Set.range (algebraMap F E)) :
+    Subgroup.indClassFun (GL2NonSplitTorus F E) f (GL2NonSplitTorusHom F E u) =
+      f (unitsEquiv u) + f (unitsEquiv (u ^ Nat.card F)) := by
+  classical
+  have hgmem : GL2NonSplitTorusHom F E u ∈ GL2NonSplitTorus F E :=
+    mem_iff.mpr ⟨u, rfl⟩
+  have hgmem' : GL2NonSplitTorusHom F E (u ^ Nat.card F) ∈ GL2NonSplitTorus F E :=
+    mem_iff.mpr ⟨_, rfl⟩
+  obtain ⟨d, hdg, hdT, hdnorm⟩ := exists_frobenius_conjugator_normalizes hu
+  have hne : ((1 : GL (Fin 2) F) : GL (Fin 2) F ⧸ GL2NonSplitTorus F E) ≠
+      (d : GL (Fin 2) F ⧸ GL2NonSplitTorus F E) := by
+    intro h
+    rw [QuotientGroup.eq, inv_one, one_mul] at h
+    exact hdT h
+  -- the torus is abelian, so every function on it is invariant under conjugation
+  have hcomm : ∀ y z : (GL2NonSplitTorus F E), z * y * z⁻¹ = y := by
+    intro y z
+    obtain ⟨p, hp⟩ := mem_iff.mp y.property
+    obtain ⟨r, hr⟩ := mem_iff.mp z.property
+    refine Subtype.ext ?_
+    rw [Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv, ← hp, ← hr, ← map_inv, ← map_mul,
+      ← map_mul, mul_comm r p, mul_assoc, mul_inv_cancel, mul_one]
+  rw [Subgroup.indClassFun_eq_sum_of_smul_eq_self_mem _ f _
+    ({((1 : GL (Fin 2) F) : GL (Fin 2) F ⧸ GL2NonSplitTorus F E),
+      (d : GL (Fin 2) F ⧸ GL2NonSplitTorus F E)} : Finset _) ?_, Finset.sum_pair hne]
+  · congr 1
+    · rw [Function.indTerm_eq_of_mk_eq_of_conj f (fun y z => congrArg f (hcomm y z)) _ _
+          (1 : GL (Fin 2) F) (QuotientGroup.out_eq' _), Function.indTerm_one,
+        dite_eq_left hgmem]
+      exact congrArg f (Subtype.ext (coe_unitsEquiv_apply u).symm)
+    · rw [Function.indTerm_eq_of_mk_eq_of_conj f (fun y z => congrArg f (hcomm y z)) _ _ d
+          (QuotientGroup.out_eq' _), Function.indTerm_apply, hdg,
+        dite_eq_left hgmem']
+      exact congrArg f (Subtype.ext (coe_unitsEquiv_apply _).symm)
+  · intro t ht
+    rw [← QuotientGroup.out_eq' t] at ht ⊢
+    rcases quotient_eq_one_or_frobenius_conjugator_of_conj_mem hu hdg hdnorm
+      ((smul_quotientGroup_mk_eq_self_iff _ _ _).mp ht) with h | h <;> simp [h]
+
+end Elliptic
+
+end GL2NonSplitTorus
+
+/-! ### The induced representation -/
+
+section Representation
+
+variable (F : Type*) [Field F] (E : Type*) [Field E] [Algebra F E]
+  [Algebra.IsQuadraticExtension F E]
+
+/-- **The line of a character of `Eˣ`, as a representation of the non-split torus**: transport
+`θ` along `TauCeti.GL2NonSplitTorus.unitsEquiv`. -/
+noncomputable def GL2NonSplitTorusRep (θ : Eˣ →* ℂˣ) : FDRep ℂ (GL2NonSplitTorus F E) :=
+  FDRep.ofLinearCharacter (θ.comp GL2NonSplitTorus.unitsEquiv.symm.toMonoidHom)
+
+/-- The defining equation of the torus line: it is the line of the linear character `θ` read
+through `TauCeti.GL2NonSplitTorus.unitsEquiv`. -/
+theorem GL2NonSplitTorusRep_def (θ : Eˣ →* ℂˣ) :
+    GL2NonSplitTorusRep F E θ =
+      FDRep.ofLinearCharacter (θ.comp GL2NonSplitTorus.unitsEquiv.symm.toMonoidHom) :=
+  (rfl)
+
+/-- The torus line is one-dimensional. -/
+@[simp]
+theorem finrank_GL2NonSplitTorusRep (θ : Eˣ →* ℂˣ) :
+    Module.finrank ℂ (GL2NonSplitTorusRep F E θ) = 1 := by
+  rw [GL2NonSplitTorusRep, FDRep.finrank_ofLinearCharacter]
+
+/-- The character of the torus line is `θ`, read through
+`TauCeti.GL2NonSplitTorus.unitsEquiv`. -/
+@[simp]
+theorem character_GL2NonSplitTorusRep (θ : Eˣ →* ℂˣ) (g : GL2NonSplitTorus F E) :
+    (GL2NonSplitTorusRep F E θ).character g =
+      (θ (GL2NonSplitTorus.unitsEquiv.symm g) : ℂ) :=
+  FDRep.char_ofLinearCharacter _ g
+
+variable [Finite F]
+
+/-- **The elliptic induction** `Ind_{Eˣ}^{GL₂(F)} θ`, the representation induced from the
+non-split torus by a character `θ` of `Eˣ`. -/
+noncomputable def GL2EllipticInduction (θ : Eˣ →* ℂˣ) : FDRep ℂ (GL (Fin 2) F) :=
+  indFDRep (GL2NonSplitTorusRep F E θ)
+
+/-- The defining equation of the elliptic induction: it is induced from the non-split torus by
+the torus line of `θ`. -/
+theorem GL2EllipticInduction_def (θ : Eˣ →* ℂˣ) :
+    GL2EllipticInduction F E θ = indFDRep (GL2NonSplitTorusRep F E θ) :=
+  (rfl)
+
+/-- The elliptic induction has dimension `q (q - 1)`, the index of the torus. -/
+@[simp]
+theorem finrank_GL2EllipticInduction (θ : Eˣ →* ℂˣ) :
+    Module.finrank ℂ (GL2EllipticInduction F E θ) = Nat.card F * (Nat.card F - 1) := by
+  rw [GL2EllipticInduction, GL2NonSplitTorusRep, finrank_indFDRep_ofLinearCharacter,
+    GL2NonSplitTorus.index_eq]
+
+/-- **The elliptic induced character at a scalar matrix** is `q (q - 1) θ(a)`: every coset
+contributes the value of `θ` at the unchanged scalar, which comes from `a : Fˣ`. -/
+@[simp]
+theorem character_GL2EllipticInduction_scalar (θ : Eˣ →* ℂˣ) (a : Fˣ) :
+    (GL2EllipticInduction F E θ).character (Matrix.GeneralLinearGroup.scalar (Fin 2) a) =
+      (Nat.card F : ℂ) * ((Nat.card F : ℂ) - 1) *
+        θ (Units.map (algebraMap F E : F →* E) a) := by
+  rw [GL2EllipticInduction_def, ← Subgroup.indClassFun_ofFDRep_character,
+    GL2NonSplitTorus.indClassFun_scalar _ a, character_GL2NonSplitTorusRep,
+    GL2NonSplitTorus.unitsEquiv_symm_scalar, GL2NonSplitTorus.index_eq, nsmul_eq_mul, Nat.cast_mul,
+    Nat.cast_sub Nat.card_pos]
+  ring
+
+/-- **The elliptic induced character vanishes on split regular semisimple elements.** -/
+@[simp]
+theorem character_GL2EllipticInduction_diagGL (θ : Eˣ →* ℂˣ) {t : Fin 2 → Fˣ} (ht : t 0 ≠ t 1) :
+    (GL2EllipticInduction F E θ).character (diagGL t) = 0 := by
+  rw [GL2EllipticInduction_def, ← Subgroup.indClassFun_ofFDRep_character]
+  exact GL2NonSplitTorus.indClassFun_diagGL _ ht
+
+/-- **The elliptic induced character vanishes on the non-semisimple classes.** -/
+@[simp]
+theorem character_GL2EllipticInduction_jordanGL (θ : Eˣ →* ℂˣ) (a : Fˣ) {b : F} (hb : b ≠ 0) :
+    (GL2EllipticInduction F E θ).character (jordanGL a b) = 0 := by
+  rw [GL2EllipticInduction_def, ← Subgroup.indClassFun_ofFDRep_character]
+  exact GL2NonSplitTorus.indClassFun_jordanGL _ a hb
+
+/-- **The elliptic induced character at an elliptic element** is `θ(u) + θ(u^q)`: the two
+contributing cosets carry the two torus elements conjugate to it. -/
+@[simp]
+theorem character_GL2EllipticInduction_gl2NonSplitTorusHom (θ : Eˣ →* ℂˣ) {u : Eˣ}
+    (hu : (u : E) ∉ Set.range (algebraMap F E)) :
+    (GL2EllipticInduction F E θ).character (GL2NonSplitTorusHom F E u) =
+      (θ u : ℂ) + θ (u ^ Nat.card F) := by
+  rw [GL2EllipticInduction_def, ← Subgroup.indClassFun_ofFDRep_character,
+    GL2NonSplitTorus.indClassFun_gl2NonSplitTorusHom _ hu, character_GL2NonSplitTorusRep,
+    character_GL2NonSplitTorusRep, MulEquiv.symm_apply_apply, MulEquiv.symm_apply_apply]
+
+end Representation
+
+end TauCeti

@@ -1,0 +1,666 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Polynomial.Laurent
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.RingTheory.Ideal.Span
+import Mathlib.Tactic.LinearCombination
+
+/-!
+# The Alexander polynomial of a Seifert matrix
+
+A Seifert surface of a knot carries a bilinear linking form, and a basis of its first homology
+turns that form into a square integer matrix `V`, the *Seifert matrix* of the surface. The
+Alexander polynomial of the knot is read off `V` as the determinant of `t^(1/2) V - t^(-1/2) Vᵀ`.
+This file builds that invariant and proves the identities that make it one: the symmetry
+`Δ(t) = Δ(t⁻¹)`, the value `Δ(1) = det (V - Vᵀ)`, and invariance under the two moves generating
+S-equivalence of Seifert matrices (congruence `V ↦ P * V * Pᵀ` by a matrix `P` whose determinant
+squares to `1` — over `ℤ` this is precisely a change of basis of the homology — and the
+enlargements that change the Seifert surface without changing the knot).
+
+Half-integer powers are avoided by pulling `t^(-1/2)` out of every row: for a matrix of size
+`2 * g` — the size of every Seifert matrix, `g` the genus of the surface — the determinant of
+`t^(1/2) V - t^(-1/2) Vᵀ` is `T ^ (-g)` times the determinant of `alexanderMatrix V = T • V - Vᵀ`,
+which lives in the Laurent polynomial ring `R[T;T⁻¹]` on the nose. That is the definition of
+`alexander` below, with the genus read off the index type as `Fintype.card ι / 2`.
+
+This is the *algebraic* half of the Alexander polynomial: the input is a matrix, not a knot.
+Producing a Seifert matrix from a knot (a Seifert surface, a basis of its homology, and the
+linking form) is separate work, as is the agreement of this route with the Conway skein relation
+on a diagram and with the Burau representation of a braid word. What is fixed here is the
+normalisation those routes must match, pinned by the trefoil and figure-eight computations at the
+end of the file.
+
+Everything is stated over an arbitrary commutative ring (the enlargements over any type with
+`0` and `1`) and an arbitrary index type; the knot-theoretic case is `R = ℤ` and
+`ι = Fin (2 * g)`.
+
+## Main definitions
+
+* `TauCeti.KnotTheory.alexanderMatrix`: the matrix `T • V - Vᵀ` over `R[T;T⁻¹]`.
+* `TauCeti.KnotTheory.alexander`: the Conway-normalised Alexander polynomial
+  `T ^ (-g) * det (T • V - Vᵀ)`, where `2 * g` is the size of `V`.
+* `TauCeti.KnotTheory.enlargeColumn`, `TauCeti.KnotTheory.enlargeRow`: the two enlargements of a
+  Seifert matrix, which together with congruence generate S-equivalence.
+
+## Main results
+
+* `Matrix.span_alexander_eq_span_det_alexanderMatrix`: normalising the Alexander determinant
+  by a Laurent monomial does not change its principal ideal.
+* `TauCeti.KnotTheory.invert_alexander`: `Δ(t⁻¹) = Δ(t)` for a matrix of even size.
+* `TauCeti.KnotTheory.alexander_congruence_of_det_sq_eq_one`: `Δ` is unchanged by
+  `V ↦ P * V * Pᵀ` whenever `det P ^ 2 = 1`. Over `ℤ` that is exactly the congruence by a change
+  of basis of the first homology of the Seifert surface, since a change of basis of a free
+  `ℤ`-module has determinant `±1`; over a general commutative ring an invertible `P` need only
+  have unit determinant, and the hypothesis is a genuine restriction.
+* `TauCeti.KnotTheory.alexander_enlargeColumn`, `TauCeti.KnotTheory.alexander_enlargeRow`: `Δ` is
+  unchanged by the enlargements. This is where the normalisation earns its keep: the unnormalised
+  determinant is multiplied by `T`.
+* `TauCeti.KnotTheory.eval₂_one_alexander`: `Δ(1) = det (V - Vᵀ)`, the determinant of the
+  intersection form of the Seifert surface; for a knot it is `1`, so `Δ` is normalised so that
+  the unknot has `Δ = 1` (`TauCeti.KnotTheory.alexander_of_isEmpty`).
+* `TauCeti.KnotTheory.alexander_fin_two`: the closed form of `Δ` for a genus-one (`2 × 2`)
+  Seifert matrix, from which the two examples below are read off.
+* `TauCeti.KnotTheory.alexander_trefoilSeifertMatrix` and
+  `TauCeti.KnotTheory.alexander_figureEightSeifertMatrix`: the classical values `t - 1 + t⁻¹` and
+  `-t + 3 - t⁻¹`.
+
+## References
+
+* W. B. R. Lickorish, *An Introduction to Knot Theory*, Springer GTM 175 (1997), Chapters 6 and 8
+  (Seifert matrices, S-equivalence, and the Conway-normalised Alexander polynomial).
+* G. Burde, H. Zieschang, *Knots*, 2nd ed., de Gruyter (2003), Chapter 8.
+-/
+
+public section
+
+open Matrix LaurentPolynomial
+
+namespace TauCeti.KnotTheory
+
+variable {R : Type*} {ι : Type*}
+
+section CommRing
+
+variable [CommRing R]
+
+/-- The Alexander matrix `T • V - Vᵀ` of a square matrix `V` over `R`, with entries in the ring
+`R[T;T⁻¹]` of Laurent polynomials.
+
+This is `t^(1/2)` times the classical matrix `t^(1/2) V - t^(-1/2) Vᵀ`, so for `V` of size `2 * g`
+its determinant is `T ^ g` times the classical one; the normalisation is restored in
+`TauCeti.KnotTheory.alexander`. -/
+noncomputable def alexanderMatrix (V : Matrix ι ι R) : Matrix ι ι R[T;T⁻¹] :=
+  (T 1 : R[T;T⁻¹]) • V.map C - (V.map C)ᵀ
+
+/-- The entries of the Alexander matrix. -/
+@[simp]
+theorem alexanderMatrix_apply (V : Matrix ι ι R) (i j : ι) :
+    alexanderMatrix V i j = T 1 * C (V i j) - C (V j i) := by
+  simp [alexanderMatrix]
+
+/-- Transposing the Alexander matrix transposes the underlying matrix. -/
+@[simp]
+theorem transpose_alexanderMatrix (V : Matrix ι ι R) :
+    (alexanderMatrix V)ᵀ = alexanderMatrix Vᵀ := by
+  ext i j
+  simp [alexanderMatrix_apply, Matrix.transpose_apply]
+
+/-- Substituting `T⁻¹` for `T` in the Alexander matrix transposes it and rescales it by `-T⁻¹`.
+This is the matrix-level source of the symmetry of the Alexander polynomial. -/
+theorem map_invert_alexanderMatrix (V : Matrix ι ι R) :
+    (alexanderMatrix V).map invert = (-T (-1) : R[T;T⁻¹]) • (alexanderMatrix V)ᵀ := by
+  have hT : (T (-1) : R[T;T⁻¹]) * T 1 = 1 := by rw [← T_add]; norm_num
+  refine Matrix.ext fun i j => ?_
+  simp only [Matrix.map_apply, alexanderMatrix_apply, Matrix.transpose_apply,
+    Matrix.smul_apply, smul_eq_mul, map_sub, map_mul, invert_C, invert_T, mul_sub, neg_mul]
+  rw [← mul_assoc, hT, one_mul]
+  ring
+
+/-- Evaluating the Alexander matrix at a unit parameter gives the usual matrix
+`x • V - Vᵀ`, with coefficients transported by the chosen ring homomorphism. -/
+@[simp]
+theorem map_eval₂_alexanderMatrix {S : Type*} [CommRing S] (f : R →+* S) (x : Sˣ)
+    (V : Matrix ι ι R) :
+    (alexanderMatrix V).map (eval₂ f x) = (x : S) • V.map f - (V.map f)ᵀ := by
+  ext i j
+  simp only [Matrix.map_apply, alexanderMatrix_apply, map_sub, map_mul,
+    eval₂_C, eval₂_T, _root_.zpow_one, Matrix.sub_apply,
+    Matrix.smul_apply, smul_eq_mul, Matrix.transpose_apply]
+
+/-- Reindexing both axes of a matrix reindexes its Alexander matrix. -/
+@[simp]
+theorem _root_.Matrix.alexanderMatrix_submatrix {κ : Type*} (V : Matrix ι ι R) (e : κ → ι) :
+    alexanderMatrix (V.submatrix e e) = (alexanderMatrix V).submatrix e e := by
+  ext i j
+  simp
+
+/-- The Alexander matrix of a block diagonal matrix is block diagonal. -/
+@[simp]
+theorem alexanderMatrix_fromBlocks_zero {κ : Type*} (V : Matrix ι ι R) (W : Matrix κ κ R) :
+    alexanderMatrix (fromBlocks V 0 0 W) =
+      fromBlocks (alexanderMatrix V) 0 0 (alexanderMatrix W) := by
+  ext (i | i) (j | j) <;> simp
+
+end CommRing
+
+section Enlargement
+
+variable [Zero R]
+
+/-- The two extra columns of an enlargement: a chosen vector `ξ` in the first, zero in the
+second. -/
+def enlargeBlock (ξ : ι → R) : Matrix ι (Fin 2) R :=
+  Matrix.of fun i => ![ξ i, 0]
+
+/-- The first column of the enlargement block is `ξ`. -/
+@[simp]
+theorem enlargeBlock_apply_zero (ξ : ι → R) (i : ι) : enlargeBlock ξ i 0 = ξ i := by
+  simp [enlargeBlock]
+
+/-- The second column of the enlargement block vanishes. -/
+@[simp]
+theorem enlargeBlock_apply_one (ξ : ι → R) (i : ι) : enlargeBlock ξ i 1 = 0 := by
+  simp [enlargeBlock]
+
+variable [One R]
+
+/-- The column enlargement of a Seifert matrix by a vector `ξ`, the block matrix
+
+```
+⎛ V  ξ  0 ⎞
+⎜ 0  0  1 ⎟
+⎝ 0  0  0 ⎠
+```
+
+Adding a tube to a Seifert surface changes its Seifert matrix by this move (or by the transposed
+move `TauCeti.KnotTheory.enlargeRow`) up to a change of basis, and the two enlargements together
+with congruence are what generate S-equivalence of Seifert matrices. -/
+def enlargeColumn (V : Matrix ι ι R) (ξ : ι → R) : Matrix (ι ⊕ Fin 2) (ι ⊕ Fin 2) R :=
+  fromBlocks V (enlargeBlock ξ) 0 !![0, 1; 0, 0]
+
+/-- The old block of a column enlargement is the original matrix. -/
+@[simp]
+theorem enlargeColumn_apply_inl_inl (V : Matrix ι ι R) (ξ : ι → R) (i j : ι) :
+    enlargeColumn V ξ (Sum.inl i) (Sum.inl j) = V i j := by
+  simp [enlargeColumn]
+
+/-- The first new column of a column enlargement is `ξ`. -/
+@[simp]
+theorem enlargeColumn_apply_inl_inr_zero (V : Matrix ι ι R) (ξ : ι → R) (i : ι) :
+    enlargeColumn V ξ (Sum.inl i) (Sum.inr 0) = ξ i := by
+  simp [enlargeColumn]
+
+/-- The second new column of a column enlargement vanishes on the old rows. -/
+@[simp]
+theorem enlargeColumn_apply_inl_inr_one (V : Matrix ι ι R) (ξ : ι → R) (i : ι) :
+    enlargeColumn V ξ (Sum.inl i) (Sum.inr 1) = 0 := by
+  simp [enlargeColumn]
+
+/-- The new rows of a column enlargement vanish on the old columns. -/
+@[simp]
+theorem enlargeColumn_apply_inr_inl (V : Matrix ι ι R) (ξ : ι → R) (i : Fin 2) (j : ι) :
+    enlargeColumn V ξ (Sum.inr i) (Sum.inl j) = 0 := by
+  simp [enlargeColumn]
+
+/-- The new `2 × 2` block of a column enlargement, at `(0, 0)`. -/
+@[simp]
+theorem enlargeColumn_apply_inr_zero_inr_zero (V : Matrix ι ι R) (ξ : ι → R) :
+    enlargeColumn V ξ (Sum.inr 0) (Sum.inr 0) = 0 := by
+  simp [enlargeColumn]
+
+/-- The new `2 × 2` block of a column enlargement, at `(0, 1)`: the single new `1`. -/
+@[simp]
+theorem enlargeColumn_apply_inr_zero_inr_one (V : Matrix ι ι R) (ξ : ι → R) :
+    enlargeColumn V ξ (Sum.inr 0) (Sum.inr 1) = 1 := by
+  simp [enlargeColumn]
+
+/-- The new `2 × 2` block of a column enlargement, at `(1, 0)`. -/
+@[simp]
+theorem enlargeColumn_apply_inr_one_inr_zero (V : Matrix ι ι R) (ξ : ι → R) :
+    enlargeColumn V ξ (Sum.inr 1) (Sum.inr 0) = 0 := by
+  simp [enlargeColumn]
+
+/-- The new `2 × 2` block of a column enlargement, at `(1, 1)`. -/
+@[simp]
+theorem enlargeColumn_apply_inr_one_inr_one (V : Matrix ι ι R) (ξ : ι → R) :
+    enlargeColumn V ξ (Sum.inr 1) (Sum.inr 1) = 0 := by
+  simp [enlargeColumn]
+
+/-- The row enlargement of a Seifert matrix by a vector `η`, the transpose of the column
+enlargement, that is the block matrix
+
+```
+⎛ V  0  0 ⎞
+⎜ η  0  0 ⎟
+⎝ 0  1  0 ⎠
+```
+-/
+def enlargeRow (V : Matrix ι ι R) (η : ι → R) : Matrix (ι ⊕ Fin 2) (ι ⊕ Fin 2) R :=
+  fromBlocks V 0 (enlargeBlock η)ᵀ !![0, 0; 1, 0]
+
+/-- A row enlargement is the transpose of the column enlargement of the transpose. -/
+theorem enlargeRow_def (V : Matrix ι ι R) (η : ι → R) :
+    enlargeRow V η = (enlargeColumn Vᵀ η)ᵀ := by
+  ext (i | i) (j | j)
+  · simp [enlargeRow, enlargeColumn, Matrix.transpose_apply]
+  · fin_cases j <;> simp [enlargeRow, enlargeColumn, Matrix.transpose_apply]
+  · fin_cases i <;> simp [enlargeRow, enlargeColumn, Matrix.transpose_apply]
+  · fin_cases i <;> fin_cases j <;> simp [enlargeRow, enlargeColumn, Matrix.transpose_apply]
+
+/-- The old block of a row enlargement is the original matrix. -/
+@[simp]
+theorem enlargeRow_apply_inl_inl (V : Matrix ι ι R) (η : ι → R) (i j : ι) :
+    enlargeRow V η (Sum.inl i) (Sum.inl j) = V i j := by
+  simp [enlargeRow]
+
+/-- The new columns of a row enlargement vanish on the old rows. -/
+@[simp]
+theorem enlargeRow_apply_inl_inr (V : Matrix ι ι R) (η : ι → R) (i : ι) (j : Fin 2) :
+    enlargeRow V η (Sum.inl i) (Sum.inr j) = 0 := by
+  simp [enlargeRow]
+
+/-- The first new row of a row enlargement is `η`. -/
+@[simp]
+theorem enlargeRow_apply_inr_zero_inl (V : Matrix ι ι R) (η : ι → R) (j : ι) :
+    enlargeRow V η (Sum.inr 0) (Sum.inl j) = η j := by
+  simp [enlargeRow]
+
+/-- The second new row of a row enlargement vanishes on the old columns. -/
+@[simp]
+theorem enlargeRow_apply_inr_one_inl (V : Matrix ι ι R) (η : ι → R) (j : ι) :
+    enlargeRow V η (Sum.inr 1) (Sum.inl j) = 0 := by
+  simp [enlargeRow]
+
+/-- The new `2 × 2` block of a row enlargement, at `(0, 0)`. -/
+@[simp]
+theorem enlargeRow_apply_inr_zero_inr_zero (V : Matrix ι ι R) (η : ι → R) :
+    enlargeRow V η (Sum.inr 0) (Sum.inr 0) = 0 := by
+  simp [enlargeRow]
+
+/-- The new `2 × 2` block of a row enlargement, at `(0, 1)`. -/
+@[simp]
+theorem enlargeRow_apply_inr_zero_inr_one (V : Matrix ι ι R) (η : ι → R) :
+    enlargeRow V η (Sum.inr 0) (Sum.inr 1) = 0 := by
+  simp [enlargeRow]
+
+/-- The new `2 × 2` block of a row enlargement, at `(1, 0)`: the single new `1`. -/
+@[simp]
+theorem enlargeRow_apply_inr_one_inr_zero (V : Matrix ι ι R) (η : ι → R) :
+    enlargeRow V η (Sum.inr 1) (Sum.inr 0) = 1 := by
+  simp [enlargeRow]
+
+/-- The new `2 × 2` block of a row enlargement, at `(1, 1)`. -/
+@[simp]
+theorem enlargeRow_apply_inr_one_inr_one (V : Matrix ι ι R) (η : ι → R) :
+    enlargeRow V η (Sum.inr 1) (Sum.inr 1) = 0 := by
+  simp [enlargeRow]
+
+/-- A column enlargement, reindexed onto the canonical finite type of the enlarged size. -/
+def enlargeColumnFin {n : ℕ} (V : Matrix (Fin n) (Fin n) R) (xi : Fin n → R) :
+    Matrix (Fin (n + 2)) (Fin (n + 2)) R :=
+  (enlargeColumn V xi).submatrix finSumFinEquiv.symm finSumFinEquiv.symm
+
+/-- The defining formula for a canonically reindexed column enlargement. -/
+theorem enlargeColumnFin_def {n : ℕ} (V : Matrix (Fin n) (Fin n) R) (xi : Fin n → R) :
+    enlargeColumnFin V xi =
+      (enlargeColumn V xi).submatrix finSumFinEquiv.symm finSumFinEquiv.symm := (rfl)
+
+/-- A row enlargement, reindexed onto the canonical finite type of the enlarged size. -/
+def enlargeRowFin {n : ℕ} (V : Matrix (Fin n) (Fin n) R) (eta : Fin n → R) :
+    Matrix (Fin (n + 2)) (Fin (n + 2)) R :=
+  (enlargeRow V eta).submatrix finSumFinEquiv.symm finSumFinEquiv.symm
+
+/-- The defining formula for a canonically reindexed row enlargement. -/
+theorem enlargeRowFin_def {n : ℕ} (V : Matrix (Fin n) (Fin n) R) (eta : Fin n → R) :
+    enlargeRowFin V eta =
+      (enlargeRow V eta).submatrix finSumFinEquiv.symm finSumFinEquiv.symm := (rfl)
+
+end Enlargement
+
+section NonAssocSemiring
+
+variable [NonAssocSemiring R] {S : Type*} [NonAssocSemiring S]
+
+/-- Ring homomorphisms commute with column enlargement. -/
+@[simp]
+theorem map_enlargeColumn (f : R →+* S) (V : Matrix ι ι R) (xi : ι → R) :
+    (enlargeColumn V xi).map f = enlargeColumn (V.map f) (f ∘ xi) := by
+  ext (i | i) (j | j)
+  · simp
+  · fin_cases j <;> simp [Function.comp_apply]
+  · fin_cases i <;> simp
+  · fin_cases i <;> fin_cases j <;> simp
+
+/-- Ring homomorphisms commute with row enlargement. -/
+@[simp]
+theorem map_enlargeRow (f : R →+* S) (V : Matrix ι ι R) (eta : ι → R) :
+    (enlargeRow V eta).map f = enlargeRow (V.map f) (f ∘ eta) := by
+  rw [enlargeRow_def, enlargeRow_def, transpose_map, map_enlargeColumn, transpose_map]
+
+/-- Ring homomorphisms commute with canonically reindexed column enlargement. -/
+@[simp]
+theorem map_enlargeColumnFin {n : ℕ} (f : R →+* S)
+    (V : Matrix (Fin n) (Fin n) R) (xi : Fin n → R) :
+    (enlargeColumnFin V xi).map f = enlargeColumnFin (V.map f) (f ∘ xi) := by
+  rw [enlargeColumnFin_def, enlargeColumnFin_def, ← submatrix_map, map_enlargeColumn]
+
+/-- Ring homomorphisms commute with canonically reindexed row enlargement. -/
+@[simp]
+theorem map_enlargeRowFin {n : ℕ} (f : R →+* S)
+    (V : Matrix (Fin n) (Fin n) R) (eta : Fin n → R) :
+    (enlargeRowFin V eta).map f = enlargeRowFin (V.map f) (f ∘ eta) := by
+  rw [enlargeRowFin_def, enlargeRowFin_def, ← submatrix_map, map_enlargeRow]
+
+end NonAssocSemiring
+
+variable [CommRing R]
+
+/-- The Alexander matrix of a column enlargement, in blocks. The bottom-right block is the only
+new content: it is invertible with determinant `T`, which is where the extra factor of `T` in
+`TauCeti.KnotTheory.det_alexanderMatrix_enlargeColumn` comes from. -/
+theorem alexanderMatrix_enlargeColumn (V : Matrix ι ι R) (ξ : ι → R) :
+    alexanderMatrix (enlargeColumn V ξ) =
+      fromBlocks (alexanderMatrix V) ((T 1 : R[T;T⁻¹]) • (enlargeBlock ξ).map C)
+        (-((enlargeBlock ξ).map C)ᵀ) !![0, T 1; -1, 0] := by
+  refine Matrix.ext fun i j => ?_
+  rcases i with i | i <;> rcases j with j | j
+  · simp [enlargeColumn, alexanderMatrix_apply]
+  · simp [enlargeColumn, alexanderMatrix_apply]
+  · simp [enlargeColumn, alexanderMatrix_apply, Matrix.transpose_apply]
+  · fin_cases i <;> fin_cases j <;> simp [enlargeColumn, alexanderMatrix_apply]
+
+/-- Congruence of matrices is congruence of Alexander matrices. -/
+theorem alexanderMatrix_congruence {κ : Type*} [Fintype ι] (P : Matrix κ ι R)
+    (V : Matrix ι ι R) :
+    alexanderMatrix (P * V * Pᵀ) = P.map C * alexanderMatrix V * (P.map C)ᵀ := by
+  simp [alexanderMatrix, Matrix.map_mul, Matrix.transpose_mul, Matrix.mul_sub, Matrix.sub_mul,
+    Matrix.transpose_map, Matrix.mul_assoc, Matrix.mul_smul, Matrix.smul_mul]
+
+variable [Fintype ι] [DecidableEq ι]
+
+/-- Transposing a matrix does not change its Alexander determinant. -/
+theorem det_alexanderMatrix_transpose (V : Matrix ι ι R) :
+    (alexanderMatrix Vᵀ).det = (alexanderMatrix V).det := by
+  rw [← transpose_alexanderMatrix, Matrix.det_transpose]
+
+/-- Substituting `T⁻¹` for `T` multiplies the unnormalised Alexander determinant by
+`(-1) ^ n * T ^ (-n)`, where `n` is the size of the matrix. -/
+theorem invert_det_alexanderMatrix (V : Matrix ι ι R) :
+    invert ((alexanderMatrix V).det) =
+      (-1 : R[T;T⁻¹]) ^ Fintype.card ι * T (-(Fintype.card ι : ℤ)) * (alexanderMatrix V).det := by
+  rw [AlgEquiv.map_det, AlgEquiv.mapMatrix_apply, map_invert_alexanderMatrix, Matrix.det_smul,
+    Matrix.det_transpose, neg_pow, T_pow, mul_neg_one, mul_assoc]
+
+/-- Congruence multiplies the Alexander determinant by the square of the determinant of the
+congruence matrix. -/
+theorem det_alexanderMatrix_congruence (P V : Matrix ι ι R) :
+    (alexanderMatrix (P * V * Pᵀ)).det = C P.det ^ 2 * (alexanderMatrix V).det := by
+  rw [alexanderMatrix_congruence, Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose,
+    ← RingHom.mapMatrix_apply, ← RingHom.map_det]
+  ring
+
+/-- The Conway-normalised Alexander polynomial of a Seifert matrix `V`: the determinant of
+`t^(1/2) V - t^(-1/2) Vᵀ`, written without half-integer powers as `T ^ (-g) * det (T • V - Vᵀ)`
+for `V` of size `2 * g`.
+
+A Seifert matrix always has even size, so `Fintype.card ι / 2` is the genus `g` of the underlying
+Seifert surface; the results below that depend on the size being even take `Fintype.card ι = 2 * g`
+as an explicit hypothesis. -/
+noncomputable def alexander (V : Matrix ι ι R) : R[T;T⁻¹] :=
+  T (-((Fintype.card ι / 2 : ℕ) : ℤ)) * (alexanderMatrix V).det
+
+/-- The defining formula for the Alexander polynomial of an arbitrary finite matrix. -/
+theorem alexander_def (V : Matrix ι ι R) :
+    alexander V = T (-((Fintype.card ι / 2 : ℕ) : ℤ)) * (alexanderMatrix V).det := (rfl)
+
+/-- The normalized Alexander polynomial is unchanged by a simultaneous bijective reindexing
+of its rows and columns, including between different finite index types. -/
+@[simp]
+theorem _root_.Matrix.alexander_submatrix_equiv_self {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (V : Matrix ι ι R) (e : κ ≃ ι) :
+    alexander (V.submatrix e e) = alexander V := by
+  simp only [alexander_def, alexanderMatrix_submatrix, Matrix.det_submatrix_equiv_self,
+    Fintype.card_congr e]
+
+/-- Transporting coefficients of the Alexander polynomial agrees with transporting
+the entries of the underlying matrix. -/
+@[simp]
+theorem map_alexander {S : Type*} [CommRing S] (g : R →+* S) (V : Matrix ι ι R) :
+    AddMonoidAlgebra.mapRingHom ℤ g (alexander V) = alexander (V.map g) := by
+  have hT (n : ℤ) : AddMonoidAlgebra.mapRingHom ℤ g (T n) = T n := by
+    simp only [T, AddMonoidAlgebra.mapRingHom_single, map_one]
+  have hC (r : R) : AddMonoidAlgebra.mapRingHom ℤ g (C r) = C (g r) := by
+    rw [← single_eq_C, AddMonoidAlgebra.mapRingHom_single, single_eq_C]
+  have hmatrix : (alexanderMatrix V).map (AddMonoidAlgebra.mapRingHom ℤ g) =
+      alexanderMatrix (V.map g) := by
+    ext i j
+    simp only [Matrix.map_apply, alexanderMatrix_apply, map_sub, map_mul, hT, hC]
+  rw [alexander_def, map_mul, RingHom.map_det, RingHom.mapMatrix_apply, hmatrix,
+    alexander_def, hT]
+
+/-- The value of the normalized Alexander polynomial at a unit parameter, expressed
+as the determinant of the evaluated Alexander matrix. -/
+theorem eval₂_alexander {S : Type*} [CommRing S] (f : R →+* S) (x : Sˣ)
+    (V : Matrix ι ι R) :
+    eval₂ f x (alexander V) =
+      (x ^ (-((Fintype.card ι / 2 : ℕ) : ℤ)) : Sˣ).val *
+        ((x : S) • V.map f - (V.map f)ᵀ).det := by
+  rw [alexander_def, map_mul, eval₂_T, RingHom.map_det,
+    RingHom.mapMatrix_apply, map_eval₂_alexanderMatrix]
+
+/-- Mapping the coefficients before evaluating the Alexander polynomial agrees with
+composing the coefficient homomorphisms. -/
+@[simp]
+theorem eval₂_alexander_map {S A : Type*} [CommRing S] [CommRing A]
+    (f : S →+* A) (g : R →+* S) (x : Aˣ) (V : Matrix ι ι R) :
+    eval₂ f x (alexander (V.map g)) = eval₂ (f.comp g) x (alexander V) := by
+  rw [← map_alexander, eval₂_mapRingHom]
+
+/-- The Alexander polynomial of a matrix of size `2 * g`, with the genus `g` named. -/
+theorem alexander_eq_of_card {g : ℕ} (V : Matrix ι ι R) (h : Fintype.card ι = 2 * g) :
+    alexander V = T (-(g : ℤ)) * (alexanderMatrix V).det := by
+  rw [alexander_def, h]
+  norm_num
+
+/-- **The Alexander polynomial is multiplicative along a block diagonal** whose first block has
+even size, as for the Seifert matrix of a connected sum. -/
+theorem alexander_fromBlocks_zero {κ : Type*} [Fintype κ] [DecidableEq κ] {g : ℕ}
+    (V : Matrix ι ι R) (W : Matrix κ κ R) (hV : Fintype.card ι = 2 * g) :
+    alexander (fromBlocks V 0 0 W) = alexander V * alexander W := by
+  have hcard : Fintype.card (ι ⊕ κ) / 2 = g + Fintype.card κ / 2 := by
+    rw [Fintype.card_sum, hV]
+    omega
+  rw [alexander_eq_of_card V hV]
+  simp only [alexander_def, hcard, alexanderMatrix_fromBlocks_zero, det_fromBlocks_zero₂₁,
+    Nat.cast_add, neg_add, T_add]
+  ring
+
+/-- **The Alexander polynomial is symmetric**: `Δ(t⁻¹) = Δ(t)`. This is exactly what the
+normalisation `T ^ (-g)` buys, and it needs the size of the Seifert matrix to be even. -/
+theorem invert_alexander {g : ℕ} (V : Matrix ι ι R) (h : Fintype.card ι = 2 * g) :
+    invert (alexander V) = alexander V := by
+  have h1 : (-1 : R[T;T⁻¹]) ^ Fintype.card ι = 1 := by
+    rw [h, pow_mul]
+    norm_num
+  have hexp : - -(g : ℤ) + -((2 * g : ℕ) : ℤ) = -(g : ℤ) := by push_cast; ring
+  rw [alexander_eq_of_card V h, map_mul, invert_T, invert_det_alexanderMatrix, h1, one_mul,
+    ← mul_assoc, ← T_add, h, hexp]
+
+/-- Congruence multiplies the Alexander polynomial by the square of the determinant of the
+congruence matrix. -/
+theorem alexander_congruence (P V : Matrix ι ι R) :
+    alexander (P * V * Pᵀ) = C P.det ^ 2 * alexander V := by
+  rw [alexander, alexander, det_alexanderMatrix_congruence]
+  ring
+
+/-- **The Alexander polynomial is a congruence invariant** as soon as the determinant of the
+congruence matrix squares to `1`: `alexander (P * V * Pᵀ) = alexander V`.
+
+The hypothesis `P.det ^ 2 = 1` is not automatic for an invertible `P` over an arbitrary
+commutative ring, where `P.det` need only be a unit; it is automatic in the knot-theoretic case
+`R = ℤ`, where a change of basis of the first homology of the Seifert surface is a matrix in
+`GL (2 * g) ℤ` and so has determinant `±1`. -/
+theorem alexander_congruence_of_det_sq_eq_one {P : Matrix ι ι R} (V : Matrix ι ι R)
+    (hP : P.det ^ 2 = 1) : alexander (P * V * Pᵀ) = alexander V := by
+  rw [alexander_congruence, ← map_pow, hP, map_one, one_mul]
+
+/-- Reversing the orientation of the Seifert surface transposes its Seifert matrix and leaves the
+Alexander polynomial unchanged. -/
+@[simp]
+theorem alexander_transpose (V : Matrix ι ι R) : alexander Vᵀ = alexander V := by
+  rw [alexander, alexander, det_alexanderMatrix_transpose]
+
+/-- Negating a matrix of even size leaves its Alexander polynomial unchanged. With
+`TauCeti.KnotTheory.alexander_transpose`, the Seifert matrix `-Vᵀ` of the mirror image has the
+same Alexander polynomial as `V`. -/
+theorem alexander_neg {g : ℕ} (V : Matrix ι ι R) (h : Fintype.card ι = 2 * g) :
+    alexander (-V) = alexander V := by
+  have hneg : alexanderMatrix (-V) = -alexanderMatrix V := by
+    refine Matrix.ext fun i j => ?_
+    simp only [alexanderMatrix_apply, Matrix.neg_apply, map_neg]
+    ring
+  rw [alexander_eq_of_card _ h, alexander_eq_of_card V h, hneg]
+  simp [det_neg, h, pow_mul]
+
+/-- `Δ(1)` is the determinant of the intersection form `V - Vᵀ` of the Seifert surface. For a
+knot that form is unimodular and skew-symmetric, so `Δ(1) = 1`. -/
+theorem eval₂_one_alexander (V : Matrix ι ι R) :
+    eval₂ (RingHom.id R) 1 (alexander V) = (V - Vᵀ).det := by
+  rw [alexander, map_mul, eval₂_T, RingHom.map_det, RingHom.mapMatrix_apply,
+    map_eval₂_alexanderMatrix]
+  simp
+
+/-- The empty Seifert matrix, that of a disc, has Alexander polynomial `1`: the unknot is
+normalised to `Δ = 1`. -/
+@[simp]
+theorem alexander_of_isEmpty [IsEmpty ι] (V : Matrix ι ι R) : alexander V = 1 := by
+  simp [alexander]
+
+/-- **The unnormalised Alexander determinant picks up exactly one factor of `T` under a column
+enlargement.** -/
+theorem det_alexanderMatrix_enlargeColumn (V : Matrix ι ι R) (ξ : ι → R) :
+    (alexanderMatrix (enlargeColumn V ξ)).det = T 1 * (alexanderMatrix V).det := by
+  -- A unimodular row operation clears the top-right block, leaving a block lower-triangular
+  -- matrix whose new diagonal block has determinant `T`.
+  let X : Matrix ι (Fin 2) R[T;T⁻¹] := Matrix.of fun i => ![0, T 1 * C (ξ i)]
+  have key : fromBlocks 1 X 0 1 * alexanderMatrix (enlargeColumn V ξ) =
+      fromBlocks (alexanderMatrix V) 0 (-((enlargeBlock ξ).map C)ᵀ) !![0, T 1; -1, 0] := by
+    rw [alexanderMatrix_enlargeColumn, fromBlocks_multiply]
+    congr 1
+    · refine Matrix.ext fun i j => ?_
+      simp [X, Matrix.mul_apply]
+    · refine Matrix.ext fun i j => ?_
+      fin_cases j <;> simp [X, Matrix.mul_apply, Fin.sum_univ_two]
+    · simp
+    · simp
+  have hdet := congrArg det key
+  rw [det_mul, det_fromBlocks_zero₂₁, det_one, det_one, one_mul, one_mul,
+    det_fromBlocks_zero₁₂, det_fin_two_of] at hdet
+  rw [hdet]
+  ring
+
+/-- The unnormalised Alexander determinant picks up exactly one factor of `T` under a row
+enlargement. -/
+theorem det_alexanderMatrix_enlargeRow (V : Matrix ι ι R) (η : ι → R) :
+    (alexanderMatrix (enlargeRow V η)).det = T 1 * (alexanderMatrix V).det := by
+  rw [enlargeRow_def, det_alexanderMatrix_transpose, det_alexanderMatrix_enlargeColumn,
+    det_alexanderMatrix_transpose]
+
+/-- **The Alexander polynomial is unchanged by a column enlargement of the Seifert matrix.** The
+extra factor of `T` in the determinant is exactly cancelled by the genus going up by one. -/
+@[simp]
+theorem alexander_enlargeColumn (V : Matrix ι ι R) (ξ : ι → R) :
+    alexander (enlargeColumn V ξ) = alexander V := by
+  have hcard : Fintype.card (ι ⊕ Fin 2) / 2 = Fintype.card ι / 2 + 1 := by
+    simp [Fintype.card_sum]
+  have hexp : -((Fintype.card ι / 2 + 1 : ℕ) : ℤ) + 1 = -((Fintype.card ι / 2 : ℕ) : ℤ) := by
+    push_cast; ring
+  rw [alexander, alexander, det_alexanderMatrix_enlargeColumn, hcard, ← mul_assoc, ← T_add, hexp]
+
+/-- **The Alexander polynomial is unchanged by a row enlargement of the Seifert matrix.** -/
+@[simp]
+theorem alexander_enlargeRow (V : Matrix ι ι R) (η : ι → R) :
+    alexander (enlargeRow V η) = alexander V := by
+  rw [enlargeRow_def, alexander_transpose, alexander_enlargeColumn, alexander_transpose]
+
+/-- **The Alexander polynomial of a genus-one Seifert matrix**: for `V = !![a, b; c, d]`,
+
+`Δ = (t - 2 + t⁻¹) * a * d - (t + t⁻¹) * b * c + b ^ 2 + c ^ 2`.
+
+This is the closed form behind the trefoil and figure-eight computations below. -/
+theorem alexander_fin_two (V : Matrix (Fin 2) (Fin 2) R) :
+    alexander V = (T 1 - 2 + T (-1)) * C (V 0 0) * C (V 1 1)
+      - (T 1 + T (-1)) * C (V 0 1) * C (V 1 0) + (C (V 0 1) ^ 2 + C (V 1 0) ^ 2) := by
+  have hT : (T (-1) : R[T;T⁻¹]) * T 1 = 1 := by rw [← T_add]; norm_num
+  rw [alexander_eq_of_card (g := 1) _ (by simp), Matrix.det_fin_two, alexanderMatrix_apply,
+    alexanderMatrix_apply, alexanderMatrix_apply, alexanderMatrix_apply, Nat.cast_one]
+  linear_combination (C (V 0 0) * C (V 1 1) * (T 1 - 2) - C (V 0 1) * C (V 1 0) * T 1
+    + C (V 0 1) ^ 2 + C (V 1 0) ^ 2) * hT
+
+/-- The Seifert matrix of the right-handed trefoil, read off the standard genus-one Seifert
+surface (Lickorish, *An Introduction to Knot Theory*, Chapter 6). -/
+def trefoilSeifertMatrix : Matrix (Fin 2) (Fin 2) ℤ := !![-1, 1; 0, -1]
+
+/-- The entries of the right-handed trefoil's Seifert matrix. -/
+@[simp]
+theorem trefoilSeifertMatrix_apply (i j : Fin 2) :
+    trefoilSeifertMatrix i j = !![-1, 1; 0, -1] i j := by
+  rw [trefoilSeifertMatrix]
+
+/-- The right-handed trefoil's Seifert matrix, read in an arbitrary additive group with one. -/
+@[simp]
+theorem map_trefoilSeifertMatrix {S : Type*} [AddGroupWithOne S] :
+    trefoilSeifertMatrix.map ((↑) : ℤ → S) = !![-1, 1; 0, -1] := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
+
+/-- The Seifert matrix of the figure-eight knot, read off the standard genus-one Seifert
+surface. -/
+def figureEightSeifertMatrix : Matrix (Fin 2) (Fin 2) ℤ := !![1, 1; 0, -1]
+
+/-- The entries of the figure-eight knot's Seifert matrix. -/
+@[simp]
+theorem figureEightSeifertMatrix_apply (i j : Fin 2) :
+    figureEightSeifertMatrix i j = !![1, 1; 0, -1] i j := by
+  rw [figureEightSeifertMatrix]
+
+/-- The figure-eight knot's Seifert matrix, read in an arbitrary additive group with one. -/
+@[simp]
+theorem map_figureEightSeifertMatrix {S : Type*} [AddGroupWithOne S] :
+    figureEightSeifertMatrix.map ((↑) : ℤ → S) = !![1, 1; 0, -1] := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
+
+/-- The Alexander polynomial of the right-handed trefoil is `t - 1 + t⁻¹`. -/
+theorem alexander_trefoilSeifertMatrix :
+    alexander trefoilSeifertMatrix = T 1 - 1 + T (-1) := by
+  rw [alexander_fin_two]
+  simp [trefoilSeifertMatrix]
+  ring
+
+/-- The Alexander polynomial of the figure-eight knot is `-t + 3 - t⁻¹`. -/
+theorem alexander_figureEightSeifertMatrix :
+    alexander figureEightSeifertMatrix = -T 1 + 3 - T (-1) := by
+  rw [alexander_fin_two]
+  simp [figureEightSeifertMatrix]
+  ring
+
+end TauCeti.KnotTheory
+
+namespace Matrix
+
+open LaurentPolynomial TauCeti.KnotTheory
+
+/-- The Laurent monomial normalizing the Alexander determinant is a unit, so the normalized
+Alexander polynomial generates the same ideal as the determinant. -/
+theorem span_alexander_eq_span_det_alexanderMatrix {R ι : Type*} [CommRing R]
+    [Fintype ι] [DecidableEq ι] (V : Matrix ι ι R) :
+    Ideal.span {alexander V} = Ideal.span {(alexanderMatrix V).det} := by
+  rw [alexander_def, Ideal.span_singleton_mul_left_unit (isUnit_T _)]
+
+end Matrix

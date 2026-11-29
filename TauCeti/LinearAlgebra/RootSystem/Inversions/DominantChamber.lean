@@ -1,0 +1,125 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.RootSystem.Chamber
+public import TauCeti.LinearAlgebra.RootSystem.Inversions.StrongExchange
+
+/-!
+# Inversions of a Weyl-group element that preserves dominance
+
+A Weyl-group element carrying a weight interior to the dominant chamber back into the closed
+dominant chamber sends no positive root to a negative root, so its inversion set is empty. Since an
+element with an empty inversion set is the identity, such an element is the identity: the Weyl
+group acts freely on the interior of the dominant chamber.
+
+For a weight `x` in the closed dominant chamber, the sign of the pairing of a positive root `β`
+with `w x` is controlled by whether `β` is an inversion of `w⁻¹`, since `⟨w x, β^∨⟩` is the pairing
+of `x` with the coroot of `w⁻¹ β`: a negative pairing forces an inversion, and an inversion forces a
+nonpositive pairing.
+
+## Main results
+
+* `TauCeti.mapsTo_posRoots_of_smul_mem_dominantChamber`: such an element maps positive roots to
+  positive roots.
+* `TauCeti.inversions_eq_empty_of_smul_mem_dominantChamber` and
+  `TauCeti.inversions_eq_empty_of_smul_eq_self`: its inversion set is empty.
+* `TauCeti.eq_one_of_smul_mem_dominantChamber`: such an element is the identity.
+* `TauCeti.eq_one_of_smul_eq_self_of_mem_openDominantChamber`: the Weyl group acts freely on the
+  interior of the dominant chamber.
+* `TauCeti.mem_inversions_inv_of_coroot'_smul_neg` and
+  `TauCeti.coroot'_smul_nonpos_of_mem_inversions_inv`: for a dominant weight `x`, a positive root
+  pairing negatively with `w x` is an inversion of `w⁻¹`, and every inversion of `w⁻¹` pairs
+  nonpositively with `w x`.
+
+## References
+
+This file proves the interior case of the uniqueness half of the statement that the closed dominant
+chamber is a fundamental domain for the Weyl group: for a weight interior to the
+dominant chamber the moving element is forced to be the identity, and the Weyl group acts freely
+there. The general case, where a weight on a wall of the chamber is fixed by the reflection in that
+wall and the moving element need not be the identity, is
+`TauCeti/LinearAlgebra/RootSystem/FundamentalDomain.lean`. The proof rests on the chamber
+definitions in `TauCeti/LinearAlgebra/RootSystem/Chamber.lean` and the identity criterion for
+inversion sets in `TauCeti/LinearAlgebra/RootSystem/Inversions/StrongExchange.lean`. The argument
+is the one in J. E. Humphreys, *Introduction to Lie Algebras and Representation Theory*, GTM 9,
+Ch. III, §10.
+-/
+
+public section
+
+open Set
+
+namespace TauCeti
+
+open RootPairing
+
+universe u v w x
+
+variable {ι : Type u} {R : Type v} {M : Type w} {N : Type x}
+  [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+  (P : _root_.RootPairing ι R M N) [LinearOrder R] [IsStrictOrderedRing R] (b : P.Base)
+
+variable [Finite ι] [P.IsCrystallographic] [P.IsReduced] [P.flip.IsReduced] {x : M}
+
+/-- A Weyl-group element carrying a weight interior to the dominant chamber back into the closed
+dominant chamber keeps every positive root positive. -/
+theorem mapsTo_posRoots_of_smul_mem_dominantChamber (w : P.weylGroup)
+    (hx : x ∈ openDominantChamber P b) (hw : w • x ∈ dominantChamber P b) :
+    MapsTo (P.weylGroupToPerm w) (posRoots P b) (posRoots P b) := by
+  intro i hi
+  by_contra hneg
+  rw [not_mem_posRoots_iff_mem_negRoots] at hneg
+  -- The coroot functional of the image at the moved weight is the coroot functional of the root
+  -- at the original weight, hence positive.
+  have h := coroot'_nonpos_of_mem_negRoots P b hw hneg
+  rw [RootPairing.coroot'_weylGroupToPerm_smul] at h
+  exact absurd h (not_le.mpr (coroot'_pos_of_mem_posRoots P b hx hi))
+
+/-- **A Weyl-group element carrying a weight interior to the dominant chamber back into the closed
+dominant chamber has no inversions.** -/
+theorem inversions_eq_empty_of_smul_mem_dominantChamber (w : P.weylGroup)
+    (hx : x ∈ openDominantChamber P b) (hw : w • x ∈ dominantChamber P b) :
+    inversions P b w = ∅ :=
+  (inversions_eq_empty_iff P b w).mpr (mapsTo_posRoots_of_smul_mem_dominantChamber P b w hx hw)
+
+/-- A Weyl-group element fixing a weight interior to the dominant chamber has no inversions. -/
+theorem inversions_eq_empty_of_smul_eq_self (w : P.weylGroup)
+    (hx : x ∈ openDominantChamber P b) (hw : w • x = x) :
+    inversions P b w = ∅ :=
+  inversions_eq_empty_of_smul_mem_dominantChamber P b w hx
+    (by rw [hw]; exact openDominantChamber_subset_dominantChamber P b hx)
+
+/-- **A Weyl-group element carrying a weight interior to the dominant chamber back into the closed
+dominant chamber is the identity.** -/
+theorem eq_one_of_smul_mem_dominantChamber (w : P.weylGroup)
+    (hx : x ∈ openDominantChamber P b) (hw : w • x ∈ dominantChamber P b) : w = 1 :=
+  eq_one_of_inversions_eq_empty (inversions_eq_empty_of_smul_mem_dominantChamber P b w hx hw)
+
+/-- **The Weyl group acts freely on the interior of the dominant chamber.** -/
+theorem eq_one_of_smul_eq_self_of_mem_openDominantChamber (w : P.weylGroup)
+    (hx : x ∈ openDominantChamber P b) (hw : w • x = x) : w = 1 :=
+  eq_one_of_inversions_eq_empty (inversions_eq_empty_of_smul_eq_self P b w hx hw)
+
+/-- **A positive root pairing negatively with a moved dominant weight is an inversion of the
+inverse.** If `x` is dominant and `⟨w x, β^∨⟩ < 0` for a positive root `β`, then `w⁻¹` sends `β`
+to a root pairing negatively with `x`, hence to a negative root. -/
+theorem mem_inversions_inv_of_coroot'_smul_neg (hx : x ∈ dominantChamber P b)
+    {w : P.weylGroup} {i : ι} (hi : b.IsPos i) (hneg : P.coroot' i (w • x) < 0) :
+    i ∈ inversions P b w⁻¹ := by
+  refine (mem_inversions P b w⁻¹ i).mpr ⟨hi, fun hpos ↦ hneg.not_ge ?_⟩
+  rw [← RootPairing.coroot'_weylGroupToPerm_smul P w⁻¹ i (w • x), inv_smul_smul]
+  exact coroot'_nonneg_of_mem_posRoots P b hx ((mem_posRoots P b _).mpr hpos)
+
+/-- **An inversion of the inverse pairs nonpositively with a moved dominant weight.** If `x` is
+dominant and `w⁻¹` sends the positive root `β` to a negative root, then `⟨w x, β^∨⟩ ≤ 0`. -/
+theorem coroot'_smul_nonpos_of_mem_inversions_inv (hx : x ∈ dominantChamber P b)
+    {w : P.weylGroup} {i : ι} (hi : i ∈ inversions P b w⁻¹) : P.coroot' i (w • x) ≤ 0 := by
+  rw [← RootPairing.coroot'_weylGroupToPerm_smul P w⁻¹ i (w • x), inv_smul_smul]
+  exact coroot'_nonpos_of_mem_negRoots P b hx
+    ((mem_negRoots P b _).mpr ((mem_inversions P b w⁻¹ i).mp hi).2)
+
+end TauCeti

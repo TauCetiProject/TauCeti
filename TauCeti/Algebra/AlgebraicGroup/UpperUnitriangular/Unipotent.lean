@@ -1,0 +1,250 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Faithful
+public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Basic
+public import TauCeti.Algebra.AlgebraicGroup.UpperUnitriangular.Scheme
+public import Mathlib.LinearAlgebra.TensorProduct.Pi
+
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
+import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Naturality
+import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
+
+/-!
+# The upper-unitriangular group is unipotent
+
+For a natural number `n`, corestricting the standard `O(GL_n)`-comodule along
+`O(GL_n) → O(U_n)` gives the standard comodule of `O(U_n)` on `R^n`. Its coaction is given by
+the generic upper-unitriangular matrix. Its coordinate morphism is the closed immersion
+`U_n → GL_n`, so this comodule is faithful. At every point its action is
+the corresponding upper-unitriangular matrix, hence is unipotent.  The faithful-representation
+criterion then proves that every geometric point of `U_n` is unipotent.
+
+The coordinate ring is a polynomial algebra in the entries strictly above the diagonal.  It is
+therefore smooth; over a field this makes `U_n` a smooth unipotent affine group.
+
+## Main declarations
+
+* `TauCeti.UpperUnitriangular.standardComodule`: the standard faithful comodule of `O(U_n)`.
+* `TauCeti.UpperUnitriangular.isUnipotentPoint`: every point of `U_n` valued in a field extension
+  is unipotent.
+* `TauCeti.UpperUnitriangular.smoothUnipotentCommHopfAlgProperty_coordinateHopfAlgebra`:
+  `U_n` over a field is smooth unipotent.
+
+## References
+
+* J. C. Jantzen, *Representations of Algebraic Groups*, I.2.
+* T. A. Springer, *Linear Algebraic Groups*, §2.4.
+-/
+
+public section
+
+open Module WithConv
+open scoped TensorProduct
+
+namespace TauCeti.UpperUnitriangular
+
+universe u w
+
+variable (R : Type u) [CommRing R]
+variable (n : ℕ)
+
+/-- The standard coaction of `O(U_n)` on column vectors.  On the `j`-th basis vector it is the
+`j`-th column of the generic upper-unitriangular matrix. -/
+noncomputable def standardCoact :
+    (Fin n → R) →ₗ[R] (Fin n → R) ⊗[R] coordinateHopfAlgebra R (Fin n) :=
+  (Pi.basisFun R (Fin n)).constr R fun j ↦
+    ∑ i, (Pi.single i (1 : R) : Fin n → R) ⊗ₜ[R]
+      coordinateHopfAlgebraAlgEquiv R (Fin n) (genericMatrix R (Fin n) i j)
+
+/-- The standard coaction on a basis vector is the corresponding column of the generic matrix. -/
+@[simp]
+theorem standardCoact_apply_basisFun (j : Fin n) :
+    standardCoact R n (Pi.single j 1) =
+      ∑ i, (Pi.single i (1 : R) : Fin n → R) ⊗ₜ[R]
+        coordinateHopfAlgebraAlgEquiv R (Fin n) (genericMatrix R (Fin n) i j) := by
+  rw [standardCoact, ← Pi.basisFun_apply, Basis.constr_basis]
+
+/-- The standard right comodule of the upper-unitriangular coordinate Hopf algebra, obtained by
+corestricting the standard general-linear comodule along `O(GL_n) → O(U_n)`. -/
+@[instance_reducible]
+noncomputable def standardComodule :
+    Comodule R (coordinateHopfAlgebra R (Fin n)) (Fin n → R) := by
+  let _ := GeneralLinear.standardComodule R n
+  exact Comodule.Corestrict (M := Fin n → R) (coordinateMap R n).hom.toCoalgHom
+
+/-- The coaction of the standard comodule is `standardCoact`. -/
+theorem standardComodule_coact :
+    (standardComodule R n).coact = standardCoact R n := by
+  let _ := GeneralLinear.standardComodule R n
+  rw [standardComodule]
+  apply (Pi.basisFun R (Fin n)).ext
+  intro j
+  rw [Comodule.corestrict_coact_apply, GeneralLinear.standardComodule_coact,
+    Pi.basisFun_apply, GeneralLinear.standardCoact_apply_basisFun, standardCoact_apply_basisFun]
+  simp [BialgHom.toCoalgHom_apply]
+
+attribute [local instance] standardComodule
+
+/-- The coefficient matrix of the standard comodule is the generic upper-unitriangular matrix. -/
+theorem coefficientMatrix_basisFun :
+    Comodule.coefficientMatrix (C := coordinateHopfAlgebra R (Fin n))
+        (Pi.basisFun R (Fin n)) = fun i j ↦
+          coordinateHopfAlgebraAlgEquiv R (Fin n) (genericMatrix R (Fin n) i j) := by
+  let _ := GeneralLinear.standardComodule R n
+  rw [standardComodule]
+  rw [Comodule.coefficientMatrix_corestrict, GeneralLinear.coefficientMatrix_basisFun]
+  ext i j
+  rw [Matrix.map_apply, GeneralLinear.genericMatrix_apply]
+  simp [BialgHom.toCoalgHom_apply, coordinateMap_genericMatrix_apply]
+
+/-- The coordinate morphism of the standard comodule is the coordinate morphism of the closed
+immersion `U_n → GL_n`. -/
+theorem coordinateBialgHom_basisFun :
+    Comodule.coordinateBialgHom (H := coordinateHopfAlgebra R (Fin n))
+        (Pi.basisFun R (Fin n)) = (coordinateMap R n).hom := by
+  let _ := GeneralLinear.standardComodule R n
+  rw [standardComodule]
+  rw [Comodule.coordinateBialgHom_corestrict,
+    GeneralLinear.coordinateBialgHom_basisFun, BialgHom.comp_id]
+
+/-- The standard comodule of `U_n` is faithful. -/
+theorem isFaithful_standardComodule :
+    Comodule.IsFaithful (k := R) (H := coordinateHopfAlgebra R (Fin n))
+      (V := Fin n → R) := by
+  rw [Comodule.isFaithful_iff_isClosedImmersion_coordinateGroupSchemeHom
+      (b := Pi.basisFun R (Fin n)),
+    Comodule.isClosedImmersion_coordinateGroupSchemeHom_iff,
+    coordinateBialgHom_basisFun]
+  exact coordinateMap_surjective R n
+
+section PointAction
+
+variable {A : Type w} [CommRing A] [Algebra R A]
+
+/-- The canonical identification of the scalar extension of the standard module with `A^n`. -/
+noncomputable abbrev standardScalarExtensionEquiv :
+    A ⊗[R] (Fin n → R) ≃ₗ[A] Fin n → A :=
+  TensorProduct.piScalarRight R A A (Fin n)
+
+/-- Under the canonical scalar-extension equivalence, a point acts through its associated
+upper-unitriangular matrix. -/
+theorem standardScalarExtensionEquiv_comp_endOfPoint
+    (g : WithConv (coordinateHopfAlgebra R (Fin n) →ₐ[R] A)) :
+    (standardScalarExtensionEquiv R n).toLinearMap.comp
+        (Comodule.endOfPoint (Fin n → R) g.ofConv) =
+      (Matrix.GeneralLinearGroup.toLin
+        (pointToUpperUnitriangular R (Fin n) g : Matrix.GeneralLinearGroup (Fin n) A) :
+          (Fin n → A) →ₗ[A] Fin n → A).comp
+            (standardScalarExtensionEquiv R n).toLinearMap := by
+  apply ((Pi.basisFun R (Fin n)).baseChange A).ext
+  intro j
+  simp only [LinearMap.comp_apply, Module.Basis.baseChange_apply]
+  rw [Comodule.endOfPoint_tmul, standardComodule_coact, Pi.basisFun_apply,
+    standardCoact_apply_basisFun]
+  simp only [map_sum, LinearMap.lTensor_tmul, AlgHom.toLinearMap_apply,
+    TensorProduct.comm_tmul, one_smul, Matrix.GeneralLinearGroup.toLin_apply,
+    Matrix.mulVecLin_apply]
+  ext i
+  simp only [Finset.sum_apply, Matrix.mulVec, dotProduct]
+  simp [TensorProduct.piScalarRight_apply, TensorProduct.piScalarRightHom_tmul,
+    Pi.single_apply, pointToUpperUnitriangular_apply]
+
+/-- Transporting the standard point action to `A^n` gives the natural linear action of the
+associated upper-unitriangular matrix. -/
+theorem congrLinearEquiv_pointsAction_eq_toLin
+    (g : WithConv (coordinateHopfAlgebra R (Fin n) →ₐ[R] A)) :
+    LinearMap.GeneralLinearGroup.ofLinearEquiv
+        ((standardScalarExtensionEquiv R n).symm ≪≫ₗ
+          ((LinearMap.GeneralLinearGroup.ofLinearEquiv
+            (Comodule.pointsAction (Fin n → R) g)).toLinearEquiv ≪≫ₗ
+              standardScalarExtensionEquiv R n)) =
+      Matrix.GeneralLinearGroup.toLin
+        (pointToUpperUnitriangular R (Fin n) g : Matrix.GeneralLinearGroup (Fin n) A) := by
+  apply Units.ext
+  apply LinearMap.ext
+  intro x
+  simp only [LinearMap.GeneralLinearGroup.coe_ofLinearEquiv,
+    LinearMap.GeneralLinearGroup.coe_toLinearEquiv, LinearEquiv.trans_apply]
+  have haction := LinearMap.congr_fun
+    (Comodule.pointsAction_toLinearMap (Fin n → R) g)
+    ((standardScalarExtensionEquiv R n).symm x)
+  have h := LinearMap.congr_fun (standardScalarExtensionEquiv_comp_endOfPoint R n g)
+    ((standardScalarExtensionEquiv R n).symm x)
+  calc
+    _ = (standardScalarExtensionEquiv R n)
+        (Comodule.endOfPoint (Fin n → R) g.ofConv
+          ((standardScalarExtensionEquiv R n).symm x)) :=
+      congrArg (standardScalarExtensionEquiv R n) haction
+    _ = _ := by simpa using h
+
+/-- The standard representation sends every point of `U_n` to a unipotent automorphism. -/
+theorem isUnipotent_pointsAction
+    (g : WithConv (coordinateHopfAlgebra R (Fin n) →ₐ[R] A)) :
+    LinearMap.GeneralLinearGroup.IsUnipotent
+      (LinearMap.GeneralLinearGroup.ofLinearEquiv
+        (Comodule.pointsAction (Fin n → R) g)) := by
+  apply (LinearMap.GeneralLinearGroup.isUnipotent_congrLinearEquiv_iff
+    (standardScalarExtensionEquiv R n)
+    (LinearMap.GeneralLinearGroup.ofLinearEquiv
+      (Comodule.pointsAction (Fin n → R) g))).mp
+  rw [LinearMap.GeneralLinearGroup.congrLinearEquiv_apply, congrLinearEquiv_pointsAction_eq_toLin]
+  exact UpperUnitriangularGroup.isUnipotent_toLin (pointToUpperUnitriangular R (Fin n) g)
+
+end PointAction
+
+section Unipotent
+
+variable {k K : Type u} [Field k] [Field K] [Algebra k K]
+
+/-- Every point of the upper-unitriangular coordinate Hopf algebra over a field is
+unipotent. -/
+theorem isUnipotentPoint
+    (g : WithConv (coordinateHopfAlgebra k (Fin n) →ₐ[k] K)) :
+    HopfAlgebra.IsUnipotentPoint g := by
+  have key (L : Type u) [Field L] [Algebra k L] [PerfectField L]
+      (g : WithConv (coordinateHopfAlgebra k (Fin n) →ₐ[k] L)) :
+      HopfAlgebra.IsUnipotentPoint g := by
+    let M : FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k (Fin n)) :=
+      FGComoduleCat.of (R := k) (C := coordinateHopfAlgebra k (Fin n)) (Fin n → k)
+    rw [HopfAlgebra.isUnipotentPoint_iff_isUnipotent_pointsAction_of_isFaithful M
+      (isFaithful_standardComodule k n) g]
+    exact isUnipotent_pointsAction k n g
+  exact (HopfAlgebra.isUnipotentPoint_toConv_comp_iff g
+    (IsScalarTower.toAlgHom k K (AlgebraicClosure K))).mp (key _ _)
+
+/-- The upper-unitriangular group has only unipotent geometric points. -/
+theorem geometricallyUnipotentPointsCommHopfAlgProperty_coordinateHopfAlgebra
+    (k : Type u) [Field k] :
+    geometricallyUnipotentPointsCommHopfAlgProperty k (coordinateHopfAlgebra k (Fin n)) := by
+  rw [geometricallyUnipotentPointsCommHopfAlgProperty_iff]
+  exact fun g ↦ isUnipotentPoint n g
+
+/-- The upper-unitriangular group is a smooth unipotent affine group. -/
+theorem smoothUnipotentCommHopfAlgProperty_coordinateHopfAlgebra
+    (k : Type u) [Field k] :
+    smoothUnipotentCommHopfAlgProperty k (finiteTypeCoordinateHopfAlgebra k (Fin n)) := by
+  let _ : Algebra.FiniteType k (coordinateHopfAlgebra k (Fin n)) :=
+    Algebra.FiniteType.equiv
+      (inferInstanceAs (Algebra.FiniteType k (CoordinateRing k (Fin n))))
+      (coordinateHopfAlgebraAlgEquiv k (Fin n))
+  let H : FiniteTypeCommHopfAlgCat k :=
+    FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k (Fin n))
+  have hH : finiteTypeCoordinateHopfAlgebra k (Fin n) = H := by
+    apply CategoryTheory.ObjectProperty.FullSubcategory.ext
+    exact finiteTypeCoordinateHopfAlgebra_obj k (Fin n)
+  rw [hH]
+  rw [smoothUnipotentCommHopfAlgProperty_iff]
+  constructor
+  · let _ : Algebra.Smooth k (CoordinateRing k (Fin n)) :=
+      ⟨inferInstance, inferInstance⟩
+    exact Algebra.Smooth.of_equiv (coordinateHopfAlgebraAlgEquiv k (Fin n))
+  · exact fun g ↦ isUnipotentPoint n g
+
+end Unipotent
+
+end TauCeti.UpperUnitriangular

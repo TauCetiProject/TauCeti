@@ -1,0 +1,86 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
+import Mathlib.Algebra.Ring.Hom.InjSurj
+
+/-!
+# Non-zero-divisors of multivariate power series
+
+Mathlib shows that a *single* variable is a non-zero-divisor over an arbitrary semiring
+(`MvPowerSeries.X_mem_nonZeroDivisors`), and that `MvPowerSeries σ R` inherits `NoZeroDivisors`
+from `R`. Between those lies a gap: over a ring that *has* zero divisors, is `X i - X j` still
+regular? It is, and this file proves it. It also records that power series over a domain form a
+domain, the multivariate analogue of Mathlib's instance for `PowerSeries`; subrings of power
+series, such as Tate algebras, then inherit `IsDomain` from Mathlib's subring instance.
+
+## Main results
+
+* `MvPowerSeries.X_sub_X_mem_nonZeroDivisors`: for `i ≠ j`, the difference `X i - X j` is a
+  non-zero-divisor of `MvPowerSeries σ R` over an arbitrary ring.
+* `MvPowerSeries.isDomain_of_isDomain`: a semiring whose power series ring is a domain is
+  a domain.
+
+## Implementation notes
+
+The proof is a coefficient recursion rather than a cancellation in `R`, which is what lets the
+hypotheses on `R` drop. Reading `f * (X i - X j) = 0` at the exponent `d + single i 1` gives
+`coeff d f = coeff (d + single i 1 - single j 1) f` when `d j ≠ 0`, and `coeff d f = 0` when
+`d j = 0`, since the `X j` term is then absent for degree reasons. Each step lowers the
+`j`-exponent by one, so induction on `d j` walks every coefficient down to that base case.
+-/
+
+public section
+
+namespace MvPowerSeries
+
+open Finsupp nonZeroDivisors
+
+variable {σ R : Type*}
+
+/-- Power series in any set of variables over a domain form a domain. -/
+instance [Ring R] [IsDomain R] : IsDomain (MvPowerSeries σ R) :=
+  NoZeroDivisors.to_isDomain _
+
+variable (σ) in
+/-- A semiring `R` is a domain as soon as its power series ring is: the constant-coefficient
+embedding `C` is injective. This is the converse of the `IsDomain (MvPowerSeries σ R)` instance. -/
+theorem isDomain_of_isDomain [Semiring R] [IsDomain (MvPowerSeries σ R)] : IsDomain R :=
+  Function.Injective.isDomain (C (σ := σ) (R := R)) C_injective
+
+/-- **The difference of two distinct variables is a non-zero-divisor**, over an arbitrary ring:
+`f * (X i - X j) = 0` forces `f = 0`, with no hypothesis on `R`.
+
+Compare `MvPowerSeries.X_mem_nonZeroDivisors`, the same statement for a single variable, and the
+`NoZeroDivisors (MvPowerSeries σ R)` instance, which requires `R` to have no zero divisors. -/
+theorem X_sub_X_mem_nonZeroDivisors [Ring R] {i j : σ} (hij : i ≠ j) :
+    X i - X j ∈ (MvPowerSeries σ R)⁰ := by
+  classical
+  have main (f : MvPowerSeries σ R) (hf : f * (X i - X j) = 0) : f = 0 := by
+    suffices H : ∀ n (d : σ →₀ ℕ), d j = n → coeff d f = 0 from
+      ext fun d ↦ by simpa using H (d j) d rfl
+    intro n
+    induction n using Nat.strong_induction_on with
+    | _ n ih =>
+      intro d hd
+      have hji : single j 1 ≤ d + single i 1 ↔ d j ≠ 0 := by
+        simp [single_le_iff, single_eq_of_ne (Ne.symm hij), Nat.one_le_iff_ne_zero]
+      have key := congr(coeff (d + single i 1) $hf)
+      rw [mul_sub, map_sub, X, X, coeff_mul_monomial, coeff_mul_monomial, map_zero] at key
+      simp only [le_add_self, ite_true, add_tsub_cancel_right, mul_one] at key
+      rcases n with _ | n
+      · simpa [hji, hd] using key
+      · simp only [hji.mpr (by simp [hd]), ite_true, sub_eq_zero] at key
+        refine key.trans (ih n n.lt_succ_self _ ?_)
+        simp [tsub_apply, single_eq_of_ne (Ne.symm hij), hd]
+  -- `X i - X j` is central, so cancelling it on the right also cancels it on the left
+  have hcomm (f : MvPowerSeries σ R) : Commute f (X i - X j) :=
+    (f.commute_X i).sub_right (f.commute_X j)
+  rw [mem_nonZeroDivisors_iff]
+  exact ⟨fun f hf ↦ main f ((hcomm f).eq.trans hf), main⟩
+
+end MvPowerSeries

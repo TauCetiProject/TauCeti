@@ -1,0 +1,511 @@
+/-
+Copyright (c) 2024 Chris Birkbeck. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Chris Birkbeck
+-/
+module
+
+public import Mathlib.LinearAlgebra.Finsupp.LSum
+public import TauCeti.NumberTheory.HeckeRing.One
+
+import TauCeti.GroupTheory.Coset.Basic
+
+/-!
+# Hecke rings: associativity
+
+Associativity of the convolution product of Hecke coset modules, in the mixed-level generality
+`HeckeCosetModule Δ H₁ H₂ R × HeckeCosetModule Δ H₂ H₃ R × HeckeCosetModule Δ H₃ H₄ R`, following
+Proposition 3.2 of [Shimura][shimura1971]. The combinatorial input is the invariance of Shimura's
+multiplicity
+`m(g, h; d)` in `d` under the double coset of `d`: both associations of a triple product then
+count the triples of representatives `(σᵢ, τⱼ, υₖ)` with `σᵢ g₁ τⱼ g₂ υₖ g₃ Γ₄ = d Γ₄`, and the
+two bookkeepings are matched through the one-sided description of the multiplicity
+(`multiplicity_eq_card_filter`).
+
+Vendored from mathlib4 PR
+[#41328](https://github.com/leanprover-community/mathlib4/pull/41328) (Chris Birkbeck).
+
+## Main results
+
+* `DoubleCoset.multiplicity_eq_card_filter`: `m(g, h; d)` counts the `σᵢ` with
+  `(σᵢg)⁻¹d ∈ Γ₂hΓ₃`.
+* `DoubleCoset.multiplicity_doubleCoset_congr`: `m(g, h; d)` depends on `d` only through the
+  double coset `Γ₁dΓ₃`. This and the two translation invariances it is built from need no
+  finiteness: they match the fibres by an explicit bijection rather than by counting.
+* `HeckeCosetModule.mul_assoc`: associativity of the convolution product at mixed levels.
+* the `Semiring (𝕋 Δ H R)` instance, and the `Ring (𝕋 Δ H R)` instance over a ring of
+  coefficients.
+-/
+
+public section
+
+open Subgroup DoubleCoset Finsupp
+open scoped Pointwise
+
+namespace DoubleCoset
+
+variable {G : Type*} [Group G] {Γ₁ Γ₂ Γ₃ : Subgroup G}
+
+/-- Splitting the count of a set of pairs along the first coordinate. -/
+private lemma nat_card_prod_setOf {A B : Type*} [Fintype A] [Finite B] (P : A × B → Prop) :
+    Nat.card {p : A × B | P p} = ∑ a : A, Nat.card {b : B | P (a, b)} :=
+  calc Nat.card {p : A × B | P p}
+      = Nat.card (Σ a : A, {b : B | P (a, b)}) :=
+        Nat.card_congr (Equiv.subtypeProdEquivSigmaSubtype fun a b ↦ P (a, b))
+    _ = ∑ a : A, Nat.card {b : B | P (a, b)} := Nat.card_sigma
+
+open Classical in
+/-- Counting a set as a sum of indicators. -/
+private lemma nat_card_setOf_eq_sum {A : Type*} [Fintype A] (P : A → Prop) :
+    Nat.card {a : A | P a} = ∑ a : A, if P a then 1 else 0 := by
+  rw [Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter]
+  simp [Set.mem_ofPred_eq]
+
+/-- Cancelling the left factor `w` in the defining condition of the fibre of the multiplicity. -/
+private lemma mk_mul_out_mul_eq_iff (Γ₂ Γ₃ : Subgroup G) (h w d : G)
+    (j : DecompQuotient Γ₂ Γ₃ h) :
+    ((w * ((j.out : G) * h) : G) : G ⧸ Γ₃) = (d : G ⧸ Γ₃) ↔
+      (((j.out : G) * h : G) : G ⧸ Γ₃) = ((w⁻¹ * d : G) : G ⧸ Γ₃) := by
+  simp only [QuotientGroup.eq, mul_inv_rev, mul_assoc]
+
+/-- The fibre of the multiplicity over a fixed first representative has at most one element. -/
+private lemma subsingleton_fiber (Γ₂ Γ₃ : Subgroup G) (h w d : G) :
+    Subsingleton {j : DecompQuotient Γ₂ Γ₃ h | (w * ((j.out : G) * h) : G ⧸ Γ₃) = (d : G ⧸ Γ₃)} :=
+  ⟨fun j₁ j₂ ↦ Subtype.ext (mk_out_mul_injective Γ₂ Γ₃ h
+    (((mk_mul_out_mul_eq_iff Γ₂ Γ₃ h w d _).mp j₁.property).trans
+      ((mk_mul_out_mul_eq_iff Γ₂ Γ₃ h w d _).mp j₂.property).symm))⟩
+
+/-- The fibre of the multiplicity over a fixed first representative is nonempty exactly when
+`w⁻¹d ∈ Γ₂hΓ₃`. -/
+private lemma exists_mk_mul_out_mul_eq_iff (Γ₂ Γ₃ : Subgroup G) (h w d : G) :
+    (∃ j : DecompQuotient Γ₂ Γ₃ h, (w * ((j.out : G) * h) : G ⧸ Γ₃) = (d : G ⧸ Γ₃)) ↔
+      w⁻¹ * d ∈ doubleCoset h Γ₂ Γ₃ := by
+  constructor
+  · rintro ⟨j, hj⟩
+    have hj' := QuotientGroup.eq.mp ((mk_mul_out_mul_eq_iff Γ₂ Γ₃ h w d j).mp hj)
+    exact mem_doubleCoset.mpr ⟨j.out, j.out.property, _, hj', by rw [mul_inv_cancel_left]⟩
+  · intro hd
+    rw [doubleCoset_eq_iUnion_leftCosets, Set.mem_iUnion] at hd
+    obtain ⟨j, hj⟩ := hd
+    rw [mem_leftCoset_iff] at hj
+    exact ⟨j, (mk_mul_out_mul_eq_iff Γ₂ Γ₃ h w d j).mpr (QuotientGroup.eq.mpr hj)⟩
+
+open Classical in
+/-- The fibre of the multiplicity over a fixed first representative: for fixed `w`, there is
+exactly one representative `τⱼ` with `w τⱼ h Γ₃ = d Γ₃` if `w⁻¹d ∈ Γ₂hΓ₃`, and none
+otherwise. -/
+lemma nat_card_fiber (Γ₂ Γ₃ : Subgroup G) (h w d : G) :
+    Nat.card {j : DecompQuotient Γ₂ Γ₃ h | (w * ((j.out : G) * h) : G ⧸ Γ₃) = (d : G ⧸ Γ₃)} =
+      if w⁻¹ * d ∈ doubleCoset h Γ₂ Γ₃ then 1 else 0 := by
+  have hex := exists_mk_mul_out_mul_eq_iff Γ₂ Γ₃ h w d
+  have := subsingleton_fiber Γ₂ Γ₃ h w d
+  split_ifs with hd
+  · rw [Nat.card_eq_one_iff_unique]
+    exact ⟨inferInstance, ⟨⟨(hex.mpr hd).choose, (hex.mpr hd).choose_spec⟩⟩⟩
+  · have : IsEmpty {j : DecompQuotient Γ₂ Γ₃ h |
+        (w * ((j.out : G) * h) : G ⧸ Γ₃) = (d : G ⧸ Γ₃)} := by
+      rw [Set.isEmpty_coe_sort, Set.eq_empty_iff_forall_notMem]
+      exact fun j hj ↦ hd (hex.mp ⟨j, hj⟩)
+    rw [Nat.card_of_isEmpty]
+
+/-- Shimura's multiplicity as a one-sided count: the second component of a pair in the fibre
+is determined by the first, so `m(g, h; d)` counts the representatives `σᵢ` with
+`(σᵢg)⁻¹d ∈ Γ₂hΓ₃`. -/
+theorem multiplicity_eq_card_filter (g h d : G) :
+    multiplicity Γ₁ Γ₂ Γ₃ g h d =
+      Nat.card {i : DecompQuotient Γ₁ Γ₂ g | ((i.out : G) * g)⁻¹ * d ∈ doubleCoset h Γ₂ Γ₃} := by
+  classical
+  have key : ∀ i : DecompQuotient Γ₁ Γ₂ g,
+      (∃ j : DecompQuotient Γ₂ Γ₃ h,
+        ((i.out : G) * g * ((j.out : G) * h) : G ⧸ Γ₃) = (d : G ⧸ Γ₃)) ↔
+        ((i.out : G) * g)⁻¹ * d ∈ doubleCoset h Γ₂ Γ₃ := fun i ↦
+    exists_mk_mul_out_mul_eq_iff Γ₂ Γ₃ h ((i.out : G) * g) d
+  rw [multiplicity_def]
+  refine Nat.card_congr (Equiv.ofBijective
+    (fun p ↦ ⟨p.val.1, (key p.val.1).mp ⟨p.val.2, p.property⟩⟩) ⟨?_, ?_⟩)
+  · rintro ⟨⟨i, j⟩, hp⟩ ⟨⟨i', j'⟩, hp'⟩ heq
+    obtain rfl : i = i' := congrArg Subtype.val heq
+    have := subsingleton_fiber Γ₂ Γ₃ h ((i.out : G) * g) d
+    obtain rfl : j = j' := congrArg Subtype.val (Subsingleton.elim (⟨j, hp⟩ : {j |
+      ((i.out : G) * g * ((j.out : G) * h) : G ⧸ Γ₃) = (d : G ⧸ Γ₃)}) ⟨j', hp'⟩)
+    rfl
+  · rintro ⟨i, hi⟩
+    obtain ⟨j, hj⟩ := (key i).mpr hi
+    exact ⟨⟨(i, j), hj⟩, rfl⟩
+
+/-- Acting on a decomposition quotient moves the chosen representative by an element of `H₁`
+that conjugates into `H₂`: `(u • i).out = u * i.out * c` with `k⁻¹ c k ∈ H₂`.
+
+This is the one fact about `DecompQuotient` that the translation invariances below need, and
+isolating it is what lets them avoid any finiteness assumption: the correction `c` is produced
+for each `i` separately rather than summed over a finite index. -/
+private lemma exists_out_smul_eq {H₁ H₂ : Subgroup G} (k : G) (u : H₁)
+    (i : DecompQuotient H₁ H₂ k) :
+    ∃ c : H₁, ((u • i).out : G) = (u : G) * (i.out : G) * (c : G) ∧ k⁻¹ * (c : G) * k ∈ H₂ := by
+  refine ⟨(u * i.out)⁻¹ * (u • i).out, ?_, conj_mem_of_mk_eq k (QuotientGroup.mk_out_smul u i).symm⟩
+  rw [← Subgroup.coe_mul, ← Subgroup.coe_mul, mul_inv_cancel_left]
+
+/-- Shimura's multiplicity is invariant under left translation of the target by `Γ₁`.
+
+No finiteness is assumed: the fibres over `γ * d` and over `d` are matched by an explicit
+bijection of pairs, not by a count. Translating the first component by `γ⁻¹` displaces it by a
+`Γ₂`-element (`exists_out_smul_eq`), and that displacement is absorbed by translating the second
+component — a shear rather than a product map, which is why the second factor cannot be left
+alone. -/
+theorem multiplicity_mul_left {γ : G} (hγ : γ ∈ Γ₁) (g h d : G) :
+    multiplicity Γ₁ Γ₂ Γ₃ g h (γ * d) = multiplicity Γ₁ Γ₂ Γ₃ g h d := by
+  rw [multiplicity_def, multiplicity_def]
+  set γ' : Γ₁ := ⟨γ, hγ⟩ with hγ'def
+  choose c hc hcmem using fun i : DecompQuotient Γ₁ Γ₂ g ↦ exists_out_smul_eq g γ'⁻¹ i
+  refine Nat.card_congr (Equiv.subtypeEquiv (Equiv.prodShear (MulAction.toPerm γ'⁻¹)
+    fun i ↦ MulAction.toPerm (⟨_, hcmem i⟩ : Γ₂)⁻¹) fun p ↦ ?_)
+  obtain ⟨i, j⟩ := p
+  obtain ⟨e, he, hemem⟩ := exists_out_smul_eq h (⟨_, hcmem i⟩ : Γ₂)⁻¹ j
+  simp only [Set.mem_ofPred_eq, Equiv.prodShear_apply, MulAction.toPerm_apply]
+  rw [he, hc i]
+  -- the displacement `c i` introduced on the left is cancelled by the one introduced on the
+  -- right, leaving `γ⁻¹` in front and a `Γ₃`-element `h⁻¹ e h` behind, which the quotient eats
+  have hY : ((γ'⁻¹ : Γ₁) : G) * ((i.out : Γ₁) : G) * ((c i : Γ₁) : G) * g *
+      ((((⟨g⁻¹ * ((c i : Γ₁) : G) * g, hcmem i⟩ : Γ₂)⁻¹ : Γ₂) : G) * ((j.out : Γ₂) : G) *
+        ((e : Γ₂) : G) * h)
+      = γ⁻¹ * (((i.out : Γ₁) : G) * g * (((j.out : Γ₂) : G) * h)) * (h⁻¹ * ((e : Γ₂) : G) * h) := by
+    simp only [InvMemClass.coe_inv, hγ'def, mul_assoc, mul_inv_rev, inv_inv,
+      mul_inv_cancel_left]
+  rw [hY, QuotientGroup.mk_mul_of_mem _ hemem, QuotientGroup.eq, QuotientGroup.eq]
+  simp only [mul_inv_rev, inv_inv, mul_assoc]
+
+
+/-- Shimura's multiplicity is invariant under right translation of the target by `Γ₃`. -/
+theorem multiplicity_mul_right {γ : G} (hγ : γ ∈ Γ₃) (g h d : G) :
+    multiplicity Γ₁ Γ₂ Γ₃ g h (d * γ) = multiplicity Γ₁ Γ₂ Γ₃ g h d := by
+  simp only [multiplicity_def, QuotientGroup.mk_mul_of_mem d hγ]
+
+/-- Shimura's multiplicity depends on the target only through its double coset. -/
+theorem multiplicity_doubleCoset_congr (g h : G) {d d' : G}
+    (hd : d' ∈ doubleCoset d Γ₁ Γ₃) :
+    multiplicity Γ₁ Γ₂ Γ₃ g h d' = multiplicity Γ₁ Γ₂ Γ₃ g h d := by
+  obtain ⟨x, hx, y, hy, rfl⟩ := mem_doubleCoset.mp hd
+  rw [mul_assoc, multiplicity_mul_left hx, multiplicity_mul_right hy]
+
+end DoubleCoset
+
+namespace HeckeCoset
+
+open DoubleCoset
+
+variable {G : Type*} [Group G] {Δ : Submonoid G} {H₁ H₂ H₃ H₄ : Subgroup G}
+
+open Classical in
+/-- Summing the multiplicities of the double cosets in the support of a product against the
+indicator of containing a fixed element recovers the multiplicity of that element: the double
+cosets in the support are pairwise disjoint, each contributing its (constant) multiplicity, and
+elements outside every double coset of the support have multiplicity zero. -/
+private lemma sum_ite_mem_multiplicity [IsHeckeTriple Δ H₂ H₃] [IsHeckeTriple Δ H₃ H₄]
+    (g₂ g₃ : Δ) (x : G) :
+    ∑ F ∈ Finset.univ.image (mulMap H₂ H₃ H₄ g₂ g₃),
+        (if x ∈ doubleCoset (F.rep : G) H₂ H₄ then
+          multiplicity H₂ H₃ H₄ (g₂ : G) (g₃ : G) (F.rep : G) else 0) =
+      multiplicity H₂ H₃ H₄ (g₂ : G) (g₃ : G) x := by
+  by_cases hx : ∃ F₀ ∈ Finset.univ.image (mulMap H₂ H₃ H₄ g₂ g₃),
+      x ∈ doubleCoset (F₀.rep : G) H₂ H₄
+  · obtain ⟨F₀, hF₀, hxF₀⟩ := hx
+    rw [Finset.sum_eq_single_of_mem F₀ hF₀ fun F _ hne ↦ ite_eq_right fun hxF ↦
+      hne (HeckeCoset.toSet_injective (by
+        rw [HeckeCoset.toSet_eq_doubleCoset_rep, HeckeCoset.toSet_eq_doubleCoset_rep,
+          ← doubleCoset_eq_of_mem hxF, ← doubleCoset_eq_of_mem hxF₀])),
+      ite_eq_left hxF₀]
+    exact (multiplicity_doubleCoset_congr _ _ hxF₀).symm
+  · simp only [not_exists, not_and] at hx
+    rw [Finset.sum_eq_zero fun F hF ↦ ite_eq_right (hx F hF)]
+    by_contra h0
+    have hne : multiplicity H₂ H₃ H₄ (g₂ : G) (g₃ : G) x ≠ 0 := fun hh ↦ h0 hh.symm
+    obtain ⟨w, hw, y, hy, rfl⟩ := mem_doubleCoset.mp (multiplicity_ne_zero_iff.mp hne)
+    obtain ⟨β, hβ, c, hc, rfl⟩ := mem_doubleCoset.mp hw
+    have hxΔ : β * (g₂ : G) * c * (g₃ : G) * y ∈ Δ :=
+      Δ.mul_mem (Δ.mul_mem (Δ.mul_mem (Δ.mul_mem (IsHeckeTriple.mem_of_mem_left H₃ hβ) g₂.property)
+        (IsHeckeTriple.mem_of_mem_left H₄ hc)) g₃.property) (IsHeckeTriple.mem_of_mem_right H₃ hy)
+    set xΔ : Δ := ⟨β * (g₂ : G) * c * (g₃ : G) * y, hxΔ⟩
+    have hrep : ((HeckeCoset.mk H₂ H₄ xΔ).rep : G) ∈ doubleCoset (xΔ : G) H₂ H₄ :=
+      HeckeCoset.rep_mk_mem_doubleCoset xΔ
+    refine hx (HeckeCoset.mk H₂ H₄ xΔ) ?_ ?_
+    · rw [HeckeCoset.mem_image_mulMap_iff, multiplicity_doubleCoset_congr _ _ hrep]
+      exact hne
+    · rw [doubleCoset_eq_of_mem hrep]
+      exact mem_doubleCoset_self H₂ H₄ _
+
+open Classical in
+/-- The right-handed Fubini step: summing the structure constants against a further
+multiplicity over the double cosets of the product `H₂g₂H₃g₃H₄` counts, for each representative
+`σᵢ` of `H₁g₁H₂`, the multiplicity of `(σᵢg₁)⁻¹d`. -/
+private lemma sum_image_mulMap_multiplicity_right [IsHeckeTriple Δ H₁ H₂]
+    [IsHeckeTriple Δ H₂ H₃] [IsHeckeTriple Δ H₃ H₄] (g₁ g₂ g₃ d : Δ) :
+    ∑ F ∈ Finset.univ.image (mulMap H₂ H₃ H₄ g₂ g₃),
+        multiplicity H₂ H₃ H₄ (g₂ : G) (g₃ : G) (F.rep : G) *
+          multiplicity H₁ H₂ H₄ (g₁ : G) (F.rep : G) (d : G) =
+      ∑ i : DecompQuotient H₁ H₂ (g₁ : G),
+        multiplicity H₂ H₃ H₄ (g₂ : G) (g₃ : G) (((i.out : G) * g₁)⁻¹ * d) := by
+  have : IsHeckeTriple Δ H₂ H₄ := IsHeckeTriple.trans (H₂ := H₃)
+  have hstep : ∀ F ∈ Finset.univ.image (mulMap H₂ H₃ H₄ g₂ g₃),
+      multiplicity H₂ H₃ H₄ (g₂ : G) (g₃ : G) (F.rep : G) *
+        multiplicity H₁ H₂ H₄ (g₁ : G) (F.rep : G) (d : G) =
+      ∑ i : DecompQuotient H₁ H₂ (g₁ : G),
+        (if ((i.out : G) * g₁)⁻¹ * d ∈ doubleCoset (F.rep : G) H₂ H₄ then
+          multiplicity H₂ H₃ H₄ (g₂ : G) (g₃ : G) (F.rep : G) else 0) := by
+    intro F _
+    rw [multiplicity_eq_card_filter (Γ₁ := H₁) (g₁ : G) (F.rep : G) (d : G),
+      nat_card_setOf_eq_sum, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ by rw [mul_ite, mul_one, mul_zero]
+  rw [Finset.sum_congr rfl hstep, Finset.sum_comm]
+  exact Finset.sum_congr rfl fun i _ ↦ sum_ite_mem_multiplicity g₂ g₃ _
+
+/-- Joining the right-handed Fubini step with the one-sided count: the right association counts
+pairs of representatives whose product moves `d` into `H₃g₃H₄`. -/
+private lemma sum_multiplicity_eq_card [IsHeckeTriple Δ H₁ H₂] [IsHeckeTriple Δ H₂ H₃]
+    (g₁ g₂ g₃ d : Δ) :
+    ∑ i : DecompQuotient H₁ H₂ (g₁ : G),
+        multiplicity H₂ H₃ H₄ (g₂ : G) (g₃ : G) (((i.out : G) * g₁)⁻¹ * d) =
+      Nat.card {p : DecompQuotient H₁ H₂ (g₁ : G) × DecompQuotient H₂ H₃ (g₂ : G) |
+        ((p.1.out : G) * g₁ * ((p.2.out : G) * g₂))⁻¹ * d ∈ doubleCoset (g₃ : G) H₃ H₄} := by
+  classical
+  have step : Nat.card {p : DecompQuotient H₁ H₂ (g₁ : G) × DecompQuotient H₂ H₃ (g₂ : G) |
+      ((p.1.out : G) * g₁ * ((p.2.out : G) * g₂))⁻¹ * d ∈ doubleCoset (g₃ : G) H₃ H₄} =
+      ∑ i : DecompQuotient H₁ H₂ (g₁ : G), Nat.card {j : DecompQuotient H₂ H₃ (g₂ : G) |
+        ((i.out : G) * g₁ * ((j.out : G) * g₂))⁻¹ * d ∈ doubleCoset (g₃ : G) H₃ H₄} := by
+    exact nat_card_prod_setOf _
+  rw [step]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [multiplicity_eq_card_filter (Γ₁ := H₂) (g₂ : G) (g₃ : G) (((i.out : G) * g₁)⁻¹ * d)]
+  exact Nat.card_congr (Set.equivOfEq (by
+    ext j
+    simp only [Set.mem_ofPred_eq, mul_inv_rev, mul_assoc]))
+
+open Classical in
+/-- **The product of two multiplicities as a doubly-indexed indicator sum**, over the left
+cosets `l` of `H₁ E H₃` and the pairs `p`, of the indicator of the two conditions holding
+together. -/
+private lemma multiplicity_mul_multiplicity_eq_sum_indicator [IsHeckeTriple Δ H₁ H₂]
+    [IsHeckeTriple Δ H₂ H₃] (g₁ g₂ g₃ d : Δ)
+    (E : HeckeCoset Δ H₁ H₃) [Fintype (DecompQuotient H₁ H₃ (E.rep : G))] :
+    multiplicity H₁ H₂ H₃ (g₁ : G) (g₂ : G) (E.rep : G) *
+        multiplicity H₁ H₃ H₄ (E.rep : G) (g₃ : G) (d : G) =
+      ∑ l : DecompQuotient H₁ H₃ (E.rep : G),
+        ∑ p : DecompQuotient H₁ H₂ (g₁ : G) × DecompQuotient H₂ H₃ (g₂ : G),
+          if (((l.out : G) * E.rep)⁻¹ * d ∈ doubleCoset (g₃ : G) H₃ H₄) ∧
+              ((p.1.out : G) * g₁ * ((p.2.out : G) * g₂) : G ⧸ H₃) =
+                (((l.out : G) * E.rep : G) : G ⧸ H₃) then 1 else 0 := by
+  rw [multiplicity_eq_card_filter (Γ₁ := H₁) (E.rep : G) (g₃ : G) (d : G),
+    nat_card_setOf_eq_sum, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  rw [mul_ite, mul_one, mul_zero]
+  split_ifs with hcond
+  -- the `show` ascription pins down the implicit arguments of `multiplicity_mul_left`:
+  -- rewriting with the bare `.symm` leaves the translated target `↑l.out * ↑E.rep`
+  -- undetermined, since it does not occur in the goal before the rewrite
+  · rw [show multiplicity H₁ H₂ H₃ (g₁ : G) (g₂ : G) (E.rep : G) =
+        multiplicity H₁ H₂ H₃ (g₁ : G) (g₂ : G) ((l.out : G) * E.rep) from
+        (multiplicity_mul_left l.out.property _ _ _).symm,
+      multiplicity_def, nat_card_setOf_eq_sum]
+    refine Finset.sum_congr rfl fun p _ ↦ ?_
+    by_cases hm : ((p.1.out : G) * g₁ * ((p.2.out : G) * g₂) : G ⧸ H₃) =
+        (((l.out : G) * E.rep : G) : G ⧸ H₃)
+    · rw [ite_eq_left hm, ite_eq_left ⟨hcond, hm⟩]
+    · rw [ite_eq_right hm, ite_eq_right fun hh ↦ hm hh.2]
+  · exact (Finset.sum_eq_zero fun p _ ↦ ite_eq_right fun hh ↦ hcond hh.1).symm
+
+open Classical in
+/-- **Only the double coset of the product contributes.** If `E` is not the `H₁`-`H₃` double
+coset of `w`, then no left-coset representative of `E` is congruent to `w` modulo `H₃`. An
+indicator sum over those representatives therefore vanishes whatever else `P` asks of them. -/
+private lemma sum_ite_eq_zero_of_ne_mk (w : Δ) (E : HeckeCoset Δ H₁ H₃)
+    [Fintype (DecompQuotient H₁ H₃ (E.rep : G))]
+    (P : DecompQuotient H₁ H₃ (E.rep : G) → Prop) (hne : E ≠ HeckeCoset.mk H₁ H₃ w) :
+    ∑ l : DecompQuotient H₁ H₃ (E.rep : G),
+        (if P l ∧ ((w : G) : G ⧸ H₃) = (((l.out : G) * E.rep : G) : G ⧸ H₃) then 1 else 0)
+      = 0 := by
+  refine Finset.sum_eq_zero fun l _ ↦ ite_eq_right ?_
+  rintro ⟨-, hmatch⟩
+  have hwE : (w : G) ∈ doubleCoset ((E.rep : Δ) : G) H₁ H₃ :=
+    mem_doubleCoset_of_quotient_eq l.out.property hmatch
+  exact hne ((HeckeCoset.mk_rep E).symm.trans (HeckeCoset.mk_eq_mk_of_mem hwE).symm)
+
+open Classical in
+/-- The left-handed Fubini step: the left association also counts pairs of representatives
+whose product moves `d` into `H₃g₃H₄`, using the invariance of the multiplicity across the
+left cosets of a double coset. -/
+private lemma sum_image_mulMap_multiplicity_left [IsHeckeTriple Δ H₁ H₂]
+    [IsHeckeTriple Δ H₂ H₃] (g₁ g₂ g₃ d : Δ) :
+    ∑ E ∈ Finset.univ.image (mulMap H₁ H₂ H₃ g₁ g₂),
+        multiplicity H₁ H₂ H₃ (g₁ : G) (g₂ : G) (E.rep : G) *
+          multiplicity H₁ H₃ H₄ (E.rep : G) (g₃ : G) (d : G) =
+      Nat.card {p : DecompQuotient H₁ H₂ (g₁ : G) × DecompQuotient H₂ H₃ (g₂ : G) |
+        ((p.1.out : G) * g₁ * ((p.2.out : G) * g₂))⁻¹ * d ∈ doubleCoset (g₃ : G) H₃ H₄} := by
+  have h13 : IsHeckeTriple Δ H₁ H₃ := IsHeckeTriple.trans (H₂ := H₂)
+  rw [Finset.sum_congr rfl fun E _ ↦
+      multiplicity_mul_multiplicity_eq_sum_indicator g₁ g₂ g₃ d E,
+    Finset.sum_congr rfl fun (E : HeckeCoset Δ H₁ H₃) _ ↦ Finset.sum_comm, Finset.sum_comm,
+    nat_card_setOf_eq_sum]
+  refine Finset.sum_congr rfl fun p _ ↦ ?_
+  -- Step E: for each pair `p` there is exactly one pair `(E, l)` matching the coset of the
+  -- product of the representatives of `p`.
+  set wG : G := (p.1.out : G) * g₁ * ((p.2.out : G) * g₂)
+  have hwΔ : wG ∈ Δ :=
+    Δ.mul_mem (Δ.mul_mem (IsHeckeTriple.mem_of_mem_left H₂ p.1.out.property) g₁.property)
+      (Δ.mul_mem (IsHeckeTriple.mem_of_mem_left H₃ p.2.out.property) g₂.property)
+  set E₀ : HeckeCoset Δ H₁ H₃ := HeckeCoset.mk H₁ H₃ ⟨wG, hwΔ⟩
+  have hE₀mem : E₀ ∈ Finset.univ.image (mulMap H₁ H₂ H₃ g₁ g₂) :=
+    Finset.mem_image.mpr ⟨p, Finset.mem_univ p, HeckeCoset.mulMap_eq_mk _ _ _ _ _ _⟩
+  have hdec : wG ∈ doubleCoset ((E₀.rep : Δ) : G) H₁ H₃ :=
+    HeckeCoset.mem_doubleCoset_rep_mk ⟨wG, hwΔ⟩
+  rw [doubleCoset_eq_iUnion_leftCosets, Set.mem_iUnion] at hdec
+  obtain ⟨l₀, hl₀⟩ := hdec
+  rw [mem_leftCoset_iff] at hl₀
+  have hmk : ((wG : G) : G ⧸ H₃) = (((l₀.out : G) * (E₀.rep : G) : G) : G ⧸ H₃) :=
+    (QuotientGroup.eq.mpr hl₀).symm
+  rw [Finset.sum_eq_single_of_mem E₀ hE₀mem ?hEne]
+  case hEne => exact fun E _ hne ↦ sum_ite_eq_zero_of_ne_mk ⟨wG, hwΔ⟩ E _ hne
+  rw [Finset.sum_eq_single_of_mem l₀ (Finset.mem_univ _) ?hlne]
+  case hlne =>
+    intro l _ hlne
+    refine ite_eq_right ?_
+    rintro ⟨-, hmatch⟩
+    exact hlne (mk_out_mul_injective H₁ H₃ ((E₀.rep : Δ) : G) (hmatch.symm.trans hmk))
+  have hiff : ((((l₀.out : G) * (E₀.rep : G))⁻¹ * d ∈ doubleCoset (g₃ : G) H₃ H₄) ∧
+      ((wG : G) : G ⧸ H₃) = (((l₀.out : G) * (E₀.rep : G) : G) : G ⧸ H₃)) ↔
+      (wG⁻¹ * (d : G) ∈ doubleCoset (g₃ : G) H₃ H₄) :=
+    ⟨fun hh ↦ (inv_mul_mem_doubleCoset_iff_of_mem hl₀).mp hh.1,
+      fun hh ↦ ⟨(inv_mul_mem_doubleCoset_iff_of_mem hl₀).mpr hh, hmk⟩⟩
+  by_cases hd4 : wG⁻¹ * (d : G) ∈ doubleCoset (g₃ : G) H₃ H₄
+  · rw [ite_eq_left (hiff.mpr hd4), ite_eq_left hd4]
+  · rw [ite_eq_right fun hh ↦ hd4 (hiff.mp hh), ite_eq_right hd4]
+
+open Classical in
+/-- Associativity of the structure constants of the Hecke product (Proposition 3.2 of
+[Shimura][shimura1971]): both associations of a triple product of double cosets have the same
+structure constants. -/
+theorem sum_multiplicity_assoc [IsHeckeTriple Δ H₁ H₂] [IsHeckeTriple Δ H₂ H₃]
+    [IsHeckeTriple Δ H₃ H₄] (g₁ g₂ g₃ d : Δ) :
+    ∑ E ∈ Finset.univ.image (mulMap H₁ H₂ H₃ g₁ g₂),
+        multiplicity H₁ H₂ H₃ (g₁ : G) (g₂ : G) (E.rep : G) *
+          multiplicity H₁ H₃ H₄ (E.rep : G) (g₃ : G) (d : G) =
+      ∑ F ∈ Finset.univ.image (mulMap H₂ H₃ H₄ g₂ g₃),
+        multiplicity H₂ H₃ H₄ (g₂ : G) (g₃ : G) (F.rep : G) *
+          multiplicity H₁ H₂ H₄ (g₁ : G) (F.rep : G) (d : G) := by
+  rw [sum_image_mulMap_multiplicity_left g₁ g₂ g₃ d,
+    sum_image_mulMap_multiplicity_right g₁ g₂ g₃ d, sum_multiplicity_eq_card g₁ g₂ g₃ d]
+
+end HeckeCoset
+
+namespace HeckeCosetModule
+
+open DoubleCoset
+
+variable {G : Type*} [Group G] {Δ : Submonoid G} {H₁ H₂ H₃ H₄ : Subgroup G}
+  (R : Type*) [Semiring R]
+
+/-- The convolution product commutes with scalar multiplication on the left factor. (Note
+that the corresponding statement for the right factor fails over a noncommutative `R`.) -/
+lemma smul_mul [IsHeckeTriple Δ H₁ H₂] [IsHeckeTriple Δ H₂ H₃] (a : R)
+    (f : HeckeCosetModule Δ H₁ H₂ R) (g : HeckeCosetModule Δ H₂ H₃ R) :
+    mul R (a • f) g = a • mul R f g := by
+  rw [mul_eq_sum, mul_eq_sum, sum_smul_index a f _ fun D₁ ↦ by
+    simp only [zero_smul]; exact Finsupp.sum_fun_zero (f := g)]
+  refine Eq.trans ?_ Finsupp.smul_sum.symm
+  refine Finsupp.sum_congr fun D₁ _ ↦ Eq.trans ?_ Finsupp.smul_sum.symm
+  exact Finsupp.sum_congr fun D₂ _ ↦ by rw [mul_smul]
+
+/-- Evaluation of the convolution product against a basis element on the left. -/
+lemma single_mul [IsHeckeTriple Δ H₁ H₂] [IsHeckeTriple Δ H₂ H₃]
+    (D₁ : HeckeCoset Δ H₁ H₂) (b₁ : R) (g : HeckeCosetModule Δ H₂ H₃ R) :
+    mul R (single R D₁ b₁) g =
+      g.sum fun D₂ b₂ ↦ b₁ • b₂ • structureConstants R H₁ H₂ H₃ D₁.rep D₂.rep := by
+  rw [mul_eq_sum]
+  exact sum_single_index R (by simp only [zero_smul]; exact Finsupp.sum_fun_zero (f := g))
+
+/-- Evaluation of the convolution product against a basis element on the right. -/
+lemma mul_single [IsHeckeTriple Δ H₁ H₂] [IsHeckeTriple Δ H₂ H₃]
+    (f : HeckeCosetModule Δ H₁ H₂ R) (D₂ : HeckeCoset Δ H₂ H₃) (b₂ : R) :
+    mul R f (single R D₂ b₂) =
+      f.sum fun D₁ b₁ ↦ b₁ • b₂ • structureConstants R H₁ H₂ H₃ D₁.rep D₂.rep := by
+  rw [mul_eq_sum]
+  exact Finsupp.sum_congr fun D₁ _ ↦ sum_single_index R (by simp)
+
+/-- **Associativity of the convolution product on basis elements.** -/
+private lemma mul_assoc_single [IsHeckeTriple Δ H₁ H₂] [IsHeckeTriple Δ H₂ H₃]
+    [IsHeckeTriple Δ H₃ H₄] [IsHeckeTriple Δ H₁ H₃] [IsHeckeTriple Δ H₂ H₄]
+    (D₁ : HeckeCoset Δ H₁ H₂) (D₂ : HeckeCoset Δ H₂ H₃) (D₃ : HeckeCoset Δ H₃ H₄)
+    (b₁ b₂ b₃ : R) :
+    mul R (mul R (single R D₁ b₁) (single R D₂ b₂)) (single R D₃ b₃) =
+      mul R (single R D₁ b₁) (mul R (single R D₂ b₂) (single R D₃ b₃)) := by
+  classical
+  -- Expand both sides into a double sum of structure constants; they then agree because the
+  -- multiplicities associate.
+  rw [mul_single_single R D₁ D₂ b₁ b₂, smul_mul, smul_mul, mul_single,
+    mul_single_single R D₂ D₃ b₂ b₃, single_mul,
+    sum_smul_index b₂ _ _ fun F ↦ by simp,
+    sum_smul_index b₃ _ _ fun F ↦ by simp]
+  ext D
+  rw [smul_apply, smul_apply, sum_apply, sum_apply, sum_def, sum_def,
+    Finset.sum_subset (support_structureConstants_subset R D₁.rep D₂.rep)
+      (fun E _ hE ↦ by
+        simp [notMem_support_iff.mp hE, zero_apply]),
+    Finset.sum_subset (support_structureConstants_subset R D₂.rep D₃.rep)
+      (fun F _ hF ↦ by
+        simp [notMem_support_iff.mp hF, zero_apply])]
+  simp only [smul_apply, structureConstants_apply]
+  have hL : ∀ E : HeckeCoset Δ H₁ H₃,
+      ((multiplicity H₁ H₂ H₃ (D₁.rep : G) (D₂.rep : G) (E.rep : G) : R) *
+        (b₃ * (multiplicity H₁ H₃ H₄ (E.rep : G) (D₃.rep : G) (D.rep : G) : R))) =
+      b₃ * ((multiplicity H₁ H₂ H₃ (D₁.rep : G) (D₂.rep : G) (E.rep : G) *
+        multiplicity H₁ H₃ H₄ (E.rep : G) (D₃.rep : G) (D.rep : G) : ℕ) : R) := by
+    intro E
+    rw [(Nat.cast_commute (multiplicity H₁ H₂ H₃ (D₁.rep : G) (D₂.rep : G) (E.rep : G))
+      b₃).left_comm, Nat.cast_mul]
+  have hR : ∀ F : HeckeCoset Δ H₂ H₄,
+      (b₁ * ((b₂ * (b₃ * (multiplicity H₂ H₃ H₄ (D₂.rep : G) (D₃.rep : G) (F.rep : G) :
+        R))) * (multiplicity H₁ H₂ H₄ (D₁.rep : G) (F.rep : G) (D.rep : G) : R))) =
+      b₁ * (b₂ * (b₃ * ((multiplicity H₂ H₃ H₄ (D₂.rep : G) (D₃.rep : G) (F.rep : G) *
+        multiplicity H₁ H₂ H₄ (D₁.rep : G) (F.rep : G) (D.rep : G) : ℕ) : R))) := by
+    intro F
+    rw [Nat.cast_mul, _root_.mul_assoc, _root_.mul_assoc]
+  rw [Finset.sum_congr rfl fun E _ ↦ hL E, Finset.sum_congr rfl fun F _ ↦ hR F,
+    ← Finset.mul_sum, ← Finset.mul_sum, ← Finset.mul_sum, ← Finset.mul_sum,
+    ← Nat.cast_sum, ← Nat.cast_sum]
+  exact congrArg (fun n : ℕ ↦ b₁ * (b₂ * (b₃ * (n : R))))
+    (HeckeCoset.sum_multiplicity_assoc D₁.rep D₂.rep D₃.rep D.rep)
+
+/-- Associativity of the convolution product of Hecke coset modules, at mixed levels
+(Proposition 3.2 of [Shimura][shimura1971]). -/
+theorem mul_assoc [IsHeckeTriple Δ H₁ H₂] [IsHeckeTriple Δ H₂ H₃]
+    [IsHeckeTriple Δ H₃ H₄] [IsHeckeTriple Δ H₁ H₃] [IsHeckeTriple Δ H₂ H₄]
+    (f : HeckeCosetModule Δ H₁ H₂ R) (g : HeckeCosetModule Δ H₂ H₃ R)
+    (h : HeckeCosetModule Δ H₃ H₄ R) :
+    mul R (mul R f g) h = mul R f (mul R g h) := by
+  classical
+  induction f using HeckeCosetModule.induction_linear with
+  | h0 => simp only [HeckeCosetModule.zero_mul]
+  | hadd f₁ f₂ h₁ h₂ => simp only [HeckeCosetModule.add_mul, h₁, h₂]
+  | hsingle D₁ b₁ =>
+    induction g using HeckeCosetModule.induction_linear with
+    | h0 => simp only [HeckeCosetModule.zero_mul, HeckeCosetModule.mul_zero]
+    | hadd g₁ g₂ h₁ h₂ =>
+      simp only [HeckeCosetModule.mul_add, HeckeCosetModule.add_mul, h₁, h₂]
+    | hsingle D₂ b₂ =>
+      induction h using HeckeCosetModule.induction_linear with
+      | h0 => simp only [HeckeCosetModule.mul_zero]
+      | hadd h₁ h₂ hh₁ hh₂ => simp only [HeckeCosetModule.mul_add, hh₁, hh₂]
+      | hsingle D₃ b₃ => exact mul_assoc_single R D₁ D₂ D₃ b₁ b₂ b₃
+
+/-- The Hecke ring is a semiring: the convolution product is associative. -/
+noncomputable instance instSemiringHeckeRing {H : Subgroup G} [IsHeckeTriple Δ H H] :
+    Semiring (𝕋 Δ H R) :=
+  { (inferInstance : NonAssocSemiring (𝕋 Δ H R)) with
+    mul_assoc := fun f g h ↦ HeckeCosetModule.mul_assoc R f g h }
+
+/-- The Hecke ring over a ring of coefficients is a ring: the coefficientwise additive
+inverse of the underlying finitely supported functions. -/
+noncomputable instance instRingHeckeRing {H : Subgroup G} [IsHeckeTriple Δ H H]
+    {R' : Type*} [Ring R'] : Ring (𝕋 Δ H R') :=
+  { (inferInstance : Semiring (𝕋 Δ H R')),
+    (inferInstance : AddCommGroup (𝕋 Δ H R')) with }
+
+end HeckeCosetModule

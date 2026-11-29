@@ -1,0 +1,282 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.AlgebraicGeometry.Morphisms.Integral
+public import TauCeti.AlgebraicGeometry.Morphisms.UniversallyInjective
+
+/-!
+# Universal homeomorphisms of schemes
+
+A universal homeomorphism is a scheme morphism whose every base change is a homeomorphism on
+underlying spaces. Such maps are surjective, universally injective and universally closed.
+Conversely, these three properties suffice. Equivalently, a universal homeomorphism is an
+integral, universally injective, surjective morphism.
+
+This criterion applies to Frobenius without imposing finiteness or reducedness assumptions. It
+also shows that being a universal homeomorphism descends along surjections: if `f ≫ g` is a
+universal homeomorphism and `f` is surjective, so is `g`
+(`TauCeti.AlgebraicGeometry.IsUniversalHomeomorphism.of_comp_surjective`). This, and the same
+descent for universal closedness, are also instances of `MorphismProperty.HasOfPrecompProperty`.
+
+For a ring map `B → R` with `Spec R → Spec B` a universal homeomorphism and any `B`-algebra `C`,
+contraction along `C → R ⊗[B] C` is a homeomorphism of prime spectra
+(`TauCeti.AlgebraicGeometry.IsUniversalHomeomorphism.isHomeomorph_comap_includeRight`).
+
+## References
+
+* [TauCetiProject/TauCeti#18102](https://github.com/TauCetiProject/TauCeti/pull/18102) by
+  @sqrt-of-2, whose class construction via `mk_iff`, universally-closed criterion, and
+  integrality proof via `isAffineHom_of_isInducing` this module follows.
+* The Stacks Project, [Tag 04DD](https://stacks.math.columbia.edu/tag/04DD), universal
+  homeomorphisms.
+* The Stacks Project, [Tag 04DF](https://stacks.math.columbia.edu/tag/04DF), the integral
+  characterization of universal homeomorphisms.
+* The Stacks Project, [Tag 01S4](https://stacks.math.columbia.edu/tag/01S4), the field-valued
+  criterion for universal injectivity.
+-/
+
+public section
+
+open CategoryTheory Limits MorphismProperty AlgebraicGeometry
+
+universe u
+
+namespace AlgebraicGeometry
+
+variable {X Y : Scheme.{u}} {f : X ⟶ Y}
+
+/-- A universal homeomorphism is surjective. -/
+theorem Surjective.of_universally_isHomeomorph (hf : (topologically @IsHomeomorph).universally f) :
+    Surjective f :=
+  ⟨(universally_le _ _ hf).surjective⟩
+
+/-- A universal homeomorphism is universally injective. -/
+theorem UniversallyInjective.of_universally_isHomeomorph
+    (hf : (topologically @IsHomeomorph).universally f) : UniversallyInjective f :=
+  ⟨universally_mono (fun _ _ _ ↦ IsHomeomorph.injective) _ hf⟩
+
+/-- A universal homeomorphism is universally closed. -/
+theorem UniversallyClosed.of_universally_isHomeomorph
+    (hf : (topologically @IsHomeomorph).universally f) : UniversallyClosed f :=
+  ⟨universally_mono (fun _ _ _ ↦ IsHomeomorph.isClosedMap) _ hf⟩
+
+end AlgebraicGeometry
+
+namespace TauCeti.AlgebraicGeometry
+
+variable {X Y Z S : Scheme.{u}}
+
+/-- Every base change of a universal homeomorphism is a homeomorphism on underlying spaces. -/
+@[mk_iff]
+class IsUniversalHomeomorphism (f : X ⟶ Y) : Prop where
+  universally_isHomeomorph : (topologically IsHomeomorph).universally f
+
+/-- Universal homeomorphisms are the universal closure of the homeomorphism property. -/
+theorem isUniversalHomeomorphism_eq :
+    @IsUniversalHomeomorphism.{u} =
+      (topologically IsHomeomorph : MorphismProperty Scheme.{u}).universally := by
+  ext X Y f
+  exact isUniversalHomeomorphism_iff f
+
+instance isUniversalHomeomorphism_respectsIso :
+    MorphismProperty.RespectsIso @IsUniversalHomeomorphism.{u} := by
+  rw [isUniversalHomeomorphism_eq]
+  infer_instance
+
+instance isUniversalHomeomorphism_isStableUnderBaseChange :
+    MorphismProperty.IsStableUnderBaseChange @IsUniversalHomeomorphism.{u} := by
+  rw [isUniversalHomeomorphism_eq]
+  infer_instance
+
+/-- A universal homeomorphism induces a homeomorphism before any base change. -/
+theorem IsUniversalHomeomorphism.isHomeomorph
+    (f : X ⟶ Y) [IsUniversalHomeomorphism f] : IsHomeomorph f :=
+  MorphismProperty.universally_le _ _ IsUniversalHomeomorphism.universally_isHomeomorph
+
+/-- Universal homeomorphisms are surjective on points. -/
+instance (f : X ⟶ Y) [IsUniversalHomeomorphism f] : Surjective f :=
+  Surjective.of_universally_isHomeomorph IsUniversalHomeomorphism.universally_isHomeomorph
+
+/-- Universal homeomorphisms are universally closed. -/
+instance (f : X ⟶ Y) [IsUniversalHomeomorphism f] : UniversallyClosed f :=
+  UniversallyClosed.of_universally_isHomeomorph
+    IsUniversalHomeomorphism.universally_isHomeomorph
+
+/-- Universal homeomorphisms are universally injective. -/
+instance (f : X ⟶ Y) [IsUniversalHomeomorphism f] : UniversallyInjective f :=
+  UniversallyInjective.of_universally_isHomeomorph
+    IsUniversalHomeomorphism.universally_isHomeomorph
+
+/-- An explicit universal-homeomorphism hypothesis implies surjectivity on points. -/
+theorem IsUniversalHomeomorphism.surjective {f : X ⟶ Y}
+    (h : IsUniversalHomeomorphism f) : Surjective f :=
+  Surjective.of_universally_isHomeomorph h.universally_isHomeomorph
+
+/-- An explicit universal-homeomorphism hypothesis implies universal closedness. -/
+theorem IsUniversalHomeomorphism.universallyClosed {f : X ⟶ Y}
+    (h : IsUniversalHomeomorphism f) : UniversallyClosed f :=
+  UniversallyClosed.of_universally_isHomeomorph h.universally_isHomeomorph
+
+/-- An explicit universal-homeomorphism hypothesis implies universal injectivity. -/
+theorem IsUniversalHomeomorphism.universallyInjective {f : X ⟶ Y}
+    (h : IsUniversalHomeomorphism f) : UniversallyInjective f :=
+  UniversallyInjective.of_universally_isHomeomorph h.universally_isHomeomorph
+
+/-- The second pullback projection is a universal homeomorphism when the first input map is. -/
+instance (f : X ⟶ S) (g : Y ⟶ S) [IsUniversalHomeomorphism f] :
+    IsUniversalHomeomorphism (pullback.snd f g) :=
+  MorphismProperty.IsStableUnderBaseChange.of_isPullback
+    (P := @IsUniversalHomeomorphism.{u}) (IsPullback.of_hasPullback f g) inferInstance
+
+/-- The first pullback projection is a universal homeomorphism when the second input map is. -/
+instance (f : X ⟶ S) (g : Y ⟶ S) [IsUniversalHomeomorphism g] :
+    IsUniversalHomeomorphism (pullback.fst f g) :=
+  MorphismProperty.IsStableUnderBaseChange.of_isPullback
+    (P := @IsUniversalHomeomorphism.{u}) (IsPullback.of_hasPullback f g).flip inferInstance
+
+/-- Universally closed, universally injective, surjective scheme maps are precisely the
+universal homeomorphisms. -/
+theorem isUniversalHomeomorphism_iff_universallyClosed_universallyInjective_surjective
+    (f : X ⟶ Y) :
+    IsUniversalHomeomorphism f ↔
+      UniversallyClosed f ∧ UniversallyInjective f ∧ Surjective f := by
+  refine ⟨fun _ ↦ ⟨inferInstance, inferInstance, inferInstance⟩, ?_⟩
+  rintro ⟨hclosed, hinj, hsurj⟩
+  constructor
+  intro X' Y' i₁ i₂ f' H
+  have : UniversallyClosed f' := MorphismProperty.of_isPullback H.flip hclosed
+  have : UniversallyInjective f' := MorphismProperty.of_isPullback H.flip hinj
+  have : Surjective f' := MorphismProperty.of_isPullback H.flip hsurj
+  exact isHomeomorph_iff_continuous_isClosedMap_bijective.mpr
+    ⟨f'.continuous, f'.isClosedMap, f'.injective, f'.surjective⟩
+
+/-- Universal homeomorphisms are integral. -/
+instance (f : X ⟶ Y) [IsUniversalHomeomorphism f] : IsIntegralHom f := by
+  have : IsAffineHom f := isAffineHom_of_isInducing f
+    (IsUniversalHomeomorphism.isHomeomorph f).isInducing
+    (IsUniversalHomeomorphism.isHomeomorph f).isClosedEmbedding.isClosed_range
+  exact IsIntegralHom.iff_universallyClosed_and_isAffineHom.mpr
+    ⟨inferInstance, inferInstance⟩
+
+/-- Integral, universally injective, surjective scheme maps are precisely the universal
+homeomorphisms. -/
+theorem isUniversalHomeomorphism_iff_isIntegralHom_universallyInjective_surjective
+    (f : X ⟶ Y) :
+    IsUniversalHomeomorphism f ↔
+      IsIntegralHom f ∧ UniversallyInjective f ∧ Surjective f := by
+  refine ⟨fun _ ↦ ⟨inferInstance, inferInstance, inferInstance⟩, fun ⟨_, hinj, hsurj⟩ ↦ ?_⟩
+  exact (isUniversalHomeomorphism_iff_universallyClosed_universallyInjective_surjective f).mpr
+    ⟨inferInstance, hinj, hsurj⟩
+
+/-- Being a universal homeomorphism is local on the target. -/
+instance isUniversalHomeomorphism_isZariskiLocalAtTarget :
+    IsZariskiLocalAtTarget @IsUniversalHomeomorphism.{u} := by
+  have : @IsUniversalHomeomorphism.{u} = (@UniversallyClosed.{u} ⊓ @UniversallyInjective.{u} ⊓
+      @Surjective.{u} : MorphismProperty Scheme.{u}) := by
+    ext X Y f
+    exact (isUniversalHomeomorphism_iff_universallyClosed_universallyInjective_surjective f).trans
+      and_assoc.symm
+  rw [this]
+  -- Instance search does not find the infimum instance unaided, so the precoverage is given.
+  have := MorphismProperty.IsLocalAtTarget.inf (K := Scheme.zariskiPrecoverage)
+    @UniversallyClosed.{u} @UniversallyInjective.{u}
+  exact MorphismProperty.IsLocalAtTarget.inf (K := Scheme.zariskiPrecoverage) _ _
+
+/-- `Spec.map φ` is a universal homeomorphism iff `φ` is integral, any two ring maps from `S`
+into a field that agree on `R` are equal, and `PrimeSpectrum.comap φ.hom` is surjective. -/
+theorem IsUniversalHomeomorphism.SpecMap_iff {R S : CommRingCat.{u}} (φ : R ⟶ S) :
+    IsUniversalHomeomorphism (Spec.map φ) ↔
+      φ.hom.IsIntegral ∧
+        (∀ (K : Type u) [Field K], Function.Injective fun g : S →+* K ↦ g.comp φ.hom) ∧
+        Function.Surjective (PrimeSpectrum.comap φ.hom) := by
+  rw [isUniversalHomeomorphism_iff_isIntegralHom_universallyInjective_surjective,
+    IsIntegralHom.SpecMap_iff, UniversallyInjective.SpecMap_iff, surjective_iff,
+    funext (Spec.map_apply φ)]
+  exact Iff.rfl
+
+open scoped TensorProduct in
+/-- If `Spec R ⟶ Spec B` is a universal homeomorphism, then for every `B`-algebra `C`,
+contraction of prime ideals along `C → R ⊗[B] C` is a homeomorphism of prime spectra. -/
+theorem IsUniversalHomeomorphism.isHomeomorph_comap_includeRight {B R : Type u} [CommRing B]
+    [CommRing R] [Algebra B R]
+    [IsUniversalHomeomorphism (Spec.map (CommRingCat.ofHom (algebraMap B R)))]
+    (C : Type u) [CommRing C] [Algebra B C] :
+    IsHomeomorph (PrimeSpectrum.comap
+      (Algebra.TensorProduct.includeRight : C →ₐ[B] R ⊗[B] C).toRingHom) := by
+  have : IsUniversalHomeomorphism (Spec.map (CommRingCat.ofHom
+      (Algebra.TensorProduct.includeRight : C →ₐ[B] R ⊗[B] C).toRingHom)) :=
+    MorphismProperty.IsStableUnderBaseChange.of_isPullback (P := @IsUniversalHomeomorphism.{u})
+      (isPullback_SpecMap_of_isPushout _ _ _ _ (CommRingCat.isPushout_tensorProduct B R C))
+      inferInstance
+  have h := IsUniversalHomeomorphism.isHomeomorph (Spec.map (CommRingCat.ofHom
+    (Algebra.TensorProduct.includeRight : C →ₐ[B] R ⊗[B] C).toRingHom))
+  rwa [funext (Spec.map_apply _)] at h
+
+/-- Composites of universal homeomorphisms are universal homeomorphisms. -/
+instance isUniversalHomeomorphism_isStableUnderComposition :
+    MorphismProperty.IsStableUnderComposition @IsUniversalHomeomorphism.{u} where
+  comp_mem f g _ _ :=
+    (isUniversalHomeomorphism_iff_universallyClosed_universallyInjective_surjective _).mpr
+      ⟨inferInstance, MorphismProperty.comp_mem _ f g inferInstance inferInstance, inferInstance⟩
+
+/-- Typeclass inference recognizes composites of universal homeomorphisms. -/
+instance (f : X ⟶ Y) (g : Y ⟶ Z) [IsUniversalHomeomorphism f]
+    [IsUniversalHomeomorphism g] : IsUniversalHomeomorphism (f ≫ g) :=
+  MorphismProperty.comp_mem @IsUniversalHomeomorphism f g inferInstance inferInstance
+
+/-- **Being a universal homeomorphism descends along surjections**: if `f ≫ g` is a universal
+homeomorphism and `f` is surjective, then `g` is a universal homeomorphism, since universal
+closedness, universal injectivity and surjectivity each descend along `f`. -/
+theorem IsUniversalHomeomorphism.of_comp_surjective (f : X ⟶ Y) (g : Y ⟶ Z)
+    [IsUniversalHomeomorphism (f ≫ g)] [Surjective f] : IsUniversalHomeomorphism g :=
+  (isUniversalHomeomorphism_iff_universallyClosed_universallyInjective_surjective g).mpr
+    ⟨.of_comp_surjective f g, .of_comp_surjective f g, .of_comp f g⟩
+
+/-- Universal closedness descends along surjections (Mathlib's
+`UniversallyClosed.of_comp_surjective`). -/
+instance : MorphismProperty.HasOfPrecompProperty @UniversallyClosed @Surjective.{u} where
+  of_precomp f g _ (_ : UniversallyClosed (f ≫ g)) := .of_comp_surjective f g
+
+/-- Being a universal homeomorphism descends along surjections
+(`IsUniversalHomeomorphism.of_comp_surjective`). -/
+instance : MorphismProperty.HasOfPrecompProperty @IsUniversalHomeomorphism @Surjective.{u} where
+  of_precomp f g _ (_ : IsUniversalHomeomorphism (f ≫ g)) := .of_comp_surjective f g
+
+/-- Every isomorphism of schemes is a universal homeomorphism. -/
+instance IsUniversalHomeomorphism.of_isIso (f : X ⟶ Y) [IsIso f] :
+    IsUniversalHomeomorphism f :=
+  (isUniversalHomeomorphism_iff_universallyClosed_universallyInjective_surjective f).mpr
+    ⟨inferInstance, inferInstance, inferInstance⟩
+
+/-- The homeomorphism of underlying spaces induced by a universal homeomorphism of schemes. -/
+noncomputable def IsUniversalHomeomorphism.homeomorph
+    (f : X ⟶ Y) [IsUniversalHomeomorphism f] : X ≃ₜ Y :=
+  (IsUniversalHomeomorphism.isHomeomorph f).homeomorph f
+
+@[simp]
+theorem IsUniversalHomeomorphism.homeomorph_apply
+    (f : X ⟶ Y) [IsUniversalHomeomorphism f] (x : X) :
+    (IsUniversalHomeomorphism.homeomorph f) x = f x :=
+  (rfl)
+
+/-- The inverse underlying homeomorphism sends the image of a point back to that point. -/
+@[simp]
+theorem IsUniversalHomeomorphism.homeomorph_symm_apply_apply
+    (f : X ⟶ Y) [IsUniversalHomeomorphism f] (x : X) :
+    (IsUniversalHomeomorphism.homeomorph f).symm (f x) = x := by
+  simpa only [IsUniversalHomeomorphism.homeomorph_apply] using
+    (IsUniversalHomeomorphism.homeomorph f).symm_apply_apply x
+
+/-- Mapping the point supplied by the inverse homeomorphism recovers the original point. -/
+@[simp]
+theorem IsUniversalHomeomorphism.homeomorph_apply_symm_apply
+    (f : X ⟶ Y) [IsUniversalHomeomorphism f] (y : Y) :
+    f ((IsUniversalHomeomorphism.homeomorph f).symm y) = y := by
+  simpa only [IsUniversalHomeomorphism.homeomorph_apply] using
+    (IsUniversalHomeomorphism.homeomorph f).apply_symm_apply y
+
+end TauCeti.AlgebraicGeometry

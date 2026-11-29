@@ -1,0 +1,54 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Geometry.Manifold.Algebra.Monoid
+import Mathlib.Geometry.Manifold.Algebra.SMul
+public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
+
+/-!
+# Interior points of group manifolds
+
+Every point of a group manifold whose multiplication is `C^n`, for `n ≠ 0`, is an interior point;
+smooth inversion is not required. It suffices to find one interior point in a chart and transport
+it to the desired point by `C^n` left multiplication.
+
+## Main results
+
+* `ContMDiffMul.isInteriorPoint`: every point of a group manifold with `C^n` multiplication, for
+  `n ≠ 0`, is an interior point.
+* `ContMDiffMul.boundarylessManifold`: a group manifold with `C^1` multiplication is boundaryless
+  (opt-in, not an instance).
+-/
+
+public section
+
+open ModelWithCorners
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
+
+/-- Every point of a group manifold with `C^n` multiplication, for `n ≠ 0`, is an interior point. -/
+theorem ContMDiffMul.isInteriorPoint {n : WithTop ℕ∞} [ContMDiffMul I n G] (hn : n ≠ 0)
+    (g : G) : I.IsInteriorPoint g := by
+  obtain ⟨y, hy⟩ := interior_extChartAt_target_nonempty I (1 : G)
+  have hy_target := interior_subset hy
+  set x := (extChartAt I (1 : G)).symm y
+  have hx : I.IsInteriorPoint x := by
+    refine (I.isInteriorPoint_iff_of_mem_atlas hn (chart_mem_atlas H (1 : G)) ?_).2 ?_
+    · exact extChartAt_source I (1 : G) ▸ (extChartAt I (1 : G)).map_target hy_target
+    · rwa [← extChartAt, (extChartAt I (1 : G)).right_inv hy_target]
+  simpa using
+    (((Diffeomorph.smul I I n (g * x⁻¹)).isLocalDiffeomorph x).isInteriorPoint_iff hn).1 hx
+
+/-- A group manifold with `C^1` multiplication is boundaryless.
+
+This theorem is deliberately not an instance: consumers can opt in with
+`attribute [local instance] ContMDiffMul.boundarylessManifold`. -/
+theorem ContMDiffMul.boundarylessManifold [ContMDiffMul I 1 G] : BoundarylessManifold I G :=
+  ⟨ContMDiffMul.isInteriorPoint (n := 1) one_ne_zero⟩

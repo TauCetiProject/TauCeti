@@ -1,0 +1,206 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+-- Public: `ConditionallyIID` and `Contractable` appear in the exported statement.
+public import TauCeti.Probability.Exchangeability.ConditionallyIID.Basic
+-- Non-public: the prefix factorization and directing measure, the joint-rectangle common ending,
+-- the path-law transfer, and the machinery the symmetry transport runs on.
+-- Public: `tailConditionalProbabilityMeasure` names the witness in the exported statement.
+public import TauCeti.Probability.Process.Tail.ConditionalLaw.Basic
+import TauCeti.Probability.Process.Tail.ConditionalLaw.BlockCylinder
+import TauCeti.Probability.DeFinetti.BlockFactorization
+import TauCeti.Probability.DeFinetti.ConditionalCommonEnding
+import TauCeti.Probability.Exchangeability.ConditionallyIID.Map
+import TauCeti.Probability.Exchangeability.PathSpace.Exchangeable.Sigma
+import TauCeti.Probability.Exchangeability.PathSpace.Law.Bridge
+import TauCeti.Probability.Exchangeability.MixedIID.Implications
+-- Non-public: supplies `MeasurableSingletonClass (ProbabilityMeasure α)`, which the
+-- exchangeable-σ-algebra fixed-function lemma needs to apply to the directing measure.
+import TauCeti.MeasureTheory.Measure.FiniteMeasure.Basic
+
+/-!
+# The conditional summit from contractability
+
+A contractable process valued in a nonempty standard Borel space is **conditionally i.i.d.**: there
+is a directing measure given which every finite distinct block is i.i.d., as a joint-law
+disintegration.
+
+## Main results
+
+* `conditionallyIIDWith_of_contractable_pathSpace` — the summit on path space, at the canonical
+  directing measure. `DeFinetti/Theorem.lean` derives the sample-space form from it.
+
+## Implementation
+
+The predicate `ConditionallyIIDWith` asks for a joint-law identity, so the block identities of the
+mixture route are not enough: the directing measure must survive alongside the block. Three layers
+supply that.
+
+**The set-integral identity.** The mass on the tail event `ν ⁻¹' S` meeting a *prefix* block
+cylinder is the integral of the directing-measure product over that event. Since `ν` is
+`tailProcess`-measurable, `ν ⁻¹' S` is a tail event, so `setIntegral_condExp` may be tested against
+it and the prefix factorization replaces the conditional expectation. The real/`ℝ≥0∞` conversion it
+runs on is `TauCeti.Probability.Process.Tail.ConditionalLaw.Integral`, shared with
+`BlockFactorization`. The integration step is
+`measure_inter_blockCylinder_eq_setLIntegral_of_condExp` in
+`TauCeti.Probability.Process.Tail.ConditionalLaw.BlockCylinder`, applied to the tail event
+`ν ⁻¹' S`.
+
+**Symmetry transport.** A finitely supported permutation realising an injective selection on the
+initial segment carries the prefix identity to that selection. It fixes `ν`, because tail events lie
+in the exchangeable σ-algebra, and it preserves the measure, because contractability gives
+exchangeability — so the directing-measure event rides along untouched. This needs no sorting of the
+selection: the permutation realises arbitrary injective selections directly.
+
+**Path space.** Both of the above run on `ℕ → α`, which is standard Borel whenever `α` is. That is
+what keeps `[StandardBorelSpace Ω]` out of the exported statement:
+`conditionallyIID_of_conditionallyIID_pathLaw` carries the conclusion back to an arbitrary sample
+space.
+
+The joint rectangles are then fed to `conditionallyIID_of_jointRectangles`.
+
+## Sources
+
+The mathematical theorem is Kallenberg, *Probabilistic Symmetries and Invariance Principles* (2005),
+Theorem 1.1, in its conditional form.
+
+The joint-law upgrade formalized here is **new to this development**. `cameronfreer/exchangeability`
+proves a `conditionallyIID_bind_of_contractable`, but under that repository's legacy naming
+`ConditionallyIID` denotes the *mixture* identity — what TauCeti calls `MixedIID` — so it
+establishes a strictly weaker statement, already available here as `mixedIID_of_contractable`. The
+directing-measure joint-rectangle factorization and its symmetry transport were built from TauCeti's
+own tail-factorization and exchangeable-σ-algebra API; no material is adapted.
+-/
+public section
+
+noncomputable section
+
+open MeasureTheory
+
+namespace TauCeti
+
+namespace Probability
+
+variable {Ω α : Type*} [MeasurableSpace Ω] [MeasurableSpace α]
+
+/-- **Core set-integral identity.** The mass on the tail event `ν ⁻¹' S` intersected with a prefix
+block cylinder is the integral of the directing-measure product over that event.
+
+The tail event is `tailProcess X`-measurable, so `setIntegral_condExp` may be tested against it, and
+the prefix factorization then replaces the conditional expectation; the real/`ℝ≥0∞` conversion is
+`ofReal_integral_eq_lintegral_prod_tailConditionalMeasure`. -/
+private theorem measure_inter_blockCylinder_eq_setLIntegral
+    [StandardBorelSpace Ω] [StandardBorelSpace α] [Nonempty α] {μ : Measure Ω} [IsFiniteMeasure μ]
+    {X : ℕ → Ω → α} (hX : Contractable μ X) (hX_meas : ∀ n, Measurable (X n))
+    {r : ℕ} {B : Fin r → Set α} (hB : ∀ i, MeasurableSet (B i))
+    {S : Set (ProbabilityMeasure α)} (hS : MeasurableSet S) :
+    μ ((tailConditionalProbabilityMeasure μ X ⁻¹' S)
+        ∩ blockCylinder X (fun i : Fin r => (i : ℕ)) B)
+      = ∫⁻ ω in tailConditionalProbabilityMeasure μ X ⁻¹' S,
+          ∏ i, tailConditionalMeasure μ X ω (B i) ∂μ :=
+  measure_inter_blockCylinder_eq_setLIntegral_of_condExp hX_meas hB
+    (condExp_blockIndicatorProd_prefix_ae_eq_prod_directingMeasure hX hX_meas hB)
+    (measurable_tailProcess_tailConditionalProbabilityMeasure hS)
+
+-- A finitely supported reindexing pulls the prefix cylinder back to the `k`-cylinder, once the
+-- permutation realises `k` on the initial segment. This is a set identity: no measure, no
+-- measurability, no directing measure.
+omit [MeasurableSpace α] in
+private lemma blockCylinder_eq_preimage_permReindex {m : ℕ} {k : Fin m → ℕ} {B : Fin m → Set α}
+    {π : Equiv.Perm ℕ} (hπval : ∀ i : Fin m, π (i : ℕ) = k i) :
+    blockCylinder (fun j (x : ℕ → α) => x j) k B
+      = permReindex π ⁻¹' blockCylinder (fun j (x : ℕ → α) => x j)
+          (fun i : Fin m => (i : ℕ)) B := by
+  ext x
+  simp only [Set.mem_preimage, mem_blockCylinder, permReindex]
+  exact forall_congr' fun i => by rw [hπval i]
+
+-- Contractability of the coordinate process upgrades to exchangeability of the law itself: the
+-- path law of the coordinates is the measure, and contractable processes are mixed-IID.
+private lemma exchangeableLaw_of_contractable [StandardBorelSpace α]
+    {μ : Measure (ℕ → α)} [IsFiniteMeasure μ]
+    (hX : Contractable μ fun j (x : ℕ → α) => x j) : ExchangeableLaw μ := by
+  have hY_meas : ∀ j, Measurable (fun x : ℕ → α => x j) := fun j => measurable_pi_apply j
+  have hpl : pathLaw μ (fun j (x : ℕ → α) => x j) = μ := by
+    rw [pathLaw_def]; exact Measure.map_id
+  exact hpl ▸ (exchangeable_iff_exchangeableLaw_pathLaw
+    (fun j => (hY_meas j).aemeasurable)).1 (mixedIID_of_contractable hX hY_meas).exchangeable
+
+/-- **Symmetry transport.** On path space the core identity holds for every *injective* selection,
+not just the prefix.
+
+A finitely supported permutation realising `k` on the initial segment pulls the prefix
+cylinder back to the `k`-cylinder. The directing measure is `pathTail`-measurable, hence
+measurable for the exchangeable σ-algebra, hence fixed by that reindexing, so the
+directing-measure event is pulled back to itself. Contractability gives exchangeability,
+under which the reindexing preserves the measure, and the prefix case applies. -/
+private theorem measure_inter_blockCylinder_eq_setLIntegral_of_injective
+    [StandardBorelSpace α] [Nonempty α] {μ : Measure (ℕ → α)} [IsFiniteMeasure μ]
+    (hX : Contractable μ fun j (x : ℕ → α) => x j)
+    {m : ℕ} {k : Fin m → ℕ} (hk : Function.Injective k)
+    {B : Fin m → Set α} (hB : ∀ i, MeasurableSet (B i))
+    {S : Set (ProbabilityMeasure α)} (hS : MeasurableSet S) :
+    μ ((tailConditionalProbabilityMeasure μ (fun j (x : ℕ → α) => x j) ⁻¹' S)
+        ∩ blockCylinder (fun j (x : ℕ → α) => x j) k B)
+      = ∫⁻ ω in tailConditionalProbabilityMeasure μ (fun j (x : ℕ → α) => x j) ⁻¹' S,
+          ∏ i, tailConditionalMeasure μ (fun j (x : ℕ → α) => x j) ω (B i) ∂μ := by
+  have hY_meas : ∀ j, Measurable (fun x : ℕ → α => x j) := fun j => measurable_pi_apply j
+  obtain ⟨π, hπfin, hπval⟩ := Equiv.Perm.exists_finite_compl_fixedBy_apply_eq
+    (⟨Fin.val, Fin.val_injective⟩ : Fin m ↪ ℕ) ⟨k, hk⟩
+  simp only [Function.Embedding.coeFn_mk] at hπval
+  -- The directing measure is `pathTail`-measurable, hence measurable for the exchangeable
+  -- σ-algebra, hence fixed by the reindexing; so the event it defines is pulled back to itself.
+  have hSfix : permReindex π ⁻¹'
+      (tailConditionalProbabilityMeasure μ (fun j (x : ℕ → α) => x j) ⁻¹' S)
+      = tailConditionalProbabilityMeasure μ (fun j (x : ℕ → α) => x j) ⁻¹' S := by
+    rw [← Set.preimage_comp, comp_permReindex_eq_of_measurable_exchangeableSigma
+      (measurable_tailProcess_tailConditionalProbabilityMeasure.mono
+        pathTail_le_exchangeableSigma le_rfl)
+      hπfin]
+  have hcyl := blockCylinder_eq_preimage_permReindex (B := B) hπval
+  have hmp : MeasurePreserving (permReindex (α := α) π) μ μ :=
+    (exchangeableLaw_of_contractable hX).measurePreserving_permReindex π
+  have hmeas : MeasurableSet
+      ((tailConditionalProbabilityMeasure μ (fun j (x : ℕ → α) => x j) ⁻¹' S)
+        ∩ blockCylinder (fun j (x : ℕ → α) => x j) (fun i : Fin m => (i : ℕ)) B) :=
+    (measurable_tailConditionalProbabilityMeasure (μ := μ)
+        (tailProcess_le_ambient 0 fun j _ => hY_meas j) hS).inter
+      (measurableSet_blockCylinder (fun i => hY_meas _) hB)
+  calc μ ((tailConditionalProbabilityMeasure μ (fun j (x : ℕ → α) => x j) ⁻¹' S)
+        ∩ blockCylinder (fun j (x : ℕ → α) => x j) k B)
+      = μ (permReindex π ⁻¹'
+          ((tailConditionalProbabilityMeasure μ (fun j (x : ℕ → α) => x j) ⁻¹' S)
+            ∩ blockCylinder (fun j (x : ℕ → α) => x j) (fun i : Fin m => (i : ℕ)) B)) := by
+        rw [Set.preimage_inter, hSfix, ← hcyl]
+    _ = μ ((tailConditionalProbabilityMeasure μ (fun j (x : ℕ → α) => x j) ⁻¹' S)
+          ∩ blockCylinder (fun j (x : ℕ → α) => x j) (fun i : Fin m => (i : ℕ)) B) :=
+        hmp.measure_preimage hmeas.nullMeasurableSet
+    _ = _ := measure_inter_blockCylinder_eq_setLIntegral hX hY_meas hB hS
+
+/-- **The conditional summit on path space, at the canonical directing measure.** A contractable
+coordinate process on a standard Borel state space is conditionally i.i.d. **with** witness the tail
+conditional law `tailConditionalProbabilityMeasure`.
+
+Stated at the named witness rather than existentially: the directing measure is the object the
+conditional predicate is about, so discarding it would lose the identity downstream users need. -/
+theorem conditionallyIIDWith_of_contractable_pathSpace
+    [StandardBorelSpace α] [Nonempty α] {μ : Measure (ℕ → α)} [IsFiniteMeasure μ]
+    (hX : Contractable μ fun j (x : ℕ → α) => x j) :
+    ConditionallyIIDWith μ (fun j (x : ℕ → α) => x j)
+      (tailConditionalProbabilityMeasure μ fun j (x : ℕ → α) => x j) := by
+  have hY_meas : ∀ j, Measurable (fun x : ℕ → α => x j) := fun j => measurable_pi_apply j
+  refine conditionallyIIDWith_of_measure_inter_blockCylinder_eq_setLIntegral
+    (fun j => (hY_meas j).aemeasurable)
+    (measurable_tailConditionalProbabilityMeasure (μ := μ)
+      (tailProcess_le_ambient 0 fun j _ => hY_meas j))
+    fun m sel hsel S hS B hB => ?_
+  simpa only [tailConditionalProbabilityMeasure_toMeasure] using
+    measure_inter_blockCylinder_eq_setLIntegral_of_injective hX hsel.injective hB hS
+
+end Probability
+
+end TauCeti

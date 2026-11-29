@@ -1,0 +1,90 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Probability.Kernel.Basic
+public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+
+/-!
+# Markov kernels, bundled fibrewise
+
+`IsMarkovKernel κ` says exactly that every fibre of `κ : Kernel β Ω` is a probability measure.
+Consumers that want a *random probability measure* — a `β → ProbabilityMeasure Ω`, the shape
+predicates like `MixedIIDWith` and `ConditionallyIIDWith` take as their witness — must pair each
+fibre with that instance by hand. `Kernel.probabilityMeasure` does it once.
+
+The bundling is canonical: there is no choice to make, and correspondingly no probability-measure
+lemma here, since the type already carries it.
+
+## Main results
+
+* `Kernel.probabilityMeasure` — the bundled kernel;
+* `Kernel.probabilityMeasure_toMeasure` — its underlying measure is the kernel's fibre, and the
+  abstraction boundary for importing modules;
+* `Kernel.measurable_probabilityMeasure` — measurability into `ProbabilityMeasure Ω`;
+* `samplingKernel` — the tautological Markov kernel from a probability measure to itself.
+
+Stated for an arbitrary Markov kernel rather than for any particular construction. The regular
+conditional distribution `ProbabilityTheory.condDistrib` is one instance; conditioning on a
+sub-σ-algebra is that instance with the conditioning map `id`, which is how the de Finetti
+directing measures arise.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory ProbabilityTheory
+
+namespace ProbabilityTheory.Kernel
+
+variable {β Ω : Type*} [MeasurableSpace Ω] [mβ : MeasurableSpace β]
+
+/-- A Markov kernel with each fibre bundled as a `ProbabilityMeasure`.
+Written in dot notation on the kernel, e.g. `κ.probabilityMeasure b`. -/
+def probabilityMeasure (κ : Kernel β Ω) [IsMarkovKernel κ] (b : β) : ProbabilityMeasure Ω :=
+  ⟨κ b, inferInstance⟩
+
+/-- The underlying measure of a bundled fibre is the kernel's fibre.
+
+This is the abstraction boundary: importing modules should reason through this lemma rather than
+unfold `probabilityMeasure`, which is why the definition is not `@[expose]`. -/
+@[simp]
+theorem probabilityMeasure_toMeasure (κ : Kernel β Ω) [IsMarkovKernel κ] (b : β) :
+    (probabilityMeasure κ b : Measure Ω) = κ b := by
+  simp only [probabilityMeasure, ProbabilityMeasure.coe_mk]
+
+/-- The bundled kernel is measurable into `ProbabilityMeasure Ω`. -/
+@[fun_prop]
+theorem measurable_probabilityMeasure (κ : Kernel β Ω) [IsMarkovKernel κ] :
+    Measurable (probabilityMeasure κ) :=
+  κ.measurable.subtype_mk
+
+end ProbabilityTheory.Kernel
+
+namespace TauCeti
+
+namespace Probability
+
+variable {α : Type*} [MeasurableSpace α]
+
+variable (α) in
+/-- **The tautological Markov kernel.** It sends each bundled probability measure to its
+underlying measure on `α`, so the fibre at `P` is `P` itself. -/
+def samplingKernel : Kernel (ProbabilityMeasure α) α :=
+  ⟨fun P => (P : Measure α), measurable_subtypeVal⟩
+
+@[simp]
+theorem samplingKernel_apply (P : ProbabilityMeasure α) :
+    samplingKernel α P = (P : Measure α) :=
+  (rfl)
+
+instance : IsMarkovKernel (samplingKernel α) :=
+  ⟨fun P => P.property⟩
+
+end Probability
+
+end TauCeti

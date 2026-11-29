@@ -1,0 +1,513 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Group.ForwardDiff
+public import Mathlib.Algebra.Polynomial.Monic
+public import Mathlib.Algebra.Polynomial.Smeval
+public import Mathlib.Data.Int.Interval
+public import Mathlib.Combinatorics.Enumerative.Stirling
+public import Mathlib.RingTheory.Polynomial.Pochhammer
+import Mathlib.Algebra.Polynomial.Roots
+import Mathlib.RingTheory.Binomial
+import Mathlib.Tactic.LinearCombination
+
+/-!
+# Pochhammer polynomials
+
+This module provides basic lemmas for descending Pochhammer polynomials `descPochhammer R n`
+over general rings, together with their sums over integer intervals and their forward
+differences, evaluation identities for ascending Pochhammer polynomials `ascPochhammer R n`
+over general rings, the Chu–Vandermonde identity over commutative rings, and the nonvanishing of
+ascending Pochhammer polynomials off the nonpositive integers.
+
+The monicity result holds over any ring, and the degree results require only a nontrivial ring.
+The summation identity also holds over arbitrary rings; no division by `m + 1` is needed.
+
+## Main declarations
+
+* `TauCeti.monic_descPochhammer`: `descPochhammer R n` is monic over any ring `R`.
+* `TauCeti.descPochhammer_natDegree`: `(descPochhammer R n).natDegree = n` for nontrivial `R`.
+* `TauCeti.descPochhammer_degree`: `(descPochhammer R n).degree = n` for nontrivial `R`.
+* `TauCeti.descPochhammer_succ_eval_add_one`: the falling factorial of degree `m + 1` at `x + 1` is
+  `x + 1` times the one of degree `m` at `x`.
+* `TauCeti.descPochhammer_succ_smeval_of_sq_eq_zero`: at a square-zero element `ε`, the falling
+  factorial of degree `n + 1` is `(-1) ^ n n! ε`.
+* `TauCeti.factorial_dvd_descPochhammer_eval`: the values of the falling factorial of degree `n`
+  at the integers are divisible by `n!`.
+* `TauCeti.sum_Ico_descPochhammer_eval`: its sum over a half-open integer interval is the endpoint
+  difference of the next falling factorial, after clearing the denominator.
+* `TauCeti.mul_prod_sq_sub_sq_eq_descPochhammer_eval`: the odd polynomial
+  `x (x² - 1²) ⋯ (x² - k²)` is the falling factorial of degree `2k + 1` at `x + k`.
+* `TauCeti.factorial_dvd_mul_prod_sq_sub_sq`: its values at the integers are divisible by
+  `(2k + 1)!`.
+* `TauCeti.two_mul_prod_sq_sub_sq_eq`: twice the even polynomial `(x² - 0²) ⋯ (x² - k²)` is the
+  sum of the falling factorials of degree `2k + 2` at `x + k + 1` and at `x + k`.
+* `TauCeti.mul_factorial_dvd_prod_sq_sub_sq`: its values at the integers are divisible by
+  `(k + 1) (2k + 1)! = (2k + 2)! / 2`, which is its value at `k + 1`
+  (`TauCeti.prod_sq_sub_sq_eq_mul_factorial`).
+* `TauCeti.prod_sub_mul_add_add_one_eq_descPochhammer_eval`: the polynomial
+  `∏_{m < k} (x - m) (x + m + 1)` in `x (x + 1)` is the falling factorial of degree `2k` at `x + k`.
+* `TauCeti.two_mul_add_one_mul_prod_sub_mul_add_add_one_eq`: weighted by `2x + 1`, it is the sum
+  of the falling factorials of degree `2k + 1` at `x + k + 1` and at `x + k`.
+* `TauCeti.factorial_dvd_two_mul_add_one_mul_prod_sub_mul_add_add_one`: the values of the weighted
+  polynomial at the integers are divisible by `(2k + 1)!`.
+* `TauCeti.fwdDiff_descPochhammer_succ_eval`: the forward difference of the falling factorial of
+  degree `n + 1` is `n + 1` times the one of degree `n`.
+* `TauCeti.fwdDiff_iter_descPochhammer_eval`: the `k`-th forward difference of the falling
+  factorial of degree `j` is `j (j - 1) ⋯ (j - k + 1)` times the falling factorial of degree
+  `j - k`.
+* `TauCeti.pow_eq_sum_stirlingSecond_mul_descPochhammer_eval`: in any ring, `x ^ m` is
+  the sum of the falling factorials of degree `j` at `x` weighted by the Stirling numbers of the
+  second kind `S(m, j)`.
+* `TauCeti.ascPochhammer_add_eval`: `(x)ₖ₊ₘ = (x)ₖ (x + k)ₘ`.
+* `TauCeti.ascPochhammer_eval_eq_prod_range`: `(x)ₙ = x (x + 1) ⋯ (x + n - 1)` as a product over
+  `Finset.range n`.
+* `TauCeti.ascPochhammer_eval_neg_natCast`: `(−n)ₖ = (−1)ᵏ k! C(n, k)`.
+* `TauCeti.ascPochhammer_eval_neg_sub_add_one`: `(−b − k + 1)ₖ = (−1)ᵏ (b)ₖ`.
+* `TauCeti.sum_range_succ_ascPochhammer_mul_pow`: the sums
+  `Sₙ = ∑_{k<n} (a + k + 1)_{n−k−1} zᵏ` satisfy `S_{n+1} = (a + n) Sₙ + zⁿ`.
+* `TauCeti.ascPochhammer_eval_sub_natCast_add_add_one`: the reindexing
+  `(a − n + k + 1)_{n−k−1} = (a − (n − 1 − k))_{n−1−k}`.
+* `TauCeti.sum_neg_one_pow_mul_choose_ascPochhammer`: the Chu–Vandermonde identity
+  `∑ₖ (−1)ᵏ C(n, k) (b)ₖ (c + k)ₙ₋ₖ = (c − b)ₙ`, from Mathlib's `Ring.descPochhammer_smeval_add`.
+* `TauCeti.ascPochhammer_eval_ne_zero`: over a domain, the rising factorial `(c)ₖ` does not
+  vanish when `c` is not a nonpositive integer.
+* `TauCeti.descPochhammer_eval_ne_zero`: over a domain, the falling factorial does not vanish at
+  a point that is not a natural number.
+* `TauCeti.sum_choose_mul_descPochhammer_eval`: the Chu–Vandermonde identity
+  `∑_{j ≤ n} C(n, j) u^{(j)} v^{(n - j)} = (u + v)^{(n)}` for falling factorials of commuting
+  `u` and `v`.
+* `TauCeti.ascPochhammer_eval_neg_mul_ascPochhammer_eval`,
+  `TauCeti.ascPochhammer_eval_neg_mul_ascPochhammer_eval_add_two`: the products
+  `(−a)ₖ (a)ₖ = (−1)ᵏ ∏_{l<k} (a² − l²)` and `(−a)ₖ (a + 2)ₖ = (−1)ᵏ ∏_{l<k} ((a + 1)² − (l + 1)²)`.
+* `TauCeti.two_pow_mul_ascPochhammer_eval_div_two`: `2ᵏ (b/2)ₖ = ∏_{l<k} (2l + b)`.
+* `TauCeti.prod_range_sub_two_mul`: `∏_{r<k} (x − 2r) = (−2)ᵏ (−x/2)ₖ`.
+-/
+
+public section
+
+namespace TauCeti
+
+open Polynomial
+
+/-- The descending Pochhammer polynomial is monic over any ring. Unlike
+`_root_.monic_descPochhammer`, this needs neither `[Nontrivial R]` nor `[NoZeroDivisors R]`. -/
+theorem monic_descPochhammer {R : Type*} [Ring R] (n : ℕ) :
+    Monic (descPochhammer R n) := by
+  rw [← descPochhammer_map (Int.castRingHom R)]
+  exact (_root_.monic_descPochhammer ℤ n).map (Int.castRingHom R)
+
+/-- The degree of the descending Pochhammer polynomial over any nontrivial ring is `n`. Unlike
+`_root_.descPochhammer_natDegree`, this does not need `[NoZeroDivisors R]`. -/
+@[simp]
+theorem descPochhammer_natDegree {R : Type*} [Ring R] [Nontrivial R] (n : ℕ) :
+    (descPochhammer R n).natDegree = n := by
+  rw [← descPochhammer_map (Int.castRingHom R),
+    (_root_.monic_descPochhammer ℤ n).natDegree_map (Int.castRingHom R),
+    _root_.descPochhammer_natDegree (R := ℤ)]
+
+/-- The degree of the descending Pochhammer polynomial over any nontrivial ring is `n`. -/
+@[simp]
+theorem descPochhammer_degree {R : Type*} [Ring R] [Nontrivial R] (n : ℕ) :
+    (descPochhammer R n).degree = n := by
+  rw [Polynomial.degree_eq_natDegree (monic_descPochhammer n).ne_zero,
+    descPochhammer_natDegree n]
+
+/-- Shifting the argument of a falling factorial by one strips off its leading linear factor:
+the degree `m + 1` falling factorial at `x + 1` is `(x + 1)` times the degree `m` one at `x`. -/
+theorem descPochhammer_succ_eval_add_one {R : Type*} [Ring R] (m : ℕ) (x : R) :
+    (descPochhammer R (m + 1)).eval (x + 1) = (x + 1) * (descPochhammer R m).eval x := by
+  rw [← descPochhammer_map (Int.castRingHom R), ← descPochhammer_map (Int.castRingHom R) m,
+    eval_map, eval_map, ← algebraMap_int_eq, ← aeval_def, ← aeval_def, descPochhammer_succ_left,
+    map_mul, aeval_X, aeval_comp, map_sub, aeval_X, map_one, add_sub_cancel_right]
+
+/-- The descending Pochhammer polynomial at a square-zero element keeps only its linear term:
+`ε (ε - 1) ⋯ (ε - n) = (-1) ^ n n! ε`. -/
+theorem descPochhammer_succ_smeval_of_sq_eq_zero {R : Type*} [Ring R] {ε : R} (hε : ε ^ 2 = 0)
+    (n : ℕ) : (descPochhammer ℤ (n + 1)).smeval ε = ((-1) ^ n * n.factorial : ℤ) • ε := by
+  induction n with
+  | zero => simp [Polynomial.smeval_X]
+  | succ n ih =>
+    -- Multiplying by `ε - n` kills the square term and scales by `-n`.
+    rw [descPochhammer_succ_right, Polynomial.smeval_mul, ih]
+    simp [Polynomial.smeval_X, Polynomial.smeval_natCast, -zsmul_eq_mul, mul_sub, ← sq, hε,
+      Nat.factorial_succ, mul_add_one, -nsmul_eq_mul, ← nsmul_eq_mul' ε n]
+    module
+
+/-- The falling factorial of degree `n` at an integer is divisible by `n!`: it is `n!` times the
+binomial coefficient (`Ring.descPochhammer_eq_factorial_smul_choose`). -/
+theorem factorial_dvd_descPochhammer_eval (n : ℕ) (y : ℤ) :
+    (n.factorial : ℤ) ∣ (descPochhammer ℤ n).eval y :=
+  ⟨Ring.choose y n, by
+    rw [eval_eq_smeval, Ring.descPochhammer_eq_factorial_smul_choose, nsmul_eq_mul]⟩
+
+/-! ### Sums over integer intervals -/
+
+/-- **The discrete antiderivative of a falling factorial.** Summing the degree `m` falling
+factorial over the integer range `p ≤ t < q` gives the difference of the degree `m + 1` falling
+factorial at the endpoints, after multiplying the sum by `m + 1`. The identity holds in any
+coefficient ring; it does not require `m + 1` to be invertible.
+
+For `q < p` the interval is empty while the endpoint difference need not vanish. -/
+theorem sum_Ico_descPochhammer_eval {R : Type*} [Ring R] (m : ℕ) {p q : ℤ} (h : p ≤ q) :
+    ((m : R) + 1) * ∑ t ∈ Finset.Ico p q, (descPochhammer R m).eval (t : R)
+      = (descPochhammer R (m + 1)).eval (q : R)
+        - (descPochhammer R (m + 1)).eval (p : R) := by
+  -- Translate the integer interval to a range so that the range telescoping identity applies.
+  rw [Int.Ico_eq_finset_map, Finset.sum_map, Finset.mul_sum]
+  simp only [Function.Embedding.trans_apply, Nat.castEmbedding_apply, addLeftEmbedding_apply]
+  have hq : (((q - p).toNat : ℕ) : ℤ) = q - p := by omega
+  have key := Finset.sum_range_sub
+    (fun k : ℕ => (descPochhammer R (m + 1)).eval ((p + k : ℤ) : R))
+    (q - p).toNat
+  simp only [hq, Nat.cast_zero, add_zero] at key
+  simp only [Int.cast_add, Int.cast_natCast, Nat.cast_add, Nat.cast_one] at key
+  rw [Finset.sum_congr rfl (fun k _ => by
+    have hdiff := Ring.descPochhammer_succ_succ_smeval ((p : R) + k) m
+    simp only [← aeval_eq_smeval, aeval_def, algebraMap_int_eq, ← eval_map,
+      descPochhammer_map, nsmul_eq_mul, Nat.cast_add_one] at hdiff
+    simpa only [add_assoc, Int.cast_one] using sub_eq_iff_eq_add.mpr hdiff)] at key
+  simpa using key
+
+/-! ### An odd polynomial as a falling factorial -/
+
+/-- **An odd polynomial as a falling factorial.**  The product
+`x · (x² - 1²) (x² - 2²) ⋯ (x² - k²)` is the product `(x + k) (x + k - 1) ⋯ (x - k)` of the
+`2k + 1` consecutive values centred at `x`, that is, the falling factorial of degree `2k + 1`
+evaluated at `x + k`. -/
+theorem mul_prod_sq_sub_sq_eq_descPochhammer_eval {R : Type*} [CommRing R] (k : ℕ) (x : R) :
+    x * ∏ m ∈ Finset.range k, (x ^ 2 - ((m : R) + 1) ^ 2)
+      = (descPochhammer R (2 * k + 1)).eval (x + k) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Finset.prod_range_succ, ← mul_assoc, ih, Nat.cast_succ, ← add_assoc, Nat.mul_succ,
+      descPochhammer_succ_eval_add_one (2 * k + 2), descPochhammer_succ_eval (2 * k + 1)]
+    push_cast
+    ring
+
+/-- The product `x · (x² - 1²) ⋯ (x² - k²)` is divisible by `(2k + 1)!` at every integer `x`,
+being the product `(x - k) (x - k + 1) ⋯ (x + k)` of `2k + 1` consecutive integers
+(`TauCeti.factorial_dvd_descPochhammer_eval`). -/
+theorem factorial_dvd_mul_prod_sq_sub_sq (k : ℕ) (x : ℤ) :
+    ((2 * k + 1).factorial : ℤ) ∣ x * ∏ m ∈ Finset.range k, (x ^ 2 - ((m : ℤ) + 1) ^ 2) := by
+  rw [mul_prod_sq_sub_sq_eq_descPochhammer_eval]
+  exact factorial_dvd_descPochhammer_eval _ _
+
+/-! ### An even polynomial as two falling factorials -/
+
+/-- **An even polynomial as two falling factorials.**  The product
+`(x² - 0²) (x² - 1²) ⋯ (x² - k²)` is `x` times the falling factorial of degree `2k + 1` at
+`x + k`, so doubling it, as `2x = (x + k + 1) + (x - k - 1)`, splits it into the falling factorials
+of degree `2k + 2` at `x + k + 1` and at `x + k`. -/
+theorem two_mul_prod_sq_sub_sq_eq {R : Type*} [CommRing R] (k : ℕ) (x : R) :
+    2 * ∏ m ∈ Finset.range (k + 1), (x ^ 2 - (m : R) ^ 2)
+      = (descPochhammer R (2 * k + 2)).eval (x + k + 1)
+        + (descPochhammer R (2 * k + 2)).eval (x + k) := by
+  rw [descPochhammer_succ_eval_add_one (2 * k + 1), descPochhammer_succ_eval (2 * k + 1),
+    Finset.prod_range_succ', ← mul_prod_sq_sub_sq_eq_descPochhammer_eval]
+  push_cast
+  ring
+
+/-- The product `(x² - 0²) (x² - 1²) ⋯ (x² - k²)` is divisible by
+`(k + 1) (2k + 1)! = (2k + 2)! / 2` at every integer `x`: twice it is a sum of two falling
+factorials of degree `2k + 2` (`TauCeti.two_mul_prod_sq_sub_sq_eq`), each a multiple of
+`(2k + 2)!` (`TauCeti.factorial_dvd_descPochhammer_eval`). -/
+theorem mul_factorial_dvd_prod_sq_sub_sq (k : ℕ) (x : ℤ) :
+    ((k + 1) * (2 * k + 1).factorial : ℤ) ∣ ∏ m ∈ Finset.range (k + 1), (x ^ 2 - (m : ℤ) ^ 2) := by
+  have hfac : ((2 * k + 2).factorial : ℤ) = 2 * ((k + 1) * (2 * k + 1).factorial) := by
+    rw [Nat.factorial_succ]
+    push_cast
+    ring
+  have h := dvd_add (factorial_dvd_descPochhammer_eval (2 * k + 2) (x + k + 1))
+    (factorial_dvd_descPochhammer_eval (2 * k + 2) (x + k))
+  rw [← two_mul_prod_sq_sub_sq_eq, hfac] at h
+  exact (mul_dvd_mul_iff_left two_ne_zero).1 h
+
+/-- The value of `(x² - 0²) (x² - 1²) ⋯ (x² - k²)` at `x = k + 1` is `(k + 1) (2k + 1)!`, which is
+`(2k + 2)! / 2`. -/
+theorem prod_sq_sub_sq_eq_mul_factorial {R : Type*} [CommRing R] (k : ℕ) :
+    ∏ m ∈ Finset.range (k + 1), (((k + 1 : ℕ) : R) ^ 2 - (m : R) ^ 2)
+      = (((k + 1) * (2 * k + 1).factorial : ℕ) : R) := by
+  have hZ : ∏ m ∈ Finset.range (k + 1), (((k + 1 : ℕ) : ℤ) ^ 2 - (m : ℤ) ^ 2)
+      = (((k + 1) * (2 * k + 1).factorial : ℕ) : ℤ) := by
+    have h := two_mul_prod_sq_sub_sq_eq k ((k + 1 : ℕ) : ℤ)
+    have e1 : ((k + 1 : ℕ) : ℤ) + k + 1 = ((2 * k + 2 : ℕ) : ℤ) := by push_cast; ring
+    have e2 : ((k + 1 : ℕ) : ℤ) + k = ((2 * k + 1 : ℕ) : ℤ) := by push_cast; ring
+    rw [e1, e2, descPochhammer_eval_eq_descFactorial, descPochhammer_eval_eq_descFactorial,
+      Nat.descFactorial_self, Nat.descFactorial_of_lt (by omega), Nat.cast_zero, add_zero,
+      Nat.factorial_succ] at h
+    push_cast at h ⊢
+    linarith
+  simpa using congr(($hZ : R))
+
+/-! ### A polynomial in `x (x + 1)` as a falling factorial -/
+
+/-- **A polynomial in `x (x + 1)` as a falling factorial.**  The product
+`∏_{m < k} (x - m) (x + m + 1)`, whose factors are `x (x + 1) - m (m + 1)`, is the product
+`(x + k) (x + k - 1) ⋯ (x - k + 1)` of the `2k` consecutive values centred at `x + 1/2`, that is,
+the falling factorial of degree `2k` evaluated at `x + k`. -/
+theorem prod_sub_mul_add_add_one_eq_descPochhammer_eval {R : Type*} [CommRing R] (k : ℕ)
+    (x : R) :
+    ∏ m ∈ Finset.range k, (x - m) * (x + m + 1) = (descPochhammer R (2 * k)).eval (x + k) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Finset.prod_range_succ, ih, Nat.cast_succ, ← add_assoc, Nat.mul_succ,
+      descPochhammer_succ_eval_add_one (2 * k + 1), descPochhammer_succ_eval (2 * k)]
+    push_cast
+    ring
+
+/-- **The weighted polynomial in `x (x + 1)` as two falling factorials.**  Weighting
+`∏_{m < k} (x - m) (x + m + 1)` by `2x + 1 = (x + k + 1) + (x - k)` splits it into the falling
+factorials of degree `2k + 1` at `x + k + 1` and at `x + k`. -/
+theorem two_mul_add_one_mul_prod_sub_mul_add_add_one_eq {R : Type*} [CommRing R] (k : ℕ)
+    (x : R) :
+    (2 * x + 1) * ∏ m ∈ Finset.range k, (x - m) * (x + m + 1)
+      = (descPochhammer R (2 * k + 1)).eval (x + k + 1)
+        + (descPochhammer R (2 * k + 1)).eval (x + k) := by
+  rw [descPochhammer_succ_eval_add_one (2 * k), descPochhammer_succ_eval (2 * k),
+    prod_sub_mul_add_add_one_eq_descPochhammer_eval]
+  push_cast
+  ring
+
+/-- The weighted product `(2x + 1) ∏_{m < k} (x - m) (x + m + 1)` is divisible by `(2k + 1)!` at
+every integer `x`, being a sum of two falling factorials of degree `2k + 1`
+(`TauCeti.factorial_dvd_descPochhammer_eval`). -/
+theorem factorial_dvd_two_mul_add_one_mul_prod_sub_mul_add_add_one (k : ℕ) (x : ℤ) :
+    ((2 * k + 1).factorial : ℤ)
+      ∣ (2 * x + 1) * ∏ m ∈ Finset.range k, (x - m) * (x + m + 1) := by
+  rw [two_mul_add_one_mul_prod_sub_mul_add_add_one_eq]
+  exact dvd_add (factorial_dvd_descPochhammer_eval _ _) (factorial_dvd_descPochhammer_eval _ _)
+
+/-! ### Forward differences -/
+
+open scoped fwdDiff
+
+/-- **One forward difference of a falling factorial.** The forward difference of the falling
+factorial of degree `n + 1` is `n + 1` times the falling factorial of degree `n`. -/
+theorem fwdDiff_descPochhammer_succ_eval {R : Type*} [Ring R] (n : ℕ) :
+    Δ_[1] (fun x : R ↦ (descPochhammer R (n + 1)).eval x) =
+      fun x ↦ ((n + 1 : ℕ) : R) * (descPochhammer R n).eval x := by
+  funext x
+  -- the falling factorial at `x` commutes with `x`, as it is an integral polynomial in `x`
+  have hx : Commute ((descPochhammer R n).eval x) x := by
+    rw [← descPochhammer_map (Int.castRingHom R), eval_map, ← algebraMap_int_eq, ← aeval_def]
+    simpa using (commute_X (descPochhammer ℤ n)).symm.map (aeval x)
+  rw [fwdDiff, descPochhammer_succ_eval_add_one, descPochhammer_succ_eval,
+    (hx.sub_right (Nat.cast_commute n _).symm).eq, ← sub_mul, add_sub_sub_cancel,
+    Nat.cast_add_one, add_comm (1 : R)]
+
+/-- **Forward differences of falling factorials.** The `k`-th forward difference of the falling
+factorial `x (x - 1) ⋯ (x - j + 1)` of degree `j` is `j (j - 1) ⋯ (j - k + 1)` times the falling
+factorial of degree `j - k`. In particular it vanishes for `k > j`. -/
+theorem fwdDiff_iter_descPochhammer_eval {R : Type*} [Ring R] (j k : ℕ) :
+    Δ_[1]^[k] (fun x : R ↦ (descPochhammer R j).eval x) =
+      fun x ↦ (j.descFactorial k : R) * (descPochhammer R (j - k)).eval x := by
+  induction k generalizing j with
+  | zero => simp
+  | succ k ih =>
+    rw [Function.iterate_succ_apply]
+    cases j with
+    | zero => simp [Function.iterate_fixed]
+    | succ i =>
+      simp_rw [fwdDiff_descPochhammer_succ_eval, ← smul_eq_mul, ← Pi.smul_def]
+      rw [fwdDiff_iter_const_smul, ih, Nat.succ_descFactorial_succ, Nat.add_sub_add_right]
+      funext x
+      simp [mul_assoc]
+
+/-- **Powers in the falling-factorial basis.** In any ring, `x ^ m` is the sum of the
+falling factorials of degree `j ≤ m` at `x`, weighted by the Stirling numbers of the second kind
+`S(m, j)`. This is the ring version of `Nat.pow_eq_sum_stirlingSecond_mul_descFactorial`. -/
+theorem pow_eq_sum_stirlingSecond_mul_descPochhammer_eval {R : Type*} [Ring R] (m : ℕ)
+    (x : R) :
+    x ^ m = ∑ j ∈ Finset.range (m + 1),
+      (m.stirlingSecond j : R) * (descPochhammer R j).eval x := by
+  -- the identity holds in `ℤ[X]`, since both sides agree at every natural number
+  have hP : (X ^ m : ℤ[X]) =
+      ∑ j ∈ Finset.range (m + 1), (m.stirlingSecond j : ℤ[X]) * descPochhammer ℤ j := by
+    refine eq_of_infinite_eval_eq _ _ (Set.infinite_of_injective_forall_mem
+      (f := (Nat.cast : ℕ → ℤ)) Nat.cast_injective fun n ↦ ?_)
+    simp only [Set.mem_ofPred_eq, eval_pow, eval_X, eval_finsetSum, eval_mul, eval_natCast,
+      descPochhammer_eval_eq_descFactorial]
+    exact_mod_cast Nat.pow_eq_sum_stirlingSecond_mul_descFactorial n m
+  have hD (j : ℕ) : aeval x (descPochhammer ℤ j) = (descPochhammer R j).eval x := by
+    rw [aeval_def, algebraMap_int_eq, eval₂_eq_eval_map, descPochhammer_map]
+  simpa [hD] using congrArg (aeval x) hP
+
+/-- The Pochhammer symbol `(c)ₖ` does not vanish when `c` is not a nonpositive integer. -/
+theorem ascPochhammer_eval_ne_zero {R : Type*} [Ring R] [IsDomain R] {c : R}
+    (hc : ∀ m : ℕ, c ≠ -m) (k : ℕ) : (ascPochhammer R k).eval c ≠ 0 := by
+  rw [Ne, ascPochhammer_eval_eq_zero_iff]
+  rintro ⟨m, -, hm⟩
+  exact hc m (by rw [hm, neg_neg])
+
+/-- The falling factorial `c (c - 1) ⋯ (c - k + 1)` does not vanish when `c` is not a natural
+number. -/
+theorem descPochhammer_eval_ne_zero {R : Type*} [Ring R] [IsDomain R] {c : R}
+    (hc : ∀ m : ℕ, c ≠ m) (k : ℕ) : (descPochhammer R k).eval c ≠ 0 := by
+  have h := ascPochhammer_eval_ne_zero (c := -c) (fun m hm ↦ hc m (neg_inj.mp hm)) k
+  rw [ascPochhammer_eval_neg_eq_descPochhammer] at h
+  exact right_ne_zero_of_mul h
+
+/-- **The Chu–Vandermonde identity** for falling factorials of commuting elements of a ring:
+`∑_{j ≤ n} C(n, j) u^{(j)} v^{(n - j)} = (u + v)^{(n)}`, where `u^{(j)}` is the falling factorial
+`(descPochhammer R j).eval u`. It is Mathlib's `Ring.descPochhammer_smeval_add`, written with
+polynomial evaluation. -/
+theorem sum_choose_mul_descPochhammer_eval {R : Type*} [Ring R] (n : ℕ) {u v : R}
+    (h : Commute u v) :
+    ∑ j ∈ Finset.range (n + 1), (n.choose j : R) * (descPochhammer R j).eval u *
+      (descPochhammer R (n - j)).eval v = (descPochhammer R n).eval (u + v) := by
+  have hbridge (k : ℕ) (r : R) : (descPochhammer R k).eval r = (descPochhammer ℤ k).smeval r := by
+    rw [descPochhammer_smeval_eq_ascPochhammer, ascPochhammer_smeval_eq_eval,
+      descPochhammer_eval_eq_ascPochhammer]
+  rw [hbridge, Ring.descPochhammer_smeval_add n h,
+    Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [hbridge, hbridge, mul_assoc]
+
+section Ascending
+
+variable {R : Type*}
+
+/-- `(x)ₖ₊ₘ = (x)ₖ (x + k)ₘ`. -/
+theorem ascPochhammer_add_eval [Semiring R] (x : R) (k m : ℕ) :
+    (ascPochhammer R (k + m)).eval x =
+      (ascPochhammer R k).eval x * (ascPochhammer R m).eval (x + k) := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [← add_assoc, ascPochhammer_succ_eval, ih, ascPochhammer_succ_eval, mul_assoc,
+      Nat.cast_add, add_assoc]
+
+/-- The rising factorial `(x)ₙ` is the product `x (x + 1) ⋯ (x + n - 1)` over
+`Finset.range n`, the ascending counterpart of `descPochhammer_eval_eq_prod_range`. -/
+theorem ascPochhammer_eval_eq_prod_range [CommSemiring R] (n : ℕ) (x : R) :
+    (ascPochhammer R n).eval x = ∏ j ∈ Finset.range n, (x + j) := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [ascPochhammer_succ_eval, ih, Finset.prod_range_succ]
+
+/-- `(−n)ₖ = (−1)ᵏ k! C(n, k)`. -/
+theorem ascPochhammer_eval_neg_natCast [Ring R] (n k : ℕ) :
+    (ascPochhammer R k).eval (-(n : R)) = (-1) ^ k * k.factorial * n.choose k := by
+  rw [ascPochhammer_eval_neg_eq_descPochhammer, descPochhammer_eval_eq_descFactorial,
+    Nat.descFactorial_eq_factorial_mul_choose, Nat.cast_mul, mul_assoc]
+
+/-- `(−b − k + 1)ₖ = (−1)ᵏ (b)ₖ`. -/
+theorem ascPochhammer_eval_neg_sub_add_one [Ring R] (b : R) (k : ℕ) :
+    (ascPochhammer R k).eval (-b - k + 1) = (-1) ^ k * (ascPochhammer R k).eval b := by
+  -- `-b - k + 1` is `-r` for `r = b + k - 1`, and the falling factorial of `r` of length `k`
+  -- is the rising factorial from `r - k + 1 = b`.
+  have hneg : -b - k + 1 = -(b + k - 1) := by abel
+  have hshift : b + k - 1 - k + 1 = b := by abel
+  rw [hneg, ascPochhammer_eval_neg_eq_descPochhammer, descPochhammer_eval_eq_ascPochhammer,
+    hshift]
+
+/-- **The Chu–Vandermonde identity** in Pochhammer form:
+`∑ₖ (−1)ᵏ C(n, k) (b)ₖ (c + k)ₙ₋ₖ = (c − b)ₙ`. It is Mathlib's `Ring.descPochhammer_smeval_add`
+at `r = −b`, `s = c + n − 1`, rewritten with ascending Pochhammer symbols. -/
+theorem sum_neg_one_pow_mul_choose_ascPochhammer [CommRing R] (n : ℕ) (b c : R) :
+    ∑ k ∈ Finset.range (n + 1), (-1 : R) ^ k * n.choose k * (ascPochhammer R k).eval b *
+      (ascPochhammer R (n - k)).eval (c + k) = (ascPochhammer R n).eval (c - b) := by
+  have hD (r : R) (m : ℕ) :
+      (descPochhammer ℤ m).smeval r = (ascPochhammer R m).eval (r - m + 1) := by
+    rw [descPochhammer_smeval_eq_ascPochhammer, ascPochhammer_smeval_eq_eval]
+  have h := Ring.descPochhammer_smeval_add (r := -b) (s := c + n - 1) n (Commute.all _ _)
+  rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
+  simp only [hD] at h
+  have hcb : -b + (c + n - 1) - n + 1 = c - b := by ring
+  rw [hcb] at h
+  rw [h]
+  refine Finset.sum_congr rfl fun k hk => ?_
+  have hk' : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
+  have hck : c + (n : R) - 1 - ((n : R) - k) + 1 = c + k := by ring
+  rw [ascPochhammer_eval_neg_sub_add_one, Nat.cast_sub hk', hck]
+  ring
+
+/-- The sums `Sₙ = ∑_{k<n} (a + k + 1)_{n−k−1} zᵏ` satisfy `S_{n+1} = (a + n) Sₙ + zⁿ`. -/
+theorem sum_range_succ_ascPochhammer_mul_pow [Semiring R] (a z : R) (n : ℕ) :
+    ∑ k ∈ Finset.range (n + 1), (ascPochhammer R (n + 1 - k - 1)).eval (a + k + 1) * z ^ k =
+      (a + n) * ∑ k ∈ Finset.range n, (ascPochhammer R (n - k - 1)).eval (a + k + 1) * z ^ k +
+        z ^ n := by
+  -- The last term `k = n` has the empty Pochhammer symbol.
+  have hlast : n + 1 - n - 1 = 0 := by omega
+  rw [Finset.sum_range_succ, hlast, ascPochhammer_zero, eval_one, one_mul, Finset.mul_sum]
+  congr 1
+  refine Finset.sum_congr rfl fun k hk => ?_
+  have hk : k < n := Finset.mem_range.mp hk
+  -- For `k < n` the Pochhammer length `n + 1 - k - 1` is one more than `n - k - 1`.
+  have hlen : n + 1 - k - 1 = n - k - 1 + 1 := by omega
+  -- The new factor `a + k + 1 + (n - k - 1)` is `a + n`, by an identity in `ℕ` cast to `R`.
+  have hn : k + 1 + (n - k - 1) = n := by omega
+  have hsum : (k : R) + 1 + ((n - k - 1 : ℕ) : R) = n := by
+    simpa only [Nat.cast_add, Nat.cast_one] using congrArg (Nat.cast : ℕ → R) hn
+  have hfac : a + k + 1 + ((n - k - 1 : ℕ) : R) = a + n := by
+    simpa only [add_assoc] using congrArg (fun x : R => a + x) hsum
+  -- The factor `a + n` commutes with the rising factorial at `a + k + 1`.
+  have hc : Commute ((ascPochhammer R (n - k - 1)).eval (a + k + 1)) (a + n) := by
+    rw [← hfac, ← ascPochhammer_smeval_eq_eval]
+    exact smeval_commute_left ℕ _ ((Commute.refl _).add_right (Nat.cast_commute _ _).symm)
+  rw [hlen, ascPochhammer_succ_eval, hfac, hc.eq, mul_assoc]
+
+/-- The reindexing behind downward recurrences: `(a − n + k + 1)_{n−k−1}` is `f (n − 1 − k)`
+for `f j = (a − j)ⱼ`. For `n ≤ k` both lengths truncate to `0` and both sides are `1`. -/
+theorem ascPochhammer_eval_sub_natCast_add_add_one [Ring R] (a : R) (n k : ℕ) :
+    (ascPochhammer R (n - k - 1)).eval (a - n + k + 1) =
+      (ascPochhammer R (n - 1 - k)).eval (a - ((n - 1 - k : ℕ) : R)) := by
+  have hlen : n - k - 1 = n - 1 - k := by omega
+  rw [hlen]
+  rcases lt_or_ge k n with hk | hk
+  · congr 1
+    rw [Nat.cast_sub (by omega), Nat.cast_sub (by omega), Nat.cast_one]
+    abel
+  · have h0 : n - 1 - k = 0 := by omega
+    rw [h0, ascPochhammer_zero, eval_one, eval_one]
+
+/-- `(−a)ₖ (a)ₖ = (−1)ᵏ ∏_{l<k} (a² − l²)`. -/
+theorem ascPochhammer_eval_neg_mul_ascPochhammer_eval [CommRing R] (a : R) (k : ℕ) :
+    (ascPochhammer R k).eval (-a) * (ascPochhammer R k).eval a =
+      (-1) ^ k * ∏ l ∈ Finset.range k, (a ^ 2 - (l : R) ^ 2) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [ascPochhammer_succ_eval, ascPochhammer_succ_eval, Finset.prod_range_succ, pow_succ]
+    linear_combination ((-a + k) * (a + k)) * ih
+
+/-- `(−a)ₖ (a + 2)ₖ = (−1)ᵏ ∏_{l<k} ((a + 1)² − (l + 1)²)`. -/
+theorem ascPochhammer_eval_neg_mul_ascPochhammer_eval_add_two [CommRing R] (a : R) (k : ℕ) :
+    (ascPochhammer R k).eval (-a) * (ascPochhammer R k).eval (a + 2) =
+      (-1) ^ k * ∏ l ∈ Finset.range k, ((a + 1) ^ 2 - ((l : R) + 1) ^ 2) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [ascPochhammer_succ_eval, ascPochhammer_succ_eval, Finset.prod_range_succ, pow_succ]
+    linear_combination ((-a + k) * (a + 2 + k)) * ih
+
+/-- `2ᵏ (b/2)ₖ = ∏_{l<k} (2l + b)`. -/
+theorem two_pow_mul_ascPochhammer_eval_div_two {K : Type*} [Field K] [NeZero (2 : K)] (b : K)
+    (k : ℕ) :
+    2 ^ k * (ascPochhammer K k).eval (b / 2) = ∏ l ∈ Finset.range k, (2 * (l : K) + b) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [ascPochhammer_succ_eval, Finset.prod_range_succ, pow_succ, ← ih]
+    -- Only `b / 2 * 2 = b` is needed, which uses `2 ≠ 0`.
+    have h2 : b / 2 * 2 = b := div_mul_cancel₀ b two_ne_zero
+    linear_combination (2 ^ k * (ascPochhammer K k).eval (b / 2)) * h2
+
+/-- `∏_{r<k} (x − 2r) = (−2)ᵏ (−x/2)ₖ`, the product of an arithmetic progression with step `−2`. -/
+theorem prod_range_sub_two_mul {K : Type*} [Field K] [NeZero (2 : K)] (x : K) (k : ℕ) :
+    ∏ r ∈ Finset.range k, (x - 2 * r) = (-2) ^ k * (ascPochhammer K k).eval (-x / 2) := by
+  have h := Finset.prod_neg (s := Finset.range k) fun r : ℕ => 2 * (r : K) + -x
+  rw [Finset.card_range] at h
+  rw [neg_pow, mul_assoc, two_pow_mul_ascPochhammer_eval_div_two, ← h]
+  exact Finset.prod_congr rfl fun r _ => by ring
+
+end Ascending
+
+end TauCeti

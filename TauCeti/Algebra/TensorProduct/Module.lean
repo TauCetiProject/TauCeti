@@ -1,0 +1,269 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.TensorProduct.Maps
+public import Mathlib.Algebra.Algebra.Tower
+
+/-!
+# Modules over tensor-product algebras
+
+A module over `A ⊗[k] B` has commuting actions of `A` and `B`, obtained by restricting
+along `Algebra.TensorProduct.includeLeft` and `Algebra.TensorProduct.includeRight`.
+These actions are explicit definitions, since an existing action of a factor may be different.
+For `B = Aᵐᵒᵖ`, they are the left and right actions of an ordinary bimodule.
+The factor-action identities are explicit rewrite rules: their tensor-product parameters are
+carried by the chosen scalar instance, so global simp would try to infer hidden factors for
+unrelated scalar actions.
+
+The factor actions agree with the ground-ring action. This supplies the restriction needed for
+balanced tensor products of enveloping-algebra modules; it uses Mathlib's scalar restriction
+without a new bimodule type.
+
+A ground-linear map equivariant for the two factor inclusions is linear over the whole
+tensor-product algebra. `linearMapOfFactors` packages this criterion, so constructions
+with commuting outer actions can reuse the same extension of linearity.
+
+`BialgebraModule.tensorPairAction` assembles the actions of `A` on `M` and of `B` on `N` into
+an action of `A ⊗[R] B` on `M ⊗[R] N`, using Mathlib's `Algebra.lsmul`,
+`Algebra.TensorProduct.map`, and `Module.endTensorEndAlgHom`. This construction requires only
+algebras, without a coproduct.
+
+Conversely to the factor actions above, commuting actions of a commutative ring `R` and a ring
+`A` on `M` give an action of `R ⊗[ℤ] A` on `M` by `R`-linear endomorphisms:
+`TauCeti.tensorToModuleEnd R A M`, extending Mathlib's `Module.toModuleEnd`.
+It is compatible with tensoring by an `R`-module `N`, `M ↦ M ⊗[R] N`
+(`TauCeti.tensorToModuleEnd_rTensor`).
+-/
+
+public section
+
+open scoped TensorProduct
+open _root_.Algebra.TensorProduct
+
+namespace TauCeti.Algebra.TensorProduct
+
+variable {k A B : Type*} [CommSemiring k] [Semiring A] [Semiring B]
+  [Algebra k A] [Algebra k B]
+  (M : Type*) [AddCommMonoid M] [Module (A ⊗[k] B) M]
+
+/-- Restrict a tensor-product algebra module to the first factor. -/
+abbrev moduleLeft : Module A M :=
+  Module.compHom M (includeLeft : A →ₐ[k] A ⊗[k] B).toRingHom
+
+/-- Restrict a tensor-product algebra module to the second factor. -/
+abbrev moduleRight : Module B M :=
+  Module.compHom M (includeRight : B →ₐ[k] A ⊗[k] B).toRingHom
+
+/-- The first-factor action is the action of `a ⊗ 1`. -/
+theorem smul_moduleLeft (a : A) (m : M) :
+    letI := moduleLeft (k := k) (A := A) (B := B) M
+    a • m = (a ⊗ₜ[k] (1 : B)) • m := rfl
+
+/-- The second-factor action is the action of `1 ⊗ b`. -/
+theorem smul_moduleRight (b : B) (m : M) :
+    letI := moduleRight (k := k) (A := A) (B := B) M
+    b • m = ((1 : A) ⊗ₜ[k] b) • m := rfl
+
+section
+
+variable {M} {N : Type*} [AddCommMonoid N] [Module (A ⊗[k] B) N]
+
+/-- A tensor-product-linear map commutes with the restricted first-factor action. -/
+theorem _root_.LinearMap.map_smul_moduleLeft (f : M →ₗ[A ⊗[k] B] N) (a : A) (m : M) :
+    letI := moduleLeft (k := k) (A := A) (B := B) M
+    letI := moduleLeft (k := k) (A := A) (B := B) N
+    f (a • m) = a • f m := by
+  simp only [smul_moduleLeft, map_smul]
+
+/-- A tensor-product-linear map commutes with the restricted second-factor action. -/
+theorem _root_.LinearMap.map_smul_moduleRight (f : M →ₗ[A ⊗[k] B] N) (b : B) (m : M) :
+    letI := moduleRight (k := k) (A := A) (B := B) M
+    letI := moduleRight (k := k) (A := A) (B := B) N
+    f (b • m) = b • f m := by
+  simp only [smul_moduleRight, map_smul]
+
+end
+
+/-- Successive actions of the restricted factors give the action of their pure tensor. -/
+theorem smul_moduleLeft_smul_moduleRight (a : A) (b : B) (m : M) :
+    letI := moduleLeft (k := k) (A := A) (B := B) M
+    letI := moduleRight (k := k) (A := A) (B := B) M
+    a • (b • m) = (a ⊗ₜ[k] b) • m := by
+  simp only [smul_moduleLeft, smul_moduleRight, ← mul_smul, tmul_mul_tmul, mul_one, one_mul]
+
+/-- The restricted factor actions commute. -/
+theorem moduleSMulCommClass :
+    letI := moduleLeft (k := k) (A := A) (B := B) M
+    letI := moduleRight (k := k) (A := A) (B := B) M
+    SMulCommClass A B M := by
+  let _ := moduleLeft (k := k) (A := A) (B := B) M
+  let _ := moduleRight (k := k) (A := A) (B := B) M
+  refine ⟨fun a b m ↦ ?_⟩
+  simp only [smul_moduleLeft, smul_moduleRight, ← mul_smul, tmul_mul_tmul,
+    mul_one, one_mul]
+
+section ScalarTower
+
+variable [Module k M] [IsScalarTower k (A ⊗[k] B) M]
+
+/-- Restricting to the first factor respects the ground-ring action. -/
+theorem moduleLeftIsScalarTower :
+    letI := moduleLeft (k := k) (A := A) (B := B) M
+    IsScalarTower k A M := by
+  let _ := moduleLeft (k := k) (A := A) (B := B) M
+  refine IsScalarTower.of_algebraMap_smul fun r m ↦ ?_
+  rw [smul_moduleLeft, ← algebraMap_apply, IsScalarTower.algebraMap_smul]
+
+/-- Restricting to the second factor respects the ground-ring action. -/
+theorem moduleRightIsScalarTower :
+    letI := moduleRight (k := k) (A := A) (B := B) M
+    IsScalarTower k B M := by
+  let _ := moduleRight (k := k) (A := A) (B := B) M
+  refine IsScalarTower.of_algebraMap_smul fun r m ↦ ?_
+  rw [smul_moduleRight, ← algebraMap_apply', IsScalarTower.algebraMap_smul]
+
+end ScalarTower
+
+section LinearMaps
+
+variable [Module k M] {N : Type*} [AddCommMonoid N]
+  [Module k N] [Module (A ⊗[k] B) N]
+
+/-- A ground-linear map equivariant for both factor inclusions is tensor-algebra linear. -/
+def linearMapOfFactors (f : M →ₗ[k] N)
+    (hleft : ∀ (a : A) (m : M), f ((a ⊗ₜ[k] (1 : B)) • m) = (a ⊗ₜ[k] (1 : B)) • f m)
+    (hright : ∀ (b : B) (m : M), f (((1 : A) ⊗ₜ[k] b) • m) = ((1 : A) ⊗ₜ[k] b) • f m) :
+    M →ₗ[A ⊗[k] B] N where
+  toFun := f
+  map_add' := f.map_add
+  map_smul' c m := by
+    rw [RingHom.id_apply]
+    induction c using TensorProduct.inductionOn with
+    | tmul a b =>
+      have h : a ⊗ₜ[k] b = (a ⊗ₜ[k] (1 : B)) * ((1 : A) ⊗ₜ[k] b) := by
+        simp only [tmul_mul_tmul, mul_one, one_mul]
+      rw [h, mul_smul, hleft, hright, ← mul_smul]
+    | add c d hc hd => simp only [add_smul, map_add, hc, hd]
+
+/-- Extending linearity preserves the underlying function. -/
+@[simp]
+theorem linearMapOfFactors_apply (f : M →ₗ[k] N) (hleft hright) (m : M) :
+    linearMapOfFactors (A := A) (B := B) M f hleft hright m = f m := (rfl)
+
+/-- Restricting the extended linear map returns the original ground-linear map. -/
+@[simp]
+theorem linearMapOfFactors_restrictScalars [IsScalarTower k (A ⊗[k] B) M]
+    [IsScalarTower k (A ⊗[k] B) N] (f : M →ₗ[k] N) (hleft hright) :
+    (linearMapOfFactors (A := A) (B := B) M f hleft hright).restrictScalars k = f := (rfl)
+
+end LinearMaps
+
+end TauCeti.Algebra.TensorProduct
+
+namespace TauCeti.BialgebraModule
+
+variable (R : Type*) {A B : Type*} (M N : Type*) [CommSemiring R]
+variable [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+
+section PairAction
+
+variable [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
+variable [Module A M] [IsScalarTower R A M] [Module B N] [IsScalarTower R B N]
+
+/-- The action of `A` on `M` and the action of `B` on `N` assembled into an action of
+`A ⊗[R] B` on `M ⊗[R] N`. -/
+noncomputable def tensorPairAction : A ⊗[R] B →ₐ[R] Module.End R (M ⊗[R] N) :=
+  (Module.endTensorEndAlgHom (R := R) (S := R) (A := R)).comp
+    (Algebra.TensorProduct.map (Algebra.lsmul R R M) (Algebra.lsmul R R N))
+
+/-- A pure tensor of algebra elements acts on the two factors separately. -/
+@[simp] theorem tensorPairAction_tmul (a : A) (b : B) (m : M) (n : N) :
+    tensorPairAction R M N (a ⊗ₜ[R] b) (m ⊗ₜ[R] n) =
+      (a • m) ⊗ₜ[R] (b • n) := (rfl)
+
+/-- The element `a ⊗ 1` acts on `M ⊗[R] N` through the left factor. -/
+@[simp]
+theorem tensorPairAction_tmul_one (a : A) (x : M ⊗[R] N) :
+    tensorPairAction R M N (a ⊗ₜ[R] (1 : B)) x = a • x := by
+  induction x using TensorProduct.inductionOn with
+  | tmul m n => simp [TensorProduct.smul_tmul']
+  | add x y hx hy => rw [map_add, smul_add, hx, hy]
+
+/-- The element `1 ⊗ b` acts on `M ⊗[R] N` through the right factor. -/
+@[simp]
+theorem tensorPairAction_one_tmul (b : B) (x : M ⊗[R] N) :
+    tensorPairAction R M N ((1 : A) ⊗ₜ[R] b) x = (Algebra.lsmul R R N b).lTensor M x := by
+  induction x using TensorProduct.inductionOn with
+  | tmul m n => simp
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
+
+/-- The element `1 ⊗ b` acts on `M ⊗[R] N` through the right factor, which is the left factor
+of `N ⊗[R] M`. -/
+theorem comm_tensorPairAction_one_tmul (b : B) (x : M ⊗[R] N) :
+    TensorProduct.comm R M N (tensorPairAction R M N ((1 : A) ⊗ₜ[R] b) x) =
+      b • TensorProduct.comm R M N x := by
+  rw [tensorPairAction_one_tmul, ← LinearMap.rTensor_comm,
+    TensorProduct.AlgebraTensorModule.smul_eq_lsmul_rTensor]
+
+variable {M' N' : Type*}
+variable [AddCommMonoid M'] [Module R M'] [Module A M'] [IsScalarTower R A M']
+variable [AddCommMonoid N'] [Module R N'] [Module B N'] [IsScalarTower R B N']
+
+variable {M N} in
+/-- Tensor products of intertwiners commute with the separate factor actions. -/
+theorem tensorPairAction_natural (f : M →ₗ[A] M') (g : N →ₗ[B] N')
+    (t : A ⊗[R] B) (x : M ⊗[R] N) :
+    TensorProduct.map (f.restrictScalars R) (g.restrictScalars R)
+        (tensorPairAction R M N t x) =
+      tensorPairAction R M' N'
+        t (TensorProduct.map (f.restrictScalars R) (g.restrictScalars R) x) := by
+  induction t using TensorProduct.inductionOn with
+  | add t u ht hu => simp [ht, hu]
+  | tmul a b =>
+    induction x using TensorProduct.inductionOn with
+    | add x y hx hy => simp [hx, hy]
+    | tmul m n => simp
+
+end PairAction
+
+end TauCeti.BialgebraModule
+
+namespace TauCeti
+
+variable (R A M : Type*) [CommRing R] [Ring A] [AddCommMonoid M] [Module R M] [Module A M]
+  [SMulCommClass A R M]
+
+/-- Commuting actions of a commutative ring `R` and a ring `A` on `M` combine into the action of
+`R ⊗[ℤ] A` on `M` by `R`-linear endomorphisms, `r ⊗ a ↦ (m ↦ r • a • m)`. -/
+noncomputable def tensorToModuleEnd : R ⊗[ℤ] A →ₐ[R] Module.End R M :=
+  -- `M` is only an `AddCommMonoid`, so `Module.End R M` has no canonical `Ring` instance; this
+  -- local one, induced by the `R`-algebra structure, exists only so that `RingHom.toIntAlgHom`
+  -- applies. The declared type uses only the semiring structure of `Module.End R M`.
+  letI : Ring (Module.End R M) := _root_.Algebra.semiringToRing R
+  lift (Algebra.ofId R _) (Module.toModuleEnd R (S := A) M).toIntAlgHom
+    fun r _ ↦ by rw [Algebra.ofId_apply]; exact Algebra.commute_algebraMap_left r _
+
+variable {R A M}
+
+@[simp]
+theorem tensorToModuleEnd_tmul (r : R) (a : A) (m : M) :
+    tensorToModuleEnd R A M (r ⊗ₜ a) m = r • a • m := by
+  simp [tensorToModuleEnd]
+
+/-- **Compatibility with tensoring by an `R`-module `N`**: on `M ⊗[R] N`, with `A` acting on the
+first factor, `R ⊗[ℤ] A` acts through its action on `M`. -/
+theorem tensorToModuleEnd_rTensor [SMulCommClass R A M] (N : Type*) [AddCommMonoid N]
+    [Module R N] (t : R ⊗[ℤ] A) :
+    tensorToModuleEnd R A (M ⊗[R] N) t = (tensorToModuleEnd R A M t).rTensor N := by
+  induction t using TensorProduct.inductionOn with
+  | tmul r a =>
+    apply _root_.TensorProduct.ext'
+    intro m n
+    simp [TensorProduct.smul_tmul']
+  | add s t hs ht => rw [map_add, map_add, hs, ht, LinearMap.rTensor_add]
+
+end TauCeti

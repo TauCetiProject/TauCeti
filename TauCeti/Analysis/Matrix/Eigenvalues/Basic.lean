@@ -1,0 +1,544 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import Mathlib.Analysis.Matrix.PosDef
+public import TauCeti.Analysis.InnerProductSpace.CourantFischer
+public import TauCeti.Analysis.Matrix.EntrywiseOpNorm
+import TauCeti.Analysis.InnerProductSpace.Spectrum
+import TauCeti.Analysis.Matrix.Spectrum
+import TauCeti.LinearAlgebra.Matrix.Rank
+
+/-!
+# Perturbation bounds and rank cutoffs for sorted matrix eigenvalues
+
+For a Hermitian matrix over `RCLike`, an entrywise perturbation of size `ε` changes each
+sorted eigenvalue by at most `card ι * ε`. An entrywise bound on the matrix itself gives the
+same a-priori bound on the absolute values of its eigenvalues. These estimates connect
+coordinatewise error bounds to spectral error bounds for random matrices.
+
+A perturbation smaller than the distance of a sorted eigenvalue from a real threshold
+preserves its membership in `[c, ∞)`. Thus perturbations smaller than a spectral gap
+preserve the number of eigenvalues above the threshold, counted with multiplicity.
+This is the rank stability used when selecting a spectral subspace by a fixed threshold.
+The norm in these threshold results is the Euclidean operator norm, selected by
+`Matrix.Norms.L2Operator`.
+
+The decreasing eigenvalue list is determined by the characteristic polynomial
+(`Matrix.IsHermitian.eigenvalues₀_eq_eigenvalues₀_iff`), so it is unchanged by unitary
+conjugation (`Matrix.IsHermitian.eigenvalues₀_mul_mul_star`). Conversely, by the spectral theorem,
+Hermitian matrices with the same decreasing eigenvalue list are unitarily conjugate
+(`Matrix.IsHermitian.exists_unitary_conj_of_eigenvalues₀_eq`). An antitone `μ` with
+`A.charpoly = ∏ k, (X - μ k)` is the decreasing eigenvalue list of `A`
+(`Matrix.IsHermitian.eigenvalues₀_eq_of_charpoly_eq`); in particular a decreasing list is the
+eigenvalue list of its real diagonal matrix (`Matrix.IsHermitian.eigenvalues₀_diagonal`). For
+`2 × 2` matrices, `Matrix.IsHermitian.eigenvalues₀_eq_of_charpoly_eq_two` reads off the sorted
+eigenvalues `(a, b)` from the factorisation `(X - a)(X - b)`, and
+`Matrix.IsHermitian.eigenvalues₀_diagonal_two` and
+`Matrix.IsHermitian.eigenvalues₀_diagonal_two_swap` evaluate them on `diag(a, b)` and `diag(b, a)`.
+The sorted eigenvalues sum to the real part of the trace
+(`Matrix.IsHermitian.sum_eigenvalues₀_eq_re_trace`), their `m`-th powers sum to the real part of
+`tr(Aᵐ)` (`Matrix.IsHermitian.sum_eigenvalues₀_pow_eq_re_trace_pow`), their product is the
+determinant (`Matrix.IsHermitian.det_eq_prod_eigenvalues₀`), and shifting `A` by `t • 1` shifts
+each of them by `t` (`Matrix.IsHermitian.eigenvalues₀_add_smul_one`). In general the eigenvalue
+list of a real diagonal matrix is its diagonal sorted decreasingly
+(`Matrix.IsHermitian.eigenvalues₀_diagonal_eq_comp_sortDesc`). An orthonormal eigenbasis can be
+ordered as the sorted eigenvalues
+(`Matrix.IsHermitian.exists_orthonormalBasis_mulVec_eq_eigenvalues₀_smul`).
+These sorted eigenvalues are by definition those of the Euclidean operator of the matrix
+(`Matrix.IsHermitian.eigenvalues₀_eq_eigenvalues`).
+On the real vector space `selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)` of Hermitian matrices, the
+sorted eigenvalues of a real combination `a • A + b • B` are those of the same combination of the
+Euclidean operators (`Matrix.eigenvalues₀_smul_add_smul`), so operator statements on
+`LinearMap.IsSymmetric.eigenvalues` transfer to matrices.
+
+All statements use Mathlib's decreasing enumeration `Matrix.IsHermitian.eigenvalues₀`,
+including multiplicities. For positive-semidefinite matrices its nonzero entries form an
+initial segment of length equal to the rank. Thus a rank bound is equivalent to vanishing
+of the corresponding sorted tail. Arbitrary finite index types, including empty ones, are
+allowed.
+
+The perturbation estimate combines the operator Weyl inequality in
+`TauCeti.Analysis.InnerProductSpace.CourantFischer` with the entrywise operator bound in
+`TauCeti.Analysis.Matrix.EntrywiseOpNorm`. The rank count reindexes Mathlib's
+`Matrix.IsHermitian.rank_eq_card_non_zero_eigs` to the sorted enumeration, using
+`Matrix.IsHermitian.eigenvalues_apply_equivOfCardEq` from `TauCeti.Analysis.Matrix.Spectrum`.
+
+Weyl's additive inequalities `λₖ(A + B) ≤ λᵢ(A) + λⱼ(B)` for `i + j ≤ k`, and their lower
+counterpart, are the matrix forms of the operator inequalities in
+`TauCeti.Analysis.InnerProductSpace.CourantFischer`. A Hermitian matrix of rank at most `r` has
+at most `r` positive eigenvalues, so a perturbation `A - B` of rank at most `r` gives the rank
+interlacing `λ_{i+r}(A) ≤ λᵢ(B)`. Consequently the numbers of eigenvalues of `A` and `B` in
+`(-∞, t]`, counted with multiplicity, differ by at most `rank (A - B)` for every `t`. Divided by
+the size, this is the uniform bound on the difference of the distribution functions of the
+empirical spectral measures that drives truncation arguments for random matrices.
+
+## References
+
+* R. A. Horn, C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press (2013),
+  Theorem 4.3.1 (Weyl's perturbation inequality).
+* R. Bhatia, *Matrix Analysis*, Springer (1997), Theorem III.2.1 (Weyl's inequalities).
+* Z. Bai, J. W. Silverstein, *Spectral Analysis of Large Dimensional Random Matrices*, 2nd ed.,
+  Springer (2010), Theorem A.43 (the rank inequality for spectral distribution functions).
+* R. Vershynin, *High-Dimensional Probability*, Cambridge University Press (2018),
+  Chapter 4 (matrix norm bounds and spectral estimates).
+-/
+
+public section
+
+namespace Matrix
+
+open scoped ComplexOrder
+
+variable {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι] [DecidableEq ι]
+  {A B : Matrix ι ι 𝕜}
+
+/-- Sorted eigenvalues are congruent along a matrix equality: the enumeration depends only on the
+matrix, not on the Hermitian proof. -/
+theorem IsHermitian.eigenvalues₀_congr (h : A = B) (hA : A.IsHermitian) (hB : B.IsHermitian) :
+    hA.eigenvalues₀ = hB.eigenvalues₀ := by
+  subst h
+  rfl
+
+/-- The sorted eigenvalues of a Hermitian matrix are the sorted eigenvalues of its Euclidean
+operator. This is how Mathlib defines `Matrix.IsHermitian.eigenvalues₀`; rewriting with this lemma
+transfers the operator statements on `LinearMap.IsSymmetric.eigenvalues` to matrices without
+unfolding that definition. -/
+theorem IsHermitian.eigenvalues₀_eq_eigenvalues (hA : A.IsHermitian) :
+    hA.eigenvalues₀ =
+      (isSymmetric_toEuclideanLin_iff.mpr hA).eigenvalues finrank_euclideanSpace :=
+  rfl
+
+/-- The sorted eigenvalues of a real combination `a • A + b • B` of Hermitian matrices are those
+of the same combination of their Euclidean operators. This transfers the operator statements on
+`LinearMap.IsSymmetric.eigenvalues` to the real vector space of Hermitian matrices. -/
+theorem eigenvalues₀_smul_add_smul (A B : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)) (a b : ℝ) :
+    (a • A + b • B).property.isHermitian.eigenvalues₀ =
+      (((isSymmetric_toEuclideanLin_iff.mpr A.property.isHermitian).smul
+        (RCLike.conj_ofReal a)).add
+        ((isSymmetric_toEuclideanLin_iff.mpr B.property.isHermitian).smul
+          (RCLike.conj_ofReal b))).eigenvalues finrank_euclideanSpace := by
+  rw [IsHermitian.eigenvalues₀_eq_eigenvalues]
+  refine LinearMap.IsSymmetric.eigenvalues_congr ?_ _ _ _
+  rw [Submodule.coe_add, Submodule.coe_smul, Submodule.coe_smul,
+    RCLike.real_smul_eq_coe_smul (K := 𝕜) a, RCLike.real_smul_eq_coe_smul (K := 𝕜) b, map_add,
+    map_smul, map_smul]
+
+/-- **The characteristic polynomial determines the sorted eigenvalues**: two Hermitian matrices
+have the same decreasing eigenvalue list exactly when they have the same characteristic
+polynomial. -/
+theorem IsHermitian.eigenvalues₀_eq_eigenvalues₀_iff (hA : A.IsHermitian) (hB : B.IsHermitian) :
+    hA.eigenvalues₀ = hB.eigenvalues₀ ↔ A.charpoly = B.charpoly := by
+  refine ⟨fun h ↦ (hA.eigenvalues_eq_eigenvalues_iff hB).1 ?_, fun h ↦ ?_⟩
+  · funext i
+    simp only [IsHermitian.eigenvalues, h]
+  · simp_rw [← List.ofFn_inj, ← sort_roots_charpoly_eq_eigenvalues₀, h]
+
+open Polynomial in
+/-- **The characteristic polynomial determines the sorted eigenvalues.** If the characteristic
+polynomial of a Hermitian matrix `A` is `∏ k, (X - μ k)` for an antitone real vector `μ`, then
+`μ` is the sorted eigenvalue vector of `A`. -/
+theorem IsHermitian.eigenvalues₀_eq_of_charpoly_eq (hA : A.IsHermitian)
+    {μ : Fin (Fintype.card ι) → ℝ} (hμ : Antitone μ) (h : A.charpoly = ∏ k, (X - C (μ k : 𝕜))) :
+    hA.eigenvalues₀ = μ := by
+  rw [← List.ofFn_inj, ← hA.sort_roots_charpoly_eq_eigenvalues₀, h,
+    roots_prod _ _ (by simp [Finset.prod_ne_zero_iff, X_sub_C_ne_zero])]
+  simp only [roots_X_sub_C, Multiset.bind_singleton, Fin.univ_val_map, Multiset.map_coe,
+    List.map_ofFn, Function.comp_def, RCLike.ofReal_re, Multiset.coe_sort]
+  -- Sorting the decreasing list `List.ofFn μ` returns it unchanged.
+  apply List.mergeSort_of_pairwise
+  simp_rw [decide_eq_true_eq, ← List.sortedGE_iff_pairwise]
+  exact hμ.sortedGE_ofFn
+
+/-- **Unitary conjugation preserves the sorted eigenvalues** of a Hermitian matrix. -/
+theorem IsHermitian.eigenvalues₀_mul_mul_star (hA : A.IsHermitian) {U : Matrix ι ι 𝕜}
+    (hU : U ∈ unitaryGroup ι 𝕜) (hUA : (U * A * star U).IsHermitian) :
+    hUA.eigenvalues₀ = hA.eigenvalues₀ :=
+  (hUA.eigenvalues₀_eq_eigenvalues₀_iff hA).2 <| by
+    rw [charpoly_mul_comm, ← Matrix.mul_assoc, Unitary.star_mul_self_of_mem hU, Matrix.one_mul]
+
+/-- **Hermitian matrices with the same sorted eigenvalues are unitarily conjugate**, by the
+spectral theorem. This is the converse of `Matrix.IsHermitian.eigenvalues₀_mul_mul_star`. -/
+theorem IsHermitian.exists_unitary_conj_of_eigenvalues₀_eq (hA : A.IsHermitian)
+    (hB : B.IsHermitian) (h : hA.eigenvalues₀ = hB.eigenvalues₀) :
+    ∃ U ∈ unitaryGroup ι 𝕜, B = U * A * star U := by
+  -- Equal sorted eigenvalues give equal matrix-indexed eigenvalues.
+  have he := (hA.eigenvalues_eq_eigenvalues_iff hB).2 ((hA.eigenvalues₀_eq_eigenvalues₀_iff hB).1 h)
+  -- Both are conjugate to the same real diagonal matrix by the spectral theorem.
+  have hBA := hB.spectral_theorem
+  rw [← he, ← hA.conjStarAlgAut_star_eigenvectorUnitary, ← Unitary.conjStarAlgAut_mul_apply,
+    Unitary.conjStarAlgAut_apply] at hBA
+  exact ⟨_, (hB.eigenvectorUnitary * star hA.eigenvectorUnitary).property, hBA⟩
+
+/-- **A decreasing list is the sorted eigenvalue list of its diagonal matrix**, transported to the
+index type `ι` along the equivalence used by `Matrix.IsHermitian.eigenvalues`. -/
+theorem IsHermitian.eigenvalues₀_diagonal {s : Fin (Fintype.card ι) → ℝ} (hs : Antitone s)
+    (h : (diagonal fun k ↦
+      (s ((Fintype.equivOfCardEq (Fintype.card_fin _)).symm k) : 𝕜)).IsHermitian) :
+    h.eigenvalues₀ = s :=
+  h.eigenvalues₀_eq_of_charpoly_eq hs <| by
+    rw [charpoly_diagonal]
+    exact Equiv.prod_comp (Fintype.equivOfCardEq (Fintype.card_fin _)).symm
+      fun k ↦ Polynomial.X - Polynomial.C (s k : 𝕜)
+
+open Polynomial in
+/-- A `2 × 2` Hermitian matrix with characteristic polynomial `(X - a)(X - b)`, `b ≤ a`, has
+sorted eigenvalues `(a, b)`. -/
+theorem IsHermitian.eigenvalues₀_eq_of_charpoly_eq_two {A : Matrix (Fin 2) (Fin 2) 𝕜}
+    (h : A.IsHermitian) {a b : ℝ} (hab : b ≤ a)
+    (hA : A.charpoly = (X - C (a : 𝕜)) * (X - C (b : 𝕜))) : h.eigenvalues₀ = ![a, b] := by
+  refine h.eigenvalues₀_eq_of_charpoly_eq (antitone_vecEmpty.vecCons hab) ?_
+  rw [hA]
+  -- `Fintype.card (Fin 2)` reduces to `2`, exposing the product to `Fin.prod_univ_two`.
+  change _ = ∏ k : Fin 2, _
+  simp [Fin.prod_univ_two]
+
+/-- The sorted eigenvalues of `diag(a, b)` with `b ≤ a` are `(a, b)`. -/
+theorem IsHermitian.eigenvalues₀_diagonal_two {a b : ℝ} (hab : b ≤ a)
+    (h : (diagonal ![(a : 𝕜), b]).IsHermitian) : h.eigenvalues₀ = ![a, b] :=
+  h.eigenvalues₀_eq_of_charpoly_eq_two hab (by simp [charpoly_diagonal, Fin.prod_univ_two])
+
+/-- The sorted eigenvalues of `diag(b, a)` with `b ≤ a` are `(a, b)`: sorting reorders the
+diagonal. -/
+theorem IsHermitian.eigenvalues₀_diagonal_two_swap {a b : ℝ} (hab : b ≤ a)
+    (h : (diagonal ![(b : 𝕜), a]).IsHermitian) : h.eigenvalues₀ = ![a, b] :=
+  h.eigenvalues₀_eq_of_charpoly_eq_two hab
+    (by simp [charpoly_diagonal, Fin.prod_univ_two, mul_comm])
+
+/-- **The trace is the spectral function of the sum**: the sorted eigenvalues of a Hermitian
+matrix sum to the real part of its trace. -/
+theorem IsHermitian.sum_eigenvalues₀_eq_re_trace (hA : A.IsHermitian) :
+    ∑ k, hA.eigenvalues₀ k = RCLike.re A.trace := by
+  rw [hA.trace_eq_sum_eigenvalues, map_sum]
+  simp only [RCLike.ofReal_re]
+  exact (hA.sum_comp_eigenvalues fun x ↦ x).symm
+
+/-- **The trace of a power is the spectral function of the power sum**: the `m`-th powers of the
+sorted eigenvalues of a Hermitian matrix sum to the real part of `tr(Aᵐ)`. -/
+theorem IsHermitian.sum_eigenvalues₀_pow_eq_re_trace_pow (hA : A.IsHermitian) (m : ℕ) :
+    ∑ k, hA.eigenvalues₀ k ^ m = RCLike.re (A ^ m).trace := by
+  rw [hA.trace_pow_eq_sum_eigenvalues_pow, map_sum]
+  simp_rw [← RCLike.ofReal_pow, RCLike.ofReal_re]
+  exact (hA.sum_comp_eigenvalues (· ^ m)).symm
+
+/-- **The determinant is the spectral function of the product**: the determinant of a Hermitian
+matrix is the product of its sorted eigenvalues. -/
+theorem IsHermitian.det_eq_prod_eigenvalues₀ (hA : A.IsHermitian) :
+    A.det = ∏ k, (hA.eigenvalues₀ k : 𝕜) := by
+  rw [hA.det_eq_prod_eigenvalues]
+  exact hA.prod_comp_eigenvalues fun x ↦ (x : 𝕜)
+
+open Polynomial in
+/-- The characteristic polynomial of a Hermitian matrix is `∏ k, (X - λ k)` over its sorted
+eigenvalues `λ`. -/
+theorem IsHermitian.charpoly_eq_prod_eigenvalues₀ (hA : A.IsHermitian) :
+    A.charpoly = ∏ k, (X - C (hA.eigenvalues₀ k : 𝕜)) := by
+  rw [hA.charpoly_eq]
+  exact hA.prod_comp_eigenvalues fun x ↦ X - C (x : 𝕜)
+
+/-- The sorted eigenvalues of `-A` are the negatives of those of `A` in reverse order. -/
+theorem IsHermitian.eigenvalues₀_neg (hA : A.IsHermitian) (i : Fin (Fintype.card ι)) :
+    hA.neg.eigenvalues₀ i = -hA.eigenvalues₀ i.rev := by
+  have hT := isSymmetric_toEuclideanLin_iff.mpr hA
+  simp only [IsHermitian.eigenvalues₀]
+  rw [LinearMap.IsSymmetric.eigenvalues_congr (map_neg toEuclideanLin _) _ hT.neg]
+  exact hT.eigenvalues_neg finrank_euclideanSpace i
+
+open Polynomial in
+/-- **Scalar shifts.** The sorted eigenvalues of `A + t • 1` are those of `A` shifted by `t`. -/
+theorem IsHermitian.eigenvalues₀_add_smul_one (hA : A.IsHermitian) (t : ℝ)
+    (hAt : (A + t • (1 : Matrix ι ι 𝕜)).IsHermitian) :
+    hAt.eigenvalues₀ = hA.eigenvalues₀ + fun _ ↦ t := by
+  refine hAt.eigenvalues₀_eq_of_charpoly_eq
+    (hA.eigenvalues₀_antitone.add_const t) ?_
+  have hshift : A + t • (1 : Matrix ι ι 𝕜) = A - scalar ι (-(t : 𝕜)) := by
+    ext i j
+    by_cases hij : i = j <;> simp [hij, scalar_apply, RCLike.real_smul_eq_coe_mul]
+  rw [hshift, charpoly_sub_scalar, hA.charpoly_eq_prod_eigenvalues₀, prod_comp]
+  refine Finset.prod_congr rfl fun k _ ↦ ?_
+  simp only [sub_comp, X_comp, C_comp, Pi.add_apply, RCLike.ofReal_add, C_add, map_neg]
+  ring
+
+/-- **The sorted eigenvalue list of a real diagonal matrix** is its list of diagonal entries,
+sorted decreasingly by `Tuple.sortDesc`. The entries are transported to the index type `ι` along
+the equivalence used by `Matrix.IsHermitian.eigenvalues`. -/
+theorem IsHermitian.eigenvalues₀_diagonal_eq_comp_sortDesc (s : Fin (Fintype.card ι) → ℝ)
+    (h : (diagonal fun k ↦
+      (s ((Fintype.equivOfCardEq (Fintype.card_fin _)).symm k) : 𝕜)).IsHermitian) :
+    h.eigenvalues₀ = s ∘ Tuple.sortDesc s := by
+  set e := Fintype.equivOfCardEq (α := Fin (Fintype.card ι)) (β := ι) (Fintype.card_fin _)
+  have h' : (diagonal fun k ↦ ((s ∘ Tuple.sortDesc s) (e.symm k) : 𝕜)).IsHermitian :=
+    isHermitian_diagonal_of_self_adjoint _ (funext fun _ ↦ RCLike.conj_ofReal _)
+  rw [(h.eigenvalues₀_eq_eigenvalues₀_iff h').2 ?_,
+    eigenvalues₀_diagonal (Tuple.antitone_sortDesc s) h']
+  -- Both characteristic polynomials are `∏ⱼ (X - sⱼ)`, reindexed along a bijection.
+  rw [charpoly_diagonal, charpoly_diagonal]
+  exact (Equiv.prod_comp e.symm fun j ↦ Polynomial.X - Polynomial.C (s j : 𝕜)).trans
+    (Equiv.prod_comp (e.symm.trans (Tuple.sortDesc s)) fun j ↦
+      Polynomial.X - Polynomial.C (s j : 𝕜)).symm
+
+/-- Entrywise perturbations of size `ε` change every sorted eigenvalue of a Hermitian matrix
+by at most `card ι * ε`. -/
+theorem IsHermitian.abs_eigenvalues₀_sub_le_of_entry_le
+    (hA : A.IsHermitian) (hB : B.IsHermitian) {ε : ℝ}
+    (hentry : ∀ i j, ‖A i j - B i j‖ ≤ ε) (k : Fin (Fintype.card ι)) :
+    |hA.eigenvalues₀ k - hB.eigenvalues₀ k| ≤ (Fintype.card ι : ℝ) * ε := by
+  -- Unfold only the sorted enumeration to use its defining operator-level API.
+  simp only [Matrix.IsHermitian.eigenvalues₀]
+  apply LinearMap.IsSymmetric.abs_eigenvalue_sub_eigenvalue_le
+    (isSymmetric_toEuclideanLin_iff.mpr hA) (isSymmetric_toEuclideanLin_iff.mpr hB)
+    finrank_euclideanSpace (fun x ↦ ?_) k
+  simpa only [map_sub] using
+    norm_toEuclideanLin_le_of_entry_le_square (A := A - B) hentry x
+
+/-- An entrywise bound on a Hermitian matrix bounds the absolute value of each sorted
+eigenvalue by the matrix size times that bound. -/
+theorem IsHermitian.abs_eigenvalues₀_le_of_entry_le (hA : A.IsHermitian) {β : ℝ}
+    (hentry : ∀ i j, ‖A i j‖ ≤ β) (k : Fin (Fintype.card ι)) :
+    |hA.eigenvalues₀ k| ≤ (Fintype.card ι : ℝ) * β := by
+  have hZ : (0 : Matrix ι ι 𝕜).IsHermitian := isHermitian_zero
+  have hzero : hZ.eigenvalues₀ k = 0 := by
+    -- Unfold the matrix-indexed enumeration to reindex Mathlib's zero-eigenvalue result.
+    simpa only [IsHermitian.eigenvalues, Equiv.symm_apply_apply, Pi.zero_apply] using
+      congrFun (hZ.eigenvalues_eq_zero_iff.mpr rfl)
+        (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card ι)) k)
+  simpa only [hzero, sub_zero] using hA.abs_eigenvalues₀_sub_le_of_entry_le hZ
+    (by simpa only [Matrix.zero_apply, sub_zero] using hentry) k
+
+section
+
+open scoped Matrix.Norms.L2Operator
+
+/-- **Weyl's perturbation bound** for ordered eigenvalues of Hermitian matrices: corresponding
+eigenvalues differ by at most the Euclidean operator norm of the matrix difference. -/
+theorem IsHermitian.abs_eigenvalues₀_sub_le_norm
+    (hA : A.IsHermitian) (hB : B.IsHermitian) (i : Fin (Fintype.card ι)) :
+    |hA.eigenvalues₀ i - hB.eigenvalues₀ i| ≤ ‖A - B‖ := by
+  simp only [Matrix.IsHermitian.eigenvalues₀]
+  simpa only [coe_toEuclideanCLM_eq_toEuclideanLin, ← map_sub,
+    l2_opNorm_toEuclideanCLM] using
+    LinearMap.IsSymmetric.abs_eigenvalue_sub_eigenvalue_le_norm
+      (T := toEuclideanCLM (𝕜 := 𝕜) A) (S := toEuclideanCLM (𝕜 := 𝕜) B)
+      (by simpa only [coe_toEuclideanCLM_eq_toEuclideanLin] using
+        isSymmetric_toEuclideanLin_iff.mpr hA)
+      (by simpa only [coe_toEuclideanCLM_eq_toEuclideanLin] using
+        isSymmetric_toEuclideanLin_iff.mpr hB)
+      finrank_euclideanSpace i
+
+/-- A Hermitian perturbation smaller than the distance of a sorted eigenvalue from `c`
+preserves whether that eigenvalue belongs to `[c, ∞)`. The norm is the Euclidean operator
+norm. -/
+theorem IsHermitian.le_eigenvalues₀_iff_of_norm_sub_lt
+    (hA : A.IsHermitian) (hB : B.IsHermitian)
+    {c : ℝ} (i : Fin (Fintype.card ι))
+    (hgap : ‖A - B‖ < |hA.eigenvalues₀ i - c|) :
+    c ≤ hB.eigenvalues₀ i ↔ c ≤ hA.eigenvalues₀ i := by
+  have hweyl := hA.abs_eigenvalues₀_sub_le_norm hB i
+  obtain ⟨hlower, hupper⟩ := abs_le.mp hweyl
+  by_cases hside : c ≤ hA.eigenvalues₀ i
+  · rw [abs_of_nonneg (sub_nonneg.mpr hside)] at hgap
+    exact iff_of_true (by linarith) hside
+  · rw [abs_of_neg (sub_neg.mpr (lt_of_not_ge hside))] at hgap
+    exact iff_of_false (by linarith) hside
+
+/-- Hermitian perturbations of Euclidean operator norm less than a spectral gap around
+`c` preserve the number of eigenvalues in `[c, ∞)`, with multiplicity. The gap bound may
+be attained, and the matrix index type may be empty. -/
+theorem IsHermitian.card_eigenvalues₀_ge_eq_of_norm_sub_lt
+    (hA : A.IsHermitian) (hB : B.IsHermitian)
+    {c δ : ℝ} (hgap : ∀ i, δ ≤ |hA.eigenvalues₀ i - c|) (hpert : ‖A - B‖ < δ) :
+    Nat.card {i : Fin (Fintype.card ι) // c ≤ hB.eigenvalues₀ i} =
+      Nat.card {i : Fin (Fintype.card ι) // c ≤ hA.eigenvalues₀ i} := by
+  exact Nat.card_congr (Equiv.subtypeEquivRight fun i ↦
+    hA.le_eigenvalues₀_iff_of_norm_sub_lt hB i (hpert.trans_le (hgap i)))
+
+end
+
+/-- Mathlib's `Matrix.IsHermitian.eigenvectorBasis`, reindexed by `Fin (Fintype.card ι)`, is
+ordered as the sorted eigenvalues. -/
+theorem IsHermitian.mulVec_eigenvectorBasis_reindex_eq_eigenvalues₀_smul (hA : A.IsHermitian)
+    (j : Fin (Fintype.card ι)) :
+    A *ᵥ hA.eigenvectorBasis.reindex (Fintype.equivOfCardEq (Fintype.card_fin _)).symm j =
+      (hA.eigenvalues₀ j : 𝕜) •
+        ⇑(hA.eigenvectorBasis.reindex (Fintype.equivOfCardEq (Fintype.card_fin _)).symm j) := by
+  rw [OrthonormalBasis.reindex_apply, Equiv.symm_symm, hA.mulVec_eigenvectorBasis,
+    RCLike.real_smul_eq_coe_smul (K := 𝕜), hA.eigenvalues_apply_equivOfCardEq]
+
+/-- A Hermitian matrix has an orthonormal eigenbasis ordered as its sorted eigenvalues: Mathlib's
+`Matrix.IsHermitian.eigenvectorBasis`, reindexed by `Fin (Fintype.card ι)`. -/
+theorem IsHermitian.exists_orthonormalBasis_mulVec_eq_eigenvalues₀_smul (hA : A.IsHermitian) :
+    ∃ u : OrthonormalBasis (Fin (Fintype.card ι)) 𝕜 (EuclideanSpace 𝕜 ι),
+      ∀ j, A *ᵥ u j = (hA.eigenvalues₀ j : 𝕜) • ⇑(u j) :=
+  ⟨_, hA.mulVec_eigenvectorBasis_reindex_eq_eigenvalues₀_smul⟩
+
+/-- The rank of a Hermitian matrix counts its nonzero sorted eigenvalues, with multiplicity. -/
+theorem IsHermitian.rank_eq_card_non_zero_eigenvalues₀ (hA : A.IsHermitian) :
+    A.rank = Fintype.card {i : Fin (Fintype.card ι) // hA.eigenvalues₀ i ≠ 0} := by
+  classical
+  rw [hA.rank_eq_card_non_zero_eigs]
+  exact Fintype.card_congr
+    ((Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card ι))).symm.subtypeEquiv
+      (fun _ ↦ by rw [hA.eigenvalues₀_equivOfCardEq_symm]))
+
+open Finset in
+/-- For a Hermitian matrix, the multiplicity of the eigenvalue `0` plus the rank is the size of
+the matrix. -/
+theorem IsHermitian.card_eigenvalues₀_eq_zero_add_rank (hA : A.IsHermitian) :
+    #{i | hA.eigenvalues₀ i = 0} + A.rank = Fintype.card ι := by
+  rw [hA.rank_eq_card_non_zero_eigenvalues₀, Fintype.card_subtype,
+    card_filter_add_card_filter_not, card_univ, Fintype.card_fin]
+
+/-- Every entry of the sorted eigenvalue list of a positive-semidefinite matrix is nonnegative. -/
+theorem PosSemidef.eigenvalues₀_nonneg
+    (hA : A.PosSemidef) (i : Fin (Fintype.card ι)) :
+    0 ≤ hA.isHermitian.eigenvalues₀ i := by
+  simpa only [hA.isHermitian.eigenvalues_apply_equivOfCardEq] using
+    hA.eigenvalues_nonneg (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card ι)) i)
+
+/-- A sorted eigenvalue of a positive-semidefinite matrix is positive exactly at the indices
+below the rank. -/
+theorem PosSemidef.eigenvalues₀_pos_iff (hA : A.PosSemidef) (i : Fin (Fintype.card ι)) :
+    0 < hA.isHermitian.eigenvalues₀ i ↔ (i : ℕ) < A.rank := by
+  classical
+  rw [hA.isHermitian.rank_eq_card_non_zero_eigenvalues₀, Fintype.card_subtype,
+    Finset.filter_congr fun j _ ↦ (hA.eigenvalues₀_nonneg j).lt_iff_ne'.symm,
+    Tuple.lt_card_gt_iff_apply_gt_of_antitone hA.isHermitian.eigenvalues₀_antitone]
+
+/-- A sorted eigenvalue of a positive-semidefinite matrix vanishes exactly from the rank
+onward. -/
+theorem PosSemidef.eigenvalues₀_eq_zero_iff (hA : A.PosSemidef) (i : Fin (Fintype.card ι)) :
+    hA.isHermitian.eigenvalues₀ i = 0 ↔ A.rank ≤ i := by
+  rw [← not_lt, ← hA.eigenvalues₀_pos_iff, (hA.eigenvalues₀_nonneg i).lt_iff_ne', not_not]
+
+/-- A sorted eigenvalue of a positive-semidefinite matrix vanishes from the rank onward. -/
+theorem PosSemidef.eigenvalues₀_eq_zero_of_rank_le
+    (hA : A.PosSemidef) {d : ℕ} (hrank : A.rank ≤ d)
+    (i : Fin (Fintype.card ι)) (hi : d ≤ (i : ℕ)) : hA.isHermitian.eigenvalues₀ i = 0 :=
+  (hA.eigenvalues₀_eq_zero_iff i).mpr (hrank.trans hi)
+
+/-- A positive-semidefinite matrix has rank at most `d` exactly when its sorted eigenvalues
+vanish at all indices at least `d`. The criterion also applies when `d` exceeds the size. -/
+theorem PosSemidef.rank_le_iff_eigenvalues₀_eq_zero (hA : A.PosSemidef)
+    (d : ℕ) :
+    A.rank ≤ d ↔ ∀ i : Fin (Fintype.card ι), d ≤ (i : ℕ) →
+      hA.isHermitian.eigenvalues₀ i = 0 := by
+  classical
+  refine ⟨fun h i hi ↦ hA.eigenvalues₀_eq_zero_of_rank_le h i hi, fun h ↦ ?_⟩
+  rw [hA.isHermitian.rank_eq_card_non_zero_eigenvalues₀]
+  let f : {i : Fin (Fintype.card ι) // hA.isHermitian.eigenvalues₀ i ≠ 0} → Fin d :=
+    fun i ↦ ⟨i.val.val, lt_of_not_ge fun hi ↦ i.property (h i.val hi)⟩
+  have hf : Function.Injective f := by
+    intro i j hij
+    exact Subtype.ext (Fin.ext (congrArg (fun x : Fin d ↦ x.val) hij))
+  simpa only [Fintype.card_fin] using Fintype.card_le_of_injective f hf
+
+/-! ### Weyl's additive inequalities and rank perturbations -/
+
+/-- **Weyl's additive inequality** for Hermitian matrices, upper form: if `i + j ≤ k`, then
+`λₖ(A + B) ≤ λᵢ(A) + λⱼ(B)` for the decreasing enumerations `eigenvalues₀`. For `k = i + j`
+this is the classical `λ_{i+j-1}(A + B) ≤ λᵢ(A) + λⱼ(B)` in one-based indexing. -/
+theorem IsHermitian.eigenvalues₀_add_le (hA : A.IsHermitian) (hB : B.IsHermitian)
+    {i j k : Fin (Fintype.card ι)} (hk : (i : ℕ) + j ≤ k) :
+    (hA.add hB).eigenvalues₀ k ≤ hA.eigenvalues₀ i + hB.eigenvalues₀ j := by
+  have hA' := isSymmetric_toEuclideanLin_iff.mpr hA
+  have hB' := isSymmetric_toEuclideanLin_iff.mpr hB
+  have h := hA'.eigenvalues_add_le hB' finrank_euclideanSpace hk
+  rw [LinearMap.IsSymmetric.eigenvalues_congr (map_add toEuclideanLin A B).symm (hA'.add hB')
+    (isSymmetric_toEuclideanLin_iff.mpr (hA.add hB))] at h
+  -- The matrix enumeration is defined using the symmetric Euclidean operator.
+  simpa only [Matrix.IsHermitian.eigenvalues₀] using h
+
+/-- **Weyl's additive inequality** for Hermitian matrices, lower form: if
+`k + card ι ≤ i + j + 1`, then `λᵢ(A) + λⱼ(B) ≤ λₖ(A + B)` for the decreasing enumerations
+`eigenvalues₀`. -/
+theorem IsHermitian.le_eigenvalues₀_add (hA : A.IsHermitian) (hB : B.IsHermitian)
+    {i j k : Fin (Fintype.card ι)} (hk : (k : ℕ) + Fintype.card ι ≤ i + j + 1) :
+    hA.eigenvalues₀ i + hB.eigenvalues₀ j ≤ (hA.add hB).eigenvalues₀ k := by
+  have hA' := isSymmetric_toEuclideanLin_iff.mpr hA
+  have hB' := isSymmetric_toEuclideanLin_iff.mpr hB
+  have h := hA'.le_eigenvalues_add hB' finrank_euclideanSpace hk
+  rw [LinearMap.IsSymmetric.eigenvalues_congr (map_add toEuclideanLin A B).symm (hA'.add hB')
+    (isSymmetric_toEuclideanLin_iff.mpr (hA.add hB))] at h
+  -- The matrix enumeration is defined using the symmetric Euclidean operator.
+  simpa only [Matrix.IsHermitian.eigenvalues₀] using h
+
+/-- A Hermitian matrix of rank at most `r` has at most `r` positive eigenvalues: its sorted
+eigenvalues are nonpositive from index `r` on. -/
+theorem IsHermitian.eigenvalues₀_nonpos_of_rank_le (hA : A.IsHermitian) {r : ℕ}
+    (hrank : A.rank ≤ r) (i : Fin (Fintype.card ι)) (hi : r ≤ (i : ℕ)) :
+    hA.eigenvalues₀ i ≤ 0 := by
+  classical
+  by_contra! hpos
+  -- The eigenvalues at indices `0, …, i` are all positive, hence nonzero.
+  have hcard : (i : ℕ) < A.rank := by
+    rw [hA.rank_eq_card_non_zero_eigenvalues₀, Fintype.card_subtype]
+    refine ((Tuple.lt_card_gt_iff_apply_gt_of_antitone hA.eigenvalues₀_antitone).mpr hpos).trans_le
+      (Finset.card_le_card fun j hj ↦ ?_)
+    simp only [Finset.mem_filter_univ] at hj ⊢
+    exact hj.ne'
+  omega
+
+/-- **Rank interlacing.** If `A - B` has rank at most `r`, then `λ_{i+r}(A) ≤ λᵢ(B)`: a
+Hermitian perturbation of rank at most `r` raises each sorted eigenvalue no higher than the one
+`r` places before it. -/
+theorem IsHermitian.eigenvalues₀_le_of_rank_sub_le (hA : A.IsHermitian)
+    (hB : B.IsHermitian) {r : ℕ} (hrank : (A - B).rank ≤ r) {i k : Fin (Fintype.card ι)}
+    (hk : (i : ℕ) + r ≤ k) : hA.eigenvalues₀ k ≤ hB.eigenvalues₀ i := by
+  obtain ⟨C, rfl⟩ : ∃ C, A = B + C := ⟨A - B, (add_sub_cancel B A).symm⟩
+  have hC : C.IsHermitian := by simpa using hA.sub hB
+  rw [add_sub_cancel_left] at hrank
+  have hr : r < Fintype.card ι := by omega
+  calc hA.eigenvalues₀ k
+      -- Both sides enumerate the eigenvalues of `B + C`; only the Hermitian proofs differ.
+      = (hB.add hC).eigenvalues₀ k := rfl
+    _ ≤ hB.eigenvalues₀ i + hC.eigenvalues₀ ⟨r, hr⟩ := hB.eigenvalues₀_add_le hC hk
+    _ ≤ hB.eigenvalues₀ i :=
+        add_le_of_nonpos_right (hC.eigenvalues₀_nonpos_of_rank_le hrank _ le_rfl)
+
+open Finset in
+/-- **Rank perturbation of eigenvalue counts.** Passing from `B` to `A` increases the number of
+sorted eigenvalues in `(-∞, t]`, counted with multiplicity, by at most `rank (A - B)`. -/
+theorem IsHermitian.card_eigenvalues₀_le_le_card_add_rank (hA : A.IsHermitian)
+    (hB : B.IsHermitian) (t : ℝ) :
+    #{i | hA.eigenvalues₀ i ≤ t} ≤ #{i | hB.eigenvalues₀ i ≤ t} + (A - B).rank := by
+  set r := (A - B).rank
+  have hrank : (B - A).rank ≤ r := by rw [← neg_sub, Matrix.rank_neg]
+  -- Shift the indices of `A` by `r`: by rank interlacing those staying below the size index
+  -- eigenvalues of `B` in `(-∞, t]`, and at most `r` of them overshoot.
+  calc #{i | hA.eigenvalues₀ i ≤ t}
+      = #(({i | hA.eigenvalues₀ i ≤ t} : Finset _).image fun i : Fin _ ↦ (i : ℕ) + r) :=
+        (card_image_of_injective _ fun i j h ↦ Fin.ext (by simpa using h)).symm
+    _ ≤ #((({i | hB.eigenvalues₀ i ≤ t} : Finset _).image Fin.val) ∪
+          Ico (Fintype.card ι) (Fintype.card ι + r)) := by
+        refine card_le_card fun m hm ↦ ?_
+        obtain ⟨i, hi, rfl⟩ := mem_image.mp hm
+        rw [mem_filter_univ] at hi
+        rw [mem_union, mem_image, mem_Ico]
+        by_cases h : (i : ℕ) + r < Fintype.card ι
+        · refine Or.inl ⟨⟨i + r, h⟩, ?_, rfl⟩
+          rw [mem_filter_univ]
+          exact (hB.eigenvalues₀_le_of_rank_sub_le hA hrank le_rfl).trans hi
+        · exact Or.inr ⟨by omega, by omega⟩
+    _ ≤ #({i | hB.eigenvalues₀ i ≤ t} : Finset _) + r := by
+        refine (card_union_le _ _).trans ?_
+        rw [card_image_of_injective _ Fin.val_injective, Nat.card_Ico]
+        omega
+
+open Finset in
+/-- **Rank perturbation bound for eigenvalue counts.** The numbers of sorted eigenvalues of two
+Hermitian matrices in `(-∞, t]`, counted with multiplicity, differ by at most the rank of their
+difference. -/
+theorem IsHermitian.abs_card_eigenvalues₀_le_sub_card_le_rank (hA : A.IsHermitian)
+    (hB : B.IsHermitian) (t : ℝ) :
+    |(#{i | hA.eigenvalues₀ i ≤ t} : ℤ) - #{i | hB.eigenvalues₀ i ≤ t}| ≤ (A - B).rank := by
+  have hAB := hA.card_eigenvalues₀_le_le_card_add_rank hB t
+  have hBA := hB.card_eigenvalues₀_le_le_card_add_rank hA t
+  rw [← neg_sub, Matrix.rank_neg] at hBA
+  rw [abs_le]
+  constructor <;> omega
+
+end Matrix

@@ -1,0 +1,231 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Homology.DG.Algebra.Cohomology
+public import TauCeti.Algebra.Homology.DG.Algebra.Hom.Basic
+
+/-!
+# Functoriality of the cohomology algebra
+
+A morphism of differential graded algebras induces a graded algebra homomorphism on cohomology,
+compatibly with identities and composition.
+
+The induced map is obtained in two stages.  Commutation with the differentials first restricts the
+underlying algebra homomorphism to cycles and sends boundaries to boundaries.  The quotient
+universal property then descends this map to cohomology.  Its preservation of the cohomological
+grading follows from the description of a homogeneous cohomology class by a homogeneous cycle
+representative.
+
+Functoriality is what makes cohomology a usable invariant: it is the source of the notion of a
+quasi-isomorphism, a morphism inducing an isomorphism on cohomology, and it is the shadow on
+cohomology of the comparison between differential graded algebras and `A∞` algebras.
+
+## Main definitions
+
+* `TauCeti.DGAlgHom.cyclesMap`: the induced graded algebra homomorphism on cycles.
+* `TauCeti.DGAlgHom.cohomologyMap`: the induced graded algebra homomorphism on cohomology.
+
+## Main results
+
+* `TauCeti.DGAlgHom.cohomologyMap_mk`: the cohomology map sends the class of a cycle to the class
+  of its image.
+* `TauCeti.DGAlgHom.cohomologyMap_id` and `TauCeti.DGAlgHom.cohomologyMap_comp`: passage to
+  cohomology preserves identities and composition.
+* `TauCeti.DGAlgHom.bijective_cohomologyMap_iff_forall_cycles`: the quasi-isomorphism condition
+  expressed directly on cycles and boundaries.
+* `TauCeti.DGAlgHom.exists_d_eq_and_apply_eq` and `TauCeti.DGAlgHom.exists_mem_d_eq_and_apply_eq`:
+  along a surjective quasi-isomorphism `f`, a cycle `z` whose image is the boundary of `c` is the
+  boundary of a preimage of `c`; this is the obstruction step of the lifting lemma for Sullivan
+  algebras.
+* `TauCeti.DGAlgHom.cohomologyMap_eq_iff` and `TauCeti.DGAlgHom.cohomologyMap_eq_of_homotopy`: two
+  morphisms agree on cohomology when they differ by boundaries on cycles, in particular when they
+  are chain homotopic.
+
+## References
+
+* B. Keller, *Deriving DG categories*, Section 1.
+* B. Keller, *Introduction to A-infinity algebras and modules*, Section 3.1.
+-/
+
+public section
+
+namespace TauCeti
+
+universe uR uA uB uC
+
+variable {R : Type uR} {A : Type uA} {B : Type uB} {C : Type uC}
+  [CommRing R] [Ring A] [Ring B] [Ring C]
+  [Algebra R A] [Algebra R B] [Algebra R C]
+  {𝒜 : ℤ → Submodule R A} {ℬ : ℤ → Submodule R B} {𝒞 : ℤ → Submodule R C}
+  [GradedAlgebra 𝒜] [GradedAlgebra ℬ] [GradedAlgebra 𝒞]
+  {dA : A →ₗ[R] A} {dB : B →ₗ[R] B} {dC : C →ₗ[R] C}
+
+namespace DGAlgHom
+
+variable {hA : IsDGAlgebra 𝒜 dA} {hB : IsDGAlgebra ℬ dB}
+  {hC : IsDGAlgebra 𝒞 dC}
+
+/-- A DG algebra morphism restricts to a graded algebra homomorphism on cycles. -/
+def cyclesMap (f : DGAlgHom hA hB) : hA.cyclesDeg →ₐᵍ[R] hB.cyclesDeg where
+  __ := (f.toGradedAlgHom.toAlgHom.comp hA.cycles.val).codRestrict hB.cycles fun z => by
+    rw [hB.mem_cycles]
+    calc
+      dB ((f.toGradedAlgHom.toAlgHom.comp hA.cycles.val) z) =
+          f (dA (z : A)) := f.map_d (z : A)
+      _ = 0 := by rw [hA.mem_cycles.mp z.property, map_zero]
+  map_mem hz :=
+    hB.mem_cyclesDeg.mpr (f.toGradedAlgHom.map_mem (hA.mem_cyclesDeg.mp hz))
+
+@[simp]
+theorem cyclesMap_apply_coe (f : DGAlgHom hA hB) (z : hA.cycles) :
+    ((f.cyclesMap z : hB.cycles) : B) = f (z : A) := (rfl)
+
+/-- Restriction to cycles preserves identity morphisms. -/
+@[simp]
+theorem cyclesMap_id (hA : IsDGAlgebra 𝒜 dA) :
+    (DGAlgHom.id hA).cyclesMap = GradedAlgHom.id R hA.cyclesDeg := by
+  apply GradedAlgHom.ext
+  intro z
+  apply Subtype.ext
+  simp only [cyclesMap_apply_coe, id_apply, GradedAlgHom.id_apply]
+
+/-- Restriction to cycles preserves composition. -/
+@[simp]
+theorem cyclesMap_comp (g : DGAlgHom hB hC) (f : DGAlgHom hA hB) :
+    (g.comp f).cyclesMap = g.cyclesMap.comp f.cyclesMap := by
+  apply GradedAlgHom.ext
+  intro z
+  apply Subtype.ext
+  simp only [cyclesMap_apply_coe, comp_apply, GradedAlgHom.comp_apply]
+
+/-- The restriction of a DG algebra morphism to cycles sends boundaries to boundaries. -/
+theorem cyclesMap_mem_boundaries (f : DGAlgHom hA hB) {z : hA.cycles}
+    (hz : z ∈ hA.boundaries) : f.cyclesMap z ∈ hB.boundaries := by
+  rw [hA.mem_boundaries] at hz
+  obtain ⟨a, ha⟩ := hz
+  have himage : f.cyclesMap z =
+      (⟨dB (f a), hB.map_mem_cycles (f a)⟩ : hB.cycles) := by
+    apply Subtype.ext
+    calc
+      (f.cyclesMap z : B) = f (z : A) := cyclesMap_apply_coe f z
+      _ = f (dA a) := congrArg f ha.symm
+      _ = dB (f a) := (f.map_d a).symm
+  rw [himage]
+  exact hB.map_mem_boundaries (f a)
+
+/-- The boundary ideal of the source lands in the boundary ideal of the target: the hypothesis
+under which the map on cycles descends to the quotients. -/
+theorem boundaries_le_comap_boundaries (f : DGAlgHom hA hB) :
+    hA.boundaries.asIdeal ≤ hB.boundaries.asIdeal.comap f.cyclesMap.toAlgHom := fun _z hz =>
+  TwoSidedIdeal.mem_asIdeal.mpr (f.cyclesMap_mem_boundaries (TwoSidedIdeal.mem_asIdeal.mp hz))
+
+/-- A DG algebra morphism induces a graded algebra homomorphism on cohomology. -/
+noncomputable def cohomologyMap (f : DGAlgHom hA hB) :
+    hA.cohomologyGrading →ₐᵍ[R] hB.cohomologyGrading where
+  __ := Ideal.quotientMapₐ hB.boundaries.asIdeal f.cyclesMap.toAlgHom
+    f.boundaries_le_comap_boundaries
+  map_mem := fun {p} {x} hx => by
+    obtain ⟨z, hz, rfl⟩ := hA.mem_cohomologyGrading.mp hx
+    exact hB.mem_cohomologyGrading.mpr
+      ⟨f.cyclesMap z, f.toGradedAlgHom.map_mem hz, (Ideal.quotient_map_mkₐ ..).symm⟩
+
+/-- The cohomology map sends the class of a cycle to the class of its image. -/
+@[simp]
+theorem cohomologyMap_mk (f : DGAlgHom hA hB) (z : hA.cycles) :
+    f.cohomologyMap (Ideal.Quotient.mk hA.boundaries.asIdeal z) =
+      Ideal.Quotient.mk hB.boundaries.asIdeal (f.cyclesMap z) :=
+  Ideal.quotient_map_mkₐ ..
+
+/-- Passage to cohomology sends the identity DG algebra morphism to the identity graded algebra
+homomorphism. -/
+@[simp]
+theorem cohomologyMap_id (hA : IsDGAlgebra 𝒜 dA) :
+    (DGAlgHom.id hA).cohomologyMap = GradedAlgHom.id R hA.cohomologyGrading := by
+  apply GradedAlgHom.ext
+  intro x
+  obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective x
+  simp only [cohomologyMap_mk, cyclesMap_id, GradedAlgHom.id_apply]
+
+/-- Passage to cohomology preserves composition of DG algebra morphisms. -/
+@[simp]
+theorem cohomologyMap_comp (g : DGAlgHom hB hC) (f : DGAlgHom hA hB) :
+    (g.comp f).cohomologyMap = g.cohomologyMap.comp f.cohomologyMap := by
+  apply GradedAlgHom.ext
+  intro x
+  obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective x
+  simp only [cohomologyMap_mk, GradedAlgHom.comp_apply, cyclesMap_comp]
+
+/-- A DG algebra morphism induces a bijection on cohomology algebras if and only if every target
+cycle agrees modulo target boundaries with the image of a source cycle, and every source cycle
+mapped to a target boundary is already a source boundary. -/
+theorem bijective_cohomologyMap_iff_forall_cycles (f : DGAlgHom hA hB) :
+    Function.Bijective f.cohomologyMap ↔
+      (∀ y ∈ hB.cycles, ∃ x ∈ hA.cycles, f x - y ∈ LinearMap.range dB) ∧
+        (∀ x ∈ hA.cycles, f x ∈ LinearMap.range dB → x ∈ LinearMap.range dA) := by
+  rw [Function.Bijective, injective_iff_map_eq_zero, Function.Surjective,
+    Ideal.Quotient.mk_surjective.forall, Ideal.Quotient.mk_surjective.forall, and_comm]
+  simp only [Ideal.Quotient.mk_surjective.exists, f.cohomologyMap_mk,
+    ← sub_eq_zero (b := Ideal.Quotient.mk _ _), ← map_sub, hA.quotientMk_eq_zero_iff,
+    hB.quotientMk_eq_zero_iff, hA.mem_boundaries, hB.mem_boundaries, Subalgebra.coe_sub,
+    f.cyclesMap_apply_coe, Subtype.forall, Subtype.exists, exists_prop]
+
+/-- **Lifting a cell along a surjective quasi-isomorphism.** Let `f : A → B` be a surjective
+morphism of differential graded algebras inducing a bijection on cohomology. If `z` is a cycle of
+`A` and `c ∈ B` satisfies `dB c = f z`, then `z = dA a` for some `a` with `f a = c`. For `c = 0`
+this says that the kernel of `f` is acyclic. -/
+theorem exists_d_eq_and_apply_eq (f : DGAlgHom hA hB) (hf : Function.Surjective f)
+    (hfc : Function.Bijective f.cohomologyMap) {z : A} (hz : dA z = 0) {c : B}
+    (hc : dB c = f z) : ∃ a, dA a = z ∧ f a = c := by
+  obtain ⟨hsurj, hinj⟩ := f.bijective_cohomologyMap_iff_forall_cycles.1 hfc
+  obtain ⟨a₀, rfl⟩ := hf c
+  -- `z - dA a₀` is a cycle mapped to `0`, hence a boundary `dA a₁`.
+  obtain ⟨a₁, ha₁⟩ := hinj (z - dA a₀)
+    (by rw [hA.mem_cycles, map_sub, hz, hA.sq_zero, sub_zero])
+    ⟨0, by rw [map_zero, map_sub, ← f.map_d, hc, sub_self]⟩
+  -- `f a₁` is a cycle, so it is the image of a cycle `w` up to a boundary `dB (f a₂)`.
+  obtain ⟨w, hw, b, hb⟩ := hsurj (f a₁)
+    (by rw [hB.mem_cycles, f.map_d, ha₁, map_sub, ← f.map_d, hc, sub_self])
+  obtain ⟨a₂, rfl⟩ := hf b
+  refine ⟨a₀ + a₁ - w + dA a₂, ?_, ?_⟩
+  · rw [map_add, map_sub, map_add, ha₁, hA.mem_cycles.1 hw, hA.sq_zero]
+    abel
+  · rw [map_add, map_sub, map_add, ← f.map_d, hb]
+    abel
+
+/-- **Lifting a homogeneous cell along a surjective quasi-isomorphism.** Let `f : A → B` be a
+surjective morphism of differential graded algebras inducing a bijection on cohomology. If `z` is
+a cycle of `A` of degree `p + 1` and `c ∈ B` of degree `p` satisfies `dB c = f z`, then
+`z = dA a` for some `a` of degree `p` with `f a = c`. -/
+theorem exists_mem_d_eq_and_apply_eq (f : DGAlgHom hA hB) (hf : Function.Surjective f)
+    (hfc : Function.Bijective f.cohomologyMap) {p : ℤ} {z : A} (hzp : z ∈ 𝒜 (p + 1))
+    (hz : dA z = 0) {c : B} (hcp : c ∈ ℬ p) (hc : dB c = f z) :
+    ∃ a ∈ 𝒜 p, dA a = z ∧ f a = c := by
+  obtain ⟨a, rfl, rfl⟩ := f.exists_d_eq_and_apply_eq hf hfc hz hc
+  refine ⟨DirectSum.decompose 𝒜 a p, SetLike.coe_mem _, ?_, ?_⟩
+  · rw [hA.toIsNonUnitalDGAlgebra.map_decompose, DirectSum.decompose_of_mem_same _ hzp]
+  · rw [map_directSumDecompose 𝒜 ℬ, DirectSum.decompose_of_mem_same _ hcp]
+
+/-- Two DG algebra morphisms induce the same map on cohomology exactly when their difference sends
+every cycle to a boundary. -/
+theorem cohomologyMap_eq_iff (f g : DGAlgHom hA hB) :
+    f.cohomologyMap = g.cohomologyMap ↔ ∀ z ∈ hA.cycles, f z - g z ∈ LinearMap.range dB := by
+  simp only [GradedAlgHom.ext_iff, Ideal.Quotient.mk_surjective.forall, f.cohomologyMap_mk,
+    g.cohomologyMap_mk, ← sub_eq_zero (b := Ideal.Quotient.mk _ (g.cyclesMap _)), ← map_sub,
+    hB.quotientMk_eq_zero_iff, hB.mem_boundaries, Subalgebra.coe_sub, cyclesMap_apply_coe,
+    Subtype.forall]
+
+/-- **Homotopy invariance.** Chain homotopic DG algebra morphisms induce the same map on
+cohomology: if `f - g = d s + s d` for a linear map `s : A → B`, then `f` and `g` agree on
+cohomology. -/
+theorem cohomologyMap_eq_of_homotopy (f g : DGAlgHom hA hB) (s : A →ₗ[R] B)
+    (hs : ∀ a, f a - g a = dB (s a) + s (dA a)) : f.cohomologyMap = g.cohomologyMap :=
+  (cohomologyMap_eq_iff f g).mpr fun z hz ↦ ⟨s z, by rw [hs, hA.mem_cycles.mp hz, map_zero,
+    add_zero]⟩
+
+end DGAlgHom
+
+end TauCeti

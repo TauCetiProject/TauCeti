@@ -1,0 +1,180 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Computability.Primrec.List
+public import Mathlib.Data.List.ProdSigma
+public import Mathlib.GroupTheory.FreeGroup.Reduce
+public import TauCeti.Computability.Primrec.List
+public import TauCeti.Data.List.Sections
+
+/-!
+# Primitive-recursive operations on free-group words
+
+For a primitively encodable alphabet, free reduction, reducedness, word equality,
+inversion and multiplication are primitive recursive on Mathlib's standard list encoding.
+The inputs to the word problem may be unreduced. Multiplication returns the reduced word
+of the product, and inversion preserves reducedness when its input is reduced.
+
+These results provide finite-word operations for coding equations over free groups. They
+use `FreeGroup.reduce` itself and do not introduce another free-group carrier or encoding.
+In particular, reduced words are exactly the fixed points of reduction; Mathlib's
+`mk_toWord`, `toWord_mk` and `isReduced_iff_reduce_eq` give their correspondence with
+free-group elements.
+
+Free reduction is computed as a right fold of Mathlib's one-letter cancellation step
+`FreeGroup.toWord_mk_mul_eq`, using `Primrec.list_foldr`.
+
+Evaluation into a primitively encoded group with primitive-recursive multiplication and
+inversion is primitive recursive under a primitive-recursive family of generator assignments.
+In particular, it is primitive recursive jointly in a finite table `Fin n → G` and an
+arbitrary, possibly unreduced word, including rank zero. The evaluation proofs use
+Mathlib's `FreeGroup.lift_mk` and `Primrec.list_foldr`.
+
+`primrecPred_exists_encode_toWord` recognizes exactly the natural numbers encoding
+reduced representatives. It uses `Encodable.decode₂`, which rejects noncanonical
+codes even if the alphabet's decoder accepts redundant codes.
+
+`wordsOverOfLengthLE` lists the finitely many words of length at most a given bound in the
+letters of a given list, primitive recursively in the list and the bound; it is the search space
+of exhaustive searches over bounded tuples of words.
+-/
+
+public section
+
+namespace FreeGroup
+
+variable {α : Type*} [Primcodable α]
+
+/-- Free reduction is primitive recursive on the standard encoding of signed-letter lists. -/
+theorem primrec_reduce [DecidableEq α] : Primrec (reduce : List (α × Bool) → List (α × Bool)) := by
+  -- Prepending a letter to a reduced word, cancelling it against the head when they are inverse.
+  have step : Primrec₂ fun (a : α × Bool) (l : List (α × Bool)) =>
+      if l.head? = some (a.1, !a.2) then l.tail else a :: l :=
+    Primrec.ite (Primrec.eq.comp (Primrec.list_head?.comp Primrec.snd)
+        (Primrec.option_some.comp (Primrec.pair (Primrec.fst.comp Primrec.fst)
+          (Primrec.not.comp (Primrec.snd.comp Primrec.fst)))))
+      (Primrec.list_tail.comp Primrec.snd) (Primrec.list_cons.comp Primrec.fst Primrec.snd)
+  refine (Primrec.list_foldr Primrec.id (Primrec.const [])
+    (step.comp (Primrec.fst.comp Primrec.snd) (Primrec.snd.comp Primrec.snd)).to₂).of_eq
+    fun w => ?_
+  dsimp only [id_eq]
+  induction w with
+  | nil => exact reduce_nil.symm
+  | cons a w ih =>
+    obtain ⟨x, b⟩ := a
+    -- Mathlib computes the reduced word of `mk [(x, b)] * mk w` by the same cancellation step.
+    have h := toWord_mk_mul_eq x b (mk w)
+    rw [mul_mk, List.singleton_append, toWord_mk, toWord_mk] at h
+    rw [List.foldr_cons, ih, h]
+
+/-- Reduced-word validity is primitive recursive, rather than merely decidable. -/
+theorem primrecPred_isReduced : PrimrecPred (IsReduced : List (α × Bool) → Prop) := by
+  classical
+  exact (Primrec.eq.comp primrec_reduce Primrec.id).of_eq fun _ =>
+    isReduced_iff_reduce_eq.symm
+
+/-- Equality of the group elements represented by two arbitrary words is primitive recursive. -/
+theorem primrecRel_mk_eq_mk :
+    PrimrecRel fun u v : List (α × Bool) => mk u = mk v := by
+  classical
+  exact (Primrec.eq.comp₂ (primrec_reduce.comp₂ Primrec₂.left)
+    (primrec_reduce.comp₂ Primrec₂.right)).of_eq fun _ _ => ⟨reduce.exact, reduce.sound⟩
+
+/-- The trivial-word predicate is primitive recursive, including on unreduced inputs. -/
+theorem primrecPred_mk_eq_one :
+    PrimrecPred fun w : List (α × Bool) => mk w = 1 :=
+  (primrecRel_mk_eq_mk.comp Primrec.id (Primrec.const [])).of_eq
+    fun _ => by simp only [one_eq_mk, id_eq]
+
+/-- Reversing a word and inverting every letter is primitive recursive. -/
+theorem primrec_invRev : Primrec (invRev : List (α × Bool) → List (α × Bool)) :=
+  (Primrec.list_reverse.comp
+    (Primrec.list_map (Primrec.id (α := List (α × Bool)))
+      (Primrec.to₂ <| Primrec.pair (Primrec.fst.comp Primrec.snd)
+        (Primrec.not.comp (Primrec.snd.comp Primrec.snd))))).of_eq fun _ => by
+    simp only [invRev, id_eq]
+
+/-- Multiplication of represented group elements, with a reduced word as output, is
+primitive recursive. -/
+theorem primrec_toWord_mk_mul_mk [DecidableEq α] :
+    Primrec₂ fun u v : List (α × Bool) => (mk u * mk v).toWord :=
+  (primrec_reduce.comp₂ Primrec.list_append).of_eq fun _ _ => by
+    rw [mul_mk, toWord_mk]
+
+/-- Inversion of represented group elements, with a reduced word as output, is
+primitive recursive even when the input word is unreduced. -/
+theorem primrec_toWord_inv_mk [DecidableEq α] :
+    Primrec fun w : List (α × Bool) => (mk w)⁻¹.toWord := by
+  simpa only [toWord_inv, toWord_mk] using primrec_invRev.comp primrec_reduce
+
+/-- Valid codes of reduced representatives of free-group elements form a
+primitive-recursive predicate on natural numbers. Invalid codes are rejected. -/
+theorem primrecPred_exists_encode_toWord [DecidableEq α] :
+    PrimrecPred fun n : ℕ => ∃ x : FreeGroup α, Encodable.encode x.toWord = n := by
+  refine ((primrecPred_isReduced (α := α)).exists_mem_list.comp
+    (Primrec.optionToList.comp Primrec.decode₂)).of_eq fun n => ?_
+  -- The valid codes are those decoding to a reduced word.
+  have codes : (∃ x : FreeGroup α, Encodable.encode x.toWord = n) ↔
+      ∃ w ∈ Encodable.decode₂ (List (α × Bool)) n, IsReduced w := by
+    simp_rw [Encodable.mem_decode₂]
+    exact ⟨fun ⟨x, hx⟩ => ⟨_, hx, isReduced_toWord⟩,
+      fun ⟨w, hw, hr⟩ => ⟨mk w, by rw [toWord_mk, hr.reduce_eq, hw]⟩⟩
+  simpa only [Option.mem_toList, Option.mem_def] using codes.symm
+
+variable {P G : Type*} [Primcodable P] [Primcodable G] [Group G]
+
+/-- Evaluation of words under a primitive-recursive family of generator assignments is
+primitive recursive jointly in the family parameter and the word. -/
+theorem primrec₂_lift_mk (hmul : Primrec₂ ((· * ·) : G → G → G))
+    (hinv : Primrec (Inv.inv : G → G)) {f : P → α → G} (hf : Primrec₂ f) :
+    Primrec₂ fun p (w : List (α × Bool)) => lift (f p) (mk w) := by
+  have letter : Primrec₂ fun p (a : α × Bool) =>
+      cond a.2 (f p a.1) (f p a.1)⁻¹ := by
+    exact (Primrec.cond (Primrec.snd.comp Primrec.snd)
+      (hf.comp Primrec.fst (Primrec.fst.comp Primrec.snd))
+      (hinv.comp (hf.comp Primrec.fst (Primrec.fst.comp Primrec.snd)))).to₂
+  apply Primrec₂.mk
+  refine (Primrec.list_foldr Primrec.snd (Primrec.const (1 : G))
+    (hmul.comp (letter.comp (Primrec.fst.comp Primrec.fst)
+      (Primrec.fst.comp Primrec.snd)) (Primrec.snd.comp Primrec.snd)).to₂).of_eq
+    fun p => ?_
+  simp only [lift_mk, List.prod_eq_foldr, List.foldr_map]
+
+/-- For a finite basis, word evaluation is primitive recursive uniformly in the entire
+assignment table, including rank zero. The table uses Mathlib's finite-function encoding. -/
+theorem primrec₂_lift_mk_fin (hmul : Primrec₂ ((· * ·) : G → G → G))
+    (hinv : Primrec (Inv.inv : G → G)) (n : ℕ) :
+    Primrec₂ fun (f : Fin n → G) (w : List (Fin n × Bool)) => lift f (mk w) :=
+  primrec₂_lift_mk hmul hinv Primrec.fin_app
+
+section Words
+
+variable {A : Type*}
+
+/-- The words of length at most `N` in the letters of a list `l` and their inverses; the words
+need not be reduced. -/
+def wordsOverOfLengthLE (l : List A) (N : ℕ) : List (List (A × Bool)) :=
+  (List.range (N + 1)).flatMap fun k => (List.replicate k (l ×ˢ [true, false])).sections
+
+/-- A word is listed among the words of length at most `N` in the letters of `l` exactly when
+its length is at most `N` and all its letters lie in `l`. -/
+@[simp] theorem mem_wordsOverOfLengthLE {l : List A} {N : ℕ} {w : List (A × Bool)} :
+    w ∈ wordsOverOfLengthLE l N ↔ w.length ≤ N ∧ ∀ y ∈ w, y.1 ∈ l := by
+  simp [wordsOverOfLengthLE, List.mem_sections_replicate, Nat.lt_succ_iff]
+
+/-- The list of words of length at most `N` in the letters of `l` is primitive recursive in `l`
+and `N`. -/
+theorem primrec₂_wordsOverOfLengthLE [Primcodable A] :
+    Primrec₂ (wordsOverOfLengthLE : List A → ℕ → List (List (A × Bool))) :=
+  (Primrec.list_flatMap (Primrec.list_range.comp (Primrec.succ.comp Primrec.snd))
+    (Primrec.list_sections.comp (Primrec.list_replicate.comp Primrec.snd
+      (Primrec.list_product.comp (Primrec.fst.comp Primrec.fst)
+        (Primrec.const [true, false])))).to₂).to₂
+
+end Words
+
+end FreeGroup

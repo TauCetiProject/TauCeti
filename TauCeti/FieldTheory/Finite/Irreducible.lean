@@ -1,0 +1,100 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.FieldTheory.Finite.Extension
+public import Mathlib.FieldTheory.PrimitiveElement
+
+/-!
+# Irreducible polynomials over finite fields
+
+For every positive degree, a finite field has a monic irreducible polynomial of that degree. We
+obtain one as the minimal polynomial of a primitive element of a finite extension of that degree.
+
+Such a polynomial `f` of degree `d` over `k` presents the degree-`d` extension of `k` as the
+quotient `k[X] ⧸ (f)`. Over a prime field `ZMod p` these polynomials are the irreducible factors
+from which one assembles polynomials with a prescribed factorization pattern modulo `p`, as used
+when reading off cycle types of Galois groups by reduction modulo primes.
+
+## Main results
+
+* `TauCeti.exists_monic_irreducible_natDegree_eq`: a monic irreducible polynomial of any
+  prescribed positive degree over a finite field.
+* `TauCeti.exists_monic_irreducible_natDegree_eq_ne_X`: such a polynomial can be chosen distinct
+  from `X`.
+* `Polynomial.mem_normalizedFactors_X_pow_card_pow_sub_X_iff`: for `n ≠ 0`, the normalized factors
+  of `X ^ q ^ n - X` are the monic irreducible polynomials whose degree divides `n`.
+* `Irreducible.exists_aeval_eq_zero_of_natDegree_dvd_finrank`: an irreducible polynomial over a
+  field has a root in every finite field extension whose degree its degree divides.
+
+## References
+
+The construction follows Mathlib's finite-field extensions `FiniteField.Extension` and
+`FiniteField.finrank_extension` (`Mathlib/FieldTheory/Finite/Extension.lean`) and its
+primitive element theorem `Field.exists_primitive_element_of_finite_top`
+(`Mathlib/FieldTheory/PrimitiveElement.lean`).
+-/
+
+public section
+
+noncomputable section
+
+open Polynomial
+
+namespace Polynomial
+
+/-- For `n ≠ 0`, the normalized factors of `X ^ q ^ n - X` over a field with `q` elements are the
+monic irreducible polynomials whose degree divides `n`. -/
+@[simp]
+theorem mem_normalizedFactors_X_pow_card_pow_sub_X_iff {K : Type*} [Field K] [Finite K]
+    [DecidableEq K] {n : ℕ} (hn : n ≠ 0) {g : K[X]} :
+    g ∈ UniqueFactorizationMonoid.normalizedFactors (X ^ Nat.card K ^ n - X : K[X]) ↔
+      g.Monic ∧ Irreducible g ∧ g.natDegree ∣ n := by
+  rw [Polynomial.mem_normalizedFactors_iff
+    (X_pow_sub_X_ne_zero (Nat.one_lt_pow hn Finite.one_lt_card))]
+  exact ⟨fun ⟨hi, hm, hd⟩ ↦ ⟨hm, hi, hi.natDegree_dvd_iff_dvd_X_pow_card_pow_sub_X.mpr hd⟩,
+    fun ⟨hm, hi, hd⟩ ↦ ⟨hi, hm, hi.natDegree_dvd_iff_dvd_X_pow_card_pow_sub_X.mp hd⟩⟩
+
+end Polynomial
+
+/-- An irreducible polynomial over a field whose degree divides the degree `[L : K]` of a finite
+field extension `L` has a root in `L`: `AdjoinRoot p` embeds into `L`. -/
+theorem Irreducible.exists_aeval_eq_zero_of_natDegree_dvd_finrank {K : Type*} [Field K]
+    {p : K[X]} (hp : Irreducible p) {L : Type*} [Field L] [Algebra K L] [Finite L]
+    (h : p.natDegree ∣ Module.finrank K L) : ∃ x : L, aeval x p = 0 := by
+  have := Fact.mk hp
+  obtain ⟨f⟩ := FiniteField.nonempty_algHom_of_finrank_dvd (F := K) (K := AdjoinRoot p) (L := L)
+    (dvd_trans (dvd_of_eq finrank_quotient_span_eq_natDegree) h)
+  exact ⟨f (AdjoinRoot.root p), AdjoinRoot.aeval_algHom_eq_zero p f⟩
+
+namespace TauCeti
+
+/-- For every positive `d`, there is a monic irreducible polynomial of degree `d` over any
+finite field. -/
+theorem exists_monic_irreducible_natDegree_eq
+    (k : Type*) [Field k] [Finite k] (d : ℕ) (hd : 0 < d) :
+    ∃ f : k[X], f.Monic ∧ Irreducible f ∧ f.natDegree = d := by
+  have : Fact (ringChar k).Prime := ⟨CharP.char_is_prime k _⟩
+  have : NeZero d := ⟨hd.ne'⟩
+  obtain ⟨α, hα⟩ := Field.exists_primitive_element_of_finite_top k
+    (FiniteField.Extension k (ringChar k) d)
+  have hαint : IsIntegral k α := .of_finite k α
+  exact ⟨minpoly k α, minpoly.monic hαint, minpoly.irreducible hαint,
+    ((Field.primitive_element_iff_minpoly_natDegree_eq k α).mp hα).trans
+      (FiniteField.finrank_extension k _ d)⟩
+
+/-- For every positive `d`, a finite field has a monic irreducible polynomial of degree `d` other
+than `X`. -/
+theorem exists_monic_irreducible_natDegree_eq_ne_X
+    (k : Type*) [Field k] [Finite k] (d : ℕ) (hd : 0 < d) :
+    ∃ h : k[X], h.Monic ∧ Irreducible h ∧ h.natDegree = d ∧ h ≠ X := by
+  rcases eq_or_ne d 1 with rfl | hd1
+  · exact ⟨X + C 1, monic_X_add_C 1, irreducible_of_degree_eq_one (degree_X_add_C 1),
+      natDegree_X_add_C 1, fun h ↦ by simpa using congrArg (fun p : k[X] ↦ p.coeff 0) h⟩
+  · obtain ⟨h, hmonic, hirr, rfl⟩ := exists_monic_irreducible_natDegree_eq k d hd
+    exact ⟨h, hmonic, hirr, rfl, by rintro rfl; simp at hd1⟩
+
+end TauCeti

@@ -1,0 +1,582 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicTopology.UniversalCover.Deck.Fiber.Orbit
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+
+/-!
+# Fibre orbits for subgroups of the deck group
+
+This file packages the orbit quotient of a single fibre by a chosen subgroup
+`H ≤ deck p`. When the cover attached to a subgroup is compared with a pointed cover, changing
+the chosen lift in one fibre is controlled by subgroup orbits, and regular-cover statements
+compare these orbits with normalizers and deck groups.
+
+Mathlib already supplies the generic orbit quotient `MulAction.orbitRel.Quotient`; the
+declarations here only specialize it to the deck action on a fibre and record the maps that
+the classification of covers reuses.
+
+## Main declarations
+
+* `TauCeti.Deck.SubgroupFiberOrbitQuotient`: the quotient of one fibre by a subgroup of the
+  deck group.
+* `TauCeti.Deck.subgroupFiberOrbitClass`: the quotient class of a fibre point.
+* `TauCeti.Deck.subgroupFiberOrbitMapOfLE`: the map induced by an inclusion `H ≤ K`.
+* `TauCeti.Deck.subgroupFiberOrbitQuotientEquiv`: transport of subgroup fibre-orbit quotients
+  along an over-base homeomorphism.
+* `TauCeti.Deck.subgroupFiberOrbitQuotientBotEquiv`: the quotient for `⊥ ≤ deck p` is the
+  original fibre.
+* `TauCeti.Deck.subgroupFiberOrbitQuotientTopEquiv`: the quotient for `⊤ ≤ deck p` is the
+  existing full deck-orbit quotient.
+* `TauCeti.Deck.subgroupFiberOrbitMapToFiberOrbit`: the map from an `H`-fibre quotient to
+  the full deck-orbit quotient induced by `H ≤ ⊤`.
+
+## References
+
+It is the subgroup-level analogue of
+`TauCeti.AlgebraicTopology.UniversalCover.Deck.Fiber.Orbit`, adapting that file's
+`fiberOrbitClass`, `fiberOrbitQuotientEquiv`, and fibre transport/conjugation lemmas from the
+full deck group to arbitrary subgroups.
+-/
+
+public section
+
+namespace TauCeti
+
+namespace Deck
+
+variable {E F G B : Type*} [TopologicalSpace E] [TopologicalSpace F] [TopologicalSpace G]
+  {p : E → B} {q : F → B} {r : G → B} {b : B}
+
+/-- The quotient of the fibre over `b` by the restricted action of a subgroup of the deck
+group. -/
+abbrev SubgroupFiberOrbitQuotient (H : Subgroup (deck p)) (b : B) : Type _ :=
+  MulAction.orbitRel.Quotient H (p ⁻¹' {b})
+
+/-- The `H`-orbit class of a point in one fibre. -/
+@[expose] def subgroupFiberOrbitClass (H : Subgroup (deck p)) (e : p ⁻¹' {b}) :
+    SubgroupFiberOrbitQuotient H b :=
+  Quotient.mk'' e
+
+/-- The subgroup fibre-orbit quotient map sends a fibre point to its own class. -/
+lemma subgroupFiberOrbitClass_eq_mk (H : Subgroup (deck p)) (e : p ⁻¹' {b}) :
+    subgroupFiberOrbitClass H e =
+      (Quotient.mk'' e : SubgroupFiberOrbitQuotient H b) :=
+  rfl
+
+/-- Two fibre points have the same `H`-orbit class exactly when they lie in the same
+`H`-orbit. The orientation follows `MulAction.orbitRel_apply`: the left point is in the orbit
+of the right point. -/
+lemma subgroupFiberOrbitClass_eq_iff (H : Subgroup (deck p)) (e e' : p ⁻¹' {b}) :
+    subgroupFiberOrbitClass H e = subgroupFiberOrbitClass H e' ↔ e ∈ MulAction.orbit H e' := by
+  rw [subgroupFiberOrbitClass_eq_mk, subgroupFiberOrbitClass_eq_mk, Quotient.eq'',
+    MulAction.orbitRel_apply]
+
+/-- A deck translate of the chosen fibre point has the same subgroup orbit class as the chosen
+point exactly when the translating deck transformation lies in the subgroup. -/
+lemma subgroupFiberOrbitClass_smul_eq_base_iff
+    [IsCancelSMul (deck p) (p ⁻¹' {b})] (H : Subgroup (deck p)) (e : p ⁻¹' {b}) (φ : deck p) :
+    subgroupFiberOrbitClass H (φ • e) = subgroupFiberOrbitClass H e ↔ φ ∈ H := by
+  exact TauCeti.MulAction.orbitRelQuotient_smul_eq_base_iff
+    (G := deck p) (X := p ⁻¹' {b}) H φ e
+
+/-- For a preconnected covering, a deck translate of the chosen fibre point has the same
+subgroup orbit class as the chosen point exactly when the translating deck transformation lies
+in the subgroup. -/
+lemma subgroupFiberOrbitClass_smul_eq_base_iff_of_isCoveringMap
+    [TopologicalSpace B] [PreconnectedSpace E] (hp : IsCoveringMap p)
+    (H : Subgroup (deck p)) (e : p ⁻¹' {b}) (φ : deck p) :
+    subgroupFiberOrbitClass H (φ • e) = subgroupFiberOrbitClass H e ↔ φ ∈ H := by
+  let := fiber_isCancelSMul (b := b) hp
+  exact subgroupFiberOrbitClass_smul_eq_base_iff H e φ
+
+/-- If `H ≤ K`, the quotient of a fibre by `H` maps naturally to the quotient by `K`. -/
+@[expose] def subgroupFiberOrbitMapOfLE {H K : Subgroup (deck p)} (hHK : H ≤ K) :
+    SubgroupFiberOrbitQuotient H b → SubgroupFiberOrbitQuotient K b :=
+  Setoid.map_of_le
+    (TauCeti.MulAction.orbitRel_le_of_subgroup_le (G := deck p) (X := p ⁻¹' {b}) hHK)
+
+/-- The map induced by `H ≤ K` sends the `H`-class of a point to its `K`-class. -/
+@[simp]
+lemma subgroupFiberOrbitMapOfLE_apply {H K : Subgroup (deck p)} (hHK : H ≤ K) (e : p ⁻¹' {b}) :
+    subgroupFiberOrbitMapOfLE (b := b) hHK (subgroupFiberOrbitClass H e) =
+      subgroupFiberOrbitClass K e :=
+  rfl
+
+/-- The map induced by the identity inclusion is the identity on the subgroup fibre-orbit
+quotient. -/
+@[simp]
+lemma subgroupFiberOrbitMapOfLE_refl (H : Subgroup (deck p)) :
+    subgroupFiberOrbitMapOfLE (b := b) (le_rfl : H ≤ H) =
+      id := by
+  ext x
+  refine Quotient.inductionOn' x ?_
+  intro e
+  rfl
+
+/-- The maps induced by subgroup inclusions compose as expected. -/
+@[simp]
+lemma subgroupFiberOrbitMapOfLE_comp {H K L : Subgroup (deck p)} (hHK : H ≤ K) (hKL : K ≤ L) :
+    (subgroupFiberOrbitMapOfLE (b := b) hKL) ∘
+        subgroupFiberOrbitMapOfLE (b := b) hHK =
+      subgroupFiberOrbitMapOfLE (b := b) (hHK.trans hKL) := by
+  ext x
+  refine Quotient.inductionOn' x ?_
+  intro e
+  rfl
+
+/-- If the full deck group acts transitively on a fibre, then the quotient of that fibre by
+the full deck subgroup is a subsingleton. -/
+lemma subsingleton_subgroupFiberOrbitQuotient_top [MulAction.IsPretransitive (deck p) (p ⁻¹' {b})] :
+    Subsingleton (SubgroupFiberOrbitQuotient (⊤ : Subgroup (deck p)) b) := by
+  rw [← MulAction.pretransitive_iff_subsingleton_quotient]
+  refine MulAction.IsPretransitive.mk ?_
+  intro e e'
+  rcases MulAction.exists_smul_eq (deck p) e e' with ⟨φ, hφ⟩
+  exact ⟨⟨φ, trivial⟩, by simpa [Subgroup.smul_def] using hφ⟩
+
+/-- For a regular cover, the quotient of a fibre by the full deck subgroup is a
+subsingleton. -/
+lemma subsingleton_regularSubgroupFiberOrbitQuotient_top (hreg : IsRegular p) :
+    Subsingleton (SubgroupFiberOrbitQuotient (⊤ : Subgroup (deck p)) b) := by
+  let := hreg.fiber_isPretransitive b
+  exact subsingleton_subgroupFiberOrbitQuotient_top
+
+/-- Transporting a point in an `H`-orbit along an over-base homeomorphism puts the transported
+point in the orbit for the conjugated subgroup. -/
+lemma fiberMap_mem_orbit_subgroup_map (h : E ≃ₜ F) (hpq : ∀ e, q (h e) = p e)
+    (H : Subgroup (deck p)) {e e' : p ⁻¹' {b}} (hee' : e ∈ MulAction.orbit H e') :
+    fiberMap h hpq b e ∈
+      MulAction.orbit (H.map ((conjMulEquiv h hpq : deck p ≃* deck q) : deck p →* deck q))
+        (fiberMap h hpq b e') := by
+  rcases hee' with ⟨φ, hφ⟩
+  refine ⟨⟨conjMulEquiv h hpq φ.val, ⟨φ.val, φ.property, rfl⟩⟩, ?_⟩
+  rw [← hφ]
+  exact (fiberMap_smul h hpq φ.val e').symm
+
+/-- Membership in a subgroup fibre-orbit is preserved by an over-base homeomorphism, with the
+subgroup conjugated along the induced deck-group isomorphism. -/
+lemma mem_orbit_fiberMap_subgroup_map_iff (h : E ≃ₜ F) (hpq : ∀ e, q (h e) = p e)
+    (H : Subgroup (deck p)) (e e' : p ⁻¹' {b}) :
+    fiberMap h hpq b e ∈
+        MulAction.orbit (H.map ((conjMulEquiv h hpq : deck p ≃* deck q) : deck p →* deck q))
+          (fiberMap h hpq b e') ↔
+      e ∈ MulAction.orbit H e' := by
+  constructor
+  · rintro ⟨ψ, hψ⟩
+    rcases ψ.property with ⟨φ, hφH, hφψ⟩
+    refine ⟨⟨φ, hφH⟩, ?_⟩
+    apply (fiberMap h hpq b).injective
+    have hψ' : (ψ.val : deck q) • fiberMap h hpq b e' = fiberMap h hpq b e := by
+      simpa [Subgroup.smul_def] using hψ
+    have hφ' : (conjMulEquiv h hpq φ) • fiberMap h hpq b e' =
+        fiberMap h hpq b e := by
+      exact (congrArg (fun η : deck q => η • fiberMap h hpq b e') hφψ).trans hψ'
+    simp only [Subgroup.smul_def, fiberMap_smul]
+    exact hφ'
+  · exact fiberMap_mem_orbit_subgroup_map h hpq H
+
+/-- An over-base homeomorphism identifies subgroup fibre-orbit quotients, conjugating the
+subgroup of deck transformations along the induced deck-group isomorphism. -/
+@[expose] def subgroupFiberOrbitQuotientEquiv (h : E ≃ₜ F) (hpq : ∀ e, q (h e) = p e)
+    (H : Subgroup (deck p)) (b : B) :
+    SubgroupFiberOrbitQuotient H b ≃
+      SubgroupFiberOrbitQuotient
+        (H.map ((conjMulEquiv h hpq : deck p ≃* deck q) : deck p →* deck q)) b :=
+  Quotient.congr (fiberMap h hpq b).toEquiv fun e e' => by
+    rw [MulAction.orbitRel_apply, MulAction.orbitRel_apply]
+    exact (mem_orbit_fiberMap_subgroup_map_iff h hpq H e e').symm
+
+/-- The transported equivalence on subgroup fibre-orbit quotients sends a class to the class
+of the transported fibre point. -/
+@[simp]
+lemma subgroupFiberOrbitQuotientEquiv_apply (h : E ≃ₜ F) (hpq : ∀ e, q (h e) = p e)
+    (H : Subgroup (deck p)) (e : p ⁻¹' {b}) :
+    subgroupFiberOrbitQuotientEquiv h hpq H b (subgroupFiberOrbitClass H e) =
+      subgroupFiberOrbitClass
+        (H.map ((conjMulEquiv h hpq : deck p ≃* deck q) : deck p →* deck q))
+        (fiberMap h hpq b e) :=
+  rfl
+
+/-- The inverse transported equivalence sends a target class to the class of its inverse
+transport. -/
+@[simp]
+lemma subgroupFiberOrbitQuotientEquiv_symm_apply (h : E ≃ₜ F) (hpq : ∀ e, q (h e) = p e)
+    (H : Subgroup (deck p)) (f : q ⁻¹' {b}) : (subgroupFiberOrbitQuotientEquiv h hpq H b).symm
+        (subgroupFiberOrbitClass
+          (H.map ((conjMulEquiv h hpq : deck p ≃* deck q) : deck p →* deck q)) f) =
+      subgroupFiberOrbitClass H ((fiberMap h hpq b).symm f) := by
+  simp only [subgroupFiberOrbitQuotientEquiv, subgroupFiberOrbitClass_eq_mk]
+  exact congrArg Quotient.mk''
+    (congrArg (fun g : q ⁻¹' {b} ≃ₜ p ⁻¹' {b} => g f)
+      (fiberMap_symm (h := h) (hpq := hpq) (b := b))).symm
+
+/-- Casting subgroup fibre-orbit quotients along an equality of subgroups carries the class of
+a point to the corresponding class for the target subgroup. -/
+lemma cast_subgroupFiberOrbitClass {H K : Subgroup (deck p)} (hHK : H = K) (e : p ⁻¹' {b}) :
+    Equiv.cast (congrArg (fun H' => SubgroupFiberOrbitQuotient H' b) hHK)
+        (subgroupFiberOrbitClass H e) =
+      subgroupFiberOrbitClass K e := by
+  subst hHK
+  rfl
+
+/-- The identity over-base homeomorphism induces the identity on subgroup fibre-orbit
+quotients, up to the canonical rewrite identifying the image of a subgroup under the identity
+conjugation with the original subgroup. -/
+-- The compatibility argument is written `by change p e = p e; rfl` rather than `rfl`: a bare
+-- `rfl` elaborates at `p ((Homeomorph.refl E) e) = p ((Homeomorph.refl E) e)`, and the rewrite by
+-- `subgroupFiberOrbitQuotientEquiv_apply` in the proof below then no longer matches.
+@[simp]
+lemma subgroupFiberOrbitQuotientEquiv_refl (H : Subgroup (deck p))
+    (x : SubgroupFiberOrbitQuotient H b) :
+    cast (congrArg (fun H' => SubgroupFiberOrbitQuotient H' b)
+        (subgroup_map_conj_refl (p := p) H))
+      (subgroupFiberOrbitQuotientEquiv (Homeomorph.refl E) (p := p) (q := p)
+        (fun e => by change p e = p e; rfl) H b x) =
+      x := by
+  rw [← Equiv.cast_apply]
+  refine Quotient.inductionOn' x ?_
+  intro e
+  -- Quotient induction exposes the representative as `Quotient.mk''`; rewrite that
+  -- definitional representative to the local class API before applying transport lemmas.
+  change
+    Equiv.cast (congrArg (fun H' => SubgroupFiberOrbitQuotient H' b)
+        (subgroup_map_conj_refl (p := p) H))
+      (subgroupFiberOrbitQuotientEquiv (Homeomorph.refl E) (p := p) (q := p)
+        (fun e => by change p e = p e; rfl) H b (subgroupFiberOrbitClass H e)) =
+      subgroupFiberOrbitClass H e
+  rw [subgroupFiberOrbitQuotientEquiv_apply, fiberMap_refl]
+  exact cast_subgroupFiberOrbitClass (subgroup_map_conj_refl (p := p) H) e
+
+/-- Subgroup fibre-orbit quotient equivalences compose as the underlying over-base
+homeomorphisms compose, with subgroup maps rewritten along conjugation composition. -/
+lemma subgroupFiberOrbitQuotientEquiv_trans (h : E ≃ₜ F) (k : F ≃ₜ G)
+    (hpq : ∀ e, q (h e) = p e) (hqr : ∀ f, r (k f) = q f) (H : Subgroup (deck p))
+    (x : SubgroupFiberOrbitQuotient H b) :
+    subgroupFiberOrbitQuotientEquiv (h.trans k)
+        (fun e => by rw [Homeomorph.trans_apply, hqr, hpq]) H b x =
+      Equiv.cast (congrArg (fun H' => SubgroupFiberOrbitQuotient H' b)
+        (subgroup_map_conj_trans h k hpq hqr H))
+        (subgroupFiberOrbitQuotientEquiv k hqr
+          (H.map ((conjMulEquiv h hpq : deck p ≃* deck q) : deck p →* deck q)) b
+          (subgroupFiberOrbitQuotientEquiv h hpq H b x)) := by
+  refine Quotient.inductionOn' x ?_
+  intro e
+  -- Quotient induction exposes the representative as `Quotient.mk''`; rewrite that
+  -- definitional representative to the local class API before applying transport lemmas.
+  change
+    subgroupFiberOrbitQuotientEquiv (h.trans k)
+        (fun e => by rw [Homeomorph.trans_apply, hqr, hpq]) H b
+        (subgroupFiberOrbitClass H e) =
+      Equiv.cast (congrArg (fun H' => SubgroupFiberOrbitQuotient H' b)
+        (subgroup_map_conj_trans h k hpq hqr H))
+        (subgroupFiberOrbitQuotientEquiv k hqr
+          (H.map ((conjMulEquiv h hpq : deck p ≃* deck q) : deck p →* deck q)) b
+          (subgroupFiberOrbitQuotientEquiv h hpq H b (subgroupFiberOrbitClass H e)))
+  rw [subgroupFiberOrbitQuotientEquiv_apply, subgroupFiberOrbitQuotientEquiv_apply,
+    subgroupFiberOrbitQuotientEquiv_apply]
+  rw [← fiberMap_trans (h := h) (k := k) (p := p) (q := q) (r := r)
+    (hpq := hpq) (hqr := hqr) (b := b)]
+  exact (cast_subgroupFiberOrbitClass (subgroup_map_conj_trans h k hpq hqr H)
+    (fiberMap k hqr b (fiberMap h hpq b e))).symm
+
+/-- Transport of subgroup fibre-orbit quotients is natural with respect to maps induced by
+subgroup inclusions. -/
+@[simp]
+lemma subgroupFiberOrbitQuotientEquiv_mapOfLE (h : E ≃ₜ F) (hpq : ∀ e, q (h e) = p e)
+    {H K : Subgroup (deck p)} (hHK : H ≤ K) : (subgroupFiberOrbitQuotientEquiv h hpq K b) ∘
+        subgroupFiberOrbitMapOfLE (b := b) hHK =
+      subgroupFiberOrbitMapOfLE (b := b) (Subgroup.map_mono
+        (f := ((conjMulEquiv h hpq : deck p ≃* deck q) : deck p →* deck q)) hHK) ∘
+        subgroupFiberOrbitQuotientEquiv h hpq H b := by
+  ext x
+  refine Quotient.inductionOn' x ?_
+  intro e
+  rfl
+
+/-- Quotienting a fibre by the trivial deck subgroup gives the fibre itself. -/
+def subgroupFiberOrbitQuotientBotEquiv :
+    SubgroupFiberOrbitQuotient (⊥ : Subgroup (deck p)) b ≃ p ⁻¹' {b} :=
+  TauCeti.MulAction.orbitRelQuotientBotEquiv (G := deck p) (X := p ⁻¹' {b})
+
+/-- The bottom-subgroup quotient equivalence sends a class to its representative fibre point. -/
+@[simp]
+lemma subgroupFiberOrbitQuotientBotEquiv_apply (e : p ⁻¹' {b}) :
+    subgroupFiberOrbitQuotientBotEquiv
+        (p := p) (b := b) (subgroupFiberOrbitClass (⊥ : Subgroup (deck p)) e) = e :=
+  TauCeti.MulAction.orbitRelQuotientBotEquiv_mk (G := deck p) (X := p ⁻¹' {b}) e
+
+/-- The inverse bottom-subgroup quotient equivalence sends a fibre point to its quotient
+class. -/
+@[simp]
+lemma subgroupFiberOrbitQuotientBotEquiv_symm_apply (e : p ⁻¹' {b}) :
+    (subgroupFiberOrbitQuotientBotEquiv (p := p) (b := b)).symm e =
+      subgroupFiberOrbitClass (⊥ : Subgroup (deck p)) e :=
+  TauCeti.MulAction.orbitRelQuotientBotEquiv_symm_apply
+    (G := deck p) (X := p ⁻¹' {b}) e
+
+/-- Equality of bottom-subgroup fibre-orbit classes is equality of fibre points. -/
+lemma subgroupFiberOrbitClass_bot_eq_iff (e e' : p ⁻¹' {b}) :
+    subgroupFiberOrbitClass (⊥ : Subgroup (deck p)) e =
+        subgroupFiberOrbitClass (⊥ : Subgroup (deck p)) e' ↔
+      e = e' := by
+  exact TauCeti.MulAction.orbitRelQuotientBot_mk_eq_iff
+    (G := deck p) (X := p ⁻¹' {b}) e e'
+
+/-- The quotient map induced by `⊥ ≤ H`, after identifying the bottom quotient with the
+fibre, is the `H`-orbit class map. -/
+lemma subgroupFiberOrbitMapOfLE_bot_apply (H : Subgroup (deck p)) (e : p ⁻¹' {b}) :
+    subgroupFiberOrbitMapOfLE (b := b) (bot_le : (⊥ : Subgroup (deck p)) ≤ H)
+        ((subgroupFiberOrbitQuotientBotEquiv (p := p) (b := b)).symm e) =
+      subgroupFiberOrbitClass H e :=
+  by rw [subgroupFiberOrbitQuotientBotEquiv_symm_apply, subgroupFiberOrbitMapOfLE_apply]
+
+/-- The map from the bottom-subgroup quotient to the `H`-quotient is the `H`-orbit class map
+under the bottom quotient equivalence. -/
+@[simp]
+lemma subgroupFiberOrbitMapOfLE_bot_eq (H : Subgroup (deck p)) :
+    subgroupFiberOrbitMapOfLE (p := p) (b := b)
+        (bot_le : (⊥ : Subgroup (deck p)) ≤ H) =
+      (fun e => subgroupFiberOrbitClass H e) ∘
+        subgroupFiberOrbitQuotientBotEquiv (p := p) (b := b) := by
+  exact TauCeti.MulAction.orbitRelQuotientMapOfLE_bot_eq
+    (G := deck p) (X := p ⁻¹' {b}) H
+
+/-- Equality in an `H`-fibre quotient can be checked after choosing representatives through
+the bottom quotient. -/
+lemma subgroupFiberOrbitMapOfLE_bot_eq_iff (H : Subgroup (deck p))
+    (x y : SubgroupFiberOrbitQuotient (⊥ : Subgroup (deck p)) b) :
+    subgroupFiberOrbitMapOfLE (p := p) (b := b)
+        (bot_le : (⊥ : Subgroup (deck p)) ≤ H) x =
+        subgroupFiberOrbitMapOfLE (p := p) (b := b)
+          (bot_le : (⊥ : Subgroup (deck p)) ≤ H) y ↔
+      subgroupFiberOrbitQuotientBotEquiv (p := p) (b := b) x ∈
+        _root_.MulAction.orbit H (subgroupFiberOrbitQuotientBotEquiv (p := p) (b := b) y) := by
+  exact TauCeti.MulAction.orbitRelQuotientMapOfLE_bot_eq_iff
+    (G := deck p) (X := p ⁻¹' {b}) H x y
+
+/-- The quotient by the full deck group is the previously defined deck fibre-orbit quotient. -/
+@[expose] def subgroupFiberOrbitQuotientTopEquiv :
+    SubgroupFiberOrbitQuotient (⊤ : Subgroup (deck p)) b ≃ FiberOrbitQuotient p b :=
+  Quotient.congr (Equiv.refl (p ⁻¹' {b})) fun e e' => by
+    rw [MulAction.orbitRel_apply, MulAction.orbitRel_apply]
+    constructor
+    · rintro ⟨φ, hφ⟩
+      exact ⟨φ.val, hφ⟩
+    · rintro ⟨φ, hφ⟩
+      exact ⟨⟨φ, trivial⟩, hφ⟩
+
+/-- The top-subgroup quotient equivalence sends a class to the full deck-orbit class of the
+same fibre point. -/
+@[simp]
+lemma subgroupFiberOrbitQuotientTopEquiv_apply (e : p ⁻¹' {b}) :
+    subgroupFiberOrbitQuotientTopEquiv
+        (p := p) (b := b) (subgroupFiberOrbitClass (⊤ : Subgroup (deck p)) e) =
+      fiberOrbitClass e :=
+  rfl
+
+/-- The inverse top-subgroup quotient equivalence sends a full deck-orbit class to the class
+for the top subgroup. -/
+@[simp]
+lemma subgroupFiberOrbitQuotientTopEquiv_symm_apply (e : p ⁻¹' {b}) :
+    (subgroupFiberOrbitQuotientTopEquiv (p := p) (b := b)).symm (fiberOrbitClass e) =
+      subgroupFiberOrbitClass (⊤ : Subgroup (deck p)) e :=
+  rfl
+
+/-- The map from the quotient of one fibre by `H` to the full deck-orbit quotient, induced
+by the subgroup inclusion `H ≤ ⊤`. -/
+@[expose] def subgroupFiberOrbitMapToFiberOrbit (H : Subgroup (deck p)) :
+    SubgroupFiberOrbitQuotient H b → FiberOrbitQuotient p b :=
+  subgroupFiberOrbitQuotientTopEquiv (p := p) (b := b) ∘
+    subgroupFiberOrbitMapOfLE (b := b) (le_top : H ≤ (⊤ : Subgroup (deck p)))
+
+/-- Forgetting from `H`-orbits to full deck orbits sends a class to the full orbit class of
+the same fibre point. -/
+@[simp]
+lemma subgroupFiberOrbitMapToFiberOrbit_apply (H : Subgroup (deck p)) (e : p ⁻¹' {b}) :
+    subgroupFiberOrbitMapToFiberOrbit H (subgroupFiberOrbitClass H e) =
+      fiberOrbitClass e :=
+  rfl
+
+/-- For `H = ⊤`, forgetting from `H`-orbits to full deck orbits is the top-subgroup
+identification already supplied by `subgroupFiberOrbitQuotientTopEquiv`. -/
+@[simp]
+lemma subgroupFiberOrbitMapToFiberOrbit_top :
+    subgroupFiberOrbitMapToFiberOrbit (p := p) (b := b) (⊤ : Subgroup (deck p)) =
+      subgroupFiberOrbitQuotientTopEquiv (p := p) (b := b) := by
+  ext x
+  refine Quotient.inductionOn' x ?_
+  intro e
+  rfl
+
+/-- The top-subgroup equivalence identifies equality of top-subgroup classes with equality
+of the corresponding full deck-orbit classes. -/
+@[simp]
+lemma subgroupFiberOrbitClass_top_eq_iff (e e' : p ⁻¹' {b}) :
+    subgroupFiberOrbitClass (⊤ : Subgroup (deck p)) e =
+        subgroupFiberOrbitClass (⊤ : Subgroup (deck p)) e' ↔
+      fiberOrbitClass e = fiberOrbitClass e' := by
+  constructor
+  · intro h
+    exact congrArg (subgroupFiberOrbitQuotientTopEquiv (p := p) (b := b)) h
+  · intro h
+    exact congrArg (subgroupFiberOrbitQuotientTopEquiv (p := p) (b := b)).symm h
+
+/-- Equality of top-subgroup fibre-orbit classes is membership in a full deck orbit. -/
+lemma subgroupFiberOrbitClass_top_eq_iff_mem_orbit (e e' : p ⁻¹' {b}) :
+    subgroupFiberOrbitClass (⊤ : Subgroup (deck p)) e =
+        subgroupFiberOrbitClass (⊤ : Subgroup (deck p)) e' ↔
+      e ∈ MulAction.orbit (deck p) e' := by
+  rw [subgroupFiberOrbitClass_top_eq_iff, fiberOrbitClass_eq_iff]
+
+/-- The map induced by `H ≤ ⊤`, after identifying the top quotient with the full deck-orbit
+quotient, is `subgroupFiberOrbitMapToFiberOrbit`. -/
+@[simp]
+lemma subgroupFiberOrbitQuotientTopEquiv_mapOfLE (H : Subgroup (deck p)) :
+    subgroupFiberOrbitQuotientTopEquiv (p := p) (b := b) ∘
+        subgroupFiberOrbitMapOfLE (b := b) (le_top : H ≤ (⊤ : Subgroup (deck p))) =
+      subgroupFiberOrbitMapToFiberOrbit (p := p) (b := b) H :=
+  rfl
+
+/-- Equality after mapping two subgroup fibre-orbit representatives into a common
+supergroup quotient is exactly membership in the common supergroup orbit. -/
+lemma subgroupFiberOrbitMapOfLE_apply_eq_iff {H K L : Subgroup (deck p)}
+    (hHL : H ≤ L) (hKL : K ≤ L) (e e' : p ⁻¹' {b}) :
+    subgroupFiberOrbitMapOfLE (b := b) hHL (subgroupFiberOrbitClass H e) =
+        subgroupFiberOrbitMapOfLE (b := b) hKL (subgroupFiberOrbitClass K e') ↔
+      e ∈ MulAction.orbit L e' := by
+  rw [subgroupFiberOrbitMapOfLE_apply, subgroupFiberOrbitMapOfLE_apply,
+    subgroupFiberOrbitClass_eq_iff]
+
+/-- Equality after mapping two subgroup fibre quotients into a common supergroup quotient
+can be checked on representatives from the common supergroup orbit. -/
+lemma subgroupFiberOrbitMapOfLE_eq_iff {H K L : Subgroup (deck p)} (hHL : H ≤ L) (hKL : K ≤ L)
+    (x : SubgroupFiberOrbitQuotient H b) (y : SubgroupFiberOrbitQuotient K b) :
+    subgroupFiberOrbitMapOfLE (b := b) hHL x = subgroupFiberOrbitMapOfLE (b := b) hKL y ↔
+      ∃ e e' : p ⁻¹' {b}, x = subgroupFiberOrbitClass H e ∧
+        y = subgroupFiberOrbitClass K e' ∧ e ∈ MulAction.orbit L e' := by
+  refine Quotient.inductionOn' x ?_
+  intro e
+  refine Quotient.inductionOn' y ?_
+  intro e'
+  constructor
+  · intro hxy
+    refine ⟨e, e', rfl, rfl, ?_⟩
+    exact (subgroupFiberOrbitMapOfLE_apply_eq_iff hHL hKL e e').mp hxy
+  · rintro ⟨e, e', hx, hy, hee'⟩
+    rw [hx, hy]
+    exact (subgroupFiberOrbitMapOfLE_apply_eq_iff hHL hKL e e').mpr hee'
+
+/-- Equality after forgetting from `H`-orbits to full deck orbits is exactly membership of
+representatives in the same full deck orbit. -/
+lemma subgroupFiberOrbitMapToFiberOrbit_apply_eq_iff (H K : Subgroup (deck p)) (e e' : p ⁻¹' {b}) :
+    subgroupFiberOrbitMapToFiberOrbit H (subgroupFiberOrbitClass H e) =
+        subgroupFiberOrbitMapToFiberOrbit K (subgroupFiberOrbitClass K e') ↔
+      e ∈ MulAction.orbit (deck p) e' := by
+  constructor
+  · intro h
+    have htop :
+        subgroupFiberOrbitMapOfLE (b := b) (le_top : H ≤ (⊤ : Subgroup (deck p)))
+            (subgroupFiberOrbitClass H e) =
+          subgroupFiberOrbitMapOfLE (b := b) (le_top : K ≤ (⊤ : Subgroup (deck p)))
+            (subgroupFiberOrbitClass K e') := by
+      apply (subgroupFiberOrbitQuotientTopEquiv (p := p) (b := b)).injective
+      simpa [subgroupFiberOrbitMapToFiberOrbit] using h
+    have htop_orbit :
+        e ∈ MulAction.orbit (⊤ : Subgroup (deck p)) e' :=
+      (subgroupFiberOrbitMapOfLE_apply_eq_iff
+        (b := b) (L := (⊤ : Subgroup (deck p))) (le_top : H ≤ _) (le_top : K ≤ _) e e').mp
+        htop
+    exact (subgroupFiberOrbitClass_top_eq_iff_mem_orbit (p := p) (b := b) e e').mp
+      ((subgroupFiberOrbitClass_eq_iff (p := p) (b := b) (⊤ : Subgroup (deck p)) e e').mpr
+        htop_orbit)
+  · intro h
+    have htop_orbit :
+        e ∈ MulAction.orbit (⊤ : Subgroup (deck p)) e' :=
+      (subgroupFiberOrbitClass_eq_iff (p := p) (b := b) (⊤ : Subgroup (deck p)) e e').mp
+        ((subgroupFiberOrbitClass_top_eq_iff_mem_orbit (p := p) (b := b) e e').mpr h)
+    have htop :
+        subgroupFiberOrbitMapOfLE (b := b) (le_top : H ≤ (⊤ : Subgroup (deck p)))
+            (subgroupFiberOrbitClass H e) =
+          subgroupFiberOrbitMapOfLE (b := b) (le_top : K ≤ (⊤ : Subgroup (deck p)))
+            (subgroupFiberOrbitClass K e') :=
+      (subgroupFiberOrbitMapOfLE_apply_eq_iff
+        (b := b) (L := (⊤ : Subgroup (deck p))) (le_top : H ≤ _) (le_top : K ≤ _) e e').mpr
+        htop_orbit
+    simpa [subgroupFiberOrbitMapToFiberOrbit] using
+      congrArg (subgroupFiberOrbitQuotientTopEquiv (p := p) (b := b)) htop
+
+/-- Equality after forgetting from subgroup fibre quotients to full deck orbits can be
+checked on representatives, even when the two subgroup quotients come from different
+subgroups. -/
+lemma subgroupFiberOrbitMapToFiberOrbit_eq_iff (H K : Subgroup (deck p))
+    (x : SubgroupFiberOrbitQuotient H b) (y : SubgroupFiberOrbitQuotient K b) :
+    subgroupFiberOrbitMapToFiberOrbit H x = subgroupFiberOrbitMapToFiberOrbit K y ↔
+      ∃ e e' : p ⁻¹' {b}, x = subgroupFiberOrbitClass H e ∧
+        y = subgroupFiberOrbitClass K e' ∧ e ∈ MulAction.orbit (deck p) e' := by
+  refine Quotient.inductionOn' x ?_
+  intro e
+  refine Quotient.inductionOn' y ?_
+  intro e'
+  constructor
+  · intro hxy
+    refine ⟨e, e', rfl, rfl, ?_⟩
+    exact (subgroupFiberOrbitMapToFiberOrbit_apply_eq_iff H K e e').mp hxy
+  · rintro ⟨e, e', hx, hy, hee'⟩
+    rw [hx, hy]
+    exact (subgroupFiberOrbitMapToFiberOrbit_apply_eq_iff H K e e').mpr hee'
+
+/-- If `H ≤ K`, forgetting `H`-orbits to full deck orbits factors through the `K`-orbit
+quotient. -/
+@[simp]
+lemma subgroupFiberOrbitMapToFiberOrbit_mapOfLE {H K : Subgroup (deck p)} (hHK : H ≤ K)
+    (x : SubgroupFiberOrbitQuotient H b) :
+    subgroupFiberOrbitMapToFiberOrbit K (subgroupFiberOrbitMapOfLE (b := b) hHK x) =
+      subgroupFiberOrbitMapToFiberOrbit H x := by
+  refine Quotient.inductionOn' x ?_
+  intro e
+  rfl
+
+/-- If the full deck-orbit quotient of a fibre is a subsingleton, every `H`-fibre orbit maps
+to the same full deck-orbit class as any chosen point of the fibre. -/
+lemma subgroupFiberOrbitMapToFiberOrbit_eq [Subsingleton (FiberOrbitQuotient p b)]
+    (H : Subgroup (deck p)) (e : p ⁻¹' {b}) (x : SubgroupFiberOrbitQuotient H b) :
+    subgroupFiberOrbitMapToFiberOrbit H x = fiberOrbitClass e :=
+  Subsingleton.elim _ _
+
+/-- If the full deck-orbit quotient of a fibre is a subsingleton, forgetting any two
+subgroup fibre-orbit classes to full deck orbits gives the same result. -/
+lemma subgroupFiberOrbitMapToFiberOrbit_eq_subgroupFiberOrbitMapToFiberOrbit
+    [Subsingleton (FiberOrbitQuotient p b)] (H K : Subgroup (deck p))
+    (x : SubgroupFiberOrbitQuotient H b) (y : SubgroupFiberOrbitQuotient K b) :
+    subgroupFiberOrbitMapToFiberOrbit H x = subgroupFiberOrbitMapToFiberOrbit K y :=
+  Subsingleton.elim _ _
+
+namespace IsRegular
+
+/-- For a regular deck action, every `H`-fibre orbit maps to the same full deck-orbit class
+as any chosen point of the fibre. -/
+lemma subgroupFiberOrbitMapToFiberOrbit_eq (hreg : IsRegular p) (H : Subgroup (deck p))
+    (e : p ⁻¹' {b}) (x : SubgroupFiberOrbitQuotient H b) :
+    subgroupFiberOrbitMapToFiberOrbit H x = fiberOrbitClass e := by
+  let : Subsingleton (FiberOrbitQuotient p b) := hreg.subsingleton_fiberOrbitQuotient b
+  exact Deck.subgroupFiberOrbitMapToFiberOrbit_eq H e x
+
+/-- For a regular deck action, forgetting any two subgroup fibre-orbit classes to full deck
+orbits gives the same result. -/
+lemma subgroupFiberOrbitMapToFiberOrbit_eq_subgroupFiberOrbitMapToFiberOrbit
+    (hreg : IsRegular p) (H K : Subgroup (deck p))
+    (x : SubgroupFiberOrbitQuotient H b) (y : SubgroupFiberOrbitQuotient K b) :
+    subgroupFiberOrbitMapToFiberOrbit H x = subgroupFiberOrbitMapToFiberOrbit K y := by
+  let : Subsingleton (FiberOrbitQuotient p b) := hreg.subsingleton_fiberOrbitQuotient b
+  exact Deck.subgroupFiberOrbitMapToFiberOrbit_eq_subgroupFiberOrbitMapToFiberOrbit H K x y
+
+end IsRegular
+
+end Deck
+
+end TauCeti

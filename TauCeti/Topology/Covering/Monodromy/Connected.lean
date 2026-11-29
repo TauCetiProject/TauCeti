@@ -1,0 +1,213 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Topology.Covering.Monodromy.Full
+public import TauCeti.Topology.Homotopy.Monodromy.Basic
+public import TauCeti.Topology.IsLocalHomeomorph.Basic
+
+/-!
+# Monodromy of connected covering spaces
+
+For a locally path-connected base `X`, the monodromy functor of a connected covering space is
+pretransitive on every fibre: any two points over the same basepoint differ by transport along a
+loop. This file packages that condition as a full subcategory of fundamental-groupoid actions and
+lifts covering-space monodromy to it.
+
+The word *pretransitive* follows Mathlib's convention: the condition allows an empty fibre. This
+matters over a disconnected base, since a connected cover can have image in only one component.
+On every nonempty fibre the condition is ordinary transitivity. Keeping the fibrewise formulation,
+rather than evaluating at one chosen basepoint, also retains the full information of a cover when
+the base is disconnected.
+
+## Main declarations
+
+* `TauCeti.FundamentalGroupoidAction.isFiberwisePretransitive`: the property that the loop
+  morphisms at each object act pretransitively on that object's value.
+* `TauCeti.PretransitiveFundamentalGroupoidAction`: the full subcategory of functors satisfying
+  that property.
+* `TauCeti.ConnectedCoveringSpace.isPretransitive_fiberAction`: pretransitivity of Mathlib's
+  `IsCoveringMap.fundamentalGroupMulAction` on the fibre over a basepoint.
+* `TauCeti.ConnectedCoveringSpace.monodromyFunctor`: monodromy of connected covers, valued in
+  fibrewise pretransitive fundamental-groupoid actions.
+* `TauCeti.ConnectedCoveringSpace.monodromyFunctor_faithful` and
+  `monodromyFunctor_full`: the lifted functor remains fully faithful.
+
+## References
+
+This file uses Mathlib's local-homeomorphism charts and Tau Ceti's existing monodromy
+transitivity and full-faithfulness results. No Mathlib proof is vendored.
+-/
+
+public section
+
+open CategoryTheory Topology
+
+universe u
+
+namespace TauCeti
+
+namespace FundamentalGroupoidAction
+
+/-- A fundamental-groupoid action is fibrewise pretransitive if, at every basepoint, its loop
+morphisms carry any element of the fibre to any other element of that fibre. -/
+def isFiberwisePretransitive (X : TopCat.{u}) :
+    ObjectProperty (FundamentalGroupoid X ⥤ Type u) :=
+  fun F => ∀ (x : FundamentalGroupoid X) (a b : F.obj x),
+    ∃ γ : x ⟶ x, F.map γ a = b
+
+/-- Membership in the fibrewise pretransitive fundamental-groupoid action property. -/
+@[simp]
+theorem isFiberwisePretransitive_iff (X : TopCat.{u})
+    (F : FundamentalGroupoid X ⥤ Type u) :
+    isFiberwisePretransitive X F ↔
+      ∀ (x : FundamentalGroupoid X) (a b : F.obj x),
+        ∃ γ : x ⟶ x, F.map γ a = b :=
+  Iff.rfl
+
+/-- Fibrewise pretransitivity is preserved by natural isomorphisms of actions. -/
+instance (X : TopCat.{u}) :
+    (isFiberwisePretransitive X).IsClosedUnderIsomorphisms where
+  of_iso := by
+    rintro F G e hF
+    rw [isFiberwisePretransitive_iff] at hF ⊢
+    intro x a b
+    obtain ⟨γ, hγ⟩ := hF x (e.inv.app x a) (e.inv.app x b)
+    refine ⟨γ, ?_⟩
+    calc
+      G.map γ a = G.map γ (e.hom.app x (e.inv.app x a)) := by simp
+      _ = e.hom.app x (F.map γ (e.inv.app x a)) :=
+        (e.hom.naturality_apply γ _).symm
+      _ = e.hom.app x (e.inv.app x b) := by rw [hγ]
+      _ = b := by simp
+
+end FundamentalGroupoidAction
+
+/-- Fundamental-groupoid actions that are pretransitive on every fibre. Morphisms are arbitrary
+natural transformations between the underlying functors. -/
+abbrev PretransitiveFundamentalGroupoidAction (X : TopCat.{u}) : Type _ :=
+  (FundamentalGroupoidAction.isFiberwisePretransitive X).FullSubcategory
+
+namespace PretransitiveFundamentalGroupoidAction
+
+variable {X : TopCat.{u}}
+
+/-- The fully faithful inclusion into all fundamental-groupoid actions. -/
+noncomputable abbrev forget (X : TopCat.{u}) :
+    PretransitiveFundamentalGroupoidAction X ⥤ (FundamentalGroupoid X ⥤ Type u) :=
+  ObjectProperty.ι _
+
+/-- Construct a fibrewise pretransitive fundamental-groupoid action from an action and a proof
+of fibrewise pretransitivity. -/
+noncomputable def mk (F : FundamentalGroupoid X ⥤ Type u)
+    (hF : FundamentalGroupoidAction.isFiberwisePretransitive X F) :
+    PretransitiveFundamentalGroupoidAction X :=
+  ⟨F, hF⟩
+
+/-- The underlying action of a fibrewise pretransitive fundamental-groupoid action satisfies
+fibrewise pretransitivity. -/
+theorem isFiberwisePretransitive (F : PretransitiveFundamentalGroupoidAction X) :
+    FundamentalGroupoidAction.isFiberwisePretransitive X F.obj :=
+  F.property
+
+/-- The inclusion into all fundamental-groupoid actions is fully faithful. -/
+noncomputable def fullyFaithfulForget (X : TopCat.{u}) : (forget X).FullyFaithful :=
+  ObjectProperty.fullyFaithfulι _
+
+end PretransitiveFundamentalGroupoidAction
+
+namespace ConnectedCoveringSpace
+
+variable {X : TopCat.{u}}
+
+/-- The ordinary monodromy functor of a connected cover is pretransitive on every fibre. -/
+theorem monodromy_isFiberwisePretransitive [LocallyPathConnectedSpace X]
+    (p : ConnectedCoveringSpace X) :
+    FundamentalGroupoidAction.isFiberwisePretransitive X
+      ((CoveringSpace.monodromyFunctor X).obj ((forget X).obj p)) := by
+  rw [FundamentalGroupoidAction.isFiberwisePretransitive_iff]
+  rw [CoveringSpace.monodromyFunctor_obj]
+  intro x e e'
+  rcases x with ⟨x⟩
+  let _ : LocallyPathConnectedSpace (p : TopCat) :=
+    p.isCoveringMap_proj.isLocalHomeomorph.locallyPathConnectedSpace
+  let _ : PathConnectedSpace (p : TopCat) := PathConnectedSpace.of_locallyPathConnectedSpace
+  obtain ⟨γ, hγ⟩ := IsCoveringMap.exists_monodromy_eq p.isCoveringMap_proj e e'
+  exact ⟨γ.asHom, hγ⟩
+
+/-- The fundamental group at `x₀` acts pretransitively on the fibre of a connected covering space
+over `x₀`; the fibre may be empty, when the base is disconnected.
+
+This is `IsCoveringMap.monodromy_isPretransitive` applied to the total space, which is
+path connected because a connected cover of a locally path-connected base is connected and
+locally path connected. -/
+theorem isPretransitive_fiberAction [LocallyPathConnectedSpace X] (p : ConnectedCoveringSpace X)
+    (x₀ : X) :
+    letI := p.isCoveringMap_proj.fundamentalGroupMulAction x₀
+    MulAction.IsPretransitive (FundamentalGroup X x₀) (⇑p.proj ⁻¹' {x₀}) := by
+  let _ : LocallyPathConnectedSpace (p : TopCat) :=
+    p.isCoveringMap_proj.isLocalHomeomorph.locallyPathConnectedSpace
+  let _ : PathConnectedSpace (p : TopCat) := PathConnectedSpace.of_locallyPathConnectedSpace
+  exact IsCoveringMap.monodromy_isPretransitive p.isCoveringMap_proj x₀
+
+/-- Monodromy as a functor from connected covering spaces over `X` to fibrewise pretransitive
+fundamental-groupoid actions.
+
+The underlying action is the ordinary covering-space monodromy functor, and the underlying map
+of every morphism is its fibrewise natural transformation. -/
+noncomputable def monodromyFunctor (X : TopCat.{u}) [LocallyPathConnectedSpace X] :
+    ConnectedCoveringSpace X ⥤ PretransitiveFundamentalGroupoidAction X :=
+  ObjectProperty.lift _ (forget X ⋙ CoveringSpace.monodromyFunctor X)
+    monodromy_isFiberwisePretransitive
+
+/-- Forgetting fibrewise pretransitivity recovers the ordinary monodromy functor after including
+connected covers into all covers. -/
+noncomputable def monodromyFunctorCompForgetIso [LocallyPathConnectedSpace X] :
+    monodromyFunctor X ⋙ PretransitiveFundamentalGroupoidAction.forget X ≅
+      forget X ⋙ CoveringSpace.monodromyFunctor X :=
+  ObjectProperty.liftCompιIso _ _ _
+
+/-- The underlying action of connected-cover monodromy is the ordinary monodromy action. -/
+@[simp]
+theorem monodromyFunctor_obj_obj [LocallyPathConnectedSpace X]
+    (p : ConnectedCoveringSpace X) :
+    ((monodromyFunctor X).obj p).obj =
+      (CoveringSpace.monodromyFunctor X).obj ((forget X).obj p) :=
+  by
+    simpa only [monodromyFunctor, ObjectProperty.ι_obj, Functor.comp_obj] using
+      ObjectProperty.ι_obj_lift_obj
+        (FundamentalGroupoidAction.isFiberwisePretransitive X)
+        (forget X ⋙ CoveringSpace.monodromyFunctor X)
+        monodromy_isFiberwisePretransitive p
+
+/-- The underlying natural transformation assigned to a map of connected covers is the one
+assigned by ordinary covering-space monodromy. -/
+@[simp]
+theorem monodromyFunctor_map_hom [LocallyPathConnectedSpace X]
+    {p q : ConnectedCoveringSpace X} (f : p ⟶ q) :
+    ((monodromyFunctor X).map f).hom =
+      eqToHom (monodromyFunctor_obj_obj p) ≫
+        (CoveringSpace.monodromyFunctor X).map ((forget X).map f) ≫
+        eqToHom (monodromyFunctor_obj_obj q).symm :=
+  by
+    convert ObjectProperty.ι_obj_lift_map
+      (FundamentalGroupoidAction.isFiberwisePretransitive X)
+      (forget X ⋙ CoveringSpace.monodromyFunctor X)
+      monodromy_isFiberwisePretransitive f using 1 <;> rfl
+
+/-- Connected-cover monodromy is faithful. -/
+instance monodromyFunctor_faithful [LocallyPathConnectedSpace X] :
+    (monodromyFunctor X).Faithful :=
+  inferInstanceAs <| (ObjectProperty.lift _ _ _).Faithful
+
+/-- Over a locally path-connected base, connected-cover monodromy is full. -/
+instance monodromyFunctor_full [LocallyPathConnectedSpace X] :
+    (monodromyFunctor X).Full :=
+  inferInstanceAs <| (ObjectProperty.lift _ _ _).Full
+
+end ConnectedCoveringSpace
+
+end TauCeti
