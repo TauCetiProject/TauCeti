@@ -31,7 +31,7 @@ universe u
 
 namespace TauCeti.TopCat
 
-open _root_.TopCat TauCeti.Convexity.StdSimplex
+open _root_.TopCat TauCeti.Convexity TauCeti.Convexity.StdSimplex
 
 
 variable {Y Z : Type u} [EMetricSpace Y] [MeasurableSpace Y] [BorelSpace Y]
@@ -58,16 +58,16 @@ by the domain's normalized Hausdorff measure times the Lipschitz constant to deg
 theorem lipschitzSimplexVolume_le {K : ℝ≥0} (σ : LipschitzSingularSimplex Y n)
     (hK : LipschitzWithWeights K ((of Y).toSSetObjEquiv _ σ.val)) :
     lipschitzSimplexVolume σ ≤
-      (K : ℝ≥0∞) ^ n * μHE[n] (StdSimplex.euclideanWeightSimplex n) := by
-  let e := StdSimplex.euclideanWeightHomeomorph n
+      (K : ℝ≥0∞) ^ n * μHE[n] (euclideanWeightSimplex n) := by
+  let e := euclideanWeightHomeomorph n
   let f := (of Y).toSSetObjEquiv _ σ.val
   let g := f ∘ e.symm
-  let : CompactSpace (StdSimplex.euclideanWeightSimplex n) := e.compactSpace
+  let : CompactSpace (euclideanWeightSimplex n) := e.compactSpace
   have hg : LipschitzWith K g := by
     intro x y
-    have h (z : StdSimplex.euclideanWeightSimplex n) :
+    have h (z : euclideanWeightSimplex n) :
         toLp 2 (⇑(e.symm z).weights) = z.val := by
-      rw [← StdSimplex.euclideanWeightHomeomorph_val, e.apply_symm_apply]
+      rw [← euclideanWeightHomeomorph_val, e.apply_symm_apply]
     -- The subtype distance is the ambient distance between the weight vectors.
     change edist (f (e.symm x)) (f (e.symm y)) ≤ K * edist x.val y.val
     simpa only [h] using TauCeti.edist_le_mul_of_lipschitzWithWeights hK (e.symm x) (e.symm y)
@@ -79,8 +79,8 @@ theorem lipschitzSimplexVolume_le {K : ℝ≥0} (σ : LipschitzSingularSimplex Y
   simp_rw [he] at h
   rw [lintegral_toENNReal_encard_fiber_id] at h
   have hd :
-      (μHE[n] : Measure (StdSimplex.euclideanWeightSimplex n)) univ =
-        μHE[n] (StdSimplex.euclideanWeightSimplex n) := by
+      (μHE[n] : Measure (euclideanWeightSimplex n)) univ =
+        μHE[n] (euclideanWeightSimplex n) := by
     rw [← isometry_subtypeVal.euclideanHausdorffMeasure_image, image_univ, Subtype.range_coe]
   rwa [hd] at h
 
@@ -91,7 +91,7 @@ theorem lipschitzSimplexVolume_lt_top (σ : LipschitzSingularSimplex Y n) :
     ((mem_lipschitzSingularSubcomplex_iff Y _).1 σ.property)
   exact (lipschitzSimplexVolume_le σ hK).trans_lt
     (ENNReal.mul_lt_top (ENNReal.pow_lt_top ENNReal.coe_lt_top)
-      (StdSimplex.euclideanHausdorffMeasure_euclideanWeightSimplex_lt_top n))
+      (euclideanHausdorffMeasure_euclideanWeightSimplex_lt_top n))
 
 /-- Postcomposing a Lipschitz (n)-simplex by a (K)-Lipschitz map increases its volume
 by at most (K^n). -/

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Lipschitz.Volume.Basic
-import TauCeti.Data.Finsupp.WeightedMapDomain
+import TauCeti.Data.Finsupp.MapDomain
 
 /-!
 # Mass of Lipschitz singular chains

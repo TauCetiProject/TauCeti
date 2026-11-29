@@ -23,7 +23,8 @@ noncomputable section
 open Convexity MeasureTheory Set WithLp
 open scoped ENNReal
 
-namespace Convexity.StdSimplex
+namespace TauCeti.Convexity
+open _root_.Convexity.StdSimplex
 
 /-- The standard simplex embedded by Euclidean barycentric weights. -/
 def euclideanWeightSimplex (n : ℕ) : Set (EuclideanSpace ℝ (Fin (n + 1))) :=
@@ -79,4 +80,4 @@ theorem euclideanHausdorffMeasure_euclideanWeightSimplex_lt_top (n : ℕ) :
   exact ENNReal.mul_lt_top (ENNReal.pow_lt_top ENNReal.coe_lt_top)
     (TauCeti.isCompact_fullSimplex n).measure_lt_top
 
-end Convexity.StdSimplex
+end TauCeti.Convexity
