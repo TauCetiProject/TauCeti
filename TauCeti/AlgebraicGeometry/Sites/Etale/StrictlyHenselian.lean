@@ -58,6 +58,13 @@ henselian local spectrum. -/
 noncomputable def localClosedPointEtalePoint : (smallEtaleTopology (Spec R)).Point :=
   pointSmallEtale (localClosedPoint R)
 
+/-- The canonical closed point of the small étale site is the point associated with the
+residue-field morphism. -/
+theorem localClosedPointEtalePoint_eq :
+    localClosedPointEtalePoint R = pointSmallEtale (localClosedPoint R) := by
+  unfold localClosedPointEtalePoint
+  rfl
+
 private noncomputable abbrev localClosedPointSiteObj : (Spec R).Etale :=
   Etale.mk (𝟙 (Spec R))
 

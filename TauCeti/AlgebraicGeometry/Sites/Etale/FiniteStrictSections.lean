@@ -35,18 +35,63 @@ universe u v
 private abbrev terminalSections (S : Scheme.{u}) (A : Type*) [Category* A] :=
   (sheafSections (smallEtaleTopology S) A).obj (op (Etale.mk (𝟙 S)))
 
+section Product
+
+variable {ι : Type u} [Finite ι] (R : ι → CommRingCat.{u})
+variable [∀ i, TauCeti.IsStrictlyHenselianLocalRing (R i)]
+variable (A : Type*) [Category* A] [HasProducts.{u} A] [HasColimitsOfSize.{u, u} A]
+
+local notation "component" i => Spec.map (CommRingCat.ofHom (Pi.evalRingHom (R ·) i))
+
+local instance (i : ι) : IsSepClosed (IsLocalRing.ResidueField (R i)) :=
+  TauCeti.IsStrictlyHenselianLocalRing.isSepClosed_residueField
+
+/-- Restricting to a component of the spectrum of a product of strictly henselian local rings
+and taking the germ identifies the section functor on that component with its closed stalk. -/
+def specPiComponentSectionsIsoClosedStalk (i : ι) :
+    (sheafSections (smallEtaleTopology (Spec (.of (∀ i, R i)))) A).obj
+      (op (Etale.mk (component i))) ≅
+      (pointSmallEtale ((R i).localClosedPoint ≫ component i)).sheafFiber := by
+  refine ((component i).smallEtalePullbackCompSectionsIso A).symm ≪≫
+    Functor.isoWhiskerLeft _ ((R i).localClosedPointSheafFiberIso A) ≪≫ ?_
+  rw [localClosedPointEtalePoint_eq]
+  exact (component i).smallEtalePullbackCompSheafFiberIso A (R i).localClosedPoint
+
+/-- The global sections functor on a finite product of strictly henselian local spectra is
+the product of the stalks at the closed points of its components. -/
+def isLimitTerminalSectionsSpecPiClosedStalks :
+    IsLimit (Fan.mk ((sheafSections (smallEtaleTopology (Spec (.of (∀ i, R i)))) A).obj
+      (op (Etale.mk (𝟙 _)))) fun i ↦
+      (sheafSections (smallEtaleTopology (Spec (.of (∀ i, R i)))) A).map
+      (Scheme.Etale.specPiInclusion R i).op ≫
+        (specPiComponentSectionsIsoClosedStalk R A i).hom) := by
+  let c := Fan.mk (terminalSections (Spec (.of (∀ i, R i))) A) fun i ↦
+    (sheafSections (smallEtaleTopology (Spec (.of (∀ i, R i)))) A).map
+      (Scheme.Etale.specPiInclusion R i).op
+  let d := Fan.mk (terminalSections (Spec (.of (∀ i, R i))) A) fun i ↦
+    c.proj i ≫ (specPiComponentSectionsIsoClosedStalk R A i).hom
+  let sections (i : ι) :=
+    (sheafSections (smallEtaleTopology (Spec (.of (∀ b, R b)))) A).obj (op (Etale.mk (component i)))
+  let stalks (i : ι) := (pointSmallEtale ((R i).localClosedPoint ≫ component i)).sheafFiber (A := A)
+  let e : Discrete.functor sections ≅ Discrete.functor stalks :=
+    Discrete.natIso fun i ↦ specPiComponentSectionsIsoClosedStalk R A i.as
+  refine IsLimit.equivOfNatIsoOfIso e c d ?_ (Scheme.Etale.isLimitSheafSectionsSpecPi R)
+  exact Cone.ext (Iso.refl _)
+
+end Product
+
 private theorem preservesFiniteColimits_terminalSections_specPi
     {ι : Type u} [Finite ι] (R : ι → CommRingCat.{u})
     [∀ i, TauCeti.IsStrictlyHenselianLocalRing (R i)] :
     PreservesFiniteColimits (terminalSections (Spec (.of (∀ i, R i))) AddCommGrpCat.{max u v}) := by
-  refine (Scheme.Etale.isLimitSheafSectionsSpecPi R).preservesFiniteColimits ?_
+  let h := isLimitTerminalSectionsSpecPiClosedStalks R AddCommGrpCat.{max u v}
+  refine h.preservesFiniteColimits ?_
   intro i
-  let j := Spec.map (CommRingCat.ofHom (Pi.evalRingHom (R ·) i.as))
-  have : Etale j := (Etale.mk (Spec.map (CommRingCat.ofHom (Pi.evalRingHom (R ·) i.as)))).prop
-  have : PreservesFiniteColimits (terminalSections (Spec (R i.as)) AddCommGrpCat.{max u v}) :=
-    preservesFiniteColimits_of_natIso
-      ((R i.as).localClosedPointSheafFiberIso AddCommGrpCat.{max u v}).symm
-  exact preservesFiniteColimits_of_natIso (j.smallEtalePullbackCompSectionsIso _)
+  let q := Spec.map (CommRingCat.ofHom (Pi.evalRingHom (R ·) i.as))
+  let : IsSepClosed (IsLocalRing.ResidueField (R i.as)) :=
+    TauCeti.IsStrictlyHenselianLocalRing.isSepClosed_residueField
+  exact inferInstanceAs (PreservesFiniteColimits
+    ((pointSmallEtale ((R i.as).localClosedPoint ≫ q)).sheafFiber (A := AddCommGrpCat.{max u v})))
 
 /-- On the small étale site of the spectrum of a finite algebra over a strictly henselian
 local ring, evaluation at the identity neighbourhood preserves finite colimits. -/
