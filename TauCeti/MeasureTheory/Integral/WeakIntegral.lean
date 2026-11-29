@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import TauCeti.MeasureTheory.Function.Lp.ScalarEvaluation
-import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import TauCeti.MeasureTheory.Integral.Bochner.Orbit
 
 /-!
 # Weak integrability and the weak set integrals of Dunford and Gelfand
@@ -137,12 +137,14 @@ variable {Y Z V : Type*} [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [CompleteSp
 /-- The `τ(X, Y)`-set integral of `f` over `A`: for a Banach space `Y` acting on `X` through
 `ι : Y →L[𝕜] StrongDual 𝕜 X` such that every scalar test `s ↦ ι y (f s)` is integrable, the
 bounded functional `y ↦ ∫ s in A, ι y (f s) ∂μ` on `Y` (`TauCeti.weakSetIntegral_apply`). It is
-the adjoint of the scalar-evaluation operator `TauCeti.scalarEvalLp` applied to integration over
-`A` on scalar `L¹`. -/
+the orbitwise integral `TauCeti.orbitIntegralCLM` over `μ.restrict A` of the field
+`s ↦ ι.flip (f s)`, and equals the adjoint of the scalar-evaluation operator
+`TauCeti.scalarEvalLp` applied to integration over `A` on scalar `L¹`
+(`TauCeti.weakSetIntegral_eq_precomp`). -/
 def weakSetIntegral (f : S → X) (ι : Y →L[𝕜] StrongDual 𝕜 X)
     (hf : ∀ y, Integrable (fun s ↦ ι y (f s)) μ) (A : Set S) : StrongDual 𝕜 Y :=
-  ((L1.integralCLM' 𝕜).comp (LpToLpRestrictCLM S 𝕜 𝕜 μ 1 A)).comp
-    (scalarEvalLp f ι fun y ↦ memLp_one_iff_integrable.2 (hf y))
+  orbitIntegralCLM (μ := μ.restrict A) (fun s ↦ ι.flip (f s)) fun y ↦ by
+    simpa using (hf y).restrict
 
 variable {hf : ∀ y, Integrable (fun s ↦ ι y (f s)) μ}
   {hg : ∀ y, Integrable (fun s ↦ ι y (g s)) μ}
@@ -152,22 +154,14 @@ variable {hf : ∀ y, Integrable (fun s ↦ ι y (f s)) μ}
 @[simp]
 theorem weakSetIntegral_apply (A : Set S) (y : Y) :
     weakSetIntegral f ι hf A y = ∫ s in A, ι y (f s) ∂μ := by
-  rw [weakSetIntegral, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-    ← L1.integral_eq', L1.integral_eq_integral]
-  refine integral_congr_ae ?_
-  filter_upwards [LpToLpRestrictCLM_coeFn 𝕜 A (scalarEvalLp f ι
-      (fun y ↦ memLp_one_iff_integrable.2 (hf y)) y),
-    ae_restrict_of_ae (coeFn_scalarEvalLp (hf := fun y ↦ memLp_one_iff_integrable.2 (hf y)) y)]
-    with s h₁ h₂
-  rw [h₁, h₂]
+  simp only [weakSetIntegral, orbitIntegralCLM_apply, ContinuousLinearMap.flip_apply]
 
 /-- The scalar tests determine the `τ(X, Y)`-set integral: a functional on `Y` is the set integral
 exactly when its value at every test `y` is the scalar set integral of `s ↦ ι y (f s)`. -/
 theorem eq_weakSetIntegral_iff {φ : StrongDual 𝕜 Y} :
     φ = weakSetIntegral f ι hf A ↔ ∀ y, φ y = ∫ s in A, ι y (f s) ∂μ := by
-  refine ⟨fun h y ↦ by rw [h, weakSetIntegral_apply], fun h ↦ ?_⟩
-  ext y
-  rw [h, weakSetIntegral_apply]
+  rw [weakSetIntegral, eq_orbitIntegralCLM_iff]
+  simp only [ContinuousLinearMap.flip_apply]
 
 /-- The `τ(X, Y)`-set integral is the adjoint of the scalar-evaluation operator
 `T_f : Y → L¹(μ)` applied to the functional `u ↦ ∫ s in A, u s ∂μ` on scalar `L¹`. -/
@@ -176,7 +170,16 @@ theorem weakSetIntegral_eq_precomp :
       ContinuousLinearMap.precomp 𝕜
         (scalarEvalLp f ι fun y ↦ memLp_one_iff_integrable.2 (hf y))
         ((L1.integralCLM' 𝕜).comp (LpToLpRestrictCLM S 𝕜 𝕜 μ 1 A)) := by
-  rw [ContinuousLinearMap.precomp_apply, weakSetIntegral]
+  ext y
+  rw [ContinuousLinearMap.precomp_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.comp_apply, weakSetIntegral_apply, ← L1.integral_eq',
+    L1.integral_eq_integral]
+  refine integral_congr_ae ?_
+  filter_upwards [LpToLpRestrictCLM_coeFn 𝕜 A (scalarEvalLp f ι
+      (fun y ↦ memLp_one_iff_integrable.2 (hf y)) y),
+    ae_restrict_of_ae (coeFn_scalarEvalLp (hf := fun y ↦ memLp_one_iff_integrable.2 (hf y)) y)]
+    with s h₁ h₂
+  rw [h₁, h₂]
 
 /-- The `τ(X, Y)`-set integral has norm at most the norm of the scalar-evaluation operator
 `T_f : Y → L¹(μ)`. -/
@@ -197,10 +200,8 @@ theorem norm_weakSetIntegral_le :
 /-- The `τ(X, Y)`-set integral only depends on the scalar tests up to almost-everywhere
 equality. -/
 theorem weakSetIntegral_congr (hfg : ∀ y, (fun s ↦ ι y (f s)) =ᵐ[μ] fun s ↦ ι y (g s)) :
-    weakSetIntegral f ι hf A = weakSetIntegral g ι hg A := by
-  ext y
-  simp only [weakSetIntegral_apply]
-  exact integral_congr_ae (ae_restrict_of_ae (hfg y))
+    weakSetIntegral f ι hf A = weakSetIntegral g ι hg A :=
+  orbitIntegralCLM_congr _ _ _ _ fun y ↦ ae_restrict_of_ae (hfg y)
 
 /-- The `τ(X, Y)`-set integral is invariant under almost-everywhere equality of functions. -/
 theorem weakSetIntegral_congr_ae (hfg : f =ᵐ[μ] g) :
