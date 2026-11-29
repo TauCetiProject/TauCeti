@@ -17,6 +17,7 @@ public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Meromorphic.Basic
 import Mathlib.Analysis.SpecialFunctions.Gamma.Deriv
 import Mathlib.Analysis.SpecialFunctions.Integrability.Log
+import Mathlib.Analysis.SpecialFunctions.NonIntegrable
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -50,6 +51,11 @@ which is continuous on `[0, R]`. Against the planar polar weight `r dr` these gi
 integrals behind the unbounded `W^{1,2}` functions `log log (c / ‖z‖)` of the plane: the square
 of the profile and the square of its derivative `-(r log (c / r))⁻¹`.
 
+At the borderline `p = 1` integrability fails: `(r (1 - log r))⁻¹` is not interval integrable on
+`[0, 1]`, since `-log (1 - log r)` is an antiderivative that tends to `-∞` as `r → 0⁺`. This is
+Osgood's condition `∫₀¹ dr / ℓ(r) = ∞` for the log-Lipschitz modulus `ℓ(r) = r (1 - log r)`,
+which makes integral curves of log-Lipschitz fields unique.
+
 ## Main declarations
 
 * `TauCeti.locallyIntegrable_log_norm_pow`: `x ↦ (log ‖x‖) ^ k` is locally integrable.
@@ -68,6 +74,8 @@ of the profile and the square of its derivative `-(r log (c / r))⁻¹`.
 * `TauCeti.integrableOn_mul_log_log_const_div_sq`,
   `TauCeti.integrableOn_mul_inv_mul_log_const_div_sq`: the planar radial integrands
   `r (log log (c / r))²` and `r (r log (c / r))⁻²` are integrable on `(0, R)`.
+* `TauCeti.not_intervalIntegrable_mul_one_sub_log_inv`: `(r (1 - log r))⁻¹` is not interval
+  integrable on `[0, 1]` (Osgood's condition for the log-Lipschitz modulus).
 
 ## References
 
@@ -351,5 +359,34 @@ theorem integrableOn_mul_inv_mul_log_const_div_sq {c R : ℝ} (hR : R < c) :
   have h0 : r ≠ 0 := hr.1.ne'
   simp only [Real.rpow_two]
   field_simp
+
+open _root_.Real _root_.Filter _root_.Set _root_.Asymptotics in
+open scoped _root_.Interval in
+/-- **Osgood's condition for the log-Lipschitz modulus.** `∫₀¹ dr / (r (1 - log r)) = ∞`: the
+reciprocal of `ℓ(r) = r (1 - log r)` is not interval integrable on `[0, 1]`. This is Mathlib's
+criterion `not_intervalIntegrable_of_tendsto_norm_atTop_of_deriv_isBigO_within_sdiff_singleton`
+applied to the antiderivative `-log (1 - log r)`, i.e. to `log (1 - log r)`, whose norm tends to
+`∞` as `r → 0⁺`. -/
+theorem not_intervalIntegrable_mul_one_sub_log_inv :
+    ¬IntervalIntegrable (fun r : ℝ ↦ (r * (1 - log r))⁻¹) volume 0 1 := by
+  have hI : [[(0 : ℝ), 1]] \ {0} = Ioc 0 1 := by rw [uIcc_of_le zero_le_one, Icc_sdiff_left]
+  -- On `(0, 1]` the function `log (1 - log r)` has derivative `-(r (1 - log r))⁻¹`.
+  have hderiv : ∀ᶠ r in 𝓝[[[0, 1]] \ {0}] (0 : ℝ),
+      HasDerivAt (fun r ↦ log (1 - log r)) (-(r * (1 - log r))⁻¹) r := by
+    rw [hI]
+    filter_upwards [self_mem_nhdsWithin] with r ⟨hr0, hr1⟩
+    have hL : 0 < 1 - log r := by linarith [log_nonpos hr0.le hr1]
+    convert ((hasDerivAt_log hr0.ne').const_sub 1).log hL.ne' using 1
+    rw [mul_inv]
+    ring
+  refine not_intervalIntegrable_of_tendsto_norm_atTop_of_deriv_isBigO_within_sdiff_singleton
+    (f := fun r ↦ log (1 - log r)) zero_ne_one left_mem_uIcc
+    (hderiv.mono fun r hr ↦ hr.differentiableAt) ?_ ?_
+  · refine tendsto_norm_atTop_atTop.comp (tendsto_log_atTop.comp ?_)
+    rw [hI]
+    exact tendsto_atTop_add_const_left _ 1 (tendsto_neg_atBot_atTop.comp
+      (tendsto_log_nhdsGT_zero.mono_left (nhdsWithin_mono _ Ioc_subset_Ioi_self)))
+  · exact ((isBigO_refl _ _).neg_left).congr' (hderiv.mono fun r hr ↦ hr.deriv.symm)
+      EventuallyEq.rfl
 
 end TauCeti
