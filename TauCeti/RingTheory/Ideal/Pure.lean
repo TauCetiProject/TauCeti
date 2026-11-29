@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Ideal.Pure
 public import Mathlib.RingTheory.RingHom.Flat
+import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
 # Elementwise criteria for pure ideals
@@ -72,7 +73,5 @@ theorem Ideal.eq_bot_of_pure_of_le_jacobson {R : Type*} [CommRing R] {I : Ideal 
     (hI : I ≤ Ring.jacobson R) : I = ⊥ := by
   refine eq_bot_iff.mpr fun x hx ↦ ?_
   obtain ⟨y, hy, hxy⟩ := Ideal.exists_eq_mul_of_pure hx
-  have hy1 : IsUnit (1 - y) := Ideal.isUnit_of_sub_one_mem_jacobson _ <| by
-    rw [sub_sub_cancel_left]
-    exact neg_mem (hI hy)
-  exact hy1.mul_left_eq_zero.mp (by linear_combination hxy)
+  exact (TauCeti.Ring.isUnit_one_sub_of_mem_jacobson (hI hy)).mul_left_eq_zero.mp
+    (by linear_combination hxy)
