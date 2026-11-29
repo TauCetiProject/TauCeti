@@ -66,15 +66,8 @@ theorem vandermonde_dvd_of_forall_dvd {p : MvPolynomial (Fin n) R}
     ∏ i : Fin n, ∏ j ∈ Ioi i, (X j - X i : MvPolynomial (Fin n) R) ∣ p := by
   classical
   rw [← prod_finset_product' {q : Fin n × Fin n | q.1 < q.2} univ Ioi (by simp)]
-  refine prod_primes_dvd_of_pairwise_not_dvd
-    (fun q hq ↦ prime_X_sub_X (mem_filter.1 hq).2.ne') ?_ fun q hq ↦ h _ _ (mem_filter.1 hq).2
-  rintro ⟨c, d⟩ hcd ⟨a, b⟩ hab hne hdvd
-  simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hab hcd
-  -- Renaming `d` to `c` kills `X d - X c`, so it kills its multiple `X b - X a`.
-  have h0 := X_sub_X_dvd_iff.1 hdvd
-  simp only [map_sub, rename_X, sub_eq_zero, X_inj, Function.update_apply, id] at h0
-  refine hne (Eq.symm ?_)
-  split_ifs at h0 with h1 h2 h2 <;> simp only [Prod.mk.injEq] <;> grind
+  refine prod_X_sub_X_dvd_of_forall_dvd ?_ fun q hq ↦ h _ _ (mem_filter.1 hq).2
+  exact fun q hq hswap ↦ (mem_filter.1 hq).2.not_gt (mem_filter.1 hswap).2
 
 /-- Over a domain in which `2 ≠ 0`, a polynomial that changes sign under every transposition of
 two variables is divisible by the Vandermonde product. -/

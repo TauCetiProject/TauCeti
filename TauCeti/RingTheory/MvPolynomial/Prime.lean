@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.MvPolynomial.Rename
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.MvPolynomial.Basic
+import TauCeti.Algebra.BigOperators.Associated
+import TauCeti.RingTheory.MvPolynomial.LinearSubst
 
 /-!
 # The difference of two variables is prime
@@ -25,6 +27,8 @@ written in its roots.
 * `MvPolynomial.X_sub_X_dvd_of_rename_swap`: if `2` is regular in `R`, `X i - X j` divides every
   polynomial that changes sign when `i` and `j` are exchanged.
 * `MvPolynomial.prime_X_sub_X`: over a domain, `X i - X j` is prime for `i ≠ j`.
+* `MvPolynomial.prod_X_sub_X_dvd_of_forall_dvd`: such differences with distinct unordered
+  endpoint pairs divide a polynomial jointly if they divide it individually.
 -/
 
 public section
@@ -61,14 +65,12 @@ theorem X_sub_X_dvd_of_rename_swap (h2 : IsLeftRegular (2 : R)) {i j : σ} {p : 
   -- On the diagonal `X i = X j` the transposition acts trivially, so the value of `p` there
   -- equals its own negative.
   have hcomp : Function.update id i j ∘ Equiv.swap i j = Function.update id i j := by
-    ext k
-    simp only [Function.comp_apply, Function.update_apply, id, Equiv.swap_apply_def]
-    split_ifs <;> grind
+    set f := Function.update id i j
+    have h : f i = f j := by simp [f, Function.update_apply]
+    rw [Equiv.comp_swap_eq_update, h, Function.update_eq_self, ← h, Function.update_eq_self]
   have hneg : rename (Function.update id i j) p = -rename (Function.update id i j) p := by
     conv_lhs => rw [← neg_neg p, ← hp, map_neg, rename_rename, hcomp]
-  refine MvPolynomial.ext _ _ fun m ↦ h2 ?_
-  have := congrArg (fun q ↦ q.coeff m) (add_eq_zero_iff_eq_neg.2 hneg)
-  simpa [two_mul] using this
+  exact eq_zero_of_add_self_eq_zero h2 (add_eq_zero_iff_eq_neg.2 hneg)
 
 omit [DecidableEq σ] in
 /-- Over a domain, the difference `X i - X j` of two distinct variables is prime. -/
@@ -79,5 +81,31 @@ theorem prime_X_sub_X [IsDomain R] {i j : σ} (h : i ≠ j) :
     simpa [Function.update_apply] using hu.map (rename (R := R) (Function.update id i j)),
     fun a b hab ↦ by
     simpa only [X_sub_X_dvd_iff, map_mul, mul_eq_zero] using hab⟩
+
+open Finset in
+omit [DecidableEq σ] in
+/-- A finite product of differences of variables divides a polynomial if each difference divides
+it and no endpoint pair belongs to the indexing set along with its reverse. -/
+theorem prod_X_sub_X_dvd_of_forall_dvd [IsDomain R] {s : Finset (σ × σ)}
+    {P : MvPolynomial σ R} (hswap : ∀ x ∈ s, x.swap ∉ s) (h : ∀ x ∈ s, X x.2 - X x.1 ∣ P) :
+    ∏ x ∈ s, (X x.2 - X x.1) ∣ P := by
+  classical
+  have hdiag (x) (hx : x ∈ s) : x.1 ≠ x.2 := by
+    obtain ⟨i, j⟩ := x
+    intro he
+    have hij : i = j := he
+    subst j
+    exact hswap (i, i) hx hx
+  refine prod_primes_dvd_of_pairwise_not_dvd (fun x hx ↦ prime_X_sub_X (hdiag x hx).symm) ?_ h
+  rintro ⟨i, j⟩ hij ⟨k, l⟩ hkl hne hdvd
+  -- Identifying the endpoints of the divisor must also identify the endpoints of its multiple.
+  have hz := X_sub_X_dvd_iff.1 hdvd
+  simp only [map_sub, rename_X, sub_eq_zero, X_inj, Function.update_apply, id] at hz
+  have hkne := hdiag (k, l) hkl
+  have hends : (i, j) = (k, l) ∨ (j, i) = (k, l) := by
+    split_ifs at hz <;> grind
+  rcases hends with he | he
+  · exact hne he
+  · exact hswap (i, j) hij (by simpa only [Prod.swap, he, mem_coe] using hkl)
 
 end MvPolynomial

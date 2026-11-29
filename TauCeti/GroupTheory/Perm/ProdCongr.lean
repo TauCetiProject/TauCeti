@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
+import TauCeti.GroupTheory.Perm.FiberSubgroup
 
 /-!
 # The cycles of a permutation acting on one factor of a product
@@ -28,8 +29,8 @@ circles of a toroidal grid, is read off a single permutation.
 * `Equiv.Perm.IsCycleOn.prodCongrLeft`, `Equiv.Perm.IsCycleOn.prodCongrRight`: if the permutation
   over `b` is one cycle on `s`, then the product permutation is one cycle on the slice
   `s ×ˢ {b}`, respectively `{a} ×ˢ t`.
-* `Equiv.Perm.exists_prodCongrRight_eq`: every permutation of `α × β` that fixes the first
-  coordinate is of the form `Equiv.prodCongrRight τ`.
+* `Equiv.Perm.exists_prodCongrLeft_eq`, `Equiv.Perm.exists_prodCongrRight_eq`: every permutation
+  fixing one coordinate comes from a family of permutations of the other factor.
 -/
 
 public section
@@ -107,14 +108,28 @@ theorem IsCycleOn.prodCongrRight {τ : α → Perm β} {t : Set β} {a : α} (h 
 permutation of `β`. -/
 theorem exists_prodCongrRight_eq {w : Perm (α × β)} (hw : ∀ v, (w v).1 = v.1) :
     ∃ τ : α → Perm β, Equiv.prodCongrRight τ = w := by
-  have hw' (v : α × β) : (w⁻¹ v).1 = v.1 := by simpa using (hw (w⁻¹ v)).symm
-  refine ⟨fun a ↦ ⟨fun b ↦ (w (a, b)).2, fun b ↦ (w⁻¹ (a, b)).2, fun b ↦ ?_, fun b ↦ ?_⟩,
-    Equiv.ext fun v ↦ Prod.ext (hw v).symm rfl⟩
-  · change (w⁻¹ (a, (w (a, b)).2)).2 = b
-    rw [show (a, (w (a, b)).2) = w (a, b) from Prod.ext (hw (a, b)).symm rfl]
-    simp
-  · change (w (a, (w⁻¹ (a, b)).2)).2 = b
-    rw [show (a, (w⁻¹ (a, b)).2) = w⁻¹ (a, b) from Prod.ext (hw' (a, b)).symm rfl]
-    simp
+  let e (a : α) : {v : α × β // v.1 = a} ≃ β :=
+    { toFun := fun v ↦ v.val.2
+      invFun := fun b ↦ ⟨(a, b), rfl⟩
+      left_inv := fun v ↦ Subtype.ext (Prod.ext v.property.symm rfl) }
+  let g : TauCeti.fiberSubgroup (Prod.fst : α × β → α) := ⟨w, TauCeti.mem_fiberSubgroup.mpr hw⟩
+  refine ⟨(TauCeti.fiberSubgroupMulEquivPiPerm Prod.fst).trans
+    (MulEquiv.piCongrRight fun a ↦ (e a).permCongrHom) g, Equiv.ext fun v ↦ ?_⟩
+  obtain ⟨a, b⟩ := v
+  rw [prodCongrRight_apply]
+  refine Prod.ext (hw (a, b)).symm ?_
+  exact TauCeti.fiberSubgroupMulEquivPiPerm_trans_piCongrRight_apply Prod.fst e g a ⟨(a, b), rfl⟩
+
+/-- A permutation of `α × β` that preserves the second coordinate acts on each fibre
+`α × {b}` by a permutation of `α`. -/
+theorem exists_prodCongrLeft_eq {w : Perm (α × β)} (hw : ∀ v, (w v).2 = v.2) :
+    ∃ σ : β → Perm α, Equiv.prodCongrLeft σ = w := by
+  let u : Perm (β × α) := ((prodComm β α).trans w).trans (prodComm α β)
+  have hu (v : β × α) : (u v).1 = v.1 := hw (prodComm β α v)
+  obtain ⟨σ, hσ⟩ := exists_prodCongrRight_eq hu
+  refine ⟨σ, Equiv.ext fun v ↦ ?_⟩
+  obtain ⟨a, b⟩ := v
+  have h := congrArg (fun e : Perm (β × α) ↦ prodComm β α (e (b, a))) hσ
+  simpa [u, prodCongrLeft_apply, prodCongrRight_apply] using h
 
 end Equiv.Perm
