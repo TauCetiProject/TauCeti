@@ -73,24 +73,13 @@ noncomputable def toAtlasToBundleIso :
   (FiniteRankAtlas.fiberMap_isoMk_inv _ _ _ x).trans
     ((congrArg LinearEquiv.toLinearMap LinearEquiv.refl_symm).trans LinearEquiv.refl_toLinearMap)
 
-private theorem fiberMap_toAtlasMap_toBundle_apply {B : FiniteRankAtlas 𝕜 X} (g : A ⟶ B)
-    (x : X) (v : A.Fiber x) :
-    (FiniteRankBundle.toAtlasMap A.toBundle ((toBundleFunctor.{w} 𝕜 X).map g)).fiberMap x v =
-      g.fiberMap x v := by
-  rw [FiniteRankBundle.fiberMap_toAtlasMap_apply (E := A.toBundle) (F := B.toBundle),
-    fiberMap_toBundleFunctor_map_apply,
-    FiniteRankBundle.fiberContinuousLinearEquiv_toBundle A x,
-    FiniteRankBundle.fiberContinuousLinearEquiv_toBundle B x]
-  exact ((Shrink.continuousLinearEquiv 𝕜 (B.Fiber x)).apply_symm_apply _).trans
-    (congrArg (g.fiberMap x) ((Shrink.continuousLinearEquiv 𝕜 (A.Fiber x)).apply_symm_apply v))
-
 /-- `toAtlasToBundleIso` is natural in the atlas. -/
 theorem toAtlasToBundleIso_hom_naturality {B : FiniteRankAtlas 𝕜 X} (g : A ⟶ B) :
     (FiniteRankBundle.toAtlasFunctor.{w} 𝕜 X).map ((toBundleFunctor.{w} 𝕜 X).map g) ≫
         (toAtlasToBundleIso.{w} B).hom =
       (toAtlasToBundleIso.{w} A).hom ≫ g :=
-  hom_ext fun x ↦ LinearMap.ext fun v ↦ by
-    simpa [toBundleFunctor] using fiberMap_toAtlasMap_toBundle_apply A g x v
+  hom_ext fun _ ↦ LinearMap.ext fun _ ↦ by
+    simp [-Shrink.continuousLinearEquiv_symm_apply]
 
 variable (𝕜 X) in
 /-- Reconstructing a genuine bundle from an atlas and taking its atlas is naturally isomorphic to
