@@ -236,6 +236,7 @@ noncomputable def firstColumnNakayamaEquiv : (P 1) ≃ₗ[T₂] ν :=
 
 /-- The Nakayama isomorphism pairs the value of a functional at the first diagonal matrix unit
 with the second column by taking the upper off-diagonal entry of their product. -/
+@[simp]
 theorem firstColumnNakayamaEquiv_apply (x : P 1) (f : D) :
     MatlisDual.equivLinearMap k k D (firstColumnNakayamaEquiv k x) f =
       (((f (spanSingletonGenerator (diagonalUnit k 0)) * (x : T₂)) : T₂) :
@@ -305,10 +306,8 @@ triangular algebra. -/
 theorem length_secondColumn : Module.length T₂ (P 1) = 2 := by
   apply le_antisymm
   · -- Restricting scalars gives the upper bound from the two column coordinates.
-    have h : Module.length T₂ (P 1) ≤ Module.length k (P 1) := by
-      rw [← WithBot.coe_le_coe, Module.coe_length T₂ (P 1), Module.coe_length k (P 1)]
-      exact Order.krullDim_le_of_orderEmbedding
-        (Submodule.restrictScalarsEmbedding (R := T₂) (M := P 1) k)
+    have h : Module.length T₂ (P 1) ≤ Module.length k (P 1) :=
+      Submodule.length_le_length_restrictScalars k (P 1)
     refine h.trans ((Module.length_le_of_injective (secondColumnCoords k) fun _ _ e ↦
       secondColumn_ext k (congrArg Prod.fst e) (congrArg Prod.snd e)).trans ?_)
     simp [Module.length_prod, Module.length_eq_one, one_add_one_eq_two]
