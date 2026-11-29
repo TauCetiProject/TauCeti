@@ -240,11 +240,12 @@ theorem memWkpLoc_two_norm (hp : p < 2) : MemWkpLoc p U 2 (fun z : ℂ => ‖z�
   have hD := hasWeakFDerivOn_norm_rpow (μ := volume) (s := 1)
     (by norm_num [Complex.finrank_real_complex]) (Opens.interior U)
   norm_num only [Real.rpow_one, one_mul] at hD
-  refine continuous_norm.continuousOn.memLpLoc.memWkpLoc_succ_of_hasWeakFDerivOn hD ?_ ?_
-  · simpa only [smul_apply, innerSL_apply_apply, smul_eq_mul] using
-      memWkpLoc_one_norm_rpow_neg_one_mul_inner (U := U) hp 1
-  · simpa only [smul_apply, innerSL_apply_apply, smul_eq_mul] using
-      memWkpLoc_one_norm_rpow_neg_one_mul_inner (U := U) hp Complex.I
+  refine Complex.basisOneI.memWkpLoc_succ_of_hasWeakFDerivOn continuous_norm.continuousOn.memLpLoc
+    hD (Fin.forall_fin_two.2 ?_)
+  simp only [Complex.coe_basisOneI, Matrix.cons_val_zero, Matrix.cons_val_one, smul_apply,
+    innerSL_apply_apply, smul_eq_mul]
+  exact ⟨memWkpLoc_one_norm_rpow_neg_one_mul_inner (U := U) hp 1,
+    memWkpLoc_one_norm_rpow_neg_one_mul_inner (U := U) hp Complex.I⟩
 
 /-- The norm `z ↦ ‖z‖` is in the local class `W^{2,p}` on a set whose interior contains the
 origin exactly when `p < 2`. -/

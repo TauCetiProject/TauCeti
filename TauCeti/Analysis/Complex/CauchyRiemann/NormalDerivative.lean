@@ -124,8 +124,8 @@ theorem memWkpLoc_succ_of_ae_cauchyRiemann [FiniteDimensional ℝ V] {Ω : Opens
     conv_lhs => rw [(D z).eq_reCLM_smulRight_add_imCLM_smulRight, hz]
     ext w
     simp [D']
-  exact hξ.memLpLoc.memWkpLoc_succ_of_hasWeakFDerivOn hD' (by simpa [D'] using hD1)
-    (by simpa [D'] using hN)
+  exact Complex.basisOneI.memWkpLoc_succ_of_hasWeakFDerivOn hξ.memLpLoc hD'
+    (Fin.forall_fin_two.2 <| by simpa [Complex.coe_basisOneI, D'] using ⟨hD1, hN⟩)
 
 /-- **Normal derivative recovery for the homogeneous linear equation.** A weak solution of
 `∂ₛξ + J ∂ₜξ + S ξ = 0` on `U`, with `J`, `S` of class `C^n` near `U`, `k ≤ n` and `J ∘ J = -1`

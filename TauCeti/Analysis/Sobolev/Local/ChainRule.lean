@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Sobolev.Local.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Analysis.Sobolev.WeakDeriv.ChainRule
-import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 
 /-!
 # The chain rule for continuous local Sobolev maps
@@ -16,11 +15,11 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 A continuous member `u` of `W^{1,p}_loc` on a subset `U` of a finite-dimensional real normed space
 `E` composes with a map `g` that is `C¹` on an open set containing `u '' U` to give a member of
 `W^{1,p}_loc(U)`. The weak derivative of `g ∘ u` on `interior U` is `x ↦ Dg(u x) ∘ Du x`, by the
-weak chain rule `TauCeti.HasWeakFDerivOn.contDiffOn_comp`. On a compact set `K` it obeys
-`‖D(g ∘ u)‖_{Lᵖ(K)} ≤ (sup_{u(K)} ‖Dg‖) ‖Du‖_{Lᵖ(K)}`, and its `Lᵖ` membership is
-`MeasureTheory.MemLp.clm_comp_of_continuousOn`. The domain-dependent form `x ↦ g(x, u x)` follows
-by composing with the graph map `x ↦ (x, u x)`. No basis, inner product, or separability of the
-target Banach spaces `F` and `G` is assumed.
+weak chain rule `TauCeti.HasWeakFDerivOn.contDiffOn_comp`. Its local `Lᵖ` membership on `U` is
+supplied by `TauCeti.MemLpLoc.continuousOn_clm_comp` for the continuous factor `Dg ∘ u`, and on a
+compact set `K` it obeys `‖D(g ∘ u)‖_{Lᵖ(K)} ≤ (sup_{u(K)} ‖Dg‖) ‖Du‖_{Lᵖ(K)}`. The
+domain-dependent form `x ↦ g(x, u x)` follows by composing with the graph map `x ↦ (x, u x)`. No
+basis, inner product, or separability of the target Banach spaces `F` and `G` is assumed.
 
 Continuity of `u` is a hypothesis here. In dimension two it is automatic for `p > 2` after
 changing `u` on a null set, by Morrey's embedding. Without continuity, and below that exponent, the
@@ -62,8 +61,8 @@ variable [CompleteSpace G]
 /-- **Composition of continuous `W^{1,p}_loc` maps with `C¹` maps.** If `u` is continuous on `U`
 and belongs to `W^{1,p}_loc(U)`, and `g` is `C¹` on an open set containing `u '' U`, then
 `g ∘ u` belongs to `W^{1,p}_loc(U)`. Its weak derivative on `interior U` is given by
-`TauCeti.HasWeakFDerivOn.contDiffOn_comp`, and its `Lᵖ` membership on compact sets is
-`MeasureTheory.MemLp.clm_comp_of_continuousOn` for the continuous factor `Dg ∘ u`. -/
+`TauCeti.HasWeakFDerivOn.contDiffOn_comp`, and its local `Lᵖ` membership on `U` is given by
+`TauCeti.MemLpLoc.continuousOn_clm_comp` for the continuous factor `Dg ∘ u`. -/
 theorem MemWkpLoc.contDiffOn_comp {u : E → F} {g : F → G} {W : Set F}
     (hu : MemWkpLoc p U 1 u μ) (huc : ContinuousOn u U) (hW : IsOpen W) (hg : ContDiffOn ℝ 1 g W)
     (huW : MapsTo u U W) : MemWkpLoc p U 1 (fun z => g (u z)) μ := by
@@ -71,11 +70,8 @@ theorem MemWkpLoc.contDiffOn_comp {u : E → F} {g : F → G} {W : Set F}
   have hDgc : ContinuousOn (fderiv ℝ g) W := hg.continuousOn_fderiv_of_isOpen hW le_rfl
   refine memWkpLoc_succ_iff.2 ⟨(hg.continuousOn.comp huc huW).memLpLoc, _,
     hDu.contDiffOn_comp (huc.mono interior_subset) hW hg (huW.mono_left interior_subset), ?_⟩
-  rw [memWkpLoc_zero_iff, memLpLoc_iff] at hDup ⊢
-  intro K hKU hK
-  have hgu : ContinuousOn (fun x => fderiv ℝ g (u x)) K :=
-    hDgc.comp (huc.mono hKU) (huW.mono_left hKU)
-  exact (hDup K hKU hK).clm_comp_of_continuousOn hgu hK hK.measurableSet subset_rfl
+  exact memWkpLoc_zero_iff.2 ((memWkpLoc_zero_iff.1 hDup).continuousOn_clm_comp
+    (hDgc.comp huc huW))
 
 /-- **Composition of continuous `W^{1,p}_loc` maps with globally `C¹` maps.** -/
 theorem MemWkpLoc.contDiff_comp {u : E → F} {g : F → G} (hu : MemWkpLoc p U 1 u μ)

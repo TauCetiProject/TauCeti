@@ -87,7 +87,7 @@ private theorem mem_closure_setOf_exists_contDiff_hasCompactSupport (hp : p ≠ 
       fun x _ ↦ hg1.differentiable one_ne_zero x
   choose w hw hdw using fun n ↦ exists_prev_ae_eq_and_weakFDeriv_ae_eq_of_differentiableOn
     (fun x _ ↦ (hh1 n).differentiable one_ne_zero x) (hhp n) (hdhp n)
-  exact mem_closure_of_tendsto (tendsto_of_tendsto_eLpNorm hw hdw hvg hdv hconv hdconv)
+  exact mem_closure_of_tendsto ((tendsto_iff_eLpNorm_of_ae_eq hw hvg hdw hdv).2 ⟨hconv, hdconv⟩)
     (.of_forall fun n ↦ ⟨h n, (hh n).1, (hh n).2, hw n⟩)
 
 open ContinuousLinearMap in
@@ -129,7 +129,7 @@ private theorem exists_tendsto_of_contDiff (hp : p ≠ ∞)
     rw [hν, hfd]; exact (Lp.memLp _).ae_eq (normedBumpLp_ae_eq_convolution hp (phi k) hD)
   choose v hv hdv using fun k ↦ exists_prev_ae_eq_and_weakFDeriv_ae_eq_of_differentiableOn
     (fun x _ ↦ (hg1 k).differentiable one_ne_zero x) (hgp k) (hdgp k)
-  refine ⟨v, tendsto_of_tendsto_eLpNorm (g₀ := f) (D₀ := D) hv hdv .rfl .rfl ?_ ?_,
+  refine ⟨v, (tendsto_iff_eLpNorm_of_ae_eq (u₀ := f) (D₀ := D) hv .rfl hdv .rfl).2 ⟨?_, ?_⟩,
     fun k ↦ ⟨g k, hg k, hv k, hdgp k⟩⟩
   · rw [hν]; exact tendsto_eLpNorm_normed_convolution_sub hp hphi hf
   · rw [hν]; simpa only [hfd] using tendsto_eLpNorm_normed_convolution_sub hp hphi hD

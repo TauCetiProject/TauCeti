@@ -26,10 +26,9 @@ are the coordinates of a single map in that class (`Module.Basis.exists_memWkpLo
 
 For maps on a finite-dimensional real normed space `E`, a weak derivative `D` is likewise tested
 through its partial derivatives `x ↦ D x (b i)` along any finite basis `b` of `E`
-(`Module.Basis.memWkpLoc_succ_of_hasWeakFDerivOn`, `Module.Basis.memWkpLoc_succ_iff_apply`), for an
-arbitrary codomain `V`. On `ℂ` this specializes to the two partial derivatives `z ↦ D z 1` and
-`z ↦ D z I` (`TauCeti.MemLpLoc.memWkpLoc_succ_of_hasWeakFDerivOn`,
-`TauCeti.memWkpLoc_succ_iff_apply_one_apply_I`).
+(`Module.Basis.memWkpLoc_succ_of_hasWeakFDerivOn`, `Module.Basis.memWkpLoc_succ_iff_apply`), or
+through independent weak directional derivatives along `b`
+(`Module.Basis.memWkpLoc_succ_iff_hasWeakLineDerivOn`), for an arbitrary codomain `V`.
 
 For an arbitrary Banach codomain and `1 ≤ p`, testing against `StrongDual ℝ F` characterizes
 order-one membership once `u` and its candidate weak derivative already lie in `MemLpLoc p U`
@@ -126,6 +125,47 @@ theorem memWkpLoc_succ_iff_apply (b : Module.Basis ι ℝ E) :
   have : CompleteSpace F := hD.completeSpace
   exact ⟨hf, D, hD, fun i => hDk.clm_comp (ContinuousLinearMap.apply ℝ F (b i))⟩
 
+open TopologicalSpace in
+/-- **Local Sobolev classes through independent weak directional derivatives.** Given a finite
+basis `b` of `E` and a complete codomain `F`, `f ∈ W^{k+1,p}_loc(U; F)` if and only if
+`f ∈ MemLpLoc p U` and, in each basis direction `b i`, `f` has a weak directional derivative `u'`
+on `interior U` lying in `W^{k,p}_loc(U; F)` (at `k = 0`, `MemWkpLoc p U 0 u' μ` is
+`MemLpLoc p U u' μ`). Completeness of `F` and finite measure on compacts handle the
+zero-dimensional domain (`IsEmpty ι`). -/
+theorem memWkpLoc_succ_iff_hasWeakLineDerivOn [IsFiniteMeasureOnCompacts μ] [CompleteSpace F]
+    (b : Module.Basis ι ℝ E) :
+    MemWkpLoc p U (k + 1) f μ ↔ MemLpLoc p U f μ ∧
+      ∀ i, ∃ u' : E → F, HasWeakLineDerivOn μ (Opens.interior U) f u' (b i) ∧
+        MemWkpLoc p U k u' μ := by
+  classical
+  let : Fintype ι := Fintype.ofFinite ι
+  let : FiniteDimensional ℝ E := b.finiteDimensional_of_finite
+  constructor
+  · intro h
+    obtain ⟨hf, D, hD, hDk⟩ := memWkpLoc_succ_iff.1 h
+    exact ⟨hf, fun i => ⟨fun x => D x (b i), hD.hasWeakLineDerivOn (b i),
+      hDk.clm_comp (ContinuousLinearMap.apply ℝ F (b i))⟩⟩
+  · rintro ⟨hf, h⟩
+    choose u' hu' hu'k using h
+    have hfLoc : LocallyIntegrableOn f (Opens.interior U) μ := by
+      rcases isEmpty_or_nonempty ι with h0 | ⟨⟨i₀⟩⟩
+      · have : Subsingleton E := b.repr.toEquiv.subsingleton
+        have hfc : f = fun _ => f 0 := funext fun x => congrArg f (Subsingleton.elim x 0)
+        rw [hfc]
+        exact (integrableOn_const (hs := (Set.toFinite
+          ((Opens.interior U : Opens E) : Set E)).isCompact.measure_lt_top.ne)).locallyIntegrableOn
+      · exact (hu' i₀).locallyIntegrableOn
+    let coordCLM : ι → E →L[ℝ] ℝ := fun i => (b.coord i).toContinuousLinearMap
+    let Du : E → E →L[ℝ] F := fun x => ∑ i, (coordCLM i).smulRight (u' i x)
+    have hDu_apply : ∀ i x, Du x (b i) = u' i x := fun i x => by
+      simp [Du, coordCLM, b.coord_apply, b.repr_self, Finsupp.single_apply]
+    have hDu : HasWeakFDerivOn μ (Opens.interior U) f Du :=
+      b.hasWeakFDerivOn_of_forall hfLoc fun i => by simpa only [hDu_apply] using hu' i
+    have hDu_wkp : MemWkpLoc p U k Du μ :=
+      MemWkpLoc.sum Finset.univ fun i _ =>
+        (hu'k i).clm_comp (ContinuousLinearMap.smulRightL ℝ ℝ ℝ E F (coordCLM i))
+    exact memWkpLoc_succ_iff.2 ⟨hf, Du, hDu, hDu_wkp⟩
+
 end MemWkpLoc
 
 section PreciseRepresentative
@@ -159,37 +199,6 @@ theorem eqOn_preciseRepresentative_sum_repr (b : Module.Basis ι ℝ F) (hp : 1 
 end PreciseRepresentative
 
 end Module.Basis
-
-/-! ### Local Sobolev classes through the two partial derivatives on `ℂ` -/
-
-namespace TauCeti
-
-open Complex TopologicalSpace
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {μ : Measure ℂ} {q : ℝ≥0∞}
-  {U : Set ℂ} {k : ℕ}
-
-/-- **Assembling a weak derivative from its partial derivatives.** A locally `L^q` map with a
-weak derivative `D` on the interior of `U` whose partial derivatives `z ↦ D z 1` and `z ↦ D z I`
-lie in `W^{k,q}_loc(U)` lies in `W^{k+1,q}_loc(U)`. -/
-theorem MemLpLoc.memWkpLoc_succ_of_hasWeakFDerivOn {ξ : ℂ → V} {D : ℂ → ℂ →L[ℝ] V}
-    (hξ : MemLpLoc q U ξ μ) (hD : HasWeakFDerivOn μ (Opens.interior U) ξ D)
-    (h1 : MemWkpLoc q U k (fun z => D z 1) μ) (hI : MemWkpLoc q U k (fun z => D z I) μ) :
-    MemWkpLoc q U (k + 1) ξ μ :=
-  Complex.basisOneI.memWkpLoc_succ_of_hasWeakFDerivOn hξ hD (Fin.forall_fin_two.2 <| by
-    simpa [Complex.coe_basisOneI] using ⟨h1, hI⟩)
-
-/-- **Local Sobolev classes through partial derivatives.** A map lies in `W^{k+1,q}_loc(U)`
-exactly when it is locally `L^q` on `U` and has a weak derivative on the interior of `U` whose
-partial derivatives `z ↦ D z 1` and `z ↦ D z I` lie in `W^{k,q}_loc(U)`. -/
-theorem memWkpLoc_succ_iff_apply_one_apply_I {ξ : ℂ → V} :
-    MemWkpLoc q U (k + 1) ξ μ ↔ MemLpLoc q U ξ μ ∧ ∃ D : ℂ → ℂ →L[ℝ] V,
-      HasWeakFDerivOn μ (Opens.interior U) ξ D ∧
-        (MemWkpLoc q U k (fun z => D z 1) μ) ∧ MemWkpLoc q U k (fun z => D z I) μ := by
-  simpa [Fin.forall_fin_two, Complex.coe_basisOneI] using
-    (Complex.basisOneI.memWkpLoc_succ_iff_apply (μ := μ) (p := q) (U := U) (k := k) (f := ξ))
-
-end TauCeti
 
 /-! ### Continuous-dual testing for order-one local Sobolev maps -/
 

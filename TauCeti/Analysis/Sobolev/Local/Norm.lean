@@ -32,8 +32,9 @@ that agrees almost everywhere with its interior, such as a half-disc, the `Lᵖ`
 membership on open domains (`TauCeti.memWkpLoc_iff_forall_eLpNormWkp_ne_top`), the extraction of a
 weak derivative from a finite successor-order norm, the almost-everywhere vanishing of a function of
 zero norm, monotonicity in the set and in the derivative order, invariance under
-almost-everywhere change, the triangle inequality (also over finite sums and for pairs) and the
-operator-norm bound under a continuous linear map of the codomain. An upper bound of the form
+almost-everywhere change, negation and scalar homogeneity (`TauCeti.eLpNormWkp_const_smul`), the
+triangle inequality (also over finite sums and for pairs) and the operator-norm bound under a
+continuous linear map of the codomain. An upper bound of the form
 `a + c ‖f‖_{W^{k+1,p}(U)}` (for finite `c`, with `‖f‖_{W^{k+1,p}(U)}` finite when `c = 0`) may be
 checked through each weak derivative of `f` separately. A chain bound
 `TauCeti.WeakDerivChainLe p S T C m f g` between the iterated weak derivatives of `f` and `g`,
@@ -574,6 +575,53 @@ theorem eLpNormWkp_neg : eLpNormWkp p U k (-f) μ = eLpNormWkp p U k f μ := by
       (le_iInf₂ fun D hD => iInf₂_le_of_le (-D) (by simpa using hD.neg) ?_)
     all_goals exact (eLpNormWkp_neg_max (f := D)).le
 
+private theorem eLpNormWkp_const_smul_max {F : Type max u v} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [CompleteSpace F] {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 F]
+    [SMulCommClass ℝ 𝕜 F] (c : 𝕜) (f : E → F) :
+    eLpNormWkp p U k (c • f) μ = ‖c‖ₑ * eLpNormWkp p U k f μ := by
+  by_cases hc : c = 0
+  · subst hc
+    simp [eLpNormWkp_zero_fun]
+  have hc0 : ‖c‖ₑ ≠ 0 := by simp [hc]
+  have hct : ‖c‖ₑ ≠ ∞ := eNorm_ne_top
+  induction k generalizing F with
+  | zero => simp [eLpNorm_const_smul]
+  | succ k ih =>
+    rw [eLpNormWkp_succ, eLpNormWkp_succ, eLpNorm_const_smul, mul_add]
+    congr 1
+    simp_rw [ENNReal.mul_iInf_of_ne hc0 hct]
+    refine le_antisymm (le_iInf₂ fun D hD => ?_) (le_iInf₂ fun D hD => ?_)
+    · refine iInf₂_le_of_le (c • D) (hD.const_smul c) (ih D).le
+    · have hD' : HasWeakFDerivOn μ (Opens.interior U) f (c⁻¹ • D) := by
+        simpa [smul_smul, inv_mul_cancel₀ hc] using hD.const_smul c⁻¹
+      refine iInf₂_le_of_le (c⁻¹ • D) hD' ?_
+      have hDc : c • (c⁻¹ • D) = D := by simp [smul_smul, mul_inv_cancel₀ hc]
+      rw [← ih (c⁻¹ • D), hDc]
+
+/-- Scaling a function into a Banach space by a scalar `c` scales its `W^{k,p}` norm by
+`‖c‖ₑ`. -/
+theorem eLpNormWkp_const_smul [CompleteSpace F] {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 F]
+    [SMulCommClass ℝ 𝕜 F] (c : 𝕜) (f : E → F) :
+    eLpNormWkp p U k (c • f) μ = ‖c‖ₑ * eLpNormWkp p U k f μ := by
+  by_cases hc : c = 0
+  · subst hc
+    simp [eLpNormWkp_zero_fun]
+  have hc0 : ‖c‖ₑ ≠ 0 := by simp [hc]
+  have hct : ‖c‖ₑ ≠ ∞ := eNorm_ne_top
+  cases k with
+  | zero => simp [eLpNorm_const_smul]
+  | succ k =>
+    rw [eLpNormWkp_succ, eLpNormWkp_succ, eLpNorm_const_smul, mul_add]
+    congr 1
+    simp_rw [ENNReal.mul_iInf_of_ne hc0 hct]
+    refine le_antisymm (le_iInf₂ fun D hD => ?_) (le_iInf₂ fun D hD => ?_)
+    · refine iInf₂_le_of_le (c • D) (hD.const_smul c) (eLpNormWkp_const_smul_max c D).le
+    · have hD' : HasWeakFDerivOn μ (Opens.interior U) f (c⁻¹ • D) := by
+        simpa [smul_smul, inv_mul_cancel₀ hc] using hD.const_smul c⁻¹
+      refine iInf₂_le_of_le (c⁻¹ • D) hD' ?_
+      have hDc : c • (c⁻¹ • D) = D := by simp [smul_smul, mul_inv_cancel₀ hc]
+      rw [← eLpNormWkp_const_smul_max c (c⁻¹ • D), hDc]
+
 /-- The triangle inequality for the `W^{k,p}` norm of a difference. -/
 theorem eLpNormWkp_sub_le [OpensMeasurableSpace E] (hp : 1 ≤ p) :
     eLpNormWkp p U k (f - g) μ ≤ eLpNormWkp p U k f μ + eLpNormWkp p U k g μ := by
@@ -621,7 +669,7 @@ interior of `U`, the `W^{k+1,p}(U)` norm of `f` is at most its `Lᵖ(U)` norm pl
 `W^{k,p}(U)` norms of the partial derivatives `z ↦ D z 1` and `z ↦ D z I`, weighted by the norms
 of the maps `L₁`, `L₂` that reassemble `D` from them
 (`ContinuousLinearMap.fun_eq_smulRightL_reCLM_add_smulRightL_imCLM`). This is the norm form of
-`TauCeti.memWkpLoc_succ_iff_apply_one_apply_I`. -/
+`Module.Basis.memWkpLoc_succ_iff_apply` for `Complex.basisOneI`. -/
 theorem eLpNormWkp_succ_le_eLpNorm_add_apply_one_add_apply_I {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] [CompleteSpace F] {p : ℝ≥0∞} {U : Set ℂ} {k : ℕ} {f : ℂ → F}
     {μ : Measure ℂ} (hp : 1 ≤ p) {D : ℂ → ℂ →L[ℝ] F}
