@@ -28,7 +28,8 @@ identification `Rep.FiniteCyclicGroup.groupCohomologyEvenEquivTorsionBy` with
 
 ## Main results
 
-* `Rep.FiniteCyclicGroup.natCard_groupCohomologyTwoInv`,
+* `Rep.FiniteCyclicGroup.natCard_groupCohomologyTwoInv_zmod`,
+  `Rep.FiniteCyclicGroup.natCard_groupCohomologyTwoInv`,
   `Rep.FiniteCyclicGroup.groupCohomologyTwoInvEquivZModTwo_groupCohomologyπEven`,
   `Rep.FiniteCyclicGroup.groupCohomologyTwoInvEquivZModTwo_symm_apply`: cardinality and
   forward/inverse evaluation of `H²(C₂, C_{2n}^{inv}) ≃+ ZMod 2`.
@@ -70,12 +71,36 @@ noncomputable def groupCohomologyTwoInvEquivZModTwo (n : ℕ) [NeZero n] :
       2
   ((e₁.trans e₁₂).trans e₂).trans (zmodTorsionByEquiv 2 n).symm
 
+/-- For `d ≠ 0`, the second cohomology of `C₂` acting on `C_d` by inversion has `gcd 2 d`
+elements: it is the `2`-torsion of `ZMod d`. -/
+theorem natCard_groupCohomologyTwoInv_zmod (d : ℕ) [NeZero d] :
+    Nat.card (groupCohomology
+      (Rep.ofMulDistribMulAction (Multiplicative (ZMod 2)) (Multiplicative (ZMod d))) 2) =
+      Nat.gcd 2 d := by
+  let e₁ :=
+    (groupCohomologyEvenEquivTorsionBy
+      (Rep.ofMulDistribMulAction (Multiplicative (ZMod 2)) (Multiplicative (ZMod d)))
+      (Multiplicative.ofAdd (1 : ZMod 2)) Multiplicative.mem_zpowers_ofAdd_one
+      ((orderOf_ofAdd_one_zmod 2).symm ▸ even_two)
+      (Rep.ofMulDistribMulAction_ρ_eq_neg_of_smul_eq_inv invMulDistribMulAction_ofAdd_one_smul)
+      2 even_two).toAddEquiv
+  let e₁₂ :=
+    submoduleTorsionByEquivAddSubgroup
+      (Rep.ofMulDistribMulAction (Multiplicative (ZMod 2)) (Multiplicative (ZMod d))).V 2
+  let e₂ :=
+    AddEquiv.torsionByCongr
+      ((Rep.toAdditive (M := Multiplicative (ZMod 2)) (G := Multiplicative (ZMod d))).trans
+        (AddEquiv.additiveMultiplicative (ZMod d)))
+      2
+  rw [Nat.card_congr ((e₁.trans e₁₂).trans e₂).toEquiv]
+  simpa using ZMod.card_torsionBy 2 d
+
 /-- `H²(C₂, C_{2n}^{inv})` has order `2` for every nonzero `n`. -/
 theorem natCard_groupCohomologyTwoInv (n : ℕ) [NeZero n] :
     Nat.card (groupCohomology
       (Rep.ofMulDistribMulAction (Multiplicative (ZMod 2)) (Multiplicative (ZMod (2 * n)))) 2) =
       2 := by
-  rw [Nat.card_congr (groupCohomologyTwoInvEquivZModTwo n).toEquiv, Nat.card_zmod]
+  rw [natCard_groupCohomologyTwoInv_zmod (2 * n), Nat.gcd_eq_left (dvd_mul_right 2 n)]
 
 /-- Under `groupCohomologyTwoInvEquivZModTwo n`, the periodic-resolution class of a `1`-fixed
 element `y` corresponds to the unique residue `x : ZMod 2` satisfying `x.val * n = a` in

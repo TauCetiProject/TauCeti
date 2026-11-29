@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.GroupExtension.Quotient.Action
-public import TauCeti.RepresentationTheory.Cyclic.Automorphism
-import TauCeti.Data.ZMod.Two
 import TauCeti.GroupTheory.Index.Two
 
 /-!
@@ -21,16 +19,9 @@ order two and acts on `N` through the conjugation module `Subgroup.quotientConju
 with its identity acting trivially and its other element acting by `x ↦ x⁻¹`
 (`Subgroup.quotientConjugationAction_smul_eq_inv`).
 
-Read through any isomorphism `G ⧸ N ≃* C₂`, with `C₂ = Multiplicative (ZMod 2)`, and an
-identification `φ : N ≃* Multiplicative T`, the conjugation module is therefore the cyclic
-representation of `C₂` on `T` in which the generator acts by negation
-(`Subgroup.toAdditiveLeft_smul_eq_cyclicRepresentation_neg`).
-
 ## Main results
 
 * `Subgroup.quotientConjugationAction_smul_eq_inv`: the non-trivial coset acts by inversion.
-* `Subgroup.toAdditiveLeft_smul_eq_cyclicRepresentation_neg`: read through any `G ⧸ N ≃* C₂` and
-  `φ`, the conjugation module is the action of `C₂` on `T` by negation.
 -/
 
 public section
@@ -55,23 +46,5 @@ theorem quotientConjugationAction_smul_eq_inv (hN : N.index = 2) {s : G} (hs : s
     exact Subtype.ext <| (MulAut.conjNormal_apply g x).trans <|
       (TauCeti.conj_eq_inv_of_notMem_of_index_two hN hs hinv hg x.property).trans
         (InvMemClass.coe_inv x).symm
-
-variable {T : Type} [AddCommGroup T]
-
-/-- The conjugation module of `G ⧸ N` on `N`, read through any `e : G ⧸ N ≃* C₂` and
-`φ : N ≃* Multiplicative T`, is the action of `C₂` on `T` by negation, when `N` has index two and
-some `s ∉ N` inverts `N`. -/
-theorem toAdditiveLeft_smul_eq_cyclicRepresentation_neg (hN : N.index = 2) {s : G} (hs : s ∉ N)
-    (hinv : ∀ x ∈ N, s * x * s⁻¹ = x⁻¹) (e : G ⧸ N ≃* Multiplicative (ZMod 2))
-    (φ : N ≃* Multiplicative T) (y : G ⧸ N) (x : N) :
-    MulEquiv.toAdditiveLeft φ (Additive.ofMul (y • x)) =
-      (AddEquiv.neg T).cyclicRepresentation (AddEquiv.iterate_neg_two T) (e y)
-        (MulEquiv.toAdditiveLeft φ (Additive.ofMul x)) := by
-  by_cases hy : y = 1
-  · simp [hy]
-  · -- The coset `y` is not trivial, so `e y` is the generator of `C₂`.
-    rw [e.apply_eq_ofAdd_one_of_ne_one hy, AddEquiv.cyclicRepresentation_ofAdd_one_apply,
-      quotientConjugationAction_smul_eq_inv hN hs hinv hy]
-    simp
 
 end Subgroup

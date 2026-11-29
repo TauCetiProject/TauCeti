@@ -268,6 +268,14 @@ theorem quaternionQuotientEquiv_mk (n : ℕ) (g : QuaternionGroup n) :
       quaternionCosetParity n g :=
   TauCeti.QuotientGroup.quotientKerEquivOfSurjective_apply_mk _ _ g
 
+/-- Under `(quaternionQuotientEquiv n).symm`, the nontrivial residue `ofAdd 1` maps to the coset of
+`xa 0`. -/
+@[simp]
+theorem quaternionQuotientEquiv_symm_ofAdd_one (n : ℕ) :
+    (quaternionQuotientEquiv n).symm (Multiplicative.ofAdd 1) =
+      ((QuaternionGroup.xa 0 : QuaternionGroup n) : QuaternionGroup n ⧸ quaternionRotations n) :=
+  (MulEquiv.symm_apply_eq _).2 (by simp)
+
 /-- The quaternion group of order eight has exponent four. -/
 @[simp]
 theorem exponent_quaternionGroup_two : Monoid.exponent (QuaternionGroup 2) = 4 := by

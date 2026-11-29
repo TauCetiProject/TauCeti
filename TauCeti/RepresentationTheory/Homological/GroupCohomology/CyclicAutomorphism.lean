@@ -13,7 +13,6 @@ public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Corestric
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.FiniteCyclic
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 import Mathlib.Tactic.Abel
-import TauCeti.Data.ZMod.Torsion
 import TauCeti.LinearAlgebra.Exact
 
 /-!
@@ -97,10 +96,6 @@ multiplication by `m`, which sends `t` to the coset of `v` when `m • s = i v` 
 (`TauCeti.torsionByδEquiv_eq_trans_cyclicConnectingEquiv`). For a torus `E ⧸ Λ` this is the
 description of its `m`-torsion points as `(1 / m) Λ ⧸ Λ ≃ Λ ⧸ m Λ`.
 
-The last part of the file applies `Rep.FiniteCyclicGroup.groupCohomologyEvenEquivTorsionBy` to
-the action of `C₂` by negation (`AddEquiv.iterate_neg_two`) on `ZMod d`: for `d ≠ 0`, the second
-cohomology has `gcd 2 d` elements (`TauCeti.natCard_groupCohomology_two_neg_zmod`).
-
 ## Main definitions
 
 * `AddMonoidHom.cyclicRepShortComplex`: the short complex `Λ ⟶ E ⟶ T` of cyclic
@@ -114,8 +109,6 @@ cohomology has `gcd 2 d` elements (`TauCeti.natCard_groupCohomology_two_neg_zmod
 
 ## Main results
 
-* `TauCeti.natCard_groupCohomology_two_neg_zmod`: for `d ≠ 0`, `H²(C₂, ZMod d)` with the action
-  by negation has `gcd 2 d` elements.
 * `AddEquiv.groupCohomologyπOdd_cyclicRep_eq_zero_iff`,
   `AddEquiv.groupCohomologyπOdd_cyclicRep_eq_iff`: odd-degree classes are norm-zero elements
   modulo the image of `1 - A`.
@@ -799,27 +792,5 @@ theorem torsionByδEquiv_eq_trans_cyclicConnectingEquiv
     simp [groupCohomologyEvenEquivQuotSMulTop_δ hinj hexact hsurj]
 
 end TrivialConnecting
-
-/-! ### The action of `C₂` by negation -/
-
-section Negation
-
-/-- For `d ≠ 0`, the second cohomology of `C₂` acting on `ZMod d` by negation has `gcd 2 d`
-elements: it is the `2`-torsion of `ZMod d`. -/
-theorem natCard_groupCohomology_two_neg_zmod (d : ℕ) [NeZero d] :
-    Nat.card (groupCohomology ((AddEquiv.neg (ZMod d)).cyclicRep (AddEquiv.iterate_neg_two _)) 2) =
-      Nat.gcd 2 d := by
-  have hord : Even (orderOf (Multiplicative.ofAdd (1 : ZMod 2))) := by
-    rw [orderOf_ofAdd_one_zmod]
-    exact even_two
-  have e := Rep.FiniteCyclicGroup.groupCohomologyEvenEquivTorsionBy
-    ((AddEquiv.neg (ZMod d)).cyclicRep (AddEquiv.iterate_neg_two _)) (.ofAdd 1)
-    mem_zpowers_ofAdd_one hord
-    (fun x ↦ by simp [AddEquiv.cyclicRepresentation_ofAdd_one_apply]) 2 even_two
-  rw [Nat.card_congr e.toEquiv]
-  -- `AddSubgroup.torsionBy` is the additive subgroup underlying `Submodule.torsionBy ℤ`.
-  simpa using ZMod.card_torsionBy 2 d
-
-end Negation
 
 end TauCeti
