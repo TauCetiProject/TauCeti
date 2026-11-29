@@ -14,8 +14,8 @@ public import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 
 For a subgroup `Γ` of `PSL(n, ℝ)`, the commensurator in `PGL(n, ℝ)` of the image of `Γ` meets the
 image of `PSL(n, ℝ)` in the image of the commensurator of `Γ`
-(`Subgroup.Commensurable.comap_commensurator_map`). The map `PSL(n, ℝ) → PGL(n, ℝ)` is an open
-injective homomorphism (`Matrix.ProjectiveSpecialLinearGroup.isOpenMap_toPGL`), so if the
+(`Subgroup.Commensurable.map_commensurator`). The map `PSL(n, ℝ) → PGL(n, ℝ)` is an open
+injective homomorphism (`Matrix.ProjectiveSpecialLinearGroup.isOpenEmbedding_toPGL`), so if the
 commensurator of `Γ` is discrete, then so is the commensurator of its image
 (`Matrix.ProjectiveSpecialLinearGroup.discreteTopology_commensurator_map_toPGL`). This is the
 topological half of comparing commensurators of Fuchsian groups in `PSL(2, ℝ)` and in `PGL(2, ℝ)`;
@@ -43,6 +43,6 @@ theorem discreteTopology_commensurator_map_toPGL {Γ : Subgroup (ProjectiveSpeci
     DiscreteTopology (commensurator (Γ.map toPGL)) := by
   have : DiscreteTopology ((commensurator (Γ.map toPGL)).comap toPGL) := by
     rwa [comap_commensurator_map toPGL_injective]
-  exact Subgroup.discreteTopology_of_comap isOpenMap_toPGL
+  exact isOpenMap_toPGL.discreteTopology_of_subgroup_comap
 
 end Matrix.ProjectiveSpecialLinearGroup

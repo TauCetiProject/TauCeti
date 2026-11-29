@@ -72,20 +72,20 @@ theorem coe_ratPosToRealPos (g : GL(2, ℚ)⁺) :
       Matrix.GeneralLinearGroup.map (algebraMap ℚ ℝ) (g : GL (Fin 2) ℚ) := by rfl
 
 /-- **The rational projective action.** `GL(2, ℚ)⁺` acts on `ℍ` through `PSL(2, ℝ)`: the change
-of scalars `ratPosToRealPos` followed by the projectivization `glPosToPSL2R`. Compute the
+of scalars `ratPosToRealPos` followed by the projectivization `glPosToPSL`. Compute the
 action with `UpperHalfPlane.ratPosToPSL2R_smul`; unlike `ratPosToRealPos` this map is
 deliberately *not* injective, as it collapses the scalar matrices, which act trivially on `ℍ`. -/
-noncomputable def ratPosToPSL2R : GL(2, ℚ)⁺ →* PSL(2, ℝ) := glPosToPSL2R.comp ratPosToRealPos
+noncomputable def ratPosToPSL2R : GL(2, ℚ)⁺ →* PSL(2, ℝ) := glPosToPSL.comp ratPosToRealPos
 
 /-- `ratPosToPSL2R g` acts on `ℍ` exactly as the real matrix `g` does. Rewriting with this
 turns a goal about the `PSL(2, ℝ)`-action into one about Mathlib's `GL(2, ℝ)`-action on `ℍ`;
-it is the `ℚ`-coefficient counterpart of `UpperHalfPlane.glPosToPSL2R_smul`. -/
+it is the `ℚ`-coefficient counterpart of `UpperHalfPlane.glPosToPSL_smul`. -/
 @[simp]
 theorem _root_.UpperHalfPlane.ratPosToPSL2R_smul (g : GL(2, ℚ)⁺) (τ : ℍ) :
     ratPosToPSL2R g • τ =
       Matrix.GeneralLinearGroup.map (algebraMap ℚ ℝ) (g : GL (Fin 2) ℚ) • τ := by
   unfold ratPosToPSL2R
-  rw [MonoidHom.comp_apply, glPosToPSL2R_smul]
+  rw [MonoidHom.comp_apply, glPosToPSL_smul]
   -- the last step is `coe_ratPosToRealPos` under the action, not a definitional unfolding
   exact congrArg (fun m : GL (Fin 2) ℝ ↦ m • τ) (coe_ratPosToRealPos g)
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Measure
 public import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos
 public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup
 -- supplies the `FaithfulSMul PGL(2, ℝ) ℍ` instance behind the projective faithfulness
 import Mathlib.Analysis.Complex.UpperHalfPlane.FixedPoints
@@ -44,9 +45,8 @@ Mathlib's `GL(2, ℝ)`-invariance).
   actions factor through the `PSL(2, ℝ)`-action along `psl2zToPSL2R` and `sl2zToPSL2R`.
 * `Subgroup.orbitRel_map_sl2zToPSL2R_iff` — the orbits of the image in `PSL(2, ℝ)` of a
   subgroup `Γ ≤ SL(2, ℤ)` are the orbits of `Γ`.
-* `UpperHalfPlane.glPosToPSL2R_smul` — the det-normalized projective representative of a
-  `GL(2, ℝ)⁺` element (multiplicative by `Real.sqrt_mul` together with the centrality of
-  positive scalars) acts on `ℍ` exactly as the original element.
+* `UpperHalfPlane.glPosToPSL_smul` — the det-normalized projective representative
+  `glPosToPSL g` of a `GL(2, ℝ)⁺` element acts on `ℍ` exactly as the original element.
 * `TauCeti.UpperHalfPlane.pslS_smul` — `TauCeti.pslS` (the `PSL(2, ℝ)` image of
   `ModularGroup.S`) acts on `ℍ` as `ModularGroup.S` does; `re_pslS_smul` gives its effect on
   the real part, up to the `normSq` factor.
@@ -216,29 +216,19 @@ instance : FaithfulSMul PSL(2, ℤ) ℍ where
     psl2zToPSL2R_injective <| eq_of_smul_eq_smul
       fun τ : ℍ ↦ by rw [psl2zToPSL2R_smul, psl2zToPSL2R_smul, h τ]
 
-/-- Action equivariance: the projective representative `glPosToPSL2R g` acts on
+/-- Action equivariance: the projective representative `glPosToPSL g` acts on
 `ℍ` exactly as `g` does, even though `det g` need not be `1`. -/
--- not `@[simp]`: `glPosToPSL2R_apply` rewrites the left-hand side out of simp normal
+-- not `@[simp]`: `glPosToPSL_apply` rewrites the left-hand side out of simp normal
 -- form first (simp-NF lint)
-theorem glPosToPSL2R_smul (g : GL(2, ℝ)⁺) (τ : ℍ) :
-    glPosToPSL2R g • τ = g • τ := by
-  rw [glPosToPSL2R_apply, pslMk_smul]
+theorem glPosToPSL_smul (g : GL(2, ℝ)⁺) (τ : ℍ) :
+    glPosToPSL g • τ = g • τ := by
+  rw [glPosToPSL_apply, pslMk_smul]
   -- the `SL(2, ℝ)`-action is definitionally the `GL(2, ℝ)`-action of the `mapGL ℝ` image
-  change (mapGL ℝ (glPosToSL2R g) : GL (Fin 2) ℝ) • τ = (g : GL (Fin 2) ℝ) • τ
-  refine smul_eq_smul_of_coe_eq_smul (c := (Real.sqrt ((g : GL (Fin 2) ℝ).det.val))⁻¹) ?_ τ
-  -- read off the matrix of the normalized representative through `mapGL`
-  change ((mapGL ℝ (glPosToSL2R g) : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) =
-    (Real.sqrt ((g : GL (Fin 2) ℝ).det.val))⁻¹ •
-      ((g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ)
-  rw [Matrix.SpecialLinearGroup.mapGL_coe_matrix]
-  -- `algebraMap ℝ ℝ` is the identity, so the `map` leaves the matrix unchanged
-  have hmap : (((Matrix.SpecialLinearGroup.map (algebraMap ℝ ℝ)) (glPosToSL2R g) :
-      SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ) =
-      ((glPosToSL2R g : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ) := by
-    ext i j
-    simp [Algebra.algebraMap_self]
-  rw [hmap]
-  exact glPosToSL2R_coe_matrix g
+  change (mapGL ℝ (glPosToSL g) : GL (Fin 2) ℝ) • τ = (g : GL (Fin 2) ℝ) • τ
+  refine smul_eq_smul_of_coe_eq_smul
+    (c := (((g : GL (Fin 2) ℝ).det : ℝ) ^ (Fintype.card (Fin 2) : ℝ)⁻¹)⁻¹) ?_ τ
+  rw [Matrix.SpecialLinearGroup.mapGL_coe_matrix, Matrix.SpecialLinearGroup.map_apply_coe,
+    Algebra.algebraMap_self, RingHom.coe_id, Matrix.map_id, glPosToSL_coe_matrix]
 
 end UpperHalfPlane
 

@@ -20,7 +20,7 @@ when `det g > 0` and to `(a conj z + b)/(c conj z + d)` when `det g < 0`. Mathli
 determinant, and to `PGL(2, ℝ)`.
 
 A matrix of positive determinant acts as its determinant-normalized class in `PSL(2, ℝ)`
-(`UpperHalfPlane.glPosToPSL2R_smul`), which is an isometry. A matrix `g` of negative determinant
+(`UpperHalfPlane.glPosToPSL_smul`), which is an isometry. A matrix `g` of negative determinant
 is `J * (J * g)`, where `UpperHalfPlane.J = diag(-1, 1)` acts by the reflection `z ↦ -conj z` in the
 imaginary axis and `J * g` has positive determinant.
 
@@ -75,8 +75,8 @@ instance instIsIsometricSMulGL : IsIsometricSMul (GL (Fin 2) ℝ) ℍ where
   isometry_smul g := by
     -- a matrix of positive determinant acts as its determinant-normalized class in `PSL(2, ℝ)`
     have hpos {h : GL (Fin 2) ℝ} (hh : 0 < (h.det : ℝ)) : Isometry (h • · : ℍ → ℍ) := by
-      have e (z : ℍ) : glPosToPSL2R ⟨h, hh⟩ • z = h • z := glPosToPSL2R_smul ⟨h, hh⟩ z
-      simpa only [e] using isometry_smul ℍ (glPosToPSL2R ⟨h, hh⟩)
+      have e (z : ℍ) : glPosToPSL ⟨h, hh⟩ • z = h • z := glPosToPSL_smul ⟨h, hh⟩ z
+      simpa only [e] using isometry_smul ℍ (glPosToPSL ⟨h, hh⟩)
     rcases g.det.ne_zero.lt_or_gt with hg | hg
     · -- `g = J * (J * g)` and `J * g` has positive determinant
       have hJg : 0 < ((J * g).det : ℝ) := by simpa using hg

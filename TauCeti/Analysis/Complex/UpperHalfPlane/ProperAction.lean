@@ -69,8 +69,8 @@ instance : IsIsometricSMul (GL (Fin 2) ℝ) ℍ where
   isometry_smul g := by
     -- an element of positive determinant acts as its normalized representative in `PSL(2, ℝ)`
     have pos (h : GL (Fin 2) ℝ) (hh : 0 < h.det.val) : Isometry (h • · : ℍ → ℍ) := by
-      have hiso := isometry_smul ℍ (glPosToPSL2R ⟨h, (Matrix.mem_glpos h).2 hh⟩)
-      simpa only [glPosToPSL2R_smul, Subgroup.mk_smul] using hiso
+      have hiso := isometry_smul ℍ (glPosToPSL ⟨h, (Matrix.mem_glpos h).2 hh⟩)
+      simpa only [glPosToPSL_smul, Subgroup.mk_smul] using hiso
     rcases g.det.ne_zero.lt_or_gt with hg | hg
     · -- `g = J * (J * g)`, and `J * g` has positive determinant
       have hJg : 0 < (J * g).det.val := by simpa using hg

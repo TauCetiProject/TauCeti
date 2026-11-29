@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
 public import Mathlib.Topology.Algebra.Group.Matrix
-public import Mathlib.Topology.Algebra.Group.Quotient
 public import Mathlib.Topology.Instances.Sign
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos
 public import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
@@ -25,17 +25,14 @@ addition `R` is Hausdorff, the centre of `GL n R` is closed, so `PGL(n, R)` is a
 space.
 
 Over `ℝ` the map `PSL(n, ℝ) → PGL(n, ℝ)` is an open embedding. Its inverse on the image is induced
-by `g ↦ |det g|^(-1/n) g` on the open set of matrices of positive determinant, which rescales such
-a matrix to determinant one. In even dimension the image is the subgroup of classes of positive
-determinant, which is open because the sign of the determinant is continuous; for `n` nonempty it
-has index two (`Matrix.ProjGenLinGroup.index_range_toPGL_eq_two`). In odd dimension the map is a
-homeomorphism. In dimension two this compares discrete subgroups of the orientation-preserving
-isometry group `PSL(2, ℝ)` of the hyperbolic plane with discrete subgroups of the full isometry
-group `PGL(2, ℝ)`. For `n = 2` and matrices of positive determinant, the same normalization is the
-homomorphism `glPosToSL2R` and its projectivization `glPosToPSL2R` in
-`TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup`, split out of the AINTLIB
-`LeanModularForms` port
-(<https://github.com/CBirkbeck/AINTLIB/tree/main/projects/LeanModularForms>).
+by the determinant-one rescaling `glPosToPSL` of the open subgroup `GLPos n ℝ` of matrices of
+positive determinant, which is continuous (`continuous_glPosToPSL`). In even dimension the image is
+the subgroup of classes of positive determinant, which is open because the sign of the determinant
+is continuous; for `n` nonempty it has index two
+(`Matrix.ProjGenLinGroup.index_range_toPGL_eq_two`). In odd dimension the map is a homeomorphism.
+In dimension two this compares discrete subgroups of the orientation-preserving isometry group
+`PSL(2, ℝ)` of the hyperbolic plane with discrete subgroups of the full isometry group
+`PGL(2, ℝ)`.
 
 ## Main definitions
 
@@ -52,7 +49,10 @@ homomorphism `glPosToSL2R` and its projectivization `glPosToPSL2R` in
 * `Matrix.ProjectiveSpecialLinearGroup.continuous_toPGL`: for a topological commutative ring `R`,
   the map `PSL(n, R) → PGL(n, R)` is continuous.
 * `Matrix.ProjGenLinGroup.continuous_signDet`: in even dimension, over a linearly ordered
-  topological commutative ring with the order topology, the sign of the determinant is continuous.
+  topological commutative ring whose open half-lines are open, the sign of the determinant is
+  continuous.
+* `isOpen_glPos`, `continuous_glPosToSL`, `continuous_glPosToPSL`: the real matrices of positive
+  determinant form an open subgroup, on which the determinant-one rescaling is continuous.
 * `Matrix.ProjectiveSpecialLinearGroup.isOpenEmbedding_toPGL`: over `ℝ`, the map
   `PSL(n, ℝ) → PGL(n, ℝ)` is an open embedding.
 
@@ -104,24 +104,63 @@ instance [T2Space R] : T3Space PGL(n, R) :=
 
 section Sign
 
-variable [Fact (Even (Fintype.card n))] [LinearOrder R] [IsStrictOrderedRing R] [OrderTopology R]
+variable [Fact (Even (Fintype.card n))] [LinearOrder R] [IsStrictOrderedRing R]
+  [ClosedIicTopology R] [ClosedIciTopology R]
 
-/-- In even dimension, over a linearly ordered topological commutative ring with the order
-topology, the sign of the determinant is continuous on `PGL(n, R)`: the determinant of an
-invertible matrix is nonzero, and the sign is continuous away from zero. -/
+/-- In even dimension, over a linearly ordered topological commutative ring whose open half-lines
+are open, the sign of the determinant is continuous on `PGL(n, R)`: the determinant of an invertible
+matrix is nonzero, and the sign is locally constant on the open half-lines `(0, ∞)` and
+`(-∞, 0)`. -/
 @[continuity, fun_prop]
 theorem continuous_signDet : Continuous (signDet : PGL(n, R) → SignTypeˣ) := by
+  have hdet : Continuous fun g : GL n R ↦ (g.det : R) :=
+    Units.continuous_val.comp GeneralLinearGroup.continuous_det
   have h : Continuous fun x : PGL(n, R) ↦ (signDet x : SignType) := by
     refine isQuotientMap_mk.continuous_iff.mpr (continuous_iff_continuousAt.mpr fun g ↦ ?_)
     simp only [Function.comp_def, val_signDet_mk]
-    exact (continuousAt_sign_of_ne_zero g.det.ne_zero).comp (f := fun x : GL n R ↦ (x.det : R))
-      (Units.continuous_val.comp GeneralLinearGroup.continuous_det).continuousAt
+    rcases g.det.ne_zero.lt_or_gt with hg | hg
+    · exact continuousAt_const.congr <| Filter.eventually_of_mem
+        ((isOpen_Iio.preimage hdet).mem_nhds hg) fun x hx ↦ (sign_neg hx).symm
+    · exact continuousAt_const.congr <| Filter.eventually_of_mem
+        ((isOpen_Ioi.preimage hdet).mem_nhds hg) fun x hx ↦ (sign_pos hx).symm
   exact Units.continuous_iff.mpr
     ⟨h, by simpa only [Function.comp_def, map_inv] using h.comp continuous_inv⟩
 
 end Sign
 
 end Matrix.ProjGenLinGroup
+
+section GLPos
+
+open Matrix
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- The real matrices of positive determinant form an open subgroup of `GL n ℝ`. -/
+theorem isOpen_glPos : IsOpen (GLPos n ℝ : Set (GL n ℝ)) :=
+  isOpen_lt continuous_const (Units.continuous_val.comp GeneralLinearGroup.continuous_det)
+
+/-- The determinant-one rescaling `GLPos n ℝ → SL(n, ℝ)` is continuous. -/
+@[continuity, fun_prop]
+theorem continuous_glPosToSL :
+    Continuous (glPosToSL : GLPos n ℝ → SpecialLinearGroup n ℝ) := by
+  have hdet : Continuous fun g : GLPos n ℝ ↦ ((g : GL n ℝ).det : ℝ) :=
+    (Units.continuous_val.comp GeneralLinearGroup.continuous_det).comp continuous_subtypeVal
+  have h : Continuous fun g : GLPos n ℝ ↦
+      ((glPosToSL g : SpecialLinearGroup n ℝ) : Matrix n n ℝ) := by
+    simp only [glPosToSL_coe_matrix]
+    exact ((hdet.rpow_const fun _ ↦ Or.inr (by positivity)).inv₀
+      fun g ↦ (Real.rpow_pos_of_pos ((mem_glpos _).mp g.property) _).ne').smul
+        (Units.continuous_val.comp continuous_subtypeVal)
+  exact continuous_induced_rng.mpr h
+
+/-- The determinant-one rescaling `GLPos n ℝ → PSL(n, ℝ)` is continuous. -/
+@[continuity, fun_prop]
+theorem continuous_glPosToPSL :
+    Continuous (glPosToPSL : GLPos n ℝ → ProjectiveSpecialLinearGroup n ℝ) :=
+  (QuotientGroup.continuous_mk.comp continuous_glPosToSL).congr fun g ↦ (glPosToPSL_apply g).symm
+
+end GLPos
 
 namespace Matrix.ProjectiveSpecialLinearGroup
 
@@ -146,66 +185,17 @@ section Real
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- The positive scalar `|det g|^(-1/n)`, which rescales `g` to a matrix of determinant `±1`. -/
-private noncomputable def normScalar (g : GL n ℝ) : ℝ :=
-  (|(g.det : ℝ)| ^ ((Fintype.card n : ℝ)⁻¹))⁻¹
-
-private theorem continuous_normScalar : Continuous (normScalar (n := n)) :=
-  ((Units.continuous_val.comp GeneralLinearGroup.continuous_det).abs.rpow_const
-    fun _ ↦ Or.inr (by positivity)).inv₀
-      fun g ↦ (Real.rpow_pos_of_pos (abs_pos.mpr g.det.ne_zero) _).ne'
-
-private theorem normScalar_pos (g : GL n ℝ) : 0 < normScalar g :=
-  inv_pos.mpr (Real.rpow_pos_of_pos (abs_pos.mpr g.det.ne_zero) _)
-
-private theorem normScalar_pow (g : GL n ℝ) :
-    normScalar g ^ Fintype.card n = |(g.det : ℝ)|⁻¹ := by
-  rcases isEmpty_or_nonempty n with hn | hn
-  · simp [normScalar]
-  rw [normScalar, inv_pow, Real.rpow_inv_natCast_pow (abs_nonneg _) Fintype.card_ne_zero]
-
-/-- A matrix of determinant one needs no rescaling. -/
-private theorem normScalar_toGL (s : SpecialLinearGroup n ℝ) :
-    normScalar (SpecialLinearGroup.toGL s) = 1 := by
-  simp [normScalar]
-
-/-- The image of a subset `U` of `PSL(n, ℝ)` in `PGL(n, ℝ)` is the image of the matrices of
-positive determinant whose rescaling to determinant one lies over `U`. Here `W` is a set of
-matrices cutting out the preimage of `U` in `SL(n, ℝ)`. -/
-private theorem image_toPGL_eq_image_mk {U : Set (ProjectiveSpecialLinearGroup n ℝ)}
-    {W : Set (Matrix n n ℝ)}
-    (hWU : Subtype.val ⁻¹' W = (QuotientGroup.mk ⁻¹' U : Set (SpecialLinearGroup n ℝ))) :
-    toPGL '' U = (mk : GL n ℝ → PGL(n, ℝ)) ''
-      ({g | 0 < (g.det : ℝ)} ∩ (fun g : GL n ℝ ↦ normScalar g • (g : Matrix n n ℝ)) ⁻¹' W) := by
-  ext x
-  constructor
-  · rintro ⟨u, hu, rfl⟩
-    obtain ⟨s, rfl⟩ := QuotientGroup.mk_surjective u
-    have hs : s ∈ (Subtype.val ⁻¹' W : Set (SpecialLinearGroup n ℝ)) := hWU ▸ hu
-    refine ⟨SpecialLinearGroup.toGL s, ⟨by simp, ?_⟩, (toPGL_mk s).symm⟩
-    simpa [normScalar_toGL] using Set.mem_preimage.mp hs
-  · rintro ⟨g, ⟨hg, hgW⟩, rfl⟩
-    have hdet : (normScalar g • (g : Matrix n n ℝ)).det = 1 := by
-      rw [Matrix.det_smul, normScalar_pow, ← GeneralLinearGroup.val_det_apply, abs_of_pos hg,
-        inv_mul_cancel₀ hg.ne']
-    obtain ⟨s, hs⟩ : ∃ s : SpecialLinearGroup n ℝ,
-        (s : Matrix n n ℝ) = normScalar g • (g : Matrix n n ℝ) := ⟨⟨_, hdet⟩, rfl⟩
-    have hsW : s ∈ (Subtype.val ⁻¹' W : Set (SpecialLinearGroup n ℝ)) :=
-      show (s : Matrix n n ℝ) ∈ W from hs ▸ (hgW : normScalar g • (g : Matrix n n ℝ) ∈ W)
-    have hsU : s ∈ (QuotientGroup.mk ⁻¹' U : Set (SpecialLinearGroup n ℝ)) := hWU ▸ hsW
-    refine ⟨s, hsU,
-      (mk_eq_mk_iff.mpr ⟨Units.mk0 _ (normScalar_pos g).ne', Units.ext ?_⟩).symm⟩
-    rw [SpecialLinearGroup.coe_GL_coe_matrix, hs]
-    simp [← Matrix.smul_one_eq_diagonal]
-
-/-- Over `ℝ`, the map `PSL(n, ℝ) → PGL(n, ℝ)` is open. -/
+/-- Over `ℝ`, the map `PSL(n, ℝ) → PGL(n, ℝ)` is open: the image of an open set `U` is the image
+under the open projection `mk` of the preimage of `U` under the continuous rescaling
+`glPosToPSL`, which is open in the open subgroup `GLPos n ℝ`. -/
 theorem isOpenMap_toPGL : IsOpenMap (toPGL : ProjectiveSpecialLinearGroup n ℝ → PGL(n, ℝ)) := by
   intro U hU
-  obtain ⟨W, hW, hWU⟩ := isOpen_induced_iff.mp (hU.preimage QuotientGroup.continuous_mk)
-  rw [image_toPGL_eq_image_mk hWU]
-  exact isOpenQuotientMap_mk.isOpenMap _ ((isOpen_lt continuous_const
-    (Units.continuous_val.comp GeneralLinearGroup.continuous_det)).inter
-      (hW.preimage (continuous_normScalar.smul Units.continuous_val)))
+  have hU' : toPGL '' U = mk '' (Subtype.val '' (glPosToPSL ⁻¹' U)) := by
+    conv_lhs => rw [← Set.image_preimage_eq U glPosToPSL_surjective]
+    simp only [Set.image_image, toPGL_glPosToPSL]
+  rw [hU']
+  exact isOpenQuotientMap_mk.isOpenMap _ (isOpen_glPos.isOpenMap_subtypeVal _
+    (hU.preimage continuous_glPosToPSL))
 
 /-- Over `ℝ`, the map `PSL(n, ℝ) → PGL(n, ℝ)` is an open embedding. In even dimension its image is
 the open subgroup of classes of positive determinant (`Matrix.ProjGenLinGroup.ker_signDet`). -/

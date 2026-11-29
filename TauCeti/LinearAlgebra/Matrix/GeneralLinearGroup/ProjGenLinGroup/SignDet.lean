@@ -5,16 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.FieldTheory.IsRealClosed.Real
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Determinant
 
 /-!
 # In even positive dimension, `PSL(n, ℝ)` has index two in `PGL(n, ℝ)`
 
-A positive real number has a real `n`-th root, so a real matrix of positive determinant is a scalar
-multiple of a matrix of determinant one, and its class in `PGL(n, ℝ)` comes from `PSL(n, ℝ)`. In
-odd dimension every class has a representative of positive determinant, since multiplying by `-1`
-flips the sign of the determinant, so `PSL(n, ℝ) → PGL(n, ℝ)` is onto.
+A real matrix of positive determinant is a scalar multiple of its determinant-one rescaling
+`glPosToSL`, so its class in `PGL(n, ℝ)` comes from `PSL(n, ℝ)`. In odd dimension every nonzero
+real number has a real `n`-th root, so `PSL(n, ℝ) → PGL(n, ℝ)` is onto.
 
 In even dimension the sign of the determinant is well defined on `PGL(n, ℝ)`, since scaling a
 matrix by `λ` multiplies its determinant by the positive number `λⁿ`. This is Mathlib's
@@ -29,10 +29,11 @@ ones.
 
 * `Matrix.ProjGenLinGroup.mk_mem_range_toPGL_of_det_pos`: the class of a real matrix of positive
   determinant lies in the image of `PSL(n, ℝ)`.
-* `Matrix.ProjectiveSpecialLinearGroup.toPGL_surjective_of_odd`: in odd dimension the map
+* `Matrix.ProjectiveSpecialLinearGroup.toPGL_surj_of_odd`: in odd dimension the map
   `PSL(n, ℝ) → PGL(n, ℝ)` is onto.
 * `Matrix.ProjGenLinGroup.mk_mem_range_toPGL_iff_det_pos`: in even dimension, the class of a real
-  matrix lies in the image of `PSL(n, ℝ)` exactly when its determinant is positive.
+  matrix lies in the image of `PSL(n, ℝ)` exactly when its determinant is positive; the simp
+  normal form of this criterion is `Matrix.ProjGenLinGroup.exists_toPGL_eq_mk_iff_det_pos`.
 * `Matrix.ProjGenLinGroup.ker_signDet`: in even dimension, the kernel of the sign of the
   determinant on `PGL(n, ℝ)` is the image of `PSL(n, ℝ)`.
 * `Matrix.ProjGenLinGroup.signDet_surjective`: for nonempty matrices of even size over a linearly
@@ -55,13 +56,8 @@ namespace Matrix.ProjGenLinGroup
 
 /-- The class in `PGL(n, ℝ)` of a real matrix of positive determinant comes from `PSL(n, ℝ)`. -/
 theorem mk_mem_range_toPGL_of_det_pos {g : GL n ℝ} (hg : 0 < (g.det : ℝ)) :
-    mk g ∈ (ProjectiveSpecialLinearGroup.toPGL (n := n) (R := ℝ)).range := by
-  rw [ProjectiveSpecialLinearGroup.range_toPGL, mk_mem_range_toPGL_iff]
-  rcases isEmpty_or_nonempty n with hn | hn
-  · exact ⟨1, Units.ext (by simp)⟩
-  · refine ⟨Units.mk0 ((g.det : ℝ) ^ ((Fintype.card n : ℝ)⁻¹))
-      (Real.rpow_pos_of_pos hg _).ne', Units.ext ?_⟩
-    simpa using Real.rpow_inv_natCast_pow hg.le Fintype.card_ne_zero
+    mk g ∈ (ProjectiveSpecialLinearGroup.toPGL (n := n) (R := ℝ)).range :=
+  ⟨glPosToPSL ⟨g, hg⟩, toPGL_glPosToPSL ⟨g, hg⟩⟩
 
 end Matrix.ProjGenLinGroup
 
@@ -69,17 +65,14 @@ namespace Matrix.ProjectiveSpecialLinearGroup
 
 open ProjGenLinGroup
 
-/-- In odd dimension, every class in `PGL(n, ℝ)` comes from `PSL(n, ℝ)`: multiplying a
-representative by `-1` makes its determinant positive if it was negative. -/
-theorem toPGL_surjective_of_odd (h : Odd (Fintype.card n)) :
-    Function.Surjective (toPGL (n := n) (R := ℝ)) := by
-  refine MonoidHom.range_eq_top.mp (eq_top_iff.mpr fun x _ ↦ ?_)
-  induction x using induction_on with
-  | mk g =>
-    rcases g.det.ne_zero.lt_or_gt with hg | hg
-    · rw [← mul_one (mk g), ← mk_scalar (n := n) (-1), ← map_mul]
-      exact mk_mem_range_toPGL_of_det_pos (by simpa [h.neg_one_pow] using hg)
-    · exact mk_mem_range_toPGL_of_det_pos hg
+/-- In odd dimension, every class in `PGL(n, ℝ)` comes from `PSL(n, ℝ)`: every nonzero real number
+has a real `n`-th root. -/
+theorem toPGL_surj_of_odd (h : Odd (Fintype.card n)) :
+    Function.Surjective (toPGL (n := n) (R := ℝ)) :=
+  toPGL_surj_of_roots fun r ↦ by
+    obtain ⟨k, hk⟩ := IsRealClosed.exists_eq_pow_of_odd (r : ℝ) h
+    have hk0 : k ≠ 0 := fun hk0 ↦ r.ne_zero (by rw [hk, hk0, zero_pow h.pos.ne'])
+    exact ⟨Units.mk0 k hk0, Units.ext (by simp [hk])⟩
 
 end Matrix.ProjectiveSpecialLinearGroup
 
@@ -98,6 +91,14 @@ theorem mk_mem_range_toPGL_iff_det_pos {g : GL n ℝ} :
   obtain ⟨u, hu⟩ := hg
   exact hu ▸ (Fact.out : Even (Fintype.card n)).pow_pos u.ne_zero
 
+/-- In even dimension, a real projective matrix `mk g` is the image of an element of `PSL(n, ℝ)`
+exactly when `det g` is positive. This is the simp normal form of
+`mk_mem_range_toPGL_iff_det_pos`. -/
+@[simp]
+theorem exists_toPGL_eq_mk_iff_det_pos {g : GL n ℝ} :
+    (∃ s, ProjectiveSpecialLinearGroup.toPGL s = mk g) ↔ 0 < (g.det : ℝ) :=
+  MonoidHom.mem_range.symm.trans mk_mem_range_toPGL_iff_det_pos
+
 /-- In even dimension, a real projective matrix comes from `PSL(n, ℝ)` exactly when its
 determinant is positive. -/
 theorem ker_signDet :
@@ -106,8 +107,8 @@ theorem ker_signDet :
   ext x
   induction x using induction_on with
   | mk g =>
-    rw [mk_mem_range_toPGL_iff_det_pos, MonoidHom.mem_ker, ← Units.val_inj, val_signDet_mk,
-      Units.val_one, sign_eq_one_iff]
+    rw [MonoidHom.mem_ker, ← Units.val_eq_one, val_signDet_mk, sign_eq_one_iff,
+      mk_mem_range_toPGL_iff_det_pos]
 
 /-- Over a linearly ordered commutative ring, for nonempty matrices of even size, the sign of the
 determinant is onto `{±1}`. -/
@@ -138,7 +139,7 @@ instance finiteIndex_range_toPGL :
   · have : Fact (Even (Fintype.card n)) := ⟨h⟩
     rw [← ker_signDet]
     infer_instance
-  · rw [MonoidHom.range_eq_top.mpr (ProjectiveSpecialLinearGroup.toPGL_surjective_of_odd h)]
+  · rw [MonoidHom.range_eq_top.mpr (ProjectiveSpecialLinearGroup.toPGL_surj_of_odd h)]
     infer_instance
 
 end Matrix.ProjGenLinGroup

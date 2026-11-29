@@ -6,9 +6,6 @@ Authors: Chris Birkbeck, The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
--- not redundant: supplies the scoped `GL(n, R)⁺` notation, which the projective import
--- does not re-export under the module system
-public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup
 public import TauCeti.GroupTheory.Index.Basic
 public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.FinTwo
@@ -30,16 +27,16 @@ The algebraic maps connecting the matrix groups of the modular theory to `PSL(2,
   (`Subgroup.relIndex_map_sl2zToPSL2R`). When `H` is normal, its image is normalized by the image
   of `SL(2, ℤ)` (`Subgroup.conjAct_sl2zToPSL2R_smul_map`), so it is a normal subgroup of the
   level-one group (`Subgroup.normal_subgroupOf_map_sl2zToPSL2R`).
-* `glPosToSL2R : GL(2, ℝ)⁺ →* SL(2, ℝ)` — the det-normalized representative
-  `(√det g)⁻¹ • g`, a monoid homomorphism since positive scalars are central and `√` is
-  multiplicative on them; `glPosToPSL2R` is its projectivization.
 * `TauCeti.pslS : PSL(2, ℝ)` — the image of `ModularGroup.S` (`pslS_eq_mk`), squaring to the
   identity (`pslS_mul_self`, `pslS_inv`).
+
+The determinant-one rescaling of real matrices of positive determinant, `glPosToSL` and
+`glPosToPSL`, is in `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos`.
 
 The actions of these groups on the upper half-plane, and the compatibility of these maps
 with them, are in `TauCeti/Analysis/Complex/UpperHalfPlane/PSL/Action.lean`.
 
-`sl2zToPSL2R`, `psl2zToPSL2R`, and `glPosToSL2R`/`glPosToPSL2R` are split out of the AINTLIB
+`sl2zToPSL2R` and `psl2zToPSL2R` are split out of the AINTLIB
 `LeanModularForms` port (`LeanModularForms/Modularforms/PSL2Action.lean`,
 <https://github.com/CBirkbeck/AINTLIB/tree/main/projects/LeanModularForms>); `pslS` is not part
 of that port. All are pure matrix-group algebra with no dependence on `ℍ`.
@@ -249,54 +246,3 @@ theorem pslS_mul_self : pslS * pslS = 1 := by
 theorem pslS_inv : pslS⁻¹ = pslS := inv_eq_of_mul_eq_one_right pslS_mul_self
 
 end TauCeti
-
-/-- The det-normalized `SL(2, ℝ)` representative of a `GL(2, ℝ)⁺` element, as a monoid
-homomorphism: the matrix `(√ det g)⁻¹ • g` has determinant `1`, and normalization is
-multiplicative because positive scalars are central and `√` is multiplicative on them. -/
-def glPosToSL2R : GL(2, ℝ)⁺ →* SL(2, ℝ) where
-  toFun g :=
-    ⟨(Real.sqrt ((g : GL (Fin 2) ℝ).det.val))⁻¹ •
-        ((g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ), by
-      have hg_pos : 0 < ((g : GL (Fin 2) ℝ).det.val : ℝ) := g.property
-      -- the subtype's defining property is stated through `Subtype.val`; `change` exposes
-      -- the determinant of the underlying smul-matrix, which no rewriting lemma names
-      change ((Real.sqrt ((g : GL (Fin 2) ℝ).det.val))⁻¹ •
-          ((g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ)).det = 1
-      rw [Matrix.det_smul, Fintype.card_fin, inv_pow, Real.sq_sqrt hg_pos.le]
-      exact inv_mul_cancel₀ (ne_of_gt hg_pos)⟩
-  map_one' := by
-    apply Subtype.ext
-    simp
-  map_mul' g h := by
-    apply Subtype.ext
-    have hg_pos : 0 < ((g : GL (Fin 2) ℝ).det.val : ℝ) := g.property
-    have h_det : ((g * h : GL(2, ℝ)⁺) : GL (Fin 2) ℝ).det.val =
-        (g : GL (Fin 2) ℝ).det.val * (h : GL (Fin 2) ℝ).det.val := by
-      simp [Units.val_mul]
-    have h_mat : (((g * h : GL(2, ℝ)⁺) : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) =
-        ((g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) *
-          ((h : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) := by
-      simp [Units.val_mul]
-    -- `Subtype.ext` reduces to the value level, where the normalized matrix of a product
-    -- is definitionally the smul-matrix of the coerced product; `change` states it since
-    -- the `glPosToSL2R`-value has no `coe_mk`-style equation before this definition ends
-    change (Real.sqrt (((g * h : GL(2, ℝ)⁺) : GL (Fin 2) ℝ).det.val))⁻¹ •
-        (((g * h : GL(2, ℝ)⁺) : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) = _
-    rw [h_det, h_mat, Real.sqrt_mul hg_pos.le, mul_inv]
-    rw [← smul_mul_smul_comm]
-    rfl
-
-/-- The matrix of the det-normalized representative: `(√det g)⁻¹ • g`. -/
-@[simp] theorem glPosToSL2R_coe_matrix (g : GL(2, ℝ)⁺) :
-    ((glPosToSL2R g : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ) =
-      (Real.sqrt ((g : GL (Fin 2) ℝ).det.val))⁻¹ •
-        ((g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) := (rfl)
-
-/-- The projective representative of a `GL(2, ℝ)⁺` element: the composition of
-`glPosToSL2R` with the projection to `PSL(2, ℝ)`, a monoid homomorphism. -/
-def glPosToPSL2R : GL(2, ℝ)⁺ →* PSL(2, ℝ) :=
-  (QuotientGroup.mk' (Subgroup.center SL(2, ℝ))).comp glPosToSL2R
-
-/-- `glPosToPSL2R` is the class of the det-normalized representative. -/
-@[simp] theorem glPosToPSL2R_apply (g : GL(2, ℝ)⁺) :
-    glPosToPSL2R g = (↑(glPosToSL2R g) : PSL(2, ℝ)) := (rfl)

@@ -19,9 +19,10 @@ Conversely, discreteness of a subgroup `K` of a group with separately continuous
 (for instance a topological group) can be read on an open piece:
 if `f : G →* G'` is an open homomorphism, for instance the inclusion of an open subgroup, and the
 preimage of `K` under `f` is discrete, then `K` is discrete
-(`Subgroup.discreteTopology_of_comap`). Only a neighbourhood of the identity matters, and `f`
-carries one onto a neighbourhood of the identity of `G'`. This passes discreteness of a subgroup of
-`PSL(2, ℝ)` to subgroups of `PGL(2, ℝ)` that meet the open image of `PSL(2, ℝ)` in its image.
+(`IsOpenMap.discreteTopology_of_subgroup_comap`). Only a neighbourhood of the identity matters,
+and `f` carries one onto a neighbourhood of the identity of `G'`. This passes discreteness of a
+subgroup of `PSL(2, ℝ)` to subgroups of `PGL(2, ℝ)` that meet the open image of `PSL(2, ℝ)` in its
+image.
 -/
 
 public section
@@ -40,18 +41,25 @@ instance discreteTopology_subgroupOf (N : Subgroup G) : DiscreteTopology (Γ.sub
 
 end Trace
 
+end Subgroup
+
+namespace IsOpenMap
+
 variable {G G' : Type*} [Group G] [TopologicalSpace G] [Group G'] [TopologicalSpace G']
   [SeparatelyContinuousMul G']
 
 /-- A subgroup `K` of a group with separately continuous multiplication is discrete as soon as its
 preimage under an open group homomorphism `f` is discrete: the image under `f` of a neighbourhood
 isolating the identity in the preimage isolates the identity in `K`. -/
-theorem discreteTopology_of_comap {f : G →* G'} (hf : IsOpenMap f) {K : Subgroup G'}
+theorem discreteTopology_of_subgroup_comap {f : G →* G'} (hf : IsOpenMap f) {K : Subgroup G'}
     [DiscreteTopology (K.comap f)] : DiscreteTopology K := by
   have : SeparatelyContinuousMul K := K.toSubmonoid.separatelyContinuousMul
-  have h1 : (K : Set G').restrictPreimage f '' ({1} : Set (K.comap f)) = {1} :=
-    Set.image_singleton.trans (congrArg _ (Subtype.ext (map_one f)))
+  have h1 : (K : Set G').restrictPreimage f '' ({1} : Set (K.comap f)) = {1} := by
+    refine Set.image_singleton.trans (congrArg _ (Subtype.ext ?_))
+    -- `restrictPreimage` is defined on `f ⁻¹' K`, which agrees with `K.comap f` only up to
+    -- unfolding, so its value `f 1` at `1` is read off by definition rather than rewritten
+    exact map_one f
   exact discreteTopology_of_isOpen_singleton_one
     (h1 ▸ hf.restrictPreimage (K : Set G') _ (isOpen_discrete ({1} : Set (K.comap f))))
 
-end Subgroup
+end IsOpenMap
