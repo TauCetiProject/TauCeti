@@ -15,28 +15,22 @@ import TauCeti.NumberTheory.NumberField.DedekindZeta.Basic
 /-!
 # `3-4-1` nonvanishing for norm-twisted-square ideal weights
 
-Let `K` be a number field and `χ : TauCeti.MultiplicativeIdealWeight K` a completely multiplicative
-ideal weight whose pointwise square `χ ^ 2` is a purely imaginary norm twist
-`I ↦ N(I) ^ (u * I)` on its good ideals (`(χ ^ 2).IsNormTwistOnGood u`). Then `χ` is
-automatically unitary (`TauCeti.MultiplicativeIdealWeight.unitaryOfIsNormTwistOnGoodSq`), and
-`L(χ ^ 2, ·)` agrees on `Re s > 1` with the `u * I`-translate of a Dedekind zeta function with
-finitely many Euler factors removed. By
-`TauCeti.exists_differentiableOn_eq_LSeries_ofBadPrimes`, that translate continues
-continuously to every point of `Re s = 1` except `1 + u * I`, so the `3-4-1` inequality rules out
-zeros at any point `s` of the line `Re s = 1` except possibly `s = 1 + (u / 2) * I` for any
-continuation `L` of `L(χ, ·)` that is complex differentiable at `s`.
+Let `K` be a number field and `χ : TauCeti.MultiplicativeIdealWeight K` satisfy
+`(χ ^ 2).IsNormTwistOnGood u` (`χ ^ 2` is `I ↦ N(I) ^ (u * I)` on its good ideals). Then `χ` is
+unitary (`unitaryOfIsNormTwistOnGoodSq`) and `L(χ ^ 2, ·)` agrees on `Re s > 1` with the
+`u * I`-translate of a Dedekind zeta function with finitely many Euler factors removed, so the
+`3-4-1` inequality rules out zeros of any continuation `L` differentiable at `s` on
+`Re s = 1 \ {1 + (u / 2) * I}`.
 
 ## Main results
 
-* `TauCeti.MultiplicativeIdealWeight.ne_zero_of_eqOn_LSeries_of_isNormTwistOnGood_sq`: `3-4-1`
-  nonvanishing on `Re s = 1` away from `1 + (u / 2) * I` when `(χ ^ 2).IsNormTwistOnGood u`.
+* `TauCeti.MultiplicativeIdealWeight.ne_zero_of_eqOn_LSeries_of_isNormTwistOnGood_sq`
 
 ## References
 
-* H. Davenport, *Multiplicative Number Theory*, Chapter 4, for the `3-4-1` argument.
-* The global argument follows Mathlib's `DirichletCharacter.LFunction_ne_zero_of_re_eq_one` in
-  `Mathlib/NumberTheory/LSeries/Nonvanishing.lean` (Michael Stoll, David Loeffler, and
-  Terence Tao).
+* H. Davenport, *Multiplicative Number Theory*, Chapter 4; Mathlib's
+  `DirichletCharacter.LFunction_ne_zero_of_re_eq_one`
+  (`Mathlib/NumberTheory/LSeries/Nonvanishing.lean`).
 -/
 
 public section
@@ -62,23 +56,16 @@ theorem ne_zero_of_eqOn_LSeries_of_isNormTwistOnGood_sq
     ⟨(χ ^ 2).finite_badPrimes.toFinset, (χ ^ 2).finite_badPrimes.coe_toFinset.symm⟩
   obtain ⟨T, hT, hTL⟩ := exists_differentiableOn_eq_LSeries_ofBadPrimes K S
   set w₀ : ℂ := 2 * s - 1 - (u : ℂ) * Complex.I
-  have hw₀re : w₀.re = 1 := by norm_num [w₀, hs]
-  have hw₀ : w₀ ≠ 1 := fun h ↦ hsu (by linear_combination h / 2)
-  have hcont : ContinuousAt (fun z : ℂ ↦ T (z - (u : ℂ) * Complex.I)) (2 * s - 1) := by
-    have hopen : IsOpen ({z : ℂ | 1 - 1 / (Module.finrank ℚ K : ℝ) < z.re} \ {1}) :=
-      (isOpen_lt continuous_const Complex.continuous_re).sdiff isClosed_singleton
-    have hT₀ : ContinuousAt T w₀ :=
-      (hT.differentiableAt (hopen.mem_nhds
-        ⟨setOf_one_le_re_subset_setOf_one_sub_one_div_finrank_lt_re K hw₀re.ge, hw₀⟩)).continuousAt
-    exact hT₀.comp_of_eq (continuousAt_id.sub continuousAt_const) rfl
-  have hLL' : Set.EqOn L
-      (LSeries (normCoeff K (unitaryOfIsNormTwistOnGoodSq hχ₂).toIdealArithmeticFunction))
-      {z | 1 < z.re} := by
-    rw [UnitaryIdealWeight.toIdealArithmeticFunction_eq_val, val_unitaryOfIsNormTwistOnGoodSq]
-    exact hLL
-  refine (unitaryOfIsNormTwistOnGoodSq hχ₂).ne_zero_of_eqOn_LSeries hs hLs hLL' hcont fun z hz ↦ ?_
-  have hz' : 1 < (z - (u : ℂ) * Complex.I).re := by simpa using hz
-  rw [UnitaryIdealWeight.toIdealArithmeticFunction_eq_val, UnitaryIdealWeight.val_pow,
-    val_unitaryOfIsNormTwistOnGoodSq, hχ₂.LSeries_normCoeff hS, hTL hz']
+  have hcont : ContinuousAt (fun z : ℂ ↦ T (z - (u : ℂ) * Complex.I)) (2 * s - 1) :=
+    ((hT.differentiableAt (((isOpen_lt continuous_const Complex.continuous_re).sdiff
+      isClosed_singleton).mem_nhds
+        ⟨setOf_one_le_re_subset_setOf_one_sub_one_div_finrank_lt_re K (by norm_num [w₀, hs] :
+            1 ≤ w₀.re),
+          fun (h : w₀ = 1) ↦ hsu (by linear_combination h / 2)⟩)).continuousAt).comp_of_eq
+      (continuousAt_id.sub continuousAt_const) rfl
+  refine (unitaryOfIsNormTwistOnGoodSq hχ₂).ne_zero_of_eqOn_LSeries hs hLs ?_ hcont fun z hz ↦ ?_
+  · rwa [UnitaryIdealWeight.toIdealArithmeticFunction_eq_val, val_unitaryOfIsNormTwistOnGoodSq]
+  · rw [UnitaryIdealWeight.toIdealArithmeticFunction_eq_val, UnitaryIdealWeight.val_pow,
+      val_unitaryOfIsNormTwistOnGoodSq, hχ₂.LSeries_normCoeff hS, hTL (by simpa using hz)]
 
 end TauCeti.MultiplicativeIdealWeight

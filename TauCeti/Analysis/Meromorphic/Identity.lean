@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Meromorphic.NormalForm
-import TauCeti.Analysis.Complex.HalfPlaneIdentity
+import Mathlib.Analysis.Complex.ReImTopology
+import Mathlib.Analysis.Meromorphic.IsolatedZeros
 
 /-!
 # Identity principles for meromorphic functions
@@ -55,10 +56,11 @@ theorem MeromorphicNFOn.eqOn_of_isPreconnected
 boundary.** Two functions meromorphic at `a : ℂ` that agree on the `Re z > a.re` side of a
 neighbourhood of `a` agree on a punctured neighbourhood of `a`. -/
 theorem MeromorphicAt.eventuallyEq_nhdsNE_of_eventuallyEq_re_gt
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     {f g : ℂ → E} {a : ℂ} (hf : MeromorphicAt f a) (hg : MeromorphicAt g a)
     (hfg : f =ᶠ[𝓝[{z : ℂ | a.re < z.re}] a] g) :
-    f =ᶠ[𝓝[≠] a] g :=
-  TauCeti.eventuallyEq_nhdsNE_of_differentiableAt_of_eventuallyEq_re_gt
-    (hf.eventually_analyticAt.mono fun _ h ↦ h.differentiableAt)
-    (hg.eventually_analyticAt.mono fun _ h ↦ h.differentiableAt) hfg
+    f =ᶠ[𝓝[≠] a] g := by
+  have hne : (𝓝[{z : ℂ | a.re < z.re}] a).NeBot :=
+    mem_closure_iff_nhdsWithin_neBot.1 (by simp [Complex.closure_setOfPred_lt_re])
+  exact (hf.frequently_eq_iff_eventuallyEq hg).mp <|
+    hfg.frequently.filter_mono <| nhdsWithin_mono _ fun _ hz ↦ ne_of_apply_ne Complex.re hz.ne'

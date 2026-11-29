@@ -343,13 +343,12 @@ theorem mem_range_toDirichletCharacter_iff {𝔪 : Modulus ℚ}
   let n := Ideal.absNorm 𝔪.finitePart
   have hn : n ≠ 0 := Ideal.absNorm_eq_zero_iff.not.mpr 𝔪.finitePart_ne_bot
   have hfin : 𝔪.finitePart = (ratModulus n hn).finitePart := (ratModulus_finitePart_absNorm 𝔪).symm
-  have hiff : ψ ∈ Set.range (toDirichletCharacter (𝔪 := 𝔪)) ↔
-      ∃ χ : RayClassCharacter 𝔪,
-        χ.induced (dvd_ratModulus_absNorm 𝔪) = (ratDirichletEquiv n hn).symm ψ := by
-    refine exists_congr fun χ ↦ ?_
-    rw [toDirichletCharacter_apply]
-    exact ⟨fun h ↦ by rw [← h]; exact (MulEquiv.symm_apply_apply _ _).symm,
-      fun h ↦ by rw [h]; exact MulEquiv.apply_symm_apply _ _⟩
+  have hiff : ψ ∈ Set.range (toDirichletCharacter (𝔪 := 𝔪)) ↔ ∃ χ : RayClassCharacter 𝔪,
+      χ.induced (dvd_ratModulus_absNorm 𝔪) = (ratDirichletEquiv n hn).symm ψ :=
+    exists_congr fun χ ↦ by
+      rw [toDirichletCharacter_apply]
+      exact ⟨fun h ↦ by rw [← h]; exact (MulEquiv.symm_apply_apply _ _).symm,
+        fun h ↦ by rw [h]; exact MulEquiv.apply_symm_apply _ _⟩
   rw [hiff]
   by_cases hinf : 𝔪.infinitePart.Nonempty
   · rw [exists_induced_eq_iff_of_finitePart_eq (dvd_ratModulus_absNorm 𝔪) hfin,
@@ -360,21 +359,19 @@ theorem mem_range_toDirichletCharacter_iff {𝔪 : Modulus ℚ}
       hs w (by convert hw₀ using 1; exact Subtype.ext (Subsingleton.elim _ _))
     rw [hs1, Prod.mk_one_one, map_one, map_one]
   · rw [or_iff_right hinf]
-    have hinf_empty : 𝔪.infinitePart = ∅ := Finset.not_nonempty_iff_eq_empty.mp hinf
     have : NeZero n := ⟨hn⟩
     have hspan : 𝔪 = Modulus.spanNat ℚ n := Modulus.ext
       (hfin.trans (ratModulus_finitePart n hn) |>.trans
         (Modulus.spanNat_finitePart (K := ℚ) n).symm)
-      (hinf_empty.trans (Modulus.spanNat_infinitePart (K := ℚ) n).symm)
-    have h₁ : Modulus.spanNat ℚ n ∣ 𝔪 := hspan ▸ Modulus.dvd_refl _
-    have h₂ : 𝔪 ∣ Modulus.spanNat ℚ n := hspan.symm ▸ Modulus.dvd_refl _
+      ((Finset.not_nonempty_iff_eq_empty.mp hinf).trans
+        (Modulus.spanNat_infinitePart (K := ℚ) n).symm)
     have hη := even_ratDirichletEquiv_iff_exists_induced
       (spanNat_dvd_ratModulus (n := n) (hn := hn)) ((ratDirichletEquiv n hn).symm ψ)
-    rw [MulEquiv.apply_symm_apply] at hη
-    rw [hη]
-    refine ⟨fun ⟨χ, hχ⟩ ↦ ⟨χ.induced h₂, ?_⟩, fun ⟨χ, hχ⟩ ↦ ⟨χ.induced h₁, ?_⟩⟩
-    · rwa [RayClassCharacter.induced_trans]
-    · rwa [RayClassCharacter.induced_trans]
+    rw [MulEquiv.apply_symm_apply] at hη; rw [hη]
+    exact ⟨fun ⟨χ, hχ⟩ ↦ ⟨χ.induced (hspan.symm ▸ Modulus.dvd_refl _),
+        by rwa [RayClassCharacter.induced_trans]⟩,
+      fun ⟨χ, hχ⟩ ↦ ⟨χ.induced (hspan ▸ Modulus.dvd_refl _),
+        by rwa [RayClassCharacter.induced_trans]⟩⟩
 
 /-- When `𝔪` includes the real place of `ℚ`, `toDirichletCharacter` is surjective. -/
 theorem surjective_toDirichletCharacter_of_infinitePart_nonempty {𝔪 : Modulus ℚ}
@@ -387,8 +384,7 @@ Dirichlet characters. -/
 theorem mem_range_toDirichletCharacter_iff_even {𝔪 : Modulus ℚ} (h : 𝔪.infinitePart = ∅)
     {ψ : DirichletCharacter ℂ (Ideal.absNorm 𝔪.finitePart)} :
     ψ ∈ Set.range (toDirichletCharacter (𝔪 := 𝔪)) ↔ ψ.Even := by
-  rw [mem_range_toDirichletCharacter_iff, h]
-  simp
+  rw [mem_range_toDirichletCharacter_iff, h]; simp
 
 /-- For any nonzero ideal `J : Ideal (𝓞 ℚ)`, `χ.toDirichletCharacter (Ideal.absNorm J)` equals
 `χ.toMultiplicativeIdealWeight J`. -/
@@ -405,25 +401,23 @@ theorem toDirichletCharacter_apply_absNorm {𝔪 : Modulus ℚ} (χ : RayClassCh
       Modulus.mem_integralIdealsPrimeTo.mpr
         ((Modulus.isCoprimeTo_iff_of_finitePart_eq (ratModulus_finitePart_absNorm 𝔪).symm).mp
           (Modulus.isCoprimeTo_iff.mpr (Ideal.isPrimeTo_iff.mp hI)))
-    have hval := ratDirichletEquiv_absNorm (χ.induced h𝔪) ⟨J, hI'⟩
     have hincl : (⟨J, NumberFieldArithmetic.mem_integralIdealsAway_iff.mpr
         (Ideal.isPrimeTo_iff.mp hI)⟩ : integralIdealsPrimeTo 𝔪) =
         integralIdealsPrimeToInclusion h𝔪 ⟨J, hI'⟩ :=
       Subtype.ext (coe_integralIdealsPrimeToInclusion h𝔪 ⟨J, hI'⟩).symm
-    rw [hval, RayClassCharacter.onIdeals_induced h𝔪 χ ⟨J, hI'⟩, ← hincl,
+    rw [ratDirichletEquiv_absNorm (χ.induced h𝔪) ⟨J, hI'⟩,
+      RayClassCharacter.onIdeals_induced h𝔪 χ ⟨J, hI'⟩, ← hincl,
       toMultiplicativeIdealWeight_apply_of_isPrimeTo χ hI]
-  · have hnu : ¬ IsUnit (Ideal.absNorm J : ZMod n) :=
-      (isPrimeTo_iff_isUnit_absNorm hJ).not.mp hI
-    rw [MulChar.map_nonunit _ hnu, toMultiplicativeIdealWeight_apply_of_not_isPrimeTo χ hI]
+  · rw [MulChar.map_nonunit _ ((isPrimeTo_iff_isUnit_absNorm hJ).not.mp hI),
+      toMultiplicativeIdealWeight_apply_of_not_isPrimeTo χ hI]
 
 /-- For `k ≠ 0`, `χ.toDirichletCharacter k` equals `χ.toMultiplicativeIdealWeight` at the
 principal ideal `Ideal.span {(k : 𝓞 ℚ)}`. -/
 theorem toDirichletCharacter_apply_natCast {𝔪 : Modulus ℚ} (χ : RayClassCharacter 𝔪)
     {k : ℕ} (hk : k ≠ 0) :
     χ.toDirichletCharacter k = χ.toMultiplicativeIdealWeight (Ideal.span {(k : 𝓞 ℚ)}) := by
-  have hJ : Ideal.span {(k : 𝓞 ℚ)} ≠ ⊥ := by
-    simpa only [ne_eq, Ideal.span_singleton_eq_bot, Nat.cast_eq_zero] using hk
-  rw [← χ.toDirichletCharacter_apply_absNorm hJ,
+  rw [← χ.toDirichletCharacter_apply_absNorm (by
+      simpa only [ne_eq, Ideal.span_singleton_eq_bot, Nat.cast_eq_zero] using hk),
     RingOfIntegers.absNorm_span_natCast_of_finrank_eq_one (Module.finrank_self ℚ)]
 
 end RayClassCharacter
@@ -450,9 +444,9 @@ associated Dirichlet character.** -/
 theorem LSeries_rayClassCharacter_eq_LSeries_toDirichletCharacter {𝔪 : Modulus ℚ}
     (χ : RayClassCharacter 𝔪) :
     LSeries (normCoeff ℚ χ.toUnitaryIdealWeight.toIdealArithmeticFunction) =
-      LSeries (χ.toDirichletCharacter ·) := by
-  funext s
-  exact LSeries_congr (fun {k} hk ↦ normCoeff_rayClassCharacter_eq_toDirichletCharacter χ hk) s
+      LSeries (χ.toDirichletCharacter ·) :=
+  funext fun s ↦
+    LSeries_congr (fun hk ↦ normCoeff_rayClassCharacter_eq_toDirichletCharacter χ hk) s
 
 end NormCoeff
 

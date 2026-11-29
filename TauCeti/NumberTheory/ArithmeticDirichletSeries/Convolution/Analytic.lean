@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convolution.Basic
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Estimates
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import Mathlib.NumberTheory.LSeries.Convolution
+import TauCeti.NumberTheory.LSeries.Term
 
 /-!
 # Absolute convergence of ideal convolution
@@ -145,20 +146,12 @@ theorem abscissaOfAbsConv_normCoeff_convolution_one_one :
   apply not_LSeriesSummable_normCoeff_one K
   rw [LSeriesSummable, ← summable_norm_iff] at hsum ⊢
   refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦ ?_) hsum
-  have hle : normCoeff K (1 : IdealArithmeticFunction K) n ≤
-      normCoeff K (IdealArithmeticFunction.convolution 1
-        (1 : MultiplicativeIdealWeight K).toIdealArithmeticFunction) n := by
-    rw [normCoeff_eq_sum_normFiber, normCoeff_eq_sum_normFiber]
-    refine Finset.sum_le_sum fun A _ ↦ ?_
-    rw [Pi.one_apply, MultiplicativeIdealWeight.toIdealArithmeticFunction_one,
-      IdealArithmeticFunction.convolution_one_one_apply]
-    exact_mod_cast (Finset.one_le_card.mpr ⟨(1, A), by simp⟩ :
-      1 ≤ (Ideal.divisorsAntidiagonal A).card)
-  have h0 : 0 ≤ normCoeff K (1 : IdealArithmeticFunction K) n := normCoeff_one_nonneg K n
-  have h1 := h0.trans hle
-  refine LSeries.norm_term_le 1 ?_
-  rw [Complex.eq_coe_norm_of_nonneg h0, Complex.eq_coe_norm_of_nonneg h1,
-    Complex.real_le_real] at hle
-  exact hle
+  refine TauCeti.LSeries.norm_term_le_of_nonneg_of_le (normCoeff_one_nonneg K n) ?_
+  rw [normCoeff_eq_sum_normFiber, normCoeff_eq_sum_normFiber]
+  refine Finset.sum_le_sum fun A _ ↦ ?_
+  rw [Pi.one_apply, MultiplicativeIdealWeight.toIdealArithmeticFunction_one,
+    IdealArithmeticFunction.convolution_one_one_apply]
+  exact_mod_cast (Finset.one_le_card.mpr ⟨(1, A), by simp⟩ :
+    1 ≤ (Ideal.divisorsAntidiagonal A).card)
 
 end TauCeti

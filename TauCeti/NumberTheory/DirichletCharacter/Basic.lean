@@ -69,8 +69,8 @@ case the descent uses is `d = L N / p` with `p ∣ N` coprime to `L`, where the 
   `DirichletCharacter.forall_isCoprime_changeLevel_apply_eq_iff`,
   `DirichletCharacter.eq_of_level_eq_of_changeLevel_eq`: a character modulo `N` is the lift of a
   character modulo `d ∣ N` iff they agree at integers prime to `N`, agreement on coprime
-  integers is invariant under lifting `N` to a nonzero multiple `M`, and invariants transport
-  across `changeLevel hMN ψ = χ` when `N = M`.
+  integers is invariant under lifting `N` to a nonzero multiple `M`, and transporting `χ` along
+  `N = M` recovers `ψ` when `changeLevel hMN ψ = χ`.
 * `DirichletCharacter.one_natCast`: the trivial character modulo `N` is `1` at the natural numbers
   prime to `N` and `0` at the others.
 * `DirichletCharacter.apply_eq_one_of_conductor_dvd`: a character is `1` at every integer prime
@@ -512,18 +512,14 @@ theorem forall_isCoprime_changeLevel_apply_eq_iff {R : Type*} [CommMonoidWithZer
     ← eq_changeLevel_iff_forall_isCoprime hd,
     changeLevel_trans _ hd h, (changeLevel_injective h).eq_iff]
 
-/-- Transport an invariant `F` across `changeLevel hMN ψ = χ` when the target and source levels
-are equal (`N = M`). -/
-theorem eq_of_level_eq_of_changeLevel_eq {R : Type*} [CommMonoidWithZero R] {α : Sort*}
-    (F : ∀ {N : ℕ}, [NeZero N] → DirichletCharacter R N → α)
-    {M N : ℕ} [NeZero M] [NeZero N] (hMN : M ∣ N) (hNM : N = M)
+/-- Transporting `χ` along `N = M` recovers `ψ` whenever `changeLevel hMN ψ = χ`. -/
+theorem eq_of_level_eq_of_changeLevel_eq {R : Type*} [CommMonoidWithZero R]
+    {M N : ℕ} (hMN : M ∣ N) (hNM : N = M)
     {ψ : DirichletCharacter R M} {χ : DirichletCharacter R N}
     (h : changeLevel hMN ψ = χ) :
-    F χ = F ψ := by
+    hNM ▸ χ = ψ := by
   subst hNM
-  rw [changeLevel_self] at h
-  subst h
-  rfl
+  simpa only [changeLevel_self] using h.symm
 
 /-- **The trivial character at a natural number.** The trivial character modulo `N` is `1` at the
 natural numbers prime to `N` and `0` at the others. -/

@@ -21,7 +21,7 @@ every non-square term of `LSeries f.dilateSq s` vanishes, and the square-indexed
 
 ## Main results
 
-* `ArithmeticFunction.LSeries_term_dilateSq_eq_zero_of_notMem_range`:
+* `ArithmeticFunction.LSeries_term_dilateSq_eq_zero_of_not_isSquare`:
   `LSeries.term f.dilateSq s n = 0` when `n` is not a square.
 * `ArithmeticFunction.LSeries_term_dilateSq_sq`:
   `LSeries.term f.dilateSq s (m ^ 2) = LSeries.term f (2 * s) m`.
@@ -34,17 +34,14 @@ public section
 
 namespace ArithmeticFunction
 
-/-- Terms of `LSeries f.dilateSq s` vanish off the range of squaring. -/
-theorem LSeries_term_dilateSq_eq_zero_of_notMem_range (f : ArithmeticFunction ℂ) (s : ℂ)
-    {n : ℕ} (hn : n ∉ Set.range (· ^ 2 : ℕ → ℕ)) :
+/-- Terms of `LSeries f.dilateSq s` vanish at non-square indices. -/
+@[simp]
+theorem LSeries_term_dilateSq_eq_zero_of_not_isSquare (f : ArithmeticFunction ℂ) (s : ℂ)
+    {n : ℕ} (hn : ¬ IsSquare n) :
     LSeries.term (f.dilateSq : ℕ → ℂ) s n = 0 := by
-  by_cases h0 : n = 0
-  · subst h0
-    simp
-  · have hfd : f.dilateSq n = 0 := by
-      by_contra hne
-      exact hn (f.exists_eq_sq_of_dilateSq_apply_ne_zero hne |>.imp fun m hm ↦ hm.symm)
-    rw [LSeries.term_of_ne_zero h0, hfd, zero_div]
+  rcases eq_or_ne n 0 with rfl | h0
+  · simp
+  · rw [LSeries.term_of_ne_zero h0, dilateSq_apply_of_not_isSquare f hn, zero_div]
 
 /-- Reindexing the square-indexed Dirichlet terms of `f.dilateSq` at `s` gives the Dirichlet terms
 of `f` at `2 * s`. -/
@@ -61,19 +58,21 @@ when not summable). -/
 theorem LSeries_dilateSq (f : ArithmeticFunction ℂ) (s : ℂ) :
     LSeries (f.dilateSq : ℕ → ℂ) s = LSeries (f : ℕ → ℂ) (2 * s) := by
   rw [LSeries, LSeries]
-  refine (Function.Injective.tsum_eq (Nat.pow_left_injective two_ne_zero) fun n hn ↦ ?_).symm.trans
-    (tsum_congr (LSeries_term_dilateSq_sq f s))
-  by_contra hnot
-  exact hn (LSeries_term_dilateSq_eq_zero_of_notMem_range f s hnot)
+  refine (Function.Injective.tsum_eq (Nat.pow_left_injective two_ne_zero) fun n hn ↦ by
+    by_contra hn'
+    exact hn (LSeries_term_dilateSq_eq_zero_of_not_isSquare f s fun h ↦ by
+      rcases h with ⟨m, rfl⟩
+      exact hn' ⟨m, sq m⟩)).symm.trans (tsum_congr (LSeries_term_dilateSq_sq f s))
 
 /-- **Absolute convergence of a square-dilated Dirichlet series.** `LSeriesSummable f.dilateSq s`
 holds if and only if `LSeriesSummable f (2 * s)` holds. -/
 @[simp]
 theorem LSeriesSummable_dilateSq_iff (f : ArithmeticFunction ℂ) (s : ℂ) :
     LSeriesSummable (f.dilateSq : ℕ → ℂ) s ↔ LSeriesSummable (f : ℕ → ℂ) (2 * s) := by
-  rw [LSeriesSummable, LSeriesSummable,
-    ← (Nat.pow_left_injective two_ne_zero).summable_iff
-      fun n hn ↦ LSeries_term_dilateSq_eq_zero_of_notMem_range f s hn]
+  rw [LSeriesSummable, LSeriesSummable, ← (Nat.pow_left_injective two_ne_zero).summable_iff
+    fun n hn ↦ LSeries_term_dilateSq_eq_zero_of_not_isSquare f s fun h ↦ by
+      rcases h with ⟨m, rfl⟩
+      exact hn ⟨m, sq m⟩]
   simp_rw [Function.comp_def, LSeries_term_dilateSq_sq]
 
 end ArithmeticFunction

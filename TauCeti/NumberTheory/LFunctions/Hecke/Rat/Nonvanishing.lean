@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Hecke.Rat.Basic
 import Mathlib.NumberTheory.LSeries.Nonvanishing
-import TauCeti.NumberTheory.DirichletCharacter.LFunction.Basic
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.Continuation
 
 /-!
 # Boundary nonvanishing for presented Hecke L-functions over `ℚ`

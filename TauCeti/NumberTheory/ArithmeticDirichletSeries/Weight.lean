@@ -768,14 +768,13 @@ theorem IsNormTwistOnGood.pow {χ : MultiplicativeIdealWeight K} {u : ℝ}
 /-- A weight has pointwise square trivial on its good ideals exactly when it takes values in
 `{1, -1}` on its good ideals. -/
 theorem isTrivialOnGood_sq_iff {χ : MultiplicativeIdealWeight K} :
-    (χ ^ 2).IsTrivialOnGood ↔ ∀ I : Ideal (𝓞 K), χ.IsGood I → χ I = 1 ∨ χ I = -1 := by
-  constructor
-  · intro h I hI
-    have h1 : (χ ^ 2) I = 1 := h.apply_eq_one ((isGood_pow_iff χ two_ne_zero).mpr hI)
-    rwa [pow_apply _ two_ne_zero, sq_eq_one_iff] at h1
-  · intro h I hI
+    (χ ^ 2).IsTrivialOnGood ↔ ∀ I : Ideal (𝓞 K), χ.IsGood I → χ I = 1 ∨ χ I = -1 :=
+  ⟨fun h I hI ↦ by
+    have h1 := h.apply_eq_one ((isGood_pow_iff χ two_ne_zero).mpr hI)
+    rwa [pow_apply _ two_ne_zero, sq_eq_one_iff] at h1,
+  fun h I hI ↦ by
     rw [pow_apply _ two_ne_zero, sq_eq_one_iff]
-    exact h I ((isGood_pow_iff χ two_ne_zero).mp hI)
+    exact h I ((isGood_pow_iff χ two_ne_zero).mp hI)⟩
 
 /-- A weight has pointwise square trivial on its good ideals exactly when every good height-one
 prime takes value `1` or `-1`. -/
@@ -791,11 +790,9 @@ theorem isTrivialOnGood_sq_iff_prime {χ : MultiplicativeIdealWeight K} :
 /-- A weight whose pointwise square is trivial on its good ideals takes every ideal to `0`, `1`,
 or `-1`. -/
 theorem apply_eq_zero_or_one_or_neg_one_of_isTrivialOnGood_sq {χ : MultiplicativeIdealWeight K}
-    (hχ : (χ ^ 2).IsTrivialOnGood) (I : Ideal (𝓞 K)) :
-    χ I = 0 ∨ χ I = 1 ∨ χ I = -1 := by
-  by_cases hI : χ.IsGood I
-  · exact Or.inr (isTrivialOnGood_sq_iff.mp hχ I hI)
-  · exact Or.inl ((χ.apply_eq_zero_iff_not_isGood I).mpr hI)
+    (hχ : (χ ^ 2).IsTrivialOnGood) (I : Ideal (𝓞 K)) : χ I = 0 ∨ χ I = 1 ∨ χ I = -1 :=
+  (Classical.em (χ.IsGood I)).elim (fun hI ↦ Or.inr (isTrivialOnGood_sq_iff.mp hχ I hI))
+    (fun hI ↦ Or.inl ((χ.apply_eq_zero_iff_not_isGood I).mpr hI))
 
 /-- **Untwisting a norm-twisted-square weight.** If `χ ^ 2` agrees with `I ↦ N(I) ^ (u * I)` on
 its good ideals, then twisting `χ` by `N(I) ^ (-(u / 2) * I)` produces a weight whose square is
@@ -803,12 +800,9 @@ trivial on its good ideals. -/
 theorem isTrivialOnGood_sq_normTwist_of_isNormTwistOnGood_sq {χ : MultiplicativeIdealWeight K}
     {u : ℝ} (hχ : (χ ^ 2).IsNormTwistOnGood u) :
     (normTwist (((u / 2 : ℝ) : ℂ) * Complex.I) χ ^ 2).IsTrivialOnGood := by
-  rw [normTwist_pow, ← isNormTwistOnGood_zero_iff]
-  have hcast : ((2 : ℕ) : ℂ) * (((u / 2 : ℝ) : ℂ) * Complex.I) =
-      -(((-u : ℝ) : ℂ) * Complex.I) := by
-    push_cast
-    ring
-  rw [hcast]
+  rw [normTwist_pow, ← isNormTwistOnGood_zero_iff,
+    show ((2 : ℕ) : ℂ) * (((u / 2 : ℝ) : ℂ) * Complex.I) = -(((-u : ℝ) : ℂ) * Complex.I) by
+      push_cast; ring]
   simpa using hχ.normTwist (-u)
 
 end Operations

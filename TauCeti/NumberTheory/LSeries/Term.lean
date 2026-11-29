@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Order
 public import Mathlib.NumberTheory.LSeries.Basic
 
 /-!
@@ -21,12 +22,16 @@ This file records lightweight finite-sum identities and real-shift norm comparis
   of `LSeries.term a s n` by `Real.exp (Real.log n * (w.re - s.re))`.
 * `TauCeti.LSeries.norm_term_le_exp_mul`: an upper bound `E` on `Real.log n * (w.re - s.re)`
   bounds `‖LSeries.term a s n‖` by `Real.exp E * ‖LSeries.term a w n‖`.
+* `TauCeti.LSeries.norm_term_le_of_nonneg_of_le`: `0 ≤ a n ≤ b n` implies
+  `‖LSeries.term a s n‖ ≤ ‖LSeries.term b s n‖`.
 * `TauCeti.LSeries.term_sq`: reindexing a square-indexed Dirichlet term to `2 * s`.
 -/
 
 public section
 
 namespace TauCeti.LSeries
+
+open scoped ComplexOrder
 
 /-- Partial sums of `LSeries.term a 1` over `range (N + 1)` equal ordered harmonic sums over
 `Icc 1 N`. -/
@@ -55,6 +60,16 @@ theorem norm_term_le_exp_mul (a : ℕ → ℂ) {s w : ℂ} {n : ℕ} {E : ℝ}
     ‖_root_.LSeries.term a s n‖ ≤ Real.exp E * ‖_root_.LSeries.term a w n‖ := by
   rw [norm_term_eq_exp_mul a s w n]
   gcongr
+
+/-- For nonnegative complex coefficients `0 ≤ a n ≤ b n`, the norm of the Dirichlet term of `a`
+at `s` is at most that of `b` at `s`. -/
+theorem norm_term_le_of_nonneg_of_le {a b : ℕ → ℂ} {s : ℂ} {n : ℕ}
+    (ha : 0 ≤ a n) (hab : a n ≤ b n) :
+    ‖_root_.LSeries.term a s n‖ ≤ ‖_root_.LSeries.term b s n‖ := by
+  refine _root_.LSeries.norm_term_le s ?_
+  have hb := ha.trans hab
+  rwa [Complex.eq_coe_norm_of_nonneg ha, Complex.eq_coe_norm_of_nonneg hb,
+    Complex.real_le_real] at hab
 
 /-- Reindexing a Dirichlet term at a square index `m ^ 2` doubles the complex variable `s`. -/
 theorem term_sq (a : ℕ → ℂ) (s : ℂ) (m : ℕ) :

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Cancellation
-import TauCeti.NumberTheory.ArithmeticDirichletSeries.Cancellation.Nonvanishing
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.Cancellation.Nonvanishing.Basic
 
 /-!
 # Intrinsic nonvanishing packages for unitary ideal weights
@@ -46,7 +46,7 @@ packages on `TauCeti.UnitaryIdealWeight K`:
 * H. Davenport, *Multiplicative Number Theory*, Chapter 4.
 * The square-twist case split follows Mathlib's `Mathlib/NumberTheory/LSeries/Nonvanishing.lean`
   (Michael Stoll and David Loeffler) via
-  `TauCeti/NumberTheory/ArithmeticDirichletSeries/Cancellation/Nonvanishing.lean`.
+  `TauCeti/NumberTheory/ArithmeticDirichletSeries/Cancellation/Nonvanishing/Basic.lean`.
 -/
 
 public section

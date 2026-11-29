@@ -46,23 +46,19 @@ principal character. -/
 @[fun_prop]
 theorem analyticAt_LFunction {s : ℂ} (h1 : s ≠ 1 ∨ χ ≠ 1) : AnalyticAt ℂ χ.LFunction s := by
   rw [Complex.analyticAt_iff_eventually_differentiableAt]
-  have he1 : ∀ᶠ z in 𝓝 s, z ≠ 1 ∨ χ ≠ 1 := by
-    rcases h1 with h1 | h1
-    · filter_upwards [eventually_ne_nhds h1] with z hz using Or.inl hz
-    · exact Filter.Eventually.of_forall fun _ ↦ Or.inr h1
-  filter_upwards [he1] with z hz1
-  exact χ.differentiableAt_LFunction z hz1
+  exact ((h1.elim (fun h ↦ (eventually_ne_nhds h).mono fun _ ↦ Or.inl)
+    fun h ↦ Filter.Eventually.of_forall fun _ ↦ Or.inr h)).mono fun z hz ↦
+    χ.differentiableAt_LFunction z hz
 
 /-- Every Dirichlet character has a meromorphic continued L-function on the whole complex plane. -/
 @[fun_prop]
-theorem meromorphic_LFunction : Meromorphic χ.LFunction := by
-  intro z
+theorem meromorphic_LFunction : Meromorphic χ.LFunction := fun z ↦ by
   rcases eq_or_ne z 1 with rfl | hz
   · by_cases hχ : χ = 1
     · subst hχ
       refine MeromorphicAt.iff_eventuallyEq_zpow_smul_analyticAt.mpr
-        ⟨-1, LFunctionTrivChar₁ N, (differentiable_LFunctionTrivChar₁ N).analyticAt 1, ?_⟩
-      filter_upwards [self_mem_nhdsWithin] with s (hs : s ≠ 1)
+        ⟨-1, LFunctionTrivChar₁ N, (differentiable_LFunctionTrivChar₁ N).analyticAt 1,
+          Filter.Eventually.mono self_mem_nhdsWithin fun s (hs : s ≠ 1) ↦ ?_⟩
       rw [LFunctionTrivChar₁_apply_of_ne_one N hs, smul_eq_mul, zpow_neg_one]
       field_simp [sub_ne_zero.mpr hs]
     · exact (χ.analyticAt_LFunction (.inr hχ)).meromorphicAt

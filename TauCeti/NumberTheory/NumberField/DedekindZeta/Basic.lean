@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Weight
 public import TauCeti.NumberTheory.NumberField.HalfPlane
 import Mathlib.Analysis.Complex.RemovableSingularity
 import TauCeti.Analysis.Complex.HalfPlaneIdentity
+import TauCeti.Analysis.Meromorphic.Continuation
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Estimates
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Restrict
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.ThreeFourOne
@@ -149,18 +150,6 @@ private theorem isBigO_sum_Icc_dedekindZetaCoeff_sub :
   exact Complex.isBigO_ofReal_left.mpr
     ((isBigO_card_idealsLE_sub K).comp_tendsto tendsto_natCast_atTop_atTop)
 
--- Adding `ρ / (s - 1)` back to a regularized continuation gives punctured-domain differentiability
--- and agreement with `F` on `Re s > 1`.
-private theorem exists_differentiableOn_add_div_sub_one {F G : ℂ → ℂ} {ρ : ℂ}
-    (hG : DifferentiableOn ℂ G {s | 1 - 1 / (Module.finrank ℚ K : ℝ) < s.re})
-    (hGF : ∀ s : ℂ, 1 < s.re → G s = F s - ρ / (s - 1)) :
-    ∃ T : ℂ → ℂ, DifferentiableOn ℂ T ({s | 1 - 1 / (Module.finrank ℚ K : ℝ) < s.re} \ {1}) ∧
-      Set.EqOn T F {s | 1 < s.re} := by
-  refine ⟨fun s ↦ G s + ρ / (s - 1), (hG.mono Set.sdiff_subset).add
-    ((differentiableOn_const ρ).div (differentiableOn_id.sub_const 1) fun _ hs ↦
-      sub_ne_zero.mpr hs.2), fun s hs ↦ ?_⟩
-  simp only [hGF s hs, sub_add_cancel]
-
 /-- **The Dedekind zeta function across `Re s = 1`.** There is a function holomorphic on the
 half-plane `Re s > 1 - 1 / [K : ℚ]` that agrees with `ζ_K(s) - ρ / (s - 1)` on `Re s > 1`, where
 `ρ = dedekindZeta_residue K`. So `ζ_K` continues meromorphically to `Re s > 1 - 1 / [K : ℚ]`, with a
@@ -179,7 +168,7 @@ theorem exists_differentiableOn_eq_dedekindZeta :
     ∃ T : ℂ → ℂ, DifferentiableOn ℂ T ({s | 1 - 1 / (Module.finrank ℚ K : ℝ) < s.re} \ {1}) ∧
       Set.EqOn T (dedekindZeta K) {s | 1 < s.re} := by
   obtain ⟨G, hG, hGζ⟩ := exists_differentiableOn_eq_dedekindZeta_sub K
-  exact exists_differentiableOn_add_div_sub_one K hG hGζ
+  exact ⟨_, differentiableOn_add_div_sub _ 1 hG, eqOn_add_div_sub hGζ⟩
 
 /-- **The Dedekind zeta function with finitely many Euler factors deleted, across `Re s = 1`.**
 For a finite set `S` of primes of `𝓞 K`, there is a function holomorphic on the half-plane
@@ -217,7 +206,7 @@ theorem exists_differentiableOn_eq_LSeries_ofBadPrimes (S : Finset (HeightOneSpe
         (MultiplicativeIdealWeight.ofBadPrimes (S : Set (HeightOneSpectrum (𝓞 K)))
           S.finite_toSet).toIdealArithmeticFunction)) {s | 1 < s.re} := by
   obtain ⟨G, hG, hGL⟩ := exists_differentiableOn_eq_LSeries_ofBadPrimes_sub K S
-  exact exists_differentiableOn_add_div_sub_one K hG hGL
+  exact ⟨_, differentiableOn_add_div_sub _ 1 hG, eqOn_add_div_sub hGL⟩
 
 variable {K} in
 /-- **The Dedekind zeta function has no zeros on the line `Re s = 1` away from its pole.** If `f`
@@ -319,20 +308,14 @@ private theorem eventuallyEq_sub_one_mul_of_eventuallyEq_dedekindZeta {K : Type*
     (hf : ∀ᶠ s in 𝓝[≠] (1 : ℂ), DifferentiableAt ℂ f s)
     (hfζ : f =ᶠ[𝓝[{s : ℂ | 1 < s.re}] 1] dedekindZeta K) :
     (fun s : ℂ ↦ (s - 1) * f s) =ᶠ[𝓝[≠] 1] H := by
-  have hFdiff : ∀ᶠ s in 𝓝[≠] (1 : ℂ), DifferentiableAt ℂ (fun z : ℂ ↦ (z - 1) * f z) s := by
-    filter_upwards [hf] with s hs
-    exact (differentiableAt_id.sub_const 1).mul hs
-  have hHdiff : ∀ᶠ s in 𝓝[≠] (1 : ℂ), DifferentiableAt ℂ H s := by
-    have hmem : {s : ℂ | 1 - 1 / (Module.finrank ℚ K : ℝ) < s.re} ∈ 𝓝 (1 : ℂ) :=
-      (isOpen_lt continuous_const Complex.continuous_re).mem_nhds
-        (setOf_one_le_re_subset_setOf_one_sub_one_div_finrank_lt_re K (by simp))
-    filter_upwards [nhdsWithin_le_nhds hmem] with s hs
-    exact hH.differentiableAt ((isOpen_lt continuous_const Complex.continuous_re).mem_nhds hs)
-  have hFH : (fun s : ℂ ↦ (s - 1) * f s) =ᶠ[𝓝[{s : ℂ | 1 < s.re}] 1] H := by
-    filter_upwards [hfζ, self_mem_nhdsWithin] with s hfs hs
-    rw [hfs, hHζ s hs]
-  exact TauCeti.eventuallyEq_nhdsNE_of_differentiableAt_of_eventuallyEq_re_gt hFdiff hHdiff
-    (by simpa using hFH)
+  have hU := (isOpen_lt continuous_const Complex.continuous_re).mem_nhds
+    (setOf_one_le_re_subset_setOf_one_sub_one_div_finrank_lt_re K (a := (1 : ℂ)) (by simp))
+  refine TauCeti.eventuallyEq_nhdsNE_of_differentiableAt_of_eventuallyEq_re_gt
+    (hf.mono fun _ hs ↦ (differentiableAt_id.sub_const 1).mul hs)
+    (eventually_of_mem (nhdsWithin_le_nhds hU) fun s hs ↦
+      hH.differentiableAt ((isOpen_lt continuous_const Complex.continuous_re).mem_nhds hs)) ?_
+  filter_upwards [hfζ, self_mem_nhdsWithin] with s hfs hs
+  rw [hfs, hHζ s hs]
 
 variable {K} in
 /-- **Any punctured-neighbourhood continuation of `ζ_K` has residue `dedekindZeta_residue K` at
@@ -347,9 +330,7 @@ theorem tendsto_sub_one_mul_of_eventuallyEq_dedekindZeta {f : ℂ → ℂ}
   have hHcont : ContinuousAt H 1 :=
     (hH.differentiableAt ((isOpen_lt continuous_const Complex.continuous_re).mem_nhds
       (setOf_one_le_re_subset_setOf_one_sub_one_div_finrank_lt_re K (by simp)))).continuousAt
-  have hlim : Tendsto H (𝓝[≠] 1) (𝓝 (dedekindZeta_residue K : ℂ)) := by
-    rw [← hH1]
-    exact hHcont.tendsto.mono_left nhdsWithin_le_nhds
-  exact hlim.congr' (eventuallyEq_sub_one_mul_of_eventuallyEq_dedekindZeta hH hHζ hf hfζ).symm
+  exact ((hH1 ▸ hHcont.tendsto).mono_left nhdsWithin_le_nhds).congr'
+    (eventuallyEq_sub_one_mul_of_eventuallyEq_dedekindZeta hH hHζ hf hfζ).symm
 
 end TauCeti
