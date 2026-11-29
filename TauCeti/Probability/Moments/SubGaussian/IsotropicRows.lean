@@ -145,6 +145,14 @@ private lemma gram_bad_subset_net {N : Finset (EuclideanSpace ℝ n)}
     simpa only [Matrix.l2_opNorm_toEuclideanCLM] using hb
   exact (not_lt_of_ge this) hω
 
+/-- With no rows or no columns, `Mᵀ * M - (card m) • 1` has norm zero. -/
+private lemma norm_transpose_mul_self_sub_smul_one_eq_zero (M : Matrix m n ℝ)
+    (h : IsEmpty m ∨ IsEmpty n) : ‖Mᵀ * M - (Fintype.card m : ℝ) • 1‖ = 0 := by
+  rcases h with h | h
+  · have hzero : Mᵀ * M = 0 := by ext i j; simp [Matrix.mul_apply]
+    simp [hzero, Fintype.card_eq_zero]
+  · rw [Subsingleton.elim (Mᵀ * M - (Fintype.card m : ℝ) • 1) 0, norm_zero]
+
 omit [IsProbabilityMeasure P] in
 /-- Concentration of the unnormalized Gram matrix of independent isotropic sub-Gaussian rows.
 The proxy `c` bounds every unit linear form; the two terms in the threshold give the usual
@@ -161,24 +169,15 @@ theorem measureReal_gram_sub_smul_one_gt_le
         ‖(A ω)ᵀ * A ω - (Fintype.card m : ℝ) • 1‖} ≤ 2 * exp (-(t ^ 2)) := by
   classical
   have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
-  -- Empty samples give a zero matrix; otherwise isotropy forces a positive proxy.
-  by_cases hm : IsEmpty m
-  · have := hm
-    have hzero (ω : Ω) : (A ω)ᵀ * A ω = 0 := by ext i j; simp [Matrix.mul_apply]
-    simp only [Fintype.card_eq_zero, Nat.cast_zero, Real.sqrt_zero, zero_mul, zero_add,
-      zero_smul, sub_zero, hzero, norm_zero]
-    have hnonneg : 0 ≤ 12288 * (c : ℝ) * (√(Fintype.card n) + t) ^ 2 := by positivity
-    simp only [not_lt_of_ge hnonneg, Set.ofPred_false, measureReal_empty]
+  -- With no rows or no columns the deviation vanishes; otherwise isotropy forces a positive
+  -- proxy.
+  by_cases hmn : IsEmpty m ∨ IsEmpty n
+  · simp only [norm_transpose_mul_self_sub_smul_one_eq_zero _ hmn, not_lt_of_ge (by positivity :
+      0 ≤ 12288 * (c : ℝ) * (√(Fintype.card m) * (√(Fintype.card n) + t) +
+        (√(Fintype.card n) + t) ^ 2)), Set.ofPred_false, measureReal_empty]
     positivity
-  by_cases hn : IsEmpty n
-  · have := hn
-    have hzero (ω : Ω) : (A ω)ᵀ * A ω - (Fintype.card m : ℝ) • 1 = 0 := Subsingleton.elim _ _
-    simp only [hzero, norm_zero, not_lt_of_ge (by positivity : 0 ≤ 12288 * (c : ℝ) *
-      (√(Fintype.card m) * (√(Fintype.card n) + t) + (√(Fintype.card n) + t) ^ 2)),
-      Set.ofPred_false, measureReal_empty]
-    positivity
-  have : Nonempty m := not_isEmpty_iff.mp hm
-  have : Nonempty n := not_isEmpty_iff.mp hn
+  have : Nonempty m := not_isEmpty_iff.mp fun h ↦ hmn (.inl h)
+  have : Nonempty n := not_isEmpty_iff.mp fun h ↦ hmn (.inr h)
   have hc : 0 < (c : ℝ) := lt_of_lt_of_le (by norm_num : (0 : ℝ) < 1 / 4)
     (isotropicRows_proxy_lower_bound hsub hiso)
   let s := √(Fintype.card n) + t
