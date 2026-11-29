@@ -99,6 +99,13 @@ that underpins the Arf invariant:
   two, `Q ⊥ Q` is hyperbolic when `Q` has nondegenerate polar form.
 * `TauCeti.not_anisotropic_binaryQuadraticForm_one_iff`: in characteristic two, `[1, a]` is
   isotropic if and only if `a = x ^ 2 + x` for some `x`.
+* `QuadraticMap.Nondegenerate.finrank_ker_polarBilin_eq_mod_two`: the polar kernel has dimension
+  zero or one according to the parity of the ambient dimension in characteristic two. The proof
+  uses the even dimension of a nondegenerate alternating form on a complement of the kernel.
+* `QuadraticMap.Nondegenerate.exists_equivalent_restrict_prod_smul_sq_of_odd_finrank`:
+  in characteristic two, an odd-dimensional form splits into its restriction to a polar-kernel
+  complement and a unit-scaled square on the kernel line, using
+  `QuadraticMap.IsometryEquiv.prodRestrictOrthogonal` and `isRepresentedBy_smul_sq_iff`.
 * `QuadraticMap.nondegenerate_polar_iff_of_even_finrank`: on an even-dimensional space over any
   field, nonsingularity (nondegenerate polar form) agrees with `QuadraticMap.Nondegenerate`.
 
@@ -531,36 +538,83 @@ theorem equivalent_prod_self_pi_binaryQuadraticForm_zero {Q : QuadraticForm K V}
 
 end CharTwoField
 
-section EvenFinrank
+section PolarKernel
 
-variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+
+/-- In characteristic two, the polar kernel of a finite-dimensional nondegenerate quadratic
+form has dimension `finrank K V % 2` (SGA 7 II, Exposé XII, §1.1). -/
+theorem Nondegenerate.finrank_ker_polarBilin_eq_mod_two [CharP K 2] [FiniteDimensional K V]
+    {Q : QuadraticForm K V} (hQ : Q.Nondegenerate) :
+    Module.finrank K (LinearMap.ker Q.polarBilin) = Module.finrank K V % 2 := by
+  obtain ⟨W, hW⟩ := (LinearMap.ker Q.polarBilin).exists_isCompl
+  have hWnd : (Q.restrict W).polarBilin.Nondegenerate := by
+    rw [polarBilin_restrict]
+    exact LinearMap.BilinForm.IsRefl.nondegenerate_restrict_of_isCompl_ker Q.isRefl_polarBilin
+      hW.symm
+  obtain ⟨k, hk⟩ := even_finrank_of_nondegenerate_polarBilin hWnd
+  have hsum := Submodule.finrank_add_eq_of_isCompl hW
+  have hker : Module.finrank K (LinearMap.ker Q.polarBilin) ≤ 1 :=
+    Module.finrank_le_of_rank_le (by simpa only [Nat.cast_one] using hQ.rank_rad_polar_le)
+  lia
+
+/-- In characteristic two, an odd-dimensional nondegenerate quadratic form splits as its
+polar-nondegenerate restriction to any complement of the polar kernel and a unit-scaled square
+on the kernel line (SGA 7 II, Exposé XII, §1.1). -/
+theorem Nondegenerate.exists_equivalent_restrict_prod_smul_sq_of_odd_finrank [CharP K 2]
+    {Q : QuadraticForm K V} (hQ : Q.Nondegenerate) (hV : Odd (Module.finrank K V))
+    {W : Submodule K V} (hW : IsCompl W (LinearMap.ker Q.polarBilin)) :
+    (Q.restrict W).polarBilin.Nondegenerate ∧
+      ∃ a : Kˣ, Q.Equivalent ((Q.restrict W).prod ((a : K) • QuadraticMap.sq)) := by
+  obtain ⟨m, hm⟩ := hV
+  have : FiniteDimensional K V := Module.finite_of_finrank_eq_succ hm
+  let L := LinearMap.ker Q.polarBilin
+  have hL : Module.finrank K L = 1 := by
+    rw [hQ.finrank_ker_polarBilin_eq_mod_two, hm]
+    omega
+  have horth : LinearMap.BilinForm.orthogonal Q.polarBilin W = L :=
+    LinearMap.BilinForm.IsRefl.orthogonal_eq_ker_of_sup_eq_top Q.isRefl_polarBilin hW.sup_eq_top
+  refine ⟨?_, ?_⟩
+  · rw [polarBilin_restrict]
+    exact LinearMap.BilinForm.IsRefl.nondegenerate_restrict_of_isCompl_ker Q.isRefl_polarBilin hW
+  let e : K ≃ₗ[K] L := LinearEquiv.ofFinrankEq _ _ ((Module.finrank_self K).trans hL.symm)
+  have ha : Q (e 1 : V) ≠ 0 := by
+    intro hz
+    have hm : (e 1 : V) ∈ Q.radical := mem_radical_iff.mpr ⟨hz,
+      LinearMap.mem_ker.mp (e 1).property⟩
+    rw [hQ.radical_eq_bot, Submodule.mem_bot] at hm
+    exact one_ne_zero (e.map_eq_zero_iff.mp (Subtype.ext hm))
+  have hrep : ((Q (e 1 : V)) • QuadraticMap.sq).IsRepresentedBy (Q.restrict L) :=
+    (isRepresentedBy_smul_sq_iff (Q.restrict L) ha).mpr
+      ((represents_iff _ _).mpr ⟨e 1, restrict_apply _ _ _⟩)
+  obtain ⟨f, hf, hmap⟩ := (isRepresentedBy_iff _ _).mp hrep
+  let f' := f.linearEquivOfInjective hf ((Module.finrank_self K).trans hL.symm)
+  have hline : ((Q (e 1 : V)) • QuadraticMap.sq).Equivalent (Q.restrict L) :=
+    ⟨IsometryEquiv.mk f' fun z ↦ by
+      have happ : f' z = f z := LinearMap.linearEquivOfInjective_apply hf _ z
+      simpa only [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, happ] using hmap z⟩
+  have hsplit : Q.Equivalent ((Q.restrict W).prod (Q.restrict L)) :=
+    horth ▸ ⟨(IsometryEquiv.prodRestrictOrthogonal Q W (horth.symm ▸ hW)).symm⟩
+  refine ⟨Units.mk0 _ ha, hsplit.trans ((Equivalent.refl _).prod ?_)⟩
+  simpa only [Units.val_mk0] using hline.symm
 
 /-- On an even-dimensional space over a field, a quadratic form is nonsingular, that is its polar
 bilinear form is nondegenerate, if and only if it is nondegenerate in the sense of
 `QuadraticMap.Nondegenerate`. In characteristic two the even dimension is needed: the polar form is
 alternating, so its kernel has the parity of the dimension and cannot be a line. -/
-theorem nondegenerate_polar_iff_of_even_finrank {Q : QuadraticForm K V}
+theorem nondegenerate_polar_iff_of_even_finrank [FiniteDimensional K V] {Q : QuadraticForm K V}
     (hV : Even (Module.finrank K V)) : Q.polarBilin.Nondegenerate ↔ Q.Nondegenerate := by
   refine ⟨nondegenerate_of_nondegenerate_polarBilin, fun hQ ↦ ?_⟩
   by_cases h2 : (2 : K) = 0
   · have : CharP K 2 := CharTwo.of_one_ne_zero_of_two_eq_zero one_ne_zero h2
-    -- A complement `W` of the polar kernel carries a nondegenerate alternating form, so it is
-    -- even-dimensional, and the kernel of dimension at most one is then zero.
-    obtain ⟨W, hW⟩ := (LinearMap.ker Q.polarBilin).exists_isCompl
-    have hWnd : (Q.restrict W).polarBilin.Nondegenerate := by
-      rw [polarBilin_restrict]
-      exact Q.isSymm_polarBilin.isRefl.nondegenerate_restrict_of_isCompl_ker hW.symm
-    obtain ⟨k, hk⟩ := even_finrank_of_nondegenerate_polarBilin hWnd
-    obtain ⟨n, hn⟩ := hV
-    have hsum := Submodule.finrank_add_eq_of_isCompl hW
-    have hker : Module.finrank K (LinearMap.ker Q.polarBilin) ≤ 1 :=
-      Module.finrank_le_of_rank_le (by simpa using hQ.rank_rad_polar_le)
     rw [LinearMap.IsRefl.nondegenerate_iff_separatingLeft Q.isRefl_polarBilin,
-      LinearMap.separatingLeft_iff_ker_eq_bot, ← Submodule.finrank_eq_zero]
+      LinearMap.separatingLeft_iff_ker_eq_bot, ← Submodule.finrank_eq_zero,
+      hQ.finrank_ker_polarBilin_eq_mod_two]
+    obtain ⟨n, hn⟩ := hV
     omega
   · have := invertibleOfNonzero h2
     exact nondegenerate_polar_iff.mpr hQ
 
-end EvenFinrank
+end PolarKernel
 
 end QuadraticMap

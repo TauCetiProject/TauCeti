@@ -8,10 +8,6 @@ module
 public import Mathlib.FieldTheory.IsSepClosed
 public import TauCeti.LinearAlgebra.QuadraticForm.Binary
 public import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Normalization
-public import TauCeti.LinearAlgebra.QuadraticForm.Radical
-public import TauCeti.LinearAlgebra.QuadraticForm.Representation
-import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
-import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.CharTwo
 
 /-!
@@ -39,14 +35,22 @@ proves isotropy in dimension at least two.
   quadratic forms is characterized by the inequality of their dimensions.
 * `QuadraticForm.not_anisotropic_of_isSepClosed`: every form in dimension at least two is isotropic.
 
-In characteristic two, `TauCeti.equivalent_binaryQuadraticForm_zero_of_isSepClosed` splits
-the binary planes using `IsSepClosed.exists_root_C_mul_X_pow_add_C_mul_X_add_C'`.
-The symplectic basis decomposition `QuadraticMap.isometryEquivPiBinaryQuadraticForm` then gives
-the hyperbolic normal forms in characteristic two. In other characteristics they follow from
-classification by dimension. The results are
-`QuadraticForm.equivalent_pi_binaryQuadraticForm_zero_of_isSepClosed` in even rank, and
-the corresponding `QuadraticMap.Nondegenerate` normal form in odd rank, where the additional
-line carries a nonzero multiple of the square.
+* `TauCeti.equivalent_binaryQuadraticForm_zero_of_isSepClosed`: a binary plane splits in
+  characteristic two, using `IsSepClosed.exists_root_C_mul_X_pow_add_C_mul_X_add_C'` and
+  `QuadraticMap.equivalent_binaryQuadraticForm_zero_iff_not_anisotropic`.
+* `QuadraticForm.equivalent_pi_binaryQuadraticForm_zero_of_isSepClosed`: a nondegenerate form
+  of even rank is hyperbolic. In characteristic two its polar form is nondegenerate, so
+  `QuadraticMap.isometryEquivPiBinaryQuadraticForm` gives the decomposition into binary planes.
+* `Nondegenerate.exists_equivalent_pi_binaryQuadraticForm_zero_prod_smul_sq_of_isSepClosed`
+  in the `QuadraticMap` namespace:
+  a nondegenerate form of odd rank is the sum of hyperbolic planes and a nonzero square line.
+  In characteristic two the symplectic decomposition applies only on the polar-kernel complement.
+  The splitting uses `QuadraticMap.IsometryEquiv.prodRestrictOrthogonal` through
+  `QuadraticMap.Nondegenerate.exists_equivalent_restrict_prod_smul_sq_of_odd_finrank`, whose
+  polar-kernel dimension calculation is also used by
+  `QuadraticMap.nondegenerate_polar_iff_of_even_finrank`.
+
+In characteristic different from two both rank results follow from classification by dimension.
 
 ## References
 
@@ -198,6 +202,7 @@ namespace TauCeti
 
 /-- A binary form `a x² + xy + b y²` over a separably closed field of characteristic two
 is isometric to `xy` (SGA 7 II, Exposé XII, Proposition 1.2). -/
+@[simp]
 theorem equivalent_binaryQuadraticForm_zero_of_isSepClosed {K : Type*} [Field K]
     [IsSepClosed K] [CharP K 2] (a b : K) :
     (binaryQuadraticForm K a b).Equivalent (binaryQuadraticForm K 0 0) := by
@@ -220,22 +225,24 @@ open TauCeti Module
 
 variable {K V : Type*} [Field K] [IsSepClosed K] [AddCommGroup V] [Module K V]
 
-/-- A quadratic form with nondegenerate polar form on a space of dimension `2 * m` over a
+/-- A nondegenerate quadratic form on a space of dimension `2 * m` over a
 separably closed field is a sum of `m` hyperbolic planes, including in characteristic two
 (SGA 7 II, Exposé XII, Proposition 1.2). -/
+@[simp]
 theorem _root_.QuadraticForm.equivalent_pi_binaryQuadraticForm_zero_of_isSepClosed
     [FiniteDimensional K V]
-    (Q : QuadraticForm K V) (hQ : Q.polarBilin.Nondegenerate) {m : ℕ}
+    (Q : QuadraticForm K V) (hQ : Q.Nondegenerate) {m : ℕ}
     (hdim : finrank K V = 2 * m) :
     Q.Equivalent (QuadraticMap.pi fun _ : Fin m ↦ binaryQuadraticForm K 0 0) := by
   by_cases h2 : (2 : K) = 0
   · let : CharP K 2 := CharTwo.of_one_ne_zero_of_two_eq_zero one_ne_zero h2
-    obtain ⟨b, hb⟩ := Q.exists_basis_toMatrix_polarBilin_eq_J_of_finrank_eq hQ hdim
+    have hQpol : Q.polarBilin.Nondegenerate :=
+      (nondegenerate_polar_iff_of_even_finrank ⟨m, by simpa only [two_mul] using hdim⟩).mpr hQ
+    obtain ⟨b, hb⟩ := Q.exists_basis_toMatrix_polarBilin_eq_J_of_finrank_eq hQpol hdim
     exact Equivalent.trans ⟨Q.isometryEquivPiBinaryQuadraticForm b hb⟩
       (Equivalent.pi fun _ ↦ equivalent_binaryQuadraticForm_zero_of_isSepClosed _ _)
   · let := invertibleOfNonzero h2
-    refine QuadraticForm.equivalent_of_finrank_eq_of_isSepClosed Q _
-      (nondegenerate_of_nondegenerate_polarBilin hQ)
+    refine QuadraticForm.equivalent_of_finrank_eq_of_isSepClosed Q _ hQ
       (nondegenerate_of_nondegenerate_polarBilin (nondegenerate_polarBilin_pi_iff.mpr
         fun _ ↦ nondegenerate_polarBilin_binaryQuadraticForm_zero)) ?_
     simp [hdim, Module.finrank_pi_fintype, mul_comm]
@@ -244,6 +251,7 @@ theorem _root_.QuadraticForm.equivalent_pi_binaryQuadraticForm_zero_of_isSepClos
 over a separably closed field is the orthogonal sum of `m` hyperbolic planes and a line
 with form `z ↦ a * z²` for some nonzero `a`, including in characteristic two
 (SGA 7 II, Exposé XII, Proposition 1.2). -/
+@[simp]
 theorem Nondegenerate.exists_equivalent_pi_binaryQuadraticForm_zero_prod_smul_sq_of_isSepClosed
     {Q : QuadraticForm K V} (hQ : Q.Nondegenerate) {m : ℕ} (hdim : finrank K V = 2 * m + 1) :
     ∃ a : Kˣ, Q.Equivalent
@@ -253,45 +261,21 @@ theorem Nondegenerate.exists_equivalent_pi_binaryQuadraticForm_zero_prod_smul_sq
   by_cases h2 : (2 : K) ≠ 0
   · let := invertibleOfNonzero h2
     refine ⟨1, QuadraticForm.equivalent_of_finrank_eq_of_isSepClosed Q _ hQ ?_ ?_⟩
-    · rw [← nondegenerate_polar_iff, nondegenerate_polarBilin_prod_iff]
-      exact ⟨nondegenerate_polarBilin_pi_iff.mpr fun _ ↦
-        nondegenerate_polarBilin_binaryQuadraticForm_zero,
-        nondegenerate_polar_iff.mpr (nondegenerate_smul_sq (Units.ne_zero _))⟩
+    · exact (nondegenerate_of_nondegenerate_polarBilin (nondegenerate_polarBilin_pi_iff.mpr
+        fun _ ↦ nondegenerate_polarBilin_binaryQuadraticForm_zero)).prod
+        (nondegenerate_smul_sq (Units.ne_zero _))
     · simp [hdim, Module.finrank_prod, Module.finrank_pi_fintype, mul_comm]
   let : CharP K 2 := CharTwo.of_one_ne_zero_of_two_eq_zero one_ne_zero (not_ne_iff.mp h2)
-  let L := LinearMap.ker Q.polarBilin
-  obtain ⟨W, hW⟩ := L.exists_isCompl
-  have horth : LinearMap.BilinForm.orthogonal Q.polarBilin W = L := by
-    rw [LinearMap.BilinForm.orthogonal, ← Submodule.orthogonalBilin_sup_ker Q.polarBilin W,
-      hW.symm.sup_eq_top, ← LinearMap.BilinForm.orthogonal,
-      LinearMap.BilinForm.orthogonal_top_eq_ker Q.isRefl_polarBilin]
-  have hWpol : (Q.restrict W).polarBilin.Nondegenerate := by
-    rw [polarBilin_restrict]
-    exact LinearMap.BilinForm.nondegenerate_restrict_of_disjoint_orthogonal _
-      Q.isRefl_polarBilin (horth.symm ▸ hW.disjoint.symm)
-  have hsum := Submodule.finrank_add_eq_of_isCompl hW
-  have ⟨hL, hdimW⟩ : finrank K L = 1 ∧ finrank K W = 2 * m := by
-    have hle : finrank K L ≤ 1 := Module.finrank_le_of_rank_le
-      (by simpa only [Nat.cast_one] using hQ.rank_rad_polar_le)
-    obtain ⟨k, hk⟩ := even_finrank_of_nondegenerate_polarBilin hWpol
-    exact ⟨by lia, by lia⟩
-  let e : K ≃ₗ[K] L := LinearEquiv.ofFinrankEq _ _ ((Module.finrank_self K).trans hL.symm)
-  have ha : Q (e 1 : V) ≠ 0 := by
-    intro hz
-    have hm : (e 1 : V) ∈ Q.radical := mem_radical_iff.mpr ⟨hz,
-      LinearMap.mem_ker.mp (e 1).property⟩
-    rw [hQ.radical_eq_bot, Submodule.mem_bot] at hm
-    exact one_ne_zero (e.map_eq_zero_iff.mp (Subtype.ext hm))
-  have hline (z : K) : (Q.restrict L) (e z) =
-      (((Units.mk0 _ ha : Kˣ) : K) • QuadraticMap.sq (R := K) (A := K)) z := by
-    have he : e z = z • e 1 := by rw [← map_smul, smul_eq_mul, mul_one]
-    simp only [he, restrict_apply, Submodule.coe_smul, Q.map_smul, smul_apply,
-      smul_eq_mul, sq_apply, Units.val_mk0, mul_comm]
-  have hsplit : Q.Equivalent ((Q.restrict W).prod (Q.restrict L)) :=
-    horth ▸ ⟨(IsometryEquiv.prodRestrictOrthogonal Q W (horth.symm ▸ hW.symm)).symm⟩
-  exact ⟨Units.mk0 _ ha, hsplit.trans
-    ((QuadraticForm.equivalent_pi_binaryQuadraticForm_zero_of_isSepClosed
-      (Q.restrict W) hWpol hdimW).prod
-      ⟨(IsometryEquiv.mk e hline).symm⟩)⟩
+  obtain ⟨W, hW⟩ := (LinearMap.ker Q.polarBilin).exists_isCompl
+  have hodd : Odd (finrank K V) := ⟨m, hdim⟩
+  obtain ⟨hWpol, a, ha⟩ := hQ.exists_equivalent_restrict_prod_smul_sq_of_odd_finrank hodd hW.symm
+  have hdimW : finrank K W = 2 * m := by
+    obtain ⟨e⟩ := ha
+    have hrank := e.toLinearEquiv.finrank_eq
+    rw [Module.finrank_prod, Module.finrank_self, hdim] at hrank
+    omega
+  exact ⟨a, ha.trans ((QuadraticForm.equivalent_pi_binaryQuadraticForm_zero_of_isSepClosed
+    (Q.restrict W) (nondegenerate_of_nondegenerate_polarBilin hWpol) hdimW).prod
+    (Equivalent.refl _))⟩
 
 end QuadraticMap
