@@ -139,9 +139,7 @@ theorem exists_isLeftAlmostSplit_biproduct {X : FGModuleCat.{w} A} (hX : Indecom
     · -- By Baer's criterion `X` is an injective module, with the source map `X ⟶ X ⧸ soc X`.
       have := moduleInjective_of_injective X
       have : Injective X.obj := Module.injective_object_of_injective_module A X
-      have : IsLocalRing (End X.obj) := (indecomposable_iff_isLocalRing_end X.obj
-        (isFiniteLength_iff_isNoetherian_isArtinian.mpr ⟨inferInstance, inferInstance⟩)).mp hX
-      obtain ⟨S, -, hS⟩ := exists_isAtom_isLeftAlmostSplit_ofHom_mkQ (N := X.obj)
+      obtain ⟨S, -, hS⟩ := exists_isAtom_isLeftAlmostSplit_ofHom_mkQ (N := X.obj) hX
       let q : X ⟶ of A (X ⧸ S) := ObjectProperty.homMk (ModuleCat.ofHom S.mkQ)
       have : Epi q := (ObjectProperty.ι _).epi_of_epi_map
         ((ModuleCat.epi_iff_surjective _).mpr S.mkQ_surjective)

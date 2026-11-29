@@ -11,8 +11,8 @@ public import Mathlib.LinearAlgebra.Quotient.Defs
 public import Mathlib.RingTheory.Artinian.Module
 public import Mathlib.RingTheory.LocalRing.Defs
 public import TauCeti.CategoryTheory.AlmostSplit.Basic
-import Mathlib.Algebra.Category.ModuleCat.EpiMono
 import Mathlib.Algebra.Category.ModuleCat.Injective
+import TauCeti.Algebra.Category.ModuleCat.Indecomposable
 import TauCeti.Algebra.Module.Injective.Envelope.Indecomposable
 
 /-!
@@ -59,14 +59,14 @@ theorem isLeftAlmostSplit_ofHom_mkQ {S : Submodule A N} (hS : S ≠ ⊥)
       exact hg (IsSplitMono.mk' ⟨Injective.factorThru (𝟙 N) g, by simp⟩)
     exact ⟨ModuleCat.ofHom (S.liftQ g.hom (hmin _ hker)), ModuleCat.hom_ext (by ext; simp)⟩
 
-/-- **The left almost split map out of an indecomposable injective module.** An Artinian injective
-module `N` with a local endomorphism ring has a simple submodule `S` such that `N ⟶ N ⧸ S` is left
-almost split. -/
-theorem exists_isAtom_isLeftAlmostSplit_ofHom_mkQ [IsArtinian A N] [IsLocalRing (End N)] :
+/-- **The left almost split map out of an indecomposable injective module.** An indecomposable
+injective module `N` whose submodule lattice is atomic, for instance an Artinian one, has a simple
+submodule `S` such that `N ⟶ N ⧸ S` is left almost split. -/
+theorem exists_isAtom_isLeftAlmostSplit_ofHom_mkQ (hN : Indecomposable N)
+    [IsAtomic (Submodule A N)] :
     ∃ S : Submodule A N, IsAtom S ∧ IsLeftAlmostSplit (ModuleCat.ofHom S.mkQ) := by
   have : Module.Injective A N := Module.injective_module_of_injective_object A N
-  have := N.endRingEquiv.isLocalRing
-  have hN : IsIndecomposableModule A N := isIndecomposableModule_of_isLocalRing_end
+  have hN : IsIndecomposableModule A N := (indecomposable_iff_isIndecomposableModule N).mp hN
   have := hN.nontrivial
   obtain ⟨S, hS⟩ := IsAtomic.exists_atom (Submodule A N)
   exact ⟨S, hS, isLeftAlmostSplit_ofHom_mkQ hS.1 fun U hU ↦

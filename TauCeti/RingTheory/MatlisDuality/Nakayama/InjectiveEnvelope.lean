@@ -49,7 +49,7 @@ theorem IsProjectiveCover.exists_isInjectiveEnvelope_nakayama {q : P →ₗ[A] S
   have hI : IsIndecomposableModule A (MatlisDual R E (Module.Dual A P)) :=
     isIndecomposableModule_of_isLocalRing_end
   let : Module R S := Module.compHom S (algebraMap R A)
-  have : IsScalarTower R A S := IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
+  have : IsScalarTower R A S := IsScalarTower.of_compHom R A S
   have : Nontrivial S := IsSimpleModule.nontrivial A S
   -- A dual basis for a preimage of a nonzero element of `S` gives a matrix coefficient
   -- that is detected by a functional into the Matlis cogenerator.
