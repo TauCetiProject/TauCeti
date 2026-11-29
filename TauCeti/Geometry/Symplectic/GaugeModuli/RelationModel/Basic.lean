@@ -35,8 +35,6 @@ field theory for coprime rank and degree*, §3).
 
 ## Main definitions
 
-* `TauCeti.GaugeModuli.commutatorProduct`: the ordered commutator product
-  `(A₁, B₁, …, A_g, B_g) ↦ [A₁, B₁] ⋯ [A_g, B_g]` valued in `SU(r)`.
 * `TauCeti.GaugeModuli.relationModuli`: the orbit quotient of `TauCeti.relationSet r ζ g` by
   simultaneous `SU(r)`-conjugation, with the quotient topology.
 * `TauCeti.GaugeModuli.relationModuliEquivPSUOrbitQuotient`: homeomorphism identifying
@@ -46,14 +44,13 @@ field theory for coprime rank and degree*, §3).
 ## Main results
 
 * `TauCeti.GaugeModuli.continuous_commutatorProduct`,
-  `TauCeti.GaugeModuli.mem_relationSet_iff_commutatorProduct`,
   `TauCeti.GaugeModuli.relationSet_eq_preimage_commutatorProduct`,
   `TauCeti.GaugeModuli.isClosed_relationSet`, `TauCeti.GaugeModuli.isCompact_relationSet`,
   `TauCeti.GaugeModuli.continuous_conjAct_smul_relationSet`, and
-  `T2Space (relationModuli r ζ g)`: the commutator product is continuous with `relationSet r ζ g`
-  as its coerced fiber, the relation set is compact, the simultaneous `SU(r)` conjugation map and
-  induced `PSU(r)` action are continuous (with the `PSU(r)` action proper), and the quotient
-  `relationModuli r ζ g` is compact Hausdorff.
+  `T2Space (relationModuli r ζ g)`: `TauCeti.commutatorProduct` is continuous with
+  `relationSet r ζ g` as its coerced fiber, the relation set is compact, the simultaneous `SU(r)`
+  conjugation map and induced `PSU(r)` action are continuous (with the `PSU(r)` action proper),
+  and the quotient `relationModuli r ζ g` is compact Hausdorff.
 * `TauCeti.GaugeModuli.conjAct_smul_relationSet_eq_self_iff`,
   `TauCeti.GaugeModuli.psu_smul_relationSet_eq_self_iff`,
   `TauCeti.GaugeModuli.stabilizer_psu_relationSet_eq_bot`, and
@@ -133,28 +130,6 @@ theorem quotient_mk_relationModuli_eq_iff {r : ℕ} {ζ : ℂ} {g : ℕ} (x y : 
   exact ⟨fun ⟨u, hu⟩ => ⟨ConjAct.ofConjAct u, congrArg Subtype.val hu⟩,
     fun ⟨u, hu⟩ => ⟨ConjAct.toConjAct u, Subtype.ext hu⟩⟩
 
-/-- The ordered commutator product `(A₁, B₁, …, A_g, B_g) ↦ [A₁, B₁] ⋯ [A_g, B_g]` valued in
-`SU(r)`. -/
-def commutatorProduct (r g : ℕ)
-    (x : Fin g → Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ) :
-    Matrix.specialUnitaryGroup (Fin r) ℂ :=
-  (List.ofFn fun j => ⁅(x j).1, (x j).2⁆).prod
-
-/-- Evaluation of the ordered commutator product `commutatorProduct r g`. -/
-@[simp]
-theorem commutatorProduct_apply {r g : ℕ}
-    (x : Fin g → Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ) :
-    commutatorProduct r g x = (List.ofFn fun j => ⁅(x j).1, (x j).2⁆).prod := by
-  unfold commutatorProduct
-  rfl
-
-/-- Membership in `relationSet r ζ g` as the coerced fiber of `commutatorProduct r g` over
-`ζ • 1`. -/
-theorem mem_relationSet_iff_commutatorProduct {r : ℕ} {ζ : ℂ} {g : ℕ}
-    {x : Fin g → Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ} :
-    x ∈ relationSet r ζ g ↔ (commutatorProduct r g x : Matrix (Fin r) (Fin r) ℂ) = ζ • 1 := by
-  rw [mem_relationSet, commutatorProduct_apply]
-
 /-- Characterization of `relationSet r ζ g` as the coerced fiber of `commutatorProduct r g` over
 `ζ • 1`. -/
 theorem relationSet_eq_preimage_commutatorProduct (r : ℕ) (ζ : ℂ) (g : ℕ) :
@@ -197,6 +172,15 @@ theorem conjAct_smul_relationSet_eq_self_of_mem_center {r : ℕ} {ζ : ℂ} {g :
     (ConjAct.toConjAct_smul_eq_self_iff u a).mpr (Subgroup.mem_center_iff.mp hu a).symm
   exact Subtype.ext <| funext fun j => Prod.ext (hfix (x.val j).1) (hfix (x.val j).2)
 
+private theorem toPSL_rangeRestrict_smul_tuple {r g : ℕ}
+    (u : Matrix.specialUnitaryGroup (Fin r) ℂ)
+    (x : Fin g → Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ) :
+    (toPSL : Matrix.specialUnitaryGroup (Fin r) ℂ →*
+        ProjectiveSpecialLinearGroup (Fin r) ℂ).rangeRestrict u • x =
+      ConjAct.toConjAct u • x :=
+  funext fun j => Prod.ext (toPSL_rangeRestrict_smul u (x j).1)
+    (toPSL_rangeRestrict_smul u (x j).2)
+
 /-- Projective conjugation of `PSU(r)` preserves the twisted relation set. -/
 theorem psu_smul_mem_relationSet {r : ℕ} {ζ : ℂ} {g : ℕ}
     (p : (toPSL : Matrix.specialUnitaryGroup (Fin r) ℂ →*
@@ -204,13 +188,7 @@ theorem psu_smul_mem_relationSet {r : ℕ} {ζ : ℂ} {g : ℕ}
     {x : Fin g → Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ}
     (hx : x ∈ relationSet r ζ g) : p • x ∈ relationSet r ζ g := by
   obtain ⟨u, rfl⟩ := toPSL.rangeRestrict_surjective p
-  have heq :
-      (toPSL : Matrix.specialUnitaryGroup (Fin r) ℂ →*
-          ProjectiveSpecialLinearGroup (Fin r) ℂ).rangeRestrict u • x =
-        ConjAct.toConjAct u • x :=
-    funext fun j => Prod.ext (toPSL_rangeRestrict_smul u (x j).1)
-      (toPSL_rangeRestrict_smul u (x j).2)
-  rw [heq]
+  rw [toPSL_rangeRestrict_smul_tuple]
   exact conjAct_smul_mem_relationSet _ hx
 
 /-- The induced simultaneous conjugation action of `PSU(r)` on `relationSet r ζ g`, obtained by
@@ -242,8 +220,7 @@ theorem toPSL_rangeRestrict_smul_relationSet {r : ℕ} {ζ : ℂ} {g : ℕ}
     (toPSL : Matrix.specialUnitaryGroup (Fin r) ℂ →*
       ProjectiveSpecialLinearGroup (Fin r) ℂ).rangeRestrict u • x =
       ConjAct.toConjAct u • x :=
-  Subtype.ext <| funext fun j =>
-    Prod.ext (toPSL_rangeRestrict_smul u (x.val j).1) (toPSL_rangeRestrict_smul u (x.val j).2)
+  Subtype.ext (toPSL_rangeRestrict_smul_tuple u x.val)
 
 /-- The simultaneous conjugation map `SU(r) × relationSet r ζ g → relationSet r ζ g` is
 continuous. -/

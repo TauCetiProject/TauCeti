@@ -48,10 +48,14 @@ So the induced action of `PSU(r)` on the relation set is free (and faithful when
 
 ## Main definitions
 
+* `TauCeti.commutatorProduct`: the ordered commutator product
+  `(A₁, B₁, …, A_g, B_g) ↦ [A₁, B₁] ⋯ [A_g, B_g]` valued in `SU(r)`.
 * `TauCeti.relationSet`: the tuples in `SU(r)` whose ordered product of commutators is `ζ • 1`.
 
 ## Main results
 
+* `TauCeti.commutatorProduct_apply`, `TauCeti.commutatorProduct_conjAct_smul`: evaluation and
+  conjugation equivariance of `commutatorProduct`.
 * `TauCeti.mem_relationSet`, `TauCeti.mem_relationSet_zero_iff`,
   `TauCeti.mem_relationSet_one_iff`, `TauCeti.one_mem_relationSet`,
   `TauCeti.conjAct_smul_mem_relationSet`, `TauCeti.center_mul_mem_relationSet`: basic membership
@@ -78,6 +82,31 @@ open scoped commutatorElement
 
 namespace TauCeti
 
+/-- The ordered commutator product `(A₁, B₁, …, A_g, B_g) ↦ [A₁, B₁] ⋯ [A_g, B_g]` valued in
+`SU(r)`. -/
+def commutatorProduct (r g : ℕ)
+    (x : Fin g → Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ) :
+    Matrix.specialUnitaryGroup (Fin r) ℂ :=
+  (List.ofFn fun j => ⁅(x j).1, (x j).2⁆).prod
+
+/-- Evaluation of the ordered commutator product `commutatorProduct r g`. -/
+theorem commutatorProduct_apply {r g : ℕ}
+    (x : Fin g → Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ) :
+    commutatorProduct r g x = (List.ofFn fun j => ⁅(x j).1, (x j).2⁆).prod :=
+  (rfl)
+
+/-- Simultaneous conjugation in `SU(r)` commutes with the ordered commutator product. -/
+@[simp]
+theorem commutatorProduct_conjAct_smul {r g : ℕ}
+    (u : ConjAct (Matrix.specialUnitaryGroup (Fin r) ℂ))
+    (x : Fin g → Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ) :
+    commutatorProduct r g (u • x) = u • commutatorProduct r g x := by
+  set g₀ := ConjAct.ofConjAct u
+  have hmap := map_list_prod (MulAut.conj g₀) (List.ofFn fun j => ⁅(x j).1, (x j).2⁆)
+  rw [List.map_ofFn] at hmap
+  simpa [commutatorProduct, Function.comp_def, MulAut.conj_apply, map_commutatorElement,
+    ConjAct.smul_def, g₀] using hmap.symm
+
 /-- **The twisted relation set.** The tuples `(A₁, B₁, …, A_g, B_g)` in `SU(r)`, recorded as a
 family of pairs indexed by `Fin g`, whose ordered product of group commutators
 `[A₁,B₁]⋯[A_g,B_g]` is the scalar matrix `ζ • 1`. With `ζ = exp(2πi d/r)` this is the holonomy
@@ -85,14 +114,13 @@ relation of the projectively flat rank-`r`, degree-`d` connections on a closed s
 (Wehrheim–Woodward, *Floer field theory for coprime rank and degree*, Remark 3.3.7). -/
 def relationSet (r : ℕ) (ζ : ℂ) (g : ℕ) :
     Set (Fin g → Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ) :=
-  {x | ((List.ofFn fun j ↦ ⁅(x j).1, (x j).2⁆).prod : Matrix (Fin r) (Fin r) ℂ) = ζ • 1}
+  {x | (commutatorProduct r g x : Matrix (Fin r) (Fin r) ℂ) = ζ • 1}
 
-/-- Membership in the twisted relation set: the ordered product of commutators is `ζ • 1`. -/
+/-- Membership in the twisted relation set: the ordered commutator product is `ζ • 1`. -/
 @[simp]
 theorem mem_relationSet {r : ℕ} {ζ : ℂ} {g : ℕ}
     {x : Fin g → Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ} :
-    x ∈ relationSet r ζ g ↔
-      ((List.ofFn fun j ↦ ⁅(x j).1, (x j).2⁆).prod : Matrix (Fin r) (Fin r) ℂ) = ζ • 1 :=
+    x ∈ relationSet r ζ g ↔ (commutatorProduct r g x : Matrix (Fin r) (Fin r) ℂ) = ζ • 1 :=
   Iff.rfl
 
 /-- Membership in the genus-zero twisted relation set reduces to `1 = ζ • 1`. -/
@@ -100,7 +128,7 @@ theorem mem_relationSet {r : ℕ} {ζ : ℂ} {g : ℕ}
 theorem mem_relationSet_zero_iff {r : ℕ} {ζ : ℂ}
     {x : Fin 0 → Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ} :
     x ∈ relationSet r ζ 0 ↔ (1 : Matrix (Fin r) (Fin r) ℂ) = ζ • 1 := by
-  simp [mem_relationSet]
+  simp [mem_relationSet, commutatorProduct_apply]
 
 /-- Membership in the genus-one twisted relation set reduces to `⁅A, B⁆ = ζ • 1`. -/
 @[simp high]
@@ -109,7 +137,7 @@ theorem mem_relationSet_one_iff {r : ℕ} {ζ : ℂ}
     x ∈ relationSet r ζ 1 ↔
       ((⁅(x 0).1, (x 0).2⁆ : Matrix.specialUnitaryGroup (Fin r) ℂ) :
         Matrix (Fin r) (Fin r) ℂ) = ζ • 1 := by
-  simp [mem_relationSet]
+  simp [mem_relationSet, commutatorProduct_apply]
 
 /-- In the untwisted (`ζ = 1`) relation set, the trivial tuple `1` (all entries equal to `1`) is
 always a solution. -/
@@ -118,10 +146,8 @@ theorem one_mem_relationSet (r g : ℕ) :
     (1 : Fin g → Matrix.specialUnitaryGroup (Fin r) ℂ ×
       Matrix.specialUnitaryGroup (Fin r) ℂ) ∈ relationSet r 1 g := by
   rw [mem_relationSet, one_smul]
-  have hprod : (List.ofFn fun _ : Fin g =>
-      ⁅(1 : Matrix.specialUnitaryGroup (Fin r) ℂ),
-        (1 : Matrix.specialUnitaryGroup (Fin r) ℂ)⁆).prod = 1 := by
-    simp [List.ofFn_const]
+  have hprod : commutatorProduct r g 1 = 1 := by
+    simp [commutatorProduct_apply, List.ofFn_const]
   exact congrArg Subtype.val hprod
 
 /-- Simultaneous conjugation in `SU(r)` preserves the twisted relation set. -/
@@ -130,16 +156,9 @@ theorem conjAct_smul_mem_relationSet {r : ℕ} {ζ : ℂ} {g : ℕ}
     {x : Fin g → Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ}
     (hx : x ∈ relationSet r ζ g) : u • x ∈ relationSet r ζ g := by
   rw [mem_relationSet] at hx ⊢
+  rw [commutatorProduct_conjAct_smul, ConjAct.smul_def]
   set g₀ := ConjAct.ofConjAct u
-  have hprod :
-      (List.ofFn fun j => ⁅((u • x) j).1, ((u • x) j).2⁆).prod =
-        g₀ * (List.ofFn fun j => ⁅(x j).1, (x j).2⁆).prod * g₀⁻¹ := by
-    have hmap := map_list_prod (MulAut.conj g₀) (List.ofFn fun j => ⁅(x j).1, (x j).2⁆)
-    rw [List.map_ofFn] at hmap
-    simpa [Function.comp_def, MulAut.conj_apply, map_commutatorElement, ConjAct.smul_def, g₀] using
-      hmap.symm
-  rw [hprod]
-  have hval : ((g₀ * (List.ofFn fun j => ⁅(x j).1, (x j).2⁆).prod * g₀⁻¹ :
+  have hval : ((g₀ * commutatorProduct r g x * g₀⁻¹ :
       Matrix.specialUnitaryGroup (Fin r) ℂ) : Matrix (Fin r) (Fin r) ℂ) =
       (g₀ : Matrix (Fin r) (Fin r) ℂ) * (ζ • (1 : Matrix (Fin r) (Fin r) ℂ)) *
         ((g₀⁻¹ : Matrix.specialUnitaryGroup (Fin r) ℂ) : Matrix (Fin r) (Fin r) ℂ) := by
@@ -164,7 +183,7 @@ theorem center_mul_mem_relationSet {r : ℕ} {ζ : ℂ} {g : ℕ}
     rw [(Subgroup.mem_center_iff.mp (ε j).1.property (x j).1).symm,
       (Subgroup.mem_center_iff.mp (ε j).2.property (x j).2).symm]
     exact TauCeti.commutatorElement_mul_mul_of_mem_center (ε j).1.property (ε j).2.property
-  simpa [hcomm] using hx
+  simpa [commutatorProduct_apply, hcomm] using hx
 
 /-- **The sphere relation set.** In genus zero the product of commutators is empty, so for
 `r ≥ 1` the relation `1 = ζ • 1` has no solution unless `ζ = 1`; in particular, for a primitive
@@ -172,7 +191,7 @@ theorem center_mul_mem_relationSet {r : ℕ} {ζ : ℂ} {g : ℕ}
 theorem relationSet_zero_eq_empty {r : ℕ} (hr : r ≠ 0) {ζ : ℂ} (hζ : ζ ≠ 1) :
     relationSet r ζ 0 = ∅ := by
   refine Set.eq_empty_of_forall_notMem fun x hx ↦ hζ ?_
-  have h := congrFun (congrFun (mem_relationSet.1 hx) ⟨0, Nat.pos_of_ne_zero hr⟩)
+  have h := congrFun (congrFun (mem_relationSet_zero_iff.1 hx) ⟨0, Nat.pos_of_ne_zero hr⟩)
     ⟨0, Nat.pos_of_ne_zero hr⟩
   simpa using h.symm
 
@@ -238,10 +257,9 @@ private theorem isIrreducible_entryRep {r : ℕ} {ζ : ℂ} (hζ : IsPrimitiveRo
     obtain ⟨j, rfl⟩ := List.mem_ofFn.1 hy
     exact Subgroup.commutator_mem_commutator (Subgroup.mem_top _) (Subgroup.mem_top _)
   have hzζ : entryRep x z = ζ • 1 := by
-    have hzx : (((z : Matrix.specialUnitaryGroup (Fin r) ℂ)) : Matrix (Fin r) (Fin r) ℂ) =
-        ((List.ofFn fun j => ⁅(x j).1, (x j).2⁆).prod : Matrix (Fin r) (Fin r) ℂ) := by
-      simp [z, ← (entrySubgroup x).subtype_apply, List.map_ofFn, Function.comp_def,
-        map_commutatorElement]
+    have hzx : (z : Matrix.specialUnitaryGroup (Fin r) ℂ) = commutatorProduct r g x := by
+      simp [z, commutatorProduct_apply, ← (entrySubgroup x).subtype_apply, List.map_ofFn,
+        Function.comp_def, map_commutatorElement]
     simp [entryRep_apply, hzx, mem_relationSet.1 hx, Module.End.one_eq_id]
   exact Representation.isIrreducible_of_mem_commutator hz (by simpa using hζ) hzζ
 

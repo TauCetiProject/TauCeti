@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.Basic
 public import TauCeti.RepresentationTheory.SU2.BinaryDihedral
 import TauCeti.Analysis.Matrix.UnitaryGroup.TwistedCommutator
+import TauCeti.LinearAlgebra.Matrix.SpecialUnitaryGroup.Center
 import TauCeti.RepresentationTheory.SU2.Adjoint
 import TauCeti.Topology.Algebra.GroupAction.Transitive
 
@@ -51,9 +52,12 @@ action admits non-central stabilizers
 ## Main results
 
 * `TauCeti.GaugeModuli.nonempty_relationSet_genus_one`,
-  `TauCeti.GaugeModuli.nonempty_relationModuli_genus_one`, and
-  `TauCeti.GaugeModuli.subsingleton_relationModuli_genus_one`: existence and uniqueness up to
-  simultaneous `SU(r)`-conjugation of a solution to `⁅A, B⁆ = ζ • 1`.
+  `TauCeti.GaugeModuli.nonempty_relationModuli_genus_one`,
+  `TauCeti.GaugeModuli.isPretransitive_conjAct_relationSet_genus_one`,
+  `TauCeti.GaugeModuli.isPretransitive_psu_relationSet_genus_one`, and
+  `TauCeti.GaugeModuli.subsingleton_relationModuli_genus_one`: existence, pretransitivity of
+  the `SU(r)` and `PSU(r)` actions on `relationSet r ζ 1`, and uniqueness up to simultaneous
+  `SU(r)`-conjugation of a solution to `⁅A, B⁆ = ζ • 1`.
 * `TauCeti.GaugeModuli.simplyConnectedSpace_relationModuli_genus_one`: simple connectivity of the
   genus-one moduli.
 * `TauCeti.GaugeModuli.nonempty_relationSet_of_pos` and
@@ -102,19 +106,28 @@ theorem nonempty_relationModuli_genus_one (r : ℕ) (ζ : ℂ) (hζ : IsPrimitiv
   obtain ⟨x⟩ := nonempty_relationSet_genus_one r ζ hζ
   exact ⟨Quotient.mk _ x⟩
 
-/-- **Genus-one representation model (uniqueness).** For a primitive `r`-th root of unity `ζ`,
-any two solutions of `⁅A, B⁆ = ζ • 1` in `SU(r)` are simultaneously `SU(r)`-conjugate, so the
-genus-one moduli space `relationModuli r ζ 1` is a subsingleton. -/
-theorem subsingleton_relationModuli_genus_one (r : ℕ) (ζ : ℂ) (hζ : IsPrimitiveRoot ζ r) :
-    Subsingleton (relationModuli r ζ 1) := by
-  refine (MulAction.pretransitive_iff_subsingleton_quotient
-    (ConjAct (Matrix.specialUnitaryGroup (Fin r) ℂ)) (relationSet r ζ 1)).mp ⟨fun y z => ?_⟩
+/-- At genus one, for a primitive `r`-th root of unity `ζ`, simultaneous conjugation by `SU(r)`
+acts pretransitively on `relationSet r ζ 1`. -/
+theorem isPretransitive_conjAct_relationSet_genus_one {r : ℕ} {ζ : ℂ}
+    (hζ : IsPrimitiveRoot ζ r) :
+    MulAction.IsPretransitive (ConjAct (Matrix.specialUnitaryGroup (Fin r) ℂ))
+      (relationSet r ζ 1) := by
+  refine ⟨fun y z => ?_⟩
   obtain ⟨g, hg₁, hg₂⟩ := Matrix.exists_conj_eq_of_coe_commutatorElement_eq_smul_one
     (by simpa using hζ) (mem_relationSet_one_iff.mp y.property)
     (mem_relationSet_one_iff.mp z.property)
   refine ⟨ConjAct.toConjAct g, Subtype.ext <| funext fun j => ?_⟩
   obtain rfl : j = 0 := Subsingleton.elim _ _
   simpa [ConjAct.smul_def, mul_assoc] using Prod.ext hg₁ hg₂
+
+/-- **Genus-one representation model (uniqueness).** For a primitive `r`-th root of unity `ζ`,
+any two solutions of `⁅A, B⁆ = ζ • 1` in `SU(r)` are simultaneously `SU(r)`-conjugate, so the
+genus-one moduli space `relationModuli r ζ 1` is a subsingleton. -/
+theorem subsingleton_relationModuli_genus_one (r : ℕ) (ζ : ℂ) (hζ : IsPrimitiveRoot ζ r) :
+    Subsingleton (relationModuli r ζ 1) :=
+  haveI := isPretransitive_conjAct_relationSet_genus_one hζ
+  (MulAction.pretransitive_iff_subsingleton_quotient
+    (ConjAct (Matrix.specialUnitaryGroup (Fin r) ℂ)) (relationSet r ζ 1)).mp inferInstance
 
 /-- At genus one, for a primitive `r`-th root of unity `ζ`, `relationModuli r ζ 1` is simply
 connected. -/
@@ -126,15 +139,13 @@ theorem simplyConnectedSpace_relationModuli_genus_one (r : ℕ) (ζ : ℂ) (hζ 
   have : Subsingleton (relationModuli r ζ 1) := subsingleton_relationModuli_genus_one r ζ hζ
   exact SimplyConnectedSpace.ofContractible _
 
-/-- At genus one, the `PSU(r)` action on `relationSet r ζ 1` is pretransitive. -/
-private theorem isPretransitive_psu_relationSet_genus_one {r : ℕ} {ζ : ℂ}
+/-- At genus one, for a primitive `r`-th root of unity `ζ`, the `PSU(r)` action on
+`relationSet r ζ 1` is pretransitive. -/
+theorem isPretransitive_psu_relationSet_genus_one {r : ℕ} {ζ : ℂ}
     (hζ : IsPrimitiveRoot ζ r) :
     MulAction.IsPretransitive (toPSL : Matrix.specialUnitaryGroup (Fin r) ℂ →*
       ProjectiveSpecialLinearGroup (Fin r) ℂ).range (relationSet r ζ 1) := by
-  have : MulAction.IsPretransitive (ConjAct (Matrix.specialUnitaryGroup (Fin r) ℂ))
-      (relationSet r ζ 1) :=
-    (MulAction.pretransitive_iff_subsingleton_quotient _ _).mpr
-      (subsingleton_relationModuli_genus_one r ζ hζ)
+  have := isPretransitive_conjAct_relationSet_genus_one hζ
   refine ⟨fun x y => ?_⟩
   obtain ⟨u, hu⟩ :=
     MulAction.exists_smul_eq (ConjAct (Matrix.specialUnitaryGroup (Fin r) ℂ)) x y
@@ -183,7 +194,7 @@ theorem nonempty_relationSet_of_pos (r : ℕ) (ζ : ℂ) (hζ : IsPrimitiveRoot 
       Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ :=
     Fin.cons (x₁ 0) (fun _ : Fin g' => (1, 1))
   refine ⟨⟨tuple, ?_⟩⟩
-  rw [mem_relationSet]
+  rw [mem_relationSet, commutatorProduct_apply]
   have hprod : (List.ofFn fun j : Fin (g' + 1) => ⁅(tuple j).1, (tuple j).2⁆).prod =
       ⁅(x₁ 0).1, (x₁ 0).2⁆ := by
     rw [List.ofFn_succ, List.prod_cons]

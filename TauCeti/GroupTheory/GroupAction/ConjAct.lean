@@ -79,8 +79,7 @@ public section
 /-- An element `u` fixes `a` under conjugation if and only if `u` and `a` commute. -/
 theorem ConjAct.toConjAct_smul_eq_self_iff {G : Type*} [Group G] (u a : G) :
     ConjAct.toConjAct u • a = a ↔ Commute u a := by
-  rw [ConjAct.toConjAct_smul, mul_inv_eq_iff_eq_mul]
-  rfl
+  rw [ConjAct.toConjAct_smul, mul_inv_eq_iff_eq_mul, commute_iff_eq]
 
 /-- Two elements of a group lie in one orbit of the conjugation action exactly when they are
 conjugate. -/
