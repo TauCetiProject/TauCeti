@@ -28,6 +28,7 @@ gives `-R * B * R`, where `R = (A + t • B - z • 1)⁻¹` and `z` is nonreal.
 * `Matrix.IsHermitian.hasDerivAt_inv_add_smul_sub_smul_one_apply` gives the entrywise derivative.
 * `Matrix.IsHermitian.hasDerivAt_inv_add_smul_single_sub_smul_one_apply` specializes to a
   diagonal matrix unit: the derivative of entry `(i,j)` is `-R i k * R k j`.
+* `ContDiff.matrix_inv_sub_smul_one` gives smoothness for families at invertible shifts.
 * `Matrix.IsHermitian.iteratedDeriv_inv_add_smul_sub_smul_one` gives the derivative of every
   order: `R⁽ᵏ⁾ = (-1)ᵏ k! R (B R)ᵏ`.
 * `Matrix.IsHermitian.norm_iteratedDeriv_inv_add_smul_sub_smul_one_le` bounds it uniformly by
@@ -87,6 +88,23 @@ theorem contDiffAt_inv_sub_smul_one {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [
   have hd : ContDiffAt 𝕜 k (fun M : Matrix n n 𝕜 ↦ M - z • 1) A := by fun_prop
   simpa only [Matrix.nonsing_inv_eq_ringInverse] using hd.inverse h
 
+end Matrix
+
+/-- The resolvent of a smooth matrix family is smooth if every shifted matrix is invertible.
+This applies to Hermitian families at a nonreal parameter. -/
+theorem ContDiff.matrix_inv_sub_smul_one {𝕜 K n E : Type*} [RCLike K]
+    [Fintype n] [DecidableEq n] [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] [NormedAlgebra 𝕜 (Matrix n n K)] {k : ℕ∞ω}
+    {A : E → Matrix n n K} (hA : ContDiff 𝕜 k A) {z : K}
+    (hz : ∀ x, IsUnit (A x - z • 1)) :
+    ContDiff 𝕜 k (fun x ↦ (A x - z • 1)⁻¹) := by
+  rw [contDiff_iff_contDiffAt]
+  intro x
+  simpa only [Matrix.nonsing_inv_eq_ringInverse] using
+    (hA.sub contDiff_const).contDiffAt.inverse (hz x)
+
+namespace Matrix
+
 /-- Every positive-order derivative of the inverse of an affine matrix pencil has rank at most
 that of the perturbation. Invertibility is needed only at the evaluation point. -/
 theorem rank_iteratedDeriv_succ_inv_add_smul_le {𝕜₀ 𝕜 n : Type*}
@@ -140,13 +158,10 @@ theorem hasDerivAt_inv_add_smul_sub_smul_one_apply (t : ℝ) {z : ℂ} (hz : z.i
 finite or infinite order, whenever the spectral parameter is nonreal. -/
 theorem contDiff_inv_add_smul_sub_smul_one {z : ℂ} (hz : z.im ≠ 0) (k : ℕ∞ω) :
     ContDiff ℝ k (fun t : ℝ ↦ (A + t • B - z • 1)⁻¹) := by
-  rw [contDiff_iff_contDiffAt]
+  refine ContDiff.matrix_inv_sub_smul_one (A := fun t : ℝ ↦ A + t • B) (by fun_prop) ?_
   intro t
   have h : (A + t • B).IsHermitian := hA.add (hB.smul (by simp [IsSelfAdjoint]))
-  have hd : ContDiffAt ℝ k (fun s : ℝ ↦ A + s • B) t := by fun_prop
-  simpa only [Function.comp_def] using
-    ((Matrix.contDiffAt_inv_sub_smul_one
-      (h.isUnit_sub_smul_one_of_im_ne_zero hz) k).restrict_scalars ℝ).comp t hd
+  exact h.isUnit_sub_smul_one_of_im_ne_zero hz
 
 /-- All real derivatives of a Hermitian resolvent along a Hermitian perturbation, in their
 noncommutative order. No commutation of `A` and `B` is assumed. -/

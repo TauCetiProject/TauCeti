@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Resolvent.Basic
-public import Mathlib.MeasureTheory.Integral.IntegrableOn
+public import TauCeti.Analysis.Matrix.Trace.Normalized
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import TauCeti.Analysis.Matrix.Resolvent.DilationTrace
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Topology.Instances.Matrix
 
@@ -42,9 +44,10 @@ theorem Continuous.integrable_inv_sub_smul_one_apply {X n 𝕜 : Type*}
     [MeasurableSpace X] [OpensMeasurableSpace X] {ρ : Measure X} [IsFiniteMeasure ρ]
     {H : X → Matrix n n 𝕜} (hc : Continuous H) (hH : ∀ x, (H x).IsHermitian)
     {z : 𝕜} (hz : RCLike.im z ≠ 0) (i j : n) :
-    Integrable (fun x ↦ (H x - z • 1)⁻¹ i j) ρ :=
-  (entryLinearMap 𝕜 𝕜 i j).toContinuousLinearMap.integrable_comp
-    (hc.integrable_inv_sub_smul_one hH hz)
+    Integrable (fun x ↦ (H x - z • 1)⁻¹ i j) ρ := by
+  simpa only [LinearMap.coe_toContinuousLinearMap', entryLinearMap_apply] using
+    (entryLinearMap 𝕜 𝕜 i j).toContinuousLinearMap.integrable_comp
+      (hc.integrable_inv_sub_smul_one hH hz)
 
 /-- The product of any two entries of the resolvent of a continuous Hermitian family at a
 nonreal spectral parameter is integrable with respect to a finite measure. -/
@@ -66,6 +69,64 @@ theorem Continuous.integrable_trace_inv_sub_smul_one {X n 𝕜 : Type*}
     [Fintype n] [DecidableEq n] [RCLike 𝕜] [TopologicalSpace X]
     [MeasurableSpace X] [OpensMeasurableSpace X] {ρ : Measure X} [IsFiniteMeasure ρ]
     {H : X → Matrix n n 𝕜} (hc : Continuous H) (hH : ∀ x, (H x).IsHermitian)
-    {z : 𝕜} (hz : RCLike.im z ≠ 0) : Integrable (fun x ↦ (H x - z • 1)⁻¹.trace) ρ :=
-  (traceLinearMap n 𝕜 𝕜).toContinuousLinearMap.integrable_comp
-    (hc.integrable_inv_sub_smul_one hH hz)
+    {z : 𝕜} (hz : RCLike.im z ≠ 0) : Integrable (fun x ↦ (H x - z • 1)⁻¹.trace) ρ := by
+  simpa only [LinearMap.coe_toContinuousLinearMap', traceLinearMap_apply] using
+    (traceLinearMap n 𝕜 𝕜).toContinuousLinearMap.integrable_comp
+      (hc.integrable_inv_sub_smul_one hH hz)
+
+/-- The normalized resolvent trace of a continuous Hermitian family is integrable at any
+nonreal spectral parameter under a finite measure. -/
+theorem Continuous.integrable_normalizedTraceCLM_inv_sub_smul_one {X n 𝕜 : Type*}
+    [Fintype n] [DecidableEq n] [RCLike 𝕜] [TopologicalSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] {ρ : Measure X} [IsFiniteMeasure ρ]
+    {H : X → Matrix n n 𝕜} (hc : Continuous H) (hH : ∀ x, (H x).IsHermitian)
+    {z : 𝕜} (hz : RCLike.im z ≠ 0) :
+    Integrable (fun x ↦ normalizedTraceCLM (H x - z • 1)⁻¹) ρ :=
+  (@normalizedTraceCLM n 𝕜 _ _).integrable_comp (hc.integrable_inv_sub_smul_one hH hz)
+
+/-- The normalized trace of a Hermitian resolvent in positive dimension has positive imaginary
+part at every spectral parameter in the upper half-plane. -/
+theorem Matrix.IsHermitian.im_normalizedTraceCLM_inv_sub_smul_one_pos {n : Type*}
+    [Fintype n] [DecidableEq n] [Nonempty n] {H : Matrix n n ℂ} (hH : H.IsHermitian)
+    {z : ℂ} (hz : 0 < z.im) :
+    0 < (normalizedTraceCLM (H - z • 1)⁻¹).im := by
+  have hcard : (Fintype.card n : ℂ)⁻¹ = Complex.ofReal (Fintype.card n : ℝ)⁻¹ := by simp
+  rw [normalizedTraceCLM_apply, hcard, Complex.mul_im, Complex.ofReal_re,
+    Complex.ofReal_im, zero_mul, add_zero]
+  refine mul_pos (by positivity) ?_
+  simp only [trace, diag, Complex.im_sum]
+  exact Finset.sum_pos (fun i _ ↦ hH.im_inv_sub_smul_one_apply_self_pos hz i) Finset.univ_nonempty
+
+/-- The integral of the normalized resolvent trace of a continuous Hermitian family in positive
+dimension has positive imaginary part in the upper half-plane under a nonzero finite measure. -/
+theorem Continuous.im_integral_normalizedTraceCLM_inv_sub_smul_one_pos {X n : Type*}
+    [Fintype n] [DecidableEq n] [Nonempty n] [TopologicalSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] {ρ : Measure X} [IsFiniteMeasure ρ] [NeZero ρ]
+    {H : X → Matrix n n ℂ} (hc : Continuous H) (hH : ∀ x, (H x).IsHermitian)
+    {z : ℂ} (hz : 0 < z.im) :
+    0 < (∫ x, normalizedTraceCLM (H x - z • 1)⁻¹ ∂ρ).im := by
+  let t x := normalizedTraceCLM (H x - z • 1)⁻¹
+  have ht : Integrable t ρ := hc.integrable_normalizedTraceCLM_inv_sub_smul_one hH hz.ne'
+  have hp (x) : 0 < (t x).im := (hH x).im_normalizedTraceCLM_inv_sub_smul_one_pos hz
+  have hi : Integrable (fun x ↦ (t x).im) ρ := by
+    simpa only [Complex.imCLM_apply] using Complex.imCLM.integrable_comp ht
+  have hs : Function.support (fun x ↦ (t x).im) = Set.univ := by
+    ext x
+    simp [Function.mem_support, (hp x).ne']
+  rw [← RCLike.im_eq_complex_im, ← integral_im ht, RCLike.im_eq_complex_im]
+  exact (integral_pos_iff_support_of_nonneg (fun x ↦ (hp x).le) hi).2
+    (hs ▸ Measure.measure_univ_pos.mpr (NeZero.ne ρ))
+
+/-- The mean normalized trace of Hermitian dilation resolvents is purely imaginary at an
+imaginary shift. -/
+theorem Matrix.re_integral_normalizedTraceCLM_inv_fromBlocks_zero_conjTranspose_sub_smul_one
+    {X m n : Type*} [MeasurableSpace X] [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
+    (A : X → Matrix m n ℂ) (η : ℝ) (ρ : Measure X) :
+    (∫ x, normalizedTraceCLM (fromBlocks 0 (A x) (A x)ᴴ 0 - ((η : ℂ) * Complex.I) • 1)⁻¹ ∂ρ).re =
+      0 := by
+  let t x := normalizedTraceCLM (fromBlocks 0 (A x) (A x)ᴴ 0 - ((η : ℂ) * Complex.I) • 1)⁻¹
+  by_cases ht : Integrable t ρ
+  · rw [← RCLike.re_eq_complex_re, ← integral_re ht, RCLike.re_eq_complex_re]
+    simp only [t, re_normalizedTraceCLM_inv_fromBlocks_zero_conjTranspose_sub_smul_one,
+      integral_zero]
+  · rw [integral_undef ht, Complex.zero_re]

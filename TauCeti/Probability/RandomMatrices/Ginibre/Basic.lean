@@ -21,6 +21,8 @@ public import TauCeti.Probability.Distributions.MatrixNormal.Basic
 public import TauCeti.Probability.Distributions.Wishart.Moments
 public import TauCeti.Probability.Independence.Matrix
 
+import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Probability.Distributions.Gaussian.Isotropic
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.MixedMoments
 
 /-!
@@ -62,6 +64,8 @@ which we reuse instead of redefining.
 * `TauCeti.Probability.map_vec_ginibreComplex` and
   `TauCeti.Probability.ginibreComplex_eq_map_properComplexGaussianMeasure`: vectorization and
   reshaping identify the law with the centered identity-covariance proper complex Gaussian.
+* `TauCeti.Probability.measurePreserving_ginibreComplexOfCoordinates`: independent standard real
+  Gaussian coordinates give the complex Ginibre law after scaling by `1 / √2`.
 * `TauCeti.Probability.map_re_apply_ginibreComplex` and
   `TauCeti.Probability.map_im_apply_ginibreComplex`: the real and imaginary parts of the complex
   Ginibre entries are `N(0, 1/2)`; the pair is a product law by
@@ -321,6 +325,44 @@ theorem ginibreComplex_eq_map_properComplexGaussianMeasure (m n : ℕ) :
       (properComplexGaussianMeasure (0 : Fin m × Fin n → ℂ) 1).map
         (fun z ↦ Matrix.of fun i j ↦ z (i, j)) := by
   rw [properComplexGaussianMeasure_zero_one_eq_pi, ginibreComplex_def]
+
+/-- Assemble a rectangular complex Ginibre matrix from its standard real coordinates.
+The two copies of the entry index set supply the real and imaginary parts. -/
+def ginibreComplexOfCoordinates {m n : ℕ}
+    (x : ((Fin m × Fin n) ⊕ (Fin m × Fin n)) → ℝ) : Matrix (Fin m) (Fin n) ℂ :=
+  Matrix.of fun i j ↦ (Real.sqrt 2)⁻¹ • ((x (.inl (i, j)) : ℂ) + x (.inr (i, j)) * Complex.I)
+
+/-- Each complex entry uses its real and imaginary coordinates, both scaled by `1 / √2`. -/
+@[simp]
+theorem ginibreComplexOfCoordinates_apply {m n : ℕ}
+    (x : ((Fin m × Fin n) ⊕ (Fin m × Fin n)) → ℝ) (i : Fin m) (j : Fin n) :
+    ginibreComplexOfCoordinates x i j =
+      (Real.sqrt 2)⁻¹ • ((x (.inl (i, j)) : ℂ) + x (.inr (i, j)) * Complex.I) := (rfl)
+
+/-- Combining independent standard real Gaussian coordinates in pairs produces the
+rectangular complex Ginibre law. -/
+theorem measurePreserving_ginibreComplexOfCoordinates (m n : ℕ) :
+    MeasurePreserving (@ginibreComplexOfCoordinates m n) (Measure.pi fun _ ↦ gaussianReal 0 1)
+      (ginibreComplex m n) := by
+  have hc : Continuous (@ginibreComplexOfCoordinates m n) := by
+    apply continuous_matrix
+    intro i j
+    simp only [ginibreComplexOfCoordinates_apply]
+    fun_prop
+  refine ⟨hc.measurable, ?_⟩
+  have htwo : 0 ≤ (2 : ℝ) := by norm_num
+  have hs : (2 : ℝ)⁻¹ = (Real.sqrt 2)⁻¹ ^ 2 := by
+    simpa only [mul_one, one_pow, one_div] using (Real.inv_sqrt_mul_sq htwo 1).symm
+  rw [ginibreComplex_eq_map_properComplexGaussianMeasure, properComplexGaussianMeasure_def,
+    map_zero, complexGaussianRealCovariance_def, Matrix.realify_one, hs,
+    EuclideanSpace.multivariateGaussian_sq_smul_one_eq_map_stdGaussian, ← map_pi_eq_stdGaussian]
+  rw [Measure.map_map (by fun_prop) (by fun_prop),
+    Measure.map_map (by fun_prop) (by fun_prop),
+    Measure.map_map (by fun_prop) (by fun_prop)]
+  congr 1
+  funext x
+  ext i j
+  simp [Function.comp_def, complexToRealEuclidean_symm_apply, Complex.real_smul, mul_assoc]
 
 /-- The real and imaginary parts of a complex Ginibre entry have their joint product Gaussian
 law. -/

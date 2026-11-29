@@ -33,6 +33,24 @@ open scoped ComplexConjugate
 
 namespace Matrix
 
+open scoped Matrix.Norms.L2Operator in
+/-- Hermitian dilation embeds a rectangular matrix into the off-diagonal blocks of a square
+matrix. It is continuous and real-linear for the Euclidean operator norms. -/
+noncomputable def hermitianDilationCLM {n m K : Type*} [Fintype n] [Fintype m] [RCLike K] :
+    Matrix n m K →L[ℝ] Matrix (n ⊕ m) (n ⊕ m) K :=
+  LinearMap.toContinuousLinearMap
+    { toFun := fun A ↦ fromBlocks 0 A Aᴴ 0
+      map_add' := fun A B ↦ by
+        simp [fromBlocks_add, conjTranspose_add]
+      map_smul' := fun c A ↦ by
+        simp [fromBlocks_smul, conjTranspose_smul] }
+
+open scoped Matrix.Norms.L2Operator in
+/-- Applying the Hermitian dilation map inserts a matrix and its adjoint into opposite blocks. -/
+@[simp]
+theorem hermitianDilationCLM_apply {n m K : Type*} [Fintype n] [Fintype m] [RCLike K]
+    (A : Matrix n m K) : hermitianDilationCLM A = fromBlocks 0 A Aᴴ 0 := (rfl)
+
 variable {n m 𝕜 : Type*} [Fintype n] [Fintype m] [DecidableEq n] [DecidableEq m] [CommRing 𝕜]
 
 /-- The resolvents at opposite shifts of an off-diagonal block matrix differ by a sign and
@@ -68,18 +86,16 @@ theorem trace_toBlocks₁₁_inv_fromBlocks_zero_sub_smul_one_eq
   let S := H - (Polynomial.X : Polynomial 𝕜) • 1
   let C := S.adjugate
   -- The adjugate identities give equality after multiplying the traces by the indeterminate.
-  have hl : (S * C).toBlocks₁₁.trace =
-      (S.det • (1 : Matrix (n ⊕ n) (n ⊕ n) (Polynomial 𝕜))).toBlocks₁₁.trace :=
-    congrArg (fun M ↦ M.toBlocks₁₁.trace) (mul_adjugate S)
-  have hr : (C * S).toBlocks₂₂.trace =
-      (S.det • (1 : Matrix (n ⊕ n) (n ⊕ n) (Polynomial 𝕜))).toBlocks₂₂.trace :=
-    congrArg (fun M ↦ M.toBlocks₂₂.trace) (adjugate_mul S)
-  simp only [S, sub_mul, smul_mul_assoc, Matrix.one_mul, H, toBlocks₁₁_sub, toBlocks₁₁_mul,
-    toBlocks₁₁_smul, toBlocks_fromBlocks₁₁, toBlocks_fromBlocks₁₂, Matrix.zero_mul, zero_add,
-    trace_sub, trace_smul, smul_eq_mul, toBlocks₁₁_one] at hl
-  simp only [S, Matrix.mul_sub, Matrix.mul_smul, Matrix.mul_one, H, toBlocks₂₂_sub,
-    toBlocks₂₂_mul, toBlocks₂₂_smul, toBlocks_fromBlocks₁₂, toBlocks_fromBlocks₂₂,
-    Matrix.mul_zero, add_zero, trace_sub, trace_smul, smul_eq_mul, toBlocks₂₂_one] at hr
+  have hl :
+      ((A.map Polynomial.C) * C.toBlocks₂₁).trace - Polynomial.X * C.toBlocks₁₁.trace =
+        S.det * (Fintype.card n : Polynomial 𝕜) := by
+    simpa [S, H, sub_mul, toBlocks₁₁_mul, trace_sub, smul_eq_mul] using
+      congrArg (fun M ↦ M.toBlocks₁₁.trace) (mul_adjugate S)
+  have hr :
+      (C.toBlocks₂₁ * (A.map Polynomial.C)).trace - Polynomial.X * C.toBlocks₂₂.trace =
+        S.det * (Fintype.card n : Polynomial 𝕜) := by
+    simpa [S, H, Matrix.mul_sub, toBlocks₂₂_mul, trace_sub, smul_eq_mul] using
+      congrArg (fun M ↦ M.toBlocks₂₂.trace) (adjugate_mul S)
   rw [trace_mul_comm C.toBlocks₂₁ (A.map Polynomial.C)] at hr
   have hC : C.toBlocks₁₁.trace = C.toBlocks₂₂.trace :=
     Polynomial.isRegular_X.left (sub_right_inj.mp (hl.trans hr.symm))
@@ -91,9 +107,7 @@ theorem trace_toBlocks₁₁_inv_fromBlocks_zero_sub_smul_one_eq
     simp [H, fromBlocks_map, e, Function.comp_def]
   have h := congrArg e hC
   simp only [AddMonoidHom.map_trace, ← toBlocks₁₁_map, ← toBlocks₂₂_map] at h
-  -- View entrywise evaluation as the matrix ring homomorphism to commute it with the adjugate.
-  change (e.mapMatrix S.adjugate).toBlocks₁₁.trace = (e.mapMatrix S.adjugate).toBlocks₂₂.trace at h
-  simp only [e.map_adjugate, hS] at h
+  simp only [C, ← RingHom.mapMatrix_apply, e.map_adjugate, hS] at h
   dsimp only
   rw [inv_def, toBlocks₁₁_smul, toBlocks₂₂_smul, trace_smul, trace_smul, h]
 
@@ -119,6 +133,15 @@ theorem re_trace_inv_fromBlocks_zero_conjTranspose_sub_smul_one
   rw [trace_conjTranspose, trace_neg, trace_mul_cycle, hJ, Matrix.one_mul] at h
   simp only [Complex.star_def, Complex.conj_re, Complex.neg_re] at h
   exact eq_zero_of_neg_eq h.symm
+
+open Complex in
+/-- The normalized trace of a Hermitian dilation resolvent is purely imaginary at an
+imaginary shift, including singular shifts where the totalized inverse is zero. -/
+@[simp↓]
+theorem re_normalizedTraceCLM_inv_fromBlocks_zero_conjTranspose_sub_smul_one
+    (A : Matrix n m ℂ) (η : ℝ) :
+    (normalizedTraceCLM (fromBlocks 0 A Aᴴ 0 - ((η : ℂ) * I) • 1)⁻¹).re = 0 := by
+  simp [normalizedTraceCLM_apply, Complex.mul_re]
 
 section Scalar
 
@@ -171,8 +194,9 @@ theorem normalizedTraceCLM_inv_fromBlocks_zero_sub_smul_one_eq (A B : Matrix n n
   · simp [hn]
   · field_simp
 
-/-- An equation for a matrix multiplied by a shifted scalar dilation gives a scalar
-equation for its normalized trace, with the error multiplied by the opposite shift. -/
+/-- In positive dimension, the matrix equation `(H - c • 1) * M = 1 + E` for the dilation
+`H` of a scalar matrix yields a scalar equation for the normalized trace of `M` with
+error `normalizedTraceCLM ((H + c • 1) * E)`. -/
 theorem normalizedTraceCLM_fromBlocks_zero_smul_one_polynomial [Nonempty n] (z c : K)
     (M E : Matrix (n ⊕ n) (n ⊕ n) K)
     (h : let D : Matrix n n K := z • 1

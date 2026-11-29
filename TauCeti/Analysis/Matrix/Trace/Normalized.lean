@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.LinearAlgebra.Matrix.Trace
+import TauCeti.Analysis.Matrix.L2OpNorm
 
 /-!
 # The normalized matrix trace
@@ -29,8 +30,21 @@ noncomputable def normalizedTraceCLM : Matrix n n 𝕜 →L[𝕜] 𝕜 :=
   (Fintype.card n : 𝕜)⁻¹ • (traceLinearMap n 𝕜 𝕜).toContinuousLinearMap
 
 /-- Applying the normalized trace map divides the trace by the dimension. -/
+@[simp low]
 theorem normalizedTraceCLM_apply (M : Matrix n n 𝕜) :
     normalizedTraceCLM M = (Fintype.card n : 𝕜)⁻¹ * M.trace := (rfl)
+
+/-- The absolute normalized trace is bounded by the Euclidean operator norm. -/
+theorem norm_normalizedTraceCLM_apply_le [DecidableEq n] (M : Matrix n n 𝕜) :
+    ‖normalizedTraceCLM M‖ ≤ ‖M‖ := by
+  rw [normalizedTraceCLM_apply]
+  exact norm_normalized_trace_le_l2_opNorm M
+
+/-- The normalized trace functional has operator norm at most one, including in dimension zero. -/
+theorem norm_normalizedTraceCLM_le [DecidableEq n] :
+    ‖(normalizedTraceCLM : Matrix n n 𝕜 →L[𝕜] 𝕜)‖ ≤ 1 :=
+  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun M ↦ by
+    simpa only [one_mul] using norm_normalizedTraceCLM_apply_le M
 
 /-- The normalized trace of the identity in positive dimension is one. -/
 @[simp]
