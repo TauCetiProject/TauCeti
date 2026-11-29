@@ -34,7 +34,7 @@ complex matrices, where `M` is positive definite.
   positive definite `G`.
 * `Matrix.PosDef.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le_of_card_eq_zero_or_seven_le`:
   the case `T = 1`, `r = card κ` without the factor `(π ^ card κ / (card κ)!) ^ card ι`
-  when `card κ = 0` or `7 ≤ card κ`, by `Real.pi_pow_le_factorial_of_eq_zero_or_seven_le`.
+  when `card κ = 0` or `7 ≤ card κ`.
 
 ## References
 
