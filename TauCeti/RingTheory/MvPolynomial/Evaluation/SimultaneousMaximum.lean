@@ -31,9 +31,9 @@ Remmert, *Non-Archimedean Analysis*, §5.1.4.
 
 public section
 
-open Finset UniformSpace MvPowerSeries
+open UniformSpace MvPolynomial MvPowerSeries
 
-namespace MvPolynomial
+namespace Finset
 
 variable {K : Type*} [NormedField K] [IsUltrametricDist K] [IsSepClosed K] {n : ℕ}
 
@@ -75,7 +75,8 @@ private theorem exists_forall_norm_coeff_le_norm_eval_fin {ι : Type*} (s : Fins
     rw [TauCeti.MvPowerSeries.polynomialToRestricted_apply, restrictedEval₂_polynomial,
       ← hφ (eval x p)]
     have hcoord : (⇑φ ∘ x) = y := funext hxy
-    simp only [MvPolynomial.eval, coe_eval₂Hom, eval₂_comp_left, RingHom.comp_id, hcoord]
+    simp only [MvPolynomial.eval, MvPolynomial.coe_eval₂Hom, eval₂_comp_left, RingHom.comp_id,
+      hcoord]
   refine ⟨x, fun j ↦ by simpa only [← hxy, hφ] using hy j, fun i hi d ↦ ?_⟩
   by_cases hp : P i = 0
   · simp [hp]
@@ -106,7 +107,7 @@ theorem exists_forall_norm_coeff_le_norm_eval {σ ι : Type*} (s : Finset ι)
     obtain ⟨q, hq⟩ := exists_rename_eq_of_vars_subset_range (P i) f hf (fun j hj ↦
       ⟨e ⟨j, mem_biUnion.mpr ⟨i, hi, hj⟩⟩, by simp [f]⟩)
     dsimp only [Q]
-    rw [← hq, killCompl_rename_app]
+    rw [← hq, MvPolynomial.killCompl_rename_app]
   obtain ⟨y, hy, hyQ⟩ := exists_forall_norm_coeff_le_norm_eval_fin s Q
   let x (j : σ) : K := if hj : j ∈ v then y (e ⟨j, hj⟩) else 0
   have hxy : x ∘ f = y := by
@@ -119,4 +120,4 @@ theorem exists_forall_norm_coeff_le_norm_eval {σ ι : Type*} (s : Finset ι)
   obtain ⟨a, rfl, -⟩ := coeff_rename_ne_zero f (Q i) d hd
   simpa only [coeff_rename_mapDomain f hf] using hyQ i hi a
 
-end MvPolynomial
+end Finset
