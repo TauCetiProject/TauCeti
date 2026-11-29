@@ -75,21 +75,32 @@ private theorem π_quotientStepIso_hom (e : F ≅ G) (i : I) :
 noncomputable def quotientDiagramIso (e : F ≅ G) : F.quotientDiagram ≅ G.quotientDiagram :=
   NatIso.ofComponents (quotientStepIso e) fun {i j} f ↦ by
     apply (cancel_epi (cokernel.π (F.stepι i))).1
-    -- Re-express the cokernel projection at its quotient diagram object.
-    change F.quotientCone.π.app i ≫ F.quotientDiagram.map f ≫ (quotientStepIso e j).hom =
-      F.quotientCone.π.app i ≫ (quotientStepIso e i).hom ≫ G.quotientDiagram.map f
-    rw [F.quotientCone.w_assoc, π_quotientStepIso_hom, π_quotientStepIso_hom_assoc]
-    exact ((Category.assoc _ _ _).trans (congrArg (e.hom.hom ≫ ·) (G.quotientCone.w f))).symm
+    erw [← F.quotientCone_π_app, F.quotientCone.w_assoc, π_quotientStepIso_hom,
+      π_quotientStepIso_hom_assoc, Category.assoc, G.quotientCone.w]
+    rfl
+
+/-- The quotient diagram comparison commutes with the quotient projections. -/
+@[reassoc]
+theorem π_quotientDiagramIso_hom (e : F ≅ G) (i : I) :
+    F.quotientCone.π.app i ≫ (quotientDiagramIso e).hom.app i =
+      e.hom.hom ≫ G.quotientCone.π.app i :=
+  π_quotientStepIso_hom e i
+
+/-- The quotient diagram comparison commutes with the underlying cokernel projections. -/
+@[simp, reassoc]
+theorem cokernel_π_quotientDiagramIso_hom (e : F ≅ G) (i : I) :
+    cokernel.π (F.stepι i) ≫ (quotientDiagramIso e).hom.app i =
+      e.hom.hom ≫ cokernel.π (G.stepι i) :=
+  π_quotientDiagramIso_hom e i
 
 /-- Completeness is preserved by filtered isomorphisms. -/
 theorem IsComplete.of_iso (h : F.IsComplete) (e : F ≅ G) : G.IsComplete := by
   let q := quotientDiagramIso e
   have he : (Cone.postcompose q.hom).obj F.quotientCone ≅ G.quotientCone :=
     Cone.ext ((forget (C := C) (I := I)).mapIso e) fun j ↦ by
-      -- Read the components after postcomposition through the quotient diagram isomorphism.
-      change F.quotientCone.π.app j ≫ (quotientStepIso e j).hom =
-        e.hom.hom ≫ G.quotientCone.π.app j
-      exact π_quotientStepIso_hom e j
+      simp only [Cone.postcompose_obj_π, NatTrans.comp_app, Functor.mapIso_hom,
+        forget_map, q]
+      exact π_quotientDiagramIso_hom e j
   exact IsComplete.mk (IsLimit.equivOfNatIsoOfIso q F.quotientCone G.quotientCone he h.isLimit)
 
 end CategoryTheory.FilteredObject

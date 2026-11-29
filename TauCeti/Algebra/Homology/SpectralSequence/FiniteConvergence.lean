@@ -34,6 +34,11 @@ def toStrongConvergence (V : E.WeakConvergence A I H)
   isSeparated n hn := (h n hn).isSeparated
   isComplete n hn := (h n hn).isComplete
 
+/-- The upgrade to strong convergence keeps the original limit-page comparison. -/
+@[simp]
+theorem toWeakConvergence_toStrongConvergence (V : E.WeakConvergence A I H)
+    (h : ∀ n ∈ I, (H n).IsFinite) : (V.toStrongConvergence h).toWeakConvergence = V := (rfl)
+
 /-- For a finite filtration in a single convergent degree, extension-closed properties pass
 from the limit page to the abutment in that degree. -/
 theorem prop_abutment_of_finite (V : E.WeakConvergence A I H) {n : ℤ} (hn : n ∈ I)

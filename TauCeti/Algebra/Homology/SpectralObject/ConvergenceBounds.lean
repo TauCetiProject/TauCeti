@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.SpectralObject.Abutment
 public import TauCeti.Algebra.Homology.SpectralObject.PageHomology
+public import TauCeti.Algebra.Homology.SpectralSequence.Tower
 
 /-!
 # Convergence bounds of a spectral object
@@ -227,6 +228,16 @@ theorem page_d_eq_zero (h : X.HasConvergenceBounds n a b) (r : ℤ) (hr : 2 ≤ 
     ((X.spectralSequence coreE₂Cohomological).page r hr).d i j = 0 := by
   have := h.isIso_spectralSequencePageXToPageX r (r + 1) hr (by lia) pq hn hra hrb
   exact X.page_d_eq_zero_of_isIso_spectralSequencePageXToPageX r hr pq n hn _ _ hij
+
+/-- The page objects and both differentials at a position stabilize after the degreewise bound. -/
+theorem stabilisesAt (h : X.HasConvergenceBounds n a b) (pq : ℤ × ℤ)
+    (hn : n = pq.1 + pq.2) {r : ℤ} (hr : 2 ≤ r)
+    (ha : pq.2 - a + 2 ≤ r) (hb : b - pq.2 + 1 ≤ r) :
+    (X.spectralSequence coreE₂Cohomological).StabilisesAt pq r hr := by
+  rw [SpectralSequence.stabilisesAt_iff_forall_d_eq_zero _ pq r hr]
+  intro s hs pq'
+  exact ⟨h.page_d_eq_zero s (hr.trans hs) pq hn (ha.trans hs) (hb.trans hs) (.inl rfl),
+    h.page_d_eq_zero s (hr.trans hs) pq hn (ha.trans hs) (hb.trans hs) (.inr rfl)⟩
 
 /-- Under convergence bounds `a, b` in degree `n`, the limit object `X.EInfty q n` vanishes for
 `q < a`: it is the graded piece `F_{q+1} H^n / F_q H^n`, and `F_{q+1} H^n` vanishes. -/

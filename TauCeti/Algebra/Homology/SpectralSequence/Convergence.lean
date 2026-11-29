@@ -34,6 +34,7 @@ variable {C : Type u} [Category.{v} C] [Abelian C] {κ : Type w}
 
 /-- Weak convergence in degrees `I` identifies the limit page with the graded abutment and
 requires the unrepresented graded pieces to vanish. -/
+@[ext]
 structure WeakConvergence (E : SpectralSequence C c r₀) (A : TauCeti.BidegreeAssignment c r₀)
     (I : Set ℤ) (H : ℤ → FilteredObject C ℤᵒᵖ) where
   /-- The limit page exists at every position in the specified total degrees. -/
@@ -47,6 +48,7 @@ structure WeakConvergence (E : SpectralSequence C c r₀) (A : TauCeti.BidegreeA
     IsZero ((FilteredObject.gr s).obj (H n))
 
 /-- Convergence additionally requires exhaustive and separated abutment filtrations. -/
+@[ext]
 structure Convergence (E : SpectralSequence C c r₀) (A : TauCeti.BidegreeAssignment c r₀)
     (I : Set ℤ) (H : ℤ → FilteredObject C ℤᵒᵖ) extends WeakConvergence E A I H where
   /-- Every abutment filtration in the specified total degrees is exhaustive. -/
@@ -55,6 +57,7 @@ structure Convergence (E : SpectralSequence C c r₀) (A : TauCeti.BidegreeAssig
   isSeparated : ∀ n ∈ I, (H n).IsSeparated
 
 /-- Strong convergence additionally requires complete abutment filtrations. -/
+@[ext]
 structure StrongConvergence (E : SpectralSequence C c r₀) (A : TauCeti.BidegreeAssignment c r₀)
     (I : Set ℤ) (H : ℤ → FilteredObject C ℤᵒᵖ) extends Convergence E A I H where
   /-- Every abutment filtration in the specified total degrees is complete. -/
@@ -121,6 +124,48 @@ noncomputable def ofFromPage (s : ℤ) (hs : r₀ ≤ s)
     exact E.limitPageIsoFromPage pq s hs ≪≫ V.comparison pq hp
   isZero_gr := V.isZero_gr
 
+@[simp]
+theorem restrict_comparison (V : E.WeakConvergence A I H) (h : J ⊆ I)
+    (pq : κ) (hp : A.deg pq ∈ J) :
+    (V.restrict h).comparison pq hp =
+      V.comparison pq (h hp) := (rfl)
+
+@[simp]
+theorem ofIso_comparison (V : E.WeakConvergence A I H) (e : E ≅ E')
+    (pq : κ) (hp : A.deg pq ∈ I) :
+    let := V.hasLimitPageAt pq hp
+    let := (hasLimitPageAt_iff_of_iso e pq).1 (V.hasLimitPageAt pq hp)
+    (V.ofIso e).comparison pq hp = (limitPageIsoOfIso e pq).symm ≪≫ V.comparison pq hp := (rfl)
+
+@[simp]
+theorem ofAbutmentIso_comparison (V : E.WeakConvergence A I H) (e : ∀ n ∈ I, H n ≅ H' n)
+    (pq : κ) (hp : A.deg pq ∈ I) :
+    (V.ofAbutmentIso e).comparison pq hp =
+      V.comparison pq hp ≪≫ (FilteredObject.gr (A.fil pq)).mapIso (e _ hp) := (rfl)
+
+@[simp]
+theorem congrAbutment_comparison (V : E.WeakConvergence A I H) (h : ∀ n ∈ I, H n = H' n)
+    (pq : κ) (hp : A.deg pq ∈ I) :
+    (V.congrAbutment h).comparison pq hp =
+      V.comparison pq hp ≪≫ (FilteredObject.gr (A.fil pq)).mapIso (eqToIso (h _ hp)) := (rfl)
+
+@[simp]
+theorem fromPage_comparison (V : E.WeakConvergence A I H) (s : ℤ) (hs : r₀ ≤ s)
+    (pq : κ) (hp : A.deg pq ∈ I) :
+    let := V.hasLimitPageAt pq hp
+    let := (E.hasLimitPageAt_fromPage_iff pq s hs).2 (V.hasLimitPageAt pq hp)
+    (V.fromPage s hs).comparison pq hp =
+      (E.limitPageIsoFromPage pq s hs).symm ≪≫ V.comparison pq hp := (rfl)
+
+@[simp]
+theorem ofFromPage_comparison (s : ℤ) (hs : r₀ ≤ s)
+    (V : (E.fromPage s hs).WeakConvergence (A.fromPage s hs) I H)
+    (pq : κ) (hp : A.deg pq ∈ I) :
+    let := V.hasLimitPageAt pq hp
+    let := (E.hasLimitPageAt_fromPage_iff pq s hs).1 (V.hasLimitPageAt pq hp)
+    (ofFromPage s hs V).comparison pq hp =
+      E.limitPageIsoFromPage pq s hs ≪≫ V.comparison pq hp := (rfl)
+
 end WeakConvergence
 
 namespace Convergence
@@ -171,6 +216,69 @@ noncomputable def ofFromPage (s : ℤ) (hs : r₀ ≤ s)
   isExhaustive := V.isExhaustive
   isSeparated := V.isSeparated
 
+@[simp]
+theorem restrict_toWeakConvergence (V : E.Convergence A I H) (h : J ⊆ I) :
+    (V.restrict h).toWeakConvergence = V.toWeakConvergence.restrict h := (rfl)
+
+@[simp]
+theorem ofIso_toWeakConvergence (V : E.Convergence A I H) (e : E ≅ E') :
+    (V.ofIso e).toWeakConvergence = V.toWeakConvergence.ofIso e := (rfl)
+
+@[simp]
+theorem ofAbutmentIso_toWeakConvergence (V : E.Convergence A I H) (e : ∀ n ∈ I, H n ≅ H' n) :
+    (V.ofAbutmentIso e).toWeakConvergence = V.toWeakConvergence.ofAbutmentIso e := (rfl)
+
+@[simp]
+theorem congrAbutment_toWeakConvergence (V : E.Convergence A I H) (h : ∀ n ∈ I, H n = H' n) :
+    (V.congrAbutment h).toWeakConvergence = V.toWeakConvergence.congrAbutment h := (rfl)
+
+@[simp]
+theorem fromPage_toWeakConvergence (V : E.Convergence A I H) (s : ℤ) (hs : r₀ ≤ s) :
+    (V.fromPage s hs).toWeakConvergence = V.toWeakConvergence.fromPage s hs := (rfl)
+
+@[simp]
+theorem ofFromPage_toWeakConvergence (s : ℤ) (hs : r₀ ≤ s)
+    (V : (E.fromPage s hs).Convergence (A.fromPage s hs) I H) :
+    (ofFromPage s hs V).toWeakConvergence =
+      WeakConvergence.ofFromPage s hs V.toWeakConvergence := (rfl)
+
+@[simp]
+theorem restrict_comparison (V : E.Convergence A I H) (h : J ⊆ I)
+    (pq : κ) (hp : A.deg pq ∈ J) :
+    (V.restrict h).comparison pq hp =
+      (V.toWeakConvergence.restrict h).comparison pq hp := (rfl)
+
+@[simp]
+theorem ofIso_comparison (V : E.Convergence A I H) (e : E ≅ E')
+    (pq : κ) (hp : A.deg pq ∈ I) :
+    (V.ofIso e).comparison pq hp =
+      (V.toWeakConvergence.ofIso e).comparison pq hp := (rfl)
+
+@[simp]
+theorem ofAbutmentIso_comparison (V : E.Convergence A I H) (e : ∀ n ∈ I, H n ≅ H' n)
+    (pq : κ) (hp : A.deg pq ∈ I) :
+    (V.ofAbutmentIso e).comparison pq hp =
+      (V.toWeakConvergence.ofAbutmentIso e).comparison pq hp := (rfl)
+
+@[simp]
+theorem congrAbutment_comparison (V : E.Convergence A I H) (h : ∀ n ∈ I, H n = H' n)
+    (pq : κ) (hp : A.deg pq ∈ I) :
+    (V.congrAbutment h).comparison pq hp =
+      (V.toWeakConvergence.congrAbutment h).comparison pq hp := (rfl)
+
+@[simp]
+theorem fromPage_comparison (V : E.Convergence A I H) (s : ℤ) (hs : r₀ ≤ s)
+    (pq : κ) (hp : A.deg pq ∈ I) :
+    (V.fromPage s hs).comparison pq hp =
+      (V.toWeakConvergence.fromPage s hs).comparison pq hp := (rfl)
+
+@[simp]
+theorem ofFromPage_comparison (s : ℤ) (hs : r₀ ≤ s)
+    (V : (E.fromPage s hs).Convergence (A.fromPage s hs) I H)
+    (pq : κ) (hp : A.deg pq ∈ I) :
+    (ofFromPage s hs V).comparison pq hp =
+      (WeakConvergence.ofFromPage s hs V.toWeakConvergence).comparison pq hp := (rfl)
+
 end Convergence
 
 namespace StrongConvergence
@@ -216,6 +324,68 @@ noncomputable def ofFromPage (s : ℤ) (hs : r₀ ≤ s)
     E.StrongConvergence A I H where
   toConvergence := Convergence.ofFromPage s hs V.toConvergence
   isComplete := V.isComplete
+
+@[simp]
+theorem restrict_toConvergence (V : E.StrongConvergence A I H) (h : J ⊆ I) :
+    (V.restrict h).toConvergence = V.toConvergence.restrict h := (rfl)
+
+@[simp]
+theorem ofIso_toConvergence (V : E.StrongConvergence A I H) (e : E ≅ E') :
+    (V.ofIso e).toConvergence = V.toConvergence.ofIso e := (rfl)
+
+@[simp]
+theorem ofAbutmentIso_toConvergence (V : E.StrongConvergence A I H) (e : ∀ n ∈ I, H n ≅ H' n) :
+    (V.ofAbutmentIso e).toConvergence = V.toConvergence.ofAbutmentIso e := (rfl)
+
+@[simp]
+theorem congrAbutment_toConvergence (V : E.StrongConvergence A I H) (h : ∀ n ∈ I, H n = H' n) :
+    (V.congrAbutment h).toConvergence = V.toConvergence.congrAbutment h := (rfl)
+
+@[simp]
+theorem fromPage_toConvergence (V : E.StrongConvergence A I H) (s : ℤ) (hs : r₀ ≤ s) :
+    (V.fromPage s hs).toConvergence = V.toConvergence.fromPage s hs := (rfl)
+
+@[simp]
+theorem ofFromPage_toConvergence (s : ℤ) (hs : r₀ ≤ s)
+    (V : (E.fromPage s hs).StrongConvergence (A.fromPage s hs) I H) :
+    (ofFromPage s hs V).toConvergence = Convergence.ofFromPage s hs V.toConvergence := (rfl)
+
+@[simp]
+theorem restrict_comparison (V : E.StrongConvergence A I H) (h : J ⊆ I)
+    (pq : κ) (hp : A.deg pq ∈ J) :
+    (V.restrict h).comparison pq hp =
+      (V.toWeakConvergence.restrict h).comparison pq hp := (rfl)
+
+@[simp]
+theorem ofIso_comparison (V : E.StrongConvergence A I H) (e : E ≅ E')
+    (pq : κ) (hp : A.deg pq ∈ I) :
+    (V.ofIso e).comparison pq hp =
+      (V.toWeakConvergence.ofIso e).comparison pq hp := (rfl)
+
+@[simp]
+theorem ofAbutmentIso_comparison (V : E.StrongConvergence A I H) (e : ∀ n ∈ I, H n ≅ H' n)
+    (pq : κ) (hp : A.deg pq ∈ I) :
+    (V.ofAbutmentIso e).comparison pq hp =
+      (V.toWeakConvergence.ofAbutmentIso e).comparison pq hp := (rfl)
+
+@[simp]
+theorem congrAbutment_comparison (V : E.StrongConvergence A I H) (h : ∀ n ∈ I, H n = H' n)
+    (pq : κ) (hp : A.deg pq ∈ I) :
+    (V.congrAbutment h).comparison pq hp =
+      (V.toWeakConvergence.congrAbutment h).comparison pq hp := (rfl)
+
+@[simp]
+theorem fromPage_comparison (V : E.StrongConvergence A I H) (s : ℤ) (hs : r₀ ≤ s)
+    (pq : κ) (hp : A.deg pq ∈ I) :
+    (V.fromPage s hs).comparison pq hp =
+      (V.toWeakConvergence.fromPage s hs).comparison pq hp := (rfl)
+
+@[simp]
+theorem ofFromPage_comparison (s : ℤ) (hs : r₀ ≤ s)
+    (V : (E.fromPage s hs).StrongConvergence (A.fromPage s hs) I H)
+    (pq : κ) (hp : A.deg pq ∈ I) :
+    (ofFromPage s hs V).comparison pq hp =
+      (WeakConvergence.ofFromPage s hs V.toWeakConvergence).comparison pq hp := (rfl)
 
 end StrongConvergence
 

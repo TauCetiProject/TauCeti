@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Filtration.Decreasing
-public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
+import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 public import Mathlib.CategoryTheory.ObjectProperty.Extensions
 
 /-!
@@ -26,16 +26,16 @@ namespace CategoryTheory.FilteredObject
 variable {C : Type*} [Category* C] [Abelian C] {F : FilteredObject C ℤᵒᵖ}
 
 /-- If all the associated graded pieces of a finite filtration have an extension-closed
-property that holds on zero objects, then the filtered object has that property. -/
+property, then the filtered object has that property. -/
 theorem IsFinite.prop_of_gr (hF : F.IsFinite) (P : ObjectProperty C)
-    [P.ContainsZero] [P.IsClosedUnderIsomorphisms] [P.IsClosedUnderExtensions]
+    [P.IsClosedUnderIsomorphisms] [P.IsClosedUnderExtensions]
     (h : ∀ p, P ((gr p).obj F)) : P F.X := by
   obtain ⟨a, b, ha, hb⟩ := F.isFinite_iff.1 hF
   have hstep (p : ℤ) (hp : p ≤ max a b) : P (F.filtration.obj (op p)) := by
     induction p, hp using Int.leInductionDown with
     | base =>
-      apply P.prop_of_isZero ((F.step_eq_bot_iff _).1 ?_)
-      exact F.step_eq_bot_of_le (le_max_right _ _) hb
+      have hzero := (F.step_eq_bot_iff _).1 (F.step_eq_bot_of_le (le_max_right a b) hb)
+      exact P.prop_of_iso ((IsZero.of_epi (cokernel.π _) hzero).iso hzero) (h (max a b))
     | pred p _ ih =>
       exact P.prop_X₂_of_shortExact (F.shortExact_grShortComplex (p - 1))
         (by simpa only [grShortComplex_obj_X₁, sub_add_cancel] using ih) (h (p - 1))
