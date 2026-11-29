@@ -129,8 +129,7 @@ theorem isOpenQuotientMap_nielsenCoreProjection : IsOpenQuotientMap Γ.nielsenCo
   funext z
   apply Subtype.ext
   rw [val_nielsenCoreProjection_apply]
-  change _ = (Γ.nielsenCore.restrictPreimage (Quotient.mk (orbitRel Γ ℍ)) (e z)).val
-  simp only [e, Homeomorph.setCongr_apply, Set.restrictPreimage_mk]
+  simp only [Function.comp_apply, e, Homeomorph.setCongr_apply, Set.restrictPreimage_mk]
 
 /-- The fibres of the core projection are exactly the `Γ`-orbits in the hull. -/
 theorem nielsenCoreProjection_eq_iff {z w : Γ.nielsenHull} :
@@ -142,9 +141,8 @@ theorem nielsenCoreProjection_eq_iff {z w : Γ.nielsenHull} :
 def nielsenCoreQuotientHomeomorph :
     Quotient ((orbitRel Γ ℍ).comap (Subtype.val : Γ.nielsenHull → ℍ)) ≃ₜ Γ.nielsenCore :=
   (Homeomorph.Quotient.congrRight fun z w ↦ by
-    change orbitRel Γ ℍ z.val w.val ↔ Γ.nielsenCoreProjection z = Γ.nielsenCoreProjection w
-    rw [Subtype.ext_iff, val_nielsenCoreProjection_apply, val_nielsenCoreProjection_apply,
-      Quotient.eq]).trans
+    rw [Setoid.comap_rel, Setoid.ker_def, ContinuousMap.coe_mk, Subtype.ext_iff,
+      val_nielsenCoreProjection_apply, val_nielsenCoreProjection_apply, Quotient.eq]).trans
     (Γ.isOpenQuotientMap_nielsenCoreProjection.isQuotientMap.homeomorph
       (f := ⟨Γ.nielsenCoreProjection,
         Γ.isOpenQuotientMap_nielsenCoreProjection.continuous⟩))

@@ -109,7 +109,6 @@ theorem coe_mem_idealBoundary_preimage_re_iff (s : Set ℝ) {x : ℝ} :
       exact ⟨⟨z, hpos⟩, hz, rfl⟩
   rw [mem_idealBoundary_iff, OnePoint.map_some, ← mem_preimage,
     ← OnePoint.isOpenEmbedding_coe.isEmbedding.closure_eq_preimage_closure_image]
-  change (x : ℂ) ∈ closure (((↑) : ℍ → ℂ) '' (UpperHalfPlane.re ⁻¹' s)) ↔ _
   rw [himage, Complex.closure_reProdIm, closure_Ioi, Complex.mem_reProdIm]
   simp
 

@@ -33,7 +33,7 @@ private theorem infty_mem_idealBoundary_range_geodesicLine_one :
   refine ⟨geodesicLine 1 t, mem_range_self _, ?_⟩
   have him := Complex.abs_im_le_norm (geodesicLine 1 t : ℂ)
   simp only [UpperHalfPlane.coe_im, abs_of_pos (geodesicLine 1 t).im_pos] at him
-  change r + 1 ≤ (geodesicLine 1 t).im at ht
+  simp only [Function.comp_apply] at ht
   linarith
 
 /-- The ideal boundary of a geodesic line is the pair of its backward and forward endpoints. -/
