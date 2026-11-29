@@ -42,8 +42,12 @@ namespace `TauCeti.SymplecticForm`).
 ## References
 
 * D. McDuff and D. Salamon, *J-holomorphic curves and symplectic topology*, 2nd ed., AMS
-  Colloquium Publications 52, 2012, Section 3.1 and Appendix C, on real Cauchy–Riemann operators on
-  punctured Riemann surfaces, whose index depends only on the asymptotic operators.
+  Colloquium Publications 52, 2012, Section 3.1 and Appendix C, on the linearized operator and
+  the Fredholm theory and Riemann–Roch theorem for real Cauchy–Riemann operators on compact
+  Riemann surfaces.
+* D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
+  Math. Ser. 7 (1999), Lecture 2, on the Fredholm index of `∂s + J ∂t + S(s, t)` on the cylinder,
+  which depends only on the asymptotic operators.
 -/
 
 public section
