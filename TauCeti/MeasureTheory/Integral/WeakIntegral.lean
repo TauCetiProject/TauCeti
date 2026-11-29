@@ -89,6 +89,7 @@ theorem _root_.MeasureTheory.Integrable.weaklyIntegrable (hf : Integrable f μ) 
     WeaklyIntegrable 𝕜 f μ :=
   fun x' ↦ x'.integrable_comp hf
 
+@[simp]
 theorem weaklyIntegrable_zero : WeaklyIntegrable 𝕜 (0 : S → X) μ :=
   (integrable_zero S X μ).weaklyIntegrable
 
