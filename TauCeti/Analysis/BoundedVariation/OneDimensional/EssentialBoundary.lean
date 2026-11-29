@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.BoundedVariation.Perimeter
-public import TauCeti.MeasureTheory.Covering.EssentialBoundary.Basic
-public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import TauCeti.MeasureTheory.Covering.EssentialBoundary.Real
 import TauCeti.Analysis.BoundedVariation.Real
-import TauCeti.MeasureTheory.Covering.EssentialBoundary.Real
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
@@ -283,15 +281,6 @@ theorem perimeter_eq_encard_essentialBoundary_inter (hs : NullMeasurableSet s) (
           rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_natCast]
           exact ENNReal.ofReal_le_ofReal (Nat.le_ceil _)
       _ ≤ perimeter volume Ω s := hcard ▸ card_le_perimeter_of_subset_essentialBoundary hs F hF
-
-/-- The essential boundary of a nonempty bounded open interval consists of its endpoints. -/
-@[simp]
-theorem essentialBoundary_Ioo {a b : ℝ} (hab : a < b) :
-    essentialBoundary volume (Ioo a b) = {a, b} := by
-  have hn : (interior (Ioo a b)).Nonempty := by
-    rw [interior_Ioo]
-    exact nonempty_Ioo.2 hab
-  rw [(convex_Ioo a b).essentialBoundary_eq_frontier hn, frontier_Ioo hab]
 
 /-- **Finite perimeter on the line, finitely many essential boundary points.** If a
 null-measurable `s ⊆ ℝ` has finite perimeter in the open set `Ω`, then only finitely many points
