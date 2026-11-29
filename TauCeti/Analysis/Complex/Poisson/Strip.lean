@@ -9,9 +9,10 @@ public import TauCeti.Analysis.Complex.Poisson.Integral
 public import TauCeti.Analysis.Complex.VerticalStrip.Basic
 import Mathlib.Algebra.Order.Interval.Set.Group
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
+import TauCeti.Analysis.Complex.UpperHalfPlane.Log
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.MeasureTheory.Integral.Circle.Integral
@@ -75,32 +76,72 @@ theorem stripToUnitDisc_def (θ : ℝ) (z : ℂ) : stripToUnitDisc θ z =
 @[simp]
 theorem stripToUnitDisc_self (θ : ℝ) : stripToUnitDisc θ θ = 0 := by simp [stripToUnitDisc]
 
-private theorem im_exp_I_mul_pi_mul (z : ℂ) :
-    (exp (I * π * z)).im = Real.exp (-π * z.im) * Real.sin (π * z.re) := by
-  rw [Complex.exp_im]; simp [mul_assoc]
+private noncomputable def expNorm (θ : ℝ) (w : ℂ) : ℂ :=
+  (w - Real.cos (π * θ)) / Real.sin (π * θ)
 
-private theorem star_exp_I_mul_pi (θ : ℝ) : star (exp (I * π * θ)) = exp (-I * π * θ) := by
-  rw [RCLike.star_def, ← exp_conj]; congr 1; simp
+private theorem im_expNorm {θ : ℝ} (hθ : θ ∈ Ioo 0 1) (w : ℂ) :
+    0 ≤ (expNorm θ w).im ↔ 0 ≤ w.im := by
+  have hs := sin_pi_mul_pos_of_pos_of_lt_one hθ.1 hθ.2
+  rw [expNorm, div_ofReal_im, sub_im, ofReal_im, sub_zero, div_nonneg_iff]
+  exact ⟨fun h ↦ h.elim (fun h' ↦ h'.1) (fun h' ↦ absurd hs h'.2.not_gt),
+    fun h ↦ Or.inl ⟨h, hs.le⟩⟩
 
-private theorem im_exp_nonneg_of_mem {z : ℂ} (hz : z ∈ verticalClosedStrip 0 1) :
-    0 ≤ (exp (I * π * z)).im :=
-  let ⟨h0, h1⟩ := mem_verticalClosedStrip_iff.1 hz
-  im_exp_I_mul_pi_mul z ▸ mul_nonneg (Real.exp_nonneg _)
-    (Real.sin_nonneg_of_mem_Icc ⟨by nlinarith [pi_pos], by nlinarith [pi_pos]⟩)
+private theorem im_expNorm_pos {θ : ℝ} (hθ : θ ∈ Ioo 0 1) (w : ℂ) :
+    0 < (expNorm θ w).im ↔ 0 < w.im := by
+  have hs := sin_pi_mul_pos_of_pos_of_lt_one hθ.1 hθ.2
+  rw [expNorm, div_ofReal_im, sub_im, ofReal_im, sub_zero, div_pos_iff]
+  exact ⟨fun h ↦ h.elim (fun h' ↦ h'.1) (fun h' ↦ absurd hs h'.2.not_gt),
+    fun h ↦ Or.inl ⟨h, hs⟩⟩
 
-private theorem sub_exp_neg_I_pi_ne_zero {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {w : ℂ} (hw : 0 ≤ w.im) :
-    w - exp (-I * π * θ) ≠ 0 := fun h ↦ by
-  have him := congrArg Complex.im (sub_eq_zero.1 h)
-  have hθ' : (exp (-I * π * θ)).im = -Real.sin (π * θ) := by
-    rw [← star_exp_I_mul_pi, RCLike.star_def, conj_im, im_exp_I_mul_pi_mul]; simp
-  linarith [sin_pi_mul_pos_of_pos_of_lt_one hθ.1 hθ.2]
+private theorem exp_I_mul_pi_ofReal (θ : ℝ) :
+    exp (I * π * θ) = (Real.cos (π * θ) : ℂ) + Real.sin (π * θ) * I := by
+  have harg : I * ↑π * ↑θ = ((π * θ : ℝ) : ℂ) * I := by push_cast; ring
+  rw [harg, exp_ofReal_mul_I]
+
+private theorem exp_neg_I_mul_pi_ofReal (θ : ℝ) :
+    exp (-I * π * θ) = (Real.cos (π * θ) : ℂ) - Real.sin (π * θ) * I := by
+  have harg : -I * ↑π * ↑θ = ((-(π * θ) : ℝ) : ℂ) * I := by push_cast; ring
+  rw [harg, exp_ofReal_mul_I, Real.cos_neg, Real.sin_neg, ofReal_neg]; ring
+
+private theorem sub_I_div_add_I_expNorm {θ : ℝ} (hθ : θ ∈ Ioo 0 1) (w : ℂ) :
+    (expNorm θ w - I) / (expNorm θ w + I) =
+      (w - exp (I * π * θ)) / (w - exp (-I * π * θ)) := by
+  have hs : (Real.sin (π * θ) : ℂ) ≠ 0 :=
+    ofReal_ne_zero.2 (sin_pi_mul_pos_of_pos_of_lt_one hθ.1 hθ.2).ne'
+  rw [expNorm, exp_I_mul_pi_ofReal, exp_neg_I_mul_pi_ofReal]
+  field_simp [hs]
+  congr 1 <;> ring
+
+private theorem stripToUnitDisc_eq_cayley_expNorm {θ : ℝ} (hθ : θ ∈ Ioo 0 1) (z : ℂ) :
+    stripToUnitDisc θ z =
+      (expNorm θ (exp (π * (I * z))) - I) / (expNorm θ (exp (π * (I * z))) + I) := by
+  rw [sub_I_div_add_I_expNorm hθ, stripToUnitDisc, show I * ↑π * z = ↑π * (I * z) by ring]
+
+private theorem I_mul_mem_closedStrip_im {z : ℂ} (hz : z ∈ verticalClosedStrip 0 1) :
+    I * z ∈ {w : ℂ | w.im ∈ Icc 0 1} := by
+  simpa [mem_verticalClosedStrip_iff] using hz
+
+private theorem I_mul_mem_strip_im {z : ℂ} (hz : z ∈ verticalStrip 0 1) :
+    I * z ∈ {w : ℂ | w.im ∈ Ioo 0 1} := by
+  simpa [mem_verticalStrip_iff] using hz
 
 /-- For `0 < θ < 1`, `stripToUnitDisc θ` is complex-differentiable at every point of the closed
 strip. -/
 theorem differentiableAt_stripToUnitDisc {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {z : ℂ}
-    (hz : z ∈ verticalClosedStrip 0 1) : DifferentiableAt ℂ (stripToUnitDisc θ) z :=
-  DifferentiableAt.div (by fun_prop) (by fun_prop)
-    (sub_exp_neg_I_pi_ne_zero hθ (im_exp_nonneg_of_mem hz))
+    (hz : z ∈ verticalClosedStrip 0 1) : DifferentiableAt ℂ (stripToUnitDisc θ) z := by
+  have him : 0 ≤ (expNorm θ (exp (π * (I * z)))).im :=
+    (im_expNorm hθ _).2 <| by simpa using
+      ((bijOn_exp_pi_mul_add_closedStrip 0).mapsTo (I_mul_mem_closedStrip_im hz)).1
+  have hden : exp (I * π * z) - exp (-I * π * θ) ≠ 0 := by
+    have hne := add_I_ne_zero_of_im_nonneg him
+    have hs : (Real.sin (π * θ) : ℂ) ≠ 0 :=
+      ofReal_ne_zero.2 (sin_pi_mul_pos_of_pos_of_lt_one hθ.1 hθ.2).ne'
+    rw [show I * ↑π * z = ↑π * (I * z) by ring,
+      show exp (↑π * (I * z)) - exp (-I * ↑π * ↑θ) =
+        (expNorm θ (exp (↑π * (I * z))) + I) * Real.sin (π * θ) by
+          rw [expNorm, exp_neg_I_mul_pi_ofReal]; field_simp [hs]; ring]
+    exact mul_ne_zero hne hs
+  exact DifferentiableAt.div (by fun_prop) (by fun_prop) hden
 
 /-- `stripToUnitDisc θ` is complex-differentiable on the closed strip `0 ≤ re z ≤ 1`. -/
 theorem differentiableOn_stripToUnitDisc {θ : ℝ} (hθ : θ ∈ Ioo 0 1) :
@@ -113,41 +154,21 @@ theorem diffContOnCl_stripToUnitDisc {θ : ℝ} (hθ : θ ∈ Ioo 0 1) :
   ⟨(differentiableOn_stripToUnitDisc hθ).mono (verticalStrip_subset_verticalClosedStrip 0 1),
     (differentiableOn_stripToUnitDisc hθ).continuousOn.mono (closure_verticalStrip_subset 0 1)⟩
 
-private theorem normSq_exp_sub_neg_sub_normSq (θ : ℝ) (z : ℂ) :
-    normSq (exp (I * π * z) - exp (-I * π * θ)) - normSq (exp (I * π * z) - exp (I * π * θ)) =
-      4 * (exp (I * π * z)).im * Real.sin (π * θ) := by
-  have hdiff (w ζ : ℂ) : normSq (w - star ζ) - normSq (w - ζ) = 4 * w.im * ζ.im := by
-    simp only [RCLike.star_def, normSq_apply, sub_re, sub_im, conj_re, conj_im]; ring
-  rw [← star_exp_I_mul_pi, hdiff, im_exp_I_mul_pi_mul, im_exp_I_mul_pi_mul]; simp
-
-private theorem normSq_sub_mul_one_sub_norm_sq {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {z : ℂ}
-    (hz : 0 ≤ (exp (I * π * z)).im) :
-    normSq (exp (I * π * z) - exp (-I * π * θ)) * (1 - ‖stripToUnitDisc θ z‖ ^ 2) =
-      4 * (exp (I * π * z)).im * Real.sin (π * θ) := by
-  have hden : normSq (exp (I * π * z) - exp (-I * π * θ)) ≠ 0 :=
-    (normSq_pos.2 (sub_exp_neg_I_pi_ne_zero hθ hz)).ne'
-  rw [← normSq_eq_norm_sq, stripToUnitDisc, map_div₀, mul_sub, mul_one, mul_div_cancel₀ _ hden]
-  exact normSq_exp_sub_neg_sub_normSq θ z
-
 /-- On the open strip `0 < re z < 1`, `stripToUnitDisc θ` takes values in the open unit disc. -/
 theorem stripToUnitDisc_mem_ball {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {z : ℂ}
     (hz : z ∈ verticalStrip 0 1) : stripToUnitDisc θ z ∈ ball 0 1 := by
-  have ⟨h0, h1⟩ := mem_verticalStrip_iff.1 hz
-  have hwim : 0 < (exp (I * π * z)).im := im_exp_I_mul_pi_mul z ▸ mul_pos (Real.exp_pos _)
-    (sin_pi_mul_pos_of_pos_of_lt_one h0 h1)
-  have hpos : 0 < 1 - ‖stripToUnitDisc θ z‖ ^ 2 := by
-    nlinarith [normSq_sub_mul_one_sub_norm_sq hθ hwim.le, sin_pi_mul_pos_of_pos_of_lt_one hθ.1 hθ.2,
-      normSq_pos.2 (sub_exp_neg_I_pi_ne_zero hθ hwim.le)]
-  exact mem_ball_zero_iff.2 ((sq_lt_one_iff₀ (norm_nonneg _)).1 (by linarith))
+  rw [stripToUnitDisc_eq_cayley_expNorm hθ]
+  refine bijOn_sub_I_div_add_I_upperHalfPlaneSet.mapsTo ?_
+  exact (im_expNorm_pos hθ _).2 <| by
+    simpa using (bijOn_exp_pi_mul_add_strip 0).mapsTo (I_mul_mem_strip_im hz)
 
 /-- On the closed strip `0 ≤ re z ≤ 1`, `stripToUnitDisc θ` has norm at most `1`. -/
 theorem norm_stripToUnitDisc_le_one {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {z : ℂ}
     (hz : z ∈ verticalClosedStrip 0 1) : ‖stripToUnitDisc θ z‖ ≤ 1 := by
-  have hwim := im_exp_nonneg_of_mem hz
-  have hnonneg : 0 ≤ 1 - ‖stripToUnitDisc θ z‖ ^ 2 := by
-    nlinarith [normSq_sub_mul_one_sub_norm_sq hθ hwim, sin_pi_mul_pos_of_pos_of_lt_one hθ.1 hθ.2,
-      normSq_pos.2 (sub_exp_neg_I_pi_ne_zero hθ hwim)]
-  exact (sq_le_one_iff₀ (norm_nonneg _)).1 (by linarith)
+  rw [stripToUnitDisc_eq_cayley_expNorm hθ]
+  exact mem_closedBall_zero_iff.1 (bijOn_sub_I_div_add_I_im_nonneg.mapsTo <|
+    (im_expNorm hθ _).2 <| by simpa using
+      ((bijOn_exp_pi_mul_add_closedStrip 0).mapsTo (I_mul_mem_closedStrip_im hz)).1).1
 
 private theorem exp_I_mul_pi_mul_I (t : ℝ) : exp (I * π * (t * I)) = Real.exp (-π * t) := by
   have harg : I * ↑π * (↑t * I) = ((-π * t : ℝ) : ℂ) := by
@@ -175,13 +196,13 @@ theorem star_stripToUnitDisc_one_sub_one_add_mul_I (θ t : ℝ) :
 /-- The right boundary line `re z = 1` maps into the unit circle. -/
 theorem stripToUnitDisc_one_add_mul_I_mem_sphere {θ : ℝ} (hθ : θ ∈ Ioo 0 1) (t : ℝ) :
     stripToUnitDisc θ (1 + t * I) ∈ sphere 0 1 := by
-  have him : (exp (I * π * (1 + t * I))).im = 0 := by
-    rw [exp_I_mul_pi_one_add_mul_I, neg_im, ofReal_im, neg_zero]
-  have hsq := normSq_sub_mul_one_sub_norm_sq hθ him.ge
-  rw [him, mul_zero, zero_mul, mul_eq_zero] at hsq
-  have h1 : ‖stripToUnitDisc θ (1 + t * I)‖ ^ 2 = 1 := by
-    linarith [hsq.resolve_left (normSq_pos.2 (sub_exp_neg_I_pi_ne_zero hθ him.ge)).ne']
-  rw [mem_sphere_zero_iff_norm, ← Real.sqrt_sq (norm_nonneg _), h1, Real.sqrt_one]
+  rw [stripToUnitDisc_eq_cayley_expNorm hθ,
+    show ↑π * (I * (1 + ↑t * I)) = I * ↑π * (1 + ↑t * I) by ring, exp_I_mul_pi_one_add_mul_I]
+  have hre : expNorm θ (-Real.exp (-π * t) : ℂ) =
+      (((-Real.exp (-π * t) - Real.cos (π * θ)) / Real.sin (π * θ) : ℝ) : ℂ) := by
+    simp [expNorm]
+  rw [hre, mem_sphere_zero_iff_norm, norm_div]
+  exact norm_sub_I_div_norm_add_I_ofReal _
 
 /-- The left boundary line `re z = 0` maps into the unit circle. -/
 theorem stripToUnitDisc_mul_I_mem_sphere {θ : ℝ} (hθ : θ ∈ Ioo 0 1) (t : ℝ) :
@@ -261,24 +282,20 @@ theorem continuous_stripPoissonKernel₀ {θ : ℝ} (hθ : θ ∈ Ioo 0 1) :
 /-! ### Boundary angle parametrizations and total mass -/
 
 private def rightBoundaryAngle (θ t : ℝ) : ℝ :=
-  π - 2 * Real.arctan ((Real.exp (-π * t) + Real.cos (π * θ)) / Real.sin (π * θ))
+  cayleyAngle (-((Real.exp (-π * t) + Real.cos (π * θ)) / Real.sin (π * θ)))
 
 private def leftBoundaryAngle (θ t : ℝ) : ℝ := 2 * π - rightBoundaryAngle (1 - θ) t
 
-private theorem exp_I_mul_pi_ofReal (θ : ℝ) :
-    exp (I * π * θ) = (Real.cos (π * θ) : ℂ) + Real.sin (π * θ) * I := by
-  have harg : I * ↑π * ↑θ = ((π * θ : ℝ) : ℂ) * I := by push_cast; ring
-  rw [harg, exp_ofReal_mul_I]
-
 private theorem circleMap_rightBoundaryAngle {θ : ℝ} (hθ : θ ∈ Ioo 0 1) (t : ℝ) :
     circleMap 0 1 (rightBoundaryAngle θ t) = stripToUnitDisc θ (1 + t * I) := by
-  have hneg : exp (-I * π * θ) = (Real.cos (π * θ) : ℂ) - Real.sin (π * θ) * I := by
-    rw [← star_exp_I_mul_pi, exp_I_mul_pi_ofReal, RCLike.star_def, map_add, map_mul,
-      conj_ofReal, conj_ofReal, conj_I, mul_neg, ← sub_eq_add_neg]
-  rw [rightBoundaryAngle,
-    circleMap_pi_sub_two_arctan (sin_pi_mul_pos_of_pos_of_lt_one hθ.1 hθ.2).ne', stripToUnitDisc,
-    exp_I_mul_pi_one_add_mul_I, exp_I_mul_pi_ofReal, hneg, ofReal_add, ← neg_div_neg_eq]
-  congr 1 <;> ring
+  rw [circleMap_zero_one, rightBoundaryAngle, exp_cayleyAngle_mul_I,
+    stripToUnitDisc_eq_cayley_expNorm hθ,
+    show ↑π * (I * (1 + ↑t * I)) = I * ↑π * (1 + ↑t * I) by ring, exp_I_mul_pi_one_add_mul_I]
+  have hexp : (((-((Real.exp (-π * t) + Real.cos (π * θ)) / Real.sin (π * θ)) : ℝ) : ℂ)) =
+      expNorm θ (-Real.exp (-π * t) : ℂ) := by
+    simp only [expNorm, ofReal_neg, ofReal_div, ofReal_add, ofReal_cos, ofReal_sin]
+    ring
+  rw [hexp]
 
 private theorem circleMap_leftBoundaryAngle {θ : ℝ} (hθ : θ ∈ Ioo 0 1) (t : ℝ) :
     circleMap 0 1 (leftBoundaryAngle θ t) = stripToUnitDisc θ (t * I) := by
@@ -294,19 +311,18 @@ private theorem circleMap_leftBoundaryAngle {θ : ℝ} (hθ : θ ∈ Ioo 0 1) (t
 private theorem hasDerivAt_rightBoundaryAngle {θ : ℝ} (hθ : θ ∈ Ioo 0 1) (t : ℝ) :
     HasDerivAt (rightBoundaryAngle θ) (2 * π * stripPoissonKernel₁ θ t) t := by
   set s := Real.sin (π * θ); set c := Real.cos (π * θ)
-  have hu : HasDerivAt (fun x ↦ (Real.exp (-(π * x)) + c) / s)
-      (-(Real.exp (-(π * t)) * π) / s) t := by
-    simpa [neg_mul] using (((Real.hasDerivAt_exp _).comp t
-      ((hasDerivAt_id t).const_mul (-π))).add_const c).div_const s
-  refine ((((Real.hasDerivAt_arctan' _).comp t hu).const_mul (-2)
-    |>.const_add π).congr_of_eventuallyEq (.of_forall fun x ↦ by
-      simp [rightBoundaryAngle, s, c, sub_eq_add_neg, neg_mul])).congr_deriv ?_
+  have hu := ((((Real.hasDerivAt_exp _).comp t ((hasDerivAt_id t).const_mul (-π))).add_const
+    c).div_const s).neg
+  refine (((hasDerivAt_cayleyAngle _).comp t hu).congr_of_eventuallyEq (.of_forall fun x ↦ by
+    simp [rightBoundaryAngle, s, c, neg_mul])).congr_deriv ?_
   have hs : s ≠ 0 := (sin_pi_mul_pos_of_pos_of_lt_one hθ.1 hθ.2).ne'
   have hden : 0 < Real.cosh (π * t) + c := cosh_add_cos_pos hθ t
-  have h1 : 1 + ((Real.exp (-(π * t)) + c) / s) ^ 2 ≠ 0 := by positivity
+  have h1 : 1 + (-((Real.exp (-π * t) + c) / s)) ^ 2 ≠ 0 := by positivity
   rw [stripPoissonKernel₁]; dsimp only [s, c] at *
+  simp only [id_eq, Function.comp_apply, Pi.neg_apply, neg_mul, mul_one] at *
   field_simp [hs, hden.ne', h1]
-  rw [Real.cosh_eq, Real.exp_neg, Real.sin_sq]; field_simp [Real.exp_ne_zero (π * t)]; ring
+  rw [Real.cosh_eq, Real.exp_neg, Real.sin_sq]
+  field_simp [Real.exp_ne_zero (π * t)]; ring
 
 private theorem hasDerivAt_leftBoundaryAngle {θ : ℝ} (hθ : θ ∈ Ioo 0 1) (t : ℝ) :
     HasDerivAt (leftBoundaryAngle θ) (-(2 * π * stripPoissonKernel₀ θ t)) t := by
@@ -326,22 +342,28 @@ private theorem tendsto_rightBoundaryAngle_atBot {θ : ℝ} (hθ : θ ∈ Ioo 0 
     Tendsto (rightBoundaryAngle θ) atBot (𝓝 0) := by
   have hexp : Tendsto (fun t : ℝ ↦ Real.exp (-π * t)) atBot atTop := Real.tendsto_exp_atTop.comp
     ((tendsto_neg_atBot_atTop.const_mul_atTop pi_pos).congr fun _ ↦ by ring)
-  exact ((by ring : π - 2 * (π / 2) = 0) ▸ (tendsto_const_nhds (x := π)).sub
-    (((tendsto_nhdsWithin_iff.1 Real.tendsto_arctan_atTop).1.comp
-      ((hexp.atTop_add (tendsto_const_nhds (x := Real.cos (π * θ)))).atTop_div_const
-        (sin_pi_mul_pos_of_pos_of_lt_one hθ.1 hθ.2))).const_mul 2)).congr fun _ ↦ rfl
+  have hneg : Tendsto (fun t : ℝ ↦ -((Real.exp (-π * t) + Real.cos (π * θ)) / Real.sin (π * θ)))
+      atBot atBot :=
+    tendsto_neg_atTop_atBot.comp <|
+      (hexp.atTop_add (tendsto_const_nhds (x := Real.cos (π * θ)))).atTop_div_const
+        (sin_pi_mul_pos_of_pos_of_lt_one hθ.1 hθ.2)
+  have hlim : π + 2 * -(π / 2) = 0 := by ring
+  exact (hlim ▸ (tendsto_const_nhds (x := π)).add
+    (((tendsto_nhdsWithin_iff.1 Real.tendsto_arctan_atBot).1.comp hneg).const_mul 2)).congr
+    fun _ ↦ by simp [rightBoundaryAngle, cayleyAngle_def]
 
 private theorem tendsto_rightBoundaryAngle_atTop {θ : ℝ} (hθ : θ ∈ Ioo 0 1) :
     Tendsto (rightBoundaryAngle θ) atTop (𝓝 (2 * π * θ)) := by
   have hexp : Tendsto (fun t : ℝ ↦ Real.exp (-π * t)) atTop (𝓝 0) := Real.tendsto_exp_atBot.comp
     ((tendsto_neg_atTop_atBot.const_mul_atBot pi_pos).congr fun _ ↦ by ring)
-  have hval : π - 2 * Real.arctan ((0 + Real.cos (π * θ)) / Real.sin (π * θ)) = 2 * π * θ := by
-    rw [zero_add, ← Real.sin_pi_div_two_sub (π * θ), ← Real.cos_pi_div_two_sub (π * θ),
+  have hval : cayleyAngle (-((0 + Real.cos (π * θ)) / Real.sin (π * θ))) = 2 * π * θ := by
+    rw [cayleyAngle_def, zero_add, Real.arctan_neg,
+      ← Real.sin_pi_div_two_sub (π * θ), ← Real.cos_pi_div_two_sub (π * θ),
       ← Real.tan_eq_sin_div_cos, Real.arctan_tan (by nlinarith [pi_pos, hθ.2])
         (by nlinarith [pi_pos, hθ.1])]; ring
-  exact (hval ▸ ((by fun_prop : Continuous fun x : ℝ ↦
-    π - 2 * Real.arctan ((x + Real.cos (π * θ)) / Real.sin (π * θ))).tendsto 0).comp hexp).congr
-    fun _ ↦ rfl
+  exact (hval ▸ ((by simp only [cayleyAngle_def]; fun_prop : Continuous fun x : ℝ ↦
+    cayleyAngle (-((x + Real.cos (π * θ)) / Real.sin (π * θ)))).tendsto 0).comp hexp).congr
+    fun _ ↦ by simp [rightBoundaryAngle]
 
 private theorem tendsto_leftBoundaryAngle_atBot {θ : ℝ} (hθ : θ ∈ Ioo 0 1) :
     Tendsto (leftBoundaryAngle θ) atBot (𝓝 (2 * π)) :=
@@ -359,8 +381,11 @@ private theorem range_rightBoundaryAngle {θ : ℝ} (hθ : θ ∈ Ioo 0 1) :
   have hmono := strictMono_rightBoundaryAngle hθ
   have hbot := tendsto_rightBoundaryAngle_atBot hθ
   have htop := tendsto_rightBoundaryAngle_atTop hθ
-  refine Subset.antisymm ?_ fun y hy ↦ intermediate_value_univ₂_eventually₂
-    (by unfold rightBoundaryAngle; fun_prop) continuous_const
+  have hcont : Continuous (rightBoundaryAngle θ) := Continuous.congr
+    (by fun_prop : Continuous fun t : ℝ ↦
+      π + 2 * Real.arctan (-((Real.exp (-π * t) + Real.cos (π * θ)) / Real.sin (π * θ))))
+    fun _ ↦ by simp [rightBoundaryAngle, cayleyAngle_def]
+  refine Subset.antisymm ?_ fun y hy ↦ intermediate_value_univ₂_eventually₂ hcont continuous_const
     (hbot.eventually_le_const hy.1) (htop.eventually_const_le hy.2)
   rintro _ ⟨t, rfl⟩
   exact ⟨lt_of_le_of_lt (le_of_tendsto hbot ((eventually_le_atBot (t - 1)).mono fun _ hx ↦
@@ -633,62 +658,51 @@ theorem circleAverage_eq_integral_stripPoissonKernel_smul_add {E : Type*} [Norme
 private def unitDiscToExpStrip (θ : ℝ) (w : ℂ) : ℂ :=
   (exp (I * π * θ) - w * exp (-I * π * θ)) / (1 - w)
 
-private theorem im_unitDiscToExpStrip (θ : ℝ) (w : ℂ) :
-    (unitDiscToExpStrip θ w).im = (1 - normSq w) * Real.sin (π * θ) / normSq (1 - w) := by
-  have him : (exp (I * π * θ)).im = Real.sin (π * θ) := by
-    rw [im_exp_I_mul_pi_mul]; simp
-  rw [unitDiscToExpStrip, Complex.div_im]
-  have h1 : (exp (I * π * θ) - w * exp (-I * π * θ)).im * (1 - w).re -
-      (exp (I * π * θ) - w * exp (-I * π * θ)).re * (1 - w).im =
-      (1 - normSq w) * Real.sin (π * θ) := by
-    rw [← star_exp_I_mul_pi, ← him]
-    simp only [RCLike.star_def, normSq_apply, sub_re, sub_im, mul_re, mul_im,
-      conj_re, conj_im, one_re, one_im]
-    ring
-  rw [← h1]
+private theorem exp_I_pi_sub_exp_neg_I_pi_ne_zero {θ : ℝ} (hθ : θ ∈ Ioo 0 1) :
+    exp (I * π * θ) - exp (-I * π * θ) ≠ 0 := by
+  rw [exp_I_mul_pi_ofReal, exp_neg_I_mul_pi_ofReal,
+    show (Real.cos (π * θ) : ℂ) + Real.sin (π * θ) * I -
+      ((Real.cos (π * θ) : ℂ) - Real.sin (π * θ) * I) =
+      2 * I * Real.sin (π * θ) by ring]
+  exact mul_ne_zero (mul_ne_zero two_ne_zero I_ne_zero)
+    (ofReal_ne_zero.2 (sin_pi_mul_pos_of_pos_of_lt_one hθ.1 hθ.2).ne')
+
+private theorem unitDiscToExpStrip_eq_of_ne_one (θ : ℝ) {w : ℂ} (hw : w ≠ 1) :
+    unitDiscToExpStrip θ w = Real.sin (π * θ) * (I * (1 + w) / (1 - w)) + Real.cos (π * θ) := by
+  have h1w : 1 - w ≠ 0 := sub_ne_zero.2 hw.symm
+  rw [unitDiscToExpStrip, exp_I_mul_pi_ofReal, exp_neg_I_mul_pi_ofReal]
+  field_simp [h1w]
   ring
 
-private theorem exp_I_pi_sub_exp_neg_I_pi_ne_zero {θ : ℝ} (hθ : θ ∈ Ioo 0 1) :
-    exp (I * π * θ) - exp (-I * π * θ) ≠ 0 :=
-  sub_exp_neg_I_pi_ne_zero hθ
-    (by rw [im_exp_I_mul_pi_mul]; simpa using (sin_pi_mul_pos_of_pos_of_lt_one hθ.1 hθ.2).le)
+private theorem expNorm_unitDiscToExpStrip {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {w : ℂ} (hw : w ≠ 1) :
+    expNorm θ (unitDiscToExpStrip θ w) = I * (1 + w) / (1 - w) := by
+  have hs : (Real.sin (π * θ) : ℂ) ≠ 0 :=
+    ofReal_ne_zero.2 (sin_pi_mul_pos_of_pos_of_lt_one hθ.1 hθ.2).ne'
+  rw [unitDiscToExpStrip_eq_of_ne_one θ hw, expNorm, add_sub_cancel_right,
+    mul_div_cancel_left₀ _ hs]
 
-private theorem stripToUnitDisc_cayley {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {w : ℂ}
-    (hw : w - exp (-I * π * θ) ≠ 0) :
+private theorem stripToUnitDisc_cayley_im_nonneg {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {w : ℂ}
+    (hw : 0 ≤ w.im) :
     (w - exp (I * π * θ)) / (w - exp (-I * π * θ)) ≠ 1 ∧
       unitDiscToExpStrip θ ((w - exp (I * π * θ)) / (w - exp (-I * π * θ))) = w := by
+  have him : 0 ≤ (expNorm θ w).im := (im_expNorm hθ w).2 hw
+  have hmem := bijOn_sub_I_div_add_I_im_nonneg.mapsTo him
   have hne1 : (w - exp (I * π * θ)) / (w - exp (-I * π * θ)) ≠ 1 := by
-    rw [ne_eq, div_eq_one_iff_eq hw, sub_right_inj]
-    exact fun h ↦ exp_I_pi_sub_exp_neg_I_pi_ne_zero hθ (sub_eq_zero.2 h)
+    rw [← sub_I_div_add_I_expNorm hθ]; exact hmem.2
   refine ⟨hne1, ?_⟩
-  rw [unitDiscToExpStrip, div_eq_iff (sub_ne_zero.2 hne1.symm)]
-  apply mul_right_cancel₀ hw
-  rw [sub_mul, mul_right_comm (_ / _), div_mul_cancel₀ _ hw, mul_assoc w, sub_mul 1,
-    one_mul, div_mul_cancel₀ _ hw]
-  ring
-
-private theorem stripToUnitDisc_cayley_symm {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {u : ℂ} (hu : u ≠ 1) :
-    unitDiscToExpStrip θ u - exp (-I * π * θ) ≠ 0 ∧
-      (unitDiscToExpStrip θ u - exp (I * π * θ)) /
-        (unitDiscToExpStrip θ u - exp (-I * π * θ)) = u := by
-  have h1u : 1 - u ≠ 0 := sub_ne_zero.2 hu.symm
-  have hdiff : unitDiscToExpStrip θ u - exp (-I * π * θ) =
-      (exp (I * π * θ) - exp (-I * π * θ)) / (1 - u) := by
-    rw [unitDiscToExpStrip, div_sub' h1u]; congr 1; ring
-  have hnum : unitDiscToExpStrip θ u - exp (I * π * θ) =
-      u * (exp (I * π * θ) - exp (-I * π * θ)) / (1 - u) := by
-    rw [unitDiscToExpStrip, div_sub' h1u]; congr 1; ring
-  have hden_ne : unitDiscToExpStrip θ u - exp (-I * π * θ) ≠ 0 := by
-    rw [hdiff]
-    exact div_ne_zero (exp_I_pi_sub_exp_neg_I_pi_ne_zero hθ) h1u
-  refine ⟨hden_ne, ?_⟩
-  rw [hnum, hdiff, div_div_div_cancel_right₀ h1u,
-    mul_div_cancel_right₀ u (exp_I_pi_sub_exp_neg_I_pi_ne_zero hθ)]
+  have hs : (Real.sin (π * θ) : ℂ) ≠ 0 :=
+    ofReal_ne_zero.2 (sin_pi_mul_pos_of_pos_of_lt_one hθ.1 hθ.2).ne'
+  rw [unitDiscToExpStrip_eq_of_ne_one θ hne1, ← sub_I_div_add_I_expNorm hθ,
+    I_mul_one_add_sub_I_div_add_I_div_one_sub (add_I_ne_zero_of_im_nonneg him), expNorm,
+    mul_div_cancel₀ _ hs, sub_add_cancel]
 
 private theorem unitDiscToExpStrip_stripToUnitDisc {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {z : ℂ}
     (hz : z ∈ verticalClosedStrip 0 1) :
-    unitDiscToExpStrip θ (stripToUnitDisc θ z) = exp (I * π * z) :=
-  (stripToUnitDisc_cayley hθ (sub_exp_neg_I_pi_ne_zero hθ (im_exp_nonneg_of_mem hz))).2
+    unitDiscToExpStrip θ (stripToUnitDisc θ z) = exp (I * π * z) := by
+  have him : 0 ≤ (exp (I * π * z)).im := by
+    simpa [show I * ↑π * z = ↑π * (I * z) by ring] using
+      ((bijOn_exp_pi_mul_add_closedStrip 0).mapsTo (I_mul_mem_closedStrip_im hz)).1
+  exact (stripToUnitDisc_cayley_im_nonneg hθ him).2
 
 /-- The inverse conformal map `w ↦ log ((exp (i π θ) - w exp (-i π θ)) / (1 - w)) / (i π)`
 sending `ball 0 1` onto `verticalStrip 0 1` for `0 < θ < 1`. -/
@@ -699,15 +713,20 @@ def unitDiscToStrip (θ : ℝ) (w : ℂ) : ℂ :=
 theorem unitDiscToStrip_def (θ : ℝ) (w : ℂ) : unitDiscToStrip θ w =
     Complex.log ((exp (I * π * θ) - w * exp (-I * π * θ)) / (1 - w)) / (I * π) := (rfl)
 
+private theorem unitDiscToStrip_eq_log_div (θ : ℝ) (w : ℂ) :
+    unitDiscToStrip θ w = Complex.log (unitDiscToExpStrip θ w) / (I * π) := (rfl)
+
+private theorem I_mul_unitDiscToStrip (θ : ℝ) (w : ℂ) :
+    I * unitDiscToStrip θ w = Complex.log (unitDiscToExpStrip θ w) / π := by
+  rw [unitDiscToStrip_eq_log_div, mul_div_assoc', mul_div_mul_left _ _ I_ne_zero]
+
 private theorem im_unitDiscToExpStrip_pos {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {w : ℂ}
     (hw : w ∈ ball 0 1) : 0 < (unitDiscToExpStrip θ w).im := by
-  have hu_lt : ‖w‖ < 1 := mem_ball_zero_iff.1 hw
-  have h1u : 1 - w ≠ 0 := sub_ne_zero.2 fun h ↦ by simp [← h] at hu_lt
-  have hnormSq : normSq w < 1 := by
-    rw [normSq_eq_norm_sq, sq_lt_one_iff₀ (norm_nonneg _)]; exact hu_lt
-  rw [im_unitDiscToExpStrip]
-  exact div_pos (mul_pos (sub_pos.2 hnormSq) (sin_pi_mul_pos_of_pos_of_lt_one hθ.1 hθ.2))
-    (normSq_pos.2 h1u)
+  have hw1 : w ≠ 1 := fun h ↦ by have := mem_ball_zero_iff.1 hw; simp [h] at this
+  rw [unitDiscToExpStrip_eq_of_ne_one θ hw1, add_im, mul_im, ofReal_re, ofReal_im, zero_mul,
+    add_zero, ofReal_im, add_zero]
+  exact mul_pos (sin_pi_mul_pos_of_pos_of_lt_one hθ.1 hθ.2)
+    (bijOn_I_mul_one_add_div_one_sub_ball.mapsTo hw)
 
 /-- For `0 < θ < 1`, `unitDiscToStrip θ` is complex-differentiable at every point of `ball 0 1`. -/
 theorem differentiableAt_unitDiscToStrip {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {w : ℂ}
@@ -717,9 +736,11 @@ theorem differentiableAt_unitDiscToStrip {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {w : 
   have hlog : DifferentiableAt ℂ Complex.log (unitDiscToExpStrip θ w) :=
     Complex.differentiableAt_log
       (Complex.mem_slitPlane_iff.2 (Or.inr (im_unitDiscToExpStrip_pos hθ hw).ne'))
-  have hnum : DifferentiableAt ℂ (fun u ↦ (exp (I * π * θ) - u * exp (-I * π * θ)) / (1 - u)) w :=
+  have hnum : DifferentiableAt ℂ (unitDiscToExpStrip θ) w :=
     ((differentiableAt_const _).sub (differentiableAt_id.mul_const _)).div
       ((differentiableAt_const _).sub differentiableAt_id) hw1
+  rw [show unitDiscToStrip θ = fun u ↦ (Complex.log ∘ unitDiscToExpStrip θ) u / (I * π) from
+    funext (unitDiscToStrip_eq_log_div θ)]
   exact (hlog.comp w hnum).div_const (I * π)
 
 /-- `unitDiscToStrip θ` is complex-differentiable on the open unit disc `ball 0 1`. -/
@@ -730,46 +751,34 @@ theorem differentiableOn_unitDiscToStrip {θ : ℝ} (hθ : θ ∈ Ioo 0 1) :
 /-- For `0 < θ < 1`, `unitDiscToStrip θ` maps `ball 0 1` into `verticalStrip 0 1`. -/
 theorem unitDiscToStrip_mem_verticalStrip {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {w : ℂ}
     (hw : w ∈ ball 0 1) : unitDiscToStrip θ w ∈ verticalStrip 0 1 := by
-  have hw_im := im_unitDiscToExpStrip_pos hθ hw
-  have harg_pos : 0 < (unitDiscToExpStrip θ w).arg :=
-    lt_of_le_of_ne (Complex.arg_nonneg_iff.2 hw_im.le) fun h ↦
-      hw_im.ne' (Complex.arg_eq_zero_iff.1 h.symm).2
-  have harg_lt : (unitDiscToExpStrip θ w).arg < π :=
-    Complex.arg_lt_pi_iff.2 (Or.inr hw_im.ne')
-  have hz_re : (unitDiscToStrip θ w).re = (unitDiscToExpStrip θ w).arg / π := by
-    rw [unitDiscToStrip_def, div_eq_mul_inv, mul_inv, Complex.inv_I, ← ofReal_inv]
-    simp [unitDiscToExpStrip, Complex.log_im, div_eq_mul_inv]
-  exact mem_verticalStrip_iff.2 (hz_re ▸ ⟨div_pos harg_pos pi_pos, (div_lt_one pi_pos).2 harg_lt⟩)
+  have hmem := ((bijOn_exp_pi_mul_add_strip 0).symm
+    (invOn_log_sub_div_pi_exp_pi_mul_add_strip 0).symm).mapsTo (im_unitDiscToExpStrip_pos hθ hw)
+  rw [mem_verticalStrip_iff, show (unitDiscToStrip θ w).re = (I * unitDiscToStrip θ w).im by simp]
+  simpa [I_mul_unitDiscToStrip] using hmem
 
 /-- `unitDiscToStrip θ` is a right inverse of `stripToUnitDisc θ` on `ball 0 1`. -/
 @[simp]
 theorem stripToUnitDisc_unitDiscToStrip {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {w : ℂ}
     (hw : w ∈ ball 0 1) : stripToUnitDisc θ (unitDiscToStrip θ w) = w := by
   have hw1 : w ≠ 1 := fun h ↦ by have := mem_ball_zero_iff.1 hw; simp [h] at this
-  have hw_ne : unitDiscToExpStrip θ w ≠ 0 := fun h ↦ by
-    have := im_unitDiscToExpStrip_pos hθ hw; simp [h] at this
   have hexp : exp (I * π * unitDiscToStrip θ w) = unitDiscToExpStrip θ w := by
-    rw [unitDiscToStrip_def, ← unitDiscToExpStrip.eq_1,
-      mul_div_cancel₀ _ (mul_ne_zero I_ne_zero (ofReal_ne_zero.2 pi_pos.ne')),
-      Complex.exp_log hw_ne]
-  rw [stripToUnitDisc, hexp]
-  exact (stripToUnitDisc_cayley_symm hθ hw1).2
-
-private theorem im_I_pi_mul_mem_Ioo {z : ℂ} (hz : z ∈ verticalStrip 0 1) :
-    -π < (I * π * z).im ∧ (I * π * z).im ≤ π := by
-  have hz' := mem_verticalStrip_iff.1 hz
-  have him : (I * π * z).im = π * z.re := by simp [mul_assoc]
-  exact ⟨by nlinarith [pi_pos, hz'.1], by nlinarith [pi_pos, hz'.2]⟩
+    rw [show I * ↑π * unitDiscToStrip θ w = ↑π * (I * unitDiscToStrip θ w) by ring,
+      I_mul_unitDiscToStrip]
+    simpa using (invOn_log_sub_div_pi_exp_pi_mul_add_strip 0).2 (im_unitDiscToExpStrip_pos hθ hw)
+  rw [stripToUnitDisc, hexp, ← sub_I_div_add_I_expNorm hθ, expNorm_unitDiscToExpStrip hθ hw1,
+    sub_I_div_add_I_I_mul_one_add_div_one_sub hw1]
 
 /-- `unitDiscToStrip θ` is a left inverse of `stripToUnitDisc θ` on `verticalStrip 0 1`. -/
 @[simp]
 theorem unitDiscToStrip_stripToUnitDisc {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {z : ℂ}
     (hz : z ∈ verticalStrip 0 1) : unitDiscToStrip θ (stripToUnitDisc θ z) = z := by
-  have him := im_I_pi_mul_mem_Ioo hz
-  rw [unitDiscToStrip_def, ← unitDiscToExpStrip.eq_1,
-    unitDiscToExpStrip_stripToUnitDisc hθ (verticalStrip_subset_verticalClosedStrip 0 1 hz),
-    Complex.log_exp him.1 him.2,
-    mul_div_cancel_left₀ _ (mul_ne_zero I_ne_zero (ofReal_ne_zero.2 pi_pos.ne'))]
+  have hlog := (invOn_log_sub_div_pi_exp_pi_mul_add_strip 0).1 (I_mul_mem_strip_im hz)
+  have hiz : I * unitDiscToStrip θ (stripToUnitDisc θ z) = I * z := by
+    rw [I_mul_unitDiscToStrip,
+      unitDiscToExpStrip_stripToUnitDisc hθ (verticalStrip_subset_verticalClosedStrip 0 1 hz),
+      show I * ↑π * z = ↑π * (I * z) by ring]
+    simpa using hlog
+  exact mul_left_cancel₀ I_ne_zero hiz
 
 /-- For `0 < θ < 1`, `stripToUnitDisc θ` is injective on `verticalStrip 0 1`. -/
 theorem injOn_stripToUnitDisc {θ : ℝ} (hθ : θ ∈ Ioo 0 1) :
@@ -792,15 +801,17 @@ private theorem cayley_ofReal {θ : ℝ} (hθ : θ ∈ Ioo 0 1) (r : ℝ) :
     ((r : ℂ) - exp (I * π * θ)) / ((r : ℂ) - exp (-I * π * θ)) ≠ 1 ∧
       (unitDiscToExpStrip θ (((r : ℂ) - exp (I * π * θ)) / ((r : ℂ) - exp (-I * π * θ)))).re =
         r := by
-  have h := stripToUnitDisc_cayley hθ (sub_exp_neg_I_pi_ne_zero hθ (by simp : 0 ≤ (r : ℂ).im))
+  have h := stripToUnitDisc_cayley_im_nonneg hθ (by simp : 0 ≤ (r : ℂ).im)
   exact ⟨h.1, by rw [h.2, ofReal_re]⟩
 
 private theorem abs_re_unitDiscToExpStrip_of_mem_sphere (θ : ℝ) {w : ℂ} (hw : w ∈ sphere 0 1) :
     |(unitDiscToExpStrip θ w).re| = ‖unitDiscToExpStrip θ w‖ := by
-  have hnormSq : normSq w = 1 := by
-    rw [normSq_eq_norm_sq, mem_sphere_zero_iff_norm.1 hw, one_pow]
+  rcases eq_or_ne w 1 with rfl | hw1
+  · simp [unitDiscToExpStrip]
   have him : (unitDiscToExpStrip θ w).im = 0 := by
-    rw [im_unitDiscToExpStrip, hnormSq, sub_self, zero_mul, zero_div]
+    rw [unitDiscToExpStrip_eq_of_ne_one θ hw1,
+      ← Complex.ofReal_inverseCayleyCoord (mem_sphere_zero_iff_norm.1 hw),
+      ← ofReal_mul, ← ofReal_add, ofReal_im]
   rw [← Complex.re_add_im (unitDiscToExpStrip θ w), him]; simp
 
 private def glueBoundary {α : Type*} (θ : ℝ) (cBot cTop : α) (u₀ u₁ : ℝ → α) (w : ℂ) : α :=

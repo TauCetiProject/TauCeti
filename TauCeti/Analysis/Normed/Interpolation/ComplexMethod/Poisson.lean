@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Complex.Poisson.Strip
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 
 /-!
@@ -50,35 +49,6 @@ open scoped Topology ZeroAtInfty
 namespace TauCeti
 
 /-! ### Herglotz–Riesz multipliers and Calderón's log-convexity inequality -/
-
-namespace CompatibleCouple.IsStripFunction
-
-variable {X₀ X₁ V : Type*}
-  [NormedAddCommGroup X₀] [NormedSpace ℂ X₀] [NormedAddCommGroup X₁] [NormedSpace ℂ X₁]
-  [AddCommGroup V] [Module ℂ V] [TopologicalSpace V] [ContinuousAdd V] [T1Space V]
-  {C : CompatibleCouple ℂ X₀ X₁ V} {F : ℂ → C.SumSpace} {g : C₀(ℝ, X₀) × C₀(ℝ, X₁)}
-
-/-- Multiplying an admissible function by a scalar function `c`, holomorphic on the open strip,
-continuous up to its boundary, and bounded on the closed strip, gives an admissible function with
-boundary traces `(t ↦ c (t * I) • g₀ t, t ↦ c (1 + t * I) • g₁ t)`. -/
-theorem exists_smul_of_diffContOnCl (hF : C.IsStripFunction F g) {c : ℂ → ℂ}
-    (hc : DiffContOnCl ℂ c (verticalStrip 0 1))
-    {K : ℝ} (hK : ∀ z ∈ verticalClosedStrip 0 1, ‖c z‖ ≤ K) :
-    ∃ g' : C₀(ℝ, X₀) × C₀(ℝ, X₁), C.IsStripFunction (fun z => c z • F z) g' ∧
-      (∀ t, g'.1 t = c (t * I) • g.1 t) ∧ ∀ t, g'.2 t = c (1 + t * I) • g.2 t := by
-  have hcc : ContinuousOn c (verticalClosedStrip 0 1) :=
-    hc.continuousOn_verticalClosedStrip zero_lt_one
-  let g'₀ := ZeroAtInftyContinuousMap.smulLeft ℂ (c ∘ fun t : ℝ => t * I)
-    (hcc.comp_continuous (by fun_prop) fun _ => by simp [mem_verticalClosedStrip_iff])
-    ⟨K, fun t => hK _ (by simp [mem_verticalClosedStrip_iff])⟩ g.1
-  let g'₁ := ZeroAtInftyContinuousMap.smulLeft ℂ (c ∘ fun t : ℝ => 1 + t * I)
-    (hcc.comp_continuous (by fun_prop) fun _ => by simp [mem_verticalClosedStrip_iff])
-    ⟨K, fun t => hK _ (by simp [mem_verticalClosedStrip_iff])⟩ g.2
-  exact ⟨(g'₀, g'₁),
-    hF.smul hc hK (fun _ => by simp [g'₀]) (fun _ => by simp [g'₁]),
-    fun _ => by simp [g'₀], fun _ => by simp [g'₁]⟩
-
-end CompatibleCouple.IsStripFunction
 
 namespace CompatibleCouple.ComplexMethodSpace
 
@@ -250,8 +220,10 @@ theorem norm_le_norm_fst_rpow_mul_rpow_integral_stripPoissonMeasure {θ p₁ : �
   simp only [div_one, Real.rpow_one] at h
   exact h.trans <| mul_le_mul_of_nonneg_right
     (Real.rpow_le_rpow (integral_nonneg fun _ ↦ norm_nonneg _)
-      (TauCeti.MeasureTheory.integral_le_const_of_ae_nonneg (.of_forall fun _ ↦ norm_nonneg _)
-        (.of_forall g.1.norm_coe_le_norm))
+      ((le_abs_self _).trans <| (Real.norm_eq_abs _).symm.trans_le <|
+        (MeasureTheory.norm_integral_le_of_norm_le_const (.of_forall fun t ↦
+          (Real.norm_of_nonneg (norm_nonneg (g.1 t))).trans_le
+            (g.1.norm_coe_le_norm t))).trans_eq (by simp [probReal_univ]))
       (sub_nonneg.2 hθ.2.le))
     (Real.rpow_nonneg (integral_nonneg fun _ ↦ by positivity) _)
 
@@ -265,8 +237,10 @@ theorem norm_le_rpow_integral_stripPoissonMeasure_mul_norm_snd_rpow {θ p₀ : �
   simp only [div_one, Real.rpow_one] at h
   exact h.trans <| mul_le_mul_of_nonneg_left
     (Real.rpow_le_rpow (integral_nonneg fun _ ↦ norm_nonneg _)
-      (TauCeti.MeasureTheory.integral_le_const_of_ae_nonneg (.of_forall fun _ ↦ norm_nonneg _)
-        (.of_forall g.2.norm_coe_le_norm))
+      ((le_abs_self _).trans <| (Real.norm_eq_abs _).symm.trans_le <|
+        (MeasureTheory.norm_integral_le_of_norm_le_const (.of_forall fun t ↦
+          (Real.norm_of_nonneg (norm_nonneg (g.2 t))).trans_le
+            (g.2.norm_coe_le_norm t))).trans_eq (by simp [probReal_univ]))
       hθ.1.le)
     (Real.rpow_nonneg (integral_nonneg fun _ ↦ by positivity) _)
 

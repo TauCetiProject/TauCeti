@@ -19,7 +19,9 @@ coordinatewise. Its intersection consists of the families whose coordinates lie 
 
 Its sum space is the product of the coordinate sum spaces `X₀ i + X₁ i`: the coordinate inclusions
 `TauCeti.CompatibleCouple.sumSingle` and projections `TauCeti.CompatibleCouple.sumProj` of the sum
-spaces satisfy `sumProj q₀ q₁ C k (sumSingle q₀ q₁ C j u) = Pi.single j u k`
+spaces (built from `TauCeti.CompatibleCouple.piLp_single_compat` and
+`TauCeti.CompatibleCouple.piLp_proj_compat`) satisfy
+`sumProj q₀ q₁ C k (sumSingle q₀ q₁ C j u) = Pi.single j u k`
 (`TauCeti.CompatibleCouple.sumProj_sumSingle`) and
 `∑ k, sumSingle q₀ q₁ C k (sumProj q₀ q₁ C k u) = u`
 (`TauCeti.CompatibleCouple.sum_sumSingle_sumProj`), and both lie over the coordinate maps of
@@ -110,17 +112,24 @@ private theorem embed₁_single [DecidableEq ι] (k : ι) (x : X₁ k) :
 
 variable [∀ i, ContinuousAdd (V i)]
 
+/-- Compatibility of the `k`-th coordinate inclusions on the intersection space of `piLp`. -/
+theorem piLp_single_compat [DecidableEq ι]
+    (C : ∀ i, CompatibleCouple 𝕜 (X₀ i) (X₁ i) (V i)) (k : ι) (x : (C k).inter) :
+    (piLp q₀ q₁ C).fstToSum (PiLp.singleCLM q₀ 𝕜 X₀ k ((C k).interFst x)) =
+      (piLp q₀ q₁ C).sndToSum (PiLp.singleCLM q₁ 𝕜 X₁ k ((C k).interSnd x)) :=
+  sumSpace_ext _ <| by
+    simp only [sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum, PiLp.singleCLM_apply,
+      embed₀_single, embed₁_single]
+    exact congrArg _ ((C k).embed₀_interFst x)
+
 variable (q₀ q₁ C) in
 /-- The inclusion `X₀ k + X₁ k → ℓ^{q₀}(X₀) + ℓ^{q₁}(X₁)` of the `k`-th coordinate of the sum
 spaces: `x₀ + x₁ ↦ single k x₀ + single k x₁`. It lies over `Pi.single k`
 (`sumSpaceEmbed_sumSingle`). -/
 def sumSingle [DecidableEq ι] (k : ι) : (C k).SumSpace →L[𝕜] (piLp q₀ q₁ C).SumSpace :=
   (C k).sumLift ((piLp q₀ q₁ C).fstToSum.comp (PiLp.singleCLM q₀ 𝕜 X₀ k))
-    ((piLp q₀ q₁ C).sndToSum.comp (PiLp.singleCLM q₁ 𝕜 X₁ k)) fun x =>
-      sumSpace_ext _ <| by
-        simp only [sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum, ContinuousLinearMap.comp_apply,
-          PiLp.singleCLM_apply, embed₀_single, embed₁_single]
-        exact congrArg _ ((C k).embed₀_interFst x)
+    ((piLp q₀ q₁ C).sndToSum.comp (PiLp.singleCLM q₁ 𝕜 X₁ k))
+    (fun x => by simpa only [ContinuousLinearMap.comp_apply] using piLp_single_compat C k x)
 
 @[simp]
 theorem sumSingle_fstToSum [DecidableEq ι] (k : ι) (x : X₀ k) :
@@ -140,13 +149,20 @@ theorem sumSpaceEmbed_sumSingle [DecidableEq ι] (k : ι) (u : (C k).SumSpace) :
   obtain ⟨x₀, x₁, rfl⟩ := (C k).exists_fstToSum_add_sndToSum_eq u
   simp [embed₀_single, embed₁_single, Pi.single_add]
 
+/-- Compatibility of the `k`-th coordinate projections on the intersection space of `piLp`. -/
+theorem piLp_proj_compat (C : ∀ i, CompatibleCouple 𝕜 (X₀ i) (X₁ i) (V i)) (k : ι)
+    (x : (piLp q₀ q₁ C).inter) :
+    (C k).fstToSum (PiLp.proj (𝕜 := 𝕜) q₀ X₀ k ((piLp q₀ q₁ C).interFst x)) =
+      (C k).sndToSum (PiLp.proj (𝕜 := 𝕜) q₁ X₁ k ((piLp q₀ q₁ C).interSnd x)) :=
+  sumSpace_ext _ <| by simpa using congrFun ((piLp q₀ q₁ C).embed₀_interFst x) k
+
 variable (q₀ q₁ C) in
 /-- The projection `ℓ^{q₀}(X₀) + ℓ^{q₁}(X₁) → X₀ k + X₁ k` onto the `k`-th coordinate of the sum
 spaces: `x₀ + x₁ ↦ x₀ k + x₁ k`. It lies over the evaluation at `k` (`sumSpaceEmbed_sumProj`). -/
 def sumProj (k : ι) : (piLp q₀ q₁ C).SumSpace →L[𝕜] (C k).SumSpace :=
   (piLp q₀ q₁ C).sumLift ((C k).fstToSum.comp (PiLp.proj q₀ X₀ k))
-    ((C k).sndToSum.comp (PiLp.proj q₁ X₁ k)) fun x =>
-      sumSpace_ext _ <| by simpa using congrFun ((piLp q₀ q₁ C).embed₀_interFst x) k
+    ((C k).sndToSum.comp (PiLp.proj q₁ X₁ k))
+    (fun x => by simpa only [ContinuousLinearMap.comp_apply] using piLp_proj_compat C k x)
 
 @[simp]
 theorem sumProj_fstToSum (k : ι) (x : PiLp q₀ X₀) :

@@ -279,46 +279,25 @@ theorem tendstoUniformlyOn_planarPoissonIntegral_smul {g : ℂ → ℝ} {c : ℂ
     (hg : ContinuousOn g (sphere c |R|)) :
     TendstoUniformlyOn (fun (r : ℝ) (ζ : ℂ) ↦ planarPoissonIntegral g c R (c + r • (ζ - c)))
       g (𝓝[<] 1) (sphere c |R|) := by
-  rw [Metric.tendstoUniformlyOn_iff]
-  intro ε hε
-  have hloc : ∀ z : sphere c |R|, ∃ δ > 0,
-      (∀ w ∈ ball c |R|, dist w z.val < δ →
-        dist (planarPoissonIntegral g c R w) (g z.val) < ε / 2) ∧
-      (∀ ζ ∈ sphere c |R|, dist ζ z.val < δ → dist (g ζ) (g z.val) < ε / 2) := fun ⟨z, hz⟩ ↦ by
-    obtain ⟨δ₁, hδ₁, hp'⟩ := Metric.tendsto_nhdsWithin_nhds.1
-      (tendsto_planarPoissonIntegral hg hz) (ε / 2) (half_pos hε)
-    obtain ⟨δ₂, hδ₂, hc'⟩ := Metric.continuousWithinAt_iff.1 (hg z hz) (ε / 2) (half_pos hε)
-    exact ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂,
-      fun w hw hd ↦ hp' hw (hd.trans_le (min_le_left _ _)),
-      fun ζ hζ hd ↦ hc' hζ (hd.trans_le (min_le_right _ _))⟩
-  choose δ hδ hp hc using hloc
-  obtain ⟨s, hs⟩ := (isCompact_sphere c |R|).elim_nhds_subcover'
-    (fun z hz ↦ ball z (δ ⟨z, hz⟩ / 2)) (fun z hz ↦ ball_mem_nhds z (half_pos (hδ ⟨z, hz⟩)))
-  have hsne : s.Nonempty := Finset.ne_empty_iff_nonempty.1 fun he ↦ by
-    simpa [he] using hs (by simp : c + |R| ∈ sphere c |R|)
-  set η := s.inf' hsne fun z ↦ δ z / 2
-  have hRpos : 0 < |R| := abs_pos.2 hR
-  have hη : 0 < η := (Finset.lt_inf'_iff hsne).2 fun z _ ↦ half_pos (hδ z)
-  filter_upwards [Ioo_mem_nhdsLT (max_lt zero_lt_one (sub_lt_self 1 (div_pos hη hRpos)))]
-    with r hr ζ hζ
-  obtain ⟨z, hzs, hζz⟩ := Set.mem_iUnion₂.1 (hs hζ)
-  have hr₀ : 0 < r := (le_max_left 0 _).trans_lt hr.1
-  have hnorm : ‖ζ - c‖ = |R| := mem_sphere_iff_norm.1 hζ
-  have hw_ball : c + r • (ζ - c) ∈ ball c |R| := by
-    rw [mem_ball_iff_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hr₀.le, hnorm]
-    nlinarith [hr.2]
-  have hw_dist : dist (c + r • (ζ - c)) z.val < δ z := by
-    have hsub : c + r • (ζ - c) - ζ = -((1 - r) • (ζ - c)) := by rw [sub_smul, one_smul]; abel
-    have hd₁ : dist (c + r • (ζ - c)) ζ = (1 - r) * |R| := by
-      rw [dist_eq_norm, hsub, norm_neg, norm_smul,
-        Real.norm_of_nonneg (sub_nonneg.2 hr.2.le), hnorm]
-    have hd₂ : (1 - r) * |R| < η :=
-      (lt_div_iff₀ hRpos).1 (by linarith [(le_max_right 0 _).trans_lt hr.1])
-    linarith [dist_triangle (c + r • (ζ - c)) ζ z.val, mem_ball.1 hζz,
-      Finset.inf'_le (fun z : sphere c |R| ↦ δ z / 2) hzs]
-  linarith [hp z _ hw_ball hw_dist,
-    hc z ζ hζ ((mem_ball.1 hζz).trans (half_lt_self (hδ z))),
-    dist_triangle_right (g ζ) (planarPoissonIntegral g c R (c + r • (ζ - c))) (g z.val)]
+  refine (tendstoLocallyUniformlyOn_iff_tendstoUniformlyOn_of_compact
+    (isCompact_sphere c |R|)).1 (tendstoLocallyUniformlyOn_iff_forall_tendsto.2 fun z hz ↦ ?_)
+  have hg_lim : Tendsto (fun y : ℝ × ℂ ↦ g y.2) (𝓝[<] 1 ×ˢ 𝓝[sphere c |R|] z) (𝓝 (g z)) :=
+    (hg z hz).tendsto.comp tendsto_snd
+  have hrad : Tendsto (fun y : ℝ × ℂ ↦ c + y.1 • (y.2 - c))
+      (𝓝[<] 1 ×ˢ 𝓝[sphere c |R|] z) (𝓝[ball c |R|] z) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+    · have hcont : Continuous (fun y : ℝ × ℂ ↦ c + y.1 • (y.2 - c)) := by fun_prop
+      simpa using (hcont.tendsto (1, z)).mono_left
+        (by rw [nhds_prod_eq]; exact Filter.prod_mono nhdsWithin_le_nhds nhdsWithin_le_nhds)
+    · filter_upwards [mem_prod_iff.2 ⟨Set.Ioo 0 1, Ioo_mem_nhdsLT zero_lt_one, sphere c |R|,
+        self_mem_nhdsWithin, fun _ h ↦ h⟩] with y ⟨hy₁, hy₂⟩
+      rw [mem_ball_iff_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hy₁.1.le,
+        mem_sphere_iff_norm.1 hy₂]
+      exact mul_lt_of_lt_one_left (abs_pos.2 hR) hy₁.2
+  have hp_lim : Tendsto (fun y : ℝ × ℂ ↦ planarPoissonIntegral g c R (c + y.1 • (y.2 - c)))
+      (𝓝[<] 1 ×ˢ 𝓝[sphere c |R|] z) (𝓝 (g z)) :=
+    (tendsto_planarPoissonIntegral hg hz).comp hrad
+  exact (hg_lim.prodMk_nhds hp_lim).mono_right (nhds_le_uniformity (g z))
 
 end TauCeti
 

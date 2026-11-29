@@ -33,11 +33,11 @@ induced by the coordinate inclusions `piLpSingle` and left-inverted by the coord
 
 ## Main definitions and results
 
-* `TauCeti.CompatibleCouple.piLp_proj_compat`, `TauCeti.CompatibleCouple.piLpCoord`,
-  `TauCeti.CompatibleCouple.piLpCoord_mk`, `TauCeti.CompatibleCouple.norm_piLpCoord_le`,
+* `TauCeti.CompatibleCouple.piLpCoord`, `TauCeti.CompatibleCouple.piLpCoord_mk`,
+  `TauCeti.CompatibleCouple.norm_piLpCoord_le`, `TauCeti.CompatibleCouple.toSum_piLpCoord`,
   `TauCeti.CompatibleCouple.sumSpaceEmbed_toSum_piLpCoord`,
-  `TauCeti.CompatibleCouple.piLpCoord_injective`, `TauCeti.CompatibleCouple.piLp_single_compat`,
-  `TauCeti.CompatibleCouple.piLpSingle`, `TauCeti.CompatibleCouple.piLpSingle_mk`,
+  `TauCeti.CompatibleCouple.piLpCoord_injective`, `TauCeti.CompatibleCouple.piLpSingle`,
+  `TauCeti.CompatibleCouple.piLpSingle_mk`, `TauCeti.CompatibleCouple.toSum_piLpSingle`,
   `TauCeti.CompatibleCouple.sumSpaceEmbed_toSum_piLpSingle`,
   `TauCeti.CompatibleCouple.piLpCoord_piLpSingle_same`,
   `TauCeti.CompatibleCouple.piLpCoord_piLpSingle_of_ne`,
@@ -72,28 +72,6 @@ namespace TauCeti.CompatibleCouple
 
 /-! ### Analytic weight rescaling on a single compatible couple -/
 
-private def expWeight (c₀ c₁ γ : ℝ) (z : ℂ) : ℂ :=
-  exp (((1 - z) * c₀ + z * c₁ - 1) * γ)
-
-private theorem norm_expWeight (c₀ c₁ γ : ℝ) (z : ℂ) :
-    ‖expWeight c₀ c₁ γ z‖ = Real.exp (((1 - z.re) * c₀ + z.re * c₁ - 1) * γ) := by
-  have hre : (((1 - z) * c₀ + z * c₁ - 1) * γ).re = ((1 - z.re) * c₀ + z.re * c₁ - 1) * γ := by
-    simp
-  rw [expWeight, Complex.norm_exp, hre]
-
-private theorem norm_exp_weight_le {c₀ c₁ γ : ℝ} {z : ℂ} (hz : z ∈ verticalClosedStrip 0 1) :
-    ‖expWeight c₀ c₁ γ z‖ ≤ Real.exp ((|c₀| + |c₁| + 1) * |γ|) := by
-  have ⟨h0, h1⟩ := mem_verticalClosedStrip_iff.1 hz
-  rw [norm_expWeight]
-  refine Real.exp_le_exp.2 <| (le_abs_self _).trans <| (abs_mul _ _).trans_le <|
-    mul_le_mul_of_nonneg_right ?_ (abs_nonneg γ)
-  have h₀ : |1 - z.re| * |c₀| ≤ |c₀| :=
-    mul_le_of_le_one_left (abs_nonneg _) (by rw [abs_of_nonneg (sub_nonneg.2 h1)]; linarith)
-  have h₁ : |z.re| * |c₁| ≤ |c₁| :=
-    mul_le_of_le_one_left (abs_nonneg _) (by rwa [abs_of_nonneg h0])
-  linarith [abs_sub ((1 - z.re) * c₀ + z.re * c₁) 1, abs_add_le ((1 - z.re) * c₀) (z.re * c₁),
-    abs_mul (1 - z.re) c₀, abs_mul z.re c₁, abs_one (α := ℝ)]
-
 private theorem exists_weighted_trace {Y₀ Y₁ W : Type*}
     [NormedAddCommGroup Y₀] [NormedSpace ℂ Y₀] [NormedAddCommGroup Y₁] [NormedSpace ℂ Y₁]
     [AddCommGroup W] [Module ℂ W] [TopologicalSpace W] [ContinuousAdd W] [T1Space W]
@@ -104,16 +82,22 @@ private theorem exists_weighted_trace {Y₀ Y₁ W : Type*}
       (∀ t, ‖g'.val.1 t‖ ≤ B * (bi / B) ^ c₀) ∧
       (∀ t, ‖g'.val.2 t‖ ≤ B * (bi / B) ^ c₁) := by
   obtain ⟨g, rfl, hgb⟩ := ComplexMethodSpace.norm_lt_iff.1 hu
-  set γ := Real.log (bi / B)
-  have hw_diff : Differentiable ℂ (expWeight c₀ c₁ γ) := by unfold expWeight; fun_prop
+  set M₀ := (bi / B) ^ (1 - c₀)
+  set M₁ := (bi / B) ^ (1 - c₁)
+  have hM₀ : 0 < M₀ := Real.rpow_pos_of_pos (div_pos hbi hB) _
+  have hM₁ : 0 < M₁ := Real.rpow_pos_of_pos (div_pos hbi hB) _
   obtain ⟨g', hsmul, hg'₀, hg'₁⟩ := (D.isStripFunction_stripFunction g).exists_smul_of_diffContOnCl
-    hw_diff.diffContOnCl fun _ hz ↦ norm_exp_weight_le hz
-  have hwθ : expWeight c₀ c₁ γ θ = 1 := by
-    have h0 : ((1 - (θ : ℂ)) * c₀ + (θ : ℂ) * c₁ - 1) * γ = 0 := by
-      exact_mod_cast (by rw [hc, sub_self, zero_mul] : ((1 - θ) * c₀ + θ * c₁ - 1) * γ = 0)
-    simp [expWeight, h0]
-  have hbd {c m : ℝ} (hm : m ≤ bi) : Real.exp ((c - 1) * γ) * m ≤ B * (bi / B) ^ c := by
-    rw [mul_comm (c - 1), ← Real.rpow_def_of_pos (div_pos hbi hB)]
+    (differentiable_scaleFactor M₀ M₁).diffContOnCl fun _ hz ↦ norm_scaleFactor_le hz
+  have hwθ : scaleFactor M₀ M₁ θ = 1 := by
+    have hlog0 : Real.log M₀ = (1 - c₀) * Real.log (bi / B) := Real.log_rpow (div_pos hbi hB) _
+    have hlog1 : Real.log M₁ = (1 - c₁) * Real.log (bi / B) := Real.log_rpow (div_pos hbi hB) _
+    have hexp : (θ - 1) * Real.log M₀ - θ * Real.log M₁ = 0 := by
+      rw [hlog0, hlog1]; linear_combination Real.log (bi / B) * hc
+    have hexpℂ : ((θ : ℂ) - 1) * Real.log M₀ - θ * Real.log M₁ = 0 := by exact_mod_cast hexp
+    rw [scaleFactor_def, hexpℂ, Complex.exp_zero]
+  have hbd {c M m : ℝ} (hM : M = (bi / B) ^ (1 - c)) (hm : m ≤ bi) :
+      M⁻¹ * m ≤ B * (bi / B) ^ c := by
+    rw [hM, ← Real.rpow_neg (div_nonneg hbi.le hB.le), neg_sub]
     exact (mul_le_mul_of_nonneg_left hm (Real.rpow_nonneg (div_nonneg hbi.le hB.le) _)).trans_eq
       (by rw [Real.rpow_sub (div_pos hbi hB), Real.rpow_one, div_div_eq_mul_div,
         div_mul_cancel₀ _ hbi.ne', mul_comm])
@@ -121,12 +105,10 @@ private theorem exists_weighted_trace {Y₀ Y₁ W : Type*}
   · rw [ComplexMethodSpace.toSum_mk, ComplexMethodSpace.toSum_mk, stripEval_apply, stripEval_apply,
       stripFunction_eq hsmul (by simpa [mem_verticalClosedStrip_iff] using hθ)]
     simp [hwθ]
-  · have hre : (t * I : ℂ).re = 0 := by simp
-    rw [hg'₀, norm_smul, norm_expWeight, hre, sub_zero, one_mul, zero_mul, add_zero]
-    exact hbd ((g.val.1.norm_coe_le_norm t).trans ((norm_fst_le g.val).trans hgb.le))
-  · have hre : (1 + t * I : ℂ).re = 1 := by simp
-    rw [hg'₁, norm_smul, norm_expWeight, hre, sub_self, zero_mul, zero_add, one_mul]
-    exact hbd ((g.val.2.norm_coe_le_norm t).trans ((norm_snd_le g.val).trans hgb.le))
+  · rw [hg'₀, norm_smul, norm_scaleFactor_mul_I hM₀]
+    exact hbd rfl ((g.val.1.norm_coe_le_norm t).trans ((norm_fst_le g.val).trans hgb.le))
+  · rw [hg'₁, norm_smul, norm_scaleFactor_one_add_mul_I hM₁]
+    exact hbd rfl ((g.val.2.norm_coe_le_norm t).trans ((norm_snd_le g.val).trans hgb.le))
 
 /-! ### Coordinate projections and inclusions on `[PiLp q₀ X₀, PiLp q₁ X₁]_θ` -/
 
@@ -138,15 +120,6 @@ variable {ι : Type*} [Fintype ι] {X₀ X₁ V : ι → Type*}
   [∀ i, AddCommGroup (V i)] [∀ i, Module ℂ (V i)] [∀ i, TopologicalSpace (V i)]
   [∀ i, ContinuousAdd (V i)] [∀ i, T1Space (V i)]
   {q₀ q₁ q : ℝ≥0∞} [Fact (1 ≤ q₀)] [Fact (1 ≤ q₁)]
-
-omit [∀ i, T1Space (V i)] in
-/-- Compatibility of the `i`-th coordinate projections on the intersection space of `piLp`. -/
-theorem piLp_proj_compat (C : ∀ i, CompatibleCouple ℂ (X₀ i) (X₁ i) (V i)) (i : ι)
-    (x : (piLp q₀ q₁ C).inter) :
-    (C i).fstToSum (PiLp.proj (𝕜 := ℂ) q₀ X₀ i ((piLp q₀ q₁ C).interFst x)) =
-      (C i).sndToSum (PiLp.proj (𝕜 := ℂ) q₁ X₁ i ((piLp q₀ q₁ C).interSnd x)) :=
-  (C i).sumSpace_ext
-    (by simpa [PiLp.proj_apply] using congr_fun ((piLp q₀ q₁ C).embed₀_interFst x) i)
 
 /-- The `i`-th coordinate projection `[PiLp q₀ X₀, PiLp q₁ X₁]_θ →L[ℂ] [X₀ i, X₁ i]_θ`. -/
 def piLpCoord (θ : ℝ) (C : ∀ i, CompatibleCouple ℂ (X₀ i) (X₁ i) (V i)) (i : ι) :
@@ -172,18 +145,22 @@ theorem norm_piLpCoord_le (θ : ℝ) (C : ∀ i, CompatibleCouple ℂ (X₀ i) (
   ComplexMethodSpace.norm_map_le_of_norm_le _ _ _
     (fun x ↦ PiLp.norm_apply_le x i) (fun x ↦ PiLp.norm_apply_le x i) u
 
-/-- In `V i`, `piLpCoord θ C i u` evaluates `(piLp q₀ q₁ C).sumSpaceEmbed` at `i`. -/
+/-- On sum spaces, `piLpCoord θ C i` acts as the coordinate sum-space projection `sumProj`. -/
 @[simp]
+theorem toSum_piLpCoord (θ : ℝ) (C : ∀ i, CompatibleCouple ℂ (X₀ i) (X₁ i) (V i))
+    (i : ι) (u : (piLp q₀ q₁ C).ComplexMethodSpace θ) :
+    ComplexMethodSpace.toSum (piLpCoord θ C i u) =
+      sumProj q₀ q₁ C i (ComplexMethodSpace.toSum u) := by
+  rw [piLpCoord, ComplexMethodSpace.toSum_map]
+  exact DFunLike.congr_fun (((piLp q₀ q₁ C).sumLift_unique (f := sumProj q₀ q₁ C i) _ _
+    (piLp_proj_compat C i) (by ext x; simp) (by ext x; simp)).symm) _
+
+/-- In `V i`, `piLpCoord θ C i u` evaluates `(piLp q₀ q₁ C).sumSpaceEmbed` at `i`. -/
 theorem sumSpaceEmbed_toSum_piLpCoord (θ : ℝ) (C : ∀ i, CompatibleCouple ℂ (X₀ i) (X₁ i) (V i))
     (i : ι) (u : (piLp q₀ q₁ C).ComplexMethodSpace θ) :
     (C i).sumSpaceEmbed (ComplexMethodSpace.toSum (piLpCoord θ C i u)) =
       (piLp q₀ q₁ C).sumSpaceEmbed (ComplexMethodSpace.toSum u) i := by
-  rw [piLpCoord, ComplexMethodSpace.toSum_map]
-  refine (congrArg (fun f : (piLp q₀ q₁ C).SumSpace →L[ℂ] (C i).SumSpace ↦
-    (C i).sumSpaceEmbed (f (ComplexMethodSpace.toSum u))) ?_).trans (sumSpaceEmbed_sumProj i _)
-  ext x
-  · exact ((piLp q₀ q₁ C).sumLift_fstToSum _ _ _ x).trans (by simp [PiLp.proj_apply])
-  · exact ((piLp q₀ q₁ C).sumLift_sndToSum _ _ _ x).trans (by simp [PiLp.proj_apply])
+  rw [toSum_piLpCoord, sumSpaceEmbed_sumProj]
 
 /-- Elements of `[PiLp q₀ X₀, PiLp q₁ X₁]_θ` are determined by their coordinate projections. -/
 theorem piLpCoord_injective (θ : ℝ) (C : ∀ i, CompatibleCouple ℂ (X₀ i) (X₁ i) (V i))
@@ -191,17 +168,6 @@ theorem piLpCoord_injective (θ : ℝ) (C : ∀ i, CompatibleCouple ℂ (X₀ i)
     (h : ∀ i, piLpCoord θ C i u = piLpCoord θ C i u') : u = u' :=
   ComplexMethodSpace.ext <| (piLp q₀ q₁ C).sumSpaceEmbed_injective <| funext fun i ↦ by
     rw [← sumSpaceEmbed_toSum_piLpCoord, ← sumSpaceEmbed_toSum_piLpCoord, h i]
-
-omit [∀ i, T1Space (V i)] in
-/-- Compatibility of the `i`-th coordinate inclusions on the intersection space of `piLp`. -/
-theorem piLp_single_compat [DecidableEq ι]
-    (C : ∀ i, CompatibleCouple ℂ (X₀ i) (X₁ i) (V i)) (i : ι) (x : (C i).inter) :
-    (piLp q₀ q₁ C).fstToSum (PiLp.singleCLM q₀ ℂ X₀ i ((C i).interFst x)) =
-      (piLp q₀ q₁ C).sndToSum (PiLp.singleCLM q₁ ℂ X₁ i ((C i).interSnd x)) := by
-  refine (piLp q₀ q₁ C).sumSpace_ext <| funext fun j ↦ ?_
-  by_cases hij : j = i
-  · subst hij; simpa using (C j).embed₀_interFst x
-  · simp [hij]
 
 /-- The `i`-th coordinate inclusion `[X₀ i, X₁ i]_θ →L[ℂ] [PiLp q₀ X₀, PiLp q₁ X₁]_θ`. -/
 def piLpSingle [DecidableEq ι] (θ : ℝ) (C : ∀ i, CompatibleCouple ℂ (X₀ i) (X₁ i) (V i))
@@ -220,21 +186,25 @@ theorem piLpSingle_mk [DecidableEq ι] (θ : ℝ)
   ComplexMethodSpace.map_mk (PiLp.singleCLM q₀ ℂ X₀ i) (PiLp.singleCLM q₁ ℂ X₁ i)
     (piLp_single_compat C i) g
 
-/-- In `∀ j, V j`, `piLpSingle θ C i u` embeds as `Pi.single i` of `u`. -/
+/-- On sum spaces, `piLpSingle θ C i` acts as the coordinate sum-space inclusion `sumSingle`. -/
 @[simp]
+theorem toSum_piLpSingle [DecidableEq ι] (θ : ℝ)
+    (C : ∀ i, CompatibleCouple ℂ (X₀ i) (X₁ i) (V i)) (i : ι)
+    (u : (C i).ComplexMethodSpace θ) :
+    ComplexMethodSpace.toSum (piLpSingle (q₀ := q₀) (q₁ := q₁) θ C i u) =
+      sumSingle q₀ q₁ C i (ComplexMethodSpace.toSum u) := by
+  rw [piLpSingle, ComplexMethodSpace.toSum_map]
+  exact DFunLike.congr_fun (((C i).sumLift_unique (f := sumSingle q₀ q₁ C i) _ _
+    (piLp_single_compat C i) (by ext x; simp) (by ext x; simp)).symm) _
+
+/-- In `∀ j, V j`, `piLpSingle θ C i u` embeds as `Pi.single i` of `u`. -/
 theorem sumSpaceEmbed_toSum_piLpSingle [DecidableEq ι] (θ : ℝ)
     (C : ∀ i, CompatibleCouple ℂ (X₀ i) (X₁ i) (V i)) (i j : ι)
     (u : (C i).ComplexMethodSpace θ) :
     (piLp q₀ q₁ C).sumSpaceEmbed
         (ComplexMethodSpace.toSum (piLpSingle (q₀ := q₀) (q₁ := q₁) θ C i u)) j =
       Pi.single i ((C i).sumSpaceEmbed (ComplexMethodSpace.toSum u)) j := by
-  rw [piLpSingle, ComplexMethodSpace.toSum_map]
-  refine (congrArg (fun f : (C i).SumSpace →L[ℂ] (piLp q₀ q₁ C).SumSpace ↦
-    (piLp q₀ q₁ C).sumSpaceEmbed (f (ComplexMethodSpace.toSum u)) j) ?_).trans
-      (congrFun (sumSpaceEmbed_sumSingle i _) j)
-  ext x
-  · exact ((C i).sumLift_fstToSum _ _ _ x).trans (by simp [PiLp.singleCLM_apply])
-  · exact ((C i).sumLift_sndToSum _ _ _ x).trans (by simp [PiLp.singleCLM_apply])
+  rw [toSum_piLpSingle, sumSpaceEmbed_sumSingle]
 
 /-- Projecting `piLpSingle θ C i u` onto coordinate `i` recovers `u`. -/
 @[simp]
@@ -242,8 +212,7 @@ theorem piLpCoord_piLpSingle_same [DecidableEq ι] (θ : ℝ)
     (C : ∀ i, CompatibleCouple ℂ (X₀ i) (X₁ i) (V i)) (i : ι)
     (u : (C i).ComplexMethodSpace θ) :
     piLpCoord (q₀ := q₀) (q₁ := q₁) θ C i (piLpSingle θ C i u) = u := by
-  refine ComplexMethodSpace.ext ((C i).sumSpaceEmbed_injective ?_)
-  simp
+  ext; simp
 
 /-- Projecting `piLpSingle θ C i u` onto a distinct coordinate `j ≠ i` gives `0`. -/
 @[simp]
@@ -251,8 +220,7 @@ theorem piLpCoord_piLpSingle_of_ne [DecidableEq ι] (θ : ℝ)
     (C : ∀ i, CompatibleCouple ℂ (X₀ i) (X₁ i) (V i)) {i j : ι} (h : j ≠ i)
     (u : (C i).ComplexMethodSpace θ) :
     piLpCoord (q₀ := q₀) (q₁ := q₁) θ C j (piLpSingle θ C i u) = 0 := by
-  refine ComplexMethodSpace.ext ((C j).sumSpaceEmbed_injective ?_)
-  simp [h]
+  ext; simp [h]
 
 /-- Each coordinate inclusion `piLpSingle θ C i` preserves norms. -/
 @[simp]
@@ -280,7 +248,7 @@ theorem piLpCoord_piLpFromCoord (θ : ℝ) (C : ∀ i, CompatibleCouple ℂ (X�
   classical
   apply ComplexMethodSpace.ext; apply (C j).sumSpaceEmbed_injective
   rw [sumSpaceEmbed_toSum_piLpCoord, piLpFromCoord, map_sum, map_sum, Finset.sum_apply]
-  simp [sumSpaceEmbed_toSum_piLpSingle]
+  simp
 
 /-- Reassembling the coordinate projections `fun i ↦ piLpCoord θ C i u` recovers `u`. -/
 @[simp]
@@ -464,8 +432,8 @@ private theorem norm_piLpFromCoord_le [Fact (1 ≤ q)] {θ : ℝ} (hθ : θ ∈ 
   rcases isEmpty_or_nonempty ι with _ | _
   · simp [piLpFromCoord]
   have hq_pos : 0 < q.toReal := (ENNReal.toReal_pos_iff_ne_top _).2 hqt
-  have hc : (1 - θ) * (q.toReal * (q₀⁻¹).toReal) + θ * (q.toReal * (q₁⁻¹).toReal) = 1 := by
-    simpa only [mul_left_comm q.toReal] using
+  have hc : (1 - θ) * (q.toReal / q₀.toReal) + θ * (q.toReal / q₁.toReal) = 1 := by
+    simpa only [ENNReal.toReal_inv, div_eq_mul_inv, mul_left_comm] using
       TauCeti.toReal_mul_add_toReal_mul_eq_one_of_inv_eq
         (ne_zero_of_fact (p := q₀)) (ne_zero_of_fact (p := q₁)) hqt hθ hq
   have hcont : Continuous fun δ : ℝ ↦ (∑ i, (‖v i‖ + δ) ^ q.toReal) ^ q.toReal⁻¹ :=
@@ -476,27 +444,19 @@ private theorem norm_piLpFromCoord_le [Fact (1 ≤ q)] {θ : ℝ} (hθ : θ ∈ 
     (eventually_nhdsWithin_of_forall fun δ hδ ↦ ?_)
   let b : ι → ℝ := fun i ↦ ‖v i‖ + δ
   have hb (i : ι) : 0 < b i := add_pos_of_nonneg_of_pos (norm_nonneg _) hδ
-  set B := (∑ i, b i ^ q.toReal) ^ q.toReal⁻¹
-  have hB : 0 < B := Real.rpow_pos_of_pos
-    (Finset.sum_pos (fun i _ ↦ Real.rpow_pos_of_pos (hb i) _) Finset.univ_nonempty) _
-  have hBq : B ^ q.toReal = ∑ i, b i ^ q.toReal :=
-    Real.rpow_inv_rpow (Finset.sum_nonneg fun i _ ↦ (Real.rpow_pos_of_pos (hb i) _).le) hq_pos.ne'
+  set B := ‖toLp q b‖
+  have hB : 0 < B := PiLp.norm_toLp_pos (hb (Classical.arbitrary ι))
+  have hB_eq : B = (∑ i, b i ^ q.toReal) ^ q.toReal⁻¹ := by
+    dsimp only [B]
+    rw [PiLp.norm_eq_sum hq_pos, one_div]
+    simp [b, abs_of_pos (hb _)]
   choose g' hg'_mk hg'₀ hg'₁ using fun i ↦
     exists_weighted_trace (C i) hθ hc (hb i) hB (lt_add_of_pos_right ‖v i‖ hδ)
-  let w : ι → ℝ := fun i ↦ (b i / B) ^ q.toReal
-  have hw (i : ι) : 0 ≤ w i := Real.rpow_nonneg (div_nonneg (hb i).le hB.le) _
-  have hw_sum : ∑ i, w i = 1 := by
-    simp_rw [w, Real.div_rpow (hb _).le hB.le]
-    rw [← Finset.sum_div, ← hBq, div_self (Real.rpow_pos_of_pos hB _).ne']
-  have hw_eq (j : ι) (a : ℝ) : (b j / B) ^ (q.toReal * a) = w j ^ a :=
-    Real.rpow_mul (div_nonneg (hb j).le hB.le) _ _
-  exact norm_piLpFromCoord_le_of_traces C v.ofLp g' hg'_mk
-    (fun t ↦ (PiLp.norm_le_mul_sum_rpow_inv (ne_zero_of_fact (p := q₀)) hw hB.le
-      (x := toLp q₀ fun j ↦ (g' j).val.1 t)
-      fun j ↦ (hg'₀ j t).trans_eq (congrArg (B * ·) (hw_eq j _))).trans_eq (by simp [hw_sum]))
-    (fun t ↦ (PiLp.norm_le_mul_sum_rpow_inv (ne_zero_of_fact (p := q₁)) hw hB.le
-      (x := toLp q₁ fun j ↦ (g' j).val.2 t)
-      fun j ↦ (hg'₁ j t).trans_eq (congrArg (B * ·) (hw_eq j _))).trans_eq (by simp [hw_sum]))
+  refine (norm_piLpFromCoord_le_of_traces C v.ofLp g' hg'_mk
+    (fun t ↦ (PiLp.norm_mono fun j ↦ (hg'₀ j t).trans (le_abs_self _)).trans_eq
+      (PiLp.norm_toLp_mul_div_rpow hqt (ne_zero_of_fact (p := q₀)) hb))
+    (fun t ↦ (PiLp.norm_mono fun j ↦ (hg'₁ j t).trans (le_abs_self _)).trans_eq
+      (PiLp.norm_toLp_mul_div_rpow hqt (ne_zero_of_fact (p := q₁)) hb))).trans_eq hB_eq
 
 namespace ComplexMethodSpace
 

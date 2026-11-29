@@ -43,54 +43,6 @@ namespace TauCeti.CompatibleCouple.ComplexMethodSpace
 
 /-! ### Exponent arithmetic and compatibility on `CompatibleCouple.piLp` -/
 
-private instance : Fact (1 ≤ (2 : ℝ≥0∞)) := ⟨one_le_two⟩
-
-/-- The two-point sum-and-difference operator `(x₀, x₁) ↦ (x₀ + x₁, x₀ - x₁)` from `ℓ^p_2(X)` to
-`ℓ^q_2(X)` as a continuous `𝕜`-linear map. -/
-private def clarksonPairCLM (p q : ℝ≥0∞) (𝕜 X : Type*) [Ring 𝕜] [TopologicalSpace X]
-    [AddCommGroup X] [IsTopologicalAddGroup X] [Module 𝕜 X] :
-    PiLp p (fun _ : Fin 2 ↦ X) →L[𝕜] PiLp q (fun _ : Fin 2 ↦ X) :=
-  let pr := fun i : Fin 2 ↦
-    (ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : Fin 2 ↦ X) i).comp
-      (PiLp.continuousLinearEquiv p 𝕜 (fun _ : Fin 2 ↦ X)).toContinuousLinearMap
-  (PiLp.continuousLinearEquiv q 𝕜 (fun _ : Fin 2 ↦ X)).symm.toContinuousLinearMap.comp
-    (ContinuousLinearMap.pi fun i : Fin 2 ↦ if i = 0 then pr 0 + pr 1 else pr 0 - pr 1)
-
-/-- Coordinate evaluation of `clarksonPairCLM`. -/
-@[simp]
-private theorem clarksonPairCLM_apply (p q : ℝ≥0∞) (𝕜 : Type*) {X : Type*} [Ring 𝕜]
-    [TopologicalSpace X] [AddCommGroup X] [IsTopologicalAddGroup X] [Module 𝕜 X]
-    (x : PiLp p (fun _ : Fin 2 ↦ X)) (i : Fin 2) :
-    clarksonPairCLM p q 𝕜 X x i = if i = 0 then x 0 + x 1 else x 0 - x 1 := by
-  split_ifs with hi <;> simp [clarksonPairCLM, hi]
-
-/-- As an operator `ℓ¹_2(X) → ℓ^∞_2(X)`, `clarksonPairCLM` has norm at most `1`. -/
-private theorem norm_clarksonPairCLM_one_top_apply_le (𝕜 : Type*) {X : Type*} [Ring 𝕜]
-    [SeminormedAddCommGroup X] [Module 𝕜 X] (x : PiLp 1 (fun _ : Fin 2 ↦ X)) :
-    ‖clarksonPairCLM 1 ∞ 𝕜 X x‖ ≤ ‖x‖ := by
-  have hx : ‖x‖ = ‖x 0‖ + ‖x 1‖ := by
-    simp [PiLp.norm_eq_sum (p := 1) (by simp), Fin.sum_univ_two]
-  rw [PiLp.norm_eq_ciSup, hx]
-  refine ciSup_le fun i ↦ ?_
-  fin_cases i
-  · simpa using norm_add_le (x 0) (x 1)
-  · simpa using norm_sub_le (x 0) (x 1)
-
-/-- When `X` satisfies `InnerProductSpaceable`, `clarksonPairCLM` from `ℓ²_2(X)` to
-`ℓ²_2(X)` scales norms by `√2`. -/
-private theorem norm_clarksonPairCLM_two_two_apply (𝕜 : Type*) {X : Type*} [Ring 𝕜]
-    [NormedAddCommGroup X] [Module 𝕜 X] [InnerProductSpaceable X]
-    (x : PiLp 2 (fun _ : Fin 2 ↦ X)) :
-    ‖clarksonPairCLM 2 2 𝕜 X x‖ = Real.sqrt 2 * ‖x‖ := by
-  have hpar : ‖x 0 + x 1‖ ^ (2 : ℝ) + ‖x 0 - x 1‖ ^ (2 : ℝ) =
-      2 * (‖x 0‖ ^ (2 : ℝ) + ‖x 1‖ ^ (2 : ℝ)) := by
-    simp only [Real.rpow_two, sq]
-    exact InnerProductSpaceable.parallelogram_identity (x 0) (x 1)
-  rw [PiLp.norm_eq_sum (p := 2) (by simp), PiLp.norm_eq_sum (p := 2) (by simp)]
-  simp only [ENNReal.toReal_ofNat, Fin.sum_univ_two, clarksonPairCLM_apply, Fin.isValue,
-    ↓reduceIte, one_ne_zero, hpar, Real.sqrt_eq_rpow]
-  exact Real.mul_rpow zero_le_two (by positivity)
-
 private theorem inv_ofReal_two_div_two_sub {θ : ℝ} (hθ : θ ∈ Ioo 0 1) :
     (ENNReal.ofReal (2 / (2 - θ)))⁻¹ =
       ENNReal.ofReal (1 - θ) * (1 : ℝ≥0∞)⁻¹ + ENNReal.ofReal θ * (2 : ℝ≥0∞)⁻¹ := by
@@ -119,14 +71,14 @@ omit [T1Space V] in
 private theorem clarksonPair_compat (C : CompatibleCouple ℂ X₀ X₁ V)
     (x : (piLp 1 2 fun _ : Fin 2 ↦ C).inter) :
     (piLp ∞ 2 fun _ : Fin 2 ↦ C).fstToSum
-        (clarksonPairCLM 1 ∞ ℂ X₀ ((piLp 1 2 fun _ : Fin 2 ↦ C).interFst x)) =
+        (PiLp.clarksonPairCLM 1 ∞ ℂ X₀ ((piLp 1 2 fun _ : Fin 2 ↦ C).interFst x)) =
       (piLp ∞ 2 fun _ : Fin 2 ↦ C).sndToSum
-        (clarksonPairCLM 2 2 ℂ X₁ ((piLp 1 2 fun _ : Fin 2 ↦ C).interSnd x)) := by
+        (PiLp.clarksonPairCLM 2 2 ℂ X₁ ((piLp 1 2 fun _ : Fin 2 ↦ C).interSnd x)) := by
   have h (j : Fin 2) : C.embed₀ (x.val.1 j) = C.embed₁ (x.val.2 j) := by
     simpa using congr_fun ((piLp 1 2 fun _ : Fin 2 ↦ C).embed₀_interFst x) j
   refine (piLp ∞ 2 fun _ : Fin 2 ↦ C).sumSpace_ext (funext fun i ↦ ?_)
   simp only [sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum, piLp_embed₀_apply,
-    piLp_embed₁_apply, clarksonPairCLM_apply]
+    piLp_embed₁_apply, PiLp.clarksonPairCLM_apply]
   split_ifs <;> simp [h 0, h 1]
 
 private theorem piLpCoord_map_clarksonPair {θ : ℝ} {C : CompatibleCouple ℂ X₀ X₁ V}
@@ -134,7 +86,7 @@ private theorem piLpCoord_map_clarksonPair {θ : ℝ} {C : CompatibleCouple ℂ 
     (hu : piLpCoord θ (fun _ : Fin 2 ↦ C) 0 w = u)
     (hv : piLpCoord θ (fun _ : Fin 2 ↦ C) 1 w = v) (i : Fin 2) :
     piLpCoord θ (fun _ : Fin 2 ↦ C) i
-      (map θ (clarksonPairCLM 1 ∞ ℂ X₀) (clarksonPairCLM 2 2 ℂ X₁)
+      (map θ (PiLp.clarksonPairCLM 1 ∞ ℂ X₀) (PiLp.clarksonPairCLM 2 2 ℂ X₁)
         (clarksonPair_compat C) w) = if i = 0 then u + v else u - v := by
   obtain ⟨x₀, x₁, hx⟩ :=
     (piLp 1 2 fun _ : Fin 2 ↦ C).exists_fstToSum_add_sndToSum_eq (toSum w)
@@ -144,7 +96,7 @@ private theorem piLpCoord_map_clarksonPair {θ : ℝ} {C : CompatibleCouple ℂ 
     rw [← hv, sumSpaceEmbed_toSum_piLpCoord θ (fun _ : Fin 2 ↦ C) 1]; simp [← hx]
   refine ComplexMethodSpace.ext <| C.sumSpaceEmbed_injective ?_
   rw [sumSpaceEmbed_toSum_piLpCoord θ (fun _ : Fin 2 ↦ C) i, toSum_map_of_eq_add _ _ _ hx]
-  split_ifs with hi <;> simp [hi, clarksonPairCLM_apply, hu', hv'] <;> abel
+  split_ifs with hi <;> simp [hi, PiLp.clarksonPairCLM_apply, hu', hv'] <;> abel
 
 /-! ### Boas–Kosaki–McCarthy–Clarkson inequalities on `[X₀, X₁]_θ` -/
 
@@ -169,13 +121,13 @@ theorem norm_add_rpow_add_norm_sub_rpow_le_right [InnerProductSpaceable X₁]
   let pair : PiLp (ENNReal.ofReal p) (fun _ : Fin 2 ↦ C.ComplexMethodSpace θ) :=
     toLp (ENNReal.ofReal p) (fun i : Fin 2 ↦ if i = 0 then u else v)
   let w := eDom.symm pair
-  let Tw := map θ (clarksonPairCLM 1 ∞ ℂ X₀) (clarksonPairCLM 2 2 ℂ X₁)
+  let Tw := map θ (PiLp.clarksonPairCLM 1 ∞ ℂ X₀) (PiLp.clarksonPairCLM 2 2 ℂ X₁)
     (clarksonPair_compat C) w
   have hTw : ‖eCod Tw‖ ≤ (2 : ℝ) ^ (θ / 2) * ‖pair‖ := by
     rw [eCod.norm_map, ← eDom.symm.norm_map pair]
     refine (norm_map_le _ _ _ ⟨hθ.1.le, hθ.2.le⟩ zero_le_one (Real.rpow_nonneg zero_le_two _)
-      (fun x ↦ (norm_clarksonPairCLM_one_top_apply_le ℂ x).trans_eq (one_mul _).symm)
-      (fun x ↦ (norm_clarksonPairCLM_two_two_apply ℂ x).le.trans_eq
+      (fun x ↦ (PiLp.norm_clarksonPairCLM_one_top_apply_le ℂ x).trans_eq (one_mul _).symm)
+      (fun x ↦ (PiLp.norm_clarksonPairCLM_two_two_apply ℂ x).le.trans_eq
         (by rw [Real.sqrt_eq_rpow])) w).trans_eq ?_
     rw [Real.one_rpow, one_mul, ← Real.rpow_mul zero_le_two, one_div_mul_eq_div]
   have hcoord (i : Fin 2) : eCod Tw i = if i = 0 then u + v else u - v :=
