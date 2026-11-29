@@ -101,31 +101,8 @@ theorem index_eq_of_disjoint_ker_of_isCompl_map {T : E →L[𝕜] F} {V : Submod
     {W : Submodule 𝕜 F} [V.CoFG] [FiniteDimensional 𝕜 W] (hker : Disjoint V T.ker)
     (hW : IsCompl (V.map (T : E →ₗ[𝕜] F)) W) :
     T.index = (finrank 𝕜 (E ⧸ V) : ℤ) - finrank 𝕜 W := by
-  have hinj : Injective ((T : E →ₗ[𝕜] F) ∘ₗ V.subtype) :=
-    LinearMap.injective_domRestrict_iff.mpr hker
-  have : FiniteDimensional 𝕜 (T : E →ₗ[𝕜] F).ker :=
-    Module.Finite.of_injective (V.mkQ.domRestrict (T : E →ₗ[𝕜] F).ker)
-      (LinearMap.injective_domRestrict_iff.mpr (V.ker_mkQ.symm ▸ hker.symm))
-  have : FiniteDimensional 𝕜 V.subtype.ker := by
-    rw [Submodule.ker_subtype]
-    infer_instance
-  have : FiniteDimensional 𝕜 (E ⧸ V.subtype.range) := by
-    rw [Submodule.range_subtype]
-    infer_instance
-  let e : (F ⧸ ((T : E →ₗ[𝕜] F) ∘ₗ V.subtype).range) ≃ₗ[𝕜] W :=
-    (Submodule.quotEquivOfEq _ (V.map (T : E →ₗ[𝕜] F))
-      (by simp [LinearMap.range_comp])).trans
-      ((V.map (T : E →ₗ[𝕜] F)).quotientEquivOfIsCompl W hW)
-  have : FiniteDimensional 𝕜 (F ⧸ ((T : E →ₗ[𝕜] F) ∘ₗ V.subtype).range) :=
-    e.symm.finiteDimensional
-  have : FiniteDimensional 𝕜 (F ⧸ (T : E →ₗ[𝕜] F).range) :=
-    Module.Finite.of_surjective
-      (Submodule.factor (LinearMap.range_comp_le_range V.subtype (T : E →ₗ[𝕜] F)))
-      (Submodule.factor_surjective _)
-  have hcomp_idx := LinearMap.index_comp (T : E →ₗ[𝕜] F) V.subtype
-  rw [LinearMap.index_of_injective hinj, e.finrank_eq, LinearMap.index_subtype,
-    ← T.index_def] at hcomp_idx
-  omega
+  rw [index_def]
+  exact LinearMap.index_eq_of_disjoint_ker_of_isCompl_map hker hW
 
 /-- If `T` is injective on a finite-codimensional subspace `V` and `T(V)` has a
 finite-dimensional topological complement `W`, then the index of `T` is `codim V - dim W`. -/
@@ -144,12 +121,8 @@ theorem finrank_ker_sub_eq_finrank_coker_sub_of_disjoint_ker_of_isCompl_map
     (hker₀ : Disjoint V T₀.ker) (hW₀ : IsCompl (V.map (T₀ : E →ₗ[𝕜] F)) W)
     (hker : Disjoint V T.ker) (hW : IsCompl (V.map (T : E →ₗ[𝕜] F)) W) :
     (finrank 𝕜 T₀.ker : ℤ) - finrank 𝕜 T.ker =
-      (finrank 𝕜 (F ⧸ T₀.range) : ℤ) - finrank 𝕜 (F ⧸ T.range) := by
-  have hidx₀ := index_eq_of_disjoint_ker_of_isCompl_map hker₀ hW₀
-  have hidx := index_eq_of_disjoint_ker_of_isCompl_map hker hW
-  rw [T₀.index_eq_finrank_sub] at hidx₀
-  rw [T.index_eq_finrank_sub] at hidx
-  omega
+      (finrank 𝕜 (F ⧸ T₀.range) : ℤ) - finrank 𝕜 (F ⧸ T.range) :=
+  LinearMap.finrank_ker_sub_eq_finrank_coker_sub_of_disjoint_ker_of_isCompl_map hker₀ hW₀ hker hW
 
 section
 
@@ -170,10 +143,9 @@ theorem finrank_coker_le_of_isInvertible_comp_subtypeL_coprod {T : E →L[𝕜] 
     {V : Submodule 𝕜 E} {W : Submodule 𝕜 F} [FiniteDimensional 𝕜 W]
     (hΦ : ((T ∘L V.subtypeL).coprod W.subtypeL).IsInvertible) :
     finrank 𝕜 (F ⧸ T.range) ≤ finrank 𝕜 W := by
-  let A := T ∘L V.subtypeL
-  let e := (A.quotientRangeEquiv W.subtypeL hΦ).toLinearEquiv
-  have : FiniteDimensional 𝕜 (F ⧸ A.range) := e.symm.finiteDimensional
-  have hle : A.range ≤ T.range := LinearMap.range_comp_le_range _ _
+  let e := (quotientMapEquiv hΦ).toLinearEquiv
+  have : FiniteDimensional 𝕜 (F ⧸ V.map (T : E →ₗ[𝕜] F)) := e.symm.finiteDimensional
+  have hle : V.map (T : E →ₗ[𝕜] F) ≤ T.range := fun _ ⟨v, _, hv⟩ ↦ ⟨v, hv⟩
   exact (LinearMap.finrank_le_finrank_of_surjective (Submodule.factor_surjective hle)).trans_eq
     e.finrank_eq
 

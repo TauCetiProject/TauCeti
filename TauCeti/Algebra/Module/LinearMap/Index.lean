@@ -42,6 +42,11 @@ over the field `K` (`LinearMap.tensorKerEquiv`), and its cokernel is `A ⊗[K] (
 exactness (`LinearMap.cokernelBaseChangeEquiv`). For `K = ℝ` and `A = ℂ` this says that a real
 linear map and its complexification have the same index.
 
+For a linear map `f : M →ₗ[K] N` over a division ring that is injective on a finite-codimension
+subspace `V` and maps `V` onto a subspace complemented by a finite-dimensional `W`, the index is
+`finrank K (M ⧸ V) - finrank K W` (`LinearMap.index_eq_of_disjoint_ker_of_isCompl_map` and
+`LinearMap.finrank_ker_sub_eq_finrank_coker_sub_of_disjoint_ker_of_isCompl_map`).
+
 These lemmas are absent from `Mathlib.Algebra.Module.LinearMap.Index` and support the
 continuous-linear-map results in `TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index`.
 -/
@@ -262,5 +267,61 @@ theorem index_baseChange (f : M →ₗ[K] N) : (f.baseChange A).index = f.index 
     finrank_quotient_range_baseChange]
 
 end BaseChange
+
+section Transverse
+
+open Module
+
+variable {K M N : Type*} [DivisionRing K]
+  [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
+
+/-- **Index formula from an algebraic complement of `V.map f`.** If `V ≤ M` has finite
+codimension, `W ≤ N` is finite-dimensional, `Disjoint V (ker f)`, and `IsCompl (V.map f) W`,
+then `f.index = finrank K (M ⧸ V) - finrank K W`. -/
+theorem index_eq_of_disjoint_ker_of_isCompl_map {f : M →ₗ[K] N} {V : Submodule K M}
+    {W : Submodule K N} [FiniteDimensional K (M ⧸ V)] [FiniteDimensional K W]
+    (hker : Disjoint V (ker f)) (hW : IsCompl (V.map f) W) :
+    f.index = (finrank K (M ⧸ V) : ℤ) - finrank K W := by
+  have hinj : Function.Injective (f ∘ₗ V.subtype) :=
+    LinearMap.injective_domRestrict_iff.mpr hker
+  have : FiniteDimensional K (ker f) :=
+    Module.Finite.of_injective (V.mkQ.domRestrict (ker f))
+      (LinearMap.injective_domRestrict_iff.mpr (V.ker_mkQ.symm ▸ hker.symm))
+  have : FiniteDimensional K V.subtype.ker := by
+    rw [Submodule.ker_subtype]
+    infer_instance
+  have : FiniteDimensional K (M ⧸ V.subtype.range) := by
+    rw [Submodule.range_subtype]
+    infer_instance
+  let e : (N ⧸ (f ∘ₗ V.subtype).range) ≃ₗ[K] W :=
+    (Submodule.quotEquivOfEq _ (V.map f) (by simp [LinearMap.range_comp])).trans
+      ((V.map f).quotientEquivOfIsCompl W hW)
+  have : FiniteDimensional K (N ⧸ (f ∘ₗ V.subtype).range) :=
+    e.symm.finiteDimensional
+  have : FiniteDimensional K (N ⧸ range f) :=
+    Module.Finite.of_surjective
+      (Submodule.factor (LinearMap.range_comp_le_range V.subtype f))
+      (Submodule.factor_surjective _)
+  have hcomp_idx := LinearMap.index_comp f V.subtype
+  rw [LinearMap.index_of_injective hinj, e.finrank_eq, LinearMap.index_subtype] at hcomp_idx
+  omega
+
+/-- Whenever `V ≤ M` has finite codimension, `W ≤ N` is finite-dimensional, `V` meets both
+`ker f₀` and `ker f` trivially, and `W` complements both `V.map f₀` and `V.map f`, the signed
+dimension changes `(finrank K (ker f₀) : ℤ) - finrank K (ker f)` and
+`(finrank K (N ⧸ range f₀) : ℤ) - finrank K (N ⧸ range f)` between `f₀` and `f` are equal. -/
+theorem finrank_ker_sub_eq_finrank_coker_sub_of_disjoint_ker_of_isCompl_map
+    {f₀ f : M →ₗ[K] N} {V : Submodule K M} {W : Submodule K N}
+    [FiniteDimensional K (M ⧸ V)] [FiniteDimensional K W]
+    (hker₀ : Disjoint V (ker f₀)) (hW₀ : IsCompl (V.map f₀) W)
+    (hker : Disjoint V (ker f)) (hW : IsCompl (V.map f) W) :
+    (finrank K (ker f₀) : ℤ) - finrank K (ker f) =
+      (finrank K (N ⧸ range f₀) : ℤ) - finrank K (N ⧸ range f) := by
+  have hidx₀ := index_eq_of_disjoint_ker_of_isCompl_map hker₀ hW₀
+  have hidx := index_eq_of_disjoint_ker_of_isCompl_map hker hW
+  rw [index_eq_finrank_sub] at hidx₀ hidx
+  omega
+
+end Transverse
 
 end LinearMap

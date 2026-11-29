@@ -13,6 +13,7 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Restrict
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import Mathlib.Topology.Algebra.Module.Equiv.Prod
 import Mathlib.Topology.Algebra.Module.Equiv.Submodule
+import TauCeti.Topology.Algebra.Module.Quotient
 
 /-!
 # Quotient coordinates from a complementary parametrization
@@ -29,8 +30,10 @@ When `A = T ∘L V.subtypeL` and `B = W.subtypeL` for submodules `V ≤ E` and `
 invertibility of `(T ∘L V.subtypeL).coprod W.subtypeL` yields pointwise transversality
 (`ContinuousLinearMap.disjoint_ker_of_isInvertible_comp_subtypeL_coprod`), a topological
 splitting `(V.map T).IsTopCompl W`
-(`ContinuousLinearMap.isTopCompl_map_of_isInvertible_comp_subtypeL_coprod`), and the canonical
-continuous linear equivalence `ContinuousLinearMap.restrictMapEquiv : V ≃L[R] V.map T`.
+(`ContinuousLinearMap.isTopCompl_map_of_isInvertible_comp_subtypeL_coprod`), the canonical
+continuous linear equivalence `ContinuousLinearMap.restrictMapEquiv : V ≃L[R] V.map T`, and
+the canonical quotient identification
+`ContinuousLinearMap.quotientMapEquiv : (F ⧸ V.map T) ≃L[R] W`.
 
 The construction uses Mathlib's total continuous-linear inverse and continuous
 quotient lift. No norm, completeness, or choice of an inner product is required. The
@@ -322,6 +325,35 @@ theorem isTopCompl_map_of_isInvertible_comp_subtypeL_coprod {T : E →L[R] F} {V
   exact hrange ▸ hker ▸ (T ∘L V.subtypeL).isTopCompl_range_ker_of_leftInverse
     (W.subtypeL.quotientRangeCoordinate (T ∘L V.subtypeL))
     (quotientRangeCoordinate_apply_comp_subtypeL hΦ)
+
+/-- The canonical continuous linear equivalence `(F ⧸ V.map T) ≃L[R] W` when
+`(T ∘L V.subtypeL).coprod W.subtypeL` is invertible. -/
+noncomputable def quotientMapEquiv {T : E →L[R] F} {V : Submodule R E} {W : Submodule R F}
+    (hΦ : ((T ∘L V.subtypeL).coprod W.subtypeL).IsInvertible) :
+    (F ⧸ V.map (T : E →ₗ[R] F)) ≃L[R] W :=
+  have hid : ((ContinuousLinearEquiv.refl R F : F ≃L[R] F) : F →ₗ[R] F) = LinearMap.id := rfl
+  ((ContinuousLinearEquiv.refl R F).quotientEquiv (V.map (T : E →ₗ[R] F))
+    (T ∘L V.subtypeL).range (by rw [hid, Submodule.map_id]; simp [LinearMap.range_comp])).trans
+    ((T ∘L V.subtypeL).quotientRangeEquiv W.subtypeL hΦ)
+
+/-- On an ambient representative, `quotientMapEquiv` reads the complementary coordinate along
+`W`. -/
+@[simp]
+theorem quotientMapEquiv_apply_mk {T : E →L[R] F} {V : Submodule R E} {W : Submodule R F}
+    (hΦ : ((T ∘L V.subtypeL).coprod W.subtypeL).IsInvertible) (y : F) :
+    quotientMapEquiv hΦ (Submodule.Quotient.mk y) =
+      (T ∘L V.subtypeL).quotientRangeCoordinate W.subtypeL y := by
+  rw [quotientMapEquiv, ContinuousLinearEquiv.trans_apply,
+    ContinuousLinearEquiv.quotientEquiv_mk, ContinuousLinearEquiv.refl_apply,
+    quotientRangeEquiv_apply_mk]
+
+/-- The inverse of `quotientMapEquiv` sends `w : W` to the quotient class of `(w : F)`. -/
+@[simp]
+theorem quotientMapEquiv_symm_apply {T : E →L[R] F} {V : Submodule R E} {W : Submodule R F}
+    (hΦ : ((T ∘L V.subtypeL).coprod W.subtypeL).IsInvertible) (w : W) :
+    (quotientMapEquiv hΦ).symm w = Submodule.Quotient.mk (w : F) := by
+  rw [ContinuousLinearEquiv.symm_apply_eq, quotientMapEquiv_apply_mk]
+  exact (quotientRangeCoordinate_apply_right hΦ w).symm
 
 end Ring
 

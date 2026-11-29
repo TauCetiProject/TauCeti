@@ -10,7 +10,6 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.RestrictScalar
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 
 import TauCeti.Topology.Algebra.Module.Complement
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # Fredholm operators
@@ -346,8 +345,10 @@ theorem FredholmPackage.isFredholm_quasiInverse [ContinuousSub E] [ContinuousSub
     {T : E →L[𝕜] F} (pkg : T.FredholmPackage) [T1Space pkg.decDom.X₀] :
     pkg.quasiInverse.IsFredholm where
   isStrictMap := by
-    rw [FredholmPackage.quasiInverse]
-    exact (isStrictMap_subtypeL_comp_equiv_comp_iff pkg.equiv.symm _).mpr
+    rw [FredholmPackage.quasiInverse, coe_comp, coe_comp, Submodule.coe_subtypeL,
+      Submodule.coe_subtype, ContinuousLinearEquiv.coe_coe, ← Function.comp_assoc]
+    exact (Topology.IsEmbedding.subtypeVal.comp
+      pkg.equiv.symm.isHomeomorph.isEmbedding).isStrictMap_iff.mp
       (Submodule.isQuotientMap_projectionOntoL pkg.decCodom.isTopCompl).isStrictMap
   isClosed_range := by
     rw [pkg.range_quasiInverse]

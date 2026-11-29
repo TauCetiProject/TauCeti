@@ -112,14 +112,14 @@ noncomputable def schurLowerEquiv (A : E₁ →L[R] F₁) (C : E₁ →L[R] F₂
 /-- Pointwise formula for `ContinuousLinearMap.schurLowerEquiv`. -/
 @[simp]
 theorem schurLowerEquiv_apply (A : E₁ →L[R] F₁) (C : E₁ →L[R] F₂) (y : F₁ × F₂) :
-    A.schurLowerEquiv C y = (y.1, y.2 + C (A.inverse y.1)) :=
-  (rfl)
+    A.schurLowerEquiv C y = (y.1, y.2 + C (A.inverse y.1)) := by
+  simp [schurLowerEquiv, ContinuousLinearEquiv.skewProd_apply]
 
 /-- Pointwise formula for `(ContinuousLinearMap.schurLowerEquiv).symm`. -/
 @[simp]
 theorem schurLowerEquiv_symm_apply (A : E₁ →L[R] F₁) (C : E₁ →L[R] F₂) (y : F₁ × F₂) :
-    (A.schurLowerEquiv C).symm y = (y.1, y.2 - C (A.inverse y.1)) :=
-  (rfl)
+    (A.schurLowerEquiv C).symm y = (y.1, y.2 - C (A.inverse y.1)) := by
+  simp [schurLowerEquiv, ContinuousLinearEquiv.skewProd_symm_apply]
 
 /-- When the bottom-left block vanishes, `schurLowerEquiv` is the identity equivalence. -/
 @[simp]
@@ -144,15 +144,15 @@ omit [IsTopologicalAddGroup F₂] in
 /-- Pointwise formula for `ContinuousLinearMap.schurUpperEquiv`. -/
 @[simp]
 theorem schurUpperEquiv_apply (A : E₁ →L[R] F₁) (B : E₂ →L[R] F₁) (x : E₁ × E₂) :
-    A.schurUpperEquiv B x = (x.1 + A.inverse (B x.2), x.2) :=
-  (rfl)
+    A.schurUpperEquiv B x = (x.1 + A.inverse (B x.2), x.2) := by
+  simp [schurUpperEquiv, ContinuousLinearEquiv.skewProd_apply]
 
 omit [IsTopologicalAddGroup F₂] in
 /-- Pointwise formula for `(ContinuousLinearMap.schurUpperEquiv).symm`. -/
 @[simp]
 theorem schurUpperEquiv_symm_apply (A : E₁ →L[R] F₁) (B : E₂ →L[R] F₁) (x : E₁ × E₂) :
-    (A.schurUpperEquiv B).symm x = (x.1 - A.inverse (B x.2), x.2) :=
-  (rfl)
+    (A.schurUpperEquiv B).symm x = (x.1 - A.inverse (B x.2), x.2) := by
+  simp [schurUpperEquiv, ContinuousLinearEquiv.skewProd_symm_apply]
 
 omit [IsTopologicalAddGroup F₂] in
 /-- When the top-right block vanishes, `schurUpperEquiv` is the identity equivalence. -/
@@ -292,21 +292,8 @@ theorem cokerCoprodProdCoprodEquiv_apply_mk (y : F₁ × F₂) :
 theorem cokerCoprodProdCoprodEquiv_symm_apply_mk (y₀ : F₂) :
     (cokerCoprodProdCoprodEquiv A B C D).symm (Submodule.Quotient.mk y₀) =
       Submodule.Quotient.mk (0, y₀) := by
-  rw [cokerCoprodProdCoprodEquiv, ContinuousLinearEquiv.symm_trans_apply,
-    ContinuousLinearEquiv.symm_trans_apply, ContinuousLinearEquiv.uniqueProd_symm_apply]
-  have htop : (A : E₁ →L[R] F₁).range = ⊤ := LinearMap.range_eq_top.mpr A.surjective
-  have : Subsingleton (F₁ ⧸ (A : E₁ →L[R] F₁).range) := by
-    rw [htop]
-    infer_instance
-  have hdef : ∀ z : F₁ ⧸ (A : E₁ →L[R] F₁).range,
-      (z, Submodule.Quotient.mk (p := ((A : E₁ →L[R] F₁).schurComplement B C D).range) y₀) =
-        (Submodule.Quotient.mk 0,
-          Submodule.Quotient.mk (p := ((A : E₁ →L[R] F₁).schurComplement B C D).range) y₀) :=
-    fun z ↦ congrArg (·, _) (Subsingleton.elim _ _)
-  rw [hdef, Submodule.quotientProdContEquiv_symm_apply_mk,
-    ContinuousLinearEquiv.symm_apply_eq, ContinuousLinearEquiv.quotientEquiv_mk,
-    ContinuousLinearMap.schurLowerEquiv_symm_apply]
-  simp [ContinuousLinearMap.inverse_equiv]
+  rw [ContinuousLinearEquiv.symm_apply_eq, cokerCoprodProdCoprodEquiv_apply_mk]
+  simp
 
 section KernelEquiv
 
@@ -359,17 +346,11 @@ theorem coe_kerCoprodProdCoprodEquiv_apply
 theorem coe_kerCoprodProdCoprodEquiv_symm_apply
     (k : ((A : E₁ →L[R] F₁).schurComplement B C D).ker) :
     ((kerCoprodProdCoprodEquiv A B C D).symm k : E₁ × E₂) = (-A.symm (B k), (k : E₂)) := by
-  rw [kerCoprodProdCoprodEquiv, ContinuousLinearEquiv.symm_trans_apply,
-    ContinuousLinearEquiv.symm_trans_apply, ContinuousLinearEquiv.uniqueProd_symm_apply]
-  have hbot : (A : E₁ →L[R] F₁).ker = ⊥ := LinearMap.ker_eq_bot.mpr A.injective
-  have : Subsingleton (A : E₁ →L[R] F₁).ker := by
-    rw [hbot]
-    infer_instance
-  have hdef : ∀ z : (A : E₁ →L[R] F₁).ker, (z : E₁) = 0 :=
-    fun z ↦ congrArg Subtype.val (Subsingleton.elim _ 0)
-  rw [ContinuousLinearEquiv.ofSubmodules_symm_apply, Submodule.coe_prodContEquiv_symm_apply,
-    ContinuousLinearMap.schurUpperEquiv_symm_apply, ContinuousLinearMap.inverse_equiv]
-  simp only [hdef, zero_sub, ContinuousLinearEquiv.coe_coe]
+  let v : (((A : E₁ →L[R] F₁).coprod B).prod (C.coprod D)).ker :=
+    ⟨(-A.symm (B k), (k : E₂)), (mem_ker_coprod_prod_coprod_iff A B C D).mpr ⟨rfl, k.property⟩⟩
+  have hv : kerCoprodProdCoprodEquiv A B C D v = k :=
+    Subtype.ext (coe_kerCoprodProdCoprodEquiv_apply A B C D v)
+  exact congrArg Subtype.val ((ContinuousLinearEquiv.symm_apply_eq _).mpr hv.symm)
 
 end KernelEquiv
 
