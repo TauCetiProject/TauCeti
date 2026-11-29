@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.LSeries.RiemannZeta.RiemannSiegelTheta.Basic
 import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
+import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arctan
 
 /-!
@@ -127,10 +128,11 @@ private theorem abs_im_stirlingRemainder_quarter_add_le {T : ℝ} (hT : 0 < T) :
 private theorem theta_main_term_eq (T : ℝ) :
     T / 2 * Real.log (T / (2 * π * Real.exp 1)) =
       T / 2 * Real.log (T / 2) - T / 2 - T / 2 * Real.log π := by
-  rcases eq_or_ne T 0 with rfl | hT
-  · simp
-  · simp (disch := first | exact hT | positivity) only [Real.log_div, Real.log_mul, Real.log_exp]
-    ring
+  have he := Real.exp_ne_zero 1
+  rw [mul_assoc (2 : ℝ) π, ← div_div T 2 (π * Real.exp 1),
+    Real.mul_log_div _ (mul_ne_zero Real.pi_ne_zero he), Real.log_mul Real.pi_ne_zero he,
+    Real.log_exp]
+  ring
 
 /-- **The asymptotic of `ϑ` with an explicit error.** For `T > 0`,
 `|ϑ(T) - ((T/2) log (T/(2πe)) - π/8)| ≤ 1/T`. -/
