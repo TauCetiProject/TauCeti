@@ -6,16 +6,17 @@ Authors: OpenAI Codex
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
+import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 import Mathlib.Topology.MetricSpace.Thickening
+import TauCeti.Analysis.Complex.NormSq
 
 /-!
-# Norm bounds for nonnegative translations in complex sectors
+# Norm and argument bounds in complex sectors
 
-For a complex number `s` separated in argument from the negative real axis and a nonnegative
-real `t`, the norm of the translate `s + t` is bounded below by a fixed multiple of `‖s‖ + t`:
-`√c * (‖s‖ + t) ≤ ‖s + t‖` whenever `(2c - 1) ‖s‖ ≤ re s` and `0 ≤ c ≤ 1`
-(`Complex.sqrt_mul_norm_add_le_norm_add_ofReal`), which sharpens `c * (‖s‖ + t) ≤ ‖s + t‖`
-(`Complex.mul_norm_add_le_norm_add_ofReal`). More sharply,
+For a complex number `s` and a real `t`, the norm of the translate `s + t` satisfies
+`√c * (‖s‖ + t) ≤ ‖s + t‖` whenever `(2c - 1) ‖s‖ ≤ re s` and `c ≤ 1`
+(`Complex.sqrt_mul_norm_add_le_norm_add_ofReal`). For `0 ≤ c` and `0 ≤ t` this sharpens
+`c * (‖s‖ + t) ≤ ‖s + t‖` (`Complex.mul_norm_add_le_norm_add_ofReal`). More sharply,
 `cos (arg z / 2) * (‖z‖ + t) ≤ ‖z + t‖` for every `z : ℂ` and `t : ℝ`, and on the closed sector
 `|arg z| ≤ π - δ` with `0 ≤ δ` the sharp constant is `sin (δ / 2)`
 (`Complex.sin_half_mul_norm_add_le_norm_add_ofReal_of_abs_arg_le`), strengthening the squared
@@ -32,6 +33,12 @@ point of an exterior sector `{z : ℂ | r < ‖z‖ ∧ |arg z| < θ}` with `0 �
 (`Complex.setOf_lt_norm_and_abs_arg_lt_subset_inter_slitPlane`), and every
 sector `{z : ℂ | |arg z| < α ∧ r < ‖z‖}` is preconnected
 (`Complex.isPreconnected_setOf_abs_arg_lt_and_lt_norm`).
+
+For open discs centered in a sector, the tangent angle from the origin to `Metric.ball c r` is
+controlled by `r / ‖c‖`: when `0 ≤ δ ≤ π / 2` and `r ≤ ‖c‖ * sin δ` (with `arg c ± δ` avoiding the
+branch cut), every `z ∈ Metric.ball c r` satisfies `|arg z - arg c| < δ`
+(`Complex.abs_arg_sub_arg_lt_of_mem_ball`), placing the whole disc inside an open sector
+(`Complex.arg_mem_Ioo_of_mem_ball`).
 
 Discs whose radii are a fixed multiple `c ≤ 1 / 2` of the norm of their centers, centered at
 the points of a closed sector `|arg z| ≤ θ'`, stay inside every larger open sector `|arg w| < θ`,
@@ -51,22 +58,29 @@ open Complex Real
 
 namespace Complex
 
-/-- If `(2c - 1) ‖s‖ ≤ re s` with `0 ≤ c ≤ 1`, then `√c * (‖s‖ + t) ≤ ‖s + t‖` for every
-nonnegative real `t`. This sharpens `Complex.mul_norm_add_le_norm_add_ofReal`. -/
+/-- If `(2c - 1) ‖s‖ ≤ re s` with `c ≤ 1`, then `√c * (‖s‖ + t) ≤ ‖s + t‖` for every real `t`.
+For nonnegative `c` and `t` this sharpens `Complex.mul_norm_add_le_norm_add_ofReal`. -/
 theorem sqrt_mul_norm_add_le_norm_add_ofReal {s : ℂ} {c t : ℝ}
-    (hc : 0 ≤ c) (hc1 : c ≤ 1) (ht : 0 ≤ t)
-    (hs : (2 * c - 1) * ‖s‖ ≤ s.re) :
+    (hc1 : c ≤ 1) (hs : (2 * c - 1) * ‖s‖ ≤ s.re) :
     Real.sqrt c * (‖s‖ + t) ≤ ‖s + t‖ := by
-  have hsq : ‖s + t‖ ^ 2 = ‖s‖ ^ 2 + 2 * t * s.re + t ^ 2 := by
-    simp only [Complex.sq_norm, normSq_apply, add_re, ofReal_re, add_im, ofReal_im, add_zero]
-    ring
-  have h : c * (‖s‖ + t) ^ 2 ≤ ‖s + t‖ ^ 2 := by
-    nlinarith [mul_nonneg (sub_nonneg.mpr hc1) (sq_nonneg (‖s‖ - t)),
-      mul_le_mul_of_nonneg_left hs (by positivity : 0 ≤ 2 * t)]
-  have h2 : (Real.sqrt c * (‖s‖ + t)) ^ 2 ≤ ‖s + t‖ ^ 2 := by
-    rw [mul_pow, Real.sq_sqrt hc]
-    exact h
-  nlinarith [norm_nonneg (s + t), Real.sqrt_nonneg c, norm_nonneg s]
+  by_cases hc : 0 ≤ c
+  · by_cases ht : 0 ≤ t
+    · have h : c * (‖s‖ + t) ^ 2 ≤ ‖s + t‖ ^ 2 := by
+        rw [norm_add_ofReal_sq]
+        nlinarith [mul_nonneg (sub_nonneg.mpr hc1) (sq_nonneg (‖s‖ - t)),
+          mul_le_mul_of_nonneg_left hs (by positivity : 0 ≤ 2 * t)]
+      have h2 : (Real.sqrt c * (‖s‖ + t)) ^ 2 ≤ ‖s + t‖ ^ 2 := by
+        rw [mul_pow, Real.sq_sqrt hc]
+        exact h
+      nlinarith [norm_nonneg (s + t), Real.sqrt_nonneg c, norm_nonneg s]
+    · have hrev : ‖s‖ + t ≤ ‖s + t‖ := by
+        simpa only [norm_neg, norm_real, Real.norm_eq_abs, abs_of_neg (lt_of_not_ge ht),
+          sub_neg_eq_add] using norm_sub_norm_le s (-(t : ℂ))
+      calc Real.sqrt c * (‖s‖ + t) ≤ Real.sqrt c * ‖s + t‖ :=
+            mul_le_mul_of_nonneg_left hrev (Real.sqrt_nonneg c)
+        _ ≤ ‖s + t‖ := mul_le_of_le_one_left (norm_nonneg _) (Real.sqrt_le_one.mpr hc1)
+  · rw [Real.sqrt_eq_zero_of_nonpos (le_of_not_ge hc), zero_mul]
+    exact norm_nonneg _
 
 /-- If `(2c - 1) ‖s‖ ≤ re s` with `0 ≤ c ≤ 1`, then `c * (‖s‖ + t) ≤ ‖s + t‖` for every
 nonnegative real `t`. -/
@@ -74,7 +88,7 @@ theorem mul_norm_add_le_norm_add_ofReal {s : ℂ} {c t : ℝ}
     (hc : 0 ≤ c) (hc1 : c ≤ 1) (ht : 0 ≤ t)
     (hs : (2 * c - 1) * ‖s‖ ≤ s.re) :
     c * (‖s‖ + t) ≤ ‖s + t‖ := by
-  refine le_trans ?_ (sqrt_mul_norm_add_le_norm_add_ofReal hc hc1 ht hs)
+  refine le_trans ?_ (sqrt_mul_norm_add_le_norm_add_ofReal hc1 hs)
   have hle : c ≤ Real.sqrt c := by
     rw [Real.le_sqrt hc hc]
     nlinarith
@@ -154,14 +168,11 @@ theorem mul_one_add_le_norm_one_sub_mul {c : ℝ} {r : ℂ} (hr : r.re ≤ c * �
 theorem norm_add_ofReal_sq_sub_cos_half_arg_sq (z : ℂ) (t : ℝ) :
     ‖z + (t : ℂ)‖ ^ 2 - (Real.cos (z.arg / 2) * (‖z‖ + t)) ^ 2 =
       (Real.sin (z.arg / 2) * (‖z‖ - t)) ^ 2 := by
-  have hsq : ‖z + (t : ℂ)‖ ^ 2 = ‖z‖ ^ 2 + 2 * t * z.re + t ^ 2 := by
-    simp only [Complex.sq_norm, normSq_apply, add_re, ofReal_re, add_im, ofReal_im, add_zero]
-    ring
   have hre : z.re = ‖z‖ * (2 * Real.cos (z.arg / 2) ^ 2 - 1) := by
     rw [← norm_mul_cos_arg z, ← Real.cos_two_mul]
     ring_nf
   have hcs := Real.sin_sq_add_cos_sq (z.arg / 2)
-  rw [hsq, hre]
+  rw [norm_add_ofReal_sq, hre]
   linear_combination -((‖z‖ - t) ^ 2) * hcs
 
 /-- Because `arg z ∈ (-π, π]`, the half-angle cosine `cos (arg z / 2)` is always nonnegative. -/
@@ -267,6 +278,82 @@ theorem isPreconnected_setOf_abs_arg_lt_and_lt_norm {α r : ℝ} :
   rw [← himg]
   exact ((Set.ordConnected_Ici.inter Set.ordConnected_Ioi).isPreconnected.prod
     isPreconnected_Ioo).image φ hφ.continuousOn
+
+/-- **Sharp tangent-angle bound on `ball 1 (sin δ)`.** If `0 ≤ δ ≤ π / 2` and `‖u‖ < sin δ`, then
+`|(1 + u).arg| < δ`. -/
+theorem abs_arg_one_add_lt_of_norm_lt_sin {u : ℂ} {δ : ℝ}
+    (hδ₀ : 0 ≤ δ) (hδ₁ : δ ≤ Real.pi / 2) (hu : ‖u‖ < Real.sin δ) :
+    |(1 + u).arg| < δ := by
+  have hre_lt : |u.re| < 1 :=
+    (abs_re_le_norm u).trans_lt (hu.trans_le (Real.sin_le_one δ))
+  have hre_pos : 0 < (1 + u).re := by simp; linarith [(abs_lt.mp hre_lt).1]
+  have harg_pi : |(1 + u).arg| < Real.pi / 2 :=
+    abs_arg_lt_pi_div_two_iff.mpr (.inl hre_pos)
+  have hu_sq : Real.sin (1 + u).arg ^ 2 ≤ ‖u‖ ^ 2 := by
+    have h1 := norm_circleMap_sub_circleMap_sq 0 ‖1 + u‖ 1 (1 + u).arg 0
+    have hcm : circleMap 0 1 0 = 1 := by simp [circleMap_zero]
+    rw [circleMap_zero_norm_arg, hcm, add_sub_cancel_left, one_pow, mul_one, sub_zero] at h1
+    have hcs := Real.sin_sq_add_cos_sq (1 + u).arg
+    nlinarith [sq_nonneg (‖1 + u‖ - Real.cos (1 + u).arg)]
+  have hsin_lt : Real.sin |(1 + u).arg| < Real.sin δ := by
+    have hsq : Real.sin |(1 + u).arg| ^ 2 < Real.sin δ ^ 2 := by
+      rw [← sq_abs (Real.sin (1 + u).arg),
+        Real.abs_sin_eq_sin_abs_of_abs_le_pi (abs_arg_le_pi _)] at hu_sq
+      exact hu_sq.trans_lt (sq_lt_sq' (by linarith [norm_nonneg u]) hu)
+    have hnn₁ : 0 ≤ Real.sin |(1 + u).arg| :=
+      Real.sin_nonneg_of_nonneg_of_le_pi (abs_nonneg _) (by linarith [Real.pi_pos])
+    have hnn₂ : 0 ≤ Real.sin δ := Real.sin_nonneg_of_nonneg_of_le_pi hδ₀ (by linarith [Real.pi_pos])
+    nlinarith
+  by_contra! hge
+  exact (Real.strictMonoOn_sin.le_iff_le
+    ⟨by linarith [hδ₀, Real.pi_pos], hδ₁⟩
+    ⟨by linarith [abs_nonneg (1 + u).arg, Real.pi_pos], harg_pi.le⟩).mpr hge |>.not_gt hsin_lt
+
+/-- If `z ∈ Metric.ball c r` with `r ≤ ‖c‖ * sin δ` (`0 ≤ δ ≤ π / 2`) and `[arg c - δ, arg c + δ]`
+lies in `[-π, π]`, then `|arg z - arg c| < δ`. -/
+theorem abs_arg_sub_arg_lt_of_mem_ball {c z : ℂ} {r δ : ℝ}
+    (hδ₀ : 0 ≤ δ) (hδ₁ : δ ≤ Real.pi / 2)
+    (hlo : -Real.pi ≤ c.arg - δ) (hhi : c.arg + δ ≤ Real.pi)
+    (hr : r ≤ ‖c‖ * Real.sin δ) (hz : z ∈ Metric.ball c r) :
+    |z.arg - c.arg| < δ := by
+  have hz_lt : ‖z - c‖ < r := mem_ball_iff_norm.mp hz
+  have hc : c ≠ 0 := fun h0 => by
+    rw [h0, norm_zero, zero_mul] at hr
+    linarith [norm_nonneg (z - c)]
+  set u : ℂ := (z - c) / c
+  have hc_pos : 0 < ‖c‖ := norm_pos_iff.mpr hc
+  have hu_lt : ‖u‖ < Real.sin δ := by
+    rw [norm_div, div_lt_iff₀ hc_pos, mul_comm]
+    exact hz_lt.trans_le hr
+  have harg_u : |(1 + u).arg| < δ := abs_arg_one_add_lt_of_norm_lt_sin hδ₀ hδ₁ hu_lt
+  have h1u_ne : 1 + u ≠ 0 := by
+    intro h0
+    have : ‖u‖ = 1 := by
+      have hu_eq : u = -1 := eq_neg_of_add_eq_zero_right h0
+      simp [hu_eq]
+    linarith [Real.sin_le_one δ]
+  have hz_eq : z = c * (1 + u) := by
+    dsimp [u]
+    field_simp
+    ring
+  have hIoc : c.arg + (1 + u).arg ∈ Set.Ioc (-Real.pi) Real.pi := by
+    obtain ⟨h1, h2⟩ := abs_lt.mp harg_u
+    exact ⟨by linarith, by linarith⟩
+  rw [hz_eq, arg_mul hc h1u_ne hIoc]
+  simpa using harg_u
+
+/-- **Sector containment for an open disc.** If `θ₁` and `θ₂` lie in `[-π, π]`, and
+`0 ≤ δ ≤ min (π / 2) (min (arg c - θ₁) (θ₂ - arg c))` with `r ≤ ‖c‖ * sin δ`, then every
+`z ∈ Metric.ball c r` satisfies `z.arg ∈ Set.Ioo θ₁ θ₂`. -/
+theorem arg_mem_Ioo_of_mem_ball {θ₁ θ₂ : ℝ} {c z : ℂ} {r δ : ℝ}
+    (hθ₁ : -Real.pi ≤ θ₁) (hθ₂ : θ₂ ≤ Real.pi)
+    (hδ₀ : 0 ≤ δ) (hδ₁ : δ ≤ Real.pi / 2)
+    (hd₁ : δ ≤ c.arg - θ₁) (hd₂ : δ ≤ θ₂ - c.arg)
+    (hr : r ≤ ‖c‖ * Real.sin δ) (hz : z ∈ Metric.ball c r) :
+    z.arg ∈ Set.Ioo θ₁ θ₂ := by
+  have h := abs_lt.mp <| abs_arg_sub_arg_lt_of_mem_ball hδ₀ hδ₁
+    (by linarith) (by linarith) hr hz
+  exact ⟨by linarith, by linarith⟩
 
 end Complex
 
