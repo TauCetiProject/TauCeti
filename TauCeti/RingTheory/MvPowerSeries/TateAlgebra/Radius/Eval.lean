@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Eval
+public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Eval.Basic
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Radius.Basic
 
 /-!

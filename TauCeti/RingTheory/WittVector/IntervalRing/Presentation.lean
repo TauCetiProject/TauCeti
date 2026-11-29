@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.WittVector.IntervalRing.Radius
 public import TauCeti.RingTheory.Huber.Restricted.Gauss.Norm
-public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Eval
+public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Eval.Basic
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Surjective
 import Mathlib.Analysis.Normed.Group.ControlledClosure
 

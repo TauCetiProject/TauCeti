@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import TauCeti.NumberTheory.Height.FamilyOverPairs.Basic
 import TauCeti.Analysis.InnerProductSpace.Gram.ChangeOfFamily
-import TauCeti.Analysis.Matrix.Ultra
+import TauCeti.Analysis.Matrix.Ultra.Determinant
 import TauCeti.Data.Matrix.Block
 
 /-!

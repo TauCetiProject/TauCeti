@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Padics.PadicNumbers
-public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Eval
+public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Eval.Basic
 
 import Mathlib.Analysis.Normed.Algebra.Ultra
-import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.LinearSubst
+import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.AnalyticSubst.Linear
 import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Module.Eval.Algebra
-import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Radius.Basic
+import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Radius.Eval
 import TauCeti.RingTheory.Trace.EmbeddingsMatrix.Normed
 
 /-!
@@ -39,7 +39,7 @@ variable {K R : Type*} [NormedField K] [NormedCommRing R] [NormedAlgebra K R]
   [IsUltrametricDist R] [CompleteSpace R] {k : ℕ} {r : Fin k → ℝ}
 
 variable {p : ℕ} [Fact p.Prime] {F : Type*} [NormedField F]
-  [NormedAlgebra ℚ_[p] F] [NormedAlgebra ℚ_[p] K]
+  [NormedAlgebra ℚ_[p] F] [Algebra ℚ_[p] K]
   [FiniteDimensional ℚ_[p] F] [NormedSpace ℚ_[p] R] [IsScalarTower ℚ_[p] K R]
 
 omit [IsUltrametricDist R] [CompleteSpace R] in
@@ -47,8 +47,8 @@ private theorem exists_bounded_embeddingsMatrix
     (σ : Fin k → F →ₐ[ℚ_[p]] K) (hσ : Function.Injective σ)
     (hk : Module.finrank ℚ_[p] F = k) {ε C : ℝ} (hε : 0 < ε) (hC : 1 ≤ C)
     (hbound : ∀ y : F, ‖y‖ ≤ ε → ∀ i, ‖algebraMap K R (σ i y)‖ ≤ r i) :
-    ∃ b : Fin k → F, (∀ j, ‖b j‖ ≤ ε) ∧
-      IsUnit ((Algebra.embeddingsMatrix ℚ_[p] K b).submatrix id σ) ∧
+    ∃ b : Module.Basis (Fin k) ℚ_[p] F, (∀ j, ‖b j‖ ≤ ε) ∧
+      IsUnit ((Algebra.embeddingsMatrix ℚ_[p] K (b : Fin k → F)).submatrix id σ) ∧
       ∀ i j, ‖algebraMap K R (σ i (b j))‖ * C ≤ r i := by
   obtain ⟨t, ht⟩ := NormedField.exists_lt_norm ℚ_[p] C
   have htpos : 0 < ‖t‖ := (zero_lt_one.trans_le hC).trans ht
@@ -60,8 +60,8 @@ private theorem exists_bounded_embeddingsMatrix
     rw [norm_smul]
     simpa [mul_comm] using ((lt_div_iff₀ htpos).mp (hb j)).le
   have hscaled := hbound (t • b j) htb i
-  rw [map_smul, Algebra.algebraMap_eq_smul_one, smul_assoc,
-    ← Algebra.algebraMap_eq_smul_one, norm_smul] at hscaled
+  rw [map_smul, ← Algebra.ofId_apply (R := K) R, (Algebra.ofId K R).map_smul_of_tower,
+    norm_smul] at hscaled
   exact (mul_le_mul_of_nonneg_left ht.le (norm_nonneg _)).trans
     (by simpa [mul_comm] using hscaled)
 
@@ -87,7 +87,8 @@ theorem eq_zero_of_restrictedEval₂_algHom_arg_eq_zero
   let : ∀ i, Fact (0 ≤ r i) := fun i ↦
     ⟨(norm_nonneg _).trans (hbound 0 (by simpa using hε.le) i)⟩
   let : Fact (0 < C) := ⟨hC⟩
-  let A₀ : Matrix (Fin k) (Fin k) K := ((Algebra.embeddingsMatrix ℚ_[p] K b).submatrix id σ)ᵀ
+  let A₀ : Matrix (Fin k) (Fin k) K :=
+    ((Algebra.embeddingsMatrix ℚ_[p] K (b : Fin k → F)).submatrix id σ)ᵀ
   have hA₀ (i j : Fin k) : A₀ i j = σ i (b j) := by
     simp only [A₀, transpose_apply, submatrix_apply, Algebra.embeddingsMatrix_apply, id_eq]
   let A : Matrix (Fin k) (Fin k) R := (algebraMap K R).mapMatrix A₀
@@ -107,15 +108,16 @@ theorem eq_zero_of_restrictedEval₂_algHom_arg_eq_zero
     refine hgR.eq_zero_of_familyEval_padicInt_eq_zero (K := K) φ hφ fun x ↦ ?_
     let z (j : Fin k) := algebraMap ℚ_[p] K (x j : ℚ_[p])
     have hzR (j : Fin k) : ‖algebraMap K R (z j)‖ ≤ C := by
-      rw [norm_algebraMap, norm_algebraMap' K]
+      dsimp only [z]
+      rw [← Algebra.ofId_apply (R := K) R, Algebra.algebraMap_eq_smul_one,
+        (Algebra.ofId K R).map_smul_of_tower, map_one, norm_smul]
       exact (mul_le_of_le_one_left (norm_nonneg _) (PadicInt.norm_le_one (x j))).trans
         (le_max_right _ _)
     let y := ∑ j, (x j : ℚ_[p]) • b j
-    have hy : ‖y‖ ≤ ε := by
-      exact IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg hε.le fun j _ ↦ by
+    have hy : ‖y‖ ≤ ε :=
+      IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg hε.le fun j _ ↦ by
         rw [norm_smul]
-        exact (mul_le_of_le_one_left (norm_nonneg _) (PadicInt.norm_le_one (x j))).trans
-          (hb j)
+        exact (mul_le_of_le_one_left (norm_nonneg _) (PadicInt.norm_le_one (x j))).trans (hb j)
     have harg : A.map (RingHom.id R) *ᵥ (fun j ↦ algebraMap K R (z j)) =
         fun i ↦ algebraMap K R (σ i y) := by
       funext i
@@ -126,5 +128,45 @@ theorem eq_zero_of_restrictedEval₂_algHom_arg_eq_zero
     rw [restrictedEval₂_congr _ _ _ _ (hbound y hy) harg]
     exact h y hy
   exact restrictedLinearSubst_injective_of_isUnit A hA hu (by simpa [g] using hg)
+
+/-- Two restricted series have equal formal coefficients if they agree in the coordinates of
+all embeddings on a common positive-radius ball. The series may have different polyradii, and
+no multiplicativity condition on either series is needed. The bounded maps `φ j` must jointly
+separate the points of the coefficient algebra. -/
+theorem coe_eq_of_restrictedEval₂_algHom_arg_eq
+    (σ : Fin k → F →ₐ[ℚ_[p]] K) (hσ : Function.Injective σ)
+    (hk : Module.finrank ℚ_[p] F = k) {ε : ℝ} (hε : 0 < ε)
+    {ι : Type*} {L : ι → Type*} [∀ j, NormedField (L j)] [∀ j, NormedAlgebra ℚ_[p] (L j)]
+    (φ : ∀ j, R →L[ℚ_[p]] L j) (hφ : ∀ a, (∀ j, φ j a = 0) → a = 0)
+    {s : Fin k → ℝ} (f : IsRestricted.subring (R := R) r)
+    (g : IsRestricted.subring (R := R) s)
+    (hboundr : ∀ y : F, ‖y‖ ≤ ε → ∀ i, ‖algebraMap K R (σ i y)‖ ≤ r i)
+    (hbounds : ∀ y : F, ‖y‖ ≤ ε → ∀ i, ‖algebraMap K R (σ i y)‖ ≤ s i)
+    (h : ∀ (y : F) (hy : ‖y‖ ≤ ε),
+      restrictedEval₂ (RingHom.id R) (fun i ↦ algebraMap K R (σ i y))
+          (fun _ ↦ le_rfl) (hboundr y hy) f =
+        restrictedEval₂ (RingHom.id R) (fun i ↦ algebraMap K R (σ i y))
+          (fun _ ↦ le_rfl) (hbounds y hy) g) :
+    (f : MvPowerSeries (Fin k) R) = g := by
+  let c : Fin k → ℝ := fun i ↦ min (r i) (s i)
+  have hc (i : Fin k) : 0 ≤ c i := le_min
+    ((norm_nonneg _).trans (hboundr 0 (by simpa using hε.le) i))
+    ((norm_nonneg _).trans (hbounds 0 (by simpa using hε.le) i))
+  have hcr : c ≤ r := fun i ↦ min_le_left _ _
+  have hcs : c ≤ s := fun i ↦ min_le_right _ _
+  let f' := restrictedRadiusHom hc hcr f
+  let g' := restrictedRadiusHom hc hcs g
+  have hbound (y : F) (hy : ‖y‖ ≤ ε) (i : Fin k) :
+      ‖algebraMap K R (σ i y)‖ ≤ c i := le_min (hboundr y hy i) (hbounds y hy i)
+  have hfg : f' = g' := by
+    apply sub_eq_zero.mp
+    refine eq_zero_of_restrictedEval₂_algHom_arg_eq_zero
+      σ hσ hk hε φ hφ (f' - g') hbound ?_
+    intro y hy
+    rw [map_sub, sub_eq_zero]
+    simpa only [f', g', restrictedEval₂_restrictedRadiusHom] using h y hy
+  have hcoeff := congrArg
+    (fun w : IsRestricted.subring (R := R) c ↦ (w : MvPowerSeries (Fin k) R)) hfg
+  simpa only [f', g', coe_restrictedRadiusHom] using hcoeff
 
 end TauCeti.MvPowerSeries

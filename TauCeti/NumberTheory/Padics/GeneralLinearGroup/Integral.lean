@@ -19,7 +19,7 @@ public import Mathlib.Topology.Instances.Matrix
 -- Non-public: the compactness of `ℤ_[p]` is used only in the compactness proof, and the
 -- ultrametric determinant bound only in `TauCeti.GLPadicInt.mem_iff_inv`.
 import Mathlib.NumberTheory.Padics.ProperSpace
-import TauCeti.Analysis.Matrix.Ultra
+import TauCeti.Analysis.Matrix.Ultra.Determinant
 -- Non-public: injectivity of `Matrix.GeneralLinearGroup.map` along an injective ring hom, used only
 -- to build `TauCeti.GLPadicInt.mulEquiv`.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map

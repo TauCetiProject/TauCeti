@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
-public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Eval
+public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Eval.Basic
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Map
 import TauCeti.RingTheory.MvPowerSeries.NormCoeff
 

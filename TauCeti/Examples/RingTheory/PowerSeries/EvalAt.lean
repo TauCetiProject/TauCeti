@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Ring.WithAbs
 public import TauCeti.NumberTheory.Padics.FermatLittle
-public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.AnalyticSubst
+public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.AnalyticSubst.Basic
 public import TauCeti.RingTheory.PowerSeries.EvalAt
 public import TauCeti.RingTheory.PowerSeries.HasseDeriv.Basic
 public import TauCeti.RingTheory.PowerSeries.TateAlgebra

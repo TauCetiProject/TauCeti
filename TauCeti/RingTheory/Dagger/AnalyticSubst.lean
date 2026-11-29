@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Dagger.Eval
-public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.AnalyticSubst
+public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.AnalyticSubst.Basic
 
 /-!
 # Analytic substitution of overconvergent power series

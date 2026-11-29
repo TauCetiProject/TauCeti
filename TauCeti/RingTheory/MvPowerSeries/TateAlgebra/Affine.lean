@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.AnalyticSubst
+public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.AnalyticSubst.Basic
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Rescale
 
 /-!

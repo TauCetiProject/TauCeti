@@ -302,7 +302,7 @@ extension `K` of `ℚ_p`, with a jointly injective family of continuous `ℚ_p`-
 normed field extensions of `ℚ_p`. A unit-radius restricted family in finitely many variables
 with values in `E` that vanishes on the image of `ℤ_pⁿ` in `K` is zero. -/
 theorem IsRestrictedFamily.eq_zero_of_familyEval_padicInt_eq_zero {p : ℕ} [Fact p.Prime]
-    [Finite σ] {K E : Type*} [NormedField K] [NormedAlgebra ℚ_[p] K] [NormedAddCommGroup E]
+    [Finite σ] {K E : Type*} [NormedField K] [Algebra ℚ_[p] K] [NormedAddCommGroup E]
     [NormedSpace K E] [NormedSpace ℚ_[p] E] [IsScalarTower ℚ_[p] K E] [IsUltrametricDist E]
     [CompleteSpace E] {ι : Type*} {L : ι → Type*} [∀ j, NormedField (L j)]
     [∀ j, NormedAlgebra ℚ_[p] (L j)] (φ : ∀ j, E →L[ℚ_[p]] L j)

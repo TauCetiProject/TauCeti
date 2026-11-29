@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicGeometry.Rigid.Affinoid.SupSeminorm
 import Mathlib.RingTheory.AdjoinRoot
 import TauCeti.RingTheory.Affinoid.MaximumModulus
 import TauCeti.RingTheory.Algebraic.Basic
-import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Eval
+import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Eval.Basic
 
 /-!
 # Strict sublevel opens and the unit-disc checks for the strong affinoid G-topology

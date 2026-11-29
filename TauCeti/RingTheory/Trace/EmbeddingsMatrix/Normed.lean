@@ -31,8 +31,8 @@ theorem exists_norm_lt_isUnit_embeddingsMatrix {F K Ω : Type*} [NontriviallyNor
     [SeminormedCommRing K] [NormedAlgebra F K] [FiniteDimensional F K] [Field Ω] [Algebra F Ω]
     {k : ℕ} (σ : Fin k → K →ₐ[F] Ω) (hσ : Function.Injective σ)
     (hk : Module.finrank F K = k) {ε : ℝ} (hε : 0 < ε) :
-    ∃ b : Fin k → K, (∀ j, ‖b j‖ < ε) ∧
-      IsUnit ((Algebra.embeddingsMatrix F Ω b).submatrix id σ) := by
+    ∃ b : Module.Basis (Fin k) F K, (∀ j, ‖b j‖ < ε) ∧
+      IsUnit ((Algebra.embeddingsMatrix F Ω (b : Fin k → K)).submatrix id σ) := by
   let b := Module.finBasisOfFinrankEq F K hk
   have h (j : Fin k) : ∃ c : F, 0 < ‖c‖ ∧ ‖c‖ * ‖b j‖ < ε := by
     have hpos : 0 < ‖b j‖ + 1 := by positivity

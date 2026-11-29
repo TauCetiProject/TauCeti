@@ -7,23 +7,20 @@ module
 
 public import Mathlib.Analysis.Normed.Algebra.Ultra
 public import Mathlib.NumberTheory.Padics.PadicNumbers
-public import TauCeti.Analysis.Normed.Ring.Ultra
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.WeightCharacter.Basic
 
 import Mathlib.Algebra.Order.Field.Pi
-import TauCeti.Analysis.Normed.Ring.UnitBall
 import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Basic
-import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.EmbeddingEval
-import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Radius.Eval
+import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Eval.Embeddings
 
 /-!
 # Uniqueness of local analytic weights
 
 Over a finite extension of `ℚ_p`, the character on the units determines its restricted
-expansion near `1` in the coordinates of the full family of embeddings when bounded
-`ℚ_p`-linear maps into normed fields jointly separate the points of the coefficient
-algebra. At fixed polyradii this also determines the associated automorphy factor and
-slash action.
+expansion of `x ↦ n(1 + a * x)` at any fixed scale `‖a‖ < 1`, in the coordinates of
+the full family of embeddings, when bounded `ℚ_p`-linear maps into normed fields jointly
+separate the points of the coefficient algebra. At fixed polyradii this also determines the
+associated automorphy factor and slash action.
 -/
 
 public section
@@ -34,9 +31,9 @@ open _root_.MvPowerSeries
 
 variable {p : ℕ} [Fact p.Prime] {F K R : Type*}
   [NormedField F] [NormedAlgebra ℚ_[p] F] [FiniteDimensional ℚ_[p] F]
-  [NormedField K] [NormedAlgebra ℚ_[p] K]
+  [NormedField K]
   [NormedCommRing R] [NormedAlgebra K R] [IsUltrametricDist R] [CompleteSpace R]
-  [NormedSpace ℚ_[p] R] [IsScalarTower ℚ_[p] K R]
+  [NormedSpace ℚ_[p] R]
   {k : ℕ} {r s : Fin k → ℝ}
 
 private theorem exists_common_radius [∀ i, Fact (0 < r i)] [∀ i, Fact (0 < s i)] :
@@ -50,18 +47,55 @@ private theorem exists_common_radius [∀ i, Fact (0 < r i)] [∀ i, Fact (0 < s
   · exact fun i ↦ (min_le_left _ _).trans (hδrs i).1.le
   · exact fun i ↦ (min_le_left _ _).trans (hδrs i).2.le
 
-private theorem restrictedEval₂_radius_expansion_eq_char {O : Type*} [CommRing O]
-    {t c : Fin k → ℝ} {τ : Fin k → O →+* R} (w : AnalyticWeight R τ t)
-    (hc : ∀ i, 0 ≤ c i) (hct : c ≤ t) (a : Fin k → R) (ha : ∀ i, ‖a i‖ ≤ c i)
-    (z : O) (hcoord : ∀ i, τ i z = a i) (u : Oˣ) (hu : (u : O) = 1 + z) :
-    restrictedEval₂ (RingHom.id R) a (fun _ ↦ le_rfl) ha
-      (restrictedRadiusHom hc hct w.expansion) = w.char u := by
-  have hz (i : Fin k) : ‖τ i z‖ ≤ t i := by
-    rw [hcoord]
-    exact (ha i).trans (hct i)
-  rw [restrictedEval₂_restrictedRadiusHom]
-  rw [← restrictedEval₂_congr _ _ _ hz (fun i ↦ (ha i).trans (hct i)) (funext hcoord)]
-  exact (w.char_eq_restrictedEval₂ u z hz hu).symm
+section Scaled
+
+variable [Algebra ℚ_[p] K] [IsScalarTower ℚ_[p] K R]
+
+/-- The expansion of `x ↦ n(1 + a * x)` on the native closed unit ball is unique in the
+embedding coordinates, even at different polyradii. In particular, `a` may be a positive power
+of a uniformizer. Only the evaluation equations are required of the two series. -/
+theorem coe_eq_of_restrictedEval₂_eq_char
+    (σ : Fin k → F →ₐ[ℚ_[p]] K) (hσ : Function.Injective σ)
+    (hk : Module.finrank ℚ_[p] F = k)
+    {ι : Type*} {L : ι → Type*} [∀ j, NormedField (L j)] [∀ j, NormedAlgebra ℚ_[p] (L j)]
+    (φ : ∀ j, R →L[ℚ_[p]] L j) (hφ : ∀ b, (∀ j, φ j b = 0) → b = 0) :
+    letI : IsUltrametricDist F := .of_normedAlgebra ℚ_[p]
+    ∀ (n : (Subring.unitClosedBall F)ˣ →* R)
+      (a : Subring.unitClosedBall F) (_ha : ‖(a : F)‖ < 1)
+      (f : IsRestricted.subring (R := R) r) (g : IsRestricted.subring (R := R) s)
+      (hboundr : ∀ x : Subring.unitClosedBall F,
+        ∀ i, ‖algebraMap K R (σ i (x : F))‖ ≤ r i)
+      (hbounds : ∀ x : Subring.unitClosedBall F,
+        ∀ i, ‖algebraMap K R (σ i (x : F))‖ ≤ s i),
+      (∀ (x : Subring.unitClosedBall F) (u : (Subring.unitClosedBall F)ˣ),
+        (u : Subring.unitClosedBall F) = 1 + a * x →
+        restrictedEval₂ (RingHom.id R) (fun i ↦ algebraMap K R (σ i (x : F)))
+          (fun _ ↦ le_rfl) (hboundr x) f = n u) →
+      (∀ (x : Subring.unitClosedBall F) (u : (Subring.unitClosedBall F)ˣ),
+        (u : Subring.unitClosedBall F) = 1 + a * x →
+        restrictedEval₂ (RingHom.id R) (fun i ↦ algebraMap K R (σ i (x : F)))
+          (fun _ ↦ le_rfl) (hbounds x) g = n u) →
+      (f : MvPowerSeries (Fin k) R) = g := by
+  intro n a ha f g hboundr hbounds hf hg
+  have : IsUltrametricDist F := .of_normedAlgebra ℚ_[p]
+  let : CompleteSpace F := FiniteDimensional.completeSpace ℚ_[p] F
+  let x (y : F) (hy : ‖y‖ ≤ 1) : Subring.unitClosedBall F :=
+    ⟨y, Subring.mem_unitClosedBall.mpr hy⟩
+  refine coe_eq_of_restrictedEval₂_algHom_arg_eq σ hσ hk zero_lt_one φ hφ f g
+    (fun y hy ↦ hboundr (x y hy)) (fun y hy ↦ hbounds (x y hy)) ?_
+  intro y hy
+  have hu : IsUnit (1 + a * x y hy) := by
+    apply isUnit_unitClosedBall_of_norm_sub_one_lt
+    simpa only [Subring.coe_add, Subring.coe_one, Subring.coe_mul, add_sub_cancel_left,
+      norm_mul] using (mul_le_of_le_one_right (norm_nonneg (a : F)) hy).trans_lt ha
+  obtain ⟨u, hu⟩ := hu
+  exact (hf (x y hy) u hu).trans (hg (x y hy) u hu).symm
+
+end Scaled
+
+section Bundled
+
+variable [NormedAlgebra ℚ_[p] K] [IsScalarTower ℚ_[p] K R]
 
 /-- Expansions of the same local unit character have the same formal coefficients, even when
 the polyradii at which the two series are restricted differ. The coordinates come from the full
@@ -84,20 +118,14 @@ theorem coe_expansion_eq_of_char_eq [∀ i, Fact (0 < r i)] [∀ i, Fact (0 < s 
   let δ : ℝ := ε / C
   have hδ : 0 < δ := div_pos hε hC
   have hδε : δ ≤ ε := div_le_self hε.le (le_max_left _ _)
-  let c : Fin k → ℝ := fun _ ↦ ε
-  have hcr : c ≤ r := hεr
-  have hcs : c ≤ s := hεs
-  let f := restrictedRadiusHom (fun _ ↦ hε.le) hcr κ.expansion
-  let g := restrictedRadiusHom (fun _ ↦ hε.le) hcs κ'.expansion
-  have hbound (y : F) (hy : ‖y‖ ≤ δ) (i : Fin k) : ‖algebraMap K R (σ i y)‖ ≤ c i := by
+  have hbound (y : F) (hy : ‖y‖ ≤ δ) (i : Fin k) : ‖algebraMap K R (σ i y)‖ ≤ ε := by
     rw [norm_algebraMap, (σ i).isometry.norm_map_of_map_zero (map_zero (σ i))]
     exact (mul_le_mul hy (le_max_right _ _) (norm_nonneg _) hδ.le).trans_eq
       (div_mul_cancel₀ ε hC.ne')
-  suffices hfg : f = g by
-    simpa [f, g] using congrArg (fun w : IsRestricted.subring (R := R) c ↦ w.val) hfg
-  apply sub_eq_zero.mp
-  refine eq_zero_of_restrictedEval₂_algHom_arg_eq_zero
-    σ hσ hk hδ φ hφ (f - g) hbound ?_
+  have hboundr (y : F) (hy : ‖y‖ ≤ δ) (i : Fin k) := (hbound y hy i).trans (hεr i)
+  have hbounds (y : F) (hy : ‖y‖ ≤ δ) (i : Fin k) := (hbound y hy i).trans (hεs i)
+  refine coe_eq_of_restrictedEval₂_algHom_arg_eq
+    σ hσ hk hδ φ hφ κ.expansion κ'.expansion hboundr hbounds ?_
   intro y hy
   have : IsUltrametricDist F := .of_normedAlgebra ℚ_[p]
   let : CompleteSpace F := FiniteDimensional.completeSpace ℚ_[p] F
@@ -111,14 +139,22 @@ theorem coe_expansion_eq_of_char_eq [∀ i, Fact (0 < r i)] [∀ i, Fact (0 < s 
       ((algebraMap K R).comp
         ((σ i).toRingHom.comp (Subring.unitClosedBall F).subtype)) z =
       algebraMap K R (σ i y) := by
-    rw [RingHom.comp_apply, RingHom.comp_apply, Subring.subtype_apply]
-    rfl
-  have heval {t : Fin k → ℝ} (hct : c ≤ t)
+    simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+      Subring.subtype_apply, z]
+  have heval {t : Fin k → ℝ} (ht : ∀ i, ‖algebraMap K R (σ i y)‖ ≤ t i)
       (w : AnalyticWeight R (fun i ↦
-        (algebraMap K R).comp ((σ i).toRingHom.comp (Subring.unitClosedBall F).subtype)) t) :=
-    restrictedEval₂_radius_expansion_eq_char w (fun _ ↦ hε.le) hct _ (hbound y hy) z hcoord u hu
-  rw [map_sub, sub_eq_zero]
-  exact (heval hcr κ).trans ((DFunLike.congr_fun hchar u).trans (heval hcs κ').symm)
+        (algebraMap K R).comp ((σ i).toRingHom.comp (Subring.unitClosedBall F).subtype)) t) :
+      restrictedEval₂ (RingHom.id R) (fun i ↦ algebraMap K R (σ i y))
+        (fun _ ↦ le_rfl) ht w.expansion = w.char u := by
+    have hz (i : Fin k) :
+        ‖((algebraMap K R).comp
+          ((σ i).toRingHom.comp (Subring.unitClosedBall F).subtype)) z‖ ≤ t i := by
+      rw [hcoord]
+      exact ht i
+    rw [← restrictedEval₂_congr _ _ _ hz ht (funext hcoord)]
+    exact (w.char_eq_restrictedEval₂ u z hz hu).symm
+  exact (heval (hboundr y hy) κ).trans
+    ((DFunLike.congr_fun hchar u).trans (heval (hbounds y hy) κ').symm)
 
 /-- At fixed polyradii the local unit character determines the analytic weight, hence its
 automorphy factor and slash action. -/
@@ -132,5 +168,7 @@ theorem eq_of_char_eq [∀ i, Fact (0 < r i)] (σ : Fin k → F →ₐ[ℚ_[p]] 
       κ.char = κ'.char → κ = κ' := by
   intro κ κ' hchar
   exact AnalyticWeight.ext hchar (Subtype.ext (coe_expansion_eq_of_char_eq σ hσ hk φ hφ hchar))
+
+end Bundled
 
 end TauCeti.MvPowerSeries.AnalyticWeight

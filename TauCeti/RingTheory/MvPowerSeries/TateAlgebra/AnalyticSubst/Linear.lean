@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.Ultra
-public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.AnalyticSubst
+public import TauCeti.Analysis.Matrix.Ultra.MulVec
+public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.AnalyticSubst.Basic
 public import TauCeti.RingTheory.MvPowerSeries.Substitution
 
 /-!
@@ -97,8 +97,7 @@ theorem restrictedEval₂_restrictedLinearSubst (A : Matrix (Fin k) (Fin m) R)
     rw [polynomialToRestricted_apply, restrictedEval₂_polynomial]
     have hp : (∑ j, MvPolynomial.C (A i j) * MvPolynomial.X j) =
         ((A.map MvPolynomial.C *ᵥ MvPolynomial.X) i) := by
-      rw [mulVec_apply_eq_sum]
-      rfl
+      simp only [mulVec_apply_eq_sum, Matrix.map_apply]
     rw [hp]
     rw [← MvPolynomial.coe_eval₂Hom, RingHom.map_mulVec]
     simp [Function.comp_def]
@@ -117,14 +116,16 @@ theorem restrictedLinearSubst_injective (A : Matrix (Fin k) (Fin m) R)
   have hb : HasSubst b := hasSubst_of_constantCoeff_zero fun i ↦ by simp [b]
   have hcomp : (fun i ↦ subst b (a i)) = X := by
     funext i
-    have ha' : a = A.map C *ᵥ X := by
-      funext j
-      simp only [a, mulVec_apply_eq_sum, Matrix.map_apply]
-    have hb' : b = B.map C *ᵥ X := by
-      funext j
-      simp only [b, mulVec_apply_eq_sum, Matrix.map_apply]
-    rw [ha', hb', subst_map_mulVec, hAB]
-    simp
+    have h := congrArg (fun p : MvPolynomial (Fin k) R ↦ (p : MvPowerSeries (Fin k) R))
+      (A.toMvPolynomial_mul B i)
+    rw [hAB, Matrix.toMvPolynomial_one] at h
+    simp only [← MvPowerSeries.subst_coe_eq_coe_aeval, MvPolynomial.coe_X] at h
+    have hrow {n o : ℕ} (M : Matrix (Fin n) (Fin o) R) (j : Fin n) :
+        (M.toMvPolynomial j : MvPowerSeries (Fin o) R) = ∑ l, C (M j l) * X l := by
+      simp only [Matrix.toMvPolynomial, ← MvPolynomial.C_mul_X_eq_monomial]
+      rw [← MvPolynomial.coeToMvPowerSeries.ringHom_apply, map_sum]
+      simp
+    simpa only [a, b, hrow] using h.symm
   intro f g hfg
   apply Subtype.ext
   have e := congrArg (fun f : IsRestricted.subring (R := R) s ↦

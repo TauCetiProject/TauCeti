@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPowerSeries.HasseDeriv.GaussNorm
-public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.AnalyticSubst
+public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.AnalyticSubst.Basic
 
 /-!
 # Taylor expansion of restricted power series

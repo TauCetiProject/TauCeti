@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.PowerSeries.Restricted
 public import Mathlib.Topology.Algebra.InfiniteSum.Module
 public import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
-public import TauCeti.Analysis.Matrix.Ultra
+public import TauCeti.Analysis.Matrix.Ultra.Determinant
 public import TauCeti.Analysis.SpecificLimits.ProductMajorant
 public import TauCeti.LinearAlgebra.Matrix.Minor
 
