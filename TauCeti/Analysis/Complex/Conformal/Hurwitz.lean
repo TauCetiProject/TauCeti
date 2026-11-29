@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Complex.IsolatedZero
 public import TauCeti.Analysis.Analytic.ZeroCount
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import TauCeti.Analysis.Complex.ContinuousLog.Circle
+import TauCeti.Analysis.Convex.SimplyConnected
 import Mathlib.Topology.Algebra.IsUniformGroup.Basic
 
 /-!
@@ -68,7 +69,7 @@ zeros times a holomorphic function, on a connected open set of any complex norme
 one-variable argument is the winding obstruction instead. Near a zero `z₀` of order `n ≥ 1` of the
 limit, a small circle about `z₀` would carry a continuous logarithm of `(z - z₀)ⁿ`
 (`TauCeti.not_hasContinuousLogOn_zpow_sub_sphere`), inherited from those of the approximants on a
-disc (`StarConvex.hasContinuousLogOn`) through the uniform limit
+disc (`IsSimplyConnected.hasContinuousLogOn`) through the uniform limit
 (`TauCeti.HasContinuousLogOn.of_tendstoUniformlyOn`). Several variables reduce to one along complex
 lines through a zero. This is the form needed for a section with `∂bar_a α = 0` of a connection
 `a`, which is `e^(-γ)` times a holomorphic function in a complex gauge, when the approximants solve
@@ -295,10 +296,11 @@ private theorem hurwitz_of_continuousOn_of_eq_mul_aux (hΩ : IsOpen Ω) (hconn :
   have hr : 0 < r := half_pos hρ
   have hsph : sphere z₀ r ⊆ ball z₀ ρ := sphere_subset_ball (half_lt_self hρ)
   have hsphΩ : sphere z₀ r ⊆ Ω := hsph.trans hΩρ
-  have hstar : StarConvex ℝ z₀ (ball z₀ ρ) := (convex_ball z₀ ρ).starConvex (mem_ball_self hρ)
+  have hsc : IsSimplyConnected (ball z₀ ρ) :=
+    (convex_ball z₀ ρ).isSimplyConnected (nonempty_ball.2 hρ)
   -- the cofactor `u v` has a continuous logarithm on the disc
   have huv : HasContinuousLogOn (fun z ↦ u z * v z) (sphere z₀ r) :=
-    (hstar.hasContinuousLogOn isOpen_ball
+    (hsc.hasContinuousLogOn isOpen_ball
       ((hu.mono hΩρ).mul fun z hz ↦ (hball z hz).2.2.1.continuousAt.continuousWithinAt)
       fun z hz ↦ mul_ne_zero (hu₀ z (hΩρ hz)) (hball z hz).2.2.2).mono hsph
   have hgeq : ∀ z ∈ sphere z₀ r, g z = (z - z₀) ^ n * (u z * v z) := fun z hz ↦ by
@@ -314,7 +316,7 @@ private theorem hurwitz_of_continuousOn_of_eq_mul_aux (hΩ : IsOpen Ω) (hconn :
           (huv.ne_zero hz))
       ((tendstoLocallyUniformlyOn_iff_tendstoUniformlyOn_of_compact (isCompact_sphere z₀ r)).1
         (hconv.mono hsphΩ)) ?_
-    exact hF.mono fun i ⟨hc, h₀⟩ ↦ (hstar.hasContinuousLogOn isOpen_ball
+    exact hF.mono fun i ⟨hc, h₀⟩ ↦ (hsc.hasContinuousLogOn isOpen_ball
       (hc.mono hΩρ) fun z hz ↦ h₀ z (hΩρ hz)).mono hsph
   -- so `(z - z₀)ⁿ = g / (u v)` would have one, which the winding obstruction excludes
   refine not_hasContinuousLogOn_zpow_sub_sphere hr.le z₀ (k := n) (Int.natCast_ne_zero.2 hn)
