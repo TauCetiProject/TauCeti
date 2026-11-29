@@ -22,7 +22,7 @@ every family of measurable events `A i : Set (Ω i)`, `(P i).real (A i) → 0` a
 Contiguity is an asymptotic analogue of absolute continuity: it forms a preorder (reflexive and
 transitive), transfers convergence in probability to a constant from `P` to `Q`, follows from
 total variation convergence `tvDist (P i) (Q i) → 0`, and follows from eventual absolute
-continuity `Q i ≪ P i` together with uniform integrability of the likelihood ratios
+continuity `Q i ≪ P i` together with uniform tail control of the likelihood ratios
 `(Q i).rnDeriv (P i)` (a consequence of Le Cam's first lemma).
 
 ## Main definitions
@@ -39,7 +39,7 @@ continuity `Q i ≪ P i` together with uniform integrability of the likelihood r
 * `TauCeti.IsContiguous.tendsto_measureReal_dist_ge_zero` and
   `TauCeti.IsContiguous.tendstoInMeasure_const` — contiguity transfers convergence in probability
   to a constant.
-* `TauCeti.isContiguous_of_absolutelyContinuous_of_uniformlyIntegrable` — eventual absolute
+* `TauCeti.isContiguous_of_absolutelyContinuous_of_measureReal_rnDeriv_gt_le` — eventual absolute
   continuity plus uniform tail control of likelihood ratios implies contiguity.
 * `TauCeti.isContiguous_const_of_absolutelyContinuous` — constant finite measures with `Q₀ ≪ P₀`
   are contiguous along any filter.
@@ -132,7 +132,7 @@ theorem IsContiguous.tendstoInMeasure_const {Ω₀ E : Type*} [MeasurableSpace �
 `P i`, `Q i` are finite measures with `Q i ≪ P i` eventually along `l`, and the `Q i`-mass of
 `{ω | C < dQᵢ/dPᵢ (ω)}` can be made uniformly small for large `C`, then `Q` is contiguous to `P`
 along `l`. -/
-theorem isContiguous_of_absolutelyContinuous_of_uniformlyIntegrable {l : Filter ι}
+theorem isContiguous_of_absolutelyContinuous_of_measureReal_rnDeriv_gt_le {l : Filter ι}
     {P Q : (i : ι) → Measure (Ω i)} [∀ i, IsFiniteMeasure (P i)] [∀ i, IsFiniteMeasure (Q i)]
     (hac : ∀ᶠ i in l, Q i ≪ P i)
     (hui : ∀ ε > 0, ∃ C : ℝ≥0,

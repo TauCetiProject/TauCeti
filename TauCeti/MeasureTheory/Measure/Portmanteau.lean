@@ -59,12 +59,12 @@ approximations of nonnegative bounded continuous functions.
 * `MeasureTheory.ProbabilityMeasure.eventually_measure_pos_of_tendsto_of_mem_support` — along a
   weakly convergent family of probability measures, every neighbourhood of a point of the support
   of the limit eventually has positive mass.
-* `MeasureTheory.ProbabilityMeasure.tendsto_of_forall_isOpen_le_liminf_of_filter` — open-set
+* `MeasureTheory.ProbabilityMeasure.tendsto_of_forall_isOpen_le_liminf` — open-set
   portmanteau implication `(O) ⇒ (T)` along an arbitrary filter, without countable generation.
 * `MeasureTheory.ProbabilityMeasure.limsup_measureReal_le_of_forall_lipschitz_integral_tendsto` —
   convergence of bounded Lipschitz integrals along an arbitrary filter implies the closed-set
   `limsup` bound `limsup (μs ·).real s ≤ μ.real s`.
-* `MeasureTheory.ProbabilityMeasure.tendsto_iff_forall_lipschitz_integral_tendsto_of_filter` —
+* `MeasureTheory.ProbabilityMeasure.tendsto_iff_forall_lipschitz_integral_tendsto` —
   bounded Lipschitz portmanteau characterization `(T) ⇔ (Lip)` along an arbitrary filter, without
   countable generation.
 
@@ -74,14 +74,14 @@ approximations of nonnegative bounded continuous functions.
   adapted from the thickened-indicator closed-set `limsup` bound in the reverse direction of
   Mathlib's `MeasureTheory.tendsto_iff_forall_lipschitz_integral_tendsto`
   (`Mathlib/MeasureTheory/Measure/Portmanteau.lean`).
-* `MeasureTheory.ProbabilityMeasure.tendsto_iff_forall_lipschitz_integral_tendsto_of_filter`
+* `MeasureTheory.ProbabilityMeasure.tendsto_iff_forall_lipschitz_integral_tendsto`
   retains Mathlib's derivation of those closed-set `limsup` bounds (via
   `MeasureTheory.ProbabilityMeasure.limsup_measureReal_le_of_forall_lipschitz_integral_tendsto`),
   and replaces only the step from closed-set bounds to weak convergence—which in Mathlib requires
   `Filter.IsCountablyGenerated`—with
   `MeasureTheory.limsup_measure_closed_le_iff_liminf_measure_open_ge`
   and the arbitrary-filter finite Riemann-sum `(O) ⇒ (T)` argument in
-  `MeasureTheory.ProbabilityMeasure.tendsto_of_forall_isOpen_le_liminf_of_filter`.
+  `MeasureTheory.ProbabilityMeasure.tendsto_of_forall_isOpen_le_liminf`.
 
 ## References
 
@@ -368,7 +368,7 @@ namespace MeasureTheory.ProbabilityMeasure
 arbitrary filter `L` for every open set `U`, then `μs` converges weakly to `μ`. Unlike Mathlib's
 `MeasureTheory.tendsto_of_forall_isOpen_le_liminf`, no countable-generation assumption on `L` is
 required. -/
-theorem tendsto_of_forall_isOpen_le_liminf_of_filter
+theorem tendsto_of_forall_isOpen_le_liminf
     {X ι : Type*} [MeasurableSpace X] [TopologicalSpace X] [OpensMeasurableSpace X]
     {L : Filter ι} {μs : ι → ProbabilityMeasure X} {μ : ProbabilityMeasure X}
     (hopen : ∀ U : Set X, IsOpen U → μ U ≤ L.liminf (fun i ↦ μs i U)) :
@@ -470,7 +470,7 @@ along an arbitrary filter `L` on a pseudo-emetric space with opens-measurable st
 equivalent to convergence of integrals of all bounded Lipschitz functions. Unlike Mathlib's
 `MeasureTheory.tendsto_iff_forall_lipschitz_integral_tendsto`, no countable-generation assumption
 on `L` is required. -/
-theorem tendsto_iff_forall_lipschitz_integral_tendsto_of_filter
+theorem tendsto_iff_forall_lipschitz_integral_tendsto
     {X ι : Type*} [PseudoEMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
     {L : Filter ι} {μs : ι → ProbabilityMeasure X} {μ : ProbabilityMeasure X} :
     Tendsto μs L (𝓝 μ) ↔
@@ -492,7 +492,7 @@ theorem tendsto_iff_forall_lipschitz_integral_tendsto_of_filter
     rwa [ENNReal.ofReal_limsup_toReal (C := 1) (Eventually.of_forall fun _ ↦ prob_le_one),
       ENNReal.ofReal_toReal (measure_ne_top _ _)] at hle
   have hopen := limsup_measure_closed_le_iff_liminf_measure_open_ge.mp hclosed
-  refine tendsto_of_forall_isOpen_le_liminf_of_filter fun U hU ↦ ENNReal.coe_le_coe.1 ?_
+  refine tendsto_of_forall_isOpen_le_liminf fun U hU ↦ ENNReal.coe_le_coe.1 ?_
   simpa only [ENNReal.ofNNReal_liminf
     (isBoundedUnder_of ⟨1, fun _ ↦ apply_le_one _ _⟩).isCoboundedUnder_ge,
     ennreal_coeFn_eq_coeFn_toMeasure] using hopen U hU

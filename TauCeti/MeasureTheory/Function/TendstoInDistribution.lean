@@ -51,7 +51,7 @@ assumptions.
   (`Mathlib/MeasureTheory/Function/ConvergenceInDistribution.lean`), splitting the integral on a
   null-measurable Lipschitz deviation event instead of `{δ ≤ ‖Y - X‖}` and replacing Mathlib's
   countably generated Lipschitz portmanteau theorem with
-  `MeasureTheory.ProbabilityMeasure.tendsto_iff_forall_lipschitz_integral_tendsto_of_filter`.
+  `MeasureTheory.ProbabilityMeasure.tendsto_iff_forall_lipschitz_integral_tendsto`.
 
 ## References
 
@@ -177,13 +177,13 @@ protected theorem TendstoInDistribution.congr_of_tendstoInMeasure_dist
   forall_aemeasurable := hY
   aemeasurable_limit := hXZ.aemeasurable_limit
   tendsto := by
-    apply ProbabilityMeasure.tendsto_iff_forall_lipschitz_integral_tendsto_of_filter.2
+    apply ProbabilityMeasure.tendsto_iff_forall_lipschitz_integral_tendsto.2
     rintro F ⟨M, hF_bd⟩ ⟨L, hF_lip⟩
     let L' : NNReal := max L 1
     have hL' : 0 < L' := lt_of_lt_of_le zero_lt_one (le_max_right L 1)
     have hF_lip' : LipschitzWith L' F := hF_lip.weaken (le_max_left L 1)
     have hX_lim : Tendsto (fun i ↦ ∫ x, F x ∂(μ''.map (X i))) l (𝓝 (∫ x, F x ∂(μ'.map Z))) := by
-      simpa using ProbabilityMeasure.tendsto_iff_forall_lipschitz_integral_tendsto_of_filter.1
+      simpa using ProbabilityMeasure.tendsto_iff_forall_lipschitz_integral_tendsto.1
         hXZ.tendsto F ⟨M, hF_bd⟩ ⟨L', hF_lip'⟩
     refine hX_lim.congr_dist ?_
     rw [Metric.tendsto_nhds]

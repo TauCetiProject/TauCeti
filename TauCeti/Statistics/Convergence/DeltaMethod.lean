@@ -30,9 +30,9 @@ method.
   `aₙ • (g (Tₙ) - g θ) - D (aₙ • (Tₙ - θ))` converges to `0` in probability whenever `aₙ → ∞` and
   `aₙ • (Tₙ - θ)` is bounded in probability under a finite measure, with no measurability
   assumptions.
-* `TauCeti.tendstoInDistribution_of_hasFDerivAt` — general-rate delta method in seminormed real
+* `TauCeti.tendstoInDistribution_delta_method` — general-rate delta method in seminormed real
   vector spaces without second-countability assumptions.
-* `TauCeti.tendstoInDistribution_delta_method` — the classical `√n`-rate delta method.
+* `TauCeti.tendstoInDistribution_delta_method_sqrt` — the classical `√n`-rate delta method.
 
 ## References
 
@@ -113,7 +113,7 @@ theorem tendstoInMeasure_delta_method_remainder
 `aₙ → ∞` and `g : E → F` is Fréchet differentiable at `θ` with derivative `D`, with each `g ∘ Tₙ`
 almost-everywhere measurable, then `aₙ • (g (Tₙ) - g θ) → D ∘ Z` in distribution. Neither
 second countability nor `BorelSpace E` is required. -/
-theorem tendstoInDistribution_of_hasFDerivAt
+theorem tendstoInDistribution_delta_method
     {Ω' : Type*} [MeasurableSpace Ω']
     [MeasurableSpace E] [OpensMeasurableSpace E]
     [SeminormedAddCommGroup F] [NormedSpace ℝ F] [MeasurableSpace F] [BorelSpace F]
@@ -135,7 +135,7 @@ theorem tendstoInDistribution_of_hasFDerivAt
 /-- **The delta method** at the classical `√n` rate. If `√n • (Tₙ - θ) → Z` in distribution and
 `g : E → F` is Fréchet differentiable at `θ` with derivative `D`, with each `g ∘ Tₙ`
 almost-everywhere measurable, then `√n • (g (Tₙ) - g θ) → D ∘ Z` in distribution. -/
-theorem tendstoInDistribution_delta_method
+theorem tendstoInDistribution_delta_method_sqrt
     {Ω' : Type*} [MeasurableSpace Ω']
     [MeasurableSpace E] [OpensMeasurableSpace E]
     [SeminormedAddCommGroup F] [NormedSpace ℝ F] [MeasurableSpace F] [BorelSpace F]
@@ -147,7 +147,7 @@ theorem tendstoInDistribution_delta_method
     (hd : HasFDerivAt g D θ) :
     TendstoInDistribution (fun (n : ℕ) ω ↦ √(n : ℝ) • (g (T n ω) - g θ)) atTop (D ∘ Z)
       (fun _ ↦ μ) μ' :=
-  tendstoInDistribution_of_hasFDerivAt
+  tendstoInDistribution_delta_method
     (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop) hlim hgT hd
 
 end TauCeti
