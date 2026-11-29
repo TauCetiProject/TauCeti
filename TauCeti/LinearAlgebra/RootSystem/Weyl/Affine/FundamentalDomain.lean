@@ -99,30 +99,34 @@ private lemma eq_intCast_of_add_lt_intCast {R : Type*} [Ring R] [LinearOrder R]
     [IsStrictOrderedRing R] {u δ e : R} {k : ℤ} (hu1 : -1 ≤ u) (hk : k < 0 ∨ k = 0 ∧ 0 ≤ u)
     (h0 : 0 < u → e < u) (h1 : 0 < u + 1 → e < u + 1) (he1 : e < 1) (hneg : -e ≤ δ)
     (hlt : u + δ < k) : u = k := by
-  have hsub : u - e ≤ u + δ := by
-    rw [sub_eq_add_neg]
-    exact add_le_add_right hneg u
   obtain rfl | rfl | hk2 : k = 0 ∨ k = -1 ∨ k ≤ -2 := by
     rcases hk with hk | ⟨rfl, -⟩ <;> omega
   · simp only [Int.cast_zero] at hlt ⊢
     rcases (hk.resolve_left (by omega)).2.eq_or_lt with h0' | h0'
     · exact h0'.symm
-    · exact absurd (sub_lt_zero.mp (hsub.trans_lt hlt)) (h0 h0').not_gt
+    · have : 0 < u + δ := calc
+        (0 : R) = u + -u := by abel
+        _ < u + -e := by gcongr; exact h0 h0'
+        _ ≤ u + δ := by gcongr
+      exact (this.trans hlt).false.elim
   · simp only [Int.cast_neg, Int.cast_one] at hlt ⊢
     rcases hu1.eq_or_lt with h1' | h1'
     · exact h1'.symm
-    · have hu1pos : 0 < u + 1 := neg_lt_iff_pos_add.mp h1'
-      have hlt' : u + 1 - e < 0 := by
-        rw [add_sub_right_comm]
-        exact (add_lt_add_left (hsub.trans_lt hlt) (1 : R)).trans_eq (neg_add_cancel (1 : R))
-      exact absurd (sub_lt_zero.mp hlt') (h1 hu1pos).not_gt
+    · have hu1pos : 0 < u + 1 := calc
+        (0 : R) = -1 + 1 := by abel
+        _ < u + 1 := by gcongr
+      have : (-1 : R) < u + δ := calc
+        (-1 : R) = u + -(u + 1) := by abel
+        _ < u + -e := by gcongr; exact h1 hu1pos
+        _ ≤ u + δ := by gcongr
+      exact (this.trans hlt).false.elim
   · have hk2' : (k : R) ≤ -2 := by exact_mod_cast hk2
-    have hlt' : (-1 : R) - e < -2 :=
-      ((sub_le_sub_right hu1 e).trans_lt (hsub.trans_lt hlt)).trans_le hk2'
-    have hlt'' : (1 : R) - e < 0 := by
-      have h := (add_lt_add_left hlt' (2 : R)).trans_eq (neg_add_cancel (2 : R))
-      rwa [sub_add_eq_add_sub, ← one_add_one_eq_two, ← add_assoc, neg_add_cancel, zero_add] at h
-    exact absurd (sub_lt_zero.mp hlt'') he1.not_gt
+    have : (-2 : R) < u + δ := calc
+      (-2 : R) = -1 + -1 := by norm_num
+      _ ≤ u + -1 := by gcongr
+      _ < u + -e := by gcongr
+      _ ≤ u + δ := by gcongr
+    exact (this.trans (hlt.trans_le hk2')).false.elim
 
 section FundamentalDomain
 
