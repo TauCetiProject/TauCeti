@@ -69,8 +69,11 @@ integrable statistics.
   `ProbabilityTheory.iIndepFun.map_fun_eq_infinitePi_map`, and
   `ProbabilityTheory.iIndepFun_iff_map_fun_eq_infinitePi_map`
   (`Mathlib/Probability/Independence/InfinitePi.lean`).
-* `TauCeti.ae_tendsto_sampleMean_of_iid` and `TauCeti.tendstoInMeasure_sampleMean_of_iid` reduce to
-  Mathlib's `ProbabilityTheory.strong_law_ae` (`Mathlib/Probability/StrongLaw.lean`) and
+* `TauCeti.ae_tendsto_sampleMean_of_iid` generalizes the former coordinate-process proof of
+  `TauCeti.Probability.strong_law_ae_infinitePi` (`TauCeti/Probability/StrongLaw.lean`) from
+  `Measure.infinitePi` to an arbitrary i.i.d. sequence, reducing to Mathlib's
+  `ProbabilityTheory.strong_law_ae` (`Mathlib/Probability/StrongLaw.lean`);
+  `TauCeti.tendstoInMeasure_sampleMean_of_iid` follows via
   `MeasureTheory.tendstoInMeasure_of_tendsto_ae`
   (`Mathlib/MeasureTheory/Function/ConvergenceInMeasure.lean`).
 
