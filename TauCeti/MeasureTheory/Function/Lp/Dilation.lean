@@ -583,3 +583,31 @@ theorem compContinuousLinearEquivAddRestrict_comp {H : Type*} [NormedAddCommGrou
 end Affine
 
 end MeasureTheory.Lp
+
+namespace MeasureTheory
+
+open scoped ENNReal
+
+/-- Dilating the argument and multiplying by the inverse scale preserves `Lᵖ` and sends a
+function supported almost everywhere in `|x| ≤ t / c` to one supported in `|x| ≤ t`. -/
+theorem MemLp.memLp_scaled_density_and_ae_zero
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {p : ℝ≥0∞}
+    {t c : ℝ} (hc : 0 < c) {g : ℝ → F} (hg : MemLp g p)
+    (h : ∀ᵐ ξ ∂volume, t < c * |ξ| → g ξ = 0) :
+    let φ : ℝ → F := fun s ↦ c⁻¹ • g (c⁻¹ * s)
+    MemLp φ p ∧ ∀ᵐ s ∂volume, t < |s| → φ s = 0 := by
+  have hq := Measure.quasiMeasurePreserving_smul (volume : Measure ℝ) (inv_ne_zero hc.ne')
+  have hd : MemLp (fun s : ℝ ↦ g (c⁻¹ * s)) p := by
+    have hnorm : eLpNorm (fun s : ℝ ↦ g (c⁻¹ • s)) p volume < ∞ := by
+      rw [Measure.eLpNorm_comp_inv_smul volume g hc.ne' p]
+      exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top hg.eLpNorm_lt_top
+    exact memLp_iff.mpr (by simpa only [smul_eq_mul] using hnorm)
+  refine ⟨hd.const_smul (c⁻¹ : ℝ), ?_⟩
+  filter_upwards [hq.ae h] with s hs hst
+  have habs : c * |c⁻¹ * s| = |s| := by
+    rw [abs_mul, abs_of_pos (inv_pos.mpr hc), ← mul_assoc, mul_inv_cancel₀ hc.ne', one_mul]
+  have hs' : t < c * |c⁻¹ * s| := by rwa [habs]
+  simp only [smul_eq_mul] at hs
+  simp only [hs hs', smul_zero]
+
+end MeasureTheory
