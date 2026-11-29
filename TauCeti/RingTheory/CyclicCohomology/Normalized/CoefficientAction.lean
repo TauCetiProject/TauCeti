@@ -6,16 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.CyclicCohomology.Normalized.TensorCoordinates
-import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 import Mathlib.LinearAlgebra.TensorProduct.Map
+import Mathlib.RingTheory.TensorProduct.Maps
 import TauCeti.Algebra.Homology.Linear
 import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
 # Coefficient action on normalized Hochschild chains
 
-For a commutative algebra, multiplication of the zeroth tensor factor gives a chain
-endomorphism. This action commutes with the Hochschild boundary and induces an action
+Multiplication of the zeroth tensor factor acts on every normalized chain group.
+For a commutative algebra, this action commutes with the Hochschild boundary and induces an action
 on normalized Hochschild homology.
 -/
 
@@ -28,23 +28,48 @@ open scoped TensorProduct
 
 namespace TauCeti.normalizedHochschildChains
 
-variable (R A : Type*) [CommRing R] [CommRing A] [Algebra R A]
+section ChainGroup
+
+variable (R A : Type*) [CommRing R] [Ring A] [Algebra R A]
+
+private def zerothFactorAlgHom (n : ℕ) : A →ₐ[R] Module.End R (normalizedHochschildChains R A n) :=
+  ((tensorEquiv R A n).symm.conjAlgEquiv R).toAlgHom.comp
+    ((Module.End.rTensorAlgHom R A (⨂[R] (_ : Fin n), A ⧸ Submodule.span R {(1 : A)})).comp
+      (Algebra.lsmul R R A))
+
+/-- On each chain group, the zeroth-factor endomorphisms form a ring action. -/
+def zerothFactorAction (n : ℕ) : A →+* Module.End R (normalizedHochschildChains R A n) :=
+  (zerothFactorAlgHom R A n).toRingHom
 
 /-- Multiplication of the zeroth factor of a normalized Hochschild chain. -/
 def zerothFactorMul (n : ℕ) (a : A) : Module.End R (normalizedHochschildChains R A n) :=
-  (tensorEquiv R A n).symm.toLinearMap ∘ₗ
-    TensorProduct.map ((LinearMap.lsmul A A a).restrictScalars R) LinearMap.id ∘ₗ
-      (tensorEquiv R A n).toLinearMap
+  zerothFactorAlgHom R A n a
+
+/-- The bundled chain-group action evaluates as multiplication of the zeroth factor. -/
+@[simp]
+theorem zerothFactorAction_apply (n : ℕ) (a : A) :
+    zerothFactorAction R A n a = zerothFactorMul R A n a := (rfl)
 
 /-- The coefficient action on a normalized tensor multiplies its first entry. -/
 @[simp]
 theorem zerothFactorMul_tensor (n : ℕ) (a : A) (x : Fin (n + 1) → A) :
     zerothFactorMul R A n a (tensor R A n x) =
       tensor R A n (Fin.cons (a * x 0) (Fin.tail x)) := by
-  simp only [zerothFactorMul, LinearMap.comp_apply, LinearEquiv.coe_coe,
-    tensorEquiv_tensor, TensorProduct.map_tmul, LinearMap.restrictScalars_apply,
-    LinearMap.lsmul_apply, smul_eq_mul, LinearMap.id_apply]
+  simp only [zerothFactorMul, zerothFactorAlgHom, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
+    LinearEquiv.conjAlgEquiv_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    LinearEquiv.symm_symm, tensorEquiv_tensor, Module.End.rTensorAlgHom_apply_apply,
+    TensorProduct.liftAux_tmul, LinearMap.comp_apply, Algebra.lsmul_apply, smul_eq_mul]
   exact tensorEquiv_symm_tmul R A (a * x 0) (Fin.tail x)
+
+/-- The coefficient action extends the base-ring action on each chain group. -/
+theorem zerothFactorMul_algebraMap (n : ℕ) (r : R) :
+    zerothFactorMul R A n (algebraMap R A r) = r • 1 := by
+  rw [zerothFactorMul, (zerothFactorAlgHom R A n).commutes, Module.algebraMap_end_eq_smul_id]
+  rfl
+
+end ChainGroup
+
+variable (R A : Type*) [CommRing R] [CommRing A] [Algebra R A]
 
 private theorem hochschildFace_zerothFactorMul (a : A) (n : ℕ) (i : Fin (n + 2))
     (x : Fin (n + 2) → A) :
@@ -96,33 +121,6 @@ def zerothFactorHomologyMap (n : ℕ) (a : A) :
   HomologicalComplex.homologyMap (zerothFactorChainMap R A a) n
 
 
-/-- On each chain group, the zeroth-factor endomorphisms form a ring action. -/
-def zerothFactorAction (n : ℕ) : A →+* Module.End R (normalizedHochschildChains R A n) where
-  toFun := zerothFactorMul R A n
-  map_zero' := by
-    apply hom_ext
-    intro x
-    rw [zerothFactorMul_tensor, zero_mul, LinearMap.zero_apply]
-    exact (tensor R A n).map_coord_zero 0 (Fin.cons_zero _ _)
-  map_one' := by
-    apply hom_ext
-    intro x
-    rw [zerothFactorMul_tensor, one_mul, Fin.cons_self_tail]
-    rfl
-  map_add' a b := by
-    apply hom_ext
-    intro x
-    rw [zerothFactorMul_tensor, add_mul, LinearMap.add_apply, zerothFactorMul_tensor,
-      zerothFactorMul_tensor]
-    simpa only [MultilinearMap.curryLeft_apply, add_apply] using
-      congrArg (fun f : (Fin n → A) →ₘₗ[R] normalizedHochschildChains R A n ↦ f (Fin.tail x))
-        ((tensor R A n).curryLeft.map_add (a * x 0) (b * x 0))
-  map_mul' a b := by
-    apply hom_ext
-    intro x
-    rw [zerothFactorMul_tensor, mul_apply_eq_comp, zerothFactorMul_tensor, zerothFactorMul_tensor]
-    simp only [Fin.cons_zero, Fin.tail_cons, mul_assoc]
-
 /-- The component of the zeroth-factor chain map is the corresponding coefficient endomorphism. -/
 theorem zerothFactorChainMap_f (a : A) (n : ℕ) :
     (zerothFactorChainMap R A a).f n ≫ (chainComplexXIso R A n).hom =
@@ -137,7 +135,9 @@ private theorem zerothFactorChainMap_add (a b : A) :
   simp only [HomologicalComplex.add_f_apply, Preadditive.add_comp, zerothFactorChainMap_f,
     ← Preadditive.comp_add]
   congr 1
-  exact ModuleCat.hom_ext ((zerothFactorAction R A n).map_add a b)
+  apply ModuleCat.hom_ext
+  simpa only [zerothFactorAction_apply, ModuleCat.hom_ofHom, ModuleCat.hom_add]
+    using (zerothFactorAction R A n).map_add a b
 
 private theorem zerothFactorChainMap_mul (a b : A) :
     zerothFactorChainMap R A (a * b) = zerothFactorChainMap R A b ≫ zerothFactorChainMap R A a := by
@@ -149,7 +149,8 @@ private theorem zerothFactorChainMap_mul (a b : A) :
     zerothFactorChainMap_f, Category.assoc]
   congr 1
   apply ModuleCat.hom_ext
-  exact (zerothFactorAction R A n).map_mul a b
+  simpa only [zerothFactorAction_apply, ModuleCat.hom_ofHom, ModuleCat.hom_comp,
+    Module.End.mul_eq_comp] using (zerothFactorAction R A n).map_mul a b
 
 private theorem zerothFactorChainMap_zero : zerothFactorChainMap R A 0 = 0 := by
   apply HomologicalComplex.Hom.ext
@@ -158,7 +159,8 @@ private theorem zerothFactorChainMap_zero : zerothFactorChainMap R A 0 = 0 := by
   rw [HomologicalComplex.zero_f, zero_comp, zerothFactorChainMap_f]
   have hd : ModuleCat.ofHom (zerothFactorMul R A n 0) =
       (0 : ModuleCat.of R (normalizedHochschildChains R A n) ⟶ _) :=
-    ModuleCat.hom_ext (zerothFactorAction R A n).map_zero
+    ModuleCat.hom_ext (by simpa only [zerothFactorAction_apply, ModuleCat.hom_ofHom,
+      ModuleCat.hom_zero] using (zerothFactorAction R A n).map_zero)
   rw [hd, comp_zero]
 
 private theorem zerothFactorChainMap_one : zerothFactorChainMap R A 1 = 𝟙 _ := by
@@ -168,7 +170,8 @@ private theorem zerothFactorChainMap_one : zerothFactorChainMap R A 1 = 𝟙 _ :
   rw [HomologicalComplex.id_f, Category.id_comp, zerothFactorChainMap_f]
   have hd : ModuleCat.ofHom (zerothFactorMul R A n 1) =
       (𝟙 (ModuleCat.of R (normalizedHochschildChains R A n))) :=
-    ModuleCat.hom_ext (zerothFactorAction R A n).map_one
+    ModuleCat.hom_ext (by simpa only [zerothFactorAction_apply, ModuleCat.hom_ofHom,
+      ModuleCat.hom_id, Module.End.one_eq_id] using (zerothFactorAction R A n).map_one)
   rw [hd, Category.comp_id]
 
 /-- The action of the coefficient algebra on normalized Hochschild homology. -/
@@ -191,15 +194,10 @@ def zerothFactorHomologyAction (n : ℕ) :
       ModuleCat.hom_comp, Module.End.mul_eq_comp]
 
 
-private theorem zerothFactorMul_algebraMap (n : ℕ) (r : R) :
-    zerothFactorMul R A n (algebraMap R A r) = r • 1 := by
-  apply hom_ext
-  intro x
-  rw [zerothFactorMul_tensor, ← Algebra.smul_def, LinearMap.smul_apply, one_apply_eq_self]
-  have h := congrArg (fun f : (Fin n → A) →ₘₗ[R] normalizedHochschildChains R A n ↦ f (Fin.tail x))
-    ((tensor R A n).curryLeft.map_smul r (x 0))
-  simpa only [MultilinearMap.curryLeft_apply, RingHom.id_apply, smul_apply, Fin.cons_self_tail]
-    using h
+/-- The bundled homology action evaluates as the induced map on homology. -/
+@[simp]
+theorem zerothFactorHomologyAction_apply (n : ℕ) (a : A) :
+    zerothFactorHomologyAction R A n a = (zerothFactorHomologyMap R A n a).hom := (rfl)
 
 private theorem zerothFactorChainMap_algebraMap (r : R) :
     zerothFactorChainMap R A (algebraMap R A r) = r • 𝟙 _ := by
