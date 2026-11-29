@@ -44,12 +44,6 @@ variable {ι : Type*}
 /-- The unanimity function of `S` pays one to a coalition containing `S` and zero otherwise. -/
 def unanimity [DecidableEq ι] (S : Finset ι) : Finset ι → ℝ := IncidenceAlgebra.zeta ℝ S
 
-/-- The unanimity function takes only the values zero and one. -/
-theorem unanimity_eq_zero_or_eq_one [DecidableEq ι] (S T : Finset ι) :
-    unanimity S T = 0 ∨ unanimity S T = 1 := by
-  rw [unanimity, IncidenceAlgebra.zeta_apply]
-  split_ifs <;> simp
-
 /-- The unanimity function of the empty coalition is constant one. -/
 @[simp]
 theorem unanimity_empty [DecidableEq ι] : unanimity (∅ : Finset ι) = 1 := by
@@ -112,17 +106,18 @@ theorem dividend_apply (v : Finset ι → ℝ) (S : Finset ι) :
 theorem dividend_empty (v : Finset ι → ℝ) : dividend v ∅ = v ∅ := by
   simp [dividend_apply]
 
+private theorem dividend_eq_sum_mu [DecidableEq ι] (v : Finset ι → ℝ) (S : Finset ι) :
+    dividend v S = ∑ R ∈ Iic S, IncidenceAlgebra.mu ℝ R S * v R := by
+  rw [dividend_apply, Iic_eq_powerset]
+  apply sum_congr rfl
+  intro R hR
+  rw [incidenceAlgebra_mu_of_subset (mem_powerset.mp hR)]
+
 /-- The worth of a coalition is the sum of the dividends of its subcoalitions. -/
 theorem sum_powerset_dividend (v : Finset ι → ℝ) (T : Finset ι) :
     ∑ S ∈ T.powerset, dividend v S = v T := by
   classical
-  have hmu (S : Finset ι) :
-      dividend v S = ∑ R ∈ Iic S, IncidenceAlgebra.mu ℝ R S * v R := by
-    rw [dividend_apply, Iic_eq_powerset]
-    apply sum_congr rfl
-    intro R hR
-    rw [incidenceAlgebra_mu_of_subset (mem_powerset.mp hR)]
-  simp_rw [hmu, ← Iic_eq_powerset]
+  simp_rw [dividend_eq_sum_mu, ← Iic_eq_powerset]
   exact IncidenceAlgebra.sum_Iic_sum_Iic_mu_mul v T
 
 /-- The map sending a set function to its family of Harsanyi dividends is linear. -/
@@ -141,13 +136,9 @@ theorem dividendLinearMap_apply (v : Finset ι → ℝ) : dividendLinearMap v = 
 theorem _root_.Finset.dividend_unanimity [DecidableEq ι] (S T : Finset ι) :
     dividend (unanimity S) T = if S = T then 1 else 0 := by
   classical
-  rw [dividend_apply]
+  rw [dividend_eq_sum_mu, Iic_eq_powerset]
+  simp_rw [unanimity, mul_comm (IncidenceAlgebra.mu ℝ _ _)]
   calc
-    _ = ∑ R ∈ T.powerset, IncidenceAlgebra.zeta ℝ S R *
-        IncidenceAlgebra.mu ℝ R T := by
-      apply sum_congr rfl
-      intro R hR
-      rw [incidenceAlgebra_mu_of_subset (mem_powerset.mp hR), unanimity, mul_comm]
     _ = (IncidenceAlgebra.zeta ℝ * IncidenceAlgebra.mu ℝ :
         IncidenceAlgebra ℝ (Finset ι)) S T := by
       rw [IncidenceAlgebra.mul_apply, Icc_eq_filter_powerset, sum_filter]
@@ -161,11 +152,16 @@ dividend on every other coalition. -/
 theorem dividend_sum (a : ι → ℝ) (T : Finset ι) :
     dividend (fun S ↦ ∑ i ∈ S, a i) T = if T.card = 1 then ∑ i ∈ T, a i else 0 := by
   classical
-  simp only [dividend_apply, mul_sum]
-  rw [sum_comm' (t' := T) (s' := fun i ↦ Icc {i} T) fun S i ↦ by
-    simp only [mem_powerset, mem_Icc, singleton_subset_iff]
-    exact ⟨fun ⟨hST, hiS⟩ ↦ ⟨⟨hiS, hST⟩, hST hiS⟩, fun h ↦ ⟨h.1.2, h.1.1⟩⟩]
-  simp_rw [← sum_mul, sum_Icc_neg_one_pow_card_sub_card_right]
+  have hlocal : dividend (fun S ↦ ∑ i ∈ S, a i) T =
+      dividend (∑ i ∈ T, a i • unanimity {i}) T := by
+    simp only [dividend_apply]
+    apply sum_congr rfl
+    intro R hR
+    simp [Finset.sum_apply, Pi.smul_apply, unanimity, singleton_subset_iff,
+      inter_eq_right.mpr (mem_powerset.mp hR)]
+  rw [hlocal, ← dividendLinearMap_apply, map_sum]
+  simp only [map_smul, dividendLinearMap_apply, Finset.sum_apply, Pi.smul_apply,
+    smul_eq_mul, dividend_unanimity]
   by_cases h : T.card = 1
   · obtain ⟨i, rfl⟩ := card_eq_one.mp h
     simp
