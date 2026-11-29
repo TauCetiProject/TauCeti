@@ -9,14 +9,16 @@ public import TauCeti.Dynamics.Ergodic.MeasureEntropy.CoverCount
 public import TauCeti.InformationTheory.LabelEntropy
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.InformationTheory.PartitionEntropy.Finite
-import TauCeti.InformationTheory.PartitionEntropy.Weighted
+import TauCeti.InformationTheory.LabelEntropy.Weighted
+import TauCeti.MeasureTheory.Function.MeasurableSelection
 
 /-!
 # Weighted counting for dynamical covers
 
-A finite dynamical cover admits a measurable label choosing one of its centers. For a partially
-separated itinerary, the center and the binary pattern of ordinary entries determine the
-itinerary. Applying the Gibbs bound to the center label estimates entropy plus mean weight.
+A finite dynamical cover bounds the entropy of a separated itinerary plus the mean of an
+integrable weight. The bound is the log-sum-exp of the weights at the cover centers, plus the
+weight oscillation on a dynamical ball and a binary-label cost. For orbit sums of a continuous
+potential, this gives the finite-cover estimate used in the pressure variational lower bound.
 -/
 
 public section
@@ -27,23 +29,6 @@ open scoped ENNReal
 namespace TauCeti
 
 variable {X ι : Type*} [MeasurableSpace X]
-
-private theorem exists_measurable_mem_fin_cover {n : ℕ} {F : Fin n → Set X}
-    (hF : ∀ i, MeasurableSet (F i)) (hcover : ∀ x, ∃ i, x ∈ F i) :
-    ∃ a : X → Fin n, Measurable a ∧ ∀ x, x ∈ F (a x) := by
-  classical
-  have hmem (x : X) : ∃ i, x ∈ disjointed F i := by
-    simpa only [← mem_iUnion, iUnion_disjointed] using hcover x
-  choose a ha using hmem
-  refine ⟨a, measurable_to_countable' fun i ↦ ?_, fun x ↦ disjointed_subset F (a x) (ha x)⟩
-  have hpre : a ⁻¹' {i} = disjointed F i := by
-    ext x
-    simp only [mem_preimage, mem_singleton_iff]
-    exact ⟨fun h ↦ h ▸ ha x, fun hx ↦ by
-      by_contra h
-      exact Set.disjoint_left.1 (disjoint_disjointed F h) (ha x) hx⟩
-  rw [hpre, disjointed_eq_inter_compl]
-  exact (hF i).inter (MeasurableSet.iInter fun j ↦ MeasurableSet.iInter fun _ ↦ (hF j).compl)
 
 variable {μ : Measure X} [IsProbabilityMeasure μ]
 
@@ -113,9 +98,7 @@ theorem IsInlSeparated.labelEntropy_iteratedPartitionLabel_add_integral_le
   have he : ∑ i, Real.exp (W (c i)) = ∑ y ∈ s, Real.exp (W y) := by
     rw [← Finset.sum_coe_sort s (fun y ↦ Real.exp (W y))]
     exact Fintype.sum_equiv e _ _ fun _ ↦ rfl
-  change labelEntropy μ a + (∫ x, W (c (a x)) ∂μ) ≤
-    Real.log (∑ i, Real.exp (W (c i))) at hG
-  rw [he] at hG
+  simp only [Function.comp_apply, he] at hG
   linarith
 
 end TauCeti

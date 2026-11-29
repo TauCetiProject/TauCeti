@@ -25,9 +25,10 @@ import TauCeti.MeasureTheory.Measure.Regular
 /-!
 # Entropy plus mean potential is bounded by topological pressure
 
-The lower bound in the pressure variational principle follows by restricting finite labels to
-separated compact cores and applying weighted dynamical-cover counting. The fixed binary-label
-cost disappears by passing to iterates.
+For an invariant weakly regular probability on a compact uniform space with measurable opens,
+the Kolmogorov–Sinai entropy plus the mean of a continuous potential is at most the
+topological pressure of the continuous map. This is the lower bound in the variational
+principle, with entropy and pressure allowed to be infinite.
 
 ## References
 
@@ -45,22 +46,6 @@ namespace TauCeti
 variable {X ι : Type*} [MeasurableSpace X] {μ : Measure X} [IsProbabilityMeasure μ]
   {T : X → X} {φ : X → ℝ} {U : SetRel X X}
 
-private theorem partitionEntropyRate_toReal_le_div_labelEntropy
-    [Fintype ι] (ζ : X → ι) {n : ℕ} (hn : 0 < n) :
-    (partitionEntropyRate μ T ζ).toReal ≤ labelEntropy μ (iteratedPartitionLabel T ζ n) / n := by
-  have hn' : (n : ℝ≥0∞) ≠ 0 := by exact_mod_cast hn.ne'
-  have hfin : countablePartitionEntropy μ (iteratedPartitionLabel T ζ n) / n ≠ ∞ :=
-    ENNReal.div_ne_top (countablePartitionEntropy_ne_top _ _) hn'
-  have h := ENNReal.toReal_mono hfin (partitionEntropyRate_le_div hn μ T ζ)
-  rwa [ENNReal.toReal_div, ENNReal.toReal_natCast, toReal_countablePartitionEntropy] at h
-
-omit [IsProbabilityMeasure μ] in
-private theorem partitionEntropyRate_ne_top_of_finite [Finite ι] (ζ : X → ι) :
-    partitionEntropyRate μ T ζ ≠ ∞ := by
-  apply ne_top_of_le_ne_top _ (partitionEntropyRate_le_div (Nat.zero_lt_succ 0) μ T ζ)
-  simp only [Nat.cast_one, div_one]
-  exact countablePartitionEntropy_ne_top _ _
-
 private theorem partitionEntropyRate_add_integral_sub_le_coverPressureEntourage
     [Finite ι] [MeasurableSpace ι] [MeasurableSingletonClass ι]
     (hT : MeasurePreserving T μ μ) (hφ : Integrable φ μ)
@@ -74,6 +59,7 @@ private theorem partitionEntropyRate_add_integral_sub_le_coverPressureEntourage
   let r := (partitionEntropyRate μ T ζ).toReal + (∫ x, φ x ∂μ) - Real.log 2 - ε
   rw [coverPressureEntourage_def, ← expGrowthSup_exp (a := (r : EReal))]
   refine expGrowthSup_eventually_monotone (eventually_atTop.2 ⟨1, fun n hn ↦ ?_⟩)
+  -- Evaluate the exponential growth comparison at the block length `n`.
   change EReal.exp ((r : EReal) * n) ≤ pressureCoverSum T φ U n
   rw [← EReal.coe_natCast, ← EReal.coe_mul, EReal.exp_coe, le_pressureCoverSum_iff]
   intro s hs
@@ -168,8 +154,8 @@ private theorem measureEntropy_add_integral_le_log_two_add_pressure
   have hnotbot : topologicalPressure T φ ≠ ⊥ := by
     apply topologicalPressure_ne_bot_of_abs_sub_le (ψ := (0 : X → ℝ)) (c := ‖φc‖)
     · intro x
-      change |φ x - 0| ≤ ‖φc‖
-      simpa only [sub_zero, ← Real.norm_eq_abs] using (show ‖φ x‖ ≤ ‖φc‖ from φc.norm_coe_le_norm x)
+      simpa only [Pi.zero_apply, sub_zero, ← Real.norm_eq_abs, ContinuousMap.coe_mk, φc] using
+        φc.norm_coe_le_norm x
     · rw [topologicalPressure_zero]
       exact (coverEntropy_nonneg T univ_nonempty).trans_lt' EReal.bot_lt_zero |>.ne'
   by_cases htop : topologicalPressure T φ = ⊤
@@ -224,13 +210,15 @@ theorem measureEntropy_add_integral_le_topologicalPressure
         k * topologicalPressure T φ :=
       topologicalPressure_iterate_of_compactSpace hTc hk0 ⟨φ, hφ⟩
     rw [measureEntropy_iterate hT, hPk, hp,
-      hT.integral_birkhoffSum hφ.integrable_of_compactSpace, nsmul_eq_mul,
-      EReal.coe_ennreal_mul, ← EReal.coe_ennreal_toReal hH, ENNReal.toEReal_natCast,
-      ← EReal.coe_natCast, ← EReal.coe_mul, ← EReal.coe_mul, ← EReal.coe_add,
-      ← EReal.coe_add, EReal.coe_le_coe_iff] at h
+      hT.integral_birkhoffSum hφ.integrable_of_compactSpace, nsmul_eq_mul] at h
+    simp only [EReal.coe_ennreal_mul, ENNReal.toEReal_natCast,
+      ← EReal.coe_ennreal_toReal hH] at h
+    have hscaled : (k : ℝ) * (measureEntropy μ T).toReal + k * (∫ x, φ x ∂μ) ≤
+        Real.log 2 + k * p := by
+      exact_mod_cast h
     have hkpos : (0 : ℝ) < k := by exact_mod_cast Nat.pos_of_ne_zero hk0
     calc
-      _ ≤ (Real.log 2 + k * p) / k := (le_div_iff₀ hkpos).2 (by nlinarith)
+      _ ≤ (Real.log 2 + k * p) / k := (le_div_iff₀ hkpos).2 (by nlinarith only [hscaled])
       _ = _ := by rw [add_div, mul_div_cancel_left₀ _ hkpos.ne']
   have hlim : Tendsto (fun k : ℕ ↦ Real.log 2 / k + p) atTop (𝓝 p) := by
     simpa only [zero_add] using (tendsto_const_div_atTop_nhds_zero_nat (Real.log 2)).add_const p
