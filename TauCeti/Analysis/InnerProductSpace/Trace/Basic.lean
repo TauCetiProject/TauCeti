@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import TauCeti.Analysis.InnerProductSpace.Nondegenerate
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Basis
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 
 /-!
 # Metric trace of a bilinear map
@@ -103,6 +104,20 @@ theorem metricTrace_eq_sum {ι : Type*} [Fintype ι] (B : BilinMap ℝ W N)
     (b : OrthonormalBasis ι ℝ W) : metricTrace B = ∑ i, B (b i) (b i) := by
   rw [metricTrace_apply, InnerProductSpace.canonicalCovariantTensor_eq_sum W b, map_sum]
   simp only [TensorProduct.lift.tmul]
+
+/-- On a real inner product line, the metric trace is the value on any unit vector
+in both slots. -/
+theorem metricTrace_eq_apply_of_finrank_eq_one (B : BilinMap ℝ W N)
+    (hW : Module.finrank ℝ W = 1) {ν : W} (hν : ‖ν‖ = 1) :
+    metricTrace B = B ν ν := by
+  have ho : Orthonormal ℝ (fun _ : Fin 1 ↦ ν) := by
+    rw [orthonormal_iff_ite]
+    intro i j
+    have hij : i = j := Subsingleton.elim _ _
+    simp [hij, hν]
+  obtain ⟨b, hb⟩ := ho.exists_orthonormalBasis_coe_eq (by simpa using hW)
+  rw [metricTrace_eq_sum B b]
+  simp only [hb, Fin.sum_univ_one]
 
 /-- In an arbitrary basis `b`, the metric trace is `∑ᵢ B(bᵢ, b'ᵢ)`, where `b'` is the dual basis of
 `b` for the inner product. The basis need not be orthogonal. -/
