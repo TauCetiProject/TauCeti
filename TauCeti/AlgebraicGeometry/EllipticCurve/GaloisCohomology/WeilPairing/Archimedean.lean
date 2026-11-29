@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.WeilPairing.Orthogonality
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Archimedean.Duality
-import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Algebra.Module.ZMod.Annihilator
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Index.Real
 import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Isogeny.Cardinality
@@ -110,33 +109,10 @@ private theorem tateWeilPairingOfH2MuHom_eq_zero_of_mem_ker {m : ℕ}
   rw [← W.range_kummerMap m hm] at ha hb
   exact W.tateWeilPairingOfH2MuHom_eq_zero_of_mem_range_kummerMap hm h ha hb
 
-private theorem natCard_torsionBy_zero_eq_zero [DecidableEq F]
-    (hcase : Nonempty (F ≃+* ℝ) ∨ Subsingleton (Gal F)) :
-    Nat.card (AddSubgroup.torsionBy W.toAffine.Point (0 : ℤ)) = 0 := by
-  have : Infinite W.toAffine.Point := not_finite_iff_infinite.mp fun _ => by
-    obtain ⟨k, hk, hkgt, hkF₀⟩ := exists_prime_lt_natCast_ne_zero F (Nat.card W.toAffine.Point)
-    have hk0 : k ≠ 0 := hk.ne_zero
-    have hkF : IsUnit (k : F) := isUnit_iff_ne_zero.mpr hkF₀
-    have hkle : Nat.card (AddSubgroup.torsionBy W.toAffine.Point k) ≤
-        Nat.card W.toAffine.Point := by
-      rw [AddSubgroup.card_eq_card_quotient_mul_card_addSubgroup
-        (AddSubgroup.torsionBy W.toAffine.Point k)]
-      exact Nat.le_mul_of_pos_left _ Nat.card_pos
-    rcases hcase with ⟨⟨e⟩⟩ | _
-    · have hidx := W.mul_index_range_nsmul_eq_natCard_torsionBy_of_ringEquivReal e hk0
-      have : k ≤ Nat.card (AddSubgroup.torsionBy W.toAffine.Point k) :=
-        hidx ▸ Nat.le_mul_of_pos_right _ (Nat.pos_of_ne_zero AddSubgroup.index_ne_zero_of_finite)
-      omega
-    · have hH0 : H0 (Gal F) (W.TorsionCoeff k) = ⊤ :=
-        H0_eq_top_of_smul_eq_self fun σ Q => by rw [Subsingleton.elim σ 1, one_smul]
-      rw [Nat.card_congr (W.baseTorsionEquivInvariants k).toEquiv, hH0,
-        Nat.card_congr (AddSubgroup.topEquiv (G := W.TorsionCoeff k)).toEquiv,
-        W.natCard_torsionCoeff hkF, sq] at hkle
-      have : k ≤ k * k := Nat.le_mul_of_pos_left k (by omega)
-      omega
-  have htop : AddSubgroup.torsionBy W.toAffine.Point (0 : ℤ) = ⊤ := by ext; simp
-  rw [htop, Nat.card_congr (AddSubgroup.topEquiv (G := W.toAffine.Point)).toEquiv,
-    Nat.card_eq_zero_of_infinite]
+private theorem natCard_torsionBy_zero_eq_zero (A : Type*) [AddCommGroup A] [Infinite A] :
+    Nat.card (AddSubgroup.torsionBy A (0 : ℤ)) = 0 := by
+  have htop : AddSubgroup.torsionBy A (0 : ℤ) = ⊤ := by ext; simp
+  rw [htop, AddSubgroup.card_top, Nat.card_eq_zero_of_infinite]
 
 private theorem pow_two_mul_natCard_H1_torsionCoeff_of_euler [DecidableEq F] {m : ℕ}
     (hm : IsUnit (m : F)) {k : ℕ}
@@ -247,8 +223,8 @@ theorem sq_mul_natCard_H1_torsionCoeff_real :
     m ^ 2 * Nat.card (H1 (Gal ℝ) (W.TorsionCoeff m)) =
       Nat.card (AddSubgroup.torsionBy W.toAffine.Point m) ^ 2 := by
   rcases eq_or_ne m 0 with rfl | hm0
-  · rw [zero_pow (by decide), zero_mul, Nat.cast_zero,
-      W.natCard_torsionBy_zero_eq_zero (Or.inl ⟨RingEquiv.refl ℝ⟩), sq, mul_zero]
+  · have := W.toAffine.infinite_point_of_ringEquivReal (RingEquiv.refl ℝ)
+    rw [zero_pow (by decide), zero_mul, Nat.cast_zero, natCard_torsionBy_zero_eq_zero, sq, mul_zero]
   · have : NeZero m := ⟨hm0⟩
     simpa only [mul_one] using
       (W.pow_two_mul_natCard_H1_torsionCoeff_of_euler (isUnit_natCast_of_ne_zero ℚ hm0) (k := 1)
@@ -370,11 +346,12 @@ theorem pow_two_mul_mult_mul_natCard_H1_torsionCoeff_completion [DecidableEq w.C
   · have hmult : 2 * w.mult ≠ 0 :=
       w.isReal_or_isComplex.elim (fun hw => by simp [hw.mult_eq_one])
         (fun hw => by simp [hw.mult_eq_two])
-    have hcase : Nonempty (w.Completion ≃+* ℝ) ∨ Subsingleton (Gal w.Completion) :=
-      w.isReal_or_isComplex.imp (fun hw => ⟨Completion.ringEquivRealOfIsReal hw⟩)
-        (subsingleton_absoluteGaloisGroup_of_isComplex w)
-    rw [zero_pow hmult, zero_mul, Nat.cast_zero, W.natCard_torsionBy_zero_eq_zero hcase, sq,
-      mul_zero]
+    have : Infinite W.toAffine.Point := w.isReal_or_isComplex.elim
+      (fun hw => W.toAffine.infinite_point_of_ringEquivReal (Completion.ringEquivRealOfIsReal hw))
+      fun hw =>
+        have := IsSepClosed.of_ringEquiv (Completion.ringEquivComplexOfIsComplex hw).symm
+        inferInstance
+    rw [zero_pow hmult, zero_mul, Nat.cast_zero, natCard_torsionBy_zero_eq_zero, sq, mul_zero]
   · have : NeZero m := ⟨hm0⟩
     exact W.pow_two_mul_natCard_H1_torsionCoeff_of_euler (isUnit_natCast_of_ne_zero ℚ hm0)
       (k := w.mult) (natCard_pow_mult_mul_natCard_H1_completion w (A := W.TorsionCoeff m) (n := m)

@@ -52,6 +52,8 @@ an isogeny invariant.
 * `TauCeti.Isogeny.Hom.degree_mul_index_range_mul_index_range_dual_eq_card_ker_mul_card_ker_dual`
   and `..._of_ringEquivReal`: the local cokernel/kernel ratios of a nonzero morphism and of its dual
   over `ℝ` (or along `F ≃+* ℝ`) multiply to the inverse of its degree.
+* `WeierstrassCurve.Affine.infinite_point_of_ringEquivReal`: an elliptic curve over a field
+  isomorphic to `ℝ` has infinitely many points.
 
 ## References
 
@@ -109,6 +111,21 @@ theorem mul_index_range_nsmul_eq_natCard_torsionBy_of_ringEquivReal {F : Type*} 
   rw [eqv.index_range_nsmulAddMonoidHom n, (W⁄ℝ).mul_index_range_nsmul_eq_natCard_torsionBy hn,
     ← TauCeti.natCard_ker_nsmulAddMonoidHom_eq_natCard_torsionBy,
     ← TauCeti.natCard_ker_nsmulAddMonoidHom_eq_natCard_torsionBy, eqv.card_ker_nsmulAddMonoidHom]
+
+/-- **An elliptic curve over a field isomorphic to `ℝ` has infinitely many points**: for every
+`n ≠ 0`, `E(F)[n]` has `n · #(E(F) ⧸ n E(F)) ≥ n` points. -/
+theorem Affine.infinite_point_of_ringEquivReal {F : Type*} [Field F] (W : Affine F) [W.IsElliptic]
+    (e : F ≃+* ℝ) : Infinite W.Point := by
+  classical
+  refine not_finite_iff_infinite.mp fun _ ↦ ?_
+  obtain ⟨n, hn, hlt⟩ : ∃ n, n ≠ 0 ∧ Nat.card W.Point < n :=
+    ⟨_, Nat.add_one_ne_zero _, Nat.lt_add_one _⟩
+  have hidx := WeierstrassCurve.mul_index_range_nsmul_eq_natCard_torsionBy_of_ringEquivReal W e hn
+  have hle : Nat.card (Submodule.torsionBy ℤ W.toAffine.Point n) ≤ Nat.card W.Point :=
+    Nat.card_le_card_of_injective _ Subtype.val_injective
+  have := Nat.le_mul_of_pos_right n
+    (Nat.pos_of_ne_zero (nsmulAddMonoidHom (α := W.Point) n).range.index_ne_zero_of_finite)
+  omega
 
 end WeierstrassCurve
 
