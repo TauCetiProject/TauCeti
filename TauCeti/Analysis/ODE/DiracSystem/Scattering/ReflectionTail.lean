@@ -71,8 +71,7 @@ theorem norm_sub_diracReflection_integrals_le {q : ℝ → ℂ} {t T : ℝ} {z :
       exact norm_diracReflectionIntegrand_le
         (hqT.mono_set (Icc_subset_Icc_right hs.2)) (ht.trans hs.1.le) hz.le)
   have hsqrt : Real.sqrt (2 * (2 * z.im)) = 2 * Real.sqrt z.im := by
-    rw [show 2 * (2 * z.im) = 4 * z.im by ring, Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 4)]
-    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num : (0 : ℝ) ≤ 2)]
+    rw [← mul_assoc, Real.sqrt_mul (by norm_num), Real.sqrt_mul_self (by norm_num)]
   simpa only [hsqrt, neg_mul] using hb
 
 /-- Quantitative truncation bound for the Dirac reflection ratio at a point in the upper
