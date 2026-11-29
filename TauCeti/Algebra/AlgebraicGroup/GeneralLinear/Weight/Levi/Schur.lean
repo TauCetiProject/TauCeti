@@ -101,17 +101,17 @@ private theorem range_blockSchurMap_aeval (w : n → α) (ι : W →+* R) (d : �
       ⟨y.val ∘ Subtype.val, by simpa only [eval_rename] using y.property⟩
     obtain ⟨g, hg⟩ := (range_weightLeviPolynomialGenericMatrix_map_eval W w).le
       (Set.mem_range_self z)
-    change (g.val : Matrix n n W) = (weightLeviPolynomialGenericMatrix W w).map (eval z.val) at hg
+    dsimp only at hg
     exact ⟨g, by rw [hg]⟩
   · rintro ⟨g, rfl⟩
-    let y := Function.uncurry (g.val : Matrix n n W)
-    have hy : (weightLeviPolynomialGenericMatrix W w).map (eval (y ∘ Subtype.val)) =
-        (g.val : Matrix n n W) :=
-      weightLeviPolynomialGenericMatrix_map_eval_leviSubgroup W w g
+    obtain ⟨z, hz⟩ := (range_weightLeviPolynomialGenericMatrix_map_eval W w).ge
+      (Set.mem_range_self g)
+    -- Extend the block coordinates to an ambient evaluation point.
+    obtain ⟨y, hy⟩ := Subtype.val_injective.surjective_comp_right z.val
+    dsimp only at hy hz
     refine ⟨⟨y, ?_⟩, ?_⟩
-    · rw [eval_rename, RingHom.map_det, RingHom.mapMatrix_apply, hy]
-      exact (Matrix.isUnit_iff_isUnit_det _).mp g.val.isUnit
-    · rw [hy]
+    · simpa only [eval_rename, hy] using z.property
+    · rw [hy, hz]
 
 /-- If the residue field of `W` has at least `d + Fintype.card n` elements, a submodule containing
 every form whose Schur image is a Kronecker power of a Levi matrix mapped along `ι` is the
