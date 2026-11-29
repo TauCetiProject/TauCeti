@@ -8,9 +8,9 @@ module
 public import TauCeti.Dynamics.HardSphere.PositionSpace.Measure
 public import TauCeti.Algebra.Module.ZLattice.Quotient.Haar
 import TauCeti.Algebra.Module.ZLattice.Quotient
-import TauCeti.Algebra.Module.ZLattice.SuccessiveMinima
+public import TauCeti.Algebra.Module.ZLattice.SuccessiveMinima
 import TauCeti.Analysis.Normed.Group.Quotient
-import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Lattice
+import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Haar
 
 /-!
 # Lattice flat tori as hard-sphere position spaces
@@ -62,6 +62,17 @@ instance : BorelSpace (LatticeTorus L) :=
 /-- The Euclidean covering homomorphism of the lattice torus. -/
 def mk : E[d] →+ LatticeTorus L := QuotientAddGroup.mk' L.toAddSubgroup
 
+omit [DiscreteTopology L] [IsZLattice ℝ L] in
+/-- Two torus positions are equal exactly when the difference of their lifts is a lattice vector. -/
+theorem mk_eq_mk_iff {a b : E[d]} : mk L a = mk L b ↔ a - b ∈ L := by
+  exact QuotientAddGroup.eq_iff_sub_mem
+
+omit [DiscreteTopology L] [IsZLattice ℝ L] in
+/-- A vector projects to the origin of the torus exactly when it lies in the lattice. -/
+@[simp]
+theorem mk_eq_zero_iff {a : E[d]} : mk L a = 0 ↔ a ∈ L := by
+  rw [← (mk L).map_zero, mk_eq_mk_iff, sub_zero]
+
 /-- The torus measure has total mass equal to the lattice covolume. -/
 theorem volume_univ : volume (univ : Set (LatticeTorus L)) =
     ENNReal.ofReal (ZLattice.covolume L (volume : Measure E[d])) :=
@@ -72,6 +83,22 @@ def injectivityRadius : ℝ≥0∞ :=
   if h : 0 < finrank ℝ E[d] then
     ENNReal.ofReal (ZLattice.successiveMin L (ConvexBody.closedUnitBall E[d]) ⟨0, h⟩ / 2)
   else ∞
+
+omit [DiscreteTopology L] [IsZLattice ℝ L] in
+/-- The defining formula for the lattice torus injectivity radius. -/
+theorem injectivityRadius_def : injectivityRadius L =
+    if h : 0 < finrank ℝ E[d] then
+      ENNReal.ofReal (ZLattice.successiveMin L (ConvexBody.closedUnitBall E[d]) ⟨0, h⟩ / 2)
+    else ∞ := by
+  unfold injectivityRadius
+  rfl
+
+omit [DiscreteTopology L] [IsZLattice ℝ L] in
+/-- In positive dimension the injectivity radius is half of the first lattice minimum. -/
+theorem injectivityRadius_eq_of_finrank_pos (h : 0 < finrank ℝ E[d]) :
+    injectivityRadius L =
+      ENNReal.ofReal (ZLattice.successiveMin L (ConvexBody.closedUnitBall E[d]) ⟨0, h⟩ / 2) := by
+  rw [injectivityRadius_def, dite_eq_left h]
 
 /-- The injectivity radius is positive in every dimension. -/
 theorem injectivityRadius_pos : 0 < injectivityRadius L := by
@@ -93,11 +120,11 @@ private theorem firstMinimum_le_norm (hd : 0 < finrank ℝ E[d]) {a : E[d]} (ha 
     ConvexBody.coe_closedUnitBall (norm_nonneg a)).2 le_rfl
 
 /-- The covering homomorphism is injective inside the injectivity ball. -/
-theorem injOn_torusMk (L : Submodule ℤ E[d]) [DiscreteTopology L] [IsZLattice ℝ L] :
+theorem injOn_mk (L : Submodule ℤ E[d]) [DiscreteTopology L] [IsZLattice ℝ L] :
     InjOn (mk L) {a | ENNReal.ofReal ‖a‖ < injectivityRadius L} := by
   by_cases hd : 0 < finrank ℝ E[d]
   · let r := ZLattice.successiveMin L (ConvexBody.closedUnitBall E[d]) ⟨0, hd⟩ / 2
-    have hr : injectivityRadius L = ENNReal.ofReal r := dite_eq_left hd
+    have hr : injectivityRadius L = ENNReal.ofReal r := injectivityRadius_eq_of_finrank_pos L hd
     have hsep (a : E[d]) (ha : a ∈ L.toAddSubgroup) (ha0 : a ≠ 0) : 2 * r ≤ ‖a‖ := by
       simpa only [r, mul_div_cancel₀ _ (by norm_num : (2 : ℝ) ≠ 0), mul_comm] using
         firstMinimum_le_norm L hd ha ha0
@@ -110,48 +137,10 @@ theorem injOn_torusMk (L : Submodule ℤ E[d]) [DiscreteTopology L] [IsZLattice 
   · have hs : Subsingleton E[d] := Module.finrank_zero_iff.mp (Nat.eq_zero_of_not_pos hd)
     exact fun _ _ _ _ _ ↦ Subsingleton.elim _ _
 
-private def riemannianHomeomorph :
-    L.FlatQuotient ≃ₜ LatticeTorus L :=
-  (TauCeti.WithMetric.homeomorph (L.orbitRelQuotientMetric)).trans
-    L.orbitRelQuotientContinuousAddEquiv.toHomeomorph
-
-omit [IsZLattice ℝ L] in
-private theorem riemannianHomeomorph_comp_mk :
-    (riemannianHomeomorph L : L.FlatQuotient → LatticeTorus L) ∘ L.flatQuotientMk = mk L := by
-  funext x
-  rw [Function.comp_apply, riemannianHomeomorph]
-  refine (Homeomorph.trans_apply (WithMetric.homeomorph (L.orbitRelQuotientMetric))
-    L.orbitRelQuotientContinuousAddEquiv.toHomeomorph (L.flatQuotientMk x)).trans ?_
-  rw [WithMetric.coe_homeomorph, L.ofWithMetric_flatQuotientMk]
-  exact L.orbitRelQuotientContinuousAddEquiv_mk x
-
-private theorem map_riemannianVolume :
-    (TauCeti.riemannianVolume 𝓘(ℝ, E[d]) L.FlatQuotient).map (riemannianHomeomorph L) =
-      (volume : Measure (LatticeTorus L)) := by
-  let b := Free.chooseBasis ℤ L
-  have hm := L.measurePreserving_flatQuotientMk b
-  rw [← hm.map_eq, Measure.map_map (riemannianHomeomorph L).continuous.measurable hm.measurable,
-    riemannianHomeomorph_comp_mk]
-  exact ((ZLattice.isAddFundamentalDomain_op b volume).addProjection_respects_measure
-    (μ := ZLattice.quotientHaar L volume)).symm
-
 /-- Injective measurable parts of the Euclidean cover retain their volume on the torus. -/
 theorem volume_image_mk {A : Set E[d]} (hA : MeasurableSet A) (h : InjOn (mk L) A) :
-    volume (mk L '' A) = volume A := by
-  have hi := L.isLocalRiemannianIsometry_flatQuotientMk
-  have hp : InjOn (L.flatQuotientMk) A := by
-    intro x hx y hy heq
-    apply h hx hy
-    rw [← riemannianHomeomorph_comp_mk L, Function.comp_apply, Function.comp_apply, heq]
-  have : IsContinuousRiemannianBundle E[d] (fun x : E[d] ↦ TangentSpace 𝓘(ℝ, E[d]) x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, E[d])) (n := ∞)
-  have hv := TauCeti.riemannianVolume_image_of_inner_mfderiv hA hp
-    (fun x _ ↦ hi.inner_mfderiv x) rfl
-  rw [TauCeti.riemannianVolume_eq_volume] at hv
-  have he : riemannianHomeomorph L '' (L.flatQuotientMk '' A) = mk L '' A := by
-    rw [← Set.image_comp, riemannianHomeomorph_comp_mk]
-  rw [← he, ← map_riemannianVolume L, (riemannianHomeomorph L).measurableEmbedding.map_apply,
-    preimage_image_eq _ (riemannianHomeomorph L).injective, hv]
+    volume (mk L '' A) = volume A :=
+  L.quotientHaar_image_mk hA h
 
 instance : FlatPositionSpace d (LatticeTorus L) where
   cover := mk L
@@ -165,9 +154,9 @@ instance : FlatPositionSpace d (LatticeTorus L) where
     exact QuotientAddGroup.norm_mk_le_norm (S := L.toAddSubgroup) (m := a)
   exists_lift x _ := by
     exact QuotientAddGroup.exists_mk_eq_norm_eq (S := L.toAddSubgroup) x
-  injOn_cover := injOn_torusMk L
+  injOn_cover := injOn_mk L
   isAddLeftInvariant_volume := inferInstanceAs (ZLattice.quotientHaar L volume).IsAddLeftInvariant
-  volume_image_cover A hA hs := volume_image_mk L hA ((injOn_torusMk L).mono hs)
+  volume_image_cover A hA hs := volume_image_mk L hA ((injOn_mk L).mono hs)
 
 /-- The position-space radius of a lattice torus is its lattice injectivity radius. -/
 @[simp]
