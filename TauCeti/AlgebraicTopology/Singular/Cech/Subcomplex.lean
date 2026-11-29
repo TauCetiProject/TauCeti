@@ -14,6 +14,9 @@ public import TauCeti.AlgebraicTopology.SimplicialObject.RestrictAugmentation
 The Čech--singular augmentation over small chains restricts over any subcomplex of the
 small singular simplices. Its degreewise extra degeneracies are preserved by restriction,
 so the restricted total complex computes the homology of the chosen subcomplex.
+
+The row equivalence and its map formula adapt `openCoverSmallSingularAugmentationRowHomotopyEquiv`
+and `openCoverSmallSingularAugmentationRowHomotopyEquiv_hom` from `SmallChains.lean`.
 -/
 
 public section
@@ -104,6 +107,18 @@ def openCoverSubcomplexSingularBicomplexInclusion :
     ((((SimplicialObject.Augmented.whiskering SSet.{u} (ChainComplex C ℕ)).obj
       ((SSet.chainComplexFunctor C).obj R)).map
         ((openCoverSmallAugmentedSingularNerve U).restrictSubcomplexι S)).left)
+
+omit [HasZeroObject C] in
+/-- The column component of the restricted bicomplex inclusion is induced by
+the preimage subcomplex inclusion in the corresponding Čech degree. -/
+theorem openCoverSubcomplexSingularBicomplexInclusion_f (p : ℕ) :
+    (openCoverSubcomplexSingularBicomplexInclusion U S R).f p =
+      SSet.chainComplexMap
+        (S.preimage ((openCoverSmallAugmentedSingularNerve U).hom.app (op ⦋p⦌))).ι R := by
+  let F := (SSet.chainComplexFunctor C).obj R
+  let B := openCoverSmallAugmentedSingularNerve U
+  change F.map ((B.restrictSubcomplexι S).left.app (op ⦋p⦌)) = _
+  exact congrArg F.map (B.restrictSubcomplexι_left_app S (op ⦋p⦌))
 
 /-- Inclusion commutes with the restricted and ordinary small-chain augmentations. -/
 theorem openCoverSubcomplexSingularAugmentation_comp_inclusion :
