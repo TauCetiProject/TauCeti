@@ -63,28 +63,17 @@ def isLimitMapMultiforkEquiv {C : Type u} [Category.{v} C] {X : C}
     {A B : Type*} [Category* A] [Category* B]
     (E : PreOneHypercover.{w} X) (F : Cᵒᵖ ⥤ B) (G : B ⥤ A) :
     IsLimit (G.mapCone (E.multifork F)) ≃ IsLimit (E.multifork (F ⋙ G)) := by
-  let app (j : WalkingMulticospan E.multicospanShape) :
-      ((E.multicospanIndex F).multicospan ⋙ G).obj j ≅
-        (E.multicospanIndex (F ⋙ G)).multicospan.obj j :=
-    match j with
-    | .left _ => Iso.refl _
-    | .right _ => Iso.refl _
   let e : (E.multicospanIndex F).multicospan ⋙ G ≅ (E.multicospanIndex (F ⋙ G)).multicospan :=
-    NatIso.ofComponents app (by
-      intro j k f
-      cases f
-      · simp
-      · simp [app, PreOneHypercover.multicospanIndex]
-        rfl
-      · simp [app, PreOneHypercover.multicospanIndex]
-        rfl)
+    WalkingMulticospan.functorExt (fun _ ↦ Iso.refl _) (fun _ ↦ Iso.refl _)
+      (fun i ↦ by simp [PreOneHypercover.multicospanIndex]; rfl)
+      (fun i ↦ by simp [PreOneHypercover.multicospanIndex]; rfl)
   refine IsLimit.equivOfNatIsoOfIso e _ _ (Cone.ext (Iso.refl _) ?_)
   intro j
   cases j
-  · dsimp [e, app, PreOneHypercover.multifork, Multifork.ofι]
-    simp [PreOneHypercover.multicospanIndex]
-  · dsimp [e, app, PreOneHypercover.multifork, Multifork.ofι]
-    simp [PreOneHypercover.multicospanIndex]
+  · dsimp [e, PreOneHypercover.multifork, Multifork.ofι]
+    simp [WalkingMulticospan.functorExt, PreOneHypercover.multicospanIndex]
+  · dsimp [e, PreOneHypercover.multifork, Multifork.ofι]
+    simp [WalkingMulticospan.functorExt, PreOneHypercover.multicospanIndex]
     rfl
 
 end CategoryTheory.PreOneHypercover
