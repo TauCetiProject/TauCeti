@@ -58,7 +58,8 @@ first differential is the part of the Bott differential between adjacent bands
   (`TauCeti.BottChainData.isZero_fourComponentSphereSpectralSequence_page_two_X`,
   `TauCeti.BottChainData.fourComponentSphereFirstPageEquiv`). These are `(0, 0)` and `(-1, 0)` on
   `C₀`, `(-3, 1)` on `S`, `(-2, 2)` on `N` and `(-4, 3)` and `(-5, 3)` on `C₃`, that is
-  `E¹_(s,t) = R` at `(0,0)`, `(0,1)`, `(1,1)`, `(2,-2)`, `(3,-2)` and `(3,-1)`. The first
+  `E¹_(s,t) = R` at `(0,0)`, `(0,1)`, `(1,1)`, `(2,-2)`, `(3,-2)` and `(3,-1)`, and zero elsewhere
+  (`TauCeti.BottChainData.isZero_fourComponentSphereSpectralSequence_page_two_X_of_ne`). The first
   differentials `E¹_(1,1) → E¹_(0,1)` and `E¹_(3,-2) → E¹_(2,-2)` are `+1` in these bases: the
   correspondence from `S` to `C₀` sends the generator to `[C₀]`, and the augmentation from `C₃` to
   `N` keeps the point class
@@ -271,7 +272,6 @@ noncomputable def twoCapSpherePolesEquiv :
 
 /-- The identification of the first page of the two-cap model at the poles with `R²` takes the
 coefficients of `N` and `S` of the corresponding chain of the band. -/
-@[simp]
 theorem twoCapSpherePolesEquiv_apply (x : ((twoCapSphereSpectralSequence R).page 2).X (-3, 1)) :
     twoCapSpherePolesEquiv R x =
       (((twoCapSphereFirstPageXIsoX R (-3, 1) 2 (by norm_num)).hom.hom x).val northPole 0,
@@ -303,7 +303,6 @@ noncomputable def twoCapSphereEquatorOneEquiv :
 
 /-- The identification of the first page of the two-cap model at `(-1, 0)` with `R` takes the
 coefficient of `[C]` of the corresponding chain of the band. -/
-@[simp]
 theorem twoCapSphereEquatorOneEquiv_apply
     (x : ((twoCapSphereSpectralSequence R).page 2).X (-1, 0)) :
     twoCapSphereEquatorOneEquiv R x =
@@ -333,7 +332,6 @@ noncomputable def twoCapSphereEquatorZeroEquiv :
 
 /-- The identification of the first page of the two-cap model at `(0, 0)` with `R` takes the
 coefficient of the point class of the equator of the corresponding chain of the band. -/
-@[simp]
 theorem twoCapSphereEquatorZeroEquiv_apply
     (x : ((twoCapSphereSpectralSequence R).page 2).X (0, 0)) :
     twoCapSphereEquatorZeroEquiv R x =
@@ -451,11 +449,11 @@ private theorem twoCapSphereKerCoeff_eq_zero_iff
   rw [h₀, ModuleCat.hom_zero, LinearMap.range_zero, Submodule.mem_bot]
   have hz := (twoCapSphereSpectralSequence_page_two_d_eq_zero_iff (R := R) z.val).1
     (LinearMap.mem_ker.1 z.property)
-  refine ⟨fun h ↦ ?_, fun h ↦ by simp [twoCapSphereKerCoeff, h, -twoCapSpherePolesEquiv_apply]⟩
+  refine ⟨fun h ↦ ?_, fun h ↦ by simp [twoCapSphereKerCoeff, h]⟩
   rw [twoCapSphereKerCoeff, LinearMap.comp_apply, LinearMap.comp_apply] at h
   rw [← (twoCapSpherePolesEquiv R).map_eq_zero_iff]
   simp only [LinearEquiv.coe_coe, Submodule.subtype_apply, LinearMap.fst_apply] at h
-  exact Prod.ext h (by simpa [h, -twoCapSpherePolesEquiv_apply] using hz)
+  exact Prod.ext h (by simpa [h] using hz)
 
 variable (R) in
 /-- **`E²_(1,1) = R` for the two-cap model**: the second page (numbered `3`) at the poles is the
@@ -631,7 +629,6 @@ noncomputable def fourComponentSphereFirstPageEquiv (C : FourComponentSphereComp
 
 /-- The identification of the first page of the four-component model at the coordinate `i` on `C`
 with `R` takes the coefficient of that coordinate of the corresponding chain of the band. -/
-@[simp]
 theorem fourComponentSphereFirstPageEquiv_apply (C : FourComponentSphereComponent)
     (i : Fin (FourComponentSphereComponent.dim C + 1)) (pq : ℤ × ℤ) (n : ℤ)
     (hn : n = i + FourComponentSphereComponent.rank C) (hpq : pq = (-n - level C, level C))
@@ -717,7 +714,7 @@ theorem fourComponentSphereSpectralSequence_page_two_d_neg_four_three_bijective 
 
 /-- The first page of the four-component model vanishes off the six positions `(0, 0)`,
 `(-1, 0)`, `(-3, 1)`, `(-2, 2)`, `(-4, 3)` and `(-5, 3)`. -/
-private theorem isZero_fourComponentSphereSpectralSequence_page_two_X_of_ne (pq : ℤ × ℤ)
+theorem isZero_fourComponentSphereSpectralSequence_page_two_X_of_ne (pq : ℤ × ℤ)
     (h₀ : pq ≠ (0, 0)) (h₁ : pq ≠ (-1, 0)) (h₂ : pq ≠ (-3, 1)) (h₃ : pq ≠ (-2, 2))
     (h₄ : pq ≠ (-4, 3)) (h₅ : pq ≠ (-5, 3)) :
     IsZero (((fourComponentSphereSpectralSequence R).page 2).X pq) :=
