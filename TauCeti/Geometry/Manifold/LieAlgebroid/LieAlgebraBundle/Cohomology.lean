@@ -11,22 +11,24 @@ public import TauCeti.Algebra.Lie.Cohomology.Map
 public import TauCeti.Geometry.Manifold.LieAlgebroid.ChevalleyEilenberg
 public import TauCeti.Geometry.Manifold.LieAlgebroid.LieAlgebraBundle.Basic
 import Mathlib.Algebra.Homology.ShortComplex.PreservesHomology
+import TauCeti.Geometry.Manifold.VectorBundle.ContinuousAlternatingMap
 import TauCeti.Topology.Algebra.Module.FiniteDimension
-import TauCeti.Topology.VectorBundle.ContinuousAlternatingMap
 
 /-!
 # Chevalley–Eilenberg cohomology of a trivial Lie algebra bundle
 
-Over any base manifold `M`, evaluating a degree-`k` cochain of the trivial Lie algebra bundle
-algebroid `TauCeti.LieAlgebroid.trivialLieAlgebra I M 𝔤` at a point `x : M` defines an `ℝ`-linear
-map `TauCeti.LieAlgebroid.trivialLieAlgebraEvalCochain` to ordinary Lie-algebra cochains
+Let `𝔤` be a finite-dimensional Hausdorff real topological Lie algebra. Over any base manifold `M`,
+evaluating a degree-`k` cochain of the trivial Lie algebra bundle algebroid
+`TauCeti.LieAlgebroid.trivialLieAlgebra I M 𝔤` at a point `x : M` defines an `ℝ`-linear map
+`TauCeti.LieAlgebroid.trivialLieAlgebraEvalCochain` to ordinary Lie-algebra cochains
 `𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ`. Conversely, extending an alternating form on `𝔤` as a
-constant section gives a right inverse `TauCeti.LieAlgebroid.trivialLieAlgebraConstCochain`
-(`TauCeti.LieAlgebroid.trivialLieAlgebraEvalCochain_constCochain`). When `M` is
-finite-dimensional, Hausdorff, and smooth, both evaluation
-(`TauCeti.LieAlgebroid.trivialLieAlgebraEvalCochain_extDeriv`) and the constant-cochain inclusion
-(`TauCeti.LieAlgebroid.trivialLieAlgebraConstCochain_extDeriv`) commute with the Chevalley–Eilenberg
-differentials.
+constant section gives a constant-cochain extension
+`TauCeti.LieAlgebroid.trivialLieAlgebraConstCochain`, which is a right inverse to evaluation at
+each `x : M` (`TauCeti.LieAlgebroid.trivialLieAlgebraEvalCochain_constCochain`, and in particular
+split injective once a point `x : M` is chosen). When `M` is finite-dimensional, Hausdorff, and
+smooth, both evaluation (`TauCeti.LieAlgebroid.trivialLieAlgebraEvalCochain_extDeriv`) and the
+constant-cochain extension (`TauCeti.LieAlgebroid.trivialLieAlgebraConstCochain_extDeriv`) commute
+with the Chevalley–Eilenberg differentials.
 
 Over a one-point base manifold `[Unique M]`, sections of `trivialLieAlgebra I M 𝔤` identify
 Lie-algebra-linearly with `𝔤` via `TauCeti.LieAlgebroid.trivialLieAlgebraEvalEquiv`, smooth real
@@ -76,14 +78,11 @@ Lie algebra Chevalley–Eilenberg `k`-cochain of `𝔤` with trivial coefficient
 def trivialLieAlgebraEvalCochain (x : M) (k : ℕ) :
     Cₛ^∞⟮I; TrivialModel ℝ 𝔤 [⋀^Fin k]→L[ℝ] ℝ,
         fun y ↦ Bundle.Trivial M 𝔤 y [⋀^Fin k]→L[ℝ] ℝ⟯ →ₗ[ℝ]
-      (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) where
-  toFun φ := (TrivialLieModule.equiv ℝ 𝔤 ℝ).alternatingMapCongrRight.symm (φ x).toAlternatingMap
-  map_add' φ₁ φ₂ := by
-    ext v
-    simp
-  map_smul' c φ := by
-    ext v
-    simp
+      (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) :=
+  ((TrivialLieModule.equiv ℝ 𝔤 ℝ).alternatingMapCongrRight.symm.toLinearMap.comp
+    (ContinuousAlternatingMap.toAlternatingMapLinear (R := ℝ))).comp
+    (ContMDiffSection.evalLinearMap I (TrivialModel ℝ 𝔤 [⋀^Fin k]→L[ℝ] ℝ) ∞
+      (fun y ↦ Bundle.Trivial M 𝔤 y [⋀^Fin k]→L[ℝ] ℝ) x)
 
 /-- Evaluating `trivialLieAlgebraEvalCochain I M 𝔤 x k φ` recovers `φ x`. -/
 @[simp]
@@ -98,45 +97,24 @@ of `trivialLieAlgebra I M 𝔤`. -/
 def trivialLieAlgebraConstCochain (k : ℕ) :
     (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) →ₗ[ℝ]
       Cₛ^∞⟮I; TrivialModel ℝ 𝔤 [⋀^Fin k]→L[ℝ] ℝ,
-        fun y ↦ Bundle.Trivial M 𝔤 y [⋀^Fin k]→L[ℝ] ℝ⟯ where
-  toFun η :=
-    let c : 𝔤 [⋀^Fin k]→L[ℝ] ℝ := AlternatingMap.toContinuousAlternatingMap
-      ((TrivialLieModule.equiv ℝ 𝔤 ℝ).alternatingMapCongrRight η)
-    let s : ∀ y : M, Bundle.Trivial M 𝔤 y [⋀^Fin k]→L[ℝ] ℝ := fun _ ↦ c
-    { toFun := s
-      contMDiff_toFun := fun x₀ ↦ by
-        rw [contMDiffAt_section_iff]
-        have hconst : ∀ y : M,
-            (trivializationAt ((TrivialModel ℝ 𝔤) [⋀^Fin k]→L[ℝ] ℝ)
-              (fun z ↦ Bundle.Trivial M 𝔤 z [⋀^Fin k]→L[ℝ] ℝ) x₀ ⟨y, s y⟩).2 =
-              c.compContinuousLinearMap
-                (TrivialModel.equiv ℝ 𝔤).symm.toContinuousLinearMap := by
-          intro y
-          ext v
-          rw [FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd,
-            ContinuousAlternatingMap.compContinuousLinearMap_apply,
-            ContinuousAlternatingMap.compContinuousLinearMap_apply]
-          refine congrArg c (funext fun i ↦ ?_)
-          simp only [Function.comp_apply, TrivialModel.trivializationAt_eq,
-            (TrivialModel.trivialization ℝ M 𝔤).symmL_apply (by simp),
-            TrivialModel.trivialization_symm_apply, ContinuousLinearEquiv.coe_coe]
-        simp_rw [hconst]
-        exact contMDiffAt_const }
-  map_add' η₁ η₂ := ContMDiffSection.ext fun _ ↦ by
-    rw [ContMDiffSection.coe_add, Pi.add_apply]
-    exact (congrArg AlternatingMap.toContinuousAlternatingMap (map_add _ η₁ η₂)).trans
-      (map_add AlternatingMap.toContinuousAlternatingMap _ _)
-  map_smul' c η := ContMDiffSection.ext fun _ ↦ by
-    rw [ContMDiffSection.coe_smul, Pi.smul_apply]
-    exact (congrArg AlternatingMap.toContinuousAlternatingMap (map_smul _ c η)).trans
-      (map_smul AlternatingMap.toContinuousAlternatingMap c _)
+        fun y ↦ Bundle.Trivial M 𝔤 y [⋀^Fin k]→L[ℝ] ℝ⟯ :=
+  let toCont : (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) →ₗ[ℝ] (𝔤 [⋀^Fin k]→L[ℝ] ℝ) :=
+    AlternatingMap.toContinuousAlternatingMap.toLinearMap.comp
+      (TrivialLieModule.equiv ℝ 𝔤 ℝ).alternatingMapCongrRight.toLinearMap
+  { toFun η :=
+      { toFun := fun _ ↦ toCont η
+        contMDiff_toFun :=
+          TauCeti.contMDiff_const_continuousAlternatingMap_trivialModel (toCont η) }
+    map_add' η₁ η₂ := ContMDiffSection.ext fun _ ↦ map_add toCont η₁ η₂
+    map_smul' c η := ContMDiffSection.ext fun _ ↦ map_smul toCont c η }
 
 /-- Evaluating `trivialLieAlgebraConstCochain I M 𝔤 k η` at any point recovers `η`. -/
 @[simp]
 theorem trivialLieAlgebraConstCochain_apply (k : ℕ)
     (η : 𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) (x : M) (v : Fin k → 𝔤) :
     trivialLieAlgebraConstCochain I M 𝔤 k η x v = TrivialLieModule.equiv ℝ 𝔤 ℝ (η v) :=
-  (congrFun (AlternatingMap.coe_toContinuousAlternatingMap _) v).trans
+  (congrFun (AlternatingMap.coe_toContinuousAlternatingMap
+    ((TrivialLieModule.equiv ℝ 𝔤 ℝ).alternatingMapCongrRight η)) v).trans
     (LinearEquiv.alternatingMapCongrRight_apply_apply _ _ _)
 
 /-- `trivialLieAlgebraConstCochain` is a right inverse to `trivialLieAlgebraEvalCochain` at every

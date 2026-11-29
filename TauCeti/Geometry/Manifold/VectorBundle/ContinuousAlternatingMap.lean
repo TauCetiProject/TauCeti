@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import TauCeti.Analysis.Calculus.ContDiff.ContinuousAlternatingMap
 public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.ContinuousLinearMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Pullback
+public import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 public import TauCeti.Topology.Algebra.Module.Alternating.Curry
 import Mathlib.Analysis.Normed.Module.Alternating.Curry
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
@@ -41,7 +42,11 @@ alternating-bundle sections on an arbitrary source vector bundle is again `C^n`
 `ContinuousAlternatingMap.inCoordinates_pairedWedge`. For a pullback along a map `g` that is `C^n`
 at `x₀`, `TauCeti.contMDiffAt_pullbackContinuousAlternating_iff` identifies pointwise `C^n`
 regularity of a family into `g *ᵖ (fun m ↦ V m [⋀^ι]→L[𝕜] G)` with that into
-`fun y ↦ (g *ᵖ V) y [⋀^ι]→L[𝕜] G`.
+`fun y ↦ (g *ᵖ V) y [⋀^ι]→L[𝕜] G`. On trivial domain bundles with constant codomain `F₂`,
+constant alternating maps define `C^n` sections both for normed fibres
+(`TauCeti.contMDiff_const_continuousAlternatingMap_trivial`) and for finite-dimensional
+topological-module fibres modeled on `TauCeti.TrivialModel`
+(`TauCeti.contMDiff_const_continuousAlternatingMap_trivialModel`).
 
 The coordinate-change proof follows Floris van Doorn's smooth Hom-bundle construction
 in `Mathlib.Geometry.Manifold.VectorBundle.Hom`, using the topological alternating-map
@@ -397,5 +402,60 @@ theorem contMDiffAt_pullbackContinuousAlternating_iff
   rw [hlhs, contMDiffAt_section_iff x₀, htriv]
 
 end Pullback
+
+section TrivialDomain
+
+private theorem contMDiff_const_continuousAlternatingMap_of_symmL_eq
+    {W : Type*} [AddCommGroup W] [Module 𝕜 W] [TopologicalSpace W]
+    [TopologicalSpace (TotalSpace F₁ (Bundle.Trivial B W))]
+    [FiberBundle F₁ (Bundle.Trivial B W)] [VectorBundle 𝕜 F₁ (Bundle.Trivial B W)]
+    (c : W [⋀^ι]→L[𝕜] F₂)
+    (hL : ∀ x₀ : B, ∃ L : F₁ →L[𝕜] W, ∀ y : B,
+      (trivializationAt F₁ (Bundle.Trivial B W) x₀).symmL 𝕜 y = L) :
+    ContMDiff IB (IB.prod 𝓘(𝕜, F₁ [⋀^ι]→L[𝕜] F₂)) n
+      (fun y : B ↦ TotalSpace.mk' (F₁ [⋀^ι]→L[𝕜] F₂)
+        (E := fun z ↦ Bundle.Trivial B W z [⋀^ι]→L[𝕜] F₂) y c) := by
+  intro x₀
+  rw [contMDiffAt_section_iff]
+  obtain ⟨L, hLy⟩ := hL x₀
+  have hconst : ∀ y : B,
+      (trivializationAt (F₁ [⋀^ι]→L[𝕜] F₂)
+        (fun z ↦ Bundle.Trivial B W z [⋀^ι]→L[𝕜] F₂) x₀ ⟨y, c⟩).2 =
+        c.compContinuousLinearMap L := fun y ↦ by
+    rw [FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd, hLy y]
+  simp_rw [hconst]
+  exact contMDiffAt_const
+
+/-- A constant alternating map on a trivial bundle `Bundle.Trivial B F₁` with constant codomain
+`F₂` defines a `C^n` section of the alternating-map bundle. -/
+theorem contMDiff_const_continuousAlternatingMap_trivial (c : F₁ [⋀^ι]→L[𝕜] F₂) :
+    ContMDiff IB (IB.prod 𝓘(𝕜, F₁ [⋀^ι]→L[𝕜] F₂)) n
+      (fun y : B ↦ TotalSpace.mk' (F₁ [⋀^ι]→L[𝕜] F₂)
+        (E := fun z ↦ Bundle.Trivial B F₁ z [⋀^ι]→L[𝕜] F₂) y c) := by
+  refine contMDiff_const_continuousAlternatingMap_of_symmL_eq c fun x₀ ↦
+    ⟨ContinuousLinearMap.id 𝕜 F₁, fun y ↦ ?_⟩
+  ext v
+  simp [Bundle.Trivial.fiberBundle_trivializationAt']
+
+/-- A constant alternating map on a trivial finite-dimensional topological-module bundle
+`Bundle.Trivial B W` (modeled on `TrivialModel 𝕜 W`) with constant codomain `F₂` defines a `C^n`
+section of the alternating-map bundle. -/
+theorem contMDiff_const_continuousAlternatingMap_trivialModel
+    [CompleteSpace 𝕜]
+    {W : Type*} [AddCommGroup W] [Module 𝕜 W] [TopologicalSpace W]
+    [IsTopologicalAddGroup W] [ContinuousSMul 𝕜 W] [T2Space W] [FiniteDimensional 𝕜 W]
+    (c : W [⋀^ι]→L[𝕜] F₂) :
+    ContMDiff IB (IB.prod 𝓘(𝕜, TrivialModel 𝕜 W [⋀^ι]→L[𝕜] F₂)) n
+      (fun y : B ↦ TotalSpace.mk' (TrivialModel 𝕜 W [⋀^ι]→L[𝕜] F₂)
+        (E := fun z ↦ Bundle.Trivial B W z [⋀^ι]→L[𝕜] F₂) y c) := by
+  refine contMDiff_const_continuousAlternatingMap_of_symmL_eq c fun x₀ ↦
+    ⟨(TrivialModel.equiv 𝕜 W).symm.toContinuousLinearMap, fun y ↦ ?_⟩
+  ext v
+  simp only [TrivialModel.trivializationAt_eq]
+  rw [(TrivialModel.trivialization 𝕜 B W).symmL_apply (by simp),
+    TrivialModel.trivialization_symm_apply]
+  rfl
+
+end TrivialDomain
 
 end TauCeti

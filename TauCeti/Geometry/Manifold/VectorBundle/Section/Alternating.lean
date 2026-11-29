@@ -978,8 +978,8 @@ variable {𝕜 E H M E' H' N : Type*} [NontriviallyNormedField 𝕜]
   {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
 
 variable (I I' n V G) in
-/-- Smooth sections of the pullback of `fun m ↦ V m [⋀^ι]→L[𝕜] G` along `g : C^n⟮I', N; I, M⟯`
-identify `C^n(N)`-linearly with smooth sections of the alternating-map bundle on the pullback
+/-- `C^n` sections of the pullback of `fun m ↦ V m [⋀^ι]→L[𝕜] G` along `g : C^n⟮I', N; I, M⟯`
+identify `C^n(N)`-linearly with `C^n` sections of the alternating-map bundle on the pullback
 bundle `fun x ↦ ((g : C(N, M)) *ᵖ V) x [⋀^ι]→L[𝕜] G`. -/
 def pullbackContinuousAlternatingEquiv (g : C^n⟮I', N; I, M⟯) (ι : Type*) [Fintype ι] :
     Cₛ^n⟮I'; F [⋀^ι]→L[𝕜] G, (g : C(N, M)) *ᵖ (fun m ↦ V m [⋀^ι]→L[𝕜] G)⟯ ≃ₗ[C^n⟮I', N; 𝕜⟯]

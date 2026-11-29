@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
+import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Restriction
@@ -259,6 +260,25 @@ theorem restrict_anchor_apply (x : U) (v : V x) :
     dsimp% only [ContinuousMap.coe_mk] ((A.restrict U).anchor x v =
       (Manifold.tangentSpaceOpenEquiv (I := I) x).symm (A.anchor x v)) :=
   (rfl)
+
+/-- The anchor derivation of a section over `U` applied to a function over `U` agrees at `x : U`
+with the anchor derivation of `A` whenever the section agrees at `x` and the function agrees near
+`x` with a global section and global function. -/
+theorem anchorDeriv_apply_eq_restrict_anchorDeriv_apply {x : U}
+    {a : Cₛ^∞⟮I; F, V⟯}
+    {b : Cₛ^∞⟮I; F, (⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V⟯}
+    (hab : a (x : M) = b x)
+    {f : C^∞⟮I, M; ℝ⟯} {g : C^∞⟮I, U; ℝ⟯}
+    (hfg : (g : U → ℝ) =ᶠ[𝓝 x] (f : M → ℝ) ∘ (Subtype.val : U → M)) :
+    A.anchorDeriv a f (x : M) = (A.restrict U).anchorDeriv b g x := by
+  have hanc : (A.restrict U).anchor x (b x) = A.anchor (x : M) (a (x : M)) :=
+    (A.restrict_anchor_apply U x (b x)).trans <|
+      (Manifold.tangentSpaceOpenEquiv_symm_apply x _).trans <|
+        congrArg (A.anchor (x : M)) hab.symm
+  rw [anchorDeriv_apply, anchorDeriv_apply, hfg.mvfderiv_eq, hanc,
+    ← Manifold.mvfderiv_comp_subtype_val (f : M → ℝ) x]
+  -- `TangentSpace I (x : M)` and `TangentSpace I x` are both definitionally the model space `E`.
+  rfl
 
 /-- The bracket of two sections over `U` at a point `x` is the bracket at `x` of any two global
 sections agreeing with them near `x`. -/
