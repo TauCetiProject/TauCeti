@@ -43,6 +43,13 @@ The central case of the first statement is adapted from the lean-CKSD project
   `Xᵀ S⁺ X` for centred `X` and any positive-semidefinite `S`, singular or not;
 * `TauCeti.Probability.map_norm_sq_multivariateGaussian_eq_map_sum_eigenvalues_mul_sq`: the law
   of `‖X‖²` as a weighted sum of squares of independent standard normal variables;
+* `TauCeti.Probability.multivariateGaussian_zero_eq_map_starProjection_stdGaussian`,
+  `TauCeti.Probability.map_norm_sq_multivariateGaussian_of_dotProduct_mulVec_eq`: a centred
+  Gaussian law whose covariance form is `‖P x‖²` for an orthogonal projection `P` onto `K` is the
+  image of the standard Gaussian under `P`, and its squared norm is chi-squared with `dim K`
+  degrees of freedom;
+* `TauCeti.Probability.map_norm_sq_multivariateGaussian_one_sub_vecMulVec`: for a unit vector
+  `u`, the squared norm under `N(0, I - u uᵀ)` is chi-squared with `k - 1` degrees of freedom;
 * `ProbabilityTheory.HasLaw.quadForm_inv_multivariateGaussian`,
   `ProbabilityTheory.HasLaw.quadForm_pseudoInverse_multivariateGaussian`: the first two laws for
   a random vector `X` on any probability space, each with the hypotheses of its measure-level
@@ -162,6 +169,70 @@ theorem map_norm_sq_multivariateGaussian_eq_map_sum_eigenvalues_mul_sq {S : Matr
           rw [Matrix.mul_one, CFC.sqrt_mul_sqrt_self S hS.nonneg,
             hB.inner_toEuclideanLin_sum_smul_eigenvectorBasis] at h
           simpa [real_inner_self_eq_norm_sq, Real.norm_eq_abs, sq_abs] using h)
+
+/-- A centred Gaussian law whose covariance quadratic form is `‖P x‖²`, for the orthogonal
+projection `P` onto a subspace `K`, is the image of the standard Gaussian under `P`. -/
+theorem multivariateGaussian_zero_eq_map_starProjection_stdGaussian {S : Matrix ι ι ℝ}
+    (hS : S.PosSemidef) (K : Submodule ℝ (EuclideanSpace ℝ ι))
+    (hSK : ∀ x, WithLp.ofLp x ⬝ᵥ (S *ᵥ WithLp.ofLp x) = ‖K.starProjection x‖ ^ 2) :
+    multivariateGaussian 0 S = (stdGaussian (EuclideanSpace ℝ ι)).map K.starProjection := by
+  apply Measure.ext_of_charFun
+  funext x
+  rw [charFun_multivariateGaussian hS, charFun_apply, integral_map (by fun_prop) (by fun_prop)]
+  simp_rw [Submodule.inner_starProjection_left_eq_right]
+  rw [← charFun_apply, charFun_stdGaussian, hSK]
+  simp [neg_div]
+
+/-- **Gaussian vectors with projection covariance.** Under `N(0, S)` with `S` positive
+semidefinite and covariance quadratic form `xᵀ S x = ‖P x‖²` for the orthogonal projection `P`
+onto a subspace `K`, the squared norm `‖x‖²` has the chi-squared law with `dim K` degrees of
+freedom. -/
+theorem map_norm_sq_multivariateGaussian_of_dotProduct_mulVec_eq {S : Matrix ι ι ℝ}
+    (hS : S.PosSemidef) (K : Submodule ℝ (EuclideanSpace ℝ ι))
+    (hSK : ∀ x, WithLp.ofLp x ⬝ᵥ (S *ᵥ WithLp.ofLp x) = ‖K.starProjection x‖ ^ 2) :
+    (multivariateGaussian 0 S).map (fun x ↦ ‖x‖ ^ 2) =
+      chiSquaredMeasure (Module.finrank ℝ K) := by
+  rw [multivariateGaussian_zero_eq_map_starProjection_stdGaussian hS K hSK,
+    Measure.map_map (by fun_prop) (by fun_prop)]
+  exact Submodule.map_norm_sq_starProjection_stdGaussian K
+
+/-- For a unit vector `u`, under the Gaussian law `N(0, I - u uᵀ)`, whose covariance is the
+orthogonal projection onto `u⊥`, the squared norm has the chi-squared law with `k - 1` degrees
+of freedom, where `k` is the dimension. -/
+theorem map_norm_sq_multivariateGaussian_one_sub_vecMulVec {u : EuclideanSpace ℝ ι}
+    (hu : ‖u‖ = 1) :
+    (multivariateGaussian 0 (1 - Matrix.vecMulVec (WithLp.ofLp u) (WithLp.ofLp u))).map
+        (fun x ↦ ‖x‖ ^ 2) = chiSquaredMeasure (Fintype.card ι - 1 : ℕ) := by
+  set K : Submodule ℝ (EuclideanSpace ℝ ι) := (ℝ ∙ u)ᗮ
+  have hK (x : EuclideanSpace ℝ ι) : ‖K.starProjection x‖ ^ 2 = ‖x‖ ^ 2 - ⟪u, x⟫ ^ 2 := by
+    rw [Submodule.starProjection_orthogonal_val, Submodule.starProjection_singleton, hu,
+      @norm_sub_sq_real, norm_smul, real_inner_smul_right, hu, Real.norm_eq_abs, real_inner_comm]
+    simp only [one_pow, mul_one, sq_abs, map_one]
+    ring
+  have hq (x : EuclideanSpace ℝ ι) : WithLp.ofLp x ⬝ᵥ
+      ((1 - Matrix.vecMulVec (WithLp.ofLp u) (WithLp.ofLp u)) *ᵥ WithLp.ofLp x) =
+        ‖K.starProjection x‖ ^ 2 := by
+    rw [hK, Matrix.sub_mulVec, Matrix.one_mulVec, dotProduct_sub, Matrix.vecMulVec_mulVec,
+      dotProduct_smul, EuclideanSpace.real_norm_sq_eq, EuclideanSpace.inner_eq_star_dotProduct]
+    simp only [MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op, star_trivial, dotProduct_comm
+      (WithLp.ofLp u)]
+    simp only [dotProduct, sq]
+  have hS : (1 - Matrix.vecMulVec (WithLp.ofLp u) (WithLp.ofLp u)).PosSemidef := by
+    refine Matrix.posSemidef_iff_dotProduct_mulVec.mpr ⟨?_, fun x ↦ ?_⟩
+    · ext i j
+      simp [Matrix.vecMulVec_apply, Matrix.one_apply, eq_comm, mul_comm]
+    · simpa [star_trivial] using (hq (WithLp.toLp 2 x)).symm ▸ sq_nonneg _
+  have hfin : Module.finrank ℝ K = Fintype.card ι - 1 := by
+    have : Nonempty ι := by
+      by_contra h
+      rw [not_nonempty_iff] at h
+      simp [Subsingleton.elim u 0] at hu
+    have : Fact (Module.finrank ℝ (EuclideanSpace ℝ ι) = (Fintype.card ι - 1) + 1) := ⟨by
+      have : 0 < Fintype.card ι := Fintype.card_pos
+      simp only [finrank_euclideanSpace]
+      omega⟩
+    exact Submodule.finrank_orthogonal_span_singleton (by rintro rfl; simp at hu)
+  rw [map_norm_sq_multivariateGaussian_of_dotProduct_mulVec_eq hS K hq, hfin]
 
 end TauCeti.Probability
 
