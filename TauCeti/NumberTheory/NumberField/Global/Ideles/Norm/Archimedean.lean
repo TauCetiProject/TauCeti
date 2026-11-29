@@ -156,6 +156,28 @@ theorem normOneWeightCharacter_apply (e : InfinitePlace E → ℤ) (x : U) :
   rw [normOneWeightCharacter_apply (0 : InfinitePlace E → ℤ) x]
   simp
 
+/-- Two weights that give the same character on the norm-one ideles with trivial finite
+part are equal. -/
+theorem eq_of_normOneWeightCharacter_eq_on_trivialFinite {e f : InfinitePlace E → ℤ}
+    (h : ∀ x : U, IdeleGroup.toFiniteIdele (𝓞 E) E x.val = 1 →
+      normOneWeightCharacter e x = normOneWeightCharacter f x) : e = f := by
+  classical
+  funext w
+  by_contra hne
+  let d : ℤ := e w - f w
+  have hd : (d : ℝ) ≠ 0 := by exact_mod_cast sub_ne_zero.mpr hne
+  let z := Circle.exp (Real.pi / (d : ℝ))
+  obtain ⟨x, hx, hc⟩ := exists_normOneCircleCoord_eq (Pi.mulSingle w z)
+  have heq := h x hx
+  simp only [normOneWeightCharacter_apply, hc, Pi.mulSingle_apply] at heq
+  have hw : z ^ e w = z ^ f w := by simpa using heq
+  apply Circle.exp_pi_ne_one
+  calc
+    Circle.exp Real.pi = Circle.exp ((d : ℝ) * (Real.pi / (d : ℝ))) := by
+      rw [mul_div_cancel₀ _ hd]
+    _ = z ^ d := Circle.exp_intCast_mul _ _
+    _ = 1 := by simp [d, zpow_sub, hw]
+
 /-- At a rational norm-one point the archimedean character is the product of the powers
 of the corresponding field embeddings. This is the infinite factor of the compatibility
 condition for extending a prescribed character of the integral ideles. -/

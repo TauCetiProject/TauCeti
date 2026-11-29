@@ -5,16 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CMTypeWeight
+public import TauCeti.NumberTheory.NumberField.CMType.IdeleWeight
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
 
 /-!
 # Critical pairs for characters of the norm-one torus
 
-A critical pair consists of an automorphic character and a positive integer bounded by each
-component of its negative weight. The weight and a tame presentation certify criticality; they
-are not extra data in the pair. Lowering the integer keeps the same character and weight. This
-is used to compare ratios at successive critical points of the same character.
+At a fixed CM type, a critical pair consists of an automorphic character of weight `-c` with tame
+part supported on `Q` and a point `z` satisfying `1 ≤ z ≤ t` and `z ≤ c(w) ≤ B` at every infinite
+place `w`. The weight and the tame presentation certify criticality; they are not extra data in the
+pair. Lowering the point keeps the same character and weight, as needed to compare ratios at
+successive critical points of the same character.
 
 The definitions follow `New.Data.CriticalPair` and `New.Data.CriticalPair.lowerPoint` in
 `New/Derivatives/Field/ChosenPlaces.lean` and `New/OneLift/HeckeValues/TwistedRatio.lean` of
@@ -80,6 +81,17 @@ theorem exists_residueCharacter (p : CriticalPair Φ Q t B) : ∃
   obtain ⟨ψ, -, hψ⟩ := p.exists_presentation.choose_spec
   exact ⟨ψ, hψ⟩
 
+/-- On integral finite ideles with trivial reductions at the tame support, only the weight
+contributes to the character. -/
+theorem character_apply_of_integralUnitsReduction_eq_one (p : CriticalPair Φ Q t B) (x : U)
+    (hx : IdeleGroup.toFiniteIdele (𝓞 E) E x.val ∈ integralUnits (𝓞 E) E)
+    (hred : ∀ v : Q,
+      v.val.integralUnitsReduction ⟨IdeleGroup.toFiniteIdele (𝓞 E) E x.val, hx⟩ = 1) :
+    p.character x = Φ.normOneWeightCharacter (fun w ↦ -(p.negWeight w : ℤ)) x := by
+  obtain ⟨ψ, hψ⟩ := p.exists_residueCharacter
+  rw [hψ x hx]
+  simp [hred]
+
 /-- On ideles with trivial finite part, only the weight contributes to the character. -/
 theorem character_apply_of_toFiniteIdele_eq_one (p : CriticalPair Φ Q t B) (x : U)
     (hx : IdeleGroup.toFiniteIdele (𝓞 E) E x.val = 1) :
@@ -88,9 +100,22 @@ theorem character_apply_of_toFiniteIdele_eq_one (p : CriticalPair Φ Q t B) (x :
     hx ▸ (integralUnits (𝓞 E) E).one_mem
   have hone : (⟨IdeleGroup.toFiniteIdele (𝓞 E) E x.val, hx'⟩ : integralUnits (𝓞 E) E) = 1 :=
     Subtype.ext hx
-  obtain ⟨ψ, hψ⟩ := p.exists_residueCharacter
-  rw [hψ x hx']
-  simp [hone]
+  exact p.character_apply_of_integralUnitsReduction_eq_one x hx' fun v ↦ by simp [hone]
+
+/-- The intrinsic negative weight is characterized by agreement with the weight character on
+ideles with trivial finite part. -/
+theorem negWeight_eq_iff (p : CriticalPair Φ Q t B) (c : InfinitePlace E → ℕ) :
+    p.negWeight = c ↔ ∀ x : U, IdeleGroup.toFiniteIdele (𝓞 E) E x.val = 1 →
+      p.character x = Φ.normOneWeightCharacter (fun w ↦ -(c w : ℤ)) x := by
+  constructor
+  · rintro rfl
+    exact p.character_apply_of_toFiniteIdele_eq_one
+  · intro h
+    have hw : (fun w ↦ -(p.negWeight w : ℤ)) = (fun w ↦ -(c w : ℤ)) :=
+      Φ.eq_of_normOneWeightCharacter_eq_on_trivialFinite fun x hx ↦
+        (p.character_apply_of_toFiniteIdele_eq_one x hx).symm.trans (h x hx)
+    funext w
+    exact_mod_cast neg_injective (congrFun hw w)
 
 /-- The negative weight is determined by the restriction of the character to ideles with
 trivial finite part, even for pairs with different tame supports and bounds. -/
@@ -98,13 +123,9 @@ theorem negWeight_eq_of_character_eq_on_trivialFinite
     {Q' : Finset (HeightOneSpectrum (𝓞 E))} {t' B' : ℕ}
     (p : CriticalPair Φ Q t B) (p' : CriticalPair Φ Q' t' B')
     (h : ∀ x : U, IdeleGroup.toFiniteIdele (𝓞 E) E x.val = 1 → p.character x = p'.character x) :
-    p.negWeight = p'.negWeight := by
-  have hw : (fun w ↦ -(p.negWeight w : ℤ)) = (fun w ↦ -(p'.negWeight w : ℤ)) :=
-    Φ.eq_of_normOneWeightCharacter_eq_on_trivialFinite (fun x hx ↦ by
-      rw [← p.character_apply_of_toFiniteIdele_eq_one x hx,
-        ← p'.character_apply_of_toFiniteIdele_eq_one x hx, h x hx])
-  funext w
-  exact_mod_cast neg_injective (congrFun hw w)
+    p.negWeight = p'.negWeight :=
+  (p.negWeight_eq_iff p'.negWeight).2 fun x hx ↦
+    (h x hx).trans (p'.character_apply_of_toFiniteIdele_eq_one x hx)
 
 /-- A critical point can be lowered to any positive integer at most the original point. -/
 def lowerPoint (p : CriticalPair Φ Q t B) (z : ℕ) (hz : 0 < z) (hzp : z ≤ p.point) :
@@ -130,6 +151,18 @@ def lowerPoint (p : CriticalPair Φ Q t B) (z : ℕ) (hz : 0 < z) (hzp : z ≤ p
 @[simp] theorem lowerPoint_negWeight (p : CriticalPair Φ Q t B) (z : ℕ) (hz : 0 < z)
     (hzp : z ≤ p.point) : (p.lowerPoint z hz hzp).negWeight = p.negWeight :=
   (p.lowerPoint z hz hzp).negWeight_eq_of_character_eq_on_trivialFinite p fun x _ ↦ by simp
+
+/-- Lowering to the original point leaves the pair unchanged. -/
+@[simp] theorem lowerPoint_self (p : CriticalPair Φ Q t B) :
+    p.lowerPoint p.point p.point_pos le_rfl = p :=
+  CriticalPair.ext rfl rfl
+
+/-- Lowering twice is the same as lowering directly to the final point. -/
+@[simp] theorem lowerPoint_lowerPoint (p : CriticalPair Φ Q t B) {z w : ℕ} (hz : 0 < z)
+    (hzp : z ≤ p.point) (hw : 0 < w) (hwz : w ≤ z) :
+    (p.lowerPoint z hz hzp).lowerPoint w hw (by simpa only [lowerPoint_point] using hwz) =
+      p.lowerPoint w hw (hwz.trans hzp) :=
+  CriticalPair.ext rfl rfl
 
 end CriticalPair
 
