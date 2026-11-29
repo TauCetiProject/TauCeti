@@ -77,21 +77,21 @@ theorem hammingMinDist_le {x y : ∀ i, β i} (hx : x ∈ C) (hy : y ∈ C) (hxy
 
 /-- If fewer than `d(C)` coordinates lie outside `s`, then two distinct words of `C` differ
 somewhere in `s`: restriction to `s` is injective on `C`. -/
-theorem injOn_restrict_of_card_compl_lt_hammingMinDist [DecidableEq ι] (C : Set (∀ i, β i))
-    (s : Finset ι) (hs : sᶜ.card < C.hammingMinDist) : C.InjOn s.restrict := by
+theorem injOn_restrict_of_card_sub_card_lt_hammingMinDist (C : Set (∀ i, β i)) (s : Finset ι)
+    (hs : Fintype.card ι - s.card < C.hammingMinDist) : C.InjOn s.restrict := by
   intro x hx y hy hxy
   by_contra hne
   exact absurd hs (not_lt.2 ((hammingMinDist_le hx hy hne).trans
-    (TauCeti.hammingDist_le_card_compl_of_restrict_eq hxy)))
+    (TauCeti.hammingDist_le_card_sub_card_of_restrict_eq hxy)))
 
 /-- If fewer than `d(C)` coordinates lie outside `s`, then `|C| ≤ ∏_{i ∈ s} |β i|`. Only the
 alphabets at the coordinates in `s` need to be finite. -/
-theorem natCard_le_prod_of_card_compl_lt_hammingMinDist [DecidableEq ι] (C : Set (∀ i, β i))
-    (s : Finset ι) [∀ i : s, Fintype (β i)] (hs : sᶜ.card < C.hammingMinDist) :
+theorem natCard_le_prod_of_card_sub_card_lt_hammingMinDist (C : Set (∀ i, β i)) (s : Finset ι)
+    [∀ i : s, Fintype (β i)] (hs : Fintype.card ι - s.card < C.hammingMinDist) :
     Nat.card C ≤ ∏ i : s, Fintype.card (β i) :=
   calc Nat.card C ≤ Nat.card (∀ i : s, β i) := Nat.card_le_card_of_injective _
-        (injOn_iff_injective.1 (C.injOn_restrict_of_card_compl_lt_hammingMinDist s hs))
-    _ = ∏ i : s, Fintype.card (β i) := by rw [Nat.card_eq_fintype_card, Fintype.card_pi]
+        (injOn_iff_injective.1 (C.injOn_restrict_of_card_sub_card_lt_hammingMinDist s hs))
+    _ = ∏ i : s, Fintype.card (β i) := by simp only [Nat.card_pi, Nat.card_eq_fintype_card]
 
 /-- Every code with two distinct words attains its minimum distance. -/
 theorem exists_hammingDist_eq_hammingMinDist (hC : C.Nontrivial) :

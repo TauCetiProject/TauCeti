@@ -17,8 +17,8 @@ A code `C` of length `n` with at least two words and minimum distance `d` over a
 the strong rank condition, for instance a field, has `k + d ≤ n + 1`. Both follow from one
 observation: if fewer than `d` coordinates lie outside a set `s` of coordinates, then two distinct
 words of `C` differ somewhere in `s`, so restriction to `s` is injective on `C`
-(`Set.injOn_restrict_of_card_compl_lt_hammingMinDist`) and `|C|` is at most the product of the
-alphabet sizes on `s` (`Set.natCard_le_prod_of_card_compl_lt_hammingMinDist`).
+(`Set.injOn_restrict_of_card_sub_card_lt_hammingMinDist`) and `|C|` is at most the product of
+the alphabet sizes on `s` (`Set.natCard_le_prod_of_card_sub_card_lt_hammingMinDist`).
 
 ## Main results
 
@@ -45,23 +45,22 @@ variable {ι : Type*} {β : ι → Type*} [Fintype ι] [∀ i, DecidableEq (β i
 
 /-- If `C` has at least two words, some set `s` of `n - d(C) + 1` coordinates leaves fewer than
 `d(C)` coordinates outside. -/
-private theorem exists_finset_card_eq_card_compl_lt_hammingMinDist [DecidableEq ι]
-    (hC : C.Nontrivial) :
-    ∃ s : Finset ι, #s = Fintype.card ι - C.hammingMinDist + 1 ∧ #sᶜ < C.hammingMinDist := by
+private theorem exists_finset_card_eq_card_sub_card_lt_hammingMinDist (hC : C.Nontrivial) :
+    ∃ s : Finset ι, #s = Fintype.card ι - C.hammingMinDist + 1 ∧
+      Fintype.card ι - #s < C.hammingMinDist := by
   have hd := hammingMinDist_pos_iff.2 hC
   have hdn : C.hammingMinDist ≤ Fintype.card ι := hammingMinDist_le_card
   obtain ⟨s, -, hs⟩ := Finset.exists_subset_card_eq (s := (Finset.univ : Finset ι))
     (n := Fintype.card ι - C.hammingMinDist + 1) (by rw [Finset.card_univ]; omega)
-  exact ⟨s, hs, by rw [Finset.card_compl, hs]; omega⟩
+  exact ⟨s, hs, by omega⟩
 
 /-- **The Singleton bound.** A code `C` of length `n` with at least two words and minimum
 distance `d` over an alphabet of `q` letters has `|C| ≤ q ^ (n - d + 1)`. -/
 theorem natCard_le_pow_card_sub_hammingMinDist_add_one {α : Type*} [Fintype α] [DecidableEq α]
     (C : Set (ι → α)) (hC : C.Nontrivial) :
     Nat.card C ≤ Fintype.card α ^ (Fintype.card ι - C.hammingMinDist + 1) := by
-  classical
-  obtain ⟨s, hs, hsc⟩ := exists_finset_card_eq_card_compl_lt_hammingMinDist hC
-  simpa [hs] using C.natCard_le_prod_of_card_compl_lt_hammingMinDist s hsc
+  obtain ⟨s, hs, hsc⟩ := exists_finset_card_eq_card_sub_card_lt_hammingMinDist hC
+  simpa [hs] using C.natCard_le_prod_of_card_sub_card_lt_hammingMinDist s hsc
 
 end Set
 
@@ -75,7 +74,6 @@ instance a field, and `k` is `Module.finrank R C`. The zero code has `k = d = 0`
 theorem finrank_add_hammingMinDist_le {R ι : Type*} [Semiring R] [StrongRankCondition R]
     [Fintype ι] [DecidableEq R] (C : LinearCode R ι) :
     Module.finrank R C + (C : Set (ι → R)).hammingMinDist ≤ Fintype.card ι + 1 := by
-  classical
   rcases (C : Set (ι → R)).subsingleton_or_nontrivial with hC | hC
   · -- The zero code has `d = 0`, and `k ≤ n` holds for each code.
     have hk : Module.finrank R C ≤ Fintype.card ι := by simpa using Submodule.finrank_le C
@@ -83,14 +81,14 @@ theorem finrank_add_hammingMinDist_le {R ι : Type*} [Semiring R] [StrongRankCon
     omega
   -- Restriction to `n - d + 1` retained coordinates is an injective linear map on `C`.
   have hdn : (C : Set (ι → R)).hammingMinDist ≤ Fintype.card ι := hammingMinDist_le_card
-  obtain ⟨s, hs, hsc⟩ := exists_finset_card_eq_card_compl_lt_hammingMinDist hC
+  obtain ⟨s, hs, hsc⟩ := exists_finset_card_eq_card_sub_card_lt_hammingMinDist hC
   have hk : Module.finrank R C ≤ #s :=
     (LinearMap.finrank_le_finrank_of_injective
       (f := (LinearMap.funLeft R R ((↑) : s → ι)).domRestrict C)
       -- This map is `(C : Set (ι → R)).domRestrict s.restrict` by definition
       -- (`LinearMap.funLeft_apply`), so the injectivity on `C` applies directly.
       (injOn_iff_injective.1
-        ((C : Set (ι → R)).injOn_restrict_of_card_compl_lt_hammingMinDist s hsc))).trans_eq
+        ((C : Set (ι → R)).injOn_restrict_of_card_sub_card_lt_hammingMinDist s hsc))).trans_eq
       (by simp)
   omega
 
