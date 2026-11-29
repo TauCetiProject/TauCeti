@@ -285,18 +285,13 @@ theorem perimeter_eq_encard_essentialBoundary_inter (hs : NullMeasurableSet s) (
       _ ≤ perimeter volume Ω s := hcard ▸ card_le_perimeter_of_subset_essentialBoundary hs F hF
 
 /-- The essential boundary of a nonempty bounded open interval consists of its endpoints. -/
+@[simp]
 theorem essentialBoundary_Ioo {a b : ℝ} (hab : a < b) :
     essentialBoundary volume (Ioo a b) = {a, b} := by
-  have hsub : essentialBoundary volume (Ioo a b) ⊆ {a, b} :=
-    (frontier_Ioo hab) ▸ essentialBoundary_subset_frontier
-  refine (finite_singleton b |>.insert a).eq_of_subset_of_encard_le' hsub ?_
-  have hcard : ((essentialBoundary volume (Ioo a b)).encard : ℝ≥0∞) = 2 := by
-    rw [← inter_univ (essentialBoundary volume (Ioo a b))]
-    change ((essentialBoundary volume (Ioo a b) ∩ (⊤ : Opens ℝ)).encard : ℝ≥0∞) = 2
-    rw [← perimeter_eq_encard_essentialBoundary_inter measurableSet_Ioo.nullMeasurableSet,
-      perimeter_Ioo hab]
-  rw [encard_pair hab.ne]
-  exact (ENat.toENNReal_inj.1 (by simpa using hcard)).ge
+  have hn : (interior (Ioo a b)).Nonempty := by
+    rw [interior_Ioo]
+    exact nonempty_Ioo.2 hab
+  rw [(convex_Ioo a b).essentialBoundary_eq_frontier hn, frontier_Ioo hab]
 
 /-- **Finite perimeter on the line, finitely many essential boundary points.** If a
 null-measurable `s ⊆ ℝ` has finite perimeter in the open set `Ω`, then only finitely many points

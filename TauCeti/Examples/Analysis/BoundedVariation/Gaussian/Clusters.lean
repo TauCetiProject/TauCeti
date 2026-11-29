@@ -160,16 +160,15 @@ private theorem gaussianPerimeter_intervalCells {a b : ℝ} (hab : a < b) (i : F
         ENNReal.ofReal (gaussianPDFReal 0 1 a) + ENNReal.ofReal (gaussianPDFReal 0 1 b),
         ENNReal.ofReal (gaussianPDFReal 0 1 b)] i := by
   fin_cases i
-  · change gaussianPerimeter (Iio a) = ENNReal.ofReal (gaussianPDFReal 0 1 a)
+  · simp only [Matrix.cons_val_zero']
     simpa [Iio] using gaussianPerimeter_setOf_inner_lt (ν := (1 : ℝ)) (by simp) a
-  · change gaussianPerimeter (Ioo a b) =
-      ENNReal.ofReal (gaussianPDFReal 0 1 a) + ENNReal.ofReal (gaussianPDFReal 0 1 b)
+  · simp only [Matrix.cons_val_succ', Matrix.cons_val_zero']
     have hρ (x : ℝ) : Real.exp (-gaussianWeight ℝ x) = gaussianPDFReal 0 1 x := by
       rw [exp_neg_gaussianWeight_of_norm_eq (Real.norm_eq_abs x),
         Probability.gaussianPDFReal_zero_one]
       simp [Real.sqrt_eq_rpow, Real.rpow_neg (by positivity : (0 : ℝ) ≤ 2 * Real.pi), neg_div]
     rw [gaussianPerimeter_def, Real.weightedPerimeter_Ioo contDiff_gaussianWeight hab, hρ, hρ]
-  · change gaussianPerimeter (Ioi b) = ENNReal.ofReal (gaussianPDFReal 0 1 b)
+  · simp only [Matrix.cons_val_succ', Matrix.cons_val_zero']
     simpa [Ioi] using gaussianPerimeter_setOf_lt_inner (ν := (1 : ℝ)) (by simp) b
 
 /-- The cells `(−∞, a)`, `(a, b)`, and `(b, ∞)` form a Gaussian cluster when `a < b`.
@@ -217,11 +216,11 @@ theorem perimeter_threeIntervals {a b : ℝ} (hab : a < b) :
   simp only [Cluster.perimeter_def, Fin.sum_univ_three, threeIntervals_cell,
     ← gaussianPerimeter_def,
     gaussianPerimeter_intervalCells hab, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val_two]
+    Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons]
   set pa := ENNReal.ofReal (gaussianPDFReal 0 1 a)
   set pb := ENNReal.ofReal (gaussianPDFReal 0 1 b)
-  change (pa + (pa + pb) + pb) / 2 = pa + pb
-  rw [show pa + (pa + pb) + pb = (pa + pb) * 2 by ring,
+  have hadd : pa + (pa + pb) + pb = (pa + pb) * 2 := by ring
+  rw [hadd,
     ENNReal.mul_div_cancel_right two_ne_zero ENNReal.ofNat_ne_top]
 
 end TauCeti.Examples.GaussianClusters
