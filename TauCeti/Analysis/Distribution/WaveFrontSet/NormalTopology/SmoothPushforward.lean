@@ -181,7 +181,7 @@ private theorem exists_nhds_cone_forall_closedBall_subset
     rintro t ht _ ⟨η, hη, rfl⟩
     exact ⟨t • η, hVcone t ht η hη, map_smul B t η⟩
   -- No point of `Γ` lies over a ball around `x₀` in a direction close to `W`.
-  obtain ⟨ρ, hρ, hρΓ⟩ := exists_forall_notMem_of_infDist_le Ω.isOpen hΓ hcone hΓ0 hx₀
+  obtain ⟨ρ, hρ, hρΓ⟩ := exists_forall_notMem_of_mem_nearCone Ω.isOpen hΓ hcone hΓ0 hx₀
     (ContinuousLinearMap.id ℝ E) hW ⟨0, hV0, map_zero B⟩ hWcone fun ξ ⟨η, hη, hBη⟩ hΓξ ↦ by
       rw [ContinuousLinearMap.id_apply] at hBη
       rcases eq_or_ne η 0 with rfl | hη0
@@ -220,41 +220,6 @@ private theorem exists_nhds_cone_forall_closedBall_subset
     exact closedBall_subset_nearCone hκ hδ hδ4 hxθ.le (hκB η hη) ⟨η, hη, rfl⟩
 
 /-! ### The estimate on one piece -/
-
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
-/-- A term of the expansion in the cone `-A`: if `t ‖a m‖ ≤ M (1 + ‖m‖) ^ N` and
-`(1 + ‖ξ‖) ^ (N + r) ‖F ξ‖ ≤ s` on `A`, then `t ‖1_{-m ∈ A} κ a m F (-m)‖` is at most
-`‖κ‖ M s (1 + ‖m‖) ^ (-r)`. -/
-private theorem one_add_pow_mul_norm_indicator_mul_le {L : Submodule ℤ E} {A : Set E}
-    {a F : E → ℂ} {κ : ℂ} {N r : ℕ} {M s t : ℝ} (ha : ∀ m : E, t * ‖a m‖ ≤ M * (1 + ‖m‖) ^ N)
-    (hM : 0 ≤ M) (hs : 0 ≤ s) (hF : ∀ ξ ∈ A, (1 + ‖ξ‖) ^ (N + r) * ‖F ξ‖ ≤ s) (m : L) :
-    t * ‖{m : L | -(m : E) ∈ A}.indicator (fun m ↦ κ * a m) m * F (-(m : E))‖ ≤
-      ‖κ‖ * M * s * ((1 + ‖(m : E)‖) ^ r)⁻¹ := by
-  by_cases hm : -(m : E) ∈ A
-  · rw [indicator_of_mem (show m ∈ {m : L | -(m : E) ∈ A} from hm), norm_mul, norm_mul]
-    exact TauCeti.mul_mul_mul_le_of_le_mul_one_add_pow (norm_nonneg _) (norm_nonneg κ) hM
-      (norm_nonneg _) (ha m) (by simpa only [norm_neg] using hF _ hm)
-  · rw [indicator_of_notMem (show m ∉ {m : L | -(m : E) ∈ A} from hm), zero_mul, norm_zero,
-      mul_zero]
-    positivity
-
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
-/-- **The terms in the cone `-A`.** If `t ‖a m‖ ≤ M (1 + ‖m‖) ^ N` and
-`(1 + ‖ξ‖) ^ (N + r) ‖F ξ‖ ≤ s` on `A`, the sum `x` of the series
-`∑ m, 1_{-m ∈ A} κ a m F (-m)` over a subgroup `L` satisfies
-`t ‖x‖ ≤ ‖κ‖ M s ∑ m, (1 + ‖m‖) ^ (-r)`. -/
-private theorem mul_norm_le_of_hasSum_indicator {L : Submodule ℤ E} {A : Set E} {a F : E → ℂ}
-    {κ : ℂ} {N r : ℕ} {M s t : ℝ} (ht : 0 < t) (ha : ∀ m : E, t * ‖a m‖ ≤ M * (1 + ‖m‖) ^ N)
-    (hM : 0 ≤ M) (hs : 0 ≤ s) (hF : ∀ ξ ∈ A, (1 + ‖ξ‖) ^ (N + r) * ‖F ξ‖ ≤ s)
-    (hr : Summable fun m : L ↦ ((1 + ‖(m : E)‖) ^ r)⁻¹) {x : ℂ}
-    (hx : HasSum (fun m : L ↦ {m : L | -(m : E) ∈ A}.indicator (fun m ↦ κ * a m) m *
-      F (-(m : E))) x) :
-    t * ‖x‖ ≤ ‖κ‖ * M * s * ∑' m : L, ((1 + ‖(m : E)‖) ^ r)⁻¹ := by
-  have h := hx.norm_le_of_bounded ((hr.hasSum.mul_left (‖κ‖ * M * s)).div_const t) fun m ↦ by
-    rw [le_div_iff₀ ht, mul_comm]
-    exact one_add_pow_mul_norm_indicator_mul_le ha hM hs hF m
-  rw [le_div_iff₀ ht] at h
-  linarith
 
 section Measurable
 

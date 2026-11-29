@@ -907,7 +907,7 @@ covector of `Γ` over the ball `ball y₀ ε` lies in the cone `nearCone P V ε`
 `dist (P η, V) ≤ ε ‖η‖`. The function `max (dist (y, y₀), dist (P η, V))` is positive on the
 compact set of unit covectors of `Γ` over a closed ball around `y₀`, so it is bounded below there
 by some `κ > 0`. -/
-theorem exists_forall_notMem_of_infDist_le [NormedSpace ℝ E] [ProperSpace E] {F : Type*}
+theorem exists_forall_notMem_of_mem_nearCone [NormedSpace ℝ E] [ProperSpace E] {F : Type*}
     [NormedAddCommGroup F] [NormedSpace ℝ F] {Ω : Set E} (hΩ : IsOpen Ω) {Γ : Set (E × E)}
     (hΓ : IsOpen ((Ω ×ˢ {0}ᶜ) \ Γ))
     (hcone : ∀ p ∈ Γ, ∀ t : ℝ, 0 < t → (p.1, t • p.2) ∈ Γ) (hΓ0 : ∀ p ∈ Γ, p.2 ≠ 0)

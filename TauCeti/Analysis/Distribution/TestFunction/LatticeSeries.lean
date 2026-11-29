@@ -31,6 +31,9 @@ tends to infinity at infinity, then the weighted series together with `0` form a
 The coefficients of such series used in the proofs of continuity are those of a lattice expansion
 over the dual lattice, restricted to the `m` with `-m` off a cone `A`
 (`TauCeti.offConeCoeff`). They inherit continuity and joint decay from the full coefficients.
+The remaining terms, with `-m ∈ A`, pair coefficients growing at most like `(1 + ‖m‖) ^ N` with
+values decaying to order `N + r` on `A`, so their sum is bounded by
+`∑ m, (1 + ‖m‖) ^ (-r)` (`TauCeti.mul_norm_le_of_hasSum_indicator`).
 
 These are the compactness arguments behind the continuity of pullbacks in the normal topology of
 Hörmander's spaces `𝓓'_Γ`: there `a x m` are the coefficients of a lattice series of a localized
@@ -181,5 +184,46 @@ theorem continuous_offConeCoeff {X : Type*} [TopologicalSpace X] {A : Set E}
     exact continuous_const
   · simp only [offConeCoeff_of_notMem L hm]
     exact continuous_const.mul hac
+
+section IndicatorSeries
+
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+
+variable {L}
+
+/-- A term of the expansion in the cone `-A`: if `t ‖a m‖ ≤ M (1 + ‖m‖) ^ N` and
+`(1 + ‖ξ‖) ^ (N + r) ‖F ξ‖ ≤ s` on `A`, then `t ‖1_{-m ∈ A} κ a m F (-m)‖` is at most
+`‖κ‖ M s (1 + ‖m‖) ^ (-r)`. -/
+theorem one_add_pow_mul_norm_indicator_mul_le {A : Set E} {a F : E → ℂ} {κ : ℂ} {N r : ℕ}
+    {M s t : ℝ} (ha : ∀ m : E, t * ‖a m‖ ≤ M * (1 + ‖m‖) ^ N) (hM : 0 ≤ M) (hs : 0 ≤ s)
+    (hF : ∀ ξ ∈ A, (1 + ‖ξ‖) ^ (N + r) * ‖F ξ‖ ≤ s) (m : L) :
+    t * ‖{m : L | -(m : E) ∈ A}.indicator (fun m ↦ κ * a m) m * F (-(m : E))‖ ≤
+      ‖κ‖ * M * s * ((1 + ‖(m : E)‖) ^ r)⁻¹ := by
+  by_cases hm : -(m : E) ∈ A
+  · rw [indicator_of_mem (show m ∈ {m : L | -(m : E) ∈ A} from hm), norm_mul, norm_mul]
+    exact mul_mul_mul_le_of_le_mul_one_add_pow (norm_nonneg _) (norm_nonneg κ) hM
+      (norm_nonneg _) (ha m) (by simpa only [norm_neg] using hF _ hm)
+  · rw [indicator_of_notMem (show m ∉ {m : L | -(m : E) ∈ A} from hm), zero_mul, norm_zero,
+      mul_zero]
+    positivity
+
+/-- **The terms in the cone `-A`.** If `t ‖a m‖ ≤ M (1 + ‖m‖) ^ N` and
+`(1 + ‖ξ‖) ^ (N + r) ‖F ξ‖ ≤ s` on `A`, the sum `x` of the series
+`∑ m, 1_{-m ∈ A} κ a m F (-m)` over a subgroup `L` satisfies
+`t ‖x‖ ≤ ‖κ‖ M s ∑ m, (1 + ‖m‖) ^ (-r)`. -/
+theorem mul_norm_le_of_hasSum_indicator {A : Set E} {a F : E → ℂ} {κ : ℂ} {N r : ℕ}
+    {M s t : ℝ} (ht : 0 < t) (ha : ∀ m : E, t * ‖a m‖ ≤ M * (1 + ‖m‖) ^ N)
+    (hM : 0 ≤ M) (hs : 0 ≤ s) (hF : ∀ ξ ∈ A, (1 + ‖ξ‖) ^ (N + r) * ‖F ξ‖ ≤ s)
+    (hr : Summable fun m : L ↦ ((1 + ‖(m : E)‖) ^ r)⁻¹) {x : ℂ}
+    (hx : HasSum (fun m : L ↦ {m : L | -(m : E) ∈ A}.indicator (fun m ↦ κ * a m) m *
+      F (-(m : E))) x) :
+    t * ‖x‖ ≤ ‖κ‖ * M * s * ∑' m : L, ((1 + ‖(m : E)‖) ^ r)⁻¹ := by
+  have h := hx.norm_le_of_bounded ((hr.hasSum.mul_left (‖κ‖ * M * s)).div_const t) fun m ↦ by
+    rw [le_div_iff₀ ht, mul_comm]
+    exact one_add_pow_mul_norm_indicator_mul_le ha hM hs hF m
+  rw [le_div_iff₀ ht] at h
+  linarith
+
+end IndicatorSeries
 
 end TauCeti

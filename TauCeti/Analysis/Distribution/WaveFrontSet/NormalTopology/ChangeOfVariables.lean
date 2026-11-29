@@ -229,21 +229,6 @@ section Measurable
 
 variable [MeasurableSpace E] [BorelSpace E]
 
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- A term of the lattice series in the cone: if `w ‖a‖ ≤ C₁ (1 + t) ^ N` and
-`(1 + t) ^ (N + q) ‖F‖ ≤ S`, then `c ‖a‖ ‖F‖ ≤ c C₁ S w⁻¹ ((1 + t) ^ q)⁻¹`. -/
-private theorem mul_mul_le_of_le {w t α β c C₁ S : ℝ} {N q : ℕ} (hw : 0 < w) (ht : 0 ≤ t)
-    (hα : 0 ≤ α) (hβ : 0 ≤ β) (hc : 0 ≤ c) (h1 : w * α ≤ C₁ * (1 + t) ^ N)
-    (h2 : (1 + t) ^ (N + q) * β ≤ S) :
-    c * α * β ≤ c * C₁ * S * w⁻¹ * ((1 + t) ^ q)⁻¹ := by
-  have key : (w * α) * ((1 + t) ^ (N + q) * β) ≤ (C₁ * (1 + t) ^ N) * S :=
-    mul_le_mul h1 h2 (by positivity) ((mul_nonneg hw.le hα).trans h1)
-  calc c * α * β = c * ((w * α) * ((1 + t) ^ (N + q) * β)) *
-        (w⁻¹ * ((1 + t) ^ N)⁻¹ * ((1 + t) ^ q)⁻¹) := by
-        rw [pow_add]; field_simp
-    _ ≤ c * ((C₁ * (1 + t) ^ N) * S) * (w⁻¹ * ((1 + t) ^ N)⁻¹ * ((1 + t) ^ q)⁻¹) := by gcongr
-    _ = c * C₁ * S * w⁻¹ * ((1 + t) ^ q)⁻¹ := by field_simp
-
 /-- **The lattice series of the pullback**, with the coefficients `a(ξ, m)` written with a smooth
 `g` agreeing with `e` on the support of `ψ`
 (`Distribution.hasSum_localFourier_compCLMOfOpenPartialHomeomorph`). -/
@@ -306,39 +291,21 @@ private theorem one_add_pow_mul_norm_localFourier_le (T : 𝓓'(Ω, ℂ)) {ψ : 
   set F := T.localFourier (ofSupportedIn hKΩ χ)
   set w : ℝ := (1 + ‖ξ‖) ^ N
   have hw : 0 < w := by positivity
-  -- The terms with `-m ∈ A`.
-  set good : ZLattice.dual L → ℂ := {m : ZLattice.dual L | -(m : E) ∈ A}.indicator
-    fun m ↦ (cL * a ξ m) * F (-(m : E))
-  have hgood (m : ZLattice.dual L) :
-      ‖good m‖ ≤ ‖cL‖ * C₁ * S * w⁻¹ * ((1 + ‖(m : E)‖) ^ q)⁻¹ := by
-    by_cases hm : -(m : E) ∈ A
-    · simpa only [good, indicator_of_mem (s := {m : ZLattice.dual L | -(m : E) ∈ A}) hm,
-        norm_mul] using mul_mul_le_of_le hw (norm_nonneg _) (norm_nonneg _) (norm_nonneg _)
-          (norm_nonneg _) (hC₁ (m : E)) (hS _ hm)
-    · simp only [good, indicator_of_notMem (s := {m : ZLattice.dual L | -(m : E) ∈ A}) hm,
-        norm_zero]
-      positivity
-  have hgs : Summable good := Summable.of_norm_bounded (hq.mul_left _) hgood
-  have hsplit := (hasSum_coeff_mul_localFourier (he := he) (he' := he') (hU := hU)
-    (hUΩ := hUΩ) T hge hKΩ hχ L hL ξ).unique ((hgs.hasSum.add
-      (hasSum_offConeCoeff_mul_localFourier T hKΩ χ hbs)).congr_fun fun m ↦ by
-        by_cases hm : -(m : E) ∈ A
-        · simp [good, hm, a, cL, F]
-        · simp [good, hm, mul_assoc, cL, a])
-  have h1 : w * ‖∑' m, good m‖ ≤
-      ‖cL‖ * C₁ * (∑' m : ZLattice.dual L, ((1 + ‖(m : E)‖) ^ q)⁻¹) * S := by
-    have := tsum_of_norm_bounded (hq.hasSum.mul_left (‖cL‖ * C₁ * S * w⁻¹)) hgood
-    calc w * ‖∑' m, good m‖ ≤ w * (‖cL‖ * C₁ * S * w⁻¹ *
-          ∑' m : ZLattice.dual L, ((1 + ‖(m : E)‖) ^ q)⁻¹) := by gcongr
-      _ = _ := by field_simp
+  set X := (Distribution.compCLMOfOpenPartialHomeomorph e he he' hU hUΩ T).localFourier ψ ξ
+  set P := T.complexPairing (ofSupportedIn hKΩ (∑' m, offConeCoeff L A a ξ m • χ.modulate (m : E)))
+  -- The terms with `-m ∈ A` sum to `X - P`, the difference of the two series.
+  have hgood : HasSum (fun m : ZLattice.dual L ↦
+      {m : ZLattice.dual L | -(m : E) ∈ A}.indicator (fun m ↦ cL * a ξ m) m * F (-(m : E)))
+      (X - P) :=
+    ((hasSum_coeff_mul_localFourier (he := he) (he' := he') (hU := hU) (hUΩ := hUΩ) T hge hKΩ
+      hχ L hL ξ).sub (hasSum_offConeCoeff_mul_localFourier T hKΩ χ hbs)).congr_fun fun m ↦ by
+        by_cases hm : -(m : E) ∈ A <;> simp [hm, a, cL, F]
+  have h1 := mul_norm_le_of_hasSum_indicator hw hC₁ hC₁0 hS0
+    (fun ζ hζ ↦ by simpa only [neg_neg, norm_neg] using hS (-ζ) (by rwa [neg_neg])) hq hgood
   rw [← mul_norm_complexPairing_tsum_smul T hKΩ hw.le hbs] at hP'
-  rw [hsplit]
-  calc w * ‖∑' m, good m + T.complexPairing (ofSupportedIn hKΩ
-        (∑' m, offConeCoeff L A a ξ m • χ.modulate (m : E)))‖
-      ≤ w * ‖∑' m, good m‖ + w * ‖T.complexPairing (ofSupportedIn hKΩ
-          (∑' m, offConeCoeff L A a ξ m • χ.modulate (m : E)))‖ := by
-        rw [← mul_add]; gcongr; exact norm_add_le _ _
-    _ ≤ _ := add_le_add h1 hP'
+  calc w * ‖X‖ = w * ‖(X - P) + P‖ := by rw [sub_add_cancel]
+    _ ≤ w * ‖X - P‖ + w * ‖P‖ := by rw [← mul_add]; gcongr; exact norm_add_le _ _
+    _ ≤ _ := add_le_add (h1.trans_eq (by ring)) hP'
 
 /-- **The estimate for a cutoff near a point.** Let `ψ` be a cutoff on whose support a smooth `g`
 agrees with `e`, `Dg(x)ᵀ` stays within `ε / 2` of `P` and `‖Dg(x)‖ ≤ M₁`, and let `χ` be a
@@ -424,7 +391,7 @@ private theorem exists_mem_nhds_forall_exists_seminorm_le
   have hx₀s : x₀ ∈ e.source := hU hx₀
   have hy₀ : e x₀ ∈ Ω := hUΩ hx₀
   -- No covector of `Γ` near `e x₀` lies in the cone `{η | dist (De(x₀)ᵀ η, V) ≤ ε ‖η‖}`.
-  obtain ⟨ε, hε, hεΓ⟩ := exists_forall_notMem_of_infDist_le Ω.isOpen hΓ hcone hΓ0 hy₀
+  obtain ⟨ε, hε, hεΓ⟩ := exists_forall_notMem_of_mem_nearCone Ω.isOpen hΓ hcone hΓ0 hy₀
     ((fderiv ℝ e x₀)†) hV hV0 hVcone fun η hη hΓη ↦
       hx₀V _ hη (mem_covectorPullback.2 ⟨hx₀, η, hΓη, rfl⟩)
   -- A smooth `g` equal to `e` near `x₀`.
