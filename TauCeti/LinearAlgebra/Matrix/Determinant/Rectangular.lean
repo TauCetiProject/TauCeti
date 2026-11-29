@@ -58,9 +58,14 @@ theorem det_mul_eq_zero_of_card_lt [Fintype ι] [Fintype m] [DecidableEq ι]
   rw [det_mul_eq_sum_prod_mul_det_submatrix]
   apply Finset.sum_eq_zero
   intro f _
-  have hdet : (N.submatrix f id).det = 0 :=
-    Matrix.detRowAlternating.map_eq_zero_of_not_injective (N.submatrix f id) fun hinj ↦
-      Fintype.not_injective_of_card_lt f h (Function.Injective.of_comp (f := N) hinj)
+  have hdet : (N.submatrix f id).det = 0 := by
+    have hnot : ¬ Function.Injective f := Fintype.not_injective_of_card_lt f h
+    rw [Function.Injective] at hnot
+    push Not at hnot
+    obtain ⟨i, j, hfi, hij⟩ := hnot
+    refine Matrix.det_zero_of_row_eq hij ?_
+    ext k
+    simp only [Matrix.submatrix_apply, id_eq, hfi]
   rw [hdet, mul_zero]
 
 end Matrix

@@ -12,11 +12,11 @@ import TauCeti.LinearAlgebra.Matrix.DotProduct
 /-!
 # Determinants of matrices of bounded size
 
-A size for a Gram matrix controls sums of at most one more than the ambient rank, rather
-than arbitrary sums. Expanding a determinant along one row at a time therefore gives a
-linear bound in the order of the minor, without summing over all permutations at once.
-For a matrix of order `k` whose entries have size `i`, the determinant has size `k * (i + 1)`
-provided `k` is at most one more than the ambient rank.
+A size for a Gram matrix controls sums of at most one more than the cardinality of the ambient
+index type `ι`, rather than arbitrary sums. Expanding a determinant along one row at a time
+therefore gives a linear bound in the order of the minor, without summing over all permutations
+at once. For a matrix of order `k` whose entries have size `i`, the determinant has size
+`k * (i + 1)` provided `k` is at most one more than the cardinality of the ambient index type `ι`.
 
 Applied to the matrix of pairings of two families of short vectors, this bounds every
 minor of that matrix. In particular, pairings of vectors of size one have minors of order
@@ -41,8 +41,8 @@ variable {ι A : Type*} [Fintype ι] [DecidableEq ι] [CommRing A] [StarRing A]
   {J : Matrix ι ι A} (S : GramSize J)
 
 /-- A determinant of order `k` with entries of size `i` has size `k * (i + 1)`.
-The order may be at most one more than the rank used in the size's sum axiom.
-This is the `Fin`-indexed induction behind `det_mem`. -/
+The order may be at most one more than the cardinality of the ambient index type `ι` used in the
+size's sum axiom. This is the `Fin`-indexed induction behind `det_mem`. -/
 private theorem det_fin_mem {k i : ℕ} (hk : k ≤ Fintype.card ι + 1)
     {M : Matrix (Fin k) (Fin k) A} (hM : M ∈ S.matsOfSize i) :
     M.det ∈ S.ofSize (k * (i + 1)) := by
@@ -54,8 +54,9 @@ private theorem det_fin_mem {k i : ℕ} (hk : k ≤ Fintype.card ι + 1)
         M 0 j * (M.submatrix Fin.succ j.succAbove).det ∈
           S.ofSize (i + k * (i + 1)) :=
       S.mul_mem ((S.mem_matsOfSize.mp hM) 0 j)
-        (ih (by omega) (S.mem_matsOfSize.mpr fun a b ↦
-          (S.mem_matsOfSize.mp hM) a.succ (j.succAbove b)))
+        (ih (by omega) (S.mem_matsOfSize.mpr fun a b ↦ by
+          simpa only [Matrix.submatrix_apply] using
+            (S.mem_matsOfSize.mp hM) a.succ (j.succAbove b)))
     have hsum := S.sum_mem Finset.univ
       (fun j : Fin (k + 1) ↦ (-1) ^ (j : ℕ) * M 0 j *
         (M.submatrix Fin.succ j.succAbove).det) (by simpa using hk)
@@ -68,7 +69,8 @@ private theorem det_fin_mem {k i : ℕ} (hk : k ≤ Fintype.card ι + 1)
     ring
 
 /-- A determinant with entries of size `i` has size `#κ * (i + 1)`, whenever its
-order is at most one more than the ambient rank. This includes the empty determinant. -/
+order is at most one more than the cardinality of the ambient index type `ι`. This includes the
+empty determinant. -/
 theorem det_mem {κ : Type*} [Fintype κ] [DecidableEq κ] {i : ℕ}
     (hκ : Fintype.card κ ≤ Fintype.card ι + 1) {M : Matrix κ κ A}
     (hM : M ∈ S.matsOfSize i) : M.det ∈ S.ofSize (Fintype.card κ * (i + 1)) := by
@@ -89,7 +91,8 @@ theorem det_pairing_mem {κ : Type*} [Fintype κ] [DecidableEq κ] {i j : ℕ}
       S.ofSize (Fintype.card κ * (i + j + 4)) := by
   by_cases hκ : Fintype.card κ ≤ Fintype.card ι + 1
   · have h := S.det_mem hκ (M := Matrix.of fun c d ↦ star (v c) ⬝ᵥ J *ᵥ w d)
-      (S.mem_matsOfSize.mpr fun c d ↦ S.star_dotProduct_mulVec_mem (hv c) (hw d))
+      (S.mem_matsOfSize.mpr fun c d ↦ by
+        simpa only [Matrix.of_apply] using S.star_dotProduct_mulVec_mem (hv c) (hw d))
     simpa only [Nat.add_assoc] using h
   · let V : Matrix ι κ A := (Matrix.of v)ᵀ
     let W : Matrix ι κ A := (Matrix.of w)ᵀ
@@ -97,11 +100,7 @@ theorem det_pairing_mem {κ : Type*} [Fintype κ] [DecidableEq κ] {i j : ℕ}
       rw [← Matrix.mul_assoc]
       ext c d
       rw [Matrix.conjTranspose_mul_mul_apply, of_apply]
-      have hVc : V.col c = v c := by
-        ext t; simp only [V, Matrix.col_apply', transpose_apply, of_apply]
-      have hWd : W.col d = w d := by
-        ext t; simp only [W, Matrix.col_apply', transpose_apply, of_apply]
-      rw [hVc, hWd]
+      simp only [V, W, Matrix.col_transpose, Matrix.row_of]
     rw [hfactor, det_mul_eq_zero_of_card_lt Vᴴ (J * W) (by omega)]
     exact S.zero_mem _
 
