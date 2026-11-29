@@ -71,8 +71,7 @@ theorem typeAZeroSumVec_dotProduct_typeAZeroSumVec (a b c d : Fin (m + 1)) :
 /-- Every classical root `eₐ - e_b` (`a ≠ b`) has squared length `2` for the ambient dot product. -/
 theorem typeAZeroSumVec_dotProduct_self {a b : Fin (m + 1)} (h : a ≠ b) :
     (typeAZeroSumVec R a b : Fin (m + 1) → R) ⬝ᵥ (typeAZeroSumVec R a b : Fin (m + 1) → R) = 2 := by
-  rw [typeAZeroSumVec_dotProduct_typeAZeroSumVec]
-  simp only [ite_true, h, h.symm, ite_false]; norm_num
+  simp [h, h.symm]; norm_num
 
 /-- The `i`-th vector of `singleParityCheckCodeBasis R m` is the Bourbaki simple root
 `eᵢ - eᵢ₊₁`. -/
@@ -231,6 +230,11 @@ noncomputable def typeABaseChangeEquivZeroSum (m : ℕ) :
 noncomputable def typeAZeroSumBase (m : ℕ) : (typeAZeroSumRootPairing K m).Base :=
   (typeABaseChangeBase K m).map (typeABaseChangeEquivZeroSum K m)
 
+/-- Transporting `typeABaseChangeBase K m` along `typeABaseChangeEquivZeroSum K m` gives
+`typeAZeroSumBase K m`. -/
+@[simp] theorem map_typeABaseChangeBase_typeABaseChangeEquivZeroSum (m : ℕ) :
+    (typeABaseChangeBase K m).map (typeABaseChangeEquivZeroSum K m) = typeAZeroSumBase K m := (rfl)
+
 /-- The bilinear pairing of `typeAZeroSumRootPairing K m` is the ambient dot product. -/
 @[simp] theorem toLinearMap_typeAZeroSumRootPairing (m : ℕ)
     (u v : singleParityCheckCode K (Fin (m + 1))) :
@@ -255,9 +259,7 @@ theorem root_dotProduct_root_typeAZeroSumRootPairing (m : ℕ) (a b : TypeAIndex
     ((typeAZeroSumRootPairing K m).root a : Fin (m + 1) → K) ⬝ᵥ
         ((typeAZeroSumRootPairing K m).root b : Fin (m + 1) → K) =
       (typeAZeroSumRootPairing K m).pairing a b := by
-  simp only [← (typeAZeroSumRootPairing K m).root_coroot_eq_pairing,
-    toLinearMap_typeAZeroSumRootPairing, root_typeAZeroSumRootPairing,
-    coroot_typeAZeroSumRootPairing]
+  simp [← (typeAZeroSumRootPairing K m).root_coroot_eq_pairing]
 
 -- Not `@[simp]`: `RootPairing.coroot'` is an `abbrev`, so `simp` already proves this via
 -- `LinearMap.flip_apply`, `coroot_typeAZeroSumRootPairing`, and
@@ -431,11 +433,7 @@ theorem autCongr_typeABaseChangeEquivZeroSum_typeABaseChangeGraphAut (m : ℕ) :
     (typeABaseChangeEquivZeroSum K m).weightEquiv.symm.injective <| funext fun k ↦ ?_
   rw [RootPairing.Equiv.weightHom_apply, RootPairing.Equiv.weightHom_apply,
     RootPairing.Equiv.weightEquiv_autCongr_apply, LinearEquiv.symm_apply_apply]
-  simp only [RootPairing.Equiv.weightEquiv_apply, weightMap_typeABaseChangeGraphAut_apply,
-    weightMap_typeAZeroSumRevAut, LinearEquiv.coe_coe,
-    weightEquiv_symm_typeABaseChangeEquivZeroSum_apply, coe_typeAZeroSumNegRevEquiv_apply,
-    Fin.rev_castSucc, Fin.rev_succ]
-  ring
+  simp [Fin.rev_castSucc, Fin.rev_succ]; ring
 
 end Field
 

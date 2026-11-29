@@ -14,9 +14,10 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 # Coordinate model for folding even type `A₂ₙ` under diagram reversal
 
 This file develops the explicit coordinate model for folding `typeAZeroSumRootPairing K (2 * n)`
-along its diagram reversal `typeAZeroSumRevAut K (2 * n)` and identifies it with the
-`K`-base-changed type-`Bₙ` root system `typeBBaseChangeRootSystem K n` on `Fin n → K` via the
-fixed basis `evenTypeAFixedBasis` and fundamental-weight equivalence `evenTypeAFixedCoordEquiv`.
+along its diagram reversal `typeAZeroSumRevAut K (2 * n)` (including fixed-submodule antisymmetry
+`mem_fixedSubmodule_typeAZeroSumRevAut_iff` and orbit-sum characterization
+`mem_foldedIndices_typeAZeroSumRevAut_iff`) and identifies it with `typeBBaseChangeRootSystem K n`
+on `Fin n → K` via `evenTypeAFixedBasis` and `evenTypeAFixedCoordEquiv`.
 
 ## References
 * N. Bourbaki, *Lie Groups and Lie Algebras, Chapters 4--6*, Plates I--II.
@@ -54,17 +55,6 @@ theorem val_rev_evenTypeALeftIdx (n : ℕ) (i : Fin n) :
 theorem rev_eq_self_iff_eq_evenTypeAMidIdx {n : ℕ} {a : Fin (2 * n + 1)} :
     a.rev = a ↔ a = evenTypeAMidIdx n := by
   have := a.isLt; simp only [Fin.ext_iff, Fin.val_rev, val_evenTypeAMidIdx]; omega
-
-private lemma castSucc_evenTypeAFin (n : ℕ) (k : Fin n) :
-    (⟨(k : ℕ), by have := k.isLt; omega⟩ : Fin (2 * n)).castSucc = evenTypeALeftIdx n k :=
-  Fin.ext rfl
-
-private lemma succ_evenTypeAFin_of_lt {n : ℕ} {k : Fin n} (h : (k : ℕ) + 1 < n) :
-    (⟨(k : ℕ), by have := k.isLt; omega⟩ : Fin (2 * n)).succ =
-      evenTypeALeftIdx n ⟨(k : ℕ) + 1, h⟩ := Fin.ext rfl
-
-private lemma succ_evenTypeAFin_of_eq {n : ℕ} {k : Fin n} (h : (k : ℕ) + 1 = n) :
-    (⟨(k : ℕ), by have := k.isLt; omega⟩ : Fin (2 * n)).succ = evenTypeAMidIdx n := Fin.ext h
 
 /-- The `i`-th basis vector `fᵢ = eᵢ - e₂ₙ₋ᵢ` of the reversal-fixed subspace. -/
 def evenTypeABasisVec (R : Type*) [CommRing R] (n : ℕ) (i : Fin n) :
@@ -155,19 +145,30 @@ theorem evenTypeABasisVec_mem_fixedSubmodule (n : ℕ) (i : Fin n) :
   rw [LinearMap.mem_fixedSubmodule_iff, weightMap_typeAZeroSumRevAut, LinearEquiv.coe_coe,
     typeAZeroSumNegRevEquiv_evenTypeABasisVec]
 
-private lemma fixedSubmodule_revAut_apply_rev {n : ℕ}
-    (x : LinearMap.fixedSubmodule (typeAZeroSumRevAut K (2 * n)).weightMap)
-    (a : Fin (2 * n + 1)) :
-    ((x : singleParityCheckCode K (Fin (2 * n + 1))) : Fin (2 * n + 1) → K) a.rev =
-      -((x : singleParityCheckCode K (Fin (2 * n + 1))) : Fin (2 * n + 1) → K) a := by
-  simpa [neg_eq_iff_eq_neg] using congrArg (fun w : singleParityCheckCode K (Fin (2 * n + 1)) ↦
-    (w : Fin (2 * n + 1) → K) a) (LinearMap.mem_fixedSubmodule_iff.mp x.property)
+/-- A sum-zero vector is fixed by `typeAZeroSumRevAut K (2 * n)` if and only if its coordinates
+are antisymmetric under `Fin.rev`. -/
+theorem mem_fixedSubmodule_typeAZeroSumRevAut_iff {n : ℕ}
+    (x : singleParityCheckCode K (Fin (2 * n + 1))) :
+    x ∈ LinearMap.fixedSubmodule (typeAZeroSumRevAut K (2 * n)).weightMap ↔
+      ∀ a : Fin (2 * n + 1), (x : Fin (2 * n + 1) → K) a.rev = -(x : Fin (2 * n + 1) → K) a := by
+  rw [LinearMap.mem_fixedSubmodule_iff, weightMap_typeAZeroSumRevAut, LinearEquiv.coe_coe,
+    Subtype.ext_iff, funext_iff]
+  exact forall_congr' fun a ↦ by rw [coe_typeAZeroSumNegRevEquiv_apply, neg_eq_iff_eq_neg]
 
-private lemma fixedSubmodule_revAut_apply_mid {n : ℕ}
-    (x : LinearMap.fixedSubmodule (typeAZeroSumRevAut K (2 * n)).weightMap) :
-    ((x : singleParityCheckCode K (Fin (2 * n + 1))) : Fin (2 * n + 1) → K)
-      (evenTypeAMidIdx n) = 0 := by
-  have h := fixedSubmodule_revAut_apply_rev K x (evenTypeAMidIdx n)
+/-- Any vector fixed by `typeAZeroSumRevAut K (2 * n)` is antisymmetric under `Fin.rev`. -/
+theorem coe_apply_rev_of_mem_fixedSubmodule_typeAZeroSumRevAut {n : ℕ}
+    {x : singleParityCheckCode K (Fin (2 * n + 1))}
+    (hx : x ∈ LinearMap.fixedSubmodule (typeAZeroSumRevAut K (2 * n)).weightMap)
+    (a : Fin (2 * n + 1)) :
+    (x : Fin (2 * n + 1) → K) a.rev = -(x : Fin (2 * n + 1) → K) a :=
+  (mem_fixedSubmodule_typeAZeroSumRevAut_iff K x).mp hx a
+
+/-- Any vector fixed by `typeAZeroSumRevAut K (2 * n)` vanishes at the middle index `n`. -/
+theorem coe_apply_mid_of_mem_fixedSubmodule_typeAZeroSumRevAut {n : ℕ}
+    {x : singleParityCheckCode K (Fin (2 * n + 1))}
+    (hx : x ∈ LinearMap.fixedSubmodule (typeAZeroSumRevAut K (2 * n)).weightMap) :
+    (x : Fin (2 * n + 1) → K) (evenTypeAMidIdx n) = 0 := by
+  have h := coe_apply_rev_of_mem_fixedSubmodule_typeAZeroSumRevAut K hx (evenTypeAMidIdx n)
   rw [rev_evenTypeAMidIdx] at h
   exact (mul_eq_zero.mp (by linear_combination h : (2 : K) * _ = 0)).resolve_left two_ne_zero
 
@@ -183,28 +184,21 @@ private noncomputable def evenTypeAFixedLeftEquiv (n : ℕ) :
   left_inv x := by
     let y : LinearMap.fixedSubmodule (typeAZeroSumRevAut K (2 * n)).weightMap :=
       ⟨∑ i : Fin n, ((x : singleParityCheckCode K (Fin (2 * n + 1))) : _ → K)
-          (evenTypeALeftIdx n i) • evenTypeABasisVec K n i,
+        (evenTypeALeftIdx n i) • evenTypeABasisVec K n i,
         sum_mem fun i _ ↦ Submodule.smul_mem _ _ (evenTypeABasisVec_mem_fixedSubmodule K n i)⟩
     have hleft (j : Fin n) : ((y : singleParityCheckCode K (Fin (2 * n + 1))) : _ → K)
         (evenTypeALeftIdx n j) = ((x : singleParityCheckCode K (Fin (2 * n + 1))) : _ → K)
         (evenTypeALeftIdx n j) := by simp [y, evenTypeABasisVec_apply_left]
-    apply Subtype.ext; apply Subtype.ext; ext a
+    refine Subtype.ext <| Subtype.ext <| funext fun a ↦ ?_
     rcases lt_trichotomy (a : ℕ) n with hlt | heq | hgt
     · exact hleft ⟨a, hlt⟩
     · rw [(Fin.ext heq : a = evenTypeAMidIdx n),
-        fixedSubmodule_revAut_apply_mid K y, fixedSubmodule_revAut_apply_mid K x]
+        coe_apply_mid_of_mem_fixedSubmodule_typeAZeroSumRevAut K y.property,
+        coe_apply_mid_of_mem_fixedSubmodule_typeAZeroSumRevAut K x.property]
     · have ha : a = (evenTypeALeftIdx n ⟨2 * n - a, by have := a.isLt; omega⟩).rev :=
         Fin.ext (by rw [val_rev_evenTypeALeftIdx]; dsimp; have := a.isLt; omega)
-      rw [ha, fixedSubmodule_revAut_apply_rev K y, fixedSubmodule_revAut_apply_rev K x, hleft _]
-
-private lemma evenTypeAFixedLeftEquiv_apply (n : ℕ)
-    (x : LinearMap.fixedSubmodule (typeAZeroSumRevAut K (2 * n)).weightMap) (i : Fin n) :
-    evenTypeAFixedLeftEquiv K n x i = ((x : singleParityCheckCode K (Fin (2 * n + 1))) :
-      Fin (2 * n + 1) → K) (evenTypeALeftIdx n i) := rfl
-
-private lemma evenTypeAFixedLeftEquiv_symm_apply (n : ℕ) (y : Fin n → K) :
-    ((evenTypeAFixedLeftEquiv K n).symm y : singleParityCheckCode K (Fin (2 * n + 1))) =
-      ∑ i : Fin n, y i • evenTypeABasisVec K n i := rfl
+      rw [ha, coe_apply_rev_of_mem_fixedSubmodule_typeAZeroSumRevAut K y.property,
+        coe_apply_rev_of_mem_fixedSubmodule_typeAZeroSumRevAut K x.property, hleft _]
 
 /-- The vectors `fᵢ = eᵢ - e₂ₙ₋ᵢ` (`i : Fin n`) form a `K`-basis of the fixed subspace. -/
 noncomputable def evenTypeAFixedBasis (n : ℕ) :
@@ -215,18 +209,16 @@ noncomputable def evenTypeAFixedBasis (n : ℕ) :
 @[simp] theorem coe_evenTypeAFixedBasis_apply (n : ℕ) (i : Fin n) :
     (evenTypeAFixedBasis K n i : singleParityCheckCode K (Fin (2 * n + 1))) =
       evenTypeABasisVec K n i := by
-  rw [evenTypeAFixedBasis, congrFun (Module.Basis.coe_ofEquivFun _) i,
-    evenTypeAFixedLeftEquiv_symm_apply]
-  simp [Pi.single_apply]
+  rw [evenTypeAFixedBasis, congrFun (Module.Basis.coe_ofEquivFun _) i]
+  dsimp [evenTypeAFixedLeftEquiv]; simp [Pi.single_apply]
 
-/-- The `i`-th coordinate of `x` in `evenTypeAFixedBasis K n` is its ambient coordinate at
-`evenTypeALeftIdx n i`. -/
+/-- The `i`-th coordinate of `x` in `evenTypeAFixedBasis K n` is its coordinate at `i < n`. -/
 @[simp] theorem evenTypeAFixedBasis_repr_apply (n : ℕ)
     (x : LinearMap.fixedSubmodule (typeAZeroSumRevAut K (2 * n)).weightMap) (i : Fin n) :
     (evenTypeAFixedBasis K n).repr x i =
       ((x : singleParityCheckCode K (Fin (2 * n + 1))) : Fin (2 * n + 1) → K)
         (evenTypeALeftIdx n i) :=
-  (Module.Basis.ofEquivFun_repr_apply _ x i).trans (evenTypeAFixedLeftEquiv_apply K n x i)
+  Module.Basis.ofEquivFun_repr_apply _ x i
 
 private lemma orbitSum_typeAZeroSumRevAut_eq (n : ℕ) (p : TypeAIndex (2 * n)) :
     (typeAZeroSumRootPairing K (2 * n)).orbitSum (typeAZeroSumRevAut K (2 * n)) p =
@@ -241,8 +233,7 @@ private lemma orbitSum_typeAZeroSumRevAut_eq (n : ℕ) (p : TypeAIndex (2 * n)) 
     rw [ite_eq_right hfix, sum_pair hp, root_typeAZeroSumRootPairing, root_typeAZeroSumRootPairing,
       finDistinctPairsRevSwap_apply_val, add_rev_typeAZeroSumVec]
 
-/-- On the `k`-th Bourbaki simple pair (`k < n`), the orbit sum is `f_k - f_{k+1}` for `k + 1 < n`
-and `f_{n-1}` at the middle node `k + 1 = n`. -/
+/-- On the `k`-th simple pair (`k < n`), the orbit sum is `f_k - f_{k+1}` or `f_{n-1}`. -/
 theorem orbitSum_typeAZeroSumRevAut_typeAZeroSumSimplePair (n : ℕ) (k : Fin n) :
     (typeAZeroSumRootPairing K (2 * n)).orbitSum (typeAZeroSumRevAut K (2 * n))
         (typeAZeroSumSimplePair (2 * n) ⟨k, by have := k.isLt; omega⟩) =
@@ -251,10 +242,13 @@ theorem orbitSum_typeAZeroSumRevAut_typeAZeroSumSimplePair (n : ℕ) (k : Fin n)
       else evenTypeABasisVec K n k := by
   have hk := k.isLt
   rw [orbitSum_typeAZeroSumRevAut_eq, ite_eq_right (by simp [Fin.ext_iff]; omega),
-    typeAZeroSumSimplePair_val, castSucc_evenTypeAFin, evenTypeAFoldAtom_left]
+    typeAZeroSumSimplePair_val, show (⟨(k : ℕ), _⟩ : Fin (2 * n)).castSucc = evenTypeALeftIdx n k
+      from rfl, evenTypeAFoldAtom_left]
   by_cases hlt : (k : ℕ) + 1 < n
-  · rw [dite_eq_left hlt, succ_evenTypeAFin_of_lt hlt, evenTypeAFoldAtom_left]
-  · rw [dite_eq_right hlt, succ_evenTypeAFin_of_eq (by omega), evenTypeAFoldAtom_mid, sub_zero]
+  · rw [dite_eq_left hlt, show (⟨(k : ℕ), _⟩ : Fin (2 * n)).succ = evenTypeALeftIdx n ⟨k + 1, hlt⟩
+      from rfl, evenTypeAFoldAtom_left]
+  · rw [dite_eq_right hlt, show (⟨(k : ℕ), _⟩ : Fin (2 * n)).succ = evenTypeAMidIdx n from
+      Fin.ext (by simp; omega), evenTypeAFoldAtom_mid, sub_zero]
 
 /-- The fixed positive root pair `(i, 2 * n - i)` lifting the `i`-th short root `fᵢ`. -/
 def evenTypeAFixedShortLift (n : ℕ) (i : Fin n) : TypeAIndex (2 * n) :=
@@ -264,7 +258,7 @@ def evenTypeAFixedShortLift (n : ℕ) (i : Fin n) : TypeAIndex (2 * n) :=
 @[simp] theorem evenTypeAFixedShortLift_val (n : ℕ) (i : Fin n) :
     (evenTypeAFixedShortLift n i).val = (evenTypeALeftIdx n i, (evenTypeALeftIdx n i).rev) := (rfl)
 
-/-- The middle positive pair `(i, n)` whose size-`2` orbit sums to the `i`-th short root `fᵢ`. -/
+/-- The middle positive pair `(i, n)` whose size-`2` orbit sums to `fᵢ`. -/
 def evenTypeAPairedShortLift (n : ℕ) (i : Fin n) : TypeAIndex (2 * n) :=
   ⟨(evenTypeALeftIdx n i, evenTypeAMidIdx n), by have := i.isLt; simp [Fin.ext_iff]; omega⟩
 
@@ -278,9 +272,8 @@ theorem evenTypeAFixedShortLift_spec (n : ℕ) (i : Fin n) :
       #((typeAZeroSumRootPairing K (2 * n)).orbitIndices (typeAZeroSumRevAut K (2 * n))
         (evenTypeAFixedShortLift n i)) = 1 ∧
       (typeAZeroSumRootPairing K (2 * n)).orbitSum (typeAZeroSumRevAut K (2 * n))
-        (evenTypeAFixedShortLift n i) = evenTypeABasisVec K n i := by
-  have hi := i.isLt
-  refine ⟨by rw [isPos_typeAZeroSumBase_iff, evenTypeAFixedShortLift_val, Fin.lt_def,
+        (evenTypeAFixedShortLift n i) = evenTypeABasisVec K n i :=
+  ⟨by have := i.isLt; rw [isPos_typeAZeroSumBase_iff, evenTypeAFixedShortLift_val, Fin.lt_def,
       val_evenTypeALeftIdx, val_rev_evenTypeALeftIdx]; omega,
     by rw [orbitIndices_typeAZeroSumRevAut, (finDistinctPairsRevSwap_eq_self_iff_snd_eq_rev _).mpr
       rfl, pair_eq_singleton, card_singleton],
@@ -296,7 +289,7 @@ theorem evenTypeAPairedShortLift_spec (n : ℕ) (i : Fin n) :
   have hi := i.isLt
   have hne : (evenTypeAPairedShortLift n i).val.2 ≠ (evenTypeAPairedShortLift n i).val.1.rev := by
     simp [Fin.ext_iff]; omega
-  refine ⟨by rw [isPos_typeAZeroSumBase_iff, evenTypeAPairedShortLift_val, Fin.lt_def]; exact hi,
+  exact ⟨by rw [isPos_typeAZeroSumBase_iff, evenTypeAPairedShortLift_val, Fin.lt_def]; exact hi,
     by rw [orbitIndices_typeAZeroSumRevAut]; exact card_pair fun hc ↦
       hne ((finDistinctPairsRevSwap_eq_self_iff_snd_eq_rev _).mp hc.symm),
     by rw [orbitSum_typeAZeroSumRevAut_eq, ite_eq_right hne, evenTypeAPairedShortLift_val,
@@ -307,20 +300,15 @@ private def typeBFundamentalCoordMap (n : ℕ) : (Fin n → K) →ₗ[K] (Fin n 
   map_add' _ _ := funext fun _ ↦ by simp; split_ifs <;> ring
   map_smul' _ _ := funext fun _ ↦ by simp; split_ifs <;> ring
 
-omit [CharZero K] in
-private lemma typeBFundamentalCoordMap_apply (n : ℕ) (y : Fin n → K) (k : Fin n) :
-    typeBFundamentalCoordMap K n y k =
-      if h : (k : ℕ) + 1 < n then y k - y ⟨(k : ℕ) + 1, h⟩ else 2 * y k := rfl
-
 private lemma typeBFundamentalCoordMap_injective : ∀ n, Injective (typeBFundamentalCoordMap K n)
   | 0 => fun _ _ _ ↦ Subsingleton.elim _ _
   | m + 1 => (injective_iff_map_eq_zero _).mpr fun y hy ↦ funext <| Fin.reverseInduction
       (by have h := congrFun hy (Fin.last m)
-          rw [typeBFundamentalCoordMap_apply, Pi.zero_apply, dite_eq_right (by simp)] at h
+          dsimp [typeBFundamentalCoordMap] at h; rw [dite_eq_right (by simp)] at h
           exact (mul_eq_zero.mp h).resolve_left two_ne_zero)
       fun k ih ↦ by
         have h := congrFun hy k.castSucc
-        rw [typeBFundamentalCoordMap_apply, Pi.zero_apply, dite_eq_left (by simp)] at h
+        dsimp [typeBFundamentalCoordMap] at h; rw [dite_eq_left (by simp)] at h
         exact (sub_eq_zero.mp h).trans ih
 
 private lemma typeBFundamentalCoordMap_bijective (n : ℕ) :
@@ -344,14 +332,16 @@ theorem evenTypeAFixedCoordEquiv_apply (n : ℕ)
           (typeAZeroSumSimplePair (2 * n) ⟨k, by have := k.isLt; omega⟩) (x : _) := by
   have hk := k.isLt
   rw [evenTypeAFixedCoordEquiv, LinearEquiv.trans_apply, LinearEquiv.ofBijective_apply,
-    typeBFundamentalCoordMap_apply, coroot'_typeAZeroSumRootPairing, typeAZeroSumSimplePair_val,
-    castSucc_evenTypeAFin]
+    coroot'_typeAZeroSumRootPairing, typeAZeroSumSimplePair_val,
+    show (⟨(k : ℕ), _⟩ : Fin (2 * n)).castSucc = evenTypeALeftIdx n k from rfl]
+  dsimp only [typeBFundamentalCoordMap, LinearMap.coe_mk, AddHom.coe_mk]
   by_cases hlt : (k : ℕ) + 1 < n
-  · rw [dite_eq_left hlt, ite_eq_right (by omega), one_mul, succ_evenTypeAFin_of_lt hlt,
-      evenTypeAFixedLeftEquiv_apply, evenTypeAFixedLeftEquiv_apply]
+  · rw [dite_eq_left hlt, ite_eq_right (by omega), one_mul, show (⟨(k : ℕ), _⟩ : Fin (2 * n)).succ =
+      evenTypeALeftIdx n ⟨k + 1, hlt⟩ from rfl]; rfl
   · have hlast : (k : ℕ) + 1 = n := by omega
-    rw [dite_eq_right hlt, ite_eq_left hlast, succ_evenTypeAFin_of_eq hlast,
-      fixedSubmodule_revAut_apply_mid K x, sub_zero, evenTypeAFixedLeftEquiv_apply]
+    rw [dite_eq_right hlt, ite_eq_left hlast, show (⟨(k : ℕ), _⟩ : Fin (2 * n)).succ =
+      evenTypeAMidIdx n from Fin.ext hlast,
+      coe_apply_mid_of_mem_fixedSubmodule_typeAZeroSumRevAut K x.property, sub_zero]; rfl
 
 /-- `evenTypeAFixedCoordEquiv K n` sends `fᵢ` to `TypeB.weight n i`. -/
 theorem evenTypeAFixedCoordEquiv_evenTypeABasisVec (n : ℕ) (i : Fin n) :
@@ -405,18 +395,9 @@ private def evenTypeAFoldAtomFixed (n : ℕ) (a : Fin (2 * n + 1)) :
     (evenTypeAFoldAtomFixed K n a : singleParityCheckCode K (Fin (2 * n + 1))) =
       evenTypeAFoldAtom K n a := rfl
 
-private lemma evenTypeAFoldAtomFixed_left (n : ℕ) (i : Fin n) :
-    evenTypeAFoldAtomFixed K n (evenTypeALeftIdx n i) =
-      ⟨evenTypeABasisVec K n i, evenTypeABasisVec_mem_fixedSubmodule K n i⟩ := rfl
-
 private lemma evenTypeAFoldAtomFixed_rev (n : ℕ) (a : Fin (2 * n + 1)) :
     evenTypeAFoldAtomFixed K n a.rev = -evenTypeAFoldAtomFixed K n a :=
   Subtype.ext (by simp [evenTypeAFoldAtom])
-
-private lemma evenTypeAFixedCoordEquiv_foldAtom_rev (n : ℕ) (a : Fin (2 * n + 1)) :
-    evenTypeAFixedCoordEquiv K n (evenTypeAFoldAtomFixed K n a.rev) =
-      -evenTypeAFixedCoordEquiv K n (evenTypeAFoldAtomFixed K n a) := by
-  rw [evenTypeAFoldAtomFixed_rev, map_neg (evenTypeAFixedCoordEquiv K n)]
 
 private lemma evenTypeAFixedCoordEquiv_foldAtom_mid (n : ℕ) :
     evenTypeAFixedCoordEquiv K n (evenTypeAFoldAtomFixed K n (evenTypeAMidIdx n)) = 0 := by
@@ -429,11 +410,11 @@ private lemma evenTypeAFixedCoordEquiv_signedIdx (n : ℕ) (u : Fin (2 * n)) :
   have := u.isLt; by_cases hlt : (u : ℕ) < n
   · rw [TypeB.signedWeight_def, TypeB.sgn_def, TypeB.axis_def, ite_eq_left hlt, ite_eq_left hlt,
       one_smul, ← evenTypeAFixedCoordEquiv_evenTypeABasisVec K n ⟨u, hlt⟩, evenTypeASignedIdx,
-      dite_eq_left hlt, evenTypeAFoldAtomFixed_left]
+      dite_eq_left hlt]; rfl
   · rw [TypeB.signedWeight_def, TypeB.sgn_def, TypeB.axis_def, ite_eq_right hlt, ite_eq_right hlt,
       neg_one_smul, map_neg, ← evenTypeAFixedCoordEquiv_evenTypeABasisVec K n ⟨(u : ℕ) - n,
-      by omega⟩, evenTypeASignedIdx, dite_eq_right hlt, evenTypeAFixedCoordEquiv_foldAtom_rev,
-      evenTypeAFoldAtomFixed_left]
+      by omega⟩, evenTypeASignedIdx, dite_eq_right hlt, evenTypeAFoldAtomFixed_rev,
+      map_neg (evenTypeAFixedCoordEquiv K n)]; rfl
 
 private lemma eq_evenTypeAFoldAtomFixed_of_coordEquiv_eq_rootOfPair {n : ℕ}
     {x : LinearMap.fixedSubmodule (typeAZeroSumRevAut K (2 * n)).weightMap} {u v : Fin (2 * n)}
@@ -470,7 +451,7 @@ private lemma mem_foldedIndices_of_mem_range_typeB {n : ℕ}
     rw [hcase.2 hne, show evenTypeAFoldAtomFixed K n (evenTypeASignedIdx n v) =
       -evenTypeAFoldAtomFixed K n b by rw [← evenTypeAFoldAtomFixed_rev, Fin.rev_rev],
       Submodule.coe_add, Submodule.coe_neg, orbitSum_typeAZeroSumRevAut_eq,
-      ite_eq_right hnotfix, coe_evenTypeAFoldAtomFixed, coe_evenTypeAFoldAtomFixed, sub_eq_add_neg]
+      ite_eq_right hnotfix, sub_eq_add_neg]; rfl
 
 private lemma evenTypeAFoldAtom_mem_range_typeB (n : ℕ) {a : Fin (2 * n + 1)}
     (ha : a ≠ evenTypeAMidIdx n) :
@@ -489,7 +470,7 @@ private lemma evenTypeAFoldAtom_sub_mem_range_typeB (n : ℕ) {a b : Fin (2 * n 
   rw [map_sub (evenTypeAFixedCoordEquiv K n)]
   by_cases ha : a = evenTypeAMidIdx n
   · rw [ha, evenTypeAFixedCoordEquiv_foldAtom_mid, zero_sub,
-      ← evenTypeAFixedCoordEquiv_foldAtom_rev]
+      ← map_neg (evenTypeAFixedCoordEquiv K n), ← evenTypeAFoldAtomFixed_rev]
     exact evenTypeAFoldAtom_mem_range_typeB K n fun hc ↦
       hab (ha.trans (by simpa [rev_evenTypeAMidIdx] using (congrArg Fin.rev hc).symm))
   · by_cases hb : b = evenTypeAMidIdx n
@@ -501,9 +482,10 @@ private lemma evenTypeAFoldAtom_sub_mem_range_typeB (n : ℕ) {a b : Fin (2 * n 
       have huv_ne : u ≠ v := fun hc ↦ hnotfix (by rw [← hu, hc, hv, Fin.rev_rev])
       have huv_opp : u ≠ TypeB.opp v := fun hc ↦
         hab (by rw [← hu, hc, ← rev_evenTypeASignedIdx, hv, Fin.rev_rev])
-      rw [← hu, ← Fin.rev_rev b, ← hv, evenTypeAFixedCoordEquiv_foldAtom_rev, sub_neg_eq_add,
-        evenTypeAFixedCoordEquiv_signedIdx, evenTypeAFixedCoordEquiv_signedIdx, ← map_add,
-        ← TypeB.rootOfPair_of_ne huv_ne, piAlgebraMap_mem_range_root_typeBBaseChangeRootSystem_iff,
+      rw [← hu, ← Fin.rev_rev b, ← hv, evenTypeAFoldAtomFixed_rev,
+        map_neg (evenTypeAFixedCoordEquiv K n), sub_neg_eq_add, evenTypeAFixedCoordEquiv_signedIdx,
+        evenTypeAFixedCoordEquiv_signedIdx, ← map_add, ← TypeB.rootOfPair_of_ne huv_ne,
+        piAlgebraMap_mem_range_root_typeBBaseChangeRootSystem_iff,
         mem_range_root_typeBSimplyConnectedRootDatum_iff]
       exact ⟨u, v, (TypeB.isPair_iff u v).mpr (Or.inr fun hax ↦
         (TypeB.eq_or_eq_opp_of_axis_eq hax).elim huv_ne huv_opp), rfl⟩
@@ -536,12 +518,11 @@ private lemma evenTypeAFoldAtomFixed_signedIdx (n : ℕ) (u : Fin (2 * n)) :
         singleParityCheckCode K (Fin (2 * n + 1))) =
       if (u : ℕ) < n then evenTypeABasisVec K n ⟨TypeB.axis u, TypeB.axis_lt u⟩
       else -evenTypeABasisVec K n ⟨TypeB.axis u, TypeB.axis_lt u⟩ := by
-  by_cases hu : (u : ℕ) < n
+  have := u.isLt; by_cases hu : (u : ℕ) < n
   · have hax : (⟨TypeB.axis u, TypeB.axis_lt u⟩ : Fin n) = ⟨u, hu⟩ :=
       Fin.ext ((TypeB.axis_def u).trans (ite_eq_left hu))
     simp [hu, hax, evenTypeASignedIdx, evenTypeAFoldAtom_left]
-  · have hax : (⟨TypeB.axis u, TypeB.axis_lt u⟩ : Fin n) =
-        ⟨(u : ℕ) - n, by have := u.isLt; omega⟩ :=
+  · have hax : (⟨TypeB.axis u, TypeB.axis_lt u⟩ : Fin n) = ⟨(u : ℕ) - n, by omega⟩ :=
       Fin.ext ((TypeB.axis_def u).trans (ite_eq_right hu))
     simp [hu, hax, evenTypeASignedIdx, evenTypeAFoldAtom_rev, evenTypeAFoldAtom_left]
 
@@ -554,19 +535,18 @@ private lemma mem_foldedIndices_typeAZeroSumRevAut_mp {n : ℕ}
          x = evenTypeABasisVec K n i - evenTypeABasisVec K n j ∨
          x = -evenTypeABasisVec K n i + evenTypeABasisVec K n j ∨
          x = -evenTypeABasisVec K n i - evenTypeABasisVec K n j)) := by
-  obtain ⟨p, hp⟩ := RootPairing.mem_foldedIndices.mp hx
   obtain ⟨idx, hidx⟩ := (mem_range_root_typeBBaseChangeRootSystem_iff_mem_foldedIndices K n
-    ⟨x, hp ▸ RootPairing.orbitSum_mem_fixedSubmodule _ _ p⟩).mpr hx
+    ⟨x, (RootPairing.mem_foldedIndices.mp hx).choose_spec ▸
+      RootPairing.orbitSum_mem_fixedSubmodule _ _ _⟩).mpr hx
   rw [root_typeBBaseChangeRootSystem] at hidx
   obtain ⟨u, v, huv, hr⟩ := mem_range_root_typeBSimplyConnectedRootDatum_iff.mp ⟨idx, rfl⟩
   have hcase :=
     eq_evenTypeAFoldAtomFixed_of_coordEquiv_eq_rootOfPair K (hidx.symm.trans (congrArg _ hr))
   rcases eq_or_ne u v with rfl | hne
-  · refine Or.inl ⟨⟨TypeB.axis u, TypeB.axis_lt u⟩, ?_⟩
-    have hu : x = (evenTypeAFoldAtomFixed K n (evenTypeASignedIdx n u) : _) :=
+  · have hu : x = (evenTypeAFoldAtomFixed K n (evenTypeASignedIdx n u) : _) :=
       congrArg Subtype.val (hcase.1 rfl)
     rw [evenTypeAFoldAtomFixed_signedIdx] at hu
-    by_cases hlu : (u : ℕ) < n <;> simp [hu, hlu]
+    exact Or.inl ⟨⟨TypeB.axis u, TypeB.axis_lt u⟩, by by_cases hlu : (u : ℕ) < n <;> simp [hu, hlu]⟩
   · have hax : TypeB.axis u ≠ TypeB.axis v := ((TypeB.isPair_iff u v).mp huv).resolve_left hne
     have hx' : x = (evenTypeAFoldAtomFixed K n (evenTypeASignedIdx n u) : _) +
         (evenTypeAFoldAtomFixed K n (evenTypeASignedIdx n v) : _) :=
@@ -602,20 +582,19 @@ private lemma mem_foldedIndices_typeAZeroSumRevAut_mpr {n : ℕ}
   · have := i.isLt; have := j.isLt; have hij' := Fin.val_ne_of_ne hij
     rcases hx with rfl | rfl | rfl | rfl
     · simpa [evenTypeAFoldAtom_left, evenTypeAFoldAtom_rev, sub_neg_eq_add] using hdiff
-        (evenTypeALeftIdx n i) (evenTypeALeftIdx n j).rev (by simp [Fin.ext_iff]; omega)
-        (by simp [Fin.ext_iff]; omega)
-    · simpa [evenTypeAFoldAtom_left] using hdiff (evenTypeALeftIdx n i)
-        (evenTypeALeftIdx n j) (by simp [Fin.ext_iff, hij']) (by simp [Fin.ext_iff]; omega)
-    · simpa [evenTypeAFoldAtom_left, evenTypeAFoldAtom_rev, sub_neg_eq_add, add_comm] using hdiff
-        (evenTypeALeftIdx n i).rev (evenTypeALeftIdx n j).rev (by simp [Fin.ext_iff]; omega)
-        (by simp [Fin.ext_iff]; omega)
+        (evenTypeALeftIdx n i) (evenTypeALeftIdx n j).rev
+        (by simp [Fin.ext_iff]; omega) (by simp [Fin.ext_iff]; omega)
+    · simpa [evenTypeAFoldAtom_left] using hdiff (evenTypeALeftIdx n i) (evenTypeALeftIdx n j)
+        (by simp [Fin.ext_iff, hij']) (by simp [Fin.ext_iff]; omega)
+    · simpa [evenTypeAFoldAtom_left, evenTypeAFoldAtom_rev, sub_neg_eq_add, add_comm] using
+        hdiff (evenTypeALeftIdx n i).rev (evenTypeALeftIdx n j).rev
+          (by simp [Fin.ext_iff]; omega) (by simp [Fin.ext_iff]; omega)
     · simpa [evenTypeAFoldAtom_left, evenTypeAFoldAtom_rev, sub_eq_add_neg] using hdiff
-        (evenTypeALeftIdx n i).rev (evenTypeALeftIdx n j) (by simp [Fin.ext_iff]; omega)
-        (by simp [Fin.ext_iff]; omega)
+        (evenTypeALeftIdx n i).rev (evenTypeALeftIdx n j)
+        (by simp [Fin.ext_iff]; omega) (by simp [Fin.ext_iff]; omega)
 
 /-- Ambient characterization of `foldedIndices` for `typeAZeroSumRootPairing K (2 * n)` under
-`typeAZeroSumRevAut K (2 * n)`: its elements are precisely `±fᵢ` (`i : Fin n`) and `±fᵢ ± fⱼ`
-(`i ≠ j`). -/
+`typeAZeroSumRevAut K (2 * n)`: its elements are precisely `±fᵢ` and `±fᵢ ± fⱼ` (`i ≠ j`). -/
 theorem mem_foldedIndices_typeAZeroSumRevAut_iff (n : ℕ)
     (x : singleParityCheckCode K (Fin (2 * n + 1))) :
     x ∈ (typeAZeroSumRootPairing K (2 * n)).foldedIndices (typeAZeroSumRevAut K (2 * n)) ↔
@@ -644,12 +623,11 @@ theorem evenTypeAFixedCoordEquiv_orbitSum_typeAZeroSumSimplePair (n : ℕ) (k : 
     congr 1; split_ifs <;> omega
   rw [hrhs]
   have h₀ := orbitSum_typeAZeroSumRevAut_typeAZeroSumSimplePair K n k
-  by_cases hlt : (k : ℕ) + 1 < n
-  · rw [map_sub, ← evenTypeAFixedCoordEquiv_evenTypeABasisVec K n k,
-      ← evenTypeAFixedCoordEquiv_evenTypeABasisVec K n ⟨(k : ℕ) + 1, hlt⟩, ← map_sub]
-    exact congrArg _ (Subtype.ext (by simp [h₀, hlt]))
-  · rw [TypeB.weight_eq_zero_of_le (by omega : n ≤ (k : ℕ) + 1), sub_zero,
-      ← evenTypeAFixedCoordEquiv_evenTypeABasisVec K n k]
+  by_cases hlt : (k : ℕ) + 1 < n <;>
+    [rw [map_sub, ← evenTypeAFixedCoordEquiv_evenTypeABasisVec K n k,
+      ← evenTypeAFixedCoordEquiv_evenTypeABasisVec K n ⟨(k : ℕ) + 1, hlt⟩, ← map_sub];
+     rw [TypeB.weight_eq_zero_of_le (by omega : n ≤ (k : ℕ) + 1), sub_zero,
+      ← evenTypeAFixedCoordEquiv_evenTypeABasisVec K n k]] <;>
     exact congrArg _ (Subtype.ext (by simp [h₀, hlt]))
 
 end Field
