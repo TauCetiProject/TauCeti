@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.RCLike.Basic
+public import Mathlib.Basic.Complex.Basic
+public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.SpecialLinear
 import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
+import TauCeti.GroupTheory.GroupAction.ConjAct
+import TauCeti.LinearAlgebra.Matrix.SpecialUnitaryGroup.Center
 
 /-!
 # The projective special unitary group inside `PSL(n, 𝕜)`
@@ -20,21 +24,30 @@ map gives a homomorphism `Matrix.specialUnitaryGroup.toPSL` to the projective sp
 
 Over `𝕜 = ℝ` or `ℂ` every central element of `SL(n, 𝕜)` is a scalar root of unity and hence
 unitary, so a class in `PSL(n, 𝕜)` lies in `PSU(n)` exactly when one, equivalently every, matrix
-representing it is unitary (`Matrix.specialUnitaryGroup.mk_mem_range_toPSL_iff`). For `n = 2` the
-kernel of `toPSL` is `{1, -1}` (`Matrix.specialUnitaryGroup.mem_ker_toPSL_iff`), so
-`PSU(2) = SU(2) ⧸ {±1}`. For `𝕜 = ℂ`, `PSU(2)` acts on the Riemann sphere by the Möbius
-transformations commuting with its antipodal map (see
-`TauCeti.Topology.Compactification.OnePoint.Antipode`), classically the rotations of the round
+representing it is unitary (`Matrix.specialUnitaryGroup.mk_mem_range_toPSL_iff`). Over `ℂ`, the
+kernel of `toPSL` coincides with the center of `SU(n)`
+(`Matrix.specialUnitaryGroup.ker_toPSL_eq_center`), derived from
+`Matrix.specialUnitaryGroup.mem_center_iff`. (Over `ℝ` this fails in dimension two, where `SO(2)`
+is abelian.) For `n = 2` the kernel of `toPSL` is `{1, -1}`
+(`Matrix.specialUnitaryGroup.mem_ker_toPSL_iff`), so `PSU(2) = SU(2) ⧸ {±1}`. For `𝕜 = ℂ`,
+`PSU(2)` acts on the Riemann sphere by the Möbius transformations commuting with its antipodal map
+(see `TauCeti.Topology.Compactification.OnePoint.Antipode`), classically the rotations of the round
 sphere.
 
 ## Main declarations
 
 * `Matrix.specialUnitaryGroup.toPSL`: the homomorphism `SU(n) → PSL(n)`, whose range is `PSU(n)`.
 * `Matrix.specialUnitaryGroup.ker_toPSL`: its kernel is the preimage of the center of `SL(n)`.
+* `Matrix.specialUnitaryGroup.ker_toPSL_le_center`: `ker toPSL ≤ Z(SU(n))`.
+* `Matrix.specialUnitaryGroup.instMulDistribMulActionRangeToPSL` and
+  `Matrix.specialUnitaryGroup.toPSL_rangeRestrict_smul`: projective conjugation action of `PSU(n)`
+  on `SU(n)`.
 * `Matrix.specialUnitaryGroup.mk_mem_range_toPSL_iff`: over `ℝ` or `ℂ`, the class of a matrix of
   `SL(n)` lies in `PSU(n)` exactly when the matrix is unitary.
 * `Matrix.specialUnitaryGroup.mem_ker_toPSL_iff`: over a ring without zero divisors, such as
   `ℝ` or `ℂ`, the kernel of `SU(2) → PSL(2)` is `{1, -1}`.
+* `Matrix.specialUnitaryGroup.ker_toPSL_eq_center`: over `ℂ`, the kernel of `SU(n) → PSL(n)`
+  equals the center of `SU(n)`.
 
 ## References
 
@@ -70,6 +83,37 @@ theorem ker_toPSL :
       (Subgroup.center (SpecialLinearGroup n α)).comap toSL := by
   rw [toPSL, ← MonoidHom.comap_ker, QuotientGroup.ker_mk']
 
+/-- The kernel of `SU(n) → PSL(n)` is always contained in the center of `SU(n)`. -/
+theorem ker_toPSL_le_center :
+    (toPSL : specialUnitaryGroup n α →* _).ker ≤ Subgroup.center (specialUnitaryGroup n α) := by
+  rw [ker_toPSL]
+  exact Subgroup.comap_center_le_center toSL_injective
+
+/-- Projective conjugation of `PSU(n)` on `SU(n)`, descended from conjugation by `SU(n)` via
+`ker_toPSL_le_center`. -/
+noncomputable instance instMulDistribMulActionRangeToPSL :
+    MulDistribMulAction
+      (toPSL : specialUnitaryGroup n α →* ProjectiveSpecialLinearGroup n α).range
+      (specialUnitaryGroup n α) :=
+  MulDistribMulAction.compHom (specialUnitaryGroup n α) <|
+    MonoidHom.liftOfSurjective
+      (toPSL : specialUnitaryGroup n α →* ProjectiveSpecialLinearGroup n α).rangeRestrict
+      toPSL.rangeRestrict_surjective
+      ⟨(MulDistribMulAction.toMulAut (ConjAct (specialUnitaryGroup n α))
+          (specialUnitaryGroup n α)).comp ConjAct.toConjAct.toMonoidHom, by
+        rw [MonoidHom.ker_rangeRestrict]
+        refine IsConcreteLE.le_iff.mpr fun u hu => MonoidHom.mem_ker.mpr <| MulEquiv.ext fun A => ?_
+        simpa [ConjAct.toConjAct_smul_eq_self_iff, commute_iff_eq] using
+          (Subgroup.mem_center_iff.mp (ker_toPSL_le_center hu) A).symm⟩
+
+/-- On an element `toPSL.rangeRestrict u ∈ PSU(n)`, projective conjugation on `SU(n)` agrees with
+conjugation by `u ∈ SU(n)`. -/
+@[simp]
+theorem toPSL_rangeRestrict_smul (u A : specialUnitaryGroup n α) :
+    (toPSL : specialUnitaryGroup n α →* ProjectiveSpecialLinearGroup n α).rangeRestrict u • A =
+      ConjAct.toConjAct u • A := by
+  simp [MulAction.compHom_smul_def, MonoidHom.liftOfRightInverse_comp_apply]
+
 /-- Over a ring without zero divisors, such as `ℝ` or `ℂ`, the kernel of `SU(2) → PSL(2)` is
 `{1, -1}`, so that `PSU(2) = SU(2) ⧸ {±1}`. -/
 theorem mem_ker_toPSL_iff [NoZeroDivisors α] {A : specialUnitaryGroup (Fin 2) α} :
@@ -95,18 +139,9 @@ scalar is a root of unity, hence of norm one. -/
 theorem center_le_range_toSL :
     Subgroup.center (SpecialLinearGroup n 𝕜) ≤ (toSL : specialUnitaryGroup n 𝕜 →* _).range := by
   intro A hA
-  rw [mem_range_toSL_iff]
   obtain ⟨r, hr, hrA⟩ := SpecialLinearGroup.mem_center_iff.mp hA
-  rw [← hrA]
-  rcases isEmpty_or_nonempty n with hn | hn
-  · exact mem_unitaryGroup_iff'.mpr (Subsingleton.elim _ _)
-  have hnorm : ‖r‖ = 1 := by
-    rw [← pow_eq_one_iff_of_nonneg (norm_nonneg r) (Fintype.card_ne_zero (α := n)), ← norm_pow,
-      hr, norm_one]
-  rw [scalar_apply, diagonal_mem_unitary, Pi.mem_unitary_iff]
-  exact fun _ => Unitary.mem_iff_star_mul_self.mpr <| by
-    rw [RCLike.star_def, RCLike.conj_mul, hnorm]
-    simp
+  exact ⟨(scalarCenter hr : specialUnitaryGroup n 𝕜),
+    Subtype.ext (by rw [coe_toSL, coe_scalarCenter, hrA])⟩
 
 /-- **The projective special unitary group.** Over `ℝ` or `ℂ`, the class in `PSL(n, 𝕜)` of a
 matrix of `SL(n, 𝕜)` lies in the range `PSU(n)` of `SU(n)` exactly when the matrix is unitary. -/
@@ -122,6 +157,16 @@ theorem mk_mem_range_toPSL_iff {A : SpecialLinearGroup n 𝕜} :
   exact mul_mem ⟨B, rfl⟩ hcen
 
 end RCLike
+
+section Complex
+
+/-- Over `ℂ`, the kernel of `SU(n) → PSL(n)` coincides with the center of `SU(n)`. -/
+theorem ker_toPSL_eq_center :
+    (toPSL : specialUnitaryGroup n ℂ →* _).ker = Subgroup.center (specialUnitaryGroup n ℂ) := by
+  ext A
+  rw [ker_toPSL, Subgroup.mem_comap, SpecialLinearGroup.mem_center_iff, coe_toSL, mem_center_iff]
+
+end Complex
 
 end specialUnitaryGroup
 
