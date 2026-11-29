@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.EllipticCurve.NormalForms
 public import TauCeti.RingTheory.Polynomial.Resultant.GenericDepressed.Basic
 
 import Mathlib.RingTheory.Prime
@@ -42,6 +43,8 @@ polynomial `-16 * TauCeti.weierstrassDiscrFactor R` is associated to
   weights `(4, 6)`.
 * `TauCeti.prime_weierstrassDiscrFactor`: primality over any integral domain `R` with `(2 : R) ≠ 0`
   and `(3 : R) ≠ 0`.
+* `WeierstrassCurve.Δ_eq_neg_sixteen_mul_eval_weierstrassDiscrFactor`: for a Weierstrass curve `W`
+  in short normal form, `W.Δ = -16 * MvPolynomial.eval ![W.a₄, W.a₆] (weierstrassDiscrFactor R)`.
 -/
 
 public section
@@ -83,3 +86,15 @@ theorem prime_weierstrassDiscrFactor {R : Type*} [CommRing R] [IsDomain R]
   exact Prime.neg (prime_depressedDiscr_of_three_le h2 (by omega) (by simpa using h3))
 
 end TauCeti
+
+namespace WeierstrassCurve
+
+/-- The discriminant of a Weierstrass curve `W` in short normal form is `-16` times
+`TauCeti.weierstrassDiscrFactor R` evaluated at `(W.a₄, W.a₆)`. -/
+theorem Δ_eq_neg_sixteen_mul_eval_weierstrassDiscrFactor {R : Type*} [CommRing R]
+    (W : WeierstrassCurve R) [W.IsShortNF] :
+    W.Δ = -16 * MvPolynomial.eval ![W.a₄, W.a₆] (TauCeti.weierstrassDiscrFactor R) := by
+  rw [W.Δ_of_isShortNF, TauCeti.weierstrassDiscrFactor_def]
+  simp
+
+end WeierstrassCurve

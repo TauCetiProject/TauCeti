@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.AlgebraicIndependent.Basic
-public import TauCeti.AlgebraicGeometry.EllipticCurve.ShortWeierstrass
+public import TauCeti.AlgebraicGeometry.EllipticCurve.ShortWeierstrass.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Universal
 
 /-!

@@ -16,8 +16,9 @@ import TauCeti.RingTheory.Polynomial.Resultant.RootCoordinates
 # The Tschirnhaus algebra equivalence for `TauCeti.genericDepressed`
 
 When `(m : R)` is invertible, translating `Polynomial.freeMonic R m` by its root barycenter
-`- m⁻¹ * X (m - 1)` produces a monic depressed polynomial of degree `m`, yielding an `R`-algebra
-equivalence
+`- m⁻¹ * X (m - 1)` when `0 < m` (and by `0` when `m = 0`, which occurs only over the zero ring)
+produces a monic depressed polynomial of formal degree `m` (actual degree `m` when `R` is
+nontrivial), yielding an `R`-algebra equivalence
 `TauCeti.tschirnhausAlgEquiv : MvPolynomial (Fin m) R ≃ₐ[R] (MvPolynomial (Fin (m - 1)) R)[X]`.
 
 ## Main definitions
@@ -146,13 +147,26 @@ private theorem map_tschirnhausFromDepressed_comp_C_genericDepressed {R : Type*}
   have hP₀_deg : (tschirnhausCentered hmu).natDegree = m := by
     rw [hP₀_eq, natDegree_taylor, natDegree_freeMonic]
   have hP₀_next : (tschirnhausCentered hmu).nextCoeff = 0 := by
-    have hfpos : 0 < (freeMonic R m).natDegree := by rw [natDegree_freeMonic]; omega
-    rw [hP₀_eq, nextCoeff_taylor, nextCoeff_of_natDegree_pos hfpos]
-    simp only [natDegree_freeMonic, (monic_freeMonic R m).leadingCoeff, mul_one, coeff_freeMonic,
-      dite_eq_left hm, tschirnhausNegBarycenter, Algebra.smul_def, MvPolynomial.algebraMap_eq]
-    have hmul : (m : MvPolynomial (Fin m) R) * MvPolynomial.C (↑hmu.unit⁻¹ : R) = 1 := by
-      rw [← map_natCast MvPolynomial.C m, ← map_mul, hmu.mul_val_inv, map_one]
-    linear_combination -MvPolynomial.X ⟨m - 1, hm⟩ * hmul
+    have hmu' : IsUnit ((freeMonic R m).natDegree : MvPolynomial (Fin m) R) := by
+      rw [natDegree_freeMonic, ← map_natCast (MvPolynomial.C : R →+* MvPolynomial (Fin m) R)]
+      exact hmu.map MvPolynomial.C
+    have hm_mul : ((freeMonic R m).natDegree : MvPolynomial (Fin m) R) *
+        MvPolynomial.C (↑hmu.unit⁻¹ : R) = 1 := by
+      rw [natDegree_freeMonic, ← map_natCast MvPolynomial.C, ← map_mul, hmu.mul_val_inv, map_one]
+    have hinv : (↑hmu'.unit⁻¹ : MvPolynomial (Fin m) R) = MvPolynomial.C (↑hmu.unit⁻¹ : R) := by
+      calc (↑hmu'.unit⁻¹ : MvPolynomial (Fin m) R)
+          = ↑hmu'.unit⁻¹ * (((freeMonic R m).natDegree : MvPolynomial (Fin m) R) *
+              MvPolynomial.C (↑hmu.unit⁻¹ : R)) := by rw [hm_mul, mul_one]
+        _ = MvPolynomial.C (↑hmu.unit⁻¹ : R) := by rw [← mul_assoc, hmu'.val_inv_mul, one_mul]
+    have hfn : (freeMonic R m).nextCoeff = MvPolynomial.X ⟨m - 1, hm⟩ := by
+      rw [nextCoeff_of_natDegree_pos (by rw [natDegree_freeMonic]; omega), natDegree_freeMonic,
+        coeff_freeMonic, dite_eq_left hm]
+    have hr : -tschirnhausNegBarycenter hmu =
+        -(↑hmu'.unit⁻¹ : MvPolynomial (Fin m) R) * (freeMonic R m).nextCoeff := by
+      rw [tschirnhausNegBarycenter, dite_eq_left hm, Algebra.smul_def, MvPolynomial.algebraMap_eq,
+        hinv, hfn, neg_mul]
+    rw [hP₀_eq, hr]
+    exact (monic_freeMonic R m).nextCoeff_taylor_neg_inv_mul hmu'
   have hbase : (tschirnhausFromDepressed hmu).toRingHom.comp Polynomial.C =
       (MvPolynomial.aeval (R := R) fun i : Fin (m - 1) ↦
         (tschirnhausCentered hmu).coeff (m - 2 - (i : ℕ))).toRingHom :=
@@ -215,9 +229,9 @@ private theorem tschirnhausFromDepressed_comp_tschirnhausToDepressed {R : Type*}
   simpa using hcoeff
 
 /-- When `(m : R)` is invertible, centering `Polynomial.freeMonic R m` by its root barycenter
-`- m⁻¹ * X (m - 1)` and recording the negated root barycenter (normalized subleading coefficient)
-`m⁻¹ * X (m - 1)` in `Polynomial.X` gives an `R`-algebra equivalence
-`MvPolynomial (Fin m) R ≃ₐ[R] (MvPolynomial (Fin (m - 1)) R)[X]`. -/
+`- m⁻¹ * X (m - 1)` for `0 < m` (and by `0` when `m = 0`) and recording the negated root
+barycenter `m⁻¹ * X (m - 1)` (or `0` when `m = 0`) in `Polynomial.X` gives an `R`-algebra
+equivalence `MvPolynomial (Fin m) R ≃ₐ[R] (MvPolynomial (Fin (m - 1)) R)[X]`. -/
 noncomputable def tschirnhausAlgEquiv {R : Type*} [CommRing R] {m : ℕ} (hmu : IsUnit (m : R)) :
     MvPolynomial (Fin m) R ≃ₐ[R] (MvPolynomial (Fin (m - 1)) R)[X] :=
   AlgEquiv.ofAlgHom (tschirnhausToDepressed R m) (tschirnhausFromDepressed hmu)
@@ -250,6 +264,7 @@ theorem map_tschirnhausAlgEquiv_freeMonic {R : Type*} [CommRing R] {m : ℕ}
 
 /-- `TauCeti.tschirnhausAlgEquiv` maps `X k` to the `k`-th coefficient of the shifted generic
 depressed polynomial `((genericDepressed R m).map C).comp (X + C X)`. -/
+@[simp]
 theorem tschirnhausAlgEquiv_X {R : Type*} [CommRing R] {m : ℕ} (hmu : IsUnit (m : R))
     (k : Fin m) :
     tschirnhausAlgEquiv hmu (MvPolynomial.X k) =
@@ -263,7 +278,7 @@ theorem tschirnhausAlgEquiv_X {R : Type*} [CommRing R] {m : ℕ} (hmu : IsUnit (
 
 /-- `TauCeti.tschirnhausAlgEquiv` maps the subleading coefficient variable `X ⟨m - 1, hm⟩` to
 `m * Polynomial.X`. -/
-@[simp]
+@[simp high]
 theorem tschirnhausAlgEquiv_X_mk_sub_one {R : Type*} [CommRing R] {m : ℕ} (hmu : IsUnit (m : R))
     (hm : m - 1 < m) :
     tschirnhausAlgEquiv hmu (MvPolynomial.X ⟨m - 1, hm⟩) =
@@ -294,6 +309,7 @@ theorem map_tschirnhausAlgEquiv_symm_comp_C_genericDepressed {R : Type*} [CommRi
 /-- The inverse of `TauCeti.tschirnhausAlgEquiv` maps `Polynomial.C (MvPolynomial.X i)` to the
 `(m - 2 - i)`-nd coefficient of `Polynomial.freeMonic R m` centered at
 `Polynomial.X - C ((tschirnhausAlgEquiv hmu).symm X)`. -/
+@[simp]
 theorem tschirnhausAlgEquiv_symm_C_X {R : Type*} [CommRing R] {m : ℕ} (hmu : IsUnit (m : R))
     (i : Fin (m - 1)) :
     (tschirnhausAlgEquiv hmu).symm (Polynomial.C (MvPolynomial.X i)) =

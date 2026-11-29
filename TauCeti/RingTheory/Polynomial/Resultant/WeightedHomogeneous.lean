@@ -24,8 +24,9 @@ In the natural-number case `u = 1`, substituting `cᵢ ↦ cᵢ T ^ i` turns `p`
 `p.scaleRoots T`, whose discriminant is `T ^ (n (n - 1))` times that of `p`
 (`Polynomial.discr_scaleRoots`); the coefficient of `T ^ (n (n - 1))` in the substitution is the
 weighted homogeneous component of that weight. Pushing the natural weights of the universal
-degree-`n` polynomial `Polynomial.freePoly R n` along `multiplesHom M u` and evaluating at the
-coefficients of `p` yields the general monoid statement.
+polynomial `Polynomial.freePoly R n` of formal degree `n` (whose actual degree is `n` over a
+nontrivial ring) along `multiplesHom M u` and evaluating at the coefficients of `p` yields the
+general monoid statement.
 
 ## Main results
 

@@ -13,7 +13,7 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
 -- Proof-only: `sq_dvd_cubic_discr`.
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.CubicDiscriminant
 public import TauCeti.AlgebraicGeometry.EllipticCurve.NormalForms
-public import TauCeti.AlgebraicGeometry.EllipticCurve.ShortWeierstrass
+public import TauCeti.AlgebraicGeometry.EllipticCurve.ShortWeierstrass.Basic
 
 /-!
 # The Nagell–Lutz theorem for a short Weierstrass model

@@ -82,6 +82,8 @@ idempotent, while that of `(X - C r) ^ 2` has coordinate `0` in order `1`.
   expansion and the Hasse derivatives of a rescaled polynomial `p(a X)`.
 * `Polynomial.nextCoeff_taylor`: the subleading coefficient of the Taylor expansion of `p` at `r`
   is `p.nextCoeff + p.natDegree * p.leadingCoeff * r`, over any semiring.
+* `Polynomial.Monic.nextCoeff_taylor_neg_inv_mul`: for a monic polynomial `p` whose `natDegree` is
+  a unit over a ring, translating by `-(↑hu.unit⁻¹ : R) * p.nextCoeff` annihilates `nextCoeff`.
 * `TauCeti.taylorJet_sum_smul_X_sub_C_pow`, `TauCeti.taylorJet_surjective`: the coordinates `c`
   are attained by `∑ k, c k • (X - C r) ^ k`, over any ring.
 * `TauCeti.taylorJet_eq_zero_iff`, `TauCeti.ker_taylorJet`: the Taylor coordinates of order below
@@ -183,6 +185,15 @@ theorem nextCoeff_taylor {R : Type*} [Semiring R] (p : R[X]) (r : R) :
   obtain ⟨d, hd⟩ : ∃ d, p.natDegree = d + 1 := ⟨_, (Nat.succ_pred_eq_of_pos h).symm⟩
   simp only [eval_add, eval_C_mul, eval_X, eval_C, hasseDeriv_coeff]
   simp [leadingCoeff, hd, add_comm 1 d, add_comm (p.coeff d)]
+
+/-- **Ring-level Tschirnhaus centering for monic polynomials.** If `p` is monic and
+`(p.natDegree : R)` is a unit, then translating by `-(↑hu.unit⁻¹ : R) * p.nextCoeff` annihilates
+the subleading coefficient. -/
+theorem Monic.nextCoeff_taylor_neg_inv_mul {R : Type*} [Ring R] {p : R[X]} (hp : p.Monic)
+    (hu : IsUnit (p.natDegree : R)) :
+    (taylor (-(↑hu.unit⁻¹ : R) * p.nextCoeff) p).nextCoeff = 0 := by
+  rw [nextCoeff_taylor, hp.leadingCoeff, mul_one, neg_mul, mul_neg, ← mul_assoc, hu.mul_val_inv,
+    one_mul, add_neg_cancel]
 
 /-- The Hasse derivative of order `i` of `(X - r) ^ m` is `1` at `r` if `i = m`, and `0`
 otherwise: the Taylor expansion of `(X - r) ^ m` at `r` is `X ^ m`. -/

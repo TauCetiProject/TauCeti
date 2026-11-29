@@ -8,8 +8,8 @@ module
 public import TauCeti.RingTheory.Polynomial.Resultant.GenericDepressed.Tschirnhaus
 
 import Mathlib.Algebra.MvPolynomial.Division
-import Mathlib.RingTheory.Coprime.Lemmas
 import Mathlib.RingTheory.Localization.Away.Basic
+import Mathlib.RingTheory.MvPolynomial.Localization
 import Mathlib.RingTheory.Prime
 import TauCeti.Algebra.MvPolynomial.Coeff
 import TauCeti.Algebra.MvPolynomial.Eval
@@ -23,16 +23,14 @@ When `(m : R)` is invertible, the Tschirnhaus `R`-algebra equivalence
 `TauCeti.tschirnhausAlgEquiv : MvPolynomial (Fin m) R ≃ₐ[R] (MvPolynomial (Fin (m - 1)) R)[X]`
 carries `(Polynomial.freeMonic R m).discr` to `Polynomial.C (TauCeti.depressedDiscr R m)`
 (`TauCeti.tschirnhausAlgEquiv_discr_freeMonic` in
-`TauCeti.RingTheory.Polynomial.Resultant.GenericDepressed.Tschirnhaus`). Over any integral domain
-`R` with `2 ≤ m` and `IsUnit (m : R)`, this gives the primality characterization
-`Prime (TauCeti.depressedDiscr R m) ↔ (2 : R) ≠ 0` (`TauCeti.prime_depressedDiscr_iff_of_isUnit`),
-extending `TauCeti.depressedDiscr_prime` in
-`TauCeti.RingTheory.Polynomial.Resultant.GenericDepressed.Basic` (which covers any domain with
-`(2 : R) ≠ 0` and `IsUnit (m : R)`, in particular fields with `(m : K) ≠ 0` via `IsUnit.mk0`).
-
-Over any commutative ring `R` with `3 ≤ m`, specializing to `X ^ m - 1` and `X ^ m - X` shows that
-every constant divisor of `TauCeti.depressedDiscr R m` is a unit
-(`TauCeti.isUnit_of_C_dvd_depressedDiscr_of_three_le`).
+`TauCeti.RingTheory.Polynomial.Resultant.GenericDepressed.Tschirnhaus`). Over any commutative ring
+`R` with `IsUnit (m : R)`, this gives the primality transfer
+`Prime (TauCeti.depressedDiscr R m) ↔ Prime (Polynomial.freeMonic R m).discr`
+(`TauCeti.prime_depressedDiscr_iff_prime_discr_freeMonic_of_isUnit`). Over an integral domain `R`
+with `2 ≤ m` and `IsUnit (m : R)`, it gives `Prime (TauCeti.depressedDiscr R m) ↔ (2 : R) ≠ 0`
+(`TauCeti.prime_depressedDiscr_iff_of_isUnit`), and hence `TauCeti.depressedDiscr_prime` (covering
+any domain with `(2 : R) ≠ 0` and `IsUnit (m : R)`, in particular fields with `(m : K) ≠ 0` via
+`IsUnit.mk0`).
 
 For `3 ≤ m` over an integral domain `R` with `(2 : R) ≠ 0` and `(m : R) ≠ 0`, localizing away
 from `m` gives primality over `Rₘ`, and specializing `X ^ m + a_{m-1} X` modulo `m` exhibits a
@@ -51,11 +49,12 @@ over an integral domain `R` if and only if `IsUnit (2 : R)`
 
 ## Main results
 
-* `TauCeti.prime_depressedDiscr_iff_prime_discr_freeMonic_of_isUnit`,
-  `TauCeti.prime_depressedDiscr_iff_of_isUnit`: integral-domain primality criterion when `m` is
-  invertible.
-* `TauCeti.isUnit_of_C_dvd_depressedDiscr_of_three_le`: over any commutative ring `R` with `3 ≤ m`,
-  every constant divisor of `depressedDiscr R m` is a unit.
+* `TauCeti.prime_depressedDiscr_iff_prime_discr_freeMonic_of_isUnit`: over any commutative ring `R`
+  with `IsUnit (m : R)`, `depressedDiscr R m` is prime if and only if `(freeMonic R m).discr` is
+  prime.
+* `TauCeti.prime_depressedDiscr_iff_of_isUnit`, `TauCeti.depressedDiscr_prime`: over an integral
+  domain `R` with `2 ≤ m` and `IsUnit (m : R)`, `depressedDiscr R m` is prime if and only if
+  `(2 : R) ≠ 0`.
 * `TauCeti.prime_depressedDiscr_of_three_le`: integral-domain primality of `depressedDiscr R m` for
   `3 ≤ m` when `(2 : R) ≠ 0` and `(m : R) ≠ 0`.
 * `TauCeti.prime_depressedDiscr_two_iff`: degree-`2` primality criterion over an integral domain.
@@ -96,70 +95,12 @@ theorem prime_depressedDiscr_iff_of_isUnit {R : Type*} [CommRing R] [IsDomain R]
   (prime_depressedDiscr_iff_prime_discr_freeMonic_of_isUnit hmu).trans
     (prime_discr_freeMonic_iff hm)
 
-/-- A constant divisor of `depressedDiscr R m` divides the discriminant of any monic depressed
-polynomial of degree `m`. -/
-private theorem dvd_discr_of_C_dvd_depressedDiscr {R : Type*} [CommRing R] {m : ℕ} {r : R}
-    (hr : MvPolynomial.C r ∣ depressedDiscr R m) {f : R[X]} (hf_mon : f.Monic)
-    (hf_deg : f.natDegree = m) (hf_next : f.nextCoeff = 0) : r ∣ f.discr := by
-  have hmap := _root_.map_dvd (MvPolynomial.aeval (R := R) fun i : Fin (m - 1) ↦
-    f.coeff (m - 2 - (i : ℕ))) hr
-  simpa [← hf_mon.discr_eq_aeval_depressedDiscr hf_deg hf_next] using hmap
-
-/-- Specializing `depressedDiscr R m` (`2 ≤ m`) to the depressed binomial `X ^ m - 1` shows that
-any constant divisor `r` of `depressedDiscr R m` divides `m ^ m`. -/
-private theorem dvd_pow_of_C_dvd_depressedDiscr_of_two_le {R : Type*} [CommRing R] [Nontrivial R]
-    {m : ℕ} (hm : 2 ≤ m) {r : R} (hr : MvPolynomial.C r ∣ depressedDiscr R m) :
-    r ∣ (m : R) ^ m := by
-  let f : R[X] := Polynomial.X ^ m - Polynomial.C 1
-  have hf_mon : f.Monic := monic_X_pow_sub_C 1 (by omega)
-  have hf_deg : f.natDegree = m := natDegree_X_pow_sub_C (1 : R)
-  have hf_next : f.nextCoeff = 0 := by
-    rw [nextCoeff_of_natDegree_pos (by omega), hf_deg]
-    simp [f, Polynomial.coeff_one, show m - 1 ≠ m by omega, show m - 1 ≠ 0 by omega]
-  have hdvd : r ∣ f.discr := dvd_discr_of_C_dvd_depressedDiscr hr hf_mon hf_deg hf_next
-  dsimp only [f] at hdvd
-  rw [discr_X_pow_sub_C] at hdvd
-  exact (isUnit_neg_one.pow _).dvd_mul_left.mp ((isUnit_neg_one.pow _).dvd_mul_right.mp hdvd)
-
-/-- Specializing `depressedDiscr R m` (`3 ≤ m`) to the depressed polynomial
-`X * (X ^ (m - 1) - 1) = X ^ m - X` shows that any constant divisor `r` of `depressedDiscr R m`
-divides `(m - 1) ^ (m - 1)`. -/
-private theorem dvd_sub_one_pow_of_C_dvd_depressedDiscr_of_three_le {R : Type*} [CommRing R]
-    [Nontrivial R] {m : ℕ} (hm : 3 ≤ m) {r : R} (hr : MvPolynomial.C r ∣ depressedDiscr R m) :
-    r ∣ ((m - 1 : ℕ) : R) ^ (m - 1) := by
-  let g : R[X] := Polynomial.X ^ (m - 1) - Polynomial.C 1
-  let f : R[X] := Polynomial.X * g
-  have hg_mon : g.Monic := monic_X_pow_sub_C 1 (by omega)
-  have hg_deg : g.natDegree = m - 1 := natDegree_X_pow_sub_C (1 : R)
-  have hf_mon : f.Monic := monic_X.mul hg_mon
-  have hf_deg : f.natDegree = m := by
-    rw [monic_X.natDegree_mul hg_mon, natDegree_X, hg_deg]
-    omega
-  have hm_add : m - 1 + 1 = m := by omega
-  have hf_eq : f = Polynomial.X ^ m - Polynomial.X := by
-    dsimp only [f, g]
-    rw [mul_sub, ← pow_succ', Polynomial.C_1, mul_one, hm_add]
-  have hf_next : f.nextCoeff = 0 := by
-    rw [nextCoeff_of_natDegree_pos (by omega), hf_deg, hf_eq]
-    simp [Polynomial.coeff_X, show m - 1 ≠ m by omega, show 1 ≠ m - 1 by omega]
-  have hdvd : r ∣ f.discr := dvd_discr_of_C_dvd_depressedDiscr hr hf_mon hf_deg hf_next
-  rw [hf_eq, discr_X_pow_sub_X (by omega)] at hdvd
-  exact (isUnit_neg_one.pow _).dvd_mul_left.mp hdvd
-
-/-- For `3 ≤ m` over any commutative ring `R`, every constant divisor of `depressedDiscr R m`
-is a unit: if `MvPolynomial.C r ∣ depressedDiscr R m`, then `IsUnit r`. -/
-theorem isUnit_of_C_dvd_depressedDiscr_of_three_le {R : Type*} [CommRing R] {m : ℕ}
-    (hm : 3 ≤ m) {r : R} (hr : MvPolynomial.C r ∣ depressedDiscr R m) : IsUnit r := by
-  rcases subsingleton_or_nontrivial R with hR | hR
-  · exact Subsingleton.elim r 1 ▸ isUnit_one
-  -- Specializing to `X ^ m - 1` and `X ^ m - X` produces coprime powers of `m` and `m - 1`.
-  have hdvd_m := dvd_pow_of_C_dvd_depressedDiscr_of_two_le (by omega) hr
-  have hdvd_m1 := dvd_sub_one_pow_of_C_dvd_depressedDiscr_of_three_le hm hr
-  have hcop : IsCoprime ((m : R) ^ m) (((m - 1 : ℕ) : R) ^ (m - 1)) := by
-    refine IsCoprime.pow ⟨1, -1, ?_⟩
-    rw [Nat.cast_sub (by omega : 1 ≤ m), Nat.cast_one]
-    ring
-  exact hcop.isUnit_of_dvd' hdvd_m hdvd_m1
+/-- **The generic depressed discriminant is prime.** Over a domain in which `2 ≠ 0` and `m ≥ 2` is
+invertible, in particular over a field of characteristic `0`, the discriminant of
+`Xᵐ + a₂ Xᵐ⁻² + ⋯ + aₘ` is a prime element of `R[a₂, …, aₘ]`. -/
+theorem depressedDiscr_prime {R : Type*} [CommRing R] [IsDomain R] {m : ℕ} (h2 : (2 : R) ≠ 0)
+    (hm : IsUnit (m : R)) (hm2 : 2 ≤ m) : Prime (depressedDiscr R m) :=
+  (prime_depressedDiscr_iff_of_isUnit hm2 hm).mpr h2
 
 /-- Specializing the `X`-variable `⟨m - 3, _⟩` of `genericDepressed A m` (`3 ≤ m`) to
 `Polynomial.X` and all other variables to `0` produces `X ^ m + C X * X` over `A[X]`. -/
@@ -169,23 +110,10 @@ private theorem map_aeval_single_X_genericDepressed (A : Type*) [CommSemiring A]
         (MvPolynomial.aeval fun j : Fin (m - 1) ↦
           if j = ⟨m - 3, by omega⟩ then (Polynomial.X : A[X]) else 0).toRingHom =
       Polynomial.X ^ m + Polynomial.C (Polynomial.X : A[X]) * Polynomial.X := by
-  ext k : 2
-  rw [Polynomial.coeff_map, coeff_genericDepressed, Polynomial.coeff_add, Polynomial.coeff_X_pow]
-  split_ifs with hkm hk
-  · subst hkm
-    rw [map_one, Polynomial.coeff_C_mul_X, ite_eq_right (by omega), add_zero]
-  · have hk1 : (⟨m - 2 - k, by omega⟩ : Fin (m - 1)) = ⟨m - 3, by omega⟩ ↔ k = 1 := by
-      rw [Fin.ext_iff]
-      dsimp only
-      omega
-    rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, MvPolynomial.aeval_X,
-      zero_add, Polynomial.coeff_C_mul_X]
-    rcases eq_or_ne k 1 with rfl | hk_ne
-    · simp [hk1.mpr rfl]
-    · have hne : (⟨m - 2 - k, by omega⟩ : Fin (m - 1)) ≠ ⟨m - 3, by omega⟩ :=
-        fun h ↦ hk_ne (hk1.mp h)
-      simp [hne, hk_ne]
-  · rw [map_zero, zero_add, Polynomial.coeff_C_mul_X, ite_eq_right (by omega)]
+  rw [map_aeval_genericDepressed,
+    Finset.sum_eq_single ⟨m - 3, by omega⟩
+      (fun j _ hj ↦ by simp [hj]) (by simp)]
+  simp [show m - 2 - (m - 3) = 1 by omega]
 
 /-- Over a quotient `R₀ = R ⧸ Ideal.span {(m : R)}` with `3 ≤ m`, `depressedDiscr R₀ m` has a
 unit coefficient and is therefore regular in `MvPolynomial (Fin (m - 1)) R₀`. -/
@@ -262,14 +190,30 @@ theorem prime_depressedDiscr_of_three_le {R : Type*} [CommRing R] [IsDomain R]
   have hm_reg : IsRegular (m : R) :=
     isRegular_iff_mem_nonZeroDivisors.mpr (mem_nonZeroDivisors_of_ne_zero hm0)
   have hsat := MvPolynomial.dvd_of_C_pow_mul_dvd_of_isRegular_map_quotient hm_reg hreg_quot
+  have hdescend : ∀ {f : MvPolynomial (Fin (m - 1)) R},
+      MvPolynomial.map (algebraMap R Rₘ) D ∣ MvPolynomial.map (algebraMap R Rₘ) f → D ∣ f := by
+    intro f hf
+    let : Algebra (MvPolynomial (Fin (m - 1)) R) (MvPolynomial (Fin (m - 1)) Rₘ) :=
+      MvPolynomial.algebraMvPolynomial
+    have hmem : algebraMap (MvPolynomial (Fin (m - 1)) R) (MvPolynomial (Fin (m - 1)) Rₘ) f ∈
+        (Ideal.span {D}).map
+          (algebraMap (MvPolynomial (Fin (m - 1)) R) (MvPolynomial (Fin (m - 1)) Rₘ)) := by
+      rw [Ideal.map_span, Set.image_singleton, Ideal.mem_span_singleton]
+      exact hf
+    rw [IsLocalization.algebraMap_mem_map_algebraMap_iff
+      ((Submonoid.powers (m : R)).map (MvPolynomial.C : R →+* MvPolynomial (Fin (m - 1)) R))]
+      at hmem
+    obtain ⟨_, ⟨_, ⟨k, rfl⟩, rfl⟩, hk⟩ := hmem
+    rw [Ideal.mem_span_singleton] at hk
+    exact hsat k f hk
   refine ⟨hD0, hDnu, fun f g hfg ↦ ?_⟩
   have hfgM : MvPolynomial.map (algebraMap R Rₘ) D ∣
       MvPolynomial.map (algebraMap R Rₘ) f * MvPolynomial.map (algebraMap R Rₘ) g := by
     rw [← map_mul]
     exact _root_.map_dvd (MvPolynomial.map (algebraMap R Rₘ)) hfg
   rcases hprimeM.dvd_or_dvd hfgM with hf | hg
-  · exact Or.inl (MvPolynomial.dvd_of_map_isLocalization_away_dvd Rₘ hsat hf)
-  · exact Or.inr (MvPolynomial.dvd_of_map_isLocalization_away_dvd Rₘ hsat hg)
+  · exact Or.inl (hdescend hf)
+  · exact Or.inr (hdescend hg)
 
 end Tschirnhaus
 

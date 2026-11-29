@@ -6,39 +6,32 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Polynomial.Resultant.WeightedHomogeneous
+import Mathlib.RingTheory.Coprime.Lemmas
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Algebra.Polynomial.Taylor
-import TauCeti.RingTheory.Polynomial.Resultant.FreeMonic
-import TauCeti.RingTheory.Polynomial.Resultant.RootCoordinates
 
 /-!
 # The generic depressed polynomial and its discriminant
 
 The generic depressed polynomial of formal degree `m` is
 `Xᵐ + a₂ Xᵐ⁻² + ⋯ + aₘ` over the polynomial ring `R[a₂, …, aₘ]`: the generic monic
-polynomial of formal degree `m` whose coefficient of `Xᵐ⁻¹` vanishes (when `R` is nontrivial,
-it has degree `m`). The variable `aⱼ` is `MvPolynomial.X (j - 2)`, indexed by `Fin (m - 1)`,
-and carries the weight `j`. These weights come from the action `x ↦ t x` of the multiplicative
-group on the roots, under which `aⱼ` is multiplied by `tʲ`.
+polynomial of formal degree `m` with `nextCoeff = 0` (when `R` is nontrivial, it has `natDegree`
+and degree `m`, and for `0 < m` this means the coefficient of `Xᵐ⁻¹` vanishes). The variable
+`aⱼ` is `MvPolynomial.X (j - 2)`, indexed by `Fin (m - 1)`, and carries the weight `j`. These
+weights come from the action `x ↦ t x` of the multiplicative group on the roots, under which `aⱼ`
+is multiplied by `tʲ`.
 
 The discriminant of the generic depressed polynomial is weighted homogeneous of weight
 `m (m - 1)` (and `(m * (m - 1)) • u` in any additive commutative monoid), over every commutative
 ring. In low formal degrees it is `1` for `m ≤ 1`, `-4 a₂` for `m = 2`, `-4 a₂³ - 27 a₃²` for
-`m = 3`, and explicitly given for `m = 4`.
+`m = 3`, and explicitly given for `m = 4`. Over any commutative ring `R` with `3 ≤ m`, every
+constant divisor of `depressedDiscr R m` is a unit
+(`TauCeti.isUnit_of_C_dvd_depressedDiscr_of_three_le`).
 
-Over a domain in which `2` is nonzero and `m ≥ 2` is invertible, for instance over a field of
-characteristic `0`, the discriminant is moreover prime (`TauCeti.depressedDiscr_prime`).
-Substituting `X ↦ X - cₘ₋₁ / m` turns the free monic polynomial
-`Xᵐ + cₘ₋₁ Xᵐ⁻¹ + ⋯ + c₀` into a depressed polynomial with the same discriminant. This gives a
-ring map from `R[a₂, …, aₘ]` to `R[c₀, …, cₘ₋₁]` carrying the depressed discriminant to the
-discriminant of the free monic polynomial, which is prime (`Polynomial.prime_discr_freeMonic`);
-setting `cₘ₋₁ = 0` is a retraction of that map. These degree and characteristic assumptions are
-needed in general: when the relevant hypotheses are dropped, the discriminant fails to be prime—for
-`m ≤ 1` it is `1` (a unit), in characteristic `3` for `m = 3` it is `-a₂³`, in characteristic `2`
-for `m = 2` it is `0`, and for `m = 2` over `ℤ` (where `2 ≠ 0` is not invertible) `-4 a₂` is not
-prime. For `3 ≤ m`, `TauCeti.prime_depressedDiscr_of_three_le` in
-`TauCeti.RingTheory.Polynomial.Resultant.GenericDepressed.Prime` strengthens primality to any
-integral domain with `(2 : R) ≠ 0` and `(m : R) ≠ 0`, without requiring `m` to be invertible.
+Primality results live in `TauCeti.RingTheory.Polynomial.Resultant.GenericDepressed.Prime`: over
+a domain in which `2` is nonzero and `m ≥ 2` is invertible (`TauCeti.depressedDiscr_prime`,
+characterized more generally by `TauCeti.prime_depressedDiscr_iff_of_isUnit`), and for `3 ≤ m` over
+any integral domain with `(2 : R) ≠ 0` and `(m : R) ≠ 0`
+(`TauCeti.prime_depressedDiscr_of_three_le`), the discriminant is prime.
 
 ## Main definitions
 
@@ -52,11 +45,14 @@ integral domain with `(2 : R) ≠ 0` and `(m : R) ≠ 0`, without requiring `m` 
 * `TauCeti.genericDepressed_def`, `TauCeti.coeff_genericDepressed_self`,
   `TauCeti.monic_genericDepressed`, `TauCeti.natDegree_genericDepressed`,
   `TauCeti.degree_genericDepressed`, `TauCeti.nextCoeff_genericDepressed`: defining equation and
-  structural properties (monic with vanishing subleading coefficient, and degree `m` when `R` is
-  nontrivial).
+  structural properties (monic with `nextCoeff = 0`, hence vanishing `Xᵐ⁻¹` coefficient for
+  `0 < m`, and `natDegree` / degree `m` when `R` is nontrivial).
+* `TauCeti.map_aeval_genericDepressed`: evaluating the coefficients of `genericDepressed R m` at an
+  arbitrary tuple `a : Fin (m - 1) → S`.
 * `Polynomial.Monic.map_genericDepressed_eq_iff`,
   `Polynomial.Monic.map_aeval_genericDepressed`, `TauCeti.map_algHom_genericDepressed_eq_iff`:
-  every monic depressed polynomial of `natDegree` `m` is a specialization of the generic one.
+  every monic polynomial of `natDegree` `m` with `nextCoeff = 0` is a specialization of the generic
+  one.
 * `TauCeti.genericDepressed_zero`, `TauCeti.genericDepressed_one`,
   `TauCeti.genericDepressed_two`, `TauCeti.genericDepressed_three`,
   `TauCeti.genericDepressed_four`: explicit formulas for `genericDepressed` in formal degrees `0`
@@ -70,9 +66,8 @@ integral domain with `(2 : R) ≠ 0` and `(m : R) ≠ 0`, without requiring `m` 
 * `TauCeti.depressedDiscr_three_mem_four_six`: for `m = 3` and the doubled weights `4, 6` of the
   short Weierstrass equation, the discriminant `-4 a³ - 27 b²` has weight `12`.
 * `TauCeti.map_depressedDiscr`: the discriminant commutes with changing the coefficients.
-* `TauCeti.depressedDiscr_prime`: for `2 ≤ m` over a domain in which `(2 : R) ≠ 0` and `m` is
-  invertible, the discriminant is prime (see `TauCeti.prime_depressedDiscr_of_three_le` for `3 ≤ m`,
-  where `(m : R) ≠ 0` replaces invertibility of `m`, while `(2 : R) ≠ 0` is still required).
+* `TauCeti.isUnit_of_C_dvd_depressedDiscr_of_three_le`: over any commutative ring `R` with `3 ≤ m`,
+  every constant divisor of `depressedDiscr R m` is a unit.
 * `TauCeti.depressedDiscr_zero`, `TauCeti.depressedDiscr_one`, `TauCeti.depressedDiscr_two`,
   `TauCeti.depressedDiscr_three`, `TauCeti.depressedDiscr_four`: explicit discriminants in formal
   degrees `0` through `4`.
@@ -199,6 +194,14 @@ theorem map_genericDepressed {S : Type*} [CommSemiring S] (φ : R →+* S) :
     (genericDepressed R m).map (MvPolynomial.map φ) = genericDepressed S m := by
   simp [genericDepressed, Polynomial.map_sum]
 
+/-- Specializing `TauCeti.genericDepressed R m` at an arbitrary coefficient tuple
+`a : Fin (m - 1) → S` over an `R`-algebra `S` gives `X ^ m + ∑ j, C (a j) * X ^ (m - 2 - j)`. -/
+theorem map_aeval_genericDepressed {S : Type*} [CommSemiring S] [Algebra R S]
+    (a : Fin (m - 1) → S) :
+    (genericDepressed R m).map (MvPolynomial.aeval (R := R) a).toRingHom =
+      X ^ m + ∑ j : Fin (m - 1), C (a j) * X ^ (m - 2 - j) := by
+  simp [genericDepressed, Polynomial.map_sum]
+
 /-- For `m = 0`, `TauCeti.genericDepressed R 0` is the constant polynomial `1`. -/
 @[simp]
 theorem genericDepressed_zero (R : Type*) [CommSemiring R] :
@@ -280,8 +283,8 @@ theorem map_genericDepressed_eq_iff {R S : Type*} [CommSemiring R] [CommSemiring
         rw [hsub, ← nextCoeff_of_natDegree_pos hpos, hnext]
       · exact (coeff_eq_zero_of_natDegree_lt (by omega)).symm
 
-/-- **Universal property of the generic depressed polynomial.** A monic polynomial `p` of degree
-`m` with vanishing subleading coefficient over an `R`-algebra `S` is the specialization of
+/-- **Universal property of the generic depressed polynomial.** A monic polynomial `p` of
+`natDegree` `m` with `p.nextCoeff = 0` over an `R`-algebra `S` is the specialization of
 `TauCeti.genericDepressed R m` at `aⱼ₊₂ = p.coeff (m - 2 - j)`. -/
 theorem map_aeval_genericDepressed {R S : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
     {p : S[X]} {m : ℕ} (hp : p.Monic) (hdeg : p.natDegree = m) (hnext : p.nextCoeff = 0) :
@@ -363,53 +366,70 @@ theorem map_depressedDiscr {S : Type*} [CommRing S] (φ : R →+* S) :
   rw [← discr_genericDepressed, ← monic_genericDepressed.discr_map, map_genericDepressed,
     discr_genericDepressed]
 
-/-- **The generic depressed discriminant is prime.** Over a domain in which `2 ≠ 0` and `m ≥ 2` is
-invertible, in particular over a field of characteristic `0`, the discriminant of
-`Xᵐ + a₂ Xᵐ⁻² + ⋯ + aₘ` is a prime element of `R[a₂, …, aₘ]`. -/
-theorem depressedDiscr_prime [IsDomain R] (h2 : (2 : R) ≠ 0) (hm : IsUnit (m : R))
-    (hm2 : 2 ≤ m) : Prime (depressedDiscr R m) := by
-  -- Substituting `X ↦ X - cₘ₋₁ / m` turns the free monic polynomial `F` into a depressed
-  -- polynomial `T` with the same discriminant.
-  let F := freeMonic R m
-  let c : MvPolynomial (Fin m) R :=
-    MvPolynomial.C (↑hm.unit⁻¹ : R) * MvPolynomial.X ⟨m - 1, by omega⟩
-  let T := taylor (-c) F
-  have hFdeg : F.natDegree = m := natDegree_freeMonic R m
-  have hTmonic : T.Monic := by
-    rw [Monic, leadingCoeff_taylor]
-    exact monic_freeMonic R m
-  have hTdeg : T.natDegree = m := by rw [natDegree_taylor, hFdeg]
-  have hTnext : T.nextCoeff = 0 := by
-    have hu : (m : MvPolynomial (Fin m) R) * MvPolynomial.C (↑hm.unit⁻¹ : R) = 1 := by
-      rw [← map_natCast MvPolynomial.C, ← map_mul, hm.mul_val_inv, map_one]
-    rw [nextCoeff_taylor, (monic_freeMonic R m).leadingCoeff, hFdeg,
-      nextCoeff_of_natDegree_pos (by omega), hFdeg, coeff_freeMonic, dite_eq_left (by omega)]
-    linear_combination (-MvPolynomial.X ⟨m - 1, by omega⟩) * hu
-  -- `ψ` substitutes the coefficients of `T`, and `ε` sets `c` to zero.
-  let ψ : MvPolynomial (Fin (m - 1)) R →ₐ[R] MvPolynomial (Fin m) R :=
-    MvPolynomial.aeval fun j ↦ T.coeff (m - 2 - j)
-  let ε : MvPolynomial (Fin m) R →ₐ[R] MvPolynomial (Fin (m - 1)) R :=
-    MvPolynomial.aeval fun i : Fin m ↦ (genericDepressed R m).coeff i
-  have hψ : ψ (depressedDiscr R m) = F.discr := by
-    rw [← discr_comp_X_add_C F (-c), ← taylor_apply,
-      hTmonic.discr_eq_aeval_depressedDiscr (R := R) hTdeg hTnext]
-  have hεF : F.map ε.toRingHom = genericDepressed R m :=
-    map_aeval_coeff_freeMonic monic_genericDepressed natDegree_genericDepressed
-  have hεψ : ε.comp ψ = AlgHom.id R _ := by
-    refine MvPolynomial.algHom_ext fun j ↦ ?_
-    have hc : ε c = 0 := by
-      simp only [c, ε, map_mul, MvPolynomial.aeval_C, MvPolynomial.aeval_X, coeff_genericDepressed,
-        ite_eq_right (show m - 1 ≠ m by omega), dite_eq_right (show ¬m - 1 + 2 ≤ m by omega),
-        mul_zero]
-    have hTε : T.map ε.toRingHom = genericDepressed R m := by
-      rw [map_taylor, hεF, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, map_neg, hc, neg_zero,
-        taylor_zero]
-    have := coeff_map ε.toRingHom (p := T) (m - 2 - j)
-    rw [hTε, coeff_genericDepressed_sub_two_sub, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] at this
-    simpa [ψ] using this.symm
-  refine comap_prime ψ ε (fun a ↦ congr($hεψ a)) ?_
-  rw [hψ]
-  exact prime_discr_freeMonic h2 hm2
+/-- A constant divisor of `depressedDiscr R m` divides the discriminant of any monic depressed
+polynomial of `natDegree` `m`. -/
+private theorem dvd_discr_of_C_dvd_depressedDiscr {R : Type*} [CommRing R] {m : ℕ} {r : R}
+    (hr : MvPolynomial.C r ∣ depressedDiscr R m) {f : R[X]} (hf_mon : f.Monic)
+    (hf_deg : f.natDegree = m) (hf_next : f.nextCoeff = 0) : r ∣ f.discr := by
+  have hmap := _root_.map_dvd (MvPolynomial.aeval (R := R) fun i : Fin (m - 1) ↦
+    f.coeff (m - 2 - (i : ℕ))) hr
+  simpa [← hf_mon.discr_eq_aeval_depressedDiscr hf_deg hf_next] using hmap
+
+/-- Specializing `depressedDiscr R m` (`2 ≤ m`) to the depressed binomial `X ^ m - 1` shows that
+any constant divisor `r` of `depressedDiscr R m` divides `m ^ m`. -/
+private theorem dvd_pow_of_C_dvd_depressedDiscr_of_two_le {R : Type*} [CommRing R] [Nontrivial R]
+    {m : ℕ} (hm : 2 ≤ m) {r : R} (hr : MvPolynomial.C r ∣ depressedDiscr R m) :
+    r ∣ (m : R) ^ m := by
+  let f : R[X] := Polynomial.X ^ m - Polynomial.C 1
+  have hf_mon : f.Monic := monic_X_pow_sub_C 1 (by omega)
+  have hf_deg : f.natDegree = m := natDegree_X_pow_sub_C (1 : R)
+  have hf_next : f.nextCoeff = 0 := by
+    rw [nextCoeff_of_natDegree_pos (by omega), hf_deg]
+    simp [f, Polynomial.coeff_one, show m - 1 ≠ m by omega, show m - 1 ≠ 0 by omega]
+  have hdvd : r ∣ f.discr := dvd_discr_of_C_dvd_depressedDiscr hr hf_mon hf_deg hf_next
+  dsimp only [f] at hdvd
+  rw [discr_X_pow_sub_C] at hdvd
+  exact (isUnit_neg_one.pow _).dvd_mul_left.mp ((isUnit_neg_one.pow _).dvd_mul_right.mp hdvd)
+
+/-- Specializing `depressedDiscr R m` (`3 ≤ m`) to the depressed polynomial
+`X * (X ^ (m - 1) - 1) = X ^ m - X` shows that any constant divisor `r` of `depressedDiscr R m`
+divides `(m - 1) ^ (m - 1)`. -/
+private theorem dvd_sub_one_pow_of_C_dvd_depressedDiscr_of_three_le {R : Type*} [CommRing R]
+    [Nontrivial R] {m : ℕ} (hm : 3 ≤ m) {r : R} (hr : MvPolynomial.C r ∣ depressedDiscr R m) :
+    r ∣ ((m - 1 : ℕ) : R) ^ (m - 1) := by
+  let g : R[X] := Polynomial.X ^ (m - 1) - Polynomial.C 1
+  let f : R[X] := Polynomial.X * g
+  have hg_mon : g.Monic := monic_X_pow_sub_C 1 (by omega)
+  have hg_deg : g.natDegree = m - 1 := natDegree_X_pow_sub_C (1 : R)
+  have hf_mon : f.Monic := monic_X.mul hg_mon
+  have hf_deg : f.natDegree = m := by
+    rw [monic_X.natDegree_mul hg_mon, natDegree_X, hg_deg]
+    omega
+  have hm_add : m - 1 + 1 = m := by omega
+  have hf_eq : f = Polynomial.X ^ m - Polynomial.X := by
+    dsimp only [f, g]
+    rw [mul_sub, ← pow_succ', Polynomial.C_1, mul_one, hm_add]
+  have hf_next : f.nextCoeff = 0 := by
+    rw [nextCoeff_of_natDegree_pos (by omega), hf_deg, hf_eq]
+    simp [Polynomial.coeff_X, show m - 1 ≠ m by omega, show 1 ≠ m - 1 by omega]
+  have hdvd : r ∣ f.discr := dvd_discr_of_C_dvd_depressedDiscr hr hf_mon hf_deg hf_next
+  rw [hf_eq, discr_X_pow_sub_X (by omega)] at hdvd
+  exact (isUnit_neg_one.pow _).dvd_mul_left.mp hdvd
+
+/-- For `3 ≤ m` over any commutative ring `R`, every constant divisor of `depressedDiscr R m`
+is a unit: if `MvPolynomial.C r ∣ depressedDiscr R m`, then `IsUnit r`. -/
+theorem isUnit_of_C_dvd_depressedDiscr_of_three_le {R : Type*} [CommRing R] {m : ℕ}
+    (hm : 3 ≤ m) {r : R} (hr : MvPolynomial.C r ∣ depressedDiscr R m) : IsUnit r := by
+  rcases subsingleton_or_nontrivial R with hR | hR
+  · exact Subsingleton.elim r 1 ▸ isUnit_one
+  -- Specializing to `X ^ m - 1` and `X ^ m - X` produces coprime powers of `m` and `m - 1`.
+  have hdvd_m := dvd_pow_of_C_dvd_depressedDiscr_of_two_le (by omega) hr
+  have hdvd_m1 := dvd_sub_one_pow_of_C_dvd_depressedDiscr_of_three_le hm hr
+  have hcop : IsCoprime ((m : R) ^ m) (((m - 1 : ℕ) : R) ^ (m - 1)) := by
+    refine IsCoprime.pow ⟨1, -1, ?_⟩
+    rw [Nat.cast_sub (by omega : 1 ≤ m), Nat.cast_one]
+    ring
+  exact hcop.isUnit_of_dvd' hdvd_m hdvd_m1
 
 variable (R m)
 
