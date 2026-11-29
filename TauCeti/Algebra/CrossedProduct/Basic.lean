@@ -56,6 +56,7 @@ Central simplicity of the crossed product of a finite Galois extension of fields
   `(x · u_σ) · (y · u_τ) = (x · σ(y) · c(σ, τ)) · u_{στ}`.
 * `TauCeti.CrossedProduct.basis_mul_inc`: `u_σ · x = σ(x) · u_σ`.
 * `TauCeti.CrossedProduct.basis_mul_basis`: `u_σ · u_τ = c(σ, τ) · u_{στ}`.
+* `TauCeti.CrossedProduct.isUnit_basis`: every basis vector `u_σ` is a unit.
 * `TauCeti.CrossedProduct.algHom_ext`, `TauCeti.CrossedProduct.lift_unique`: a `K`-algebra
   homomorphism out of the crossed product is determined by its values on `L` and on the `u_σ`.
 * `TauCeti.CrossedProduct.finrank_eq_finrank_mul_card`: for `L` free over `K`, the
@@ -474,6 +475,22 @@ theorem basis_mul_basis (σ τ : L ≃ₐ[K] L) :
   rw [← smul_def, ← one_smul L (basis c σ), ← one_smul L (basis c τ),
     smul_basis_mul_smul_basis]
   simp only [map_one, one_mul]
+
+variable (c) in
+/-- **Every basis vector `u_σ` is a unit in the crossed product.** -/
+@[simp]
+theorem isUnit_basis (σ : L ≃ₐ[K] L) : IsUnit (basis c σ) := by
+  let r : CrossedProduct c := basis c σ⁻¹ * inc c (((c.toFun σ σ⁻¹ * c.toFun 1 1)⁻¹ : Lˣ) : L)
+  let l : CrossedProduct c := inc c (((c.toFun σ⁻¹ σ * c.toFun 1 1)⁻¹ : Lˣ) : L) * basis c σ⁻¹
+  have hr : basis c σ * r = 1 := by
+    dsimp [r]
+    rw [← mul_assoc, basis_mul_basis, mul_inv_cancel, basis_one, ← map_mul, ← map_mul,
+      ← Units.val_mul, ← Units.val_mul, mul_inv_cancel, Units.val_one, map_one]
+  have hl : l * basis c σ = 1 := by
+    dsimp [l]
+    rw [mul_assoc, basis_mul_basis, inv_mul_cancel, basis_one, ← map_mul, ← map_mul,
+      ← Units.val_mul, ← Units.val_mul, inv_mul_cancel, Units.val_one, map_one]
+  exact isUnit_iff_exists_and_exists.mpr ⟨⟨r, hr⟩, ⟨l, hl⟩⟩
 
 /-- Right multiplication by `inc c x` twists the `σ`-th coordinate by `σ`:
 `(∑ a_σ · u_σ) · x = ∑ (a_σ · σ(x)) · u_σ`. -/

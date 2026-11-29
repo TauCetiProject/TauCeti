@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree
 
-import TauCeti.Data.Nat.Carry
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Carry
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Log
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 
@@ -133,22 +133,17 @@ variable [DiscreteTopology G] [ContinuousSMul G M]
   (g : G) (hg : ∀ x : G, x ∈ Subgroup.zpowers g)
 
 private noncomputable def carryCocycle (a : H0 G M) : Z2 G M :=
-  ⟨fun p ↦ if orderOf g ≤ cyclicLog g hg p.1 + cyclicLog g hg p.2 then a.val else 0,
-    mem_Z2_iff.mpr ⟨continuous_of_discreteTopology, by
-      intro x y z
-      have hcarry := Nat.carry_add_carry (cyclicLog_lt g hg x) (cyclicLog_lt g hg y)
-        (cyclicLog_lt g hg z)
-      have hfix : x • (a : M) = a := (FixedPoints.mem_addSubgroup G M a).mp a.property x
-      simp only [cyclicLog_mul]
-      split_ifs at hcarry ⊢ <;> simp_all⟩⟩
+  ⟨cyclicAddCarry g hg a.val,
+    mem_Z2_iff.mpr ⟨continuous_of_discreteTopology,
+      isCocycle₂_cyclicAddCarry hg (fun x ↦ (FixedPoints.mem_addSubgroup G M a).mp a.property x)⟩⟩
 
 omit [ContinuousSMul G M] in
 private theorem carryCocycle_apply (a : H0 G M) (x y : G) :
     (carryCocycle g hg a : G × G → M) (x, y) =
-      if orderOf g ≤ cyclicLog g hg x + cyclicLog g hg y then a else 0 :=
-  by
-    simp only [carryCocycle]
-    split_ifs <;> rfl
+      if orderOf g ≤ cyclicLog g hg x + cyclicLog g hg y then a else 0 := by
+  change cyclicAddCarry g hg a.val (x, y) = _
+  rw [cyclicAddCarry_apply]
+  split_ifs <;> rfl
 
 private def cyclicZ2Map : Z2 G M →+
     H0 G M ⧸ (groupNorm G M).range.addSubgroupOf (H0 G M) :=
