@@ -20,7 +20,6 @@ import TauCeti.NumberTheory.GaussSum.Basic
 import TauCeti.NumberTheory.MulChar.Cyclic
 import TauCeti.RingTheory.Ideal.MaximalPow
 import TauCeti.RingTheory.RootsOfUnity.CyclotomicUnits
-import TauCeti.RingTheory.RootsOfUnity.PrimeOrder
 
 /-!
 # Stickelberger's congruence for Gauss sums
@@ -353,14 +352,6 @@ theorem intValuation_gaussSum_inv_pow {p : ℕ} [Fact p.Prime] {F : Type*} [Fiel
   rwa [add_sub_cancel, map_mul, hh, one_mul, Valuation.map_neg, hπs] at this
 
 open IsDedekindDomain in
-/-- A `p`-th root of unity `ζ` with `v(ζ - 1) = exp(-1)` is not `1`, so it is a primitive `p`-th
-root of unity. -/
-private theorem isPrimitiveRoot_of_pow_eq_one {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R]
-    [IsDedekindDomain R] {v : HeightOneSpectrum R} {ζ : R} (hζp : ζ ^ p = 1)
-    (hζ : v.intValuation (ζ - 1) = WithZero.exp (-1)) : IsPrimitiveRoot ζ p :=
-  IsPrimitiveRoot.of_pow_eq_one_of_ne_one hζp fun h ↦ by simpa [h] using hζ.symm
-
-open IsDedekindDomain in
 /-- **The Gauss sum valuation normalised at `p`.** Under the hypotheses of
 `intValuation_gaussSum_inv_pow`, `ζ` is a primitive `p`-th root of unity, and
 `v(g(ω⁻ᵃ, ψ)) ^ (p - 1) = v(p) ^ s`: for the valuation normalised by `v(p) = 1`, the Gauss sum
@@ -373,8 +364,9 @@ theorem intValuation_gaussSum_inv_pow_pow_sub_one {p : ℕ} [Fact p.Prime] {F : 
     (hζ : v.intValuation (ζ - 1) = WithZero.exp (-1)) {a : ℕ} (ha : a < Fintype.card F - 1) :
     v.intValuation (gaussSum (ω⁻¹ ^ a) ψ) ^ (p - 1) =
       v.intValuation (p : R) ^ (Nat.digits p a).sum := by
-  rw [(isPrimitiveRoot_of_pow_eq_one (zeta_pow_eq_one hψ) hζ).valuation_natCast_eq_exp _
-    v.intValuation_le_one hζ, intValuation_gaussSum_inv_pow hω hψ hζ ha]
+  rw [(IsPrimitiveRoot.of_pow_eq_one_of_valuation_sub_one_ne_zero _ (zeta_pow_eq_one hψ)
+    (hζ ▸ WithZero.exp_ne_zero)).valuation_natCast_eq_exp _ v.intValuation_le_one hζ,
+    intValuation_gaussSum_inv_pow hω hψ hζ ha]
   -- Both sides are `exp (-(s (p - 1)))`.
   simp only [← WithZero.exp_nsmul, smul_neg, nsmul_eq_mul, mul_comm]
 
@@ -415,8 +407,8 @@ theorem intValuation_gaussSum_inv_pow_div_mul_pow {p : ℕ} [Fact p.Prime] {F : 
   have key := Nat.sub_one_mul_sum_pow_mul_mod_eq_mul_sum_digits_div_mul (hcard ▸ hm) ht
   rw [← hcard] at key
   rw [map_pow, intValuation_gaussSum_inv_pow hω hψ hζ ha,
-    (isPrimitiveRoot_of_pow_eq_one (zeta_pow_eq_one hψ) hζ).valuation_natCast_eq_exp _
-      v.intValuation_le_one hζ]
+    (IsPrimitiveRoot.of_pow_eq_one_of_valuation_sub_one_ne_zero _ (zeta_pow_eq_one hψ)
+      (hζ ▸ WithZero.exp_ne_zero)).valuation_natCast_eq_exp _ v.intValuation_le_one hζ]
   simp only [← WithZero.exp_nsmul, smul_neg, nsmul_eq_mul]
   rw [← Nat.cast_mul, ← Nat.cast_mul, mul_comm _ (p - 1), key]
 
@@ -439,7 +431,8 @@ theorem intValuation_jacobiSum_inv_pow {p : ℕ} [Fact p.Prime] {F : Type*} [Fie
         (Nat.digits p a).sum - (Nat.digits p b).sum : ℤ) := by
   classical
   have := v.isMaximal
-  have hprim := isPrimitiveRoot_of_pow_eq_one hζp hζ
+  have hprim := IsPrimitiveRoot.of_pow_eq_one_of_valuation_sub_one_ne_zero _ hζp
+    (hζ ▸ WithZero.exp_ne_zero)
   -- `p ∈ v` because `v(p) < 1`, so `F`, which embeds in `R ⧸ v`, has characteristic `p`.
   have hp : (p : R) ∈ v.asIdeal := by
     rw [← v.intValuation_lt_one_iff_mem,
@@ -492,7 +485,8 @@ theorem intValuation_jacobiSum_inv_pow_pow_sub_one {p : ℕ} [Fact p.Prime] {F :
         v.intValuation (p : R) ^ (Nat.digits p ((a + b) % (Fintype.card F - 1))).sum =
       v.intValuation (p : R) ^ ((Nat.digits p a).sum + (Nat.digits p b).sum) := by
   rw [intValuation_jacobiSum_inv_pow hω hζp hζ ha hb hab,
-    (isPrimitiveRoot_of_pow_eq_one hζp hζ).valuation_natCast_eq_exp _ v.intValuation_le_one hζ]
+    (IsPrimitiveRoot.of_pow_eq_one_of_valuation_sub_one_ne_zero _ hζp
+      (hζ ▸ WithZero.exp_ne_zero)).valuation_natCast_eq_exp _ v.intValuation_le_one hζ]
   simp only [← WithZero.exp_nsmul, ← WithZero.exp_add, nsmul_eq_mul]
   congr 1
   push_cast

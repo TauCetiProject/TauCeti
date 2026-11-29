@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Valuation.Basic
 import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
 import Mathlib.RingTheory.RootsOfUnity.CyclotomicUnits
+import TauCeti.RingTheory.RootsOfUnity.PrimeOrder
 
 /-!
 # The element `ζ - 1` up to units
@@ -43,6 +44,8 @@ Invertibility of `n` is needed: `1 - (-1) = 2` is not a unit of `ℤ_[2]`.
 * `IsPrimitiveRoot.not_isUnit_sub_one`: for a primitive `p ^ (k + 1)`-th root of unity in a
   domain of characteristic zero integral over `ℤ`, `ζ - 1` is not a unit.
 * `IsPrimitiveRoot.associated_sub_one_pow_prime`: `(ζ - 1) ^ (p - 1)` is associated to `p`.
+* `IsPrimitiveRoot.of_pow_eq_one_of_valuation_sub_one_ne_zero`: for a prime `p`, an element `ζ`
+  with `ζ ^ p = 1` and `v(ζ - 1) ≠ 0` for a valuation `v` is a primitive `p`-th root of unity.
 * `IsPrimitiveRoot.valuation_natCast_eq_valuation_sub_one_pow`: a valuation `v ≤ 1` on `A`
   satisfies `v(p) = v(ζ - 1) ^ (p - 1)`.
 * `IsPrimitiveRoot.valuation_natCast_eq_exp`: if moreover `v` has values in `ℤᵐ⁰` and
@@ -94,6 +97,13 @@ theorem IsPrimitiveRoot.associated_sub_one_pow_prime {A : Type*} [CommRing A] [I
     Associated ((ζ - 1) ^ (p - 1)) (p : A) := by
   have hζ' : IsPrimitiveRoot ζ (p ^ (0 + 1)) := by simpa using hζ
   simpa [Nat.totient_prime hp.out] using hζ'.associated_sub_one_pow_totient_prime_pow
+
+/-- For a prime `p`, an element `ζ` of a commutative ring with `ζ ^ p = 1` and `v(ζ - 1) ≠ 0`
+for a valuation `v` is not `1`, so it is a primitive `p`-th root of unity. -/
+theorem IsPrimitiveRoot.of_pow_eq_one_of_valuation_sub_one_ne_zero {A Γ₀ : Type*} [CommRing A]
+    [LinearOrderedCommMonoidWithZero Γ₀] {p : ℕ} [Fact p.Prime] {ζ : A} (v : Valuation A Γ₀)
+    (h : ζ ^ p = 1) (hv : v (ζ - 1) ≠ 0) : IsPrimitiveRoot ζ p :=
+  of_pow_eq_one_of_ne_one h fun h1 ↦ hv (by rw [h1, sub_self, map_zero])
 
 /-- If `ζ` is a primitive `p`-th root of unity in a domain `A` and `p` is prime, then every
 valuation `v` of `A` bounded by `1` satisfies `v(p) = v(ζ - 1) ^ (p - 1)`. -/
