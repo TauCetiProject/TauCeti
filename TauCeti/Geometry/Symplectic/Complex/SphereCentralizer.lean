@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Complex.OrthonormalBasis
-import TauCeti.Algebra.Quaternion.ComplexMatrix
+import TauCeti.Topology.Algebra.Quaternion.Unitary
 
 /-!
 # A continuous section of the unitary group over the unit sphere
@@ -56,7 +56,7 @@ noncomputable section
 
 open Metric
 
-open scoped Matrix ComplexConjugate
+open scoped Matrix ComplexConjugate Quaternion
 
 namespace OrthonormalBasis
 
@@ -73,24 +73,38 @@ private theorem norm_complexCoords_sq_add (u : sphere (0 : V) 1) :
   simpa only [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two, WithLp.ofLp_toLp,
     mem_sphere_zero_iff_norm.1 u.property, one_pow] using h
 
-/-- The special unitary matrix `!![a, -conj b; b, conj a]` of a unit vector `u` with complex
-coordinates `(a, b)`: the image under `Quaternion.unitaryEquivSpecialUnitaryGroup` of the unit
-quaternion with first column `(a, b)`. -/
-private def sphereMatrix (u : sphere (0 : V) 1) : Matrix.unitaryGroup (Fin 2) ℂ :=
-  ⟨_, Matrix.specialUnitaryGroup_le_unitaryGroup
-    (Quaternion.unitaryEquivSpecialUnitaryGroup
-      ⟨Quaternion.ofFirstColumn (e.complexCoords 2 u),
-        (Quaternion.ofFirstColumn_mem_unitary_iff _).2 (e.norm_complexCoords_sq_add u)⟩).property⟩
+/-- The unit quaternion with first column the complex coordinates `(a, b)` of a unit vector `u`. -/
+private def sphereQuaternion (u : sphere (0 : V) 1) : unitary ℍ[ℝ] :=
+  ⟨Quaternion.ofFirstColumn (e.complexCoords 2 u),
+    (Quaternion.ofFirstColumn_mem_unitary_iff _).2 (e.norm_complexCoords_sq_add u)⟩
 
 omit [CompleteSpace V] in
-private theorem continuous_sphereMatrix : Continuous e.sphereMatrix := by
+private theorem continuous_sphereQuaternion : Continuous e.sphereQuaternion := by
   have : FiniteDimensional ℝ V := e.toBasis.finiteDimensional_of_finite
   have hu : Continuous fun u : sphere (0 : V) 1 ↦ e.complexCoords 2 (u : V) :=
     (e.complexCoords 2).toLinearMap.continuous_of_finiteDimensional.comp continuous_subtypeVal
+  -- `ofFirstColumn z` is the quaternion with real coordinates `(re a, im a, -re b, im b)`.
+  have h (z : Fin 2 → ℂ) : Quaternion.ofFirstColumn z = Quaternion.linearIsometryEquivTuple.symm
+      (WithLp.toLp 2 ![(z 0).re, (z 0).im, -(z 1).re, (z 1).im]) := by
+    ext <;> simp
   refine continuous_induced_rng.2 ?_
-  simp only [Function.comp_def, sphereMatrix, Quaternion.coe_unitaryEquivSpecialUnitaryGroup_apply,
-    Quaternion.toComplexMatrix_ofFirstColumn]
+  simp only [Function.comp_def, sphereQuaternion, h]
   fun_prop
+
+/-- The special unitary matrix `!![a, -conj b; b, conj a]` of a unit vector `u` with complex
+coordinates `(a, b)`: the image under `Quaternion.unitaryContinuousMulEquivSpecialUnitaryGroup` of
+the unit quaternion with first column `(a, b)`. -/
+private def sphereMatrix (u : sphere (0 : V) 1) : Matrix.unitaryGroup (Fin 2) ℂ :=
+  ⟨_, Matrix.specialUnitaryGroup_le_unitaryGroup
+    (Quaternion.unitaryContinuousMulEquivSpecialUnitaryGroup (e.sphereQuaternion u)).property⟩
+
+omit [CompleteSpace V] in
+private theorem continuous_sphereMatrix : Continuous e.sphereMatrix := by
+  refine continuous_induced_rng.2 ?_
+  simp only [Function.comp_def, sphereMatrix]
+  exact continuous_subtypeVal.comp
+    (Quaternion.unitaryContinuousMulEquivSpecialUnitaryGroup.continuous.comp
+      e.continuous_sphereQuaternion)
 
 /-- **The unitary transformation sending `e₀` to a unit vector `u`.** For a unitary frame `e` of
 an orthogonal complex structure `J₀` on a four-dimensional space, `J₀ e₀ = e₁` and
@@ -110,7 +124,8 @@ theorem complexCoords_sphereCentralizer_apply (u : sphere (0 : V) 1) (v : V) :
       !![e.complexCoords 2 u 0, -conj (e.complexCoords 2 u 1);
         e.complexCoords 2 u 1, conj (e.complexCoords 2 u 0)] *ᵥ e.complexCoords 2 v := by
   rw [sphereCentralizer, complexCoords_unitaryGroupToCentralizer_apply, sphereMatrix,
-    Subtype.coe_mk, Quaternion.coe_unitaryEquivSpecialUnitaryGroup_apply, Subtype.coe_mk,
+    Subtype.coe_mk, Quaternion.unitaryContinuousMulEquivSpecialUnitaryGroup_apply,
+    Quaternion.coe_unitaryEquivSpecialUnitaryGroup_apply, sphereQuaternion, Subtype.coe_mk,
     Quaternion.toComplexMatrix_ofFirstColumn]
 
 /-- **`sphereCentralizer e u` sends `e₀` to `u`.** -/
