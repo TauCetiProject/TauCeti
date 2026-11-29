@@ -70,14 +70,8 @@ theorem _root_.Orientation.isOrientationPreservingAt_sphereDiffeomorphBoundaryCl
     rw [mfderiv_subtypeVal_closedBall_symm_apply]
     refine congrArg₂ Fin.cons (sphereDiffeomorphBoundaryClosedBall_apply_coe x).symm ?_
     funext i
-    rw [← hc]
-    have hg := (contMDiff_subtypeVal_closedBall (n := n + 1) (k := 1)).comp
-      (isSmoothEmbedding_subtypeVal_boundary (n := n) (k := 1) (closedBall (0 : E) 1)).contMDiff
-    have hcomp : (fun y ↦ ((e y).val : E)) = Subtype.val :=
-      funext sphereDiffeomorphBoundaryClosedBall_apply_coe
-    rw [← hcomp]
-    exact mfderiv_comp_apply x (hg.mdifferentiableAt one_ne_zero)
-      ((e.contMDiff x).mdifferentiableAt (by simp)) (b i)
+    rw [← hc i]
+    exact mfderiv_coe_sphere_apply_eq_boundary x (b i)
   · rw [Manifold.Orientation.orientationAt_model]
     -- The two basis orientations agree definitionally because the model tangent space is `E`.
     exact Iff.rfl
