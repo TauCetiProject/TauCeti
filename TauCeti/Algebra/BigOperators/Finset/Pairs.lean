@@ -100,8 +100,13 @@ theorem prod_offDiag_eq_prod_product {ι M : Type*} [CommMonoid M] (s : Finset �
     {f : ι × ι → M} (hf : ∀ a ∈ s, f (a, a) = 1) :
     ∏ p ∈ s.offDiag, f p = ∏ p ∈ s ×ˢ s, f p := by
   classical
-  rw [← diag_union_offDiag, prod_union (disjoint_diag_offDiag s), prod_diag, prod_eq_one hf,
-    one_mul]
+  refine prod_subset_one_on_sdiff (fun p hp ↦ ?_) (fun p hp ↦ ?_) fun _ _ ↦ rfl
+  · obtain ⟨h₁, h₂, -⟩ := mem_offDiag.1 hp
+    exact mem_product.2 ⟨h₁, h₂⟩
+  · rw [product_sdiff_offDiag, mem_diag] at hp
+    obtain ⟨a, b⟩ := p
+    obtain ⟨ha, rfl : a = b⟩ := hp
+    exact hf a ha
 
 /-- A product over weakly increasing pairs splits into the strictly increasing pairs and the
 diagonal. -/
