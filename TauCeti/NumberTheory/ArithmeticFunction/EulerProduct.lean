@@ -8,12 +8,17 @@ module
 public import TauCeti.NumberTheory.Divisors
 public import Mathlib.NumberTheory.ArithmeticFunction.Misc
 public import Mathlib.Algebra.Order.Field.GeomSum
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 
 /-!
 # Finite Euler products over squarefree integers
 
 These identities evaluate finite divisor sums over powers of squarefree integers.
 The geometric estimates bound them by the corresponding Euler factors.
+For a real multiplicative function `f` and a squarefree `P`, the moment `∑_{d ∣ P} f(d) d ^ a` of
+real exponent `a` is the finite Euler product `∏_{p ∣ P} (1 + f(p) p ^ a)`
+(`ArithmeticFunction.IsMultiplicative.sum_divisors_mul_rpow_eq_prod`).
 
 Adapted from Arend Mellendijk's PNT+ SelbergBounds.lean at revision
  e1ed50ef52b80922d0cf26293cdc74b84039b5d6, in
@@ -126,3 +131,31 @@ theorem prod_sum_Icc_pow_le {R : Type*} [Field R] [LinearOrder R]
       rw [Finset.prod_mul_distrib, ← map_prod F, Nat.prod_primeFactors_of_squarefree hd]
 
 end MonoidHom
+
+namespace ArithmeticFunction.IsMultiplicative
+
+/-- For a multiplicative function `f` and a squarefree `P`, the moment of exponent `a` over the
+divisors of `P` is a finite Euler product:
+`∑_{d ∣ P} f(d) d ^ a = ∏_{p ∣ P} (1 + f(p) p ^ a)`. -/
+theorem sum_divisors_mul_rpow_eq_prod {f : ArithmeticFunction ℝ} {P : ℕ} (hf : f.IsMultiplicative)
+    (hP : Squarefree P) (a : ℝ) :
+    ∑ d ∈ P.divisors, f d * (d : ℝ) ^ a = ∏ p ∈ P.primeFactors, (1 + f p * (p : ℝ) ^ a) := by
+  let h : ArithmeticFunction ℝ := ⟨fun n ↦ if n = 0 then 0 else (n : ℝ) ^ a, by simp⟩
+  have hh (n : ℕ) (hn : n ≠ 0) : h n = (n : ℝ) ^ a := ite_eq_right hn
+  have hmul : h.IsMultiplicative := by
+    refine ⟨by simp [h], fun {m n} _ ↦ ?_⟩
+    rcases eq_or_ne m 0 with rfl | hm
+    · simp [h]
+    rcases eq_or_ne n 0 with rfl | hn
+    · simp [h]
+    simp [h, hm, hn, Real.mul_rpow]
+  calc ∑ d ∈ P.divisors, f d * (d : ℝ) ^ a
+      = ∑ d ∈ P.divisors, (f.pmul h) d :=
+        sum_congr rfl fun d hd ↦ by rw [pmul_apply, hh d (pos_of_mem_divisors hd).ne']
+    _ = ∏ p ∈ P.primeFactors, (1 + (f.pmul h) p) :=
+        ((hf.pmul hmul).prodPrimeFactors_one_add_of_squarefree hP).symm
+    _ = ∏ p ∈ P.primeFactors, (1 + f p * (p : ℝ) ^ a) :=
+        prod_congr rfl fun p hp ↦ by
+          rw [pmul_apply, hh p (prime_of_mem_primeFactors hp).ne_zero]
+
+end ArithmeticFunction.IsMultiplicative

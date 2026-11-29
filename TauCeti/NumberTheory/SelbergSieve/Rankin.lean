@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.NumberTheory.SelbergSieve
-import TauCeti.Data.Nat.Squarefree
+import TauCeti.NumberTheory.ArithmeticFunction.EulerProduct
 import TauCeti.NumberTheory.ArithmeticFunction.MeanValue
 import TauCeti.NumberTheory.SelbergSieve.Legendre
 
@@ -24,11 +24,14 @@ controlled up to a cutoff.
 
 ## Main results
 
-* `ArithmeticFunction.IsMultiplicative.sum_divisors_mul_rpow_eq_prod`,
-  `ArithmeticFunction.IsMultiplicative.sum_divisors_filter_le_mul_le_rpow_mul_prod`,
-  `ArithmeticFunction.IsMultiplicative.sum_divisors_filter_lt_le_rpow_neg_mul_prod`: the moment
-  identity and the two Rankin bounds for a multiplicative function and a squarefree `P`. The
-  next three statements are their specializations to the density of a sieve.
+The moment identity and the two Rankin bounds are proved for an arbitrary multiplicative function
+in `TauCeti/NumberTheory/ArithmeticFunction/EulerProduct.lean`
+(`ArithmeticFunction.IsMultiplicative.sum_divisors_mul_rpow_eq_prod`) and
+`TauCeti/NumberTheory/ArithmeticFunction/MeanValue.lean`
+(`ArithmeticFunction.IsMultiplicative.sum_divisors_filter_le_mul_le_rpow_mul_prod`,
+`ArithmeticFunction.IsMultiplicative.sum_divisors_filter_lt_le_rpow_neg_mul_prod`). The first
+three statements below are their specializations to the density of a sieve.
+
 * `BoundingSieve.sum_nu_mul_rpow_eq_prod`:
   `∑_{d ∣ P} ν(d) d ^ a = ∏_{p ∣ P} (1 + ν(p) p ^ a)`.
 * `BoundingSieve.sum_filter_le_mul_nu_le_rpow_mul_prod`: for `0 ≤ x` and `0 ≤ σ`,
@@ -56,77 +59,6 @@ structure.
 public section
 
 open Finset Nat ArithmeticFunction
-
-namespace ArithmeticFunction.IsMultiplicative
-
-variable {f : ArithmeticFunction ℝ} {P : ℕ} {x σ a : ℝ}
-
-/-- For a multiplicative function `f` and a squarefree `P`, the moment of exponent `a` over the
-divisors of `P` is a finite Euler product:
-`∑_{d ∣ P} f(d) d ^ a = ∏_{p ∣ P} (1 + f(p) p ^ a)`. -/
-theorem sum_divisors_mul_rpow_eq_prod (hf : f.IsMultiplicative) (hP : Squarefree P) (a : ℝ) :
-    ∑ d ∈ P.divisors, f d * (d : ℝ) ^ a = ∏ p ∈ P.primeFactors, (1 + f p * (p : ℝ) ^ a) := by
-  let h : ArithmeticFunction ℝ := ⟨fun n ↦ if n = 0 then 0 else (n : ℝ) ^ a, by simp⟩
-  have hh (n : ℕ) (hn : n ≠ 0) : h n = (n : ℝ) ^ a := ite_eq_right hn
-  have hmul : h.IsMultiplicative := by
-    refine ⟨by simp [h], fun {m n} _ ↦ ?_⟩
-    rcases eq_or_ne m 0 with rfl | hm
-    · simp [h]
-    rcases eq_or_ne n 0 with rfl | hn
-    · simp [h]
-    simp [h, hm, hn, Real.mul_rpow]
-  calc ∑ d ∈ P.divisors, f d * (d : ℝ) ^ a
-      = ∑ d ∈ P.divisors, (f.pmul h) d :=
-        sum_congr rfl fun d hd ↦ by rw [pmul_apply, hh d (pos_of_mem_divisors hd).ne']
-    _ = ∏ p ∈ P.primeFactors, (1 + (f.pmul h) p) :=
-        ((hf.pmul hmul).prodPrimeFactors_one_add_of_squarefree hP).symm
-    _ = ∏ p ∈ P.primeFactors, (1 + f p * (p : ℝ) ^ a) :=
-        prod_congr rfl fun p hp ↦ by
-          rw [pmul_apply, hh p (prime_of_mem_primeFactors hp).ne_zero]
-
-/-- **Rankin's bound for a weighted sum up to a cutoff.** For a multiplicative function `f` that
-is nonnegative on the divisors of a squarefree `P`, and for `0 ≤ x` and `0 ≤ σ`,
-`∑_{d ∣ P, d ≤ x} d f(d) ≤ x ^ σ ∏_{p ∣ P} (1 + f(p) p ^ (1 - σ))`. The cutoff is inclusive. -/
-theorem sum_divisors_filter_le_mul_le_rpow_mul_prod (hf : f.IsMultiplicative) (hP : Squarefree P)
-    (hf0 : ∀ d ∈ P.divisors, 0 ≤ f d) (hx : 0 ≤ x) (hσ : 0 ≤ σ) :
-    ∑ d ∈ P.divisors.filter fun d : ℕ ↦ (d : ℝ) ≤ x, (d : ℝ) * f d ≤
-      x ^ σ * ∏ p ∈ P.primeFactors, (1 + f p * (p : ℝ) ^ (1 - σ)) := by
-  rw [← hf.sum_divisors_mul_rpow_eq_prod hP, mul_sum]
-  have hterm (d : ℕ) (hd : d ∈ P.divisors) : 0 ≤ f d * (d : ℝ) ^ (1 - σ) :=
-    mul_nonneg (hf0 d hd) (Real.rpow_nonneg d.cast_nonneg _)
-  refine (sum_le_sum fun d hd ↦ ?_).trans (sum_le_sum_of_subset_of_nonneg (filter_subset _ _)
-    fun d hd _ ↦ mul_nonneg (Real.rpow_nonneg hx σ) (hterm d hd))
-  obtain ⟨hd, hdx⟩ := mem_filter.1 hd
-  have hd0 : (0 : ℝ) < d := mod_cast pos_of_mem_divisors hd
-  calc (d : ℝ) * f d = (d : ℝ) ^ σ * (f d * (d : ℝ) ^ (1 - σ)) := by
-        rw [mul_left_comm, ← Real.rpow_add hd0, add_sub_cancel, Real.rpow_one, mul_comm]
-    _ ≤ x ^ σ * (f d * (d : ℝ) ^ (1 - σ)) :=
-        mul_le_mul_of_nonneg_right (Real.rpow_le_rpow hd0.le hdx hσ) (hterm d hd)
-
-/-- **Rankin's bound for the tail of a sum over divisors.** For a multiplicative function `f`
-that is nonnegative on the divisors of a squarefree `P`, and for `0 < x` and `0 ≤ a`,
-`∑_{d ∣ P, x < d} f(d) ≤ x ^ (-a) ∏_{p ∣ P} (1 + f(p) p ^ a)`. The tail is strict. -/
-theorem sum_divisors_filter_lt_le_rpow_neg_mul_prod (hf : f.IsMultiplicative) (hP : Squarefree P)
-    (hf0 : ∀ d ∈ P.divisors, 0 ≤ f d) (hx : 0 < x) (ha : 0 ≤ a) :
-    ∑ d ∈ P.divisors.filter fun d : ℕ ↦ x < (d : ℝ), f d ≤
-      x ^ (-a) * ∏ p ∈ P.primeFactors, (1 + f p * (p : ℝ) ^ a) := by
-  -- Reindex the divisors of `P` by the subsets of its prime factors and apply Rankin's
-  -- inequality for subsets, `TauCeti.sum_powerset_filter_lt_prod_le_exp_mul_prod`.
-  have h := TauCeti.sum_powerset_filter_lt_prod_le_exp_mul_prod P.primeFactors (a := f)
-    (fun p hp ↦ hf0 p (mem_divisors.2 ⟨dvd_of_mem_primeFactors hp, hP.ne_zero⟩)) hx.le ha
-  calc ∑ d ∈ P.divisors.filter fun d : ℕ ↦ x < (d : ℝ), f d
-      = ∑ T ∈ P.primeFactors.powerset with x < ((∏ p ∈ T, p : ℕ) : ℝ), ∏ p ∈ T, f p := by
-        rw [sum_filter, sum_divisors_eq_sum_powerset_primeFactors hP, sum_filter]
-        exact sum_congr rfl fun T hT ↦ by
-          rw [hf.map_prod_of_subset_primeFactors P T (mem_powerset.1 hT)]
-    _ ≤ Real.exp (-(a * Real.log x)) *
-          ∏ p ∈ P.primeFactors, (1 + f p * Real.exp (a * Real.log p)) := h
-    _ = x ^ (-a) * ∏ p ∈ P.primeFactors, (1 + f p * (p : ℝ) ^ a) := by
-        rw [Real.rpow_def_of_pos hx, mul_neg, mul_comm (Real.log x)]
-        refine congrArg _ (prod_congr rfl fun p hp ↦ ?_)
-        rw [Real.rpow_def_of_pos (mod_cast (prime_of_mem_primeFactors hp).pos), mul_comm a]
-
-end ArithmeticFunction.IsMultiplicative
 
 namespace BoundingSieve
 
