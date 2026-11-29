@@ -22,8 +22,9 @@ import TauCeti.Probability.Distributions.Gaussian.Poincare
 For a shifted complex Gaussian matrix, integration by parts expresses the expected product
 of the Gaussian part of the Hermitian dilation and its resolvent through the diagonal block
 traces. Gaussian Poincaré controls the fluctuation of the normalized resolvent trace.
-For a scalar shift, this bounds the cubic residual for the imaginary part at `iη` of the
-mean Stieltjes transform of the symmetrized empirical singular-value law.
+For a scalar shift in positive dimension, each sample's normalized resolvent trace at `iη` is
+the Stieltjes transform of its symmetrized empirical singular-value law at `iη`. The imaginary
+part of the expected trace satisfies an explicit cubic residual bound.
 
 ## References
 
@@ -137,13 +138,16 @@ private def resolvent {n : ℕ} (D : Matrix (Fin n) (Fin n) ℂ) (a : ℝ) (w : 
     (x : RealEntry n → ℝ) : Matrix (DilationIndex n) (DilationIndex n) ℂ :=
   (fromBlocks 0 D Dᴴ 0 + a • dilationLinear n x - w • 1)⁻¹
 
+private theorem dilation_add_real_smul {n : ℕ} (D G : Matrix (Fin n) (Fin n) ℂ) (a : ℝ) :
+    fromBlocks 0 D Dᴴ 0 + a • fromBlocks 0 G Gᴴ 0 =
+      fromBlocks 0 (D + a • G) (D + a • G)ᴴ 0 := by
+  simp only [← hermitianDilationCLM_apply, map_add, map_smul]
+
 private theorem resolvent_eq_ginibreResolvent {n : ℕ} (D : Matrix (Fin n) (Fin n) ℂ)
     (a : ℝ) (w : ℂ) (x : RealEntry n → ℝ) :
     resolvent D a w x = ginibreResolvent D a w (rawGinibre x) := by
   unfold resolvent ginibreResolvent
-  rw [dilationLinear_apply]
-  congr 2
-  ext (i | i) (j | j) <;> simp [conjTranspose_add, conjTranspose_smul]
+  rw [dilationLinear_apply, dilation_add_real_smul]
 
 private theorem isHermitian_shiftedDilation {n : ℕ} (D : Matrix (Fin n) (Fin n) ℂ)
     (a : ℝ) (x : RealEntry n → ℝ) : (fromBlocks 0 D Dᴴ 0 + a • dilationLinear n x).IsHermitian := by
@@ -339,17 +343,12 @@ theorem integral_ginibreComplex_smul_mul_dilationResolvent {n : ℕ}
   have hscale (G : RealEntry n → ℝ) : (a • f G) i j = (b : ℂ) * rawGinibre G i j := by
     simp [f, ginibreComplexOfCoordinates_eq_smul_rawGinibre, b, Matrix.smul_apply,
       Complex.real_smul, mul_assoc]
-  constructor
-  · rw [← hmap.hasLaw.integral_comp (Continuous.aestronglyMeasurable (by fun_prop)),
-      ← hmap.hasLaw.integral_comp (Continuous.aestronglyMeasurable (by fun_prop))]
-    simp_rw [Function.comp_apply, hcomp, hscale, mul_assoc]
-    rw [integral_const_mul, h₁, ← mul_assoc]
-    rw [mul_neg, ← mul_assoc (b : ℂ) 2, mul_comm (b : ℂ) 2, hc]
-  · rw [← hmap.hasLaw.integral_comp (Continuous.aestronglyMeasurable (by fun_prop)),
-      ← hmap.hasLaw.integral_comp (Continuous.aestronglyMeasurable (by fun_prop))]
-    simp_rw [Function.comp_apply, hcomp, hscale, map_mul, conj_ofReal, mul_assoc]
-    rw [integral_const_mul, h₂, ← mul_assoc]
-    rw [mul_neg, ← mul_assoc (b : ℂ) 2, mul_comm (b : ℂ) 2, hc]
+  have htransfer {g : Matrix (Fin n) (Fin n) ℂ → ℂ} (hg : Continuous g) :
+      (∫ G, g G ∂P) = ∫ x, g (f x) ∂P₀ :=
+    (hmap.hasLaw.integral_comp hg.aestronglyMeasurable).symm
+  constructor <;> rw [htransfer (by fun_prop), htransfer (by fun_prop)] <;>
+    simp only [hcomp, hscale, map_mul, conj_ofReal, mul_assoc, integral_const_mul, P₀, h₁, h₂] <;>
+    rw [← mul_assoc, mul_neg, ← mul_assoc (b : ℂ) 2, mul_comm (b : ℂ) 2, hc]
 
 private theorem integral_dilationNoise_mul_ginibreResolvent_apply {n : ℕ}
     (D : Matrix (Fin n) (Fin n) ℂ) (a : ℝ) {w : ℂ} (hw : w.im ≠ 0)
@@ -431,8 +430,13 @@ theorem mul_integral_ginibreComplex_dilationResolvent_eq {n : ℕ}
     have h := mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).mp hu)
     apply eq_sub_of_add_eq
     rw [← add_mul]
-    simpa only [R, ginibreResolvent, S, N, ← add_sub_assoc, fromBlocks_add,
-      conjTranspose_add, zero_add, add_comm (a • G), add_comm (a • G)ᴴ] using h
+    have hscale : N G = a • fromBlocks 0 G Gᴴ 0 := by
+      simp only [N, ← hermitianDilationCLM_apply, map_smul]
+    have hshift : N G + S = fromBlocks 0 (D + a • G) (D + a • G)ᴴ 0 - w • 1 := by
+      dsimp only [S]
+      rw [hscale, ← add_sub_assoc, add_comm (a • fromBlocks 0 G Gᴴ 0), dilation_add_real_smul]
+    rw [hshift]
+    exact h
   have hN : Integrable (fun G ↦ N G * R G) P :=
     ((integrable_const 1).sub (L.integrable_comp hint)).congr (.of_forall fun G ↦ (hnoise G).symm)
   have hC : Integrable C P := by
@@ -785,9 +789,9 @@ private theorem norm_mean_normalizedDilationTrace_polynomial_le (n : ℕ) (z : �
       exact mul_le_of_le_one_right (norm_nonneg _) l2_opNorm_one_le)
     _ ≤ _ := by rw [add_assoc]; gcongr
 
-/-- Let `u` be the imaginary part at `iη`, for `η > 0`, of the mean Stieltjes transform of
-the symmetrized empirical singular-value law of `G / √(n+1) - z • 1`. The normalized resolvent
-trace of the Hermitian dilation represents this transform. Then `u` is positive and the
+/-- For `η > 0`, let `u` be the imaginary part of the expected normalized dilation resolvent
+trace at `iη`. For each draw `G`, that trace is the Stieltjes transform at `iη` of the symmetrized
+empirical singular-value law of `G / √(n+1) - z • 1`. Then `u` is positive and the
 residual in `u * ((η + u)^2 + ‖z‖^2) = η + u` has an explicit bound of order
 `1 / √(n+1)` at fixed `η` and `z`. -/
 theorem abs_ginibreComplex_shifted_resolvent_cubic_sub_le (n : ℕ) (z : ℂ) {η : ℝ} (hη : 0 < η) :
