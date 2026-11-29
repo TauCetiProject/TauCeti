@@ -8,9 +8,11 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
+public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Data.Int.Interval
 import Mathlib.Data.Matrix.ColumnRowPartitioned
+import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.Sqrt
 
@@ -20,7 +22,8 @@ import TauCeti.Analysis.Matrix.Sqrt
 The group acts on the matrix domain by fractional linear transformations. At the origin the
 determinant of the defect matrix is the inverse squared modulus of the lower-right block
 determinant. The uniform Poincaré series estimate follows by counting separated points in dyadic
-matrix boxes.
+matrix boxes; a discrete subgroup is entry-separated, so the estimate applies to every discrete
+subgroup.
 
 ## References
 
@@ -68,11 +71,6 @@ private theorem posDef_one_sub_conjTranspose_mul {Z : Mat p q}
     rw [← det_one_sub_mul_comm]
     exact hZ.det_pos.ne')
 
-private theorem preserves_form (g : U p q) :
-    (matrix g)ᴴ * indefiniteDiagonal (Fin p) (Fin q) ℂ * matrix g =
-      indefiniteDiagonal (Fin p) (Fin q) ℂ :=
-  mem_unitaryGroupOf_iff.mp g.property
-
 private def numerator (g : U p q) (Z : Mat p q) : Mat p q :=
   (matrix g).toBlocks₁₁ * Z + (matrix g).toBlocks₁₂
 
@@ -98,9 +96,9 @@ private theorem denominator_gram (g : U p q) (Z : Mat p q) :
   let F := fromRows Z (1 : Mat q q)
   have h : (matrix g * F)ᴴ * J * (matrix g * F) = Fᴴ * J * F := by
     calc
-      _ = Fᴴ * ((matrix g)ᴴ * J * matrix g) * F := by
-        simp only [conjTranspose_mul, Matrix.mul_assoc]
-      _ = _ := by rw [preserves_form g]
+      _ = Fᴴ * (star (matrix g) * J * matrix g) * F := by
+        simp only [conjTranspose_mul, Matrix.mul_assoc, star_eq_conjTranspose]
+      _ = _ := by rw [mem_unitaryGroupOf_iff.mp g.property]
   dsimp only [J, F] at h
   rw [mul_graph, graph_form, graph_form] at h
   simpa using congrArg Neg.neg h
@@ -130,7 +128,6 @@ private def fractionalLinear (g : U p q) (Z : Domain p q) : Domain p q :=
       apply (hV.posDef_star_left_conjugate_iff).1
       rw [star_eq_conjTranspose, hgram]
       exact posDef_one_sub_conjTranspose_mul Z.property
-    change (1 - Y * Yᴴ).PosDef
     simpa only [conjTranspose_conjTranspose] using
       posDef_one_sub_conjTranspose_mul (Z := Yᴴ)
         (by simpa only [conjTranspose_conjTranspose] using hY)⟩
@@ -148,6 +145,7 @@ private theorem eq_fractionalLinear_of_graph_mul {g : U p q} {Z W : Domain p q} 
   rw [fromRows_mul, mul_graph, Matrix.one_mul] at h
   obtain ⟨hW, rfl⟩ := fromRows_inj h
   apply Subtype.ext
+  -- The value of `fractionalLinear` is this quotient by definition.
   change W.val = numerator g Z.val * (denominator g Z.val)⁻¹
   rw [← hW, Matrix.mul_assoc, mul_nonsing_inv _
     ((isUnit_iff_isUnit_det _).1 (isUnit_denominator g Z)), Matrix.mul_one]
@@ -164,6 +162,7 @@ private theorem eq_fractionalLinear_of_graph_mul {g : U p q} {Z W : Domain p q} 
   case mul =>
     intro g h Z
     symm
+    -- The scalar action is `fractionalLinear` by construction.
     change fractionalLinear g (fractionalLinear h Z) = fractionalLinear (g * h) Z
     apply eq_fractionalLinear_of_graph_mul
       (V := denominator g (fractionalLinear h Z).val * denominator h Z.val)
@@ -214,6 +213,7 @@ private theorem exists_smul_zero_eq (Z : Domain p q) : ∃ g : U p q, g • 0 = 
   let g : U p q := ⟨hu.unit,
     mem_unitaryGroupOf_iff.2 (by simpa only [hu.unit_spec, star_eq_conjTranspose] using hFE)⟩
   refine ⟨g, (eq_fractionalLinear_of_graph_mul (g := g) (Z := 0) (W := Z) (V := T) ?_).symm⟩
+  -- `matrix g` is the matrix of `hu.unit`, and `(0 : Domain p q).val` is `0`, by definition.
   change fromRows Z.val 1 * T = (hu.unit : BlockMat p q) * fromRows 0 1
   rw [hu.unit_spec]
   simp [F, E, fromBlocks_multiply, fromBlocks_mul_fromRows, fromRows_mul]
@@ -228,6 +228,7 @@ private theorem det_defect_smul_zero (g : U p q) :
       (Complex.normSq (matrix g).toBlocks₂₂.det)⁻¹ := by
   let V := denominator g (0 : Mat p q)
   let W := (g • (0 : Domain p q)).val
+  -- `(0 : Domain p q).val` is `0` and `W` is the quotient defining the action, by definition.
   have hV := (isUnit_iff_isUnit_det _).1 (isUnit_denominator g (0 : Domain p q))
   change IsUnit V.det at hV
   have hWV : W * V = numerator g (0 : Mat p q) := by
@@ -243,30 +244,21 @@ private theorem det_defect_smul_zero (g : U p q) :
   have hnorm : (Vᴴ * V).det = (Complex.normSq V.det : ℂ) := by
     rw [det_mul, det_conjTranspose, Complex.star_def, mul_comm, Complex.mul_conj]
   have hn : Complex.normSq V.det ≠ 0 := by simpa using hV.ne_zero
+  -- Fold the local abbreviation `W` in the goal.
   change ((1 - W * Wᴴ).det).re = _
   rw [hnorm] at hdet
   have heq := (eq_div_iff (by exact_mod_cast hn)).2 hdet
   rw [det_one_sub_mul_comm, heq]
   simp [V, denominator, ← Complex.ofReal_inv]
 
-private def frobeniusSq {m n : Type*} [Fintype m] [Fintype n] (M : Matrix m n ℂ) : ℝ :=
-  ∑ j, ∑ i, Complex.normSq (M i j)
+section Frobenius
 
-private theorem frobeniusSq_nonneg {m n : Type*} [Fintype m] [Fintype n] (M : Matrix m n ℂ) :
-    0 ≤ frobeniusSq M :=
-  Finset.sum_nonneg fun j _ ↦ Finset.sum_nonneg fun i _ ↦ Complex.normSq_nonneg (M i j)
-
-private theorem entry_sq_le_frobeniusSq {m n : Type*} [Fintype m] [Fintype n]
-    (M : Matrix m n ℂ) (i : m) (j : n) :
-    ‖M i j‖ ^ 2 ≤ frobeniusSq M := by
-  rw [Complex.sq_norm]
-  exact (Finset.single_le_sum (fun a _ ↦ Complex.normSq_nonneg (M a j)) (Finset.mem_univ i)).trans
-    (Finset.single_le_sum (fun b _ ↦ Finset.sum_nonneg fun a _ ↦
-      Complex.normSq_nonneg (M a b)) (Finset.mem_univ j))
+open scoped Matrix.Norms.Frobenius
 
 private theorem re_trace_gram {m n : Type*} [Fintype m] [Fintype n] (M : Matrix m n ℂ) :
-    ((Mᴴ * M).trace).re = frobeniusSq M := by
-  simp [frobeniusSq, trace, Matrix.mul_apply, Complex.mul_re, Complex.normSq_apply]
+    ((Mᴴ * M).trace).re = ‖M‖ ^ 2 := by
+  have h := inner_self_eq_norm_sq (𝕜 := ℂ) M
+  rwa [frobenius_inner_eq_trace_conjTranspose_mul] at h
 
 private theorem one_add_sum_le_prod {ι : Type*} (t : Finset ι) (a : ι → ℝ)
     (ha : ∀ i, 0 ≤ a i) :
@@ -288,9 +280,7 @@ private theorem one_add_re_trace_le_re_det_one_add {n : ℕ} {M : Mat n n}
     calc
       _ = ∏ i, (1 - (-1 : ℂ) * (hM.isHermitian.eigenvalues i : ℂ)) := by simpa using hdet
       _ = _ := by simp
-  rw [hprod, Complex.ofReal_re]
-  change 1 + RCLike.re M.trace ≤ _
-  rw [hM.isHermitian.re_trace_eq_sum_eigenvalues]
+  rw [hprod, Complex.ofReal_re, ← RCLike.re_to_complex, hM.isHermitian.re_trace_eq_sum_eigenvalues]
   exact one_add_sum_le_prod Finset.univ _ hM.eigenvalues_nonneg
 
 private theorem block_gram (g : U p q) :
@@ -299,13 +289,11 @@ private theorem block_gram (g : U p q) :
     M.toBlocks₂₂ᴴ * M.toBlocks₂₂ = 1 + M.toBlocks₁₂ᴴ * M.toBlocks₁₂ ∧
     M.toBlocks₂₂ * M.toBlocks₂₂ᴴ = 1 + M.toBlocks₂₁ * M.toBlocks₂₁ᴴ := by
   dsimp only
-  have hl := preserves_form g
+  have hl := mem_unitaryGroupOf_iff.mp g.property
   have hr := mem_indefiniteUnitaryGroup_iff'.1 g.property
-  change matrix g * indefiniteDiagonal (Fin p) (Fin q) ℂ * star (matrix g) =
-    indefiniteDiagonal (Fin p) (Fin q) ℂ at hr
-  rw [star_eq_conjTranspose] at hr
-  conv_lhs at hl => rw [← fromBlocks_toBlocks (matrix g)]
-  conv_lhs at hr => rw [← fromBlocks_toBlocks (matrix g)]
+  rw [star_eq_conjTranspose] at hl hr
+  conv_lhs at hl => rw [← fromBlocks_toBlocks (g.val : BlockMat p q)]
+  conv_lhs at hr => rw [← fromBlocks_toBlocks (g.val : BlockMat p q)]
   simp only [indefiniteDiagonal_eq_fromBlocks, fromBlocks_conjTranspose, fromBlocks_multiply,
     Matrix.mul_one, Matrix.mul_zero, add_zero, zero_add,
     Matrix.mul_neg, Matrix.neg_mul] at hl hr
@@ -320,8 +308,8 @@ private theorem block_gram (g : U p q) :
 
 private theorem det_lowerRight_bounds (g : U p q) :
     let M := matrix g
-    1 + frobeniusSq M.toBlocks₁₂ ≤ Complex.normSq M.toBlocks₂₂.det ∧
-    1 + frobeniusSq M.toBlocks₂₁ ≤ Complex.normSq M.toBlocks₂₂.det := by
+    1 + ‖M.toBlocks₁₂‖ ^ 2 ≤ Complex.normSq M.toBlocks₂₂.det ∧
+    1 + ‖M.toBlocks₂₁‖ ^ 2 ≤ Complex.normSq M.toBlocks₂₂.det := by
   dsimp only
   obtain ⟨-, hD, hD'⟩ := block_gram g
   constructor
@@ -336,7 +324,7 @@ private theorem det_lowerRight_bounds (g : U p q) :
 
 private theorem one_le_det_lowerRight (g : U p q) :
     1 ≤ Complex.normSq (matrix g).toBlocks₂₂.det :=
-  (le_add_of_nonneg_right (frobeniusSq_nonneg _)).trans (det_lowerRight_bounds g).1
+  (le_add_of_nonneg_right (sq_nonneg _)).trans (det_lowerRight_bounds g).1
 
 private theorem entry_sq_le_det_lowerRight (g : U p q) (i j : Fin p ⊕ Fin q) :
     ‖matrix g i j‖ ^ 2 ≤ ((p + q : ℕ) + 1 : ℝ) * Complex.normSq (matrix g).toBlocks₂₂.det := by
@@ -344,10 +332,12 @@ private theorem entry_sq_le_det_lowerRight (g : U p q) (i j : Fin p ⊕ Fin q) :
   obtain ⟨hB, hC⟩ := det_lowerRight_bounds g
   have htrace {n : ℕ} (S : Mat n n) : (trace (1 + S)).re = (n : ℝ) + S.trace.re := by
     simp [trace_add]
-  have hfA : frobeniusSq (matrix g).toBlocks₁₁ = (p : ℝ) + frobeniusSq (matrix g).toBlocks₂₁ := by
+  have hfA : ‖(matrix g).toBlocks₁₁‖ ^ 2 = (p : ℝ) + ‖(matrix g).toBlocks₂₁‖ ^ 2 := by
     rw [← re_trace_gram, hA, htrace, re_trace_gram]
-  have hfD : frobeniusSq (matrix g).toBlocks₂₂ = (q : ℝ) + frobeniusSq (matrix g).toBlocks₁₂ := by
+  have hfD : ‖(matrix g).toBlocks₂₂‖ ^ 2 = (q : ℝ) + ‖(matrix g).toBlocks₁₂‖ ^ 2 := by
     rw [← re_trace_gram, hD, htrace, re_trace_gram]
+  have entry_sq_le {m n : ℕ} (M : Mat m n) (i : Fin m) (j : Fin n) : ‖M i j‖ ^ 2 ≤ ‖M‖ ^ 2 :=
+    pow_le_pow_left₀ (norm_nonneg _) (norm_apply_le_frobenius_norm M i j) 2
   have h₁ := one_le_det_lowerRight g
   have hp : (p : ℝ) ≤ (p : ℝ) * Complex.normSq (matrix g).toBlocks₂₂.det :=
     le_mul_of_one_le_right (by positivity) h₁
@@ -357,17 +347,19 @@ private theorem entry_sq_le_det_lowerRight (g : U p q) (i j : Fin p ⊕ Fin q) :
   | inl i =>
     cases j with
     | inl j =>
-      exact (entry_sq_le_frobeniusSq (matrix g).toBlocks₁₁ i j).trans
+      exact (entry_sq_le (matrix g).toBlocks₁₁ i j).trans
         (by rw [hfA]; push_cast; nlinarith)
     | inr j =>
-      exact (entry_sq_le_frobeniusSq (matrix g).toBlocks₁₂ i j).trans (by push_cast; nlinarith)
+      exact (entry_sq_le (matrix g).toBlocks₁₂ i j).trans (by push_cast; nlinarith)
   | inr i =>
     cases j with
     | inl j =>
-      exact (entry_sq_le_frobeniusSq (matrix g).toBlocks₂₁ i j).trans (by push_cast; nlinarith)
+      exact (entry_sq_le (matrix g).toBlocks₂₁ i j).trans (by push_cast; nlinarith)
     | inr j =>
-      exact (entry_sq_le_frobeniusSq (matrix g).toBlocks₂₂ i j).trans
+      exact (entry_sq_le (matrix g).toBlocks₂₂ i j).trans
         (by rw [hfD]; push_cast; nlinarith)
+
+end Frobenius
 
 private theorem norm_inv_entry (g : U p q) (i j : Fin p ⊕ Fin q) :
     ‖matrix g⁻¹ i j‖ = ‖matrix g j i‖ := by
@@ -375,8 +367,8 @@ private theorem norm_inv_entry (g : U p q) (i j : Fin p ⊕ Fin q) :
   have hJ (k : Fin p ⊕ Fin q) : ‖J k k‖ = 1 := by
     rcases indefiniteDiagonal_apply_self_eq_one_or_eq_neg_one (R := ℂ) k with hk | hk <;>
       simp [J, hk]
-  have h := val_inv_of_mem_indefiniteUnitaryGroup g.property
-  change matrix g⁻¹ = J * star (matrix g) * J at h
+  have h : matrix g⁻¹ = J * star (matrix g) * J := by
+    rw [matrix, Subgroup.coe_inv, val_inv_of_mem_indefiniteUnitaryGroup g.property]
   have he : (J * star (matrix g) * J) i j = J i i * star (matrix g j i) * J j j := by
     simp [J, indefiniteDiagonal, Matrix.mul_diagonal, Matrix.diagonal_mul,
       star_eq_conjTranspose, conjTranspose_apply, diagonal_apply_eq]
@@ -406,12 +398,10 @@ private theorem exists_entry_sub_ge {c R : ℝ} (hc : 0 < c) (hR : 0 < R)
   obtain ⟨k, i, j, hδ⟩ := hΓ (γ * η⁻¹) hne'
   let x := γ.val k * G k
   let y := η.val k * G k
-  change c ≤ ‖(matrix (γ.val k * (η.val k)⁻¹) - 1) i j‖ at hδ
+  rw [Subgroup.coe_mul, Subgroup.coe_inv, Pi.mul_apply, Pi.inv_apply] at hδ
   have hrel : matrix (γ.val k * (η.val k)⁻¹) - 1 =
       (matrix x - matrix y) * matrix y⁻¹ := by
-    rw [Matrix.sub_mul]
-    change _ = matrix (x * y⁻¹) - matrix (y * y⁻¹)
-    simp [x, y, _root_.mul_inv_rev, mul_assoc, show matrix (1 : U p q) = 1 from rfl]
+    simp [x, y, matrix, Matrix.sub_mul, Matrix.mul_assoc]
   by_contra! h
   rw [hrel, Matrix.mul_apply] at hδ
   have hsum : ‖∑ l, (matrix x - matrix y) i l * matrix y⁻¹ l j‖ ≤ n * (a * R) := by
@@ -557,6 +547,34 @@ private theorem dyadic_radius_sq (j : ℕ) : ((2 : ℝ) ^ j) ^ 2 = (4 : ℝ) ^ j
   rw [← pow_mul, Nat.mul_comm, pow_mul]
   norm_num
 
+/-- A tuple outside every dyadic box of radius `2 ^ j'` with `j' < j` has weight decaying like
+`4 ^ (-s * j)`. -/
+private theorem prod_originWeight_le_of_forall_lt {s : ℝ} (hs : 0 ≤ s) (x : Fin f → U p q)
+    {j : ℕ} (hout : ∀ j' < j, ∃ k i l, (2 : ℝ) ^ j' < ‖matrix (x k) i l‖) :
+    ∏ k, originWeight s (x k) ≤ (4 * ((p + q : ℕ) + 1 : ℝ)) ^ s / ((4 : ℝ) ^ s) ^ j := by
+  cases j with
+  | zero =>
+    have hB : 1 ≤ 4 * ((p + q : ℕ) + 1 : ℝ) := by
+      linarith [(Nat.cast_nonneg (p + q) : (0 : ℝ) ≤ (p + q : ℕ))]
+    simpa using (Finset.prod_le_one₀ (fun _ _ ↦ originWeight_nonneg _ _)
+      (fun k _ ↦ originWeight_le_one hs (x k))).trans (Real.one_le_rpow hB hs)
+  | succ j =>
+    obtain ⟨k, i, l, hkl⟩ := hout j j.lt_succ_self
+    calc
+      _ ≤ originWeight s (x k) := by
+        simpa only [Finset.prod_singleton] using
+          (Finset.prod_le_prod_of_subset_of_le_one₀ (Finset.subset_univ {k})
+            (fun k' _ ↦ originWeight_nonneg s (x k'))
+            (fun k' _ _ ↦ originWeight_le_one hs (x k')))
+      _ ≤ ((((p + q : ℕ) : ℝ) + 1) / ((2 : ℝ) ^ j) ^ 2) ^ s :=
+        originWeight_le_of_large_entry hs (by positivity) _ i l hkl.le
+      _ = _ := by
+        rw [dyadic_radius_sq, Real.div_rpow (by positivity) (by positivity),
+          ← Real.rpow_natCast_mul (by norm_num : 0 ≤ (4 : ℝ)), mul_comm (j : ℝ) s,
+          Real.rpow_mul_natCast (by norm_num : 0 ≤ (4 : ℝ)), pow_succ,
+          Real.mul_rpow (by norm_num) (by positivity)]
+        field_simp
+
 private theorem exists_uniform_coset_sum_le (p q f : ℕ) {s c : ℝ}
     (hs : 2 * (f : ℝ) * ((p + q : ℕ) : ℝ) ^ 2 < s) (hc : 0 < c) :
     ∃ C : ℝ, ∀ (Γ : Subgroup (Fin f → U p q)), EntrySeparated c Γ →
@@ -591,45 +609,18 @@ private theorem exists_uniform_coset_sum_le (p q f : ℕ) {s c : ℝ}
   let shell (γ : Γ) := Nat.find (hsome γ)
   have hbox (γ : Γ) : ∀ k i l, ‖matrix (x γ k) i l‖ ≤ (2 : ℝ) ^ shell γ :=
     Nat.find_spec (hsome γ)
-  have hdecay {γ : Γ} {j : ℕ} (hj : shell γ = j) :
-      w γ ≤ B ^ s / ((4 : ℝ) ^ s) ^ j := by
-    cases j with
-    | zero =>
-      have hB : 1 ≤ B := by
-        have hn : 0 ≤ n := by positivity
-        dsimp only [B]
-        linarith
-      simpa using (Finset.prod_le_one₀ (fun _ _ ↦ originWeight_nonneg _ _)
-        (fun k _ ↦ originWeight_le_one hs₀ (x γ k))).trans
-          (Real.one_le_rpow hB hs₀)
-    | succ j =>
-      have hout := Nat.find_min (hsome γ) (show j < shell γ by omega)
-      push Not at hout
-      obtain ⟨k, i, l, hkl⟩ := hout
-      calc
-        w γ ≤ originWeight s (x γ k) := by
-          simpa only [Finset.prod_singleton] using
-            (Finset.prod_le_prod_of_subset_of_le_one₀ (Finset.subset_univ {k})
-              (fun k' _ ↦ originWeight_nonneg s (x γ k'))
-              (fun k' _ _ ↦ originWeight_le_one hs₀ (x γ k')))
-        _ ≤ ((n + 1) / ((2 : ℝ) ^ j) ^ 2) ^ s :=
-          originWeight_le_of_large_entry hs₀ (by positivity) _ i l hkl.le
-        _ = _ := by
-          rw [dyadic_radius_sq, Real.div_rpow (by positivity) (by positivity),
-            ← Real.rpow_natCast_mul (by norm_num : 0 ≤ (4 : ℝ)), mul_comm (j : ℝ) s,
-            Real.rpow_mul_natCast (by norm_num : 0 ≤ (4 : ℝ)), pow_succ,
-            show B = 4 * (n + 1) from rfl, Real.mul_rpow (by norm_num) (by positivity)]
-          field_simp
+  have hdecay (γ : Γ) : w γ ≤ B ^ s / ((4 : ℝ) ^ s) ^ shell γ :=
+    prod_originWeight_le_of_forall_lt hs₀ (x γ) fun j hj ↦ by
+      simpa only [not_forall, not_le] using Nat.find_min (hsome γ) hj
   have hshell (t : Finset Γ) (j : ℕ) : ∑ γ ∈ t with shell γ = j, w γ ≤ bound j := by
     let T := t.filter fun γ ↦ shell γ = j
     have hT (γ : Γ) (hγ : γ ∈ T) : shell γ = j := (Finset.mem_filter.mp hγ).2
-    have hcard := card_coset_le hc (one_le_pow₀ (n := j) (by norm_num : 1 ≤ (2 : ℝ))) hΓ G T (by
-      intro γ hγ k i l
-      simpa only [hT γ hγ] using hbox γ k i l)
-    change (T.card : ℝ) ≤ (A * ((2 : ℝ) ^ j) ^ 2) ^ d at hcard
+    have hcard : (T.card : ℝ) ≤ (A * ((2 : ℝ) ^ j) ^ 2) ^ d :=
+      card_coset_le hc (one_le_pow₀ (by norm_num)) hΓ G T fun γ hγ k i l ↦ by
+        simpa only [hT γ hγ] using hbox γ k i l
     calc
       _ ≤ ∑ _γ ∈ T, B ^ s / ((4 : ℝ) ^ s) ^ j :=
-        Finset.sum_le_sum fun γ hγ ↦ hdecay (hT γ hγ)
+        Finset.sum_le_sum fun γ hγ ↦ hT γ hγ ▸ hdecay γ
       _ = (T.card : ℝ) * (B ^ s / ((4 : ℝ) ^ s) ^ j) := by simp
       _ ≤ (A * ((2 : ℝ) ^ j) ^ 2) ^ d * (B ^ s / ((4 : ℝ) ^ s) ^ j) :=
         mul_le_mul_of_nonneg_right hcard (by positivity)
@@ -667,6 +658,26 @@ private theorem exists_uniform_summable_bound (p q f : ℕ) {s c : ℝ}
   simp_rw [weight_eq_prod_originWeight s Z G hG]
   exact hC Γ hΓ G
 
+open scoped Matrix.Norms.Elementwise in
+/-- A discrete subgroup is entry-separated for some positive constant: the identity is isolated,
+so a small entrywise neighbourhood of it meets the subgroup only at the identity. -/
+theorem exists_entrySeparated
+    (Γ : Subgroup (Fin f → indefiniteUnitaryGroup (Fin p) (Fin q) ℂ)) [DiscreteTopology Γ] :
+    ∃ c, 0 < c ∧ EntrySeparated c Γ := by
+  have hemb : Topology.IsEmbedding (Pi.map fun _ : Fin f ↦ fun g : U p q ↦ matrix g) :=
+    .piMap fun _ ↦ (unitaryGroupOf.isClosedEmbedding_val isUnit_indefiniteDiagonal).isEmbedding
+  have h1 : ({1} : Set Γ) ∈ nhds (1 : Γ) := (isOpen_discrete _).mem_nhds rfl
+  rw [(hemb.comp .subtypeVal).nhds_eq_comap, Filter.mem_comap] at h1
+  obtain ⟨t, ht, htΓ⟩ := h1
+  obtain ⟨c, hc, hball⟩ := Metric.mem_nhds_iff.1 ht
+  refine ⟨c, hc, fun γ hγ ↦ ?_⟩
+  by_contra! h
+  refine hγ (htΓ (hball ?_))
+  rw [Metric.mem_ball, dist_pi_lt_iff hc]
+  intro k
+  rw [dist_eq_norm, Matrix.norm_lt_iff hc]
+  exact h k
+
 /-- The Poincaré series of an entry-separated subgroup converges at every point of the product
 domain when `s > 2 * f * (p + q)^2`. -/
 theorem summable_poincareSeries {s c : ℝ}
@@ -686,5 +697,17 @@ theorem exists_uniform_poincareSeries_bound (p q f : ℕ) {s c : ℝ}
         (∑' γ : Γ, Real.exp (-s * productPotential (fun k ↦ γ.val k • Z k))) ≤ C := by
   obtain ⟨C, hC⟩ := exists_uniform_summable_bound p q f hs hc
   exact ⟨C, fun Γ hΓ Z ↦ (hC Γ hΓ Z).2⟩
+
+/-- The Poincaré series of a discrete subgroup converges on the product domain when
+`s > 2 * f * (p + q)^2`, with a bound uniform over the points of the domain. -/
+theorem exists_poincareSeries_bound_of_discreteTopology {s : ℝ}
+    (hs : 2 * (f : ℝ) * ((p + q : ℕ) : ℝ) ^ 2 < s)
+    (Γ : Subgroup (Fin f → indefiniteUnitaryGroup (Fin p) (Fin q) ℂ)) [DiscreteTopology Γ] :
+    ∃ C : ℝ, ∀ Z : Fin f → Domain p q,
+      Summable (fun γ : Γ ↦ Real.exp (-s * productPotential (fun k ↦ γ.val k • Z k))) ∧
+      (∑' γ : Γ, Real.exp (-s * productPotential (fun k ↦ γ.val k • Z k))) ≤ C := by
+  obtain ⟨c, hc, hΓ⟩ := exists_entrySeparated Γ
+  obtain ⟨C, hC⟩ := exists_uniform_summable_bound p q f hs hc
+  exact ⟨C, hC Γ hΓ⟩
 
 end TauCeti.Matrix.indefiniteUnitaryGroup
