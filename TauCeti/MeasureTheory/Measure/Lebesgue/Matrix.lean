@@ -18,12 +18,9 @@ Matrices over a measure space inherit the product measure on their entries via
 Haar volume from its entries. The volume of the matrices with entries in a set is the volume
 of that set raised to the number of entries.
 
-Row-major coordinates preserve product Lebesgue measure by
-`TauCeti.measurePreserving_curry` and `PiLp.volume_preserving_ofLp`. Column-stacking can
-equivalently be constructed using `TauCeti.measurePreserving_piCurry` and
-`PiLp.volume_preserving_toLp`; here it is derived from the row-major result using
-`MeasureTheory.volume_measurePreserving_piCongrLeft`.
-These results also cover empty index types, so densities transfer without a Jacobian factor.
+Row-major and column-stacked Euclidean coordinates both preserve product Lebesgue measure,
+including when either index type is empty. Thus densities transfer between vector and matrix
+coordinates without a Jacobian factor.
 -/
 
 public section

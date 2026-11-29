@@ -171,19 +171,10 @@ theorem map_rowMajor_matrixNormalMeasure (M : Matrix ι κ ℝ)
         Matrix.of fun (ij kl : ι × κ) => U ij.1 kl.1 * V ij.2 kl.2 := by
     ext ij kl
     simp [mul_comm]
-  have hcoord :
-      (⇑(matrixRowMajorMeasurableEquiv 2).symm :
-          Matrix ι κ ℝ → WithLp 2 (ι × κ → ℝ)) =
-        fun X => WithLp.toLp 2 fun a => X.vec (Prod.swap a) := by
-    funext X
-    rw [matrixRowMajorMeasurableEquiv_symm_apply]
-    congr 1
-  have hmean :
-      (fun a : ι × κ => M.vec (Prod.swap a)) = fun a => M a.1 a.2 := by
-    funext ⟨i, j⟩
-    rfl
-  rw [hcov, ← hcoord, hmean] at h
-  exact h
+  rw [hcov] at h
+  rw [funext (matrixRowMajorMeasurableEquiv_symm_apply
+    (m := ι) (n := κ) (α := ℝ) 2)]
+  simpa [Matrix.vec] using h
 
 /-- If `U` and `V` are positive semidefinite, a matrix normal law is the image of a row-major
 multivariate Gaussian. Its covariance at row-column pairs `(i, j)` and `(k, l)` is
@@ -251,14 +242,9 @@ theorem map_transpose_matrixNormalMeasure (M : Matrix ι κ ℝ) (U : Matrix ι 
     (V : Matrix κ κ ℝ) :
     (matrixNormalMeasure M U V).map Matrix.transpose = matrixNormalMeasure Mᵀ V U := by
   by_cases h : U.PosSemidef ∧ V.PosSemidef
-  · have hvec := map_comp_vec_matrixNormalMeasure M h.1 h.2 Prod.swap
-    have hcov : (V ⊗ₖ U).submatrix Prod.swap Prod.swap = U ⊗ₖ V := by
-      ext ⟨i, j⟩ ⟨k, l⟩
-      simp [mul_comm]
-    have hmean : (fun a : ι × κ => M.vec a.swap) = Mᵀ.vec := by
-      ext
-      simp
-    rw [hcov, hmean] at hvec
+  · have hvec := map_rowMajor_matrixNormalMeasure M h.1 h.2
+    change (matrixNormalMeasure M U V).map (matrixRowMajorMeasurableEquiv 2).symm =
+      multivariateGaussian (WithLp.toLp 2 Mᵀ.vec) (U ⊗ₖ V) at hvec
     rw [matrixNormalMeasure_of_posSemidef Mᵀ h.2 h.1, ← hvec,
       Measure.map_map (by fun_prop) (by fun_prop)]
     refine congrArg (fun g => (matrixNormalMeasure M U V).map g) (funext fun X => ?_)
