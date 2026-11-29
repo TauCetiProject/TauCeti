@@ -63,14 +63,14 @@ theorem mem_exits {x : V × Bool} : x ∈ exits B ↔ x.1 ∈ B ∧ x.2 = true :
   simp [exits, Prod.ext_iff, and_comm]
 
 /-- The vertices in `A` are equivalent to their entrances in the split network. -/
-def entranceEquiv (A : Finset V) : A ≃ entrances A where
+abbrev entranceEquiv (A : Finset V) : A ≃ entrances A where
   toFun a := ⟨((a : V), false), by simp⟩
   invFun x := ⟨x.val.1, (mem_entrances.mp x.property).1⟩
   left_inv _ := Subtype.ext rfl
   right_inv x := Subtype.ext (Prod.ext rfl (mem_entrances.mp x.property).2.symm)
 
 /-- The vertices in `B` are equivalent to their exits in the split network. -/
-def exitEquiv (B : Finset V) : B ≃ exits B where
+abbrev exitEquiv (B : Finset V) : B ≃ exits B where
   toFun b := ⟨((b : V), true), by simp⟩
   invFun x := ⟨x.val.1, (mem_exits.mp x.property).1⟩
   left_inv _ := Subtype.ext rfl
@@ -84,6 +84,16 @@ theorem coe_entranceEquiv_apply (a : A) :
 @[simp]
 theorem coe_exitEquiv_apply (b : B) :
     (exitEquiv B b : V × Bool) = ((b : V), true) :=
+  (rfl)
+
+@[simp]
+theorem coe_entranceEquiv_symm_apply (x : entrances A) :
+    ((entranceEquiv A).symm x : V) = x.val.1 :=
+  (rfl)
+
+@[simp]
+theorem coe_exitEquiv_symm_apply (x : exits B) :
+    ((exitEquiv B).symm x : V) = x.val.1 :=
   (rfl)
 
 end SplitAuxTerminalHom
@@ -162,26 +172,36 @@ theorem arrowSum_capacity [AddCommMonoid K] [Fintype V] [DecidableEq V]
 
 /-- Endpoint-indexed walks in `Q` correspond to walks between the selected entrances and exits in
 the split arrow family. -/
-private noncomputable def splitWalkEquiv (Q : V → V → Type v) (A B : Finset V) :
+private noncomputable abbrev splitWalkEquiv (Q : V → V → Type v) (A B : Finset V) :
     (Σ a : A, Σ b : B, ArrowWalk Q a b) ≃
-      (Σ a : entrances A, Σ b : exits B, ArrowWalk (SplitHom Q) a b) where
-  toFun p :=
-    ⟨⟨((p.1 : V), false), by simp⟩, ⟨((p.2.1 : V), true), by simp⟩,
-      p.2.2.splitLift true⟩
-  invFun p :=
-    ⟨⟨p.1.val.1, (mem_entrances.mp p.1.property).1⟩,
-      ⟨p.2.1.val.1, (mem_exits.mp p.2.1.property).1⟩, p.2.2.splitProj⟩
-  left_inv p := by
-    rcases p with ⟨⟨a, ha⟩, ⟨⟨b, hb⟩, p⟩⟩
-    simp
-  right_inv p := by
+      (Σ a : entrances A, Σ b : exits B, ArrowWalk (SplitHom Q) a b) :=
+  Equiv.sigmaCongr (entranceEquiv A) fun a ↦
+    Equiv.sigmaCongr (exitEquiv B) fun b ↦ ArrowWalk.splitEquiv Q a b true
+
+@[simp]
+private theorem splitWalkEquiv_apply (p : Σ a : A, Σ b : B, ArrowWalk Q a b) :
+    splitWalkEquiv Q A B p =
+      ⟨entranceEquiv A p.1, exitEquiv B p.2.1, p.2.2.splitLift true⟩ :=
+  by
+    rcases p with ⟨a, b, p⟩
+    simp [splitWalkEquiv, Equiv.sigmaCongr, Equiv.sigmaCongrRight_apply,
+      Equiv.sigmaCongrLeft_apply]
+
+@[simp]
+private theorem splitWalkEquiv_symm_apply
+    (p : Σ a : entrances A, Σ b : exits B, ArrowWalk (SplitHom Q) a b) :
+    (splitWalkEquiv Q A B).symm p =
+      ⟨(entranceEquiv A).symm p.1, (exitEquiv B).symm p.2.1, p.2.2.splitProj⟩ :=
+  by
     rcases p with ⟨⟨⟨a, c⟩, ha⟩, ⟨⟨⟨b, d⟩, hb⟩, p⟩⟩
     have hc : c = false := (mem_entrances.mp ha).2
     have hd : d = true := (mem_exits.mp hb).2
     subst c
     subst d
-    simp only [Sigma.mk.injEq, heq_eq_eq, true_and]
-    exact ArrowWalk.splitLift_splitProj p
+    apply (splitWalkEquiv Q A B).injective
+    rw [Equiv.apply_symm_apply, splitWalkEquiv_apply]
+    simp [entranceEquiv, exitEquiv]
+    simpa using (ArrowWalk.splitLift_splitProj p).symm
 
 /-- Walks from `A` to `B` in the original arrow family correspond to walks from the fresh source
 to the fresh sink after vertex splitting and adjoining auxiliary terminals. -/
@@ -199,14 +219,9 @@ noncomputable def lift {a b : V} (ha : a ∈ A) (hb : b ∈ B) (p : ArrowWalk Q 
 
 @[simp]
 theorem walkEquiv_apply (p : Σ a : A, Σ b : B, ArrowWalk Q a b) :
-    walkEquiv Q A B p =
-      AuxTerminalHom.lift
-        (by simp)
-        (by simp)
-        (p.2.2.splitLift true) := by
-  rcases p with ⟨⟨a, ha⟩, ⟨b, hb⟩, p⟩
-  rw [walkEquiv, Equiv.trans_apply, AuxTerminalHom.walkEquiv_apply]
-  rfl
+    walkEquiv Q A B p = lift p.1.property p.2.1.property p.2.2 := by
+  rw [lift, walkEquiv, Equiv.trans_apply, splitWalkEquiv_apply,
+    AuxTerminalHom.walkEquiv_apply]
 
 /-- The inverse correspondence first removes the auxiliary arrows and then forgets the split
 arrows. -/
@@ -216,7 +231,8 @@ theorem walkEquiv_symm_apply
       let P := AuxTerminalHom.project p
       ⟨⟨P.source.1, (mem_entrances.mp P.source_mem).1⟩,
         ⟨P.target.1, (mem_exits.mp P.target_mem).1⟩, P.walk.splitProj⟩ := by
-  rw [walkEquiv, Equiv.symm_trans_apply, AuxTerminalHom.walkEquiv_symm_apply]
+  rw [walkEquiv, Equiv.symm_trans_apply, AuxTerminalHom.walkEquiv_symm_apply,
+    splitWalkEquiv_symm_apply]
   rfl
 
 /-- The combined lift is the auxiliary-terminal lift of the vertex-split walk. -/
@@ -224,14 +240,19 @@ theorem lift_eq {a b : V} (ha : a ∈ A) (hb : b ∈ B) (p : ArrowWalk Q a b) :
     lift ha hb p =
       AuxTerminalHom.lift
         (by simpa using ha) (by simpa using hb) (p.splitLift true) := by
-  rw [lift, walkEquiv_apply]
+  rw [lift, walkEquiv, Equiv.trans_apply, splitWalkEquiv_apply,
+    AuxTerminalHom.walkEquiv_apply]
 
 /-- Combined lifting is injective for fixed original endpoints. -/
 theorem lift_injective {a b : V} (ha : a ∈ A) (hb : b ∈ B) :
     Function.Injective (lift (Q := Q) ha hb) := by
   intro p q h
-  have h' := (walkEquiv Q A B).injective h
-  simpa only [Sigma.mk.inj_iff, heq_eq_eq, true_and] using h'
+  have h' :
+      walkEquiv Q A B ⟨⟨a, ha⟩, ⟨b, hb⟩, p⟩ =
+        walkEquiv Q A B ⟨⟨a, ha⟩, ⟨b, hb⟩, q⟩ := by
+    simpa only [lift] using h
+  simpa only [Sigma.mk.inj_iff, heq_eq_eq, true_and] using
+    (walkEquiv Q A B).injective h'
 
 @[simp]
 theorem lift_inj {a b : V} (ha : a ∈ A) (hb : b ∈ B) {p q : ArrowWalk Q a b} :
