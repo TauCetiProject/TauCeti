@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Field.Rat
+public import Mathlib.Algebra.Module.Submodule.Equiv
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 import Mathlib.LinearAlgebra.Transvection.Basic
 import Mathlib.Algebra.Order.Group.MinMax
@@ -21,7 +22,8 @@ alternating rational pairing integral on the required pairs, signed mutation pre
 conditions. The two signs give mutually inverse transformations, and two positive
 mutations act by an integral transvection in the pivot direction. The transvection
 preserves the pairing and the mutable submodule, and also the integral submodule
-when the mutable and integral submodules pair integrally.
+when the mutable and integral submodules pair integrally. The square then equals
+transport of the entire weighted family along the ambient transvection.
 
 ## References
 
@@ -87,6 +89,61 @@ theorem reindex_weight {K' : Type*} (e : K ≃ K') (s : WeightedLatticeFamily U 
 theorem reindex_symm {K' : Type*} (e : K ≃ K') :
     (reindex (U := U) (L := L) e).symm = reindex e.symm :=
   (rfl)
+
+/-- Relabelling by the identity acts as the identity on weighted families. -/
+@[simp]
+theorem reindex_refl :
+    reindex (U := U) (L := L) (Equiv.refl K) = Equiv.refl (WeightedLatticeFamily U L K) := by
+  apply Equiv.ext
+  intro s
+  apply WeightedLatticeFamily.ext <;> funext i <;> simp
+
+/-- Composing relabelling equivalences relabels by the composite index equivalence. -/
+@[simp]
+theorem reindex_trans {K' K'' : Type*} (e : K ≃ K') (e' : K' ≃ K'') :
+    (reindex (U := U) (L := L) e).trans (reindex e') = reindex (e.trans e') := by
+  apply Equiv.ext
+  intro s
+  apply WeightedLatticeFamily.ext <;> funext i <;> simp
+
+/-- Two successive relabellings of a family equal relabelling by the composite equivalence. -/
+@[simp]
+theorem reindex_reindex {K' K'' : Type*} (e : K ≃ K') (e' : K' ≃ K'')
+    (s : WeightedLatticeFamily U L K) :
+    reindex e' (reindex e s) = reindex (e.trans e') s := by
+  simpa only [Equiv.trans_apply] using
+    congrArg (fun f : WeightedLatticeFamily U L K ≃ WeightedLatticeFamily U L K'' ↦ f s)
+      (reindex_trans e e')
+
+section Transport
+
+variable {N' : Type*} [AddCommGroup N'] {U' L' : Submodule ℤ N'}
+  (s : WeightedLatticeFamily U L K) (e : N ≃ₗ[ℤ] N')
+  (hU : U.map e.toLinearMap = U') (hL : L.map e.toLinearMap = L')
+
+/-- Transport a weighted family along an ambient linear equivalence carrying its mutable
+and integral submodules onto the corresponding submodules. -/
+def transport : WeightedLatticeFamily U' L' K where
+  vector i := e.ofSubmodules U U' hU (s.vector i)
+  weight := s.weight
+  weight_pos := s.weight_pos
+  weight_smul_mem i := by
+    rw [LinearEquiv.ofSubmodules_apply, ← map_smul, ← hL]
+    exact Submodule.mem_map_of_mem (s.weight_smul_mem i)
+
+/-- The vector of the transported family is the restriction of the ambient image. -/
+@[simp]
+theorem transport_vector (i : K) :
+    (s.transport e hU hL).vector i = e.ofSubmodules U U' hU (s.vector i) :=
+  (rfl)
+
+/-- Transport of a weighted family preserves its weights. -/
+@[simp]
+theorem transport_weight (i : K) :
+    (s.transport e hU hL).weight i = s.weight i :=
+  (rfl)
+
+end Transport
 
 /-- The integral pairing entry obtained by evaluating a vector against the weighted
 mutable vector in direction `k`. -/
@@ -363,12 +420,30 @@ theorem pairing_mutationSquareEquiv (hAlt : B.IsAlt) (k : K) (x y : N) :
   rw [← hAlt.neg y (s.vector k : N)]
   ring
 
+/-- The inverse mutation-square transvection preserves the alternating rational pairing. -/
+@[simp↓]
+theorem pairing_mutationSquareEquiv_symm (hAlt : B.IsAlt) (k : K) (x y : N) :
+    B ((s.mutationSquareEquiv B hB hAlt k).symm x)
+      ((s.mutationSquareEquiv B hB hAlt k).symm y) = B x y := by
+  simpa only [LinearEquiv.apply_symm_apply] using
+    (s.pairing_mutationSquareEquiv B hB hAlt k
+      ((s.mutationSquareEquiv B hB hAlt k).symm x)
+      ((s.mutationSquareEquiv B hB hAlt k).symm y)).symm
+
 /-- The mutation-square transvection preserves the mutable submodule in both directions. -/
 @[simp↓]
 theorem mutationSquareEquiv_mem_mutable_iff (hAlt : B.IsAlt) (k : K) (x : N) :
     s.mutationSquareEquiv B hB hAlt k x ∈ U ↔ x ∈ U := by
   rw [mutationSquareEquiv_apply]
   exact U.add_mem_iff_left (U.smul_mem _ (s.vector k).property)
+
+/-- The inverse mutation-square transvection preserves the mutable submodule. -/
+@[simp↓]
+theorem mutationSquareEquiv_symm_mem_mutable_iff (hAlt : B.IsAlt) (k : K) (x : N) :
+    (s.mutationSquareEquiv B hB hAlt k).symm x ∈ U ↔ x ∈ U := by
+  simpa only [LinearEquiv.apply_symm_apply] using
+    (s.mutationSquareEquiv_mem_mutable_iff B hB hAlt k
+      ((s.mutationSquareEquiv B hB hAlt k).symm x)).symm
 
 private theorem weightedPairing_smul_mem_integral (hAlt : B.IsAlt)
     (hUL : ∀ x ∈ U, ∀ y ∈ L, ∃ n : ℤ, B x y = n) (k : K) {x : N} (hx : x ∈ L) :
@@ -397,6 +472,32 @@ theorem mutationSquareEquiv_mem_integral_iff (hAlt : B.IsAlt)
     rw [mutationSquareEquiv_apply]
     exact L.add_mem hx (s.weightedPairing_smul_mem_integral B hB hAlt hUL k hx)
 
+/-- With the same integrality condition, the inverse mutation-square transvection
+preserves the integral submodule. -/
+@[simp↓]
+theorem mutationSquareEquiv_symm_mem_integral_iff (hAlt : B.IsAlt)
+    (hUL : ∀ x ∈ U, ∀ y ∈ L, ∃ n : ℤ, B x y = n) (k : K) (x : N) :
+    (s.mutationSquareEquiv B hB hAlt k).symm x ∈ L ↔ x ∈ L := by
+  simpa only [LinearEquiv.apply_symm_apply] using
+    (s.mutationSquareEquiv_mem_integral_iff B hB hAlt hUL k
+      ((s.mutationSquareEquiv B hB hAlt k).symm x)).symm
+
+/-- The mutation-square transvection maps the mutable submodule onto itself. -/
+theorem map_mutable_mutationSquareEquiv (hAlt : B.IsAlt) (k : K) :
+    U.map (s.mutationSquareEquiv B hB hAlt k).toLinearMap = U := by
+  ext x
+  rw [Submodule.mem_map_equiv]
+  exact s.mutationSquareEquiv_symm_mem_mutable_iff B hB hAlt k x
+
+/-- Under the pairing integrality condition the mutation-square transvection
+maps the integral submodule onto itself. -/
+theorem map_integral_mutationSquareEquiv (hAlt : B.IsAlt)
+    (hUL : ∀ x ∈ U, ∀ y ∈ L, ∃ n : ℤ, B x y = n) (k : K) :
+    L.map (s.mutationSquareEquiv B hB hAlt k).toLinearMap = L := by
+  ext x
+  rw [Submodule.mem_map_equiv]
+  exact s.mutationSquareEquiv_symm_mem_integral_iff B hB hAlt hUL k x
+
 /-- The mutation-square equivalence transports each vector of the family to the corresponding
 vector of the twice positively mutated family, whose weights are unchanged. -/
 theorem mutationSquareEquiv_vector (hAlt : B.IsAlt) (k i : K) :
@@ -404,6 +505,22 @@ theorem mutationSquareEquiv_vector (hAlt : B.IsAlt) (k i : K) :
       (((s.signedMutation B hB hAlt 1 k).signedMutation B hB hAlt 1 k).vector i : N) := by
   rw [mutationSquareEquiv_apply, signedMutation_one_signedMutation_one_vector]
   rfl
+
+/-- Twice positive mutation is transport of the whole weighted family by the pivot transvection
+when the mutable and integral submodules pair integrally. -/
+theorem signedMutation_one_signedMutation_one_eq_transport (hAlt : B.IsAlt)
+    (hUL : ∀ x ∈ U, ∀ y ∈ L, ∃ n : ℤ, B x y = n) (k : K) :
+    (s.signedMutation B hB hAlt 1 k).signedMutation B hB hAlt 1 k =
+      s.transport (s.mutationSquareEquiv B hB hAlt k)
+        (s.map_mutable_mutationSquareEquiv B hB hAlt k)
+        (s.map_integral_mutationSquareEquiv B hB hAlt hUL k) := by
+  apply WeightedLatticeFamily.ext
+  · funext i
+    apply Subtype.ext
+    simpa only [transport_vector, LinearEquiv.ofSubmodules_apply] using
+      (s.mutationSquareEquiv_vector B hB hAlt k i).symm
+  · funext i
+    simp
 
 end WeightedLatticeFamily
 
