@@ -25,7 +25,8 @@ quiver `1 → 2` with its opposite; it sends the arrow to the opposite of the ar
 
 * `TauCeti.ArrowQuiverCat k`, with the vertices `one` and `two` and the arrow `arrow : one ⟶ two`.
 * `TauCeti.ArrowQuiverCat.homLinearEquiv`: each nonzero morphism module is `k`.
-* `TauCeti.ArrowQuiverCat.rev`: the vertex reversal, with `revRevIso` identifying the double
+* `TauCeti.ArrowQuiverCat.rev`: the vertex reversal, with the object equations `rev_obj_one` and
+  `rev_obj_two`, the arrow equation `rev_map_arrow`, and `revRevIso` identifying the double
   reversal with the identity.
 -/
 
@@ -205,6 +206,22 @@ identifies the quiver `1 → 2` with its opposite. -/
 
 instance : (rev k).Additive where
   map_add := rfl
+
+/-- The reversal sends the vertex `X` to the opposite of the vertex `X.vertex.rev`. -/
+theorem rev_obj (X : ArrowQuiverCat k) : (rev k).obj X = op ⟨X.vertex.rev⟩ :=
+  (rfl)
+
+variable (k) in
+/-- The reversal sends the vertex `1` to the opposite of the vertex `2`. -/
+@[simp]
+theorem rev_obj_one : (rev k).obj (one k) = op (two k) :=
+  (rfl)
+
+variable (k) in
+/-- The reversal sends the vertex `2` to the opposite of the vertex `1`. -/
+@[simp]
+theorem rev_obj_two : (rev k).obj (two k) = op (one k) :=
+  (rfl)
 
 /-- The reversal acts on coefficients as the identity. -/
 @[simp]
