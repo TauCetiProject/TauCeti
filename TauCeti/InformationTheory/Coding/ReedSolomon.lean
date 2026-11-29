@@ -94,6 +94,7 @@ theorem grsCode_zero (a v : ι → F) : grsCode a v 0 = ⊥ := by
   ext x; simp [mem_degreeLT, eq_comm (a := (0 : ι → F))]
 
 /-- The code grows with the parameter `k`. -/
+@[gcongr]
 theorem grsCode_mono {k l : ℕ} (h : k ≤ l) : grsCode a v k ≤ grsCode a v l :=
   Submodule.map_mono (degreeLT_mono h)
 
@@ -160,8 +161,9 @@ theorem le_hammingMinDist_grsCode [DecidableEq F] (ha : Function.Injective a)
     rw [Submodule.toAddSubgroup_injective (h.trans Submodule.bot_toAddSubgroup.symm),
       finrank_bot] at hk'
     omega
+  rw [← Submodule.coe_toAddSubgroup]
   refine (Set.le_hammingMinDist_iff_hammingNorm hne).2 fun x hx hx0 ↦ ?_
-  obtain ⟨p, hp, rfl⟩ := mem_grsCode_iff.1 hx
+  obtain ⟨p, hp, rfl⟩ := mem_grsCode_iff.1 (Submodule.mem_toAddSubgroup _ |>.1 hx)
   -- The word vanishes at fewer than `k` coordinates.
   have hz := card_filter_grsEval_eq_zero_lt (s := Finset.univ) ha.injOn (fun i _ ↦ hv i) hp
     fun h ↦ hx0 (by rw [h, map_zero])
