@@ -105,6 +105,56 @@ theorem pullbackDiffeomorphOfEquivariant_symm_apply
   rw [pullbackDiffeomorphOfEquivariant_eq]
   exact diffeomorphOfEquivariant_symm_apply _ _ _ q
 
+/-- The pulled-back diffeomorphism preserves the base point. -/
+@[simp]
+theorem pullbackDiffeomorphOfEquivariant_proj
+    (x : ManifoldTotalSpace G ((f : B' → B) *ᵖ P)) :
+    ((homeomorph G ((f : B' → B) *ᵖ Q)).symm
+      (pullbackDiffeomorphOfEquivariant e he f hf x)).proj =
+        ((homeomorph G ((f : B' → B) *ᵖ P)).symm x).proj := by
+  let (b : B) := nonempty_fiber_of_nonempty G P b
+  let (b : B) := nonempty_fiber_of_nonempty G Q b
+  rw [pullbackDiffeomorphOfEquivariant_eq]
+  exact diffeomorphOfEquivariant_proj _ _ _ x
+
+/-- The inverse pulled-back diffeomorphism preserves the base point. -/
+@[simp]
+theorem pullbackDiffeomorphOfEquivariant_symm_proj
+    (y : ManifoldTotalSpace G ((f : B' → B) *ᵖ Q)) :
+    letI (b : B) := nonempty_fiber_of_nonempty G P b
+    letI (b : B) := nonempty_fiber_of_nonempty G Q b
+    ((homeomorph G ((f : B' → B) *ᵖ P)).symm
+      ((pullbackDiffeomorphOfEquivariant e he f hf).symm y)).proj =
+        ((homeomorph G ((f : B' → B) *ᵖ Q)).symm y).proj := by
+  let (b : B) := nonempty_fiber_of_nonempty G P b
+  let (b : B) := nonempty_fiber_of_nonempty G Q b
+  rw [pullbackDiffeomorphOfEquivariant_eq]
+  exact diffeomorphOfEquivariant_symm_proj _ _ _ y
+
+/-- The pulled-back diffeomorphism intertwines the right action. -/
+theorem pullbackDiffeomorphOfEquivariant_op_smul (g : G)
+    (x : ManifoldTotalSpace G ((f : B' → B) *ᵖ P)) :
+    pullbackDiffeomorphOfEquivariant e he f hf (op g • x) =
+      op g • pullbackDiffeomorphOfEquivariant e he f hf x := by
+  let (b : B) := nonempty_fiber_of_nonempty G P b
+  let (b : B) := nonempty_fiber_of_nonempty G Q b
+  rw [pullbackDiffeomorphOfEquivariant_eq]
+  exact diffeomorphOfEquivariant_op_smul _ _ _ g x
+
+/-- The inverse pulled-back diffeomorphism intertwines the right action. -/
+theorem pullbackDiffeomorphOfEquivariant_symm_op_smul (g : G)
+    (y : ManifoldTotalSpace G ((f : B' → B) *ᵖ Q)) :
+    letI (b : B) := nonempty_fiber_of_nonempty G P b
+    letI (b : B) := nonempty_fiber_of_nonempty G Q b
+    (pullbackDiffeomorphOfEquivariant e he f hf).symm (op g • y) =
+      op g • (pullbackDiffeomorphOfEquivariant e he f hf).symm y := by
+  let (b : B) := nonempty_fiber_of_nonempty G P b
+  let (b : B) := nonempty_fiber_of_nonempty G Q b
+  exact Function.Semiconj.inverse_left
+    (pullbackDiffeomorphOfEquivariant_op_smul e he f hf g)
+    (pullbackDiffeomorphOfEquivariant e he f hf).symm_apply_apply
+    (pullbackDiffeomorphOfEquivariant e he f hf).apply_symm_apply y
+
 /-- Lifting after the pulled-back isomorphism agrees with the original isomorphism after lifting.
 Both lifts are read in their original total spaces. -/
 theorem lift_comp_pullbackDiffeomorphOfEquivariant (x : ManifoldTotalSpace G ((f : B' → B) *ᵖ P)) :
@@ -116,13 +166,8 @@ theorem lift_comp_pullbackDiffeomorphOfEquivariant (x : ManifoldTotalSpace G ((f
   let (b : B) := nonempty_fiber_of_nonempty G P b
   let (b : B) := nonempty_fiber_of_nonempty G Q b
   rw [pullbackDiffeomorphOfEquivariant_eq]
-  erw [homeomorph_symm_diffeomorphOfEquivariant_apply, diffeomorphOfEquivariant_apply]
-  have hLift := lift_comp_fiberwiseMap_pullback (F := G) (F' := G) (f : B' → B)
-    (fun b ↦ e b) x
-  rw [fiberwiseMap_eq (F := G) (F' := G)
-    (E := (f : B' → B) *ᵖ P) (E' := (f : B' → B) *ᵖ Q) (fun b ↦ e (f b)),
-    Homeomorph.symm_apply_apply, fiberwiseMap_homeomorph] at hLift
-  exact hLift
+  erw [coe_diffeomorphOfEquivariant, coe_diffeomorphOfEquivariant]
+  exact lift_comp_fiberwiseMap_pullback (F := G) (F' := G) (f : B' → B) (fun b ↦ e b) x
 
 /-- Pullback commutes with inverse, using the smooth inverse provided by equivariance. -/
 theorem pullbackDiffeomorphOfEquivariant_symm :
@@ -138,6 +183,18 @@ theorem pullbackDiffeomorphOfEquivariant_symm :
   rw [pullbackDiffeomorphOfEquivariant_eq, pullbackDiffeomorphOfEquivariant_eq]
   exact diffeomorphOfEquivariant_symm (P := (f : B' → B) *ᵖ P)
     (Q := (f : B' → B) *ᵖ Q) _ _ _
+
+/-- Pulling back identity fibre equivalences gives the identity diffeomorphism. -/
+@[simp]
+theorem pullbackDiffeomorphOfEquivariant_refl :
+    letI (b : B) := nonempty_fiber_of_nonempty G P b
+    pullbackDiffeomorphOfEquivariant (IB := IB) (IG := IG)
+      (fun b ↦ _root_.Equiv.refl (P b)) (fun _ _ _ ↦ rfl) f
+      contMDiff_fiberwiseMap_refl =
+        Diffeomorph.refl (IB'.prod IG) (ManifoldTotalSpace G ((f : B' → B) *ᵖ P)) n := by
+  let (b : B) := nonempty_fiber_of_nonempty G P b
+  erw [pullbackDiffeomorphOfEquivariant_eq]
+  exact diffeomorphOfEquivariant_refl
 
 variable {R : B → Type*}
   [TopologicalSpace (TotalSpace G R)] [∀ b, TopologicalSpace (R b)] [FiberBundle G R]
@@ -182,8 +239,7 @@ theorem pullbackDiffeomorphOfEquivariant_unique
   funext x
   apply (homeomorph G ((f : B' → B) *ᵖ Q)).symm.injective
   apply Pullback.totalSpace_ext
-  · rw [pullbackDiffeomorphOfEquivariant_eq]
-    exact (hproj x).trans (diffeomorphOfEquivariant_proj (IB := IB') (IG := IG) _ _ _ x).symm
+  · exact (hproj x).trans (pullbackDiffeomorphOfEquivariant_proj e he f hf x).symm
   · apply (homeomorph G Q).injective
     exact (hlift x).trans (lift_comp_pullbackDiffeomorphOfEquivariant e he f hf x).symm
 

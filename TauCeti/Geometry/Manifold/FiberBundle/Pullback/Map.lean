@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.FiberBundle.Pullback.Basic
+import TauCeti.Geometry.Manifold.FiberBundle.Pullback.Basic
+
+public import TauCeti.Geometry.Manifold.FiberBundle.Basic
 
 /-!
 # Pullbacks of smooth fibrewise maps
@@ -32,10 +34,10 @@ theorem lift_comp_fiberwiseMap_pullback {B B' F F' : Type*} [TopologicalSpace B'
         (fun b ↦ φ (f b)) x))) =
       fiberwiseMap φ (homeomorph F P
         (Pullback.lift f ((homeomorph F (f *ᵖ P)).symm x))) := by
-  rw [fiberwiseMap_eq (F := F) (F' := F') (E := f *ᵖ P) (E' := f *ᵖ Q)
-    (fun b ↦ φ (f b)), Homeomorph.symm_apply_apply]
-  exact (fiberwiseMap_homeomorph φ (Pullback.lift f
-    ((homeomorph F (f *ᵖ P)).symm x))).symm
+  obtain ⟨⟨b, p⟩, rfl⟩ := (homeomorph F (f *ᵖ P)).surjective x
+  -- Matching the pullback fibres with the original fibres at `f b` needs default transparency.
+  erw [fiberwiseMap_homeomorph, Homeomorph.symm_apply_apply, Pullback.lift_mk,
+    Homeomorph.symm_apply_apply, Pullback.lift_mk, fiberwiseMap_homeomorph]
 
 variable {n : ℕ∞ω} {𝕜 B B' F F' : Type*} [NontriviallyNormedField 𝕜]
   {EB : Type*} [NormedAddCommGroup EB] [NormedSpace 𝕜 EB]

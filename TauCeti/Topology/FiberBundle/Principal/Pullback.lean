@@ -41,24 +41,31 @@ def pullback (ψ : PrincipalBundle.Equiv G P Q) (f : B' → B) :
   map_smul x p g := ψ.map_smul (f x) p g
 
 /-- On each fibre, pullback uses the original equivalence at the image base point. -/
-theorem toEquiv_pullback (ψ : PrincipalBundle.Equiv G P Q) (f : B' → B) (x : B') :
+theorem pullback_toEquiv (ψ : PrincipalBundle.Equiv G P Q) (f : B' → B) (x : B') :
     (ψ.pullback f).toEquiv x = ψ.toEquiv (f x) :=
   (rfl)
 
 @[simp]
 theorem pullback_refl (f : B' → B) :
     (refl G P).pullback f = refl G (f *ᵖ P) :=
-  ext fun _ _ ↦ rfl
+  ext fun x p ↦ by
+    rw [pullback_toEquiv, refl_toEquiv, refl_toEquiv]
+    rfl
 
 @[simp]
 theorem pullback_symm (ψ : PrincipalBundle.Equiv G P Q) (f : B' → B) :
     ψ.symm.pullback f = (ψ.pullback f).symm :=
-  ext fun _ _ ↦ rfl
+  ext fun x p ↦ by
+    rw [pullback_toEquiv, symm_toEquiv, symm_toEquiv, pullback_toEquiv]
+    rfl
 
 @[simp]
 theorem pullback_trans (ψ : PrincipalBundle.Equiv G P Q) (φ : PrincipalBundle.Equiv G Q R)
     (f : B' → B) :
     (ψ.trans φ).pullback f = (ψ.pullback f).trans (φ.pullback f) :=
-  ext fun _ _ ↦ rfl
+  ext fun x p ↦ by
+    rw [pullback_toEquiv, trans_toEquiv, trans_toEquiv, pullback_toEquiv,
+      pullback_toEquiv]
+    rfl
 
 end TauCeti.PrincipalBundle.Equiv

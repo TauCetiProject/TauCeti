@@ -114,6 +114,11 @@ variable [LieGroup IG n G] (e : ∀ b, P b ≃ Q b)
   (he : ∀ b (g : G) (p : P b), e b (op g • p) = op g • e b p)
   (hf : ContMDiff (IB.prod IG) (IB.prod IG) n (fiberwiseMap (F := G) (F' := G) fun b ↦ e b))
 
+/-- The underlying map of the induced diffeomorphism is the given fibrewise map. -/
+theorem coe_diffeomorphOfEquivariant :
+    ⇑(diffeomorphOfEquivariant G e he hf) = fiberwiseMap (fun b ↦ e b) := by
+  rfl
+
 /-- On each fibre the induced diffeomorphism is the given equivalence. -/
 @[simp]
 theorem diffeomorphOfEquivariant_apply (p : TotalSpace G P) :
