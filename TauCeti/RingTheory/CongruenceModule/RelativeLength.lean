@@ -221,13 +221,22 @@ private theorem smul_mem_torsionBySet_eval_eq_zero {x : X} {b : A}
   have hk : (k : X → O) x = 0 := k.property
   rw [← mul_smul, mul_comm, mul_smul, smul_smul_eq_of_support_subset_singleton hb, hk, zero_smul]
 
-private theorem smul_sub_smul_mem_torsionBySet_insert {S : Set X} {x : X} {b : A}
-    (hb : ∀ y ≠ x, (b : X → O) y = 0) (hbx : IsSMulRegular M ((b : X → O) x)) {m : M}
+private theorem smul_sub_smul_mem_torsionBySet_insert {S : Set X} {x : X} {m : M}
     (hm : m ∈ torsionBySet A M (A.supportIdeal S)) (g : A) :
     (g : X → O) x • m - g • m ∈ torsionBySet A M (A.supportIdeal (insert x S)) := by
-  refine (mem_torsionBySet_supportIdeal_insert_iff hb hbx (sub_mem
-    ((torsionBySet A M _).smul_of_tower_mem _ hm) ((torsionBySet A M _).smul_mem g hm))).mpr ?_
-  rw [smul_sub, smul_comm b, smul_smul_eq_of_support_subset_singleton hb, sub_self]
+  rw [mem_torsionBySet_iff] at hm ⊢
+  rintro ⟨k, hk⟩
+  have hd : k * (algebraMap O A ((g : X → O) x) - g) ∈ A.supportIdeal S := by
+    apply mem_supportIdeal.mpr
+    intro y hy
+    simp only [Subalgebra.coe_mul, Subalgebra.coe_sub, Subalgebra.coe_algebraMap, Pi.mul_apply,
+      Pi.sub_apply, Pi.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply]
+    by_cases hyx : y = x
+    · rw [hyx, sub_self, mul_zero]
+    · rw [mem_supportIdeal.mp (SetLike.mem_coe.mp hk) y (by simp [hyx, hy]), zero_mul]
+  have h := hm ⟨_, SetLike.mem_coe.mpr hd⟩
+  rw [mul_smul, sub_smul, algebraMap_smul] at h
+  exact h
 
 variable [IsDomain O] [IsPrincipalIdealRing O] [Module.Finite O M]
   [Module.IsTorsionFree O M]
@@ -283,7 +292,7 @@ private theorem length_coordinate_step {Z S : Set X} {x : X}
       (smul_mem_torsionBySet_supportIdeal_compl hg (n : M)))
   have hdiff : IsPrincipal.generator I • (n : M) - g • (n : M) ∈ N' := by
     rw [hN', Submodule.restrictScalars_mem, ← hga]
-    exact smul_sub_smul_mem_torsionBySet_insert hb hreg hn g
+    exact smul_sub_smul_mem_torsionBySet_insert hn g
   rw [hK, Submodule.mem_comap, Submodule.subtype_apply, Submodule.coe_smul_of_tower]
   exact mem_sup.mpr ⟨_, hdiff, g • (n : M), Submodule.mem_inf.mpr ⟨hgn, hgP⟩, sub_add_cancel _ _⟩
 
