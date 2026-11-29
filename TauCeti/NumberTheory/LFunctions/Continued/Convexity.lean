@@ -50,43 +50,7 @@ open Complex Set Polynomial
 
 namespace TauCeti.LFunctions.AnalyticLFunctionData
 
-/-- On `|Re s| ≤ B`, a polynomial of degree `m` is at most `K (3 + |Im s|) ^ m`. -/
-private theorem exists_norm_eval_le_mul_three_add_abs_im_rpow (P : ℂ[X]) (B : ℝ) :
-    ∃ K, 0 < K ∧ ∀ s : ℂ, |s.re| ≤ B →
-      ‖P.eval s‖ ≤ K * (3 + |s.im|) ^ (P.natDegree : ℝ) := by
-  obtain ⟨K, hK, hP⟩ := Polynomial.exists_norm_eval_le_mul_one_add_norm_eval (A := P)
-    (Q := X ^ P.natDegree) (by rw [degree_X_pow]; exact degree_le_natDegree)
-  refine ⟨(K + 1) * (1 + (|B| + 1) ^ P.natDegree), by positivity, fun s hs ↦ ?_⟩
-  have ht : 1 ≤ 3 + |s.im| := by linarith [abs_nonneg s.im]
-  have hs' : ‖s‖ ≤ (|B| + 1) * (3 + |s.im|) := by
-    nlinarith [norm_le_abs_re_add_abs_im s, abs_nonneg s.im, le_abs_self B, abs_nonneg B]
-  rw [Real.rpow_natCast]
-  calc ‖P.eval s‖ ≤ K * (1 + ‖s‖ ^ P.natDegree) := by simpa using hP s
-    _ ≤ (K + 1) * ((3 + |s.im|) ^ P.natDegree + ((|B| + 1) * (3 + |s.im|)) ^ P.natDegree) := by
-        gcongr
-        · linarith
-        · exact one_le_pow₀ ht
-    _ = (K + 1) * (1 + (|B| + 1) ^ P.natDegree) * (3 + |s.im|) ^ P.natDegree := by
-        rw [mul_pow]; ring
-
 variable {d : AnalyticLFunctionData} {P : ℂ[X]}
-
-/-- If `P` clears every pole of the continued function on the closed strip `a ≤ Re s ≤ b`, the
-pole-cleared function is holomorphic on the open strip and continuous on its closure. -/
-private theorem diffContOnCl_poleClearedContinuedL {a b : ℝ}
-    (hclear : ∀ s : ℂ, s.re ∈ Icc a b →
-      0 ≤ meromorphicOrderAt d.continuedL s + (P.rootMultiplicity s : ℕ)) :
-    DiffContOnCl ℂ (d.poleClearedContinuedL P) (re ⁻¹' Ioo a b) := by
-  rcases eq_or_ne P 0 with rfl | hP
-  · rw [poleClearedContinuedL_zero]
-    exact diffContOnCl_const
-  rcases lt_or_ge a b with hab | hab
-  · refine DifferentiableOn.diffContOnCl fun s hs ↦ ?_
-    rw [closure_preimage_re, closure_Ioo hab.ne] at hs
-    exact (analyticAt_poleClearedContinuedL ((meromorphicOrderAt_poleClearedContinuedL hP s).symm ▸
-      hclear s hs)).differentiableAt.differentiableWithinAt
-  · rw [Ioo_eq_empty (not_lt.mpr hab), preimage_empty]
-    exact DifferentiableOn.diffContOnCl (by rw [closure_empty]; exact differentiableOn_empty)
 
 /-- The right edge for the pole-cleared function: on `Re w = 1 + δ`, it is `P · L`, bounded by
 `K S (3 + |Im w|) ^ deg P`. -/
@@ -166,7 +130,7 @@ private theorem interp_le {A C c₁ c₂ N 𝔮 u θ δ : ℝ} (m n : ℕ) (hA :
         (3 + u) ^ ((1 - θ) * ((m : ℝ) + n * (1 / 2 + δ)) + θ * m) ≤
       A * (max C 1 * max (c₂ / c₁) 1 ^ (1 / 2 + δ) * 3 ^ m) * (1 + u) ^ m *
         𝔮 ^ ((1 / 2 + δ) * (1 - θ)) := by
-  set e := (1 / 2 + δ) * (1 - θ)
+  set e := (1 / 2 + δ) * (1 - θ) with he
   have he₁ : e ≤ 1 / 2 + δ := mul_le_of_le_one_right (by linarith) (by linarith)
   have h3 : 0 < 3 + u := by linarith
   have hY : 0 < C * (c₂ * N) ^ (1 / 2 + δ) := by positivity
@@ -178,8 +142,10 @@ private theorem interp_le {A C c₁ c₂ N 𝔮 u θ δ : ℝ} (m n : ℕ) (hA :
     ring
   have hT : (3 + u) ^ ((1 - θ) * ((m : ℝ) + n * (1 / 2 + δ)) + θ * m) =
       (3 + u) ^ m * ((3 + u) ^ n) ^ e := by
-    rw [show (1 - θ) * ((m : ℝ) + n * (1 / 2 + δ)) + θ * m = m + n * e by ring,
-      Real.rpow_add h3, Real.rpow_natCast, ← Real.rpow_natCast (3 + u) n, ← Real.rpow_mul h3.le]
+    have hexp : (1 - θ) * ((m : ℝ) + n * (1 / 2 + δ)) + θ * m = m + n * e := by
+      rw [he]; ring
+    rw [hexp, Real.rpow_add h3, Real.rpow_natCast, ← Real.rpow_natCast (3 + u) n,
+      ← Real.rpow_mul h3.le]
   have hq : (c₂ * N) ^ e * ((3 + u) ^ n) ^ e ≤ max (c₂ / c₁) 1 ^ (1 / 2 + δ) * 𝔮 ^ e := by
     rw [← Real.mul_rpow (by positivity) (by positivity)]
     calc (c₂ * N * (3 + u) ^ n) ^ e = ((c₂ / c₁) * (c₁ * N * (u + 3) ^ n)) ^ e := by
@@ -227,7 +193,7 @@ theorem exists_norm_poleClearedContinuedL_le_analyticConductorAt_rpow {δ : ℝ}
     exists_norm_continuedL_neg_line_le_analyticConductorAt_rpow hδ hε n M
   obtain ⟨c₁, hc₁, c₂, hc₂, hcond⟩ :=
     exists_analyticConductorAt_strip_bounds (-δ) (1 + δ) n (le_max_right M 0)
-  obtain ⟨K, hK, hP⟩ := exists_norm_eval_le_mul_three_add_abs_im_rpow P (1 + δ)
+  obtain ⟨K, hK, hP⟩ := Polynomial.exists_norm_eval_le_mul_three_add_abs_im_rpow P (1 + δ)
   set p : ℝ := P.natDegree + n * (1 / 2 + δ)
   set q : ℝ := (P.natDegree : ℝ)
   have hpref : 0 < ((1 + δ - -δ) / 3 + 2) ^ (2 * max |p| |q|) :=
@@ -262,9 +228,11 @@ theorem exists_norm_poleClearedContinuedL_le_analyticConductorAt_rpow {δ : ℝ}
   refine (mul_le_mul_of_nonneg_left (by simpa only [mul_assoc] using hint)
     (by positivity)).trans_eq ?_
   have h2δ : (1 + 2 * δ) ≠ 0 := by positivity
-  rw [show (1 / 2 + δ) * (1 - (s.re - -δ) / (1 + δ - -δ)) =
-    (1 / 2 + δ) * (1 + δ - s.re) / (1 + 2 * δ) by
-      rw [show 1 + δ - -δ = 1 + 2 * δ by ring]; field_simp; ring]
+  have hwidth : 1 + δ - -δ = 1 + 2 * δ := by ring
+  have hexp : (1 / 2 + δ) * (1 - (s.re - -δ) / (1 + δ - -δ)) =
+      (1 / 2 + δ) * (1 + δ - s.re) / (1 + 2 * δ) := by
+    rw [hwidth]; field_simp; ring
+  rw [hexp]
   ring
 
 /-- **The convexity bound for pole-free continued functions, uniformly in the conductor.** Fix
