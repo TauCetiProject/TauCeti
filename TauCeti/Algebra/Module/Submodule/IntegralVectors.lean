@@ -14,6 +14,14 @@ public import Mathlib.Algebra.Module.Submodule.Range
 A family of linear tests with values in an algebra cuts out the submodule of vectors whose test
 values lie in the image of the scalar semiring. The tests need not be independent, so one can use
 all coordinates of several maps at once.
+
+## References
+
+The intersection-of-pullbacks construction is adapted from `New.TwistedLattice.integralVectors`
+in `grh/src/New/Reduction/Lattices/TwistedLattice.lean` of lsernau/grh-lean
+(https://github.com/lsernau/grh-lean, Apache 2.0, commit `72fead102f663d5c7a407964a13dc0cf9d977207`).
+Here each test takes values in an algebra, with the image of the scalar semiring as the integrality
+condition.
 -/
 
 public section
