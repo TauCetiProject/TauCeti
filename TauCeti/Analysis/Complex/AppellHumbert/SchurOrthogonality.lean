@@ -65,20 +65,28 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] {L : Submodule �
 /-! ### Rank-one maps from pairs of translates -/
 
 variable (D) in
+/-- The linear functional `f ↦ (U_x f) (w)` on the theta functions, for `x ∈ L^⊥`. -/
+private noncomputable def twistedTranslateEval (w : V) (x : D.riemannForm.dualSubmodule L) :
+    D.thetaSpace →ₗ[ℂ] ℂ :=
+  (LinearMap.proj w).comp ((D.twistedTranslate x).comp D.thetaSpace.subtype)
+
+@[simp]
+private theorem twistedTranslateEval_apply (w : V) (x : D.riemannForm.dualSubmodule L)
+    (f : D.thetaSpace) : D.twistedTranslateEval w x f = D.twistedTranslate x f w := (rfl)
+
+variable (D) in
 /-- The rank-one endomorphism `R_x : f ↦ (U_x f) (w) · U_(-x) g` of the theta functions, for
 `x ∈ L^⊥`. -/
 private noncomputable def translatePairing (w : V) (g : D.thetaSpace)
     (x : D.riemannForm.dualSubmodule L) : Module.End ℂ D.thetaSpace :=
-  ((LinearMap.proj w).comp ((D.twistedTranslate x).comp D.thetaSpace.subtype)).smulRight
-    (D.twistedTranslateEnd (-x) g)
+  (D.twistedTranslateEval w x).smulRight (D.twistedTranslateEnd (-x) g)
 
 private theorem translatePairing_apply (w : V) (g : D.thetaSpace)
     (x : D.riemannForm.dualSubmodule L) (f : D.thetaSpace) :
     (D.translatePairing w g x f : V → ℂ) =
       D.twistedTranslate x f w • D.twistedTranslate (-(x : V)) g := by
-  rw [translatePairing, LinearMap.smulRight_apply, Submodule.coe_smul,
-    coe_twistedTranslateEnd_apply, Submodule.coe_neg, LinearMap.comp_apply, LinearMap.comp_apply,
-    Submodule.subtype_apply, LinearMap.proj_apply]
+  simp only [translatePairing, LinearMap.smulRight_apply, twistedTranslateEval_apply,
+    Submodule.coe_smul, coe_twistedTranslateEnd_apply, Submodule.coe_neg]
 
 /-- `R_x` only depends on the class of `x` modulo `L`. -/
 private theorem translatePairing_eq_of_sub_mem (w : V) (g : D.thetaSpace)
@@ -106,8 +114,8 @@ private theorem translatePairing_eq_of_sub_mem (w : V) (g : D.thetaSpace)
   ext f : 2
   rw [translatePairing_apply, translatePairing_apply, hx', hx,
     twistedTranslate_add_eq_smul_of_mem_thetaSpace f.property,
-    twistedTranslate_add_eq_smul_of_mem_thetaSpace g.property, Pi.smul_apply, smul_eq_mul,
-    smul_smul]
+    twistedTranslate_add_eq_smul_of_mem_thetaSpace g.property]
+  simp only [Pi.smul_apply, smul_eq_mul, smul_smul]
   calc _ = (Complex.exp (Real.pi * Complex.I * D.riemannForm y l) *
         Complex.exp (Real.pi * Complex.I * D.riemannForm (-(y : V)) (-l : L)) *
         ((D.semichar l : ℂ) * D.semichar (-l)) * D.twistedTranslate y f w) •
@@ -127,11 +135,13 @@ private theorem twistedTranslateEnd_mul_translatePairing_mul (w : V) (g : D.thet
     rw [← Complex.exp_add, map_neg, map_neg, D.riemannForm_swap (x : V) t]
     simp
   ext f : 2
-  rw [mul_apply_eq_comp, mul_apply_eq_comp, coe_twistedTranslateEnd_apply,
-    translatePairing_apply, map_smul, coe_twistedTranslateEnd_apply, Submodule.coe_neg,
-    D.twistedTranslate_twistedTranslate, D.twistedTranslate_twistedTranslate,
-    translatePairing_apply, Submodule.coe_sub, Pi.smul_apply, smul_eq_mul, smul_smul,
-    ← sub_eq_add_neg, show (t : V) + -x = -(x - t) by abel]
+  simp only [mul_apply_eq_comp, coe_twistedTranslateEnd_apply, translatePairing_apply,
+    map_smul, Submodule.coe_neg, Submodule.coe_sub]
+  -- the composition laws `U_x U_(-t) = exp (-πi E (x, -t)) U_(x - t)` and
+  -- `U_t U_(-x) = exp (-πi E (t, -x)) U_(-(x - t))`
+  rw [D.twistedTranslate_twistedTranslate (x : V), D.twistedTranslate_twistedTranslate (t : V),
+    ← sub_eq_add_neg (x : V) t, ← sub_eq_add_neg (t : V) x, ← neg_sub (x : V) t]
+  simp only [Pi.smul_apply, smul_eq_mul, smul_smul]
   calc _ = (Complex.exp (-(Real.pi * Complex.I * D.riemannForm x (-t : V))) *
         Complex.exp (-(Real.pi * Complex.I * D.riemannForm t (-x : V))) *
         D.twistedTranslate (x - t : V) f w) • D.twistedTranslate (-((x : V) - t)) g := by
@@ -143,9 +153,8 @@ private theorem twistedTranslateEnd_mul_translatePairing_mul (w : V) (g : D.thet
 private theorem trace_translatePairing [FiniteDimensional ℂ D.thetaSpace] (w : V)
     (g : D.thetaSpace) (x : D.riemannForm.dualSubmodule L) :
     LinearMap.trace ℂ D.thetaSpace (D.translatePairing w g x) = (g : V → ℂ) w := by
-  rw [translatePairing, LinearMap.trace_smulRight, LinearMap.comp_apply, LinearMap.comp_apply,
-    Submodule.subtype_apply, coe_twistedTranslateEnd_apply, Submodule.coe_neg,
-    twistedTranslate_twistedTranslate_neg, LinearMap.proj_apply]
+  simp only [translatePairing, LinearMap.trace_smulRight, twistedTranslateEval_apply,
+    coe_twistedTranslateEnd_apply, Submodule.coe_neg, twistedTranslate_twistedTranslate_neg]
 
 /-! ### Schur orthogonality -/
 
