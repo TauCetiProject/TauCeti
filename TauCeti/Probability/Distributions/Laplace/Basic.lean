@@ -60,8 +60,9 @@ hypothesis.
   standard transforms;
 * `measurable_laplaceMeasure` — the family is measurable in its two parameters, so it can be used
   as a kernel.
-* the corresponding declarations in `ProbabilityTheory.HasLaw` transfer the cdf, moment, and
-  exponential-transform formulas to random variables carrying a Laplace law.
+* the corresponding declarations in `ProbabilityTheory.HasLaw` transfer the cdf, moment,
+  exponential-integrability-domain, MGF, and CGF formulas to random variables carrying a Laplace
+  law.
 
 ## Implementation
 
@@ -796,7 +797,8 @@ theorem mgf_laplaceMeasure (hX : HasLaw X (laplaceMeasure m b) P) {t : ℝ}
     TauCeti.Probability.mgf_id_laplaceMeasure m ht]
 
 /-- On the positive-scale exponential-integrability domain `(-b⁻¹, b⁻¹)`, the
-cumulant-generating function of a Laplace random variable is the logarithm of its mgf. -/
+cumulant-generating function of a Laplace random variable is
+`Real.log (Real.exp (m * t) / (1 - b ^ 2 * t ^ 2))`. -/
 theorem cgf_laplaceMeasure (hX : HasLaw X (laplaceMeasure m b) P) {t : ℝ}
     (ht : t ∈ Set.Ioo (-b⁻¹) b⁻¹) :
     cgf X P t = Real.log (Real.exp (m * t) / (1 - b ^ 2 * t ^ 2)) := by
