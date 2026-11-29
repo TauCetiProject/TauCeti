@@ -55,22 +55,18 @@ variable {V : Type u}
 private theorem const_zero_eq (x : Fin 1 → V) : (fun _ : Fin 1 => x 0) = x :=
   funext fun i => congrArg x (Subsingleton.elim 0 i)
 
-private def atomEquiv : V ≃ Atom language V where
-  toFun v := ⟨1, Relation.pred, fun _ => v⟩
-  invFun a := by
-    obtain ⟨n, r, x⟩ := a
-    cases r
-    exact x 0
-  left_inv _ := rfl
-  right_inv := by
-    rintro ⟨n, r, x⟩
-    cases r
-    exact congrArg (fun args : Fin 1 → V => (⟨1, Relation.pred, args⟩ : Atom language V))
-      (const_zero_eq x)
+private noncomputable def atomEquiv : V ≃ Atom language V :=
+  Equiv.ofBijective (fun v => atom Relation.pred fun _ => v)
+    ⟨fun v w h => congrFun (eq_of_heq ((atom_eq_atom_iff (L := language)).mp h).right) 0,
+      fun a => by
+        induction a using Atom.induction_atom with
+        | h R x =>
+          cases R
+          exact ⟨x 0, congrArg (atom (L := language) Relation.pred) (const_zero_eq x)⟩⟩
 
 /-- Reading the unary predicate at each point gives a homeomorphism to the Boolean product.
 For carrier `ℕ` this product is Cantor space. -/
-def coordinates : RelationalConfiguration language V ≃ₜ (V → Bool) where
+noncomputable def coordinates : RelationalConfiguration language V ≃ₜ (V → Bool) where
   toFun c v := c.eval (atomEquiv v)
   invFun f := mk (f ∘ atomEquiv.symm)
   left_inv c := ext fun a => by
@@ -84,8 +80,7 @@ def coordinates : RelationalConfiguration language V ≃ₜ (V → Bool) where
 
 /-- The coordinate at `v` is the truth value of the predicate at `v`. -/
 theorem coordinates_apply (c : RelationalConfiguration language V) (v : V) :
-    coordinates c v = c.eval (atom Relation.pred fun _ => v) :=
-  congrArg c.eval (atom_def (L := language) Relation.pred (fun _ => v)).symm
+    coordinates c v = c.eval (atom Relation.pred fun _ => v) := by rfl
 
 /-- Coding a Boolean function assigns its value at v to the unary atom at v. -/
 @[simp]
@@ -115,7 +110,6 @@ theorem predicateSet_def (c : RelationalConfiguration language V) :
     predicateSet c = {v | coordinates c v = true} := by rfl
 
 /-- The complement of the predicate set consists of the false coordinates. -/
-@[simp]
 theorem compl_predicateSet (c : RelationalConfiguration language V) :
     (predicateSet c)ᶜ = {v | coordinates c v = false} := by
   ext v
@@ -221,17 +215,16 @@ theorem isoSetoid_iff_cardinalities_eq [Countable V] {c d : RelationalConfigurat
     simp only [Prod.ext_iff, cardinalities_fst, cardinalities_snd] at h
     obtain ⟨e⟩ := (encard_eq_iff_nonempty_equiv (to_countable _) (to_countable _)).mp h.left
     obtain ⟨f⟩ := (encard_eq_iff_nonempty_equiv (to_countable _) (to_countable _)).mp h.right
-    let σ : Equiv.Perm V := Equiv.subtypeCongr e f
-    have hσ (v : V) : v ∈ predicateSet c ↔ σ v ∈ predicateSet d := by
-      by_cases hv : v ∈ predicateSet c
-      · simp [σ, Equiv.subtypeCongr, hv]
-      · have hd : (f ⟨v, hv⟩ : V) ∉ predicateSet d := (f ⟨v, hv⟩).property
-        simpa [σ, Equiv.subtypeCongr, hv] using hd
-    have hset : predicateSet (σ • c) = predicateSet d := by
-      rw [predicateSet_smul, σ.image_eq_preimage_symm]
-      exact Set.ext fun v => by
-        simpa only [mem_preimage, Equiv.apply_symm_apply] using hσ (σ.symm v)
-    refine ⟨σ, coordinates.injective (funext fun v => ?_)⟩
+    let σ := (Equiv.Set.compl e).symm f
+    have hmaps : MapsTo σ.val (predicateSet c) (predicateSet d) :=
+      mapsTo_iff_exists_map_subtype.mpr ⟨e, σ.property⟩
+    have hsurj : SurjOn σ.val (predicateSet c) (predicateSet d) :=
+      surjOn_iff_exists_map_subtype.mpr
+        ⟨predicateSet d, e, Subset.rfl, e.surjective, σ.property⟩
+    have hset : predicateSet (σ.val • c) = predicateSet d := by
+      rw [predicateSet_smul]
+      exact hmaps.image_subset.antisymm hsurj
+    refine ⟨σ.val, coordinates.injective (funext fun v => ?_)⟩
     rw [Bool.eq_iff_iff, ← mem_predicateSet, ← mem_predicateSet, hset]
 
 /-- The unary predicate space on a countable carrier has only countably many orbits. -/

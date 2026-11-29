@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Coefficients
-public import TauCeti.RingTheory.MvPowerSeries.Basic
-public import Mathlib.RingTheory.MvPowerSeries.Substitution
+public import TauCeti.RingTheory.MvPowerSeries.Substitution
 public import TauCeti.RingTheory.MvPolynomial.NormCoeff
+import TauCeti.Algebra.MvPolynomial.Degrees
 
 /-!
 # Substituting polynomials into Tate algebras
@@ -30,8 +30,6 @@ here.
 
 ## Main results
 
-* `MvPowerSeries.hasSubst_coe`: polynomials without constant term in finitely many variables
-  form a substitutable family.
 * `MvPowerSeries.norm_coeff_subst_le`: each coefficient of a substitution is bounded by the
   supremum of the terms contributing to it, in any ultrametric seminormed commutative ring.
 * `MvPowerSeries.norm_coeff_subst_coe_le` and `MvPowerSeries.norm_coeff_subst_coe_sub_le`: for a
@@ -60,21 +58,6 @@ namespace MvPowerSeries
 
 open Filter
 open scoped Topology
-
-section CommRing
-
-variable {σ τ R : Type*} [CommRing R]
-
-/-- Polynomials without constant term form a substitutable family over finitely many
-variables. -/
-theorem hasSubst_coe [Finite σ] {a : σ → MvPolynomial τ R}
-    (ha : ∀ s, (a s).constantCoeff = 0) :
-    HasSubst fun s ↦ (a s : MvPowerSeries τ R) :=
-  hasSubst_of_constantCoeff_zero fun s ↦ by
-    rw [← coeff_zero_eq_constantCoeff_apply, MvPolynomial.coeff_coe,
-      ← MvPolynomial.constantCoeff_eq, ha]
-
-end CommRing
 
 section SeminormedCommRing
 
@@ -154,11 +137,17 @@ theorem IsRestricted.subst_of_totalDegree_le [Finite σ] {a : σ → MvPolynomia
   have hdeg (d : σ →₀ ℕ) (e : τ →₀ ℕ) (he : (d.prod fun s n ↦ a s ^ n).coeff e ≠ 0) :
       ρ' ^ e.degree ≤ ρ ^ d.degree := by
     have hle : e.degree ≤ A * d.degree := by
-      refine (MvPolynomial.le_totalDegree (MvPolynomial.mem_support_iff.mpr he)).trans
-        ((MvPolynomial.totalDegree_finsetProd _ _).trans ?_)
-      rw [Finsupp.degree_apply, Finset.mul_sum]
-      exact Finset.sum_le_sum fun s _ ↦ (MvPolynomial.totalDegree_pow _ _).trans
-        (by rw [mul_comm]; exact Nat.mul_le_mul_right _ (hA s))
+      have h := MvPolynomial.totalDegree_aeval_le (MvPolynomial.monomial d (1 : R))
+        fun s _ ↦ hA s
+      rw [MvPolynomial.aeval_monomial, map_one, one_mul] at h
+      have hd : (MvPolynomial.monomial d (1 : R)).totalDegree ≤ d.degree := by
+        refine (MvPolynomial.totalDegree_monomial_le d 1).trans_eq ?_
+        rw [Finsupp.degree_apply, Finsupp.sum]
+        simp only [id]
+      have he' : e.degree ≤ (d.prod fun s n ↦ a s ^ n).totalDegree := by
+        simpa only [Finsupp.degree_apply, Finsupp.sum] using
+          MvPolynomial.le_totalDegree (MvPolynomial.mem_support_iff.mpr he)
+      exact he'.trans <| h.trans <| (Nat.mul_le_mul_right A hd).trans_eq (mul_comm _ _)
     calc ρ' ^ e.degree ≤ ρ' ^ (A * d.degree) := pow_le_pow_right₀ hρ' hle
       _ = (ρ' ^ A) ^ d.degree := pow_mul _ _ _
       _ ≤ ρ ^ d.degree := pow_le_pow_left₀ (by positivity) hρ _

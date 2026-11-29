@@ -163,8 +163,7 @@ private lemma radialNeighborhoodLT_subset_skeletonLT (n : ℕ) :
 /-- The radial projection of a point of the outer half of an `n`-cell lies in `skeletonLT C n`. -/
 private lemma map_inv_norm_smul_mem_skeletonLT {n : ℕ} (j : cell C n) {y : Fin n → ℝ}
     (hy : 2⁻¹ ≤ ‖y‖) : map n j (‖y‖⁻¹ • y) ∈ (skeletonLT C (n : ℕ∞) : Set X) :=
-  cellFrontier_subset_skeletonLT n j ⟨_, mem_sphere_zero_iff_norm.2
-    (norm_inv_norm_smul_of_half_le hy), rfl⟩
+  map_mem_skeletonLT_of_norm_eq_one j (norm_inv_norm_smul_of_half_le hy)
 
 /-- The radial neighborhood meets `skeletonLT C n` in its `n`-th stage. -/
 private lemma radialNeighborhood_inter_skeletonLT (n : ℕ) :
@@ -209,7 +208,7 @@ private lemma map_mem_radialNeighborhood_iff_of_norm_eq_one {n : ℕ} (j : cell 
     {y : Fin n → ℝ} (hy : ‖y‖ = 1) :
     map n j y ∈ A.radialNeighborhood ↔ map n j y ∈ radialNeighborhoodLT A n := by
   rw [← radialNeighborhood_inter_skeletonLT, mem_inter_iff, iff_self_and]
-  exact fun _ ↦ cellFrontier_subset_skeletonLT n j ⟨y, mem_sphere_zero_iff_norm.2 hy, rfl⟩
+  exact fun _ ↦ map_mem_skeletonLT_of_norm_eq_one j hy
 
 private lemma map_mem_radialNeighborhood_iff_of_norm_lt {n : ℕ} (j : cell C n) {y : Fin n → ℝ}
     (hy : ‖y‖ < 1) :
@@ -497,49 +496,22 @@ private lemma stage_one_mem {m : ℕ} {x : X}
 
 end
 
-/-- Stage `m` runs during the time interval `[2⁻¹ ^ (m + 1), 2⁻¹ ^ m]`. -/
-private def stageTime (m : ℕ) (t : I) : I :=
-  projIcc 0 1 zero_le_one (2 ^ (m + 1) * (t : ℝ) - 1)
-
-private lemma stageTime_def (m : ℕ) (t : I) :
-    stageTime m t = projIcc 0 1 zero_le_one (2 ^ (m + 1) * (t : ℝ) - 1) :=
-  rfl
-
-private lemma continuous_stageTime (m : ℕ) : Continuous (stageTime m) :=
-  continuous_projIcc.comp ((continuous_const.mul continuous_subtypeVal).sub continuous_const)
-
-private lemma stageTime_of_le {m : ℕ} {t : I} (ht : (t : ℝ) ≤ ((2 : ℝ) ^ (m + 1))⁻¹) :
-    stageTime m t = 0 := by
-  refine projIcc_of_le_left _ ?_
-  rw [sub_nonpos, ← le_div_iff₀' (by positivity), one_div]
-  exact ht
-
-private lemma stageTime_of_ge {m : ℕ} {t : I} (ht : ((2 : ℝ) ^ m)⁻¹ ≤ t) : stageTime m t = 1 := by
-  refine projIcc_of_right_le _ ?_
-  have h2 : (0 : ℝ) < 2 ^ m := by positivity
-  have : (1 : ℝ) ≤ 2 ^ m * t := by rwa [inv_le_iff_one_le_mul₀' h2] at ht
-  rw [pow_succ]
-  nlinarith
-
-private lemma stageTime_one (m : ℕ) : stageTime m 1 = 1 :=
-  stageTime_of_ge (by simpa using inv_le_one_of_one_le₀ (one_le_pow₀ one_le_two))
-
 /-- The stages `0, …, m` at time `t`, the higher ones first. -/
 private def stagesUpTo : ℕ → I → X → X
-  | 0, t, x => stage A 0 (stageTime 0 t) x
-  | m + 1, t, x => stagesUpTo m t (stage A (m + 1) (stageTime (m + 1) t) x)
+  | 0, t, x => stage A 0 (dyadicArcParam 0 t) x
+  | m + 1, t, x => stagesUpTo m t (stage A (m + 1) (dyadicArcParam (m + 1) t) x)
 
 private lemma stagesUpTo_succ (m : ℕ) (t : I) (x : X) :
-    stagesUpTo A (m + 1) t x = stagesUpTo A m t (stage A (m + 1) (stageTime (m + 1) t) x) :=
+    stagesUpTo A (m + 1) t x = stagesUpTo A m t (stage A (m + 1) (dyadicArcParam (m + 1) t) x) :=
   rfl
 
 /-- Before time `2⁻¹ ^ (m + 1)` the stages `0, …, m` have not started. -/
 private lemma stagesUpTo_of_le {m : ℕ} {t : I} (ht : (t : ℝ) ≤ ((2 : ℝ) ^ (m + 1))⁻¹) (x : X) :
     stagesUpTo A m t x = x := by
   induction m generalizing x with
-  | zero => rw [stagesUpTo, stageTime_of_le ht, stage_zero]
+  | zero => rw [stagesUpTo, dyadicArcParam_eq_zero_iff.mpr ht, stage_zero]
   | succ m ih =>
-    rw [stagesUpTo_succ, stageTime_of_le ht, stage_zero]
+    rw [stagesUpTo_succ, dyadicArcParam_eq_zero_iff.mpr ht, stage_zero]
     refine ih (ht.trans ?_) x
     exact inv_anti₀ (by positivity) (pow_le_pow_right₀ one_le_two (Nat.le_succ _))
 
@@ -577,12 +549,12 @@ private lemma stagesUpTo_one_mem {m : ℕ} {x : X}
   induction m generalizing x with
   | zero =>
     have h := stage_one_mem A hx
-    rw [stagesUpTo, stageTime_one]
+    rw [stagesUpTo, dyadicArcParam_one]
     obtain ⟨-, h⟩ | h := h
     · exact A.base_subset (by simpa [skeletonLT_zero_eq_base] using h)
     · exact h
   | succ m ih =>
-    rw [stagesUpTo_succ, stageTime_one]
+    rw [stagesUpTo_succ, dyadicArcParam_one]
     exact ih (stage_one_mem A hx)
 
 /-- The **radial deformation** of the radial neighborhood of `A`. It pushes the outer half of each
@@ -660,8 +632,8 @@ lemma radialDeformation_map_of_le {n : ℕ} {j : cell C n} (hj : j ∉ A.I n) {t
       map n j (radialPush 2⁻¹ (projIcc 0 1 zero_le_one (2 ^ (n + 1) * (t : ℝ) - 1)) y) := by
   rw [radialDeformation_eq A t (map_mem_skeletonLT_succ j hy)]
   cases n with
-  | zero => rw [stagesUpTo, stage_map A hj _ hy, stageTime_def]
-  | succ m => rw [stagesUpTo_succ, stage_map A hj _ hy, stagesUpTo_of_le A ht, stageTime_def]
+  | zero => rw [stagesUpTo, stage_map A hj _ hy, dyadicArcParam_def]
+  | succ m => rw [stagesUpTo_succ, stage_map A hj _ hy, stagesUpTo_of_le A ht, dyadicArcParam_def]
 
 /-- **The radial deformation on a closed cell outside `A`, from time `2⁻¹ ^ n` on.** By then a
 point of the outer half of a closed `n`-cell outside `A` has been pushed to the frontier, and it
@@ -673,7 +645,8 @@ lemma radialDeformation_map_of_ge {n : ℕ} {j : cell C n} (hj : j ∉ A.I n) {t
   | zero => norm_num [Subsingleton.elim y 0] at hy2
   | succ m =>
     rw [radialDeformation_eq A t (map_mem_skeletonLT_succ j hy), stagesUpTo_succ,
-      stage_map A hj _ hy, stageTime_of_ge ht, radialPush_one_of_le_norm (by norm_num) hy2,
+      stage_map A hj _ hy, dyadicArcParam_eq_one_iff.mpr ht,
+      radialPush_one_of_le_norm (by norm_num) hy2,
       ← radialDeformation_eq A t (map_inv_norm_smul_mem_skeletonLT j hy2)]
 
 /-- If the radial deformation is continuous along the closed cells of dimension below `n`, at the
@@ -727,7 +700,7 @@ private lemma continuousOn_radialDeformation_map (n : ℕ) (j : cell C n) :
   | succ m =>
   let c : ℝ := ((2 : ℝ) ^ (m + 1))⁻¹
   let G : I × closedBall (0 : Fin (m + 1) → ℝ) 1 → X := fun p ↦
-    if (p.1 : ℝ) ≤ c then map (m + 1) j (radialPush 2⁻¹ (stageTime (m + 1) p.1) p.2)
+    if (p.1 : ℝ) ≤ c then map (m + 1) j (radialPush 2⁻¹ (dyadicArcParam (m + 1) p.1) p.2)
     else radialDeformation A p.1 (map (m + 1) j (‖(p.2 : Fin (m + 1) → ℝ)‖⁻¹ • p.2))
   have hG : ∀ p ∈ {p : I × closedBall (0 : Fin (m + 1) → ℝ) 1 |
       map (m + 1) j p.2 ∈ A.radialNeighborhood},
@@ -735,7 +708,7 @@ private lemma continuousOn_radialDeformation_map (n : ℕ) (j : cell C n) :
     intro p hp
     have hp1 := mem_closedBall_zero_iff.1 p.2.property
     by_cases ht : (p.1 : ℝ) ≤ c
-    · rw [radialDeformation_map_of_le A hj ht hp1]
+    · rw [radialDeformation_map_of_le A hj ht hp1, ← dyadicArcParam_def]
       exact (ite_eq_left ht).symm
     · rw [radialDeformation_map_of_ge A hj (not_le.1 ht).le (hS p hp).1.le hp1]
       exact (ite_eq_right ht).symm
@@ -747,13 +720,13 @@ private lemma continuousOn_radialDeformation_map (n : ℕ) (j : cell C n) :
     intro p ⟨hp, hpf⟩
     have hpc : (p.1 : ℝ) = c := frontier_le_subset_eq hc1 continuous_const hpf
     obtain ⟨h2, -⟩ := hS p hp
-    rw [stageTime_of_ge hpc.ge, radialPush_one_of_le_norm (by norm_num) h2.le,
+    rw [dyadicArcParam_eq_one_iff.mpr hpc.ge, radialPush_one_of_le_norm (by norm_num) h2.le,
       radialDeformation_of_le A hpc.le (map_inv_norm_smul_mem_skeletonLT j h2.le)]
   · refine ((continuousOn (m + 1) j).comp_continuous ?_ fun p ↦
       mem_closedBall_zero_iff.2 (norm_radialPush_le_one _
         (mem_closedBall_zero_iff.1 p.2.property))).continuousOn
     exact continuous_radialPush (E := Fin (m + 1) → ℝ) (by norm_num) |>.comp
-      ((continuous_stageTime (m + 1)).comp continuous_fst |>.prodMk
+      ((continuous_dyadicArcParam (m + 1)).comp continuous_fst |>.prodMk
         (continuous_subtypeVal.comp continuous_snd))
   · refine (continuousOn_radialDeformation_skeletonLT A ih).comp
       (continuous_fst.continuousOn.prodMk ?_) fun p hp ↦
