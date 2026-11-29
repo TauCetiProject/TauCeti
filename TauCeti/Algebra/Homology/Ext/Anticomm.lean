@@ -9,10 +9,10 @@ import Mathlib.CategoryTheory.Limits.Shapes.Pullback.HasPullback
 # Anticommutativity of `Ext¹` connecting classes in a 3 × 3 diagram
 
 For abelian categories `𝒜` and `ℬ` with `[HasExt ℬ]`, a short complex of functors
-`S : ShortComplex (𝒜 ⥤ ℬ)` that is objectwise short exact (with `S.X₁` and `S.X₃` exact and `S.X₂`
-preserving zero morphisms) and a short exact sequence `T : ShortComplex 𝒜` produce a 3 × 3 diagram
-in `ℬ` whose row and column extension classes compose in two ways inside `Ext²`. This file shows
-that those two composites differ by a sign.
+`S : ShortComplex (𝒜 ⥤ ℬ)` that is objectwise short exact (with `S.X₁` and `S.X₃` exact) and a
+short exact sequence `T : ShortComplex 𝒜` produce a 3 × 3 diagram in `ℬ` whose row and column
+extension classes compose in two ways inside `Ext²`. This file shows that those two composites
+differ by a sign.
 
 ## Main results
 
@@ -38,6 +38,7 @@ public section
 namespace CategoryTheory.ShortComplex.ShortExact
 
 open CategoryTheory Limits Abelian.Ext pushout
+open scoped ZeroObject
 
 universe w v₁ u₁ v₂ u₂
 
@@ -69,17 +70,23 @@ variable {𝒜 : Type u₁} [Category.{v₁} 𝒜] [Abelian 𝒜]
   {ℬ : Type u₂} [Category.{v₂} ℬ] [Abelian ℬ] [HasExt.{w} ℬ]
 
 /-- Let `S : ShortComplex (𝒜 ⥤ ℬ)` be an objectwise short exact sequence of functors where `S.X₁`
-and `S.X₃` preserve finite limits and colimits and `S.X₂` preserves zero morphisms, and let
-`T : ShortComplex 𝒜` be short exact. In the resulting 3 × 3 diagram in `ℬ`, the two composites of
-`Ext¹` connecting classes from `S.X₃.obj T.X₃` to `S.X₁.obj T.X₁` in `Ext²` differ by a sign. -/
+and `S.X₃` preserve finite limits and colimits, and let `T : ShortComplex 𝒜` be short exact. In
+the resulting 3 × 3 diagram in `ℬ`, the two composites of `Ext¹` connecting classes from
+`S.X₃.obj T.X₃` to `S.X₁.obj T.X₁` in `Ext²` differ by a sign. -/
 theorem extClass_anticomm {T : ShortComplex 𝒜} (hT : T.ShortExact)
     (S : ShortComplex (𝒜 ⥤ ℬ))
     [PreservesFiniteLimits S.X₁] [PreservesFiniteColimits S.X₁]
     [PreservesFiniteLimits S.X₃] [PreservesFiniteColimits S.X₃]
-    [S.X₂.PreservesZeroMorphisms]
     (hS : ∀ K : 𝒜, (S.map ((evaluation 𝒜 ℬ).obj K)).ShortExact) :
     (hT.map_of_exact S.X₃).extClass.comp (hS T.X₁).extClass (rfl : 1 + 1 = 2) =
       -(hS T.X₃).extClass.comp (hT.map_of_exact S.X₁).extClass rfl := by
+  -- Exactness of `S.X₁`, `S.X₃` and objectwise short exactness imply `S.X₂` preserves zero.
+  have hzero : IsZero (S.X₂.obj 0) :=
+    (hS 0).exact.isZero_X₂
+      ((Functor.map_isZero S.X₁ (isZero_zero 𝒜)).eq_of_src _ _)
+      ((Functor.map_isZero S.X₃ (isZero_zero 𝒜)).eq_of_tgt _ _)
+  have : S.X₂.PreservesZeroMorphisms :=
+    Functor.preservesZeroMorphisms_of_map_zero_object hzero.isoZero
   have h_mono (K : 𝒜) : Mono (S.f.app K) := (hS K).mono_f
   have h_epi (K : 𝒜) : Epi (S.g.app K) := (hS K).epi_g
   have h_epi_map (K : 𝒜) : Epi (S.map ((evaluation 𝒜 ℬ).obj K)).g := (hS K).epi_g
