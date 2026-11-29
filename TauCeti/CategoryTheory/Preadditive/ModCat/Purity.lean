@@ -76,6 +76,20 @@ theorem IsPureEpi.of_comp {N : ModCat.{v} C} {p : L ⟶ M} {q : M ⟶ N}
     obtain ⟨g, hg⟩ := hpq.lift hP f
     exact ⟨g ≫ p, by rw [Category.assoc, hg]⟩
 
+/-- Precomposing with a split epimorphism, in particular an isomorphism, preserves and
+reflects purity. -/
+@[simp]
+theorem isPureEpi_comp_iff_of_isSplitEpi {K : ModCat.{v} C} (f : K ⟶ L) [IsSplitEpi f]
+    (p : L ⟶ M) : IsPureEpi (f ≫ p) ↔ IsPureEpi p :=
+  ⟨IsPureEpi.of_comp, (IsPureEpi.of_isSplitEpi f).comp⟩
+
+/-- Postcomposing with an isomorphism preserves and reflects purity. -/
+@[simp]
+theorem isPureEpi_comp_iff_of_isIso {N : ModCat.{v} C} (p : L ⟶ M) (g : M ⟶ N) [IsIso g] :
+    IsPureEpi (p ≫ g) ↔ IsPureEpi p := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.comp (IsPureEpi.of_isSplitEpi g)⟩
+  simpa using h.comp (IsPureEpi.of_isSplitEpi (inv g))
+
 /-- If `S.g` is pure and `S.f` is its kernel, a square into `S.f` admits a lift of its left
 leg across the top morphism when its cokernel is finitely presented. -/
 theorem IsPureEpi.exists_of_commSq {S : ShortComplex (ModCat.{v} C)} (hp : IsPureEpi S.g)
@@ -134,12 +148,8 @@ theorem _root_.CategoryTheory.ShortComplex.ShortExact.isPureEpi_iff_exists_of_co
   constructor
   · intro hp U V hU hV d a b sq
     have : Mono S.f := hS.mono_f
-    let I := (additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).ι
-    have hQ : IsFinitelyPresentedFunctor (cokernel d).obj :=
-      IsFinitelyPresentedFunctor.of_isColimit_cokernelCofork
-        (isColimitCoforkMapOfIsColimit' I (cokernel.condition d) (cokernelIsCokernel d))
-        hU hV
-    exact hp.exists_of_commSq hS.exact hQ sq
+    exact hp.exists_of_commSq hS.exact (isFinitelyPresentedFunctor_of_isColimit_cokernelCofork
+      (cokernel.condition d) (cokernelIsCokernel d) hU hV) sq
   · intro h
     exact hS.isPureEpi_of_exists_of_commSq fun _ _ hU hV _ _ _ sq ↦
       h hU.isFinitelyGeneratedFunctor hV sq
