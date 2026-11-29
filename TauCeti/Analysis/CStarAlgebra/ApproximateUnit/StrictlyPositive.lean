@@ -23,6 +23,7 @@ import TauCeti.Algebra.Algebra.Unitization
 import TauCeti.Algebra.Star.Basic
 import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.Basic
 import TauCeti.Analysis.CStarAlgebra.GNS.Nondegenerate
+import TauCeti.Analysis.CStarAlgebra.GNS.Unitization.Basic
 import TauCeti.Analysis.CStarAlgebra.PositiveLinearFunctional.Basic
 import TauCeti.Analysis.CStarAlgebra.PositiveLinearFunctional.Decomposition
 import TauCeti.Analysis.InnerProductSpace.Positive.VectorFunctional
@@ -481,18 +482,23 @@ private theorem dense_range_mul_left_of_forall_pos {h : A} (hh : 0 ≤ h)
     (fun n => subset_closure (strictlyPositiveApproximateUnit_mul_mem_range h n a)) ?_
   rw [tendsto_toWeakSpace_iff_forall_positiveContinuousLinearMap]
   intro ω
-  let ξ := ω.unitization.toPositiveLinearMap.gnsVector
-  have hstrong : Tendsto (fun n => ω.gnsInr (strictlyPositiveApproximateUnit h n) (ω.gnsInr a ξ))
-      atTop (𝓝 (ω.gnsInr a ξ)) :=
-    tendsto_apply_strictlyPositiveApproximateUnit_of_forall_re_apply_pos ω.gnsInr
-      ω.isNondegenerate_gnsInr hh hpos (ω.gnsInr a ξ)
+  let π := ω.gnsNonUnitalStarAlgHom
+  let ξ := ω.gnsNonUnitalVector
+  have hnondeg : π.IsNondegenerate :=
+    PositiveLinearMap.isNondegenerate_gnsNonUnitalStarAlgHom ω.toPositiveLinearMap
+  have hstrong : Tendsto (fun n => π (strictlyPositiveApproximateUnit h n) (π a ξ))
+      atTop (𝓝 (π a ξ)) :=
+    tendsto_apply_strictlyPositiveApproximateUnit_of_forall_re_apply_pos π
+      hnondeg hh hpos (π a ξ)
   have hinner : Tendsto
-      (fun n => ⟪ξ, ω.gnsInr (strictlyPositiveApproximateUnit h n) (ω.gnsInr a ξ)⟫_ℂ)
-      atTop (𝓝 ⟪ξ, ω.gnsInr a ξ⟫_ℂ) :=
+      (fun n => ⟪ξ, π (strictlyPositiveApproximateUnit h n) (π a ξ)⟫_ℂ)
+      atTop (𝓝 ⟪ξ, π a ξ⟫_ℂ) :=
     ((continuous_const.inner continuous_id).tendsto _).comp hstrong
-  rw [← ω.inner_gnsVector_gnsInr a]
+  have hvec : ∀ b : A, ⟪ξ, π b ξ⟫_ℂ = ω b := fun b => by
+    simp [π, ξ]
+  rw [← hvec a]
   refine hinner.congr fun n => ?_
-  rw [← ω.inner_gnsVector_gnsInr, map_mul, mul_apply_eq_comp]
+  rw [← hvec, map_mul, mul_apply_eq_comp]
 
 /-- Characterizations of strictly positive elements in a (possibly nonunital) C⋆-algebra
 (Blackadar II.4.2.1): for `0 ≤ h`, strict positivity, density of `h * A`, density of `A * h`,

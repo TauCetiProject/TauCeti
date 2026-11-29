@@ -11,7 +11,7 @@ public import TauCeti.Analysis.CStarAlgebra.Ideal
 import Mathlib.Analysis.Normed.Operator.NormedSpace
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.Basic
-import TauCeti.Analysis.CStarAlgebra.GNS.Nondegenerate
+import TauCeti.Analysis.CStarAlgebra.GNS.Unitization.Basic
 import TauCeti.Analysis.CStarAlgebra.PositiveLinearFunctional.Decomposition
 import TauCeti.Analysis.CStarAlgebra.Representation.Ideal
 import TauCeti.Analysis.LocallyConvex.Mazur
@@ -37,10 +37,11 @@ The proof follows Arveson's Hahn–Banach / Mazur convexification argument:
    By the positive-functional characterization of weak convergence
    (`TauCeti.CStarAlgebra.tendsto_toWeakSpace_iff_forall_positiveContinuousLinearMap`), it suffices
    to test against positive continuous linear functionals `ω : A →P[ℂ] ℂ`. Passing to the
-   restricted GNS representation `ω.gnsInr`, its further restriction `πS` to `I` converges strongly
-   along `l` to the essential projection `P := πS.nonUnitalMultiplierExtension 1`
+   GNS representation `ω.gnsNonUnitalStarAlgHom` with cyclic vector `ω.gnsNonUnitalVector`, its
+   restriction `πS` to `I` converges strongly along `l` to the essential projection
+   `P := πS.nonUnitalMultiplierExtension 1`
    (`NonUnitalStarAlgHom.tendsto_nonUnitalMultiplierExtension_apply`). Because `I` is a two-sided
-   ideal, `P` commutes with `ω.gnsInr a`
+   ideal, `P` commutes with `ω.gnsNonUnitalStarAlgHom a`
    (`NonUnitalStarAlgHom.commute_nonUnitalMultiplierExtension_one`), so `ω (e * a - a * e) → 0`.
 2. Applying Mazur's lemma (`TauCeti.mem_closure_convexHull_range_of_tendsto_weak`) in the finite
    product `F → A` produces positive strict contractions in `I` above any given positive strict
@@ -103,35 +104,35 @@ theorem tendsto_toWeakSpace_commutator {l : Filter I.toNonUnitalStarSubalgebra} 
   rw [TauCeti.CStarAlgebra.tendsto_toWeakSpace_iff_forall_positiveContinuousLinearMap]
   intro ω
   rw [map_zero]
-  let f : A⁺¹ →ₚ[ℂ] ℂ := ω.unitization.toPositiveLinearMap
-  let πS : S →⋆ₙₐ[ℂ] (f.GNS →L[ℂ] f.GNS) :=
-    ω.gnsInr.comp (NonUnitalStarSubalgebraClass.subtype S)
-  let P : f.GNS →L[ℂ] f.GNS := πS.nonUnitalMultiplierExtension 1
-  let T : f.GNS →L[ℂ] f.GNS := ω.gnsInr a
+  let π := ω.gnsNonUnitalStarAlgHom
+  let ξ := ω.gnsNonUnitalVector
+  let πS : S →⋆ₙₐ[ℂ] (ω.GNS →L[ℂ] ω.GNS) :=
+    π.comp (NonUnitalStarSubalgebraClass.subtype S)
+  let P : ω.GNS →L[ℂ] ω.GNS := πS.nonUnitalMultiplierExtension 1
+  let T : ω.GNS →L[ℂ] ω.GNS := π a
   have hPT : P * T = T * P :=
-    (ω.gnsInr.commute_nonUnitalMultiplierExtension_one I.mul_mem_toNonUnitalStarSubalgebra a).eq
-  -- In the GNS representation `ω.gnsInr`, `πS e → P` strongly along `l`.
-  have hstrong : ∀ ξ : f.GNS, Tendsto (fun e : S => πS e ξ) l (𝓝 (P ξ)) := fun ξ => by
+    (π.commute_nonUnitalMultiplierExtension_one I.mul_mem_toNonUnitalStarSubalgebra a).eq
+  -- In the GNS representation `π`, `πS e → P` strongly along `l`.
+  have hstrong : ∀ v : ω.GNS, Tendsto (fun e : S => πS e v) l (𝓝 (P v)) := fun v => by
     simpa only [DoubleCentralizer.one_fst, one_apply_eq_self] using
-      πS.tendsto_nonUnitalMultiplierExtension_apply hC hl 1 ξ
+      πS.tendsto_nonUnitalMultiplierExtension_apply hC hl 1 v
   -- Evaluate `ω (e * a - a * e)` as a difference of inner products and pass to the limit.
+  have hvec : ∀ b : A, ⟪ξ, π b ξ⟫_ℂ = ω b := fun b => by
+    simp [π, ξ]
   have hterm : ∀ e : S, ω ((e : A) * a - a * (e : A)) =
-      ⟪f.gnsVector, πS e (T f.gnsVector)⟫_ℂ - ⟪f.gnsVector, T (πS e f.gnsVector)⟫_ℂ := fun e => by
+      ⟪ξ, πS e (T ξ)⟫_ℂ - ⟪ξ, T (πS e ξ)⟫_ℂ := fun e => by
     simp only [πS, T, NonUnitalStarAlgHom.comp_apply, NonUnitalStarSubalgebraClass.coe_subtype]
-    rw [map_sub, ← ω.inner_gnsVector_gnsInr, ← ω.inner_gnsVector_gnsInr,
-      map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp]
-  have hinner₁ : Tendsto (fun e : S => ⟪f.gnsVector, πS e (T f.gnsVector)⟫_ℂ) l
-      (𝓝 ⟪f.gnsVector, P (T f.gnsVector)⟫_ℂ) :=
-    ((continuous_const.inner continuous_id).tendsto _).comp (hstrong (T f.gnsVector))
-  have hinner₂ : Tendsto (fun e : S => ⟪f.gnsVector, T (πS e f.gnsVector)⟫_ℂ) l
-      (𝓝 ⟪f.gnsVector, T (P f.gnsVector)⟫_ℂ) :=
+    rw [map_sub, ← hvec ((e : A) * a), ← hvec (a * (e : A)), map_mul, map_mul,
+      mul_apply_eq_comp, mul_apply_eq_comp]
+  have hinner₁ : Tendsto (fun e : S => ⟪ξ, πS e (T ξ)⟫_ℂ) l (𝓝 ⟪ξ, P (T ξ)⟫_ℂ) :=
+    ((continuous_const.inner continuous_id).tendsto _).comp (hstrong (T ξ))
+  have hinner₂ : Tendsto (fun e : S => ⟪ξ, T (πS e ξ)⟫_ℂ) l (𝓝 ⟪ξ, T (P ξ)⟫_ℂ) :=
     ((continuous_const.inner continuous_id).tendsto _).comp
-      ((T.continuous.tendsto _).comp (hstrong f.gnsVector))
+      ((T.continuous.tendsto _).comp (hstrong ξ))
   have hdiff := hinner₁.sub hinner₂
-  have hzero : ⟪f.gnsVector, P (T f.gnsVector)⟫_ℂ - ⟪f.gnsVector, T (P f.gnsVector)⟫_ℂ = 0 := by
-    have hEq : P (T f.gnsVector) = T (P f.gnsVector) := by
-      simpa only [mul_apply_eq_comp] using
-        congrArg (fun op : f.GNS →L[ℂ] f.GNS => op f.gnsVector) hPT
+  have hzero : ⟪ξ, P (T ξ)⟫_ℂ - ⟪ξ, T (P ξ)⟫_ℂ = 0 := by
+    have hEq : P (T ξ) = T (P ξ) := by
+      simpa only [mul_apply_eq_comp] using congrArg (fun op : ω.GNS →L[ℂ] ω.GNS => op ξ) hPT
     rw [hEq, sub_self]
   rw [hzero] at hdiff
   exact hdiff.congr fun e => (hterm e).symm

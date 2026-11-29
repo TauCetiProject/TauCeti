@@ -26,8 +26,6 @@ consequences:
   `‖ω₁ + ω₂‖ = ‖ω₁‖ + ‖ω₂‖`.
 * `PositiveContinuousLinearMap.opNorm_smul`: positive functionals form an `ℝ≥0`-module, and
   scaling by a nonnegative real multiplies the norm.
-* `PositiveContinuousLinearMap.tendsto_mul_self_nhds_opNorm`: along any increasing approximate unit
-  `e`, the squared values `ω (e * e)` also tend to `‖ω‖`.
 
 ## Pullback and lifting along star homomorphisms
 
@@ -130,38 +128,6 @@ theorem opNorm_add (τ σ : A →P[ℂ] ℂ) :
   refine Complex.ofReal_injective <| tendsto_nhds_unique ((τ + σ).tendsto_nhds_opNorm hl) ?_
   push_cast
   exact (τ.tendsto_nhds_opNorm hl).add (σ.tendsto_nhds_opNorm hl)
-
-/-- Along any increasing approximate unit `e`, the values `ω (e * e)` of a positive continuous
-linear functional tend to `‖ω‖`. -/
-theorem tendsto_mul_self_nhds_opNorm (ω : A →P[ℂ] ℂ) {l : Filter A}
-    (hl : l.IsIncreasingApproximateUnit) :
-    Tendsto (fun e => ω (e * e)) l (𝓝 (‖(ω : A →L[ℂ] ℂ)‖ : ℂ)) := by
-  by_cases h0 : ‖(ω : A →L[ℂ] ℂ)‖ = 0
-  · have hω : (ω : A →L[ℂ] ℂ) = 0 := norm_eq_zero.mp h0
-    have hval : ∀ x, ω x = 0 := fun x => by
-      simpa using DFunLike.congr_fun hω x
-    simpa [h0, hval] using tendsto_const_nhds
-  have hpos : 0 < ‖(ω : A →L[ℂ] ℂ)‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm h0)
-  have hlim : Tendsto (fun e => ‖ω e‖) l (𝓝 ‖(ω : A →L[ℂ] ℂ)‖) := by
-    simpa [Complex.norm_real, Real.norm_of_nonneg (norm_nonneg _)] using
-      (ω.tendsto_nhds_opNorm hl).norm
-  have hnorm : Tendsto (fun e => ‖ω (e * e)‖) l (𝓝 ‖(ω : A →L[ℂ] ℂ)‖) := by
-    have hlo : Tendsto (fun e => ‖ω e‖ ^ 2 / ‖(ω : A →L[ℂ] ℂ)‖) l (𝓝 ‖(ω : A →L[ℂ] ℂ)‖) := by
-      have h := (hlim.pow 2).div_const ‖(ω : A →L[ℂ] ℂ)‖
-      rwa [sq, mul_div_cancel_right₀ _ h0] at h
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlo hlim ?_ ?_
-    · filter_upwards [hl.eventually_nonneg] with e he
-      have hsq : star e * e = e * e := by rw [he.isSelfAdjoint.star_eq]
-      rw [div_le_iff₀ hpos, mul_comm, ← hsq]
-      exact ω.norm_map_sq_le_opNorm_mul e
-    · filter_upwards [hl.eventually_nonneg, hl.eventually_norm] with e he₀ he₁
-      refine CStarAlgebra.norm_le_norm_of_le_of_nonneg (ω.mono ?_) (ω.map_nonneg ?_)
-      · exact CStarAlgebra.mul_self_le_of_nonneg_of_norm_le_one he₀ he₁
-      · simpa [he₀.isSelfAdjoint.star_eq] using star_mul_self_nonneg e
-  refine hnorm.ofReal.congr' ?_
-  filter_upwards [hl.eventually_nonneg] with e he₀
-  have hsq : 0 ≤ e * e := by simpa [he₀.isSelfAdjoint.star_eq] using star_mul_self_nonneg e
-  exact Complex.norm_of_nonneg' (ω.map_nonneg hsq)
 
 variable {B F : Type*} [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
   [FunLike F A B] [NonUnitalAlgHomClass F ℂ A B] [StarHomClass F A B]
