@@ -60,6 +60,9 @@ The same correspondence is stated for Mathlib's bundled spectrum functor
 * `TauCeti.AlgebraicGeometry.exists_algHom_SpecMap_eq`: a morphism `Spec B ⟶ Spec A` over
   `Spec R` is `Spec.map` of an `R`-algebra homomorphism; `SpecMap_quotient_mk_comp_SpecMap_algHom`
   and `SpecMap_algHom_comp_quotient` compute its restriction to `Spec (B ⧸ I)`.
+* `TauCeti.AlgebraicGeometry.specOverPointEquivPrimeSpectrum`: for an algebra integral over an
+  algebraically closed field `k`, the points of its spectrum over `Spec k` with values in the
+  spectrum of a domain are its underlying scheme points.
 * `TauCeti.AlgebraicGeometry.algSpecHomEquivAlgHom`: morphisms `algSpec B ⟶ algSpec A` of schemes
   over `Spec R` are the `R`-algebra homomorphisms `A →ₐ[R] B`.
 * `TauCeti.AlgebraicGeometry.algSpecObjIsoOverMk`: `algSpec A` is `Spec A` with structure
@@ -179,28 +182,60 @@ theorem coe_specOverHomEquivAlgHom_symm_apply (φ : A →ₐ[R] B) :
     (specOverHomEquivAlgHom.symm φ).val = Spec.map (CommRingCat.ofHom (φ : A →+* B)) :=
   (rfl)
 
-/-- The points of an integral affine scheme over an algebraically closed field, tested in any
-extension field, correspond to its underlying scheme points. -/
+/-- The points of an affine scheme whose coordinate algebra is integral over an algebraically
+closed field `k`, with values in the spectrum of any `k`-algebra that is a domain (for instance an
+extension field of `k`), correspond to its underlying scheme points. This is the scheme-level form
+of `TauCeti.algHomEquivPrimeSpectrumOfIsIntegral`. -/
 noncomputable def specOverPointEquivPrimeSpectrum (k A Ω : Type u) [Field k] [IsAlgClosed k]
-    [CommRing A] [Algebra k A] [Algebra.IsIntegral k A] [Field Ω] [Algebra k Ω] :
+    [CommRing A] [Algebra k A] [Algebra.IsIntegral k A] [CommRing Ω] [IsDomain Ω]
+    [Algebra k Ω] :
     {f : Spec (.of Ω) ⟶ Spec (.of A) // f.IsOver (Spec (.of k))} ≃ PrimeSpectrum A :=
-  specOverHomEquivAlgHom.trans (PrimeSpectrum.algHomEquivOfIsIntegral k A Ω)
+  specOverHomEquivAlgHom.trans (algHomEquivPrimeSpectrumOfIsIntegral k A Ω)
 
-/-- The point assigned by the correspondence is the image of the unique point of the test field's
-spectrum. -/
+section specOverPointEquivPrimeSpectrum
+
+variable {k A Ω : Type u} [Field k] [IsAlgClosed k] [CommRing A] [Algebra k A]
+  [Algebra.IsIntegral k A] [CommRing Ω] [IsDomain Ω] [Algebra k Ω]
+
+/-- The point assigned by the correspondence is the image of the generic point of the test
+spectrum, which for a test field is its unique point. -/
 @[simp]
-theorem specOverPointEquivPrimeSpectrum_apply {k A Ω : Type u} [Field k] [IsAlgClosed k]
-    [CommRing A] [Algebra k A] [Algebra.IsIntegral k A] [Field Ω] [Algebra k Ω]
+theorem specOverPointEquivPrimeSpectrum_apply
     (f : {f : Spec (.of Ω) ⟶ Spec (.of A) // f.IsOver (Spec (.of k))}) :
-    specOverPointEquivPrimeSpectrum k A Ω f = f.val (IsLocalRing.closedPoint Ω) := by
+    specOverPointEquivPrimeSpectrum k A Ω f = f.val (⊥ : PrimeSpectrum Ω) := by
   obtain ⟨φ, rfl⟩ := specOverHomEquivAlgHom.symm.surjective f
   rw [specOverPointEquivPrimeSpectrum, Equiv.trans_apply, Equiv.apply_symm_apply,
     coe_specOverHomEquivAlgHom_symm_apply]
-  have hmap := Spec.map_apply (CommRingCat.ofHom φ.toRingHom)
-    (IsLocalRing.closedPoint Ω)
+  have hmap := Spec.map_apply (CommRingCat.ofHom (φ : A →+* Ω)) (⊥ : PrimeSpectrum Ω)
   refine (PrimeSpectrum.ext ?_).trans hmap.symm
-  simp [IsLocalRing.closedPoint, IsLocalRing.maximalIdeal_eq_bot, RingHom.ker_eq_comap_bot,
-    Ideal.comap_coe]
+  rw [algHomEquivPrimeSpectrumOfIsIntegral_apply_asIdeal, PrimeSpectrum.comap_asIdeal,
+    CommRingCat.hom_ofHom, PrimeSpectrum.asIdeal_bot, RingHom.ker_eq_comap_bot, Ideal.comap_coe]
+
+/-- The morphism assigned to a prime is `Spec.map` of the corresponding point of the algebra. -/
+@[simp]
+theorem coe_specOverPointEquivPrimeSpectrum_symm_apply (p : PrimeSpectrum A) :
+    ((specOverPointEquivPrimeSpectrum k A Ω).symm p).val =
+      Spec.map (CommRingCat.ofHom
+        ((algHomEquivPrimeSpectrumOfIsIntegral k A Ω).symm p : A →+* Ω)) :=
+  (rfl)
+
+/-- Changing the test spectrum along `Spec` of a `k`-algebra map does not change the
+corresponding scheme point. -/
+theorem specOverPointEquivPrimeSpectrum_specMap_comp {Ω' : Type u} [CommRing Ω'] [IsDomain Ω']
+    [Algebra k Ω'] (g : Ω →ₐ[k] Ω')
+    (f : {f : Spec (.of Ω) ⟶ Spec (.of A) // f.IsOver (Spec (.of k))})
+    (h : (Spec.map (CommRingCat.ofHom (g : Ω →+* Ω')) ≫ f.val).IsOver (Spec (.of k))) :
+    specOverPointEquivPrimeSpectrum k A Ω' ⟨_, h⟩ = specOverPointEquivPrimeSpectrum k A Ω f := by
+  obtain ⟨φ, rfl⟩ := specOverHomEquivAlgHom.symm.surjective f
+  have hcomp : (⟨_, h⟩ : {f : Spec (.of Ω') ⟶ Spec (.of A) // f.IsOver (Spec (.of k))}) =
+      specOverHomEquivAlgHom.symm (g.comp φ) := by
+    apply Subtype.ext
+    simp only [coe_specOverHomEquivAlgHom_symm_apply]
+    rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, AlgHom.comp_toRingHom]
+  simp only [hcomp, specOverPointEquivPrimeSpectrum, Equiv.trans_apply, Equiv.apply_symm_apply,
+    algHomEquivPrimeSpectrumOfIsIntegral_map_comp]
+
+end specOverPointEquivPrimeSpectrum
 
 /-- Applying `Spec` to the algebra homomorphism of a morphism over `Spec R` recovers the
 morphism. -/
