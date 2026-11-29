@@ -22,7 +22,7 @@ open CategoryTheory CategoryTheory.Limits
 
 namespace AlgebraicGeometry.Scheme
 
-universe u
+universe w u
 
 /-- Base change along an affine morphism preserves covering sieves on affine sources. -/
 theorem Hom.coverPreserving_affineEtaleSourceBaseChange {X Y : Scheme.{u}} (f : X ⟶ Y)
@@ -34,7 +34,7 @@ theorem Hom.coverPreserving_affineEtaleSourceBaseChange {X Y : Scheme.{u}} (f : 
 /-- Affine-source base change preserves étale 1-hypercovers. -/
 instance Hom.preservesOneHypercovers_affineEtaleSourceBaseChange {X Y : Scheme.{u}} (f : X ⟶ Y)
     [IsAffineHom f] :
-    f.affineEtaleSourceBaseChange.PreservesOneHypercovers.{u} Y.affineEtaleSourceTopology
+    f.affineEtaleSourceBaseChange.PreservesOneHypercovers.{w} Y.affineEtaleSourceTopology
       X.affineEtaleSourceTopology :=
   Functor.PreservesOneHypercovers.of_coverPreserving f.coverPreserving_affineEtaleSourceBaseChange
 
