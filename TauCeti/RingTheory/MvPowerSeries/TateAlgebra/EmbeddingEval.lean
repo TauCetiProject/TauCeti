@@ -123,8 +123,8 @@ theorem eq_zero_of_restrictedEval₂_algHom_arg_eq_zero
     rw [← restrictedEval₂_algebraMap_arg_eq_familyEval g z hzR]
     dsimp only [g]
     rw [restrictedEval₂_restrictedLinearSubst A (RingHom.id R) hA]
-    simp only [restrictedEval₂_apply, harg] at h ⊢
+    rw [restrictedEval₂_congr _ _ _ _ (hbound y hy) harg]
     exact h y hy
-  exact restrictedLinearSubst_injective A hA hu (by simpa [g] using hg)
+  exact restrictedLinearSubst_injective_of_isUnit A hA hu (by simpa [g] using hg)
 
 end TauCeti.MvPowerSeries

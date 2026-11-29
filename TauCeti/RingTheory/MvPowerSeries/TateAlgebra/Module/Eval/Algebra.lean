@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Eval
-public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Module.Eval
+public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Module.Eval.Basic
 
 /-!
 # Comparing algebra-valued and module-valued evaluation

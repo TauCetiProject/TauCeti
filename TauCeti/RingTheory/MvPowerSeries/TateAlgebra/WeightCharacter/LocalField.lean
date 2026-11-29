@@ -50,6 +50,19 @@ private theorem exists_common_radius [∀ i, Fact (0 < r i)] [∀ i, Fact (0 < s
   · exact fun i ↦ (min_le_left _ _).trans (hδrs i).1.le
   · exact fun i ↦ (min_le_left _ _).trans (hδrs i).2.le
 
+private theorem restrictedEval₂_radius_expansion_eq_char {O : Type*} [CommRing O]
+    {t c : Fin k → ℝ} {τ : Fin k → O →+* R} (w : AnalyticWeight R τ t)
+    (hc : ∀ i, 0 ≤ c i) (hct : c ≤ t) (a : Fin k → R) (ha : ∀ i, ‖a i‖ ≤ c i)
+    (z : O) (hcoord : ∀ i, τ i z = a i) (u : Oˣ) (hu : (u : O) = 1 + z) :
+    restrictedEval₂ (RingHom.id R) a (fun _ ↦ le_rfl) ha
+      (restrictedRadiusHom hc hct w.expansion) = w.char u := by
+  have hz (i : Fin k) : ‖τ i z‖ ≤ t i := by
+    rw [hcoord]
+    exact (ha i).trans (hct i)
+  rw [restrictedEval₂_restrictedRadiusHom]
+  rw [← restrictedEval₂_congr _ _ _ hz (fun i ↦ (ha i).trans (hct i)) (funext hcoord)]
+  exact (w.char_eq_restrictedEval₂ u z hz hu).symm
+
 /-- Expansions of the same local unit character have the same formal coefficients, even when
 the polyradii at which the two series are restricted differ. The coordinates come from the full
 family of embeddings. The bounded `ℚ_p`-linear maps `φ j : R → L j` must jointly separate the
@@ -94,14 +107,18 @@ theorem coe_expansion_eq_of_char_eq [∀ i, Fact (0 < r i)] [∀ i, Fact (0 < s 
     apply isUnit_unitClosedBall_of_norm_sub_one_lt
     simpa [z] using hy.trans_lt (hδε.trans_lt hε1)
   obtain ⟨u, hu⟩ := hu
+  have hcoord (i : Fin k) :
+      ((algebraMap K R).comp
+        ((σ i).toRingHom.comp (Subring.unitClosedBall F).subtype)) z =
+      algebraMap K R (σ i y) := by
+    rw [RingHom.comp_apply, RingHom.comp_apply, Subring.subtype_apply]
+    rfl
+  have heval {t : Fin k → ℝ} (hct : c ≤ t)
+      (w : AnalyticWeight R (fun i ↦
+        (algebraMap K R).comp ((σ i).toRingHom.comp (Subring.unitClosedBall F).subtype)) t) :=
+    restrictedEval₂_radius_expansion_eq_char w (fun _ ↦ hε.le) hct _ (hbound y hy) z hcoord u hu
   rw [map_sub, sub_eq_zero]
-  calc
-    _ = κ.char u :=
-      (restrictedEval₂_restrictedRadiusHom _ hcr _ _ _ (hbound y hy) κ.expansion).trans
-        (κ.char_eq_restrictedEval₂ u z (fun i ↦ (hbound y hy i).trans (hcr i)) hu).symm
-    _ = κ'.char u := DFunLike.congr_fun hchar u
-    _ = _ := (κ'.char_eq_restrictedEval₂ u z (fun i ↦ (hbound y hy i).trans (hcs i)) hu).trans
-      (restrictedEval₂_restrictedRadiusHom _ hcs _ _ _ (hbound y hy) κ'.expansion).symm
+  exact (heval hcr κ).trans ((DFunLike.congr_fun hchar u).trans (heval hcs κ').symm)
 
 /-- At fixed polyradii the local unit character determines the analytic weight, hence its
 automorphy factor and slash action. -/

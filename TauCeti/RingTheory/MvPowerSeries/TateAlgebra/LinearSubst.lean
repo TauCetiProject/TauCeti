@@ -13,9 +13,9 @@ public import TauCeti.RingTheory.MvPowerSeries.Substitution
 # Linear substitutions of restricted power series
 
 A matrix whose entries satisfy the bounds `‖Aᵢⱼ‖ sⱼ ≤ rᵢ` pulls restricted series on the
-polydisc of radii `r` back to the polydisc of radii `s`. An invertible matrix gives an
-injective pullback. The proof uses the formal inverse and requires a radius bound
-only on the forward matrix. The matrix-first API is `Matrix.restrictedLinearSubst`.
+polydisc of radii `r` back to the polydisc of radii `s`. A matrix with a right inverse gives an
+injective pullback. The proof uses formal substitution by the right inverse and requires
+radius bounds only on the forward matrix. The matrix-first API is `Matrix.restrictedLinearSubst`.
 -/
 
 public section
@@ -83,7 +83,8 @@ theorem restrictedEval₂_restrictedLinearSubst (A : Matrix (Fin k) (Fin m) R)
     (hφ : ∀ a, ‖φ a‖ ≤ ‖a‖) (hx : ∀ j, ‖x j‖ ≤ s j)
     (f : IsRestricted.subring (R := R) r) :
     restrictedEval₂ φ x hφ hx (restrictedLinearSubst A hA f) =
-      restrictedEval₂ φ (A.map φ *ᵥ x) hφ ((A.map φ).norm_mulVec_le_of_bound (fun i ↦ Fact.out)
+      restrictedEval₂ φ (A.map φ *ᵥ x) hφ
+        ((A.map φ).norm_mulVec_apply_le_of_bound (fun i ↦ Fact.out)
         (fun i j ↦ (mul_le_mul_of_nonneg_right (hφ _) (Fact.out : 0 < s j).le).trans
           (hA i j)) x hx) f := by
   let g : Fin k → IsRestricted.subring (R := R) s := fun i ↦
@@ -105,34 +106,42 @@ theorem restrictedEval₂_restrictedLinearSubst (A : Matrix (Fin k) (Fin m) R)
   rw [restrictedEval₂_restrictedAnalyticSubst φ hφ x hx g hg]
   simp only [h]
 
-/-- An invertible linear change of variables gives an injective pullback. Only the forward
+/-- A linear map with a right inverse gives an injective pullback. Only the forward
 matrix needs to satisfy the radius bounds. -/
-theorem restrictedLinearSubst_injective {s : Fin k → ℝ} [∀ i, Fact (0 < s i)]
-    (A : Matrix (Fin k) (Fin k) R) (hA : ∀ i j, ‖A i j‖ * s j ≤ r i) (h : IsUnit A) :
+theorem restrictedLinearSubst_injective (A : Matrix (Fin k) (Fin m) R)
+    (hA : ∀ i j, ‖A i j‖ * s j ≤ r i) (B : Matrix (Fin m) (Fin k) R) (hAB : A * B = 1) :
     Function.Injective (restrictedLinearSubst A hA) := by
-  obtain ⟨u, rfl⟩ := h
-  let a : Fin k → MvPowerSeries (Fin k) R := fun i ↦ ∑ j, C ((u : Matrix _ _ R) i j) * X j
-  let b : Fin k → MvPowerSeries (Fin k) R := fun i ↦
-    ∑ j, C ((↑(u⁻¹) : Matrix (Fin k) (Fin k) R) i j) * X j
+  let a : Fin k → MvPowerSeries (Fin m) R := fun i ↦ ∑ j, C (A i j) * X j
+  let b : Fin m → MvPowerSeries (Fin k) R := fun i ↦ ∑ j, C (B i j) * X j
   have ha : HasSubst a := hasSubst_of_constantCoeff_zero fun i ↦ by simp [a]
   have hb : HasSubst b := hasSubst_of_constantCoeff_zero fun i ↦ by simp [b]
   have hcomp : (fun i ↦ subst b (a i)) = X := by
     funext i
-    have ha' : a = (u : Matrix (Fin k) (Fin k) R).map C *ᵥ X := by
+    have ha' : a = A.map C *ᵥ X := by
       funext j
       simp only [a, mulVec_apply_eq_sum, Matrix.map_apply]
-    have hb' : b = (↑(u⁻¹) : Matrix (Fin k) (Fin k) R).map C *ᵥ X := by
+    have hb' : b = B.map C *ᵥ X := by
       funext j
       simp only [b, mulVec_apply_eq_sum, Matrix.map_apply]
-    rw [ha', hb', subst_map_mulVec, u.mul_inv]
+    rw [ha', hb', subst_map_mulVec, hAB]
     simp
   intro f g hfg
   apply Subtype.ext
   have e := congrArg (fun f : IsRestricted.subring (R := R) s ↦
-    subst b (f : MvPowerSeries (Fin k) R)) hfg
+    subst b (f : MvPowerSeries (Fin m) R)) hfg
   have h' : subst b (subst a (f : MvPowerSeries (Fin k) R)) =
       subst b (subst a (g : MvPowerSeries (Fin k) R)) := by
     simpa only [coe_restrictedLinearSubst, a] using e
-  simpa only [subst_comp_subst_apply ha hb, hcomp, subst_self, id_eq] using h'
+  rw [subst_comp_subst_apply ha hb, subst_comp_subst_apply ha hb, hcomp] at h'
+  simpa only [subst_self, id_eq] using h'
+
+/-- An invertible linear change of variables gives an injective pullback, with radius bounds
+only on the forward matrix. -/
+theorem restrictedLinearSubst_injective_of_isUnit {s : Fin k → ℝ} [∀ i, Fact (0 < s i)]
+    (A : Matrix (Fin k) (Fin k) R) (hA : ∀ i j, ‖A i j‖ * s j ≤ r i) (h : IsUnit A) :
+    Function.Injective (restrictedLinearSubst A hA) := by
+  obtain ⟨u, rfl⟩ := h
+  exact restrictedLinearSubst_injective (r := r) (s := s)
+    (↑u : Matrix (Fin k) (Fin k) R) hA (↑(u⁻¹) : Matrix (Fin k) (Fin k) R) u.mul_inv
 
 end Matrix
