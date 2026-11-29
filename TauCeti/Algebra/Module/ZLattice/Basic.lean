@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.ZLattice.Basic
+import TauCeti.Algebra.Module.ZLattice.BaseChange
 import TauCeti.LinearAlgebra.Basis.RestrictScalars
 
 /-!
@@ -74,6 +75,8 @@ For a finite index type `d`, the integer vectors `d → ℤ` are the standard la
   full lattice are linearly independent.
 * `ZLattice.instDiscreteTopologySpanSingleton`: the `ℤ`-span of a single vector in a real normed
   space is discrete.
+* `AddMonoidHom.exists_continuousLinearMap_eq_on_lattice`: an additive homomorphism from a full
+  lattice into a real topological vector space extends to a continuous `ℝ`-linear map.
 -/
 
 public section
@@ -374,3 +377,19 @@ theorem module_free_and_finite_of_injective {Λ : Type*} [AddCommGroup Λ] (f : 
     Module.Finite.equiv (LinearEquiv.ofInjective f hf).symm⟩
 
 end ZLattice
+
+namespace AddMonoidHom
+
+/-- Every additive homomorphism `F : L →+ W` from a full lattice `L` of a finite-dimensional real
+normed space `E` into a real topological vector space `W` extends to a continuous `ℝ`-linear map
+`E →L[ℝ] W` via the base-change universal property of the lattice inclusion. -/
+theorem exists_continuousLinearMap_eq_on_lattice {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] {L : Submodule ℤ E} [DiscreteTopology L]
+    [IsZLattice ℝ L] {W : Type*} [AddCommGroup W] [Module ℝ W] [TopologicalSpace W]
+    [IsTopologicalAddGroup W] [ContinuousSMul ℝ W] (F : L →+ W) :
+    ∃ B : E →L[ℝ] W, ∀ l : L, B l = F l := by
+  let h := ZLattice.isBaseChange_subtype ℝ L
+  exact ⟨LinearMap.toContinuousLinearMap (h.lift F.toIntLinearMap),
+    fun l ↦ h.lift_eq F.toIntLinearMap l⟩
+
+end AddMonoidHom
