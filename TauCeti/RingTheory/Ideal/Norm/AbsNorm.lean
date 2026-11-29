@@ -8,12 +8,15 @@ module
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
+public import Mathlib.RingTheory.Localization.AtPrime.Basic
+import Mathlib.LinearAlgebra.Quotient.Pi
 import Mathlib.RingTheory.DedekindDomain.Factorization
 import Mathlib.RingTheory.Ideal.Int
 import Mathlib.RingTheory.RamificationInertia.Inertia
 import TauCeti.Algebra.CharZero.ModuleFinite
 import TauCeti.Data.ZMod.Divisibility
 import TauCeti.RingTheory.Norm.Congruence
+import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # The absolute ideal norm under ring isomorphisms, prime factorizations, and congruences
@@ -168,6 +171,39 @@ theorem coe_subtypeCardQuotEquiv_symm_apply {R M N : Type*} [Ring R] [AddCommGro
     ((subtypeCardQuotEquiv e n).symm P : Submodule R M) = P.val.comap (e : M →ₗ[R] N) :=
   by
   simp [subtypeCardQuotEquiv]
+
+/-- The multiples of a natural number divisible by the index of a submodule lie in it. -/
+theorem span_natCast_smul_top_le_of_cardQuot_dvd {R M : Type*} [CommRing R] [AddCommGroup M]
+    [Module R M] (N : Submodule R M) {i : ℕ} (hN : N.cardQuot ∣ i) :
+    Ideal.span {(i : R)} • (⊤ : Submodule R M) ≤ N := by
+  obtain ⟨k, hk⟩ := hN
+  refine span_smul_le_iff.mpr fun r hr x _ ↦ ?_
+  rw [Set.mem_singleton_iff.mp hr, Nat.cast_smul_eq_nsmul, hk, mul_nsmul]
+  exact N.toAddSubgroup.nsmul_mem (N.toAddSubgroup.nsmul_index_mem x) k
+
+/-- A finitely generated module has finitely many submodules of index `i` whenever the
+base ring modulo `i` is finite. -/
+theorem finite_submodule_cardQuot_eq {R M : Type*} [CommRing R] [AddCommGroup M]
+    [Module R M] [Module.Finite R M] (i : ℕ) [Finite (R ⧸ Ideal.span {(i : R)})] :
+    Finite {N : Submodule R M // N.cardQuot = i} := by
+  let B : Submodule R M := Ideal.span {(i : R)} • ⊤
+  have : Finite (M ⧸ B) := Module.finite_of_finite (R ⧸ Ideal.span {(i : R)})
+  have : Finite (Submodule R (M ⧸ B)) := Finite.of_injective SetLike.coe SetLike.coe_injective
+  refine Finite.of_injective
+    (fun N : {N : Submodule R M // N.cardQuot = i} ↦
+      (comapMkQRelIso B).symm ⟨N.val, N.val.span_natCast_smul_top_le_of_cardQuot_dvd
+        (by rw [N.property])⟩) ?_
+  intro N N' h
+  exact Subtype.ext (congrArg (fun P : Set.Ici B ↦ P.val) ((comapMkQRelIso B).symm.injective h))
+
+/-- The index of a product of submodules of a finite dependent family is the product of
+their indices. -/
+theorem cardQuot_pi {R : Type*} [CommRing R] {ι : Type*} [Fintype ι]
+    {X : ι → Type*} [∀ k, AddCommGroup (X k)] [∀ k, Module R (X k)]
+    (N : ∀ k, Submodule R (X k)) :
+    (Submodule.pi Set.univ N).cardQuot = ∏ k, (N k).cardQuot := by
+  classical
+  simp only [cardQuot_apply, Nat.card_congr (Submodule.quotientPi N).toEquiv, Nat.card_pi]
 
 /-- A left ideal contains its index (which is `0` if the index is infinite). -/
 theorem natCast_cardQuot_mem {R : Type*} [Ring R] (I : Submodule R R) : (I.cardQuot : R) ∈ I := by
@@ -402,3 +438,33 @@ theorem cardQuot_span_singleton_smul (a : R) {s : M} (hs : s ≠ 0) :
   rw [hmap, cardQuot_map_of_injective (smul_left_injective R hs), LinearMap.range_toSpanSingleton]
 
 end Submodule
+
+namespace IsDedekindDomain.HeightOneSpectrum
+
+variable {R : Type*} [CommRing R] [IsDedekindDomain R]
+
+/-- The absolute norm of a height-one prime is the cardinality of the residue field at it. -/
+theorem absNorm_eq_residueCard (P : HeightOneSpectrum R) :
+    Ideal.absNorm P.asIdeal =
+      Nat.card (IsLocalRing.ResidueField (Localization.AtPrime P.asIdeal)) :=
+  (Ideal.absNorm_of_ne_bot P.ne_bot).trans ((Submodule.cardQuot_apply P.asIdeal).trans
+    (Nat.card_congr (IsLocalization.AtPrime.equivQuotMaximalIdeal P.asIdeal
+      (Localization.AtPrime P.asIdeal)).toEquiv))
+
+/-- Localizing a Dedekind domain with finite quotients at a height-one prime gives a finite
+residue field. -/
+theorem finite_residueField [Ring.HasFiniteQuotients R] (P : HeightOneSpectrum R) :
+    Finite (IsLocalRing.ResidueField (Localization.AtPrime P.asIdeal)) :=
+  let _ : Finite (R ⧸ P.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient P.ne_bot
+  Finite.of_equiv _ (IsLocalization.AtPrime.equivQuotMaximalIdeal P.asIdeal
+    (Localization.AtPrime P.asIdeal)).toEquiv
+
+/-- The absolute norm of a height-one prime in a Dedekind domain with finite quotients
+is greater than one. -/
+theorem one_lt_absNorm [Ring.HasFiniteQuotients R] (P : HeightOneSpectrum R) :
+    1 < Ideal.absNorm P.asIdeal := by
+  have := P.finite_residueField
+  rw [P.absNorm_eq_residueCard]
+  exact Finite.one_lt_card
+
+end IsDedekindDomain.HeightOneSpectrum

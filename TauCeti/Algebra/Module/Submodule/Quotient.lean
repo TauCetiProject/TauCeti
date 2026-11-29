@@ -159,6 +159,29 @@ end Quotient
 
 end QuotientInterval
 
+/-- Restriction of scalars preserves all submodules when every larger-ring scalar acts
+as some smaller-ring scalar. -/
+def equivOfScalarAction {R A X : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    [AddCommGroup X] [Module R X] [Module A X] [IsScalarTower R A X]
+    (h : ∀ a : A, ∃ r : R, ∀ x : X, r • x = a • x) :
+    Submodule R X ≃ Submodule A X where
+  toFun N :=
+    { N.toAddSubmonoid with
+      smul_mem' := fun a x hx ↦ by
+        obtain ⟨r, hr⟩ := h a
+        rw [← hr x]
+        exact N.smul_mem r hx }
+  invFun N := N.restrictScalars R
+  left_inv N := by ext x; rfl
+  right_inv N := by ext x; rfl
+
+/-- Extending scalar stability along `equivOfScalarAction` preserves the additive subgroup. -/
+theorem toAddSubgroup_equivOfScalarAction {R A X : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [AddCommGroup X] [Module R X] [Module A X] [IsScalarTower R A X]
+    (h : ∀ a : A, ∃ r : R, ∀ x : X, r • x = a • x) (N : Submodule R X) :
+    (equivOfScalarAction h N).toAddSubgroup = N.toAddSubgroup :=
+  (rfl)
+
 end Submodule
 
 namespace LinearMap

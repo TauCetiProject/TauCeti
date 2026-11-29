@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
+public import Mathlib.LinearAlgebra.TensorProduct.Quotient
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import TauCeti.RingTheory.Localization.AtPrime.FractionRing
 
@@ -199,6 +200,45 @@ theorem valuation_maximalIdeal_localizationAtPrime (x : K) :
     hleft, hu, one_mul, hright,
     (v.integers_valuation_of_isLocalizationAtPrime
       (Localization.AtPrime v.asIdeal) (K := K)).valuation_unit u]
+
+open scoped TensorProduct
+open Function IsLocalRing TensorProduct
+
+/-- Localizing a product of distinct height-one prime powers at one of the primes
+retains just that prime's power. -/
+theorem map_prod_prime_powers {R : Type*} [CommRing R] [IsDedekindDomain R]
+    {ι : Type*} [Fintype ι]
+    (P : ι → HeightOneSpectrum R) (a : ι → ℕ) (hP : Injective P) (k : ι) :
+    (∏ l, (P l).asIdeal ^ a l).map (algebraMap R (Localization.AtPrime (P k).asIdeal)) =
+      maximalIdeal (Localization.AtPrime (P k).asIdeal) ^ a k := by
+  classical
+  rw [← Ideal.mapHom_apply, map_prod, Finset.prod_eq_single k, Ideal.mapHom_apply, Ideal.map_pow,
+    IsLocalization.AtPrime.map_eq_maximalIdeal]
+  · intro l _ hl
+    have hle : ¬ (P l).asIdeal ≤ (P k).asIdeal := fun h ↦
+      hl (hP (HeightOneSpectrum.ext ((P l).isMaximal.eq_of_le (P k).isPrime.ne_top h)))
+    rw [Ideal.mapHom_apply, Ideal.map_pow,
+      IsLocalization.AtPrime.map_eq_top_of_not_le (Localization.AtPrime (P k).asIdeal) hle,
+      ← Ideal.one_eq_top, one_pow]
+  · simp
+
+/-- Reduction of the localized module modulo a maximal ideal power agrees with base
+change of the original module to the corresponding prime-power quotient. -/
+noncomputable def quotientTensorEquivAtPrime {R : Type*} [CommRing R] [IsDedekindDomain R]
+    (P : HeightOneSpectrum R) (M : Type*) [AddCommGroup M] [Module R M] (n : ℕ) :
+    ((R ⧸ P.asIdeal ^ n) ⊗[R] M) ≃ₗ[R]
+      ((Localization.AtPrime P.asIdeal ⊗[R] M) ⧸
+        maximalIdeal (Localization.AtPrime P.asIdeal) ^ n •
+          (⊤ : Submodule (Localization.AtPrime P.asIdeal)
+            (Localization.AtPrime P.asIdeal ⊗[R] M))) := by
+  let A := Localization.AtPrime P.asIdeal
+  let B := A ⧸ maximalIdeal A ^ n
+  let e : (R ⧸ P.asIdeal ^ n) ≃ₗ[R] B :=
+    (IsLocalization.AtPrime.equivQuotMaximalIdealPow P.asIdeal A n).toLinearEquiv
+  exact (TensorProduct.congr e (LinearEquiv.refl R M)).trans
+    (((AlgebraTensorModule.cancelBaseChange R A A B M).symm.trans
+      ((TensorProduct.comm A B (A ⊗[R] M)).trans
+        (tensorQuotEquivQuotSMul (A ⊗[R] M) (maximalIdeal A ^ n)))).restrictScalars R)
 
 end IsDedekindDomain.HeightOneSpectrum
 
