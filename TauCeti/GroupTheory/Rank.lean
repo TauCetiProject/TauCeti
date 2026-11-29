@@ -13,6 +13,8 @@ public import Mathlib.GroupTheory.SpecificGroups.Cyclic
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import TauCeti.Algebra.Module.SpanRank
 public import TauCeti.GroupTheory.Finiteness
+public import TauCeti.GroupTheory.PGroup.Basic
+public import TauCeti.LinearAlgebra.FreeModule.ModN
 import Mathlib.Algebra.EuclideanDomain.Int
 import Mathlib.LinearAlgebra.Dimension.Constructions
 
@@ -31,6 +33,10 @@ generators of a finitely generated group (Nikulin's length `l(M)` when `M` is fi
   surjective `Int.cast : ℤ → R`, `AddGroup.rank M = finrank R M`
   (`AddGroup.rank_eq_finrank_of_intCast_surjective`), in particular for `R = ℤ`
   (`AddGroup.rank_eq_finrank`) and nontrivial `R = ZMod n` (`AddGroup.rank_eq_finrank_zmod`).
+* For a finite abelian `p`-group `G` (`IsAddPGroup p G` with `p` prime), the Frattini / Burnside
+  reduction identifies `AddGroup.rank G` with `finrank (ZMod p) (ModN G p)`
+  (`IsAddPGroup.rank_eq_finrank_modN`), so generator rank is additive on binary and finite indexed
+  products of finite abelian `p`-groups (`IsAddPGroup.rank_prod`, `IsAddPGroup.rank_pi`).
 * Generator ranks of cyclic groups `ZMod n` (`AddGroup.rank_zmod`, `AddGroup.rank_zmod_prime_pow`)
   and finite products `∀ i, ZMod (n i)` with a common prime divisor (`AddGroup.rank_pi_zmod`).
 * Generator rank of a join of two finitely generated subgroups (`Subgroup.rank_sup_le`).
@@ -41,6 +47,8 @@ generators of a finitely generated group (Nikulin's length `l(M)` when `M` is fi
 * `AddGroup.rank_eq_spanFinrank`, `AddGroup.rank_eq_spanFinrank_of_intCast_surjective`
 * `AddGroup.rank_eq_finrank_of_intCast_surjective`, `AddGroup.rank_eq_finrank`,
   `AddGroup.rank_eq_finrank_zmod`
+* `IsAddPGroup.eq_top_of_map_mkQ_eq_top`, `IsAddPGroup.rank_eq_finrank_modN`,
+  `IsAddPGroup.rank_prod`, `IsAddPGroup.rank_pi`
 * `AddGroup.rank_zmod`, `AddGroup.rank_zmod_prime_pow`, `AddGroup.rank_pi_zmod`
 * `Subgroup.rank_sup_le`, `AddSubgroup.rank_sup_le`
 
@@ -181,6 +189,84 @@ theorem rank_pi_zmod {ι : Type*} [Fintype ι] (n : ι → ℕ) {p : ℕ}
       _ ≤ AddGroup.rank (∀ i, ZMod (n i)) := AddGroup.rank_le_of_surjective f hf
 
 end AddGroup
+
+namespace IsAddPGroup
+
+/-- An additive subgroup of a finite abelian `p`-group is `⊤` if its image under `ModN.mkQ p` is
+`⊤`. -/
+theorem eq_top_of_map_mkQ_eq_top {p : ℕ} {G : Type*} [AddCommGroup G] [Finite G]
+    (hG : IsAddPGroup p G) {H : AddSubgroup G} (hmap : H.map (ModN.mkQ p) = ⊤) :
+    H = ⊤ := by
+  have hstep (g : G) : ∃ h ∈ H, ∃ g' : G, g = h + p • g' := by
+    have hmem : ModN.mkQ p g ∈ H.map (ModN.mkQ p) := hmap ▸ trivial
+    obtain ⟨h, hh, hgh⟩ := hmem
+    have hsub : g - h ∈ LinearMap.range (LinearMap.lsmul ℤ G (p : ℤ)) :=
+      (Submodule.Quotient.eq _).mp hgh.symm
+    obtain ⟨g', hg'⟩ := hsub
+    refine ⟨h, hh, g', ?_⟩
+    calc g = h + (g - h) := (add_sub_cancel h g).symm
+      _ = h + p • g' := by
+        rw [← hg', LinearMap.lsmul_apply, natCast_zsmul]
+  have hiter (k : ℕ) : ∀ g : G, ∃ h ∈ H, ∃ g' : G, g = h + p ^ k • g' := by
+    induction k with
+    | zero =>
+        intro g
+        exact ⟨0, H.zero_mem, g, by simp⟩
+    | succ k ih =>
+        intro g
+        obtain ⟨h₁, hh₁, g₁, rfl⟩ := ih g
+        obtain ⟨h₂, hh₂, g₂, rfl⟩ := hstep g₁
+        refine ⟨h₁ + p ^ k • h₂, H.add_mem hh₁ (H.nsmul_mem hh₂ _), g₂, ?_⟩
+        rw [nsmul_add, add_assoc, smul_smul, ← pow_succ]
+  obtain ⟨K, hkill⟩ := isAddPGroup_iff_exists_pow_nsmul_eq_zero.mp hG
+  refine eq_top_iff.mpr fun x _ ↦ ?_
+  obtain ⟨h, hh, g', rfl⟩ := hiter K x
+  simpa [hkill g'] using hh
+
+/-- **Burnside basis theorem for finite abelian `p`-groups**: for prime `p`, the minimal number of
+generators `AddGroup.rank G` of a finite abelian `p`-group `G` equals
+`finrank (ZMod p) (ModN G p)`. -/
+theorem rank_eq_finrank_modN {p : ℕ} (hp : p.Prime) {G : Type*} [AddCommGroup G] [Finite G]
+    (hG : IsAddPGroup p G) :
+    AddGroup.rank G = Module.finrank (ZMod p) (ModN G p) := by
+  classical
+  have : Fact p.Prime := ⟨hp⟩
+  have hsurj : Function.Surjective (ModN.mkQ (G := G) p) := Submodule.mkQ_surjective _
+  rw [← AddGroup.rank_eq_finrank_zmod (ModN G p)]
+  refine le_antisymm ?_ (AddGroup.rank_le_of_surjective (ModN.mkQ p) hsurj)
+  -- Any lift of a generating set of `G / pG` generates `G` modulo `p • G`, hence modulo `p ^ k • G`
+  -- for every `k`, and `p ^ k • G = 0` for large `k`.
+  obtain ⟨S, hScard, hS⟩ := AddGroup.rank_spec (ModN G p)
+  let T : Finset G := S.image (Function.surjInv hsurj)
+  have hmap : (AddSubgroup.closure (T : Set G)).map (ModN.mkQ p) = ⊤ := by
+    dsimp only [T]
+    rw [AddMonoidHom.map_closure, Finset.coe_image, ← Set.image_comp,
+      Function.comp_surjInv hsurj, Set.image_id, hS]
+  exact (AddGroup.rank_le (S := T) (hG.eq_top_of_map_mkQ_eq_top hmap)).trans
+    (Finset.card_image_le.trans_eq hScard)
+
+/-- Generator rank is additive on binary products of finite abelian `p`-groups. -/
+theorem rank_prod {p : ℕ} (hp : p.Prime) {G H : Type*} [AddCommGroup G] [AddCommGroup H]
+    [Finite G] [Finite H] (hG : IsAddPGroup p G) (hH : IsAddPGroup p H) :
+    AddGroup.rank (G × H) = AddGroup.rank G + AddGroup.rank H := by
+  have : Fact p.Prime := ⟨hp⟩
+  have : Module.Finite (ZMod p) (ModN G p) := Module.Finite.of_finite
+  have : Module.Finite (ZMod p) (ModN H p) := Module.Finite.of_finite
+  rw [(IsAddPGroup.prod hG hH).rank_eq_finrank_modN hp, hG.rank_eq_finrank_modN hp,
+    hH.rank_eq_finrank_modN hp, (ModN.prodLinearEquiv G H p).finrank_eq, Module.finrank_prod]
+
+/-- Generator rank is additive on finite indexed products of finite abelian `p`-groups. -/
+theorem rank_pi {p : ℕ} (hp : p.Prime) {ι : Type*} [Fintype ι] {G : ι → Type*}
+    [∀ i, AddCommGroup (G i)] [∀ i, Finite (G i)] (hG : ∀ i, IsAddPGroup p (G i)) :
+    AddGroup.rank (∀ i, G i) = ∑ i, AddGroup.rank (G i) := by
+  classical
+  have : Fact p.Prime := ⟨hp⟩
+  have : ∀ i, Module.Finite (ZMod p) (ModN (G i) p) := fun _ ↦ Module.Finite.of_finite
+  rw [(IsAddPGroup.pi hG).rank_eq_finrank_modN hp, (ModN.piLinearEquiv G p).finrank_eq,
+    Module.finrank_pi_fintype]
+  exact Finset.sum_congr rfl fun i _ ↦ ((hG i).rank_eq_finrank_modN hp).symm
+
+end IsAddPGroup
 
 namespace Subgroup
 

@@ -217,6 +217,7 @@ theorem hasCyclicTwoSummand_dyadicCyclic_one {θ : ℤ} (hθ : Odd θ) :
 @[simp]
 theorem not_hasCyclicTwoSummand_dyadicU (k : ℕ) : ¬ HasCyclicTwoSummand (dyadicU k) := by
   intro h
+  -- The carrier of `dyadicU k` is definitionally `ZMod (2 ^ k) × ZMod (2 ^ k)`.
   obtain ⟨⟨a, b⟩, hx2, hq⟩ := h.exists_two_nsmul_eq_zero_and_quadratic_add_self_ne_zero
   have ha : a + a = 0 := congrArg Prod.fst ((two_nsmul _).symm.trans (hx2 : (2 : ℕ) • (a, b) = 0))
   exact hq (by rw [dyadicU_quadratic (k := k) (a, b), ← map_add, ← add_mul, ha, zero_mul, map_zero])
@@ -225,6 +226,7 @@ theorem not_hasCyclicTwoSummand_dyadicU (k : ℕ) : ¬ HasCyclicTwoSummand (dyad
 @[simp]
 theorem not_hasCyclicTwoSummand_dyadicV (k : ℕ) : ¬ HasCyclicTwoSummand (dyadicV k) := by
   intro h
+  -- The carrier of `dyadicV k` is definitionally `ZMod (2 ^ k) × ZMod (2 ^ k)`.
   obtain ⟨⟨a, b⟩, hx2, hq⟩ := h.exists_two_nsmul_eq_zero_and_quadratic_add_self_ne_zero
   have h2 := Prod.mk.inj ((two_nsmul (a, b)).symm.trans (hx2 : (2 : ℕ) • (a, b) = 0))
   have hsum : (a ^ 2 + a * b + b ^ 2) + (a ^ 2 + a * b + b ^ 2) = 0 := by

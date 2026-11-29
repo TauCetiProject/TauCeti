@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Group.Generators
 public import TauCeti.Algebra.Group.Primary.Decomposition
 public import TauCeti.GroupTheory.Rank
+import TauCeti.Algebra.Group.Primary.Basic
 import TauCeti.Algebra.Group.Primary.Card
 
 /-!
@@ -17,7 +18,8 @@ The least number of generators of a finite abelian group, Nikulin's length `l(A)
 of the least numbers for its prime-primary components. We use the canonical primary decomposition
 and state the result both for Mathlib's `Submodule.spanFinrank` over `ℤ` and for Mathlib's
 `AddGroup.rank`, which agree by `AddGroup.rank_eq_spanFinrank`. A primary component therefore
-never needs more generators than the group.
+never needs more generators than the group, and the generator rank of a `p`-primary component is
+additive on binary products (`AddGroup.rank_primaryComponent_prod`).
 The maximum is taken over the prime divisors of the group order; for the trivial group the
 prime-divisor set is empty and the maximum is zero.
 
@@ -26,6 +28,7 @@ prime-divisor set is empty and the maximum is zero.
 * `TauCeti.AddCommGroup.spanFinrank_eq_sup_primaryComponents`
 * `AddGroup.rank_eq_sup_primaryComponents`
 * `AddGroup.rank_primaryComponent_le`
+* `AddGroup.rank_primaryComponent_prod`
 
 ## References
 
@@ -88,5 +91,16 @@ theorem rank_primaryComponent_le (A : Type*) [AddCommGroup A] [Finite A] {p : �
         rw [TauCeti.AddCommGroup.natCard_primaryComponent A hp,
           Nat.factorization_eq_zero_of_not_dvd h, pow_zero])).1
     simp [AddGroup.rank_eq_zero]
+
+/-- On any binary product of finite abelian groups, the generator rank of the `p`-primary component
+is additive for prime `p`. -/
+theorem rank_primaryComponent_prod (A B : Type*) [AddCommGroup A] [AddCommGroup B]
+    [Finite A] [Finite B] {p : ℕ} (hp : p.Prime) :
+    AddGroup.rank (AddCommGroup.primaryComponent (A × B) p) =
+      AddGroup.rank (AddCommGroup.primaryComponent A p) +
+        AddGroup.rank (AddCommGroup.primaryComponent B p) := by
+  rw [AddGroup.rank_congr (AddCommGroup.primaryComponentProdAddEquiv A B p),
+    (AddCommGroup.primaryComponent.isAddPGroup A p).rank_prod hp
+      (AddCommGroup.primaryComponent.isAddPGroup B p)]
 
 end AddGroup

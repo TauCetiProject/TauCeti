@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Group.Primary.Rank
+public import TauCeti.GroupTheory.Rank
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.Decomposition
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.Dyadic.Relations
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.Dyadic.SmallRelations
@@ -408,32 +408,35 @@ theorem IsAdmissible.realizationDet_ne_zero {g : NikulinGenerator} (hg : g.IsAdm
 quadratic module equals `g.rank` (`1` for cyclic generators, `2` for `u` and `v`). -/
 theorem IsAdmissible.rank_toFiniteQuadraticModule {g : NikulinGenerator} (hg : g.IsAdmissible) :
     AddGroup.rank g.toFiniteQuadraticModule = g.rank := by
+  have hrank_prod (k : ℕ) (hk : 0 < k) : AddGroup.rank (ZMod (2 ^ k) × ZMod (2 ^ k)) = 2 := by
+    have hZ : IsAddPGroup 2 (ZMod (2 ^ k)) := IsAddPGroup.of_card (Nat.card_zmod (2 ^ k))
+    rw [hZ.rank_prod Nat.prime_two hZ, AddGroup.rank_zmod_prime_pow Nat.prime_two hk]
   cases g with
   | oddCyclic p k hp hodd θ =>
+      -- The carrier of `oddCyclic (p ^ k) hodd.pow θ` is definitionally `ZMod (p ^ k)`.
       rw [toFiniteQuadraticModule_oddCyclic, rank_oddCyclic,
         AddGroup.rank_congr
           (AddEquiv.refl _ : FiniteQuadraticModule.oddCyclic (p ^ k) hodd.pow θ ≃+ ZMod (p ^ k))]
       exact AddGroup.rank_zmod_prime_pow hp ((isAdmissible_oddCyclic_iff p k hp hodd θ).mp hg).1
   | dyadicCyclic k hk θ =>
       have : NeZero k := ⟨hk.ne'⟩
+      -- The carrier of `dyadicCyclic k θ` is definitionally `ZMod (2 ^ k)`.
       rw [toFiniteQuadraticModule_dyadicCyclic, rank_dyadicCyclic,
         AddGroup.rank_congr
           (AddEquiv.refl _ : FiniteQuadraticModule.dyadicCyclic k θ ≃+ ZMod (2 ^ k))]
       exact AddGroup.rank_zmod_prime_pow Nat.prime_two hk
   | dyadicU k =>
-      have hk : 0 < k := (isAdmissible_dyadicU_iff k).mp hg
-      have hZ : IsAddPGroup 2 (ZMod (2 ^ k)) := IsAddPGroup.of_card (Nat.card_zmod (2 ^ k))
-      rw [toFiniteQuadraticModule_dyadicU, rank_dyadicU]
-      trans AddGroup.rank (ZMod (2 ^ k) × ZMod (2 ^ k))
-      · exact AddGroup.rank_congr (AddEquiv.refl _)
-      · rw [hZ.rank_prod Nat.prime_two hZ, AddGroup.rank_zmod_prime_pow Nat.prime_two hk]
+      -- The carrier of `dyadicU k` is definitionally `ZMod (2 ^ k) × ZMod (2 ^ k)`.
+      rw [toFiniteQuadraticModule_dyadicU, rank_dyadicU,
+        AddGroup.rank_congr
+          (AddEquiv.refl _ : FiniteQuadraticModule.dyadicU k ≃+ ZMod (2 ^ k) × ZMod (2 ^ k))]
+      exact hrank_prod k ((isAdmissible_dyadicU_iff k).mp hg)
   | dyadicV k =>
-      have hk : 0 < k := (isAdmissible_dyadicV_iff k).mp hg
-      have hZ : IsAddPGroup 2 (ZMod (2 ^ k)) := IsAddPGroup.of_card (Nat.card_zmod (2 ^ k))
-      rw [toFiniteQuadraticModule_dyadicV, rank_dyadicV]
-      trans AddGroup.rank (ZMod (2 ^ k) × ZMod (2 ^ k))
-      · exact AddGroup.rank_congr (AddEquiv.refl _)
-      · rw [hZ.rank_prod Nat.prime_two hZ, AddGroup.rank_zmod_prime_pow Nat.prime_two hk]
+      -- The carrier of `dyadicV k` is definitionally `ZMod (2 ^ k) × ZMod (2 ^ k)`.
+      rw [toFiniteQuadraticModule_dyadicV, rank_dyadicV,
+        AddGroup.rank_congr
+          (AddEquiv.refl _ : FiniteQuadraticModule.dyadicV k ≃+ ZMod (2 ^ k) × ZMod (2 ^ k))]
+      exact hrank_prod k ((isAdmissible_dyadicV_iff k).mp hg)
 
 end NikulinGenerator
 
@@ -578,6 +581,7 @@ noncomputable def primaryComponentOrthogonalSumNikulinGeneratorsIsometry {p : �
       Isometry ((orthogonalSumNikulinGenerators gs).primaryComponent p)
         (orthogonalSumNikulinGenerators (gs.filter fun g ↦ g.prime = p))
   | [] =>
+    -- The carrier of `A.primaryComponent p` is `↥(AddCommGroup.primaryComponent A p)`.
     haveI : Subsingleton ((orthogonalSumNikulinGenerators []).primaryComponent p) :=
       inferInstanceAs (Subsingleton (AddCommGroup.primaryComponent
         (orthogonalSumNikulinGenerators []) p))
@@ -814,21 +818,14 @@ theorem ofPi_generators {n : ℕ} (g : Fin n → NikulinGenerator)
     (hg : ∀ i, (g i).IsAdmissible) :
     (ofPi g hg).generators = List.ofFn g := (rfl)
 
-/-- For prime `p`, the order of `A.primaryComponent p` is the product of the orders of the
-`p`-primary generators in `D`. -/
-theorem natCard_primaryComponent_eq (D : NikulinDecomposition A) {p : ℕ} (hp : p.Prime) :
-    Nat.card (A.primaryComponent p) =
-      ((D.generators.filter fun g ↦ g.prime = p).map
-        fun g ↦ Nat.card g.toFiniteQuadraticModule).prod :=
-  (D.primaryComponent hp).natCard_eq
-
 /-- At any prime `p`, the product of `realizationDet` across the `p`-primary generators of `D`
 equals the product of their `realizationUnit`s times `Nat.card (A.primaryComponent p)`. -/
 theorem prod_realizationDet_filter_eq (D : NikulinDecomposition A) {p : ℕ} (hp : p.Prime) :
     ((D.generators.filter fun g ↦ g.prime = p).map NikulinGenerator.realizationDet).prod =
       ((D.generators.filter fun g ↦ g.prime = p).map NikulinGenerator.realizationUnit).prod *
         (Nat.card (A.primaryComponent p) : ℤ) := by
-  rw [D.natCard_primaryComponent_eq hp, Nat.cast_list_prod, List.map_map, ← List.prod_map_mul]
+  rw [(D.primaryComponent hp).natCard_eq, primaryComponent_generators, Nat.cast_list_prod,
+    List.map_map, ← List.prod_map_mul]
   congr 1
   exact List.map_congr_left fun g _ ↦ g.realizationDet_eq_realizationUnit_mul_natCard
 
