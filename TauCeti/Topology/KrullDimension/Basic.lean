@@ -59,7 +59,8 @@ closed, since a proper specialization of such a point would have codimension at 
 * `Topology.IsInducing.height_apply_eq_height`: an inducing specializing map preserves point
   height; `Topology.IsClosedEmbedding.height_apply_eq_height` is the case of a closed embedding.
 * `Topology.IsInducing.coheight_apply_eq_coheight`: dually, an inducing generalizing map
-  preserves the codimension of a point, with no sobriety or separation axiom.
+  preserves the codimension of a point, with no sobriety or separation axiom;
+  `Topology.IsInducing.coheight_subtype_eq` is its version for subsets matched by the map.
 * `SpecializingMap.topologicalKrullDim_le_of_surjective`: a surjective specializing map from
   a T₀ space to a quasi-sober space cannot increase dimension; source sobriety is unnecessary.
 * `GeneralizingMap.coheight_apply_le_coheight`: a continuous generalizing map cannot increase
@@ -249,23 +250,6 @@ theorem GeneralizingMap.topologicalKrullDim_le_of_surjective {X Y : Type*}
   exact (WithBot.coe_le_coe.mpr (hf.coheight_apply_le_coheight hcont x)).trans
     (TauCeti.coheight_le_topologicalKrullDim x)
 
-attribute [local instance] specializationPreorder in
-/-- Along an open embedding `f`, the coheight of a point `x` of a subset `T` of the source, in the
-specialization order of `T`, is the coheight of `f x` in a subset `F` of the target with
-`v ∈ T ↔ f v ∈ F`: open sets are closed under generization, so chains of generizations in `F` lift
-to `T`. For `T = f ⁻¹' F` this is the subset version of `Topology.IsOpenEmbedding.coheight_eq`. -/
-theorem Topology.IsOpenEmbedding.coheight_subtype_eq {X Y : Type*} [TopologicalSpace X]
-    [TopologicalSpace Y] {f : X → Y} (hf : IsOpenEmbedding f) {T : Set X} {F : Set Y}
-    (hTF : ∀ v, v ∈ T ↔ f v ∈ F) {x : X} (hx : x ∈ T) :
-    coheight (⟨x, hx⟩ : T) = coheight (⟨f x, (hTF x).1 hx⟩ : F) := by
-  have hlt {a b : X} : f a < f b ↔ a < b :=
-    and_congr hf.isInducing.specializes_iff (not_congr hf.isInducing.specializes_iff)
-  refine coheight_eq_of_strictMono (fun v : T ↦ (⟨f v, (hTF v).1 v.property⟩ : F))
-    (fun _ _ h ↦ Subtype.coe_lt_coe.mp (hlt.mpr h)) (fun v b h ↦ ?_) _
-  obtain ⟨v', hv'⟩ : (b : Y) ∈ Set.range f :=
-    h.le.mem_open hf.isOpen_range ⟨v, rfl⟩
-  exact ⟨⟨v', (hTF v').2 (hv' ▸ b.property)⟩, hlt.mp (by rw [hv']; exact h), Subtype.ext hv'⟩
-
 namespace Topology.IsEmbedding
 
 /-- The preimage of a set `Z` under an embedding `e` is homeomorphic to the part of `Z` in the
@@ -323,9 +307,28 @@ theorem Topology.IsInducing.coheight_apply_eq_coheight {X Y : Type*}
   exact ⟨a', hlt.mp hb, rfl⟩
 
 attribute [local instance] specializationPreorder in
-/-- A closed embedding preserves the height of a point in the specialization preorders, that is,
-the dimension of the closure of the point: the specializations of `f x` lie in the closed range
-of `f`. -/
+/-- Along an inducing generalizing map `f`, the coheight of a point `x` of a subset `T` of the
+source, in the specialization order of `T`, is the coheight of `f x` in a subset `F` of the target
+with `v ∈ T ↔ f v ∈ F`: the restriction `T → F` of `f` is again inducing and generalizing. For
+`T = f ⁻¹' F` and an open embedding `f` this is the subset version of
+`Topology.IsOpenEmbedding.coheight_eq`. -/
+theorem Topology.IsInducing.coheight_subtype_eq {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] {f : X → Y} (hf : IsInducing f) (hg : GeneralizingMap f) {T : Set X}
+    {F : Set Y} (hTF : ∀ v, v ∈ T ↔ f v ∈ F) {x : X} (hx : x ∈ T) :
+    coheight (⟨x, hx⟩ : T) = coheight (⟨f x, (hTF x).1 hx⟩ : F) := by
+  let g : T → F := fun v ↦ ⟨f v, (hTF v).1 v.property⟩
+  have hgi : IsInducing g :=
+    (IsInducing.of_comp_iff IsInducing.subtypeVal).mp (hf.comp IsInducing.subtypeVal)
+  rw [← specializationPreorder_subtype, ← specializationPreorder_subtype]
+  refine (hgi.coheight_apply_eq_coheight (fun v b h ↦ ?_) ⟨x, hx⟩).symm
+  obtain ⟨a, ha, hab⟩ := hg ((subtype_specializes_iff _ _).mp h)
+  exact ⟨⟨a, (hTF a).2 (hab ▸ b.property)⟩, (subtype_specializes_iff _ _).mpr ha, Subtype.ext hab⟩
+
+attribute [local instance] specializationPreorder in
+/-- A closed embedding preserves the height of a point in the specialization preorders: the
+specializations of `f x` lie in the closed range of `f`. On quasi-sober spaces this height is the
+dimension of the closure of the point (`TauCeti.height_eq_topologicalKrullDim_closure_singleton`).
+-/
 theorem Topology.IsClosedEmbedding.height_apply_eq_height {X Y : Type*}
     [TopologicalSpace X] [TopologicalSpace Y] {f : X → Y}
     (hf : IsClosedEmbedding f) (x : X) : height (f x) = height x :=
