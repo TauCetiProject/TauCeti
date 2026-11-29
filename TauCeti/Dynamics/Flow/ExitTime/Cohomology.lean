@@ -121,10 +121,9 @@ theorem surjective_homologyMap_relativeCochainComplexMap_id {R : Type w} [Ring R
   -- The composite `(P, L) → (P, E) → (P, L)` is the stopped flow, as `r ∘ id = r`.
   have hfac : relativeCochainComplexMap R M L L r hrL =
       relativeCochainComplexMap R M L _ r hrE ≫
-        relativeCochainComplexMap R M _ L (ContinuousMap.id P) hLE :=
-    relativeCochainComplexMap_comp (R := R) (M := M) (A := L) (B := {x : P | ϕ.exitTime P x ≤ t})
-      (C := L) r hrE
-      (ContinuousMap.id P) hLE
+        relativeCochainComplexMap R M _ L (ContinuousMap.id P) hLE := by
+    rw [← relativeCochainComplexMap_comp]
+    simp only [ContinuousMap.comp_id]
   have hid : MapsTo (ContinuousMap.id P) L L := fun _ h ↦ h
   rw [← ConcreteCategory.comp_apply, ← homologyMap_comp, ← hfac,
     ← homologyMap_relativeCochainComplexMap_eq_of_homotopicWith R M hLc hid _ hhom K,
@@ -219,9 +218,8 @@ theorem cohomologyMap_subtypeVal_setOf_exitTime_eq_top_apply_eq_zero [T2Space α
   -- The class `v` vanishes on a neighbourhood `U` of the maximal invariant subset `S` by
   -- continuity, and `U` contains the trace on `P` of an open set `V` of `α` containing `S`.
   have : CompactSpace P := isCompact_iff_compactSpace.1 hP
-  have hS : IsClosed {x : P | ∀ t, ϕ t x ∈ P} := by
-    simp only [ofPred_forall]
-    exact isClosed_iInter fun t ↦ hPc.preimage (ϕ.continuous continuous_const continuous_subtypeVal)
+  have hS : IsClosed {x : P | ∀ t, ϕ t x ∈ P} :=
+    (isClosed_setOf_forall_apply_mem hPc).preimage continuous_subtypeVal
   obtain ⟨U, hU, hvU⟩ := exists_mem_nhdsSet_cohomologyMap_subtypeVal_apply_eq_zero R M
     hS.isCompact v hv
   obtain ⟨_, hU'o, hSU', hU'U⟩ := mem_nhdsSet_iff_exists.1 hU
@@ -235,10 +233,9 @@ theorem cohomologyMap_subtypeVal_setOf_exitTime_eq_top_apply_eq_zero [T2Space α
   have : CompactSpace Sp := isCompact_iff_compactSpace.1
     ((isClosed_setOf_exitTime_eq_top hPc).preimage continuous_subtypeVal).isCompact
   -- The forward-trapped points stay in `P`, and stay forward-trapped, at nonnegative times.
-  have hmem (x : Sp) {s : ℝ} (hs : 0 ≤ s) : ϕ s x ∈ P ∧ ϕ.exitTime P (ϕ s x) = ∞ := by
-    have h := isForwardInvariant_setOf_exitTime_eq_top (ϕ := ϕ) (P := P) hs x.property
-    exact ⟨by_contra fun hP ↦ ENNReal.zero_ne_top ((exitTime_eq_zero_of_notMem hP).symm.trans h),
-      h⟩
+  have hmem (x : Sp) {s : ℝ} (hs : 0 ≤ s) : ϕ s x ∈ P ∧ ϕ.exitTime P (ϕ s x) = ∞ :=
+    ⟨exitTime_eq_top_iff.1 x.property s hs,
+      isForwardInvariant_setOf_exitTime_eq_top (ϕ := ϕ) (P := P) hs x.property⟩
   -- On `S⁺` the time-`T` map `Φ` is homotopic to the identity, and it factors through `U`.
   let Φ : C(Sp, Sp) := ⟨fun x ↦ ⟨⟨ϕ T x, (hmem x hT).1⟩, (hmem x hT).2⟩,
     ((ϕ.continuous continuous_const
@@ -252,7 +249,9 @@ theorem cohomologyMap_subtypeVal_setOf_exitTime_eq_top_apply_eq_zero [T2Space α
     exact ⟨⟨⟨_, (hmem x hsT).1⟩, (hmem x hsT).2⟩, rfl⟩
   let g : C(Sp, U) := ⟨fun x ↦ ⟨(Φ x : P), hU'U (hTV x.property)⟩,
     (continuous_subtypeVal.comp Φ.continuous).subtype_mk _⟩
-  have hfac : (ContinuousMap.subtypeVal Sp).comp Φ = (ContinuousMap.subtypeVal U).comp g := rfl
+  -- `g` is `Φ` with its codomain restricted to `U`, so both composites send `x` to `Φ x`.
+  have hfac : (ContinuousMap.subtypeVal Sp).comp Φ = (ContinuousMap.subtypeVal U).comp g :=
+    ContinuousMap.ext fun _ ↦ rfl
   calc (cohomologyMap R M (ContinuousMap.subtypeVal Sp) n).hom v
       = (cohomologyMap R M Φ n).hom
           ((cohomologyMap R M (ContinuousMap.subtypeVal Sp) n).hom v) := by
