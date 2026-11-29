@@ -5,83 +5,77 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Entire
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.ZeroFreeRegion
+import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.FiniteFamily.Quadratic
-import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.ZeroFreeRegion
 
 /-!
 # Uniform disk bounds for levels with fixed prime support
 
-For levels supported on a fixed finite set of primes, the regularized L-functions of the
-characters whose square is principal have a common positive lower bound near `1`. This makes
-the zero-free region and logarithmic-derivative bound uniform on a disk of radius `1 / X`
-when the level is at most a fixed power of `X`.
+A common lower bound near `1` for the regularized L-functions of quadratic characters
+makes the zero-free region uniform over all levels supported on a fixed finite set of
+primes. When the level is at most `X ^ A`, on the disk of radius `1 / X` the resulting
+logarithmic derivative bound is at most both `X` and `2 * ((A + 1) * log X) ^ 25`.
 
-The disk estimate follows the scale choice of `New.eventually_norm_logDeriv_entireL_le_near_one`
-in [`grh/src/Lib/Analytic/Primes.lean` of lsernau/grh-lean][short-proof]. Instead of descending
-quadratic characters to a fixed level, we use the lower bound for fixed prime support.
+The logarithmic scale follows `New.eventually_norm_logDeriv_entireL_le_near_one` in
+[`Lib/Analytic/Primes.lean`][short-proof] of lsernau/grh-lean. The fixed-support lower
+bound replaces descent to a fixed level.
 
-[short-proof]: https://github.com/lsernau/grh-lean/blob/72fead1/grh/src/Lib/Analytic/Primes.lean
+[short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Analytic/Primes.lean
 -/
 
 public section
 
-open Filter Metric Real
-open scoped Topology
+open Filter Real Topology TauCeti.DirichletCharacter
 
-namespace TauCeti.DirichletCharacter
+namespace DirichletCharacter
 
-/-- For large `X`, uniformly in all levels at most `X ^ A` supported on `S`, the pole-removed
-L-functions are nonzero on the disk `‖s - 1‖ ≤ 1 / X`, and their logarithmic derivatives have
-norm at most `X` there. The threshold depends only on `S` and `A`. -/
+/-- For sufficiently large `X`, uniformly over positive levels `q ≤ X ^ A` supported on `S`
+and all their characters, the pole-removed L-function is nonzero on the closed disk of
+radius `1 / X` about `1`. Its logarithmic derivative there has norm at most both `X` and
+`2 * ((A + 1) * log X) ^ 25`. -/
 theorem eventually_entireLFunction_ne_zero_and_norm_logDeriv_le_of_primeFactors_subset
     (S : Finset ℕ) (A : ℕ) :
     ∀ᶠ X : ℝ in atTop, ∀ {q : ℕ} [NeZero q], q.primeFactors ⊆ S → (q : ℝ) ≤ X ^ A →
-      ∀ (χ : DirichletCharacter ℂ q) (s : ℂ), ‖s - 1‖ ≤ X⁻¹ →
-        χ.entireLFunction s ≠ 0 ∧ ‖logDeriv χ.entireLFunction s‖ ≤ X := by
+      ∀ (χ : DirichletCharacter ℂ q) (s : ℂ), ‖s - 1‖ ≤ 1 / X →
+        χ.entireLFunction s ≠ 0 ∧
+          ‖logDeriv χ.entireLFunction s‖ ≤ min X (2 * (((A + 1 : ℕ) : ℝ) * log X) ^ 25) := by
+  let l (X : ℝ) : ℝ := (A + 1 : ℕ) * log X
+  have htop : Tendsto l atTop atTop := tendsto_log_atTop.const_mul_atTop (by positivity)
+  have hsmall : Tendsto (fun X ↦ 1 / l X) atTop (𝓝 0) := tendsto_const_nhds.div_atTop htop
+  have hpow : ∀ᶠ X : ℝ in atTop, 2 * l X ^ 25 ≤ X :=
+    TauCeti.Real.eventually_const_mul_log_pow_le 2 _ 25
   obtain ⟨c, hc, hnear⟩ :=
     exists_pos_eventually_le_norm_regularizedLFunction_of_primeFactors_subset_of_sq_eq_one S
-  let l (X : ℝ) := ((A : ℝ) + 1) * log X
-  have hl : Tendsto l atTop atTop := tendsto_log_atTop.const_mul_atTop (by positivity)
-  have hrad : Tendsto (fun X ↦ 1 / l X) atTop (𝓝 0) :=
-    tendsto_const_nhds.div_atTop hl
-  have hsmall : ∀ᶠ X : ℝ in atTop, 2 * l X ^ 25 ≤ X := by
-    have h := ((isLittleO_pow_log_id_atTop (n := 25)).const_mul_left
-      (2 * ((A : ℝ) + 1) ^ 25)).eventuallyLE
-    filter_upwards [h, eventually_ge_atTop (0 : ℝ)] with X hpow hX
-    refine (Real.le_norm_self _).trans ?_
-    simpa only [l, mul_pow, mul_assoc, id_eq, Real.norm_of_nonneg hX] using hpow
-  filter_upwards [eventually_ge_atTop (1 : ℝ),
-    hl.eventually (eventually_ge_atTop (max (10 ^ 10) c⁻¹)),
-    hrad.eventually (eventually_closedBall_subset hnear), hsmall] with X hX hL hball hpow
-  intro q _ hS hq χ s hs
-  have hL₀ : 10 ^ 10 ≤ l X := (le_max_left _ _).trans hL
-  have hLpos : 0 < l X := (by norm_num : (0 : ℝ) < 10 ^ 10).trans_le hL₀
-  have hcL : 1 / l X ≤ c := by
-    rw [one_div, inv_le_comm₀ hLpos hc]
-    exact (le_max_right _ _).trans hL
-  have hqL : (q : ℝ) ≤ exp (l X) := by
-    have hX₀ : 0 < X := zero_lt_one.trans_le hX
-    have he : exp (l X) = X ^ A * X := by
-      simp only [l, add_mul, one_mul, exp_add]
-      rw [← log_pow, exp_log (pow_pos hX₀ _), exp_log hX₀]
+  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp hnear
+  -- Make the disk radius smaller than both the neighbourhood radius and the lower bound.
+  have hrad : ∀ᶠ X in atTop, 1 / l X < min r c := hsmall.eventually (gt_mem_nhds (lt_min hr hc))
+  filter_upwards [htop.eventually_ge_atTop (10 ^ 10), hpow, eventually_ge_atTop (1 : ℝ), hrad]
+    with X hl hp hX hrad q _ hS hq χ s hs
+  have hl₁ : 1 ≤ l X := by linarith
+  have hXL : (l X) ^ 25 ≤ X := by linarith [pow_nonneg (zero_le_one.trans hl₁) 25]
+  have he : exp (l X) = X ^ (A + 1) := by
+    dsimp [l]
+    rw [exp_natCast_mul, exp_log (by positivity)]
+  have hmod : (q : ℝ) ≤ exp (l X) := by
     rw [he]
-    exact hq.trans (le_mul_of_one_le_right (by positivity) hX)
-  have hre : 1 - 1 / l X ^ 25 ≤ s.re := by
-    have hr := one_div_le_one_div_of_le (pow_pos hLpos 25) (by linarith : l X ^ 25 ≤ X)
-    -- The real displacement is controlled by the complex displacement from `1`.
-    have hdiff := (Complex.abs_re_le_norm (s - 1)).trans
-      (hs.trans (by simpa only [one_div] using hr))
-    rw [Complex.sub_re, Complex.one_re] at hdiff
-    simp only [one_div]
-    linarith only [neg_le_of_abs_le hdiff]
-  have hn : ‖s‖ ≤ exp (l X) := by
-    have hi : X⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hX
-    have ht : ‖s‖ ≤ ‖s - 1‖ + 1 := by simpa only [norm_one] using norm_le_norm_sub_add s 1
+    exact hq.trans (pow_le_pow_right₀ hX (Nat.le_succ _))
+  have hreal : 1 - 1 / l X ^ 25 ≤ s.re := by
+    have hdist : |s.re - 1| ≤ ‖s - 1‖ := by simpa using Complex.abs_re_le_norm (s - 1)
+    have := one_div_le_one_div_of_le (by positivity : 0 < l X ^ 25) hXL
+    linarith [(abs_le.mp hdist).1]
+  have hnorm : ‖s‖ ≤ exp (l X) := by
+    have h₁ := one_div_le_one_div_of_le zero_lt_one hX
+    have h₂ := norm_le_norm_sub_add s (1 : ℂ)
+    rw [norm_one] at h₂
     linarith [add_one_le_exp (l X)]
-  obtain ⟨h₀, h₁⟩ := χ.entireLFunction_ne_zero_and_norm_logDeriv_le hL₀ hqL (fun hχ z hz ↦
-    hcL.trans (hball (mem_closedBall_iff_norm.mpr hz) q hS χ hχ)) hre hn
-  exact ⟨h₀, h₁.trans hpow⟩
+  have hlower (hχ : χ ^ 2 = 1) (z : ℂ) (hz : ‖z - 1‖ ≤ 1 / l X) :
+      1 / l X ≤ ‖χ.regularizedLFunction z‖ := by
+    have hzball : z ∈ Metric.ball (1 : ℂ) r := by
+      rw [Metric.mem_ball, dist_eq_norm]
+      exact hz.trans_lt (hrad.trans_le (min_le_left _ _))
+    exact (hrad.le.trans (min_le_right _ _)).trans (hball hzball q hS χ hχ)
+  obtain ⟨hne, hb⟩ := χ.entireLFunction_ne_zero_and_norm_logDeriv_le hl hmod hlower hreal hnorm
+  exact ⟨hne, le_min (hb.trans hp) hb⟩
 
-end TauCeti.DirichletCharacter
+end DirichletCharacter
