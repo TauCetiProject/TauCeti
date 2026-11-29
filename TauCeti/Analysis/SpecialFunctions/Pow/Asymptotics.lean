@@ -59,7 +59,8 @@ Along any filter eventually in `(0, ∞)`, the complex power `t ^ w` of the real
 `‖ρ‖ < r`, `r ^ n = o(ρ ^ n * n ^ α)` whenever `‖r‖ < ‖ρ‖`, `ρ ^ n * n ^ α` is eventually nonzero
 whenever `ρ ≠ 0`, and `‖ρ‖ ^ n * n ^ β = o(ρ ^ n * n ^ α)`
 whenever `β < Re α`. If `u n ∼ ρ ^ n * n ^ α` with `ρ ≠ 0`, then
-`‖u n‖ / (‖ρ‖ ^ n * n ^ Re α) → 1`. A sequence `v` with `v n / u n = O(θ ^ n)` for some
+`‖u n‖ / (‖ρ‖ ^ n * n ^ Re α) → 1` and, for each fixed shift `j`,
+`‖ρ‖ ^ k * k ^ Re α / ‖u (k + j)‖ → ‖ρ‖⁻ʲ`. A sequence `v` with `v n / u n = O(θ ^ n)` for some
 `0 ≤ θ < 1` is `O(‖ρ‖ ^ n * n ^ (Re α - N))` for every `N`.
 
 ## Families bounded by integer powers
@@ -239,6 +240,29 @@ theorem tendsto_norm_div_of_isEquivalent_pow_mul_cpow {u : ℕ → ℂ} {ρ α :
   refine h.congr' ?_
   filter_upwards [eventually_ne_atTop 0] with n hn
   rw [Pi.div_apply, norm_div, norm_pow_mul_cpow ρ α hn]
+
+/-- If `u n ∼ ρⁿ n^α` with `ρ ≠ 0`, then for every fixed shift `j`,
+`‖ρ‖ᵏ k^{Re α} / ‖u (k + j)‖ → ‖ρ‖⁻ʲ`. -/
+theorem tendsto_div_norm_add_of_isEquivalent_pow_mul_cpow {u : ℕ → ℂ} {ρ α : ℂ} (hρ : ρ ≠ 0)
+    (hu : u ~[atTop] fun n : ℕ ↦ ρ ^ n * (n : ℂ) ^ α) (j : ℕ) :
+    Tendsto (fun k : ℕ ↦ ‖ρ‖ ^ k * (k : ℝ) ^ α.re / ‖u (k + j)‖) atTop (𝓝 (‖ρ‖ ^ j)⁻¹) := by
+  have he := (tendsto_norm_div_of_isEquivalent_pow_mul_cpow hρ hu).comp (tendsto_add_atTop_nat j)
+  have hc : Tendsto (fun k : ℕ ↦ ((k : ℝ) / (k + j)) ^ α.re) atTop (𝓝 1) := by
+    simpa using (tendsto_natCast_div_add_atTop (j : ℝ)).rpow_const (Or.inl one_ne_zero)
+  have h := (hc.div he one_ne_zero).div_const (‖ρ‖ ^ j)
+  rw [div_one, one_div] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_ge_atTop 1] with k hk
+  have hk' : (0 : ℝ) < k := by exact_mod_cast hk
+  have hR : ‖ρ‖ ≠ 0 := norm_ne_zero_iff.2 hρ
+  have hkj : ((k : ℝ) + j) ^ α.re ≠ 0 := (Real.rpow_pos_of_pos (by positivity) _).ne'
+  simp only [Pi.div_apply, Function.comp_apply]
+  push_cast
+  rw [Real.div_rpow hk'.le (by positivity)]
+  rcases eq_or_ne ‖u (k + j)‖ 0 with h0 | h0
+  · simp [h0]
+  · field_simp [hR, hkj, h0]
+    ring
 
 /-- If `w n ∼ ρⁿ n^α` with `ρ ≠ 0` and `v n / w n = O(θⁿ)` with `0 ≤ θ < 1`, then
 `v n = O(‖ρ‖ⁿ n^{Re α - N})` for every `N`: a geometric factor `θⁿ` beats every power of `n`. -/

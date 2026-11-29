@@ -10,6 +10,7 @@ public import Mathlib.Analysis.PSeries
 public import TauCeti.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Analysis.PSeries.Shifted
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.NumberTheory.ZetaValues
@@ -201,26 +202,17 @@ theorem tsum_Ioi_le_of_le_rpow {b : ℕ → ℝ} {E e s : ℝ} {n₀ : ℕ} (hE 
     (hs : 1 < s) (hb0 : ∀ m, 0 ≤ b m) (hb : ∀ m, b m ≤ E * ((m + n₀ : ℕ) : ℝ) ^ (e - s))
     (n : ℕ) : ∑' m : Set.Ioi n, b m ≤
       E * (∑' m : ℕ, ((m + n₀ : ℕ) : ℝ) ^ (-s)) * ((n + 1 + n₀ : ℕ) : ℝ) ^ e := by
-  have hsumm₂ : Summable fun m : ℕ ↦ ((m + n₀ : ℕ) : ℝ) ^ (-s) :=
-    (summable_nat_add_iff n₀).2 (Real.summable_nat_rpow.2 (by linarith))
   have hbs : Summable b := (((summable_nat_add_iff n₀).2
     (Real.summable_nat_rpow.2 (by linarith))).mul_left E).of_nonneg_of_le hb0 hb
-  have hbound (m : Set.Ioi n) :
-      b m ≤ E * ((n + 1 + n₀ : ℕ) : ℝ) ^ e * ((m + n₀ : ℕ) : ℝ) ^ (-s) := by
-    have hm : n < (m : ℕ) := m.property
-    have hX : (0 : ℝ) < ((m + n₀ : ℕ) : ℝ) := by exact_mod_cast (by omega : 0 < (m : ℕ) + n₀)
-    refine (hb m).trans ?_
-    rw [sub_eq_add_neg, Real.rpow_add hX, ← mul_assoc]
-    exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
-      (Real.rpow_le_rpow_of_nonpos (by positivity) (Nat.cast_le.2 (by omega)) he) hE)
-      (by positivity)
-  calc _ ≤ ∑' m : Set.Ioi n, E * ((n + 1 + n₀ : ℕ) : ℝ) ^ e * ((m + n₀ : ℕ) : ℝ) ^ (-s) :=
-        (hbs.subtype _).tsum_le_tsum hbound ((hsumm₂.subtype _).mul_left _)
-    _ ≤ E * ((n + 1 + n₀ : ℕ) : ℝ) ^ e * ∑' m : ℕ, ((m + n₀ : ℕ) : ℝ) ^ (-s) := by
-        rw [tsum_mul_left]
-        exact mul_le_mul_of_nonneg_left (hsumm₂.tsum_subtype_le _ _ fun m ↦ by positivity)
-          (by positivity)
-    _ = _ := by ring
+  -- reindex the tail over `m > n` as the shifted sum `∑ᵢ b (i + (n + 1))`
+  refine ((hbs.subtype _).tsum_le_tsum_of_inj (fun m : Set.Ioi n ↦ (m : ℕ) - (n + 1))
+    (fun m m' h ↦ ?_) (fun _ _ ↦ hb0 _) (fun m ↦ ?_) ((summable_nat_add_iff (n + 1)).2 hbs)).trans
+    (tsum_nat_add_le_of_le_rpow hE he hs hb0 hb (by omega))
+  · have := m.property.out
+    have := m'.property.out
+    exact Subtype.ext (by simp only at h; omega)
+  · have := m.property.out
+    exact le_of_eq (congrArg b (by omega))
 
 end TauCeti
 

@@ -24,12 +24,15 @@ convergence criterion for reciprocal natural powers.
 `TauCeti.hasSum_one_div_sub_pow_add_one_div_add_pow` uses this criterion to split the paired
 series into the nearest term and the remaining paired tail.
 
-The tails `∑ᵢ (i + k)^{-(N + 2)}` of the `p`-series with a natural exponent `N + 2` are `O(k^{-N})`,
-by a termwise comparison with `(i + 1)^{-2} k^{-N}`.
+A nonnegative sequence bounded by `E (m + n₀) ^ (e - s)` with `e ≤ 0 < 1 < s` has shifted tails
+`∑ᵢ b (i + t)` of order `(t + n₀) ^ e`. In particular the tails `∑ᵢ (i + k)^{-(N + 2)}` of the
+`p`-series with a natural exponent `N + 2` are `O(k^{-N})`.
 
 ## Main results
 
 * `TauCeti.summable_one_add_abs_int_rpow` — `∑ n : ℤ, (1 + |n|) ^ r` converges for `r < -1`.
+* `TauCeti.tsum_nat_add_le_of_le_rpow` — a nonnegative sequence bounded by `E (m + n₀) ^ (e - s)`
+  with `e ≤ 0` and `1 < s` has shifted tails `∑ᵢ b (i + t) ≤ E S (t + n₀) ^ e`.
 * `TauCeti.tsum_inv_natCast_add_pow_le` — the tails `∑ᵢ (i + k)^{-(N + 2)}` of the `p`-series with
   natural exponent `N + 2` are at most `(∑ᵢ (i + 1)^{-2}) k^{-N}` for `k ≥ 1`.
 -/
@@ -93,22 +96,54 @@ theorem summable_one_add_abs_int_rpow {r : ℝ} (hr : r < -1) :
   exact h.const_add_rpow (by linarith) ((Filter.eventually_cofinite_ne 0).mono fun n hn ↦
     abs_pos.2 (Int.cast_ne_zero.2 hn)) 1
 
+/-- **Shifted tails dominated by shifted powers.** If `0 ≤ b m ≤ E (m + n₀) ^ (e - s)` with
+`e ≤ 0` and `1 < s`, then for every `t` with `0 < t + n₀` the shifted tail satisfies
+`∑ᵢ b (i + t) ≤ E S (t + n₀) ^ e`, where `S = ∑ₘ (m + n₀) ^ (-s)`. -/
+theorem tsum_nat_add_le_of_le_rpow {b : ℕ → ℝ} {E e s : ℝ} {n₀ : ℕ} (hE : 0 ≤ E) (he : e ≤ 0)
+    (hs : 1 < s) (hb0 : ∀ m, 0 ≤ b m) (hb : ∀ m, b m ≤ E * ((m + n₀ : ℕ) : ℝ) ^ (e - s))
+    {t : ℕ} (ht : 0 < t + n₀) :
+    ∑' i : ℕ, b (i + t) ≤
+      E * (∑' m : ℕ, ((m + n₀ : ℕ) : ℝ) ^ (-s)) * ((t + n₀ : ℕ) : ℝ) ^ e := by
+  have hsumm₂ : Summable fun m : ℕ ↦ ((m + n₀ : ℕ) : ℝ) ^ (-s) :=
+    (summable_nat_add_iff n₀).2 (Real.summable_nat_rpow.2 (by linarith))
+  have hbs : Summable b := (((summable_nat_add_iff n₀).2
+    (Real.summable_nat_rpow.2 (by linarith))).mul_left E).of_nonneg_of_le hb0 hb
+  have hshift : Summable fun i : ℕ ↦ ((i + t + n₀ : ℕ) : ℝ) ^ (-s) :=
+    (summable_nat_add_iff t).2 hsumm₂
+  -- `(i + t + n₀) ^ e ≤ (t + n₀) ^ e` since `e ≤ 0`
+  have hbound (i : ℕ) :
+      b (i + t) ≤ E * ((t + n₀ : ℕ) : ℝ) ^ e * ((i + t + n₀ : ℕ) : ℝ) ^ (-s) := by
+    have hX : (0 : ℝ) < ((i + t + n₀ : ℕ) : ℝ) := by exact_mod_cast (by omega : 0 < i + t + n₀)
+    refine (hb (i + t)).trans ?_
+    rw [sub_eq_add_neg, Real.rpow_add hX, ← mul_assoc]
+    exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
+      (Real.rpow_le_rpow_of_nonpos (by exact_mod_cast ht) (Nat.cast_le.2 (by omega)) he) hE)
+      (by positivity)
+  calc _ ≤ ∑' i : ℕ, E * ((t + n₀ : ℕ) : ℝ) ^ e * ((i + t + n₀ : ℕ) : ℝ) ^ (-s) :=
+        ((summable_nat_add_iff t).2 hbs).tsum_le_tsum hbound (hshift.mul_left _)
+    _ ≤ E * ((t + n₀ : ℕ) : ℝ) ^ e * ∑' m : ℕ, ((m + n₀ : ℕ) : ℝ) ^ (-s) := by
+        rw [tsum_mul_left]
+        exact mul_le_mul_of_nonneg_left (hshift.tsum_le_tsum_of_inj (· + t) (add_left_injective t)
+          (fun _ _ ↦ by positivity) (fun _ ↦ le_rfl) hsumm₂) (by positivity)
+    _ = _ := by ring
+
 /-- **Tails of `∑ k^{-(N + 2)}` are `O(k^{-N})`.** For `k ≥ 1`,
-`∑ᵢ (i + k)^{-(N + 2)} ≤ (∑ᵢ (i + 1)^{-2}) k^{-N}`. -/
+`∑ᵢ (i + k)^{-(N + 2)} ≤ (∑ᵢ (i + 1)^{-2}) k^{-N}`. This is
+`TauCeti.tsum_nat_add_le_of_le_rpow` for `b m = (m + 1)^{-(N + 2)}` and the shift `k - 1`. -/
 theorem tsum_inv_natCast_add_pow_le (N : ℕ) {k : ℕ} (hk : 1 ≤ k) :
     ∑' i : ℕ, (((i + k : ℕ) : ℝ) ^ (N + 2))⁻¹ ≤
       (∑' i : ℕ, (((i : ℝ) + 1) ^ 2)⁻¹) * ((k : ℝ) ^ N)⁻¹ := by
-  have hS : Summable fun i : ℕ ↦ (((i : ℝ) + 1) ^ 2)⁻¹ := by
-    simpa using (summable_nat_add_iff 1).2 (Real.summable_nat_pow_inv.2 one_lt_two)
-  rw [← tsum_mul_right]
-  refine Summable.tsum_le_tsum (fun i ↦ ?_) ((summable_nat_add_iff k).2
-    (Real.summable_nat_pow_inv.2 (by omega))) (hS.mul_right _)
-  have hk' : (1 : ℝ) ≤ k := by exact_mod_cast hk
-  rw [← mul_inv, Nat.cast_add]
-  refine inv_anti₀ (by positivity) ?_
-  calc ((i : ℝ) + 1) ^ 2 * (k : ℝ) ^ N ≤ ((i : ℝ) + k) ^ 2 * ((i : ℝ) + k) ^ N := by
-        gcongr
-        linarith
-    _ = ((i : ℝ) + k) ^ (N + 2) := by ring
+  have hinv (x : ℝ) (hx : 0 ≤ x) (p : ℕ) : (x ^ p)⁻¹ = x ^ (-(p : ℝ)) := by
+    rw [Real.rpow_neg hx, Real.rpow_natCast]
+  have h := tsum_nat_add_le_of_le_rpow (b := fun m ↦ (((m + 1 : ℕ) : ℝ) ^ (N + 2))⁻¹) (E := 1)
+    (e := -N) (s := 2) (n₀ := 1) zero_le_one (by simp) one_lt_two (fun m ↦ by positivity)
+    (fun m ↦ le_of_eq (by rw [one_mul, hinv _ (by positivity)]; congr 1; push_cast; ring))
+    (t := k - 1) (by omega)
+  have hk' : k - 1 + 1 = k := by omega
+  simp only [one_mul, hk', show ∀ i, i + (k - 1) + 1 = i + k by omega] at h
+  refine h.trans_eq ?_
+  rw [hinv _ (by positivity)]
+  congr 1
+  exact tsum_congr fun i ↦ by rw [hinv _ (by positivity) 2]; push_cast; rfl
 
 end TauCeti

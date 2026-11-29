@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Asymptotics.Expansion.Basic
 public import TauCeti.Analysis.Asymptotics.DifferenceEquation.FormalSolution
 import Mathlib.Algebra.Order.Field.GeomSum
 import Mathlib.Analysis.SpecificLimits.Normed
-import TauCeti.Algebra.ContinuedFractions.ReductionOfOrder
+import TauCeti.Algebra.LinearRecurrence.VariableCoefficient
+import TauCeti.Analysis.Asymptotics.DifferenceEquation.Comparison
 import TauCeti.Analysis.Asymptotics.DiscreteVolterra
 import TauCeti.Analysis.PSeries
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
@@ -31,9 +31,10 @@ proves that the equation has a solution with the asymptotic expansion
   `w n ∼ ρⁿ n^α ∑ aₛ n⁻ˢ`
 
 of DLMF 2.9.8, and that two solutions asymptotic to `ρⁿ n^α` agree for large `n`. More
-generally, two solutions that are `O(rⁿ)` with `r ^ 2 < ‖g₀‖` are proportional for large `n`, the
-first being eventually nonzero; so the solution above is the recessive solution, unique up to a
-constant factor among the solutions of this size.
+generally, by `TauCeti.exists_eventuallyEq_const_mul_of_isBigO_pow`, two solutions that are
+`O(rⁿ)` with `r ^ 2 < ‖g₀‖` are proportional for large `n`, the first being eventually nonzero;
+so the solution above is the recessive solution, unique up to a constant factor among the
+solutions of this size.
 
 ## Main results
 
@@ -43,9 +44,6 @@ constant factor among the solutions of this size.
   for all `n` with that expansion.
 * `TauCeti.difference_solution_unique_of_norm_sq_lt`: two solutions asymptotic to `ρⁿ n^α` agree
   for large `n`.
-* `TauCeti.exists_eventuallyEq_const_mul_of_isBigO_pow`: if `‖g n‖ ≥ γ` for large `n`, a solution
-  that is `O(rⁿ)` with `r ^ 2 < γ` is, for large `n`, a constant multiple of any eventually nonzero
-  solution of the same size.
 
 ## Implementation notes
 
@@ -421,56 +419,6 @@ private theorem exists_solution_of_tail_bounds {f g u : ℕ → ℂ} {R γ a t C
 
 /-! ### Uniqueness of small solutions -/
 
-/-- **Small solutions are proportional.** Let `‖g n‖ ≥ γ` for large `n` and let `w₁` and `w` be
-solutions of `w (n + 2) + f n * w (n + 1) + g n * w n = 0` for large `n`, both `O(r ^ n)` with
-`r ^ 2 < γ`. If `w₁` is eventually nonzero, then `w` is eventually a constant multiple of `w₁`.
-
-The Casoratian `w₁ n * w (n + 1) - w₁ (n + 1) * w n` is multiplied by `g n` at each step, so it
-is either eventually zero or at least of the order `γ ^ n`; the bound `O((r ^ 2) ^ n)` excludes
-the second case. -/
-theorem exists_eventuallyEq_const_mul_of_isBigO_pow {𝕜 : Type*} [NormedField 𝕜]
-    {f g w₁ w : ℕ → 𝕜} {r γ : ℝ}
-    (hrγ : r ^ 2 < γ) (hgγ : ∀ᶠ n in atTop, γ ≤ ‖g n‖)
-    (hw₁ : ∀ᶠ n in atTop, w₁ (n + 2) + f n * w₁ (n + 1) + g n * w₁ n = 0)
-    (hw : ∀ᶠ n in atTop, w (n + 2) + f n * w (n + 1) + g n * w n = 0)
-    (hw₁0 : ∀ᶠ n in atTop, w₁ n ≠ 0) (hw₁r : w₁ =O[atTop] fun n ↦ r ^ n)
-    (hwr : w =O[atTop] fun n ↦ r ^ n) :
-    ∃ c : 𝕜, w =ᶠ[atTop] fun n ↦ c * w₁ n := by
-  set C : ℕ → 𝕜 := fun n ↦ w₁ n * w (n + 1) - w₁ (n + 1) * w n
-  have hγ0 : 0 < γ := (sq_nonneg r).trans_lt hrγ
-  -- the Casoratian is `o(γ ^ n)`
-  have hshift {v : ℕ → 𝕜} (hv : v =O[atTop] fun n ↦ r ^ n) :
-      (fun n ↦ v (n + 1)) =O[atTop] fun n ↦ r ^ n :=
-    (hv.comp_tendsto (tendsto_add_atTop_nat 1)).trans
-      ((isBigO_const_mul_self r _ _).congr_left fun n ↦ by simp [pow_succ, mul_comm])
-  have hCo : C =o[atTop] fun n ↦ γ ^ n := by
-    have hCO : C =O[atTop] fun n ↦ (r ^ 2) ^ n :=
-      ((hw₁r.mul (hshift hwr)).sub ((hshift hw₁r).mul hwr)).congr_right fun n ↦ by ring
-    exact hCO.trans_isLittleO (isLittleO_pow_pow_of_lt_left (sq_nonneg r) hrγ)
-  -- beyond `n₁` the Casoratian is multiplied by `g n` with `‖g n‖ ≥ γ`
-  obtain ⟨n₁, hn₁⟩ := eventually_atTop.1 (hw₁.and (hw.and hgγ))
-  have hCrec (n : ℕ) (hn : n₁ ≤ n) : C (n + 1) = g n * C n :=
-    casoratian_add_one_of_difference_eq_zero (hn₁ n hn).1 (hn₁ n hn).2.1
-  have hCgrowth (n : ℕ) (hn : n₁ ≤ n) (k : ℕ) : γ ^ k * ‖C n‖ ≤ ‖C (n + k)‖ := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [← add_assoc, hCrec _ (by omega), norm_mul, pow_succ, mul_right_comm, mul_comm ‖g _‖]
-      exact mul_le_mul ih (hn₁ (n + k) (by omega)).2.2 hγ0.le (norm_nonneg _)
-  have hCzero (n : ℕ) (hn : n₁ ≤ n) : C n = 0 := by
-    by_contra hne
-    have hpos : 0 < ‖C n‖ := norm_pos_iff.2 hne
-    -- otherwise `γ ^ m = O(C m)`, against `C = o(γ ^ m)`
-    have hO : (fun m ↦ γ ^ m) =O[atTop] C := by
-      refine IsBigO.of_bound (γ ^ n / ‖C n‖) ?_
-      filter_upwards [eventually_ge_atTop n] with m hm
-      obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hm
-      rw [Real.norm_of_nonneg (by positivity), pow_add, div_mul_eq_mul_div, le_div_iff₀ hpos]
-      exact (mul_le_mul_of_nonneg_left (hCgrowth n hn k) (by positivity)).trans_eq' (by ring)
-    exact isLittleO_irrefl (.of_forall fun m ↦ (pow_pos hγ0 m).ne') (hO.trans_isLittleO hCo)
-  exact exists_eventuallyEq_const_mul_of_casoratian hw₁0
-    (eventually_atTop.2 ⟨n₁, hCzero⟩)
-
 /-- **Uniqueness of the recessive solution.** Let `g n → g₀` and `‖ρ‖ ^ 2 < ‖g₀‖`. Two solutions
 of `w (n + 2) + f n * w (n + 1) + g n * w n = 0` for large `n` that are both asymptotic to
 `ρ ^ n * n ^ α` agree for large `n`. -/
@@ -615,22 +563,11 @@ theorem exists_eventually_difference_solution_of_norm_sq_lt {f g fs gs : ℕ →
       HasAsymptoticExpansion atTop (fun s (n : ℕ) ↦ ρ ^ n * (n : ℂ) ^ α * (n : ℂ)⁻¹ ^ s)
         (differenceCoeff fs gs ρ α) w := by
   have hg₀ := hg.tendsto_coeff_zero_of_pow tendsto_inv_atTop_nhds_zero_nat
-  -- a remainder `O(|ρ|ⁿ n^{Re α - 1})` after the leading term is `o(ρⁿ n^α)`
-  have hlead {v : ℕ → ℂ}
-      (hv : (fun n ↦ v n - formalDifferenceSolution (differenceCoeff fs gs ρ α) ρ α 1 n) =O[atTop]
-        fun n ↦ ‖ρ‖ ^ n * (n : ℝ) ^ (α.re - (1 : ℕ))) :
-      (fun n ↦ v n - ρ ^ n * (n : ℂ) ^ α) =o[atTop] fun n ↦ ρ ^ n * (n : ℂ) ^ α :=
-    (isEquivalent_of_isBigO_sub_formalDifferenceSolution_one (differenceCoeff_zero fs gs ρ α)
-      (by simpa using hv)).isLittleO
-  obtain ⟨w, hw, hwO⟩ := exists_eventually_solution_isBigO hf hg hg₀ hρ hα hlt 1
-  refine ⟨w, hw, hasAsymptoticExpansion_of_isBigO_sub_formalDifferenceSolution fun N ↦ ?_⟩
-  -- the solution built to order `N + 1` is `w`
-  obtain ⟨w', hw', hw'O⟩ := exists_eventually_solution_isBigO hf hg hg₀ hρ hα hlt (N + 1)
-  have heq := difference_solution_unique_of_norm_sq_lt hg₀ hlt hw hw' (hlead (hwO 1 le_rfl))
-    (hlead (hw'O 1 (by omega)))
-  refine (hw'O N (by omega)).congr' ?_ EventuallyEq.rfl
-  filter_upwards [heq] with n hn
-  rw [hn]
+  refine exists_hasAsymptoticExpansion_of_forall_isBigO_sub (differenceCoeff_zero fs gs ρ α)
+    (exists_eventually_solution_isBigO hf hg hg₀ hρ hα hlt) fun w w' hw hw' hwe hw'e N ↦ ?_
+  -- two such solutions agree for large `n`
+  have heq := difference_solution_unique_of_norm_sq_lt hg₀ hlt hw hw' hwe.isLittleO hw'e.isLittleO
+  exact (isBigO_zero _ _).congr' (heq.mono fun n hn ↦ by simp [hn]) EventuallyEq.rfl
 
 /-- **The recessive solution of a difference equation** (DLMF 2.9.8). Under the hypotheses of
 `TauCeti.exists_eventually_difference_solution_of_norm_sq_lt`, if moreover `g` vanishes nowhere,

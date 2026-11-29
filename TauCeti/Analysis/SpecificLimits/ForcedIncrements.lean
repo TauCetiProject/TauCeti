@@ -52,17 +52,17 @@ theorem norm_sub_le_mul_of_norm_sub_add_two_le {E : Type*} [SeminormedAddCommGro
   rcases k with _ | k
   · exact h0
   have hxk : ‖x (k + 1)‖ ≤ M := by
-    rw [← sub_add_cancel (x (k + 1)) (x 0), ← sum_range_sub x (k + 1)]
-    calc ‖∑ j ∈ range (k + 1), (x (j + 1) - x j) + x 0‖
-        ≤ ∑ j ∈ range (k + 1), D * φ j + ‖x 0‖ := by
-          refine (norm_add_le _ _).trans ?_
+    -- the path from `x 0` to `x (k + 1)` has length at most `D ∑_{j ≤ k} φ j`
+    have hpath := dist_le_range_sum_of_dist_le (f := x) (d := fun j ↦ D * φ j) (k + 1)
+      fun {j} hj ↦ by rw [dist_comm, dist_eq_norm]; exact ih j hj
+    calc ‖x (k + 1)‖ ≤ ‖x 0‖ + dist (x 0) (x (k + 1)) := by
+          rw [dist_comm, dist_eq_norm]
+          exact norm_le_norm_add_norm_sub' _ _
+      _ ≤ ‖x 0‖ + D * ∑' j, φ j := by
+          rw [← mul_sum] at hpath
           gcongr
-          exact (norm_sum_le _ _).trans (sum_le_sum fun j hj ↦ ih j (mem_range.1 hj))
-      _ ≤ D * ∑' j, φ j + ‖x 0‖ := by
-          rw [← mul_sum]
-          gcongr
-          exact hφ.sum_le_tsum _ fun j _ ↦ hφ0 j
-      _ ≤ M := by linarith
+          exact hpath.trans (mul_le_mul_of_nonneg_left (hφ.sum_le_tsum _ fun j _ ↦ hφ0 j) hD)
+      _ ≤ M := hM
   calc ‖x (k + 1 + 1) - x (k + 1)‖ ≤ q * ‖x (k + 1) - x k‖ + B * φ k * ‖x (k + 1)‖ := hx k
     _ ≤ q * (D * φ k) + B * φ k * M := by
         gcongr
