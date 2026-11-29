@@ -34,7 +34,7 @@ theorem integralVectors_def (a : I → V →ₗ[A] K) :
 
 /-- A submodule lies in the integral vectors exactly when every test maps it into the
 scalar image. -/
-theorem le_integralVectors_iff (a : I → V →ₗ[A] K) {S : Submodule A V} :
+@[simp] theorem le_integralVectors_iff (a : I → V →ₗ[A] K) {S : Submodule A V} :
     S ≤ integralVectors A a ↔ ∀ i, S ≤ (LinearMap.range (Algebra.linearMap A K)).comap (a i) := by
   rw [integralVectors_def, le_iInf_iff]
 
@@ -62,7 +62,7 @@ theorem integralVectors_sigma {J : Type*} {ι : J → Type*} (a : (j : J) → ι
 end Submodule
 
 /-- For scalars in a subsemiring, the test values must lie in the subsemiring itself. -/
-theorem SubsemiringClass.mem_integralVectors_iff {C K V : Type*} [CommSemiring K]
+@[simp high] theorem SubsemiringClass.mem_integralVectors_iff {C K V : Type*} [CommSemiring K]
     [SetLike C K] [SubsemiringClass C K] (A : C) [AddCommMonoid V] [Module A V] {I : Sort*}
     (a : I → V →ₗ[A] K) {v : V} : v ∈ Submodule.integralVectors A a ↔ ∀ i, a i v ∈ A := by
   simp only [Submodule.mem_integralVectors_iff, Algebra.coe_algebraMap_ofSubsemiring,
