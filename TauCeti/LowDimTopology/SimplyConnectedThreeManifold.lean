@@ -76,6 +76,28 @@ def singularHomologyThreeManifoldAddEquiv (hd : finrank ℝ E = 3) (z : M) :
   ((TopCat.of M).singularHomologyUliftAddEquiv ℤ 3).trans
     (top.toLinearEquiv.toAddEquiv.trans AddEquiv.ulift)
 
+/-- Transporting the coefficients of a top homology class, restricting it to `z` and applying
+the chart isomorphism there gives its integer coordinate. -/
+theorem singularHomologyThreeManifoldAddEquiv_apply (hd : finrank ℝ E = 3) (z : M)
+    (a : ((singularHomologyFunctor (ModuleCat.{u} ℤ) 3).obj
+      (ModuleCat.of ℤ (ULift.{u} ℤ))).obj (TopCat.of M)) :
+    let _ : FiniteDimensional ℝ E := .of_finrank_pos (by omega)
+    let F := ULift.{u} (Fin 3) → ℝ
+    let _ : ChartedSpace F M := ChartedSpace.ofFinrankEq (𝕜 := ℝ) (E := E) M (by simp [F, hd])
+    let N := ModuleCat.of (ULift.{u} ℤ) (ULift.{u} ℤ)
+    let b := (TopCat.of M).singularHomologyUliftAddEquiv ℤ 3 a
+    singularHomologyThreeManifoldAddEquiv hd z a =
+      ((singularHomologyComplSingletonIsoOfFinrankEq N (chartAt F z) (mem_chart_source F z)
+        (n := 2) (by simp [F])).hom (singularHomologyToLocalHomology N z 3 b)).down := by
+  intro _ F _ N b
+  calc
+    _ = ((singularHomologyIsoOfSimplyConnectedSpace N (E := F) (n := 2)
+      (by simp [F]) z).hom b).down := rfl
+    _ = _ := by
+      rw [singularHomologyToLocalHomology_apply N z (k := 3) b,
+        singularHomologyIsoOfSimplyConnectedSpace_hom]
+      rfl
+
 /-- The third homotopy group of a closed simply connected three-manifold is infinite cyclic.
 The integer of a based class at `x` is its Hurewicz image in top homology, read in the local
 homology coordinate at the reference point `z`. Its sign depends on the coordinate. -/
