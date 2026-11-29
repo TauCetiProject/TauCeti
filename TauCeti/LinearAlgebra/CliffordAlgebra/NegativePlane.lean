@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.CliffordAlgebra.BottPeriodicity
-import TauCeti.Algebra.Ring.Commute
+import TauCeti.LinearAlgebra.CliffordAlgebra.QuaternionPlane
 
 /-!
 # The negative-plane recurrence for real Clifford algebras
@@ -36,19 +36,13 @@ proved at the end of the file.
 
 ## Implementation notes
 
-The generic statement is proved with `Cliff(0,2)` rather than `ℍ` on the right, and the
-quaternions are reached at the very end by transporting along
-`TauCeti.realCliffordZeroTwoEquivQuaternion`. That keeps the whole construction independent of the
-quaternion model; the model is used only for the two identities the volume element has to satisfy,
-which it inherits from the quaternion unit `k` it corresponds to.
-
-The forward map is built from the universal property on the explicit generator
-`(m, v) ↦ ι m ⊗ₜ ω + 1 ⊗ₜ ι v`, and its inverse from the two commuting inclusions
-`Cliff(-Q) → Cliff(Q ⊥ ⟨-1, -1⟩)` and `Cliff(0,2) → Cliff(Q ⊥ ⟨-1, -1⟩)` through
-`Algebra.TensorProduct.lift`. The base inclusion carries a sign: it sends `ι m` to
-`-(ι (m, 0) · ω)` rather than to `ι (m, 0) · ω`. Either choice is a valid Clifford lift, since the
-square is unchanged, but only the signed one inverts the unsigned forward map, precisely because
-`ω² = -1` here where the hyperbolic volume element satisfies `ω² = 1`.
+The generic recurrence is the case `a = b = -1` of the quaternion-plane splitting
+`CliffordAlgebra.quaternionPlaneEquivTensor`, `C(⟨a, b⟩ ⊥ Q) ≅ ℍ[R, a, b] ⊗ C(-a⁻¹b⁻¹ · Q)`, whose
+rescaled form `-a⁻¹b⁻¹ · Q` is then `-Q`. `CliffordAlgebra.negativePlaneEquivQuaternion` moves the
+plane to the front along `TauCeti.realCliffordZeroTwoIsometry`, applies that splitting, and swaps
+the two tensor factors back; `CliffordAlgebra.negativePlaneEquivTensor` then reads the quaternion
+factor as `Cliff(0,2)` through `TauCeti.realCliffordZeroTwoEquivQuaternion`. The general splitting
+is stated for units, and its coefficients `((-1 : ℝˣ) : ℝ)` are definitionally the `-1` of `ℍ[ℝ]`.
 
 ## Main definitions
 
@@ -56,9 +50,9 @@ square is unchanged, but only the signed one inverts the unsigned forward map, p
   and its anticommutation with the generators;
 * `TauCeti.realCliffordNegativePlaneSplitIsometry`: the coordinate isometry separating the last
   two negative coordinates of a standard signature form;
-* `CliffordAlgebra.negativePlaneEquivTensor`: `Cliff(Q ⊥ ⟨-1, -1⟩) ≅ Cliff(-Q) ⊗ᵣ Cliff(0,2)` for
-  an arbitrary real quadratic module, and `CliffordAlgebra.negativePlaneEquivQuaternion` for its
-  quaternionic form;
+* `CliffordAlgebra.negativePlaneEquivQuaternion`: `Cliff(Q ⊥ ⟨-1, -1⟩) ≅ Cliff(-Q) ⊗ᵣ ℍ` for an
+  arbitrary real quadratic module, and `CliffordAlgebra.negativePlaneEquivTensor` for its form
+  with `Cliff(0,2)` in place of `ℍ`;
 * `TauCeti.realCliffordQuaternionRecurrenceEquiv`: the standard-signature recurrence
   `Cliff(p, q + 2) ≅ Cliff(q, p) ⊗ᵣ ℍ`;
 * `TauCeti.realCliffordFourNegativeRecurrenceEquiv`:
@@ -185,297 +179,33 @@ open TauCeti
 variable {M : Type*} [AddCommGroup M] [Module ℝ M]
 variable (Q : QuadraticForm ℝ M)
 
-private abbrev NegativePlaneAlgebra :=
-  CliffordAlgebra (Q.prod (realCliffordForm 0 2))
+/-! ### The negative plane as the quaternion plane `⟨-1, -1⟩` -/
 
-private abbrev NegativePlaneTensor :=
-  CliffordAlgebra (-Q) ⊗[ℝ] CliffordAlgebra (realCliffordForm 0 2)
+/-- The coordinate isometry which moves the negative definite plane in front of `Q`, read in the
+coordinates of Mathlib's quaternion form `CliffordAlgebraQuaternion.Q (-1) (-1)`. The
+coefficients are spelled as the units `quaternionPlaneEquivTensor` is stated with. -/
+private def negativePlaneSwapIsometry :
+    (Q.prod (realCliffordForm 0 2)).IsometryEquiv
+      ((CliffordAlgebraQuaternion.Q (↑(-1 : ℝˣ) : ℝ) ↑(-1 : ℝˣ)).prod Q) :=
+  (IsometryEquiv.prodComm Q _).trans (realCliffordZeroTwoIsometry.prod (IsometryEquiv.refl Q))
 
-/-! ### The forward map -/
-
-private noncomputable def negativePlaneGenerator :
-    M × (Fin (0 + 2) → ℝ) →ₗ[ℝ] NegativePlaneTensor Q :=
-  LinearMap.coprod
-    (((TensorProduct.mk ℝ (CliffordAlgebra (-Q))
-        (CliffordAlgebra (realCliffordForm 0 2))).flip
-        realCliffordZeroTwoVolume).comp (ι (-Q)))
-    ((TensorProduct.mk ℝ (CliffordAlgebra (-Q))
-        (CliffordAlgebra (realCliffordForm 0 2)) 1).comp
-      (ι (realCliffordForm 0 2)))
-
-private theorem negativePlaneGenerator_apply (x : M × (Fin (0 + 2) → ℝ)) :
-    negativePlaneGenerator Q x =
-      ι (-Q) x.1 ⊗ₜ[ℝ] realCliffordZeroTwoVolume +
-        (1 : CliffordAlgebra (-Q)) ⊗ₜ[ℝ]
-          ι (realCliffordForm 0 2) x.2 :=
-  rfl
-
-private theorem algebraMap_tmul_neg_one (r : ℝ) :
-    (algebraMap ℝ (CliffordAlgebra (-Q)) r) ⊗ₜ[ℝ]
-        (-1 : CliffordAlgebra (realCliffordForm 0 2)) =
-      algebraMap ℝ (NegativePlaneTensor Q) (-r) := by
-  rw [map_neg, Algebra.TensorProduct.algebraMap_apply]
-  exact TensorProduct.tmul_neg _ _
-
-private theorem negativePlaneGenerator_sq (x : M × (Fin (0 + 2) → ℝ)) :
-    negativePlaneGenerator Q x * negativePlaneGenerator Q x =
-      algebraMap ℝ (NegativePlaneTensor Q) ((Q.prod (realCliffordForm 0 2)) x) := by
-  rw [negativePlaneGenerator_apply]
-  set A := ι (-Q) x.1 ⊗ₜ[ℝ] realCliffordZeroTwoVolume with hAdef
-  set B := (1 : CliffordAlgebra (-Q)) ⊗ₜ[ℝ]
-    ι (realCliffordForm 0 2) x.2 with hBdef
-  have hA : A * A = algebraMap ℝ (NegativePlaneTensor Q) (Q x.1) := by
-    rw [hAdef, Algebra.TensorProduct.tmul_mul_tmul, ι_sq_scalar,
-      realCliffordZeroTwoVolume_sq, algebraMap_tmul_neg_one, neg_apply, neg_neg]
-  have hB : B * B =
-      algebraMap ℝ (NegativePlaneTensor Q) (realCliffordForm 0 2 x.2) := by
-    rw [hBdef, Algebra.TensorProduct.tmul_mul_tmul, one_mul,
-      ι_sq_scalar, Algebra.TensorProduct.algebraMap_apply']
-  have hAB : A * B + B * A = 0 := by
-    rw [hAdef, hBdef, Algebra.TensorProduct.tmul_mul_tmul, Algebra.TensorProduct.tmul_mul_tmul,
-      mul_one, one_mul, ← TensorProduct.tmul_add, realCliffordZeroTwoVolume_anticomm,
-      TensorProduct.tmul_zero]
-  have hexpand : (A + B) * (A + B) = A * A + (A * B + B * A) + B * B := by noncomm_ring
-  rw [hexpand, hA, hB, hAB, add_zero, ← map_add, QuadraticMap.prod_apply]
-
-private noncomputable def negativePlaneToTensor :
-    NegativePlaneAlgebra Q →ₐ[ℝ] NegativePlaneTensor Q :=
-  lift _ ⟨negativePlaneGenerator Q, negativePlaneGenerator_sq Q⟩
-
-private theorem negativePlaneToTensor_ι_base (m : M) :
-    negativePlaneToTensor Q (ι _ (m, 0)) =
-      ι (-Q) m ⊗ₜ[ℝ] realCliffordZeroTwoVolume := by
-  rw [negativePlaneToTensor, lift_ι_apply, negativePlaneGenerator_apply]
-  simp
-
-private theorem negativePlaneToTensor_ι_plane (v : Fin (0 + 2) → ℝ) :
-    negativePlaneToTensor Q (ι _ (0, v)) =
-      (1 : CliffordAlgebra (-Q)) ⊗ₜ[ℝ]
-        ι (realCliffordForm 0 2) v := by
-  rw [negativePlaneToTensor, lift_ι_apply, negativePlaneGenerator_apply]
-  simp
-
-/-! ### The two inclusions into `Cliff(Q ⊥ ⟨-1, -1⟩)` -/
-
-private noncomputable def negativePlaneRightInclusion :
-    CliffordAlgebra (realCliffordForm 0 2) →ₐ[ℝ] NegativePlaneAlgebra Q :=
-  map (Isometry.inr Q (realCliffordForm 0 2))
-
-private theorem negativePlaneRightInclusion_ι (v : Fin (0 + 2) → ℝ) :
-    negativePlaneRightInclusion Q (ι _ v) =
-      ι _ (0, v) := by
-  rw [negativePlaneRightInclusion, map_apply_ι]
-  rfl
-
-/-- The image of the plane's volume element inside `Cliff(Q ⊥ ⟨-1, -1⟩)`. -/
-private noncomputable def negativePlaneVolume : NegativePlaneAlgebra Q :=
-  negativePlaneRightInclusion Q realCliffordZeroTwoVolume
-
-private theorem negativePlaneVolume_eq_mul :
-    negativePlaneVolume Q =
-      ι _ (0, (Pi.single 0 1 : Fin (0 + 2) → ℝ)) *
-        ι _ (0, (Pi.single 1 1 : Fin (0 + 2) → ℝ)) := by
-  rw [negativePlaneVolume, realCliffordZeroTwoVolume, map_mul,
-    negativePlaneRightInclusion_ι, negativePlaneRightInclusion_ι]
-
-private theorem negativePlaneVolume_sq :
-    negativePlaneVolume Q * negativePlaneVolume Q = -1 := by
-  rw [negativePlaneVolume, ← map_mul, realCliffordZeroTwoVolume_sq, map_neg, map_one]
-
-private theorem negativePlaneVolume_anticomm (v : Fin (0 + 2) → ℝ) :
-    negativePlaneVolume Q * ι _ (0, v) +
-      ι _ (0, v) * negativePlaneVolume Q = 0 := by
-  have h := congrArg (negativePlaneRightInclusion Q)
-    (realCliffordZeroTwoVolume_anticomm v)
-  rw [map_add, map_mul, map_mul, negativePlaneRightInclusion_ι, map_zero] at h
-  exact h
-
-private theorem negativePlaneVolume_comm_base (m : M) :
-    Commute (ι _ (m, 0)) (negativePlaneVolume Q) := by
-  rw [negativePlaneVolume_eq_mul]
-  simpa using
-    (commute_map_mul_map_of_isOrtho_of_mem_evenOdd_zero_right
-      (f₁ := Isometry.inl Q (realCliffordForm 0 2))
-      (f₂ := Isometry.inr Q (realCliffordForm 0 2))
-      (hf := fun _ _ => IsOrtho.inl_inr _ _)
-      (ι Q m)
-      (ι _ (Pi.single 0 1) * ι _ (Pi.single 1 1))
-      (ι_mem_evenOdd_one Q m)
-      (ι_mul_ι_mem_evenOdd_zero (realCliffordForm 0 2)
-        (Pi.single 0 1) (Pi.single 1 1)))
-
-private noncomputable def negativePlaneBaseGenerator : M →ₗ[ℝ] NegativePlaneAlgebra Q :=
-  -((LinearMap.mulRight ℝ (negativePlaneVolume Q)).comp
-    ((ι _).comp (LinearMap.inl ℝ M (Fin (0 + 2) → ℝ))))
-
-private theorem negativePlaneBaseGenerator_apply (m : M) :
-    negativePlaneBaseGenerator Q m =
-      -(ι _ (m, 0) * negativePlaneVolume Q) := rfl
-
-private theorem negativePlaneBaseGenerator_sq (m : M) :
-    negativePlaneBaseGenerator Q m * negativePlaneBaseGenerator Q m =
-      algebraMap ℝ (NegativePlaneAlgebra Q) ((-Q) m) := by
-  rw [negativePlaneBaseGenerator_apply, neg_mul_neg, ← pow_two,
-    (negativePlaneVolume_comm_base Q m).mul_pow, pow_two, pow_two,
-    ι_sq_scalar, negativePlaneVolume_sq, QuadraticMap.prod_apply,
-    neg_apply]
-  simp [Algebra.algebraMap_eq_smul_one]
-
-private noncomputable def negativePlaneBaseInclusion :
-    CliffordAlgebra (-Q) →ₐ[ℝ] NegativePlaneAlgebra Q :=
-  lift (-Q)
-    ⟨negativePlaneBaseGenerator Q, negativePlaneBaseGenerator_sq Q⟩
-
-private theorem negativePlaneBaseInclusion_ι (m : M) :
-    negativePlaneBaseInclusion Q (ι (-Q) m) =
-      -(ι _ (m, 0) * negativePlaneVolume Q) := by
-  rw [negativePlaneBaseInclusion, lift_ι_apply,
-    negativePlaneBaseGenerator_apply]
-
-private theorem negativePlaneBaseInclusion_commute
-    (x : CliffordAlgebra (-Q))
-    (y : CliffordAlgebra (realCliffordForm 0 2)) :
-    Commute (negativePlaneBaseInclusion Q x) (negativePlaneRightInclusion Q y) := by
-  have hgen : ∀ (m : M) (z : CliffordAlgebra (realCliffordForm 0 2)),
-      Commute (negativePlaneBaseInclusion Q (ι (-Q) m))
-        (negativePlaneRightInclusion Q z) := by
-    intro m z
-    induction z using induction with
-    | algebraMap r =>
-        rw [(negativePlaneRightInclusion Q).commutes]
-        exact (Algebra.commutes r _).symm
-    | ι v =>
-        rw [negativePlaneBaseInclusion_ι, negativePlaneRightInclusion_ι]
-        exact (commute_mul_of_mul_eq_neg_mul
-          (ι_mul_ι_comm_of_isOrtho (IsOrtho.inl_inr (Q₁ := Q) (Q₂ := realCliffordForm 0 2) m v))
-          (eq_neg_of_add_eq_zero_left (negativePlaneVolume_anticomm Q v))).neg_left
-    | mul a b ha hb => simpa only [map_mul] using ha.mul_right hb
-    | add a b ha hb => simpa only [map_add] using ha.add_right hb
-  induction x using induction with
-  | algebraMap r =>
-      rw [(negativePlaneBaseInclusion Q).commutes]
-      exact Algebra.commutes r _
-  | ι m => exact hgen m y
-  | mul a b ha hb => simpa only [map_mul] using ha.mul_left hb
-  | add a b ha hb => simpa only [map_add] using ha.add_left hb
-
-private noncomputable def tensorToNegativePlane :
-    NegativePlaneTensor Q →ₐ[ℝ] NegativePlaneAlgebra Q :=
-  Algebra.TensorProduct.lift (negativePlaneBaseInclusion Q) (negativePlaneRightInclusion Q)
-    (negativePlaneBaseInclusion_commute Q)
-
-/-! ### The two composites -/
-
-private theorem tensorToNegativePlane_base (m : M) :
-    tensorToNegativePlane Q
-        (ι (-Q) m ⊗ₜ[ℝ] realCliffordZeroTwoVolume) =
-      ι _ (m, 0) := by
-  rw [tensorToNegativePlane, Algebra.TensorProduct.lift_tmul, negativePlaneBaseInclusion_ι,
-    ← negativePlaneVolume, neg_mul, mul_assoc, negativePlaneVolume_sq]
-  simp
-
-private theorem tensorToNegativePlane_plane (v : Fin (0 + 2) → ℝ) :
-    tensorToNegativePlane Q
-        ((1 : CliffordAlgebra (-Q)) ⊗ₜ[ℝ]
-          ι (realCliffordForm 0 2) v) =
-      ι _ (0, v) := by
-  rw [tensorToNegativePlane, Algebra.TensorProduct.lift_tmul, map_one, one_mul,
-    negativePlaneRightInclusion_ι]
-
-private theorem tensorToNegativePlane_comp_negativePlaneToTensor :
-    (tensorToNegativePlane Q).comp (negativePlaneToTensor Q) = AlgHom.id ℝ _ := by
-  apply hom_ext
-  apply LinearMap.ext
-  rintro ⟨m, v⟩
-  simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, AlgHom.comp_apply, AlgHom.id_apply]
-  rw [← Prod.fst_add_snd (m, v), map_add, map_add, negativePlaneToTensor_ι_base,
-    negativePlaneToTensor_ι_plane, map_add, tensorToNegativePlane_base,
-    tensorToNegativePlane_plane]
-
-private theorem negativePlaneToTensor_volume :
-    negativePlaneToTensor Q (negativePlaneVolume Q) =
-      (1 : CliffordAlgebra (-Q)) ⊗ₜ[ℝ] realCliffordZeroTwoVolume := by
-  rw [negativePlaneVolume_eq_mul, map_mul, negativePlaneToTensor_ι_plane,
-    negativePlaneToTensor_ι_plane, Algebra.TensorProduct.tmul_mul_tmul, one_mul,
-    realCliffordZeroTwoVolume]
-
-private theorem negativePlaneToTensor_comp_baseInclusion :
-    (negativePlaneToTensor Q).comp (negativePlaneBaseInclusion Q) =
-      Algebra.TensorProduct.includeLeft := by
-  apply hom_ext
-  ext m
-  simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply]
-  rw [AlgHom.comp_apply, negativePlaneBaseInclusion_ι, map_neg, map_mul,
-    negativePlaneToTensor_ι_base, negativePlaneToTensor_volume,
-    Algebra.TensorProduct.tmul_mul_tmul, mul_one, realCliffordZeroTwoVolume_sq,
-    Algebra.TensorProduct.includeLeft_apply, TensorProduct.tmul_neg, neg_neg]
-
-private theorem negativePlaneToTensor_comp_rightInclusion :
-    (negativePlaneToTensor Q).comp (negativePlaneRightInclusion Q) =
-      Algebra.TensorProduct.includeRight := by
-  apply hom_ext
-  ext v
-  simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply]
-  rw [AlgHom.comp_apply, negativePlaneRightInclusion_ι, negativePlaneToTensor_ι_plane,
-    Algebra.TensorProduct.includeRight_apply]
-
-private theorem negativePlaneToTensor_comp_tensorToNegativePlane :
-    (negativePlaneToTensor Q).comp (tensorToNegativePlane Q) = AlgHom.id ℝ _ := by
-  apply AlgHom.toLinearMap_injective
-  apply TensorProduct.ext'
-  intro x y
-  simp only [AlgHom.toLinearMap_apply]
-  rw [AlgHom.comp_apply, tensorToNegativePlane, Algebra.TensorProduct.lift_tmul, map_mul,
-    ← AlgHom.comp_apply, ← AlgHom.comp_apply, negativePlaneToTensor_comp_baseInclusion,
-    negativePlaneToTensor_comp_rightInclusion]
-  simp
-
-/-- **The negative-plane recurrence.** Adjoining two generators which square to `-1` to a real
-quadratic module tensors its Clifford algebra with `Cliff(0,2)` and negates the form. -/
-noncomputable def negativePlaneEquivTensor :
-    CliffordAlgebra (Q.prod (realCliffordForm 0 2)) ≃ₐ[ℝ]
-      (CliffordAlgebra (-Q) ⊗[ℝ]
-        CliffordAlgebra (realCliffordForm 0 2)) :=
-  AlgEquiv.ofAlgHom (negativePlaneToTensor Q) (tensorToNegativePlane Q)
-    (negativePlaneToTensor_comp_tensorToNegativePlane Q)
-    (tensorToNegativePlane_comp_negativePlaneToTensor Q)
-
-/-- `negativePlaneEquivTensor` sends an old generator to `ι m ⊗ ω` and a new one to `1 ⊗ ι v`. -/
-@[simp]
-theorem negativePlaneEquivTensor_ι (x : M × (Fin (0 + 2) → ℝ)) :
-    negativePlaneEquivTensor Q (ι _ x) =
-      ι (-Q) x.1 ⊗ₜ[ℝ] realCliffordZeroTwoVolume +
-        (1 : CliffordAlgebra (-Q)) ⊗ₜ[ℝ]
-          ι (realCliffordForm 0 2) x.2 := by
-  rw [negativePlaneEquivTensor, AlgEquiv.ofAlgHom_apply]
-  conv_lhs => rw [← Prod.fst_add_snd x]
-  rw [map_add, map_add, negativePlaneToTensor_ι_base, negativePlaneToTensor_ι_plane]
-
-/-- The inverse of `negativePlaneEquivTensor` on the tensor representing an old generator. -/
-@[simp]
-theorem negativePlaneEquivTensor_symm_apply_ι_base (m : M) :
-    (negativePlaneEquivTensor Q).symm
-        (ι (-Q) m ⊗ₜ[ℝ] realCliffordZeroTwoVolume) =
-      ι _ (m, 0) :=
-  tensorToNegativePlane_base Q m
-
-/-- The inverse of `negativePlaneEquivTensor` on the tensor representing a new generator. -/
-@[simp]
-theorem negativePlaneEquivTensor_symm_apply_ι_plane (v : Fin (0 + 2) → ℝ) :
-    (negativePlaneEquivTensor Q).symm
-        ((1 : CliffordAlgebra (-Q)) ⊗ₜ[ℝ]
-          ι (realCliffordForm 0 2) v) =
-      ι _ (0, v) :=
-  tensorToNegativePlane_plane Q v
+/-- At `a = b = -1` the rescaled form `-a⁻¹b⁻¹ • Q` of `quaternionPlaneEquivTensor` is `-Q`. -/
+private def negOneScaleIsometry :
+    ((-(↑(-1 : ℝˣ)⁻¹ * ↑(-1 : ℝˣ)⁻¹) : ℝ) • Q).IsometryEquiv (-Q) :=
+  ⟨LinearEquiv.refl ℝ M, fun m => by simp⟩
 
 /-- **The negative-plane recurrence, quaternionic form**: adjoining a negative definite plane
-tensors the Clifford algebra with the quaternions and negates the form. -/
+tensors the Clifford algebra with the quaternions and negates the form. This is the splitting
+`CliffordAlgebra.quaternionPlaneEquivTensor` of the quaternion plane `⟨-1, -1⟩`, with the plane
+moved to the right on both sides. -/
 noncomputable def negativePlaneEquivQuaternion :
     CliffordAlgebra (Q.prod (realCliffordForm 0 2)) ≃ₐ[ℝ]
       (CliffordAlgebra (-Q) ⊗[ℝ] ℍ[ℝ]) :=
-  (negativePlaneEquivTensor Q).trans
-    (Algebra.TensorProduct.congr (AlgEquiv.refl : CliffordAlgebra (-Q) ≃ₐ[ℝ] _)
-      realCliffordZeroTwoEquivQuaternion)
+  -- `ℍ[ℝ, ↑(-1 : ℝˣ), ↑(-1 : ℝˣ)]` is `ℍ[ℝ]` by `Units.val_neg` and `Units.val_one`, both `rfl`.
+  (equivOfIsometry (negativePlaneSwapIsometry Q)).trans <|
+    (quaternionPlaneEquivTensor Q (-1) (-1)).trans <|
+      (Algebra.TensorProduct.comm ℝ _ _).trans <|
+        Algebra.TensorProduct.congr (equivOfIsometry (negOneScaleIsometry Q)) AlgEquiv.refl
 
 /-- `negativePlaneEquivQuaternion` sends an old generator to `ι m ⊗ ω` and a new one to the
 imaginary quaternion `v 0 · i + v 1 · j`, both read through `Cliff(0,2) ≅ ℍ`. -/
@@ -487,9 +217,11 @@ theorem negativePlaneEquivQuaternion_ι (x : M × (Fin (0 + 2) → ℝ)) :
         (1 : CliffordAlgebra (-Q)) ⊗ₜ[ℝ]
           realCliffordZeroTwoEquivQuaternion
             (ι (realCliffordForm 0 2) x.2) := by
-  simp only [negativePlaneEquivQuaternion, AlgEquiv.trans_apply, negativePlaneEquivTensor_ι,
-    map_add, Algebra.TensorProduct.congr_apply, Algebra.TensorProduct.map_tmul,
-    AlgEquiv.refl_toAlgHom, AlgHom.coe_id, id_eq, AlgEquiv.coe_toAlgHom, map_one]
+  -- Apply the quaternion-plane splitting before `simp` rewrites the unit coefficients `↑(-1)`.
+  simp only [negativePlaneEquivQuaternion, AlgEquiv.trans_apply, equivOfIsometry_apply,
+    map_apply_ι, quaternionPlaneEquivTensor_ι]
+  simp [negativePlaneSwapIsometry, negOneScaleIsometry, ← IsometryEquiv.coe_toLinearEquiv,
+    add_comm]
 
 /-- The inverse of `negativePlaneEquivQuaternion` on the tensor representing an old generator:
 the quaternion factor is the unit `k`, the image of the plane's volume element. -/
@@ -509,11 +241,47 @@ theorem negativePlaneEquivQuaternion_symm_apply_ι_plane (v : Fin (0 + 2) → �
         ((1 : CliffordAlgebra (-Q)) ⊗ₜ[ℝ] (⟨0, v 0, v 1, 0⟩ : ℍ[ℝ])) =
       ι _ (0, v) := by
   rw [AlgEquiv.symm_apply_eq, negativePlaneEquivQuaternion_ι]
-  simp only [Fin.isValue, map_zero, Nat.reduceAdd,
-    realCliffordZeroTwoEquivQuaternion_volume,
-    realCliffordZeroTwoEquivQuaternion_ι, right_eq_add]
-  -- What is left is the vanishing base component; `simp` does not close it on its own.
-  exact TensorProduct.zero_tmul _ _
+  simp
+
+/-- **The negative-plane recurrence.** Adjoining two generators which square to `-1` to a real
+quadratic module tensors its Clifford algebra with `Cliff(0,2)` and negates the form. -/
+noncomputable def negativePlaneEquivTensor :
+    CliffordAlgebra (Q.prod (realCliffordForm 0 2)) ≃ₐ[ℝ]
+      (CliffordAlgebra (-Q) ⊗[ℝ]
+        CliffordAlgebra (realCliffordForm 0 2)) :=
+  (negativePlaneEquivQuaternion Q).trans
+    (Algebra.TensorProduct.congr AlgEquiv.refl realCliffordZeroTwoEquivQuaternion.symm)
+
+/-- `negativePlaneEquivTensor` sends an old generator to `ι m ⊗ ω` and a new one to `1 ⊗ ι v`. -/
+@[simp]
+theorem negativePlaneEquivTensor_ι (x : M × (Fin (0 + 2) → ℝ)) :
+    negativePlaneEquivTensor Q (ι _ x) =
+      ι (-Q) x.1 ⊗ₜ[ℝ] realCliffordZeroTwoVolume +
+        (1 : CliffordAlgebra (-Q)) ⊗ₜ[ℝ]
+          ι (realCliffordForm 0 2) x.2 := by
+  simp only [negativePlaneEquivTensor, AlgEquiv.trans_apply, negativePlaneEquivQuaternion_ι,
+    map_add, Algebra.TensorProduct.congr_apply, Algebra.TensorProduct.map_tmul,
+    AlgEquiv.refl_toAlgHom, AlgHom.coe_id, id_eq, AlgEquiv.coe_toAlgHom,
+    AlgEquiv.symm_apply_apply]
+
+/-- The inverse of `negativePlaneEquivTensor` on the tensor representing an old generator. -/
+@[simp]
+theorem negativePlaneEquivTensor_symm_apply_ι_base (m : M) :
+    (negativePlaneEquivTensor Q).symm
+        (ι (-Q) m ⊗ₜ[ℝ] realCliffordZeroTwoVolume) =
+      ι _ (m, 0) := by
+  rw [AlgEquiv.symm_apply_eq, negativePlaneEquivTensor_ι]
+  simp
+
+/-- The inverse of `negativePlaneEquivTensor` on the tensor representing a new generator. -/
+@[simp]
+theorem negativePlaneEquivTensor_symm_apply_ι_plane (v : Fin (0 + 2) → ℝ) :
+    (negativePlaneEquivTensor Q).symm
+        ((1 : CliffordAlgebra (-Q)) ⊗ₜ[ℝ]
+          ι (realCliffordForm 0 2) v) =
+      ι _ (0, v) := by
+  rw [AlgEquiv.symm_apply_eq, negativePlaneEquivTensor_ι]
+  simp
 
 end NegativePlane
 
