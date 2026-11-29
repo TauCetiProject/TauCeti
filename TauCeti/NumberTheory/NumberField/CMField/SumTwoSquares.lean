@@ -10,8 +10,8 @@ public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
 public import TauCeti.NumberTheory.NumberField.TotallyPositive
 import TauCeti.NumberTheory.ClassFieldTheory.Global.HasseNorm.Quadratic
 import TauCeti.NumberTheory.ClassFieldTheory.Global.HasseNorm.SumTwoSquares
-import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMField.Unramified
+import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
@@ -74,12 +74,9 @@ theorem exists_sq_add_sq_of_isPrimitiveRoot {ζ₄ ζ₇ : K} (h₄ : IsPrimitiv
     (h₇ : IsPrimitiveRoot ζ₇ 7) (v : HeightOneSpectrum (𝓞 K⁺)) {a : v.adicCompletion K⁺}
     (ha : Valued.v a = 1) : ∃ x y : v.adicCompletion K⁺, a = x ^ 2 + y ^ 2 := by
   have hsq : ζ₄ ^ 2 = -1 := h₄.sq_eq_neg_one
-  -- `ζ₄ * conj ζ₄ = 1` and `ζ₄² = -1`, so conjugation moves `ζ₄`, which is not in `K⁺`
   have hθ : ζ₄ ∉ Set.range (algebraMap K⁺ K) := by
-    rintro ⟨r, hr⟩
-    have h1 := mul_complexConj_eq_one_of_pow_eq four_ne_zero h₄.pow_eq_one (by simp)
-    rw [← hr, AlgEquiv.commutes, ← sq, hr, hsq] at h1
-    norm_num at h1
+    rintro ⟨r, rfl⟩
+    exact h₄.notMem_maximalRealSubfield (by decide) r.property
   -- `K / K⁺` is unramified at every place of `K` above `v`
   obtain ⟨P, hP, hPv⟩ := Ideal.exists_maximal_ideal_liesOver_of_isIntegral (S := 𝓞 K) v.asIdeal
   have hU : ∃ w : {w : HeightOneSpectrum (𝓞 K) // w.asIdeal.LiesOver v.asIdeal},
