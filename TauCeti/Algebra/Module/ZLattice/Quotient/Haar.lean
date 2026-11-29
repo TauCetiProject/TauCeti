@@ -55,26 +55,13 @@ variable (L)
 def quotientHaar (μ : Measure E) : Measure Q :=
   (μ.restrict (ZSpan.fundamentalDomain ((Module.Free.chooseBasis ℤ L).ofZLatticeBasis ℝ))).map π
 
-/-- Pushing forward the restricted Haar measure from any fundamental domain yields the same
-quotient measure. -/
-theorem map_restrict_eq_quotientHaar (μ : Measure E) [μ.IsAddHaarMeasure] {F : Set E}
-    (hF : IsAddFundamentalDomain L.toAddSubgroup.op F μ) :
-    (μ.restrict F).map π = quotientHaar L μ := by
-  have : Countable L.toAddSubgroup.op := Countable.of_equiv L L.toAddSubgroup.equivOp
-  exact hF.addQuotientMeasure_eq μ (isAddFundamentalDomain_op (Module.Free.chooseBasis ℤ L) μ)
-
 /-- The lattice quotient measure is the pushforward from any fundamental domain. -/
 instance quotientHaar_addQuotientMeasureEqMeasurePreimage
     (μ : Measure E) [μ.IsAddHaarMeasure] :
-    AddQuotientMeasureEqMeasurePreimage μ (quotientHaar L μ) :=
-  ⟨fun _ hF ↦ (map_restrict_eq_quotientHaar L μ hF).symm⟩
-
-/-- Integrate a measurable nonnegative function on the quotient over any fundamental domain. -/
-theorem lintegral_quotientHaar_eq (μ : Measure E) [μ.IsAddHaarMeasure] {F : Set E}
-    (hF : IsAddFundamentalDomain L.toAddSubgroup.op F μ) {f : Q → ℝ≥0∞} (hf : Measurable f) :
-    ∫⁻ x, f x ∂quotientHaar L μ = ∫⁻ x in F, f (π x) ∂μ :=
-  ((measurePreserving_quotientAddGroup_mk_of_AddQuotientMeasureEqMeasurePreimage
-    μ hF (quotientHaar L μ)).lintegral_comp hf).symm
+    AddQuotientMeasureEqMeasurePreimage μ (quotientHaar L μ) := by
+  have : Countable L.toAddSubgroup.op := Countable.of_equiv L L.toAddSubgroup.equivOp
+  have hF := isAddFundamentalDomain_op (Module.Free.chooseBasis ℤ L) μ
+  exact hF.addQuotientMeasureEqMeasurePreimage_addQuotientMeasure
 
 omit [BorelSpace E] in
 private theorem quotientHaar_univ_eq (μ : Measure E) :
