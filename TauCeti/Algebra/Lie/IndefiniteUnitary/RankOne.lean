@@ -144,10 +144,10 @@ theorem eq_rankOneSuRestrictedRoot_smul (x : rankOneSuCartan r) :
 /-- A functional on `𝔞` is `μ(H) λ`. -/
 theorem eq_apply_smul_rankOneSuRestrictedRoot (μ : Dual ℝ (rankOneSuCartan r)) :
     μ = μ rankOneSuCartanElement • rankOneSuRestrictedRoot r :=
-  LinearMap.ext_span_singleton <| by
-    change μ rankOneSuCartanElement =
-      μ rankOneSuCartanElement * rankOneSuRestrictedRoot r rankOneSuCartanElement
-    simp
+  LinearMap.ext fun x ↦ by
+    rw [LinearMap.smul_apply, smul_eq_mul, mul_comm]
+    conv_lhs => rw [eq_rankOneSuRestrictedRoot_smul x]
+    rw [map_smul, smul_eq_mul]
 
 /-- Membership in `𝔤_μ` is the single eigenvector equation `[H, X] = μ(H) X`. -/
 theorem mem_restrictedRootSpace_rankOneSuCartan_iff {μ : Dual ℝ (rankOneSuCartan r)}
@@ -175,17 +175,15 @@ theorem coe_lie_rankOneSuElement_apply (X : specialIndefiniteUnitaryLieAlgebra U
 `d X_(i, j) = 0` for `i, j : r`, and four linear equations on the block `{0, 0'}`. -/
 private theorem apply_of_lie_rankOneSuElement_eq_smul {d : ℝ}
     {X : specialIndefiniteUnitaryLieAlgebra Unit (Option r)}
-    (hX : ⁅rankOneSuElement r, X⁆ = d • X)
-    {x : Matrix (Unit ⊕ Option r) (Unit ⊕ Option r) ℂ}
-    (hx : X.val = x) :
-    (∀ j : r, x (.inr none) (.inr (some j)) = d * x (.inl ()) (.inr (some j))) ∧
-    (∀ j : r, x (.inl ()) (.inr (some j)) = d * x (.inr none) (.inr (some j))) ∧
-    (∀ i j : r, d * x (.inr (some i)) (.inr (some j)) = 0) ∧
-    x (.inr none) (.inl ()) - x (.inl ()) (.inr none) = d * x (.inl ()) (.inl ()) ∧
-    x (.inr none) (.inr none) - x (.inl ()) (.inl ()) = d * x (.inl ()) (.inr none) ∧
-    x (.inl ()) (.inl ()) - x (.inr none) (.inr none) = d * x (.inr none) (.inl ()) ∧
-    x (.inl ()) (.inr none) - x (.inr none) (.inl ()) = d * x (.inr none) (.inr none) := by
-  subst hx
+    (hX : ⁅rankOneSuElement r, X⁆ = d • X) :
+    (∀ j : r, X.val (.inr none) (.inr (some j)) = d * X.val (.inl ()) (.inr (some j))) ∧
+    (∀ j : r, X.val (.inl ()) (.inr (some j)) = d * X.val (.inr none) (.inr (some j))) ∧
+    (∀ i j : r, d * X.val (.inr (some i)) (.inr (some j)) = 0) ∧
+    X.val (.inr none) (.inl ()) - X.val (.inl ()) (.inr none) = d * X.val (.inl ()) (.inl ()) ∧
+    X.val (.inr none) (.inr none) - X.val (.inl ()) (.inl ()) = d * X.val (.inl ()) (.inr none) ∧
+    X.val (.inl ()) (.inl ()) - X.val (.inr none) (.inr none) = d * X.val (.inr none) (.inl ()) ∧
+    X.val (.inl ()) (.inr none) - X.val (.inr none) (.inl ()) =
+      d * X.val (.inr none) (.inr none) := by
   have h (a b : Unit ⊕ Option r) := congrArg (fun Y : specialIndefiniteUnitaryLieAlgebra Unit
     (Option r) ↦ (Y : Matrix (Unit ⊕ Option r) (Unit ⊕ Option r) ℂ) a b) hX
   simp only [coe_lie_rankOneSuElement_apply, SetLike.val_smul, Matrix.smul_apply,
@@ -409,22 +407,20 @@ theorem lie_rankOneSuDoubleRootVector {c : ℝ} (hc : c * c = 1) :
 `-2 X_(0, 0) = d X_(0, 0')`, and `X_(i, j) = 0` for `i, j : r`. -/
 private theorem block_of_lie_rankOneSuElement_eq_smul {d : ℝ} (hd : d ≠ 0)
     {X : specialIndefiniteUnitaryLieAlgebra Unit (Option r)}
-    (hX : ⁅rankOneSuElement r, X⁆ = d • X)
-    {x : Matrix (Unit ⊕ Option r) (Unit ⊕ Option r) ℂ}
-    (hx : X.val = x) :
-    x (.inr none) (.inr none) = -x (.inl ()) (.inl ()) ∧
-    x (.inr none) (.inl ()) = -x (.inl ()) (.inr none) ∧
-    -2 * x (.inl ()) (.inr none) = d * x (.inl ()) (.inl ()) ∧
-    -2 * x (.inl ()) (.inl ()) = d * x (.inl ()) (.inr none) ∧
-    ∀ i j : r, x (.inr (some i)) (.inr (some j)) = 0 := by
-  obtain ⟨-, -, h3, h4, h5, h6, h7⟩ := apply_of_lie_rankOneSuElement_eq_smul hX hx
+    (hX : ⁅rankOneSuElement r, X⁆ = d • X) :
+    X.val (.inr none) (.inr none) = -X.val (.inl ()) (.inl ()) ∧
+    X.val (.inr none) (.inl ()) = -X.val (.inl ()) (.inr none) ∧
+    -2 * X.val (.inl ()) (.inr none) = d * X.val (.inl ()) (.inl ()) ∧
+    -2 * X.val (.inl ()) (.inl ()) = d * X.val (.inl ()) (.inr none) ∧
+    ∀ i j : r, X.val (.inr (some i)) (.inr (some j)) = 0 := by
+  obtain ⟨-, -, h3, h4, h5, h6, h7⟩ := apply_of_lie_rankOneSuElement_eq_smul hX
   have hd' : (d : ℂ) ≠ 0 := by exact_mod_cast hd
-  have s1 : x (.inr none) (.inr none) = -x (.inl ()) (.inl ()) := by
-    have : (d : ℂ) * (x (.inl ()) (.inl ()) + x (.inr none) (.inr none)) = 0 := by
+  have s1 : X.val (.inr none) (.inr none) = -X.val (.inl ()) (.inl ()) := by
+    have : (d : ℂ) * (X.val (.inl ()) (.inl ()) + X.val (.inr none) (.inr none)) = 0 := by
       linear_combination -h4 - h7
     linear_combination (mul_eq_zero.mp this).resolve_left hd'
-  have s2 : x (.inr none) (.inl ()) = -x (.inl ()) (.inr none) := by
-    have : (d : ℂ) * (x (.inl ()) (.inr none) + x (.inr none) (.inl ())) = 0 := by
+  have s2 : X.val (.inr none) (.inl ()) = -X.val (.inl ()) (.inr none) := by
+    have : (d : ℂ) * (X.val (.inl ()) (.inr none) + X.val (.inr none) (.inl ())) = 0 := by
       linear_combination -h5 - h6
     linear_combination (mul_eq_zero.mp this).resolve_left hd'
   refine ⟨s1, s2, by linear_combination h4 - s2, by linear_combination h5 - s1, fun i j ↦ ?_⟩
@@ -438,8 +434,8 @@ theorem eq_rankOneSuRootMap_add_smul_of_lie_rankOneSuElement_eq_smul {d : ℝ} (
     X = rankOneSuRootMap r d (fun j ↦ X.val (.inl ()) (.inr (some j))) +
       (X.val (.inl ()) (.inl ())).im •
         rankOneSuDoubleRootVector r (d / 2) := by
-  obtain ⟨h1, -, -, -, -, -, -⟩ := apply_of_lie_rankOneSuElement_eq_smul hX rfl
-  obtain ⟨s1, s2, s3, -, s5⟩ := block_of_lie_rankOneSuElement_eq_smul hd hX rfl
+  obtain ⟨h1, -, -, -, -, -, -⟩ := apply_of_lie_rankOneSuElement_eq_smul hX
+  obtain ⟨s1, s2, s3, -, s5⟩ := block_of_lie_rankOneSuElement_eq_smul hd hX
   obtain ⟨u1, -, -, u4, u5⟩ :=
     apply_of_mem_rankOneSu (mem_specialIndefiniteUnitaryLieAlgebra_iff.mp X.property).1
   have h00 : X.val (.inl ()) (.inl ()) =
@@ -484,7 +480,7 @@ private theorem row_eq_zero_of_lie_rankOneSuElement_eq_smul {d : ℝ}
     (hX : ⁅rankOneSuElement r, X⁆ = d • X) (j : r) :
     (1 - (d : ℂ) * d) * X.val (.inl ()) (.inr (some j)) =
       0 := by
-  obtain ⟨h1, h2, -, -, -, -, -⟩ := apply_of_lie_rankOneSuElement_eq_smul hX rfl
+  obtain ⟨h1, h2, -, -, -, -, -⟩ := apply_of_lie_rankOneSuElement_eq_smul hX
   linear_combination h2 j + (d : ℂ) * h1 j
 
 /-- An eigenvector of `ad H` with eigenvalue `d ≠ 0` has `(4 - d²) X_(0, 0) = 0`. -/
@@ -492,7 +488,7 @@ private theorem block_eq_zero_of_lie_rankOneSuElement_eq_smul {d : ℝ} (hd : d 
     {X : specialIndefiniteUnitaryLieAlgebra Unit (Option r)}
     (hX : ⁅rankOneSuElement r, X⁆ = d • X) :
     (4 - (d : ℂ) * d) * X.val (.inl ()) (.inl ()) = 0 := by
-  obtain ⟨-, -, s3, s4, -⟩ := block_of_lie_rankOneSuElement_eq_smul hd hX rfl
+  obtain ⟨-, -, s3, s4, -⟩ := block_of_lie_rankOneSuElement_eq_smul hd hX
   linear_combination (-2 : ℂ) * s4 + (d : ℂ) * s3
 
 /-- **An eigenvector of `ad H` with eigenvalue `d = ±1`** is `rankOneSuRootMap d` of its row `0`. -/
@@ -671,7 +667,7 @@ theorem isMaximalAbelianInP_rankOneSuCartan :
   · simp only [SetLike.mem_coe, LinearMap.mem_ker, LieAlgebra.ad_apply] at hX
     rw [SetLike.mem_coe, LieSubalgebra.mem_cartanP_restrictNegConjTranspose_iff] at hXp
     obtain ⟨h1, h2, -, h4, -, -, -⟩ :=
-      apply_of_lie_rankOneSuElement_eq_smul (d := 0) (hX.trans (zero_smul ℝ X).symm) rfl
+      apply_of_lie_rankOneSuElement_eq_smul (d := 0) (hX.trans (zero_smul ℝ X).symm)
     simp only [Complex.ofReal_zero, zero_mul, sub_eq_zero] at h1 h2 h4
     have hu := mem_indefiniteUnitaryLieAlgebra_iff_forall.mp
       (mem_specialIndefiniteUnitaryLieAlgebra_iff.mp X.property).1
