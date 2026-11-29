@@ -18,7 +18,7 @@ import TauCeti.NumberTheory.Height.FamilyOverPairs.GramDeterminant
 the logarithmic squared covolume budget of the first block of a basis. It takes uniform
 archimedean bounds in rational metric coordinates and height budgets for the scaled twisted
 Gram determinants, the inverse squared scale, and the reference-to-twist determinant ratio.
-It uses `LinearMap.det_gram_comp_basis_div_det_gram_comp_basis` to compare the determinants
+It uses `LinearMap.det_gram_comp_div_det_gram_comp` to compare the determinants
 and `Matrix.CovolumeLE.add_sum_add_height_nonneg` for the product-formula bound.
 
 The comparison is that of `New.TwistedLattice.covolume_add_index_nonneg` in
@@ -74,7 +74,8 @@ theorem covolumeBudget_add_nonneg_of_heightLe_scaled_det_gram
     have hratio : (gram ℂ (f ∘ b)).det / (gram ℂ (g ι ∘ b)).det =
         (↑(f.normDet ^ 2 / (g ι).normDet ^ 2 : ℝ) : ℂ) := by
       simpa only [RCLike.ofReal_eq_complex_ofReal, Complex.ofReal_div] using
-        f.det_gram_comp_basis_div_det_gram_comp_basis (g ι) b
+        f.det_gram_comp_div_det_gram_comp (g ι) b
+          (Module.finrank_eq_card_basis b) b.linearIndependent
     simp only [Pi.mul_apply, Pi.pow_apply, ← hratio, Complex.ofReal_pow, inv_pow, ← pow_mul]
     field_simp
   have hdet : (gram ℂ (f ∘ b)).det ≠ 0 :=

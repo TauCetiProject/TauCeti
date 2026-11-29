@@ -12,8 +12,9 @@ public import Mathlib.Analysis.InnerProductSpace.NormDet
 
 A linear map multiplies the Gram determinant of a family of size equal to the dimension
 of the domain by the square of its norm determinant. The family may be linearly dependent.
-For a basis, the ratio of the Gram determinants obtained by applying two maps is independent
-of the basis. The codomains can be different and need not be finite-dimensional.
+For a linearly independent family of this size, the ratio of the Gram determinants obtained
+by applying two maps is independent of the family. The codomains can be different and need not
+be finite-dimensional.
 
 The ratio is the identity used to compare twists in `New.TwistedLattice.covolume_add_index_nonneg`
 in `grh/src/New/Reduction/Lattices/TwistedLattice.lean` of
@@ -48,16 +49,15 @@ theorem det_gram_comp_eq_normDet_sq_mul (f : U →ₗ[𝕜] V) (v : ι → U)
   rw [← h_comp, A.normDet_comp_of_finrank_eq f (by simp [h_card]), mul_pow,
     RCLike.ofReal_mul, h_gram]
 
-/-- The ratio of the Gram determinants of the images of a common basis under two maps
-is the ratio of the squared norm determinants of the maps. The identity also holds for a
-noninjective denominator map, since both denominators then vanish. -/
-theorem det_gram_comp_basis_div_det_gram_comp_basis [NormedAddCommGroup W]
-    [InnerProductSpace 𝕜 W] (f : U →ₗ[𝕜] V) (g : U →ₗ[𝕜] W) (b : Module.Basis ι 𝕜 U) :
-    (Matrix.gram 𝕜 (f ∘ b)).det / (Matrix.gram 𝕜 (g ∘ b)).det =
+/-- For a linearly independent family of `finrank 𝕜 U` vectors, the ratio of the Gram
+determinants of its images under two maps is the ratio of the squared norm determinants.
+The identity also holds for a noninjective denominator map, since both denominators then vanish. -/
+theorem det_gram_comp_div_det_gram_comp [NormedAddCommGroup W]
+    [InnerProductSpace 𝕜 W] (f : U →ₗ[𝕜] V) (g : U →ₗ[𝕜] W) (v : ι → U)
+    (h_card : Module.finrank 𝕜 U = Fintype.card ι) (hv : LinearIndependent 𝕜 v) :
+    (Matrix.gram 𝕜 (f ∘ v)).det / (Matrix.gram 𝕜 (g ∘ v)).det =
       (↑(f.normDet ^ 2) : 𝕜) / ↑(g.normDet ^ 2) := by
-  have h_card := Module.finrank_eq_card_basis b
-  rw [f.det_gram_comp_eq_normDet_sq_mul b h_card, g.det_gram_comp_eq_normDet_sq_mul b h_card]
-  exact mul_div_mul_right _ _
-    (Matrix.det_gram_ne_zero_iff_linearIndependent.mpr b.linearIndependent)
+  rw [f.det_gram_comp_eq_normDet_sq_mul v h_card, g.det_gram_comp_eq_normDet_sq_mul v h_card]
+  exact mul_div_mul_right _ _ (Matrix.det_gram_ne_zero_iff_linearIndependent.mpr hv)
 
 end LinearMap
