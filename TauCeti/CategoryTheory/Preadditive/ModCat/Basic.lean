@@ -33,6 +33,7 @@ finitely presented functors are additive, so `mod C` is a full subcategory of `M
 ## Main definitions
 
 * `TauCeti.ModCat C`: the category `Cᵒᵖ ⥤+ AddCommGrpCat.{w}` of `C`-modules.
+* `TauCeti.ModCat.opOpEquiv C`: the equivalence between modules over `C` and its double opposite.
 * `TauCeti.ModCat.yoneda C : C ⥤ ModCat C`: the Yoneda embedding `X ↦ Hom(-, X)`.
 * `TauCeti.ModCat.ofFinitelyPresented C`: the fully faithful inclusion `mod C ⥤ ModCat C`.
 
@@ -74,6 +75,16 @@ example {J : Type*} [Category J] [HasColimitsOfShape J AddCommGrpCat.{w}] :
   inferInstance
 
 namespace ModCat
+
+/-- Precomposition with `unopUnop` identifies modules over `C` and `Cᵒᵖᵒᵖ`, by applying
+`Equivalence.additiveCongrLeft` to the double-opposite equivalence. The reindexed module at
+`op (op X)` has the same underlying group as the original module at `X : Cᵒᵖ`. -/
+abbrev opOpEquiv : ModCat.{w} C ≌ ModCat.{w} Cᵒᵖᵒᵖ :=
+  letI : (opOpEquivalence Cᵒᵖ).symm.functor.Additive := by
+    -- Expose the functor so the projection lemma `opOp_map` can apply.
+    change (opOp Cᵒᵖ).Additive
+    exact ⟨by intros; simp only [opOp_map, op_add]⟩
+  (opOpEquivalence Cᵒᵖ).symm.additiveCongrLeft
 
 /-- The Yoneda embedding `X ↦ Hom(-, X)` of `C` into `Mod C`: the lift of `preadditiveYoneda`
 through the full subcategory of additive functors. It is fully faithful by the `ObjectProperty.lift`
