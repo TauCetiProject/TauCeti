@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
 
 /-!
-# The underlying bijection, `ULift`, and compact-to-Hausdorff criteria for continuous linear equivalences
+# Bijections, `ULift`, and compact-to-Hausdorff continuous linear equivalences
 
 A continuous linear equivalence `e : M₁ ≃SL[σ₁₂] M₂` has an underlying bijection `e.toEquiv`,
 reached through `e.toLinearEquiv`. This file records that, as functions, `e.toEquiv` is `e` and

@@ -104,12 +104,16 @@ theorem exists_lift_span_pow_succ {ϖ : O} (hϖ : ϖ ≠ 0) (n : ℕ)
   let e : (O ⧸ (Ideal.span {ϖ} * Ideal.span {ϖ ^ (n + 1)})) ≃ₐ[O]
       (O ⧸ Ideal.span {ϖ ^ (n + 2)}) :=
     Ideal.quotientEquivAlgOfEq O heq
+  have he_factor : ∀ q : O ⧸ (Ideal.span {ϖ} * Ideal.span {ϖ ^ (n + 1)}),
+      Ideal.Quotient.factor
+        (Ideal.span_singleton_le_span_singleton.mpr (pow_dvd_pow ϖ (Nat.le_succ (n + 1))))
+        (e q) = Ideal.Quotient.factor Ideal.mul_le_right q := fun q ↦ by
+    obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective q
+    simp [e]
   refine ⟨e.toLinearMap.comp φ₀, ?_, fun m ↦ ?_⟩
   · rw [LinearMap.ker_comp_of_ker_eq_bot φ₀ (LinearEquiv.ker e.toLinearEquiv)]
     exact hopen
-  · rw [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, ← AlgEquiv.coe_toAlgHom,
-      Ideal.quotientEquivAlgOfEq_coe_eq_factorₐ, Ideal.Quotient.factorₐ_apply,
-      Ideal.Quotient.factor_comp_apply, hcomp m]
+  · simpa [he_factor] using hcomp m
 
 end PrincipalIdealRing
 
