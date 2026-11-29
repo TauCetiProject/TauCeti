@@ -43,8 +43,7 @@ noncomputable def terminalMiddleIso (pq : ℤ × ℤ) :
   X.spectralSequenceFirstPageXIso E₂ pq pq.2 ((pq.2 + 1 : ℤ) : EInt) rfl rfl _ rfl
 
 /-- The terminal complex with its middle object expressed on the initial page. -/
-@[expose]
-noncomputable def terminalPageComplex (pq : ℤ × ℤ) : ShortComplex C :=
+private noncomputable def terminalPageComplex (pq : ℤ × ℤ) : ShortComplex C :=
   ShortComplex.mk ((X.terminalShortComplex pq).f ≫ (X.terminalMiddleIso pq).inv)
     ((X.terminalMiddleIso pq).hom ≫ (X.terminalShortComplex pq).g) (by simp)
 
@@ -218,6 +217,21 @@ noncomputable def terminalCyclesToEInfty :
   cokernel.π (ofLE _ _ (X.terminalBoundariesInLimitPage_le_terminalCyclesInLimitPage pq)) ≫
     (X.terminalQuotientIsoEInfty pq).hom
 
+/-- The terminal projection factors through the cokernel of the boundary inclusion. -/
+theorem terminalCyclesToEInfty_eq_cokernel_π_comp :
+    X.terminalCyclesToEInfty pq =
+      cokernel.π (ofLE _ _ (X.terminalBoundariesInLimitPage_le_terminalCyclesInLimitPage pq)) ≫
+        (X.terminalQuotientIsoEInfty pq).hom := by
+  rw [terminalCyclesToEInfty]
+
+/-- The kernel of the terminal projection is the terminal boundary inclusion. -/
+theorem kernelSubobject_terminalCyclesToEInfty :
+    kernelSubobject (X.terminalCyclesToEInfty pq) =
+      Subobject.mk
+        (ofLE _ _ (X.terminalBoundariesInLimitPage_le_terminalCyclesInLimitPage pq)) := by
+  rw [terminalCyclesToEInfty_eq_cokernel_π_comp, kernelSubobject_comp_mono,
+    kernelSubobject_cokernel_π_of_isNormalMonoCategory]
+
 instance : Epi (X.terminalCyclesToEInfty pq) := by
   unfold terminalCyclesToEInfty
   infer_instance
@@ -248,7 +262,8 @@ theorem isIso_terminalCyclesToEInfty_iff :
     subst i
     rw [hi]
     infer_instance
-  rw [terminalCyclesToEInfty, isIso_comp_right_iff]
+  rw [terminalCyclesToEInfty_eq_cokernel_π_comp, isIso_comp_right_iff]
+  -- The cokernel in the factorization is formed from the inclusion abbreviated by `i`.
   change IsIso (cokernel.π i) ↔ _
   rw [hz, ← Subobject.mk_eq_bot_iff_zero]
   have hb : Subobject.mk i = ⊥ ↔ X.terminalBoundariesInLimitPage pq = ⊥ := by
@@ -265,10 +280,21 @@ spectral sequence limit is canonically isomorphic to the spectral object's termi
 noncomputable def limitPageIsoEInfty
     (hZ : X.terminalCycles pq = (X.spectralSequence E₂).infiniteCycles pq)
     (hB : X.terminalBoundaries pq = (X.spectralSequence E₂).infiniteBoundaries pq) :
-    L ≅ X.EInfty pq.2 (pq.1 + pq.2) :=
-  (P).isoOfEq (Q)
-    (by rw [SpectralSequence.limitPagePresentation_B, terminalPresentation_B, hB])
-    (by rw [SpectralSequence.limitPagePresentation_Z, terminalPresentation_Z, hZ])
+    L ≅ X.EInfty pq.2 (pq.1 + pq.2) := by
+  haveI := (X.isIso_terminalCyclesInLimitPage_arrow_iff pq).2 hZ
+  haveI := (X.isIso_terminalCyclesToEInfty_iff pq).2 hB
+  exact (asIso (X.terminalCyclesInLimitPage pq).arrow).symm ≪≫
+    asIso (X.terminalCyclesToEInfty pq)
+
+/-- On terminal cycles the comparison with the limit page agrees with the terminal projection. -/
+@[reassoc (attr := simp)]
+theorem terminalCyclesInLimitPage_arrow_limitPageIsoEInfty_hom
+    (hZ : X.terminalCycles pq = (X.spectralSequence E₂).infiniteCycles pq)
+    (hB : X.terminalBoundaries pq = (X.spectralSequence E₂).infiniteBoundaries pq) :
+    (X.terminalCyclesInLimitPage pq).arrow ≫ (X.limitPageIsoEInfty pq hZ hB).hom =
+      X.terminalCyclesToEInfty pq := by
+  have := (X.isIso_terminalCyclesInLimitPage_arrow_iff pq).2 hZ
+  simp [limitPageIsoEInfty]
 
 end Comparison
 
