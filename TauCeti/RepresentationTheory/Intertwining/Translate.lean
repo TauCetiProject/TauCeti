@@ -20,7 +20,7 @@ when selecting translates whose images span a large subspace.
 For the normalized Poincaré maps, take `P` to be the Poincaré map, `f` to be
 `IntertwiningMap.centralAlgebraMul` for the central element `|G| • e₀`, and `c = c_B · c_ss⁻¹`.
 Then `(c • f).translateComp P g` is the normalized translate;
-`IntertwiningMap.range_translateComp_of_isUnit` identifies its image.
+`IntertwiningMap.range_smul_translateComp_of_isUnit` identifies its image.
 This application is motivated by `New.Data.coe_normalizedPoincare` and
 `New.Data.range_normalizedPoincare` in `grh/src/New/Reduction/ShortAndEnough.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207).
@@ -70,7 +70,7 @@ theorem translateComp_add (f : IntertwiningMap ρ σ) (P Q : U →ₗ[A] V) (g :
   simp only [translateComp_def, LinearMap.comp_add]
 
 /-- Scaling the source map by a compatible scalar scales the translated composite. -/
-theorem translateComp_smul_right {S : Type*} [DistribSMul S V] [SMulCommClass A S V]
+theorem translateComp_smul {S : Type*} [DistribSMul S V] [SMulCommClass A S V]
     [DistribSMul S W] [SMulCommClass A S W] [LinearMap.CompatibleSMul V W S A]
     (f : IntertwiningMap ρ σ) (c : S) (P : U →ₗ[A] V) (g : G) :
     f.translateComp (c • P) g = c • f.translateComp P g := by
@@ -125,17 +125,17 @@ variable {A G U V W : Type*} [CommSemiring A] [Monoid G]
   [AddCommMonoid W] [Module A W] {ρ : Representation A G V} {σ : Representation A G W}
 
 /-- Scaling the intertwiner scales the translated composite by the same scalar. -/
-theorem translateComp_smul (f : IntertwiningMap ρ σ) (c : A) (P : U →ₗ[A] V) (g : G) :
+theorem smul_translateComp (f : IntertwiningMap ρ σ) (c : A) (P : U →ₗ[A] V) (g : G) :
     (c • f).translateComp P g = c • f.translateComp P g := by
   rw [translateComp_def, toLinearMap_smul, LinearMap.smul_comp, translateComp_def]
 
 /-- The image of the translated composite after scaling the intertwiner by a unit is the
 translate of the unscaled composite's image. -/
 @[simp↓] -- Remove the normalization before simplifying `translateComp` at `1` or `LinearMap.id`.
-theorem range_translateComp_of_isUnit (f : IntertwiningMap ρ σ) {c : A} (hc : IsUnit c)
+theorem range_smul_translateComp_of_isUnit (f : IntertwiningMap ρ σ) {c : A} (hc : IsUnit c)
     (P : U →ₗ[A] V) (g : G) :
     ((c • f).translateComp P g).range = (f.toLinearMap.comp P).range.map (σ g) := by
-  rw [translateComp_smul, LinearMap.range_smul_of_isUnit _ hc, range_translateComp]
+  rw [smul_translateComp, LinearMap.range_smul_of_isUnit _ hc, range_translateComp]
 
 end CommSemiring
 

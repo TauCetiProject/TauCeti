@@ -39,9 +39,12 @@ variable {C R S M N : Type*} [Monoid C] [Semiring R] [Semiring S]
 /-- Scaling a semilinear map by a unit acting through the target semiring preserves its range. -/
 theorem range_smul_of_isUnit [RingHomSurjective σ] (f : M →ₛₗ[σ] N) (hc : IsUnit c) :
     range (c • f) = range f := by
-  let := SMulCommClass.symm S C N
+  -- The pointwise action on submodules needs the commutation in the opposite order.
+  let comm : SMulCommClass C S N := SMulCommClass.symm S C N
   calc
-    range (c • f) = range ((DistribSMul.toLinearMap S N c).comp f) := rfl
+    range (c • f) = range ((DistribSMul.toLinearMap S N c).comp f) := by
+      refine congrArg range (LinearMap.ext fun x ↦ ?_)
+      simp only [LinearMap.smul_apply, comp_apply, DistribSMul.toLinearMap_apply]
     _ = c • range f := by rw [range_comp, Submodule.pointwise_smul_def]
     _ = range f := Submodule.smul_eq_self_of_isUnit hc
 
