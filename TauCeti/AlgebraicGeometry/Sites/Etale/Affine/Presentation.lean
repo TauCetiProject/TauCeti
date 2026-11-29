@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Sites.Etale.AffineHomLimit
-public import TauCeti.AlgebraicGeometry.Sites.Etale.AffineLimit
+public import TauCeti.AlgebraicGeometry.Sites.Etale.Affine.HomLimit
+public import TauCeti.AlgebraicGeometry.Sites.Etale.Affine.Limit
+
+import TauCeti.CategoryTheory.CommSq
 
 /-!
 # Common stage presentations of affine étale objects
@@ -94,14 +96,6 @@ theorem exists_common_affineEtaleConeStage_iso (hc : IsLimit c) (i : I)
     fun l ↦ (affineEtalePseudofunctor.map (D.map (p l)).op.toLoc).toFunctor.obj (W l), fun l ↦ ?_⟩
   exact ⟨(affineEtaleConeStageCompIso D (p l)).app (W l) ≪≫ (e l).some⟩
 
-private theorem comp_eq_of_conjugation {C : Type*} [Category* C]
-    {X X' Y Y' W Z : C} (a : X ≅ X') (b : Y ≅ Y') (eX : X' ≅ W) (eY : Y' ≅ Z)
-    (g : X ⟶ Y) (f : W ⟶ Z)
-    (h : a.inv ≫ g ≫ b.hom = eX.hom ≫ f ≫ eY.inv) :
-    g ≫ (b ≪≫ eY).hom = (a ≪≫ eX).hom ≫ f := by
-  simpa only [Iso.trans_hom, Category.assoc, Iso.hom_inv_id_assoc, Iso.inv_hom_id,
-    Category.comp_id] using congrArg (fun m ↦ a.hom ≫ m ≫ eY.hom) h
-
 /-- A finite family of morphisms between objects presented at one stage descends to a
 single later stage. The later stage comes with one arrow to the original stage for
 the whole family. -/
@@ -163,7 +157,7 @@ theorem exists_affineEtaleStageFamily (hc : IsLimit c) (i : I)
   -- Cone-leg coherence expresses the comparison by conjugation with the base-change isomorphism.
   change (iso.inv.app (V (some l))) ≫ (affineEtaleConeStage D c b.unop.left).map (g l) ≫
     iso.hom.app (V none) = h l at hh
-  exact comp_eq_of_conjugation (iso.app (V (some l))) (iso.app (V none))
+  exact CategoryTheory.comp_eq_of_conjugation (iso.app (V (some l))) (iso.app (V none))
     (ej (some l)) (ej none) ((affineEtaleConeStage D c b.unop.left).map (g l)) (f l) hh
 
 end TauCeti.AlgebraicGeometry.Scheme

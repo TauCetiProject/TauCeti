@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Sites.Etale.AffineSourceTopology
+public import TauCeti.AlgebraicGeometry.Sites.Etale.Affine.SourceTopology
 
 import Mathlib.CategoryTheory.Sites.CoverPreserving
 
