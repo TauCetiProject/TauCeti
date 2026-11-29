@@ -20,9 +20,10 @@ separable.
 
 Both necessary conditions come from indicator classes. For a measurable set `s` of finite positive
 measure, `c ↦ [𝟙_s c]` multiplies distances by `μ(s) ^ (1 / p)`, so it embeds `E` into `Lᵖ(μ; E)`.
-For a fixed `x ≠ 0`, the distance between `[𝟙_s x]` and `[𝟙_t x]` is `‖x‖ μ(s ∆ t) ^ (1 / p)`, so
-a countable dense subset of these classes yields a countable measure-dense family of sets. These
-two arguments work for every `1 ≤ p ≤ ∞`.
+For a fixed `x ≠ 0` and finite `p`, the distance between `[𝟙_s x]` and `[𝟙_t x]` is
+`‖x‖ μ(s ∆ t) ^ (1 / p)`; for `p = ∞` it is `0` when `s ∆ t` is null and `‖x‖` otherwise. Either
+way, a countable dense subset of these classes yields a countable measure-dense family of sets.
+These two arguments work for every `1 ≤ p ≤ ∞`.
 
 The approach follows Mathlib's `MeasureTheory.completeSpace_of_completeSpace_Lp`. The
 nontriviality criterion `TauCeti.nontrivial_Lp_iff`, which locates the set of finite positive
