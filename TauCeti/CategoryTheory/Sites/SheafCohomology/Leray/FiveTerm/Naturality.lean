@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Sites.SheafCohomology.Leray.FiveTerm
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Leray.FiveTerm.Basic
 
 /-!
 # Naturality of the low-degree Leray map
