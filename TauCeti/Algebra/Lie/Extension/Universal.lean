@@ -129,8 +129,9 @@ private theorem exists_linearMap_lie_eq_mul_of_twoCocycle_eq
     (Extension.ofSurjective πQ hπQ).splittingCoordinate_incl hsec' ⟨x, hx⟩
   simp [hsplit, LieHom.mem_ker.mp hx]
 
-/-- Dual-separation criterion: if `c₀` spans `H²(L₀, K)` and `Q` is perfect, any central ideal
-`Z ≤ πQ.ker` missing a bracket-sum lift `cQ` with nonzero `c₀`-pairing is `⊥`. -/
+/-- Dual-separation criterion: if `c₀` spans `H²(L₀, K)`, `Q` is perfect, and `πQ : Q →ₗ⁅K⁆ L₀`
+is a central extension (surjective with `πQ.ker` central in `Q`), then any ideal `Z ≤ πQ.ker`
+missing an element `cQ ∈ πQ.ker` that is a bracket sum with nonzero `c₀`-pairing is `⊥`. -/
 private theorem eq_bot_of_central_extension
     {K L₀ Q : Type*} [Field K] [LieRing L₀] [LieAlgebra K L₀] [LieRing Q] [LieAlgebra K Q]
     (c₀ : twoCocycle K L₀ (TrivialLieModule K L₀ K))
@@ -172,26 +173,6 @@ private theorem eq_bot_of_central_extension
   exact hμ_z₀ (by
     rw [← hψ_ker z₀ (hZ hz₀Z)]
     exact hle (TauCeti.LieAlgebra.mem_span_lie_of_derivedSeries_one_eq_top hQ z₀))
-
-/-- Elements in the kernel of `(proj c₀).comp f` differ from `f.ker` by a scalar multiple of a
-lift `cG` of `centralElement c₀`. -/
-private theorem mem_ker_proj_comp_iff
-    {K L₀ G : Type*} [Field K] [LieRing L₀] [LieAlgebra K L₀] [LieRing G] [LieAlgebra K G]
-    {c₀ : twoCocycle K L₀ (TrivialLieModule K L₀ K)} {f : G →ₗ⁅K⁆ ofTwoCocycle c₀}
-    {cG : G} (hcG_map : f cG = centralElement c₀) (y : G) :
-    y ∈ ((proj c₀).comp f).ker ↔ ∃ r : K, y - r • cG ∈ f.ker := by
-  rw [LieHom.mem_ker, LieHom.comp_apply]
-  refine ⟨fun h0 ↦ ⟨TrivialLieModule.equiv K L₀ K ((ofProd c₀).symm (f y)).snd,
-    LieHom.mem_ker.mpr ?_⟩, fun ⟨r, hr⟩ ↦ by
-    have hfy : f y = r • centralElement c₀ :=
-      sub_eq_zero.mp (by simpa [map_sub, map_smul, hcG_map] using LieHom.mem_ker.mp hr)
-    simp [hfy, proj_apply]⟩
-  rw [map_sub, map_smul, hcG_map, sub_eq_zero]
-  have hd := ofProd_eq_add_smul_centralElement c₀
-    ((ofProd c₀).symm (f y)).fst ((ofProd c₀).symm (f y)).snd
-  rw [Prod.mk.eta, Equiv.apply_symm_apply, show ((ofProd c₀).symm (f y)).fst = 0 from by
-    rwa [← proj_apply], Prod.mk_zero_zero, of_zero c₀, zero_add] at hd
-  exact hd
 
 /-- In `G ⧸ ⁅⊤, f.ker⁆`, the kernel of the induced map to `L₀` is central. -/
 private theorem quotient_ker_liftQ_central

@@ -43,8 +43,8 @@ and comparisons with extensions whose kernels are themselves abelian Lie algebra
 * `LieAlgebra.ofTwoCocycle.centralElement`: for coefficients the trivial module `R`, the central
   element `K = (0, 1)`, which is nonzero over a nontrivial ring, and in terms of which every
   element is an element of `L` plus a multiple of `K`
-  (`LieAlgebra.ofTwoCocycle.ofProd_eq_add_smul_centralElement`), remaining central in
-  `derivationExtension`;
+  (`LieAlgebra.ofTwoCocycle.ofProd_eq_add_smul_centralElement`,
+  `LieAlgebra.ofTwoCocycle.mem_ker_proj_comp_iff`), remaining central in `derivationExtension`;
 * `LieAlgebra.Extension.ofSurjective`: bundling a surjective Lie homomorphism `f : L →ₗ⁅R⁆ M` as an
   `Extension R f.ker M` with middle algebra `L`;
 * `LieAlgebra.Extension.ofTwoCocycleEquiv`: the comparison of an extension with abelian kernel
@@ -874,6 +874,26 @@ theorem smulMapEquiv_symm_centralElement (c' : twoCocycle R L (TrivialLieModule 
     (hc : c' = (u : R) • c) :
     (smulMapEquiv c c' u hc).symm (centralElement c') = (↑u⁻¹ : R) • centralElement c := by
   rw [smulMapEquiv_symm, smulMapEquiv_centralElement]
+
+/-- Elements in the kernel of `(proj c).comp f` differ from `f.ker` by a scalar multiple of a
+lift `cG` of `centralElement c`. -/
+theorem mem_ker_proj_comp_iff
+    {R L G : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [LieRing G] [LieAlgebra R G]
+    {c : twoCocycle R L (TrivialLieModule R L R)} {f : G →ₗ⁅R⁆ ofTwoCocycle c}
+    {cG : G} (hcG_map : f cG = centralElement c) (y : G) :
+    y ∈ ((proj c).comp f).ker ↔ ∃ r : R, y - r • cG ∈ f.ker := by
+  rw [LieHom.mem_ker, LieHom.comp_apply]
+  refine ⟨fun h0 ↦ ⟨TrivialLieModule.equiv R L R ((ofProd c).symm (f y)).snd,
+    LieHom.mem_ker.mpr ?_⟩, fun ⟨r, hr⟩ ↦ by
+    have hfy : f y = r • centralElement c :=
+      sub_eq_zero.mp (by simpa [map_sub, map_smul, hcG_map] using LieHom.mem_ker.mp hr)
+    simp [hfy, proj_apply]⟩
+  rw [map_sub, map_smul, hcG_map, sub_eq_zero]
+  have hd := ofProd_eq_add_smul_centralElement c
+    ((ofProd c).symm (f y)).fst ((ofProd c).symm (f y)).snd
+  rw [Prod.mk.eta, Equiv.apply_symm_apply, show ((ofProd c).symm (f y)).fst = 0 from by
+    rwa [← proj_apply], Prod.mk_zero_zero, of_zero c, zero_add] at hd
+  exact hd
 
 section DerivationCentral
 

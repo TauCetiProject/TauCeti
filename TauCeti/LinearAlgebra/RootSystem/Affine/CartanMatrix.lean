@@ -268,8 +268,10 @@ theorem affineComarks_zsmul_form_highestRoot (B : P.InvariantForm) (i : b.suppor
       linear_combination (b.affineMarks (some j) : R) * (B.two_mul_apply_root x j).symm
   rw [hL, hR, sub_self]
 
-/-- **The comarks are positive** for a reduced irreducible crystallographic root pairing: `a₀^∨ = 1`
-and `aᵢ^∨ (θ, θ) = aᵢ (αᵢ, αᵢ) > 0` for every simple root `αᵢ`. -/
+/-- **The integer comarks are positive** for a reduced irreducible crystallographic root pairing
+over a characteristic-zero integral domain `R`: `a₀^∨ = 1`, and for every simple root `αᵢ` the
+canonical positive invariant form `B = P.posRootForm ℤ` satisfies
+`aᵢ^∨ * B.rootLength θ = aᵢ * B.rootLength αᵢ > 0` in `ℤ`. -/
 theorem affineComarks_pos [IsDomain R] [P.IsCrystallographic] [P.IsReduced] [P.IsIrreducible]
     (k : Option b.support) : 0 < b.affineComarks k := by
   let _ : Fintype ι := Fintype.ofFinite ι

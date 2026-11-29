@@ -39,9 +39,9 @@ and `extendedLevelEquiv`, scaling `extendedBilinForm` by `r`.
 
 ## Main results
 
-* `TauCeti.LieAlgebra.LoopAlgebra.extendedResidueExtension_hom_ext`, `lie_mode_mode`,
-  `lie_degreeElement_mode`, `toExtendedResidueExtension_centralElement_mem_center`,
-  `mode_injective`, `constHom_injective`.
+* `TauCeti.LieAlgebra.LoopAlgebra.extendedResidueExtension_hom_ext`,
+  `extendedResidueExtension_hom_ext_of_mode`, `lie_mode_mode`, `lie_degreeElement_mode`,
+  `toExtendedResidueExtension_centralElement_mem_center`, `mode_injective`, `constHom_injective`.
 * `TauCeti.LieAlgebra.LoopAlgebra.extendedBilinForm_isSymm`, `extendedBilinForm_lieInvariant`,
   `extendedBilinForm_nondegenerate`, `extendedBilinForm_extendedLevelHom`,
   `extendedBilinForm_extendedLevelEquiv`, `extendedLevelEquiv_symm`.
@@ -517,6 +517,28 @@ theorem lie_degreeElement_mode (n : ℤ) (x : L) :
   simp only [coe_ofProdLinearEquiv, Prod.smul_mk, zsmul_zero] at h
   rw [mode_apply, lie_degreeElement_toExtendedResidueExtension, extensionDegreeDerivation_ofProd,
     degreeDerivation_single_tmul, h, map_zsmul]
+
+/-- Uniqueness of maps out of `extendedResidueExtension Φ hΦ hΦs` on generators: two Lie
+homomorphisms agreeing on every loop mode `mode n x`, on the included `centralElement`, and on
+`degreeElement` are equal. -/
+theorem extendedResidueExtension_hom_ext_of_mode {L' : Type*} [LieRing L'] [LieAlgebra R L']
+    {g₁ g₂ : E' →ₗ⁅R⁆ L'}
+    (hmode : ∀ (n : ℤ) (x : L), g₁ (mode Φ hΦ hΦs n x) = g₂ (mode Φ hΦ hΦs n x))
+    (hcent : g₁ (toExtendedResidueExtension Φ hΦ hΦs (centralElement c)) =
+      g₂ (toExtendedResidueExtension Φ hΦ hΦs (centralElement c)))
+    (hdeg : g₁ (degreeElement Φ hΦ hΦs) = g₂ (degreeElement Φ hΦ hΦs)) :
+    g₁ = g₂ := by
+  refine extendedResidueExtension_hom_ext Φ hΦ hΦs (fun x ↦ ?_) hdeg
+  obtain ⟨⟨u, z⟩, rfl⟩ := (ofProd c).surjective x
+  rw [ofTwoCocycle.ofProd_eq_add_smul_centralElement, map_add, map_smul, map_add, map_add,
+    map_smul, map_smul, hcent]
+  congr 1
+  have hlin : (g₁.comp (toExtendedResidueExtension Φ hΦ hΦs)).toLinearMap ∘ₗ
+      (ofProdLinearEquiv c).toLinearMap ∘ₗ LinearMap.inl R P (TrivialLieModule R P R) =
+      (g₂.comp (toExtendedResidueExtension Φ hΦ hΦs)).toLinearMap ∘ₗ
+        (ofProdLinearEquiv c).toLinearMap ∘ₗ LinearMap.inl R P (TrivialLieModule R P R) :=
+    linearMap_ext_single_tmul fun n y ↦ by simpa [mode_apply] using hmode n y
+  simpa using LinearMap.congr_fun hlin u
 
 /-! ### The invariant symmetric bilinear form on the extended affine loop algebra -/
 

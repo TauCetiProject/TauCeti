@@ -162,19 +162,23 @@ noncomputable def affineCartanRealization :
         ← P.algebraMap_pairingIn ℤ]
 
 @[simp]
+theorem affineCartanRealization_coroot :
+    b.affineCartanRealization.coroot = b.affineCoroot := (rfl)
+
+@[simp]
+theorem affineCartanRealization_root :
+    b.affineCartanRealization.root = b.affineRoot := (rfl)
+
 theorem affineCartanRealization_coroot_none :
     b.affineCartanRealization.coroot none = (-P.coroot b.highestRoot, 1, 0) := (rfl)
 
-@[simp]
 theorem affineCartanRealization_coroot_some (i : b.support) :
     b.affineCartanRealization.coroot (some i) = (P.coroot i, 0, 0) := (rfl)
 
-@[simp]
 theorem affineCartanRealization_root_none (h : N) (a t : K) :
     b.affineCartanRealization.root none (h, a, t) =
       t - P.toLinearMap (P.root b.highestRoot) h := (rfl)
 
-@[simp]
 theorem affineCartanRealization_root_some (i : b.support) (h : N) (a t : K) :
     b.affineCartanRealization.root (some i) (h, a, t) = P.toLinearMap (P.root i) h := (rfl)
 
