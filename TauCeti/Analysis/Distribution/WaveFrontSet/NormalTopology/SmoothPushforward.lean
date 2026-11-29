@@ -13,6 +13,7 @@ import TauCeti.Analysis.Distribution.TestFunction.DominatedSeries
 import TauCeti.Analysis.Distribution.TestFunction.FourierSeries
 import TauCeti.Analysis.Distribution.TestFunction.LatticeSeries
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
+import TauCeti.Analysis.Distribution.WaveFrontSet.NormalTopology.LatticeSeries
 import TauCeti.Analysis.Fourier.FourierCharDeriv
 import TauCeti.Analysis.Normed.Module.Cone
 
@@ -243,45 +244,6 @@ private theorem continuous_fourier_mul_fourierChar {χ₁ : E → ℝ} (hχ₁ :
       (continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
         (continuous_inner.comp (continuous_const.prodMk continuous_id)).neg)))
 
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- **The terms off the decay cone.** Let `c η m` be coefficients indexed by the dual of a full
-lattice `L`, continuous in `η`, which decay rapidly in `1 + ‖η‖ + ‖m‖` for `η` in a closed set
-`V`. Then the series `∑ m, c η m • χ.modulate m` converges in `𝓓_K`, and
-`(1 + ‖η‖) ^ N ‖T (Λ (∑ m, c η m • χ.modulate m))‖ ≤ p T` on `V` for a continuous seminorm `p` of
-`𝓓'_Γ(Ω)`: weighted by `(1 + ‖η‖) ^ N`, these series together with `0` form a compact set
-(`ContDiffMapSupportedIn.isCompact_insert_range_tsum_one_add_pow_mul_smul_modulate`). -/
-private theorem exists_seminorm_complexPairing_tsum_le {K : Compacts E} (χ : 𝓓_{K}(E, ℂ))
-    (Λ : 𝓓_{K}(E, ℂ) →L[ℂ] 𝓓(Ω, ℂ)) (L : Submodule ℤ E) [DiscreteTopology L] [IsZLattice ℝ L]
-    {V : Set E'} (hV : IsClosed V) (N : ℕ) {c : E' → ZLattice.dual L → ℂ}
-    (hcont : ∀ m, Continuous fun η ↦ c η m)
-    (hdecay : ∀ M : ℕ, ∃ C, ∀ (η : V) (m : ZLattice.dual L),
-      (1 + ‖(η : E')‖ + ‖(m : E)‖) ^ M * ‖c η m‖ ≤ C) :
-    ∃ p : Seminorm ℂ (WaveFrontSpace Ω Γ), Continuous p ∧ ∀ η ∈ V,
-      (Summable fun m ↦ c η m • χ.modulate (m : E)) ∧ ∀ u : WaveFrontSpace Ω Γ,
-        (1 + ‖η‖) ^ N * ‖u.toDistribution.complexPairing
-          (Λ (∑' m, c η m • χ.modulate (m : E)))‖ ≤ p u := by
-  obtain ⟨p, hp, hple⟩ := exists_continuous_seminorm_norm_complexPairing_le (Γ := Γ)
-    ((ContDiffMapSupportedIn.isCompact_insert_range_tsum_one_add_pow_mul_smul_modulate
-      (ZLattice.dual L) (w := fun η : V ↦ ‖(η : E')‖) (a := fun η m ↦ c η m)
-      (fun _ ↦ norm_nonneg _) (continuous_norm.comp continuous_subtypeVal)
-      (tendsto_norm_cocompact_atTop.comp hV.isClosedEmbedding_subtypeVal.tendsto_cocompact)
-      (fun m ↦ (hcont m).comp continuous_subtypeVal) hdecay χ N).image Λ.continuous)
-  obtain ⟨b, hb, -, hbound⟩ :=
-    ContDiffMapSupportedIn.exists_summable_one_add_pow_mul_norm_mul_seminorm_modulate_le
-      (ZLattice.dual L) (w := fun η : V ↦ ‖(η : E')‖) (fun _ ↦ norm_nonneg _) hdecay χ 0
-  refine ⟨p, hp, fun η hη ↦ ?_⟩
-  have hS : Summable fun m ↦ c η m • χ.modulate (m : E) :=
-    ContDiffMapSupportedIn.summable_smul_of_le hb fun k m ↦ by simpa using hbound ⟨η, hη⟩ k m
-  refine ⟨hS, fun u ↦ ?_⟩
-  have h := hple u _ (mem_image_of_mem _ (mem_insert_of_mem _ ⟨⟨η, hη⟩, rfl⟩))
-  have hF : ∑' m, ((((1 + ‖η‖) ^ N : ℝ) : ℂ) * c η m) • χ.modulate (m : E) =
-      (((1 + ‖η‖) ^ N : ℝ) : ℂ) • ∑' m, c η m • χ.modulate (m : E) := by
-    simp only [mul_smul]
-    exact hS.tsum_const_smul _
-  beta_reduce at h
-  rwa [hF, map_smul, map_smul, smul_eq_mul, norm_mul, norm_real,
-    Real.norm_of_nonneg (by positivity)] at h
-
 /-- **The decay estimate on one piece.** Let `φ` be a test function supported in an open set `U`
 over which no point of `Γ` lies in a direction of a closed cone `A`, and suppose that for `x ∈ U`
 and `η` in a closed set `V` the pulled-back covector `ξ = DΦ(x)ᵀ η` satisfies `c ‖η‖ ≤ ‖ξ‖` and has
@@ -312,10 +274,11 @@ private theorem exists_seminorm_complexPairing_le_of_phase {φ : 𝓓(Ω, ℂ)} 
   set bad : E' → ZLattice.dual L → ℂ := offConeCoeff L A a
   set good : E' → ZLattice.dual L → ℂ := fun η m ↦
     {m : ZLattice.dual L | -(m : E) ∈ A}.indicator (fun m ↦ κ * 𝓕 (g η) m) m
-  obtain ⟨p', hp', hbadle⟩ := exists_seminorm_complexPairing_tsum_le (Γ := Γ) χ Λ L hV N
-    (c := bad) (fun m ↦ continuous_offConeCoeff L (a := fun _ ↦ a) (ξ := id)
-      (continuous_fourier_mul_fourierChar hχ₁.continuous hχ₁c hgc m))
-    (exists_one_add_add_pow_mul_norm_offConeCoeff_le L hbad)
+  obtain ⟨p', hp', hbadle⟩ :=
+    exists_continuous_seminorm_mul_norm_complexPairing_tsum_le (Γ := Γ) χ Λ L hV N
+      (c := bad) (fun m ↦ continuous_offConeCoeff L (a := fun _ ↦ a) (ξ := id)
+        (continuous_fourier_mul_fourierChar hχ₁.continuous hχ₁c hgc m))
+      (exists_one_add_add_pow_mul_norm_offConeCoeff_le L hbad)
   -- The seminorm of the source on the cone `A`.
   let i : WaveFrontSeminormIndex Ω Γ :=
     ⟨φ, A, N + r, hA, hAcone, hUA.mono_left (prod_mono hφU subset_rfl)⟩

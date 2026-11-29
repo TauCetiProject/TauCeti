@@ -14,6 +14,7 @@ import TauCeti.Analysis.Distribution.TestFunction.DominatedSeries
 import TauCeti.Analysis.Distribution.TestFunction.FourierSeries
 import TauCeti.Analysis.Distribution.TestFunction.LatticeSeries
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
+import TauCeti.Analysis.Distribution.WaveFrontSet.NormalTopology.LatticeSeries
 import TauCeti.Analysis.Fourier.NonstationaryPhase.Basic
 import TauCeti.Analysis.Normed.Module.Cone
 
@@ -65,7 +66,8 @@ phase (`TauCeti.exists_one_add_norm_add_norm_pow_mul_norm_integral_mul_fourierCh
 * the terms with `-m ∉ A` sum to the pairing of `T` with the single test function
   `∑ m, (covolume L)⁻¹ a(ξ, m) χ e_(-m)` over these `m`. Weighted by `(1 + ‖ξ‖) ^ N`, these test
   functions depend continuously on `ξ ∈ V` and tend to zero at infinity, so together with `0` they
-  form a compact set, on which `T` is bounded by a continuous seminorm of `𝓓'_Γ(Ω)`.
+  form a compact set, on which `T` is bounded by a continuous seminorm of `𝓓'_Γ(Ω)`
+  (`TauCeti.WaveFrontSpace.exists_continuous_seminorm_mul_norm_complexPairing_tsum_le`).
 
 This good/bad splitting of the lattice series and the compactness argument follow the proof of
 `TauCeti.WaveFrontSpace.pullbackInlCLM` (`NormalTopology/Pullback.lean`), with the coefficients
@@ -268,7 +270,7 @@ private theorem hasSum_offConeCoeff_mul_localFourier (T : 𝓓'(Ω, ℂ)) {K : C
 /-- **The bound at one frequency.** Split the lattice series of `e^* T (ψ e_ξ)` into the terms with
 `-m ∈ A` and the others. If the coefficients satisfy `(1 + ‖ξ‖) ^ N ‖a(ξ, m)‖ ≤ C₁ (1 + ‖m‖) ^ N`,
 `T (χ e_(-m))` decays to order `N + q` with constant `S` for `-m ∈ A`, and the pairing of `T` with
-the weighted series of the other terms is at most `P'`, then
+the series of the other terms, weighted by `(1 + ‖ξ‖) ^ N`, is at most `P'`, then
 `(1 + ‖ξ‖) ^ N ‖e^* T (ψ e_ξ)‖ ≤ ‖(covolume L)⁻¹‖ C₁ (∑ m, (1 + ‖m‖)^(-q)) S + P'`. -/
 private theorem one_add_pow_mul_norm_localFourier_le (T : 𝓓'(Ω, ℂ)) {ψ : 𝓓(U, ℂ)} {g : E → E}
     (hge : ∀ x ∈ tsupport ψ, g x = e x) {K : Compacts E} (hKΩ : (K : Set E) ⊆ Ω)
@@ -280,9 +282,8 @@ private theorem one_add_pow_mul_norm_localFourier_le (T : 𝓓'(Ω, ℂ)) {ψ : 
     (hS : ∀ m : E, -m ∈ A →
       (1 + ‖m‖) ^ (N + q) * ‖T.localFourier (ofSupportedIn hKΩ χ) (-m)‖ ≤ S)
     (hbs : Summable fun m ↦ offConeCoeff L A (coeff (ψ : E → ℂ) g) ξ m • χ.modulate (m : E))
-    (hP' : ‖T.complexPairing (ofSupportedIn hKΩ (∑' m : ZLattice.dual L,
-      ((((1 + ‖ξ‖) ^ N : ℝ) : ℂ) * offConeCoeff L A (coeff (ψ : E → ℂ) g) ξ m) •
-        χ.modulate (m : E)))‖ ≤ P') :
+    (hP' : (1 + ‖ξ‖) ^ N * ‖T.complexPairing (ofSupportedIn hKΩ (∑' m : ZLattice.dual L,
+      offConeCoeff L A (coeff (ψ : E → ℂ) g) ξ m • χ.modulate (m : E)))‖ ≤ P') :
     (1 + ‖ξ‖) ^ N * ‖(Distribution.compCLMOfOpenPartialHomeomorph e he he' hU hUΩ T).localFourier
       ψ ξ‖ ≤ ‖(ZLattice.covolume L : ℂ)⁻¹‖ * C₁ *
         (∑' m : ZLattice.dual L, ((1 + ‖(m : E)‖) ^ q)⁻¹) * S + P' := by
@@ -302,7 +303,6 @@ private theorem one_add_pow_mul_norm_localFourier_le (T : 𝓓'(Ω, ℂ)) {ψ : 
         by_cases hm : -(m : E) ∈ A <;> simp [hm, a, cL, F]
   have h1 := mul_norm_le_of_hasSum_indicator hw hC₁ hC₁0 hS0
     (fun ζ hζ ↦ by simpa only [neg_neg, norm_neg] using hS (-ζ) (by rwa [neg_neg])) hq hgood
-  rw [← mul_norm_complexPairing_tsum_smul T hKΩ hw.le hbs] at hP'
   calc w * ‖X‖ = w * ‖(X - P) + P‖ := by rw [sub_add_cancel]
     _ ≤ w * ‖X - P‖ + w * ‖P‖ := by rw [← mul_add]; gcongr; exact norm_add_le _ _
     _ ≤ _ := add_le_add (h1.trans_eq (by ring)) hP'
@@ -344,19 +344,10 @@ private theorem exists_seminorm_localFourier_le_of_cutoff
       ψ.hasCompactSupport hg hε hM₁ hgP hgM M
     exact ⟨C, fun m ξ hξ hm ↦ hC m ξ (Or.inl ⟨hξ, not_le.1 fun h ↦ hm (mem_nearCone.2 h)⟩)⟩
   have ha' := exists_one_add_add_pow_mul_norm_offConeCoeff_le (L := L) ha
-  obtain ⟨p', hp', hp'le⟩ := exists_continuous_seminorm_norm_complexPairing_le (Γ := Γ)
-    ((ContDiffMapSupportedIn.isCompact_insert_range_tsum_one_add_pow_mul_smul_modulate
-      (ZLattice.dual L) (w := fun ξ : V ↦ ‖(ξ : E)‖)
-      (a := fun ξ m ↦ offConeCoeff L A (coeff (ψ : E → ℂ) g) ξ m) (fun _ ↦ norm_nonneg _)
-      (continuous_norm.comp continuous_subtypeVal)
-      (tendsto_norm_cocompact_atTop.comp hV.isClosedEmbedding_subtypeVal.tendsto_cocompact)
-      (fun m ↦ continuous_offConeCoeff L (a := fun _ ↦ coeff (ψ : E → ℂ) g)
-        ((continuous_coeff ψ.continuous ψ.hasCompactSupport hg.continuous m).comp
-          continuous_subtypeVal)) ha' χ N).image
-          (continuous_ofSupportedIn hKΩ))
-  obtain ⟨b, hb, -, hbound⟩ :=
-    ContDiffMapSupportedIn.exists_summable_one_add_pow_mul_norm_mul_seminorm_modulate_le
-      (ZLattice.dual L) (w := fun ξ : V ↦ ‖(ξ : E)‖) (fun _ ↦ norm_nonneg _) ha' χ 0
+  obtain ⟨p', hp', hp'le⟩ := exists_continuous_seminorm_mul_norm_complexPairing_tsum_le (Γ := Γ)
+    χ (ofSupportedInCLM ℂ hKΩ) L hV N
+    (fun m ↦ continuous_offConeCoeff L (a := fun _ ↦ coeff (ψ : E → ℂ) g) (ξ := id)
+      (continuous_coeff ψ.continuous ψ.hasCompactSupport hg.continuous m)) ha'
   set q := Module.finrank ℤ (ZLattice.dual L) + 1
   have hq := ZLattice.summable_one_add_norm_pow_inv (ZLattice.dual L) (r := q) (by omega)
   set K₀ : ℝ := ‖(ZLattice.covolume L : ℂ)⁻¹‖ * C₁ *
@@ -366,9 +357,8 @@ private theorem exists_seminorm_localFourier_le_of_cutoff
     ((continuous_seminorm _).const_smul _).add hp', fun u ξ hξ ↦ ?_⟩
   have h := one_add_pow_mul_norm_localFourier_le (he := he) (he' := he') (hU := hU)
     (hUΩ := hUΩ) u.toDistribution hge hKΩ hχ L hL hq hC₁0 (apply_nonneg _ u) (hC₁ · ξ)
-    (fun m hm ↦ by simpa using le_seminorm (i (N + q)) u (η := -m) hm)
-    (ContDiffMapSupportedIn.summable_smul_of_le hb fun k m ↦ by simpa using hbound ⟨ξ, hξ⟩ k m)
-    (hp'le u _ (mem_image_of_mem _ (mem_insert_of_mem _ ⟨⟨ξ, hξ⟩, rfl⟩)))
+    (fun m hm ↦ by simpa using le_seminorm (i (N + q)) u (η := -m) hm) (hp'le ξ hξ).1
+    ((hp'le ξ hξ).2 u)
   refine h.trans_eq ?_
   simp only [add_apply, smul_apply, NNReal.smul_def, Real.coe_toNNReal _ hK₀,
     smul_eq_mul, K₀]

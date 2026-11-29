@@ -66,6 +66,9 @@ test functions depend continuously on `φ`.
   weighted lattice series for a fixed cutoff `φ` and `ξ ∈ V`.
 * `TauCeti.WaveFrontSpace.exists_continuous_seminorm_norm_tsum_le`: the lattice series at
   `ξ = 0` for cutoffs `φ` in a compact set.
+* `TauCeti.WaveFrontSpace.exists_continuous_seminorm_mul_norm_complexPairing_tsum_le`: the
+  pairing with a lattice series of modulated cutoffs whose coefficients decay rapidly in a
+  parameter `η` and in `m` jointly, weighted by `(1 + ‖η‖) ^ N`.
 * `TauCeti.WaveFrontSpace.exists_forall_mem_thickening_forall_notMem`: if `B η ∉ V` for the
   covectors `(y, η) ∈ Γ` over a compact set `K`, no point of `Γ` lies over a neighbourhood of `K` in
   a direction of the cone `A`.
@@ -229,6 +232,48 @@ theorem exists_cutoff_eqOn_one_forall_notMem (B : F →L[ℝ] E)
     (isOpen_thickening.inter W.isOpen) (fun y hy ↦ ⟨self_subset_thickening hε K hy, hKW hy⟩)
     inter_subset_right
   exact ⟨ε, hε, χ, fun y hy ↦ hχ1.self_of_nhdsSet y hy, fun p hp ↦ hεΓ p (hχ hp).1⟩
+
+/-! ### Rapidly decaying lattice series of modulated cutoffs -/
+
+/-- **Rapidly decaying lattice series of modulated cutoffs.** Let `c η m` be coefficients indexed
+by the dual of a full lattice `L`, continuous in a parameter `η` of a proper normed group, which
+decay rapidly in `1 + ‖η‖ + ‖m‖` for `η` in a closed set `V`. Then for `η ∈ V` the series
+`∑ m, c η m • χ.modulate m` converges in `𝓓_K`, and
+`(1 + ‖η‖) ^ N ‖T (Λ (∑ m, c η m • χ.modulate m))‖ ≤ p T` for a continuous seminorm `p` of
+`𝓓'_Γ(W)`: weighted by `(1 + ‖η‖) ^ N`, these series together with `0` form a compact set
+(`ContDiffMapSupportedIn.isCompact_insert_range_tsum_one_add_pow_mul_smul_modulate`). -/
+theorem exists_continuous_seminorm_mul_norm_complexPairing_tsum_le
+    {X : Type*} [SeminormedAddCommGroup X] [ProperSpace X] {K : Compacts F} (χ : 𝓓_{K}(F, ℂ))
+    (Λ : 𝓓_{K}(F, ℂ) →L[ℂ] 𝓓(W, ℂ)) (L : Submodule ℤ F) [DiscreteTopology L] [IsZLattice ℝ L]
+    {V : Set X} (hV : IsClosed V) (N : ℕ) {c : X → ZLattice.dual L → ℂ}
+    (hcont : ∀ m, Continuous fun η ↦ c η m)
+    (hdecay : ∀ M : ℕ, ∃ C, ∀ (η : V) (m : ZLattice.dual L),
+      (1 + ‖(η : X)‖ + ‖(m : F)‖) ^ M * ‖c η m‖ ≤ C) :
+    ∃ p : Seminorm ℂ (WaveFrontSpace W Γ), Continuous p ∧ ∀ η ∈ V,
+      (Summable fun m ↦ c η m • χ.modulate (m : F)) ∧ ∀ u : WaveFrontSpace W Γ,
+        (1 + ‖η‖) ^ N * ‖u.toDistribution.complexPairing
+          (Λ (∑' m, c η m • χ.modulate (m : F)))‖ ≤ p u := by
+  obtain ⟨p, hp, hple⟩ := exists_continuous_seminorm_norm_complexPairing_le (Γ := Γ)
+    ((ContDiffMapSupportedIn.isCompact_insert_range_tsum_one_add_pow_mul_smul_modulate
+      (ZLattice.dual L) (w := fun η : V ↦ ‖(η : X)‖) (a := fun η m ↦ c η m)
+      (fun _ ↦ norm_nonneg _) (continuous_norm.comp continuous_subtypeVal)
+      (tendsto_norm_cocompact_atTop.comp hV.isClosedEmbedding_subtypeVal.tendsto_cocompact)
+      (fun m ↦ (hcont m).comp continuous_subtypeVal) hdecay χ N).image Λ.continuous)
+  obtain ⟨b, hb, -, hbound⟩ :=
+    ContDiffMapSupportedIn.exists_summable_one_add_pow_mul_norm_mul_seminorm_modulate_le
+      (ZLattice.dual L) (w := fun η : V ↦ ‖(η : X)‖) (fun _ ↦ norm_nonneg _) hdecay χ 0
+  refine ⟨p, hp, fun η hη ↦ ?_⟩
+  have hS : Summable fun m ↦ c η m • χ.modulate (m : F) :=
+    ContDiffMapSupportedIn.summable_smul_of_le hb fun k m ↦ by simpa using hbound ⟨η, hη⟩ k m
+  refine ⟨hS, fun u ↦ ?_⟩
+  have h := hple u _ (mem_image_of_mem _ (mem_insert_of_mem _ ⟨⟨η, hη⟩, rfl⟩))
+  have hF : ∑' m, ((((1 + ‖η‖) ^ N : ℝ) : ℂ) * c η m) • χ.modulate (m : F) =
+      (((1 + ‖η‖) ^ N : ℝ) : ℂ) • ∑' m, c η m • χ.modulate (m : F) := by
+    simp only [mul_smul]
+    exact hS.tsum_const_smul _
+  beta_reduce at h
+  rwa [hF, map_smul, map_smul, smul_eq_mul, norm_mul, norm_real,
+    Real.norm_of_nonneg (by positivity)] at h
 
 /-! ### Splitting the lattice series -/
 
