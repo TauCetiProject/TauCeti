@@ -167,6 +167,20 @@ def lipschitzSingularChainCoefficients {n : ℕ} :
   ((lipschitzSingularSubcomplex Y).toSSet.chainsLinearEquivFinsupp (ULift.{u} ℤ) n).trans
     (Finsupp.mapRange.linearEquiv ULift.moduleEquiv)
 
+/-- Lipschitz pushforward pushes the finitely supported coefficient function
+along the induced map of simplices. -/
+theorem _root_.LipschitzWith.lipschitzSingularChainCoefficients_map {K : ℝ≥0} {g : Y → Z}
+    (hg : LipschitzWith K g) (c : (lipschitzSingularChainComplex Y).X n) :
+    lipschitzSingularChainCoefficients ((hg.lipschitzSingularChainMap).f n c) =
+      (lipschitzSingularChainCoefficients c).mapDomain
+        ((hg.lipschitzSingularSubcomplexMap).app _) := by
+  unfold lipschitzSingularChainCoefficients LipschitzWith.lipschitzSingularChainMap
+  rw [LinearEquiv.trans_apply, SSet.chainsLinearEquivFinsupp_chainComplexMap_f,
+    LinearEquiv.trans_apply]
+  symm
+  exact Finsupp.mapDomain_mapRange _ _ _ (map_zero ULift.moduleEquiv)
+    (map_add ULift.moduleEquiv)
+
 /-- The coefficient expansion of a simplex generator is `Finsupp.single σ a`. -/
 @[simp]
 theorem lipschitzSingularChainCoefficients_ι {n : ℕ}
