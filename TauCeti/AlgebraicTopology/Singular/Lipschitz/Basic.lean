@@ -34,15 +34,20 @@ open scoped Simplicial NNReal ENNReal
 
 universe u
 
-namespace TopCat
+namespace TauCeti.TopCat
+
+open _root_.TopCat
 
 /-- The Lipschitz singular simplices form a simplicial subcomplex of the singular set. -/
 def lipschitzSingularSubcomplex (Y : Type u) [PseudoEMetricSpace Y] :
     (toSSet.obj (of Y)).Subcomplex where
-  obj n := {σ | StdSimplex.LipschitzWeights ((of Y).toSSetObjEquiv n σ)}
+  obj n := {σ | TauCeti.Convexity.StdSimplex.LipschitzWeights ((of Y).toSSetObjEquiv n σ)}
   map f σ hσ := by
-    have h := StdSimplex.LipschitzWeights.comp_map hσ f.unop
-    change StdSimplex.LipschitzWeights ((of Y).toSSetObjEquiv _ ((toSSet.obj (of Y)).map f σ))
+    have h := TauCeti.Convexity.StdSimplex.LipschitzWeights.comp_map hσ f.unop
+    -- Membership in the subcomplex being defined is the weight bound of the underlying
+    -- simplex. Expose that predicate so the naturality formula can rewrite its simplex.
+    change TauCeti.Convexity.StdSimplex.LipschitzWeights
+      ((of Y).toSSetObjEquiv _ ((toSSet.obj (of Y)).map f σ))
     have he : ⇑((of Y).toSSetObjEquiv _ ((toSSet.obj (of Y)).map f σ)) =
         fun x ↦ ((of Y).toSSetObjEquiv _ σ) (x.map f.unop) :=
       funext (toSSetObjEquiv_naturality_apply f.unop σ)
@@ -54,7 +59,7 @@ def lipschitzSingularSubcomplex (Y : Type u) [PseudoEMetricSpace Y] :
 theorem mem_lipschitzSingularSubcomplex_iff (Y : Type u) [PseudoEMetricSpace Y]
     {n : SimplexCategoryᵒᵖ} (σ : (toSSet.obj (of Y)).obj n) :
     σ ∈ (lipschitzSingularSubcomplex Y).obj n ↔
-      StdSimplex.LipschitzWeights ((of Y).toSSetObjEquiv n σ) := by
+      TauCeti.Convexity.StdSimplex.LipschitzWeights ((of Y).toSSetObjEquiv n σ) := by
   rfl
 
 /-- The integral Lipschitz singular chain complex, using native simplicial chains. -/
@@ -89,14 +94,20 @@ def lipschitzSingularSubcomplexMap {K : ℝ≥0} {f : Y → Z} (hf : LipschitzWi
   SSet.Subcomplex.lift
     ((lipschitzSingularSubcomplex Y).ι ≫ toSSet.map (ofHom ⟨f, hf.continuous⟩)) (by
       rintro n _ ⟨σ, rfl⟩
-      change StdSimplex.LipschitzWeights ((of Z).toSSetObjEquiv n
+      -- The range witness has been substituted. Its image under the inclusion and the
+      -- singular map is the pushforward of the underlying simplex.
+      rw [mem_lipschitzSingularSubcomplex_iff]
+      change TauCeti.Convexity.StdSimplex.LipschitzWeights ((of Z).toSSetObjEquiv n
         ((toSSet.map (ofHom ⟨f, hf.continuous⟩)).app n σ.val))
       rw [TauCeti.TopCat.toSSetObjEquiv_toSSet_map_app]
-      obtain ⟨C, hC⟩ := σ.property
-      refine ⟨K * C, fun x y ↦ (hf _ _).trans ?_⟩
+      obtain ⟨C, hC⟩ := TauCeti.Convexity.StdSimplex.lipschitzWeights_iff.1
+        ((mem_lipschitzSingularSubcomplex_iff Y σ.val).1 σ.property)
+      refine TauCeti.Convexity.StdSimplex.lipschitzWeights_iff.2 ⟨K * C,
+        TauCeti.Convexity.StdSimplex.lipschitzWithWeights_iff.2
+          fun x y ↦ (hf _ _).trans ?_⟩
       rw [ENNReal.coe_mul, mul_assoc]
       gcongr
-      exact hC x y)
+      exact TauCeti.edist_le_mul_of_lipschitzWithWeights hC x y)
 
 /-- The map induced by a Lipschitz function commutes with singular inclusion. -/
 @[reassoc (attr := simp)]
@@ -148,14 +159,47 @@ theorem lipschitzSingularChainMap_inclusion {K : ℝ≥0} {f : Y → Z} (hf : Li
 coefficients on the Lipschitz singular simplices. -/
 def lipschitzSingularChainCoefficients {n : ℕ} :
     (lipschitzSingularChainComplex Y).X n ≃ₗ[ℤ]
-      (((lipschitzSingularSubcomplex Y).toSSet) _⦋n⦌ →₀ ℤ) :=
+      ((lipschitzSingularSubcomplex Y).obj (.op ⦋n⦌) →₀ ℤ) :=
   ((lipschitzSingularSubcomplex Y).toSSet.chainsLinearEquivFinsupp (ULift.{u} ℤ) n).trans
     (Finsupp.mapRange.linearEquiv ULift.moduleEquiv)
+
+/-- The coefficient expansion of a simplex generator has a single nonzero entry. -/
+@[simp]
+theorem lipschitzSingularChainCoefficients_ι {n : ℕ}
+    (σ : (lipschitzSingularSubcomplex Y).obj (.op ⦋n⦌)) (a : ℤ) :
+    lipschitzSingularChainCoefficients
+      ((lipschitzSingularSubcomplex Y).toSSet.ιChainComplex
+        (R := ModuleCat.of ℤ (ULift.{u} ℤ)) σ (ULift.up a)) = Finsupp.single σ a := by
+  rw [lipschitzSingularChainCoefficients, LinearEquiv.trans_apply,
+    SSet.chainsLinearEquivFinsupp_ιChainComplex]
+  change Finsupp.mapRange (ULift.moduleEquiv : ULift.{u} ℤ ≃ₗ[ℤ] ℤ)
+    (map_zero ULift.moduleEquiv) _ = _
+  rw [Finsupp.mapRange_single]
+  rfl
+
+/-- A single coefficient represents the native simplex generator with that coefficient. -/
+@[simp]
+theorem lipschitzSingularChainCoefficients_symm_single {n : ℕ}
+    (σ : (lipschitzSingularSubcomplex Y).obj (.op ⦋n⦌)) (a : ℤ) :
+    lipschitzSingularChainCoefficients.symm (Finsupp.single σ a) =
+      (lipschitzSingularSubcomplex Y).toSSet.ιChainComplex
+        (R := ModuleCat.of ℤ (ULift.{u} ℤ)) σ (ULift.up a) :=
+  lipschitzSingularChainCoefficients.symm_apply_eq.2
+    (lipschitzSingularChainCoefficients_ι σ a).symm
 
 /-- The support of a Lipschitz chain is the union of images of its nonzero simplices. -/
 def lipschitzSingularChainSupport {n : ℕ} (c : (lipschitzSingularChainComplex Y).X n) : Set Y :=
   ⋃ σ ∈ (lipschitzSingularChainCoefficients c).support,
     Set.range ((of Y).toSSetObjEquiv _ σ.val)
+
+/-- A point belongs to the chain support exactly when a nonzero simplex contains it. -/
+theorem mem_lipschitzSingularChainSupport_iff {n : ℕ}
+    (c : (lipschitzSingularChainComplex Y).X n) (y : Y) :
+    y ∈ lipschitzSingularChainSupport c ↔
+      ∃ σ, lipschitzSingularChainCoefficients c σ ≠ 0 ∧
+        ∃ x, (of Y).toSSetObjEquiv _ σ.val x = y := by
+  classical
+  simp [lipschitzSingularChainSupport, Finsupp.mem_support_iff]
 
 /-- A Lipschitz singular chain has compact support. -/
 theorem isCompact_lipschitzSingularChainSupport {n : ℕ}
@@ -166,4 +210,4 @@ theorem isCompact_lipschitzSingularChainSupport {n : ℕ}
   exact (lipschitzSingularChainCoefficients c).support.finite_toSet.isCompact_biUnion
     fun σ _ ↦ isCompact_range ((of Y).toSSetObjEquiv _ σ.val).continuous
 
-end TopCat
+end TauCeti.TopCat

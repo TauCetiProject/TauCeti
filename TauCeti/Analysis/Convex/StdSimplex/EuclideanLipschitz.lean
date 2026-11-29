@@ -22,20 +22,40 @@ public section
 open WithLp
 open scoped NNReal ENNReal
 
-namespace Convexity.StdSimplex
+namespace TauCeti.Convexity.StdSimplex
+
+open _root_.Convexity
 
 /-- A map on a finite standard simplex satisfies a Lipschitz bound in Euclidean
 barycentric coordinates. -/
-@[expose]
 def LipschitzWithWeights {ι Y : Type*} [Fintype ι] [PseudoEMetricSpace Y]
     (K : ℝ≥0) (f : StdSimplex ℝ ι → Y) : Prop :=
   ∀ x y, edist (f x) (f y) ≤ K * edist (toLp 2 (⇑x.weights)) (toLp 2 (⇑y.weights))
 
 /-- A map is Lipschitz for the simplex's Euclidean barycentric coordinates. -/
-@[expose]
 def LipschitzWeights {ι Y : Type*} [Fintype ι] [PseudoEMetricSpace Y]
     (f : StdSimplex ℝ ι → Y) : Prop :=
   ∃ K, LipschitzWithWeights K f
+
+/-- The coordinate Lipschitz condition is equivalent to the pointwise distance bound. -/
+theorem lipschitzWithWeights_iff {ι Y : Type*} [Fintype ι] [PseudoEMetricSpace Y]
+    {K : ℝ≥0} {f : StdSimplex ℝ ι → Y} :
+    LipschitzWithWeights K f ↔
+      ∀ x y, edist (f x) (f y) ≤ K * edist (toLp 2 (⇑x.weights)) (toLp 2 (⇑y.weights)) := by
+  rw [LipschitzWithWeights]
+
+/-- Evaluate the Lipschitz bound at two simplex points. -/
+theorem _root_.TauCeti.edist_le_mul_of_lipschitzWithWeights {ι Y : Type*}
+    [Fintype ι] [PseudoEMetricSpace Y]
+    {K : ℝ≥0} {f : StdSimplex ℝ ι → Y} (hf : LipschitzWithWeights K f)
+    (x y : StdSimplex ℝ ι) :
+    edist (f x) (f y) ≤ K * edist (toLp 2 (⇑x.weights)) (toLp 2 (⇑y.weights)) :=
+  lipschitzWithWeights_iff.1 hf x y
+
+/-- A simplex is Lipschitz exactly when it has a coordinate Lipschitz constant. -/
+theorem lipschitzWeights_iff {ι Y : Type*} [Fintype ι] [PseudoEMetricSpace Y]
+    {f : StdSimplex ℝ ι → Y} : LipschitzWeights f ↔ ∃ K, LipschitzWithWeights K f := by
+  rw [LipschitzWeights]
 
 /-- Relabelling vertices is Lipschitz in Euclidean barycentric coordinates. -/
 theorem lipschitzWeights_map {ι κ : Type*} [Fintype ι] [Fintype κ] (f : ι → κ) :
@@ -47,6 +67,8 @@ theorem lipschitzWeights_map {ι κ : Type*} [Fintype ι] [Fintype κ] (f : ι �
   let A := eκ.symm.toLinearMap ∘ₗ FunOnFinite.linearMap ℝ ℝ f ∘ₗ eι.toLinearMap
   let L := A.toContinuousLinearMap
   have h (x : StdSimplex ℝ ι) : L (toLp 2 (⇑x.weights)) = toLp 2 (⇑(x.map f).weights) := by
+    -- The Euclidean linear equivalences cancel the weight-coordinate tags when the
+    -- continuous linear extension is applied to a weight vector.
     change toLp 2 (FunOnFinite.linearMap ℝ ℝ f (⇑x.weights)) =
       toLp 2 (⇑(x.map f).weights)
     congr 1
@@ -62,11 +84,12 @@ theorem lipschitzWeights_map {ι κ : Type*} [Fintype ι] [Fintype κ] (f : ι �
 theorem LipschitzWeights.comp_map {ι κ Y : Type*} [Fintype ι] [Fintype κ]
     [PseudoEMetricSpace Y] {g : StdSimplex ℝ κ → Y} (hg : LipschitzWeights g) (f : ι → κ) :
     LipschitzWeights (fun x : StdSimplex ℝ ι ↦ g (x.map f)) := by
-  obtain ⟨C, hC⟩ := hg
+  obtain ⟨C, hC⟩ := lipschitzWeights_iff.1 hg
   obtain ⟨K, hK⟩ := lipschitzWeights_map f
-  refine ⟨C * K, fun x y ↦ (hC _ _).trans ?_⟩
+  refine lipschitzWeights_iff.2 ⟨C * K, lipschitzWithWeights_iff.2 fun x y ↦
+    (TauCeti.edist_le_mul_of_lipschitzWithWeights hC _ _).trans ?_⟩
   rw [ENNReal.coe_mul, mul_assoc]
   gcongr
   exact hK x y
 
-end Convexity.StdSimplex
+end TauCeti.Convexity.StdSimplex
