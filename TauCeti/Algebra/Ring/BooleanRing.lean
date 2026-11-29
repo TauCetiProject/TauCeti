@@ -20,13 +20,13 @@ For any finite subset `X` of a Boolean ring `S`, the indicator products
 
 ## Main results
 
-* `TauCeti.booleanRing_partition_unity`: the indicator products over `X.powerset` form a partition
+* `Finset.booleanRing_partition_unity`: the indicator products over `X.powerset` form a partition
   of unity that diagonalizes multiplication by elements of `X`.
 -/
 
 public section
 
-namespace TauCeti
+namespace Finset
 
 /-- For a finite subset `X` of a Boolean ring `S`, the indicator products
 `e T = (∏ x ∈ T, x) * ∏ x ∈ X \ T, (1 - x)` form a partition of unity that diagonalizes
@@ -52,4 +52,4 @@ theorem booleanRing_partition_unity {S : Type*} [BooleanRing S] [DecidableEq S]
       have h1x : (1 - x) * x = 0 := by rw [sub_mul, one_mul, BooleanRing.mul_self x, sub_self]
       linear_combination (∏ y ∈ T, y) * (∏ y ∈ (X \ T).erase x, (1 - y)) * h1x
 
-end TauCeti
+end Finset

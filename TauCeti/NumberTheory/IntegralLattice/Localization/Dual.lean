@@ -245,6 +245,7 @@ noncomputable def diagonalDualVec
 
 /-- The chosen dual vector `diagonalDualVec` embeds into the completed rational space as
 `p^{-kᵢ} bᵢ`. -/
+@[simp]
 theorem localizationDualToCompletion_diagonalDualVec
     (hb : (L.localIntegralForm p).iIsOrtho b)
     (hbu : ∀ i, L.localIntegralForm p (b i) (b i) = u i * (p : ℤ_[p]) ^ k i) (i : ι) :

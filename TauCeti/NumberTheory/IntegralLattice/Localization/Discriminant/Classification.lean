@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.IntegralLattice.Localization.Discriminant.Form
 public import TauCeti.NumberTheory.IntegralLattice.Localization.Unimodular
+import TauCeti.Data.Fintype.Fiber
 import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.BilinearForm.Henselian
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
@@ -127,20 +128,11 @@ private theorem localIntegralForm_equivalent_of_isometry (hp : p ≠ 2)
   have hpos := forall_pos_card_filter_eq_and_isSquare_of_isometry_primaryComponent
     hodd hb hbu hc hcv f
   -- The numbers of unimodular basis vectors agree as well, the total numbers being the ranks.
-  set T : Finset ℕ := insert 0 (univ.image k ∪ univ.image l)
   have hcard m : #{i | k i = m} = #{j | l j = m} := by
-    rcases Nat.eq_zero_or_pos m with rfl | hm
-    · have hkT : ∑ m ∈ T, #{i | k i = m} = finrank ℤ L := by
-        simpa [T, Fintype.card_fin] using (Finset.card_eq_sum_card_fiberwise
-          (f := k) (s := univ) (t := T) fun i _ ↦ by simp [T]).symm
-      have hlT : ∑ m ∈ T, #{j | l j = m} = finrank ℤ M := by
-        simpa [T, Fintype.card_fin] using (Finset.card_eq_sum_card_fiberwise
-          (f := l) (s := univ) (t := T) fun j _ ↦ by simp [T]).symm
-      rw [← add_sum_erase T _ (mem_insert_self 0 _)] at hkT hlT
-      have hrest : ∑ m ∈ T.erase 0, #{i | k i = m} = ∑ m ∈ T.erase 0, #{j | l j = m} :=
-        sum_congr rfl fun m hm ↦ (hpos m (Nat.pos_of_ne_zero (ne_of_mem_erase hm))).1
-      omega
-    · exact (hpos m hm).1
+    rw [← Function.occCount_eq_card_filter, ← Function.occCount_eq_card_filter]
+    refine Function.occCount_eq_of_natCard_eq_of_occCount_eq_of_ne (z := 0) (by simpa using hrank)
+      (fun a ha ↦ ?_) m
+    simpa [Function.occCount_eq_card_filter] using (hpos a (Nat.pos_of_ne_zero ha)).1
   -- The product of all the units is a square, by comparison with the determinants.
   obtain ⟨w, hw⟩ := L.exists_unit_sq_mul_determinant_eq_prod_mul_pow hb hbu
   obtain ⟨w', hw'⟩ := M.exists_unit_sq_mul_determinant_eq_prod_mul_pow hc hcv
@@ -154,7 +146,8 @@ private theorem localIntegralForm_equivalent_of_isometry (hp : p ≠ 2)
   refine LinearMap.BilinForm.iIsOrtho.equivalent_of_card_eq_of_isSquare_prod_mul_prod
     (PadicInt.isUnit_two hp) hb hc hbu hcv hcard fun m ↦ ?_
   rcases Nat.eq_zero_or_pos m with rfl | hm
-  · have hsplit : (∏ i, u i) * ∏ j, v j =
+  · set T : Finset ℕ := insert 0 (univ.image k ∪ univ.image l)
+    have hsplit : (∏ i, u i) * ∏ j, v j =
         ∏ m ∈ T, (∏ i with k i = m, u i) * ∏ j with l j = m, v j := by
       rw [prod_mul_distrib, prod_fiberwise_of_maps_to (g := k) fun i _ ↦ by simp [T],
         prod_fiberwise_of_maps_to (g := l) fun j _ ↦ by simp [T]]

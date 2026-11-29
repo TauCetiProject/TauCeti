@@ -485,7 +485,7 @@ theorem IsSymm.exists_vecMul_eq_diag {S ι : Type*} [BooleanRing S] [Fintype ι]
   let X : Finset S := Finset.univ.image fun p : ι × ι ↦ G p.1 p.2
   have hG_mem (i j) : G i j ∈ X := Finset.mem_image.mpr ⟨(i, j), Finset.mem_univ _, rfl⟩
   let e : Finset S → S := fun T ↦ (∏ x ∈ T, x) * ∏ x ∈ X \ T, (1 - x)
-  obtain ⟨hsum_e, he_mul⟩ := TauCeti.booleanRing_partition_unity X
+  obtain ⟨hsum_e, he_mul⟩ := X.booleanRing_partition_unity
   have hsol (T : Finset S) : ∃ c : ι → ZMod 2,
       ∀ j, ∑ i, c i * (if G i j ∈ T then 1 else 0) = if G j j ∈ T then 1 else 0 := by
     let A : Matrix ι ι (ZMod 2) := Matrix.of fun i j ↦ if G i j ∈ T then 1 else 0
