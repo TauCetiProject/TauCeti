@@ -83,13 +83,13 @@ theorem convolution_comm (n : ℕ) (x y : A) : convolution γ ε n x y = convolu
   exact sum_congr rfl fun k _ ↦ mul_comm _ _
 
 /-- In degree `0`, `convolution γ ε 0 x y = 1` for `x ∈ I` and `y ∈ J`. -/
-@[simp]
+@[simp high]
 theorem convolution_zero {x y : A} (hx : x ∈ I) (hy : y ∈ J) :
     convolution γ ε 0 x y = 1 := by
   simp [convolution_def, γ.dpow_zero hx, ε.dpow_zero hy]
 
 /-- In degree `1`, `convolution γ ε 1 x y = x + y` for `x ∈ I` and `y ∈ J`. -/
-@[simp]
+@[simp high]
 theorem convolution_one {x y : A} (hx : x ∈ I) (hy : y ∈ J) :
     convolution γ ε 1 x y = x + y := by
   rw [← coeff_exp_mul_exp, PowerSeries.coeff_one_mul]
@@ -106,13 +106,13 @@ theorem convolution_two {x y : A} (hx : x ∈ I) (hy : y ∈ J) :
   ring
 
 /-- If `x ∉ I`, then `convolution γ ε n x y = 0`. -/
-@[simp]
+@[simp high]
 theorem convolution_null_left {n : ℕ} {x y : A} (hx : x ∉ I) :
     convolution γ ε n x y = 0 := by
   simp [convolution_def, γ.dpow_null hx]
 
 /-- If `y ∉ J`, then `convolution γ ε n x y = 0`. -/
-@[simp]
+@[simp high]
 theorem convolution_null_right {n : ℕ} {x y : A} (hy : y ∉ J) :
     convolution γ ε n x y = 0 := by
   simp [convolution_def, ε.dpow_null hy]

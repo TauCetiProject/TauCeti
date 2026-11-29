@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.DividedPowers.RatAlgebra
 public import Mathlib.Algebra.Polynomial.Coeff
 public import Mathlib.Data.Finset.Sym
-public import Mathlib.Data.Nat.Choose.Vandermonde
 import TauCeti.Data.Nat.Choose.Vandermonde
 
 /-!
