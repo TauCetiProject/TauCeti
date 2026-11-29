@@ -397,13 +397,15 @@ theorem realAddVal_coeff_ramificationPolynomial_add_natDegree {φ : 𝒪[K][X]}
     Finset.sum_congr rfl fun h _ ↦ hsum_t h, (valuation L).realAddVal.map_sum_eq_inf_of_ne]
   · exact Finset.inf_congr rfl fun h _ ↦ hterm h
   · intro h₁ hh₁ h₂ hh₂ hne ht₁ ht₂ heq
-    rw [hterm, realAddVal_valuation_coe_integer] at ht₁ ht₂
-    rw [hterm, hterm, realAddVal_valuation_coe_integer,
-      realAddVal_valuation_coe_integer] at heq
-    cases ha₁ : IsDiscreteValuationRing.addVal 𝒪[K] (c h₁) using ENat.recTopCoe with
+    rw [hterm, Valuation.realAddVal_coe_valuationSubring] at ht₁ ht₂
+    rw [hterm, hterm, Valuation.realAddVal_coe_valuationSubring,
+      Valuation.realAddVal_coe_valuationSubring] at heq
+    cases ha₁ : IsDiscreteValuationRing.addVal (valuation K).valuationSubring (c h₁)
+      using ENat.recTopCoe with
     | top => exact ht₁ (by simp [ha₁])
     | coe m₁ =>
-      cases ha₂ : IsDiscreteValuationRing.addVal 𝒪[K] (c h₂) using ENat.recTopCoe with
+      cases ha₂ : IsDiscreteValuationRing.addVal (valuation K).valuationSubring (c h₂)
+        using ENat.recTopCoe with
       | top => exact ht₂ (by simp [ha₂])
       | coe m₂ =>
         rw [ha₁, ha₂] at heq
@@ -483,8 +485,11 @@ theorem realAddVal_coeff_one_ramificationPolynomial {φ : 𝒪[K][X]}
     rw [coeff_one_ramificationPolynomial, hdeg, derivative_map, hcoe, mul_right_comm, inv_pow,
       inv_mul_cancel₀ (pow_ne_zero _ hα0), one_mul]
   have hval := congrArg (valuation L).realAddVal hmul
+  have hdiff' : (differentExponent K L : ℕ∞) =
+      IsDiscreteValuationRing.addVal (valuation L).valuationSubring (aeval ξ φ.derivative) :=
+    hdiff
   rw [(valuation L).realAddVal.map_mul, (valuation L).realAddVal.map_pow, hvα, nsmul_one,
-    (valuation L).realAddVal.map_mul, realAddVal_valuation_coe_integer, ← hdiff,
+    (valuation L).realAddVal.map_mul, Valuation.realAddVal_coe_valuationSubring, ← hdiff',
     ENat.map_natCast, hvα] at hval
   refine (WithTop.add_right_inj (WithTop.natCast_ne_top φ.natDegree)).mp ?_
   rw [hval, ← WithTop.coe_natCast, ← WithTop.coe_one, ← WithTop.coe_add, ← WithTop.coe_add]

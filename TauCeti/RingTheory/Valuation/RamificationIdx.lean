@@ -158,7 +158,9 @@ section GroupWithZero
 variable {R K L M Γ₁ Γ₂ : Type*}
   [LinearOrderedCommGroupWithZero Γ₁] [LinearOrderedCommGroupWithZero Γ₂]
 
-private theorem val_valueGroup_mk_comap [Ring R] [Ring L] (w : Valuation L Γ₁) (f : R →+* L)
+/-- An element `valueGroup.mk (w.comap f) r s` of `(w.comap f).valueGroup` has the same
+underlying unit as `valueGroup.mk w (f r) (f s)` in `w.valueGroup`. -/
+theorem val_valueGroup_mk_comap [Ring R] [Ring L] (w : Valuation L Γ₁) (f : R →+* L)
     {r s : R} (hr : (w.comap f : R →*₀ Γ₁) r ≠ 0) (hs : (w.comap f : R →*₀ Γ₁) s ≠ 0) :
     (valueGroup.mk (w.comap f : R →*₀ Γ₁) r s hr hs : Γ₁ˣ) =
       (valueGroup.mk (w : L →*₀ Γ₁) (f r) (f s)
@@ -268,16 +270,21 @@ variable {K L Γ : Type*} [Field K] [DivisionRing L] [Algebra K L]
   [LinearOrderedCommGroupWithZero Γ] (w : Valuation L Γ)
 
 /-- Choosing one element of `L` in each coset of the base value group produces a `K`-linearly
-independent family indexed by the value-group quotient. -/
-private theorem exists_linearIndependent_quotient_valueGroup :
+independent family indexed by the value-group quotient, with the valuation of each chosen element
+lying in its indexing coset. -/
+theorem exists_linearIndependent_quotient_valueGroup :
     ∃ e : (w.valueGroup ⧸ ((w.comap (algebraMap K L)).valueGroup).subgroupOf w.valueGroup) → L,
-      LinearIndependent K e := by
+      LinearIndependent K e ∧
+        ∀ q, ∃ g : w.valueGroup, w (e q) = ((g : Γˣ) : Γ) ∧
+          QuotientGroup.mk
+            (s := ((w.comap (algebraMap K L)).valueGroup).subgroupOf w.valueGroup) g = q := by
   classical
   set H := ((w.comap (algebraMap K L)).valueGroup).subgroupOf w.valueGroup
   have hex (q : w.valueGroup ⧸ H) : ∃ y : L, w y = ((q.out : Γˣ) : Γ) := by
     simpa only [coe_toMonoidWithZeroHom] using mem_valueGroup_iff.mp q.out.property
-  exact ⟨fun q ↦ (hex q).choose, w.linearIndependent_of_quotient_valueGroup
-    (fun q ↦ (hex q).choose_spec) fun q₁ q₂ hq ↦ by simpa using hq⟩
+  refine ⟨fun q ↦ (hex q).choose, w.linearIndependent_of_quotient_valueGroup
+    (fun q ↦ (hex q).choose_spec) fun q₁ q₂ hq ↦ by simpa using hq,
+    fun q ↦ ⟨q.out, (hex q).choose_spec, QuotientGroup.out_eq' q⟩⟩
 
 section Finite
 
@@ -288,12 +295,12 @@ division ring `L` finite over a field `K`, the restricted value group has finite
 `w.valueGroup`. -/
 instance isFiniteRelIndex_valueGroup_comap :
     ((w.comap (algebraMap K L)).valueGroup).IsFiniteRelIndex w.valueGroup := by
-  obtain ⟨_, he⟩ := w.exists_linearIndependent_quotient_valueGroup (K := K)
+  obtain ⟨_, he, -⟩ := w.exists_linearIndependent_quotient_valueGroup (K := K)
   exact ⟨Nat.card_ne_zero.mpr ⟨inferInstance, he.finite⟩⟩
 
 /-- **The value-group ramification index is at most the degree**: `[Γ_w : Γ_{w|_K}] ≤ [L : K]`. -/
 theorem ramificationIdx_le_finrank : w.ramificationIdx K ≤ Module.finrank K L := by
-  obtain ⟨_, he⟩ := w.exists_linearIndependent_quotient_valueGroup (K := K)
+  obtain ⟨_, he, -⟩ := w.exists_linearIndependent_quotient_valueGroup (K := K)
   let _ := @Fintype.ofFinite _ he.finite
   rw [ramificationIdx_def, Subgroup.relIndex, Subgroup.index_eq_card, Nat.card_eq_fintype_card]
   exact he.fintype_card_le_finrank

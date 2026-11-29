@@ -16,6 +16,7 @@ public import TauCeti.RingTheory.Valuation.RamificationIdx
 import Mathlib.RingTheory.Valuation.Integral
 import TauCeti.Algebra.GroupWithZero.Range
 import TauCeti.Algebra.Order.Monoid.Unbundled.WithTop
+import TauCeti.Data.Rat.NumDenDvd
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 import TauCeti.RingTheory.Valuation.Denominator
@@ -49,22 +50,25 @@ This file develops two complementary parts of the extension theory of discrete v
 
 ## Main results
 
-* `Valuation.IsRankOneDiscrete.of_isFiniteRelIndex` and `Valuation.IsRankOneDiscrete.of_finite`:
-  discreteness passes to finite-index and finite extensions.
+* `Valuation.IsRankOneDiscrete.of_surjective`, `Valuation.IsRankOneDiscrete.of_isFiniteRelIndex`,
+  and `Valuation.IsRankOneDiscrete.of_finite`: discreteness for surjective valuations into cyclic
+  groups with zero (such as `ℤᵐ⁰`), and transfer along finite-index and finite extensions.
 * `Valuation.generator_comap_eq_pow_ramificationIdx`, `Valuation.intAddVal_algebraMap`, and
   `Valuation.ramificationIdx_eq_ideal_ramificationIdx`: generator scaling, additive scaling, and
   agreement with `Ideal.ramificationIdx`.
 * `Valuation.normalization_comap_intValuation` and `Valuation.ramificationIdx_eq_ordIndex`:
   compatibility with `ordIndex` and `normalization` on a division ring over a field.
-* `Valuation.extRealAddVal_algebraMap` and
-  `Valuation.den_le_finrank_of_extRealAddVal_eq_ratCast`: restriction and denominator bounds for
-  `w.extRealAddVal K`.
+* `Valuation.extRealAddVal_algebraMap`, `Valuation.exists_extRealAddVal_eq_ratCast_iff_of_pos`,
+  and `Valuation.den_le_finrank_of_extRealAddVal_eq_ratCast`: restriction, rational range
+  characterization, and denominator bounds for `w.extRealAddVal K`.
 * `Valuation.isDiscreteValuationRing_integralClosure`, `Valuation.normalizedExtension_surjective`,
-  `Valuation.normalizedExtension_le_one_iff`, `Valuation.isEquiv_comap_normalizedExtension`, and
+  `Valuation.isRankOneDiscrete_normalizedExtension`, `Valuation.normalizedExtension_le_one_iff`,
+  `Valuation.isEquiv_comap_normalizedExtension`, `Valuation.hasExtension_normalizedExtension`, and
   `Valuation.ord_normalizedExtension_algebraMap`: properties of the normalized extension.
 * `Valuation.eq_normalizedExtension_of_forall_le_one` and
   `Valuation.eq_normalizedExtension_of_isEquiv`: uniqueness among surjective valuations of `E`.
-* `Valuation.isEquiv_comap_normalizedExtension_of_isScalarTower` and
+* `Valuation.isEquiv_comap_normalizedExtension_of_isScalarTower`,
+  `Valuation.hasExtension_normalizedExtension_of_isScalarTower`, and
   `Valuation.ramificationIdx_normalizedExtension_eq_mul`: compatibility with a finite tower, and
   multiplicativity of ramification indices.
 
@@ -88,6 +92,14 @@ section Discreteness
 
 variable {K L ΓK ΓL : Type*}
   [LinearOrderedCommGroupWithZero ΓK] [LinearOrderedCommGroupWithZero ΓL]
+
+/-- A surjective valuation into a linearly ordered commutative group with zero whose units form a
+nontrivial cyclic group (such as `ℤᵐ⁰`) is rank-one discrete. -/
+theorem IsRankOneDiscrete.of_surjective {R Γ : Type*} [Ring R]
+    [LinearOrderedCommGroupWithZero Γ] [IsCyclic Γˣ] [Nontrivial Γˣ]
+    {v : Valuation R Γ} (hv : Function.Surjective v) : v.IsRankOneDiscrete :=
+  have := v.nontrivial_valueGroup_of_surjective hv
+  .mk' v
 
 /-- Restricting a valuation `w` extending a rank-one discrete valuation `v` along `algebraMap K L`
 produces a rank-one discrete valuation. -/
@@ -143,26 +155,14 @@ theorem isRankOneDiscrete_comap_intValuation (v : Valuation K ΓK) [v.IsRankOneD
 theorem generator_comap_eq_pow_ramificationIdx (w : Valuation L ΓL) [hw : w.IsRankOneDiscrete]
     [hu : (w.comap (algebraMap K L)).IsRankOneDiscrete] :
     hu.generator = hw.generator ^ w.ramificationIdx K := by
-  obtain ⟨e, he⟩ := Subgroup.mem_zpowers_iff.mp <|
-    hw.generator_zpowers_eq_valueGroup ▸ w.valueGroup_comap_le (algebraMap K L)
-      hu.generator_mem_valueGroup
-  have he_pos : 0 < e :=
-    (zpow_lt_one_iff_right_of_lt_one₀ (Units.zero_lt hw.generator) hw.generator_lt_one).mp
-      (by rw [← Units.val_zpow_eq_zpow_val, he]; exact hu.generator_lt_one)
-  have hsub : (w.comap (algebraMap K L)).valueGroup.subgroupOf w.valueGroup =
-      Subgroup.zpowers (hw.generator' ^ e) := by
-    ext g
-    rw [Subgroup.mem_subgroupOf, ← hu.generator_zpowers_eq_valueGroup,
-      Subgroup.mem_zpowers_iff, Subgroup.mem_zpowers_iff]
-    refine exists_congr fun k ↦ ?_
-    rw [Subtype.ext_iff, Subgroup.coe_zpow, Subgroup.coe_zpow, IsRankOneDiscrete.generator',
-      ← zpow_mul, ← he, ← zpow_mul]
-  have hram : (w.ramificationIdx K : ℤ) = e := by
-    rw [ramificationIdx_def, Subgroup.relIndex, hsub,
-      Subgroup.index_zpowers_zpow_of_isMulTorsionFree hw.generator'_zpowers_eq_top
-        hw.generator'_lt_one.ne]
-    exact Int.natAbs_of_nonneg he_pos.le
-  rw [← zpow_natCast, hram, he]
+  have hmem : hu.generator ∈ Subgroup.zpowers hw.generator := by
+    rw [hw.generator_zpowers_eq_valueGroup]
+    exact w.valueGroup_comap_le (algebraMap K L) hu.generator_mem_valueGroup
+  have hmabs := Subgroup.mabs_pow_relIndex_zpowers hmem
+  rw [hu.generator_zpowers_eq_valueGroup, hw.generator_zpowers_eq_valueGroup,
+    ← ramificationIdx_def, mabs_of_lt_one hw.generator_lt_one,
+    mabs_of_lt_one hu.generator_lt_one, inv_pow, inv_inj] at hmabs
+  exact hmabs.symm
 
 /-- **Positivity of the ramification index** for any extension of rank-one discrete valuations on a
 `K`-algebra `L`, with no finiteness hypothesis on `L / K`. -/
@@ -262,9 +262,9 @@ theorem ramificationIdx_eq_ordIndex :
     rw [← hg₀, IsRankOneDiscrete.generator_zpowers_eq_valueGroup, htop]
   rw [w.isEquiv_intValuation.symm.ramificationIdx_eq, ramificationIdx_def, htop,
     Subgroup.relIndex_top_right, valueGroup_eq_zpowers_ordIndex,
-    Subgroup.index_zpowers_zpow_of_isMulTorsionFree hzpow
-      (hg₀ ▸ IsRankOneDiscrete.generator_ne_one _),
-    Int.natAbs_natCast]
+    Subgroup.index_zpowers_zpow hzpow, orderOf_eq_zero
+      (not_isOfFinOrder_of_isMulTorsionFree (hg₀ ▸ IsRankOneDiscrete.generator_ne_one _)),
+    Nat.cast_zero, Int.gcd_zero_right, Int.natAbs_natCast]
 
 /-- Normalizing the restriction of `w.intValuation` to `K` recovers `v.intValuation`. -/
 theorem normalization_comap_intValuation (v : Valuation K ΓK) [v.IsRankOneDiscrete]
@@ -314,22 +314,6 @@ theorem ramificationIdx_eq_ideal_ramificationIdx :
       (IsLocalRing.maximalIdeal w.valuationSubring).ramificationIdx v.valuationSubring :=
   (TauCeti.IsDiscreteValuationRing.ramificationIdx_eq_of_map_maximalIdeal_eq_pow
     (map_maximalIdeal_valuationSubring v w)).symm
-
-/-- On `v.valuationSubring`, `IsDiscreteValuationRing.addVal` multiplies by `w.ramificationIdx K`
-along the inclusion into `w.valuationSubring`. -/
-theorem addVal_algebraMap_valuationSubring (x : v.valuationSubring) :
-    IsDiscreteValuationRing.addVal w.valuationSubring
-      (algebraMap v.valuationSubring w.valuationSubring x) =
-      w.ramificationIdx K • IsDiscreteValuationRing.addVal v.valuationSubring x := by
-  rw [← AddValuation.map_pow]
-  have h : (IsDiscreteValuationRing.addVal w.valuationSubring
-      (algebraMap v.valuationSubring w.valuationSubring x)).map ((↑) : ℕ → ℤ) =
-      (IsDiscreteValuationRing.addVal v.valuationSubring
-        (x ^ w.ramificationIdx K)).map ((↑) : ℕ → ℤ) := by
-    rw [← w.intAddVal_coe_valuationSubring, ← v.intAddVal_coe_valuationSubring,
-      HasExtension.coe_algebraMap_valuationSubring_eq, SubmonoidClass.coe_pow,
-      AddValuation.map_pow, intAddVal_algebraMap v w]
-  exact WithTop.map_injective Nat.cast_injective h
 
 end ValuationSubring
 
@@ -466,6 +450,19 @@ theorem exists_div_ramificationIdx_extRealAddVal {y : L} (hy : y ≠ 0) :
     ∃ n : ℤ, w.extRealAddVal K y = ((n / (w.ramificationIdx K : ℝ) : ℝ) : WithTop ℝ) :=
   ⟨ord w.intValuation y, w.extRealAddVal_of_ne_zero hy⟩
 
+/-- **Exact rational range of `w.extRealAddVal K`.** When `0 < w.ramificationIdx K`, a rational
+number `q` is attained by `w.extRealAddVal K` on `L` if and only if `q.den ∣ w.ramificationIdx K`.
+-/
+theorem exists_extRealAddVal_eq_ratCast_iff_of_pos (he : 0 < w.ramificationIdx K) (q : ℚ) :
+    (∃ y : L, w.extRealAddVal K y = ((q : ℝ) : WithTop ℝ)) ↔ q.den ∣ w.ramificationIdx K := by
+  refine ⟨fun ⟨_, hy⟩ ↦ AddValuation.den_dvd_of_map_eq_ratCast
+    (fun _ hy0 ↦ w.exists_div_ramificationIdx_extRealAddVal hy0) hy, fun hdvd ↦ ?_⟩
+  obtain ⟨n, hn⟩ := (Rat.den_dvd_iff_exists_eq_intCast_div he.ne').mp hdvd
+  obtain ⟨y, hy⟩ := w.intAddVal_surjective (n : WithTop ℤ)
+  refine ⟨y, ?_⟩
+  have hq : (q : ℝ) = (n : ℝ) / (w.ramificationIdx K : ℝ) := by exact_mod_cast hn
+  rw [extRealAddVal_apply, hy, WithTop.map_coe, hq]
+
 end DivisionRing
 
 section FieldBase
@@ -545,6 +542,11 @@ theorem normalizedExtension_surjective : Function.Surjective (v.normalizedExtens
   rw [normalizedExtension_def]
   exact HeightOneSpectrum.valuation_surjective E _
 
+/-- The normalized extension is rank-one discrete. -/
+theorem isRankOneDiscrete_normalizedExtension :
+    (v.normalizedExtension E hv).IsRankOneDiscrete :=
+  .of_surjective (normalizedExtension_surjective v E hv)
+
 /-- **The valuation ring of the normalized extension is the integral closure** of the valuation
 ring of `v` in `E`. -/
 theorem normalizedExtension_le_one_iff {x : E} :
@@ -571,34 +573,27 @@ theorem isEquiv_comap_normalizedExtension :
   isEquiv_iff_val_le_one.mpr fun {a} ↦ by
     rw [comap_apply, normalizedExtension_le_one_iff, isIntegral_algebraMap_iff_le_one]
 
+/-- The normalized extension extends `v` in the sense of `Valuation.HasExtension`. -/
+theorem hasExtension_normalizedExtension : v.HasExtension (v.normalizedExtension E hv) :=
+  ⟨(isEquiv_comap_normalizedExtension v E hv).symm⟩
+
 /-- **On `F`, the order function of the normalized extension is the ramification index times
 that of `v`.** The ramification index is positive by
 `Valuation.ramificationIdx_normalizedExtension_pos`. -/
 theorem ord_normalizedExtension_algebraMap (a : F) :
     ord (v.normalizedExtension E hv) (algebraMap F E a) =
       (v.normalizedExtension E hv).ramificationIdx F * ord v a := by
-  have := v.nontrivial_valueGroup_of_surjective hv
-  have : v.IsRankOneDiscrete := .mk' v
-  have := (v.normalizedExtension E hv).nontrivial_valueGroup_of_surjective
-    (normalizedExtension_surjective v E hv)
-  have : (v.normalizedExtension E hv).IsRankOneDiscrete := .mk' _
-  have : v.HasExtension (v.normalizedExtension E hv) :=
-    ⟨(isEquiv_comap_normalizedExtension v E hv).symm⟩
+  have := IsRankOneDiscrete.of_surjective hv
+  have := isRankOneDiscrete_normalizedExtension v E hv
+  have := hasExtension_normalizedExtension v E hv
   simpa [intValuation_eq_self_of_surjective hv,
     intValuation_eq_self_of_surjective (normalizedExtension_surjective v E hv)] using
     ord_intValuation_algebraMap v (v.normalizedExtension E hv) a
 
 /-- **The ramification index of the normalized extension is positive.** -/
 theorem ramificationIdx_normalizedExtension_pos :
-    0 < (v.normalizedExtension E hv).ramificationIdx F := by
-  have := v.nontrivial_valueGroup_of_surjective hv
-  have : v.IsRankOneDiscrete := .mk' v
-  have := (v.normalizedExtension E hv).nontrivial_valueGroup_of_surjective
-    (normalizedExtension_surjective v E hv)
-  have : (v.normalizedExtension E hv).IsRankOneDiscrete := .mk' _
-  have : v.HasExtension (v.normalizedExtension E hv) :=
-    ⟨(isEquiv_comap_normalizedExtension v E hv).symm⟩
-  exact HasExtension.ramificationIdx_pos v (v.normalizedExtension E hv)
+    0 < (v.normalizedExtension E hv).ramificationIdx F :=
+  (v.normalizedExtension E hv).ramificationIdx_pos (K := F)
 
 /-- **Uniqueness of the normalized extension.** A surjective `ℤᵐ⁰`-valued valuation of `E` that is
 at most `1` on the valuation ring of `v` is the normalized extension. -/
@@ -648,13 +643,18 @@ theorem isEquiv_comap_normalizedExtension_of_isScalarTower :
     rw [comap_apply, normalizedExtension_le_one_iff, normalizedExtension_le_one_iff,
       isIntegral_algebraMap_iff]
 
+/-- In a tower `F ⊆ K ⊆ E` of finite extensions, the normalized extension to `E` extends the
+normalized extension to `K` in the sense of `Valuation.HasExtension`. -/
+theorem hasExtension_normalizedExtension_of_isScalarTower :
+    (v.normalizedExtension K hv).HasExtension (v.normalizedExtension E hv) :=
+  ⟨(isEquiv_comap_normalizedExtension_of_isScalarTower v K E hv).symm⟩
+
 /-- **Ramification indices multiply in a tower** `F ⊆ K ⊆ E` of finite extensions. -/
 theorem ramificationIdx_normalizedExtension_eq_mul :
     (v.normalizedExtension E hv).ramificationIdx F =
       (v.normalizedExtension K hv).ramificationIdx F *
         (v.normalizedExtension E hv).ramificationIdx K := by
-  have : (v.normalizedExtension K hv).HasExtension (v.normalizedExtension E hv) :=
-    ⟨(isEquiv_comap_normalizedExtension_of_isScalarTower v K E hv).symm⟩
+  have := hasExtension_normalizedExtension_of_isScalarTower v K E hv
   exact ramificationIdx_tower F (v.normalizedExtension K hv) (v.normalizedExtension E hv)
 
 end Tower

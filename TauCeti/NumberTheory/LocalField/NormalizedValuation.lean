@@ -146,15 +146,6 @@ theorem intValuation_valuation_eq_map :
       (Valuation.isEquiv_map_self_of_strictMono _
         (EquivLike.injective (valueGroupWithZeroIsoInt K))).symm
 
-private theorem intValuation_valuationSubring :
-    ((valuation K).intValuation).valuationSubring.toSubring = 𝒪[K] := by
-  rw [intValuation_valuation_eq_map]
-  ext x
-  change valueGroupWithZeroIsoInt K (valuation K x) ≤ 1 ↔ valuation K x ≤ 1
-  simpa only [map_one] using
-    (OrderIsoClass.map_le_map_iff (valueGroupWithZeroIsoInt K)
-      (a := valuation K x) (b := 1))
-
 private theorem intValuation_eq_maximalIdeal_valuation :
     (valuation K).intValuation = (IsDiscreteValuationRing.maximalIdeal 𝒪[K]).valuation K := by
   have hv : Function.Surjective (valuation K).intValuation := (valuation K).intValuation_surjective
@@ -168,7 +159,8 @@ private theorem intValuation_eq_maximalIdeal_valuation :
   refine ValuationSubring.eq_of_le_of_ne_top
     (A := ((valuation K).intValuation).valuationSubring) ?_ ?_
   · intro x hx
-    have hx' : x ∈ 𝒪[K] := by rwa [← intValuation_valuationSubring]
+    have hx' : x ∈ 𝒪[K] :=
+      (SetLike.ext_iff.mp (Valuation.valuationSubring_intValuation (valuation K)) x).mp hx
     exact IsDedekindDomain.HeightOneSpectrum.valuation_le_one
       (IsDiscreteValuationRing.maximalIdeal 𝒪[K]) (K := K) (⟨x, hx'⟩ : 𝒪[K])
   · simp only [ne_eq, Valuation.valuationSubring_eq_top_iff, not_not]

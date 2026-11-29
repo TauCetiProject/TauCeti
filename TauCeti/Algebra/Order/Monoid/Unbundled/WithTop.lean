@@ -27,6 +27,7 @@ public section
 namespace WithTop
 
 /-- Multiplying `⊤ : WithTop α` by a nonzero natural number returns `⊤`. -/
+@[simp]
 theorem nsmul_top_of_ne_zero {α : Type*} [AddMonoid α] {n : ℕ} (hn : n ≠ 0) :
     n • (⊤ : WithTop α) = ⊤ := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn

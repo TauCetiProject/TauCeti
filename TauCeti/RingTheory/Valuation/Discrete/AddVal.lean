@@ -256,6 +256,7 @@ theorem isUniformizer_iff_intValuation_eq_exp_neg_one :
   rw [IsUniformizer.iff, v.intValuation_eq_exp_neg_iff, zpow_one]
 
 /-- A uniformizer of `v` has normalized `ℤᵐ⁰`-valuation `WithZero.exp (-1)`. -/
+@[simp]
 theorem IsUniformizer.intValuation_eq_exp_neg_one (hπ : v.IsUniformizer π) :
     v.intValuation π = WithZero.exp (-1) :=
   isUniformizer_iff_intValuation_eq_exp_neg_one.mp hπ
@@ -304,18 +305,31 @@ theorem IsEquiv.intValuation_eq {v₁ : Valuation R Γ₁} {v₂ : Valuation R �
       hv₁.generator'_zpowers_eq_top, LinearOrderedCommGroup.genLTOne_unique _
       hv₂.generator'_lt_one hv₂.generator'_zpowers_eq_top]
     exact h.orderMonoidIso.map_genLTOne'
+  let f₁ : v₁.ValueGroup₀ →*₀ ℤᵐ⁰ :=
+    IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt v₁
+  let f₂ : v₁.ValueGroup₀ →*₀ ℤᵐ⁰ :=
+    (IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt v₂ : v₂.ValueGroup₀ →*₀ ℤᵐ⁰).comp
+      h.orderMonoidIso₀
+  have hf : f₁ = f₂ := by
+    refine WithZero.monoidWithZeroHom_ext ?_
+    have hu : (f₁.toMonoidHom.comp WithZero.coeMonoidHom).toHomUnits =
+        (f₂.toMonoidHom.comp WithZero.coeMonoidHom).toHomUnits := by
+      refine (MonoidHom.eq_iff_eq_on_generator
+        ((Subgroup.eq_top_iff' _).mp hv₁.generator'_zpowers_eq_top) _ _).mpr ?_
+      ext
+      change (IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt v₁)
+          (hv₁.generator' : v₁.ValueGroup₀) =
+        (IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt v₂)
+          (h.orderMonoidIso₀ (hv₁.generator' : v₁.ValueGroup₀))
+      rw [h.orderMonoidIso₀_coe, hgen, ← zpow_one (hv₁.generator' : v₁.ValueGroup₀),
+        ← zpow_one (hv₂.generator' : v₂.ValueGroup₀),
+        IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt_apply_zpow,
+        IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt_apply_zpow]
+    ext g
+    exact congrArg (fun φ : v₁.valueGroup →* ℤᵐ⁰ˣ ↦ ((φ g : ℤᵐ⁰ˣ) : ℤᵐ⁰)) hu
   ext x
-  rcases eq_or_ne (v₁ x) 0 with hx | hx
-  · rw [v₁.intValuation_eq_zero_iff.mpr hx, v₂.intValuation_eq_zero_iff.mpr (h.eq_zero.mp hx)]
-  · obtain ⟨g, hg⟩ := WithZero.ne_zero_iff_exists.mp (v₁.restrict_eq_zero_iff.not.mpr hx)
-    obtain ⟨m, rfl⟩ : g ∈ Subgroup.zpowers hv₁.generator' := hv₁.generator'_zpowers_eq_top ▸ trivial
-    have h1 : v₁.restrict x = (hv₁.generator' : v₁.ValueGroup₀) ^ m := by
-      rw [← hg, WithZero.coe_zpow]
-    have h2 : v₂.restrict x = (hv₂.generator' : v₂.ValueGroup₀) ^ m := by
-      rw [← h.orderMonoidIso₀_spec x, h1, map_zpow₀, h.orderMonoidIso₀_coe, hgen]
-    rw [intValuation_apply, intValuation_apply, h1, h2,
-      IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt_apply_zpow,
-      IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt_apply_zpow]
+  simp only [intValuation_apply, ← h.orderMonoidIso₀_spec x]
+  exact congr($hf (v₁.restrict x))
 
 /-- **Equivalent rank-one discrete valuations on a ring have equal `intAddVal`.** -/
 theorem IsEquiv.intAddVal_eq {v₁ : Valuation R Γ₁} {v₂ : Valuation R Γ₂}
@@ -363,9 +377,15 @@ theorem intValuation_surjective : Function.Surjective v.intValuation :=
 
 /-- On a division ring, `v.intAddVal` is surjective onto `WithTop ℤ`. -/
 theorem intAddVal_surjective : Function.Surjective v.intAddVal := by
-  rintro (_ | m)
-  · exact ⟨0, v.intAddVal.map_zero⟩
-  · exact (v.intValuation_surjective _).imp fun _ hx ↦ v.intValuation.addVal_eq_coe.mpr hx
+  have hcomp : (v.intAddVal : F → WithTop ℤ) =
+      WithZero.orderAddIsoWithTop ℤ ∘ OrderDual.toDual ∘ Additive.ofMul ∘ v.intValuation := by
+    ext x
+    rw [intAddVal_def, Valuation.addVal_def]
+    rfl
+  rw [hcomp]
+  exact (WithZero.orderAddIsoWithTop ℤ).surjective.comp <|
+    OrderDual.toDual.surjective.comp <|
+      Additive.ofMul.surjective.comp v.intValuation_surjective
 
 /-- On a division ring, `v.intAddVal x` equals `ord v.intValuation x` for every nonzero `x`. -/
 theorem intAddVal_of_ne_zero {x : F} (hx : x ≠ 0) :
@@ -431,7 +451,8 @@ theorem realAddVal_coe_valuationSubring (x : v.valuationSubring) :
     v.realAddVal (x : K) =
       (IsDiscreteValuationRing.addVal v.valuationSubring x).map ((↑) : ℕ → ℝ) := by
   rw [realAddVal_eq_map, intAddVal_coe_valuationSubring]
-  cases IsDiscreteValuationRing.addVal v.valuationSubring x <;> simp
+  exact (WithTop.map_map ((↑) : ℤ → ℝ) ((↑) : ℕ → ℤ) _).trans
+    (congrArg (WithTop.map · _) (funext Int.cast_natCast))
 
 end Field
 
