@@ -76,9 +76,8 @@ def daggerLinearIsometryEquiv (X Y : C) :
 
 /-- The inverse of `daggerLinearIsometryEquiv` reverses its endpoints. -/
 @[simp] theorem daggerLinearIsometryEquiv_symm :
-    (daggerLinearIsometryEquiv X Y).symm = daggerLinearIsometryEquiv Y X := by
-  ext f
-  exact (daggerLinearIsometryEquiv X Y).injective (by simp)
+    (daggerLinearIsometryEquiv X Y).symm = daggerLinearIsometryEquiv Y X :=
+  LinearIsometryEquiv.toLinearEquiv_injective (daggerLinearEquiv_symm ℂ)
 
 /-- Forgetting the norm from `daggerLinearIsometryEquiv` recovers `daggerLinearEquiv ℂ`. -/
 @[simp] theorem daggerLinearIsometryEquiv_toLinearEquiv (X Y : C) :
@@ -91,8 +90,9 @@ def daggerLinearIsometryEquiv (X Y : C) :
 
 /-- Taking the dagger is an isometry between opposite Hom spaces. -/
 theorem isometry_dagger (X Y : C) :
-    Isometry (dagger : (X ⟶ Y) → (Y ⟶ X)) :=
-  Isometry.of_dist_eq dist_dagger
+    Isometry (dagger : (X ⟶ Y) → (Y ⟶ X)) := by
+  rw [← funext daggerLinearIsometryEquiv_apply]
+  exact (daggerLinearIsometryEquiv X Y).isometry
 
 /-- Taking the dagger is continuous on Hom spaces. -/
 @[fun_prop] theorem continuous_dagger (X Y : C) :

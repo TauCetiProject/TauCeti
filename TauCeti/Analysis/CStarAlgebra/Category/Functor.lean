@@ -101,9 +101,9 @@ theorem norm_mapCLM_le (X Y : C) : ‖F.mapCLM X Y‖ ≤ 1 :=
 
 /-- `F.map` is `1`-Lipschitz on every Hom space (with its norm-induced metric). -/
 theorem lipschitzWith_map (X Y : C) :
-    LipschitzWith 1 (F.map : (X ⟶ Y) → (F.obj X ⟶ F.obj Y)) :=
-  LipschitzWith.of_dist_le_mul fun f g => by
-    simpa only [NNReal.coe_one, one_mul, dist_eq_norm, ← F.map_sub] using F.norm_map_le (f - g)
+    LipschitzWith 1 (F.map : (X ⟶ Y) → (F.obj X ⟶ F.obj Y)) := by
+  rw [← funext (F.mapCLM_apply X Y)]
+  exact ContinuousLinearMap.lipschitzWith_of_opNorm_le (F.norm_mapCLM_le X Y)
 
 /-- `F.map` is continuous on every Hom space (with its norm-induced topology). -/
 @[fun_prop] theorem continuous_map (X Y : C) :
@@ -162,10 +162,11 @@ theorem isometry_map [F.Faithful] (X Y : C) :
 /-- A `ℂ`-linear dagger functor between C*-categories is faithful if and only if it preserves the
 norm of every morphism. -/
 theorem faithful_iff_forall_norm_map_eq :
-    F.Faithful ↔ ∀ ⦃X Y : C⦄ (f : X ⟶ Y), ‖F.map f‖ = ‖f‖ := by
-  refine ⟨fun _ _ _ f => F.norm_map f, fun h => ⟨fun {X Y} f g hfg => ?_⟩⟩
-  refine sub_eq_zero.mp (CStarCategory.norm_eq_zero.mp ?_)
-  rw [← h (f - g), F.map_sub, hfg, sub_self, CStarCategory.norm_zero]
+    F.Faithful ↔ ∀ ⦃X Y : C⦄ (f : X ⟶ Y), ‖F.map f‖ = ‖f‖ :=
+  ⟨fun _ _ _ f => F.norm_map f, fun h =>
+    ⟨fun {X Y} _ _ hfg =>
+      (AddMonoidHomClass.isometry_of_norm (F.mapLinearMap ℂ (X := X) (Y := Y))
+        (fun f => h f)).injective hfg⟩⟩
 
 /-- A faithful `ℂ`-linear dagger functor reflects and preserves the spectral order on `End X`. -/
 @[simp] theorem mapEndStarAlgHom_le_iff [F.Faithful] (X : C) {a b : End X} :
@@ -194,9 +195,8 @@ def mapLinearIsometryEquiv [F.Full] [F.Faithful] (X Y : C) :
 /-- Inverse evaluation of `F.mapLinearIsometryEquiv` applies `F.preimage`. -/
 @[simp] theorem mapLinearIsometryEquiv_symm_apply [F.Full] [F.Faithful] (X Y : C)
     (g : F.obj X ⟶ F.obj Y) :
-    (F.mapLinearIsometryEquiv X Y).symm g = F.preimage g := by
-  apply (F.mapLinearIsometryEquiv X Y).injective
-  simp
+    (F.mapLinearIsometryEquiv X Y).symm g = F.preimage g :=
+  F.homLinearEquiv_symm_apply ℂ g
 
 /-- Taking `F.preimage` along a fully faithful `ℂ`-linear dagger functor preserves norms. -/
 @[simp] theorem norm_preimage [F.Full] [F.Faithful] {X Y : C} (g : F.obj X ⟶ F.obj Y) :

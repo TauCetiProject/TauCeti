@@ -211,7 +211,7 @@ variable {C : Type u} [Category.{v} C]
 
 section Norm
 
-variable [∀ X Y : C, Norm (X ⟶ Y)] {X : C}
+variable {X : C} [Norm (X ⟶ X)]
 
 /-- An endomorphism has the norm of its underlying arrow. -/
 instance instNorm : Norm (End X) where
@@ -227,7 +227,7 @@ end Norm
 
 section Transport
 
-variable [Preadditive C] [∀ X Y : C, Norm (X ⟶ Y)] {X : C}
+variable [Preadditive C] {X : C} [Norm (X ⟶ X)]
 
 /-- Transport `NormedSpace.Core` from `X ⟶ X` to `End X` along `End.asHom`. -/
 theorem normedSpaceCoreOf {𝕜 : Type*} [NormedField 𝕜] [Linear 𝕜 C]

@@ -17,12 +17,13 @@ the `TauCeti.CStarCategory` structure from the ambient category.
 
 ## Main declarations
 
-* `CategoryTheory.InducedCategory.normedSpaceCoreOf`: transports `NormedSpace.Core` along
+* `CategoryTheory.InducedCategory.normedSpaceCoreOf` and
+  `CategoryTheory.ObjectProperty.normedSpaceCoreOf`: transport `NormedSpace.Core` along
   `CategoryTheory.InducedCategory.homLinearEquiv`.
 * `CategoryTheory.InducedCategory.homLinearIsometryEquiv` and
   `CategoryTheory.ObjectProperty.homLinearIsometryEquiv`: normed upgrades of
-  `CategoryTheory.InducedCategory.homLinearEquiv` for induced and full subcategories of
-  C*-categories.
+  `CategoryTheory.InducedCategory.homLinearEquiv` for induced and full subcategories from an
+  ambient `NormedSpace.Core`.
 * `CategoryTheory.InducedCategory.instCStarCategory`: `CStarCategory` inheritance for induced
   categories.
 * `CategoryTheory.ObjectProperty.instCStarCategoryFullSubcategory`: `CStarCategory` inheritance
@@ -66,6 +67,49 @@ theorem normedSpaceCoreOf {𝕜 : Type*} [NormedField 𝕜]
     (homLinearEquiv (R := 𝕜) (F := F) (X := X) (Y := Y)).toLinearMap
     homLinearEquiv.injective fun _ => rfl
 
+section LinearIsometryEquiv
+
+variable {𝕜 : Type*} [NormedField 𝕜] [Preadditive C] [Linear 𝕜 C] [∀ X Y : C, Norm (X ⟶ Y)]
+
+/-- The normed upgrade of `CategoryTheory.InducedCategory.homLinearEquiv` from a `NormedSpace.Core`
+on the ambient Hom space `F X ⟶ F Y`. -/
+def homLinearIsometryEquiv {F : D → C} (X Y : InducedCategory C F)
+    (hcore : NormedSpace.Core 𝕜 (F X ⟶ F Y)) :
+    letI := NormedAddCommGroup.ofCore (normedSpaceCoreOf F hcore)
+    letI := NormedAddCommGroup.ofCore hcore
+    (X ⟶ Y) ≃ₗᵢ[𝕜] (F X ⟶ F Y) :=
+  letI := NormedAddCommGroup.ofCore (normedSpaceCoreOf F hcore)
+  letI := NormedSpace.ofCore (normedSpaceCoreOf F hcore)
+  letI := NormedAddCommGroup.ofCore hcore
+  letI := NormedSpace.ofCore hcore
+  { toLinearEquiv := homLinearEquiv
+    norm_map' _ := rfl }
+
+/-- Forward evaluation of `CategoryTheory.InducedCategory.homLinearIsometryEquiv`. -/
+@[simp] theorem homLinearIsometryEquiv_apply {F : D → C} {X Y : InducedCategory C F}
+    (hcore : NormedSpace.Core 𝕜 (F X ⟶ F Y)) (f : X ⟶ Y) :
+    letI := NormedAddCommGroup.ofCore (normedSpaceCoreOf F hcore)
+    letI := NormedAddCommGroup.ofCore hcore
+    homLinearIsometryEquiv X Y hcore f = f.hom := (rfl)
+
+/-- Inverse evaluation of `CategoryTheory.InducedCategory.homLinearIsometryEquiv`. -/
+@[simp] theorem homLinearIsometryEquiv_symm_apply {F : D → C} {X Y : InducedCategory C F}
+    (hcore : NormedSpace.Core 𝕜 (F X ⟶ F Y)) (g : F X ⟶ F Y) :
+    letI := NormedAddCommGroup.ofCore (normedSpaceCoreOf F hcore)
+    letI := NormedAddCommGroup.ofCore hcore
+    (homLinearIsometryEquiv X Y hcore).symm g = homMk g := (rfl)
+
+/-- Forgetting the norm from `CategoryTheory.InducedCategory.homLinearIsometryEquiv` recovers
+`CategoryTheory.InducedCategory.homLinearEquiv`. -/
+@[simp] theorem homLinearIsometryEquiv_toLinearEquiv {F : D → C}
+    (X Y : InducedCategory C F) (hcore : NormedSpace.Core 𝕜 (F X ⟶ F Y)) :
+    letI := NormedAddCommGroup.ofCore (normedSpaceCoreOf F hcore)
+    letI := NormedAddCommGroup.ofCore hcore
+    (homLinearIsometryEquiv X Y hcore).toLinearEquiv =
+      (homLinearEquiv : (X ⟶ Y) ≃ₗ[𝕜] (F X ⟶ F Y)) := (rfl)
+
+end LinearIsometryEquiv
+
 section CStarCategory
 
 variable [Preadditive C] [Linear ℂ C] [DaggerCategory C] [DaggerPreadditive C]
@@ -76,42 +120,6 @@ theorem normedSpaceCore (F : D → C) (X Y : InducedCategory C F) :
     NormedSpace.Core ℂ (X ⟶ Y) :=
   normedSpaceCoreOf F (CStarCategory.normedSpaceCore (F X) (F Y))
 
-/-- The normed upgrade of `CategoryTheory.InducedCategory.homLinearEquiv` for an induced
-category of a C*-category. -/
-def homLinearIsometryEquiv {F : D → C} (X Y : InducedCategory C F) :
-    letI := NormedAddCommGroup.ofCore (normedSpaceCore F X Y)
-    letI := CStarCategory.normedAddCommGroup (F X) (F Y)
-    (X ⟶ Y) ≃ₗᵢ[ℂ] (F X ⟶ F Y) :=
-  letI := NormedAddCommGroup.ofCore (normedSpaceCore F X Y)
-  letI := NormedSpace.ofCore (normedSpaceCore F X Y)
-  letI := CStarCategory.normedAddCommGroup (F X) (F Y)
-  letI := CStarCategory.normedSpace (F X) (F Y)
-  { toLinearEquiv := homLinearEquiv
-    norm_map' _ := rfl }
-
-/-- Forward evaluation of `CategoryTheory.InducedCategory.homLinearIsometryEquiv`. -/
-@[simp] theorem homLinearIsometryEquiv_apply {F : D → C} {X Y : InducedCategory C F}
-    (f : X ⟶ Y) :
-    letI := NormedAddCommGroup.ofCore (normedSpaceCore F X Y)
-    letI := CStarCategory.normedAddCommGroup (F X) (F Y)
-    homLinearIsometryEquiv X Y f = f.hom := (rfl)
-
-/-- Inverse evaluation of `CategoryTheory.InducedCategory.homLinearIsometryEquiv`. -/
-@[simp] theorem homLinearIsometryEquiv_symm_apply {F : D → C} {X Y : InducedCategory C F}
-    (g : F X ⟶ F Y) :
-    letI := NormedAddCommGroup.ofCore (normedSpaceCore F X Y)
-    letI := CStarCategory.normedAddCommGroup (F X) (F Y)
-    (homLinearIsometryEquiv X Y).symm g = homMk g := (rfl)
-
-/-- Forgetting the norm from `CategoryTheory.InducedCategory.homLinearIsometryEquiv` recovers
-`CategoryTheory.InducedCategory.homLinearEquiv`. -/
-@[simp] theorem homLinearIsometryEquiv_toLinearEquiv {F : D → C}
-    (X Y : InducedCategory C F) :
-    letI := NormedAddCommGroup.ofCore (normedSpaceCore F X Y)
-    letI := CStarCategory.normedAddCommGroup (F X) (F Y)
-    (homLinearIsometryEquiv X Y).toLinearEquiv =
-      (homLinearEquiv : (X ⟶ Y) ≃ₗ[ℂ] (F X ⟶ F Y)) := (rfl)
-
 /-- A category induced along a map on objects inherits the ambient C*-category structure. -/
 instance instCStarCategory (F : D → C) : CStarCategory (InducedCategory C F) where
   normedSpaceCore := normedSpaceCore F
@@ -119,7 +127,8 @@ instance instCStarCategory (F : D → C) : CStarCategory (InducedCategory C F) w
     let := NormedAddCommGroup.ofCore (normedSpaceCore F X Y)
     let := CStarCategory.normedAddCommGroup (F X) (F Y)
     have : CompleteSpace (F X ⟶ F Y) := CStarCategory.completeSpace (F X) (F Y)
-    exact (homLinearIsometryEquiv X Y).toIsometryEquiv.completeSpace
+    exact (homLinearIsometryEquiv X Y
+      (CStarCategory.normedSpaceCore (F X) (F Y))).toIsometryEquiv.completeSpace
   norm_comp_le f g := CStarCategory.norm_comp_le f.hom g.hom
   norm_mul_self_le f := CStarCategory.norm_mul_self_le f.hom
   exists_self_comp_dagger_eq f := by
@@ -148,6 +157,61 @@ theorem norm_def [∀ X Y : C, Norm (X ⟶ Y)] {P : ObjectProperty C}
     {X Y : P.FullSubcategory} (f : X.obj ⟶ Y.obj) :
     ‖(homMk f : X ⟶ Y)‖ = ‖f‖ := (rfl)
 
+/-- Transport `NormedSpace.Core` from ambient Hom spaces `X.obj ⟶ Y.obj` to `X ⟶ Y` along
+`CategoryTheory.InducedCategory.homLinearEquiv`. -/
+theorem normedSpaceCoreOf {𝕜 : Type*} [NormedField 𝕜]
+    [Preadditive C] [Linear 𝕜 C] [∀ X Y : C, Norm (X ⟶ Y)]
+    {P : ObjectProperty C} {X Y : P.FullSubcategory}
+    (hcore : NormedSpace.Core 𝕜 (X.obj ⟶ Y.obj)) :
+    NormedSpace.Core 𝕜 (X ⟶ Y) :=
+  hcore.induced
+    (InducedCategory.homLinearEquiv (R := 𝕜) (F := FullSubcategory.obj)
+      (X := X) (Y := Y)).toLinearMap
+    InducedCategory.homLinearEquiv.injective fun _ => rfl
+
+section LinearIsometryEquiv
+
+variable {𝕜 : Type*} [NormedField 𝕜] [Preadditive C] [Linear 𝕜 C] [∀ X Y : C, Norm (X ⟶ Y)]
+
+/-- The normed upgrade of `CategoryTheory.InducedCategory.homLinearEquiv` for a full
+subcategory, from a `NormedSpace.Core` on the ambient Hom space `X.obj ⟶ Y.obj`. -/
+def homLinearIsometryEquiv {P : ObjectProperty C} (X Y : P.FullSubcategory)
+    (hcore : NormedSpace.Core 𝕜 (X.obj ⟶ Y.obj)) :
+    letI := NormedAddCommGroup.ofCore (normedSpaceCoreOf hcore)
+    letI := NormedAddCommGroup.ofCore hcore
+    (X ⟶ Y) ≃ₗᵢ[𝕜] (X.obj ⟶ Y.obj) :=
+  letI := NormedAddCommGroup.ofCore (normedSpaceCoreOf hcore)
+  letI := NormedSpace.ofCore (normedSpaceCoreOf hcore)
+  letI := NormedAddCommGroup.ofCore hcore
+  letI := NormedSpace.ofCore hcore
+  { toLinearEquiv := InducedCategory.homLinearEquiv
+    norm_map' _ := rfl }
+
+/-- Forward evaluation of `CategoryTheory.ObjectProperty.homLinearIsometryEquiv`. -/
+@[simp] theorem homLinearIsometryEquiv_apply {P : ObjectProperty C} {X Y : P.FullSubcategory}
+    (hcore : NormedSpace.Core 𝕜 (X.obj ⟶ Y.obj)) (f : X ⟶ Y) :
+    letI := NormedAddCommGroup.ofCore (normedSpaceCoreOf hcore)
+    letI := NormedAddCommGroup.ofCore hcore
+    homLinearIsometryEquiv X Y hcore f = f.hom := (rfl)
+
+/-- Inverse evaluation of `CategoryTheory.ObjectProperty.homLinearIsometryEquiv`. -/
+@[simp] theorem homLinearIsometryEquiv_symm_apply {P : ObjectProperty C} {X Y : P.FullSubcategory}
+    (hcore : NormedSpace.Core 𝕜 (X.obj ⟶ Y.obj)) (g : X.obj ⟶ Y.obj) :
+    letI := NormedAddCommGroup.ofCore (normedSpaceCoreOf hcore)
+    letI := NormedAddCommGroup.ofCore hcore
+    (homLinearIsometryEquiv X Y hcore).symm g = homMk g := (rfl)
+
+/-- Forgetting the norm from `CategoryTheory.ObjectProperty.homLinearIsometryEquiv` recovers
+`CategoryTheory.InducedCategory.homLinearEquiv`. -/
+@[simp] theorem homLinearIsometryEquiv_toLinearEquiv {P : ObjectProperty C}
+    (X Y : P.FullSubcategory) (hcore : NormedSpace.Core 𝕜 (X.obj ⟶ Y.obj)) :
+    letI := NormedAddCommGroup.ofCore (normedSpaceCoreOf hcore)
+    letI := NormedAddCommGroup.ofCore hcore
+    (homLinearIsometryEquiv X Y hcore).toLinearEquiv =
+      (InducedCategory.homLinearEquiv : (X ⟶ Y) ≃ₗ[𝕜] (X.obj ⟶ Y.obj)) := (rfl)
+
+end LinearIsometryEquiv
+
 section CStarCategory
 
 variable [Preadditive C] [Linear ℂ C] [DaggerCategory C] [DaggerPreadditive C]
@@ -157,37 +221,6 @@ variable [Preadditive C] [Linear ℂ C] [DaggerCategory C] [DaggerPreadditive C]
 instance instCStarCategoryFullSubcategory (P : ObjectProperty C) :
     CStarCategory P.FullSubcategory :=
   InducedCategory.instCStarCategory FullSubcategory.obj
-
-/-- The normed upgrade of `CategoryTheory.InducedCategory.homLinearEquiv` for a full
-subcategory of a C*-category. -/
-def homLinearIsometryEquiv {P : ObjectProperty C} (X Y : P.FullSubcategory) :
-    letI := CStarCategory.normedAddCommGroup X Y
-    letI := CStarCategory.normedAddCommGroup X.obj Y.obj
-    (X ⟶ Y) ≃ₗᵢ[ℂ] (X.obj ⟶ Y.obj) :=
-  InducedCategory.homLinearIsometryEquiv (F := FullSubcategory.obj) X Y
-
-/-- Forward evaluation of `CategoryTheory.ObjectProperty.homLinearIsometryEquiv`. -/
-@[simp] theorem homLinearIsometryEquiv_apply {P : ObjectProperty C} {X Y : P.FullSubcategory}
-    (f : X ⟶ Y) :
-    letI := CStarCategory.normedAddCommGroup X Y
-    letI := CStarCategory.normedAddCommGroup X.obj Y.obj
-    homLinearIsometryEquiv X Y f = f.hom := (rfl)
-
-/-- Inverse evaluation of `CategoryTheory.ObjectProperty.homLinearIsometryEquiv`. -/
-@[simp] theorem homLinearIsometryEquiv_symm_apply {P : ObjectProperty C} {X Y : P.FullSubcategory}
-    (g : X.obj ⟶ Y.obj) :
-    letI := CStarCategory.normedAddCommGroup X Y
-    letI := CStarCategory.normedAddCommGroup X.obj Y.obj
-    (homLinearIsometryEquiv X Y).symm g = homMk g := (rfl)
-
-/-- Forgetting the norm from `CategoryTheory.ObjectProperty.homLinearIsometryEquiv` recovers
-`CategoryTheory.InducedCategory.homLinearEquiv`. -/
-@[simp] theorem homLinearIsometryEquiv_toLinearEquiv {P : ObjectProperty C}
-    (X Y : P.FullSubcategory) :
-    letI := CStarCategory.normedAddCommGroup X Y
-    letI := CStarCategory.normedAddCommGroup X.obj Y.obj
-    (homLinearIsometryEquiv X Y).toLinearEquiv =
-      (InducedCategory.homLinearEquiv : (X ⟶ Y) ≃ₗ[ℂ] (X.obj ⟶ Y.obj)) := (rfl)
 
 end CStarCategory
 
