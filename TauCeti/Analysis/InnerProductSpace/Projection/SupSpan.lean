@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 import Mathlib.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Analysis.Normed.Group.Prod
 
 /-!
 # Projection onto a subspace enlarged by finitely many vectors
@@ -84,20 +85,16 @@ theorem exists_sq_norm_starProjection_sup_span_le (W : Submodule ℝ E) (a : ι 
   have hq : 0 ≤ q := add_nonneg (sq_nonneg _) (sum_nonneg fun _ _ ↦ sq_nonneg _)
   have hy := hC₀.le_mul_norm (map_zero L) ⟨K.starProjection y, K.starProjection_apply_mem y⟩
   have hLy : ‖L ⟨K.starProjection y, K.starProjection_apply_mem y⟩‖ ≤ √q := by
-    refine norm_prod_le_iff.2 ⟨?_, (pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)).2 fun i ↦ ?_⟩
-    · have : W.starProjection (K.starProjection y) = W.starProjection y := by
-        simpa using congrArg (· y) (starProjection_comp_starProjection_of_le
-          (le_sup_left : W ≤ K))
-      rw [hL1, this]
-      exact Real.le_sqrt_of_sq_le (le_add_of_nonneg_right (sum_nonneg fun _ _ ↦ sq_nonneg _))
-    · have hai : a i ∈ K := le_sup_right (α := Submodule ℝ E)
+    refine Real.le_sqrt_of_sq_le ((Prod.norm_sq_le_norm_fst_sq_add_sum_norm_sq _).trans_eq ?_)
+    have hW : W.starProjection (K.starProjection y) = W.starProjection y := by
+      simpa using congrArg (· y) (starProjection_comp_starProjection_of_le (le_sup_left : W ≤ K))
+    have ha (i : N) : ⟪a i, K.starProjection y⟫ = ⟪y, a i⟫ := by
+      have hai : a i ∈ K := le_sup_right (α := Submodule ℝ E)
         (subset_span ⟨i, i.property, rfl⟩)
-      have : ⟪a i, K.starProjection y⟫ = ⟪y, a i⟫ := by
-        rw [← inner_starProjection_left_eq_right, (starProjection_eq_self_iff).2 hai,
-          real_inner_comm]
-      rw [hL2, this, Real.norm_eq_abs]
-      exact Real.abs_le_sqrt <| (single_le_sum (f := fun j ↦ ⟪y, a j⟫ ^ 2)
-        (fun _ _ ↦ sq_nonneg _) i.property).trans (le_add_of_nonneg_left (sq_nonneg _))
+      rw [← inner_starProjection_left_eq_right, (starProjection_eq_self_iff).2 hai,
+        real_inner_comm]
+    simp only [hL1, hL2, hW, ha, Real.norm_eq_abs, sq_abs]
+    rw [Finset.sum_coe_sort N fun i ↦ ⟪y, a i⟫ ^ 2]
   calc ‖K.starProjection y‖ ^ 2 ≤ ((C₀ : ℝ) * √q) ^ 2 :=
         pow_le_pow_left₀ (norm_nonneg _) (hy.trans (by gcongr)) 2
     _ = (C₀ : ℝ) ^ 2 * q := by rw [mul_pow, Real.sq_sqrt hq]

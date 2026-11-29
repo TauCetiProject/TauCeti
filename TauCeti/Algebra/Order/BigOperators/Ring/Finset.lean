@@ -22,6 +22,9 @@ These bounds convert sums of squared partition increments into mesh bounds by te
 a linearly ordered commutative ring: the product of the absolute values is the product times `-1`
 to the number of negative factors.
 
+`Finset.mul_eq_zero_of_sum_mul_sq_eq_zero`: if a sum `∑ i ∈ s, w i * c i ^ 2` with nonnegative
+weights vanishes, then every product `w i * c i` vanishes.
+
 `Finset.sum_div_sub_lt_sum_div_sub` is the strict monotonicity of a sum of simple poles
 `∑ i ∈ s, w i / (f i - t)` with nonnegative weights, not all zero, in `t` above every pole.
 
@@ -34,6 +37,17 @@ not necessarily associative ring with monotone addition satisfying `c * f k ≤ 
 public section
 
 namespace Finset
+
+/-- If a sum `∑ i ∈ s, w i * c i ^ 2` with nonnegative weights vanishes, then every product
+`w i * c i` vanishes. -/
+theorem mul_eq_zero_of_sum_mul_sq_eq_zero {ι R : Type*} [Semiring R] [LinearOrder R]
+    [IsStrictOrderedRing R] [ExistsAddOfLE R] {s : Finset ι} {w c : ι → R}
+    (hw : ∀ i ∈ s, 0 ≤ w i) (h : ∑ i ∈ s, w i * c i ^ 2 = 0) : ∀ i ∈ s, w i * c i = 0 := by
+  intro i hi
+  rcases mul_eq_zero.1 ((sum_eq_zero_iff_of_nonneg fun j hj ↦
+      mul_nonneg (hw j hj) (sq_nonneg _)).1 h i hi) with h0 | h0
+  · rw [h0, zero_mul]
+  · rw [pow_eq_zero_iff two_ne_zero |>.1 h0, mul_zero]
 
 /-- The sum of squares of nonnegative elements is at most their sum times a common
 upper bound. -/

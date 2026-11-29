@@ -17,9 +17,13 @@ import Mathlib.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 import Mathlib.Analysis.Normed.Module.FiniteDimension
+import Mathlib.Geometry.Convex.ConvexSpace.CompactSpaceStdSimplex
+import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Calculus.Lojasiewicz
+import TauCeti.Analysis.InnerProductSpace.LinearCombination
 import TauCeti.Analysis.InnerProductSpace.Projection.SupSpan
+import TauCeti.Analysis.Normed.Group.Prod
 
 /-!
 # Łojasiewicz's inequality for the norm square of a weight moment map
@@ -122,34 +126,14 @@ private theorem mul_sq_le_of_eq_add {t u p q g S P Q : ℝ} (ht0 : 0 ≤ t) (ht1
 /-! ### The cone inequality -/
 
 /-- The cone inequality `c ‖∑ sᵢ aᵢ‖³ ≤ ∑ sᵢ ⟪∑ sⱼ aⱼ, aᵢ⟫²` for the vectors `a i`, `i ∈ T`, and
-all `s ≥ 0` on `T`, for some `c > 0`. -/
-private def ConeIneq (T : Finset ι) (a : ι → E) : Prop :=
-  ∃ c > 0, ∀ s : ι → ℝ, (∀ i ∈ T, 0 ≤ s i) →
+all coefficients `s` in the set `U`, for some `c > 0`. -/
+private def ConeIneqOn (T : Finset ι) (a : ι → E) (U : Set (ι → ℝ)) : Prop :=
+  ∃ c > 0, ∀ s ∈ U,
     c * ‖∑ i ∈ T, s i • a i‖ ^ 3 ≤ ∑ i ∈ T, s i * ⟪∑ j ∈ T, s j • a j, a i⟫ ^ 2
 
-/-- `‖∑ sᵢ aᵢ‖² = ∑ sᵢ ⟪∑ sⱼ aⱼ, aᵢ⟫`. -/
-private theorem norm_sum_smul_sq (T : Finset ι) (a : ι → E) (s : ι → ℝ) :
-    ‖∑ i ∈ T, s i • a i‖ ^ 2 = ∑ i ∈ T, s i * ⟪∑ j ∈ T, s j • a j, a i⟫ := by
-  rw [← real_inner_self_eq_norm_sq, inner_sum]
-  simp only [inner_smul_right]
-
-/-- If `∑ sᵢ cᵢ² = 0` with `s ≥ 0`, then every `sᵢ cᵢ` vanishes. -/
-private theorem mul_eq_zero_of_sum_mul_sq_eq_zero {T : Finset ι} {s c : ι → ℝ}
-    (hs : ∀ i ∈ T, 0 ≤ s i) (h : ∑ i ∈ T, s i * c i ^ 2 = 0) : ∀ i ∈ T, s i * c i = 0 := by
-  intro i hi
-  rcases mul_eq_zero.1 ((sum_eq_zero_iff_of_nonneg fun j hj ↦
-      mul_nonneg (hs j hj) (sq_nonneg _)).1 h i hi) with h0 | h0
-  · rw [h0, zero_mul]
-  · rw [pow_eq_zero_iff two_ne_zero |>.1 h0, mul_zero]
-
-/-- If `∑ sᵢ ⟪g, aᵢ⟫² = 0` for `s ≥ 0` and `g = ∑ sⱼ aⱼ`, then `g = 0`. -/
-private theorem sum_smul_eq_zero_of_sum_eq_zero {T : Finset ι} {a : ι → E} {s : ι → ℝ}
-    (hs : ∀ i ∈ T, 0 ≤ s i) (h : ∑ i ∈ T, s i * ⟪∑ j ∈ T, s j • a j, a i⟫ ^ 2 = 0) :
-    ∑ i ∈ T, s i • a i = 0 := by
-  have : ‖∑ i ∈ T, s i • a i‖ ^ 2 = 0 := by
-    rw [norm_sum_smul_sq]
-    exact sum_eq_zero (mul_eq_zero_of_sum_mul_sq_eq_zero hs h)
-  simpa using this
+/-- The cone inequality for the vectors `a i`, `i ∈ T`, and all `s ≥ 0` on `T`. -/
+private def ConeIneq (T : Finset ι) (a : ι → E) : Prop :=
+  ConeIneqOn T a {s | ∀ i ∈ T, 0 ≤ s i}
 
 /-! ### The residual and the slope -/
 
@@ -281,7 +265,7 @@ private theorem slope_eq_zero_iff (hx₀ : ∀ i ∈ T, 0 ≤ x₀.2 i) :
   refine ⟨fun h ↦ ?_, fun h ↦ slope_eq_zero h.1 h.2⟩
   rw [slope_apply, add_eq_zero_iff_of_nonneg (sq_nonneg _)
     (sum_nonneg fun i hi ↦ mul_nonneg (hx₀ i hi) (sq_nonneg _))] at h
-  exact ⟨by simpa using h.1, mul_eq_zero_of_sum_mul_sq_eq_zero hx₀ h.2⟩
+  exact ⟨by simpa using h.1, Finset.mul_eq_zero_of_sum_mul_sq_eq_zero hx₀ h.2⟩
 
 private theorem tendsto_slope (hW : W.starProjection (resid ν a T x₀) = 0)
     (hT : ∀ i ∈ T, x₀.2 i * ⟪resid ν a T x₀, a i⟫ = 0) :
@@ -554,24 +538,37 @@ end Local
 
 section Cone
 
-/-- The standard simplex on the coordinates in `T`. -/
+open scoped Classical in
+/-- The standard simplex on the coordinates in `T`, as functions on `ι` vanishing off `T`. -/
 private def simplexOn (T : Finset ι) : Set (ι → ℝ) :=
-  {s | (∀ i, 0 ≤ s i) ∧ (∀ i ∉ T, s i = 0) ∧ ∑ i ∈ T, s i = 1}
+  Set.range fun t : Convexity.StdSimplex ℝ T ↦ fun i ↦ if h : i ∈ T then t.weights ⟨i, h⟩ else 0
 
-private theorem isCompact_simplexOn (T : Finset ι) : IsCompact (simplexOn T) := by
-  have hclosed : IsClosed (simplexOn T) := by
-    simp only [simplexOn, Set.ofPred_and, Set.ofPred_forall]
-    exact (isClosed_iInter fun i ↦ isClosed_le continuous_const (continuous_apply i)).inter
-      ((isClosed_iInter fun i ↦ isClosed_iInter fun _ ↦
-        isClosed_eq (continuous_apply i) continuous_const).inter
-        (isClosed_eq (continuous_finsetSum _ fun i _ ↦ continuous_apply i) continuous_const))
-  refine (isCompact_univ_pi fun _ ↦ isCompact_Icc (a := (0 : ℝ)) (b := 1)).of_isClosed_subset
-    hclosed ?_
-  rintro s ⟨h0, hT, h1⟩ i -
-  refine ⟨h0 i, ?_⟩
-  by_cases hi : i ∈ T
-  · exact h1 ▸ single_le_sum (fun j _ ↦ h0 j) hi
-  · rw [hT i hi]; exact zero_le_one
+private theorem mem_simplexOn {T : Finset ι} {s : ι → ℝ} :
+    s ∈ simplexOn T ↔ (∀ i, 0 ≤ s i) ∧ (∀ i ∉ T, s i = 0) ∧ ∑ i ∈ T, s i = 1 := by
+  constructor
+  · rintro ⟨t, rfl⟩
+    refine ⟨fun i ↦ ?_, fun i hi ↦ by simp [hi], ?_⟩
+    · dsimp only
+      split_ifs
+      exacts [t.weights_nonneg _, le_rfl]
+    · rw [← sum_coe_sort T, ← t.total_of_fintype]
+      exact sum_congr rfl fun i _ ↦ by simp
+  · rintro ⟨h0, hT, h1⟩
+    have : (fun i : T ↦ s i) ∈ Set.range fun t : Convexity.StdSimplex ℝ T ↦ ⇑t.weights := by
+      rw [Convexity.StdSimplex.range_toFun_comp_weights]
+      exact ⟨Set.mem_iInter.2 fun i ↦ h0 i, by rw [Set.mem_ofPred_eq, sum_coe_sort T s, h1]⟩
+    obtain ⟨t, ht⟩ := this
+    refine ⟨t, funext fun i ↦ ?_⟩
+    dsimp only
+    split_ifs with hi
+    exacts [congrFun ht ⟨i, hi⟩, (hT i hi).symm]
+
+private theorem isCompact_simplexOn (T : Finset ι) : IsCompact (simplexOn T) :=
+  isCompact_range <| continuous_pi fun i ↦ by
+    by_cases hi : i ∈ T
+    · simpa only [hi, ↓reduceDIte] using
+        Convexity.StdSimplex.continuous_weights_apply ℝ (⟨i, hi⟩ : T)
+    · simpa only [hi, ↓reduceDIte] using continuous_const
 
 variable [FiniteDimensional ℝ E]
 
@@ -580,9 +577,9 @@ for proper subsets: the local estimate applies, with `W = ⊥` and `ν = 0`. -/
 private theorem exists_coneIneq_nhdsWithin_of_sum_smul_eq_zero {T : Finset ι}
     (ih : ∀ T' ⊂ T, ∀ b : ι → E, ConeIneq T' b) (a : ι → E) {s₀ : ι → ℝ}
     (hs₀ : s₀ ∈ simplexOn T) (hg : ∑ i ∈ T, s₀ i • a i = 0) :
-    ∃ t ∈ 𝓝[simplexOn T] s₀, ∃ c > 0, ∀ s ∈ t,
-      c * ‖∑ i ∈ T, s i • a i‖ ^ 3 ≤ ∑ i ∈ T, s i * ⟪∑ j ∈ T, s j • a j, a i⟫ ^ 2 := by
+    ∃ t ∈ 𝓝[simplexOn T] s₀, ConeIneqOn T a t := by
   classical
+  replace hs₀ := mem_simplexOn.1 hs₀
   have hres (s : ι → ℝ) : resid (0 : E) a T ((0 : E), s) = ∑ i ∈ T, s i • a i := by
     simp [resid_apply]
   have hZ : zeroIdx (0 : E) a T ((0 : E), s₀) ⊂ T := by
@@ -597,12 +594,12 @@ private theorem exists_coneIneq_nhdsWithin_of_sum_smul_eq_zero {T : Finset ι}
       (𝓝[feasible (⊥ : Submodule ℝ E) T] ((0 : E), s₀)) :=
     tendsto_nhdsWithin_iff.2 ⟨((continuous_const.prodMk continuous_id).tendsto s₀).mono_left
       nhdsWithin_le_nhds, eventually_nhdsWithin_of_forall fun s hs ↦
-        ⟨Submodule.zero_mem _, fun i _ ↦ hs.1 i⟩⟩
+        ⟨Submodule.zero_mem _, fun i _ ↦ (mem_simplexOn.1 hs).1 i⟩⟩
   obtain ⟨C, hC, hCb⟩ := ((isBigO_abs_sub_pow_three hx₀ (ih _ hZ _)).comp_tendsto hmap).exists_pos
   refine ⟨_, inter_mem hCb.bound self_mem_nhdsWithin, (C + 1)⁻¹, by positivity,
     fun s ⟨hs, hsT⟩ ↦ ?_⟩
   have hQ : 0 ≤ ∑ i ∈ T, s i * ⟪∑ j ∈ T, s j • a j, a i⟫ ^ 2 :=
-    sum_nonneg fun i _ ↦ mul_nonneg (hsT.1 i) (sq_nonneg _)
+    sum_nonneg fun i _ ↦ mul_nonneg ((mem_simplexOn.1 hsT).1 i) (sq_nonneg _)
   simp only [Set.mem_ofPred_eq, Function.comp_apply, slope_apply, hres, hg, norm_zero,
     Submodule.starProjection_bot, zero_apply, zero_pow two_ne_zero, sub_zero, zero_add] at hs
   rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity),
@@ -619,15 +616,15 @@ omit [FiniteDimensional ℝ E] in
 its right side is bounded below there. -/
 private theorem exists_coneIneq_nhdsWithin_of_sum_smul_ne_zero {T : Finset ι} (a : ι → E)
     {s₀ : ι → ℝ} (hs₀ : s₀ ∈ simplexOn T) (hg : ∑ i ∈ T, s₀ i • a i ≠ 0) :
-    ∃ t ∈ 𝓝[simplexOn T] s₀, ∃ c > 0, ∀ s ∈ t,
-      c * ‖∑ i ∈ T, s i • a i‖ ^ 3 ≤ ∑ i ∈ T, s i * ⟪∑ j ∈ T, s j • a j, a i⟫ ^ 2 := by
+    ∃ t ∈ 𝓝[simplexOn T] s₀, ConeIneqOn T a t := by
+  replace hs₀ := mem_simplexOn.1 hs₀
   have hcg : Continuous fun s : ι → ℝ ↦ ∑ i ∈ T, s i • a i :=
     continuous_finsetSum _ fun i _ ↦ (continuous_apply i).smul continuous_const
   have hcQ : Continuous fun s : ι → ℝ ↦ ∑ i ∈ T, s i * ⟪∑ j ∈ T, s j • a j, a i⟫ ^ 2 :=
     continuous_finsetSum _ fun i _ ↦ (continuous_apply i).mul ((hcg.inner continuous_const).pow 2)
   have hQ0 : 0 < ∑ i ∈ T, s₀ i * ⟪∑ j ∈ T, s₀ j • a j, a i⟫ ^ 2 :=
     lt_of_le_of_ne (sum_nonneg fun i _ ↦ mul_nonneg (hs₀.1 i) (sq_nonneg _))
-      fun h ↦ hg (sum_smul_eq_zero_of_sum_eq_zero (fun i _ ↦ hs₀.1 i) h.symm)
+      fun h ↦ hg (sum_smul_eq_zero_of_sum_mul_inner_sq_eq_zero (fun i _ ↦ hs₀.1 i) h.symm)
   have h1 := (hcQ.tendsto s₀).eventually_const_lt (half_lt_self hQ0)
   have h2 := ((hcg.norm.pow 3).tendsto s₀).eventually_lt_const
     (lt_add_one (‖∑ i ∈ T, s₀ i • a i‖ ^ 3))
@@ -645,10 +642,8 @@ private theorem coneIneq (T : Finset ι) (a : ι → E) : ConeIneq T a := by
   classical
   induction T using Finset.strongInduction generalizing a with
   | H T ih =>
-  obtain ⟨c, hc, hcs⟩ : ∃ c > 0, ∀ s ∈ simplexOn T,
-      c * ‖∑ i ∈ T, s i • a i‖ ^ 3 ≤ ∑ i ∈ T, s i * ⟪∑ j ∈ T, s j • a j, a i⟫ ^ 2 := by
-    refine (isCompact_simplexOn T).induction_on (p := fun U ↦ ∃ c > 0, ∀ s ∈ U,
-      c * ‖∑ i ∈ T, s i • a i‖ ^ 3 ≤ ∑ i ∈ T, s i * ⟪∑ j ∈ T, s j • a j, a i⟫ ^ 2)
+  obtain ⟨c, hc, hcs⟩ : ConeIneqOn T a (simplexOn T) := by
+    refine (isCompact_simplexOn T).induction_on (p := ConeIneqOn T a)
       ⟨1, one_pos, fun _ h ↦ h.elim⟩ (fun U V hUV ⟨c, hc, h⟩ ↦ ⟨c, hc, fun s hs ↦ h s (hUV hs)⟩)
       (fun U V ⟨c, hc, h⟩ ⟨d, hd, h'⟩ ↦ ⟨min c d, lt_min hc hd, fun s hs ↦ ?_⟩) fun s hs ↦ ?_
     · rcases hs with hs | hs
@@ -663,7 +658,7 @@ private theorem coneIneq (T : Finset ι) (a : ι → E) : ConeIneq T a := by
     set lam := ∑ i ∈ T, s i
     let s' : ι → ℝ := fun i ↦ if i ∈ T then lam⁻¹ * s i else 0
     have hs' : s' ∈ simplexOn T := by
-      refine ⟨fun i ↦ ?_, fun i hi ↦ by simp [s', hi], ?_⟩
+      refine mem_simplexOn.2 ⟨fun i ↦ ?_, fun i hi ↦ by simp [s', hi], ?_⟩
       · by_cases hi : i ∈ T
         · simpa [s', hi] using mul_nonneg (inv_nonneg.2 hl.le) (hs i hi)
         · simp [s', hi]
@@ -749,13 +744,10 @@ private theorem four_mul_slope_le_norm_fderiv_sq [Fintype ι] (W : Submodule ℝ
     nlinarith [sum_nonneg fun i (_ : i ∈ univ) ↦
       mul_nonneg (sq_nonneg ‖x.2 i‖) (sq_nonneg ⟪u, w i⟫)]
   have hh : ‖h‖ ≤ √S := by
-    refine norm_prod_le_iff.2 ⟨Real.le_sqrt_of_sq_le ?_,
-      (pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)).2 fun i ↦ Real.le_sqrt_of_sq_le ?_⟩
-    · rw [← Submodule.norm_coe, Submodule.coe_orthogonalProjectionOnto_apply]
-      exact hS ▸ le_add_of_nonneg_right (sum_nonneg fun i _ ↦ by positivity)
-    · rw [norm_smul, Real.norm_eq_abs, mul_pow, sq_abs, hS, mul_comm]
-      exact (single_le_sum (f := fun j ↦ ‖x.2 j‖ ^ 2 * ⟪u, w j⟫ ^ 2) (fun j _ ↦ by positivity)
-        (mem_univ i)).trans (le_add_of_nonneg_left (sq_nonneg _))
+    refine Real.le_sqrt_of_sq_le ((Prod.norm_sq_le_norm_fst_sq_add_sum_norm_sq h).trans_eq ?_)
+    rw [hS, ← Submodule.norm_coe, Submodule.coe_orthogonalProjectionOnto_apply]
+    refine congrArg (_ + ·) (sum_congr rfl fun i _ ↦ ?_)
+    rw [norm_smul, Real.norm_eq_abs, mul_pow, sq_abs, mul_comm]
   have hL : |L h| ≤ ‖L‖ * √S := by
     simpa only [Real.norm_eq_abs] using
       (L.le_opNorm h).trans (mul_le_mul_of_nonneg_left hh (norm_nonneg L))
