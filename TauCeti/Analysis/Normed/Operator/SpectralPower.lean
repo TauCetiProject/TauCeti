@@ -49,7 +49,7 @@ theorem exists_norm_pow_apply_le_of_aroots (f : End ℝ E) {r : ℝ} (hr : 0 < r
   have hB : 0 < B := zero_lt_one.trans_le (le_max_left _ _)
   refine ⟨B * C * A, mul_pos (mul_pos hB hC) hA, fun k x ↦ ?_⟩
   have hcoord : e ((f ^ k) x) = (M ^ k) *ᵥ e x := by
-    change e ((f ^ k) x) = (f.toMatrix b b ^ k) *ᵥ e x
+    dsimp only [M]
     rw [LinearMap.toMatrix_pow b f k]
     exact (LinearMap.toMatrix_mulVec_repr b b (f ^ k) x).symm
   have hnorm (y : E) : ‖e y‖ ≤ A * ‖y‖ :=
@@ -81,12 +81,17 @@ theorem exists_equiv_norm_inv_pow_apply_le_of_one_lt_aroots (f : End ℝ E)
   let g := GeneralLinearGroup.ofLinearEquiv eC
   have hcoe : (e : End ℝ E) = f := rfl
   have hforward : (g : _) = f.baseChange ℂ := by
-    change (eC : _) = f.baseChange ℂ
-    rw [LinearEquiv.coe_baseChange, hcoe]
+    apply LinearMap.ext
+    intro x
+    simp only [g, eC, GeneralLinearGroup.coe_ofLinearEquiv]
+    exact DFunLike.congr_fun (LinearEquiv.coe_baseChange ℝ ℂ E E e |>.trans
+      (congrArg (LinearMap.baseChange ℂ) hcoe)) x
   have hinverse : (↑(g⁻¹) : _) = (e.symm : End ℝ E).baseChange ℂ := by
-    rw [← GeneralLinearGroup.ofLinearEquiv_inv]
-    change (eC.symm : _) = (e.symm : End ℝ E).baseChange ℂ
-    rw [← LinearEquiv.baseChange_symm, LinearEquiv.coe_baseChange]
+    apply LinearMap.ext
+    intro x
+    simp only [g, ← GeneralLinearGroup.ofLinearEquiv_inv, GeneralLinearGroup.coe_ofLinearEquiv, eC]
+    exact DFunLike.congr_fun ((LinearEquiv.coe_baseChange ℝ ℂ E E e.symm) :
+      ((e.symm.baseChange ℝ ℂ E E : _) : End ℂ (TensorProduct ℝ ℂ E)) = _) x
   have hroots : ∀ z ∈ (e.symm : End ℝ E).charpoly.aroots ℂ, ‖z‖ < 1 := by
     intro z hz
     have hzE := (Module.End.hasEigenvalue_baseChange_iff (e.symm : End ℝ E)).2 hz

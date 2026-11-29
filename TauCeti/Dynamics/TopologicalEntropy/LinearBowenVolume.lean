@@ -14,6 +14,8 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.Analysis.Normed.Operator.Prod
 import Mathlib.LinearAlgebra.Projection
 import TauCeti.Analysis.Normed.Operator.SpectralPower
+import TauCeti.LinearAlgebra.End.Basic
+import TauCeti.LinearAlgebra.End.Prod
 
 /-!
 # Volume lower bounds for real linear Bowen balls
@@ -27,7 +29,9 @@ public section
 open ExpGrowth Filter MeasureTheory Module Polynomial Set Topology
 open scoped ENNReal
 
-namespace LinearMap
+namespace MeasureTheory.Measure
+
+open _root_.LinearMap
 
 variable {E U W : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -35,44 +39,13 @@ variable {E U W : Type*}
   [NormedAddCommGroup U] [NormedSpace ℝ U] [FiniteDimensional ℝ U]
   [NormedAddCommGroup W] [NormedSpace ℝ W] [FiniteDimensional ℝ W]
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-  [FiniteDimensional ℝ U] [FiniteDimensional ℝ W] in
-private theorem pow_apply_conj_prodMap (e : (U × W) ≃ₗ[ℝ] E) (a : End ℝ U)
-    (b : End ℝ W) (n : ℕ) (x : U × W) :
-    (e.conj (a.prodMap b) ^ n) (e x) = e ((a ^ n) x.1, (b ^ n) x.2) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-      simp only [pow_succ', mul_apply_eq_comp, ih]
-      simp only [LinearEquiv.conj_apply, comp_apply, LinearEquiv.coe_coe,
-        LinearEquiv.symm_apply_apply, prodMap_apply]
-
-omit [FiniteDimensional ℝ W] in
-private theorem pow_apply_inv_pow (b : W ≃ₗ[ℝ] W) {k n : ℕ} (hkn : k ≤ n) (x : W) :
-    ((b : End ℝ W) ^ k) (((b.symm : End ℝ W) ^ n) x) =
-      ((b.symm : End ℝ W) ^ (n - k)) x := by
-  have hb : (b : End ℝ W) * (b.symm : End ℝ W) = 1 := by
-    ext y
-    exact b.apply_symm_apply y
-  have hpow : (b : End ℝ W) ^ k * (b.symm : End ℝ W) ^ k = 1 := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-        rw [pow_succ (b : End ℝ W), pow_succ' (b.symm : End ℝ W), mul_assoc,
-          ← mul_assoc (b : End ℝ W), hb, one_mul, ih (Nat.le_of_succ_le hkn)]
-  have hmul : (b : End ℝ W) ^ k * (b.symm : End ℝ W) ^ n =
-      (b.symm : End ℝ W) ^ (n - k) := by
-    nth_rw 1 [← Nat.add_sub_of_le hkn]
-    rw [pow_add, ← mul_assoc, hpow, one_mul]
-  exact congrFun (congrArg (fun f : End ℝ W ↦ (f : W → W)) hmul) x
-
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private theorem det_conj_rescale (e : (U × W) ≃ₗ[ℝ] E) (b : W ≃ₗ[ℝ] W) (r : ℝ)
     (hr : 0 ≤ r) (n : ℕ) :
     |LinearMap.det (e.conj (((r⁻¹ ^ n) • (1 : End ℝ U)).prodMap ((b.symm : End ℝ W) ^ n)))| =
       (r ^ finrank ℝ U * |LinearMap.det (b : End ℝ W)|)⁻¹ ^ n := by
-  rw [LinearEquiv.conj_apply, comp_assoc, det_conj, det_prodMap, det_smul, map_one, mul_one,
-    map_pow, LinearEquiv.det_coe_symm, abs_mul]
+  rw [LinearEquiv.conj_apply, LinearMap.comp_assoc, det_conj, det_prodMap, det_smul,
+    map_one, mul_one, map_pow, LinearEquiv.det_coe_symm, abs_mul]
   simp only [abs_pow, abs_inv, abs_of_nonneg hr, mul_inv, inv_pow, mul_pow, ← pow_mul]
   rw [Nat.mul_comm n (finrank ℝ U)]
 
@@ -104,7 +77,7 @@ private theorem norm_block_rescale (a : End ℝ U) (b : W ≃ₗ[ℝ] W)
     (norm_stable_rescale a hr ha hk z.1 hA).trans
       (mul_le_mul (le_max_left _ _) (norm_fst_le z) (norm_nonneg _) (hA.le.trans (le_max_left _ _)))
   have hsnd : ‖((b : End ℝ W) ^ k) (((b.symm : End ℝ W) ^ n) z.2)‖ ≤ max A B * ‖z‖ := by
-    rw [pow_apply_inv_pow b hk]
+    rw [b.pow_apply_inv_pow hk]
     exact (hb (n - k) z.2).trans
       (mul_le_mul (le_max_right _ _) (norm_snd_le z) (norm_nonneg _)
         (hB.le.trans (le_max_right _ _)))
@@ -145,10 +118,9 @@ theorem exists_mul_pow_le_measure_linearBowenBall (μ : Measure E) [μ.IsAddHaar
   rintro _ ⟨y, hy, rfl⟩ k hk
   let z := e.symm y
   have hg : g y = e (r⁻¹ ^ n • z.1, ((b.symm : End ℝ W) ^ n) z.2) := by
-    change e (((r⁻¹ ^ n) • (1 : End ℝ U)) z.1, ((b.symm : End ℝ W) ^ n) z.2) =
-      e (r⁻¹ ^ n • z.1, ((b.symm : End ℝ W) ^ n) z.2)
-    rfl
-  rw [hg, pow_apply_conj_prodMap]
+    simp only [g, LinearEquiv.conj_apply_apply, LinearMap.prodMap_apply, z,
+      LinearMap.smul_apply, Module.End.one_eq_id, LinearMap.id_apply]
+  rw [hg, e.pow_apply_conj_prodMap]
   apply lt_of_le_of_lt (he _)
   have hy' : ‖y‖ < ρ / C := by simpa only [S, Metric.mem_ball, dist_zero_right] using hy
   calc
@@ -217,4 +189,4 @@ theorem log_inv_det_restrict_le_expGrowthInf_measure_linearBowenBall (μ : Measu
   simpa only [he] using
     log_inv_det_le_expGrowthInf_measure_linearBowenBall μ e _ _ hstable hexpand hρ
 
-end LinearMap
+end MeasureTheory.Measure

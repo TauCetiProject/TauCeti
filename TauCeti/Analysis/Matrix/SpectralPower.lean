@@ -48,8 +48,8 @@ theorem exists_norm_pow_mulVec_le_of_aroots (M : Matrix ι ι ℝ) {r : ℝ} (hr
     rw [spectralRadius_eq_of_unital]
     refine iSup₂_le fun z hz ↦ ?_
     have hzS : z ∈ S := by
-      change z ∈ (M.charpoly.map (algebraMap ℝ ℂ)).roots
-      rw [← hchar]
+      dsimp only [S]
+      rw [Polynomial.aroots_def, ← hchar]
       exact (Polynomial.mem_roots N.charpoly_monic.ne_zero).2
         (Matrix.mem_spectrum_iff_isRoot_charpoly.1 hz)
     rw [eNorm_eq_nnNorm]
