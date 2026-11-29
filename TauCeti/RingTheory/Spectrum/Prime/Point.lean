@@ -250,7 +250,8 @@ unique point of `A` with values in any `k`-algebra `Ω` that is a domain: the re
 `TauCeti.ResidueField.PointData.toAlgHom` of this residue-field datum. The correspondence sends
 a point to its kernel. For a test field `Ω` this identifies the geometric points over the base
 used in the stalk computation for finite pushforward, Stacks Project, Lemma 59.55.3
-(Tag 0959). -/
+(Tag 0959). The construction generalizes, and is modelled on, Mathlib's
+`Algebra.IsFiniteSplit.algHomEquivPrimeSpectrum` for `k`-points of finite split algebras. -/
 noncomputable def algHomEquivPrimeSpectrumOfIsIntegral (k A Ω : Type*) [Field k] [IsAlgClosed k]
     [CommRing A] [Algebra k A] [Algebra.IsIntegral k A] [CommRing Ω] [IsDomain Ω]
     [Algebra k Ω] :
@@ -308,7 +309,7 @@ theorem algHomEquivPrimeSpectrumOfIsIntegral_comp {B : Type*} [CommRing B] [Alge
 
 /-- Changing the test algebra along a `k`-algebra map does not change the corresponding prime. -/
 @[simp]
-theorem algHomEquivPrimeSpectrumOfIsIntegral_map_comp {Ω' : Type*} [CommRing Ω'] [IsDomain Ω']
+theorem algHomEquivPrimeSpectrumOfIsIntegral_comp_left {Ω' : Type*} [CommRing Ω'] [IsDomain Ω']
     [Algebra k Ω'] (g : Ω →ₐ[k] Ω') (f : A →ₐ[k] Ω) :
     algHomEquivPrimeSpectrumOfIsIntegral k A Ω' (g.comp f) =
       algHomEquivPrimeSpectrumOfIsIntegral k A Ω f := by

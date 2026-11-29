@@ -204,12 +204,9 @@ theorem specOverPointEquivPrimeSpectrum_apply
     (f : {f : Spec (.of Ω) ⟶ Spec (.of A) // f.IsOver (Spec (.of k))}) :
     specOverPointEquivPrimeSpectrum k A Ω f = f.val (⊥ : PrimeSpectrum Ω) := by
   obtain ⟨φ, rfl⟩ := specOverHomEquivAlgHom.symm.surjective f
-  rw [specOverPointEquivPrimeSpectrum, Equiv.trans_apply, Equiv.apply_symm_apply,
-    coe_specOverHomEquivAlgHom_symm_apply]
-  have hmap := Spec.map_apply (CommRingCat.ofHom (φ : A →+* Ω)) (⊥ : PrimeSpectrum Ω)
-  refine (PrimeSpectrum.ext ?_).trans hmap.symm
-  rw [algHomEquivPrimeSpectrumOfIsIntegral_apply_asIdeal, PrimeSpectrum.comap_asIdeal,
-    CommRingCat.hom_ofHom, PrimeSpectrum.asIdeal_bot, RingHom.ker_eq_comap_bot, Ideal.comap_coe]
+  ext1
+  simp [specOverPointEquivPrimeSpectrum, RingHom.ker_eq_comap_bot, Ideal.comap_coe,
+    Spec.map_apply (CommRingCat.ofHom (φ : A →+* Ω)) (⊥ : PrimeSpectrum Ω)]
 
 /-- The morphism assigned to a prime is `Spec.map` of the corresponding point of the algebra. -/
 @[simp]
@@ -233,7 +230,7 @@ theorem specOverPointEquivPrimeSpectrum_specMap_comp {Ω' : Type u} [CommRing Ω
     simp only [coe_specOverHomEquivAlgHom_symm_apply]
     rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, AlgHom.comp_toRingHom]
   simp only [hcomp, specOverPointEquivPrimeSpectrum, Equiv.trans_apply, Equiv.apply_symm_apply,
-    algHomEquivPrimeSpectrumOfIsIntegral_map_comp]
+    algHomEquivPrimeSpectrumOfIsIntegral_comp_left]
 
 end specOverPointEquivPrimeSpectrum
 
