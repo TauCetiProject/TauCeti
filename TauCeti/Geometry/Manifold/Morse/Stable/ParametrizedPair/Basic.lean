@@ -66,8 +66,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `parametrizedPairSlice`: the parametrized intersection of `W^u_{X₀}(a)` with the preimages of
   `W^s_{X₁}(b)` under `Φ λ`, `λ ∈ [0, 1]`.
 * `IsParametrizedMorseSmalePair`: the Morse–Smale condition for the family.
-* `IsParametrizedMorseSmalePair.surjective_mkQ_comp_mfderiv_comp_subtype`: the transversality of
-  the family, read in the quotient by the tangent space of the stable manifold.
 * `IsParametrizedMorseSmalePair.manifoldMorseIndex_le_add_one` and
   `IsParametrizedMorseSmalePair.parametrizedPairSlice_eq_empty`: the index rises by at most one.
 * `IsParametrizedMorseSmalePair.isDiscrete_parametrizedPairSlice`: rigid parametrized intersections
@@ -183,6 +181,25 @@ theorem exists_mem_parametrizedPairSlice_of_mem_closure {hX₀ : IsAdaptedPseudo
   · exact h₁.manifoldMorseIndex_lt_of_mem_closure_stableSet_inter_stableSet hf₁ hbq
       ⟨_, hzs, hyb⟩
 
+/-- The space `ℝ × T_y W^u(a)` has dimension `1 + ind a`. -/
+theorem finrank_prod_span_mtangentConeAt_unstableSet (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀) {y : M} (hy : y ∈ hX₀.flow.unstableSet a) :
+    Module.finrank ℝ ((⊤ : Submodule ℝ ℝ).prod
+        (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) y))) =
+      1 + manifoldMorseIndex 𝓘(ℝ, E) f₀ a := by
+  rw [(Submodule.prodEquiv _ _).finrank_eq, Module.finrank_prod, finrank_top,
+    Module.finrank_self, hX₀.finrank_span_mtangentConeAt_unstableSet hf₀ hy]
+
+/-- The quotient of `E` by `T_y W^s(b)` has dimension `ind b`. -/
+theorem finrank_quotient_span_mtangentConeAt_stableSet (hX₁ : IsAdaptedPseudoGradient f₁ X₁)
+    {y : M} (hy : y ∈ hX₁.flow.stableSet b) :
+    Module.finrank ℝ (E ⧸ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) y)) =
+      manifoldMorseIndex 𝓘(ℝ, E) f₁ b := by
+  have hS := hX₁.finrank_span_mtangentConeAt_stableSet_add_manifoldMorseIndex hy
+  have hQ := Submodule.finrank_quotient_add_finrank
+    (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) y))
+  omega
+
 namespace IsParametrizedMorseSmalePair
 
 variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
@@ -199,29 +216,9 @@ theorem map_sup_span_mtangentConeAt_eq_top (h : IsParametrizedMorseSmalePair hX�
       Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) (Φ z.1 z.2)) = ⊤ :=
   h hz
 
-/-- The space `ℝ × T_y W^u(a)` has dimension `1 + ind a`. -/
-private theorem finrank_prod_span_mtangentConeAt_unstableSet (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
-    {y : M} (hy : y ∈ hX₀.flow.unstableSet a) :
-    Module.finrank ℝ ((⊤ : Submodule ℝ ℝ).prod
-        (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) y))) =
-      1 + manifoldMorseIndex 𝓘(ℝ, E) f₀ a := by
-  rw [(Submodule.prodEquiv _ _).finrank_eq, Module.finrank_prod, finrank_top,
-    Module.finrank_self, hX₀.finrank_span_mtangentConeAt_unstableSet hf₀ hy]
-
-/-- The quotient of `E` by `T_y W^s(b)` has dimension `ind b`. -/
-private theorem finrank_quotient_span_mtangentConeAt_stableSet {y : M}
-    (hy : y ∈ hX₁.flow.stableSet b) :
-    Module.finrank ℝ (E ⧸ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) y)) =
-      manifoldMorseIndex 𝓘(ℝ, E) f₁ b := by
-  have hS := hX₁.finrank_span_mtangentConeAt_stableSet_add_manifoldMorseIndex hy
-  have hQ := Submodule.finrank_quotient_add_finrank
-    (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) y))
-  omega
-
-/-- **Transversality of a family, read in a quotient.** For a Morse–Smale family, at a point of
-the parametrized intersection from `a` to `b`, the derivative of `(λ, y) ↦ Φ λ y` on
-`ℝ × T W^u(a)`, followed by the quotient by `T W^s(b)`, is onto. -/
-theorem surjective_mkQ_comp_mfderiv_comp_subtype
+/-- Transversality makes the derivative of `(λ, y) ↦ Φ λ y` on `ℝ × T W^u(a)`, followed by the
+quotient by `T W^s(b)`, onto. -/
+private theorem surjective_mkQ_comp_mfderiv_comp_subtype
     (h : IsParametrizedMorseSmalePair hX₀ hX₁ Φ)
     (hz : z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b) :
     Surjective
@@ -242,8 +239,8 @@ theorem manifoldMorseIndex_le_add_one (h : IsParametrizedMorseSmalePair hX₀ hX
   -- dimension `1 + ind a`.
   have hle := LinearMap.finrank_le_finrank_of_surjective
     (surjective_mkQ_comp_mfderiv_comp_subtype h hz)
-  rw [finrank_quotient_span_mtangentConeAt_stableSet hz.2.2,
-    finrank_prod_span_mtangentConeAt_unstableSet hf₀ hz.2.1] at hle
+  rw [hX₁.finrank_quotient_span_mtangentConeAt_stableSet hz.2.2,
+    hX₀.finrank_prod_span_mtangentConeAt_unstableSet hf₀ hz.2.1] at hle
   omega
 
 /-- **The parametrized intersection is empty when the index rises by more than one.** -/
@@ -287,8 +284,8 @@ theorem not_accPt_parametrizedPairSlice (h : IsParametrizedMorseSmalePair hX₀ 
   let g : W →ₗ[ℝ] E ⧸ S := S.mkQ ∘ₗ d ∘ₗ W.subtype
   have hdim : Module.finrank ℝ W = Module.finrank ℝ (E ⧸ S) := by
     have hle := h.manifoldMorseIndex_le_add_one hf₀ hz
-    rw [finrank_prod_span_mtangentConeAt_unstableSet hf₀ hz.2.1,
-      finrank_quotient_span_mtangentConeAt_stableSet hz.2.2]
+    rw [hX₀.finrank_prod_span_mtangentConeAt_unstableSet hf₀ hz.2.1,
+      hX₁.finrank_quotient_span_mtangentConeAt_stableSet hz.2.2]
     omega
   have hinj := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).2
     (surjective_mkQ_comp_mfderiv_comp_subtype h hz)
