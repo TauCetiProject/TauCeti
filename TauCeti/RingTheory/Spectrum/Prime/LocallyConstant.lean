@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.RingTheory.Idempotents.Module
+public import TauCeti.Topology.LocallyConstant.Fiber
 import TauCeti.RingTheory.Idempotents.Prime
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
@@ -32,6 +33,8 @@ split `M` into pieces of constant rank; see
 
 * `PrimeSpectrum.fiberIdempotent hf a`: the idempotent whose basic open set is `f ⁻¹' {a}`.
 * `PrimeSpectrum.eq_fiberIdempotent_iff`: it is the only idempotent with this basic open set.
+* `PrimeSpectrum.fiberIdempotent_eq_isIdempotentElemEquivClopens_symm`: compatibility with
+  `LocallyConstant.fiberClopens`.
 * `PrimeSpectrum.mem_basicOpen_fiberIdempotent`, `PrimeSpectrum.fiberIdempotent_mem_iff`: a prime
   `p` lies in its basic open set exactly when `f p = a`, and contains it exactly when `f p ≠ a`.
 * `PrimeSpectrum.fiberIdempotent_eq_zero_iff`, `PrimeSpectrum.fiberIdempotent_eq_one_iff`: it
@@ -99,6 +102,17 @@ theorem eq_fiberIdempotent_iff {e : R} (he : IsIdempotentElem e) {a : α} :
       rw [coe_isIdempotentElemEquivClopens_apply, coe_isIdempotentElemEquivClopens_apply,
         coe_basicOpen_fiberIdempotent, h]))
   exact congrArg Subtype.val this
+
+/-- For a bundled locally constant function `g` on `Spec R`, the fibre idempotent at `a` equals
+the idempotent attached to the clopen fibre `g.fiberClopens a`. -/
+theorem fiberIdempotent_eq_isIdempotentElemEquivClopens_symm
+    (g : LocallyConstant (PrimeSpectrum R) α) (a : α) :
+    fiberIdempotent g.isLocallyConstant a =
+      (isIdempotentElemEquivClopens.symm (g.fiberClopens a)).val :=
+  ((eq_fiberIdempotent_iff g.isLocallyConstant
+    (isIdempotentElemEquivClopens.symm (g.fiberClopens a)).prop).2
+    ((congrArg SetLike.coe (basicOpen_isIdempotentElemEquivClopens_symm _)).trans
+      (LocallyConstant.coe_fiberClopens g a))).symm
 
 /-- The fibre idempotent at `a` vanishes exactly when `a` is not a value of `f`. -/
 @[simp]

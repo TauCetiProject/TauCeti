@@ -46,17 +46,10 @@ complete orthogonal family. -/
 theorem completeOrthogonalIdempotents_rank :
     CompleteOrthogonalIdempotents fun k : ranks R M ↦
       (isIdempotentElemEquivClopens.symm ((rankLocallyConstant R M).fiberClopens k.val)).val := by
-  have h (k : ranks R M) :
-      (isIdempotentElemEquivClopens.symm ((rankLocallyConstant R M).fiberClopens k.val)).val =
-        PrimeSpectrum.fiberIdempotent (isLocallyConstant_rankAtStalk (R := R) (M := M)) k.val :=
-    (PrimeSpectrum.eq_fiberIdempotent_iff (isLocallyConstant_rankAtStalk (R := R) (M := M))
-      (isIdempotentElemEquivClopens.symm _).prop).2 <| by
-      rw [congrArg SetLike.coe (PrimeSpectrum.basicOpen_isIdempotentElemEquivClopens_symm _)]
-      ext p
-      simp
-  simpa only [h] using PrimeSpectrum.completeOrthogonalIdempotents_fiberIdempotent
-    (isLocallyConstant_rankAtStalk (R := R) (M := M)) (s := ranks R M)
-    fun k hk ↦ by simpa using hk
+  simpa only [← PrimeSpectrum.fiberIdempotent_eq_isIdempotentElemEquivClopens_symm] using
+    PrimeSpectrum.completeOrthogonalIdempotents_fiberIdempotent
+      (rankLocallyConstant R M).isLocallyConstant (s := ranks R M)
+      fun k hk ↦ by simpa using hk
 
 /-- A finitely presented flat module splits as the product of its base changes to the quotients
 cutting out its constant-rank loci. -/

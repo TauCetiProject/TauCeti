@@ -9,6 +9,7 @@ public import Mathlib.Topology.LocallyConstant.Algebra
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
 public import TauCeti.RingTheory.Spectrum.Prime.Rank.Decomposition
 
+import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.LinearAlgebra.Pi
 import TauCeti.RingTheory.Idempotents.BalancedExtension
 import TauCeti.RingTheory.Spectrum.Prime.Idempotent
@@ -50,12 +51,6 @@ universe u v
 
 namespace PrimeSpectrum
 
-private theorem smul_top_eq_span_singleton {R : Type*} [CommRing R] (e : R) :
-    e • (⊤ : Submodule R R) = Ideal.span {e} := by
-  ext x
-  rw [Submodule.mem_smul_pointwise_iff_exists, Ideal.mem_span_singleton]
-  exact ⟨fun ⟨y, _, hy⟩ ↦ ⟨y, hy.symm⟩, fun ⟨y, hy⟩ ↦ ⟨y, trivial, hy.symm⟩⟩
-
 /-- The clopen-glued module for the zero rank function is trivial. -/
 instance subsingleton_clopenGlued_zero (R : Type u) [CommRing R] :
     Subsingleton (ClopenGlued (0 : LocallyConstant (PrimeSpectrum R) ℕ)) :=
@@ -82,19 +77,11 @@ theorem mem_range_finite_of_mem_comap {S : Type v} [CommRing S] (φ : R →+* S)
     (f.comap ⟨comap φ, continuous_comap φ⟩).range_finite.mem_toFinset.1 hk
   exact f.range_finite.mem_toFinset.2 ⟨comap φ q, hq⟩
 
-private theorem fiberIdempotent_eq {R' : Type*} [CommRing R']
-    (g : LocallyConstant (PrimeSpectrum R') ℕ) (k : ℕ) :
-    fiberIdempotent g.isLocallyConstant k =
-      (isIdempotentElemEquivClopens.symm (g.fiberClopens k)).val :=
-  ((eq_fiberIdempotent_iff g.isLocallyConstant
-    (isIdempotentElemEquivClopens.symm (g.fiberClopens k)).prop).2
-    ((congrArg SetLike.coe (basicOpen_isIdempotentElemEquivClopens_symm _)).trans
-      (LocallyConstant.coe_fiberClopens g k))).symm
-
 private theorem map_fiberIdempotent {S : Type v} [CommRing S] (φ : R →+* S) (k : ℕ) :
     φ (fiberIdempotent f.isLocallyConstant k) =
       fiberIdempotent (f.comap ⟨comap φ, continuous_comap φ⟩).isLocallyConstant k := by
-  rw [fiberIdempotent_eq, fiberIdempotent_eq, ← LocallyConstant.preimage_fiberClopens]
+  rw [fiberIdempotent_eq_isIdempotentElemEquivClopens_symm,
+    fiberIdempotent_eq_isIdempotentElemEquivClopens_symm, ← LocallyConstant.preimage_fiberClopens]
   exact (congrArg Subtype.val
     (isIdempotentElemEquivClopens_symm_comap φ (f.fiberClopens k))).symm
 
@@ -105,15 +92,11 @@ private noncomputable def factorBalancedExtensionEquiv {S : Type v} [CommRing S]
       ↥(fiberIdempotent (f.comap ⟨comap φ, continuous_comap φ⟩).isLocallyConstant k •
         (⊤ : Submodule S S)) :=
   (TauCeti.BalancedExtension.congr φ
-    (LinearEquiv.ofEq _ _ (smul_top_eq_span_singleton _))).trans <|
+    (LinearEquiv.ofEq _ _ (Submodule.smul_top_eq_span_singleton _))).trans <|
     ((isIdempotentElem_fiberIdempotent f.isLocallyConstant k).balancedExtensionSpanSingletonEquiv
       φ).trans <|
       (LinearEquiv.ofEq _ _ (by rw [map_fiberIdempotent])).trans
-        (LinearEquiv.ofEq _ _ (smul_top_eq_span_singleton _)).symm
-
-private theorem coe_ofEq_submodule {S : Type*} [Ring S] {p q : Submodule S S} (h : p = q)
-    (y : p) : (LinearEquiv.ofEq p q h y : S) = (y : S) :=
-  (rfl)
+        (LinearEquiv.ofEq _ _ (Submodule.smul_top_eq_span_singleton _)).symm
 
 @[simp]
 private theorem coe_factorBalancedExtensionEquiv_tmul {S : Type v} [CommRing S] (φ : R →+* S)
@@ -122,9 +105,8 @@ private theorem coe_factorBalancedExtensionEquiv_tmul {S : Type v} [CommRing S] 
     (factorBalancedExtensionEquiv f φ k (TauCeti.BalancedExtension.tmul φ s x) : S) =
       s * φ (x : R) := by
   simp only [factorBalancedExtensionEquiv, LinearEquiv.trans_apply,
-    TauCeti.BalancedExtension.congr_tmul, LinearEquiv.ofEq_symm, coe_ofEq_submodule]
-  exact (IsIdempotentElem.coe_balancedExtensionSpanSingletonEquiv_tmul φ
-    (isIdempotentElem_fiberIdempotent f.isLocallyConstant k) s _).trans (by rfl)
+    TauCeti.BalancedExtension.congr_tmul, LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply,
+    IsIdempotentElem.coe_balancedExtensionSpanSingletonEquiv_tmul]
 
 private noncomputable def rankPieceBalancedExtensionEquiv {S : Type v} [CommRing S] (φ : R →+* S)
     (k : ℕ) :

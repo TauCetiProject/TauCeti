@@ -185,7 +185,9 @@ theorem clopenProjectiveEquivSpanSingleton_apply_mk (U : Clopens (PrimeSpectrum 
       r * (isIdempotentElemEquivClopens.symm U).val := by
   have heq : (eqToIso (clopenProjective_obj R U)).toLinearEquiv
       (eqToHom (clopenProjective_obj R U).symm (Submodule.Quotient.mk r)) =
-      Submodule.Quotient.mk r := rfl
+      Submodule.Quotient.mk r := by
+    rw [Iso.toLinearEquiv_apply, eqToIso.hom, ← ConcreteCategory.comp_apply, eqToHom_trans,
+      eqToHom_refl, ConcreteCategory.id_apply]
   rw [← Ideal.Quotient.mk_eq_mk]
   simp only [clopenProjectiveEquivSpanSingleton, LinearEquiv.trans_apply, heq,
     IsIdempotentElem.spanSingletonEquivQuotientOneSub_symm_mk, SetLike.val_smul, smul_eq_mul,
@@ -398,11 +400,9 @@ theorem balancedExtensionClopenProjectiveEquiv_tmul_mk (f : R →+* S)
         f r * (isIdempotentElemEquivClopens.symm
           (Clopens.comap ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩ U)).val := by
     rw [map_mul, hidem]
-  have hofEq : ∀ {I J : Ideal S} (h : I = J) (x : I), (LinearEquiv.ofEq I J h x : S) = (x : S) :=
-    fun _ _ ↦ rfl
   simp only [balancedExtensionClopenProjectiveEquiv, LinearEquiv.trans_apply,
-    BalancedExtension.congr_tmul, clopenProjectiveEquivSpanSingleton_symm_apply, hofEq,
-    IsIdempotentElem.coe_balancedExtensionSpanSingletonEquiv_tmul]
+    BalancedExtension.congr_tmul, clopenProjectiveEquivSpanSingleton_symm_apply,
+    LinearEquiv.coe_ofEq_apply, IsIdempotentElem.coe_balancedExtensionSpanSingletonEquiv_tmul]
   rw [clopenProjectiveEquivSpanSingleton_apply_mk, hmem]
   refine congrArg (eqToHom (clopenProjective_obj S _).symm) (Ideal.Quotient.eq.mpr ?_)
   set e' := (isIdempotentElemEquivClopens.symm

@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Ring
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.ScalarChange
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Semilocal
 
+import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.Order.Disjoint
 import TauCeti.RingTheory.Idempotents.Clopen.Basic
 import TauCeti.RingTheory.Idempotents.Module
@@ -162,15 +163,8 @@ theorem rankSection_map_natCast (f : LocallyConstant (PrimeSpectrum R) ℕ) :
   have hsmul (k : ℕ) :
       PrimeSpectrum.fiberIdempotent f.isLocallyConstant k • (⊤ : Submodule R R) =
         Ideal.span {(isIdempotentElemEquivClopens.symm (f.fiberClopens k)).val} := by
-    have hidem : PrimeSpectrum.fiberIdempotent f.isLocallyConstant k =
-        (isIdempotentElemEquivClopens.symm (f.fiberClopens k)).val :=
-      ((PrimeSpectrum.eq_fiberIdempotent_iff f.isLocallyConstant
-        (isIdempotentElemEquivClopens.symm (f.fiberClopens k)).prop).2
-        ((congrArg SetLike.coe (PrimeSpectrum.basicOpen_isIdempotentElemEquivClopens_symm _)).trans
-          (LocallyConstant.coe_fiberClopens f k))).symm
-    ext x
-    rw [hidem, Submodule.mem_smul_pointwise_iff_exists, Ideal.mem_span_singleton]
-    exact ⟨fun ⟨y, _, hy⟩ ↦ ⟨y, hy.symm⟩, fun ⟨y, hy⟩ ↦ ⟨y, trivial, hy.symm⟩⟩
+    rw [Submodule.smul_top_eq_span_singleton,
+      PrimeSpectrum.fiberIdempotent_eq_isIdempotentElemEquivClopens_symm]
   rw [rankSection_eq_sum_of_partition R _ s f.fiberClopens (Nat.cast : ℕ → ℤ)
     (f.pairwise_disjoint_fiberClopens.set_pairwise _) f.finset_sup_fiberClopens
     (fun _ _ _ hp ↦ congrArg (Nat.cast : ℕ → ℤ) (LocallyConstant.mem_fiberClopens.1 hp))]
