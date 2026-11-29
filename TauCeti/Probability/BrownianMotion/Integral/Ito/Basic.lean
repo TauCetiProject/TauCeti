@@ -229,22 +229,22 @@ theorem isItoIntegral_simpleGains {τ : ℕ → ℝ≥0} {n : ℕ} {a : ℕ → 
   exists_approx t := ⟨fun _ ↦ n, fun _ ↦ τ, fun _ ↦ a, fun _ ↦ hτ, fun _ ↦ ha,
     fun ε hε ↦ by simp [hε.ne'], fun ε hε ↦ by simp [hε.ne']⟩
 
-/-- The elementary integral of a bundled `ElementaryIntegrand` is an Itô integral of its
+/-- The elementary integral of a canonical `ElementaryProcess` is an Itô integral of its
 represented process against every process with almost surely continuous paths. -/
-theorem isItoIntegral_elementaryIntegrand (K : ElementaryIntegrand ℱ)
+theorem isItoIntegral_elementaryProcess (K : ElementaryProcess ℱ)
     (hW : ∀ᵐ ω ∂P, Continuous fun t ↦ W t ω) :
     IsItoIntegral ℱ P W K.toProcess (K.integral W) := by
   obtain ⟨n, τ, a, hτ, ha, -, hhold, hgain⟩ := K.exists_simpleHolding_eq
   rw [hhold, hgain W]
   exact isItoIntegral_simpleGains hW hτ ha
 
-/-- **Convergence to the Itô integral for `ElementaryIntegrand` sequences.** Against a pre-Brownian
-motion relative to the filtration, if the represented processes of `ElementaryIntegrand`s
+/-- **Convergence to the Itô integral for `ElementaryProcess` sequences.** Against a pre-Brownian
+motion relative to the filtration, if the represented processes of `ElementaryProcess`es
 approximate the integrand on `(0, t]` in square energy in probability, then their elementary
 integrals at `t` converge in probability to the Itô integral at `t`. -/
-theorem IsItoIntegral.tendstoInMeasure_elementaryIntegrand
+theorem IsItoIntegral.tendstoInMeasure_elementaryProcess
     (hW : IsFilteredPreBrownianReal ℱ W P) (hI : IsItoIntegral ℱ P W H I) {t : ℝ≥0}
-    {K : ℕ → ElementaryIntegrand ℱ}
+    {K : ℕ → ElementaryProcess ℱ}
     (hKH : ∀ ε : ℝ≥0∞, 0 < ε → Tendsto (fun k ↦ P {ω | ε ≤
       ∫⁻ s, ‖(K k).toProcess s ω - H s ω‖ₑ ^ 2 ∂timeMeasure t}) atTop (𝓝 0)) :
     TendstoInMeasure P (fun k ↦ (K k).integral W t) atTop (I t) := by
@@ -252,19 +252,114 @@ theorem IsItoIntegral.tendstoInMeasure_elementaryIntegrand
   simpa only [hgain] using
     hI.tendstoInMeasure_simpleGains hW hτ ha (by simpa only [← hhold] using hKH)
 
-/-- **Identification of the Itô integral for `ElementaryIntegrand` sequences.** Against a
+/-- **Identification of the Itô integral for `ElementaryProcess` sequences.** Against a
 pre-Brownian motion relative to the filtration, if the represented processes of
-`ElementaryIntegrand`s approximate the integrand on `(0, t]` in square energy in probability,
+`ElementaryProcess`es approximate the integrand on `(0, t]` in square energy in probability,
 then every limit in probability of their elementary integrals at `t` agrees almost surely with
 the Itô integral at `t`. -/
-theorem IsItoIntegral.ae_eq_of_tendstoInMeasure_elementaryIntegrand
+theorem IsItoIntegral.ae_eq_of_tendstoInMeasure_elementaryProcess
     (hW : IsFilteredPreBrownianReal ℱ W P) (hI : IsItoIntegral ℱ P W H I) {t : ℝ≥0}
-    {K : ℕ → ElementaryIntegrand ℱ} {X : Ω → ℝ}
+    {K : ℕ → ElementaryProcess ℱ} {X : Ω → ℝ}
     (hKH : ∀ ε : ℝ≥0∞, 0 < ε → Tendsto (fun k ↦ P {ω | ε ≤
       ∫⁻ s, ‖(K k).toProcess s ω - H s ω‖ₑ ^ 2 ∂timeMeasure t}) atTop (𝓝 0))
     (hKX : TendstoInMeasure P (fun k ↦ (K k).integral W t) atTop X) :
     I t =ᵐ[P] X :=
-  tendstoInMeasure_ae_unique (hI.tendstoInMeasure_elementaryIntegrand hW hKH) hKX
+  tendstoInMeasure_ae_unique (hI.tendstoInMeasure_elementaryProcess hW hKH) hKX
+
+/-- On a finite measure space, `IsItoIntegral ℱ P W H I` is equivalent to predictability of `H`,
+almost sure path continuity of `I`, and per-horizon approximation by sequences of canonical
+bounded `ElementaryProcess`es in square energy in probability and elementary-integral convergence
+in probability. -/
+theorem isItoIntegral_iff_elementaryProcess [IsFiniteMeasure P] :
+    IsItoIntegral ℱ P W H I ↔
+      IsStronglyPredictable ℱ H ∧
+      (∀ᵐ ω ∂P, Continuous fun t ↦ I t ω) ∧
+      ∀ t : ℝ≥0, ∃ K : ℕ → ElementaryProcess ℱ,
+        (∀ ε : ℝ≥0∞, 0 < ε → Tendsto (fun k ↦ P {ω | ε ≤
+          ∫⁻ s, ‖(K k).toProcess s ω - H s ω‖ₑ ^ 2 ∂timeMeasure t}) atTop (𝓝 0)) ∧
+        TendstoInMeasure P (fun k ↦ (K k).integral W t) atTop (I t) := by
+  constructor
+  · intro hI
+    refine ⟨hI.isStronglyPredictable, hI.ae_continuous, fun t ↦ ?_⟩
+    obtain ⟨n, τ, a, hτ, ha, hE, hG⟩ := hI.exists_approx t
+    let M (k : ℕ) (ω : Ω) : ℝ := ∑ j ∈ Finset.range (n k), |a k j ω|
+    have hM_meas (k : ℕ) : Measurable (M k) :=
+      Finset.measurable_sum _ fun j hj ↦ by
+        simpa only [← Real.norm_eq_abs] using
+          ((ha k j (Finset.mem_range.mp hj)).mono (ℱ.le _)).measurable.norm
+    have hM_tendsto (k : ℕ) :
+        Tendsto (fun R : ℕ ↦ P {ω | (R : ℝ) < M k ω}) atTop (𝓝 0) := by
+      have h_inter : (⋂ R : ℕ, {ω | (R : ℝ) < M k ω}) = ∅ := by
+        refine Set.eq_empty_iff_forall_notMem.mpr fun ω hω ↦ ?_
+        obtain ⟨R, hR⟩ := exists_nat_ge (M k ω)
+        exact (Set.mem_iInter.mp hω R).not_ge hR
+      have h_tend := MeasureTheory.tendsto_measure_iInter_atTop
+        (fun R ↦ (measurableSet_lt measurable_const (hM_meas k)).nullMeasurableSet)
+        (fun R₁ R₂ hR₁₂ ω hω ↦ lt_of_le_of_lt (Nat.cast_le.mpr hR₁₂) hω)
+        ⟨0, measure_ne_top P _⟩
+      rw [h_inter, measure_empty] at h_tend
+      exact h_tend
+    choose R hR using fun k : ℕ ↦ ((hM_tendsto k).eventually
+      (gt_mem_nhds (ENNReal.inv_pos.mpr (ENNReal.natCast_ne_top (k + 1))))).exists
+    let b (k j : ℕ) (ω : Ω) : ℝ := if |a k j ω| ≤ (R k : ℝ) then a k j ω else 0
+    have hb_meas (k j : ℕ) (hj : j < n k) : StronglyMeasurable[ℱ (τ k j)] (b k j) :=
+      StronglyMeasurable.ite
+        ((by simpa only [Real.norm_eq_abs] using (ha k j hj).norm.measurable :
+          Measurable[ℱ (τ k j)] (fun ω ↦ |a k j ω|)) measurableSet_Iic)
+        (ha k j hj) stronglyMeasurable_const
+    have hb_bdd (k j : ℕ) (_ : j < n k) : ∃ C : ℝ, ∀ ω, |b k j ω| ≤ C :=
+      ⟨R k, fun ω ↦ by
+        dsimp only [b]
+        split_ifs with h
+        · exact h
+        · simp⟩
+    let K (k : ℕ) : ElementaryProcess ℱ :=
+      ElementaryProcess.ofSimpleHolding (hτ k) (hb_meas k) (hb_bdd k)
+    have h_eq_hold (k : ℕ) {ω : Ω} (hω : M k ω ≤ (R k : ℝ)) (s : ℝ≥0) :
+        (K k).toProcess s ω = Finance.simpleHolding (τ k) (n k) (a k) s ω := by
+      rw [ElementaryProcess.toProcess_ofSimpleHolding, Finance.simpleHolding_def,
+        Finance.simpleHolding_def]
+      refine Finset.sum_congr rfl fun j hj ↦ ?_
+      have hle : |a k j ω| ≤ (R k : ℝ) :=
+        (Finset.single_le_sum (fun _ _ ↦ abs_nonneg _) hj).trans hω
+      simp [b, hle]
+    have h_eq_gain (k : ℕ) {ω : Ω} (hω : M k ω ≤ (R k : ℝ)) :
+        (K k).integral W t ω = Finance.simpleGains (τ k) (n k) (a k) W t ω := by
+      rw [ElementaryProcess.integral_ofSimpleHolding, Finance.simpleGains_def,
+        Finance.simpleGains_def]
+      refine Finset.sum_congr rfl fun j hj ↦ ?_
+      have hle : |a k j ω| ≤ (R k : ℝ) :=
+        (Finset.single_le_sum (fun _ _ ↦ abs_nonneg _) hj).trans hω
+      simp [b, hle]
+    have hR_zero : Tendsto (fun k ↦ P {ω | (R k : ℝ) < M k ω}) atTop (𝓝 0) :=
+      tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+        (ENNReal.tendsto_inv_nat_nhds_zero.comp (tendsto_add_atTop_nat 1))
+        (fun _ ↦ zero_le) fun k ↦ (hR k).le
+    refine ⟨K, fun ε hε ↦ ?_, fun ε hε ↦ ?_⟩
+    · refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+        (by simpa only [add_zero] using hR_zero.add (hE ε hε)) (fun _ ↦ zero_le) fun k ↦ ?_
+      refine (measure_mono fun ω hω ↦ ?_).trans (measure_union_le _ _)
+      by_cases hM : (R k : ℝ) < M k ω
+      · exact Or.inl hM
+      · refine Or.inr ?_
+        simp only [mem_ofPred_eq] at hω ⊢
+        refine hω.trans_eq (lintegral_congr fun s ↦ ?_)
+        rw [h_eq_hold k (not_lt.mp hM) s]
+    · refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+        (by simpa only [add_zero] using hR_zero.add (hG ε hε)) (fun _ ↦ zero_le) fun k ↦ ?_
+      refine (measure_mono fun ω hω ↦ ?_).trans (measure_union_le _ _)
+      by_cases hM : (R k : ℝ) < M k ω
+      · exact Or.inl hM
+      · refine Or.inr ?_
+        simp only [mem_ofPred_eq] at hω ⊢
+        rwa [← h_eq_gain k (not_lt.mp hM)]
+  · rintro ⟨hHp, hIc, hK⟩
+    refine ⟨hHp, hIc, fun t ↦ ?_⟩
+    obtain ⟨K, hKE, hKI⟩ := hK t
+    choose n τ a hτ ha _ hhold hgain using fun k ↦ (K k).exists_simpleHolding_eq
+    refine ⟨n, τ, a, hτ, ha, ?_, ?_⟩
+    · simpa only [← hhold] using hKE
+    · simpa only [← hgain] using hKI
 
 namespace IsItoIntegral
 
@@ -518,9 +613,10 @@ theorem indicator_Ioi (hW : IsFilteredPreBrownianReal ℱ W P)
 
 end IsItoIntegral
 
-/-- Every bounded elementary integrand is `BrownianIntegrable` on any finite measure space. -/
-theorem _root_.TauCeti.ElementaryIntegrand.brownianIntegrable
-    (K : ElementaryIntegrand ℱ) [IsFiniteMeasure P] :
+/-- Every canonical bounded elementary process is `BrownianIntegrable` on any finite measure
+space. -/
+theorem _root_.TauCeti.ElementaryProcess.brownianIntegrable
+    (K : ElementaryProcess ℱ) [IsFiniteMeasure P] :
     BrownianIntegrable ℱ P K.toProcess := by
   obtain ⟨C, hC⟩ := K.exists_bound_toProcess
   refine ⟨K.isStronglyPredictable, fun T ↦ MemLp.of_bound

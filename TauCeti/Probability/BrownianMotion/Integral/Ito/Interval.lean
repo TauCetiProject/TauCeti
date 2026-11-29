@@ -80,7 +80,9 @@ theorem mul_ite_Ioc
       (if s < u ∧ u ≤ t then H u ω else 0)) =
       fun (u : ℝ≥0) ω ↦ if s < u ∧ u ≤ t then ξ ω * H u ω else 0 := by
     ext u ω
-    by_cases h : s < u ∧ u ≤ t <;> simp [h]
+    by_cases h : s < u ∧ u ≤ t
+    · simp only [Set.indicator_apply, Set.mem_Ioc, eq_true h, ite_true]
+    · simp only [Set.indicator_apply, Set.mem_Ioc, eq_false h, ite_false, zero_mul]
   rw [hK] at hmul
   refine hmul.congr ?_
   filter_upwards [hJs, hJt] with ω hsω htω u

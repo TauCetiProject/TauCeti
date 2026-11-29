@@ -192,6 +192,34 @@ theorem exists_simpleHolding_simpleGains_eq_sum [OrderBot ι] {mΩ : MeasurableS
       exact hτ.le_iff_le (hL i hi).1 (hU i hi).1 |>.symm
     simp only [horder, (hL i hi).2, (hU i hi).2]
 
+private theorem exists_simpleHolding_simpleGains_eq_add_aux [OrderBot ι] {mΩ : MeasurableSpace Ω}
+    (ℱ : Filtration ι mΩ) {τ σ : ℕ → ι} {n m : ℕ} {a b : ℕ → Ω → ℝ}
+    (hτ : MonotoneOn τ (Set.Iic n)) (hσ : MonotoneOn σ (Set.Iic m))
+    (ha : ∀ j < n, StronglyMeasurable[ℱ (τ j)] (a j))
+    (hb : ∀ j < m, StronglyMeasurable[ℱ (σ j)] (b j)) :
+    ∃ (N : ℕ) (ρ : ℕ → ι) (c : ℕ → Ω → ℝ),
+      ρ 0 = ⊥ ∧ StrictMonoOn ρ (Set.Iic N) ∧
+      (∀ j < N, StronglyMeasurable[ℱ (ρ j)] (c j)) ∧
+      (∀ j < N, ∀ ω, ‖c j ω‖ ≤ (∑ i ∈ range n, ‖a i ω‖) + ∑ i ∈ range m, ‖b i ω‖) ∧
+      (∀ t ω, simpleHolding ρ N c t ω = simpleHolding τ n a t ω + simpleHolding σ m b t ω) ∧
+      ∀ (X : ι → Ω → ℝ) t ω, simpleGains ρ N c X t ω =
+        simpleGains τ n a X t ω + simpleGains σ m b X t ω := by
+  obtain ⟨N, ρ, c, hρ₀, hρ, -, -, hc, -, hbdd, hhold, hgain⟩ :=
+    exists_simpleHolding_simpleGains_eq_sum ℱ ((range n).disjSum (range m)) (Sum.elim τ σ)
+      (Sum.elim (fun j ↦ τ (j + 1)) fun j ↦ σ (j + 1)) (Sum.elim a b) (by
+      rintro (j | j) hj <;> simp only [inl_mem_disjSum, inr_mem_disjSum, mem_range] at hj
+      · exact ha j hj
+      · exact hb j hj)
+  refine ⟨N, ρ, c, hρ₀, hρ, fun j _ ↦ hc j, fun j hj ω ↦ ?_, fun t ω ↦ ?_, fun X t ω ↦ ?_⟩
+  · simpa only [sum_disjSum, Sum.elim_inl, Sum.elim_inr] using hbdd j hj ω
+  · rw [hhold, sum_disjSum, simpleHolding_def, simpleHolding_def]
+    simp only [Sum.elim_inl, Sum.elim_inr]
+  · rw [hgain, sum_disjSum, simpleGains_def, simpleGains_def]
+    simp only [Sum.elim_inl, Sum.elim_inr]
+    congr 1 <;> refine sum_congr rfl fun j hj ↦ ?_
+    · simp [hτ (mem_range.mp hj).le (mem_range.mp hj) (Nat.le_succ j)]
+    · simp [hσ (mem_range.mp hj).le (mem_range.mp hj) (Nat.le_succ j)]
+
 /-- The sum of two simple strategies on nondecreasing grids is one simple strategy on a strictly
 increasing common grid starting at the bottom time, with heights still chosen at the left endpoints
 of their intervals. Holdings and gains against every price path are added. -/
@@ -205,21 +233,39 @@ theorem exists_simpleHolding_simpleGains_eq_add [OrderBot ι] {mΩ : MeasurableS
       (∀ j < N, StronglyMeasurable[ℱ (ρ j)] (c j)) ∧
       (∀ t ω, simpleHolding ρ N c t ω = simpleHolding τ n a t ω + simpleHolding σ m b t ω) ∧
       ∀ (X : ι → Ω → ℝ) t ω, simpleGains ρ N c X t ω =
+        simpleGains τ n a X t ω + simpleGains σ m b X t ω :=
+  let ⟨N, ρ, c, hρ₀, hρ, hc, _, hhold, hgain⟩ :=
+    exists_simpleHolding_simpleGains_eq_add_aux ℱ hτ hσ ha hb
+  ⟨N, ρ, c, hρ₀, hρ, hc, hhold, hgain⟩
+
+/-- Bounded-height version of `exists_simpleHolding_simpleGains_eq_add`: when the heights of both
+simple strategies are uniformly bounded on each interval, the refined common-grid strategy also has
+uniformly bounded heights. -/
+theorem exists_simpleHolding_simpleGains_eq_add_of_bdd [OrderBot ι] {mΩ : MeasurableSpace Ω}
+    (ℱ : Filtration ι mΩ) {τ σ : ℕ → ι} {n m : ℕ} {a b : ℕ → Ω → ℝ}
+    (hτ : MonotoneOn τ (Set.Iic n)) (hσ : MonotoneOn σ (Set.Iic m))
+    (ha : ∀ j < n, StronglyMeasurable[ℱ (τ j)] (a j))
+    (hb : ∀ j < m, StronglyMeasurable[ℱ (σ j)] (b j))
+    (ha_bdd : ∀ j < n, ∃ C : ℝ, ∀ ω, |a j ω| ≤ C)
+    (hb_bdd : ∀ j < m, ∃ C : ℝ, ∀ ω, |b j ω| ≤ C) :
+    ∃ (N : ℕ) (ρ : ℕ → ι) (c : ℕ → Ω → ℝ),
+      ρ 0 = ⊥ ∧ StrictMonoOn ρ (Set.Iic N) ∧
+      (∀ j < N, StronglyMeasurable[ℱ (ρ j)] (c j)) ∧
+      (∀ j < N, ∃ C : ℝ, ∀ ω, |c j ω| ≤ C) ∧
+      (∀ t ω, simpleHolding ρ N c t ω = simpleHolding τ n a t ω + simpleHolding σ m b t ω) ∧
+      ∀ (X : ι → Ω → ℝ) t ω, simpleGains ρ N c X t ω =
         simpleGains τ n a X t ω + simpleGains σ m b X t ω := by
-  obtain ⟨N, ρ, c, hρ₀, hρ, -, -, hc, -, -, hhold, hgain⟩ :=
-    exists_simpleHolding_simpleGains_eq_sum ℱ ((range n).disjSum (range m)) (Sum.elim τ σ)
-      (Sum.elim (fun j ↦ τ (j + 1)) fun j ↦ σ (j + 1)) (Sum.elim a b) (by
-      rintro (j | j) hj <;> simp only [inl_mem_disjSum, inr_mem_disjSum, mem_range] at hj
-      · exact ha j hj
-      · exact hb j hj)
-  refine ⟨N, ρ, c, hρ₀, hρ, fun j _ ↦ hc j, fun t ω ↦ ?_, fun X t ω ↦ ?_⟩
-  · rw [hhold, sum_disjSum, simpleHolding_def, simpleHolding_def]
-    simp only [Sum.elim_inl, Sum.elim_inr]
-  · rw [hgain, sum_disjSum, simpleGains_def, simpleGains_def]
-    simp only [Sum.elim_inl, Sum.elim_inr]
-    congr 1 <;> refine sum_congr rfl fun j hj ↦ ?_
-    · simp [hτ (mem_range.mp hj).le (mem_range.mp hj) (Nat.le_succ j)]
-    · simp [hσ (mem_range.mp hj).le (mem_range.mp hj) (Nat.le_succ j)]
+  obtain ⟨N, ρ, c, hρ₀, hρ, hc, hbdd, hhold, hgain⟩ :=
+    exists_simpleHolding_simpleGains_eq_add_aux ℱ hτ hσ ha hb
+  choose Ca hCa using fun i : Fin n ↦ ha_bdd i i.isLt
+  choose Cb hCb using fun i : Fin m ↦ hb_bdd i i.isLt
+  refine ⟨N, ρ, c, hρ₀, hρ, hc, fun j hj ↦ ⟨(∑ i : Fin n, Ca i) + ∑ i : Fin m, Cb i, fun ω ↦ ?_⟩,
+    hhold, hgain⟩
+  refine (Real.norm_eq_abs _ ▸ hbdd j hj ω).trans (add_le_add ?_ ?_)
+  · rw [← Fin.sum_univ_eq_sum_range]
+    exact sum_le_sum fun i _ ↦ by simpa [Real.norm_eq_abs] using hCa i ω
+  · rw [← Fin.sum_univ_eq_sum_range]
+    exact sum_le_sum fun i _ ↦ by simpa [Real.norm_eq_abs] using hCb i ω
 
 /-- The difference of two simple strategies on nondecreasing grids is one simple strategy on a
 strictly increasing common grid starting at the bottom time, with heights still chosen at the left

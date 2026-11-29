@@ -15,16 +15,16 @@ import TauCeti.Probability.Finance.SimpleStrategy.Approximation
 
 On each finite horizon `(0, t]`, any predictable integrand in `L²((timeMeasure t).prod P)` can
 be approximated arbitrarily closely in `L²((timeMeasure t).prod P)` — and therefore by a sequence
-converging in `L²` — by bounded `TauCeti.ElementaryIntegrand`s, via the simple-holding
+converging in `L²` — by bounded `TauCeti.ElementaryProcess`es, via the simple-holding
 approximation theorem
 `MeasureTheory.Filtration.exists_simpleHolding_eLpNorm_sub_lt_timeMeasure`.
 
 ## Main results
 
-* `MeasureTheory.Filtration.exists_elementaryIntegrand_eLpNorm_sub_lt`: single-step `L²`
-  approximation of a predictable integrand by a bounded `TauCeti.ElementaryIntegrand`.
-* `MeasureTheory.Filtration.exists_seq_elementaryIntegrand_tendsto_eLpNorm`: sequential `L²`
-  approximation of a predictable integrand by bounded `TauCeti.ElementaryIntegrand`s.
+* `MeasureTheory.Filtration.exists_elementaryProcess_eLpNorm_sub_lt`: single-step `L²`
+  approximation of a predictable integrand by a bounded `TauCeti.ElementaryProcess`.
+* `MeasureTheory.Filtration.exists_seq_elementaryProcess_tendsto_eLpNorm`: sequential `L²`
+  approximation of a predictable integrand by bounded `TauCeti.ElementaryProcess`es.
 
 ## References
 
@@ -45,34 +45,34 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω}
 
 /-- On each finite horizon, a predictable integrand with finite expected square energy can be
 approximated arbitrarily closely in `L²((timeMeasure t).prod P)` by a bounded
-`ElementaryIntegrand`. -/
-theorem exists_elementaryIntegrand_eLpNorm_sub_lt (ℱ : Filtration ℝ≥0 mΩ)
+`ElementaryProcess`. -/
+theorem exists_elementaryProcess_eLpNorm_sub_lt (ℱ : Filtration ℝ≥0 mΩ)
     (P : Measure Ω) [IsFiniteMeasure P] (t : ℝ≥0) {H : ℝ≥0 → Ω → ℝ}
     (hHp : IsStronglyPredictable ℱ H)
     (hH : MemLp (Function.uncurry H) 2 ((timeMeasure t).prod P))
     {ε : ℝ≥0∞} (hε : 0 < ε) :
-    ∃ K : ElementaryIntegrand ℱ,
+    ∃ K : ElementaryProcess ℱ,
       eLpNorm (fun p : ℝ≥0 × Ω ↦ K.toProcess p.1 p.2 - H p.1 p.2) 2
         ((timeMeasure t).prod P) < ε := by
   obtain ⟨n, τ, a, C, -, hτ, ha, hb, herr⟩ :=
     ℱ.exists_simpleHolding_eLpNorm_sub_lt_timeMeasure P t hHp hH hε
-  let K : ElementaryIntegrand ℱ := ElementaryIntegrand.ofSimpleHolding hτ.monotoneOn ha
+  let K : ElementaryProcess ℱ := ElementaryProcess.ofSimpleHolding hτ.monotoneOn ha
     fun j hj ↦ ⟨C, fun ω ↦ by simpa [Real.norm_eq_abs] using hb j hj ω⟩
   refine ⟨K, ?_⟩
-  simpa only [K, ElementaryIntegrand.toProcess_ofSimpleHolding] using herr
+  simpa only [K, ElementaryProcess.toProcess_ofSimpleHolding] using herr
 
 /-- For a predictable integrand in `L²((timeMeasure t).prod P)`, there is a sequence of bounded
-`ElementaryIntegrand`s whose represented processes converge to it in
+`ElementaryProcess`es whose represented processes converge to it in
 `L²((timeMeasure t).prod P)`. -/
-theorem exists_seq_elementaryIntegrand_tendsto_eLpNorm (ℱ : Filtration ℝ≥0 mΩ)
+theorem exists_seq_elementaryProcess_tendsto_eLpNorm (ℱ : Filtration ℝ≥0 mΩ)
     (P : Measure Ω) [IsFiniteMeasure P] (t : ℝ≥0) {H : ℝ≥0 → Ω → ℝ}
     (hHp : IsStronglyPredictable ℱ H)
     (hH : MemLp (Function.uncurry H) 2 ((timeMeasure t).prod P)) :
-    ∃ K : ℕ → ElementaryIntegrand ℱ,
+    ∃ K : ℕ → ElementaryProcess ℱ,
       Tendsto (fun k ↦ eLpNorm
         (fun p : ℝ≥0 × Ω ↦ (K k).toProcess p.1 p.2 - H p.1 p.2) 2
         ((timeMeasure t).prod P)) atTop (𝓝 0) := by
-  choose K hK using fun k : ℕ ↦ ℱ.exists_elementaryIntegrand_eLpNorm_sub_lt P t hHp hH
+  choose K hK using fun k : ℕ ↦ ℱ.exists_elementaryProcess_eLpNorm_sub_lt P t hHp hH
     (ENNReal.inv_pos.mpr (ENNReal.natCast_ne_top (k + 1)))
   refine ⟨K, tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
     (ENNReal.tendsto_inv_nat_nhds_zero.comp (tendsto_add_atTop_nat 1))

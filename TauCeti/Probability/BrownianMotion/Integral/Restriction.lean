@@ -139,28 +139,33 @@ theorem eLpNorm_l2Integral_sub_of_le (hW : IsFilteredPreBrownianReal ℱ W P)
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
   let ft := (hH.memLp_predictableMeasure t).toLp (Function.uncurry H)
   let fs := (hH.memLp_predictableMeasure s).toLp (Function.uncurry H)
-  let fsExt := ℱ.predictableMeasureExtendLp P ℝ hst fs
   let k : ℝ≥0 × Ω → ℝ := (Ioc s t ×ˢ (univ : Set Ω)).indicator (Function.uncurry H)
   have hk_pred : StronglyMeasurable[ℱ.predictable] k :=
     hH.isStronglyPredictable.indicator (measurableSet_predictable_Ioc_prod s t MeasurableSet.univ)
   have hmk : MemLp k 2 (ℱ.predictableMeasure P t) :=
     (hH.memLp_predictableMeasure t).indicator
       (measurableSet_predictable_Ioc_prod (𝓕 := ℱ) s t MeasurableSet.univ).nullMeasurableSet
-  have hdiff : ft - fsExt = hmk.toLp k := by
-    apply Lp.ext
-    filter_upwards [Lp.coeFn_sub ft fsExt, (hH.memLp_predictableMeasure t).coeFn_toLp,
-      ℱ.coeFn_predictableMeasureExtendLp_of_ae_eq P (𝕜 := ℝ) hst
-        (hH.memLp_predictableMeasure s).coeFn_toLp,
-      hmk.coeFn_toLp, ℱ.ae_mem_Ioc_prod_predictableMeasure P t] with ⟨u, ω⟩ hsub h1 h2 hk hu
-    rw [hsub, hk, Pi.sub_apply]
-    dsimp only [ft, fsExt, fs]
-    rw [h1, h2]
-    simp only [k, indicator_apply, Set.mem_prod, Set.mem_Ioc, Set.mem_univ, and_true]
-    rcases le_or_gt u s with hus | hsu
-    · simp [hu.1.1, hus, hus.not_gt]
-    · simp [hsu.not_ge, hsu, hu.1.2]
-  have hmap : hW.l2Integral t ft - hW.l2Integral s fs = hW.l2Integral t (hmk.toLp k) := by
-    rw [← hW.l2Integral_predictableMeasureExtendLp hst fs, ← map_sub, hdiff]
+  have hfg : ft =ᵐ[ℱ.predictableMeasure P s] fs := by
+    filter_upwards [ae_mono (ℱ.predictableMeasure_mono P hst)
+      (hH.memLp_predictableMeasure t).coeFn_toLp,
+      (hH.memLp_predictableMeasure s).coeFn_toLp] with p hp1 hp2
+    exact hp1.trans hp2.symm
+  have hk_eq : hmk.toLp k =ᵐ[ℱ.predictableMeasure P t]
+      (Ioc 0 s ×ˢ (univ : Set Ω))ᶜ.indicator ft := by
+    filter_upwards [hmk.coeFn_toLp, (hH.memLp_predictableMeasure t).coeFn_toLp,
+      ℱ.ae_mem_Ioc_prod_predictableMeasure P t] with ⟨u, ω⟩ hk1 h1 hu
+    rw [hk1]
+    simp only [k, indicator_apply, Set.mem_compl_iff, Set.mem_prod, Set.mem_Ioc, Set.mem_univ,
+      and_true, not_and, not_le, Function.uncurry_apply_pair]
+    by_cases hsu : s < u
+    · simp only [eq_true (⟨hsu, hu.1.2⟩ : s < u ∧ u ≤ t),
+        eq_true (fun _ ↦ hsu : 0 < u → s < u), ite_true]
+      exact h1.symm
+    · simp only [eq_false (fun h ↦ hsu h.1 : ¬(s < u ∧ u ≤ t)),
+        eq_false (fun h ↦ hsu (h hu.1.1) : ¬(0 < u → s < u)), ite_false]
+  have hmap : hW.l2Integral t ft - hW.l2Integral s fs = hW.l2Integral t (hmk.toLp k) :=
+    sub_eq_of_eq_add'
+      (hW.l2Integral_eq_add_of_ae_eq_indicator_compl hst ft fs (hmk.toLp k) hfg hk_eq)
   refine (eLpNorm_congr_ae (Lp.coeFn_sub (hW.l2Integral t ft) (hW.l2Integral s fs)).symm).trans ?_
   rw [hmap, hW.eLpNorm_l2Integral t hk_pred hmk]
   dsimp only [k]
