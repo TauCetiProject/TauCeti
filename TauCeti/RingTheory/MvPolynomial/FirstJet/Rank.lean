@@ -16,6 +16,7 @@ import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.HermiteInterpolation
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Pi.Prod
+import TauCeti.Logic.Function.Basic
 
 /-!
 # Exact first-jet ranks: univariate Hermite and coordinate-hyperplane configurations
@@ -62,9 +63,10 @@ This file establishes exact rank criteria and formulas for `TauCeti.firstJetMatr
 * `TauCeti.firstJetMap_injective_iff_rank_eq`: full column rank criterion over `OrzechProperty`
   semirings.
 * `TauCeti.finrank_range_firstJetValueMap_univariate`: univariate value evaluation rank
-  `min (d + 1) (Fintype.card ι)` over an integral domain.
+  `min (d + 1) (Fintype.card ι)` for a finite injective tuple of points over an integral domain.
 * `TauCeti.finrank_range_firstJetMap_univariate`, `TauCeti.rank_firstJetMatrix_univariate`: exact
-  univariate Hermite rank `min (d + 1) (2 * Fintype.card ι)` over an integral domain.
+  univariate Hermite rank `min (d + 1) (2 * Fintype.card ι)` for a finite injective tuple of points
+  over an integral domain.
 * `TauCeti.hyperplaneJetCodomainEquiv_comp_firstJetMap`: factorization of `firstJetMap P (d + 1)`
   through `MvPolynomial.hyperplaneSliceMap` for points on `x_{j₀} = 0`.
 * `TauCeti.rank_firstJetMatrix_of_coord_eq_zero`,
@@ -115,21 +117,6 @@ private theorem firstJetValueMap_eq_comp_hasseJet {σ ι R : Type*} [CommSemirin
   ext f i
   simp [-uniqueAlgEquiv_apply, eval_uniqueAlgEquiv]
 
-private theorem firstJetMap_eq_comp_hasseJet {σ ι R : Type*} [CommSemiring R] [Unique σ]
-    (P : ι → σ → R) (d : ℕ) :
-    firstJetMap P d =
-      (firstJetRowsEquivFinTwo ι σ R).symm.toLinearMap ∘ₗ
-        (Polynomial.hasseJet (fun i ↦ P i default) (fun _ ↦ 2)).comp
-          (Polynomial.degreeLT R (d + 1)).subtype ∘ₗ
-        (restrictTotalDegreeEquivDegreeLT σ R d).toLinearMap := by
-  rw [← firstJetRowsEquivFinTwo_comp_firstJetMap P d, ← LinearMap.comp_assoc]
-  ext f i z
-  simp
-
-private theorem injective_eval_default {σ ι R : Type*} [Unique σ] {P : ι → σ → R}
-    (hP : Function.Injective P) : Function.Injective fun i ↦ P i default :=
-  fun _ _ hij ↦ hP (_root_.funext fun s ↦ by rw [Unique.eq_default s]; exact hij)
-
 section IsDomain
 
 variable {σ ι R : Type*} [CommRing R] [IsDomain R]
@@ -144,7 +131,7 @@ theorem finrank_range_firstJetValueMap_univariate [Unique σ] [Fintype ι]
       (LinearEquiv.piCongrRight fun _ : ι ↦ LinearEquiv.funUnique (Fin 1) R R).injective
       (restrictTotalDegreeEquivDegreeLT σ R d).surjective]
   simpa using Polynomial.finrank_range_hasseJet_comp_degreeLT (fun _ ↦ 1)
-    (injective_eval_default hP).injOn (d + 1)
+    ((Function.injective_apply_default_iff P).2 hP).injOn (d + 1)
 
 /-- In one variable, the range of `firstJetMap P d` at `n` distinct points over any integral domain
 has dimension `min (d + 1) (2 * n)`. -/
@@ -152,11 +139,14 @@ theorem finrank_range_firstJetMap_univariate [Unique σ] [Fintype ι]
     {P : ι → σ → R} (hP : Function.Injective P) (d : ℕ) :
     Module.finrank R (LinearMap.range (firstJetMap P d)) =
       min (d + 1) (2 * Fintype.card ι) := by
-  rw [firstJetMap_eq_comp_hasseJet,
-    LinearMap.finrank_range_comp_comp _ _ _ (firstJetRowsEquivFinTwo ι σ R).symm.injective
-      (restrictTotalDegreeEquivDegreeLT σ R d).surjective]
+  rw [← LinearMap.finrank_range_comp_comp (firstJetRowsEquivFinTwo ι σ R).toLinearMap
+      (firstJetMap P d) LinearMap.id (firstJetRowsEquivFinTwo ι σ R).injective
+      Function.surjective_id,
+    LinearMap.comp_id, firstJetRowsEquivFinTwo_comp_firstJetMap,
+    LinearMap.range_comp_of_range_eq_top _
+      (LinearMap.range_eq_top.2 (restrictTotalDegreeEquivDegreeLT σ R d).surjective)]
   simpa [mul_comm] using Polynomial.finrank_range_hasseJet_comp_degreeLT (fun _ ↦ 2)
-    (injective_eval_default hP).injOn (d + 1)
+    ((Function.injective_apply_default_iff P).2 hP).injOn (d + 1)
 
 /-- **Univariate Hermite interpolation rank.** Over any integral domain `R` in any characteristic,
 for any injective finite tuple `P` on the affine line, `firstJetMatrix P d` has rank
@@ -266,17 +256,6 @@ theorem hyperplaneJetCodomainEquiv_comp_firstJetMap {σ ι R : Type*} [CommSemir
   · simpa [Function.comp_def] using
       (eval_killCompl Subtype.val_injective (hzero i) (pderiv j₀ f.val)).symm
 
-private theorem firstJetMap_eq_comp_hyperplaneSliceMap {σ ι R : Type*} [CommSemiring R]
-    [DecidableEq σ] {d : ℕ} {P : ι → σ → R} (j₀ : σ) (hP : ∀ i, P i j₀ = 0) :
-    firstJetMap P (d + 1) =
-      (hyperplaneJetCodomainEquiv (R := R) (ι := ι) j₀).symm.toLinearMap ∘ₗ
-        ((firstJetMap (fun i (l : {j : σ // j ≠ j₀}) ↦ P i l.val) (d + 1)).prodMap
-          (firstJetValueMap (fun i (l : {j : σ // j ≠ j₀}) ↦ P i l.val) d)) ∘ₗ
-        hyperplaneSliceMap j₀ d := by
-  rw [← hyperplaneJetCodomainEquiv_comp_firstJetMap j₀ hP, ← LinearMap.comp_assoc]
-  ext f i z
-  simp
-
 private theorem rank_firstJetMatrix_eq_finrank_range_prodMap_of_coord_eq_zero
     {σ ι R : Type*} [CommSemiring R] {d : ℕ} {P : ι → σ → R} (j₀ : σ)
     (hP : ∀ i, P i j₀ = 0) :
@@ -285,9 +264,12 @@ private theorem rank_firstJetMatrix_eq_finrank_range_prodMap_of_coord_eq_zero
         ((firstJetMap (fun i (l : {j : σ // j ≠ j₀}) ↦ P i l.val) (d + 1)).prodMap
           (firstJetValueMap (fun i (l : {j : σ // j ≠ j₀}) ↦ P i l.val) d))) := by
   classical
-  rw [rank_firstJetMatrix_eq_finrank_range, firstJetMap_eq_comp_hyperplaneSliceMap j₀ hP]
-  exact LinearMap.finrank_range_comp_comp _ _ _
-    (hyperplaneJetCodomainEquiv j₀).symm.injective (hyperplaneSliceMap_surjective j₀ d)
+  rw [rank_firstJetMatrix_eq_finrank_range, ← LinearMap.finrank_range_comp_comp
+      (hyperplaneJetCodomainEquiv (R := R) (ι := ι) j₀).toLinearMap (firstJetMap P (d + 1))
+      LinearMap.id (hyperplaneJetCodomainEquiv j₀).injective Function.surjective_id,
+    LinearMap.comp_id, hyperplaneJetCodomainEquiv_comp_firstJetMap j₀ hP,
+    LinearMap.range_comp_of_range_eq_top _
+      (LinearMap.range_eq_top.2 (hyperplaneSliceMap_surjective j₀ d))]
 
 /-- **Coordinate-hyperplane rank upper bound.** In `r = Fintype.card σ` (finitely many) ambient
 variables over any commutative semiring satisfying `StrongRankCondition`, points lying on a
@@ -312,9 +294,10 @@ section RankNullity
 
 /-- **Coordinate-hyperplane rank splitting.** In finitely many variables over a commutative ring
 satisfying `HasRankNullity` and `StrongRankCondition`, when every point `P i` lies on the
-coordinate hyperplane `x_{j₀} = 0`, slicing along `x_{j₀} = 0` splits the first-jet range into
-the product of the degree-`(d + 1)` first-jet range and the degree-`d` value range on the
-hyperplane `x_{j₀} = 0`. -/
+coordinate hyperplane `x_{j₀} = 0`, the degree-`(d + 1)` first-jet matrix rank equals the sum of
+the `finrank`s of the degree-`(d + 1)` first-jet range and the degree-`d` value range on the
+hyperplane `x_{j₀} = 0` (via the range product decomposition from
+`TauCeti.hyperplaneJetCodomainEquiv_comp_firstJetMap`). -/
 theorem rank_firstJetMatrix_of_coord_eq_zero {σ : Type u} {ι : Type v} {R : Type w} [CommRing R]
     [HasRankNullity.{max u v w} R] [StrongRankCondition R] [Finite σ] {d : ℕ}
     {P : ι → σ → R} (j₀ : σ) (hP : ∀ i, P i j₀ = 0) :

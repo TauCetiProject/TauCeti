@@ -844,31 +844,6 @@ theorem ker_hasseJet (ha : Injective a) (m : ι → ℕ) :
   ext f
   simp [Ideal.mem_span_singleton, hasseJet_eq_zero_iff ha m f]
 
-/-- Over a commutative ring without zero divisors, for injective nodes, a polynomial of degree
-below `∑ i, m i` is determined by its Hasse jets of the orders `k < m i` at the nodes `a i`, even
-when the node differences are not units. -/
-theorem hermiteJet_injective (ha : Injective a) (m : ι → ℕ) : Injective (hermiteJet a m) := by
-  nontriviality R
-  refine (injective_iff_map_eq_zero _).2 fun f hf => ?_
-  have hdvd : (∏ i, (X - C (a i)) ^ m i) ∣ (f : R[X]) :=
-    (all_jets_vanish_iff_dvd ha m f).1 fun i k => by simpa using congr_fun (congr_fun hf i) k
-  refine Subtype.ext (eq_zero_of_dvd_of_degree_lt hdvd ?_)
-  rw [degree_eq_natDegree (monic_prod_X_sub_C_pow univ a m).ne_zero, natDegree_prod_X_sub_C_pow]
-  exact mem_degreeLT.1 f.property
-
-/-- Over a commutative ring without zero divisors, for injective nodes, the ordinary-derivative
-Hermite jet map is injective when `k ! ≠ 0` in `R` for every order `k < m i`. -/
-theorem ordinaryHermiteJet_injective (ha : Injective a) (m : ι → ℕ)
-    (hm : ∀ i, ∀ k < m i, (k ! : R) ≠ 0) : Injective (ordinaryHermiteJet a m) := by
-  have hcomp : ⇑(ordinaryHermiteJet a m) =
-      Pi.map (fun i => Pi.map fun (k : Fin (m i)) => (((k : ℕ) ! : R) * ·)) ∘ hermiteJet a m := by
-    ext f i k
-    rw [ordinaryHermiteJet_eq_factorial_mul]
-    rfl
-  rw [hcomp]
-  exact (Injective.piMap fun i => Injective.piMap fun (k : Fin (m i)) =>
-    mul_right_injective₀ (hm i k k.isLt)).comp (hermiteJet_injective ha m)
-
 /-- Over a commutative ring without zero divisors, when `a` is injective on the nodes of nonzero
 multiplicity, the Hasse jets of `f` vanish iff `∏ i, (X - C (a i)) ^ m i` divides `f`. -/
 theorem hasseJet_eq_zero_iff_of_injOn (m : ι → ℕ) (ha : Set.InjOn a {i | m i ≠ 0})
@@ -895,28 +870,32 @@ theorem hasseJet_eq_zero_iff_of_injOn (m : ι → ℕ) (ha : Set.InjOn a {i | m 
 nonzero multiplicity are pairwise distinct. -/
 theorem hermiteJet_injective_of_injOn (m : ι → ℕ) (ha : Set.InjOn a {i | m i ≠ 0}) :
     Injective (hermiteJet a m) := by
-  classical
-  have hsum : ∑ i : {i // m i ≠ 0}, m i.val = ∑ i, m i := by
-    rw [← Finset.subtype_univ (fun i => m i ≠ 0), Finset.sum_subtype_eq_sum_filter m,
-      Finset.sum_filter_of_ne]
-    exact fun _ _ h => h
-  let e : (∀ i, Fin (m i) → R) ≃ₗ[R] (∀ i : {i // m i ≠ 0}, Fin (m i.val) → R) :=
-    LinearEquiv.piSubtypeOfSubsingleton R (fun i => m i ≠ 0) (fun i => Fin (m i) → R)
-      fun i hi => by rw [not_ne_iff.1 hi]; infer_instance
-  let eDeg : degreeLT R (∑ i : {i // m i ≠ 0}, m i.val) ≃ₗ[R] degreeLT R (∑ i, m i) :=
-    LinearEquiv.ofEq _ _ (congrArg (degreeLT R) hsum)
-  have hcomp :
-      e.toLinearMap ∘ₗ hermiteJet a m ∘ₗ eDeg.toLinearMap =
-        hermiteJet (fun i : {i // m i ≠ 0} => a i.val) (fun i => m i.val) := by
-    ext g i k
-    simp [e, eDeg]
-  have hinj : Injective (e.toLinearMap ∘ₗ hermiteJet a m ∘ₗ eDeg.toLinearMap) := by
-    rw [hcomp]
-    have hainj : Injective (fun i : {i // m i ≠ 0} => a i.val) := ha.injective
-    exact hermiteJet_injective hainj _
-  intro x y h
-  have hxy : eDeg.symm x = eDeg.symm y := hinj (by simp [LinearMap.comp_apply, h])
-  simpa using congrArg eDeg hxy
+  nontriviality R
+  refine (injective_iff_map_eq_zero _).2 fun f hf => ?_
+  have hdvd : (∏ i, (X - C (a i)) ^ m i) ∣ (f : R[X]) :=
+    (hasseJet_eq_zero_iff_of_injOn m ha f).1 (by simpa [hermiteJet_apply] using hf)
+  refine Subtype.ext (eq_zero_of_dvd_of_degree_lt hdvd ?_)
+  rw [degree_eq_natDegree (monic_prod_X_sub_C_pow univ a m).ne_zero, natDegree_prod_X_sub_C_pow]
+  exact mem_degreeLT.1 f.property
+
+/-- Over a commutative ring without zero divisors, for injective nodes, a polynomial of degree
+below `∑ i, m i` is determined by its Hasse jets of the orders `k < m i` at the nodes `a i`, even
+when the node differences are not units. -/
+theorem hermiteJet_injective (ha : Injective a) (m : ι → ℕ) : Injective (hermiteJet a m) :=
+  hermiteJet_injective_of_injOn m ha.injOn
+
+/-- Over a commutative ring without zero divisors, for injective nodes, the ordinary-derivative
+Hermite jet map is injective when `k ! ≠ 0` in `R` for every order `k < m i`. -/
+theorem ordinaryHermiteJet_injective (ha : Injective a) (m : ι → ℕ)
+    (hm : ∀ i, ∀ k < m i, (k ! : R) ≠ 0) : Injective (ordinaryHermiteJet a m) := by
+  have hcomp : ⇑(ordinaryHermiteJet a m) =
+      Pi.map (fun i => Pi.map fun (k : Fin (m i)) => (((k : ℕ) ! : R) * ·)) ∘ hermiteJet a m := by
+    ext f i k
+    rw [ordinaryHermiteJet_eq_factorial_mul]
+    rfl
+  rw [hcomp]
+  exact (Injective.piMap fun i => Injective.piMap fun (k : Fin (m i)) =>
+    mul_right_injective₀ (hm i k k.isLt)).comp (hermiteJet_injective ha m)
 
 end NoZeroDivisors
 

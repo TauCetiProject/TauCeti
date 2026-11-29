@@ -19,7 +19,7 @@ For a finite family of points whose evaluation ideals are pairwise comaximal, th
 `TauCeti.firstJetMap P d` consists of the elements of `TauCeti.doubleIdeal P` of total degree at
 most `d` (`TauCeti.mem_ker_firstJetMap_iff_mem_doubleIdeal`). When in addition the variable type is
 finite, `TauCeti.firstJetMap P d` factors through `TauCeti.doublePointQuotientEquiv` and
-`TauCeti.jetEquivOption` (`TauCeti.firstJetMap_eq_comp_quotientMk`), so `P` is well poised
+`TrivSqZeroExt.jetEquivOption` (`TauCeti.firstJetMap_eq_comp_quotientMk`), so `P` is well poised
 in degree `d` if and only if the quotient map `R[X] → R[X] ⧸ doubleIdeal P` is surjective on
 `restrictTotalDegree σ R d` (`TauCeti.wellPoised_iff_surjective_quotientMk_comp_subtype`).
 
@@ -30,7 +30,7 @@ in degree `d` if and only if the quotient map `R[X] → R[X] ⧸ doubleIdeal P` 
   `doubleIdeal P` of total degree at most `d`.
 * `TauCeti.firstJetMap_eq_comp_quotientMk`: for finitely many points in finitely many
   variables with pairwise comaximal evaluation ideals, `firstJetMap P d` factors through the
-  quotient by `doubleIdeal P`, `doublePointQuotientEquiv`, and `jetEquivOption`.
+  quotient by `doubleIdeal P`, `doublePointQuotientEquiv`, and `TrivSqZeroExt.jetEquivOption`.
 * `TauCeti.wellPoised_iff_surjective_quotientMk_comp_subtype`: for finitely many points in finitely
   many variables with pairwise comaximal evaluation ideals, well-poisedness in degree `d` is
   surjectivity of the quotient map on `restrictTotalDegree σ R d`.
@@ -54,12 +54,12 @@ theorem mem_ker_firstJetMap_iff_mem_doubleIdeal [Finite ι] {P : ι → σ → R
 
 /-- For finitely many points in finitely many variables with pairwise comaximal evaluation ideals,
 `firstJetMap P d` factors as the bounded quotient map followed by `doublePointQuotientEquiv` and
-pointwise conversion `jetEquivOption`. -/
+pointwise conversion `TrivSqZeroExt.jetEquivOption`. -/
 theorem firstJetMap_eq_comp_quotientMk [Finite σ] [Finite ι] [DecidableEq σ]
     {P : ι → σ → R}
     (hP : Pairwise (Function.onFun IsCoprime fun i ↦ RingHom.ker (eval (P i)))) (d : ℕ) :
     firstJetMap P d =
-      (LinearEquiv.piCongrRight fun _ ↦ jetEquivOption R σ).toLinearMap ∘ₗ
+      (LinearEquiv.piCongrRight fun _ ↦ TrivSqZeroExt.jetEquivOption R σ).toLinearMap ∘ₗ
         (doublePointQuotientEquiv hP).toLinearMap ∘ₗ
         (Ideal.Quotient.mkₐ R (doubleIdeal P)).toLinearMap ∘ₗ
         (restrictTotalDegree σ R d).subtype := by

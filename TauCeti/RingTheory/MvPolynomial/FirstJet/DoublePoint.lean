@@ -238,11 +238,10 @@ example :
     let f : MvPolynomial (Fin 1) ℚ := X 0 * (X 0 - 1)
     Ideal.Quotient.mk (doubleIdeal P) f ≠ 0 ∧ Ideal.Quotient.mk (doubleIdeal P) f ^ 2 = 0 := by
   intro P f
-  have hP : Pairwise (Function.onFun IsCoprime fun i ↦ RingHom.ker (eval (P i))) := by
-    refine fun i j hij ↦ isCoprime_ker_eval ?_
-    intro h
-    have h0 := congrFun h 0
-    fin_cases i <;> fin_cases j <;> simp [P] at hij h0
+  have hP : Pairwise (Function.onFun IsCoprime fun i ↦ RingHom.ker (eval (P i))) :=
+    pairwise_isCoprime_ker_eval fun i j hij ↦ by
+      have h0 := congrFun hij 0
+      fin_cases i <;> fin_cases j <;> simp [P] at h0 ⊢
   refine ⟨?_, ?_⟩
   · intro h0
     have hmem : f ∈ doubleIdeal P := Ideal.Quotient.eq_zero_iff_mem.1 h0

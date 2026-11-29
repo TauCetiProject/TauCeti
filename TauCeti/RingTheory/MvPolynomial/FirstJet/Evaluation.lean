@@ -15,6 +15,7 @@ import Mathlib.Tactic.NormNum
 import TauCeti.Algebra.MvPolynomial.Equiv
 import TauCeti.Data.Finsupp.Weight
 import TauCeti.LinearAlgebra.Pi
+import TauCeti.Logic.Function.Basic
 import TauCeti.RingTheory.MvPolynomial.Finrank
 
 /-!
@@ -684,18 +685,14 @@ theorem wellPoised_iff_of_unique [CommRing R] [Nontrivial R] [Unique σ] [Fintyp
   rw [Fintype.card_unique (α := σ), Nat.choose_one_right] at hle
   omega
 
-private theorem pairwise_isUnit_sub_default_of_injective {k : Type*} [Field k] [Unique σ]
-    {P : ι → σ → k} (hP : Function.Injective P) :
-    Pairwise fun i j ↦ IsUnit (P i default - P j default) :=
-  fun _ _ hij ↦
-    (sub_ne_zero.2 fun h ↦ hij (hP (funext fun s ↦ by rw [Unique.eq_default s, h]))).isUnit
-
 /-- Over any field, distinct univariate double points `P : ι → σ → k` (`[Unique σ]`) are
 well poised in degree `d` if and only if `2 * card ι ≤ d + 1`. -/
 theorem wellPoised_iff_of_unique_of_injective {k : Type*} [Field k] [Unique σ] [Fintype ι]
     {P : ι → σ → k} (hP : Function.Injective P) (d : ℕ) :
     WellPoised P d ↔ 2 * Fintype.card ι ≤ d + 1 :=
-  wellPoised_iff_of_unique (pairwise_isUnit_sub_default_of_injective hP) d
+  wellPoised_iff_of_unique
+    (fun _ _ hij ↦
+      (sub_ne_zero.2 (((Function.injective_apply_default_iff P).2 hP).ne hij)).isUnit) d
 
 end Univariate
 

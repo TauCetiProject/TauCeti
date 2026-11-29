@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.PDeriv
+import Mathlib.Algebra.MvPolynomial.Equiv
+import Mathlib.Algebra.Polynomial.Taylor
 import TauCeti.Algebra.MvPolynomial.Degrees
 
 /-!
@@ -32,6 +34,7 @@ total and partial degrees.
 * `MvPolynomial.pderiv_taylor`: partial differentiation commutes with `taylor a`.
 * `MvPolynomial.totalDegree_taylor_le`, `MvPolynomial.degreeOf_taylor_le`: `taylor a` does not
   increase total or partial degree (with equality over a commutative ring).
+* `MvPolynomial.taylor_eq_zero`: Taylor shifts reflect zero over commutative semirings.
 -/
 
 public section
@@ -154,6 +157,54 @@ theorem degreeOf_taylor_le (a : σ → R) (i : σ) (p : MvPolynomial σ R) :
         split_ifs at this ⊢ <;> simpa using Nat.mul_le_mul_left (m j) this
     _ ≤ m i := by rw [Finset.sum_ite_eq]; split_ifs <;> simp
     _ ≤ p.degreeOf i := monomial_le_degreeOf i hm
+
+/-- A Taylor shift over a commutative semiring is zero exactly when the original polynomial
+is zero. -/
+@[simp]
+theorem taylor_eq_zero {a : σ → R} {p : MvPolynomial σ R} : taylor a p = 0 ↔ p = 0 := by
+  classical
+  -- Separate one variable at a time to use univariate Taylor zero reflection.
+  have hfin (n : ℕ) : ∀ (q : MvPolynomial (Fin n) R) (b : Fin n → R),
+      taylor b q = 0 → q = 0 := by
+    induction n with
+    | zero =>
+      intro q b hq
+      obtain ⟨c, rfl⟩ := C_surjective (Fin 0) q
+      simpa only [taylor_C] using hq
+    | succ n ih =>
+      intro q b hq
+      have h_succ (q' : MvPolynomial (Fin (n + 1)) R) : finSuccEquiv R n (taylor b q') =
+          (Polynomial.taylor (C (b 0)) (finSuccEquiv R n q')).map
+            (taylor (Fin.tail b) : MvPolynomial (Fin n) R →+* MvPolynomial (Fin n) R) := by
+        have hC (r : R) : finSuccEquiv R n (C r) = Polynomial.C (C r) := by
+          simp [finSuccEquiv_apply]
+        induction q' using MvPolynomial.induction_on with
+        | C r => simp [hC]
+        | add p₁ p₂ hp₁ hp₂ => simp [hp₁, hp₂]
+        | mul_X p₁ i hp₁ =>
+          cases i using Fin.cases with
+          | zero => simp [hp₁, hC, finSuccEquiv_X_zero, Polynomial.taylor_mul, Polynomial.map_mul]
+          | succ j =>
+            simp [hp₁, hC, finSuccEquiv_X_succ, Polynomial.taylor_mul, Polynomial.map_mul,
+              Fin.tail]
+      apply (finSuccEquiv R n).injective
+      rw [map_zero, ← Polynomial.taylor_eq_zero (C (b 0))]
+      apply AddMonoidAlgebra.ext
+      apply Finsupp.ext
+      intro k
+      rw [Polynomial.coeff_zero]
+      apply ih _ (Fin.tail b)
+      have h := congrArg (fun f ↦ (finSuccEquiv R n f).coeff k) hq
+      simpa only [h_succ q, Polynomial.coeff_map, map_zero,
+        Polynomial.coeff_zero, AlgHom.coe_toRingHom] using h
+  constructor
+  · intro hp
+    -- Every polynomial uses only finitely many of the ambient variables.
+    obtain ⟨n, f, hf, q, rfl⟩ := exists_fin_rename p
+    rw [taylor_rename, rename_eq_zero_iff_of_injective _ hf] at hp
+    rw [hfin _ q _ hp, map_zero]
+  · rintro rfl
+    exact map_zero _
 
 end Taylor
 

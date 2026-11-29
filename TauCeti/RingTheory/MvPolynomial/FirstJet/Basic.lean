@@ -29,16 +29,16 @@ Over any commutative ring, the kernel of the first jet at `P` is the square `�
 value and all its first partial derivatives vanish at `P`. For finitely many variables, the first
 jet at `P` is surjective, identifying `R[X] ⧸ 𝔪_P²` with `TrivSqZeroExt R (σ → R)`
 (`TauCeti.jetAlgebraEquiv`), the coordinate ring of the double point at `P`. Pointwise,
-`TauCeti.jetEquivOption` identifies `TrivSqZeroExt R (σ → R)` linearly with `Option σ → R`.
+`TrivSqZeroExt.jetEquivOption` identifies `TrivSqZeroExt R (σ → R)` linearly with `Option σ → R`.
 
 ## Main definitions
 
+* `TrivSqZeroExt.jetEquivOption R σ`: the linear equivalence
+  `TrivSqZeroExt R (σ → R) ≃ₗ[R] (Option σ → R)`.
 * `TauCeti.jetAlgebra P`: the first jet at `P`, as an algebra homomorphism to
   `TrivSqZeroExt R (σ → R)`.
 * `TauCeti.jetAlgebraEquiv P`: for finitely many variables over a commutative ring, the algebra
   equivalence `MvPolynomial σ R ⧸ RingHom.ker (eval P) ^ 2 ≃ₐ[R] TrivSqZeroExt R (σ → R)`.
-* `TauCeti.jetEquivOption R σ`: the linear equivalence
-  `TrivSqZeroExt R (σ → R) ≃ₗ[R] (Option σ → R)`.
 
 ## Main results
 
@@ -58,6 +58,38 @@ jet at `P` is surjective, identifying `R[X] ⧸ 𝔪_P²` with `TrivSqZeroExt R 
 -/
 
 public section
+
+namespace TrivSqZeroExt
+
+/-- The linear equivalence identifying `TrivSqZeroExt R (σ → R)` with `Option σ → R`:
+`none` selects the scalar part `fst`, and `some j` selects the `j`-th infinitesimal coordinate
+`snd j`. -/
+noncomputable def jetEquivOption (R σ : Type*) [CommSemiring R] :
+    TrivSqZeroExt R (σ → R) ≃ₗ[R] (Option σ → R) :=
+  (linearEquivProd R (σ → R)).trans
+    (LinearEquiv.piOptionEquivProd R (M := fun _ : Option σ ↦ R)).symm
+
+/-- The `none` coordinate of `jetEquivOption` is the scalar part `fst`. -/
+@[simp]
+theorem jetEquivOption_apply_none {R σ : Type*} [CommSemiring R] (x : TrivSqZeroExt R (σ → R)) :
+    jetEquivOption R σ x none = x.fst := by
+  simp [jetEquivOption, LinearEquiv.piOptionEquivProd, Equiv.piOptionEquivProd]
+
+/-- The `some j` coordinate of `jetEquivOption` is the `j`-th infinitesimal coordinate `snd j`. -/
+@[simp]
+theorem jetEquivOption_apply_some {R σ : Type*} [CommSemiring R] (x : TrivSqZeroExt R (σ → R))
+    (j : σ) :
+    jetEquivOption R σ x (some j) = x.snd j := by
+  simp [jetEquivOption, LinearEquiv.piOptionEquivProd, Equiv.piOptionEquivProd]
+
+/-- The inverse of `jetEquivOption` sends an `Option σ`-indexed tuple `v` to
+`inl (v none) + inr (fun j ↦ v (some j))`. -/
+@[simp]
+theorem jetEquivOption_symm_apply {R σ : Type*} [CommSemiring R] (v : Option σ → R) :
+    (jetEquivOption R σ).symm v = inl (v none) + inr fun j ↦ v (some j) := by
+  ext <;> simp [jetEquivOption, LinearEquiv.piOptionEquivProd, Equiv.piOptionEquivProd]
+
+end TrivSqZeroExt
 
 namespace TauCeti
 
@@ -106,33 +138,6 @@ end PointIdeal
 section JetAlgebra
 
 variable {R : Type*} [CommSemiring R]
-
-/-- The linear equivalence identifying `TrivSqZeroExt R (σ → R)` with `Option σ → R`:
-`none` selects the scalar part `fst`, and `some j` selects the `j`-th infinitesimal coordinate
-`snd j`. -/
-noncomputable def jetEquivOption (R σ : Type*) [CommSemiring R] :
-    TrivSqZeroExt R (σ → R) ≃ₗ[R] (Option σ → R) :=
-  (TrivSqZeroExt.linearEquivProd R (σ → R)).trans
-    (LinearEquiv.piOptionEquivProd R (M := fun _ : Option σ ↦ R)).symm
-
-/-- The `none` coordinate of `jetEquivOption` is the scalar part `fst`. -/
-@[simp]
-theorem jetEquivOption_apply_none (x : TrivSqZeroExt R (σ → R)) :
-    jetEquivOption R σ x none = x.fst := by
-  simp [jetEquivOption, LinearEquiv.piOptionEquivProd, Equiv.piOptionEquivProd]
-
-/-- The `some j` coordinate of `jetEquivOption` is the `j`-th infinitesimal coordinate `snd j`. -/
-@[simp]
-theorem jetEquivOption_apply_some (x : TrivSqZeroExt R (σ → R)) (j : σ) :
-    jetEquivOption R σ x (some j) = x.snd j := by
-  simp [jetEquivOption, LinearEquiv.piOptionEquivProd, Equiv.piOptionEquivProd]
-
-/-- The inverse of `jetEquivOption` sends an `Option σ`-indexed tuple `v` to
-`inl (v none) + inr (fun j ↦ v (some j))`. -/
-@[simp]
-theorem jetEquivOption_symm_apply (v : Option σ → R) :
-    (jetEquivOption R σ).symm v = inl (v none) + inr fun j ↦ v (some j) := by
-  ext <;> simp [jetEquivOption, LinearEquiv.piOptionEquivProd, Equiv.piOptionEquivProd]
 
 variable [DecidableEq σ]
 

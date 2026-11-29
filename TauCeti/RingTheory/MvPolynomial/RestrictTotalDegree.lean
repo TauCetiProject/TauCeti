@@ -409,8 +409,7 @@ theorem hyperplaneSliceMap_surjective (j₀ : σ) (d : ℕ) :
     · exact (totalDegree_rename_le Subtype.val g₀.val).trans
         ((mem_restrictTotalDegree {j : σ // j ≠ j₀} (d + 1) _).1 g₀.property)
     · refine (totalDegree_mul _ _).trans ?_
-      have hX : (X j₀ : MvPolynomial σ R).totalDegree ≤ 1 :=
-        (totalDegree_monomial_le _ _).trans_eq (by simp)
+      have hX : (X j₀ : MvPolynomial σ R).totalDegree ≤ 1 := TauCeti.totalDegree_X_le j₀
       have hg1 : (rename Subtype.val g₁.val).totalDegree ≤ d :=
         (totalDegree_rename_le Subtype.val g₁.val).trans
           ((mem_restrictTotalDegree {j : σ // j ≠ j₀} d _).1 g₁.property)
@@ -441,6 +440,31 @@ theorem coe_mapRestrictTotalDegree_apply {S : Type*} [CommSemiring S] (φ : R �
     (p : restrictTotalDegree σ R m) :
     (mapRestrictTotalDegree σ φ m p : MvPolynomial σ S) = map φ p := by
   simp [mapRestrictTotalDegree, coe_mapRestrictSupport_apply]
+
+/-- Changing coefficients along the identity ring homomorphism is the identity on
+`restrictTotalDegree`. -/
+@[simp]
+theorem mapRestrictTotalDegree_id (m : ℕ) (p : restrictTotalDegree σ R m) :
+    mapRestrictTotalDegree σ (RingHom.id R) m p = p :=
+  Subtype.ext (by simp [map_id])
+
+/-- Changing coefficients along two ring homomorphisms in succession is changing coefficients along
+their composite. -/
+@[simp]
+theorem mapRestrictTotalDegree_mapRestrictTotalDegree {S T : Type*} [CommSemiring S]
+    [CommSemiring T] (ψ : S →+* T) (φ : R →+* S) (m : ℕ) (p : restrictTotalDegree σ R m) :
+    mapRestrictTotalDegree σ ψ m (mapRestrictTotalDegree σ φ m p) =
+      mapRestrictTotalDegree σ (ψ.comp φ) m p :=
+  Subtype.ext (by simp [map_map])
+
+/-- Composing `mapRestrictTotalDegree` along two ring homomorphisms equals
+`mapRestrictTotalDegree` along their composite. -/
+theorem mapRestrictTotalDegree_comp {S T : Type*} [CommSemiring S] [CommSemiring T]
+    (ψ : S →+* T) (φ : R →+* S) {χ : R →+* T} [RingHomCompTriple φ ψ χ] (m : ℕ) :
+    (mapRestrictTotalDegree σ ψ m).comp (mapRestrictTotalDegree σ φ m) =
+      mapRestrictTotalDegree σ χ m := by
+  rcases RingHomCompTriple.comp_eq (σ₁₂ := φ) (σ₂₃ := ψ) (σ₁₃ := χ) with rfl
+  exact LinearMap.ext (mapRestrictTotalDegree_mapRestrictTotalDegree ψ φ m)
 
 /-- An element of `restrictTotalDegree σ R (d + 1)` lies in the kernel of `hyperplaneSliceMap j₀ d`
 if and only if `X j₀ ^ 2` divides it. -/
