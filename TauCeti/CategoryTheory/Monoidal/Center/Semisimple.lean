@@ -447,29 +447,23 @@ theorem globalDim_f_of_globalDim_ne_zero (hdim : globalDim C ≠ 0) :
 theorem endAlgEquivOfSimple_globalDim_of_charZero [CharZero k] :
     letI := @Fintype.ofFinite _ (finite_simpleClasses_of_charZero k (C := C))
     endAlgEquivOfSimple k (𝟙_ (Center C)) (End.of (globalDim (Center C))) =
-      endAlgEquivOfSimple k (𝟙_ C) (End.of (globalDim C)) ^ 2 := by
-  have := isFiniteSemisimpleCategory_of_charZero k (C := C)
-  let := @Fintype.ofFinite _ (finite_simpleClasses_of_charZero k (C := C))
-  exact endAlgEquivOfSimple_globalDim k C
+      endAlgEquivOfSimple k (𝟙_ C) (End.of (globalDim C)) ^ 2 :=
+  endAlgEquivOfSimple_globalDim_of_globalDim_ne_zero k C (globalDim_ne_zero k C)
 
 /-- **Global dimension of the Drinfeld centre in characteristic zero (scalar multiplication
 form)**: `globalDim (Center C) = (dim C)² • 𝟙 (𝟙_ (Center C))`. -/
 theorem globalDim_eq_smul_id_of_charZero [CharZero k] :
     letI := @Fintype.ofFinite _ (finite_simpleClasses_of_charZero k (C := C))
     globalDim (Center C) =
-      endAlgEquivOfSimple k (𝟙_ C) (End.of (globalDim C)) ^ 2 • 𝟙 (𝟙_ (Center C)) := by
-  have := isFiniteSemisimpleCategory_of_charZero k (C := C)
-  let := @Fintype.ofFinite _ (finite_simpleClasses_of_charZero k (C := C))
-  exact globalDim_eq_smul_id k C
+      endAlgEquivOfSimple k (𝟙_ C) (End.of (globalDim C)) ^ 2 • 𝟙 (𝟙_ (Center C)) :=
+  globalDim_eq_smul_id_of_globalDim_ne_zero k C (globalDim_ne_zero k C)
 
 /-- **Global dimension of the Drinfeld centre in characteristic zero (morphism form)**:
 `(globalDim (Center C)).f = globalDim C ≫ globalDim C`. -/
 theorem globalDim_f_of_charZero [CharZero k] :
     letI := @Fintype.ofFinite _ (finite_simpleClasses_of_charZero k (C := C))
-    (globalDim (Center C)).f = globalDim C ≫ globalDim C := by
-  have := isFiniteSemisimpleCategory_of_charZero k (C := C)
-  let := @Fintype.ofFinite _ (finite_simpleClasses_of_charZero k (C := C))
-  exact globalDim_f k C
+    (globalDim (Center C)).f = globalDim C ≫ globalDim C :=
+  globalDim_f_of_globalDim_ne_zero k C (globalDim_ne_zero k C)
 
 end Pivotal
 

@@ -39,6 +39,7 @@ right adjunction `forgetInductionAdjunction : Center.forget C ⊣ Center.inducti
 * `CategoryTheory.Center.inductionCoendι`: the canonical dinatural coend coprojection
   `Y ⊗ X ⊗ Yᘁ ⟶ inductionObj X`, with dinaturality
   `CategoryTheory.Center.inductionCoendι_dinatural`, evaluation
+  `CategoryTheory.Center.inductionCoendι_of_simple` on simple objects and
   `CategoryTheory.Center.inductionCoendι_repr` on simple representatives, dual-basis expansion
   `CategoryTheory.Center.inductionCoendι_comp_π` against summand projections, naturality
   `CategoryTheory.Center.inductionCoendι_comp_inductionMap` in `X`, and splitting
@@ -198,7 +199,10 @@ theorem inductionCoendι_dinatural (X : C) {Y Y' : C} (g : Y ⟶ Y') :
   exact coendιAux_dinatural k _ _ _ _ X g
 
 omit [MonoidalPreadditive C] in
-private theorem inductionCoendι_of_simple (X S : C) [Simple S] :
+/-- On any simple object `S`, `inductionCoendι X S` is the forward transport isomorphism
+`inductionSummandTransport` induced by `chosenSimpleDecompIso S` followed by the summand
+inclusion of the chosen simple class of `S`. -/
+theorem inductionCoendι_of_simple (X S : C) [Simple S] :
     inductionCoendι X S =
       (inductionSummandTransport X (IsFiniteSemisimpleCategory.chosenSimpleDecompIso S)).hom ≫
         biproduct.ι (inductionSummand X)
