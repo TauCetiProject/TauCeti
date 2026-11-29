@@ -14,6 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Scheme.Smooth
 import TauCeti.Algebra.MonoidAlgebra.Etale
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Basic
+import TauCeti.GroupTheory.Finiteness
 import TauCeti.GroupTheory.Torsion
 
 /-!
@@ -67,6 +68,7 @@ is invertible in the residue field `κ(s)`. -/
 private theorem smooth_fiberToSpecResidueField_diagonalizable_iff (s : S) :
     Smooth ((diagonalizable S M).X.hom.fiberToSpecResidueField s) ↔
       (Nat.card (AddCommGroup.torsion M) : S.residueField s) ≠ 0 := by
+  have := AddCommGroup.finite_torsion_of_fg M
   obtain ⟨p, _⟩ := ExpChar.exists (S.residueField s)
   -- Unfolded, the fibre map is `pullback.snd _ (S.fromSpecResidueField s)`. By the definition of
   -- `Over.pullback` (`Over.pullback_obj_hom`), this is also the structure morphism of the base
