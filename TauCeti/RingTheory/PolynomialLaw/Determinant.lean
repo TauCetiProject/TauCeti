@@ -12,7 +12,10 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.Algebra.Polynomial.Monic
 public import Mathlib.Algebra.Polynomial.Reverse
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 import TauCeti.Algebra.Ring.Parity
+import TauCeti.Algebra.Polynomial.Monic
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -48,6 +51,23 @@ to be a ring.
 * `TauCeti.Determinant.trace`: the trace `Λ₁` as an `A`-linear map, with `D.trace 1 = d`.
 * `TauCeti.Determinant.charCoeff_smul`, `TauCeti.Determinant.coeff_charpoly_smul`: the
   characteristic coefficients are homogeneous, `Λᵢ(a x) = aⁱ Λᵢ(x)`.
+* `TauCeti.Determinant.monic_rid_toFun_one_tmul_add_X_tmul_one` and
+  `TauCeti.Determinant.natDegree_rid_toFun_one_tmul_add_X_tmul_one`: the unsigned polynomial
+  `D(X + x)` is monic over any commutative coefficient algebra and has degree `d` when
+  that algebra is nontrivial.
+* `TauCeti.Determinant.monic_rid_toFun_rTensor_C_add_X_tmul_one` proves monicity of
+  `D(X + z)` for arbitrary tensor elements by using the homogeneous coefficient expansion.
+* `TauCeti.Determinant.rid_toFun_rTensor_C_mul_add_X_tmul_one_comm` proves cyclicity of the
+  unsigned polynomial for arbitrary tensor factors over additively cancellative coefficients.
+* `TauCeti.Determinant.rid_toFun_one_tmul_mul_add_X_tmul_one_comm`,
+  `TauCeti.Determinant.charCoeff_mul_comm`, `TauCeti.Determinant.trace_mul_comm` and
+  `TauCeti.Determinant.charpoly_mul_comm`: exchanging two factors preserves the unsigned
+  polynomial, characteristic coefficients and trace over additively cancellative semirings,
+  and the signed characteristic polynomial over rings. Splitting a word into the products on
+  either side of a cut and exchanging those factors shows that its characteristic coefficients
+  are independent of the cut.
+* `TauCeti.Determinant.map_one_add_mul_comm`: at `X = 1`, the unsigned cyclic identity gives
+  `D(1 + xy) = D(1 + yx)`.
 * `TauCeti.Determinant.charCoeff_inv_mul_apply`: `Λ_(d - i)(u⁻¹) D(u) = Λᵢ(u)` for a unit `u`.
 * `TauCeti.Determinant.charpoly`: the characteristic polynomial, monic of degree `d`, with
   `χ(x, 0) = (-1)ᵈ D x` and `χ(1, X) = (X - 1)ᵈ`.
@@ -63,7 +83,8 @@ to be a ring.
 * `TauCeti.Determinant.algHomDet`: the determinant `det ∘ ρ` of a matrix representation
   `ρ : R →ₐ[A] Matrix n n A`, a `card n`-dimensional determinant with value `det (ρ x)`,
   characteristic polynomial `(ρ x).charpoly` and trace `(ρ x).trace`; conjugate representations
-  have the same determinant (`TauCeti.Determinant.algHomDet_innerAut_comp`).
+  have the same determinant (`AlgHom.algHomDet_comp`), as do
+  representations related by any matrix-algebra endomorphism.
 
 ## References
 
@@ -118,6 +139,16 @@ theorem ground_toLaw : D.toLaw.ground = ⇑D :=
 theorem apply_eq_lid_toFun (x : R) :
     D x = TensorProduct.lid A A (D.toLaw.toFun A (1 ⊗ₜ x)) := by
   rw [← ground_toLaw, PolynomialLaw.ground_apply, PolynomialLaw.toFun'_eq_toFun]
+
+/-- Specialising a scalar extension: if an `A`-algebra map `φ : S →ₐ[A] A` sends `z ∈ S ⊗ R` to
+`1 ⊗ x`, then `D x = φ (D(z))`, since the law commutes with `φ`. -/
+theorem apply_eq_rid_toFun_of_rTensor_eq {S : Type*} [CommSemiring S] [Algebra A S]
+    (φ : S →ₐ[A] A) {z : S ⊗[A] R} {x : R} (hz : φ.toLinearMap.rTensor R z = 1 ⊗ₜ x) :
+    D x = φ (Algebra.TensorProduct.rid A A S (D.toLaw.toFun S z)) := by
+  rw [apply_eq_lid_toFun, ← hz, ← PolynomialLaw.isCompat_apply]
+  induction D.toLaw.toFun S z using TensorProduct.inductionOn with
+  | tmul s a => simp [mul_comm]
+  | add y w hy hw => simp only [map_add, hy, hw]
 
 /-- A determinant sends `1` to `1`. -/
 @[simp]
@@ -239,21 +270,34 @@ theorem toFun_tmul_one {S : Type*} [CommSemiring S] [Algebra A S] (s : S) :
   rw [D.isMultiplicative.toFun_one] at h
   simpa [Algebra.TensorProduct.one_def, smul_tmul'] using h
 
-/-- After scalar extension to `A[X]`, `D(1 ⊗ x + X ⊗ 1) = ∑ᵢ Λᵢ(x) X^(d - i)`. -/
-theorem rid_toFun_one_tmul_add_X_tmul_one (x : R) :
-    Algebra.TensorProduct.rid A A A[X] (D.toLaw.toFun A[X] (1 ⊗ₜ x + X ⊗ₜ 1)) =
-      ∑ i ∈ Finset.range (d + 1), C (D.charCoeff i x) * X ^ (d - i) := by
-  simp [toFun_tmul_add_tmul_one, smul_eq_C_mul]
+/-- Over a commutative `A`-algebra `S`, `D(1 ⊗ x + X ⊗ 1)` in `S[X]` is the sum of
+`X^(d - i)` weighted by the images of the characteristic coefficients `Λᵢ(x)` in `S`. -/
+theorem rid_toFun_one_tmul_add_X_tmul_one {S : Type*} [CommSemiring S] [Algebra A S] (x : R) :
+    Algebra.TensorProduct.rid A A S[X] (D.toLaw.toFun S[X] (1 ⊗ₜ x + X ⊗ₜ 1)) =
+      ∑ i ∈ Finset.range (d + 1), C (algebraMap A S (D.charCoeff i x)) * X ^ (d - i) := by
+  rw [D.toFun_tmul_add_tmul_one, map_sum]
+  simp only [one_pow, one_mul, Algebra.TensorProduct.rid_tmul, Algebra.smul_def,
+    IsScalarTower.algebraMap_apply A S S[X], Polynomial.algebraMap_apply, Algebra.algebraMap_self,
+    RingHom.id_apply]
+
+/-- For `i ≤ d`, the coefficient of `X^(d - i)` in `D(1 ⊗ x + X ⊗ 1)` over `S[X]` is the image
+of `Λᵢ(x)` in the commutative `A`-algebra `S`. -/
+theorem coeff_rid_toFun_one_tmul_add_X_tmul_one_algebraMap {S : Type*} [CommSemiring S]
+    [Algebra A S] {i : ℕ} (hi : i ≤ d) (x : R) :
+    (Algebra.TensorProduct.rid A A S[X] (D.toLaw.toFun S[X] (1 ⊗ₜ x + X ⊗ₜ 1))).coeff (d - i) =
+      algebraMap A S (D.charCoeff i x) := by
+  rw [rid_toFun_one_tmul_add_X_tmul_one, finsetSum_coeff,
+    Finset.sum_eq_single_of_mem i (Finset.mem_range.mpr (by omega)) fun j hj hji ↦ by
+      rw [coeff_C_mul_X_pow, ite_eq_right (by simp only [Finset.mem_range] at hj; omega)],
+    coeff_C_mul_X_pow, ite_eq_left rfl]
 
 /-- For `i ≤ d`, the coefficient of `X^(d - i)` in `D(1 ⊗ x + X ⊗ 1)`, computed after scalar
 extension to `A[X]`, is `Λᵢ(x)`. -/
 theorem coeff_rid_toFun_one_tmul_add_X_tmul_one {i : ℕ} (hi : i ≤ d) (x : R) :
     (Algebra.TensorProduct.rid A A A[X] (D.toLaw.toFun A[X] (1 ⊗ₜ x + X ⊗ₜ 1))).coeff (d - i) =
       D.charCoeff i x := by
-  rw [rid_toFun_one_tmul_add_X_tmul_one, finsetSum_coeff,
-    Finset.sum_eq_single_of_mem i (Finset.mem_range.mpr (by omega)) fun j hj hji ↦ by
-      rw [coeff_C_mul_X_pow, ite_eq_right (by simp at hj; omega)],
-    coeff_C_mul_X_pow, ite_eq_left rfl]
+  simpa only [Algebra.algebraMap_self_apply] using
+    D.coeff_rid_toFun_one_tmul_add_X_tmul_one_algebraMap (S := A) hi x
 
 /-- `D(s x + t) = ∑ᵢ sⁱ t^(d - i) Λᵢ(x)` for scalars `s, t ∈ A`. -/
 theorem map_smul_add_algebraMap (s t : A) (x : R) :
@@ -270,6 +314,181 @@ theorem map_smul_add_algebraMap (s t : A) (x : R) :
 @[simp]
 theorem charCoeff_zero (x : R) : D.charCoeff 0 x = 1 := by
   simpa [Finset.sum_range_succ'] using (D.map_smul_add_algebraMap 0 1 x).symm
+
+/-- At degrees at least `d`, the unsigned translate `D(X + z)` has the same coefficients as
+`X ^ d`, for any element `z` over a commutative coefficient algebra `S`. -/
+theorem coeff_rid_toFun_rTensor_C_add_X_tmul_one_of_le
+    {S : Type*} [CommSemiring S] [Algebra A S] (z : S ⊗[A] R) {n : ℕ} (hn : d ≤ n) :
+    (Algebra.TensorProduct.rid A A S[X] (D.toLaw.toFun S[X]
+      (Algebra.TensorProduct.rTensor R (IsScalarTower.toAlgHom A S S[X]) z + X ⊗ₜ 1))).coeff n =
+        (X ^ d : S[X]).coeff n := by
+  classical
+  let e := Algebra.TensorProduct.rid A A S[X]
+  let lift := Algebra.TensorProduct.rTensor (R := A) R (IsScalarTower.toAlgHom A S S[X])
+  -- Compare the same homogeneous expansion before and after zeroing the constant terms.
+  obtain ⟨k, s, r, rfl⟩ := TensorProduct.exists_sum_tmul_eq z
+  let m : Option (Fin k) → R := Option.elim' 1 r
+  let t : Option (Fin k) → S[X] := Option.elim' X fun j ↦ C (s j)
+  let t₀ : Option (Fin k) → S[X] := Option.elim' X fun _ ↦ C 0
+  have ht : ∑ j, t j ⊗ₜ[A] m j = lift (∑ j, s j ⊗ₜ[A] r j) + X ⊗ₜ 1 := by
+    simp only [t, m, lift, Fintype.sum_option, Option.elim'_none, Option.elim'_some,
+      map_sum, Algebra.TensorProduct.map_tmul, AlgHom.id_apply, IsScalarTower.toAlgHom_apply,
+      Polynomial.algebraMap_apply, Algebra.algebraMap_self_apply, add_comm]
+  have ht₀ : ∑ j, t₀ j ⊗ₜ[A] m j = (X : S[X]) ⊗ₜ[A] (1 : R) := by
+    simp only [t₀, m, Fintype.sum_option, Option.elim'_none, Option.elim'_some,
+      map_zero, zero_tmul, Finset.sum_const_zero, add_zero]
+  have hzero : e (D.toLaw.toFun S[X] (∑ j, t₀ j ⊗ₜ[A] m j)) = X ^ d := by
+    rw [ht₀, D.toFun_tmul_one]
+    simp only [e, Algebra.TensorProduct.rid_tmul, one_smul]
+  rw [← ht, ← hzero, PolynomialLaw.toFun_sum_tmul_eq_coeff_sum,
+    PolynomialLaw.toFun_sum_tmul_eq_coeff_sum]
+  simp only [Finsupp.sum, map_sum, finsetSum_coeff]
+  refine Finset.sum_congr rfl fun a ha ↦ ?_
+  have hdeg : a none + ∑ j, a (some j) = d := by
+    by_contra h
+    exact (Finsupp.mem_support_iff.mp ha) (D.isHomogeneousOfDegree.coeff_eq_zero m
+      (by simpa only [Fintype.sum_option] using h))
+  simp only [t, t₀, Fintype.prod_option, Option.elim'_none, Option.elim'_some, ← map_pow,
+    ← map_prod, e, Algebra.TensorProduct.rid_tmul, Algebra.smul_def,
+    IsScalarTower.algebraMap_apply A S S[X], Polynomial.algebraMap_apply]
+  simp only [mul_comm (X ^ a none), ← mul_assoc, ← C_mul, coeff_C_mul_X_pow]
+  by_cases hn' : n = a none
+  · have hz (j : Fin k) : a (some j) = 0 := by
+      have := Finset.single_le_sum (f := fun j : Fin k ↦ a (some j))
+        (fun j _ ↦ Nat.zero_le _) (Finset.mem_univ j)
+      omega
+    simp only [hz, pow_zero, Finset.prod_const_one]
+  · simp only [hn', ite_false]
+
+/-- The unsigned translate `D(X + z)` is monic for any element `z` over a commutative
+coefficient algebra `S`. -/
+theorem monic_rid_toFun_rTensor_C_add_X_tmul_one
+    {S : Type*} [CommSemiring S] [Algebra A S] (z : S ⊗[A] R) :
+    (Algebra.TensorProduct.rid A A S[X] (D.toLaw.toFun S[X]
+      (Algebra.TensorProduct.rTensor R (IsScalarTower.toAlgHom A S S[X]) z + X ⊗ₜ 1))).Monic := by
+  refine monic_of_natDegree_le_of_coeff_eq_one d (natDegree_le_iff_coeff_eq_zero.mpr ?_) ?_
+  · intro n hn
+    rw [D.coeff_rid_toFun_rTensor_C_add_X_tmul_one_of_le z hn.le, coeff_X_pow, ite_eq_right hn.ne']
+  · rw [D.coeff_rid_toFun_rTensor_C_add_X_tmul_one_of_le z le_rfl, coeff_X_pow_self]
+
+/-- The unsigned polynomial `D(X + x)` over a commutative coefficient algebra has
+natural degree at most `d`. -/
+theorem natDegree_rid_toFun_one_tmul_add_X_tmul_one_le
+    (S : Type*) [CommSemiring S] [Algebra A S] (x : R) :
+    (Algebra.TensorProduct.rid A A S[X]
+      (D.toLaw.toFun S[X] (1 ⊗ₜ x + (X : S[X]) ⊗ₜ 1))).natDegree ≤ d := by
+  refine natDegree_le_iff_coeff_eq_zero.mpr fun n hn ↦ ?_
+  simpa only [Algebra.TensorProduct.map_tmul, _root_.map_one, AlgHom.id_apply, coeff_X_pow,
+    ite_eq_right hn.ne'] using D.coeff_rid_toFun_rTensor_C_add_X_tmul_one_of_le ((1 : S) ⊗ₜ x) hn.le
+
+/-- The coefficient of `X^d` in the unsigned polynomial `D(X + x)` is `1` over every
+commutative coefficient algebra. -/
+theorem coeff_rid_toFun_one_tmul_add_X_tmul_one_dim
+    (S : Type*) [CommSemiring S] [Algebra A S] (x : R) :
+    (Algebra.TensorProduct.rid A A S[X]
+      (D.toLaw.toFun S[X] (1 ⊗ₜ x + (X : S[X]) ⊗ₜ 1))).coeff d = 1 := by
+  simpa only [Algebra.TensorProduct.map_tmul, _root_.map_one, AlgHom.id_apply,
+    coeff_X_pow_self] using D.coeff_rid_toFun_rTensor_C_add_X_tmul_one_of_le ((1 : S) ⊗ₜ x) le_rfl
+
+/-- The unsigned polynomial `D(X + x)` is monic over every commutative coefficient algebra. -/
+theorem monic_rid_toFun_one_tmul_add_X_tmul_one
+    (S : Type*) [CommSemiring S] [Algebra A S] (x : R) :
+    (Algebra.TensorProduct.rid A A S[X]
+      (D.toLaw.toFun S[X] (1 ⊗ₜ x + (X : S[X]) ⊗ₜ 1))).Monic := by
+  simpa only [Algebra.TensorProduct.map_tmul, _root_.map_one, AlgHom.id_apply] using
+    D.monic_rid_toFun_rTensor_C_add_X_tmul_one ((1 : S) ⊗ₜ x)
+
+/-- Over a nontrivial commutative coefficient algebra, the unsigned polynomial `D(X + x)`
+has degree exactly `d`. -/
+@[simp]
+theorem natDegree_rid_toFun_one_tmul_add_X_tmul_one
+    (S : Type*) [CommSemiring S] [Algebra A S] [Nontrivial S] (x : R) :
+    (Algebra.TensorProduct.rid A A S[X]
+      (D.toLaw.toFun S[X] (1 ⊗ₜ x + (X : S[X]) ⊗ₜ 1))).natDegree = d :=
+  natDegree_eq_of_le_of_coeff_ne_zero (D.natDegree_rid_toFun_one_tmul_add_X_tmul_one_le S x)
+    ((D.coeff_rid_toFun_one_tmul_add_X_tmul_one_dim S x).trans_ne one_ne_zero)
+
+/-- Over an additively cancellative commutative coefficient algebra `S`, the unsigned
+polynomial `D(X + uv)` is invariant under exchanging arbitrary factors in `S ⊗[A] R`
+([Chenevier, Lemma 1.12(i)](https://arxiv.org/abs/0809.0415)). -/
+theorem rid_toFun_rTensor_C_mul_add_X_tmul_one_comm
+    {S : Type*} [CommSemiring S] [Algebra A S] [IsCancelAdd S] (u v : S ⊗[A] R) :
+    Algebra.TensorProduct.rid A A S[X] (D.toLaw.toFun S[X]
+      (Algebra.TensorProduct.rTensor R (IsScalarTower.toAlgHom A S S[X]) (u * v) + X ⊗ₜ 1)) =
+    Algebra.TensorProduct.rid A A S[X] (D.toLaw.toFun S[X]
+      (Algebra.TensorProduct.rTensor R (IsScalarTower.toAlgHom A S S[X]) (v * u) + X ⊗ₜ 1)) := by
+  -- Adapt the former ground cancellation proof by perturbing the first factor with the outer
+  -- variable, then specializing that variable to zero after cancellation.
+  let c := IsScalarTower.toAlgHom A S S[X]
+  let c' := IsScalarTower.toAlgHom A S[X] S[X][X]
+  let lift := Algebra.TensorProduct.rTensor (R := A) R c
+  let lift' := Algebra.TensorProduct.rTensor (R := A) R c'
+  let a := lift' (lift u) + (X : S[X][X]) ⊗ₜ[A] (1 : R)
+  let b := lift' (lift v)
+  let t : S[X][X] ⊗[A] R := C X ⊗ₜ 1
+  let e := Algebra.TensorProduct.rid A A S[X][X]
+  let F := fun z : S[X][X] ⊗[A] R ↦ e (D.toLaw.toFun S[X][X] z)
+  have hF (x y : S[X][X] ⊗[A] R) : F (x * y) = F x * F y := by
+    simp only [F, D.isMultiplicative.toFun_mul, _root_.map_mul]
+  have hat : Commute a t := by
+    simpa only [t, Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply] using
+      Algebra.commute_algebraMap_right (C (X : S[X])) a
+  have hprod : (a * b + t) * a = a * (b * a + t) := by
+    rw [add_mul (a * b) t a, mul_add a (b * a) t, hat.eq, mul_assoc]
+  have h := congrArg F hprod
+  rw [hF, hF, mul_comm (F (a * b + t))] at h
+  have hm : (F a).Monic := D.monic_rid_toFun_rTensor_C_add_X_tmul_one (lift u)
+  have hcancel := e.injective (hm.isRegular_of_isCancelAdd.left h)
+  let ψ : S[X][X] →ₐ[A] S[X] := (aeval (0 : S[X])).restrictScalars A
+  have hψ : ψ.comp c' = AlgHom.id A S[X] := by
+    apply AlgHom.ext
+    intro p
+    simp only [ψ, c', AlgHom.comp_apply, AlgHom.restrictScalars_apply, IsScalarTower.toAlgHom_apply,
+      Polynomial.algebraMap_apply, aeval_C, Algebra.algebraMap_self_apply, AlgHom.id_apply]
+  have hsplit (z : S[X] ⊗[A] R) : Algebra.TensorProduct.rTensor R ψ (lift' z) = z := by
+    simp only [lift', Algebra.TensorProduct.rTensor]
+    rw [← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, hψ, AlgHom.id_comp,
+      Algebra.TensorProduct.map_id, AlgHom.id_apply]
+  have hspec := congrArg (ψ.toLinearMap.rTensor A) hcancel
+  rw [PolynomialLaw.isCompat_apply, PolynomialLaw.isCompat_apply] at hspec
+  simp only [AlgHom.rTensor_toLinearMap_apply, a, b, t, map_add, _root_.map_mul, hsplit,
+    Algebra.TensorProduct.map_tmul, AlgHom.id_apply, ψ, AlgHom.restrictScalars_apply,
+    aeval_X, zero_tmul, add_zero, aeval_C, Algebra.algebraMap_self_apply] at hspec
+  simpa only [lift, _root_.map_mul] using congrArg (Algebra.TensorProduct.rid A A S[X]) hspec
+
+section IsCancelAdd
+
+variable [IsCancelAdd A]
+
+/-- Over an additively cancellative semiring, the unsigned polynomial `D(X + xy)`
+is invariant under exchanging the factors
+([Chenevier, Lemma 1.12(i)](https://arxiv.org/abs/0809.0415)). -/
+theorem rid_toFun_one_tmul_mul_add_X_tmul_one_comm (x y : R) :
+    Algebra.TensorProduct.rid A A A[X] (D.toLaw.toFun A[X] (1 ⊗ₜ (x * y) + X ⊗ₜ 1)) =
+      Algebra.TensorProduct.rid A A A[X] (D.toLaw.toFun A[X] (1 ⊗ₜ (y * x) + X ⊗ₜ 1)) := by
+  simpa only [Algebra.TensorProduct.tmul_mul_tmul, mul_one, _root_.map_one,
+    Algebra.TensorProduct.map_tmul, AlgHom.id_apply] using
+    D.rid_toFun_rTensor_C_mul_add_X_tmul_one_comm (S := A) (1 ⊗ₜ x) (1 ⊗ₜ y)
+
+/-- Over an additively cancellative semiring, each characteristic coefficient of a product
+is invariant under cyclic rotation. -/
+theorem charCoeff_mul_comm (i : ℕ) (x y : R) : D.charCoeff i (x * y) = D.charCoeff i (y * x) := by
+  by_cases hi : i ≤ d
+  · rw [← D.coeff_rid_toFun_one_tmul_add_X_tmul_one hi,
+      D.rid_toFun_one_tmul_mul_add_X_tmul_one_comm,
+      D.coeff_rid_toFun_one_tmul_add_X_tmul_one hi]
+  · simp only [D.charCoeff_eq_zero (Nat.lt_of_not_ge hi)]
+
+/-- For a determinant over an additively cancellative semiring,
+`D(1 + r r') = D(1 + r' r)` for any `r, r'`. This extends `Matrix.det_one_add_mul_comm`
+to determinants ([Chenevier, Lemma 1.12(i)](https://arxiv.org/abs/0809.0415)). -/
+theorem map_one_add_mul_comm (r r' : R) : D (1 + r * r') = D (1 + r' * r) := by
+  have h (x : R) : D (1 + x) = ∑ i ∈ Finset.range (d + 1), D.charCoeff i x := by
+    simpa only [one_smul, _root_.map_one, one_pow, mul_one, one_mul, add_comm (1 : R)]
+      using D.map_smul_add_algebraMap 1 1 x
+  simp only [h, D.charCoeff_mul_comm]
+
+end IsCancelAdd
 
 /-- The top characteristic coefficient `Λ_d` is the determinant itself. -/
 @[simp]
@@ -304,6 +523,10 @@ def trace : R →ₗ[A] A where
 /-- The trace is the first characteristic coefficient. -/
 theorem trace_apply (x : R) : D.trace x = D.charCoeff 1 x :=
   (rfl)
+
+/-- The trace of a determinant over an additively cancellative semiring is central. -/
+theorem trace_mul_comm [IsCancelAdd A] (x y : R) : D.trace (x * y) = D.trace (y * x) := by
+  simp only [trace_apply, D.charCoeff_mul_comm]
 
 /-- The trace of `1` is the dimension. -/
 @[simp]
@@ -358,6 +581,12 @@ theorem charpoly_eq_sum (x : R) :
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Algebra.TensorProduct.rid_tmul, smul_eq_C_mul, C_mul, C_pow, C_neg, C_1]
   ring
+
+/-- Over a commutative ring, the characteristic polynomial of a product is invariant under
+exchanging its two factors, extending `Matrix.charpoly_mul_comm` to determinants. This is the
+characteristic-polynomial form of [Chenevier, Lemma 1.12(i)](https://arxiv.org/abs/0809.0415). -/
+theorem charpoly_mul_comm (x y : R) : D.charpoly (x * y) = D.charpoly (y * x) := by
+  simp only [charpoly_eq_sum, D.charCoeff_mul_comm]
 
 /-- The coefficient of `X ^ j` in the characteristic polynomial is `(-1)^(d - j) Λ_(d - j)(x)`
 for `j ≤ d`, and `0` above the dimension. -/
@@ -414,6 +643,17 @@ theorem trace_eq_neg_charpoly_coeff (hd : 0 < d) (x : R) :
     D.trace x = -(D.charpoly x).coeff (d - 1) := by
   rw [coeff_charpoly, ite_eq_left (Nat.sub_le d 1), Nat.sub_sub_self hd, pow_one, neg_one_mul,
     neg_neg, trace_apply]
+
+/-- The trace is minus the second coefficient (`Polynomial.nextCoeff`) of the characteristic
+polynomial, in every dimension, including zero. -/
+theorem trace_eq_neg_charpoly_nextCoeff (x : R) : D.trace x = -(D.charpoly x).nextCoeff := by
+  nontriviality A
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · rw [trace_eq_zero_of_dim_zero, LinearMap.zero_apply,
+      nextCoeff_eq_zero.mpr (Or.inl (D.charpoly_natDegree_eq_dim x)), neg_zero]
+  · rw [trace_eq_neg_charpoly_coeff D hd,
+      nextCoeff_of_natDegree_pos (by rw [charpoly_natDegree_eq_dim]; omega),
+      charpoly_natDegree_eq_dim]
 
 /-- The characteristic polynomial of `1` is `(X - 1) ^ d`. -/
 @[simp]
@@ -605,13 +845,16 @@ theorem trace_algHomDet (ρ : R →ₐ[A] Matrix n n A) (x : R) :
   · rw [trace_eq_neg_charpoly_coeff _ Fintype.card_pos, charpoly_algHomDet,
       Matrix.trace_eq_neg_charpoly_coeff]
 
-/-- Conjugate matrix representations have the same determinant: `algHomDet` does not change when
-`ρ` is followed by conjugation by an invertible matrix. -/
+/-- Postcomposing a matrix representation with a matrix-algebra endomorphism preserves its
+determinant. In particular, two matrix splittings of the same algebra over a common coefficient
+ring and of the same matrix degree give the same determinant, with the indices identified if
+needed. -/
 @[simp]
-theorem algHomDet_innerAut_comp (g : GL n A) (ρ : R →ₐ[A] Matrix n n A) :
-    algHomDet ((Matrix.GeneralLinearGroup.innerAut g).toAlgHom.comp ρ) = algHomDet ρ := by
+theorem _root_.AlgHom.algHomDet_comp (σ : AlgHom A (Matrix n n A) (Matrix n n A))
+    (ρ : R →ₐ[A] Matrix n n A) : algHomDet (σ.comp ρ) = algHomDet ρ := by
   ext1
-  simp [toLaw_algHomDet, LinearMap.toPolynomialLaw_comp, PolynomialLaw.comp_assoc]
+  simp only [toLaw_algHomDet, AlgHom.comp_toLinearMap, LinearMap.toPolynomialLaw_comp,
+    PolynomialLaw.comp_assoc, AlgHom.det_comp_toPolynomialLaw]
 
 end AlgHomDet
 
