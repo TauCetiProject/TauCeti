@@ -10,9 +10,12 @@ import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.ODE.Gronwall.CoshSinh
 import TauCeti.Analysis.ODE.Propagator
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
+import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
+import Mathlib.Analysis.InnerProductSpace.Calculus
 
 /-!
-# The Dyson bounds for the scattering functions
+# Norm bounds for the scattering functions
 
 Let `q` be integrable on `[0, t]` with `t ≥ 0`, let `L = ∫₀ᵗ |q|`, and let `z` be in the closed
 upper half-plane. The scattering functions `a = (G_q)₂₂` and `b = (G_q)₂₁`
@@ -22,6 +25,10 @@ upper half-plane. The scattering functions `a = (G_q)₂₂` and `b = (G_q)₂�
   (`TauCeti.norm_diracScatteringA_le`, `TauCeti.norm_diracScatteringA_sub_one_le`);
 * `|b(t, z)| ≤ sinh L` and `|b(t, z) - ∫₀ᵗ q(s) e^{2isz} ds| ≤ sinh L - L`
   (`TauCeti.norm_diracScatteringB_le`, `TauCeti.norm_diracScatteringB_sub_integral_le`).
+
+The rescaled backward row also gives the lower bound
+`1 ≤ |a(t, z)|² - |b(t, z)|²` in the closed upper half-plane. In particular `a` has no zeros
+there, and the quotient `b/a` has norm strictly less than one.
 
 ## Implementation notes
 
@@ -223,5 +230,141 @@ theorem norm_diracScatteringB_sub_integral_le (hq : IntegrableOn q (Icc 0 t)) (h
         simp_rw [mul_sub, mul_one]
         exact intervalIntegral.integral_sub
           (hqni.mul_continuousOn (Real.continuous_cosh.comp_continuousOn hLc)) hqni
+
+/-- Almost-everywhere derivatives of the rescaled backward row. -/
+private theorem ae_hasDerivAt_bm_bn (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) :
+    ∀ᵐ s, s ∈ Ioo 0 t →
+      HasDerivAt (bm q z t) (-(conj (q s) * bn q z t s)) s ∧
+      HasDerivAt (bn q z t) (-(q s * bm q z t s) - 2 * I * z * bn q z t s) s := by
+  let P := fun r ↦ toEuclideanCLM (n := Fin 2) (𝕜 := ℂ) (diracScatteringCoeff q z r)
+  filter_upwards [ae_hasDerivAt_propagator_right
+    (integrableOn_toEuclideanCLM_diracScatteringCoeff hq z) (⟨ht, le_rfl⟩ : t ∈ Icc 0 t)]
+    with s hds hs
+  have hentry (i j : Fin 2) :
+      HasDerivAt (fun r ↦ euclideanEntryCLM ℂ i j (propagator P t r))
+        (-(∑ k, euclideanEntryCLM ℂ i k (propagator P t s) * diracScatteringCoeff q z s k j))
+        s := by
+    have hd := (((euclideanEntryCLM ℂ i j).restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt s
+      (hds hs))
+    simp only [ContinuousLinearMap.coe_restrictScalars', map_neg,
+      euclideanEntryCLM_comp_toEuclideanCLM] at hd
+    exact hd
+  constructor
+  · refine (hentry 1 1).congr_deriv ?_
+    simp only [Fin.sum_univ_two, diracScatteringCoeff_apply_zero_one,
+      diracScatteringCoeff_apply_one_one, mul_zero, add_zero, bn, P]
+    ring
+  · have he : HasDerivAt (fun r : ℝ ↦ exp (-2 * I * (r * z)))
+        (-2 * I * z * exp (-2 * I * (s * z))) s := by
+      have h := (((hasDerivAt_id (s : ℂ)).mul_const z).const_mul (-2 * I)).cexp.comp_ofReal
+      simpa [mul_comm, mul_left_comm, mul_assoc] using h
+    refine (he.mul (hentry 1 0)).congr_deriv ?_
+    simp only [Fin.sum_univ_two, diracScatteringCoeff_apply_zero_zero,
+      diracScatteringCoeff_apply_one_zero, mul_zero, zero_add, bm, bn, P]
+    have heq : exp (-2 * I * (s * z)) * exp (2 * I * (s * z)) = 1 := by
+      rw [← exp_add, show -2 * I * ((s : ℂ) * z) + 2 * I * (s * z) = 0 by ring, exp_zero]
+    calc
+      _ = -2 * I * z * (exp (-2 * I * (s * z)) *
+            euclideanEntryCLM ℂ (1 : Fin 2) 0 (propagator P t s)) -
+          (exp (-2 * I * (s * z)) * exp (2 * I * (s * z))) *
+            (q s * euclideanEntryCLM ℂ (1 : Fin 2) 1 (propagator P t s)) := by ring
+      _ = _ := by rw [heq, one_mul]; ring
+
+/-- The squared norm difference of the rescaled backward row is absolutely continuous. -/
+private theorem absolutelyContinuousOnInterval_rowEnergy (hq : IntegrableOn q (Icc 0 t))
+    (ht : 0 ≤ t) :
+    AbsolutelyContinuousOnInterval (fun s ↦ ‖bm q z t s‖ ^ 2 - ‖bn q z t s‖ ^ 2) 0 t := by
+  have hN := absolutelyContinuousOnInterval_propagator_right
+    (integrableOn_toEuclideanCLM_diracScatteringCoeff hq z) (⟨ht, le_rfl⟩ : t ∈ Icc 0 t)
+  have hm : AbsolutelyContinuousOnInterval (bm q z t) 0 t :=
+    (euclideanEntryCLM ℂ (1 : Fin 2) 1).lipschitzWith.comp_absolutelyContinuousOnInterval hN
+  have he : ContDiff ℝ 1 (fun s : ℝ ↦ exp (-2 * I * (s * z))) := by
+    have hof : ContDiff ℝ 1 (fun s : ℝ ↦ (s : ℂ)) := ofRealCLM.contDiff
+    fun_prop
+  have heac : AbsolutelyContinuousOnInterval (fun s : ℝ ↦ exp (-2 * I * (s * z))) 0 t :=
+    he.contDiffOn.absolutelyContinuousOnInterval
+  have hn : AbsolutelyContinuousOnInterval (bn q z t) 0 t :=
+    heac.fun_mul'
+      ((euclideanEntryCLM ℂ (1 : Fin 2) 0).lipschitzWith.comp_absolutelyContinuousOnInterval hN)
+  have hm' := lipschitzWith_one_norm.comp_absolutelyContinuousOnInterval hm
+  have hn' := lipschitzWith_one_norm.comp_absolutelyContinuousOnInterval hn
+  simpa only [sq, Pi.sub_def, Function.comp_apply] using (hm'.fun_mul hm').sub (hn'.fun_mul hn')
+
+/-- The off-diagonal terms cancel in the derivative of the squared norm difference. -/
+private theorem ae_hasDerivAt_rowEnergy (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) :
+    ∀ᵐ s, s ∈ uIoc 0 t →
+      HasDerivAt (fun r ↦ ‖bm q z t r‖ ^ 2 - ‖bn q z t r‖ ^ 2)
+        (-(4 * z.im * ‖bn q z t s‖ ^ 2)) s := by
+  filter_upwards [ae_hasDerivAt_bm_bn (z := z) hq ht, Measure.ae_ne volume t] with s hs hst hmem
+  rw [uIoc_of_le ht] at hmem
+  obtain ⟨hm, hn⟩ := hs ⟨hmem.1, lt_of_le_of_ne hmem.2 hst⟩
+  refine (hm.norm_sq.sub hn.norm_sq).congr_deriv ?_
+  rw [real_inner_eq_re_inner ℂ, real_inner_eq_re_inner ℂ, RCLike.inner_apply,
+    RCLike.inner_apply, ← normSq_eq_norm_sq]
+  -- The real component of the complex scalar inner product is `Complex.re`.
+  change 2 * (-(conj (q s) * bn q z t s) * conj (bm q z t s)).re -
+    2 * ((-(q s * bm q z t s) - 2 * I * z * bn q z t s) * conj (bn q z t s)).re =
+      -(4 * z.im * normSq (bn q z t s))
+  simp only [normSq_apply, neg_re, neg_im, sub_re, sub_im, mul_re, mul_im, conj_re,
+    conj_im, re_ofNat, im_ofNat, I_re, I_im]
+  ring
+
+/-- In the closed upper half-plane the scattering functions satisfy
+`1 ≤ |a(t,z)|² - |b(t,z)|²`. The backward row energy is nonincreasing in the initial time and
+equals one at the final time. -/
+theorem one_le_norm_diracScatteringA_sq_sub_norm_diracScatteringB_sq
+    (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (hz : 0 ≤ z.im) :
+    1 ≤ ‖diracScatteringA q t z‖ ^ 2 - ‖diracScatteringB q t z‖ ^ 2 := by
+  have hac := absolutelyContinuousOnInterval_rowEnergy (z := z) hq ht
+  have hFTC := hac.integral_eq_sub_of_ae_hasDerivAt (ae_hasDerivAt_rowEnergy hq ht)
+  have hi : 0 ≤ ∫ s in (0 : ℝ)..t, 4 * z.im * ‖bn q z t s‖ ^ 2 :=
+    intervalIntegral.integral_nonneg ht fun _ _ ↦ by positivity
+  rw [intervalIntegral.integral_neg, (bm_bn_zero q t z).1, (bm_bn_zero q t z).2] at hFTC
+  have hm : bm q z t t = 1 := by simp [bm, propagator_self]
+  have hn : bn q z t t = 0 := by simp [bn, propagator_self]
+  rw [hm, hn, norm_one, norm_zero] at hFTC
+  linarith
+
+/-- The transmission scattering function has norm at least one in the closed upper half-plane. -/
+theorem one_le_norm_diracScatteringA (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (hz : 0 ≤ z.im) :
+    1 ≤ ‖diracScatteringA q t z‖ := by
+  have h := one_le_norm_diracScatteringA_sq_sub_norm_diracScatteringB_sq hq ht hz
+  nlinarith [sq_nonneg ‖diracScatteringB q t z‖, norm_nonneg (diracScatteringA q t z)]
+
+/-- The reflection numerator has strictly smaller norm than the transmission function. -/
+theorem norm_diracScatteringB_lt_norm_diracScatteringA
+    (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (hz : 0 ≤ z.im) :
+    ‖diracScatteringB q t z‖ < ‖diracScatteringA q t z‖ := by
+  have h := one_le_norm_diracScatteringA_sq_sub_norm_diracScatteringB_sq hq ht hz
+  nlinarith [norm_nonneg (diracScatteringB q t z), norm_nonneg (diracScatteringA q t z)]
+
+/-- The transmission function has no zeros in the closed upper half-plane. -/
+theorem diracScatteringA_ne_zero_of_im_nonneg
+    (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (hz : 0 ≤ z.im) :
+    diracScatteringA q t z ≠ 0 :=
+  norm_pos_iff.mp (zero_lt_one.trans_le (one_le_norm_diracScatteringA hq ht hz))
+
+/-- The Schur bound for the reflection quotient, including its quantitative gap from one. -/
+theorem inv_norm_diracScatteringA_sq_le_one_sub_norm_div_sq
+    (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (hz : 0 ≤ z.im) :
+    1 / ‖diracScatteringA q t z‖ ^ 2 ≤
+      1 - ‖diracScatteringB q t z / diracScatteringA q t z‖ ^ 2 := by
+  have h := one_le_norm_diracScatteringA_sq_sub_norm_diracScatteringB_sq hq ht hz
+  have ha := norm_pos_iff.mpr (diracScatteringA_ne_zero_of_im_nonneg hq ht hz)
+  rw [norm_div, div_pow, le_sub_iff_add_le, ← add_div]
+  exact (div_le_iff₀ (pow_pos ha 2)).mpr (by linarith)
+
+/-- The reflection quotient is holomorphic on an open neighbourhood of the closed upper
+half-plane, namely the nonvanishing locus of the transmission function. -/
+theorem exists_isOpen_differentiableOn_diracScatteringB_div_diracScatteringA
+    (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) :
+    ∃ U : Set ℂ, IsOpen U ∧ {z : ℂ | 0 ≤ z.im} ⊆ U ∧
+      DifferentiableOn ℂ (fun z ↦ diracScatteringB q t z / diracScatteringA q t z) U := by
+  have hqi : IntegrableOn q (uIcc 0 t) := uIcc_of_le ht ▸ hq
+  have ha := differentiable_diracScatteringA hqi
+  have hb := differentiable_diracScatteringB hqi
+  exact ⟨{z | diracScatteringA q t z ≠ 0}, isOpen_ne_fun ha.continuous continuous_const,
+    fun _ hz ↦ diracScatteringA_ne_zero_of_im_nonneg hq ht hz,
+    hb.differentiableOn.div ha.differentiableOn fun _ hz ↦ hz⟩
 
 end TauCeti
