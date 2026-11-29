@@ -52,9 +52,12 @@ theorem gaTensorSectionIso_hom_apply
     (gaTensorSectionIso R A).hom a =
       Scheme.gaObjSpecEquiv (Spec R) (CommRingCat.of (⨂[R] i, A i)) _
         ((Scheme.Ga (Spec R)).obj.map (algSpecTensorIsoProduct R A).hom.op a) := by
-  rw [gaTensorSectionIso, Iso.trans_hom, CategoryTheory.comp_apply]
-  -- The additive isomorphism induced by `gaObjSpecEquiv` applies it to the restricted section.
-  rfl
+  rw [gaTensorSectionIso, Iso.trans_hom, CategoryTheory.comp_apply, Functor.mapIso_hom,
+    Iso.op_hom]
+  -- The domain of `gaObjSpecEquiv` is `Over.mk _` rather than the `algSpec` object of the
+  -- composite, so `rw [AddEquiv.toAddCommGrpIso_hom]` finds no syntactic match; apply it instead.
+  exact (ConcreteCategory.congr_hom (AddEquiv.toAddCommGrpIso_hom _) _).trans
+    (AddCommGrpCat.ofHom_apply _ _)
 
 /-- Restricting along the map of products selecting the projections `f k` is fibrewise
 multiplication of tensor factors along `f`. -/

@@ -101,9 +101,13 @@ theorem singletonGaCech_d_comp_tensorIso_hom (n : ℕ) :
   congr 1
   apply AddCommGrpCat.homAddEquiv.injective
   ext x
-  rw [map_sum, AddMonoidHom.finsetSum_apply]
-  -- Both sides are the same signed sum once the bundled maps are evaluated at `x`.
-  exact (Finset.sum_congr rfl fun m _ ↦ rfl).trans
-    (TauCeti.Amitsur.tensorPowerDifferential_apply B n x).symm
+  rw [map_sum, AddMonoidHom.finsetSum_apply, AddCommGrpCat.homAddEquiv_apply,
+    AddCommGrpCat.ofHom_apply, LinearMap.toAddMonoidHom_coe,
+    TauCeti.Amitsur.tensorPowerDifferential_apply]
+  -- Evaluate each signed face at `x`, peeling off the `AddCommGrpCat` and `AlgHom` wrappers.
+  refine Finset.sum_congr rfl fun m _ ↦ ?_
+  rw [map_zsmul, AddMonoidHom.zsmul_apply, AddCommGrpCat.homAddEquiv_apply,
+    AddCommGrpCat.ofHom_apply, AlgHom.toRingHom_eq_coe, RingHom.toAddMonoidHom_eq_coe,
+    AlgHom.toRingHom_toAddMonoidHom, AlgHom.coe_toAddMonoidHom]
 
 end AlgebraicGeometry
