@@ -16,6 +16,7 @@ import TauCeti.NumberTheory.LocalField.NormedField
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.NumberTheory.LocalField.Units.FormMeasure
 import TauCeti.NumberTheory.LocalField.Units.Shell
+import TauCeti.Topology.Algebra.AddChar
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
@@ -219,6 +220,20 @@ theorem hasCompactSupport_gammaTestFunction : HasCompactSupport (gammaTestFuncti
   exact HasCompactSupport.intro ((isCompact_unitFiltration _).image Units.continuous_val)
     fun _ hx ↦ indicator_of_notMem hx _
 
+omit [BorelSpace K] in
+/-- The Fourier transform `𝓕f₀` of Tate's test vector is locally constant. -/
+theorem isLocallyConstant_fourierIntegral_gammaTestFunction {ψ : AddChar K Circle}
+    (hψ : Continuous ψ) (μ : Measure K) : IsLocallyConstant (𝓕[ψ, μ] (gammaTestFunction ω)) :=
+  AddChar.isLocallyConstant_fourierIntegral (AddChar.continuous_inv hψ) μ
+    (hasCompactSupport_gammaTestFunction ω)
+
+/-- The Fourier transform `𝓕f₀` of Tate's test vector has compact support. -/
+theorem hasCompactSupport_fourierIntegral_gammaTestFunction {ψ : AddChar K Circle}
+    (hψ : Continuous ψ) (h1 : ψ ≠ 1) (μ : Measure K) [μ.IsAddRightInvariant] :
+    HasCompactSupport (𝓕[ψ, μ] (gammaTestFunction ω)) :=
+  AddChar.hasCompactSupport_fourierIntegral (AddChar.continuous_inv hψ) (inv_ne_one.2 h1) μ
+    (isLocallyConstant_gammaTestFunction ω) (hasCompactSupport_gammaTestFunction ω)
+
 /-- The zeta integral of Tate's test vector is the volume of `U(K, c(ω))`, for every `s`. -/
 @[simp]
 theorem localZetaIntegral_gammaTestFunction (ν : Measure Kˣ) (s : ℂ) :
@@ -299,11 +314,9 @@ theorem eq_gammaFactor_of_forall {s γ : ℂ} (hγ : ∀ f : K → ℂ, IsLocall
 ratio of the two sides of Tate's functional equation. -/
 theorem differentiableOn_gammaFactor (hψ : Continuous ψ) (h1 : ψ ≠ 1) :
     DifferentiableOn ℂ (gammaFactor ω μ ψ) {s | s.re + characterExponent K ω < 1} := by
-  have hψ' := AddChar.continuous_inv hψ
-  have hl := AddChar.isLocallyConstant_fourierIntegral hψ' μ (hasCompactSupport_gammaTestFunction ω)
-  have hc := AddChar.hasCompactSupport_fourierIntegral hψ' (inv_ne_one.2 h1) μ
-    (isLocallyConstant_gammaTestFunction ω) (hasCompactSupport_gammaTestFunction ω)
-  have hd := differentiableOn_localZetaIntegral (unitsHaar K) ω⁻¹ hl.continuous hc
+  have hd := differentiableOn_localZetaIntegral (unitsHaar K) ω⁻¹
+    (isLocallyConstant_fourierIntegral_gammaTestFunction ω hψ μ).continuous
+    (hasCompactSupport_fourierIntegral_gammaTestFunction ω hψ h1 μ)
   exact (hd.comp (s := {s | s.re + characterExponent K ω < 1})
     ((differentiable_const 1).sub differentiable_id).differentiableOn
     fun s hs ↦ one_sub_re_add_characterExponent_inv_pos hs).div_const _

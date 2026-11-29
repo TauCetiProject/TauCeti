@@ -63,8 +63,6 @@ zeta integrals of `f` and of `𝓕 f`. Nothing here uses the characteristic of `
   when `μ(P ^ m) μ(P ^ (-ν - m)) = 1`, for any single `m`.
 * `AddChar.isLocallyConstant_fourierIntegral`, `AddChar.hasCompactSupport_fourierIntegral`: the
   Fourier transform of a locally constant compactly supported function is again one.
-* `AddChar.continuous_inv`: `ψ⁻¹` is continuous when `ψ` is, so the results below also apply to
-  `Fourier.fourierIntegral ψ⁻¹ μ`, the transform with the positive kernel `ψ (x * y)`.
 * `AddChar.integral_mul_fourierIntegral_mul_comm`: the pairing `∫ f(x) 𝓕g(x t) dμ(x)` is
   symmetric in `f` and `g`.
 * `AddChar.fourierIntegral_indicator_integer`: `𝓕 1_O = 1_O` when `ν(ψ) = 0` and `μ(O) = 1`.
@@ -98,12 +96,6 @@ theorem IsLocallyConstant.exists_forall_periodic_leAddSubgroup_uniformizer_zpow
   exact ⟨m, fun u hu ↦ mem_addRightTranslationStabilizer.1 (hm hu)⟩
 
 namespace AddChar
-
-/-- The inverse `x ↦ ψ (-x)` of a continuous additive character is continuous. -/
-theorem continuous_inv {G M : Type*} [AddCommGroup G] [TopologicalSpace G] [ContinuousNeg G]
-    [CommMonoid M] [TopologicalSpace M] {ψ : AddChar G M} (hψ : Continuous ψ) :
-    Continuous ⇑ψ⁻¹ :=
-  (continuous_congr fun x ↦ (inv_apply ψ x).symm).1 (hψ.comp continuous_neg)
 
 section Measure
 
