@@ -38,10 +38,11 @@ p. 414).
 
 * `Nat.mem_smoothNumbers_iff_maxPrimeFac_lt`: for `n > 1`, `n` is `k`-smooth exactly when
   `n.maxPrimeFac < k`.
-* `Nat.Prime.maxPrimeFac_eq_iff`: `n.maxPrimeFac = p ↔ p ∣ n ∧ n / p ∈ Nat.smoothNumbers (p + 1)`.
-* `Nat.Prime.card_filter_Icc_maxPrimeFac_eq`: the number of integers in `[1, N]` with largest
-  prime factor `p` equals the number of positive integers up to `N / p` with all prime factors
-  at most `p`.
+* `Nat.Prime.maxPrimeFac_eq_iff`: for a prime `p`,
+  `n.maxPrimeFac = p ↔ p ∣ n ∧ n / p ∈ Nat.smoothNumbers (p + 1)`.
+* `Nat.Prime.card_filter_Icc_maxPrimeFac_eq`: for a prime `p`, the number of integers in `[1, N]`
+  with largest prime factor `p` equals the number of positive integers up to `N / p` with all
+  prime factors at most `p`.
 * `Nat.mem_roughNumbersUpTo_iff_maxPrimeFac`: `n ∈ Nat.roughNumbersUpTo N k` exactly when
   `1 < n ≤ N` and `k ≤ n.maxPrimeFac`.
 * `Nat.smoothNumbersUpTo_card_add_sum`: the counting identity above.
@@ -101,11 +102,11 @@ theorem Nat.Prime.mem_filter_Icc_maxPrimeFac_eq_iff {p : ℕ} (hp : p.Prime) {N 
   constructor
   · rintro ⟨⟨-, hnN⟩, hdvd, hs⟩
     exact ⟨hdvd, Nat.div_le_div_right hnN, hs⟩
-  · rintro ⟨⟨m, rfl⟩, hmN, hs⟩
-    rw [Nat.mul_div_cancel_left m hp.pos] at hmN hs
-    refine ⟨⟨Nat.mul_pos hp.pos (Nat.pos_of_ne_zero (Nat.ne_zero_of_mem_smoothNumbers hs)),
-      (Nat.mul_comm p m).trans_le ((Nat.le_div_iff_mul_le hp.pos).1 hmN)⟩, dvd_mul_right p m, ?_⟩
-    rwa [Nat.mul_div_cancel_left m hp.pos]
+  · rintro ⟨hdvd, hmN, hs⟩
+    have hmul : n / p * p = n := Nat.div_mul_cancel hdvd
+    have hpos : 0 < n / p := Nat.pos_of_ne_zero (Nat.ne_zero_of_mem_smoothNumbers hs)
+    exact ⟨⟨(Nat.mul_pos hpos hp.pos).trans_eq hmul,
+      hmul.symm.trans_le ((Nat.le_div_iff_mul_le hp.pos).1 hmN)⟩, hdvd, hs⟩
 
 /-- For a prime `p`, multiplication by `p` as an equivalence from the positive integers up to
 `N / p` with all prime factors at most `p` onto the integers in `[1, N]` whose largest prime
@@ -144,6 +145,7 @@ theorem Nat.Prime.card_filter_Icc_maxPrimeFac_eq {p : ℕ} (hp : p.Prime) (N : �
 /-- An integer lies in `Nat.roughNumbersUpTo N k`, the integers in `[1, N]` with a prime factor
 at least `k`, exactly when it is greater than `1`, at most `N`, and its largest prime factor is
 at least `k`. -/
+@[simp]
 theorem Nat.mem_roughNumbersUpTo_iff_maxPrimeFac {N k n : ℕ} :
     n ∈ Nat.roughNumbersUpTo N k ↔ 1 < n ∧ n ≤ N ∧ k ≤ n.maxPrimeFac := by
   simp only [Nat.roughNumbersUpTo, mem_filter, mem_range, Nat.lt_add_one_iff]
@@ -152,7 +154,7 @@ theorem Nat.mem_roughNumbersUpTo_iff_maxPrimeFac {N k n : ℕ} :
     omega
   · have hsmooth : n ≠ 0 → n ∈ Nat.smoothNumbers k := fun h0 ↦ by
       obtain rfl : n = 1 := by omega
-      exact Nat.mem_smoothNumbers'.2 fun q hq hq1 ↦ absurd (Nat.dvd_one.1 hq1) hq.ne_one
+      exact Nat.smoothNumbers_mono (Nat.zero_le k) (by simp [Nat.smoothNumbers_zero])
     constructor
     · rintro ⟨-, h0, hns⟩
       exact absurd (hsmooth h0) hns

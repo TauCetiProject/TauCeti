@@ -142,8 +142,6 @@ theorem smoothCount_pos {x y : ℝ} : 0 < smoothCount x y ↔ 1 ≤ x := by
 theorem smoothCount_eq_zero_iff {x y : ℝ} : smoothCount x y = 0 ↔ x < 1 := by
   rw [← not_le, ← smoothCount_pos (y := y), Nat.pos_iff_ne_zero, not_not]
 
-/-! ### Examples -/
-
 /-- **Decomposition by the largest prime factor.** For all real `x` and `y`,
 `Ψ(x, y) + ∑_{y < p ≤ x} Ψ(x / p, p) = ⌊x⌋₊`, the sum being over the primes `p` with
 `⌊y⌋₊ < p ≤ ⌊x⌋₊`: every positive integer up to `x` is either `y`-smooth or is `p * m` for its
@@ -151,9 +149,9 @@ largest prime factor `p > y` and a `p`-smooth integer `m ≤ x / p`. -/
 theorem smoothCount_add_sum_smoothCount_div (x y : ℝ) :
     smoothCount x y + ∑ p ∈ Ioc ⌊y⌋₊ ⌊x⌋₊ with p.Prime, smoothCount (x / p) p = ⌊x⌋₊ := by
   have h := Nat.smoothNumbersUpTo_card_add_sum ⌊x⌋₊ ⌊y⌋₊
-  rw [smoothCount_def]
-  refine (congrArg _ (sum_congr rfl fun p _ ↦ ?_)).trans h
-  rw [smoothCount_def, Nat.floor_div_natCast, Nat.floor_natCast]
+  simpa only [smoothCount_def, Nat.floor_div_natCast, Nat.floor_natCast] using h
+
+/-! ### Examples -/
 
 example : smoothCount 0 2 = 0 := smoothCount_eq_zero_iff.2 one_pos
 
