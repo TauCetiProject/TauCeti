@@ -11,9 +11,10 @@ import Mathlib.Algebra.Module.Torsion.Free
 /-!
 # Momentum and kinetic energy of a finite collision matching
 
-Pair collisions preserve total momentum and kinetic energy. For a finite matching, every
-nonfixed orbit of the partner permutation consists of two particles, and fixed points represent
-unpaired particles. Counting every pair twice compares the global invariants without choosing
+Pair collisions preserve total momentum, and they preserve kinetic energy when the collision
+normal is zero or a unit vector. For a finite matching, every nonfixed orbit of the partner
+permutation consists of two particles, and fixed points represent unpaired particles, whose
+normals play no role. Counting every pair twice compares the global invariants without choosing
 an orientation of the pairs.
 
 ## References
@@ -101,12 +102,15 @@ theorem matchingVelocityScatter_apply_of_fixed (e : Equiv.Perm α) (ν v : α �
     (hi : e i = i) : matchingVelocityScatter e ν v i = v i := by
   rw [matchingVelocityScatter_apply, hi, scatter_diag]
 
-/-- The two members of an involutive pair give the two components of elastic scattering. -/
+/-- The two members of an involutive pair give the two components of the pair scattering map
+`scatter`; at a fixed point both components are the unchanged velocity. -/
 theorem matchingVelocityScatter_pair (e : Equiv.Perm α) (he : Involutive e)
-    (ν v : α → E) (hν : ∀ i, ν (e i) = -ν i) (i : α) :
+    (ν v : α → E) (hν : ∀ i, e i ≠ i → ν (e i) = -ν i) (i : α) :
     (matchingVelocityScatter e ν v i, matchingVelocityScatter e ν v (e i)) =
       scatter (ν i) (v i, v (e i)) := by
-  simp only [matchingVelocityScatter_apply, hν, scatter_neg, he i]
+  by_cases hi : e i = i
+  · rw [hi, matchingVelocityScatter_apply_of_fixed e ν v hi, scatter_diag]
+  simp only [matchingVelocityScatter_apply, hν i hi, scatter_neg, he i]
   have hs := congrArg Prod.fst (scatter_swap (ν i) (v i, v (e i)))
   simp only [Prod.swap_prod_mk, Prod.fst_swap] at hs
   rw [hs]
@@ -115,7 +119,7 @@ variable [Fintype α]
 
 /-- A collision matching preserves total momentum. -/
 theorem totalMomentum_matchingVelocityScatter (e : Equiv.Perm α) (he : Involutive e)
-    (ν v : α → E) (hν : ∀ i, ν (e i) = -ν i) :
+    (ν v : α → E) (hν : ∀ i, e i ≠ i → ν (e i) = -ν i) :
     totalMomentum (matchingVelocityScatter e ν v) = totalMomentum v := by
   let : HasUniqueDiv E := HasUniqueDiv.of_isTorsionFree ℝ E
   apply sum_eq_of_pair_add_eq e
@@ -123,9 +127,11 @@ theorem totalMomentum_matchingVelocityScatter (e : Equiv.Perm α) (he : Involuti
   exact (congrArg (fun p : E × E ↦ p.1 + p.2) (matchingVelocityScatter_pair e he ν v hν i)).trans
     (scatter_add (ν i) (v i, v (e i)))
 
-/-- A collision matching preserves kinetic energy if every normal is zero or a unit vector. -/
+/-- A collision matching preserves kinetic energy if every paired normal is zero or a unit
+vector. -/
 theorem kineticEnergy_matchingVelocityScatter (e : Equiv.Perm α) (he : Involutive e)
-    (ν v : α → E) (hν : ∀ i, ν (e i) = -ν i) (hunit : ∀ i, ν i = 0 ∨ ‖ν i‖ = 1) :
+    (ν v : α → E) (hν : ∀ i, e i ≠ i → ν (e i) = -ν i)
+    (hunit : ∀ i, e i ≠ i → ν i = 0 ∨ ‖ν i‖ = 1) :
     kineticEnergy (matchingVelocityScatter e ν v) = kineticEnergy v := by
   unfold kineticEnergy
   congr 1
@@ -134,7 +140,9 @@ theorem kineticEnergy_matchingVelocityScatter (e : Equiv.Perm α) (he : Involuti
   have h :
       ‖(scatter (ν i) (v i, v (e i))).1‖ ^ 2 + ‖(scatter (ν i) (v i, v (e i))).2‖ ^ 2 =
         ‖v i‖ ^ 2 + ‖v (e i)‖ ^ 2 := by
-    rcases hunit i with hi | hi
+    by_cases hfix : e i = i
+    · rw [hfix, scatter_diag]
+    rcases hunit i hfix with hi | hi
     · simp [hi, scatter_apply]
     · exact scatter_norm_sq_add (ν i) hi _
   exact (congrArg (fun p : E × E ↦ ‖p.1‖ ^ 2 + ‖p.2‖ ^ 2)
@@ -142,19 +150,23 @@ theorem kineticEnergy_matchingVelocityScatter (e : Equiv.Perm α) (he : Involuti
 
 /-- Scattering followed by velocity reversal negates total momentum. -/
 theorem totalMomentum_neg_matchingVelocityScatter (e : Equiv.Perm α) (he : Involutive e)
-    (ν v : α → E) (hν : ∀ i, ν (e i) = -ν i) :
+    (ν v : α → E) (hν : ∀ i, e i ≠ i → ν (e i) = -ν i) :
     totalMomentum (-matchingVelocityScatter e ν v) = -totalMomentum v := by
   rw [totalMomentum_neg, totalMomentum_matchingVelocityScatter e he ν v hν]
 
-/-- Scattering followed by velocity reversal preserves kinetic energy. -/
+/-- Scattering followed by velocity reversal preserves kinetic energy if every paired normal is
+zero or a unit vector. -/
 theorem kineticEnergy_neg_matchingVelocityScatter (e : Equiv.Perm α) (he : Involutive e)
-    (ν v : α → E) (hν : ∀ i, ν (e i) = -ν i) (hunit : ∀ i, ν i = 0 ∨ ‖ν i‖ = 1) :
+    (ν v : α → E) (hν : ∀ i, e i ≠ i → ν (e i) = -ν i)
+    (hunit : ∀ i, e i ≠ i → ν i = 0 ∨ ‖ν i‖ = 1) :
     kineticEnergy (-matchingVelocityScatter e ν v) = kineticEnergy v := by
   rw [kineticEnergy_neg, kineticEnergy_matchingVelocityScatter e he ν v hν hunit]
 
-/-- The velocity truncation by the sum of squared speeds is invariant under a collision matching. -/
+/-- The velocity truncation by the sum of squared speeds is invariant under a collision matching
+whose paired normals are zero or unit vectors. -/
 theorem matchingVelocityScatter_mem_velocityBall_iff (e : Equiv.Perm α) (he : Involutive e)
-    (ν v : α → E) (hν : ∀ i, ν (e i) = -ν i) (hunit : ∀ i, ν i = 0 ∨ ‖ν i‖ = 1) (R : ℝ) :
+    (ν v : α → E) (hν : ∀ i, e i ≠ i → ν (e i) = -ν i)
+    (hunit : ∀ i, e i ≠ i → ν i = 0 ∨ ‖ν i‖ = 1) (R : ℝ) :
     (∑ i, ‖matchingVelocityScatter e ν v i‖ ^ 2) ≤ R ^ 2 ↔ (∑ i, ‖v i‖ ^ 2) ≤ R ^ 2 := by
   have h := kineticEnergy_matchingVelocityScatter e he ν v hν hunit
   unfold kineticEnergy at h
