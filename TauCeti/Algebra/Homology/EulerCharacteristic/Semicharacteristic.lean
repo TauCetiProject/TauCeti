@@ -196,12 +196,18 @@ theorem semicharacteristic_eq_sum_Icc [Nontrivial R] (a m : ℤ) [C.IsGE a] :
   rintro q ⟨hq, hq'⟩
   exact ⟨(Finset.mem_Icc.1 hq).2, hq'⟩
 
-/-- The semicharacteristic vanishes at every cutoff below the lowest possibly nonzero degree. -/
-theorem semicharacteristic_eq_zero_of_lt {a m : ℤ} [C.IsGE a] (h : m < a) :
-    C.semicharacteristic m = 0 := by
+/-- The semicharacteristic with cutoff `m` vanishes when the cohomology vanishes in every degree
+`q ≤ m`. -/
+theorem semicharacteristic_eq_zero_of_isZero_homology {m : ℤ}
+    (h : ∀ q ≤ m, IsZero (C.homology q)) : C.semicharacteristic m = 0 := by
   rcases subsingleton_or_nontrivial R with _ | _
   · exact C.semicharacteristic_eq_zero_of_subsingleton m
-  rw [C.semicharacteristic_eq_sum_Icc a m, Finset.Icc_eq_empty_of_lt h, Finset.sum_empty]
+  exact finsum_mem_of_eqOn_zero fun q hq ↦ C.semicharacteristic_summand_eq_zero (h q hq)
+
+/-- The semicharacteristic vanishes at every cutoff below the lowest possibly nonzero degree. -/
+theorem semicharacteristic_eq_zero_of_lt {a m : ℤ} [C.IsGE a] (h : m < a) :
+    C.semicharacteristic m = 0 :=
+  C.semicharacteristic_eq_zero_of_isZero_homology fun q hq ↦ C.isZero_of_isGE a q (by omega)
 
 /-- Raising the cutoff by one adds the signed dimension of the cohomology in the new degree. -/
 theorem semicharacteristic_add_one [Nontrivial R] (a m : ℤ) [C.IsGE a] :
@@ -228,17 +234,15 @@ theorem semicharacteristic_eq_homologyEulerChar {b m : ℤ} [C.IsLE b] (h : b �
   refine finsum_congr fun q ↦ ?_
   simp only [ComplexShape.χ, ComplexShape.eulerCharSignsUpInt_χ]
   by_cases hq : q ≤ m
-  · exact Set.indicator_of_mem (show q ∈ Set.Iic m from hq) _
-  · rw [Set.indicator_of_notMem (show q ∉ Set.Iic m from hq),
+  · exact Set.indicator_of_mem (Set.mem_Iic.2 hq) _
+  · rw [Set.indicator_of_notMem (Set.mem_Iic.not.2 hq),
       C.semicharacteristic_summand_eq_zero (C.isZero_of_isLE b q (by omega))]
 
 /-- The semicharacteristic of a zero complex vanishes at every cutoff. -/
 theorem semicharacteristic_eq_zero_of_isZero {C : CochainComplex (ModuleCat.{v} R) ℤ}
-    (hC : IsZero C) (m : ℤ) : C.semicharacteristic m = 0 := by
-  rcases subsingleton_or_nontrivial R with _ | _
-  · exact C.semicharacteristic_eq_zero_of_subsingleton m
-  exact finsum_mem_of_eqOn_zero fun q _ ↦
-    C.semicharacteristic_summand_eq_zero ((HomologicalComplex.homologyFunctor _ _ q).map_isZero hC)
+    (hC : IsZero C) (m : ℤ) : C.semicharacteristic m = 0 :=
+  C.semicharacteristic_eq_zero_of_isZero_homology fun q _ ↦
+    (HomologicalComplex.homologyFunctor _ _ q).map_isZero hC
 
 /-- A module `V` placed in degree `p` has semicharacteristic `(-1)^p dim V` at every cutoff
 `m ≥ p`, and `0` at every cutoff `m < p`. -/
@@ -261,7 +265,8 @@ theorem semicharacteristic_one [C.IsGE 0] :
       Module.finrank R (C.homology 0) - Module.finrank R (C.homology 1) := by
   rcases subsingleton_or_nontrivial R with _ | _
   · simp [C.semicharacteristic_eq_zero_of_subsingleton]
-  rw [C.semicharacteristic_eq_sum_Icc 0 1, show Finset.Icc (0 : ℤ) 1 = {0, 1} by decide,
+  have hIcc : Finset.Icc (0 : ℤ) 1 = {0, 1} := by decide
+  rw [C.semicharacteristic_eq_sum_Icc 0 1, hIcc,
     Finset.sum_pair zero_ne_one, Int.negOnePow_zero, Int.negOnePow_one]
   simp [sub_eq_add_neg]
 
@@ -269,19 +274,29 @@ end Finite
 
 section Additivity
 
+/-- Cohomology that is finitely generated in the degrees `[a, m]` is finitely generated in every
+degree `q ≤ m`, since it vanishes below `a`. -/
+private lemma finite_homology_of_le (C : CochainComplex (ModuleCat.{v} R) ℤ) {a m : ℤ} [C.IsGE a]
+    (hC : ∀ q ∈ Finset.Icc a m, Module.Finite R (C.homology q)) {q : ℤ} (hq : q ≤ m) :
+    Module.Finite R (C.homology q) := by
+  by_cases hqa : a ≤ q
+  · exact hC q (Finset.mem_Icc.2 ⟨hqa, hq⟩)
+  · have := ModuleCat.subsingleton_of_isZero (C.isZero_of_isGE a q (not_le.1 hqa))
+    infer_instance
+
 variable [StrongRankCondition R] [HasRankNullity.{v} R]
 
 /-- The semicharacteristic is additive on binary biproducts of complexes whose cohomology is
-bounded below and finitely generated in the degrees below the cutoff. -/
+bounded below and finitely generated in the degrees between the lower bound and the cutoff. -/
 theorem semicharacteristic_biprod (C D : CochainComplex (ModuleCat.{v} R) ℤ) (a b m : ℤ)
-    [C.IsGE a] [D.IsGE b] (hC : ∀ q ≤ m, Module.Finite R (C.homology q))
-    (hD : ∀ q ≤ m, Module.Finite R (D.homology q)) :
+    [C.IsGE a] [D.IsGE b] (hC : ∀ q ∈ Finset.Icc a m, Module.Finite R (C.homology q))
+    (hD : ∀ q ∈ Finset.Icc b m, Module.Finite R (D.homology q)) :
     (C ⊞ D).semicharacteristic m = C.semicharacteristic m + D.semicharacteristic m := by
   rw [semicharacteristic_def, semicharacteristic_def, semicharacteristic_def,
     ← finsum_mem_add_distrib' (C.finite_Iic_inter_support a m) (D.finite_Iic_inter_support b m)]
   refine finsum_mem_congr rfl fun q hq ↦ ?_
-  have := hC q hq
-  have := hD q hq
+  have := C.finite_homology_of_le hC hq
+  have := D.finite_homology_of_le hD hq
   have := preservesBinaryBiproducts_of_preservesBiproducts
     (HomologicalComplex.homologyFunctor (ModuleCat.{v} R) (ComplexShape.up ℤ) q)
   have e : (C ⊞ D).homology q ≅ C.homology q ⊞ D.homology q :=
@@ -290,15 +305,15 @@ theorem semicharacteristic_biprod (C D : CochainComplex (ModuleCat.{v} R) ℤ) (
     mul_add]
 
 /-- The semicharacteristic is additive on finite biproducts of complexes whose cohomology is
-bounded below and finitely generated in the degrees below the cutoff. -/
+bounded below and finitely generated in the degrees between the lower bounds and the cutoff. -/
 theorem semicharacteristic_biproduct {ι : Type*} [Fintype ι]
     (C : ι → CochainComplex (ModuleCat.{v} R) ℤ) [HasBiproduct C] (a : ι → ℤ) (m : ℤ)
     [∀ i, (C i).IsGE (a i)]
-    (hC : ∀ i, ∀ q ≤ m, Module.Finite R ((C i).homology q)) :
+    (hC : ∀ i, ∀ q ∈ Finset.Icc (a i) m, Module.Finite R ((C i).homology q)) :
     (⨁ C).semicharacteristic m = ∑ i, (C i).semicharacteristic m := by
   have h : ∀ q ∈ Set.Iic m, (q.negOnePow : ℤ) * Module.finrank R ((⨁ C).homology q) =
       ∑ i, (q.negOnePow : ℤ) * Module.finrank R ((C i).homology q) := fun q hq ↦ by
-    have := fun i ↦ hC i q hq
+    have := fun i ↦ (C i).finite_homology_of_le (hC i) hq
     -- `PreservesFiniteBiproducts` only covers index types in `Type`, so build the instance for
     -- `ι` directly from additivity of the homology functor.
     have : PreservesBiproduct C (HomologicalComplex.homologyFunctor _ (ComplexShape.up ℤ) q) :=
