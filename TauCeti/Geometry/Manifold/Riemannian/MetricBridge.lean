@@ -317,7 +317,7 @@ theorem exists_open_lipschitzOnWith_extChartAt_tangentSpace [IsRiemannianManifol
       (fun y ↦ (trivializationAt E (fun z : M ↦ TangentSpace I z) x).symmL ℝ x
         (extChartAt I x y)) U := by
   obtain ⟨U, hU, hxU, h⟩ := exists_open_enorm_apply_extChartAt_sub_le
-    (I := I) (F := TangentSpace I x) x (show 1 < (r : ℝ) from hr)
+    (I := I) (F := TangentSpace I x) x (NNReal.one_lt_coe.2 hr)
   refine ⟨U, hU, hxU, fun y hy z hz ↦ ?_⟩
   let T := (trivializationAt E (fun z : M ↦ TangentSpace I z) x).symmL ℝ x
   rw [edist_comm, eDist_eq_eNorm_sub, ← map_sub]
@@ -351,7 +351,7 @@ theorem exists_open_edist_le_mul_edist_extChartAt_tangentSpace [IsRiemannianMani
   have hbd : ∀ᶠ v in 𝓝[range I] (W x),
       ‖mfderiv[range I] W.symm v ∘L A‖ < (r : ℝ) := by
     have hF := eventually_norm_symmL_trivializationAt_comp_self_lt E
-      (fun w : M ↦ TangentSpace I w) x (show 1 < (r : ℝ) from hr)
+      (fun w : M ↦ TangentSpace I w) x (NNReal.one_lt_coe.2 hr)
     have hc : ContinuousAt W.symm (W x) := continuousAt_extChartAt_symm x
     have hcenter : W.symm (W x) = x := extChartAt_to_inv x
     have ht : Tendsto W.symm (𝓝[range I] (W x)) (𝓝 x) := by
@@ -398,7 +398,7 @@ theorem exists_open_edist_le_mul_edist_extChartAt_tangentSpace [IsRiemannianMani
   -- The inverse-chart segment has constant frozen coordinate velocity.
   rw [pathELength_eq_lintegral_mfderivWithin_Icc]
   have hnorm (v : E) : A (T.symmL ℝ x v) = v := by
-    rw [show A = T.continuousLinearMapAt ℝ x from rfl]
+    dsimp only [A]
     exact (continuousLinearMapAt_trivializationAt_self (I := I) x _).trans
       (symmL_trivializationAt_self (I := I) x _)
   refine le_trans (b := ∫⁻ _ in Icc (0 : ℝ) 1,
