@@ -43,6 +43,10 @@ infinitesimal form is the homomorphism `TauCeti.Octonion.slDerivation : 𝔰𝔩
 
 * `TauCeti.Octonion.automorphismGroup R`: the automorphisms of the split octonions, as a subgroup
   of `Octonion R ≃ₗ[R] Octonion R`.
+* `TauCeti.Octonion.automorphismGroup.toNonUnitalAlgHom`: an automorphism as a non-unital algebra
+  homomorphism.
+* `TauCeti.Octonion.automorphismGroup.restrictImaginary`: the seven-dimensional representation
+  `automorphismGroup R →* (imaginary R ≃ₗ[R] imaginary R)`.
 * `TauCeti.Octonion.automorphismGroup.specialLinear`: the long-root embedding
   `SL₃(R) →* automorphismGroup R`.
 
@@ -54,11 +58,14 @@ infinitesimal form is the homomorphism `TauCeti.Octonion.slDerivation : 𝔰𝔩
 * `TauCeti.Octonion.automorphismGroup.map_conj`: automorphisms commute with conjugation.
 * `TauCeti.Octonion.automorphismGroup.map_imaginary`: automorphisms map the imaginary octonions
   onto themselves.
+* `TauCeti.Octonion.automorphismGroup.coe_map_one` and its siblings: the same preservation laws for
+  an element `g : automorphismGroup R`, as `simp` lemmas (and a `grind` rule for the trace).
 * `TauCeti.Octonion.automorphismGroup.ext_of_adjoin_eq_top`: two automorphisms agreeing on a set
   that generates `𝕆` as a non-unital algebra are equal.
 * `TauCeti.Octonion.adjoin_range_upper_eq_top`: the three upper Zorn vectors generate `𝕆`, so
   `TauCeti.Octonion.automorphismGroup.ext_upper`: an automorphism is determined by its values on
   them.
+* `TauCeti.Octonion.automorphismGroup.specialLinear_apply`: the action of `SL₃` in coordinates.
 * `TauCeti.Octonion.automorphismGroup.specialLinear_injective` and
   `TauCeti.Octonion.automorphismGroup.specialLinear_apply_diagonal`: the long-root embedding of
   `SL₃` is injective and fixes the split diagonal subalgebra pointwise.
@@ -185,9 +192,14 @@ theorem map_imaginary (hg : g ∈ automorphismGroup R) :
   ext y
   rw [Submodule.mem_map_equiv, ← apply_mem_imaginary_iff hg, LinearEquiv.apply_symm_apply]
 
-/-- An automorphism of the octonions, regarded as a non-unital algebra homomorphism. -/
-private def toNonUnitalAlgHom (hg : g ∈ automorphismGroup R) : Octonion R →ₙₐ[R] Octonion R :=
+/-- An automorphism of the octonions, regarded as a non-unital algebra homomorphism, for instance
+to map or pull back non-unital subalgebras. -/
+def toNonUnitalAlgHom (hg : g ∈ automorphismGroup R) : Octonion R →ₙₐ[R] Octonion R :=
   { (g : Octonion R →ₗ[R] Octonion R) with map_zero' := map_zero g, map_mul' := hg }
+
+@[simp]
+theorem coe_toNonUnitalAlgHom (hg : g ∈ automorphismGroup R) : ⇑(toNonUnitalAlgHom hg) = g :=
+  (rfl)
 
 /-- **An automorphism of the octonions is determined by its values on generators**: two
 automorphisms agreeing on a set `s` that generates `Octonion R` as a non-unital `R`-algebra are
@@ -198,6 +210,66 @@ theorem ext_of_adjoin_eq_top {g h : Octonion R ≃ₗ[R] Octonion R} (hg : g ∈
     (hs : NonUnitalAlgebra.adjoin R s = ⊤) (hgh : Set.EqOn g h s) : g = h :=
   LinearEquiv.ext fun x => DFunLike.congr_fun (NonUnitalAlgHom.ext_of_adjoin_eq_top hs
     (φ₁ := toNonUnitalAlgHom hg) (φ₂ := toNonUnitalAlgHom hh) hgh) x
+
+/-! ### The preservation laws for bundled automorphisms
+
+The lemmas above take the membership `hg : g ∈ automorphismGroup R` as a hypothesis, so they are
+not `simp` lemmas; their forms for an element `g : automorphismGroup R` are. -/
+
+@[simp]
+theorem coe_map_mul (g : automorphismGroup R) (x y : Octonion R) :
+    (g : Octonion R ≃ₗ[R] Octonion R) (x * y) =
+      (g : Octonion R ≃ₗ[R] Octonion R) x * (g : Octonion R ≃ₗ[R] Octonion R) y :=
+  map_mul g.property x y
+
+@[simp]
+theorem coe_map_one (g : automorphismGroup R) : (g : Octonion R ≃ₗ[R] Octonion R) 1 = 1 :=
+  map_one g.property
+
+/-- Not a `simp` lemma, since `TauCeti.Octonion.trace_apply` unfolds the trace into the two
+diagonal entries; it is a `grind` rule instead. -/
+@[grind =]
+theorem coe_trace_map (g : automorphismGroup R) (x : Octonion R) :
+    trace ((g : Octonion R ≃ₗ[R] Octonion R) x) = trace x :=
+  trace_map g.property x
+
+@[simp]
+theorem coe_norm_map (g : automorphismGroup R) (x : Octonion R) :
+    norm ((g : Octonion R ≃ₗ[R] Octonion R) x) = norm x :=
+  norm_map g.property x
+
+@[simp]
+theorem coe_map_conj (g : automorphismGroup R) (x : Octonion R) :
+    (g : Octonion R ≃ₗ[R] Octonion R) (conj x) = conj ((g : Octonion R ≃ₗ[R] Octonion R) x) :=
+  map_conj g.property x
+
+/-- A `simp` lemma of high priority, so that it applies before `TauCeti.Octonion.mem_imaginary`
+takes the membership apart. -/
+@[simp high]
+theorem coe_apply_mem_imaginary_iff (g : automorphismGroup R) {x : Octonion R} :
+    (g : Octonion R ≃ₗ[R] Octonion R) x ∈ imaginary R ↔ x ∈ imaginary R :=
+  apply_mem_imaginary_iff g.property
+
+@[simp]
+theorem coe_map_imaginary (g : automorphismGroup R) :
+    (imaginary R).map ((g : Octonion R ≃ₗ[R] Octonion R) : Octonion R →ₗ[R] Octonion R) =
+      imaginary R :=
+  map_imaginary g.property
+
+/-! ### The seven-dimensional representation -/
+
+/-- **The seven-dimensional representation of `G₂`**: an automorphism of the octonions restricts
+to a linear automorphism of the imaginary octonions, by
+`TauCeti.Octonion.automorphismGroup.map_imaginary`. -/
+def restrictImaginary : automorphismGroup R →* (imaginary R ≃ₗ[R] imaginary R) where
+  toFun g := (g : Octonion R ≃ₗ[R] Octonion R).ofSubmodules _ _ (map_imaginary g.property)
+  map_one' := rfl
+  map_mul' _ _ := rfl
+
+@[simp]
+theorem coe_restrictImaginary_apply (g : automorphismGroup R) (x : imaginary R) :
+    (restrictImaginary g x : Octonion R) = (g : Octonion R ≃ₗ[R] Octonion R) x :=
+  (rfl)
 
 end automorphismGroup
 
@@ -368,6 +440,13 @@ theorem specialLinear_apply_v (M : SpecialLinearGroup (Fin 3) R) (x : Octonion R
     ((specialLinear M : Octonion R ≃ₗ[R] Octonion R) x).v =
       (M : Matrix (Fin 3) (Fin 3) R) *ᵥ x.v := (rfl)
 
+/-- The action of `M ∈ SL₃(R)` on a Zorn vector matrix. Not a `simp` lemma: the projection lemmas
+`TauCeti.Octonion.automorphismGroup.specialLinear_apply_a` and its siblings are the normal form. -/
+theorem specialLinear_apply (M : SpecialLinearGroup (Fin 3) R) (x : Octonion R) :
+    (specialLinear M : Octonion R ≃ₗ[R] Octonion R) x = ⟨x.a, x.b,
+      (M : Matrix (Fin 3) (Fin 3) R) *ᵥ x.v, (M : Matrix (Fin 3) (Fin 3) R).adjugateᵀ *ᵥ x.w⟩ :=
+  (rfl)
+
 /-- The lower vector entry is acted on by the inverse transpose `(M⁻¹)ᵀ = (adj M)ᵀ`, written with
 the adjugate because `Matrix.SpecialLinearGroup.coe_inv` is the `simp` normal form of `M⁻¹`. -/
 @[simp]
@@ -387,6 +466,7 @@ theorem specialLinear_injective :
 
 /-- **The long-root `SL₃` fixes the split diagonal subalgebra** `R × R = {⟨a, b, 0, 0⟩}`
 pointwise; in particular it fixes the two diagonal idempotents. -/
+@[simp]
 theorem specialLinear_apply_diagonal (M : SpecialLinearGroup (Fin 3) R) (a b : R) :
     (specialLinear M : Octonion R ≃ₗ[R] Octonion R) ⟨a, b, 0, 0⟩ = ⟨a, b, 0, 0⟩ := by
   ext <;> simp
