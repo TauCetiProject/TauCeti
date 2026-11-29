@@ -241,9 +241,7 @@ lemma khovanovHomologyMirrorKroneckerSection_eq_homologyπ (i j : ℤ)
       (homologyMapIso (D.khovanovComplexMirrorIso hD R j hD') i).toLinearEquiv).2
     ((linearHomComplexSingleKroneckerSection_apply i g _ ?_).trans
       (moduleCat_homologyMap_homologyπ _ i z).symm)
-  rw [HomComplex.Cochain.toSingleLinearEquiv_apply, AddEquiv.toFun_eq_coe,
-    moduleCat_iCycles_cyclesMap_apply]
-  exact hz
+  rw [moduleCat_iCycles_cyclesMap_apply, hz]
 
 @[simp]
 theorem khovanovHomologyMirrorKronecker_khovanovHomologyMirrorKroneckerSection (i j : ℤ)

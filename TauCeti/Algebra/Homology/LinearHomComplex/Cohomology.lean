@@ -46,9 +46,9 @@ theorem homologyLinearEquiv_symm_mk {K L : CochainComplex C ℤ} {n : ℤ} (x : 
   have hinv : (linearLeftHomologyData R K L n).cyclesIso.hom.hom
       ((linearLeftHomologyData R K L n).cyclesIso.inv.hom x) = x := by
     rw [← ModuleCat.comp_apply, Iso.inv_hom_id, ModuleCat.id_apply]
-  dsimp only [HomologicalComplex.homologyπ, homologyLinearEquiv, Iso.toLinearEquiv_apply] at h ⊢
-  rw [ModuleCat.hom_comp, LinearMap.coe_comp, Function.comp_apply, ModuleCat.hom_comp,
-    LinearMap.coe_comp, Function.comp_apply, hinv] at h
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, hinv] at h
+  -- `HomologicalComplex.homologyπ` is `(K.sc n).homologyπ`, `homologyLinearEquiv` is
+  -- `homologyIso.toLinearEquiv`, and `(linearLeftHomologyData R K L n).π.hom x` is `mk x`.
   exact h.symm
 
 /-- Applying `(linearHomComplex R K L).iCycles n` to the cycle
@@ -59,8 +59,9 @@ theorem iCycles_linearLeftHomologyData_cyclesIso_inv {K L : CochainComplex C ℤ
         ((linearLeftHomologyData R K L n).cyclesIso.inv.hom x) =
       (x : Cochain K L n) := by
   have h := congr($((linearLeftHomologyData R K L n).cyclesIso_inv_comp_iCycles).hom x)
-  dsimp only [HomologicalComplex.iCycles]
-  rw [ModuleCat.hom_comp, LinearMap.coe_comp, Function.comp_apply] at h
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at h
+  -- `HomologicalComplex.iCycles` is `(K.sc n).iCycles` and `(linearLeftHomologyData R K L n).i.hom`
+  -- applies coercion to `Cochain K L n` definitionally.
   exact h
 
 /-- A chain map `Φ` of linear Hom complexes acts on cohomology classes through its action on

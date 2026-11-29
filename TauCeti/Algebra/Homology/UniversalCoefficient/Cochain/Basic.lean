@@ -241,6 +241,9 @@ private lemma ofHom_linearHomComplexSingleKronecker (i : ℤ) :
           (Linear.homCongr k (restrictionDownHomologyIso K i) (Iso.refl Y)).toLinearMap := by
   simp only [linearHomComplexSingleKronecker, ModuleCat.ofHom_comp,
     Iso.toLinearMap_toLinearEquiv, ModuleCat.ofHom_hom, Category.assoc]
+  -- `ChainComplex.kronecker` builds `ComplexShape.down ℤ` from `AddRightCancelSemigroup`,
+  -- whereas `restrictionDownHomologyIso` uses `Int.instAdd`, differing definitionally in
+  -- the implicit `Module` / `HasHomology` instances on `ModuleCat.ofHom`.
   rfl
 
 private lemma linearHomComplexSingleKronecker_naturality_hom {K₁ K₂ : CochainComplex C ℤ}
@@ -427,12 +430,11 @@ underlying morphism `retraction (K.iCycles (-i)) ≫ K.homologyπ (-i) ≫ g`. -
 lemma linearHomComplexSingleKroneckerSection_apply (i : ℤ) [IsSplitMono (K.iCycles (-i))]
     (g : K.homology (-i) ⟶ Y)
     (φ : (linearHomComplex k K ((singleFunctor C 0).obj Y)).cycles i)
-    (hφ : Cochain.toSingleLinearEquiv (R := k) (neg_add_cancel i)
+    (hφ : Cochain.toSingleEquiv (neg_add_cancel i)
         (((linearHomComplex k K ((singleFunctor C 0).obj Y)).iCycles i).hom φ) =
       retraction (K.iCycles (-i)) ≫ K.homologyπ (-i) ≫ g) :
     linearHomComplexSingleKroneckerSection k K Y i g =
       ((linearHomComplex k K ((singleFunctor C 0).obj Y)).homologyπ i).hom φ := by
-  rw [Cochain.toSingleLinearEquiv_apply, AddEquiv.toFun_eq_coe] at hφ
   let ψ := (linearHomComplexSingleCyclesIso k K Y i).hom.hom φ
   let g' : (K.restriction ComplexShape.embeddingDownIntUpInt).homology i ⟶ Y :=
     (Linear.homCongr k (restrictionDownHomologyIso K i) (Iso.refl Y)).symm g
@@ -446,12 +448,14 @@ lemma linearHomComplexSingleKroneckerSection_apply (i : ℤ) [IsSplitMono (K.iCy
         ComplexShape.embeddingDownIntUpInt ComplexShape.surjective_embeddingDownIntUpInt_f,
       Linear.homCongr_symm_apply, Iso.refl_inv, Category.comp_id, Iso.inv_hom_id_assoc,
       Category.assoc]
-  exact (congrArg (linearHomComplexSingleHomologyIso k K Y i).inv.hom
+  refine (congrArg (linearHomComplexSingleHomologyIso k K Y i).inv.hom
     (TauCeti.ChainComplex.kroneckerSectionOfRetraction_apply i
       (restrictionDownICyclesRetraction K i) (iCycles_restrictionDownICyclesRetraction K i)
-      g' ψ hψ)).trans
-    (linearHomComplexSingleHomologyIso_inv_homologyπ K Y i φ ψ
-      (iCycles_linearHomComplexSingleCyclesIso_hom_apply K Y i φ))
+      g' ψ hψ)).trans ?_
+  rw [← ModuleCat.comp_apply, homologyπ_linearHomComplexSingleHomologyIso_inv,
+    ModuleCat.comp_apply]
+  congr 1
+  rw [← ModuleCat.comp_apply, Iso.hom_inv_id, ModuleCat.id_apply]
 
 /-- `linearHomComplexSingleKroneckerSection` is a right inverse of
 `linearHomComplexSingleKronecker`. -/

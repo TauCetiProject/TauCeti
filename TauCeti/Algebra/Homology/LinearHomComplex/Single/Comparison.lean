@@ -51,10 +51,8 @@ This file establishes `CochainComplex.linearHomComplexSingleIso`, its naturality
   `CochainComplex.homologyMap_precomp_linearHomComplexSingleHomologyIso_inv`,
   `CochainComplex.homologyMap_postcomp_linearHomComplexSingleHomologyIso_hom`,
   `CochainComplex.homologyMap_postcomp_linearHomComplexSingleHomologyIso_inv`,
-  `CochainComplex.homologyπ_linearHomComplexSingleHomologyIso_hom`,
-  `CochainComplex.homologyπ_linearHomComplexSingleHomologyIso_inv`,
-  `CochainComplex.linearHomComplexSingleHomologyIso_hom_homologyπ`, and
-  `CochainComplex.linearHomComplexSingleHomologyIso_inv_homologyπ`: unsigned cohomology comparison
+  `CochainComplex.homologyπ_linearHomComplexSingleHomologyIso_hom`, and
+  `CochainComplex.homologyπ_linearHomComplexSingleHomologyIso_inv`: unsigned cohomology comparison
   isomorphism, naturality, and cocycle formulas.
 -/
 
@@ -153,16 +151,22 @@ def linearHomComplexSingleIso :
     ext α
     exact homSingle_comm (k := k) K Y i α)
 
+private lemma linearHomComplexSingleIso_hom_f_apply_eq_homSingleXEquiv (i : ℤ)
+    (α : Cochain K ((singleFunctor C 0).obj Y) i) :
+    (linearHomComplexSingleIso k K Y).hom.f i α = homSingleXEquiv k K Y i α :=
+  -- the component in degree `i` is `homSingleXEquiv`, read in `ModuleCat` through
+  -- `LinearEquiv.toModuleIso`, whose underlying map is that linear equivalence by definition
+  rfl
+
 /-- In degree `i`, `CochainComplex.linearHomComplexSingleIso` sends a cochain `α` of degree `i`
 to the morphism `K⁻ⁱ ⟶ Y` it consists of (`HomComplex.Cochain.toSingleEquiv`), multiplied by the
 sign `(-1)^(i(i+1)/2)`. -/
 lemma linearHomComplexSingleIso_hom_f_apply (i : ℤ)
     (α : Cochain K ((singleFunctor C 0).obj Y) i) :
     (linearHomComplexSingleIso k K Y).hom.f i α =
-      (i * (i + 1) / 2).negOnePow • Cochain.toSingleEquiv (neg_add_cancel i) α :=
-  -- the component in degree `i` is `homSingleXEquiv`, read in `ModuleCat` through
-  -- `LinearEquiv.toModuleIso`, whose underlying map is that linear equivalence by definition
-  homSingleXEquiv_apply K Y i α
+      (i * (i + 1) / 2).negOnePow • Cochain.toSingleEquiv (neg_add_cancel i) α := by
+  rw [linearHomComplexSingleIso_hom_f_apply_eq_homSingleXEquiv]
+  exact homSingleXEquiv_apply K Y i α
 
 private lemma restrictionXIso_inv_comp_linearHomComplexSingleIso_hom_f_apply (i : ℤ)
     (α : Cochain K ((singleFunctor C 0).obj Y) i) :
@@ -170,8 +174,8 @@ private lemma restrictionXIso_inv_comp_linearHomComplexSingleIso_hom_f_apply (i 
         (ComplexShape.embeddingDownIntUpInt_f i)).inv ≫
         (linearHomComplexSingleIso k K Y).hom.f i α =
       (i * (i + 1) / 2).negOnePow • Cochain.toSingleEquiv (neg_add_cancel i) α := by
-  have hcomp : (linearHomComplexSingleIso k K Y).hom.f i α = homSingleXEquiv k K Y i α := rfl
-  rw [hcomp, homSingleXEquiv_apply, Units.smul_def, Preadditive.comp_zsmul,
+  rw [linearHomComplexSingleIso_hom_f_apply_eq_homSingleXEquiv, homSingleXEquiv_apply,
+    Units.smul_def, Preadditive.comp_zsmul,
     HomComplex.Cochain.restrictionXIso_inv_comp_toSingleEquiv K Y
       ComplexShape.embeddingDownIntUpInt (ComplexShape.embeddingDownIntUpInt_f i)
       (neg_add_cancel i) (ComplexShape.embeddingDownIntUpInt_f_add_self i)]
@@ -419,50 +423,5 @@ lemma homologyπ_linearHomComplexSingleHomologyIso_inv (K : CochainComplex C ℤ
       (linearHomComplexSingleCyclesIso k K Y i).inv ≫
         (linearHomComplex k K ((singleFunctor C 0).obj Y)).homologyπ i :=
   (CommSq.mk (homologyπ_linearHomComplexSingleHomologyIso_hom (k := k) K Y i)).vert_inv.w
-
-/-- On cocycles, `CochainComplex.linearHomComplexSingleHomologyIso` removes the sign
-`(-1)^(i(i + 1) / 2)` and sends the class of a cocycle `φ` directly to the class of
-`Cochain.toSingleEquiv` applied to its underlying cochain, transported along `restrictionXIso`. -/
-lemma linearHomComplexSingleHomologyIso_hom_homologyπ {k} [Ring k] [Linear k C]
-    (K : CochainComplex C ℤ) (Y : C) (i : ℤ)
-    (φ : (linearHomComplex k K ((singleFunctor C 0).obj Y)).cycles i)
-    (ψ : (_root_.ChainComplex.linearYonedaObj
-      (K.restriction ComplexShape.embeddingDownIntUpInt) k Y).cycles i)
-    (hψ : ((_root_.ChainComplex.linearYonedaObj
-      (K.restriction ComplexShape.embeddingDownIntUpInt) k Y).iCycles i).hom ψ =
-      (K.restrictionXIso ComplexShape.embeddingDownIntUpInt
-          (ComplexShape.embeddingDownIntUpInt_f i)).hom ≫
-        Cochain.toSingleEquiv (neg_add_cancel i)
-          (((linearHomComplex k K ((singleFunctor C 0).obj Y)).iCycles i).hom φ)) :
-    (linearHomComplexSingleHomologyIso k K Y i).hom.hom
-        (((linearHomComplex k K ((singleFunctor C 0).obj Y)).homologyπ i).hom φ) =
-      (_root_.ChainComplex.linearYonedaObj
-        (K.restriction ComplexShape.embeddingDownIntUpInt) k Y).homologyπ i ψ := by
-  have hψ' : ψ = (linearHomComplexSingleCyclesIso k K Y i).hom.hom φ :=
-    HomologicalComplex.moduleCat_iCycles_injective _ _
-      (hψ.trans (iCycles_linearHomComplexSingleCyclesIso_hom_apply K Y i φ).symm)
-  rw [hψ', ← ModuleCat.comp_apply, homologyπ_linearHomComplexSingleHomologyIso_hom,
-    ModuleCat.comp_apply]
-
-/-- Inverse form of `CochainComplex.linearHomComplexSingleHomologyIso_hom_homologyπ`:
-`(CochainComplex.linearHomComplexSingleHomologyIso k K Y i).inv` sends the class of `ψ` to the
-class of `φ`. -/
-lemma linearHomComplexSingleHomologyIso_inv_homologyπ {k} [Ring k] [Linear k C]
-    (K : CochainComplex C ℤ) (Y : C) (i : ℤ)
-    (φ : (linearHomComplex k K ((singleFunctor C 0).obj Y)).cycles i)
-    (ψ : (_root_.ChainComplex.linearYonedaObj
-      (K.restriction ComplexShape.embeddingDownIntUpInt) k Y).cycles i)
-    (hψ : ((_root_.ChainComplex.linearYonedaObj
-      (K.restriction ComplexShape.embeddingDownIntUpInt) k Y).iCycles i).hom ψ =
-      (K.restrictionXIso ComplexShape.embeddingDownIntUpInt
-          (ComplexShape.embeddingDownIntUpInt_f i)).hom ≫
-        Cochain.toSingleEquiv (neg_add_cancel i)
-          (((linearHomComplex k K ((singleFunctor C 0).obj Y)).iCycles i).hom φ)) :
-    (linearHomComplexSingleHomologyIso k K Y i).inv.hom
-        ((_root_.ChainComplex.linearYonedaObj
-          (K.restriction ComplexShape.embeddingDownIntUpInt) k Y).homologyπ i ψ) =
-      ((linearHomComplex k K ((singleFunctor C 0).obj Y)).homologyπ i).hom φ := by
-  rw [← linearHomComplexSingleHomologyIso_hom_homologyπ K Y i φ ψ hψ, ← ModuleCat.comp_apply,
-    Iso.hom_inv_id, ModuleCat.id_apply]
 
 end CochainComplex
