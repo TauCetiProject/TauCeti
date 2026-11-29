@@ -15,6 +15,8 @@ public import TauCeti.CategoryTheory.Sites.ConstantSheaf
 public import TauCeti.CategoryTheory.Sites.Point.Comap
 public import TauCeti.CategoryTheory.Sites.Pullback
 
+import Mathlib.CategoryTheory.Sites.LocalProperties
+
 /-!
 # Direct and inverse image of sheaves on the small étale site
 
@@ -471,6 +473,23 @@ instance isLeftAdjoint_overPullback :
       Functor.isoWhiskerLeft _ (U.overSheafEquiv A).unitIso.symm ≪≫ Functor.rightUnitor _)
 
 end Etale
+
+/-- Inverse image along a covering family on the small étale site jointly detects
+isomorphisms of sheaves. -/
+theorem jointlyReflectIsomorphisms_smallEtalePullback {S : Scheme.{u}} {ι : Type*}
+    (U : ι → S.Etale) (hU : (smallEtaleTopology S).CoversTop U) (A : Type*) [Category* A] :
+    JointlyReflectIsomorphisms (C := Sheaf (smallEtaleTopology S) A)
+      (D := fun i ↦ Sheaf (smallEtaleTopology (U i).left) A)
+      (fun i ↦ Hom.smallEtalePullback (X := (U i).left) (Y := S) (U i).hom A) where
+  isIso f hf := by
+    apply (Sheaf.isIso_iff_of_coversTop hU f).2
+    intro i
+    let e := (U i).smallEtalePullbackIsoOver A
+    have : IsIso (((smallEtaleTopology S).overPullback A (U i) ⋙
+        ((U i).overSheafEquiv A).functor).map f) :=
+      ((MorphismProperty.isomorphisms _).arrow_mk_iso_iff
+        (((Functor.mapArrowFunctor _ _).mapIso e).app (Arrow.mk f))).1 (hf i)
+    exact (isIso_iff_of_reflects_iso _ ((U i).overSheafEquiv A).functor).1 this
 
 namespace Hom
 
