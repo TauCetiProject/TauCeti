@@ -278,7 +278,7 @@ lemma ofInclusionMap_comp (g : C(t, t')) (g' : C(t', t''))
 
 /-- Composing two maps of pairs induced by subset inclusions `t ⊆ t'` and `t' ⊆ t''` is the map
 induced by the composite inclusion `t ⊆ t''`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma ofInclusionMap_inclusion_comp {s t s' t' s'' t'' : Set X} (hst : s ⊆ t) (hst' : s' ⊆ t')
     (hst'' : s'' ⊆ t'') (htt' : t ⊆ t') (ht't'' : t' ⊆ t'')
     (hss' : ∀ x : t, (x : X) ∈ s → (ContinuousMap.inclusion htt' x : X) ∈ s')

@@ -267,6 +267,7 @@ lemma totalToOuter_app_ofInclusions {X : TopCat.{u}} {s t w : Set X} (hst : s �
 
 /-- For nested subsets `s ⊆ t ⊆ v ⊆ w`, the inclusion of pairs `(v, s) ⟶ (w, t)` factors through
 `(w, s)` as `innerToTotal` followed by `totalToOuter`. -/
+@[reassoc]
 lemma innerToTotal_comp_totalToOuter_ofInclusions {X : TopCat.{u}} {s t v w : Set X}
     (hst : s ⊆ t) (htv : t ⊆ v) (hvw : v ⊆ w) :
     innerToTotal.app (ofInclusions (hst.trans htv) hvw) ≫
@@ -282,6 +283,7 @@ lemma innerToTotal_comp_totalToOuter_ofInclusions {X : TopCat.{u}} {s t v w : Se
 
 /-- Composing a pair inclusion `(K, L) ⟶ (t, s)` with `innerToTotal` for `s ⊆ t ⊆ w` gives
 the pair inclusion `(K, L) ⟶ (w, s)`. -/
+@[reassoc]
 lemma ofInclusionMap_comp_innerToTotal_app_ofInclusions {X : TopCat.{u}} {L K s t w : Set X}
     (hLK : L ⊆ K) (hK : K ⊆ t) (hL : L ⊆ s) (hst : s ⊆ t) (htw : t ⊆ w) :
     TopPair.ofInclusionMap hLK hst (ContinuousMap.inclusion hK) (fun _ hx ↦ hL hx) ≫
@@ -293,6 +295,7 @@ lemma ofInclusionMap_comp_innerToTotal_app_ofInclusions {X : TopCat.{u}} {L K s 
 
 /-- Composing a map of pairs `(K, L) ⟶ (w, s)` with `totalToOuter` for `s ⊆ t ⊆ w` gives
 the induced map `(K, L) ⟶ (w, t)`. -/
+@[reassoc]
 lemma ofInclusionMap_comp_totalToOuter_app_ofInclusions {X Y : TopCat.{u}} {L K : Set X}
     {s t w : Set Y} (hLK : L ⊆ K) (g : C(K, w)) (hg : ∀ x : K, (x : X) ∈ L → (g x : Y) ∈ s)
     (hst : s ⊆ t) (htw : t ⊆ w) :

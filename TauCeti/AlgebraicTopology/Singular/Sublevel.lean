@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Singular.Contractible
 public import TauCeti.AlgebraicTopology.Singular.Empty
 public import TauCeti.AlgebraicTopology.Singular.FilteredSpace.Finrank
 public import TauCeti.Topology.Order.Sublevel
+import TauCeti.AlgebraicTopology.Singular.Excision
 
 /-!
 # Singular homology of a sublevel pair covering the whole space
@@ -22,7 +23,10 @@ Similarly, if `f ≤ b` everywhere and the sublevel `{f ≤ a}` is contractible 
 pair is `(X, {f ≤ a})` and its relative homology is the homology of `X` in positive degrees
 (`TauCeti.singularHomologyIsoSublevelPairOfContractibleSpace`). This reads the homology of `X` off
 the band above a contractible sublevel, as for the height function on a sphere, whose nonempty
-sublevels below the maximum (`-1 ≤ a < 1`) are contractible.
+sublevels below the maximum (`-1 ≤ a < 1`) are contractible. For a continuous function `f : X → ℝ`,
+excising `{f < a}` from `({f ≤ b}, {f ≤ a'})` identifies the relative homology of
+`({f ≤ b}, {f ≤ a'})` with that of `(f⁻¹[a, b], f⁻¹[a, a'])`
+(`TopPair.isIso_singularHomologyMap_bandCollarPairInclusion`).
 
 Consequently the homology of `X` is controlled by any finite filtration of `X` by sublevels. Let
 `s 0 ≤ s 1 ≤ ⋯ ≤ s (N + 1)` with `s 0 < f ≤ s (N + 1)` everywhere, let `V` be a module over a
@@ -276,3 +280,24 @@ theorem finrank_singularHomology_eq_sum_sublevelPair
 end Filtration
 
 end TauCeti
+
+namespace TopPair
+
+section BandCollar
+
+/-- **Collar excision for continuous real functions.** For a continuous function `f : X → ℝ` and
+`a' ≤ b` with `a < a'` or `a' = b`, excising `{f < a}` from `({f ≤ b}, {f ≤ a'})` shows that
+`TauCeti.bandCollarPairInclusion f a ha'b : (f⁻¹[a, b], f⁻¹[a, a']) ⟶ ({f ≤ b}, {f ≤ a'})`
+induces isomorphisms on relative singular homology in every degree. -/
+theorem isIso_singularHomologyMap_bandCollarPairInclusion
+    {A : Type v} [Category.{w} A] [HasCoproducts.{u} A] [Abelian A] (R : A)
+    {X : Type u} [TopologicalSpace X] {f : X → ℝ} (hf : Continuous f) {a a' b : ℝ}
+    (ha'b : a' ≤ b) (hlt : a < a' ∨ a' = b) (n : ℕ) :
+    IsIso (TopPair.singularHomologyMap (TauCeti.bandCollarPairInclusion f a ha'b) R n) := by
+  obtain ⟨h₁, h₂, U, h₃, h₄, h₅⟩ :=
+    TauCeti.exists_open_cover_bandCollarPairInclusion hf ha'b hlt
+  exact isIso_singularHomologyMap_of_open_cover R _ h₁ h₂ U h₃ h₄ h₅ n
+
+end BandCollar
+
+end TopPair
