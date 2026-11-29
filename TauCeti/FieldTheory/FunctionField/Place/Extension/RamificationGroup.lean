@@ -7,7 +7,6 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Inertia
 public import TauCeti.FieldTheory.FunctionField.Place.Filtration
-public import TauCeti.Algebra.Group.Subgroup.FiniteFiltration
 public import TauCeti.RingTheory.DiscreteValuationRing.Uniformizer
 public import TauCeti.RingTheory.LocalRing.RamificationGroup.Basic
 import TauCeti.RingTheory.LocalRing.RamificationGroup.Graded
