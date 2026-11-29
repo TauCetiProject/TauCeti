@@ -46,8 +46,8 @@ the class. That route is a theorem rather than an instance and needs a `UniformS
 
 * `ContinuousConstSMul.toFirstCountableTopology`, with its additive form
   `ContinuousConstVAdd.toFirstCountableTopology`.
-* `TauCeti.exists_closed_nhds_one_mul_subset`, with its additive form
-  `TauCeti.exists_closed_nhds_zero_add_subset`.
+* `TauCeti.exists_nhds_one_basis_mul_subset`, with its additive form
+  `TauCeti.exists_nhds_zero_basis_add_subset`.
 -/
 
 namespace TauCeti
@@ -83,7 +83,7 @@ containing some `V n`. -/
 at `0` is countably generated, there is a sequence `V : ℕ → Set M` of neighbourhoods of `0` with
 `V 0` closed, `V 0 ⊆ U`, `V (n + 1) + V (n + 1) ⊆ V n` for all `n`, and every neighbourhood of `0`
 containing some `V n`. -/]
-theorem exists_closed_nhds_one_mul_subset {G : Type*} [Group G] [TopologicalSpace G]
+theorem exists_nhds_one_basis_mul_subset {G : Type*} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] [(𝓝 (1 : G)).IsCountablyGenerated] {U : Set G} (hU : U ∈ 𝓝 (1 : G)) :
     ∃ V : ℕ → Set G, IsClosed (V 0) ∧ V 0 ⊆ U ∧ (∀ n, V n ∈ 𝓝 (1 : G)) ∧
       (∀ n, V (n + 1) * V (n + 1) ⊆ V n) ∧ (∀ S ∈ 𝓝 (1 : G), ∃ n, V n ⊆ S) := by

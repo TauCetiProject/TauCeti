@@ -183,7 +183,7 @@ theorem isOpenMap_of_closure_image_mem_nhds [(𝓝 (0 : M)).IsCountablyGenerated
   refine IsTopologicalAddGroup.isOpenMap_iff_nhds_zero.mpr fun S hS ↦ ?_
   rw [Filter.mem_map] at hS
   obtain ⟨V, hV0_closed, hV0_sub, hV_nhds, hV_add, hV_basis⟩ :=
-    exists_closed_nhds_zero_add_subset hS
+    exists_nhds_zero_basis_add_subset hS
   refine Filter.mem_of_superset (h _ (hV_nhds 1)) fun y hy ↦ ?_
   obtain ⟨x, hx, rfl⟩ := mem_image_of_mem_closure_image_of_add_subset f hfc hV0_closed
     (fun n ↦ mem_of_mem_nhds (hV_nhds n)) hV_add hV_basis

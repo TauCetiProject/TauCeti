@@ -162,13 +162,9 @@ theorem isStrictMap_of_baireSpace_range_of_hasZeroSequenceOfUnits (f : E →ₗ[
     (hc : ∀ x : E, ContinuousAt (fun a : R ↦ a • x) 0) : Topology.IsStrictMap (f : E → F) := by
   have hcont : Continuous (f.rangeRestrict : E → f.range) :=
     (continuous_of_continuousAt_zero f hfc).subtype_mk _
-  have hq : IsQuotientMap (f.rangeRestrict : E → f.range) :=
-    TauCeti.HasZeroSequenceOfUnits.isQuotientMap f.rangeRestrict f.surjective_rangeRestrict
-      hcont.continuousAt hc
-  have hcoe : (f.rangeRestrict : E → f.range) = Set.rangeFactorization f :=
-    funext fun _ ↦ Subtype.ext rfl
-  rw [Topology.isStrictMap_iff_isQuotientMap_rangeFactorization, ← hcoe]
-  exact hq
+  exact f.isStrictMap_iff_isOpenQuotientMap_rangeRestrict.mpr
+    ⟨f.surjective_rangeRestrict, hcont, TauCeti.HasZeroSequenceOfUnits.isOpenMap
+      f.rangeRestrict f.surjective_rangeRestrict hcont.continuousAt hc⟩
 
 /-- Variant of `LinearMap.isStrictMap_of_baireSpace_range_of_hasZeroSequenceOfUnits` taking
 `[ContinuousSMul R E]` on the source. -/

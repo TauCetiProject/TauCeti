@@ -397,7 +397,9 @@ theorem finrank_graph {R M M₂ : Type*} [Semiring R] [AddCommMonoid M] [Module 
   intro x y h
   exact congr(($h).1)
 
-/-- A linear map over a semiring induces a linear equivalence between its domain and its graph. -/
+/-- A linear map over a semiring induces a linear equivalence between its domain and its graph,
+extracted from Mathlib's `LinearMap.continuous_of_isClosed_graph`
+(`Mathlib/Analysis/Normed/Operator/Banach.lean`). -/
 def graphEquiv {R E F : Type*} [Semiring R] [AddCommMonoid E] [Module R E]
     [AddCommMonoid F] [Module R F] (f : E →ₗ[R] F) : E ≃ₗ[R] f.graph :=
   (LinearEquiv.ofLeftInverse (f := LinearMap.id.prod f) (g := Prod.fst) fun _ ↦ rfl).trans

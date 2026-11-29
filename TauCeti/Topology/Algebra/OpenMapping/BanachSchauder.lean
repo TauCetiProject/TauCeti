@@ -230,6 +230,16 @@ theorem coe_ofBijectiveOfComplete (f : E →L[R] F) (hf : Bijective f) :
     (ofBijectiveOfComplete f hf : E →L[R] F) = f :=
   ContinuousLinearMap.ext (ofBijectiveOfComplete_apply f hf)
 
+@[simp]
+theorem ofBijectiveOfComplete_symm_apply_apply (f : E →L[R] F) (hf : Bijective f) (x : E) :
+    (ofBijectiveOfComplete f hf).symm (f x) = x := by
+  rw [← ofBijectiveOfComplete_apply f hf x, ContinuousLinearEquiv.symm_apply_apply]
+
+@[simp]
+theorem ofBijectiveOfComplete_apply_symm_apply (f : E →L[R] F) (hf : Bijective f) (y : F) :
+    f ((ofBijectiveOfComplete f hf).symm y) = y := by
+  rw [← ofBijectiveOfComplete_apply f hf, ContinuousLinearEquiv.apply_symm_apply]
+
 end ContinuousLinearEquiv
 
 namespace ContinuousLinearMap
@@ -263,7 +273,7 @@ ring `R` with a zero sequence of units, satisfying
 `u₁.toTopologicalSpace ≤ u₂.toTopologicalSpace` (`u₁` finer than `u₂`), `u₂` `T₀`, `ContinuousSMul`
 for `u₁`, and `ContinuousConstSMul` for `u₂`, then `u₁ = u₂` (and in particular their topologies
 agree). -/
-theorem eq_of_toTopologicalSpace_le_of_complete (R : Type*) {E : Type*} [Ring R]
+theorem eq_of_toTopologicalSpace_le_of_complete {R E : Type*} [Ring R]
     [TopologicalSpace R] [TauCeti.HasZeroSequenceOfUnits R] [AddCommGroup E] [Module R E]
     {u₁ u₂ : UniformSpace E}
     (hu₁ : @IsUniformAddGroup E u₁ _) (hu₂ : @IsUniformAddGroup E u₂ _)
