@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Bott.Thom.TwistedHomology
 public import TauCeti.Topology.VectorBundle.Orientation.TwistedHomology.Basic
+import TauCeti.AlgebraicTopology.Cohomology.Relative
 import TauCeti.Geometry.Manifold.Topology
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
 
@@ -29,7 +30,9 @@ the index:
 * below the index the relative homology vanishes, with coefficients in any abelian category with
   coproducts (`isZero_singularHomology_sublevelPair_of_lt`), since the homology of the Thom pair
   `(ν⁻, ν⁻₀)` vanishes below the rank over the compact base `S`
-  (`TauCeti.isZero_singularHomology_thomPair_of_compactSpace`);
+  (`TauCeti.isZero_singularHomology_thomPair_of_compactSpace`), and the relative cohomology
+  vanishes as well whenever the chain coefficients are projective
+  (`isZero_singularCohomology_sublevelPair_of_lt`);
 * in the degree of the index the relative homology is `H₀(S; o(ν⁻) ⊗ K)`.
 
 For a connected critical submanifold the group `H₀(S; o(ν⁻) ⊗ K)` is `K` when `ν⁻` is orientable
@@ -120,6 +123,23 @@ theorem isZero_singularHomology_sublevelPair_of_lt {r : ℕ}
     obtain ⟨e⟩ := h.nonempty_singularHomology_sublevelPair_iso_thomPair hn hfs hc hac hcb hcompact
       hcrit hdim g hr R k
     exact (isZero_singularHomology_thomPair_of_compactSpace R (by simpa using hk)).of_iso e
+
+include h hfs hc hac hcb hcompact hcrit in
+/-- **Across a Morse–Bott level the relative cohomology vanishes below the index.** Let
+`i : S → M` be a nondegenerate critical submanifold of a smooth function `f` on a Hausdorff,
+second-countable, finite-dimensional, boundaryless manifold, with `f = c` along `i` and Morse
+index `r` at every point of `i`. Let `a < c < b` be such that the band `f⁻¹[a, b]` is compact and
+all its critical points lie on `i`. Then the relative singular cohomology
+`Hᵐ({f ≤ b}, {f ≤ a}; R, N)` vanishes for every `m < r` whenever the chain coefficient object
+`R` is projective. -/
+theorem isZero_singularCohomology_sublevelPair_of_lt {r : ℕ}
+    (hr : ∀ s, manifoldMorseIndex I f (i s) = r)
+    {C : Type*} [Category C] [Abelian C] [HasCoproducts.{u} C] (R : C) [Projective R]
+    (k : Type*) [Ring k] [Linear k C] (N : C) {m : ℕ} (hmr : m < r) :
+    IsZero ((sublevelPair f (hac.trans hcb).le).singularCohomology R k N m) :=
+  TopPair.isZero_singularCohomology_of_isZero_singularHomology _ R N m fun _ hj ↦
+    h.isZero_singularHomology_sublevelPair_of_lt hfs hc hac hcb hcompact hcrit hr R
+      (hj.trans_lt hmr)
 
 variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
   (hdim : finrank ℝ P = finrank ℝ E - finrank ℝ E')

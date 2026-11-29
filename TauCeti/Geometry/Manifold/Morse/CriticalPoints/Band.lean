@@ -19,6 +19,9 @@ This file collects helper lemmas about regular values and critical points on ban
   a band or preimage.
 * `TauCeti.mfderiv_ne_zero_of_isEmpty`: a band whose critical points lie in the range of a map
   from an empty type has nowhere-vanishing manifold derivative.
+* `TauCeti.isCompact_preimage_Icc_of_subset`, `TauCeti.mfderiv_ne_zero_of_notMem_Icc` and
+  `TauCeti.isCompact_and_mfderiv_ne_zero_lowerCollar`: compactness and critical-point freeness of
+  sub-bands and common lower collars around an isolated critical value.
 * `TauCeti.exists_mem_Icc_isCompact_forall_mfderiv_ne_zero`: a compact band starting at a regular
   value begins with a compact collar free of critical points, allowing a degenerate band `a = b`.
 -/
@@ -81,5 +84,46 @@ theorem exists_mem_Icc_isCompact_forall_mfderiv_ne_zero [IsManifold I 1 M]
         (mem_criticalPoints_iff_mfderiv_eq_zero.2 hx)⟩
   · obtain ⟨a', ha', hc, h⟩ := exists_mem_Ioc_isCompact_forall_mfderiv_ne_zero hf hlt hcompact ha
     exact ⟨a', ⟨ha'.1.le, ha'.2⟩, Or.inl ha'.1, hc, h⟩
+
+/-- A sub-band `f⁻¹[a₁, b₁]` of a compact band `f⁻¹[a, b]` of a continuous function is compact. -/
+theorem isCompact_preimage_Icc_of_subset {a b : ℝ} (hf : Continuous f)
+    (hcompact : IsCompact (f ⁻¹' Icc a b)) {a₁ b₁ : ℝ} (ha₁ : a ≤ a₁) (hb₁ : b₁ ≤ b) :
+    IsCompact (f ⁻¹' Icc a₁ b₁) :=
+  hcompact.of_isClosed_subset (isClosed_Icc.preimage hf) (preimage_mono (Icc_subset_Icc ha₁ hb₁))
+
+/-- If every critical point of `f` in the band `f⁻¹[a, b]` lies on the level `c`, then a sub-band
+`f⁻¹[a₁, b₁]` missing the level `c` contains no critical point. -/
+theorem mfderiv_ne_zero_of_notMem_Icc {a b c : ℝ}
+    (hcrit : ∀ x ∈ criticalPoints I f, f x ∈ Icc a b → f x = c) {a₁ b₁ : ℝ} (ha₁ : a ≤ a₁)
+    (hb₁ : b₁ ≤ b) (hc : c ∉ Icc a₁ b₁) (x : M) (h₁ : a₁ ≤ f x) (h₂ : f x ≤ b₁) :
+    mfderiv I 𝓘(ℝ) f x ≠ 0 := fun h₀ ↦ hc <| by
+  rw [← hcrit x (mem_criticalPoints_iff_mfderiv_eq_zero.2 h₀) ⟨ha₁.trans h₁, h₂.trans hb₁⟩]
+  exact ⟨h₁, h₂⟩
+
+/-- For three compact bands around an isolated critical value `c`, the common lower collar
+`[min (min s₁ s₂) s₃, s₀]` up to any `s₀ < c` lies in whichever band achieves the minimum lower
+endpoint, so it is compact and free of critical points. -/
+lemma isCompact_and_mfderiv_ne_zero_lowerCollar (hfc : Continuous f)
+    {c s₁ t₁ s₂ t₂ s₃ t₃ s₀ : ℝ} (hct₁ : c < t₁) (hct₂ : c < t₂) (hct₃ : c < t₃)
+    (hs₀c : s₀ < c)
+    (hcompact₁ : IsCompact (f ⁻¹' Icc s₁ t₁)) (hcompact₂ : IsCompact (f ⁻¹' Icc s₂ t₂))
+    (hcompact₃ : IsCompact (f ⁻¹' Icc s₃ t₃))
+    (hcrit₁ : ∀ x ∈ criticalPoints I f, f x ∈ Icc s₁ t₁ → f x = c)
+    (hcrit₂ : ∀ x ∈ criticalPoints I f, f x ∈ Icc s₂ t₂ → f x = c)
+    (hcrit₃ : ∀ x ∈ criticalPoints I f, f x ∈ Icc s₃ t₃ → f x = c) :
+    IsCompact (f ⁻¹' Icc (min (min s₁ s₂) s₃) s₀) ∧
+      ∀ x, min (min s₁ s₂) s₃ ≤ f x → f x ≤ s₀ → mfderiv I 𝓘(ℝ) f x ≠ 0 := by
+  have of_band {s t : ℝ} (hs : s ≤ min (min s₁ s₂) s₃) (hct : c < t)
+      (hc : IsCompact (f ⁻¹' Icc s t))
+      (hcrit : ∀ x ∈ criticalPoints I f, f x ∈ Icc s t → f x = c) :
+      IsCompact (f ⁻¹' Icc (min (min s₁ s₂) s₃) s₀) ∧
+        ∀ x, min (min s₁ s₂) s₃ ≤ f x → f x ≤ s₀ → mfderiv I 𝓘(ℝ) f x ≠ 0 :=
+    ⟨isCompact_preimage_Icc_of_subset hfc hc hs (hs₀c.trans hct).le,
+      mfderiv_ne_zero_of_notMem_Icc hcrit hs (hs₀c.trans hct).le fun hx ↦ hs₀c.not_ge hx.2⟩
+  rcases min_choice (min s₁ s₂) s₃ with h | h
+  · rcases min_choice s₁ s₂ with h' | h'
+    · exact of_band (h.trans h').ge hct₁ hcompact₁ hcrit₁
+    · exact of_band (h.trans h').ge hct₂ hcompact₂ hcrit₂
+  · exact of_band h.ge hct₃ hcompact₃ hcrit₃
 
 end TauCeti

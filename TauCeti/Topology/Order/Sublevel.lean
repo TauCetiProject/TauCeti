@@ -485,28 +485,9 @@ theorem bandPairInclusion_comp_totalToOuter {X : Type*} [TopologicalSpace X] {β
           (preimage_mono (Icc_subset_Icc_right ha'b) :
             f ⁻¹' Icc a a' ⊆ f ⁻¹' Icc a b)) ≫
         bandCollarPairInclusion f a ha'b := by
-  refine TopPair.hom_ext_of_fst _ ?_
-  have hL : TopPair.Hom.fst (bandPairInclusion f (haa'.trans ha'b) ≫
-      TopTriple.totalToOuter.app (TopTriple.ofInclusions (X := TopCat.of X)
-        (sublevel_mono f haa') (sublevel_mono f ha'b))) =
-      TopPair.Hom.fst (bandPairInclusion f (haa'.trans ha'b)) := by
-    refine (TopPair.Hom.fst_comp (bandPairInclusion f (haa'.trans ha'b)) _).trans ?_
-    rw [TopTriple.totalToOuter_app_fst]
-    exact Category.comp_id _
-  have hR : TopPair.Hom.fst (TopTriple.totalToOuter.app (TopTriple.ofInclusions (X := TopCat.of X)
-        (preimage_mono (singleton_subset_iff.2 ⟨le_rfl, haa'⟩) :
-          f ⁻¹' {a} ⊆ f ⁻¹' Icc a a')
-        (preimage_mono (Icc_subset_Icc_right ha'b) :
-          f ⁻¹' Icc a a' ⊆ f ⁻¹' Icc a b)) ≫
-      bandCollarPairInclusion f a ha'b) =
-      TopPair.Hom.fst (bandCollarPairInclusion f a ha'b) := by
-    refine (TopPair.Hom.fst_comp _ (bandCollarPairInclusion f a ha'b)).trans ?_
-    rw [TopTriple.totalToOuter_app_fst]
-    exact Category.id_comp _
-  rw [hL, hR]
-  refine TopCat.ext fun x ↦ Subtype.ext ?_
-  exact (bandPairInclusion_fst_apply f (haa'.trans ha'b) x).trans
-    (bandCollarPairInclusion_fst_apply f a ha'b x).symm
+  rw [TopTriple.totalToOuter_app_ofInclusions, TopTriple.totalToOuter_app_ofInclusions]
+  unfold bandPairInclusion bandCollarPairInclusion
+  exact TopPair.ofInclusionMap_comp_ofInclusionMap_eq _ _ _ _ _ _ _ _ fun _ ↦ rfl
 
 /-- For a continuous function `f : X → ℝ` and `a' ≤ b` with `a < a'` or `a' = b`, the open sets
 `{f < a'}` (or all of `{f ≤ b}` when `b ≤ a'`) and `{a < f}` form an open cover of `{f ≤ b}`

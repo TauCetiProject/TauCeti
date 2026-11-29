@@ -440,28 +440,22 @@ lemma singularCohomologySublevelPairIsoOfCollars_hom_comp_singularCohomologyMap
       TopPair.singularCohomologyMap (R := R) (k := k) (M := N) (TopPair.ofInclusionMap
         (X := TopCat.of M) (Y := TopCat.of M) hLK (sublevel_mono f (has.trans (hst.trans htb)))
         (ContinuousMap.inclusion (hK.trans (sublevel_mono f htb))) fun _ hx ↦ hL hx) n := by
-  let T := TopTriple.ofInclusions (X := TopCat.of M) (sublevel_mono f (has.trans hst))
-    (sublevel_mono f htb)
-  let T' := TopTriple.ofInclusions (X := TopCat.of M) (sublevel_mono f has) (sublevel_mono f hst)
   let m := TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M) hLK
     (sublevel_mono f (has.trans hst)) (ContinuousMap.inclusion hK) fun _ hx ↦ hL hx
   have hι : TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M) hLK
       (sublevel_mono f (has.trans (hst.trans htb)))
       (ContinuousMap.inclusion (hK.trans (sublevel_mono f htb))) (fun _ hx ↦ hL hx) =
-      m ≫ TopTriple.innerToTotal.app T :=
-    TopPair.hom_ext_of_fst _ <| by
-      ext x
-      exact (TopPair.ofInclusionMap_fst_apply _ _ x).trans (congrArg
-        (fun y ↦ TopPair.Hom.fst (TopTriple.innerToTotal.app T) y)
-        (TopPair.ofInclusionMap_fst_apply (ContinuousMap.inclusion hK) _ x)).symm
-  have hj : m ≫ TopTriple.totalToOuter.app T' = TopPair.ofInclusionMap (X := TopCat.of M)
-      (Y := TopCat.of M) hLK (sublevel_mono f hst) (ContinuousMap.inclusion hK)
-      (fun _ hx ↦ sublevel_mono f has (hL hx)) :=
-    TopPair.hom_ext_of_fst _ <| by
-      ext x
-      exact (congrArg (fun y ↦ TopPair.Hom.fst (TopTriple.totalToOuter.app T') y)
-        (TopPair.ofInclusionMap_fst_apply _ _ x)).trans
-          (TopPair.ofInclusionMap_fst_apply (ContinuousMap.inclusion hK) _ x).symm
+      m ≫ TopTriple.innerToTotal.app (TopTriple.ofInclusions (X := TopCat.of M)
+        (sublevel_mono f (has.trans hst)) (sublevel_mono f htb)) :=
+    (TopTriple.ofInclusionMap_comp_innerToTotal_app_ofInclusions (X := TopCat.of M)
+      hLK hK hL (sublevel_mono f (has.trans hst)) (sublevel_mono f htb)).symm
+  have hj : m ≫ TopTriple.totalToOuter.app (TopTriple.ofInclusions (X := TopCat.of M)
+        (sublevel_mono f has) (sublevel_mono f hst)) =
+      TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M) hLK (sublevel_mono f hst)
+        (ContinuousMap.inclusion hK) (fun _ hx ↦ sublevel_mono f has (hL hx)) :=
+    TopTriple.ofInclusionMap_comp_totalToOuter_app_ofInclusions (X := TopCat.of M) hLK
+      (ContinuousMap.inclusion hK) (fun _ hx ↦ hL hx)
+      (sublevel_mono f has) (sublevel_mono f hst)
   rw [hι, ← hj]
   exact ((singularCohomologySublevelPairIsoOfCollars R k N hf has hst htb hcompact₁ hcompact₂ hreg₁
       hreg₂ n).hom ≫= TopPair.singularCohomologyMap_comp m _ n).trans <|
@@ -591,16 +585,9 @@ theorem isIso_singularCohomologyMap_sublevelPair_of_collar (hf : ContMDiff I �
   have hfac : TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M)
       (sublevel_mono f (hls.trans hsv)) (sublevel_mono f (hsv.trans hvt))
       (ContinuousMap.inclusion (sublevel_mono f hvt)) (fun _ hx ↦ sublevel_mono f hls hx) =
-      m₁ ≫ m₂ := by
-    refine TopPair.hom_ext_of_fst _ <| by
-      ext x
-      apply Subtype.ext
-      refine (congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply
-        (ContinuousMap.inclusion (sublevel_mono f hvt)) _ x)).trans ?_
-      refine (congrArg (fun g ↦ (g x).val)
-        (TopTriple.innerToTotal_app_fst (T := T₁))).symm.trans ?_
-      exact (congrArg (fun g ↦ (g (TopPair.Hom.fst m₁ x)).val)
-        (TopTriple.totalToOuter_app_fst (T := T₂))).symm
+      m₁ ≫ m₂ :=
+    (TopTriple.innerToTotal_comp_totalToOuter_ofInclusions (X := TopCat.of M)
+      (sublevel_mono f hls) (sublevel_mono f hsv) (sublevel_mono f hvt)).symm
   rw [hfac, TopPair.singularCohomologyMap_comp]
   exact IsIso.comp_isIso' h₂ h₁
 
@@ -637,13 +624,8 @@ private lemma singularCohomologySublevelPairIsoOfCriticalValue_hom_comp_inclusio
         (sublevel_mono f (hs'c.trans hct').le)
         (ContinuousMap.inclusion (sublevel_mono f (min_le_right t t')))
         fun _ hx ↦ (hx : f _ ≤ min s s').trans (min_le_right s s') := by
-    refine Eq.trans ?_ (TopPair.ofInclusionMap_comp (X := TopCat.of M) (Y := TopCat.of M)
-      (Z := TopCat.of M) (sublevel_mono f (hs'c.trans hct').le)
-      (ContinuousMap.inclusion (sublevel_mono f hvt))
-      (ContinuousMap.inclusion (sublevel_mono f (min_le_right t t')))
-      (fun _ hx ↦ sublevel_mono f hls hx)
-      (fun _ hx ↦ (hx : f _ ≤ min s s').trans (min_le_right s s')))
-    congr 1
+    symm
+    exact TopPair.ofInclusionMap_inclusion_comp (X := TopCat.of M) _ _ _ _ _ _ _
   have hL : TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M)
       (sublevel_mono f hlv) (sublevel_mono f (hsc.trans hct).le)
       (ContinuousMap.inclusion (sublevel_mono f (hvt.trans (min_le_left t t'))))
@@ -653,13 +635,8 @@ private lemma singularCohomologySublevelPairIsoOfCriticalValue_hom_comp_inclusio
         (sublevel_mono f (hsc.trans hct).le)
         (ContinuousMap.inclusion (sublevel_mono f (min_le_left t t')))
         fun _ hx ↦ (hx : f _ ≤ min s s').trans (min_le_left s s') := by
-    refine Eq.trans ?_ (TopPair.ofInclusionMap_comp (X := TopCat.of M) (Y := TopCat.of M)
-      (Z := TopCat.of M) (sublevel_mono f (hsc.trans hct).le)
-      (ContinuousMap.inclusion (sublevel_mono f hvt))
-      (ContinuousMap.inclusion (sublevel_mono f (min_le_left t t')))
-      (fun _ hx ↦ sublevel_mono f hls hx)
-      (fun _ hx ↦ (hx : f _ ≤ min s s').trans (min_le_left s s')))
-    congr 1
+    symm
+    exact TopPair.ofInclusionMap_inclusion_comp (X := TopCat.of M) _ _ _ _ _ _ _
   rw [hR, hL, TopPair.singularCohomologyMap_comp, TopPair.singularCohomologyMap_comp,
     singularCohomologySublevelPairIsoOfCriticalValue_hom_comp_singularCohomologyMap_assoc]
 

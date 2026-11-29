@@ -268,6 +268,20 @@ lemma ofInclusionMap_comp (g : C(t, t')) (g' : C(t', t''))
       ofInclusionMap hst hst' g hg ≫ ofInclusionMap hst' hst'' g' hg' := by
   ext : 2 <;> rfl
 
+/-- Composing two maps of pairs induced by subset inclusions `t ⊆ t'` and `t' ⊆ t''` is the map
+induced by the composite inclusion `t ⊆ t''`. -/
+@[reassoc]
+lemma ofInclusionMap_inclusion_comp {s t s' t' s'' t'' : Set X} (hst : s ⊆ t) (hst' : s' ⊆ t')
+    (hst'' : s'' ⊆ t'') (htt' : t ⊆ t') (ht't'' : t' ⊆ t'')
+    (hss' : ∀ x : t, (x : X) ∈ s → (ContinuousMap.inclusion htt' x : X) ∈ s')
+    (hs's'' : ∀ x : t', (x : X) ∈ s' → (ContinuousMap.inclusion ht't'' x : X) ∈ s'') :
+    ofInclusionMap hst hst' (ContinuousMap.inclusion htt') hss' ≫
+        ofInclusionMap hst' hst'' (ContinuousMap.inclusion ht't'') hs's'' =
+      ofInclusionMap hst hst'' (ContinuousMap.inclusion (htt'.trans ht't''))
+        (fun x hx ↦ hs's'' (ContinuousMap.inclusion htt' x) (hss' x hx)) := by
+  rw [← ofInclusionMap_comp]
+  ext x : 2 <;> rfl
+
 variable {hst''} in
 /-- Two composites `(t, s) ⟶ (t', s') ⟶ (t'', s'')` and `(t, s) ⟶ (t₀, s₀) ⟶ (t'', s'')` of maps
 of pairs induced by continuous maps of subspaces agree whenever the composites of the continuous
