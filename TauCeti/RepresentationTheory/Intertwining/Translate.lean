@@ -13,16 +13,17 @@ import TauCeti.Algebra.Module.LinearMap.UnitSMul
 
 A linear map into a representation can be translated before applying an equivariant operator.
 The resulting family is obtained by translating a single map in the target representation.
-A unit normalization changes the vectors in the family, but not their image submodules.
-In particular, one can compare normalized Poincaré maps with the unnormalized projections
-when selecting translates whose images span a large subspace.
+Scaling a map by a unit leaves its image submodule unchanged.
+This is useful when selecting translates whose images span a large subspace.
 
-For the normalized Poincaré maps, take `P` to be the Poincaré map, `f` to be
-`IntertwiningMap.centralAlgebraMul` for the central element `|G| • e₀`, and `c = c_B · c_ss⁻¹`.
-Then `(c • f).translateComp P g` is the normalized translate;
-`IntertwiningMap.range_smul_translateComp_of_isUnit` identifies its image.
-This application is motivated by `New.Data.coe_normalizedPoincare` and
-`New.Data.range_normalizedPoincare` in `grh/src/New/Reduction/ShortAndEnough.lean` of
+For a representation `ρ` of `G` over a commutative semiring `A`, a central element `z` of the
+monoid algebra `A[G]` gives the endointertwiner `f := IntertwiningMap.centralAlgebraMul ρ hz`,
+where `hz` witnesses centrality. For a linear map `P` into the space of `ρ`, a unit scalar `c`,
+and `g : G`, `IntertwiningMap.range_smul_translateComp_of_isUnit` identifies the image of
+`(c • f).translateComp P g` with `(f.toLinearMap.comp P).range.map (ρ g)`.
+The motivating application to normalized Poincaré maps comes from
+`New.Data.coe_normalizedPoincare` and `New.Data.range_normalizedPoincare` in
+`grh/src/New/Reduction/ShortAndEnough.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207).
 -/
 
