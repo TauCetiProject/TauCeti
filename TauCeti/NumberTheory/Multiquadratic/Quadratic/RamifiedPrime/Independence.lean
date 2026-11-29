@@ -79,6 +79,11 @@ open NumberField (ramifiedPrimes)
 
 namespace TauCeti.Multiquadratic
 
+/-- A squarefree integer equal to a square is `1`. -/
+private theorem eq_one_of_squarefree_of_eq_sq {m c : ℤ} (hmsf : Squarefree m) (h : m = c ^ 2) :
+    m = 1 :=
+  Int.eq_of_squarefree_of_isSquare_mul hmsf squarefree_one (by rw [mul_one, h]; exact IsSquare.sq c)
+
 /-- The `d ≡ 1 (mod 4)` branch of the ramified-prime independence computation: a positive
 squarefree divisor `m` of `n > 1` with `4m` represented by the form `A² + n B²` is `1` or `n`. -/
 private theorem eq_one_or_eq_of_four_mul_eq_sq_add {n m A B : ℤ} (hn : 1 < n) (hnodd : ¬ (2 ∣ n))
@@ -90,8 +95,7 @@ private theorem eq_one_or_eq_of_four_mul_eq_sq_add {n m A B : ℤ} (hn : 1 < n) 
     have h2 : (2 : ℤ) ∣ A := Int.prime_two.dvd_of_dvd_pow ⟨2 * m, by rw [h4]; ring⟩
     obtain ⟨c, rfl⟩ := h2
     have hmc : m = c ^ 2 := by linarith
-    exact Int.eq_of_squarefree_of_isSquare_mul hmsf squarefree_one
-      (by simpa [hmc] using IsSquare.sq c)
+    exact eq_one_of_squarefree_of_eq_sq hmsf hmc
   · have hB1 : 1 ≤ B ^ 2 := by
       rcases lt_or_gt_of_ne hB with h' | h' <;> nlinarith
     obtain ⟨k, hk⟩ := hdvd
@@ -109,8 +113,7 @@ private theorem eq_one_or_eq_of_four_mul_eq_sq_add {n m A B : ℤ} (hn : 1 < n) 
       have hB2 : B ^ 2 = 1 := le_antisymm (by nlinarith [sq_nonneg A]) hB1
       rw [hk, hB2] at h
       have hmA : m = A ^ 2 := by linarith
-      exact Int.eq_of_squarefree_of_isSquare_mul hmsf squarefree_one
-        (by simpa [hmA] using IsSquare.sq A)
+      exact eq_one_of_squarefree_of_eq_sq hmsf hmA
 
 /-- The `d ≢ 1 (mod 4)` branch of the ramified-prime independence computation: a positive
 squarefree divisor `m` of `2n` with `n > 1` squarefree and `m` represented by the form
@@ -120,8 +123,7 @@ private theorem eq_one_or_eq_of_eq_sq_add {n m A B : ℤ} (hn : 1 < n) (hnsf : S
     m = 1 ∨ m = n := by
   rcases eq_or_ne B 0 with rfl | hB
   · have hmA : m = A ^ 2 := by linarith
-    exact Or.inl (Int.eq_of_squarefree_of_isSquare_mul hmsf squarefree_one
-      (by simpa [hmA] using IsSquare.sq A))
+    exact Or.inl (eq_one_of_squarefree_of_eq_sq hmsf hmA)
   · have hB1 : 1 ≤ B ^ 2 := by
       rcases lt_or_gt_of_ne hB with h' | h' <;> nlinarith
     have hnpos : (0 : ℤ) < n := by omega
@@ -144,8 +146,7 @@ private theorem eq_one_or_eq_of_eq_sq_add {n m A B : ℤ} (hn : 1 < n) (hnsf : S
         rcases hBpm with rfl | rfl <;> norm_num
       rw [hB2, hm2n] at h
       have hnA : n = A ^ 2 := by linarith
-      have := Int.eq_of_squarefree_of_isSquare_mul hnsf squarefree_one
-        (by simpa [hnA] using IsSquare.sq A)
+      have := eq_one_of_squarefree_of_eq_sq hnsf hnA
       omega
     · right; omega
 

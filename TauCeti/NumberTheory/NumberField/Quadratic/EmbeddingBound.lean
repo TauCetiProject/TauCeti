@@ -218,8 +218,7 @@ theorem sqrtEmbedding_algebraMap_eq (r : ℤ) (z : QuadraticAlgebra ℤ r 0) :
         (algebraMap (QuadraticAlgebra ℤ r 0) (QuadraticAlgebra ℚ r ((0 : ℤ) : ℚ)) z) =
       (z.re : ℂ) + (z.im : ℂ) * Complex.sqrt r := by
   rw [algHom_algebraMap_eq, sqrtEmbedding_omega]
-  push_cast
-  rfl
+  simp only [Rat.cast_intCast]
 
 /-- Coordinate evaluation of `QuadraticAlgebra.negSqrtEmbedding` on `ℤ[√r]`. -/
 theorem negSqrtEmbedding_algebraMap_eq (r : ℤ) (z : QuadraticAlgebra ℤ r 0) :
