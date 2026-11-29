@@ -12,8 +12,9 @@ public import Mathlib.CategoryTheory.Sites.Hypercover.One
 
 This file complements `Mathlib.CategoryTheory.Sites.Hypercover.One` by providing a pointwise
 extensionality lemma for pre-`1`-hypercovers sharing the same index types and injectivity of
-`OneHypercover.toPreOneHypercover`. It also transports a 1-hypercover and its sheaf multifork
-along an isomorphism of its apex.
+`OneHypercover.toPreOneHypercover`. It also pushes a pre-`1`-hypercover forward along a morphism
+of its apex, extending `PreZeroHypercover.pushforward`, and builds the Čech `1`-hypercover of a
+covering family whose pairwise pullbacks exist.
 
 ## Main results
 
@@ -21,9 +22,19 @@ along an isomorphism of its apex.
   `PreOneHypercover`s with equal index types `I₀` and `I₁`.
 * `CategoryTheory.GrothendieckTopology.OneHypercover.toPreOneHypercover_injective`: two
   `J`-`1`-hypercovers with equal underlying pre-`1`-hypercovers are equal.
+* `CategoryTheory.PreZeroHypercover.sieve₀_pushforward_hom`: along an isomorphism of apices, the
+  degree-zero sieve of the pushforward is a pullback of the original one.
+* `CategoryTheory.PreOneHypercover.pushforward`: compose the augmentation with a morphism
+  `X ⟶ Y`, keeping the degree-one data.
+* `CategoryTheory.PreOneHypercover.isLimitMultiforkPushforwardEquiv`: along an isomorphism of
+  apices, the pushforward does not change whether the sheaf multifork is a limit.
+* `CategoryTheory.GrothendieckTopology.OneHypercover.pushforwardOfIso`: the pushforward of a
+  `1`-hypercover along an isomorphism of apices.
+* `CategoryTheory.PreZeroHypercover.toOneHypercover`: the Čech `1`-hypercover of a covering
+  pre-`0`-hypercover with pairwise pullbacks.
 -/
 
-public section
+@[expose] public section
 
 universe w v u
 
@@ -65,50 +76,105 @@ lemma toPreOneHypercover_injective {C : Type u} [Category.{v} C]
     Function.Injective (toPreOneHypercover : J.OneHypercover.{w} S → PreOneHypercover.{w} S) :=
   fun ⟨_, _, _⟩ ⟨_, _, _⟩ h ↦ by cases h; rfl
 
-open Limits Opposite
+end CategoryTheory.GrothendieckTopology.OneHypercover
 
-variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
-  {X Y : C} (E : J.OneHypercover.{w} X) (e : X ≅ Y)
+open CategoryTheory Limits Opposite
 
-private def postcomposeIsoPre : PreOneHypercover.{w} Y where
-  I₀ := E.I₀
-  X := E.X
-  f i := E.f i ≫ e.hom
+namespace CategoryTheory.PreZeroHypercover
+
+/-- Along an isomorphism `e : X ≅ Y`, the degree-zero sieve of the pushforward is the pullback
+of the original degree-zero sieve along `e.inv`. -/
+@[simp]
+lemma sieve₀_pushforward_hom {C : Type u} [Category.{v} C] {X Y : C}
+    (E : PreZeroHypercover.{w} X) (e : X ≅ Y) :
+    (E.pushforward e.hom).sieve₀ = E.sieve₀.pullback e.inv :=
+  (Sieve.pullback_ofArrows_of_iso E.X E.f e.symm).symm
+
+end CategoryTheory.PreZeroHypercover
+
+namespace CategoryTheory.PreOneHypercover
+
+variable {C : Type u} [Category.{v} C] {X Y Z : C}
+
+/-- Compose the augmentation of a pre-`1`-hypercover with a morphism `f : X ⟶ Y`, keeping the
+degree-one data. This extends `PreZeroHypercover.pushforward`. -/
+@[simps toPreZeroHypercover I₁ Y p₁ p₂]
+def pushforward (f : X ⟶ Y) (E : PreOneHypercover.{w} X) : PreOneHypercover.{w} Y where
+  toPreZeroHypercover := E.toPreZeroHypercover.pushforward f
   I₁ := E.I₁
   Y := E.Y
   p₁ := E.p₁
   p₂ := E.p₂
-  w i j k := by simp only [← Category.assoc, E.w]
+  w _ _ k := (Category.assoc _ _ _).symm.trans ((E.w k =≫ f).trans (Category.assoc _ _ _))
 
-private lemma postcomposeIsoPre_sieve₀ :
-    (postcomposeIsoPre E e).sieve₀ = E.sieve₀.pullback e.inv := by
-  -- The degree-zero arrows are those of E followed by the apex isomorphism.
-  change Sieve.ofArrows E.X (fun i ↦ E.f i ≫ e.hom) =
-    (Sieve.ofArrows E.X E.f).pullback e.inv
-  exact (Sieve.pullback_ofArrows_of_iso E.X E.f e.symm).symm
+variable (E : PreOneHypercover.{w} X)
 
-/-- Postcomposing the augmentation of a 1-hypercover with an isomorphism changes its apex. -/
-def postcomposeIso : J.OneHypercover.{w} Y where
-  toPreOneHypercover := postcomposeIsoPre E e
-  mem₀ := postcomposeIsoPre_sieve₀ E e ▸ J.pullback_stable e.inv E.mem₀
-  mem₁ i j _ p₁ p₂ h := by
-    apply E.mem₁ i j p₁ p₂
-    apply (cancel_mono e.hom).mp
-    exact ((Category.assoc p₁ (E.f i) e.hom).trans h).trans
-      (Category.assoc p₂ (E.f j) e.hom).symm
-
+/-- The augmentation of the pushforward is the original augmentation followed by `f`. -/
 @[simp]
-theorem postcomposeIso_sieve₀ :
-    (postcomposeIso E e).sieve₀ = E.sieve₀.pullback e.inv :=
-  postcomposeIsoPre_sieve₀ E e
+lemma pushforward_f (f : X ⟶ Y) (i : (E.pushforward f).I₀) :
+    (E.pushforward f).f i = E.f i ≫ f :=
+  rfl
 
-/-- The sheaf multifork condition is unchanged under this change of apex. -/
-def isLimitMultiforkPostcomposeIso {A : Type*} [Category* A] (P : Cᵒᵖ ⥤ A)
-    (h : IsLimit (E.multifork P)) :
-    IsLimit ((postcomposeIso E e).multifork P) := by
-  refine h.ofIsoLimit (Multifork.ext (P.mapIso e.op).symm ?_)
-  intro i
-  change P.map e.inv.op ≫ P.map (E.f i ≫ e.hom).op = P.map (E.f i).op
-  rw [← P.map_comp, ← op_comp, Category.assoc, Iso.hom_inv_id, Category.comp_id]
+/-- Pushing forward along the identity does nothing. -/
+@[simp]
+lemma pushforward_id : E.pushforward (𝟙 X) = E :=
+  ext_sameIndex (fun _ ↦ rfl) (fun _ ↦ heq_of_eq (Category.comp_id _)) (fun _ _ _ ↦ rfl)
+    (fun _ _ _ ↦ HEq.rfl) (fun _ _ _ ↦ HEq.rfl)
+
+/-- Pushing forward along a composite is pushing forward along each morphism in turn. -/
+lemma pushforward_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
+    E.pushforward (f ≫ g) = (E.pushforward f).pushforward g :=
+  ext_sameIndex (fun _ ↦ rfl) (fun _ ↦ heq_of_eq (Category.assoc _ _ _).symm)
+    (fun _ _ _ ↦ rfl) (fun _ _ _ ↦ HEq.rfl) (fun _ _ _ ↦ HEq.rfl)
+
+/-- The degree-one sieves are unchanged by pushforward. -/
+@[simp]
+lemma sieve₁_pushforward (f : X ⟶ Y) {i₁ i₂ : (E.pushforward f).I₀} {W : C}
+    (p₁ : W ⟶ (E.pushforward f).X i₁) (p₂ : W ⟶ (E.pushforward f).X i₂) :
+    (E.pushforward f).sieve₁ p₁ p₂ = E.sieve₁ (i₁ := i₁) (i₂ := i₂) p₁ p₂ :=
+  rfl
+
+/-- Along an isomorphism `e : X ≅ Y`, the sheaf multifork of the pushforward is a limit exactly
+when the sheaf multifork of `E` is one. -/
+def isLimitMultiforkPushforwardEquiv {A : Type*} [Category* A] (e : X ≅ Y) (P : Cᵒᵖ ⥤ A) :
+    IsLimit ((E.pushforward e.hom).multifork P) ≃ IsLimit (E.multifork P) :=
+  -- The legs are `P.map (E.f i ≫ e.hom).op` and `P.map (E.f i).op`, and both multiforks share
+  -- the degree-one data, so the cone points are related by `P.mapIso e.op`.
+  IsLimit.equivIsoLimit (Multifork.ext (P.mapIso e.op) fun _ ↦ (P.map_comp _ _).symm)
+
+end CategoryTheory.PreOneHypercover
+
+namespace CategoryTheory.GrothendieckTopology.OneHypercover
+
+variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C} {X Y : C}
+
+/-- The pushforward of a `1`-hypercover along an isomorphism `e : X ≅ Y` of its apex. -/
+@[simps toPreOneHypercover]
+def pushforwardOfIso (E : J.OneHypercover.{w} X) (e : X ≅ Y) : J.OneHypercover.{w} Y where
+  toPreOneHypercover := E.toPreOneHypercover.pushforward e.hom
+  mem₀ := by
+    simpa only [PreOneHypercover.pushforward_toPreZeroHypercover,
+      PreZeroHypercover.sieve₀_pushforward_hom] using J.pullback_stable e.inv E.mem₀
+  mem₁ i₁ i₂ W p₁ p₂ h := by
+    rw [PreOneHypercover.sieve₁_pushforward]
+    simp only [PreOneHypercover.pushforward_f] at h
+    exact E.mem₁ i₁ i₂ p₁ p₂ ((cancel_mono e.hom).mp
+      ((Category.assoc _ _ _).trans (h.trans (Category.assoc _ _ _).symm)))
 
 end CategoryTheory.GrothendieckTopology.OneHypercover
+
+namespace CategoryTheory.PreZeroHypercover
+
+variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C} {X : C}
+
+/-- The Čech `1`-hypercover of a covering pre-`0`-hypercover whose pairwise pullbacks exist:
+the degree-one objects are the pairwise pullbacks themselves. This is the
+Grothendieck-topology form of `Precoverage.ZeroHypercover.toOneHypercover`. -/
+@[simps! toPreOneHypercover]
+noncomputable def toOneHypercover (E : PreZeroHypercover.{w} X) [E.HasPullbacks]
+    (hE : E.sieve₀ ∈ J X) : J.OneHypercover.{w} X :=
+  .mk' E.toPreOneHypercover hE fun i₁ i₂ ↦ by
+    rw [sieve₁'_toPreOneHypercover_eq_top E i₁ i₂]
+    exact J.top_mem _
+
+end CategoryTheory.PreZeroHypercover
