@@ -226,32 +226,24 @@ private theorem forall_posSemidef_norm_sub_one_lt_subgroupOf {𝕜 : Type*} [RCL
   let : Fintype (Γ ⧸ H) := Subgroup.fintypeQuotientOfFiniteIndex
   let N : ℕ := Fintype.card (Γ ⧸ H)
   have hNpos : (0 : ℝ) < N := Nat.cast_pos.mpr Fintype.card_pos
-  -- Choose a section `s : Γ ⧸ H → Γ` fixing the identity coset `x₀`.
-  let x₀ : Γ ⧸ H := ((1 : Γ) : Γ ⧸ H)
-  let s : Γ ⧸ H → Γ := Function.update Quotient.out x₀ 1
-  have hs (x : Γ ⧸ H) : (s x : Γ ⧸ H) = x := by
-    have hout : ((↑) : Γ → Γ ⧸ H) ∘ Quotient.out = id := funext Quotient.out_eq
-    have hcomp : ((↑) : Γ → Γ ⧸ H) ∘ s = id := by
-      dsimp only [s]
-      rw [Function.comp_update, hout, Function.update_eq_self_iff]
-      simp only [id_eq, x₀]
-    exact congrFun hcomp x
-  have hs1 : s x₀ = 1 := Function.update_self x₀ 1 Quotient.out
   intro ε hε
   obtain ⟨F, δ, hδ, hFδ⟩ := hΛ (ε ^ 2 / (2 * N)) (by positivity)
-  refine ⟨TauCeti.inducedFunSamples hs F, δ, hδ, fun φ hφ h1 hφF h hh ↦ ?_⟩
-  -- Induce `φ` to `Γ` via `s`; closeness on `inducedFunSamples hs F` makes `ψ` close to `1` on `F`,
-  -- hence on `Λ`.
-  let ψ : Γ → 𝕜 := TauCeti.inducedFun s φ
+  refine ⟨TauCeti.inducedFunSamples H.mk_sectionFixingOne F, δ, hδ,
+    fun φ hφ h1 hφF h hh ↦ ?_⟩
+  -- Induce `φ` to `Γ` via `H.sectionFixingOne`; closeness on `inducedFunSamples` makes `ψ` close
+  -- to `1` on `F`, hence on `Λ`.
+  let ψ : Γ → 𝕜 := TauCeti.inducedFun H.sectionFixingOne φ
   have hψF : ∀ g ∈ F, ‖ψ g - 1‖ < δ :=
-    TauCeti.norm_inducedFun_sub_one_lt_of_mem_samples hs hφF
+    TauCeti.norm_inducedFun_sub_one_lt_of_mem_samples H.mk_sectionFixingOne hφF
   have hψh : ‖ψ (h : Γ) - 1‖ < ε ^ 2 / (2 * N) :=
-    hFδ ψ (TauCeti.posSemidef_inducedFun s hφ) ((TauCeti.inducedFun_one s φ).trans h1) hψF h hh
+    hFδ ψ (TauCeti.posSemidef_inducedFun H.sectionFixingOne hφ)
+      ((TauCeti.inducedFun_one H.sectionFixingOne φ).trans h1) hψF h hh
   -- Convert the bound on `ψ h` back to `‖φ h - 1‖` via the real-part averaging inequality.
   have hre_ψ : 1 - RCLike.re (ψ (h : Γ)) < ε ^ 2 / (2 * N) :=
     (RCLike.one_sub_re_le_norm_sub_one (ψ h)).trans_lt hψh
   have hre_h : 1 - RCLike.re (φ h) ≤ (N : ℝ) * (1 - RCLike.re (ψ (h : Γ))) :=
-    TauCeti.one_sub_re_le_card_mul_one_sub_re_inducedFun hs hs1 hφ h1 h
+    TauCeti.one_sub_re_le_card_mul_one_sub_re_inducedFun
+      H.mk_sectionFixingOne H.sectionFixingOne_one hφ h1 h
   have hre_lt : 1 - RCLike.re (φ h) < ε ^ 2 / 2 := by
     have hmul : (N : ℝ) * (ε ^ 2 / (2 * N)) = ε ^ 2 / 2 := by field_simp [hNpos.ne']
     nlinarith
