@@ -14,15 +14,15 @@ import TauCeti.Analysis.Convex.SpectralFunction.Monotone
 
 At a local maximum of `ψ - φ`, the Levi form of the difference is nonpositive, so each
 eigenvalue of `α + i ∂∂bar ψ` is bounded above by the corresponding eigenvalue of
-`α + i ∂∂bar φ`. Evaluating an elliptic admissible function preserves the inequality when its
-domain is stable under adding the positive orthant.
+`α + i ∂∂bar φ`. A differentiable function with nonnegative coordinate derivatives preserves
+the inequality on an open domain stable under adding the positive orthant.
 
 * `TauCeti.SmoothTwoForm.Compatible.relEigenvalueFunction_le_of_isLocalMax_sub` compares the
   eigenvalue vectors.
+* `Compatible.apply_relEigenvalueFunction_le_of_isLocalMax_sub_of_nonneg_partials`
+  compares their values under any such function.
 * `TauCeti.SmoothTwoForm.Compatible.apply_relEigenvalueFunction_le_of_isLocalMax_sub` compares
   their values under an admissible function.
-
-These are the pointwise comparisons in the ComplexHessianEquations roadmap, §4.1.
 -/
 
 public section
@@ -59,6 +59,24 @@ theorem Compatible.relEigenvalueFunction_le_of_isLocalMax_sub
   simp only [ddbarSesqForm_apply, ddbarHermitianForm_def, two_mul, add_re]
   linarith
 
+/-- At a local maximum of `ψ - φ`, comparison of the relative spectra is preserved by a
+differentiable function with nonnegative coordinate derivatives. Openness and stability under
+positive increments put the larger spectrum in the domain once the smaller spectrum belongs. -/
+theorem Compatible.apply_relEigenvalueFunction_le_of_isLocalMax_sub_of_nonneg_partials
+    (hκ : κ.Compatible (SmoothAlmostComplexStructure.ofComplexManifold E X))
+    (hα : ∀ u v : E, α x ![I • u, I • v] = α x ![u, v])
+    (hφ : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 φ x) (hψ : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 ψ x)
+    (hmax : IsLocalMax (ψ - φ) x) {Γ : Set (Fin (finrank ℂ E) → ℝ)}
+    {f : (Fin (finrank ℂ E) → ℝ) → ℝ}
+    (hΓo : IsOpen Γ)
+    (hΓ : ∀ μ ∈ Γ, ∀ d : Fin (finrank ℂ E) → ℝ, (∀ i, 0 < d i) → μ + d ∈ Γ)
+    (hf : DifferentiableOn ℝ f Γ)
+    (hf' : ∀ μ ∈ Γ, ∀ i, 0 ≤ fderiv ℝ f μ (Pi.single i 1))
+    (hψΓ : relEigenvalueFunction E κ α ψ x ∈ Γ) :
+    f (relEigenvalueFunction E κ α ψ x) ≤ f (relEigenvalueFunction E κ α φ x) :=
+  le_of_le_of_forall_fderiv_single_nonneg hΓo hΓ hf hf' hψΓ
+    (hκ.relEigenvalueFunction_le_of_isLocalMax_sub hα hφ hψ hmax)
+
 /-- At a local maximum of `ψ - φ`, an elliptic admissible function evaluated on the relative
 spectrum for `ψ` is bounded above by its value for `φ`. Membership of the former spectrum in the
 domain suffices, since stability under positive increments and openness imply upward closure. -/
@@ -72,8 +90,8 @@ theorem Compatible.apply_relEigenvalueFunction_le_of_isLocalMax_sub
     (hΓ : ∀ μ ∈ Γ, ∀ d : Fin (finrank ℂ E) → ℝ, (∀ i, 0 < d i) → μ + d ∈ Γ)
     (hψΓ : relEigenvalueFunction E κ α ψ x ∈ Γ) :
     f (relEigenvalueFunction E κ α ψ x) ≤ f (relEigenvalueFunction E κ α φ x) :=
-  le_of_le_of_forall_fderiv_single_nonneg hf.isAdmissibleCone.isOpen hΓ
-    (hf.contDiffOn.differentiableOn (by decide)) (fun _ hμ i ↦ (hf.fderiv_single_pos hμ i).le)
-    hψΓ (hκ.relEigenvalueFunction_le_of_isLocalMax_sub hα hφ hψ hmax)
+  hκ.apply_relEigenvalueFunction_le_of_isLocalMax_sub_of_nonneg_partials hα hφ hψ hmax
+    hf.isAdmissibleCone.isOpen hΓ (hf.contDiffOn.differentiableOn (by decide))
+    (fun _ hμ i ↦ (hf.fderiv_single_pos hμ i).le) hψΓ
 
 end TauCeti.SmoothTwoForm
