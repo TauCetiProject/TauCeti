@@ -39,7 +39,9 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
 * `ValuationSubring.mem_nonunits_comap`: nonunits of a pulled-back valuation subring.
 * `ValuationSubring.instAlgebraComap`: a valuation subring is an algebra over its pullback along
   a field algebra map, obtained by restricting that map. The map is local by
-  `ValuationSubring.isLocalHom_restrict`.
+  `ValuationSubring.isLocalHom_restrict`, and the action is faithful by
+  `FaithfulSMul.tower_bot`. The action on underlying elements is described by
+  `ValuationSubring.coe_smul_comap`.
 * `ValuationSubring.valuation_map_eq_one`: units of `O` map to units of every valuation subring
   whose pullback contains `O`.
 * `ValuationSubring.exists_ne_zero_and_div_mem`: among finitely many elements, not all zero, one
@@ -165,11 +167,22 @@ theorem coe_algebraMap_comap (B : ValuationSubring L) (x : B.comap (algebraMap K
     (algebraMap (B.comap (algebraMap K L)) B x : L) = algebraMap K L (x : K) :=
   (rfl)
 
+/-- Scalar multiplication by an element of the pullback agrees with the field action on
+underlying elements. -/
+@[simp, norm_cast]
+theorem coe_smul_comap (B : ValuationSubring L) (x : B.comap (algebraMap K L)) (b : B) :
+    ((x • b : B) : L) = (x : K) • (b : L) := by
+  simp only [Algebra.smul_def, MulMemClass.coe_mul, coe_algebraMap_comap]
+
 /-- Including a pulled-back valuation subring into the larger field factors through the
 valuation subring of that field. -/
 instance isScalarTower_comap (B : ValuationSubring L) :
     IsScalarTower (B.comap (algebraMap K L)) B L :=
   .of_algebraMap_eq fun x ↦ (coe_algebraMap_comap B x).symm
+
+/-- The pullback acts faithfully on the valuation subring. -/
+instance faithfulSMul_comap (B : ValuationSubring L) : FaithfulSMul (B.comap (algebraMap K L)) B :=
+  FaithfulSMul.tower_bot (B.comap (algebraMap K L)) B L
 
 /-- A valuation subring dominates its pullback along a field algebra map. -/
 instance isLocalHom_algebraMap_comap (B : ValuationSubring L) :

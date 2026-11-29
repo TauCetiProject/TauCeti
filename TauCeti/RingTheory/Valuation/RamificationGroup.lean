@@ -121,8 +121,7 @@ subring. -/
 instance smulCommClass_decompositionSubgroup_comap (B : ValuationSubring L) :
     SMulCommClass (B.decompositionSubgroup K) (B.comap (algebraMap K L)) B where
   smul_comm g a b := Subtype.ext <| by
-    simp only [Algebra.smul_def, coe_decompositionSubgroup_smul, MulMemClass.coe_mul,
-      coe_algebraMap_comap, map_mul, AlgEquiv.commutes]
+    simp only [coe_decompositionSubgroup_smul, coe_smul_comap, map_smul]
 
 /-- In a Galois field extension, if the decomposition group of a valuation subring is full,
 it acts on the valuation subring with fixed ring its pullback. -/
