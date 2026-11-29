@@ -24,7 +24,8 @@ import TauCeti.Topology.Algebra.Module.Trace
 The *vorticity* of a velocity field `u : E → E` on a real inner product space is the
 antisymmetric part of its gradient, the skew-adjoint operator `Ω = ∇u − (∇u)†`, where
 `∇u = fderiv ℝ u x` and `†` is the adjoint. In an orthonormal basis its entries are
-`Ωⱼₖ = ∂ₖuⱼ − ∂ⱼuₖ`.
+`Ωⱼₖ = ∂ₖuⱼ − ∂ⱼuₖ`. It is twice Mathlib's `skewAdjointPart` of the gradient, which carries the
+factor `1/2`.
 
 For a velocity `u` and pressure `p` satisfying the momentum equation of the incompressible Euler
 equations, `∂ₜu + (u·∇)u + ∇p = 0`, pointwise near `x` at time `t`, with `u` jointly `C²` in
@@ -50,8 +51,8 @@ positively oriented orthonormal frame. The vorticity equation then becomes the s
 
 ## Main results
 
-* `TauCeti.deriv_vorticity_add_fderiv_vorticity_add_eq_zero`: the vorticity equation in every
-  dimension.
+* `TauCeti.deriv_vorticity_add_fderiv_vorticity_add_comp_fderiv_add_adjoint_comp_eq_zero`: the
+  vorticity equation in every dimension.
 * `TauCeti.neg_laplacian_eq_trace_fderiv_mul_fderiv`: the pressure Poisson equation
   `−Δp = trace ((∇u)²)` for divergence-free velocities.
 * `Orientation.vorticity_eq_scalarVorticity_smul`: `Ω = ω J` in the plane.
@@ -84,40 +85,46 @@ section CompleteSpace
 variable [CompleteSpace E]
 
 /-- The **vorticity** of a velocity field `u` at `x`: the antisymmetric part `∇u − (∇u)†` of its
-gradient, a skew-adjoint operator. In an orthonormal basis its entries are `∂ₖuⱼ − ∂ⱼuₖ`. -/
+gradient, a skew-adjoint operator (`TauCeti.vorticity_eq_fderiv_sub_adjoint`). It is twice
+`skewAdjointPart ℝ (∇u)`, which is normalized as `(∇u − (∇u)†) / 2`. In an orthonormal basis its
+entries are `∂ₖuⱼ − ∂ⱼuₖ`. -/
 noncomputable def vorticity (u : E → E) (x : E) : E →L[ℝ] E :=
-  fderiv ℝ u x - adjoint (fderiv ℝ u x)
+  (2 : ℝ) • (skewAdjointPart ℝ (fderiv ℝ u x) : E →L[ℝ] E)
 
 theorem vorticity_def (u : E → E) (x : E) :
-    vorticity u x = fderiv ℝ u x - adjoint (fderiv ℝ u x) :=
+    vorticity u x = (2 : ℝ) • (skewAdjointPart ℝ (fderiv ℝ u x) : E →L[ℝ] E) :=
   (rfl)
+
+/-- The vorticity is the gradient minus its adjoint: `Ω = ∇u − (∇u)†`. -/
+theorem vorticity_eq_fderiv_sub_adjoint (u : E → E) (x : E) :
+    vorticity u x = fderiv ℝ u x - adjoint (fderiv ℝ u x) := by
+  rw [vorticity_def, skewAdjointPart_apply_coe, smul_invOf_smul, star_eq_adjoint]
 
 /-- The vorticity paired with two vectors: `⟪Ω v, w⟫ = ⟪∇u v, w⟫ − ⟪v, ∇u w⟫`. -/
 theorem inner_vorticity_apply (u : E → E) (x v w : E) :
     ⟪vorticity u x v, w⟫_ℝ = ⟪fderiv ℝ u x v, w⟫_ℝ - ⟪v, fderiv ℝ u x w⟫_ℝ := by
-  rw [vorticity_def, sub_apply, inner_sub_left, adjoint_inner_left]
+  rw [vorticity_eq_fderiv_sub_adjoint, sub_apply, inner_sub_left, adjoint_inner_left]
 
 /-- The vorticity is skew-adjoint. -/
 @[simp]
 theorem adjoint_vorticity (u : E → E) (x : E) : adjoint (vorticity u x) = -vorticity u x := by
-  rw [vorticity_def, map_sub, adjoint_adjoint, neg_sub]
+  rw [vorticity_eq_fderiv_sub_adjoint, map_sub, adjoint_adjoint, neg_sub]
 
 /-- The vorticity vanishes exactly where the gradient is self-adjoint. -/
 @[simp]
 theorem vorticity_eq_zero_iff (u : E → E) (x : E) :
     vorticity u x = 0 ↔ IsSelfAdjoint (fderiv ℝ u x) := by
-  rw [vorticity_def, sub_eq_zero, IsSelfAdjoint, star_eq_adjoint, eq_comm]
+  rw [vorticity_eq_fderiv_sub_adjoint, sub_eq_zero, IsSelfAdjoint, star_eq_adjoint, eq_comm]
 
 /-- A constant velocity field has no vorticity. -/
 @[simp]
 theorem vorticity_const (c : E) (x : E) : vorticity (fun _ : E ↦ c) x = 0 := by
-  simp [vorticity_def]
+  simp [vorticity_eq_fderiv_sub_adjoint]
 
 /-- The vorticity is additive in velocity fields differentiable at the point. -/
 theorem vorticity_add {u v : E → E} {x : E} (hu : DifferentiableAt ℝ u x)
     (hv : DifferentiableAt ℝ v x) : vorticity (u + v) x = vorticity u x + vorticity v x := by
-  rw [vorticity_def, fderiv_add hu hv, map_add, vorticity_def, vorticity_def]
-  abel
+  simp only [vorticity_def, fderiv_add hu hv, map_add, AddSubgroup.coe_add, smul_add]
 
 /-- The vorticity commutes with real scalar multiplication of the velocity field. -/
 @[simp]
@@ -127,8 +134,8 @@ theorem vorticity_const_smul (c : ℝ) (u : E → E) (x : E) :
   · rw [zero_smul, zero_smul]
     exact vorticity_const 0 x
   · have := invertibleOfNonzero hc
-    rw [vorticity_def, fderiv_const_smul_of_invertible, map_smulₛₗ, vorticity_def, smul_sub]
-    simp
+    rw [vorticity_def, fderiv_const_smul_of_invertible, map_smul, skewAdjoint.val_smul,
+      smul_comm, vorticity_def]
 
 /-- **The velocity-gradient equation.** Differentiating the momentum equation
 `∂ₜu + (u·∇)u + ∇p = 0` in space gives `∂ₜ∇u + (u·∇)∇u + (∇u)² + ∇²p = 0`, with a self-adjoint
@@ -190,7 +197,7 @@ private theorem exists_hasDerivAt_vorticity {u : ℝ → E → E} {p : ℝ → E
       ((hp.eventually (by simp)).mono fun y hy ↦ hy.differentiableAt (by simp))
       ((hp.gradient_right (m := 1) (by norm_num)).differentiableAt (by norm_num)).hasFDerivAt
   have hvort : ∀ (v : E → E) (y : E), vorticity v y = fderiv ℝ v y - star (fderiv ℝ v y) :=
-    fun v y ↦ by rw [vorticity_def, star_eq_adjoint]
+    fun v y ↦ by rw [vorticity_eq_fderiv_sub_adjoint, star_eq_adjoint]
   refine ⟨Adot - star Adot, D - ((starL' ℝ : (E →L[ℝ] E) ≃L[ℝ] (E →L[ℝ] E)) :
     (E →L[ℝ] E) →L[ℝ] (E →L[ℝ] E)).comp D, ?_, ?_, ?_⟩
   · exact (hAdot.sub hAdot.star).congr_of_eventuallyEq (.of_forall fun s ↦ hvort _ _)
@@ -203,7 +210,7 @@ private theorem exists_hasDerivAt_vorticity {u : ℝ → E → E} {p : ℝ → E
   have hstar : star Adot + star (D (u t x)) = -(star A * star A) - H := by
     rw [← star_add, hkey, star_sub, star_neg, star_mul, hH.star_eq]
   simp only [sub_apply, coe_comp, ContinuousLinearEquiv.coe_coe, Function.comp_apply,
-    starL'_apply, vorticity_def, ← star_eq_adjoint, ← mul_def]
+    starL'_apply, vorticity_eq_fderiv_sub_adjoint, ← star_eq_adjoint, ← mul_def]
   calc Adot - star Adot + (D (u t x) - star (D (u t x))) + (A - star A) * A +
         star A * (A - star A)
       = (Adot + D (u t x)) - (star Adot + star (D (u t x))) + (A - star A) * A +
@@ -214,7 +221,7 @@ private theorem exists_hasDerivAt_vorticity {u : ℝ → E → E} {p : ℝ → E
 and suppose that the momentum equation of the Euler equations,
 `∂ₜu + (u·∇)u + ∇p = 0`, holds at time `t` near `x`. Then the vorticity `Ω = ∇u − (∇u)†`
 satisfies `∂ₜΩ + (u·∇)Ω + Ω ∇u + (∇u)† Ω = 0` at `(t, x)`. No incompressibility is needed. -/
-theorem deriv_vorticity_add_fderiv_vorticity_add_eq_zero
+theorem deriv_vorticity_add_fderiv_vorticity_add_comp_fderiv_add_adjoint_comp_eq_zero
     {u : ℝ → E → E} {p : ℝ → E → ℝ} {t : ℝ} {x : E}
     (hu : ContDiffAt ℝ 2 (Function.uncurry u) (t, x)) (hp : ContDiffAt ℝ 2 (p t) x)
     (heq : ∀ᶠ y in 𝓝 x, deriv (fun s ↦ u s y) t + fderiv ℝ (u t) y (u t y) + ∇ (p t) y = 0) :
@@ -372,7 +379,7 @@ theorem deriv_scalarVorticity_add_fderiv_scalarVorticity_add_mul_trace_eq_zero
   simp only [hℓ]
   rw [h₁.deriv, h₂.fderiv]
   rw [o.vorticity_eq_scalarVorticity_smul, smul_comp, comp_smul, add_assoc _ (_ • _), ← smul_add,
-    o.rightAngleRotation_comp_add_adjoint_comp, smul_smul] at h
+    o.rightAngleRotation_comp_add_adjoint_comp_eq_trace_smul_rightAngleRotation, smul_smul] at h
   simpa [ℓ, o.vorticity_eq_scalarVorticity_smul, he] using congrArg ℓ h
 
 /-- **Transport of the scalar vorticity.** For a velocity field that is divergence-free at

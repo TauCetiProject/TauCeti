@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Incompressible.Vorticity
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 
 /-!
 # Checks: rigid rotation of the plane
@@ -17,9 +18,9 @@ On an oriented plane with rotation `J` by `π/2`, the rigid rotation `u x = J x`
 (`Orientation.add_fderiv_rightAngleRotation_add_gradient_eq_zero`), and `u` is divergence-free
 (`Orientation.trace_rightAngleRotation`). Its scalar vorticity is `2`
 (`Orientation.scalarVorticity_rightAngleRotation`), the sign fixed by the convention
-`ω = ∂₁u₂ − ∂₂u₁` for the counterclockwise rotation `(−x₂, x₁)`. The pressure Poisson equation
-`−Δp = trace ((∇u)²) = trace (J²) = −2` then recovers `Δ (‖x‖² / 2) = 2`
-(`TauCeti.laplacian_norm_sq_div_two`).
+`ω = ∂₁u₂ − ∂₂u₁` for the counterclockwise rotation `(−x₂, x₁)`. The flow satisfies the hypotheses
+of the pressure Poisson equation `−Δp = trace ((∇u)²)`, and the two sides, computed independently,
+are both `−2`: the Laplacian of `‖x‖² / 2` is the dimension of the plane, and `J² = −1`.
 -/
 
 public section
@@ -44,30 +45,34 @@ theorem add_fderiv_rightAngleRotation_add_gradient_eq_zero (t : ℝ) (x : E) :
     simpa [div_eq_inv_mul] using TauCeti.gradient_mul_norm_sq_add (E := E) 1 0 x
   simp [LinearIsometryEquiv.fderiv, hp]
 
-end Orientation
-
-namespace TauCeti
-
-variable (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Fact (finrank ℝ E = 2)]
-
-attribute [local instance] FiniteDimensional.of_fact_finrank_eq_two
-
-/-- **The pressure Poisson equation for rigid rotation.** Applied to the rigid rotation of an
-oriented plane, `−Δp = trace ((∇u)²)` gives `Δ (‖x‖² / 2) = 2`, the dimension of the plane. -/
-theorem laplacian_norm_sq_div_two (x : E) : Δ (fun y : E ↦ (‖y‖ ^ 2 / 2 : ℝ)) x = 2 := by
-  let o : Orientation ℝ E (Fin 2) := (Module.finBasisOfFinrankEq ℝ E Fact.out).orientation
-  have h := TauCeti.neg_laplacian_eq_trace_fderiv_mul_fderiv (u := fun _ y ↦ o.rightAngleRotation y)
-    (p := fun _ y ↦ (‖y‖ ^ 2 / 2 : ℝ)) (t := 0) (x := x)
-    ((o.rightAngleRotation : E →L[ℝ] E).contDiff.comp contDiff_snd).contDiffAt
+/-- The pressure Poisson equation `−Δp = trace ((∇u)²)` applies to the rigid rotation. -/
+example (x : E) :
+    -Δ (fun y : E ↦ (‖y‖ ^ 2 / 2 : ℝ)) x =
+      LinearMap.trace ℝ E (fderiv ℝ J x * fderiv ℝ J x : E →L[ℝ] E) :=
+  TauCeti.neg_laplacian_eq_trace_fderiv_mul_fderiv (u := fun _ ↦ J)
+    (p := fun _ y ↦ (‖y‖ ^ 2 / 2 : ℝ)) (t := 0)
+    ((J : E →L[ℝ] E).contDiff.comp contDiff_snd).contDiffAt
     ((contDiff_norm_sq ℝ).div_const 2).contDiffAt
     (.of_forall fun y ↦ o.add_fderiv_rightAngleRotation_add_gradient_eq_zero 0 y)
     (.of_forall fun _ ↦ by rw [LinearIsometryEquiv.fderiv]; exact o.trace_rightAngleRotation)
-  have hJJ : (o.rightAngleRotation : E →L[ℝ] E) * (o.rightAngleRotation : E →L[ℝ] E) = -1 := by
+
+/-- The left-hand side of the Poisson equation for the rigid rotation is `−Δ (‖x‖² / 2) = −2`. -/
+example (x : E) : -Δ (fun y : E ↦ (‖y‖ ^ 2 / 2 : ℝ)) x = -2 := by
+  have hp : (fun y : E ↦ (‖y‖ ^ 2 / 2 : ℝ)) = (2⁻¹ : ℝ) • fun y : E ↦ ‖y‖ ^ 2 := by
+    ext y
+    simp [div_eq_inv_mul]
+  rw [hp, InnerProductSpace.laplacian_smul _ (contDiff_norm_sq ℝ).contDiffAt,
+    TauCeti.laplacian_norm_sq, (Fact.out : finrank ℝ E = 2)]
+  norm_num
+
+/-- The right-hand side of the Poisson equation for the rigid rotation is `trace (J²) = −2`. -/
+example (x : E) :
+    LinearMap.trace ℝ E (fderiv ℝ J x * fderiv ℝ J x : E →L[ℝ] E) = -2 := by
+  have hJJ : (J : E →L[ℝ] E) * (J : E →L[ℝ] E) = -1 := by
     ext y
     simp
-  rw [LinearIsometryEquiv.fderiv, hJJ] at h
-  rw [ContinuousLinearMap.one_def, ContinuousLinearMap.toLinearMap_neg, map_neg,
-    ContinuousLinearMap.coe_id, LinearMap.trace_id, (Fact.out : finrank ℝ E = 2)] at h
-  linarith
+  rw [LinearIsometryEquiv.fderiv, hJJ, ContinuousLinearMap.one_def,
+    ContinuousLinearMap.toLinearMap_neg, map_neg, ContinuousLinearMap.coe_id, LinearMap.trace_id,
+    (Fact.out : finrank ℝ E = 2), Nat.cast_ofNat]
 
-end TauCeti
+end Orientation

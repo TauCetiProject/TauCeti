@@ -35,7 +35,8 @@ expands in it (`Orientation.eq_inner_smul_add_inner_smul`), an operator is deter
 entries in it (`Orientation.ext_inner_frame`), and the trace is the sum of its diagonal entries
 (`Orientation.trace_eq_inner_add_inner`). The quarter turn is trace-free
 (`Orientation.trace_rightAngleRotation`), and every operator `A` satisfies
-`J A + A† J = (trace A) J` (`Orientation.rightAngleRotation_comp_add_adjoint_comp`).
+`J A + A† J = (trace A) J`
+(`Orientation.rightAngleRotation_comp_add_adjoint_comp_eq_trace_smul_rightAngleRotation`).
 
 On the complex plane, the continuous oriented volume form is normalized on the standard complex
 basis `(1, I)`. On a pair of vectors it is the area form `dx ∧ dy`, `(v, w) ↦ Im (conj v * w)`, and
@@ -180,7 +181,7 @@ theorem trace_rightAngleRotation :
   simp [LinearMap.trace_eq_sum_inner _ (stdOrthonormalBasis ℝ E)]
 
 /-- In an oriented plane, `J A + A† J = (trace A) J` for every operator `A`. -/
-theorem rightAngleRotation_comp_add_adjoint_comp (A : E →L[ℝ] E) :
+theorem rightAngleRotation_comp_add_adjoint_comp_eq_trace_smul_rightAngleRotation (A : E →L[ℝ] E) :
     (J : E →L[ℝ] E) ∘L A + ContinuousLinearMap.adjoint A ∘L (J : E →L[ℝ] E) =
       LinearMap.trace ℝ E (A : E →ₗ[ℝ] E) • (J : E →L[ℝ] E) := by
   obtain ⟨e, he⟩ : ∃ e : E, ‖e‖ = 1 :=
