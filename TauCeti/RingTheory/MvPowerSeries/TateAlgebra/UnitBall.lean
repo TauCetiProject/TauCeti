@@ -75,6 +75,11 @@ many variables and for complete `L`, evaluation at a point `x` with coordinates 
 
 * `TauCeti.MvPowerSeries.mem_unitClosedBall_iff`: a restricted series lies in the unit ball
   exactly when all its coefficients have norm at most one.
+* `TauCeti.MvPowerSeries.norm_unitClosedBallC`, `TauCeti.MvPowerSeries.isometry_unitClosedBallC`,
+  `TauCeti.MvPowerSeries.continuous_unitClosedBallC`,
+  `TauCeti.MvPowerSeries.norm_unitClosedBallConstantCoeffHom_le`, and
+  `TauCeti.MvPowerSeries.continuous_unitClosedBallConstantCoeffHom`: norm and continuity laws for
+  the scalar inclusion and constant-coefficient retraction on Gauss unit balls.
 * `isNoetherianRing_unitClosedBall_of_isNoetherianRing_restrictedUnitClosedBall` (in
   `TauCeti.MvPowerSeries`): if `R{X/r}°` is noetherian, then `R°` is noetherian.
 * `TauCeti.MvPowerSeries.isLocalizationAway_unitClosedBallC`: inverting a unit of `R` of
@@ -253,6 +258,23 @@ theorem coe_unitClosedBallC (x : Subring.unitClosedBall R) :
     (unitClosedBallC (σ := σ) (r := r) x : IsRestricted.subring (R := R) r) =
       algebraMap R (IsRestricted.subring (R := R) r) (x : R) := (rfl)
 
+/-- `unitClosedBallC` preserves the norm. (Not `@[simp]`: `simp` already proves it via
+`AddSubgroupClass.coe_norm`, `coe_unitClosedBallC`, and
+`MvPowerSeries.norm_algebraMap_isRestrictedSubring`.) -/
+theorem norm_unitClosedBallC (x : Subring.unitClosedBall R) :
+    ‖unitClosedBallC (σ := σ) (r := r) x‖ = ‖x‖ := by
+  simp only [AddSubgroupClass.coe_norm, coe_unitClosedBallC, norm_algebraMap_isRestrictedSubring]
+
+/-- `unitClosedBallC` is an isometry. -/
+theorem isometry_unitClosedBallC :
+    Isometry (unitClosedBallC (σ := σ) (R := R) (r := r)) :=
+  AddMonoidHomClass.isometry_of_norm _ norm_unitClosedBallC
+
+/-- `unitClosedBallC` is continuous. -/
+theorem continuous_unitClosedBallC :
+    Continuous (unitClosedBallC (σ := σ) (R := R) (r := r)) :=
+  isometry_unitClosedBallC.continuous
+
 /-- **Constant-coefficient retraction on Gauss unit balls.** The constant coefficient maps
 `R{X/r}°` back onto `R°`. -/
 noncomputable def unitClosedBallConstantCoeffHom :
@@ -267,6 +289,19 @@ theorem coe_unitClosedBallConstantCoeffHom
     (f : Subring.unitClosedBall (IsRestricted.subring (R := R) r)) :
     (unitClosedBallConstantCoeffHom f : R) =
       constantCoeff ((f : IsRestricted.subring (R := R) r) : MvPowerSeries σ R) := (rfl)
+
+/-- `unitClosedBallConstantCoeffHom` is norm-nonincreasing. -/
+theorem norm_unitClosedBallConstantCoeffHom_le
+    (f : Subring.unitClosedBall (IsRestricted.subring (R := R) r)) :
+    ‖unitClosedBallConstantCoeffHom f‖ ≤ ‖f‖ := by
+  simpa only [AddSubgroupClass.coe_norm, coe_unitClosedBallConstantCoeffHom] using
+    norm_constantCoeff_le (f : IsRestricted.subring (R := R) r)
+
+/-- `unitClosedBallConstantCoeffHom` is continuous. -/
+theorem continuous_unitClosedBallConstantCoeffHom :
+    Continuous (unitClosedBallConstantCoeffHom (σ := σ) (R := R) (r := r)) :=
+  AddMonoidHomClass.continuous_of_bound _ 1 fun f ↦
+    (norm_unitClosedBallConstantCoeffHom_le f).trans (one_mul _).ge
 
 @[simp]
 theorem unitClosedBallConstantCoeffHom_unitClosedBallC (x : Subring.unitClosedBall R) :

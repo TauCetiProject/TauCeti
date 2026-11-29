@@ -54,6 +54,8 @@ maps (`ofSurjective`), on `K` itself (`unitClosedBallSelf`), or on zero algebras
 * `TauCeti.Huber.exists_surjective_algHom_map_unitClosedBall_eq`,
   `TauCeti.Huber.isAffinoidAlgebra_of_restrictedMvPowerSeriesCompletion`: an open subring presented
   over `𝒪[K]⟨X₁, …, Xₙ⟩` yields a surjective Tate presentation and makes `A` affinoid.
+* `TauCeti.Huber.IntegralAffinoidPresentation.ext`: extensionality of continuous integral
+  affinoid presentations from pointwise agreement on `hom`.
 
 ## References
 
@@ -274,6 +276,19 @@ section Basic
 variable {K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K]
   {A : Type*} [CommRing A] [Algebra K A] [TopologicalSpace A]
   {n : ℕ} {A₀ : Subring A}
+
+/-- Two continuous integral affinoid presentations at fixed `n` and `A₀` are equal if their
+presentation maps `hom` agree pointwise. -/
+@[ext]
+theorem ext {P Q : IntegralAffinoidPresentation K A n A₀} (h : ∀ w, P.hom w = Q.hom w) :
+    P = Q := by
+  have hhom : P.hom = Q.hom := RingHom.ext h
+  have hcoeff : P.coeffHom = Q.coeffHom := RingHom.ext fun c ↦ by
+    rw [← P.hom_algebraMap, ← Q.hom_algebraMap, h]
+  cases P
+  cases Q
+  simp only [mk.injEq]
+  exact ⟨hcoeff, hhom⟩
 
 /-- Continuity of the coefficient map `P.coeffHom : K° →+* A₀` into the subspace topology of
 `A₀`. -/
@@ -518,13 +533,9 @@ noncomputable def unitClosedBallSelf [CompleteSpace K] :
   { coeffHom := RingHom.id _
     coe_coeffHom := fun _ ↦ rfl
     hom := r.comp eComp.toRingHom
-    continuous_hom := by
-      have hr : Continuous r :=
-        AddMonoidHomClass.continuous_of_bound r 1 fun f ↦ by
-          simpa only [r, one_mul, AddSubgroupClass.coe_norm,
-            coe_unitClosedBallConstantCoeffHom] using
-            norm_constantCoeff_le (f : IsRestricted.subring (R := K) (fun _ : Fin 0 ↦ 1))
-      exact hr.comp (continuous_restrictedMvPowerSeriesCompletionUnitClosedBallEquiv 0)
+    continuous_hom :=
+      continuous_unitClosedBallConstantCoeffHom.comp
+        (continuous_restrictedMvPowerSeriesCompletionUnitClosedBallEquiv 0)
     surjective_hom := fun c ↦
       ⟨eComp.symm (unitClosedBallC c), by
         simp [r, unitClosedBallConstantCoeffHom_unitClosedBallC]⟩

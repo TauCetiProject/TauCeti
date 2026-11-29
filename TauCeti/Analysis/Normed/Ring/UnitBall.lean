@@ -64,6 +64,8 @@ the valuation ring of a nonarchimedean field.
   `Subring.unitClosedBall R` has an element exceeding any `r < 1` times the supremum of its norms.
 * `TauCeti.isTopologicallyNilpotent_iff_norm_lt_one_of_isPowMul`: for a power-multiplicative
   norm, topological nilpotence is equivalent to norm less than one.
+* `TauCeti.completeSpace_unitClosedBall`: the closed unit ball of a complete ultrametric
+  seminormed ring with `‖1‖ = 1` is complete.
 * `TauCeti.norm_inverse_one_sub` and `TauCeti.norm_inverse_one_sub_sub_one`: the ultrametric
   Neumann estimates `‖(1 - x)⁻¹‖ = 1` and `‖(1 - x)⁻¹ - 1‖ = ‖x‖` for `‖x‖ < 1`.
 * `TauCeti.isUnit_unitClosedBall_of_norm_sub_one_lt`: perturbations of one are units of the
@@ -200,6 +202,16 @@ theorem isTopologicallyNilpotent_iff_norm_lt_one_of_isPowMul {R : Type*} [Semino
     refine (tendsto_norm_zero.comp hx).congr' ?_
     filter_upwards [eventually_ge_atTop 1] with n hn using hR x hn
   rwa [← abs_of_nonneg (norm_nonneg x), ← tendsto_pow_atTop_nhds_zero_iff]
+
+section CompleteSpace
+
+/-- The closed unit ball of a complete ultrametric seminormed ring with `‖1‖ = 1` is complete. -/
+instance completeSpace_unitClosedBall (R : Type*) [SeminormedRing R] [IsUltrametricDist R]
+    [NormOneClass R] [CompleteSpace R] : CompleteSpace (Subring.unitClosedBall R) :=
+  (Subring.coe_unitClosedBall R ▸
+    Metric.isClosed_closedBall (x := (0 : R)) (ε := 1)).completeSpace_coe
+
+end CompleteSpace
 
 section Neumann
 
