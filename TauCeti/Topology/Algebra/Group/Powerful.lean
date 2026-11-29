@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.Powerful
 public import TauCeti.Topology.Algebra.Group.LowerCentralSeries
+import TauCeti.Data.Nat.Choose.Basic
 
 /-!
 # Closed power subgroups and powerful groups
@@ -295,13 +296,9 @@ theorem pow_ite_eq_ite_four (p : ℕ) : p ^ (if p = 2 then 2 else 1) = if p = 2 
 /-- For every prime `p`, `p` divides `(if p = 2 then 4 else p).choose 2`. -/
 theorem dvd_choose_two_ite_four {p : ℕ} (hp : p.Prime) :
     p ∣ (if p = 2 then 4 else p).choose 2 := by
-  rcases hp.eq_two_or_odd' with rfl | ⟨k, rfl⟩
-  · decide
-  · split_ifs with h
-    · omega
-    · rw [Nat.choose_two_right, Nat.add_sub_cancel, mul_comm (2 * k + 1), mul_assoc,
-        Nat.mul_div_cancel_left _ two_pos]
-      exact dvd_mul_left _ _
+  split_ifs with hp2
+  · subst hp2; decide
+  · exact Nat.dvd_choose_two_of_odd (hp.odd_of_ne_two hp2)
 
 /-- On a discrete group, `IsPowerful p G` agrees with `(⊤ : Subgroup G).IsPowerfullyEmbedded p`. -/
 theorem isPowerful_iff_isPowerfullyEmbedded_top [DiscreteTopology G] :

@@ -13,6 +13,7 @@ public import Mathlib.GroupTheory.IsPerfect
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.Tactic.Group
 import Mathlib.Data.Nat.Dist
+import TauCeti.Data.Nat.Choose.Basic
 
 /-!
 # Commutator formulas and tests on generating sets
@@ -444,10 +445,7 @@ theorem _root_.QuotientGroup.mk_mul_pow_eq_of_odd [N.Normal] {n : ℕ} (hn : Odd
   rw [QuotientGroup.mk_mul]
   have hmk_comm : ⁅(y : G ⧸ N), (x : G ⧸ N)⁆ = ((⁅y, x⁆ : G) : G ⧸ N) :=
     (map_commutatorElement (QuotientGroup.mk' N) y x).symm
-  have hdvd : n ∣ n.choose 2 := by
-    rw [Nat.choose_two_right, Nat.mul_div_assoc _ (Nat.Odd.sub_odd hn odd_one).two_dvd]
-    exact dvd_mul_right _ _
-  obtain ⟨c, hc⟩ := hdvd
+  obtain ⟨c, hc⟩ := Nat.dvd_choose_two_of_odd hn
   have hpow_mk : ((⁅y, x⁆ : G) : G ⧸ N) ^ n = 1 := by
     rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff]
     exact hpow

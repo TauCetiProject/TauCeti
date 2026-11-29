@@ -10,29 +10,31 @@ import TauCeti.GroupTheory.Commutator
 import TauCeti.GroupTheory.Nilpotent.LowerCentralSeries
 
 /-!
-# Finite powerful `p`-groups and powerfully embedded subgroups
+# Powerful `p`-groups and powerfully embedded subgroups
 
 A subgroup `N` of `G` is **powerfully embedded** for `p` when `N` is normal in `G` and
 `⁅N, G⁆ ≤ N.powClosure (if p = 2 then 4 else p)`. A group `G` is powerful for `p` when `⊤` is
 powerfully embedded. Following Chapter 2 of Dixon–du Sautoy–Mann–Segal, this file proves that in a
-finite `p`-group `N.powClosure p` remains powerfully embedded
+nilpotent group `N.powClosure p` remains powerfully embedded
 (`Subgroup.IsPowerfullyEmbedded.powClosure`), every lower `p`-central series term `λ_k` satisfies
 `λ_{k+1} = λ_k.powClosure p`, `(x * y) ^ p = x ^ p * y ^ p` modulo `λ_{m+2}` for `y ∈ λ_m`, and
-every element of `λ_k(G)` is a `p ^ k`-th power.
+in a finite powerful `p`-group every element of `λ_k(G)` is a `p ^ k`-th power.
 
 ## Main results
 
 * `Subgroup.powClosure`, `Subgroup.IsPowerfullyEmbedded`: power subgroups and powerful embedding.
+* `Subgroup.powClosure_le_of_dvd`: divisibility monotonicity for power subgroups.
 * `Subgroup.IsPowerfullyEmbedded.powClosure`: DDMS Theorem 2.7 (`N` powerfully embedded implies
-  `N.powClosure p` powerfully embedded).
+  `N.powClosure p` powerfully embedded in a nilpotent group).
 * `Subgroup.IsPowerfullyEmbedded.pLowerCentralSeries`,
   `Subgroup.IsPowerfullyEmbedded.pLowerCentralSeries_succ_eq_powClosure`,
   `Subgroup.IsPowerfullyEmbedded.mk_mul_pow_pLowerCentralSeries_add_two`: lower `p`-series
-  identities in a finite powerful `p`-group.
+  identities in a nilpotent powerful group.
 * `Subgroup.IsPowerfullyEmbedded.exists_pow_eq_of_mem_pLowerCentralSeries_one`,
   `Subgroup.IsPowerfullyEmbedded.map_subtype_pLowerCentralSeries_pLowerCentralSeries`,
-  `Subgroup.IsPowerfullyEmbedded.mem_pLowerCentralSeries_iff_exists_pow_pow`: DDMS Lemma 2.10 and
-  Theorem 2.11 (`λ_k(G)` consists of the `p ^ k`-th powers).
+  `Subgroup.IsPowerfullyEmbedded.mem_pLowerCentralSeries_iff_exists_pow_pow`: shift invariance of
+  the lower `p`-series, DDMS Lemma 2.10, and Theorem 2.11 (`λ_k(G)` consists of the `p ^ k`-th
+  powers in a finite powerful `p`-group).
 
 ## References
 
@@ -91,6 +93,13 @@ theorem powClosure_mul_le (N : Subgroup G) (m n : ℕ) :
     N.powClosure (m * n) ≤ (N.powClosure m).powClosure n :=
   powClosure_le_iff.mpr fun x hx ↦
     pow_mul x m n ▸ pow_mem_powClosure (pow_mem_powClosure hx m) n
+
+/-- The power subgroup is antitone along divisibility: `N.powClosure m ≤ N.powClosure n` when
+`n ∣ m`. -/
+theorem powClosure_le_of_dvd (N : Subgroup G) {m n : ℕ} (h : n ∣ m) :
+    N.powClosure m ≤ N.powClosure n := by
+  obtain ⟨k, rfl⟩ := h
+  exact (N.powClosure_mul_le n k).trans (powClosure_le _ k)
 
 /-- Any element normalising `N` also normalises `N.powClosure n`. -/
 theorem normalizer_le_normalizer_powClosure (N : Subgroup G) (n : ℕ) :
@@ -165,7 +174,7 @@ squares). -/
 theorem commutator_top_le_powClosure (hN : N.IsPowerfullyEmbedded p) :
     ⁅N, (⊤ : Subgroup G)⁆ ≤ N.powClosure p := by
   by_cases hp : p = 2
-  · subst hp; exact hN.2.trans ((N.powClosure_mul_le 2 2).trans (powClosure_le _ 2))
+  · subst hp; exact hN.2.trans (N.powClosure_le_of_dvd (by decide))
   · simpa [hp] using hN.2
 
 /-- The image of a powerfully embedded subgroup under a surjective homomorphism is powerfully
@@ -271,7 +280,7 @@ private theorem commutator_powClosure_eq_bot_of_two (hN : N.IsPowerfullyEmbedded
   exact commutator_eq_bot_iff_le_centralizer.mpr (hle.trans (center_le_centralizer _))
 
 /-- Nilpotency reduction for `Subgroup.IsPowerfullyEmbedded.powClosure`. -/
-private theorem commutator_powClosure_eq_bot [hp : Fact p.Prime] [Finite G] (hG : IsPGroup p G)
+private theorem commutator_powClosure_eq_bot [hp : Fact p.Prime] [Group.IsNilpotent G]
     (hN : N.IsPowerfullyEmbedded p)
     (hexp : (N.powClosure p).powClosure (if p = 2 then 4 else p) = ⊥) :
     ⁅N.powClosure p, (⊤ : Subgroup G)⁆ = ⊥ := by
@@ -296,7 +305,6 @@ private theorem commutator_powClosure_eq_bot [hp : Fact p.Prime] [Finite G] (hG 
     · subst hp2; exact (hN.map hq).commutator_powClosure_eq_bot_of_two hexp' hcent'
     · exact (hN.map hq).commutator_powClosure_eq_bot_of_odd (hp.out.odd_of_ne_two hp2)
         (by simpa [hp2] using hexp') hcent'
-  have := hG.isNilpotent
   exact Subgroup.eq_bot_of_le_commutator_top <| by
     have hML : M ≤ L := by
       rw [← QuotientGroup.ker_mk' L, ← Subgroup.map_eq_bot_iff, ← hM']
@@ -304,10 +312,10 @@ private theorem commutator_powClosure_eq_bot [hp : Fact p.Prime] [Finite G] (hG 
     exact hML
 
 /-- **Powerfully embedded subgroups are stable under `p`-th powers** (Dixon–du Sautoy–Mann–Segal,
-Theorem 2.7): in a finite `p`-group, if `N` is powerfully embedded in `G`, then `N.powClosure p`
+Theorem 2.7): in a nilpotent group, if `N` is powerfully embedded in `G`, then `N.powClosure p`
 is powerfully embedded in `G`. -/
-theorem powClosure [Fact p.Prime] [Finite G] (hG : IsPGroup p G)
-    (hN : N.IsPowerfullyEmbedded p) : (N.powClosure p).IsPowerfullyEmbedded p := by
+theorem powClosure [Fact p.Prime] [Group.IsNilpotent G] (hN : N.IsPowerfullyEmbedded p) :
+    (N.powClosure p).IsPowerfullyEmbedded p := by
   have := hN.1
   set K : Subgroup G := (N.powClosure p).powClosure (if p = 2 then 4 else p)
   refine ⟨inferInstance, ?_⟩
@@ -318,48 +326,48 @@ theorem powClosure [Fact p.Prime] [Finite G] (hG : IsPGroup p G)
   have hle : ⁅N.powClosure p, (⊤ : Subgroup G)⁆ ≤ K := by
     rw [← QuotientGroup.ker_mk' K, ← Subgroup.map_eq_bot_iff, map_commutator, powClosure_map,
       Subgroup.map_top, MonoidHom.range_eq_top.mpr hq]
-    exact (hN.map hq).commutator_powClosure_eq_bot (hG.to_quotient K) hexp
+    exact (hN.map hq).commutator_powClosure_eq_bot hexp
   exact hle
 
-/-! ### Lower `p`-central series of a finite powerful `p`-group -/
+/-! ### Lower `p`-central series of a nilpotent powerful group -/
 
 section LowerPSeries
 
-variable [hp : Fact p.Prime] [Finite G]
+variable [hp : Fact p.Prime]
 
-/-- In a finite powerful `p`-group, every term of the lower `p`-central series is powerfully
+/-- In a nilpotent powerful group, every term of the lower `p`-central series is powerfully
 embedded. -/
-theorem pLowerCentralSeries (hG : IsPGroup p G) (hpow : (⊤ : Subgroup G).IsPowerfullyEmbedded p)
+theorem pLowerCentralSeries [Group.IsNilpotent G] (hpow : (⊤ : Subgroup G).IsPowerfullyEmbedded p)
     (k : ℕ) : ((⊤ : Subgroup G).pLowerCentralSeries p k).IsPowerfullyEmbedded p := by
   induction k with
   | zero => rwa [Subgroup.pLowerCentralSeries_zero]
   | succ k ih =>
     rw [Subgroup.pLowerCentralSeries_succ_eq_powClosure_sup,
       sup_eq_left.mpr ih.commutator_top_le_powClosure]
-    exact ih.powClosure hG
+    exact ih.powClosure
 
-/-- In a finite powerful `p`-group, each term of the lower `p`-central series is generated by the
+/-- In a nilpotent powerful group, each term of the lower `p`-central series is generated by the
 `p`-th powers of the preceding term. -/
-theorem pLowerCentralSeries_succ_eq_powClosure (hG : IsPGroup p G)
+theorem pLowerCentralSeries_succ_eq_powClosure [Group.IsNilpotent G]
     (hpow : (⊤ : Subgroup G).IsPowerfullyEmbedded p) (k : ℕ) :
     (⊤ : Subgroup G).pLowerCentralSeries p (k + 1) =
       ((⊤ : Subgroup G).pLowerCentralSeries p k).powClosure p := by
   rw [Subgroup.pLowerCentralSeries_succ_eq_powClosure_sup, sup_eq_left]
-  exact (hpow.pLowerCentralSeries hG k).commutator_top_le_powClosure
+  exact (hpow.pLowerCentralSeries k).commutator_top_le_powClosure
 
-/-- In a finite powerful `2`-group, `⁅λ_k, ⊤⁆ ≤ λ_{k+2}` for every `k`. -/
-theorem commutator_pLowerCentralSeries_top_le_add_two (hG : IsPGroup 2 G)
+/-- In a nilpotent powerful group at `p = 2`, `⁅λ_k, ⊤⁆ ≤ λ_{k+2}` for every `k`. -/
+theorem commutator_pLowerCentralSeries_top_le_add_two [Group.IsNilpotent G]
     (hpow : (⊤ : Subgroup G).IsPowerfullyEmbedded 2) (k : ℕ) :
     ⁅(⊤ : Subgroup G).pLowerCentralSeries 2 k, (⊤ : Subgroup G)⁆ ≤
       (⊤ : Subgroup G).pLowerCentralSeries 2 (k + 2) := by
-  rw [hpow.pLowerCentralSeries_succ_eq_powClosure hG (k + 1),
-    hpow.pLowerCentralSeries_succ_eq_powClosure hG k]
-  exact (hpow.pLowerCentralSeries hG k).commutator_top_le.trans (powClosure_mul_le _ 2 2)
+  rw [hpow.pLowerCentralSeries_succ_eq_powClosure (k + 1),
+    hpow.pLowerCentralSeries_succ_eq_powClosure k]
+  exact (hpow.pLowerCentralSeries k).commutator_top_le.trans (powClosure_mul_le _ 2 2)
 
-/-- **Multiplicativity of the `p`-th power map modulo `λ_{m+2}`**: in a finite powerful `p`-group,
+/-- **Multiplicativity of the `p`-th power map modulo `λ_{m+2}`**: in a nilpotent powerful group,
 for arbitrary `x : G` and `y ∈ λ_m(G)`, `(x * y) ^ p = x ^ p * y ^ p` in `G ⧸ λ_{m+2}(G)`. This
 holds for every prime `p`, including `p = 2`. -/
-theorem mk_mul_pow_pLowerCentralSeries_add_two (hG : IsPGroup p G)
+theorem mk_mul_pow_pLowerCentralSeries_add_two [Group.IsNilpotent G]
     (hpow : (⊤ : Subgroup G).IsPowerfullyEmbedded p) (m : ℕ) (x : G) {y : G}
     (hy : y ∈ (⊤ : Subgroup G).pLowerCentralSeries p m) :
     ((x * y : G) : G ⧸ (⊤ : Subgroup G).pLowerCentralSeries p (m + 2)) ^ p =
@@ -369,7 +377,7 @@ theorem mk_mul_pow_pLowerCentralSeries_add_two (hG : IsPGroup p G)
   rcases hp.out.eq_two_or_odd' with rfl | hp_odd
   · rw [QuotientGroup.mk_mul]
     exact (QuotientGroup.commute_mk_iff.mpr
-      (hpow.commutator_pLowerCentralSeries_top_le_add_two hG m
+      (hpow.commutator_pLowerCentralSeries_top_le_add_two m
         (commutator_mem_commutator hy (mem_top x)))).symm.mul_pow 2
   · exact QuotientGroup.mk_mul_pow_eq_of_odd hp_odd
       (Subgroup.commutator_mem_pLowerCentralSeries_succ p ⊤ hyx (mem_top x))
@@ -378,7 +386,7 @@ theorem mk_mul_pow_pLowerCentralSeries_add_two (hG : IsPGroup p G)
 
 /-- Every element of `λ_{m+1}` is congruent modulo `λ_{m+2}` to the `p`-th power of an element
 of `λ_m`. -/
-theorem exists_mk_pow_eq_of_mem_pLowerCentralSeries_succ (hG : IsPGroup p G)
+theorem exists_mk_pow_eq_of_mem_pLowerCentralSeries_succ [Group.IsNilpotent G]
     (hpow : (⊤ : Subgroup G).IsPowerfullyEmbedded p) (m : ℕ) {z : G}
     (hz : z ∈ (⊤ : Subgroup G).pLowerCentralSeries p (m + 1)) :
     ∃ y ∈ (⊤ : Subgroup G).pLowerCentralSeries p m,
@@ -388,10 +396,10 @@ theorem exists_mk_pow_eq_of_mem_pLowerCentralSeries_succ (hG : IsPGroup p G)
   let f : (⊤ : Subgroup G).pLowerCentralSeries p m →* G ⧸ N :=
     { toFun := fun y ↦ ((y : G) : G ⧸ N) ^ p
       map_one' := by simp
-      map_mul' := fun a b ↦ hpow.mk_mul_pow_pLowerCentralSeries_add_two hG m a b.property }
+      map_mul' := fun a b ↦ hpow.mk_mul_pow_pLowerCentralSeries_add_two m a b.property }
   have hle : ((⊤ : Subgroup G).pLowerCentralSeries p (m + 1)).map (QuotientGroup.mk' N) ≤
       f.range := by
-    rw [hpow.pLowerCentralSeries_succ_eq_powClosure hG m, Subgroup.map_le_iff_le_comap,
+    rw [hpow.pLowerCentralSeries_succ_eq_powClosure m, Subgroup.map_le_iff_le_comap,
       powClosure_le_iff]
     exact fun y hy ↦ ⟨⟨y, hy⟩, by simp [f, QuotientGroup.mk_pow]⟩
   obtain ⟨⟨y, hy⟩, hyz⟩ := hle ⟨z, hz, rfl⟩
@@ -413,6 +421,7 @@ private theorem exists_pow_eq_of_mem_pLowerCentralSeries_one_aux (n : ℕ) :
     | zero => exact fun _ _ h1 g hg ↦ ⟨1, (one_pow p).trans (mem_bot.mp (h1 ▸ hg)).symm⟩
     | succ m =>
       intro H _ _ hH hpow hbot g hg
+      have := hH.isNilpotent
       set K := (⊤ : Subgroup H).pLowerCentralSeries p (m + 1)
       let q : H →* H ⧸ K := QuotientGroup.mk' K
       have hq : Function.Surjective q := QuotientGroup.mk'_surjective K
@@ -424,48 +433,49 @@ private theorem exists_pow_eq_of_mem_pLowerCentralSeries_one_aux (n : ℕ) :
         (htop ▸ Subgroup.pLowerCentralSeries_map p ⊤ q 1 ▸ ⟨g, hg, rfl⟩)
       obtain ⟨x, rfl⟩ := hq xQ
       have hw : (x ^ p)⁻¹ * g ∈ K := QuotientGroup.eq.mp (by simpa [q, map_pow] using hxQ)
-      obtain ⟨y, hy, hyw⟩ := hpow.exists_mk_pow_eq_of_mem_pLowerCentralSeries_succ hH m hw
+      obtain ⟨y, hy, hyw⟩ := hpow.exists_mk_pow_eq_of_mem_pLowerCentralSeries_succ m hw
       refine ⟨x * y, eq_of_inv_mul_eq_one (mem_bot.mp (hbot ▸ QuotientGroup.eq.mp ?_))⟩
-      rw [QuotientGroup.mk_pow, hpow.mk_mul_pow_pLowerCentralSeries_add_two hH m x hy,
+      rw [QuotientGroup.mk_pow, hpow.mk_mul_pow_pLowerCentralSeries_add_two m x hy,
         ← QuotientGroup.mk_pow, ← QuotientGroup.mk_pow, hyw, ← QuotientGroup.mk_mul]; simp
 
 /-- **Every element of `λ_1(G)` is a `p`-th power** (Dixon–du Sautoy–Mann–Segal, Lemma 2.10):
 in a finite powerful `p`-group `G`, every element of the first term of the lower `p`-central series
 is of the form `x ^ p`. -/
-theorem exists_pow_eq_of_mem_pLowerCentralSeries_one (hG : IsPGroup p G)
+theorem exists_pow_eq_of_mem_pLowerCentralSeries_one [Finite G] (hG : IsPGroup p G)
     (hpow : (⊤ : Subgroup G).IsPowerfullyEmbedded p) {g : G}
     (hg : g ∈ (⊤ : Subgroup G).pLowerCentralSeries p 1) : ∃ x : G, x ^ p = g :=
   let ⟨n, hn⟩ := (hG.to_subgroup ⊤).exists_pLowerCentralSeries_eq_bot
   exists_pow_eq_of_mem_pLowerCentralSeries_one_aux n hG hpow hn g hg
 
-/-- In a finite powerful `p`-group, the lower `p`-central series of `λ_k(G)` shifts the ambient
+/-- In a nilpotent powerful group, the lower `p`-central series of `λ_k(G)` shifts the ambient
 series by `k`. -/
-theorem map_subtype_pLowerCentralSeries_pLowerCentralSeries (hG : IsPGroup p G)
+theorem map_subtype_pLowerCentralSeries_pLowerCentralSeries [Group.IsNilpotent G]
     (hpow : (⊤ : Subgroup G).IsPowerfullyEmbedded p) (k j : ℕ) :
     ((⊤ : Subgroup ((⊤ : Subgroup G).pLowerCentralSeries p k)).pLowerCentralSeries p j).map
         ((⊤ : Subgroup G).pLowerCentralSeries p k).subtype =
       (⊤ : Subgroup G).pLowerCentralSeries p (k + j) := by
   set H := (⊤ : Subgroup G).pLowerCentralSeries p k
-  have hH_pow := (hpow.pLowerCentralSeries hG k).top_subtype
+  have hH_pow := (hpow.pLowerCentralSeries k).top_subtype
   induction j with
   | zero => rw [pLowerCentralSeries_zero, map_top, range_subtype, add_zero]
   | succ j ih =>
-    rw [hH_pow.pLowerCentralSeries_succ_eq_powClosure (hG.to_subgroup H) j, powClosure_map, ih,
-      ← add_assoc, hpow.pLowerCentralSeries_succ_eq_powClosure hG (k + j)]
+    rw [hH_pow.pLowerCentralSeries_succ_eq_powClosure j, powClosure_map, ih,
+      ← add_assoc, hpow.pLowerCentralSeries_succ_eq_powClosure (k + j)]
 
 /-- **Every element of `λ_k(G)` is a `p ^ k`-th power**: in a finite powerful `p`-group `G`, the
 `k`-th term of the lower `p`-central series consists precisely of the `p ^ k`-th powers. -/
-theorem mem_pLowerCentralSeries_iff_exists_pow_pow (hG : IsPGroup p G)
+theorem mem_pLowerCentralSeries_iff_exists_pow_pow [Finite G] (hG : IsPGroup p G)
     (hpow : (⊤ : Subgroup G).IsPowerfullyEmbedded p) (k : ℕ) {g : G} :
     g ∈ (⊤ : Subgroup G).pLowerCentralSeries p k ↔ ∃ x : G, x ^ (p ^ k) = g := by
+  have := hG.isNilpotent
   refine ⟨fun hg ↦ ?_, ?_⟩
   · induction k generalizing g with
     | zero => exact ⟨g, by simp⟩
     | succ k ih =>
       set H := (⊤ : Subgroup G).pLowerCentralSeries p k
-      have hH_pow := (hpow.pLowerCentralSeries hG k).top_subtype
+      have hH_pow := (hpow.pLowerCentralSeries k).top_subtype
       obtain ⟨g', hg', rfl⟩ :=
-        (hpow.map_subtype_pLowerCentralSeries_pLowerCentralSeries hG k 1 ▸ hg :
+        (hpow.map_subtype_pLowerCentralSeries_pLowerCentralSeries k 1 ▸ hg :
           g ∈ ((⊤ : Subgroup H).pLowerCentralSeries p 1).map H.subtype)
       obtain ⟨y, hy⟩ := hH_pow.exists_pow_eq_of_mem_pLowerCentralSeries_one (hG.to_subgroup H) hg'
       obtain ⟨x, hx⟩ := ih y.property

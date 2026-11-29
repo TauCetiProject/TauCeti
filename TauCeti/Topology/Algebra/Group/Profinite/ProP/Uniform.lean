@@ -37,9 +37,9 @@ surjective `π` (`TauCeti.IsPowerful.gradedPow_surjective_of_isProP`) between fi
 equal size, hence injective `π`, so it is torsion-free
 (`TauCeti.IsProP.isMulTorsionFree_of_gradedPow_injective`); thus the predicate agrees with the
 definition of uniformity by constant indices
-(`TauCeti.IsProP.isUniform_iff_isPowerful_and_relIndex_eq`). Uniformity and dimension are
-preserved under topological isomorphisms, trivial groups, binary and finite indexed products, and
-canonical subgroups `λ_k(G) = G^{p^k}`.
+(`TauCeti.IsProP.isUniform_iff_isPowerful_and_relIndex_eq`). Trivial groups are uniform,
+topological isomorphisms and canonical subgroups `λ_k(G) = G^{p^k}` preserve both uniformity and
+dimension, and binary and finite indexed products preserve uniformity with additive dimension.
 
 Every topologically finitely generated powerful pro-`p` group is virtually uniform: its successive
 indices are non-increasing, hence eventually constant, so `λ_k` is uniform for all large `k`. The

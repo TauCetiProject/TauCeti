@@ -19,24 +19,26 @@ For a prime `p` and `m ≥ 1` (with `m ≥ 2` when `p = 2`), the congruence leve
 group of dimension `3`, with closed `p`-th power subgroup `level p (m + 1)` of index `p ^ 3`.
 
 At `p = 2`, `level 2 1` is neither powerful nor uniform, showing that the fourth-power condition at
-`p = 2` is necessary. Moreover, every uniform level `level p m` contains an open subgroup (the
-elements with `z`-coordinate divisible by `p ^ (2 * m)`) that is neither powerful nor uniform,
-demonstrating that uniformity and powerfulness do not pass to arbitrary open subgroups.
+`p = 2` is necessary. Moreover, every congruence level `level p m` (in particular every uniform
+level) contains an open subgroup (the elements with `z`-coordinate divisible by `p ^ (2 * m)`) that
+is neither powerful nor uniform, demonstrating that uniformity and powerfulness do not pass to
+arbitrary open subgroups.
 
 ## Main results
 
 * `TauCeti.HeisenbergGroup.isPowerful_level`, `TauCeti.HeisenbergGroup.isUniform_level`:
   `HeisenbergGroup.level p m` is powerful and uniform for `(if p = 2 then 2 else 1) ≤ m`.
 * `TauCeti.HeisenbergGroup.closedPowerSubgroup_level`,
+  `TauCeti.HeisenbergGroup.pLowerCentralSeries_one_level`,
   `TauCeti.HeisenbergGroup.index_closedPowerSubgroup_level`,
-  `TauCeti.HeisenbergGroup.topologicalGeneratorRankNat_level`: the closed `p`-th power subgroup
-  of `level p m` (`1 ≤ m`) is `level p (m + 1)` of index `p ^ 3`, so each uniform level has
-  dimension `3`.
+  `TauCeti.HeisenbergGroup.topologicalGeneratorRankNat_level`: for `1 ≤ m`, the closed `p`-th
+  power subgroup of `level p m` equals the first lower `p`-series term `level p (m + 1)` of index
+  `p ^ 3`, so `level p m` has topological generator rank `3`.
 * `TauCeti.HeisenbergGroup.not_isPowerful_level_two_one`,
   `TauCeti.HeisenbergGroup.not_isUniform_level_two_one`: `level 2 1` is neither powerful nor
   uniform.
 * `TauCeti.HeisenbergGroup.exists_openSubgroup_not_isPowerful_and_not_isUniform_level`: every
-  uniform level `level p m` contains an open subgroup that is neither powerful nor uniform.
+  congruence level `level p m` contains an open subgroup that is neither powerful nor uniform.
 -/
 
 public section
@@ -72,16 +74,17 @@ theorem isPowerful_level {m : ℕ} (hm : (if p = 2 then 2 else 1) ≤ m) :
     ring
   exact hcomm ▸ pow_mem_closedPowerSubgroup c
 
-/-- **Nonabelian uniform pro-`p` group of dimension `3`**: for every prime `p` and
-`(if p = 2 then 2 else 1) ≤ m`, `HeisenbergGroup.level p m` is uniform. -/
+/-- For every prime `p` and `(if p = 2 then 2 else 1) ≤ m`, the congruence level
+`TauCeti.HeisenbergGroup.level p m` is a uniform pro-`p` group. Together with
+`TauCeti.HeisenbergGroup.not_isMulCommutative_level` and
+`TauCeti.HeisenbergGroup.topologicalGeneratorRankNat_level`, this provides a nonabelian uniform
+pro-`p` group of dimension `3`. -/
 theorem isUniform_level {m : ℕ} (hm : (if p = 2 then 2 else 1) ≤ m) :
     IsUniform p (level p m).toSubgroup where
   isProP := (isProP_padicInt p).subgroup _
   isTopologicallyFinitelyGenerated :=
     (isTopologicallyFinitelyGenerated_padicInt p).of_openSubgroup (level p m).toOpenSubgroup
-  isMulTorsionFree := IsMulTorsionFree.of_not_isOfFinOrder fun _ hne ha ↦
-    hne <| Subtype.ext <| eq_one_of_isOfFinOrder_padicInt p <|
-      (level p m).toSubgroup.subtype.isOfFinOrder ha
+  isMulTorsionFree := inferInstance
   isPowerful := isPowerful_level p hm
 
 /-- For `1 ≤ m`, the closed `p`-th power subgroup of `HeisenbergGroup.level p m` is precisely
@@ -120,6 +123,27 @@ theorem closedPowerSubgroup_level {m : ℕ} (hm : 1 ≤ m) :
     exact hprod ▸ mul_mem (mul_mem (pow_mem_closedPowerSubgroup w)
       (pow_mem_closedPowerSubgroup u)) (pow_mem_closedPowerSubgroup v)
 
+/-- For every `1 ≤ m`, the first term of the lower `p`-series of `HeisenbergGroup.level p m` is
+the closed `p`-th power subgroup. -/
+theorem pLowerCentralSeries_one_level {m : ℕ} (hm : 1 ≤ m) :
+    pLowerCentralSeries p (level p m).toSubgroup 1 =
+      closedPowerSubgroup p (level p m).toSubgroup := by
+  refine le_antisymm ?_ closedPowerSubgroup_le_pLowerCentralSeries_one
+  rw [pLowerCentralSeries_one, _root_.commutator_def]
+  refine topologicalClosure_minimal _ (sup_le ?_ ?_) isClosed_closedPowerSubgroup
+  · rw [Subgroup.closure_le]
+    rintro _ ⟨a, -, rfl⟩
+    exact pow_mem_closedPowerSubgroup a
+  · rw [Subgroup.commutator_le, closedPowerSubgroup_level p hm]
+    rintro a _ b _
+    rw [Subgroup.mem_subgroupOf, Subgroup.coe_commutatorElement, commutatorElement_eq]
+    obtain ⟨hax, hay, -⟩ := (mem_level_iff p m).mp a.property
+    obtain ⟨hbx, hby, -⟩ := (mem_level_iff p m).mp b.property
+    exact (mem_level_iff p (m + 1)).mpr ⟨dvd_zero _, dvd_zero _,
+      (pow_dvd_pow (p : ℤ_[p]) (by omega : m + 1 ≤ m + m)).trans
+        (dvd_sub (pow_add_dvd_mul (p : ℤ_[p]) hax hby)
+          (pow_add_dvd_mul (p : ℤ_[p]) hbx hay))⟩
+
 /-- For every `1 ≤ m`, `closedPowerSubgroup p (HeisenbergGroup.level p m)` has index `p ^ 3`. -/
 @[simp]
 theorem index_closedPowerSubgroup_level {m : ℕ} (hm : 1 ≤ m) :
@@ -132,15 +156,17 @@ theorem index_closedPowerSubgroup_level {m : ℕ} (hm : 1 ≤ m) :
   congr 1
   omega
 
-/-- For every `(if p = 2 then 2 else 1) ≤ m`, `HeisenbergGroup.level p m` has topological
-generator rank `3`. -/
+/-- For every `1 ≤ m`, `HeisenbergGroup.level p m` has topological generator rank `3`. -/
 @[simp]
-theorem topologicalGeneratorRankNat_level {m : ℕ} (hm : (if p = 2 then 2 else 1) ≤ m) :
-    topologicalGeneratorRankNat (level p m).toSubgroup
-        (isUniform_level p hm).isTopologicallyFinitelyGenerated = 3 := by
-  have hm1 : 1 ≤ m := by split_ifs at hm <;> omega
-  rw [(isUniform_level p hm).topologicalGeneratorRankNat_eq_log_index,
-    index_closedPowerSubgroup_level p hm1, Nat.log_pow hp.out.one_lt]
+theorem topologicalGeneratorRankNat_level {m : ℕ} (hm : 1 ≤ m)
+    (hfg : IsTopologicallyFinitelyGenerated (level p m).toSubgroup) :
+    topologicalGeneratorRankNat (level p m).toSubgroup hfg = 3 := by
+  have hproP : IsProP p (level p m).toSubgroup := (isProP_padicInt p).subgroup _
+  have hcard : p ^ topologicalGeneratorRankNat (level p m).toSubgroup hfg = p ^ 3 := by
+    rw [← hproP.natCard_quotient_proPFrattini hfg, ← Subgroup.index_eq_card,
+      ← pLowerCentralSeries_one_eq_proPFrattini hp.out, pLowerCentralSeries_one_level p hm,
+      index_closedPowerSubgroup_level p hm]
+  exact Nat.pow_right_injective hp.out.two_le hcard
 
 /-- At `p = 2`, `HeisenbergGroup.level 2 1` is not powerful: every fourth power lies in `level 2 3`,
 whereas `⁅(2, 0, 0), (0, 2, 0)⁆ = (0, 0, 4) ∉ level 2 3`. -/
@@ -195,17 +221,18 @@ private def deepCenterPowerBound (m r : ℕ) (hr1 : 1 ≤ r) : Subgroup (Heisenb
       (m + r) + (m + r))).trans (pow_add_dvd_mul (p : ℤ_[p]) ha.1 ha.2.1))⟩
 
 private theorem closedPowerSubgroup_deepCenterSubgroup_le {m : ℕ} (r : ℕ) (hr1 : 1 ≤ r)
-    (hrm : r ≤ m) (hr : p ^ r = if p = 2 then 4 else p) :
+    (hr : p ^ r = if p = 2 then 4 else p) :
     closedPowerSubgroup (if p = 2 then 4 else p) (deepCenterSubgroup p m) ≤
       ((deepCenterPowerBound p m r hr1).subgroupOf (level p m).toSubgroup).subgroupOf
         (deepCenterSubgroup p m) := by
   set e : ℕ := if p = 2 then 4 else p
   have hdvd_choose : p ∣ e.choose 2 := dvd_choose_two_ite_four hp.out
   have hM_closed : IsClosed (deepCenterPowerBound p m r hr1 : Set (HeisenbergGroup ℤ_[p])) :=
-    Subgroup.isClosed_of_isOpen _ <| Subgroup.isOpen_mono (H₁ := (level p (2 * m + 1)).toSubgroup)
-      (fun a ha ↦ let ⟨hx, hy, hz⟩ := (mem_level_iff p (2 * m + 1)).mp ha
-        ⟨(pow_dvd_pow _ (by omega)).trans hx, (pow_dvd_pow _ (by omega)).trans hy, hz⟩)
-      (level p (2 * m + 1)).isOpen
+    Subgroup.isClosed_of_isOpen _ <| Subgroup.isOpen_mono (H₁ := (level p (2 * m + r)).toSubgroup)
+      (fun a ha ↦ let ⟨hx, hy, hz⟩ := (mem_level_iff p (2 * m + r)).mp ha
+        ⟨(pow_dvd_pow _ (by omega)).trans hx, (pow_dvd_pow _ (by omega)).trans hy,
+          (pow_dvd_pow _ (by omega)).trans hz⟩)
+      (level p (2 * m + r)).isOpen
   refine (closedPowerSubgroup_le_iff
     ((hM_closed.preimage continuous_subtypeVal).preimage continuous_subtypeVal)).mpr fun a ↦ ?_
   rw [Subgroup.mem_subgroupOf, Subgroup.mem_subgroupOf, Subgroup.coe_pow, Subgroup.coe_pow,
@@ -227,10 +254,9 @@ private theorem closedPowerSubgroup_deepCenterSubgroup_le {m : ℕ} (r : ℕ) (h
     exact mul_dvd_mul_left _ (dvd_mul_of_dvd_right hxy _)
 
 /-- **Uniformity does not pass to arbitrary open subgroups**: for every prime `p` and every
-uniform level `HeisenbergGroup.level p m` (with `(if p = 2 then 2 else 1) ≤ m`), there is an open
+congruence level `HeisenbergGroup.level p m` (in particular every uniform level), there is an open
 subgroup of `level p m` that is neither powerful nor uniform. -/
-theorem exists_openSubgroup_not_isPowerful_and_not_isUniform_level {m : ℕ}
-    (hm : (if p = 2 then 2 else 1) ≤ m) :
+theorem exists_openSubgroup_not_isPowerful_and_not_isUniform_level (m : ℕ) :
     ∃ U : OpenSubgroup (level p m).toSubgroup,
       ¬ IsPowerful p U.toSubgroup ∧ ¬ IsUniform p U.toSubgroup := by
   set r : ℕ := if p = 2 then 2 else 1
@@ -245,7 +271,7 @@ theorem exists_openSubgroup_not_isPowerful_and_not_isUniform_level {m : ℕ}
     let b : U.toSubgroup := ⟨⟨⟨0, (p : ℤ_[p]) ^ m, 0⟩,
       (mem_level_iff p m).mpr ⟨dvd_zero _, dvd_rfl, dvd_zero _⟩⟩, dvd_zero _⟩
     have hz := (Subgroup.mem_subgroupOf.mp (Subgroup.mem_subgroupOf.mp <|
-      closedPowerSubgroup_deepCenterSubgroup_le p r hr1 hm (pow_ite_eq_ite_four p)
+      closedPowerSubgroup_deepCenterSubgroup_le p r hr1 (pow_ite_eq_ite_four p)
         ((isPowerful_iff.mp hpow) (_root_.commutator_def U.toSubgroup ▸
           commutator_mem_commutator (mem_top a) (mem_top b))))).2.2
     rw [Subgroup.coe_commutatorElement, Subgroup.coe_commutatorElement,

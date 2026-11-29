@@ -225,15 +225,15 @@ theorem IsProP.isPGroup_quotient_pLowerCentralSeries (hG : IsProP p G)
 
 open Filter Topology
 
-omit [TotallyDisconnectedSpace G] in
-/-- For an open normal subgroup `U` of a compact group `G`, the image of `λ_k(G)` in `G ⧸ U` is
-the `k`-th term of the lower `p`-central series of `G ⧸ U`. -/
+omit [CompactSpace G] [TotallyDisconnectedSpace G] in
+/-- For an open normal subgroup `U` of a topological group `G`, the image of `λ_k(G)` in `G ⧸ U`
+is the `k`-th term of the lower `p`-central series of `G ⧸ U`. -/
 theorem map_mk_pLowerCentralSeries_openNormalSubgroup (U : OpenNormalSubgroup G) (k : ℕ) :
     (pLowerCentralSeries p G k).map (QuotientGroup.mk' U.toSubgroup) =
       (⊤ : Subgroup (G ⧸ U.toSubgroup)).pLowerCentralSeries p k := by
   have := QuotientGroup.discreteTopology (hN := U.isOpen)
   rw [(QuotientGroup.mk' U.toSubgroup).map_pLowerCentralSeries_eq_of_surjective
-      QuotientGroup.continuous_mk QuotientGroup.continuous_mk.isClosedMap
+      QuotientGroup.continuous_mk (fun _ _ ↦ isClosed_discrete _)
       (QuotientGroup.mk'_surjective _),
     pLowerCentralSeries_eq_of_discreteTopology]
 

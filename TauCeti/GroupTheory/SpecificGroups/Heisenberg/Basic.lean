@@ -65,6 +65,8 @@ group.
 * `TauCeti.HeisenbergGroup.pairwise_commute_map_of_commutatorElement_eq_pow`: over a ring of
   characteristic `n ≠ 0`, a homomorphism from a group with torsion-free abelianization sends a
   solution of `⁅x, y⁆ = z ^ n` to pairwise commuting elements.
+* `TauCeti.HeisenbergGroup.eq_one_of_isOfFinOrder`, `IsMulTorsionFree` instance: the Heisenberg
+  group over an additively torsion-free ring is torsion-free.
 -/
 
 public section
@@ -423,6 +425,22 @@ theorem not_isProperPower_mk_zero_zero_one :
   have hdiv' : n ∣ 1 := Int.natCast_dvd_natCast.mp ⟨y.z, hz⟩
   have hle : n ≤ 1 := Nat.le_of_dvd (by omega) hdiv'
   omega
+
+/-- The Heisenberg group over an additively torsion-free ring has no nontrivial elements of
+finite order. -/
+theorem eq_one_of_isOfFinOrder [IsAddTorsionFree R] {a : HeisenbergGroup R}
+    (ha : IsOfFinOrder a) : a = 1 := by
+  obtain ⟨n, hn, han⟩ := isOfFinOrder_iff_pow_eq_one.mp ha
+  rw [pow_eq] at han
+  have hx : a.x = 0 := (nsmul_eq_zero_iff_right hn.ne').mp (congrArg HeisenbergGroup.x han)
+  have hy : a.y = 0 := (nsmul_eq_zero_iff_right hn.ne').mp (congrArg HeisenbergGroup.y han)
+  have hz : a.z = 0 :=
+    (nsmul_eq_zero_iff_right hn.ne').mp (by simpa [hx, hy] using congrArg HeisenbergGroup.z han)
+  ext <;> simp [hx, hy, hz]
+
+/-- The Heisenberg group over an additively torsion-free ring is torsion-free. -/
+instance [IsAddTorsionFree R] : IsMulTorsionFree (HeisenbergGroup R) :=
+  IsMulTorsionFree.of_not_isOfFinOrder fun _ hne ha ↦ hne (eq_one_of_isOfFinOrder ha)
 
 end HeisenbergGroup
 

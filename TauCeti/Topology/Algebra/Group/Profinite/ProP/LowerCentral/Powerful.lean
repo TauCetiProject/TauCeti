@@ -226,6 +226,23 @@ theorem IsPowerful.gradedBracket_eq_zero_of_two (hG : IsPowerful 2 G) {j : ℕ}
     | zero => rw [← hG.gradedPow_gradedBracket_zero_zero Nat.prime_two, hw, gradedPow_zero]
     | succ j => rw [← gradedPow_gradedBracket_left_zero (Nat.le_add_left 1 j), hw, gradedPow_zero]
 
+/-- Common quotient-power identity: `(y * w) ^ p ≡ y ^ p * w ^ p` modulo `λ_{j+2}` whenever
+`w ∈ λ_j` and, at `p = 2`, `⁅w, y⁆ ∈ λ_{j+2}`. -/
+private theorem mk_mul_pow_of_commutator_mem (hp : p.Prime) {j : ℕ} (y : G) {w : G}
+    (hw : w ∈ pLowerCentralSeries p G j)
+    (h2 : p = 2 → ⁅w, y⁆ ∈ pLowerCentralSeries 2 G (j + 1 + 1)) :
+    (((y * w) ^ p : G) : G ⧸ pLowerCentralSeries p G (j + 1 + 1)) =
+      ((y ^ p * w ^ p : G) : G ⧸ _) := by
+  have hwy := commutator_mem_pLowerCentralSeries hw (mem_pLowerCentralSeries_zero p y)
+  rcases hp.eq_two_or_odd' with rfl | hp_odd
+  · rw [QuotientGroup.mk_mul]
+    exact (QuotientGroup.commute_mk_iff.mpr (h2 rfl)).symm.mul_pow 2
+  · simpa only [QuotientGroup.mk_pow, QuotientGroup.mk_mul] using
+      QuotientGroup.mk_mul_pow_eq_of_odd hp_odd
+        (commutator_mem_pLowerCentralSeries_succ hwy y)
+        (commutator_mem_pLowerCentralSeries_succ hwy w)
+        (pow_mem_pLowerCentralSeries hwy)
+
 /-- **The `p`-th power of a product with a deep factor in a powerful group**:
 `(y * w) ^ p ≡ y ^ p * w ^ p` modulo `λ_{j+2}` for every `y` and every `w ∈ λ_j`, for a prime `p`,
 as soon as `λ_{j+1}` is open. -/
@@ -233,30 +250,15 @@ theorem IsPowerful.mk_mul_pow (hp : p.Prime) (hG : IsPowerful p G) {j : ℕ}
     (h : IsOpen (pLowerCentralSeries p G (j + 1) : Set G)) (y : G) {w : G}
     (hw : w ∈ pLowerCentralSeries p G j) :
     (((y * w) ^ p : G) : G ⧸ pLowerCentralSeries p G (j + 1 + 1)) =
-      ((y ^ p * w ^ p : G) : G ⧸ _) := by
-  have hc : ⁅w, y⁆ ∈ pLowerCentralSeries p G (j + 1) :=
-    commutator_mem_pLowerCentralSeries hw (mem_pLowerCentralSeries_zero p y)
-  -- Modulo `λ_{j+2}` the commutator `⁅w, y⁆ ∈ λ_{j+1}` is central, so `(y * w) ^ p` is
-  -- `y ^ p * w ^ p * ⁅w, y⁆ ^ (p choose 2)`. The defect lies in `λ_{j+2}`: for odd `p` because `p`
-  -- divides `p choose 2`, and for `p = 2` because the bracket `[w, y]` vanishes.
-  have hchoose : ⁅w, y⁆ ^ p.choose 2 ∈ pLowerCentralSeries p G (j + 1 + 1) := by
-    have hmk : gradedMk p G (j + 1) ⟨_, hc⟩ = gradedBracket p G j 0
-        (gradedMk p G j ⟨w, hw⟩) (gradedMkZero p G y) := by
-      rw [gradedBracket_gradedMk_gradedMkZero]
-    have hzero : p.choose 2 • gradedMk p G (j + 1) ⟨_, hc⟩ = 0 := by
-      rcases hp.eq_two_or_odd' with rfl | hodd
-      · rw [hmk, hG.gradedBracket_eq_zero_of_two h, smul_zero]
-      · exact choose_two_nsmul_gradedPiece_eq_zero_of_odd hodd _
-    rwa [← gradedMk_pow, gradedMk_eq_zero_iff] at hzero
-  have hone :
-      QuotientGroup.mk' (pLowerCentralSeries p G (j + 1 + 1)) (⁅w, y⁆ ^ p.choose 2) = 1 := by
-    rw [QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
-    exact hchoose
-  have hcomm (g : G) : Commute (g : G ⧸ pLowerCentralSeries p G (j + 1 + 1)) (⁅w, y⁆ : G) :=
-    commute_mk_of_mem_pLowerCentralSeries hc g
-  simp only [← QuotientGroup.mk'_apply, map_pow, map_mul, map_commutatorElement] at hcomm hone ⊢
-  rw [Commute.mul_pow_eq_pow_mul_pow_mul_commutatorElement_pow_choose_two (hcomm y) (hcomm w), hone,
-    mul_one]
+      ((y ^ p * w ^ p : G) : G ⧸ _) :=
+  mk_mul_pow_of_commutator_mem hp y hw fun h2 ↦ by
+    subst h2
+    rw [← gradedMk_eq_zero_iff (p := 2) (k := j + 1)
+        (x := ⟨⁅w, y⁆, commutator_mem_pLowerCentralSeries hw (mem_pLowerCentralSeries_zero 2 y)⟩)]
+    exact (by rw [gradedBracket_gradedMk_gradedMkZero] :
+      gradedMk 2 G (j + 1) ⟨⁅w, y⁆, _⟩ =
+        gradedBracket 2 G j 0 (gradedMk 2 G j ⟨w, hw⟩) (gradedMkZero 2 G y)).trans
+      (hG.gradedBracket_eq_zero_of_two h _ _)
 
 /-! ### The lower `p`-series of a powerful pro-`p` group -/
 
@@ -351,8 +353,9 @@ theorem IsPowerful.commutator_pLowerCentralSeries_top_le_add_two (hG : IsPowerfu
     rw [map_commutator, map_top_of_surjective _ (QuotientGroup.mk'_surjective _),
       map_mk_pLowerCentralSeries_openNormalSubgroup U k,
       map_mk_pLowerCentralSeries_openNormalSubgroup U (k + 2)]
+    have := (isProP_iff.mp hP U).isNilpotent
     have hU := hG.quotient_openNormalSubgroup_isPowerfullyEmbedded U
-    exact hU.commutator_pLowerCentralSeries_top_le_add_two (isProP_iff.mp hP U) k
+    exact hU.commutator_pLowerCentralSeries_top_le_add_two k
   intro g hg
   obtain ⟨h, hh, hgh⟩ := Subgroup.mem_map.mp (hmap ⟨g, hg, rfl⟩)
   simpa using Subgroup.mul_mem_sup hh (QuotientGroup.eq.mp hgh)
@@ -451,18 +454,11 @@ without an openness assumption. -/
 theorem IsPowerful.mk_mul_pow_of_isProP (hp : p.Prime) (hG : IsPowerful p G) (hP : IsProP p G)
     {j : ℕ} (y : G) {w : G} (hw : w ∈ pLowerCentralSeries p G j) :
     (((y * w) ^ p : G) : G ⧸ pLowerCentralSeries p G (j + 1 + 1)) =
-      ((y ^ p * w ^ p : G) : G ⧸ _) := by
-  have hwy := commutator_mem_pLowerCentralSeries hw (mem_pLowerCentralSeries_zero p y)
-  rcases hp.eq_two_or_odd' with rfl | hp_odd
-  · rw [QuotientGroup.mk_mul]
-    exact (QuotientGroup.commute_mk_iff.mpr
-      (hG.commutator_pLowerCentralSeries_top_le_add_two hP j
-        (commutator_mem_commutator hw (mem_top y)))).symm.mul_pow 2
-  · simpa only [QuotientGroup.mk_pow, QuotientGroup.mk_mul] using
-      QuotientGroup.mk_mul_pow_eq_of_odd hp_odd
-        (commutator_mem_pLowerCentralSeries_succ hwy y)
-        (commutator_mem_pLowerCentralSeries_succ hwy w)
-        (pow_mem_pLowerCentralSeries hwy)
+      ((y ^ p * w ^ p : G) : G ⧸ _) :=
+  mk_mul_pow_of_commutator_mem hp y hw fun h2 ↦ by
+    subst h2
+    exact hG.commutator_pLowerCentralSeries_top_le_add_two hP j
+      (commutator_mem_commutator hw (mem_top y))
 
 /-- A solution of the power equation modulo one term of the lower `p`-series can be
 corrected modulo the next term, by multiplying by an element of the preceding term. -/
