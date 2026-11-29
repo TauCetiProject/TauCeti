@@ -12,7 +12,6 @@ import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.Analysis.Meromorphic.RCLike
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import TauCeti.Analysis.Meromorphic.Conj
-import TauCeti.Analysis.Meromorphic.Continuation.Conjugate
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.NumberTheory.NumberField.Discriminant.Basic
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
@@ -88,8 +87,6 @@ pole of `Λ_K` there), and has a simple pole at `s = 1` whose residue is Mathlib
   everywhere.
 * `TauCeti.LFunctions.tendsto_sub_one_mul_dedekindZetaC`: its residue at `s = 1` is
   `NumberField.dedekindZeta_residue K = 2 ^ r₁ (2π) ^ r₂ h R / (w √|d_K|)`.
-* `TauCeti.LFunctions.dedekindZetaC_conj`: reflection symmetry
-  `dedekindZetaC K (conj s) = conj (dedekindZetaC K s)`.
 
 ## References
 
@@ -652,19 +649,6 @@ theorem dedekindZetaC_eventuallyEq_invDedekindZetaCompletionFactor_mul (s : ℂ)
   rw [dedekindZetaC_eq_toMeromorphicNFOn]
   exact (meromorphic_invDedekindZetaCompletionFactor_mul K).meromorphicOn
     |>.toMeromorphicNFOn_eq_self_on_nhdsNE (mem_univ s)
-
-open scoped ComplexConjugate in
-/-- **Reflection symmetry of the continued Dedekind zeta function**:
-`dedekindZetaC K (conj s) = conj (dedekindZetaC K s)` for every `s : ℂ`, including at its
-pole `s = 1` where both sides are zero. -/
-@[simp]
-theorem dedekindZetaC_conj (s : ℂ) :
-    dedekindZetaC K (conj s) = conj (dedekindZetaC K s) := by
-  have hseries : conj ∘ dedekindZeta K ∘ conj = dedekindZeta K := by
-    funext z
-    simp only [Function.comp_apply, dedekindZeta_conj, conj_conj]
-  simpa only [dedekindZetaC_def, hseries, Function.comp_apply, conj_conj] using
-    congrFun (meromorphicContinuation_conj_conj 1 (dedekindZeta K)) (conj s)
 
 end Continued
 
