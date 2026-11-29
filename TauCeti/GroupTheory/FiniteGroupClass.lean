@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.PUnit
 public import Mathlib.Algebra.Group.Shrink
+public import Mathlib.Data.Fintype.Shrink
 public import Mathlib.GroupTheory.PGroup
 public import Mathlib.GroupTheory.Solvable
 import TauCeti.Algebra.Group.Equiv.Pi
@@ -92,9 +93,6 @@ structure FiniteGroupClass where
 namespace FiniteGroupClass
 
 variable {C : FiniteGroupClass.{w}} {G : Type u} {H : Type v} [Group G] [Group H]
-
-noncomputable local instance shrinkFinite [Finite H] : Finite (Shrink.{w} H) :=
-  Finite.of_surjective (equivShrink.{w} H) (equivShrink.{w} H).surjective
 
 /-- `C.MemFinite H` says that the group `H` is finite and lies in the class `C`. The group is
 transported through `Shrink` before applying the raw membership predicate, so `H` may live in
