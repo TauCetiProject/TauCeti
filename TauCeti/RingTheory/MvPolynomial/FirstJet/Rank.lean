@@ -11,6 +11,7 @@ import Mathlib.RingTheory.Finiteness.Prod
 import TauCeti.Algebra.MvPolynomial.Equiv
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.Algebra.MvPolynomial.Rename
+import TauCeti.LinearAlgebra.Dimension.Prod
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.HermiteInterpolation
 import TauCeti.LinearAlgebra.Matrix.Rank
@@ -329,13 +330,12 @@ theorem rank_firstJetMatrix_of_coord_eq_zero {σ : Type u} {ι : Type v} {R : Ty
   let B := LinearMap.range (firstJetValueMap P' d)
   have : Module.Finite R A := Module.Finite.range _
   have : Module.Finite R B := Module.Finite.range _
-  have : Module.Finite R (↥A × ↥B) := Module.Finite.prod
-  have hsum := (LinearMap.fst R ↥A ↥B).finrank_range_add_finrank_ker
-  rw [LinearMap.range_eq_top.2 Prod.fst_surjective, finrank_top,
-    LinearMap.ker_fst, LinearMap.finrank_range_of_inj LinearMap.inr_injective] at hsum
+  have hB : Module.rank R (ULift.{u} ↥B) < Cardinal.aleph0 := by
+    simpa using Module.rank_lt_aleph0 R B
   rw [rank_firstJetMatrix_eq_finrank_range_prodMap_of_coord_eq_zero j₀ hP,
-    LinearMap.range_prodMap, (Submodule.prodEquiv _ _).finrank_eq]
-  exact hsum.symm
+    LinearMap.range_prodMap, (Submodule.prodEquiv _ _).finrank_eq,
+    ((LinearEquiv.refl R ↥A).prodCongr (ULift.moduleEquiv (R := R) (M := ↥B)).symm).finrank_eq]
+  simpa using Module.finrank_prod_of_hasRankNullity (Module.rank_lt_aleph0 R A) hB
 
 end RankNullity
 
