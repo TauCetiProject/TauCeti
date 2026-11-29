@@ -60,14 +60,14 @@ theorem exists_isCompl_restrict_aroots_of_conj_invariant (f : End ℝ V)
       aroots_mul (mul_ne_zero (f.restrict hU).charpoly_monic.ne_zero
         (f.restrict hW).charpoly_monic.ne_zero)]
   have ha (z : ℂ) (hz : z ∈ a) : P z := by
-    have hpz := aeval_eq_zero_of_mem_aroots_of_aeval_eq_zero _ (IsAlgClosed.splits _)
+    have hpz := aeval_eq_zero_of_mem_aroots_of_aeval_eq_zero _
       (f.aeval_restrict_ker_aeval p) hz
     have hmem : z ∈ (p.map (algebraMap ℝ ℂ)).roots := by
       rwa [mem_roots (hp.map _).ne_zero, IsRoot, eval_map_algebraMap]
     rw [hrp, Multiset.mem_filter] at hmem
     exact hmem.2
   have hb (z : ℂ) (hz : z ∈ b) : ¬ P z := by
-    have hqz := aeval_eq_zero_of_mem_aroots_of_aeval_eq_zero _ (IsAlgClosed.splits _)
+    have hqz := aeval_eq_zero_of_mem_aroots_of_aeval_eq_zero _
       (f.aeval_restrict_ker_aeval q) hz
     have hmem : z ∈ (q.map (algebraMap ℝ ℂ)).roots := by
       rwa [mem_roots (hq.map _).ne_zero, IsRoot, eval_map_algebraMap]
