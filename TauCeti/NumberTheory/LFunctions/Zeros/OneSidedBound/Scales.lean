@@ -6,7 +6,6 @@ Authors: Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Parameters
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Algebra.Order.Floor.Semifield
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
@@ -18,10 +17,6 @@ For a large integral cutoff `x`, round down `exp (x ^ (ε/6))` to obtain the sec
 and round strictly up from `exp (x ^ ε)` to a multiple of `q * x₁` to obtain `b`. The divisibility
 keeps the weights integral, while the separation of the scales allows a logarithmic error at
 `x₁` to be small compared to a power of `x`.
-
-`pow_le_sqrt_of_log_cutoff` uses the sixth-power separation of the logarithms to control
-the factor `(p^e)^(3r)` in the marked-prime large-degree estimate when `p ≤ x₁` and
-`e, r ≤ l₀ s`.
 
 The normalization `ε/6` and the rounding choices come from `New.eventually_exists_data` in
 `New/Reduction/Data/Existence.lean` of [the shorter GRH formalization] (revision `72fead1`).
@@ -149,35 +144,5 @@ theorem eventually_exists_admissible_scales {q : ℕ → ℕ} {A C ε : ℝ} (h�
     exact_mod_cast (Real.log_le_log_iff (by positivity) (by exact_mod_cast hb)).1 h
   · have hnonneg : 0 ≤ Real.log x₁ := by linarith
     exact ((pow_le_pow_left₀ hnonneg hhi _).trans_eq huv).trans hblo
-
-/-- At a second cutoff `x₁` with `log x₁ ≥ 35` and tower exponent `s ≤ log x₁`, the scale
-separation `(log x₁)^6 ≤ log b` gives `x₁^(3(l₀ s)^2) ≤ √b`. This is
-`New.Data.x₁_pow_le_sqrt_b` in [the shorter GRH formalization], where it is used by
-`New.Data.isLargeDegree_of_le_card` to bound the marked-prime power factor. -/
-theorem pow_le_sqrt_of_log_cutoff {x₁ b s : ℕ} (hlarge : 35 ≤ Real.log (x₁ : ℝ))
-    (hs : (s : ℝ) ≤ Real.log (x₁ : ℝ)) (hsep : Real.log (x₁ : ℝ) ^ 6 ≤ Real.log (b : ℝ)) :
-    (x₁ : ℝ) ^ (3 * l₀ s ^ 2) ≤ √(b : ℝ) := by
-  have hl : (l₀ s : ℝ) ≤ 81 * Real.log (x₁ : ℝ) := by
-    have hbound : (l₀ s : ℝ) ≤ 81 * max 1 (s : ℝ) := by
-      exact_mod_cast l₀_le_mul_max s
-    exact hbound.trans (mul_le_mul_of_nonneg_left (max_le (by linarith) hs) (by norm_num))
-  have hpow : (6 : ℝ) * (l₀ s : ℝ) ^ 2 * Real.log (x₁ : ℝ) ≤ Real.log (b : ℝ) := by
-    calc
-      _ ≤ 6 * (81 * Real.log (x₁ : ℝ)) ^ 2 * Real.log (x₁ : ℝ) := by gcongr
-      _ = (6 * 81 ^ 2) * Real.log (x₁ : ℝ) ^ 3 := by ring
-      _ ≤ Real.log (x₁ : ℝ) ^ 3 * Real.log (x₁ : ℝ) ^ 3 := by
-        gcongr
-        calc
-          (6 * 81 ^ 2 : ℝ) ≤ 35 ^ 3 := by norm_num
-          _ ≤ _ := by gcongr
-      _ = Real.log (x₁ : ℝ) ^ 6 := by ring
-      _ ≤ _ := hsep
-  have hx₁ : 0 < (x₁ : ℝ) := zero_lt_one.trans
-    ((Real.log_pos_iff (Nat.cast_nonneg x₁)).mp (by linarith))
-  have hlogb : 0 < Real.log (b : ℝ) := (pow_pos (by linarith) _).trans_le hsep
-  have hb : 0 < (b : ℝ) := zero_lt_one.trans ((Real.log_pos_iff (Nat.cast_nonneg b)).mp hlogb)
-  apply (Real.pow_le_iff_le_log hx₁ (Real.sqrt_pos.mpr hb)).2
-  simp only [Real.log_sqrt (Nat.cast_nonneg b), Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
-  linarith only [hpow]
 
 end TauCeti.OneSidedBound

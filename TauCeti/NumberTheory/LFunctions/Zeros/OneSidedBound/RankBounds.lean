@@ -24,7 +24,7 @@ the initial rank plus one rank increment. At the dyadic chain length, `m^594 ≤
 
 The normalization and constants are those of `New.Data` in `New/Reduction/Data/Magnitudes.lean`
 and `New/Reduction/Data/Sizes.lean` in the `grh` folder of
-<https://github.com/lsernau/grh-lean> at commit `72fead1` (Apache 2.0).
+<https://github.com/lsernau/grh-lean> at commit `72fead1`.
 -/
 
 public section
