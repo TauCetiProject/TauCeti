@@ -45,7 +45,7 @@ public section
 open CategoryTheory CategoryTheory.Limits TauCeti
 open scoped ModuleCat.Algebra
 
-namespace TauCeti.FGModuleCat
+namespace FGModuleCat
 
 universe u v w x
 
@@ -65,12 +65,12 @@ theorem nonempty_auslanderReitenDuality [Small.{w} A]
     (fun Z W ↦ Z.isFiniteLength_ext1_of_isFiniteLength W
       (isFiniteLength_of_finite_trans R A W.obj)) ?_ ?_
   · intro Z hZ hP
-    obtain ⟨X, Y, i, p, h, hS⟩ := _root_.FGModuleCat.exists_isAlmostSplit R Z hZ
+    obtain ⟨X, Y, i, p, h, hS⟩ := exists_isAlmostSplit R Z hZ
       ((ExactStructure.abelian_isProjective_iff Z).not.mp hP)
     exact ⟨X, ExactStructure.Extension.ofShortExact _ hS.shortExact,
       by rwa [ExactStructure.Extension.ofShortExact_shortComplex]⟩
   · intro T hT hI
-    obtain ⟨Y, Z, i, p, h, hS⟩ := _root_.FGModuleCat.exists_isAlmostSplit_of_not_injective R T hT
+    obtain ⟨Y, Z, i, p, h, hS⟩ := exists_isAlmostSplit_of_not_injective R T hT
       ((ExactStructure.abelian_isInjective_iff T).not.mp hI)
     exact ⟨Z, ExactStructure.Extension.ofShortExact _ hS.shortExact,
       by rwa [ExactStructure.Extension.ofShortExact_shortComplex]⟩
@@ -88,7 +88,7 @@ theorem nonempty_iso_quotientFunctor_obj_arTranslate_of_auslanderReitenDuality :
     ∀ {Z : FGModuleCat.{max u v w} A}, Indecomposable Z →
     letI : Module.Finite R Q := finite_of_forall_isMaximal hQ
     let E := ExactStructure.abelian (FGModuleCat.{max u v w} A)
-    Nonempty (E.injectivelyTrivialIdeal.quotientFunctor.obj (_root_.FGModuleCat.arTranslate R Q Z) ≅
+    Nonempty (E.injectivelyTrivialIdeal.quotientFunctor.obj (arTranslate R Q Z) ≅
       D.functor.obj (E.projectivelyTrivialIdeal.quotientFunctor.obj Z)) := by
   have : IsNoetherianRing A := IsNoetherianRing.of_finite R A
   intro D hQ Z hZ
@@ -101,11 +101,11 @@ theorem nonempty_iso_quotientFunctor_obj_arTranslate_of_auslanderReitenDuality :
     let E := ExactStructure.abelian (FGModuleCat.{max u v w} A)
     exact ⟨((MorphismIdeal.isZero_quotientFunctor_obj_iff _ _).mpr
       ((E.id_mem_injectivelyTrivialIdeal_iff _).mpr ((ExactStructure.abelian_isInjective_iff _).mpr
-        ((_root_.FGModuleCat.injective_arTranslate_iff R Q hQ Z).mpr hP)))).iso
+        ((injective_arTranslate_iff R Q hQ Z).mpr hP)))).iso
       (D.functor.map_isZero ((MorphismIdeal.isZero_quotientFunctor_obj_iff _ Z).mpr
         ((E.id_mem_projectivelyTrivialIdeal_iff Z).mpr
           ((ExactStructure.abelian_isProjective_iff Z).mpr hP))))⟩
-  obtain ⟨Y, i, p, h, hS⟩ := _root_.FGModuleCat.exists_isAlmostSplit_arTranslate R Q hQ Z hZ hP
+  obtain ⟨Y, i, p, h, hS⟩ := exists_isAlmostSplit_arTranslate R Q hQ Z hZ hP
   let E := ExactStructure.abelian (FGModuleCat.{max u v w} A)
   have hfin (W : FGModuleCat.{max u v w} A) : IsFiniteLength R (E.Ext1 Z W) :=
     Z.isFiniteLength_ext1_of_isFiniteLength W (isFiniteLength_of_finite_trans R A W.obj)
@@ -113,4 +113,4 @@ theorem nonempty_iso_quotientFunctor_obj_arTranslate_of_auslanderReitenDuality :
     (ExactStructure.Extension.ofShortExact (ShortComplex.mk i p h) hS.shortExact)
     (by rwa [ExactStructure.Extension.ofShortExact_shortComplex])⟩
 
-end TauCeti.FGModuleCat
+end FGModuleCat
