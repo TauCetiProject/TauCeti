@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Geometry.Convex.ConvexSpace.Defs
 public import Mathlib.GroupTheory.QuotientGroup.Defs
+public import TauCeti.Analysis.Matrix.HadamardPairing
 
 /-!
 # Data and hypotheses of the abstract large sieve for a tower
@@ -54,6 +55,57 @@ variable {T U : Type*}
   invFun x := .snoc x.2.1 x.1.isLt x.2.2
   left_inv := by rintro ⟨⟩; rfl
   right_inv := by rintro ⟨⟨j, hj⟩, h, t⟩; rfl
+
+@[simp] theorem map_nil (f : T → U) : map f (nil : Point T 0) = nil := rfl
+
+@[simp] theorem map_snoc (f : T → U) {i j : ℕ} (h : Point T j) (hj : j < i) (t : T) :
+    map f (snoc h hj t) = snoc (map f h) hj (f t) := rfl
+
+@[simp] theorem map_id {i : ℕ} (p : Point T i) : map id p = p := by
+  induction p with
+  | nil => rfl
+  | snoc h hj t ih => rw [map_snoc, ih, id]
+
+@[simp] theorem map_map {V : Type*} (g : U → V) (f : T → U) {i : ℕ} (p : Point T i) :
+    map g (map f p) = map (g ∘ f) p := by
+  induction p with
+  | nil => rfl
+  | snoc h hj t ih => simp only [map_snoc, ih, Function.comp_apply]
+
+theorem map_injective {g : T → U} (hg : Function.Injective g) {i : ℕ} :
+    Function.Injective (map g (i := i)) := by
+  intro p
+  induction p with
+  | nil =>
+    intro q h
+    cases q with
+    | nil => rfl
+    | snoc _ hj _ => omega
+  | @snoc i j p hj t ih =>
+    intro q h
+    cases q with
+    | nil => omega
+    | snoc q hk u =>
+      simp only [map, snoc.injEq] at h
+      obtain ⟨rfl, hp, ht⟩ := h
+      rw [ih (eq_of_heq hp), hg ht]
+
+@[simp] theorem fits_nil (S : ℕ → ℕ → Set T) : (nil : Point T 0).Fits S := trivial
+
+@[simp] theorem fits_snoc (S : ℕ → ℕ → Set T) {i j : ℕ} (h : Point T j) (hj : j < i) (t : T) :
+    (snoc h hj t).Fits S ↔ h.Fits S ∧ t ∈ S (j + 1) (i - j) := Iff.rfl
+
+@[simp] theorem fits_map (f : T → U) (S : ℕ → ℕ → Set U) {i : ℕ} (p : Point T i) :
+    (map f p).Fits S ↔ p.Fits fun a b => f ⁻¹' S a b := by
+  induction p with
+  | nil => simp
+  | snoc h hj t ih => simp [ih]
+
+@[simp] theorem equivLast_snoc {i j : ℕ} (h : Point T j) (hj : j < i + 1) (t : T) :
+    equivLast i (snoc h hj t) = ⟨⟨j, hj⟩, h, t⟩ := rfl
+
+@[simp] theorem equivLast_symm_apply (i : ℕ) (x : Σ j : Fin (i + 1), Point T j × T) :
+    (equivLast i).symm x = snoc x.2.1 x.1.isLt x.2.2 := rfl
 
 private def equivZero : Point T 0 ≃ Unit where
   toFun _ := ()
@@ -127,7 +179,7 @@ namespace TowerData
 variable {E W : Type*} [Field E] {L f : ℕ} (D : TowerData E W L f)
 
 /-- The product majorant for the wave or lift scales. -/
-@[expose] noncomputable def majorant (r : Fin f → ℝ) (x : E) : ℝ :=
+noncomputable def majorant (r : Fin f → ℝ) (x : E) : ℝ :=
   ∏ v, min 1 ((r v / D.absAt v x) ^ D.exponent)
 
 /-- The weighted pairing of a regularized Gram kernel and a matrix on a level. -/
@@ -162,7 +214,7 @@ variable {E W : Type*} [Field E] {L f : ℕ} (D : TowerData E W L f)
   ∀ u, D.letters w + k < max (D.letters u.1) (D.letters u.2) → P.weights u = 0
 
 /-- The lattice-sum allowance for the tower. -/
-@[expose] noncomputable def latticeError (C₁ : ℝ) : ℝ :=
+noncomputable def latticeError (C₁ : ℝ) : ℝ :=
   (C₁ * D.separation ^ (-((D.exponent : ℝ) - 5 / 2))) ^ f
 
 /-- The kernel on a fixed block size, with the prefix and final pivot as separate indices. -/
@@ -171,6 +223,54 @@ variable {E W : Type*} [Field E] {L f : ℕ} (D : TowerData E W L f)
   (D.kernel i).submatrix
     (fun p : Y × S => Point.snoc p.1 hj p.2)
     (fun p : Y × S => Point.snoc p.1 hj p.2)
+
+theorem majorant_def (r : Fin f → ℝ) (x : E) :
+    D.majorant r x = ∏ v, min 1 ((r v / D.absAt v x) ^ D.exponent) := (rfl)
+
+@[simp] theorem restrict_apply {P : Type*} (M : Matrix P P ℂ) (Y : Finset P) (p q : Y) :
+    restrict M Y p q = M p q := rfl
+
+theorem pairing_eq_hadamardPairing (ε : ℝ) {i : ℕ} (w : W) (Y : Finset (Point Eˣ i))
+    (κ : Matrix Y Y ℂ) :
+    D.pairing ε w Y κ = Matrix.hadamardPairing (restrict (D.gram ε i w) Y) κ (D.weight w) := by
+  rw [Matrix.hadamardPairing_def]
+  rfl
+
+/-- The pairing with a positive semidefinite matrix is nonnegative when the restricted
+regularized Gram kernel is positive semidefinite. -/
+theorem pairing_nonneg {ε : ℝ} {i : ℕ} {w : W} {Y : Finset (Point Eˣ i)} {κ : Matrix Y Y ℂ}
+    (hG : (restrict (D.gram ε i w) Y).PosSemidef) (hκ : κ.PosSemidef) :
+    0 ≤ D.pairing ε w Y κ := by
+  rw [pairing_eq_hadamardPairing]
+  exact Matrix.hadamardPairing_nonneg hG hκ (D.weight_pos w).le
+
+theorem blockPairing_def (ε : ℝ) {i j : ℕ} (hj : j < i) (w : W) (Y : Finset (Point Eˣ j))
+    (κ : Matrix Y Y ℂ) (t u : Eˣ) :
+    D.blockPairing ε hj w Y κ t u =
+      (∑ p, ∑ q, κ p q * D.gram ε i w (.snoc p hj t) (.snoc q hj u)) / (D.weight w : ℂ) := rfl
+
+@[simp] theorem slice_apply {i j : ℕ} (hj : j < i) (Y : Finset (Point Eˣ j)) (t : Eˣ)
+    (p q : Y) : D.slice hj Y t p q = D.kernel i (.snoc p hj t) (.snoc q hj t) := rfl
+
+@[simp] theorem blockKernel_apply {i j : ℕ} (hj : j < i) (Y : Finset (Point Eˣ j))
+    (S : Finset Eˣ) (p q : Y × S) :
+    D.blockKernel hj Y S p q = D.kernel i (.snoc p.1 hj p.2) (.snoc q.1 hj q.2) := rfl
+
+theorem mem_cosetPivots {B : AddSubgroup E} {S : Finset Eˣ} {a : E ⧸ B} {t : Eˣ} :
+    t ∈ cosetPivots B S a ↔ t ∈ S ∧ QuotientAddGroup.mk (t : E) = a := by
+  classical
+  unfold cosetPivots
+  exact Finset.mem_filter
+
+theorem stringBudget_iff {w : W} {k : ℕ} {P : StdSimplex ℝ W} :
+    D.stringBudget w k P ↔ ∀ u, D.letters w + k < D.letters u → P.weights u = 0 := Iff.rfl
+
+theorem pairBudget_iff {w : W} {k : ℕ} {P : StdSimplex ℝ (W × W)} :
+    D.pairBudget w k P ↔
+      ∀ u, D.letters w + k < max (D.letters u.1) (D.letters u.2) → P.weights u = 0 := Iff.rfl
+
+theorem latticeError_def (C₁ : ℝ) :
+    D.latticeError C₁ = (C₁ * D.separation ^ (-((D.exponent : ℝ) - 5 / 2))) ^ f := (rfl)
 
 end TowerData
 
