@@ -401,6 +401,7 @@ noncomputable def reyeSymplecticSection :
     simp [sectionEquiv_apply, sectionMap_mul hσ g h]
 
 /-- The defining formula of the symplectic section. -/
+@[simp]
 theorem reyeSymplecticSection_apply (g : (polarQuotientBilin reyeQuadratic).isometryGroup)
     (x : ReyeReduction) :
     (((reyeSymplecticSection hσ g : reyeRadicalFixingSubgroup) : orthogonalGroup reyeQuadratic) :
