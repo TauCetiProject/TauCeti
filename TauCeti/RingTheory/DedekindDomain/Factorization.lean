@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.RamificationInertia.Unramified
 public import Mathlib.RingTheory.ClassGroup.Basic
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
 public import Mathlib.RingTheory.DedekindDomain.Factorization
@@ -15,10 +16,13 @@ import Mathlib.RingTheory.UniqueFactorizationDomain.Finite
 
 Facts about `Associates.count` and `FractionalIdeal.count` that Mathlib does not carry, together
 with unit-level factorization of invertible fractional ideals and the finiteness, up to units, of
-the divisors of a nonzero element. All of them hold in an arbitrary Dedekind domain.
+the divisors of a nonzero element. In an integral extension with Dedekind target, the extension
+of an unramified maximal ideal is radical.
 
 ## Main results
 
+* `Algebra.IsUnramifiedIn.isRadical_map`: an unramified maximal ideal extends to a radical
+  ideal in an integral extension with Dedekind target.
 * `IsDedekindDomain.HeightOneSpectrum.unitOfPrime`: a height-one prime regarded as an invertible
   fractional ideal.
 * `IsDedekindDomain.HeightOneSpectrum.le_count_associates_iff_le_pow`: the multiplicity of `v` in
@@ -358,5 +362,42 @@ theorem hasFiniteMulSupport_zpow_neg_log_valuation {G : Type*} [DivInvMonoid G] 
   exact FractionalIdeal.hasFiniteMulSupport_zpow_count (FractionalIdeal.spanSingleton R⁰ a) f
 
 end IsDedekindDomain.HeightOneSpectrum
+
+
+/-- An unramified maximal ideal extends to a radical ideal in an integral extension
+with Dedekind target. -/
+theorem Algebra.IsUnramifiedIn.isRadical_map {R S : Type*} [CommRing R] [IsDomain R]
+    [CommRing S] [IsDedekindDomain S] [Algebra R S] [Module.IsTorsionFree R S]
+    [Algebra.IsIntegral R S] [EssFiniteType R S] {P : Ideal R} [P.IsMaximal]
+    (h : Algebra.IsUnramifiedIn S P) :
+    (P.map (algebraMap R S)).IsRadical := by
+  classical
+  rcases eq_or_ne P ⊥ with rfl | hP
+  · rw [Ideal.map_bot, ← Ideal.radical_eq_iff, Ideal.radical_bot_of_isReduced]
+  rw [Ideal.map_algebraMap_eq_finsetProd_pow hP]
+  -- Each prime occurs once; distinct primes in this product are comaximal.
+  have heq : (∏ Q ∈ P.primesOver S, Q ^ Q.ramificationIdx R) =
+      ⨅ Q ∈ (P.primesOver S).toFinset, Q := calc
+    _ = ∏ Q ∈ (P.primesOver S).toFinset, Q := by
+      apply Finset.prod_congr rfl
+      intro Q hQ
+      obtain ⟨hQp, hQo⟩ := Set.mem_toFinset.mp hQ
+      have : Q.IsPrime := hQp
+      have : Q.LiesOver P := hQo
+      have : Algebra.IsUnramifiedAt R Q := h Q hQp hQo
+      rw [Ideal.ramificationIdx_eq_one_of_isUnramifiedAt, pow_one]
+    _ = ⨅ Q ∈ (P.primesOver S).toFinset, Q := by
+      apply Ideal.prod_eq_iInf_of_pairwise_isCoprime
+      intro Q hQ Q' hQ' hne
+      have := (Set.mem_toFinset.mp hQ).1
+      have := (Set.mem_toFinset.mp hQ).2
+      have := (Set.mem_toFinset.mp hQ').1
+      have := (Set.mem_toFinset.mp hQ').2
+      have := Ideal.IsMaximal.of_liesOver_isMaximal Q P
+      have := Ideal.IsMaximal.of_liesOver_isMaximal Q' P
+      exact Ideal.isCoprime_of_isMaximal hne
+  rw [heq]
+  refine Ideal.isRadical_iInf _ fun Q ↦ Ideal.isRadical_iInf _ fun hQ ↦ ?_
+  exact (Set.mem_toFinset.mp hQ).1.isRadical
 
 end

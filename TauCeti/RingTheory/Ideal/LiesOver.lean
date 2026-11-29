@@ -36,6 +36,8 @@ modulo `Q` once the residue of `x` generates `C ⧸ Q` over `A ⧸ p`, and `Q` i
 ## Main results
 
 * `Ideal.algebraMap_mem_iff_dvd_of_liesOver`: `algebraMap R S m ∈ Q ↔ a ∣ m`.
+* `Ideal.liesOver_span_natCast_of_mem`: a proper ideal containing a rational prime `p`
+  lies over `(p)` in `ℤ`.
 * `Ideal.finite_quotient_of_liesOver`: if `B ⧸ P` is finite for `P` over `p`, so is `R ⧸ p`.
 * `Ideal.natCard_quotient_under_of_liesOver`: `Nat.card (ℤ ⧸ Q ∩ ℤ) = n` for `Q` over `(n)`.
 * `Ideal.prime_of_isMaximal_of_liesOver`: a maximal ideal over `(p)` of a ring integral over `ℤ`
@@ -69,6 +71,14 @@ theorem algebraMap_mem_iff_dvd_of_liesOver {R S : Type*} [CommSemiring R] [Semir
     [Algebra R S] {a : R} (Q : Ideal S) [Q.LiesOver (span {a})] (m : R) :
     algebraMap R S m ∈ Q ↔ a ∣ m :=
   (mem_of_liesOver Q (span {a}) m).symm.trans mem_span_singleton
+
+/-- A proper ideal containing the cast of a rational prime `p` lies over `(p)` in `ℤ`. -/
+theorem liesOver_span_natCast_of_mem {S : Type*} [Ring S] {p : ℕ} (P : Ideal S)
+    (hP : P ≠ ⊤) (hp : p.Prime) (h : (p : S) ∈ P) : P.LiesOver (span {(p : ℤ)}) := by
+  have : Fact p.Prime := ⟨hp⟩
+  refine ⟨(Int.ideal_span_isMaximal_of_prime p).eq_of_le (comap_ne_top _ hP) ?_⟩
+  rw [span_singleton_le_iff_mem, mem_under, map_natCast]
+  exact h
 
 /-- If a prime `P` of `B` lies over `p` and `B ⧸ P` is finite, then `R ⧸ p` is finite: the induced
 map `R ⧸ p → B ⧸ P` is injective. -/
