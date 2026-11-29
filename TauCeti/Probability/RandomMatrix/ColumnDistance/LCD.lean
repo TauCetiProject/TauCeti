@@ -81,23 +81,6 @@ private theorem columnDistance_add_exp_le {c b M C t : ℝ} {d : ℕ}
     _ ≤ _ := add_le_add le_rfl
       (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right (exp_pos _).le) (exp_pos _).le)
 
-private theorem exists_mem_orthogonal_col_span_norm_eq_one {n : Type*} [Fintype n]
-    (A : Matrix n n ℝ) (i : n) :
-    ∃ x ∈ (Submodule.span ℝ (range fun j : {j // j ≠ i} ↦
-      (WithLp.toLp 2 fun r ↦ A r j : EuclideanSpace ℝ n)))ᗮ, ‖x‖ = 1 := by
-  classical
-  let v (j : {j // j ≠ i}) : EuclideanSpace ℝ n := WithLp.toLp 2 fun r ↦ A r j
-  have hn : 0 < Fintype.card n := Fintype.card_pos_iff.mpr ⟨i⟩
-  have hcard : Fintype.card {j // j ≠ i} = Fintype.card n - 1 := by simp
-  obtain ⟨x, hx, horth⟩ := TauCeti.exists_norm_eq_one_forall_inner_eq_zero_of_card_lt_finrank
-    (𝕜 := ℝ) (Finset.univ.image v) (Finset.card_image_le.trans_lt (by
-      rw [Finset.card_univ, finrank_euclideanSpace, hcard]
-      omega))
-  refine ⟨x, ?_, hx⟩
-  rw [← orthogonalBilin_innerₗ, Submodule.mem_orthogonalBilin_span]
-  rintro _ ⟨j, rfl⟩
-  exact horth _ (Finset.mem_image_of_mem v (Finset.mem_univ j))
-
 /-- For a square real matrix, the probability that a column has distance
 less than `t` from the span of the others is at most `B t + D exp (-a n)`. Entries are independent,
 sub-Gaussian with a common upper variance proxy, have second moments at least one and have a
@@ -137,8 +120,8 @@ theorem exists_measureReal_infDist_col_span_lt_le (K : ℝ≥0) :
     simpa only [b, NNReal.coe_add, NNReal.coe_one] using
       ((hA i i).mono (le_add_of_nonneg_right zero_le_one)).measureReal_map_two_mul_ball_le
         (hlaw i i) (hvar i i)
-  let V (ω : Ω) := Submodule.span ℝ (range fun j : {j // j ≠ i} ↦
-    (WithLp.toLp 2 fun r ↦ A ω r j : EuclideanSpace ℝ n))
+  let v (ω : Ω) (j : {j // j ≠ i}) : EuclideanSpace ℝ n := WithLp.toLp 2 fun r ↦ A ω r j
+  let V (ω : Ω) := Submodule.span ℝ (range (v ω))
   let d := Fintype.card n
   let L := c * √d * exp (c * d)
   -- Charge the outer probability that some unit normal has a small LCD.
@@ -147,22 +130,25 @@ theorem exists_measureReal_infDist_col_span_lt_le (K : ℝ≥0) :
     TauCeti.leastCommonDenominator (c * √(Fintype.card n)) c x < ENNReal.ofReal L}
   have hbad : P.real bad ≤ C * exp (-c * d) := by
     simpa only [hcodim, Nat.cast_one, div_one] using hstruct hind hA hvar hlaw (by omega) i
-  have hcol : iIndepFun (fun r ω ↦ A ω r i) P :=
-    hind.precomp (g := fun r ↦ (r, i)) (fun _ _ h ↦ congrArg Prod.fst h)
   refine (hind.measureReal_infDist_col_span_lt_le_add hmeas i
     (b := M * (2 * t + L⁻¹) + 4 * exp (1 - (c * √d) ^ 2 * b / 2))
     (bad := bad) (by positivity) ?_).trans ?_
   · -- Off the exceptional event, apply the bound for the fixed span at `ω`.
     intro ω hω
-    obtain ⟨x, hx, hx1⟩ := exists_mem_orthogonal_col_span_norm_eq_one (A ω) i
+    have : Nontrivial (V ω)ᗮ := nontrivial_of_finrank_pos (by
+      simpa [V, finrank_euclideanSpace, hcodim, Nat.succ_le_iff] using
+        TauCeti.finrank_sub_card_le_finrank_orthogonal_span (𝕜 := ℝ) (v ω))
+    obtain ⟨x, hx⟩ := exists_norm_eq (V ω)ᗮ zero_le_one
+    have hx1 : ‖(x : EuclideanSpace ℝ n)‖ = 1 := (Submodule.norm_coe x).trans hx
     let α : ℝ≥0 := ⟨c * √d, by positivity⟩
     have hα : (α : ℝ) = c * √d := NNReal.coe_mk _ _
-    have hLCD : ENNReal.ofReal L ≤ TauCeti.leastCommonDenominator α c x := by
+    have hLCD : ENNReal.ofReal L ≤ TauCeti.leastCommonDenominator α c (x : EuclideanSpace ℝ n) := by
       rw [hα]
-      exact le_of_not_gt (fun hlt ↦ hω ⟨x, hx, hx1, hlt⟩)
+      exact le_of_not_gt (fun hlt ↦ hω ⟨x, x.property, hx1, hlt⟩)
+    have hcol := hind.precomp (g := fun r ↦ (r, i)) (fun _ _ h ↦ congrArg Prod.fst h)
     simpa only [M, div_mul_eq_mul_div, hα] using
       hcol.measureReal_infDist_lt_le_of_ofReal_le_leastCommonDenominator
-        (fun r ↦ hlaw r i) hbball hx hx1 hc (by dsimp [L, d]; positivity) hLCD ht
+        (fun r ↦ hlaw r i) hbball x.property hx1 hc (by dsimp [L, d]; positivity) hLCD ht
   · have hd : 1 ≤ d := by dsimp [d]; omega
     exact (add_le_add le_rfl hbad).trans (columnDistance_add_exp_le hc hM.le hC.le hd)
 

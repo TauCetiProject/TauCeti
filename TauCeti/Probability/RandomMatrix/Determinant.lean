@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import Mathlib.Probability.Moments.SubGaussian
-import Mathlib.Probability.Independence.Process.Basic
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.SplitAt
+import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.Integration
 import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
@@ -40,48 +40,39 @@ private def fillTopLeft {n : ℕ} (p : EntriesExceptTopLeft n × ℝ) :
     Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ :=
   Matrix.of fun i j ↦ (MeasurableEquiv.piSplitAt (0, 0) (fun _ ↦ ℝ)).symm (p.2, p.1) (i, j)
 
+private theorem fillTopLeft_apply {n : ℕ} (p : EntriesExceptTopLeft n × ℝ)
+    (i j : Fin (n + 1)) :
+    fillTopLeft p i j =
+      (MeasurableEquiv.piSplitAt (0, 0) (fun _ ↦ ℝ)).symm (p.2, p.1) (i, j) := by
+  simp only [fillTopLeft, Matrix.of_apply]
+
 private theorem measurable_fillTopLeft {n : ℕ} : Measurable (@fillTopLeft n) := by
   apply Measurable.of_eval_matrix
   intro i j
+  simp only [fillTopLeft_apply]
   exact (measurable_pi_apply (i, j)).comp
     ((MeasurableEquiv.piSplitAt (0, 0) (fun _ ↦ ℝ)).symm.measurable.comp measurable_swap)
 
 private theorem fillTopLeft_piSplitAt {n : ℕ} (A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) :
     fillTopLeft ((fun ij : {ij // ij ≠ (0, 0)} ↦ A ij.val.1 ij.val.2), A 0 0) = A := by
   ext i j
+  rw [fillTopLeft_apply]
   let e := MeasurableEquiv.piSplitAt (0, 0) (fun _ : Fin (n + 1) × Fin (n + 1) ↦ ℝ)
   have h := e.symm_apply_apply (fun ij ↦ A ij.1 ij.2)
   rw [MeasurableEquiv.piSplitAt_apply] at h
   exact congrFun h (i, j)
 
-private theorem indepFun_entriesExceptTopLeft_topLeft
-    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {n : ℕ}
-    {A : Ω → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    (hind : iIndepFun (fun ij : Fin (n + 1) × Fin (n + 1) ↦ fun ω ↦ A ω ij.1 ij.2) P)
-    (hm : ∀ ij : Fin (n + 1) × Fin (n + 1), AEMeasurable (fun ω ↦ A ω ij.1 ij.2) P) :
-    IndepFun (fun ω (ij : {ij // ij ≠ (0, 0)}) ↦ A ω ij.val.1 ij.val.2) (fun ω ↦ A ω 0 0) P := by
-  let k : Fin (n + 1) × Fin (n + 1) := (0, 0)
-  have hS : Disjoint {j | j ≠ k} {k} := by simp [disjoint_singleton_right]
-  exact (hind.indepFun_set₀ hS hm).comp measurable_id
-    (measurable_pi_apply ⟨k, mem_singleton k⟩)
-
 private theorem updateRow_fillTopLeft {n : ℕ} (x : EntriesExceptTopLeft n) (z : ℝ) :
     let A := fillTopLeft (x, 0)
     A.updateRow 0 (Function.update (A 0) 0 z) = fillTopLeft (x, z) := by
   intro A
+  let e := MeasurableEquiv.piSplitAt (0, 0) (fun _ : Fin (n + 1) × Fin (n + 1) ↦ ℝ)
+  have h := Function.curry_update (e.symm (0, x)) (0, 0) z
+  rw [MeasurableEquiv.update_piSplitAt_symm] at h
   ext i j
-  by_cases hij : (i, j) = (0, 0)
-  · obtain ⟨rfl, rfl⟩ := Prod.mk.inj hij
-    simp only [updateRow_self, Function.update_self, fillTopLeft, Matrix.of_apply,
-      MeasurableEquiv.piSplitAt_symm_apply_self]
-  · have hrest : fillTopLeft (x, 0) i j = fillTopLeft (x, z) i j := by
-      simp only [fillTopLeft, Matrix.of_apply]
-      rw [MeasurableEquiv.piSplitAt_symm_apply_ne _ _ _ hij,
-        MeasurableEquiv.piSplitAt_symm_apply_ne _ _ _ hij]
-    rcases eq_or_ne i 0 with rfl | hi
-    · have hj : j ≠ 0 := fun h ↦ hij (by simp [h])
-      simpa only [updateRow_self, Function.update_of_ne hj, A] using hrest
-    · simpa only [updateRow_ne hi, A] using hrest
+  simpa only [A, updateRow_apply, fillTopLeft_apply, Function.update_apply,
+    apply_ite (fun row : Fin (n + 1) → ℝ ↦ row j), Function.curry, Prod.fst, Prod.snd] using
+    (congrFun (congrFun h i) j).symm
 
 private theorem submatrix_fillTopLeft {n : ℕ} (x : EntriesExceptTopLeft n) (z : ℝ)
     (f : Fin n → Fin (n + 1)) :
@@ -134,7 +125,7 @@ theorem mul_measureReal_abs_det_submatrix_le
   let Y (ω : Ω) := A ω 0 0
   have hm (ij : ι) : AEMeasurable (fun ω ↦ A ω ij.1 ij.2) P :=
     Matrix.measurable_apply.comp_aemeasurable hA
-  have hind' : IndepFun X Y P := indepFun_entriesExceptTopLeft_topLeft hind hm
+  have hind' : IndepFun X Y P := hind.indepFun_compl_singleton hm k
   have heq (ω : Ω) : fillTopLeft (X ω, Y ω) = A ω := fillTopLeft_piSplitAt (A ω)
   -- Transport the determinant event and the minor event to the split coordinates.
   let a (x : S → ℝ) := ((fillTopLeft (x, 0)).submatrix Fin.succ Fin.succ).det
@@ -189,18 +180,27 @@ theorem pow_le_measureReal_abs_det_ge {Ω : Type*} [MeasurableSpace Ω] {P : Mea
     exact (mul_le_mul_of_nonneg_left (ih hBi hB fun i j v ↦ h i.succ j.succ v) hb).trans
       (mul_measureReal_abs_det_submatrix_le hind hA (pow_nonneg hr.le _) (h 0 0))
 
+end ProbabilityTheory.iIndepFun
+
+namespace TauCeti.Probability
+
+open ProbabilityTheory
+
 /-- A real square matrix with independent sub-Gaussian entries of second moments
 at least one has determinant of absolute value at least `(1 / 2) ^ n` with
-probability at least `b ^ n`, with `b > 0` depending only on the variance proxy. -/
-theorem pow_le_measureReal_abs_det_ge_of_subgaussian
-    {Ω n : Type*} [MeasurableSpace Ω] [Fintype n] [DecidableEq n]
-    {P : Measure Ω} {A : Ω → Matrix n n ℝ} {K : ℝ≥0}
-    (hind : iIndepFun (fun ij : n × n ↦ fun ω ↦ A ω ij.1 ij.2) P)
-    (hA : ∀ i j, HasSubgaussianMGF (fun ω ↦ A ω i j) K P)
-    (hvar : ∀ i j, 1 ≤ ∫ ω, (A ω i j) ^ 2 ∂P) :
-    let b := min (1 / 2) ((1 - (1 / 2 : ℝ) ^ 2) ^ 2 / (256 * √2 * ((K : ℝ) + 1) ^ 2))
-    b ^ Fintype.card n ≤ P.real {ω | (1 / 2 : ℝ) ^ Fintype.card n ≤ |(A ω).det|} := by
-  intro b
+probability at least `b ^ n`. The base `b ∈ (0, 1]` depends only on the variance proxy. -/
+theorem exists_pow_le_measureReal_abs_det_ge_of_subgaussian (K : ℝ≥0) :
+    ∃ b : ℝ, 0 < b ∧ b ≤ 1 ∧
+      ∀ {Ω n : Type*} [MeasurableSpace Ω] [Fintype n] [DecidableEq n]
+        {P : Measure Ω} {A : Ω → Matrix n n ℝ},
+        iIndepFun (fun ij : n × n ↦ fun ω ↦ A ω ij.1 ij.2) P →
+        (∀ i j, HasSubgaussianMGF (fun ω ↦ A ω i j) K P) →
+        (∀ i j, 1 ≤ ∫ ω, (A ω i j) ^ 2 ∂P) →
+        b ^ Fintype.card n ≤ P.real {ω | (1 / 2 : ℝ) ^ Fintype.card n ≤ |(A ω).det|} := by
+  let b := min (1 / 2) ((1 - (1 / 2 : ℝ) ^ 2) ^ 2 / (256 * √2 * ((K : ℝ) + 1) ^ 2))
+  have hb : 0 < b := by dsimp [b]; positivity
+  refine ⟨b, hb, (min_le_left _ _).trans (by norm_num), ?_⟩
+  intro Ω n _ _ _ P A hind hA hvar
   have := hind.isProbabilityMeasure
   let e := (Fintype.equivFin n).symm
   let B (ω : Ω) := (A ω).submatrix e e
@@ -212,7 +212,7 @@ theorem pow_le_measureReal_abs_det_ge_of_subgaussian
       (e.injective.prodMap e.injective)
   have hBdet (ω : Ω) : (B ω).det = (A ω).det := Matrix.det_submatrix_equiv_self e _
   simp_rw [← hBdet]
-  refine hBi.pow_le_measureReal_abs_det_ge hB (by dsimp [b]; positivity) (by norm_num)
+  refine hBi.pow_le_measureReal_abs_det_ge hB hb.le (by norm_num)
     fun i j v ↦ ?_
   let Z (ω : Ω) := A ω (e i) (e j)
   let E : Set Ω := {ω | |Z ω - v| ≤ 1 / 2}
@@ -234,4 +234,4 @@ theorem pow_le_measureReal_abs_det_ge_of_subgaussian
     simpa only [E, mem_compl_iff, mem_ofPred_eq] using hω
   exact (not_le.mp ht).le
 
-end ProbabilityTheory.iIndepFun
+end TauCeti.Probability
