@@ -11,8 +11,9 @@ import TauCeti.Topology.Algebra.InfiniteSum.Extend
 import TauCeti.MeasureTheory.Function.AreaFormula.Integral
 import Mathlib.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.InnerProductSpace.NormDet
-import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
+import TauCeti.MeasureTheory.Integral.Hausdorff.FiberCardinality
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
+import TauCeti.Topology.EMetricSpace.Lipschitz
 
 /-!
 # The area formula with multiplicity
@@ -44,8 +45,12 @@ negative.
 
 * `LocallyLipschitzOn.tsum_fiber_congr_ae_set`, `LocallyLipschitzOn.tsum_fiber_congr_ae_fun`:
   almost-everywhere congruence of weighted fiber sums for locally Lipschitz maps.
+* `LocallyLipschitzOn.tsum_fiber_interior_ae_eq`: a set that agrees almost everywhere with its
+  interior has the same weighted fiber sums as its interior, almost everywhere.
 * `TauCeti.lintegral_normDet_fderiv_mul_eq_lintegral_tsum_of_injective_fderiv`: the weighted
   area formula with multiplicity on a measurable set of points with injective derivative.
+* `LipschitzOnWith.lintegral_tsum_fiber_comparison_of_biLipschitz`: weighted area comparison for
+  a Lipschitz map into an extended metric space read through a bi-Lipschitz coordinate.
 * `TauCeti.measurable_encard_inter_preimage_singleton`: fibre counts over a set of regular points
   are measurable.
 * `TauCeti.map_withDensity_abs_det_fderiv_eq_withDensity_encard`: on a set of regular points,
@@ -99,10 +104,8 @@ theorem measurable_tsum_fiber_of_injective_fderiv
       ((he n).injective.tsum_fiber_eq_extend (fun x ↦ g x) y)
   have hfiber (y : V) : (∑' x : ↥(s ∩ f ⁻¹' {y}), g x) =
       ∑' n, extend ((p n).domRestrict f) (fun x ↦ g x) 0 y := by
-    rw [← hcover, iUnion_inter, _root_.tsum_iUnion]
-    · exact tsum_congr fun n ↦ hsum n y
-    · intro i _ j _ hij
-      exact (hpd hij).mono inter_subset_left inter_subset_left
+    rw [← hcover, tsum_fiber_iUnion f g p hpd y]
+    exact tsum_congr fun n ↦ hsum n y
   simp_rw [hfiber]
   exact Measurable.tsum fun n ↦
     (he n).measurable_extend (hg.comp measurable_subtypeVal) measurable_const
@@ -137,24 +140,14 @@ theorem lintegral_normDet_fderiv_mul_eq_lintegral_tsum_of_injective_fderiv
       exact tsum_eq_single (⟨x, hx, rfl⟩ : ↥(p n ∩ f ⁻¹' {f x})) fun z hz ↦ by
         exfalso
         exact hz (Subtype.ext (hpi n z.property.1 hx z.property.2))
-    have hsupp : (fun y ↦ ∑' x : ↥(p n ∩ f ⁻¹' {y}), g x).support ⊆ f '' p n := by
-      intro y hy
-      by_contra h
-      have : IsEmpty ↥(p n ∩ f ⁻¹' {y}) :=
-        ⟨fun x ↦ h ⟨x, x.property.1, x.property.2⟩⟩
-      exact hy tsum_empty
-    rw [← setLIntegral_eq_of_support_subset hsupp,
+    rw [← setLIntegral_eq_of_support_subset (support_tsum_fiber_subset_image f (p n) g),
       lintegral_image_eq_lintegral_normDet_fderiv_mul (hpm n)
         (fun x hx ↦ hd x (hps n hx)) (fun x hx ↦ hinj x (hps n hx)) (hpi n)]
     exact setLIntegral_congr_fun (hpm n) fun x hx ↦ by rw [hvalue x hx]
   rw [← hcover, lintegral_iUnion hpm hpd]
   simp_rw [hpiece]
   rw [← lintegral_tsum (fun n ↦ (hmeas n).aemeasurable)]
-  apply lintegral_congr
-  intro y
-  rw [iUnion_inter, _root_.tsum_iUnion]
-  intro i _ j _ hij
-  exact (hpd hij).mono inter_subset_left inter_subset_left
+  exact lintegral_congr fun y ↦ (tsum_fiber_iUnion f g p hpd y).symm
 
 omit [MeasurableSpace U] [BorelSpace U] in
 /-- Restricting the parameters of a Lipschitz map to its differentiability points with
@@ -294,7 +287,90 @@ theorem tsum_fiber_congr_ae_fun {E : Set X} {f : X → Y} (hf : LocallyLipschitz
   filter_upwards [measure_eq_zero_iff_ae_notMem.mp
     (hf.euclideanHausdorffMeasure_image_eq_zero_of_subset inter_subset_right d hN0)] with y hy
   exact tsum_congr fun x => not_not.mp fun hne => hy ⟨x.val, ⟨hne, x.property.1⟩, x.property.2⟩
+
+section Interior
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+  [MeasurableSpace F] [BorelSpace F]
+
+/-- If a set agrees almost everywhere with its interior, then for a map that is locally Lipschitz
+on the set, the weighted fiber sums over the interior and over the set agree almost everywhere for
+normalized Hausdorff measure in the source dimension. Convex sets satisfy the hypothesis, by
+`Convex.addHaar_frontier` and `interior_ae_eq_of_null_frontier`. -/
+theorem tsum_fiber_interior_ae_eq {f : F → Y} {s : Set F} (hf : LocallyLipschitzOn s f)
+    (hs : s =ᵐ[volume] interior s) (w : F → M) :
+    (fun y ↦ ∑' x : ↥(interior s ∩ f ⁻¹' {y}), w x) =ᵐ[μHE[finrank ℝ F]]
+      fun y ↦ ∑' x : ↥(s ∩ f ⁻¹' {y}), w x :=
+  hf.tsum_fiber_congr_ae_set interior_subset subset_rfl
+    (by simpa only [InnerProductSpace.euclideanHausdorffMeasure_eq_volume] using hs.symm) w
+
+end Interior
+
 end LocallyLipschitzOn
+
+namespace LipschitzOnWith
+
+variable {F X V : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+  [MeasurableSpace F] [BorelSpace F] [EMetricSpace X] [MeasurableSpace X] [BorelSpace X]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [MeasurableSpace V] [BorelSpace V]
+
+/-- **Weighted area comparison through a bi-Lipschitz coordinate.** Let `f` be Lipschitz on an
+open set `O` with values in a set `U` of an extended metric space, and let a coordinate `j` be
+`r`-Lipschitz on `U` with an `r`-Lipschitz left inverse on its image in a finite-dimensional
+inner product space. If a Jacobian `J` and the Euclidean Jacobian of `j ∘ f` agree almost
+everywhere on `s ⊆ O` up to the factor `r ^ d`, where `d` is the source dimension, then the
+Hausdorff integral of the weighted fiber sums of `f` and the weighted integral of `J` on `s` agree
+up to the factor `r ^ (d + d)`, and the weighted fiber sums are almost everywhere measurable. The
+weight only needs to be almost everywhere measurable on `s`. -/
+theorem lintegral_tsum_fiber_comparison_of_biLipschitz {f : F → X} {O s : Set F} {K : ℝ≥0}
+    (hf : LipschitzOnWith K f O) (hO : IsOpen O) (hs : NullMeasurableSet s volume) (hsO : s ⊆ O)
+    {U : Set X} {j : X → V} {i : V → X} {r : ℝ≥0}
+    (hU : NullMeasurableSet U μHE[finrank ℝ F]) (hfU : MapsTo f O U)
+    (hj : LipschitzOnWith r j U) (hi : LipschitzOnWith r i (j '' U)) (hij : LeftInvOn i j U)
+    {w J : F → ℝ≥0∞} (hw : AEMeasurable w (volume.restrict s))
+    (hJ : ∀ᵐ x ∂volume.restrict s,
+      J x ≤ (r : ℝ≥0∞) ^ finrank ℝ F * ENNReal.ofReal (fderiv ℝ (j ∘ f) x).toLinearMap.normDet ∧
+      ENNReal.ofReal (fderiv ℝ (j ∘ f) x).toLinearMap.normDet ≤ (r : ℝ≥0∞) ^ finrank ℝ F * J x) :
+    let d := finrank ℝ F
+    AEMeasurable (fun y ↦ ∑' x : ↥(s ∩ f ⁻¹' {y}), w x) μHE[d] ∧
+    (∫⁻ y, ∑' x : ↥(s ∩ f ⁻¹' {y}), w x ∂μHE[d]) ≤ (r : ℝ≥0∞) ^ (d + d) * ∫⁻ x in s, J x * w x ∧
+    (∫⁻ x in s, J x * w x) ≤ (r : ℝ≥0∞) ^ (d + d) * ∫⁻ y, ∑' x : ↥(s ∩ f ⁻¹' {y}), w x ∂μHE[d] := by
+  intro d
+  let k : ℝ≥0∞ := (r : ℝ≥0∞) ^ d
+  -- Replace the weight by a measurable modification; both sides only change on null sets.
+  let w' := hw.mk w
+  have hfib : (fun y ↦ ∑' x : ↥(s ∩ f ⁻¹' {y}), w x) =ᵐ[μHE[d]]
+      fun y ↦ ∑' x : ↥(s ∩ f ⁻¹' {y}), w' x :=
+    (hf.mono hsO).locallyLipschitzOn.tsum_fiber_congr_ae_fun (by
+      rw [show μHE[d] = volume from InnerProductSpace.euclideanHausdorffMeasure_eq_volume]
+      exact hw.ae_eq_mk)
+  have hint : (∫⁻ x in s, J x * w x) = ∫⁻ x in s, J x * w' x :=
+    lintegral_congr_ae (hw.ae_eq_mk.mono fun x hx ↦ congrArg (J x * ·) hx)
+  rw [aemeasurable_congr hfib, lintegral_congr_ae hfib, hint]
+  obtain ⟨g, hg, hfg⟩ := (hj.comp hf hfU).extend_finite_dimension
+  let Jg := fun x ↦ ENNReal.ofReal (fderiv ℝ g x).toLinearMap.normDet
+  have hArea : (∫⁻ x in s, Jg x * w' x) = ∫⁻ y, ∑' x : ↥(s ∩ g ⁻¹' {y}), w' x ∂μHE[d] :=
+    hg.lintegral_normDet_fderiv_mul_eq_lintegral_tsum hs hw.measurable_mk
+  obtain ⟨hameas, hN₁, hN₂⟩ := MeasureTheory.tsum_fiber_comparison_of_comp_eqOn hU hj hi hij
+    (hfU.mono hsO subset_rfl) (hfg.symm.mono hsO) (hg.aemeasurable_tsum_fiber hs hw.measurable_mk)
+  have hJg : ∀ᵐ x ∂volume.restrict s, J x ≤ k * Jg x ∧ Jg x ≤ k * J x := by
+    filter_upwards [hJ, ae_restrict_mem₀ hs] with x hx hxs
+    rwa [(hfg.eventuallyEq_of_mem (hO.mem_nhds (hsO hxs))).fderiv_eq] at hx
+  have hmono {J₁ J₂ : F → ℝ≥0∞} (h : ∀ᵐ x ∂volume.restrict s, J₁ x ≤ k * J₂ x) :
+      (∫⁻ x in s, J₁ x * w' x) ≤ k * ∫⁻ x in s, J₂ x * w' x := by
+    rw [← lintegral_const_mul' _ _ (by finiteness)]
+    refine lintegral_mono_ae (h.mono fun x hx ↦ ?_)
+    rw [← mul_assoc]
+    exact mul_le_mul_left hx _
+  have hJ₁ := hmono (hJg.mono fun _ hx ↦ hx.1)
+  have hJ₂ := hmono (hJg.mono fun _ hx ↦ hx.2)
+  rw [← hArea] at hN₁ hN₂
+  refine ⟨hameas, ?_, ?_⟩ <;> rw [pow_add, mul_assoc]
+  · exact hN₁.trans (mul_le_mul' le_rfl hJ₂)
+  · exact hJ₁.trans (mul_le_mul' le_rfl hN₂)
+
+end LipschitzOnWith
 
 namespace TauCeti
 
