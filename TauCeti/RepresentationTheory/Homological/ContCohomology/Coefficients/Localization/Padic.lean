@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Localization.BaseChange
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import TauCeti.NumberTheory.Padics.ContinuousMapLattice
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coefficients.Localization.Basic
-import Mathlib.Algebra.Module.LocalizedModule.Away
+import TauCeti.Algebra.Module.LocalizedModule.Away.Basic
 import TauCeti.Algebra.Module.LocalizedModule.Kernel
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
@@ -192,17 +192,9 @@ theorem exists_pow_smul_eq_coeffMap (n : ℕ) (y : continuousCohomology n V) :
 
 /-- A class in `Hⁿ(G, T)` maps to zero in `Hⁿ(G, V)` exactly when a power of `p` kills it. -/
 theorem coeffMap_eq_zero_iff (n : ℕ) (x : continuousCohomology n T) :
-    (coeffMap ι n).hom x = 0 ↔ ∃ k : ℕ, (p : ℤ_[p]) ^ k • x = 0 := by
-  have := isLocalizedModule_powers_coeffMap_of_bijective hι n
-  have := IsLocalizedModule.eq_zero_iff (Submonoid.powers (p : ℤ_[p]))
-    (f := (coeffMap ι n).hom.toLinearMap) (m := x)
-  simp only [ContinuousLinearMap.coe_coe] at this
-  rw [this]
-  constructor
-  · rintro ⟨⟨_, k, rfl⟩, hk⟩
-    exact ⟨k, hk⟩
-  · rintro ⟨k, hk⟩
-    exact ⟨⟨_, k, rfl⟩, hk⟩
+    (coeffMap ι n).hom x = 0 ↔ ∃ k : ℕ, (p : ℤ_[p]) ^ k • x = 0 :=
+  haveI := isLocalizedModule_powers_coeffMap_of_bijective hι n
+  IsLocalizedModule.Away.eq_zero_iff (coeffMap ι n).hom.toLinearMap
 
 /-- **The kernel of rationalisation is the torsion.** The kernel of `Hⁿ(G, T) → Hⁿ(G, V)` is the
 torsion submodule of `Hⁿ(G, T)`. -/
