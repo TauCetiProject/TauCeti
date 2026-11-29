@@ -11,7 +11,7 @@ public import Mathlib.GroupTheory.Subgroup.Centralizer
 import Mathlib.GroupTheory.Commutator.Basic
 import Mathlib.GroupTheory.SpecificGroups.Dihedral
 import TauCeti.Algebra.Group.Subgroup.ZPowers
-import TauCeti.GroupTheory.CoprodI.Basic
+import TauCeti.GroupTheory.Coprod.Factors
 
 /-!
 # Amalgamated products: non-injective maps, centralizers, and the amalgamation of groups

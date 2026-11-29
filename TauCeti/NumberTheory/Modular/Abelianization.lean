@@ -38,15 +38,13 @@ has class `1`, a product of `n` conjugates of `T` equal to `1` forces `12 ∣ n`
 
 * `TauCeti.ModularGroup.abelianizationMulEquiv`: the abelianization of `PSL(2, ℤ)` is
   `Multiplicative (ZMod 6)`, with the class of `T` sent to `1`.
-* `TauCeti.ModularGroup.abelianizationMulEquiv_of_coe_S`, `_of_coe_T`, `_of_coe_U`,
-  `_of_coe_R`: the images `3`, `1`, `2` and `4` of `S`, `T`, `U` and `R = S T`.
-* `TauCeti.ModularGroup.abelianizationAddEquiv`: the additive abelianization of `PSL(2, ℤ)` is
-  `ZMod 6`, with the class of `T` sent to `1` (and `S ↦ 3`, `U ↦ 2`, `R ↦ 4`).
-* `TauCeti.ModularGroup.abelianizationAddEquiv_ofMul_of_coe_S`, `_T`, `_U`, `_R`: images of the
-  standard generators in `ZMod 6`.
-* `TauCeti.ModularGroup.abelianizationAddEquiv_symm_one`,
-  `TauCeti.ModularGroup.abelianizationAddEquiv_symm_intCast`: values of
-  `abelianizationAddEquiv.symm`.
+* `TauCeti.ModularGroup.psl2zAbelianizationAddEquiv`: the additive abelianization
+  `Additive (Group.Abelianization PSL(2, ℤ)) ≃+ ZMod 6`.
+* `TauCeti.ModularGroup.psl2zAbelianizationAddEquiv_ofMul_of_coe_S`, `_T`, `_U`, `_R`: images of
+  the standard generators in `ZMod 6`.
+* `TauCeti.ModularGroup.psl2zAbelianizationAddEquiv_symm_one`,
+  `TauCeti.ModularGroup.psl2zAbelianizationAddEquiv_symm_intCast`: values of
+  `psl2zAbelianizationAddEquiv.symm`.
 * `TauCeti.ModularGroup.natCard_abelianization`, `TauCeti.ModularGroup.index_commutator`:
   `Nat.card (Group.Abelianization PSL(2, ℤ)) = 6` and `(commutator PSL(2, ℤ)).index = 6`.
 * `TauCeti.ModularGroup.sl2zAbelianizationMulEquiv`: the abelianization of `SL(2, ℤ)` is
@@ -165,53 +163,61 @@ theorem abelianizationMulEquiv_of_coe_R :
     abelianizationMulEquiv_of_coe_T, ← ofAdd_add]
   decide
 
-/-- **Additive abelianization of `PSL(2, ℤ)`.** The abelianization of the modular group is cyclic
-of order `6`, canonically normalized so that the cusp translation `T` maps to `1 : ZMod 6` (and
-hence `U = S T⁻¹ ↦ 2`, `S ↦ 3`, and `R = S T ↦ 4`). -/
-noncomputable def abelianizationAddEquiv : Additive (Group.Abelianization PSL(2, ℤ)) ≃+ ZMod 6 :=
+/-- **The additive abelianization of the modular group**, identifying
+`Additive (Group.Abelianization PSL(2, ℤ))` with `ZMod 6`, sending `T ↦ 1`, `U ↦ 2`, `S ↦ 3`,
+and `R ↦ 4`. -/
+noncomputable def psl2zAbelianizationAddEquiv :
+    Additive (Group.Abelianization PSL(2, ℤ)) ≃+ ZMod 6 :=
   abelianizationMulEquiv.toAdditiveLeft
 
-/-- The abelianization of `PSL(2, ℤ)` sends the class of `S` to `3 ∈ ℤ/6`. -/
+/-- `psl2zAbelianizationAddEquiv` acts on `Additive.ofMul x` via `abelianizationMulEquiv x`. -/
 @[simp]
-theorem abelianizationAddEquiv_ofMul_of_coe_S :
-    abelianizationAddEquiv (.ofMul (Group.Abelianization.of (S : PSL(2, ℤ)))) = 3 :=
-  congrArg Multiplicative.toAdd <| (Group.Abelianization.lift_apply_of _ _).trans zmodSixChar_S
+theorem psl2zAbelianizationAddEquiv_ofMul (x : Group.Abelianization PSL(2, ℤ)) :
+    psl2zAbelianizationAddEquiv (Additive.ofMul x) = (abelianizationMulEquiv x).toAdd := by
+  simp [psl2zAbelianizationAddEquiv]
+
+/-- The inverse of `psl2zAbelianizationAddEquiv` acts via `abelianizationMulEquiv.symm`. -/
+@[simp]
+theorem psl2zAbelianizationAddEquiv_symm_apply (a : ZMod 6) :
+    psl2zAbelianizationAddEquiv.symm a =
+      Additive.ofMul (abelianizationMulEquiv.symm (.ofAdd a)) := by
+  simp [psl2zAbelianizationAddEquiv]
+
+/-- The abelianization of `PSL(2, ℤ)` sends the class of `S` to `3 ∈ ℤ/6`. -/
+theorem psl2zAbelianizationAddEquiv_ofMul_of_coe_S :
+    psl2zAbelianizationAddEquiv (.ofMul (Group.Abelianization.of (S : PSL(2, ℤ)))) = 3 := by
+  simp
 
 /-- The abelianization of `PSL(2, ℤ)` sends the class of `T` to `1 ∈ ℤ/6`. -/
-@[simp]
-theorem abelianizationAddEquiv_ofMul_of_coe_T :
-    abelianizationAddEquiv (.ofMul (Group.Abelianization.of (T : PSL(2, ℤ)))) = 1 :=
-  congrArg Multiplicative.toAdd <| (Group.Abelianization.lift_apply_of _ _).trans zmodSixChar_T
+theorem psl2zAbelianizationAddEquiv_ofMul_of_coe_T :
+    psl2zAbelianizationAddEquiv (.ofMul (Group.Abelianization.of (T : PSL(2, ℤ)))) = 1 := by
+  simp
 
 /-- The abelianization of `PSL(2, ℤ)` sends the class of `U = S T⁻¹` to `2 ∈ ℤ/6`. -/
-@[simp]
-theorem abelianizationAddEquiv_ofMul_of_coe_U :
-    abelianizationAddEquiv (.ofMul (Group.Abelianization.of (U : PSL(2, ℤ)))) = 2 :=
-  congrArg Multiplicative.toAdd <| (Group.Abelianization.lift_apply_of _ _).trans zmodSixChar_U
+theorem psl2zAbelianizationAddEquiv_ofMul_of_coe_U :
+    psl2zAbelianizationAddEquiv (.ofMul (Group.Abelianization.of (U : PSL(2, ℤ)))) = 2 := by
+  simp
 
 /-- The abelianization of `PSL(2, ℤ)` sends the class of `R = S T` to `4 ∈ ℤ/6`. -/
-@[simp]
-theorem abelianizationAddEquiv_ofMul_of_coe_R :
-    abelianizationAddEquiv (.ofMul (Group.Abelianization.of (R : PSL(2, ℤ)))) = 4 := by
-  rw [R_def, QuotientGroup.mk_mul, map_mul, ofMul_mul, map_add,
-    abelianizationAddEquiv_ofMul_of_coe_S, abelianizationAddEquiv_ofMul_of_coe_T]
-  decide
+theorem psl2zAbelianizationAddEquiv_ofMul_of_coe_R :
+    psl2zAbelianizationAddEquiv (.ofMul (Group.Abelianization.of (R : PSL(2, ℤ)))) = 4 := by
+  simp
 
-@[simp]
-theorem abelianizationAddEquiv_symm_one :
-    abelianizationAddEquiv.symm 1 = .ofMul (Group.Abelianization.of (T : PSL(2, ℤ))) :=
-  abelianizationAddEquiv.symm_apply_eq.mpr abelianizationAddEquiv_ofMul_of_coe_T.symm
+/-- `psl2zAbelianizationAddEquiv.symm` sends `1 : ZMod 6` to the class of `T`. -/
+theorem psl2zAbelianizationAddEquiv_symm_one :
+    psl2zAbelianizationAddEquiv.symm 1 = .ofMul (Group.Abelianization.of (T : PSL(2, ℤ))) :=
+  psl2zAbelianizationAddEquiv.symm_apply_eq.mpr psl2zAbelianizationAddEquiv_ofMul_of_coe_T.symm
 
-@[simp]
-theorem abelianizationAddEquiv_symm_intCast (k : ℤ) :
-    abelianizationAddEquiv.symm (k : ZMod 6) =
+/-- `psl2zAbelianizationAddEquiv.symm` sends `(k : ZMod 6)` to the class of `T ^ k`. -/
+theorem psl2zAbelianizationAddEquiv_symm_intCast (k : ℤ) :
+    psl2zAbelianizationAddEquiv.symm (k : ZMod 6) =
       .ofMul (Group.Abelianization.of ((T : PSL(2, ℤ)) ^ k)) := by
-  rw [← zsmul_one k, map_zsmul, abelianizationAddEquiv_symm_one, map_zpow, ofMul_zpow]
+  rw [← zsmul_one k, map_zsmul, psl2zAbelianizationAddEquiv_symm_one, map_zpow, ofMul_zpow]
 
 /-- The abelianization of `PSL(2, ℤ)` has order `6`. -/
 @[simp]
 theorem natCard_abelianization : Nat.card (Group.Abelianization PSL(2, ℤ)) = 6 := by
-  rw [Nat.card_congr abelianizationAddEquiv.toMultiplicativeRight.toEquiv,
+  rw [Nat.card_congr psl2zAbelianizationAddEquiv.toMultiplicativeRight.toEquiv,
     Nat.card_congr Multiplicative.toAdd, Nat.card_zmod]
 
 /-- The commutator subgroup `[PSL(2, ℤ), PSL(2, ℤ)]` has index `6` in `PSL(2, ℤ)`. -/
