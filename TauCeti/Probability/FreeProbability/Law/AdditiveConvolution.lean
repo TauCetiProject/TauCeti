@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Measure.Support
 public import TauCeti.Probability.FreeProbability.Law.Realization
 import TauCeti.MeasureTheory.Measure.Dirac
+import TauCeti.Probability.FreeProbability.Law.Independence
 
 /-!
 # Free additive convolution of compactly supported measures
@@ -101,18 +102,8 @@ private theorem freeConv_law_law {A : Type*} [CStarAlgebra A] [PartialOrder A]
   · exact (hex ⟨_, B, _, _, _, ψ, b, hψ, hb, hfb, hlaw 0, hlaw 1, rfl⟩).elim
   obtain ⟨C, _, _, _, ω, c, hω, hc, hfc, h0, h1, hρ⟩ := hex.choose_spec
   rw [← hρ]
-  have hlaw' (i : Fin 2) : law ω (c i) = law φ (a i) := by
-    fin_cases i
-    · exact h0
-    · exact h1
-  have hc' : FreeAlgebra.lift ℂ c (FreeAlgebra.ι ℂ 0 + FreeAlgebra.ι ℂ 1) = c 0 + c 1 := by
-    simp
-  have ha' : FreeAlgebra.lift ℂ a (FreeAlgebra.ι ℂ 0 + FreeAlgebra.ι ℂ 1) = a 0 + a 1 := by
-    simp
-  have key := hfc.law_lift_eq_law_lift h hω hφ hc ha hlaw'
-    (p := FreeAlgebra.ι ℂ 0 + FreeAlgebra.ι ℂ 1) (hc' ▸ (hc 0).add (hc 1))
-    (ha' ▸ (ha 0).add (ha 1))
-  rwa [hc', ha'] at key
+  exact hfc.law_add_eq_of_law_eq h hω hφ Fin.zero_ne_one Fin.zero_ne_one
+    (hc 0) (hc 1) (ha 0) (ha 1) h0 h1
 
 end MeasureTheory.Measure
 

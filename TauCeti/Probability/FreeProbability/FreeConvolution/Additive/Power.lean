@@ -99,14 +99,17 @@ indexed measure in `s` is a compactly supported probability measure (including w
     IsProbabilityMeasure (s.fold Measure.freeConv (Measure.dirac 0) μ) ↔
       ∀ i ∈ s, (μ i).IsCompactProbabilityMeasure := by
   classical
-  induction s using Finset.induction_on with
-  | empty =>
-      simp only [Finset.fold_empty, notMem_empty, IsEmpty.forall_iff, implies_true, iff_true]
-      infer_instance
-  | @insert i s hi ih =>
-      rw [Finset.fold_insert hi, Measure.isProbabilityMeasure_freeConv_iff,
-        Finset.forall_mem_insert]
-      exact and_congr_right fun _ => (and_iff_left (s.isCompact_support_fold_freeConv μ)).trans ih
+  have hfold := Finset.fold_op_rel_iff_and
+    (r := fun _ ν : Measure ℝ => ν.IsCompactProbabilityMeasure)
+    (s := s) (op := Measure.freeConv) (b := Measure.dirac (0 : ℝ)) (f := μ)
+    (c := Measure.dirac (0 : ℝ))
+    fun {_ y z} =>
+      ⟨fun h => Measure.isProbabilityMeasure_freeConv_iff.mp h.1,
+        fun h => ⟨Measure.isProbabilityMeasure_freeConv_iff.mpr h,
+          Measure.isCompact_support_freeConv y z⟩⟩
+  have h0 : (Measure.dirac (0 : ℝ)).IsCompactProbabilityMeasure := ⟨inferInstance, by simp⟩
+  exact (and_iff_left (s.isCompact_support_fold_freeConv μ)).symm.trans
+    (hfold.trans (and_iff_right h0))
 
 /-- Folding `Measure.freeConv` with base `Measure.dirac 0` yields `0` iff some indexed measure in
 `s` is not a compactly supported probability measure. -/

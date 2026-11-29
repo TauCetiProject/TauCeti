@@ -230,24 +230,6 @@ theorem topologicalClosure_iSup_range_factor :
     ((StarPositiveFunctional.ofPositiveLinearMap_apply _ _).trans
       (ContinuousMap.integralPositiveLinearMap_apply _ x))
 
-/-- Each canonical factor `⋆`-homomorphism `factor μ i` is injective. -/
-theorem factor_injective (i : ι) : Function.Injective (factor μ i) := by
-  rw [injective_iff_map_eq_zero]
-  intro f hf
-  have hstate : state μ (factor μ i (star f * f)) = 0 := by
-    rw [map_mul, map_star, hf, star_zero, zero_mul, map_zero]
-  rw [state_factor] at hstate
-  have hfun (t : (μ i).support) : (star f * f) t = ((‖f t‖ ^ 2 : ℝ) : ℂ) := by
-    simp [Complex.conj_mul']
-  simp_rw [hfun] at hstate
-  rw [integral_complex_ofReal, Complex.ofReal_eq_zero] at hstate
-  refine ContinuousMap.ext fun t => by_contra fun ht => ?_
-  have hpos : 0 < ∫ x, ‖f x‖ ^ 2 ∂(μ i).comap ((↑) : (μ i).support → ℝ) :=
-    integral_pos_of_integrable_nonneg_ne_zero (f.continuous.norm.pow 2)
-      ((f.continuous.norm.pow 2).integrable_of_hasCompactSupport (.of_compactSpace _))
-      (fun _ => sq_nonneg _) (pow_ne_zero 2 (norm_ne_zero_iff.mpr ht))
-  exact hpos.ne' hstate
-
 /-- The canonical factor subalgebras in `algebra μ` are freely independent for `state μ`. -/
 theorem isFreelyIndependent_factor :
     IsFreelyIndependent (state μ).toLinearMap (fun i => (factor μ i).toAlgHom.range) := by
@@ -334,6 +316,12 @@ theorem factor_eq_cfcHom (i : ι) :
   simp only [φ, StarAlgHom.comp_apply, ContinuousMap.compStarAlgHom'_apply]
   exact congrArg (factor μ i) (ContinuousMap.ext fun x => by simp)
 
+/-- Each canonical factor `⋆`-homomorphism `factor μ i` is injective. -/
+theorem factor_injective (i : ι) : Function.Injective (factor μ i) := by
+  rw [factor_eq_cfcHom]
+  exact (cfcHom_injective (isSelfAdjoint_generator μ i).isStarNormal).comp
+    ((spectrumHomeomorphSupport μ i).compStarAlgEquiv' ℂ ℂ).injective
+
 /-- Applying `factor μ i` to any continuous function `f : C((μ i).support, ℂ)` computes the
 continuous functional calculus of `generator μ i` transported along
 `spectrumHomeomorphSupport μ i`. -/
@@ -391,25 +379,18 @@ theorem mem_algebra_iff (T : HilbertSpace μ →L[ℂ] HilbertSpace μ) :
     T ∈ algebra μ ↔
       T ∈ (StarAlgebra.adjoin ℂ (Set.range fun i =>
         (generator μ i : HilbertSpace μ →L[ℂ] HilbertSpace μ))).topologicalClosure := by
-  let s : Set (HilbertSpace μ →L[ℂ] HilbertSpace μ) :=
-    Set.range fun i => (generator μ i : HilbertSpace μ →L[ℂ] HilbertSpace μ)
-  constructor
-  · intro hT
-    have hmem : (⟨T, hT⟩ : algebra μ) ∈
-        (StarAlgebra.adjoin ℂ (Set.range (generator μ))).topologicalClosure :=
-      (topologicalClosure_starAlgebra_adjoin_range_generator μ).symm ▸ trivial
-    refine map_mem_closure continuous_subtypeVal hmem ?_
-    rintro x hx
-    have hle : StarAlgebra.adjoin ℂ (Set.range (generator μ)) ≤
-        (StarAlgebra.adjoin ℂ s).comap (algebra μ).subtype :=
-      StarAlgebra.adjoin_le <| by
-        rintro _ ⟨i, rfl⟩
-        exact StarAlgebra.subset_adjoin ℂ s ⟨i, rfl⟩
-    exact hle hx
-  · refine fun hT => StarSubalgebra.topologicalClosure_minimal (StarAlgebra.adjoin_le ?_)
-      (isClosed_algebra μ) hT
-    rintro _ ⟨i, rfl⟩
-    exact (generator μ i).property
+  have hcl :
+      (StarAlgebra.adjoin ℂ (Set.range fun i =>
+        (generator μ i : HilbertSpace μ →L[ℂ] HilbertSpace μ))).topologicalClosure =
+        StarSubalgebra.map (algebra μ).subtype ⊤ := by
+    have hmap := StarSubalgebra.topologicalClosure_map
+      (StarAlgebra.adjoin ℂ (Set.range (generator μ))) (algebra μ).subtype
+      (isClosed_algebra μ).isClosedEmbedding_subtypeVal.isClosedMap continuous_subtypeVal
+    rw [StarAlgHom.map_adjoin, ← Set.range_comp] at hmap
+    simpa [topologicalClosure_starAlgebra_adjoin_range_generator μ, Function.comp_def] using
+      hmap
+  rw [hcl]
+  exact ⟨fun hT => ⟨⟨T, hT⟩, trivial, rfl⟩, by rintro ⟨⟨T, hT⟩, _, rfl⟩; exact hT⟩
 
 /-- Continuous `⋆`-algebra homomorphisms out of `algebra μ` are determined by their values on the
 canonical generators `generator μ i`. -/
@@ -419,13 +400,17 @@ theorem starAlgHom_ext {B : Type*} [Semiring B] [Algebra ℂ B] [Star B]
     (h : ∀ i, f (generator μ i) = g (generator μ i)) : f = g := by
   have heqOn :
       Set.EqOn f g (StarAlgebra.adjoin ℂ (Set.range (generator μ)) : Set (algebra μ)) := by
-    intro x hx
-    induction hx using StarAlgebra.adjoin_induction with
-    | mem _ hx => rcases hx with ⟨i, rfl⟩; exact h i
-    | algebraMap _ => simp only [AlgHomClass.commutes]
-    | add _ _ _ _ h₁ h₂ => simp only [map_add, h₁, h₂]
-    | mul _ _ _ _ h₁ h₂ => simp only [map_mul, h₁, h₂]
-    | star _ _ h₁ => simp only [map_star, h₁]
+    have hle : (StarAlgebra.adjoin ℂ (Set.range (generator μ))).toSubalgebra ≤
+        AlgHom.equalizer f.toAlgHom g.toAlgHom := by
+      rw [StarAlgebra.adjoin_toSubalgebra]
+      refine Algebra.adjoin_le (Set.union_subset ?_ ?_)
+      · rintro _ ⟨i, rfl⟩
+        exact h i
+      · rintro x ⟨i, hi⟩
+        have hxi : generator μ i = x := by
+          simpa [(isSelfAdjoint_generator μ i).star_eq] using congrArg star hi
+        exact hxi ▸ h i
+    exact fun x hx => hle hx
   refine DFunLike.ext f g fun x => heqOn.closure hf hg ?_
   rw [← StarSubalgebra.topologicalClosure_coe,
     topologicalClosure_starAlgebra_adjoin_range_generator μ]

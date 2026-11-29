@@ -299,26 +299,26 @@ theorem rSeries_map_affine {μ : Measure ℝ} [IsProbabilityMeasure μ]
   let x : C(μ.support, ℝ) := ContinuousMap.restrict μ.support (ContinuousMap.id ℝ)
   have hφ : φ 1 = 1 :=
     ContinuousMap.integralPositiveLinearMap_comap_subtypeVal_one (Measure.measure_compl_support)
-  have hmap : ν.map Subtype.val = μ :=
-    (map_comap_subtypeVal isClosed_support.measurableSet μ).trans
-      (Measure.restrict_eq_self_of_ae_mem (ae_iff.2 Measure.measure_compl_support))
   have hx : TauCeti.momentSeries (fun f : ℝ → ℝ => ∫ t, f t ∂μ) id =
       TauCeti.momentSeries φ.toLinearMap x := by
     ext n
+    have heq : (fun t : μ.support => (x ^ n) t) = fun t : μ.support => (t : ℝ) ^ n := by
+      ext t; simp [x]
     simp only [TauCeti.coeff_momentSeries, Pi.pow_def, id_eq, PositiveLinearMap.coe_toLinearMap,
-      φ, ContinuousMap.integralPositiveLinearMap_apply]
-    conv_lhs => rw [← hmap, integral_map measurable_subtypeVal.aemeasurable (by fun_prop)]
-    rfl
+      φ, ContinuousMap.integralPositiveLinearMap_apply, heq]
+    rw [integral_subtype_comap isClosed_support.measurableSet (fun t : ℝ => t ^ n),
+      Measure.restrict_eq_self_of_ae_mem (s := μ.support) Measure.support_mem_ae]
   have haff : TauCeti.momentSeries (fun f : ℝ → ℝ => ∫ t, f t ∂(μ.map fun t => a + b * t)) id =
       TauCeti.momentSeries φ.toLinearMap (b • x + algebraMap ℝ _ a) := by
     ext n
+    have heq : (fun t : μ.support => ((b • x + algebraMap ℝ _ a) ^ n) t) =
+        fun t : μ.support => (a + b * (t : ℝ)) ^ n := by
+      ext t; simp [x, add_comm]
     simp only [TauCeti.coeff_momentSeries, Pi.pow_def, id_eq, PositiveLinearMap.coe_toLinearMap,
-      φ, ContinuousMap.integralPositiveLinearMap_apply]
-    conv_lhs =>
-      rw [integral_map (by fun_prop) (by fun_prop), ← hmap,
-        integral_map measurable_subtypeVal.aemeasurable (by fun_prop)]
-    refine integral_congr_ae (ae_of_all _ fun y => ?_)
-    simp [x, add_comm]
+      φ, ContinuousMap.integralPositiveLinearMap_apply, heq]
+    rw [integral_map (by fun_prop) (by fun_prop),
+      integral_subtype_comap isClosed_support.measurableSet (fun t : ℝ => (a + b * t) ^ n),
+      Measure.restrict_eq_self_of_ae_mem (s := μ.support) Measure.support_mem_ae]
   rw [rSeries_def, rSeries_def, TauCeti.rSeries_congr _ _ haff, TauCeti.rSeries_congr _ _ hx,
     TauCeti.rSeries_add_algebraMap (φ := φ.toLinearMap) hφ _ a,
     TauCeti.rSeries_smul φ.toLinearMap b x]
