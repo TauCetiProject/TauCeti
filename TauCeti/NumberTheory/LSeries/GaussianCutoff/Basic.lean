@@ -29,8 +29,9 @@ application it also supplies absolute convergence of the restricted series.
   `exp ((U + gaussianShift X z) * z.re - 2)`.
 * `TauCeti.LSeries.exists_hasSum_term_gaussian_bound`: majorizes a Gaussian-weighted restricted
   Dirichlet series by its absolute sum at `1 + v` times the Gaussian at the shifted cutoff.
-* `TauCeti.LSeries.norm_gaussian_mul_tsum_term_le`: at `v = 1 / U` and `X² ≤ U`, the
-  absolute sum at the reference point alone is a majorant.
+* `TauCeti.LSeries.norm_gaussian_mul_tsum_term_le`: on the scaled unit circle, with `X² ≤ U`
+  and the shifted cutoff condition, the absolutely convergent restricted sum at `1 + 1/U`
+  bounds the Gaussian-weighted sum.
 
 ## References
 
@@ -133,8 +134,9 @@ theorem exists_hasSum_term_gaussian_bound (a : ℕ → ℂ) (S : Set ℕ) {X U v
   rw [tsum_mul_left] at h
   exact ⟨_, (hasSum_mul_left_iff hG).mp h, h.norm_le_of_bounded hmajor hb⟩
 
-/-- At `1 + 1 / U`, the restricted absolute sum itself bounds the Gaussian-weighted sum
-on the scaled unit circle, provided `X² ≤ U` and the shifted cutoff condition holds. -/
+/-- If the restricted series converges absolutely at `1 + 1/U` with absolute sum `B`, then
+`B` bounds the Gaussian-weighted sum on the scaled unit circle, provided `X² ≤ U` and the
+shifted cutoff condition holds. -/
 theorem norm_gaussian_mul_tsum_term_le (a : ℕ → ℂ) (S : Set ℕ) {X U B : ℝ} {z : ℂ}
     (hz : ‖(X : ℂ) * z‖ = 1) (hU : X ^ 2 ≤ U)
     (hcut : ∀ n ∈ S, (Real.log n - (U + gaussianShift X z)) * (U⁻¹ - z.re) ≤ 0)

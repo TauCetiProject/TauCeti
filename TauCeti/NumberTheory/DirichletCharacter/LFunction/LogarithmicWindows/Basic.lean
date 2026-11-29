@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Entire
 import TauCeti.NumberTheory.LSeries.GaussianCutoff.Outer
 import TauCeti.NumberTheory.LSeries.GaussianWindow
 import TauCeti.NumberTheory.LSeries.PrimeWindow.Basic
-import TauCeti.NumberTheory.LSeries.PrimeWindow.LeftArc
 import TauCeti.NumberTheory.LSeries.ResidueClassTail
 import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.VonMangoldt
 
@@ -96,8 +95,9 @@ private theorem norm_gaussian_mul_residueClassTailNumerator_le_left {q : ℕ} [N
     dsimp only [G]
     rw [norm_exp_gaussian_eq hz]
     refine (Real.exp_le_exp.mpr ?_).trans (exp_gaussian_reference_le_one hz.le hU)
-    have hshift := (gaussianShift_mem_Icc hz.le).1
-    exact sub_le_sub_right (mul_le_mul_of_nonneg_left hre (by positivity)) _
+    have hcut₀ : 0 ≤ U + gaussianShift X z :=
+      add_nonneg (zero_le_one.trans hU₁) (gaussianShift_mem_Icc hz.le).1
+    exact sub_le_sub_right (mul_le_mul_of_nonneg_left hre hcut₀) _
   have hb := norm_mul_residueClassTailNumerator_le a S G
     (by simpa only [entireLFunction_one] using hd 1)
     (fun χ hχ ↦ by simpa only [entireLFunction_of_ne_one hχ] using hd χ)
