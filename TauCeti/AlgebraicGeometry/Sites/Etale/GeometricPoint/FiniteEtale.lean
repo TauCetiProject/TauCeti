@@ -355,19 +355,6 @@ theorem toSheafSpecStalkEquiv_ofOverGaloisStalkAction (R : Type u) [CommRing R] 
   rw [ofOverGaloisStalkAction_asIso_hom]
   exact toSheafSpecStalkEquiv_toPointFunctor_map_homOfAlgHom R B σ.toAlgHom z
 
-/-- Natural isomorphism identifying `FiniteEtaleScheme.spec` of the coordinate-algebra functor
-with the identity on `FiniteEtaleScheme (Spec (.of R))`, obtained by composing the counit of
-`FiniteEtaleScheme.finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme` with
-`FiniteEtaleScheme.finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme_functor`. -/
-noncomputable def finiteEtaleInverseCompSpecIso (R : Type u) [CommRing R] :
-    (FiniteEtaleScheme.finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme (.of R)).inverse ⋙
-        FiniteEtaleScheme.spec (.of R) ≅
-      𝟭 (FiniteEtaleScheme (Spec (.of R))) :=
-  (Functor.isoWhiskerLeft _
-      (eqToIso (FiniteEtaleScheme.finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme_functor
-        (.of R)))).symm ≪≫
-    (FiniteEtaleScheme.finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme (.of R)).counitIso
-
 private noncomputable def toSheafSpecCompFiberIso (R : Type u) [CommRing R] (Ω : Type u)
     [Field Ω] [IsSepClosed Ω] [Algebra R Ω] :
     FiniteEtaleScheme.spec (.of R) ⋙ FiniteEtaleScheme.toSheaf (Spec (.of R)) ⋙
@@ -384,7 +371,7 @@ private noncomputable def toSheafCompAlgFiberIso (R Ω : Type u) [CommRing R] [F
       (FiniteEtaleScheme.finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme (.of R)).inverse ⋙
         CommAlgCat.FiniteEtale.fiber R Ω ⋙ FintypeCat.incl :=
   (Functor.leftUnitor _).symm ≪≫
-    Functor.isoWhiskerRight (finiteEtaleInverseCompSpecIso R).symm _ ≪≫
+    Functor.isoWhiskerRight (FiniteEtaleScheme.finiteEtaleInverseCompSpecIso (.of R)).symm _ ≪≫
     Functor.associator _ _ _ ≪≫
     Functor.isoWhiskerLeft _ (toSheafSpecCompFiberIso R Ω)
 
@@ -401,8 +388,9 @@ noncomputable def toSheafStalkEquiv (R Ω : Type u) [CommRing R] [Field Ω] [IsS
   ((toSheafCompAlgFiberIso R Ω).app X).toEquiv
 
 /-- `toSheafStalkEquiv` transports a germ along the inverse counit of
-`finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme` (`(finiteEtaleInverseCompSpecIso R).inv`) and
-then applies `toSheafSpecStalkEquiv`. -/
+`finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme`
+(`(FiniteEtaleScheme.finiteEtaleInverseCompSpecIso (.of R)).inv`) and then applies
+`toSheafSpecStalkEquiv`. -/
 theorem toSheafStalkEquiv_apply (R Ω : Type u) [CommRing R] [Field Ω] [IsSepClosed Ω]
     [Algebra R Ω] (X : FiniteEtaleScheme (Spec (.of R)))
     (z : (Scheme.pointSmallEtale (ofOver (𝟙 (Spec (.of R))) Ω).hom).sheafFiber.obj
@@ -413,8 +401,14 @@ theorem toSheafStalkEquiv_apply (R Ω : Type u) [CommRing R] [Field Ω] [IsSepCl
           (.of R)).inverse.obj X).unop
         ((Scheme.pointSmallEtale (ofOver (𝟙 (Spec (.of R))) Ω).hom).sheafFiber.map
           ((FiniteEtaleScheme.toSheaf (Spec (.of R))).map
-            ((finiteEtaleInverseCompSpecIso R).inv.app X)) z) := by
+            ((FiniteEtaleScheme.finiteEtaleInverseCompSpecIso (.of R)).inv.app X)) z) := by
   rw [toSheafSpecStalkEquiv_apply]
+  dsimp only [toSheafStalkEquiv, Iso.toEquiv]
+  -- `toSheafCompAlgFiberIso` composes `leftUnitor.symm`, `finiteEtaleInverseCompSpecIso.symm`,
+  -- `associator`, and `toSheafSpecCompFiberIso`; only `finiteEtaleInverseCompSpecIso.inv` and
+  -- `toSheafOfOverIdCompFiberIso` act non-trivially on germs, while `FintypeCat.incl`,
+  -- `leftUnitor`, and `associator` are identity maps on elements.
+  simp only [toSheafCompAlgFiberIso, toSheafSpecCompFiberIso]
   rfl
 
 /-- **Naturality of `toSheafStalkEquiv`.** A morphism `f : X ⟶ Y` of finite étale
@@ -449,7 +443,7 @@ theorem toSheafStalkEquiv_toPointFunctor_map_homOfAlgHom (R : Type u) [CommRing 
   have hnat := NatTrans.naturality_apply
     ((toPointFunctor (Spec (.of R))).map (homOfAlgHom (𝟙 (Spec (.of R))) φ)).sheafFiber
     ((FiniteEtaleScheme.toSheaf (Spec (.of R))).map
-      ((finiteEtaleInverseCompSpecIso R).inv.app X)) z
+      ((FiniteEtaleScheme.finiteEtaleInverseCompSpecIso (.of R)).inv.app X)) z
   exact (toSheafStalkEquiv_apply R Ω₁ X _).trans <|
     (congrArg (toSheafSpecStalkEquiv R Ω₁ _) hnat.symm).trans <|
       (toSheafSpecStalkEquiv_toPointFunctor_map_homOfAlgHom R _ φ _).trans <|

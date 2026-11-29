@@ -16,11 +16,11 @@ public import TauCeti.FieldTheory.RatFunc.PowerTower
 
 This file extends `TauCeti.AlgebraicGeometry.Scheme.GeometricPoint` with:
 
-* **Pushforward along scheme morphisms**: the fully faithful slice embedding `toOver`, lifting
-  `Over.map`, `Over.mapId`, `Over.mapComp`, and `Over.mapCongr` via `mapCompToOver` to
-  `GeometricPoint.map f`, `mapId`, `mapComp`, and `mapCongr`, together with the associativity and
-  unit coherence laws (`mapComp_assoc`, `mapId_comp`, `comp_mapId`), and naturality of the
-  pullback–stalk comparison `smallEtalePullbackCompSheafFiberIso` with respect to morphisms of
+* **Pushforward along scheme morphisms**: the fully faithful slice embedding `toOver`,
+  `mapCompToOver` comparing `GeometricPoint.map f` with `Over.map f`, and the functoriality
+  isomorphisms `mapId`, `mapComp`, and `mapCongr`, together with the associativity and unit
+  coherence laws (`mapComp_assoc_left`, `mapComp_id_left`, `mapComp_id_right`), and naturality of
+  the pullback–stalk comparison `smallEtalePullbackCompSheafFiberIso` with respect to morphisms of
   geometric points.
 * **Algebraic vs. separable closures**: `fromAlgClosure` and `algClosureToSepClosure`, showing that
   `Spec kbar ⟶ Spec ksep` is an isomorphism in `GeometricPoint S` if and only if the base field is
@@ -81,147 +81,110 @@ noncomputable def mapCompToOver {X Y : Scheme.{u}} (f : X ⟶ Y) :
     map f ⋙ toOver Y ≅ toOver X ⋙ Over.map f :=
   NatIso.ofComponents
     (fun s ↦ Over.isoMk (Iso.refl (Spec (.of s.Ω))) (by dsimp [toOver, map]; simp))
-    fun _ ↦ by
-      ext
-      exact (Category.comp_id _).trans (Category.id_comp _).symm
+    fun _ ↦ by ext; exact (Category.comp_id _).trans (Category.id_comp _).symm
 
 /-- The forward component of `mapCompToOver f` at `s` has the identity as underlying scheme
 morphism. -/
 @[simp]
 theorem mapCompToOver_hom_app_left {X Y : Scheme.{u}} (f : X ⟶ Y) (s : GeometricPoint X) :
-    ((mapCompToOver f).hom.app s).left = 𝟙 _ :=
-  (rfl)
+    ((mapCompToOver f).hom.app s).left = 𝟙 _ := (rfl)
 
 /-- The inverse component of `mapCompToOver f` at `s` has the identity as underlying scheme
 morphism. -/
 @[simp]
 theorem mapCompToOver_inv_app_left {X Y : Scheme.{u}} (f : X ⟶ Y) (s : GeometricPoint X) :
-    ((mapCompToOver f).inv.app s).left = 𝟙 _ :=
-  (rfl)
+    ((mapCompToOver f).inv.app s).left = 𝟙 _ := (rfl)
 
-/-- Pushforward along `𝟙 X` is naturally isomorphic to the identity functor, lifted from
-`Over.mapId X`. -/
+/-- Pushforward along `𝟙 X` is naturally isomorphic to the identity functor. -/
 noncomputable def mapId (X : Scheme.{u}) : map (𝟙 X) ≅ 𝟭 (GeometricPoint X) :=
-  Functor.fullyFaithfulCancelRight (toOver X)
-    (mapCompToOver (𝟙 X) ≪≫ Functor.isoWhiskerLeft (toOver X) (Over.mapId X))
+  NatIso.ofComponents
+    (fun s ↦ isoMk (Iso.refl (Spec (.of s.Ω)))
+      (by erw [Iso.refl_hom, Category.id_comp]; exact (Category.comp_id _).symm))
+    fun _ ↦ by
+      ext1; rw [comp_hom, comp_hom]; erw [isoMk_hom_hom, isoMk_hom_hom]
+      exact (Category.comp_id _).trans (Category.id_comp _).symm
 
 /-- The component of `mapId X` at `s` has the identity as underlying scheme morphism. -/
 @[simp]
 theorem mapId_hom_app_hom {X : Scheme.{u}} (s : GeometricPoint X) :
-    ((mapId X).hom.app s).hom = 𝟙 (Spec (.of s.Ω)) := by
-  rw [mapId, Functor.fullyFaithfulCancelRight_hom_app, toOver_preimage_hom]
-  simp only [Iso.trans_hom, NatTrans.comp_app, Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app,
-    Over.comp_left, mapCompToOver_hom_app_left, Over.mapId_hom_app_left]
-  rfl
+    ((mapId X).hom.app s).hom = 𝟙 (Spec (.of s.Ω)) := isoMk_hom_hom _ _
 
 /-- The inverse component of `mapId X` at `s` has the identity as underlying scheme morphism. -/
 @[simp]
 theorem mapId_inv_app_hom {X : Scheme.{u}} (s : GeometricPoint X) :
-    ((mapId X).inv.app s).hom = 𝟙 (Spec (.of s.Ω)) := by
-  rw [mapId, Functor.fullyFaithfulCancelRight_inv_app, toOver_preimage_hom]
-  simp only [Iso.trans_inv, NatTrans.comp_app, Functor.isoWhiskerLeft_inv, Functor.whiskerLeft_app,
-    Over.comp_left, Over.mapId_inv_app_left, mapCompToOver_inv_app_left]
-  rfl
+    ((mapId X).inv.app s).hom = 𝟙 (Spec (.of s.Ω)) := isoMk_inv_hom _ _
 
 /-- Pushforward along a composite `f ≫ g` is naturally isomorphic to the composite of the
-pushforwards, lifted from `Over.mapComp f g`. -/
+pushforwards. -/
 noncomputable def mapComp {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) :
     map (f ≫ g) ≅ map f ⋙ map g :=
-  Functor.fullyFaithfulCancelRight (toOver Z)
-    (mapCompToOver (f ≫ g) ≪≫
-      Functor.isoWhiskerLeft (toOver X) (Over.mapComp f g) ≪≫
-      (Functor.associator _ _ _).symm ≪≫
-      Functor.isoWhiskerRight (mapCompToOver f).symm (Over.map g) ≪≫
-      Functor.associator _ _ _ ≪≫
-      Functor.isoWhiskerLeft (map f) (mapCompToOver g).symm ≪≫
-      (Functor.associator _ _ _).symm)
+  NatIso.ofComponents
+    (fun s ↦ isoMk (Iso.refl (Spec (.of s.Ω)))
+      (by erw [Iso.refl_hom, Category.id_comp]; exact Category.assoc _ _ _))
+    fun _ ↦ by
+      ext1; rw [comp_hom, comp_hom]; erw [isoMk_hom_hom, isoMk_hom_hom]
+      exact (Category.comp_id _).trans (Category.id_comp _).symm
 
 /-- The component of `mapComp f g` at `s` has the identity as underlying scheme morphism. -/
 @[simp]
 theorem mapComp_hom_app_hom {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
     (s : GeometricPoint X) :
-    ((mapComp f g).hom.app s).hom = 𝟙 (Spec (.of s.Ω)) := by
-  rw [mapComp, Functor.fullyFaithfulCancelRight_hom_app, toOver_preimage_hom]
-  simp only [Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app, Functor.isoWhiskerLeft_hom,
-    Functor.isoWhiskerRight_hom, Functor.whiskerLeft_app, Functor.whiskerRight_app,
-    Functor.associator_hom_app, Functor.associator_inv_app, Over.comp_left, Over.id_left,
-    Over.map_map_left, mapCompToOver_hom_app_left, mapCompToOver_inv_app_left,
-    Over.mapComp_hom_app_left, Category.id_comp]
-  rfl
+    ((mapComp f g).hom.app s).hom = 𝟙 (Spec (.of s.Ω)) := isoMk_hom_hom _ _
 
 /-- The inverse component of `mapComp f g` at `s` has the identity as underlying scheme
 morphism. -/
 @[simp]
 theorem mapComp_inv_app_hom {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
     (s : GeometricPoint X) :
-    ((mapComp f g).inv.app s).hom = 𝟙 (Spec (.of s.Ω)) := by
-  rw [mapComp, Functor.fullyFaithfulCancelRight_inv_app, toOver_preimage_hom]
-  simp only [Iso.trans_inv, Iso.symm_inv, NatTrans.comp_app, Functor.isoWhiskerLeft_inv,
-    Functor.isoWhiskerRight_inv, Functor.whiskerLeft_app, Functor.whiskerRight_app,
-    Functor.associator_hom_app, Functor.associator_inv_app, Over.comp_left, Over.id_left,
-    Over.map_map_left, mapCompToOver_hom_app_left, mapCompToOver_inv_app_left,
-    Over.mapComp_inv_app_left, Category.comp_id]
-  rfl
+    ((mapComp f g).inv.app s).hom = 𝟙 (Spec (.of s.Ω)) := isoMk_inv_hom _ _
 
-/-- Equal scheme morphisms induce naturally isomorphic pushforward functors, lifted from
-`Over.mapCongr`. -/
+/-- Equal scheme morphisms induce naturally isomorphic pushforward functors. -/
 noncomputable def mapCongr {X Y : Scheme.{u}} {f g : X ⟶ Y} (h : f = g) : map f ≅ map g :=
-  Functor.fullyFaithfulCancelRight (toOver Y)
-    (mapCompToOver f ≪≫
-      Functor.isoWhiskerLeft (toOver X) (Over.mapCongr f g h) ≪≫
-      (mapCompToOver g).symm)
+  NatIso.ofComponents
+    (fun s ↦ isoMk (Iso.refl (Spec (.of s.Ω)))
+      (by rw [h]; erw [Iso.refl_hom, Category.id_comp]))
+    fun _ ↦ by
+      ext1; rw [comp_hom, comp_hom]; erw [isoMk_hom_hom, isoMk_hom_hom]
+      exact (Category.comp_id _).trans (Category.id_comp _).symm
 
 /-- The component of `mapCongr h` at `s` has the identity as underlying scheme morphism. -/
 @[simp]
 theorem mapCongr_hom_app_hom {X Y : Scheme.{u}} {f g : X ⟶ Y} (h : f = g)
     (s : GeometricPoint X) :
-    ((mapCongr h).hom.app s).hom = 𝟙 (Spec (.of s.Ω)) := by
-  rw [mapCongr, Functor.fullyFaithfulCancelRight_hom_app, toOver_preimage_hom]
-  simp only [Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app, Functor.isoWhiskerLeft_hom,
-    Functor.whiskerLeft_app, Over.comp_left, mapCompToOver_hom_app_left,
-    Over.mapCongr_hom_app_left, mapCompToOver_inv_app_left]
-  rfl
+    ((mapCongr h).hom.app s).hom = 𝟙 (Spec (.of s.Ω)) := isoMk_hom_hom _ _
 
 /-- The inverse component of `mapCongr h` at `s` has the identity as underlying scheme morphism. -/
 @[simp]
 theorem mapCongr_inv_app_hom {X Y : Scheme.{u}} {f g : X ⟶ Y} (h : f = g)
     (s : GeometricPoint X) :
-    ((mapCongr h).inv.app s).hom = 𝟙 (Spec (.of s.Ω)) := by
-  rw [mapCongr, Functor.fullyFaithfulCancelRight_inv_app, toOver_preimage_hom]
-  simp only [Iso.trans_inv, Iso.symm_inv, NatTrans.comp_app, Functor.isoWhiskerLeft_inv,
-    Functor.whiskerLeft_app, Over.comp_left, mapCompToOver_hom_app_left,
-    Over.mapCongr_inv_app_left, mapCompToOver_inv_app_left]
-  rfl
+    ((mapCongr h).inv.app s).hom = 𝟙 (Spec (.of s.Ω)) := isoMk_inv_hom _ _
 
-/-- Associativity coherence for `mapComp`. -/
-theorem mapComp_assoc {W X Y Z : Scheme.{u}} (f : W ⟶ X) (g : X ⟶ Y) (h : Y ⟶ Z)
+/-- Left-bracketed associativity coherence for `mapComp`. -/
+theorem mapComp_assoc_left {W X Y Z : Scheme.{u}} (f : W ⟶ X) (g : X ⟶ Y) (h : Y ⟶ Z)
     (s : GeometricPoint W) :
     (mapComp (f ≫ g) h).hom.app s ≫ (map h).map ((mapComp f g).hom.app s) =
       (mapCongr (Category.assoc f g h)).hom.app s ≫
         (mapComp f (g ≫ h)).hom.app s ≫ (mapComp g h).hom.app ((map f).obj s) := by
-  ext : 1
-  simp only [comp_hom, map_map_hom, mapComp_hom_app_hom, mapCongr_hom_app_hom]
+  ext : 1; simp only [comp_hom, map_map_hom, mapComp_hom_app_hom, mapCongr_hom_app_hom]
   -- `((map f).obj s).Ω` is definitionally `s.Ω` in the implicit target object of `𝟙`.
   rfl
 
-/-- Left unit coherence for `mapId` and `mapComp`. -/
-theorem mapId_comp {X Y : Scheme.{u}} (f : X ⟶ Y) (s : GeometricPoint X) :
+/-- Left unit coherence for `mapComp` and `mapId`. -/
+theorem mapComp_id_left {X Y : Scheme.{u}} (f : X ⟶ Y) (s : GeometricPoint X) :
     (mapComp (𝟙 X) f).hom.app s ≫ (map f).map ((mapId X).hom.app s) =
       (mapCongr (Category.id_comp f)).hom.app s := by
   ext : 1
-  exact (comp_hom _ _).trans <|
-    (congrArg₂ (· ≫ ·) (mapComp_hom_app_hom (𝟙 X) f s)
-      ((map_map_hom f ((mapId X).hom.app s)).trans (mapId_hom_app_hom s))).trans <|
-    (Category.comp_id _).trans (mapCongr_hom_app_hom (Category.id_comp f) s).symm
+  -- `erw` crosses the semireducible `(map (𝟙 X)).obj s` vs `s` boundary.
+  erw [comp_hom, map_map_hom, mapComp_hom_app_hom, mapId_hom_app_hom]
+  exact Category.id_comp _
 
 /-- Right unit coherence for `mapComp` and `mapId`. -/
-theorem comp_mapId {X Y : Scheme.{u}} (f : X ⟶ Y) (s : GeometricPoint X) :
+theorem mapComp_id_right {X Y : Scheme.{u}} (f : X ⟶ Y) (s : GeometricPoint X) :
     (mapComp f (𝟙 Y)).hom.app s ≫ (mapId Y).hom.app ((map f).obj s) =
       (mapCongr (Category.comp_id f)).hom.app s := by
-  ext : 1
-  simp only [comp_hom, mapComp_hom_app_hom, mapId_hom_app_hom, mapCongr_hom_app_hom]
+  ext : 1; simp only [comp_hom, mapComp_hom_app_hom, mapId_hom_app_hom, mapCongr_hom_app_hom]
   -- `((map f).obj s).Ω` is definitionally `s.Ω` in the implicit target object of `𝟙`.
-  rfl
+  exact Category.id_comp _
 
 section Pullback
 
@@ -237,18 +200,6 @@ private theorem smallEtalePullbackCompSheafFiberIso_inv_comp_stalkIso_hom
         (f.smallEtalePullbackCompSheafFiberIso A s₁.hom).inv := by
   ext G
   refine (pointSmallEtale (s₂.hom ≫ f)).presheafFiber_hom_ext fun V y ↦ ?_
-  have h1 := congrArg (· ≫ (stalkIso φ (A := A)).hom.app ((f.smallEtalePullback A).obj G))
-    ((pointSmallEtale s₂.hom).toPresheafFiber_sheafPullbackCompSheafFiberIso_inv_app
-      f.smallEtaleBaseChange (f.pointSmallEtaleFiberCompIso s₂.hom) A G V y)
-  have h2 := toPresheafFiber_toPointFunctor_map_sheafFiber_app φ
-    ((f.smallEtalePullback A).obj G) (f.smallEtaleBaseChange.obj V)
-    ((f.pointSmallEtaleFiberCompIso s₂.hom).inv.app V y)
-  have h3 := toPresheafFiber_toPointFunctor_map_sheafFiber_app ((map f).map φ) G V y
-  rw [← stalkIso_hom] at h2 h3
-  have h4 := (pointSmallEtale s₁.hom).toPresheafFiber_sheafPullbackCompSheafFiberIso_inv_app
-    f.smallEtaleBaseChange (f.pointSmallEtaleFiberCompIso s₁.hom) A G V
-    ((Over.homMk ((map f).map φ).hom ((map f).map φ).w :
-      Over.mk (s₁.hom ≫ f) ⟶ Over.mk (s₂.hom ≫ f)) ≫ y)
   have h5 :
       (Over.homMk φ.hom φ.w : Over.mk s₁.hom ⟶ Over.mk s₂.hom) ≫
           (f.pointSmallEtaleFiberCompIso s₂.hom).inv.app V y =
@@ -260,16 +211,16 @@ private theorem smallEtalePullbackCompSheafFiberIso_inv_comp_stalkIso_hom
       (Hom.pointSmallEtaleFiberCompIso_inv_app_left f s₂.hom V y)).trans ?_
     refine .trans ?_ (Hom.pointSmallEtaleFiberCompIso_inv_app_left f s₁.hom V _).symm
     apply pullback.hom_ext
-    · exact (Category.assoc _ _ _).trans <|
-        (congrArg (φ.hom ≫ ·) (pullback.lift_fst _ _ _)).trans <|
-          (pullback.lift_fst _ _ _).symm
-    · exact (Category.assoc _ _ _).trans <|
-        (congrArg (φ.hom ≫ ·) (pullback.lift_snd _ _ _)).trans <|
-          φ.w.trans (pullback.lift_snd _ _ _).symm
-  refine ((Category.assoc _ _ _).symm).trans <| h1.trans <| (Category.assoc _ _ _).trans ?_
-  refine (congrArg (_ ≫ ·) h2).trans ?_
-  refine (congrArg (fun x ↦ _ ≫ (pointSmallEtale s₁.hom).toPresheafFiber _ x _) h5).trans ?_
-  exact h4.symm.trans <| (congrArg (· ≫ _) h3.symm).trans (Category.assoc _ _ _)
+    · erw [Category.assoc, pullback.lift_fst, pullback.lift_fst]; rfl
+    · erw [Category.assoc, pullback.lift_snd, pullback.lift_snd, φ.w]
+  -- `erw` crosses the semireducible `pointSmallEtale` / `toPointFunctor` boundary.
+  erw [NatTrans.comp_app, NatTrans.comp_app, Functor.whiskerLeft_app, stalkIso_hom, stalkIso_hom,
+    (pointSmallEtale s₂.hom).toPresheafFiber_sheafPullbackCompSheafFiberIso_inv_app_assoc,
+    toPresheafFiber_toPointFunctor_map_sheafFiber_app, h5,
+    ← (pointSmallEtale s₁.hom).toPresheafFiber_sheafPullbackCompSheafFiberIso_inv_app,
+    ← Category.assoc]
+  exact (toPresheafFiber_toPointFunctor_map_sheafFiber_app_assoc ((map f).map φ) G V y
+    ((f.smallEtalePullbackCompSheafFiberIso A s₁.hom).inv.app G)).symm
 
 /-- **Naturality of the pullback–stalk comparison in morphisms of geometric points.** For
 `f : X ⟶ Y` and `φ : s₁ ⟶ s₂` in `GeometricPoint X`, pulling back and applying `stalkIso φ`

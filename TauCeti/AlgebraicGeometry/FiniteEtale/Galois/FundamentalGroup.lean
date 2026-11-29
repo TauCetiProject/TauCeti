@@ -77,19 +77,7 @@ universe u
 
 namespace TauCeti.FiniteEtaleScheme
 
-variable (K Ω : Type u) [Field K] [Field Ω] [Algebra K Ω]
-
-/-- The forward functor of the finite étale anti-equivalence, followed by the inclusion, is
-Mathlib's `algSpec` on finite étale algebras. The definitions involved are not exposed, so this
-is an equation of functors obtained by rewriting with
-`finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme_functor` and `spec_comp_ι`. -/
-private theorem functor_comp_ι :
-    (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme (.of K)).functor ⋙
-        (finiteEtaleSchemeProperty (Spec (.of K))).ι =
-      (CommAlgCat.finiteEtale (CommRingCat.of K)).ι.op ⋙ algSpec (CommRingCat.of K) := by
-  rw [finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme_functor, spec_comp_ι]
-
-variable [IsSepClosed Ω]
+variable (K Ω : Type u) [Field K] [Field Ω] [Algebra K Ω] [IsSepClosed Ω]
 
 /-- The comparison `fiberIsoFiniteEtaleFiber` on underlying types: a lift of the geometric point
 to `X ≅ Spec A` is a `K`-algebra map `A →ₐ[K] Ω`. -/
@@ -98,10 +86,10 @@ private noncomputable def fiberCompInclIsoFiniteEtaleFiber :
       ((finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme (.of K)).inverse ⋙
         CommAlgCat.FiniteEtale.fiber K Ω) ⋙ FintypeCat.incl :=
   fiberCompInclIso _ ≪≫ (Functor.leftUnitor _).symm ≪≫
-    Functor.isoWhiskerRight (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme (.of K)).counitIso.symm
-      _ ≪≫
+    Functor.isoWhiskerRight (finiteEtaleInverseCompSpecIso (.of K)).symm _ ≪≫
+    Functor.associator _ _ _ ≪≫
     Functor.isoWhiskerLeft (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme (.of K)).inverse
-      (Functor.isoWhiskerRight (eqToIso (functor_comp_ι K)) _ ≪≫ Functor.associator _ _ _ ≪≫
+      (Functor.isoWhiskerRight (eqToIso (spec_comp_ι (.of K))) _ ≪≫ Functor.associator _ _ _ ≪≫
         algSpecCompCoyonedaIso (.of K) Ω)
 
 /-- **The geometric fibre of a finite étale scheme over a field is its set of `Ω`-points.**
@@ -122,8 +110,8 @@ private theorem fiberCompInclIsoFiniteEtaleFiber_hom_app_apply
     (y : (fiber (Spec.map (CommRingCat.ofHom (algebraMap K Ω)))).obj X) :
     (fiberCompInclIsoFiniteEtaleFiber K Ω).hom.app X y =
       AlgebraicGeometry.algSpecHomEquivAlgHom _ (.of K Ω) ((fiberCompInclIso _).hom.app X y ≫
-        ((finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme (.of K)).counitIso.inv.app X).hom ≫
-          eqToHom (Functor.congr_obj (functor_comp_ι K) _)) := by
+        ((finiteEtaleInverseCompSpecIso (.of K)).inv.app X).hom ≫
+          eqToHom (Functor.congr_obj (spec_comp_ι (.of K)) _)) := by
   refine (?_ : _ = (algSpecCompCoyonedaIso (.of K) Ω).hom.app _ _).trans
     (algSpecCompCoyonedaIso_hom_app_apply (.of K) Ω _ _)
   simp [fiberCompInclIsoFiniteEtaleFiber]
@@ -154,9 +142,11 @@ theorem algSpec_map_fiberIsoFiniteEtaleFiber_hom_app (X : FiniteEtaleScheme (Spe
     rw [fiberIsoFiniteEtaleFiber, Functor.fullyFaithfulCancelRight_hom_app, ← FintypeCat.hom_apply,
       this]
   rw [h, fiberCompInclIsoFiniteEtaleFiber_hom_app_apply,
-    AlgebraicGeometry.algSpec_map_algSpecHomEquivAlgHom]
-  -- Both casts are `eqToHom`s to the same object, written as `A` and as `CommAlgCat.of K A`.
-  rfl
+    AlgebraicGeometry.algSpec_map_algSpecHomEquivAlgHom, finiteEtaleInverseCompSpecIso_inv_app,
+    ObjectProperty.FullSubcategory.comp_hom, Category.assoc]
+  exact congrArg (_ ≫ ·) (congrArg (_ ≫ ·)
+    ((congrArg (· ≫ _) (eqToHom_map (finiteEtaleSchemeProperty (Spec (.of K))).ι _)).trans
+      (eqToHom_trans _ _)))
 
 /-- `Gal(Ω/K)` acts on the geometric fibre at `Spec Ω ⟶ Spec K` of a finite étale `K`-scheme
 through its action on the `Ω`-points of the coordinate algebra

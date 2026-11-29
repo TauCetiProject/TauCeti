@@ -179,6 +179,36 @@ theorem finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme_functor :
     (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme R).functor = spec R :=
   (rfl)
 
+/-- Natural isomorphism identifying `spec` of the coordinate-algebra functor with the identity on
+`FiniteEtaleScheme (Spec R)`, obtained by composing the counit of
+`finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme` with
+`finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme_functor`. -/
+noncomputable def finiteEtaleInverseCompSpecIso :
+    (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme R).inverse ⋙ spec R ≅
+      𝟭 (FiniteEtaleScheme (Spec R)) :=
+  (Functor.isoWhiskerLeft _
+      (eqToIso (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme_functor R))).symm ≪≫
+    (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme R).counitIso
+
+/-- The forward component of `finiteEtaleInverseCompSpecIso R` at `X` is the counit of
+`finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme R` precomposed with the functor-equality cast. -/
+@[simp]
+theorem finiteEtaleInverseCompSpecIso_hom_app (X : FiniteEtaleScheme (Spec R)) :
+    (finiteEtaleInverseCompSpecIso R).hom.app X =
+      eqToHom (Functor.congr_obj (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme_functor R).symm _) ≫
+        (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme R).counitIso.hom.app X := by
+  simp [finiteEtaleInverseCompSpecIso]
+
+/-- The inverse component of `finiteEtaleInverseCompSpecIso R` at `X` is the inverse counit of
+`finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme R` postcomposed with the functor-equality cast. -/
+@[simp]
+theorem finiteEtaleInverseCompSpecIso_inv_app (X : FiniteEtaleScheme (Spec R)) :
+    (finiteEtaleInverseCompSpecIso R).inv.app X =
+      (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme R).counitIso.inv.app X ≫
+        eqToHom
+          (Functor.congr_obj (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme_functor R) _) := by
+  simp [finiteEtaleInverseCompSpecIso]
+
 /-- After forgetting finiteness and étaleness, the inverse coordinate-algebra functor is
 naturally isomorphic to Mathlib's global-sections functor `algΓ`. The components identify
 coordinate algebras, and `.hom.naturality` identifies pullback on every morphism. -/

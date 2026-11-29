@@ -265,7 +265,11 @@ private theorem autToRingEquiv_toRingHom (φ : Aut (ofOver a Ω)) :
       = ((Scheme.Spec.preimageIso ((forget S).mapIso φ.asIso)).unop.hom).hom :=
         Iso.commRingCatIsoToRingEquiv_toRingHom
           (R := CommRingCat.of Ω) (S := CommRingCat.of Ω) _
-    _ = (Spec.preimage φ.asIso.hom.hom).hom := rfl
+    _ = (Spec.preimage φ.asIso.hom.hom).hom :=
+        -- `(Scheme.Spec.preimageIso e).unop.hom` is definitionally `Spec.preimage e.hom`, and
+        -- `(forget S).obj (ofOver a Ω)` is definitionally `Spec (.of Ω)` (so
+        -- `Functor.preimageIso_hom` does not match at reducible transparency).
+        rfl
     _ = φ.asIso.hom.ringHom := by
         rw [← Hom.SpecMap_ringHom φ.asIso.hom, Spec.preimage_map, CommRingCat.hom_ofHom]
 

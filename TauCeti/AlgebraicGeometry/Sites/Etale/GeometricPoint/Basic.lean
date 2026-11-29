@@ -35,7 +35,7 @@ Every morphism of geometric points induces an isomorphism of points
 algebraically closed points have the same stalks as separably closed ones. This rests on the fact
 that the residue field extensions of an étale morphism are finite separable, so their embeddings
 into an extension of a separably closed field `Ω₂` all land in `Ω₂`
-(`TauCeti.AlgebraicGeometry.Scheme.Hom.bijective_comp_of_formallyUnramified`).
+(`AlgebraicGeometry.Scheme.Hom.bijective_comp_of_formallyUnramified`).
 
 For a point `x` of `S`, `TauCeti.AlgebraicGeometry.Scheme.GeometricPoint.ofPoint x` is the
 geometric point `Spec κ(x)ˢᵉᵖ ⟶ S` through the separable closure of the residue field. These are
