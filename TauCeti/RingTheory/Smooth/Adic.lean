@@ -95,8 +95,9 @@ theorem exists_lift (h : AdicFormallySmooth (R := R) K) (J : Ideal C) (hJ : J ^ 
       _ = RingHom.ker a.toRingHom := by rw [hJ, RingHom.ker_eq_comap_bot]
   let l := Quotient.liftₐ (N ^ 2) a (fun _ hx ↦ hN₂ hx)
   have hlcomp : l.comp (Quotient.mkₐ R (N ^ 2)) = a := Quotient.liftₐ_comp _ _ _
-  have hpcomp : p.kerSquareLift.comp (Quotient.mkₐ R (N ^ 2)) = p :=
-    Quotient.liftₐ_comp _ _ _
+  have hpcomp : p.kerSquareLift.comp (Quotient.mkₐ R (N ^ 2)) = p := by
+    ext x
+    rw [AlgHom.comp_apply, Quotient.mkₐ_eq_mk, AlgHom.kerSquareLift_mk]
   have hl : (Quotient.mkₐ R J).comp l = f₀.comp p.kerSquareLift := by
     apply Quotient.algHom_ext
     rw [AlgHom.comp_assoc, hlcomp, AlgHom.comp_assoc, hpcomp]
@@ -140,42 +141,54 @@ theorem exists_lift_of_quotient_pair (h : AdicFormallySmooth (R := R) K)
       (Quotient.factorₐ R hLB).comp l = f ∧ ∃ m : ℕ, K ^ m ≤ RingHom.ker l.toRingHom := by
   let p := (Quotient.factorₐ R (le_sup_left : A ≤ A ⊔ B)).comp (AlgHom.fst R (C ⧸ A) (C ⧸ B))
   let q := (Quotient.factorₐ R (le_sup_right : B ≤ A ⊔ B)).comp (AlgHom.snd R (C ⧸ A) (C ⧸ B))
+  have hmem (z : (C ⧸ A) × (C ⧸ B)) : z ∈ AlgHom.equalizer p q ↔
+      Quotient.factorₐ R le_sup_left z.1 = Quotient.factorₐ R le_sup_right z.2 := by
+    simp only [p, q, AlgHom.mem_equalizer, AlgHom.comp_apply, AlgHom.fst_apply, AlgHom.snd_apply]
   let a : C ⧸ L →ₐ[R] AlgHom.equalizer p q :=
     ((Quotient.factorₐ R hLA).prod (Quotient.factorₐ R hLB)).codRestrict _
       (Ideal.Quotient.mk_surjective.forall.mpr fun x ↦
-        (AlgHom.mem_equalizer _ _ _).mpr (by simp [p, q]))
+        (hmem _).mpr (by simp only [AlgHom.prod_apply, Quotient.factorₐ_apply_mk]))
+  have ha_apply (z : C ⧸ L) :
+      (a z).val = (Quotient.factorₐ R hLA z, Quotient.factorₐ R hLB z) := by
+    rw [AlgHom.coe_codRestrict, AlgHom.prod_apply]
   have ha : Function.Surjective a := by
     rintro ⟨⟨x, y⟩, hxy⟩
     obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
     obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
-    have hsub := Ideal.Quotient.eq.mp ((AlgHom.mem_equalizer p q _).mp hxy)
+    have hsub : x - y ∈ A ⊔ B := Ideal.Quotient.eq.mp (by
+      simpa only [Quotient.factorₐ_apply_mk] using (hmem _).mp hxy)
     obtain ⟨i, hi, j, hj, hij⟩ := Submodule.mem_sup.mp hsub
-    refine ⟨Ideal.Quotient.mk _ (x - i), Subtype.ext (Prod.ext (Ideal.Quotient.eq.mpr ?_)
-      (Ideal.Quotient.eq.mpr ?_))⟩
+    refine ⟨Ideal.Quotient.mk _ (x - i), Subtype.ext ?_⟩
+    simp only [ha_apply, Quotient.factorₐ_apply_mk]
+    refine Prod.ext (Ideal.Quotient.eq.mpr ?_) (Ideal.Quotient.eq.mpr ?_)
     · simpa only [sub_sub_cancel_left] using A.neg_mem hi
     · have heq : x - i - y = j := by linear_combination -hij
       rwa [heq]
   have hker : RingHom.ker a.toRingHom ≤ (A ⊓ B).map (Ideal.Quotient.mk L) := by
-    intro z hz
-    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective z
-    have hz' : a (Ideal.Quotient.mk L x) = 0 := hz
-    have ⟨hA, hB⟩ : Ideal.Quotient.mk A x = 0 ∧ Ideal.Quotient.mk B x = 0 :=
-      Prod.ext_iff.mp (congrArg Subtype.val hz')
-    exact mem_map_of_mem _ ⟨Quotient.eq_zero_iff_mem.mp hA, Quotient.eq_zero_iff_mem.mp hB⟩
+    refine Ideal.Quotient.mk_surjective.forall.mpr fun x hx ↦ ?_
+    have hz := congrArg Subtype.val (RingHom.mem_ker.mp hx)
+    simp only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, ha_apply, Quotient.factorₐ_apply_mk,
+      Subalgebra.coe_zero, Prod.ext_iff, Prod.fst_zero, Prod.snd_zero] at hz
+    exact mem_map_of_mem _ ⟨Quotient.eq_zero_iff_mem.mp hz.1, Quotient.eq_zero_iff_mem.mp hz.2⟩
   let b : S →ₐ[R] AlgHom.equalizer p q :=
-    (g.prod f).codRestrict _ fun x ↦ (AlgHom.mem_equalizer _ _ _).mpr (AlgHom.congr_fun hcomp x)
+    (g.prod f).codRestrict _ fun x ↦ (hmem _).mpr (by
+      simpa only [AlgHom.prod_apply, AlgHom.comp_apply] using AlgHom.congr_fun hcomp x)
+  have hb_apply (x : S) : (b x).val = (g x, f x) := by
+    rw [AlgHom.coe_codRestrict, AlgHom.prod_apply]
   obtain ⟨m, hm⟩ := hg
   obtain ⟨n, hn⟩ := hf
-  have hb : K ^ max m n ≤ RingHom.ker b.toRingHom := fun x hx ↦
-    Subtype.ext (Prod.ext (hm (pow_le_pow_right (le_max_left _ _) hx))
-      (hn (pow_le_pow_right (le_max_right _ _) hx)))
+  have hb : K ^ max m n ≤ RingHom.ker b.toRingHom := fun x hx ↦ by
+    simp only [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+      Subtype.ext_iff, hb_apply, Subalgebra.coe_zero, Prod.ext_iff, Prod.fst_zero, Prod.snd_zero]
+    exact ⟨hm (pow_le_pow_right (le_max_left _ _) hx), hn (pow_le_pow_right (le_max_right _ _) hx)⟩
   have hsq : RingHom.ker a.toRingHom ^ 2 = ⊥ := by
     apply le_bot_iff.mp ((pow_right_mono hker 2).trans ?_)
-    rw [← Ideal.map_pow, map_le_iff_le_comap, ← RingHom.ker_eq_comap_bot, Ideal.mk_ker]
-    exact hL
+    rwa [← Ideal.map_pow, map_le_iff_le_comap, ← RingHom.ker_eq_comap_bot, Ideal.mk_ker]
   obtain ⟨l, hl, hl'⟩ := h.exists_lift_of_surjective a ha hsq b ⟨_, hb⟩
-  exact ⟨l, AlgHom.ext fun x ↦ congrArg (fun z ↦ z.val.1) (AlgHom.congr_fun hl x),
-    AlgHom.ext fun x ↦ congrArg (fun z ↦ z.val.2) (AlgHom.congr_fun hl x), hl'⟩
+  have hpair (x : S) := congrArg Subtype.val (AlgHom.congr_fun hl x)
+  simp only [AlgHom.comp_apply, ha_apply, hb_apply] at hpair
+  exact ⟨l, AlgHom.ext fun x ↦ congrArg Prod.fst (hpair x),
+    AlgHom.ext fun x ↦ congrArg Prod.snd (hpair x), hl'⟩
 
 /-- Construct compatible lifts to the powers of an ideal containing the prescribed kernel. -/
 theorem exists_compatible_lifts (h : AdicFormallySmooth (R := R) K)
