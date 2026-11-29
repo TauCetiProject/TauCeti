@@ -97,7 +97,7 @@ theorem hom_kernelι : (kernelι f).hom = (LinearMap.ker f.hom).subtype :=
 
 @[reassoc (attr := simp)]
 theorem kernelι_comp : kernelι f ≫ f = 0 :=
-  hom_ext <| LinearMap.ext fun z ↦ z.property
+  hom_ext <| LinearMap.ext fun _ ↦ by simp [hom_kernelι]
 
 /-- The kernel fork of a morphism of graded modules. -/
 @[expose]
@@ -111,8 +111,9 @@ theorem hom_kernelCone_ι : (kernelCone f).ι.hom = (LinearMap.ker f.hom).subtyp
 /-- An element of the kernel of `f` has degree `p` exactly when it has degree `p` in the source. -/
 @[simp]
 theorem mem_kernelCone_pt_piece_iff {p : ℤ} {z : (kernelCone f).pt} :
-    z ∈ (kernelCone f).pt.grading.piece p ↔ (kernelCone f).ι.hom z ∈ M.grading.piece p :=
-  mem_submoduleObj_piece_iff M _ _
+    z ∈ (kernelCone f).pt.grading.piece p ↔ (kernelCone f).ι.hom z ∈ M.grading.piece p := by
+  rw [hom_kernelCone_ι]
+  exact mem_submoduleObj_piece_iff M _ _
 
 /-- The kernel of a morphism of graded modules is a limit. -/
 noncomputable def kernelIsLimit : IsLimit (kernelCone f) :=
@@ -127,7 +128,9 @@ instance : HasKernels (GradedModuleCat.{v} 𝒜) :=
 
 instance : PreservesLimit (parallelPair f 0) toModuleCat :=
   preservesLimit_of_preserves_limit_cone (kernelIsLimit f)
-    ((KernelFork.isLimitMapConeEquiv _ _).symm (ModuleCat.kernelIsLimit (toModuleCat.map f)))
+    ((KernelFork.isLimitMapConeEquiv _ _).symm
+      (IsLimit.ofIsoLimit (ModuleCat.kernelIsLimit (toModuleCat.map f))
+        (Fork.ext (Iso.refl _) (by ext; simp [hom_kernelCone_ι]; rfl))))
 
 end Kernel
 

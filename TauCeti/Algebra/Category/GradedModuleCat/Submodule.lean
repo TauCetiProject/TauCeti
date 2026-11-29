@@ -69,7 +69,6 @@ theorem mem_submoduleObj_piece_iff (M : GradedModuleCat.{v} 𝒜) (U : Submodule
   InternalGrading.mem_submodule_piece _ _ _
 
 /-- The canonical inclusion morphism of a homogeneous submodule into the ambient graded module. -/
-@[expose]
 noncomputable def submoduleι (M : GradedModuleCat.{v} 𝒜) (U : Submodule A M)
     (hU : _root_.DirectSum.SetLike.IsHomogeneous M.grading.piece U) :
     M.submoduleObj U hU ⟶ M :=
@@ -79,8 +78,8 @@ noncomputable def submoduleι (M : GradedModuleCat.{v} 𝒜) (U : Submodule A M)
 @[simp]
 theorem hom_submoduleι (M : GradedModuleCat.{v} 𝒜) (U : Submodule A M)
     (hU : _root_.DirectSum.SetLike.IsHomogeneous M.grading.piece U) :
-    (submoduleι M U hU).hom = U.subtype :=
-  rfl
+    (submoduleι M U hU).hom = U.subtype := by
+  rw [submoduleι]
 
 /-- The inclusion `submoduleι` of a homogeneous submodule is a monomorphism in
 `GradedModuleCat 𝒜`. -/
@@ -92,7 +91,6 @@ instance mono_submoduleι (M : GradedModuleCat.{v} 𝒜) (U : Submodule A M)
 
 /-- Graded codomain restriction of a morphism `f : N ⟶ M` whose range lies in a homogeneous
 submodule `U`. -/
-@[expose]
 noncomputable def submoduleCodRestrict {N M : GradedModuleCat.{v} 𝒜} (U : Submodule A M)
     (hU : _root_.DirectSum.SetLike.IsHomogeneous M.grading.piece U)
     (f : N ⟶ M) (hf : ∀ x, f.hom x ∈ U) :
@@ -107,8 +105,8 @@ noncomputable def submoduleCodRestrict {N M : GradedModuleCat.{v} 𝒜} (U : Sub
 theorem hom_submoduleCodRestrict {N M : GradedModuleCat.{v} 𝒜} (U : Submodule A M)
     (hU : _root_.DirectSum.SetLike.IsHomogeneous M.grading.piece U)
     (f : N ⟶ M) (hf : ∀ x, f.hom x ∈ U) :
-    (submoduleCodRestrict U hU f hf).hom = LinearMap.codRestrict U f.hom hf :=
-  rfl
+    (submoduleCodRestrict U hU f hf).hom = LinearMap.codRestrict U f.hom hf := by
+  rw [submoduleCodRestrict]
 
 /-- Composing `submoduleCodRestrict` with the submodule inclusion `submoduleι` recovers `f`. -/
 @[reassoc (attr := simp)]

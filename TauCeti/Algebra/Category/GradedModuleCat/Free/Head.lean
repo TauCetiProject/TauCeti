@@ -172,11 +172,11 @@ def freePieceQuotientEquiv (hneg : ∀ i < 0, 𝒜 i = ⊥)
     (freeHeadCoord hneg hzero s q).comp ePiece.toLinearMap
   have hker : P.restrictScalars k = LinearMap.ker f := by
     ext x
-    rw [Submodule.restrictScalars_mem, LinearMap.mem_ker, LinearMap.comp_apply,
+    rw [Submodule.restrictScalars_mem, ← Submodule.Quotient.mk_eq_zero P,
+      InternalGrading.pieceQuotient_mk_eq_zero_iff, LinearMap.mem_ker, LinearMap.comp_apply,
       LinearEquiv.coe_coe, freeHeadCoord_eq_zero_iff]
-    dsimp only [P, ePiece]
-    rw [Submodule.mem_comap, Submodule.coe_subtype, InternalGrading.mem_positiveSubmodule,
-      InternalGrading.pieceSubmoduleEquiv_apply]
+    dsimp only [ePiece]
+    rw [InternalGrading.pieceSubmoduleEquiv_apply]
   have hsurj : Function.Surjective f :=
     (freeHeadCoord_surjective hneg hzero s q).comp ePiece.surjective
   (Submodule.Quotient.restrictScalarsEquiv k P).symm.trans

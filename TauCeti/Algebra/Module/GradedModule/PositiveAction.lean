@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.GradedMulAction
+public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import TauCeti.Algebra.Module.GradedModule.Internal
 
 /-!
@@ -13,8 +14,14 @@ public import TauCeti.Algebra.Module.GradedModule.Internal
 
 For an internally `ℤ`-graded module `M` over a `ℤ`-graded `k`-algebra `A`, the positive-degree
 action `A₊ M := (⨆ i > 0, 𝒜 i) • ⊤` is a homogeneous `k`-submodule stable under degree-zero
-scalars `𝒜 0`. Its degree-`p` homogeneous component consists of sums of products `a • y` with
-`a ∈ 𝒜 i` (`0 < i`) and `y ∈ M_{p - i}`.
+scalars `𝒜 0`, so it forms a submodule `positiveSubmodule M 𝒜` over the degree-zero subalgebra.
+Its degree-`p` homogeneous component consists of sums of products `a • y` with `a ∈ 𝒜 i` (`0 < i`)
+and `y ∈ M_{p - i}`.
+
+## Main definitions
+
+* `TauCeti.InternalGrading.positiveSubmodule`: the positive-degree action `A₊ M` as an
+  `A₀`-submodule of `M`.
 
 ## Main results
 
@@ -23,7 +30,7 @@ scalars `𝒜 0`. Its degree-`p` homogeneous component consists of sums of produ
   `y ∈ M_{p - i}`.
 * `TauCeti.InternalGrading.isHomogeneous_positive_smul_top`: `A₊ M` is a homogeneous submodule.
 * `TauCeti.InternalGrading.smul_mem_positive_smul_top`: degree-zero scalars preserve `A₊ M`.
-* `TauCeti.InternalGrading.map_mem_positive_smul_top`: `A`-linear maps preserve `A₊`.
+* `TauCeti.InternalGrading.mem_positiveSubmodule`: membership in `positiveSubmodule M 𝒜`.
 -/
 
 public section
@@ -32,24 +39,7 @@ namespace TauCeti.InternalGrading
 
 open _root_.DirectSum
 
-universe uk uA uM uN
-
-section LinearMap
-
-variable {k : Type uk} [CommSemiring k] {A : Type uA} [Semiring A] [Algebra k A]
-  {M : Type uM} {N : Type uN} [AddCommMonoid M] [Module k M] [Module A M] [IsScalarTower k A M]
-  [AddCommMonoid N] [Module k N] [Module A N] [IsScalarTower k A N] {𝒜 : ℤ → Submodule k A}
-
-/-- Every `A`-linear map preserves the positive-degree action `A₊`. -/
-theorem map_mem_positive_smul_top (f : M →ₗ[A] N) {x : M}
-    (hx : x ∈ (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k M)) :
-    f x ∈ (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k N) := by
-  rw [← LinearMap.restrictScalars_apply k f, ← Submodule.mem_comap]
-  refine Submodule.smul_le.mpr (fun a ha y _ ↦ ?_) hx
-  simpa only [Submodule.mem_comap, LinearMap.restrictScalars_apply, map_smul] using
-    Submodule.smul_mem_smul ha Submodule.mem_top
-
-end LinearMap
+universe uk uA uM
 
 variable {k : Type uk} [CommSemiring k] {A : Type uA} [Semiring A] [Algebra k A]
   {M : Type uM} [AddCommMonoid M] [Module k M] [Module A M] [IsScalarTower k A M]
@@ -112,5 +102,25 @@ theorem smul_mem_positive_smul_top [SetLike.GradedMul 𝒜] {a : A} (ha : a ∈ 
   refine Submodule.smul_le.mpr (fun b hb y _ ↦ ?_) hx
   simpa only [Submodule.mem_comap, Algebra.lsmul_apply, ← mul_smul] using
     Submodule.smul_mem_smul (hmul b hb) Submodule.mem_top
+
+section PositiveSubmodule
+
+/-- The positive-degree action `A₊ M`, as a module over the degree-zero subalgebra. -/
+def positiveSubmodule (M : Type uM) [AddCommMonoid M] [Module k M] [Module A M]
+    [IsScalarTower k A M] (𝒜 : ℤ → Submodule k A) [SetLike.GradedMonoid 𝒜] :
+    Submodule (SetLike.GradeZero.subalgebra 𝒜) M where
+  __ := (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k M)
+  smul_mem' c x hx := by
+    rw [Subalgebra.smul_def]
+    exact smul_mem_positive_smul_top c.property hx
+
+/-- Membership in `positiveSubmodule M 𝒜` is membership in `A₊ M`. -/
+@[simp]
+theorem mem_positiveSubmodule {M : Type uM} [AddCommMonoid M] [Module k M] [Module A M]
+    [IsScalarTower k A M] {𝒜 : ℤ → Submodule k A} [SetLike.GradedMonoid 𝒜] {x : M} :
+    x ∈ positiveSubmodule M 𝒜 ↔ x ∈ (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k M) :=
+  Iff.rfl
+
+end PositiveSubmodule
 
 end TauCeti.InternalGrading

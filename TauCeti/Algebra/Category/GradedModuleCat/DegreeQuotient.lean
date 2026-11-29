@@ -158,7 +158,7 @@ def degreeQuotientLift {M N : GradedModuleCat.{v} 𝒜} (p : ℤ)
   have hf : M.offDegreeι p ≫ f = 0 := by
     apply hom_ext
     ext x
-    exact M.offDegreeSpan_le_ker p hN f x.property
+    simpa [hom_offDegreeι] using M.offDegreeSpan_le_ker p hN f x.property
   exact (Limits.CokernelCofork.IsColimit.desc'
     (cokernelIsColimit (M.offDegreeι p)) f hf).val
 

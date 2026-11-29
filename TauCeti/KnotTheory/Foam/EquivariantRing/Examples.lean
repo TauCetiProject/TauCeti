@@ -7,7 +7,6 @@ module
 
 public import TauCeti.KnotTheory.Foam.EquivariantRing.Idempotent
 import Mathlib.Tactic.FinCases
-import TauCeti.Algebra.Category.GradedModuleCat.Free.Coordinates
 import TauCeti.Algebra.Category.GradedModuleCat.Free.Range
 import TauCeti.LinearAlgebra.Pi
 
@@ -15,7 +14,7 @@ import TauCeti.LinearAlgebra.Pi
 # Concrete examples for equivariant foam ring idempotents
 
 Four concrete checks exercising `TauCeti.EquivariantRing.exists_homogeneous_basis_range_idempotent`,
-`TauCeti.GradedModuleCat.basisOfApplyEqSmul`, and
+`TauCeti.basisOfApplyEqSmul`, and
 `TauCeti.GradedModuleCat.multiset_map_eq_singleton_of_homogeneous_basis_range` on zero,
 identity, diagonal, and off-diagonal degree-zero idempotents over `EquivariantRing N`.
 -/
@@ -83,13 +82,13 @@ theorem diag_one_zero_degree (N : ℕ) (a b : ℤ) :
     · simpa using EquivariantRing.C_mem_grading_zero N 1
     · simp
   have hp_eq : ∀ v, p v = v 0 • ![1, 0] := fun _ ↦ rfl
-  let basis := GradedModuleCat.basisOfApplyEqSmul (p := p) (0 : Fin 2) hp_eq rfl
+  let basis := basisOfApplyEqSmul (p := p) (0 : Fin 2) hp_eq rfl
   have hb : ∀ (i : Fin 1) (j : Fin 2), (basis i).val j ∈
       EquivariantRing.grading N ((fun _ : Fin 1 ↦ a) i - ![a, b] j) := fun i j ↦ by
     dsimp only [basis]
-    rw [GradedModuleCat.coe_basisOfApplyEqSmul_apply (0 : Fin 2) hp_eq rfl]
+    rw [coe_basisOfApplyEqSmul_apply (0 : Fin 2) hp_eq rfl]
     exact hw j
-  exact ⟨basis, fun _ ↦ a, GradedModuleCat.coe_basisOfApplyEqSmul_apply _ hp_eq rfl 0, hb,
+  exact ⟨basis, fun _ ↦ a, coe_basisOfApplyEqSmul_apply _ hp_eq rfl 0, hb,
     GradedModuleCat.multiset_map_eq_singleton_of_homogeneous_basis_range
       (fun _ ↦ EquivariantRing.grading_eq_bot_of_lt_zero N)
       (fun _ hx ↦ EquivariantRing.grading_zero_eq_range N ▸ hx)
@@ -118,13 +117,13 @@ theorem e1_offDiag_degree (N : ℕ) :
     · simpa [w] using EquivariantRing.X_mem_grading (N + 1) 0
   have hp_eq : ∀ v, p v = v 0 • w := fun _ ↦ rfl
   have hp : p.comp p = p := idempotent_of_apply_eq_smul (0 : Fin 2) (w := w) hp_eq rfl
-  let basis := GradedModuleCat.basisOfApplyEqSmul (p := p) (0 : Fin 2) hp_eq rfl
+  let basis := basisOfApplyEqSmul (p := p) (0 : Fin 2) hp_eq rfl
   have hb : ∀ (i : Fin 1) (j : Fin 2), (basis i).val j ∈
       EquivariantRing.grading (N + 1) ((fun _ : Fin 1 ↦ (2 : ℤ)) i - ![2, 0] j) := fun i j ↦ by
     dsimp only [basis]
-    rw [GradedModuleCat.coe_basisOfApplyEqSmul_apply (0 : Fin 2) hp_eq rfl]
+    rw [coe_basisOfApplyEqSmul_apply (0 : Fin 2) hp_eq rfl]
     exact hw j
-  exact ⟨hp, basis, fun _ ↦ 2, GradedModuleCat.coe_basisOfApplyEqSmul_apply _ hp_eq rfl 0, hb,
+  exact ⟨hp, basis, fun _ ↦ 2, coe_basisOfApplyEqSmul_apply _ hp_eq rfl 0, hb,
     GradedModuleCat.multiset_map_eq_singleton_of_homogeneous_basis_range
       (fun _ ↦ EquivariantRing.grading_eq_bot_of_lt_zero (N + 1))
       (fun _ hx ↦ EquivariantRing.grading_zero_eq_range (N + 1) ▸ hx)

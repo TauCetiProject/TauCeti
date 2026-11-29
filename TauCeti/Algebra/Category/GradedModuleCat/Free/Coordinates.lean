@@ -23,6 +23,9 @@ a coordinate membership criterion and graded endomorphisms and range objects in
   `TauCeti.GradedModuleCat.linearEquivFunOnFintype_trans_piCongrLeft_symm_mem_free_piece_iff`:
   tuple membership in the degree-`p` piece of `free 𝒜 d` and its reindexing along an
   equivalence.
+* `TauCeti.GradedModuleCat.forall_mem_shifted_iff_single`: a linear map between finite
+  shifted coordinate modules preserves shifted degree-zero homogeneity iff its columns on
+  `Pi.single i 1` lie in the shifted target degrees.
 * `TauCeti.GradedModuleCat.homogeneous_of_apply_eq_smul`: rank-one coordinatewise maps
   `v ↦ v i₀ • w` preserve shifted degree-zero homogeneity.
 * `TauCeti.GradedModuleCat.freeEndOfPiEnd`, `TauCeti.GradedModuleCat.rangeObjOfPiEnd`,
@@ -38,6 +41,33 @@ open CategoryTheory _root_.DirectSum
 namespace TauCeti.GradedModuleCat
 
 universe uk uA uI
+
+/-- A linear map `f : (I → A) →ₗ[A] (J → A)` between finite shifted coordinate modules preserves
+degree-zero shifted homogeneity if and only if each column image `f (Pi.single i 1)` has `j`th
+coordinate in degree `sourceShift i - targetShift j`. -/
+theorem forall_mem_shifted_iff_single {A I J σ : Type*} [Semiring A] [SetLike σ A]
+    [AddSubmonoidClass σ A] {𝒜 : ℤ → σ} [SetLike.GradedOne 𝒜] [SetLike.GradedMul 𝒜]
+    [Finite I] [DecidableEq I] (sourceShift : I → ℤ) (targetShift : J → ℤ)
+    (f : (I → A) →ₗ[A] (J → A)) :
+    (∀ (d : ℤ) (v : I → A), (∀ i, v i ∈ 𝒜 (d - sourceShift i)) →
+        ∀ j, f v j ∈ 𝒜 (d - targetShift j)) ↔
+      ∀ i j, f (Pi.single i 1) j ∈ 𝒜 (sourceShift i - targetShift j) := by
+  constructor
+  · intro hf i j
+    refine hf (sourceShift i) (Pi.single i 1) (fun i' ↦ ?_) j
+    by_cases h : i' = i
+    · subst h
+      simpa using SetLike.GradedOne.one_mem
+    · simp [h]
+  · intro hcol d v hv j
+    cases nonempty_fintype I
+    have hv_sum : v = ∑ i : I, v i • Pi.single i (1 : A) := by
+      ext k
+      simp [Pi.single_apply]
+    rw [hv_sum, map_sum, Finset.sum_apply]
+    refine sum_mem fun i _ ↦ ?_
+    rw [map_smul, Pi.smul_apply, smul_eq_mul]
+    simpa [sub_add_sub_cancel] using SetLike.mul_mem_graded (hv i) (hcol i j)
 
 /-- If `p v = v i₀ • w` and `∀ j, w j ∈ 𝒜 (s i₀ - s j)`, then `p` preserves shifted homogeneity
 of degree zero on the shifted module `I → A` with shifts `s`. -/

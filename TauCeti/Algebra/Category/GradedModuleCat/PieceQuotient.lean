@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Category.GradedModuleCat.Basic
 public import TauCeti.Algebra.Module.GradedModule.PieceQuotient
 import Mathlib.LinearAlgebra.Quotient.Basic
+import TauCeti.Algebra.Module.GradedModule.Nakayama
+import TauCeti.Algebra.Module.Submodule.Map
 
 /-!
 # Functoriality of degreewise quotients by the positive-degree action
@@ -30,6 +32,9 @@ For a graded `𝒜`-module `M`, `M.grading.PieceQuotient 𝒜 p := (M / A₊ M)�
   `pieceQuotientHom`.
 * `TauCeti.GradedModuleCat.mem_positive_smul_top_of_injective_pieceQuotientHom`: a morphism
   inducing an injective map on `PieceQuotient` in every degree has kernel contained in `A₊ M`.
+* `TauCeti.GradedModuleCat.surjective_of_surjective_pieceQuotientHom`: a morphism onto a
+  bounded-below graded module inducing a surjective map on `PieceQuotient` in every degree is
+  surjective.
 -/
 
 public section
@@ -58,7 +63,7 @@ def pieceQuotientHom {M N : GradedModuleCat.{v} 𝒜} (f : M ⟶ N) (p : ℤ) :
       N.grading.PieceQuotient 𝒜 p :=
   Submodule.mapQ _ _ (pieceMap f p) fun _ hx ↦
     InternalGrading.mem_positiveSubmodule.mpr <|
-      InternalGrading.map_mem_positive_smul_top f.hom <|
+      Submodule.map_mem_smul_top _ f.hom <|
         InternalGrading.mem_positiveSubmodule.mp hx
 
 /-- `pieceQuotientHom f p` acts on quotient classes by applying `f.hom`. -/
@@ -118,6 +123,29 @@ theorem mem_positive_smul_top_of_injective_pieceQuotientHom
     hinj q <| by rw [pieceQuotientHom_pieceQuotientMap, hcomp, map_zero, map_zero]
   exact (InternalGrading.pieceQuotientMap_eq_zero_iff_of_mem
     (DirectSum.decompose M.grading.piece z q).property).mp hmap
+
+/-- If `N` is bounded below and a graded morphism `f : M ⟶ N` induces a surjection on
+`PieceQuotient` in every degree, then `f.hom` is surjective. -/
+theorem surjective_of_surjective_pieceQuotientHom
+    {M N : GradedModuleCat.{v} 𝒜} (f : M ⟶ N)
+    (b : ℤ) (hb : ∀ p < b, N.grading.piece p = ⊥)
+    (hsurj : ∀ q : ℤ, Function.Surjective (pieceQuotientHom f q)) :
+    Function.Surjective f.hom := by
+  refine LinearMap.range_eq_top.mp <|
+    InternalGrading.eq_top_of_piece_le_sup_positive_smul_top 𝒜
+      (LinearMap.range f.hom) f.isHomogeneous.isHomogeneous_range b hb fun q m hm ↦ ?_
+  obtain ⟨z, hz⟩ := hsurj q (N.grading.pieceQuotientMap 𝒜 q m)
+  obtain ⟨⟨y, hy⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ z
+  have hy_mem : f.hom y ∈ N.grading.piece q :=
+    map_mem f (InternalGrading.mem_pieceSubmodule.mp hy)
+  have hdiff_map : N.grading.pieceQuotientMap 𝒜 q (m - f.hom y) = 0 := by
+    rw [map_sub, ← hz, pieceQuotientHom_apply, InternalGrading.pieceQuotientMap_of_mem hy_mem,
+      sub_self]
+  have hdiff_pos : m - f.hom y ∈ (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k N) :=
+    (InternalGrading.pieceQuotientMap_eq_zero_iff_of_mem
+      ((N.grading.piece q).sub_mem hm hy_mem)).mp hdiff_map
+  rw [← add_sub_cancel (f.hom y) m]
+  exact Submodule.add_mem_sup (LinearMap.mem_range_self f.hom y) hdiff_pos
 
 /-- The degree-`p` quotient `(M / A₊ M)ₚ` as a functor from graded `𝒜`-modules to
 `A₀`-modules. -/

@@ -25,8 +25,6 @@ submodules over the degree-zero subalgebra `SetLike.GradeZero.subalgebra 𝒜`. 
   `A₀`-submodule of `M`.
 * `TauCeti.InternalGrading.pieceSubmoduleEquiv`: `k`-linear identification of
   `G.pieceSubmodule 𝒜 p` with `G.piece p`.
-* `TauCeti.InternalGrading.positiveSubmodule`: the positive-degree action `A₊ M` as an
-  `A₀`-submodule of `M`.
 * `TauCeti.InternalGrading.PieceQuotient`: the degree-`p` quotient `(M / A₊ M)ₚ` as an
   `A₀`-module.
 * `TauCeti.InternalGrading.pieceQuotientMap`: the `A₀`-linear projection
@@ -34,6 +32,8 @@ submodules over the degree-zero subalgebra `SetLike.GradeZero.subalgebra 𝒜`. 
 
 ## Main results
 
+* `TauCeti.InternalGrading.pieceQuotient_mk_eq_zero_iff`: a quotient class in `PieceQuotient`
+  vanishes if and only if its underlying element lies in `A₊ M`.
 * `TauCeti.InternalGrading.pieceQuotientMap_apply`,
   `TauCeti.InternalGrading.pieceQuotientMap_of_mem`,
   `TauCeti.InternalGrading.pieceQuotientMap_of_mem_ne`: evaluation of `pieceQuotientMap` on
@@ -108,28 +108,6 @@ theorem pieceSubmoduleEquiv_symm_apply (G : InternalGrading k M ℤ) (𝒜 : ℤ
 
 end Submodules
 
-section PositiveSubmodule
-
-variable {k : Type uk} [CommSemiring k] {A : Type uA} [Semiring A] [Algebra k A]
-
-/-- The positive-degree action `A₊ M`, as a module over the degree-zero subalgebra. -/
-def positiveSubmodule (M : Type uM) [AddCommMonoid M] [Module k M] [Module A M]
-    [IsScalarTower k A M] (𝒜 : ℤ → Submodule k A) [SetLike.GradedMonoid 𝒜] :
-    Submodule (SetLike.GradeZero.subalgebra 𝒜) M where
-  __ := (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k M)
-  smul_mem' c x hx := by
-    rw [Subalgebra.smul_def]
-    exact smul_mem_positive_smul_top c.property hx
-
-/-- Membership in `positiveSubmodule M 𝒜` is membership in `A₊ M`. -/
-@[simp]
-theorem mem_positiveSubmodule {M : Type uM} [AddCommMonoid M] [Module k M] [Module A M]
-    [IsScalarTower k A M] {𝒜 : ℤ → Submodule k A} [SetLike.GradedMonoid 𝒜] {x : M} :
-    x ∈ positiveSubmodule M 𝒜 ↔ x ∈ (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k M) :=
-  Iff.rfl
-
-end PositiveSubmodule
-
 section Quotient
 
 variable {k : Type uk} [CommRing k] {A : Type uA} [Ring A] [Algebra k A]
@@ -139,6 +117,16 @@ variable {k : Type uk} [CommRing k] {A : Type uA} [Ring A] [Algebra k A]
 abbrev PieceQuotient (G : InternalGrading k M ℤ) (𝒜 : ℤ → Submodule k A)
     [SetLike.GradedMonoid 𝒜] [SetLike.GradedSMul 𝒜 G.piece] (p : ℤ) :=
   G.pieceSubmodule 𝒜 p ⧸ (positiveSubmodule M 𝒜).comap (G.pieceSubmodule 𝒜 p).subtype
+
+/-- The quotient class of a degree-`p` element in `PieceQuotient` vanishes if and only if its
+underlying element lies in `A₊ M`. -/
+theorem pieceQuotient_mk_eq_zero_iff {G : InternalGrading k M ℤ} {𝒜 : ℤ → Submodule k A}
+    [SetLike.GradedMonoid 𝒜] [SetLike.GradedSMul 𝒜 G.piece] {p : ℤ}
+    {x : G.pieceSubmodule 𝒜 p} :
+    (Submodule.Quotient.mk x : G.PieceQuotient 𝒜 p) = 0 ↔
+      (x : M) ∈ (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k M) := by
+  rw [Submodule.Quotient.mk_eq_zero, Submodule.mem_comap, Submodule.coe_subtype,
+    mem_positiveSubmodule]
 
 /-- Projection to the degree-`p` piece of `M / A₊ M`. -/
 def pieceQuotientMap (G : InternalGrading k M ℤ) (𝒜 : ℤ → Submodule k A)
@@ -185,16 +173,14 @@ theorem pieceQuotientMap_eq_zero_iff_of_mem {G : InternalGrading k M ℤ} {𝒜 
     (hx : x ∈ G.piece p) :
     G.pieceQuotientMap 𝒜 p x = 0 ↔
       x ∈ (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k M) := by
-  rw [pieceQuotientMap_of_mem hx, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap,
-    Submodule.coe_subtype, mem_positiveSubmodule]
+  rw [pieceQuotientMap_of_mem hx, pieceQuotient_mk_eq_zero_iff]
 
 /-- Elements of `A₊ M` map to zero under `pieceQuotientMap`. -/
 theorem pieceQuotientMap_eq_zero {G : InternalGrading k M ℤ} {𝒜 : ℤ → Submodule k A}
     [SetLike.GradedMonoid 𝒜] [SetLike.GradedSMul 𝒜 G.piece] {p : ℤ} {x : M}
     (hx : x ∈ (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k M)) :
     G.pieceQuotientMap 𝒜 p x = 0 := by
-  rw [pieceQuotientMap_apply, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap,
-    Submodule.coe_subtype, mem_positiveSubmodule]
+  rw [pieceQuotientMap_apply, pieceQuotient_mk_eq_zero_iff]
   exact isHomogeneous_positive_smul_top 𝒜 p hx
 
 /-- The quotient projection `G.pieceQuotientMap 𝒜 p` is surjective. -/

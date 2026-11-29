@@ -42,11 +42,24 @@ noncomputable def retractRangeOfPiIdempotent {I : Type uI} [Fintype I] (s : I �
   have hp' : IsIdempotentElem p'.hom := by
     rw [hom_freeEndOfPiEnd]
     exact IsIdempotentElem.map hp_idem eF.symm.conjRingEquiv
-  { i := submoduleι (free 𝒜 s) (LinearMap.range p'.hom) p'.isHomogeneous.isHomogeneous_range
-    r := submoduleCodRestrict (LinearMap.range p'.hom) p'.isHomogeneous.isHomogeneous_range p'
+  let i₀ : rangeObjOfPiEnd s p hhom ⟶ free 𝒜 s :=
+    submoduleι (free 𝒜 s) (LinearMap.range p'.hom) p'.isHomogeneous.isHomogeneous_range
+  let r₀ : free 𝒜 s ⟶ rangeObjOfPiEnd s p hhom :=
+    submoduleCodRestrict (LinearMap.range p'.hom) p'.isHomogeneous.isHomogeneous_range p'
       (LinearMap.mem_range_self p'.hom)
-    retract := hom_ext <| LinearMap.ext fun z ↦
-      Subtype.ext ((LinearMap.IsIdempotentElem.mem_range_iff hp').mp z.property) }
+  { i := i₀
+    r := r₀
+    retract := hom_ext <| LinearMap.ext fun z ↦ Subtype.ext <| by
+      have hi : (i₀.hom z : free 𝒜 s) = z.val := by
+        dsimp only [i₀]
+        rw [hom_submoduleι]
+        rfl
+      have hr : ∀ y, (r₀.hom y).val = p'.hom y := fun y ↦ by
+        dsimp only [r₀]
+        rw [hom_submoduleCodRestrict]
+        rfl
+      rw [hom_comp, hom_id, LinearMap.comp_apply, LinearMap.id_apply, hr, hi]
+      exact (LinearMap.IsIdempotentElem.mem_range_iff hp').mp z.property }
 
 /-- The inclusion of `retractRangeOfPiIdempotent` is the subtype coercion into `free 𝒜 s`. -/
 @[simp]
@@ -54,8 +67,9 @@ theorem retractRangeOfPiIdempotent_i_hom_apply {I : Type uI} [Fintype I] (s : I 
     (p : (I → A) →ₗ[A] (I → A)) (hp : p.comp p = p)
     (hhom : ∀ (d : ℤ) (v : I → A), (∀ j, v j ∈ 𝒜 (d - s j)) → ∀ j, p v j ∈ 𝒜 (d - s j))
     (x : rangeObjOfPiEnd s p hhom) :
-    (retractRangeOfPiIdempotent s p hp hhom).i.hom x = x.val :=
-  (rfl)
+    (retractRangeOfPiIdempotent s p hp hhom).i.hom x = x.val := by
+  simp [retractRangeOfPiIdempotent, hom_submoduleι]
+  rfl
 
 /-- Applying the retraction of `retractRangeOfPiIdempotent` and coercing to `free 𝒜 s` computes
 `freeEndOfPiEnd`. -/
@@ -65,8 +79,9 @@ theorem coe_retractRangeOfPiIdempotent_r_hom_apply {I : Type uI} [Fintype I] (s 
     (hhom : ∀ (d : ℤ) (v : I → A), (∀ j, v j ∈ 𝒜 (d - s j)) → ∀ j, p v j ∈ 𝒜 (d - s j))
     (x : free 𝒜 s) :
     ((retractRangeOfPiIdempotent s p hp hhom).r.hom x).val =
-      (freeEndOfPiEnd s p hhom).hom x :=
-  (rfl)
+      (freeEndOfPiEnd s p hhom).hom x := by
+  simp [retractRangeOfPiIdempotent, hom_submoduleCodRestrict]
+  rfl
 
 /-- Composing the retraction and inclusion of `retractRangeOfPiIdempotent` recovers the transported
 endomorphism `freeEndOfPiEnd`. -/

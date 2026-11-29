@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.FreeModule.PID
 public import TauCeti.Algebra.Category.GradedModuleCat.Free.Head
 public import TauCeti.Algebra.Category.GradedModuleCat.Retract.Basic
-import TauCeti.Algebra.Module.GradedModule.Nakayama
 import TauCeti.LinearAlgebra.Pi
 
 /-!
@@ -76,96 +75,6 @@ private theorem injective_retractPieceQuotientHom (hneg : ∀ i < 0, 𝒜 i = �
     LinearMap.congr_fun (ModuleCat.hom_ext_iff.mp rPQ.retract) x
   exact (freePieceQuotientEquiv hneg hzero s q).injective.comp hleft.injective
 
-omit [FaithfulSMul k A] in
-/-- Subtracting the `bq`-coordinate combination of chosen lifts from `m ∈ M.grading.piece q`
-leaves an element of `A₊ M`. -/
-private theorem sub_sum_repr_smul_mem_positive_smul_top
-    {M : GradedModuleCat.{v} 𝒜} {q : ℤ} {n : ℕ}
-    (bq : Module.Basis (Fin n) k (M.grading.PieceQuotient 𝒜 q))
-    (lift : Fin n → M.grading.piece q)
-    (hlift : ∀ t : Fin n,
-      (Submodule.Quotient.mk ⟨(lift t).val, InternalGrading.mem_pieceSubmodule.mpr
-        (lift t).property⟩ : M.grading.PieceQuotient 𝒜 q) = bq t)
-    {m : M} (hm : m ∈ M.grading.piece q) :
-    m - ∑ t : Fin n,
-      bq.repr (Submodule.Quotient.mk ⟨m, InternalGrading.mem_pieceSubmodule.mpr hm⟩) t •
-        (lift t : M) ∈
-        (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k M) := by
-  let P : Submodule (SetLike.GradeZero.subalgebra 𝒜) (M.grading.pieceSubmodule 𝒜 q) :=
-    (InternalGrading.positiveSubmodule M 𝒜).comap (M.grading.pieceSubmodule 𝒜 q).subtype
-  let xm : M.grading.pieceSubmodule 𝒜 q := ⟨m, InternalGrading.mem_pieceSubmodule.mpr hm⟩
-  let c : Fin n → k := bq.repr (Submodule.Quotient.mk xm)
-  let ym : M.grading.pieceSubmodule 𝒜 q :=
-    ∑ t : Fin n, c t • ⟨(lift t).val, InternalGrading.mem_pieceSubmodule.mpr (lift t).property⟩
-  have hmk : (Submodule.Quotient.mk (xm - ym) : M.grading.PieceQuotient 𝒜 q) = 0 := by
-    rw [← Submodule.mkQ_apply P (xm - ym), ← LinearMap.restrictScalars_apply k P.mkQ, map_sub,
-      sub_eq_zero, map_sum]
-    simp_rw [map_smul, LinearMap.restrictScalars_apply, Submodule.mkQ_apply, hlift]
-    exact (bq.sum_repr (Submodule.Quotient.mk xm)).symm
-  have hmem : (xm - ym : M.grading.pieceSubmodule 𝒜 q).val ∈
-      (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k M) :=
-    (InternalGrading.mem_positiveSubmodule.mp <| Submodule.mem_comap.mp <|
-      (Submodule.Quotient.mk_eq_zero P).mp hmk)
-  have hcoe : (xm - ym : M.grading.pieceSubmodule 𝒜 q).val =
-      m - ∑ t : Fin n, c t • (lift t : M) := by
-    simp [xm, ym, AddSubmonoidClass.coe_finsetSum]
-  exact hcoe ▸ hmem
-
-/-- If `liftGen q` lifts a `k`-basis `bq q` of `M.grading.PieceQuotient 𝒜 q.val` for every shift
-`q` in the image of `s`, then the induced morphism `freeLift` onto `M` is surjective. -/
-private theorem surjective_freeLift_of_retractHeadBasis (hneg : ∀ i < 0, 𝒜 i = ⊥)
-    (hzero : ∀ a ∈ 𝒜 0, a ∈ LinearMap.range (Algebra.linearMap k A))
-    {I : Type uI} [Fintype I] {s : I → ℤ} {M : GradedModuleCat.{max uA uI} 𝒜}
-    (r : Retract M (free 𝒜 s))
-    (nq : (Finset.univ.image s) → ℕ)
-    (bq : ∀ q : Finset.univ.image s, Module.Basis (Fin (nq q)) k (M.grading.PieceQuotient 𝒜 q.val))
-    (liftGen : ∀ q : Finset.univ.image s, Fin (nq q) → M.grading.piece q.val)
-    (hliftGen : ∀ (q : Finset.univ.image s) (t : Fin (nq q)),
-      (Submodule.Quotient.mk ⟨(liftGen q t).val, InternalGrading.mem_pieceSubmodule.mpr
-        (liftGen q t).property⟩ : M.grading.PieceQuotient 𝒜 q.val) = bq q t)
-    {n : ℕ} (ev : Fin n ≃ Σ q : Finset.univ.image s, Fin (nq q)) :
-    Function.Surjective
-      (freeLift (d := (fun u ↦ (ev u).fst.val) ∘ ULift.down)
-        (fun u : ULift.{uI} (Fin n) ↦ liftGen (ev u.down).fst (ev u.down).snd)).hom := by
-  let d' : ULift.{uI} (Fin n) → ℤ := (fun u ↦ (ev u).fst.val) ∘ ULift.down
-  let g' : ∀ u : ULift.{uI} (Fin n), M.grading.piece (d' u) :=
-    fun u ↦ liftGen (ev u.down).fst (ev u.down).snd
-  let Φ : free 𝒜 d' ⟶ M := freeLift g'
-  obtain ⟨bM, hbM⟩ := exists_piece_eq_bot_of_lt_free (𝒜 := 𝒜) hneg s
-  have hbelowM : ∀ p < bM, M.grading.piece p = ⊥ := fun p hp ↦ r.piece_eq_bot (hbM p hp)
-  refine LinearMap.range_eq_top.mp
-    (InternalGrading.eq_top_of_piece_le_sup_positive_smul_top 𝒜
-      (LinearMap.range Φ.hom) Φ.isHomogeneous.isHomogeneous_range bM hbelowM fun q m hm ↦ ?_)
-  by_cases hqS : q ∈ Finset.univ.image s
-  · let q' : Finset.univ.image s := ⟨q, hqS⟩
-    let c := (bq q').repr (Submodule.Quotient.mk ⟨m, InternalGrading.mem_pieceSubmodule.mpr hm⟩)
-    let y : M := ∑ t : Fin (nq q'), c t • (liftGen q' t : M)
-    have hy_range : y ∈ LinearMap.range Φ.hom := by
-      refine Submodule.sum_mem (LinearMap.range Φ.hom) fun t _ ↦ ?_
-      rw [← algebraMap_smul A]
-      refine Submodule.smul_mem (LinearMap.range Φ.hom) (algebraMap k A (c t))
-        ⟨freeGenerator (ULift.up (ev.symm ⟨q', t⟩)),
-          (freeLift_generator g' (ULift.up (ev.symm ⟨q', t⟩))).trans <|
-            congrArg (fun idx : Σ q : Finset.univ.image s, Fin (nq q) ↦
-                (liftGen idx.fst idx.snd : M))
-              (ev.apply_symm_apply ⟨q', t⟩)⟩
-    have hdiff_pos : m - y ∈ (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k M) :=
-      sub_sum_repr_smul_mem_positive_smul_top (bq q') (liftGen q') (hliftGen q') hm
-    rw [← add_sub_cancel y m]
-    exact Submodule.add_mem_sup hy_range hdiff_pos
-  · have : IsEmpty {j : I // s j = q} :=
-      ⟨fun j ↦ hqS (j.property ▸ Finset.mem_image_of_mem s (Finset.mem_univ j.val))⟩
-    have : Subsingleton (M.grading.PieceQuotient 𝒜 q) :=
-      (injective_retractPieceQuotientHom hneg hzero r q).subsingleton
-    have hmk0 : (Submodule.Quotient.mk
-        (⟨m, InternalGrading.mem_pieceSubmodule.mpr hm⟩ : M.grading.pieceSubmodule 𝒜 q) :
-        M.grading.PieceQuotient 𝒜 q) = 0 :=
-      Subsingleton.elim _ _
-    exact Submodule.mem_sup_right <| InternalGrading.mem_positiveSubmodule.mp <|
-      Submodule.mem_comap.mp <|
-      (Submodule.Quotient.mk_eq_zero ((InternalGrading.positiveSubmodule M 𝒜).comap
-        (M.grading.pieceSubmodule 𝒜 q).subtype)).mp hmk0
-
 /-- Equivalence between the shift-`q'` fiber of `ULift (Fin n)` along `ev` and `Fin (nq q')`. -/
 private def retractHeadFiberEquiv {S : Finset ℤ} {nq : S → ℕ} {n : ℕ}
     (ev : Fin n ≃ Σ q : S, Fin (nq q)) (q' : S) :
@@ -227,11 +136,13 @@ private theorem freeLift_pieceQuotient_comp_equivFun
   simp [e_q, Pi.single_apply, Finsupp.single_apply, eq_comm]
 
 /-- For every degree `q`, `freeLift` from a basis lift of `M.grading.PieceQuotient 𝒜` induces
-an injective map on `PieceQuotient` in degree `q`. -/
-private theorem injective_pieceQuotientHom_freeLift
+a bijective map on `PieceQuotient` in degree `q`. -/
+private theorem bijective_pieceQuotientHom_freeLift
     (hneg : ∀ i < 0, 𝒜 i = ⊥)
     (hzero : ∀ a ∈ 𝒜 0, a ∈ LinearMap.range (Algebra.linearMap k A))
-    {S : Finset ℤ} {M : GradedModuleCat.{max uA uI} 𝒜}
+    {I : Type uI} [Finite I] {s : I → ℤ} {S : Finset ℤ}
+    (hs : ∀ j : I, s j ∈ S) {M : GradedModuleCat.{max uA uI} 𝒜}
+    (r : Retract M (free 𝒜 s))
     (nq : S → ℕ)
     (bq : ∀ q : S, Module.Basis (Fin (nq q)) k (M.grading.PieceQuotient 𝒜 q.val))
     (liftGen : ∀ q : S, Fin (nq q) → M.grading.piece q.val)
@@ -239,7 +150,7 @@ private theorem injective_pieceQuotientHom_freeLift
       (Submodule.Quotient.mk ⟨(liftGen q t).val, InternalGrading.mem_pieceSubmodule.mpr
         (liftGen q t).property⟩ : M.grading.PieceQuotient 𝒜 q.val) = bq q t)
     {n : ℕ} (ev : Fin n ≃ Σ q : S, Fin (nq q)) (q : ℤ) :
-    Function.Injective
+    Function.Bijective
       (pieceQuotientHom
         (freeLift (d := (fun u ↦ (ev u).fst.val) ∘ ULift.down)
           (fun u : ULift.{uI} (Fin n) ↦ liftGen (ev u.down).fst (ev u.down).snd))
@@ -251,21 +162,29 @@ private theorem injective_pieceQuotientHom_freeLift
   by_cases hq : q ∈ S
   · let q' : S := ⟨q, hq⟩
     have hcomp := freeLift_pieceQuotient_comp_equivFun hneg hzero nq bq liftGen hliftGen ev q'
-    have hinj : Function.Injective
-        ((bq q').equivFun.toLinearMap.comp
-          (((pieceQuotientHom Φ q).restrictScalars k).comp
-            (freePieceQuotientEquiv hneg hzero d' q).symm.toLinearMap)) := by
-      rw [hcomp]
-      exact (LinearEquiv.piCongrLeft k (fun _ ↦ k) (retractHeadFiberEquiv ev q')).injective
-    intro x y hxy
-    obtain ⟨x', rfl⟩ := (freePieceQuotientEquiv hneg hzero d' q).symm.surjective x
-    obtain ⟨y', rfl⟩ := (freePieceQuotientEquiv hneg hzero d' q).symm.surjective y
-    exact congrArg _ (hinj (by simp [Φ, d', g', hxy]))
+    have hbij : Function.Bijective
+        ((bq q').equivFun ∘
+          (pieceQuotientHom Φ q ∘
+            (freePieceQuotientEquiv hneg hzero d' q).symm)) := by
+      have hlin : Function.Bijective
+          ((bq q').equivFun.toLinearMap.comp
+            (((pieceQuotientHom Φ q).restrictScalars k).comp
+              (freePieceQuotientEquiv hneg hzero d' q).symm.toLinearMap)) := by
+        rw [hcomp]
+        exact (LinearEquiv.piCongrLeft k (fun _ ↦ k) (retractHeadFiberEquiv ev q')).bijective
+      simpa only [LinearMap.coe_comp, LinearEquiv.coe_coe, LinearMap.coe_restrictScalars] using
+        hlin
+    exact ((freePieceQuotientEquiv hneg hzero d' q).symm.bijective.of_comp_iff _).mp
+      (((bq q').equivFun.bijective.of_comp_iff' _).mp hbij)
   · have : IsEmpty {u : ULift.{uI} (Fin n) // d' u = q} :=
       ⟨fun u ↦ hq (u.property ▸ (ev u.val.down).fst.property)⟩
+    have : IsEmpty {j : I // s j = q} :=
+      ⟨fun j ↦ hq (j.property ▸ hs j.val)⟩
     have : Subsingleton ((free 𝒜 d').grading.PieceQuotient 𝒜 q) :=
       (freePieceQuotientEquiv hneg hzero d' q).injective.subsingleton
-    exact Function.injective_of_subsingleton _
+    have : Subsingleton (M.grading.PieceQuotient 𝒜 q) :=
+      (injective_retractPieceQuotientHom hneg hzero r q).subsingleton
+    exact ⟨Function.injective_of_subsingleton _, fun y ↦ ⟨0, Subsingleton.elim _ _⟩⟩
 
 end RetractHead
 
@@ -308,14 +227,18 @@ theorem exists_iso_free_of_retract (hneg : ∀ i < 0, 𝒜 i = ⊥)
   let d : Fin n → ℤ := fun u ↦ (ev u).fst.val
   let d' : ULift.{uI} (Fin n) → ℤ := d ∘ ULift.down
   let Φ : free 𝒜 d' ⟶ M := freeLift fun u ↦ liftGen (ev u.down).fst (ev u.down).snd
-  -- Split-kernel Nakayama applies: `Φ` is epi onto projective `M` and injective on `PieceQuotient`.
-  have : Epi Φ := (epi_iff_surjective Φ).mpr
-    (surjective_freeLift_of_retractHeadBasis hneg hzero r nq bq liftGen hliftGen ev)
+  -- Split-kernel Nakayama applies: `Φ` is bijective on `PieceQuotient` onto bounded-below
+  -- projective `M`.
+  have hbij := bijective_pieceQuotientHom_freeLift hneg hzero
+    (fun j ↦ Finset.mem_image_of_mem s (Finset.mem_univ j)) r nq bq liftGen hliftGen ev
+  obtain ⟨bM, hbM⟩ := exists_piece_eq_bot_of_lt_free (𝒜 := 𝒜) hneg s
+  have : Epi Φ := (epi_iff_surjective Φ).mpr <|
+    surjective_of_surjective_pieceQuotientHom Φ bM (fun p hp ↦ r.piece_eq_bot (hbM p hp))
+      fun q ↦ (hbij q).surjective
   have : Projective M := r.projective
   obtain ⟨b, hb⟩ := exists_piece_eq_bot_of_lt_free (𝒜 := 𝒜) hneg d'
   have : IsIso Φ := isIso_of_epi_of_ker_le_positive_smul_top hb Φ fun _ hz ↦
-    mem_positive_smul_top_of_injective_pieceQuotientHom Φ
-      (injective_pieceQuotientHom_freeLift hneg hzero nq bq liftGen hliftGen ev) hz
+    mem_positive_smul_top_of_injective_pieceQuotientHom Φ (fun q ↦ (hbij q).injective) hz
   exact ⟨n, d, ⟨asIso Φ⟩⟩
 
 /-- **Homogeneous basis of a graded retract.** Over a connected nonnegatively graded algebra `A`

@@ -62,25 +62,6 @@ theorem IsWeightedHomogeneous.eq_zero_of_neg {w : σ → M} {φ : MvPolynomial �
     exact Finsupp.sum_nonneg fun i _ ↦ nsmul_nonneg (hw i) _
   exact (hφ hd ▸ h0).not_gt hn
 
-/-- For positive weights, a weighted homogeneous polynomial of weight zero is a constant. -/
-theorem IsWeightedHomogeneous.eq_C_coeff_zero {w : σ → M} {φ : MvPolynomial σ R}
-    (hφ : φ.IsWeightedHomogeneous w 0) (hw : ∀ i, 0 < w i) : φ = C (φ.coeff 0) := by
-  classical
-  ext d
-  rw [coeff_C]
-  split_ifs with hd
-  · rw [hd]
-  by_contra hcoeff
-  obtain ⟨i, hi⟩ := Finsupp.ne_iff.1 (Ne.symm hd)
-  have := Finsupp.le_weight_of_ne_zero (fun j ↦ (hw j).le) hi
-  rw [hφ hcoeff] at this
-  exact (hw i).not_ge this
-
-/-- For nonnegative weights, the weighted homogeneous submodules of negative weight vanish. -/
-theorem weightedHomogeneousSubmodule_eq_bot_of_neg {w : σ → M} (hw : ∀ i, 0 ≤ w i) {n : M}
-    (hn : n < 0) : weightedHomogeneousSubmodule R w n = ⊥ :=
-  (Submodule.eq_bot_iff _).2 fun _ hφ ↦ IsWeightedHomogeneous.eq_zero_of_neg hφ hw hn
-
 /-- If every variable has strictly positive weight in an ordered additive commutative monoid `M`,
 the degree-zero weighted homogeneous component of `φ` is `C (φ.coeff 0)`. -/
 @[simp]
@@ -94,6 +75,17 @@ theorem weightedHomogeneousComponent_zero_of_pos (φ : MvPolynomial σ R) {w : �
   · subst hd
     simp
   · simp [(d.weight_eq_zero_iff_of_pos hw).not.mpr hd, Ne.symm hd]
+
+/-- For positive weights, a weighted homogeneous polynomial of weight zero is a constant. -/
+theorem IsWeightedHomogeneous.eq_C_coeff_zero {w : σ → M} {φ : MvPolynomial σ R}
+    (hφ : φ.IsWeightedHomogeneous w 0) (hw : ∀ i, 0 < w i) : φ = C (φ.coeff 0) := by
+  conv_lhs => rw [← weightedHomogeneousComponent_eq_self hφ,
+    weightedHomogeneousComponent_zero_of_pos φ hw]
+
+/-- For nonnegative weights, the weighted homogeneous submodules of negative weight vanish. -/
+theorem weightedHomogeneousSubmodule_eq_bot_of_neg {w : σ → M} (hw : ∀ i, 0 ≤ w i) {n : M}
+    (hn : n < 0) : weightedHomogeneousSubmodule R w n = ⊥ :=
+  (Submodule.eq_bot_iff _).2 fun _ hφ ↦ IsWeightedHomogeneous.eq_zero_of_neg hφ hw hn
 
 variable (R) in
 /-- For strictly positive weights `w : σ → M`, the degree-zero weighted homogeneous submodule of

@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Category.GradedModuleCat.LinearResolution.Simple
 public import TauCeti.Algebra.Module.GradedModule.Nakayama
 public import TauCeti.RingTheory.SimpleModule.Basic
 import TauCeti.Algebra.Module.GradedModule.PieceQuotient
+import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.RingTheory.GradedAlgebra.Basic
 import TauCeti.RingTheory.GradedAlgebra.PositivePart
 
@@ -202,7 +203,7 @@ private theorem mem_positive_smul_top_of_coverLift_eq_zero {M : GradedModuleCat.
   set π := (coverLift he₀ d m hm).hom.restrictScalars (SetLike.GradeZero.subalgebra 𝒜)
   have hmap : π (x - Finsupp.linearCombination _ (coverGen he₀ d) c) ∈
       (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k M) :=
-    InternalGrading.map_mem_positive_smul_top (coverLift he₀ d m hm).hom hc
+    Submodule.map_mem_smul_top _ (coverLift he₀ d m hm).hom hc
   have hlc : π (Finsupp.linearCombination _ (coverGen he₀ d) c) =
       Finsupp.linearCombination _ m c := by
     rw [Finsupp.apply_linearCombination]

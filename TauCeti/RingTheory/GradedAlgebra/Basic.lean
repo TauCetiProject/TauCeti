@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.GradedAlgebra.Basic
-import TauCeti.Algebra.DirectSum.Supported
 
 /-!
 # Basic results on graded algebras
