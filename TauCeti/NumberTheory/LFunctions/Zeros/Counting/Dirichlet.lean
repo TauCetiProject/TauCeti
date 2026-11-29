@@ -55,9 +55,9 @@ theorem exists_sum_analyticOrderNatAt_LFunction_le_mul_log :
   have hlog : 0 ≤ Real.log (N * (|t| + 2)) := Real.log_nonneg <|
     one_le_mul_of_one_le_of_one_le (by exact_mod_cast NeZero.pos N) (by linarith [abs_nonneg t])
   have hcount : Z.Finite ∧ (∑ᶠ ρ : Z, m ρ) ≤ C * Real.log (N * (|t| + 2)) := by
+    dsimp only [Z, m, analyticOrderNatAt]
     by_cases h : χ = 1
     · obtain rfl := hχ.eq_one_iff.mp h
-      dsimp only [Z, m, analyticOrderNatAt]
       rw [LFunction_modOne_eq (χ := χ)]
       simp only [Nat.cast_one, one_mul] at hlog ⊢
       refine ⟨?_, ?_⟩
@@ -69,7 +69,7 @@ theorem exists_sum_analyticOrderNatAt_LFunction_le_mul_log :
           (mul_le_mul_of_nonneg_right ((le_max_right A B).trans (le_max_right ..)) hlog)
     · have ha : AnalyticOnNhd ℂ χ.LFunction univ := fun _ _ ↦ χ.analyticAt_LFunction (.inr h)
       refine ⟨?_, ?_⟩
-      · simpa only [Z, mem_closedBall_iff_norm] using
+      · simpa only [mem_closedBall_iff_norm] using
           ha.finite_setOf_mem_and_eq_zero_of_isCompact isPreconnected_univ (mem_univ (2 : ℂ))
             (LFunction_ne_zero_of_one_le_re χ (.inl h) (by norm_num))
             (isCompact_closedBall c 2) (subset_univ _)
