@@ -15,6 +15,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import TauCeti.Data.Int.LinearDiophantine.IntervalCount
 import TauCeti.Data.ZMod.Units
+import TauCeti.Data.ZMod.ValMinAbs
 import TauCeti.NumberTheory.PrimeCounting
 
 /-!
@@ -39,6 +40,9 @@ For a prime modulus `p`, every `a` with `0 < a ≤ A` is a unit modulo `p` once 
 ## Main results
 
 * `TauCeti.burgessCount` and `TauCeti.burgessEnergy`: the count `v(x)` and the energy `V₂`.
+* `TauCeti.burgessCount_le_card` and `TauCeti.burgessCount_Ioc_le_card`: the trivial bound
+  `v(x) ≤ #𝒜`; `TauCeti.burgessCount_singleton_left`: for `𝒜 = {a}`, `v(x)` is `1` if
+  `n ≡ a x (mod p)` for some `n ∈ I`, and `0` otherwise.
 * `TauCeti.sum_burgessCount_smul`: `∑_x v(x) • w(x)` is the sum of `w(n a⁻¹)` over the pairs
   `(a, n) ∈ 𝒜 × I`; `TauCeti.sum_burgessCount` is `V₁ = ∑_x v(x) = #𝒜 #I`.
 * `TauCeti.burgessEnergy_eq_sum_sum_card`: `V₂` is the sum over `(a₁, a₂) ∈ 𝒜 × 𝒜` of the
@@ -83,6 +87,43 @@ theorem burgessCount_empty_left (I : Finset ℤ) (x : ZMod p) : burgessCount p �
 @[simp]
 theorem burgessCount_empty_right (𝒜 : Finset ℕ) (x : ZMod p) : burgessCount p 𝒜 ∅ x = 0 := by
   simp [burgessCount_def]
+
+/-- If the cast `ℤ → ZMod p` is injective on `I`, then `v(x) ≤ #𝒜`: each multiplier `a` has at
+most one `n ∈ I` with `n ≡ a x (mod p)`. -/
+theorem burgessCount_le_card (𝒜 : Finset ℕ) {I : Finset ℤ}
+    (hI : Set.InjOn (Int.cast : ℤ → ZMod p) I) (x : ZMod p) : burgessCount p 𝒜 I x ≤ #𝒜 := by
+  rw [burgessCount_def]
+  refine card_le_card_of_injOn Prod.fst (fun y hy ↦ (mem_product.1 (mem_filter.1 hy).1).1)
+    fun y hy z hz hyz ↦ ?_
+  simp only [coe_filter, mem_product, Set.mem_ofPred_eq] at hy hz
+  exact Prod.ext hyz (hI hy.1.2 hz.1.2 (by rw [hy.2, hz.2, hyz]))
+
+/-- If `N ≤ p`, then the count `v(x)` of `𝒜` and `(M, M + N]` is at most `#𝒜`. -/
+theorem burgessCount_Ioc_le_card (𝒜 : Finset ℕ) (M : ℤ) {N : ℕ} (h : N ≤ p) (x : ZMod p) :
+    burgessCount p 𝒜 (Ioc M (M + N)) x ≤ #𝒜 :=
+  burgessCount_le_card 𝒜 (fun m hm n hn hmn ↦ TauCeti.ZMod.eq_of_intCast_eq_of_natAbs_sub_lt
+    (by simp only [coe_Ioc, Set.mem_Ioc] at hm hn; omega) hmn) x
+
+/-- For one multiplier `a`, if the cast `ℤ → ZMod p` is injective on `I`, then `v(x)` is `1` if
+some `n ∈ I` satisfies `n ≡ a x (mod p)`, and `0` otherwise. -/
+theorem burgessCount_singleton_left (a : ℕ) {I : Finset ℤ}
+    (hI : Set.InjOn (Int.cast : ℤ → ZMod p) I) (x : ZMod p) :
+    burgessCount p {a} I x = if ∃ n ∈ I, (n : ZMod p) = a * x then 1 else 0 := by
+  split_ifs with hx
+  · obtain ⟨n, hn, hnx⟩ := hx
+    rw [burgessCount_def, card_eq_one]
+    refine ⟨(a, n), ext fun y ↦ ?_⟩
+    simp only [mem_filter, mem_product, mem_singleton]
+    constructor
+    · rintro ⟨⟨ha, hm⟩, hmx⟩
+      exact Prod.ext ha (hI hm hn (by rw [hmx, hnx, ha]))
+    · rintro rfl
+      exact ⟨⟨rfl, hn⟩, hnx⟩
+  · rw [burgessCount_def, card_eq_zero, filter_eq_empty_iff]
+    rintro ⟨b, m⟩ hy hmx
+    obtain ⟨hb, hm⟩ := mem_product.1 hy
+    rw [mem_singleton.1 hb] at hmx
+    exact hx ⟨m, hm, hmx⟩
 
 /-- The multiplicative energy `V₂ = ∑_x v(x)²` of `𝒜` and `I` modulo `p`. -/
 def burgessEnergy (p : ℕ) [NeZero p] (𝒜 : Finset ℕ) (I : Finset ℤ) : ℕ :=
@@ -193,6 +234,19 @@ theorem burgessEnergy_le_of_prime [Fact p.Prime] (𝒜 : Finset ℕ) {A : ℕ}
   have := Nat.mul_le_mul_left (2 * A) hN
   nlinarith [(h𝒜 a ha).1, (h𝒜 a ha).2]
 
+omit [IsStrictOrderedRing K] in
+/-- The specialization of the bound of `burgessEnergy_le` to the primes up to `A`: if `E` is at
+most that bound for `𝒜 = primesLE A`, then `E` is at most McGown's expression. -/
+private theorem le_mcGown_of_le_primesLE {A N : ℕ} {E : K}
+    (hE : (∀ a ∈ A.primesLE, 0 < a ∧ a ≤ A) → E ≤ #A.primesLE * N +
+      ∑ a₁ ∈ A.primesLE, ∑ a₂ ∈ A.primesLE with a₂ ≠ a₁,
+        ((N * Nat.gcd a₁ a₂ / max a₁ a₂ : K) + 1)) :
+    E ≤ A.primeCounting * N + 2 * N * ∑ a ∈ A.primesLE, ((a.primeCounting : K) - 1) / a +
+      2 * ∑ a ∈ A.primesLE, ((a.primeCounting : K) - 1) :=
+  (hE fun _ ha ↦ ⟨(Nat.prime_of_mem_primesLE ha).pos, Nat.le_of_mem_primesLE ha⟩).trans_eq (by
+    rw [Nat.primesLE_card_eq_primeCounting, Nat.sum_sum_primesLE_filter_ne_gcd_div_max_eq,
+      add_assoc])
+
 /-- **McGown's bound for prime multipliers.** Let `v(x)` be the number of pairs `(a, n)` of a
 prime `a ≤ A` and `n ∈ (M, M + N]` with `n ≡ a x (mod p)`. If the primes `a ≤ A` are units
 modulo `p` and `2 A N ≤ p`, then
@@ -203,10 +257,7 @@ theorem burgessEnergy_primesLE_le [NeZero p] {A : ℕ}
     (burgessEnergy p A.primesLE (Ioc M (M + N)) : K) ≤
       A.primeCounting * N + 2 * N * ∑ a ∈ A.primesLE, ((a.primeCounting : K) - 1) / a +
         2 * ∑ a ∈ A.primesLE, ((a.primeCounting : K) - 1) :=
-  (burgessEnergy_le _ (fun _ ha ↦ ⟨(Nat.prime_of_mem_primesLE ha).pos,
-    Nat.le_of_mem_primesLE ha⟩) hu M N h).trans_eq (by
-      rw [Nat.primesLE_card_eq_primeCounting, Nat.sum_sum_primesLE_filter_ne_gcd_div_max_eq,
-        add_assoc])
+  le_mcGown_of_le_primesLE fun h𝒜 ↦ burgessEnergy_le _ h𝒜 hu M N h
 
 /-- **McGown's bound for prime multipliers and a prime modulus.** Let `p` be prime and let `v(x)`
 be the number of pairs `(a, n)` of a prime `a ≤ A` and `n ∈ (M, M + N]` with `n ≡ a x (mod p)`.
@@ -217,9 +268,6 @@ theorem burgessEnergy_primesLE_le_of_prime [Fact p.Prime] {A : ℕ} (M : ℤ) (N
     (burgessEnergy p A.primesLE (Ioc M (M + N)) : K) ≤
       A.primeCounting * N + 2 * N * ∑ a ∈ A.primesLE, ((a.primeCounting : K) - 1) / a +
         2 * ∑ a ∈ A.primesLE, ((a.primeCounting : K) - 1) :=
-  (burgessEnergy_le_of_prime _ (fun _ ha ↦ ⟨(Nat.prime_of_mem_primesLE ha).pos,
-    Nat.le_of_mem_primesLE ha⟩) M N h).trans_eq (by
-      rw [Nat.primesLE_card_eq_primeCounting, Nat.sum_sum_primesLE_filter_ne_gcd_div_max_eq,
-        add_assoc])
+  le_mcGown_of_le_primesLE fun h𝒜 ↦ burgessEnergy_le_of_prime _ h𝒜 M N h
 
 end TauCeti
