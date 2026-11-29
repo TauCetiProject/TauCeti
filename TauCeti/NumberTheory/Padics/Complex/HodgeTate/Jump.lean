@@ -110,6 +110,15 @@ theorem hodgeTateJump_def (u : ℤ) :
     hodgeTateJump j ρ γ u = finrank (PadicAlgCl p) (hodgeTateMaps j ρ γ u) :=
   (rfl)
 
+variable {j ρ γ} in
+/-- Whenever the weight-`u` Hodge–Tate space is finite-dimensional over `PadicAlgCl p`,
+`hodgeTateJump j ρ γ u = 0` iff the space is trivial. -/
+@[simp]
+theorem hodgeTateJump_eq_zero_iff (u : ℤ)
+    [Module.Finite (PadicAlgCl p) (hodgeTateMaps j ρ γ u)] :
+    hodgeTateJump j ρ γ u = 0 ↔ hodgeTateMaps j ρ γ u = ⊥ := by
+  rw [hodgeTateJump_def, Submodule.finrank_eq_zero]
+
 /-- A multiset `J` of integers *is the multiset of Hodge–Tate jumps at `γ`* if every `u` has
 multiplicity `hodgeTateJump j ρ γ u` in `J`. -/
 def HasHodgeTateJumps (J : Multiset ℤ) : Prop :=
@@ -118,6 +127,25 @@ def HasHodgeTateJumps (J : Multiset ℤ) : Prop :=
 theorem hasHodgeTateJumps_iff (J : Multiset ℤ) :
     HasHodgeTateJumps j ρ γ J ↔ ∀ u, hodgeTateJump j ρ γ u = J.count u :=
   (Iff.rfl)
+
+variable {j ρ γ} in
+/-- A multiset `J : Multiset ℤ` recording the jump function `hodgeTateJump j ρ γ` exists iff
+`Function.support (hodgeTateJump j ρ γ)` is finite. Note that `hodgeTateJump` is defined via
+`Module.finrank` and therefore assigns `0` to infinite-dimensional weight spaces; weightwise
+finiteness (`hodgeTateJump_eq_zero_iff`) is needed for nonzero jumps to detect all nontrivial
+weight spaces. -/
+theorem exists_hasHodgeTateJumps_iff :
+    (∃ J : Multiset ℤ, HasHodgeTateJumps j ρ γ J) ↔
+      (Function.support (hodgeTateJump j ρ γ)).Finite := by
+  classical
+  refine ⟨fun ⟨J, hJ⟩ ↦ ?_, fun hfin ↦ ?_⟩
+  · have hfun : hodgeTateJump j ρ γ = ⇑J.toFinsupp := by
+      funext u
+      rw [(hasHodgeTateJumps_iff j ρ γ J).mp hJ u, Multiset.toFinsupp_apply]
+    rw [hfun]
+    exact J.toFinsupp.hasFiniteSupport
+  · exact ⟨(Finsupp.ofSupportFinite (hodgeTateJump j ρ γ) hfin).toMultiset,
+      (hasHodgeTateJumps_iff j ρ γ _).mpr fun u ↦ by simp⟩
 
 variable {j ρ γ}
 
@@ -226,10 +254,11 @@ theorem linearIndependent_sigma_of_hodgeTateMaps (hj : Set.range j ∈ 𝓝 1)
   have hsub : (fun x : ↥(Set.univ \ ({⟨u, i⟩} : Set (Σ v, ι v))) ↦ f x.val.fst x.val.snd) ''
       {x | x.val.fst = u} ⊆ f u '' (Set.univ \ {i}) := by
     rintro y ⟨⟨⟨v, k⟩, hne⟩, hv, rfl⟩
-    have hv' : v = u := hv
+    have hv' : v = u := Set.mem_ofPred_eq.mp hv
     subst hv'
-    exact ⟨k, ⟨trivial, fun hki ↦ hne.right (by rw [Set.mem_singleton_iff] at hki ⊢; rw [hki])⟩,
-      rfl⟩
+    refine ⟨k, ?_, rfl⟩
+    rw [Set.mem_sdiff] at hne ⊢
+    exact ⟨Set.mem_univ k, fun hki ↦ hne.right (by rw [Set.mem_singleton_iff] at hki ⊢; rw [hki])⟩
   exact linearIndependent_iff_notMem_span.mp (hli u) i (Submodule.span_mono hsub hspan)
 
 /-- Let the image of `j` be a neighbourhood of `1`. If a `ℂ_p`-basis `b` of the `γ`-semilinear maps
