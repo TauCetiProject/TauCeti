@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
+import Mathlib.Analysis.MeanInequalities
 import Mathlib.RingTheory.Trace.Basic
+import TauCeti.LinearAlgebra.Trace.RestrictScalars
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
 
 /-!
 # The trace of a number field as a sum over its infinite places
@@ -24,6 +28,9 @@ With the multiplicity `mult w`, `1` at a real and `2` at a complex place, this r
   embeddings `φ`.
 * `TauCeti.NumberField.sum_re_embeddings_eq_trace`: `∑_σ Re (σ x) = Tr_{K/ℚ} x`, over the complex
   embeddings `σ`.
+* `TauCeti.NumberField.finrank_mul_abs_norm_rpow_le_trace`: the trace of an element nonnegative
+  at every complex embedding bounds the field degree times the corresponding root of its absolute
+  norm.
 * `TauCeti.NumberField.InfinitePlace.sum_mult_mul_re_embedding_eq_trace`:
   `∑_w mult w * Re (w.embedding x) = Tr_{K/ℚ} x`.
 -/
@@ -34,7 +41,11 @@ open Finset NumberField NumberField.InfinitePlace
 
 namespace TauCeti.NumberField
 
-variable {K : Type*} [Field K] [NumberField K]
+variable {K : Type*} [Field K]
+
+section
+
+variable [NumberField K]
 
 /-- The trace of a number field over `ℚ` is the sum of its images under the complex
 embeddings. -/
@@ -68,5 +79,30 @@ theorem sum_mult_mul_re_embedding_eq_trace (x : K) :
   rw [Finset.sum_congr rfl hφ, Finset.sum_const, card_filter_mk_eq, nsmul_eq_mul]
 
 end InfinitePlace
+
+end
+
+open scoped ComplexOrder in
+/-- If all complex images of `x` lie on the nonnegative real ray, the trace of `x` is at least
+`[K : ℚ]` times the `[K : ℚ]`-th root of its absolute field norm. For an infinite extension,
+both sides are zero. -/
+theorem finrank_mul_abs_norm_rpow_le_trace [CharZero K] {x : K}
+    (hreal : ∀ σ : K →+* ℂ, 0 ≤ σ x) :
+    (Module.finrank ℚ K : ℝ) * |(Algebra.norm ℚ x : ℝ)| ^ (Module.finrank ℚ K : ℝ)⁻¹ ≤
+      (Algebra.trace ℚ K x : ℝ) := by
+  by_cases hfin : Module.Finite ℚ K
+  swap
+  · simp [Module.finrank_of_not_finite hfin, TauCeti.Algebra.trace_eq_zero_of_not_finite hfin]
+  have : NumberField K := { to_finiteDimensional := hfin }
+  have hn : (0 : ℝ) < Module.finrank ℚ K := by exact_mod_cast Module.finrank_pos
+  have hweights : (0 : ℝ) < ∑ _ : K →+* ℂ, (1 : ℝ) := by simpa [Embeddings.card] using hn
+  have hmean := Real.geom_mean_le_arith_mean univ (fun _ ↦ (1 : ℝ))
+    (fun σ : K →+* ℂ ↦ ‖σ x‖) (by simp) hweights (fun _ _ ↦ norm_nonneg _)
+  have hre (σ : K →+* ℂ) : (σ x).re = ‖σ x‖ := by
+    simpa only [Complex.ofReal_re] using
+      congrArg Complex.re (Complex.norm_of_nonneg' (hreal σ)).symm
+  rw [← sum_re_embeddings_eq_trace, ← _root_.NumberField.prod_norm_embedding_eq_abs_norm, mul_comm]
+  apply (le_div_iff₀ hn).mp
+  simpa [Embeddings.card, hre] using hmean
 
 end TauCeti.NumberField
