@@ -331,9 +331,12 @@ theorem isTopCompl_map_of_isInvertible_comp_subtypeL_coprod {T : E →L[R] F} {V
 noncomputable def quotientMapEquiv {T : E →L[R] F} {V : Submodule R E} {W : Submodule R F}
     (hΦ : ((T ∘L V.subtypeL).coprod W.subtypeL).IsInvertible) :
     (F ⧸ V.map (T : E →ₗ[R] F)) ≃L[R] W :=
-  have hid : ((ContinuousLinearEquiv.refl R F : F ≃L[R] F) : F →ₗ[R] F) = LinearMap.id := rfl
   ((ContinuousLinearEquiv.refl R F).quotientEquiv (V.map (T : E →ₗ[R] F))
-    (T ∘L V.subtypeL).range (by rw [hid, Submodule.map_id]; simp [LinearMap.range_comp])).trans
+    (T ∘L V.subtypeL).range
+    (by
+      rw [← ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap,
+        ContinuousLinearEquiv.coe_refl, ContinuousLinearMap.coe_id, Submodule.map_id]
+      simp [LinearMap.range_comp])).trans
     ((T ∘L V.subtypeL).quotientRangeEquiv W.subtypeL hΦ)
 
 /-- On an ambient representative, `quotientMapEquiv` reads the complementary coordinate along
