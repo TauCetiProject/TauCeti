@@ -342,7 +342,7 @@ namespace LinearMap
 
 /-- If `ker f ≤ K` and `aN ≤ K` for a nonzero scalar `a`, then the quotient length of `N ⧸ K`
 is bounded by the rank of a finite torsion-free codomain times `ord a`. -/
-theorem length_quotient_le_of_scalar_mem {O N E : Type*} [CommRing O] [IsDomain O]
+theorem length_quotient_le_finrank_mul_ord_of_ker_le {O N E : Type*} [CommRing O] [IsDomain O]
     [IsNoetherianRing O] [Ring.KrullDimLE 1 O] [AddCommGroup N] [Module O N]
     [AddCommGroup E] [Module O E] [Module.Finite O E] [Module.IsTorsionFree O E]
     (f : N →ₗ[O] E) (K : Submodule O N) (hker : LinearMap.ker f ≤ K) {a : O} (ha : a ≠ 0)
@@ -358,7 +358,7 @@ theorem length_quotient_le_of_scalar_mem {O N E : Type*} [CommRing O] [IsDomain 
   rw [← ((LinearMap.ker f).quotientQuotientEquivQuotient K hker).length_eq]
   refine (TauCeti.length_quotient_le_finrank_mul_ord ha ?_).trans ?_
   · rintro ⟨n⟩
-    exact ⟨a • n, hK n, map_smul _ _ _⟩
+    exact Submodule.mem_map.mpr ⟨a • n, hK n, map_smul _ _ _⟩
   · gcongr
     exact (f.range.subtype.comp e.toLinearMap).finrank_le_finrank_of_injective hinj
 

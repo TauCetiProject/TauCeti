@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.RingTheory.Finiteness.Defs
+public import Mathlib.RingTheory.Ideal.Defs
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
 import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.Algebra.Group.Pi.Units
@@ -38,8 +39,10 @@ For a field `K` and a finite type `ι`, a subalgebra of `ι → K` that separate
 (Mathlib's `Set.SeparatesPoints`) is everything (`Subalgebra.eq_top_of_separatesPoints`). This
 is the finite, purely algebraic form of the Stone–Weierstrass theorem. Over an integral domain
 `R`, the product over `j ≠ i` of differences of elements separating `i` from `j` vanishes off `i`
-and is nonzero at `i` (`Subalgebra.exists_supported_single`); multiplying by such an element acts
-as the scalar given by evaluation at `i` (`Subalgebra.mul_eq_smul_of_supported_single`). Over a
+and is nonzero at `i` (`Subalgebra.exists_support_eq_singleton_of_separatesPoints`); this only
+needs `i` to be separated from the other points. Multiplying by an element vanishing off `i` acts
+as the scalar given by evaluation at `i` (`Subalgebra.mul_eq_smul_of_support_subset_singleton`).
+Over a
 field, normalizing it gives the indicator `Pi.single i 1`
 (`Subalgebra.single_one_mem_of_separatesPoints`).
 
@@ -51,10 +54,13 @@ field, normalizing it gives the indicator `Pi.single i 1`
   `∀ i, B i` of finite `O`-algebras is a unit if and only if all of its coordinates are units.
 * `Subalgebra.isUnit_iff_isUnit_prod`: product criterion for units in a subalgebra of `ι → B` for
   a finite `O`-algebra `B` (in particular `ι → O`).
-* `Subalgebra.exists_supported_single`: a point-separating subalgebra of `ι → R` over an integral
-  domain contains, for each `i`, an element vanishing off `i` and nonzero at `i`.
-* `Subalgebra.mul_eq_smul_of_supported_single`: multiplication by an element supported at `i`
-  is the scalar action of evaluation at `i`.
+* `Subalgebra.supportIdeal`: the ideal of elements of a subalgebra of `ι → R` vanishing off a
+  set `s`, with `Subalgebra.mem_supportIdeal` and `Subalgebra.supportIdeal_mono`.
+* `Subalgebra.exists_support_eq_singleton_of_separatesPoints`: a subalgebra of `ι → R` over an
+  integral domain separating `i` from the other points contains an element vanishing off `i` and
+  nonzero at `i`.
+* `Subalgebra.mul_eq_smul_of_support_subset_singleton`: multiplication by an element vanishing off
+  `i` is the scalar action of evaluation at `i`.
 * `Subalgebra.single_one_mem_of_separatesPoints`: a point-separating subalgebra of `ι → K`
   contains every indicator `Pi.single i 1`.
 * `Subalgebra.eq_top_of_separatesPoints`: finite Stone–Weierstrass theorem.
@@ -96,18 +102,50 @@ theorem isUnit_iff_isUnit_prod [Fintype ι] {B : Type*} [CommRing B] [Algebra O 
 
 end IsUnit
 
+section SupportIdeal
+
+variable {R ι : Type*} [CommSemiring R]
+
+/-- The ideal of elements of a subalgebra `A` of `ι → R` that vanish off the set `s`. -/
+def supportIdeal (A : Subalgebra R (ι → R)) (s : Set ι) : Ideal A where
+  carrier := {f | ∀ i ∉ s, (f : ι → R) i = 0}
+  add_mem' {f g} hf hg i hi := by
+    rw [Subalgebra.coe_add, Pi.add_apply, hf i hi, hg i hi, add_zero]
+  zero_mem' i _ := by
+    rw [Subalgebra.coe_zero, Pi.zero_apply]
+  smul_mem' c f hf i hi := by
+    rw [smul_eq_mul, Subalgebra.coe_mul, Pi.mul_apply, hf i hi, mul_zero]
+
+variable {A : Subalgebra R (ι → R)}
+
+@[simp]
+theorem mem_supportIdeal {s : Set ι} {f : A} :
+    f ∈ A.supportIdeal s ↔ ∀ i ∉ s, (f : ι → R) i = 0 :=
+  Iff.rfl
+
+theorem coe_supportIdeal (s : Set ι) :
+    (A.supportIdeal s : Set A) = {f : A | ∀ i ∉ s, (f : ι → R) i = 0} :=
+  Set.ext fun _ ↦ mem_supportIdeal
+
+theorem supportIdeal_mono {s t : Set ι} (h : s ⊆ t) : A.supportIdeal s ≤ A.supportIdeal t :=
+  fun _ hf i hi ↦ mem_supportIdeal.mp hf i fun hs ↦ hi (h hs)
+
+end SupportIdeal
+
 section SeparatesPoints
 
-/-- A point-separating subalgebra of `ι → R` over an integral domain `R` with `ι` finite contains,
-for each point `i : ι`, an element vanishing off `i` and nonzero at `i`. -/
-theorem exists_supported_single {R ι : Type*} [CommRing R] [IsDomain R] [Finite ι]
-    {S : Subalgebra R (ι → R)} (h : (S : Set (ι → R)).SeparatesPoints) (i : ι) :
+/-- A subalgebra of `ι → R` over an integral domain `R` with `ι` finite that separates `i` from
+every other point contains an element vanishing off `i` and nonzero at `i`. This is the singleton
+case of `GlobalTheory.CutFam.exists_ne_zero` from Levent Alpöge's Riemann hypothesis
+formalization. -/
+theorem exists_support_eq_singleton_of_separatesPoints {R ι : Type*} [CommRing R] [IsDomain R]
+    [Finite ι] (S : Subalgebra R (ι → R)) (i : ι) (h : ∀ j ≠ i, ∃ f ∈ S, f i ≠ f j) :
     ∃ b ∈ S, (∀ j ≠ i, b j = 0) ∧ b i ≠ 0 := by
   classical
   have := Fintype.ofFinite ι
   have hfactor : ∀ j : {j : ι // j ≠ i}, ∃ g ∈ S, g j.val = 0 ∧ g i ≠ 0 := by
     intro j
-    obtain ⟨f, hf, hji⟩ := h (Ne.symm j.property)
+    obtain ⟨f, hf, hji⟩ := h j.val j.property
     refine ⟨f - algebraMap R _ (f j.val), S.sub_mem hf (S.algebraMap_mem _), ?_, ?_⟩
     · simp
     · simpa [sub_ne_zero] using hji
@@ -120,8 +158,8 @@ theorem exists_supported_single {R ι : Type*} [CommRing R] [IsDomain R] [Finite
 
 /-- Multiplication by an element of a subalgebra of `ι → R` vanishing off `i` is scalar
 multiplication by evaluation at `i`. -/
-theorem mul_eq_smul_of_supported_single {R ι : Type*} [CommSemiring R]
-    {S : Subalgebra R (ι → R)} {i : ι} {b : S} (hb : ∀ j ≠ i, (b : ι → R) j = 0) (g : S) :
+theorem mul_eq_smul_of_support_subset_singleton {R ι : Type*} [CommSemiring R]
+    (S : Subalgebra R (ι → R)) {i : ι} {b : S} (hb : ∀ j ≠ i, (b : ι → R) j = 0) (g : S) :
     b * g = (g : ι → R) i • b := by
   apply Subtype.ext
   funext j
@@ -136,7 +174,8 @@ variable {K ι : Type*} [Field K] [Finite ι] {S : Subalgebra K (ι → K)}
 indicator function of each point. -/
 theorem single_one_mem_of_separatesPoints [DecidableEq ι]
     (h : (S : Set (ι → K)).SeparatesPoints) (i : ι) : Pi.single i (1 : K) ∈ S := by
-  obtain ⟨b, hb, hzero, hne⟩ := exists_supported_single h i
+  obtain ⟨b, hb, hzero, hne⟩ :=
+    S.exists_support_eq_singleton_of_separatesPoints i fun j hj ↦ h (Ne.symm hj)
   suffices Pi.single i (1 : K) = (b i)⁻¹ • b from this ▸ S.smul_mem hb _
   funext j
   by_cases hj : j = i
