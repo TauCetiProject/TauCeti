@@ -11,7 +11,7 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.Topology.Algebra.Module.BilinearForm
 public import TauCeti.LinearAlgebra.QuadraticForm.Signature
 public import Mathlib.Algebra.BigOperators.Finprod
-import TauCeti.Analysis.Matrix.HermitianSignature.Continuity
+import TauCeti.Analysis.Matrix.Hermitian.Signature.Continuity
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 import Mathlib.Topology.Order.IntermediateValue
 
@@ -34,7 +34,7 @@ formula of Robbin and Salamon expressing the spectral flow of a path of symmetri
 sum of the signatures of its crossing forms, which in turn computes the Fredholm index of
 `d/ds + A(s)` and of linear Cauchy--Riemann operators with Lagrangian boundary conditions as a
 Maslov index. These local jumps are summed over the finitely many regular crossings of a path on
-a compact interval in `TauCeti.Analysis.Matrix.HermitianSignature.RegularCrossings`, as
+a compact interval in `TauCeti.Analysis.Matrix.Hermitian.Signature.RegularCrossings`, as
 `ContinuousLinearMap.sigNeg_sub_sigNeg_eq_sum_crossingForm_of_finset`.
 
 The proof compares indices by dimension counting. A subspace on which `V t₀` is negative definite,
