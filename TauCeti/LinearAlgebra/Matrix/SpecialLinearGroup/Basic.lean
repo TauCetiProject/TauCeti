@@ -819,20 +819,20 @@ open Matrix.SpecialLinearGroup
 variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
 
 /-- Reduction of special linear matrices modulo the zero ideal has trivial kernel. -/
-theorem TauCeti.ker_specialLinearGroup_map_quotientMk_bot :
+@[simp] theorem TauCeti.ker_specialLinearGroup_map_quotientMk_bot :
     (map (n := n) (Ideal.Quotient.mk (⊥ : Ideal R))).ker = ⊥ :=
   MonoidHom.ker_eq_bot _ (map_injective
-    (Function.LeftInverse.injective (RingEquiv.quotientBot_mk (R := R))))
+    ((Ideal.Quotient.mk_bijective_iff_eq_bot (⊥ : Ideal R)).2 rfl).1)
 
 /-- Every special linear matrix reduces to the identity modulo the unit ideal. -/
-theorem TauCeti.ker_specialLinearGroup_map_quotientMk_top :
+@[simp] theorem TauCeti.ker_specialLinearGroup_map_quotientMk_top :
     (map (n := n) (Ideal.Quotient.mk (⊤ : Ideal R))).ker = ⊤ := by
   ext A
   simp only [mem_ker_map_quotientMk_iff, Submodule.mem_top, implies_true, Subgroup.mem_top]
 
 /-- A ring isomorphism sends the special linear reduction kernel at `I` to the kernel at the
-image ideal. The isomorphism on the quotient groups is `Matrix.SpecialLinearGroup.mapEquiv`
-applied to Mathlib's `Ideal.quotientEquiv`. -/
+image ideal. On the special linear groups over the quotient rings, this uses
+`Matrix.SpecialLinearGroup.mapEquiv` applied to Mathlib's `Ideal.quotientEquiv`. -/
 @[simp] theorem RingEquiv.map_specialLinearGroup_ker_map_quotientMk {S : Type*} [CommRing S]
     (e : R ≃+* S) (I : Ideal R) :
     ((map (n := n) (Ideal.Quotient.mk I)).ker).map (map (e : R →+* S)) =
@@ -840,7 +840,7 @@ applied to Mathlib's `Ideal.quotientEquiv`. -/
   let q := Ideal.quotientEquiv I (I.map e) e rfl
   have hq : (q.symm : _ →+* _).comp (Ideal.Quotient.mk (I.map e)) =
       (Ideal.Quotient.mk I).comp (e.symm : S →+* R) := by
-    exact RingHom.ext fun x ↦ Ideal.quotientEquiv_symm_mk I (I.map e) e rfl x
+    exact Ideal.quotientMap_comp_mk (Ideal.map_comap_of_equiv e).le
   have hcomm :
       (map (n := n) (Ideal.Quotient.mk I)).comp (mapEquiv n e).symm =
         ((mapEquiv n q).symm : _ →* _).comp (map (n := n) (Ideal.Quotient.mk (I.map e))) := by

@@ -82,6 +82,15 @@ theorem map_center_le_comap_center (f : R →+* S) :
     by_cases hij : i = j <;>
       simp [Matrix.scalar_apply, hij]
 
+/-- An injective scalar extension pulls the center of the target special linear group back to
+the center of the source special linear group. -/
+theorem comap_center_map (f : R →+* S) (hf : Function.Injective f) :
+    (Subgroup.center (Matrix.SpecialLinearGroup (Fin n) S)).comap
+        (Matrix.SpecialLinearGroup.map f) =
+      Subgroup.center (Matrix.SpecialLinearGroup (Fin n) R) :=
+  le_antisymm (Subgroup.comap_center_le_center (Matrix.SpecialLinearGroup.map_injective hf))
+    (map_center_le_comap_center n f)
+
 /-- Extension of scalars on projective special linear groups. -/
 noncomputable def projectiveMap (f : R →+* S) :
     Matrix.ProjectiveSpecialLinearGroup (Fin n) R →*
@@ -98,6 +107,15 @@ theorem projectiveMap_mk (f : R →+* S) (g : Matrix.SpecialLinearGroup (Fin n) 
     projectiveMap n f (QuotientGroup.mk g) =
       QuotientGroup.mk (Matrix.SpecialLinearGroup.map f g) := by
   exact QuotientGroup.map_mk _ _ _ _ g
+
+open scoped MatrixGroups in
+/-- Extension of scalars commutes with the quotient maps from the special linear groups. -/
+theorem projectiveMap_comp_mk' (f : R →+* S) :
+    (projectiveMap n f).comp (QuotientGroup.mk' (Subgroup.center SL(n, R))) =
+      (QuotientGroup.mk' (Subgroup.center SL(n, S))).comp (Matrix.SpecialLinearGroup.map f) := by
+  apply MonoidHom.ext
+  intro A
+  simp only [MonoidHom.comp_apply, QuotientGroup.mk'_apply, projectiveMap_mk]
 
 /-- Extension of scalars by the identity is the identity on projective special linear groups. -/
 @[simp]

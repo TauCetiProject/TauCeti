@@ -47,6 +47,12 @@ namespace NumberField.RingOfIntegers
 
 variable {K L M : Type*} [Field K] [Field L] [Field M]
 
+/-- A field homomorphism commutes with the canonical inclusions of the rings of integers. -/
+theorem algebraMap_comp_mapRingHom (f : K →+* L) :
+    (algebraMap (𝓞 L) L).comp (mapRingHom f) = f.comp (algebraMap (𝓞 K) K) := by
+  ext x
+  simp only [RingHom.comp_apply, ← coe_eq_algebraMap, mapRingHom_apply]
+
 /-- Restricting an algebra homomorphism `f : K →ₐ[k] L` to rings of integers acts as `f` on
 underlying field elements. -/
 @[simp]
