@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.TransferInstance
 public import Mathlib.Algebra.Exact.Basic
-public import Mathlib.Algebra.GroupWithZero.Action.Hom
 public import TauCeti.Algebra.Group.Hom.Instances
 public import TauCeti.Algebra.Module.ZMod.Extend
 public import TauCeti.Topology.Algebra.GroupAction.Discrete
@@ -28,6 +26,13 @@ subgroup. The internal hom is contravariantly functorial in its source, by preco
 equivariant homomorphism, and covariantly functorial in its target, by postcomposition; `Hom(-, N)`
 is exact on the modules killed by a prime `p`, for every `N`: this is the algebra behind the dual
 of a short exact sequence of finite `𝔽_p[G]`-modules.
+
+The sign-action check in `ProfiniteCohomology/README.md` §0.2 uses
+`InternalHom.smul_eq_self_iff_eq_zero_of_smul_eq_neg`, derived from `InternalHom.smul_eq_self_iff`.
+For `C₂` acting by sign on the source `ZMod 3` and trivially on the target `ZMod 3`,
+`ZMod.neg_eq_self_iff` rules out nonzero self-negatives (since `2 * n.val ≠ 3`).
+A globally fixed map is therefore zero by applying the criterion to the generator.
+Conversely, zero is fixed by every element by `InternalHom.smul_eq_self_iff`.
 
 ## Main definitions
 
@@ -456,6 +461,29 @@ shape in which those statements are phrased. -/
 theorem smul_eq_self_iff {g : G} {φ : InternalHom G M N} :
     g • φ = φ ↔ ∀ m : M, φ.toAddMonoidHom (g • m) = g • φ.toAddMonoidHom m := by
   rw [InternalHom.ext_iff, toAddMonoidHom_smul, homAction_eq_self_iff]
+
+section SignAction
+
+/-- If `g` acts by negation on `M` and trivially on `N`, and the only self-negative element
+of `N` is zero, then `g` fixes an internal hom `φ` exactly when `φ = 0`. -/
+theorem smul_eq_self_iff_eq_zero_of_smul_eq_neg {G M N : Type*} [Group G] [AddGroup M]
+    [AddCommGroup N] [DistribMulAction G M] [DistribMulAction G N] {g : G}
+    (hM : ∀ m : M, g • m = -m) (hN : ∀ n : N, g • n = n)
+    (hN₂ : ∀ n : N, -n = n → n = 0) (φ : InternalHom G M N) :
+    g • φ = φ ↔ φ = 0 := by
+  rw [smul_eq_self_iff]
+  constructor
+  · intro h
+    apply InternalHom.ext
+    refine AddMonoidHom.ext fun m => ?_
+    have hm : -φ.toAddMonoidHom m = φ.toAddMonoidHom m := by
+      simpa only [hM m, map_neg, hN] using h m
+    rw [toAddMonoidHom_zero, AddMonoidHom.zero_apply]
+    exact hN₂ _ hm
+  · rintro rfl m
+    simp only [toAddMonoidHom_zero, AddMonoidHom.zero_apply, smul_zero]
+
+end SignAction
 
 /-- For trivial actions on `M` and `N`, the conjugation action on `InternalHom G M N` is
 trivial. -/
