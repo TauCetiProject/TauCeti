@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.ArithmeticFunction.Liouville
 import Mathlib.Algebra.BigOperators.Field
 import TauCeti.Data.Nat.Interval
 import TauCeti.NumberTheory.AlmostPrime
+import TauCeti.NumberTheory.ArithmeticFunction.Liouville
 
 /-!
 # Selberg's parity sequences
@@ -54,31 +55,36 @@ distinguish them. Yet after sifting by all primes below `z`, the even sequence r
 public section
 
 open ArithmeticFunction Finset
-open scoped ArithmeticFunction.Omega
+open scoped ArithmeticFunction.Omega ArithmeticFunction.zeta
 
 namespace TauCeti.SieveApplications
 
 variable {n z N : ℕ}
 
-/-- The odd parity sequence `a_odd(n) = (1 - λ(n)) / 2` for `n ≠ 0`, with `a_odd(0) = 0`: the
-indicator of an odd number of prime factors counted with multiplicity. -/
+/-- The odd parity sequence `a_odd = (ζ - λ) / 2`, that is `a_odd(n) = (1 - λ(n)) / 2` for `n ≠ 0`
+and `a_odd(0) = 0`: the indicator of an odd number of prime factors counted with multiplicity. -/
 noncomputable def oddParityWeight : ArithmeticFunction ℝ :=
-  ⟨fun n ↦ if n = 0 then 0 else (1 - (liouville n : ℝ)) / 2, ite_eq_left rfl⟩
+  (1 / 2 : ℝ) • ((ζ : ArithmeticFunction ℝ) - (liouville : ArithmeticFunction ℝ))
 
-/-- The even parity sequence `a_even(n) = (1 + λ(n)) / 2` for `n ≠ 0`, with `a_even(0) = 0`: the
-indicator of an even number of prime factors counted with multiplicity. -/
+/-- The even parity sequence `a_even = (ζ + λ) / 2`, that is `a_even(n) = (1 + λ(n)) / 2` for
+`n ≠ 0` and `a_even(0) = 0`: the indicator of an even number of prime factors counted with
+multiplicity. -/
 noncomputable def evenParityWeight : ArithmeticFunction ℝ :=
-  ⟨fun n ↦ if n = 0 then 0 else (1 + (liouville n : ℝ)) / 2, ite_eq_left rfl⟩
+  (1 / 2 : ℝ) • ((ζ : ArithmeticFunction ℝ) + (liouville : ArithmeticFunction ℝ))
 
 /-- The odd parity weight at `n ≠ 0` in terms of the Liouville function. -/
 theorem oddParityWeight_apply (hn : n ≠ 0) :
-    oddParityWeight n = (1 - (liouville n : ℝ)) / 2 :=
-  ite_eq_right hn
+    oddParityWeight n = (1 - (liouville n : ℝ)) / 2 := by
+  rw [oddParityWeight, smul_apply, sub_apply, natCoe_apply, zeta_apply_ne hn, intCoe_apply,
+    Nat.cast_one, smul_eq_mul]
+  ring
 
 /-- The even parity weight at `n ≠ 0` in terms of the Liouville function. -/
 theorem evenParityWeight_apply (hn : n ≠ 0) :
-    evenParityWeight n = (1 + (liouville n : ℝ)) / 2 :=
-  ite_eq_right hn
+    evenParityWeight n = (1 + (liouville n : ℝ)) / 2 := by
+  rw [evenParityWeight, smul_apply, add_apply, natCoe_apply, zeta_apply_ne hn, intCoe_apply,
+    Nat.cast_one, smul_eq_mul]
+  ring
 
 /-- The odd parity weight is `(1 - (-1) ^ Ω(n)) / 2`. This holds at `n = 0` as well, since
 `Ω(0) = 0`. -/
@@ -86,27 +92,23 @@ theorem oddParityWeight_apply_eq_pow (n : ℕ) :
     oddParityWeight n = (1 - (-1 : ℝ) ^ Ω n) / 2 := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp
-  rw [oddParityWeight_apply hn, liouville_apply hn]
-  push_cast
-  rfl
+  rw [oddParityWeight_apply hn, liouville_apply hn, Int.cast_pow, Int.cast_neg, Int.cast_one]
 
 /-- The even parity weight at `n ≠ 0` is `(1 + (-1) ^ Ω(n)) / 2`. -/
 theorem evenParityWeight_apply_eq_pow (hn : n ≠ 0) :
     evenParityWeight n = (1 + (-1 : ℝ) ^ Ω n) / 2 := by
-  rw [evenParityWeight_apply hn, liouville_apply hn]
-  push_cast
-  rfl
+  rw [evenParityWeight_apply hn, liouville_apply hn, Int.cast_pow, Int.cast_neg, Int.cast_one]
 
 /-- The odd parity weight is the indicator of `Ω(n)` being odd. This holds at `n = 0` as well,
 since `Ω(0) = 0` is even and the weight of `0` is `0`. -/
 @[simp]
 theorem oddParityWeight_eq_ite (n : ℕ) :
     oddParityWeight n = if Odd (Ω n) then 1 else 0 := by
-  rw [oddParityWeight_apply_eq_pow]
-  split_ifs with h
-  · rw [h.neg_one_pow]
+  rw [oddParityWeight_apply_eq_pow, neg_one_pow_eq_ite]
+  by_cases h : Even (Ω n)
+  · rw [ite_eq_left h, ite_eq_right (Nat.not_odd_iff_even.2 h)]
     norm_num
-  · rw [(Nat.not_odd_iff_even.1 h).neg_one_pow]
+  · rw [ite_eq_right h, ite_eq_left (Nat.not_even_iff_odd.1 h)]
     norm_num
 
 /-- The even parity weight at `n ≠ 0` is the indicator of `Ω(n)` being even. At `n = 0` the weight
@@ -114,12 +116,36 @@ is `0` although `Ω(0) = 0` is even. -/
 @[simp]
 theorem evenParityWeight_eq_ite (hn : n ≠ 0) :
     evenParityWeight n = if Even (Ω n) then 1 else 0 := by
-  rw [evenParityWeight_apply_eq_pow hn]
-  split_ifs with h
-  · rw [h.neg_one_pow]
-    norm_num
-  · rw [(Nat.not_even_iff_odd.1 h).neg_one_pow]
-    norm_num
+  rw [evenParityWeight_apply_eq_pow hn, neg_one_pow_eq_ite]
+  split_ifs <;> norm_num
+
+/-- The odd parity weight is `1` exactly when `Ω(n)` is odd. -/
+@[simp↓]
+theorem oddParityWeight_eq_one_iff : oddParityWeight n = 1 ↔ Odd (Ω n) := by
+  rw [oddParityWeight_eq_ite]
+  split_ifs with h <;> simp [h]
+
+/-- The odd parity weight is `0` exactly when `Ω(n)` is even. -/
+@[simp↓]
+theorem oddParityWeight_eq_zero_iff : oddParityWeight n = 0 ↔ Even (Ω n) := by
+  rw [oddParityWeight_eq_ite, ← Nat.not_odd_iff_even]
+  split_ifs with h <;> simp [h]
+
+/-- The even parity weight is `1` exactly when `n ≠ 0` and `Ω(n)` is even. -/
+@[simp↓]
+theorem evenParityWeight_eq_one_iff : evenParityWeight n = 1 ↔ n ≠ 0 ∧ Even (Ω n) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  rw [evenParityWeight_eq_ite hn]
+  split_ifs with h <;> simp [h, hn]
+
+/-- The even parity weight is `0` exactly when `n = 0` or `Ω(n)` is odd. -/
+@[simp↓]
+theorem evenParityWeight_eq_zero_iff : evenParityWeight n = 0 ↔ n = 0 ∨ Odd (Ω n) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  rw [evenParityWeight_eq_ite hn, ← Nat.not_even_iff_odd]
+  split_ifs with h <;> simp [h, hn]
 
 /-- At `n ≠ 0` the two parity weights sum to `1`. -/
 theorem oddParityWeight_add_evenParityWeight (hn : n ≠ 0) :
@@ -141,57 +167,64 @@ theorem evenParityWeight_eq_zero_or_eq_one (n : ℕ) :
   · rw [evenParityWeight_eq_ite hn]
     exact (ite_eq_or_eq _ _ _).symm
 
+/-- The odd parity weight is nonnegative. -/
+theorem oddParityWeight_nonneg (n : ℕ) : 0 ≤ oddParityWeight n := by
+  rcases oddParityWeight_eq_zero_or_eq_one n with h | h <;> rw [h]
+  exact zero_le_one
+
+/-- The even parity weight is nonnegative. -/
+theorem evenParityWeight_nonneg (n : ℕ) : 0 ≤ evenParityWeight n := by
+  rcases evenParityWeight_eq_zero_or_eq_one n with h | h <;> rw [h]
+  exact zero_le_one
+
+/-- The sum over the multiples of `d` in `[1, N]` of `(1 + c λ(n)) / 2`, for a real coefficient
+`c`: the common form of the divisor sums of the two parity sequences. -/
+private theorem sum_Icc_filter_dvd_one_add_mul_liouville_div_two (c : ℝ) (d N : ℕ) :
+    ∑ n ∈ Icc 1 N with d ∣ n, (1 + c * (liouville n : ℝ)) / 2 =
+      (((N / d : ℕ) : ℝ) +
+        c * ((liouville d : ℝ) * ∑ m ∈ Icc 1 (N / d), (liouville m : ℝ))) / 2 := by
+  have hliou : ∑ n ∈ Icc 1 N with d ∣ n, (liouville n : ℝ) =
+      (liouville d : ℝ) * ∑ m ∈ Icc 1 (N / d), (liouville m : ℝ) := by
+    exact_mod_cast congrArg (Int.cast : ℤ → ℝ) (sum_Icc_filter_dvd_liouville d N)
+  have hcount : ∑ n ∈ Icc 1 N with d ∣ n, (1 : ℝ) = ((N / d : ℕ) : ℝ) := by
+    rw [Nat.sum_Icc_filter_dvd_eq]
+    simp
+  rw [← sum_div, sum_add_distrib, ← mul_sum, hliou, hcount]
+
 /-- **The divisor sums of the odd parity sequence.** The sum of the odd parity weight over the
 multiples of `d` in `[1, N]` is `(⌊N / d⌋ - λ(d) ∑_{m ≤ N / d} λ(m)) / 2`. -/
 theorem sum_Icc_filter_dvd_oddParityWeight (d N : ℕ) :
     ∑ n ∈ Icc 1 N with d ∣ n, oddParityWeight n =
       (((N / d : ℕ) : ℝ) - (liouville d : ℝ) * ∑ m ∈ Icc 1 (N / d), (liouville m : ℝ)) / 2 := by
-  rcases eq_or_ne d 0 with rfl | hd
-  · have h0 : ∀ n ∈ (Icc 1 N).filter (0 ∣ ·), oddParityWeight n = 0 := fun n hn ↦ by
-      rw [zero_dvd_iff.1 (mem_filter.1 hn).2, ArithmeticFunction.map_zero]
-    rw [sum_eq_zero h0]
-    simp
-  have hterm (m : ℕ) (hm : m ∈ Icc 1 (N / d)) : oddParityWeight (d * m) =
-      (1 - (liouville d : ℝ) * (liouville m : ℝ)) / 2 := by
-    rw [oddParityWeight_apply (mul_ne_zero hd (by have := (mem_Icc.1 hm).1; omega)),
-      liouville_apply_mul, Int.cast_mul]
-  rw [Nat.sum_Icc_filter_dvd_eq, sum_congr rfl hterm, ← sum_div, sum_sub_distrib, ← mul_sum]
-  simp
+  have hterm (n : ℕ) (hn : n ∈ (Icc 1 N).filter (d ∣ ·)) :
+      oddParityWeight n = (1 + (-1 : ℝ) * (liouville n : ℝ)) / 2 := by
+    rw [oddParityWeight_apply (Nat.one_le_iff_ne_zero.1 (mem_Icc.1 (mem_filter.1 hn).1).1)]
+    ring
+  rw [sum_congr rfl hterm, sum_Icc_filter_dvd_one_add_mul_liouville_div_two]
+  ring
 
 /-- **The divisor sums of the even parity sequence.** The sum of the even parity weight over the
 multiples of `d` in `[1, N]` is `(⌊N / d⌋ + λ(d) ∑_{m ≤ N / d} λ(m)) / 2`. -/
 theorem sum_Icc_filter_dvd_evenParityWeight (d N : ℕ) :
     ∑ n ∈ Icc 1 N with d ∣ n, evenParityWeight n =
       (((N / d : ℕ) : ℝ) + (liouville d : ℝ) * ∑ m ∈ Icc 1 (N / d), (liouville m : ℝ)) / 2 := by
-  rcases eq_or_ne d 0 with rfl | hd
-  · have h0 : ∀ n ∈ (Icc 1 N).filter (0 ∣ ·), evenParityWeight n = 0 := fun n hn ↦ by
-      rw [zero_dvd_iff.1 (mem_filter.1 hn).2, ArithmeticFunction.map_zero]
-    rw [sum_eq_zero h0]
-    simp
-  have hterm (m : ℕ) (hm : m ∈ Icc 1 (N / d)) : evenParityWeight (d * m) =
-      (1 + (liouville d : ℝ) * (liouville m : ℝ)) / 2 := by
-    rw [evenParityWeight_apply (mul_ne_zero hd (by have := (mem_Icc.1 hm).1; omega)),
-      liouville_apply_mul, Int.cast_mul]
-  rw [Nat.sum_Icc_filter_dvd_eq, sum_congr rfl hterm, ← sum_div, sum_add_distrib, ← mul_sum]
-  simp
+  have hterm (n : ℕ) (hn : n ∈ (Icc 1 N).filter (d ∣ ·)) :
+      evenParityWeight n = (1 + (1 : ℝ) * (liouville n : ℝ)) / 2 := by
+    rw [evenParityWeight_apply (Nat.one_le_iff_ne_zero.1 (mem_Icc.1 (mem_filter.1 hn).1).1)]
+    ring
+  rw [sum_congr rfl hterm, sum_Icc_filter_dvd_one_add_mul_liouville_div_two]
+  ring
 
 /-- **The even survivor above the square root.** For `n < z ^ 2` all of whose prime factors are at
 least `z`, the even parity weight is `1` exactly at `n = 1`. -/
 theorem evenParityWeight_eq_one_iff_of_lt_sq (h : ∀ p ∈ n.primeFactors, z ≤ p)
     (hlt : n < z ^ 2) : evenParityWeight n = 1 ↔ n = 1 := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp
-  have hΩ : Ω n ≤ 1 := (Nat.isAtMostAlmostPrime_of_lt_pow hn h hlt).2
-  rw [evenParityWeight_eq_ite hn, ite_eq_left_iff, not_imp_comm]
-  simp only [zero_ne_one, not_false_eq_true, forall_const]
+  rw [evenParityWeight_eq_one_iff]
   constructor
-  · intro heven
-    have h0 : Ω n = 0 := by
-      rcases Nat.le_one_iff_eq_zero_or_eq_one.1 hΩ with h0 | h1
-      · exact h0
-      · rw [h1] at heven
-        exact absurd heven (by decide)
-    exact (cardFactors_eq_zero_iff_eq_zero_or_one.1 h0).resolve_left hn
+  · rintro ⟨hn, k, hk⟩
+    -- `n` has at most one prime factor, and an even number of them.
+    have hΩ : Ω n ≤ 1 := (Nat.isAtMostAlmostPrime_of_lt_pow hn h hlt).2
+    exact (cardFactors_eq_zero_iff_eq_zero_or_one.1 (by omega)).resolve_left hn
   · rintro rfl
     simp
 
@@ -203,17 +236,10 @@ theorem oddParityWeight_eq_one_iff_of_lt_cube (h : ∀ p ∈ n.primeFactors, z �
   rcases eq_or_ne n 0 with rfl | hn
   · simp [Nat.not_prime_zero]
   have hΩ : Ω n ≤ 2 := (Nat.isAtMostAlmostPrime_of_lt_pow hn h hlt).2
-  rw [oddParityWeight_eq_ite, ite_eq_left_iff, not_imp_comm, ← cardFactors_eq_one_iff_prime]
-  simp only [zero_ne_one, not_false_eq_true, forall_const]
+  rw [oddParityWeight_eq_one_iff, ← cardFactors_eq_one_iff_prime]
   constructor
-  · intro hodd
-    have hcases : Ω n = 0 ∨ Ω n = 1 ∨ Ω n = 2 := by omega
-    rcases hcases with h0 | h1 | h2
-    · rw [h0] at hodd
-      exact absurd hodd (by decide)
-    · exact h1
-    · rw [h2] at hodd
-      exact absurd hodd (by decide)
+  · rintro ⟨k, hk⟩
+    omega
   · intro h1
     rw [h1]
     exact odd_one
