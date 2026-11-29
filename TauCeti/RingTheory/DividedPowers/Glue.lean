@@ -93,7 +93,7 @@ theorem convolution_zero {x y : A} (hx : x ∈ I) (hy : y ∈ J) :
 theorem convolution_one {x y : A} (hx : x ∈ I) (hy : y ∈ J) :
     convolution γ ε 1 x y = x + y := by
   rw [← coeff_exp_mul_exp, PowerSeries.coeff_one_mul]
-  simp [exp, γ.dpow_zero hx, γ.dpow_one hx, ε.dpow_zero hy, ε.dpow_one hy]
+  simp [hx, hy]
 
 /-- In degree `2`, `convolution γ ε 2 x y = γ.dpow 2 x + x * y + ε.dpow 2 y` for `x ∈ I` and
 `y ∈ J`. -/
@@ -120,7 +120,7 @@ theorem convolution_null_right {n : ℕ} {x y : A} (hy : y ∉ J) :
 @[simp]
 theorem convolution_zero_right (n : ℕ) (x : A) : convolution γ ε n x 0 = γ.dpow n x := by
   rw [convolution_def, Nat.sum_antidiagonal_eq_sum_range_succ_mk, sum_eq_single n]
-  · simp [ε.dpow_zero J.zero_mem]
+  · simp
   · intro k hk hkn
     rw [ε.dpow_eval_zero (by grind), mul_zero]
   · simp
@@ -312,24 +312,27 @@ theorem ofDividedPowers_glue :
 /-- At `x + y` with `x ∈ I` and `y ∈ J`, the glued operation is the convolution `Cₙ(x, y)`. -/
 theorem glue_dpow_add (n : ℕ) {x y : A} (hx : x ∈ I) (hy : y ∈ J) :
     (glue γ ε h).dpow n (x + y) = convolution γ ε n x y := by
-  rw [glue, TauCeti.PD.AdditivePowers.toDividedPowers_dpow, supPowers_dpow_add h n hx hy]
+  rw [← TauCeti.PD.AdditivePowers.ofDividedPowers_dpow (glue γ ε h), ofDividedPowers_glue,
+    supPowers_dpow_add h n hx hy]
 
 /-- At `x + y` with `x ∈ I` and `y ∈ J`, the exponential series of the glued structure factors as
 `γ.exp x * ε.exp y`. -/
 theorem glue_exp_add {x y : A} (hx : x ∈ I) (hy : y ∈ J) :
     (glue γ ε h).exp (x + y) = γ.exp x * ε.exp y := by
   ext n
-  rw [exp, PowerSeries.coeff_mk, coeff_exp_mul_exp, glue_dpow_add h n hx hy]
+  rw [coeff_exp, coeff_exp_mul_exp, glue_dpow_add h n hx hy]
 
 @[simp]
 theorem glue_dpow_of_mem_left (n : ℕ) {x : A} (hx : x ∈ I) :
     (glue γ ε h).dpow n x = γ.dpow n x := by
-  rw [glue, TauCeti.PD.AdditivePowers.toDividedPowers_dpow, supPowers_dpow_of_mem_left h n hx]
+  rw [← TauCeti.PD.AdditivePowers.ofDividedPowers_dpow (glue γ ε h), ofDividedPowers_glue,
+    supPowers_dpow_of_mem_left h n hx]
 
 @[simp]
 theorem glue_dpow_of_mem_right (n : ℕ) {y : A} (hy : y ∈ J) :
     (glue γ ε h).dpow n y = ε.dpow n y := by
-  rw [glue, TauCeti.PD.AdditivePowers.toDividedPowers_dpow, supPowers_dpow_of_mem_right h n hy]
+  rw [← TauCeti.PD.AdditivePowers.ofDividedPowers_dpow (glue γ ε h), ofDividedPowers_glue,
+    supPowers_dpow_of_mem_right h n hy]
 
 /-- The glued structure is the only divided power structure on `I ⊔ J` restricting to `γ` on `I`
 and to `ε` on `J`. -/

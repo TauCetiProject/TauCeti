@@ -77,7 +77,7 @@ structure AdditivePowers where
 
 namespace AdditivePowers
 
-attribute [simp] dpow_null dpow_zero dpow_one
+attribute [simp high] dpow_null dpow_zero dpow_one
 
 variable {I}
 
@@ -125,7 +125,7 @@ theorem dpow_eqRec {I₁ I₂ : Ideal A} (e : I₁ = I₂) (δ : AdditivePowers 
 variable (δ : AdditivePowers I)
 
 /-- In positive degree a candidate vanishes at `0`. -/
-@[simp]
+@[simp high]
 theorem dpow_eval_zero {n : ℕ} (hn : n ≠ 0) : δ.dpow n 0 = 0 := by
   have h := δ.dpow_mul (n := n) (a := 0) I.zero_mem
   rwa [zero_mul, zero_pow hn, zero_mul] at h
@@ -356,7 +356,7 @@ theorem dpow_comp_add {x y : A} (hx : x ∈ I) (hy : y ∈ I)
 theorem mul_dpow_zero (m n : ℕ) :
     δ.dpow m 0 * δ.dpow n 0 = ((m + n).choose m : A) * δ.dpow (m + n) 0 := by
   rcases eq_or_ne m 0 with rfl | hm
-  · simp [δ.dpow_zero I.zero_mem]
+  · simp
   · rw [δ.dpow_eval_zero hm, zero_mul, δ.dpow_eval_zero (by omega), mul_zero]
 
 /-- The multiplication identity is preserved under multiplication by any scalar `a : A`. -/
@@ -376,7 +376,7 @@ theorem dpow_comp_zero (m : ℕ) {n : ℕ} (hn : n ≠ 0) :
     δ.dpow m (δ.dpow n 0) = (uniformBell m n : A) * δ.dpow (m * n) 0 := by
   rw [δ.dpow_eval_zero hn]
   rcases eq_or_ne m 0 with rfl | hm
-  · simp [δ.dpow_zero I.zero_mem, uniformBell_zero_left]
+  · simp [uniformBell_zero_left]
   · rw [δ.dpow_eval_zero hm, δ.dpow_eval_zero (Nat.mul_ne_zero hm hn), mul_zero]
 
 /-- The iteration identity is preserved under multiplication by any scalar `a : A`. -/

@@ -10,12 +10,15 @@ public import Mathlib.RingTheory.DividedPowers.Basic
 /-!
 # Basic lemmas on divided powers
 
-This file supplements `Mathlib.RingTheory.DividedPowers.Basic` with transport of `.dpow` along an
-ideal equality, divisibility of positive-degree divided powers on a principal ideal, and agreement
-criteria on ideal intersections.
+This file supplements `Mathlib.RingTheory.DividedPowers.Basic` with `simp` registration for
+basic `DividedPowers.dpow` evaluation rules, transport of `.dpow` along an ideal equality,
+divisibility of positive-degree divided powers on a principal ideal, and agreement criteria on ideal
+intersections.
 
 ## Main results
 
+* `DividedPowers.dpow_null`, `DividedPowers.dpow_zero`, `DividedPowers.dpow_one`,
+  `DividedPowers.dpow_eval_zero`: registered as `@[simp high]` lemmas.
 * `DividedPowers.eqRec_dpow`: transporting a `DividedPowers` structure along an ideal equality does
   not change `.dpow`.
 * `DividedPowers.exists_dpow_eq_mul`: on a principal ideal `I = Ideal.span {x}`, every
@@ -29,6 +32,8 @@ criteria on ideal intersections.
 public section
 
 namespace DividedPowers
+
+attribute [simp high] dpow_null dpow_zero dpow_one dpow_eval_zero
 
 /-- Transporting a `DividedPowers` structure along an equality of ideals preserves `.dpow`. -/
 @[simp]

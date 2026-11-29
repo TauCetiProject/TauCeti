@@ -29,47 +29,52 @@ open Finset
 
 namespace TauCeti.PD.AdditivePowers
 
-private noncomputable def counterexampleDpow (n : ℕ)
-    (x : TrivSqZeroExt (ZMod 2) (ZMod 2)) : TrivSqZeroExt (ZMod 2) (ZMod 2) := by
-  classical
-  exact if x ∈ TrivSqZeroExt.kerIdeal (ZMod 2) (ZMod 2) then
-    match n with
-    | 0 => 1
-    | 1 => x
-    | 3 => x
-    | _ => 0
-  else 0
+private lemma kerIdeal_sq_zero :
+    (TrivSqZeroExt.kerIdeal (ZMod 2) (ZMod 2)) ^ 2 = 0 := by
+  simp
+
+private noncomputable def baseSquareZero :
+    DividedPowers (TrivSqZeroExt.kerIdeal (ZMod 2) (ZMod 2)) :=
+  @DividedPowers.OfSquareZero.dividedPowers _ _ _ (fun _ ↦ Classical.propDecidable _)
+    kerIdeal_sq_zero
+
+private noncomputable def counterexampleDpow :
+    ℕ → TrivSqZeroExt (ZMod 2) (ZMod 2) → TrivSqZeroExt (ZMod 2) (ZMod 2) :=
+  Function.update baseSquareZero.dpow 3 (baseSquareZero.dpow 1)
+
+private lemma counterexampleDpow_two_le {n : ℕ} (hn : 2 ≤ n) (h3 : n ≠ 3)
+    (x : TrivSqZeroExt (ZMod 2) (ZMod 2)) : counterexampleDpow n x = 0 := by
+  simp only [counterexampleDpow, Function.update_of_ne h3]
+  exact @DividedPowers.OfSquareZero.dpow_of_two_le _ _ _ (fun _ ↦ Classical.propDecidable _)
+    kerIdeal_sq_zero n hn x
 
 private lemma counterexampleDpow_mem {n : ℕ} (hn : n ≠ 0)
     {x : TrivSqZeroExt (ZMod 2) (ZMod 2)}
     (hx : x ∈ TrivSqZeroExt.kerIdeal (ZMod 2) (ZMod 2)) :
     counterexampleDpow n x ∈ TrivSqZeroExt.kerIdeal (ZMod 2) (ZMod 2) := by
-  classical
-  match n with
-  | 0 => exact absurd rfl hn
-  | 1 | 2 | 3 | _ + 4 => simp [counterexampleDpow, hx]
+  rcases eq_or_ne n 3 with rfl | h3
+  · simp [counterexampleDpow, baseSquareZero.dpow_one hx, hx]
+  · simp [counterexampleDpow, h3, baseSquareZero.dpow_mem hn hx]
 
 private noncomputable def counterexampleAdditivePowers :
     AdditivePowers (TrivSqZeroExt.kerIdeal (ZMod 2) (ZMod 2)) where
   dpow := counterexampleDpow
-  dpow_null hx := by
-    classical
-    simp [counterexampleDpow, hx]
-  dpow_zero hx := by
-    classical
-    simp [counterexampleDpow, hx]
-  dpow_one hx := by
-    classical
-    simp [counterexampleDpow, hx]
+  dpow_null {n x} hx := by
+    by_cases h3 : n = 3 <;> simp [counterexampleDpow, h3, baseSquareZero.dpow_null hx]
+  dpow_zero hx := by simp [counterexampleDpow, baseSquareZero.dpow_zero hx]
+  dpow_one hx := by simp [counterexampleDpow, baseSquareZero.dpow_one hx]
   dpow_mem hn hx := counterexampleDpow_mem hn hx
   dpow_add {n x y} hx hy := by
-    classical
     have hxy : x + y ∈ TrivSqZeroExt.kerIdeal (ZMod 2) (ZMod 2) := Ideal.add_mem _ hx hy
     match n with
-    | 0 => simp [counterexampleDpow, hx, hy, hxy]
+    | 0 =>
+      simp [counterexampleDpow, baseSquareZero.dpow_zero hx, baseSquareZero.dpow_zero hy,
+        baseSquareZero.dpow_zero hxy]
     | 1 =>
       rw [Finset.Nat.sum_antidiagonal_succ]
-      simp [counterexampleDpow, hx, hy, hxy, add_comm]
+      simp [counterexampleDpow, baseSquareZero.dpow_zero hx, baseSquareZero.dpow_zero hy,
+        baseSquareZero.dpow_one hx, baseSquareZero.dpow_one hy, baseSquareZero.dpow_one hxy,
+        add_comm]
     | k + 2 =>
       rw [Finset.Nat.sum_antidiagonal_succ, Finset.Nat.sum_antidiagonal_succ']
       have hsq : TrivSqZeroExt.kerIdeal (ZMod 2) (ZMod 2) *
@@ -82,15 +87,19 @@ private noncomputable def counterexampleAdditivePowers :
             (counterexampleDpow_mem p.2.succ_ne_zero hy)
       rw [hmid, add_zero]
       match k with
-      | 0 | 1 => simp [counterexampleDpow, hx, hy, hxy, add_comm]
-      | _ + 2 => simp [counterexampleDpow, hx, hy, hxy]
+      | 0 =>
+        simp [counterexampleDpow_two_le le_rfl (by decide : (2 : ℕ) ≠ 3)]
+      | 1 =>
+        simp [counterexampleDpow, baseSquareZero.dpow_zero hx, baseSquareZero.dpow_zero hy,
+          baseSquareZero.dpow_one hx, baseSquareZero.dpow_one hy, baseSquareZero.dpow_one hxy,
+          add_comm]
+      | m + 2 =>
+        simp [counterexampleDpow_two_le (by omega) (by omega : m + 4 ≠ 3)]
   dpow_mul {n a x} hx := by
-    classical
     have hax : a * x ∈ TrivSqZeroExt.kerIdeal (ZMod 2) (ZMod 2) := Ideal.mul_mem_left _ a hx
-    match n with
-    | 0 | 1 | 2 | _ + 4 => simp [counterexampleDpow, hx, hax]
-    | 3 =>
-      simp only [counterexampleDpow, hx, hax, ↓reduceIte]
+    rcases eq_or_ne n 3 with rfl | h3
+    · simp only [counterexampleDpow, Function.update_self, baseSquareZero.dpow_one hax,
+        baseSquareZero.dpow_one hx]
       rw [(TrivSqZeroExt.mem_kerIdeal_iff_inr (ZMod 2) (ZMod 2) x).mp hx]
       have hcube : a.fst * a.fst * a.fst = a.fst := by
         have : ∀ u : ZMod 2, u * u * u = u := by decide
@@ -98,6 +107,7 @@ private noncomputable def counterexampleAdditivePowers :
       ext
       · simp
       · simp [pow_succ, hcube]
+    · simp [counterexampleDpow, h3, baseSquareZero.dpow_mul hx]
 
 /-- Not every `AdditivePowers` structure underlies a `DividedPowers` structure: on the dual
 numbers `𝔽₂[ε]/(ε²)` with `I = (ε)`, the family `δ₀ = 1`, `δ₁ = δ₃ = id`, and `δₙ = 0` for
@@ -109,16 +119,17 @@ theorem exists_not_dividedPowers :
         (((1 + 2).choose 1 : ℕ) : TrivSqZeroExt (ZMod 2) (ZMod 2)) *
           δ.dpow (1 + 2) (TrivSqZeroExt.inr 1) ∧
       ∀ γ : DividedPowers (TrivSqZeroExt.kerIdeal (ZMod 2) (ZMod 2)), γ.dpow ≠ δ.dpow := by
-  classical
   let δ := counterexampleAdditivePowers
   have hε : TrivSqZeroExt.inr (1 : ZMod 2) ∈ TrivSqZeroExt.kerIdeal (ZMod 2) (ZMod 2) :=
     (TrivSqZeroExt.mem_kerIdeal_iff_inr (ZMod 2) (ZMod 2) _).mpr rfl
   -- Verify `mul_dpow` fails at `(m, n) = (1, 2)` on `ε = TrivSqZeroExt.inr 1`.
   have hlhs : δ.dpow 1 (TrivSqZeroExt.inr 1) * δ.dpow 2 (TrivSqZeroExt.inr 1) = 0 := by
-    simp [δ, counterexampleAdditivePowers, counterexampleDpow, hε]
+    simp [δ, counterexampleAdditivePowers,
+      counterexampleDpow_two_le le_rfl (by decide : (2 : ℕ) ≠ 3)]
   have hrhs : (((1 + 2).choose 1 : ℕ) : TrivSqZeroExt (ZMod 2) (ZMod 2)) *
       δ.dpow (1 + 2) (TrivSqZeroExt.inr 1) = TrivSqZeroExt.inr 1 := by
-    simp only [δ, counterexampleAdditivePowers, counterexampleDpow, hε, ↓reduceIte]
+    simp only [δ, counterexampleAdditivePowers, counterexampleDpow, Nat.reduceAdd,
+      Function.update_self, baseSquareZero.dpow_one hε]
     have h3 : (((1 + 2).choose 1 : ℕ) : TrivSqZeroExt (ZMod 2) (ZMod 2)) = 1 := by
       simp only [TrivSqZeroExt.ext_iff, TrivSqZeroExt.fst_natCast, TrivSqZeroExt.snd_natCast,
         TrivSqZeroExt.fst_one, TrivSqZeroExt.snd_one, Nat.choose_one_right, and_true]
