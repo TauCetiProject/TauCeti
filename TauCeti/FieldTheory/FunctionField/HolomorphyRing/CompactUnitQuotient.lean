@@ -8,7 +8,6 @@ module
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.FieldTheory.FunctionField.HolomorphyRing.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Completion.Basic
-public import TauCeti.FieldTheory.FunctionField.RiemannRoch.ClassNumber
 import TauCeti.FieldTheory.FunctionField.HolomorphyRing.Unit
 import TauCeti.FieldTheory.FunctionField.Place.Completion.LocalField
 import TauCeti.NumberTheory.LocalField.Units.Shell
@@ -18,7 +17,7 @@ import TauCeti.NumberTheory.LocalField.Units.Shell
 
 Let `F / k` be an algebraic function field over a finite field `k`, let `S` be a set of places
 and `𝒪_S` its holomorphy ring, and let `T` be a finite set of places disjoint from `S`. The units
-of `𝒪_S` embed diagonally in the product `∏_{P ∈ T} F_Pˣ` of the unit groups of the completions.
+of `𝒪_S` map diagonally to the product `∏_{P ∈ T} F_Pˣ` of the unit groups of the completions.
 This file proves that, as soon as some place lies neither in `S` nor in `T`, the quotient
 
 `(∏_{P ∈ T} F_Pˣ) / 𝒪_Sˣ`
@@ -42,21 +41,18 @@ degree-zero divisor `D` supported off `S`
 (`TauCeti.exists_units_holomorphyRing_principal_eq_classNumber_smul`). Correcting the orders at
 `T` by a multiple of a place `P₀` outside `S ∪ T` makes them degree zero, so the orders of the
 units of `𝒪_S` at `T` contain every vector divisible by `h_F · deg P₀`
-(`TauCeti.exists_units_holomorphyRing_forall_ord_eq`). Multiplying by such a unit moves every
+(`TauCeti.exists_units_holomorphyRing_forall_ord_eq`, in
+`TauCeti.FieldTheory.FunctionField.HolomorphyRing.Unit`). Multiplying by such a unit moves every
 point of the product into the compact set of points whose orders lie in `[0, h_F · deg P₀)`, a
 finite union of products of translates of the compact groups `𝒪_Pˣ`.
 
 ## Main definitions
 
-* `TauCeti.holomorphyRingUnitsToPiCompletion S T`: the diagonal embedding
+* `TauCeti.holomorphyRingUnitsToPiCompletion S T`: the diagonal homomorphism
   `𝒪_Sˣ → ∏_{P ∈ T} F_Pˣ`.
 
 ## Main results
 
-* `TauCeti.exists_units_holomorphyRing_principal_eq_classNumber_smul`: `h_F · D` is the divisor
-  of a unit of `𝒪_S` for every degree-zero divisor `D` with no coefficient on `S`.
-* `TauCeti.exists_units_holomorphyRing_forall_ord_eq`: the units of `𝒪_S` realize every vector
-  of orders at `T` divisible by `h_F · deg P₀`, for a place `P₀` outside `S ∪ T`.
 * `TauCeti.compactSpace_quotient_range_holomorphyRingUnitsToPiCompletion`: **the quotient of
   `∏_{P ∈ T} F_Pˣ` by the units of `𝒪_S` is compact.**
 
@@ -71,67 +67,12 @@ public section
 
 namespace TauCeti
 
-open AlgebraicGeometry Divisor
+open Divisor
 
 variable {k F : Type*} [Field k] [Field F] [Algebra k F]
 
-/-- **The class number kills the obstruction to being the divisor of a unit.** For a degree-zero
-divisor `D` with no coefficient on a set `S` of places, `h_F · D` is the divisor of a unit of the
-holomorphy ring `𝒪_S`, where `h_F` is the class number of `F / k`.
-
-The statement carries content when `Cl⁰(F)` is finite, for instance over a finite constant field
-(`TauCeti.Divisor.finite_ker_degreeClass`); otherwise `classNumber hF` is the junk value `0`. -/
-theorem exists_units_holomorphyRing_principal_eq_classNumber_smul (hF : IsFunctionField k F)
-    {S : Set (Place k F)} {D : Divisor k F} (hD : degree D = 0)
-    (hDS : ∀ P ∈ S, D.coeff P = 0) :
-    ∃ u : (holomorphyRing S)ˣ,
-      principal hF (Units.map ((holomorphyRing S).val : holomorphyRing S →* F) u) =
-        classNumber hF • D := by
-  -- The class of `D` lies in the finite group `Cl⁰(F)`, of order `h_F`.
-  let c : (degreeClass hF).ker := ⟨(Place.orderSystem hF).divisorClass D, by
-    rw [AddMonoidHom.mem_ker, degreeClass_divisorClass, hD]⟩
-  have hc := congrArg Subtype.val (card_nsmul_eq_zero' (x := c))
-  rw [AddSubgroup.coe_nsmul, AddSubgroup.coe_zero, ← classNumber_def, ← map_nsmul] at hc
-  obtain ⟨z, hz⟩ := (divisorClass_eq_zero_iff hF).mp hc
-  obtain ⟨u, hu⟩ := mem_range_unitsMap_holomorphyRing_iff.mpr fun P hP ↦ by
-    rw [← coeff_principal hF, hz, WeilDivisor.coeff_nsmul, hDS P hP, mul_zero]
-  exact ⟨u, by rw [hu, hz]⟩
-
-/-- **The units of a holomorphy ring realize every order vector divisible by `h_F · deg P₀`.**
-Let `T` be a finite set of places disjoint from a set `S` of places and `P₀` a place in neither.
-For every family of integers `m P` indexed by `T`, some unit of `𝒪_S` has order
-`h_F · deg P₀ · m P` at every `P ∈ T`, where `h_F` is the class number of `F / k`.
-
-The statement carries content when `Cl⁰(F)` is finite, for instance over a finite constant field
-(`TauCeti.Divisor.finite_ker_degreeClass`); otherwise `classNumber hF` is the junk value `0`. -/
-theorem exists_units_holomorphyRing_forall_ord_eq (hF : IsFunctionField k F)
-    {S T : Set (Place k F)} (hT : T.Finite) (hST : Disjoint S T) {P₀ : Place k F}
-    (hP₀S : P₀ ∉ S) (hP₀T : P₀ ∉ T) (m : T → ℤ) :
-    ∃ u : (holomorphyRing S)ˣ, ∀ P : T,
-      P.val.ord ((u : holomorphyRing S) : F) = classNumber hF * P₀.degree * m P := by
-  classical
-  -- The divisor `∑_{P ∈ T} m P · P`, corrected at `P₀` to degree zero.
-  set E : Divisor k F := Finsupp.indicator hT.toFinset fun P hP ↦ m ⟨P, hT.mem_toFinset.mp hP⟩
-  set D : Divisor k F := (P₀.degree : ℤ) • E - degree E • WeilDivisor.ofPoint P₀
-  have hD : degree D = 0 := by
-    rw [degree_sub, degree_zsmul, degree_zsmul, degree_ofPoint, mul_comm, sub_self]
-  have hE (P : T) : E.coeff P = m P := by
-    simp [E, WeilDivisor.coeff, Finsupp.indicator_of_mem (hT.mem_toFinset.mpr P.property)]
-  have hE₀ (P : Place k F) (hP : P ∉ T) : E.coeff P = 0 := by
-    simp [E, WeilDivisor.coeff, Finsupp.indicator_of_notMem (hT.mem_toFinset.not.mpr hP)]
-  have hDcoeff (P : Place k F) (hP : P ≠ P₀) : D.coeff P = P₀.degree * E.coeff P := by
-    simp [D, WeilDivisor.coeff_ofPoint_of_ne hP]
-  obtain ⟨u, hu⟩ := exists_units_holomorphyRing_principal_eq_classNumber_smul hF hD
-    fun P hP ↦ by
-      rw [hDcoeff P (ne_of_mem_of_not_mem hP hP₀S), hE₀ P (hST.notMem_of_mem_left hP), mul_zero]
-  refine ⟨u, fun P ↦ ?_⟩
-  have := congrArg (WeilDivisor.coeff · P.val) hu
-  simp only [coeff_principal, Units.coe_map, MonoidHom.coe_ofClass, Subalgebra.coe_val,
-    WeilDivisor.coeff_nsmul] at this
-  rw [this, hDcoeff P (ne_of_mem_of_not_mem P.property hP₀T), hE, mul_assoc]
-
-/-- The diagonal embedding `𝒪_Sˣ → ∏_{P ∈ T} F_Pˣ` of the units of the holomorphy ring `𝒪_S` in
-the unit groups of the completions of `F` at the places of `T`. -/
+/-- The diagonal homomorphism `𝒪_Sˣ → ∏_{P ∈ T} F_Pˣ` from the units of the holomorphy ring `𝒪_S`
+to the unit groups of the completions of `F` at the places of `T`. -/
 noncomputable def holomorphyRingUnitsToPiCompletion (S T : Set (Place k F)) :
     (holomorphyRing S)ˣ →* ∀ P : T, P.val.Completionˣ :=
   MonoidHom.pi fun P ↦ Units.map ((P.val.completionEmbedding : F →* P.val.Completion).comp
