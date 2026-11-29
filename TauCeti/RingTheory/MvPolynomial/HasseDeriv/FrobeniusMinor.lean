@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import TauCeti.LinearAlgebra.Matrix.Determinant.IdealDivisibility
 import TauCeti.LinearAlgebra.Matrix.LDU
 import TauCeti.RingTheory.MvPolynomial.DerivativeIdealPow
+import TauCeti.RingTheory.MvPolynomial.HasseDeriv.JetEvaluation
 
 /-!
 # Frobenius divisibility of ordinary jet minors
@@ -21,7 +22,8 @@ determinant-one row change that introduces powers of `X ^ p - Y`. The ordinary d
   any linear map to the polynomials, using `Matrix.BlockUnitriangular.det_eq_one`.
 * `TauCeti.pow_dvd_det_ordinaryJet_of_frobenius` bounds every full-row minor of the
   original ordinary jet matrix, including after applying coordinate linear maps to its entries.
-  It uses `MvPolynomial.pow_dvd_aeval_iterate_pderiv_mul_X_pow_sub_X_pow` and
+  It uses `MvPolynomial.ordinaryJetAeval`,
+  `MvPolynomial.pow_dvd_aeval_iterate_pderiv_mul_X_pow_sub_X_pow` and
   `Matrix.prod_dvd_det_of_dvd_row`.
 
 The row change and its divisibility are from Ben Green, *On Landau–Siegel zeros*,
@@ -111,13 +113,11 @@ theorem pow_dvd_det_ordinaryJet_of_frobenius {m n : ℕ} {p : ℕ}
     have hm : h i ≤ n - 1 - i.2.val := min_le_right _ _
     lia
   let L : MvPolynomial (Fin 2) R →ₗ[R] (Fin m × Fin n → R) :=
-    LinearMap.pi fun j ↦
-      coord j ∘ₗ (aeval (a j)).toLinearMap ∘ₗ ((pderiv (0 : Fin 2)).toLinearMap ^ k j)
+    LinearMap.piMap coord ∘ₗ ordinaryJetAeval a (fun _ ↦ 0) k
   obtain ⟨T, hT, hmul⟩ := exists_det_one_mul_monomial_eq_frobenius p h hx hy L
   have hL (f : MvPolynomial (Fin 2) R) (j : Fin m × Fin n) :
       L f j = coord j (aeval (a j) ((pderiv (0 : Fin 2))^[k j] f)) := by
-    simp only [L, LinearMap.pi_apply, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
-      pow_apply_eq_iterate, Derivation.coeFn_coe]
+    simp only [L, LinearMap.comp_apply, LinearMap.coe_piMap, Pi.map_apply, ordinaryJetAeval_apply]
   have hrow (i j : Fin m × Fin n) :
       (p : R) ^ h i ∣ L (X 0 ^ (i.1.val - p * h i) * X 1 ^ i.2.val *
         (X 0 ^ p - X 1) ^ h i) j := by
@@ -130,7 +130,7 @@ theorem pow_dvd_det_ordinaryJet_of_frobenius {m n : ℕ} {p : ℕ}
   have hdet := prod_dvd_det_of_dvd_row
     (.of fun i ↦ L (X 0 ^ (i.1.val - p * h i) * X 1 ^ i.2.val * (X 0 ^ p - X 1) ^ h i))
     (fun i ↦ (p : R) ^ h i) hrow
-  rw [← hmul, det_mul, hT, one_mul, prod_pow_eq_pow_sum] at hdet
+  rw [det_eq_of_eq_det_one_mul T hT hmul.symm, prod_pow_eq_pow_sum] at hdet
   simpa only [← hL] using hdet
 
 end TauCeti
