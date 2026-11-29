@@ -17,7 +17,9 @@ of a vector bundle `V` are canonically identified with the jets of its restricti
 trivialization. This identifies the jets of a section and its restriction
 (`TopologicalSpace.Opens.restrictJetEquiv_jet`) and commutes with jet truncation
 (`TopologicalSpace.Opens.truncate_restrictJetEquiv`).
-`TopologicalSpace.Opens.coordChange_restrictJet` identifies the coordinate changes, and
+`TopologicalSpace.Opens.coordChange_restrictJet_of_target_mem_nhds` identifies the coordinate
+changes whenever the inherited chart target is a neighborhood, even for models with boundary.
+`TopologicalSpace.Opens.coordChange_restrictJet` specializes this to boundaryless models, and
 `TopologicalSpace.Opens.trivializationAt_restrictJetEquiv_snd` identifies the fiber coordinates
 in inherited charts, including charts centered away from the base point. Using the coordinate
 formulas of `TauCeti.JetBundle`, these comparisons let one restrict fiberwise jet factorizations
@@ -42,19 +44,18 @@ open TauCeti TauCeti.JetBundle
 
 variable {𝕜 : Type*} [RCLike 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] {H : Type*} [TopologicalSpace H]
-  {I : ModelWithCorners 𝕜 E H} [I.Boundaryless] {M : Type*} [TopologicalSpace M]
+  {I : ModelWithCorners 𝕜 E H} {M : Type*} [TopologicalSpace M]
   [ChartedSpace H M] {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommMonoid (V x)]
   [∀ x, Module 𝕜 (V x)] [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle 𝕜 F V]
   {r : ℕ}
 
-/-- In the source of the inherited extended chart at `j`, the restricted jet coordinate change
-equals the ambient coordinate change, in particular on the overlap of the two jet charts. -/
-theorem coordChange_restrictJet (U : Opens M) {i j y : U}
-    (hy : y ∈ (extChartAt I j).source) :
+/-- If the target of the inherited extended chart at `j` is a neighborhood of the coordinate
+of `y`, the restricted jet coordinate change equals the ambient one. -/
+theorem coordChange_restrictJet_of_target_mem_nhds (U : Opens M) {i j y : U}
+    (htarget : (extChartAt I j).target ∈ 𝓝 (extChartAt I j y)) :
     coordChange I F ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V) r i j y =
       coordChange I F V r (i : M) (j : M) (y : M) := by
-  have htarget := extChartAt_target_mem_nhds' ((extChartAt I j).map_source hy)
   rw [coordChange_def, coordChange_def, ← U.extChartAt_apply j y]
   apply symmetricJetCoordChange_congr
   · filter_upwards [htarget] with z hz
@@ -68,6 +69,17 @@ theorem coordChange_restrictJet (U : Opens M) {i j y : U}
       U.coe_extChartAt_symm_apply j hz
     simp only [FirstJetBundle.fiberCoordChange_apply, hpull, Trivialization.coordChangeL_pullback,
       hinv]
+
+variable [I.Boundaryless]
+
+/-- In the source of the inherited extended chart at `j` in a boundaryless model, the restricted
+jet coordinate change equals the ambient one. -/
+theorem coordChange_restrictJet (U : Opens M) {i j y : U}
+    (hy : y ∈ (extChartAt I j).source) :
+    coordChange I F ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V) r i j y =
+      coordChange I F V r (i : M) (j : M) (y : M) :=
+  U.coordChange_restrictJet_of_target_mem_nhds
+    (extChartAt_target_mem_nhds' ((extChartAt I j).map_source hy))
 
 variable [IsManifold I r M] [ContMDiffVectorBundle r F V I]
 

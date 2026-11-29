@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Topology.VectorBundle.Constructions
 public import Mathlib.Topology.VectorBundle.Hom
-import TauCeti.Topology.FiberBundle.Pullback
 import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
@@ -125,9 +124,9 @@ theorem linearEquivAt_pullback (e : Trivialization F (π F E)) [e.IsLinear 𝕜]
   exact congrArg Prod.snd (e.pullback_apply f ⟨b, v⟩)
 
 /-- The continuous linear transition between two pulled-back trivializations is the original
-transition at the image point. This is the bundled counterpart of
-`Bundle.Trivialization.coordChange_pullback`, with both transitions equal to the identity
-outside the overlap. -/
+transition at the image point, and both transitions equal the identity outside the overlap.
+On the overlap this bundles the pointwise transition formula from the fiber-bundle pullback
+module. -/
 @[simp]
 theorem coordChangeL_pullback (e e' : Trivialization F (π F E)) [e.IsLinear 𝕜] [e'.IsLinear 𝕜]
     (f : K) (b : B') :
