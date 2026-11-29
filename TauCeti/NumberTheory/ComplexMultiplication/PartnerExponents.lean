@@ -16,8 +16,9 @@ Let `d` be a prime and `χ = (· / d)` the Legendre symbol `legendreSym d`. At a
 the theta-function estimates of `ℚ(√-d)` and the local prime sums of the Legendre symbol modulo `d`
 use the same weight and the same exponents of `p`:
 
-* `piPrimeValuation d p = v(π_p)`: `1 / 2` if `p = d` and `1` otherwise, the valuation of the
-  number `π_p` (`TauCeti.ComplexMultiplication.piPrime`) normalised by `v(p) = 1`.
+* `piPrimeValuation d p = v(π_p)`: the weight `1 / 2` if `p = d` and `1` otherwise. For a prime
+  `p`, it is the valuation of the number `π_p` (`TauCeti.ComplexMultiplication.piPrime`)
+  normalised by `v(p) = 1`.
 * `partnerExponents d p = I_p°`: all `e ≥ 0` if `p = d`, the odd `e ≥ 0` if `(p / d) = -1`, and no
   `e` otherwise; `positivePartnerExponents d p = I_p` is its subset of positive exponents.
 
@@ -43,8 +44,8 @@ namespace TauCeti.ComplexMultiplication
 
 variable (d p : ℕ)
 
-/-- `v(π_p)`: `1 / 2` if `p = d` and `1` otherwise, the valuation of `π_p` at `p` normalised by
-`v(p) = 1` (`norm_map_piPrime`). -/
+/-- `v(π_p)`: the weight `1 / 2` if `p = d` and `1` otherwise. For a prime `p`, it is the
+valuation of `π_p` at `p` normalised by `v(p) = 1` (`norm_map_piPrime`). -/
 noncomputable def piPrimeValuation : ℝ := if p = d then 1 / 2 else 1
 
 section Valuation
@@ -106,13 +107,18 @@ theorem partnerExponents_of_legendreSym_eq_neg_one (h : legendreSym d p = -1) :
   ext e
   simp [mem_partnerExponents_iff, ne_of_legendreSym_eq_neg_one h, h]
 
+/-- When `(p / d) = -1`, the elements of `I_p` are the odd exponents. -/
+theorem mem_positivePartnerExponents_iff_odd (h : legendreSym d p = -1) {e : ℕ} :
+    e ∈ positivePartnerExponents d p ↔ Odd e := by
+  rw [mem_positivePartnerExponents_iff, partnerExponents_of_legendreSym_eq_neg_one h,
+    Set.mem_ofPred_eq, and_iff_left_of_imp Odd.pos]
+
 /-- When `(p / d) = -1`, `I_p` is the set of odd exponents `2k + 1`; for `d ≡ 3 (mod 4)` and a
 prime `p`, this is the case of `p` inert in `ℚ(√-d)`. -/
 theorem positivePartnerExponents_of_legendreSym_eq_neg_one (h : legendreSym d p = -1) :
     positivePartnerExponents d p = Set.range (fun k : ℕ ↦ 2 * k + 1) := by
   ext e
-  rw [mem_positivePartnerExponents_iff, partnerExponents_of_legendreSym_eq_neg_one h,
-    Set.mem_ofPred_eq, and_iff_left_of_imp Odd.pos, odd_iff_exists_bit1, Set.mem_range]
+  rw [mem_positivePartnerExponents_iff_odd h, odd_iff_exists_bit1, Set.mem_range]
   exact exists_congr fun _ ↦ eq_comm
 
 /-- `I_d°` is the set of all exponents in the ramified case `p = d`. -/

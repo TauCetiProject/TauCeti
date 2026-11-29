@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ArithmeticFunction.VonMangoldt
-public import Mathlib.NumberTheory.LegendreSymbol.Basic
 public import Mathlib.NumberTheory.PrimeCounting
 public import TauCeti.NumberTheory.ComplexMultiplication.PartnerExponents
 import Mathlib.Topology.Algebra.InfiniteSum.Ring
@@ -67,15 +66,10 @@ variable {d : ℕ} [Fact d.Prime]
 @[simp] theorem localPrimeSum_eq_tsum_of_legendreSym_eq_neg_one {p : ℕ}
     (hp : legendreSym d p = -1) (f : ℕ → ℝ) :
     localPrimeSum d p f = ∑' e : ℕ, if Odd e then f (p ^ e) else 0 := by
-  have hpd : p ≠ d := ne_of_legendreSym_eq_neg_one hp
   classical
   simp only [localPrimeSum_eq_mul_tsum_indicator, Set.indicator_apply,
-    mem_positivePartnerExponents_iff, mem_partnerExponents_iff, piPrimeValuation_of_ne hpd, hpd,
-    hp, true_and, false_or, one_mul]
-  refine tsum_congr fun e ↦ ?_
-  by_cases he : Odd e
-  · simp [he, he.pos]
-  · simp [he]
+    mem_positivePartnerExponents_iff_odd hp,
+    piPrimeValuation_of_ne (ne_of_legendreSym_eq_neg_one hp), one_mul]
 
 /-- The local sum written with the same Legendre weight at each prime power. -/
 theorem localPrimeSum_eq_tsum {p : ℕ} (hp : p.Prime) (f : ℕ → ℝ) :
@@ -94,12 +88,10 @@ theorem localPrimeSum_eq_tsum {p : ℕ} (hp : p.Prime) (f : ℕ → ℝ) :
     · subst p
       have hz : legendreSym d (d : ℕ) = 0 := by simp [legendreSym]
       simp [he, hz, he.ne']
-    have hpz : (p : ZMod d) ≠ 0 := fun h ↦ hpd
-      ((Nat.prime_dvd_prime_iff_eq Fact.out hp).mp ((ZMod.natCast_eq_zero_iff p d).mp h)).symm
-    have hpz' : ((p : ℤ) : ZMod d) ≠ 0 := by exact_mod_cast hpz
-    rcases legendreSym.eq_one_or_neg_one d hpz' with h | h
+    by_cases h : legendreSym d p = 1
     · simp [he, hpd, h]
-    · rcases Nat.even_or_odd e with hpar | hpar
+    · have h := legendreSym_eq_neg_one_of_ne_one hp hpd h
+      rcases Nat.even_or_odd e with hpar | hpar
       · simp [he, hpd, h, hpar.neg_one_pow, Nat.not_odd_iff_even.mpr hpar]
       · simp [he, hpd, h, hpar.neg_one_pow, hpar]
   · simp [he]
@@ -114,6 +106,11 @@ theorem localPrimeSum_eq_tsum {p : ℕ} (hp : p.Prime) (f : ℕ → ℝ) :
   rw [localPrimeSum_def,
     positivePartnerExponents_of_ne_of_legendreSym_ne_neg_one hpd (by rw [hp]; decide), tsum_empty,
     mul_zero]
+
+/-- The local sum at `p = 0` vanishes, regardless of the kernel: `I_0` is empty. -/
+@[simp] theorem localPrimeSum_zero (f : ℕ → ℝ) : localPrimeSum d 0 f = 0 := by
+  rw [localPrimeSum_def, positivePartnerExponents_of_ne_of_legendreSym_ne_neg_one
+    (Fact.out : d.Prime).ne_zero.symm (by simp), tsum_empty, mul_zero]
 
 /-- A nonnegative kernel on the positive powers of `p` gives a nonnegative local sum. -/
 theorem localPrimeSum_nonneg {p : ℕ} {f : ℕ → ℝ} (hf : ∀ e : ℕ, 0 < e → 0 ≤ f (p ^ e)) :

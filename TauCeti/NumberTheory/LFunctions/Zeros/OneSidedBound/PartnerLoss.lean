@@ -39,8 +39,7 @@ theorem mul_localPrimeSum_inv_sub_eq_localPrimeSum_min {d p : ℕ} [Fact d.Prime
   classical
   rcases le_or_gt p 1 with hp | hp
   · obtain rfl | rfl : p = 0 ∨ p = 1 := by omega
-    · simp [localPrimeSum_def, positivePartnerExponents_of_ne_of_legendreSym_ne_neg_one
-        (Fact.out : d.Prime).ne_zero.symm (by simp)]
+    · simp
     · simp
   simp only [localPrimeSum_eq_mul_tsum_indicator, Set.indicator_apply]
   let A (e : ℕ) : Prop := e ∈ positivePartnerExponents d p
