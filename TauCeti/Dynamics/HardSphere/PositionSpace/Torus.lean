@@ -109,25 +109,15 @@ theorem injectivityRadius_pos : 0 < injectivityRadius L := by
         (ConvexBody.zero_mem_interior_of_coe_eq_closedBall ConvexBody.coe_closedUnitBall) _))
   · exact ENNReal.zero_lt_top
 
-private theorem firstMinimum_le_norm (hd : 0 < finrank ℝ E[d]) {a : E[d]} (ha : a ∈ L)
-    (ha0 : a ≠ 0) :
-    ZLattice.successiveMin L (ConvexBody.closedUnitBall E[d]) ⟨0, hd⟩ ≤ ‖a‖ := by
-  refine (ZLattice.successiveMin_zero_le_iff L
-    (ConvexBody.zero_mem_interior_of_coe_eq_closedBall ConvexBody.coe_closedUnitBall)
-    hd (norm_nonneg _)).mpr
-    ⟨a, ha, ha0, ?_⟩
-  exact (ConvexBody.mem_smul_iff_norm_le_of_coe_eq_closedBall
-    ConvexBody.coe_closedUnitBall (norm_nonneg a)).2 le_rfl
-
 /-- The covering homomorphism is injective inside the injectivity ball. -/
-theorem injOn_mk (L : Submodule ℤ E[d]) [DiscreteTopology L] [IsZLattice ℝ L] :
+theorem injOn_mk (L : Submodule ℤ E[d]) :
     InjOn (mk L) {a | ENNReal.ofReal ‖a‖ < injectivityRadius L} := by
   by_cases hd : 0 < finrank ℝ E[d]
   · let r := ZLattice.successiveMin L (ConvexBody.closedUnitBall E[d]) ⟨0, hd⟩ / 2
     have hr : injectivityRadius L = ENNReal.ofReal r := injectivityRadius_eq_of_finrank_pos L hd
     have hsep (a : E[d]) (ha : a ∈ L.toAddSubgroup) (ha0 : a ≠ 0) : 2 * r ≤ ‖a‖ := by
       simpa only [r, mul_div_cancel₀ _ (by norm_num : (2 : ℝ) ≠ 0), mul_comm] using
-        firstMinimum_le_norm L hd ha ha0
+        ZLattice.firstMinimum_le_norm L hd ha ha0
     intro a ha b hb hab
     have hball {z : E[d]} (hz : ENNReal.ofReal ‖z‖ < injectivityRadius L) :
         z ∈ ball 0 r := by
