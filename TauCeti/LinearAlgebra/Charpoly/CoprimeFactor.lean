@@ -7,10 +7,11 @@ module
 
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import Mathlib.LinearAlgebra.Matrix.Rank
+public import TauCeti.LinearAlgebra.End.Aeval
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
-import TauCeti.Algebra.Polynomial.Bezout
+import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.LinearAlgebra.Charpoly.Quotient
-import TauCeti.LinearAlgebra.Matrix.ToLin
+import TauCeti.LinearAlgebra.Matrix.Idempotent.Conjugacy
 
 /-!
 # A coprime factorisation of the characteristic polynomial
@@ -31,7 +32,10 @@ polynomial of `f` (`LinearMap.isUnit_aeval_iff_isCoprime_charpoly`, for a finite
 any commutative ring): otherwise the two have a common root in a residue field of `R[X]`, which is
 an eigenvalue of `f` after extension of scalars, with an eigenvector killed by `p(f)`. The kernel
 decomposition and the projection hold for any endomorphism of a module over a commutative semiring
-killed by `A * B`.
+killed by `A * B` (`Module.End.isCompl_ker_aeval_of_isCoprime` and
+`Module.End.range_aeval_mul_eq_ker_aeval` in `TauCeti.LinearAlgebra.End.Aeval`), and the
+conjugacy of idempotents of equal rank is `Matrix.exists_semiconjBy_of_isIdempotentElem` in
+`TauCeti.LinearAlgebra.Matrix.Idempotent.Conjugacy`.
 
 This is the linear algebra behind the slice of block diagonal elements used to show that
 invariant distributions supported on elements whose characteristic polynomial has two coprime
@@ -48,10 +52,6 @@ computed as the dimension of a kernel, over any field.
 
 * `Matrix.isUnit_aeval_iff_isCoprime_charpoly`, `LinearMap.isUnit_aeval_iff_isCoprime_charpoly`:
   `p(f)` is invertible if and only if `p` is coprime to the characteristic polynomial of `f`.
-* `Module.End.isCompl_ker_aeval_of_isCoprime`: if `(A * B)(f) = 0` with `A`, `B` coprime, the
-  kernels of `A(f)` and `B(f)` are complements.
-* `Module.End.range_aeval_mul_eq_ker_aeval`: for `u * A + v * B = 1` and `(A * B)(f) = 0`, the
-  idempotent `(v * B)(f)` has range the kernel of `A(f)`.
 * `LinearMap.associated_charpoly_restrict_ker_aeval`,
   `LinearMap.charpoly_restrict_ker_aeval`: if the characteristic polynomial of `f` is `A * B`
   with `A`, `B` coprime, the restriction of `f` to the kernel of `A(f)` has characteristic
@@ -59,8 +59,6 @@ computed as the dimension of a kernel, over any field.
 * `LinearMap.finrank_ker_aeval_of_charpoly_eq_mul`: that kernel has dimension `deg A`.
 * `Matrix.rank_aeval_mul_of_charpoly_eq_mul`: for a matrix `y` with characteristic polynomial
   `A * B`, the idempotent `(v * B)(y)` has rank `deg A`.
-* `Module.End.exists_linearEquiv_semiconjBy_of_isIdempotentElem`,
-  `Matrix.exists_semiconjBy_of_isIdempotentElem`: idempotents of equal rank are conjugate.
 * `Matrix.exists_semiconjBy_diagonal_aeval_mul`: `(v * B)(y)` is conjugate to the diagonal
   projector onto any set of `deg A` coordinates.
 -/
@@ -141,67 +139,6 @@ theorem isUnit_aeval_iff_isCoprime_charpoly {f : Module.End R M} {p : R[X]} :
 
 end LinearMap
 
-/-! ### Kernels of the two factors -/
-
-namespace Module.End
-
-variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
-
-/-- The kernel of `p(f)` is invariant under `f`. -/
-theorem mapsTo_ker_aeval (f : End R M) (p : R[X]) :
-    ∀ x ∈ LinearMap.ker (aeval f p), f x ∈ LinearMap.ker (aeval f p) := by
-  intro x hx
-  have hc : Commute f (aeval f p) := by simpa using (commute_X p).map (aeval f)
-  rw [LinearMap.mem_ker, ← mul_apply_eq_comp, ← hc.eq, mul_apply_eq_comp, LinearMap.mem_ker.1 hx,
-    map_zero]
-
-/-- Evaluating a polynomial at the restriction of `f` to an invariant submodule is the
-restriction of its value at `f`. -/
-@[simp]
-theorem coe_aeval_restrict_apply (f : End R M) {N : Submodule R M} (hN : ∀ x ∈ N, f x ∈ N)
-    (p : R[X]) (x : N) : (aeval (f.restrict hN) p x : M) = aeval f p x := by
-  revert x
-  induction p using Polynomial.induction_on with
-  | C a => simp [algebraMap_end_apply]
-  | add p q hp hq => simp [hp, hq]
-  | monomial n a ih =>
-    intro x
-    -- Peel off the last factor `X`, which evaluates to `f.restrict hN` and to `f`.
-    rw [show C a * X ^ (n + 1) = C a * X ^ n * X by ring, map_mul (aeval (f.restrict hN)),
-      map_mul (aeval f), aeval_X, aeval_X]
-    rw [mul_apply_eq_comp, mul_apply_eq_comp, ih, LinearMap.coe_restrict_apply]
-
-variable {f : End R M} {A B u v : R[X]}
-
-/-- If `u * A + v * B = 1` and `(A * B)(f) = 0`, the idempotent `(v * B)(f)` has the kernel of
-`A(f)` as its range: it is the projection onto that kernel along the kernel of `B(f)`. -/
-theorem range_aeval_mul_eq_ker_aeval (huv : u * A + v * B = 1) (hf : aeval f (A * B) = 0) :
-    LinearMap.range (aeval f (v * B)) = LinearMap.ker (aeval f A) := by
-  refine le_antisymm ?_ fun x hx ↦ ⟨x, ?_⟩
-  · rintro _ ⟨x, rfl⟩
-    rw [LinearMap.mem_ker, ← mul_apply_eq_comp, ← map_mul, show A * (v * B) = v * (A * B) by ring]
-    simp [hf]
-  · simpa [LinearMap.mem_ker.1 hx] using congrArg (fun g : End R M ↦ g x) (congrArg (aeval f) huv)
-
-/-- If `(A * B)(f) = 0` with `A` and `B` coprime, the kernels of `A(f)` and `B(f)` are
-complementary submodules. -/
-theorem isCompl_ker_aeval_of_isCoprime (hAB : IsCoprime A B) (hf : aeval f (A * B) = 0) :
-    IsCompl (LinearMap.ker (aeval f A)) (LinearMap.ker (aeval f B)) := by
-  obtain ⟨u, v, huv⟩ := hAB
-  have hx (x : M) : aeval f (u * A) x + aeval f (v * B) x = x := by
-    simpa using congrArg (fun g : End R M ↦ g x) (congrArg (aeval f) huv)
-  refine ⟨Submodule.disjoint_def.2 fun x hA hB ↦ ?_, codisjoint_iff_le_sup.2 fun x _ ↦ ?_⟩
-  · rw [← hx x, map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp, LinearMap.mem_ker.1 hA,
-      LinearMap.mem_ker.1 hB, map_zero, map_zero, add_zero]
-  · -- `x = (v * B)(f) x + (u * A)(f) x`, with the summands in `ker A(f)` and `ker B(f)`.
-    rw [← hx x, add_comm]
-    refine Submodule.add_mem_sup ?_ ?_
-    · exact range_aeval_mul_eq_ker_aeval huv hf ▸ LinearMap.mem_range_self _ x
-    · rw [add_comm] at huv
-      exact range_aeval_mul_eq_ker_aeval huv (mul_comm A B ▸ hf) ▸ LinearMap.mem_range_self _ x
-
-end Module.End
-
 /-! ### The characteristic polynomial on the kernel of a coprime factor -/
 
 namespace LinearMap
@@ -261,64 +198,9 @@ theorem finrank_ker_aeval_of_charpoly_eq_mul (hf : f.charpoly = A * B) (hAB : Is
 
 end LinearMap
 
-/-! ### Conjugacy of idempotents of equal rank -/
-
-namespace Module.End
-
-variable {K V : Type*} [DivisionRing K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
-
-/-- Two idempotent endomorphisms of a finite-dimensional vector space with ranges of the same
-dimension are conjugate. -/
-theorem exists_linearEquiv_semiconjBy_of_isIdempotentElem {p q : End K V} (hp : IsIdempotentElem p)
-    (hq : IsIdempotentElem q) (h : finrank K (LinearMap.range q) = finrank K (LinearMap.range p)) :
-    ∃ e : V ≃ₗ[K] V, SemiconjBy (e : End K V) q p := by
-  have hcp := LinearMap.IsIdempotentElem.isCompl hp
-  have hcq := LinearMap.IsIdempotentElem.isCompl hq
-  have hk : finrank K (LinearMap.ker q) = finrank K (LinearMap.ker p) := by
-    have h1 := Submodule.finrank_add_eq_of_isCompl hcp
-    have h2 := Submodule.finrank_add_eq_of_isCompl hcq
-    omega
-  -- Bases adapted to `V = range q ⊕ ker q` and `V = range p ⊕ ker p`, with the same index type.
-  let bq := ((finBasisOfFinrankEq K _ rfl).prod (finBasisOfFinrankEq K _ rfl)).map
-    (Submodule.prodEquivOfIsCompl _ _ hcq)
-  let bp := ((finBasisOfFinrankEq K _ h.symm).prod (finBasisOfFinrankEq K _ hk.symm)).map
-    (Submodule.prodEquivOfIsCompl _ _ hcp)
-  let e := bq.equiv bp (Equiv.refl _)
-  have he (i) : e (bq i) = bp i := by simp [e]
-  refine ⟨e, bq.ext fun i ↦ ?_⟩
-  rw [mul_apply_eq_comp, mul_apply_eq_comp, LinearEquiv.coe_coe, he]
-  rcases i with i | i
-  · rw [(LinearMap.IsIdempotentElem.mem_range_iff hq).1 (by simp [bq]), he,
-      (LinearMap.IsIdempotentElem.mem_range_iff hp).1 (by simp [bp])]
-  · rw [LinearMap.mem_ker.1 (show bq (.inr i) ∈ LinearMap.ker q by simp [bq]), map_zero,
-      LinearMap.mem_ker.1 (show bp (.inr i) ∈ LinearMap.ker p by simp [bp])]
-
-end Module.End
-
 namespace Matrix
 
-variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n]
-
-/-- Two idempotent matrices of the same rank are conjugate: `g * q = p * g` for some invertible
-`g`. -/
-theorem exists_semiconjBy_of_isIdempotentElem {p q : Matrix n n K} (hp : IsIdempotentElem p)
-    (hq : IsIdempotentElem q) (h : q.rank = p.rank) :
-    ∃ g : GL n K, SemiconjBy (g : Matrix n n K) q p := by
-  have hidem {e : Matrix n n K} (he : IsIdempotentElem e) : IsIdempotentElem e.mulVecLin := by
-    rw [IsIdempotentElem, Module.End.mul_eq_comp, ← mulVecLin_mul, he.eq]
-  obtain ⟨e, he⟩ := Module.End.exists_linearEquiv_semiconjBy_of_isIdempotentElem (hidem hp)
-    (hidem hq) (by rw [finrank_range_mulVecLin, finrank_range_mulVecLin, h])
-  set g : GL n K := TauCeti.matrixLinearEquiv.symm e
-  -- The matrix `g` acts on column vectors by `e`.
-  have hg : (g : Matrix n n K).mulVecLin = e := LinearMap.ext fun x ↦ by
-    have := TauCeti.matrixGeneralLinearEquiv_apply g x
-    rw [← MulEquiv.trans_apply, MulEquiv.apply_symm_apply] at this
-    rw [mulVecLin_apply, ← this, LinearEquiv.coe_coe]
-  refine ⟨g, toLin'.injective ?_⟩
-  rw [toLin'_mul, toLin'_mul, toLin'_apply', toLin'_apply', toLin'_apply', hg]
-  exact he
-
-variable {y : Matrix n n K} {A B u v : K[X]}
+variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n] {y : Matrix n n K} {A B u v : K[X]}
 
 /-- If `y` has characteristic polynomial `A * B` and `u * A + v * B = 1`, the idempotent
 `(v * B)(y)` has rank `deg A`. -/
