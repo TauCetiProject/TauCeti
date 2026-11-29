@@ -171,6 +171,86 @@ theorem pullback_comp {G'' : Type*} [Monoid G''] (f : G' →* G) (g : G'' →* G
   refine c.induction_on fun ρ ↦ ?_
   simp only [pullback_conjugacyClass, comp_assoc]
 
+section Postcomposition
+
+variable {L : Type*} [Group L]
+
+/-- Postcomposition by a target homomorphism sends conjugate representations
+to conjugate representations. -/
+def postcomp (f : K →* L) : ConjugacyClass G K → ConjugacyClass G L :=
+  Quotient.map (f.comp ·) <| by
+    rintro ρ σ ⟨k, rfl⟩
+    refine ⟨ConjAct.toConjAct (f (ConjAct.ofConjAct k)), ?_⟩
+    ext x
+    simp [conjAct_smul_def]
+
+/-- On a representative, the map of conjugacy classes postcomposes by the target homomorphism. -/
+@[simp]
+theorem postcomp_conjugacyClass (f : K →* L) (ρ : G →* K) :
+    postcomp f ρ.conjugacyClass = (f.comp ρ).conjugacyClass := by
+  unfold postcomp conjugacyClass
+  rfl
+
+/-- Postcomposition in the target commutes with pullback in the source. -/
+theorem postcomp_pullback (f : K →* L) (g : G' →* G) (c : ConjugacyClass G K) :
+    postcomp f (pullback g c) = pullback g (postcomp f c) := by
+  refine c.induction_on fun ρ ↦ ?_
+  simp only [postcomp_conjugacyClass, pullback_conjugacyClass, MonoidHom.comp_assoc]
+
+end Postcomposition
+
+/-- An isomorphism of source monoids transports conjugacy classes by precomposition
+with its inverse. -/
+def congr (e : G ≃* G') : ConjugacyClass G K ≃ ConjugacyClass G' K where
+  toFun := pullback e.symm.toMonoidHom
+  invFun := pullback e.toMonoidHom
+  left_inv c := by
+    refine c.induction_on fun ρ ↦ ?_
+    simp only [pullback_conjugacyClass]
+    congr 1
+    ext x
+    simp
+  right_inv c := by
+    refine c.induction_on fun ρ ↦ ?_
+    simp only [pullback_conjugacyClass]
+    congr 1
+    ext x
+    simp
+
+/-- Transport along an isomorphism evaluates by pulling back along its inverse. -/
+theorem congr_apply (e : G ≃* G') (c : ConjugacyClass G K) :
+    congr e c = pullback e.symm.toMonoidHom c := by
+  unfold congr
+  rfl
+
+/-- On representatives, transport is precomposition with the inverse isomorphism. -/
+@[simp]
+theorem congr_conjugacyClass (e : G ≃* G') (ρ : G →* K) :
+    congr e ρ.conjugacyClass = (ρ.comp e.symm.toMonoidHom).conjugacyClass := by
+  rw [congr_apply, pullback_conjugacyClass]
+
+/-- Identity transport fixes every conjugacy class. -/
+@[simp]
+theorem congr_refl : congr (K := K) (MulEquiv.refl G) = Equiv.refl _ := by
+  ext c
+  refine c.induction_on fun ρ ↦ ?_
+  simp
+
+/-- Transport along a composite is successive transport. -/
+@[simp]
+theorem congr_trans {G'' : Type*} [Monoid G''] (e : G ≃* G') (f : G' ≃* G'') :
+    congr (K := K) (e.trans f) = (congr e).trans (congr f) := by
+  ext c
+  refine c.induction_on fun ρ ↦ ?_
+  simp only [congr_conjugacyClass, Equiv.trans_apply]
+  congr 1
+
+/-- Reversing an isomorphism inverts its transport on conjugacy classes. -/
+@[simp]
+theorem congr_symm (e : G ≃* G') : congr (K := K) e.symm = (congr e).symm := by
+  unfold congr
+  rfl
+
 /-- The left action of source automorphisms on classes is precomposition by the inverse. -/
 instance : MulAction (MulAut G) (ConjugacyClass G K) where
   smul φ := pullback φ.symm.toMonoidHom
@@ -207,6 +287,13 @@ theorem conj_smul {G : Type*} [Group G] (g : G) (c : ConjugacyClass G K) :
   refine ⟨(ρ g)⁻¹, ?_⟩
   ext x
   simp
+
+/-- Transport of source groups along an inner automorphism is trivial on representation classes. -/
+@[simp]
+theorem congr_conj {G : Type*} [Group G] (g : G) :
+    congr (K := K) (MulAut.conj g) = Equiv.refl (ConjugacyClass G K) := by
+  ext c
+  exact conj_smul g c
 
 end ConjugacyClass
 

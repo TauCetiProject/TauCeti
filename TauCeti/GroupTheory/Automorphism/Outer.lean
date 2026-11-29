@@ -218,6 +218,25 @@ theorem outerAut_coe_smul (φ : MulAut G) (c : ConjugacyClass G K) :
     (φ : TauCeti.OuterAut G) • c = φ • c := by
   rfl
 
+/-- Changing the source group by an isomorphism intertwines the outer automorphism actions. -/
+theorem congr_outerAut_smul {G' : Type*} [Group G'] (e : G ≃* G')
+    (a : TauCeti.OuterAut G) (c : ConjugacyClass G K) :
+    congr e (a • c) = TauCeti.OuterAut.congr e a • congr e c := by
+  obtain ⟨φ, rfl⟩ := QuotientGroup.mk_surjective a
+  refine c.induction_on fun ρ ↦ ?_
+  simp only [outerAut_coe_smul, TauCeti.OuterAut.congr_mk, smul_conjugacyClass,
+    congr_conjugacyClass]
+  congr 1
+  ext g
+  simp [MulAut.congr_apply]
+
+/-- The target homomorphism intertwines the actions of outer automorphisms of the source. -/
+theorem postcomp_outerAut_smul {L : Type*} [Group L] (f : K →* L)
+    (a : TauCeti.OuterAut G) (c : ConjugacyClass G K) :
+    postcomp f (a • c) = a • postcomp f c := by
+  obtain ⟨φ, rfl⟩ := QuotientGroup.mk_surjective a
+  simp only [outerAut_coe_smul, smul_def, postcomp_pullback]
+
 end ConjugacyClass
 
 end MonoidHom
