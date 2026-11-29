@@ -217,11 +217,8 @@ theorem selfDualMeasure_adicCompletionAddChar_adicCompletionIntegers :
     (adicCompletionAddChar K v).selfDualMeasure (v.adicCompletionIntegers K) =
       (Ideal.absNorm v.asIdeal : ℝ≥0∞) ^ (-(FractionalIdeal.count K v
         (differentIdeal ℤ (𝓞 K) : FractionalIdeal (𝓞 K)⁰ K) : ℝ) / 2) := by
-  have h : ((v.adicCompletionIntegers K : Set (v.adicCompletion K))) = 𝒪[v.adicCompletion K] := by
-    rw [integer_eq_adicCompletionIntegers]
-    rfl
-  rw [h, AddChar.selfDualMeasure_integer, conductorExponent_adicCompletionAddChar,
-    natCard_residueField_adicCompletion_eq_absNorm]
+  rw [coe_adicCompletionIntegers_eq_integer, AddChar.selfDualMeasure_integer,
+    conductorExponent_adicCompletionAddChar, natCard_residueField_adicCompletion_eq_absNorm]
 
 variable (K) in
 /-- **The self-dual measures are almost all normalized.** For all but finitely many finite places

@@ -34,9 +34,10 @@ nonarchimedean local field, the steps of its unit filtration are read off from `
   `TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic`.
 
 * `IsDedekindDomain.HeightOneSpectrum.integer_eq_adicCompletionIntegers`: the ring of integers of
-  the valuative relation is `𝒪_v`; `mem_adicCompletionIntegers_iff_valuation_le_one` is the
-  membership form, `isDiscreteValuationRing_integer_adicCompletion` records its unconditional
-  discrete valuation ring structure, `valuation_integers_adicCompletionIntegers` packages it as
+  the valuative relation is `𝒪_v`; `coe_adicCompletionIntegers_eq_integer` is the set form and
+  `mem_adicCompletionIntegers_iff_valuation_le_one` is the membership form,
+  `isDiscreteValuationRing_integer_adicCompletion` records its unconditional discrete valuation
+  ring structure, `valuation_integers_adicCompletionIntegers` packages it as
   `Valuation.Integers`, and `mem_maximalIdeal_integer_pow_iff` reads the powers of its maximal
   ideal as valuation bounds. `isUnit_natCast_integer_adicCompletion_iff` says a natural number is
   a unit of that ring exactly when it lies outside `v`.
@@ -117,6 +118,14 @@ theorem integer_eq_adicCompletionIntegers :
   rw [ValuationSubring.mem_toSubring, mem_adicCompletionIntegers, Valuation.mem_integer_iff]
   exact (Valuation.vle_one_iff (ValuativeRel.valuation (v.adicCompletion K))).symm.trans
     (Valuation.vle_one_iff (Valued.v : Valuation (v.adicCompletion K) ℤᵐ⁰))
+
+/-- The canonical ring of integers `𝒪_v`, as a set, is the ring of integers of the valuative
+relation; this is the set form of `integer_eq_adicCompletionIntegers`. -/
+theorem coe_adicCompletionIntegers_eq_integer :
+    (v.adicCompletionIntegers K : Set (v.adicCompletion K)) = 𝒪[v.adicCompletion K] :=
+  Set.ext fun x ↦ by
+    rw [SetLike.mem_coe, SetLike.mem_coe, integer_eq_adicCompletionIntegers,
+      ValuationSubring.mem_toSubring]
 
 /-- The ring of integers of the valuative relation of `K_v` is the canonical ring of integers
 `𝒪_v`, as a ring isomorphism: the two are the same subring of `K_v`, carrying different
