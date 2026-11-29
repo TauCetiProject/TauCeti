@@ -35,7 +35,8 @@ calculus `cfc f A`; since the spectrum of a matrix is finite, every `f` is conti
 * `TauCeti.IsOperatorMonotoneOn.cfc_le_cfc`,
   `TauCeti.IsOperatorConvexOn.cfc_one_sub_smul_add_smul_le` and
   `TauCeti.IsOperatorConcaveOn.le_cfc_one_sub_smul_add_smul`: the operator notions apply to
-  Hermitian matrices over any finite index type, not only `Fin n`.
+  Hermitian matrices over any finite index type, not only `Fin n`. The monotone one needs no
+  Hermitian hypothesis: `A ≤ B` with `A` not Hermitian makes both sides `0`.
 * `TauCeti.IsMatrixMonotoneOn.of_le` and `TauCeti.IsMatrixConvexOn.of_le`: matrix monotonicity
   and convexity of order `n` imply those of every order `m ≤ n`, through the direct sum with a
   scalar `c ∈ I`.
@@ -218,22 +219,32 @@ theorem of_le (hf : IsMatrixMonotoneOn n f I) (hmn : m ≤ n) : IsMatrixMonotone
   | base => exact hf
   | succ n _ ih => exact ih hf.of_succ
 
-/-- A matrix monotone function of order `n` on `I` preserves the Loewner order between Hermitian
-matrices with spectra in `I` over any index type with at most `n` elements. -/
+/-- A matrix monotone function of order `n` on `I` preserves the Loewner order between matrices
+with spectra in `I` over any index type with at most `n` elements.
+
+No Hermitian hypothesis is needed: if `A` is not Hermitian, then neither is `B`, and both sides
+are `0` by the junk value of `cfc`. -/
 theorem cfc_le_cfc_of_card_le {ι : Type*} [Fintype ι] [DecidableEq ι]
     (hf : IsMatrixMonotoneOn n f I) (hι : Fintype.card ι ≤ n) {A B : Matrix ι ι ℂ}
-    (hA : A.IsHermitian) (hAI : spectrum ℝ A ⊆ I) (hBI : spectrum ℝ B ⊆ I) (hAB : A ≤ B) :
-    cfc f A ≤ cfc f B :=
-  -- `B = A + (B - A)` is Hermitian, since `B - A` is positive semidefinite.
-  (hf.of_le hι).cfc_le_cfc_of_card_eq rfl hA
-    (add_sub_cancel A B ▸ hA.add (le_iff.1 hAB).isHermitian) hAI hBI hAB
+    (hAI : spectrum ℝ A ⊆ I) (hBI : spectrum ℝ B ⊆ I) (hAB : A ≤ B) :
+    cfc f A ≤ cfc f B := by
+  -- `B - A` is positive semidefinite, hence Hermitian.
+  have hBA := (le_iff.1 hAB).isHermitian
+  by_cases hA : A.IsHermitian
+  · -- `B = A + (B - A)` is Hermitian.
+    exact (hf.of_le hι).cfc_le_cfc_of_card_eq rfl hA
+      (add_sub_cancel A B ▸ hA.add hBA) hAI hBI hAB
+  · -- `A = B - (B - A)`, so `B` is not Hermitian either, and both sides are `0`.
+    have hB : ¬ B.IsHermitian := fun hB ↦ hA (sub_sub_cancel B A ▸ hB.sub hBA)
+    rw [cfc_apply_of_not_predicate A (mt isHermitian_iff_isSelfAdjoint.2 hA),
+      cfc_apply_of_not_predicate B (mt isHermitian_iff_isSelfAdjoint.2 hB)]
 
-/-- A matrix monotone function of order `n` preserves the Loewner order between Hermitian
-`n × n` matrices with spectra in `I`. -/
+/-- A matrix monotone function of order `n` preserves the Loewner order between `n × n` matrices
+with spectra in `I`. -/
 theorem cfc_le_cfc (hf : IsMatrixMonotoneOn n f I) {A B : Matrix (Fin n) (Fin n) ℂ}
-    (hA : A.IsHermitian) (hAI : spectrum ℝ A ⊆ I) (hBI : spectrum ℝ B ⊆ I) (hAB : A ≤ B) :
+    (hAI : spectrum ℝ A ⊆ I) (hBI : spectrum ℝ B ⊆ I) (hAB : A ≤ B) :
     cfc f A ≤ cfc f B :=
-  hf.cfc_le_cfc_of_card_le (Fintype.card_fin n).le hA hAI hBI hAB
+  hf.cfc_le_cfc_of_card_le (Fintype.card_fin n).le hAI hBI hAB
 
 /-- A matrix monotone function of positive order on `I` is monotone on `I`. -/
 theorem monotoneOn (hf : IsMatrixMonotoneOn n f I) (hn : n ≠ 0) : MonotoneOn f I :=
@@ -300,12 +311,12 @@ theorem isMatrixMonotoneOn (hf : IsOperatorMonotoneOn f I) (n : ℕ) :
     IsMatrixMonotoneOn n f I :=
   hf n
 
-/-- An operator monotone function on `I` preserves the Loewner order between Hermitian matrices
-with spectra in `I`, over any finite index type. -/
+/-- An operator monotone function on `I` preserves the Loewner order between matrices with
+spectra in `I`, over any finite index type. -/
 theorem cfc_le_cfc {ι : Type*} [Fintype ι] [DecidableEq ι] (hf : IsOperatorMonotoneOn f I)
-    {A B : Matrix ι ι ℂ} (hA : A.IsHermitian) (hAI : spectrum ℝ A ⊆ I)
-    (hBI : spectrum ℝ B ⊆ I) (hAB : A ≤ B) : cfc f A ≤ cfc f B :=
-  (hf _).cfc_le_cfc_of_card_le le_rfl hA hAI hBI hAB
+    {A B : Matrix ι ι ℂ} (hAI : spectrum ℝ A ⊆ I) (hBI : spectrum ℝ B ⊆ I) (hAB : A ≤ B) :
+    cfc f A ≤ cfc f B :=
+  (hf _).cfc_le_cfc_of_card_le le_rfl hAI hBI hAB
 
 /-- Operator monotonicity on `I` implies operator monotonicity on every subset of `I`. -/
 theorem mono (hf : IsOperatorMonotoneOn f I) (hJI : J ⊆ I) : IsOperatorMonotoneOn f J :=

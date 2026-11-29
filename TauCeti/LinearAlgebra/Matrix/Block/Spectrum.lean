@@ -7,14 +7,13 @@ module
 
 public import Mathlib.Algebra.Algebra.Spectrum.Basic
 public import Mathlib.Data.Matrix.Block
-import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 
 /-!
 # The spectrum of a block triangular matrix
 
 Over a commutative ring, a block upper triangular matrix `fromBlocks A B 0 D` is invertible
-exactly when both diagonal blocks are, because its determinant is `det A * det D`. Applied to
+exactly when both diagonal blocks are (`Matrix.isUnit_fromBlocks_zero₂₁`). Applied to
 `algebraMap R _ x - fromBlocks A B 0 D`, this computes the spectrum.
 
 ## Main results
@@ -40,7 +39,6 @@ theorem spectrum_fromBlocks_zero₂₁ (A : Matrix m m S) (B : Matrix m n S) (D 
       fromBlocks (algebraMap R _ x - A) (-B) 0 (algebraMap R _ x - D) := by
     simp only [Algebra.algebraMap_eq_smul_one, ← fromBlocks_one, fromBlocks_smul, smul_zero]
     ext (i | i) (j | j) <;> simp
-  simp only [spectrum.mem_iff, Set.mem_union, h, isUnit_iff_isUnit_det (fromBlocks _ _ _ _),
-    det_fromBlocks_zero₂₁, IsUnit.mul_iff, not_and_or, ← isUnit_iff_isUnit_det]
+  simp only [spectrum.mem_iff, Set.mem_union, h, isUnit_fromBlocks_zero₂₁, not_and_or]
 
 end Matrix
