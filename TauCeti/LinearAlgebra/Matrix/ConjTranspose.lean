@@ -40,6 +40,7 @@ public section
 namespace Matrix
 
 /-- Conjugate transpose fixes the zero matrix under a multiplicative involution. -/
+@[simp]
 theorem conjTranspose_zero_of_starMul {R m n : Type*} [MulZeroClass R] [StarMul R] :
     (0 : Matrix m n R)ᴴ = 0 := by
   ext i j
@@ -47,6 +48,7 @@ theorem conjTranspose_zero_of_starMul {R m n : Type*} [MulZeroClass R] [StarMul 
 
 /-- Under a multiplicative involution, the conjugate transpose of a scalar matrix conjugates
 the scalar, without requiring the involution to preserve addition. -/
+@[simp high] -- Before `conjTranspose_smul_non_comm` introduces the opposite scalar action.
 theorem conjTranspose_smul_one_of_starMul {R n : Type*} [MulZeroOneClass R] [StarMul R]
     [DecidableEq n] (c : R) :
     (c • (1 : Matrix n n R))ᴴ = star c • (1 : Matrix n n R) := by

@@ -85,6 +85,7 @@ theorem StarMemClass.star_mem_centralizer_centralizer {S A : Type*} [Mul A] [Sta
 namespace TauCeti
 
 /-- A multiplicative involution fixes the absorbing zero without an additive star assumption. -/
+@[simp]
 theorem star_zero_of_starMul {A : Type*} [MulZeroClass A] [StarMul A] : star (0 : A) = 0 := by
   apply MulOpposite.op_injective
   simpa only [starMulEquiv_apply, MulOpposite.op_zero] using
