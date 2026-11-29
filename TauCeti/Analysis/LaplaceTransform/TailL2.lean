@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.MeasureTheory.Integral.Exp.Decay
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 
@@ -34,19 +34,11 @@ private theorem exp_neg_mul_sq (rate s : ℝ) :
   congr 1
   ring
 
-/-- An exponentially decreasing weight is square-integrable on any right half-line. -/
-theorem memLp_exp_neg_mul_Ioi {rate : ℝ} (hrate : 0 < rate) (a : ℝ) :
-    MemLp (fun s : ℝ ↦ Real.exp (-rate * s)) 2 (volume.restrict (Ioi a)) := by
-  have hc : Continuous fun s : ℝ ↦ Real.exp (-rate * s) := by fun_prop
-  refine (memLp_two_iff_integrable_sq hc.aestronglyMeasurable).mpr ?_
-  simp_rw [exp_neg_mul_sq]
-  exact integrableOn_exp_mul_Ioi (by linarith : -(2 * rate) < 0) a
-
 /-- The exact norm of an exponentially decreasing weight on a right half-line. -/
 theorem lpNorm_exp_neg_mul_Ioi {rate : ℝ} (hrate : 0 < rate) (a : ℝ) :
     lpNorm (fun s : ℝ ↦ Real.exp (-rate * s)) 2 (volume.restrict (Ioi a)) =
       Real.exp (-rate * a) / Real.sqrt (2 * rate) := by
-  rw [lpNorm_two_eq_sqrt_integral_norm_sq (memLp_exp_neg_mul_Ioi hrate a).aestronglyMeasurable]
+  rw [lpNorm_two_eq_sqrt_integral_norm_sq (memLp_exp_neg_mul_Ioi hrate a 2).aestronglyMeasurable]
   simp_rw [Real.norm_of_nonneg (Real.exp_pos _).le, exp_neg_mul_sq]
   rw [integral_exp_mul_Ioi (by linarith : -(2 * rate) < 0)]
   have hexp : Real.exp (-(2 * rate) * a) = Real.exp (-rate * a) ^ 2 :=
@@ -62,7 +54,7 @@ theorem norm_setIntegral_le_lpNorm_exp_tail {E F : Type*} [NormedAddCommGroup E]
     (hdom : ∀ᵐ s ∂volume.restrict S, ‖g s‖ ≤ Real.exp (-rate * s) * ‖f s‖) :
     ‖∫ s in S, g s‖ ≤
       (Real.exp (-rate * a) / Real.sqrt (2 * rate)) * lpNorm f 2 (volume.restrict (Ioi a)) := by
-  have hw := memLp_exp_neg_mul_Ioi hrate a
+  have hw := memLp_exp_neg_mul_Ioi hrate a 2
   have hh := hw.integrable_mul hf.norm
   have hsub : volume.restrict S ≤ volume.restrict (Ioi a) := Measure.restrict_mono hS le_rfl
   have hpair := integral_mul_norm_le_Lp_mul_Lq Real.HolderConjugate.two_two
