@@ -155,15 +155,13 @@ theorem exists_iso_cylinder (A : FiniteRankBundleCore 𝕜 (X × I)) :
 /-- Over a paracompact R₁ base `X`, the slice pullbacks of a finite-rank core over `X × I` at any
 two times `s, t : I` are isomorphic. -/
 theorem nonempty_iso_pullback_cylinderSlice (A : FiniteRankBundleCore 𝕜 (X × I)) (s t : I) :
-    Nonempty (A.pullback (cylinderSlice X s) ≅ A.pullback (cylinderSlice X t)) := by
-  obtain ⟨e, -⟩ := exists_iso_cylinder A
-  have eₛ : A.pullback (cylinderSlice X 0) ≅ A.pullback (cylinderSlice X s) := by
-    simpa only [pullbackFunctor_obj, pullback_cylinderSlice_pullback_fst] using
-      (pullbackFunctor (cylinderSlice X s)).mapIso e
-  have eₜ : A.pullback (cylinderSlice X 0) ≅ A.pullback (cylinderSlice X t) := by
-    simpa only [pullbackFunctor_obj, pullback_cylinderSlice_pullback_fst] using
-      (pullbackFunctor (cylinderSlice X t)).mapIso e
-  exact ⟨eₛ.symm ≪≫ eₜ⟩
+    Nonempty (A.pullback (cylinderSlice X s) ≅ A.pullback (cylinderSlice X t)) :=
+  A.nonempty_pullback_iso_pullback_of_homotopic
+    ⟨⟨⟨fun p ↦ (p.2, ⟨(σ p.1 : ℝ) * s + p.1 * t,
+        convex_Icc (0 : ℝ) 1 s.property t.property (σ p.1).property.1 p.1.property.1
+          (by simp)⟩),
+      continuous_snd.prodMk <| Continuous.subtype_mk (by fun_prop) _⟩,
+      fun _ ↦ by simp, fun _ ↦ by simp⟩⟩
 
 end Cylinder
 

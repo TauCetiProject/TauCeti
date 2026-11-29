@@ -546,14 +546,8 @@ theorem continuous_hom_bundle_core_iff
 finite-rank cores. -/
 def isoFiberEquiv (e : A ≅ D) (x : B) : (Fin A.rank → 𝕜) ≃L[𝕜] (Fin D.rank → 𝕜) :=
   ContinuousLinearEquiv.ofContinuousLinearMap (e.hom.fiberMap x) (e.inv.fiberMap x)
-    (ContinuousLinearMap.ext fun v ↦ by
-      have h := congrArg (fun k : D ⟶ D ↦ k.fiberMap x v) e.inv_hom_id
-      simpa only [fiberMap_comp, fiberMap_id, ContinuousLinearMap.comp_apply,
-        ContinuousLinearMap.id_apply] using h)
-    (ContinuousLinearMap.ext fun v ↦ by
-      have h := congrArg (fun k : A ⟶ A ↦ k.fiberMap x v) e.hom_inv_id
-      simpa only [fiberMap_comp, fiberMap_id, ContinuousLinearMap.comp_apply,
-        ContinuousLinearMap.id_apply] using h)
+    (ContinuousLinearMap.ext (e.fiberMap_inv_hom_id_apply x))
+    (ContinuousLinearMap.ext (e.fiberMap_hom_inv_id_apply x))
 
 @[simp]
 theorem isoFiberEquiv_apply (e : A ≅ D) (x : B) (v : Fin A.rank → 𝕜) :

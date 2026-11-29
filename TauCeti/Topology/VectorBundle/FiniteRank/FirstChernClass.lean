@@ -72,18 +72,9 @@ theorem firstChernClass_ofBundle (n : ℕ) (E : B → Type) [∀ b, AddCommGroup
 
 /-- **Isomorphic cores have the same first Chern class.** -/
 theorem firstChernClass_eq_of_iso {C C' : FiniteRankBundleCore ℂ B} (e : C ≅ C') :
-    C.firstChernClass = C'.firstChernClass := by
-  cases isEmpty_or_nonempty B
-  · rw [firstChernClass_def, firstChernClass_def, _root_.TauCeti.firstChernClass_eq_zero_of_isEmpty,
-      _root_.TauCeti.firstChernClass_eq_zero_of_isEmpty]
-  obtain ⟨r', core', h'⟩ := C'
-  obtain rfl : C.rank = r' := rank_eq_of_iso e
-  let φ (b : B) : C.core.Fiber b ≃L[ℂ] core'.Fiber b :=
-    ContinuousLinearEquiv.ofContinuousLinearMap (e.hom.fiberMap b) (e.inv.fiberMap b)
-      (ContinuousLinearMap.ext (e.fiberMap_inv_hom_id_apply b))
-      (ContinuousLinearMap.ext (e.fiberMap_hom_inv_id_apply b))
-  exact (_root_.TauCeti.firstChernClass_eq_of_fiberwise (φ := φ)
-    (e.hom.continuous_totalSpaceMap.congr fun ⟨b, v⟩ ↦ e.hom.totalSpaceMap_mk b v))
+    C.firstChernClass = C'.firstChernClass :=
+  _root_.TauCeti.firstChernClass_eq_of_fiberwise (φ := isoFiberEquiv e)
+    (continuous_totalSpaceMap_isoFiberEquiv e)
 
 /-- **The first Chern class of a trivial core vanishes**: the standard basis vectors are constant
 sections forming a global frame. -/
