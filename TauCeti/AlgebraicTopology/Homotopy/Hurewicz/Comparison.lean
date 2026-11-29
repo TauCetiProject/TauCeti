@@ -200,7 +200,7 @@ theorem isZero_singularHomologyFunctor_ulift_of_subsingleton_homotopyGroup
     (R : Type v) [Ring R] {m : ℕ} (hm0 : m ≠ 0) (hm : m < n) :
     IsZero (((singularHomologyFunctor (ModuleCat.{max v u} R) m).obj
       (ModuleCat.of R (ULift.{u} R))).obj X) :=
-  (X.isZero_singularHomology_ulift_iff R m).mpr
+  (X.isZero_singularHomology_uliftModule_iff.{u} R (ModuleCat.of R (ULift.{u} R)) m).mpr
     (isZero_singularHomologyFunctor_of_subsingleton_homotopyGroup hX (ULift.{u} R) hm0 hm)
 
 private lemma isZero_reducedSingularHomologyFunctor_of_isZero_pos {C : Type*}
@@ -287,7 +287,8 @@ theorem subsingleton_homotopyGroup_of_isZero_singularHomologyFunctor_ulift_of_le
         (ModuleCat.of ℤ (ULift.{u} ℤ))).obj (TopCat.of X))) :
     Subsingleton (π_ k X x) :=
   subsingleton_homotopyGroup_of_isZero_homology_singularChains_ulift_of_le x
-    fun n hn ↦ ((TopCat.of X).isZero_singularHomology_ulift_iff.{u, 0} ℤ (n + 2)).mp (hH n hn)
+    fun n hn ↦ ((TopCat.of X).isZero_singularHomology_uliftModule_iff.{u} ℤ
+      (ModuleCat.of ℤ (ULift.{u} ℤ)) (n + 2)).mp (hH n hn)
 
 /-- **Inductive Hurewicz vanishing criterion (integral singular homology, arbitrary universe).** If
 `X : Type u` is path connected with trivial `π_ 1 X x` and its integral singular homology

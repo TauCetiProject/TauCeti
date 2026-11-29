@@ -72,6 +72,42 @@ lemma singularChainComplexFunctorObjCompMapIso_inv_app (X : TopCat.{w}) :
       (SSet.chainComplexFunctorObjCompMapIso F R).inv.app (TopCat.toSSet.obj X) :=
   (rfl)
 
+omit R in
+/-- The inverse comparison `C(X; F R) ≅ F (C(X; R))` is natural in the coefficient object `R`. -/
+@[reassoc]
+lemma singularChainComplexFunctorObjCompMapIso_inv_naturality_coeff
+    {R₁ R₂ : C} (φ : R₁ ⟶ R₂) (X : TopCat.{w}) :
+    ((singularChainComplexFunctor D).map (F.map φ)).app X ≫
+        (singularChainComplexFunctorObjCompMapIso F R₂).inv.app X =
+      (singularChainComplexFunctorObjCompMapIso F R₁).inv.app X ≫
+        (F.mapHomologicalComplex (.down ℕ)).map
+          (((singularChainComplexFunctor C).map φ).app X) := by
+  rw [singularChainComplexFunctorObjCompMapIso_inv_app,
+    singularChainComplexFunctorObjCompMapIso_inv_app]
+  change ((SSet.chainComplexFunctor D).map (F.map φ)).app (TopCat.toSSet.obj X) ≫
+      ((SSet.chainComplexFunctorObjCompMapIso F R₂).app (TopCat.toSSet.obj X)).inv =
+    ((SSet.chainComplexFunctorObjCompMapIso F R₁).app (TopCat.toSSet.obj X)).inv ≫
+      (F.mapHomologicalComplex (.down ℕ)).map
+        (((SSet.chainComplexFunctor C).map φ).app (TopCat.toSSet.obj X))
+  rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp]
+  ext n
+  refine (isColimitOfPreserves F ((TopCat.toSSet.obj X).isColimitChainComplexXCofan R₁ n)).hom_ext
+    fun ⟨x⟩ ↦ ?_
+  dsimp [SSet.chainComplexXCofan]
+  have hL : (TopCat.toSSet.obj X).ιChainComplex x ≫
+      (((SSet.chainComplexFunctor C).map φ).app (TopCat.toSSet.obj X)).f n =
+      φ ≫ (TopCat.toSSet.obj X).ιChainComplex x := by
+    dsimp [SSet.chainComplexFunctor, SSet.ιChainComplex]
+    simp
+  have hR : (TopCat.toSSet.obj X).ιChainComplex x ≫
+      (((SSet.chainComplexFunctor D).map (F.map φ)).app (TopCat.toSSet.obj X)).f n =
+      F.map φ ≫ (TopCat.toSSet.obj X).ιChainComplex x := by
+    dsimp [SSet.chainComplexFunctor, SSet.ιChainComplex]
+    simp
+  rw [← Category.assoc, SSet.map_ιChainComplex_chainComplexFunctorObjCompMapIso_hom_app_f, hR,
+    ← Category.assoc, ← F.map_comp, hL, F.map_comp_assoc,
+    SSet.map_ιChainComplex_chainComplexFunctorObjCompMapIso_hom_app_f]
+
 variable [CategoryWithHomology C] [CategoryWithHomology D] [F.PreservesHomology]
 
 /-- **Singular homology commutes with an exact coproduct-preserving functor of coefficients**: for
@@ -107,6 +143,43 @@ lemma singularHomologyFunctorObjCompIso_inv_app (n : ℕ) (X : TopCat.{w}) :
         (F.mapHomologicalComplexCompHomologyFunctorIso (.down ℕ) n).hom.app
           (((singularChainComplexFunctor C).obj R).obj X) :=
   (rfl)
+
+omit R in
+/-- The inverse comparison `Hₙ(X; F R) ≅ F (Hₙ(X; R))` is natural in the coefficient object `R`. -/
+@[reassoc]
+lemma singularHomologyFunctorObjCompIso_inv_naturality_coeff
+    {R₁ R₂ : C} (φ : R₁ ⟶ R₂) (X : TopCat.{w}) (n : ℕ) :
+    ((singularHomologyFunctor D n).map (F.map φ)).app X ≫
+        (singularHomologyFunctorObjCompIso F R₂ n).inv.app X =
+      (singularHomologyFunctorObjCompIso F R₁ n).inv.app X ≫
+        F.map (((singularHomologyFunctor C n).map φ).app X) := by
+  rw [singularHomologyFunctorObjCompIso_inv_app,
+    singularHomologyFunctorObjCompIso_inv_app]
+  have hchain : HomologicalComplex.homologyMap
+        (((singularChainComplexFunctor D).map (F.map φ)).app X) n ≫
+      HomologicalComplex.homologyMap
+        ((singularChainComplexFunctorObjCompMapIso F R₂).inv.app X) n =
+      HomologicalComplex.homologyMap
+        ((singularChainComplexFunctorObjCompMapIso F R₁).inv.app X) n ≫
+        HomologicalComplex.homologyMap ((F.mapHomologicalComplex (.down ℕ)).map
+          (((singularChainComplexFunctor C).map φ).app X)) n := by
+    rw [← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp]
+    exact congrArg (HomologicalComplex.homologyMap · n)
+      (singularChainComplexFunctorObjCompMapIso_inv_naturality_coeff F φ X)
+  have hnat := (F.mapHomologicalComplexCompHomologyFunctorIso (.down ℕ) n).hom.naturality
+    (((singularChainComplexFunctor C).map φ).app X)
+  dsimp [HomologicalComplex.homologyFunctor] at hnat
+  change HomologicalComplex.homologyMap
+        (((singularChainComplexFunctor D).map (F.map φ)).app X) n ≫
+      HomologicalComplex.homologyMap
+        ((singularChainComplexFunctorObjCompMapIso F R₂).inv.app X) n ≫
+      (F.mapHomologicalComplexCompHomologyFunctorIso (.down ℕ) n).hom.app _ =
+    (HomologicalComplex.homologyMap
+        ((singularChainComplexFunctorObjCompMapIso F R₁).inv.app X) n ≫
+      (F.mapHomologicalComplexCompHomologyFunctorIso (.down ℕ) n).hom.app _) ≫
+      F.map (HomologicalComplex.homologyMap
+        (((singularChainComplexFunctor C).map φ).app X) n)
+  rw [← Category.assoc, hchain, Category.assoc, hnat, Category.assoc]
 
 /-- For a faithful additive functor `F : C ⥤ D` preserving coproducts and homology,
 `Hₙ(X; F R) = 0` if and only if `Hₙ(X; R) = 0`. -/

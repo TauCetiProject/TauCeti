@@ -294,6 +294,16 @@ theorem singularHomologyOneZModAddEquiv_mk (X : TopCat.{u}) (m : ℕ)
       X.singularHomologyReductionMod m 1 x := by
   simp [singularHomologyOneZModAddEquiv]
 
+/-- The inverse of `H₁(X; ℤ) ⧸ m H₁(X; ℤ) ≃ H₁(X; ℤ/m)` recovers the quotient class of an
+integral class from its reduction modulo `m`. -/
+@[simp]
+theorem singularHomologyOneZModAddEquiv_symm_singularHomologyReductionMod (X : TopCat.{u}) (m : ℕ)
+    (x : ((singularHomologyFunctor (ModuleCat.{u} ℤ) 1).obj
+      (ModuleCat.of ℤ (ULift.{u} ℤ))).obj X) :
+    (X.singularHomologyOneZModAddEquiv m).symm (X.singularHomologyReductionMod m 1 x) =
+      Submodule.Quotient.mk x := by
+  rw [AddEquiv.symm_apply_eq, singularHomologyOneZModAddEquiv_mk]
+
 /-- The identification `H₁(X; ℤ) ⧸ m H₁(X; ℤ) ≃ H₁(X; ℤ/m)` is natural in the space `X` with
 respect to the quotient map induced by integral homology. -/
 theorem singularHomologyOneZModAddEquiv_naturality {X Y : TopCat.{u}} (f : X ⟶ Y) (m : ℕ)
@@ -351,6 +361,15 @@ theorem subsingleton_singularHomology_one_iff_surjective_zsmul (X : TopCat.{u}) 
 
 /-! ### Vanishing criteria and divisibility transfer -/
 
+/-- Singular homology with coefficients in the trivial integer module `ℤ/1` vanishes in every
+degree. -/
+@[simp]
+theorem isZero_singularHomology_zmod_one (X : TopCat.{u}) (n : ℕ) :
+    IsZero (((singularHomologyFunctor (ModuleCat.{u} ℤ) n).obj
+      (ModuleCat.of ℤ (ULift.{u} (ZMod 1)))).obj X) := by
+  rw [isZero_singularHomology_zmod_iff, ModuleCat.isZero_iff_subsingleton]
+  exact Module.subsingleton (ZMod 1) _
+
 /-- **Zeroth mod-`m` homology vanishes** exactly when the space is empty or `m = 1`. -/
 theorem isZero_singularHomology_zmod_zero_iff (X : TopCat.{u}) (m : ℕ) :
     IsZero (((singularHomologyFunctor (ModuleCat.{u} ℤ) 0).obj
@@ -369,8 +388,7 @@ theorem isZero_singularHomology_zmod_zero_iff (X : TopCat.{u}) (m : ℕ) :
     · exact Or.inl (not_nonempty_iff.1 hne)
   · rintro (h | rfl)
     · exact TauCeti.isZero_singularHomology_of_isEmpty _ X 0
-    · rw [isZero_singularHomology_zmod_iff, ModuleCat.isZero_iff_subsingleton]
-      exact Module.subsingleton (ZMod 1) _
+    · exact X.isZero_singularHomology_zmod_one 0
 
 /-- If the singular homology of `X` with coefficients in `ℤ/m` vanishes in degree `n`, then
 multiplication by `m` on the integral homology `Hₙ(X; ℤ)` is onto. -/
@@ -509,8 +527,7 @@ theorem isZero_singularHomology_zmod_iff_forall_prime (X : TopCat.{u}) (m : ℕ)
   | zero => intro hm _; exact (hm rfl).elim
   | one =>
     intro _ _
-    rw [isZero_singularHomology_zmod_iff, ModuleCat.isZero_iff_subsingleton]
-    exact Module.subsingleton (ZMod 1) _
+    exact X.isZero_singularHomology_zmod_one n
   | prime p hp => exact fun _ h ↦ h p hp dvd_rfl
   | mul a b iha ihb =>
     intro hab h
