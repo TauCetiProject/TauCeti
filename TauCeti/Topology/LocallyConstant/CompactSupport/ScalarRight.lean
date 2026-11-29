@@ -59,29 +59,19 @@ variable (R : Type*) [CommSemiring R] (S : Type*) [CommSemiring S] [Algebra R S]
   (N : Type*) [AddCommMonoid N] [Module R N] [Module S N] [IsScalarTower R S N]
   (X : Type*) [TopologicalSpace X]
 
-/-- The bilinear map `(n, f) ↦ (x ↦ f x • n)` underlying `scalarRightHom`. -/
-private def scalarRightBil :
-    N →ₗ[S] compactlySupported R X R →ₗ[R] compactlySupported S X N where
-  toFun n :=
-    { toFun f := ⟨(f : LocallyConstant X R).map (· • n),
-        map_mem_compactlySupported f.property (zero_smul R n)⟩
-      map_add' f g := by
-        ext x
-        simp [add_smul]
-      map_smul' c f := by
-        ext x
-        simp [mul_smul] }
-  map_add' n m := by
-    ext f x
-    simp
-  map_smul' s n := by
-    ext f x
-    simpa using smul_comm ((f : LocallyConstant X R) x) s n
-
-/-- The natural map `N ⊗[R] C_c^∞(X, R) → C_c^∞(X, N)`, `n ⊗ f ↦ (x ↦ f x • n)`. On a Hausdorff
-space it is a linear equivalence, `scalarRight`. -/
+/-- The natural map `N ⊗[R] C_c^∞(X, R) → C_c^∞(X, N)`, `n ⊗ f ↦ (x ↦ f x • n)`: the restriction
+of `TauCeti.locallyConstantScalarRightHom` to compactly supported functions. On a Hausdorff space it
+is a linear equivalence, `scalarRight`. -/
 def scalarRightHom : N ⊗[R] compactlySupported R X R →ₗ[S] compactlySupported S X N :=
-  AlgebraTensorModule.lift (scalarRightBil R S N X)
+  (TauCeti.locallyConstantScalarRightHom R S N X ∘ₗ
+      AlgebraTensorModule.lTensor S N (compactlySupported R X R).subtype).codRestrict
+    (compactlySupported S X N) fun t ↦ by
+      induction t using TensorProduct.inductionOn with
+      | tmul n f =>
+        convert map_mem_compactlySupported (g := (· • n)) f.property (zero_smul R n)
+        ext
+        simp
+      | add t₁ t₂ h₁ h₂ => simpa only [map_add] using add_mem h₁ h₂
 
 variable {R S N X}
 
@@ -89,7 +79,7 @@ variable {R S N X}
 theorem scalarRightHom_tmul_apply (n : N) (f : compactlySupported R X R) (x : X) :
     (scalarRightHom R S N X (n ⊗ₜ f) : LocallyConstant X N) x =
       (f : LocallyConstant X R) x • n := by
-  simp [scalarRightHom, scalarRightBil]
+  simp [scalarRightHom]
 
 /-- After forgetting compact supports, `scalarRightHom` is
 `TauCeti.locallyConstantScalarRightHom` precomposed with the inclusion
@@ -98,9 +88,7 @@ theorem coe_scalarRightHom_eq_locallyConstantScalarRightHom (t : N ⊗[R] compac
     (scalarRightHom R S N X t : LocallyConstant X N) =
       TauCeti.locallyConstantScalarRightHom R S N X
         ((compactlySupported R X R).subtype.lTensor N t) := by
-  induction t using TensorProduct.inductionOn with
-  | tmul n f => ext; simp
-  | add t₁ t₂ h₁ h₂ => simp only [map_add, Submodule.coe_add, h₁, h₂]
+  simp [scalarRightHom]
 
 /-- **On a compact space `scalarRightHom` is bijective**, by
 `TauCeti.locallyConstantScalarRightHom_bijective`. -/
