@@ -14,20 +14,17 @@ public import TauCeti.Topology.CWComplex.Classical.Subcomplex
 Let `E` be a subcomplex of a finite relative CW complex `(C, D)`. The cells of `C` split into the
 cells of `E` and the cells of `C` relative to `E`
 (`Topology.RelCWComplex.Subcomplex.relCWComplex`), so the alternating cell counts add up. By
-relative Euler--Poincaré, applied to the three pairs `(C, D)`, `(E, D)` and `(C, E)` over a
-ring `k` satisfying the strong rank condition and rank--nullity with finitely generated
-coefficients `M`, the alternating sums of the finranks of relative singular homology add up in the
-same way:
+relative Euler--Poincaré, applied to the three pairs `(C, D)`, `(E, D)` and `(C, E)`, the
+alternating sums of the dimensions of relative singular homology add up in the same way:
 
 ```text
 χ(C, D) = χ(E, D) + χ(C, E).
 ```
 
 For an absolute finite CW complex `C` this reads `χ(C) = χ(E) + χ(C, E)`, where `χ(C, E)` is the
-alternating sum of the finranks of `Hᵢ(C, E; k)` over a ring `k` satisfying the strong rank
-condition and rank--nullity. Along a finite filtration `E₀ ≤ E₁ ≤ ⋯ ≤ Eₘ` of `C` by
-subcomplexes, the Euler characteristic of `Eₘ` is that of `E₀` plus the sum of the relative Euler
-characteristics of the strata `(Eⱼ₊₁, Eⱼ)`.
+alternating sum of the dimensions of `Hᵢ(C, E; k)` over a division ring `k`. Along a finite
+filtration `E₀ ≤ E₁ ≤ ⋯ ≤ Eₘ` of `C` by subcomplexes, the Euler characteristic of `Eₘ` is that of
+`E₀` plus the sum of the relative Euler characteristics of the strata `(Eⱼ₊₁, Eⱼ)`.
 
 ## Main results
 
@@ -36,7 +33,7 @@ characteristics of the strata `(Eⱼ₊₁, Eⱼ)`.
 * `TauCeti.finsum_finrank_singularHomology_subcomplexPair`: **relative Euler--Poincaré** for the
   pair `(C, E)`.
 * `TauCeti.finsum_finrank_singularHomology_eq_add_subcomplexPair`: `χ(C, D) = χ(E, D) + χ(C, E)`
-  for relative singular homology with finitely generated coefficients.
+  for relative singular homology with finite-dimensional coefficients.
 * `TauCeti.eulerChar_eq_add_finsum_finrank_singularHomology`: `χ(C) = χ(E) + χ(C, E)` for a finite
   CW complex `C`.
 * `TauCeti.eulerChar_eq_add_sum_finsum_finrank_singularHomology`: additivity along a finite
@@ -54,7 +51,7 @@ noncomputable section
 
 open CategoryTheory Module Topology Topology.RelCWComplex AlgebraicTopology
 
-universe u w
+universe w
 
 namespace TauCeti
 
@@ -86,11 +83,10 @@ theorem cwEulerChar_eq_add_finsum_card_compl [RelCWComplex.Finite C] (E : Subcom
   rw [← mul_add, Subcomplex.cell_def, Nat.card_coe_set_eq, Nat.card_coe_set_eq,
     ← Nat.cast_add, Set.ncard_add_ncard_compl]
 
-variable {k : Type u} [Ring k] [StrongRankCondition k] [HasRankNullity.{w} k]
-  (M : ModuleCat.{w} k) [Module.Finite k M]
+variable {k : Type w} [DivisionRing k] (M : ModuleCat.{w} k) [Module.Finite k M]
 
 /-- **Relative Euler--Poincaré for a subcomplex.** For a subcomplex `E` of a finite relative CW
-complex `C`, the alternating sum of the finranks of `Hᵢ(C, E; M)` is `finrank k M` times the
+complex `C`, the alternating sum of the dimensions of `Hᵢ(C, E; M)` is `dim M` times the
 alternating count of the cells of `C` not in `E`. -/
 theorem finsum_finrank_singularHomology_subcomplexPair [RelCWComplex.Finite C]
     (E : Subcomplex C) :
@@ -105,8 +101,8 @@ theorem finsum_finrank_singularHomology_subcomplexPair [RelCWComplex.Finite C]
   simpa only [Nat.card_congr (E.relCWComplexCellEquiv _)] using this
 
 /-- **Additivity of the Euler characteristic along a subcomplex.** For a subcomplex `E` of a
-finite relative CW complex `(C, D)` and finitely generated coefficients `M`, the alternating sum
-of the finranks of relative singular homology satisfies `χ(C, D) = χ(E, D) + χ(C, E)`. -/
+finite relative CW complex `(C, D)` and finite-dimensional coefficients `M`, the alternating sum
+of the dimensions of relative singular homology satisfies `χ(C, D) = χ(E, D) + χ(C, E)`. -/
 theorem finsum_finrank_singularHomology_eq_add_subcomplexPair [RelCWComplex.Finite C]
     (E : Subcomplex C) :
     ∑ᶠ i : ℕ, (-1 : ℤ) ^ i * finrank k
@@ -129,12 +125,11 @@ end Relative
 section Absolute
 
 variable {X : Type w} [TopologicalSpace X] [T2Space X] (C : Set X) [CWComplex C]
-  [RelCWComplex.Finite C] (k : Type w) [Ring k] [StrongRankCondition k] [HasRankNullity.{w} k]
+  [RelCWComplex.Finite C] (k : Type w) [DivisionRing k]
 
 /-- **Additivity of the Euler characteristic along a subcomplex.** For a subcomplex `E` of a
 finite CW complex `C`, `χ(C) = χ(E) + χ(C, E)`, where the relative Euler characteristic `χ(C, E)`
-is the alternating sum of the finranks of `Hᵢ(C, E; k)` over any ring `k` satisfying the strong
-rank condition and rank--nullity. -/
+is the alternating sum of the dimensions of `Hᵢ(C, E; k)` over any division ring `k`. -/
 theorem eulerChar_eq_add_finsum_finrank_singularHomology (E : Subcomplex C) :
     eulerChar C = eulerChar (E : Set X) + ∑ᶠ i : ℕ, (-1 : ℤ) ^ i * finrank k
       ((TopPair.ofInclusion (X := TopCat.of X) E.subset_complex).singularHomology
@@ -147,8 +142,7 @@ theorem eulerChar_eq_add_finsum_finrank_singularHomology (E : Subcomplex C) :
 /-- **Additivity of the Euler characteristic along a filtration by subcomplexes.** For a finite
 filtration `E₀ ≤ E₁ ≤ ⋯ ≤ Eₘ` by subcomplexes of a finite CW complex, the Euler characteristic
 of `Eₘ` is that of `E₀` plus the relative Euler characteristics `χ(Eⱼ₊₁, Eⱼ)` of the strata,
-computed by singular homology over any ring `k` satisfying the strong rank condition and
-rank--nullity. -/
+computed by singular homology over any division ring `k`. -/
 theorem eulerChar_eq_add_sum_finsum_finrank_singularHomology {E : ℕ → Subcomplex C} {m : ℕ}
     (hE : ∀ j < m, E j ≤ E (j + 1)) :
     eulerChar (E m : Set X) = eulerChar (E 0 : Set X) +
