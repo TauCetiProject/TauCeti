@@ -55,8 +55,10 @@ Barban–Davenport–Halberstam theorems bound.
 * `ArithmeticFunction.arithmeticDiscrepancy_one_modulus`,
   `ArithmeticFunction.arithmeticDiscrepancy_of_lt_one`: the discrepancy vanishes
   at the modulus `1` and for `x < 1`.
-* `ArithmeticFunction.sum_arithmeticDiscrepancy_eq_zero`: in characteristic zero
-  the sum of the discrepancies over the reduced residues `0 ≤ a < q` is `0`.
+* `ArithmeticFunction.sum_arithmeticDiscrepancy_eq_zero_of_totient_ne_zero`,
+  `ArithmeticFunction.sum_arithmeticDiscrepancy_eq_zero`: when `φ(q) ≠ 0` in `R`, in particular
+  in characteristic zero, the sum of the discrepancies over the reduced residues `0 ≤ a < q` is
+  `0`.
 * `ArithmeticFunction.arithmeticDiscrepancy_eq_sum_dirichletCharacter`: for
   complex `f`, the expansion over the nonprincipal characters, for `a` prime to `q`.
 
@@ -177,17 +179,16 @@ theorem arithmeticDiscrepancy_of_lt_one (f : ArithmeticFunction R) (hx : x < 1) 
   · simp
   · simp [arithmeticDiscrepancy_of_ne_zero _ _ hq, Nat.floor_eq_zero.2 hx]
 
-/-- **The discrepancies sum to zero over the reduced residues.** In characteristic zero, the sum
-of `D_f(x; q, a)` over the residues `0 ≤ a < q` prime to `q` is `0`. -/
-theorem sum_arithmeticDiscrepancy_eq_zero [CharZero R] (f : ArithmeticFunction R) (x : ℝ)
-    (q : ℕ) :
+/-- **The discrepancies sum to zero over the reduced residues.** If `φ(q)` is nonzero in `R`, the
+sum of `D_f(x; q, a)` over the residues `0 ≤ a < q` prime to `q` is `0`. -/
+theorem sum_arithmeticDiscrepancy_eq_zero_of_totient_ne_zero (f : ArithmeticFunction R) (x : ℝ)
+    (hφ : (q.totient : R) ≠ 0) :
     ∑ a ∈ (range q).filter (fun a : ℕ ↦ a.Coprime q), arithmeticDiscrepancy f x q a = 0 := by
-  rcases eq_or_ne q 0 with rfl | hq
-  · simp
+  have hq : q ≠ 0 := by
+    rintro rfl
+    simp at hφ
   have hcard : #((range q).filter fun a : ℕ ↦ a.Coprime q) = q.totient := by
     rw [Nat.totient_eq_card_coprime, filter_congr fun a _ ↦ Nat.coprime_comm]
-  have hφ : (q.totient : R) ≠ 0 :=
-    Nat.cast_ne_zero.2 (Nat.totient_pos.2 (Nat.pos_of_ne_zero hq)).ne'
   -- Each `n` prime to `q` lies in the progression of exactly one reduced residue, `n % q`.
   have hfib := sum_fiberwise_of_maps_to (s := (Icc 1 ⌊x⌋₊).filter fun n : ℕ ↦ n.Coprime q)
     (t := (range q).filter fun a : ℕ ↦ a.Coprime q) (g := fun n ↦ n % q) (fun n hn ↦ mem_filter.2
@@ -213,6 +214,16 @@ theorem sum_arithmeticDiscrepancy_eq_zero [CharZero R] (f : ArithmeticFunction R
   simp only [arithmeticDiscrepancy_of_ne_zero _ _ hq, sum_sub_distrib, sum_const, hcard,
     nsmul_eq_mul]
   rw [hsum, mul_inv_cancel_left₀ hφ, sub_self]
+
+/-- In characteristic zero, the sum of `D_f(x; q, a)` over the residues `0 ≤ a < q` prime to `q`
+is `0`, for every modulus `q`. -/
+theorem sum_arithmeticDiscrepancy_eq_zero [CharZero R] (f : ArithmeticFunction R) (x : ℝ)
+    (q : ℕ) :
+    ∑ a ∈ (range q).filter (fun a : ℕ ↦ a.Coprime q), arithmeticDiscrepancy f x q a = 0 := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · simp
+  · exact sum_arithmeticDiscrepancy_eq_zero_of_totient_ne_zero f x
+      (Nat.cast_ne_zero.2 (Nat.totient_pos.2 (Nat.pos_of_ne_zero hq)).ne')
 
 open scoped Classical in
 /-- **The discrepancy as a sum over the nonprincipal characters.** For `a` prime to `q`,
