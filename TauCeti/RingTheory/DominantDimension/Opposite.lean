@@ -8,10 +8,8 @@ module
 public import Mathlib.RingTheory.Artinian.Defs
 public import TauCeti.RingTheory.DominantDimension.Basic
 
-import Mathlib.Algebra.Category.ModuleCat.Algebra
 import TauCeti.RingTheory.Finiteness.Faithful
 import TauCeti.RingTheory.MatlisDuality.ArtinAlgebra
-import TauCeti.RingTheory.Morita.DominantDimension
 
 /-!
 # Positive dominant dimension of an Artin algebra
@@ -23,6 +21,14 @@ finite power of this dual contains the regular right module.
 
 This is the first-term case of left–right symmetry for dominant dimension. It is the
 left–right symmetry of the QF-3 condition for Artin algebras.
+
+## Main results
+
+* `TauCeti.one_le_dominantDimension_of_faithfulSMul`: an algebra with a faithful
+  projective-injective module that is finitely generated over the base ring has positive dominant
+  dimension.
+* `TauCeti.one_le_dominantDimension_mulOpposite_iff`: an Artin algebra has positive right dominant
+  dimension exactly when it has positive left dominant dimension.
 
 ## References
 
@@ -42,7 +48,30 @@ open scoped ModuleCat.Algebra
 
 namespace TauCeti
 
-universe u v
+universe u v w
+
+/-- **A faithful finitely generated projective-injective module gives positive dominant
+dimension.** Let `A` be an algebra over a commutative ring `R` and `P` a faithful `A`-module that
+is finitely generated over `R`. If `P` is projective and injective over `A`, then the regular
+module embeds into a finite power of `P`, so `A` has positive dominant dimension. -/
+theorem one_le_dominantDimension_of_faithfulSMul (R : Type u) [CommRing R] (A : Type v) [Ring A]
+    [Algebra R A] (P : Type w) [AddCommGroup P] [Module R P] [Module A P] [IsScalarTower R A P]
+    [Module.Finite R P] [FaithfulSMul A P] [Module.Projective A P] [Module.Injective A P] :
+    1 ≤ dominantDimension A := by
+  obtain ⟨n, g, hg⟩ := exists_injective_pi_of_faithfulSMul R A P
+  -- The finite power can be placed in the universe of the regular module.
+  have : Module.Finite A P := .of_restrictScalars_finite R A P
+  have : Small.{v} (Fin n → P) := Module.Finite.small A _
+  have : Small.{w} A := small_of_injective hg
+  let e := (Shrink.linearEquiv.{v} A (Fin n → P)).symm
+  have : Module.Injective A (Shrink.{v} (Fin n → P)) :=
+    Module.Injective.of_ringEquiv (RingEquiv.refl A) e
+  let g' := ModuleCat.ofHom (e.toLinearMap ∘ₗ g)
+  rw [dominantDimension_eq_dominantDimension_of]
+  exact CategoryTheory.one_le_dominantDimension_iff.2
+    ⟨_, g', (ModuleCat.mono_iff_injective g').2 (e.injective.comp hg),
+      (IsProjective.iff_projective _).1 inferInstance,
+      Module.injective_object_of_injective_module _ _⟩
 
 variable (R : Type u) [CommRing R] [IsArtinianRing R]
   (A : Type v) [Ring A] [Algebra R A] [Module.Finite R A]
@@ -58,27 +87,16 @@ private theorem one_le_dominantDimension_op (h : 1 ≤ dominantDimension A) :
   have := hι.moduleInjective
   have : Module.Projective A P := (IsProjective.iff_projective P).2 hp
   have : Module.Injective A P := Module.injective_module_of_injective_object A P
-  let D := MatlisDual R E P
   have : Module.Finite R P := .trans A P
-  have : Module.Finite R D := hι.finite_matlisDual P
-  have : FaithfulSMul Aᵐᵒᵖ D := (MatlisDual.faithfulSMul_op_iff
+  have : Module.Finite R (MatlisDual R E P) := hι.finite_matlisDual P
+  have : FaithfulSMul Aᵐᵒᵖ (MatlisDual R E P) := (MatlisDual.faithfulSMul_op_iff
     (MatlisDual.injective_evalₗ (N := P)
       (nontrivial_linearMap_of_isMaximal hι.length_quotient_linearMap_eq_one))).2 hP
-  have : Module.Projective Aᵐᵒᵖ D := hι.moduleProjective_op_matlisDual_of_injective
-  have : Module.Injective Aᵐᵒᵖ D := hι.moduleInjective_op_matlisDual_iff_projective.2 ‹_›
-  obtain ⟨n, g, hg⟩ := exists_injective_pi_of_faithfulSMul R Aᵐᵒᵖ D
-  -- The finite power can be placed in the universe of the regular module.
-  have : Module.Finite Aᵐᵒᵖ D := .of_restrictScalars_finite R Aᵐᵒᵖ D
-  have : Small.{v} (Fin n → D) := Module.Finite.small Aᵐᵒᵖ _
-  let e := (Shrink.linearEquiv.{v} Aᵐᵒᵖ (Fin n → D)).symm
-  have : Module.Injective Aᵐᵒᵖ (Shrink.{v} (Fin n → D)) :=
-    (Module.Baer.of_equiv e (Module.Baer.of_injective inferInstance)).injective
-  let g' := ModuleCat.ofHom (e.toLinearMap ∘ₗ g)
-  rw [dominantDimension_eq_dominantDimension_of]
-  exact CategoryTheory.one_le_dominantDimension_iff.2
-    ⟨_, g', (ModuleCat.mono_iff_injective g').2 (e.injective.comp hg),
-      (IsProjective.iff_projective _).1 (.of_equiv' e),
-      Module.injective_object_of_injective_module _ _⟩
+  have : Module.Projective Aᵐᵒᵖ (MatlisDual R E P) :=
+    hι.moduleProjective_op_matlisDual_of_injective
+  have : Module.Injective Aᵐᵒᵖ (MatlisDual R E P) :=
+    hι.moduleInjective_op_matlisDual_iff_projective.2 ‹_›
+  exact one_le_dominantDimension_of_faithfulSMul R Aᵐᵒᵖ (MatlisDual R E P)
 
 include R in
 /-- An Artin algebra has positive right dominant dimension exactly when it has positive

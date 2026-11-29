@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.FinitePresentation
 public import TauCeti.Algebra.Category.ModuleCat.DominantDimension
 public import TauCeti.Algebra.Module.Injective.Int
 
+import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.LinearAlgebra.Exact
 
@@ -38,6 +39,7 @@ version is not defined here.
 
 ## Main results
 
+* `RingEquiv.dominantDimension_eq`: isomorphic rings have the same dominant dimension.
 * `TauCeti.natCast_le_dominantDimension_iff`: `n ≤ dom.dim Γ` exactly when there is a
   coresolution with `n` terms by finitely generated projective-injective modules.
 * `TauCeti.two_le_dominantDimension_iff`: `dom.dim Γ ≥ 2` exactly when `Γ` has an injective
@@ -82,6 +84,16 @@ noncomputable def dominantDimension (Γ : Type u) [Ring Γ] : ℕ∞ :=
 theorem dominantDimension_eq_dominantDimension_of (Γ : Type u) [Ring Γ] :
     dominantDimension Γ = CategoryTheory.dominantDimension (ModuleCat.of Γ Γ) :=
   (rfl)
+
+/-- **Isomorphic rings have the same dominant dimension.** Restricting scalars along the
+isomorphism turns the regular module of one ring into the regular module of the other. -/
+theorem _root_.RingEquiv.dominantDimension_eq {A B : Type u} [Ring A] [Ring B] (e : A ≃+* B) :
+    dominantDimension A = dominantDimension B := by
+  let F := ModuleCat.restrictScalars.{u} e.toRingHom
+  let i : A ≃ₗ[A] F.obj (ModuleCat.of B B) :=
+    { e.toAddEquiv with map_smul' := fun a x ↦ map_mul e a x }
+  rw [dominantDimension_eq_dominantDimension_of B, ← F.dominantDimension_obj]
+  exact dominantDimension_eq_of_iso i.toModuleIso
 
 /-- **The dominant dimension of a ring through finitely generated modules.** `n ≤ dom.dim Γ`
 exactly when `Γ` has a coresolution `0 → Γ → I⁰ → ⋯ → Iⁿ⁻¹` by finitely generated projective and

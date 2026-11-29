@@ -504,23 +504,46 @@ theorem MatlisDual.evalₗ_apply (N : Type w) [AddCommGroup N] [Module R N] (x :
     equivLinearMap R E _ (evalₗ R E N x) φ = equivLinearMap R E N φ x :=
   (rfl)
 
+/-- Evaluation into the bidual is injective exactly when the maps `N → E` separate points. -/
+private theorem MatlisDual.eq_of_forall_apply_eq {N : Type w} [AddCommGroup N] [Module R N]
+    (hN : Function.Injective (evalₗ R E N)) (x y : N) (h : ∀ φ : N →ₗ[R] E, φ x = φ y) : x = y :=
+  hN (MatlisDual.ext fun φ ↦ h (equivLinearMap R E N φ))
+
+section Faithful
+
+variable {A : Type t} [Ring A] [Algebra R A] {N : Type w} [AddCommGroup N] [Module R N]
+
+/-- A left module is faithful if its dual is faithful over the opposite ring. -/
+theorem MatlisDual.faithfulSMul_of_faithfulSMul_op [Module A N] [IsScalarTower R A N]
+    [FaithfulSMul Aᵐᵒᵖ (MatlisDual R E N)] : FaithfulSMul A N :=
+  faithfulSMul_of_injective_linearMapOpAction R N E fun _ _ hab ↦
+    FaithfulSMul.eq_of_smul_eq_smul (α := MatlisDual R E N) fun φ ↦ LinearMap.congr_fun hab φ
+
 /-- When evaluation into the bidual is injective, the dual of a left module is faithful over
 the opposite ring exactly when the original module is faithful. -/
-theorem MatlisDual.faithfulSMul_op_iff {A : Type t} [Ring A] [Algebra R A]
-    {N : Type w} [AddCommGroup N] [Module R N] [Module A N] [IsScalarTower R A N]
+@[simp]
+theorem MatlisDual.faithfulSMul_op_iff [Module A N] [IsScalarTower R A N]
     (hN : Function.Injective (evalₗ R E N)) :
-    FaithfulSMul Aᵐᵒᵖ (MatlisDual R E N) ↔ FaithfulSMul A N := by
-  constructor
-  · intro h
-    refine ⟨fun {a b} hab ↦ MulOpposite.op_injective ?_⟩
-    exact h.eq_of_smul_eq_smul fun φ ↦ MatlisDual.ext fun x ↦ by
-      simpa only [smul_op_apply, unop_op] using congrArg (equivLinearMap R E N φ) (hab x)
-  · intro h
-    refine ⟨fun {a b} hab ↦ MulOpposite.unop_injective (h.eq_of_smul_eq_smul fun x ↦ hN ?_)⟩
-    apply MatlisDual.ext
-    intro φ
-    simpa only [evalₗ_apply, smul_op_apply] using
-      congrArg (fun ψ ↦ equivLinearMap R E N ψ x) (hab φ)
+    FaithfulSMul Aᵐᵒᵖ (MatlisDual R E N) ↔ FaithfulSMul A N :=
+  ⟨fun _ ↦ faithfulSMul_of_faithfulSMul_op (R := R) (E := E), fun _ ↦ ⟨fun {_ _} hab ↦
+    injective_linearMapOpAction R N E (eq_of_forall_apply_eq hN) (LinearMap.ext hab)⟩⟩
+
+/-- A right module is faithful if its dual is faithful. -/
+theorem MatlisDual.faithfulSMul_op_of_faithfulSMul [Module Aᵐᵒᵖ N] [IsScalarTower R Aᵐᵒᵖ N]
+    [FaithfulSMul A (MatlisDual R E N)] : FaithfulSMul Aᵐᵒᵖ N :=
+  faithfulSMul_of_injective_linearMapRightAction R N E fun _ _ hab ↦
+    FaithfulSMul.eq_of_smul_eq_smul (α := MatlisDual R E N) fun φ ↦ LinearMap.congr_fun hab φ
+
+/-- When evaluation into the bidual is injective, the dual of a right module is faithful exactly
+when the original module is faithful. -/
+@[simp]
+theorem MatlisDual.faithfulSMul_iff [Module Aᵐᵒᵖ N] [IsScalarTower R Aᵐᵒᵖ N]
+    (hN : Function.Injective (evalₗ R E N)) :
+    FaithfulSMul A (MatlisDual R E N) ↔ FaithfulSMul Aᵐᵒᵖ N :=
+  ⟨fun _ ↦ faithfulSMul_op_of_faithfulSMul (R := R) (E := E), fun _ ↦ ⟨fun {_ _} hab ↦
+    injective_linearMapRightAction R N E (eq_of_forall_apply_eq hN) (LinearMap.ext hab)⟩⟩
+
+end Faithful
 
 variable [Module.Injective R E] [Small.{v} R] {A : Type t} [Ring A] [Algebra R A]
   {N : Type w} [AddCommGroup N] [Module R N]
