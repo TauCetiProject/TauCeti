@@ -348,8 +348,7 @@ theorem rotatingLineConjWirtingerDerivL_surjective (hk : -1 ≤ k) (hα0 : 0 < �
     rw [range_rotatingLineConjWirtingerDerivL hα0 hα1,
       LinearMap.ker_eq_top.2 (Subsingleton.elim _ _)]
     trivial
-  obtain ⟨u, hu⟩ := hf
-  exact ⟨u, hu⟩
+  exact LinearMap.mem_range.1 hf
 
 /-- **The pairing with the adjoint solutions is onto.** For `0 < α ≤ 1`, every functional on the
 adjoint kernel is the pairing with some `f ∈ C^{0,α}(D)`: an adjoint solution `g`, which is `-I`

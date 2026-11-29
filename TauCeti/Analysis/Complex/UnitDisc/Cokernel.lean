@@ -440,7 +440,7 @@ private theorem integrableOn_discExtend_mul (g : unitDiscAdjointKernel k) {F : �
     measurableSet_ball ball_subset_closedBall).re.congr_fun (fun z hz ↦ ?_) measurableSet_ball
   rw [Function.ExtendByZero.linearMap_val_apply_of_domRestrict_eq ℝ hgv
     (ball_subset_closedBall hz)]
-  rfl
+  exact RCLike.re_to_complex
 
 section Pairing
 
