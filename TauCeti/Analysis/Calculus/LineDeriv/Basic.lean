@@ -34,7 +34,9 @@ differentiable; multiplication by `0` gives `0` on both sides.
 A differentiable map that is affine near `0` along a line `s ↦ w + s • d` has the slope of that
 line as its derivative at `w` in the direction `d` (`DifferentiableAt.fderiv_apply_eq_of_add_smul`).
 The derivative of the restriction of any function to a line is its directional derivative along
-the line (`TauCeti.deriv_comp_add_smul_eq_lineDeriv`), and a function whose restriction to a line
+the line (`TauCeti.deriv_comp_add_smul_eq_lineDeriv`). For a coordinate line,
+`HasLineDerivAt.hasDerivAt_update` gives the derivative of the coordinate slice. A function
+whose restriction to a line
 is a translate of a differentiable function of one variable has the derivative of that function as
 its directional derivative (`HasDerivAt.hasLineDerivAt_of_add_smul`); for a function
 differentiable at the base point, this computes its derivative in the direction of the line
@@ -80,6 +82,21 @@ theorem _root_.HasDerivAt.hasLineDerivAt_of_add_smul {E : Type*} [AddCommGroup E
   unfold HasLineDerivAt
   rw [← add_zero c] at hg
   exact (hg.comp_const_add c 0).congr_of_eventuallyEq hf
+
+/-- The directional derivative along coordinate `i` differentiates the slice obtained by
+varying only that coordinate. -/
+theorem _root_.HasLineDerivAt.hasDerivAt_update {ι : Type*} [DecidableEq ι]
+    {f : (ι → 𝕜) → F} {f' : F} {x : ι → 𝕜} {i : ι}
+    (h : HasLineDerivAt 𝕜 f f' x (Pi.single i 1)) :
+    HasDerivAt (fun t ↦ f (Function.update x i t)) f' (x i) := by
+  have hslice (t : 𝕜) : x + (t - x i) • Pi.single i 1 = Function.update x i t := by
+    ext j
+    rcases eq_or_ne j i with rfl | hj
+    · simp
+    · simp [Function.update_of_ne hj, Pi.single_eq_of_ne hj]
+  have hd : HasDerivAt (fun s : 𝕜 ↦ f (x + s • Pi.single i 1)) f' (x i - x i) := by
+    rwa [sub_self]
+  simpa only [hslice] using HasDerivAt.comp_sub_const (x i) (x i) hd
 
 /-- If `f` is differentiable at `x`, `f (x + t • v) = g (c + t)` for every scalar `t` near `0` and
 `g` has derivative `g'` at `c`, then the derivative of `f` at `x` sends `v` to `g'`. -/

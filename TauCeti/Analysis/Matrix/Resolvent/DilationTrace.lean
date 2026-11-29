@@ -10,6 +10,7 @@ public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Trace
+public import TauCeti.Analysis.Matrix.Trace.Normalized
 import Mathlib.Algebra.Polynomial.Coeff
 import Mathlib.Algebra.Polynomial.Eval.Defs
 import TauCeti.Analysis.Matrix.L2OpNorm
@@ -19,10 +20,11 @@ import TauCeti.Data.Matrix.Block
 # Traces of off-diagonal block resolvents
 
 The two diagonal blocks of the resolvent of an off-diagonal matrix have the same trace when
-the two index sets agree. On the imaginary axis the trace of a Hermitian off-diagonal
-resolvent is purely imaginary. Conjugation by the diagonal sign matrix relates opposite
-shifts. The square and operator norm of the dilation of a scalar matrix give the
-coefficients and bounds for the scalar-shift resolvent equation.
+the two index sets agree. We use the totalized matrix inverse, which is zero at a singular
+shift, including at height zero for a singular dilation. On the imaginary axis the trace
+of a Hermitian off-diagonal resolvent is purely imaginary. Conjugation by the diagonal sign
+matrix relates opposite shifts. The square and operator norm of the dilation of a scalar
+matrix give the coefficients and bounds for the scalar-shift resolvent equation.
 -/
 
 public section
@@ -34,7 +36,7 @@ namespace Matrix
 variable {n m 𝕜 : Type*} [Fintype n] [Fintype m] [DecidableEq n] [DecidableEq m] [CommRing 𝕜]
 
 /-- The resolvents at opposite shifts of an off-diagonal block matrix differ by a sign and
-conjugation by the diagonal sign matrix. This includes singular shifts. -/
+conjugation by the diagonal sign matrix, using the totalized inverse at singular shifts. -/
 theorem inv_fromBlocks_zero_add_smul_one (A : Matrix n m 𝕜) (B : Matrix m n 𝕜) (w : 𝕜) :
     (fromBlocks 0 A B 0 + w • 1)⁻¹ =
       -(fromBlocks 1 0 0 (-1) * (fromBlocks 0 A B 0 - w • 1)⁻¹ * fromBlocks 1 0 0 (-1)) := by
@@ -45,8 +47,10 @@ theorem inv_fromBlocks_zero_add_smul_one (A : Matrix n m 𝕜) (B : Matrix m n �
   have hH : J * H * J = -H := by
     simp [J, H, fromBlocks_multiply, fromBlocks_neg]
   have hS : J * (H - w • 1) * J = -(H + w • 1) := by
-    rw [Matrix.mul_sub, sub_mul, hH, Matrix.mul_smul, Matrix.mul_one, smul_mul_assoc, hJ,
-      neg_add_rev, sub_eq_add_neg, add_comm]
+    calc
+      _ = J * H * J - w • (J * J) := by
+        simp only [Matrix.mul_sub, sub_mul, Matrix.mul_smul, Matrix.mul_one, smul_mul_assoc]
+      _ = _ := by rw [hH, hJ, neg_add_rev, sub_eq_add_neg, add_comm]
   have h := congrArg (fun M : Matrix (n ⊕ m) (n ⊕ m) 𝕜 ↦ M⁻¹) hS
   rw [mul_inv_rev, mul_inv_rev, hJinv, ← Matrix.mul_assoc] at h
   have hneg : (-1 : Matrix (n ⊕ m) (n ⊕ m) 𝕜)⁻¹ = -1 := inv_eq_left_inv (by simp)
@@ -64,13 +68,12 @@ theorem trace_toBlocks₁₁_inv_fromBlocks_zero_sub_smul_one_eq
   let S := H - (Polynomial.X : Polynomial 𝕜) • 1
   let C := S.adjugate
   -- The adjugate identities give equality after multiplying the traces by the indeterminate.
-  have hl := congrArg (fun M : Matrix (n ⊕ n) (n ⊕ n) (Polynomial 𝕜) ↦ M.toBlocks₁₁.trace)
-    (mul_adjugate S)
-  have hr := congrArg (fun M : Matrix (n ⊕ n) (n ⊕ n) (Polynomial 𝕜) ↦ M.toBlocks₂₂.trace)
-    (adjugate_mul S)
-  -- Reduce the trace projections so the block multiplication lemmas apply.
-  change (S * C).toBlocks₁₁.trace = _ at hl
-  change (C * S).toBlocks₂₂.trace = _ at hr
+  have hl : (S * C).toBlocks₁₁.trace =
+      (S.det • (1 : Matrix (n ⊕ n) (n ⊕ n) (Polynomial 𝕜))).toBlocks₁₁.trace :=
+    congrArg (fun M ↦ M.toBlocks₁₁.trace) (mul_adjugate S)
+  have hr : (C * S).toBlocks₂₂.trace =
+      (S.det • (1 : Matrix (n ⊕ n) (n ⊕ n) (Polynomial 𝕜))).toBlocks₂₂.trace :=
+    congrArg (fun M ↦ M.toBlocks₂₂.trace) (adjugate_mul S)
   simp only [S, sub_mul, smul_mul_assoc, Matrix.one_mul, H, toBlocks₁₁_sub, toBlocks₁₁_mul,
     toBlocks₁₁_smul, toBlocks_fromBlocks₁₁, toBlocks_fromBlocks₁₂, Matrix.zero_mul, zero_add,
     trace_sub, trace_smul, smul_eq_mul, toBlocks₁₁_one] at hl
@@ -96,7 +99,8 @@ theorem trace_toBlocks₁₁_inv_fromBlocks_zero_sub_smul_one_eq
 
 open Complex in
 /-- At a purely imaginary shift the trace of the Hermitian dilation resolvent is purely
-imaginary. -/
+imaginary, with the totalized inverse at singular shifts. -/
+@[simp]
 theorem re_trace_inv_fromBlocks_zero_conjTranspose_sub_smul_one
     (A : Matrix n m ℂ) (η : ℝ) :
     ((fromBlocks 0 A Aᴴ 0 - ((η : ℂ) * I) • 1)⁻¹.trace).re = 0 := by
@@ -151,6 +155,54 @@ theorem l2_opNorm_fromBlocks_zero_smul_one_conjTranspose_le
   have hsq : ‖H‖ ^ 2 ≤ ‖z‖ ^ 2 := h.symm.le.trans <|
     mul_le_of_le_one_right (sq_nonneg _) l2_opNorm_one_le
   exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq
+
+/-- For a resolvent of an off-diagonal matrix with square blocks, the normalized trace
+of the full matrix equals the normalized trace of its upper-left block. -/
+theorem normalizedTraceCLM_inv_fromBlocks_zero_sub_smul_one_eq (A B : Matrix n n K) (w : K) :
+    let R := (fromBlocks 0 A B 0 - w • 1)⁻¹
+    normalizedTraceCLM R = normalizedTraceCLM R.toBlocks₁₁ := by
+  intro R
+  have htrace : R.trace = R.toBlocks₁₁.trace + R.toBlocks₂₂.trace := by
+    conv_lhs => rw [← fromBlocks_toBlocks R, trace_fromBlocks]
+  rw [← trace_toBlocks₁₁_inv_fromBlocks_zero_sub_smul_one_eq A B w, ← two_mul] at htrace
+  rw [normalizedTraceCLM_apply, normalizedTraceCLM_apply, htrace, Fintype.card_sum,
+    Nat.cast_add, ← two_mul]
+  by_cases hn : (Fintype.card n : K) = 0
+  · simp [hn]
+  · field_simp
+
+/-- An equation for a matrix multiplied by a shifted scalar dilation gives a scalar
+equation for its normalized trace, with the error multiplied by the opposite shift. -/
+theorem normalizedTraceCLM_fromBlocks_zero_smul_one_polynomial [Nonempty n] (z c : K)
+    (M E : Matrix (n ⊕ n) (n ⊕ n) K)
+    (h : let D : Matrix n n K := z • 1
+         (fromBlocks 0 D Dᴴ 0 - c • 1) * M = 1 + E) :
+    let D : Matrix n n K := z • 1
+    let H := fromBlocks 0 D Dᴴ 0
+    (((‖z‖ ^ 2 : ℝ) : K) - c ^ 2) * normalizedTraceCLM M - c =
+      normalizedTraceCLM ((H + c • 1) * E) := by
+  intro D H
+  have hsq : H * H = ((‖z‖ ^ 2 : ℝ) : K) • 1 :=
+    fromBlocks_zero_smul_one_conjTranspose_mul_self n z
+  have hprod : (H + c • 1) * (H - c • 1) = (((‖z‖ ^ 2 : ℝ) : K) - c ^ 2) • 1 := by
+    have hcomm : (c • 1) * H = H * (c • 1) := by
+      simp only [smul_mul_assoc, Matrix.one_mul, Matrix.mul_smul, Matrix.mul_one]
+    calc
+      _ = H * H - (c • 1) * (c • 1) := by
+        simp only [Matrix.add_mul, Matrix.mul_sub, hcomm]
+        abel
+      _ = _ := by rw [hsq, smul_mul_assoc, Matrix.one_mul, smul_smul, ← sq, sub_smul]
+  have hmat : (H + c • 1) * ((H - c • 1) * M) = (H + c • 1) * (1 + E) :=
+    congrArg (fun X ↦ (H + c • 1) * X) h
+  rw [← Matrix.mul_assoc, hprod, smul_mul_assoc, Matrix.one_mul, Matrix.mul_add, Matrix.mul_one]
+    at hmat
+  have htrace : normalizedTraceCLM H = 0 := by
+    simp [normalizedTraceCLM_apply, H, trace_fromBlocks]
+  have htr := congrArg normalizedTraceCLM hmat
+  simp only [map_add, map_smul, htrace, normalizedTraceCLM_one, zero_add, smul_eq_mul,
+    mul_one] at htr
+  rw [htr]
+  abel
 
 end Scalar
 

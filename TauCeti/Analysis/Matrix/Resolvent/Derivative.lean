@@ -14,6 +14,7 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import TauCeti.Analysis.Matrix.Trace.Rank
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
+import TauCeti.Analysis.Calculus.FDeriv.Mul
 
 /-!
 # Derivative of a matrix resolvent
@@ -48,6 +49,34 @@ noncomputable section
 open scoped Matrix.Norms.L2Operator ContDiff Nat
 
 attribute [local instance] Matrix.l2OpNormedAlgebraReal
+
+/-- The Fréchet derivative of the resolvent of a matrix family is `v ↦ -R * A' v * R`,
+where `R = (A x - z • 1)⁻¹`. The shifted matrix need only be invertible at `x`. -/
+theorem HasFDerivAt.matrix_inv_sub_smul_one {𝕜 K n E : Type*} [RCLike K]
+    [Fintype n] [DecidableEq n] [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] [NormedAlgebra 𝕜 (Matrix n n K)] {A : E → Matrix n n K}
+    {A' : E →L[𝕜] Matrix n n K} {x : E} {z : K} (hA : HasFDerivAt A A' x)
+    (hz : IsUnit (A x - z • 1)) :
+    HasFDerivAt (fun y ↦ (A y - z • 1)⁻¹)
+      (-(ContinuousLinearMap.mulLeftRight 𝕜 _ (A x - z • 1)⁻¹ (A x - z • 1)⁻¹ ∘L A')) x := by
+  simpa only [Matrix.nonsing_inv_eq_ringInverse] using (hA.sub_const (z • 1)).ringInverse hz
+
+/-- The real Fréchet derivative of an entry of a matrix resolvent at an invertible shifted
+matrix is the corresponding entry of the matrix derivative. -/
+theorem HasFDerivAt.matrix_inv_sub_smul_one_apply {K n E : Type*} [RCLike K]
+    [Fintype n] [DecidableEq n] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {A : E → Matrix n n K} {A' : E →L[ℝ] Matrix n n K} {x : E} {z : K}
+    (hA : HasFDerivAt A A' x) (hz : IsUnit (A x - z • 1)) (i j : n) :
+    HasFDerivAt (fun y ↦ (A y - z • 1)⁻¹ i j)
+      ((Matrix.entryLinearMap ℝ K i j).toContinuousLinearMap ∘L
+        (-(ContinuousLinearMap.mulLeftRight ℝ _ (A x - z • 1)⁻¹ (A x - z • 1)⁻¹ ∘L A'))) x := by
+  let e := (Matrix.entryLinearMap ℝ K i j).toContinuousLinearMap
+  have heq : (fun y ↦ (A y - z • 1)⁻¹ i j) = e ∘ (fun y ↦ (A y - z • 1)⁻¹) := by
+    funext y
+    simp only [Function.comp_apply, e, LinearMap.coe_toContinuousLinearMap',
+      Matrix.entryLinearMap_apply]
+  rw [heq]
+  exact e.hasFDerivAt.comp x (hA.matrix_inv_sub_smul_one hz)
 
 namespace Matrix
 

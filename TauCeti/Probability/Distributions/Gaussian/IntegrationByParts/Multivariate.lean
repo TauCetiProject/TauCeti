@@ -9,10 +9,10 @@ public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
 public import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Multivariate
-import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.Calculus.FDeriv.WithLp
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
+import TauCeti.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.Distributions.Gaussian.Independence
 
@@ -274,17 +274,8 @@ theorem integral_apply_sub_smul_eq_smul_integral_lineDeriv_pi_gaussianReal {ι E
   have hd (x : ι → ℝ) (t : ℝ) :
       HasDerivAt (fun y ↦ f (Function.update x i y))
         (lineDeriv ℝ f (Function.update x i t) (Pi.single i 1)) t := by
-    have hupdate (y : ℝ) :
-        Function.update x i t + (y - t) • Pi.single i 1 = Function.update x i y := by
-      ext j
-      rcases eq_or_ne j i with rfl | hj
-      · simp
-      · simp [Function.update_of_ne hj, Pi.single_eq_of_ne hj]
-    have hs : HasDerivAt (fun s : ℝ ↦ f (Function.update x i t + s • Pi.single i 1))
-        (lineDeriv ℝ f (Function.update x i t) (Pi.single i 1)) (t - t) := by
-      rw [sub_self]
-      exact (hf _).hasLineDerivAt
-    simpa only [hupdate] using HasDerivAt.comp_sub_const t t hs
+    simpa only [Function.update_self, Function.update_idem] using
+      (hf (Function.update x i t)).hasLineDerivAt.hasDerivAt_update
   have hh := integral_prod_gaussianReal_sub_smul_eq_smul_integral_deriv
     (ν := Measure.pi μ) (m i) (v i) (fun x t ↦ f (Function.update x i t))
     (fun x t ↦ (hd x t).differentiableAt)
