@@ -5,26 +5,43 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Charpoly.Univ
-
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Univ
 import TauCeti.Algebra.MvPolynomial.Coeff
+import TauCeti.Algebra.Polynomial.AlgebraMap
+import TauCeti.LinearAlgebra.Matrix.Polynomial
 
 /-!
-# Cayley–Hamilton over commutative semirings
+# Cayley–Hamilton identities
 
-The positive-negative Cayley–Hamilton identity over a commutative semiring is obtained from the
-universal characteristic polynomial by splitting its integer coefficients into natural-number
-parts.
+By the Cayley–Hamilton theorem a square matrix `y` over a commutative ring `R` is a root of its
+characteristic polynomial `P`, so polynomials congruent modulo `P` take the same value at `y`. This
+file records the form of this in which the polynomials have coefficients in a commutative
+`R`-algebra `A` and are evaluated at the image of `y` over `A`: if `p * q ≡ δ` modulo the image of
+`P` in `A[X]`, with `δ` over `R`, then `p(y) * q(y)` is the image of `δ(y)`
+(`Matrix.aeval_map_mul_aeval_map_of_dvd`). In particular, when `δ(y)` is invertible so is `q(y)`
+(`Matrix.isUnit_aeval_map_of_dvd`): a polynomial in `y` with a polynomial inverse modulo `P` up to
+an invertible factor is an invertible frame over `A`.
+
+Over a commutative semiring, splitting the integer coefficients of the universal characteristic
+polynomial gives a positive-negative Cayley–Hamilton identity.
 
 ## Main results
 
 * `Matrix.exists_pow_card_add_sum_eq_sum`: a positive-negative Cayley–Hamilton identity over a
   commutative semiring.
+* `Matrix.aeval_map_mul_aeval_map_of_dvd`: if `p * q ≡ δ` modulo the characteristic polynomial of
+  `y`, then `p(y) * q(y) = δ(y)` over `A`.
+* `Matrix.isUnit_aeval_map_of_dvd`: then `q(y)` is invertible over `A` when `δ(y)` is.
 -/
 
 public section
 
+open Polynomial
+
 namespace Matrix
+
+section Semiring
 
 variable {R n : Type*} [CommSemiring R] [Fintype n] [DecidableEq n]
 
@@ -78,5 +95,33 @@ theorem exists_pow_card_add_sum_eq_sum (A : Matrix n n R) :
   refine ⟨fun j => ev (p₁ j), fun j => ev (p₂ j), ?_⟩
   have hev : ev.mapMatrix M₀ = A := mvPolynomialX_map_eval₂ _ A
   simpa only [map_add, map_sum, map_pow, hsmul_ev, hev] using congrArg ev.mapMatrix hnat
+
+end Semiring
+
+variable {n R A : Type*} [Fintype n] [DecidableEq n] [CommRing R] [CommRing A] [Algebra R A]
+
+/-- **Products modulo the characteristic polynomial.** If `p * q ≡ δ` modulo the image in `A[X]` of
+the characteristic polynomial of `y`, then `p(y) * q(y)` is the image of `δ(y)` over `A`, by the
+Cayley–Hamilton theorem. -/
+theorem aeval_map_mul_aeval_map_of_dvd {y : Matrix n n R} {p q : A[X]} {δ : R[X]}
+    (h : y.charpoly.map (algebraMap R A) ∣ p * q - δ.map (algebraMap R A)) :
+    aeval (y.map (algebraMap R A)) p * aeval (y.map (algebraMap R A)) q =
+      (aeval y δ).map (algebraMap R A) := by
+  have hY : (y.map (algebraMap R A)).charpoly ∣ p * q - δ.map (algebraMap R A) := by
+    rwa [charpoly_map]
+  rw [← map_mul, aeval_eq_aeval_of_dvd_sub (aeval_self_charpoly _) hY, aeval_map]
+
+/-- **A polynomial factor of an invertible matrix is invertible.** If `δ(y)` is invertible and
+`p * q ≡ δ` modulo the image in `A[X]` of the characteristic polynomial of `y`, then `q(y)` is
+invertible over `A`. -/
+theorem isUnit_aeval_map_of_dvd {y : Matrix n n R} {δ : R[X]} {p q : A[X]}
+    (hδ : IsUnit (aeval y δ))
+    (h : y.charpoly.map (algebraMap R A) ∣ p * q - δ.map (algebraMap R A)) :
+    IsUnit (aeval (y.map (algebraMap R A)) q) := by
+  have hunit : IsUnit (aeval (y.map (algebraMap R A)) p * aeval (y.map (algebraMap R A)) q) := by
+    rw [aeval_map_mul_aeval_map_of_dvd h]
+    exact hδ.map ((algebraMap R A).mapMatrix (m := n))
+  rw [isUnit_iff_isUnit_det, det_mul] at hunit
+  exact (isUnit_iff_isUnit_det _).2 (isUnit_of_mul_isUnit_right hunit)
 
 end Matrix
