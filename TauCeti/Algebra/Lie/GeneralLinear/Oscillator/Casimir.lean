@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.GeneralLinear.Casimir
+public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Basic
 public import TauCeti.Algebra.Lie.GeneralLinear.Oscillator.DualPair
 import Mathlib.Tactic.NoncommRing
 

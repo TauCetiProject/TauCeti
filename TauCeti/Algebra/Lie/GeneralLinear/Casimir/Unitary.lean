@@ -1,0 +1,135 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Relation
+
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
+
+/-!
+# Signature-adjoint representations and inner products of relation Casimir operators
+
+Let `𝕜` be `ℝ` or `ℂ` (`[RCLike 𝕜]`), `H` an inner product space over `𝕜`, and
+`ρ : gl n 𝕜 → End 𝕜 H` a representation. A representation satisfies the signed adjoint identity
+`TauCeti.IsSignatureAdjointOn ρ ε r` for a signature `ε : n → Bool` on a relation `r : n → n → Prop`
+when, for every pair `(a, b)` with `r a b`, `ρ (E a b)` pairs with `ρ (E b a)` with sign `+1`
+within a block (`ε a = ε b`) and `-1` across blocks (`ε a ≠ ε b`):
+`⟪ρ (E a b) v, w⟫_𝕜 = (if ε a = ε b then 1 else -1) * ⟪v, ρ (E b a) w⟫_𝕜`.
+
+Under this signed adjoint pairing, `⟪x, glRelationCasimir ρ r x⟫_𝕜` equals the real signed sum of
+squared norms `∑ a, ∑ b with r a b, (if ε a = ε b then 1 else -1) * ‖ρ (E b a) x‖ ^ 2`
+(`TauCeti.inner_glRelationCasimir`). In particular, when `r` is supported on noncompact pairs
+(`ε a ≠ ε b`), `RCLike.re ⟪x, glRelationCasimir ρ r x⟫_𝕜 ≤ 0`
+(`TauCeti.re_inner_glRelationCasimir_nonpos`).
+
+## Main definitions
+
+* `TauCeti.IsSignatureAdjointOn`: the signed adjoint pairing `ρ (E a b)` vs. `ρ (E b a)` with sign
+  `+1` within a block (`ε a = ε b`) and `-1` across blocks (`ε a ≠ ε b`) on pairs satisfying `r`.
+
+## Main results
+
+* `TauCeti.inner_glRelationCasimir`: inner-product formula for `glRelationCasimir ρ r` under
+  `IsSignatureAdjointOn ρ ε r`.
+* `TauCeti.re_inner_glRelationCasimir_nonpos`: nonpositivity of
+  `RCLike.re ⟪x, glRelationCasimir ρ r x⟫_𝕜` under `IsSignatureAdjointOn ρ ε r` when `r` is
+  supported on noncompact pairs (`ε a ≠ ε b`).
+* `TauCeti.le_of_eq_ofReal_smul_add_re_inner_nonpos`: scalar lower-bound estimate from an operator
+  splitting `T x = (c : 𝕜) • x + u` with `RCLike.re ⟪x, u⟫_𝕜 ≤ 0`.
+
+## Provenance
+
+Adapted from `New.IsUnitaryCasimirGe.inner_casimir` in
+`src/Lib/DiscreteSeries/Rigidity/RepresentationsAndCasimirs.lean` of `grh-lean`
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), generalized to
+`[RCLike 𝕜]` and restricted to the pairs in the relation `r`.
+-/
+
+public section
+
+namespace TauCeti
+
+open Finset Matrix
+open scoped InnerProductSpace
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+variable {𝕜 : Type*} [RCLike 𝕜] {n : Type*} [Fintype n] [DecidableEq n]
+  {H : Type*} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+
+/-- Signed adjoint pairing for a representation `ρ : gl n 𝕜 → End 𝕜 H` with respect to a signature
+`ε : n → Bool` on pairs `(a, b)` satisfying `r a b`: `ρ (E a b)` pairs with `ρ (E b a)` with sign
+`+1` within a block (`ε a = ε b`) and `-1` across blocks (`ε a ≠ ε b`). -/
+def IsSignatureAdjointOn (ρ : Matrix n n 𝕜 →ₗ⁅𝕜⁆ Module.End 𝕜 H) (ε : n → Bool)
+    (r : n → n → Prop) : Prop :=
+  ∀ ⦃a b : n⦄, r a b → ∀ v w : H,
+    ⟪ρ (single a b 1) v, w⟫_𝕜 =
+      (if ε a = ε b then (1 : 𝕜) else -1) * ⟪v, ρ (single b a 1) w⟫_𝕜
+
+/-- Unfolding lemma for `IsSignatureAdjointOn`. -/
+theorem isSignatureAdjointOn_iff {ρ : Matrix n n 𝕜 →ₗ⁅𝕜⁆ Module.End 𝕜 H} {ε : n → Bool}
+    {r : n → n → Prop} :
+    IsSignatureAdjointOn ρ ε r ↔
+      ∀ ⦃a b : n⦄, r a b → ∀ v w : H,
+        ⟪ρ (single a b 1) v, w⟫_𝕜 =
+          (if ε a = ε b then (1 : 𝕜) else -1) * ⟪v, ρ (single b a 1) w⟫_𝕜 :=
+  Iff.rfl
+
+/-- Applying `IsSignatureAdjointOn` to a pair satisfying `r`. -/
+theorem IsSignatureAdjointOn.inner_eq {ρ : Matrix n n 𝕜 →ₗ⁅𝕜⁆ Module.End 𝕜 H} {ε : n → Bool}
+    {r : n → n → Prop} (h : IsSignatureAdjointOn ρ ε r) {a b : n} (hab : r a b) (v w : H) :
+    ⟪ρ (single a b 1) v, w⟫_𝕜 =
+      (if ε a = ε b then (1 : 𝕜) else -1) * ⟪v, ρ (single b a 1) w⟫_𝕜 :=
+  h hab v w
+
+/-- `IsSignatureAdjointOn` is antimonotone in the relation `r`. -/
+theorem IsSignatureAdjointOn.mono {ρ : Matrix n n 𝕜 →ₗ⁅𝕜⁆ Module.End 𝕜 H} {ε : n → Bool}
+    {r r' : n → n → Prop} (h : IsSignatureAdjointOn ρ ε r) (hrr' : ∀ a b, r' a b → r a b) :
+    IsSignatureAdjointOn ρ ε r' :=
+  fun _ _ hab ↦ h (hrr' _ _ hab)
+
+/-- If `ρ` satisfies the signed adjoint pairing `IsSignatureAdjointOn ρ ε r` (so `ρ (E a b)` pairs
+with `ρ (E b a)` with sign `+1` when `ε a = ε b` and `-1` when `ε a ≠ ε b`), then
+`⟪x, glRelationCasimir ρ r x⟫_𝕜` is the signed sum of `‖ρ (E b a) x‖ ^ 2` over pairs with
+`r a b`. -/
+theorem inner_glRelationCasimir {ρ : Matrix n n 𝕜 →ₗ⁅𝕜⁆ Module.End 𝕜 H} {ε : n → Bool}
+    {r : n → n → Prop} [DecidableRel r] (hinner : IsSignatureAdjointOn ρ ε r) (x : H) :
+    ⟪x, glRelationCasimir ρ r x⟫_𝕜 =
+      RCLike.ofReal (∑ a : n, ∑ b ∈ Finset.univ.filter (r a),
+        (if ε a = ε b then (1 : ℝ) else -1) * ‖ρ (single b a 1) x‖ ^ 2) := by
+  simp only [glRelationCasimir_apply, inner_sum, RCLike.ofReal_sum]
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  refine Finset.sum_congr rfl fun b hb ↦ ?_
+  have hab : r a b := (Finset.mem_filter.mp hb).2
+  rw [← inner_conj_symm, hinner.inner_eq hab, map_mul, inner_self_eq_norm_sq_to_K]
+  split_ifs <;> simp
+
+/-- Under the signed adjoint pairing `IsSignatureAdjointOn ρ ε r` (`ρ (E a b)` pairing with
+`ρ (E b a)` with sign `+1` within a block and `-1` across blocks), if `r` is supported strictly on
+noncompact pairs (`ε a ≠ ε b`), then `RCLike.re ⟪x, glRelationCasimir ρ r x⟫_𝕜 ≤ 0`. -/
+theorem re_inner_glRelationCasimir_nonpos {ρ : Matrix n n 𝕜 →ₗ⁅𝕜⁆ Module.End 𝕜 H} {ε : n → Bool}
+    {r : n → n → Prop} [DecidableRel r] (hinner : IsSignatureAdjointOn ρ ε r)
+    (hr : ∀ a b, r a b → ε a ≠ ε b) (x : H) :
+    RCLike.re ⟪x, glRelationCasimir ρ r x⟫_𝕜 ≤ 0 := by
+  rw [inner_glRelationCasimir hinner, RCLike.ofReal_re]
+  refine Finset.sum_nonpos fun a _ ↦ Finset.sum_nonpos fun b hb ↦ ?_
+  have hne : ε a ≠ ε b := hr a b (Finset.mem_filter.mp hb).2
+  simp only [hne, ↓reduceIte, neg_one_mul, Left.neg_nonpos_iff]
+  positivity
+
+/-- If `T x = (c : 𝕜) • x + u` with `RCLike.re ⟪x, u⟫_𝕜 ≤ 0`, `a * ‖x‖ ^ 2 ≤ RCLike.re ⟪x, T x⟫_𝕜`,
+and `x ≠ 0`, then `a ≤ c`. -/
+theorem le_of_eq_ofReal_smul_add_re_inner_nonpos {T : H → H} {x u : H} {a c : ℝ}
+    (hx_ne : x ≠ 0) (hTx : T x = (RCLike.ofReal c : 𝕜) • x + u)
+    (hu : RCLike.re ⟪x, u⟫_𝕜 ≤ 0) (hle : a * ‖x‖ ^ 2 ≤ RCLike.re ⟪x, T x⟫_𝕜) :
+    a ≤ c := by
+  rw [hTx, inner_add_right, inner_smul_right, inner_self_eq_norm_sq_to_K, map_add,
+    ← RCLike.ofReal_pow, ← RCLike.ofReal_mul, RCLike.ofReal_re] at hle
+  exact le_of_mul_le_mul_right (by linarith) (by positivity : 0 < ‖x‖ ^ 2)
+
+end TauCeti
