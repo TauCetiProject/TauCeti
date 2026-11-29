@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.FaithfullyFlat
 public import TauCeti.AlgebraicGeometry.GroupScheme.Isogeny.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
@@ -58,12 +58,8 @@ variable {K : Type u} [Field K] {A B : AbelianVariety K}
 /-- **Surjective homomorphisms of abelian varieties are flat.** -/
 theorem flat_of_surjective (f : A ⟶ B) [Surjective (Hom.toSchemeHom f)] :
     Flat (Hom.toSchemeHom f) := by
-  let g := Hom.toOverHom f
-  have : IsProper (g.left ≫ B.toOver.hom) := by
-    rw [Over.w g]
-    infer_instance
-  let : IsProper g.left := IsProper.of_comp g.left B.toOver.hom
-  exact GroupScheme.flat_of_surjective g
+  have : IsProper (Hom.toSchemeHom f) := isProper_toSchemeHom f
+  exact GroupScheme.flat_of_surjective (Hom.toOverHom f)
 
 /-- An isogeny of abelian varieties is flat: it is a surjective homomorphism. -/
 theorem IsIsogeny.flat {f : A ⟶ B} (hf : IsIsogeny f) : Flat (Hom.toSchemeHom f) :=
