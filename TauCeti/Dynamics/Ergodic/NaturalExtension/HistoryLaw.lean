@@ -142,14 +142,8 @@ theorem eq_naturalExtensionHistoryLaw_of_backward (hT : MeasurePreserving T μ �
     refine ⟨measurable_pi_apply n, ?_⟩
     rw [Measure.map_map (measurable_pi_apply n) hi.measurable]
     have hc : MeasurePreserving (naturalExtensionCoordinate (T := T) n) ρ μ := by
-      induction n with
-      | zero =>
-        exact (funext naturalExtensionProjection_eq_coordinate_zero) ▸ h₀
-      | succ n ih =>
-        have he : naturalExtensionCoordinate n ∘ naturalExtensionBackward (T := T) =
-            naturalExtensionCoordinate (n + 1) :=
-          funext fun x ↦ naturalExtensionCoordinate_backward x n
-        exact he ▸ ih.comp hB
+      simpa only [Function.comp_def, naturalExtensionProjection_iterate_backward] using
+        h₀.comp (hB.iterate n)
     have he : naturalExtensionCoordinate n = (fun f ↦ f n) ∘ i :=
       funext (naturalExtensionCoordinate_eq_eval n)
     exact he ▸ hc.map_eq
