@@ -66,6 +66,8 @@ A torus tiling is invariant under all of `L`, so for `n₁, n₂ ≥ 1` it is de
 * `TauCeti.exists_isTorusTiling_heightChange_eq_iff`: for `n₁, n₂ ≥ 1` the attainable height
   changes are exactly the `(a, b)` with `n₂ a + n₁ b ≤ n₁ n₂`.
 * `TauCeti.IsTorusTiling.vadd_mem_iff`: torus tilings are invariant under all of `L`.
+* `TauCeti.IsTorusTiling.vadd`, `TauCeti.IsTorusTiling.heightChange_vadd`: a translate of a torus
+  tiling is a torus tiling with the same height change.
 * `TauCeti.IsTorusTiling.eq_of_inter_eq`: a torus tiling is determined by its edges with initial
   vertex in the fundamental domain.
 * `TauCeti.finite_setOf_isTorusTiling`: for `n₁, n₂ ≥ 1` there are finitely many torus tilings.
@@ -155,6 +157,13 @@ theorem vadd_mem_iff (m₁ m₂ : ℤ) (e : TriEdge) :
   conv_rhs => rw [← hneg]
   rw [Set.mem_vadd_set_iff_neg_vadd_mem, neg_neg]
 
+/-- **Translates of torus tilings are torus tilings.** -/
+theorem vadd (w : ℤ × ℤ) : IsTorusTiling n₁ n₂ (w +ᵥ M) := by
+  refine isTorusTiling_def.2 ⟨?_, ?_, ?_⟩
+  · simpa using (isTiling_vadd_iff (R := Set.univ) w).2 h.isTiling
+  · rw [vadd_vadd, add_comm, ← vadd_vadd, h.vadd_fst]
+  · rw [vadd_vadd, add_comm, ← vadd_vadd, h.vadd_snd]
+
 /-- **The height change by heights**: `H_M(v + (n₁, 0)) − H_M(v) = h₁`. -/
 theorem tilingHeight_add_sub_eq_heightChange_fst (v : ℤ × ℤ) :
     tilingHeight M (v + ((n₁ : ℤ), 0)) - tilingHeight M v = (heightChange n₁ n₂ M).1 := by
@@ -188,6 +197,24 @@ theorem card_filter_range_eq_heightChange_snd (a b : ℤ) :
     add_zero] at this
   rw [← Nat.cast_inj (R := ℤ), this, ← h.tilingHeight_add_sub_eq_heightChange_snd (a, b),
     Prod.mk_add_mk, add_zero]
+
+/-- **Translating a torus tiling keeps its height change.** -/
+theorem heightChange_vadd (w : ℤ × ℤ) :
+    heightChange n₁ n₂ (w +ᵥ M) = heightChange n₁ n₂ M := by
+  classical
+  have h₁ := h.card_filter_range_eq_heightChange_fst (-w.1) (-w.2)
+  have h₂ := h.card_filter_range_eq_heightChange_snd (-w.1) (-w.2)
+  refine Prod.ext ?_ ?_
+  · rw [← h₁, heightChange_def]
+    dsimp only
+    refine congrArg Finset.card (Finset.filter_congr fun x _ => ?_)
+    rw [Set.mem_vadd_set_iff_neg_vadd_mem, TriEdge.vadd_mk, Prod.neg_mk, Prod.mk_add_mk,
+      add_zero]
+  · rw [← h₂, heightChange_def]
+    dsimp only
+    refine congrArg Finset.card (Finset.filter_congr fun y _ => ?_)
+    rw [Set.mem_vadd_set_iff_neg_vadd_mem, TriEdge.vadd_mk, Prod.neg_mk, Prod.mk_add_mk,
+      add_zero]
 
 /-- Along `m` periods in the first direction the height function rises by `m h₁`. -/
 theorem tilingHeight_add_mul_sub_fst (v : ℤ × ℤ) (m : ℕ) :
