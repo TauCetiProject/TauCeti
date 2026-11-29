@@ -99,12 +99,16 @@ def ExtraDegeneracy.restrictPoint (ed : A.ExtraDegeneracy) :
   s' := ↾fun x ↦ ⟨ed.s' x.val, by
     have h := congrArg (fun k ↦ k x.val) ed.s'_comp_ε
     simp only [CategoryTheory.comp_apply, CategoryTheory.id_apply] at h
+    -- Membership in degree zero is membership in the preimage of the constant subcomplex.
+    -- Reveal the augmentation value inside that preimage so the equation for `ed.s'` can rewrite.
     change A.hom.app (op ⦋0⦌) (ed.s' x.val) ∈ P
     rw [h]
     exact x.property⟩
   s n := ↾fun x ↦ ⟨ed.s n x.val, by
     have h := congrArg (fun k ↦ k x.val) (ed.s_comp_hom_app n)
     simp only [CategoryTheory.comp_apply] at h
+    -- The higher-degree subtype also has preimage membership. The compatibility equation
+    -- rewrites the underlying augmentation value once that membership has been reduced.
     change A.hom.app (op ⦋n + 1⦌) (ed.s n x.val) ∈ P
     rw [h]
     exact x.property⟩

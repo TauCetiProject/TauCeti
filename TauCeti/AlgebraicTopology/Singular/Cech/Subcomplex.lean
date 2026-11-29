@@ -117,6 +117,8 @@ theorem openCoverSubcomplexSingularBicomplexInclusion_f (p : ℕ) :
         (S.preimage ((openCoverSmallAugmentedSingularNerve U).hom.app (op ⦋p⦌))).ι R := by
   let F := (SSet.chainComplexFunctor C).obj R
   let B := openCoverSmallAugmentedSingularNerve U
+  -- A degree component of the alternating-face-map complex is evaluation at `op ⦋p⦌`.
+  -- Evaluating the whiskered inclusion applies the chain functor to that component.
   change F.map ((B.restrictSubcomplexι S).left.app (op ⦋p⦌)) = _
   exact congrArg F.map (B.restrictSubcomplexι_left_app S (op ⦋p⦌))
 
