@@ -36,6 +36,62 @@ namespace MeasureTheory.VectorMeasure
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
+omit [CompleteSpace E] in
+/-- Fubini on the triangular region `a < x < y ≤ b`: integrating the tail mass against
+`k` equals integrating the interval primitive of `k` against a vector measure carried by `(a,b]`.
+The vector measure may have atoms. -/
+theorem integral_smul_apply_Ioi_eq_integral_intervalIntegral
+    (ν : VectorMeasure ℝ E) [IsFiniteMeasure ν.variation] {a b : ℝ}
+    {k : ℝ → ℝ} (hk : IntervalIntegrable k volume a b)
+    (hν : ν.restrict (Ioc a b) = ν) :
+    (∫ x in a..b, k x • ν (Ioi x)) = ∫ᵛ y, (∫ x in a..y, k x) ∂•ν := by
+  by_cases hab : a ≤ b
+  swap
+  · have hzero : ν = 0 := by
+      simpa [Ioc_eq_empty (not_lt.mpr (not_le.mp hab).le)] using hν.symm
+    simp [hzero]
+  by_cases hE : CompleteSpace E
+  swap
+  · rw [intervalIntegral.integral_of_le hab, MeasureTheory.integral_of_not_completeSpace hE,
+      VectorMeasure.integral_of_not_completeSpace hE]
+  let := hE
+  let μ := volume.restrict (Ioc a b)
+  have : IsFiniteMeasure μ := ⟨by simp [μ]⟩
+  have : IsFiniteMeasure μ.toSignedMeasure.variation := by
+    rw [Measure.variation_toSignedMeasure]
+    infer_instance
+  have hkernel : Integrable (Function.uncurry fun x y : ℝ ↦ (Ioi x).indicator (fun _ ↦ k x) y)
+      (μ.prod ν.variation) := by
+    convert (hk.1.comp_fst ν.variation).indicator (measurableSet_lt measurable_fst measurable_snd)
+      using 1
+    ext ⟨x, y⟩
+    simp [Function.uncurry, indicator]
+  have hswap := VectorMeasure.integral_integral_smul_swap
+    (μ := μ.toSignedMeasure) (ν := ν) (B := ContinuousLinearMap.lsmul ℝ ℝ)
+    (f := fun x y : ℝ ↦ (Ioi x).indicator (fun _ ↦ k x) y) (by simpa using hkernel)
+  have hboth : ∫ x, k x • ν (Ioi x) ∂μ =
+      ∫ᵛ y, (∫ x in a..y, k x) ∂•ν := by
+    simp only [VectorMeasure.integral_indicator_const _ measurableSet_Ioi,
+      ContinuousLinearMap.lsmul_apply, VectorMeasure.integral_toSignedMeasure] at hswap
+    rw [hswap]
+    have hflip : (ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] ℝ →L[ℝ] ℝ).flip =
+        ContinuousLinearMap.lsmul ℝ ℝ := by ext; simp
+    rw [← hflip]
+    apply VectorMeasure.integral_congr_ae
+    have hvariation : ν.variation = ν.variation.restrict (Ioc a b) := by
+      rw [← VectorMeasure.variation_restrict measurableSet_Ioc, hν]
+    rw [hvariation]
+    filter_upwards [ae_restrict_mem measurableSet_Ioc] with y hy
+    rw [VectorMeasure.integral_toSignedMeasure]
+    have hfun : (fun x ↦ (Ioi x).indicator (fun _ ↦ k x) y) = (Iio y).indicator k := by
+      ext x
+      simp [indicator]
+    rw [hfun, MeasureTheory.integral_indicator measurableSet_Iio,
+      Measure.restrict_restrict measurableSet_Iio]
+    have hinter : Iio y ∩ Ioc a b = Ioo a y := by ext x; simp; grind
+    rw [hinter, ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hy.1.le]
+  simpa only [intervalIntegral.integral_of_le hab] using hboth
+
 /-- Integration by parts for the cumulative function of a vector measure of finite variation.
 The measure may have atoms or a singular continuous part. -/
 theorem integral_deriv_smul_apply_Iic_eq_neg_integral

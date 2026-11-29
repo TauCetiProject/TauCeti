@@ -277,27 +277,44 @@ theorem exists_monotone_finset_tendsto (f : α → E) (s : Set α) (q : ℕ → 
 
 end eVariationOn
 
+section Composition
+
+variable {α β E : Type*} [LinearOrder α] [LinearOrder β] [TopologicalSpace E]
+  [WeakPseudoEMetricSpace E] {f : α → E} {p : β → α} {s : Set α} {t : Set β}
+
+/-- Monotone precomposition preserves bounded variation on the source set. -/
+theorem BoundedVariationOn.comp_monotoneOn (hf : BoundedVariationOn f s)
+    (hp : MonotoneOn p t) (hps : MapsTo p t s) : BoundedVariationOn (f ∘ p) t :=
+  ne_top_of_le_ne_top hf (eVariationOn.comp_le_of_monotoneOn f p hp hps)
+
+/-- Antitone precomposition preserves bounded variation on the source set. -/
+theorem BoundedVariationOn.comp_antitoneOn (hf : BoundedVariationOn f s)
+    (hp : AntitoneOn p t) (hps : MapsTo p t s) : BoundedVariationOn (f ∘ p) t :=
+  ne_top_of_le_ne_top hf (eVariationOn.comp_le_of_antitoneOn f p hp hps)
+
+end Composition
+
 section OneSidedLimits
 
 variable {α E : Type*} [LinearOrder α] [TopologicalSpace α] [OrderTopology α]
   [PseudoEMetricSpace E] [CompleteSpace E] {f : α → E} {s : Set α} {x : α}
 
-/-- A function of bounded variation on a set has its ambient left limit at each interior
-point of the set. -/
-theorem BoundedVariationOn.tendsto_leftLim_of_mem_interior (hf : BoundedVariationOn f s)
-    (hx : x ∈ interior s) :
+/-- A function of bounded variation on a set has its ambient left limit at each point where
+the set is a left neighbourhood. -/
+theorem BoundedVariationOn.tendsto_leftLim_of_mem_nhdsLT (hf : BoundedVariationOn f s)
+    (hs : s ∈ nhdsWithin x (Iio x)) :
     Tendsto f (nhdsWithin x (Iio x)) (nhds (f.leftLim x)) := by
   apply tendsto_leftLim_of_tendsto
-  rw [← nhdsWithin_inter_of_mem (nhdsWithin_le_nhds (mem_interior_iff_mem_nhds.mp hx))]
+  rw [← nhdsWithin_inter_of_mem hs]
   exact hf.exists_tendsto_left x
 
-/-- A function of bounded variation on a set has its ambient right limit at each interior
-point of the set. -/
-theorem BoundedVariationOn.tendsto_rightLim_of_mem_interior (hf : BoundedVariationOn f s)
-    (hx : x ∈ interior s) :
+/-- A function of bounded variation on a set has its ambient right limit at each point where
+the set is a right neighbourhood. -/
+theorem BoundedVariationOn.tendsto_rightLim_of_mem_nhdsGT (hf : BoundedVariationOn f s)
+    (hs : s ∈ nhdsWithin x (Ioi x)) :
     Tendsto f (nhdsWithin x (Ioi x)) (nhds (f.rightLim x)) := by
   apply tendsto_rightLim_of_tendsto
-  rw [← nhdsWithin_inter_of_mem (nhdsWithin_le_nhds (mem_interior_iff_mem_nhds.mp hx))]
+  rw [← nhdsWithin_inter_of_mem hs]
   exact hf.exists_tendsto_right x
 
 end OneSidedLimits

@@ -6,6 +6,7 @@ Authors: Robby Sneiderman, The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.Inversion
+public import TauCeti.Analysis.Fourier.DirichletKernel
 
 import TauCeti.Analysis.Contour.WorkedExamples.HalfDisc.SineIntegral
 import TauCeti.Analysis.Fourier.RiemannLebesgue
@@ -159,6 +160,28 @@ theorem MeasureTheory.Integrable.intervalIntegral_fourierInv_fourier_eq_integral
         (fun y : ℝ ↦ (2 * T * Real.sinc (2 * π * T * (x - y)) : ℂ) • f y) volume x]
       simp only [sub_sub_cancel]
 
+/-- On the complement of a window about zero, division by the displacement preserves
+integrability. -/
+theorem MeasureTheory.Integrable.integrableOn_inv_smul_compl_Ioc
+    {F : Type*} [SeminormedAddCommGroup F] [NormedSpace ℝ F]
+    {g : ℝ → F} (hg : Integrable g) {R : ℝ} (hR : 0 < R) :
+    IntegrableOn (fun u : ℝ ↦ u⁻¹ • g u) (Set.Ioc (-R) R)ᶜ := by
+  have hb : ∀ᵐ u ∂volume.restrict (Set.Ioc (-R) R)ᶜ, ‖u⁻¹‖ ≤ R⁻¹ := by
+    filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioc.compl] with u hu
+    rw [norm_inv, Real.norm_eq_abs]
+    apply inv_anti₀ hR
+    by_contra! h
+    exact hu ⟨by linarith [neg_le_abs u], (le_abs_self u).trans h.le⟩
+  have hn : Integrable (fun u ↦ ‖g u‖) :=
+    hg.mono_eNorm hg.aestronglyMeasurable.norm (.of_forall fun _ ↦ by simp)
+  refine (hn.integrableOn.const_mul R⁻¹).mono_eNorm ?_ ?_
+  · exact (by fun_prop : Measurable (fun u : ℝ ↦ u⁻¹)).aestronglyMeasurable.smul
+      hg.aestronglyMeasurable.restrict
+  · filter_upwards [hb] with u hu
+    rw [eNorm_le_iff_norm_le, norm_smul, Real.norm_of_nonneg
+      (mul_nonneg (inv_nonneg.mpr hR.le) (norm_nonneg _))]
+    exact mul_le_mul_of_nonneg_right hu (norm_nonneg _)
+
 private theorem error_integrable {F : Type*} [SeminormedAddCommGroup F] [NormedSpace ℂ F]
     {f : ℝ → F} (hf : Integrable f) {x R : ℝ}
     (hR : 0 < R)
@@ -167,37 +190,11 @@ private theorem error_integrable {F : Type*} [SeminormedAddCommGroup F] [NormedS
     Integrable (fun u : ℝ ↦ (Set.Ioc (-R) R).indicator
       (fun u ↦ (u : ℂ)⁻¹ • (f (x - u) - f x)) u +
       (Set.Ioc (-R) R)ᶜ.indicator (fun u ↦ (u : ℂ)⁻¹ • f (x - u)) u) := by
-  have hi := (integrable_indicator_iff measurableSet_Ioc).mpr hq
-  have hn : Integrable (fun u ↦ ‖f u‖) :=
-    hf.mono_eNorm hf.aestronglyMeasurable.norm (.of_forall fun _ ↦ by simp)
-  have hb : ∀ u : ℝ,
-      ‖((Set.Ioc (-R) R)ᶜ.indicator (fun u : ℝ ↦ (u : ℂ)⁻¹) u)‖ ≤ R⁻¹ := by
-    intro u
-    by_cases hu : u ∈ Set.Ioc (-R) R
-    · simp only [Set.mem_compl_iff, not_not, hu, Set.indicator_of_notMem, norm_zero]
-      exact inv_nonneg.mpr hR.le
-    · rw [Set.indicator_of_mem hu, norm_inv, norm_real, Real.norm_eq_abs]
-      apply inv_anti₀ hR
-      rcases not_and_or.mp hu with hu | hu
-      · exact (neg_le_abs u).trans' (by linarith [not_lt.mp hu])
-      · exact (le_abs_self u).trans' (not_le.mp hu).le
-  have ht : Integrable (fun u : ℝ ↦
-      ((Set.Ioc (-R) R)ᶜ.indicator (fun u : ℝ ↦ (u : ℂ)⁻¹) u) • f (x - u)) := by
-    refine ((hn.comp_sub_left x).const_mul R⁻¹).mono_eNorm ?_ ?_
-    · exact ((by fun_prop : Measurable (fun u : ℝ ↦ (u : ℂ)⁻¹)).indicator
-        measurableSet_Ioc.compl).aestronglyMeasurable.smul
-          (hf.1.comp_measurePreserving (volume.measurePreserving_sub_left x))
-    · filter_upwards with u
-      rw [eNorm_le_iff_norm_le, norm_smul, Real.norm_of_nonneg
-        (mul_nonneg (inv_nonneg.mpr hR.le) (norm_nonneg _))]
-      exact mul_le_mul_of_nonneg_right (hb u) (norm_nonneg _)
-  have heq : (fun u : ℝ ↦
-      ((Set.Ioc (-R) R)ᶜ.indicator (fun u : ℝ ↦ (u : ℂ)⁻¹) u) • f (x - u)) =
-      (Set.Ioc (-R) R)ᶜ.indicator (fun u ↦ (u : ℂ)⁻¹ • f (x - u)) := by
-    ext u
-    by_cases hu : u ∈ Set.Ioc (-R) R <;> simp [hu]
-  rw [heq] at ht
-  exact hi.add ht
+  have ht := ((volume.measurePreserving_sub_left x).integrable_comp_of_integrable hf
+    |>.integrableOn_inv_smul_compl_Ioc hR).integrable_indicator
+    measurableSet_Ioc.compl
+  simp only [← Complex.coe_smul, Complex.ofReal_inv] at ht
+  exact hq.integrable_indicator measurableSet_Ioc |>.add ht
 
 private theorem window_mass {R : ℝ} (hR : 0 < R) :
     Tendsto (fun T : ℝ ↦ ∫ u in -R..R, Real.sin (2 * π * T * u) / (π * u))
@@ -220,21 +217,15 @@ private theorem window_mass {R : ℝ} (hR : 0 < R) :
   dsimp only
   field_simp
 
-/-- Away from the origin, the sinc kernel for symmetric Fourier inversion is the
-sine quotient. -/
-theorem Real.two_mul_mul_sinc_eq_sin_div {u : ℝ} (hu : u ≠ 0) (T : ℝ) :
-    2 * T * Real.sinc (2 * π * T * u) = Real.sin (2 * π * T * u) / (π * u) := by
-  by_cases hT : T = 0
-  · simp [hT]
-  · rw [Real.sinc_of_ne_zero (mul_ne_zero
-      (mul_ne_zero (mul_ne_zero two_ne_zero Real.pi_ne_zero) hT) hu)]
-    field_simp
-
 private theorem sinc_kernel_ae_eq (T : ℝ) :
     (fun u : ℝ ↦ (2 * T * Real.sinc (2 * π * T * u) : ℂ)) =ᵐ[volume]
       fun u ↦ (Real.sin (2 * π * T * u) / (π * u) : ℂ) := by
   filter_upwards [compl_mem_ae_iff.mpr (measure_singleton (0 : ℝ))] with u hu
-  exact_mod_cast Real.two_mul_mul_sinc_eq_sin_div (by simpa using hu) T
+  have hu0 : u ≠ 0 := by simpa using hu
+  have h := Real.mul_sinc_mul_of_ne_zero (mul_ne_zero Real.pi_ne_zero hu0) (2 * T)
+  have hreal : 2 * T * Real.sinc (2 * π * T * u) = Real.sin (2 * π * T * u) / (π * u) := by
+    convert h using 1 <;> congr 2 <;> ring
+  exact_mod_cast hreal
 
 private theorem integrable_window_kernel (R T : ℝ) :
     Integrable ((Set.Ioc (-R) R).indicator
@@ -271,19 +262,11 @@ private theorem sine_quotient_split {F : Type*} [AddCommGroup F] [Module ℂ F]
 private theorem integrable_raw_kernel {F : Type*} [SeminormedAddCommGroup F] [NormedSpace ℂ F]
     {f : ℝ → F} (hf : Integrable f) (x T : ℝ) :
     Integrable (fun u : ℝ ↦ (Real.sin (2 * π * T * u) / (π * u) : ℂ) • f (x - u)) := by
-  have hn : Integrable (fun u ↦ ‖f u‖) :=
-    hf.mono_eNorm hf.aestronglyMeasurable.norm (.of_forall fun _ ↦ by simp)
   have H : Integrable (fun u : ℝ ↦ (2 * T * Real.sinc (2 * π * T * u) : ℂ) • f (x - u)) := by
-    refine ((hn.comp_sub_left x).const_mul (2 * |T|)).mono_eNorm ?_ ?_
-    · exact (by fun_prop : Continuous (fun u : ℝ ↦
-        (2 * T * Real.sinc (2 * π * T * u) : ℂ))).aestronglyMeasurable.smul
-          (hf.1.comp_measurePreserving (volume.measurePreserving_sub_left x))
-    · filter_upwards with u
-      rw [eNorm_le_iff_norm_le, norm_smul, Real.norm_of_nonneg
-        (mul_nonneg (by positivity) (norm_nonneg _))]
-      apply mul_le_mul_of_nonneg_right _ (norm_nonneg _)
-      simp only [norm_mul, Complex.norm_ofNat, norm_real, Real.norm_eq_abs]
-      exact mul_le_of_le_one_right (by positivity) (Real.abs_sinc_le_one _)
+    simpa only [← Complex.coe_smul, TauCeti.fourierDirichletKernel_def,
+      Complex.ofReal_mul, Complex.ofReal_ofNat, Function.comp_apply] using
+      ((volume.measurePreserving_sub_left x).integrable_comp_of_integrable hf)
+        |>.fourierDirichletKernel_smul T
   apply H.congr
   filter_upwards [sinc_kernel_ae_eq T] with u hk
   rw [hk]
@@ -337,58 +320,39 @@ theorem MeasureTheory.Integrable.tendsto_intervalIntegral_fourierInv_fourier
   simp only [smul_zero, Complex.ofReal_one, one_smul, zero_add] at H
   exact H.congr (fun T ↦ (kernel_split hf hR'.le T).symm)
 
-private theorem hasDerivAt_sinc_primitive (T u : ℝ) :
-    HasDerivAt (fun v : ℝ ↦ (((∫ t in (0 : ℝ)..(2 * π * T * v), Real.sinc t) / π : ℝ) : ℂ))
-      (2 * T * Real.sinc (2 * π * T * u) : ℂ) u := by
-  have H : HasDerivAt
-      (fun v : ℝ ↦ (∫ t in (0 : ℝ)..(2 * π * T * v), Real.sinc t) / π)
-      (Real.sinc (2 * π * T * u) * (2 * π * T) / π) u := by
-    simpa only [Function.comp_apply, mul_one] using
-      ((Real.continuous_sinc.integral_hasStrictDerivAt 0 (2 * π * T * u)).hasDerivAt.comp u
-        ((hasDerivAt_id u).const_mul (2 * π * T))).div_const π
-  have H' := H.ofReal_comp
-  convert H' using 1
-  push_cast
-  field_simp
-
-private theorem continuous_sinc_primitive (T : ℝ) :
-    Continuous (fun u : ℝ ↦ (((∫ t in (0 : ℝ)..(2 * π * T * u), Real.sinc t) / π : ℝ) : ℂ)) :=
-  continuous_iff_continuousAt.mpr fun u ↦ (hasDerivAt_sinc_primitive T u).continuousAt
-
-private theorem norm_sinc_primitive_le {M : ℝ}
-    (hM : ∀ z : ℝ, ‖∫ t in (0 : ℝ)..z, Real.sinc t‖ ≤ M) (T u : ℝ) :
-    ‖(((∫ t in (0 : ℝ)..(2 * π * T * u), Real.sinc t) / π : ℝ) : ℂ)‖ ≤ M / π := by
-  simp only [norm_real, Real.norm_eq_abs, abs_div, abs_of_pos Real.pi_pos]
-  exact div_le_div_of_nonneg_right
-    (by simpa only [Real.norm_eq_abs] using hM (2 * π * T * u)) Real.pi_pos.le
-
 private theorem integral_kernel_eq {f : ℝ → E} (hfd : Differentiable ℝ f)
     (hf : Integrable f) (hd : Integrable (deriv f)) (x T : ℝ) :
     (∫ t in -T..T, 𝐞 (t * x) • 𝓕 f t) =
-      ∫ u, (((∫ t in (0 : ℝ)..(2 * π * T * u), Real.sinc t) / π : ℝ) : ℂ) •
+      ∫ u, (TauCeti.fourierDirichletPrimitive T u : ℂ) •
         deriv f (x - u) := by
-  obtain ⟨M, _, hM⟩ := Real.exists_norm_integral_sinc_le
-  let U : ℝ → ℂ := fun u ↦ ((∫ t in (0 : ℝ)..(2 * π * T * u), Real.sinc t) / π : ℝ)
-  let U' : ℝ → ℂ := fun u ↦ (2 * T * Real.sinc (2 * π * T * u) : ℂ)
+  let U : ℝ → ℂ := fun u ↦ (TauCeti.fourierDirichletPrimitive T u : ℂ)
+  let U' : ℝ → ℂ := fun u ↦ (TauCeti.fourierDirichletKernel T u : ℂ)
   let V : ℝ → E := fun u ↦ f (x - u)
   let V' : ℝ → E := fun u ↦ -deriv f (x - u)
-  have hu (u : ℝ) : HasDerivAt U (U' u) u := hasDerivAt_sinc_primitive T u
+  have hu (u : ℝ) : HasDerivAt U (U' u) u :=
+    (TauCeti.hasDerivAt_fourierDirichletPrimitive T u).ofReal_comp
   have hv (u : ℝ) : HasDerivAt V (V' u) u := by
     simpa only [V, V', Function.comp_def, neg_one_smul] using!
       (hfd (x - u)).hasDerivAt.scomp u ((hasDerivAt_id u).const_sub x)
-  have hU (u : ℝ) : ‖U u‖ ≤ M / π := norm_sinc_primitive_le hM T u
+  have hU (u : ℝ) : ‖U u‖ ≤ Real.sineIntegral π / π := by
+    simpa only [U, Complex.norm_real] using
+      TauCeti.norm_fourierDirichletPrimitive_le T u
   have hK (u : ℝ) : ‖U' u‖ ≤ 2 * |T| := by
-    simp only [U', norm_mul, Complex.norm_ofNat, norm_real, Real.norm_eq_abs]
-    exact mul_le_of_le_one_right (by positivity) (Real.abs_sinc_le_one _)
+    simpa only [U', Complex.norm_real, Real.norm_eq_abs] using
+      TauCeti.abs_fourierDirichletKernel_le T u
   have hVi : Integrable V := hf.comp_sub_left x
   have hV'i : Integrable V' := (hd.comp_sub_left x).neg
-  have hUi : Integrable (fun u ↦ U u • V u) := hVi.bdd_smul (φ := U) (M / π)
-    ((continuous_sinc_primitive T).aestronglyMeasurable)
+  have hUi : Integrable (fun u ↦ U u • V u) := hVi.bdd_smul (φ := U) (Real.sineIntegral π / π)
+    ((Complex.continuous_ofReal.comp
+      (TauCeti.continuous_fourierDirichletPrimitive T)).aestronglyMeasurable)
     (Eventually.of_forall hU)
-  have hUV' : Integrable (fun u ↦ U u • V' u) := hV'i.bdd_smul (φ := U) (M / π)
-    ((continuous_sinc_primitive T).aestronglyMeasurable)
+  have hUV' : Integrable (fun u ↦ U u • V' u) := hV'i.bdd_smul (φ := U) (Real.sineIntegral π / π)
+    ((Complex.continuous_ofReal.comp
+      (TauCeti.continuous_fourierDirichletPrimitive T)).aestronglyMeasurable)
     (Eventually.of_forall hU)
-  have hU'V : Integrable (fun u ↦ U' u • V u) := hVi.bdd_smul (φ := U') (2 * |T|) (by fun_prop)
+  have hU'V : Integrable (fun u ↦ U' u • V u) := hVi.bdd_smul (φ := U') (2 * |T|)
+    ((Complex.continuous_ofReal.comp
+      (TauCeti.continuous_fourierDirichletKernel T)).aestronglyMeasurable)
     (Eventually.of_forall hK)
   have heq := integral_bilinear_hasDerivAt_right_eq_neg_left_of_integrable
     (L := ContinuousLinearMap.lsmul ℝ ℂ) (fun u _ ↦ hu u) (fun u _ ↦ hv u) hUV' hU'V hUi
@@ -396,7 +360,8 @@ private theorem integral_kernel_eq {f : ℝ → E} (hfd : Differentiable ℝ f)
   rw [hf.intervalIntegral_fourierInv_fourier_eq_integral_sinc]
   have heq' : (∫ u, U' u • V u) = -(∫ u, U u • V' u) := by
     simpa only [neg_neg] using (congrArg Neg.neg heq).symm
-  simpa only [U, U', V, V', smul_neg, integral_neg, neg_neg] using heq'
+  simpa only [U, U', V, V', smul_neg, integral_neg, neg_neg,
+    TauCeti.fourierDirichletKernel_def, Complex.ofReal_mul, Complex.ofReal_ofNat] using heq'
 
 /-- Symmetric partial inverse Fourier integrals are bounded uniformly in the evaluation point
 and every real truncation height by a constant times the L1 norm of the derivative.
@@ -405,25 +370,31 @@ completeness is assumed; nonintegrable Fourier integrals use the usual totalized
 theorem Real.exists_bound_intervalIntegral_fourierInv_fourier :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {f : ℝ → E}, Differentiable ℝ f → Integrable (deriv f) →
       ∀ x T : ℝ, ‖∫ t in -T..T, 𝐞 (t * x) • 𝓕 f t‖ ≤ C * ∫ u, ‖deriv f u‖ := by
-  obtain ⟨M, hM0, hM⟩ := Real.exists_norm_integral_sinc_le
-  have hC : 0 ≤ M / π := div_nonneg hM0 Real.pi_pos.le
-  refine ⟨M / π, hC, fun {f} hf hd x T ↦ ?_⟩
+  have hM0 : 0 ≤ Real.sineIntegral π := (abs_nonneg (Real.sineIntegral 0)).trans
+    (Real.abs_sineIntegral_le 0)
+  have hC : 0 ≤ Real.sineIntegral π / π := div_nonneg hM0 Real.pi_pos.le
+  refine ⟨Real.sineIntegral π / π, hC, fun {f} hf hd x T ↦ ?_⟩
   by_cases hI : Integrable f
   · rw [integral_kernel_eq hf hI hd]
     have hi : Integrable (fun u : ℝ ↦
-        (((∫ t in (0 : ℝ)..(2 * π * T * u), Real.sinc t) / π : ℝ) : ℂ) • deriv f (x - u)) :=
-      (hd.comp_sub_left x).bdd_smul (M / π)
-      ((continuous_sinc_primitive T).aestronglyMeasurable)
-      (Eventually.of_forall (norm_sinc_primitive_le hM T))
+        (TauCeti.fourierDirichletPrimitive T u : ℂ) • deriv f (x - u)) :=
+      (hd.comp_sub_left x).bdd_smul (Real.sineIntegral π / π)
+      ((Complex.continuous_ofReal.comp
+      (TauCeti.continuous_fourierDirichletPrimitive T)).aestronglyMeasurable)
+      (Eventually.of_forall fun u ↦ by
+        simpa only [Complex.norm_real] using
+          TauCeti.norm_fourierDirichletPrimitive_le T u)
     calc
-      _ ≤ ∫ u, ‖(((∫ t in (0 : ℝ)..(2 * π * T * u), Real.sinc t) / π : ℝ) : ℂ) •
+      _ ≤ ∫ u, ‖(TauCeti.fourierDirichletPrimitive T u : ℂ) •
           deriv f (x - u)‖ := norm_integral_le_integral_norm _
-      _ ≤ ∫ u, (M / π) * ‖deriv f (x - u)‖ := by
-        apply integral_mono hi.norm (((hd.comp_sub_left x).norm).const_mul (M / π))
+      _ ≤ ∫ u, (Real.sineIntegral π / π) * ‖deriv f (x - u)‖ := by
+        apply integral_mono hi.norm
+          (((hd.comp_sub_left x).norm).const_mul (Real.sineIntegral π / π))
         intro u
         dsimp only
         rw [norm_smul]
-        exact mul_le_mul_of_nonneg_right (norm_sinc_primitive_le hM T u) (norm_nonneg _)
+        apply mul_le_mul_of_nonneg_right _ (norm_nonneg _)
+        simpa only [Complex.norm_real] using TauCeti.norm_fourierDirichletPrimitive_le T u
       _ = _ := by
         rw [integral_const_mul]
         congr 1

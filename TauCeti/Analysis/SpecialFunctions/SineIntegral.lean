@@ -106,10 +106,14 @@ theorem sineIntegral_eq_integral_sin_div (x : ℝ) :
     sineIntegral x = ∫ t in (0 : ℝ)..x, sin t / t := by
   simp [integral_sin_div_eq_sub]
 
+/-- The sine integral tends to `π / 2` at positive infinity (the Dirichlet integral). -/
+theorem tendsto_sineIntegral_atTop : Tendsto sineIntegral atTop (𝓝 (π / 2)) :=
+  TauCeti.Contour.tendsto_integral_sinc_atTop
+
 /-- `Si x → -π / 2` as `x → -∞`, by oddness from the Dirichlet integral
 `TauCeti.Contour.tendsto_integral_sinc_atTop`, which states `Si x → π / 2` as `x → ∞`. -/
 theorem tendsto_sineIntegral_atBot : Tendsto sineIntegral atBot (𝓝 (-(π / 2))) := by
-  have h : Tendsto sineIntegral atTop (𝓝 (π / 2)) := TauCeti.Contour.tendsto_integral_sinc_atTop
+  have h : Tendsto sineIntegral atTop (𝓝 (π / 2)) := tendsto_sineIntegral_atTop
   simpa [Function.comp_def] using (h.comp tendsto_neg_atBot_atTop).neg
 
 /-! ### The comparison functions on `(0, ∞)` -/
@@ -151,7 +155,7 @@ private theorem tendsto_sineIntegral_add_div (c : ℝ) :
     tendsto_bdd_div_atTop_nhds_zero (b := -1 + c) (B := 1 + c)
       (.of_forall fun y ↦ by linarith [neg_one_le_cos y])
       (.of_forall fun y ↦ by linarith [cos_le_one y]) tendsto_id
-  have hSi : Tendsto sineIntegral atTop (𝓝 (π / 2)) := TauCeti.Contour.tendsto_integral_sinc_atTop
+  have hSi : Tendsto sineIntegral atTop (𝓝 (π / 2)) := tendsto_sineIntegral_atTop
   simpa using hSi.add hzero
 
 /-! ### The tail bounds -/
