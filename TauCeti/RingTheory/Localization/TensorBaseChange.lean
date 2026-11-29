@@ -16,7 +16,8 @@ For a commutative ring `R`, an `R`-algebra `B`, an `R`-module `N`, and a submono
 * `TauCeti.IsLocalization.bijective_lTensor_lTensor_toAlgHom`: `S ⊗[R] (N ⊗[R] B) →ₗ[R]
   S ⊗[R] (N ⊗[R] T)` is bijective.
 * `TauCeti.IsLocalization.lTensorTensorLocalizationEquiv`: the resulting `R`-linear equivalence
-  `S ⊗[R] (N ⊗[R] B) ≃ₗ[R] S ⊗[R] (N ⊗[R] T)`.
+  `S ⊗[R] (N ⊗[R] B) ≃ₗ[R] S ⊗[R] (N ⊗[R] T)`, together with the `@[simp]` evaluation lemma
+  `lTensorTensorLocalizationEquiv_tmul`.
 * `TauCeti.IsLocalization.Away.bijective_lTensor_lTensor_toAlgHom`: specialization to
   `Localization.Away a` and `Localization.Away (algebraMap R B a)`.
 
@@ -64,6 +65,15 @@ noncomputable def lTensorTensorLocalizationEquiv (M : Submonoid R)
     S ⊗[R] (N ⊗[R] B) ≃ₗ[R] S ⊗[R] (N ⊗[R] T) :=
   LinearEquiv.ofBijective (((IsScalarTower.toAlgHom R B T).toLinearMap.lTensor N).lTensor S)
     (bijective_lTensor_lTensor_toAlgHom N M S T)
+
+@[simp]
+theorem lTensorTensorLocalizationEquiv_tmul (M : Submonoid R)
+    (S : Type*) [CommRing S] [Algebra R S] [IsLocalization M S]
+    (T : Type*) [CommRing T] [Algebra B T] [Algebra R T] [IsScalarTower R B T]
+    [IsLocalization (Algebra.algebraMapSubmonoid B M) T] (s : S) (n : N) (b : B) :
+    lTensorTensorLocalizationEquiv N M S T (s ⊗ₜ[R] (n ⊗ₜ[R] b)) =
+      s ⊗ₜ[R] (n ⊗ₜ[R] algebraMap B T b) := by
+  rfl
 
 /-- Specialization of `bijective_lTensor_lTensor_toAlgHom` to `Localization.Away a` and
 `Localization.Away (algebraMap R B a)`. -/
