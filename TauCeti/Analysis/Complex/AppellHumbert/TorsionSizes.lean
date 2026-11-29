@@ -356,7 +356,6 @@ structure HasGoodReduction (D : AppellHumbertData L) (v : Valuation ℂ ℝ≥0)
   hasMultiplicativeThetaNorm : HasMultiplicativeThetaNorm L v
 
 /-- Unfolding lemma for `thetaSize`. -/
-@[simp]
 theorem thetaSize_apply (f : V → ℂ) (x : torsionPoints L) :
     thetaSize L v B f x = v (exp (-(B x x / 2)) * f x) := rfl
 
