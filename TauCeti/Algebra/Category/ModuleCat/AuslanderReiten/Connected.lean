@@ -56,19 +56,13 @@ universe u v w
 variable (R : Type u) {A : Type v} [CommRing R] [IsArtinianRing R] [Ring A] [Algebra R A]
   [Module.Finite R A]
 
--- The valued Auslander–Reiten quiver. Hygiene is off so that the notation refers to the universe
--- `w` declared above.
-set_option hygiene false in
-local notation "Γ" =>
-  ValuedQuiver
-    (IrreducibleMorphismQuiver.valuationMatrix R fun M : ModuleCat.{w} A ↦ Module.Finite A M)
-
 /-- In the valued Auslander–Reiten quiver of an Artin algebra, an arrow between the classes of two
 finitely generated indecomposable modules exists exactly when there is an irreducible morphism
 between the modules. -/
 theorem nonempty_hom_valuedQuiver_of_iff {M N : ModuleCat.{w} A} (hM : Module.Finite A M)
     (hiM : Indecomposable M) (hN : Module.Finite A N) (hiN : Indecomposable N) :
-    Nonempty ((ValuedQuiver.of (IrreducibleMorphismQuiver.of R hM hiM) : Γ) ⟶
+    Nonempty ((ValuedQuiver.of (IrreducibleMorphismQuiver.of R hM hiM) : ValuedQuiver
+        (IrreducibleMorphismQuiver.valuationMatrix R fun M : ModuleCat.{w} A ↦ Module.Finite A M)) ⟶
         ValuedQuiver.of (IrreducibleMorphismQuiver.of R hN hiN)) ↔
       ∃ f : M ⟶ N, IsIrreducibleMorphism f := by
   rw [ValuedQuiver.nonempty_hom_iff, IrreducibleMorphismQuiver.isSome_valuationMatrix_iff]
@@ -85,10 +79,12 @@ Auslander–Reiten quiver of a connected Artin algebra has a uniform bound on th
 modules, then every vertex belongs to that component and the algebra is representation-finite. -/
 theorem forall_weaklyConnectedComponent_mk_eq_and_isRepresentationFinite_of_length_le
     (hA : centralIdempotents A ⊆ {0, 1})
-    (c : WeaklyConnectedComponent Γ) (b : ℕ)
-    (hb : ∀ x : Γ, mk x = c → Module.length A x.vertex.representative ≤ b) :
-    (∀ x : Γ, mk x = c) ∧ IsRepresentationFinite.{w} A := by
-  let vtx (X : FGModuleCat.{w} A) (hX : Indecomposable X.obj) : Γ :=
+    (c : WeaklyConnectedComponent (ValuedQuiver
+      (IrreducibleMorphismQuiver.valuationMatrix R fun M : ModuleCat.{w} A ↦ Module.Finite A M)))
+    (b : ℕ) (hb : ∀ x, mk x = c → Module.length A x.vertex.representative ≤ b) :
+    (∀ x, mk x = c) ∧ IsRepresentationFinite.{w} A := by
+  let vtx (X : FGModuleCat.{w} A) (hX : Indecomposable X.obj) : ValuedQuiver
+      (IrreducibleMorphismQuiver.valuationMatrix R fun M : ModuleCat.{w} A ↦ Module.Finite A M) :=
     .of (IrreducibleMorphismQuiver.of R ((ModuleCat.isFG_iff _).mp X.property) hX)
   let S : ObjectProperty (FGModuleCat.{w} A) :=
     fun X ↦ ∃ hX : Indecomposable X.obj, mk (vtx X hX) = c
@@ -98,7 +94,8 @@ theorem forall_weaklyConnectedComponent_mk_eq_and_isRepresentationFinite_of_leng
       congrArg ValuedQuiver.of
         ((IrreducibleMorphismQuiver.of_eq_of_iff _ _ _ _).mpr ⟨(ObjectProperty.ι _).mapIso e⟩)
     exact ⟨hY, (congrArg mk he).symm.trans hc⟩⟩
-  have hrep (x : Γ) :
+  have hrep (x : ValuedQuiver (IrreducibleMorphismQuiver.valuationMatrix R
+      fun M : ModuleCat.{w} A ↦ Module.Finite A M)) :
       vtx ⟨x.vertex.representative, (ModuleCat.isFG_iff _).mpr x.vertex.representative_property.1⟩
         x.vertex.representative_property.2 = x :=
     congrArg ValuedQuiver.of (IrreducibleMorphismQuiver.of_representative x.vertex)
@@ -129,7 +126,8 @@ weakly connected. This is expressed by saying its type of weak components is a s
 which also covers the zero algebra. -/
 theorem subsingleton_weaklyConnectedComponent_valuedQuiver
     (hA : centralIdempotents A ⊆ {0, 1}) (h : IsRepresentationFinite.{w} A) :
-    Subsingleton (WeaklyConnectedComponent Γ) := by
+    Subsingleton (WeaklyConnectedComponent (ValuedQuiver (IrreducibleMorphismQuiver.valuationMatrix
+      R fun M : ModuleCat.{w} A ↦ Module.Finite A M))) := by
   have : IsArtinianRing A := IsArtinianRing.of_finite R A
   obtain ⟨b, hb⟩ := h.exists_length_le
   refine ⟨fun c d ↦ ?_⟩
