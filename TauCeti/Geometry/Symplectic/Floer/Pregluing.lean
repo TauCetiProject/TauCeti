@@ -395,17 +395,20 @@ variable [FiniteDimensional ℝ V]
 when those of `u` and `v` are bounded and `x` is a periodic orbit: in the `t`-direction the
 pre-gluing cutoff is constant (`TauCeti.Floer.norm_fderiv_preglue_apply_sub_le`). -/
 theorem exists_forall_norm_fderiv_preglue_apply_le (ω : SymplecticForm V) {H : ℝ → V → ℝ}
-    {x : ℝ → V} {u v : ℝ × ℝ → V} (hH : ContDiff ℝ 2 (uncurry H)) (hHp : Periodic H 1)
+    {x : ℝ → V} {u v : ℝ × ℝ → V} (hH : ContDiff ℝ 1 (uncurry H))
     (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hxp : Periodic x 1)
     (hu : Differentiable ℝ u) (hv : Differentiable ℝ v) {B : ℝ}
     (huB : ∀ z, ‖fderiv ℝ u z (0, 1)‖ ≤ B) (hvB : ∀ z, ‖fderiv ℝ v z (0, 1)‖ ≤ B) :
     ∃ B', ∀ R z, ‖fderiv ℝ (preglue x u v R) z (0, 1)‖ ≤ B' := by
   have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
   have hX : Continuous fun t ↦ ω.hamiltonianVectorField (H t) (x t) :=
-    (ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hH).continuous.comp
+    (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) hH).continuous.comp
       (continuous_id.prodMk hxc)
-  obtain ⟨D, hD⟩ := (Periodic.isBounded_of_continuous (fun t ↦ by simp only [hHp t, hxp t])
-    one_ne_zero hX).exists_norm_le
+  -- `t ↦ X_{H_t}(x t)` is `1`-periodic, being the derivative of the `1`-periodic `x`.
+  have hXp : Periodic (fun t ↦ ω.hamiltonianVectorField (H t) (x t)) 1 := fun t ↦
+    ((hx (t + 1)).comp_add_const t 1).congr_of_eventuallyEq
+      (.of_forall fun s ↦ (hxp s).symm) |>.unique (hx t)
+  obtain ⟨D, hD⟩ := (Periodic.isBounded_of_continuous hXp one_ne_zero hX).exists_norm_le
   refine ⟨D + (B + D) + (B + D), fun R z ↦ ?_⟩
   have hxz := hD _ (mem_range_self z.2)
   have h := norm_fderiv_preglue_apply_sub_le (R := R) (hx z.2) (hu _) (hv _)

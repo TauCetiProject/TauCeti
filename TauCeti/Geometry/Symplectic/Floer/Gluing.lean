@@ -248,7 +248,7 @@ theorem exists_eventually_exists_mem_range_ae_floer_preglue_add (ω : Symplectic
                   ω.hamiltonianVectorField (H z.2) (preglue x u v R z + continuousValue q η z)) =
               0) ↔ η = ξ) := by
   -- The uniform constants: the bound `B'` on `∂t w_R`, the error and the quadratic estimate.
-  obtain ⟨B', hB'⟩ := ω.exists_forall_norm_fderiv_preglue_apply_le hH hHp hx hxp
+  obtain ⟨B', hB'⟩ := ω.exists_forall_norm_fderiv_preglue_apply_le (hH.of_le one_le_two) hx hxp
     (hu.differentiable one_ne_zero) (hv.differentiable one_ne_zero) huB hvB
   obtain ⟨C'', hC''⟩ := exists_eventually_exists_ae_eq_floerOperator_preglue ω q hH hJ.continuous
     hx hκ (hu.differentiable one_ne_zero) (hv.differentiable one_ne_zero) hue hdue hve hdve huF hvF
