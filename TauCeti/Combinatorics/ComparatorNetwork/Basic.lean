@@ -87,6 +87,7 @@ theorem comparator_apply_snd (p : Fin n × Fin n) (x : Fin n → β) :
   · simp [comparator_apply, h]
 
 /-- The comparator `p` leaves the wires other than `p.1` and `p.2` unchanged. -/
+@[simp]
 theorem comparator_apply_of_ne {p : Fin n × Fin n} {k : Fin n} (h₁ : k ≠ p.1) (h₂ : k ≠ p.2)
     (x : Fin n → β) : comparator p x k = x k := by
   simp [comparator_apply, h₁, h₂]
@@ -135,16 +136,13 @@ on `x`. -/
 @[simp]
 theorem apply_append (c c' : ComparatorNetwork n) (x : Fin n → β) :
     (c ++ c').apply x = c'.apply (c.apply x) := by
-  induction c generalizing x with
-  | nil => rfl
-  | cons p c ih => rw [List.cons_append, apply_cons, apply_cons, ih]
+  simp only [apply_eq_foldl, List.foldl_append]
 
 /-- A monotone map commutes with every network. -/
 theorem apply_comp_of_monotone {f : β → γ} (hf : Monotone f) (c : ComparatorNetwork n)
     (x : Fin n → β) : c.apply (f ∘ x) = f ∘ c.apply x := by
-  induction c generalizing x with
-  | nil => rfl
-  | cons p c ih => rw [apply_cons, apply_cons, comparator_comp_of_monotone hf, ih]
+  simp only [apply_eq_foldl]
+  exact List.foldl_hom (f ∘ ·) fun y p => comparator_comp_of_monotone hf p y
 
 /-- The network `c` sorts the linear order `β` when its output on every input
 `x : Fin n → β` is monotone. -/
