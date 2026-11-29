@@ -59,6 +59,34 @@ theorem translateComp_def (f : IntertwiningMap ρ σ) (P : U →ₗ[A] V) (g : G
     (0 : IntertwiningMap ρ σ).translateComp P g = 0 := by
   simp only [translateComp_def, zero_toLinearMap, LinearMap.zero_comp]
 
+/-- Applying a sum of intertwiners after translating adds their translated composites. -/
+theorem add_translateComp (f h : IntertwiningMap ρ σ) (P : U →ₗ[A] V) (g : G) :
+    (f + h).translateComp P g = f.translateComp P g + h.translateComp P g := by
+  simp only [translateComp_def, add_toLinearMap, LinearMap.add_comp]
+
+/-- Translating a sum of source maps adds their translated composites. -/
+theorem translateComp_add (f : IntertwiningMap ρ σ) (P Q : U →ₗ[A] V) (g : G) :
+    f.translateComp (P + Q) g = f.translateComp P g + f.translateComp Q g := by
+  simp only [translateComp_def, LinearMap.comp_add]
+
+/-- Scaling the source map by a compatible scalar scales the translated composite. -/
+@[simp] theorem translateComp_smul_right {S : Type*} [Monoid S]
+    [DistribMulAction S V] [SMulCommClass A S V]
+    [DistribMulAction S W] [SMulCommClass A S W] [LinearMap.CompatibleSMul V W S A]
+    (f : IntertwiningMap ρ σ) (c : S) (P : U →ₗ[A] V) (g : G) :
+    f.translateComp (c • P) g = c • f.translateComp P g := by
+  simp only [translateComp_def, ← LinearMap.comp_assoc, LinearMap.comp_smul]
+
+/-- With the identity intertwiner, the translated composite is just the translated source map. -/
+@[simp] theorem id_translateComp (P : U →ₗ[A] V) (g : G) :
+    (IntertwiningMap.id ρ).translateComp P g = (ρ g).comp P := by
+  simp only [translateComp_def, toLinearMap_id, LinearMap.id_comp]
+
+/-- With the identity source map, apply the intertwiner directly to the translate. -/
+@[simp] theorem translateComp_id (f : IntertwiningMap ρ σ) (g : G) :
+    f.translateComp LinearMap.id g = f.toLinearMap.comp (ρ g) := by
+  simp only [translateComp_def, LinearMap.comp_id]
+
 /-- Translating after precomposing `P` is the same as precomposing its translated composite. -/
 theorem translateComp_comp {U' : Type*} [AddCommMonoid U'] [Module A U']
     (f : IntertwiningMap ρ σ) (P : U →ₗ[A] V) (g : G) (i : U' →ₗ[A] U) :
