@@ -125,7 +125,7 @@ theorem rank_singularHomology_of_finiteCWType_lt_aleph0 [StrongRankCondition k] 
   have : _root_.Finite (cell C n) := FiniteType.finite_cell n
   have := finite_cellularChainComplex_X C M n
   have hrank : Module.rank k ((cellularChainComplex C M).homology n) < Cardinal.aleph0 :=
-    ((cellularChainComplex C M).sc n).rank_homology_le_X₂.trans_lt
+    ((cellularChainComplex C M).sc n).rank_homology_le_rank_X₂.trans_lt
       (Module.rank_lt_aleph0 k ((cellularChainComplex C M).X n))
   let iso1 := asIso ((complexBasePair C).singularHomologyπ M n)
   rw [(e.singularHomologyIso M n ≪≫ iso1 ≪≫

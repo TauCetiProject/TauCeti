@@ -30,7 +30,7 @@ finiteness consequences of that description:
 * over a ring for which the middle module is noetherian, the homology is noetherian (and hence
   finitely generated);
 * for any short complex over any ring, the homology has rank at most that of the middle term
-  (`CategoryTheory.ShortComplex.rank_homology_le_X₂`); if the ring satisfies rank-nullity (for
+  (`CategoryTheory.ShortComplex.rank_homology_le_rank_X₂`); if the ring satisfies rank-nullity (for
   instance a division ring or a commutative domain) and the middle term has finite rank, the finrank
   of the homology plus the finrank of the range of the first map is the finrank of the kernel of the
   second (`CategoryTheory.ShortComplex.finrank_homology_add_finrank_range_f`).
@@ -116,7 +116,7 @@ theorem mem_ker_g_of_smul_mem_range_f {R : Type u} [Ring R] {S : ShortComplex (M
 
 /-- Over any ring, the cardinal rank of the homology of a short complex of modules is at most that
 of its middle term. -/
-theorem rank_homology_le_X₂ {k : Type u} [Ring k] (S : ShortComplex (ModuleCat.{v} k)) :
+theorem rank_homology_le_rank_X₂ {k : Type u} [Ring k] (S : ShortComplex (ModuleCat.{v} k)) :
     Module.rank k S.homology ≤ Module.rank k S.X₂ := by
   rw [S.moduleCatHomologyIso.toLinearEquiv.rank_eq, moduleCatLeftHomologyData_H]
   exact (rank_quotient_le _).trans (Submodule.rank_le _)

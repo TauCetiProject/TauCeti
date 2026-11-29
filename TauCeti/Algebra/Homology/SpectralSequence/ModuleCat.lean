@@ -74,6 +74,6 @@ theorem rank_page_X_lt_aleph0_of_le {r : ℤ} (hr : r₀ ≤ r) {pq : κ}
   | base => exact hrank
   | succ s hrs ih =>
     rw [(E.iso s (s + 1) pq rfl (hr.trans hrs)).symm.toLinearEquiv.rank_eq]
-    exact (((E.page s (hr.trans hrs)).sc pq).rank_homology_le_X₂).trans_lt ih
+    exact (((E.page s (hr.trans hrs)).sc pq).rank_homology_le_rank_X₂).trans_lt ih
 
 end CategoryTheory.SpectralSequence
