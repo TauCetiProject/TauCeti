@@ -9,7 +9,7 @@ public import TauCeti.Analysis.StarAlgebra.GNS.Projection
 public import TauCeti.Analysis.StarAlgebra.GNS.Unitary
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Star
 public import TauCeti.Algebra.TypeAHeckeAlgebra.UnitaryStar
-import TauCeti.Analysis.Complex.Basic
+import TauCeti.Basic.Complex.Basic
 
 /-!
 # GNS representations of the infinite type-A Hecke algebra

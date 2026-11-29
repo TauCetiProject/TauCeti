@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Star.SelfAdjoint
 public import Mathlib.Basic.Complex.Basic
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Ring.Units
 
 /-!
 # Complex expressions with real coefficients
@@ -18,11 +19,15 @@ as a real coefficient times the imaginary part of its argument. This reduces ima
 estimates at division points to real inequalities.
 
 For real `t`, the complex number `1 + t ^ 2` is nonzero (`Complex.one_add_ofReal_sq_ne_zero`), as
-needed to clear the denominator of kernels such as `t / (1 + t ^ 2)`.
+needed to clear the denominator of kernels such as `t / (1 + t ^ 2)`. Similarly, for a self-adjoint
+complex unit `q`, `q + q⁻¹ ≠ 0` (`Complex.add_inv_ne_zero_of_isSelfAdjoint`).
 
 Even natural powers of `I` simplify via `Complex.I_pow_two_mul`: `I ^ (2 * k) = (-1 : ℂ) ^ k`, and
 the imaginary part of `I ^ n * w` is given by `Complex.im_I_pow_two_mul_mul` (even `n`) and
 `Complex.im_I_pow_two_mul_add_one_mul` (odd `n`).
+
+For any `z : ℂ`, the set `{t : ℝ | 1 - (t : ℂ) * z = 0}` has at most one element
+(`Complex.subsingleton_one_sub_ofReal_mul_eq_zero`).
 
 Every real number cast to `ℂ` is self-adjoint, registered as the instance
 `TauCeti.instFactIsSelfAdjointComplexOfReal : Fact (IsSelfAdjoint (r : ℂ))`. It supplies the
@@ -60,6 +65,28 @@ theorem im_I_pow_two_mul_add_one_mul (k : ℕ) (w : ℂ) :
     (I ^ (2 * k + 1) * w).im = (-1 : ℝ) ^ k * w.re := by
   rw [pow_succ, mul_assoc, I_pow_two_mul, ← ofReal_one, ← ofReal_neg, ← ofReal_pow,
     im_ofReal_mul, I_mul_im]
+
+/-- For every `z : ℂ`, `{t : ℝ | 1 - (t : ℂ) * z = 0}` contains at most one real number. -/
+theorem subsingleton_one_sub_ofReal_mul_eq_zero (z : ℂ) :
+    {t : ℝ | 1 - (t : ℂ) * z = 0}.Subsingleton := by
+  rcases eq_or_ne z 0 with rfl | hz
+  · simp
+  · have hpre : {t : ℝ | 1 - (t : ℂ) * z = 0} = (fun t : ℝ ↦ (t : ℂ) * z) ⁻¹' {1} := by
+      ext t
+      simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_singleton_iff, sub_eq_zero]
+      exact eq_comm
+    rw [hpre]
+    exact Set.subsingleton_singleton.preimage ((mul_left_injective₀ hz).comp ofReal_injective)
+
+/-- For a self-adjoint complex unit `q`, `q + q⁻¹ ≠ 0`. -/
+theorem add_inv_ne_zero_of_isSelfAdjoint {q : ℂˣ} (hq : IsSelfAdjoint (q : ℂ)) :
+    (q : ℂ) + ↑q⁻¹ ≠ 0 := by
+  obtain ⟨r, hr⟩ := Complex.conj_eq_iff_real.mp hq
+  intro h0
+  have hcomplex : 1 + (r : ℂ) ^ 2 = 0 := by
+    simpa only [← hr, h0, mul_zero] using (Units.val_mul_val_add_val_inv q).symm
+  have hreal : 1 + r ^ 2 = 0 := by exact_mod_cast hcomplex
+  exact absurd hreal (by positivity)
 
 end Complex
 

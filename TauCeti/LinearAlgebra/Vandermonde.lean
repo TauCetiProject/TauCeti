@@ -11,6 +11,8 @@ public import Mathlib.Data.Pi.Interval
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.RingTheory.Polynomial.Pochhammer
+public import TauCeti.Algebra.BigOperators.Finset.Pairs
+import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Order.SuccPred.Int
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
@@ -107,6 +109,8 @@ groups, is divisible by `2!/2 · 4!/2 ⋯ (2n - 2)!/2`, with the monic even poly
 
 ## Main results
 
+* `TauCeti.abs_det_vandermonde_pow_eq_prod`: the power of the absolute determinant
+  as a product over strictly increasing pairs of indices.
 * `TauCeti.factorial_mul_sum_det_vandermonde`: **the box-sum identity for Vandermonde
   determinants.**
 * `TauCeti.sum_mul_det_vandermonde_update_sub_one` and `TauCeti.sum_mul_prod_sub_update_sub_one`:
@@ -132,6 +136,10 @@ groups, is divisible by `2!/2 · 4!/2 ⋯ (2n - 2)!/2`, with the monic even poly
   pairwise distinct nodes `βᵢ` of a field and arbitrary weights `cᵢ`, each weighted power
   `c_k β_k ^ n` is a fixed linear combination, with coefficients the column `k` of the inverse
   Vandermonde matrix, of the `d` consecutive moments `∑ᵢ cᵢ βᵢ ^ (n + j)`, `j < d`.
+* `Finset.apply_eq_of_forall_sum_pow_succ_mul_eq`: **power sums determine weights.** Weightings
+  of a finite set of scalars of a domain with the same power sums in all positive degrees agree
+  at the nonzero scalars; in characteristic zero, this is how traces of powers of an operator
+  determine the dimensions of its generalized eigenspaces of nonzero eigenvalue.
 -/
 
 public section
@@ -139,6 +147,19 @@ public section
 namespace TauCeti
 
 open Finset Matrix Polynomial
+
+/-- The absolute Vandermonde determinant to any natural power is the corresponding product
+of powered absolute gaps. -/
+theorem abs_det_vandermonde_pow_eq_prod {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] {n : ℕ} (d : Fin n → R) (k : ℕ) :
+    |(vandermonde d).det| ^ k = ∏ ij : FinStrictUpper n, |d ij.val.2 - d ij.val.1| ^ k := by
+  let e := Equiv.subtypeProdEquivSigmaSubtype (fun i j : Fin n ↦ i < j)
+  have h : (vandermonde d).det = ∏ ij : FinStrictUpper n, (d ij.val.2 - d ij.val.1) := by
+    rw [det_vandermonde]
+    simp_rw [Finset.prod_subtype _ (fun _ ↦ Finset.mem_Ioi)]
+    rw [← Fintype.prod_sigma']
+    exact (Fintype.prod_equiv e _ _ fun _ ↦ rfl).symm
+  rw [h, Finset.abs_prod, Finset.prod_pow]
 
 /-! ### The box-sum identity -/
 
@@ -518,3 +539,27 @@ theorem mul_pow_eq_sum_inv_vandermonde_mul_sum_mul_pow_add {K : Type*} [Field K]
   exact Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun i _ ↦ by ring
 
 end TauCeti
+
+namespace Finset
+
+/-- **Power sums over a finite set of scalars determine the weights of the nonzero scalars.** If
+two weightings `f` and `g` of a finite set `s` of elements of a domain `M` have the same weighted
+power sums `∑ μ ∈ s, μ ^ k * f μ` in every positive degree `k`, then they agree at every nonzero
+`μ ∈ s`. Distinct scalars have linearly independent sequences of powers
+(`TauCeti.exists_lt_card_sum_mul_pow_ne_zero`). The weight of `0` is invisible in positive
+degrees. -/
+theorem apply_eq_of_forall_sum_pow_succ_mul_eq {M : Type*} [CommRing M] [IsDomain M]
+    (s : Finset M) {f g : M → M}
+    (h : ∀ l : ℕ, ∑ μ ∈ s, μ ^ (l + 1) * f μ = ∑ μ ∈ s, μ ^ (l + 1) * g μ) {μ : M}
+    (hμ : μ ∈ s) (hμ₀ : μ ≠ 0) : f μ = g μ := by
+  by_contra hne
+  obtain ⟨l, -, hl⟩ := TauCeti.exists_lt_card_sum_mul_pow_ne_zero
+    (θ := id) (w := fun ν ↦ ν * (f ν - g ν)) (fun _ _ _ _ h ↦ h)
+    ⟨μ, hμ, mul_ne_zero hμ₀ (sub_ne_zero.mpr hne)⟩
+  apply hl
+  have hn := sub_eq_zero.mpr (h l)
+  rw [← Finset.sum_sub_distrib] at hn
+  rw [← hn]
+  exact Finset.sum_congr rfl fun ν _ ↦ by dsimp; ring
+
+end Finset

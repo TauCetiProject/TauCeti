@@ -97,7 +97,7 @@ theorem apply_one_eq_one_and_forall_star_mul_self_nonneg_iff_of_sq_eq_neg_one
     (μ 1 = 1 ∧ ∀ x, 0 ≤ μ (star x * x)) ↔ μ = (indexCharacter ℂ q).toLinearMap :=
   apply_one_eq_one_and_forall_star_mul_self_nonneg_iff_of_add_inv_eq_zero <|
     mul_left_cancel₀ q.ne_zero <| by
-      rw [Units.val_mul_add_inv, mul_zero, hsq, add_neg_cancel]
+      rw [Units.val_mul_val_add_val_inv, mul_zero, hsq, add_neg_cancel]
 
 /-- **Classification of positive Markov traces on the unit circle for `(q + q⁻¹) ^ 2 ≤ 1`.**
 This covers both `q = ±i` (`(q + q⁻¹) ^ 2 = 0`) and `0 < (q + q⁻¹) ^ 2 ≤ 1` (including `l = 3`):
@@ -167,7 +167,7 @@ theorem isMarkovTrace_and_forall_star_mul_self_nonneg_iff_of_pow_four_add_sq_add
         (z = -↑q⁻¹ ∧ μ = (signCharacter ℂ q).toLinearMap) := by
   have hsq : ((q : ℂ) + ↑q⁻¹) ^ 2 = 1 := by
     refine mul_left_cancel₀ (pow_ne_zero 2 q.ne_zero) ?_
-    rw [← mul_pow, Units.val_mul_add_inv q]
+    rw [← mul_pow, Units.val_mul_val_add_val_inv q]
     linear_combination h
   exact isMarkovTrace_and_forall_star_mul_self_nonneg_iff_of_add_inv_sq_le_one hsq.le
 
