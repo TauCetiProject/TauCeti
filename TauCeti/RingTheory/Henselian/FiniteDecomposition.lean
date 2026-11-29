@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Henselian.Strict
 
 import TauCeti.RingTheory.Henselian.Idempotent
 import TauCeti.RingTheory.Henselian.Ideal
+import TauCeti.RingTheory.Idempotents.Jacobson
 import TauCeti.RingTheory.Ideal.Quotient.Radical
 
 /-!
@@ -66,8 +67,9 @@ theorem exists_algEquiv_pi_henselianLocalRing [Module.Finite R S] :
     (CompleteOrthogonalIdempotents.single (R := K)).map E.symm.toRingHom
   obtain ⟨f, ⟨hf, hfe⟩, -⟩ := he.existsUnique_lift_of_henselianRing
   let J (i : ι) : Ideal S := Ideal.span {1 - f i}
-  let F : S ≃+* ∀ i, S ⧸ J i := RingEquiv.ofBijective _ hf.bijective_pi
-  refine ⟨ι, inferInstance, J, ?_, ⟨{ F with commutes' := fun _ ↦ rfl }⟩⟩
+  let F : S ≃ₐ[R] ∀ i, S ⧸ J i :=
+    AlgEquiv.ofBijective (AlgHom.pi fun i ↦ Ideal.Quotient.mkₐ R (J i)) hf.bijective_pi
+  refine ⟨ι, inferInstance, J, ?_, ⟨F⟩⟩
   intro i
   have hE (j : ι) : E (Ideal.Quotient.mk I (f j)) = Pi.single j 1 := by
     rw [hfe, E.apply_symm_apply]
