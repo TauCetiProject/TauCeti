@@ -55,7 +55,7 @@ def algSpecTensorIsoProduct [Finite ι] :
 
 /-- The canonical comparison identifies each product projection with the corresponding tensor
 inclusion. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem algSpecTensorIsoProduct_hom_comp_π [Finite ι] (i : ι) :
     (algSpecTensorIsoProduct R A).hom ≫ Pi.π _ i =
       (algSpec R).map ((CommAlgCat.tensorCofan A).inj i).op :=

@@ -34,6 +34,7 @@ abbrev tensorCofan : Cofan A :=
     (fun i ↦ CommAlgCat.ofHom (PiTensorProduct.singleAlgHom (R := R) (A := fun j ↦ A j) i))
 
 /-- Each cocone leg inserts an element in its tensor factor. -/
+@[simp]
 theorem tensorCofan_inj (i : ι) :
     (tensorCofan A).inj i =
       CommAlgCat.ofHom (PiTensorProduct.singleAlgHom (R := R) (A := fun j ↦ A j) i) :=
