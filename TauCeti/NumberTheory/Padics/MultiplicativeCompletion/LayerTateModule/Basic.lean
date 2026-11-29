@@ -205,8 +205,8 @@ private theorem isZero_res_splittingModule_of_tateHypotheses {L K : Type} [Field
 /-- The splitting module of a degree-two class `u` of `A(L)` is an extension
 `0 → A(L) → Y → I_G → 0` of `ℤ_p[Gal(L/K)]`-modules: the inclusion `ι` is injective, the projection
 `π` to the augmentation ideal is surjective, and the sequence is exact. -/
-private theorem exists_exact_splittingModule {L K : Type} [Field L] [Field K] [Algebra K L]
-    (u : groupCohomology (Rep.of (padicCompletionUnitsRepresentation p L K)) 2) :
+private theorem exists_exact_splittingModule {L K : Type} [CommSemiring L] [CommSemiring K]
+    [Algebra K L] (u : groupCohomology (Rep.of (padicCompletionUnitsRepresentation p L K)) 2) :
     ∃ (ι : Additive ↑(padicCompletionUnits p L) →ₗ[MonoidAlgebra ℤ_[p] (L ≃ₐ[K] L)]
         (Rep.splittingModule (Rep.of (padicCompletionUnitsRepresentation p L K)) u).ρ.asModule)
       (π : (Rep.splittingModule (Rep.of (padicCompletionUnitsRepresentation p L K)) u).ρ.asModule
@@ -223,15 +223,10 @@ private theorem exists_exact_splittingModule {L K : Type} [Field L] [Field K] [A
     Representation.ofMulActionSelfAsModuleEquiv.toLinearMap ∘ₗ
       Representation.IntertwiningMap.equivLinearMapAsModule _ _
         (Rep.splittingModuleProj A u ≫ Rep.augmentationι ℤ_[p] (L ≃ₐ[K] L)).hom
-  have hπΛ (y : (Rep.splittingModule A u).ρ.asModule) :
-      πΛ y = (Rep.augmentationι ℤ_[p] (L ≃ₐ[K] L)).hom (Rep.splittingModuleProj A u y) :=
-    rfl
+  -- `πΛ y` is the augmentation-ideal inclusion applied to the projection of `y`, by definition.
   have hmem (y : (Rep.splittingModule A u).ρ.asModule) :
-      πΛ y ∈ RingHom.ker (MonoidAlgebra.augmentation ℤ_[p] (L ≃ₐ[K] L)) := by
-    rw [RingHom.mem_ker, hπΛ, ← Rep.augmentation_hom_apply, ← ConcreteCategory.comp_apply,
-      Rep.augmentationι_comp_augmentation]
-    -- The zero morphism of representations evaluates to `0`.
-    rfl
+      πΛ y ∈ RingHom.ker (MonoidAlgebra.augmentation ℤ_[p] (L ≃ₐ[K] L)) :=
+    Rep.augmentationι_hom_mem_ker _ _ (Rep.splittingModuleProj A u y)
   let π : (Rep.splittingModule A u).ρ.asModule →ₗ[MonoidAlgebra ℤ_[p] (L ≃ₐ[K] L)]
       RingHom.ker (MonoidAlgebra.augmentation ℤ_[p] (L ≃ₐ[K] L)) :=
     πΛ.codRestrict _ hmem
