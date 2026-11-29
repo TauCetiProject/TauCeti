@@ -13,7 +13,6 @@ import Mathlib.Algebra.MvPolynomial.Variables
 import Mathlib.Analysis.Normed.Field.Instances
 import Mathlib.Analysis.Normed.Module.Completion
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
-import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.MaximumModulus
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
@@ -50,12 +49,8 @@ private theorem exists_forall_norm_coeff_le_norm_eval_fin {ι : Type*} (s : Fins
   have hQ' : incl Q ≠ 0 := fun h ↦ hQ <| MvPolynomial.coe_injective _ _ <| by
     simpa only [incl, TauCeti.MvPowerSeries.coe_polynomialToRestricted, Subring.coe_zero,
       MvPolynomial.coe_zero] using congrArg Subtype.val h
-  have hD : {d : Fin n →₀ ℕ | ‖MvPowerSeries.coeff d (incl Q : MvPowerSeries (Fin n) K)‖ =
-      ‖incl Q‖}.Finite :=
-    ((incl Q).property.finite_setOfPred_achievesGaussNorm (by simpa using hQ')).subset fun d hd ↦ by
-      simpa [AchievesGaussNorm, norm_eq_gaussNorm] using hd
-  obtain ⟨m, hdeg, hm⟩ := IsUltrametricDist.exists_lt_norm_natCast_eq_one K
-    (hD.toFinset.sup Finsupp.degree)
+  obtain ⟨m, hm, hfm⟩ := TauCeti.MvPowerSeries.exists_norm_natCast_eq_one_forall_lt_of_norm_coeff_eq
+    (incl Q) hQ'
   have : NeZero (m : K) := ⟨fun h ↦ by simp [h] at hm⟩
   have : NeZero m := ⟨fun h ↦ by simp [h] at hm⟩
   obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K m
@@ -64,8 +59,7 @@ private theorem exists_forall_norm_coeff_le_norm_eval_fin {ι : Type*} (s : Fins
   have hm' : ‖(m : Completion K)‖ = 1 := by rw [← map_natCast φ, hφ, hm]
   -- The restricted-series maximum principle gives coordinates in the image of `K`.
   obtain ⟨y, hy, hyζ, hmax⟩ := exists_norm_restrictedEval₂_eq_norm (S := Completion K) φ hφ
-    (hζ.map_of_injective (f := φ) (Completion.coe_injective K)) hm' (incl Q) fun d hd j ↦
-      (Finsupp.le_degree j d).trans_lt ((Finset.le_sup (hD.mem_toFinset.mpr hd)).trans_lt hdeg)
+    (hζ.map_of_injective (f := φ) (Completion.coe_injective K)) hm' (incl Q) hfm
   choose a _ ha using hyζ
   let x : Fin n → K := fun j ↦ ζ ^ a j
   have hxy (j : Fin n) : φ (x j) = y j := by rw [ha j, ← map_pow]
