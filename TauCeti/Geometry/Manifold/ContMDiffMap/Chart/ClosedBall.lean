@@ -32,7 +32,7 @@ The topology convention follows M. Hirsch, *Differential Topology*, GTM 33, Chap
 
 public section
 
-open Set Metric Filter Topology Function EuclideanGeometry
+open Set Metric Filter Topology Function
 open scoped Manifold ContDiff TauCeti.ManifoldWeakWhitney
 
 namespace ContMDiffMap
@@ -50,22 +50,19 @@ private theorem exists_extend_eq_comp_extChartAt (y₀ : closedBall (0 : E) 1) :
       ContDiffOn ℝ ω κ O ∧ ∀ y ∈ closedBall (0 : E) 1 ∩ O,
         κ y ∈ (extChartAt (𝓡∂ n) y₀).target ∧ ∀ (u : closedBall (0 : E) 1 → F) (e : E → F),
           extend Subtype.val u e y = (u ∘ (extChartAt (𝓡∂ n) y₀).symm) (κ y) := by
-  obtain ⟨φ, hφ, hchart⟩ := TauCeti.exists_chartAt_closedBall_eq (n := n) y₀
-  refine ⟨{z | φ z ≠ -EuclideanSpace.single 0 1}, isOpen_ne_fun φ.continuous continuous_const,
-    hφ, fun z ↦ inversion (-EuclideanSpace.single 0 1) √2 (φ z),
-    fun z hz ↦ ((contDiffAt_inversion hz).comp z φ.contDiff.contDiffAt).contDiffWithinAt,
-    fun y ⟨hy, hyO⟩ ↦ ?_⟩
+  obtain ⟨κ, O, hO, hκ, hpre, heq⟩ :=
+    TauCeti.exists_contDiffOn_comp_coe_eq_extChartAt_closedBall (n := n) y₀
+  have hy₀ : (y₀ : E) ∈ O := (Set.ext_iff.mp hpre y₀).mpr (mem_extChartAt_source y₀)
+  refine ⟨O, hO, hy₀, κ, hκ, fun y ⟨hy, hyO⟩ ↦ ?_⟩
   -- The point `⟨y, hy⟩` lies in the chart source, and the chart reads it as `κ y`.
   have hs : (⟨y, hy⟩ : closedBall (0 : E) 1) ∈ (extChartAt (𝓡∂ n) y₀).source := by
-    rw [extChartAt_source, hchart, TauCeti.closedBallChart_source]
+    rw [← hpre]
     exact hyO
-  have hκ : extChartAt (𝓡∂ n) y₀ ⟨y, hy⟩ = inversion (-EuclideanSpace.single 0 1) √2 (φ y) := by
-    rw [extChartAt_coe, hchart, Function.comp_apply, modelWithCornersEuclideanHalfSpace_apply,
-      TauCeti.closedBallChart_apply_val φ hyO]
-  refine ⟨?_, fun u e ↦ ?_⟩ <;> beta_reduce
-  · rw [← hκ]
+  have hκy : extChartAt (𝓡∂ n) y₀ ⟨y, hy⟩ = κ y := (heq hs).symm
+  refine ⟨?_, fun u e ↦ ?_⟩
+  · rw [← hκy]
     exact (extChartAt (𝓡∂ n) y₀).map_source hs
-  rw [← hκ, Function.comp_apply, (extChartAt (𝓡∂ n) y₀).left_inv hs]
+  rw [← hκy, Function.comp_apply, (extChartAt (𝓡∂ n) y₀).left_inv hs]
   exact Subtype.val_injective.extend_apply u e ⟨y, hy⟩
 
 /-- Near a point `y₀` of the closed unit ball, the ambient derivatives of a map `u` on the ball are
