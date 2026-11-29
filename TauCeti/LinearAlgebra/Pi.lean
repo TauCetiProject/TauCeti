@@ -69,6 +69,10 @@ weights.
   map `κ → ι` to `ι → M`, fixing the coordinates outside the range.
 * `LinearEquiv.piEquivPiSubtypeProd`: `Equiv.piEquivPiSubtypeProd` as a linear equivalence,
   splitting `∀ i, M i` into the factors indexed by `p` and by `¬p`.
+* `LinearEquiv.piSubtypeOfSubsingleton`: restricts `∀ i, M i` to `{x : ι // p x}` when every
+  omitted factor `M i` (`¬p i`) is a subsingleton.
+* `LinearEquiv.funOptionEquivFinTwo`: reindexes `Option σ → M` as `Fin 2 → M` when `σ` has a
+  unique element.
 * `LinearEquiv.piFinsetUnion`: `Equiv.piFinsetUnion` as a linear equivalence, gluing families on
   disjoint finite sets `s` and `t` into a family on `s ∪ t`.
 * `LinearEquiv.conj_lsmul_eq_piMap`: conjugating by an `A`-linear equivalence onto a product
@@ -403,6 +407,75 @@ public theorem piEquivPiSubtypeProd_apply (f : (i : ι) → M i) :
 public theorem piEquivPiSubtypeProd_symm_apply
     (f : ((i : {x : ι // p x}) → M i) × ((i : {x : ι // ¬p x}) → M i)) (i : ι) :
     (piEquivPiSubtypeProd R p M).symm f i = if h : p i then f.1 ⟨i, h⟩ else f.2 ⟨i, h⟩ := (rfl)
+
+/-- Restricts a dependent product `∀ i, M i` to `{x : ι // p x}` when the omitted factors `M i`
+(`¬p i`) are subsingletons. -/
+public def piSubtypeOfSubsingleton (hp : ∀ i, ¬p i → Subsingleton (M i)) :
+    ((i : ι) → M i) ≃ₗ[R] ((i : {x : ι // p x}) → M i) where
+  toFun f i := f i.val
+  invFun g i := if hi : p i then g ⟨i, hi⟩ else 0
+  left_inv f := by
+    ext i
+    dsimp
+    split_ifs with hi
+    · rfl
+    · exact (hp i hi).elim _ _
+  right_inv g := by
+    ext i
+    simp [i.property]
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+@[simp]
+public theorem piSubtypeOfSubsingleton_apply (hp : ∀ i, ¬p i → Subsingleton (M i))
+    (f : (i : ι) → M i) (i : {x : ι // p x}) :
+    piSubtypeOfSubsingleton R p M hp f i = f i.val :=
+  (rfl)
+
+@[simp]
+public theorem piSubtypeOfSubsingleton_symm_apply (hp : ∀ i, ¬p i → Subsingleton (M i))
+    (g : (i : {x : ι // p x}) → M i) (i : ι) :
+    (piSubtypeOfSubsingleton R p M hp).symm g i = if hi : p i then g ⟨i, hi⟩ else 0 :=
+  (rfl)
+
+section OptionFinTwo
+
+/-- Reindexes `Option σ → M` as `Fin 2 → M` when `σ` has a unique element: index `0` holds the
+`none` coordinate and index `1` holds the `some default` coordinate. -/
+public noncomputable def funOptionEquivFinTwo (R M σ : Type*) [Semiring R] [AddCommMonoid M]
+    [Module R M] [Unique σ] : (Option σ → M) ≃ₗ[R] (Fin 2 → M) :=
+  funCongrLeft R M ((finSuccEquiv 1).trans (Equiv.optionCongr (Equiv.ofUnique (Fin 1) σ)))
+
+@[simp]
+public theorem funOptionEquivFinTwo_apply_zero {R M σ : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [Unique σ] (f : Option σ → M) :
+    funOptionEquivFinTwo R M σ f 0 = f none := by
+  simp [funOptionEquivFinTwo, funCongrLeft_apply, LinearMap.funLeft_apply]
+
+@[simp]
+public theorem funOptionEquivFinTwo_apply_one {R M σ : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [Unique σ] (f : Option σ → M) :
+    funOptionEquivFinTwo R M σ f 1 = f (some default) := by
+  simp only [funOptionEquivFinTwo, funCongrLeft_apply, LinearMap.funLeft_apply,
+    Equiv.trans_apply, show (finSuccEquiv 1) 1 = some 0 from rfl, Equiv.optionCongr_apply,
+    Option.map_some]
+  rw [Unique.eq_default ((Equiv.ofUnique (Fin 1) σ) 0)]
+
+@[simp]
+public theorem funOptionEquivFinTwo_symm_apply_none {R M σ : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] [Unique σ] (g : Fin 2 → M) :
+    (funOptionEquivFinTwo R M σ).symm g none = g 0 := by
+  simp [funOptionEquivFinTwo, funCongrLeft_apply, LinearMap.funLeft_apply,
+    ← Equiv.optionCongr_symm]
+
+@[simp]
+public theorem funOptionEquivFinTwo_symm_apply_some {R M σ : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] [Unique σ] (g : Fin 2 → M) (s : σ) :
+    (funOptionEquivFinTwo R M σ).symm g (some s) = g 1 := by
+  simp [funOptionEquivFinTwo, funCongrLeft_apply, LinearMap.funLeft_apply,
+    ← Equiv.optionCongr_symm, Unique.eq_default ((Equiv.ofUnique (Fin 1) σ).symm s)]
+
+end OptionFinTwo
 
 section FinsetUnion
 

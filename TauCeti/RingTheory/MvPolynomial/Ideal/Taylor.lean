@@ -52,14 +52,11 @@ variable {R : Type*} [CommRing R]
 
 private theorem comap_taylor_eq_map_taylor_neg (a : σ → R) (I : Ideal (MvPolynomial σ R)) :
     I.comap (taylor a).toRingHom = I.map (taylor (-a)).toRingHom := by
-  refine le_antisymm ?_ ?_
-  · intro p hp
-    rw [← taylor_neg_taylor a p]
-    exact Ideal.mem_map_of_mem _ hp
-  · rw [Ideal.map_le_iff_le_comap]
-    intro p hp
-    rw [Ideal.mem_comap, Ideal.mem_comap]
-    simpa [taylor_taylor] using hp
+  have h := (Ideal.map_symm (I := I) (taylorEquiv a).toRingEquiv).symm
+  rw [← Ideal.comap_coe, ← Ideal.map_coe, ← AlgEquiv.symm_toRingEquiv,
+    AlgEquiv.toRingEquiv_toRingHom, AlgEquiv.toRingEquiv_toRingHom,
+    ← AlgEquiv.toAlgHom_toRingHom, ← AlgEquiv.toAlgHom_toRingHom] at h
+  simpa using h
 
 /-- Over a commutative ring, the `k`-th power of the evaluation ideal at `a` is the pullback of
 the `k`-th power of the ideal of variables along the Taylor shift `taylor a`. -/

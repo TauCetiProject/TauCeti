@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Rank
+public import TauCeti.LinearAlgebra.HermiteInterpolation
 public import TauCeti.RingTheory.MvPolynomial.HasseDeriv.JetEvaluation
 public import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
 import Mathlib.LinearAlgebra.Dimension.Constructions
@@ -13,7 +14,7 @@ import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.Tactic.NormNum
 import TauCeti.Algebra.MvPolynomial.Equiv
 import TauCeti.Data.Finsupp.Weight
-import TauCeti.LinearAlgebra.HermiteInterpolation
+import TauCeti.LinearAlgebra.Pi
 import TauCeti.RingTheory.MvPolynomial.Finrank
 
 /-!
@@ -46,8 +47,9 @@ In one variable (`[Unique σ]`), identifying `firstJetMap P d` with `Polynomial.
 uniform multiplicity `2` via `MvPolynomial.uniqueAlgEquiv` yields Hermite interpolation for
 double points: over a commutative ring with unit node differences, `firstJetMap P d` is injective
 when `d + 1 ≤ 2 * card ι` and surjective when `2 * card ι ≤ d + 1`; under `[StrongRankCondition R]`
-(and in particular over any field for injective `P`), `firstJetMatrix P d` has exact rank
-`min (d + 1) (2 * card ι)`.
+for unit node differences (and over any integral domain for injective `P`, see
+`TauCeti.rank_firstJetMatrix_univariate` in `TauCeti.RingTheory.MvPolynomial.FirstJet.Rank`),
+`firstJetMatrix P d` has exact rank `min (d + 1) (2 * card ι)`.
 
 ## Main definitions
 
@@ -57,6 +59,8 @@ when `d + 1 ≤ 2 * card ι` and surjective when `2 * card ι ≤ d + 1`; under 
   derivative rows on the polynomials vanishing at every point.
 * `TauCeti.firstJetMatrix P d`: the monomial matrix of the first-jet map.
 * `TauCeti.WellPoised P d`: the first-jet map is surjective.
+* `TauCeti.firstJetRowsEquivFinTwo`: reindexes the rows of a univariate first jet from `Option σ`
+  to `Fin 2`.
 
 ## Main results
 
@@ -82,11 +86,10 @@ when `d + 1 ≤ 2 * card ι` and surjective when `2 * card ι ≤ d + 1`; under 
   `TauCeti.wellPoised_of_isEmpty`, `TauCeti.wellPoised_of_subsingleton`,
   `TauCeti.not_wellPoised_zero`: structural properties and small-tuple characterizations of
   well-poisedness.
-* `TauCeti.firstJetMap_injective_of_unique`, `TauCeti.wellPoised_of_unique`,
-  `TauCeti.rank_firstJetMatrix_of_unique`, `TauCeti.wellPoised_iff_of_unique`,
-  `TauCeti.rank_firstJetMatrix_of_unique_of_injective`,
-  `TauCeti.wellPoised_iff_of_unique_of_injective`: univariate double-point Hermite interpolation
-  and exact rank `min (d + 1) (2 * card ι)`.
+* `TauCeti.firstJetRowsEquivFinTwo_comp_firstJetMap`, `TauCeti.firstJetMap_injective_of_unique`,
+  `TauCeti.wellPoised_of_unique`, `TauCeti.rank_firstJetMatrix_of_unique`,
+  `TauCeti.wellPoised_iff_of_unique`, `TauCeti.wellPoised_iff_of_unique_of_injective`: univariate
+  double-point Hermite interpolation and exact rank `min (d + 1) (2 * card ι)`.
 
 ## References
 
@@ -365,11 +368,9 @@ theorem toLin_firstJetMatrix [Finite ι] [Finite σ]
     Matrix.toLin (basisRestrictTotalDegree σ R d) (Pi.basisFun R (ι × Option σ))
       (firstJetMatrix P d) =
       (LinearEquiv.curry R R ι (Option σ)).symm.toLinearMap.comp (firstJetMap P d) := by
-  apply (LinearMap.toMatrix (basisRestrictTotalDegree σ R d)
-    (Pi.basisFun R (ι × Option σ))).injective
-  rw [LinearMap.toMatrix_toLin]
-  ext ⟨i, z⟩ s
-  simp [LinearMap.toMatrix_apply, firstJetMap_basisRestrictTotalDegree]
+  have := Fintype.ofFinite ι
+  have := Fintype.ofFinite σ
+  rw [← toMatrix_firstJetMap (d := d) P, Matrix.toLin_toMatrix]
 
 /-- The rank of `firstJetMatrix P d` is bounded above by both the number of admissible monomials
 `(d + card σ).choose (card σ)` and the number of jet conditions `card ι * (card σ + 1)`. -/
@@ -565,30 +566,47 @@ example :
 
 section Univariate
 
-private noncomputable def finTwoEquivOption (σ : Type*) [Unique σ] : Fin 2 ≃ Option σ :=
-  (_root_.finSuccEquiv 1).trans (Equiv.optionCongr (Equiv.ofUnique (Fin 1) σ))
-
-private noncomputable def firstJetRowsEquivFinTwo (ι σ R : Type*) [CommSemiring R] [Unique σ] :
+/-- Reindexes the rows of a univariate first jet from `Option σ` to `Fin 2`. -/
+noncomputable def firstJetRowsEquivFinTwo (ι σ R : Type*) [CommSemiring R] [Unique σ] :
     (ι → Option σ → R) ≃ₗ[R] (ι → Fin 2 → R) :=
-  LinearEquiv.piCongrRight fun _ ↦ LinearEquiv.funCongrLeft R R (finTwoEquivOption σ)
+  LinearEquiv.piCongrRight fun _ ↦ LinearEquiv.funOptionEquivFinTwo R R σ
 
 @[simp]
-private theorem firstJetRowsEquivFinTwo_apply {ι σ R : Type*} [CommSemiring R] [Unique σ]
-    (v : ι → Option σ → R) (i : ι) (k : Fin 2) :
-    firstJetRowsEquivFinTwo ι σ R v i k = v i (finTwoEquivOption σ k) := by
-  rw [firstJetRowsEquivFinTwo, LinearEquiv.piCongrRight_apply, LinearEquiv.funCongrLeft_apply,
-    LinearMap.funLeft_apply]
+theorem firstJetRowsEquivFinTwo_apply_zero {ι σ R : Type*} [CommSemiring R] [Unique σ]
+    (v : ι → Option σ → R) (i : ι) :
+    firstJetRowsEquivFinTwo ι σ R v i 0 = v i none := by
+  simp [firstJetRowsEquivFinTwo]
 
-private theorem firstJetMap_unique_eq_hasseJet {σ ι R : Type*} [CommSemiring R] [Unique σ]
-    (P : ι → σ → R) (d : ℕ) (f : restrictTotalDegree σ R d) (i : ι) (k : Fin 2) :
-    firstJetMap P d f i (finTwoEquivOption σ k) =
-      Polynomial.hasseJet (fun i ↦ P i default) (fun _ ↦ 2) (uniqueAlgEquiv R σ f.val) i k := by
-  cases k using Fin.cases with
-  | zero => simp [finTwoEquivOption, -uniqueAlgEquiv_apply, eval_uniqueAlgEquiv]
-  | succ j =>
-    rw [finTwoEquivOption, Equiv.trans_apply, _root_.finSuccEquiv_succ]
-    simp [-uniqueAlgEquiv_apply, ← uniqueAlgEquiv_pderiv (default : σ), eval_uniqueAlgEquiv,
-      Fin.eq_zero j]
+@[simp]
+theorem firstJetRowsEquivFinTwo_apply_one {ι σ R : Type*} [CommSemiring R] [Unique σ]
+    (v : ι → Option σ → R) (i : ι) :
+    firstJetRowsEquivFinTwo ι σ R v i 1 = v i (some default) := by
+  simp [firstJetRowsEquivFinTwo]
+
+@[simp]
+theorem firstJetRowsEquivFinTwo_symm_apply_none {ι σ R : Type*} [CommSemiring R] [Unique σ]
+    (y : ι → Fin 2 → R) (i : ι) :
+    (firstJetRowsEquivFinTwo ι σ R).symm y i none = y i 0 := by
+  simp [firstJetRowsEquivFinTwo]
+
+@[simp]
+theorem firstJetRowsEquivFinTwo_symm_apply_some {ι σ R : Type*} [CommSemiring R] [Unique σ]
+    (y : ι → Fin 2 → R) (i : ι) (s : σ) :
+    (firstJetRowsEquivFinTwo ι σ R).symm y i (some s) = y i 1 := by
+  simp [firstJetRowsEquivFinTwo]
+
+/-- In one variable, `firstJetRowsEquivFinTwo` identifies `firstJetMap P d` with
+`Polynomial.hasseJet` of uniform multiplicity `2` on `Polynomial.degreeLT R (d + 1)`. -/
+theorem firstJetRowsEquivFinTwo_comp_firstJetMap {σ ι R : Type*} [CommSemiring R] [Unique σ]
+    (P : ι → σ → R) (d : ℕ) :
+    (firstJetRowsEquivFinTwo ι σ R).toLinearMap ∘ₗ firstJetMap P d =
+      (Polynomial.hasseJet (fun i ↦ P i default) (fun _ ↦ 2)).comp
+          (Polynomial.degreeLT R (d + 1)).subtype ∘ₗ
+        (restrictTotalDegreeEquivDegreeLT σ R d).toLinearMap := by
+  ext f i k
+  fin_cases k
+  · simp [-uniqueAlgEquiv_apply, eval_uniqueAlgEquiv]
+  · simp [-uniqueAlgEquiv_apply, ← uniqueAlgEquiv_pderiv (default : σ), eval_uniqueAlgEquiv]
 
 private theorem firstJetRowsEquivFinTwo_comp_firstJetMap_comp_inclusion
     [CommSemiring R] [Unique σ] [Fintype ι] (P : ι → σ → R) {d : ℕ}
@@ -597,10 +615,9 @@ private theorem firstJetRowsEquivFinTwo_comp_firstJetMap_comp_inclusion
         ((restrictTotalDegreeEquivDegreeLT σ R d).symm.toLinearMap ∘ₗ
           Submodule.inclusion (Polynomial.degreeLT_mono hd)) =
       Polynomial.hermiteJet (fun i ↦ P i default) (fun _ ↦ 2) := by
+  rw [firstJetRowsEquivFinTwo_comp_firstJetMap]
   ext f i k
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, firstJetRowsEquivFinTwo_apply,
-    firstJetMap_unique_eq_hasseJet, coe_restrictTotalDegreeEquivDegreeLT_symm_apply,
-    Submodule.coe_inclusion, AlgEquiv.apply_symm_apply, Polynomial.hermiteJet_apply]
+  simp [Polynomial.hermiteJet_apply]
 
 private theorem sum_const_two (ι : Type*) [Fintype ι] :
     ∑ _ : ι, 2 = 2 * Fintype.card ι := by
@@ -618,11 +635,10 @@ theorem firstJetMap_injective_of_unique [CommRing R] [Unique σ] [Fintype ι] {P
   let q : Polynomial.degreeLT R (∑ _ : ι, 2) :=
     Submodule.inclusion (Polynomial.degreeLT_mono hsum) (restrictTotalDegreeEquivDegreeLT σ R d f)
   have hq : Polynomial.hermiteJet (fun i ↦ P i default) (fun _ ↦ 2) q = 0 := by
+    have hcomp := LinearMap.congr_fun (firstJetRowsEquivFinTwo_comp_firstJetMap P d) f
+    rw [LinearMap.comp_apply, hf, map_zero] at hcomp
     ext i k
-    rw [Polynomial.hermiteJet_apply, Submodule.coe_inclusion,
-      coe_restrictTotalDegreeEquivDegreeLT_apply,
-      ← firstJetMap_unique_eq_hasseJet P d f i k, hf]
-    simp
+    simpa [q, Polynomial.hermiteJet_apply] using (congr_fun (congr_fun hcomp i) k).symm
   have hq0 := (Polynomial.hermiteJet_bijective_of_pairwise_isUnit_sub hP (fun _ ↦ 2)).injective
     (hq.trans (map_zero _).symm)
   have hf0 : uniqueAlgEquiv R σ f.val = 0 := by
@@ -673,13 +689,6 @@ private theorem pairwise_isUnit_sub_default_of_injective {k : Type*} [Field k] [
     Pairwise fun i j ↦ IsUnit (P i default - P j default) :=
   fun _ _ hij ↦
     (sub_ne_zero.2 fun h ↦ hij (hP (funext fun s ↦ by rw [Unique.eq_default s, h]))).isUnit
-
-/-- Over any field, for distinct univariate points `P : ι → σ → k` (`[Unique σ]`), the monomial
-first-jet matrix in degree `d` has exact rank `min (d + 1) (2 * card ι)`. -/
-theorem rank_firstJetMatrix_of_unique_of_injective {k : Type*} [Field k] [Unique σ] [Fintype ι]
-    {P : ι → σ → k} (hP : Function.Injective P) (d : ℕ) :
-    (firstJetMatrix P d).rank = min (d + 1) (2 * Fintype.card ι) :=
-  rank_firstJetMatrix_of_unique (pairwise_isUnit_sub_default_of_injective hP) d
 
 /-- Over any field, distinct univariate double points `P : ι → σ → k` (`[Unique σ]`) are
 well poised in degree `d` if and only if `2 * card ι ≤ d + 1`. -/

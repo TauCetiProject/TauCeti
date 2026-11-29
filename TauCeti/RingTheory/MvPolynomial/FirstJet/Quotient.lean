@@ -19,20 +19,20 @@ For a finite family of points whose evaluation ideals are pairwise comaximal, th
 `TauCeti.firstJetMap P d` consists of the elements of `TauCeti.doubleIdeal P` of total degree at
 most `d` (`TauCeti.mem_ker_firstJetMap_iff_mem_doubleIdeal`). When in addition the variable type is
 finite, `TauCeti.firstJetMap P d` factors through `TauCeti.doublePointQuotientEquiv` and
-`TauCeti.jetEquivOption` (`TauCeti.firstJetMap_eq_doublePointQuotientEquiv`), so `P` is well poised
+`TauCeti.jetEquivOption` (`TauCeti.firstJetMap_eq_comp_quotientMk`), so `P` is well poised
 in degree `d` if and only if the quotient map `R[X] → R[X] ⧸ doubleIdeal P` is surjective on
-`restrictTotalDegree σ R d` (`TauCeti.wellPoised_iff_surjective_quotientMk`).
+`restrictTotalDegree σ R d` (`TauCeti.wellPoised_iff_surjective_quotientMk_comp_subtype`).
 
 ## Main results
 
 * `TauCeti.mem_ker_firstJetMap_iff_mem_doubleIdeal`: for finitely many points with pairwise
   comaximal evaluation ideals, `LinearMap.ker (firstJetMap P d)` consists of the elements of
   `doubleIdeal P` of total degree at most `d`.
-* `TauCeti.firstJetMap_eq_doublePointQuotientEquiv`: for finitely many points in finitely many
+* `TauCeti.firstJetMap_eq_comp_quotientMk`: for finitely many points in finitely many
   variables with pairwise comaximal evaluation ideals, `firstJetMap P d` factors through the
   quotient by `doubleIdeal P`, `doublePointQuotientEquiv`, and `jetEquivOption`.
-* `TauCeti.wellPoised_iff_surjective_quotientMk`: for finitely many points in finitely many
-  variables with pairwise comaximal evaluation ideals, well-poisedness in degree `d` is
+* `TauCeti.wellPoised_iff_surjective_quotientMk_comp_subtype`: for finitely many points in finitely
+  many variables with pairwise comaximal evaluation ideals, well-poisedness in degree `d` is
   surjectivity of the quotient map on `restrictTotalDegree σ R d`.
 -/
 
@@ -55,7 +55,7 @@ theorem mem_ker_firstJetMap_iff_mem_doubleIdeal [Finite ι] {P : ι → σ → R
 /-- For finitely many points in finitely many variables with pairwise comaximal evaluation ideals,
 `firstJetMap P d` factors as the bounded quotient map followed by `doublePointQuotientEquiv` and
 pointwise conversion `jetEquivOption`. -/
-theorem firstJetMap_eq_doublePointQuotientEquiv [Finite σ] [Finite ι] [DecidableEq σ]
+theorem firstJetMap_eq_comp_quotientMk [Finite σ] [Finite ι] [DecidableEq σ]
     {P : ι → σ → R}
     (hP : Pairwise (Function.onFun IsCoprime fun i ↦ RingHom.ker (eval (P i)))) (d : ℕ) :
     firstJetMap P d =
@@ -69,14 +69,14 @@ theorem firstJetMap_eq_doublePointQuotientEquiv [Finite σ] [Finite ι] [Decidab
 /-- For a finite family of points in finitely many variables whose evaluation ideals are pairwise
 comaximal, well-poisedness in degree `d` is equivalent to surjectivity of the quotient map
 `MvPolynomial σ R → MvPolynomial σ R ⧸ doubleIdeal P` restricted to `restrictTotalDegree σ R d`. -/
-theorem wellPoised_iff_surjective_quotientMk [Finite σ] [Finite ι] {P : ι → σ → R}
+theorem wellPoised_iff_surjective_quotientMk_comp_subtype [Finite σ] [Finite ι] {P : ι → σ → R}
     (hP : Pairwise (Function.onFun IsCoprime fun i ↦ RingHom.ker (eval (P i)))) (d : ℕ) :
     WellPoised P d ↔
       Function.Surjective
         ((Ideal.Quotient.mkₐ R (doubleIdeal P)).toLinearMap ∘ₗ
           (restrictTotalDegree σ R d).subtype) := by
   classical
-  rw [wellPoised_iff, firstJetMap_eq_doublePointQuotientEquiv hP d,
+  rw [wellPoised_iff, firstJetMap_eq_comp_quotientMk hP d,
     LinearMap.coe_comp, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
     LinearEquiv.coe_toLinearMap, EquivLike.comp_surjective, EquivLike.comp_surjective]
 
