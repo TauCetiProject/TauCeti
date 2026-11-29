@@ -721,6 +721,26 @@ theorem fderivWithin_inChart_apply_apply (v w : E) :
     zero_apply] at hvw
   exact eq_neg_of_add_eq_zero_right hvw
 
+/-- The derivative of a change of target charts intertwines the chart complex structures. -/
+theorem inChart_comp_tangentCoordChange {p q y : M}
+    (hp : y ∈ (extChartAt I p).source) (hq : y ∈ (extChartAt I q).source) :
+    tangentCoordChange I p q y ∘L J.inChart p (extChartAt I p y) =
+      J.inChart q (extChartAt I q y) ∘L tangentCoordChange I p q y := by
+  have hsrc (a : M) (h : y ∈ (extChartAt I a).source) :
+      y ∈ (chartAt H a).source := by rwa [← extChartAt_source I]
+  let Jy : E →L[ℝ] E := J.toEndomorphism y
+  have hJ (a : M) (ha : y ∈ (extChartAt I a).source) :
+      J.inChart a (extChartAt I a y) =
+        tangentCoordChange I y a y ∘L Jy ∘L tangentCoordChange I a y y := by
+    rw [inChart_def, (extChartAt I a).left_inv ha, ContinuousLinearMap.inCoordinates,
+      TangentBundle.continuousLinearMapAt_trivializationAt_eq_core (hsrc a ha),
+      TangentBundle.symmL_trivializationAt_eq_core (hsrc a ha)]
+    rfl
+  ext v
+  simp only [hJ p hp, hJ q hq, ContinuousLinearMap.comp_apply]
+  rw [tangentCoordChange_comp (I := I) ⟨⟨mem_extChartAt_source y, hp⟩, hq⟩,
+    tangentCoordChange_comp (I := I) ⟨⟨hp, hq⟩, mem_extChartAt_source y⟩]
+
 end SmoothAlmostComplexStructure
 
 /-! ### Regularity of pushforwards along charts -/

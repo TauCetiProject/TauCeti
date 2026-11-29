@@ -193,6 +193,27 @@ theorem normalizedCauchyRiemannLinearization_apply
       (2⁻¹ : ℝ) • J (u x) (cauchyRiemannLinearization j J u ξ x v) := by
   rfl
 
+/-- The coefficients of the coordinate linearization are `C^n` when the map, direction and
+target almost complex structure are `C^(n+1)` on their open domains. -/
+theorem contDiffOn_normalizedCauchyRiemannLinearization {n : WithTop ℕ∞}
+    (j : U →L[ℝ] U) {J : V → V →L[ℝ] V} {u ξ : U → V} {s : Set U} {t : Set V}
+    (hs : IsOpen s) (ht : IsOpen t) (hu : Set.MapsTo u s t)
+    (hJ : ContDiffOn ℝ (n + 1) J t) (hu' : ContDiffOn ℝ (n + 1) u s)
+    (hξ : ContDiffOn ℝ (n + 1) ξ s) :
+    ContDiffOn ℝ n (normalizedCauchyRiemannLinearization j J u ξ) s := by
+  have hn : n ≤ n + 1 := le_self_add
+  have hJu := (hJ.of_le hn).comp (hu'.of_le hn) hu
+  have hdJ := (hJ.fderiv_of_isOpen ht le_rfl).comp (hu'.of_le hn) hu
+  have hdu := hu'.fderiv_of_isOpen hs le_rfl
+  have hdξ := hξ.fderiv_of_isOpen hs le_rfl
+  have hc := ((hdξ.clm_comp (contDiffOn_const (c := j))).sub (hJu.clm_comp hdξ)).sub
+    ((hdJ.clm_apply (hξ.of_le hn)).clm_comp hdu)
+  refine ((hJu.clm_comp hc).const_smul (2⁻¹ : ℝ)).congr fun x _ ↦ ?_
+  ext v
+  simp only [normalizedCauchyRiemannLinearization_apply, cauchyRiemannLinearization_apply,
+    smul_apply, sub_apply, ContinuousLinearMap.comp_apply, Function.comp_apply]
+
+
 /-- The normalized linearization is additive on differentiable directions. -/
 @[simp]
 theorem normalizedCauchyRiemannLinearization_add (j : U →L[ℝ] U) (J : V → V →L[ℝ] V)
