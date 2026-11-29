@@ -210,6 +210,28 @@ def stageHomInSourceObjIso (a : (Over i)ᵒᵖ) :
     erw [F.presheafHomMap_app_apply, Functor.map_id, Category.comp_id]
     rfl)
 
+/-- The forward stage comparison preserves the underlying Hom element. -/
+@[simp]
+theorem stageHomInSourceObjIso_hom_app_apply (a : (Over i)ᵒᵖ)
+    (U V : F.obj (.mk (op (D.obj i))))
+    (g : (((F.stageHomInSource D).flip.obj a).obj (op U)).obj V) :
+    dsimp% only [Functor.flip_obj_obj, Functor.comp_obj, flipFunctor_obj,
+      Functor.whiskeringLeft_obj_obj, Functor.op_obj, Over.post_obj,
+      Functor.curry_obj_obj_obj, yoneda_obj_obj]
+      (((((F.stageHomInSourceObjIso D a).hom.app (op U)).app V) g) = g) :=
+  (rfl)
+
+/-- The inverse stage comparison preserves the underlying Hom element. -/
+@[simp]
+theorem stageHomInSourceObjIso_inv_app_apply (a : (Over i)ᵒᵖ)
+    (U V : F.obj (.mk (op (D.obj i))))
+    (g : (((F.stageHomInSource D).flip.obj a).obj (op U)).obj V) :
+    dsimp% only [Functor.flip_obj_obj, Functor.comp_obj, flipFunctor_obj,
+      Functor.whiskeringLeft_obj_obj, Functor.op_obj, Over.post_obj,
+      Functor.curry_obj_obj_obj, yoneda_obj_obj]
+      (((((F.stageHomInSourceObjIso D a).inv.app (op U)).app V) g) = g) :=
+  (rfl)
+
 /-- Descent of morphisms and of their same-stage equality make the Hom cocone pointwise
 colimiting. The index is the cofiltered category of stages over `i`, taken oppositely. -/
 noncomputable def isColimitStageHomCoconeAt [IsCofilteredOrEmpty I] (c : Cone D)
