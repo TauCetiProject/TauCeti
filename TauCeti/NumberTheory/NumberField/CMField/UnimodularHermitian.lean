@@ -172,7 +172,8 @@ private theorem exists_local_congruence [Fintype ι] [DecidableEq ι]
       (integralCompletionProj E w)) hb.eq
     rw [Matrix.map_conjTranspose_apply_place b
       (HeightOneSpectrum.valuation_complexConj_of_conjPlace_eq h)] at hp
-    exact congrFun (congrFun hp i) j
+    simpa only [B, map_apply, transpose_apply, integralCompletionProj_eq, RingHom.comp_apply,
+      ValuationSubring.subtype_apply] using congrFun (congrFun hp i) j
   have hdetB : IsUnit B.det := by
     dsimp only [B]
     rw [← RingHom.mapMatrix_apply, ← RingHom.map_det]
@@ -189,7 +190,7 @@ private theorem exists_local_congruence [Fintype ι] [DecidableEq ι]
       ValuationSubring.subtype_apply, w.coe_star_adicCompletionIntegers h]
   rw [hKOσ]
   simpa only [Matrix.map_mul, Matrix.map_one _ (map_zero _) (map_one _),
-    B, Matrix.map_map, integralCompletionProj, RingHom.coe_comp] using
+    B, Matrix.map_map, integralCompletionProj_eq, RingHom.coe_comp] using
     congrArg (fun M ↦ M.map (w.adicCompletionIntegers E).subtype) hKO
 
 /-- **Unimodular hermitian matrices over the integral finite adeles have orthonormal bases.** Let
@@ -217,8 +218,10 @@ theorem exists_conjTranspose_mul_mul_eq_one_of_forall_conjPlace_eq [Fintype ι] 
     simp only [Kc]
     split_ifs with h
     · exact hKmem w h i j
-    · exact ((integralProj E w) (b⁻¹ i j)).property
-    · exact ((integralProj E w) ((1 : Matrix ι ι (integralAdeles (𝓞 E) E)) i j)).property
+    all_goals
+      rw [map_apply, integralCompletionProj_eq, RingHom.comp_apply,
+        ValuationSubring.subtype_apply]
+      exact (integralProj E w _).property
   let k : Matrix ι ι (integralAdeles (𝓞 E) E) := of fun i j ↦
     ⟨integralEmbedding fun w ↦ ⟨Kc w i j, hKc_mem w i j⟩,
       mem_integralAdeles.2 fun w ↦ by rw [integralEmbedding_apply]; exact hKc_mem w i j⟩
