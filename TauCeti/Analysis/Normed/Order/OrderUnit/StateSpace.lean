@@ -166,21 +166,6 @@ theorem continuous_statePullback {F : Type*} [AddCommGroup F] [Module ℝ F] [To
   simpa only [Function.comp_apply, statePullback_apply] using
     continuous_eval_stateSpace (e := f) (T a)
 
-/-- Evaluation at `a : E` preserves real linear combinations (and in particular convex
-combinations) that remain in `stateSpace e`. -/
-theorem eval_stateSpace_smul_add_smul {φ ψ : stateSpace e} {s t : ℝ}
-    (h : s • φ.val + t • ψ.val ∈ stateSpace e) (a : E) :
-    (⟨s • φ.val + t • ψ.val, h⟩ : stateSpace e).val a = s * φ.val a + t * ψ.val a := by
-  simp
-
-/-- Evaluation at `a : E` preserves finite barycentric (and in particular convex) combinations
-that remain in `stateSpace e`. -/
-theorem eval_stateSpace_centerMass {ι : Type*} (t : Finset ι) (w : ι → ℝ)
-    (φ : ι → stateSpace e) (h : t.centerMass w (fun i => (φ i).val) ∈ stateSpace e) (a : E) :
-    (⟨t.centerMass w (fun i => (φ i).val), h⟩ : stateSpace e).val a =
-      t.centerMass w (fun i => (φ i).val a) := by
-  simp [Finset.centerMass, sum_apply, smul_apply]
-
 /-- Pulling back along the identity map fixes every state. -/
 @[simp]
 theorem statePullback_id (φ : stateSpace e) :

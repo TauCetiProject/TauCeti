@@ -169,7 +169,8 @@ theorem mem_closedNonnegCone_iff {x : OrderUnitCompletion he} :
     AddSubmonoid.coe_map, AddSubmonoid.coe_nonneg, Set.Ici_def, LinearMap.toAddMonoidHom_coe,
     LinearIsometry.coe_toLinearMap]
 
-private theorem coe_mem_closedNonnegCone {a : E} (ha : 0 ≤ a) :
+/-- Nonnegative elements of `E` map into `closedNonnegCone he`. -/
+theorem coe_mem_closedNonnegCone {a : E} (ha : 0 ≤ a) :
     coe he a ∈ closedNonnegCone he :=
   AddSubmonoid.le_topologicalClosure _ (AddSubmonoid.mem_map.mpr ⟨a, ha, rfl⟩)
 
@@ -272,6 +273,12 @@ theorem coe_le_coe_iff (a b : E) : coe he a ≤ coe he b ↔ a ≤ b := by
   rw [he.isClosed_nonneg.closure_eq] at hcl
   rw [← Set.mem_preimage (f := coe he), ← hcl]
   simp [sub_nonneg]
+
+/-- The canonical linear isometry `coe he` preserves and reflects nonnegativity:
+`0 ≤ coe he a ↔ 0 ≤ a`. -/
+@[simp]
+theorem coe_nonneg_iff (a : E) : 0 ≤ coe he a ↔ 0 ≤ a := by
+  simpa only [map_zero] using coe_le_coe_iff (he := he) 0 a
 
 private theorem le_norm_smul_coe (x : OrderUnitCompletion he) : x ≤ ‖x‖ • coe he e := by
   rw [le_iff_mem_closedNonnegCone]

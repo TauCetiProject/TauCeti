@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Complex.Module
+public import TauCeti.Analysis.CStarAlgebra.Hom
 public import TauCeti.Analysis.CStarAlgebra.State.Space
 public import TauCeti.Analysis.Normed.Order.OrderUnit.StateSpace
 
@@ -20,8 +21,6 @@ decomposition `a = ℜ a + I • ℑ a`.
 
 ## Main definitions
 
-* `TauCeti.OrderUnit.selfAdjointContinuousLinearMap`: the continuous real-linear restriction of a
-  star homomorphism `A → B` to `selfAdjoint A →L[ℝ] selfAdjoint B`.
 * `TauCeti.OrderUnit.cstarStateSpaceHomeomorph`: the weak-* homeomorphism
   `TauCeti.stateSpace A ≃ₜ TauCeti.OrderUnit.stateSpace (1 : selfAdjoint A)`.
 
@@ -49,46 +48,6 @@ open scoped ComplexOrder ComplexStarModule
 namespace TauCeti
 
 namespace OrderUnit
-
-section SelfAdjointMap
-
-/-- Restriction of a star-algebra homomorphism `f : A → B` to a continuous real-linear map
-`selfAdjoint A →L[ℝ] selfAdjoint B`. -/
-def selfAdjointContinuousLinearMap {A B F : Type*} [NonUnitalCStarAlgebra A]
-    [NonUnitalCStarAlgebra B] [FunLike F A B] [NonUnitalAlgHomClass F ℂ A B] [StarHomClass F A B]
-    (f : F) : selfAdjoint A →L[ℝ] selfAdjoint B :=
-  LinearMap.mkContinuous
-    { toFun := fun a => ⟨f a.val, a.property.map f⟩
-      map_add' := fun a b => Subtype.ext (map_add f a.val b.val)
-      map_smul' := fun r a => Subtype.ext <| by
-        simp only [RingHom.id_apply, selfAdjoint.val_smul, ← Complex.coe_smul, map_smul] }
-    1 fun a => by simpa using NonUnitalStarAlgHom.norm_apply_le f a.val
-
-/-- Evaluating `selfAdjointContinuousLinearMap f` at `a : selfAdjoint A` recovers `f a`. -/
-@[simp]
-theorem coe_selfAdjointContinuousLinearMap_apply {A B F : Type*} [NonUnitalCStarAlgebra A]
-    [NonUnitalCStarAlgebra B] [FunLike F A B] [NonUnitalAlgHomClass F ℂ A B] [StarHomClass F A B]
-    (f : F) (a : selfAdjoint A) :
-    (selfAdjointContinuousLinearMap f a : B) = f a :=
-  (rfl)
-
-/-- Restriction of a star-algebra homomorphism to `selfAdjoint` parts is monotone. -/
-theorem monotone_selfAdjointContinuousLinearMap {A B F : Type*} [NonUnitalCStarAlgebra A]
-    [PartialOrder A] [StarOrderedRing A] [NonUnitalCStarAlgebra B] [PartialOrder B]
-    [StarOrderedRing B] [FunLike F A B] [NonUnitalAlgHomClass F ℂ A B] [StarHomClass F A B]
-    (f : F) :
-    Monotone (selfAdjointContinuousLinearMap f) := fun a b hab => by
-  simpa only [← Subtype.coe_le_coe, coe_selfAdjointContinuousLinearMap_apply] using
-    OrderHomClass.mono f (Subtype.coe_le_coe.mpr hab)
-
-/-- Restriction of a unital star-algebra homomorphism to `selfAdjoint` parts preserves `1`. -/
-@[simp]
-theorem selfAdjointContinuousLinearMap_one {A B F : Type*} [CStarAlgebra A] [CStarAlgebra B]
-    [FunLike F A B] [AlgHomClass F ℂ A B] [StarHomClass F A B] (f : F) :
-    selfAdjointContinuousLinearMap f 1 = 1 :=
-  Subtype.ext (by simp)
-
-end SelfAdjointMap
 
 section CStarStates
 
@@ -214,28 +173,30 @@ theorem cstarStateSpaceHomeomorph_symm_apply (φ : OrderUnit.stateSpace (1 : sel
 
 /-- **Naturality of the C⋆/order-unit state dictionary:** `cstarStateSpaceHomeomorph` commutes
 with pulling back states along a unital star homomorphism `f : A → B` and its real restriction
-`selfAdjointContinuousLinearMap f`. -/
+`NonUnitalStarAlgHom.selfAdjointContinuousLinearMap f`. -/
 theorem cstarStateSpaceHomeomorph_pullback {B F : Type*} [CStarAlgebra B] [PartialOrder B]
     [StarOrderedRing B] [FunLike F A B] [AlgHomClass F ℂ A B] [StarHomClass F A B]
     (f : F) (ψ : TauCeti.stateSpace B) :
     cstarStateSpaceHomeomorph A
         ⟨pullbackFunctional A f ψ.val,
           (by exact mapsTo_pullbackFunctional_stateSpace f ψ.property)⟩ =
-      OrderUnit.statePullback (selfAdjointContinuousLinearMap f)
-        (monotone_selfAdjointContinuousLinearMap f) (selfAdjointContinuousLinearMap_one f)
+      OrderUnit.statePullback (NonUnitalStarAlgHom.selfAdjointContinuousLinearMap f)
+        (NonUnitalStarAlgHom.monotone_selfAdjointContinuousLinearMap f)
+        (NonUnitalStarAlgHom.selfAdjointContinuousLinearMap_one f)
         (cstarStateSpaceHomeomorph B ψ) := by
   refine Subtype.ext <| DFunLike.ext _ _ fun a => ?_
   simp [pullbackFunctional_apply]
 
 /-- Inverse form of `cstarStateSpaceHomeomorph_pullback`: `(cstarStateSpaceHomeomorph _).symm`
-intertwines `OrderUnit.statePullback` along `selfAdjointContinuousLinearMap f` with
-`pullbackFunctional` along `f`. -/
+intertwines `OrderUnit.statePullback` along
+`NonUnitalStarAlgHom.selfAdjointContinuousLinearMap f` with `pullbackFunctional` along `f`. -/
 theorem cstarStateSpaceHomeomorph_symm_pullback {B F : Type*} [CStarAlgebra B] [PartialOrder B]
     [StarOrderedRing B] [FunLike F A B] [AlgHomClass F ℂ A B] [StarHomClass F A B]
     (f : F) (φ : OrderUnit.stateSpace (1 : selfAdjoint B)) :
     (cstarStateSpaceHomeomorph A).symm
-        (OrderUnit.statePullback (selfAdjointContinuousLinearMap f)
-          (monotone_selfAdjointContinuousLinearMap f) (selfAdjointContinuousLinearMap_one f) φ) =
+        (OrderUnit.statePullback (NonUnitalStarAlgHom.selfAdjointContinuousLinearMap f)
+          (NonUnitalStarAlgHom.monotone_selfAdjointContinuousLinearMap f)
+          (NonUnitalStarAlgHom.selfAdjointContinuousLinearMap_one f) φ) =
       ⟨pullbackFunctional A f ((cstarStateSpaceHomeomorph B).symm φ).val,
         (by
           exact mapsTo_pullbackFunctional_stateSpace f
