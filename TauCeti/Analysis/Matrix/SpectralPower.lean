@@ -21,35 +21,12 @@ a positive rate, its powers admit a uniform geometric bound at that rate.
 
 public section
 
-open Filter Polynomial
+open Polynomial
 open scoped Matrix ENNReal NNReal
 
 namespace Matrix
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-private theorem exists_norm_pow_le_of_gelfandRadius_lt {A : Type*} [SeminormedRing A]
-    (a : A) {r : ℝ} (hr : 0 < r) (ha : gelfandRadius a < r) :
-    ∃ C : ℝ, 0 < C ∧ ∀ k : ℕ, ‖a ^ k‖ ≤ C * r ^ k := by
-  have hev := (tendsto_gelfandRadius a).eventually (eventually_lt_nhds ha)
-  obtain ⟨N₀, hN⟩ := eventually_atTop.1 hev
-  let N := max N₀ 1
-  let C := 1 + ∑ i ∈ Finset.range N, ‖a ^ i‖ / r ^ i
-  have hnonneg (i : ℕ) : 0 ≤ ‖a ^ i‖ / r ^ i := by positivity
-  have hC : 1 ≤ C := le_add_of_nonneg_right (Finset.sum_nonneg fun i _ ↦ hnonneg i)
-  refine ⟨C, zero_lt_one.trans_le hC, fun k ↦ ?_⟩
-  rcases lt_or_ge k N with hk | hk
-  · apply (div_le_iff₀ (pow_pos hr k)).1
-    exact (Finset.single_le_sum (fun i _ ↦ hnonneg i) (Finset.mem_range.2 hk)).trans
-      (le_add_of_nonneg_left zero_le_one)
-  · have hkpos : 0 < k := (le_max_right N₀ 1).trans hk
-    have hkreal : 0 < (k : ℝ) := Nat.cast_pos.2 hkpos
-    have hpow : ‖a ^ k‖ < r ^ k := by
-      rw [← Real.rpow_natCast, ← Real.rpow_lt_rpow_iff (norm_nonneg _)
-        (Real.rpow_nonneg hr.le _) (inv_pos.2 hkreal), ← Real.rpow_mul hr.le,
-        mul_inv_cancel₀ hkreal.ne', Real.rpow_one]
-      exact hN k ((le_max_left N₀ 1).trans hk)
-    exact hpow.le.trans (le_mul_of_one_le_left (pow_nonneg hr.le k) hC)
 
 /-- Strict bounds on all complex characteristic roots give a common geometric bound for the
 action of all powers on real vectors, in the maximum norm. -/
@@ -81,7 +58,7 @@ theorem exists_norm_pow_mulVec_le_of_aroots (M : Matrix ι ι ℝ) {r : ℝ} (hr
   have hgr : gelfandRadius N < r := by
     apply lt_of_le_of_lt _ hs
     rwa [← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_le_ofReal_iff (by positivity)] at hrad
-  obtain ⟨C, hC, hb⟩ := exists_norm_pow_le_of_gelfandRadius_lt N hr hgr
+  obtain ⟨C, hC, hb⟩ := norm_pow_le_mul_pow_of_gelfandRadius_lt N hgr
   refine ⟨C, hC, fun k x ↦ ?_⟩
   have hpow : (M ^ k).map Complex.ofReal = N ^ k := Matrix.map_pow M Complex.ofRealHom k
   have hnorm (v : ι → ℝ) : ‖(fun i ↦ (v i : ℂ))‖ = ‖v‖ := by
