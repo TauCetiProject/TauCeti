@@ -33,6 +33,8 @@ The branch parameter `ℓ` fixes the constant term to `Complex.exp (r * ℓ)`, m
 * `PowerSeries.constantCoeff_C_cexp_neg_mul`, `PowerSeries.constantCoeff_C_cexp_neg_mul_sub_one`,
   `PowerSeries.constantCoeff_formalCpow`: rescaling and constant-term normalization for
   `formalCpow`.
+* `PowerSeries.coeff_one_formalCpow`, `PowerSeries.coeff_two_formalCpow`: the linear and
+  quadratic coefficients of `formalCpow`.
 * `PowerSeries.formalCpow_zero`, `PowerSeries.formalCpow_one`, `PowerSeries.formalCpow_add`,
   `PowerSeries.formalCpow_natCast`, `PowerSeries.formalCpow_intCast`, `PowerSeries.formalCpow_neg`:
   exponent laws for `formalCpow`.
@@ -90,6 +92,34 @@ theorem constantCoeff_formalCpow {P : ℂ⟦X⟧} {ℓ : ℂ} (hP : constantCoef
     constantCoeff (P.formalCpow ℓ r) = Complex.exp (r * ℓ) := by
   rw [formalCpow_def, map_mul, constantCoeff_C,
     constantCoeff_binomialPow (constantCoeff_C_cexp_neg_mul hP), mul_one]
+
+/-- The linear coefficient of `P.formalCpow ℓ r` is `r * Complex.exp ((r - 1) * ℓ) * p₁` when
+`constantCoeff P = Complex.exp ℓ` and `p₁ = coeff 1 P`. -/
+theorem coeff_one_formalCpow {P : ℂ⟦X⟧} {ℓ : ℂ} (hP : constantCoeff P = Complex.exp ℓ)
+    (r : ℂ) :
+    coeff 1 (P.formalCpow ℓ r) = r * Complex.exp ((r - 1) * ℓ) * coeff 1 P := by
+  rw [formalCpow_def, coeff_C_mul, coeff_one_binomialPow (constantCoeff_C_cexp_neg_mul hP),
+    smul_eq_mul, coeff_C_mul, sub_one_mul, sub_eq_add_neg, Complex.exp_add]
+  ring
+
+/-- The quadratic coefficient of `P.formalCpow ℓ r` is
+`r * Complex.exp ((r - 1) * ℓ) * p₂ + r * (r - 1) / 2 * Complex.exp ((r - 2) * ℓ) * p₁ ^ 2`
+when `constantCoeff P = Complex.exp ℓ`, `p₁ = coeff 1 P` and `p₂ = coeff 2 P`. -/
+theorem coeff_two_formalCpow {P : ℂ⟦X⟧} {ℓ : ℂ} (hP : constantCoeff P = Complex.exp ℓ)
+    (r : ℂ) :
+    coeff 2 (P.formalCpow ℓ r) = r * Complex.exp ((r - 1) * ℓ) * coeff 2 P +
+      r * (r - 1) / 2 * Complex.exp ((r - 2) * ℓ) * coeff 1 P ^ 2 := by
+  have hchoose : Ring.choose r 2 = r * (r - 1) / 2 := by
+    rw [Ring.choose_eq_smul]
+    simp [descPochhammer_succ_right, Polynomial.smeval_mul, Polynomial.smeval_X]
+    ring
+  have h1 : Complex.exp ((r - 1) * ℓ) = Complex.exp (r * ℓ) * Complex.exp (-ℓ) := by
+    rw [← Complex.exp_add]; congr 1; ring
+  have h2 : Complex.exp ((r - 2) * ℓ) = Complex.exp (r * ℓ) * Complex.exp (-ℓ) ^ 2 := by
+    rw [← Complex.exp_natCast_mul, ← Complex.exp_add]; congr 1; push_cast; ring
+  rw [formalCpow_def, coeff_C_mul, coeff_two_binomialPow (constantCoeff_C_cexp_neg_mul hP),
+    smul_eq_mul, smul_eq_mul, coeff_C_mul, coeff_C_mul, hchoose, h1, h2]
+  ring
 
 /-- The formal complex power of a constant series `C (Complex.exp ℓ)` on branch `ℓ` is
 `C (Complex.exp (r * ℓ))`. -/
