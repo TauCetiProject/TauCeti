@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Homogenize
+public import TauCeti.Algebra.Polynomial.Homogenize.Basic
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
-
-import TauCeti.Algebra.Polynomial.Homogenize
+import Mathlib.LinearAlgebra.Matrix.Adjugate
 
 /-!
 # Homogeneous substitution on univariate polynomials
@@ -54,7 +53,16 @@ theorem homogSubst_eq_sum (p : R[X]) (n : ℕ) (M : Matrix (Fin 2) (Fin 2) R) :
       (fun k l ↦ C (p.coeff k) *
         ((C (M 0 0) * X + C (M 0 1)) ^ k * (C (M 1 0) * X + C (M 1 1)) ^ l)) n)
 
+/-- Homogeneous substitution depends only on coefficients through the formal degree. -/
+theorem homogSubst_congr {p q : R[X]} {n : ℕ}
+    (h : ∀ i ≤ n, p.coeff i = q.coeff i) (M : Matrix (Fin 2) (Fin 2) R) :
+    p.homogSubst n M = q.homogSubst n M := by
+  simp only [homogSubst_eq_sum]
+  exact Finset.sum_congr rfl fun i hi ↦ by
+    rw [h i (Nat.lt_succ_iff.mp (Finset.mem_range.mp hi))]
+
 /-- The homogeneous substitution of degree `n` has degree at most `n`. -/
+@[grind! .]
 theorem natDegree_homogSubst_le (p : R[X]) (n : ℕ) (M : Matrix (Fin 2) (Fin 2) R) :
     (p.homogSubst n M).natDegree ≤ n := by
   rw [homogSubst_eq_aeval]
@@ -70,7 +78,7 @@ theorem homogenize_homogSubst (p : R[X]) (n : ℕ) (M : Matrix (Fin 2) (Fin 2) R
 
 /-- In univariate coordinates homogeneous substitution is the action of
 `MvPolynomial.linearSubstRep` on binary forms of degree `n`. -/
-theorem homogSubst_eq_linearSubstRep (p : R[X]) (n : ℕ) (M : Matrix (Fin 2) (Fin 2) R) :
+theorem homogSubst_eq_aeval_linearSubstRep (p : R[X]) (n : ℕ) (M : Matrix (Fin 2) (Fin 2) R) :
     p.homogSubst n M = MvPolynomial.aeval ![X, 1]
       (MvPolynomial.linearSubstRep (Fin 2) R n (MulOpposite.op M)
         ⟨p.homogenize n, isHomogeneous_homogenize p⟩ : MvPolynomial (Fin 2) R) := by
@@ -106,13 +114,20 @@ theorem C_mul_homogSubst (r : R) (p : R[X]) (n : ℕ) (M : Matrix (Fin 2) (Fin 2
     (C r * p).homogSubst n M = C r * p.homogSubst n M := by
   simp [homogSubst]
 
+/-- Homogeneous substitution commutes with scalar multiplication of the input polynomial. -/
+@[simp]
+theorem smul_homogSubst (r : R) (p : R[X]) (n : ℕ) (M : Matrix (Fin 2) (Fin 2) R) :
+    (r • p).homogSubst n M = r • p.homogSubst n M := by
+  simp only [smul_eq_C_mul, C_mul_homogSubst]
+
 /-- Rescaling the matrix by a scalar multiplies the substituted polynomial by the
 scalar to the formal degree. -/
 theorem homogSubst_smul_matrix (p : R[X]) (n : ℕ) (r : R) (M : Matrix (Fin 2) (Fin 2) R) :
     p.homogSubst n (r • M) = r ^ n • p.homogSubst n M := by
   simp [homogSubst, (isHomogeneous_homogenize p).linearSubst_smul]
 
-/-- Homogeneous substitution in a product adds the two formal degrees. -/
+/-- Substitution distributes over a product at formal degree `m + n` when the factors
+have degrees at most `m` and `n`, respectively. -/
 theorem mul_homogSubst (p q : R[X]) {m n : ℕ} (hp : p.natDegree ≤ m) (hq : q.natDegree ≤ n)
     (M : Matrix (Fin 2) (Fin 2) R) :
     (p * q).homogSubst (m + n) M = p.homogSubst m M * q.homogSubst n M := by
@@ -125,5 +140,36 @@ theorem map_homogSubst {S : Type*} [CommSemiring S] (φ : R →+* S)
     (p.homogSubst n M).map φ = (p.map φ).homogSubst n (M.map φ) := by
   simp only [homogSubst, ← MvPolynomial.aeval_X_one_map, MvPolynomial.map_linearSubst,
     homogenize_map]
+
+section CommRing
+
+variable {R : Type*} [CommRing R]
+
+/-- **Adjugate identity for homogenized linear substitution.** For `natDegree p ≤ n`, substituting
+`a X + b` and `c X + d` into `p.homogenize n`, homogenizing again in degree `n`, and substituting
+the adjugate forms `d X - b` and `-c X + a` scales `p` by `(a * d - b * c) ^ n`. -/
+theorem aeval_adjugate_homogenize_aeval_linear {p : R[X]} {n : ℕ} (hn : p.natDegree ≤ n)
+    (a b c d : R) :
+    MvPolynomial.aeval ![C d * X - C b, C (-c) * X + C a]
+      ((MvPolynomial.aeval ![C a * X + C b, C c * X + C d] (p.homogenize n)).homogenize n) =
+      (a * d - b * c) ^ n • p := by
+  have h := (homogSubst_mul_matrix p n !![a, b; c, d]
+    (Matrix.adjugate !![a, b; c, d])).symm
+  rw [Matrix.mul_adjugate, homogSubst_smul_matrix, homogSubst_one p hn] at h
+  simpa [homogSubst_eq_aeval, Matrix.adjugate_fin_two_of, Matrix.det_fin_two_of,
+    sub_eq_add_neg] using h
+
+/-- Substituting linear polynomials `a X + b` and `c X + d` of nonzero determinant `a * d - b * c`
+into the degree-`n` homogenization of a nonzero polynomial `p` of degree at most `n` over a
+commutative ring without zero divisors yields a nonzero polynomial. -/
+theorem aeval_linear_homogenize_ne_zero [NoZeroDivisors R] {p : R[X]} (hp : p ≠ 0) {n : ℕ}
+    (hn : p.natDegree ≤ n) {a b c d : R} (hdet : a * d - b * c ≠ 0) :
+    MvPolynomial.aeval ![C a * X + C b, C c * X + C d] (p.homogenize n) ≠ 0 := by
+  intro h0
+  have h := aeval_adjugate_homogenize_aeval_linear hn a b c d
+  rw [h0, homogenize_zero, map_zero, smul_eq_C_mul] at h
+  exact mul_ne_zero (C_ne_zero.mpr (pow_ne_zero n hdet)) hp h.symm
+
+end CommRing
 
 end Polynomial

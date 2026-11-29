@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Polynomial.HomogeneousSubstitution
+public import TauCeti.Algebra.Polynomial.Homogenize.Substitution
 public import TauCeti.RingTheory.Polynomial.Resultant.FormDiscriminant
 
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import TauCeti.Algebra.Polynomial.Homogenize
+import TauCeti.Algebra.BigOperators.Fin
 
 /-!
 # Covariance of the binary-form discriminant
@@ -18,7 +18,9 @@ For a product of linear forms, the fixed-degree discriminant is the product of t
 two-by-two determinants of the coefficient rows. Each determinant acquires a factor of
 `det M` under homogeneous substitution by `M`. Specialization of universal coefficients
 gives the covariance law over any commutative ring, including for singular matrices and
-when either the original or substituted form has roots at infinity.
+when either the original or substituted form has roots at infinity. The pair-determinant
+formula starts from the existing `Polynomial.discr_prod_X_sub_C`; the specialization argument
+starts from `TauCeti.universalPoly`.
 
 ## References
 
@@ -33,61 +35,6 @@ open Finset Matrix
 namespace Polynomial
 
 variable {R : Type*} [CommRing R]
-
-private theorem formDiscr_prod_linear_of_field {K : Type*} [Field K] {n : ℕ}
-    (a b : Fin n → K) (ha : ∀ i, a i ≠ 0) :
-    (∏ i, (C (a i) * X + C (b i))).formDiscr n =
-      ∏ i, ∏ j ∈ Ioi i, (a i * b j - b i * a j) ^ 2 := by
-  let r (i : Fin n) := -b i / a i
-  have hfac (i : Fin n) : C (a i) * X + C (b i) = C (a i) * (X - C (r i)) := by
-    have h : a i * r i = -b i := by
-      dsimp [r]
-      field_simp [ha i]
-    rw [mul_sub, ← C_mul, h, C_neg, sub_neg_eq_add]
-  have hpair (i j : Fin n) :
-      (a i * b j - b i * a j) ^ 2 = (a i * a j) ^ 2 * (r i - r j) ^ 2 := by
-    rw [← mul_pow]
-    congr 1
-    dsimp [r]
-    field_simp [ha i, ha j]
-    ring
-  -- Every leading coefficient occurs in exactly `n - 1` unordered pairs.
-  have hleading : (∏ i, ∏ j ∈ Ioi i, (a i * a j) ^ 2) = (∏ i, a i) ^ (2 * n - 2) := by
-    simp only [Finset.prod_pow]
-    rw [prod_prod_Ioi_mul_eq_prod_prod_off_diag (fun _ j ↦ a j)]
-    simp only [card_compl, card_singleton, Fintype.card_fin, prod_const, Finset.prod_pow,
-      ← pow_mul, Nat.mul_comm (n - 1) 2, Nat.mul_sub, Nat.mul_one]
-  simp only [hfac, Finset.prod_mul_distrib, ← map_prod C, formDiscr_C_mul,
-    formDiscr_of_natDegree_eq (by simp : (∏ i, (X - C (r i))).natDegree = n),
-    discr_prod_X_sub_C, hpair, hleading]
-
-/-- The discriminant of a product of `n` binary linear forms is the product of the squared
-determinants of all pairs of coefficient rows. A factor with zero leading coefficient
-represents a root at infinity. -/
-theorem formDiscr_prod_linear {n : ℕ} (a b : Fin n → R) :
-    (∏ i, (C (a i) * X + C (b i))).formDiscr n =
-      ∏ i, ∏ j ∈ Ioi i, (a i * b j - b i * a j) ^ 2 := by
-  classical
-  let U := MvPolynomial (Fin n ⊕ Fin n) ℤ
-  let K := FractionRing U
-  let ι := algebraMap U K
-  let A (i : Fin n) : U := MvPolynomial.X (.inl i)
-  let B (i : Fin n) : U := MvPolynomial.X (.inr i)
-  have h : (∏ i, (C (A i) * X + C (B i))).formDiscr n =
-      ∏ i, ∏ j ∈ Ioi i, (A i * B j - B i * A j) ^ 2 := by
-    apply IsFractionRing.injective U K
-    have hA (i : Fin n) : ι (A i) ≠ 0 :=
-      (map_ne_zero_iff ι (IsFractionRing.injective U K)).2 (MvPolynomial.X_ne_zero _)
-    simpa only [← formDiscr_map, Polynomial.map_prod, Polynomial.map_add, Polynomial.map_mul,
-      map_C, map_X, map_prod, map_pow, map_sub, map_mul, Function.comp_apply] using
-      formDiscr_prod_linear_of_field (ι ∘ A) (ι ∘ B) hA
-  let φ : U →ₐ[ℤ] R := MvPolynomial.aeval (Sum.elim a b)
-  have hA (i : Fin n) : φ.toRingHom (A i) = a i :=
-    MvPolynomial.aeval_X (Sum.elim a b) (.inl i)
-  have hB (i : Fin n) : φ.toRingHom (B i) = b i :=
-    MvPolynomial.aeval_X (Sum.elim a b) (.inr i)
-  simpa only [← formDiscr_map, Polynomial.map_prod, Polynomial.map_add, Polynomial.map_mul,
-    map_C, map_X, map_prod, map_pow, map_sub, map_mul, hA, hB] using congrArg φ.toRingHom h
 
 private theorem formDiscr_homogSubst_of_factorization (M : Matrix (Fin 2) (Fin 2) R)
     {n : ℕ} (s : R) (a b : Fin n → R) (p : R[X])
@@ -110,12 +57,13 @@ private theorem formDiscr_homogSubst_of_factorization (M : Matrix (Fin 2) (Fin 2
     ring
   have hpair (i j : Fin n) :
       a' i * b' j - b' i * a' j = M.det * (a i * b j - b i * a j) := by
-    simp only [a', b', det_fin_two]
-    ring
+    simpa [a', b', Matrix.mul_fin_two, Matrix.det_fin_two, Matrix.vecMul, dotProduct,
+      Fin.sum_univ_two, mul_comm] using
+      Matrix.det_mul !![a i, b i; a j, b j] M
   have hweight : (∏ i : Fin n, ∏ _j ∈ Ioi i, M.det ^ 2) = M.det ^ (n * (n - 1)) := by
     simp only [pow_two]
-    rw [prod_prod_Ioi_mul_eq_prod_prod_off_diag (fun (_ _ : Fin n) ↦ M.det)]
-    simp [card_compl, ← pow_mul, Nat.mul_comm (n - 1) n]
+    rw [Fin.prod_prod_Ioi_mul]
+    simp [← pow_mul]
   rw [hsub, formDiscr_C_mul, formDiscr_prod_linear]
   conv_rhs => rw [hbase, formDiscr_C_mul, formDiscr_prod_linear]
   simp only [hpair, mul_pow, prod_mul_distrib, hweight]
@@ -171,19 +119,45 @@ theorem formDiscr_homogSubst (p : R[X]) (n : ℕ) (M : Matrix (Fin 2) (Fin 2) R)
   let φ : U →+* R := MvPolynomial.eval₂Hom g (Function.uncurry M)
   let P : U[X] := (universalPoly n).map MvPolynomial.C
   have hcoeff (i : ℕ) (hi : i ≤ n) : (P.map φ).coeff i = p.coeff i := by
-    simp only [P, coeff_map, coeff_universalPoly_of_le hi]
-    exact (MvPolynomial.eval₂Hom_C g (Function.uncurry M) _).trans
-      (MvPolynomial.aeval_X (fun j : Fin (n + 1) ↦ p.coeff j) ⟨i, Nat.lt_succ_of_le hi⟩)
-  have hsub : (P.map φ).homogSubst n M = p.homogSubst n M := by
-    simp only [homogSubst_eq_sum]
-    exact sum_congr rfl fun i hi ↦ by rw [hcoeff i (Nat.lt_succ_iff.mp (mem_range.mp hi))]
+    simp only [P, Polynomial.map_map]
+    rw [MvPolynomial.eval₂Hom_comp_C]
+    exact coeff_map_universalPoly p hi
+  have hsub : (P.map φ).homogSubst n M = p.homogSubst n M := homogSubst_congr hcoeff M
   have hM : A.map φ = M := by
     ext i j
-    exact MvPolynomial.eval₂Hom_X' g (Function.uncurry M) (i, j)
+    simp only [A, Matrix.map_apply, Matrix.of_apply, φ]
+    simpa only [Function.uncurry] using
+      MvPolynomial.eval₂Hom_X' g (Function.uncurry M) (i, j)
   have h : φ ((P.homogSubst n A).formDiscr n) =
       φ (A.det ^ (n * (n - 1)) * P.formDiscr n) :=
     congrArg φ (formDiscr_homogSubst_universal n)
   simpa only [← formDiscr_map, map_homogSubst, hsub, formDiscr_congr hcoeff, map_mul, map_pow,
     RingHom.map_det, RingHom.mapMatrix_apply, hM] using h
+
+open TauCeti in
+/-- **Invariance under inversion.** Reflecting at the formal degree preserves the binary-form
+discriminant, with no condition on the affine degree. This is covariance for the swap matrix. -/
+@[simp]
+theorem formDiscr_reflect (n : ℕ) (G : R[X]) : (G.reflect n).formDiscr n = G.formDiscr n := by
+  let q := (universalPoly n).map
+    (MvPolynomial.aeval fun i : Fin (n + 1) ↦ G.coeff i).toRingHom
+  have hcoeff (i : ℕ) (hi : i ≤ n) : q.coeff i = G.coeff i := coeff_map_universalPoly G hi
+  have hdeg : q.natDegree ≤ n := by
+    exact natDegree_map_le.trans (natDegree_universalPoly n).le
+  have hsub : q.homogSubst n !![0, 1; 1, 0] = q.reflect n := by
+    rw [homogSubst_eq_aeval]
+    simpa [aeval_homogenize_X_one _ (natDegree_reflect_le.trans (max_le le_rfl hdeg))] using
+      (aeval_homogenize_reflect q n (X : R[X]) 1).symm
+  calc
+    (G.reflect n).formDiscr n = (q.reflect n).formDiscr n := by
+      apply formDiscr_congr
+      intro i hi
+      rw [coeff_reflect, coeff_reflect, revAt_le hi]
+      exact (hcoeff (n - i) (Nat.sub_le _ _)).symm
+    _ = q.formDiscr n := by
+      have h := formDiscr_homogSubst q n !![0, 1; 1, 0]
+      rw [hsub] at h
+      simpa [Matrix.det_fin_two, (Nat.even_mul_pred_self n).neg_one_pow] using h
+    _ = G.formDiscr n := formDiscr_congr hcoeff
 
 end Polynomial
