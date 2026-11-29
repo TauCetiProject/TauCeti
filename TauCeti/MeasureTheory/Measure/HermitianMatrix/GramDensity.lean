@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.Analysis.Matrix.Hermitian.Gram
 public import TauCeti.MeasureTheory.Measure.HermitianMatrix.Corner
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Matrix
+import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Matrix.GramFactorization.Uniqueness
 import TauCeti.MeasureTheory.Integral.Dilation
@@ -44,6 +45,10 @@ cancels the Jacobian `r ^ (n - 1)` of `w ↦ √r w`; this leaves the factor
 
 ## Main results
 
+* `TauCeti.unitaryGroupVolume_add`: the volume at rank `k + n` is the volume at rank `k`
+  times a shifted product of sphere areas, using `Finset.prod_range_add`.
+* `TauCeti.prod_sphereMass_mul_unitaryGroupVolume_div`: the scaled sphere factors over any
+  rank gap cancel against the unitary volume ratio, using `Real.rpow_sum_of_nonneg`.
 * `TauCeti.exists_lintegral_hermitianGram_eq`: there is an open set `W` of Hermitian matrices
   containing `1` such that `∫ G (Yᴴ Y) dY = (vol U(n) / 2 ^ n) ∫ G(T) dT` for every measurable
   `G ≥ 0` supported in `W`.
@@ -92,9 +97,48 @@ theorem unitaryGroupVolume_succ (n : ℕ) :
     unitaryGroupVolume (n + 1) = unitaryGroupVolume n * (2 * π ^ (n + 1) / n !) :=
   Finset.prod_range_succ _ n
 
+/-- The volume of `U(k + n)` is the volume of `U(k)` times the unit sphere areas
+in complex dimensions `k + 1` through `k + n`. -/
+theorem unitaryGroupVolume_add (k n : ℕ) :
+    unitaryGroupVolume (k + n) = unitaryGroupVolume k *
+      ∏ j ∈ Finset.range n, (2 * π ^ (k + j + 1) / (k + j)!) :=
+  Finset.prod_range_add (fun j : ℕ ↦ (2 : ℝ) * π ^ (j + 1) / j !) k n
+
 /-- The volume of `U(n)` is positive. -/
 theorem unitaryGroupVolume_pos (n : ℕ) : 0 < unitaryGroupVolume n :=
   Finset.prod_pos fun i _ ↦ by positivity
+
+open Finset in
+open scoped NNReal in
+/-- For a nonnegative scale `d`, the scaled sphere factors in complex dimensions
+`k + 1` through `k + n` times the ratio `vol U(k) / vol U(k + n)` leave only powers
+of two and `d`. -/
+theorem prod_sphereMass_mul_unitaryGroupVolume_div (k n : ℕ) (d : ℝ≥0) :
+    (∏ j ∈ range n, (2 * π) ^ (k + j + 1) / (k + j)! /
+      (d : ℝ) ^ ((↑(k + j) : ℝ) + 1 / 2)) *
+      (unitaryGroupVolume k / unitaryGroupVolume (k + n)) =
+    (2 : ℝ) ^ (∑ j ∈ range n, (k + j)) /
+      (d : ℝ) ^ ((↑(∑ j ∈ range n, (k + j)) : ℝ) + (n : ℝ) / 2) := by
+  set S := ∑ j ∈ range n, (k + j)
+  set A := ∏ j ∈ range n, 2 * π ^ (k + j + 1) / ((k + j)! : ℝ)
+  have hA : A ≠ 0 := (prod_pos fun j _ ↦ by positivity).ne'
+  have hexp : ∑ j ∈ range n, ((↑(k + j) : ℝ) + 1 / 2) = (S : ℝ) + (n : ℝ) / 2 := by
+    simp only [sum_add_distrib, ← Nat.cast_sum, sum_const, card_range, nsmul_eq_mul]
+    ring
+  have hfactor (j : ℕ) :
+      (2 * π) ^ (k + j + 1) / ((k + j)! : ℝ) =
+        2 ^ (k + j) * (2 * π ^ (k + j + 1) / (k + j)!) := by
+    rw [mul_pow, pow_succ (2 : ℝ)]
+    ring
+  calc
+    _ = ((2 : ℝ) ^ S * A / (d : ℝ) ^ ((S : ℝ) + (n : ℝ) / 2)) * A⁻¹ := by
+      simp_rw [hfactor]
+      rw [prod_div_distrib, prod_mul_distrib, prod_pow_eq_pow_sum,
+        ← rpow_sum_of_nonneg d.coe_nonneg (fun j _ ↦ by positivity), hexp,
+        unitaryGroupVolume_add, div_mul_cancel_left₀ (unitaryGroupVolume_pos k).ne']
+    _ = (2 : ℝ) ^ S * A / ((d : ℝ) ^ ((S : ℝ) + (n : ℝ) / 2) * A) := by
+      rw [← div_div, div_eq_mul_inv _ A]
+    _ = _ := mul_div_mul_right _ _ hA
 
 end TauCeti
 
