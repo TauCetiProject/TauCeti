@@ -97,6 +97,14 @@ theorem projection_hMap (p : Path a b) : (leftAdjointDoubleProjection B).hMap p 
 theorem projection_vMap (p : @Path B (adjunctionQuiver B) a b) :
     (leftAdjointDoubleProjection B).vMap p = p.leftAdjoints := (rfl)
 
+/-- Evaluating a path square agrees with evaluating its projected quintet square. -/
+theorem pathCellEquiv_apply (p : Path a b) (q : Path c d)
+    (l : @Path B (adjunctionQuiver B) a c) (r : @Path B (adjunctionQuiver B) b d)
+    (α : (leftAdjointDoubleCategory B).Cell p q l r) :
+    pathCellEquiv p q l r α =
+      StrictDoubleCategory.quintet.cellEquiv (B := Paths B) p q l.leftAdjoints r.leftAdjoints
+        ((leftAdjointDoubleProjection B).map α) := (rfl)
+
 /-- Splitting the composite paths identifies squares with left-adjoint 2-cells in the
 original bicategory. Both source and target use the full evaluated vertical adjunctions. -/
 def cellEquiv (p : Path a b) (q : Path c d)
