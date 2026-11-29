@@ -7,21 +7,22 @@ module
 
 public import Mathlib.NumberTheory.GaussSum
 public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
+public import TauCeti.NumberTheory.ExponentialSum.Quadratic
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import TauCeti.NumberTheory.MulChar.Basic
 
 /-!
 # Quadratic exponential sums and the quadratic character
 
-For an additive character `ψ` of a finite ring `F` with values in `R`, the quadratic exponential
-sum is `S(a) = ∑_x ψ(a x²)` (`TauCeti.quadraticExpSum`), and `S(0) = q` with `q = #F`.
+The quadratic exponential sum of an additive character `ψ` is `S(a) = ∑_x ψ(a x²)`
+(`TauCeti.quadraticExpSum`, in `TauCeti.NumberTheory.ExponentialSum.Quadratic`).
 
 Let `F` be a finite field of odd characteristic, `χ` its quadratic character, read in `R` through
 `ℤ → R`, and `ψ` a nontrivial additive character of `F` with values in an integral domain `R`.
 Grouping the terms of `S(c)` by `a = c x²`, which has `1 + χ(c a)` preimages `x`, turns the sum
 into `∑_a χ(c a) ψ(a)`, since `ψ` sums to zero. For `c ≠ 0`, multiplicativity of `χ` then gives
 `S(c) = χ(c) g(χ, ψ)` with the Gauss sum `g(χ, ψ)`. Thus `S(1) = g(χ, ψ)`, `S(c) = χ(c) S(1)`, and
-`S(1)² = χ(-1) q`. The file also records `∑_a χ(a) ψ(a b) = χ(b) S(1)` for every `b`.
+`S(1)² = χ(-1) q` with `q = #F`. The file also records `∑_a χ(a) ψ(a b) = χ(b) S(1)` for every `b`.
 
 These identities, together with `∑_x χ(c - x²) = -χ(-1)` for `c ≠ 0`
 (`TauCeti.sum_quadraticChar_sub_sq`), are the inputs of Ghosh and Sarnak's point counts on
@@ -29,8 +30,6 @@ Markoff surfaces over `𝔽_p`.
 
 ## Main results
 
-* `TauCeti.quadraticExpSum`: `S(a) = ∑_x ψ(a x²)`, with `TauCeti.quadraticExpSum_zero`:
-  `S(0) = q`.
 * `TauCeti.quadraticExpSum_eq_quadraticChar_mul_gaussSum`: `S(c) = χ(c) g(χ, ψ)` for `c ≠ 0`.
 * `TauCeti.quadraticExpSum_one_eq_gaussSum`: `S(1) = g(χ, ψ)`.
 * `TauCeti.quadraticExpSum_eq_quadraticChar_mul`: `S(c) = χ(c) S(1)` for `c ≠ 0`, in every
@@ -50,31 +49,6 @@ public section
 open Finset
 
 namespace TauCeti
-
-section Semiring
-
-variable {F R : Type*} [Semiring F] [Fintype F] [Semiring R]
-
-/-- The quadratic exponential sum `S(a) = ∑_x ψ(a x²)` of an additive character `ψ` of a finite
-ring `F`. -/
-def quadraticExpSum (ψ : AddChar F R) (a : F) : R :=
-  ∑ x, ψ (a * x ^ 2)
-
-/-- The defining formula of `TauCeti.quadraticExpSum`. -/
-theorem quadraticExpSum_def (ψ : AddChar F R) (a : F) :
-    quadraticExpSum ψ a = ∑ x, ψ (a * x ^ 2) :=
-  (rfl)
-
-/-- `S(1) = ∑_x ψ(x²)`. -/
-theorem quadraticExpSum_one (ψ : AddChar F R) : quadraticExpSum ψ 1 = ∑ x, ψ (x ^ 2) := by
-  simp only [quadraticExpSum_def, one_mul]
-
-/-- `S(0) = q`, the number of elements of `F`. -/
-@[simp]
-theorem quadraticExpSum_zero (ψ : AddChar F R) : quadraticExpSum ψ 0 = Fintype.card F := by
-  simp [quadraticExpSum_def]
-
-end Semiring
 
 variable {F R : Type*} [Field F] [Fintype F] [DecidableEq F] [CommRing R] [IsDomain R]
 
