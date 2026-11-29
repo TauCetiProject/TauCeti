@@ -155,7 +155,7 @@ theorem index_Gamma_mul_prod_primeFactors_sq (N : ℕ) :
 finite and this is finite-order divisibility `[SL₂(ℤ) : Δ] ∣ |SL₂(ℤ/Nℤ)|`; at `N = 0`
 (`ZMod 0 = ℤ`), `Nat.card SL(2, ZMod 0) = 0` because `SL₂(ℤ)` is infinite, so the `ℕ`-divisibility
 holds trivially. -/
-theorem index_dvd_card_sl_zmod_of_Gamma_le {N : ℕ} {Δ : Subgroup SL(2, ℤ)} (h : Gamma N ≤ Δ) :
+theorem index_dvd_natCard_SL_zmod_of_Gamma_le {N : ℕ} {Δ : Subgroup SL(2, ℤ)} (h : Gamma N ≤ Δ) :
     Δ.index ∣ Nat.card SL(2, ZMod N) := by
   rw [← index_Gamma]; exact Subgroup.index_dvd_of_le h
 

@@ -129,8 +129,10 @@ theorem _root_.AddSubgroup.mapSubtypeSubquotientEquiv_mk {A : Type*} [AddGroup A
     {M : AddSubgroup A} (K H : AddSubgroup M) [(K.addSubgroupOf H).Normal] (x : H) :
     AddSubgroup.mapSubtypeSubquotientEquiv K H (QuotientAddGroup.mk x) =
       QuotientAddGroup.mk (H.equivMapOfInjective M.subtype M.subtype_injective x) := by
-  simp only [AddSubgroup.mapSubtypeSubquotientEquiv, QuotientAddGroup.congr,
-    AddEquiv.coe_mk, Equiv.coe_fn_mk, QuotientAddGroup.map_mk, AddMonoidHom.coe_ofClass]
+  -- Mathlib's `QuotientGroup.congr_mk` is `rfl` and lacks `@[to_additive]`; `rw` unfolds our
+  -- unexposed `mapSubtypeSubquotientEquiv` wrapper so `rfl` closes `QuotientAddGroup.congr`.
+  rw [AddSubgroup.mapSubtypeSubquotientEquiv]
+  rfl
 
 /-- Evaluation of `Subgroup.mapSubtypeSubquotientEquiv` on coset representatives. -/
 @[to_additive existing (attr := simp)]

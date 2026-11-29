@@ -54,6 +54,9 @@ theorem zmodEquivPi_apply {n : Type*} [Fintype n] [DecidableEq n] {N : ℕ} (hN 
     zmodEquivPi n hN A p =
       map (ZMod.castHom (Nat.ordProj_dvd N p) (ZMod (p ^ N.factorization p))) A := by
   ext i j
+  simp only [zmodEquivPi, MulEquiv.trans_apply, piEquiv_apply_coe, coe_mapEquiv_apply,
+    Matrix.map_apply, RingEquiv.mapMatrix_apply, map_apply_coe, ← RingEquiv.coe_toRingHom,
+    ← RingHom.comp_apply]
   exact congrArg (· (A i j)) <| Subsingleton.elim
     ((Pi.evalRingHom (fun q : N.primeFactors ↦ ZMod (q ^ N.factorization q)) p).comp
       (ZMod.equivPi N hN).toRingHom)
