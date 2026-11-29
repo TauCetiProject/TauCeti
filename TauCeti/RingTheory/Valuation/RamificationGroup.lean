@@ -156,6 +156,7 @@ theorem residue_smul_eq_pow_iff (A : ValuationSubring L) (g : A.decompositionSub
 
 /-- An automorphism belongs to the image of inertia in the ambient Galois group exactly
 when it moves every element of the valuation subring by a nonunit of that subring. -/
+@[simp high]
 theorem mem_map_inertiaSubgroup_iff {A : ValuationSubring L} {σ : L ≃ₐ[K] L} :
     σ ∈ (A.inertiaSubgroup K).map (A.decompositionSubgroup K).subtype ↔
       ∀ x ∈ A, σ x - x ∈ A.nonunits := by

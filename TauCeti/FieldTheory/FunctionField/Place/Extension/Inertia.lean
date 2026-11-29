@@ -472,7 +472,8 @@ fixes it. -/
 @[simp]
 theorem mem_inertiaField_iff (x : F') :
     x ∈ inertiaField F P ↔ ∀ g ∈ P.integers.inertiaSubgroup F, (g : F' ≃ₐ[F] F') x = x := by
-  simp [inertiaField, IntermediateField.mem_fixedField_iff]
+  simp only [inertiaField, IntermediateField.mem_fixedField_iff, Subgroup.mem_map,
+    forall_exists_index, and_imp, forall_apply_eq_imp_iff₂, Subgroup.subtype_apply]
 
 /-- The decomposition field of `P` lies inside its inertia field. -/
 theorem decompositionField_le_inertiaField : decompositionField F P ≤ inertiaField F P :=

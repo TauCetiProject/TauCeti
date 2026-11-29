@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.AbsoluteGaloisGroup
 public import Mathlib.FieldTheory.Galois.GaloisClosure
+public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.AlgEquiv
 public import TauCeti.RingTheory.LocalRing.Herbrand.Basic
 import TauCeti.FieldTheory.Galois.FiniteLevel
 import TauCeti.FieldTheory.Galois.GaloisClosure
@@ -27,6 +27,7 @@ decreasing filtration by Krull-closed subgroups, using
 `TauCeti.IsLocalRing.upperRamificationGroup_antitone` and
 `TauCeti.isClosed_iInf_comap_restrictNormalHom`. `absoluteUpperRamificationGroup_zero` identifies
 the term at zero with the image of inertia, using
+`TauCeti.IsLocalRing.upperRamificationGroup_zero`,
 `TauCeti.IsLocalRing.ramificationGroup_zero_eq_inertiaSubgroup` and
 `FiniteGaloisIntermediateField.exists_expChar_pow_mem`.
 
@@ -108,26 +109,29 @@ theorem absoluteUpperRamificationGroup_zero :
   refine Subgroup.ext fun (σ : AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K) ↦ ?_
   refine (mem_absoluteUpperRamificationGroup_iff (σ := σ)).trans
     (Iff.trans ?_ (mem_map_inertiaSubgroup_iff (σ := σ)).symm)
-  have hzero (M : FiniteGaloisIntermediateField K (AlgebraicClosure K)) :
-      ramificationGroupReal ((Oₘ M).decompositionSubgroup K) (Oₘ M) 0 =
-        (Oₘ M).inertiaSubgroup K := by
-    simpa only [Int.cast_zero, ramificationGroup_zero_eq_inertiaSubgroup] using
-      ramificationGroupReal_intCast ((Oₘ M).decompositionSubgroup K) (Oₘ M) (0 : ℤ)
-  simp_rw [upperRamificationGroup_of_le_zero _ _ le_rfl, hzero]
+  simp_rw [upperRamificationGroup_zero, ramificationGroup_zero_eq_inertiaSubgroup]
   simp only [mem_map_inertiaSubgroup_iff, mem_comap, mem_nonunits_comap, map_sub,
     IntermediateField.algebraMap_apply, AlgEquiv.restrictNormalHom_apply]
-  constructor
-  · intro h x hx
-    -- A power of each element lies in a finite Galois subextension.
-    obtain ⟨p, hp⟩ := ExpChar.exists K
-    have : ExpChar (AlgebraicClosure K) p :=
-      expChar_of_injective_algebraMap (algebraMap K (AlgebraicClosure K)).injective p
-    obtain ⟨n, M, hxM⟩ := FiniteGaloisIntermediateField.exists_expChar_pow_mem K p x
-    let z : M := ⟨x ^ p ^ n, hxM⟩
-    have hz : (z : AlgebraicClosure K) = x ^ p ^ n := rfl
-    have hpow := h M z (hz ▸ O.pow_mem hx _)
-    rw [hz, map_pow, ← sub_pow_expChar_pow] at hpow
-    exact (pow_mem_nonunits_iff (pow_ne_zero _ (expChar_ne_zero K p))).mp hpow
-  · exact fun h M x hx ↦ h _ hx
+  refine ⟨?_, fun h M x hx ↦ h _ hx⟩
+  intro h x hx
+  -- A power of each element lies in a finite Galois subextension.
+  obtain ⟨p, hp⟩ := ExpChar.exists K
+  have : ExpChar (AlgebraicClosure K) p :=
+    expChar_of_injective_algebraMap (algebraMap K (AlgebraicClosure K)).injective p
+  obtain ⟨n, M, hxM⟩ := FiniteGaloisIntermediateField.exists_expChar_pow_mem K p x
+  let z : M := ⟨x ^ p ^ n, hxM⟩
+  have hz : (z : AlgebraicClosure K) = x ^ p ^ n := rfl
+  have hpow := h M z (hz ▸ O.pow_mem hx _)
+  rw [hz, map_pow, ← sub_pow_expChar_pow] at hpow
+  exact (pow_mem_nonunits_iff (pow_ne_zero _ (expChar_ne_zero K p))).mp hpow
+
+variable {O} in
+/-- At index zero, membership is equivalent to moving every element of `O` by a nonunit. -/
+@[simp↓]
+theorem mem_absoluteUpperRamificationGroup_zero_iff {σ : Field.absoluteGaloisGroup K} :
+    σ ∈ O.absoluteUpperRamificationGroup 0 ↔
+      ∀ x ∈ O, Field.absoluteGaloisGroup.toAlgEquiv σ x - x ∈ O.nonunits := by
+  rw [absoluteUpperRamificationGroup_zero]
+  exact mem_map_inertiaSubgroup_iff
 
 end ValuationSubring
