@@ -221,9 +221,7 @@ theorem comap_injective_of_denseRange
   let := ChartedSpace.locallyPathConnectedSpace E N
   apply HomologicalOrientation.ext
   intro x
-  obtain ⟨q, hq, hy⟩ := (show Dense (Set.range j) from hd).exists_mem_open
-    (IsOpen.pathComponent x) ⟨x, mem_pathComponent_self x⟩
-  obtain ⟨y, rfl⟩ := hq
+  obtain ⟨y, hy⟩ := hd.exists_mem_open (IsOpen.pathComponent x) ⟨x, mem_pathComponent_self x⟩
   have hEq : o (j y) = o' (j y) := by
     simpa only [HomologicalOrientation.localOrientationEquiv_comap_apply] using
       congrArg (fun q : HomologicalOrientation M E d => hj.localOrientationEquiv y d (q y)) h
