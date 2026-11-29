@@ -24,7 +24,6 @@ second differences are `O(|h|)`, although it is not Lipschitz near `0`.
 
 ## Main results
 
-* `Real.mul_normalized_mul_log`: the `x log x` transform under nonzero scaling.
 * `Real.mul_log_sub_mul_log_ge`: for `0 < a` and `0 ≤ u`,
   `u * log u - a * log a ≥ (u - a) * (log a + 1)`.
 * `Real.sub_le_mul_log_sub_mul_log`: for `0 ≤ a, b` with `a = 0` whenever `b = 0`,
@@ -78,21 +77,6 @@ matching upper bound by the `χ²` integrand `(u - a) ^ 2 / a`.
 public section
 
 namespace Real
-
-/-- The `x log x` transform of a product, including zero and signed inputs. -/
-theorem mul_log_mul (c t : ℝ) :
-    (c * t) * log (c * t) = c * (t * log t) + (c * log c) * t := by
-  have h := negMulLog_mul c t
-  simp only [negMulLog_eq_neg] at h
-  linear_combination -h
-
-/-- The `x log x` transform under normalization by a nonzero scalar. -/
-theorem mul_normalized_mul_log (c a : ℝ) (hc : c ≠ 0) :
-    c * ((c⁻¹ * a) * log (c⁻¹ * a)) = a * log a - a * log c := by
-  have h := congrArg (fun t : ℝ ↦ c * t) (mul_log_mul c⁻¹ a)
-  simp only [log_inv] at h
-  field_simp [hc] at h ⊢
-  linarith
 
 /-- The weighted logarithm of a quotient splits when a zero denominator forces the numerator
 to vanish, including at zero. -/
@@ -165,10 +149,8 @@ theorem mul_sum_negMulLog_div {κ : Type*} [Fintype κ] {p : ℝ} {r : κ → �
       (Finset.sum_eq_zero_iff_of_nonneg fun k _ ↦ hr k).1 (hsum.trans hp) j (Finset.mem_univ j)
     simp [hp, this]
   have key : ∀ j, p * negMulLog (r j / p) = negMulLog (r j) + r j * log p := fun j ↦ by
-    by_cases hrj : r j = 0
-    · simp [hrj]
-    rw [negMulLog, negMulLog, log_div hrj hp]
-    field_simp
+    rw [mul_negMulLog_div, show p / r j = (r j / p)⁻¹ from (inv_div _ _).symm,
+      log_inv, mul_neg, mul_log_div _ hp, negMulLog]
     ring
   rw [Finset.mul_sum, Finset.sum_congr rfl fun j _ ↦ key j, Finset.sum_add_distrib,
     ← Finset.sum_mul, hsum, negMulLog]

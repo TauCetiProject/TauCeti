@@ -59,7 +59,7 @@ The case `α = 1` (DLMF 2.6.46), where logarithms appear, is not treated here.
   Cauchy's formula for repeated integration from `+∞` and the derivatives of the repeated
   integrals.
   Cauchy's formula rests on the Fubini step `TauCeti.integral_Ioi_integral_Ioi_pow_smul` of
-  `TauCeti.MeasureTheory.Integral.Prod`, and the repeated integrals of `f_n` converge by
+  `TauCeti.MeasureTheory.Integral.Prod.Basic`, and the repeated integrals of `f_n` converge by
   `TauCeti.integrableOn_Ioi_sub_pow_smul` of `TauCeti.MeasureTheory.Integral.Asymptotics`.
 * `TauCeti.fractionalIntegral_rpow`: the Beta integral
   `I^μ(t^β)(x) = Γ(β + 1) / Γ(β + μ + 1) x^(β + μ)`.

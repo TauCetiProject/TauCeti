@@ -55,6 +55,7 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
 * `MeasureTheory.Measure.integrable_mul_comp_snd_of_integrable_marginal_mul` derives integrability
   of an a.e. nonnegative, a.e.-strongly measurable function times an a.e.-measurable second-factor
   weight from integrability of its weighted marginal, assuming a.e. integrable sections.
+* `MeasureTheory.Measure.integral_mul_comp_snd_eq` integrates a weighted second marginal by Fubini.
 * `TauCeti.enorm_integral_setIntegral_le_lintegral_lintegral` bounds an iterated integral
   truncated to a region `s ∈ S t` (such as `s < t`) by the iterated integral of the norm, as used
   to pass from bilinear to retarded estimates.
@@ -401,6 +402,19 @@ theorem _root_.MeasureTheory.Measure.integrable_mul_comp_snd_of_integrable_margi
         filter_upwards [hy] with x hx
         simp only [Pi.zero_apply] at hx
         simp only [norm_mul, Real.norm_eq_abs, abs_of_nonneg hx]
+
+/-- Integrating a product function against a second-coordinate weight integrates its weighted
+second marginal. -/
+theorem _root_.MeasureTheory.Measure.integral_mul_comp_snd_eq
+    (μ : Measure α) (ν : Measure β) [SFinite μ] [SFinite ν]
+    {g : α × β → ℝ} {w : β → ℝ}
+    (h : Integrable (fun p ↦ g p * w p.2) (μ.prod ν)) :
+    (∫ p, g p * w p.2 ∂(μ.prod ν)) =
+      ∫ y, (∫ x, g (x, y) ∂μ) * w y ∂ν := by
+  rw [integral_prod_symm _ h]
+  apply integral_congr_ae
+  filter_upwards with y
+  exact integral_mul_const (μ := μ) (w y) (fun x : α ↦ g (x, y))
 
 /-- If two integrals over the second factor differ by at most `C` almost everywhere under the
 finite first-factor measure, then the product integrals differ by at most `C` times its mass. -/

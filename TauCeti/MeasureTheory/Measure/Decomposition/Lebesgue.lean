@@ -58,6 +58,21 @@ theorem withDensity_apply_singleton {f : α → ℝ≥0∞} (hf : Measurable f) 
 
 namespace Measure
 
+/-- A density supported almost everywhere on the nonzero set of another density gives an
+absolutely continuous measure. -/
+theorem withDensity_absolutelyContinuous_of_ae_zero_imp {f g : α → ℝ≥0∞}
+    (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
+    (hzero : ∀ᵐ x ∂μ, g x = 0 → f x = 0) :
+    μ.withDensity f ≪ μ.withDensity g := by
+  apply Measure.ae_le_iff_absolutelyContinuous.mp
+  intro s hs
+  have hs' := (ae_withDensity_iff' hg).mp hs
+  apply (ae_withDensity_iff' hf).mpr
+  filter_upwards [hs', hzero] with x hx hz hfpos
+  apply hx
+  intro hgzero
+  exact hfpos (hz hgzero)
+
 /-- The Radon–Nikodym derivative of `μ` with respect to `ν` vanishes `ν`-almost everywhere on a
 `μ`-null set. -/
 theorem ae_rnDeriv_eq_zero_of_measure_eq_zero {s : Set α} (hs : μ s = 0) :

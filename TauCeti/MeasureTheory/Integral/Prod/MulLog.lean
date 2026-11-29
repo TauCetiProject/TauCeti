@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
+import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.Convex.Integral
 
 /-!
@@ -51,7 +52,17 @@ private theorem integrable_marginal_mul_log_left_of_nonneg
   have hc_eq : ν.real univ = c := rfl
   simp only [average_eq, smul_eq_mul, hc_eq] at hupper
   have hupper' := mul_le_mul_of_nonneg_left hupper hc.le
-  rw [Real.mul_normalized_mul_log c _ hc.ne', mul_inv_cancel_left₀ hc.ne'] at hupper'
+  have hnormalized :
+      c * ((c⁻¹ * ∫ y, g (x, y) ∂ν) * Real.log (c⁻¹ * ∫ y, g (x, y) ∂ν)) =
+        (∫ y, g (x, y) ∂ν) * Real.log (∫ y, g (x, y) ∂ν) -
+          (∫ y, g (x, y) ∂ν) * Real.log c := by
+    have h := Real.mul_negMulLog_div (∫ y, g (x, y) ∂ν) c
+    rw [show c / (∫ y, g (x, y) ∂ν) = ((∫ y, g (x, y) ∂ν) / c)⁻¹ from
+      (inv_div _ _).symm, Real.log_inv, mul_neg, Real.mul_log_div _ hc.ne'] at h
+    simp only [Real.negMulLog_eq_neg, div_eq_mul_inv] at h
+    rw [mul_comm (∫ y, g (x, y) ∂ν) c⁻¹] at h
+    linarith
+  rw [hnormalized, mul_inv_cancel_left₀ hc.ne'] at hupper'
   -- The upper bound follows from Jensen; the lower bound follows from `self_sub_one_le_mul_log`.
   have hbound :
       |(∫ y, g (x, y) ∂ν) * Real.log (∫ y, g (x, y) ∂ν)| ≤

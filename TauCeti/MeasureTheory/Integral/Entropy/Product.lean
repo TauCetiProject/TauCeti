@@ -183,32 +183,15 @@ private theorem entropy_integral_le_integral_entropy_aux {α β : Type*}
   have hleft := hmargx.sub (hai.mul_const (Real.log m))
   have hright := (hlog.sub hcross).integral_prod_left
   have hint := integral_mono_ae hleft hright hpoint
-  have hcross_eq : (∫ p, g p * Real.log (b p.2) ∂(μ.prod ν)) =
-      ∫ y, b y * Real.log (b y) ∂ν := by
-    rw [integral_prod_symm _ hcross]
-    apply integral_congr_ae
-    filter_upwards with y
-    exact integral_mul_const (μ := μ) (Real.log (b y)) (fun x : α ↦ g (x, y))
-  have hint' : (∫ x, a x * Real.log (a x) - a x * Real.log m ∂μ) ≤
-      ∫ x, ∫ y, g (x, y) * Real.log (g (x, y)) -
-        g (x, y) * Real.log (b y) ∂ν ∂μ := by
-    simpa only [Pi.sub_apply] using hint
-  have hleft_eq : (∫ x, a x * Real.log (a x) - a x * Real.log m ∂μ) =
-      (∫ x, a x * Real.log (a x) ∂μ) - m * Real.log m := by
-    rw [integral_sub hmargx (hai.mul_const _), integral_mul_const, ham]
-  have hright_eq : (∫ x, ∫ y, g (x, y) * Real.log (g (x, y)) -
-      g (x, y) * Real.log (b y) ∂ν ∂μ) =
-      (∫ p, g p * Real.log (g p) ∂(μ.prod ν)) -
-        ∫ y, b y * Real.log (b y) ∂ν := by
-    have hfubini : (∫ x, ∫ y, g (x, y) * Real.log (g (x, y)) -
-        g (x, y) * Real.log (b y) ∂ν ∂μ) =
-        ∫ p, g p * Real.log (g p) - g p * Real.log (b p.2) ∂(μ.prod ν) := by
-      simpa only [Pi.sub_apply] using (integral_prod _ (hlog.sub hcross)).symm
-    rw [hfubini, integral_sub hlog hcross, hcross_eq]
-  rw [hleft_eq, hright_eq] at hint'
+  have hfubini := integral_prod _ (hlog.sub hcross)
+  simp only [Pi.sub_apply] at hfubini
+  simp only [Pi.sub_apply] at hint
+  rw [integral_sub hmargx (hai.mul_const _), integral_mul_const, ham,
+    ← hfubini, integral_sub hlog hcross,
+    μ.integral_mul_comp_snd_eq ν (g := g) (w := fun y ↦ Real.log (b y)) hcross] at hint
   rw [entropy_def, ham]
   rw [integral_entropy_prod_right μ ν g hlog hmargy]
-  exact hint'
+  exact hint
 
 /-- Entropy is convex under unnormalized mixtures for an a.e. nonnegative function and s-finite
 measures, including when its total mass is zero. Both sides integrate against `ν` without

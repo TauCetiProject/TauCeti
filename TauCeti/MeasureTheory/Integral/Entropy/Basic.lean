@@ -85,8 +85,9 @@ theorem entropy_smul_measure {α : Type*} [MeasurableSpace α] (μ : Measure α)
     entropy (c • μ) g =
       c.toReal * entropy μ g - (c.toReal * (∫ x, g x ∂μ)) * Real.log c.toReal := by
   simp only [entropy_def, integral_smul_measure, smul_eq_mul]
-  rw [Real.mul_log_mul]
-  ring
+  have h := Real.negMulLog_mul c.toReal (∫ x, g x ∂μ)
+  simp only [Real.negMulLog_eq_neg] at h
+  linear_combination h
 
 /-- Scaling a function scales its entropy by the same factor, when the function and its
 `x log x` transform are integrable. -/
@@ -97,7 +98,9 @@ theorem entropy_const_mul {α : Type*} [MeasurableSpace α] (μ : Measure α) (c
   have hlog_ae : (fun x ↦ (c * g x) * Real.log (c * g x)) =ᵐ[μ]
       fun x ↦ c * (g x * Real.log (g x)) + (c * Real.log c) * g x := by
     filter_upwards with x
-    exact Real.mul_log_mul c (g x)
+    have h := Real.negMulLog_mul c (g x)
+    simp only [Real.negMulLog_eq_neg] at h
+    linear_combination -h
   have hlog_integral :
       (∫ x, (c * g x) * Real.log (c * g x) ∂μ) =
         c * (∫ x, g x * Real.log (g x) ∂μ) +
@@ -106,8 +109,9 @@ theorem entropy_const_mul {α : Type*} [MeasurableSpace α] (μ : Measure α) (c
       (hg.const_mul (c * Real.log c)), integral_const_mul, integral_const_mul]
   have hmass : (∫ x, c * g x ∂μ) = c * ∫ x, g x ∂μ := integral_const_mul _ _
   rw [entropy_def, entropy_def, hlog_integral, hmass]
-  have h := Real.mul_log_mul c (∫ x, g x ∂μ)
-  linear_combination -h
+  have h := Real.negMulLog_mul c (∫ x, g x ∂μ)
+  simp only [Real.negMulLog_eq_neg] at h
+  linear_combination h
 
 /-- Functional entropy is nonnegative under a probability measure for an a.e. nonnegative
 function, when the function and its `x log x` transform are integrable. -/
