@@ -100,10 +100,13 @@ two-vectors.
 * `TauCeti.ExteriorAlgebra.smul_ιMulti_two_mul_self`,
   `TauCeti.ExteriorAlgebra.prod_map_finRange_smul_ιMulti_two`,
   `TauCeti.ExteriorAlgebra.noncommProd_univ_smul_ιMulti_two`,
-  `TauCeti.ExteriorAlgebra.noncommProd_powersetCard_smul_ιMulti_two`, and
+  `TauCeti.ExteriorAlgebra.noncommProd_powersetCard_smul_ιMulti_two`,
+  `TauCeti.ExteriorAlgebra.pow_sum_smul_ιMulti_two_powersetCard`, and
   `TauCeti.ExteriorAlgebra.pow_sum_smul_ιMulti_two`: products and `r`-th powers of weighted
   decomposable two-vectors in the exterior algebra.
-* `exteriorPower.pow_sum_smul_ιMulti_two` and
+* `exteriorPower.pow_sum_smul_ιMulti_two_powersetCard`,
+  `exteriorPower.inv_factorial_smul_pow_sum_smul_ιMulti_two_powersetCard`,
+  `exteriorPower.pow_sum_smul_ιMulti_two`, and
   `exteriorPower.inv_factorial_smul_pow_sum_smul_ιMulti_two`: exterior-power and divided-power
   forms of the weighted two-vector identity.
 * `TauCeti.ExteriorAlgebra.exteriorPower_map_map`: the image of `⋀ⁿ M` in the exterior algebra
@@ -812,20 +815,58 @@ theorem noncommProd_powersetCard_smul_ιMulti_two {n r : ℕ} (μ : Fin n → R)
     OrderEmbedding.doubleOrderEmb_odd] using
     prod_map_finRange_smul_ιMulti_two (μ ∘ e) (v ∘ e.doubleOrderEmb)
 
+/-- The `r`-th exterior power of a sum of `n` weighted decomposable two-vectors is `r!` times the
+sum over `r`-element subsets `s` of `Fin n` of `(∏ k ∈ s, μ k)` times the `2r`-fold wedge product
+of the selected pairs `v ∘ (Set.powersetCard.ofFinEmbEquiv.symm s).doubleOrderEmb`. -/
+theorem pow_sum_smul_ιMulti_two_powersetCard {n r : ℕ} (μ : Fin n → R) (v : Fin (2 * n) → M) :
+    (∑ k : Fin n, μ k • _root_.ExteriorAlgebra.ιMulti R 2
+        ![v ⟨2 * (k : ℕ), by omega⟩, v ⟨2 * (k : ℕ) + 1, by omega⟩]) ^ r =
+      r.factorial • ∑ s : Set.powersetCard (Fin n) r, (∏ k ∈ (s : Finset (Fin n)), μ k) •
+        _root_.ExteriorAlgebra.ιMulti R (2 * r)
+          (v ∘ (Set.powersetCard.ofFinEmbEquiv.symm s).doubleOrderEmb) := by
+  have hcomm : Pairwise (Commute on fun k : Fin n ↦ μ k • _root_.ExteriorAlgebra.ιMulti R 2
+      ![v ⟨2 * (k : ℕ), by omega⟩, v ⟨2 * (k : ℕ) + 1, by omega⟩]) :=
+    fun _ _ _ ↦ commute_smul_ιMulti_two _ _ _ _ _ _
+  rw [Finset.sum_pow_of_pairwise_commute_of_mul_self_eq_zero Finset.univ _ hcomm
+    (fun k _ ↦ smul_ιMulti_two_mul_self _ _ _) r,
+    ← Finset.sum_coe_sort ((Finset.univ : Finset (Fin n)).powersetCard r)]
+  congr 1
+  refine Fintype.sum_equiv (Set.equivOfEq (Set.powersetCard.coe_finset (Fin n) r).symm) _ _
+    fun s ↦ ?_
+  have hs : s.val = ((Set.equivOfEq (Set.powersetCard.coe_finset (Fin n) r).symm s :
+      Set.powersetCard (Fin n) r) : Finset (Fin n)) := (rfl)
+  rw [Finset.noncommProd_congr hs (fun _ _ ↦ rfl)]
+  exact noncommProd_powersetCard_smul_ιMulti_two μ v
+    (Set.equivOfEq (Set.powersetCard.coe_finset (Fin n) r).symm s) _
+
 /-- The `r`-th exterior power of a sum of `r` weighted decomposable two-vectors is `r!` times the
 product of the weights times the `2r`-fold wedge product of the frame. -/
 theorem pow_sum_smul_ιMulti_two {r : ℕ} (μ : Fin r → R) (v : Fin (2 * r) → M) :
     (∑ j : Fin r, μ j • _root_.ExteriorAlgebra.ιMulti R 2
         ![v ⟨2 * (j : ℕ), by omega⟩, v ⟨2 * (j : ℕ) + 1, by omega⟩]) ^ r =
       r.factorial • ((∏ j : Fin r, μ j) • _root_.ExteriorAlgebra.ιMulti R (2 * r) v) := by
-  have hcomm : Pairwise (Commute on fun j : Fin r ↦ μ j • _root_.ExteriorAlgebra.ιMulti R 2
-      ![v ⟨2 * (j : ℕ), by omega⟩, v ⟨2 * (j : ℕ) + 1, by omega⟩]) :=
-    fun _ _ _ ↦ commute_smul_ιMulti_two _ _ _ _ _ _
-  rw [Finset.sum_pow_of_pairwise_commute_of_mul_self_eq_zero Finset.univ _ hcomm
-    (fun j _ ↦ smul_ιMulti_two_mul_self _ _ _) r]
-  have hpow : (Finset.univ : Finset (Fin r)).powersetCard r = {Finset.univ} := by
-    simpa using Finset.powersetCard_self (Finset.univ : Finset (Fin r))
-  rw [hpow, Finset.sum_singleton, noncommProd_univ_smul_ιMulti_two]
+  rw [pow_sum_smul_ιMulti_two_powersetCard]
+  congr 1
+  let s₀ : Set.powersetCard (Fin r) r := ⟨Finset.univ, by simp⟩
+  have huniq (s : Set.powersetCard (Fin r) r) : s = s₀ := by
+    apply Subtype.ext
+    simpa [s₀] using Finset.eq_univ_of_card (s : Finset (Fin r))
+      ((Set.powersetCard.card_eq s).trans (Fintype.card_fin r).symm)
+  rw [Fintype.sum_eq_single s₀ (fun s hs ↦ absurd (huniq s) hs)]
+  let e : Fin r ↪o Fin r := Set.powersetCard.ofFinEmbEquiv.symm s₀
+  have he_id (j : Fin r) : e j = j := by
+    have : NeZero r := ⟨j.pos.ne'⟩
+    have h1 := (Fin.val_strictMono.comp e.strictMono).add_sub_le_nat (Fin.zero_le j)
+    have h2 := (Fin.val_strictMono.comp e.strictMono).add_sub_le_nat
+      (Fin.le_def.2 (Nat.le_sub_one_of_lt j.isLt) : j ≤ ⟨r - 1, Nat.sub_lt j.pos zero_lt_one⟩)
+    have _ := (e ⟨r - 1, Nat.sub_lt j.pos zero_lt_one⟩).isLt
+    have h0 : ((0 : Fin r) : ℕ) = 0 := Fin.val_zero _
+    simp only [Function.comp_apply, h0, Nat.sub_zero] at h1 h2
+    exact Fin.ext (by omega)
+  have hv : v ∘ (Set.powersetCard.ofFinEmbEquiv.symm s₀).doubleOrderEmb = v :=
+    funext fun i ↦ congrArg v <| Fin.ext <| by
+      rw [OrderEmbedding.doubleOrderEmb_apply_val, he_id, Nat.div_add_mod]
+  rw [hv]
 
 end WeightedTwoVectors
 
@@ -1004,6 +1045,30 @@ protected theorem map_pow {N : Type*} [AddCommGroup N] [Module R N] (f : M →�
     map (k * r) f (exteriorPower.pow x r) = exteriorPower.pow (map k f x) r := by
   apply Subtype.ext
   simp [coe_map, _root_.map_pow]
+
+/-- The `r`-th exterior power of a sum of `n` weighted decomposable two-vectors in `⋀² M` is `r!`
+times the sum over `r`-element subsets `s` of `Fin n` of `(∏ k ∈ s, μ k)` times the `2r`-fold wedge
+product of the selected pairs `v ∘ (Set.powersetCard.ofFinEmbEquiv.symm s).doubleOrderEmb`. -/
+theorem pow_sum_smul_ιMulti_two_powersetCard {n r : ℕ} (μ : Fin n → R) (v : Fin (2 * n) → M) :
+    exteriorPower.pow (∑ k : Fin n, μ k • ιMulti R 2
+        ![v ⟨2 * (k : ℕ), by omega⟩, v ⟨2 * (k : ℕ) + 1, by omega⟩]) r =
+      r.factorial • ∑ s : Set.powersetCard (Fin n) r, (∏ k ∈ (s : Finset (Fin n)), μ k) •
+        ιMulti R (2 * r) (v ∘ (Set.powersetCard.ofFinEmbEquiv.symm s).doubleOrderEmb) := by
+  apply Subtype.ext
+  simp only [exteriorPower.coe_pow, Submodule.coe_sum, SetLike.val_smul, ιMulti_apply_coe,
+    TauCeti.ExteriorAlgebra.pow_sum_smul_ιMulti_two_powersetCard, AddSubmonoidClass.coe_nsmul]
+
+/-- Over a field of characteristic zero, the divided `r`-th exterior power of a sum of `n`
+weighted decomposable two-vectors in `⋀² V` is the sum over `r`-element subsets `s` of `Fin n` of
+`(∏ k ∈ s, μ k)` times the `2r`-fold wedge product of the selected pairs. -/
+theorem inv_factorial_smul_pow_sum_smul_ιMulti_two_powersetCard {K V : Type*} [Field K]
+    [CharZero K] [AddCommGroup V] [Module K V] {n r : ℕ} (μ : Fin n → K) (v : Fin (2 * n) → V) :
+    (r.factorial : K)⁻¹ • exteriorPower.pow (∑ k : Fin n, μ k • ιMulti K 2
+        ![v ⟨2 * (k : ℕ), by omega⟩, v ⟨2 * (k : ℕ) + 1, by omega⟩]) r =
+      ∑ s : Set.powersetCard (Fin n) r, (∏ k ∈ (s : Finset (Fin n)), μ k) •
+        ιMulti K (2 * r) (v ∘ (Set.powersetCard.ofFinEmbEquiv.symm s).doubleOrderEmb) := by
+  rw [pow_sum_smul_ιMulti_two_powersetCard, ← Nat.cast_smul_eq_nsmul K, smul_smul,
+    inv_mul_cancel₀ (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero r)), one_smul]
 
 /-- The `r`-th exterior power of a sum of `r` weighted decomposable two-vectors in `⋀² M` is `r!`
 times the product of the weights times the `2r`-fold wedge product of the frame. -/

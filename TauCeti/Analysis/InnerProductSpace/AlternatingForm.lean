@@ -219,11 +219,10 @@ theorem coe_twoVectorContraction_alternatingFormEquiv_symm_compContinuousLinearM
         ((alternatingFormEquiv P 2).symm
           ((alternatingFormEquiv V 2 B).compContinuousLinearMap P.subtypeL)) x : V) =
       P.starProjection (twoVectorContraction B x.val) := by
-  rw [twoVectorContraction_alternatingFormEquiv_symm_compContinuousLinearMap,
-    LinearMap.comp_apply, LinearMap.comp_apply, P.toLinearMap_subtypeL,
-    P.adjoint_subtype, ContinuousLinearMap.coe_coe,
-    Submodule.coe_orthogonalProjectionOnto_apply]
-  rfl
+  simp only [twoVectorContraction_alternatingFormEquiv_symm_compContinuousLinearMap,
+    LinearMap.comp_apply, P.toLinearMap_subtypeL, P.adjoint_subtype,
+    ContinuousLinearMap.coe_coe, Submodule.coe_orthogonalProjectionOnto_apply,
+    Submodule.subtype_apply]
 
 /-- **Contraction is the interior product**: the form of the contraction `ι_u x` of
 `x ∈ ⋀ᵏ⁺¹ V` by `⟪u, ·⟫` is the interior product of the form of `x` by `u`. -/

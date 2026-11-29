@@ -132,7 +132,6 @@ theorem kahlerTwoForm_apply_eq_inner {E : Type*} [SeminormedAddCommGroup E]
 theorem kahlerTwoForm_apply_eq_imInnerSymplecticForm {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [InnerProductSpace ℂ E] [IsScalarTower ℝ ℂ E] (v w : E) :
     kahlerTwoForm E ![v, w] = imInnerSymplecticForm E v w := by
-  rw [kahlerTwoForm_apply, imInnerSymplecticForm_apply]
-  rfl
+  simp [kahlerTwoForm_apply, imInnerSymplecticForm_apply]
 
 end TauCeti

@@ -72,9 +72,11 @@ line `span {x, J x}`.
 
 * `TauCeti.AlmostComplexStructure.orthonormal_complexRealFrame_iff`: the frame of `u` is
   orthonormal exactly when `u` is orthonormal for the Hermitian metric of `J`.
-* `TauCeti.AlmostComplexStructure.kahlerPowerForm_apply_complexRealFrame` and
-  `TauCeti.AlmostComplexStructure.kahlerPowerForm_apply_of_adapted`: `ω ^ r / r!` takes the value
-  one on complex / adapted orthonormal frames.
+* `TauCeti.AlmostComplexStructure.kahlerPowerForm_apply_complexRealFrame`,
+  `TauCeti.AlmostComplexStructure.kahlerPowerForm_apply_of_adapted`, and
+  `TauCeti.AlmostComplexStructure.alternatingFormEquiv_symm_kahlerPowerForm_eq_sum_of_adapted`:
+  `ω ^ r / r!` takes the value one on complex / adapted orthonormal frames, and its Riesz dual
+  decomposes as the sum over `r`-element subsets of the adapted exterior basis elements.
 * `TauCeti.AlmostComplexStructure.eq_smul_kahlerPowerForm`: on a space of dimension `2r`, a form
   of top degree is its value on such a frame times `ω ^ r / r!`.
 * `TauCeti.AlmostComplexStructure.norm_kahlerPowerForm_le`: the Wirtinger inequality
@@ -331,10 +333,12 @@ theorem kahlerPowerForm_apply_of_adapted {J : AlmostComplexStructure V}
       ← hadapt i, ← hadapt j, hw.2 (Fin.ne_of_val_ne (by dsimp; omega)),
       hw.2 (Fin.ne_of_val_ne (by dsimp; omega)), sub_self, mul_zero]
   have h01 (i j : Fin r) : ω ![b (i, 0), b (j, 1)] = if i = j then 1 else 0 := by
+    have hinner :
+        ⟪J (w ⟨2 * (j : ℕ) + 1, by omega⟩), w ⟨2 * (i : ℕ), by omega⟩⟫ =
+          -⟪w ⟨2 * (j : ℕ), by omega⟩, w ⟨2 * (i : ℕ), by omega⟩⟫ := by
+      rw [hadapt j, J.apply_apply, inner_neg_left]
     rw [hb0, hb1, alternatingFormEquiv_apply, inner_kahlerForm_ιMulti_eq_inv_two_mul_sub,
-      ← hadapt i]
-    conv_lhs => rhs; rhs; rw [hadapt j, J.apply_apply, inner_neg_left]
-    rw [sub_neg_eq_add]
+      ← hadapt i, hinner, sub_neg_eq_add]
     rcases eq_or_ne i j with rfl | hij
     · simp only [↓reduceIte, real_inner_self_eq_norm_sq, hw.1]
       ring
@@ -680,44 +684,23 @@ theorem exists_basis_orientation_eq_and_isCalibratedFrame_kahlerPowerForm {U : T
 
 end Orthogonal
 
-private theorem kahlerPowerForm_symm_eq_sum_adapted {J : AlmostComplexStructure V} {n : ℕ}
-    (b : OrthonormalBasis (Fin (2 * n)) ℝ V)
-    (hb : ∀ j : Fin n, b ⟨2 * (j : ℕ) + 1, by omega⟩ = J (b ⟨2 * (j : ℕ), by omega⟩)) (r : ℕ) :
+/-- In any adapted orthonormal basis `(b₀, J b₀, …, b_{2n-2}, J b_{2n-2})`, the Riesz dual of
+`J.kahlerPowerForm r` decomposes over `r`-element subsets of `Fin n` as the sum of the adapted
+exterior basis elements `b.exteriorPower (2 * r) s`. -/
+theorem alternatingFormEquiv_symm_kahlerPowerForm_eq_sum_of_adapted
+    {J : AlmostComplexStructure V} {n : ℕ} (b : OrthonormalBasis (Fin (2 * n)) ℝ V)
+    (hb : ∀ j : Fin n, b ⟨2 * (j : ℕ) + 1, by omega⟩ = J (b ⟨2 * (j : ℕ), by omega⟩))
+    (r : ℕ) :
     (alternatingFormEquiv V (2 * r)).symm (J.kahlerPowerForm r) =
       ∑ s : Set.powersetCard (Fin n) r, b.exteriorPower (2 * r)
         (Set.powersetCard.ofFinEmbEquiv
           (Set.powersetCard.ofFinEmbEquiv.symm s).doubleOrderEmb) := by
-  let x : Fin n → _root_.ExteriorAlgebra ℝ V := fun k ↦
-    (1 : ℝ) • _root_.ExteriorAlgebra.ιMulti ℝ 2
-      ![b ⟨2 * (k : ℕ), by omega⟩, b ⟨2 * (k : ℕ) + 1, by omega⟩]
-  have hcoe : (J.kahlerForm : _root_.ExteriorAlgebra ℝ V) = ∑ k : Fin n, x k := by
-    rw [kahlerForm_eq_sum_of_adapted b hb]
-    simp [x]
-  have hcomm : Pairwise (Function.onFun Commute x) := fun _ _ _ ↦
-    TauCeti.ExteriorAlgebra.commute_smul_ιMulti_two (1 : ℝ) 1
-      (b ⟨2 * _, _⟩) (b ⟨2 * _ + 1, _⟩) (b ⟨2 * _, _⟩) (b ⟨2 * _ + 1, _⟩)
-  have hsq : ∀ k ∈ (Finset.univ : Finset (Fin n)), x k * x k = 0 := fun k _ ↦
-    TauCeti.ExteriorAlgebra.smul_ιMulti_two_mul_self (1 : ℝ)
-      (b ⟨2 * (k : ℕ), by omega⟩) (b ⟨2 * (k : ℕ) + 1, by omega⟩)
-  rw [alternatingFormEquiv_symm_kahlerPowerForm]
-  apply Subtype.ext
-  rw [SetLike.val_smul, Submodule.coe_sum, exteriorPower.coe_pow]
-  rw [hcoe, Finset.sum_pow_of_pairwise_commute_of_mul_self_eq_zero Finset.univ x hcomm hsq r,
-    ← Nat.cast_smul_eq_nsmul ℝ, smul_smul,
-    inv_mul_cancel₀ (Nat.cast_ne_zero (R := ℝ).mpr (Nat.factorial_ne_zero r)), one_smul,
-    ← Finset.sum_coe_sort ((Finset.univ : Finset (Fin n)).powersetCard r)]
-  refine Fintype.sum_equiv (Set.equivOfEq (Set.powersetCard.coe_finset (Fin n) r).symm) _ _
-    fun s ↦ ?_
-  have hs : s.val = ((Set.equivOfEq (Set.powersetCard.coe_finset (Fin n) r).symm s :
-      Set.powersetCard (Fin n) r) : Finset (Fin n)) := rfl
-  rw [Finset.noncommProd_congr hs (fun _ _ ↦ rfl)]
-  rw [← OrthonormalBasis.coe_toBasis (b.exteriorPower (2 * r)),
+  rw [alternatingFormEquiv_symm_kahlerPowerForm, kahlerForm_eq_sum_of_adapted b hb]
+  simpa only [one_smul, Finset.prod_const_one, ← OrthonormalBasis.coe_toBasis,
     OrthonormalBasis.toBasis_exteriorPower, exteriorPower.basis_apply,
-    exteriorPower.ιMulti_family, exteriorPower.ιMulti_apply_coe, Equiv.symm_apply_apply]
-  simpa only [x, Finset.prod_const_one, one_smul, OrthonormalBasis.coe_toBasis] using
-    TauCeti.ExteriorAlgebra.noncommProd_powersetCard_smul_ιMulti_two (fun _ ↦ (1 : ℝ)) b.toBasis
-      (Set.equivOfEq (Set.powersetCard.coe_finset (Fin n) r).symm s)
-      (fun _ _ _ _ _ ↦ TauCeti.ExteriorAlgebra.commute_smul_ιMulti_two _ _ _ _ _ _)
+    exteriorPower.ιMulti_family, Equiv.symm_apply_apply] using
+    exteriorPower.inv_factorial_smul_pow_sum_smul_ιMulti_two_powersetCard (K := ℝ)
+      (n := n) (r := r) (fun _ ↦ 1) b
 
 /-- **Hilbert norm of the normalized Kähler power**: for an orthogonal almost complex structure `J`
 on a `2n`-dimensional real inner product space, the Hilbert norm `√⟨ωʳ / r!, ωʳ / r!⟩` equals
@@ -738,7 +721,8 @@ theorem sqrt_alternatingFormInner_kahlerPowerForm {J : AlmostComplexStructure V}
   have hon : Orthonormal ℝ ((b.exteriorPower (2 * r)) ∘ idx) :=
     (b.exteriorPower (2 * r)).orthonormal.comp idx hidx_inj
   rw [ContinuousAlternatingMap.sqrt_alternatingFormInner_self,
-    kahlerPowerForm_symm_eq_sum_adapted b hb r, hn_eq, norm_eq_sqrt_real_inner]
+    alternatingFormEquiv_symm_kahlerPowerForm_eq_sum_of_adapted b hb r, hn_eq,
+    norm_eq_sqrt_real_inner]
   congr 1
   have hinner := hon.inner_sum (fun _ ↦ (1 : ℝ)) (fun _ ↦ (1 : ℝ)) Finset.univ
   simp only [Function.comp_apply, one_smul, mul_one, Finset.sum_const, Finset.card_univ,
