@@ -170,17 +170,18 @@ theorem monomialDegreeSupportedBasis_repr {R : Type*} [CommSemiring R]
     (i : {ix : Σ _ : GridState n, Fin n →₀ ℕ // deg ix.fst ix.snd ∈ S}) :
     (monomialDegreeSupportedBasis R deg S).repr c i =
       ((c : GridChainMinus R n) i.val.fst).coeff i.val.snd := by
-  have hsum := (monomialDegreeSupportedBasis R deg S).linearCombination_repr c
-  have hcoe := congrArg (monomialDegreeSupported R deg S).subtype hsum
-  have hrepr := congrArg (fun x ↦ (monomialChainBasis (n := n) R).repr x i.val) hcoe
-  rw [Finsupp.linearCombination_apply, map_finsuppSum, map_finsuppSum, Finsupp.sum_apply] at hrepr
-  simp only [map_smul, Submodule.coe_subtype, coe_monomialDegreeSupportedBasis_apply,
-    Module.Basis.repr_self, Finsupp.smul_single, smul_eq_mul, mul_one, Finsupp.single_apply,
-    Subtype.val_injective.eq_iff, monomialChainBasis_repr] at hrepr
-  rw [Finsupp.sum_ite_eq'] at hrepr
-  split_ifs at hrepr with h0
-  · exact hrepr
-  · rw [Finsupp.notMem_support_iff.mp h0, hrepr]
+  classical
+  have hfun :
+      (Finsupp.lapply i).comp (monomialDegreeSupportedBasis R deg S).repr.toLinearMap =
+        (Finsupp.lapply i.val).comp
+          ((monomialChainBasis (n := n) R).repr.toLinearMap.comp
+            (monomialDegreeSupported R deg S).subtype) := by
+    refine (monomialDegreeSupportedBasis R deg S).ext fun j ↦ ?_
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.lapply_apply,
+      Submodule.coe_subtype, coe_monomialDegreeSupportedBasis_apply,
+      Module.Basis.repr_self_apply, Subtype.val_injective.eq_iff]
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.lapply_apply,
+    Submodule.coe_subtype, monomialChainBasis_repr] using LinearMap.congr_fun hfun c
 
 /-- When only finitely many monomial generators have degree in `S`, the supported submodule is
 finitely generated over `R`. -/

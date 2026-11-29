@@ -12,7 +12,6 @@ public import TauCeti.Algebra.Homology.SquareZero
 public import TauCeti.Algebra.Module.Equiv.Basic
 public import TauCeti.Algebra.MvPolynomial.AevalConstX
 public import TauCeti.KnotTheory.Grid.XHomotopy.Complex
-import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
 # Unblocked grid homology as a module over `R[U]`
@@ -206,16 +205,6 @@ theorem unblockedHomologyClass_eq_zero_iff (z : LinearMap.ker (G.unblockedDiffer
     ← map_zero (G.unblockedHomologyIso R).hom.hom]
   exact ((ModuleCat.mono_iff_injective _).mp inferInstance).eq_iff.symm
 
-/-- Transporting a homology class along an equality of grid diagrams yields the homology class
-of the transported cycle. -/
-theorem cast_unblockedHomologyClass {D : GridDiagram n} (h : D = G)
-    (z : LinearMap.ker (D.unblockedDifferential R)) :
-    _root_.cast (congrArg (fun H : GridDiagram n ↦ ↥(H.unblockedHomology R)) h)
-        (D.unblockedHomologyClass R z) =
-      G.unblockedHomologyClass R ⟨z, h ▸ z.property⟩ := by
-  subst h
-  rfl
-
 end Quotient
 
 section HomologyMap
@@ -290,9 +279,7 @@ theorem map_mem_ker_unblockedDifferential_of_intertwining {c : GridChainMinus R 
 unblocked differentials. -/
 private noncomputable def unblockedCyclesEquivOfIntertwining :
     LinearMap.ker (G.unblockedDifferential R) ≃ₛₗ[σ] LinearMap.ker (G'.unblockedDifferential R) :=
-  e.ofSubmodules _ _
-    (LinearMap.map_ker_eq_ker_of_comp_eq (G.unblockedDifferential R) e.surjective e.injective
-      (LinearMap.ext he))
+  e.ofSubmodules _ _ (e.map_ker_of_intertwine _ _ he)
 
 omit [CharP R 2] in
 /-- The cycle equivalence acts on underlying chains by `e`. -/

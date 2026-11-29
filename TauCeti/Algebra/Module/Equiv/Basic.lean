@@ -11,7 +11,6 @@ public import Mathlib.Algebra.Group.Action.Pointwise.Set.Basic
 public import Mathlib.Algebra.Module.Pi
 public import Mathlib.Algebra.Module.Submodule.Equiv
 public import Mathlib.LinearAlgebra.BilinearMap
-import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
 # Linear equivalences and their underlying maps
@@ -32,24 +31,17 @@ Conjugating an endomorphism by a semilinear equivalence commutes with powers, mo
 and its range by the equivalence, and preserves and reflects the square-zero property, the
 conjugate being characterized by the equivalence intertwining the two endomorphisms. In the group
 of linear automorphisms, the conjugate `e g e⁻¹` of `g` acts on `e x` and on images of submodules
-under `e` through `g`. Finally, any semilinear map or equivalence along a ring homomorphism
-that commutes with the `R`-algebra structure maps restricts to an `R`-linear map or equivalence.
-
-## Main definitions
-
-* `LinearMap.restrictScalarsOfCommutes` and `LinearEquiv.restrictScalarsOfCommutes`: restrict a
-  semilinear map or equivalence along a ring homomorphism commuting with `algebraMap R`.
-* `LinearEquiv.homCongrRight`: an isomorphism of targets induces an equivalence of hom spaces
-  over the auxiliary scalar semiring.
+under `e` through `g`.
 
 ## Main results
 
-* `SemilinearMapClass.map_smul_of_commutes`: a semilinear map along a ring homomorphism commuting
-  with `algebraMap R` preserves `R`-scalar multiplication.
 * `LinearEquiv.map_range_lcomp`: transport of precomposition ranges along an isomorphism
   of arrows, over a semiring and with any compatible hom-space scalars and target.
-* `LinearEquiv.map_range_of_intertwine`: transport of ranges across an intertwining semilinear
-  equivalence.
+* `LinearEquiv.homCongrRight`: an isomorphism of targets induces an equivalence of hom spaces
+  over the auxiliary scalar semiring.
+
+* `LinearEquiv.map_ker_of_intertwine` and `LinearEquiv.map_range_of_intertwine`: transport of
+  kernels and ranges across an intertwining semilinear equivalence.
 * `LinearEquiv.conj_pow` and `LinearEquiv.ker_conj`: conjugation by a semilinear equivalence
   commutes with powers and transports kernels.
 * `LinearEquiv.eq_conjRingEquiv_apply_iff`: the conjugate `f ∘ d ∘ f⁻¹` of an endomorphism
@@ -73,110 +65,7 @@ that commutes with the `R`-algebra structure maps restricts to an `R`-linear map
 
 public section
 
-namespace SemilinearMapClass
-
-/-- If `φ : A →+* B` commutes with the `R`-algebra maps on `A` and `B`, then any `φ`-semilinear
-map preserves `R`-scalar multiplication. -/
-theorem map_smul_of_commutes {R A B M N F : Type*} [CommSemiring R] [Semiring A] [Semiring B]
-    [Algebra R A] [Algebra R B] [AddCommMonoid M] [AddCommMonoid N]
-    [Module R M] [Module A M] [IsScalarTower R A M]
-    [Module R N] [Module B N] [IsScalarTower R B N]
-    {φ : A →+* B} (hφ : ∀ r, φ (algebraMap R A r) = algebraMap R B r)
-    [FunLike F M N] [SemilinearMapClass F φ M N] (f : F) (r : R) (y : M) :
-    f (r • y) = r • f y := by
-  rw [← algebraMap_smul A r y, map_smulₛₗ f, hφ r, algebraMap_smul]
-
-end SemilinearMapClass
-
-namespace LinearMap
-
-section RestrictScalarsOfCommutes
-
-variable (R : Type*) {A B M N : Type*} [CommSemiring R] [Semiring A] [Semiring B]
-  [Algebra R A] [Algebra R B] [AddCommMonoid M] [AddCommMonoid N]
-  [Module R M] [Module A M] [IsScalarTower R A M]
-  [Module R N] [Module B N] [IsScalarTower R B N]
-  {φ : A →+* B}
-
-/-- Restrict a semilinear map `f : M →ₛₗ[φ] N` to an `R`-linear map when `φ : A →+* B` commutes
-with the `R`-algebra structure maps. -/
-def restrictScalarsOfCommutes (f : M →ₛₗ[φ] N)
-    (hφ : ∀ r, φ (algebraMap R A r) = algebraMap R B r) : M →ₗ[R] N where
-  toAddHom := f.toAddHom
-  map_smul' := SemilinearMapClass.map_smul_of_commutes hφ f
-
-/-- `LinearMap.restrictScalarsOfCommutes` acts as the original semilinear map. -/
-@[simp]
-theorem restrictScalarsOfCommutes_apply (f : M →ₛₗ[φ] N)
-    (hφ : ∀ r, φ (algebraMap R A r) = algebraMap R B r) (x : M) :
-    f.restrictScalarsOfCommutes R hφ x = f x :=
-  (rfl)
-
-/-- The underlying function of `LinearMap.restrictScalarsOfCommutes` is that of the original map. -/
-@[simp]
-theorem coe_restrictScalarsOfCommutes (f : M →ₛₗ[φ] N)
-    (hφ : ∀ r, φ (algebraMap R A r) = algebraMap R B r) :
-    ⇑(f.restrictScalarsOfCommutes R hφ) = ⇑f :=
-  (rfl)
-
-end RestrictScalarsOfCommutes
-
-end LinearMap
-
 namespace LinearEquiv
-
-section RestrictScalarsOfCommutes
-
-variable (R : Type*) {A B M N : Type*} [CommSemiring R] [Semiring A] [Semiring B]
-  [Algebra R A] [Algebra R B] [AddCommMonoid M] [AddCommMonoid N]
-  [Module R M] [Module A M] [IsScalarTower R A M]
-  [Module R N] [Module B N] [IsScalarTower R B N]
-  {φ : A →+* B} {φ' : B →+* A} [RingHomInvPair φ φ'] [RingHomInvPair φ' φ]
-
-/-- Restrict a semilinear equivalence `e : M ≃ₛₗ[φ] N` to an `R`-linear equivalence when
-`φ : A →+* B` commutes with the `R`-algebra structure maps. -/
-def restrictScalarsOfCommutes (e : M ≃ₛₗ[φ] N)
-    (hφ : ∀ r, φ (algebraMap R A r) = algebraMap R B r) : M ≃ₗ[R] N :=
-  e.toAddEquiv.toLinearEquiv (SemilinearMapClass.map_smul_of_commutes hφ e)
-
-/-- `LinearEquiv.restrictScalarsOfCommutes` acts as the original semilinear equivalence. -/
-@[simp]
-theorem restrictScalarsOfCommutes_apply (e : M ≃ₛₗ[φ] N)
-    (hφ : ∀ r, φ (algebraMap R A r) = algebraMap R B r) (x : M) :
-    e.restrictScalarsOfCommutes R hφ x = e x :=
-  (rfl)
-
-/-- The inverse of `LinearEquiv.restrictScalarsOfCommutes` acts as `e.symm`. -/
-@[simp]
-theorem restrictScalarsOfCommutes_symm_apply (e : M ≃ₛₗ[φ] N)
-    (hφ : ∀ r, φ (algebraMap R A r) = algebraMap R B r) (y : N) :
-    (e.restrictScalarsOfCommutes R hφ).symm y = e.symm y :=
-  (rfl)
-
-/-- The underlying function of `LinearEquiv.restrictScalarsOfCommutes` is `⇑e`. -/
-@[simp]
-theorem coe_restrictScalarsOfCommutes (e : M ≃ₛₗ[φ] N)
-    (hφ : ∀ r, φ (algebraMap R A r) = algebraMap R B r) :
-    ⇑(e.restrictScalarsOfCommutes R hφ) = ⇑e :=
-  (rfl)
-
-/-- The underlying function of `(e.restrictScalarsOfCommutes R hφ).symm` is `⇑e.symm`. -/
-@[simp]
-theorem coe_restrictScalarsOfCommutes_symm (e : M ≃ₛₗ[φ] N)
-    (hφ : ∀ r, φ (algebraMap R A r) = algebraMap R B r) :
-    ⇑(e.restrictScalarsOfCommutes R hφ).symm = ⇑e.symm :=
-  (rfl)
-
-/-- The underlying `R`-linear map of `LinearEquiv.restrictScalarsOfCommutes` is
-`LinearMap.restrictScalarsOfCommutes`. -/
-@[simp]
-theorem restrictScalarsOfCommutes_toLinearMap (e : M ≃ₛₗ[φ] N)
-    (hφ : ∀ r, φ (algebraMap R A r) = algebraMap R B r) :
-    (e.restrictScalarsOfCommutes R hφ).toLinearMap =
-      e.toLinearMap.restrictScalarsOfCommutes R hφ :=
-  (rfl)
-
-end RestrictScalarsOfCommutes
 
 section PiCongrRight
 
@@ -289,6 +178,22 @@ variable {R S M N : Type*} [Semiring R] [Semiring S] [AddCommMonoid M] [AddCommM
   [RingHomInvPair σ' σ]
 
 /-- If a semilinear equivalence `e` intertwines two endomorphisms `f` and `g` pointwise
+(`g (e d) = e (f d)`), it carries the kernel of `f` onto the kernel of `g`. -/
+theorem map_ker_of_intertwine
+    (e : M ≃ₛₗ[σ] N) (f : M →ₗ[R] M) (g : N →ₗ[S] N)
+    (h : ∀ d, g (e d) = e (f d)) :
+    Submodule.map (e : M →ₛₗ[σ] N) (LinearMap.ker f) = LinearMap.ker g := by
+  ext c
+  simp only [Submodule.mem_map, LinearMap.mem_ker, LinearEquiv.coe_coe]
+  constructor
+  · rintro ⟨d, hd, rfl⟩
+    rw [h d, hd, map_zero]
+  · intro hc
+    refine ⟨e.symm c, ?_, e.apply_symm_apply c⟩
+    have : e (f (e.symm c)) = 0 := by rw [← h, e.apply_symm_apply, hc]
+    exact e.map_eq_zero_iff.mp this
+
+/-- If a semilinear equivalence `e` intertwines two endomorphisms `f` and `g` pointwise
 (`g (e d) = e (f d)`), it carries the range of `f` onto the range of `g`. -/
 theorem map_range_of_intertwine
     (e : M ≃ₛₗ[σ] N) (f : M →ₗ[R] M) (g : N →ₗ[S] N)
@@ -353,8 +258,7 @@ theorem conj_pow (e : M ≃ₛₗ[σ] N) (f : Module.End R M) (k : ℕ) :
 @[simp]
 theorem ker_conj (e : M ≃ₛₗ[σ] N) (f : Module.End R M) :
     LinearMap.ker (e.conj f) = (LinearMap.ker f).map (e : M →ₛₗ[σ] N) :=
-  (LinearMap.map_ker_eq_ker_of_comp_eq f e.surjective e.injective
-    (LinearMap.ext fun d => by simp)).symm
+  (map_ker_of_intertwine e f (e.conj f) fun d => by simp).symm
 
 /-- Conjugation by a semilinear equivalence `e` carries the range of `f` to its image under `e`. -/
 @[simp]

@@ -91,23 +91,24 @@ theorem bigradedChainMinusPiece_twoByTwo_eq_bot {g : ℤ × ℤ}
 theorem eq_smul_single_twoByTwoSwap_of_mem_bigradedChainMinusPiece_zero
     {c : GridChainMinus R 2} (hc : c ∈ twoByTwo.bigradedChainMinusPiece R (0, 0)) :
     c = ((c GridState.twoByTwoSwap).coeff 0) • Finsupp.single GridState.twoByTwoSwap 1 := by
-  ext x : 1
-  rcases GridState.eq_twoByTwoId_or_eq_twoByTwoSwap x with rfl | rfl
-  · rw [Finsupp.smul_single, Finsupp.single_eq_of_ne GridState.twoByTwoId_ne_twoByTwoSwap]
-    by_contra hx
-    obtain ⟨e, he⟩ := (support_nonempty (p := c GridState.twoByTwoId)).mpr hx
-    have hdeg := (twoByTwo.mem_bigradedChainMinusPiece.mp hc) GridState.twoByTwoId e he
-    rw [monomialBidegree_twoByTwo_twoByTwoId, Prod.mk.injEq] at hdeg
-    omega
-  · simp only [Finsupp.smul_single, Finsupp.single_eq_same, Algebra.smul_def, mul_one]
-    ext e
-    rcases eq_or_ne e 0 with rfl | he0
-    · simp [algebraMap_eq, coeff_C]
-    · rw [algebraMap_eq, coeff_C, ite_eq_right_iff.mpr fun h ↦ absurd h.symm he0]
-      by_contra hne
-      have hdeg := (twoByTwo.mem_bigradedChainMinusPiece.mp hc) GridState.twoByTwoSwap e
-        (mem_support_iff.mpr hne)
-      rw [monomialBidegree_twoByTwo_twoByTwoSwap, Prod.mk.injEq] at hdeg
-      exact he0 ((Finsupp.degree_eq_zero_iff e).mp (by omega))
+  classical
+  let b := GridChainMinus.monomialChainBasis (n := 2) R
+  have hsupp : (b.repr c).support ⊆ {⟨GridState.twoByTwoSwap, 0⟩} := by
+    rintro ⟨x, e⟩ hix
+    rw [Finsupp.mem_support_iff, GridChainMinus.monomialChainBasis_repr] at hix
+    have hdeg := (twoByTwo.mem_bigradedChainMinusPiece.mp hc) x e
+      (mem_support_iff.mpr hix)
+    rcases GridState.eq_twoByTwoId_or_eq_twoByTwoSwap x with rfl | rfl
+    · rw [monomialBidegree_twoByTwo_twoByTwoId, Prod.mk.injEq] at hdeg
+      omega
+    · rw [monomialBidegree_twoByTwo_twoByTwoSwap, Prod.mk.injEq] at hdeg
+      have he0 : e = 0 := (Finsupp.degree_eq_zero_iff e).mp (by omega)
+      subst he0
+      exact Finset.mem_singleton_self _
+  have hrepr : b.repr c = Finsupp.single ⟨GridState.twoByTwoSwap, 0⟩
+      ((c GridState.twoByTwoSwap).coeff 0) := by
+    simpa [b] using Finsupp.support_subset_singleton.mp hsupp
+  have hc' := congrArg b.repr.symm hrepr
+  simpa [b] using hc'
 
 end TauCeti.OddComponentGridDiagram

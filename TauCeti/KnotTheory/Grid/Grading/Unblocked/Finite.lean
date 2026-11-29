@@ -8,7 +8,6 @@ module
 public import TauCeti.KnotTheory.Grid.Grading.Unblocked.Chain
 import Mathlib.Algebra.Algebra.ZMod
 import Mathlib.Algebra.Field.ZMod
-import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.KnotTheory.Grid.Grading.Unblocked.BaseChange
 import TauCeti.LinearAlgebra.LinearMap.Ker
 import TauCeti.LinearAlgebra.TensorProduct.Kernel

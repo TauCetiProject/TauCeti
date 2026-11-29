@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Module.Equiv.Basic
 public import TauCeti.KnotTheory.Grid.Homology.Series.SimplyBlocked
-import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
 # Simply blocked homology equivalences induced by intertwining chain equivalences
@@ -89,9 +88,8 @@ the simply blocked differentials. -/
 def simplyBlockedCyclesEquivOfIntertwining :
     hG.simplyBlockedCycles R i ≃ₛₗ[σ] hG'.simplyBlockedCycles R j :=
   (simplyBlockedChainEquivOfIntertwining R e).ofSubmodules _ _
-    (LinearMap.map_ker_eq_ker_of_comp_eq _ (simplyBlockedChainEquivOfIntertwining R e).surjective
-      (simplyBlockedChainEquivOfIntertwining R e).injective
-      (LinearMap.ext (simplyBlockedChainEquivOfIntertwining_d R e he)))
+    ((simplyBlockedChainEquivOfIntertwining R e).map_ker_of_intertwine _ _
+      (simplyBlockedChainEquivOfIntertwining_d R e he))
 
 /-- On underlying explicit chains, the cycle equivalence is the chain equivalence. -/
 @[simp]

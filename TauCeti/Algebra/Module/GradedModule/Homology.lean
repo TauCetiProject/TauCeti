@@ -99,6 +99,7 @@ variable [Ring R] [Ring S] [SMul R S]
 
 /-- The internal grading of the homology `ker d ⧸ im d` of a homogeneous endomorphism: its
 degree-`p` piece consists of the classes of the cycles of degree `p`. -/
+@[expose]
 noncomputable def homology : InternalGrading R (d.homology hd) ι :=
   (G.ker hhom).quotient d.boundariesInKer (G.isHomogeneous_boundariesInKer hhom)
 

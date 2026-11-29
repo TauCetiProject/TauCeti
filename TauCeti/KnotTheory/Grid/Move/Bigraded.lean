@@ -110,14 +110,13 @@ theorem bigradedUnblockedHomologyPieceFinrank_unknot_eq_zero {g : ℤ × ℤ}
   have : Nontrivial K := CharP.nontrivial_of_char_ne_one (v := 2) (by decide)
   rw [bigradedUnblockedHomologyPieceFinrank_unknot_eq_twoByTwo]
   have hbot : OddComponentGridDiagram.twoByTwo.bigradedUnblockedHomologyPiece K g = ⊥ := by
-    rw [Submodule.eq_bot_iff]
-    intro y hy
-    obtain ⟨z, hz, rfl⟩ :=
-      (OddComponentGridDiagram.twoByTwo.mem_bigradedUnblockedHomologyPiece_iff K).mp hy
-    rw [OddComponentGridDiagram.bigradedChainMinusPiece_twoByTwo_eq_bot K hg,
-      Submodule.mem_bot] at hz
-    have hz0 : z = 0 := Subtype.ext hz
-    rw [hz0, map_zero]
+    rw [OddComponentGridDiagram.bigradedUnblockedHomologyPiece,
+      OddComponentGridDiagram.bigradedUnblockedHomologyGrading,
+      InternalGrading.map_piece, InternalGrading.homology,
+      InternalGrading.quotient_piece_eq_bot, Submodule.map_bot]
+    rw [InternalGrading.ker_piece_eq_bot]
+    rw [OddComponentGridDiagram.bigradedChainMinusGrading_piece]
+    exact OddComponentGridDiagram.bigradedChainMinusPiece_twoByTwo_eq_bot K hg
   rw [hbot, finrank_bot]
 
 /-- Over any commutative ring of characteristic two, the `(0, 0)` piece of `GH⁻` of the unknot has

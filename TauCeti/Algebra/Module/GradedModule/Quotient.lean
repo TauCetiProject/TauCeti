@@ -196,15 +196,18 @@ theorem coe_decompose_ker (p : ι) (z : _root_.LinearMap.ker f) :
 of the map restricted to the degree-`p` piece of the source. -/
 noncomputable def kerPieceEquivKerRestrict [IsScalarTower R S N] (p : ι) :
     (G.ker hf).piece p ≃ₗ[R]
-      _root_.LinearMap.ker ((f.restrictScalars R).comp (G.piece p).subtype) where
-  toFun z := ⟨⟨z.val.val, (G.mem_ker_piece hf).mp z.property⟩,
-    _root_.LinearMap.mem_ker.mpr (_root_.LinearMap.mem_ker.mp z.val.property)⟩
-  invFun w := ⟨⟨w.val.val, _root_.LinearMap.mem_ker.mpr (_root_.LinearMap.mem_ker.mp w.property)⟩,
-    (G.mem_ker_piece hf).mpr w.val.property⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+      _root_.LinearMap.ker ((f.restrictScalars R).comp (G.piece p).subtype) :=
+  (LinearEquiv.ofEq _ _ (by
+    rw [ker, submodule_piece]
+    rfl)).trans <|
+    (Submodule.submoduleOfEquivInf (G.piece p)
+        ((_root_.LinearMap.ker f).restrictScalars R)).trans <|
+      (LinearEquiv.ofEq _ _ (inf_comm _ _)).trans <|
+        (Submodule.submoduleOfEquivInf ((_root_.LinearMap.ker f).restrictScalars R)
+          (G.piece p)).symm.trans <|
+          LinearEquiv.ofEq _ _ (by
+            rw [_root_.LinearMap.ker_comp, _root_.LinearMap.ker_restrictScalars]
+            rfl)
 
 /-- The forward map of `kerPieceEquivKerRestrict` preserves the underlying element of `M`. -/
 @[simp]
