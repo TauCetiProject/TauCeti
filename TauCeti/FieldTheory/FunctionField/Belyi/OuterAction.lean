@@ -594,6 +594,73 @@ theorem belyiGeometricFundamentalGroupOuterAction_def :
       (ContinuousOut.congr (maximalBelyiGaloisGroupEquivThreePoint F₀)).toMonoidHom.comp
         (maximalBelyiGaloisGroupOuterAction F F₀) := (rfl)
 
+/-- Evaluating `belyiGeometricFundamentalGroupOuterAction F` on the arithmetic projection of a
+lift `τ` gives the outer class of `belyiConjByLift` transported along
+`maximalBelyiGaloisGroupEquivThreePoint (AlgebraicClosure F)`. -/
+@[simp]
+theorem belyiGeometricFundamentalGroupOuterAction_belyiArithmeticRestrict :
+    letI : Algebra (RatFunc F) (RatFunc F₀) := RatFunc.mapAlgebra F F₀
+    haveI : IsScalarTower F (RatFunc F) (RatFunc F₀) := RatFunc.isScalarTower_mapAlgebra F F₀
+    haveI : CharZero F₀ := hChar₀
+    ∀ τ : Gal(↥(maximalBelyiExtension F₀ (AlgebraicClosure (RatFunc F₀)))/RatFunc F),
+      belyiGeometricFundamentalGroupOuterAction F
+          (belyiArithmeticRestrict (AlgebraicClosure (RatFunc F₀))
+            (RatFunc.algebraMap_mapAlgebra_X F F₀) τ) =
+        (ContinuousAut.congr (maximalBelyiGaloisGroupEquivThreePoint F₀)
+          (belyiConjByLift (RatFunc.algebraMap_mapAlgebra_X F F₀) τ) :
+          ContinuousOut (threePointGaloisGroup F₀)) := by
+  let _ := RatFunc.mapAlgebra F F₀
+  have := RatFunc.isScalarTower_mapAlgebra F F₀
+  have := hChar₀
+  intro τ
+  change ContinuousOut.congr (maximalBelyiGaloisGroupEquivThreePoint F₀)
+      (maximalBelyiGaloisGroupOuterAction F F₀
+        (belyiArithmeticRestrict (AlgebraicClosure (RatFunc F₀))
+          (RatFunc.algebraMap_mapAlgebra_X F F₀) τ)) = _
+  rw [maximalBelyiGaloisGroupOuterAction_belyiArithmeticRestrict, ContinuousOut.congr_mk]
+
+/-- Conjugacy-class action of `belyiGeometricFundamentalGroupOuterAction F` along a lift `τ`. -/
+theorem belyiGeometricFundamentalGroupOuterAction_smul_conjClasses_mk :
+    letI : Algebra (RatFunc F) (RatFunc F₀) := RatFunc.mapAlgebra F F₀
+    haveI : IsScalarTower F (RatFunc F) (RatFunc F₀) := RatFunc.isScalarTower_mapAlgebra F F₀
+    haveI : CharZero F₀ := hChar₀
+    ∀ (τ : Gal(↥(maximalBelyiExtension F₀ (AlgebraicClosure (RatFunc F₀)))/RatFunc F))
+      (γ : threePointGaloisGroup F₀),
+      belyiGeometricFundamentalGroupOuterAction F
+          (belyiArithmeticRestrict (AlgebraicClosure (RatFunc F₀))
+            (RatFunc.algebraMap_mapAlgebra_X F F₀) τ) •
+          ConjClasses.mk γ =
+        ConjClasses.mk (ContinuousAut.congr (maximalBelyiGaloisGroupEquivThreePoint F₀)
+          (belyiConjByLift (RatFunc.algebraMap_mapAlgebra_X F F₀) τ) γ) := by
+  let _ := RatFunc.mapAlgebra F F₀
+  have := RatFunc.isScalarTower_mapAlgebra F F₀
+  have := hChar₀
+  intro τ γ
+  rw [belyiGeometricFundamentalGroupOuterAction_belyiArithmeticRestrict,
+    ContinuousOut.mk_smul_mk]
+
+/-- Closed-subgroup conjugacy-class action of `belyiGeometricFundamentalGroupOuterAction F` along
+a lift `τ`. -/
+theorem belyiGeometricFundamentalGroupOuterAction_smul_closedSubgroupConjClasses_mk :
+    letI : Algebra (RatFunc F) (RatFunc F₀) := RatFunc.mapAlgebra F F₀
+    haveI : IsScalarTower F (RatFunc F) (RatFunc F₀) := RatFunc.isScalarTower_mapAlgebra F F₀
+    haveI : CharZero F₀ := hChar₀
+    ∀ (τ : Gal(↥(maximalBelyiExtension F₀ (AlgebraicClosure (RatFunc F₀)))/RatFunc F))
+      (H : ClosedSubgroup (threePointGaloisGroup F₀)),
+      belyiGeometricFundamentalGroupOuterAction F
+          (belyiArithmeticRestrict (AlgebraicClosure (RatFunc F₀))
+            (RatFunc.algebraMap_mapAlgebra_X F F₀) τ) •
+          ClosedSubgroupConjClasses.mk H =
+        ClosedSubgroupConjClasses.mk
+          (ContinuousAut.congr (maximalBelyiGaloisGroupEquivThreePoint F₀)
+            (belyiConjByLift (RatFunc.algebraMap_mapAlgebra_X F F₀) τ) • H) := by
+  let _ := RatFunc.mapAlgebra F F₀
+  have := RatFunc.isScalarTower_mapAlgebra F F₀
+  have := hChar₀
+  intro τ H
+  rw [belyiGeometricFundamentalGroupOuterAction_belyiArithmeticRestrict,
+    ContinuousOut.mk_smul_closedSubgroupConjClass]
+
 /-- Continuity of `belyiGeometricFundamentalGroupOuterAction F` for the Krull and
 congruence-quotient topologies. -/
 theorem continuous_belyiGeometricFundamentalGroupOuterAction :

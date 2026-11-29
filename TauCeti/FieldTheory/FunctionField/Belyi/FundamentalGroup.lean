@@ -25,8 +25,8 @@ finite separable subextensions of `A / k(t)` unramified outside the three marked
 group with the Krull topology, `TauCeti.threePointGaloisGroup k`, is a profinite group. For `k`
 algebraically closed of characteristic zero, such as an algebraic closure of `ℚ`, this is the
 Galois-theoretic model of the étale geometric fundamental group `π₁^ét(ℙ¹_k \ {0, 1, ∞})` (by
-Riemann's existence theorem and Grothendieck's specialization, SGA 1), defined field-theoretically
-without étale fundamental groups of schemes.
+the Galois-category description of the fundamental group of a normal scheme via its function field,
+SGA 1, Exp. V), defined field-theoretically without étale fundamental groups of schemes.
 
 Over an algebraically closed field `k` of characteristic zero, being unramified outside the three
 marked places is the same as being an algebraic Belyi pair: the constant field of a finite
@@ -87,6 +87,9 @@ embedding passes to subgroup conjugacy classes.
 
 ## References
 
+* A. Grothendieck, *Revêtements étales et groupe fondamental* (SGA 1), Lecture Notes in Mathematics
+  224, Springer, 1971, Exposé V, for the étale fundamental group of a normal scheme via its
+  function field.
 * T. Szamuely, *Galois Groups and Fundamental Groups*, Cambridge Studies in Advanced Mathematics
   117, Cambridge University Press, 2009, Section 4.6, for the fundamental group of a curve minus
   finitely many points as the Galois group of the maximal extension of its function field
@@ -293,6 +296,7 @@ theorem maximalBelyiGaloisGroupEquivThreePoint_def (k : Type*) [Field k] [CharZe
   (rfl)
 
 /-- Evaluating `maximalBelyiGaloisGroupEquivThreePoint` on `γ` gives conjugation by `equivOfEq`. -/
+@[simp]
 theorem maximalBelyiGaloisGroupEquivThreePoint_apply {k : Type*} [Field k] [CharZero k]
     [IsAlgClosed k] (γ : MaximalBelyiGaloisGroup k) :
     maximalBelyiGaloisGroupEquivThreePoint k γ =
@@ -303,6 +307,7 @@ theorem maximalBelyiGaloisGroupEquivThreePoint_apply {k : Type*} [Field k] [Char
 
 /-- Evaluating the inverse of `maximalBelyiGaloisGroupEquivThreePoint` on `γ` gives conjugation by
 `(equivOfEq _).symm`. -/
+@[simp]
 theorem maximalBelyiGaloisGroupEquivThreePoint_symm_apply {k : Type*} [Field k] [CharZero k]
     [IsAlgClosed k] (γ : threePointGaloisGroup k) :
     (maximalBelyiGaloisGroupEquivThreePoint k).symm γ =

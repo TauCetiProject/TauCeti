@@ -14,19 +14,23 @@ import TauCeti.FieldTheory.FunctionField.Belyi.Radical
 import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 
 /-!
-# The maximal extension unramified outside `0`, `1` and `∞`
+# The maximal Belyi extension of `k(t)`
 
 For a characteristic-zero field `k` and any overfield `M / k(t)`,
 `TauCeti.maximalBelyiExtension k M` is the compositum in `M` of all finite intermediate fields
-`E / k(t)` that are algebraic Belyi pairs over `k`. It generalizes
+`E / k(t)` that are algebraic Belyi pairs over `k` (`TauCeti.IsAlgebraicBelyiPair k`, i.e., exact
+constant field `k` and unramified outside `0`, `1`, `∞`). By contrast,
 `TauCeti.maximalUnramifiedOutside` (whose open-normal-subgroup correspondence for algebraic `M` is
-`TauCeti.maximalUnramifiedOutside.openNormalSubgroupEquiv`) in two ways: it works over an arbitrary
-characteristic-zero constant field `k` by indexing over `TauCeti.IsAlgebraicBelyiPair k` (exact
-constant field `k` plus unramifiedness outside `0`, `1`, `∞`), and it requires no algebraicity
-assumption on the ambient field `M / k(t)`. When `k` is algebraically closed and `M / k(t)` is
-algebraic, `maximalBelyiExtension k M` coincides with
+`TauCeti.maximalUnramifiedOutside.openNormalSubgroupEquiv`) already works over any constant field
+and any algebraic function field, assuming algebraicity of the ambient field `M`. For a general
+characteristic-zero field `k` and algebraic `M / k(t)`, `maximalBelyiExtension k M` is contained in
 `maximalUnramifiedOutside M (Place.zeroOneInfty k)`
-(`TauCeti.FieldTheory.FunctionField.Belyi.FundamentalGroup`).
+(`TauCeti.maximalBelyiExtension_le_maximalUnramifiedOutside` in
+`TauCeti.FieldTheory.FunctionField.Belyi.FundamentalGroup`), because `IsAlgebraicBelyiPair k`
+additionally requires exact constant field `k`. It agrees with
+`maximalUnramifiedOutside M (Place.zeroOneInfty k)` when `k` is algebraically closed
+(`TauCeti.maximalBelyiExtension_eq_maximalUnramifiedOutside`), and drops the algebraicity
+assumption on the ambient overfield `M / k(t)`.
 
 When `k` is algebraically closed, finite Belyi subextensions are closed under composita and normal
 closures inside `M` (`TauCeti.isAlgebraicBelyiPair_sup_iff` and
