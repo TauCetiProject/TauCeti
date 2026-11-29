@@ -30,7 +30,7 @@ file shows that the linearized operators correspond as well.
 * Hence the realizations `D_u, D_{u ∘ r} : W^{1,2}_0(U, V) → L²(U, V)` of the linearized operators
   (`TauCeti.SymplecticForm.floerConformalSobolevOperator`) are conjugate up to sign by the point
   reflections of the Sobolev space (`TauCeti.ConformalSobolev.reflection`) and of `L²(U, V)`
-  (`TauCeti.ConformalSobolev.reflectionLp`):
+  (`MeasureTheory.Measure.reflectLp`):
   `D_{u ∘ r} = -R ∘ D_u ∘ R⁻¹`
   (`TauCeti.SymplecticForm.floerConformalSobolevOperator_comp_const_sub`).
 * Consequently `D_{u ∘ r}` is Fredholm exactly when `D_u` is
@@ -109,7 +109,7 @@ theorem floerConformalSobolevOperator_comp_const_sub_reflection (hρ : IsWeight 
     (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) (x : H1 V U ρ) :
     ω.floerConformalSobolevOperator U ρ (fun z ↦ J (c - z)) (fun z ↦ -Ks (c - z))
         (fun z ↦ -Kt (c - z)) (fun z ↦ u (c - z)) (reflection V c hρ hU hρc x) =
-      -reflectionLp V c 2 hU (ω.floerConformalSobolevOperator U ρ J Ks Kt u x) := by
+      -volume.reflectLp 2 c hU (ω.floerConformalSobolevOperator U ρ J Ks Kt u x) := by
   set M' := ω.floerConformalJetCoeff ρ (fun z ↦ J (c - z)) (fun z ↦ -Ks (c - z))
     (fun z ↦ -Kt (c - z)) (fun z ↦ u (c - z))
   have h := jetOperator_reflectionJetLp c (p := 2) hU (M := ω.floerConformalJetCoeff ρ J Ks Kt u)
@@ -117,9 +117,9 @@ theorem floerConformalSobolevOperator_comp_const_sub_reflection (hρ : IsWeight 
       rw [Pi.neg_apply, neg_apply, floerConformalJetCoeff_comp_const_sub_jetReflection ω c hρc,
         neg_neg]) x
   rw [jetOperator_neg, neg_apply] at h
-  rw [floerConformalSobolevOperator_def, floerConformalSobolevOperator_def,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
-    Submodule.subtypeL_apply, coe_reflection, ← h, neg_neg]
+  simp only [floerConformalSobolevOperator_def, ContinuousLinearMap.comp_apply,
+    Submodule.subtypeL_apply, coe_reflection]
+  rw [← h, neg_neg]
 
 /-- **The reflected linearized operator is conjugate to the original one.** Under the hypotheses of
 `floerConformalSobolevOperator_comp_const_sub_reflection`, `D_{u ∘ r} = (-R) ∘ D_u ∘ R⁻¹`, where `R`
@@ -129,7 +129,7 @@ theorem floerConformalSobolevOperator_comp_const_sub (hρ : IsWeight U ρ)
     (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) :
     ω.floerConformalSobolevOperator U ρ (fun z ↦ J (c - z)) (fun z ↦ -Ks (c - z))
         (fun z ↦ -Kt (c - z)) (fun z ↦ u (c - z)) =
-      (((reflectionLp V c 2 hU).toContinuousLinearEquiv.trans (.neg ℝ) : _ →L[ℝ] _).comp
+      (((volume.reflectLp (F := V) 2 c hU).toContinuousLinearEquiv.trans (.neg ℝ) : _ →L[ℝ] _).comp
         ((ω.floerConformalSobolevOperator U ρ J Ks Kt u).comp
           ((reflection V c hρ hU hρc).symm.toContinuousLinearEquiv : _ →L[ℝ] _))) := by
   ext1 x
@@ -170,8 +170,8 @@ theorem surjective_floerConformalSobolevOperator_comp_const_sub_iff (hρ : IsWei
     Surjective (ω.floerConformalSobolevOperator U ρ (fun z ↦ J (c - z)) (fun z ↦ -Ks (c - z))
         (fun z ↦ -Kt (c - z)) (fun z ↦ u (c - z))) ↔
       Surjective (ω.floerConformalSobolevOperator U ρ J Ks Kt u) := by
-  rw [floerConformalSobolevOperator_comp_const_sub ω c hρ hU hρc, coe_comp, coe_comp,
-    ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_coe, EquivLike.comp_surjective,
+  rw [floerConformalSobolevOperator_comp_const_sub ω c hρ hU hρc]
+  simp only [coe_comp, ContinuousLinearEquiv.coe_coe, EquivLike.comp_surjective,
     EquivLike.surjective_comp]
 
 end TauCeti.SymplecticForm

@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Conformal
-public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
+public import TauCeti.MeasureTheory.Function.Lp.PointReflection
+-- The add-Haar instance of the Lebesgue measure of the plane, and its negation invariance.
+public import Mathlib.Analysis.SpecialFunctions.PolarCoord
+public import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Calculus.FDeriv.Add
-import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Group.Measure
 
 /-!
@@ -26,8 +28,8 @@ On conformal jets `(√ρ ξ, ∂s ξ, ∂t ξ)` this is the linear isometric in
 `TauCeti.ConformalSobolev.jetReflection`, `(a, b, c) ↦ (a, -b, -c)`, read at the reflected point
 (`TauCeti.ConformalSobolev.jet_comp_const_sub`). Accordingly:
 
-* `TauCeti.ConformalSobolev.reflectionLp` is the composition `f ↦ f ∘ r` on `Lᵖ(U)`, a linear
-  isometric involution since `r` preserves the Lebesgue measure;
+* the composition `f ↦ f ∘ r` on `Lᵖ(U)` is the linear isometric involution
+  `MeasureTheory.Measure.reflectLp` of the Lebesgue measure, since `r` preserves it;
 * `TauCeti.ConformalSobolev.reflectionJetLp` is `f ↦ jetReflection ∘ f ∘ r` on `Lᵖ` jets;
 * it maps the Sobolev space `W^{1,2}_0(U, V)` (`TauCeti.ConformalSobolev.H1`) onto itself, and
   `TauCeti.ConformalSobolev.reflection` is the resulting linear isometric involution of `H1`, which
@@ -106,49 +108,9 @@ theorem comp_const_sub_mem_testSection (hU : ∀ z, c - z ∈ U ↔ z ∈ U) {ξ
     rwa [← tsupport_comp_eq_preimage]
   exact (hU z).1 (hξU hz')
 
-/-! ### The reflection on `Lᵖ` -/
+/-! ### The reflection of `Lᵖ` jets -/
 
-/-- The point reflection `z ↦ c - z` preserves the Lebesgue measure restricted to a set that it
-maps onto itself: `MeasureTheory.Measure.measurePreserving_sub_left_restrict` for the Lebesgue
-measure of the plane, whose add-Haar instance is not found by instance search. -/
-private theorem measurePreserving_const_sub_restrict (hU : ∀ z, c - z ∈ U ↔ z ∈ U) :
-    MeasurePreserving (fun z ↦ c - z) (volume.restrict U) (volume.restrict U) :=
-  have : (volume : Measure (ℝ × ℝ)).IsAddHaarMeasure := Measure.prod.instIsAddHaarMeasure _ _
-  volume.measurePreserving_sub_left_restrict c hU
-
-variable (W) (p : ℝ≥0∞) [Fact (1 ≤ p)]
-
-/-- The composition `f ↦ f ∘ (c - ·)` with the point reflection `z ↦ c - z` on `Lᵖ(U, W)`, when
-the reflection maps `U` onto itself. It is a linear isometric involution
-(`TauCeti.ConformalSobolev.reflectionLp_symm`). -/
-def reflectionLp (hU : ∀ z, c - z ∈ U ↔ z ∈ U) :
-    Lp W p (volume.restrict U) ≃ₗᵢ[ℝ] Lp W p (volume.restrict U) :=
-  Lp.compMeasurePreservingₗᵢEquiv ℝ (measurePreserving_const_sub_restrict c hU)
-    (measurePreserving_const_sub_restrict c hU) (.of_forall fun z ↦ sub_sub_cancel c z)
-
-variable {W p}
-
-/-- The reflection of an `Lᵖ` class is represented by the reflection of its representative. -/
-theorem coeFn_reflectionLp (hU : ∀ z, c - z ∈ U ↔ z ∈ U) (f : Lp W p (volume.restrict U)) :
-    reflectionLp W c p hU f =ᵐ[volume.restrict U] fun z ↦ f (c - z) :=
-  Lp.coeFn_compMeasurePreservingₗᵢEquiv ℝ _ _ _ f
-
-/-- The reflection on `Lᵖ` is an involution. -/
-@[simp]
-theorem reflectionLp_reflectionLp (hU : ∀ z, c - z ∈ U ↔ z ∈ U) (f : Lp W p (volume.restrict U)) :
-    reflectionLp W c p hU (reflectionLp W c p hU f) = f := by
-  refine Lp.ext ?_
-  filter_upwards [coeFn_reflectionLp c hU (reflectionLp W c p hU f),
-    (measurePreserving_const_sub_restrict c hU).quasiMeasurePreserving.ae_eq_comp
-      (coeFn_reflectionLp c hU f)] with z h₁ h₂
-  simp only [comp_apply, sub_sub_cancel] at h₂
-  rw [h₁, h₂]
-
-/-- The reflection on `Lᵖ` is its own inverse. -/
-@[simp]
-theorem reflectionLp_symm (hU : ∀ z, c - z ∈ U ↔ z ∈ U) :
-    (reflectionLp W c p hU).symm = reflectionLp W c p hU :=
-  Lp.compMeasurePreservingₗᵢEquiv_symm ℝ _ _ _ _ _ (.of_forall fun z ↦ sub_sub_cancel c z) .rfl
+variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 variable (V p) in
 /-- The reflection `f ↦ jetReflection ∘ f ∘ (c - ·)` of `Lᵖ` jets on `U`, when the point
@@ -156,14 +118,14 @@ reflection `z ↦ c - z` maps `U` onto itself. On the jet of a section it is the
 reflected section (`TauCeti.ConformalSobolev.jet_comp_const_sub`). -/
 def reflectionJetLp (hU : ∀ z, c - z ∈ U ↔ z ∈ U) :
     Lp (V × V × V) p (volume.restrict U) ≃ₗᵢ[ℝ] Lp (V × V × V) p (volume.restrict U) :=
-  (reflectionLp (V × V × V) c p hU).trans ((jetReflection V).compLpₗᵢ p _)
+  (volume.reflectLp (F := V × V × V) p c hU).trans ((jetReflection V).compLpₗᵢ p _)
 
 /-- The reflection of an `Lᵖ` jet is represented by the reflected jet. -/
 theorem coeFn_reflectionJetLp (hU : ∀ z, c - z ∈ U ↔ z ∈ U)
     (f : Lp (V × V × V) p (volume.restrict U)) :
     reflectionJetLp V c p hU f =ᵐ[volume.restrict U] fun z ↦ jetReflection V (f (c - z)) := by
-  filter_upwards [(jetReflection V).coeFn_compLpₗᵢ (reflectionLp (V × V × V) c p hU f),
-    coeFn_reflectionLp c hU f] with z h₁ h₂
+  filter_upwards [(jetReflection V).coeFn_compLpₗᵢ (volume.reflectLp p c hU f),
+    Measure.coeFn_reflectLp hU f] with z h₁ h₂
   rw [reflectionJetLp, LinearIsometryEquiv.trans_apply, h₁, h₂]
 
 /-- The reflection of `Lᵖ` jets is an involution. -/
@@ -173,7 +135,7 @@ theorem reflectionJetLp_reflectionJetLp (hU : ∀ z, c - z ∈ U ↔ z ∈ U)
     reflectionJetLp V c p hU (reflectionJetLp V c p hU f) = f := by
   refine Lp.ext ?_
   filter_upwards [coeFn_reflectionJetLp c hU (reflectionJetLp V c p hU f),
-    (measurePreserving_const_sub_restrict c hU).quasiMeasurePreserving.ae_eq_comp
+    (volume.measurePreserving_sub_left_restrict c hU).quasiMeasurePreserving.ae_eq_comp
       (coeFn_reflectionJetLp c hU f)] with z h₁ h₂
   simp only [comp_apply, sub_sub_cancel] at h₂
   rw [h₁, h₂, jetReflection_jetReflection]
@@ -197,7 +159,7 @@ theorem reflectionJetLp_toLp_jet (hρ : IsWeight U ρ) (hU : ∀ z, c - z ∈ U 
   refine Lp.ext ?_
   filter_upwards [coeFn_reflectionJetLp c hU ((memLp_jet hρ hξ).toLp (jet ρ ξ)),
     (memLp_jet hρ (comp_const_sub_mem_testSection c hU hξ)).coeFn_toLp,
-    (measurePreserving_const_sub_restrict c hU).quasiMeasurePreserving.ae_eq_comp
+    (volume.measurePreserving_sub_left_restrict c hU).quasiMeasurePreserving.ae_eq_comp
       (memLp_jet hρ hξ).coeFn_toLp] with z h₁ h₂ h₃
   simp only [comp_apply] at h₃
   rw [h₁, h₂, h₃, jet_comp_const_sub c hρc]
@@ -277,7 +239,7 @@ private theorem memLp_top_of_apply_jetReflection (hU : ∀ z, c - z ∈ U ↔ z 
     refine ContinuousLinearMap.ext fun x ↦ ?_
     simpa [Ψ] using hMM' z (jetReflection V x)
   have hMr : MemLp (M ∘ fun z ↦ c - z) ∞ (volume.restrict U) :=
-    hM.comp_measurePreserving (measurePreserving_const_sub_restrict c hU)
+    hM.comp_measurePreserving (volume.measurePreserving_sub_left_restrict c hU)
   rw [hM']
   exact ((ContinuousLinearMap.compL ℝ (V × V × V) (V × V × V) W).flip Ψ).comp_memLp' hMr
 
@@ -289,7 +251,7 @@ theorem jetOperator_reflectionJetLp (hU : ∀ z, c - z ∈ U ↔ z ∈ U)
     {M M' : ℝ × ℝ → V × V × V →L[ℝ] W} (hMM' : ∀ z x, M' z (jetReflection V x) = M (c - z) x)
     (f : Lp (V × V × V) p (volume.restrict U)) :
     jetOperator p (volume.restrict U) M' (reflectionJetLp V c p hU f) =
-      reflectionLp W c p hU (jetOperator p (volume.restrict U) M f) := by
+      volume.reflectLp p c hU (jetOperator p (volume.restrict U) M f) := by
   -- The relation is symmetric: `M(z) ∘ jetReflection = M'(c - z)`.
   have hM'M (z : ℝ × ℝ) (x : V × V × V) : M z (jetReflection V x) = M' (c - z) x := by
     simpa using (hMM' (c - z) (jetReflection V x)).symm
@@ -297,8 +259,8 @@ theorem jetOperator_reflectionJetLp (hU : ∀ z, c - z ∈ U ↔ z ∈ U)
   · have hM' := memLp_top_of_apply_jetReflection c hU hMM' hM
     refine Lp.ext ?_
     filter_upwards [coeFn_jetOperator hM' (reflectionJetLp V c p hU f),
-      coeFn_reflectionJetLp c hU f, coeFn_reflectionLp c hU (jetOperator p _ M f),
-      (measurePreserving_const_sub_restrict c hU).quasiMeasurePreserving.ae_eq_comp
+      coeFn_reflectionJetLp c hU f, Measure.coeFn_reflectLp hU (jetOperator p _ M f),
+      (volume.measurePreserving_sub_left_restrict c hU).quasiMeasurePreserving.ae_eq_comp
         (coeFn_jetOperator hM f)] with z h₁ h₂ h₃ h₄
     simp only [comp_apply] at h₄
     rw [h₁, h₂, h₃, h₄, hMM' z]

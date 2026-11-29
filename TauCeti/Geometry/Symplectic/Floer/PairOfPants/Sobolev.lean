@@ -128,9 +128,8 @@ theorem isWeight_cylindricalWeight :
 two inputs. -/
 theorem cylindricalWeight_const_sub (z : ℝ × ℝ) :
     cylindricalWeight ((1, 0) - z) = cylindricalWeight z := by
-  rw [cylindricalWeight_apply, cylindricalWeight_apply,
-    Complex.equivRealProdCLM_symm_prodMk_zero_sub, Complex.ofReal_one, sub_sub_cancel_left,
-    Complex.normSq_neg, ← Complex.normSq_neg (1 - _), neg_sub, add_comm]
+  simp [cylindricalWeight_apply, Complex.equivRealProdCLM_symm_prodMk_zero_sub, add_comm,
+    Complex.normSq_eq_norm_sq, norm_sub_rev]
 
 /-- The inverse of the cylindrical weight is continuous on the pair of pants. -/
 theorem continuousOn_inv_cylindricalWeight :

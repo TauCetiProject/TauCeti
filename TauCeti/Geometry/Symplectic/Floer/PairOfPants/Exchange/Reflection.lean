@@ -90,7 +90,7 @@ theorem floerConformalSobolevOperator_comp_one_sub {P P' : ℂ → V → ℂ →
         (fun z ↦ J ((1, 0) - z)) (fun z x ↦ P' (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ P' (Complex.equivRealProdCLM.symm z) x Complex.I)
         (u ∘ fun z ↦ (1, 0) - z) =
-      ((reflectionLp V (1, 0) 2
+      ((volume.reflectLp (F := V) 2 (1, 0)
           const_sub_mem_thricePuncturedSphereReal_iff).toContinuousLinearEquiv.trans (.neg ℝ) :
           _ →L[ℝ] _).comp
         ((ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight J
@@ -124,14 +124,8 @@ theorem isFredholm_floerConformalSobolevOperator_exchangePerturbation_one_iff
           x 1)
         (fun z x ↦ pairOfPantsPerturbation (exchangeEndData H) (Complex.equivRealProdCLM.symm z)
           x Complex.I) u).IsFredholm := by
-  rw [component_eq_neg_comp_one_sub (exchangePerturbation_one hH),
-    component_eq_neg_comp_one_sub (exchangePerturbation_one hH)]
-  exact ω.isFredholm_floerConformalSobolevOperator_comp_const_sub_iff (1, 0)
-    isWeight_cylindricalWeight const_sub_mem_thricePuncturedSphereReal_iff
-    cylindricalWeight_const_sub J
-    (fun z x ↦ pairOfPantsPerturbation (exchangeEndData H) (Complex.equivRealProdCLM.symm z) x 1)
-    (fun z x ↦ pairOfPantsPerturbation (exchangeEndData H) (Complex.equivRealProdCLM.symm z) x
-      Complex.I) u
+  rw [floerConformalSobolevOperator_comp_one_sub ω (exchangePerturbation_one hH),
+    ContinuousLinearMap.isFredholm_equiv_comp, ContinuousLinearMap.isFredholm_comp_equiv]
 
 /-- **The index at the end of the input-exchange family is the exchanged pair-of-pants index.**
 For the datum `K_1 = TauCeti.Floer.exchangePerturbation H 1` at the end of the input-exchange
@@ -150,14 +144,8 @@ theorem index_floerConformalSobolevOperator_exchangePerturbation_one
           x 1)
         (fun z x ↦ pairOfPantsPerturbation (exchangeEndData H) (Complex.equivRealProdCLM.symm z)
           x Complex.I) u).index := by
-  rw [component_eq_neg_comp_one_sub (exchangePerturbation_one hH),
-    component_eq_neg_comp_one_sub (exchangePerturbation_one hH)]
-  exact ω.index_floerConformalSobolevOperator_comp_const_sub (1, 0)
-    isWeight_cylindricalWeight const_sub_mem_thricePuncturedSphereReal_iff
-    cylindricalWeight_const_sub J
-    (fun z x ↦ pairOfPantsPerturbation (exchangeEndData H) (Complex.equivRealProdCLM.symm z) x 1)
-    (fun z x ↦ pairOfPantsPerturbation (exchangeEndData H) (Complex.equivRealProdCLM.symm z) x
-      Complex.I) u
+  rw [floerConformalSobolevOperator_comp_one_sub ω (exchangePerturbation_one hH),
+    ContinuousLinearMap.index_equiv_comp, ContinuousLinearMap.index_comp_equiv]
 
 /-- **Regularity at the end of the input-exchange family is regularity of the exchanged product.**
 For the datum `K_1 = TauCeti.Floer.exchangePerturbation H 1` at the end of the input-exchange
@@ -176,13 +164,8 @@ theorem surjective_floerConformalSobolevOperator_exchangePerturbation_one_iff
           x 1)
         (fun z x ↦ pairOfPantsPerturbation (exchangeEndData H) (Complex.equivRealProdCLM.symm z)
           x Complex.I) u) := by
-  rw [component_eq_neg_comp_one_sub (exchangePerturbation_one hH),
-    component_eq_neg_comp_one_sub (exchangePerturbation_one hH)]
-  exact ω.surjective_floerConformalSobolevOperator_comp_const_sub_iff (1, 0)
-    isWeight_cylindricalWeight const_sub_mem_thricePuncturedSphereReal_iff
-    cylindricalWeight_const_sub J
-    (fun z x ↦ pairOfPantsPerturbation (exchangeEndData H) (Complex.equivRealProdCLM.symm z) x 1)
-    (fun z x ↦ pairOfPantsPerturbation (exchangeEndData H) (Complex.equivRealProdCLM.symm z) x
-      Complex.I) u
+  rw [floerConformalSobolevOperator_comp_one_sub ω (exchangePerturbation_one hH)]
+  simp only [ContinuousLinearMap.coe_comp, ContinuousLinearEquiv.coe_coe,
+    EquivLike.comp_surjective, EquivLike.surjective_comp]
 
 end TauCeti.SymplecticForm
