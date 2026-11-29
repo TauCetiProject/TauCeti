@@ -44,17 +44,17 @@ of a one-form `α` this condition reads `dα = s^* σ`, since the graph pulls `�
 
 Hence `π` has a smooth Lagrangian section if and only if the local primitives `a_i` of `-s^* σ`
 can be chosen with differences `a_i - a_j` in the period lattice
-(`IsLagrangianTorusFibration.exists_isLagrangianMap_iff_exists_forall_sub_mem_periodLattice`). In
-Duistermaat's terms the differences `a_i - a_j` modulo `Λ` form the torsor cocycle of `π` in the
-sheaf `Z¹/Λ` of closed one-forms modulo periods, written through the reference section `s`, and
-the criterion says that `π` has a global Lagrangian section exactly when this cocycle is a
-coboundary. When `s^* σ` is exact, `s^* σ = dα`, the single global primitive `α` already gives the
-Lagrangian section `Φ_s ∘ α` (`IsLagrangianTorusFibration.isLagrangianMap_sectionMapGraph_iff`).
+(`IsLagrangianTorusFibration.exists_isLagrangianMap_iff_exists_forall_sub_mem_periodLattice`), that
+is, exactly when the local primitives can be chosen so that the cocycle of differences
+`a_i - a_j` modulo `Λ` vanishes. Informally, in Duistermaat's terms this cocycle represents the
+Lagrangian class of `π` in the cohomology of the sheaf `Z¹/Λ` of closed one-forms modulo periods,
+written through the reference section `s`, and a global Lagrangian section exists exactly when it
+is a coboundary; that cohomological reading is motivation only and is not formalised here.
+When `s^* σ` is exact, `s^* σ = dα`, the single global primitive `α` already gives the Lagrangian
+section `Φ_s ∘ α` (`IsLagrangianTorusFibration.isLagrangianMap_sectionMapGraph_iff`).
 
 ## Main results
 
-* `IsLagrangianTorusFibration.eval₂_mfderiv_eq_zero_iff_of_sectionMap_eventuallyEq`: `Φ_s ∘ a` is
-  isotropic at `b` exactly when `a^* ω = -s^* σ` at `b`.
 * `IsLagrangianTorusFibration.exists_eventually_eval₂_mfderiv_sectionMapGraph_eq_zero`: local
   Lagrangian sections exist near every point.
 * `IsLagrangianTorusFibration.exists_contMDiff_isLagrangianMap_of_forall_sub_mem_periodLattice`:
@@ -100,26 +100,7 @@ variable [T2Space M] [BoundarylessManifold I M] [I.Boundaryless] [T2Space B]
   (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed) {s : B → M}
   (hs : ∀ b, π (s b) = b)
 
-/-! ### Lagrangian sections lifted through the section map -/
-
-/-- **A lifted section is isotropic at `b` exactly when `a^* ω = -s^* σ` at `b`.** Let `a` be a
-local section of `T*B → B` near `b`, differentiable at `b`, and let `s'` agree with `Φ_s ∘ a` near
-`b`. Then `s'` pulls `σ` back to zero at `b` if and only if `a` pulls the canonical symplectic form
-`ω` of `T*B` back to `-s^* σ` at `b`. -/
-theorem eval₂_mfderiv_eq_zero_iff_of_sectionMap_eventuallyEq (hsm : ContMDiff J I ∞ s)
-    {a : B → CotangentBundle J B} {s' : B → M} {b : B}
-    (ha : MDifferentiableAt J (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) a b)
-    (hproj : ∀ᶠ b' in 𝓝 b, (a b').proj = b')
-    (heq : h.sectionMap hσc hs ∘ a =ᶠ[𝓝 b] s') :
-    (∀ v w : TangentSpace J b,
-        SmoothBundleForm.eval₂ σ (s' b) (mfderiv J I s' b v) (mfderiv J I s' b w) = 0) ↔
-      ∀ v w : TangentSpace J b,
-        SmoothBundleForm.eval₂ (CotangentBundle.symplecticForm J B) (a b)
-            (mfderiv J (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) a b v)
-            (mfderiv J (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) a b w) =
-          -SmoothBundleForm.eval₂ σ (s b) (mfderiv J I s b v) (mfderiv J I s b w) := by
-  simp only [h.eval₂_mfderiv_of_sectionMap_eventuallyEq hσc hs hsm ha hproj heq,
-    add_eq_zero_iff_eq_neg]
+/-! ### Local Lagrangian sections -/
 
 /-- **Local Lagrangian sections exist.** Near every point `b₀` of `B` there is a smooth one-form
 `α` on `B` such that the smooth section `Φ_s ∘ α` of `π` (`sectionMapGraph`) pulls `σ` back to zero
