@@ -24,14 +24,12 @@ invariance of the Euler characteristic across the pages of a finitely supported 
 * `ComplexShape.EulerCharSigns.ofUp'Odd` and `ComplexShape.eulerCharSignsUp'Sub`: total-degree
   alternating signs `(p, q) ↦ (-1)^(p + q)` on `ComplexShape.up' u` for odd `u.1 + u.2` and on the
   cohomological spectral sequence page shapes `(r, 1 - r)`.
-* `CategoryTheory.SpectralSequence.eulerChar_page_add_one`,
-  `CategoryTheory.SpectralSequence.eulerChar_page_eq_of_le_of_finite`, and
+* `CategoryTheory.SpectralSequence.eulerChar_page_add_one` and
   `CategoryTheory.SpectralSequence.eulerChar_page_eq_of_le`: Euler characteristic invariance across
-  one step, across a finite interval `r ≤ s < r'`, and across arbitrarily many pages. All three
-  assume finite support on the starting page and adjacent sign agreement (`(c s).χ = (c (s + 1)).χ`)
-  across the step or interval; for one step finite generation is needed only on the source page `s`,
-  across `[r, r')` on every page in that interval, and across arbitrarily many pages via Noetherian
-  terms on page `r` over a ring satisfying the strong rank condition and rank--nullity.
+  one step and across arbitrarily many pages. Both assume finite support and finite rank
+  (`Module.rank R ((E.page r).X pq) < Cardinal.aleph0`) on the starting page and adjacent sign
+  agreement (`(c s).χ = (c (s + 1)).χ`) across the step or interval, over any ring satisfying
+  rank--nullity (`HasRankNullity`).
 
 ## References
 
@@ -94,69 +92,48 @@ namespace CategoryTheory.SpectralSequence
 variable {R : Type u} [Ring R] {κ : Type*} {c : ℤ → ComplexShape κ} {r₀ : ℤ}
   (E : SpectralSequence (ModuleCat.{v} R) c r₀)
 
-/-- **One-step Euler characteristic invariance.** Over a ring satisfying the strong rank condition
-and rank--nullity, if page `s` has finitely generated terms, finitely many nonzero objects, and the
-same alternating signs as page `s + 1`, then `(E.page (s + 1)).eulerChar = (E.page s).eulerChar`. -/
-theorem eulerChar_page_add_one [StrongRankCondition R] [HasRankNullity.{v} R]
+/-- **One-step Euler characteristic invariance.** Over a ring satisfying rank--nullity, if page `s`
+has finite-rank terms, finitely many nonzero objects, and the same alternating signs as page
+`s + 1`, then `(E.page (s + 1)).eulerChar = (E.page s).eulerChar`. -/
+theorem eulerChar_page_add_one [HasRankNullity.{v} R]
     {s : ℤ} (hs : r₀ ≤ s) [(c s).EulerCharSigns] [(c (s + 1)).EulerCharSigns]
-    [∀ pq, Module.Finite R ((E.page s hs).X pq)]
+    (hrank : ∀ pq, Module.rank R ((E.page s hs).X pq) < Cardinal.aleph0)
     (hfin : {pq : κ | ¬ IsZero ((E.page s hs).X pq)}.Finite)
     (hχ : ∀ pq, (c s).χ pq = (c (s + 1)).χ pq := by simp) :
     (E.page (s + 1) (Int.le_add_one hs)).eulerChar = (E.page s hs).eulerChar := by
-  rw [(E.page s hs).eulerChar_eq_homologyEulerChar hfin]
+  rw [(E.page s hs).eulerChar_eq_homologyEulerChar hrank hfin]
   exact finsum_congr fun pq ↦ by
     rw [hχ pq, (E.iso s (s + 1) pq rfl hs).toLinearEquiv.finrank_eq]
 
-/-- **Invariance of the Euler characteristic across finitely many pages of a spectral sequence.**
-Over a ring satisfying the strong rank condition and rank--nullity, if page `r` has finitely many
-nonzero objects and every page `s` in `[r, r')` has finitely generated terms and the same
-alternating signs as page `s + 1`, then `(E.page r').eulerChar = (E.page r).eulerChar`. -/
-theorem eulerChar_page_eq_of_le_of_finite [StrongRankCondition R] [HasRankNullity.{v} R]
+/-- **Invariance of the Euler characteristic across pages of a spectral sequence.** Over a ring
+satisfying rank--nullity, if page `r` has finite-rank terms
+(`Module.rank R ((E.page r).X pq) < Cardinal.aleph0`) and finitely many nonzero objects, and
+adjacent pages `s` and `s + 1` in `[r, r')` carry the same alternating signs, then
+`(E.page r').eulerChar = (E.page r).eulerChar`. -/
+theorem eulerChar_page_eq_of_le [HasRankNullity.{v} R]
     {r : ℤ} (hr : r₀ ≤ r)
+    (hrank : ∀ pq, Module.rank R ((E.page r).X pq) < Cardinal.aleph0)
     (hfin : {pq : κ | ¬ IsZero ((E.page r).X pq)}.Finite)
     (r' : ℤ) (hrr' : r ≤ r')
     [hsigns : ∀ s : Set.Icc r r', (c s.val).EulerCharSigns]
-    (hmem : ∀ s (hs : r ≤ s), s < r' → ∀ pq,
-      Module.Finite R ((E.page s (hr.trans hs)).X pq))
     (hχ : ∀ s (hs : r ≤ s) (hs' : s < r'), ∀ pq,
       (letI := hsigns ⟨s, hs, Int.le_of_lt hs'⟩; (c s).χ pq) =
         (letI := hsigns ⟨s + 1, Int.le_add_one hs, hs'⟩; (c (s + 1)).χ pq) := by simp) :
     (letI := hsigns ⟨r', hrr', le_rfl⟩; (E.page r' (hr.trans hrr')).eulerChar) =
       (letI := hsigns ⟨r, le_rfl, hrr'⟩; (E.page r).eulerChar) := by
-  revert hsigns hmem hχ
+  revert hsigns hχ
   induction r', hrr' using Int.leInduction with
   | base => intros; rfl
   | succ s hrs ih =>
-    intro hsigns hmem hχ
-    have : ∀ pq, Module.Finite R ((E.page s (hr.trans hrs)).X pq) :=
-      hmem s hrs (Int.lt_succ s)
+    intro hsigns hχ
     let _ : (c s).EulerCharSigns := hsigns ⟨s, hrs, Int.le_add_one le_rfl⟩
     let _ : (c (s + 1)).EulerCharSigns := hsigns ⟨s + 1, Int.le_add_one hrs, le_rfl⟩
     have hstep := E.eulerChar_page_add_one (hr.trans hrs)
+      (fun pq ↦ E.rank_page_X_lt_aleph0_of_le hr (hrank pq) s hrs)
       (E.finite_not_isZero_page_X_of_le hr hfin s hrs) (hχ s hrs (Int.lt_succ s))
     have hih := @ih
       (fun t ↦ hsigns ⟨t.val, t.property.1, le_trans t.property.2 (Int.le_add_one le_rfl)⟩)
-      (fun t ht hts ↦ hmem t ht (lt_trans hts (Int.lt_succ s)))
       (fun t ht hts ↦ hχ t ht (lt_trans hts (Int.lt_succ s)))
     exact hstep.trans hih
-
-/-- **Invariance of the Euler characteristic across pages of a spectral sequence.** Over a ring
-satisfying the strong rank condition and rank--nullity, if page `r` has Noetherian terms (for
-instance if `R` is a Noetherian ring and page `r` has finitely generated terms) and finitely many
-nonzero objects, and adjacent pages `s` and `s + 1` in `[r, r')` carry the same alternating signs,
-then `(E.page r').eulerChar = (E.page r).eulerChar`. -/
-theorem eulerChar_page_eq_of_le [StrongRankCondition R] [HasRankNullity.{v} R]
-    {r : ℤ} (hr : r₀ ≤ r)
-    [∀ pq, IsNoetherian R ((E.page r).X pq)]
-    (hfin : {pq : κ | ¬ IsZero ((E.page r).X pq)}.Finite)
-    (r' : ℤ) (hrr' : r ≤ r')
-    [hsigns : ∀ s : Set.Icc r r', (c s.val).EulerCharSigns]
-    (hχ : ∀ s (hs : r ≤ s) (hs' : s < r'), ∀ pq,
-      (letI := hsigns ⟨s, hs, Int.le_of_lt hs'⟩; (c s).χ pq) =
-        (letI := hsigns ⟨s + 1, Int.le_add_one hs, hs'⟩; (c (s + 1)).χ pq) := by simp) :
-    (letI := hsigns ⟨r', hrr', le_rfl⟩; (E.page r' (hr.trans hrr')).eulerChar) =
-      (letI := hsigns ⟨r, le_rfl, hrr'⟩; (E.page r).eulerChar) :=
-  E.eulerChar_page_eq_of_le_of_finite hr hfin r' hrr'
-    (fun s hs _ _ ↦ E.finite_page_X_of_le hr s hs) hχ
 
 end CategoryTheory.SpectralSequence

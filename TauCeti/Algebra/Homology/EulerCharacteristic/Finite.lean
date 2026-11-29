@@ -130,10 +130,12 @@ theorem eulerChar_forgetFG_eq_homologyEulerChar {R : Type u} [Ring R] [StrongRan
   let K' := (F.mapHomologicalComplex _).obj K
   -- The forgetful functor `forget₂ FGModuleCat ModuleCat` is the identity on carriers and
   -- `mapHomologicalComplex` acts termwise, so `K'.X i` and `K.X i` are definitionally equal.
-  have (i : ℤ) : Module.Finite R (K'.X i) := inferInstanceAs (Module.Finite R (K.X i))
+  have hrank (i : ℤ) : Module.rank R (K'.X i) < Cardinal.aleph0 := by
+    have : Module.Finite R (K'.X i) := inferInstanceAs (Module.Finite R (K.X i))
+    exact Module.rank_lt_aleph0 R (K'.X i)
   have hK' : {i : ℤ | ¬ IsZero (K'.X i)}.Finite :=
     (K.finite_not_isZero_X a b).subset fun i hi h ↦ hi (F.map_isZero h)
-  exact K'.eulerChar_eq_homologyEulerChar hK'
+  exact K'.eulerChar_eq_homologyEulerChar hrank hK'
 
 variable {R : Type u} [Ring R] [IsNoetherianRing R]
 

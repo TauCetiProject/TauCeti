@@ -107,6 +107,35 @@ end RankNullity
 
 section HasRankNullity
 
+/-- Over a ring satisfying rank--nullity, a finite dependent product of modules of finite rank
+(`Module.rank R (M i) < Cardinal.aleph0`) has finite rank (without assuming freeness, finite
+generation, or the strong rank condition). -/
+theorem rank_pi_fintype_lt_aleph0_of_hasRankNullity {R : Type u} {ι : Type w} [Finite ι]
+    {M : ι → Type v} [Ring R] [HasRankNullity.{v} R]
+    [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)]
+    (hM : ∀ i, Module.rank R (M i) < Cardinal.aleph0) :
+    Module.rank R (∀ i, M i) < Cardinal.aleph0 := by
+  suffices hfin : ∀ (n : ℕ) (N : Fin n → Type v) [∀ i, AddCommGroup (N i)] [∀ i, Module R (N i)],
+      (∀ i, Module.rank R (N i) < Cardinal.aleph0) →
+      Module.rank R (∀ i, N i) < Cardinal.aleph0 by
+    let _ := Fintype.ofFinite ι
+    let e : Fin (Fintype.card ι) ≃ ι := (Fintype.equivFin ι).symm
+    suffices Cardinal.lift.{v} (Module.rank R (∀ i, M i)) < Cardinal.lift.{v} Cardinal.aleph0 from
+      Cardinal.lift_lt.1 this
+    rw [(LinearEquiv.piCongrLeft R M e).symm.lift_rank_eq, Cardinal.lift_aleph0]
+    have h := Cardinal.lift_lt.{v, max v w}.2
+      (hfin (Fintype.card ι) (fun j ↦ M (e j)) fun j ↦ hM (e j))
+    rwa [Cardinal.lift_aleph0] at h
+  intro n
+  induction n with
+  | zero =>
+    intro N _ _ _
+    simp [Cardinal.aleph0_pos]
+  | succ n ih =>
+    intro N _ _ hN
+    rw [(Fin.consLinearEquiv R N).symm.rank_eq, rank_prod_of_hasRankNullity]
+    exact Cardinal.add_lt_aleph0 (hN 0) (ih (fun i ↦ N i.succ) fun i ↦ hN i.succ)
+
 /-- Over a ring satisfying rank--nullity, the `finrank` of a finite dependent product of modules
 of finite rank (`Module.rank R (M i) < Cardinal.aleph0`) is the sum of their `finrank`s (without
 assuming freeness, finite generation, or the strong rank condition). The index type `ι` may lie
@@ -119,24 +148,22 @@ theorem finrank_pi_fintype_of_hasRankNullity {R : Type u} {ι : Type w} [Fintype
     finrank R (∀ i, M i) = ∑ i, finrank R (M i) := by
   suffices hfin : ∀ (n : ℕ) (N : Fin n → Type v) [∀ i, AddCommGroup (N i)] [∀ i, Module R (N i)],
       (∀ i, Module.rank R (N i) < Cardinal.aleph0) →
-      Module.rank R (∀ i, N i) < Cardinal.aleph0 ∧ finrank R (∀ i, N i) = ∑ i, finrank R (N i) by
+      finrank R (∀ i, N i) = ∑ i, finrank R (N i) by
     let e : Fin (Fintype.card ι) ≃ ι := (Fintype.equivFin ι).symm
     rw [(LinearEquiv.piCongrLeft R M e).symm.finrank_eq,
-      (hfin (Fintype.card ι) (fun j ↦ M (e j)) fun j ↦ hM (e j)).2]
+      hfin (Fintype.card ι) (fun j ↦ M (e j)) fun j ↦ hM (e j)]
     exact Fintype.sum_equiv e _ _ fun _ ↦ rfl
   intro n
   induction n with
   | zero =>
     intro N _ _ _
-    exact ⟨by simp [Cardinal.aleph0_pos], by simp [finrank_zero_of_subsingleton]⟩
+    simp [finrank_zero_of_subsingleton]
   | succ n ih =>
     intro N _ _ hN
-    obtain ⟨hrank, hsum⟩ := ih (fun i ↦ N i.succ) fun i ↦ hN i.succ
-    refine ⟨?_, ?_⟩
-    · rw [(Fin.consLinearEquiv R N).symm.rank_eq, rank_prod_of_hasRankNullity]
-      exact Cardinal.add_lt_aleph0 (hN 0) hrank
-    · rw [(Fin.consLinearEquiv R N).symm.finrank_eq,
-        finrank_prod_of_hasRankNullity (hN 0) hrank, hsum, Fin.sum_univ_succ]
+    have hrank := rank_pi_fintype_lt_aleph0_of_hasRankNullity (fun i : Fin n ↦ hN i.succ)
+    rw [(Fin.consLinearEquiv R N).symm.finrank_eq,
+      finrank_prod_of_hasRankNullity (hN 0) hrank, ih (fun i ↦ N i.succ) fun i ↦ hN i.succ,
+      Fin.sum_univ_succ]
 
 end HasRankNullity
 

@@ -37,7 +37,7 @@ Chapter II, Section 4, Proposition 3; see also Klein--Malkiewich--Ramzi, Introdu
 * **Vanishing in large degrees and finite generation.** If `B` has a CW model with cells only
   in dimensions `< K` whose fibre singular homologies over cell centres vanish in degrees `≥ Q`,
   then `H_n(E; R)` vanishes for `n ≥ K + Q` over any ring `R`
-  (`TauCeti.TopCat.isZero_singularHomology_of_mem_serreFibrations_of_isWeakHomotopyEquivalence`),
+  (`isZero_singularHomology_of_mem_serreFibrations_of_isWeakHomotopyEquivalence_of_le`),
   and in particular over a base `B` of finite CW type, if the singular homology of each fibre
   vanishes in large degrees, then so does `H_*(E; R)`
   (`eventually_isZero_singularHomology_of_mem_serreFibrations_of_forall_eventually_isZero`);
@@ -54,19 +54,20 @@ Chapter II, Section 4, Proposition 3; see also Klein--Malkiewich--Ramzi, Introdu
   path-connected base `B`, hypotheses on a single fibre `p.fiber b` suffice
   (the `_of_pathConnectedSpace_of_eventually_isZero` counterpart and
   `TauCeti.TopCat.finite_singularHomology_of_mem_serreFibrations_of_pathConnectedSpace_of_finite`).
-* **Multiplicativity of the Euler characteristic.** Over any Noetherian ring `R` satisfying
-  rank--nullity (`[IsNoetherianRing R] [HasRankNullity.{u} R]`, covering division rings and
-  Noetherian commutative domains such as `ℤ`), if each fibre has finitely generated homology
+* **Multiplicativity of the Euler characteristic.** Over any ring `R` satisfying rank--nullity
+  (`[HasRankNullity.{u} R]`, covering division rings and commutative domains such as `ℤ`), if each
+  fibre has singular homology of finite rank (`Module.rank R _ < Cardinal.aleph0`) in each degree
   vanishing in large degrees with alternating finrank sum `d`, then
   `∑ᶠ n, (-1)ⁿ finrank R H_n(E; R) = χ(B) · d`
-  (the `_of_forall_finite_of_forall_eventually_isZero` theorem,
+  (`finsum_finrank_singularHomology_of_mem_serreFibrations_of_forall_rank_lt_aleph0`
   and `TauCeti.TopCat.finsum_finrank_singularHomology_of_mem_serreFibrations_of_iso` when all
-  fibres' homologies are isomorphic to a fixed graded module), and in particular when every fibre
-  has finite CW type with common Euler characteristic `d`
+  fibres' homologies are isomorphic to a fixed graded module). Over a ring satisfying both the
+  strong rank condition and rank--nullity (`[StrongRankCondition R] [HasRankNullity.{u} R]`), this
+  applies in particular when every fibre has finite CW type with common Euler characteristic `d`
   (`TauCeti.TopCat.finsum_finrank_singularHomology_of_mem_serreFibrations`). Over a path-connected
   base `B` (in `TauCeti.TopCat`), hypotheses on a single fibre `p.fiber b` suffice, either under
-  homological finiteness
-  (`finsum_finrank_singularHomology_of_mem_serreFibrations_of_pathConnectedSpace_of_finite`)
+  finite-rank fibre homology
+  (`finsum_finrank_singularHomology_of_mem_serreFibrations_of_pathConnectedSpace_of_rank_lt_aleph0`)
   or for a fibre of finite CW type
   (`finsum_finrank_singularHomology_of_mem_serreFibrations_of_pathConnectedSpace_of_finiteCWType`).
   When the total space `E` also has finite CW type, this gives multiplicativity of `eulerChar`
@@ -198,10 +199,10 @@ private lemma isZero_serreFirstPagePos {k q : ℕ}
 spectral sequence is finitely generated whenever the fibres over the cell centres of `C` in
 dimension `k` have finitely generated singular homology in degree `q`. -/
 private lemma finite_serreSpectralSequence_page_two_X (pq : ℤ × ℤ)
-    (hcell : ∀ (k q : ℕ), pq = serreFirstPagePos k q → _root_.Finite (cell C k))
-    (hfin : ∀ (k q : ℕ), pq = serreFirstPagePos k q → ∀ j : cell C k, Module.Finite R
-      (((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).obj
-        (p.fiber (g (map k j 0))))) :
+    (h : ∀ (k q : ℕ), pq = serreFirstPagePos k q → _root_.Finite (cell C k) ∧
+      ∀ j : cell C k, Module.Finite R
+        (((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).obj
+          (p.fiber (g (map k j 0))))) :
     Module.Finite R
       (((serreSpectralSequence C (_root_.TopCat.pullbackFst g p) R).page 2).X pq) := by
   classical
@@ -209,13 +210,34 @@ private lemma finite_serreSpectralSequence_page_two_X (pq : ℤ × ℤ)
   · have := ModuleCat.subsingleton_of_isZero hz
     infer_instance
   · subst hpq
-    have : _root_.Finite (cell C k) := hcell k q rfl
-    have (j : cell C k) : Module.Finite R
-        (((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).obj
-          (p.fiber (g (map k j 0)))) := hfin k q rfl j
+    obtain ⟨hcell, hfin⟩ := h k q rfl
     exact Module.Finite.equiv
       ((serreFirstPageXIsoSigma hp C g R k q ≪≫
         ModuleCat.coprodIsoDirectSum _).toLinearEquiv).symm
+
+/-- Over a CW complex `C` with finitely many cells in dimension `k` when
+`pq = serreFirstPagePos k q` and a ring `R` satisfying `[HasRankNullity.{u} R]`, the object at
+position `pq` on page `2` of the pullback Serre spectral sequence has finite rank whenever the
+fibres over the cell centres of `C` in dimension `k` have singular homology of finite rank in
+degree `q`. -/
+private lemma rank_serreSpectralSequence_page_two_X_lt_aleph0 [HasRankNullity.{u} R] (pq : ℤ × ℤ)
+    (h : ∀ (k q : ℕ), pq = serreFirstPagePos k q → _root_.Finite (cell C k) ∧
+      ∀ j : cell C k, Module.rank R
+        (((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).obj
+          (p.fiber (g (map k j 0)))) < Cardinal.aleph0) :
+    Module.rank R
+      (((serreSpectralSequence C (_root_.TopCat.pullbackFst g p) R).page 2).X pq) <
+      Cardinal.aleph0 := by
+  classical
+  rcases isZero_or_eq_serreFirstPagePos hp C g R pq with hz | ⟨k, q, hpq⟩
+  · have := ModuleCat.subsingleton_of_isZero hz
+    rw [rank_subsingleton']
+    exact Cardinal.aleph0_pos
+  · subst hpq
+    obtain ⟨hcell, hrank⟩ := h k q rfl
+    let _ : Fintype (cell C k) := Fintype.ofFinite (cell C k)
+    rw [(serreFirstPageXIsoSigma hp C g R k q).toLinearEquiv.rank_eq]
+    exact ModuleCat.rank_sigma_lt_aleph0 _ hrank
 
 /-- The finite rectangle of page-2 positions `serreFirstPagePos k q` with `k < K` and `q < Q`. -/
 private def serreFirstPageRect (K Q : ℕ) : Finset (ℤ × ℤ) :=
@@ -279,16 +301,16 @@ private lemma exists_cell_and_fiber_bounds [RelCWComplex.Finite C]
   obtain ⟨Q, hQ⟩ := Filter.eventually_atTop.1 hsigma
   exact ⟨K, Q, hK, fun k hk j q hq ↦ hQ q hq ⟨⟨k, hk⟩, j⟩⟩
 
-/-- Over a ring `R` satisfying `[StrongRankCondition R]` and `[HasRankNullity.{u} R]`,
-computing `(S.page 2).eulerChar` over a finite CW complex `C`: when every fibre has finitely
-generated singular homology in every degree (`hfin`), `C` has no cells in dimensions `≥ K` (`hK`),
-the fibres over cell centres in dimensions `< K` have vanishing homology in degrees `≥ Q` (`hQ`),
-and every fibre has alternating homology finrank sum `d` (`hd`), `(S.page 2).eulerChar` equals
-`cwEulerChar C * d`. -/
+/-- Over a ring `R` satisfying `[HasRankNullity.{u} R]`, computing `(S.page 2).eulerChar` over a
+finite CW complex `C`: when every fibre has singular homology of finite rank in every degree
+(`hrank`), `C` has no cells in dimensions `≥ K` (`hK`), the fibres over cell centres in dimensions
+`< K` have vanishing homology in degrees `≥ Q` (`hQ`), and every fibre has alternating homology
+finrank sum `d` (`hd`), `(S.page 2).eulerChar` equals `cwEulerChar C * d`. -/
 private lemma eulerChar_serreSpectralSequence_page_two [RelCWComplex.Finite C]
-    [StrongRankCondition R] [HasRankNullity.{u} R] {K Q : ℕ} {d : ℤ}
-    (hfin : ∀ (b : B) (q : ℕ), Module.Finite R
-      (((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).obj (p.fiber b)))
+    [HasRankNullity.{u} R] {K Q : ℕ} {d : ℤ}
+    (hrank : ∀ (b : B) (q : ℕ), Module.rank R
+      (((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).obj (p.fiber b)) <
+        Cardinal.aleph0)
     (hK : ∀ m, K ≤ m → IsEmpty (cell C m))
     (hQ : ∀ m < K, ∀ (j : cell C m), ∀ q, Q ≤ q →
       IsZero (((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).obj
@@ -317,12 +339,9 @@ private lemma eulerChar_serreSpectralSequence_page_two [RelCWComplex.Finite C]
         ∑ j : cell C m, (-1 : ℤ) ^ m * ((-1 : ℤ) ^ q * finrank R
           (((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).obj
             (p.fiber (g (map m j 0))))) := by
-    have (j : cell C m) : Module.Finite R
-        (((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).obj
-          (p.fiber (g (map m j 0)))) := hfin _ q
     rw [ComplexShape.coe_χ_up'_sub_of_add_eq_neg _ (serreFirstPagePos_add m q),
       (serreFirstPageXIsoSigma hp C g R m q).toLinearEquiv.finrank_eq,
-      ModuleCat.finrank_sigma _ fun _ ↦ Module.rank_lt_aleph0 _ _]
+      ModuleCat.finrank_sigma _ fun _ ↦ hrank _ q]
     push_cast
     simp [Finset.mul_sum, pow_add, mul_left_comm, mul_assoc]
   simp_rw [hterm]
@@ -382,10 +401,8 @@ theorem isZero_singularHomology_of_mem_serreFibrations_of_isWeakHomotopyEquivale
   have hzero2 : IsZero ((S.page 2).X (serrePagePos n b)) := by
     rcases isZero_or_eq_serreFirstPagePos hp C g R (serrePagePos n b) with hz | ⟨k, q, hpq⟩
     · exact hz
-    · rw [serrePagePos_eq_serreFirstPagePos_iff] at hpq
-      have hpq' : serrePagePos n b = serreFirstPagePos k q :=
-        serrePagePos_eq_serreFirstPagePos_iff.2 hpq
-      rw [hpq']
+    · have hkq := serrePagePos_eq_serreFirstPagePos_iff.1 hpq
+      rw [hpq]
       exact isZero_serreFirstPagePos hp C g R (hzero k q (by lia))
   exact (S.isZero_page_X_of_le (le_rfl : (2 : ℤ) ≤ 2) hzero2 ((n : ℤ) + 3) (by lia)).of_iso
     (serreSpectralSequencePageXIsoCokernel hp C g R hC le_rfl hb).symm
@@ -435,9 +452,9 @@ theorem finite_singularHomology_of_mem_serreFibrations_of_isWeakHomotopyEquivale
   have hcok (b : ℤ) (hb : b ∈ Finset.Ico (-1 : ℤ) (n : ℤ)) :
       Module.Finite R ↑(cokernel (O.abutmentFiltrationMap b (-n))) := by
     have : Module.Finite R ((S.page 2).X (serrePagePos n b)) :=
-      finite_serreSpectralSequence_page_two_X hp C g R _
-        (fun k q hpq ↦ hcell k (by rw [serrePagePos_eq_serreFirstPagePos_iff] at hpq; lia))
-        (fun k q hpq j ↦ hfin k q (by rw [serrePagePos_eq_serreFirstPagePos_iff] at hpq; lia) j)
+      finite_serreSpectralSequence_page_two_X hp C g R _ fun k q hpq ↦ by
+        rw [serrePagePos_eq_serreFirstPagePos_iff] at hpq
+        exact ⟨hcell k (by lia), fun j ↦ hfin k q (by lia) j⟩
     have : Module.Finite R ((S.page ((n : ℤ) + 3) (by lia)).X (serrePagePos n b)) :=
       S.finite_page_X_of_le (le_rfl : (2 : ℤ) ≤ 2) ((n : ℤ) + 3) (by lia)
     exact Module.Finite.equiv
@@ -447,20 +464,20 @@ theorem finite_singularHomology_of_mem_serreFibrations_of_isWeakHomotopyEquivale
   exact Module.Finite.equiv
     (serreSpectralObjectPullbackAbutmentIso hp R C hg n).toLinearEquiv
 
-/-- Over a Noetherian ring `R` satisfying `[HasRankNullity.{u} R]` and an exhaustive CW complex
-`C` of finite type (`[FiniteType C]`), when every fibre of `p` has finitely generated singular
-homology in every degree (`hfin`), `C` has no cells in dimensions `≥ K` (`hK`), the fibres over
-cell centres in dimensions `< K` have vanishing homology in degrees `≥ Q` (`hQ`), `g : B' ⟶ B` is
-a weak homotopy equivalence (`hg`), and `range (pullbackFst g p) ⊆ C` (`hC`),
-`(S.page (K + Q + 3)).eulerChar` equals the alternating `finsum` of the homology finranks of
-`E`. -/
+/-- Over a ring `R` satisfying `[HasRankNullity.{u} R]` and an exhaustive CW complex `C` of finite
+type (`[FiniteType C]`), when every fibre of `p` has singular homology of finite rank in every
+degree (`hrank`), `C` has no cells in dimensions `≥ K` (`hK`), the fibres over cell centres in
+dimensions `< K` have vanishing homology in degrees `≥ Q` (`hQ`), `g : B' ⟶ B` is a weak homotopy
+equivalence (`hg`), and `range (pullbackFst g p) ⊆ C` (`hC`), `(S.page (K + Q + 3)).eulerChar`
+equals the alternating `finsum` of the homology finranks of `E`. -/
 private lemma eulerChar_serreSpectralSequence_page_top
     {E B B' : _root_.TopCat.{u}} {p : E ⟶ B} (hp : serreFibrations p)
     [T2Space B'] (C : Set B') [CWComplex C] (g : B' ⟶ B) (R : Type u) [Ring R] [FiniteType C]
-    [IsNoetherianRing R] [HasRankNullity.{u} R] {K Q : ℕ} (hg : g.hom.IsWeakHomotopyEquivalence)
+    [HasRankNullity.{u} R] {K Q : ℕ} (hg : g.hom.IsWeakHomotopyEquivalence)
     (hC : range (_root_.TopCat.pullbackFst g p) ⊆ C)
-    (hfin : ∀ (b : B) (q : ℕ), Module.Finite R
-      (((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).obj (p.fiber b)))
+    (hrank : ∀ (b : B) (q : ℕ), Module.rank R
+      (((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).obj (p.fiber b)) <
+        Cardinal.aleph0)
     (hK : ∀ m, K ≤ m → IsEmpty (cell C m))
     (hQ : ∀ m < K, ∀ (j : cell C m), ∀ q, Q ≤ q →
       IsZero (((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).obj
@@ -487,11 +504,11 @@ private lemma eulerChar_serreSpectralSequence_page_top
     exact Finset.mem_image.2 ⟨(q + m, (m : ℤ) - 1),
       Finset.mem_product.2 ⟨Finset.mem_range.2 (by lia), Finset.mem_Ico.2 ⟨by lia, by lia⟩⟩,
       serrePagePos_eq_serreFirstPagePos_iff.2 ⟨rfl, rfl⟩⟩
-  have (pq : ℤ × ℤ) : Module.Finite R ((S.page 2).X pq) :=
-    finite_serreSpectralSequence_page_two_X hp C g R pq (fun k _ _ ↦ FiniteType.finite_cell k)
-      fun _ q _ _ ↦ hfin _ q
-  have (pq : ℤ × ℤ) : Module.Finite R ((S.page r hr).X pq) :=
-    S.finite_page_X_of_le (le_rfl : (2 : ℤ) ≤ 2) r hr
+  have hrank2 (pq : ℤ × ℤ) : Module.rank R ((S.page 2).X pq) < Cardinal.aleph0 :=
+    rank_serreSpectralSequence_page_two_X_lt_aleph0 hp C g R pq fun k q _ ↦
+      ⟨FiniteType.finite_cell k, fun _ ↦ hrank _ q⟩
+  have hrankr (pq : ℤ × ℤ) : Module.rank R ((S.page r hr).X pq) < Cardinal.aleph0 :=
+    S.rank_page_X_lt_aleph0_of_le (le_rfl : (2 : ℤ) ≤ 2) (hrank2 pq) r hr
   rw [(S.page r hr).eulerChar_eq_sum_finSet_of_finrankSupport_subset s_rect
       ((GradedObject.finrankSupport_subset_iff _ _).2 fun pq hpq ↦
         ModuleCat.finrank_eq_zero_of_isZero (hzero_out pq hpq)),
@@ -509,7 +526,9 @@ private lemma eulerChar_serreSpectralSequence_page_top
   rw [← (serreSpectralObjectPullbackAbutmentIso hp R C hg n).toLinearEquiv.finrank_eq,
     O.finrank_abutment_eq_sum_Ico
       (isZero_serreSpectralObject_abutmentFiltration p' R C (by lia : (-1 : ℤ) < 0) (-n))
-      (fun b hb ↦ Module.Finite.equiv (hcok_iso b hb).toLinearEquiv)]
+      fun b hb ↦ by
+        rw [← (hcok_iso b hb).toLinearEquiv.rank_eq]
+        exact hrankr (serrePagePos n b)]
   simp only [Nat.cast_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun b hb ↦ ?_
   rw [ComplexShape.coe_χ_up'_sub_of_add_eq_neg _ (serrePagePos_add n b),
@@ -553,17 +572,17 @@ theorem finite_singularHomology_of_mem_serreFibrations_of_forall_finite
     (_root_.TopCat.ofHom e.symm.toFun) e.symm.isWeakHomotopyEquivalence (subset_univ _) R n
     (fun k _ ↦ FiniteType.finite_cell k) fun _ q hq _ ↦ hfin _ q (by lia)
 
-/-- **Euler characteristic of a Serre fibration with homologically finite fibres.** Let `p : E ⟶ B`
-be a Serre fibration over a space `B` of finite CW type, and let `R` be a Noetherian ring
-satisfying rank--nullity (such as a division ring or a Noetherian commutative domain). If every
-fibre `p.fiber b` has finitely generated singular homology in each degree, vanishing singular
-homology in large degrees, and alternating homology finrank sum `d`, then
+/-- **Euler characteristic of a Serre fibration with finite-rank fibre homology.** Let
+`p : E ⟶ B` be a Serre fibration over a space `B` of finite CW type, and let `R` be a ring
+satisfying rank--nullity (such as a division ring or a commutative domain). If every fibre
+`p.fiber b` has singular homology of finite rank (`Module.rank R _ < Cardinal.aleph0`) in each
+degree, vanishing singular homology in large degrees, and alternating homology finrank sum `d`, then
 `∑ᶠ n, (-1)ⁿ finrank R H_n(E; R) = χ(B) · d`. -/
-theorem
-finsum_finrank_singularHomology_of_mem_serreFibrations_of_forall_finite_of_forall_eventually_isZero
-    (R : Type u) [Ring R] [IsNoetherianRing R] [HasRankNullity.{u} R] {d : ℤ}
-    (hfin : ∀ (b : B) (q : ℕ), Module.Finite R
-      (((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).obj (p.fiber b)))
+theorem finsum_finrank_singularHomology_of_mem_serreFibrations_of_forall_rank_lt_aleph0
+    (R : Type u) [Ring R] [HasRankNullity.{u} R] {d : ℤ}
+    (hrank : ∀ (b : B) (q : ℕ), Module.rank R
+      (((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).obj (p.fiber b)) <
+        Cardinal.aleph0)
     (hvanish : ∀ b : B, ∀ᶠ q in Filter.atTop,
       IsZero (((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).obj
         (p.fiber b)))
@@ -578,17 +597,18 @@ finsum_finrank_singularHomology_of_mem_serreFibrations_of_forall_finite_of_foral
   let g : _root_.TopCat.of Z ⟶ B := _root_.TopCat.ofHom e.symm.toFun
   obtain ⟨K, Q, hK, hQ⟩ := exists_cell_and_fiber_bounds (univ : Set Z) g R hvanish
   let S := serreSpectralSequence (univ : Set Z) (_root_.TopCat.pullbackFst g p) R
-  have (pq : ℤ × ℤ) : Module.Finite R ((S.page 2).X pq) :=
-    finite_serreSpectralSequence_page_two_X hp univ g R pq
-      (fun k _ _ ↦ FiniteType.finite_cell k) fun _ q _ _ ↦ hfin _ q
+  have hrank2 (pq : ℤ × ℤ) : Module.rank R ((S.page 2).X pq) < Cardinal.aleph0 :=
+    rank_serreSpectralSequence_page_two_X_lt_aleph0 hp univ g R pq fun k q _ ↦
+      ⟨FiniteType.finite_cell k, fun _ ↦ hrank _ q⟩
   have hsupp : {pq : ℤ × ℤ | ¬ IsZero ((S.page 2).X pq)}.Finite :=
     finite_not_isZero_serreSpectralSequence_page_two_X hp univ g R hK hQ
   have hB : eulerChar B = cwEulerChar (univ : Set Z) :=
     eulerChar_eq_cwEulerChar (e.trans (Homeomorph.Set.univ Z).symm.toHomotopyEquiv)
   rw [← eulerChar_serreSpectralSequence_page_top hp univ g R e.symm.isWeakHomotopyEquivalence
-      (subset_univ _) hfin hK hQ,
-    S.eulerChar_page_eq_of_le (le_rfl : (2 : ℤ) ≤ 2) hsupp (((K + Q : ℕ) : ℤ) + 3) (by lia),
-    eulerChar_serreSpectralSequence_page_two hp univ g R hfin hK hQ hd, hB]
+      (subset_univ _) hrank hK hQ,
+    S.eulerChar_page_eq_of_le (le_rfl : (2 : ℤ) ≤ 2) hrank2 hsupp (((K + Q : ℕ) : ℤ) + 3)
+      (by lia),
+    eulerChar_serreSpectralSequence_page_two hp univ g R hrank hK hQ hd, hB]
 
 /-! ### Specializations to isomorphic fibres, path-connected bases, and fibres of finite CW type -/
 
@@ -620,24 +640,24 @@ theorem finite_singularHomology_of_mem_serreFibrations_of_iso
     have := hfin q hq
     Module.Finite.equiv (e b q hq).symm.toLinearEquiv
 
-/-- Over a base `B` of finite CW type and a Noetherian ring `R` satisfying rank--nullity, if the
-singular homology of every fibre `p.fiber b` of a Serre fibration `p : E ⟶ B` is isomorphic to a
-fixed graded module `M` that is finitely generated in every degree and vanishes in all large
-degrees, then `∑ᶠ n, (-1)ⁿ finrank R H_n(E; R) = χ(B) · ∑ᶠ q, (-1)ᵠ finrank R (M q)`. -/
+/-- Over a base `B` of finite CW type and a ring `R` satisfying rank--nullity, if the singular
+homology of every fibre `p.fiber b` of a Serre fibration `p : E ⟶ B` is isomorphic to a fixed
+graded module `M` of finite rank (`Module.rank R (M q) < Cardinal.aleph0`) in every degree that
+vanishes in all large degrees, then
+`∑ᶠ n, (-1)ⁿ finrank R H_n(E; R) = χ(B) · ∑ᶠ q, (-1)ᵠ finrank R (M q)`. -/
 theorem finsum_finrank_singularHomology_of_mem_serreFibrations_of_iso
-    (R : Type u) [Ring R] [IsNoetherianRing R] [HasRankNullity.{u} R] {M : ℕ → ModuleCat.{u} R}
+    (R : Type u) [Ring R] [HasRankNullity.{u} R] {M : ℕ → ModuleCat.{u} R}
     (e : ∀ (b : B) (q : ℕ),
       ((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).obj (p.fiber b) ≅ M q)
-    (hfin : ∀ q : ℕ, Module.Finite R (M q))
+    (hrank : ∀ q : ℕ, Module.rank R (M q) < Cardinal.aleph0)
     (hvanish : ∀ᶠ q in Filter.atTop, IsZero (M q)) :
     ∑ᶠ n : ℕ, (-1 : ℤ) ^ n * finrank R
       (((singularHomologyFunctor (ModuleCat.{u} R) n).obj (ModuleCat.of R R)).obj E) =
-      eulerChar B * ∑ᶠ q : ℕ, (-1 : ℤ) ^ q * finrank R (M q) := (
-finsum_finrank_singularHomology_of_mem_serreFibrations_of_forall_finite_of_forall_eventually_isZero
-    hp R
-    (fun b q ↦ have := hfin q; Module.Finite.equiv (e b q).symm.toLinearEquiv)
+      eulerChar B * ∑ᶠ q : ℕ, (-1 : ℤ) ^ q * finrank R (M q) :=
+  finsum_finrank_singularHomology_of_mem_serreFibrations_of_forall_rank_lt_aleph0 hp R
+    (fun b q ↦ by rw [(e b q).toLinearEquiv.rank_eq]; exact hrank q)
     (fun b ↦ hvanish.mono fun q hq ↦ hq.of_iso (e b q))
-    (fun b ↦ finsum_congr fun q ↦ by rw [(e b q).toLinearEquiv.finrank_eq]))
+    (fun b ↦ finsum_congr fun q ↦ by rw [(e b q).toLinearEquiv.finrank_eq])
 
 /-- Over a path-connected base `B` of finite CW type, if a single fibre `p.fiber b` of a Serre
 fibration `p : E ⟶ B` has singular homology vanishing in all large degrees over a ring `R`, then
@@ -671,17 +691,18 @@ theorem finite_singularHomology_of_mem_serreFibrations_of_pathConnectedSpace_of_
         (PathConnectedSpace.somePath b b'))).symm)
     hfin
 
-/-- **Multiplicativity of the Euler characteristic in a Serre fibration with homologically finite
-fibre** (Serre (1951), Chapter II, Section 4, Proposition 3): for a Serre fibration `p : E ⟶ B`
-over a path-connected space `B` of finite CW type, if a single fibre `p.fiber b` has finitely
-generated singular homology in every degree and vanishing homology in all large degrees over a
-Noetherian ring `R` satisfying rank--nullity, then the homological Euler characteristic of `E` is
-`χ(B)` times that of `p.fiber b`. -/
-theorem finsum_finrank_singularHomology_of_mem_serreFibrations_of_pathConnectedSpace_of_finite
-    [PathConnectedSpace B] (b : B) (R : Type u) [Ring R] [IsNoetherianRing R]
-    [HasRankNullity.{u} R]
-    (hfin : ∀ q : ℕ, Module.Finite R
-      (((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).obj (p.fiber b)))
+/-- **Multiplicativity of the Euler characteristic in a Serre fibration with finite-rank fibre
+homology** (Serre (1951), Chapter II, Section 4, Proposition 3): for a Serre fibration `p : E ⟶ B`
+over a path-connected space `B` of finite CW type, if a single fibre `p.fiber b` has singular
+homology of finite rank (`Module.rank R _ < Cardinal.aleph0`) in every degree and vanishing
+homology in all large degrees over a ring `R` satisfying rank--nullity, then the homological Euler
+characteristic of `E` is `χ(B)` times that of `p.fiber b`. -/
+theorem
+finsum_finrank_singularHomology_of_mem_serreFibrations_of_pathConnectedSpace_of_rank_lt_aleph0
+    [PathConnectedSpace B] (b : B) (R : Type u) [Ring R] [HasRankNullity.{u} R]
+    (hrank : ∀ q : ℕ, Module.rank R
+      (((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).obj (p.fiber b)) <
+        Cardinal.aleph0)
     (hvanish : ∀ᶠ q in Filter.atTop,
       IsZero (((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).obj
         (p.fiber b))) :
@@ -693,7 +714,7 @@ theorem finsum_finrank_singularHomology_of_mem_serreFibrations_of_pathConnectedS
     (fun b' q ↦
       (asIso (fiberHomologyTransport hp (ModuleCat.of R R) q
         (PathConnectedSpace.somePath b b'))).symm)
-    hfin hvanish
+    hrank hvanish
 
 /-- Over a path-connected base `B` of finite CW type, if a single fibre `p.fiber b` of a Serre
 fibration `p : E ⟶ B` has finite CW type, then `H_n(E; R)` vanishes in all large degrees over any
@@ -718,17 +739,19 @@ theorem finite_singularHomology_of_mem_serreFibrations_of_pathConnectedSpace_of_
     fun q _ ↦ finite_singularHomology_of_finiteCWType (p.fiber b) (ModuleCat.of R R) q
 
 /-- **Multiplicativity of the Euler characteristic in a Serre fibration** over a path-connected base
-`B` of finite CW type: if a single fibre `p.fiber b` has finite CW type, then for any Noetherian
-ring `R` satisfying rank--nullity, `∑ᶠ n, (-1)ⁿ finrank R H_n(E; R) = χ(B) · χ(p⁻¹(b))`. -/
+`B` of finite CW type: if a single fibre `p.fiber b` has finite CW type, then for any ring `R`
+satisfying the strong rank condition and rank--nullity,
+`∑ᶠ n, (-1)ⁿ finrank R H_n(E; R) = χ(B) · χ(p⁻¹(b))`. -/
 theorem finsum_finrank_singularHomology_of_mem_serreFibrations_of_pathConnectedSpace_of_finiteCWType
     [PathConnectedSpace B] (b : B) [FiniteCWType (p.fiber b)]
-    (R : Type u) [Ring R] [IsNoetherianRing R] [HasRankNullity.{u} R] :
+    (R : Type u) [Ring R] [StrongRankCondition R] [HasRankNullity.{u} R] :
     ∑ᶠ n : ℕ, (-1 : ℤ) ^ n * finrank R
       (((singularHomologyFunctor (ModuleCat.{u} R) n).obj (ModuleCat.of R R)).obj E) =
       eulerChar B * eulerChar (p.fiber b) := by
-  rw [finsum_finrank_singularHomology_of_mem_serreFibrations_of_pathConnectedSpace_of_finite hp b R
-    (fun q ↦ finite_singularHomology_of_finiteCWType (p.fiber b) (ModuleCat.of R R) q)
-    (eventually_isZero_singularHomology_of_finiteCWType (p.fiber b) (ModuleCat.of R R)),
+  rw [finsum_finrank_singularHomology_of_mem_serreFibrations_of_pathConnectedSpace_of_rank_lt_aleph0
+      hp b R
+      (fun q ↦ rank_singularHomology_of_finiteCWType_lt_aleph0 (p.fiber b) (ModuleCat.of R R) q)
+      (eventually_isZero_singularHomology_of_finiteCWType (p.fiber b) (ModuleCat.of R R)),
     ← eulerChar_eq_finsum_finrank_singularHomology (p.fiber b) R]
 
 /-- **Multiplicativity of `eulerChar` in a Serre fibration** over a path-connected base `B` of
@@ -762,19 +785,18 @@ theorem finite_singularHomology_of_mem_serreFibrations
 
 /-- **Multiplicativity of the Euler characteristic in a Serre fibration** over a (possibly
 disconnected) base `B` of finite CW type: if every fibre `p.fiber b` has finite CW type and Euler
-characteristic `d`, then `∑ᶠ n, (-1)ⁿ finrank R H_n(E; R) = χ(B) · d` over any Noetherian ring `R`
-satisfying rank--nullity. -/
+characteristic `d`, then `∑ᶠ n, (-1)ⁿ finrank R H_n(E; R) = χ(B) · d` over any ring `R`
+satisfying the strong rank condition and rank--nullity. -/
 theorem finsum_finrank_singularHomology_of_mem_serreFibrations
     [∀ b, FiniteCWType (p.fiber b)] {d : ℤ} (hd : ∀ b, eulerChar (p.fiber b) = d)
-    (R : Type u) [Ring R] [IsNoetherianRing R] [HasRankNullity.{u} R] :
+    (R : Type u) [Ring R] [StrongRankCondition R] [HasRankNullity.{u} R] :
     ∑ᶠ n : ℕ, (-1 : ℤ) ^ n * finrank R
       (((singularHomologyFunctor (ModuleCat.{u} R) n).obj (ModuleCat.of R R)).obj E) =
-      eulerChar B * d := (
-finsum_finrank_singularHomology_of_mem_serreFibrations_of_forall_finite_of_forall_eventually_isZero
-    hp R
-    (fun b q ↦ finite_singularHomology_of_finiteCWType (p.fiber b) (ModuleCat.of R R) q)
+      eulerChar B * d :=
+  finsum_finrank_singularHomology_of_mem_serreFibrations_of_forall_rank_lt_aleph0 hp R
+    (fun b q ↦ rank_singularHomology_of_finiteCWType_lt_aleph0 (p.fiber b) (ModuleCat.of R R) q)
     (fun b ↦ eventually_isZero_singularHomology_of_finiteCWType (p.fiber b) (ModuleCat.of R R))
-    (fun b ↦ (eulerChar_eq_finsum_finrank_singularHomology (p.fiber b) R).symm.trans (hd b)))
+    (fun b ↦ (eulerChar_eq_finsum_finrank_singularHomology (p.fiber b) R).symm.trans (hd b))
 
 /-- **Multiplicativity of `eulerChar` in a Serre fibration** over a (possibly disconnected) base
 `B` of finite CW type when `E` and every fibre `p.fiber b` have finite CW type and every fibre has

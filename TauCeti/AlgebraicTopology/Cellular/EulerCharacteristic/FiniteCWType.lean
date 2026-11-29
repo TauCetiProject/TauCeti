@@ -14,6 +14,7 @@ public import TauCeti.Topology.CWComplex.Classical.ULift
 import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
 import TauCeti.Algebra.Category.ModuleCat.AB
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
+import TauCeti.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.AlgebraicTopology.Singular.Coefficients.MapCoefficients
 import TauCeti.RingTheory.Noetherian.ULift
 
@@ -27,12 +28,13 @@ of the singular homology over any ring satisfying the strong rank condition and 
 so it depends only on the homotopy type of the complex.  This file transports it to spaces of
 finite CW type.
 
-* `TauCeti.finite_singularHomology_of_finiteCWType` and
+* `TauCeti.finite_singularHomology_of_finiteCWType`,
+  `TauCeti.rank_singularHomology_of_finiteCWType_lt_aleph0`, and
   `TauCeti.eventually_isZero_singularHomology_of_finiteCWType`: the singular homology of a space of
-  finite CW type is finitely generated in every degree over a noetherian ring, and vanishes in all
-  large degrees; over a field it is finite-dimensional
-  (`TauCeti.finiteDimensional_singularChains_homology`). Integral homology, with the integers lifted
-  to the universe of the space, is finitely generated
+  finite CW type is finitely generated in every degree over a noetherian ring, has finite rank over
+  any ring satisfying the strong rank condition, and vanishes in all large degrees; over a field it
+  is finite-dimensional (`TauCeti.finiteDimensional_singularChains_homology`). Integral homology,
+  with the integers lifted to the universe of the space, is finitely generated
   (`TauCeti.finite_singularHomology_int_of_finiteCWType`).
 * `TauCeti.eulerChar X`: the Euler characteristic of a space `X` of finite CW type, the
   alternating cell count of a finite CW complex homotopy equivalent to `X`.
@@ -111,6 +113,24 @@ theorem finite_singularHomology_of_finiteCWType [IsNoetherianRing k] [Module.Fin
   have : _root_.Finite (cell C n) := FiniteType.finite_cell n
   have := finite_singularHomology_of_cwComplex C M n
   exact Module.Finite.equiv (e.singularHomologyIso M n).symm.toLinearEquiv
+
+/-- Over a ring satisfying the strong rank condition, the singular homology of a space of finite CW
+type with finitely generated coefficients has finite rank (`Module.rank k _ < Cardinal.aleph0`) in
+every degree. -/
+theorem rank_singularHomology_of_finiteCWType_lt_aleph0 [StrongRankCondition k] [Module.Finite k M]
+    (n : ℕ) :
+    Module.rank k (((singularHomologyFunctor (ModuleCat.{w} k) n).obj M).obj (TopCat.of X)) <
+      Cardinal.aleph0 := by
+  obtain ⟨Y, _, _, C, _, _, ⟨e⟩⟩ := h.exists_homotopyEquiv
+  have : _root_.Finite (cell C n) := FiniteType.finite_cell n
+  have := finite_cellularChainComplex_X C M n
+  have hrank : Module.rank k ((cellularChainComplex C M).homology n) < Cardinal.aleph0 :=
+    ((cellularChainComplex C M).sc n).rank_homology_le_X₂.trans_lt
+      (Module.rank_lt_aleph0 k ((cellularChainComplex C M).X n))
+  let iso1 := asIso ((complexBasePair C).singularHomologyπ M n)
+  rw [(e.singularHomologyIso M n ≪≫ iso1 ≪≫
+    (cellularSingularHomologyIso C M n).symm).toLinearEquiv.rank_eq]
+  exact hrank
 
 /-- The singular homology of a space of finite CW type vanishes in all sufficiently large
 degrees. -/

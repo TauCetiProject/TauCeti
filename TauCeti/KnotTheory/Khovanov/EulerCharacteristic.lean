@@ -205,9 +205,11 @@ theorem homologyEulerChar_khovanovComplex (j : ℤ) :
     (D.khovanovComplex hD R j).homologyEulerChar = D.enhancedStateSum.coeff j := by
   rw [coeff_enhancedStateSum_eq_homologyEulerChar_khovanovBracket D hD R,
     ← HomologicalComplex.eulerChar_eq_homologyEulerChar (D.toPDCode.khovanovBracket hD R _)
+      (fun _ ↦ Module.rank_lt_aleph0 _ _)
       ((D.toPDCode.khovanovBracket hD R _).finite_not_isZero_X 0 n),
     ← eulerChar_khovanovComplex,
     HomologicalComplex.eulerChar_eq_homologyEulerChar _
+      (fun _ ↦ Module.rank_lt_aleph0 _ _)
       ((D.khovanovComplex hD R j).finite_not_isZero_X
         (-D.negativeCrossingCount) D.positiveCrossingCount)]
 

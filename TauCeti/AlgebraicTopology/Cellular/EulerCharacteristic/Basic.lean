@@ -188,12 +188,10 @@ complex of a relative CW complex of finite type (`RelCWComplex.FiniteType C`) is
 theorem eulerChar_cellularChainComplex_of_finiteType [RelCWComplex.FiniteType C] :
     (cellularChainComplex C M).eulerChar =
       finrank k M * cwEulerChar C := by
-  rw [HomologicalComplex.eulerChar, GradedObject.eulerChar, cwEulerChar, mul_finsum]
+  rw [ChainComplex.eulerChar_eq_finsum_finrank, cwEulerChar_def, mul_finsum]
   refine finsum_congr fun i ↦ ?_
   have := FiniteType.finite_cell (C := C) (D := D) i
   rw [finrank_cellularChainComplex_X_of_finite]
-  simp only [ComplexShape.eulerCharSignsDownNat_χ, Units.val_pow_eq_pow_val, Units.val_neg,
-    Units.val_one]
   push_cast
   ring
 
@@ -207,15 +205,16 @@ theorem sum_range_finrank_cellularHomology {n : ℕ}
     ∑ i ∈ Finset.range (n + 1),
         (-1 : ℤ) ^ i * finrank k ((cellularChainComplex C M).homology i) =
       finrank k M * ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ i * Nat.card (cell C i) := by
-  have hfinite' : ∀ i ≤ n, Module.Finite k ((cellularChainComplex C M).X i) :=
+  have hrank : ∀ i ≤ n, Module.rank k ((cellularChainComplex C M).X i) < Cardinal.aleph0 :=
     fun i hi ↦
       have := hfinite i hi
-      finite_cellularChainComplex_X C M i
+      have := finite_cellularChainComplex_X C M i
+      Module.rank_lt_aleph0 _ _
   have hX : IsZero ((cellularChainComplex C M).X (n + 1)) := by
     rw [cellularChainComplex_X]
     exact isZero_cellularChainGroup C (n + 1) M
   have hsum := (cellularChainComplex C M).sum_range_finrank_X_eq_sum_range_finrank_homology
-    hfinite' (hX.eq_of_src _ 0)
+    hrank (hX.eq_of_src _ 0)
   rw [← hsum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
   have := hfinite i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))
@@ -230,13 +229,13 @@ generated module `M` over a ring satisfying the strong rank condition and rank--
 theorem homologyEulerChar_cellularChainComplex [RelCWComplex.Finite C] :
     (cellularChainComplex C M).homologyEulerChar =
       finrank k M * cwEulerChar C := by
-  have (i : ℕ) : Module.Finite k ((cellularChainComplex C M).X i) :=
-    have := FiniteType.finite_cell (C := C) (D := D) i
-    finite_cellularChainComplex_X C M i
   rw [← HomologicalComplex.eulerChar_eq_homologyEulerChar (cellularChainComplex C M)
-      (Filter.eventually_cofinite.mp (by
-        rw [Nat.cofinite_eq_atTop]
-        simpa [cellularChainComplex_X] using eventually_isZero_cellularChainGroup C M)),
+      (fun i ↦
+        have := FiniteType.finite_cell (C := C) (D := D) i
+        have := finite_cellularChainComplex_X C M i
+        Module.rank_lt_aleph0 _ _)
+      ((cellularChainComplex C M).finite_not_isZero_X_of_eventually_isZero
+        (by simpa [cellularChainComplex_X] using eventually_isZero_cellularChainGroup C M)),
     eulerChar_cellularChainComplex_of_finiteType]
 
 end RankNullity

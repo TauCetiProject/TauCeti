@@ -191,7 +191,9 @@ theorem finrank_homology_morseComplex_neg {k : ℕ} (hk : k ≤ finrank ℝ E) :
   -- Rank–nullity in degree `k` for `-f` and in degree `m - k` for `f`: the numbers of critical
   -- points agree, and the ranks of the differentials out of and into the degree are exchanged.
   have h₁ := ((h.neg hf).morseComplex hf.neg).finrank_X k
+    (have := (h.neg hf).finite_morseComplex_X hf.neg k; Module.rank_lt_aleph0 _ _)
   have h₂ := (h.morseComplex hf).finrank_X (finrank ℝ E - k)
+    (have := h.finite_morseComplex_X hf (finrank ℝ E - k); Module.rank_lt_aleph0 _ _)
   rw [finrank_morseComplex_X (h.neg hf) hf.neg, hf.criticalCount_neg hk,
     finrank_range_morseComplex_neg_d_succ h hf hk, finrank_range_morseComplex_neg_d h hf hk] at h₁
   rw [finrank_morseComplex_X h hf] at h₂

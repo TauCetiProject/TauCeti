@@ -93,12 +93,22 @@ end ModuleCat
 
 namespace CategoryTheory.ShortComplex.ShortExact
 
-variable {R : Type u} [Ring R] [StrongRankCondition R] [HasRankNullity.{v} R]
+variable {R : Type u} [Ring R] [HasRankNullity.{v} R]
+
+/-- Over a ring with the rank--nullity property, cardinal rank is additive on every short exact
+sequence of modules. -/
+theorem moduleCat_rank_eq_add {S : ShortComplex (ModuleCat.{v} R)} (hS : S.ShortExact) :
+    Module.rank R S.X₂ = Module.rank R S.X₁ + Module.rank R S.X₃ := by
+  have h := (LinearMap.ker S.g.hom).rank_quotient_add_rank
+  rw [(S.g.hom.quotKerEquivOfSurjective hS.moduleCat_surjective_g).rank_eq,
+    ← hS.exact.moduleCat_range_eq_ker,
+    (LinearEquiv.ofInjective _ hS.moduleCat_injective_f).rank_eq.symm, add_comm] at h
+  exact h.symm
 
 /-- Over a ring with the strong rank condition and the rank--nullity property, finrank is additive
 on a short exact sequence of modules whose middle term is finitely generated. -/
-theorem moduleCat_finrank_eq_add {S : ShortComplex (ModuleCat.{v} R)} (hS : S.ShortExact)
-    [Module.Finite R S.X₂] :
+theorem moduleCat_finrank_eq_add [StrongRankCondition R] {S : ShortComplex (ModuleCat.{v} R)}
+    (hS : S.ShortExact) [Module.Finite R S.X₂] :
     Module.finrank R S.X₂ = Module.finrank R S.X₁ + Module.finrank R S.X₃ := by
   -- Rank-nullity for the kernel of `g`, which is the image of the injective map `f`.
   have h := (LinearMap.ker S.g.hom).finrank_quotient_add_finrank
@@ -132,6 +142,18 @@ theorem finrank_biproduct {ι : Type*} [Fintype ι] (V : ι → ModuleCat.{v} R)
         biproductIsoPi (fun j : Fin (Fintype.card ι) ↦ V (e j))).toLinearEquiv.finrank_eq,
     Module.finrank_pi_fintype_of_hasRankNullity (fun j ↦ hV (e j))]
   exact Fintype.sum_equiv e _ _ fun _ ↦ rfl
+
+/-- Over a ring with the rank-nullity property, a finite coproduct of modules of finite rank has
+finite rank. -/
+theorem rank_sigma_lt_aleph0 {ι : Type w} [Finite ι] (f : ι → ModuleCat.{v} R)
+    (hf : ∀ i, Module.rank R (f i) < Cardinal.aleph0) :
+    Module.rank R ↑(∐ f) < Cardinal.aleph0 := by
+  let _ := Fintype.ofFinite ι
+  let e : Fin (Fintype.card ι) ≃ ι := (Fintype.equivFin ι).symm
+  rw [((biproduct.isoCoproduct f).symm ≪≫
+      (biproduct.whiskerEquiv e fun _ ↦ Iso.refl _).symm ≪≫
+      biproductIsoPi (fun j : Fin (Fintype.card ι) ↦ f (e j))).toLinearEquiv.rank_eq]
+  exact Module.rank_pi_fintype_lt_aleph0_of_hasRankNullity fun j ↦ hf (e j)
 
 /-- Over a ring with the rank-nullity property, the finrank of a finite coproduct of modules of
 finite rank is the sum of their finranks (without assuming freeness, finite generation, or the

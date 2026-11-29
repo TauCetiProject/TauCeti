@@ -27,9 +27,10 @@ In a homological complex of vector spaces, a homology group has dimension at mos
 finite-dimensional term it is computed from (`HomologicalComplex.finrank_homology_le_finrank_X`),
 with equality, even for complexes of modules over any ring, when the differentials into and out of
 that degree vanish (`HomologicalComplex.finrank_homology_eq_finrank_X_of_d_eq_zero`). Over any ring
-satisfying the strong rank condition and rank--nullity, the rank of a finitely generated term
-`K.X i` equals the rank of `K.homology i` plus the ranks of the incoming and outgoing boundary
-submodules (`HomologicalComplex.finrank_X_eq_finrank_homology_add_finrank_range_add_finrank_range`).
+satisfying rank--nullity (`HasRankNullity`), the finrank of a finite-rank term `K.X i`
+(`Module.rank R (K.X i) < Cardinal.aleph0`) equals the finrank of `K.homology i` plus the finranks
+of the incoming and outgoing boundary submodules
+(`HomologicalComplex.finrank_X_eq_finrank_homology_add_finrank_range_add_finrank_range`).
 When the incoming or outgoing differential from outside a finite index set `s` vanishes, the rank
 of the incoming or outgoing boundary submodule equals the sum of the differential ranks over `s`
 (`HomologicalComplex.finrank_range_d_prev_eq_sum`,
@@ -89,23 +90,31 @@ theorem finrank_homology_eq_finrank_X_of_d_eq_zero {R : Type*} [Ring R] {ι : Ty
     finrank R (K.homology i) = finrank R (K.X i) :=
   (K.XIsoHomologyOfDEqZero i h₁ h₂).toLinearEquiv.finrank_eq.symm
 
-/-- **Rank--nullity at one index of a homological complex.** Over a ring satisfying the strong rank
-condition and rank--nullity, if `K.X i` is finitely generated, its rank is the rank of
-`K.homology i` plus the ranks of the incoming and outgoing boundary submodules. -/
+/-- **Rank--nullity at one index of a homological complex.** Over a ring satisfying rank--nullity,
+if `K.X i` has finite rank, its rank is the rank of `K.homology i` plus the ranks of the incoming
+and outgoing boundary submodules. -/
 theorem finrank_X_eq_finrank_homology_add_finrank_range_add_finrank_range
-    {R : Type*} [Ring R] [StrongRankCondition R] {ι : Type*}
+    {R : Type*} [Ring R] {ι : Type*}
     {c : ComplexShape ι} (K : HomologicalComplex (ModuleCat.{v} R) c) [HasRankNullity.{v} R]
-    (i : ι) [Module.Finite R (K.X i)] :
+    (i : ι) (hX : Module.rank R (K.X i) < Cardinal.aleph0) :
     finrank R (K.X i) = finrank R (K.homology i) +
       finrank R (LinearMap.range (K.d (c.prev i) i).hom) +
       finrank R (LinearMap.range (K.d i (c.next i)).hom) := by
   -- The middle term of `K.sc i` is `K.X i` by construction.
-  have : Module.Finite R (K.sc i).X₂ := ‹Module.Finite R (K.X i)›
   have hH : finrank R (K.homology i) +
       finrank R (LinearMap.range (K.d (c.prev i) i).hom) =
         finrank R (LinearMap.ker (K.d i (c.next i)).hom) :=
-    (K.sc i).finrank_homology_add_finrank_range_f
-  have hker := LinearMap.finrank_range_add_finrank_ker (K.d i (c.next i)).hom
+    (K.sc i).finrank_homology_add_finrank_range_f hX
+  have hker := LinearMap.rank_range_add_rank_ker (K.d i (c.next i)).hom
+  have hlt : Module.rank R (LinearMap.range (K.d i (c.next i)).hom) +
+      Module.rank R (LinearMap.ker (K.d i (c.next i)).hom) < Cardinal.aleph0 := by
+    rw [hker]
+    exact hX
+  rw [Cardinal.add_lt_aleph0_iff] at hlt
+  have hfin : finrank R (K.X i) =
+      finrank R (LinearMap.range (K.d i (c.next i)).hom) +
+        finrank R (LinearMap.ker (K.d i (c.next i)).hom) := by
+    simp only [finrank, ← hker, Cardinal.toNat_add hlt.1 hlt.2]
   lia
 
 /-- For an index `i`, if the incoming differential from `c.prev i` vanishes whenever

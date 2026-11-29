@@ -337,7 +337,7 @@ theorem finrank_singularHomology_eq_sum_finrank_filteredSpaceSpectralSequence_pa
   rw [← e.toLinearEquiv.finrank_eq, (filteredSpaceSpectralObject V hX).finrank_abutment_eq_sum_Ico
     (b := b)
     (CochainComplex.isZero_filtrationAbutmentFiltration _ _ (singularChainFiltration_eq_bot V ha) _)
-    fun _ _ ↦ inferInstance]
+    fun _ _ ↦ Module.rank_lt_aleph0 _ _]
   -- On the page `r` each object of total degree `-n` is the corresponding graded piece.
   refine Finset.sum_congr rfl fun q hq ↦ ?_
   obtain ⟨hq₁, hq₂⟩ := Finset.mem_Ico.1 hq

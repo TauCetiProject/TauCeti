@@ -31,15 +31,16 @@ Applying the Serre spectral sequence finiteness and Euler characteristic theorem
   `TauCeti.eventually_isZero_singularHomology_fiberBundle`,
   `TauCeti.finite_singularHomology_of_exists_trivialization`,
   `TauCeti.finite_singularHomology_fiberBundle`).
-* **Multiplicativity of the homological Euler characteristic.** Over any Noetherian ring `R`
-  satisfying rank--nullity (`[IsNoetherianRing R] [HasRankNullity.{u} R]`, covering division rings
-  and Noetherian commutative domains such as `ℤ`), when `B` and `F` have finite CW type,
-  `∑ᶠ i : ℕ, (-1)ⁱ finrank R H_i(E; R) = χ(B) · χ(F)`
-  without assuming that the total space itself has finite CW type
-  (`TauCeti.finsum_finrank_singularHomology_of_exists_trivialization`,
-  `TauCeti.finsum_finrank_singularHomology_fiberBundle`), and more generally whenever `F` has
-  finitely generated singular homology vanishing in large degrees
-  (`TauCeti.finsum_finrank_singularHomology_of_exists_trivialization_of_finite`).
+* **Multiplicativity of the homological Euler characteristic.** Over any ring `R` satisfying
+  rank--nullity (`[HasRankNullity.{u} R]`, covering division rings and commutative domains such as
+  `ℤ`), whenever `F` has singular homology of finite rank (`Module.rank R _ < Cardinal.aleph0`)
+  vanishing in large degrees, `∑ᶠ i : ℕ, (-1)ⁱ finrank R H_i(E; R) = χ(B) · χ(F; R)`
+  (`TauCeti.finsum_finrank_singularHomology_of_exists_trivialization_of_rank_lt_aleph0`). Over a
+  ring satisfying both the strong rank condition and rank--nullity
+  (`[StrongRankCondition R] [HasRankNullity.{u} R]`), when `B` and `F` have finite CW type,
+  `∑ᶠ i : ℕ, (-1)ⁱ finrank R H_i(E; R) = χ(B) · χ(F)` without assuming that the total space itself
+  has finite CW type (`TauCeti.finsum_finrank_singularHomology_of_exists_trivialization`,
+  `TauCeti.finsum_finrank_singularHomology_fiberBundle`).
 * **Multiplicativity of `eulerChar` on total spaces of finite CW type.** When the total space also
   has finite CW type, `χ(E) = χ(B) · χ(F)` (`TauCeti.eulerChar_eq_mul_of_exists_trivialization`,
   `TauCeti.eulerChar_totalSpace`).
@@ -113,14 +114,15 @@ theorem finite_singularHomology_of_exists_trivialization_of_finite
     (TopCat.mem_serreFibrations_of_exists_trivialization (p := locallyTrivialHom h) h) R n
     (fun b q _ ↦ locallyTrivialFiberSingularHomologyIso h R b q) hF
 
-/-- Over a Noetherian ring `R` satisfying rank--nullity (such as a division ring or a Noetherian
-commutative domain), if `p : E → B` is locally trivial with model fibre `F` over a space `B` of
-finite CW type and `F` has finitely generated singular homology vanishing in large degrees, then
-the homological Euler characteristic of `E` equals `χ(B)` times that of `F`. -/
-theorem finsum_finrank_singularHomology_of_exists_trivialization_of_finite
-    (R : Type u) [Ring R] [IsNoetherianRing R] [HasRankNullity.{u} R]
-    (hfin : ∀ q : ℕ, Module.Finite R
-      (((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).obj (TopCat.of F)))
+/-- Over a ring `R` satisfying rank--nullity (such as a division ring or a commutative domain), if
+`p : E → B` is locally trivial with model fibre `F` over a space `B` of finite CW type and `F` has
+singular homology of finite rank (`Module.rank R _ < Cardinal.aleph0`) vanishing in large degrees,
+then the homological Euler characteristic of `E` equals `χ(B)` times that of `F`. -/
+theorem finsum_finrank_singularHomology_of_exists_trivialization_of_rank_lt_aleph0
+    (R : Type u) [Ring R] [HasRankNullity.{u} R]
+    (hF : ∀ q : ℕ, Module.rank R
+      (((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).obj (TopCat.of F)) <
+        Cardinal.aleph0)
     (hvanish : ∀ᶠ q in Filter.atTop,
       IsZero (((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).obj
         (TopCat.of F))) :
@@ -132,7 +134,7 @@ theorem finsum_finrank_singularHomology_of_exists_trivialization_of_finite
           (TopCat.of F)) : ℤ) :=
   TopCat.finsum_finrank_singularHomology_of_mem_serreFibrations_of_iso
     (TopCat.mem_serreFibrations_of_exists_trivialization (p := locallyTrivialHom h) h) R
-    (locallyTrivialFiberSingularHomologyIso h R) hfin hvanish
+    (locallyTrivialFiberSingularHomologyIso h R) hF hvanish
 
 /-- If `p : E → B` is locally trivial with model fibre `F` and both `B` and `F` have finite CW type,
 then `H_n(E; R)` vanishes in all large degrees over any ring `R`. -/
@@ -153,17 +155,18 @@ theorem finite_singularHomology_of_exists_trivialization [FiniteCWType F]
   finite_singularHomology_of_exists_trivialization_of_finite h R n fun q _ ↦
     finite_singularHomology_of_finiteCWType F (ModuleCat.of R R) q
 
-/-- **Multiplicativity of the Euler characteristic for a locally trivial map.** Over any Noetherian
-ring `R` satisfying rank--nullity, if `p : E → B` is locally trivial with model fibre `F` and both
-`B` and `F` have finite CW type, then `∑ᶠ i : ℕ, (-1)ⁱ finrank R H_i(E; R) = χ(B) · χ(F)`. -/
+/-- **Multiplicativity of the Euler characteristic for a locally trivial map.** Over any ring `R`
+satisfying the strong rank condition and rank--nullity, if `p : E → B` is locally trivial with
+model fibre `F` and both `B` and `F` have finite CW type, then
+`∑ᶠ i : ℕ, (-1)ⁱ finrank R H_i(E; R) = χ(B) · χ(F)`. -/
 theorem finsum_finrank_singularHomology_of_exists_trivialization
-    (R : Type u) [Ring R] [IsNoetherianRing R] [HasRankNullity.{u} R] [FiniteCWType F] :
+    (R : Type u) [Ring R] [StrongRankCondition R] [HasRankNullity.{u} R] [FiniteCWType F] :
     ∑ᶠ i : ℕ, (-1 : ℤ) ^ i * (finrank R
       (((singularHomologyFunctor (ModuleCat.{u} R) i).obj (ModuleCat.of R R)).obj
         (TopCat.of E)) : ℤ) =
       eulerChar B * eulerChar F := by
-  rw [finsum_finrank_singularHomology_of_exists_trivialization_of_finite h R
-    (fun q ↦ finite_singularHomology_of_finiteCWType F (ModuleCat.of R R) q)
+  rw [finsum_finrank_singularHomology_of_exists_trivialization_of_rank_lt_aleph0 h R
+    (fun q ↦ rank_singularHomology_of_finiteCWType_lt_aleph0 F (ModuleCat.of R R) q)
     (eventually_isZero_singularHomology_of_finiteCWType F (ModuleCat.of R R)),
     ← eulerChar_eq_finsum_finrank_singularHomology F R]
 
@@ -205,11 +208,11 @@ theorem finite_singularHomology_fiberBundle (R : Type u) [Ring R] [IsNoetherianR
 /-- **Multiplicativity of the Euler characteristic in a fibre bundle.** Let `E` be a fibre bundle
 with model fibre `F` over a base `B`, where `B` and `F` have finite CW type (with no connectedness
 or paracompactness assumption on `B`, and without assuming that `TotalSpace F E` has finite CW
-type). Over any Noetherian ring `R` satisfying rank--nullity (such as a division ring or a
-Noetherian commutative domain), the alternating sum of the singular homology finranks of
+type). Over any ring `R` satisfying the strong rank condition and rank--nullity (such as a division
+ring or a commutative domain), the alternating sum of the singular homology finranks of
 `TotalSpace F E` equals `χ(B) · χ(F)`. -/
 theorem finsum_finrank_singularHomology_fiberBundle
-    (R : Type u) [Ring R] [IsNoetherianRing R] [HasRankNullity.{u} R]
+    (R : Type u) [Ring R] [StrongRankCondition R] [HasRankNullity.{u} R]
     {B F : Type u} [TopologicalSpace B] [TopologicalSpace F] (E : B → Type u)
     [TopologicalSpace (TotalSpace F E)] [∀ b, TopologicalSpace (E b)] [FiberBundle F E]
     [FiniteCWType B] [FiniteCWType F] :

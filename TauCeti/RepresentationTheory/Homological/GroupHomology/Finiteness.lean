@@ -44,10 +44,12 @@ namespace groupHomology
 /-- The homology of a finite group with coefficients in a finitely generated representation over
 a noetherian ring is a finitely generated module in every degree. -/
 instance moduleFinite {k G : Type u} [CommRing k] [IsNoetherianRing k] [Group G] [Finite G]
-    (A : Rep k G) [Module.Finite k A] (n : ℕ) : Module.Finite k (groupHomology A n) :=
-  have : IsNoetherian k ((inhomogeneousChains A).X n) :=
-    inferInstanceAs (IsNoetherian k ((Fin n → G) →₀ A))
-  inferInstanceAs (Module.Finite k ((inhomogeneousChains A).homology n))
+    (A : Rep k G) [Module.Finite k A] (n : ℕ) : Module.Finite k (groupHomology A n) := by
+  have : IsNoetherian k ((inhomogeneousChains A).X n) := by
+    simp only [ChainComplex.of_X]
+    infer_instance
+  rw [groupHomology]
+  infer_instance
 
 /-- The positive-degree homology of a finite group with coefficients in a finitely generated
 integral representation is finite. In particular `Hₙ₊₁(G, ℤ)` with trivial coefficients is finite;

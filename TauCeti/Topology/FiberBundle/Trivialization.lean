@@ -297,6 +297,13 @@ abbrev locallyTrivialHom {B Z : Type u} {F : Type*} [TopologicalSpace B] [Topolo
     _root_.TopCat.of Z ⟶ _root_.TopCat.of B :=
   _root_.TopCat.ofHom ⟨p, continuous_of_forall_exists_trivialization h⟩
 
+/-- Pointwise evaluation of a locally trivial map packaged in `TopCat`. -/
+@[simp]
+theorem locallyTrivialHom_apply {B Z : Type u} {F : Type*} [TopologicalSpace B] [TopologicalSpace F]
+    [TopologicalSpace Z] {p : Z → B} (h : ∀ b, ∃ e : Trivialization F p, b ∈ e.baseSet) (z : Z) :
+    locallyTrivialHom h z = p z :=
+  rfl
+
 end TauCeti
 
 namespace Homeomorph

@@ -18,11 +18,12 @@ import TauCeti.Algebra.Homology.ModuleCat.Noetherian
 Let `L` be a local coefficient system on a CW complex `C` whose fibres are finitely generated
 modules. The cellular chain group `Hₙ(Xⁿ, Xⁿ⁻¹; L)` is the direct sum of the fibres of `L` at the
 centres of the `n`-cells (`TauCeti.twistedCellularChainGroupIso`), so it is finitely generated
-when there are finitely many `n`-cells, and its `finrank` is `#(n-cells) · r` when every fibre is
-free of `finrank` `r` (over a ring with the strong rank condition,
-`TauCeti.finrank_twistedCellularChainGroup`) or when every fibre is finitely generated of `finrank`
-`r` over a ring satisfying the strong rank condition and rank--nullity
-(`TauCeti.finrank_twistedCellularChainGroup_of_finite`). Through the comparison of cellular and
+when there are finitely many `n`-cells, and in a degree with finitely many `n`-cells its `finrank`
+is `#(n-cells) · r` when every fibre is finitely generated and free of `finrank` `r` (over a ring
+with the strong rank condition, `TauCeti.finrank_twistedCellularChainGroup`) or when every fibre is
+finitely generated of `finrank` `r` over a ring satisfying the strong rank condition and
+rank--nullity (`TauCeti.finrank_twistedCellularChainGroup_of_finite`). Through the comparison of
+cellular and
 singular homology with local coefficients (`TauCeti.twistedCellularSingularHomologyIso`), this
 gives, as for constant coefficients:
 
@@ -42,9 +43,9 @@ and over a ring satisfying the strong rank condition and rank--nullity, for a sy
 generated fibres all of `finrank` `r`, the alternating sum of the finranks of `Hᵢ(X; L)` is
 `r · χ(X)`, with `χ(X)` the Euler characteristic `TauCeti.eulerChar X`. A local system has
 isomorphic fibres along each path, so a system on a path-connected space has constant `finrank`,
-the `finrank` of any one fibre. For a system of `finrank` one, such as the orientation system of a
-real vector bundle with coefficients in a field, the twisted Euler characteristic is therefore the
-ordinary one.
+the `finrank` of any one fibre. Over such a ring, for a system of finitely generated fibres of
+`finrank` one, such as the orientation system of a real vector bundle with coefficients in a field,
+the twisted Euler characteristic is therefore the ordinary one.
 
 Compact Hausdorff boundaryless smooth manifolds with a finite-dimensional model have finite CW
 type (`TauCeti.FiniteCWType.of_isManifold`), so these results apply to the homology of such a
@@ -60,9 +61,10 @@ ring (such as a field) its homology groups are finitely generated of finite `fin
 ## Main results
 
 * `TauCeti.finrank_twistedCellularChainGroup` and
-  `TauCeti.finrank_twistedCellularChainGroup_of_finite`: the `finrank` of the cellular chain group
-  with local coefficients whose fibres are free (or finitely generated, under rank--nullity) of
-  constant `finrank` `r` is `#(n-cells) · r`.
+  `TauCeti.finrank_twistedCellularChainGroup_of_finite`: in a degree with finitely many `n`-cells,
+  the `finrank` of the cellular chain group with local coefficients whose fibres are finitely
+  generated and free (or finitely generated, under rank--nullity) of constant `finrank` `r` is
+  `#(n-cells) · r`.
 * `TauCeti.finite_twistedHomology_complexBasePair`,
   `TauCeti.isZero_twistedHomology_complexBasePair_of_isEmpty_cell` and
   `TauCeti.eventually_isZero_twistedHomology_complexBasePair`: finite generation and vanishing of
@@ -209,15 +211,16 @@ the cellular homology groups is `r` times the alternating count of the cells. -/
 theorem homologyEulerChar_twistedCellularChainComplex [RelCWComplex.Finite C]
     (hL : ∀ x, finrank k (L.obj x) = r) :
     (twistedCellularChainComplex C L).homologyEulerChar = r * cwEulerChar C := by
-  have (i : ℕ) : Module.Finite k ((twistedCellularChainComplex C L).X i) :=
-    have := FiniteType.finite_cell (C := C) (D := D) i
-    finite_twistedCellularChainComplex_X C L i
   have hzero : ∀ᶠ n in Filter.atTop, IsZero ((twistedCellularChainComplex C L).X n) :=
     FiniteDimensional.eventually_isEmpty_cell.mono fun n hn ↦
       have : IsEmpty (cell C n) := hn
       isZero_twistedCellularChainComplex_X C L n
   rw [← HomologicalComplex.eulerChar_eq_homologyEulerChar _
-      (Filter.eventually_cofinite.mp (by rwa [Nat.cofinite_eq_atTop])),
+      (fun i ↦
+        have := FiniteType.finite_cell (C := C) (D := D) i
+        have := finite_twistedCellularChainComplex_X C L i
+        Module.rank_lt_aleph0 _ _)
+      ((twistedCellularChainComplex C L).finite_not_isZero_X_of_eventually_isZero hzero),
     ChainComplex.eulerChar_eq_finsum_finrank, cwEulerChar_def, mul_finsum]
   refine finsum_congr fun i ↦ ?_
   have := FiniteType.finite_cell (C := C) (D := D) i
