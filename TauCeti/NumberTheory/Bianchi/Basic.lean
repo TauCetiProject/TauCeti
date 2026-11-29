@@ -10,17 +10,14 @@ public import Mathlib.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup
 public import Mathlib.NumberTheory.NumberField.Basic
 public import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Algebra.Group.Subgroup.Ker
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Congruence.Map
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Projective
 
 /-!
 # Bianchi groups and their principal congruence subgroups
 
 For a field `F` embedded in `ℂ`, `bianchi F ι` is the image of `SL(2, 𝓞 F)` in `PSL(2, ℂ)`.
 For an ideal `I` of `𝓞 F`, `bianchiGamma F ι I` is the image of the kernel of reduction
-`SL(2, 𝓞 F) → SL(2, 𝓞 F ⧸ I)`. It is normal in the Bianchi group by
-`Subgroup.normal_subgroupOf_map_range`. To use the instance, rewrite the normality goal with
-`bianchiGamma_def` and `bianchi_def`, then use `infer_instance`.
+`SL(2, 𝓞 F) → SL(2, 𝓞 F ⧸ I)`. It is normal in the Bianchi group by `bianchiGamma_normal`.
 
 These algebraic constructions require no degree or signature assumption. Their classical
 geometric application is to imaginary quadratic fields. Changing the field by an isomorphism
@@ -45,11 +42,25 @@ noncomputable def bianchiMap : SL(2, 𝓞 F) →* PSL(2, ℂ) :=
   (QuotientGroup.mk' (Subgroup.center SL(2, ℂ))).comp
     (Matrix.SpecialLinearGroup.map (ι.comp (algebraMap (𝓞 F) F)))
 
+/-- The Bianchi homomorphism is scalar extension to the complex numbers followed by the
+projective quotient map. -/
+theorem bianchiMap_def :
+    bianchiMap F ι = (QuotientGroup.mk' (Subgroup.center SL(2, ℂ))).comp
+      (Matrix.SpecialLinearGroup.map (ι.comp (algebraMap (𝓞 F) F))) := (rfl)
+
 /-- The complex projective class of an integral special linear matrix is computed entrywise. -/
-theorem bianchiMap_apply (A : SL(2, 𝓞 F)) :
+@[simp] theorem bianchiMap_apply (A : SL(2, 𝓞 F)) :
     bianchiMap F ι A =
       (Matrix.SpecialLinearGroup.map (ι.comp (algebraMap (𝓞 F) F)) A : PSL(2, ℂ)) := by
-  rw [bianchiMap, MonoidHom.comp_apply, QuotientGroup.mk'_apply]
+  rw [bianchiMap_def, MonoidHom.comp_apply, QuotientGroup.mk'_apply]
+
+/-- The kernel of the Bianchi homomorphism is the center of the integral special linear group. -/
+theorem ker_bianchiMap : (bianchiMap F ι).ker = Subgroup.center SL(2, 𝓞 F) := by
+  have hι : Function.Injective (ι.comp (algebraMap (𝓞 F) F)) :=
+    ι.injective.comp (RingOfIntegers.coe_injective (K := F))
+  rw [bianchiMap_def, ← MonoidHom.comap_ker, QuotientGroup.ker_mk']
+  exact le_antisymm (Subgroup.comap_center_le_center (Matrix.SpecialLinearGroup.map_injective hι))
+    (SpecialLinear.map_center_le_comap_center 2 _)
 
 /-- The Bianchi group for the embedding `ι`: the image of `SL(2, 𝓞 F)` in `PSL(2, ℂ)`. -/
 noncomputable def bianchi : Subgroup PSL(2, ℂ) :=
@@ -81,7 +92,8 @@ reducing to the identity. -/
       Matrix.SpecialLinearGroup.map (Ideal.Quotient.mk I) A = 1 ∧ bianchiMap F ι A = g := by
   simp only [bianchiGamma_def, Subgroup.mem_map, MonoidHom.mem_ker]
 
-/-- The congruence condition can be tested entrywise on a lift of the projective class. -/
+/-- A projective class lies in the congruence subgroup exactly when it has an integral lift
+congruent entrywise to the identity modulo the level ideal. -/
 theorem mem_bianchiGamma_iff_exists_entries {I : Ideal (𝓞 F)} {g : PSL(2, ℂ)} :
     g ∈ bianchiGamma F ι I ↔ ∃ A : SL(2, 𝓞 F),
       (∀ i j, A i j - (1 : Matrix (Fin 2) (Fin 2) (𝓞 F)) i j ∈ I) ∧
@@ -94,6 +106,12 @@ theorem bianchiGamma_le (I : Ideal (𝓞 F)) : bianchiGamma F ι I ≤ bianchi F
   rw [bianchiGamma_def, bianchi_def]
   exact Subgroup.map_le_range _ _
 
+/-- The principal congruence subgroup is normal in its Bianchi group. -/
+theorem bianchiGamma_normal (I : Ideal (𝓞 F)) :
+    ((bianchiGamma F ι I).subgroupOf (bianchi F ι)).Normal := by
+  rw [bianchiGamma_def, bianchi_def]
+  infer_instance
+
 /-- Enlarging the level ideal enlarges the principal congruence subgroup. -/
 theorem bianchiGamma_mono : Monotone (bianchiGamma F ι) := by
   intro I J h
@@ -102,27 +120,18 @@ theorem bianchiGamma_mono : Monotone (bianchiGamma F ι) := by
 
 /-- The principal congruence subgroup at the zero ideal is trivial. -/
 @[simp] theorem bianchiGamma_bot : bianchiGamma F ι ⊥ = ⊥ := by
-  have h : (Matrix.SpecialLinearGroup.map (n := Fin 2)
-      (Ideal.Quotient.mk (⊥ : Ideal (𝓞 F)))).ker = ⊥ :=
-    MonoidHom.ker_eq_bot _ (Matrix.SpecialLinearGroup.map_injective
-      (RingEquiv.quotientBot (𝓞 F)).symm.injective)
-  simp [bianchiGamma_def, h]
+  rw [bianchiGamma_def, ker_specialLinearGroup_map_quotientMk_bot, Subgroup.map_bot]
 
 /-- At the unit ideal every integral matrix satisfies the congruence condition. -/
 @[simp] theorem bianchiGamma_top : bianchiGamma F ι ⊤ = bianchi F ι := by
-  have h : (Matrix.SpecialLinearGroup.map (n := Fin 2)
-      (Ideal.Quotient.mk (⊤ : Ideal (𝓞 F)))).ker = ⊤ := by
-    ext A
-    simp only [Matrix.SpecialLinearGroup.mem_ker_map_quotientMk_iff,
-      Submodule.mem_top, implies_true, Subgroup.mem_top]
-  rw [bianchiGamma_def, h, Subgroup.map_top, bianchi_def]
+  rw [bianchiGamma_def, ker_specialLinearGroup_map_quotientMk_top, Subgroup.map_top, bianchi_def]
 
 section ChangeOfField
 
 variable {F} {K : Type*} [Field K]
 
 /-- The Bianchi homomorphism for the composite embedding factors through the induced
-isomorphism on integral special linear groups. -/
+isomorphism on integral special linear groups coming from `RingOfIntegers.mapRingEquiv`. -/
 theorem bianchiMap_comp_ringEquiv (e : K ≃+* F) :
     bianchiMap K (ι.comp e.toRingHom) = (bianchiMap F ι).comp
       (Matrix.SpecialLinearGroup.mapEquiv (Fin 2)
@@ -133,7 +142,7 @@ theorem bianchiMap_comp_ringEquiv (e : K ≃+* F) :
     intro x
     simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
       ← RingOfIntegers.coe_eq_algebraMap, RingOfIntegers.mapRingEquiv_apply]
-  simp only [bianchiMap, MonoidHom.comp_assoc, MulEquiv.toMonoidHom_eq_coe,
+  simp only [bianchiMap_def, MonoidHom.comp_assoc, MulEquiv.toMonoidHom_eq_coe,
     Matrix.SpecialLinearGroup.toMonoidHom_mapEquiv, Matrix.SpecialLinearGroup.map_comp_map, h]
 
 /-- The Bianchi group is unchanged on replacing the field by an isomorphic field and composing
@@ -152,7 +161,7 @@ theorem bianchiGamma_comp_ringEquiv (e : K ≃+* F) (I : Ideal (𝓞 K)) :
   simp only [bianchiGamma_def, bianchiMap_comp_ringEquiv, ← Subgroup.map_map,
     MulEquiv.toMonoidHom_eq_coe,
     Matrix.SpecialLinearGroup.toMonoidHom_mapEquiv,
-    Matrix.SpecialLinearGroup.map_ker_map_quotientMk]
+    RingEquiv.map_specialLinearGroup_ker_map_quotientMk]
 
 end ChangeOfField
 

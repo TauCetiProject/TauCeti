@@ -811,3 +811,41 @@ theorem ker_map_quotientMk_mono {ι : Type*} [Fintype ι] [DecidableEq ι] {A : 
   ker_map_mono (by rwa [Ideal.mk_ker, Ideal.mk_ker])
 
 end Matrix.SpecialLinearGroup
+
+section Congruence
+
+open Matrix.SpecialLinearGroup
+
+variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+
+/-- Reduction of special linear matrices modulo the zero ideal has trivial kernel. -/
+theorem TauCeti.ker_specialLinearGroup_map_quotientMk_bot :
+    (map (n := n) (Ideal.Quotient.mk (⊥ : Ideal R))).ker = ⊥ :=
+  MonoidHom.ker_eq_bot _ (map_injective
+    (Function.LeftInverse.injective (RingEquiv.quotientBot_mk (R := R))))
+
+/-- Every special linear matrix reduces to the identity modulo the unit ideal. -/
+theorem TauCeti.ker_specialLinearGroup_map_quotientMk_top :
+    (map (n := n) (Ideal.Quotient.mk (⊤ : Ideal R))).ker = ⊤ := by
+  ext A
+  simp only [mem_ker_map_quotientMk_iff, Submodule.mem_top, implies_true, Subgroup.mem_top]
+
+/-- A ring isomorphism sends the special linear reduction kernel at `I` to the kernel at the
+image ideal. The isomorphism on the quotient groups is `Matrix.SpecialLinearGroup.mapEquiv`
+applied to Mathlib's `Ideal.quotientEquiv`. -/
+@[simp] theorem RingEquiv.map_specialLinearGroup_ker_map_quotientMk {S : Type*} [CommRing S]
+    (e : R ≃+* S) (I : Ideal R) :
+    ((map (n := n) (Ideal.Quotient.mk I)).ker).map (map (e : R →+* S)) =
+      (map (n := n) (Ideal.Quotient.mk (I.map e))).ker := by
+  let q := Ideal.quotientEquiv I (I.map e) e rfl
+  have hq : (q.symm : _ →+* _).comp (Ideal.Quotient.mk (I.map e)) =
+      (Ideal.Quotient.mk I).comp (e.symm : S →+* R) := by
+    exact RingHom.ext fun x ↦ Ideal.quotientEquiv_symm_mk I (I.map e) e rfl x
+  have hcomm :
+      (map (n := n) (Ideal.Quotient.mk I)).comp (mapEquiv n e).symm =
+        ((mapEquiv n q).symm : _ →* _).comp (map (n := n) (Ideal.Quotient.mk (I.map e))) := by
+    simp only [symm_mapEquiv, toMonoidHom_mapEquiv, map_comp_map, hq]
+  simpa only [MonoidHom.ker_comp_mulEquiv, MulEquiv.symm_symm, toMonoidHom_mapEquiv,
+    MonoidHom.ker_mulEquiv_comp] using congrArg MonoidHom.ker hcomm
+
+end Congruence
