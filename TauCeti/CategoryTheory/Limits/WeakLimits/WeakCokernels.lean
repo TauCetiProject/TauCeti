@@ -28,6 +28,11 @@ variable {C : Type*} [Category* C] [HasZeroMorphisms C]
 def IsWeakCokernel {X Y Z : C} (f : X ⟶ Y) (q : Y ⟶ Z) : Prop :=
   ∃ h : q.op ≫ f.op = 0, Nonempty (IsWeakLimit (KernelFork.ofι q.op h))
 
+/-- A weak cokernel is characterized by a weakly limiting kernel fork in the opposite category. -/
+theorem isWeakCokernel_def {X Y Z : C} {f : X ⟶ Y} {q : Y ⟶ Z} :
+    IsWeakCokernel f q ↔ ∃ h : q.op ≫ f.op = 0, Nonempty (IsWeakLimit (KernelFork.ofι q.op h)) :=
+  Iff.rfl
+
 /-- A weak kernel fork in the opposite category gives a weak cokernel. -/
 theorem _root_.CategoryTheory.Limits.IsWeakLimit.isWeakCokernel
     {X Y : Cᵒᵖ} {f : X ⟶ Y} {s : KernelFork f} (hs : IsWeakLimit s) :
