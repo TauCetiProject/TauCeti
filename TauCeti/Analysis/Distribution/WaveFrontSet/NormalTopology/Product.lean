@@ -106,7 +106,7 @@ private theorem covectorPullback_diagonal_tensorCone_subset
   obtain ⟨hx, η, hη, hηζ⟩ := mem_covectorPullback.1 hxζ
   have hne := adjoint_fderiv_diagonal_apply_ne_zero_of_mem_tensorCone (hopp x hx) hη
   rw [hηζ] at hne
-  rw [adjoint_fderiv_diagonal_apply] at hηζ
+  rw [adjoint_fderiv_toLp_diag_apply] at hηζ
   obtain ⟨-, h₁, h₂⟩ := mem_tensorCone.1 hη
   simp only [toLp_fst, toLp_snd] at h₁ h₂
   exact mem_productCone.2 ⟨hne, η.fst, η.snd, h₁, h₂, hηζ⟩

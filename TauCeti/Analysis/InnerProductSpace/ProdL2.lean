@@ -24,7 +24,8 @@ inverses of the coordinate projections, which are therefore surjective (`WithLp.
 `WithLp.fstL 2 𝕜 E F` and `WithLp.sndL 2 𝕜 E F` (`WithLp.adjoint_fstL`, `WithLp.adjoint_sndL`,
 `WithLp.adjoint_inlL2`, `WithLp.adjoint_inrL2`). The diagonal embedding `WithLp.diagL2 𝕜 E`,
 `x ↦ (x, x)`, has adjoint `(x, y) ↦ x + y` (`WithLp.adjoint_diagL2`); being continuous linear,
-the map `x ↦ (x, x)` is smooth (`WithLp.contDiff_toLp_diag`).
+the map `x ↦ (x, x)` is smooth (`WithLp.contDiff_toLp_diag`) and the transpose of its derivative
+is again `(x, y) ↦ x + y` (`WithLp.adjoint_fderiv_toLp_diag_apply`).
 
 An operator on `WithLp 2 (E × F)` is a `2 × 2` block matrix of operators between the factors:
 `WithLp.blockL2 a b c d` is the operator `(x, y) ↦ (a x + b y, c x + d y)`, and every operator is
@@ -132,6 +133,11 @@ theorem adjoint_diagL2 : (diagL2 𝕜 E).adjoint = WithLp.fstL 2 𝕜 E E + With
 @[simp] theorem adjoint_diagL2_apply (z : WithLp 2 (E × E)) :
     (diagL2 𝕜 E).adjoint z = z.fst + z.snd := by
   simp [adjoint_diagL2]
+
+/-- The transpose of the derivative of the diagonal map `x ↦ (x, x)` is `(x, y) ↦ x + y`. -/
+theorem adjoint_fderiv_toLp_diag_apply (x : E) (z : WithLp 2 (E × E)) :
+    (fderiv 𝕜 (fun x : E ↦ WithLp.toLp 2 (x, x)) x).adjoint z = z.fst + z.snd := by
+  rw [← coe_diagL2 𝕜 E, (diagL2 𝕜 E).fderiv, adjoint_diagL2_apply]
 
 end Adjoint
 

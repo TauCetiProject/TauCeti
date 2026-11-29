@@ -67,8 +67,6 @@ inversion again, hence the product integral above.
 * `TauCeti.prodL2Opens`: the open set `Ω ×ˢ Ω` in `WithLp 2 (E × E)`, with
   `TauCeti.mapsTo_prodL2Opens` (to `Ω ×ˢ Ω` in `E × E`) and
   `TauCeti.mapsTo_diagonal_prodL2Opens`.
-* `TauCeti.adjoint_fderiv_diagonal_apply`: the transpose of the derivative of the diagonal is
-  `(ξ, η) ↦ ξ + η`.
 * `TauCeti.adjoint_fderiv_diagonal_apply_ne_zero_of_mem_tensorCone`: if no covector of `Γ₁` is
   opposite to a covector of `Γ₂` at `x`, then no covector of `Γ₁ ⊠ Γ₂` over `(x, x)` lies in the
   normal set of the diagonal.
@@ -128,11 +126,6 @@ end L2
 
 variable [InnerProductSpace ℝ E] [CompleteSpace E]
 
-/-- The transpose of the derivative of the diagonal `x ↦ (x, x)` is `(ξ, η) ↦ ξ + η`. -/
-theorem adjoint_fderiv_diagonal_apply (x : E) (η : WithLp 2 (E × E)) :
-    (fderiv ℝ (fun x : E ↦ toLp 2 (x, x)) x).adjoint η = η.fst + η.snd := by
-  rw [← coe_diagL2 ℝ E, (diagL2 ℝ E).fderiv, adjoint_diagL2_apply]
-
 /-- **The diagonal is admissible for `Γ₁ ⊠ Γ₂`.** If no covector of `Γ₁` is opposite to a
 covector of `Γ₂` at `x`, then no covector of `Γ₁ ⊠ Γ₂` over `(x, x)` lies in the normal set of the
 diagonal map `x ↦ (x, x)`: the transpose of its derivative is `(ξ, η) ↦ ξ + η`. -/
@@ -142,7 +135,7 @@ theorem adjoint_fderiv_diagonal_apply_ne_zero_of_mem_tensorCone {Γ₁ Γ₂ : S
     (fderiv ℝ (fun x : E ↦ toLp 2 (x, x)) x).adjoint η ≠ 0 := by
   obtain ⟨hη0, h₁, h₂⟩ := mem_tensorCone.1 hη
   simp only [toLp_fst, toLp_snd] at h₁ h₂
-  rw [adjoint_fderiv_diagonal_apply]
+  rw [adjoint_fderiv_toLp_diag_apply]
   exact add_ne_zero_of_eq_zero_or_mem hopp h₁ h₂
     fun h ↦ hη0 (ofLp_injective 2 (by ext <;> simp_all [Prod.ext_iff]))
 
