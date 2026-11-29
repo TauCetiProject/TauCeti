@@ -26,7 +26,7 @@ Adapted from `Mei/Algebra/Lie/Free/Grading.lean` in
 
 * `LieAlgebra.loopAlgebra` and `LieAlgebra.LoopAlgebra.toFinsupp`: loop algebras and
   their coefficients.
-* `TauCeti.FreeLieAlgebra.lieSpan_range_of_generators_eq_top`: Lie generation by the canonical
+* `TauCeti.FreeLieAlgebra.lieSpan_range_of`: Lie generation by the canonical
   generators.
 -/
 
@@ -89,7 +89,7 @@ theorem span_range_word (S : Type*) :
     rw [LieSubalgebra.lieSpan_le]
     rintro _ ⟨s, rfl⟩
     exact Submodule.subset_span ⟨FreeMagma.of s, word_of R s⟩
-  rw [TauCeti.FreeLieAlgebra.lieSpan_range_of_generators_eq_top] at hK
+  rw [TauCeti.FreeLieAlgebra.lieSpan_range_of] at hK
   apply top_unique
   exact fun x _ => hK (LieSubalgebra.mem_top x)
 

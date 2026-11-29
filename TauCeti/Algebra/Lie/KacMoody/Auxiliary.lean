@@ -91,7 +91,7 @@ private theorem lieSpan_auxGenerators_eq_top :
       Set.range (auxCartan R) ∪ Set.range (auxPos R) ∪ Set.range (auxNeg R) := by
     rw [range_generator, ← funext (quotientCartanElement_apply R le_rfl)]
   rw [← hrange]
-  exact LieIdeal.lieSpan_range_mkQ_of_generators_eq_top (auxIdeal R)
+  exact LieIdeal.lieSpan_range_mkQ_of (auxIdeal R)
 
 private noncomputable abbrev auxChevalley : AuxLieAlgebra R ≃ₗ⁅K⁆ AuxLieAlgebra R :=
   quotientChevalleyInvolution R le_rfl
@@ -155,7 +155,7 @@ private theorem auxRep_auxNegHom_apply_one_coeff_one_eq_zero (lam : Module.Dual 
     (auxRep R lam (auxNegHom R a) (1 : K[FreeMonoid I])).coeff 1 = 0 := by
   suffices ∀ v : K[FreeMonoid I], (auxRep R lam (auxNegHom R a) v).coeff 1 = 0 from this _
   have ha : a ∈ LieSubalgebra.lieSpan K _ (Set.range (FreeLieAlgebra.of K)) := by
-    rw [FreeLieAlgebra.lieSpan_range_of_generators_eq_top]; trivial
+    rw [FreeLieAlgebra.lieSpan_range_of]; trivial
   induction ha using LieSubalgebra.lieSpan_induction with
   | mem _ hx =>
     rcases hx with ⟨i, rfl⟩
@@ -165,8 +165,7 @@ private theorem auxRep_auxNegHom_apply_one_coeff_one_eq_zero (lam : Module.Dual 
     induction v using MonoidAlgebra.induction_on with
     | of w =>
       rw [MonoidAlgebra.of_apply, lowering_single]
-      have hne : FreeMonoid.of i * w ≠ 1 := fun h => by
-        simpa using congrArg FreeMonoid.toList h
+      have hne : FreeMonoid.of i * w ≠ 1 := fun h => by simpa using congrArg FreeMonoid.toList h
       simp [hne]
     | add _ _ hu hw => simp [map_add, hu, hw]
     | smul _ _ hu => simp [map_smul, hu]
@@ -175,8 +174,7 @@ private theorem auxRep_auxNegHom_apply_one_coeff_one_eq_zero (lam : Module.Dual 
   | smul c _ _ hx => intro v; simp [map_smul, hx v]
   | lie _ _ _ _ hx hy =>
     intro v
-    rw [LieHom.map_lie, LieHom.map_lie, LieRing.of_associative_ring_bracket]
-    simp [mul_apply_eq_comp, hx, hy]
+    simp [LieHom.map_lie, LieRing.of_associative_ring_bracket, mul_apply_eq_comp, hx, hy]
 
 open scoped Classical in
 private theorem auxRep_auxNegHom_apply_one_injective (lam : Module.Dual K H) :
@@ -200,10 +198,8 @@ private theorem auxRep_auxNegHom_apply_one_injective (lam : Module.Dual K H) :
       auxRep R lam (auxNegHom R a) (1 : K[FreeMonoid I]) = emb a := by
     simpa [Algebra.coe_lmul_eq_mul] using
       LinearMap.congr_fun (DFunLike.congr_fun hcomp a) (1 : K[FreeMonoid I])
-  have hfn :
-      (fun a : FreeLieAlgebra K I => auxRep R lam (auxNegHom R a) (1 : K[FreeMonoid I])) = emb :=
-    funext hpt
-  exact hfn ▸ hemb_inj
+  exact (funext hpt : (fun a => auxRep R lam (auxNegHom R a) (1 : K[FreeMonoid I])) = emb) ▸
+    hemb_inj
 
 private theorem eq_zero_of_auxTriangular_sum_eq_zero {a b : FreeLieAlgebra K I} {x : H}
     (h : auxNegHom R a + auxCartan R x + auxPosHom R b = 0) :
@@ -271,8 +267,7 @@ private noncomputable def auxSerrePosSubmodule : Submodule K (AuxLieAlgebra R) :
 private theorem auxPosHom_serreRelator (i j : I) :
     auxPosHom R ((ad K _ (FreeLieAlgebra.of K i) ^ (-A i j).toNat)
       ⁅FreeLieAlgebra.of K i, FreeLieAlgebra.of K j⁆) =
-      (ad K _ (auxPos R i) ^ (-A i j).toNat) ⁅auxPos R i, auxPos R j⁆ := by
-  simp [auxPosHom]
+      (ad K _ (auxPos R i) ^ (-A i j).toNat) ⁅auxPos R i, auxPos R j⁆ := by simp [auxPosHom]
 
 private theorem lie_range_auxPosHom_auxSerrePosSubmodule {u y : AuxLieAlgebra R}
     (hu : u ∈ (auxPosHom R).range) (hy : y ∈ auxSerrePosSubmodule R) :

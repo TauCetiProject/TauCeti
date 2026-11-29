@@ -882,7 +882,7 @@ theorem lieSpan_generators_eq_top :
         Set.range (negativeGenerator R) := by
     rw [range_generator]; rfl
   rw [← hrange]
-  exact LieIdeal.lieSpan_range_mkQ_of_generators_eq_top (presentationIdeal R)
+  exact LieIdeal.lieSpan_range_mkQ_of (presentationIdeal R)
 
 /-- A Cartan vector annihilated by every simple root is central in the presented algebra. -/
 theorem cartanElement_mem_center {z : H} (hz : z ∈ R.cartanCenter) :

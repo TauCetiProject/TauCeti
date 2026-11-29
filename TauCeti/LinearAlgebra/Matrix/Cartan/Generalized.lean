@@ -29,7 +29,7 @@ constructing an invariant bilinear form additionally uses a symmetrizer
 * `Matrix.IsGeneralizedCartan.submatrix`, `Matrix.isGeneralizedCartan_submatrix_equiv`,
   `Matrix.IsGeneralizedCartan.fromBlocks_zero_zero`,
   `Matrix.isGeneralizedCartan_fromBlocks_zero_zero`: closure under principal submatrices along an
-  embedding, restriction along an equivalence, and block-diagonal direct sums.
+  injective map, restriction along an equivalence, and block-diagonal direct sums.
 
 ## References
 
@@ -67,12 +67,12 @@ protected theorem transpose (hM : M.IsGeneralizedCartan) : Mᵀ.IsGeneralizedCar
   offDiag_nonpos i j hij := hM.offDiag_nonpos j i hij.symm
   zero_comm i j := hM.zero_comm j i
 
-/-- Restricting a generalized Cartan matrix along an embedding of index types gives a generalized
-Cartan matrix; for the inclusion of a subset this is the Levi submatrix. -/
-theorem submatrix (hM : M.IsGeneralizedCartan) (f : J ↪ I) :
+/-- Restricting a generalized Cartan matrix along an injective map of index types gives a
+generalized Cartan matrix; for the inclusion of a subset this is the Levi submatrix. -/
+protected theorem submatrix (hM : M.IsGeneralizedCartan) {f : J → I} (hf : Function.Injective f) :
     (M.submatrix f f).IsGeneralizedCartan where
   diag i := hM.diag (f i)
-  offDiag_nonpos i j hij := hM.offDiag_nonpos (f i) (f j) (f.injective.ne hij)
+  offDiag_nonpos i j hij := hM.offDiag_nonpos (f i) (f j) (hf.ne hij)
   zero_comm i j := hM.zero_comm (f i) (f j)
 
 /-- The block-diagonal direct sum of two generalized Cartan matrices is a generalized Cartan
@@ -101,8 +101,8 @@ generalized Cartan property. -/
 @[simp]
 theorem isGeneralizedCartan_submatrix_equiv {I I' : Type*} {M : Matrix I I ℤ} (e : I' ≃ I) :
     (M.submatrix e e).IsGeneralizedCartan ↔ M.IsGeneralizedCartan :=
-  ⟨fun h => by simpa [Matrix.submatrix_submatrix] using h.submatrix e.symm.toEmbedding,
-    fun h => h.submatrix e.toEmbedding⟩
+  ⟨fun h => by simpa [Matrix.submatrix_submatrix] using h.submatrix e.symm.injective,
+    fun h => h.submatrix e.injective⟩
 
 /-- A block-diagonal matrix is generalized Cartan if and only if both diagonal blocks are. -/
 @[simp]
@@ -110,7 +110,7 @@ theorem isGeneralizedCartan_fromBlocks_zero_zero {I J : Type*} {M : Matrix I I �
     {N : Matrix J J ℤ} :
     (Matrix.fromBlocks M 0 0 N).IsGeneralizedCartan ↔
       M.IsGeneralizedCartan ∧ N.IsGeneralizedCartan :=
-  ⟨fun h => ⟨h.submatrix ⟨Sum.inl, Sum.inl_injective⟩, h.submatrix ⟨Sum.inr, Sum.inr_injective⟩⟩,
+  ⟨fun h => ⟨h.submatrix Sum.inl_injective, h.submatrix Sum.inr_injective⟩,
     fun h => h.1.fromBlocks_zero_zero h.2⟩
 
 end Matrix

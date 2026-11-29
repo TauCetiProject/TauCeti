@@ -13,7 +13,7 @@ import TauCeti.Algebra.Lie.Hom
 
 General results on `FreeLieAlgebra R X` complementing Mathlib's universal property:
 
-* `TauCeti.FreeLieAlgebra.lieSpan_range_of_generators_eq_top`: the generators of a free Lie algebra
+* `TauCeti.FreeLieAlgebra.lieSpan_range_of`: the generators of a free Lie algebra
   generate it as a Lie subalgebra.
 * `LieHom.comp_freeLieAlgebraLift`: composing the lift of a family with a Lie homomorphism lifts
   the composed family; `LieHom.comp_freeLieAlgebraLift_pair` is its form for a pair.
@@ -34,7 +34,7 @@ section
 variable (R : Type*) [CommRing R] (X : Type*)
 
 /-- The generators of a free Lie algebra generate it as a Lie subalgebra. -/
-theorem lieSpan_range_of_generators_eq_top :
+theorem lieSpan_range_of :
     LieSubalgebra.lieSpan R (FreeLieAlgebra R X) (Set.range (FreeLieAlgebra.of R)) = ⊤ := by
   set K := LieSubalgebra.lieSpan R (FreeLieAlgebra R X) (Set.range (FreeLieAlgebra.of R))
   have hmem (x : X) : FreeLieAlgebra.of R x ∈ K :=
@@ -79,22 +79,12 @@ theorem range_lift_eq_lieSpan {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra
     (_root_.FreeLieAlgebra.lift R E).range = LieSubalgebra.lieSpan R L (Set.range E) := by
   have hcomp : ⇑(_root_.FreeLieAlgebra.lift R E) ∘ _root_.FreeLieAlgebra.of R = E :=
     funext (_root_.FreeLieAlgebra.lift_of_apply E)
-  rw [LieHom.range_eq_map, ← lieSpan_range_of_generators_eq_top, LieSubalgebra.map_lieSpan,
+  rw [LieHom.range_eq_map, ← lieSpan_range_of, LieSubalgebra.map_lieSpan,
     ← Set.range_comp, hcomp]
 
 end FreeLieAlgebra
 
 end TauCeti
-
-namespace FreeLieAlgebra
-
-/-- Applying `TauCeti.FreeLieAlgebra.freeNeg` twice is the identity. -/
-@[simp]
-theorem freeNeg_apply_apply {R X : Type*} [CommRing R] (x : FreeLieAlgebra R X) :
-    TauCeti.FreeLieAlgebra.freeNeg R X (TauCeti.FreeLieAlgebra.freeNeg R X x) = x :=
-  TauCeti.FreeLieAlgebra.freeNeg_involutive R X x
-
-end FreeLieAlgebra
 
 namespace LieHom
 
