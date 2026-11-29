@@ -17,7 +17,6 @@ import TauCeti.NumberTheory.GaussSum.Stickelberger
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Ramification
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Splitting
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
-import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.RingTheory.Ideal.Norm.Galois
 import TauCeti.RingTheory.Ideal.Pointwise
 
@@ -293,8 +292,8 @@ private theorem count_normalizedFactors_stickelbergerPhi [DecidableEq (Ideal (�
     exact ‹Q.IsPrime›.mem_of_pow_mem _ hN
   -- Above `p`: `Q = τ • P` for some `τ`, and `Φ(P) = τ⁻¹ • Φ(Q)`, whose valuation at `Q` is
   -- `intValuation_smul_stickelbergerPhi`.
-  have : Q.LiesOver (span {(p : ℤ)}) :=
-    (TauCeti.NumberField.liesOver_span_natCast_iff IsPrime.ne_top').mpr hpQ
+  have : Q.LiesOver (span {(p : ℤ)}) := ⟨(Int.ideal_span_isMaximal_of_prime p).eq_of_le
+    IsPrime.ne_top' ((span_singleton_le_iff_mem _).2 (by simpa using hpQ))⟩
   have : IsGalois ℚ K := IsCyclotomicExtension.isGalois {m} ℚ K
   obtain ⟨τ, rfl⟩ := exists_smul_eq_of_isGaloisGroup (span {(p : ℤ)}) P Q Gal(K/ℚ)
   let v : IsDedekindDomain.HeightOneSpectrum (𝓞 K) := ⟨τ • P, inferInstance, hQ⟩
