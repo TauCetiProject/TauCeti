@@ -27,7 +27,8 @@ other coset consists of the orientation-reversing ones.
 
 * `Matrix.ProjGenLinGroup.ker_signDet`: the kernel of the sign of the determinant on
   `PGL(n, ℝ)` is the image of `PSL(n, ℝ)`.
-* `Matrix.ProjGenLinGroup.signDet_surjective`: for nonempty matrices the sign is onto.
+* `Matrix.ProjGenLinGroup.signDet_surjective`: over any ordered commutative ring, for nonempty
+  matrices the sign is onto.
 * `Matrix.ProjGenLinGroup.index_range_toPGL`: for nonempty matrices the image of `PSL(n, ℝ)` has
   index two in `PGL(n, ℝ)`.
 * `Matrix.ProjectiveSpecialLinearGroup.isFiniteRelIndex_commensurator_map_toPGL`: if a subgroup of
@@ -64,17 +65,16 @@ theorem ker_signDet :
         (Real.rpow_pos_of_pos hg _).ne', Units.ext ?_⟩
       simpa using Real.rpow_inv_natCast_pow hg.le Fintype.card_ne_zero
 
-/-- For nonempty real matrices of even size, the sign of the determinant is onto `{±1}`. -/
-theorem signDet_surjective [Nonempty n] :
-    Function.Surjective (signDet (n := n) (R := ℝ)) := by
+/-- Over an ordered commutative ring, for nonempty matrices of even size, the sign of the
+determinant is onto `{±1}`. -/
+theorem signDet_surjective {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+    [Nonempty n] : Function.Surjective (signDet (n := n) (R := R)) := by
   intro s
-  have hs : ((s : SignType) : ℝ) ≠ 0 := by
-    have := s.ne_zero
-    cases h : (s : SignType) <;> simp_all
-  obtain ⟨g, hg⟩ := GeneralLinearGroup.det_surjective (n := n) (Units.mk0 _ hs)
+  obtain ⟨g, hg⟩ := GeneralLinearGroup.det_surjective (n := n)
+    (Units.map (SignType.castHom (α := R)).toMonoidHom s)
   refine ⟨mk g, Units.ext ?_⟩
-  rw [val_signDet_mk, hg, Units.val_mk0]
-  cases (s : SignType) <;> simp
+  rw [val_signDet_mk, hg]
+  cases h : (s : SignType) <;> simp_all
 
 /-- The image of `PSL(n, ℝ)` has finite index in `PGL(n, ℝ)` in even dimension. -/
 instance finiteIndex_range_toPGL :

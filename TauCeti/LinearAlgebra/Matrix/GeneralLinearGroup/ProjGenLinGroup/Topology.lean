@@ -224,7 +224,7 @@ theorem discreteTopology_commensurator_map_toPGL {Γ : Subgroup (ProjectiveSpeci
     DiscreteTopology (commensurator (Γ.map toPGL)) := by
   have : DiscreteTopology ((commensurator (Γ.map toPGL)).comap toPGL) := by
     rwa [comap_commensurator_map toPGL_injective]
-  exact Subgroup.discreteTopology_of_comap isOpenEmbedding_toPGL
+  exact Subgroup.discreteTopology_of_comap isOpenMap_toPGL
 
 end Real
 
