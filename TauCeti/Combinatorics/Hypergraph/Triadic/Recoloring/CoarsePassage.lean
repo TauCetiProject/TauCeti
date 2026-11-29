@@ -91,9 +91,7 @@ private theorem abs_relDensityOn_sub_coarse_mul_card_le_of_good_children
         · simp only [hG, not_false_eq_true, ↓reduceIte]
           have habs : |(H'.relDensityOn c (U.support ∩ Q.support) : ℝ) -
               H.relativeDensity c P| ≤ 1 :=
-            abs_sub_le_of_nonneg_of_le (mod_cast H'.relDensityOn_nonneg c _)
-              (mod_cast H'.relDensityOn_le_one c _) (mod_cast H.relativeDensity_nonneg c P)
-              (mod_cast H.relativeDensity_le_one c P)
+            H'.abs_relDensityOn_sub_relativeDensity_le_one H c (U.support ∩ Q.support) P
           have hcard : (#(U.support ∩ Q.support) : ℝ) ≤ #Q.support := by
             exact_mod_cast card_le_card inter_subset_right
           rw [abs_mul, Nat.abs_cast]

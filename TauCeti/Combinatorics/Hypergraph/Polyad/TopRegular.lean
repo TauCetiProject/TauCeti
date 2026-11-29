@@ -156,7 +156,7 @@ variable (H P r) in
 /-- Every coloring is top-regular once `1 ≤ δ`, since relative densities lie in `[0, 1]`. -/
 theorem isTopRegularOverPolyad_of_one_le (hδ : 1 ≤ δ) : H.IsTopRegularOverPolyad P δ r := by
   intro c Q _
-  exact (H.abs_relDensityOn_sub_relativeDensity_le_one c _ P).trans hδ
+  exact (H.abs_relDensityOn_sub_relativeDensity_le_one H c _ P).trans hδ
 
 /-- Top regularity over a polyad forces a nonnegative parameter when the top palette is
 nonempty: for a negative parameter, every family passes the size threshold. -/
@@ -216,7 +216,7 @@ theorem IsTopRegularOverPolyad.abs_relDensityOn_unionSupport_sub_mul_card_le_of_
           exact h.abs_relDensityOn_sub_le c hι Q hQ
       _ ≤ _ := by gcongr; exact unionSupport_subset Q
   · calc _ ≤ 1 * (#(unionSupport Q) : ℝ) := by
-          gcongr; exact H.abs_relDensityOn_sub_relativeDensity_le_one c _ P
+          gcongr; exact H.abs_relDensityOn_sub_relativeDensity_le_one H c _ P
       _ ≤ _ := by simpa using (lt_of_not_ge hQ).le
 
 section inclusion

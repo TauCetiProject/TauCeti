@@ -102,7 +102,7 @@ private theorem abs_relDensityOn_inter_sub_mul_card_le (hη : 0 ≤ η) {P : Pol
       rw [unionSupport_restrict] at this
       linarith
     · refine (mul_le_mul_of_nonneg_right
-        (H.abs_relDensityOn_sub_relativeDensity_le_one c W Q) hW₀).trans ?_
+        (H.abs_relDensityOn_sub_relativeDensity_le_one H c W Q) hW₀).trans ?_
       linarith [mul_nonneg hη (Nat.cast_nonneg (α := ℝ) #Q.support)]
   calc _ = |((H.relDensityOn c W : ℝ) - H.relativeDensity c Q) * #W +
           ((H.relativeDensity c Q : ℝ) - a) * #W| := by ring_nf

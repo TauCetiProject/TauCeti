@@ -486,19 +486,12 @@ theorem topRegularOverMostPolyads_of_sum_charge_le
       ∑ P, charge P ≤ ε * (Fintype.card V).descFactorial 3)
     (hloc : ∀ P, ¬H.IsTopRegularOverPolyad P η r → (#P.support : ℝ) ≤ charge P) :
     H.TopRegularOverMostPolyads C η ε r := by
-  rw [topRegularOverMostPolyads_iff_sum_card_support_univ_le hC hε]
   rcases Nat.eq_zero_or_pos ((Fintype.card V).descFactorial 3) with hN₀ | hN
-  · have hsum0 : ∑ P : Polyad3 C.skeleton, (#P.support : ℝ) = 0 := by
-      have h := Polyad3.sum_card_support_eq_descFactorial C.skeleton
-      rw [hN₀] at h
-      exact_mod_cast h
-    have hle : ∑ P : Polyad3 C.skeleton with ¬H.IsTopRegularOverPolyad P η r, (#P.support : ℝ) ≤
-        ∑ P : Polyad3 C.skeleton, (#P.support : ℝ) :=
-      sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun _ _ _ ↦ Nat.cast_nonneg _
-    rw [hsum0] at hle
-    rw [hN₀, Nat.cast_zero, mul_zero]
-    exact hle
-  · calc ∑ P : Polyad3 C.skeleton with ¬H.IsTopRegularOverPolyad P η r, (#P.support : ℝ)
+  · rw [topRegularOverMostPolyads_iff, exceptionalPolyadMass_eq_sum_div hC, hN₀,
+      Nat.cast_zero, div_zero]
+    exact hε
+  · rw [topRegularOverMostPolyads_iff_sum_card_support_univ_le hC hε]
+    calc ∑ P : Polyad3 C.skeleton with ¬H.IsTopRegularOverPolyad P η r, (#P.support : ℝ)
         = ∑ P : Polyad3 C.skeleton,
             if ¬H.IsTopRegularOverPolyad P η r then (#P.support : ℝ) else 0 := sum_filter _ _
       _ ≤ ∑ P : Polyad3 C.skeleton, charge P := by

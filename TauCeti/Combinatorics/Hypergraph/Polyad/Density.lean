@@ -67,14 +67,14 @@ theorem relativeDensity_le_one (H : Colored3Graph κ V) (c : κ) (P : Polyad3 S)
     H.relativeDensity c P ≤ 1 :=
   H.relDensityOn_le_one c P.support
 
-/-- The relative density on any set of triples and the relative density over a polyad differ
-by at most one, since both lie in `[0, 1]`. -/
-theorem abs_relDensityOn_sub_relativeDensity_le_one (H : Colored3Graph κ V) (c : κ)
+/-- The relative density of `H` on any set of triples and the relative density of `H'` over a
+polyad differ by at most one, since both lie in `[0, 1]`. -/
+theorem abs_relDensityOn_sub_relativeDensity_le_one (H H' : Colored3Graph κ V) (c : κ)
     (s : Finset {x : Fin 3 → V // Function.Injective x}) (P : Polyad3 S) :
-    |(H.relDensityOn c s : ℝ) - H.relativeDensity c P| ≤ 1 :=
+    |(H.relDensityOn c s : ℝ) - H'.relativeDensity c P| ≤ 1 :=
   abs_sub_le_of_nonneg_of_le (mod_cast H.relDensityOn_nonneg c s)
-    (mod_cast H.relDensityOn_le_one c s) (mod_cast H.relativeDensity_nonneg c P)
-    (mod_cast H.relativeDensity_le_one c P)
+    (mod_cast H.relDensityOn_le_one c s) (mod_cast H'.relativeDensity_nonneg c P)
+    (mod_cast H'.relativeDensity_le_one c P)
 
 /-- Every relative density over a polyad with empty support is `0`. -/
 theorem relativeDensity_of_support_eq_empty (H : Colored3Graph κ V) (c : κ) {P : Polyad3 S}
