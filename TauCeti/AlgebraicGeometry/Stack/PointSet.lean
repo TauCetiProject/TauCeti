@@ -36,7 +36,7 @@ namespace TauCeti.AlgebraicGeometry.SchPseudofunctor
 
 open _root_.AlgebraicGeometry
 
-universe u
+universe u v
 
 /-- A field together with an object of `X` over its spectrum. -/
 structure FieldValuedObject (X : SchPseudofunctor.{u}) where
@@ -65,10 +65,19 @@ abbrev restrict (x : X.FieldValuedObject) {L : Type u} [CommRing L] (f : x.K →
   (restrictFunctor X f).obj x.obj
 
 /-- The new field-valued representative obtained by extending the field of definition. -/
--- Later comparisons can read out its field and object without casts.
-@[expose]
 def extend (x : X.FieldValuedObject) {L : Type u} [Field L] (f : x.K →+* L) : X.FieldValuedObject :=
   { K := L, obj := x.restrict f }
+
+/-- The field of definition of the extended representative is the target field. -/
+@[simp]
+theorem extend_K (x : X.FieldValuedObject) {L : Type u} [Field L] (f : x.K →+* L) :
+    (x.extend f).K = L :=
+  (rfl)
+
+/-- The extended representative has the pullback object over the target field. -/
+theorem extend_obj (x : X.FieldValuedObject) {L : Type u} [Field L] (f : x.K →+* L) :
+    HEq (x.extend f).obj (x.restrict f) :=
+  (HEq.rfl)
 
 /-- Restricting along the identity field homomorphism gives back the original object. -/
 def restrictIdIso (x : X.FieldValuedObject) : x.restrict (RingHom.id x.K) ≅ x.obj := by
@@ -90,23 +99,32 @@ def Related (x y : X.FieldValuedObject) : Prop :=
   ∃ (L : Type u) (_ : Field L) (f : x.K →+* L) (g : y.K →+* L),
     Nonempty (x.restrict f ≅ y.restrict g)
 
+/-- A relation witness consists of a common extension field, maps from both fields of
+definition and an isomorphism of the two pullbacks. -/
+theorem related_iff {x y : X.FieldValuedObject} :
+    x.Related y ↔ ∃ (L : Type u) (_ : Field L) (f : x.K →+* L) (g : y.K →+* L),
+      Nonempty (x.restrict f ≅ y.restrict g) :=
+  Iff.rfl
+
 /-- Every field-valued object is related to itself. -/
 theorem Related.refl (x : X.FieldValuedObject) : Related x x :=
   ⟨x.K, inferInstance, RingHom.id x.K, RingHom.id x.K, ⟨Iso.refl _⟩⟩
 
-/-- Exchanging the two field embeddings gives symmetry of the relation. -/
+/-- The common-extension relation is symmetric. -/
 theorem Related.symm {x y : X.FieldValuedObject} (h : Related x y) : Related y x := by
   obtain ⟨L, _, f, g, ⟨e⟩⟩ := h
+  -- Swap the field embeddings and invert the comparison on their pullbacks.
   exact ⟨L, inferInstance, g, f, ⟨e.symm⟩⟩
 
-/-- The two witness fields embed into a common overfield over the middle field of definition.
-Transporting both isomorphisms to that overfield gives transitivity. -/
+/-- The common-extension relation is transitive. -/
 theorem Related.trans {x y z : X.FieldValuedObject} (hxy : Related x y) (hyz : Related y z) :
     Related x z := by
   obtain ⟨L, _, f, g, ⟨e⟩⟩ := hxy
   obtain ⟨M, _, g', k, ⟨e'⟩⟩ := hyz
   let _ : Algebra y.K L := g.toAlgebra
   let _ : Algebra y.K M := g'.toAlgebra
+  -- Compare both witness fields over the middle field of definition, then compose
+  -- the two isomorphisms after extending to the common overfield.
   let E := Algebra.TensorProduct.commonOverfield y.K L M
   let i : L →+* E.Ω := algebraMap L E.Ω
   let j : M →+* E.Ω := E.right.toRingHom
@@ -126,14 +144,35 @@ end FieldValuedObject
 
 /-- The set of points of a stack, obtained by identifying isomorphic objects over common
 field extensions. The same definition applies to any pseudofunctor on schemes. -/
--- Expose the quotient so downstream constructions can use its induction and lifting principles.
-@[expose]
 def pointSet (X : SchPseudofunctor.{u}) : Type (u + 1) :=
   Quotient (FieldValuedObject.setoid X)
 
 /-- The point represented by a field-valued object. -/
-abbrev FieldValuedObject.toPoint (x : X.FieldValuedObject) : X.pointSet :=
+def FieldValuedObject.toPoint (x : X.FieldValuedObject) : X.pointSet :=
   Quotient.mk (FieldValuedObject.setoid X) x
+
+/-- Prove a property of points by proving it for all field-valued representatives. -/
+@[elab_as_elim, induction_eliminator]
+theorem pointSetInductionOn {P : X.pointSet → Prop} (p : X.pointSet)
+    (h : ∀ x : X.FieldValuedObject, P x.toPoint) : P p :=
+  Quotient.inductionOn p h
+
+/-- A function of the representatives which respects common extensions descends to points. -/
+def pointSetLift {A : Sort v} (f : X.FieldValuedObject → A)
+    (hf : ∀ x y, x.Related y → f x = f y) : X.pointSet → A :=
+  Quotient.lift f hf
+
+/-- The descended function is the given function on each representative. -/
+@[simp]
+theorem pointSetLift_toPoint {A : Sort v} (f : X.FieldValuedObject → A)
+    (hf : ∀ x y, x.Related y → f x = f y) (x : X.FieldValuedObject) :
+    pointSetLift f hf x.toPoint = f x :=
+  (rfl)
+
+/-- Every point has a field-valued representative. -/
+theorem FieldValuedObject.toPoint_surjective (X : SchPseudofunctor.{u}) :
+    Function.Surjective (FieldValuedObject.toPoint (X := X)) :=
+  Quotient.mk_surjective
 
 /-- Two field-valued representatives define the same point precisely when a common extension
 makes their pullbacks isomorphic. -/
@@ -185,7 +224,7 @@ theorem pointSetMap_toPoint (f : X ⟶ Y) (x : X.FieldValuedObject) :
 theorem pointSetMap_id (X : SchPseudofunctor.{u}) :
     pointSetMap (𝟙 X) = id := by
   funext p
-  induction p using Quotient.inductionOn with
+  induction p using pointSetInductionOn with
   | _ x =>
     rw [pointSetMap_toPoint]
     cases x
@@ -195,7 +234,7 @@ theorem pointSetMap_id (X : SchPseudofunctor.{u}) :
 theorem pointSetMap_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
     pointSetMap (f ≫ g) = pointSetMap g ∘ pointSetMap f := by
   funext p
-  induction p using Quotient.inductionOn with
+  induction p using pointSetInductionOn with
   | _ x =>
     simp only [pointSetMap_toPoint]
     rfl
@@ -203,7 +242,7 @@ theorem pointSetMap_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
 /-- Strong transformations related by an invertible modification induce the same point map. -/
 theorem pointSetMap_eq_of_iso {f g : X ⟶ Y} (e : f ≅ g) : pointSetMap f = pointSetMap g := by
   funext p
-  induction p using Quotient.inductionOn with
+  induction p using pointSetInductionOn with
   | _ x =>
     rw [pointSetMap_toPoint, pointSetMap_toPoint]
     apply FieldValuedObject.toPoint_eq_iff.mpr
