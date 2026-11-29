@@ -35,20 +35,19 @@ namespace TauCeti.Examples.GrassmannBundleSphere
 
 attribute [local instance] finrank_euclideanSpace_fin_succ_fact
 
-/-- The unit sphere `S²` of `ℝ³`. -/
-abbrev S2 : Type := sphere (0 : EuclideanSpace ℝ (Fin 3)) 1
-
 /-- **`G_1(S²)` is compact.** The bundle of tangent lines of the round sphere is compact, since
 `S²` is compact and the projection to `S²` is proper. -/
 theorem compactSpace_grassmannBundle_sphere :
     CompactSpace (grassmannBundle (EuclideanSpace ℝ (Fin 2))
-      (fun x : S2 ↦ TangentSpace (𝓡 2) x) 1) :=
+      (fun x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ TangentSpace (𝓡 2) x) 1) :=
   inferInstance
 
 /-- **`TS²` has no nowhere-vanishing continuous section** (the hairy ball theorem). -/
 theorem not_exists_continuous_section_ne_zero :
-    ¬ ∃ V : (x : S2) → TangentSpace (𝓡 2) x,
-      Continuous (fun x ↦ (⟨x, V x⟩ : TangentBundle (𝓡 2) S2)) ∧ ∀ x, V x ≠ 0 := by
+    ¬ ∃ V : (x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) → TangentSpace (𝓡 2) x,
+      Continuous (fun x ↦
+        (⟨x, V x⟩ : TangentBundle (𝓡 2) (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1))) ∧
+      ∀ x, V x ≠ 0 := by
   rintro ⟨V, hV, hne⟩
   obtain ⟨x, hx⟩ := exists_eq_zero_of_continuous_section (n := 2) even_two hV
   exact hne x hx
@@ -57,19 +56,12 @@ theorem not_exists_continuous_section_ne_zero :
 `S²` as its base set: it would give a nowhere-vanishing continuous section. -/
 theorem not_exists_trivialization_baseSet_eq_univ :
     ¬ ∃ (e : Trivialization (EuclideanSpace ℝ (Fin 2))
-        (π (EuclideanSpace ℝ (Fin 2)) fun x : S2 ↦ TangentSpace (𝓡 2) x)) (_ : e.IsLinear ℝ),
+        (π (EuclideanSpace ℝ (Fin 2))
+          fun x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ TangentSpace (𝓡 2) x))
+      (_ : e.IsLinear ℝ),
       e.baseSet = univ := by
   rintro ⟨e, _, he⟩
-  set v₀ : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 0 1
-  have hv₀ : v₀ ≠ 0 := by simp [v₀]
-  refine not_exists_continuous_section_ne_zero ⟨fun x ↦ e.symm x v₀, ?_, fun x hx ↦ hv₀ ?_⟩
-  · refine e.continuousOn_symm.comp_continuous (Continuous.prodMk_left v₀) fun x ↦ ?_
-    simp [he]
-  · have hb : x ∈ e.baseSet := he ▸ mem_univ x
-    have h : (e.linearEquivAt ℝ x hb).symm v₀ = 0 := by
-      rw [← LinearEquiv.coe_coe, e.coe_linearEquivAt_symm ℝ hb, Trivialization.symmₗ_apply]
-      exacts [hx, hb]
-    have h' := congrArg (e.linearEquivAt ℝ x hb) h
-    rwa [LinearEquiv.apply_symm_apply, map_zero] at h'
+  exact not_exists_continuous_section_ne_zero
+    (e.exists_continuous_forall_ne_zero_of_baseSet_eq_univ ℝ he)
 
 end TauCeti.Examples.GrassmannBundleSphere

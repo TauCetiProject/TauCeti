@@ -117,10 +117,11 @@ E b ≃L[𝕜] 𝕜` is the coordinate along it, so that `w = lineCoord hF hv w 
 section `s` that vanishes nowhere these coordinates form a continuous function on the total space
 (`TauCeti.VectorBundle.continuous_lineCoord`). For the model fibre `𝕜` they give a linear
 trivialization over the whole base (`TauCeti.VectorBundle.sectionTrivialization`), with inverse
-`(b, c) ↦ c • s b`. Conversely, a linear trivialization `e` over the whole base gives the
-nowhere-vanishing continuous section `b ↦ e.symm b 1`. So a vector bundle with model fibre `𝕜`
-has a linear trivialization over the whole base exactly when it has a continuous section that
-vanishes nowhere
+`(b, c) ↦ c • s b`. Conversely, a linear trivialization `e` over the whole base of a bundle with
+nontrivial model fibre gives the nowhere-vanishing continuous section `b ↦ e.symm b v₀` for any
+nonzero `v₀` (`Bundle.Trivialization.exists_continuous_forall_ne_zero_of_baseSet_eq_univ`).
+So a vector bundle with model fibre `𝕜` has a linear trivialization over the whole base exactly
+when it has a continuous section that vanishes nowhere
 (`TauCeti.VectorBundle.exists_trivialization_baseSet_eq_univ_iff_exists_continuous_forall_ne_zero`).
 -/
 
@@ -239,6 +240,18 @@ a nonzero vector exactly when the vector is nonzero. -/
 theorem symm_apply_ne_zero_iff {b : B} (hb : b ∈ e.baseSet) {w : F} :
     e.symm b w ≠ 0 ↔ w ≠ 0 := by
   simpa only [linearEquivAt_symm_apply] using (e.linearEquivAt R b hb).symm.map_ne_zero_iff
+
+include R in
+/-- A linear trivialization over the whole base gives a continuous section that vanishes nowhere,
+as soon as the model fibre is nontrivial: `b ↦ e.symm b v₀` for a fixed nonzero `v₀`. -/
+theorem exists_continuous_forall_ne_zero_of_baseSet_eq_univ [Nontrivial F]
+    (he : e.baseSet = Set.univ) :
+    ∃ s : ∀ b, E b, (Continuous fun b ↦ TotalSpace.mk' F b (s b)) ∧ ∀ b, s b ≠ 0 := by
+  have hb (b : B) : b ∈ e.baseSet := he ▸ Set.mem_univ b
+  obtain ⟨v₀, hv₀⟩ := exists_ne (0 : F)
+  exact ⟨fun b ↦ e.symm b v₀, e.continuousOn_symm.comp_continuous
+    (continuous_id.prodMk continuous_const) fun b ↦ ⟨hb b, Set.mem_univ _⟩,
+    fun b ↦ (e.symm_apply_ne_zero_iff R (hb b)).2 hv₀⟩
 
 variable {R} in
 /-- Over its base set, a linear trivialization commutes with scalar multiplication in the fibre. -/
@@ -863,12 +876,8 @@ omit hs in
 vanishes nowhere. -/
 theorem exists_trivialization_baseSet_eq_univ_iff_exists_continuous_forall_ne_zero :
     (∃ e : Trivialization 𝕜 (π 𝕜 E), e.IsLinear 𝕜 ∧ e.baseSet = univ) ↔
-      ∃ s : ∀ b, E b, (Continuous fun b ↦ TotalSpace.mk' 𝕜 b (s b)) ∧ ∀ b, s b ≠ 0 := by
-  refine ⟨fun ⟨e, he, hbase⟩ ↦ ?_, fun ⟨s, hs, hs₀⟩ ↦
-    ⟨sectionTrivialization hs hs₀, inferInstance, rfl⟩⟩
-  have hb (b : B) : b ∈ e.baseSet := hbase ▸ mem_univ b
-  refine ⟨fun b ↦ e.symm b 1, e.continuousOn_symm.comp_continuous (continuous_id.prodMk
-    continuous_const) fun b ↦ ⟨hb b, mem_univ _⟩, fun b ↦ ?_⟩
-  exact (e.symm_apply_ne_zero_iff 𝕜 (hb b)).2 one_ne_zero
+      ∃ s : ∀ b, E b, (Continuous fun b ↦ TotalSpace.mk' 𝕜 b (s b)) ∧ ∀ b, s b ≠ 0 :=
+  ⟨fun ⟨e, _, hbase⟩ ↦ e.exists_continuous_forall_ne_zero_of_baseSet_eq_univ 𝕜 hbase,
+    fun ⟨_, hs, hs₀⟩ ↦ ⟨sectionTrivialization hs hs₀, inferInstance, rfl⟩⟩
 
 end TauCeti.VectorBundle
