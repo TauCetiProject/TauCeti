@@ -99,15 +99,11 @@ theorem singletonGaCech_d_comp_tensorIso_hom (n : ℕ) :
     exact map_lift_op_comp_gaTensorSectionIso_hom R (fun _ : Fin (n + 2) ↦ B) m.succAbove
   simp only [Preadditive.zsmul_comp, hface, ← Preadditive.comp_zsmul, ← Preadditive.comp_sum]
   congr 1
+  -- `homAddEquiv` turns the sum of morphisms into a sum of additive maps; its simps lemma does
+  -- not fire on these `AddCommGrpCat.of` objects, so unfold it to evaluate each map at `x`.
   apply AddCommGrpCat.homAddEquiv.injective
   ext x
-  rw [map_sum, AddMonoidHom.finsetSum_apply, AddCommGrpCat.homAddEquiv_apply,
-    AddCommGrpCat.ofHom_apply, LinearMap.toAddMonoidHom_coe,
+  simp [AddCommGrpCat.homAddEquiv, ConcreteCategory.homEquiv,
     TauCeti.Amitsur.tensorPowerDifferential_apply]
-  -- Evaluate each signed face at `x`, peeling off the `AddCommGrpCat` and `AlgHom` wrappers.
-  refine Finset.sum_congr rfl fun m _ ↦ ?_
-  rw [map_zsmul, AddMonoidHom.zsmul_apply, AddCommGrpCat.homAddEquiv_apply,
-    AddCommGrpCat.ofHom_apply, AlgHom.toRingHom_eq_coe, RingHom.toAddMonoidHom_eq_coe,
-    AlgHom.toRingHom_toAddMonoidHom, AlgHom.coe_toAddMonoidHom]
 
 end AlgebraicGeometry
