@@ -55,6 +55,12 @@ ideal. -/
 noncomputable def dedekindZetaCoeff (n : ℕ) : ℕ :=
   Nat.card {I : _root_.Ideal (𝓞 K) // _root_.Ideal.absNorm I = n}
 
+/-- `dedekindZetaCoeff K n` is the cardinality of the set of integral ideals of absolute norm
+`n`. -/
+theorem dedekindZetaCoeff_eq_ncard (n : ℕ) :
+    dedekindZetaCoeff K n = {I : _root_.Ideal (𝓞 K) | _root_.Ideal.absNorm I = n}.ncard :=
+  (rfl)
+
 /-- The zero ideal is the unique integral ideal of absolute norm zero. -/
 @[simp]
 theorem dedekindZetaCoeff_zero : dedekindZetaCoeff K 0 = 1 := by

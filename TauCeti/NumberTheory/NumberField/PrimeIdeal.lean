@@ -46,6 +46,10 @@ prime into them.
   different norms have coprime norms.
 * `TauCeti.NumberField.card_primesOverFinset_le_finrank`: at most `[K : ℚ]` primes of `𝓞 K`
   lie over a nonzero prime of `ℤ`.
+* `TauCeti.NumberField.exists_mem_primesOverFinset_of_mem_normalizedFactors`,
+  `Nat.Prime.count_normalizedFactors_le_factorization`: a prime factor of an ideal `I` lies over
+  a prime factor `p` of the norm of `I`, with multiplicity at most the exponent of `p` in the
+  norm.
 * `TauCeti.NumberField.span_natCast_eq_prod_primesOverFinset`: a rational prime unramified in
   `K` generates the squarefree product of the primes of `𝓞 K` above it.
 * `TauCeti.NumberField.natCast_dvd_iff_forall_mem_primesOver`: divisibility by an unramified
@@ -277,6 +281,52 @@ theorem card_primesOverFinset_le_finrank {p : Ideal ℤ} [p.IsMaximal] :
           (Ideal.inertiaDeg_pos q.val ℤ).ne')
     _ = Module.finrank ℤ (𝓞 K) := Ideal.sum_ramification_inertia_eq_finrank p (𝓞 K)
     _ = Module.finrank ℚ K := _root_.NumberField.RingOfIntegers.rank K
+
+open IsDedekindDomain UniqueFactorizationMonoid in
+/-- A prime factor `P` of an ideal `I` of `𝓞 K` lies over a prime factor `p` of the norm of
+`I`. -/
+theorem exists_mem_primesOverFinset_of_mem_normalizedFactors {I P : Ideal (𝓞 K)}
+    (hP : P ∈ normalizedFactors I) :
+    ∃ p, ∃ _ : p ∈ (absNorm I).primeFactors, P ∈ primesOverFinset (span {(p : ℤ)}) (𝓞 K) := by
+  have hI0 : I ≠ ⊥ := by
+    rintro rfl
+    rw [← Ideal.zero_eq_bot, normalizedFactors_zero] at hP
+    exact Multiset.notMem_zero P hP
+  obtain ⟨hPprime, hIP⟩ := (Ideal.mem_normalizedFactors_iff hI0).1 hP
+  have hPmax : P.IsMaximal := hPprime.isMaximal (ne_zero_of_mem_normalizedFactors hP)
+  -- The norm of `P` is a power of a rational prime `p ∈ P`, and it divides the norm of `I`.
+  obtain ⟨p, k, hk, hpP, hp, hnorm⟩ := Ideal.exists_prime_and_absNorm_eq_pow P
+  have hdvd : p ∣ absNorm I :=
+    (Dvd.dvd.trans (dvd_pow_self p hk.ne') hnorm.symm.dvd).trans (absNorm_dvd_absNorm_of_le hIP)
+  have : Fact p.Prime := ⟨hp⟩
+  exact ⟨p, Nat.mem_primeFactors.2 ⟨hp, hdvd, mt absNorm_eq_zero_iff.1 hI0⟩,
+    mem_primesOverFinset_span_natCast_iff.2 ⟨hPprime, hpP⟩⟩
+
+open IsDedekindDomain UniqueFactorizationMonoid in
+/-- A prime `P` of `𝓞 K` over a rational prime `p` occurs in an ideal `I` with multiplicity at
+most the exponent of `p` in the norm of `I`. For `I = ⊥` both sides are `0`. -/
+theorem _root_.Nat.Prime.count_normalizedFactors_le_factorization {I P : Ideal (𝓞 K)} {p : ℕ}
+    (hp : p.Prime) (hP : P ∈ primesOverFinset (span {(p : ℤ)}) (𝓞 K)) :
+    (normalizedFactors I).count P ≤ (absNorm I).factorization p := by
+  classical
+  rcases eq_or_ne I ⊥ with rfl | hI0
+  · rw [← Ideal.zero_eq_bot, normalizedFactors_zero, Multiset.count_zero]
+    exact Nat.zero_le _
+  have hn : absNorm I ≠ 0 := mt absNorm_eq_zero_iff.1 hI0
+  have : Fact p.Prime := ⟨hp⟩
+  have hp0 : span {(p : ℤ)} ≠ ⊥ := by simpa using hp.ne_zero
+  obtain ⟨hPprime, hPover⟩ := (mem_primesOverFinset_iff hp0 _).1 hP
+  set c := (normalizedFactors I).count P
+  -- `P ^ c ∣ I` gives `p ^ (f c) ∣ absNorm I` for the inertia degree `f ≥ 1`.
+  have hdvd : P ^ c ∣ I := by
+    have h := Multiset.prod_dvd_prod_of_le (Multiset.le_count_iff_replicate_le.mp (le_refl c))
+    rwa [Multiset.prod_replicate, prod_normalizedFactors_eq_self hI0] at h
+  have hnorm : absNorm P ^ c ∣ absNorm I := by
+    rw [← map_pow]
+    exact map_dvd absNorm hdvd
+  rw [← pow_inertiaDeg p P, ← pow_mul] at hnorm
+  exact (Nat.le_mul_of_pos_left c (inertiaDeg_pos P ℤ)).trans
+    ((hp.pow_dvd_iff_le_factorization hn).1 hnorm)
 
 /-- **An unramified rational prime is the product of the primes above it.** If every prime `P` of
 `𝓞 K` above the rational prime `p` is unramified, then `p` generates the squarefree product of
