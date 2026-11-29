@@ -11,6 +11,7 @@ import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import TauCeti.Analysis.CStarAlgebra.SelfAdjointSpectrumInterval
 import TauCeti.Analysis.Normed.Ring.Units
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Polar.Continuity
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
 
 /-!
 # Unitary conjugacy of nearby projections in a C⋆-algebra
@@ -130,43 +131,44 @@ theorem mul_projectionConjugacyUnitary_eq_projectionConjugacyUnitary_mul
 theorem norm_projectionConjugacyUnitary_sub_one_le (hp : IsStarProjection p)
     (hq : IsStarProjection q) (h : ‖p - q‖ < 1) :
     ‖(hp.projectionConjugacyUnitary hq h : A) - 1‖ ≤ √2 * ‖p - q‖ := by
+  let _ := CStarAlgebra.spectralOrder A; let _ := CStarAlgebra.spectralOrderedRing A
   set u := hp.projectionConjugacyUnitary hq h; set z := intertwiner p q
   set a := 1 - (p - q) ^ 2; set w := cfc (fun x : ℝ ↦ (√x)⁻¹) a
   have hd : IsSelfAdjoint (p - q) := hp.isSelfAdjoint.sub hq.isSelfAdjoint
   have ha : IsSelfAdjoint a := (IsSelfAdjoint.one A).sub (hd.pow 2)
+  have ha_nonneg : 0 ≤ a := by
+    dsimp [a]
+    rw [← hp.star_intertwiner_mul_intertwiner hq]
+    exact star_mul_self_nonneg _
   have hw_sa : IsSelfAdjoint w := cfc_predicate _ a
   have hstar_z_comm_w : star z * w = w * star z := by
     simpa only [star_mul, hw_sa.star_eq, z, a, w] using congrArg star
       ((hp.isIdempotentElem.commute_intertwiner_one_sub_sub_sq
         hq.isIdempotentElem).symm.cfc_real (fun x : ℝ ↦ (√x)⁻¹)).eq
-  have haw : a * w = cfc Real.sqrt a := by
+  have haw : a * w = CFC.sqrt a := by
+    rw [CFC.sqrt_eq_real_sqrt _ ha_nonneg, cfcₙ_eq_cfc]
     conv_lhs => lhs; rw [← cfc_id' ℝ a ha]
     rw [← cfc_mul (fun x : ℝ ↦ x) (fun x : ℝ ↦ (√x)⁻¹) a (continuousOn_id' _)
       (Real.continuous_sqrt.continuousOn.inv₀
         fun _ hx ↦ (Real.sqrt_pos.mpr (hd.pos_of_mem_spectrum_one_sub_sq h hx)).ne')]
     refine cfc_congr fun x hx ↦ ?_; have hx_pos := hd.pos_of_mem_spectrum_one_sub_sq h hx
     field_simp [(Real.sqrt_pos.mpr hx_pos).ne']; exact (Real.sq_sqrt hx_pos.le).symm
-  have hu_add : (u : A) + star (u : A) = 2 * cfc Real.sqrt a := by
+  have hu_add : (u : A) + star (u : A) = 2 * CFC.sqrt a := by
     rw [hp.coe_projectionConjugacyUnitary hq h, star_mul, hw_sa.star_eq, ← hstar_z_comm_w,
       ← add_mul, hp.intertwiner_add_star_intertwiner hq, mul_assoc, haw]
-  have hsq_sub : star ((u : A) - 1) * ((u : A) - 1) = (2 : A) - ((u : A) + star (u : A)) := by
-    simp only [star_sub, star_one, sub_mul, mul_sub, mul_one, one_mul,
-      Unitary.star_mul_self_of_mem u.property, ← one_add_one_eq_two]; abel
-  have hstar_sub : star ((u : A) - 1) * ((u : A) - 1) = cfc (fun x : ℝ ↦ 2 * (1 - √x)) a := by
-    have h2_cfc : (2 : A) = cfc (fun _ : ℝ ↦ (2 : ℝ)) a := by
-      rw [← map_ofNat (algebraMap ℝ A) 2, cfc_const (2 : ℝ) a ha]
-    have h2_sqrt : 2 * cfc Real.sqrt a = cfc (fun x : ℝ ↦ (2 : ℝ) * √x) a := by
-      rw [h2_cfc, ← cfc_mul (fun _ : ℝ ↦ (2 : ℝ)) Real.sqrt a]
-    rw [hsq_sub, hu_add, h2_sqrt, h2_cfc, ← cfc_sub _ _ a]
-    exact cfc_congr fun _ _ ↦ by ring
+  have hstar_sub : star ((u : A) - 1) * ((u : A) - 1) = (2 : ℝ) • (1 - CFC.sqrt a) := by
+    have hsq_sub : star ((u : A) - 1) * ((u : A) - 1) = (2 : A) - ((u : A) + star (u : A)) := by
+      simp only [star_sub, star_one, sub_mul, mul_sub, mul_one, one_mul,
+        Unitary.star_mul_self_of_mem u.property, ← one_add_one_eq_two]; abel
+    rw [hsq_sub, hu_add, smul_sub, Algebra.smul_def, Algebra.smul_def, map_ofNat, mul_one]
+  have ha_sub : ‖a - 1‖ ≤ ‖p - q‖ ^ 2 := by
+    rw [show a - 1 = -((p - q) ^ 2) by simp [a], norm_neg, sq]
+    exact (norm_mul_le _ _).trans_eq (sq _).symm
   refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).mp ?_
-  rw [sq, ← CStarRing.norm_star_mul_self, hstar_sub, mul_pow, Real.sq_sqrt (by positivity)]
-  refine norm_cfc_le (by positivity) fun x hx ↦ ?_
-  have hx_pos := hd.pos_of_mem_spectrum_one_sub_sq h hx
-  obtain ⟨hx_ge, hx_le_one⟩ := hd.spectrum_one_sub_sq_subset_Icc hx
-  rw [Real.norm_of_nonneg (mul_nonneg (by positivity)
-    (sub_nonneg.mpr (Real.sqrt_le_one.mpr hx_le_one)))]
-  nlinarith [Real.mul_self_sqrt hx_pos.le, Real.sqrt_nonneg x]
+  rw [sq, ← CStarRing.norm_star_mul_self, hstar_sub, norm_smul, Real.norm_of_nonneg (by positivity),
+    norm_sub_rev, mul_pow, Real.sq_sqrt (by positivity)]
+  exact (mul_le_mul_of_nonneg_left ((CFC.norm_sqrt_sub_one_le ha_nonneg).trans ha_sub)
+    (by positivity))
 /-- `hp.projectionConjugacyUnitary hq h` lies in the path component of `1` in `unitary A`. -/
 theorem joined_one_projectionConjugacyUnitary (hp : IsStarProjection p) (hq : IsStarProjection q)
     (h : ‖p - q‖ < 1) : Joined 1 (hp.projectionConjugacyUnitary hq h) :=

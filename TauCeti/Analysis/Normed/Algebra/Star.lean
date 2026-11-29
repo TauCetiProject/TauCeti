@@ -27,9 +27,12 @@ rings and star modules.
   starred-product perturbation bounds.
 * `TauCeti.norm_star_mul_self_sub_le`, `TauCeti.norm_star_mul_self_sub_lt_of_norm_le`:
   star-product perturbation bounds separating approximation and defect terms.
+* `TauCeti.norm_lt_three_of_approx_projection`: uniform norm bound `‖x‖ < 3` for approximate
+  projections in any C⋆-ring.
 * `IsStarProjection.eq_of_mul_eq_left_of_norm_sub_lt_one`,
   `IsStarProjection.eq_of_mul_eq_right_of_norm_sub_lt_one`,
-  `IsStarProjection.eq_of_le_of_norm_sub_lt_one`: norm rigidity for comparable star projections.
+  `IsStarProjection.eq_of_le_of_norm_sub_lt_one`, `IsStarProjection.norm_sub_mul_self_le`:
+  norm rigidity and defect estimates near star projections.
 -/
 
 public section
@@ -124,6 +127,16 @@ theorem norm_star_mul_self_sub_lt_of_norm_le {A : Type*} [NonUnitalSeminormedRin
     mul_le_mul hstar.le hy (norm_nonneg _) hδ.le
   linarith [norm_star_mul_self_sub_le z y y' d p]
 
+/-- Every approximate projection with `‖x - star x‖ < 1` and `‖x * x - x‖ < 1` has `‖x‖ < 3`. -/
+theorem norm_lt_three_of_approx_projection {A : Type*} [NonUnitalNormedRing A] [StarRing A]
+    [CStarRing A] {x : A} (hsa : ‖x - star x‖ < 1) (hidem : ‖x * x - x‖ < 1) : ‖x‖ < 3 := by
+  have hdiff : ‖star x * x - x‖ ≤ ‖star x - x‖ * ‖x‖ + ‖x * x - x‖ :=
+    norm_mul_sub_le_right x (star x) x x
+  have hnorm : ‖x‖ * ‖x‖ ≤ ‖x‖ + ‖star x * x - x‖ := by
+    simpa only [CStarRing.norm_star_mul_self] using norm_le_norm_add_norm_sub' (star x * x) x
+  rw [norm_sub_rev (star x) x] at hdiff
+  nlinarith [norm_nonneg x]
+
 end TauCeti
 
 namespace IsStarProjection
@@ -150,5 +163,14 @@ theorem eq_of_le_of_norm_sub_lt_one [IsProperStar E] [PartialOrder E] [StarOrder
     {p q : E} (hp : IsStarProjection p) (hq : IsStarProjection q) (hle : p ≤ q)
     (h : ‖p - q‖ < 1) : p = q :=
   hp.eq_of_mul_eq_left_of_norm_sub_lt_one hq ((hp.le_iff_mul_eq_left hq).mp hle) h
+
+/-- **Defect near a projection.** If `‖x - p‖ ≤ η ≤ 1` for a star projection `p`, then
+`‖x - x * x‖ ≤ 4 * η`. -/
+theorem norm_sub_mul_self_le [CStarRing E] {p x : E} (hp : IsStarProjection p) {η : ℝ}
+    (hx : ‖x - p‖ ≤ η) (hη : η ≤ 1) : ‖x - x * x‖ ≤ 4 * η := by
+  have hη0 : 0 ≤ η := (norm_nonneg _).trans hx
+  have h := TauCeti.norm_mul_self_sub_le_of_le (hp.norm_le p) hx
+  rw [hp.isIdempotentElem.eq, sub_self, norm_zero, zero_add, norm_sub_rev] at h
+  nlinarith
 
 end IsStarProjection

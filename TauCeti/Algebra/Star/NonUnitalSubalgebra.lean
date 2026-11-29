@@ -32,7 +32,9 @@ Finally, for a nonunital `⋆`-subalgebra `s` and a self-adjoint element `p`, we
 corner `s.corner hp = {a ∈ s | p * a = a ∧ a * p = a}` and the orthogonal corner
 `s.orthoCorner hp = {a ∈ s | p * a = 0 ∧ a * p = 0}`, together with compression-image
 characterizations when `p ∈ s` is a star projection (`NonUnitalStarSubalgebra.coe_corner_eq_image`,
-`NonUnitalStarSubalgebra.coe_orthoCorner_eq_image`).
+`NonUnitalStarSubalgebra.coe_orthoCorner_eq_image`), the ambient equality
+`NonUnitalStarSubalgebra.corner_top_eq_starMulMul`, and the unital complementary identification
+`NonUnitalStarSubalgebra.orthoCorner_eq_corner_one_sub`.
 -/
 
 public section
@@ -179,7 +181,24 @@ theorem coe_orthoCorner (s : NonUnitalStarSubalgebra R A) {p : A} (hp : IsSelfAd
 /-- Membership in `NonUnitalStarSubalgebra.orthoCorner`. -/
 @[simp] theorem mem_orthoCorner {s : NonUnitalStarSubalgebra R A} {p : A} {hp : IsSelfAdjoint p}
     {a : A} : a ∈ s.orthoCorner hp ↔ a ∈ s ∧ p * a = 0 ∧ a * p = 0 := Iff.rfl
+/-- For a star projection `p`, the ambient corner `(⊤ : NonUnitalStarSubalgebra R A).corner`
+equals `starMulMul p`. -/
+theorem corner_top_eq_starMulMul [StarRing R] [StarModule R A] {p : A} (hp : IsStarProjection p) :
+    (⊤ : NonUnitalStarSubalgebra R A).corner hp.isSelfAdjoint = starMulMul p := by
+  ext x
+  rw [mem_corner_iff_exists hp NonUnitalStarAlgebra.mem_top, mem_starMulMul,
+    hp.isSelfAdjoint.star_eq]
+  exact ⟨fun ⟨y, _, hy⟩ ↦ ⟨y, hy⟩, fun ⟨y, hy⟩ ↦ ⟨y, NonUnitalStarAlgebra.mem_top, hy⟩⟩
 end Corner
+
+/-- In a unital star ring, the orthogonal corner `s.orthoCorner hp` equals the fixed corner at
+`1 - p`. -/
+theorem orthoCorner_eq_corner_one_sub {R A : Type*} [CommSemiring R] [Ring A] [StarRing A]
+    [Module R A] [IsScalarTower R A A] [SMulCommClass R A A]
+    (s : NonUnitalStarSubalgebra R A) {p : A} (hp : IsSelfAdjoint p) :
+    s.orthoCorner hp = s.corner ((IsSelfAdjoint.one A).sub hp) := by
+  ext a
+  simp only [mem_orthoCorner, mem_corner, sub_mul, mul_sub, one_mul, mul_one, sub_eq_self]
 
 section OrthoCorner
 /-- Orthogonal compression `x ↦ x - p * x - x * p + p * x * p` fixes every member of

@@ -8,10 +8,11 @@ module
 public import TauCeti.Analysis.CStarAlgebra.InductiveLimit.Basic
 public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.KZero
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.RoundProjection
 import TauCeti.Analysis.CStarAlgebra.Matrix.EntryNorm
-import TauCeti.Analysis.CStarAlgebra.PartialIsometry
-import TauCeti.Analysis.CStarAlgebra.Projection.Approximate
+import TauCeti.Analysis.CStarAlgebra.PartialIsometry.Perturbation
 import TauCeti.Analysis.CStarAlgebra.Projection.Perturbation
+import TauCeti.Analysis.Normed.Algebra.Star
 
 /-!
 # Continuity of `V` and `K₀` along C⋆-inductive limits
@@ -37,10 +38,10 @@ later stage (`TauCeti.CStarInductiveLimit.exists_projectionMonoid_map_of_eq`,
 The proofs perturb. A projection `P` over `L` is approximated by the image of a self-adjoint
 matrix `x` over a stage, whose defect `x - x * x` becomes small in a later stage since the norm in
 `L` of an element of a stage is the infimum of the norms of its images in the later stages; the
-rounding of `x` (`TauCeti.exists_isStarProjection_norm_sub_le`) is then a projection whose image
-is within distance `1` of `P`, hence equivalent to `P`. For the injectivity, the projections are
-padded to ones of the same size; a partial isometry implementing the equivalence in `L` is
-approximated from a stage and compressed between the two projections, and the resulting
+rounding `TauCeti.roundProjection x` (`IsSelfAdjoint.norm_sub_roundProjection_le`) is then a
+projection whose image is within distance `1` of `P`, hence equivalent to `P`. For the injectivity,
+the projections are padded to ones of the same size; a partial isometry implementing the equivalence
+in `L` is approximated from a stage and compressed between the two projections, and the resulting
 approximate partial isometry becomes good enough in a later stage to give an exact equivalence
 there (`IsStarProjection.exists_star_mul_self_eq_of_norm_star_mul_self_sub_lt_one`).
 
@@ -179,11 +180,13 @@ private theorem exists_isStarProjection_norm_mapₙₐ_sub_lt_one
   obtain ⟨j, hij, hj⟩ := exists_forall_norm_mapₙₐ_le (f := f) (fun _ : Unit => X - X * X)
     (c := 4 * η + ε) fun _ => hdef.trans_lt (by linarith)
   set ψ := CStarMatrix.mapₙₐ (n := N) (NonUnitalStarAlgHom.ofClass (f i j hij))
-  have hXj : ‖ψ X - ψ X * ψ X‖ ≤ n * n * (4 * η + ε) := by
-    rw [← map_mul, ← map_sub]
+  have hXj : ‖ψ X * ψ X - ψ X‖ ≤ n * n * (4 * η + ε) := by
+    rw [← map_mul, ← map_sub, ← neg_sub X (X * X), map_neg, norm_neg]
     exact hj ()
-  obtain ⟨p, hp, hpX⟩ := exists_isStarProjection_norm_sub_le (hX.map ψ) hXj (by linarith)
-  refine ⟨j, p, hp, ?_⟩
+  set p := roundProjection (ψ X)
+  have hpX : ‖ψ X - p‖ ≤ 2 * (n * n * (4 * η + ε)) :=
+    (hX.map ψ).norm_sub_roundProjection_le hXj (by linarith)
+  refine ⟨j, p, isStarProjection_roundProjection _, ?_⟩
   have hφ : CStarMatrix.mapₙₐ (of A f j) (ψ X) = φ X := mapₙₐ_of_mapₙₐ_f hij X
   calc ‖CStarMatrix.mapₙₐ (of A f j) p - P‖
       = ‖CStarMatrix.mapₙₐ (of A f j) (p - ψ X) + (φ X - P)‖ := by

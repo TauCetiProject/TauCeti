@@ -120,8 +120,11 @@ theorem intertwiner_mul_swap (hp : IsIdempotentElem p) (hq : IsIdempotentElem q)
 
 /-- For idempotents `p, q`, `intertwiner p q` commutes with `1 - (p - q) ^ 2`. -/
 theorem commute_intertwiner_one_sub_sub_sq (hp : IsIdempotentElem p)
-    (hq : IsIdempotentElem q) : Commute (intertwiner p q) (1 - (p - q) ^ 2) := by
-  rw [Commute, SemiconjBy, intertwiner_def]
-  noncomm_ring [hp.eq, hq.eq, hp.mul_self_mul, hq.mul_self_mul]
+    (hq : IsIdempotentElem q) : Commute (intertwiner p q) (1 - (p - q) ^ 2) :=
+  calc intertwiner p q * (1 - (p - q) ^ 2)
+      = intertwiner p q * (intertwiner q p * intertwiner p q) := by
+        rw [hp.intertwiner_swap_mul_self hq]
+    _ = (intertwiner p q * intertwiner q p) * intertwiner p q := (mul_assoc _ _ _).symm
+    _ = (1 - (p - q) ^ 2) * intertwiner p q := by rw [hp.intertwiner_mul_swap hq]
 
 end IsIdempotentElem

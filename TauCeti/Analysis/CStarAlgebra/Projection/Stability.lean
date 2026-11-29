@@ -45,17 +45,6 @@ open Function
 namespace TauCeti
 section
 variable {A : Type*} [NonUnitalCStarAlgebra A]
-/-- Every approximate projection with `‖x - star x‖ < 1` and `‖x * x - x‖ < 1` has `‖x‖ < 3`. -/
-theorem norm_lt_three_of_approx_projection {x : A} (hsa : ‖x - star x‖ < 1)
-    (hidem : ‖x * x - x‖ < 1) : ‖x‖ < 3 := by
-  let a : A := (selfAdjointPart ℝ x : A)
-  have ha_sa : IsSelfAdjoint a := (selfAdjointPart ℝ x).property
-  have ha_sub : ‖a - x‖ = (1 / 2) * ‖x - star x‖ := norm_selfAdjointPart_sub x
-  have ha_def : ‖a * a - a‖ ≤ ‖x * x - x‖ + (1 / 4) * ‖x - star x‖ ^ 2 :=
-    norm_selfAdjointPart_mul_self_sub_le x
-  have ha_norm : ‖a‖ * ‖a‖ - ‖a‖ ≤ ‖a * a - a‖ := by
-    simpa [← CStarRing.norm_star_mul_self, ha_sa.star_eq] using norm_sub_norm_le (a * a) a
-  nlinarith [norm_nonneg (x - star x), norm_le_norm_add_norm_sub a x]
 /-- **Quantitative norm stability of projections** in a closed non-unital `𝕜'`-`⋆`-subalgebra `s`
 (for any scalar monoid `𝕜'` over `ℝ`): if `e ∈ s`, `‖e - star e‖ < δ`, `‖e * e - e‖ < δ` with
 `δ ≤ 1 / 5`, there exists a star projection `p ∈ s` with `‖p - e‖ < 3 * δ`. -/

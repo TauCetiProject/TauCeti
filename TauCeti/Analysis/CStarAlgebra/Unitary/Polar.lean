@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 public import Mathlib.Analysis.CStarAlgebra.Unitary.Connected
 public import Mathlib.Analysis.CStarAlgebra.Unitization
 public import Mathlib.Analysis.Normed.Ring.Units
@@ -28,8 +27,9 @@ This file shows:
   `TauCeti/Analysis/Matrix/GeneralLinearGroup/Polar.lean`).
 * Perturbation and unitization bounds for `Units.polarUnitary`:
   `‖(a.polarUnitary : A) - 1‖ ≤ ‖(a : A) - 1‖ ^ 2 + 3 * ‖(a : A) - 1‖`,
-  `Joined 1 a.polarUnitary` when `‖(a : A) - 1‖ ≤ 1 / 2`, and scalar-part preservation
-  `Units.fst_polarUnitary_eq_one`.
+  `Joined 1 a.polarUnitary` when `‖(a : A) - 1‖ ≤ 1 / 2`, and preservation of scalar part `1`
+  in `Unitization ℂ A` when the input unit already has scalar part `1`
+  (`Units.fst_polarUnitary_eq_one`).
 
 ## Main results
 

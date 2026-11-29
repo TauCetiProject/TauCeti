@@ -5,20 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Star.MatrixUnits
-public import TauCeti.Analysis.CStarAlgebra.PartialIsometry
-public import TauCeti.Analysis.CStarAlgebra.Projection.Stability
+public import Mathlib.Analysis.CStarAlgebra.Classes
+public import TauCeti.Algebra.Star.MatrixUnits.Basic
+import TauCeti.Analysis.CStarAlgebra.PartialIsometry.Perturbation
+import TauCeti.Analysis.CStarAlgebra.Projection.Stability
 import TauCeti.Analysis.Normed.Algebra.Star
 
 /-!
 # Norm stability of matrix units in C⋆-algebras
 
-Finite multi-block systems of matrix units (`TauCeti.IsMatrixUnitSystem`) parameterize nonunital
-`⋆`-homomorphisms `(∀ r : κ, Matrix (n r) (n r) ℂ) →⋆ₙₐ[ℂ] A` into a C⋆-algebra `A`, while
-unital systems (`TauCeti.IsUnitalMatrixUnitSystem`) parameterize unital `⋆`-homomorphisms when `A`
-is unital. Both non-unital and unital finite matrix-unit systems are **uniformly norm-stable**
-across all C⋆-algebras: for every `ε > 0` and finite index family `n : κ → Type*`, there exists
-`δ > 0` depending only on `ε` and `n`, uniformly across all C⋆-algebras `A` and closed non-unital
+Over a C⋆-algebra `A` (which carries a compatible `ℂ`-scalar structure), finite multi-block systems
+of matrix units (`TauCeti.IsMatrixUnitSystem`) parameterize nonunital `⋆`-homomorphisms
+`(∀ r : κ, Matrix (n r) (n r) ℂ) →⋆ₙₐ[ℂ] A`, while unital systems
+(`TauCeti.IsUnitalMatrixUnitSystem`) parameterize unital `⋆`-homomorphisms when `A` is unital.
+Both non-unital and unital finite matrix-unit systems are **uniformly norm-stable** across all
+C⋆-algebras: for every `ε > 0` and finite index family `n : κ → Type*`, there exists `δ > 0`
+depending only on `ε` and `n`, uniformly across all C⋆-algebras `A` and closed non-unital
 `𝕜'`-`⋆`-subalgebras `s` (for any scalar monoid `𝕜'` over `ℝ`), such that every `δ`-approximate
 system in `s` lies entrywise within `ε` of an exact system in `s` (and unital when `A` is unital
 and `‖matrixUnitSupport x - 1‖ < δ`).
@@ -73,8 +75,9 @@ theorem mono [SeminormedAddCommGroup A] [Mul A] [Star A] {δ₁ δ₂ : ℝ} {x 
    fun r i {_ _} l hjk ↦ (hx.norm_mul_lt_of_ne r i l hjk).trans_le h,
    fun hrs i j k l ↦ (hx.norm_mul_lt_of_block_ne hrs i j k l).trans_le h⟩
 /-- Every entry of a `δ`-approximate system of matrix units with `δ ≤ 1 / 2` has norm `< 3`. -/
-theorem norm_lt_three [NonUnitalCStarAlgebra A] {δ : ℝ} {x : ∀ r : κ, n r → n r → A}
-    (hx : IsApproxMatrixUnitSystem δ x) (hδ : δ ≤ 1 / 2) (r : κ) (i j : n r) : ‖x r i j‖ < 3 := by
+theorem norm_lt_three [NonUnitalNormedRing A] [StarRing A] [CStarRing A] {δ : ℝ}
+    {x : ∀ r : κ, n r → n r → A} (hx : IsApproxMatrixUnitSystem δ x) (hδ : δ ≤ 1 / 2) (r : κ)
+    (i j : n r) : ‖x r i j‖ < 3 := by
   have hdiag : ‖x r j j‖ < 3 := norm_lt_three_of_approx_projection
     (norm_sub_rev (x r j j) _ ▸ (hx.norm_star_sub_lt r j j).trans_le (by linarith))
     ((hx.norm_mul_same_sub_lt r j j j).trans_le (by linarith))
