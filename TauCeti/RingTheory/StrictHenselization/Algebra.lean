@@ -190,34 +190,6 @@ theorem hom_ext {S : Type w} [Semiring S] [Algebra R S]
     f = g :=
   SmallFilteredAlgebraColimit.hom_ext (algebraFunctor R Ω) h
 
-/-- The strict henselization algebra with its canonical maps from pointed étale
-neighbourhoods is a cocone on the full neighbourhood diagram. -/
-noncomputable abbrev algebraCocone : Cocone (algebraFunctor R Ω) where
-  pt := algebra R Ω
-  ι :=
-    { app := fun B ↦ CommAlgCat.ofHom (stage R Ω B)
-      naturality B C f := by
-        erw [CategoryTheory.Functor.const_obj_map, Category.comp_id]
-        apply CommAlgCat.hom_ext
-        rw [CommAlgCat.hom_comp, CommAlgCat.ofHom_hom, CommAlgCat.ofHom_hom]
-        exact stage_naturality R Ω f }
-
-/-- The point of the canonical neighbourhood cocone is the strict henselization
-colimit, with its usual stage maps. -/
-noncomputable def algebraCoconeIsColimit : IsColimit (algebraCocone R Ω) where
-  desc s := CommAlgCat.ofHom (desc R Ω s)
-  fac s B := by
-    apply CommAlgCat.hom_ext
-    change (desc R Ω s).comp (stage R Ω B) = _
-    exact desc_comp_stage R Ω s B
-  uniq s f hf := by
-    apply CommAlgCat.hom_ext
-    apply hom_ext R Ω
-    intro B
-    change f.hom.comp (stage R Ω B) = (desc R Ω s).comp (stage R Ω B)
-    rw [desc_comp_stage]
-    exact congrArg CommAlgCat.Hom.hom (hf B)
-
 /-- The strict-henselization algebra is the chosen colimit of all its pointed
 étale neighbourhoods. -/
 theorem algebra_eq_colimit : algebra R Ω = colimit (algebraFunctor R Ω) :=
