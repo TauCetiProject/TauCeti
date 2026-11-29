@@ -15,7 +15,8 @@ The trace `Γ ∩ N` of a discrete subgroup `Γ` on a subgroup `N`, presented as
 discrete in `N` (`Subgroup.discreteTopology_subgroupOf`). This is registered as an instance, so that
 instance search finds discreteness of `Γ ∩ N` for statements about the action of `Γ ∩ N` on `N`.
 
-Conversely, discreteness of a subgroup `K` of a topological group can be read on an open piece:
+Conversely, discreteness of a subgroup `K` of a group with separately continuous multiplication
+(for instance a topological group) can be read on an open piece:
 if `f : G →* G'` is an open map, for instance the inclusion of an open subgroup, and the
 preimage of `K` under `f` is discrete, then `K` is discrete
 (`Subgroup.discreteTopology_of_comap`). Only a neighbourhood of the identity matters, and `f`
@@ -40,13 +41,14 @@ instance discreteTopology_subgroupOf (N : Subgroup G) : DiscreteTopology (Γ.sub
 end Trace
 
 variable {G G' : Type*} [Group G] [TopologicalSpace G] [Group G'] [TopologicalSpace G']
-  [IsTopologicalGroup G']
+  [SeparatelyContinuousMul G']
 
-/-- A subgroup `K` of a topological group is discrete as soon as its preimage under an open
-map `f` is discrete: the image under `f` of a neighbourhood isolating the identity in the
-preimage isolates the identity in `K`. -/
+/-- A subgroup `K` of a group with separately continuous multiplication is discrete as soon as its
+preimage under an open map `f` is discrete: the image under `f` of a neighbourhood isolating the
+identity in the preimage isolates the identity in `K`. -/
 theorem discreteTopology_of_comap {f : G →* G'} (hf : IsOpenMap f) {K : Subgroup G'}
     [hK : DiscreteTopology (K.comap f)] : DiscreteTopology K := by
+  have : SeparatelyContinuousMul K := K.toSubmonoid.separatelyContinuousMul
   obtain ⟨O, hO, hO1⟩ := isOpen_induced_iff.mp ((discreteTopology_iff_isOpen_singleton_one
     (G := K.comap f)).mp hK)
   refine discreteTopology_of_isOpen_singleton_one (isOpen_induced_iff.mpr
