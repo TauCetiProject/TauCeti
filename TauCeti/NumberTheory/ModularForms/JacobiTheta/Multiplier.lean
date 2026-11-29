@@ -41,10 +41,11 @@ Passing from `γ` to `-γ` extends the formula from `c ≥ 0` to negative `c`.
 ## Main results
 
 * `TauCeti.thetaMultiplierPhase_sq`, `TauCeti.inv_thetaMultiplierPhase_sq`:
-  `ε_d² = ε_d⁻² = χ₄(d)`.
+  `ε_d² = ε_d⁻² = χ₄(d)` (using Lean's `0⁻¹ = 0` convention when `d` is even).
 * `TauCeti.jacobiTheta_two_mul_smul`, `TauCeti.thetaAutomorphy_ne_zero`,
   `TauCeti.mdifferentiable_thetaAutomorphy`, `TauCeti.thetaAutomorphy_T`: ratio elimination,
-  nonvanishing, holomorphy, and `T`-invariance of `thetaAutomorphy γ` for `γ : SL(2, ℤ)`.
+  nonvanishing, and holomorphy of `thetaAutomorphy γ` for `γ : SL(2, ℤ)`, and the unit value
+  `thetaAutomorphy ModularGroup.T z = 1`.
 * `TauCeti.thetaAutomorphy_eq_of_mem_Gamma0`, `TauCeti.jacobiTheta_two_mul_smul_of_mem_Gamma0`:
   Shimura's formula for `j(γ, z)` and `θ(γ • z)` on `Γ₀(4)`.
 * `TauCeti.thetaAutomorphy_sq_of_mem_Gamma0`: the square law `j(γ, z)² = χ₄(d) (c z + d)`.
@@ -140,6 +141,7 @@ theorem thetaMultiplierPhase_ne_zero {d : ℤ} (hd : Odd d) :
   thetaMultiplierPhase_ne_zero_iff.mpr hd
 
 /-- For every integer `d`, `ε_d² = χ₄(d)`. -/
+@[simp]
 theorem thetaMultiplierPhase_sq (d : ℤ) :
     thetaMultiplierPhase d ^ 2 = (ZMod.χ₄ (d : ZMod 4) : ℂ) := by
   rw [thetaMultiplierPhase_def, ZMod.χ₄_int_eq_if_mod_four]
@@ -176,7 +178,7 @@ theorem inv_thetaMultiplierPhase {d : ℤ} (hd : Odd d) :
   split_ifs with h₁ h₃ <;> simp [inv_I]
   omega
 
-/-- For every integer `d`, `(ε_d⁻¹)² = χ₄(d)`. -/
+/-- For every integer `d`, `(ε_d⁻¹)² = χ₄(d)` (using `0⁻¹ = 0` when `d` is even). -/
 theorem inv_thetaMultiplierPhase_sq (d : ℤ) :
     (thetaMultiplierPhase d)⁻¹ ^ 2 = (ZMod.χ₄ (d : ZMod 4) : ℂ) := by
   rcases Int.even_or_odd d with hd | hd
@@ -188,7 +190,7 @@ theorem inv_thetaMultiplierPhase_sq (d : ℤ) :
       rw [← kroneckerSym_neg_one_left_of_odd hd, sq_intCast_kroneckerSym_eq_one (by simp)]
     exact inv_eq_of_mul_eq_one_right (by simpa [sq] using hsq)
 
-/-- For every integer `d`, `ε_{-d} = i ε_d⁻¹`. -/
+/-- For every integer `d`, `ε_{-d} = i ε_d⁻¹` (using `0⁻¹ = 0` when `d` is even). -/
 theorem thetaMultiplierPhase_neg (d : ℤ) :
     thetaMultiplierPhase (-d) = I * (thetaMultiplierPhase d)⁻¹ := by
   rcases Int.even_or_odd d with hd | hd
@@ -204,7 +206,7 @@ theorem thetaMultiplierPhase_mul_neg {d : ℤ} (hd : Odd d) :
   rw [thetaMultiplierPhase_neg, ← mul_assoc, mul_comm (thetaMultiplierPhase d) I, mul_assoc,
     mul_inv_cancel₀ (thetaMultiplierPhase_ne_zero hd), mul_one]
 
-/-- For every integer `d`, `(ε_{-d})⁻¹ = -i (-1 / d) ε_d⁻¹`. -/
+/-- For every integer `d`, `(ε_{-d})⁻¹ = -i (-1 / d) ε_d⁻¹` (using `0⁻¹ = 0` when `d` is even). -/
 theorem inv_thetaMultiplierPhase_neg (d : ℤ) :
     (thetaMultiplierPhase (-d))⁻¹ =
       -I * (kroneckerSym (-1) d : ℂ) * (thetaMultiplierPhase d)⁻¹ := by

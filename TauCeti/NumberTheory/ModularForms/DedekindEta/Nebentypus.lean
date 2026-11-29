@@ -242,14 +242,9 @@ private theorem etaQuotientMultiplier_eq_symb_of_even {N : ℕ} {r : ℕ → ℤ
     γ 0 1 * δ * γ 1 1 * (((N / δ : ℕ) * t) ^ 2 - 1) - 3 * ((N / δ : ℕ) * t)
   have hε (δ : ℕ) (hδ : δ ∈ N.divisors) : etaMultiplier
       (conjScaleGamma0 (Nat.dvd_of_mem_divisors hδ) ⟨γ, hγ⟩) =
-      (kroneckerSym (γ 1 1) ((N / δ : ℕ) * t) : ℂ) * e24 (O δ) := by
-    obtain ⟨h00, h01, h10, h11⟩ :=
-      conjScaleGamma0_entries_of_c_eq_mul (Nat.dvd_of_mem_divisors hδ) hγ ht
-    have hm : Odd (N / δ) := hNo.of_dvd_nat (Nat.div_dvd_of_dvd (Nat.dvd_of_mem_divisors hδ))
-    rw [etaMultiplier_eq_kroneckerSym_mul_of_c_pos_of_odd_c _
-      (by rw [h10]; exact mul_pos (by exact_mod_cast hm.pos) ht_pos)
-      (by rw [h10]; exact Int.odd_mul.mpr ⟨(Int.odd_natCast _).mpr hm, hto⟩), h00, h01, h10, h11,
-      e24_def]
+      (kroneckerSym (γ 1 1) ((N / δ : ℕ) * t) : ℂ) * e24 (O δ) :=
+    etaMultiplier_conjScaleGamma0_of_c_pos_of_odd_c (Nat.dvd_of_mem_divisors hδ) hγ ht
+      (ht ▸ mul_pos (by exact_mod_cast hNo.pos) ht_pos) hco
   -- The exponents sum to a multiple of `24`.
   have hsum : ∑ δ ∈ N.divisors, r δ * O δ ≡ 0 [ZMOD 24] := by
     refine Int.modEq_zero_iff_dvd.mpr ⟨B * ((γ 0 0 + γ 1 1) * t - γ 0 1 * γ 1 1 * N * t ^ 2 -

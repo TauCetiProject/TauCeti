@@ -21,8 +21,10 @@ the integral entry rearrangements on `SL(2, ℤ)` and `Γ₀(N)` that realize co
 * `TauCeti.conjScale d γ c hc`: the entry rearrangement `(a, b; d c, e) ↦ (a, d b; c, e)` in
   `SL(2, ℤ)`, which is conjugation by `diag(d, 1)` when `d ≠ 0` (`TauCeti.mapGL_conjScale`,
   along with the entry relation `TauCeti.apply_one_zero_eq_of_scaleGL_mul_eq`).
-* `TauCeti.conjInvScale d γ b hb`: the inverse entry rearrangement
-  `(a, d b; c, e) ↦ (a, b; d c, e)`, which is conjugation by `diag(d, 1)⁻¹` when `d ≠ 0`.
+* `TauCeti.conjInvScale d γ b hb`: the entry rearrangement `(a, d b; c, e) ↦ (a, b; d c, e)`.
+  When `d ≠ 0` this is conjugation by `diag(d, 1)⁻¹` and is mutually inverse to `conjScale`; at
+  `d = 0` (`TauCeti.conjScale_conjInvScale`), `conjScale 0` recovers `(a, 0; c, e)` only once
+  the discarded lower-left entry `c` is resupplied.
 * `TauCeti.conjScaleGamma0 hδ`: for `δ ∣ N`, the homomorphism `Γ₀(N) →* SL(2, ℤ)` sending
   `(a, b; c, e)` to `(a, δ b; c / δ, e)` (conjugation by `diag(δ, 1)` when `δ ≠ 0`, and the
   diagonal part when `δ = 0`), together with its explicit entry formula
@@ -141,9 +143,10 @@ lemma conjScale_apply_one_one (d : ℕ) (γ : SL(2, ℤ)) (c : ℤ) (hc : γ 1 0
   simp
 
 /-- Rearrange the entries of an integral matrix whose upper-right entry is `d * b` via
-`(a, d b; c, e) ↦ (a, b; d c, e)`, which is again integral of determinant one and inverse to
-`conjScale` (`TauCeti.conjScale_conjInvScale`). When `d ≠ 0` this is conjugation by
-`diag(d, 1)⁻¹`. -/
+`(a, d b; c, e) ↦ (a, b; d c, e)`, which is again integral of determinant one. When `d ≠ 0`
+this is conjugation by `diag(d, 1)⁻¹` and is mutually inverse to `conjScale`; at `d = 0`,
+`TauCeti.conjScale_conjInvScale` recovers `γ = (a, 0; c, e)` by resupplying the discarded
+lower-left entry `c = γ 1 0` to `conjScale 0`. -/
 def conjInvScale (d : ℕ) (γ : SL(2, ℤ)) (b : ℤ) (hb : γ 0 1 = d * b) : SL(2, ℤ) :=
   .mk !![γ 0 0, b; d * γ 1 0, γ 1 1] (by
     rw [Matrix.det_fin_two_of]

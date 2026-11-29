@@ -44,8 +44,10 @@ results go up only.
 * `TauCeti.conjScale`: the entry rearrangement `(a, b; d c, e) ↦ (a, d b; c, e)` on an integral
   matrix whose lower-left entry is `d * c`, realizing conjugation by `diag(d, 1)` when `d ≠ 0`
   (from `Degeneracy.ConjScale`).
-* `TauCeti.conjInvScale`: the inverse rearrangement, on an integral matrix whose upper-right entry
-  is divisible by `d`, `(a, d b; c, e) ↦ (a, b; d c, e)` (from `Degeneracy.ConjScale`).
+* `TauCeti.conjInvScale`: the entry rearrangement `(a, d b; c, e) ↦ (a, b; d c, e)` on an
+  integral matrix whose upper-right entry is `d * b`, realizing conjugation by `diag(d, 1)⁻¹`
+  (and mutually inverse to `conjScale`) when `d ≠ 0`, and undone by `conjScale 0` at `d = 0` when
+  the discarded lower-left entry is resupplied (from `Degeneracy.ConjScale`).
 * `TauCeti.conjScaleGamma0 hδ`: for `δ ∣ N`, the homomorphism `Γ₀(N) →* SL(2, ℤ)` sending
   `(a, b; c, e)` to `(a, δ b; c / δ, e)`, the conjugation by `diag(δ, 1)` when `δ ≠ 0`; it fixes
   `-1` and sends `Tⁿ` to `T^{δ n}` (`TauCeti.conjScaleGamma0_negOne`,

@@ -92,7 +92,7 @@ theorem prod_zpow_thetaEtaExp {G : Type*} [DivisionCommMonoid G] (f : ℕ → G)
   ac_rfl
 
 /-- **Theta as a Dedekind eta quotient**: for `τ` in the upper half-plane,
-`θ(2τ) = η(2τ)⁵ / (η(τ)² η(4τ)²)`. -/
+`jacobiTheta (2 * τ) = η(2τ)⁵ / (η(τ)² η(4τ)²)`. -/
 theorem jacobiTheta_two_mul_eq_eta_div {τ : ℂ} (hτ : 0 < τ.im) :
     jacobiTheta (2 * τ) = η (2 * τ) ^ 5 / (η τ ^ 2 * η (4 * τ) ^ 2) := by
   set s := cexp (2 * π * I * τ)
