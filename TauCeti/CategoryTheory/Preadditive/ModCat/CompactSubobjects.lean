@@ -94,13 +94,9 @@ theorem isCompactElement_iff_isFinitelyGeneratedFunctor (S : Submodule M) :
     let p : A ⟶ S.toModCat := ObjectProperty.homMk (Sigma.desc α)
     have hgen (i : Fin n) : (Sigma.ι (fun j ↦ preadditiveYoneda.obj (Y j).unop) i ≫
         p.hom ≫ S.ι.hom).app (op (Y i).unop) (𝟙 (Y i).unop) = (x i).val := by
-      have he : Sigma.ι (fun j ↦ preadditiveYoneda.obj (Y j).unop) i ≫ p.hom ≫ S.ι.hom =
-          α i ≫ S.ι.hom := Sigma.ι_comp_desc_assoc α i _
-      calc
-        _ = (α i ≫ S.ι.hom).app (Y i) (𝟙 (Y i).unop) :=
-          ConcreteCategory.congr_hom (NatTrans.congr_app he (Y i)) _
-        _ = ((α i).app (Y i) (𝟙 (Y i).unop)).val := S.ι_hom_app_apply _ _
-        _ = (x i).val := congrArg Subtype.val (hα i)
+      rw [ObjectProperty.homMk_hom, Sigma.ι_comp_desc_assoc, NatTrans.comp_app]
+      exact (CategoryTheory.comp_apply _ _ _).trans
+        ((S.ι_hom_app_apply _ _).trans (congrArg Subtype.val (hα i)))
     have h : range (p ≫ S.ι) = S :=
       (range_sigma_preadditiveYoneda (fun i ↦ (Y i).unop) (p.hom ≫ S.ι.hom)).trans
         ((iSup_congr fun i ↦ congrArg spanSingleton (hgen i)).trans hx)
@@ -115,7 +111,10 @@ theorem isCompactElement_iff_isFinitelyGeneratedFunctor (S : Submodule M) :
     let q : A ⟶ S.toModCat := ObjectProperty.homMk p
     have hq : Epi q := ((additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).ι.epi_map_iff_epi q).1 hp
     have h : range (q ≫ S.ι) = S := (S.range_comp_ι_eq_iff q).2 hq
-    rw [← (range_sigma_preadditiveYoneda Y (p ≫ S.ι.hom)).symm.trans h]
+    have hpq : (ObjectProperty.homMk (p ≫ S.ι.hom) : A ⟶ M) = q ≫ S.ι :=
+      ObjectProperty.hom_ext _ (by rw [ObjectProperty.FullSubcategory.comp_hom,
+        ObjectProperty.homMk_hom, ObjectProperty.homMk_hom])
+    rw [← h, ← hpq, range_sigma_preadditiveYoneda]
     exact IsCompactElement.iSup fun _ ↦ isCompactElement_spanSingleton _
 
 end

@@ -223,7 +223,9 @@ theorem mem_spanSingleton {X Y : Cᵒᵖ} {x : F.obj.obj X} {y : F.obj.obj Y} :
     y ∈ (spanSingleton x).carrier Y ↔ ∃ f : X ⟶ Y, F.obj.map f x = y :=
   (Iff.rfl)
 
-/-- The generating point belongs to its span. -/
+/-- The generating point belongs to its span. The priority makes `simp` close this goal before
+`mem_spanSingleton` unfolds it to an existential. -/
+@[simp high]
 theorem mem_spanSingleton_self {X : Cᵒᵖ} (x : F.obj.obj X) :
     x ∈ (spanSingleton x).carrier X :=
   mem_spanSingleton.2 ⟨𝟙 X, by simp⟩
@@ -355,8 +357,9 @@ theorem range_comp_le {A B : ModCat.{w} C} (g : A ⟶ B) (φ : B ⟶ F) :
 range equal to the submodule. -/
 theorem range_comp_ι_eq_iff {A : ModCat.{w} C} (p : A ⟶ S.toModCat) :
     range (p ≫ S.ι) = S ↔ Epi p := by
-  have hf (Z : Cᵒᵖ) (a : A.obj.obj Z) : (p ≫ S.ι).hom.app Z a = (p.hom.app Z a).val :=
-    S.ι_hom_app_apply Z (p.hom.app Z a)
+  have hf (Z : Cᵒᵖ) (a : A.obj.obj Z) : (p ≫ S.ι).hom.app Z a = (p.hom.app Z a).val := by
+    rw [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app, CategoryTheory.comp_apply]
+    exact S.ι_hom_app_apply Z _
   rw [← range_eq_top_iff]
   constructor
   · intro h
@@ -451,11 +454,12 @@ theorem range_sigma_preadditiveYoneda {J : Type*} (Y : J → C)
     have hq : q ≫ T.ι.hom = p := Sigma.hom_ext _ _ fun i ↦ by simp [q]
     intro X y hy
     obtain ⟨a, rfl⟩ := (mem_range _).1 hy
-    have h : (q.app X a).val = p.app X a :=
-      (T.ι_hom_app_apply X (q.app X a)).symm.trans
-        (ConcreteCategory.congr_hom (NatTrans.congr_app hq X) a)
+    have h : (q.app X a).val = p.app X a := by
+      rw [← T.ι_hom_app_apply X (q.app X a), ← CategoryTheory.comp_apply, ← NatTrans.comp_app, hq]
     exact h ▸ (q.app X a).property
-  · exact (mem_range _).2 ⟨(Sigma.ι (fun j ↦ preadditiveYoneda.obj (Y j)) i).app _ (𝟙 _), rfl⟩
+  · refine (mem_range _).2 ⟨(Sigma.ι (fun j ↦ preadditiveYoneda.obj (Y j)) i).app _ (𝟙 _), ?_⟩
+    rw [ObjectProperty.homMk_hom, NatTrans.comp_app]
+    exact (CategoryTheory.comp_apply _ _ _).symm
 
 end
 
