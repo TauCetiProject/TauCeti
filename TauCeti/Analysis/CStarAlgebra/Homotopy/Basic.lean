@@ -32,7 +32,7 @@ instance from `Mathlib.Analysis.CStarAlgebra.ContinuousMap`). A homotopy between
   non-unital normed ring vanish on the same idempotents, so a homotopy from `.id` to `0` forces
   every idempotent element to vanish.
 * `TauCeti.StarHomotopyEquiv`: extensional homotopy equivalences between C⋆-algebras (`refl`,
-  `symm`, `trans`, `ofStarAlgEquiv`).
+  `symm`, `trans`), together with `StarAlgEquiv.toStarHomotopyEquiv`.
 * `TauCeti.IsContractibleCStarAlgebra`: contractibility of a C⋆-algebra (`id` homotopic to `0`),
   preserved under `StarHomotopyEquiv`, and refuted for nontrivial unital C⋆-algebras.
 
@@ -338,17 +338,6 @@ def trans (e₁ : StarHomotopyEquiv A B) (e₂ : StarHomotopyEquiv B C) :
       ((e₁.right_inv.compRight e₂.invFun).compLeft e₂.toFun
         (map_continuous e₂.toFun)).trans e₂.right_inv
 
-/-- Every `⋆`-algebra isomorphism `A ≃⋆ₐ[ℂ] B` induces a C⋆-homotopy equivalence. -/
-def ofStarAlgEquiv (e : A ≃⋆ₐ[ℂ] B) : StarHomotopyEquiv A B where
-  toFun := e.toNonUnitalStarAlgHom
-  invFun := e.symm.toNonUnitalStarAlgHom
-  left_inv :=
-    (NonUnitalStarAlgHom.ext e.symm_apply_apply :
-      e.symm.toNonUnitalStarAlgHom.comp e.toNonUnitalStarAlgHom = .id ℂ A) ▸ .refl _
-  right_inv :=
-    (NonUnitalStarAlgHom.ext e.apply_symm_apply :
-      e.toNonUnitalStarAlgHom.comp e.symm.toNonUnitalStarAlgHom = .id ℂ B) ▸ .refl _
-
 @[simp]
 theorem refl_toFun (A : Type*) [NonUnitalCStarAlgebra A] : (refl A).toFun = .id ℂ A := (rfl)
 
@@ -365,13 +354,38 @@ theorem refl_invFun (A : Type*) [NonUnitalCStarAlgebra A] : (refl A).invFun = .i
 @[simp] theorem trans_invFun (e₁ : StarHomotopyEquiv A B) (e₂ : StarHomotopyEquiv B C) :
     (e₁.trans e₂).invFun = e₁.invFun.comp e₂.invFun := (rfl)
 
-@[simp] theorem ofStarAlgEquiv_toFun (e : A ≃⋆ₐ[ℂ] B) :
-    (ofStarAlgEquiv e).toFun = e.toNonUnitalStarAlgHom := (rfl)
-
-@[simp] theorem ofStarAlgEquiv_invFun (e : A ≃⋆ₐ[ℂ] B) :
-    (ofStarAlgEquiv e).invFun = e.symm.toNonUnitalStarAlgHom := (rfl)
-
 end StarHomotopyEquiv
+
+end TauCeti
+
+namespace StarAlgEquiv
+
+open TauCeti
+
+variable {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
+
+/-- Every `⋆`-algebra isomorphism `A ≃⋆ₐ[ℂ] B` induces a C⋆-homotopy equivalence. -/
+def toStarHomotopyEquiv (e : A ≃⋆ₐ[ℂ] B) : StarHomotopyEquiv A B where
+  toFun := e.toNonUnitalStarAlgHom
+  invFun := e.symm.toNonUnitalStarAlgHom
+  left_inv :=
+    (NonUnitalStarAlgHom.ext e.symm_apply_apply :
+      e.symm.toNonUnitalStarAlgHom.comp e.toNonUnitalStarAlgHom = .id ℂ A) ▸ .refl _
+  right_inv :=
+    (NonUnitalStarAlgHom.ext e.apply_symm_apply :
+      e.toNonUnitalStarAlgHom.comp e.symm.toNonUnitalStarAlgHom = .id ℂ B) ▸ .refl _
+
+@[simp] theorem toStarHomotopyEquiv_toFun (e : A ≃⋆ₐ[ℂ] B) :
+    e.toStarHomotopyEquiv.toFun = e.toNonUnitalStarAlgHom := (rfl)
+
+@[simp] theorem toStarHomotopyEquiv_invFun (e : A ≃⋆ₐ[ℂ] B) :
+    e.toStarHomotopyEquiv.invFun = e.symm.toNonUnitalStarAlgHom := (rfl)
+
+end StarAlgEquiv
+
+namespace TauCeti
+
+open scoped CStarAlgebra
 
 /-- A C⋆-algebra `A` is contractible if its identity `⋆`-homomorphism is homotopic to `0`. -/
 abbrev IsContractibleCStarAlgebra (A : Type*) [NonUnitalCStarAlgebra A] : Prop :=
@@ -401,7 +415,7 @@ theorem iff_of_starHomotopyEquiv (e : StarHomotopyEquiv A B) :
 /-- Contractibility of C⋆-algebras is invariant under `⋆`-algebra isomorphism. -/
 theorem iff_of_starAlgEquiv (e : A ≃⋆ₐ[ℂ] B) :
     IsContractibleCStarAlgebra A ↔ IsContractibleCStarAlgebra B :=
-  iff_of_starHomotopyEquiv (.ofStarAlgEquiv e)
+  iff_of_starHomotopyEquiv e.toStarHomotopyEquiv
 
 /-- No nontrivial unital C⋆-algebra is contractible, since `1 ≠ 0` is idempotent. -/
 theorem not_of_unital_of_nontrivial {A : Type*} [CStarAlgebra A] [Nontrivial A] :

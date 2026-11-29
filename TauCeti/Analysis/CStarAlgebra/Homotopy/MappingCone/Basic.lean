@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.CompletelyPositiveMap
 public import TauCeti.Analysis.CStarAlgebra.Homotopy.Cone
+import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
+import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 
 /-!
 # Mapping cones of C⋆-algebra `⋆`-homomorphisms
@@ -318,16 +320,6 @@ theorem inr_injective (φ : A →⋆ₙₐ[ℂ] B) : Function.Injective (inr φ)
 theorem isometry_inr (φ : A →⋆ₙₐ[ℂ] B) : Isometry (inr φ) :=
   NonUnitalStarAlgHom.isometry (inr φ) (inr_injective φ)
 
-/-- The range of `inr φ` is the kernel of the first projection `fstHom φ : MappingCone φ →⋆ₙₐ[ℂ] A`.
--/
-theorem mem_range_inr_iff (φ : A →⋆ₙₐ[ℂ] B) {x : MappingCone φ} :
-    x ∈ range (inr φ) ↔ fstHom φ x = 0 :=
-  ⟨fun ⟨g, hg⟩ => hg ▸ fst_inr_apply φ g,
-    fun hx =>
-      ⟨CStarSuspension.ofConeEqZero x.snd
-          (by rw [← CStarCone.evalOne_apply, ← x.eq_evalOne, ← fstHom_apply φ x, hx, map_zero]),
-        ext (fstHom_apply φ x ▸ hx.symm) (CStarSuspension.toCone_ofConeEqZero _ _)⟩⟩
-
 /-- `CStarSuspension B` is `⋆`-isomorphic to the kernel ideal of
 `fstHom φ : MappingCone φ →⋆ₙₐ[ℂ] A`. -/
 def equivKerFstHom (φ : A →⋆ₙₐ[ℂ] B) :
@@ -353,42 +345,34 @@ def equivKerFstHom (φ : A →⋆ₙₐ[ℂ] B) :
     (equivKerFstHom φ).symm x t = (x : MappingCone φ).snd (Set.inclusion Ioo_subset_Ioc_self t) :=
   CStarSuspension.ofConeEqZero_apply x.val.snd _ t
 
-/-- Linear section `a ↦ (a, t ↦ t • φ a)` of `fstHom φ`, bundled as a `ℂ`-linear map. -/
-private def sectionLinearMap (φ : A →⋆ₙₐ[ℂ] B) : A →ₗ[ℂ] MappingCone φ where
-  toFun a := mk φ a (CStarCone.linear (φ a)) (CStarCone.evalOne_linear (φ a)).symm
-  map_add' a₁ a₂ := by refine ext rfl ?_; ext t; simp [map_add, smul_add]
-  map_smul' c a := by
-    refine ext rfl ?_; ext t
-    simpa [Complex.coe_smul] using smul_comm ((t : ℝ) : ℂ) c (φ a)
-
-@[simp] private theorem fst_sectionLinearMap_apply (φ : A →⋆ₙₐ[ℂ] B) (a : A) :
-    (sectionLinearMap φ a).fst = a := (rfl)
-
-@[simp] private theorem snd_sectionLinearMap_apply (φ : A →⋆ₙₐ[ℂ] B) (a : A) :
-    (sectionLinearMap φ a).snd = CStarCone.linear (φ a) := (rfl)
-
-@[simp] private theorem norm_sectionLinearMap_apply (φ : A →⋆ₙₐ[ℂ] B) (a : A) :
-    ‖sectionLinearMap φ a‖ = ‖a‖ := by
-  rw [norm_eq, fst_sectionLinearMap_apply, snd_sectionLinearMap_apply, CStarCone.norm_linear]
-  exact max_eq_left (NonUnitalStarAlgHom.norm_apply_le φ a)
-
-private theorem isometry_sectionLinearMap (φ : A →⋆ₙₐ[ℂ] B) : Isometry (sectionLinearMap φ) :=
-  AddMonoidHomClass.isometry_of_norm (sectionLinearMap φ) (norm_sectionLinearMap_apply φ)
+/-- The range of `inr φ` is the kernel of the first projection `fstHom φ : MappingCone φ →⋆ₙₐ[ℂ] A`.
+-/
+theorem mem_range_inr_iff (φ : A →⋆ₙₐ[ℂ] B) {x : MappingCone φ} :
+    x ∈ range (inr φ) ↔ fstHom φ x = 0 := by
+  refine ⟨fun ⟨g, hg⟩ => hg ▸ fst_inr_apply φ g, fun hx => ?_⟩
+  refine ⟨(equivKerFstHom φ).symm ⟨x, (TwoSidedIdeal.mem_ker _).mpr hx⟩, ?_⟩
+  rw [← coe_equivKerFstHom_apply, (equivKerFstHom φ).apply_symm_apply]
 
 /-- Isometric continuous linear section `a ↦ (a, t ↦ t • φ a)` of `fstHom φ`. -/
 def sectionCLM (φ : A →⋆ₙₐ[ℂ] B) : A →L[ℂ] MappingCone φ :=
-  { sectionLinearMap φ with cont := (isometry_sectionLinearMap φ).continuous }
+  ((ContinuousLinearMap.id ℂ A).prod
+    ((CStarCone.linearCLM ℂ).comp φ.toContinuousLinearMap)).codRestrict
+      φ.mappingConeSubalgebra.toNonUnitalSubalgebra.toSubmodule fun a => by
+    simp
 
 @[simp] theorem fst_sectionCLM_apply (φ : A →⋆ₙₐ[ℂ] B) (a : A) : (sectionCLM φ a).fst = a := (rfl)
 
 @[simp] theorem snd_sectionCLM_apply (φ : A →⋆ₙₐ[ℂ] B) (a : A) :
-    (sectionCLM φ a).snd = CStarCone.linear (φ a) := (rfl)
+    (sectionCLM φ a).snd = CStarCone.linear (φ a) := by
+  change CStarCone.linearCLM ℂ (φ.toContinuousLinearMap a) = _
+  simp [NonUnitalStarAlgHom.coe_toContinuousLinearMap]
 
-@[simp] theorem norm_sectionCLM_apply (φ : A →⋆ₙₐ[ℂ] B) (a : A) : ‖sectionCLM φ a‖ = ‖a‖ :=
-  norm_sectionLinearMap_apply φ a
+@[simp] theorem norm_sectionCLM_apply (φ : A →⋆ₙₐ[ℂ] B) (a : A) : ‖sectionCLM φ a‖ = ‖a‖ := by
+  rw [norm_eq, fst_sectionCLM_apply, snd_sectionCLM_apply, CStarCone.norm_linear]
+  exact max_eq_left (NonUnitalStarAlgHom.norm_apply_le φ a)
 
 theorem isometry_sectionCLM (φ : A →⋆ₙₐ[ℂ] B) : Isometry (sectionCLM φ) :=
-  isometry_sectionLinearMap φ
+  AddMonoidHomClass.isometry_of_norm (sectionCLM φ) (norm_sectionCLM_apply φ)
 
 theorem norm_sectionCLM_le (φ : A →⋆ₙₐ[ℂ] B) : ‖sectionCLM φ‖ ≤ 1 :=
   ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun a => by simp
@@ -421,7 +405,7 @@ def quotientKerFstHomEquiv (φ : A →⋆ₙₐ[ℂ] B) :
       TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.ker (fstHom φ)) (sectionCLM φ a) := by
   rw [StarAlgEquiv.symm_apply_eq, quotientKerFstHomEquiv_mk, fst_sectionCLM_apply]
 
-/-- Square-root cone element `t ↦ √t • b` in `CStarCone B`, used to factor `sectionLinearMap` on
+/-- Square-root cone element `t ↦ √t • b` in `CStarCone B`, used to factor `sectionCLM` on
 positive matrices `star R * R`. -/
 private def sqrtCone (b : B) : CStarCone B :=
   CStarCone.ofUnitIntervalMapEqZero
@@ -464,13 +448,8 @@ def sectionCP [PartialOrder A] [StarOrderedRing A] (φ : A →⋆ₙₐ[ℂ] B) 
     A →CP MappingCone φ where
   toLinearMap := (sectionCLM φ).toLinearMap
   map_cstarMatrix_nonneg' k M hM := by
-    rw [← CStarMatrix.mapₗ_apply]
-    refine AddSubmonoid.closure_induction (hx := StarOrderedRing.nonneg_iff.mp hM) ?_ ?_ ?_
-    · rintro _ ⟨R, rfl⟩
-      rw [CStarMatrix.mapₗ_apply]
-      exact (map_star_mul_self_sectionCLM φ R).symm ▸ star_mul_self_nonneg _
-    · rw [map_zero]
-    · intro X Y _ _ hX hY; rw [map_add]; exact add_nonneg hX hY
+    obtain ⟨R, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hM
+    exact (map_star_mul_self_sectionCLM φ R).symm ▸ star_mul_self_nonneg _
 
 @[simp] theorem toLinearMap_sectionCP [PartialOrder A] [StarOrderedRing A] (φ : A →⋆ₙₐ[ℂ] B) :
     (sectionCP φ).toLinearMap = (sectionCLM φ).toLinearMap := (rfl)

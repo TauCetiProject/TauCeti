@@ -26,7 +26,8 @@ cones), we need the corresponding non-unital `⋆`-algebra homomorphisms (`A →
 * `ContinuousMap.compNonUnitalStarAlgHom`: postcomposition `C(X, A) →⋆ₙₐ[𝕜] C(X, B)` with a
   continuous `φ : A →⋆ₙₐ[𝕜] B`.
 * `ContinuousMap.evalNonUnitalStarAlgHom` and `ContinuousMap.constNonUnitalStarAlgHom`: evaluation
-  `C(X, A) →⋆ₙₐ[𝕜] A` at `x : X` and constant inclusion `A →⋆ₙₐ[𝕜] C(X, A)`.
+  `C(X, A) →⋆ₙₐ[𝕜] A` at `x : X` and constant-function homomorphism `A →⋆ₙₐ[𝕜] C(X, A)`
+  (injective when `X` is nonempty).
 * `Homeomorph.compStarAlgEquivₙ'`: transport `C(Y, A) ≃⋆ₐ[𝕜] C(X, A)` along `X ≃ₜ Y` for
   possibly non-unital `A`.
 * `ContinuousMap.curryStarAlgEquiv`: currying `C(X × Y, A) ≃⋆ₐ[𝕜] C(X, C(Y, A))` when `Y` is
@@ -134,7 +135,8 @@ variable (𝕜 X A : Type*) [TopologicalSpace X] [Monoid 𝕜] [TopologicalSpace
   [NonUnitalNonAssocSemiring A] [IsTopologicalSemiring A] [DistribMulAction 𝕜 A]
   [ContinuousConstSMul 𝕜 A] [Star A] [ContinuousStar A]
 
-/-- Inclusion of constant maps as a non-unital `⋆`-algebra homomorphism `A →⋆ₙₐ[𝕜] C(X, A)`. -/
+/-- The constant-function non-unital `⋆`-algebra homomorphism `A →⋆ₙₐ[𝕜] C(X, A)` (injective when
+`X` is nonempty). -/
 def constNonUnitalStarAlgHom : A →⋆ₙₐ[𝕜] C(X, A) where
   toFun := const X
   map_smul' _ _ := rfl

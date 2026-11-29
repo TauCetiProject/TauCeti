@@ -246,19 +246,19 @@ theorem isometry_restrictStarAlgEquivOfRangeComplSingleton [CommSemiring S]
     {e : X → Y} {y₀ : Y} (he : IsOpenEmbedding e) (hcompl : ∀ y, y ∉ Set.range e ↔ y = y₀) :
     Isometry (restrictStarAlgEquivOfRangeComplSingleton S A he hcompl) :=
   Isometry.of_dist_eq fun F G => by
-    have h := (ZeroAtInftyContinuousMap.isometry_extendByZero (β := A) he).dist_eq
-      (restrictStarAlgEquivOfRangeComplSingleton S A he hcompl F)
-      (restrictStarAlgEquivOfRangeComplSingleton S A he hcompl G)
-    rw [← ZeroAtInftyContinuousMap.dist_toBCF_eq_dist,
-      ← ZeroAtInftyContinuousMap.dist_toBCF_eq_dist] at h
-    have heq (H : evalKerSubalgebra S A y₀) :
-        ZeroAtInftyContinuousMap.extendByZero he
-            (restrictStarAlgEquivOfRangeComplSingleton S A he hcompl H) =
-          ZeroAtInftyContinuousMap.ContinuousMap.liftZeroAtInfty H.val :=
-      ZeroAtInftyContinuousMap.extendByZero_restrictOfEqZero he _ _
-    rw [heq F, heq G] at h
-    simpa only [ZeroAtInftyContinuousMap.dist_toBCF_eq_dist,
-      isometry_liftZeroAtInfty.dist_eq, Subtype.dist_eq] using h.symm
+    have hmem (H : evalKerSubalgebra S A y₀) :
+        ∀ y ∉ Set.range e,
+          ZeroAtInftyContinuousMap.ContinuousMap.liftZeroAtInfty H.val y = 0 := fun y hy => by
+      rw [(hcompl y).mp hy]; exact mem_evalKerSubalgebra.mp H.property
+    have h (H : evalKerSubalgebra S A y₀) :
+        restrictStarAlgEquivOfRangeComplSingleton S A he hcompl H =
+          ZeroAtInftyContinuousMap.restrictOfEqZero he.isEmbedding
+            (ZeroAtInftyContinuousMap.ContinuousMap.liftZeroAtInfty H.val) (hmem H) :=
+      rfl
+    rw [h F, h G,
+      (ZeroAtInftyContinuousMap.isometry_restrictOfEqZero (β := A) he.isEmbedding).dist_eq
+        ⟨_, hmem F⟩ ⟨_, hmem G⟩,
+      Subtype.dist_eq, isometry_liftZeroAtInfty.dist_eq, Subtype.dist_eq]
 
 end RestrictOfRangeComplSingleton
 

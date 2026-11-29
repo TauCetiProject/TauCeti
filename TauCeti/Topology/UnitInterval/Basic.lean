@@ -22,7 +22,7 @@ Elementary maps, membership lemmas, and open inclusions for `I = Set.Icc (0 : �
 * `TauCeti.iocOne`, `TauCeti.inclusion_Ioc_Icc_iocOne`,
   `TauCeti.notMem_range_inclusion_Ioc_Icc_iff`, `TauCeti.notMem_range_inclusion_Ioo_Ioc_iff`,
   `TauCeti.isOpenEmbedding_inclusion_Ioc_Icc`, `TauCeti.isOpenEmbedding_inclusion_Ioo_Ioc`,
-  `TauCeti.eq_of_zero_of_inclusion_Ioc_Icc`, and `TauCeti.eq_of_iocOne_of_inclusion_Ioo_Ioc`:
+  `TauCeti.eq_of_eq_at_zero_of_eq_on_Ioc`, and `TauCeti.eq_of_eq_at_iocOne_of_eq_on_Ioo`:
   endpoint `1` of `(0, 1]`, open embeddings, complement characterizations, and extensionality for
   the canonical `Set.inclusion` maps `(0, 1) ↪ (0, 1] ↪ [0, 1]`.
 
@@ -36,7 +36,7 @@ Elementary maps, membership lemmas, and open inclusions for `I = Set.Icc (0 : �
 * `TauCeti.iocOne`, `TauCeti.inclusion_Ioc_Icc_iocOne`,
   `TauCeti.notMem_range_inclusion_Ioc_Icc_iff`, `TauCeti.notMem_range_inclusion_Ioo_Ioc_iff`,
   `TauCeti.isOpenEmbedding_inclusion_Ioc_Icc`, `TauCeti.isOpenEmbedding_inclusion_Ioo_Ioc`,
-  `TauCeti.eq_of_zero_of_inclusion_Ioc_Icc`, `TauCeti.eq_of_iocOne_of_inclusion_Ioo_Ioc`: endpoint
+  `TauCeti.eq_of_eq_at_zero_of_eq_on_Ioc`, `TauCeti.eq_of_eq_at_iocOne_of_eq_on_Ioo`: endpoint
   `1` of `(0, 1]`, open embeddings, complement characterizations, and extensionality for
   `Set.inclusion Ioc_subset_Icc_self` and `Set.inclusion Ioo_subset_Ioc_self`.
 -/
@@ -121,7 +121,7 @@ theorem isOpenEmbedding_inclusion_Ioo_Ioc :
     exact and_iff_right x.property.1
 
 /-- Two functions on `[0, 1]` agreeing at `0` and on `(0, 1]` are equal. -/
-theorem eq_of_zero_of_inclusion_Ioc_Icc {β : Type*} {g₁ g₂ : I → β}
+theorem eq_of_eq_at_zero_of_eq_on_Ioc {β : Type*} {g₁ g₂ : I → β}
     (h0 : g₁ 0 = g₂ 0)
     (h : ∀ x : Ioc (0 : ℝ) 1,
       g₁ (Set.inclusion Ioc_subset_Icc_self x) = g₂ (Set.inclusion Ioc_subset_Icc_self x)) :
@@ -130,7 +130,7 @@ theorem eq_of_zero_of_inclusion_Ioc_Icc {β : Type*} {g₁ g₂ : I → β}
     fun t ht => by rw [(notMem_range_inclusion_Ioc_Icc_iff t).mp ht]; exact h0
 
 /-- Two functions on `(0, 1]` agreeing at `1` and on `(0, 1)` are equal. -/
-theorem eq_of_iocOne_of_inclusion_Ioo_Ioc {β : Type*} {g₁ g₂ : Ioc (0 : ℝ) 1 → β}
+theorem eq_of_eq_at_iocOne_of_eq_on_Ioo {β : Type*} {g₁ g₂ : Ioc (0 : ℝ) 1 → β}
     (h1 : g₁ iocOne = g₂ iocOne)
     (h : ∀ x : Ioo (0 : ℝ) 1,
       g₁ (Set.inclusion Ioo_subset_Ioc_self x) = g₂ (Set.inclusion Ioo_subset_Ioc_self x)) :

@@ -29,8 +29,9 @@ equipped with the supremum norm and pointwise `⋆`-algebra operations (Blackada
   `⋆`-embedding into `C(unitInterval, A)` and `⋆`-isomorphism onto the evaluation kernel at `0`.
 * `TauCeti.CStarCone.evalOne`, `TauCeti.CStarCone.linear`, `TauCeti.CStarCone.linearCLM`,
   `TauCeti.CStarSuspension.toCone`, `TauCeti.CStarSuspension.equivKerEvalOne`,
-  `TauCeti.CStarCone.quotientKerEvalOneEquiv`, and `TauCeti.CStarSuspension.toLoopMap`: the exact
-  sequence `0 → CStarSuspension A → CStarCone A → A → 0` and the loop-space embedding
+  `TauCeti.CStarCone.quotientKerEvalOneEquiv`, `TauCeti.CStarSuspension.toLoopMap`, and
+  `TauCeti.CStarSuspension.ofUnitIntervalMapEqZero`: the exact sequence
+  `0 → CStarSuspension A → CStarCone A → A → 0` and the loop-space embedding
   `CStarSuspension A →⋆ₙₐ[ℂ] C(unitInterval, A)`.
 * `TauCeti.CStarSuspension.equivReal`: orientation-preserving `⋆`-isomorphism
   `CStarSuspension A ≃⋆ₐ[ℂ] C₀(ℝ, A)` via `t ↦ tan(π(t - 1/2))`.
@@ -79,12 +80,12 @@ noncomputable def ofUnitIntervalMapEqZero {A : Type*} [TopologicalSpace A] [Zero
   simp [ofUnitIntervalMapEqZero]
 
 /-- Linear cone element `t ↦ (t : ℝ) • a` in `CStarCone A`. -/
-noncomputable def linear {A : Type*} [TopologicalSpace A] [AddCommMonoid A] [Module ℝ A]
+noncomputable def linear {A : Type*} [TopologicalSpace A] [Zero A] [SMulWithZero ℝ A]
     [ContinuousSMul ℝ A] (a : A) : CStarCone A :=
   ofUnitIntervalMapEqZero
     ⟨fun t : I => (t : ℝ) • a, continuous_subtypeVal.smul continuous_const⟩ (by simp)
 
-@[simp] theorem linear_apply {A : Type*} [TopologicalSpace A] [AddCommMonoid A] [Module ℝ A]
+@[simp] theorem linear_apply {A : Type*} [TopologicalSpace A] [Zero A] [SMulWithZero ℝ A]
     [ContinuousSMul ℝ A] (a : A) (t : Ioc (0 : ℝ) 1) : linear a t = (t : ℝ) • a := by
   simp [linear]
 
@@ -100,16 +101,12 @@ noncomputable def linear {A : Type*} [TopologicalSpace A] [AddCommMonoid A] [Mod
 `A →L[𝕜] CStarCone A`. -/
 noncomputable def linearCLM (𝕜 : Type*) {A : Type*} [SeminormedAddCommGroup A] [NormedSpace ℝ A]
     [Semiring 𝕜] [Module 𝕜 A] [SMulCommClass ℝ 𝕜 A] [ContinuousConstSMul 𝕜 A] :
-    A →L[𝕜] CStarCone A where
-  toFun := linear
-  map_add' a₁ a₂ := by ext t; simp [smul_add]
-  map_smul' c a := by ext t; simpa using smul_comm (t : ℝ) c a
-  cont :=
-    let f : A →ₗ[𝕜] CStarCone A :=
-      { toFun := linear
-        map_add' := fun a₁ a₂ => by ext t; simp [smul_add]
-        map_smul' := fun c a => by ext t; simpa using smul_comm (t : ℝ) c a }
-    (AddMonoidHomClass.isometry_of_norm f norm_linear).continuous
+    A →L[𝕜] CStarCone A :=
+  let f : A →ₗ[𝕜] CStarCone A :=
+    { toFun := linear
+      map_add' := fun a₁ a₂ => by ext t; simp [smul_add]
+      map_smul' := fun c a => by ext t; simpa using smul_comm (t : ℝ) c a }
+  { f with cont := (AddMonoidHomClass.isometry_of_norm f norm_linear).continuous }
 
 @[simp] theorem linearCLM_apply (𝕜 : Type*) {A : Type*} [SeminormedAddCommGroup A]
     [NormedSpace ℝ A] [Semiring 𝕜] [Module 𝕜 A] [SMulCommClass ℝ 𝕜 A]
@@ -202,30 +199,15 @@ theorem evalOne_apply (f : CStarCone A) : evalOne f = f iocOne := by simp [evalO
 `C(unitInterval, A)`. -/
 noncomputable def equivKerEvalZero :
     CStarCone A ≃⋆ₐ[ℂ] TwoSidedIdeal.ker (ContinuousMap.evalNonUnitalStarAlgHom ℂ A (0 : I)) :=
-  (ZeroAtInftyContinuousMap.equivKerEvalOfRangeComplSingleton A
-    isOpenEmbedding_inclusion_Ioc_Icc notMem_range_inclusion_Ioc_Icc_iff).trans
-    { toFun g := ⟨(ContinuousMap.liftZeroAtInftyStarAlgEquiv ℂ I A).symm g.val,
-        by rw [TwoSidedIdeal.mem_ker]; simpa using (TwoSidedIdeal.mem_ker _).mp g.property⟩
-      invFun g := ⟨ContinuousMap.liftZeroAtInftyStarAlgEquiv ℂ I A g.val,
-        by rw [TwoSidedIdeal.mem_ker]; simpa using (TwoSidedIdeal.mem_ker _).mp g.property⟩
-      left_inv g := Subtype.ext <|
-        (ContinuousMap.liftZeroAtInftyStarAlgEquiv ℂ I A).right_inv g.val
-      right_inv g := Subtype.ext <|
-        (ContinuousMap.liftZeroAtInftyStarAlgEquiv ℂ I A).left_inv g.val
-      map_mul' g₁ g₂ := Subtype.ext <| map_mul
-        (ContinuousMap.liftZeroAtInftyStarAlgEquiv ℂ I A).symm g₁.val g₂.val
-      map_add' g₁ g₂ := Subtype.ext <| map_add
-        (ContinuousMap.liftZeroAtInftyStarAlgEquiv ℂ I A).symm g₁.val g₂.val
-      map_smul' c g := Subtype.ext <| map_smul
-        (ContinuousMap.liftZeroAtInftyStarAlgEquiv ℂ I A).symm c g.val
-      map_star' g := Subtype.ext <| map_star
-        (ContinuousMap.liftZeroAtInftyStarAlgEquiv ℂ I A).symm g.val }
+  (ContinuousMap.restrictStarAlgEquivOfRangeComplSingleton ℂ A
+    isOpenEmbedding_inclusion_Ioc_Icc notMem_range_inclusion_Ioc_Icc_iff).symm.trans
+    (ContinuousMap.evalKerSubalgebraEquivKerEval I A (0 : I))
 
 @[simp] theorem coe_equivKerEvalZero_apply (f : CStarCone A) :
     ((equivKerEvalZero f :
       TwoSidedIdeal.ker (ContinuousMap.evalNonUnitalStarAlgHom ℂ A (0 : I))) : C(I, A)) =
       toUnitIntervalMap f := by
-  ext x; simp [equivKerEvalZero, toUnitIntervalMap]
+  simp [equivKerEvalZero, toUnitIntervalMap_apply_eq_toContinuousMap_extendByZero]
 
 @[simp] theorem equivKerEvalZero_symm_apply
     (g : TwoSidedIdeal.ker (ContinuousMap.evalNonUnitalStarAlgHom ℂ A (0 : I)))
@@ -235,9 +217,11 @@ noncomputable def equivKerEvalZero :
 
 /-- The range of `toUnitIntervalMap` is the kernel of point evaluation at `0 : unitInterval`. -/
 theorem mem_range_toUnitIntervalMap_iff {g : C(I, A)} :
-    g ∈ range (toUnitIntervalMap (A := A)) ↔ g 0 = 0 :=
-  ⟨fun ⟨f, hf⟩ => hf ▸ toUnitIntervalMap_apply_zero f,
-    fun hg0 => ⟨ofUnitIntervalMapEqZero g hg0, toUnitIntervalMap_ofUnitIntervalMapEqZero g hg0⟩⟩
+    g ∈ range (toUnitIntervalMap (A := A)) ↔ g 0 = 0 := by
+  refine ⟨fun ⟨f, hf⟩ => hf ▸ toUnitIntervalMap_apply_zero f, fun hg0 => ?_⟩
+  refine ⟨equivKerEvalZero.symm ⟨g, (TwoSidedIdeal.mem_ker _).mpr ?_⟩, ?_⟩
+  · simpa using hg0
+  · rw [← coe_equivKerEvalZero_apply, equivKerEvalZero.apply_symm_apply]
 
 theorem evalOne_linear (a : A) : evalOne (linear a) = a := by simp
 
@@ -289,7 +273,7 @@ theorem toUnitIntervalMap_comp_map (φ : A →⋆ₙₐ[ℂ] B) :
     toUnitIntervalMap.comp (map φ) =
       (ContinuousMap.compNonUnitalStarAlgHom I φ (map_continuous φ)).comp toUnitIntervalMap := by
   ext f : 1
-  exact DFunLike.coe_injective <| eq_of_zero_of_inclusion_Ioc_Icc (by simp) (by simp)
+  exact DFunLike.coe_injective <| eq_of_eq_at_zero_of_eq_on_Ioc (by simp) (by simp)
 
 end Basic
 
@@ -395,6 +379,17 @@ noncomputable def ofConeEqZero {A : Type*} [TopologicalSpace A] [Zero A] (f : CS
     (hf1 : f iocOne = 0) (x : Ioo (0 : ℝ) 1) :
     ofConeEqZero f hf1 x = f (Set.inclusion Ioo_subset_Ioc_self x) := by simp [ofConeEqZero]
 
+/-- Restrict any continuous loop `g : C(unitInterval, A)` vanishing at both `0` and `1` to
+`CStarSuspension A`. -/
+noncomputable def ofUnitIntervalMapEqZero {A : Type*} [TopologicalSpace A] [Zero A]
+    (g : C(I, A)) (hg0 : g 0 = 0) (hg1 : g 1 = 0) : CStarSuspension A :=
+  ofConeEqZero (CStarCone.ofUnitIntervalMapEqZero g hg0) (by simp [hg1])
+
+@[simp] theorem ofUnitIntervalMapEqZero_apply {A : Type*} [TopologicalSpace A] [Zero A]
+    (g : C(I, A)) (hg0 : g 0 = 0) (hg1 : g 1 = 0) (x : Ioo (0 : ℝ) 1) :
+    ofUnitIntervalMapEqZero g hg0 hg1 x = g (Set.inclusion Ioo_subset_Icc_self x) := by
+  simp [ofUnitIntervalMapEqZero]
+
 end Topological
 
 section EquivReal
@@ -476,9 +471,10 @@ noncomputable def equivKerEvalOne :
 
 /-- The range of `toCone` is the kernel of point evaluation at `1` (`CStarCone.evalOne`). -/
 theorem mem_range_toCone_iff {f : CStarCone A} :
-    f ∈ range (toCone (A := A)) ↔ CStarCone.evalOne f = 0 :=
-  ⟨fun ⟨g, hg⟩ => hg ▸ evalOne_toCone g,
-    fun hf1 => ⟨ofConeEqZero f (CStarCone.evalOne_apply f ▸ hf1), toCone_ofConeEqZero f _⟩⟩
+    f ∈ range (toCone (A := A)) ↔ CStarCone.evalOne f = 0 := by
+  refine ⟨fun ⟨g, hg⟩ => hg ▸ evalOne_toCone g, fun hf1 => ?_⟩
+  refine ⟨equivKerEvalOne.symm ⟨f, (TwoSidedIdeal.mem_ker _).mpr hf1⟩, ?_⟩
+  rw [← coe_equivKerEvalOne_apply, equivKerEvalOne.apply_symm_apply]
 
 /-- Isometric `⋆`-homomorphism embedding `CStarSuspension A` into `C(unitInterval, A)` as
 continuous loops vanishing at `0` and `1`. -/
@@ -504,15 +500,22 @@ theorem toLoopMap_injective : Function.Injective (toLoopMap (A := A)) :=
 theorem isometry_toLoopMap : Isometry (toLoopMap (A := A)) :=
   NonUnitalStarAlgHom.isometry toLoopMap toLoopMap_injective
 
+@[simp] theorem toLoopMap_ofUnitIntervalMapEqZero (g : C(I, A)) (hg0 : g 0 = 0) (hg1 : g 1 = 0) :
+    toLoopMap (ofUnitIntervalMapEqZero g hg0 hg1) = g := by
+  rw [toLoopMap, NonUnitalStarAlgHom.comp_apply, ofUnitIntervalMapEqZero, toCone_ofConeEqZero,
+    CStarCone.toUnitIntervalMap_ofUnitIntervalMapEqZero]
+
+@[simp] theorem ofUnitIntervalMapEqZero_toLoopMap (f : CStarSuspension A) :
+    ofUnitIntervalMapEqZero (toLoopMap f) (toLoopMap_apply_zero f) (toLoopMap_apply_one f) = f :=
+  toLoopMap_injective (toLoopMap_ofUnitIntervalMapEqZero _ _ _)
+
 /-- The range of `toLoopMap` is the set of continuous loops on `unitInterval` vanishing at both `0`
 and `1`. -/
 theorem mem_range_toLoopMap_iff {g : C(I, A)} :
-    g ∈ range (toLoopMap (A := A)) ↔ g 0 = 0 ∧ g 1 = 0 := by
-  refine ⟨fun ⟨f, hf⟩ => hf ▸ ⟨toLoopMap_apply_zero f, toLoopMap_apply_one f⟩, ?_⟩
-  rintro ⟨hg0, hg1⟩
-  refine ⟨ofConeEqZero (CStarCone.ofUnitIntervalMapEqZero g hg0) (by simp [hg1]), ?_⟩
-  rw [toLoopMap, NonUnitalStarAlgHom.comp_apply, toCone_ofConeEqZero,
-    CStarCone.toUnitIntervalMap_ofUnitIntervalMapEqZero]
+    g ∈ range (toLoopMap (A := A)) ↔ g 0 = 0 ∧ g 1 = 0 :=
+  ⟨fun ⟨f, hf⟩ => hf ▸ ⟨toLoopMap_apply_zero f, toLoopMap_apply_one f⟩,
+    fun ⟨hg0, hg1⟩ =>
+      ⟨ofUnitIntervalMapEqZero g hg0 hg1, toLoopMap_ofUnitIntervalMapEqZero g hg0 hg1⟩⟩
 
 /-- Functorial action of a `⋆`-homomorphism `φ : A →⋆ₙₐ[ℂ] B` on suspensions. -/
 def map (φ : A →⋆ₙₐ[ℂ] B) : CStarSuspension A →⋆ₙₐ[ℂ] CStarSuspension B :=
@@ -532,7 +535,14 @@ theorem map_comp (ψ : B →⋆ₙₐ[ℂ] C) (φ : A →⋆ₙₐ[ℂ] B) :
 theorem toCone_comp_map (φ : A →⋆ₙₐ[ℂ] B) :
     toCone.comp (map φ) = (CStarCone.map φ).comp toCone := by
   ext f : 1
-  exact DFunLike.coe_injective <| eq_of_iocOne_of_inclusion_Ioo_Ioc (by simp) (by simp)
+  exact DFunLike.coe_injective <| eq_of_eq_at_iocOne_of_eq_on_Ioo (by simp) (by simp)
+
+theorem toLoopMap_comp_map (φ : A →⋆ₙₐ[ℂ] B) :
+    toLoopMap.comp (map φ) =
+      (ContinuousMap.compNonUnitalStarAlgHom I φ (map_continuous φ)).comp toLoopMap := by
+  rw [toLoopMap, NonUnitalStarAlgHom.comp_assoc, toCone_comp_map,
+    ← NonUnitalStarAlgHom.comp_assoc, CStarCone.toUnitIntervalMap_comp_map,
+    NonUnitalStarAlgHom.comp_assoc]; rfl
 
 /-- The inclusion `CStarSuspension A →⋆ₙₐ[ℂ] CStarCone A` is null-homotopic (the suspension is
 subcontractible inside the cone). -/
@@ -564,13 +574,12 @@ private theorem windingQuasiUnitaryMap_one : windingQuasiUnitaryMap 1 = 0 := by
 
 /-- The winding-number-`1` quasi-unitary generator in `CStarSuspension ℂ`. -/
 private noncomputable def windingQuasiUnitary : CStarSuspension ℂ :=
-  ofConeEqZero
-    (CStarCone.ofUnitIntervalMapEqZero windingQuasiUnitaryMap windingQuasiUnitaryMap_zero)
-    (by simp [windingQuasiUnitaryMap_one])
+  ofUnitIntervalMapEqZero windingQuasiUnitaryMap windingQuasiUnitaryMap_zero
+    windingQuasiUnitaryMap_one
 
 private theorem toLoopMap_windingQuasiUnitary :
-    toLoopMap windingQuasiUnitary = windingQuasiUnitaryMap := by
-  simp [toLoopMap, windingQuasiUnitary]
+    toLoopMap windingQuasiUnitary = windingQuasiUnitaryMap :=
+  toLoopMap_ofUnitIntervalMapEqZero _ _ _
 
 private theorem windingQuasiUnitary_relation :
     star windingQuasiUnitary + windingQuasiUnitary +

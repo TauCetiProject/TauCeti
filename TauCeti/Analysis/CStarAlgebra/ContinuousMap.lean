@@ -25,6 +25,8 @@ two-sided kernel ideal of point evaluation at `y₀` in `C₀(Y, A)`. Moreover, 
 
 * `ContinuousMap.quotientKerEvalEquiv`: `⋆`-isomorphism
   `C(X, A) ⧸ TwoSidedIdeal.ker (evalNonUnitalStarAlgHom ℂ A x) ≃⋆ₐ[ℂ] A` for compact `X`.
+* `ContinuousMap.evalKerSubalgebraEquivKerEval`: `⋆`-algebra isomorphism
+  `evalKerSubalgebra ℂ A x ≃⋆ₐ[ℂ] TwoSidedIdeal.ker (evalNonUnitalStarAlgHom ℂ A x)`.
 * `ZeroAtInftyContinuousMap.equivKerEvalOfRangeComplSingleton`: `⋆`-algebra equivalence
   `C₀(X, A) ≃⋆ₐ[ℂ] TwoSidedIdeal.ker (evalNonUnitalStarAlgHom ℂ A y₀)`.
 -/
@@ -63,6 +65,34 @@ constant map `ContinuousMap.const X a`. -/
       TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.ker (evalNonUnitalStarAlgHom ℂ A x))
         (const X a) := by
   rw [StarAlgEquiv.symm_apply_eq, quotientKerEvalEquiv_mk, const_apply]
+
+/-- For a compact space `X` and `x : X`, `ContinuousMap.evalKerSubalgebra ℂ A x` is
+`⋆`-isomorphic to the closed two-sided kernel ideal
+`TwoSidedIdeal.ker (evalNonUnitalStarAlgHom ℂ A x)`. -/
+def evalKerSubalgebraEquivKerEval (X A : Type*) [TopologicalSpace X] [CompactSpace X]
+    [NonUnitalCStarAlgebra A] (x : X) :
+    evalKerSubalgebra ℂ A x ≃⋆ₐ[ℂ] TwoSidedIdeal.ker (evalNonUnitalStarAlgHom ℂ A x) where
+  toFun F := ⟨F.val, (TwoSidedIdeal.mem_ker _).mpr <| by
+    simpa using mem_evalKerSubalgebra.mp F.property⟩
+  invFun F := ⟨F.val, mem_evalKerSubalgebra.mpr <| by
+    simpa using (TwoSidedIdeal.mem_ker _).mp F.property⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_mul' _ _ := rfl
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  map_star' _ := rfl
+
+@[simp] theorem coe_evalKerSubalgebraEquivKerEval_apply {X A : Type*} [TopologicalSpace X]
+    [CompactSpace X] [NonUnitalCStarAlgebra A] (x : X) (F : evalKerSubalgebra ℂ A x) :
+    ((evalKerSubalgebraEquivKerEval X A x F :
+      TwoSidedIdeal.ker (evalNonUnitalStarAlgHom ℂ A x)) : C(X, A)) = F.val := (rfl)
+
+@[simp] theorem coe_evalKerSubalgebraEquivKerEval_symm_apply {X A : Type*} [TopologicalSpace X]
+    [CompactSpace X] [NonUnitalCStarAlgebra A] (x : X)
+    (F : TwoSidedIdeal.ker (evalNonUnitalStarAlgHom ℂ A x)) :
+    (((evalKerSubalgebraEquivKerEval X A x).symm F : evalKerSubalgebra ℂ A x) : C(X, A)) =
+      F.val := (rfl)
 
 end ContinuousMap
 

@@ -319,7 +319,10 @@ private theorem inclZeroConeHom_apply (Φ : NonUnitalStarAlgHom.Homotopy φ₀ �
   rfl
 
 /-- Rescaling-and-concatenation `⋆`-homomorphism `MappingCone φ₀ →⋆ₙₐ[ℂ] MappingCone Φ.toHom`
-forming a `⋆`-homotopy inverse to `evalZeroMap Φ`. -/
+forming a `⋆`-homotopy inverse to `evalZeroMap Φ`. Its first coordinate is `x.fst`, and its
+second coordinate at `(s, t)` follows the original cone path `CStarCone.toUnitIntervalMap x.snd` at
+`s * (1 + t)` up to `s * (1 + t) = 1`, then follows the homotopy path `Φ.toHom x.fst` at time
+`s * (1 + t) - 1`. -/
 def inclZeroMap (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) :
     MappingCone φ₀ →⋆ₙₐ[ℂ] MappingCone Φ.toHom :=
   lift Φ.toHom (fstHom φ₀) (inclZeroConeHom Φ)
@@ -332,6 +335,9 @@ def inclZeroMap (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) :
 theorem fst_inclZeroMap_apply (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) (x : MappingCone φ₀) :
     (inclZeroMap Φ x).fst = x.fst := by simp [inclZeroMap]
 
+/-- Pointwise formula for the second coordinate of `inclZeroMap Φ x`: it follows the original
+cone path `CStarCone.toUnitIntervalMap x.snd` at `s * (1 + t)` up to `s * (1 + t) = 1`, then
+follows the homotopy path `Φ.toHom x.fst` at time `s * (1 + t) - 1`. -/
 theorem snd_inclZeroMap_apply (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) (x : MappingCone φ₀)
     (s : Ioc (0 : ℝ) 1) (t : I) :
     (inclZeroMap Φ x).snd s t =
@@ -395,7 +401,7 @@ private theorem snd_inclZeroMap_evalZeroMap_apply (Φ : NonUnitalStarAlgHom.Homo
       CStarCone.toUnitIntervalMap y.snd (scaleClamp (Set.inclusion Ioc_subset_Icc_self s, t))
         (shiftClamp (Set.inclusion Ioc_subset_Icc_self s, t)) := by
   have hpath0 := congrFun
-    (eq_of_zero_of_inclusion_Ioc_Icc
+    (eq_of_eq_at_zero_of_eq_on_Ioc
       (g₁ := fun u => CStarCone.toUnitIntervalMap (evalZeroMap Φ y).snd u)
       (g₂ := fun u => CStarCone.toUnitIntervalMap y.snd u 0)
       (by simp) (by simp))
@@ -487,11 +493,11 @@ def evalOneHomotopyEquiv (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) :
   invFun := (symmEquiv Φ).symm.toNonUnitalStarAlgHom.comp (inclZeroMap Φ.symm)
   left_inv := by
     rw [evalOneMap_eq_evalZeroMap_comp_symmEquiv]
-    simpa using ((StarHomotopyEquiv.ofStarAlgEquiv (symmEquiv Φ)).trans
+    simpa using ((symmEquiv Φ).toStarHomotopyEquiv.trans
       (evalZeroHomotopyEquiv Φ.symm)).left_inv
   right_inv := by
     rw [evalOneMap_eq_evalZeroMap_comp_symmEquiv]
-    simpa using ((StarHomotopyEquiv.ofStarAlgEquiv (symmEquiv Φ)).trans
+    simpa using ((symmEquiv Φ).toStarHomotopyEquiv.trans
       (evalZeroHomotopyEquiv Φ.symm)).right_inv
 
 @[simp] theorem evalOneHomotopyEquiv_toFun (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) :

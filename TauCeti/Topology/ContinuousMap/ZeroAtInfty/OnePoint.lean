@@ -35,9 +35,10 @@ punctured compact space `{x : K // x ≠ x₀}` and the evaluation-kernel subalg
   on any Hausdorff (`T2Space`) space `K` (without requiring compactness), extension of
   `g : C₀({x : K // x ≠ x₀}, β)` by zero at `x₀` to `C(K, β)`, with continuity of
   `Function.extend`, algebraic simp lemmas, and injectivity; and when `K` is both compact and
-  Hausdorff, the `toOnePoint` formula (`extendZero_eq_toOnePoint_comp`), range characterization,
-  two-sided inverse identities with `restrictComplSingleton`, and sup-metric isometry / norm
-  preservation;
+  Hausdorff, the `toOnePoint` formula (`extendZero_eq_toOnePoint_comp`), range characterization, and
+  two-sided inverse identities with `restrictComplSingleton`, together with sup-metric isometry
+  when `β` is a pointed pseudometric space and supremum-norm preservation when `β` is a seminormed
+  additive commutative group;
 * `ContinuousMap.restrictComplSingletonStarAlgEquiv`: the star-algebra isomorphism
   `evalKerSubalgebra S A x₀ ≃⋆ₐ[S] C₀({x : K // x ≠ x₀}, A)` for compact Hausdorff `K`, which is
   an isometry (`ContinuousMap.isometry_restrictComplSingletonStarAlgEquiv`) when `A` carries a
