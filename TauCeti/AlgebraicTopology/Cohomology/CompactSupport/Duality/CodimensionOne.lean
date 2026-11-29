@@ -44,14 +44,14 @@ theorem isZero_singularHomology_codim_one_of_simplyConnectedSpace
   have h₁ := isZero_singularHomologyFunctor_ulift_of_subsingleton_homotopyGroup
     (X := TopCat.of M) (fun _ ↦ subsingleton_homotopyGroup_of_lt_two x) ℤ one_ne_zero
     (by decide : 1 < 2)
-  have : Subsingleton (_ ⟶ L) := ⟨h₁.eq_of_src⟩
-  have hc := ((TopCat.of M).singularKroneckerEquivOne
-    (R := ModuleCat.of ℤ (ULift.{0} ℤ)) L).injective.subsingleton
+  have hc := (TopCat.of M).isZero_singularCohomology_of_projective_homology_lt L (fun j hj ↦ by
+    obtain rfl : j = 0 := by omega
+    exact ModuleCat.projective_of_free (Module.Free.chooseBasis ℤ _)) h₁
   rw [ModuleCat.isZero_iff_subsingleton]
   refine @Function.Surjective.subsingleton _ _ _ ?_
     (o.bijective_singularCapAddHom_fundamentalClass hd L 1 q (Nat.add_comm ..)).2
   -- The two cohomology constructions use the module and preadditive ℤ-linear structures.
-  convert hc using 2
+  convert ModuleCat.subsingleton_of_isZero hc using 2
   congr 1
   exact Subsingleton.elim _ _
 
