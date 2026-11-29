@@ -250,11 +250,15 @@ theorem simpleHolding_clip_Ioc_mul {τ : ℕ → ι} {n : ℕ} {a : ℕ → Ω �
     {s t : ι} (hst : s ≤ t) (ξ : Ω → ℝ) (u : ι) (ω : Ω) :
     simpleHolding (fun j ↦ (Set.projIcc s t hst (τ j) : ι)) n
         (fun j ω ↦ if τ j ≤ t then ξ ω * a j ω else 0) u ω =
-      (Set.Ioc s t).indicator (fun _ ↦ ξ ω * simpleHolding τ n a u ω) u := by
-  rw [simpleHolding_def, simpleHolding_def]
-  simp_rw [Set.indicator_Ioc_projIcc_ite_le hst (fun _ ↦ ξ ω * _),
-    Set.indicator_const_mul]
-  by_cases hu : u ∈ Set.Ioc s t <;> simp [hu, mul_sum]
+      (Set.Ioc s t).indicator (fun x ↦ ξ ω * simpleHolding τ n a x ω) u := by
+  rw [simpleHolding_def]
+  simp_rw [Set.indicator_Ioc_projIcc_ite_le hst]
+  rw [← Finset.sum_apply u]
+  have hsum := congrFun (map_sum (Set.indicatorHom ℝ (Set.Ioc s t))
+    (fun j ↦ (Set.Ioc (τ j) (τ (j + 1))).indicator fun _ ↦ ξ ω * a j ω) (range n)).symm u
+  dsimp only [Set.indicatorHom, AddMonoidHom.coe_mk, ZeroHom.coe_mk] at hsum
+  refine hsum.trans (congrFun (Set.indicator_congr fun x _ ↦ ?_) u)
+  simp_rw [Finset.sum_apply, Set.indicator_const_mul, ← mul_sum, simpleHolding_def]
 
 /-- Clipping a simple holding `(τ, n, a)` on a monotone grid to `(s, t]` via
 `Set.projIcc s t hst ∘ τ` and multiplying by `ξ` factors `ξ` out of the `(s, t]` gain

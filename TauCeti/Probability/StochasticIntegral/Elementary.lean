@@ -100,14 +100,14 @@ private theorem bounded_positions (j : ℕ) : ∃ C : ℝ, ∀ ω, |K.positions 
   · exact ⟨0, fun ω ↦ by simp [positions, hj]⟩
 
 private theorem exists_bound_positions : ∃ C : ℝ, ∀ j ω, ‖K.positions j ω‖ ≤ C := by
-  choose C hC using K.bounded_positions
-  refine ⟨∑ i ∈ range K.n, max (C i) 0, fun j ω ↦ ?_⟩
+  choose C hC using K.bounded_height
+  obtain ⟨M, hM⟩ := Finite.bddAbove_range C
+  refine ⟨max M 0, fun j ω ↦ ?_⟩
   by_cases hj : j < K.n
-  · rw [Real.norm_eq_abs]
-    exact (hC j ω).trans ((le_max_left _ _).trans
-      (single_le_sum (fun _ _ ↦ le_max_right _ _) (mem_range.mpr hj)))
+  · rw [K.positions_eq ⟨j, hj⟩, Real.norm_eq_abs]
+    exact (hC ⟨j, hj⟩ ω).trans ((hM ⟨⟨j, hj⟩, rfl⟩).trans (le_max_left _ _))
   · rw [K.positions_of_le (not_lt.mp hj), Pi.zero_apply, norm_zero]
-    exact sum_nonneg fun _ _ ↦ le_max_right _ _
+    exact le_max_right _ _
 
 /-- The predictable process represented by the bounded positions and their half-open
 trading intervals. It vanishes outside the finite grid. -/
@@ -195,13 +195,9 @@ theorem isStronglyPredictable : IsStronglyPredictable ℱ K.toProcess :=
 
 /-- The represented process has one deterministic bound, independent of time and sample. -/
 theorem exists_bound_toProcess : ∃ C : ℝ, ∀ t ω, |K.toProcess t ω| ≤ C := by
-  choose C hC using K.bounded_height
-  refine ⟨∑ i, |C i|, fun t ω ↦ ?_⟩
-  rw [K.toProcess_def]
-  refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun i _ ↦ ?_)
-  by_cases ht : t ∈ Set.Ioc (K.grid i.castSucc) (K.grid i.succ)
-  · simpa [ht] using (hC i ω).trans (le_abs_self _)
-  · simp [ht]
+  obtain ⟨C, hC⟩ := K.exists_bound_positions
+  exact ⟨max C 0, fun t ω ↦ Real.norm_eq_abs _ ▸
+    Finance.norm_simpleHolding_le (K.monotone_dates.monotoneOn _) t ω fun j _ ↦ hC j ω⟩
 
 /-- The holding is zero at the initial time, which belongs to no trading interval. -/
 @[simp high]
@@ -526,7 +522,7 @@ namespace ElementaryProcess
 variable {ℱ : Filtration ℝ≥0 mΩ} (H : ElementaryProcess ℱ)
 
 /-- The represented real-valued predictable process of an `ElementaryProcess`. -/
-def toProcess : ℝ≥0 → Ω → ℝ := H.val
+abbrev toProcess : ℝ≥0 → Ω → ℝ := (H : ℝ≥0 → Ω → ℝ)
 
 /-- Existence of a finite-grid `ElementaryIntegrand` representing `H.toProcess`. -/
 theorem exists_integrand : ∃ K : ElementaryIntegrand ℱ, K.toProcess = H.toProcess :=
@@ -544,16 +540,38 @@ end ElementaryProcess
 @[simp]
 theorem ElementaryIntegrand.toProcess_toElementaryProcess {ℱ : Filtration ℝ≥0 mΩ}
     (K : ElementaryIntegrand ℱ) : K.toElementaryProcess.toProcess = K.toProcess := by
-  rw [ElementaryProcess.toProcess, ElementaryIntegrand.toElementaryProcess]
+  rw [ElementaryIntegrand.toElementaryProcess]
 
 namespace ElementaryProcess
 
-variable {ℱ : Filtration ℝ≥0 mΩ} (H : ElementaryProcess ℱ)
+variable {ℱ : Filtration ℝ≥0 mΩ}
+
+/-- Elementary integration against `X` as an `ℝ`-linear map on `ElementaryProcess ℱ`. -/
+def integralLinearMap (X : ℝ≥0 → Ω → ℝ) : ElementaryProcess ℱ →ₗ[ℝ] (ℝ≥0 → Ω → ℝ) where
+  toFun H := H.exists_integrand.choose.integral X
+  map_add' H K := by
+    obtain ⟨M, hMp, hMi⟩ :=
+      H.exists_integrand.choose.exists_toProcess_add_integral_add K.exists_integrand.choose
+    have hHK : (H + K).exists_integrand.choose.toProcess = M.toProcess :=
+      (H + K).exists_integrand.choose_spec.trans <| by
+        simp [H.exists_integrand.choose_spec, K.exists_integrand.choose_spec, hMp]
+    exact (ElementaryIntegrand.integral_congr_toProcess hHK X).trans (hMi X)
+  map_smul' c H := by
+    have hcH : (c • H).exists_integrand.choose.toProcess =
+        (c • H.exists_integrand.choose).toProcess := by
+      ext t ω
+      rw [congrFun (congrFun (c • H).exists_integrand.choose_spec t) ω]
+      simp [H.exists_integrand.choose_spec]
+    refine (ElementaryIntegrand.integral_congr_toProcess hcH X).trans ?_
+    ext t ω
+    exact (H.exists_integrand.choose).integral_smul c X t ω
+
+variable (H : ElementaryProcess ℱ)
 
 /-- The elementary integral of an `ElementaryProcess` against an arbitrary real process `X`,
 independent of the choice of finite-grid presentation. -/
-def integral (X : ℝ≥0 → Ω → ℝ) : ℝ≥0 → Ω → ℝ :=
-  H.exists_integrand.choose.integral X
+abbrev integral (X : ℝ≥0 → Ω → ℝ) : ℝ≥0 → Ω → ℝ :=
+  integralLinearMap X H
 
 /-- Every `ElementaryProcess` has a monotone-grid, left-measurable, uniformly bounded
 simple-holding presentation with the same represented process and elementary integrals. -/
@@ -601,77 +619,6 @@ theorem integral_ofSimpleHolding {τ : ℕ → ℝ≥0} {n : ℕ} {a : ℕ → �
     (hb : ∀ j < n, ∃ C : ℝ, ∀ ω, |a j ω| ≤ C) (X : ℝ≥0 → Ω → ℝ) (t : ℝ≥0) (ω : Ω) :
     (ofSimpleHolding hτ ha hb).integral X t ω = Finance.simpleGains τ n a X t ω := by
   rw [ofSimpleHolding, integral_toElementaryProcess, ElementaryIntegrand.integral_ofSimpleHolding]
-
-/-- The zero `ElementaryProcess` represents the zero process. -/
-@[simp]
-theorem toProcess_zero : (0 : ElementaryProcess ℱ).toProcess = 0 := by
-  simp [toProcess]
-
-/-- Addition of `ElementaryProcess`es agrees with addition of represented processes. -/
-@[simp]
-theorem toProcess_add (H K : ElementaryProcess ℱ) :
-    (H + K).toProcess = H.toProcess + K.toProcess := by
-  simp [toProcess]
-
-/-- Negation of an `ElementaryProcess` agrees with negation of represented processes. -/
-@[simp]
-theorem toProcess_neg (H : ElementaryProcess ℱ) : (-H).toProcess = -H.toProcess := by
-  simp [toProcess]
-
-/-- Subtraction of `ElementaryProcess`es agrees with subtraction of represented processes. -/
-@[simp]
-theorem toProcess_sub (H K : ElementaryProcess ℱ) :
-    (H - K).toProcess = H.toProcess - K.toProcess := by
-  simp [toProcess]
-
-/-- Scalar multiplication of an `ElementaryProcess` agrees with scalar multiplication of
-represented processes. -/
-@[simp]
-theorem toProcess_smul (c : ℝ) (H : ElementaryProcess ℱ) :
-    (c • H).toProcess = c • H.toProcess := by
-  simp [toProcess]
-
-/-- The elementary integral of zero is zero. -/
-@[simp]
-theorem integral_zero (X : ℝ≥0 → Ω → ℝ) : (0 : ElementaryProcess ℱ).integral X = 0 := by
-  have h := integral_eq_of_toProcess (H := (0 : ElementaryProcess ℱ)) (K := 0)
-    (by ext t ω; simp) X
-  ext t ω
-  simpa using congrFun (congrFun h t) ω
-
-/-- Elementary integration is additive on `ElementaryProcess`. -/
-@[simp]
-theorem integral_add (H K : ElementaryProcess ℱ) (X : ℝ≥0 → Ω → ℝ) :
-    (H + K).integral X = H.integral X + K.integral X := by
-  obtain ⟨M, hMp, hMi⟩ :=
-    H.exists_integrand.choose.exists_toProcess_add_integral_add K.exists_integrand.choose
-  rw [integral_eq_of_toProcess (hMp.trans (congrArg₂ (· + ·) H.exists_integrand.choose_spec
-    K.exists_integrand.choose_spec)) X, hMi X]
-  rfl
-
-/-- Elementary integration commutes with scalar multiplication on `ElementaryProcess`. -/
-@[simp]
-theorem integral_smul (c : ℝ) (H : ElementaryProcess ℱ) (X : ℝ≥0 → Ω → ℝ) :
-    (c • H).integral X = c • H.integral X := by
-  rw [integral_eq_of_toProcess (K := c • H.exists_integrand.choose) (by
-    ext t ω; simp [H.exists_integrand.choose_spec]) X]
-  ext t ω
-  exact (H.exists_integrand.choose).integral_smul c X t ω
-
-/-- Elementary integration commutes with negation on `ElementaryProcess`. -/
-@[simp]
-theorem integral_neg (H : ElementaryProcess ℱ) (X : ℝ≥0 → Ω → ℝ) :
-    (-H).integral X = -H.integral X := by
-  have h : (-H : ElementaryProcess ℱ) = (-1 : ℝ) • H := by ext; simp
-  rw [h, integral_smul]
-  ext t ω
-  simp
-
-/-- Elementary integration commutes with subtraction on `ElementaryProcess`. -/
-@[simp]
-theorem integral_sub (H K : ElementaryProcess ℱ) (X : ℝ≥0 → Ω → ℝ) :
-    (H - K).integral X = H.integral X - K.integral X := by
-  rw [sub_eq_add_neg, integral_add, integral_neg, sub_eq_add_neg]
 
 /-- Elementary processes are strongly predictable on the original filtration. -/
 theorem isStronglyPredictable : IsStronglyPredictable ℱ H.toProcess := by
@@ -725,7 +672,7 @@ def monoFiltration {𝒢 : Filtration ℝ≥0 mΩ} (hℱ𝒢 : ℱ ≤ 𝒢) : E
 @[simp]
 theorem toProcess_monoFiltration {𝒢 : Filtration ℝ≥0 mΩ} (hℱ𝒢 : ℱ ≤ 𝒢) :
     (H.monoFiltration hℱ𝒢).toProcess = H.toProcess := by
-  rw [monoFiltration, toProcess]
+  rw [monoFiltration]
 
 /-- Enlarging the filtration does not change the elementary integral. -/
 @[simp]
@@ -764,6 +711,17 @@ theorem integral_clipIocMul {s t : ℝ≥0} (hst : s ≤ t)
   rw [clipIocMul, integral_toElementaryProcess, ElementaryIntegrand.integral_clipIocMul]
   rfl
 
+/-- Clipping an `ElementaryProcess` to an empty interval `(t, t]` produces `0`. -/
+@[simp]
+theorem clipIocMul_self {t : ℝ≥0} (ht : t ≤ t)
+    {ξ : Ω → ℝ} (hξ : StronglyMeasurable[ℱ t] ξ) {Cξ : ℝ} (hCξ : ∀ ω, ‖ξ ω‖ ≤ Cξ) :
+    H.clipIocMul ht hξ hCξ = 0 := by
+  ext u ω
+  rw [toProcess_clipIocMul]
+  simp only [ZeroMemClass.coe_zero, Pi.zero_apply, ite_eq_right_iff, and_imp]
+  intro htu hut
+  exact absurd (htu.trans_le hut) (lt_irrefl t)
+
 /-- A one-interval elementary process. The height is selected at `s`, not at `t`. -/
 def single (s t : ℝ≥0) (hst : s ≤ t) (a : Ω → ℝ)
     (ha : StronglyMeasurable[ℱ s] a) (hb : ∃ C : ℝ, ∀ ω, |a ω| ≤ C) :
@@ -785,6 +743,14 @@ theorem integral_single (s t : ℝ≥0) (hst : s ≤ t) (a : Ω → ℝ)
     (X : ℝ≥0 → Ω → ℝ) (u : ℝ≥0) (ω : Ω) :
     (single s t hst a ha hb).integral X u ω = a ω * (X (min t u) ω - X (min s u) ω) := by
   rw [single, integral_toElementaryProcess, ElementaryIntegrand.integral_single]
+
+/-- A single-interval elementary process on an empty interval `(t, t]` is `0`. -/
+@[simp]
+theorem single_self (t : ℝ≥0) (ht : t ≤ t) (a : Ω → ℝ)
+    (ha : StronglyMeasurable[ℱ t] a) (hb : ∃ C : ℝ, ∀ ω, |a ω| ≤ C) :
+    single t t ht a ha hb = 0 := by
+  ext u ω
+  simp
 
 end ElementaryProcess
 
