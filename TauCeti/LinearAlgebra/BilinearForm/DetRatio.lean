@@ -132,6 +132,7 @@ variable {K V W : Type*} [Field K]
   [AddCommGroup W] [Module K W] [Module.Finite K W]
 
 /-- The determinant ratio of two product forms is the product of the factor ratios. -/
+@[simp]
 theorem LinearMap.BilinForm.detRatio_prod (A A' : BilinForm K V) (B B' : BilinForm K W) :
     (A.prod B).detRatio (A'.prod B') = A.detRatio A' * B.detRatio B' := by
   let a := Module.finBasis K V
