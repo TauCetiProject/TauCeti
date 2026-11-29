@@ -100,11 +100,6 @@ def neighbourhoodSpec : (Neighbourhood R Ω)ᵒᵖ ⥤
     exact Spec.map_comp (CommRingCat.ofHom g.unop.hom.left.hom.toRingHom)
       (CommRingCat.ofHom f.unop.hom.left.hom.toRingHom)
 
-private theorem neighbourhoodSpec_map_left_eq {B C : (Neighbourhood R Ω)ᵒᵖ} (f : B ⟶ C) :
-    ((neighbourhoodSpec R Ω).map f).hom.left =
-      Spec.map (CommRingCat.ofHom f.unop.hom.left.hom.toRingHom) :=
-  neighbourhoodSpecMap_left R Ω f
-
 /-- A pointed algebra gives the corresponding étale spectrum morphism. -/
 theorem neighbourhoodSpec_obj_obj (B : Neighbourhood R Ω) :
     ((neighbourhoodSpec R Ω).obj (op B)).obj =
@@ -121,11 +116,21 @@ theorem neighbourhoodSpec_obj_val_left (B : Neighbourhood R Ω) :
       Spec.map (CommRingCat.ofHom B.point.toRingHom) :=
   Category.comp_id _
 
-/-- A pointed refinement acts by the spectrum map on underlying schemes. -/
+/-- A refinement acts by the spectrum of its algebra map, after identifying
+the source and target with their affine spectra. -/
 theorem neighbourhoodSpec_map_left {B C : (Neighbourhood R Ω)ᵒᵖ} (f : B ⟶ C) :
-    HEq ((neighbourhoodSpec R Ω).map f).hom.left
-      (Spec.map (CommRingCat.ofHom f.unop.hom.left.hom.toRingHom)) :=
-  heq_of_eq (neighbourhoodSpec_map_left_eq R Ω f)
+    ((neighbourhoodSpec R Ω).map f).hom.left ≫
+        eqToHom (congrArg (fun U : (Spec (.of R)).Etale ↦ U.left)
+          (neighbourhoodSpec_obj_obj R Ω C.unop)) =
+      eqToHom (congrArg (fun U : (Spec (.of R)).Etale ↦ U.left)
+          (neighbourhoodSpec_obj_obj R Ω B.unop)) ≫
+        Spec.map (CommRingCat.ofHom f.unop.hom.left.hom.toRingHom) := by
+  -- The two object identifications reduce to reflexivity here, where the functor
+  -- can be unfolded.
+  change (neighbourhoodSpecMap R Ω f).hom.left ≫ 𝟙 _ =
+    𝟙 _ ≫ Spec.map (CommRingCat.ofHom f.unop.hom.left.hom.toRingHom)
+  exact (Category.comp_id _).trans ((neighbourhoodSpecMap_left R Ω f).trans
+    (Category.id_comp _).symm)
 
 instance : (neighbourhoodSpec R Ω).Faithful where
   map_injective {B C} {f g} h := by
@@ -133,8 +138,8 @@ instance : (neighbourhoodSpec R Ω).Faithful where
     apply Neighbourhood.hom_ext
     apply AlgHom.toRingHom_injective
     exact congrArg CommRingCat.Hom.hom (Spec.map_injective
-      ((neighbourhoodSpec_map_left_eq R Ω f).symm.trans <|
-        (congrArg (fun k ↦ k.hom.left) h).trans (neighbourhoodSpec_map_left_eq R Ω g)))
+      ((neighbourhoodSpecMap_left R Ω f).symm.trans <|
+        (congrArg (fun k ↦ k.hom.left) h).trans (neighbourhoodSpecMap_left R Ω g)))
 
 instance : (neighbourhoodSpec R Ω).Full where
   map_surjective {B C} g := by
@@ -150,7 +155,7 @@ instance : (neighbourhoodSpec R Ω).Full where
     refine ⟨(Neighbourhood.homMk' φ h).op, ?_⟩
     apply Functor.Elements.hom_ext
     apply MorphismProperty.Over.Hom.ext
-    rw [neighbourhoodSpec_map_left_eq, Quiver.Hom.unop_op, Neighbourhood.homMk'_hom_left_hom]
+    erw [neighbourhoodSpecMap_left, Quiver.Hom.unop_op, Neighbourhood.homMk'_hom_left_hom]
     exact hφ
 
 private theorem exists_affine_pointedNeighbourhood (U : (geometricPoint R Ω).fiber.Elements) :
@@ -219,7 +224,7 @@ private def neighbourhoodOverIso :
       Spec.map (CommRingCat.ofHom f.unop.hom.left.hom.toRingHom) := rfl
   have hg : ((neighbourhoodOverDiagram R Ω).map f).left =
       Spec.map (CommRingCat.ofHom f.unop.hom.left.hom.toRingHom) :=
-    neighbourhoodSpec_map_left_eq R Ω f
+    neighbourhoodSpecMap_left R Ω f
   exact (congrArg₂ (· ≫ ·) hm h₂).trans
     ((Category.comp_id _).trans ((Category.id_comp _).symm.trans
       (congrArg₂ (· ≫ ·) h₁ hg).symm))
