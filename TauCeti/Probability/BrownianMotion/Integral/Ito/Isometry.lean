@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
 public import TauCeti.Probability.BrownianMotion.Integral.L2
+import TauCeti.Algebra.Group.Indicator
 import TauCeti.Analysis.Normed.Group.Real
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -14,7 +15,6 @@ import TauCeti.Probability.BrownianMotion.Integral.Energy.Basic
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Substitution
 import TauCeti.Probability.BrownianMotion.Integral.Process
 import TauCeti.Probability.BrownianMotion.Integral.Simple
-import TauCeti.Probability.BrownianMotion.Martingale
 import TauCeti.Probability.Finance.SimpleStrategy.Approximation
 import TauCeti.Probability.Martingale.ContinuousLimit
 
@@ -38,11 +38,13 @@ constructs the Itô integral of `H` against `W` and proves the Itô isometry.
   martingale.
 * `TauCeti.Probability.IsItoIntegral.memLp`, `TauCeti.Probability.IsItoIntegral.eLpNorm_eq`,
   `TauCeti.Probability.IsItoIntegral.integral_sq`, `eLpNorm_sub_eq`,
-  `eLpNorm_simpleGains_sub_eq`, `integral_mul`, `integral_sub_sq`,
-  `predictableMeasure_withDensity_Ioc_prod`, `eq_predictableMeasure_withDensity_iff`: `L²(P)`
-  membership, the Itô isometry (in `L²` norm, Bochner square, polarized, `(s, t]`-increment, and
-  elementary-strategy comparison forms) under finite-horizon square integrability, and the
-  weighted predictable-measure rectangle formula and uniqueness characterization of
+  `eLpNorm_simpleGains_sub_eq`, `integral_mul`, `memLp_sub_restrict`, `setIntegral_sq_sub`,
+  `integral_sub_sq`, `predictableMeasure_withDensity_Ioc_prod`,
+  `eq_predictableMeasure_withDensity_iff`, `condExp_sq_sub`: `L²(P)` membership (including
+  restricted `(s, t]`-increment membership), the Itô isometry (in `L²` norm, Bochner square,
+  polarized, `(s, t]`-increment, set-integral, conditional-expectation, and elementary-strategy
+  comparison forms) under finite-horizon square integrability, and the weighted predictable-measure
+  rectangle formula and uniqueness characterization of
   `(ℱ.predictableMeasure P T).withDensity (fun p ↦ ‖H p.1 p.2‖ₑ ^ 2)` by its increment energy on
   predictable rectangles.
 
@@ -90,7 +92,6 @@ private structure SimpleHoldingApprox {Ω : Type*} {mΩ : MeasurableSpace Ω}
   tau_zero : ∀ m, τ m 0 = 0
   strictMonoOn : ∀ m, StrictMonoOn (τ m) (Iic (n m))
   stronglyMeasurable : ∀ m j, j < n m → StronglyMeasurable[ℱ (τ m j)] (a m j)
-  height_memLp : ∀ m j, j < n m → MemLp (a m j) 2 P
   norm_le : ∀ m j, j < n m → ∀ ω, ‖a m j ω‖ ≤ C m
   martingale : ∀ m, Martingale (Finance.simpleGains (τ m) (n m) (a m) W) ℱ P
   memLp : ∀ m T, MemLp (Finance.simpleGains (τ m) (n m) (a m) W T) 2 P
@@ -100,36 +101,6 @@ private structure SimpleHoldingApprox {Ω : Type*} {mΩ : MeasurableSpace Ω}
   tendsto_l2Integral : ∀ T, Tendsto (fun m ↦ (memLp m T).toLp
     (Finance.simpleGains (τ m) (n m) (a m) W T)) atTop
     (𝓝 (hW.l2Integral T ((hH.memLp_predictableMeasure T).toLp (Function.uncurry H))))
-
-private theorem tendsto_l2Integral_simpleGains
-    (hW : IsFilteredPreBrownianReal ℱ W P)
-    (hH_pred : IsStronglyPredictable ℱ H) {T : ℝ≥0}
-    (hH : MemLp (Function.uncurry H) 2 ((timeMeasure T).prod P))
-    {n : ℕ → ℕ} {τ : ℕ → ℕ → ℝ≥0} {a : ℕ → ℕ → Ω → ℝ}
-    (hτ : ∀ m, MonotoneOn (τ m) (Iic (n m)))
-    (ha : ∀ m j, j < n m → StronglyMeasurable[ℱ (τ m j)] (a m j))
-    (ha₂ : ∀ m j, j < n m → MemLp (a m j) 2 P)
-    (herr : Tendsto (fun m ↦ eLpNorm
-      (fun p ↦ Finance.simpleHolding (τ m) (n m) (a m) p.1 p.2 - H p.1 p.2) 2
-        ((timeMeasure T).prod P)) atTop (𝓝 0)) :
-    letI := (hW.hasLaw_eval 0).isProbabilityMeasure
-    Tendsto (fun m ↦ (hW.memLp_simpleGains (hτ m) (ha m) (ha₂ m) T).toLp
-      (Finance.simpleGains (τ m) (n m) (a m) W T)) atTop
-      (𝓝 (hW.l2Integral T
-        (((ℱ.memLp_predictableMeasure_iff P hH_pred T 2).mpr hH).toLp (Function.uncurry H)))) := by
-  let := (hW.hasLaw_eval 0).isProbabilityMeasure
-  have hu : Tendsto (fun m ↦ (Finance.memLp_simpleHolding_predictableMeasure (ha m) (ha₂ m) T).toLp
-      (Function.uncurry (Finance.simpleHolding (τ m) (n m) (a m)))) atTop
-      (𝓝 (((ℱ.memLp_predictableMeasure_iff P hH_pred T 2).mpr hH).toLp (Function.uncurry H))) := by
-    rw [tendsto_iff_edist_tendsto_0]
-    refine herr.congr fun m ↦ ?_
-    rw [Lp.edist_toLp_toLp, ℱ.eLpNorm_predictableMeasure P
-      ((Finance.isStronglyPredictable_simpleHolding (ha m)).sub hH_pred) T 2]
-    simp only [Function.uncurry_def, Pi.sub_def]
-  exact (((hW.l2Integral T).continuous.tendsto _).comp hu).congr fun m ↦
-    hW.l2Integral_simpleHolding (hτ m) (ha m) T
-      (Finance.memLp_simpleHolding_predictableMeasure (ha m) (ha₂ m) T)
-      (hW.memLp_simpleGains (hτ m) (ha m) (ha₂ m) T)
 
 private theorem SimpleHoldingApprox.tendsto_energy
     {hW : IsFilteredPreBrownianReal ℱ W P} {hH : BrownianIntegrable ℱ P H}
@@ -158,12 +129,16 @@ private theorem exists_simpleHoldingApprox
   have ha₂ (m j : ℕ) (hj : j < n m) : MemLp (a m j) 2 P :=
     MemLp.of_bound ((ha m j hj).mono (ℱ.le _)).aestronglyMeasurable (C m)
       (.of_forall (hb m j hj))
-  exact ⟨⟨n, τ, a, C, hτ₀, hτ, ha, ha₂, hb,
+  have ha_mem (T : ℝ≥0) (m : ℕ) :
+      MemLp (Function.uncurry (Finance.simpleHolding (τ m) (n m) (a m))) 2
+        (ℱ.predictableMeasure P T) :=
+    Finance.memLp_simpleHolding_predictableMeasure (ha m) (ha₂ m) T
+  exact ⟨⟨n, τ, a, C, hτ₀, hτ, ha, hb,
     fun m ↦ hW.martingale.simpleGains_of_bdd (hτ m).monotoneOn (ha m) fun j hj ↦
       ⟨C m, .of_forall fun ω ↦ by simpa [Real.norm_eq_abs] using hb m j hj ω⟩,
-    fun m T ↦ hW.memLp_simpleGains (hτ m).monotoneOn (ha m) (ha₂ m) T, herr, fun T ↦
-      tendsto_l2Integral_simpleGains hW hH.isStronglyPredictable (hH.memLp_timeMeasure T)
-        (fun m ↦ (hτ m).monotoneOn) ha ha₂ (herr T)⟩⟩
+    fun m T ↦ hW.memLp_simpleGains_of_predictableMeasure (hτ m).monotoneOn (ha m) T (ha_mem T m),
+    herr, fun T ↦ hW.tendsto_l2Integral_simpleGains hH.isStronglyPredictable
+      (hH.memLp_timeMeasure T) (fun m ↦ (hτ m).monotoneOn) ha (ha_mem T) (herr T)⟩⟩
 
 private structure ItoIntegralApprox {Ω : Type*} {mΩ : MeasurableSpace Ω}
     (ℱ : Filtration ℝ≥0 mΩ) (P : Measure Ω) (W H : ℝ≥0 → Ω → ℝ)
@@ -266,17 +241,13 @@ theorem IsItoIntegral.ae_eq_l2Integral (hW : IsFilteredPreBrownianReal ℱ W P)
   have henergy (ε : ℝ≥0∞) (hε : 0 < ε) : Tendsto (fun m ↦ P {ω | ε ≤ ∫⁻ s,
       ‖Finance.simpleHolding (h.τ m) (h.n m) (h.a m) s ω - H s ω‖ₑ ^ 2 ∂timeMeasure T})
       atTop (𝓝 0) :=
-    (h.tendsto_energy T ε hε).congr'
-      (MeasureTheory.eventuallyEq_measure_lintegral_of_ae_prod
-        (.of_forall fun m ↦ hKH_prod.mono fun p hp ↦
-          congrArg (‖Finance.simpleHolding (h.τ m) (h.n m) (h.a m) p.1 p.2 - ·‖ₑ ^ 2) hp))
+    MeasureTheory.tendsto_measure_lintegral_enorm_sub_sq_of_ae_prod hKH_prod
+      (h.tendsto_energy T ε hε)
   have hLp : (hK_bi.memLp_predictableMeasure T).toLp (Function.uncurry K) =
       ((ℱ.memLp_predictableMeasure_iff P hI.isStronglyPredictable T 2).mpr hH).toLp
         (Function.uncurry H) :=
-    Lp.ext <| (hK_bi.memLp_predictableMeasure T).coeFn_toLp.trans <|
-      ((ℱ.ae_eq_predictableMeasure_iff P hK_bi.isStronglyPredictable.measurable
-        hI.isStronglyPredictable.measurable T).2 hKH_prod).trans
-        ((ℱ.memLp_predictableMeasure_iff P hI.isStronglyPredictable T 2).mpr hH).coeFn_toLp.symm
+    MemLp.toLp_congr _ _ ((ℱ.ae_eq_predictableMeasure_iff P hK_bi.isStronglyPredictable.measurable
+      hI.isStronglyPredictable.measurable T).2 hKH_prod)
   simpa only [hLp] using hI.ae_eq_of_tendstoInMeasure hW (fun m ↦ (h.strictMonoOn m).monotoneOn)
     h.stronglyMeasurable henergy (h.tendstoInMeasure_l2Integral T)
 
@@ -308,12 +279,9 @@ theorem IsItoIntegral.eLpNorm_eq (hI : IsItoIntegral ℱ P W H I)
     eLpNorm (I t) 2 P = eLpNorm (Function.uncurry H) 2 ((timeMeasure t).prod P) := by
   have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
   have hHp := (ℱ.memLp_predictableMeasure_iff P hI.isStronglyPredictable t 2).mpr hH
-  have hiso := congrArg ENNReal.ofReal ((hW.l2Integral t).norm_map (hHp.toLp (Function.uncurry H)))
-  rw [Lp.norm_def, Lp.norm_def, ENNReal.ofReal_toReal (Lp.memLp _).eLpNorm_ne_top,
-    ENNReal.ofReal_toReal (Lp.memLp _).eLpNorm_ne_top] at hiso
-  rw [eLpNorm_congr_ae (hI.ae_eq_l2Integral hW hH), hiso,
-    eLpNorm_congr_ae hHp.coeFn_toLp,
-    ℱ.eLpNorm_predictableMeasure P hI.isStronglyPredictable t 2]
+  rw [eLpNorm_congr_ae (hI.ae_eq_l2Integral hW hH), ← Lp.eNorm_def,
+    (hW.l2Integral t).eNorm_map (hHp.toLp (Function.uncurry H)),
+    Lp.eNorm_toLp, ℱ.eLpNorm_predictableMeasure P hI.isStronglyPredictable t 2]
 
 /-- **The Itô isometry.** Against a pre-Brownian motion relative to the filtration, an Itô
 integral `I` of an integrand square-integrable through `t` satisfies
@@ -368,8 +336,7 @@ theorem eLpNorm_sub_eq (hW : IsFilteredPreBrownianReal ℱ W P)
       (Ioc s t ×ˢ (univ : Set Ω)).indicator (Function.uncurry H) (u, ω)) =
       fun p : ℝ≥0 × Ω ↦ (Ioc s t).indicator (H · p.2) p.1 := by
     ext ⟨u, ω⟩
-    rw [Function.uncurry_apply_pair, Set.prod_univ, ← Set.indicator_comp_right (fun r ↦ (r, ω))]
-    rfl
+    exact Set.indicator_prod_univ (Ioc s t) (Function.uncurry H) u ω
   simpa only [hL, hR] using heq
 
 /-- The `L²(P)` distance between the elementary gains of a left-measurable simple strategy on a
@@ -391,13 +358,27 @@ theorem eLpNorm_simpleGains_sub_eq (hW : IsFilteredPreBrownianReal ℱ W P)
       (ℱ.predictableMeasure P T) :=
     (ℱ.memLp_predictableMeasure_iff P (Finance.isStronglyPredictable_simpleHolding ha) T 2).mpr haH
   have hg_mem : MemLp (Finance.simpleGains γ n a W T) 2 P :=
-    (Lp.memLp _).ae_eq (hW.coeFn_l2Integral_simpleHolding hγ ha T ha_pred)
-  rw [← Lp.edist_toLp_toLp _ _ hg_mem (hI.memLp hW hK),
-    ← hW.l2Integral_simpleHolding hγ ha T ha_pred hg_mem,
-    hI.toLp_eq_l2Integral hW hK, (hW.l2Integral T).isometry.edist_eq, Lp.edist_toLp_toLp,
-    ℱ.eLpNorm_predictableMeasure P
-      ((Finance.isStronglyPredictable_simpleHolding ha).sub hI.isStronglyPredictable) T 2]
-  simp only [Function.uncurry_def, Pi.sub_def]
+    hW.memLp_simpleGains_of_predictableMeasure hγ ha T ha_pred
+  have hK_pred : MemLp (Function.uncurry K) 2 (ℱ.predictableMeasure P T) :=
+    (ℱ.memLp_predictableMeasure_iff P hI.isStronglyPredictable T 2).mpr hK
+  calc
+    eLpNorm (Finance.simpleGains γ n a W T - I T) 2 P
+      = edist (hg_mem.toLp (Finance.simpleGains γ n a W T)) ((hI.memLp hW hK).toLp (I T)) :=
+        (Lp.edist_toLp_toLp _ _ hg_mem (hI.memLp hW hK)).symm
+    _ = edist (hW.l2Integral T (ha_pred.toLp (Function.uncurry (Finance.simpleHolding γ n a))))
+          (hW.l2Integral T (hK_pred.toLp (Function.uncurry K))) := by
+        rw [hW.l2Integral_simpleHolding hγ ha T ha_pred hg_mem, hI.toLp_eq_l2Integral hW hK]
+    _ = edist (ha_pred.toLp (Function.uncurry (Finance.simpleHolding γ n a)))
+          (hK_pred.toLp (Function.uncurry K)) :=
+        (hW.l2Integral T).isometry.edist_eq _ _
+    _ = eLpNorm (Function.uncurry (Finance.simpleHolding γ n a) - Function.uncurry K) 2
+          (ℱ.predictableMeasure P T) :=
+        Lp.edist_toLp_toLp _ _ ha_pred hK_pred
+    _ = eLpNorm (fun p ↦ Finance.simpleHolding γ n a p.1 p.2 - K p.1 p.2) 2
+          ((timeMeasure T).prod P) := by
+        rw [ℱ.eLpNorm_predictableMeasure P
+          ((Finance.isStronglyPredictable_simpleHolding ha).sub hI.isStronglyPredictable) T 2]
+        rfl
 
 /-- **Polarized Itô isometry**: `E[I T · J T] = E[∫_{(0, T]} H K]` for integrands
 square-integrable through horizon `T`, without assuming path continuity of `W`. -/
@@ -410,14 +391,32 @@ theorem integral_mul (hW : IsFilteredPreBrownianReal ℱ W P)
   have hKp := (ℱ.memLp_predictableMeasure_iff P hJ.isStronglyPredictable T 2).mpr hK
   have hmap := (hW.l2Integral T).inner_map_map (hKp.toLp (Function.uncurry K))
     (hHp.toLp (Function.uncurry H))
+  have hRHS : ⟪hKp.toLp (Function.uncurry K), hHp.toLp (Function.uncurry H)⟫_ℝ =
+      ∫ p, ⟪K p.1 p.2, H p.1 p.2⟫_ℝ ∂ℱ.predictableMeasure P T := by
+    let : MeasurableSpace (ℝ≥0 × Ω) := ℱ.predictable
+    exact L2.toLp_inner_of_ae_eq hKp hHp.coeFn_toLp
   rw [← hJ.toLp_eq_l2Integral hW hK, ← hI.toLp_eq_l2Integral hW hH,
-    L2.inner_def, L2.inner_def] at hmap
+    L2.toLp_inner_of_ae_eq (hJ.memLp hW hK) (hI.memLp hW hH).coeFn_toLp, hRHS] at hmap
   simp only [RCLike.inner_apply, conj_trivial] at hmap
-  rw [← integral_congr_ae (((hI.memLp hW hH).coeFn_toLp.and (hJ.memLp hW hK).coeFn_toLp).mono
-      fun _ ⟨h1, h2⟩ ↦ congrArg₂ (· * ·) h1 h2), hmap,
-    integral_congr_ae ((hHp.coeFn_toLp.and hKp.coeFn_toLp).mono
-      fun _ ⟨h1, h2⟩ ↦ congrArg₂ (· * ·) h1 h2)]
-  exact ℱ.integral_predictableMeasure P (hI.isStronglyPredictable.mul hJ.isStronglyPredictable) T
+  exact hmap.trans (ℱ.integral_predictableMeasure P
+    (hI.isStronglyPredictable.mul hJ.isStronglyPredictable) T)
+
+/-- **`(s, t]`-increment square integrability on `ℱ s`-events**: for `s ≤ t` and any
+`ℱ s`-measurable event `A`, `I t - I s` is square integrable on `P.restrict A` whenever `H`
+is square integrable on `(s, t] × A`, without assuming path continuity of `W` or adaptedness of
+`I`. -/
+theorem memLp_sub_restrict (hI : IsItoIntegral ℱ P W H I)
+    (hW : IsFilteredPreBrownianReal ℱ W P) {s t : ℝ≥0} (hst : s ≤ t)
+    {A : Set Ω} (hA : MeasurableSet[ℱ s] A)
+    (hH : MemLp (Function.uncurry H) 2 (((timeMeasure t).prod P).restrict (Ioc s t ×ˢ A))) :
+    MemLp (fun ω ↦ I t ω - I s ω) 2 (P.restrict A) := by
+  let := (hW.hasLaw_eval 0).isProbabilityMeasure
+  have hS : MeasurableSet[ℱ.predictable] (Ioc s t ×ˢ A) := measurableSet_predictable_Ioc_prod s t hA
+  have hK_bi := brownianIntegrable_indicator_of_subset_Ioc_prod hI.isStronglyPredictable hS
+    (prod_mono (Ioc_subset_Ioc_left zero_le) (subset_univ A)) hH
+  have hmem := (hI.indicator_Ioc_prod hW hst hA).memLp hW (hK_bi.memLp_timeMeasure t)
+  simp only [min_self, min_eq_left hst] at hmem
+  exact (memLp_indicator_iff_restrict (ℱ.le s A hA).nullMeasurableSet).1 hmem
 
 /-- **Set-integral increment energy of the Brownian Itô integral**: for `s ≤ t` and any `ℱ s`-
 measurable event `A`, the set integral of `(I t - I s)²` over `A` equals the expected square energy
@@ -457,12 +456,9 @@ theorem integral_sub_sq (hW : IsFilteredPreBrownianReal ℱ W P)
   rw [setIntegral_univ, ← integral_indicator
     ((measurableSet_Ioc (a := s) (b := t)).prod MeasurableSet.univ)] at h
   refine h.trans (integral_congr_ae (.of_forall fun ⟨u, ω⟩ ↦ ?_))
-  change (Ioc s t ×ˢ (univ : Set Ω)).indicator (fun p ↦ H p.1 p.2 ^ 2) (u, ω) =
-    (Ioc s t).indicator (H · ω) u ^ 2
-  rw [Set.prod_univ, ← Set.indicator_comp_right (fun r ↦ (r, ω)),
-    ← Function.comp_apply (f := fun x : ℝ ↦ x ^ 2),
-    ← Set.indicator_comp_of_zero (g := fun x : ℝ ↦ x ^ 2) (zero_pow two_ne_zero)]
-  rfl
+  exact (Set.indicator_prod_univ (Ioc s t) (fun p : ℝ≥0 × Ω ↦ H p.1 p.2 ^ 2) u ω).trans
+    (congrFun (Set.indicator_comp_of_zero (g := fun x : ℝ ↦ x ^ 2) (s := Ioc s t) (f := (H · ω))
+      (zero_pow two_ne_zero)) u)
 
 /-- For `s ≤ t ≤ T` and any `ℱ s`-measurable event `A`, the weighted predictable measure
 `(ℱ.predictableMeasure P T).withDensity (fun p ↦ ‖H p.1 p.2‖ₑ ^ 2)` assigns to the predictable
@@ -551,14 +547,7 @@ theorem condExp_sq_sub (hI : IsItoIntegral ℱ P W H I)
       P[fun ω ↦ ∫ u in Ioc s t, H u ω ^ 2 ∂timeMeasure t | ℱ s] := by
   let := (hW.hasLaw_eval 0).isProbabilityMeasure
   have hI_mem : MemLp (fun ω ↦ I t ω - I s ω) 2 P := by
-    refine (hI.eLpNorm_sub_eq hW hst hH).trans_lt ?_
-    rw [eLpNorm_congr_ae (ae_of_all _ fun ⟨u, ω⟩ ↦ by
-      change (Ioc s t).indicator (H · ω) u =
-        (Ioc s t ×ˢ (univ : Set Ω)).indicator (Function.uncurry H) (u, ω)
-      rw [Set.prod_univ, ← Set.indicator_comp_right (fun r ↦ (r, ω))]
-      rfl)]
-    exact ((memLp_indicator_iff_restrict ((measurableSet_Ioc (a := s) (b := t)).prod
-      MeasurableSet.univ).nullMeasurableSet).2 hH)
+    simpa only [Measure.restrict_univ] using hI.memLp_sub_restrict hW hst MeasurableSet.univ hH
   have hprod_int : Integrable (fun p : ℝ≥0 × Ω ↦ H p.1 p.2 ^ 2)
       (((timeMeasure t).restrict (Ioc s t)).prod P) := by
     rw [Measure.restrict_prod_eq_prod_univ]

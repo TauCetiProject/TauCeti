@@ -159,10 +159,8 @@ theorem IsItoIntegral.indicator_Ioi_mul (hW : IsFilteredPreBrownianReal ℱ W P)
       (Measure.prod_mono (timeMeasure_mono (le_max_right s t)) le_rfl)
       (indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure_prod (fun _ ω ↦ ξ ω) s (max s t)))).mono
       fun p hp ↦ by dsimp only at hp ⊢; rw [hp]
-  refine ⟨n, τ, b, hτ, hb, fun ε hε ↦ (he ε hε).congr'
-    (MeasureTheory.eventuallyEq_measure_lintegral_of_ae_prod
-      (.of_forall fun k ↦ h_ae.mono fun p hp ↦
-        congrArg (‖Finance.simpleHolding (τ k) (n k) (b k) p.1 p.2 - ·‖ₑ ^ 2) hp)),
+  refine ⟨n, τ, b, hτ, hb, fun ε hε ↦
+    MeasureTheory.tendsto_measure_lintegral_enorm_sub_sq_of_ae_prod h_ae (he ε hε),
     by simpa only [min_eq_right (le_max_right s t)] using hg⟩
 
 /-- Restricting an integrand to `(u, ∞)` yields the post-`u` Itô integral

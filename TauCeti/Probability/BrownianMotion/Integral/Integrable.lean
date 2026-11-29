@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Probability.Finance.SimpleStrategy.Basic
 public import TauCeti.Probability.Process.TimeMeasure
 import Mathlib.MeasureTheory.Function.LpSeminorm.Prod
+import TauCeti.Algebra.Group.Indicator
 import TauCeti.Probability.Finance.SimpleStrategy.Energy
 
 /-!
@@ -210,8 +211,7 @@ theorem BrownianIntegrable.indicator_Ioi (hH : BrownianIntegrable ℱ P H) (s : 
     BrownianIntegrable ℱ P (fun u ω ↦ (Ioi s).indicator (H · ω) u) := by
   convert hH.indicator (measurableSet_predictable_Ioi_prod (i := s) MeasurableSet.univ) using 1
   ext u ω
-  rw [Set.prod_univ, ← Set.indicator_comp_right (fun r ↦ (r, ω))]
-  rfl
+  exact (Set.indicator_prod_univ (Ioi s) (Function.uncurry H) u ω).symm
 
 /-- Restriction to a predictable set preserves finite pathwise square energy. -/
 theorem LocallyBrownianIntegrable.indicator (hH : LocallyBrownianIntegrable ℱ P H)

@@ -83,9 +83,7 @@ theorem martingale_sq_sub_integral (hI : IsItoIntegral ℱ P W H I)
       simp only [Pi.add_apply, condExp_of_stronglyMeasurable (ℱ.le s) (hcomp_adapt s) hHs_int]
   filter_upwards [condExp_sub hI_mem.integrable_sq hH_prod.integral_prod_right (ℱ s),
     hinc, hcomp_cond] with ω h1 h2 h3
-  simp only [Pi.sub_apply] at h1
-  change P[(fun ω ↦ I t ω ^ 2) - fun ω ↦ ∫ u, H u ω ^ 2 ∂timeMeasure t | ℱ s] ω =
-    I s ω ^ 2 - ∫ u, H u ω ^ 2 ∂timeMeasure s
+  simp only [Pi.sub_def] at h1
   rw [h1, h2, h3]
   ring
 

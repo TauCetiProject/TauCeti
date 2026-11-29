@@ -213,7 +213,13 @@ theorem ite_Ioc (hW : IsFilteredPreBrownianReal ℱ W P)
       fun (t : ℝ≥0) ω ↦ (if (t : WithTop ℝ≥0) ≤ τ ω then H t ω else 0) -
         if (t : WithTop ℝ≥0) ≤ (σ ⊓ τ) ω then H t ω else 0 := by
     ext t ω
-    split_ifs <;> simp_all <;> grind
+    have hdiff : Ioc (σ ω) (τ ω) = Iic (τ ω) \ Iic (min (σ ω) (τ ω)) := by
+      rw [← Set.Iic_sdiff_Ioc, Set.sdiff_sdiff_cancel_left Set.Ioc_subset_Iic_self]
+    have hind := congrFun (Set.indicator_sdiff (Set.Iic_subset_Iic.mpr (min_le_right (σ ω) (τ ω)))
+      (fun _ : WithTop ℝ≥0 ↦ H t ω)) (t : WithTop ℝ≥0)
+    rw [← hdiff] at hind
+    simpa only [Set.indicator_apply, Set.mem_Ioc, Set.mem_Iic, Pi.sub_apply, Pi.inf_apply,
+      le_inf_iff, le_min_iff] using hind
   rw [heq]
   exact (hI.stoppedProcess hW hτ).sub (hI.stoppedProcess hW (hσ.min hτ))
 

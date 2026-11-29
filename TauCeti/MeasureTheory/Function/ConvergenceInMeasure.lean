@@ -67,10 +67,11 @@ between equivalent finite measures.
   sample point.
 * `MeasureTheory.tendsto_measure_lintegral_mono`,
   `MeasureTheory.eventuallyEq_measure_lintegral_of_ae_prod`,
+  `MeasureTheory.tendsto_measure_lintegral_enorm_sub_sq_of_ae_prod`,
   `MeasureTheory.tendsto_measure_lintegral_enorm_sq_bdd_mul`, and
   `MeasureTheory.tendsto_measure_lintegral_enorm_add_sq`: inner-measure monotonicity,
-  product-a.e. eventual equality, and algebraic stability for convergence in measure of slice
-  square lower integrals.
+  product-a.e. eventual equality and square-error transfer, and algebraic stability for
+  convergence in measure of slice square lower integrals.
 * `MeasureTheory.exists_subseq_ae_tendsto_of_tendsto_integral_norm_sub_sq`: a sequence converging
   in mean square has an almost everywhere convergent subsequence.
 * `MeasureTheory.ae_le_of_tendsto_integral_norm_sub_sq`: almost everywhere bounds
@@ -726,6 +727,20 @@ theorem eventuallyEq_measure_lintegral_of_ae_prod {α β ι : Type*}
       (ν := μ)).quasiMeasurePreserving.ae_eq_comp hi
   filter_upwards [hsec] with y hy
   rw [lintegral_congr_ae hy]
+
+/-- Product-a.e. agreement of `H` and `K` transfers convergence to `0` in `ν`-measure of the
+slice square errors `y ↦ ∫⁻ x, ‖L i x y - H x y‖ₑ ^ 2 ∂μ` to `K`, for s-finite `μ` and `ν`. -/
+theorem tendsto_measure_lintegral_enorm_sub_sq_of_ae_prod {α β ι E : Type*}
+    [MeasurableSpace α] [MeasurableSpace β] {μ : Measure α} {ν : Measure β}
+    [SFinite μ] [SFinite ν] [SeminormedAddCommGroup E] {l : Filter ι}
+    {L : ι → α → β → E} {H K : α → β → E}
+    (hHK : Function.uncurry H =ᵐ[μ.prod ν] Function.uncurry K) {ε : ℝ≥0∞}
+    (he : Tendsto (fun i ↦ ν {y | ε ≤ ∫⁻ x, ‖L i x y - H x y‖ₑ ^ 2 ∂μ}) l (𝓝 0)) :
+    Tendsto (fun i ↦ ν {y | ε ≤ ∫⁻ x, ‖L i x y - K x y‖ₑ ^ 2 ∂μ}) l (𝓝 0) :=
+  he.congr'
+    (eventuallyEq_measure_lintegral_of_ae_prod
+      (.of_forall fun i ↦ hHK.mono fun p hp ↦
+        congrArg (‖L i p.1 p.2 - ·‖ₑ ^ 2) hp))
 
 /-- If `‖f i x y‖ₑ ≤ ‖ξ y‖ₑ * ‖g i x y‖ₑ` with `ξ` uniformly norm-bounded and the slice square
 lower integrals `y ↦ ∫⁻ x, ‖g i x y‖ₑ ^ 2 ∂μ` converge to `0` in `ν`-measure along `l`, then so

@@ -28,7 +28,7 @@ slice has mass zero, and restricting to a shorter horizon commutes with trimming
 The symmetric difference of initial time strips has mass equal to their clipped endpoint
 distance times the mass of their common event. Two predictable measures supported on `(⊥, T] × Ω`,
 at least one finite, agree once they agree on predictable rectangles up to `T`
-(`MeasureTheory.Filtration.ext_predictable_of_Ioc_prod`).
+(see `MeasureTheory.Filtration.ext_predictable_of_Ioc_prod`).
 Filtered measure-preserving sample maps preserve these predictable measures, even with
 different ambient measurable spaces.
 Native `lintegral_trim`, `integral_trim`, and `eLpNorm_trim` then identify predictable
@@ -203,34 +203,6 @@ theorem predictableMeasure_mono (ℱ : Filtration ℝ≥0 m) (P : Measure Ω) [S
     {S T : ℝ≥0} (hST : S ≤ T) : ℱ.predictableMeasure P S ≤ ℱ.predictableMeasure P T := by
   rw [← ℱ.predictableMeasure_restrict_of_le P hST]
   exact Measure.restrict_le_self
-
-/-- Two predictable measures supported on `(⊥, T] ×ˢ univ`, at least one of which is finite,
-agree everywhere if they agree on all predictable rectangles `(s, t] ×ˢ A` up to horizon `T`. -/
-theorem ext_predictable_of_Ioc_prod {ι : Type*} [LinearOrder ι] [OrderBot ι]
-    [(Filter.atTop : Filter ι).IsCountablyGenerated] (ℱ : Filtration ι m) {T : ι}
-    {μ ν : @Measure (ι × Ω) ℱ.predictable} [IsFiniteMeasure μ]
-    (hμ : μ (Ioc ⊥ T ×ˢ (univ : Set Ω))ᶜ = 0)
-    (hν : ν (Ioc ⊥ T ×ˢ (univ : Set Ω))ᶜ = 0)
-    (hIoc : ∀ ⦃s t : ι⦄, s ≤ t → t ≤ T → ∀ ⦃A : Set Ω⦄, MeasurableSet[ℱ s] A →
-      μ (Ioc s t ×ˢ A) = ν (Ioc s t ×ˢ A)) :
-    μ = ν := by
-  let : MeasurableSpace (ι × Ω) := ℱ.predictable
-  refine MeasureTheory.ext_of_generate_finite ℱ.elementarySets
-    ℱ.predictable_eq_generateFrom_elementarySets ℱ.isPiSystem_elementarySets ?_ ?_
-  · rintro u hu
-    rcases (ℱ.mem_elementarySets_iff).1 hu with ⟨A, _, rfl⟩ | ⟨s, t, A, hA, rfl⟩
-    · have hsub : ({⊥} ×ˢ A : Set (ι × Ω)) ⊆ (Ioc ⊥ T ×ˢ (univ : Set Ω))ᶜ := by
-        rintro ⟨r, _⟩ ⟨hr, _⟩ h
-        simp only [mem_singleton_iff, mem_prod, mem_Ioc] at hr h
-        exact h.1.1.ne' hr
-      exact (measure_mono_null hsub hμ).trans (measure_mono_null hsub hν).symm
-    · rw [← measure_inter_conull (μ := μ) hμ, ← measure_inter_conull (μ := ν) hν,
-        prod_inter_prod, inter_univ, Ioc_inter_Ioc, max_eq_left bot_le]
-      by_cases hst : s ≤ min t T
-      · exact hIoc hst (min_le_right t T) hA
-      · rw [Ioc_eq_empty_of_le (not_le.mp hst).le, empty_prod, measure_empty, measure_empty]
-  · rw [← measure_inter_conull (μ := μ) hμ, ← measure_inter_conull (μ := ν) hν, univ_inter]
-    exact hIoc bot_le le_rfl MeasurableSet.univ
 
 section ExtendLp
 

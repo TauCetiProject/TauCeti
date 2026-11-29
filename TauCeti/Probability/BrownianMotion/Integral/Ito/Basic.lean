@@ -277,11 +277,8 @@ private theorem exists_approx_of_ae_eq [SFinite P] (hI : IsItoIntegral ℱ P W H
           atTop (𝓝 0)) ∧
       TendstoInMeasure P (fun k ↦ Finance.simpleGains (τ k) (n k) (a k) W t) atTop (I t) := by
   obtain ⟨n, τ, a, hτ, ha, henergy, hgains⟩ := hI.exists_approx t
-  exact ⟨n, τ, a, hτ, ha, fun _ hε ↦ (henergy _ hε).congr'
-    (MeasureTheory.eventuallyEq_measure_lintegral_of_ae_prod
-      (.of_forall fun k ↦ hHK.mono fun p hp ↦
-        congrArg (‖Finance.simpleHolding (τ k) (n k) (a k) p.1 p.2 - ·‖ₑ ^ 2) hp)),
-    hgains⟩
+  exact ⟨n, τ, a, hτ, ha, fun _ hε ↦
+    MeasureTheory.tendsto_measure_lintegral_enorm_sub_sq_of_ae_prod hHK (henergy _ hε), hgains⟩
 
 /-- For an `SFinite` measure `P`, replacing the integrand by a predictable process agreeing
 `(dt × P)`-a.e. on each finite horizon preserves `IsItoIntegral`. -/
