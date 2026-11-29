@@ -317,7 +317,7 @@ theorem hasSum_deriv_digamma {s : ℂ} (hs : ∀ m : ℕ, s ≠ -(m : ℂ)) :
 private theorem tendsto_log_add_natCast_sub_log (s : ℂ) :
     Tendsto (fun N : ℕ ↦ Complex.log (s + N) - Complex.log (((N : ℝ) + 2 : ℝ) : ℂ))
       atTop (𝓝 0) := by
-  refine ((TauCeti.tendsto_log_ofReal_add_sub_log_ofReal (s - 2)).comp
+  refine ((Complex.tendsto_log_ofReal_add_sub_log_ofReal (s - 2)).comp
     (tendsto_atTop_add_const_right atTop 2 tendsto_natCast_atTop_atTop)).congr fun N ↦ ?_
   simp only [Function.comp_apply]
   congr 2

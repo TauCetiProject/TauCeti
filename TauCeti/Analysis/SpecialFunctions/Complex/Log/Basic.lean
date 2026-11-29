@@ -30,7 +30,7 @@ sum of arguments eventually stays in `(-π, π]` and the principal logarithm spl
   `y = p₀ * (1 + (exp (-log p₀) * y - 1))` for `p₀ ≠ 0`.
 * `Complex.eventually_log_mul_one_add`: for `p₀ ∈ Complex.slitPlane` and `u → 0` along a filter,
   eventually `Complex.log (p₀ * (1 + u x)) = Complex.log p₀ + Complex.log (1 + u x)`.
-* `TauCeti.tendsto_log_ofReal_add_sub_log_ofReal`: for every `z : ℂ`,
+* `Complex.tendsto_log_ofReal_add_sub_log_ofReal`: for every `z : ℂ`,
   `Complex.log (t + z) - Complex.log t → 0` as the real variable `t → +∞`.
 -/
 
@@ -91,12 +91,6 @@ theorem eventually_log_mul_one_add {α : Type*} {l : Filter α} (p₀ : ℂ)
   have hε2 : ε ≤ p₀.arg + π := min_le_right _ _
   exact ⟨by linarith, by linarith⟩
 
-end Complex
-
-namespace TauCeti
-
-open Complex
-
 /-- A fixed complex shift does not change the principal logarithm at `+∞`: for every `z : ℂ`,
 `log (t + z) - log t → 0` as the real variable `t → +∞`. -/
 theorem tendsto_log_ofReal_add_sub_log_ofReal (z : ℂ) :
@@ -114,4 +108,4 @@ theorem tendsto_log_ofReal_add_sub_log_ofReal (z : ℂ) :
   rw [hfac, log_ofReal_mul ht hne, ofReal_log ht.le]
   ring
 
-end TauCeti
+end Complex

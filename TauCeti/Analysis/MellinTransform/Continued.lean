@@ -714,18 +714,16 @@ section PowerExpansion
 
 variable {α : ℝ} {f : ℝ → E} {a : ℕ → E}
 
-/-- At `+∞`, `t ^ (w - 1)` times the remainder after `j ≥ Re w` terms is integrable on
+/-- At `+∞`, `t ^ (w - 1)` times the remainder after `j` terms, `Re w < j + α`, is integrable on
 `(1, ∞)`. -/
-theorem integrableOn_Ioi_cpow_smul_sub_sum (hα₀ : 0 < α)
-    (hf : LocallyIntegrableOn f (Ici 0)) {j : ℕ}
+theorem integrableOn_Ioi_cpow_smul_sub_sum (hf : LocallyIntegrableOn f (Ioi 0)) {j : ℕ}
     (hj : (fun t : ℝ ↦ f t - ∑ k ∈ Finset.range j, (t : ℂ) ^ (-((k : ℂ) + α)) • a k) =O[atTop]
       fun t ↦ (t : ℂ) ^ (-((j : ℂ) + α)))
-    {w : ℂ} (hw : w.re ≤ j) :
+    {w : ℂ} (hw : w.re < j + α) :
     IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (w - 1) •
       (f t - ∑ k ∈ Finset.range j, (t : ℂ) ^ (-((k : ℂ) + α)) • a k)) (Ioi 1) := by
   refine integrableOn_Ioi_cpow_smul_of_isBigO
-    ((hf.mono_set Ioi_subset_Ici_self).sub (locallyIntegrableOn_sum_cpow_smul _ a j))
-    (a := j + α) ?_ (by linarith)
+    (hf.sub (locallyIntegrableOn_sum_cpow_smul _ a j)) (a := j + α) ?_ hw
   have hre : (-((j : ℂ) + α)).re = -((j : ℝ) + α) := by simp
   have h := hj.trans (isBigO_ofReal_cpow_rpow (eventually_gt_atTop 0) (-((j : ℂ) + α)))
   rwa [hre] at h
@@ -741,7 +739,8 @@ theorem integrableOn_pow_smul_sub_sum_succ (hα₀ : 0 < α) (hα₁ : α < 1)
   refine (integrableOn_Ioc_pow_smul_sub_sum (integrableOn_Ioc_pow_smul
     (hf.integrableOn_Ioc_of_Ici 1) n) (by push_cast; linarith)).union ?_
   simpa only [add_sub_cancel_right, cpow_natCast] using
-    integrableOn_Ioi_cpow_smul_sub_sum hα₀ hf hn (w := (n : ℂ) + 1) (by simp)
+    integrableOn_Ioi_cpow_smul_sub_sum (hf.mono_set Ioi_subset_Ici_self) hn (w := (n : ℂ) + 1)
+      (by push_cast; simp only [add_re, natCast_re, one_re]; linarith)
 
 /-- An expansion at `+∞` through `n + 1` terms gives one through `n` terms. -/
 theorem isBigO_sub_sum_of_succ {n : ℕ}
@@ -774,7 +773,8 @@ theorem mellinContAtTop_succ_natCast_add_one [CompleteSpace E] (hα₀ : 0 < α)
     mellinContAtTop f a (fun k ↦ (k : ℂ) + α) (n + 1) ((s : ℂ) + 1) =
       mellinContAtTop f a (fun k ↦ (k : ℂ) + α) n ((s : ℂ) + 1) := by
   have hs' : (s : ℝ) + 1 ≤ n := by exact_mod_cast hs
-  exact mellinContAtTop_succ (integrableOn_Ioi_cpow_smul_sub_sum hα₀ hf hn (by simpa using hs'))
+  exact mellinContAtTop_succ (integrableOn_Ioi_cpow_smul_sub_sum (hf.mono_set Ioi_subset_Ici_self)
+    hn (by simp only [add_re, natCast_re, one_re]; linarith))
     (Or.inr (by simp only [add_re, natCast_re, ofReal_re, one_re]; linarith))
 
 /-- At `n + 1`, the continued Mellin transform through `n + 1` terms is the absolutely convergent
@@ -802,7 +802,8 @@ pole is at `n + 1`, drops out of the defining formula. This is an identity of th
 in that formula, which needs no hypothesis at `+∞`; when the integral over `(1, ∞)` does not
 converge, both sides carry its junk value `0`. When `f` is moreover locally integrable on
 `(0, ∞)` and satisfies the remainder bound `f_{n+1}(t) = O(t^{-n-2})`, it converges absolutely,
-and the left side is then the limit of `𝓜f(w) + a_n / (w - n - 1)` as `w → n + 1` within the
+and the left side is then the limit of
+`mellinContAtTop f a (k ↦ k + 1) (n + 1) w + a_n / (w - n - 1)` as `w → n + 1` within the
 closed half-plane `Re w ≥ n + 1`, where the integrability of `tⁿ f(t)` on `(0, 1]` makes the
 integral over `(0, 1]` converge (`TauCeti.tendsto_mellinContAtTop_add_inv_smul_of_integrableOn`
 with `σ = n + 1`). For complete `E` this is the finite part of DLMF 2.6.29 at `n + 1`; see
@@ -823,15 +824,16 @@ theorem mellinContAtTop_natCast_add_one_eq_integral_add [CompleteSpace E] {n : �
   abel
 
 /-- **The finite parts at the candidate poles `s + 1`, evaluated** (DLMF 2.6.29). Let `f` be
-locally integrable on `[0, ∞)` with `f(t) - ∑_{k<n} a_k t^{-k-1} = O(t^{-n-1})` as `t → +∞`.
-For `s < n`, the continued Mellin transform through `n` terms at its candidate pole `s + 1`, with
-the singular term dropped, is `∫₀¹ tˢ f_s(t) dt + ∫₁^∞ tˢ f_{s+1}(t) dt`, where
-`f_j(t) = f(t) - ∑_{k<j} a_k t^{-k-1}`; both integrals converge absolutely. -/
+locally integrable on `(0, ∞)` with `f(t) - ∑_{k<n} a_k t^{-k-1} = O(t^{-n-1})` as `t → +∞`, and
+let `s < n` with `tˢ f(t)` integrable on `(0, 1]`. Then the continued Mellin transform through
+`n` terms at its candidate pole `s + 1`, with the singular term dropped, is
+`∫₀¹ tˢ f_s(t) dt + ∫₁^∞ tˢ f_{s+1}(t) dt`, where `f_j(t) = f(t) - ∑_{k<j} a_k t^{-k-1}`; both
+integrals converge absolutely. -/
 theorem mellinContAtTop_natCast_add_one_eq_integral_add_of_lt [CompleteSpace E]
-    (hf : LocallyIntegrableOn f (Ici 0)) {n : ℕ}
+    (hf : LocallyIntegrableOn f (Ioi 0)) {n : ℕ}
     (hn : (fun t : ℝ ↦ f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-((k : ℂ) + 1)) • a k) =O[atTop]
       fun t ↦ (t : ℂ) ^ (-((n : ℂ) + 1)))
-    {s : ℕ} (hs : s < n) :
+    {s : ℕ} (hs : s < n) (h₀ : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ s • f t) (Ioc 0 1)) :
     mellinContAtTop f a (fun k ↦ (k : ℂ) + 1) n ((s : ℂ) + 1) =
       (∫ t in Ioc (0 : ℝ) 1, (t : ℂ) ^ s •
         (f t - ∑ k ∈ Finset.range s, (t : ℂ) ^ (-((k : ℂ) + 1)) • a k)) +
@@ -847,12 +849,16 @@ theorem mellinContAtTop_natCast_add_one_eq_integral_add_of_lt [CompleteSpace E]
           (t : ℂ) ^ (-((k : ℂ) + ((1 : ℝ) : ℂ))) • a k) =O[atTop]
           fun t ↦ (t : ℂ) ^ (-((m : ℂ) + ((1 : ℝ) : ℂ))) :=
         isBigO_sub_sum_of_succ (by simpa only [ofReal_one] using hn)
-      have h := mellinContAtTop_succ_natCast_add_one one_pos hf hm hsm
+      have h := mellinContAtTop_succ (n := m) (z := (s : ℂ) + 1)
+        (integrableOn_Ioi_cpow_smul_sub_sum hf hm (by
+          simp only [add_re, natCast_re, one_re]
+          exact_mod_cast Nat.add_lt_add_right hsm 1))
+        (Or.inr (by simp only [add_re, natCast_re, one_re, ofReal_re]
+                    exact_mod_cast Nat.add_lt_add_right hsm 1))
       simp only [ofReal_one] at h hm
       rw [h]
       exact ih hm hsm
-    · exact mellinContAtTop_natCast_add_one_eq_integral_add (integrableOn_Ioc_pow_smul
-        (hf.integrableOn_Ioc_of_Ici 1) _)
+    · exact mellinContAtTop_natCast_add_one_eq_integral_add h₀
 
 /-- **The finite parts at the candidate poles `s + 1`** (DLMF 2.6.29). Let `f` be locally
 integrable on `[0, ∞)` with `f(t) - ∑_{k<n} a_k t^{-k-1} = O(t^{-n-1})` as `t → +∞`, the
