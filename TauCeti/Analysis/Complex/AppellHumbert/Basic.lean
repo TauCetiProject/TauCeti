@@ -162,11 +162,10 @@ variable (D D' : AppellHumbertData L)
 
 /-! ### The Riemann form -/
 
-/-- The **Riemann form** `E (u, v) = Im (B (v, u) - B (u, v)) / (2π)` of an Appell–Humbert datum,
-an alternating real bilinear form on `V`. For a Hermitian datum `B (u, z) = π H (z, u)` it is
-`Im H` (`TauCeti.AppellHumbertData.riemannForm_ofHermitian_apply`). -/
-noncomputable def riemannForm : LinearMap.BilinForm ℝ V :=
-  LinearMap.mk₂ ℝ (fun u v ↦ (D.form v u - D.form u v).im / (2 * π))
+/-- The **Riemann form** `E (u, v) = Im (B (v, u) - B (u, v)) / (2π)` associated to a continuous
+`(ℝ, ℂ)`-bilinear form `B : V →L[ℝ] V →L[ℂ] ℂ`, an alternating real bilinear form on `V`. -/
+noncomputable def riemannFormOfForm (B : V →L[ℝ] V →L[ℂ] ℂ) : LinearMap.BilinForm ℝ V :=
+  LinearMap.mk₂ ℝ (fun u v ↦ (B v u - B u v).im / (2 * π))
     (fun u u' v ↦ by
       simp only [map_add, _root_.add_apply, Complex.sub_im, Complex.add_im]
       ring)
@@ -181,6 +180,19 @@ noncomputable def riemannForm : LinearMap.BilinForm ℝ V :=
       simp only [map_smul, _root_.smul_apply, ContinuousLinearMap.map_smul_of_tower]
       simp only [Complex.real_smul, ← mul_sub, Complex.im_ofReal_mul]
       ring)
+
+/-- The defining formula `E (u, v) = Im (B (v, u) - B (u, v)) / (2π)` of `riemannFormOfForm`. -/
+theorem riemannFormOfForm_apply (B : V →L[ℝ] V →L[ℂ] ℂ) (u v : V) :
+    riemannFormOfForm B u v = (B v u - B u v).im / (2 * π) := (rfl)
+
+/-- The **Riemann form** `E (u, v) = Im (B (v, u) - B (u, v)) / (2π)` of an Appell–Humbert datum,
+an alternating real bilinear form on `V`. For a Hermitian datum `B (u, z) = π H (z, u)` it is
+`Im H` (`TauCeti.AppellHumbertData.riemannForm_ofHermitian_apply`). -/
+noncomputable def riemannForm : LinearMap.BilinForm ℝ V :=
+  riemannFormOfForm D.form
+
+/-- The Riemann form of `D` is `riemannFormOfForm D.form`. -/
+theorem riemannForm_eq_riemannFormOfForm : D.riemannForm = riemannFormOfForm D.form := (rfl)
 
 /-- The defining formula `E (u, v) = Im (B (v, u) - B (u, v)) / (2π)` of the Riemann form. -/
 theorem riemannForm_apply (u v : V) :

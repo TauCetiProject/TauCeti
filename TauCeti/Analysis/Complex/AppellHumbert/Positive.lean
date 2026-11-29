@@ -10,7 +10,7 @@ import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
-# Positive Appell–Humbert data and the parts of the form
+# Positive Appell–Humbert data, ample data, and the parts of the form
 
 Let `D = (B, χ)` be an Appell–Humbert datum for a subgroup `L` of a complex normed space `V`, with
 Riemann form `E` (`TauCeti.AppellHumbertData`).
@@ -75,25 +75,157 @@ variable {D}
 theorem IsPositive.pos (hD : D.IsPositive) {u : V} (hu : u ≠ 0) : 0 < D.riemannForm (I • u) u :=
   D.isPositive_iff.mp hD u hu
 
-/-- A nonzero multiple of a datum with positive Riemann form has positive Riemann form. -/
-theorem IsPositive.nsmul (hD : D.IsPositive) {n : ℕ} (hn : n ≠ 0) : (n • D).IsPositive :=
-  fun u hu ↦ by
-    rw [riemannForm_nsmul, LinearMap.smul_apply, LinearMap.smul_apply, nsmul_eq_mul]
-    exact mul_pos (by positivity) (hD.pos hu)
+/-- A continuous `(ℝ, ℂ)`-bilinear form `B : V →L[ℝ] V →L[ℂ] ℂ` has **positive Riemann form** if
+`Im (B (u, i u) - B (i u, u)) / (2π) > 0` for all `u ≠ 0`. For an Appell–Humbert datum `D`, this
+agrees with `D.IsPositive` (`isPositive_iff_isPositiveForm`). -/
+def IsPositiveForm (B : V →L[ℝ] V →L[ℂ] ℂ) : Prop :=
+  ∀ u : V, u ≠ 0 → 0 < riemannFormOfForm B (I • u) u
+
+/-- Unfolding lemma for `IsPositiveForm`. -/
+theorem isPositiveForm_iff {B : V →L[ℝ] V →L[ℂ] ℂ} :
+    IsPositiveForm B ↔ ∀ u : V, u ≠ 0 → 0 < riemannFormOfForm B (I • u) u := Iff.rfl
+
+/-- An Appell–Humbert datum has positive Riemann form if and only if its underlying form does. -/
+theorem isPositive_iff_isPositiveForm {D : AppellHumbertData L} :
+    D.IsPositive ↔ IsPositiveForm D.form := by
+  simp only [isPositive_iff, isPositiveForm_iff, riemannForm_eq_riemannFormOfForm]
+
+/-- The sum of two forms with positive Riemann form has positive Riemann form. -/
+theorem IsPositiveForm.add {B B' : V →L[ℝ] V →L[ℂ] ℂ} (hB : IsPositiveForm B)
+    (hB' : IsPositiveForm B') : IsPositiveForm (B + B') := fun u hu ↦ by
+  have h : riemannFormOfForm (B + B') (I • u) u =
+      riemannFormOfForm B (I • u) u + riemannFormOfForm B' (I • u) u := by
+    simp only [riemannFormOfForm_apply, _root_.add_apply, add_sub_add_comm, Complex.add_im, add_div]
+  rw [h]
+  exact add_pos (hB u hu) (hB' u hu)
+
+/-- A positive natural multiple of a form with positive Riemann form has positive Riemann form. -/
+theorem IsPositiveForm.nsmul {B : V →L[ℝ] V →L[ℂ] ℂ} (hB : IsPositiveForm B) {n : ℕ}
+    (hn : n ≠ 0) : IsPositiveForm (n • B) := fun u hu ↦ by
+  have h : riemannFormOfForm (n • B) (I • u) u =
+      (n : ℝ) * riemannFormOfForm B (I • u) u := by
+    simp only [riemannFormOfForm_apply, _root_.smul_apply, nsmul_eq_mul, ← mul_sub,
+      ← Complex.ofReal_natCast, Complex.im_ofReal_mul, mul_div_assoc]
+  rw [h]
+  exact mul_pos (Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn)) (hB u hu)
+
+/-- On a finite-dimensional space, a positive form is coercive on the diagonal `(i u, u)`. -/
+theorem IsPositiveForm.exists_pos_mul_sq_le [FiniteDimensional ℂ V] {B : V →L[ℝ] V →L[ℂ] ℂ}
+    (hB : IsPositiveForm B) :
+    ∃ c > 0, ∀ u : V, c * ‖u‖ ^ 2 ≤ riemannFormOfForm B (I • u) u := by
+  let b : V →L[ℝ] V →L[ℝ] ℝ := LinearMap.toContinuousLinearMap
+    (LinearMap.toContinuousLinearMap.toLinearMap ∘ₗ riemannFormOfForm B ∘ₗ
+      ((I • LinearMap.id : V →ₗ[ℂ] V).restrictScalars ℝ))
+  have hb (u v : V) : b u v = riemannFormOfForm B (I • u) v := by simp [b]
+  obtain ⟨c, hc, hle⟩ := (isCompact_singleton (x := ())).exists_pos_forall_mul_norm_sq_le
+    (b := fun _ ↦ b) continuousOn_const fun _ _ u hu ↦ by simpa only [hb] using hB u hu
+  exact ⟨c, hc, fun u ↦ by simpa only [hb] using hle () rfl u⟩
+
+/-- On a finite-dimensional space, if `B` has positive Riemann form and `A` is any continuous
+`(ℝ, ℂ)`-bilinear form, then `m • B - A` has positive Riemann form for all sufficiently large
+`m : ℕ`. -/
+theorem IsPositiveForm.eventually_nsmul_sub [FiniteDimensional ℂ V] {B : V →L[ℝ] V →L[ℂ] ℂ}
+    (hB : IsPositiveForm B) (A : V →L[ℝ] V →L[ℂ] ℂ) :
+    ∀ᶠ m : ℕ in Filter.atTop, m ≠ 0 ∧ IsPositiveForm (m • B - A) := by
+  obtain ⟨c, hc, hB_lb⟩ := hB.exists_pos_mul_sq_le
+  have hA (u : V) : |riemannFormOfForm A (I • u) u| ≤ ‖A‖ / π * ‖u‖ ^ 2 := by
+    have h1 : |(A u (I • u) - A (I • u) u).im| ≤ ‖A u (I • u) - A (I • u) u‖ :=
+      Complex.abs_im_le_norm _
+    have h2 : ‖A u (I • u)‖ ≤ ‖A‖ * ‖u‖ ^ 2 := by
+      calc ‖A u (I • u)‖ ≤ ‖A u‖ * ‖I • u‖ := ContinuousLinearMap.le_opNorm _ _
+        _ ≤ (‖A‖ * ‖u‖) * ‖I • u‖ := by gcongr; exact ContinuousLinearMap.le_opNorm A u
+        _ = ‖A‖ * ‖u‖ ^ 2 := by rw [norm_smul, Complex.norm_I, one_mul]; ring
+    have h3 : ‖A (I • u) u‖ ≤ ‖A‖ * ‖u‖ ^ 2 := by
+      calc ‖A (I • u) u‖ ≤ ‖A (I • u)‖ * ‖u‖ := ContinuousLinearMap.le_opNorm _ _
+        _ ≤ (‖A‖ * ‖I • u‖) * ‖u‖ := by gcongr; exact ContinuousLinearMap.le_opNorm A _
+        _ = ‖A‖ * ‖u‖ ^ 2 := by rw [norm_smul, Complex.norm_I, one_mul]; ring
+    rw [riemannFormOfForm_apply, abs_div, abs_of_pos Real.two_pi_pos]
+    calc |(A u (I • u) - A (I • u) u).im| / (2 * π)
+        ≤ (‖A u (I • u)‖ + ‖A (I • u) u‖) / (2 * π) := by
+          gcongr; exact h1.trans (norm_sub_le _ _)
+      _ ≤ (‖A‖ * ‖u‖ ^ 2 + ‖A‖ * ‖u‖ ^ 2) / (2 * π) := by gcongr
+      _ = ‖A‖ / π * ‖u‖ ^ 2 := by field_simp; ring
+  obtain ⟨M, hM⟩ := exists_nat_gt (‖A‖ / (π * c))
+  refine Filter.eventually_atTop.mpr ⟨max M 1, fun m hm ↦ ⟨by omega, fun u hu ↦ ?_⟩⟩
+  have hmM : ‖A‖ / (π * c) < (m : ℝ) := hM.trans_le (Nat.cast_le.mpr (le_of_max_le_left hm))
+  have hmc : ‖A‖ / π < (m : ℝ) * c := by
+    rw [div_lt_iff₀ (mul_pos Real.pi_pos hc)] at hmM
+    rw [div_lt_iff₀ Real.pi_pos]
+    linarith
+  have h_eq : riemannFormOfForm (m • B - A) (I • u) u =
+      (m : ℝ) * riemannFormOfForm B (I • u) u - riemannFormOfForm A (I • u) u := by
+    simp only [riemannFormOfForm_apply, _root_.sub_apply, _root_.smul_apply, nsmul_eq_mul,
+      ← Complex.ofReal_natCast, Complex.sub_im, Complex.im_ofReal_mul]
+    ring
+  rw [h_eq, sub_pos]
+  have hu2 : 0 < ‖u‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hu)
+  calc riemannFormOfForm A (I • u) u
+      ≤ |riemannFormOfForm A (I • u) u| := le_abs_self _
+    _ ≤ ‖A‖ / π * ‖u‖ ^ 2 := hA u
+    _ < ((m : ℝ) * c) * ‖u‖ ^ 2 := mul_lt_mul_of_pos_right hmc hu2
+    _ = (m : ℝ) * (c * ‖u‖ ^ 2) := mul_assoc _ _ _
+    _ ≤ (m : ℝ) * riemannFormOfForm B (I • u) u := by gcongr; exact hB_lb u
 
 /-- A positive Riemann form is bounded below by a positive multiple of `‖u‖²` on the diagonal
 `(i u, u)`. -/
 theorem IsPositive.exists_pos_mul_sq_le [FiniteDimensional ℂ V] (hD : D.IsPositive) :
     ∃ c > 0, ∀ u : V, c * ‖u‖ ^ 2 ≤ D.riemannForm (I • u) u := by
-  -- `(u, v) ↦ E (i u, v)` is a continuous real bilinear form on the finite-dimensional space `V`,
-  -- positive on the diagonal away from `0`, hence coercive.
-  let b : V →L[ℝ] V →L[ℝ] ℝ := LinearMap.toContinuousLinearMap
-    (LinearMap.toContinuousLinearMap.toLinearMap ∘ₗ D.riemannForm ∘ₗ
-      ((I • LinearMap.id : V →ₗ[ℂ] V).restrictScalars ℝ))
-  have hb (u v : V) : b u v = D.riemannForm (I • u) v := by simp [b]
-  obtain ⟨c, hc, hle⟩ := (isCompact_singleton (x := ())).exists_pos_forall_mul_norm_sq_le
-    (b := fun _ ↦ b) continuousOn_const fun _ _ v hv ↦ by simpa only [hb] using hD.pos hv
-  exact ⟨c, hc, fun u ↦ by simpa only [hb] using hle () rfl u⟩
+  simpa only [riemannForm_eq_riemannFormOfForm] using
+    (isPositive_iff_isPositiveForm.mp hD).exists_pos_mul_sq_le
+
+/-- The sum of two positive Appell–Humbert data is positive. -/
+theorem IsPositive.add {D D' : AppellHumbertData L} (hD : D.IsPositive) (hD' : D'.IsPositive) :
+    (D + D').IsPositive :=
+  isPositive_iff_isPositiveForm.mpr
+    (IsPositiveForm.add (isPositive_iff_isPositiveForm.mp hD)
+      (isPositive_iff_isPositiveForm.mp hD'))
+
+/-- A positive natural multiple of a positive Appell–Humbert datum is positive. -/
+theorem IsPositive.nsmul {D : AppellHumbertData L} (hD : D.IsPositive) {n : ℕ} (hn : n ≠ 0) :
+    (n • D).IsPositive :=
+  isPositive_iff_isPositiveForm.mpr
+    (IsPositiveForm.nsmul (isPositive_iff_isPositiveForm.mp hD) hn)
+
+/-- For a positive Appell–Humbert datum `D` and any datum `A`, `m • D - A` is positive for all
+sufficiently large `m : ℕ`. -/
+theorem IsPositive.eventually_nsmul_sub [FiniteDimensional ℂ V] {D : AppellHumbertData L}
+    (hD : D.IsPositive) (A : AppellHumbertData L) :
+    ∀ᶠ m : ℕ in Filter.atTop, m ≠ 0 ∧ (m • D - A).IsPositive := by
+  simpa only [isPositive_iff_isPositiveForm, form_sub, form_nsmul] using
+    IsPositiveForm.eventually_nsmul_sub (isPositive_iff_isPositiveForm.mp hD) A.form
+
+/-- An Appell–Humbert datum `D` is **ample** (of ample type) if its Riemann form is positive and
+its semicharacter has finite order on `L`. -/
+structure IsAmple (D : AppellHumbertData L) : Prop where
+  /-- The Riemann form of `D` is positive. -/
+  isPositive : D.IsPositive
+  /-- The semicharacter of `D` has finite order on `L`. -/
+  exists_semichar_pow_eq_one : ∃ n ≠ (0 : ℕ), ∀ l : L, D.semichar l ^ n = 1
+
+/-- The sum of two ample Appell–Humbert data is ample. -/
+theorem IsAmple.add {D D' : AppellHumbertData L} (hD : D.IsAmple) (hD' : D'.IsAmple) :
+    (D + D').IsAmple := by
+  obtain ⟨n, hn, hχ⟩ := hD.exists_semichar_pow_eq_one
+  obtain ⟨m, hm, hχ'⟩ := hD'.exists_semichar_pow_eq_one
+  refine ⟨hD.isPositive.add hD'.isPositive, n * m, mul_ne_zero hn hm, fun l ↦ ?_⟩
+  simp only [semichar_add, Pi.mul_apply, mul_pow, pow_mul, hχ l, one_mul]
+  rw [pow_right_comm, hχ' l, one_pow]
+
+/-- A positive natural multiple of an ample Appell–Humbert datum is ample. -/
+theorem IsAmple.nsmul {D : AppellHumbertData L} (hD : D.IsAmple) {n : ℕ} (hn : n ≠ 0) :
+    (n • D).IsAmple := by
+  obtain ⟨m, hm, hχ⟩ := hD.exists_semichar_pow_eq_one
+  refine ⟨hD.isPositive.nsmul hn, m, hm, fun l ↦ ?_⟩
+  rw [semichar_nsmul, Pi.pow_apply, pow_right_comm, hχ l, one_pow]
+
+/-- If `D` and `D'` are ample and `D - D'` is positive, then `D - D'` is ample. -/
+theorem IsAmple.sub {D D' : AppellHumbertData L} (hD : D.IsAmple) (hD' : D'.IsAmple)
+    (hpos : (D - D').IsPositive) : (D - D').IsAmple := by
+  obtain ⟨n, hn, hχ⟩ := hD.exists_semichar_pow_eq_one
+  obtain ⟨m, hm, hχ'⟩ := hD'.exists_semichar_pow_eq_one
+  refine ⟨hpos, n * m, mul_ne_zero hn hm, fun l ↦ ?_⟩
+  simp only [semichar_sub, Pi.div_apply, div_pow, pow_mul, hχ l, one_pow]
+  rw [pow_right_comm, hχ' l, one_pow, div_one]
 
 /-- A positive Riemann form is nondegenerate. -/
 theorem IsPositive.nondegenerate (hD : D.IsPositive) : D.riemannForm.Nondegenerate := by
