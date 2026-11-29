@@ -42,6 +42,8 @@ directed matrix-tree theorem.
   `IsArborescence r` decidable.
 * `TauCeti.map_arborescenceSum`: a ring homomorphism maps the arborescence sum of `w` to the
   arborescence sum of the image weights.
+* `TauCeti.arborescenceSum_of_forall_eq_const`: if the star at `r` is the only arborescence
+  converging to `r`, the arborescence sum at `r` is `∏ v ∈ univ.erase r, w v r`.
 * `TauCeti.arborescenceSum_of_subsingleton`: on one vertex the arborescence sum is `1`.
 * `TauCeti.arborescenceSum_of_univ_eq_pair`: on two vertices the arborescence sum at one vertex
   is the weight of the arc from the other vertex to it.
@@ -115,7 +117,7 @@ theorem isArborescence_iff_iterate_card_sub_one :
     IsArborescence r p ↔ p r = r ∧ ∀ v, p^[Fintype.card V - 1] v = r :=
   ⟨fun h ↦ ⟨h.apply_root, h.iterate_card_sub_one⟩, fun h ↦ ⟨h.1, fun v ↦ ⟨_, h.2 v⟩⟩⟩
 
-/-- Being an arborescence is decidable, by `isArborescence_iff_iterate_card_sub_one`. -/
+/-- Being an arborescence converging to `r` is decidable. -/
 instance [DecidableEq V] (r : V) : DecidablePred (IsArborescence r) := fun _ ↦
   decidable_of_iff _ isArborescence_iff_iterate_card_sub_one.symm
 
@@ -142,37 +144,40 @@ theorem map_arborescenceSum {F : Type*} [FunLike F R S] [RingHomClass F R S] (f 
     f (arborescenceSum w r) = arborescenceSum (fun u v ↦ f (w u v)) r := by
   simp [arborescenceSum, map_sum, map_prod]
 
-/-- On a vertex type with at most one vertex, the identity is the only parent function, it is an
-arborescence, and its weight is the empty product, so the arborescence sum is `1`. -/
-@[simp]
-theorem arborescenceSum_of_subsingleton [Subsingleton V] (w : V → V → R) (r : V) :
-    arborescenceSum w r = 1 := by
+/-- If the constant function with value `r` is the only arborescence converging to `r`, then the
+arborescence sum at `r` is the product of the weights `w v r` over the vertices `v ≠ r`. -/
+theorem arborescenceSum_of_forall_eq_const (w : V → V → R) {r : V}
+    (h : ∀ p, IsArborescence r p → p = fun _ ↦ r) :
+    arborescenceSum w r = ∏ v ∈ univ.erase r, w v r := by
   have hfilter : univ.filter (IsArborescence r) = {fun _ ↦ r} := by
     ext p
     simp only [mem_filter, mem_univ, true_and, mem_singleton]
-    exact ⟨fun _ ↦ Subsingleton.elim _ _, fun hp ↦ hp ▸ isArborescence_const r⟩
+    exact ⟨h p, fun hp ↦ hp ▸ isArborescence_const r⟩
+  simp [arborescenceSum, hfilter]
+
+/-- On a vertex type with at most one vertex, the arborescence sum is `1`. -/
+@[simp]
+theorem arborescenceSum_of_subsingleton [Subsingleton V] (w : V → V → R) (r : V) :
+    arborescenceSum w r = 1 := by
+  rw [arborescenceSum_of_forall_eq_const w fun _ _ ↦ Subsingleton.elim _ _]
   have herase : univ.erase r = ∅ := by
     ext v
     simp [Subsingleton.elim v r]
-  simp [arborescenceSum, hfilter, herase]
+  simp [herase]
 
-/-- On two vertices `r` and `v`, the only arborescence converging to `r` sends `v` to `r`, so the
-arborescence sum at `r` is the weight of the arc from `v` to `r`. -/
+/-- On two vertices `r` and `v`, the arborescence sum at `r` is the weight of the arc from `v`
+to `r`. -/
 theorem arborescenceSum_of_univ_eq_pair (w : V → V → R) {r v : V} (hvr : v ≠ r)
     (huniv : (univ : Finset V) = {r, v}) :
     arborescenceSum w r = w v r := by
   have hmem (u : V) : u = r ∨ u = v := by
     simpa [huniv] using mem_univ u
-  have hfilter : univ.filter (IsArborescence r) = {fun _ ↦ r} := by
-    ext p
-    simp only [mem_filter, mem_univ, true_and, mem_singleton]
-    refine ⟨fun hp ↦ funext fun u ↦ ?_, fun hp ↦ hp ▸ isArborescence_const r⟩
-    rcases hmem u with rfl | rfl
-    · exact hp.apply_root
-    · exact (hmem (p u)).resolve_right fun h ↦ hvr (hp.apply_eq_self_iff.1 h)
-  have herase : univ.erase r = {v} := by
-    rw [huniv, erase_insert_eq_erase, erase_eq_of_notMem (by simpa using hvr.symm)]
-  simp [arborescenceSum, hfilter, herase]
+  rw [arborescenceSum_of_forall_eq_const w fun p hp ↦ funext fun u ↦ ?_]
+  · rw [huniv, erase_insert_eq_erase, erase_eq_of_notMem (by simpa using hvr.symm),
+      prod_singleton]
+  rcases hmem u with rfl | rfl
+  · exact hp.apply_root
+  · exact (hmem (p u)).resolve_right fun h ↦ hvr (hp.apply_eq_self_iff.1 h)
 
 /-- On `Fin 2` the arborescence sum at `0` is the weight of the arc from `1` to `0`. -/
 theorem arborescenceSum_fin_two_zero (w : Fin 2 → Fin 2 → R) :

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Data.Set.Function
 public import Mathlib.Logic.Function.Iterate
-public import Mathlib.SetTheory.Cardinal.Finite
+public import Mathlib.Data.Set.Card
 
 /-!
 # The forward orbit of a point under a self-map
@@ -26,8 +26,10 @@ set-theoretic API for these arguments.
 
 * `Function.mem_forwardOrbit`: `y` lies in the forward orbit of `x` iff `f^[n] x = y` for
   some `n`.
+* `Function.mem_forwardOrbit_iff_exists_lt_ncard`: if the forward orbit of `x` is finite, every
+  point of it is reached in fewer iterations than the number of points of the orbit.
 * `Function.mem_forwardOrbit_iff_exists_lt_card`: on a finite type, every point of the forward
-  orbit of `x` is reached in fewer iterations than the number of points.
+  orbit of `x` is reached in fewer iterations than the number of points of the type.
 * `Function.forwardOrbit_eq_insert`: the forward orbit of `x` is `x` together with the forward
   orbit of `f x`.
 * `Set.MapsTo.forwardOrbit_subset_iff`: the forward orbit of `x` is the smallest set containing
@@ -132,10 +134,10 @@ theorem Semiconj.image_forwardOrbit {fa : α → α} {fb : β → β} {g : α �
 theorem forwardOrbit_apply (f : α → α) (x : α) : forwardOrbit f (f x) = f '' forwardOrbit f x :=
   (Semiconj.image_forwardOrbit (Commute.refl f) x).symm
 
-/-- On a finite type, a point `y` lies in the forward orbit of `x` exactly when it is reached
-from `x` in fewer iterations of `f` than the number of points. -/
-theorem mem_forwardOrbit_iff_exists_lt_card [Finite α] :
-    y ∈ forwardOrbit f x ↔ ∃ n < Nat.card α, f^[n] x = y := by
+/-- If the forward orbit of `x` is finite, a point `y` lies in it exactly when it is reached
+from `x` in fewer iterations of `f` than the number of points of the orbit. -/
+theorem mem_forwardOrbit_iff_exists_lt_ncard (hfin : (forwardOrbit f x).Finite) :
+    y ∈ forwardOrbit f x ↔ ∃ n < (forwardOrbit f x).ncard, f^[n] x = y := by
   classical
   refine ⟨fun h ↦ ?_, fun ⟨n, _, hn⟩ ↦ ⟨n, hn⟩⟩
   have hex : ∃ n, f^[n] x = y := mem_forwardOrbit.1 h
@@ -148,14 +150,25 @@ theorem mem_forwardOrbit_iff_exists_lt_card [Finite α] :
       rw [iterate_add_apply, heq, ← iterate_add_apply, Nat.sub_add_cancel hjk]
       exact Nat.find_spec hex
     exact Nat.find_min hex (by omega) this
-  have hinj : Injective fun i : Fin (k + 1) ↦ f^[i] x := by
+  have hinj : Injective fun i : Fin (k + 1) ↦
+      (⟨f^[i] x, iterate_mem_forwardOrbit f x i⟩ : forwardOrbit f x) := by
     intro i j hij
+    replace hij : f^[i] x = f^[j] x := congrArg Subtype.val hij
     rcases lt_trichotomy (i : ℕ) j with h | h | h
     · exact absurd hij (key _ _ h (by omega))
     · exact Fin.ext h
     · exact absurd hij.symm (key _ _ h (by omega))
+  have := hfin.to_subtype
   have := Nat.card_le_card_of_injective _ hinj
-  rw [Nat.card_eq_fintype_card, Fintype.card_fin] at this
+  rw [Nat.card_coe_set_eq, Nat.card_eq_fintype_card, Fintype.card_fin] at this
   omega
+
+/-- On a finite type, a point `y` lies in the forward orbit of `x` exactly when it is reached
+from `x` in fewer iterations of `f` than the number of points. -/
+theorem mem_forwardOrbit_iff_exists_lt_card [Finite α] :
+    y ∈ forwardOrbit f x ↔ ∃ n < Nat.card α, f^[n] x = y := by
+  refine ⟨fun h ↦ ?_, fun ⟨n, _, hn⟩ ↦ ⟨n, hn⟩⟩
+  obtain ⟨n, hn, hy⟩ := (mem_forwardOrbit_iff_exists_lt_ncard (toFinite _)).1 h
+  exact ⟨n, hn.trans_le (ncard_le_card _), hy⟩
 
 end Function
