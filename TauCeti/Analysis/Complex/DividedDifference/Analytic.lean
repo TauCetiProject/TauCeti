@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.Complex.DividedDifference.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Pi
 import TauCeti.Analysis.Calculus.DSlope.Analytic
-import TauCeti.Analysis.Calculus.DSlope.Basic
 import TauCeti.Analysis.Calculus.DSlope.Integral
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.IteratedDeriv

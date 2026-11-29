@@ -9,11 +9,9 @@ public import Mathlib.Algebra.Polynomial.Div
 public import TauCeti.Analysis.Complex.DividedDifference.Basic
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
-import Mathlib.Analysis.Calculus.FDeriv.Pi
-import Mathlib.LinearAlgebra.Lagrange
-import TauCeti.Algebra.Polynomial.Degree.CoordinateLine
-import TauCeti.Algebra.Polynomial.Eval.DegreeLT
 import TauCeti.Analysis.Calculus.DSlope.Basic
+import TauCeti.Analysis.Complex.DividedDifference.Analytic
+import TauCeti.Analysis.Complex.PartialDeriv.Degree
 
 /-!
 # Coordinate polynomial degree control for `partialDslope`
@@ -21,7 +19,8 @@ import TauCeti.Analysis.Calculus.DSlope.Basic
 The coordinate divided difference `TauCeti.partialDslope i` at `ζ` agrees with Euclidean division
 by `X - C ζ` along polynomial coordinate lines in direction `i`, lowers polynomial degree in `z i`
 by one, and preserves polynomial degree bounds in every other coordinate `j ≠ i` for entire
-functions (by Lagrange interpolation along coordinate `j` and linearity of `dslope · ζ`).
+functions (by commuting with iterated partial derivatives `∂ⱼ^n` via
+`TauCeti.exists_degree_lt_of_comm_iterate_partialDeriv`).
 
 ## Main results
 
@@ -72,26 +71,8 @@ theorem exists_degree_lt_and_partialDslope_eq_eval [Finite ι] {f : (ι → ℂ)
     obtain ⟨P, hPdeg, hP⟩ := hdeg z
     exact ⟨P /ₘ (X - C ζ), (degree_divByMonic_le P _).trans_lt hPdeg,
       partialDslope_update_eq_eval_divByMonic hP⟩
-  obtain ⟨d, rfl, _⟩ := Polynomial.exists_mem_evalDegreeLT_of_exists_degree_lt (hdeg z)
-  have := Fintype.ofFinite ι
-  let s : Finset ℕ := Finset.range d
-  let v : ℕ → ℂ := fun m ↦ (m : ℂ)
-  have hv : Set.InjOn v s := Nat.cast_injective.injOn
-  refine ⟨Lagrange.interpolate s v (fun m ↦ partialDslope i f ζ (update z j (v m))), ?_,
-    fun w ↦ ?_⟩
-  · simpa only [s, Finset.card_range] using
-      Lagrange.degree_interpolate_lt (fun m ↦ partialDslope i f ζ (update z j (v m))) hv
-  · have hfun : (fun u ↦ f (update (update z j w) i u)) =
-        fun u ↦ ∑ m ∈ s, (Lagrange.basis s v m).eval w * f (update (update z j (v m)) i u) :=
-      update_update_eq_sum_lagrange_basis hij hv
-        (by simpa only [s, Finset.card_range] using hdeg) z w
-    have hdiff (m : ℕ) (_ : m ∈ s) : DifferentiableAt ℂ
-        (fun u ↦ (Lagrange.basis s v m).eval w * f (update (update z j (v m)) i u)) ζ :=
-      ((hf _).comp ζ (hasFDerivAt_update (update z j (v m)) ζ).differentiableAt).const_mul _
-    rw [partialDslope_apply, update_of_ne (Ne.symm hij), hfun,
-      congrFun (dslope_sum s hdiff) (z i), Lagrange.interpolate_apply, eval_finsetSum]
-    refine Finset.sum_congr rfl fun m _ ↦ ?_
-    rw [congrFun (dslope_const_mul _ _ ζ) (z i), eval_mul, eval_C, mul_comm, partialDslope_apply,
-      update_of_ne (Ne.symm hij)]
+  · exact exists_degree_lt_of_comm_iterate_partialDeriv (fun g ↦ partialDslope i g ζ) hf
+      (differentiable_partialDslope hf i ζ) (iterate_partialDeriv_partialDslope_of_ne hf hij ζ)
+      (partialDslope_zero_fun i ζ) hdeg z
 
 end TauCeti

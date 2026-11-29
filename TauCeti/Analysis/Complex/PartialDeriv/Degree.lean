@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Polynomial.Degree.Defs
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import TauCeti.Analysis.Complex.PartialDeriv.Basic
-import Mathlib.LinearAlgebra.Lagrange
 import TauCeti.Algebra.Polynomial.Degree.CoordinateLine
 import TauCeti.Algebra.Polynomial.Eval.DegreeLT
 import TauCeti.Analysis.Calculus.Deriv.Polynomial

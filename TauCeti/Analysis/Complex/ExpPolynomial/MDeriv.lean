@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Data.Matrix.Mul
 public import TauCeti.Analysis.Complex.MDeriv.Basic
-import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 
 /-!
 # Mixed partial derivatives of exponential monomials

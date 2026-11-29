@@ -16,7 +16,8 @@ import TauCeti.Algebra.Polynomial.Eval.DegreeLT
 
 Closure properties of functions `f : (ι → R) → R` whose restrictions along coordinate lines
 `w ↦ f (Function.update z j w)` agree with polynomials of degree `< d` (`d : WithBot ℕ`), and
-Lagrange expansion along another coordinate line over a field.
+Lagrange interpolation in coordinate `j` at `w` as an identity of functions of another free
+coordinate `i ≠ j` over a field.
 
 ## Main results
 
@@ -29,8 +30,8 @@ Lagrange expansion along another coordinate line over a field.
   `gᵢ z * Pᵢ.eval (z i)` with `i ≠ j` preserves a coordinate-`j` polynomial degree bound `< d`
   when `f₀` and `gᵢ` already satisfy that bound.
 * `TauCeti.update_update_eq_sum_lagrange_basis`: over a field, a function of polynomial degree
-  `< #s` in coordinate `j` expands along any other coordinate line `i ≠ j` via Lagrange
-  interpolation on `s`.
+  `< #s` in coordinate `j` satisfies Lagrange interpolation in coordinate `j` at `w` on `s`, valid
+  as an identity of functions of the free coordinate `i ≠ j`.
 -/
 
 public section
@@ -90,8 +91,8 @@ theorem exists_degree_lt_and_add_mul_eval_eq_eval [CommSemiring R] {f₀ gᵢ : 
     (fun _ _ ↦ hgᵢ) z
 
 /-- Over a field `K`, a function `f : (ι → K) → K` whose `j`-th coordinate lines agree with
-polynomials of degree `< #s` expands along any other coordinate line `i ≠ j` via Lagrange
-interpolation on `s` at injective nodes `v : ι' → K`. -/
+polynomials of degree `< #s` satisfies Lagrange interpolation in coordinate `j` at `w` on `s` at
+injective nodes `v : ι' → K`, valid as an identity of functions of the free coordinate `i ≠ j`. -/
 theorem update_update_eq_sum_lagrange_basis {K ι' : Type*} [Field K] [DecidableEq ι']
     {f : (ι → K) → K} {i j : ι} (hij : j ≠ i) {s : Finset ι'} {v : ι' → K}
     (hv : Set.InjOn v s)
