@@ -189,7 +189,16 @@ end AffineEquiv
 
 namespace LinearEquiv
 
-variable {k V : Type*} [Ring k] [AddCommGroup V] [Module k V]
+variable {k : Type*} [Ring k]
+
+/-- The linear part of `e.toAffineEquiv` is `e`. -/
+@[simp]
+theorem linear_toAffineEquiv {V₁ V₂ : Type*} [AddCommGroup V₁] [Module k V₁]
+    [AddCommGroup V₂] [Module k V₂] (e : V₁ ≃ₗ[k] V₂) :
+    e.toAffineEquiv.linear = e :=
+  rfl
+
+variable {V : Type*} [AddCommGroup V] [Module k V]
 
 /-- `LinearEquiv.toAffineEquiv` as a monoid homomorphism. -/
 def toAffineEquivHom : (V ≃ₗ[k] V) →* (V ≃ᵃ[k] V) where

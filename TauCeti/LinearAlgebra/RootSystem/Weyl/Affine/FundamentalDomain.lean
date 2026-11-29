@@ -143,6 +143,11 @@ private lemma exists_pos_lt_one_forall_root'_lineMap_eq {y : N}
     ∃ t : R, 0 < t ∧ t < 1 ∧
       ∀ (j : ι) (k : ℤ), (k < 0 ∨ k = 0 ∧ 0 < b.height j) →
         P.root' j (AffineMap.lineMap y z₀ t) < k → P.root' j y = k := by
+  -- On `Ā`, `αⱼ(y) ∈ [-1, 1]` (and `αⱼ(y) ≥ 0` when `αⱼ` is positive), so the only nonpositive
+  -- integers `k` that `αⱼ(y) + t · αⱼ(z₀ - y)` can cross below are `0`, `-1`, and `k ≤ -2`.
+  -- `tol j` is the minimum gap from `αⱼ(y)` to `0` and `-1` (replaced by `1` when there is no
+  -- positive gap, and capped by `1` for `k ≤ -2`), so `t · |αⱼ(z₀ - y)| < tol j` blocks any
+  -- crossing unless `αⱼ(y)` already equals `k`.
   let step (u : R) : R := if 0 < u then u else 1
   have hstep (u : R) : 0 < step u := by dsimp [step]; split_ifs with h <;> linarith
   have hstep_pos {u : R} (hu : 0 < u) : step u = u := by dsimp [step]; split_ifs; rfl

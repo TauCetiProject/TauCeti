@@ -183,8 +183,8 @@ lemma linear_affineSimpleReflection (k : Option b.support) :
     ext x
     rw [coreflection_apply, coreflection_apply]
     simp [P.root'_reflectionPerm_self, P.coroot_reflectionPerm, P.coreflection_apply_self]
-  · rw [affineSimpleReflection_some, affineSimpleRootIndex_some]
-    rfl
+  · rw [affineSimpleReflection_some, affineSimpleRootIndex_some,
+      LinearEquiv.linear_toAffineEquiv]
 
 /-- The formula for an affine simple reflection in terms of its affine simple root `aₖ` and the
 coroot at `RootPairing.Base.affineSimpleRootIndex`: `sₖ(x) = x - aₖ(x) αₖ^∨`. -/
@@ -193,10 +193,8 @@ lemma affineSimpleReflection_apply (k : Option b.support) (x : N) :
       x - b.affineSimpleRoot k x • P.coroot (b.affineSimpleRootIndex k) := by
   rcases k with _ | i
   · simp only [affineSimpleReflection_none, affineCoreflection_apply_eq_sub, affineSimpleRoot_none,
-      affineSimpleRootIndex_none, P.coroot_reflectionPerm, P.coreflection_apply_self, smul_neg,
-      sub_neg_eq_add]
-    rw [← neg_sub (1 : R), neg_smul]
-    abel
+      affineSimpleRootIndex_none, P.coroot_reflectionPerm, P.coreflection_apply_self]
+    module
   · simp [coreflection_apply]
 
 @[simp]

@@ -398,27 +398,18 @@ theorem separatingAffineRoots_eq_empty_of_mem_closedFundamentalAlcove {x y : N}
   -- closed alcove, and `k = 0` only for a positive root `αⱼ`, since every negative root is
   -- nonpositive there.
   have hk : k < 1 := by
-    exact_mod_cast hxk.trans_le ((root'_le_root'_highestRoot hx.1 j).trans hx.2)
-  have hk' : k ≤ -1 ∨ k = 0 := by omega
-  let := P.indexNeg
-  rcases hk' with hk | rfl
-  · -- The root `-αⱼ` is at most `θ`, hence at most `1`, on the closed alcove.
-    have h := (root'_le_root'_highestRoot hy.1 (-j)).trans hy.2
-    simp only [root', root_neg_index, map_neg, LinearMap.neg_apply] at h
-    have hk : (k : R) ≤ -1 := by exact_mod_cast hk
-    simp only [root'] at hyk
-    linarith
-  · -- A root is nonnegative on the closed alcove when positive, and nonpositive when negative.
-    by_cases hj : b.IsPos j
-    · have h := toLinearMap_apply_nonneg_of_mem_posRootCone hy.1
-        (TauCeti.root_mem_posRootCone_of_mem_posRoots P b ((TauCeti.mem_posRoots P b j).mpr hj))
-      simp only [root', Int.cast_zero] at hyk
-      exact h.not_gt hyk
-    · have h := toLinearMap_apply_nonneg_of_mem_posRootCone hx.1
-        (TauCeti.root_mem_posRootCone_of_mem_posRoots P b
-          ((TauCeti.mem_posRoots P b (-j)).mpr ((Base.IsPos.neg_iff_not b j).mpr hj)))
+    exact_mod_cast hxk.trans_le (root'_le_one_of_mem_closedFundamentalAlcove hx j)
+  rcases (by omega : k ≤ -1 ∨ k = 0) with hk | rfl
+  · have hle : (k : R) ≤ -1 := by exact_mod_cast hk
+    exact (hyk.trans_le hle).not_ge (neg_one_le_root'_of_mem_closedFundamentalAlcove hy j)
+  · by_cases hj : b.IsPos j
+    · exact (root'_nonneg_of_isPos ((mem_closedFundamentalAlcove P b).mp hy).1 hj).not_gt
+        (by simpa using hyk)
+    · let := P.indexNeg
+      have h := root'_nonneg_of_isPos ((mem_closedFundamentalAlcove P b).mp hx).1
+        ((Base.IsPos.neg_iff_not b j).mpr hj)
       simp only [root', root_neg_index, map_neg, LinearMap.neg_apply, Int.cast_zero] at h hxk
-      linarith
+      exact h.not_gt (neg_lt_zero.mpr hxk)
 
 end SeparatingAffineRootsAlcove
 
