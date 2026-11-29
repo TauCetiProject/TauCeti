@@ -432,16 +432,13 @@ section WeakEquation
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
   {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {Lam κ : ℝ}
 
-/-- The terms of the weak equation of `v ∈ W^{1,p}(ℝ^{n+1})` with data `f, G ∈ Lᵖ`, tested against a
-test function `φ`, are integrable. -/
-private theorem integrable_weak_terms (ha : AEStronglyMeasurable a volume)
+/-- The left-side terms of the weak equation of `v ∈ W^{1,p}(ℝ^{n+1})`, tested against a test
+function `φ`, are integrable. -/
+private theorem integrable_weak_lhs_terms (ha : AEStronglyMeasurable a volume)
     (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam) (v : W1p volume (⊤ : Opens E) p)
-    {G : E → E} {f : E → ℝ} (hG : MemLp G p volume) (hf : MemLp f p volume)
     (φ : 𝓓((⊤ : Opens E), ℝ)) :
     Integrable (fun x => matrixBilinearForm (a x) (∇ (φ : E → ℝ) x) (W1p.gradient v x)) volume ∧
-    Integrable (fun x => κ * W1p.value v x * φ x) volume ∧
-    Integrable (fun x => f x * φ x) volume ∧
-    Integrable (fun x => ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ) volume := by
+    Integrable (fun x => κ * W1p.value v x * φ x) volume := by
   obtain ⟨P, -, hφP, hgφP⟩ :=
     (φ.contDiff.of_le (by simp)).exists_abs_le_and_norm_gradient_le φ.hasCompactSupport
   have hgφ : Continuous (∇ (φ : E → ℝ)) := ContDiff.continuous_gradient φ.contDiff (by simp)
@@ -458,20 +455,30 @@ private theorem integrable_weak_terms (ha : AEStronglyMeasurable a volume)
     MemLp.integrable_of_norm_le_mul_of_isCompact hum Fact.out φ.hasCompactSupport (M := |κ| * P)
       ((aestronglyMeasurable_const.mul hum.aestronglyMeasurable).mul
         φ.continuous.aestronglyMeasurable) (fun x _ => ?_)
-      (fun x hx => by simp [eq_zero_and_gradient_eq_zero_of_notMem_tsupport hx]),
-    MemLp.integrable_of_norm_le_mul_of_isCompact hf Fact.out φ.hasCompactSupport (M := P)
+      (fun x hx => by simp [eq_zero_and_gradient_eq_zero_of_notMem_tsupport hx])⟩
+  rw [norm_mul, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, mul_right_comm]
+  gcongr
+  exact hφP x
+
+/-- The data terms of the weak equation with data `f, G ∈ Lᵖ`, tested against a test function `φ`,
+are integrable. -/
+private theorem integrable_weak_data_terms {G : E → E} {f : E → ℝ} (hG : MemLp G p volume)
+    (hf : MemLp f p volume) (φ : 𝓓((⊤ : Opens E), ℝ)) :
+    Integrable (fun x => f x * φ x) volume ∧
+    Integrable (fun x => ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ) volume := by
+  obtain ⟨P, -, hφP, hgφP⟩ :=
+    (φ.contDiff.of_le (by simp)).exists_abs_le_and_norm_gradient_le φ.hasCompactSupport
+  have hgφ : Continuous (∇ (φ : E → ℝ)) := ContDiff.continuous_gradient φ.contDiff (by simp)
+  refine ⟨MemLp.integrable_of_norm_le_mul_of_isCompact hf Fact.out φ.hasCompactSupport (M := P)
       (hf.aestronglyMeasurable.mul φ.continuous.aestronglyMeasurable) (fun x _ => ?_)
       (fun x hx => by simp [eq_zero_and_gradient_eq_zero_of_notMem_tsupport hx]),
     MemLp.integrable_of_norm_le_mul_of_isCompact hG Fact.out φ.hasCompactSupport (M := P)
       (hG.aestronglyMeasurable.inner hgφ.aestronglyMeasurable)
       (fun x _ => (norm_inner_le_norm _ _).trans (by rw [mul_comm]; gcongr; exact hgφP x))
       (fun x hx => by simp [eq_zero_and_gradient_eq_zero_of_notMem_tsupport hx])⟩
-  · rw [norm_mul, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, mul_right_comm]
-    gcongr
-    exact hφP x
-  · rw [norm_mul, Real.norm_eq_abs, mul_comm]
-    gcongr
-    exact hφP x
+  rw [norm_mul, Real.norm_eq_abs, mul_comm]
+  gcongr
+  exact hφP x
 
 /-- **Linearity of the weak equation.** If `v₁` and `v₂` solve the shifted equation with data
 `(f₁, G₁)` and `(f₂, G₂)` in `Lᵖ`, then `v₁ - v₂` solves it with data `(f₁ - f₂, G₁ - G₂)`. -/
@@ -482,8 +489,10 @@ private theorem forall_integral_eq_sub (ha : AEStronglyMeasurable a volume)
     (h₁ : IsWeakSolution a κ f₁ G₁ v₁) (h₂ : IsWeakSolution a κ f₂ G₂ v₂) :
     IsWeakSolution a κ (f₁ - f₂) (G₁ - G₂) (v₁ - v₂) := by
   intro φ
-  obtain ⟨hA₁, hB₁, hF₁, hH₁⟩ := integrable_weak_terms (κ := κ) ha hbd v₁ hG₁ hf₁ φ
-  obtain ⟨hA₂, hB₂, hF₂, hH₂⟩ := integrable_weak_terms (κ := κ) ha hbd v₂ hG₂ hf₂ φ
+  obtain ⟨hA₁, hB₁⟩ := integrable_weak_lhs_terms (κ := κ) ha hbd v₁ φ
+  obtain ⟨hA₂, hB₂⟩ := integrable_weak_lhs_terms (κ := κ) ha hbd v₂ φ
+  obtain ⟨hF₁, hH₁⟩ := integrable_weak_data_terms hG₁ hf₁ φ
+  obtain ⟨hF₂, hH₂⟩ := integrable_weak_data_terms hG₂ hf₂ φ
   have eL : ∫ x, (matrixBilinearForm (a x) (∇ (φ : E → ℝ) x) (W1p.gradient (v₁ - v₂) x) +
       κ * W1p.value (v₁ - v₂) x * φ x) ∂volume =
       ∫ x, ((matrixBilinearForm (a x) (∇ (φ : E → ℝ) x) (W1p.gradient v₁ x) +
@@ -517,10 +526,8 @@ private theorem tendsto_integral_weak_lhs (ha : AEStronglyMeasurable a volume)
   obtain ⟨hvv, hvg⟩ := W1p.tendsto_iff_value_gradient.1 hv
   rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm'] at hvv hvg
   simp only [Opens.coe_top, Measure.restrict_univ] at hvv hvg
-  have h0 : MemLp (0 : E → ℝ) p volume := MemLp.zero
-  have h0' : MemLp (0 : E → E) p volume := MemLp.zero
-  obtain ⟨hA₀, hB₀, -, -⟩ := integrable_weak_terms (κ := κ) ha hbd v₀ h0' h0 φ
-  have hint (k : ℕ) := integrable_weak_terms (κ := κ) ha hbd (v k) h0' h0 φ
+  obtain ⟨hA₀, hB₀⟩ := integrable_weak_lhs_terms (κ := κ) ha hbd v₀ φ
+  have hint (k : ℕ) := integrable_weak_lhs_terms (κ := κ) ha hbd (v k) φ
   have hbA (k : ℕ) (x : E) :
       ‖matrixBilinearForm (a x) (∇ (φ : E → ℝ) x) (W1p.gradient (v k) x) -
         matrixBilinearForm (a x) (∇ (φ : E → ℝ) x) (W1p.gradient v₀ x)‖ ≤
@@ -543,14 +550,14 @@ private theorem tendsto_integral_weak_lhs (ha : AEStronglyMeasurable a volume)
       (W1p.memLp_gradient v₀).aestronglyMeasurable) φ.hasCompactSupport
     (mul_nonneg hLam hP) (fun k x _ => hbA k x)
     (fun k x hx => by simp [eq_zero_and_gradient_eq_zero_of_notMem_tsupport hx]) hvg
-  have hB := tendsto_integral_of_norm_sub_le_of_isCompact (fun k => (hint k).2.1)
+  have hB := tendsto_integral_of_norm_sub_le_of_isCompact (fun k => (hint k).2)
     hB₀.aestronglyMeasurable
     (fun k => (W1p.memLp_value (v k)).aestronglyMeasurable.sub
       (W1p.memLp_value v₀).aestronglyMeasurable) φ.hasCompactSupport
     (mul_nonneg (abs_nonneg κ) hP) (fun k x _ => hbB k x)
     (fun k x hx => by simp [eq_zero_and_gradient_eq_zero_of_notMem_tsupport hx]) hvv
   rw [integral_add hA₀ hB₀]
-  exact (hA.add hB).congr fun k => (integral_add (hint k).1 (hint k).2.1).symm
+  exact (hA.add hB).congr fun k => (integral_add (hint k).1 (hint k).2).symm
 
 /-- **The weak equation passes to limits.** If `v k → v₀` in `W^{1,p}(ℝ^{n+1})` and the data
 `(f k, G k)` of the equation of `v k` converge to `(f, G)` in `Lᵖ`, then `v₀` solves the equation
@@ -566,17 +573,17 @@ private theorem forall_integral_eq_of_tendsto (ha : AEStronglyMeasurable a volum
   intro φ
   obtain ⟨P, hP, hφP, hgφP⟩ :=
     (φ.contDiff.of_le (by simp)).exists_abs_le_and_norm_gradient_le φ.hasCompactSupport
-  obtain ⟨-, -, hF₀, hH₀⟩ := integrable_weak_terms (κ := κ) ha hbd v₀ hG hf φ
+  obtain ⟨hF₀, hH₀⟩ := integrable_weak_data_terms hG hf φ
   have hL := tendsto_integral_weak_lhs (κ := κ) ha hbd hv φ
   have hR : Tendsto (fun k => ∫ x, fk k x * φ x ∂volume + ∫ x, ⟪Gk k x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume)
       atTop (𝓝 (∫ x, f x * φ x ∂volume + ∫ x, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume)) := by
     refine Tendsto.add (tendsto_integral_of_norm_sub_le_of_isCompact
-      (fun k => (integrable_weak_terms (κ := κ) ha hbd v₀ (hGk k) (hfk k) φ).2.2.1)
+      (fun k => (integrable_weak_data_terms (hGk k) (hfk k) φ).1)
       hF₀.aestronglyMeasurable (fun k => ((hfk k).sub hf).aestronglyMeasurable)
       φ.hasCompactSupport hP (fun k x _ => ?_)
       (fun k x hx => by simp [eq_zero_and_gradient_eq_zero_of_notMem_tsupport hx]) hfl)
       (tendsto_integral_of_norm_sub_le_of_isCompact
-      (fun k => (integrable_weak_terms (κ := κ) ha hbd v₀ (hGk k) (hfk k) φ).2.2.2)
+      (fun k => (integrable_weak_data_terms (hGk k) (hfk k) φ).2)
       hH₀.aestronglyMeasurable (fun k => ((hGk k).sub hG).aestronglyMeasurable)
       φ.hasCompactSupport hP (fun k x _ => ?_)
       (fun k x hx => by simp [eq_zero_and_gradient_eq_zero_of_notMem_tsupport hx]) hGl)
