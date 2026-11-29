@@ -116,6 +116,9 @@ The derivative supremum bounds are adapted from Giada Franz’s formalization in
 * `LocallyLipschitzOn.smoothTransition_mul_sub`: `ψ (c (u - t))` is locally Lipschitz on `s`
   when `u` is.
 * `ContDiff.smoothTransition_mul_sub`: `ψ (c (t - u))` is `C^n` when `u` is.
+* `Continuous.smoothTransition_mul_sub` and `Continuous.mul_smoothTransition_mul_sub`:
+  `(x, t) ↦ ψ (c (t - u x))` and `(x, t) ↦ g t * ψ (c (t - u x))` are jointly continuous on
+  `X × ℝ` when `u : X → ℝ` and `g : ℝ → ℝ` are continuous.
 * `Real.smoothTransition.contDiff_add_mul_norm_sub_sq` and
   `Real.smoothTransition.hasFDerivAt_add_mul_norm_sub_sq`: on a real inner product space the radial
   cutoff `x ↦ ψ(a + b ‖x - c‖²)` is smooth, with derivative `ψ'(a + b ‖x - c‖²) b 2 ⟪x - c, ·⟫`.
@@ -690,6 +693,21 @@ theorem ContDiff.smoothTransition_mul_sub {E : Type*} [NormedAddCommGroup E] [No
     {n : ℕ∞} {u : E → ℝ} (hu : ContDiff ℝ n u) (c t : ℝ) :
     ContDiff ℝ n fun x => Real.smoothTransition (c * (t - u x)) :=
   Real.smoothTransition.contDiff.comp (contDiff_const.mul (contDiff_const.sub hu))
+
+/-- If `u : X → ℝ` is continuous on a topological space `X`, then
+`(x, t) ↦ ψ (c * (t - u x))` is jointly continuous on `X × ℝ`. -/
+theorem Continuous.smoothTransition_mul_sub {X : Type*} [TopologicalSpace X] {u : X → ℝ}
+    (hu : Continuous u) (c : ℝ) :
+    Continuous fun q : X × ℝ => Real.smoothTransition (c * (q.2 - u q.1)) :=
+  Real.smoothTransition.continuous.comp <|
+    continuous_const.mul (continuous_snd.sub (hu.comp continuous_fst))
+
+/-- If `u : X → ℝ` is continuous on a topological space `X` and `g : ℝ → ℝ` is continuous, then
+`(x, t) ↦ g t * ψ (c * (t - u x))` is jointly continuous on `X × ℝ`. -/
+theorem Continuous.mul_smoothTransition_mul_sub {X : Type*} [TopologicalSpace X] {u : X → ℝ}
+    (hu : Continuous u) {g : ℝ → ℝ} (hg : Continuous g) (c : ℝ) :
+    Continuous fun q : X × ℝ => g q.2 * Real.smoothTransition (c * (q.2 - u q.1)) :=
+  (hg.comp continuous_snd).mul (hu.smoothTransition_mul_sub c)
 
 /-! ### Radial cutoffs `ψ(a + b ‖x - c‖²)` -/
 

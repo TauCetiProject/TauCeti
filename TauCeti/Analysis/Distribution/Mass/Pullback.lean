@@ -83,12 +83,10 @@ private theorem enorm_pullbackCLM_smulLeftCLM_sub_indicator_le
       χ y • TestFunction.pullbackCLM Φ hΦ hΦp φ x := by
     rw [TestFunction.pullbackCLM_apply_of_mem _ x.property,
       TestFunction.pullbackCLM_apply_of_mem _ x.property, ← hy]; ext v; simp
-  have hsub : TestFunction.pullbackCLM Φ hΦ hΦp (TestFunction.smulLeftCLM hχ φ) x -
-      A.indicator (fun z : Ω => TestFunction.pullbackCLM Φ hΦ hΦp φ z) x =
-      (χ y - (B ∩ (↑) ⁻¹' tsupport φ).indicator (1 : Ω' → ℝ) y) •
-        TestFunction.pullbackCLM Φ hΦ hΦp φ x := by
-    rw [hP1]; by_cases hyB : y ∈ B <;> simp [hxAB, hyB, hyK, sub_smul]
-  rw [hsub, eNorm_smul]; gcongr; rw [← ofReal_norm, ← ofReal_norm]
+  rw [hP1]
+  refine enorm_smul_sub_indicator_le_of_iff
+    (f := fun z : Ω => TestFunction.pullbackCLM Φ hΦ hΦp φ z) (by simpa [hyK] using hxAB) ?_ (χ y)
+  rw [← ofReal_norm, ← ofReal_norm]
   exact ENNReal.ofReal_le_ofReal (BoundedContinuousFunction.norm_coe_le_norm
     (TestFunction.pullbackCLM Φ hΦ hΦp φ : E →ᵇ E [⋀^Fin k]→L[ℝ] F) x)
 
@@ -106,10 +104,8 @@ theorem massRestrict_comp_pullbackCLM [FiniteDimensional ℝ E'] [CompleteSpace 
           hΦ.continuousOn.domRestrict.measurable) ∘L
         TestFunction.pullbackCLM Φ hΦ hΦp := by
   set P := TestFunction.pullbackCLM (F := F) (k := k) Φ hΦ hΦp
-  by_cases hE : FiniteDimensional ℝ E
-  swap
-  · have hP : P = 0 := by ext1 φ; exact TestFunction.eq_zero_of_not_finiteDimensional (P φ) hE
-    simp [hP]
+  by_cases hE : FiniteDimensional ℝ E; swap
+  · simp [show P = 0 by ext1 φ; exact TestFunction.eq_zero_of_not_finiteDimensional (P φ) hE]
   have hΦc : Continuous fun x : Ω => Φ x := hΦ.continuousOn.domRestrict
   set A : Set Ω := (Ω : Set E).domRestrict Φ ⁻¹' ((↑) '' B : Set E')
   have hA : MeasurableSet A := (Ω'.isOpen.measurableSet.subtype_image hB).preimage hΦc.measurable

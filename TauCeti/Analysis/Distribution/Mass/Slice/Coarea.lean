@@ -40,30 +40,17 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
   {Ω : Opens E} {k : ℕ} {u : E → ℝ}
 
-omit [MeasurableSpace E] [BorelSpace E] in
-private theorem continuous_smoothTransition_mul_sub (hu : ContDiff ℝ ∞ u) (c : ℝ) :
-    Continuous fun q : Ω × ℝ => Real.smoothTransition (c * (q.2 - u q.1)) :=
-  Real.smoothTransition.continuous.comp <|
-    continuous_const.mul (continuous_snd.sub (hu.continuous.comp
-      (continuous_subtypeVal.comp continuous_fst)))
-
-omit [MeasurableSpace E] [BorelSpace E] in
-private theorem continuous_mul_smoothTransition_mul_sub (hu : ContDiff ℝ ∞ u) {g : ℝ → ℝ}
-    (hg : Continuous g) (c : ℝ) :
-    Continuous fun q : Ω × ℝ => g q.2 * Real.smoothTransition (c * (q.2 - u q.1)) :=
-  (hg.comp continuous_snd).mul (continuous_smoothTransition_mul_sub hu c)
-
 private theorem continuous_apply_smulLeftCLM_smoothTransition {G : Type*}
     [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
     {S : 𝓓(Ω, G) →L[ℝ] ℝ} (hS : HasLocallyFiniteMass S) (hu : ContDiff ℝ ∞ u)
     (η : 𝓓(Ω, G)) (c : ℝ) :
     Continuous fun s : ℝ => S (smulLeftCLM (hu.smoothTransition_mul_sub c s) η) := by
   let K (x : E) (s : ℝ) : ℝ := Real.smoothTransition (c * (s - u x))
-  have hK : Continuous fun q : Ω × ℝ => K q.1 q.2 := continuous_smoothTransition_mul_sub hu c
+  have hK : Continuous fun q : Ω × ℝ => K q.1 q.2 :=
+    (hu.continuous.comp continuous_subtypeVal).smoothTransition_mul_sub c
   have hpt (s : ℝ) : S (smulLeftCLM (hu.smoothTransition_mul_sub c s) η) =
       extendL1 S ((TestFunction.memLp_smul_of_continuous (p := 1) (μ := massMeasure S)
-        (c := fun x : Ω => K x s)
-        (hK.comp (continuous_id.prodMk continuous_const)) η).toLp _) :=
+        (c := fun x : Ω => K x s) (hK.comp (continuous_id.prodMk continuous_const)) η).toLp _) :=
     (extendL1_toLp_smul hS (hu.smoothTransition_mul_sub c s) η).symm
   simp_rw [hpt]
   exact (extendL1 S).continuous.comp (TestFunction.continuous_toLp_smul ENNReal.one_ne_top hK η)
@@ -89,10 +76,11 @@ private theorem intervalIntegral_mul_apply_smulLeftCLM_smoothTransition {G : Typ
     ∫ t in a..b, g t * S (smulLeftCLM (hu.smoothTransition_mul_sub ((m : ℝ) + 1) t) η) =
       extendL1 S ((TestFunction.memLp_intervalIntegral_smul
         (K := fun x t => g t * Real.smoothTransition (((m : ℝ) + 1) * (t - u x)))
-        (continuous_mul_smoothTransition_mul_sub hu hg ((m : ℝ) + 1)) a b η).toLp _) := by
+        ((hu.continuous.comp continuous_subtypeVal).mul_smoothTransition_mul_sub hg
+          ((m : ℝ) + 1)) a b η).toLp _) := by
   let K (x : E) (t : ℝ) : ℝ := g t * Real.smoothTransition (((m : ℝ) + 1) * (t - u x))
   have hK : Continuous fun q : Ω × ℝ => K q.1 q.2 :=
-    continuous_mul_smoothTransition_mul_sub hu hg ((m : ℝ) + 1)
+    (hu.continuous.comp continuous_subtypeVal).mul_smoothTransition_mul_sub hg ((m : ℝ) + 1)
   have hpt (t : ℝ) : g t * S (smulLeftCLM (hu.smoothTransition_mul_sub ((m : ℝ) + 1) t) η) =
       extendL1 S ((TestFunction.memLp_smul_of_continuous (p := 1) (μ := massMeasure S)
         (c := fun x : Ω => K x t) (hK.comp (continuous_id.prodMk continuous_const)) η).toLp _) := by
@@ -111,9 +99,8 @@ private theorem tendsto_intervalIntegral_mul_apply_smulLeftCLM_smoothTransition 
     {g H : ℝ → ℝ} (hg : ContDiff ℝ ∞ g) {M : ℝ} (hM : 0 < M)
     (hH : ContDiff ℝ ∞ H) (hH_eq : ∀ s, H s = ∫ t in s..M, g t) (η : 𝓓(Ω, G))
     (hη : ∀ x : Ω, (x : E) ∈ tsupport η → |u x| < M) :
-    Tendsto (fun m : ℕ =>
-        ∫ t in (-M)..M,
-          g t * S (smulLeftCLM (hu.smoothTransition_mul_sub ((m : ℝ) + 1) t) η))
+    Tendsto (fun m : ℕ => ∫ t in (-M)..M,
+        g t * S (smulLeftCLM (hu.smoothTransition_mul_sub ((m : ℝ) + 1) t) η))
       atTop (𝓝 (S (smulLeftCLM (hH.comp hu) η))) := by
   -- Pass `m → ∞` inside `extendL1 S`: for each `x ∈ tsupport η`, the scalar integral over `[-M, M]`
   -- is dominated by `∫ |g|` and converges to `∫_{u x}^{M} g(t) dt = H (u x)`.
@@ -127,7 +114,8 @@ private theorem tendsto_intervalIntegral_mul_apply_smulLeftCLM_smoothTransition 
   refine TestFunction.tendsto_toLp_smul_of_dominated (l := atTop) ENNReal.one_ne_top
     (fun m : ℕ => TestFunction.memLp_intervalIntegral_smul
       (K := fun x t => g t * Real.smoothTransition (((m : ℝ) + 1) * (t - u x)))
-      (continuous_mul_smoothTransition_mul_sub hu hg.continuous ((m : ℝ) + 1)) (-M) M η)
+      ((hu.continuous.comp continuous_subtypeVal).mul_smoothTransition_mul_sub hg.continuous
+        ((m : ℝ) + 1)) (-M) M η)
     (TestFunction.memLp_smul_of_continuous hHc η) (I + I) (.of_forall fun m x hx => ?_)
     fun x hx => ?_
   · have hux := abs_lt.1 (hη x hx)
@@ -148,8 +136,8 @@ private theorem tendsto_intervalIntegral_mul_apply_smulLeftCLM_smoothTransition 
         hH_eq (u x)]
     rw [Function.comp_apply, ← hind_eq]
     refine intervalIntegral.tendsto_integral_filter_of_dominated_convergence (fun t => |g t|)
-      (.of_forall fun m => ((continuous_mul_smoothTransition_mul_sub hu hg.continuous
-        ((m : ℝ) + 1)).comp (continuous_const.prodMk continuous_id :
+      (.of_forall fun m => (((hu.continuous.comp continuous_subtypeVal).mul_smoothTransition_mul_sub
+        hg.continuous ((m : ℝ) + 1)).comp (continuous_const.prodMk continuous_id :
           Continuous fun t : ℝ => (x, t))).aestronglyMeasurable)
       (.of_forall fun m => ae_of_all _ fun t _ => by
         rw [Real.norm_eq_abs, abs_mul]
@@ -170,8 +158,8 @@ theorem integral_mul_slice_apply {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) �
   -- and compare the `m → ∞` limits of the smooth-transition integrals on both sides.
   obtain ⟨hT₁, hT₂⟩ := isLocallyNormal_succ_iff.1 hT
   obtain ⟨M, hM, hφ_lt'⟩ := φ.exists_pos_norm_lt_of_continuousOn hu.continuous.continuousOn
-  have hφ_lt : ∀ x : Ω, (x : E) ∈ tsupport φ → |u x| < M := fun x hx => by
-    simpa [Real.norm_eq_abs] using hφ_lt' x hx
+  have hφ_lt : ∀ x : Ω, (x : E) ∈ tsupport φ → |u x| < M :=
+    fun x hx => by simpa [Real.norm_eq_abs] using hφ_lt' x hx
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := Ioc (-M) M) fun t ht => by
       rw [slice_apply_eq_zero_of_notMem_Ioc hT hφ_lt ht, mul_zero],
     ← intervalIntegral.integral_of_le (by linarith : -M ≤ M)]
@@ -189,19 +177,16 @@ theorem integral_mul_slice_apply {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) �
       (fun _ => rfl) φ hφ_lt)
   let C : ℝ := ‖TestFunction.toLp 1 (massMeasure T) (extDerivCLM φ)‖ +
     ‖TestFunction.toLp 1 (massMeasure (T ∘L extDerivCLM)) φ‖
-  have hc₁ (m : ℕ) : Continuous fun t => T (smulLeftCLM (hf m t) (extDerivCLM φ)) :=
+  have hc₁ (m : ℕ) :=
     continuous_apply_smulLeftCLM_smoothTransition hT₁ hu (extDerivCLM φ) ((m : ℝ) + 1)
-  have hc₂ (m : ℕ) : Continuous fun t => (T ∘L extDerivCLM) (smulLeftCLM (hf m t) φ) :=
-    continuous_apply_smulLeftCLM_smoothTransition hT₂ hu φ ((m : ℝ) + 1)
+  have hc₂ (m : ℕ) := continuous_apply_smulLeftCLM_smoothTransition hT₂ hu φ ((m : ℝ) + 1)
   have hsub_eq (m : ℕ) : (∫ t in (-M)..M, g t * T (smulLeftCLM (hf m t) (extDerivCLM φ))) -
         (∫ t in (-M)..M, g t * (T ∘L extDerivCLM) (smulLeftCLM (hf m t) φ)) =
       ∫ t in (-M)..M, g t * (T (smulLeftCLM (hf m t) (extDerivCLM φ)) -
         (T ∘L extDerivCLM) (smulLeftCLM (hf m t) φ)) := by
-    have hi₁ : IntervalIntegrable (fun t => g t * T (smulLeftCLM (hf m t) (extDerivCLM φ)))
-        volume (-M) M := (hg.continuous.mul (hc₁ m)).intervalIntegrable (-M) M
-    have hi₂ : IntervalIntegrable (fun t => g t * (T ∘L extDerivCLM) (smulLeftCLM (hf m t) φ))
-        volume (-M) M := (hg.continuous.mul (hc₂ m)).intervalIntegrable (-M) M
-    rw [← intervalIntegral.integral_sub hi₁ hi₂]; simp_rw [mul_sub]
+    simpa only [Pi.mul_apply, Pi.sub_apply, mul_sub] using (intervalIntegral.integral_sub
+      ((hg.continuous.mul (hc₁ m)).intervalIntegrable (-M) M)
+      ((hg.continuous.mul (hc₂ m)).intervalIntegrable (-M) M)).symm
   have hlim_L : Tendsto (fun m : ℕ =>
       (∫ t in (-M)..M, g t * T (smulLeftCLM (hf m t) (extDerivCLM φ))) -
         ∫ t in (-M)..M, g t * (T ∘L extDerivCLM) (smulLeftCLM (hf m t) φ))

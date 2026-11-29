@@ -436,11 +436,9 @@ theorem aemeasurable_massMeasure_apply {α : Type*} [MeasurableSpace α] {ν : M
     (hSm : ∀ φ, Measurable fun t => S t φ) (hSfin : ∀ᵐ t ∂ν, HasLocallyFiniteMass (S t))
     {A : Set Ω} (hA : MeasurableSet A) :
     AEMeasurable (fun t => massMeasure (S t) A) ν := by
-  by_cases hE : FiniteDimensional ℝ E
-  swap
-  · have h0 (t : α) : massMeasure (S t) A = 0 := by
-      rw [massMeasure_eq_zero_of_not_finiteDimensional hE]; simp
-    simp_rw [h0]
+  by_cases hE : FiniteDimensional ℝ E; swap
+  · simp_rw [show ∀ t, massMeasure (S t) A = 0 from fun t => by
+      rw [massMeasure_eq_zero_of_not_finiteDimensional hE]; rfl]
     exact aemeasurable_const
   -- Exhaust `Ω` by relatively compact open sets `U m`, prove a.e. measurability of
   -- `t ↦ ‖S t‖ (B ∩ U m)` by Dynkin induction from open sets (where `‖S t‖ W = localMass (S t) W`
@@ -449,13 +447,9 @@ theorem aemeasurable_massMeasure_apply {α : Type*} [MeasurableSpace α] {ν : M
   let Kex := CompactExhaustion.choice Ω
   let U (m : ℕ) : Set Ω := interior (Kex (m + 1))
   have hUo (m : ℕ) : IsOpen (U m) := isOpen_interior
-  have hopen : ∀ W : Set Ω, IsOpen W → AEMeasurable (fun t => massMeasure (S t) W) ν := by
-    intro W hW
-    have hm : Measurable fun t => localMass (S t) ((↑) '' W) :=
-      measurable_localMass (fun t => map_continuous (S t)) hSm _
-    refine hm.aemeasurable.congr ?_
-    filter_upwards [hSfin] with t ht
-    exact (massMeasure_eq_localMass_image ht hW).symm
+  have hopen (W : Set Ω) (hW : IsOpen W) : AEMeasurable (fun t => massMeasure (S t) W) ν :=
+    (measurable_localMass (fun t => map_continuous (S t)) hSm _).aemeasurable.congr
+      (hSfin.mono fun t ht => (massMeasure_eq_localMass_image ht hW).symm)
   have hUm : ∀ m : ℕ, ∀ B : Set Ω, MeasurableSet B →
       AEMeasurable (fun t => massMeasure (S t) (B ∩ U m)) ν := by
     intro m
@@ -465,41 +459,32 @@ theorem aemeasurable_massMeasure_apply {α : Type*} [MeasurableSpace α] {ν : M
     · have hcompl : (fun t => massMeasure (S t) (U m) - massMeasure (S t) (B ∩ U m)) =ᵐ[ν]
           fun t => massMeasure (S t) (Bᶜ ∩ U m) := by
         filter_upwards [hSfin] with t ht
-        have hK_cpt : IsCompact ((↑) '' Kex (m + 1) : Set E) :=
-          (Kex.isCompact (m + 1)).image continuous_subtypeVal
-        have hK_sub : ((↑) '' Kex (m + 1) : Set E) ⊆ Ω := Subtype.coe_image_subset _ _
         have hUm_lt : massMeasure (S t) (U m) ≠ ⊤ := by
           rw [massMeasure_eq_localMass_image ht (hUo m)]
-          exact ne_top_of_le_ne_top
-            ((hasLocallyFiniteMass_iff_localMass_ne_top (S t)).1 ht _ hK_cpt hK_sub)
+          exact ne_top_of_le_ne_top ((hasLocallyFiniteMass_iff_localMass_ne_top (S t)).1 ht _
+            ((Kex.isCompact (m + 1)).image continuous_subtypeVal) (Subtype.coe_image_subset _ _))
             (localMass_mono (image_mono interior_subset))
         have hBU_lt : massMeasure (S t) (B ∩ U m) ≠ ⊤ :=
           ne_top_of_le_ne_top hUm_lt (measure_mono inter_subset_right)
-        have hsdiff : Bᶜ ∩ U m = U m \ (B ∩ U m) := by ext x; by_cases hx : x ∈ B <;> simp [hx]
-        rw [hsdiff,
-          measure_sdiff inter_subset_right (hBm.inter (hUo m).measurableSet).nullMeasurableSet
-            hBU_lt]
+        have hsdiff : Bᶜ ∩ U m = U m \ (B ∩ U m) := by
+          rw [Set.sdiff_inter_self_eq_sdiff, Set.sdiff_eq_compl_inter]
+        rw [hsdiff, measure_sdiff inter_subset_right
+          (hBm.inter (hUo m).measurableSet).nullMeasurableSet hBU_lt]
       exact ((hopen (U m) (hUo m)).sub hPB).congr hcompl
-    · have hUnion : (⋃ i, f i) ∩ U m = ⋃ i, (f i ∩ U m) := iUnion_inter _ _
-      have hdisj : Pairwise (Disjoint on fun i => f i ∩ U m) := fun i j hij =>
-        (hf_disj hij).mono inter_subset_left inter_subset_left
-      have hmeas (i : ℕ) : MeasurableSet (f i ∩ U m) := hfm i |>.inter (hUo m).measurableSet
-      simp_rw [hUnion, measure_iUnion hdisj hmeas]
+    · simp_rw [iUnion_inter, measure_iUnion (fun _ _ hij => (hf_disj hij).mono inter_subset_left
+        inter_subset_left) fun i => (hfm i).inter (hUo m).measurableSet]
       exact AEMeasurable.tsum hPf
   have hU_mono : Monotone U := fun m n hmn => by
     induction hmn with
     | refl => exact Subset.rfl
     | @step k _ ih => exact ih.trans (interior_subset.trans (Kex.subset_interior_succ (k + 1)))
-  have hU_iUnion : ⋃ m, U m = univ :=
-    eq_univ_of_forall fun x =>
-      let ⟨m, hm⟩ := mem_iUnion.1 (Kex.iUnion_eq.symm ▸ mem_univ x)
-      mem_iUnion.2 ⟨m, Kex.subset_interior_succ m hm⟩
-  have hmono : Monotone fun m => A ∩ U m := fun _ _ hmn =>
-    inter_subset_inter_right A (hU_mono hmn)
+  have hU_iUnion : ⋃ m, U m = univ := eq_univ_of_forall fun x =>
+    let ⟨m, hm⟩ := mem_iUnion.1 (Kex.iUnion_eq.symm ▸ mem_univ x)
+    mem_iUnion.2 ⟨m, Kex.subset_interior_succ m hm⟩
   have hA_eq (t : α) : massMeasure (S t) A = ⨆ m : ℕ, massMeasure (S t) (A ∩ U m) := by
-    rw [← hmono.measure_iUnion, ← inter_iUnion, hU_iUnion, inter_univ]
-  simp_rw [hA_eq]
-  exact AEMeasurable.iSup fun m => hUm m A hA
+    rw [← Monotone.measure_iUnion (fun _ _ hmn => inter_subset_inter_right A (hU_mono hmn)),
+      ← inter_iUnion, hU_iUnion, inter_univ]
+  simp_rw [hA_eq]; exact AEMeasurable.iSup fun m => hUm m A hA
 
 /-- For a pointwise measurable family of continuous linear functionals `S t` that almost everywhere
 have locally finite mass, if `F` is second countable and `w : Ω → ℝ≥0∞` is Borel measurable,

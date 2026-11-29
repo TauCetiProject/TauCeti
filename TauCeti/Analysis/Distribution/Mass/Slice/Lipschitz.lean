@@ -112,8 +112,7 @@ theorem measurable_uncurry_slice_apply_of_lipschitzOnWith {α : Type*} [Measurab
     (hTm : ∀ ψ, Measurable fun a => T a ψ) (hTn : ∀ a, IsLocallyNormal (T a))
     (hu : LipschitzOnWith K u Ω) (φ : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F)) :
     Measurable fun p : α × ℝ => slice (T p.1) u p.2 φ := by
-  by_cases hE : FiniteDimensional ℝ E
-  swap
+  by_cases hE : FiniteDimensional ℝ E; swap
   · have hzero (p : α × ℝ) : slice (T p.1) u p.2 φ = 0 := by
       rw [slice_eq_zero_of_not_finiteDimensional (T := T p.1) hE]; rfl
     simp_rw [hzero]; exact measurable_const
@@ -141,17 +140,19 @@ theorem aemeasurable_uncurry_slice_apply_of_lipschitzOnWith {α : Type*} [Measur
   refine (measurable_uncurry_slice_apply_of_lipschitzOnWith hT'm hT'n hu φ).aemeasurable.congr ?_
   rw [EventuallyEq, ae_iff]
   exact measure_mono_null (fun p hp => by
-    by_contra h; have hp1 : p.1 ∉ N := fun hN => h (by simp [hN]); exact hp (by simp [T', hp1]))
+    by_contra h; exact hp (by simp [T', show p.1 ∉ N from fun hN => h (by simp [hN])]))
     (by rw [Measure.prod_prod, hN0, zero_mul] : (ν.prod volume) (N ×ˢ (univ : Set ℝ)) = 0)
 
 /-! ### The slicing inequality for Lipschitz functions -/
 
-private theorem localMass_slice_eq_mass_slice_comp_monoCLM {U : Opens E} (hU : U ≤ Ω)
+private theorem lintegral_localMass_slice_le_of_mass {U : Opens E} (hU : U ≤ Ω)
     {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ} (hT : IsLocallyNormal T)
-    (hu : Measurable fun x : Ω => u x) (t : ℝ) :
-    localMass (slice T u t) U =
-      mass (slice (T ∘L (monoCLM ℝ : 𝓓(U, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] _)) u t) := by
-  rw [← mass_comp_monoCLM hU, ← coe_comp, slice_comp_monoCLM hT hU hu t]
+    (huΩ : Measurable fun x : Ω => u x) {c : ℝ≥0∞}
+    (hmass : ∫⁻ t, mass (slice (T ∘L (monoCLM ℝ : 𝓓(U, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] _)) u t) ≤
+      c * mass (T ∘L (monoCLM ℝ : 𝓓(U, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] _))) :
+    ∫⁻ t, localMass (slice T u t) U ≤ c * localMass T U := by
+  simp_rw [localMass_slice_eq_mass_slice_comp_monoCLM hU hT huΩ]
+  rwa [← mass_comp_monoCLM hU, ← coe_comp]
 
 private theorem exists_measurable_mass_slice_le_of_lipschitzOnWith_aux
     {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ} (hT : IsLocallyNormal T)
@@ -161,9 +162,9 @@ private theorem exists_measurable_mass_slice_le_of_lipschitzOnWith_aux
       ∫⁻ t, m t ≤ c * ∫⁻ x : Ω, ‖fderiv ℝ g x‖ₑ ∂massMeasure T) :
     ∃ m : ℝ → ℝ≥0∞, Measurable m ∧ (∀ t, mass (slice T u t) ≤ m t) ∧
       ∫⁻ t, m t ≤ c * (K : ℝ≥0∞) * mass T := by
-  by_cases hE : FiniteDimensional ℝ E
-  swap; · exact ⟨0, measurable_const, fun t => by
-    simp [slice_eq_zero_of_not_finiteDimensional (T := T) hE], by simp⟩
+  by_cases hE : FiniteDimensional ℝ E; swap
+  · exact ⟨0, measurable_const, fun t =>
+      by simp [slice_eq_zero_of_not_finiteDimensional (T := T) hE], by simp⟩
   obtain ⟨g, hg_smooth, hg_lip, -, -, hg_slice⟩ := exists_contDiff_lipschitzWith_slice_tendsto hu
   choose mj hmj_meas hmj_le hmj_int using fun j => hsmooth (g j) (hg_smooth j)
   refine ⟨fun t => liminf (fun j => mj j t) atTop, Measurable.liminf hmj_meas,
@@ -202,10 +203,9 @@ measurable on `Ω`, `∫⁻ t, localMass ⟨T, u, t⟩ U ≤ (k + 1) * K * local
 theorem lintegral_localMass_slice_le_of_lipschitzOnWith {U : Opens E} (hU : U ≤ Ω)
     {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ} (hT : IsLocallyNormal T)
     (hu : LipschitzOnWith K u U) (huΩ : Measurable fun x : Ω => u x) :
-    ∫⁻ t, localMass (slice T u t) U ≤ (k + 1 : ℝ≥0∞) * (K : ℝ≥0∞) * localMass T U := by
-  simp_rw [localMass_slice_eq_mass_slice_comp_monoCLM hU hT huΩ]
-  rw [← mass_comp_monoCLM hU, ← coe_comp]
-  exact lintegral_mass_slice_le_of_lipschitzOnWith hT.comp_monoCLM hu
+    ∫⁻ t, localMass (slice T u t) U ≤ (k + 1 : ℝ≥0∞) * (K : ℝ≥0∞) * localMass T U :=
+  lintegral_localMass_slice_le_of_mass hU hT huΩ
+    (lintegral_mass_slice_le_of_lipschitzOnWith hT.comp_monoCLM hu)
 
 /-! ### Almost-everywhere normality and local normality of slices -/
 
@@ -250,9 +250,8 @@ theorem ae_hasLocallyFiniteMass_slice_of_locallyLipschitzOn
     {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ} (hT : IsLocallyNormal T)
     (hu : LocallyLipschitzOn Ω u) :
     ∀ᵐ t : ℝ, HasLocallyFiniteMass (slice T u t) := by
-  by_cases hE : FiniteDimensional ℝ E
-  swap
-  · exact .of_forall fun t => by
+  by_cases hE : FiniteDimensional ℝ E; swap
+  · exact .of_forall fun _ => by
       rw [slice_eq_zero_of_not_finiteDimensional (T := T) hE]; exact hasLocallyFiniteMass_zero
   have : LocallyCompactSpace Ω := Ω.isOpen.locallyCompactSpace
   have hu_meas : Measurable fun x : Ω => u x := hu.continuousOn.domRestrict.measurable
@@ -313,8 +312,7 @@ theorem slice_eq_zero_of_lipschitzOnWith_zero
     {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ} (hT : IsLocallyNormal T)
     (hu : LipschitzOnWith 0 u Ω) (t : ℝ) : slice T u t = 0 := by
   by_cases hΩ : Nonempty Ω
-  · obtain ⟨x₀⟩ := hΩ
-    rw [slice_congr_of_eqOn T (fun x hx => by
+  · obtain ⟨x₀⟩ := hΩ; rw [slice_congr_of_eqOn T (fun x hx => by
       simpa using hu.dist_le_mul x hx (x₀ : E) x₀.property), slice_const hT]
   · rw [slice_congr_of_eqOn T (v := fun _ => (0 : ℝ))
       (fun x hx => ((not_nonempty_iff.1 hΩ).false ⟨x, hx⟩).elim), slice_const hT]
@@ -334,11 +332,9 @@ theorem aemeasurable_lintegral_massMeasure_slice_of_locallyLipschitzOn
 private theorem lintegral_lintegral_massMeasure_slice_le_of_lipschitzOnWith_aux
     {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ} (hT : IsLocallyNormal T)
     (hu : LipschitzOnWith K u Ω) {c₀ : ℝ≥0∞} (hc₀top : c₀ ≠ ⊤)
-    (hmaj : ∀ U : Opens E, U ≤ Ω →
-      ∃ m : ℝ → ℝ≥0∞, Measurable m ∧
-        (∀ t, mass (slice (T ∘L (monoCLM ℝ : 𝓓(U, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] _)) u t) ≤
-          m t) ∧
-        ∫⁻ t, m t ≤ c₀ * mass (T ∘L (monoCLM ℝ : 𝓓(U, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] _)))
+    (hmaj : ∀ U : Opens E, U ≤ Ω → ∃ m : ℝ → ℝ≥0∞, Measurable m ∧
+      (∀ t, mass (slice (T ∘L (monoCLM ℝ : 𝓓(U, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] _)) u t) ≤ m t)
+      ∧ ∫⁻ t, m t ≤ c₀ * mass (T ∘L (monoCLM ℝ : 𝓓(U, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] _)))
     {w : Ω → ℝ≥0∞} (hw : Measurable w) :
     ∫⁻ t : ℝ, ∫⁻ x : Ω, w x ∂massMeasure (slice T u t) ≤
       c₀ * ∫⁻ x : Ω, w x ∂massMeasure T := by
@@ -364,9 +360,8 @@ theorem lintegral_lintegral_massMeasure_slice_le_of_lipschitzOnWith
     (hu : LipschitzOnWith K u Ω) {w : Ω → ℝ≥0∞} (hw : Measurable w) :
     ∫⁻ t : ℝ, ∫⁻ x : Ω, w x ∂massMeasure (slice T u t) ≤
       (k + 1 : ℝ≥0∞) * (K : ℝ≥0∞) * ∫⁻ x : Ω, w x ∂massMeasure T :=
-  lintegral_lintegral_massMeasure_slice_le_of_lipschitzOnWith_aux hT hu (by finiteness)
-    (fun _ hU => exists_measurable_mass_slice_le_of_lipschitzOnWith hT.comp_monoCLM (hu.mono hU))
-    hw
+  lintegral_lintegral_massMeasure_slice_le_of_lipschitzOnWith_aux hT hu (by finiteness) (fun _ hU =>
+    exists_measurable_mass_slice_le_of_lipschitzOnWith hT.comp_monoCLM (hu.mono hU)) hw
 
 private theorem setLIntegral_mass_slice_le_of_weighted
     {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ} (hT : IsLocallyNormal T)
@@ -384,9 +379,10 @@ private theorem setLIntegral_mass_slice_le_of_weighted
       (ae_hasLocallyFiniteMass_slice_of_locallyLipschitzOn hT hu.locallyLipschitzOn)] with t htI ht
     have hSc : massMeasure (slice T u t) Sᶜ = 0 := by
       refine measure_mono_null ?_ (massMeasure_compl_dsupport ht)
-      intro x hx hxs
-      exact hx (by dsimp [S]; rw [(dsupport_slice_inter_subset hT hu.continuousOn t
-        ⟨hxs, x.property⟩).2]; exact htI)
+      rintro x hx hxs
+      exact hx (by
+        dsimp [S]; rw [(dsupport_slice_inter_subset hT hu.continuousOn t ⟨hxs, x.property⟩).2]
+        exact htI)
     rw [← massMeasure_univ ht, ← measure_add_measure_compl hS, hSc, add_zero]
     simp only [lintegral_indicator hS, Pi.one_apply, setLIntegral_one]
   refine (lintegral_congr_ae hae).trans_le ((setLIntegral_le_lintegral _ _).trans ?_)
@@ -420,9 +416,9 @@ theorem exists_measurable_mass_slice_le_of_lipschitzOnWith_of_innerProductSpace
     (hu : LipschitzOnWith K u Ω) :
     ∃ m : ℝ → ℝ≥0∞, Measurable m ∧ (∀ t, mass (slice T u t) ≤ m t) ∧
       ∫⁻ t, m t ≤ (K : ℝ≥0∞) * mass T := by
-  simpa only [one_mul] using
-    exists_measurable_mass_slice_le_of_lipschitzOnWith_aux hT hu 1 fun _ hg => by
-      simpa only [one_mul] using exists_measurable_mass_slice_le_of_innerProductSpace hT hg
+  simpa only [one_mul] using (exists_measurable_mass_slice_le_of_lipschitzOnWith_aux hT hu 1
+    fun _ hg => by simpa only [one_mul] using
+      exists_measurable_mass_slice_le_of_innerProductSpace hT hg)
 
 /-- **The sharp Lipschitz slicing inequality on an inner product space** (Federer 4.3.2(2)):
 for a locally normal `(k + 1)`-current `T` on `Ω` and `u : E → ℝ` that is `K`-Lipschitz on `Ω`,
@@ -442,10 +438,9 @@ theorem lintegral_localMass_slice_le_of_lipschitzOnWith_of_innerProductSpace
     {U : Opens E} (hU : U ≤ Ω)
     {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ} (hT : IsLocallyNormal T)
     (hu : LipschitzOnWith K u U) (huΩ : Measurable fun x : Ω => u x) :
-    ∫⁻ t : ℝ, localMass (slice T u t) U ≤ (K : ℝ≥0∞) * localMass T U := by
-  simp_rw [localMass_slice_eq_mass_slice_comp_monoCLM hU hT huΩ]
-  rw [← mass_comp_monoCLM hU, ← coe_comp]
-  exact lintegral_mass_slice_le_of_lipschitzOnWith_of_innerProductSpace hT.comp_monoCLM hu
+    ∫⁻ t : ℝ, localMass (slice T u t) U ≤ (K : ℝ≥0∞) * localMass T U :=
+  lintegral_localMass_slice_le_of_mass hU hT huΩ
+    (lintegral_mass_slice_le_of_lipschitzOnWith_of_innerProductSpace hT.comp_monoCLM hu)
 
 /-- **Sharp weighted Lipschitz slicing inequality on an inner product space** (Federer 4.3.2(2)):
 for a locally normal `(k + 1)`-current `T`, `K`-Lipschitz `u` on `Ω`, and Borel measurable

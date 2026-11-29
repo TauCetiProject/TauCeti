@@ -38,9 +38,8 @@ evaluation on integrable forms (`Distribution.extendL1`).
 
 * `TestFunction.memLp_smul_of_continuous`: multiplying a test function on `Ω` by a continuous
   scalar function on `Ω` stays in `Lᵖ(μ)`.
-* `TestFunction.exists_abs_le_on_tsupport_Icc`, `TestFunction.continuous_toLp_smul`: a jointly
-  continuous scalar kernel `K` on `Ω × ℝ` is bounded on `(Ω ∩ tsupport φ) × [s₀ - 1, s₀ + 1]`, and
-  for `1 ≤ p < ∞` the curve `s ↦ [K(·, s) φ]` in `Lᵖ(μ; F)` is continuous.
+* `TestFunction.continuous_toLp_smul`: for `1 ≤ p < ∞` and a jointly continuous scalar kernel
+  `K` on `Ω × ℝ`, the curve `s ↦ [K(·, s) φ]` in `Lᵖ(μ; F)` is continuous.
 * `TestFunction.toLp`: the class in `Lᵖ(μ)` of the restriction of a test function to `Ω`.
 * `TestFunction.ambientToLp`: the class in `Lᵖ(ν)` of a test function, for a measure `ν` on the
   ambient space, as a `𝕜`-linear map.
@@ -134,17 +133,6 @@ theorem memLp_smul_of_continuous [IsFiniteMeasureOnCompacts μ] {c : Ω → ℝ}
   simp_rw [← toCompactlySupportedContinuousMap_apply φ]
   exact (hc.smul (map_continuous _)).memLp_of_hasCompactSupport
     φ.toCompactlySupportedContinuousMap.hasCompactSupport.smul_left
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- A jointly continuous scalar kernel `K` on `Ω × ℝ` is bounded in absolute value on
-`(Ω ∩ tsupport φ) × [s₀ - 1, s₀ + 1]` for every test function `φ` and `s₀ : ℝ`. -/
-theorem exists_abs_le_on_tsupport_Icc {K : E → ℝ → ℝ}
-    (hK : Continuous fun q : Ω × ℝ => K q.1 q.2) (φ : 𝓓^{n}(Ω, F)) (s₀ : ℝ) :
-    ∃ M : ℝ, ∀ x : Ω, (x : E) ∈ tsupport φ → ∀ t ∈ Icc (s₀ - 1) (s₀ + 1), |K x t| ≤ M := by
-  obtain ⟨M, hM⟩ :=
-    ((TestFunction.isCompact_preimage_tsupport φ).prod isCompact_Icc).exists_bound_of_continuousOn
-      (s := ((↑) ⁻¹' tsupport φ : Set Ω) ×ˢ Icc (s₀ - 1) (s₀ + 1)) hK.continuousOn
-  exact ⟨M, fun x hx t ht => by simpa only [Real.norm_eq_abs] using hM ⟨x, t⟩ ⟨hx, ht⟩⟩
 
 variable {A : Set Ω}
 
@@ -286,10 +274,8 @@ theorem tendsto_toLp_smul_of_dominated {ι : Type*} {l : Filter ι} [l.IsCountab
     (.of_forall fun i => (hc i).aestronglyMeasurable) (memLp_subtype φ)
     (hbound.mono fun i hi => ae_of_all _ fun x => ?_) (ae_of_all _ fun x => ?_)
   · by_cases hx : (x : E) ∈ tsupport φ
-    · rw [← sub_smul, eNorm_smul]
-      gcongr
-      rw [← ofReal_norm, Real.norm_eq_abs]
-      exact ENNReal.ofReal_le_ofReal (hi x hx)
+    · rw [← sub_smul, eNorm_smul]; gcongr
+      rw [← ofReal_norm, Real.norm_eq_abs]; exact ENNReal.ofReal_le_ofReal (hi x hx)
     · simp [image_eq_zero_of_notMem_tsupport hx]
   · by_cases hx : (x : E) ∈ tsupport φ
     · exact (hlim x hx).smul_const (φ x)

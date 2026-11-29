@@ -36,6 +36,8 @@ function on `M` vanishing off the source of `e` and wherever `φ ∘ e` vanishes
   its open domain is compact.
 * `TestFunction.exists_pos_norm_lt_of_continuousOn`: a continuous function on `Ω` is strictly
   bounded in norm on `tsupport φ` by some positive constant.
+* `TestFunction.exists_abs_le_on_tsupport_Icc`: a jointly continuous scalar kernel on `Ω × ℝ` is
+  bounded in absolute value on `(Ω ∩ tsupport φ) × [s₀ - 1, s₀ + 1]`.
 * `TestFunction.monoCLM_eq_id`: extension by zero from `Ω` to itself is the identity.
 * `TestFunction.coe_monoCLM_of_le`: the inclusion `monoCLM` to a lower regularity and a larger
   open set does not change the underlying function.
@@ -106,6 +108,16 @@ theorem exists_pos_norm_lt_of_continuousOn {G : Type*} [NormedAddCommGroup G]
     (hu.mono φ.tsupport_subset)
   exact ⟨max R 0 + 1, by positivity, fun x hx =>
     ((hR x hx).trans (le_max_left _ _)).trans_lt (lt_add_one _)⟩
+
+/-- A jointly continuous scalar kernel `K` on `Ω × ℝ` is bounded in absolute value on
+`(Ω ∩ tsupport φ) × [s₀ - 1, s₀ + 1]` for every test function `φ` and `s₀ : ℝ`. -/
+theorem exists_abs_le_on_tsupport_Icc {K : E → ℝ → ℝ}
+    (hK : Continuous fun q : Ω × ℝ => K q.1 q.2) (φ : 𝓓^{n}(Ω, F)) (s₀ : ℝ) :
+    ∃ M : ℝ, ∀ x : Ω, (x : E) ∈ tsupport φ → ∀ t ∈ Set.Icc (s₀ - 1) (s₀ + 1), |K x t| ≤ M := by
+  obtain ⟨M, hM⟩ :=
+    ((TestFunction.isCompact_preimage_tsupport φ).prod isCompact_Icc).exists_bound_of_continuousOn
+      (s := ((↑) ⁻¹' tsupport φ : Set Ω) ×ˢ Set.Icc (s₀ - 1) (s₀ + 1)) hK.continuousOn
+  exact ⟨M, fun x hx t ht => by simpa only [Real.norm_eq_abs] using hM ⟨x, t⟩ ⟨hx, ht⟩⟩
 
 /-- Extension by zero from `Ω` to itself is the identity. -/
 @[simp]

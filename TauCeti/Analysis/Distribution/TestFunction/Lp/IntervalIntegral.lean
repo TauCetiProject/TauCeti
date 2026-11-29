@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.Distribution.TestFunction.Lp
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.Distribution.TestFunction.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
@@ -88,8 +89,7 @@ theorem intervalIntegral_toLp_smul [Fact (1 ≤ p)] [IsFiniteMeasureOnCompacts �
           rcases Set.mem_uIoc.1 ht with ⟨_, _⟩ | ⟨_, _⟩ <;> constructor <;> linarith [hh.1, hh.2])
       have hslope := TauCeti.intervalIntegral.norm_slope_intervalIntegral_sub_le
         ((hcont_t x).intervalIntegrable a s) ((hcont_t x).intervalIntegrable s (s + h))
-        hC (mem_compl_singleton_iff.1 hh0)
-      simp only [Real.norm_eq_abs, smul_eq_mul] at hslope
+        hC (mem_compl_singleton_iff.1 hh0); simp only [Real.norm_eq_abs, smul_eq_mul] at hslope
       exact hslope.trans (add_le_add le_rfl (hM x hx s ⟨by linarith, by linarith⟩))
     · simpa only [smul_eq_mul] using hasDerivAt_iff_tendsto_slope_zero.1 <|
         intervalIntegral.integral_hasDerivAt_right ((hcont_t x).intervalIntegrable a s)

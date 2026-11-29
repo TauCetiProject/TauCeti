@@ -70,21 +70,21 @@ theorem lintegral_normalFlatMass_slice_sub_slice_le {K₁ K₂ : ℝ≥0}
     have hdecomp : slice T v t - slice T u t = Rt + St ∘L extDerivCLM := by
       ext φ; simp [St, Rt, slice_apply _ hu_meas, slice_apply _ hv_meas]; ring
     have hRt : IsNormal Rt := by
-      have hRt_eq : Rt = (slice T v t - slice T u t) - St ∘L extDerivCLM := by rw [hdecomp]; abel
-      rw [hRt_eq]; exact (hNv_s.sub hNu_s).sub (hNv_r.sub hNu_r).comp_extDerivCLM
+      rw [show Rt = (slice T v t - slice T u t) - St ∘L extDerivCLM by rw [hdecomp]; abel]
+      exact (hNv_s.sub hNu_s).sub (hNv_r.sub hNu_r).comp_extDerivCLM
     refine ((slice T v t - slice T u t).normalFlatMass_le_of_eq_add_comp_extDerivCLM
       hRt (hNv_r.sub hNu_r) hdecomp).trans ?_
     rw [FunLike.coe_neg, mass_neg, _root_.add_apply, add_comm]
     exact add_le_add (mass_massRestrict_sub_le T (hAv t) (hAu t))
       (mass_massRestrict_sub_le (T ∘L extDerivCLM) (hAv t) (hAu t))
-  refine (lintegral_mono_ae hae_bound).trans_eq ?_
-  refine (lintegral_congr fun t => by simp only [Av, Au, neg_lt_neg_iff] :
-      _ = ∫⁻ t : ℝ, μ ({x : Ω | -t < -v x} ∆ {x : Ω | -t < -u x})).trans ?_
-  refine (lintegral_neg_eq_self fun s => μ ({x : Ω | s < -v x} ∆ {x : Ω | s < -u x})).trans ?_
-  refine (Measure.lintegral_enorm_sub_eq_lintegral_measure_symmDiff_setOf_lt μ
-      hv_meas.neg.aemeasurable hu_meas.neg.aemeasurable).symm.trans ?_
-  exact lintegral_congr fun x => by
-    simp only [Pi.neg_apply, neg_sub_neg, ← eDist_eq_eNorm_sub, edist_comm]
+  refine (lintegral_mono_ae hae_bound).trans_eq <|
+    (lintegral_congr fun t => by simp only [Av, Au, neg_lt_neg_iff] :
+      _ = ∫⁻ t : ℝ, μ ({x : Ω | -t < -v x} ∆ {x : Ω | -t < -u x})).trans <|
+    (lintegral_neg_eq_self fun s => μ ({x : Ω | s < -v x} ∆ {x : Ω | s < -u x})).trans <|
+    (Measure.lintegral_enorm_sub_eq_lintegral_measure_symmDiff_setOf_lt μ
+      hv_meas.neg.aemeasurable hu_meas.neg.aemeasurable).symm.trans <|
+    lintegral_congr fun x => by
+      simp only [Pi.neg_apply, neg_sub_neg, ← eDist_eq_eNorm_sub, edist_comm]
 
 private theorem lintegral_normalFlatMass_slice_le_aux
     {N : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ] ℝ} (hu : LipschitzOnWith K u Ω)
