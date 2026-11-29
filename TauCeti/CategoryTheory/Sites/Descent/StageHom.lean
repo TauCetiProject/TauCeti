@@ -134,6 +134,40 @@ noncomputable abbrev stagePresheafPullbackDiagram (c : Cone D)
   fiberwiseColimit (oppositeGrothendieckComparison (F.stageHomCocone D U c) ⋙
     (π (F.coneHomWeight D U c)).op ⋙ P)
 
+private def stageFiberDiagramIso {C₁ J : Type*} [Category* C₁] [Category* J]
+    {D₁ : J ⥤ C₁ ⥤ Type w} (t : Cocone D₁) (a : J) {W : C₁ ⥤ Type w}
+    (e : D₁.obj a ≅ W) (P : C₁ᵒᵖ ⥤ A) :
+    Grothendieck.ι (oppositeDiagram D₁) a ⋙ oppositeGrothendieckComparison t ⋙ (π t.pt).op ⋙ P ≅
+      (Cat.equivOfIso ((Functor.elementsFunctor ⋙ Cat.opFunctor).mapIso e)).functor ⋙
+        (π W).op ⋙ P :=
+  (Functor.associator _ _ _).symm ≪≫
+    Functor.isoWhiskerRight (ιCompOppositeGrothendieckComparison t a) ((π t.pt).op ⋙ P) ≪≫
+    (Functor.associator _ _ _).symm ≪≫
+    Functor.isoWhiskerRight (NatIso.op (t.ι.app a).mapElementsCompπIso).symm P ≪≫
+    Functor.isoWhiskerRight (oppositeElementsEquivCompπIso e).symm P ≪≫
+    Functor.associator _ _ _
+
+private theorem stageFiberDiagramIso_hom_app {C₁ J : Type*} [Category* C₁] [Category* J]
+    {D₁ : J ⥤ C₁ ⥤ Type w} (t : Cocone D₁) (a : J) {W : C₁ ⥤ Type w}
+    (e : D₁.obj a ≅ W) (P : C₁ᵒᵖ ⥤ A) (d : (D₁.obj a).Elementsᵒᵖ) :
+    (stageFiberDiagramIso t a e P).hom.app d = 𝟙 (P.obj (op d.unop.obj)) := by
+  unfold stageFiberDiagramIso
+  simp only [Iso.trans_hom, Iso.symm_hom]
+  erw [NatTrans.comp_app, NatTrans.comp_app, NatTrans.comp_app]
+  erw [Iso.trans_hom, Iso.trans_hom, NatTrans.comp_app, NatTrans.comp_app]
+  erw [Functor.associator_inv_app]
+  erw [Functor.isoWhiskerRight_hom, Functor.whiskerRight_app,
+    Functor.isoWhiskerRight_hom, Functor.whiskerRight_app,
+    Functor.isoWhiskerRight_hom, Functor.whiskerRight_app]
+  erw [Functor.comp_map, ιCompOppositeGrothendieckComparison_hom_app_proj,
+    Iso.symm_hom, Iso.symm_hom, oppositeElementsEquivCompπIso_inv_app]
+  have hπ : (NatIso.op (t.ι.app a).mapElementsCompπIso).inv.app d = 𝟙 (op d.unop.obj) := rfl
+  erw [hπ, Functor.map_id]
+  -- The displayed objects are the same source object, with its element forgotten.
+  let X := P.obj (op d.unop.obj)
+  change (𝟙 X ≫ 𝟙 X ≫ 𝟙 X ≫ 𝟙 X ≫ 𝟙 X ≫ 𝟙 X) = 𝟙 X
+  simp
+
 /-- At one stage the presheaf diagram evaluates to the pointwise left Kan extension
 along that stage's base-change functor. -/
 noncomputable def stagePresheafPullbackDiagramObjIso (c : Cone D) (a : (Over i)ᵒᵖ)
@@ -149,7 +183,6 @@ noncomputable def stagePresheafPullbackDiagramObjIso (c : Cone D) (a : (Over i)�
     (F.stagePresheafPullbackDiagram D U c P).obj a ≅
       E.right.obj (op ((F.map (D.map a.unop.hom).op.toLoc).toFunctor.obj U)) := by
   let t := F.stageHomCocone D U c
-  let G := (π (F.coneHomWeight D U c)).op ⋙ P
   let W := (F.map (D.map a.unop.hom).op.toLoc).toFunctor ⋙
     coyoneda.obj (op ((F.map (D.map a.unop.hom).op.toLoc).toFunctor.obj U))
   let e : ((F.stageHomDiagram D U).obj a).Elementsᵒᵖ ≌ W.Elementsᵒᵖ :=
@@ -159,13 +192,35 @@ noncomputable def stagePresheafPullbackDiagramObjIso (c : Cone D) (a : (Over i)�
   have : HasColimitsOfShape W.Elementsᵒᵖ A := by
     dsimp only [W]
     infer_instance
-  let fiberIso : (Grothendieck.ι (oppositeDiagram (F.stageHomDiagram D U)) a ⋙
-      oppositeGrothendieckComparison t ⋙ G) ≅ e.functor ⋙ H :=
-    (Functor.associator _ _ _).symm ≪≫
-      Functor.isoWhiskerRight (ιCompOppositeGrothendieckComparison t a) G ≪≫
-      Iso.refl _
+  let fiberIso := stageFiberDiagramIso t a (F.stageHomDiagramObjIso D U a) P
   exact HasColimit.isoOfNatIso fiberIso ≪≫ Functor.Final.colimitIso e.functor H ≪≫
     hE.isoColimitHomElements.symm
+
+/-- At a later stage, each weighted generator gives the canonical pointwise
+Kan extension map indexed by that stage morphism. -/
+@[reassoc (attr := simp)]
+theorem ι_stagePresheafPullbackDiagramObjIso_hom (c : Cone D) (a : (Over i)ᵒᵖ)
+    {P : (F.obj (.mk (op (D.obj i))))ᵒᵖ ⥤ A}
+    {E : Functor.LeftExtension (F.map (D.map a.unop.hom).op.toLoc).toFunctor.op P}
+    (hE : E.IsPointwiseLeftKanExtensionAt
+      (op ((F.map (D.map a.unop.hom).op.toLoc).toFunctor.obj U)))
+    [HasColimitsOfShape (CostructuredArrow (F.map (D.map a.unop.hom).op.toLoc).toFunctor.op
+      (op ((F.map (D.map a.unop.hom).op.toLoc).toFunctor.obj U))) A]
+    [HasColimitsOfShape
+      ((F.map (D.map a.unop.hom).op.toLoc).toFunctor ⋙
+        coyoneda.obj (op ((F.map (D.map a.unop.hom).op.toLoc).toFunctor.obj U))).Elementsᵒᵖ A]
+    (d : ((F.stageHomDiagram D U).obj a).Elementsᵒᵖ) :
+    colimit.ι (Grothendieck.ι (oppositeDiagram (F.stageHomDiagram D U)) a ⋙
+        oppositeGrothendieckComparison (F.stageHomCocone D U c) ⋙
+        (π (F.coneHomWeight D U c)).op ⋙ P) d ≫
+      (F.stagePresheafPullbackDiagramObjIso D U c a hE).hom =
+      E.hom.app (op d.unop.obj) ≫ E.right.map
+        (((F.stageHomDiagramObjIso D U a).hom.app d.unop.obj) d.unop.val).op := by
+  unfold stagePresheafPullbackDiagramObjIso
+  erw [HasColimit.ι_isoOfNatIso_hom_assoc, Functor.Final.ι_colimitIso_hom_assoc,
+    hE.ι_isoColimitHomElements_inv]
+  erw [stageFiberDiagramIso_hom_app, Category.id_comp]
+  rfl
 
 /-- The colimit of the stage presheaf diagram is the value of the pointwise left Kan
 extension at the base change of the chosen object to the cone point. -/
@@ -182,6 +237,48 @@ noncomputable def stagePresheafPullbackColimitIso [IsCofilteredOrEmpty I] (c : C
     colimit (F.stagePresheafPullbackDiagram D U c P) ≅
       E.right.obj (op ((F.map (c.π.app i).op.toLoc).toFunctor.obj U)) :=
   colimitOppositeGrothendieckComparisonIso h _ ≪≫ hE.isoColimitHomElements.symm
+
+/-- The limit comparison takes the generator indexed by a stage morphism to the
+Kan extension structure map indexed by its image at the limit. -/
+@[reassoc (attr := simp)]
+theorem ι_stagePresheafPullbackColimitIso_hom [IsCofilteredOrEmpty I] (c : Cone D)
+    {P : (F.obj (.mk (op (D.obj i))))ᵒᵖ ⥤ A}
+    {E : Functor.LeftExtension (F.map (c.π.app i).op.toLoc).toFunctor.op P}
+    (hE : E.IsPointwiseLeftKanExtensionAt
+      (op ((F.map (c.π.app i).op.toLoc).toFunctor.obj U)))
+    (h : ∀ V, IsColimit (((evaluation _ _).obj V).mapCocone (F.stageHomCocone D U c)))
+    [HasColimitsOfShape (Over i)ᵒᵖ A]
+    [HasColimitsOfShape (F.coneHomWeight D U c).Elementsᵒᵖ A]
+    [HasColimitsOfShape (CostructuredArrow (F.map (c.π.app i).op.toLoc).toFunctor.op
+      (op ((F.map (c.π.app i).op.toLoc).toFunctor.obj U))) A]
+    (a : (Over i)ᵒᵖ) (d : ((F.stageHomDiagram D U).obj a).Elementsᵒᵖ) :
+    colimit.ι (Grothendieck.ι (oppositeDiagram (F.stageHomDiagram D U)) a ⋙
+        oppositeGrothendieckComparison (F.stageHomCocone D U c) ⋙
+        (π (F.coneHomWeight D U c)).op ⋙ P) d ≫
+      colimit.ι (F.stagePresheafPullbackDiagram D U c P) a ≫
+      (F.stagePresheafPullbackColimitIso D U c hE h).hom =
+      E.hom.app (op d.unop.obj) ≫ E.right.map
+        (((F.stageHomComparison D U c).app a).app d.unop.obj d.unop.val).op := by
+  let G := (π (F.coneHomWeight D U c)).op ⋙ P
+  let t := F.stageHomCocone D U c
+  calc
+    _ = (colimit.ι (Grothendieck.ι (oppositeDiagram (F.stageHomDiagram D U)) a ⋙
+          oppositeGrothendieckComparison t ⋙ G) d ≫
+        colimit.ι (F.stagePresheafPullbackDiagram D U c P) a ≫
+        (colimitOppositeGrothendieckComparisonIso h G).hom) ≫
+          hE.isoColimitHomElements.inv := by
+      simp only [stagePresheafPullbackColimitIso, Iso.trans_hom, Iso.symm_hom]
+      let x := colimit.ι (Grothendieck.ι
+        (oppositeDiagram (F.stageHomDiagram D U)) a ⋙ oppositeGrothendieckComparison t ⋙ G) d
+      let y := colimit.ι (F.stagePresheafPullbackDiagram D U c P) a
+      let z := (colimitOppositeGrothendieckComparisonIso h G).hom
+      let w := hE.isoColimitHomElements.inv
+      exact (congrArg (x ≫ ·) (Category.assoc y z w).symm).trans
+        (Category.assoc x (y ≫ z) w).symm
+    _ = _ := by
+      rw [ι_colimitOppositeGrothendieckComparisonIso_hom h G a d]
+      erw [hE.ι_isoColimitHomElements_inv]
+      rfl
 
 end KanExtension
 

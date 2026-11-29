@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Category.Cat.Op
 public import Mathlib.CategoryTheory.Elements
 public import Mathlib.CategoryTheory.Limits.Final
 public import Mathlib.CategoryTheory.Limits.Shapes.Grothendieck
+public import TauCeti.CategoryTheory.Grothendieck.Basic
 
 import Mathlib.CategoryTheory.Limits.Types.Filtered
 
@@ -44,19 +45,11 @@ variable {C : Type u} [Category.{v} C] {J : Type u'} [Category.{v'} J]
 abbrev oppositeDiagram (P : J ⥤ C ⥤ Type w) :=
   P ⋙ Functor.elementsFunctor ⋙ Cat.opFunctor
 
-private def fromConstantGrothendieck (A : Cat.{v, z}) :
-    Grothendieck ((Functor.const J).obj A) ⥤ A where
-  obj X := X.fiber
-  map f := f.fiber
-  map_id _ := rfl
-  map_comp _ _ := by
-    simp [Grothendieck.comp_fiber]
-
 /-- Send each stage element to its image in the cocone point. -/
-def oppositeGrothendieckComparison (t : Cocone P) :
+abbrev oppositeGrothendieckComparison (t : Cocone P) :
     Grothendieck (oppositeDiagram P) ⥤ t.pt.Elementsᵒᵖ :=
   Grothendieck.map (Functor.whiskerRight t.ι (Functor.elementsFunctor ⋙ Cat.opFunctor)) ⋙
-    fromConstantGrothendieck (Cat.of.{v, max u w} t.pt.Elementsᵒᵖ)
+    Grothendieck.fromConstant (Cat.of.{v, max u w} t.pt.Elementsᵒᵖ)
 
 /-- The image of a stage object is given by the corresponding colimit injection. -/
 @[simp]
@@ -65,10 +58,12 @@ theorem oppositeGrothendieckComparison_obj (t : Cocone P)
     (oppositeGrothendieckComparison t).obj X =
       op (t.pt.elementsMk X.fiber.unop.obj
         ((t.ι.app X.base).app X.fiber.unop.obj X.fiber.unop.val)) := by
-  unfold oppositeGrothendieckComparison fromConstantGrothendieck
+  unfold oppositeGrothendieckComparison
   rfl
 
-private lemma oppositeGrothendieckComparison_map_unop_hom (t : Cocone P)
+/-- The comparison preserves the underlying morphism of the stage element. -/
+@[simp]
+theorem oppositeGrothendieckComparison_map_unop_hom (t : Cocone P)
     {X Y : Grothendieck (oppositeDiagram P)} (f : X ⟶ Y) :
     ((oppositeGrothendieckComparison t).map f).unop.hom = f.fiber.unop.hom := by
   -- Project the map of the Grothendieck construction to the fibre of the constant diagram.
@@ -90,19 +85,41 @@ private lemma oppositeGrothendieckComparison_map_unop_hom (t : Cocone P)
 cocone leg. -/
 def ιCompOppositeGrothendieckComparison (t : Cocone P) (j : J) :
     Grothendieck.ι (oppositeDiagram P) j ⋙ oppositeGrothendieckComparison t ≅
-      (t.ι.app j).mapElements.op := by
-  unfold oppositeGrothendieckComparison
-  let α := Functor.whiskerRight t.ι (Functor.elementsFunctor ⋙ Cat.opFunctor)
-  let A := Cat.of.{v, max u w} t.pt.Elementsᵒᵖ
-  have h : Grothendieck.ι ((Functor.const J).obj A) j ⋙ fromConstantGrothendieck A ≅ 𝟭 A :=
-    NatIso.ofComponents (fun _ ↦ Iso.refl _) (fun f ↦ by
-      simp [Grothendieck.ι, fromConstantGrothendieck])
-  exact (Functor.associator _ _ _).symm ≪≫ Functor.isoWhiskerRight (Grothendieck.ιCompMap α j) _ ≪≫
-    Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft _ h ≪≫ Functor.rightUnitor _
+      (t.ι.app j).mapElements.op :=
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) (fun {X Y} f ↦ by
+    simp only [Iso.refl_hom]
+    erw [Category.comp_id, Category.id_comp]
+    apply Quiver.Hom.unop_inj
+    apply hom_ext
+    apply Quiver.Hom.op_inj
+    -- Both inclusions retain the same underlying arrow in the source category.
+    change ((oppositeGrothendieckComparison t).map
+        ((Grothendieck.ι (oppositeDiagram P) j).map f)).unop.hom.op = f.unop.hom.op
+    rw [oppositeGrothendieckComparison_map_unop_hom, Grothendieck.ι_map]
+    erw [unop_comp, eqToHom_unop]
+    change ((π (P.obj j)).map (f.unop ≫ _)).op = _
+    erw [Functor.map_comp]
+    have hπ {a b : (P.obj j).Elements} (h : a = b) :
+        (π (P.obj j)).map (eqToHom h) = eqToHom (congrArg (π (P.obj j)).obj h) := by
+      cases h
+      simp
+    erw [hπ, eqToHom_refl, Category.comp_id]
+    rfl)
+
+/-- After forgetting the element, the comparison between the two stage inclusions
+has identity components on the underlying source objects. -/
+theorem ιCompOppositeGrothendieckComparison_hom_app_proj (t : Cocone P) (j : J)
+    (d : (P.obj j).Elementsᵒᵖ) :
+    (π t.pt).op.map ((ιCompOppositeGrothendieckComparison t j).hom.app d) =
+      𝟙 (op d.unop.obj) := by
+  unfold ιCompOppositeGrothendieckComparison
+  change (π t.pt).op.map (𝟙 _) = _
+  rw [Functor.map_id]
+  rfl
 
 /-- The comparison from the opposite stage element categories to the opposite elements of
 the colimit is final. -/
-theorem final_oppositeGrothendieckComparison [IsFiltered J] {t : Cocone P}
+theorem final_oppositeGrothendieckComparison [IsFilteredOrEmpty J] {t : Cocone P}
     (ht : ∀ X : C, IsColimit (((evaluation C (Type w)).obj X).mapCocone t)) :
     (oppositeGrothendieckComparison t).Final := by
   refine ⟨fun W ↦ ?_⟩
@@ -163,7 +180,7 @@ variable {D : Type*} [Category* D]
 
 /-- A colimit indexed by the opposite elements at the cocone point can be computed by taking
 the colimit over each stage and then taking the filtered colimit over the stages. -/
-noncomputable def colimitOppositeGrothendieckComparisonIso [IsFiltered J]
+noncomputable def colimitOppositeGrothendieckComparisonIso [IsFilteredOrEmpty J]
     (ht : ∀ X : C, IsColimit (((evaluation C (Type w)).obj X).mapCocone t))
     (G : t.pt.Elementsᵒᵖ ⥤ D) :
     colimit (fiberwiseColimit (oppositeGrothendieckComparison t ⋙ G)) ≅ colimit G := by
@@ -172,7 +189,7 @@ noncomputable def colimitOppositeGrothendieckComparisonIso [IsFiltered J]
 
 /-- The comparison carries each stage injection to the injection of its colimit element. -/
 @[reassoc (attr := simp)]
-theorem ι_colimitOppositeGrothendieckComparisonIso_hom [IsFiltered J]
+theorem ι_colimitOppositeGrothendieckComparisonIso_hom [IsFilteredOrEmpty J]
     (ht : ∀ X : C, IsColimit (((evaluation C (Type w)).obj X).mapCocone t))
     (G : t.pt.Elementsᵒᵖ ⥤ D) (j : J) (d : (oppositeDiagram P).obj j) :
     colimit.ι (Grothendieck.ι (oppositeDiagram P) j ⋙

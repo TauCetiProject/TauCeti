@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Elements
+public import Mathlib.CategoryTheory.Category.Cat.Op
 public import Mathlib.CategoryTheory.Functor.KanExtension.Pointwise
 
 import Mathlib.CategoryTheory.Limits.Final
@@ -18,9 +19,23 @@ open CategoryTheory Opposite
 
 namespace CategoryTheory.Functor.Elements
 
-universe u v u' v'
+universe u v u' v' w
 
 variable {C : Type u} [Category.{v} C] {D : Type u'} [Category.{v'} D]
+
+/-- A natural isomorphism of weights induces an equivalence of their opposite
+categories of elements, compatible with the projection to the source. -/
+def oppositeElementsEquivCompπIso {W W' : C ⥤ Type w} (e : W ≅ W') :
+    (Cat.equivOfIso ((Functor.elementsFunctor ⋙ Cat.opFunctor).mapIso e)).functor ⋙ (π W').op ≅
+      (π W).op :=
+  (NatIso.op e.hom.mapElementsCompπIso).symm
+
+/-- The projection comparison has identity components on the underlying source objects. -/
+@[simp]
+theorem oppositeElementsEquivCompπIso_inv_app {W W' : C ⥤ Type w} (e : W ≅ W')
+    (z : W.Elementsᵒᵖ) : (oppositeElementsEquivCompπIso e).inv.app z = 𝟙 (op z.unop.obj) := by
+  unfold oppositeElementsEquivCompπIso
+  rfl
 
 /-- Elements of the family of maps from `X` to the values of `F` are structured arrows. -/
 def coyonedaStructuredArrowEquiv (F : C ⥤ D) (X : D) :
@@ -69,5 +84,24 @@ noncomputable def isoColimitHomElements (h : E.IsPointwiseLeftKanExtensionAt (op
     HasColimit.isoOfNatIso
       ((Functor.associator _ _ _).symm ≪≫
         Functor.isoWhiskerRight (Elements.coyonedaCostructuredArrowEquivCompProj F X) P)
+
+/-- Each element contributes the corresponding left Kan extension structure map. -/
+@[reassoc (attr := simp)]
+theorem ι_isoColimitHomElements_inv (h : E.IsPointwiseLeftKanExtensionAt (op X))
+    [HasColimit (CostructuredArrow.proj F.op (op X) ⋙ P)]
+    [HasColimit ((Elements.π (F ⋙ coyoneda.obj (op X))).op ⋙ P)]
+    (a : (F ⋙ coyoneda.obj (op X)).Elementsᵒᵖ) :
+    colimit.ι ((Elements.π (F ⋙ coyoneda.obj (op X))).op ⋙ P) a ≫
+        h.isoColimitHomElements.inv =
+      E.hom.app (op a.unop.obj) ≫ E.right.map a.unop.val.op := by
+  simp only [isoColimitHomElements, Iso.trans_inv, Category.assoc,
+    HasColimit.ι_isoOfNatIso_inv_assoc]
+  simp only [Iso.symm_inv, Functor.Final.ι_colimitIso_hom_assoc, h.ι_isoColimit_inv]
+  -- Projection of the comma object recovers its original source, and its arrow is the
+  -- opposite of the element. The comparison with this projection has identity components.
+  unfold Elements.coyonedaCostructuredArrowEquivCompProj
+  change (P.map (𝟙 (op a.unop.obj)) ≫ 𝟙 _) ≫
+    (E.hom.app (op a.unop.obj) ≫ E.right.map a.unop.val.op) = _
+  simp
 
 end CategoryTheory.Functor.LeftExtension.IsPointwiseLeftKanExtensionAt
