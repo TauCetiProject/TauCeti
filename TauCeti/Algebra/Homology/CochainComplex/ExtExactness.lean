@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
-public import Mathlib.Algebra.Homology.HomologySequence
 import Mathlib.Algebra.Category.Grp.Zero
-import TauCeti.Algebra.Homology.CochainComplex.Opcycles
+import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 
 /-!
 # A cohomology vanishing criterion for nonnegative complexes
