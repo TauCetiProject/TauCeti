@@ -7,7 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Equiv
-import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
+import TauCeti.RingTheory.LocalRing.ResidueField.Degree
 
 /-!
 # Ramification under field isomorphisms

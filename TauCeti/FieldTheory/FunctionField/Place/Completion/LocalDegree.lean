@@ -8,7 +8,7 @@ module
 public import TauCeti.FieldTheory.FunctionField.Place.Completion.ResidueExtension
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.RingTheory.AdicCompletion.Pi
-import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
+import TauCeti.RingTheory.LocalRing.ResidueField.Degree
 
 /-!
 # The local degree of a completed extension of function fields

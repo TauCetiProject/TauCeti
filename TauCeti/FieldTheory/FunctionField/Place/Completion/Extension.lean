@@ -20,14 +20,14 @@ ramification index `e(P' ∣ P)` (`ramificationIdx_completionPlace`). The induce
 makes the completed extension available for local Galois theory.
 
 The algebra structure is explicit, since choosing different places above `P` gives different
-completed extensions. Install `completionExtensionAlgebra` locally. The induced scalar tower
-`isScalarTower_restrictConstants_completion` identifies the canonical constant action
-`k → k' → P'.Completion`, and `isScalarTower_completionExtensionAlgebra` identifies the base
-constant action through the completed extension. Every element of `F'` remains separable over
-`F̂_P` inside `F̂'_{P'}` when `F' / F` is separable (`isSeparable_completionEmbedding`). The
-completed extension restricts to an injective local homomorphism `completionIntegersExtension` of
-completed valuation rings, whose algebra `completionIntegersExtensionAlgebra` is likewise installed
-locally and makes `𝒪̂_{P'}` a torsion-free `𝒪̂_P`-subalgebra of `F̂_{P'}`
+completed extensions. Install `completionExtensionAlgebra` locally. Together with
+`isScalarTower_restrictConstants_completion` (in `Place/Completion/Basic.lean`),
+`isScalarTower_completionExtensionAlgebra` identifies the base constant action through the
+completed extension. Every element of `F'` remains separable over `F̂_P` inside `F̂'_{P'}` when
+`F' / F` is separable (`isSeparable_completionEmbedding`). The completed extension restricts to an
+injective local homomorphism `completionIntegersExtension` of completed valuation rings, whose
+algebra `completionIntegersExtensionAlgebra` is likewise installed locally and makes `𝒪̂_{P'}` a
+torsion-free `𝒪̂_P`-subalgebra of `F̂_{P'}`
 (`isScalarTower_completionIntegersExtensionAlgebra`, `isTorsionFree_completionIntegers`), via the
 induced base algebra `completionIntegersBaseAlgebra`
 (`isScalarTower_completionIntegersBaseAlgebra`), and the local integral closure `𝒪'_P` embeds
@@ -193,18 +193,15 @@ multiplication matches `UniformSpace.Completion.instSMul`. -/
 @[expose, instance_reducible]
 noncomputable def completionFibreBaseAlgebra (Q : {P' : Place k' F' // P'.restrict k F = P}) :
     Algebra F Q.val.Completion :=
-  haveI := WithVal.uniformContinuousConstSMul_of_isScalarTower F Q.val.valuation
-  UniformSpace.Completion.algebra (WithVal Q.val.valuation) F
+  Q.val.completionScalarAlgebra F
 
 /-- The `F`-algebra map into `F̂_Q` embeds `F` into `F'` and then into `F̂_Q`. -/
 @[simp]
 theorem algebraMap_completionFibreBaseAlgebra (Q : {P' : Place k' F' // P'.restrict k F = P})
     (x : F) :
     letI := P.completionFibreBaseAlgebra Q
-    algebraMap F Q.val.Completion x = Q.val.completionEmbedding (algebraMap F F' x) := by
-  let _ := P.completionFibreBaseAlgebra Q
-  rw [UniformSpace.Completion.algebraMap_def, WithVal.algebraMap_right_apply,
-    Q.val.completionEmbedding_apply]
+    algebraMap F Q.val.Completion x = Q.val.completionEmbedding (algebraMap F F' x) :=
+  Q.val.algebraMap_completionScalarAlgebra F x
 
 /-- For each place `Q` in the fibre above `P`, `F → F̂_P → F̂_Q` is a scalar tower. -/
 theorem completionFibreIsScalarTower (Q : {P' : Place k' F' // P'.restrict k F = P}) :
@@ -230,9 +227,9 @@ theorem isSeparable_completionEmbedding [Algebra.IsSeparable F F'] (y : F') :
   let _ := P.completionExtensionAlgebra P' hP
   let _ := P.completionAlgebra
   let _ := P'.completionAlgebra
-  let _ := P.completionFibreBaseAlgebra ⟨P', hP⟩
+  let _ := P'.completionScalarAlgebra F
   have : IsScalarTower F F' P'.Completion := .of_algebraMap_eq fun x ↦ by
-    rw [algebraMap_completionFibreBaseAlgebra P ⟨P', hP⟩, algebraMap_completion]
+    rw [algebraMap_completionScalarAlgebra P' F, algebraMap_completion]
   have := P.completionFibreIsScalarTower ⟨P', hP⟩
   simpa only [IsScalarTower.coe_toAlgHom', algebraMap_completion] using
     ((Algebra.IsSeparable.isSeparable F y).map
@@ -453,40 +450,7 @@ section RestrictConstants
 
 variable {k k' F F' : Type*} [Field k] [Field k'] [Field F] [Field F']
   [Algebra k F] [Algebra k k'] [Algebra k' F'] [Algebra k F'] [Algebra F F']
-  [IsScalarTower k k' F'] [IsScalarTower k F F']
-
-/-- Restricting the constant field of `P'` does not change `completionEmbedding`. -/
-@[simp]
-theorem completionEmbedding_restrictConstants (P' : Place k' F') (x : F') :
-    (P'.restrictConstants k).completionEmbedding x = P'.completionEmbedding x := by
-  rw [completionEmbedding_apply, completionEmbedding_apply]
-
-variable (k) in
-/-- The canonical constant-field action on `P'.Completion` (from `P'.restrictConstants k`)
-factors through `k → k' → P'.Completion`. -/
-theorem isScalarTower_restrictConstants_completion (P' : Place k' F') :
-    letI := (P'.restrictConstants k).instAlgebraCompletion
-    @IsScalarTower k k' P'.Completion Algebra.toSMul P'.instAlgebraCompletion.toSMul
-      (P'.restrictConstants k).instAlgebraCompletion.toSMul := by
-  let _ := (P'.restrictConstants k).instAlgebraCompletion
-  refine IsScalarTower.of_algebraMap_eq fun c ↦ ?_
-  rw [← (P'.restrictConstants k).completionEmbedding.commutes c,
-    ← P'.completionEmbedding.commutes (algebraMap k k' c),
-    completionEmbedding_restrictConstants, IsScalarTower.algebraMap_apply k k' F']
-
-/-- Restricting the constant field of `P'` commutes with `completionPlace` under the induced
-scalar tower `k → k' → P'.Completion`. -/
-@[simp]
-theorem completionPlace_restrictConstants (P' : Place k' F') :
-    letI := (P'.restrictConstants k).instAlgebraCompletion
-    haveI := P'.isScalarTower_restrictConstants_completion k
-    (P'.restrictConstants k).completionPlace =
-      @Place.restrictConstants k' P'.Completion _ _ P'.instAlgebraCompletion
-        k _ _ (P'.restrictConstants k).instAlgebraCompletion this P'.completionPlace := by
-  ext x
-  simp
-
-variable [Algebra.IsIntegral F F']
+  [IsScalarTower k k' F'] [IsScalarTower k F F'] [Algebra.IsIntegral F F']
 
 /-- The base constants act on `P'.Completion` (via `P'.restrictConstants k`) through the chosen
 embedding of completed fields. The scalar operations are those of the actual algebra structures:

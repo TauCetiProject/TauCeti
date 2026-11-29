@@ -56,10 +56,10 @@ theorem comap_maximalIdeal_completionIntegersIntegralClosureHom
           integralClosure (P'.restrict k F).integers F' →+* P'.completionPlace.integers)) =
       (centerIntegralClosure k F P').asIdeal := by
   ext r
-  rw [Ideal.mem_comap, P'.completionPlace.mem_maximalIdeal_iff_valuation_lt_one, RingHom.coe_coe,
+  simp [P'.completionPlace.mem_maximalIdeal_iff_valuation_lt_one,
     coe_completionIntegersIntegralClosureHom, completionPlace_valuation,
-    valuation_completionEmbedding, centerIntegralClosure_def, P'.mem_center_asIdeal]
-  rfl
+    valuation_completionEmbedding, centerIntegralClosure_def, P'.mem_center_asIdeal,
+    Subalgebra.algebraMap_apply]
 
 /-- **The centre of `P'` on `𝒪'_P` generates the completed maximal ideal `𝔪̂_{P'}`** for a finite
 separable extension `F' / F` (the place-theoretic counterpart of
@@ -81,13 +81,10 @@ theorem map_centerIntegralClosure_completionIntegers
           integralClosure (P'.restrict k F).integers F' →+* P'.completionPlace.integers) =
       algebraMap (integralClosure (P'.restrict k F).integers F') (w.adicCompletionIntegers F') := by
     refine RingHom.ext fun b ↦ Subtype.ext ?_
-    rw [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, RingHom.coe_coe,
-      completionIntegersRingEquivAdicCompletionIntegersOfValuationEq_apply,
-      coe_completionIntegersIntegralClosureHom,
+    simp [eB, completionIntegersRingEquivAdicCompletionIntegersOfValuationEq_apply,
       completionEquivAdicCompletionOfValuationEq_completionEmbedding,
       HeightOneSpectrum.algebraMap_adicCompletionIntegers_apply,
       HeightOneSpectrum.algebraMap_adicCompletion, Subalgebra.algebraMap_apply]
-    simp only [Algebra.algebraMap_self, RingHom.coe_id, Function.comp_apply, id_eq]
   have hmap : ((w.asIdeal.map
       (((P'.restrict k F).completionIntegersIntegralClosureHom P' rfl :
         integralClosure (P'.restrict k F).integers F' →+* P'.completionPlace.integers))).map

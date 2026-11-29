@@ -40,19 +40,21 @@ its bundled tensor-product `AlgEquiv` form (over the valuation rings as well as 
   `Tr_{F'/F} x = ∑_{P' ∣ P} Tr_{F̂'_{P'}/F̂_P} x` holds.
 * **Bundled integral and field semilocal equivalences.** In the `PlaceCompletionExtension` scope
   (extending the single-place completion algebras from `Place/Completion/Basic.lean`), we register
-  the factorwise extension algebras over `{P' : Place k' F' // P'.restrict k F = P}`. Whenever the
-  local integral closure `𝒪'_P = integralClosure P.integers F'` is module-finite over `𝒪_P` — which
-  holds automatically when `F' / F` is separable (`TauCeti.Place.moduleFinite_integralClosure`) and
-  for every finite extension of an algebraic function field
-  (`TauCeti.Place.moduleFinite_integralClosure_of_isFunctionField`) — completing along `P` gives
-  isomorphisms
+  the factorwise extension algebras over `{P' : Place k' F' // P'.restrict k F = P}`. Unlike the
+  field spanning results (`span_completion_pi_eq_top`, `completionSemilocalHom_surjective`), which
+  require only `[FiniteDimensional F F']`, the bundled equivalences
+  `integralCompletionSemilocalEquiv` and `completionSemilocalEquiv` and the ensuing local–global
+  norm and trace formulas require `k' / k` to be integral (`[Algebra.IsIntegral k k']`) in
+  addition to module-finiteness of `𝒪'_P = integralClosure P.integers F'` over `𝒪_P` (which holds
+  automatically when `F' / F` is separable by `TauCeti.Place.moduleFinite_integralClosure` and for
+  every finite extension of an algebraic function field by
+  `TauCeti.Place.moduleFinite_integralClosure_of_isFunctionField`):
   ```text
   𝒪̂_P ⊗[𝒪_P] 𝒪'_P ≃ₐ[𝒪̂_P] ∏_{Q ∣ P} 𝒪̂_Q,
   F̂_P ⊗[F] F'     ≃ₐ[F̂_P] ∏_{Q ∣ P} F̂_Q,
   ```
-  compatible with inclusion into the completions, together with the local–global norm and trace
-  formulas and componentwise trace-pairing identities used to localize the complementary module and
-  different at a completion.
+  compatible with inclusion into the completions, together with componentwise trace-pairing
+  identities used to localize the complementary module and different at a completion.
 
 ## Main definitions
 
