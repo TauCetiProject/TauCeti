@@ -22,12 +22,14 @@ greedy deterministic policy exists for every value function and is characterized
 Bellman maximum.
 
 For a randomized stationary policy `π : S → PMF A`, the **Bellman evaluation operator**
-`M.bellmanEval γ π v s = ∑ a, π s a * (M.reward s a + γ * M.expect v s a)` is likewise a
-`γ`-contraction, by Blackwell's sufficient conditions. The **value** `M.value γ π` and the
-**optimal value** `M.optimalValue γ` are the limits of the iterates of these operators from `0`.
+`M.bellmanEval γ π v s = ∑ a, π s a * (M.reward s a + γ * M.expect v s a)` is `γ`-Lipschitz by
+Blackwell's sufficient conditions, so it is a `γ`-contraction for `γ < 1`. The **value**
+`M.value γ π` and the **optimal value** `M.optimalValue γ` are defined with `limUnder` from the
+iterates of these operators from `0`. For `γ < 1` these iterates converge, so the two values are
+their limits.
 
-The monotonicity, contraction and fixed-point results assume a countable state space whose
-singletons are measurable.
+The monotonicity, contraction, convergence and fixed-point results assume a countable state space
+whose singletons are measurable.
 
 ## Main results
 
@@ -38,7 +40,8 @@ singletons are measurable.
   unique fixed point of the optimality operator (the Bellman optimality equation);
   `MDP.tendsto_iterate_bellmanEval`, `MDP.tendsto_iterate_bellman`: the iterates from any bounded
   function converge to them.
-* `MDP.norm_value_le`, `MDP.norm_optimalValue_le`: both are bounded by `rewardBound / (1 - γ)`.
+* `MDP.norm_value_le`, `MDP.norm_optimalValue_le`: for `γ < 1` and a nonempty state space, both
+  are bounded by `rewardBound / (1 - γ)`.
 * `MDP.le_optimalValue_of_le_bellman`: for `γ < 1` a bounded function `v` with `v ≤ T v` for the
   optimality operator `T` is at most the optimal value.
 * `MDP.exists_isGreedy`: every function has a greedy deterministic policy, and
@@ -206,8 +209,9 @@ end Countable
 
 /-! ### The optimal value -/
 
-/-- The optimal value, the limit of the iterates of the optimality operator from `0`. It is
-meaningful for `γ < 1`. -/
+/-- The optimal value, defined with `limUnder` from the iterates of the optimality operator from
+`0`. For `γ < 1` and a countable state space whose singletons are measurable, these iterates
+converge to it (`MDP.tendsto_iterate_bellman`). -/
 def optimalValue (γ : ℝ≥0) : BoundedFn S :=
   limUnder atTop fun k ↦ (M.bellman γ)^[k] 0
 

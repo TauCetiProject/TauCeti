@@ -54,19 +54,13 @@ theorem value_le_optimalValue (hγ : γ < 1) (π : S → PMF A) (s : S) :
   have h := M.bellmanEval_le_bellman γ π (M.value γ π) s
   rwa [M.bellmanEval_value hγ π] at h
 
-/-- For `γ < 1`, a deterministic policy is greedy for the optimal value if and only if its
-evaluation operator fixes the optimal value. -/
-private theorem isGreedy_optimalValue_iff_bellmanEval_eq (hγ : γ < 1) (π : S → A) :
-    M.IsGreedy γ (M.optimalValue γ) π ↔
-      M.bellmanEval γ (ofDet π) (M.optimalValue γ) = M.optimalValue γ := by
-  rw [← M.bellmanEval_ofDet_eq_bellman_iff, M.bellman_optimalValue hγ]
-
 /-- For `γ < 1`, a deterministic stationary policy attains the optimal value if and only if it is
 greedy for the optimal value. -/
 theorem value_ofDet_eq_optimalValue_iff_isGreedy_optimalValue (hγ : γ < 1) (π : S → A) :
-    M.value γ (ofDet π) = M.optimalValue γ ↔ M.IsGreedy γ (M.optimalValue γ) π :=
-  eq_comm.trans <| (M.bellmanEval_eq_self_iff hγ (ofDet π)).symm.trans
-    (M.isGreedy_optimalValue_iff_bellmanEval_eq hγ π).symm
+    M.value γ (ofDet π) = M.optimalValue γ ↔ M.IsGreedy γ (M.optimalValue γ) π := by
+  rw [← M.bellmanEval_ofDet_eq_bellman_iff, M.bellman_optimalValue hγ,
+    M.bellmanEval_eq_self_iff hγ (ofDet π)]
+  exact eq_comm
 
 /-- For `γ < 1`, a deterministic stationary policy that is greedy for the optimal value attains
 the optimal value. -/
