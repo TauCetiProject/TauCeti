@@ -199,40 +199,6 @@ theorem antisymmetrizedClass_apply (n : ℕ) (a₀ : A) (a : Fin n → A) :
       (chainComplex R A).homologyπ n (antisymmetrizedCycle R A n a₀ a) := by
   rw [antisymmetrizedClass, LinearMap.compAlternatingMap_apply]
 
-private theorem b_tensor_pair (a₀ x y : A) :
-    b R A 1 (tensor R A 2 (Fin.cons a₀ (Fin.cons x (fun _ : Fin 1 ↦ y)))) =
-      tensor R A 1 (Fin.cons (a₀ * x) (fun _ ↦ y)) -
-      tensor R A 1 (Fin.cons a₀ (fun _ ↦ x * y)) +
-      tensor R A 1 (Fin.cons (a₀ * y) (fun _ ↦ x)) := by
-  let a : Fin 3 → A := Fin.cons a₀ (Fin.cons x (fun _ : Fin 1 ↦ y))
-  -- Name the common tuple to evaluate its three faces with the public face formulas.
-  change b R A 1 (tensor R A 2 a) = _
-  have h₀ : hochschildFace 0 a = Fin.cons (a₀ * x) (fun _ ↦ y) := by
-    dsimp only [a]
-    rw [← Fin.castSucc_zero, hochschildFace_castSucc, Fin.castSucc_zero,
-      Fin.contractNth_zero_cons]
-    rfl
-  have h₁ : hochschildFace 1 a = Fin.cons a₀ (fun _ ↦ x * y) := by
-    have hi : (1 : Fin 3) = (0 : Fin 1).succ.castSucc := rfl
-    dsimp only [a]
-    rw [hi, hochschildFace_succ_castSucc_cons, hochschildFace_castSucc, Fin.castSucc_zero,
-      Fin.contractNth_zero_cons]
-    congr 1
-    funext i
-    fin_cases i
-    rfl
-  have h₂ : hochschildFace 2 a = Fin.cons (a₀ * y) (fun _ ↦ x) := by
-    have hi : (2 : Fin 3) = Fin.last 2 := rfl
-    dsimp only [a]
-    rw [hi, hochschildFace_last]
-    congr 1
-    · simp only [Fin.cons_last, Fin.cons_zero, mul_comm]
-    · funext i
-      fin_cases i
-      rfl
-  rw [b_tensor, Fin.sum_univ_three, h₀, h₁, h₂]
-  norm_num [sub_eq_add_neg]
-
 /-- The degree-one homology classes satisfy the Leibniz relation, with multiplication
 by the corresponding factor on the initial coefficient. -/
 theorem antisymmetrizedClass_one_mul (a₀ x y : A) :
@@ -255,7 +221,7 @@ theorem antisymmetrizedClass_one_mul (a₀ x y : A) :
   simp only [antisymmetrizedChain_one]
   rw [hd, ModuleCat.ofHom_apply]
   dsimp only [u]
-  rw [b_tensor_pair]
+  rw [b_tensor_pair, mul_comm y a₀]
   abel
 
 end TauCeti.normalizedHochschildChains

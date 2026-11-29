@@ -253,6 +253,41 @@ theorem b_tensor (n : ℕ) (a : Fin (n + 2) → A) :
       ∑ i : Fin (n + 2), (-1 : ℤ) ^ i.val • tensor R A n (hochschildFace i a) := by
   rw [b, lift_tensor, hochschildCoboundary_apply]
 
+/-- The three multiplication faces of the Hochschild boundary on a normalized degree-two
+tensor. The cyclic face multiplies the last entry by the first. -/
+theorem b_tensor_pair (a₀ x y : A) :
+    b R A 1 (tensor R A 2 (Fin.cons a₀ (Fin.cons x (fun _ : Fin 1 ↦ y)))) =
+      tensor R A 1 (Fin.cons (a₀ * x) (fun _ ↦ y)) -
+      tensor R A 1 (Fin.cons a₀ (fun _ ↦ x * y)) +
+      tensor R A 1 (Fin.cons (y * a₀) (fun _ ↦ x)) := by
+  let a : Fin 3 → A := Fin.cons a₀ (Fin.cons x (fun _ : Fin 1 ↦ y))
+  -- Name the common tuple to evaluate its three faces with the public face formulas.
+  change b R A 1 (tensor R A 2 a) = _
+  have h₀ : hochschildFace 0 a = Fin.cons (a₀ * x) (fun _ ↦ y) := by
+    dsimp only [a]
+    rw [← Fin.castSucc_zero, hochschildFace_castSucc, Fin.castSucc_zero,
+      Fin.contractNth_zero_cons]
+    rfl
+  have h₁ : hochschildFace 1 a = Fin.cons a₀ (fun _ ↦ x * y) := by
+    have hi : (1 : Fin 3) = (0 : Fin 1).succ.castSucc := rfl
+    dsimp only [a]
+    rw [hi, hochschildFace_succ_castSucc_cons, hochschildFace_castSucc, Fin.castSucc_zero,
+      Fin.contractNth_zero_cons]
+    congr 1
+    funext i
+    fin_cases i
+    rfl
+  have h₂ : hochschildFace 2 a = Fin.cons (y * a₀) (fun _ ↦ x) := by
+    have hi : (2 : Fin 3) = Fin.last 2 := rfl
+    dsimp only [a]
+    rw [hi, hochschildFace_last]
+    congr 1
+    funext i
+    fin_cases i
+    rfl
+  rw [b_tensor, Fin.sum_univ_three, h₀, h₁, h₂]
+  norm_num [sub_eq_add_neg]
+
 /-- On a constant idempotent tensor, the Hochschild boundary is zero in odd chain degree
 and the same constant tensor in even chain degree. -/
 theorem b_tensor_const {n : ℕ} {e : A} (he : IsIdempotentElem e) :
