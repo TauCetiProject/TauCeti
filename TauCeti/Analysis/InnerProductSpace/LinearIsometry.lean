@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
-import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 public import Mathlib.Analysis.Normed.Module.Span
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Analysis.Normed.Operator.LinearIsometry
@@ -403,6 +404,24 @@ theorem inner_add_smul (e : E) (he : ‖e‖ = 1) (y : (ℝ ∙ e)ᗮ) (t : ℝ)
     ⟪e, (y : E) + t • e⟫ = t := by
   rw [← orthogonalLineEquiv_apply e he, ← orthogonalLineEquiv_symm_snd e he,
     ContinuousLinearEquiv.symm_apply_apply]
+
+/-- A unit vector in dimension `n + 1` admits orthogonal coordinates with Euclidean
+transverse factor and with height along the given vector as the last coordinate. -/
+theorem exists_orthogonalLineEuclideanIsometry {n : ℕ}
+    (hE : Module.finrank ℝ E = n + 1) (e : E) (he : ‖e‖ = 1) :
+    ∃ f : WithLp 2 (EuclideanSpace ℝ (Fin n) × ℝ) ≃ₗᵢ[ℝ] E,
+      ∀ p : EuclideanSpace ℝ (Fin n) × ℝ, ⟪e, f (WithLp.toLp 2 p)⟫ = p.2 := by
+  have hne : e ≠ 0 := by
+    intro h
+    simp [h] at he
+  let : Fact (Module.finrank ℝ E = n + 1) := ⟨hE⟩
+  let b : OrthonormalBasis (Fin n) ℝ (ℝ ∙ e)ᗮ := .fromOrthogonalSpanSingleton n hne
+  let f := (LinearIsometryEquiv.withLpProdCongr 2 b.repr.symm (.refl ℝ ℝ)).trans
+    (orthogonalLineIsometry e he)
+  refine ⟨f, fun ⟨y, t⟩ ↦ ?_⟩
+  simp only [f, LinearIsometryEquiv.trans_apply, LinearIsometryEquiv.withLpProdCongr_apply,
+    WithLp.toLp_fst, WithLp.toLp_snd, LinearIsometryEquiv.coe_refl, id_eq]
+  rw [orthogonalLineIsometry_apply e he, inner_add_smul e he]
 
 end TauCeti
 
