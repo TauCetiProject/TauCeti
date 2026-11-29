@@ -68,7 +68,7 @@ theorem Convex.exists_isExposed_mem_finrank_vectorSpan_lt {C : Set V} (hC : Conv
     (hx : x ∈ C) (hxi : x ∉ intrinsicInterior ℝ C) :
     ∃ F, IsExposed ℝ C F ∧ x ∈ F ∧ finrank ℝ (vectorSpan ℝ F) < finrank ℝ (vectorSpan ℝ C) := by
   obtain ⟨l, hle, c, hc, hlt⟩ :=
-    hC.exists_strongDual_nontrivial_support_of_notMem_intrinsicInterior hx hxi
+    hC.exists_strongDual_nontrivial_support_of_notMem_intrinsicInterior ⟨x, hx⟩ hxi
   have hF : IsExposed ℝ C (l.toExposed C) := ContinuousLinearMap.toExposed.isExposed
   have hxF : x ∈ l.toExposed C := ⟨hx, hle⟩
   -- the exposed face misses `c`, so it lies in the intrinsic frontier of `C`
