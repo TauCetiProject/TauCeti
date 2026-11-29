@@ -47,6 +47,8 @@ Noetherian.
 * Stacks Project, Lemma 10.39.10, Tag 039V (flatness in a faithfully flat tower).
 * Atiyah and Macdonald, *Introduction to Commutative Algebra*, Chapter 10
   (completion of Noetherian local rings).
+* H. Matsumura, *Commutative Ring Theory*, Theorem 8.14
+  (faithful flatness of completion along an ideal in the Jacobson radical).
 -/
 
 public section
@@ -79,7 +81,8 @@ end AdicCompletion
 open IsLocalRing in
 /-- A map of Noetherian local rings is faithfully flat if an isomorphism of their
 maximal-ideal completions extends it. The commuting square also implies that the map is local.
-See Matsumura, *Commutative Ring Theory*, Theorem 8.4. -/
+The flatness descent uses faithful flatness of the maximal-ideal completion
+(Matsumura, *Commutative Ring Theory*, Theorem 8.14). -/
 theorem RingHom.faithfullyFlat_of_completion_equiv {R S : Type*} [CommRing R] [CommRing S]
     [IsLocalRing R] [IsLocalRing S] [IsNoetherianRing R] [IsNoetherianRing S]
     (f : R →+* S) (e : AdicCompletion (maximalIdeal R) R ≃+*
