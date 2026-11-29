@@ -186,6 +186,16 @@ def lerayTransgression : H ((pf.rightDerived 1).obj S.X₁) 0 →+ H (pf.obj S.X
       (H.map (pf.rightDerivedOneIsoCokernel hS).hom 0))
 
 omit [HasExt.{w₂} (Sheaf K AddCommGrpCat.{w})] in
+/-- Evaluate the transgression using the chosen cokernel comparison and the two
+connecting homomorphisms. -/
+lemma lerayTransgression_apply (x : H ((pf.rightDerived 1).obj S.X₁) 0) :
+    lerayTransgression hS x =
+      H.δ (have := hS.mono_f; TauCeti.cokernelSequence_shortExact (pf.map S.f)) 1 2 rfl
+        (H.δ (pf.shortExact_cokernelMapFToMapX₃ hS) 0 1 rfl
+          (H.map (pf.rightDerivedOneIsoCokernel hS).hom 0 x)) :=
+  (rfl)
+
+omit [HasExt.{w₂} (Sheaf K AddCommGrpCat.{w})] in
 /-- In the cokernel presentation of `R¹ f_* F`, the transgression is the composite of the
 connecting homomorphisms of the two short exact sequences. -/
 @[simp]
@@ -197,9 +207,7 @@ lemma lerayTransgression_map_inv (x : H (cokernel (pf.map S.g)) 0) :
   let e := pf.rightDerivedOneIsoCokernel hS
   have hx : H.map e.hom 0 (H.map e.inv 0 x) = x := by
     rw [← H.map_comp_apply, e.inv_hom_id, H.map_id_apply]
-  exact congrArg (fun z : H (cokernel (pf.map S.g)) 0 ↦
-    H.δ (TauCeti.cokernelSequence_shortExact (pf.map S.f)) 1 2 rfl
-      (H.δ (pf.shortExact_cokernelMapFToMapX₃ hS) 0 1 rfl z)) hx
+  rw [lerayTransgression_apply, hx]
 
 /-- The five-term sequence is exact at `H⁰(C, R¹ f_* F)`. -/
 theorem exact_lerayFiveTermMap_lerayTransgression :
@@ -214,8 +222,7 @@ theorem exact_lerayFiveTermMap_lerayTransgression :
     (subsingleton_H_succ_obj_of_injective adj S.X₂ 1)).1
   intro x
   obtain ⟨z, rfl⟩ := hsurj x
-  change lerayTransgression hS (H.map (pf.rightDerivedOneIsoCokernel hS).inv 0 z) = 0 ↔ _
-  rw [lerayTransgression_map_inv]
+  simp only [e, lerayTransgression_map_inv]
   constructor
   · intro hz
     have hz' := hδ (hz.trans (map_zero _).symm)
@@ -253,8 +260,8 @@ theorem exact_lerayTransgression_lerayEdge_two :
   · rintro ⟨z, hz⟩
     have hδ := (δ_bijective hT 1 2 rfl (subsingleton_H_succ_obj_of_injective adj S.X₂ 0)
       (subsingleton_H_succ_obj_of_injective adj S.X₂ 1)).1
+    rw [lerayTransgression_apply] at hz
     have hy := hδ hz
-    change H.δ hU 0 1 rfl (H.map (pf.rightDerivedOneIsoCokernel hS).hom 0 z) = y at hy
     rw [← hy, (exact_δ_map hU 0 1 rfl).apply_apply_eq_zero, map_zero, map_zero]
 
 end
