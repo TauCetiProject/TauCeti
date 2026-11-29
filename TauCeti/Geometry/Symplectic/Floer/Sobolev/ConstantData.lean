@@ -65,15 +65,24 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 sphere has finite area. -/
 theorem memLp_jet_sphereWeight_const (v : V) :
     MemLp (jet sphereWeight fun _ ↦ v) 2 (volume.restrict univ) := by
-  have hρc : Continuous sphereWeight := continuousOn_univ.1 isWeight_sphereWeight.continuousOn
+  have hρc := continuous_sphereWeight
   rw [Measure.restrict_univ, jet_const]
   refine (memLp_two_iff_integrable_sq_norm (by fun_prop)).2 ?_
   refine (integrable_sphereWeight.mul_const (‖v‖ ^ 2)).congr (Eventually.of_forall fun z ↦ ?_)
-  have hρ : 0 ≤ sphereWeight z := (isWeight_sphereWeight.pos z (mem_univ z)).le
   have h : ‖(√(sphereWeight z) • v, (0 : V), (0 : V))‖ = √(sphereWeight z) * ‖v‖ := by
     rw [Prod.norm_def, Prod.norm_def, norm_zero, max_self, norm_smul, Real.norm_of_nonneg
       (Real.sqrt_nonneg _), max_eq_left (by positivity)]
-  simp only [h, mul_pow, Real.sq_sqrt hρ]
+  simp only [h, mul_pow, Real.sq_sqrt (sphereWeight_nonneg z)]
+
+/-- For `χ` with values in `[0, 1]`, the function `ρ (χ - 1)²` is dominated by the weight `ρ` of
+the sphere. -/
+private theorem norm_sphereWeight_mul_sq_sub_one_le {χ : ℝ × ℝ → ℝ}
+    (hχI : ∀ z, χ z ∈ Icc (0 : ℝ) 1) (z : ℝ × ℝ) :
+    ‖sphereWeight z * (χ z - 1) ^ 2‖ ≤ sphereWeight z := by
+  obtain ⟨h0, h1⟩ := hχI z
+  have hρ := sphereWeight_nonneg z
+  rw [Real.norm_of_nonneg (by positivity)]
+  exact mul_le_of_le_one_right hρ (by nlinarith)
 
 /-- For continuous cutoffs `χ_n` with values in `[0, 1]`, eventually `1` at every point, the
 weighted `L²` distance `∫ ρ (χ_n - 1)²` from `χ_n` to `1` tends to zero. -/
@@ -81,19 +90,16 @@ private theorem tendsto_integral_sphereWeight_mul_sq_sub_one {χ : ℕ → ℝ �
     (hχc : ∀ n, Continuous (χ n)) (hχI : ∀ n z, χ n z ∈ Icc (0 : ℝ) 1)
     (hχ1 : ∀ z, ∀ᶠ n in atTop, χ n z = 1) :
     Tendsto (fun n ↦ ∫ z, sphereWeight z * (χ n z - 1) ^ 2) atTop (𝓝 0) := by
-  have hρc : Continuous sphereWeight := continuousOn_univ.1 isWeight_sphereWeight.continuousOn
   rw [show (0 : ℝ) = ∫ _ : ℝ × ℝ, (0 : ℝ) by simp]
   refine tendsto_integral_of_dominated_convergence sphereWeight
-    (fun n ↦ (hρc.mul (((hχc n).sub continuous_const).pow 2)).aestronglyMeasurable)
-    integrable_sphereWeight (fun n ↦ Eventually.of_forall fun z ↦ ?_)
+    (fun n ↦ (continuous_sphereWeight.mul
+      (((hχc n).sub continuous_const).pow 2)).aestronglyMeasurable)
+    integrable_sphereWeight
+    (fun n ↦ Eventually.of_forall (norm_sphereWeight_mul_sq_sub_one_le (hχI n)))
     (Eventually.of_forall fun z ↦ tendsto_const_nhds.congr' ?_)
-  · obtain ⟨h0, h1⟩ := hχI n z
-    have hρ : 0 ≤ sphereWeight z := (isWeight_sphereWeight.pos z (mem_univ z)).le
-    rw [Real.norm_of_nonneg (by positivity)]
-    exact mul_le_of_le_one_right hρ (by nlinarith)
-  · filter_upwards [hχ1 z] with n hn
-    rw [hn, sub_self]
-    simp
+  filter_upwards [hχ1 z] with n hn
+  rw [hn, sub_self]
+  simp
 
 /-- The jet of a cut-off constant section `χ v` differs from that of `v` by at most
 `‖v‖² (ρ (χ - 1)² + 2 ‖dχ‖²)` in squared norm. -/
@@ -107,14 +113,13 @@ private theorem sq_norm_jet_smul_sub_jet_const_le {χ : ℝ × ℝ → ℝ} (hd 
     simp [η, sub_smul]
   have hηd : Differentiable ℝ η := (hd.sub_const 1).smul_const v
   rw [hη, jet_add hηd (differentiable_const v), Pi.add_apply, add_sub_cancel_right]
-  have hρ : 0 ≤ sphereWeight z := (isWeight_sphereWeight.pos z (mem_univ z)).le
   -- The derivative of `η` is `dχ ⊗ v`.
   have hfd (e : ℝ × ℝ) (he : ‖e‖ = 1) : ‖fderiv ℝ η z e‖ ^ 2 ≤ ‖v‖ ^ 2 * ‖fderiv ℝ χ z‖ ^ 2 := by
     rw [fderiv_smul_const ((hd z).sub_const 1), ContinuousLinearMap.smulRight_apply,
       fderiv_sub_const, norm_smul, mul_pow, mul_comm]
     gcongr
     simpa [he] using (fderiv ℝ χ z).le_opNorm e
-  refine (sq_norm_jet_le hρ η).trans ?_
+  refine (sq_norm_jet_le (sphereWeight_nonneg z) η).trans ?_
   have h₁ := hfd (1, 0) (by simp [Prod.norm_def])
   have h₂ := hfd (0, 1) (by simp [Prod.norm_def])
   have h₀ : ‖η z‖ ^ 2 = (χ z - 1) ^ 2 * ‖v‖ ^ 2 := by
@@ -149,13 +154,9 @@ theorem toLp_jet_sphereWeight_const_mem_H1 (v : V) :
     refine Real.le_sqrt_of_sq_le ?_
     rw [← MemLp.toLp_sub, MemLp.norm_toLp_sq, Measure.restrict_univ]
     have hi₁ : Integrable fun z ↦ sphereWeight z * (χ n z - 1) ^ 2 :=
-      integrable_sphereWeight.mono' ((continuousOn_univ.1 isWeight_sphereWeight.continuousOn).mul
+      integrable_sphereWeight.mono' (continuous_sphereWeight.mul
         (((hχs n).continuous.sub continuous_const).pow 2)).aestronglyMeasurable
-        (Eventually.of_forall fun z ↦ by
-          obtain ⟨h0, h1⟩ := hχI n z
-          have hρ : 0 ≤ sphereWeight z := (isWeight_sphereWeight.pos z (mem_univ z)).le
-          rw [Real.norm_of_nonneg (by positivity)]
-          exact mul_le_of_le_one_right hρ (by nlinarith))
+        (Eventually.of_forall (norm_sphereWeight_mul_sq_sub_one_le (hχI n)))
     have hi₂ : Integrable fun z ↦ ‖fderiv ℝ (χ n) z‖ ^ 2 :=
       Continuous.integrable_of_hasCompactSupport
         (((hχs n).continuous_fderiv (by simp)).norm.pow 2)
@@ -215,30 +216,6 @@ open Floer
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 
-/-- For constant data `J₀`, `0` the realization of the linearized operator on the sphere acts on an
-`L²` jet `(a, b, c)` as `b + J₀ c`, along every map `u`. -/
-private theorem coeFn_floerConformalSobolevOperator_sphereWeight_const (ω : SymplecticForm V)
-    (J₀ : AlmostComplexStructure V) (u : ℝ × ℝ → V) (x : H1 V univ sphereWeight) :
-    ω.floerConformalSobolevOperator univ sphereWeight
-        (fun _ _ ↦ J₀.toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun _ _ ↦ 0) u x
-      =ᵐ[volume.restrict univ] fun z ↦
-        ((x : Lp (V × V × V) 2 (volume.restrict univ)) z).2.1 +
-          J₀ ((x : Lp (V × V × V) 2 (volume.restrict univ)) z).2.2 := by
-  have hM : ω.floerConformalJetCoeff sphereWeight (fun _ _ ↦ J₀.toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun _ _ ↦ 0) u =
-        fun _ ↦ firstOrderJetCoeff J₀.toLinearMap.toContinuousLinearMap 0 := by
-    funext z
-    rw [floerConformalJetCoeff_def, ω.floerLinearizationCoeff_eq_zero_of_eq_base u
-      (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ rfl), smul_zero]
-  have hMl : MemLp (ω.floerConformalJetCoeff sphereWeight
-      (fun _ _ ↦ J₀.toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun _ _ ↦ 0) u) ⊤
-      (volume.restrict univ) := by
-    rw [hM]
-    exact memLp_top_const _
-  filter_upwards [ω.coeFn_floerConformalSobolevOperator hMl x] with z hz
-  rw [hz, hM, firstOrderJetCoeff_apply]
-  simp
-
 /-- **The kernel of the linearized operator of constant data on the sphere is the constants.** Let
 `J₀` be an `ω`-compatible structure. Along every map `u`, the realization
 `D_u : W^{1,2} → L²` on the Riemann sphere of the linearized Floer operator of the data `J₀`, `0`,
@@ -250,7 +227,7 @@ theorem ker_floerConformalSobolevOperator_sphereWeight_const (ω : SymplecticFor
       (fun _ _ ↦ J₀.toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun _ _ ↦ 0) u).ker =
       (sphereConstL (V := V)).range := by
   ext x
-  have hD := coeFn_floerConformalSobolevOperator_sphereWeight_const ω J₀ u x
+  have hD := ω.coeFn_floerConformalSobolevOperator_const J₀.toLinearMap.toContinuousLinearMap u x
   constructor
   · intro hx
     rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hx
@@ -258,7 +235,7 @@ theorem ker_floerConformalSobolevOperator_sphereWeight_const (ω : SymplecticFor
     -- `ξ_s + J₀ ξ_t = 0`, so `ξ_s = ξ_t = 0`.
     have hd := ω.ae_snd_eq_zero_of_mem_H1_of_ae_add_eq_zero h₀ x.property (by
       filter_upwards [hD, Lp.coeFn_zero V 2 (volume.restrict univ)] with z h₁ h₂
-      rw [← h₁, h₂, Pi.zero_apply])
+      exact h₁.symm.trans h₂)
     -- So `x` is a constant section.
     obtain ⟨v, hv⟩ :=
       ConformalSobolev.exists_ae_fst_eq_sqrt_smul_of_mem_H1 isWeight_sphereWeight x.property hd

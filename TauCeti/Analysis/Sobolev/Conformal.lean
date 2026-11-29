@@ -460,7 +460,7 @@ theorem weightedValueL_injective [CompleteSpace V]
 /-- **An element of `H1` over the plane with vanishing derivatives is a constant.** If the
 derivative components of an `L²` jet `x = (√ρ ξ, ξ_s, ξ_t) ∈ W^{1,2}(ℝ², V)` vanish, then `ξ` is
 almost everywhere a constant `c`, so the weighted value of `x` is `√ρ c`. -/
-theorem exists_ae_fst_eq_sqrt_smul_of_mem_H1 [FiniteDimensional ℝ V] (hρ : IsWeight univ ρ)
+theorem exists_ae_fst_eq_sqrt_smul_of_mem_H1 [CompleteSpace V] (hρ : IsWeight univ ρ)
     {x : Lp (V × V × V) 2 (volume.restrict univ)} (hx : x ∈ H1 V univ ρ)
     (hd : ∀ᵐ z ∂(volume.restrict univ), (x z).2 = 0) :
     ∃ c : V, ∀ᵐ z ∂(volume.restrict univ), (x z).1 = √(ρ z) • c := by

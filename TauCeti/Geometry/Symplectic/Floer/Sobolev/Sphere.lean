@@ -102,15 +102,22 @@ def sphereWeight (z : ℝ × ℝ) : ℝ :=
 theorem sphereWeight_apply (z : ℝ × ℝ) : sphereWeight z = ((1 + z.1 ^ 2 + z.2 ^ 2) ^ 2)⁻¹ :=
   (rfl)
 
+/-- The conformal weight of the Riemann sphere is continuous. -/
+theorem continuous_sphereWeight : Continuous sphereWeight := by
+  unfold sphereWeight
+  exact (by fun_prop : Continuous fun z : ℝ × ℝ ↦ (1 + z.1 ^ 2 + z.2 ^ 2) ^ 2).inv₀
+    fun z ↦ by positivity
+
+/-- The conformal weight of the Riemann sphere is nonnegative. -/
+theorem sphereWeight_nonneg (z : ℝ × ℝ) : 0 ≤ sphereWeight z := by
+  rw [sphereWeight_apply]
+  positivity
+
 /-- The conformal weight of the Riemann sphere is a conformal weight on the whole plane: it is
 continuous and positive. -/
 theorem isWeight_sphereWeight : IsWeight univ sphereWeight where
   isOpen := isOpen_univ
-  continuousOn := by
-    refine Continuous.continuousOn ?_
-    unfold sphereWeight
-    exact (by fun_prop : Continuous fun z : ℝ × ℝ ↦ (1 + z.1 ^ 2 + z.2 ^ 2) ^ 2).inv₀
-      fun z ↦ by positivity
+  continuousOn := continuous_sphereWeight.continuousOn
   pos z _ := by
     rw [sphereWeight_apply]
     positivity

@@ -44,7 +44,9 @@ coordinates is bounded
 `TauCeti.SymplecticForm.floerConformalSobolevOperator`, which agrees with `D_u` on test sections
 (`TauCeti.SymplecticForm.floerConformalSobolevOperator_toLp_jet_ae_eq`), so that its norm on the jet
 of a test section `ξ` is the `L²` norm of `D_u ξ`
-(`TauCeti.SymplecticForm.norm_floerConformalSobolevOperator_sq`). An estimate of the weighted
+(`TauCeti.SymplecticForm.norm_floerConformalSobolevOperator_sq`). For a constant structure `J₀` and
+the zero perturbation it is the Cauchy–Riemann operator `∂s + J₀ ∂t` on all of `W^{1,2}_0(U, V)`
+(`TauCeti.SymplecticForm.coeFn_floerConformalSobolevOperator_const`). An estimate of the weighted
 energy of test sections by `∫ ‖D_u ξ‖²` and an `L²` norm on a compact set then gives the estimate
 of Peetre's argument
 (`exists_forall_norm_le_mul_norm_floerConformalSobolevOperator_add_of_integral_le`).
@@ -378,6 +380,28 @@ theorem floerConformalSobolevOperator_toLp_jet_ae_eq (ω : SymplecticForm V) (h�
     ae_restrict_mem hρ.isOpen.measurableSet] with z h hz
   rw [floerConformalSobolevOperator_def, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
     h, floerConformalJetCoeff_jet ω J Ks Kt u ξ (hρ.pos z hz)]
+
+/-- **The operator of constant data.** For a constant structure `J₀` and the zero perturbation,
+the conformal Sobolev realization of the linearized Floer operator is the Cauchy–Riemann operator
+`∂s + J₀ ∂t`: along every map `u`, it acts on an `L²` jet `(a, b, c) ∈ H1` as `b + J₀ c`. -/
+theorem coeFn_floerConformalSobolevOperator_const (ω : SymplecticForm V) (J₀ : V →L[ℝ] V)
+    (u : ℝ × ℝ → V) (x : H1 V U ρ) :
+    ω.floerConformalSobolevOperator U ρ (fun _ _ ↦ J₀) (fun _ _ ↦ 0) (fun _ _ ↦ 0) u x
+      =ᵐ[volume.restrict U] fun z ↦
+        ((x : Lp (V × V × V) 2 (volume.restrict U)) z).2.1 +
+          J₀ ((x : Lp (V × V × V) 2 (volume.restrict U)) z).2.2 := by
+  have hM : ω.floerConformalJetCoeff ρ (fun _ _ ↦ J₀) (fun _ _ ↦ 0) (fun _ _ ↦ 0) u =
+      fun _ ↦ firstOrderJetCoeff J₀ 0 := by
+    funext z
+    rw [floerConformalJetCoeff_def, ω.floerLinearizationCoeff_eq_zero_of_eq_base u
+      (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ rfl), smul_zero]
+  have hMl : MemLp (ω.floerConformalJetCoeff ρ (fun _ _ ↦ J₀) (fun _ _ ↦ 0) (fun _ _ ↦ 0) u) ∞
+      (volume.restrict U) := by
+    rw [hM]
+    exact memLp_top_const _
+  filter_upwards [ω.coeFn_floerConformalSobolevOperator hMl x] with z hz
+  rw [hz, hM, firstOrderJetCoeff_apply]
+  simp
 
 /-- On the jet `x ∈ H1` of a test section `ξ`, the squared norm of the conformal Sobolev realization
 of the linearized Floer operator is `∫ ‖D_u ξ‖²`, when the coefficient field on conformal jets is

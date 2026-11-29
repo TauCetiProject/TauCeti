@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Complex.PolarCoord
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import Mathlib.MeasureTheory.Group.Integral
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import Mathlib.Tactic.Module
@@ -33,7 +36,8 @@ with the angular variable running over `[0, π]`. The complex polar pullback wit
 integrable on the polar chart exactly when the planar function is integrable
 (`TauCeti.integrableOn_comp_complexPolarCoord_symm_iff`). For a radial function,
 `TauCeti.integral_fun_norm_complex` reduces the integral over `ℂ` to `2π` times its radial
-integral against `r`.
+integral against `r`; for instance, the integral of `(1 + |w|²)⁻¹` over the closed disc of
+radius `a` is `π log (1 + a²)` (`TauCeti.setIntegral_closedBall_inv_one_add_sq_norm`).
 
 The identity `LinearMap.apply_exp_circleMap_sub_swap` evaluates the alternating part of a
 bilinear pairing on the radial and angular vectors as its value on `1` and `Complex.I`,
@@ -301,5 +305,37 @@ theorem integral_fun_norm_complex (f : ℝ → F) :
   rw [integral_fun_norm_addHaar volume f, Complex.finrank_real_complex, measureReal_def,
     Complex.volume_ball, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul]
   norm_num
+
+/-- The integral of `(1 + |w|²)⁻¹` over the closed disc `|w| ≤ a` of `ℂ` is `π log (1 + a²)`. -/
+theorem setIntegral_closedBall_inv_one_add_sq_norm {a : ℝ} (ha : 0 ≤ a) :
+    ∫ w in Metric.closedBall (0 : ℂ) a, (1 + ‖w‖ ^ 2)⁻¹ = π * Real.log (1 + a ^ 2) := by
+  set f : ℝ → ℝ := (Iic a).indicator fun r ↦ (1 + r ^ 2)⁻¹
+  have hf : (Metric.closedBall (0 : ℂ) a).indicator (fun w ↦ (1 + ‖w‖ ^ 2)⁻¹) =
+      fun w ↦ f ‖w‖ := by
+    funext w
+    by_cases h : ‖w‖ ≤ a <;> simp [f, h]
+  rw [← integral_indicator Metric.isClosed_closedBall.measurableSet, hf, integral_fun_norm_complex]
+  -- The radial integral is `∫₀ᵃ r / (1 + r²) dr = log (1 + a²) / 2`.
+  have hrad : ∫ r in Ioi (0 : ℝ), r • f r = Real.log (1 + a ^ 2) / 2 := by
+    have hind : (fun r ↦ r • f r) = (Iic a).indicator fun r ↦ r * (1 + r ^ 2)⁻¹ := by
+      funext r
+      by_cases h : r ≤ a <;> simp [f, h]
+    rw [hind, setIntegral_indicator measurableSet_Iic, Ioi_inter_Iic,
+      ← intervalIntegral.integral_of_le ha]
+    have hderiv (r : ℝ) : HasDerivAt (fun r ↦ Real.log (1 + r ^ 2) / 2)
+        (r * (1 + r ^ 2)⁻¹) r := by
+      have h := (((hasDerivAt_pow 2 r).const_add 1).log (by positivity)).div_const 2
+      convert h using 1
+      field_simp
+      norm_num
+      ring
+    have hcont : Continuous fun r : ℝ ↦ r * (1 + r ^ 2)⁻¹ :=
+      continuous_id.mul ((by fun_prop : Continuous fun r : ℝ ↦ 1 + r ^ 2).inv₀ fun r ↦ by
+        positivity)
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun r _ ↦ hderiv r)
+      (hcont.intervalIntegrable _ _)]
+    simp
+  rw [hrad, smul_eq_mul]
+  ring
 
 end TauCeti

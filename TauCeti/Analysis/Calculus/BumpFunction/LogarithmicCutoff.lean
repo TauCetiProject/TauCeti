@@ -11,7 +11,6 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.MeasureTheory.Integral.PolarCoord
@@ -33,10 +32,11 @@ The cutoffs are logarithmic: `χ_n(w) = σ(2 - log (1 + |w|²) / (n + 1))` for t
 `σ` from `0` to `1` (`Real.smoothTransition`), with `w` the point of `ℂ` with real coordinates
 `z`. It equals `1` where `log (1 + |w|²) ≤ n + 1` and `0` where `|w| ≥ e^(n + 1)`. Its derivative
 is of order `n⁻¹ |w| / (1 + |w|²)`, so its energy density is at most a constant times
-`n⁻² (1 + |w|²)⁻¹` on the disc `|w| ≤ e^(n + 1)`, whose integral is `π log (1 + e^(2 (n + 1)))`, of
-order `n`. Hence the energy of `χ_n` is of order `n⁻¹`. No cutoff of a fixed profile rescaled to
-larger discs works: the Dirichlet energy is invariant under dilations of the plane. The radial
-profile `TauCeti.logCutoffProfile` is the corresponding cutoff around a puncture of a surface.
+`n⁻² (1 + |w|²)⁻¹` on the disc `|w| ≤ e^(n + 1)`, whose integral is `π log (1 + e^(2 (n + 1)))`
+(`TauCeti.setIntegral_closedBall_inv_one_add_sq_norm`), of order `n`. Hence the energy of `χ_n`
+is of order `n⁻¹`. No cutoff of a fixed profile rescaled to larger discs works: the Dirichlet
+energy is invariant under dilations of the plane. The radial profile `TauCeti.logCutoffProfile` is
+the corresponding cutoff around a puncture of a surface.
 
 ## References
 
@@ -138,20 +138,22 @@ private theorem sq_norm_fderiv_logCutoff_le {L : ℝ}
   have hnorm : ‖deriv Real.smoothTransition (2 - ((n : ℝ) + 1)⁻¹ * Real.log (1 + ‖w‖ ^ 2)) •
       -(((n : ℝ) + 1)⁻¹ • (1 + ‖w‖ ^ 2)⁻¹ •
         (2 : ℕ) • (innerSL ℝ w).comp (equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ))‖ ≤
-      L * (((n : ℝ) + 1)⁻¹ * (1 + ‖w‖ ^ 2)⁻¹) * (2 * ‖w‖ * 2) := by
-    rw [norm_smul, norm_neg, norm_smul, norm_smul, ← mul_assoc ‖((n : ℝ) + 1)⁻¹‖, mul_assoc L]
-    refine mul_le_mul (hL _) ?_ (by positivity) hL0
-    rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]
-    refine mul_le_mul_of_nonneg_left ((norm_nsmul_le ..).trans ?_) (by positivity)
-    rw [Nat.cast_ofNat, mul_assoc]
-    refine mul_le_mul_of_nonneg_left ?_ zero_le_two
-    calc ‖(innerSL ℝ w).comp (equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ)‖
-        ≤ ‖innerSL ℝ w‖ * ‖(equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ)‖ :=
-          ContinuousLinearMap.opNorm_comp_le _ _
-      _ ≤ ‖w‖ * 2 := by
-          rw [innerSL_apply_norm]
-          exact mul_le_mul_of_nonneg_left he (norm_nonneg _)
-  calc _ ≤ (L * (((n : ℝ) + 1)⁻¹ * (1 + ‖w‖ ^ 2)⁻¹) * (2 * ‖w‖ * 2)) ^ 2 :=
+      L * (((n : ℝ) + 1)⁻¹ * ((1 + ‖w‖ ^ 2)⁻¹ * (2 * ‖w‖ * 2))) := by
+    have hc : ‖(2 : ℕ) • (innerSL ℝ w).comp (equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ)‖ ≤
+        2 * ‖w‖ * 2 :=
+      calc _ ≤ 2 * ‖(innerSL ℝ w).comp (equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ)‖ :=
+            (norm_nsmul_le ..).trans_eq (by norm_num)
+        _ ≤ 2 * (‖innerSL ℝ w‖ * ‖(equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ)‖) := by
+            gcongr
+            exact ContinuousLinearMap.opNorm_comp_le _ _
+        _ ≤ 2 * ‖w‖ * 2 := by
+            rw [innerSL_apply_norm, mul_assoc]
+            gcongr
+    have hd := hL (2 - ((n : ℝ) + 1)⁻¹ * Real.log (1 + ‖w‖ ^ 2))
+    simp only [norm_smul, norm_neg, norm_inv, Real.norm_of_nonneg hq.le]
+    rw [Real.norm_of_nonneg (by positivity : (0 : ℝ) ≤ (n : ℝ) + 1)]
+    gcongr
+  calc _ ≤ (L * (((n : ℝ) + 1)⁻¹ * ((1 + ‖w‖ ^ 2)⁻¹ * (2 * ‖w‖ * 2)))) ^ 2 :=
         pow_le_pow_left₀ (norm_nonneg _) hnorm 2
     _ = 16 * L ^ 2 / ((n : ℝ) + 1) ^ 2 * (‖w‖ ^ 2 / (1 + ‖w‖ ^ 2)) * (1 + ‖w‖ ^ 2)⁻¹ := by
         field_simp
@@ -161,41 +163,6 @@ private theorem sq_norm_fderiv_logCutoff_le {L : ℝ}
         rw [div_le_one hq]
         linarith
     _ = _ := by rw [mul_one]
-
-/-- The integral of `(1 + |w|²)⁻¹` over the disc `|w| ≤ a` of the plane is `π log (1 + a²)`. -/
-private theorem integral_indicator_inv_one_add_sq_norm {a : ℝ} (ha : 0 ≤ a) :
-    ∫ z : ℝ × ℝ, {z : ℝ × ℝ | ‖equivRealProdCLM.symm z‖ ≤ a}.indicator
-      (fun z ↦ (1 + ‖equivRealProdCLM.symm z‖ ^ 2)⁻¹) z = Real.pi * Real.log (1 + a ^ 2) := by
-  set f : ℝ → ℝ := (Iic a).indicator fun r ↦ (1 + r ^ 2)⁻¹
-  have hf (z : ℝ × ℝ) : {z : ℝ × ℝ | ‖equivRealProdCLM.symm z‖ ≤ a}.indicator
-      (fun z ↦ (1 + ‖equivRealProdCLM.symm z‖ ^ 2)⁻¹) z = f ‖equivRealProdCLM.symm z‖ := by
-    by_cases h : ‖equivRealProdCLM.symm z‖ ≤ a <;> simp [f, h]
-  simp_rw [hf]
-  rw [Complex.measurePreserving_equivRealProdCLM_symm.integral_comp
-    equivRealProdCLM.symm.toHomeomorph.measurableEmbedding (fun w ↦ f ‖w‖),
-    integral_fun_norm_complex]
-  -- The radial integral is `∫₀ᵃ r / (1 + r²) dr = log (1 + a²) / 2`.
-  have hrad : ∫ r in Ioi (0 : ℝ), r • f r = Real.log (1 + a ^ 2) / 2 := by
-    have hind : (fun r ↦ r • f r) = (Iic a).indicator fun r ↦ r * (1 + r ^ 2)⁻¹ := by
-      funext r
-      by_cases h : r ≤ a <;> simp [f, h]
-    rw [hind, setIntegral_indicator measurableSet_Iic, Ioi_inter_Iic,
-      ← intervalIntegral.integral_of_le ha]
-    have hderiv (r : ℝ) : HasDerivAt (fun r ↦ Real.log (1 + r ^ 2) / 2)
-        (r * (1 + r ^ 2)⁻¹) r := by
-      have h := (((hasDerivAt_pow 2 r).const_add 1).log (by positivity)).div_const 2
-      convert h using 1
-      field_simp
-      norm_num
-      ring
-    have hcont : Continuous fun r : ℝ ↦ r * (1 + r ^ 2)⁻¹ :=
-      continuous_id.mul ((by fun_prop : Continuous fun r : ℝ ↦ 1 + r ^ 2).inv₀ fun r ↦ by
-        positivity)
-    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun r _ ↦ hderiv r)
-      (hcont.intervalIntegrable _ _)]
-    simp
-  rw [hrad, smul_eq_mul]
-  ring
 
 /-- **The energy of the logarithmic cutoffs tends to zero.** This is the statement that a point has
 capacity zero in dimension two. -/
@@ -226,7 +193,14 @@ private theorem tendsto_integral_sq_norm_fderiv_logCutoff :
           integral_mono_of_nonneg (Eventually.of_forall fun _ ↦ by positivity)
             (hint.const_mul _) (Eventually.of_forall (sq_norm_fderiv_logCutoff_le hL n))
       _ = 16 * L ^ 2 / m ^ 2 * (Real.pi * Real.log (1 + Real.exp m ^ 2)) := by
-          rw [integral_const_mul, integral_indicator_inv_one_add_sq_norm (Real.exp_pos m).le]
+          have hset : {z : ℝ × ℝ | ‖equivRealProdCLM.symm z‖ ≤ Real.exp m} =
+              equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp m) := by
+            ext z
+            simp
+          rw [integral_const_mul, integral_indicator hK.measurableSet, hset,
+            Complex.setIntegral_preimage_equivRealProdCLM_symm]
+          simp only [ContinuousLinearEquiv.symm_apply_apply]
+          rw [setIntegral_closedBall_inv_one_add_sq_norm (Real.exp_pos m).le]
       _ ≤ 16 * L ^ 2 / m ^ 2 * (Real.pi * (3 * m)) := by
           gcongr
           linarith
