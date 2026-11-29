@@ -66,8 +66,7 @@ theorem exists_mem_adjoin_apply_eq_smul_of_mem_iInf_eigenspace
     | add z w _ _ hz hw =>
       simp [hz, hw, add_smul]
     | mul z w _ _ hz hw =>
-      simp only [Prod.fst_mul, map_mul, mul_apply_eq_comp, hw, map_smul, hz, smul_smul,
-        Prod.snd_mul, Pi.mul_apply, mul_comm (w.2 χ) (z.2 χ)]
+      simp [hw, hz, smul_smul, mul_comm (w.2 χ) (z.2 χ)]
   exact (he _ hp).trans (congrArg (fun f : s → K ↦ f χ • x) hd)
 
 open scoped Classical in
