@@ -159,15 +159,17 @@ private theorem integral_apply_mul_resolvent {n : ℕ} (D : Matrix (Fin n) (Fin 
         ((norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right
           (norm_resolvent_le D a hw x) (norm_nonneg _))) (norm_resolvent_le D a hw x)
         (norm_nonneg _) (by positivity)))
-  have h := integral_apply_sub_smul_eq_smul_integral_fderiv_pi_gaussianReal
-    (fun _ ↦ 0) (fun _ ↦ 1) (f := fun x ↦ R x k l)
-    (fun x ↦ ((entryLinearMap ℝ ℂ k l).toContinuousLinearMap.hasFDerivAt.comp x
-      (hasFDerivAt_resolvent D a hw x)).differentiableAt)
-    p (by simpa only [sub_zero, Complex.real_smul] using
+  have hRdiff (x) : DifferentiableAt ℝ (fun y ↦ R y k l) x :=
+    ((entryLinearMap ℝ ℂ k l).toContinuousLinearMap.hasFDerivAt.comp x
+      (hasFDerivAt_resolvent D a hw x)).differentiableAt
+  have hderiv (x) : lineDeriv ℝ (fun y ↦ R y k l) x (Pi.single p 1) = -(R x * B * R x) k l :=
+    (hRdiff x).lineDeriv_eq_fderiv.trans (fderiv_resolvent_apply D a hw x (Pi.single p 1) k l)
+  have h := integral_apply_sub_smul_eq_smul_integral_lineDeriv_pi_gaussianReal
+    (fun _ ↦ 0) (fun _ ↦ 1) p (fun x ↦ (hRdiff x).lineDifferentiableAt)
+    (by simpa only [sub_zero, Complex.real_smul] using
       integrable_apply_mul_resolvent D a hw p k l)
-    (by simpa only [R, B, fderiv_resolvent_apply D a hw] using hint)
-  simpa only [R, sub_zero, Complex.real_smul, NNReal.coe_one, one_smul,
-    fderiv_resolvent_apply D a hw] using h
+    (by simpa only [hderiv] using hint)
+  simpa only [hderiv, R, B, sub_zero, Complex.real_smul, NNReal.coe_one, one_smul] using h
 
 private theorem integrable_resolvent_mul_resolvent {n : ℕ} (D : Matrix (Fin n) (Fin n) ℂ)
     (a : ℝ) {w : ℂ} (hw : w.im ≠ 0) (i j k l : DilationIndex n) :

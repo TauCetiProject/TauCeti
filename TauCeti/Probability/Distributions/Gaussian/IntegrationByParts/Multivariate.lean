@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
 public import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Multivariate
+import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.Calculus.FDeriv.WithLp
-import Mathlib.Analysis.Calculus.Deriv.Pi
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.Distributions.Gaussian.Independence
@@ -246,24 +247,38 @@ end ProbabilityTheory.HasGaussianLaw
 namespace TauCeti.Probability
 
 /-- Gaussian integration by parts in one coordinate of a product of real Gaussian laws.
-Only the partial derivative in that coordinate needs to be integrable. -/
-theorem integral_apply_sub_smul_eq_smul_integral_fderiv_pi_gaussianReal {ι E : Type*}
-    [Fintype ι] [DecidableEq ι] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    (m : ι → ℝ) (v : ι → ℝ≥0) {f : (ι → ℝ) → E} (hf : Differentiable ℝ f) (i : ι)
+The test function only needs to be differentiable along that coordinate, with integrable
+partial derivative and integrable centered product. -/
+theorem integral_apply_sub_smul_eq_smul_integral_lineDeriv_pi_gaussianReal {ι E : Type*}
+    [Fintype ι] [DecidableEq ι] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (m : ι → ℝ) (v : ι → ℝ≥0) {f : (ι → ℝ) → E} (i : ι)
+    (hf : ∀ x, LineDifferentiableAt ℝ f x (Pi.single i 1))
     (hxf : Integrable (fun x ↦ (x i - m i) • f x) (Measure.pi fun j ↦ gaussianReal (m j) (v j)))
-    (hdf : Integrable (fun x ↦ fderiv ℝ f x (Pi.single i 1))
+    (hdf : Integrable (fun x ↦ lineDeriv ℝ f x (Pi.single i 1))
       (Measure.pi fun j ↦ gaussianReal (m j) (v j))) :
     (∫ x, (x i - m i) • f x ∂(Measure.pi fun j ↦ gaussianReal (m j) (v j))) =
-      (v i : ℝ) • ∫ x, fderiv ℝ f x (Pi.single i 1)
+      (v i : ℝ) • ∫ x, lineDeriv ℝ f x (Pi.single i 1)
         ∂(Measure.pi fun j ↦ gaussianReal (m j) (v j)) := by
+  by_cases hE : CompleteSpace E; swap
+  · simp [integral_of_not_completeSpace hE]
   let μ j := gaussianReal (m j) (v j)
   let update (p : (ι → ℝ) × ℝ) := Function.update p.1 i p.2
   have hmp : MeasurePreserving update ((Measure.pi μ).prod (μ i)) (Measure.pi μ) :=
     measurePreserving_update_prod_pi μ i
   have hd (x : ι → ℝ) (t : ℝ) :
       HasDerivAt (fun y ↦ f (Function.update x i y))
-        (fderiv ℝ f (Function.update x i t) (Pi.single i 1)) t :=
-    (hf _).hasFDerivAt.comp_hasDerivAt t (hasDerivAt_update x i t)
+        (lineDeriv ℝ f (Function.update x i t) (Pi.single i 1)) t := by
+    have hupdate (y : ℝ) :
+        Function.update x i t + (y - t) • Pi.single i 1 = Function.update x i y := by
+      ext j
+      rcases eq_or_ne j i with rfl | hj
+      · simp
+      · simp [Function.update_of_ne hj, Pi.single_eq_of_ne hj]
+    have hs : HasDerivAt (fun s : ℝ ↦ f (Function.update x i t + s • Pi.single i 1))
+        (lineDeriv ℝ f (Function.update x i t) (Pi.single i 1)) (t - t) := by
+      rw [sub_self]
+      exact (hf _).hasLineDerivAt
+    simpa only [hupdate] using HasDerivAt.comp_sub_const t t hs
   have hh := integral_prod_gaussianReal_sub_smul_eq_smul_integral_deriv
     (ν := Measure.pi μ) (m i) (v i) (fun x t ↦ f (Function.update x i t))
     (fun x t ↦ (hd x t).differentiableAt)
