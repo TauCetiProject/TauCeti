@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Hadamard
+public import TauCeti.LinearAlgebra.Matrix.Hadamard
 public import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 
@@ -21,14 +21,13 @@ entrywise product with a matrix of rank one has rank one.
 
 The proof factors `A = L * R` and `B = L' * R'` through `Fin (rk A)` and `Fin (rk B)`. The
 entrywise product of two products is again a product, through the product of the two inner
-index types (`Matrix.mul_hadamard_mul`). For `A ⊙ A` the inner sum is symmetric in the two
-indices, so the diagonal pairs `(a, a)` and the pairs `(a, b)` with `a < b` suffice
-(`TauCeti.sum_symmetric_pairs`); there are `(rk A + 1).choose 2` of them.
+index types (`Matrix.mul_hadamard_mul` in `TauCeti.LinearAlgebra.Matrix.Hadamard`). For
+`A ⊙ A` the inner sum is symmetric in the two indices, so the diagonal pairs `(a, a)` and the
+pairs `(a, b)` with `a < b` suffice (`TauCeti.sum_symmetric_pairs`); there are
+`(rk A + 1).choose 2` of them.
 
 ## Main results
 
-* `Matrix.mul_hadamard_mul`: `(L * R) ⊙ (L' * R')` factors through the product of the inner
-  index types.
 * `Matrix.rank_hadamard_le`: `rk (A ⊙ B) ≤ rk A · rk B`.
 * `Matrix.two_mul_rank_hadamard_self_le`: `2 rk (A ⊙ A) ≤ rk A (rk A + 1)`.
 
@@ -41,24 +40,6 @@ indices, so the diagonal pairs `(a, a)` and the pairs `(a, b)` with `a < b` suff
 public section
 
 namespace Matrix
-
-section Semiring
-
-variable {m n ι κ α : Type*} [Fintype ι] [Fintype κ] [NonUnitalCommSemiring α]
-
-/-- The entrywise product of two matrix products is a matrix product through the product of
-the two inner index types: the left factor has the entrywise products of the columns of `L`
-and `L'`, and the right factor has the entrywise products of the rows of `R` and `R'`. -/
-theorem mul_hadamard_mul (L : Matrix m ι α) (R : Matrix ι n α) (L' : Matrix m κ α)
-    (R' : Matrix κ n α) :
-    (L * R) ⊙ (L' * R') =
-      (of fun i (p : ι × κ) => L i p.1 * L' i p.2 : Matrix m (ι × κ) α) *
-        (of fun (p : ι × κ) j => R p.1 j * R' p.2 j : Matrix (ι × κ) n α) := by
-  ext i j
-  simp only [hadamard_apply, Matrix.mul_apply, of_apply, Fintype.sum_prod_type,
-    Fintype.sum_mul_sum, mul_mul_mul_comm]
-
-end Semiring
 
 section Field
 
