@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.Real.Sqrt
+import Mathlib.Analysis.Normed.Module.RCLike.Real
 import Mathlib.Analysis.Normed.Module.Seminorm.Norm
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Tactic.Module
+import TauCeti.Algebra.Module.Basic
 
 /-!
 # Basic lemmas on normed scalar actions and modules
@@ -40,6 +42,7 @@ normed spaces:
 * `TauCeti.norm_neg_one_pow_smul`: the sign `(-1) ^ n` does not change norms.
 * `TauCeti.norm_smul_sq_div_add_norm_smul_sq`: the ratio `‖u‖² / (‖u‖² + ‖v‖²)` is unchanged when
   `u` and `v` are scaled by the same nonzero scalar.
+* `TauCeti.norm_sq_add_norm_sq_ne_zero`: a nonzero pair `p` has `‖p.1‖² + ‖p.2‖² ≠ 0`.
 * `TauCeti.norm_smul_add_smul_sq_le`: the Cauchy–Schwarz bound
   `‖a • v + b • w‖² ≤ (a² + b²) (‖v‖² + ‖w‖²)` for real scalars.
 * `TauCeti.mul_norm_le_two_mul_norm_of_norm_sub_smul_le`: a vector within `K * a ^ 2` of the real
@@ -61,6 +64,11 @@ normed spaces:
 * `Continuous.div_norm_smul`: for a continuous real scalar action and continuous `τ` and `y`, the
   radial rescaling `p ↦ (τ p / ‖y p‖) • y p` is continuous as long as `τ` vanishes on the frontier
   of the locus where `‖y‖` vanishes.
+* `TauCeti.norm_le_norm_inv_two_smul_add_add_norm_inv_two_smul_sub`: splitting `x` into the
+  midpoint `2⁻¹ • (x + y)` and the half difference `2⁻¹ • (x - y)` bounds `‖x‖` by the sum of
+  their norms, for instance `‖F‖ ≤ ‖F⁺‖ + ‖F⁻‖` for the self-dual and anti-self-dual parts.
+* `TauCeti.nonneg_of_forall_norm_eq_abs_le`: a bound on the absolute values of a real function on
+  a sphere of nonnegative radius in a nontrivial real normed space is nonnegative.
 * `IsOpen.diam_pos`: a nonempty bounded open set in a nontrivial real normed space has positive
   diameter.
 * `Units.norm_coe_zpow_smul`, `Units.exists_zpow_smul_mem_annulus`: on the nonzero vectors of a
@@ -80,6 +88,13 @@ normed spaces:
   action of a normed division ring, and `σ t ≠ 0`, rescaling by `(σ t)⁻¹` turns the error at
   `t • v` into the error at `v`: `‖(σ t)⁻¹ • w - L v‖ = ‖σ t‖⁻¹ * ‖w - L (t • v)‖`. No continuity
   of `L` is needed.
+* `NormedSpace.Core.induced`: pulling back a `NormedSpace.Core` along an injective
+  norm-preserving linear map.
+* `NormedAddCommGroup.ofCore_toPseudoMetricSpace`,
+  `NormedAddCommGroup.ofCore_toTopologicalSpace`, and
+  `NormedAddCommGroup.completeSpace_ofCore`: constructing a `NormedAddCommGroup` via `ofCore`
+  on a type already carrying a `SeminormedAddCommGroup` recovers the same pseudometric,
+  topological, and completeness structures.
 
 The coordinate bound is adapted from [KLS](https://github.com/human-ai-mathematics/kls-lean),
 commit `65810c73f9dd7945fc646ab484cb19d673f5291d`,
@@ -174,6 +189,13 @@ theorem norm_smul_sq_div_add_norm_smul_sq {𝕜 E F : Type*} [NormedDivisionRing
     ‖t • u‖ ^ 2 / (‖t • u‖ ^ 2 + ‖t • v‖ ^ 2) = ‖u‖ ^ 2 / (‖u‖ ^ 2 + ‖v‖ ^ 2) := by
   simp only [norm_smul, mul_pow, ← mul_add]
   exact mul_div_mul_left _ _ (pow_ne_zero 2 (norm_ne_zero_iff.2 ht))
+
+/-- A nonzero pair has nonzero squared norm `‖p.1‖² + ‖p.2‖²`. -/
+theorem norm_sq_add_norm_sq_ne_zero {E F : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F]
+    {p : E × F} (hp : p ≠ 0) : ‖p.1‖ ^ 2 + ‖p.2‖ ^ 2 ≠ 0 := by
+  rcases not_and_or.1 (mt Prod.ext_iff.2 hp) with h | h
+  · exact (add_pos_of_pos_of_nonneg (pow_pos (norm_pos_iff.2 h) 2) (sq_nonneg _)).ne'
+  · exact (add_pos_of_nonneg_of_pos (sq_nonneg _) (pow_pos (norm_pos_iff.2 h) 2)).ne'
 
 /-- **Cauchy–Schwarz for a combination of two vectors.** For real scalars `a`, `b`,
 `‖a • v + b • w‖² ≤ (a² + b²) (‖v‖² + ‖w‖²)`. -/
@@ -273,6 +295,22 @@ theorem norm_div_norm_smul_le {F : Type*} [SeminormedAddGroup F] [SMulZeroClass 
   (norm_smul_le _ _).trans <| by
     rw [norm_div, Real.norm_of_nonneg (norm_nonneg y), div_eq_mul_inv, mul_assoc]
     exact mul_le_of_le_one_right (norm_nonneg τ) inv_mul_le_one
+
+/-- The norm of `x` is at most the sum of the norms of the midpoint `2⁻¹ • (x + y)` and the half
+difference `2⁻¹ • (x - y)`, which add up to `x`
+(`TauCeti.inv_two_smul_add_add_inv_two_smul_sub`). -/
+theorem norm_le_norm_inv_two_smul_add_add_norm_inv_two_smul_sub {R E : Type*}
+    [DivisionSemiring R] [NeZero (2 : R)] [SeminormedAddCommGroup E] [Module R E] (x y : E) :
+    ‖x‖ ≤ ‖(2⁻¹ : R) • (x + y)‖ + ‖(2⁻¹ : R) • (x - y)‖ :=
+  (norm_add_le _ _).trans_eq' (by rw [inv_two_smul_add_add_inv_two_smul_sub])
+
+/-- A bound on the absolute values of a real function on the sphere of radius `R ≥ 0` about the
+origin of a nontrivial real normed space is nonnegative, since that sphere is nonempty. -/
+theorem nonneg_of_forall_norm_eq_abs_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [Nontrivial E] {f : E → ℝ} {R M : ℝ} (hR : 0 ≤ R) (hbd : ∀ z, ‖z‖ = R → |f z| ≤ M) :
+    0 ≤ M := by
+  obtain ⟨z, hz⟩ := NormedSpace.sphere_nonempty (x := (0 : E)).2 hR
+  exact (abs_nonneg _).trans (hbd z (mem_sphere_zero_iff_norm.1 hz))
 
 end TauCeti
 
@@ -419,5 +457,48 @@ theorem Continuous.div_norm_smul {X F : Type*} [TopologicalSpace X] [SeminormedA
   refine squeeze_zero_norm hle ?_
   simpa [hτ0 p hpf, hp] using
     ((hτ.norm.tendsto p).add (hy.norm.tendsto p)).add hfract.norm
+
+/-- Pull back a `NormedSpace.Core` along an injective norm-preserving linear map. -/
+theorem NormedSpace.Core.induced {𝕜 E F : Type*} [NormedField 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] [Norm E]
+    [AddCommGroup F] [Module 𝕜 F] [Norm F]
+    (core : NormedSpace.Core 𝕜 F) (f : E →ₗ[𝕜] F) (hf : Function.Injective f)
+    (hnorm : ∀ x : E, ‖f x‖ = ‖x‖) : NormedSpace.Core 𝕜 E where
+  norm_nonneg x := hnorm x ▸ core.norm_nonneg (f x)
+  norm_smul c x := by
+    rw [← hnorm (c • x), map_smul, core.norm_smul, hnorm]
+  norm_triangle x y := by
+    rw [← hnorm (x + y), map_add, ← hnorm x, ← hnorm y]
+    exact core.norm_triangle (f x) (f y)
+  norm_eq_zero_iff x := by
+    rw [← hnorm x, core.norm_eq_zero_iff, map_eq_zero_iff f hf]
+
+/-- Constructing a `NormedAddCommGroup` via `ofCore` on a type that already carries a
+`SeminormedAddCommGroup` instance recovers the same underlying pseudometric space. -/
+theorem NormedAddCommGroup.ofCore_toPseudoMetricSpace {𝕜 E : Type*} [NormedField 𝕜]
+    [hE : SeminormedAddCommGroup E] [Module 𝕜 E] (core : NormedSpace.Core 𝕜 E) :
+    (NormedAddCommGroup.ofCore core).toPseudoMetricSpace = hE.toPseudoMetricSpace := by
+  ext f g
+  rw [@dist_eq_norm_neg_add _
+      (NormedAddCommGroup.ofCore core).toSeminormedAddCommGroup.toSeminormedAddGroup,
+    norm_neg_add, dist_eq_norm]
+
+/-- Constructing a `NormedAddCommGroup` via `ofCore` on a type that already carries a
+`SeminormedAddCommGroup` instance recovers the same topology. -/
+theorem NormedAddCommGroup.ofCore_toTopologicalSpace {𝕜 E : Type*} [NormedField 𝕜]
+    [hE : SeminormedAddCommGroup E] [Module 𝕜 E] (core : NormedSpace.Core 𝕜 E) :
+    (NormedAddCommGroup.ofCore core).toUniformSpace.toTopologicalSpace =
+      hE.toUniformSpace.toTopologicalSpace :=
+  congrArg (fun m : PseudoMetricSpace E => m.toUniformSpace.toTopologicalSpace)
+    (NormedAddCommGroup.ofCore_toPseudoMetricSpace core)
+
+/-- Constructing a `NormedAddCommGroup` via `ofCore` on a type that already carries a complete
+`SeminormedAddCommGroup` instance preserves completeness. -/
+theorem NormedAddCommGroup.completeSpace_ofCore {𝕜 E : Type*} [NormedField 𝕜]
+    [hE : SeminormedAddCommGroup E] [Module 𝕜 E] [hc : CompleteSpace E]
+    (core : NormedSpace.Core 𝕜 E) :
+    @CompleteSpace E (NormedAddCommGroup.ofCore core).toUniformSpace := by
+  have := NormedAddCommGroup.ofCore_toPseudoMetricSpace core
+  convert hc using 2
 
 end

@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.WittVector.Compare
 public import Mathlib.RingTheory.WittVector.Frobenius
 
+import TauCeti.RingTheory.WittVector.Units
+
 /-!
 # The map `ℤ_p → 𝕎 R` for a ring `R` of characteristic `p`
 
@@ -31,6 +33,11 @@ ideal containing `p`, such as the `(p, [ϖ])`-adic topology of `A_inf`
 ## Main results
 
 * `TauCeti.WittVector.padicIntHom_zmod`: for `R = ZMod p` it is `WittVector.fromPadicInt`.
+* `TauCeti.WittVector.padicIntHom_injective`: it is injective.
+* `TauCeti.WittVector.instCharZero`: Witt vectors of a ring of characteristic `p` have
+  characteristic zero.
+* `TauCeti.WittVector.instIsTorsionFreePadicInt`: over a reduced ring of characteristic `p`, `𝕎 R`
+  is a torsion-free `ℤ_p`-module, for any `ℤ_p`-algebra structure.
 * `TauCeti.WittVector.map_comp_padicIntHom`, `TauCeti.WittVector.map_padicIntHom`: it is natural
   in `R`.
 * `TauCeti.WittVector.frobenius_comp_padicIntHom`, `TauCeti.WittVector.frobenius_padicIntHom`:
@@ -63,6 +70,36 @@ theorem coeff_padicIntHom (x : ℤ_[p]) (n : ℕ) :
 theorem padicIntHom_zmod : padicIntHom p (ZMod p) = fromPadicInt p := by
   ext x n
   simp [coeff_padicIntHom]
+
+/-- The structure map `ℤ_[p] → 𝕎 R` is injective: `R` is nontrivial, so `ZMod p → R` is injective,
+and so is the map it induces on Witt vectors. -/
+theorem padicIntHom_injective : Function.Injective (padicIntHom p R) := by
+  have := CharP.nontrivial_of_char_ne_one (R := R) (Fact.out : p.Prime).one_lt.ne'
+  have hfrom : Function.Injective (fromPadicInt p) :=
+    Function.LeftInverse.injective (g := toPadicInt p) fun x => by
+      rw [← RingHom.comp_apply, toPadicInt_comp_fromPadicInt, RingHom.id_apply]
+  rw [padicIntHom, RingHom.coe_comp]
+  exact (map_injective _ (ZMod.castHom (dvd_refl p) R).injective).comp hfrom
+
+/-- The Witt vectors of a ring of characteristic `p` have characteristic zero, since `ℤ_[p]`
+injects into them. -/
+instance instCharZero : CharZero (𝕎 R) :=
+  charZero_of_injective_ringHom (padicIntHom_injective p R)
+
+/-- Over a reduced ring of characteristic `p`, the Witt vectors are a torsion-free module over
+`ℤ_p`, for any `ℤ_p`-algebra structure (such as `(padicIntHom p R).toAlgebra`): a nonzero `p`-adic
+integer is a unit times a power of `p`, and `p` is a nonzerodivisor of `𝕎 R`. -/
+instance instIsTorsionFreePadicInt [IsReduced R] [Algebra ℤ_[p] (𝕎 R)] :
+    Module.IsTorsionFree ℤ_[p] (𝕎 R) :=
+  .of_smul_eq_zero fun a x h ↦ by
+    refine or_iff_not_imp_left.2 fun ha ↦ ?_
+    have hu : IsUnit (algebraMap ℤ_[p] (𝕎 R) (PadicInt.unitCoeff ha)) :=
+      (PadicInt.unitCoeff ha).isUnit.map _
+    -- `a • x = u * (p ^ v * x)` with `u` the image of a unit
+    rw [Algebra.smul_def, PadicInt.unitCoeff_spec ha] at h
+    simp only [map_mul, map_pow, map_natCast, mul_assoc, hu.mul_right_eq_zero] at h
+    exact (pow_mem (p_mem_nonZeroDivisors_of_isReduced (p := p) (R := R)) _).2 x
+      (by rwa [mul_comm])
 
 variable {R} in
 /-- **Naturality**: the map of Witt vectors induced by a ring homomorphism `R → S` of rings of

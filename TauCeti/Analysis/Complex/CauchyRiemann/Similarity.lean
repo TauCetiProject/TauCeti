@@ -107,9 +107,12 @@ holomorphic by Weyl's lemma, and `ξ = Ψ⁻¹ σ`. For finite `p` the Calderón
   open set.
 * `TauCeti.exists_similarity_of_norm_le`: the disc form of the factorization under the
   differential inequality, with `Φ` complex-linear.
-* `TauCeti.exists_eventually_eq_mul_of_norm_conjWirtingerDeriv_le`: a scalar `C¹` function
-  satisfying `‖\bar∂ f‖ ≤ K ‖f‖` is, near each point, a holomorphic function times a continuous
-  nonvanishing complex factor.
+* `TauCeti.exists_eventually_eq_mul_of_norm_le`,
+  `TauCeti.exists_eventually_eq_mul_of_norm_conjWirtingerDeriv_le`: a scalar `C¹` function
+  satisfying `‖∂ₛf + i ∂ₜf‖ ≤ M ‖f‖`, or `‖\bar∂ f‖ ≤ K ‖f‖`, is, near each point, a holomorphic
+  function times a continuous nonvanishing complex factor, through
+  `TauCeti.exists_eventually_eq_mul_of_eventually_eq_clm_apply`, which reads a scalar factorization
+  near a point as such a product.
 
 ## References
 
@@ -291,6 +294,45 @@ theorem exists_eq_two_inv_smul_one_add_cauchyTransform_comp_of_memLp [CompleteSp
       _ ≤ 4⁻¹ * (4 / 3) := by gcongr
       _ < 1 := by norm_num
 
+/-- A locally `Lᵖ` complex-linear coefficient has an invertible integrating factor
+`1 + T g` near every point, where `T` is the Cauchy transform. This local version of the
+Cauchy integral equation shrinks the disc until the coefficient has small enough norm. -/
+theorem exists_closedBall_cauchyTransform_eq_of_memLpLoc [CompleteSpace E] {Ω : Opens ℂ}
+    {D : ℂ → E →L[ℂ] E} {p : ℝ≥0∞} (hp : 2 < p) (hp_top : p ≠ ⊤)
+    (hD : MemLpLoc p Ω D) {z₀ : ℂ} (hz₀ : z₀ ∈ Ω) :
+    ∃ r, 0 < r ∧ closedBall z₀ r ⊆ Ω ∧ ∃ g : ℂ → E →L[ℂ] E, MemLp g p volume ∧
+      support g ⊆ closedBall z₀ r ∧ Continuous (cauchyTransform g) ∧
+      (∀ z ∈ closedBall z₀ r, g z = (2 : ℂ)⁻¹ • (1 + cauchyTransform g z).comp (D z)) ∧
+      ∀ z ∈ closedBall z₀ r, ‖cauchyTransform g z‖ < 1 := by
+  have hp1 : 1 < p := (by norm_num : (1 : ℝ≥0∞) < 2).trans hp
+  have : Fact (1 ≤ p) := ⟨hp1.le⟩
+  have hq : p.conjExponent < 2 := ENNReal.HolderConjugate.lt_two hp
+  obtain ⟨R, hR, hRΩ⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (Ω.isOpen.mem_nhds hz₀)
+  set K := Real.pi⁻¹ * (eLpNorm (truncatedCauchyKernel (R + R)) p.conjExponent volume).toReal
+  have hK : 0 ≤ K := by positivity
+  have hDR : MemLp ((closedBall z₀ R).indicator D) p volume :=
+    (memLp_indicator_iff_restrict measurableSet_closedBall.nullMeasurableSet).2
+      (memLpLoc_iff.1 hD _ hRΩ (isCompact_closedBall _ _))
+  obtain ⟨r, hDr, hr, hrR⟩ := ((((tendsto_eLpNorm_restrict_closedBall hp_top hDR
+    z₀).eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 (show 0 < 2⁻¹ / (K + 1) by
+      positivity)))).filter_mono nhdsWithin_le_nhds).and (Ioo_mem_nhdsGT hR)).exists
+  have hsub : closedBall z₀ r ⊆ closedBall z₀ R := closedBall_subset_closedBall hrR.le
+  have hsubΩ : closedBall z₀ r ⊆ Ω := hsub.trans hRΩ
+  rw [eLpNorm_congr_ae ((ae_restrict_iff' measurableSet_closedBall).2
+    (ae_of_all _ fun z hz ↦ indicator_of_mem (hsub hz) D))] at hDr
+  have hKD : K * (eLpNorm D p (volume.restrict (closedBall z₀ r))).toReal ≤ 2⁻¹ := by
+    have h1 := ENNReal.toReal_le_of_le_ofReal (by positivity) hDr.le
+    calc _ ≤ K * (2⁻¹ / (K + 1)) := by gcongr
+      _ ≤ 2⁻¹ := by
+          rw [mul_div_assoc', div_le_iff₀ (by positivity)]
+          nlinarith
+  have hT (f : ℂ → E →L[ℂ] E) (hf : MemLp f p volume) (hfs : support f ⊆ closedBall z₀ r)
+      (w : ℂ) (hw : w ∈ closedBall z₀ r) :
+      ‖cauchyTransform f w‖ ≤ K * (eLpNorm f p volume).toReal :=
+    norm_cauchyTransform_le hq hf (hfs.trans hsub) (hsub hw)
+  exact ⟨r, hr, hsubΩ, exists_eq_two_inv_smul_one_add_cauchyTransform_comp_of_memLp hq hK hT
+    (memLpLoc_iff.1 hD _ hsubΩ (isCompact_closedBall _ _)) hKD⟩
+
 end CauchyEquation
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
@@ -310,47 +352,13 @@ private theorem exists_closedBall_cauchyTransform_eq [FiniteDimensional ℂ E] {
       (∀ z ∈ closedBall z₀ r, g z =
         (2 : ℂ)⁻¹ • (1 + cauchyTransform g z).comp (rankOneDivNormSq ℂ (C z (ξ z)) (ξ z))) ∧
       ∀ z ∈ closedBall z₀ r, ‖cauchyTransform g z‖ < 1 := by
-  have hp1 : 1 < p := (by norm_num : (1 : ℝ≥0∞) < 2).trans hp
-  have : Fact (1 ≤ p) := ⟨hp1.le⟩
-  have hq : p.conjExponent < 2 := ENNReal.HolderConjugate.lt_two hp
-  -- a closed disc in `Ω`, with the Cauchy transform bound of its double
-  obtain ⟨R, hR, hRΩ⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (Ω.isOpen.mem_nhds hz₀)
-  set K := Real.pi⁻¹ * (eLpNorm (truncatedCauchyKernel (R + R)) p.conjExponent volume).toReal
-  have hK : 0 ≤ K := by positivity
-  -- a smaller disc on which `C` has `Lᵖ` norm at most `1 / (2 (K + 1))`
-  have hCR : MemLp ((closedBall z₀ R).indicator C) p volume :=
-    (memLp_indicator_iff_restrict measurableSet_closedBall.nullMeasurableSet).2
-      (memLpLoc_iff.1 hC _ hRΩ (isCompact_closedBall _ _))
-  obtain ⟨r, hCr, hr, hrR⟩ := ((((tendsto_eLpNorm_restrict_closedBall hp_top hCR
-    z₀).eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 (show 0 < 2⁻¹ / (K + 1) by
-      positivity)))).filter_mono nhdsWithin_le_nhds).and (Ioo_mem_nhdsGT hR)).exists
-  have hsub : closedBall z₀ r ⊆ closedBall z₀ R := closedBall_subset_closedBall hrR.le
-  have hsubΩ : closedBall z₀ r ⊆ Ω := hsub.trans hRΩ
-  -- on the smaller disc the cut-off coefficient is `C` itself
-  rw [eLpNorm_congr_ae ((ae_restrict_iff' measurableSet_closedBall).2
-    (ae_of_all _ fun z hz ↦ indicator_of_mem (hsub hz) C))] at hCr
-  -- absorb the real-linear coefficient into a complex-linear one, of no larger norm
-  have hCr' : MemLp C p (volume.restrict (closedBall z₀ r)) :=
-    memLpLoc_iff.1 hC _ hsubΩ (isCompact_closedBall _ _)
-  have hξm : AEStronglyMeasurable ξ (volume.restrict (closedBall z₀ r)) :=
-    (hξ.mono hsubΩ).aestronglyMeasurable measurableSet_closedBall
-  have hKD : K * (eLpNorm (fun z ↦ rankOneDivNormSq ℂ (C z (ξ z)) (ξ z)) p
-      (volume.restrict (closedBall z₀ r))).toReal ≤ 2⁻¹ := by
-    have h1 := ENNReal.toReal_le_of_le_ofReal (by positivity)
-      ((TauCeti.MeasureTheory.eLpNorm_rankOneDivNormSq_apply_le (𝕜 := ℂ)
-        hCr'.aestronglyMeasurable hξm p).trans hCr.le)
-    calc _ ≤ K * (2⁻¹ / (K + 1)) := by gcongr
-      _ ≤ 2⁻¹ := by
-          rw [mul_div_assoc', div_le_iff₀ (by positivity)]
-          nlinarith
-  -- solve the Cauchy integral equation on the smaller disc
-  have hT (f : ℂ → E →L[ℂ] E) (hf : MemLp f p volume) (hfs : support f ⊆ closedBall z₀ r)
-      (w : ℂ) (hw : w ∈ closedBall z₀ r) :
-      ‖cauchyTransform f w‖ ≤ K * (eLpNorm f p volume).toReal :=
-    norm_cauchyTransform_le hq hf (hfs.trans hsub) (hsub hw)
   have := FiniteDimensional.completeSpace ℂ E
-  exact ⟨r, hr, hsubΩ, exists_eq_two_inv_smul_one_add_cauchyTransform_comp_of_memLp hq hK hT
-    (hCr'.rankOneDivNormSq_apply (𝕜 := ℂ) hξm) hKD⟩
+  have hD : MemLpLoc p Ω (fun z ↦ rankOneDivNormSq ℂ (C z (ξ z)) (ξ z)) := by
+    rw [memLpLoc_iff] at hC ⊢
+    intro K hKΩ hK
+    exact (hC K hKΩ hK).rankOneDivNormSq_apply (𝕜 := ℂ)
+      ((hξ.mono hKΩ).aestronglyMeasurable hK.isClosed.measurableSet)
+  exact exists_closedBall_cauchyTransform_eq_of_memLpLoc hp hp_top hD hz₀
 
 /-- The value of `bar∂ (Ψ ξ)` vanishes where `bar∂ξ = ½ (-C ξ)` and `bar∂Ψ = ½ Ψ D`, for
 `Ψ = 1 + T` and `D ξ = C ξ`. -/
@@ -740,7 +748,37 @@ theorem setOf_ne_zero_mem_codiscreteWithin_of_norm_conjWirtingerDeriv_le (hΩ : 
     hf.continuousOn (fun _ hz _ ↦ hasSimilarityFactorizationAt_of_norm_le (M := fun w ↦ 2 * K w)
       hΩ hf hM hle hz) hne
 
+/-- A scalar similarity factorization `f = Φ σ` near `z₀`, with `Φ` a family of complex-linear
+endomorphisms of `ℂ` continuous and invertible at `z₀` and `σ` analytic at `z₀`, is a factorization
+`f = v * σ` near `z₀` with `v` continuous and nonzero at `z₀`: a complex-linear endomorphism of `ℂ`
+is multiplication by its value at `1`. -/
+theorem exists_eventually_eq_mul_of_eventually_eq_clm_apply {f : ℂ → ℂ} {z₀ : ℂ}
+    {Φ : ℂ → ℂ →L[ℂ] ℂ} {σ : ℂ → ℂ} (hΦ : ContinuousAt Φ z₀) (hΦu : IsUnit (Φ z₀))
+    (hσ : AnalyticAt ℂ σ z₀) (hfσ : ∀ᶠ z in 𝓝 z₀, f z = Φ z (σ z)) :
+    ∃ v σ : ℂ → ℂ, ContinuousAt v z₀ ∧ v z₀ ≠ 0 ∧ AnalyticAt ℂ σ z₀ ∧
+      ∀ᶠ z in 𝓝 z₀, f z = v z * σ z := by
+  refine ⟨fun z ↦ Φ z 1, σ, hΦ.clm_apply continuousAt_const, fun h0 ↦ ?_, hσ,
+    hfσ.mono fun z hz ↦ ?_⟩
+  · exact hΦu.ne_zero (ContinuousLinearMap.ext_ring (by simpa using h0))
+  · calc f z = Φ z (σ z • 1) := by rw [hz, smul_eq_mul, mul_one]
+      _ = Φ z 1 * σ z := by rw [map_smul, smul_eq_mul, mul_comm]
+
 /-- **Scalar similarity factorization under a differential inequality.** A function `f : ℂ → ℂ` of
+class `C¹` on an open set `Ω`, with `‖∂ₛf + i ∂ₜf‖ ≤ M ‖f‖` on `Ω` for a function `M` bounded above
+near every point of `Ω`, is near every point `z₀ ∈ Ω` the product `v * σ` of a function `v`
+continuous and nonzero at `z₀` and a function `σ` analytic at `z₀`. -/
+theorem exists_eventually_eq_mul_of_norm_le (hΩ : IsOpen Ω) {f : ℂ → ℂ}
+    (hf : ContDiffOn ℝ 1 f Ω) {M : ℂ → ℝ} (hM : ∀ z ∈ Ω, ∃ K, ∀ᶠ w in 𝓝 z, M w ≤ K)
+    (hle : ∀ z ∈ Ω, ‖fderiv ℝ f z 1 + I • fderiv ℝ f z I‖ ≤ M z * ‖f z‖) {z₀ : ℂ}
+    (hz₀ : z₀ ∈ Ω) :
+    ∃ v σ : ℂ → ℂ, ContinuousAt v z₀ ∧ v z₀ ≠ 0 ∧ AnalyticAt ℂ σ z₀ ∧
+      ∀ᶠ z in 𝓝 z₀, f z = v z * σ z := by
+  obtain ⟨r, hr, -, Φ, σ, hΦ, hΦu, hσ, hfσ⟩ := exists_similarity_of_norm_le hΩ hf hM hle hz₀
+  have hball : ball z₀ r ∈ 𝓝 z₀ := ball_mem_nhds z₀ hr
+  exact exists_eventually_eq_mul_of_eventually_eq_clm_apply (hΦ.continuousAt hball)
+    (hΦu z₀ (mem_ball_self hr)) (hσ.analyticAt hball) (eventually_of_mem hball hfσ)
+
+/-- **Scalar similarity factorization under a bound on `\bar∂`.** A function `f : ℂ → ℂ` of
 class `C¹` on an open set `Ω`, with `‖\bar∂ f(z)‖ ≤ K(z) ‖f(z)‖` on `Ω` for a locally bounded `K`,
 is near every point `z₀ ∈ Ω` the product `v * σ` of a function `v` continuous and nonzero at `z₀`
 and a function `σ` analytic at `z₀`. The factor `v` is a complex number, not merely a real-linear
@@ -752,14 +790,7 @@ theorem exists_eventually_eq_mul_of_norm_conjWirtingerDeriv_le (hΩ : IsOpen Ω)
       ∀ᶠ z in 𝓝 z₀, f z = v z * σ z := by
   -- `‖∂ₛ f + i ∂ₜ f‖ = 2 ‖\bar∂ f(1)‖ ≤ 2 K ‖f‖`
   obtain ⟨hM, hle⟩ := norm_fderiv_one_add_I_smul_le_of_norm_conjWirtingerDeriv_le hK hfK
-  obtain ⟨r, hr, -, Φ, σ, hΦ, hΦu, hσ, hfσ⟩ := exists_similarity_of_norm_le hΩ hf hM hle hz₀
-  -- A complex-linear endomorphism of `ℂ` is multiplication by its value at `1`.
-  have hball : ball z₀ r ∈ 𝓝 z₀ := ball_mem_nhds z₀ hr
-  refine ⟨fun z ↦ Φ z 1, σ, ((hΦ.continuousAt hball).clm_apply continuousAt_const), fun h0 ↦ ?_,
-    hσ.analyticAt hball, eventually_of_mem hball fun z hz ↦ ?_⟩
-  · exact (hΦu z₀ (mem_ball_self hr)).ne_zero (ContinuousLinearMap.ext_ring (by simpa using h0))
-  · calc f z = Φ z (σ z • 1) := by rw [hfσ hz, smul_eq_mul, mul_one]
-      _ = Φ z 1 * σ z := by rw [map_smul, smul_eq_mul, mul_comm]
+  exact exists_eventually_eq_mul_of_norm_le hΩ hf hM hle hz₀
 
 end Classical
 

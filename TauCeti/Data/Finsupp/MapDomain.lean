@@ -9,6 +9,8 @@ public import Mathlib.Data.Finsupp.Basic
 public import Mathlib.Data.Finsupp.Lex
 public import Mathlib.Data.Finsupp.Weight
 import Mathlib.LinearAlgebra.Finsupp.Supported
+public import Mathlib.Topology.Instances.ENNReal.Lemmas
+import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 
 /-!
 # Injective relabeling as extension by zero
@@ -32,6 +34,8 @@ and the order relabels the positions where they first differ.
 -/
 
 public section
+
+open scoped ENNReal
 
 namespace Finsupp
 
@@ -57,6 +61,21 @@ theorem mem_range_mapDomain_iff' {α β M : Type*} [AddCommMonoid M] (f : α →
       lmapDomain_supported M ℕ f Set.univ
   simpa only [LinearMap.mem_range, lmapDomain_apply, mem_supported', Set.mem_range] using
     SetLike.ext_iff.1 h x
+
+/-- Pulling back a set along `Finsupp.equivMapDomain e` equals pulling it back along
+`Finsupp.mapDomain e`. -/
+theorem preimage_equivMapDomain {σ τ M : Type*} [AddCommMonoid M] (e : σ ≃ τ)
+    (D : Set (τ →₀ M)) :
+    equivMapDomain e ⁻¹' D = mapDomain e ⁻¹' D := by
+  ext; simp [equivMapDomain_eq_mapDomain]
+
+/-- Any canonically ordered finitely supported function bounded above by `α.mapDomain f` lies in
+the range of `Finsupp.mapDomain f`. -/
+theorem mem_range_mapDomain_of_le {σ τ M : Type*} [AddCommMonoid M] [PartialOrder M]
+    [CanonicallyOrderedAdd M] {f : σ → τ} {α : σ →₀ M} {γ : τ →₀ M}
+    (hle : γ ≤ α.mapDomain f) : γ ∈ Set.range (mapDomain f) :=
+  (mem_range_mapDomain_iff' f γ).mpr fun b hb ↦
+    nonpos_iff_eq_zero.mp ((hle b).trans_eq (mapDomain_of_notMem_range α b hb))
 
 /-- The weight of the push-forward of `u` along `f` is the weight of `u` for the weights `w ∘ f`. -/
 theorem weight_mapDomain {σ τ M R : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
@@ -163,5 +182,35 @@ theorem toLex_mapDomain_le_toLex_mapDomain_iff {α β M : Type*} [LinearOrder α
     toLex (mapDomain f x) ≤ toLex (mapDomain f y) ↔ toLex x ≤ toLex y := by
   simp only [le_iff_lt_or_eq, toLex_mapDomain_lt_toLex_mapDomain_iff hf, toLex_inj,
     (mapDomain_injective hf.injective).eq_iff]
+
+/-- Combining integer coefficients over a map of index sets does not increase the weighted sum
+of their absolute values. -/
+theorem sum_natAbs_mul_mapDomain_le {A B : Type*}
+    (p : A → B) (c : A →₀ ℤ) (w : B → ℝ≥0∞) :
+    (c.mapDomain p).sum (fun b i ↦ (i.natAbs : ℝ≥0∞) * w b) ≤
+      c.sum (fun a i ↦ (i.natAbs : ℝ≥0∞) * w (p a)) := by
+  classical
+  let s := c.support
+  rw [Finsupp.sum_of_support_subset _ Finsupp.mapDomain_support _ (fun _ _ ↦ by simp)]
+  calc
+    _ ≤ ∑ b ∈ s.image p, ∑ a ∈ s.filter (fun a ↦ p a = b),
+          ((c a).natAbs : ℝ≥0∞) * w (p a) := by
+      refine Finset.sum_le_sum fun b _ ↦ ?_
+      have hs : c.mapDomain p b = ∑ a ∈ s.filter (fun a ↦ p a = b), c a := by
+        rw [Finsupp.mapDomain_apply, Finsupp.sum, Finset.sum_filter]
+        simp only [Finsupp.single_apply, s]
+      rw [hs]
+      have hw : ∀ a ∈ s.filter (fun a ↦ p a = b), w (p a) = w b :=
+        fun a ha ↦ congrArg w (Finset.mem_filter.1 ha).2
+      have hwSum : (∑ a ∈ s.filter (fun a ↦ p a = b), ((c a).natAbs : ℝ≥0∞) * w (p a)) =
+          (∑ a ∈ s.filter (fun a ↦ p a = b), ((c a).natAbs : ℝ≥0∞)) * w b := by
+        rw [Finset.sum_mul]
+        exact Finset.sum_congr rfl (fun a ha ↦ by rw [hw a ha])
+      rw [hwSum]
+      gcongr
+      exact_mod_cast Int.natAbs_sum_le (s.filter (fun a ↦ p a = b)) c
+    _ = _ := by
+      unfold Finsupp.sum
+      exact Finset.sum_fiberwise_of_maps_to (fun a ha ↦ Finset.mem_image_of_mem p ha) _
 
 end Finsupp
