@@ -18,8 +18,8 @@ For an additive group `n` and `k : n`, the matrix `circulant (Pi.single k 1)` is
 matrix of the translation by `k`: it sends the basis vector at `j` to the basis vector at `k + j`.
 For `n = ZMod N` and `k = 1` it is the cyclic shift. This file proves that the matrices commuting
 with the cyclic shift are exactly the circulant matrices. The vector `circulant v *ᵥ x` is the
-cyclic convolution of `v` and `x`, so the linear maps of `ZMod N → α` given by matrices that
-commute with the cyclic shift are exactly the convolutions.
+cyclic convolution of `v` and `x`. Thus, for a commutative semiring `α` such as `ℂ`, the
+`α`-linear maps of `ZMod N → α` that commute with the cyclic shift are exactly the convolutions.
 
 The commutant results hold over any `NonAssocSemiring`, the entry lemmas over any
 `NonUnitalNonAssocSemiring`, and the characterization of circulant matrices needs no hypothesis on
