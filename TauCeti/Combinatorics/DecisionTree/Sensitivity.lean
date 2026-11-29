@@ -58,6 +58,7 @@ block at `x`, in distinct variables for disjoint blocks.
 public section
 
 open Finset
+open scoped symmDiff
 
 namespace TauCeti
 
@@ -97,12 +98,17 @@ theorem flipBlock_apply_of_notMem {x : Fin n → Bool} {B : Finset (Fin n)} {i :
 theorem flipBlock_empty (x : Fin n → Bool) : flipBlock x ∅ = x :=
   piecewise_empty _ _
 
-/-- Flipping the same block twice gives back the input. -/
+/-- Flipping the block `B` and then the block `C` flips the symmetric difference `B ∆ C`. -/
 @[simp]
+theorem flipBlock_flipBlock_symmDiff (x : Fin n → Bool) (B C : Finset (Fin n)) :
+    flipBlock (flipBlock x B) C = flipBlock x (B ∆ C) := by
+  ext i
+  by_cases hB : i ∈ B <;> by_cases hC : i ∈ C <;> simp [hB, hC, mem_symmDiff]
+
+/-- Flipping the same block twice gives back the input. -/
 theorem flipBlock_flipBlock (x : Fin n → Bool) (B : Finset (Fin n)) :
     flipBlock (flipBlock x B) B = x := by
-  ext i
-  by_cases hi : i ∈ B <;> simp [hi]
+  rw [flipBlock_flipBlock_symmDiff, symmDiff_self, bot_eq_empty, flipBlock_empty]
 
 /-! ### Certificates and certificate complexity -/
 
