@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.AddChar
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # Weil data of a CM field
@@ -348,10 +349,8 @@ theorem semichar_eq_finiteAdeleAddChar (z : n → 𝔸ᶠ[E]) :
     isSelfAdjoint_sum Finset.univ fun i _ ↦ IsSelfAdjoint.star_mul_self (z i)
   set a : 𝔸ᶠ[E] := (W.α : 𝔸ᶠ[E])
   have hαz : ∑ i, star (W.α • z i) * (W.α • z i) = a * star a * S := by
-    have h : star (W.α • z) ⬝ᵥ (W.α • z) = a * star a * (star z ⬝ᵥ z) := by
-      rw [Units.smul_def, star_smul, smul_dotProduct, dotProduct_smul, smul_smul, smul_eq_mul,
-        mul_comm (star a)]
-    simpa only [dotProduct, Pi.star_apply, Pi.smul_apply] using h
+    simpa only [dotProduct, Pi.star_apply, Pi.smul_apply, Units.smul_def] using
+      Matrix.star_smul_dotProduct_smul a z z
   -- `j c₀ / 2 = j / 4 - 1 / 4` in `E`
   have hj : W.j * (W.traceOne / 2) = W.j / 4 + -4⁻¹ := by
     rw [traceOne_def]

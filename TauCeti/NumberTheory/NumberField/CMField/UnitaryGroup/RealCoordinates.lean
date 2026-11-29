@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.HeisenbergDatum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.WeilData
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.BorelSpace
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Haar
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # The real and finite coordinates of Weil data
@@ -226,18 +227,30 @@ theorem continuous_finVec : Continuous (W.finVec (n := n)) := by
   unfold finVec
   fun_prop
 
+/-- A real vector plus a finite vector is the adelic vector with those coordinates:
+`realVec(y) + finVec(z) = (κ y, α z)`. -/
+theorem realVec_add_finVec (y : InfinitePlace E × n → ℂ) (z : n → 𝔸ᶠ[E]) :
+    W.realVec y + W.finVec z = W.coordEquiv (y, z) := by
+  rw [realVec, finVec, ← map_add, Prod.mk_add_mk, add_zero, zero_add]
+
 /-- The **finite image** `α⁻¹ γ ∈ 𝔸_f^n` of a rational vector `γ ∈ E^n`. -/
-def finImage (γ : n → E) : n → 𝔸ᶠ[E] := W.α⁻¹ • fun i ↦ algebraMap E 𝔸ᶠ[E] (γ i)
+def finImage (γ : n → E) : n → 𝔸ᶠ[E] := W.finCoord.symm fun i ↦ algebraMap E 𝔸ᶠ[E] (γ i)
 
 theorem finImage_def (γ : n → E) :
     W.finImage γ = W.α⁻¹ • fun i ↦ algebraMap E 𝔸ᶠ[E] (γ i) :=
-  (rfl)
+  W.finCoord_symm_apply _
 
 /-- The finite coordinates of the finite image of `γ ∈ E^n` are the finite adele `γ`. -/
 @[simp]
 theorem smul_finImage (γ : n → E) :
-    W.α • W.finImage γ = fun i ↦ algebraMap E 𝔸ᶠ[E] (γ i) :=
-  by rw [finImage_def]; exact smul_inv_smul W.α _
+    W.α • W.finImage γ = fun i ↦ algebraMap E 𝔸ᶠ[E] (γ i) := by
+  rw [← finCoord_apply, finImage, ContinuousAddEquiv.apply_symm_apply]
+
+/-- The finite vector of the finite image of `γ ∈ E^n` is `(0, γ)`. -/
+@[simp]
+theorem finVec_finImage (γ : n → E) :
+    W.finVec (W.finImage γ) = (0, fun i ↦ algebraMap E 𝔸ᶠ[E] (γ i)) := by
+  rw [finVec_apply, smul_finImage]
 
 @[simp]
 theorem finImage_zero : W.finImage (0 : n → E) = 0 := by
@@ -344,8 +357,7 @@ theorem adelicHeisenbergDatum_coordEquiv [DecidableEq n] [DecidableEq (InfiniteP
     infiniteAdeleAddChar_realCoord, selfDualAddChar_apply, coe_scaleIdele]
   congr 2
   simp only [finCoord_apply, Units.smul_def]
-  rw [star_smul, smul_dotProduct, dotProduct_smul, smul_smul, smul_eq_mul,
-    div_eq_mul_inv, map_mul (algebraMap E 𝔸ᶠ[E])]
+  rw [Matrix.star_smul_dotProduct_smul, div_eq_mul_inv, map_mul (algebraMap E 𝔸ᶠ[E])]
   congr 1
   ring
 
