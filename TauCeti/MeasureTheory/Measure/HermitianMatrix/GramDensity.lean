@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
-public import TauCeti.Analysis.Matrix.HermitianGram
+public import TauCeti.Analysis.Matrix.Hermitian.Gram
 public import TauCeti.MeasureTheory.Measure.HermitianMatrix.Corner
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Matrix
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional

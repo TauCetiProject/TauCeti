@@ -8,6 +8,7 @@ module
 public import Mathlib.Dynamics.SymbolicDynamics.Basic
 public import Mathlib.MeasureTheory.MeasurableSpace.Embedding
 public import Mathlib.Probability.ProductMeasure
+import TauCeti.Dynamics.SymbolicDynamics.Shift
 import TauCeti.Probability.ProductMeasure
 
 /-!
@@ -32,6 +33,7 @@ Bernoulli measure `p^{⊗G}` (`SymbolicDynamics.FullShift.measurePreserving_mulS
   preserves `p^{⊗G}`, so it is an invertible measure-preserving system
   (additively `SymbolicDynamics.FullShift.measurePreserving_shiftEquiv`).
 * `SymbolicDynamics.FullShift.shiftEquiv_one_symm_apply`: the inverse of the two-sided shift.
+* `SymbolicDynamics.FullShift.eval_zero_shiftEquiv_zpow`: evaluation of integer powers at zero.
 -/
 
 public section
@@ -79,6 +81,17 @@ theorem coe_mulShiftEquiv_symm [Group G] (g : G) :
 theorem shiftEquiv_one_symm_apply (x : ℤ → A) (n : ℤ) :
     (shiftEquiv (A := A) (1 : ℤ)).symm x n = x (n - 1) := by
   simp [neg_add_eq_sub]
+
+/-- Evaluating an integer power of the two-sided shift at zero gives the corresponding
+coordinate. -/
+-- Simplify at the application before expanding integer powers with concrete negative exponents.
+@[simp↓]
+theorem eval_zero_shiftEquiv_zpow (x : ℤ → A) (k : ℤ) :
+    ((shiftEquiv (A := A) (1 : ℤ)).toEquiv ^ k) x 0 = x k := by
+  obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg k
+  · simp [Equiv.Perm.coe_pow, shift_iterate]
+  · rw [zpow_neg, zpow_natCast, ← inv_pow, Equiv.Perm.coe_pow, Equiv.Perm.inv_def]
+    simp [MeasurableEquiv.coe_toEquiv_symm, shift_iterate]
 
 /-- **The shift preserves the Bernoulli measure.** On a left-cancellative monoid `G`, the shift by
 `g` reindexes along the injective map `h ↦ g * h`, so it preserves the product `p^{⊗G}`. -/

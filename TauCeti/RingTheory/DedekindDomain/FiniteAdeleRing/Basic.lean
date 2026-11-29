@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.DedekindDomain.FiniteAdeleRing
 public import Mathlib.RingTheory.DedekindDomain.SInteger
 public import Mathlib.Topology.Algebra.Algebra
+public import TauCeti.RingTheory.Valuation.Pair
 public import TauCeti.Topology.Algebra.Algebra.Subalgebra
 public import TauCeti.Topology.Algebra.RestrictedProduct.TopologicalSpace
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Approximation
@@ -57,6 +58,8 @@ approximates `a`.
   instance `compactSpace_integralAdeles`.
 * `IsDedekindDomain.FiniteAdeleRing.integralEmbedding`: the continuous embedding of the product of
   the local integer rings into the finite adeles, with range `integralAdeles`.
+* `IsDedekindDomain.FiniteAdeleRing.isValuationPair_integralAdeles`: the integral finite adeles
+  form a valuation pair (`Subring.IsValuationPair`) inside the finite adeles.
 * `IsDedekindDomain.FiniteAdeleRing.one_apply`, `add_apply`, `sub_apply`, and `mul_apply`: the
   corresponding operations are computed place by place.
 * `IsDedekindDomain.FiniteAdeleRing.continuous_ofAdicCompletion`: the embedding of the completion
@@ -77,6 +80,8 @@ approximates `a`.
   common denominator in `R`.
 * `IsDedekindDomain.FiniteAdeleRing.exists_mem_nonZeroDivisors_forall_mul_mem_integralAdeles`: so
   has a finite family of finite adeles.
+* `IsDedekindDomain.FiniteAdeleRing.mul_nonZeroDivisor_mem_integralAdeles_of_isCompact`: so has a
+  compact set of finite adeles.
 * `IsDedekindDomain.FiniteAdeleRing.exists_forall_valued_sub_le_and_forall_valued_sub_le_one`:
   strong approximation with explicit precision at finitely many places and integrality everywhere.
 * `IsDedekindDomain.FiniteAdeleRing.exists_sub_algebraMap_mem_integralAdeles`: every finite adele
@@ -199,6 +204,30 @@ theorem continuous_integralEmbedding :
 theorem range_integralEmbedding :
     Set.range (integralEmbedding (R := R) (K := K)) = integralAdeles R K :=
   RestrictedProduct.range_structureMap _ _
+
+variable (R K) in
+/-- The integral finite adeles `Ô` form a valuation pair inside the finite adeles: for any two
+finite adeles `a` and `b` there is an idempotent `e ∈ Ô` such that `a` and `b` are `Ô`-multiples
+of `a - e (a - b)`. -/
+theorem isValuationPair_integralAdeles : (integralAdeles R K).toSubring.IsValuationPair := by
+  -- the injection of `𝔸_f` into the full product of the completions
+  let f : FiniteAdeleRing R K →+* ∀ v : HeightOneSpectrum R, v.adicCompletion K :=
+    RingHom.pi (fun v ↦ RestrictedProduct.evalRingHom _ v)
+  have hf (a : FiniteAdeleRing R K) (v : HeightOneSpectrum R) : f a v = a v := rfl
+  let O : Subring (∀ v : HeightOneSpectrum R, v.adicCompletion K) :=
+    ⨅ v : HeightOneSpectrum R, (v.adicCompletionIntegers K).toSubring.comap (Pi.evalRingHom _ v)
+  have hO (x : ∀ v : HeightOneSpectrum R, v.adicCompletion K) :
+      x ∈ O ↔ ∀ v, x v ∈ v.adicCompletionIntegers K := by
+    simp [O, Subring.mem_iInf]
+  have hOf : O ≤ f.range := fun x hx ↦
+    ⟨integralEmbedding fun v ↦ ⟨x v, (hO x).1 hx v⟩, funext fun v ↦ by simp [hf]⟩
+  have hcomap : (integralAdeles R K).toSubring = O.comap f := by
+    ext a
+    simp [hO, hf]
+  rw [hcomap]
+  exact (Subring.IsValuationPair.pi fun v ↦
+    (v.adicCompletionIntegers K).isValuationPair_toSubring).comap
+      (fun a b h ↦ DFunLike.ext _ _ fun v ↦ by simpa [hf] using congrFun h v) hOf
 
 variable (K) in
 /-- The embedding of the completion at a finite place into the finite adele ring is continuous: it
@@ -401,6 +430,24 @@ theorem exists_mem_nonZeroDivisors_forall_mul_mem_integralAdeles {ι : Type*} [F
   refine ⟨∏ i, b i, prod_mem fun i _ ↦ hb0 i, fun i ↦ ?_⟩
   rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i), map_mul, ← mul_assoc]
   exact mul_mem (hb i) (Subalgebra.algebraMap_mem _ _)
+
+/-- **A compact set of finite adeles has a common denominator**: some nonzero divisor `b` of `R`
+makes `a * b` an integral finite adele for every `a` in the set. -/
+theorem mul_nonZeroDivisor_mem_integralAdeles_of_isCompact {s : Set (FiniteAdeleRing R K)}
+    (hs : IsCompact s) : ∃ b ∈ nonZeroDivisors R,
+      ∀ a ∈ s, a * algebraMap R (FiniteAdeleRing R K) b ∈ integralAdeles R K := by
+  classical
+  choose d hd0 hd using mul_nonZeroDivisor_mem_integralAdeles (R := R) (K := K)
+  -- the open sets on which a single denominator `d a` works cover `s`
+  obtain ⟨t, hst⟩ := hs.elim_finite_subcover
+    (fun a ↦ (· * algebraMap R (FiniteAdeleRing R K) (d a)) ⁻¹'
+      (integralAdeles R K : Set (FiniteAdeleRing R K)))
+    (fun a ↦ (isOpen_integralAdeles R K).preimage (continuous_id.mul continuous_const))
+    fun a _ ↦ Set.mem_iUnion.mpr ⟨a, Set.mem_preimage.mpr (hd a)⟩
+  refine ⟨∏ a ∈ t, d a, prod_mem fun a _ ↦ hd0 a, fun y hy ↦ ?_⟩
+  obtain ⟨a, ha, hya⟩ := Set.mem_iUnion₂.mp (hst hy)
+  rw [← Finset.mul_prod_erase _ _ ha, map_mul, ← mul_assoc]
+  exact mul_mem hya ((integralAdeles R K).algebraMap_mem _)
 
 /-- **Strong approximation for the finite adeles, in explicit form.** Every finite adele `a` is
 approximated by an element `x` of `K` to any prescribed precision at finitely many places, while
