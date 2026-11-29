@@ -15,9 +15,9 @@ import TauCeti.GroupTheory.OrderOfElement.Basic
 /-!
 # Torsion in binary free products
 
-In a binary free product `M ∗ N` of monoids, the product `inl x * inr y` (or `inr y * inl x`) of
-two nonidentity elements from distinct factors has infinite order
-(`Monoid.Coprod.not_isOfFinOrder_inl_mul_inr`).
+In a binary free product `M ∗ N` of monoids, the products `inl x * inr y` and `inr y * inl x` of
+two nonidentity elements from distinct factors have infinite order
+(`Monoid.Coprod.orderOf_inl_mul_inr_eq_zero` and `Monoid.Coprod.orderOf_inr_mul_inl_eq_zero`).
 
 When the factors are groups, transporting the indexed classification
 `Monoid.CoprodI.isOfFinOrder_iff` across `Monoid.Coprod.equivCoprodI` shows that every
