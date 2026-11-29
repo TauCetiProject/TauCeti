@@ -119,15 +119,6 @@ theorem finitePresentationEquivalenceModCompEvaluationIso_hom_app_apply
   dsimp [finitePresentationEquivalenceModCompEvaluationIso]
   exact finitePresentationEvalComp_hom_apply R M _
 
-private def endOpRingEquiv {D : Type*} [Category* D] [Preadditive D] (X : D) :
-    (End X)ᵐᵒᵖ ≃+* End (op X) where
-  toFun f := End.of f.unop.asHom.op
-  invFun f := MulOpposite.op (End.of f.asHom.unop)
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_mul' _ _ := rfl
-  map_add' _ _ := rfl
-
 private noncomputable def regularMulRightEndHom :
     R →+* End (op (finiteProjectiveModulesRegular R)) :=
   (endOpRingEquiv _).toRingHom.comp <|
@@ -150,7 +141,12 @@ private theorem regularMulRightEndHom_asHom (r : R) :
         (finiteProjectiveModules R).ι.map
           (((finiteProjectiveModules R).fullyFaithfulι.ringEquivEnd
             (finiteProjectiveModulesRegular R)).symm g).asHom :=
-    rfl
+    congrArg (fun f : (finiteProjectiveModulesRegular R) ⟶ (finiteProjectiveModulesRegular R) ↦
+        f.hom)
+      (congrArg Quiver.Hom.unop
+        (endOpRingEquiv_apply_asHom (finiteProjectiveModulesRegular R)
+          (MulOpposite.op (((finiteProjectiveModules R).fullyFaithfulι.ringEquivEnd
+            (finiteProjectiveModulesRegular R)).symm g))))
   have hq :
       (finiteProjectiveModules R).ι.map
           (((finiteProjectiveModules R).fullyFaithfulι.ringEquivEnd

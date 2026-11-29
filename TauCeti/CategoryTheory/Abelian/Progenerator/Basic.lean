@@ -268,25 +268,29 @@ noncomputable def additiveClosureCompProgeneratorFunctorIso (hP : IsProgenerator
 theorem additiveClosureCompProgeneratorFunctorIso_hom_app (hP : IsProgenerator P)
     (X : (additiveClosure P).FullSubcategory) :
     (hP.additiveClosureCompProgeneratorFunctorIso.hom.app X).hom =
-      eqToHom (hP.progeneratorFunctor_obj_obj X.obj) := by
+      eqToHom (by simp) := by
   rw [additiveClosureCompProgeneratorFunctorIso, Functor.fullyFaithfulCancelRight_hom_app,
     ← ObjectProperty.ι_map, Functor.map_preimage]
-  simp
-  dsimp [projectivizationFunctor]
-  simp
+  simp only [Functor.comp_obj, ObjectProperty.ι_obj, ObjectProperty.ιOfLE_obj_obj, Iso.trans_hom,
+    Functor.isoWhiskerLeft_hom, Iso.symm_hom, NatTrans.comp_app, Functor.associator_hom_app,
+    Functor.whiskerLeft_app, progeneratorFunctorCompιIso_hom_app,
+    projectivizationFunctorCompιIso_inv_app, ObjectProperty.ιOfLECompιIso_inv_app,
+    Functor.associator_inv_app, Category.comp_id, eqToHom_trans, progeneratorFunctor_obj_obj,
+    projectivizationFunctor_obj_obj, eqToHom_naturality]
 
 @[simp]
 theorem additiveClosureCompProgeneratorFunctorIso_inv_app (hP : IsProgenerator P)
     (X : (additiveClosure P).FullSubcategory) :
     (hP.additiveClosureCompProgeneratorFunctorIso.inv.app X).hom =
-      eqToHom (hP.progeneratorFunctor_obj_obj X.obj).symm := by
+      eqToHom (by simp) := by
   have : IsIso (hP.additiveClosureCompProgeneratorFunctorIso.hom.app X).hom :=
     ((finitePresentationModules _).ι.mapIso
       (hP.additiveClosureCompProgeneratorFunctorIso.app X)).isIso_hom
   refine (cancel_epi (hP.additiveClosureCompProgeneratorFunctorIso.hom.app X).hom).mp ?_
   rw [← ObjectProperty.FullSubcategory.comp_hom, Iso.hom_inv_id_app,
     additiveClosureCompProgeneratorFunctorIso_hom_app]
-  simp [projectivizationFunctor]
+  simp only [Functor.comp_obj, ObjectProperty.ι_obj, ObjectProperty.FullSubcategory.id_hom,
+    ObjectProperty.ιOfLE_obj_obj, eqToHom_trans, eqToHom_refl]
 
 /-- On `proj C`, `hP.progeneratorEquivalence.functor` restricts to
 `hP.projectiveEquivalence.functor` followed by the inclusion of finitely generated projective
