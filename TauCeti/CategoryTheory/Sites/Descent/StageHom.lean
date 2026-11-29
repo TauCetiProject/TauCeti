@@ -144,15 +144,14 @@ private theorem stageFiberSourceProjection_map {C₁ J : Type*} [Category* C₁]
   let L := Grothendieck.ι (oppositeDiagram D₁) a ⋙ oppositeGrothendieckComparison t
   let R := (t.ι.app a).mapElements.op
   let α := ιCompOppositeGrothendieckComparison t a
-  have h := congrArg K.map (α.hom.naturality g)
-  have h₁ := ιCompOppositeGrothendieckComparison_hom_app_proj t a x
-  have h₂ := ιCompOppositeGrothendieckComparison_hom_app_proj t a y
-  exact (Category.comp_id (K.map (L.map g))).symm.trans <|
-    (congrArg (K.map (L.map g) ≫ ·) h₂.symm).trans <|
-    (K.map_comp (L.map g) (α.hom.app y)).symm.trans <| h.trans <|
-    (K.map_comp (α.hom.app x) (R.map g)).trans <|
-    (congrArg (· ≫ K.map (R.map g)) h₁).trans <|
-    Category.id_comp (K.map (R.map g))
+  have h : K.map (L.map g) ≫ K.map (α.hom.app y) =
+      K.map (α.hom.app x) ≫ K.map (R.map g) := by
+    rw [← K.map_comp, ← K.map_comp]
+    exact congrArg K.map (α.hom.naturality g)
+  erw [ιCompOppositeGrothendieckComparison_hom_app_proj t a x,
+    ιCompOppositeGrothendieckComparison_hom_app_proj t a y,
+    Category.comp_id, Category.id_comp] at h
+  exact h
 
 private theorem stageFiberTargetProjection_map {C₁ : Type*} [Category* C₁]
     {V W : C₁ ⥤ Type w} (e : V ≅ W) {x y : V.Elementsᵒᵖ} (g : x ⟶ y) :
@@ -176,9 +175,9 @@ private def stageFiberDiagramIso {C₁ J : Type*} [Category* C₁] [Category* J]
     let R := (Cat.equivOfIso ((Functor.elementsFunctor ⋙ Cat.opFunctor).mapIso e)).functor ⋙
       (π W).op
     change P.map (L.map g) ≫ 𝟙 _ = 𝟙 _ ≫ P.map (R.map g)
-    exact (Category.comp_id _).trans <| (congrArg P.map
-      ((stageFiberSourceProjection_map t a g).trans
-        (stageFiberTargetProjection_map e g).symm)).trans (Category.id_comp _).symm)
+    erw [Category.comp_id, Category.id_comp, stageFiberSourceProjection_map t a g,
+      stageFiberTargetProjection_map e g]
+    rfl)
 
 private theorem stageFiberDiagramIso_hom_app {C₁ J : Type*} [Category* C₁] [Category* J]
     {D₁ : J ⥤ C₁ ⥤ Type w} (t : Cocone D₁) (a : J) {W : C₁ ⥤ Type w}
@@ -292,8 +291,10 @@ theorem ι_stagePresheafPullbackColimitIso_hom [IsCofilteredOrEmpty I] (c : Cone
       let y := colimit.ι (F.stagePresheafPullbackDiagram D U c P) a
       let z := (colimitOppositeGrothendieckComparisonIso h G).hom
       let w := hE.isoColimitHomElements.inv
-      exact (congrArg (x ≫ ·) (Category.assoc y z w).symm).trans
-        (Category.assoc x (y ≫ z) w).symm
+      -- Name the two injections and two comparisons before reassociating their composite.
+      change x ≫ y ≫ z ≫ w = (x ≫ y ≫ z) ≫ w
+      erw [Category.assoc x (y ≫ z) w, Category.assoc y z w]
+      rfl
     _ = _ := by
       rw [ι_colimitOppositeGrothendieckComparisonIso_hom h G a d]
       erw [hE.ι_isoColimitHomElements_inv]

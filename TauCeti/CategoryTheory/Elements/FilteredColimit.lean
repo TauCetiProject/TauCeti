@@ -113,6 +113,7 @@ theorem ιCompOppositeGrothendieckComparison_hom_app_proj (t : Cocone P) (j : J)
     (π t.pt).op.map ((ιCompOppositeGrothendieckComparison t j).hom.app d) =
       𝟙 (op d.unop.obj) := by
   unfold ιCompOppositeGrothendieckComparison
+  -- The comparison is assembled with identity component isomorphisms.
   change (π t.pt).op.map (𝟙 _) = _
   rw [Functor.map_id]
   rfl
