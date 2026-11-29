@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
+public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Order.Floor.Semiring
 public import Mathlib.NumberTheory.PrimeCounting
 public import Mathlib.Topology.Algebra.GroupWithZero
 import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Data.Nat.Interval
 import TauCeti.Order.Filter.AtTopBot
 
@@ -45,10 +47,21 @@ Deleting the factors at a finite set `S` of primes changes the cutoffs `∏ p �
 once `B` is past `S`, by the fixed factor `∏ p ∈ S, f p`. When no deleted factor vanishes,
 convergence of the cutoffs therefore transports in both directions with this explicit correction.
 
+Filtering the primes `q ≤ n` by `q < k` gives the primes below `min (n + 1) k`, so `π p - 1` of
+them are below a prime `p ≤ n`. Hence a sum over the ordered pairs of distinct primes `a₁, a₂ ≤ n`
+of a function of `max(a₁, a₂)` is a sum over the primes `a ≤ n`, each counted `2 (π a - 1)` times.
+Since distinct primes are coprime, this evaluates the pair sum of `x gcd(a₁, a₂) / max(a₁, a₂) + 1`
+in the second moment of Burgess's method (`TauCeti/NumberTheory/Burgess/MultiplicativeEnergy.lean`).
+
 ## Main results
 
-* `Nat.primesLE_filter_lt`: filtering `Nat.primesLE n` by `· < n` recovers `Nat.primesBelow n`.
+* `Nat.primesLE_filter_lt_eq_primesBelow_min`: filtering `Nat.primesLE n` by `· < k` gives
+  `Nat.primesBelow (min (n + 1) k)`; `Nat.primesLE_filter_lt` is the case `k = n`.
 * `Nat.Prime.card_primesLE_filter_lt`: for a prime `p ≤ n`, `π p - 1` primes `q ≤ n` are below `p`.
+* `Nat.sum_sum_primesLE_filter_ne_max_eq`: the sum of `g (max a₁ a₂)` over the ordered pairs of
+  distinct primes up to `n` is `2 • ∑_a (π a - 1) • g a`, the sum over the primes `a ≤ n`.
+* `Nat.sum_sum_primesLE_filter_ne_gcd_div_max_eq`: the sum of `x gcd(a₁, a₂) / max(a₁, a₂) + 1`
+  over the same pairs is `2 x ∑_a (π a - 1) / a + 2 ∑_a (π a - 1)`.
 * `Nat.Prime.filter_dvd_primesLE`: the only prime `r ≤ n` divisible by a prime `p` is `p`.
 * `Nat.primesBelow_eq_image_nth`, `Nat.primesLE_eq_image_nth`: the primes below a bound are the
   first primes in increasing order.
@@ -77,24 +90,60 @@ open scoped Topology
 
 namespace Nat
 
+/-- Filtering `Nat.primesLE n` by `· < k` gives the primes below `min (n + 1) k`. -/
+theorem primesLE_filter_lt_eq_primesBelow_min (n k : ℕ) :
+    (primesLE n).filter (· < k) = primesBelow (min (n + 1) k) := by
+  ext q
+  simp only [mem_filter, mem_primesLE, mem_primesBelow, lt_min_iff]
+  exact ⟨fun ⟨⟨hqn, hq⟩, hqk⟩ ↦ ⟨⟨lt_succ_of_le hqn, hqk⟩, hq⟩,
+    fun ⟨⟨hqn, hqk⟩, hq⟩ ↦ ⟨⟨le_of_lt_succ hqn, hq⟩, hqk⟩⟩
+
 /-- Filtering `Nat.primesLE n` by strict inequality `· < n` gives `Nat.primesBelow n`. -/
 @[simp]
 theorem primesLE_filter_lt (n : ℕ) :
     (primesLE n).filter (· < n) = primesBelow n := by
-  ext p
-  simp only [mem_filter, mem_primesLE, mem_primesBelow]
-  exact ⟨fun ⟨⟨_, hp⟩, hlt⟩ ↦ ⟨hlt, hp⟩, fun ⟨hlt, hp⟩ ↦ ⟨⟨hlt.le, hp⟩, hlt⟩⟩
+  rw [primesLE_filter_lt_eq_primesBelow_min, min_eq_right n.le_succ]
 
 /-- For a prime `p ≤ n`, exactly `π p - 1` of the primes `q ≤ n` are less than `p`. -/
 theorem Prime.card_primesLE_filter_lt {p n : ℕ} (hp : p.Prime) (hpn : p ≤ n) :
     #{q ∈ primesLE n | q < p} = primeCounting p - 1 := by
-  have hmem : p ∈ primesLE p := mem_primesLE.2 ⟨le_rfl, hp⟩
-  rw [← primesLE_card_eq_primeCounting, ← card_erase_of_mem hmem]
-  congr 1
-  ext q
-  simp only [mem_filter, mem_erase, mem_primesLE]
-  exact ⟨fun ⟨⟨_, hq⟩, hqp⟩ ↦ ⟨hqp.ne, hqp.le, hq⟩,
-    fun ⟨hne, hqp, hq⟩ ↦ ⟨⟨hqp.trans hpn, hq⟩, lt_of_le_of_ne hqp hne⟩⟩
+  rw [primesLE_filter_lt_eq_primesBelow_min, min_eq_right (by omega),
+    primesBelow_card_eq_primeCounting', primeCounting_eq_primeCounting'_succ, primeCounting',
+    count_succ_eq_succ_count hp, Nat.add_sub_cancel]
+
+/-- The sum of `g (max a₁ a₂)` over the ordered pairs of distinct primes `a₁, a₂ ≤ n` is twice the
+sum over the primes `a ≤ n` of `g a`, taken `π a - 1` times. -/
+theorem sum_sum_primesLE_filter_ne_max_eq {M : Type*} [AddCommMonoid M] (n : ℕ) (g : ℕ → M) :
+    ∑ a₁ ∈ primesLE n, ∑ a₂ ∈ primesLE n with a₂ ≠ a₁, g (max a₁ a₂) =
+      2 • ∑ a ∈ primesLE n, (primeCounting a - 1) • g a := by
+  rw [TauCeti.sum_sum_filter_ne_max_eq]
+  refine congr_arg _ (sum_congr rfl fun a ha ↦ ?_)
+  rw [(prime_of_mem_primesLE ha).card_primesLE_filter_lt (le_of_mem_primesLE ha)]
+
+/-- The sum over the ordered pairs of distinct primes `a₁, a₂ ≤ n` of
+`x gcd(a₁, a₂) / max(a₁, a₂) + 1`: distinct primes are coprime, and `π a - 1` of the primes up to
+`n` are below a prime `a ≤ n`, so it is `2 x ∑_a (π a - 1) / a + 2 ∑_a (π a - 1)`, the sums over
+the primes `a ≤ n`. -/
+theorem sum_sum_primesLE_filter_ne_gcd_div_max_eq {K : Type*} [Field K] (n : ℕ) (x : K) :
+    ∑ a₁ ∈ primesLE n, ∑ a₂ ∈ primesLE n with a₂ ≠ a₁, (x * Nat.gcd a₁ a₂ / max a₁ a₂ + 1) =
+      2 * x * ∑ a ∈ primesLE n, ((primeCounting a : K) - 1) / a +
+        2 * ∑ a ∈ primesLE n, ((primeCounting a : K) - 1) := by
+  calc ∑ a₁ ∈ primesLE n, ∑ a₂ ∈ primesLE n with a₂ ≠ a₁, (x * Nat.gcd a₁ a₂ / max a₁ a₂ + 1)
+      = ∑ a₁ ∈ primesLE n, ∑ a₂ ∈ primesLE n with a₂ ≠ a₁,
+          (fun m : ℕ ↦ x / m + 1) (max a₁ a₂) := by
+        refine sum_congr rfl fun a₁ ha₁ ↦ sum_congr rfl fun a₂ ha₂ ↦ ?_
+        obtain ⟨ha₂, hne⟩ := mem_filter.mp ha₂
+        rw [(coprime_primes (prime_of_mem_primesLE ha₁) (prime_of_mem_primesLE ha₂)).mpr
+          hne.symm, cast_one, mul_one]
+    _ = 2 • ∑ a ∈ primesLE n, (primeCounting a - 1) • (x / a + 1) :=
+        sum_sum_primesLE_filter_ne_max_eq n fun m : ℕ ↦ x / m + 1
+    _ = 2 * x * ∑ a ∈ primesLE n, ((primeCounting a : K) - 1) / a +
+          2 * ∑ a ∈ primesLE n, ((primeCounting a : K) - 1) := by
+        simp only [nsmul_eq_mul, cast_ofNat, mul_sum, ← sum_add_distrib]
+        refine sum_congr rfl fun a ha ↦ ?_
+        have hp := prime_of_mem_primesLE ha
+        rw [cast_pred (pos_of_ne_zero (primeCounting_eq_zero_iff.not.2 hp.one_lt.not_ge))]
+        ring
 
 /-- The only prime `r ≤ n` divisible by a prime `p` is `p` itself, present when `p ≤ n`. -/
 theorem Prime.filter_dvd_primesLE {p : ℕ} (hp : p.Prime) (n : ℕ) :

@@ -13,8 +13,8 @@ import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
-import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Data.Int.LinearDiophantine.IntervalCount
+import TauCeti.Data.ZMod.Units
 import TauCeti.NumberTheory.PrimeCounting
 
 /-!
@@ -103,12 +103,6 @@ theorem burgessEnergy_empty_left [NeZero p] (I : Finset ℤ) : burgessEnergy p �
 theorem burgessEnergy_empty_right [NeZero p] (𝒜 : Finset ℕ) : burgessEnergy p 𝒜 ∅ = 0 := by
   simp [burgessEnergy_def]
 
-/-- For a unit `a` of `ZMod p`, `n = a x` exactly when `n a⁻¹ = x`. -/
-private theorem eq_mul_iff_mul_inv_eq {a : ZMod p} (ha : IsUnit a) {n x : ZMod p} :
-    n = a * x ↔ n * a⁻¹ = x := by
-  obtain ⟨u, rfl⟩ := ha
-  rw [ZMod.inv_coe_unit, Units.mul_inv_eq_iff_eq_mul, mul_comm]
-
 /-- **The weighted first moment.** If every `a ∈ 𝒜` is a unit modulo `p`, each pair
 `(a, n) ∈ 𝒜 × I` has exactly one `x = n a⁻¹` with `n ≡ a x (mod p)`, so `∑_x v(x) • w(x)` is the
 sum of `w(n a⁻¹)` over the pairs `(a, n) ∈ 𝒜 × I`. -/
@@ -120,7 +114,8 @@ theorem sum_burgessCount_smul [NeZero p] {M : Type*} [AddCommMonoid M] (𝒜 : F
   refine sum_congr rfl fun x _ ↦ ?_
   rw [sum_const, burgessCount_def]
   congr 1
-  exact congr_arg card (filter_congr fun y hy ↦ eq_mul_iff_mul_inv_eq (h𝒜 _ (mem_product.1 hy).1))
+  refine congr_arg card (filter_congr fun y hy ↦ ?_)
+  rw [ZMod.mul_inv_eq_iff_eq_mul_of_isUnit (h𝒜 _ (mem_product.1 hy).1), mul_comm x]
 
 /-- **The first moment.** If every `a ∈ 𝒜` is a unit modulo `p`, then `V₁ = ∑_x v(x) = #𝒜 #I`. -/
 theorem sum_burgessCount [NeZero p] (𝒜 : Finset ℕ) (I : Finset ℤ)
@@ -150,11 +145,12 @@ theorem burgessEnergy_eq_sum_sum_card [NeZero p] (𝒜 : Finset ℕ) (I : Finset
     simp only [mem_filter, mem_product]
     constructor
     · rintro ⟨⟨⟨ha₁, hn₁⟩, h₁⟩, ⟨⟨ha₂, hn₂⟩, h₂⟩⟩
-      refine ⟨⟨⟨⟨ha₁, hn₁⟩, ha₂, hn₂⟩, ?_⟩, (eq_mul_iff_mul_inv_eq (h𝒜 a₁ ha₁)).1 h₁⟩
+      refine ⟨⟨⟨⟨ha₁, hn₁⟩, ha₂, hn₂⟩, ?_⟩,
+        (ZMod.mul_inv_eq_iff_eq_mul_of_isUnit (h𝒜 a₁ ha₁)).2 (h₁.trans (mul_comm _ _))⟩
       rw [h₁, h₂]
       ring
     · rintro ⟨⟨⟨⟨ha₁, hn₁⟩, ha₂, hn₂⟩, h⟩, hx⟩
-      have h₁ := (eq_mul_iff_mul_inv_eq (h𝒜 a₁ ha₁)).2 hx
+      have h₁ := ((ZMod.mul_inv_eq_iff_eq_mul_of_isUnit (h𝒜 a₁ ha₁)).1 hx).trans (mul_comm _ _)
       refine ⟨⟨⟨ha₁, hn₁⟩, h₁⟩, ⟨ha₂, hn₂⟩, (h𝒜 a₁ ha₁).mul_left_cancel ?_⟩
       rw [← h, h₁]
       ring
@@ -176,8 +172,8 @@ theorem burgessEnergy_le [NeZero p] (𝒜 : Finset ℕ) {A : ℕ} (h𝒜 : ∀ a
     ← sum_add_distrib]
   refine sum_le_sum fun a₁ ha₁ ↦ ?_
   rw [Nat.cast_sum, ← add_sum_erase _ _ ha₁, filter_ne']
-  have hdiag := Int.card_filter_mul_eq_mul_self (p := p) (h𝒜 a₁ ha₁).1 M
-    (le_trans (Nat.mul_le_mul_right N (by have := (h𝒜 a₁ ha₁).2; omega)) h)
+  have hdiag := Int.card_filter_mul_eq_mul_self_of_isUnit (hu a₁ ha₁) M
+    ((Nat.le_mul_of_pos_left N (by have := h𝒜 a₁ ha₁; omega)).trans h)
   refine add_le_add (by rw [hdiag]) (sum_le_sum fun a₂ ha₂ ↦ ?_)
   have ha₂' := mem_of_mem_erase ha₂
   exact Int.card_filter_mul_eq_mul_le_max (lt_max_of_lt_right (h𝒜 a₂ ha₂').1) M (hpair ha₁ ha₂')
@@ -190,7 +186,7 @@ theorem burgessEnergy_le_of_prime [Fact p.Prime] (𝒜 : Finset ℕ) {A : ℕ}
     (burgessEnergy p 𝒜 (Ioc M (M + N)) : ℝ) ≤
       #𝒜 * N + ∑ a₁ ∈ 𝒜, ∑ a₂ ∈ 𝒜 with a₂ ≠ a₁, ((N * Nat.gcd a₁ a₂ / max a₁ a₂ : ℝ) + 1) := by
   rcases Nat.eq_zero_or_pos N with rfl | hN
-  · rw [show (burgessEnergy p 𝒜 (Ioc M (M + (0 : ℕ))) : ℝ) = 0 by simp]
+  · simp only [Nat.cast_zero, add_zero, Ioc_self, burgessEnergy_empty_right]
     positivity
   -- Every multiplier is a unit modulo `p`, since `0 < a ≤ A < p`.
   refine burgessEnergy_le 𝒜 h𝒜 (fun a ha ↦ ?_) M N h
@@ -198,36 +194,6 @@ theorem burgessEnergy_le_of_prime [Fact p.Prime] (𝒜 : Finset ℕ) {A : ℕ}
   refine Nat.not_dvd_of_pos_of_lt (h𝒜 a ha).1 ?_
   have := Nat.mul_le_mul_left (2 * A) hN
   nlinarith [(h𝒜 a ha).1, (h𝒜 a ha).2]
-
-/-- The right-hand side of `burgessEnergy_le` for the primes up to `A`: distinct primes are
-coprime, and `π(a) - 1` of the primes up to `A` are below a prime `a ≤ A`. -/
-private theorem sum_sum_primesLE_eq (A N : ℕ) :
-    (#A.primesLE * N : ℝ) + ∑ a₁ ∈ A.primesLE, ∑ a₂ ∈ A.primesLE with a₂ ≠ a₁,
-        ((N * Nat.gcd a₁ a₂ / max a₁ a₂ : ℝ) + 1) =
-      A.primeCounting * N + 2 * N * ∑ a ∈ A.primesLE, ((a.primeCounting : ℝ) - 1) / a +
-        2 * ∑ a ∈ A.primesLE, ((a.primeCounting : ℝ) - 1) := by
-  have hgcd (a₁ : ℕ) (ha₁ : a₁ ∈ A.primesLE) :
-      ∑ a₂ ∈ A.primesLE with a₂ ≠ a₁, ((N * Nat.gcd a₁ a₂ / max a₁ a₂ : ℝ) + 1) =
-        ∑ a₂ ∈ A.primesLE with a₂ ≠ a₁, ((N : ℝ) / (max a₁ a₂ : ℕ) + 1) := by
-    refine sum_congr rfl fun a₂ ha₂ ↦ ?_
-    obtain ⟨ha₂, hne⟩ := mem_filter.mp ha₂
-    rw [(Nat.coprime_primes (Nat.prime_of_mem_primesLE ha₁)
-      (Nat.prime_of_mem_primesLE ha₂)).mpr hne.symm, Nat.cast_one, mul_one]
-  have hbelow (a : ℕ) (ha : a ∈ A.primesLE) :
-      (#{b ∈ A.primesLE | b < a} : ℝ) = a.primeCounting - 1 := by
-    have hp := Nat.prime_of_mem_primesLE ha
-    rw [Nat.Prime.card_primesLE_filter_lt hp (Nat.le_of_mem_primesLE ha),
-      Nat.cast_pred (Nat.pos_of_ne_zero (Nat.primeCounting_eq_zero_iff.not.2 hp.one_lt.not_ge))]
-  have hsum : ∑ a ∈ A.primesLE, ((a.primeCounting : ℝ) - 1) * ((N : ℝ) / a + 1) =
-      N * ∑ a ∈ A.primesLE, ((a.primeCounting : ℝ) - 1) / a +
-        ∑ a ∈ A.primesLE, ((a.primeCounting : ℝ) - 1) := by
-    rw [mul_sum, ← sum_add_distrib]
-    exact sum_congr rfl fun a _ ↦ by ring
-  rw [sum_congr rfl hgcd, sum_sum_filter_ne_max_eq _ fun m : ℕ ↦ (N : ℝ) / m + 1,
-    Nat.primesLE_card_eq_primeCounting,
-    sum_congr rfl fun a ha ↦ by rw [nsmul_eq_mul, hbelow a ha], hsum, nsmul_eq_mul,
-    Nat.cast_ofNat]
-  ring
 
 /-- **McGown's bound for prime multipliers.** Let `v(x)` be the number of pairs `(a, n)` of a
 prime `a ≤ A` and `n ∈ (M, M + N]` with `n ≡ a x (mod p)`. If the primes `a ≤ A` are units
@@ -240,7 +206,9 @@ theorem burgessEnergy_primesLE_le [NeZero p] {A : ℕ}
       A.primeCounting * N + 2 * N * ∑ a ∈ A.primesLE, ((a.primeCounting : ℝ) - 1) / a +
         2 * ∑ a ∈ A.primesLE, ((a.primeCounting : ℝ) - 1) :=
   (burgessEnergy_le _ (fun _ ha ↦ ⟨(Nat.prime_of_mem_primesLE ha).pos,
-    Nat.le_of_mem_primesLE ha⟩) hu M N h).trans_eq (sum_sum_primesLE_eq A N)
+    Nat.le_of_mem_primesLE ha⟩) hu M N h).trans_eq (by
+      rw [Nat.primesLE_card_eq_primeCounting, Nat.sum_sum_primesLE_filter_ne_gcd_div_max_eq,
+        add_assoc])
 
 /-- **McGown's bound for prime multipliers and a prime modulus.** Let `p` be prime and let `v(x)`
 be the number of pairs `(a, n)` of a prime `a ≤ A` and `n ∈ (M, M + N]` with `n ≡ a x (mod p)`.
@@ -252,6 +220,8 @@ theorem burgessEnergy_primesLE_le_of_prime [Fact p.Prime] {A : ℕ} (M : ℤ) (N
       A.primeCounting * N + 2 * N * ∑ a ∈ A.primesLE, ((a.primeCounting : ℝ) - 1) / a +
         2 * ∑ a ∈ A.primesLE, ((a.primeCounting : ℝ) - 1) :=
   (burgessEnergy_le_of_prime _ (fun _ ha ↦ ⟨(Nat.prime_of_mem_primesLE ha).pos,
-    Nat.le_of_mem_primesLE ha⟩) M N h).trans_eq (sum_sum_primesLE_eq A N)
+    Nat.le_of_mem_primesLE ha⟩) M N h).trans_eq (by
+      rw [Nat.primesLE_card_eq_primeCounting, Nat.sum_sum_primesLE_filter_ne_gcd_div_max_eq,
+        add_assoc])
 
 end TauCeti
