@@ -7,10 +7,12 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Mixed
 public import TauCeti.Analysis.MvPolynomial.NewtonMaclaurin
+import TauCeti.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.Convex.SpectralFunction
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.TopPower
 import TauCeti.Analysis.PDE.FullyNonlinear.HessianCone
 import TauCeti.Analysis.PDE.FullyNonlinear.HessianCone.Concave
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Defs
 
 /-!
 # Gårding's mixed inequality for (1,1)-forms
@@ -72,34 +74,6 @@ attribute [local instance] InnerProductSpace.complexToReal
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [FiniteDimensional ℂ E]
 
-/-- The symmetric operator `A_γ` of the Hermitian form of a real (1,1)-form `γ`. -/
-private theorem isSymmetric_operator (γ : realOneOneForms E) :
-    ((LinearMap.toSesqForm ℂ E E).symm
-      ((γ : E [⋀^Fin 2]→L[ℝ] ℝ).hermitianSesqForm (realOneOneForms_apply_I_smul γ))).IsSymmetric :=
-  (isSymm_hermitianSesqForm (realOneOneForms_apply_I_smul γ)).isSymmetric_toSesqForm_symm
-
-/-- The eigenvalues of `A_{a β + b α}` are those of `a A_β + b A_α`. -/
-private theorem relEigenvalues_smul_add_smul {n : ℕ} (hn : finrank ℂ E = n)
-    (α β : realOneOneForms E) (a b : ℝ) :
-    (isSymm_hermitianSesqForm (realOneOneForms_apply_I_smul (a • β + b • α))).relEigenvalues hn =
-      (((isSymmetric_operator β).smul (RCLike.conj_ofReal a)).add
-        ((isSymmetric_operator α).smul (RCLike.conj_ofReal b))).eigenvalues hn := by
-  have key : ∀ (T T' : E →ₗ[ℂ] E) (hT : T.IsSymmetric) (hT' : T'.IsSymmetric), T = T' →
-      hT.eigenvalues hn = hT'.eigenvalues hn := by
-    rintro _ _ _ _ rfl
-    rfl
-  rw [LinearMap.IsSymm.relEigenvalues_def]
-  refine key _ _ _ _ (LinearMap.ext fun v ↦ ext_inner_left ℂ fun u ↦ ?_)
-  rw [LinearMap.inner_toSesqForm_symm_apply, LinearMap.add_apply, LinearMap.smul_apply,
-    LinearMap.smul_apply, inner_add_right, inner_smul_right, inner_smul_right,
-    LinearMap.inner_toSesqForm_symm_apply, LinearMap.inner_toSesqForm_symm_apply]
-  apply Complex.ext <;> simp [hermitianForm_def]
-
-/-- The symmetric function `σ_k ^ (1 / k)` is invariant under permutations of the coordinates. -/
-private theorem eval_comp_perm_esymm {n k : ℕ} (σ : Equiv.Perm (Fin n)) (μ : Fin n → ℝ) :
-    eval (μ ∘ σ) (esymm (Fin n) ℝ k) = eval μ (esymm (Fin n) ℝ k) := by
-  rw [← eval_rename, esymm_isSymmetric (Fin n) ℝ k σ]
-
 /-- The chord inequality for `γ ↦ σ_{m+1}(λ[γ]) ^ (1 / (m + 1))` on the segment from `β` to `α`,
 from its concavity on the forms with eigenvalues in `Γ_{m+1}`. -/
 private theorem chord_le_rpow_esymm {n m : ℕ} (hn : finrank ℂ E = n) {α β : realOneOneForms E}
@@ -116,26 +90,15 @@ private theorem chord_le_rpow_esymm {n m : ℕ} (hn : finrank ℂ E = n) {α β 
           (esymm (Fin n) ℝ (m + 1)) ^ ((m + 1 : ℕ) : ℝ)⁻¹ := by
   rw [LinearMap.IsSymm.relEigenvalues_def] at hα hβ
   have hconc := LinearMap.IsSymmetric.le_apply_eigenvalues_smul_add_smul
-    (isSymmetric_operator β) (isSymmetric_operator α) hn
+    (isSymm_hermitianSesqForm (realOneOneForms_apply_I_smul β)).isSymmetric_toSesqForm_symm
+    (isSymm_hermitianSesqForm (realOneOneForms_apply_I_smul α)).isSymmetric_toSesqForm_symm hn
     (fun σ μ hμ ↦ comp_perm_mem_hessianCone σ hμ)
-    (fun σ μ _ ↦ by simp only [eval_comp_perm_esymm]) (concaveOn_esymm_rpow n (m + 1)) hβ hα
-    (sub_nonneg.2 ht1) ht0 (by ring)
+    (fun σ μ _ ↦ by rw [(esymm_isSymmetric (Fin n) ℝ (m + 1)).eval_comp_perm])
+    (concaveOn_esymm_rpow n (m + 1)) hβ hα (sub_nonneg.2 ht1) ht0 (by ring)
   have hline : β + t • (α - β) = (1 - t) • β + t • α := by module
-  rw [hline, relEigenvalues_smul_add_smul hn α β (1 - t) t, LinearMap.IsSymm.relEigenvalues_def,
+  rw [hline, relEigenvalues_smul_add_smul hn β α (1 - t) t, LinearMap.IsSymm.relEigenvalues_def,
     LinearMap.IsSymm.relEigenvalues_def]
   exact hconc
-
-/-- A function above its chord on `[0, 1]` has derivative at `0` at least the chord's slope. -/
-private theorem sub_le_of_hasDerivAt_of_chord_le {g : ℝ → ℝ} {g' A : ℝ}
-    (hd : HasDerivAt g g' 0) (hc : ∀ t ∈ Set.Ioo (0 : ℝ) 1, (1 - t) * g 0 + t * A ≤ g t) :
-    A - g 0 ≤ g' := by
-  have ht := (hasDerivAt_iff_tendsto_slope.1 hd).mono_left
-    (nhdsWithin_mono _ fun t (ht : t ∈ Set.Ioi (0 : ℝ)) ↦
-      Set.mem_compl_singleton_iff.2 (ne_of_gt ht))
-  refine ge_of_tendsto ht ?_
-  filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < 1 by norm_num)] with t ht
-  rw [slope_def_field, sub_zero, le_div_iff₀ ht.1]
-  linarith [hc t ht]
 
 /-- Multilinearity of `M_{m+1}` in its first slot: `M(α - β, β, …, β) = M(α, β, …, β) -
 σ_{m+1}(λ[β])`. -/
@@ -180,7 +143,7 @@ theorem rpow_mul_rpow_le_mixedEsymm_cons {n m : ℕ} (hn : finrank ℂ E = n)
     exact h
   -- The right derivative at `0` is at least the slope of the chord over `[0, 1]`.
   have hg0 : g 0 = P β ^ c := by simp [hg]
-  have hslope := sub_le_of_hasDerivAt_of_chord_le (A := P α ^ c) hderiv fun t ht ↦ by
+  have hslope := hderiv.hasDerivWithinAt.sub_le_of_chord_le (A := P α ^ c) fun t ht ↦ by
     rw [hg0]
     exact chord_le_rpow_esymm hn hα hβ ht.1.le ht.2.le
   have hsub : mixedEsymm hn (Fin.cons (α - β) fun _ : Fin m ↦ β) =
@@ -196,49 +159,12 @@ theorem rpow_mul_rpow_le_mixedEsymm_cons {n m : ℕ} (hn : finrank ℂ E = n)
   have hpos : 0 < P β ^ (1 - c) := Real.rpow_pos_of_pos hPβ _
   have := mul_le_mul_of_nonneg_right hslope hpos.le
   calc P α ^ c * P β ^ (1 - c)
-      = (P α ^ c - P β ^ c) * P β ^ (1 - c) + P β := by rw [sub_mul, hpow']; ring
+      = (P α ^ c - P β ^ c) * P β ^ (1 - c) + P β := by linear_combination hpow'
     _ ≤ (m + 1) * (mixedEsymm hn (Fin.cons α fun _ : Fin m ↦ β) - P β) * c * P β ^ (c - 1) *
           P β ^ (1 - c) + P β := by linarith
     _ = mixedEsymm hn (Fin.cons α fun _ : Fin m ↦ β) := by
-      rw [mul_assoc _ (P β ^ (c - 1)), hpow, mul_one, mul_comm _ c, ← mul_assoc, mul_comm c,
-        hm, one_mul]
-      ring
-
-omit [FiniteDimensional ℂ E] in
-/-- The Hermitian form of `α + t γ` is `H_α + t H_γ`. -/
-private theorem hermitianSesqForm_add_smul (α γ : realOneOneForms E) (t : ℝ) :
-    ((α + t • γ : realOneOneForms E) : E [⋀^Fin 2]→L[ℝ] ℝ).hermitianSesqForm
-        (realOneOneForms_apply_I_smul (α + t • γ)) =
-      (α : E [⋀^Fin 2]→L[ℝ] ℝ).hermitianSesqForm (realOneOneForms_apply_I_smul α) +
-        (t : ℂ) • (γ : E [⋀^Fin 2]→L[ℝ] ℝ).hermitianSesqForm (realOneOneForms_apply_I_smul γ) := by
-  ext u v
-  apply Complex.ext <;> simp [hermitianForm_def]
-
-/-- Adding `t ω` to a (1,1)-form shifts its eigenvalues by `t`. -/
-private theorem relEigenvalues_add_smul_kahlerForm {n : ℕ} (hn : finrank ℂ E = n)
-    (α : realOneOneForms E) (t : ℝ) :
-    (isSymm_hermitianSesqForm (realOneOneForms_apply_I_smul (α + t •
-        (⟨alternatingFormEquiv E 2 (ofComplexModule E).kahlerForm,
-          mem_realOneOneForms.2 alternatingFormEquiv_kahlerForm_apply_I_smul⟩ :
-            realOneOneForms E)))).relEigenvalues hn =
-      (isSymm_hermitianSesqForm (realOneOneForms_apply_I_smul α)).relEigenvalues hn +
-        fun _ ↦ t := by
-  have key : ∀ (a b : E →ₗ⋆[ℂ] E →ₗ[ℂ] ℂ) (ha : a.IsSymm) (hb : b.IsSymm), a = b →
-      ha.relEigenvalues hn = hb.relEigenvalues hn := by
-    rintro _ _ _ _ rfl
-    rfl
-  have hform := hermitianSesqForm_add_smul α
-    (⟨alternatingFormEquiv E 2 (ofComplexModule E).kahlerForm,
-      mem_realOneOneForms.2 alternatingFormEquiv_kahlerForm_apply_I_smul⟩ : realOneOneForms E) t
-  rw [show (alternatingFormEquiv E 2 (ofComplexModule E).kahlerForm).hermitianSesqForm
-      (realOneOneForms_apply_I_smul (⟨alternatingFormEquiv E 2 (ofComplexModule E).kahlerForm,
-        mem_realOneOneForms.2 alternatingFormEquiv_kahlerForm_apply_I_smul⟩ :
-          realOneOneForms E)) = innerₛₗ ℂ from
-      hermitianSesqForm_alternatingFormEquiv_kahlerForm] at hform
-  have hsymm : ((α : E [⋀^Fin 2]→L[ℝ] ℝ).hermitianSesqForm (realOneOneForms_apply_I_smul α) +
-      (t : ℂ) • innerₛₗ ℂ).IsSymm := hform ▸ isSymm_hermitianSesqForm _
-  rw [key _ _ _ hsymm hform]
-  exact LinearMap.IsSymm.relEigenvalues_add_smul_innerₛₗ _ t hsymm hn
+      linear_combination (mixedEsymm hn (Fin.cons α fun _ : Fin m ↦ β) - P β) *
+        ((m + 1) * c * hpow + hm)
 
 /-- **Gårding's mixed inequality on the closed cone.** On a complex inner product space of
 dimension `n`, real (1,1)-forms `α` and `β` with `λ[α]` in the closure of `Γ_{m+1}` and
@@ -255,8 +181,7 @@ theorem rpow_mul_rpow_le_mixedEsymm_cons_of_mem_closure {n m : ℕ} (hn : finran
         eval ((isSymm_hermitianSesqForm (realOneOneForms_apply_I_smul β)).relEigenvalues hn)
           (esymm (Fin n) ℝ (m + 1)) ^ (1 - ((m + 1 : ℕ) : ℝ)⁻¹) ≤
       mixedEsymm hn (Fin.cons α fun _ : Fin m ↦ β) := by
-  set ω₀ : realOneOneForms E := ⟨alternatingFormEquiv E 2 (ofComplexModule E).kahlerForm,
-    mem_realOneOneForms.2 alternatingFormEquiv_kahlerForm_apply_I_smul⟩ with hω₀
+  set ω₀ := kahlerRealOneOneForm E
   set μ := (isSymm_hermitianSesqForm (realOneOneForms_apply_I_smul α)).relEigenvalues hn
   set B := eval ((isSymm_hermitianSesqForm (realOneOneForms_apply_I_smul β)).relEigenvalues hn)
     (esymm (Fin n) ℝ (m + 1)) ^ (1 - ((m + 1 : ℕ) : ℝ)⁻¹)
@@ -279,8 +204,8 @@ theorem rpow_mul_rpow_le_mixedEsymm_cons_of_mem_closure {n m : ℕ} (hn : finran
         isHyperbolic_esymm (by simpa using hkn)
       exact hhyp.add_mem_gardingCone_of_mem_closure hx hα
     have h := rpow_mul_rpow_le_mixedEsymm_cons hn (α := α + ε • ω₀) (β := β)
-      (by rw [relEigenvalues_add_smul_kahlerForm]; exact hmem) hβ
-    rw [relEigenvalues_add_smul_kahlerForm] at h
+      (by rw [relEigenvalues_add_smul_kahlerRealOneOneForm]; exact hmem) hβ
+    rw [relEigenvalues_add_smul_kahlerRealOneOneForm] at h
     have hlin := (mixedEsymmMultilinear hn (m + 1)).map_update_add
       (Fin.cons α fun _ : Fin m ↦ β : Fin (m + 1) → realOneOneForms E) 0 α (ε • ω₀)
     have hsmul := (mixedEsymmMultilinear hn (m + 1)).map_update_smul

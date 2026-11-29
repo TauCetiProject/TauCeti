@@ -34,11 +34,18 @@ the value `n! ∏ⱼ λⱼ` there
 
 For `α = ω` the Hermitian form is the inner product
 (`TauCeti.AlmostComplexStructure.hermitianSesqForm_alternatingFormEquiv_kahlerForm`), so every
-eigenvalue of `ω` is `1`.
+eigenvalue of `ω` is `1`, and adding `t ω` to a (1,1)-form shifts its eigenvalues by `t`.
+
+## Main definitions
+
+* `TauCeti.AlmostComplexStructure.kahlerRealOneOneForm E`: the Kähler form `ω` as a real
+  (1,1)-form.
 
 ## Main results
 
 * `TauCeti.AlmostComplexStructure.relEigenvalues_alternatingFormEquiv_kahlerForm`: `λ[ω] = 1`.
+* `TauCeti.AlmostComplexStructure.relEigenvalues_add_smul_kahlerRealOneOneForm`:
+  `λ[α + t ω] = λ[α] + t`.
 * `TauCeti.AlmostComplexStructure.wedgePow_apply_complexRealFrame_relEigenvectorBasis`: the value
   `n! ∏ⱼ λⱼ[α]` of `α ^ n` on the real frame of the eigenbasis.
 * `TauCeti.AlmostComplexStructure.wedgePow_ofComplexModule`: `α ^ n = (∏ⱼ λⱼ[α]) ω ^ n`.
@@ -96,6 +103,43 @@ theorem relEigenvalues_alternatingFormEquiv_kahlerForm {n : ℕ} (hn : finrank �
     rintro a h rfl
     exact LinearMap.IsSymm.relEigenvalues_innerₛₗ h hn
   exact key _ _ hermitianSesqForm_alternatingFormEquiv_kahlerForm
+
+variable (E) in
+/-- The Kähler form `ω` of multiplication by `i`, as a real (1,1)-form. -/
+def kahlerRealOneOneForm : realOneOneForms E :=
+  ⟨alternatingFormEquiv E 2 (ofComplexModule E).kahlerForm,
+    mem_realOneOneForms.2 alternatingFormEquiv_kahlerForm_apply_I_smul⟩
+
+/-- The underlying two-form of `kahlerRealOneOneForm E` is the Kähler form. -/
+@[simp]
+theorem coe_kahlerRealOneOneForm :
+    (kahlerRealOneOneForm E : E [⋀^Fin 2]→L[ℝ] ℝ) =
+      alternatingFormEquiv E 2 (ofComplexModule E).kahlerForm :=
+  (rfl)
+
+/-- The Hermitian form of the Kähler form, as a real (1,1)-form, is the inner product. -/
+theorem hermitianSesqForm_kahlerRealOneOneForm :
+    (kahlerRealOneOneForm E : E [⋀^Fin 2]→L[ℝ] ℝ).hermitianSesqForm
+      (realOneOneForms_apply_I_smul (kahlerRealOneOneForm E)) = innerₛₗ ℂ :=
+  hermitianSesqForm_alternatingFormEquiv_kahlerForm
+
+/-- **Adding a multiple of the Kähler form shifts the eigenvalues**: for a real (1,1)-form `α`,
+`λ[α + t ω] = λ[α] + t`. -/
+theorem relEigenvalues_add_smul_kahlerRealOneOneForm {n : ℕ} (hn : finrank ℂ E = n)
+    (α : realOneOneForms E) (t : ℝ) :
+    (isSymm_hermitianSesqForm
+        (realOneOneForms_apply_I_smul (α + t • kahlerRealOneOneForm E))).relEigenvalues hn =
+      (isSymm_hermitianSesqForm (realOneOneForms_apply_I_smul α)).relEigenvalues hn +
+        fun _ ↦ t := by
+  have hform : ((α + t • kahlerRealOneOneForm E : realOneOneForms E) :
+        E [⋀^Fin 2]→L[ℝ] ℝ).hermitianSesqForm
+        (realOneOneForms_apply_I_smul (α + t • kahlerRealOneOneForm E)) =
+      (α : E [⋀^Fin 2]→L[ℝ] ℝ).hermitianSesqForm (realOneOneForms_apply_I_smul α) +
+        (t : ℂ) • innerₛₗ ℂ := by
+    rw [hermitianSesqForm_add, hermitianSesqForm_smul, hermitianSesqForm_kahlerRealOneOneForm]
+  rw [← LinearMap.IsSymm.relEigenvalues_add_smul_innerₛₗ _ t
+    (hform ▸ isSymm_hermitianSesqForm _) hn]
+  congr 1
 
 section
 
