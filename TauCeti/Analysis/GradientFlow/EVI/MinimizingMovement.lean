@@ -59,7 +59,8 @@ interpolation `TauCeti.ConvexWithDistSq` and geodesic convexity on complete CAT(
   `TauCeti.eviDomain_eq_closure_of_penalizedConvex` (Ambrosio–Gigli–Savaré, Theorem 4.0.4).
 * `TauCeti.ConvexWithDistSq.exists_isEVISolution_tendstoUniformlyOn`,
   `TauCeti.ConvexWithDistSq.eviDomain_eq_closure`,
-  `TauCeti.ConvexWithDistSq.exists_isEVISolution_of_mem_closure` (Ambrosio–Gigli, Theorem 3.25).
+  `TauCeti.ConvexWithDistSq.exists_isEVISolution_of_mem_closure` (generalizing Ambrosio–Gigli,
+  Theorem 3.25 from Assumption 3.24 to the pointwise relaxation `ConvexWithDistSq`).
 * `TauCeti.GeodesicallyConvex.exists_isEVISolution_tendstoUniformlyOn`,
   `TauCeti.GeodesicallyConvex.exists_isEVISolution_of_mem_closure`,
   `TauCeti.GeodesicallyConvex.eviDomain_eq_closure` (Jost; Mayer, Theorem 1.13).
@@ -882,13 +883,15 @@ theorem exists_isEVISolution_tendstoUniformlyOn_of_penalizedConvex {X : Type*}
   exact ⟨u, hu0, hu, fun τ J hτ hτ0 hJ0 hJ T ↦
     hu.tendstoUniformlyOn_of_penalizedConvex hφ hτ₀ h₀ hconv_nhds hτ hτ0 (hu0.symm ▸ hJ0) hJ T⟩
 
-/-- **Generation of `EVI_λ` flows under Ambrosio–Gigli Assumption 3.24** (Ambrosio–Gigli,
-Theorem 3.25). Let `φ` be a lower semicontinuous energy on a complete pseudometric space satisfying
-the pointwise interpolation condition `TauCeti.ConvexWithDistSq lam φ` (no path continuity
-required) and never equal to `⊥`. Then for every `x₀ ∈ closure {y | φ y ≠ ⊤}` there
-is an `EVI_lam` solution `u` from `x₀` to which minimizing movement interpolants along any filter
-`l` with eventually positive step sizes `τ j → 0` and converging initial points `U j 0 → x₀`
-converge uniformly on `[0, T]`, without bounded initial energy. -/
+/-- **Generation of `EVI_λ` flows under `ConvexWithDistSq`** (generalizing Ambrosio–Gigli,
+Theorem 3.25 from Assumption 3.24 to the pointwise relaxation `TauCeti.ConvexWithDistSq`). Let
+`φ` be a lower semicontinuous energy on a complete pseudometric space satisfying the pointwise
+interpolation condition `TauCeti.ConvexWithDistSq lam φ` (a pointwise relaxation implied by
+Assumption 3.24; no path continuity is required) and never equal to `⊥`. Then for every
+`x₀ ∈ closure {y | φ y ≠ ⊤}` there is an `EVI_lam` solution `u` from `x₀` to which minimizing
+movement interpolants along any filter `l` with eventually positive step sizes `τ j → 0` and
+converging initial points `U j 0 → x₀` converge uniformly on `[0, T]`, without bounded initial
+energy. -/
 theorem ConvexWithDistSq.exists_isEVISolution_tendstoUniformlyOn {X : Type*}
     [PseudoMetricSpace X] [CompleteSpace X] {lam : ℝ} {φ : X → EReal}
     (hφ : LowerSemicontinuous φ) (hconv : ConvexWithDistSq lam φ)

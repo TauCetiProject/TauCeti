@@ -86,9 +86,10 @@ has `φ_τ(x) ≠ ⊥` at every base point `x` when `1 + m τ > 0`
 
 * `TauCeti.PenalizedConvex m τ φ`: the penalized energies `φ + d(w, ·)² / (2τ)` are
   `(m + 1 / τ)`-convex along some curve between any two points of finite energy.
-* `TauCeti.ConvexWithDistSq m φ`: Ambrosio–Gigli Assumption 3.24, a pointwise interpolation
-  condition requiring `m`-convexity of `φ` and `2`-convexity of `d(·, w)²` along a shared
-  interpolating map `γ : ℝ → X` (no continuity of `γ` is required).
+* `TauCeti.ConvexWithDistSq m φ`: a pointwise relaxation implied by Ambrosio–Gigli
+  Assumption 3.24, requiring `m`-convexity of `φ` and `2`-convexity of `d(·, w)²` along a shared
+  interpolating map `γ : ℝ → X` (no continuity of `γ` is required, unlike Assumption 3.24's
+  connecting curves).
 
 ## Main results
 
@@ -119,9 +120,11 @@ has `φ_τ(x) ≠ ⊥` at every base point `x` when `1 + m τ > 0`
   `TauCeti.ConvexWithDistSq.moreauYosidaResolvent_nonempty`,
   `TauCeti.ConvexWithDistSq.existsUnique_mem_moreauYosidaResolvent`, and
   `TauCeti.ConvexWithDistSq.exists_forall_mem_moreauYosidaResolvent`: penalized convexity,
-  coercivity, existence, and uniqueness under Ambrosio–Gigli Assumption 3.24.
+  coercivity, existence, and uniqueness under `ConvexWithDistSq` (a pointwise relaxation implied
+  by Ambrosio–Gigli Assumption 3.24).
 * `TauCeti.GeodesicallyConvex.convexWithDistSq` and `TauCeti.GeodesicallyConvex.penalizedConvex`:
-  Assumption 3.24 and penalized convexity of `m`-geodesically convex energies on CAT(0) spaces.
+  pointwise distance-squared convexity (`ConvexWithDistSq`) and penalized convexity of
+  `m`-geodesically convex energies on CAT(0) spaces.
 * `TauCeti.GeodesicallyConvex.moreauYosida_ne_bot` and
   `TauCeti.GeodesicallyConvex.exists_moreauYosida_ne_bot`: coercivity of geodesically convex
   energies.
@@ -174,11 +177,11 @@ theorem PenalizedConvex.mono (h : PenalizedConvex m τ φ) (hm : m' ≤ m) :
     PenalizedConvex m' τ φ := fun _ _ _ h₀ h₁ ↦
   (h h₀ h₁).imp fun _ hγ ↦ ⟨hγ.1, hγ.2.1, hγ.2.2.mono (by linarith)⟩
 
-/-- An energy `φ : X → EReal` satisfies Ambrosio–Gigli Assumption 3.24 with parameter `m` if for
-every base point `w` and any two points `v₀`, `v₁` of `{z | φ z ≠ ⊤}` there is an interpolating map
-`γ : ℝ → X` with `γ 0 = v₀` and `γ 1 = v₁` along which `φ` is `m`-convex and `z ↦ d(z, w)²` is
-`2`-convex. This is a pointwise interpolation condition on `[0, 1]` and does not require or supply
-continuity of `γ`. -/
+/-- An energy `φ : X → EReal` satisfies `ConvexWithDistSq m φ` if for every base point `w` and
+any two points `v₀`, `v₁` of `{z | φ z ≠ ⊤}` there is an interpolating map `γ : ℝ → X` with
+`γ 0 = v₀` and `γ 1 = v₁` along which `φ` is `m`-convex and `z ↦ d(z, w)²` is `2`-convex. This
+is a pointwise relaxation implied by Ambrosio–Gigli Assumption 3.24 (which asks for connecting
+curves): it neither requires nor supplies continuity of `γ`. -/
 def ConvexWithDistSq (m : ℝ) (φ : X → EReal) : Prop :=
   ∀ (w : X) ⦃v₀ v₁ : X⦄, φ v₀ ≠ ⊤ → φ v₁ ≠ ⊤ → ∃ γ : ℝ → X, γ 0 = v₀ ∧ γ 1 = v₁ ∧
     ConvexAlong m φ γ ∧ ConvexAlong 2 (fun z ↦ ((dist z w ^ 2 : ℝ) : EReal)) γ
@@ -210,9 +213,9 @@ private lemma convexAlong_dist_sq_div {w : X} {τ : ℝ≥0} {γ : ℝ → X}
   rwa [hm, hf] at hscaled
 
 /-- **Penalized convexity from joint pointwise convexity of the energy and squared distance**
-(Ambrosio–Gigli, Assumption 3.24). An energy satisfying `ConvexWithDistSq m φ` (no continuity of
-the interpolating maps is required) is penalized convex with parameter `m` for every time step
-`τ`. -/
+(a pointwise relaxation implied by Ambrosio–Gigli, Assumption 3.24). An energy satisfying
+`ConvexWithDistSq m φ` (no continuity of the interpolating maps is required) is penalized convex
+with parameter `m` for every time step `τ`. -/
 theorem ConvexWithDistSq.penalizedConvex (h : ConvexWithDistSq m φ) :
     PenalizedConvex m τ φ := fun w _ _ h₀ h₁ ↦
   let ⟨γ, hγ0, hγ1, hφγ, hdγ⟩ := h w h₀ h₁
@@ -607,9 +610,9 @@ private lemma moreauYosida_ne_bot_of_convexAlong_dist_sq_at {z₀ : X}
   refine ⟨dist z₀ z, fun t ht ↦ ⟨γ t, ⟨hd_mul t ht, ?_⟩⟩⟩
   simpa only [h0, h1, Pi.add_apply] using hΨ t ht
 
-/-- **Coercivity under Ambrosio–Gigli Assumption 3.24.** If `φ` satisfies `ConvexWithDistSq m φ`
-and is lower semicontinuous and finite at a point `x₀`, then `φ_τ(x) ≠ ⊥` whenever
-`1 + m τ > 0`. -/
+/-- **Coercivity under `ConvexWithDistSq`** (a pointwise relaxation implied by Ambrosio–Gigli,
+Assumption 3.24). If `φ` satisfies `ConvexWithDistSq m φ` and is lower semicontinuous and finite
+at a point `x₀`, then `φ_τ(x) ≠ ⊥` whenever `1 + m τ > 0`. -/
 theorem ConvexWithDistSq.moreauYosida_ne_bot (h : ConvexWithDistSq m φ)
     (hx₀ : LowerSemicontinuousAt φ x₀) (hx₀top : φ x₀ ≠ ⊤) (hx₀bot : φ x₀ ≠ ⊥)
     (hmτ : 0 < 1 + m * τ) (x : X) :
@@ -640,13 +643,14 @@ private lemma exists_moreauYosida_ne_bot_of (m : ℝ) {φ : X → EReal} {x : X}
 
 end Existence
 
-section Assumption324AndCATZero
+section ConvexWithDistSqAndCATZero
 
 variable {X : Type*} [PseudoMetricSpace X] {m : ℝ} {τ : ℝ≥0} {φ : X → EReal} {x x₀ : X}
 
-/-- **Existence of a coercive time step under Assumption 3.24.** If `φ` satisfies
-`ConvexWithDistSq m φ` and is lower semicontinuous and finite at some point `x₀`, then for every
-`x : X` there exists `τ₀ > 0` with `φ_{τ₀}(x) ≠ ⊥`. -/
+/-- **Existence of a coercive time step under `ConvexWithDistSq`** (a pointwise relaxation implied
+by Ambrosio–Gigli, Assumption 3.24). If `φ` satisfies `ConvexWithDistSq m φ` and is lower
+semicontinuous and finite at some point `x₀`, then for every `x : X` there exists `τ₀ > 0` with
+`φ_{τ₀}(x) ≠ ⊥`. -/
 theorem ConvexWithDistSq.exists_moreauYosida_ne_bot (h : ConvexWithDistSq m φ)
     (hx₀ : LowerSemicontinuousAt φ x₀) (hx₀top : φ x₀ ≠ ⊤) (hx₀bot : φ x₀ ≠ ⊥) (x : X) :
     ∃ τ₀ : ℝ≥0, 0 < τ₀ ∧ moreauYosida φ τ₀ x ≠ ⊥ :=
@@ -660,10 +664,10 @@ theorem GeodesicallyConvex.exists_moreauYosida_ne_bot (h : GeodesicallyConvex m 
     ∃ τ₀ : ℝ≥0, 0 < τ₀ ∧ moreauYosida φ τ₀ x ≠ ⊥ :=
   exists_moreauYosida_ne_bot_of m fun _ hm ↦ h.moreauYosida_ne_bot hx₀ hx₀top hx₀bot hm x
 
-/-- **Existence of resolvent steps under Assumption 3.24** (Ambrosio–Gigli, Assumption 3.24). In a
-complete pseudometric space, if `φ` is lower semicontinuous and satisfies the pointwise
-interpolation condition `ConvexWithDistSq m φ` (no path continuity required), then `J_τ x` is
-nonempty whenever `τ > 0` and `1 + m τ > 0`. -/
+/-- **Existence of resolvent steps under `ConvexWithDistSq`** (a pointwise relaxation implied by
+Ambrosio–Gigli, Assumption 3.24). In a complete pseudometric space, if `φ` is lower
+semicontinuous and satisfies the pointwise interpolation condition `ConvexWithDistSq m φ` (no
+path continuity required), then `J_τ x` is nonempty whenever `τ > 0` and `1 + m τ > 0`. -/
 theorem ConvexWithDistSq.moreauYosidaResolvent_nonempty [CompleteSpace X]
     (hφ : LowerSemicontinuous φ) (h : ConvexWithDistSq m φ)
     (hτ : 0 < τ) (hmτ : 0 < 1 + m * τ) (x : X) :
@@ -679,10 +683,11 @@ theorem ConvexWithDistSq.moreauYosidaResolvent_nonempty [CompleteSpace X]
     · rw [moreauYosida_eq_top_of_forall_eq_top fun z _ ↦ not_ne_iff.1 fun hz ↦ hdom ⟨z, hz⟩]
       exact top_ne_bot
 
-/-- **Existence and uniqueness of resolvent steps under Assumption 3.24** (Ambrosio–Gigli,
-Assumption 3.24). In a complete metric space, if `φ` is lower semicontinuous, satisfies
-`ConvexWithDistSq m φ` (pointwise interpolation, no path continuity required), and is finite at
-some point `x₀`, then `J_τ x` contains a unique point whenever `τ > 0` and `1 + m τ > 0`. -/
+/-- **Existence and uniqueness of resolvent steps under `ConvexWithDistSq`** (a pointwise
+relaxation implied by Ambrosio–Gigli, Assumption 3.24). In a complete metric space, if `φ` is
+lower semicontinuous, satisfies `ConvexWithDistSq m φ` (pointwise interpolation, no path
+continuity required), and is finite at some point `x₀`, then `J_τ x` contains a unique point
+whenever `τ > 0` and `1 + m τ > 0`. -/
 theorem ConvexWithDistSq.existsUnique_mem_moreauYosidaResolvent {X : Type*} [MetricSpace X]
     [CompleteSpace X] {φ : X → EReal} {x₀ : X} (hφ : LowerSemicontinuous φ)
     (h : ConvexWithDistSq m φ) (hx₀top : φ x₀ ≠ ⊤) (hx₀bot : φ x₀ ≠ ⊥)
@@ -691,11 +696,11 @@ theorem ConvexWithDistSq.existsUnique_mem_moreauYosidaResolvent {X : Type*} [Met
   h.penalizedConvex.existsUnique_mem_moreauYosidaResolvent hφ hτ hmτ
     (h.moreauYosida_ne_bot (hφ.lowerSemicontinuousAt x₀) hx₀top hx₀bot hmτ x) ⟨x₀, hx₀top⟩
 
-/-- **Existence of minimizing movement sequences under Assumption 3.24** (Ambrosio–Gigli,
-Assumption 3.24). In a complete pseudometric space, if `φ` is lower semicontinuous and satisfies
-`ConvexWithDistSq m φ` (pointwise interpolation, no path continuity required), then for every
-`τ > 0` with `1 + m τ > 0` and every `x₀ : X` there exists a minimizing movement sequence starting
-at `x₀`. -/
+/-- **Existence of minimizing movement sequences under `ConvexWithDistSq`** (a pointwise
+relaxation implied by Ambrosio–Gigli, Assumption 3.24). In a complete pseudometric space, if `φ`
+is lower semicontinuous and satisfies `ConvexWithDistSq m φ` (pointwise interpolation, no path
+continuity required), then for every `τ > 0` with `1 + m τ > 0` and every `x₀ : X` there exists
+a minimizing movement sequence starting at `x₀`. -/
 theorem ConvexWithDistSq.exists_forall_mem_moreauYosidaResolvent [CompleteSpace X]
     (hφ : LowerSemicontinuous φ) (h : ConvexWithDistSq m φ)
     (hτ : 0 < τ) (hmτ : 0 < 1 + m * τ) (x₀ : X) :
@@ -734,6 +739,6 @@ theorem GeodesicallyConvex.exists_forall_mem_moreauYosidaResolvent [CompleteSpac
     ∃ u : ℕ → X, u 0 = x ∧ ∀ n, u (n + 1) ∈ moreauYosidaResolvent φ τ (u n) :=
   h.convexWithDistSq.exists_forall_mem_moreauYosidaResolvent hφ hτ hmτ x
 
-end Assumption324AndCATZero
+end ConvexWithDistSqAndCATZero
 
 end TauCeti
