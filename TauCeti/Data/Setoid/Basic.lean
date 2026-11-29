@@ -72,8 +72,10 @@ theorem quotientKerEquivRange_symm_mk {α β : Type*} (f : α → β) (x : α)
 /-- `TauCeti.Setoid.quotientKerEquivRange_symm_mk` stated with `Set.rangeFactorization`. -/
 @[simp]
 theorem quotientKerEquivRange_symm_rangeFactorization {α β : Type*} (f : α → β) (x : α) :
-    (_root_.Setoid.quotientKerEquivRange f).symm (Set.rangeFactorization f x) = ⟦x⟧ :=
-  quotientKerEquivRange_symm_mk f x (Set.mem_range_self x)
+    (_root_.Setoid.quotientKerEquivRange f).symm (Set.rangeFactorization f x) = ⟦x⟧ := by
+  have h : Set.rangeFactorization f x = ⟨f x, Set.mem_range_self x⟩ :=
+    Subtype.ext (Set.rangeFactorization_coe f x)
+  rw [h, quotientKerEquivRange_symm_mk]
 
 end Setoid
 
@@ -105,8 +107,12 @@ theorem comapQuotientEquiv_symm_mk {α β : Type*} (s : Setoid β) (f : α → �
 @[simp]
 theorem comapQuotientEquiv_symm_rangeFactorization {α β : Type*} (s : Setoid β) (f : α → β)
     (x : α) :
-    (comapQuotientEquiv f s).symm (Set.rangeFactorization (@Quotient.mk'' _ s ∘ f) x) = ⟦x⟧ :=
-  comapQuotientEquiv_symm_mk s f x (Set.mem_range_self (f := @Quotient.mk'' _ s ∘ f) x)
+    (comapQuotientEquiv f s).symm (Set.rangeFactorization (@Quotient.mk'' _ s ∘ f) x) = ⟦x⟧ := by
+  have h : Set.rangeFactorization (@Quotient.mk'' _ s ∘ f) x =
+      ⟨Quotient.mk s (f x), Set.mem_range_self (f := @Quotient.mk'' _ s ∘ f) x⟩ :=
+    Subtype.ext ((Set.rangeFactorization_coe _ x).trans
+      (congrFun (Quotient.mk''_eq_mk (s := s)) (f x)))
+  rw [h, comapQuotientEquiv_symm_mk]
 
 /-- Specializes Mathlib's `Setoid.comapQuotientEquiv` to the subtype inclusion `(↑) : K → α`,
 identifying the type of equivalence classes of `K` under the restriction `s.comap (↑)` with the
@@ -114,7 +120,7 @@ image `Quotient.mk s '' K` of `K` in `Quotient s`. -/
 noncomputable def comapValQuotientEquiv {α : Type*} (s : Setoid α) (K : Set α) :
     Quotient (s.comap ((↑) : K → α)) ≃ Quotient.mk s '' K :=
   (comapQuotientEquiv _ _).trans
-    (Set.equivOfEq (by rw [← Set.range_domRestrict (Quotient.mk s) K]; rfl))
+    (Set.equivOfEq (by rw [Quotient.mk''_eq_mk, Set.range_comp, Subtype.range_coe]))
 
 /-- `Setoid.comapValQuotientEquiv` sends the equivalence class of `x : K` to `Quotient.mk s x.val`
 in `Quotient.mk s '' K`. -/
@@ -137,8 +143,11 @@ theorem comapValQuotientEquiv_symm_mk {α : Type*} (s : Setoid α) (K : Set α) 
 @[simp]
 theorem comapValQuotientEquiv_symm_imageFactorization {α : Type*} (s : Setoid α) (K : Set α)
     (x : K) :
-    (comapValQuotientEquiv s K).symm (Set.imageFactorization (Quotient.mk s) K x) = ⟦x⟧ :=
-  comapValQuotientEquiv_symm_mk s K x (Set.mem_image_of_mem (Quotient.mk s) x.property)
+    (comapValQuotientEquiv s K).symm (Set.imageFactorization (Quotient.mk s) K x) = ⟦x⟧ := by
+  have h : Set.imageFactorization (Quotient.mk s) K x =
+      ⟨Quotient.mk s x.val, Set.mem_image_of_mem (Quotient.mk s) x.property⟩ :=
+    Subtype.ext (congrFun Set.imageFactorization_eq x)
+  rw [h, comapValQuotientEquiv_symm_mk]
 
 /-- Two elements have the same class exactly when they are related. -/
 theorem ofPred_rel_eq_iff {α : Type*} {r : Setoid α} {x y : α} :

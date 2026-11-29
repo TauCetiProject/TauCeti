@@ -12,6 +12,8 @@ public import Mathlib.Topology.Inseparable
 public import Mathlib.Topology.LocallyClosed
 public import Mathlib.Topology.Maps.OpenQuotient
 public import TauCeti.Data.Setoid.Basic
+import Mathlib.Topology.ContinuousMap.Basic
+import Mathlib.Topology.Homeomorph.Quotient
 
 /-!
 # Open quotient maps
@@ -198,31 +200,28 @@ its image `Quotient.mk r '' W`, even when `W` is not saturated for `r`. -/
 noncomputable def Topology.IsQuotientMap.quotientComapHomeomorphImage {r : Setoid X} {W : Set X}
     (hq : IsQuotientMap (Set.imageFactorization (Quotient.mk r) W)) :
     Quotient (r.comap (Subtype.val : W → X)) ≃ₜ Quotient.mk r '' W :=
-  let g : W → Quotient.mk r '' W := Set.imageFactorization (Quotient.mk r) W
-  let e : Quotient (r.comap (Subtype.val : W → X)) ≃ Quotient.mk r '' W :=
-    Setoid.comapValQuotientEquiv r W
-  have he : (e : Quotient (r.comap (Subtype.val : W → X)) → Quotient.mk r '' W) ∘
-      @Quotient.mk' _ (r.comap (Subtype.val : W → X)) = g :=
-    funext fun w ↦ Setoid.comapValQuotientEquiv_mk r W w
-  { toEquiv := e
-    continuous_toFun :=
-      (isQuotientMap_quotient_mk' (s := r.comap (Subtype.val : W → X))).continuous_iff.mpr <| by
-        rw [Equiv.toFun_as_coe, he]
-        exact hq.continuous
-    continuous_invFun := hq.continuous_iff.mpr <| by
-      have he' : (e.symm : Quotient.mk r '' W → Quotient (r.comap (Subtype.val : W → X))) ∘ g =
-          @Quotient.mk' _ (r.comap (Subtype.val : W → X)) := by
-        rw [← he, ← Function.comp_assoc, e.symm_comp_self, Function.id_comp]
-      rw [Equiv.invFun_as_coe, he']
-      exact continuous_quotient_mk' }
+  let g : C(W, Quotient.mk r '' W) := ⟨Set.imageFactorization (Quotient.mk r) W, hq.continuous⟩
+  have himg (w : W) : (g w : Quotient r) = Quotient.mk r w.val :=
+    congrFun Set.imageFactorization_eq w
+  have hker : ∀ w₁ w₂ : W, (r.comap (Subtype.val : W → X)) w₁ w₂ ↔ Setoid.ker g w₁ w₂ :=
+    fun w₁ w₂ ↦ by
+      rw [Setoid.comap_rel, Setoid.ker_def, Subtype.ext_iff, himg w₁, himg w₂, Quotient.eq]
+  (Homeomorph.Quotient.congrRight hker).trans (IsQuotientMap.homeomorph (f := g) hq)
 
 /-- The underlying equivalence of `Topology.IsQuotientMap.quotientComapHomeomorphImage` is
 `Setoid.comapValQuotientEquiv`. -/
 @[simp]
 theorem Topology.IsQuotientMap.toEquiv_quotientComapHomeomorphImage {r : Setoid X} {W : Set X}
     (hq : IsQuotientMap (Set.imageFactorization (Quotient.mk r) W)) :
-    hq.quotientComapHomeomorphImage.toEquiv = Setoid.comapValQuotientEquiv r W :=
-  (rfl)
+    hq.quotientComapHomeomorphImage.toEquiv = Setoid.comapValQuotientEquiv r W := by
+  refine Equiv.ext <| Quotient.ind fun w ↦ Subtype.ext ?_
+  have hcongr : ∀ {r' : Setoid W} (eq : ∀ w₁ w₂, (r.comap (Subtype.val : W → X)) w₁ w₂ ↔ r' w₁ w₂),
+      Homeomorph.Quotient.congrRight eq (Quotient.mk (r.comap (Subtype.val : W → X)) w) =
+        Quotient.mk r' w :=
+    fun eq ↦ Quot.congr_mk (Homeomorph.refl W).toEquiv (fun w₁ w₂ ↦ by simpa using eq w₁ w₂) w
+  rw [Homeomorph.coe_toEquiv, quotientComapHomeomorphImage, Homeomorph.trans_apply, hcongr,
+    IsQuotientMap.homeomorph_apply, Setoid.kerLift_mk, Setoid.comapValQuotientEquiv_mk]
+  exact congrFun Set.imageFactorization_eq w
 
 /-- `Topology.IsQuotientMap.quotientComapHomeomorphImage` maps the equivalence class of `w : W` to
 `Quotient.mk r w.val` in `Quotient.mk r '' W`. -/
@@ -262,10 +261,17 @@ even when `W` is not saturated for `r`. -/
 noncomputable def IsOpen.quotientComapHomeomorphImage {r : Setoid X} {W : Set X} (hW : IsOpen W)
     (hq : IsOpenMap (Quotient.mk r)) :
     Quotient (r.comap (Subtype.val : W → X)) ≃ₜ Quotient.mk r '' W :=
-  Topology.IsQuotientMap.quotientComapHomeomorphImage <|
-    ((hq.comp hW.isOpenMap_subtypeVal).subtype_mk _).isQuotientMap
-      ((continuous_quot_mk.comp continuous_subtypeVal).subtype_mk _)
-      Set.imageFactorization_surjective
+  have himg : Set.imageFactorization (Quotient.mk r) W =
+      fun w : W ↦ ⟨Quotient.mk r w.val, Set.mem_image_of_mem (Quotient.mk r) w.property⟩ :=
+    funext fun w ↦ Subtype.ext (congrFun Set.imageFactorization_eq w)
+  have hopen : IsOpenMap (Set.imageFactorization (Quotient.mk r) W) := by
+    rw [himg]
+    exact (hq.comp hW.isOpenMap_subtypeVal).subtype_mk _
+  have hcont : Continuous (Set.imageFactorization (Quotient.mk r) W) := by
+    rw [himg]
+    exact (continuous_quot_mk.comp continuous_subtypeVal).subtype_mk _
+  Topology.IsQuotientMap.quotientComapHomeomorphImage
+    (hopen.isQuotientMap hcont Set.imageFactorization_surjective)
 
 /-- The underlying equivalence of `IsOpen.quotientComapHomeomorphImage` is
 `Setoid.comapValQuotientEquiv`. -/
