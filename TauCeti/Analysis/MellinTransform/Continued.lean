@@ -533,7 +533,8 @@ theorem differentiableAt_mellinContAtTop (hf : LocallyIntegrableOn f (Ioi 0))
 possibly nowhere to its left. Let `β_j`, `j < n`, satisfy `σ ≤ Re β_j < Re β_n`, and let no other
 `β_k`, `k < n`, equal it. Then removing the principal part `-b_j/(z - β_j)` from the continuation
 at `+∞` leaves a function that tends to `mellinContAtTop f b β n β_j` as `z → β_j` within
-`σ ≤ Re z`. -/
+`σ ≤ Re z`. The integrals in `mellinContAtTop` are Bochner integrals, which are `0` when `E` is not
+complete; for complete `E` this limit is the finite part of the continued Mellin transform. -/
 theorem tendsto_mellinContAtTop_add_inv_smul_of_integrableOn (hf : LocallyIntegrableOn f (Ioi 0))
     (hn : (fun t : ℝ ↦ f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-β k) • b k) =O[atTop]
       fun t ↦ (t : ℂ) ^ (-β n))
@@ -568,7 +569,9 @@ theorem tendsto_mellinContAtTop_add_inv_smul_of_integrableOn (hf : LocallyIntegr
 `β_j`, `j < n`, lie in the strip `-c < Re z < Re β_n`, and let no other `β_k`, `k < n`, equal it;
 it is a simple pole when `b_j ≠ 0`. Removing the principal part `-b_j/(z - β_j)` from the
 continuation at `+∞` leaves a function that tends to `mellinContAtTop f b β n β_j` as `z → β_j`:
-at `z = β_j` the defining formula drops the singular term, since `(β_j - β_j)⁻¹ = 0`. -/
+at `z = β_j` the defining formula drops the singular term, since `(β_j - β_j)⁻¹ = 0`. As for
+`TauCeti.tendsto_mellinContAtTop_add_inv_smul_of_integrableOn`, this is a statement about the
+Bochner integrals in `mellinContAtTop`, which is the finite part of DLMF 2.6.29 for complete `E`. -/
 theorem tendsto_mellinContAtTop_add_inv_smul (hf : LocallyIntegrableOn f (Ioi 0))
     (hn : (fun t : ℝ ↦ f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-β k) • b k) =O[atTop]
       fun t ↦ (t : ℂ) ^ (-β n))
@@ -825,9 +828,10 @@ theorem mellinContAtTop_natCast_add_one_eq_integral [CompleteSpace E] (hα₀ : 
 exponents `k + 1` is `∫₀¹ tⁿ f_n(t) dt + ∫₁^∞ tⁿ f_{n+1}(t) dt`: the term `k = n`, whose candidate
 pole is at `n + 1`, drops out of the defining formula. This is an identity of the Bochner integrals
 in that formula, which needs no hypothesis at `+∞`; when the integral over `(1, ∞)` does not
-converge, both sides carry its junk value `0`. Under the remainder bound
-`f_{n+1}(t) = O(t^{-n-2})` it converges absolutely, and the left side is then the finite part of
-DLMF 2.6.29 at `n + 1` (`TauCeti.tendsto_mellinContAtTop_natCast_add_one_add_inv_smul`); see
+converge, both sides carry its junk value `0`. When `f` is moreover locally integrable on
+`(0, ∞)` and satisfies the remainder bound `f_{n+1}(t) = O(t^{-n-2})`, it converges absolutely,
+and the left side is then the finite part of DLMF 2.6.29 at `n + 1`
+(`TauCeti.tendsto_mellinContAtTop_natCast_add_one_add_inv_smul`); see
 `TauCeti.mellinContAtTop_natCast_add_one_eq_integral_add_of_lt` for every candidate pole. -/
 theorem mellinContAtTop_natCast_add_one_eq_integral_add [CompleteSpace E] {n : ℕ}
     (h₀ : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ n • f t) (Ioc 0 1)) :
@@ -894,7 +898,8 @@ For `s < n`, `𝓜f(w) + a_s / (w - s - 1)` tends to
 `d_s = mellinContAtTop f a (k ↦ k + 1) n (s + 1)` as `w → s + 1` within the closed half-plane
 `Re w ≥ 1`, where `∫₀¹ t^{w-1} f(t) dt` converges because `f` is integrable on `(0, 1]`. For
 `s ≥ 1` this half-plane is a neighbourhood of `s + 1`; at `s = 0` the continued transform `𝓜f(w)`
-need not be defined for `Re w < 1`. -/
+need not be defined for `Re w < 1`. The integrals in `mellinContAtTop` are Bochner integrals, so
+`d_s` is the finite part of DLMF 2.6.29 when `E` is complete, as in `TauCeti.stieltjes_eq_log`. -/
 theorem tendsto_mellinContAtTop_natCast_add_one_add_inv_smul (hf : LocallyIntegrableOn f (Ici 0))
     {n : ℕ}
     (hn : (fun t : ℝ ↦ f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-((k : ℂ) + 1)) • a k) =O[atTop]

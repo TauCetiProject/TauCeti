@@ -674,7 +674,9 @@ private theorem norm_integral_pow_mul_inv_add_smul_le_log {g : ℝ → E} {n : �
 /-- **The remainder of the Stieltjes expansion for `α = 1`** (DLMF 2.6.30). If `f` is locally
 integrable on `[0, ∞)` and `f(t) - ∑_{k<n} a_k t^{-k-1} = O(t^{-n-1})` as `t → +∞`, then the
 remainder `R_n(z) = (-1)ⁿ z⁻ⁿ ∫₀^∞ tⁿ f_n(t) / (t + z) dt` of `TauCeti.stieltjes_eq_log` is
-`O(‖z‖^{-n-1} log ‖z‖)` as `z → ∞` in every closed sector `|arg z| ≤ π - δ`, `δ > 0`. -/
+`O(‖z‖^{-n-1} log ‖z‖)` as `z → ∞` in every closed sector `|arg z| ≤ π - δ`, `δ > 0`. The bound
+holds for every `E`, but the integral is that remainder only for complete `E`, the setting of
+`TauCeti.stieltjes_eq_log`; for incomplete `E` the Bochner integral is `0`. -/
 theorem isBigO_stieltjes_log_remainder (hf : LocallyIntegrableOn f (Ici 0)) {n : ℕ}
     (hn : (fun t : ℝ ↦ f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-((k : ℂ) + 1)) • a k) =O[atTop]
       fun t ↦ (t : ℂ) ^ (-((n : ℂ) + 1)))
