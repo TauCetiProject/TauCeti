@@ -516,7 +516,8 @@ instance isLinear_pretrivializationAt (b₀ : B) : (J.pretrivializationAt G b₀
 
 /-- The coordinate change from the complex trivialization at `b₀` to the one at `b₁`, as a real
 linear operator on `G`. -/
-private def realCoordChange (b₀ b₁ b : B) : G →L[ℝ] G :=
+@[expose]
+def realCoordChange (b₀ b₁ b : B) : G →L[ℝ] G :=
   ((J.modelEquiv G b₁).symm : F →L[ℝ] G).comp ((Ring.inverse (J.complexLinearPart b₁ b)).comp
     (((trivializationAt F V b₀).coordChangeL ℝ (trivializationAt F V b₁) b : F →L[ℝ] F).comp
       ((J.complexLinearPart b₀ b).comp (J.modelEquiv G b₀ : G →L[ℝ] F))))
@@ -602,6 +603,14 @@ instance : FiberBundle G J.Fiber := (J.vectorPrebundle G).toFiberBundle
 /-- `J.Fiber` is a complex vector bundle with model fibre `G`. -/
 instance : VectorBundle ℂ G J.Fiber := (J.vectorPrebundle G).toVectorBundle
 
+/-- The atlas of the induced complex bundle consists of its preferred trivializations. -/
+theorem exists_eq_trivializationAt (e : Trivialization G (π G J.Fiber))
+    [he : MemTrivializationAtlas e] : ∃ b, e = trivializationAt G J.Fiber b := by
+  obtain ⟨p, hp, rfl⟩ := he.out
+  change p ∈ range (J.pretrivializationAt G) at hp
+  obtain ⟨b, rfl⟩ := hp
+  exact ⟨b, rfl⟩
+
 @[simp]
 theorem trivializationAt_apply (b₀ : B) (p : TotalSpace G J.Fiber) :
     trivializationAt G J.Fiber b₀ p = (p.proj, J.fiberMap G b₀ p.proj (J.fiberEquiv p.proj p.snd))
@@ -615,6 +624,13 @@ theorem trivializationAt_symm_apply {b₀ b : B} (hb : b ∈ J.unitSet b₀) (z 
     J.fiberEquiv b ((trivializationAt G J.Fiber b₀).symm b z) =
       (trivializationAt F V b₀).symm b (J.complexLinearPart b₀ b (J.modelEquiv G b₀ z)) :=
   J.pretrivializationAt_symm_apply G hb z
+
+/-- On the overlap, the real transition operator is the coordinate change of the induced bundle. -/
+theorem realCoordChange_eq_coordChangeL {b₀ b₁ b : B}
+    (hb : b ∈ J.unitSet b₀ ∩ J.unitSet b₁) (z : G) :
+    J.realCoordChange G b₀ b₁ b z =
+      (trivializationAt G J.Fiber b₁ ⟨b, (trivializationAt G J.Fiber b₀).symm b z⟩).2 :=
+  J.realCoordChange_apply G hb z
 
 /-- The identity of the fibres, from the total space of `V` to that of `J.Fiber`, is continuous.
 -/

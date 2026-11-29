@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 import Mathlib.Geometry.Manifold.Notation
+import Mathlib.Analysis.Calculus.ContDiff.Operations
 
 /-!
 # Differentiable sections of the complex bundle of a complex structure
@@ -27,13 +28,16 @@ bundle is differentiable at `b₀` as a section of `V`
 (`TauCeti.Bundle.ContinuousComplexStructure.mdifferentiableAt_totalSpace_fiberEquiv`). This lets
 operators defined on sections of `V`, such as normal Cauchy–Riemann operators read through ambient
 derivatives, be stated on sections of the complex bundle `J.Fiber`.
+
+When the complex structure is `C^n`, the induced bundle has `C^n` transition operators over the
+real base, and smooth sections can be transported between the real and complex bundles.
 -/
 
 public section
 
 noncomputable section
 
-open Bundle Set Module
+open Bundle Set Module Filter
 open scoped Manifold ContDiff Topology
 
 namespace TauCeti.Bundle.ContinuousComplexStructure
@@ -83,5 +87,150 @@ theorem mdifferentiableAt_totalSpace_fiberEquiv (J : ContinuousComplexStructure 
     J.trivializationAt_symm_apply G hb,
     (trivializationAt F V b₀).apply_mk_symm (J.unitSet_subset b₀ hb)]
   simp only [Function.comp_apply, ContinuousLinearEquiv.coe_coe]
+
+section Smooth
+
+variable {n : ℕ∞ω} [ContMDiffVectorBundle n F V IB]
+  (J : ContinuousComplexStructure F V)
+  (hJ : ContMDiff IB (IB.prod 𝓘(ℝ, F →L[ℝ] F)) n
+    (fun b ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun b ↦ V b →L[ℝ] V b) b (J b)))
+
+include hJ in
+omit [FiniteDimensional ℝ F] in
+private theorem contMDiffOn_complexLinearPart (b₀ : B) :
+    ContMDiffOn IB 𝓘(ℝ, F →L[ℝ] F) n (J.complexLinearPart b₀)
+      (trivializationAt F V b₀).baseSet := by
+  let e := trivializationAt F V b₀
+  let eh := e.continuousLinearMap (RingHom.id ℝ) e
+  have had : MemTrivializationAtlas eh := inferInstance
+  have hb : eh.baseSet = e.baseSet := by
+    simp [eh, Trivialization.baseSet_continuousLinearMap]
+  have hc := eh.contMDiffOn_section_baseSet_iff.mp (hJ.contMDiffOn (s := eh.baseSet))
+  rw [hb] at hc
+  have hcoord : ContMDiffOn IB 𝓘(ℝ, F →L[ℝ] F) n (J.coord b₀) e.baseSet := by
+    apply hc.congr
+    intro b hb
+    ext w
+    rw [← e.continuousLinearMapAt_symmL (R := ℝ) hb w, J.coord_apply hb,
+      e.continuousLinearMapAt_symmL (R := ℝ) hb w]
+    rfl
+  have hAffine : ContDiff ℝ n (fun A : F →L[ℝ] F ↦
+      (2⁻¹ : ℝ) • (ContinuousLinearMap.id ℝ F - A.comp (J.coord b₀ b₀))) :=
+    (contDiff_const.sub (contDiff_id.clm_comp contDiff_const)).const_smul _
+  have hA : ContMDiffOn IB 𝓘(ℝ, F →L[ℝ] F) n
+      (fun b ↦ (2⁻¹ : ℝ) • (ContinuousLinearMap.id ℝ F - (J.coord b₀ b).comp
+        (J.coord b₀ b₀))) e.baseSet :=
+    fun b hb ↦ hAffine.contDiffAt.comp_contMDiffWithinAt (hcoord b hb)
+  refine hA.congr ?_
+  intro b _
+  ext w
+  simp [complexLinearPart_apply]
+
+include hJ in
+omit [FiniteDimensional ℝ F] in
+private theorem contMDiffAt_complexLinearPart_self (b₀ : B) :
+    ContMDiffAt IB 𝓘(ℝ, F →L[ℝ] F) n (J.complexLinearPart b₀) b₀ :=
+  (J.contMDiffOn_complexLinearPart hJ b₀ b₀ (mem_baseSet_trivializationAt F V b₀)).contMDiffAt
+    ((trivializationAt F V b₀).open_baseSet.mem_nhds (mem_baseSet_trivializationAt F V b₀))
+
+include hJ in
+/-- A smooth fibrewise complex structure induces a smooth vector bundle over the real base. -/
+theorem contMDiffVectorBundle_fiber :
+    letI := VectorBundle.restrictScalars ℝ ℂ G J.Fiber
+    ContMDiffVectorBundle n G J.Fiber IB := by
+  let := VectorBundle.restrictScalars ℝ ℂ G J.Fiber
+  let := FiniteDimensional.completeSpace ℝ F
+  constructor
+  intro e e' he he'
+  obtain ⟨b₀, rfl⟩ := J.exists_eq_trivializationAt G e
+  obtain ⟨b₁, rfl⟩ := J.exists_eq_trivializationAt G e'
+  have hsub := inter_subset_inter (J.unitSet_subset b₀) (J.unitSet_subset b₁)
+  have hA (b : B) := (J.contMDiffOn_complexLinearPart hJ b).mono (J.unitSet_subset b)
+  have hInv : ContMDiffOn IB 𝓘(ℝ, F →L[ℝ] F) n
+      (fun b ↦ Ring.inverse (J.complexLinearPart b₁ b)) (J.unitSet b₁) := by
+    intro b hb
+    obtain ⟨u, hu⟩ := (J.mem_unitSet_iff.1 hb).2
+    have hi := contDiffAt_ringInverse (n := n) ℝ u
+    rw [hu] at hi
+    exact hi.comp_contMDiffWithinAt (hA b₁ b hb)
+  have hT := (contMDiffOn_coordChangeL (IB := IB) (n := n)
+    (trivializationAt F V b₀) (trivializationAt F V b₁)).mono hsub
+  have hReal : ContMDiffOn IB 𝓘(ℝ, G →L[ℝ] G) n (J.realCoordChange G b₀ b₁)
+      (J.unitSet b₀ ∩ J.unitSet b₁) := by
+    unfold realCoordChange
+    exact contMDiffOn_const.clm_comp ((hInv.mono inter_subset_right).clm_comp
+      (hT.clm_comp (((hA b₀).mono inter_subset_left).clm_comp contMDiffOn_const)))
+  rw [J.baseSet_trivializationAt, J.baseSet_trivializationAt]
+  refine hReal.congr fun b hb ↦ ?_
+  have hb' : b ∈ (trivializationAt G J.Fiber b₀).baseSet ∩
+      (trivializationAt G J.Fiber b₁).baseSet := by
+    simpa only [J.baseSet_trivializationAt] using hb
+  ext z
+  rw [ContinuousLinearEquiv.coe_coe, Trivialization.coordChangeL_apply _ _ hb',
+    J.realCoordChange_eq_coordChangeL G hb]
+
+include hJ in
+/-- For a smooth fibrewise complex structure, the identity of the fibres from the real
+bundle to its complex bundle is smooth on total spaces. -/
+theorem contMDiff_totalSpace_fiberEquiv_symm :
+    ContMDiff (IB.prod 𝓘(ℝ, F)) (IB.prod 𝓘(ℝ, G)) n
+      (fun p : TotalSpace F V ↦
+        TotalSpace.mk' G (E := J.Fiber) p.proj ((J.fiberEquiv p.proj).symm p.snd)) := by
+  have := FiniteDimensional.completeSpace ℝ F
+  intro p₀
+  rw [Bundle.contMDiffAt_totalSpace_iff]
+  have hproj : ContMDiffAt (IB.prod 𝓘(ℝ, F)) IB n
+      (fun q : TotalSpace F V ↦ q.proj) p₀ := (Bundle.contMDiff_proj V).contMDiffAt
+  refine ⟨hproj, ?_⟩
+  have hU : J.unitSet p₀.proj ∈ 𝓝 p₀.proj := (J.isOpen_unitSet p₀.proj).mem_nhds
+    (J.mem_unitSet_self p₀.proj)
+  have hInv : ContDiffAt ℝ n Ring.inverse (J.complexLinearPart p₀.proj p₀.proj) := by
+    rw [J.complexLinearPart_self]
+    exact contDiffAt_ringInverse ℝ (1 : (F →L[ℝ] F)ˣ)
+  have hA := (hInv.comp_contMDiffAt (J.contMDiffAt_complexLinearPart_self hJ p₀.proj)).comp p₀ hproj
+  have he := (((trivializationAt F V p₀.proj).contMDiffAt
+    FiberBundle.mem_trivializationAt_proj_source).snd : ContMDiffAt (IB.prod 𝓘(ℝ, F))
+      𝓘(ℝ, F) n (fun q ↦ (trivializationAt F V p₀.proj q).2) p₀)
+  refine ((J.modelEquiv G p₀.proj).symm.contDiff.comp_contMDiffAt
+    (hA.clm_apply he)).congr_of_eventuallyEq ?_
+  filter_upwards [hproj.continuousAt.preimage_mem_nhds hU] with q hq
+  have hq' : q.proj ∈ (trivializationAt F V p₀.proj).baseSet := J.unitSet_subset _ hq
+  let e := trivializationAt G J.Fiber p₀.proj
+  let p := TotalSpace.mk' G q.proj ((J.fiberEquiv q.proj).symm q.snd)
+  have hq'' : q.proj ∈ e.baseSet := by rwa [J.baseSet_trivializationAt]
+  have h := J.trivializationAt_symm_apply G hq (e p).2
+  rw [e.symm_apply_apply_mk hq'', ContinuousLinearEquiv.apply_symm_apply] at h
+  have hc := congrArg (fun v : V q.proj ↦ (trivializationAt F V p₀.proj
+    (TotalSpace.mk' F q.proj v)).2) h
+  simp only [Trivialization.apply_mk_symm _ hq'] at hc
+  have hA' := congrArg (⇑(Ring.inverse (J.complexLinearPart p₀.proj q.proj) : F →L[ℝ] F)) hc
+  rw [J.inverse_complexLinearPart_complexLinearPart_apply hq] at hA'
+  have he' := congrArg (J.modelEquiv G p₀.proj).symm hA'
+  exact ((J.modelEquiv G p₀.proj).symm_apply_apply (e p).2).symm.trans he'.symm
+
+include hJ in
+/-- A smooth section of the induced complex bundle is smooth in the underlying real bundle. -/
+theorem contMDiff_section_fiberEquiv {σ : ∀ b, J.Fiber b}
+    (hσ : ContMDiff IB (IB.prod 𝓘(ℝ, G)) n
+      (fun b ↦ TotalSpace.mk' G b (σ b))) :
+    ContMDiff IB (IB.prod 𝓘(ℝ, F)) n
+      (fun b ↦ TotalSpace.mk' F b (J.fiberEquiv b (σ b))) := by
+  intro b₀
+  rw [Bundle.contMDiffAt_totalSpace_iff]
+  refine ⟨contMDiffAt_id, ?_⟩
+  have hσCoord := (Bundle.contMDiffAt_totalSpace_iff.1 (hσ b₀)).2
+  have hA := J.contMDiffAt_complexLinearPart_self hJ b₀
+  refine (hA.clm_apply ((J.modelEquiv G b₀ : G →L[ℝ] F).contDiff.comp_contMDiffAt hσCoord)
+    ).congr_of_eventuallyEq ?_
+  have := FiniteDimensional.completeSpace ℝ F
+  filter_upwards [(J.isOpen_unitSet b₀).mem_nhds (J.mem_unitSet_self b₀)] with b hb
+  have hb' : b ∈ (trivializationAt G J.Fiber b₀).baseSet := by
+    rwa [baseSet_trivializationAt]
+  rw [← (trivializationAt G J.Fiber b₀).symm_apply_apply_mk hb' (σ b),
+    J.trivializationAt_symm_apply G hb,
+    (trivializationAt F V b₀).apply_mk_symm (J.unitSet_subset b₀ hb)]
+  simp only [Function.comp_apply, ContinuousLinearEquiv.coe_coe]
+
+end Smooth
 
 end TauCeti.Bundle.ContinuousComplexStructure
