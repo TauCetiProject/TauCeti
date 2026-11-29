@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Remainder
 import TauCeti.Analysis.LaplaceTransform.TauberianRate
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Laplace
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Poles
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TauberianInputs
 
 /-!
@@ -16,8 +15,9 @@ import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TauberianInputs
 
 `eventually_abs_primeRemainder_le_log_rpow` bounds the signed prime remainder by any
 inverse power of the logarithm. This controls the terms at the larger cutoff in a
-two-cutoff prime sum. The transform `hasLaplace_primeRemainder`, the logarithmic Lipschitz bound
-and `eventually_analyticAt_and_norm_logDerivMean_div_le` supply the inputs to
+two-cutoff prime sum. The transform `hasLaplace_primeRemainderTransform` in its divided-difference
+form, the logarithmic Lipschitz bound and `eventually_analyticAt_and_norm_logDerivMean_div_le`
+supply the inputs to
 `TauCeti.eventually_abs_le_inv_pow_of_laplace_transform`.
 
 The signed application is `New.eventually_abs_primeRemainder_le` in
@@ -42,9 +42,8 @@ theorem eventually_abs_primeRemainder_le_log_rpow (d q : ℕ) [Fact d.Prime] [Ne
       HasLaplace (fun u ↦ (primeRemainder d q (Real.exp u) : ℂ)) (s - 1)
         (dslope (fun z ↦ logDerivMean d q z / z) 1 s) := by
     have hre : 1 < s.re := by linarith
-    have hs₁ : s ≠ 1 := ne_of_apply_ne Complex.re (by simpa only [Complex.one_re] using hre.ne')
-    rw [dslope_of_ne _ hs₁, slope_def_field, div_one]
-    exact hasLaplace_primeRemainder hd hq hre
+    simpa only [primeRemainderTransform_eq_dslope d q hre.le] using
+      (hasLaplace_primeRemainderTransform d q hd hq hre)
   have hF : ∀ᶠ l : ℝ in atTop, ∀ s : ℂ, 1 - 1 / l ^ 26 ≤ s.re → ‖s‖ ≤ Real.exp l →
       DifferentiableAt ℂ (fun z ↦ logDerivMean d q z / z) s ∧
         ‖logDerivMean d q s / s‖ ≤ l ^ 26 := by
