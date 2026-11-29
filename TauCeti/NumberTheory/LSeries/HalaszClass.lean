@@ -8,11 +8,11 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.NumberTheory.ArithmeticFunction.VonMangoldt
-public import Mathlib.NumberTheory.LSeries.Basic
-import Mathlib.Analysis.PSeries
+public import Mathlib.NumberTheory.LSeries.Convergence
 import Mathlib.NumberTheory.EulerProduct.DirichletLSeries
 import Mathlib.NumberTheory.LSeries.Dirichlet
 import Mathlib.NumberTheory.LSeries.Injectivity
+import TauCeti.NumberTheory.LSeries.Twist
 
 /-!
 # The logarithmic-derivative coefficient class
@@ -140,18 +140,17 @@ theorem mono (hb : IsHalaszCoefficient κ f b) (h : κ ≤ κ') : IsHalaszCoeffi
     norm_le := fun n ↦ (hb.norm_le n).trans (mul_le_mul_of_nonneg_right h vonMangoldt_nonneg) }
 
 /-- **Uniqueness of the logarithmic-derivative coefficient.** If the `L`-series of an arithmetic
-function `b'` converges absolutely on `1 < re s` and equals `-F' / F` there, then `b'` is the
+function `b'` converges absolutely somewhere and equals `-F' / F` on `1 < re s`, then `b'` is the
 logarithmic-derivative coefficient of `f`. The values at `0` agree because both are arithmetic
 functions; the `L`-series does not see them. -/
 theorem eq_of_LSeries_eq (hb : IsHalaszCoefficient κ f b)
-    (hsum : ∀ s : ℂ, 1 < s.re → LSeriesSummable b' s)
+    (hb' : LSeries.abscissaOfAbsConv b' < ⊤)
     (heq : ∀ s : ℂ, 1 < s.re → LSeries b' s = -deriv (LSeries f) s / LSeries f s) : b' = b := by
   ext n
   rcases eq_or_ne n 0 with rfl | hn
   · rw [ArithmeticFunction.map_zero, ArithmeticFunction.map_zero]
   have h2 : (1 : ℝ) < (2 : ℂ).re := by norm_num
-  refine LSeries.eq_of_LSeries_eventually_eq
-    ((hsum 2 h2).abscissaOfAbsConv_le.trans_lt (EReal.coe_lt_top _))
+  refine LSeries.eq_of_LSeries_eventually_eq hb'
     ((hb.summable_coeff h2).abscissaOfAbsConv_le.trans_lt (EReal.coe_lt_top _)) ?_ hn
   filter_upwards [eventually_gt_atTop (1 : ℝ)] with x hx
   have hx' : 1 < (x : ℂ).re := by rwa [ofReal_re]
@@ -160,7 +159,8 @@ theorem eq_of_LSeries_eq (hb : IsHalaszCoefficient κ f b)
 /-- Two logarithmic-derivative coefficients of the same function are equal, whatever their
 constants. -/
 theorem unique (hb : IsHalaszCoefficient κ f b) (hb' : IsHalaszCoefficient κ' f b') : b' = b :=
-  hb.eq_of_LSeries_eq (fun _ hs ↦ hb'.summable_coeff hs) fun _ hs ↦ (hb'.neg_deriv_div hs).symm
+  hb.eq_of_LSeries_eq ((hb'.summable_coeff (s := 2) (by norm_num)).abscissaOfAbsConv_le.trans_lt
+    (EReal.coe_lt_top _)) fun _ hs ↦ (hb'.neg_deriv_div hs).symm
 
 end IsHalaszCoefficient
 
@@ -171,6 +171,7 @@ noncomputable def halaszCoeff (f : ArithmeticFunction ℂ) : ArithmeticFunction 
   if h : ∃ κ b, IsHalaszCoefficient κ f b then h.choose_spec.choose else 0
 
 /-- `halaszCoeff f` is `0` when `f` has no logarithmic-derivative coefficient. -/
+@[simp]
 theorem halaszCoeff_of_not_exists (h : ¬∃ κ b, IsHalaszCoefficient κ f b) : halaszCoeff f = 0 :=
   dite_eq_right h
 
@@ -245,15 +246,18 @@ theorem isHalaszCoefficient_zeta :
 
 /-- **The constant function one is in `C(1)`.** The arithmetic function `ζ`, equal to `1` at
 every `n ≥ 1` and to `0` at `0`, belongs to `C(1)`. -/
+@[simp]
 theorem halaszCoefficientClass_zeta : HalaszCoefficientClass 1 (ζ : ArithmeticFunction ℂ) :=
   isHalaszCoefficient_zeta.halaszCoefficientClass one_pos isMultiplicative_zeta.natCast
 
 /-- The logarithmic-derivative coefficient of `ζ` is the von Mangoldt function. -/
+@[simp]
 theorem halaszCoeff_zeta (n : ℕ) : halaszCoeff (ζ : ArithmeticFunction ℂ) n = Λ n := by
   rw [isHalaszCoefficient_zeta.halaszCoeff_eq, coe_mk]
 
 /-- **The identity is in no class.** The arithmetic function `n ↦ n` belongs to no `C(κ)`: its
 `L`-series does not converge absolutely at `s = 3 / 2`. -/
+@[simp]
 theorem not_halaszCoefficientClass_id (κ : ℝ) :
     ¬HalaszCoefficientClass κ ((ArithmeticFunction.id : ArithmeticFunction ℕ) :
       ArithmeticFunction ℂ) := by
@@ -261,17 +265,13 @@ theorem not_halaszCoefficientClass_id (κ : ℝ) :
   have hs : (1 : ℝ) < ((3 / 2 : ℝ) : ℂ).re := by
     rw [ofReal_re]
     norm_num
-  have h32 : (3 / 2 : ℝ) = 1 / 2 + 1 := by norm_num
-  have hsum := (hb.summable hs).norm
-  have hterm (n : ℕ) : ‖LSeries.term ((ArithmeticFunction.id : ArithmeticFunction ℕ) :
-      ArithmeticFunction ℂ) ((3 / 2 : ℝ) : ℂ) n‖ = 1 / (n : ℝ) ^ (1 / 2 : ℝ) := by
-    rcases eq_or_ne n 0 with rfl | hn
-    · simp
-    have hn0 : (0 : ℝ) < n := Nat.cast_pos.2 (Nat.pos_of_ne_zero hn)
-    rw [LSeries.norm_term_eq, ite_eq_right hn, ofReal_re, natCoe_apply, id_apply,
-      Complex.norm_natCast, h32, Real.rpow_add_one hn0.ne']
-    field_simp
-  rw [funext hterm, Real.summable_one_div_nat_rpow] at hsum
+  have hfun : (⇑((ArithmeticFunction.id : ArithmeticFunction ℕ) : ArithmeticFunction ℂ)) =
+      fun n ↦ (1 : ℕ → ℂ) n * (n : ℂ) ^ (1 : ℂ) := by
+    funext n
+    simp
+  have hsum := hb.summable hs
+  rw [hfun, LSeries.LSeriesSummable_mul_natCast_cpow_iff, LSeriesSummable_one_iff, sub_re,
+    ofReal_re, one_re] at hsum
   norm_num at hsum
 
 end TauCeti
