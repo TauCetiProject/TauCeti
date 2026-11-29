@@ -245,6 +245,12 @@ lemma AdditiveInvariant.isAdditiveOn (a : AdditiveInvariant C G) (P : ObjectProp
     P.IsAdditiveOn a.obj :=
   (ObjectProperty.isAdditiveOn_iff P a.obj).2 fun _ hS _ _ _ ↦ a.map_shortExact hS
 
+omit [EssentiallySmall.{w} C] in
+/-- An additive invariant for abelian `K₀` vanishes on zero objects. -/
+theorem AdditiveInvariant.obj_eq_zero_of_isZero (a : AdditiveInvariant C G) {X : C}
+    (hX : IsZero X) : a.obj X = 0 :=
+  (a.isAdditiveOn ⊤).eq_zero_of_isZero hX
+
 /-- The homomorphism out of abelian `K₀` induced by an invariant additive on short exact
 sequences. -/
 noncomputable def lift (a : AdditiveInvariant C G) : AbelianK0 C →+ G :=

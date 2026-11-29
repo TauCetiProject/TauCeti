@@ -29,10 +29,10 @@ lie in the class, since the homology is isomorphic to `cokernel (kernel.lift S.g
 * `CategoryTheory.ObjectProperty.prop_homology_of_prop_X₂`: the homology of a short complex lies
   in a class closed under subobjects and quotients if its middle object does.
 * `CategoryTheory.ObjectProperty.prop_homology`: the same for the homology of a complex.
-* `CategoryTheory.ObjectProperty.prop_shortComplex_homology_of_isClosedUnderKernels`: the homology
+* `CategoryTheory.ObjectProperty.prop_homology_of_prop_X₁_of_prop_X₂_of_prop_X₃`: the homology
   of a short complex lies in a class closed under kernels and cokernels if all three terms of the
   short complex do.
-* `CategoryTheory.ObjectProperty.prop_homology_of_isClosedUnderKernels`: the same for the homology
+* `CategoryTheory.ObjectProperty.prop_homology_of_prop_X_prev_X_next`: the same for the homology
   of a homological complex.
 -/
 
@@ -75,7 +75,7 @@ variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] (P : ObjectProperty 
 /-- The homology of a short complex lies in a class of objects closed under kernels and
 cokernels, such as a weak Serre class, whenever all three terms of the short complex do: the
 homology identifies with `cokernel (kernel.lift S.g S.f S.zero)`. -/
-lemma prop_shortComplex_homology_of_isClosedUnderKernels {S : ShortComplex C} [S.HasHomology]
+lemma prop_homology_of_prop_X₁_of_prop_X₂_of_prop_X₃ {S : ShortComplex C} [S.HasHomology]
     [HasKernel S.g] [HasCokernel (kernel.lift S.g S.f S.zero)]
     (h₁ : P S.X₁) (h₂ : P S.X₂) (h₃ : P S.X₃) : P S.homology :=
   P.prop_of_iso S.homologyIsoCokernelLift.symm
@@ -83,12 +83,12 @@ lemma prop_shortComplex_homology_of_isClosedUnderKernels {S : ShortComplex C} [S
 
 /-- A property closed under kernels and cokernels passes to the degree-`i` homology of a
 homological complex whenever the terms at `c.prev i`, `i`, and `c.next i` lie in the class. -/
-lemma prop_homology_of_isClosedUnderKernels {ι : Type*} {c : ComplexShape ι}
+lemma prop_homology_of_prop_X_prev_X_next {ι : Type*} {c : ComplexShape ι}
     (K : HomologicalComplex C c) (i : ι) [K.HasHomology i]
     [HasKernel (K.sc i).g] [HasCokernel (kernel.lift (K.sc i).g (K.sc i).f (K.sc i).zero)]
     (h₁ : P (K.X (c.prev i))) (h₂ : P (K.X i)) (h₃ : P (K.X (c.next i))) :
     P (K.homology i) :=
-  P.prop_shortComplex_homology_of_isClosedUnderKernels (S := K.sc i) h₁ h₂ h₃
+  P.prop_homology_of_prop_X₁_of_prop_X₂_of_prop_X₃ (S := K.sc i) h₁ h₂ h₃
 
 end KernelsCokernels
 

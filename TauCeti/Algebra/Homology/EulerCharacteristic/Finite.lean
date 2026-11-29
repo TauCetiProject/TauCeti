@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Homology.Embedding.CochainComplex
 public import TauCeti.CategoryTheory.GrothendieckGroup.EulerCharacteristic
 
 import TauCeti.Algebra.Homology.EulerCharacteristic.ComplexShape
+import TauCeti.CategoryTheory.ObjectProperty.ContainsZero
 
 /-!
 # Euler--Poincaré for complexes of finitely generated modules
@@ -174,14 +175,12 @@ theorem eulerChar_eq_homologyEulerChar_of_finset {ι : Type*} {c : ComplexShape 
     (K : HomologicalComplex (ModuleCat.{v} R) c) (s : Finset ι)
     (hs : ∀ i : ι, i ∉ s → IsZero (K.X i)) (hK : ∀ i ∈ s, Module.Finite R (K.X i)) :
     K.eulerChar = K.homologyEulerChar := by
-  classical
   let F := forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R)
-  have hall : ∀ i : ι, Module.Finite R (K.X i) := fun i ↦
-    if hi : i ∈ s then hK i hi else
-      have := ModuleCat.subsingleton_of_isZero (hs i hi)
-      inferInstance
+  have hFG := (ModuleCat.isFG R).prop_of_mem_or_isZero hs
+    fun i hi ↦ (ModuleCat.isFG_iff _).2 (hK i hi)
+  have hall : ∀ i : ι, Module.Finite R (K.X i) := fun i ↦ (ModuleCat.isFG_iff _).1 (hFG i)
   let L : HomologicalComplex (FGModuleCat.{v} R) c :=
-    K.liftObjectProperty (ModuleCat.isFG R) fun i ↦ (ModuleCat.isFG_iff _).2 (hall i)
+    K.liftObjectProperty (ModuleCat.isFG R) hFG
   let e : (F.mapHomologicalComplex c).obj L ≅ K := K.liftFGModuleCatIso hall
   have hsL : ∀ i : ι, i ∉ s → IsZero (L.X i) := fun i hi ↦
     IsZero.of_full_of_faithful_of_isZero F (L.X i) (hs i hi)

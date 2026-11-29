@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.SpectralSequence.Basic
 public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 public import TauCeti.Algebra.Homology.ShortComplex.SerreClass
 
+import TauCeti.CategoryTheory.ObjectProperty.ContainsZero
 import TauCeti.CategoryTheory.ObjectProperty.Kernels
 
 /-!
@@ -101,7 +102,7 @@ lemma prop_page_X_of_forall [P.IsClosedUnderKernels] [P.IsClosedUnderCokernels]
   | base => exact h pq
   | succ r' hrr' ih =>
     exact P.prop_of_iso (E.iso r' (r' + 1) pq rfl (hr.trans hrr'))
-      (P.prop_homology_of_isClosedUnderKernels (E.page r' (hr.trans hrr')) pq (ih _) (ih _) (ih _))
+      (P.prop_homology_of_prop_X_prev_X_next (E.page r' (hr.trans hrr')) pq (ih _) (ih _) (ih _))
 
 /-- If page `r` vanishes outside a finite set `s` and its terms in `s` lie in a class `P`
 containing zero and closed under kernels and cokernels, then every term of every later page
@@ -111,10 +112,8 @@ lemma prop_page_X_of_finset [P.ContainsZero] [P.IsClosedUnderKernels] [P.IsClose
     (hs : ∀ pq : κ, pq ∉ s → IsZero ((E.page r hr).X pq))
     (hsP : ∀ pq ∈ s, P ((E.page r hr).X pq))
     (r' : ℤ) (hrr' : r ≤ r') (pq : κ) :
-    P ((E.page r' (hr.trans hrr')).X pq) := by
-  classical
-  exact E.prop_page_X_of_forall P hr
-    (fun i ↦ if hi : i ∈ s then hsP i hi else P.prop_of_isZero (hs i hi)) r' hrr' pq
+    P ((E.page r' (hr.trans hrr')).X pq) :=
+  E.prop_page_X_of_forall P hr (P.prop_of_mem_or_isZero hs hsP) r' hrr' pq
 
 variable [P.IsSerreClass]
 

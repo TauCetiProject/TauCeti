@@ -51,7 +51,10 @@ with its induced exact structure, under explicit closure hypotheses on the compl
 cohomology by the boundaries, and the terms extensions of the boundaries by the cocycles, so both
 lie in `P` too, and every short exact sequence used by the argument is a conflation of the
 subcategory. The statement is at the level of the complex: no derived category of the
-subcategory is formed. Both theorems run on one telescoping engine,
+subcategory is formed. The abelian Euler–Poincaré identity is obtained as a special case of the
+arbitrary-shape identity in `TauCeti.Algebra.Homology.EulerCharacteristic.ComplexShape`
+(`HomologicalComplex.sum_χ_smul_obj_X_eq_sum_χ_smul_obj_homology`), while the extension-closed
+(exact `K₀`) theorem runs on the telescoping engine
 `HomologicalComplex.sum_negOnePow_X_eq_sum_negOnePow_homology`, which needs of a function on
 objects only that it vanishes on zero objects and satisfies the degreewise homology relation.
 
@@ -65,10 +68,10 @@ objects only that it vanishes on zero objects and satisfies the degreewise homol
 ## Main results
 
 * `HomologicalComplex.sum_negOnePow_X_eq_sum_negOnePow_homology`: the telescoping argument for
-  any function on objects satisfying the degreewise homology relation.
+  any function on objects satisfying the degreewise homology relation, used for the extension-closed
+  (exact `K₀`) theorem.
 * `TauCeti.AbelianK0.AdditiveInvariant.obj_kernel_add_obj_kernel`: for a short complex `S` in an
-  abelian category, `v(ker S.g) + v(ker S.f) = v(S.homology) + v(S.X₁)`. This is the single
-  relation from which the telescoping argument runs.
+  abelian category, `v(ker S.g) + v(ker S.f) = v(S.homology) + v(S.X₁)`.
 * `TauCeti.AbelianK0.AdditiveInvariant.sum_negOnePow_obj_X_eq_sum_negOnePow_obj_homology`:
   **Euler–Poincaré**. A bounded complex has the same Euler characteristic computed from its terms
   and from its cohomology, for every invariant additive on short exact sequences.
@@ -163,8 +166,8 @@ strictly supported in degrees `a` to `b`, then over any finite range of degrees 
 `[a, b]` the alternating sum of the values of `w` on the terms equals the alternating sum of its
 values on the cohomology objects.
 
-This is the common engine of the Euler–Poincaré theorems: the homology relation holds for an
-invariant additive on all short exact sequences, and also for an invariant of an
+This engine drives the extension-closed Euler–Poincaré theorem below; the homology relation
+holds both for an invariant additive on all short exact sequences and for an invariant of an
 extension-closed subcategory when the boundaries and cohomology of `K` lie in that subcategory. -/
 theorem sum_negOnePow_X_eq_sum_negOnePow_homology (hzero : ∀ X : A, IsZero X → w X = 0)
     (hrel : ∀ i j k : ℤ, i + 1 = j → j + 1 = k →
@@ -254,9 +257,7 @@ theorem obj_kernel_d_eq_obj_homology (a : ℤ) [K.IsStrictlyGE a] :
     v.obj (kernel (K.d a (a + 1))) = v.obj (K.homology a) := by
   have h := obj_kernel_d_add_obj_kernel_d v K (a - 1) a (a + 1) (by omega) rfl
   have hX : IsZero (K.X (a - 1)) := K.isZero_of_isStrictlyGE a (a - 1) (by omega)
-  rw [(⊤ : ObjectProperty A).map_eq_zero_of_isZero (v.isAdditiveOn ⊤)
-      (isZero_kernel_of_isZero _ hX),
-    (⊤ : ObjectProperty A).map_eq_zero_of_isZero (v.isAdditiveOn ⊤) hX] at h
+  rw [v.obj_eq_zero_of_isZero (isZero_kernel_of_isZero _ hX), v.obj_eq_zero_of_isZero hX] at h
   simpa using h
 
 /-- **The Euler–Poincaré theorem for an additive invariant.** For a cochain complex that is

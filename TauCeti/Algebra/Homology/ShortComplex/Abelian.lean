@@ -26,7 +26,7 @@ Combining the two resulting short exact sequences `0 ⟶ ker g ⟶ X₂ ⟶ coim
 that is additive on short exact sequences in a class `P` containing zero and closed under kernels
 and cokernels satisfies the short-complex rank--nullity identity
 `v S.X₂ = v S.homology + v (Abelian.image S.f) + v (Abelian.image S.g)`
-(`CategoryTheory.ShortComplex.map_X₂_eq_add_image`).
+(`CategoryTheory.ShortComplex.additive_X₂_eq_homology_add_image_add_image`).
 -/
 
 public section
@@ -85,7 +85,7 @@ lemma homologyπ_comp_cokernelAbelianImageToKernelIsoHomology_inv (S : ShortComp
 class.** For a short complex `S = (X₁ ⟶ X₂ ⟶ X₃)` whose terms lie in a class `P` containing zero
 and closed under kernels and cokernels, any function `v` additive on short exact sequences in `P`
 satisfies `v X₂ = v (H S) + v (im f) + v (im g)`. -/
-theorem map_X₂_eq_add_image (S : ShortComplex C) (P : ObjectProperty C)
+theorem additive_X₂_eq_homology_add_image_add_image (S : ShortComplex C) (P : ObjectProperty C)
     [P.ContainsZero] [P.IsClosedUnderKernels] [P.IsClosedUnderCokernels]
     {G : Type*} [AddCommGroup G] (v : C → G) (hv : P.IsAdditiveOn v)
     (h₁ : P S.X₁) (h₂ : P S.X₂) (h₃ : P S.X₃) :
@@ -102,8 +102,8 @@ theorem map_X₂_eq_add_image (S : ShortComplex C) (P : ObjectProperty C)
   -- Short exact sequence `0 ⟶ im f ⟶ ker g ⟶ coker(im f ⟶ ker g) ⟶ 0`.
   have h₂' : v (kernel S.g) = v (Abelian.image S.f) + v (cokernel S.abelianImageToKernel) :=
     hv.map_shortExact (TauCeti.cokernelSequence_shortExact S.abelianImageToKernel) hImF hK hCok
-  rw [h₁', h₂', P.map_eq_of_iso hv (Abelian.coimageIsoImage S.g) hCoimG,
-    P.map_eq_of_iso hv S.cokernelAbelianImageToKernelIsoHomology hCok]
+  rw [h₁', h₂', hv.eq_of_iso (Abelian.coimageIsoImage S.g) hCoimG,
+    hv.eq_of_iso S.cokernelAbelianImageToKernelIsoHomology hCok]
   abel
 
 end CategoryTheory.ShortComplex

@@ -22,6 +22,7 @@ import TauCeti.Algebra.Homology.EulerCharacteristic.Finite
 import TauCeti.Algebra.Homology.SpectralSequence.Degeneration
 import TauCeti.Algebra.Homology.SpectralSequence.ModuleCat
 import TauCeti.Algebra.Homology.SpectralSequence.SerreClass
+import TauCeti.CategoryTheory.ObjectProperty.ContainsZero
 import TauCeti.CategoryTheory.ObjectProperty.Homology
 import TauCeti.CategoryTheory.ObjectProperty.Kernels
 
@@ -48,7 +49,7 @@ shows invariance of Mathlib's `HomologicalComplex.eulerChar` across pages
 
 ## References
 
-* Stacks Project, Tag 0BDW (the page-invariance step of Lemma 24.12).
+* Stacks Project, Tag 0BDW (Euler characteristics of spectral sequence pages).
 * Stacks Project, Tag 02MO and Tag 0754 (weak Serre subcategories).
 -/
 
@@ -65,11 +66,11 @@ section Abelian
 variable {C : Type u} [Category.{v} C] [Abelian C] {κ : Type*} {c : ℤ → ComplexShape κ}
   {r₀ : ℤ}
 
-/-- **The Euler characteristic of a page equals that of the next page** (Stacks Project, Tag 0BDW,
-page step of Lemma 24.12). Let `A` be a bidegree assignment, `P` a property containing zero and
-closed under kernels and cokernels (in particular, any weak Serre class), and `v : C → G` a
-function into an abelian group that is additive on short exact sequences in `P`. If page `r`
-vanishes outside a finite set `s` and its terms in `s` lie in `P`, then
+/-- **The Euler characteristic of a page equals that of the next page** (Stacks Project, Tag 0BDW).
+Let `A` be a bidegree assignment, `P` a property containing zero and closed under kernels and
+cokernels (in particular, any weak Serre class), and `v : C → G` a function into an abelian group
+that is additive on short exact sequences in `P`. If page `r` vanishes outside a finite set `s` and
+its terms in `s` lie in `P`, then
 
 ```text
 ∑ pq ∈ s, (-1)^(A.deg pq) • v ((E.page r hr).X pq) =
@@ -85,15 +86,13 @@ theorem sum_negOnePow_page_eq_sum_negOnePow_page_add_one
     (hsP : ∀ pq ∈ s, P ((E.page r hr).X pq)) :
     ∑ pq ∈ s, ((A.deg pq).negOnePow : ℤ) • v ((E.page r hr).X pq) =
       ∑ pq ∈ s, ((A.deg pq).negOnePow : ℤ) • v ((E.page (r + 1)).X pq) := by
-  classical
   let _ : (c r).EulerCharSigns := A.eulerCharSigns r hr
-  have hP : ∀ pq : κ, P ((E.page r hr).X pq) := fun pq ↦
-    if hpq : pq ∈ s then hsP pq hpq else P.prop_of_isZero (hs pq hpq)
+  have hP := P.prop_of_mem_or_isZero hs hsP
   have hsum := (E.page r hr).sum_χ_smul_X_eq_sum_χ_smul_homology P v hv s hs hsP
   simp only [BidegreeAssignment.eulerCharSigns_χ] at hsum
   refine hsum.trans (Finset.sum_congr rfl fun pq _ ↦ ?_)
-  rw [P.map_eq_of_iso hv (E.iso r (r + 1) pq rfl hr)
-    (P.prop_homology_of_isClosedUnderKernels (E.page r hr) pq (hP _) (hP _) (hP _))]
+  rw [hv.eq_of_iso (E.iso r (r + 1) pq rfl hr)
+    (P.prop_homology_of_prop_X_prev_X_next (E.page r hr) pq (hP _) (hP _) (hP _))]
 
 /-- **Invariance of the page Euler characteristic across later pages.** Under the hypotheses of
 `sum_negOnePow_page_eq_sum_negOnePow_page_add_one`, the alternating sum over `s` is unchanged on
@@ -160,8 +159,13 @@ theorem eulerChar_page_eq_eulerChar_page_add_one [HasRankNullity.{v} R]
     (hfg : ∀ pq ∈ s, Module.Finite R ((E.page r hr).X pq))
     (hχ : ∀ pq : κ, (c r).χ pq = (c (r + 1)).χ pq := by simp) :
     (E.page r hr).eulerChar = (E.page (r + 1)).eulerChar := by
-  rw [(E.page r hr).eulerChar_eq_homologyEulerChar_of_finset s hs hfg]
-  exact finsum_congr fun pq ↦ by
+  rw [(E.page r hr).eulerChar_eq_homologyEulerChar_of_finset s hs hfg,
+    HomologicalComplex.homologyEulerChar_eq_sum_finSet_of_finrankSupport_subset _ s
+      (HomologicalComplex.finrankSupport_homology_subset_of_isZero _ s hs),
+    HomologicalComplex.eulerChar_eq_sum_finSet_of_finrankSupport_subset _ s
+      (HomologicalComplex.finrankSupport_X_subset_of_isZero _ s
+        fun pq hpq ↦ E.isZero_page_X_of_le hr (hs pq hpq) (r + 1) (Int.le_add_one le_rfl))]
+  exact Finset.sum_congr rfl fun pq _ ↦ by
     rw [hχ pq, (E.iso r (r + 1) pq rfl hr).toLinearEquiv.finrank_eq]
 
 /-- **Invariance of Mathlib's `HomologicalComplex.eulerChar` across later pages** for a spectral

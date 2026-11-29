@@ -20,8 +20,9 @@ additive on short exact sequences whose terms lie in `P`
 v S.X₂ = v S.X₁ + v S.X₃.
 ```
 
-Then `v` vanishes on every zero object (`CategoryTheory.ObjectProperty.map_eq_zero_of_isZero`) and
-takes equal values on isomorphic objects in `P` (`CategoryTheory.ObjectProperty.map_eq_of_iso`).
+Then `v` vanishes on every zero object
+(`CategoryTheory.ObjectProperty.IsAdditiveOn.eq_zero_of_isZero`) and takes equal values on
+isomorphic objects in `P` (`CategoryTheory.ObjectProperty.IsAdditiveOn.eq_of_iso`).
 -/
 
 public section
@@ -58,13 +59,14 @@ lemma IsAdditiveOn.map_shortExact (hv : P.IsAdditiveOn v) {S : ShortComplex C} (
 
 end IsAdditiveOn
 
-variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] (P : ObjectProperty C)
+variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] {P : ObjectProperty C}
   [P.ContainsZero] [P.IsClosedUnderIsomorphisms]
   {G : Type*} [AddCommGroup G] {v : C → G}
 
 /-- A function into an abelian group that is additive on short exact sequences in `P` vanishes on
 every zero object, provided `P` contains zero and is closed under isomorphisms. -/
-lemma map_eq_zero_of_isZero (hv : P.IsAdditiveOn v) {Z : C} (hZ : IsZero Z) : v Z = 0 := by
+lemma IsAdditiveOn.eq_zero_of_isZero (hv : P.IsAdditiveOn v) {Z : C} (hZ : IsZero Z) :
+    v Z = 0 := by
   have hS : (ShortComplex.mk (𝟙 Z) (𝟙 Z) (hZ.eq_of_src _ _)).ShortExact :=
     { exact := ShortComplex.exact_of_isZero_X₂ _ hZ
       mono_f := inferInstance
@@ -74,7 +76,8 @@ lemma map_eq_zero_of_isZero (hv : P.IsAdditiveOn v) {Z : C} (hZ : IsZero Z) : v 
 
 /-- A function into an abelian group that is additive on short exact sequences in `P` takes the
 same value on isomorphic objects in `P`. -/
-lemma map_eq_of_iso (hv : P.IsAdditiveOn v) {X Y : C} (e : X ≅ Y) (hX : P X) : v X = v Y := by
+lemma IsAdditiveOn.eq_of_iso (hv : P.IsAdditiveOn v) {X Y : C} (e : X ≅ Y) (hX : P X) :
+    v X = v Y := by
   obtain ⟨Z, hZ, hPZ⟩ := P.exists_prop_of_containsZero
   let S : ShortComplex C := ShortComplex.mk e.hom (0 : Y ⟶ Z) (by simp)
   have hepi : Epi S.g := hZ.epi S.g
@@ -88,7 +91,7 @@ lemma map_eq_of_iso (hv : P.IsAdditiveOn v) {X Y : C} (e : X ≅ Y) (hX : P X) :
       epi_g := hepi }
   have h := hv.map_shortExact hS hX (P.prop_of_iso e hX) hPZ
   dsimp [S] at h
-  rw [P.map_eq_zero_of_isZero hv hZ, add_zero] at h
+  rw [hv.eq_zero_of_isZero hZ, add_zero] at h
   exact h.symm
 
 end CategoryTheory.ObjectProperty
