@@ -104,6 +104,21 @@ theorem strictAnti_targetParameter_iff {k κ g : ℕ} :
         have hgap : (0 : ℤ) < 2 * g := by omega
         nlinarith only [hgap]
 
+/-- Two ordered row entries are separated by the full gap if the later one lies in the tail
+and the first tail entry is at least a full gap below the stem. -/
+theorem gap_le_targetParameter_sub {k κ g i j : ℕ} (hκ : k ≤ k / 2 + κ + 1)
+    (hij : i < j) (hj : k ≤ j + 1) :
+    2 * (g : ℤ) ≤ targetParameter k κ g i - targetParameter k κ g j := by
+  rw [targetParameter_of_le_succ _ _ hj]
+  by_cases hi : i + 1 < k
+  · rw [targetParameter_of_succ_lt _ _ hi]
+    have hstem : -(κ : ℤ) ≤ (↑(k / 2) : ℤ) - 1 - (i : ℤ) := by omega
+    have htail : 0 ≤ ((j : ℤ) + 1 - k) * (2 * (g : ℤ)) := mul_nonneg (by omega) (by positivity)
+    nlinarith only [hstem, htail]
+  · rw [targetParameter_of_le_succ _ _ (by omega)]
+    have htail : 0 ≤ ((j : ℤ) - i - 1) * (2 * (g : ℤ)) := mul_nonneg (by omega) (by positivity)
+    nlinarith only [htail]
+
 /-- Every doubled row entry is at distance at least `2g` from the doubled negative lift centre
 `-2(κ + (2j + 1)g)` when `κ + 2jg` is at least `⌈k/2⌉ - 1`. -/
 theorem le_abs_two_mul_targetParameter_add {k κ g i j : ℕ}
