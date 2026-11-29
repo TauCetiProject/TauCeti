@@ -7,9 +7,12 @@ module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Finiteness.Defs
+public import Mathlib.RingTheory.Artinian.Module
+public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import Mathlib.RingTheory.Nilpotent.Lemmas
 
 import Mathlib.RingTheory.Finiteness.NilpotentKer
+import Mathlib.RingTheory.Ideal.Quotient.Nilpotent
 import Mathlib.RingTheory.Ideal.Quotient.PowTransition
 
 /-!
@@ -61,5 +64,14 @@ theorem moduleFinite_quotient_of_radical (I : Ideal A) (hI : (nilradical (A ⧸ 
     rw [← RingHom.ker_coe_toRingHom, Quotient.coe_factorₐ, Quotient.factor_ker, hrad]
   exact Module.finite_of_surjective_of_ker_le_nilradical _
     (Quotient.factor_surjective I.le_radical) hker.le (hker ▸ hI)
+
+/-- The reduced closed fibre of a finite algebra over a local ring is Artinian. -/
+theorem isArtinianRing_quotient_radical_map_maximalIdeal [IsLocalRing R] [Module.Finite R A] :
+    IsArtinianRing (A ⧸ ((IsLocalRing.maximalIdeal R).map (algebraMap R A)).radical) := by
+  let J := (IsLocalRing.maximalIdeal R).map (algebraMap R A)
+  let : Field (R ⧸ IsLocalRing.maximalIdeal R) := Ideal.Quotient.field (IsLocalRing.maximalIdeal R)
+  have : Module.Finite (R ⧸ IsLocalRing.maximalIdeal R) (A ⧸ J) := .of_restrictScalars_finite R _ _
+  have : IsArtinianRing (A ⧸ J) := IsArtinianRing.of_finite (R ⧸ IsLocalRing.maximalIdeal R) _
+  exact (Ideal.Quotient.factor_surjective (Ideal.le_radical (I := J))).isArtinianRing
 
 end Ideal
