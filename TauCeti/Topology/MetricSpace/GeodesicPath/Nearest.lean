@@ -1,0 +1,59 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Topology.MetricSpace.Length.Proper
+public import Mathlib.Topology.MetricSpace.HausdorffDistance
+
+/-!
+# Metric minimizers to closed sets
+
+A proper length space admits a distance-minimizing metric segment from a nearest point of
+a nonempty closed set. If the target lies outside the set, the segment leaves it immediately
+and never meets it again before reaching the target.
+-/
+
+public noncomputable section
+
+open Set Metric
+open scoped Topology
+
+namespace TauCeti
+
+variable {X : Type*} [MetricSpace X] [ProperSpace X] [IsLengthSpace X]
+
+/-- A closed set in a proper length space has a genuine nearest-point metric segment that
+avoids the set at every positive time when its target lies outside the set. -/
+theorem exists_isGeodesicSegment_infDist_of_isClosed {S : Set X} (hS : IsClosed S)
+    (hne : S.Nonempty) {q : X} (hq : q ∉ S) :
+    ∃ p ∈ S, ∃ γ : ℝ → X, IsGeodesicSegment γ p q ∧
+      dist p q = infDist q S ∧ ∀ t ∈ Ioc (0 : ℝ) 1, γ t ∉ S := by
+  let : IsGeodesicSpace X := isGeodesicSpace_of_properSpace
+  obtain ⟨p, hp, hmin⟩ := hS.exists_infDist_eq_dist hne q
+  obtain ⟨γ, hγ⟩ := IsGeodesicSpace.exists_isGeodesicSegment p q
+  refine ⟨p, hp, γ, hγ, (dist_comm p q).trans hmin.symm, ?_⟩
+  intro t ht hγt
+  have hd : 0 < dist p q := dist_pos.mpr fun heq ↦ hq (heq ▸ hp)
+  have hbound := infDist_le_dist_of_mem (x := q) hγt
+  rw [hmin, dist_comm q (γ t), hγ.dist_apply_target ⟨ht.1.le, ht.2⟩,
+    dist_comm q p] at hbound
+  nlinarith [ht.1]
+
+omit [ProperSpace X] [IsLengthSpace X] in
+/-- Every prefix of a genuine metric segment to a nearest point remains an actual
+nearest-set minimizing segment, with the exact affine distance parameter. -/
+theorem IsGeodesicSegment.infDist_apply_eq
+    {γ : ℝ → X} {p q : X} (hγ : IsGeodesicSegment γ p q) {S : Set X}
+    (hp : p ∈ S) (hmin : dist p q = infDist q S)
+    {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) : infDist (γ t) S = t * dist p q := by
+  apply le_antisymm
+  · exact (infDist_le_dist_of_mem hp).trans_eq
+      ((dist_comm _ _).trans (hγ.dist_source_apply ht))
+  · have hi := infDist_le_infDist_add_dist (x := q) (y := γ t) (s := S)
+    rw [← hmin, dist_comm q (γ t), hγ.dist_apply_target ht] at hi
+    nlinarith
+
+end TauCeti
