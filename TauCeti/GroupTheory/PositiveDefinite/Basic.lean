@@ -45,7 +45,8 @@ permanence of the Haagerup property under increasing unions and finite-index ove
 * `Matrix.PosSemidef.extend_subtype`: extension by zero from a subgroup.
 * `TauCeti.inducedFun`: the function induced from a subgroup of finite index along a section,
   with `TauCeti.posSemidef_inducedFun`, `TauCeti.inducedFun_one`,
-  `TauCeti.tendsto_inducedFun_cofinite`, `TauCeti.norm_inducedFun_sub_one_lt`,
+  `TauCeti.tendsto_inducedFun_cofinite`, `TauCeti.inducedFunSamples`,
+  `TauCeti.norm_inducedFun_sub_one_lt`, `TauCeti.norm_inducedFun_sub_one_lt_of_mem_samples`,
   `TauCeti.card_mul_one_sub_re_inducedFun`, and
   `TauCeti.one_sub_re_le_card_mul_one_sub_re_inducedFun`.
 
@@ -200,6 +201,13 @@ private theorem inducedFun_sub_one {s : G ⧸ H → G} (hs : ∀ x, (s x : G ⧸
   simp only [inducedFun_apply, hext, Finset.sum_sub_distrib, Finset.sum_const,
     Finset.card_univ, nsmul_eq_mul, mul_one, mul_sub, inv_mul_cancel₀ hcard]
 
+/-- The finite set of elements `(s (g • x))⁻¹ * g * s x` of `H` at which `inducedFun s φ` samples
+`φ` as `g` ranges over `F` and `x` ranges over `G ⧸ H`. -/
+def inducedFunSamples [DecidableEq H] {s : G ⧸ H → G} (hs : ∀ x, (s x : G ⧸ H) = x)
+    (F : Finset G) : Finset H :=
+  (F ×ˢ Finset.univ).image fun p : G × G ⧸ H ↦
+    ⟨(s (p.1 • p.2))⁻¹ * p.1 * s p.2, inv_mul_mul_mem_of_section hs p.1 p.2⟩
+
 /-- If `φ` is within `ε` of `1` at the finitely many elements `(s (g • x))⁻¹ * g * s x` of `H`, then
 the induced function is within `ε` of `1` at `g`. -/
 theorem norm_inducedFun_sub_one_lt {s : G ⧸ H → G} (hs : ∀ x, (s x : G ⧸ H) = x) {φ : H → 𝕜}
@@ -214,6 +222,15 @@ theorem norm_inducedFun_sub_one_lt {s : G ⧸ H → G} (hs : ∀ x, (s x : G ⧸
     _ < ∑ _x : G ⧸ H, ε := Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty fun x _ ↦ hφ x
     _ = Fintype.card (G ⧸ H) * ε := by simp
 
+/-- If `φ` is within `ε` of `1` on `inducedFunSamples hs F`, then `inducedFun s φ` is within `ε` of
+`1` on `F`. -/
+theorem norm_inducedFun_sub_one_lt_of_mem_samples [DecidableEq H] {s : G ⧸ H → G}
+    (hs : ∀ x, (s x : G ⧸ H) = x) {φ : H → 𝕜} {F : Finset G} {ε : ℝ}
+    (hφ : ∀ k ∈ inducedFunSamples hs F, ‖φ k - 1‖ < ε) :
+    ∀ g ∈ F, ‖inducedFun s φ g - 1‖ < ε :=
+  fun _ hg ↦ norm_inducedFun_sub_one_lt hs fun x ↦
+    hφ _ (Finset.mem_image.mpr ⟨(_, x), Finset.mem_product.mpr ⟨hg, Finset.mem_univ x⟩, rfl⟩)
+
 /-- For a section `s` of `G → G ⧸ H`, `[G : H] * (1 - re (inducedFun s φ g))` equals the sum of
 `1 - re (φ ((s (g • x))⁻¹ * g * s x))` over all cosets `x : G ⧸ H`. -/
 theorem card_mul_one_sub_re_inducedFun {s : G ⧸ H → G} (hs : ∀ x, (s x : G ⧸ H) = x)
@@ -221,13 +238,14 @@ theorem card_mul_one_sub_re_inducedFun {s : G ⧸ H → G} (hs : ∀ x, (s x : G
     (Fintype.card (G ⧸ H) : ℝ) * (1 - RCLike.re (inducedFun s φ g)) =
       ∑ x : G ⧸ H, (1 - RCLike.re (φ ⟨(s (g • x))⁻¹ * g * s x,
         inv_mul_mul_mem_of_section hs g x⟩)) := by
-  have hpos : (0 : ℝ) < Fintype.card (G ⧸ H) := Nat.cast_pos.mpr Fintype.card_pos
-  have hsub : 1 - RCLike.re (inducedFun s φ g) = -RCLike.re (inducedFun s φ g - 1) := by simp
-  have hcoe : (Fintype.card (G ⧸ H) : 𝕜)⁻¹ = (((Fintype.card (G ⧸ H) : ℝ)⁻¹ : ℝ) : 𝕜) := by
-    simp
-  rw [hsub, inducedFun_sub_one hs φ g, hcoe, RCLike.re_ofReal_mul, map_sum, mul_neg,
-    ← mul_assoc, mul_inv_cancel₀ hpos.ne', one_mul, ← Finset.sum_neg_distrib]
-  simp [map_sub, RCLike.one_re]
+  have hcard : (Fintype.card (G ⧸ H) : 𝕜) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
+  have hsum : (Fintype.card (G ⧸ H) : 𝕜) * (inducedFun s φ g - 1) =
+      ∑ x : G ⧸ H, (φ ⟨(s (g • x))⁻¹ * g * s x, inv_mul_mul_mem_of_section hs g x⟩ - 1) := by
+    rw [inducedFun_sub_one hs φ g, mul_inv_cancel_left₀ hcard]
+  have hre := congrArg (fun z : 𝕜 ↦ -RCLike.re z) hsum
+  have hnat : (Fintype.card (G ⧸ H) : 𝕜) = ((Fintype.card (G ⧸ H) : ℝ) : 𝕜) := by simp
+  rw [hnat, RCLike.re_ofReal_mul] at hre
+  simpa [map_sub, RCLike.one_re, map_sum, Finset.sum_neg_distrib, ← mul_neg, neg_sub] using hre
 
 /-- For a normalized positive-definite function `φ` on a finite-index subgroup `H` and a section
 `s` fixing the identity coset, `1 - re (φ h)` is bounded above by
@@ -236,9 +254,8 @@ theorem one_sub_re_le_card_mul_one_sub_re_inducedFun {s : G ⧸ H → G}
     (hs : ∀ x, (s x : G ⧸ H) = x) (hs1 : s ((1 : G) : G ⧸ H) = 1) {φ : H → 𝕜}
     (hφ : (of fun a b : H ↦ φ (a⁻¹ * b)).PosSemidef) (h1 : φ 1 = 1) (h : H) :
     1 - RCLike.re (φ h) ≤ (Fintype.card (G ⧸ H) : ℝ) * (1 - RCLike.re (inducedFun s φ h)) := by
-  have hsmul : (h : G) • ((1 : G) : G ⧸ H) = ((1 : G) : G ⧸ H) := by
-    rw [MulAction.Quotient.smul_mk, smul_eq_mul, mul_one]
-    exact QuotientGroup.eq.mpr (by simp)
+  have hsmul : (h : G) • ((1 : G) : G ⧸ H) = ((1 : G) : G ⧸ H) :=
+    MulAction.mem_stabilizer_iff.mp (by rw [MulAction.stabilizer_quotient H]; exact h.property)
   have hx₀ : (⟨(s ((h : G) • ((1 : G) : G ⧸ H)))⁻¹ * (h : G) * s ((1 : G) : G ⧸ H),
       inv_mul_mul_mem_of_section hs h ((1 : G) : G ⧸ H)⟩ : H) = h := by
     ext

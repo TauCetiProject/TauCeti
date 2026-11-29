@@ -8,7 +8,6 @@ module
 public import TauCeti.GroupTheory.PropertyT.Basic
 public import TauCeti.RepresentationTheory.Continuous.InvariantComplement
 public import TauCeti.RepresentationTheory.Continuous.Unitary.HilbertSum
-import Mathlib.Algebra.Group.Shrink
 import TauCeti.RepresentationTheory.Continuous.Basic
 import TauCeti.RepresentationTheory.Continuous.Unitary.PositiveDefinite
 
@@ -132,7 +131,7 @@ theorem IsKazhdanPair.map {G' : Type w} [Group G'] [DecidableEq G'] {Λ : Subgro
     ⟨ξ, hξ, fun g hg ↦ hF (f g) (Finset.mem_image_of_mem f hg)⟩
   rw [mem_invariants_restrict] at hv
   refine ⟨v, hv0, mem_invariants_restrict.mpr fun g hg ↦ ?_⟩
-  obtain ⟨x, hx, rfl⟩ := hg
+  obtain ⟨x, hx, rfl⟩ := Subgroup.mem_map.mp hg
   rw [← restrict_apply_apply ρ f]
   exact hv x hx
 
@@ -225,10 +224,13 @@ theorem IsKazhdanPair.of_universe [Small.{u} Γ] {Λ : Subgroup Γ} {F : Finset 
   let ξ₀ := hφ.gnsVector 1
   have hTξ₀ : T ξ₀ = ξ := by simp [T, ξ₀]
   have hξ₀_norm : ‖ξ₀‖ = 1 := by rw [← T.norm_map, hTξ₀, hξ]
-  have hTσ (g : Γ) (x : hφ.gnsSpace) : T (σ g x) = ρ g (T x) := by
-    dsimp only [σ, T, ρ₀]
-    rw [restrict_apply_apply, hφ.gnsIsometry_gnsRepresentation, restrict_apply_apply,
-      MulEquiv.coe_toMonoidHom, MulEquiv.coe_toMonoidHom, e.apply_symm_apply]
+  have hTσ (g : Γ) (x : hφ.gnsSpace) : T (σ g x) = ρ g (T x) := calc
+    T (σ g x) = T (hφ.gnsRepresentation (e.symm g) x) := by
+        simp only [σ, restrict_apply_apply, MulEquiv.coe_toMonoidHom]
+    _ = ρ₀ (e.symm g) (T x) := hφ.gnsIsometry_gnsRepresentation hρ₀ (fun _ ↦ rfl) (e.symm g) x
+    _ = ρ (e (e.symm g)) (T x) := by
+        simp only [ρ₀, restrict_apply_apply, MulEquiv.coe_toMonoidHom]
+    _ = ρ g (T x) := by rw [e.apply_symm_apply]
   have hξ₀_F (g : Γ) (hg : g ∈ F) : ‖σ g ξ₀ - ξ₀‖ < δ := by
     rw [← T.norm_map, map_sub, hTσ, hTξ₀]
     exact hF g hg

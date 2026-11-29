@@ -136,9 +136,11 @@ private theorem sub_mem_invariants_orthogonal_of_mem_closedConvexHull (hρ : ρ.
   rintro _ ⟨m, rfl⟩
   rw [Set.mem_ofPred_eq, Submodule.mem_orthogonal]
   intro u hu
-  rw [inner_sub_right]
-  nth_rw 2 [← hu m]
-  rw [hρ.inner_map_map, sub_self]
+  have hum : ρ m u = u := (mem_invariants u).mp hu m
+  have hinner : ⟪u, v⟫_𝕜 = ⟪u, ρ m v⟫_𝕜 := calc
+    ⟪u, v⟫_𝕜 = ⟪ρ m u, ρ m v⟫_𝕜 := (hρ.inner_map_map m u v).symm
+    _ = ⟪u, ρ m v⟫_𝕜 := by rw [hum]
+  rw [inner_sub_right, hinner, sub_self]
 
 /-- **Alaoglu–Birkhoff projection.** For a unitary representation `ρ` of a monoid `M` on a Hilbert
 space, the orthogonal projection of any vector `v` onto `ρ.invariants` lies in the closed real

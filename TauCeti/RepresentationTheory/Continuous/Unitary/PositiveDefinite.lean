@@ -260,15 +260,22 @@ theorem tendsto_inner_gnsRepresentation_of_tendsto_mul {ι : Type*} {l : Filter 
   have hS' : ∀ y ∈ S, Tendsto (fun i ↦ ⟪x, hφ.gnsRepresentation (s i) y⟫_𝕜) l (𝓝 0) := by
     intro y hy
     let f : ι → hφ.gnsSpace →L⋆[𝕜] 𝕜 := fun i ↦ innerSLFlip 𝕜 (hφ.gnsRepresentation (s i) y)
-    have hbound : ∀ᶠ i in l, ‖f i‖ ≤ ‖y‖ := Eventually.of_forall fun i ↦
-      (f i).opNorm_le_bound (norm_nonneg y) fun u ↦ by
-        simpa [f, hπ.norm_map, mul_comm] using norm_inner_le_norm u (hφ.gnsRepresentation (s i) y)
+    have hbound : ∀ᶠ i in l, ‖f i‖ ≤ ‖y‖ := Eventually.of_forall fun i ↦ calc
+      ‖f i‖ ≤ ‖innerSLFlip 𝕜 (E := hφ.gnsSpace)‖ * ‖hφ.gnsRepresentation (s i) y‖ :=
+        ContinuousLinearMap.le_opNorm _ _
+      _ = ‖innerSL 𝕜 (E := hφ.gnsSpace)‖ * ‖y‖ := by
+        rw [innerSLFlip, LinearIsometryEquiv.norm_map, hπ.norm_map]
+      _ ≤ 1 * ‖y‖ := mul_le_mul_of_nonneg_right (norm_innerSL_le 𝕜) (norm_nonneg y)
+      _ = ‖y‖ := one_mul _
     simpa [f] using ContinuousLinearMap.tendsto_apply_of_dense (g := 0) hD hbound
       (fun u hu ↦ by simpa [f] using hS u hu y hy) x
   let f : ι → hφ.gnsSpace →L[𝕜] 𝕜 := fun i ↦ (innerSL 𝕜 x).comp (hφ.gnsRepresentation (s i))
-  have hbound : ∀ᶠ i in l, ‖f i‖ ≤ ‖x‖ := Eventually.of_forall fun i ↦
-    (f i).opNorm_le_bound (norm_nonneg x) fun v ↦ by
-      simpa [f, hπ.norm_map] using norm_inner_le_norm x (hφ.gnsRepresentation (s i) v)
+  have hbound : ∀ᶠ i in l, ‖f i‖ ≤ ‖x‖ := Eventually.of_forall fun i ↦ calc
+    ‖f i‖ ≤ ‖innerSL 𝕜 x‖ * ‖hφ.gnsRepresentation (s i)‖ := ContinuousLinearMap.opNorm_comp_le _ _
+    _ ≤ ‖x‖ * 1 := by
+      rw [innerSL_apply_norm]
+      exact mul_le_mul_of_nonneg_left (hπ.norm_le_one (s i)) (norm_nonneg x)
+    _ = ‖x‖ := mul_one _
   simpa [f] using ContinuousLinearMap.tendsto_apply_of_dense (g := 0) hD hbound
     (fun v hv ↦ by simpa [f] using hS' v hv) y
 
@@ -292,7 +299,9 @@ theorem invariants_restrict_gnsRepresentation_eq_bot {ι K : Type*} {l : Filter 
     (hφ.gnsRepresentation.restrict f).invariants = ⊥ :=
   (Submodule.eq_bot_iff _).mpr fun v hv ↦
     hφ.eq_zero_of_eventually_gnsRepresentation_eq_self hs <|
-      Eventually.of_forall fun i ↦ by simpa using hv (s i)
+      Eventually.of_forall fun i ↦ by
+        simpa [ContRepresentation.restrict_apply_apply] using
+          (ContRepresentation.mem_invariants v).mp hv (s i)
 
 /-- If a positive-definite function vanishes at infinity, then so does every coefficient
 `g ↦ ⟪x, π g y⟫` of its GNS representation `π`. -/

@@ -167,9 +167,12 @@ theorem relativePropertyT_subgroupOf_iff_of_normal (Λ H : Subgroup Γ) [Λ.Norm
   have hΛNH : ((Λ.subgroupOf H).subgroupOf N_H).RelativePropertyT.{v} :=
     hΛH.subgroupOf.{v, v} N_H
   have hmap : ((Λ.subgroupOf H).subgroupOf N_H).map (H.subtype.comp N_H.subtype) = Λ ⊓ N := by
-    rw [← Subgroup.map_map, Subgroup.subgroupOf_map_subtype,
-      Subgroup.map_inf _ _ H.subtype H.subtype_injective, Subgroup.subgroupOf_map_subtype,
-      Subgroup.map_subgroupOf_eq_of_le H.normalCore_le, inf_assoc, inf_of_le_right H.normalCore_le]
+    ext g
+    simp only [Subgroup.mem_map, Subgroup.mem_subgroupOf, Subgroup.mem_inf,
+      MonoidHom.coe_comp, Function.comp_apply, Subgroup.coe_subtype]
+    refine ⟨?_, fun ⟨hgΛ, hgN⟩ ↦ ⟨⟨⟨g, H.normalCore_le hgN⟩, hgN⟩, hgΛ, rfl⟩⟩
+    rintro ⟨⟨⟨x, hxH⟩, hxN⟩, hxΛ, rfl⟩
+    exact ⟨hxΛ, hxN⟩
   have hinfT : (Λ ⊓ N).RelativePropertyT.{v} := by
     rw [← hmap]
     exact hΛNH.map (H.subtype.comp N_H.subtype)
@@ -236,15 +239,12 @@ private theorem forall_posSemidef_norm_sub_one_lt_subgroupOf {𝕜 : Type*} [RCL
   have hs1 : s x₀ = 1 := Function.update_self x₀ 1 Quotient.out
   intro ε hε
   obtain ⟨F, δ, hδ, hFδ⟩ := hΛ (ε ^ 2 / (2 * N)) (by positivity)
-  let c (g : Γ) (x : Γ ⧸ H) : H :=
-    ⟨(s (g • x))⁻¹ * g * s x, TauCeti.inv_mul_mul_mem_of_section hs g x⟩
-  let F_H : Finset H := F.biUnion fun g ↦ Finset.univ.image (c g)
-  refine ⟨F_H, δ, hδ, fun φ hφ h1 hφF h hh ↦ ?_⟩
-  -- Induce `φ` to `Γ` via `s`; closeness on `F_H` makes `ψ` close to `1` on `F`, hence on `Λ`.
+  refine ⟨TauCeti.inducedFunSamples hs F, δ, hδ, fun φ hφ h1 hφF h hh ↦ ?_⟩
+  -- Induce `φ` to `Γ` via `s`; closeness on `inducedFunSamples hs F` makes `ψ` close to `1` on `F`,
+  -- hence on `Λ`.
   let ψ : Γ → 𝕜 := TauCeti.inducedFun s φ
-  have hψF (g : Γ) (hg : g ∈ F) : ‖ψ g - 1‖ < δ :=
-    TauCeti.norm_inducedFun_sub_one_lt hs fun x ↦
-      hφF (c g x) (Finset.mem_biUnion.mpr ⟨g, hg, Finset.mem_image_of_mem _ (Finset.mem_univ x)⟩)
+  have hψF : ∀ g ∈ F, ‖ψ g - 1‖ < δ :=
+    TauCeti.norm_inducedFun_sub_one_lt_of_mem_samples hs hφF
   have hψh : ‖ψ (h : Γ) - 1‖ < ε ^ 2 / (2 * N) :=
     hFδ ψ (TauCeti.posSemidef_inducedFun s hφ) ((TauCeti.inducedFun_one s φ).trans h1) hψF h hh
   -- Convert the bound on `ψ h` back to `‖φ h - 1‖` via the real-part averaging inequality.

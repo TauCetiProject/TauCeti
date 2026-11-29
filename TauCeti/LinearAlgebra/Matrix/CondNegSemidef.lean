@@ -195,6 +195,12 @@ theorem isClosed_setOfPred_condNegSemidef [TopologicalSpace R] [IsTopologicalRin
     (isClosed_iInter fun x ↦ isClosed_iInter fun _ ↦ isClosed_le ?_ continuous_const)
   fun_prop [Finsupp.sum]
 
+/-- The additive submonoid of conditionally negative semidefinite matrices. -/
+private def condNegSemidefAddSubmonoid [IsOrderedAddMonoid R] : AddSubmonoid (Matrix n n R) where
+  carrier := {M | M.CondNegSemidef}
+  zero_mem' := condNegSemidef_zero
+  add_mem' ha hb := ha.add hb
+
 /-- A `HasSum` limit of conditionally negative semidefinite matrices is conditionally negative
 semidefinite. -/
 theorem CondNegSemidef.of_hasSum [TopologicalSpace R] [IsTopologicalRing R]
@@ -202,9 +208,7 @@ theorem CondNegSemidef.of_hasSum [TopologicalSpace R] [IsTopologicalRing R]
     {α : Type*} {f : α → Matrix n n R} {M : Matrix n n R} {L : SummationFilter α}
     [L.NeBot] (h : HasSum f M L) (hf : ∀ i, (f i).CondNegSemidef) :
     M.CondNegSemidef :=
-  isClosed_setOfPred_condNegSemidef.mem_of_tendsto h <| Eventually.of_forall fun _ ↦
-    Finset.sum_induction f CondNegSemidef (fun _ _ ha hb ↦ ha.add hb) condNegSemidef_zero
-      fun i _ ↦ hf i
+  h.mem (s := condNegSemidefAddSubmonoid) isClosed_setOfPred_condNegSemidef hf
 
 /-- A `tsum` of conditionally negative semidefinite matrices is conditionally negative
 semidefinite. -/
@@ -212,12 +216,8 @@ theorem CondNegSemidef.tsum [TopologicalSpace R] [IsTopologicalRing R]
     [ContinuousStar R] [OrderClosedTopology R] [IsOrderedAddMonoid R]
     {α : Type*} {f : α → Matrix n n R} {L : SummationFilter α}
     (hf : ∀ i, (f i).CondNegSemidef) :
-    (∑'[L] i, f i).CondNegSemidef := by
-  let S : AddSubmonoid (Matrix n n R) :=
-    { carrier := {M | M.CondNegSemidef}
-      zero_mem' := condNegSemidef_zero
-      add_mem' := fun ha hb ↦ ha.add hb }
-  exact tsum_mem (s := S) isClosed_setOfPred_condNegSemidef hf L
+    (∑'[L] i, f i).CondNegSemidef :=
+  tsum_mem (s := condNegSemidefAddSubmonoid) isClosed_setOfPred_condNegSemidef hf L
 
 /-- An entrywise summable `tsum` of conditionally negative semidefinite kernels is conditionally
 negative semidefinite. -/

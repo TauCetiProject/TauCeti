@@ -49,13 +49,10 @@ theorem HasHaagerupProperty.of_finiteIndex {H : Subgroup G} [H.FiniteIndex]
   let s : G ⧸ H → G := Quotient.out
   have hs (x : G ⧸ H) : (s x : G ⧸ H) = x := QuotientGroup.out_eq' x
   refine hasHaagerupProperty_iff.mpr fun F ε hε ↦ ?_
-  -- The finitely many elements of `H` at which the induced function samples `φ` on `F`.
-  let F' : Finset H := (F ×ˢ Finset.univ).image fun p : G × G ⧸ H ↦
-    ⟨(s (p.1 • p.2))⁻¹ * p.1 * s p.2, inv_mul_mul_mem_of_section hs p.1 p.2⟩
-  obtain ⟨φ, hpd, h1, hlim, hF'⟩ := hasHaagerupProperty_iff.mp hH F' ε hε
-  refine ⟨inducedFun s φ, posSemidef_inducedFun s hpd, by rw [inducedFun_one, h1],
-    tendsto_inducedFun_cofinite s hlim, fun g hg ↦ norm_inducedFun_sub_one_lt hs fun x ↦ ?_⟩
-  exact hF' _ (Finset.mem_image.mpr ⟨(g, x), Finset.mem_product.mpr ⟨hg, Finset.mem_univ x⟩, rfl⟩)
+  obtain ⟨φ, hpd, h1, hlim, hF'⟩ :=
+    hasHaagerupProperty_iff.mp hH (inducedFunSamples hs F) ε hε
+  exact ⟨inducedFun s φ, posSemidef_inducedFun s hpd, by rw [inducedFun_one, h1],
+    tendsto_inducedFun_cofinite s hlim, norm_inducedFun_sub_one_lt_of_mem_samples hs hF'⟩
 
 /-- A group has the Haagerup property if and only if a given subgroup of finite index has it. -/
 theorem hasHaagerupProperty_iff_of_finiteIndex (H : Subgroup G) [H.FiniteIndex] :

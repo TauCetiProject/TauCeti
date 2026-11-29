@@ -128,8 +128,8 @@ variable {R G V : Type*} [Ring R] [Group G] [AddCommGroup V] [TopologicalSpace V
 -- a `simpNF` violation. This is the `rw`-usable form of that normalization.
 /-- Membership in the invariants of `π|_S`, in terms of elements of `G` lying in `S`. -/
 theorem mem_invariants_restrict {π : ContRepresentation R G V} {S : Subgroup G} {v : V} :
-    v ∈ (π.restrict S.subtype).invariants ↔ ∀ s ∈ S, π s v = v :=
-  ⟨fun hv s hs ↦ hv ⟨s, hs⟩, fun hv s ↦ hv (s : G) s.property⟩
+    v ∈ (π.restrict S.subtype).invariants ↔ ∀ s ∈ S, π s v = v := by
+  simp [mem_invariants]
 
 /-- The trivial subgroup fixes everything. -/
 @[simp]
@@ -152,7 +152,11 @@ theorem apply_mem_invariants_restrict (π : ContRepresentation R G V) (S : Subgr
   intro s hs
   have hv' : π (g⁻¹ * s * g) v = v := hv _ ((‹S.Normal›).conj_mem' s hs g)
   have hg : s * g = g * (g⁻¹ * s * g) := by simp [mul_assoc]
-  rw [← mul_apply_eq_comp, ← map_mul, hg, map_mul, mul_apply_eq_comp, hv']
+  calc π s (π g v)
+      = π (s * g) v := by rw [← mul_apply_eq_comp, ← map_mul]
+    _ = π (g * (g⁻¹ * s * g)) v := by rw [hg]
+    _ = π g (π (g⁻¹ * s * g) v) := by rw [map_mul, mul_apply_eq_comp]
+    _ = π g v := by rw [hv']
 
 end RestrictionInvariants
 

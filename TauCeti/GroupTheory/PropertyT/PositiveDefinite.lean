@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.UniformSpace.UniformConvergence
 public import TauCeti.GroupTheory.PropertyT.KazhdanPair
 public import TauCeti.RepresentationTheory.Continuous.Unitary.PositiveDefinite
-import Mathlib.Order.Filter.AtTopBot.CountablyGenerated
 import TauCeti.Analysis.InnerProductSpace.UnitVector
 import TauCeti.Analysis.PositiveDefinite.Kernel.Schoenberg
 import TauCeti.Analysis.RCLike.Basic
@@ -275,10 +273,10 @@ private theorem tendsto_cexp_neg_tsum_mul_zero {A : ℕ → Finset Γ}
     refine Real.exp_le_exp.mpr ?_
     simp only [neg_mul, Complex.neg_re, Complex.re_ofReal_mul]
     nlinarith
-  have hexp0 : Tendsto (fun n : ℕ ↦ Real.exp (-(t * (ε₀ ^ 2 / 8)) * (n + 1 : ℝ))) atTop (𝓝 0) :=
-    Real.tendsto_exp_atBot.comp <|
-      (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds).const_mul_atTop_of_neg
-        (by nlinarith [sq_pos_of_pos hε₀])
+  have hexp0 : Tendsto (fun n : ℕ ↦ Real.exp (-(t * (ε₀ ^ 2 / 8)) * (n + 1 : ℝ))) atTop (𝓝 0) := by
+    simpa only [Function.comp_def, one_mul, neg_mul] using
+      (Real.tendsto_const_mul_exp_neg_mul_atTop 1 (by positivity : 0 < t * (ε₀ ^ 2 / 8))).comp
+        (tendsto_natCast_atTop_atTop.atTop_add (tendsto_const_nhds (x := (1 : ℝ))))
   exact squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _) hbound hexp0
 
 /-- **Jolissaint – Anantharaman–Popa exponential step.** For a subgroup `Λ` of a countable group
@@ -514,8 +512,7 @@ theorem relativePropertyT_iff_tendstoUniformlyOn (Λ : Subgroup Γ) :
     (fun g ↦ (hpt g).comp Filter.tendsto_comap)
   have hup : Tendsto (ULift.up.{w} : ℕ → ULift.{w} ℕ) atTop (Filter.comap ULift.down atTop) :=
     Filter.tendsto_comap_iff.mpr tendsto_id
-  rw [tendstoUniformlyOn_iff_tendsto] at hu ⊢
-  exact hu.comp (hup.prodMap tendsto_id)
+  exact hu.seq_tendstoUniformlyOn ULift.up hup
 
 end Countable
 
