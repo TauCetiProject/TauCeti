@@ -65,6 +65,19 @@ theorem mem_columnRowFixingSubgroup_iff : g ∈ columnRowFixingSubgroup R P Q �
   simp only [Subtype.forall]
   rfl
 
+/-- If even one standard row or column must be fixed, the only scalar matrix in the subgroup
+is the identity. -/
+@[simp]
+theorem scalar_mem_columnRowFixingSubgroup_iff (h : (P ∪ Q).Nonempty) {u : Rˣ} :
+    GeneralLinearGroup.scalar ι u ∈ columnRowFixingSubgroup R P Q ↔ u = 1 := by
+  refine ⟨fun hu ↦ Units.ext ?_, fun hu ↦ by simp [hu]⟩
+  obtain ⟨i, hi⟩ := h
+  obtain ⟨hc, hr⟩ := mem_columnRowFixingSubgroup_iff.mp hu
+  rw [Set.mem_union] at hi
+  rcases hi with hi | hi
+  · simpa [GeneralLinearGroup.coe_scalar, Matrix.scalar_apply] using hc i hi i
+  · simpa [GeneralLinearGroup.coe_scalar, Matrix.scalar_apply] using hr i hi i
+
 /-- Adding fixed columns and rows gives a smaller subgroup. -/
 theorem columnRowFixingSubgroup_le (hP : P ⊆ P') (hQ : Q ⊆ Q') :
     columnRowFixingSubgroup R P' Q' ≤ columnRowFixingSubgroup R P Q := by
