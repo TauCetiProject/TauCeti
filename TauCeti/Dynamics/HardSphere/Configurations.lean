@@ -38,11 +38,13 @@ def openHardCoreSet (ε : ℝ) (N : ℕ) : Set (Fin N → X × V) :=
   {Z | Pairwise fun i j ↦ ε < dist (Z i).1 (Z j).1}
 
 /-- Membership in the closed hard-core set is weak pairwise separation. -/
+@[simp]
 theorem mem_hardCoreSet_iff {Z : Fin N → X × V} :
     Z ∈ hardCoreSet ε N ↔ Pairwise fun i j ↦ ε ≤ dist (Z i).1 (Z j).1 := by
   rw [hardCoreSet, mem_ofPred_eq]
 
 /-- Membership in the open hard-core set is strict pairwise separation. -/
+@[simp]
 theorem mem_openHardCoreSet_iff {Z : Fin N → X × V} :
     Z ∈ openHardCoreSet ε N ↔ Pairwise fun i j ↦ ε < dist (Z i).1 (Z j).1 := by
   rw [openHardCoreSet, mem_ofPred_eq]
