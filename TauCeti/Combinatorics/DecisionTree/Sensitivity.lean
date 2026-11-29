@@ -108,7 +108,7 @@ theorem flipBlock_flipBlock_symmDiff (x : Fin n → Bool) (B C : Finset (Fin n))
 /-- Flipping the same block twice gives back the input. -/
 theorem flipBlock_flipBlock (x : Fin n → Bool) (B : Finset (Fin n)) :
     flipBlock (flipBlock x B) B = x := by
-  rw [flipBlock_flipBlock_symmDiff, symmDiff_self, bot_eq_empty, flipBlock_empty]
+  simp
 
 /-! ### Certificates and certificate complexity -/
 
