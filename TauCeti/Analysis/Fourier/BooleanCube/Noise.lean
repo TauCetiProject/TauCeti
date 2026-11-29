@@ -226,7 +226,8 @@ theorem noise_neg_left (ρ : ℝ) (f : (ι → ZMod 2) → ℝ) (x : ι → ZMod
 /-- On the cube of dimension `0` every noise operator is the identity. -/
 theorem noise_of_isEmpty [IsEmpty ι] (ρ : ℝ) (f : (ι → ZMod 2) → ℝ) : noise ρ f = f := by
   refine walshCoeff_injective (funext fun S ↦ ?_)
-  rw [walshCoeff_noise, S.eq_empty_of_isEmpty, card_empty, pow_zero, one_mul]
+  rw [walshCoeff_noise, S.eq_empty_of_isEmpty]
+  simp
 
 /-- **Self-adjointness.** The noise operator is self-adjoint for the uniform probability measure
 on the cube. -/
@@ -235,10 +236,11 @@ theorem expect_mul_noise_comm (ρ : ℝ) (f g : (ι → ZMod 2) → ℝ) :
   -- The matrix of the kernel is symmetric.
   have hM : (Matrix.of (noiseKernel (ι := ι) ρ))ᵀ = Matrix.of (noiseKernel ρ) := by
     ext x y
-    rw [Matrix.transpose_apply, Matrix.of_apply, Matrix.of_apply, noiseKernel_comm]
+    simpa only [Matrix.transpose_apply, Matrix.of_apply] using noiseKernel_comm ρ y x
   have h := Matrix.dotProduct_transpose_mulVec (Matrix.of (noiseKernel ρ)) g f
   rw [hM] at h
   simp only [Fintype.expect_eq_sum_div_card, noise_eq_mulVec]
+  -- Unfolding `dotProduct` turns `h` into the equality of the two sums over the cube.
   simpa only [dotProduct] using congrArg (· / (Fintype.card (ι → ZMod 2) : ℝ)) h
 
 /-- **Contraction.** For `|ρ| ≤ 1` and `1 ≤ p`, the noise operator does not increase the `L^p`
