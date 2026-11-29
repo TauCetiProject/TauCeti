@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Cone
 public import TauCeti.Geometry.Manifold.Instances.Sphere
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Extension
-import TauCeti.Topology.Algebra.Support
 
 /-!
 # Ambient realization of product tests on a cone
