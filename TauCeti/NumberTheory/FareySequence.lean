@@ -10,6 +10,7 @@ public import Mathlib.Data.Nat.Totient
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Data.Rat.Lemmas
+import TauCeti.Data.Rat.NumDenDvd
 
 /-!
 # Farey sequences
@@ -72,10 +73,9 @@ theorem mem_fareySeq : x ∈ fareySeq n ↔ 0 ≤ x ∧ x ≤ 1 ∧ x.den ≤ n 
     have hk0 : (0 : ℚ) < k := by exact_mod_cast hk1
     refine ⟨div_nonneg (Nat.cast_nonneg h) (Nat.cast_nonneg k),
       (div_le_one hk0).2 (by exact_mod_cast Nat.lt_succ_iff.1 hh), ?_⟩
-    have hdvd : ((h : ℚ) / k).den ∣ k := by
-      have h1 := Rat.den_dvd (h : ℤ) (k : ℤ)
-      rw [Rat.divInt_eq_div, Int.cast_natCast, Int.cast_natCast] at h1
-      exact Int.natCast_dvd_natCast.1 h1
+    have hdvd : ((h : ℚ) / k).den ∣ k :=
+      (Rat.den_dvd_iff_exists_eq_intCast_div (Nat.one_le_iff_ne_zero.mp hk1)).2
+        ⟨(h : ℤ), by rw [Int.cast_natCast]⟩
     exact (Nat.le_of_dvd hk1 hdvd).trans hkn
   · rintro ⟨h0, h1, hden⟩
     obtain ⟨hle, hdiv⟩ := natAbs_num_le_den_and_div_eq h0 h1
@@ -84,7 +84,7 @@ theorem mem_fareySeq : x ∈ fareySeq n ↔ 0 ≤ x ∧ x ≤ 1 ∧ x.den ≤ n 
 /-- `F_0` is empty. -/
 @[simp]
 theorem fareySeq_zero : fareySeq 0 = ∅ := by
-  rw [fareySeq, Icc_eq_empty_of_lt Nat.zero_lt_one, biUnion_empty]
+  simp [fareySeq]
 
 /-- `0` belongs to `F_n` for `n ≠ 0`. -/
 theorem zero_mem_fareySeq (hn : n ≠ 0) : (0 : ℚ) ∈ fareySeq n := by
@@ -100,15 +100,12 @@ theorem fareySeq_mono : Monotone fareySeq := fun _ _ hmn ↦
 
 /-- The Farey sequence is symmetric under `x ↦ 1 - x`. -/
 theorem one_sub_mem_fareySeq_iff : 1 - x ∈ fareySeq n ↔ x ∈ fareySeq n := by
-  rw [mem_fareySeq, mem_fareySeq, Rat.ofNat_sub_den, sub_nonneg, sub_le_self_iff]
-  tauto
+  simp [sub_nonneg, and_left_comm]
 
 /-- `F_1 = {0, 1}`. -/
 @[simp]
 theorem fareySeq_one : fareySeq 1 = {0, 1} := by
-  rw [fareySeq, Icc_self, singleton_biUnion, range_add_one, range_one, image_insert,
-    image_singleton]
-  simp [pair_comm]
+  simp [fareySeq, range_add_one, pair_comm]
 
 /-- For `k ≥ 2`, the rational numbers in `[0, 1]` of denominator `k` are the fractions `h / k`
 with `0 ≤ h < k` prime to `k`. -/
@@ -138,8 +135,9 @@ theorem fareySeq_succ (hn : n ≠ 0) :
     fareySeq (n + 1) = fareySeq n ∪
       ((range (n + 1)).filter (n + 1).Coprime).image fun h : ℕ ↦ (h : ℚ) / ((n + 1 : ℕ) : ℚ) := by
   ext x
-  rw [mem_union, mem_fareySeq, mem_fareySeq, mem_image,
-    exists_mem_filter_coprime_div_eq_iff (by omega), Nat.le_iff_lt_or_eq, Nat.lt_succ_iff]
+  simp only [mem_union, mem_fareySeq, mem_image,
+    exists_mem_filter_coprime_div_eq_iff (show 2 ≤ n + 1 by omega)]
+  rw [Nat.le_iff_lt_or_eq, Nat.lt_succ_iff]
   tauto
 
 /-- The fractions `h / k` with `0 ≤ h < k` prime to `k` are `φ(k)` in number. -/
