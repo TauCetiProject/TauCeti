@@ -49,6 +49,8 @@ of its localization at `p`.
   `primaryProj` and `primaryComponentEquivPadicIntTensor`.
 * `TauCeti.AddCommGroup.primaryProj_map` and `TauCeti.CommGroup.primaryProj_map`: naturality of
   `primaryProj` with respect to group homomorphisms.
+* `TauCeti.AddCommGroup.primaryProj_eq_zero_iff` and `TauCeti.CommGroup.primaryProj_eq_one_iff`:
+  kernel characterization of `primaryProj` by coprimality of element order with `p`.
 * `TauCeti.AddCommGroup.tmul_eq_zero_of_nsmul_eq_zero`: an element killed by an integer prime to
   `p` vanishes in `ℤ_p ⊗[ℤ] A`.
 * `TauCeti.AddCommGroup.tmul_eq_one_tmul_appr`: on an element killed by `p ^ N`, a `p`-adic
@@ -274,6 +276,39 @@ theorem primaryProj_map {B : Type*} [AddCommGroup B]
     simpa only [LinearMap.lTensor_tmul, AddMonoidHom.coe_toIntLinearMap] using hbase.symm
   exact congrArg Subtype.val ((primaryComponentEquivPadicIntTensor p B hB).injective hten)
 
+/-- The `p`-primary projection kills `x` if and only if the additive order of `x` is coprime to
+`p`. -/
+theorem primaryProj_eq_zero_iff (hA : AddMonoid.ExponentExists A) (x : A) :
+    primaryProj p A hA x = 0 ↔ Nat.Coprime (addOrderOf x) p := by
+  rw [← (primaryComponentEquivPadicIntTensor p A hA).map_eq_zero_iff,
+    primaryComponentEquivPadicIntTensor_primaryProj]
+  refine ⟨fun h0 ↦ ?_, fun hcop ↦
+    tmul_eq_zero_of_nsmul_eq_zero (hp.out.coprime_iff_not_dvd.mp hcop.symm)
+      (addOrderOf_nsmul_eq_zero x) 1⟩
+  obtain ⟨N, m, c, hm, hA_exp, hc, hmc⟩ := exists_idempotent_data (p := p) hA
+  have hret : (((1 : ℤ_[p]).appr N : ℤ) * c) • x = 0 := by
+    have := congrArg (tensorRetraction hA_exp hmc) h0
+    rwa [tensorRetraction_tmul, map_zero] at this
+  have h1 : (1 : ℤ_[p]).appr N = 1 % p ^ N := by
+    simpa using PadicInt.appr_natCast (p := p) 1 N
+  have hdvd1 : (p : ℤ) ^ N ∣ ((1 : ℤ_[p]).appr N : ℤ) - 1 := by
+    rw [h1]
+    exact dvd_sub_comm.mp (by exact_mod_cast (Nat.mod_modEq 1 (p ^ N)).dvd)
+  have hdiff : ((((1 : ℤ_[p]).appr N : ℤ) - 1) * c) • x = 0 :=
+    mul_zsmul_eq_zero hA_exp hmc hdvd1 x
+  have hcx : c • x = 0 := by
+    linear_combination (norm := module) hret - hdiff
+  obtain ⟨j, hj⟩ := hc
+  have hA' : ((p : ℤ) ^ N * m) • x = 0 := by exact_mod_cast hA_exp x
+  have hc' : c = (p : ℤ) ^ N * j + 1 := by linear_combination hj
+  have hmx : m • x = 0 := by
+    rw [← natCast_zsmul]
+    have hmcx : (m : ℤ) • c • x = 0 := by rw [hcx, smul_zero]
+    rw [hc'] at hmcx
+    linear_combination (norm := module) hmcx - j • hA'
+  exact (hp.out.coprime_iff_not_dvd.mpr hm).symm.coprime_dvd_left
+    (addOrderOf_dvd_of_nsmul_eq_zero hmx)
+
 end TauCeti.AddCommGroup
 
 namespace TauCeti.CommGroup
@@ -299,13 +334,23 @@ noncomputable def primaryProj (hG : Monoid.ExponentExists G) :
 
 variable {p G}
 
+/-- Coercion lemma identifying `CommGroup.primaryProj` with `AddCommGroup.primaryProj` on
+`Additive G`. -/
+private theorem ofMul_coe_primaryProj (hG : Monoid.ExponentExists G) (g : G) :
+    Additive.ofMul (primaryProj p G hG g : G) =
+      (TauCeti.AddCommGroup.primaryProj p (Additive G) hG.additive (Additive.ofMul g) :
+        Additive G) :=
+  rfl
+
 /-- Comparing `CommGroup.primaryProj` with `AddCommGroup.primaryComponentEquivPadicIntTensor`: the
 `p`-primary projection of `g` maps to `(1 : ℤ_[p]) ⊗ₜ[ℤ] Additive.ofMul g`. -/
 theorem primaryComponentEquivPadicIntTensor_primaryProj (hG : Monoid.ExponentExists G) (g : G) :
     TauCeti.AddCommGroup.primaryComponentEquivPadicIntTensor p (Additive G) hG.additive
         ⟨Additive.ofMul (primaryProj p G hG g : G), (primaryProj p G hG g).property⟩ =
       (1 : ℤ_[p]) ⊗ₜ[ℤ] Additive.ofMul g := by
-  simp [primaryProj]
+  rw [TauCeti.AddCommGroup.primaryComponentEquivPadicIntTensor_apply]
+  dsimp only
+  rw [ofMul_coe_primaryProj, TauCeti.AddCommGroup.one_tmul_primaryProj]
 
 /-- Canonical `simp`-normal form for the image of `CommGroup.primaryProj` in
 `ℤ_p ⊗[ℤ] Additive G`: together with `AddCommGroup.primaryComponentEquivPadicIntTensor_apply`,
@@ -315,7 +360,7 @@ this simplifies `primaryComponentEquivPadicIntTensor ... (primaryProj p G hG g)`
 theorem one_tmul_primaryProj (hG : Monoid.ExponentExists G) (g : G) :
     (1 : ℤ_[p]) ⊗ₜ[ℤ] Additive.ofMul (primaryProj p G hG g : G) =
       (1 : ℤ_[p]) ⊗ₜ[ℤ] Additive.ofMul g := by
-  simp [primaryProj]
+  rw [ofMul_coe_primaryProj, TauCeti.AddCommGroup.one_tmul_primaryProj]
 
 /-- `CommGroup.primaryProj` restricts to the identity on the `p`-primary component. -/
 @[simp]
@@ -323,18 +368,25 @@ theorem primaryProj_coe (hG : Monoid.ExponentExists G)
     (g : _root_.CommGroup.primaryComponent G p) :
     primaryProj p G hG (g : G) = g := by
   apply Subtype.ext
-  have h := TauCeti.AddCommGroup.primaryProj_coe (p := p) hG.additive
-    ⟨Additive.ofMul (g : G), g.property⟩
-  simpa [primaryProj] using congrArg (fun z : _root_.AddCommGroup.primaryComponent (Additive G) p ↦
-    Additive.toMul (z : Additive G)) h
+  apply Additive.ofMul.injective
+  rw [ofMul_coe_primaryProj]
+  exact congrArg Subtype.val (TauCeti.AddCommGroup.primaryProj_coe (p := p) hG.additive
+    ⟨Additive.ofMul (g : G), g.property⟩)
 
 /-- Any monoid homomorphism commutes with `CommGroup.primaryProj`. -/
 theorem primaryProj_map {H : Type*} [CommGroup H]
     (hG : Monoid.ExponentExists G) (hH : Monoid.ExponentExists H)
     (f : G →* H) (g : G) :
     (primaryProj p H hH (f g) : H) = f (primaryProj p G hG g : G) :=
-  congrArg Additive.toMul <|
+  Additive.ofMul.injective <|
     TauCeti.AddCommGroup.primaryProj_map (p := p) hG.additive hH.additive
       f.toAdditive (Additive.ofMul g)
+
+/-- The `p`-primary projection kills `g` if and only if `orderOf g` is coprime to `p`. -/
+theorem primaryProj_eq_one_iff (hG : Monoid.ExponentExists G) (g : G) :
+    primaryProj p G hG g = 1 ↔ Nat.Coprime (orderOf g) p := by
+  rw [← Subtype.coe_inj, OneMemClass.coe_one, ← Additive.ofMul.injective.eq_iff,
+    ofMul_coe_primaryProj, ofMul_one, ZeroMemClass.coe_eq_zero,
+    TauCeti.AddCommGroup.primaryProj_eq_zero_iff, addOrderOf_ofMul_eq_orderOf]
 
 end TauCeti.CommGroup

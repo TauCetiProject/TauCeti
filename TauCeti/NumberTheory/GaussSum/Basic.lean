@@ -71,7 +71,7 @@ then reindexing the Gauss sum by the Frobenius gives `g(χ ^ p, ψ) = g(χ, ψ)`
   characteristic `p`, `q = p ^ n` and `χ ^ q = χ`.
 * `TauCeti.apply_pow_char_of_trace`: `ψ (x ^ p) = ψ x` when `ψ` factors through the trace to
   `𝔽_p`.
-* `TauCeti.map_gaussSum_traceChar`: an endomorphism fixing `χ` and sending `ζ ↦ ζ ^ b` scales
+* `MulChar.map_gaussSum_traceChar`: an endomorphism fixing `χ` and sending `ζ ↦ ζ ^ b` scales
   `g(χ, AddChar.traceChar F hζ)` by `χ⁻¹ b`.
 * `MulChar.gaussSum_ringHomComp`: `g(f ∘ χ, f ∘ ψ) = f (g(χ, ψ))` for a ring homomorphism `f` of
   the coefficients.
@@ -328,14 +328,10 @@ theorem gaussSum_pow_char_left {R : Type*} [CommRing R] {p : ℕ} [CharP F p]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   simp [frobenius_def, hψ, MulChar.pow_apply' χ (Fact.out : p.Prime).ne_zero]
 
-end MulChar
-
-namespace TauCeti
-
 /-- Any ring endomorphism `τ` of `L` fixing the values of `χ` and sending `ζ ↦ ζ ^ b` scales the
 Gauss sum `g(χ, AddChar.traceChar F hζ)` by `χ⁻¹ b`. -/
 theorem map_gaussSum_traceChar {p : ℕ} [NeZero p] {F L : Type*} [CommRing F] [Fintype F]
-    [Algebra (ZMod p) F] [CommRing L] {ζ : L} (hζ : IsPrimitiveRoot ζ p) (χ : MulChar F L)
+    [Algebra (ZMod p) F] [CommRing L] (χ : MulChar F L) {ζ : L} (hζ : IsPrimitiveRoot ζ p)
     (τ : L →+* L) (b : (ZMod p)ˣ) (hτχ : ∀ t, τ (χ t) = χ t)
     (hτζ : τ ζ = ζ ^ (b : ZMod p).val) :
     τ (gaussSum χ (AddChar.traceChar F hζ)) =
@@ -356,4 +352,4 @@ theorem map_gaussSum_traceChar {p : ℕ} [NeZero p] {F L : Type*} [CommRing F] [
   rw [hτgs, gaussSum_mulShift_eq χ (AddChar.traceChar F hζ) u_b]
   simp only [u_b, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
 
-end TauCeti
+end MulChar

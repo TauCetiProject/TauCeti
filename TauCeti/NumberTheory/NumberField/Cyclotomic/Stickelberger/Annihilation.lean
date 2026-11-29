@@ -200,12 +200,8 @@ theorem exists_toPrincipalIdeal_eq_prod_zpow_of_isMaximal (m : ℕ) [NeZero m]
     rw [toPrincipalIdeal_stickelbergerGaussProduct m K hm P hP x, hx]
   · have hm1 : m = 1 := by have := NeZero.ne m; omega
     subst hm1
-    obtain ⟨x, hx⟩ := mem_stickelbergerIdeal.mp hy
-    rw [stickelberger_one, mul_zero] at hx
-    have hy0 : y = 0 :=
-      MonoidAlgebra.map_injective (Int.castRingHom ℚ : ℤ →+ ℚ) Int.cast_injective <| by
-        rw [← MonoidAlgebra.coe_mapRingHom, hx, map_zero]
-    subst hy0
+    rw [stickelbergerIdeal_one_eq_bot, Submodule.mem_bot] at hy
+    subst hy
     exact ⟨1, by simp⟩
 
 /-! ### Full annihilation of the cyclotomic class group -/
@@ -218,19 +214,23 @@ theorem stickelbergerIdeal_annihilates (m : ℕ) [NeZero m]
     (x : MonoidAlgebra ℤ (ZMod m)ˣ) (hx : x ∈ stickelbergerIdeal m)
     (c : ClassGroup (𝓞 K)) :
     (∏ a : (ZMod m)ˣ, cyclotomicClassGroupAction m K a c ^ x.coeff a) = 1 := by
-  -- Package the group-ring action of `x` as a `MonoidHom` on `ClassGroup (𝓞 K)`.
+  -- Obtain the group-ring action of `x` on `ClassGroup (𝓞 K)` from
+  -- `cyclotomicClassActionIntAlgHom`.
   let act : ClassGroup (𝓞 K) →* ClassGroup (𝓞 K) :=
-    ∏ a : (ZMod m)ˣ, (zpowGroupHom (x.coeff a)).comp (cyclotomicClassGroupAction m K a).toMonoidHom
+    MonoidHom.toAdditive.symm (cyclotomicClassActionIntAlgHom m K x).toAddMonoidHom
+  have hact_apply (d : ClassGroup (𝓞 K)) :
+      act d = ∏ a : (ZMod m)ˣ, cyclotomicClassGroupAction m K a d ^ x.coeff a := by
+    rw [MonoidHom.toAdditive_symm_apply_apply, LinearMap.toAddMonoidHom_coe,
+      cyclotomicClassActionIntAlgHom_apply, toMul_ofMul]
   -- Step 1: `act` kills every maximal ideal `P` with `(absNorm P).Coprime m`.
   have hprime (P : Ideal (𝓞 K)) [P.IsMaximal] (hP : (Ideal.absNorm P).Coprime m) :
       act (ClassGroup.mk0 ⟨P, mem_nonZeroDivisors_of_ne_zero (NeZero.ne _)⟩) = 1 := by
     obtain ⟨u, hu⟩ := exists_toPrincipalIdeal_eq_prod_zpow_of_isMaximal m K P hP hx
     have hmk := congrArg (ClassGroup.mk K) hu
     rw [ClassGroup.mk_toPrincipalIdeal, map_prod] at hmk
-    rw [MonoidHom.finsetProd_apply]
+    rw [hact_apply]
     refine (Finset.prod_congr rfl fun a _ ↦ ?_).trans hmk.symm
-    simp only [MonoidHom.comp_apply, zpowGroupHom_apply, MulEquiv.coe_toMonoidHom, map_zpow,
-      ClassGroup.mk_mk0 K, cyclotomicClassGroupAction_mk0]
+    simp only [map_zpow, ClassGroup.mk_mk0 K, cyclotomicClassGroupAction_mk0]
     exact congrArg (· ^ x.coeff a)
       (congrArg ClassGroup.mk0 (Subtype.ext (P.map_ringOfIntegers_mapRingEquiv _)))
   -- Step 2: By unique factorization, `act` kills every nonzero ideal `I` with
@@ -265,9 +265,18 @@ theorem stickelbergerIdeal_annihilates (m : ℕ) [NeZero m]
     rw [← hmk, ← ClassGroup.mk_mk0 K]
     exact congrArg (ClassGroup.mk K) (Units.ext (by simp [FractionalIdeal.coe_mk0]))
   have hact := hideal I hIcop hI0
-  rw [← hc] at hact
-  simpa only [act, MonoidHom.finsetProd_apply, MonoidHom.comp_apply, zpowGroupHom_apply,
-    MulEquiv.coe_toMonoidHom] using hact
+  rw [← hc, hact_apply] at hact
+  exact hact
+
+/-- Whenever `x ∈ stickelbergerIdeal m`, the integral group-ring endomorphism
+`cyclotomicClassActionIntAlgHom m K x` is zero. -/
+private theorem cyclotomicClassActionIntAlgHom_eq_zero (m : ℕ) [NeZero m]
+    (K : Type*) [Field K] [NumberField K] [IsCyclotomicExtension {m} ℚ K]
+    {x : MonoidAlgebra ℤ (ZMod m)ˣ} (hx : x ∈ stickelbergerIdeal m) :
+    cyclotomicClassActionIntAlgHom m K x = 0 := by
+  ext c
+  rw [LinearMap.zero_apply, ← ofMul_toMul c, cyclotomicClassActionIntAlgHom_apply,
+    stickelbergerIdeal_annihilates m K x hx, ofMul_one]
 
 /-! ### Scalar-extended and `p`-primary Stickelberger annihilation -/
 
@@ -280,11 +289,8 @@ theorem stickelbergerIdeal_annihilates_baseChange (R : Type*) [CommRing R]
     (z : R ⊗[ℤ] Additive (ClassGroup (𝓞 K))) :
     cyclotomicClassActionAlgHom R m K
       (MonoidAlgebra.mapRingHom (ZMod m)ˣ (Int.castRingHom R) x) z = 0 := by
-  have hint : cyclotomicClassActionIntAlgHom m K x = 0 := by
-    ext c
-    rw [LinearMap.zero_apply, ← ofMul_toMul c, cyclotomicClassActionIntAlgHom_apply,
-      stickelbergerIdeal_annihilates m K x hx, ofMul_one]
-  rw [cyclotomicClassActionAlgHom_mapRingHom_intCast, hint, map_zero, LinearMap.zero_apply]
+  rw [cyclotomicClassActionAlgHom_mapRingHom_intCast,
+    cyclotomicClassActionIntAlgHom_eq_zero m K hx, map_zero, LinearMap.zero_apply]
 
 /-- **Additive `p`-primary Stickelberger annihilation.** Every element of `stickelbergerIdeal m`
 annihilates `AddCommGroup.primaryComponent (Additive (ClassGroup (𝓞 K))) p`. -/
@@ -309,11 +315,10 @@ theorem subsingleton_classGroup_of_one_mem_stickelbergerIdeal (m : ℕ) [NeZero 
     (h1 : (1 : MonoidAlgebra ℤ (ZMod m)ˣ) ∈ stickelbergerIdeal m) :
     Subsingleton (ClassGroup (𝓞 K)) := by
   have htriv (c : ClassGroup (𝓞 K)) : c = 1 := by
-    have h := stickelbergerIdeal_annihilates m K 1 h1 c
-    classical
-    simpa only [MonoidAlgebra.one_def, MonoidAlgebra.coeff_single, Finsupp.single_apply,
-      pow_ite, zpow_one, zpow_zero, Finset.prod_ite_eq, Finset.mem_univ, ↓reduceIte, map_one,
-      MulAut.one_apply] using h
+    have h := congrArg (fun f ↦ f (Additive.ofMul c))
+      (cyclotomicClassActionIntAlgHom_eq_zero m K h1)
+    rw [map_one, one_apply_eq_self, LinearMap.zero_apply] at h
+    exact Additive.ofMul.injective h
   exact ⟨fun c₁ c₂ ↦ (htriv c₁).trans (htriv c₂).symm⟩
 
 /-- Whenever `1 ∈ stickelbergerIdeal m`, every `m`-th cyclotomic extension of `ℚ` has class number
@@ -329,17 +334,9 @@ theorem classNumber_eq_one_of_one_mem_stickelbergerIdeal (m : ℕ) [NeZero m]
 /- Sanity checks at conductors `m = 2` and `m = 3`: since `1 ∈ I_2` and `1 ∈ I_3`, Stickelberger's
 theorem immediately implies `classNumber K = 1`. -/
 example (K : Type*) [Field K] [NumberField K] [IsCyclotomicExtension {2} ℚ K] :
-    NumberField.classNumber K = 1 := by
-  have h1 : (1 : MonoidAlgebra ℤ (ZMod 2)ˣ) = smoothedStickelberger 2 2 := by
-    refine MonoidAlgebra.ext (Finsupp.ext fun c ↦ ?_)
-    have hc : c = 1 := Subsingleton.elim c 1
-    subst hc
-    simp only [MonoidAlgebra.coeff_one_one, coeff_smoothedStickelberger, inv_one, Units.val_one,
-      ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, mul_div_cancel_left₀, ZMod.natCast_val]
-    decide
-  exact classNumber_eq_one_of_one_mem_stickelbergerIdeal 2 K
-    (h1 ▸ mem_stickelbergerIdeal.2
-      ⟨2, by rw [map_ofNat]; exact mapRingHom_smoothedStickelberger_self 2⟩)
+    NumberField.classNumber K = 1 :=
+  classNumber_eq_one_of_one_mem_stickelbergerIdeal 2 K
+    (stickelbergerIdeal_two_eq_top ▸ Submodule.mem_top)
 
 example (K : Type*) [Field K] [NumberField K] [IsCyclotomicExtension {3} ℚ K] :
     NumberField.classNumber K = 1 :=

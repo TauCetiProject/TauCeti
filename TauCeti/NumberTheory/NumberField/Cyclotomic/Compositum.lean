@@ -6,6 +6,8 @@ Authors: Chris Birkbeck
 module
 
 public import Mathlib.NumberTheory.Cyclotomic.Gal
+import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
+import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Finrank
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
@@ -32,10 +34,15 @@ character — are *jointly* bijective:
   `IsCyclotomicExtension.galEquivProd_apply` computing both of its components,
   `IsCyclotomicExtension.restrictNormal_galEquivProd_symm` together with
   `IsCyclotomicExtension.autToPow_galEquivProd_symm` eliminating its inverse, and
-  `IsCyclotomicExtension.galEquivProd_symm_algebraMap` together with
-  `IsCyclotomicExtension.galEquivProd_symm_zeta` evaluating it on the base field and the
-  adjoined root. Those `simp` lemmas are the whole interface: no consumer needs the
+  `IsCyclotomicExtension.galEquivProd_symm_algebraMap`,
+  `IsCyclotomicExtension.galEquivProd_symm_zeta`, and
+  `IsCyclotomicExtension.galEquivProd_symm_fst_one_zeta` evaluating it on the base field and the
+  adjoined root. Those lemmas are the whole interface: no consumer needs the
   `MulEquiv.ofBijective` that packages the equivalence, in either direction.
+* `IsCyclotomicExtension.galEquivProd_symm_eq_of_isPrimitiveRoot` and
+  `IsCyclotomicExtension.autCongr_galEquivProd_symm`: independence of `(galEquivProd ...).symm`
+  from the choice of primitive `m`-th root of unity and conjugation equivariance under compatible
+  field isomorphisms.
 * `IsCyclotomicExtension.restrictScalars_eq_galEquivProd_symm_one`: every relative automorphism
   `ρ ∈ Gal(M/L)` corresponds under `galEquivProd` to `(1, hζ.autToPow L ρ)`.
 * `IsCyclotomicExtension.ker_autToPow_eq_comap_galEquivProd` and
@@ -299,6 +306,24 @@ theorem galEquivProd_symm_zeta (hcop : ((NumberField.discr L).natAbs).Coprime m)
   have hspec := hζ.autToPow_spec K ((galEquivProd K L M m hcop hζ).symm x)
   simpa [autToPow_galEquivProd_symm] using hspec.symm
 
+/-- Evaluating `(galEquivProd K L M m hcop hζ).symm (σ, 1)` on `ζ` fixes `ζ`. -/
+theorem galEquivProd_symm_fst_one_zeta (hcop : ((NumberField.discr L).natAbs).Coprime m)
+    {ζ : M} (hζ : IsPrimitiveRoot ζ m) (σ : Gal(L/K)) :
+    (galEquivProd K L M m hcop hζ).symm (σ, 1) ζ = ζ := by
+  rw [← hζ.autToPow_eq_one_iff, autToPow_galEquivProd_symm]
+
+/-- `(galEquivProd K L M m hcop hζ).symm` is independent of the choice of primitive `m`-th root
+of unity `ζ`. -/
+theorem galEquivProd_symm_eq_of_isPrimitiveRoot
+    (hcop : ((NumberField.discr L).natAbs).Coprime m)
+    {ζ ζ' : M} (hζ : IsPrimitiveRoot ζ m) (hζ' : IsPrimitiveRoot ζ' m)
+    (x : Gal(L/K) × (ZMod m)ˣ) :
+    (galEquivProd K L M m hcop hζ).symm x = (galEquivProd K L M m hcop hζ').symm x := by
+  apply (galEquivProd K L M m hcop hζ').injective
+  rw [MulEquiv.apply_symm_apply, galEquivProd_apply, restrictNormal_galEquivProd_symm,
+    hζ'.autToPow_eq_modularCyclotomicCharacter m K,
+    ← hζ.autToPow_eq_modularCyclotomicCharacter m K, autToPow_galEquivProd_symm]
+
 /-- **Relative automorphisms map to the second factor of `galEquivProd`.** Under the compositum
 isomorphism `Gal(M/K) ≃* Gal(L/K) × (ZMod m)ˣ`, every automorphism `ρ ∈ Gal(M/L)` corresponds to
 `(1, hζ.autToPow L ρ)`. -/
@@ -308,16 +333,12 @@ theorem restrictScalars_eq_galEquivProd_symm_one
     ρ.restrictScalars K =
       (galEquivProd K L M m hcop hζ).symm (1, hζ.autToPow L ρ) := by
   apply (galEquivProd K L M m hcop hζ).injective
-  have hres : (ρ.restrictScalars K).restrictNormal L = 1 := by
-    ext z
-    apply (algebraMap L M).injective
-    rw [AlgEquiv.restrictNormal_commutes (ρ.restrictScalars K) L z]
-    exact ρ.commutes z
+  have hres : (ρ.restrictScalars K).restrictNormal L = 1 :=
+    (AlgEquiv.restrictNormal_eq_one_iff_algebraMap K L M _).2 ρ.commutes
   have haut : hζ.autToPow K (ρ.restrictScalars K) = hζ.autToPow L ρ := by
-    have hpow : ζ ^ (hζ.autToPow K (ρ.restrictScalars K) : ZMod m).val =
-        ζ ^ (hζ.autToPow L ρ : ZMod m).val :=
-      (hζ.autToPow_spec K (ρ.restrictScalars K)).trans (hζ.autToPow_spec L ρ).symm
-    exact Units.ext (ZMod.val_injective _ (hζ.pow_inj (ZMod.val_lt _) (ZMod.val_lt _) hpow))
+    rw [hζ.autToPow_eq_modularCyclotomicCharacter m K,
+      hζ.autToPow_eq_modularCyclotomicCharacter m L]
+    rfl
   simp [hres, haut]
 
 /-- **The cyclotomic character's kernel is the first factor of the joint restriction.** The
@@ -362,5 +383,44 @@ theorem ker_restrictNormalHom_eq_comap_galEquivProd
   rw [AlgEquiv.restrictNormalHom, MonoidHom.mk'_apply]
 
 end Compositum
+
+/-- **Conjugation equivariance of `galEquivProd`.** Compatible `K`-isomorphisms `eL : L ≃ₐ[K] L'`
+and `eM : M ≃ₐ[K] M'` intertwine `(galEquivProd K L M ...).symm` and
+`(galEquivProd K L' M' ...).symm`. -/
+theorem autCongr_galEquivProd_symm
+    {K L M L' M' : Type*} [Field K] [Field L] [Field M] [Field L'] [Field M']
+    [Algebra K L] [Algebra K M] [Algebra L M] [IsScalarTower K L M]
+    [Algebra K L'] [Algebra K M'] [Algebra L' M'] [IsScalarTower K L' M']
+    [IsGalois K L] [IsGalois K L'] [NumberField K] [NumberField L] [NumberField L']
+    {m : ℕ} [NeZero m] [IsCyclotomicExtension {m} L M] [IsCyclotomicExtension {m} L' M']
+    (hcop : ((NumberField.discr L).natAbs).Coprime m)
+    (hcop' : ((NumberField.discr L').natAbs).Coprime m)
+    {ζ : M} (hζ : IsPrimitiveRoot ζ m)
+    (eL : L ≃ₐ[K] L') (eM : M ≃ₐ[K] M')
+    (heML : ∀ x : L, eM (algebraMap L M x) = algebraMap L' M' (eL x))
+    (x : Gal(L/K) × (ZMod m)ˣ) :
+    AlgEquiv.autCongr eM ((galEquivProd K L M m hcop hζ).symm x) =
+      (galEquivProd K L' M' m hcop' (hζ.map_of_injective eM.injective)).symm
+        (AlgEquiv.autCongr eL x.1, x.2) := by
+  let ζ' : M' := eM ζ
+  have hζ' : IsPrimitiveRoot ζ' m := hζ.map_of_injective eM.injective
+  have heM_symm (y : L') : eM.symm (algebraMap L' M' y) = algebraMap L M (eL.symm y) := by
+    apply eM.injective
+    rw [eM.apply_symm_apply, heML, eL.apply_symm_apply]
+  apply (galEquivProd K L' M' m hcop' hζ').injective
+  rw [MulEquiv.apply_symm_apply, galEquivProd_apply]
+  refine Prod.ext ?_ ?_
+  · ext y
+    apply (algebraMap L' M').injective
+    rw [AlgEquiv.restrictNormal_commutes]
+    simp only [AlgEquiv.autCongr_apply, AlgEquiv.trans_apply, heM_symm,
+      galEquivProd_symm_algebraMap, heML]
+  · apply Units.ext
+    apply ZMod.val_injective
+    apply hζ'.pow_inj (ZMod.val_lt _) (ZMod.val_lt _)
+    dsimp only
+    rw [hζ'.autToPow_spec K]
+    simp only [AlgEquiv.autCongr_apply, AlgEquiv.trans_apply, ζ', eM.symm_apply_apply,
+      galEquivProd_symm_zeta, map_pow]
 
 end IsCyclotomicExtension

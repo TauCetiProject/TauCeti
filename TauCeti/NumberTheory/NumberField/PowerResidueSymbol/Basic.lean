@@ -246,9 +246,8 @@ theorem map_powerResidueSymbol_quotientEquiv (P : Ideal (𝓞 K)) [P.IsMaximal]
     -- `σ ((x / P)_n)` is an `n`-th root of unity congruent to `τ x ^ ((N P - 1) / n)`.
     refine ((powerResidueSymbol_eq_iff (hN ▸ hP) ?_).mpr ?_).symm
     · rw [← map_pow, powerResidueSymbol_pow_eq_one hx, map_one]
-    · obtain ⟨α, rfl⟩ := Quotient.mk_surjective x
-      rw [quotientEquiv_mk, ← quotientEquiv_mk P (P.map (σ : 𝓞 K →+* 𝓞 L)) σ rfl,
-        mk_powerResidueSymbol hP, map_pow, hN, quotientEquiv_mk]
+    · rw [← quotientEquiv_mk P (P.map (σ : 𝓞 K →+* 𝓞 L)) σ rfl, mk_powerResidueSymbol hP,
+        map_pow, hN]
   · rw [powerResidueSymbol_of_not_coprime hP, powerResidueSymbol_of_not_coprime (hN ▸ hP),
       MulChar.map_one_apply σ τ]
 

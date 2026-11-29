@@ -18,6 +18,7 @@ import Mathlib.Algebra.Algebra.ZMod
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.FieldTheory.Galois.Basic
 import TauCeti.Algebra.Algebra.Equiv
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.NumberTheory.Cyclotomic.Basic
 import TauCeti.NumberTheory.GaussSum.Basic
@@ -84,25 +85,27 @@ open scoped Pointwise
 
 namespace TauCeti
 
-/-- If `P` is a maximal ideal of `𝓞 K` lying over `(p)` with `(Ideal.absNorm P).Coprime m`,
+/-- If `P` is an ideal of `𝓞 K` lying over `(p)` with `(Ideal.absNorm P).Coprime m`,
 then `p` is coprime to `discr K`. -/
 theorem coprime_natAbs_discr_of_liesOver {m : ℕ}
     (K : Type*) [Field K] [NumberField K] [IsCyclotomicExtension {m} ℚ K]
-    (P : Ideal (𝓞 K)) [P.IsMaximal] (hP : (Ideal.absNorm P).Coprime m)
+    (P : Ideal (𝓞 K)) (hP : (Ideal.absNorm P).Coprime m)
     (p : ℕ) [hp : Fact p.Prime] [P.LiesOver (Ideal.span {(p : ℤ)})] :
     ((NumberField.discr K).natAbs).Coprime p := by
-  have hNP : p ^ Ideal.inertiaDeg P ℤ = Ideal.absNorm P := Ideal.pow_inertiaDeg p P
-  have hpm : ¬ p ∣ m := (Nat.Prime.coprime_iff_not_dvd hp.out).1 <|
-    hP.coprime_dvd_left (hNP ▸ dvd_pow_self p (Ideal.inertiaDeg_pos P ℤ).ne')
-  exact ((Nat.Prime.coprime_iff_not_dvd hp.out).mpr fun hdvd ↦
-    hpm (prime_dvd_of_dvd_natAbs_discr K m hp.out hdvd)).symm
+  have hdvd : p ∣ Ideal.absNorm P := by
+    have h := Int.absNorm_under_dvd_absNorm P
+    rwa [← Ideal.over_def P (Ideal.span {(p : ℤ)}), Int.absNorm_span_singleton,
+      Int.natAbs_natCast] at h
+  have hpm : ¬ p ∣ m := (Nat.Prime.coprime_iff_not_dvd hp.out).1 (hP.coprime_dvd_left hdvd)
+  exact ((Nat.Prime.coprime_iff_not_dvd hp.out).mpr fun hdvd_discr ↦
+    hpm (prime_dvd_of_dvd_natAbs_discr K m hp.out hdvd_discr)).symm
 
 /-- The inverse of a multiplicative equivalence into a product sends elements of opposite factors
 `(a, 1)` and `(1, b)` to commuting elements. -/
 private theorem mulEquiv_symm_one_snd_mul_fst_one {G H₁ H₂ : Type*} [Monoid G] [Monoid H₁]
     [Monoid H₂] (e : G ≃* H₁ × H₂) (a : H₁) (b : H₂) :
     e.symm (1, b) * e.symm (a, 1) = e.symm (a, 1) * e.symm (1, b) :=
-  e.injective (by simp only [map_mul, MulEquiv.apply_symm_apply, Prod.mk_mul_mk, one_mul, mul_one])
+  (Commute.map (by simp [Commute, SemiconjBy] : Commute ((1, b) : H₁ × H₂) (a, 1)) e.symm).eq
 
 private theorem galEquivProd_symm_tau_gaussSum {m : ℕ} [NeZero m]
     {K L : Type*} [Field K] [NumberField K] [IsCyclotomicExtension {m} ℚ K] [IsGalois ℚ K]
@@ -131,7 +134,7 @@ private theorem galEquivProd_symm_tau_gaussSum {m : ℕ} [NeZero m]
   let u_b : (𝓞 K ⧸ P)ˣ := Units.map (algebraMap (ZMod p) (𝓞 K ⧸ P)).toMonoidHom b
   refine ⟨Ideal.powerResidueSymbol P m (u_b : 𝓞 K ⧸ P),
     Ideal.powerResidueSymbol_pow_eq_one u_b.ne_zero, ?_⟩
-  have hact := map_gaussSum_traceChar hζ χ τ.toRingHom b
+  have hact := χ.map_gaussSum_traceChar hζ τ.toRingHom b
     (fun t ↦ by simp [τ, χ, f])
     (IsCyclotomicExtension.galEquivProd_symm_zeta ℚ K L p hcop hζ (1, b))
   have hχinv : χ⁻¹ = (Ideal.powerResidueSymbol P m).ringHomComp f := by
@@ -228,6 +231,7 @@ theorem prod_galEquivProd_gaussSum_eq_of_isPrimitiveRoot (m : ℕ) [NeZero m]
               ((algebraMap K L).comp (algebraMap (𝓞 K) K)))
             (AddChar.traceChar (𝓞 K ⧸ P) hζ'))) ^ x.coeff a := by
   have : NeZero p := ⟨hp.out.ne_zero⟩
+  -- Step 1: Choose `b ∈ (ZMod p)ˣ` with `τ_b(ζ) = ζ'`.
   obtain ⟨k, hk_lt, hζk⟩ := hζ.eq_pow_of_pow_eq_one hζ'.pow_eq_one
   have hk_ne : k ≠ 0 := by
     rintro rfl
@@ -240,19 +244,7 @@ theorem prod_galEquivProd_gaussSum_eq_of_isPrimitiveRoot (m : ℕ) [NeZero m]
     simp [b, ZMod.coe_unitOfCoprime, Nat.mod_eq_of_lt hk_lt]
   let τ := (IsCyclotomicExtension.galEquivProd ℚ K L p hcop hζ).symm (1, b)
   have hτζ : τ ζ = ζ' := by rw [IsCyclotomicExtension.galEquivProd_symm_zeta, hb_val, hζk]
-  have hσ_eq (a : (ZMod m)ˣ) :
-      (IsCyclotomicExtension.galEquivProd ℚ K L p hcop hζ).symm ((galEquivZMod m K).symm a, 1) =
-        (IsCyclotomicExtension.galEquivProd ℚ K L p hcop hζ').symm
-          ((galEquivZMod m K).symm a, 1) := by
-    apply (IsCyclotomicExtension.galEquivProd ℚ K L p hcop hζ').injective
-    rw [MulEquiv.apply_symm_apply, IsCyclotomicExtension.galEquivProd_apply,
-      IsCyclotomicExtension.restrictNormal_galEquivProd_symm]
-    refine Prod.ext rfl ?_
-    rw [hζ'.autToPow_eq_one_iff, ← hζk, map_pow]
-    have hfix : (IsCyclotomicExtension.galEquivProd ℚ K L p hcop hζ).symm
-        ((galEquivZMod m K).symm a, 1) ζ = ζ := by
-      rw [← hζ.autToPow_eq_one_iff, IsCyclotomicExtension.autToPow_galEquivProd_symm]
-    rw [hfix]
+  -- Step 2: `τ` maps the Gauss sum for `ζ` to the Gauss sum for `ζ'`, fixing `K`-values.
   have hτg :
       τ (gaussSum
           ((Ideal.powerResidueSymbol P m)⁻¹.ringHomComp
@@ -263,27 +255,24 @@ theorem prod_galEquivProd_gaussSum_eq_of_isPrimitiveRoot (m : ℕ) [NeZero m]
             ((algebraMap K L).comp (algebraMap (𝓞 K) K)))
           (AddChar.traceChar (𝓞 K ⧸ P) hζ') := by
     refine (MulChar.gaussSum_ringHomComp _ _ τ.toRingHom).symm.trans ?_
-    congr 1
-    · ext t
-      simp only [MulChar.ringHomComp_apply, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-        RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, τ,
-        IsCyclotomicExtension.galEquivProd_symm_algebraMap, AlgEquiv.one_apply]
-    · ext t
-      simp only [MonoidHom.coe_compAddChar, Function.comp_apply, AddChar.traceChar_apply]
-      change τ (ζ ^ (Algebra.trace (ZMod p) (𝓞 K ⧸ P) t).val) =
-        ζ' ^ (Algebra.trace (ZMod p) (𝓞 K ⧸ P) t).val
-      rw [map_pow, hτζ]
+    have hτψ : τ.toRingHom.compAddChar (AddChar.traceChar (𝓞 K ⧸ P) hζ) =
+        AddChar.traceChar (𝓞 K ⧸ P) hζ' := by
+      rw [AddChar.compAddChar_traceChar hζ τ.toRingHom.injective]
+      simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv,
+        hτζ]
+    rw [hτψ]
+    refine congrArg (gaussSum · (AddChar.traceChar (𝓞 K ⧸ P) hζ')) (MulChar.ext fun t ↦ ?_)
+    simp only [MulChar.ringHomComp_apply, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
+      RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, τ,
+      IsCyclotomicExtension.galEquivProd_symm_algebraMap, AlgEquiv.one_apply]
+  -- Step 3: `τ` fixes the weighted product and commutes with `σ_a`, which is `ζ`-independent.
   refine (galEquivProd_symm_tau_prod_gaussSum P hcop hζ b hx).symm.trans ?_
   rw [map_prod]
   refine Finset.prod_congr rfl fun a _ ↦ ?_
-  have hcomm :
-      τ * (IsCyclotomicExtension.galEquivProd ℚ K L p hcop hζ).symm
-          ((galEquivZMod m K).symm a, 1) =
-        (IsCyclotomicExtension.galEquivProd ℚ K L p hcop hζ).symm
-          ((galEquivZMod m K).symm a, 1) * τ :=
-    mulEquiv_symm_one_snd_mul_fst_one (IsCyclotomicExtension.galEquivProd ℚ K L p hcop hζ)
-      ((galEquivZMod m K).symm a) b
-  rw [map_zpow₀, ← AlgEquiv.mul_apply, hcomm, AlgEquiv.mul_apply, hτg, hσ_eq a]
+  have hcomm := mulEquiv_symm_one_snd_mul_fst_one
+    (IsCyclotomicExtension.galEquivProd ℚ K L p hcop hζ) ((galEquivZMod m K).symm a) b
+  rw [map_zpow₀, ← AlgEquiv.mul_apply, hcomm, AlgEquiv.mul_apply, hτg,
+    IsCyclotomicExtension.galEquivProd_symm_eq_of_isPrimitiveRoot ℚ K L p hcop hζ hζ']
 
 /-- Galois conjugation compatibility for `galEquivProd.symm ((galEquivZMod m _).symm a, 1)`
 along a `ℚ`-algebra isomorphism `eL : L ≃ₐ[ℚ] L'` extending `e : K ≃ₐ[ℚ] K'`. -/
@@ -304,31 +293,15 @@ private theorem algEquiv_map_galEquivProd_symm {m : ℕ} [NeZero m]
           (hζ.map_of_injective eL.injective)).symm
         ((galEquivZMod m K').symm a, 1) (eL y) := by
   have : NeZero p := ⟨hp.out.ne_zero⟩
-  let ζ₀ : L' := eL ζ
-  have hζ₀ : IsPrimitiveRoot ζ₀ p := hζ.map_of_injective eL.injective
-  have heL_symm_K' (k' : K') : eL.symm (algebraMap K' L' k') = algebraMap K L (e.symm k') := by
-    apply eL.injective
-    rw [eL.apply_symm_apply, heL_K, e.apply_symm_apply]
-  let σ' : Gal(L'/ℚ) := AlgEquiv.autCongr eL
-    ((IsCyclotomicExtension.galEquivProd ℚ K L p hcop hζ).symm ((galEquivZMod m K).symm a, 1))
-  have hσ' : σ' = (IsCyclotomicExtension.galEquivProd ℚ K' L' p hcop' hζ₀).symm
-      ((galEquivZMod m K').symm a, 1) := by
-    apply (IsCyclotomicExtension.galEquivProd ℚ K' L' p hcop' hζ₀).injective
-    rw [MulEquiv.apply_symm_apply, IsCyclotomicExtension.galEquivProd_apply]
-    refine Prod.ext ?_ ?_
-    · ext k'
-      apply (algebraMap K' L').injective
-      rw [AlgEquiv.restrictNormal_commutes]
-      simp only [σ', AlgEquiv.autCongr_apply, AlgEquiv.trans_apply]
-      rw [heL_symm_K', IsCyclotomicExtension.galEquivProd_symm_algebraMap, heL_K,
-        e.map_galEquivZMod_symm, e.apply_symm_apply]
-    · rw [hζ₀.autToPow_eq_one_iff]
-      simp only [σ', AlgEquiv.autCongr_apply, AlgEquiv.trans_apply, ζ₀, eL.symm_apply_apply]
-      have hfix : (IsCyclotomicExtension.galEquivProd ℚ K L p hcop hζ).symm
-          ((galEquivZMod m K).symm a, 1) ζ = ζ := by
-        rw [← hζ.autToPow_eq_one_iff, IsCyclotomicExtension.autToPow_galEquivProd_symm]
-      rw [hfix]
-  simpa [σ'] using congrArg (· (eL y)) hσ'
+  have haut := IsCyclotomicExtension.autCongr_galEquivProd_symm hcop hcop' hζ e eL heL_K
+    ((galEquivZMod m K).symm a, 1)
+  have hconj : AlgEquiv.autCongr e ((galEquivZMod m K).symm a) = (galEquivZMod m K').symm a := by
+    ext k'
+    simp only [AlgEquiv.autCongr_apply, AlgEquiv.trans_apply]
+    rw [e.map_galEquivZMod_symm, e.apply_symm_apply]
+  rw [hconj] at haut
+  have h := congrArg (· (eL y)) haut
+  simpa only [AlgEquiv.autCongr_apply, AlgEquiv.trans_apply, eL.symm_apply_apply] using h
 
 /-- Transporting the native Gauss sum over `𝓞 K ⧸ P` along `eL : L ≃ₐ[ℚ] L'` extending
 `e : K ≃ₐ[ℚ] K'` sends it to the Gauss sum over `𝓞 K' ⧸ P'`. -/
@@ -360,29 +333,27 @@ private theorem map_gaussSum_traceChar_of_algEquiv {m : ℕ} [NeZero m]
   let eQ_alg : (𝓞 K ⧸ P) ≃ₐ[ZMod p] (𝓞 K' ⧸ P') := AlgEquiv.ofRingEquiv (f := eQ) fun r ↦ by
     rw [← ZMod.natCast_zmod_val r, map_natCast, map_natCast, map_natCast]
   refine (MulChar.gaussSum_ringHomComp _ _ eL.toRingHom).symm.trans ?_
-  rw [gaussSum, gaussSum]
+  rw [AddChar.compAddChar_traceChar hζ eL.toRingHom.injective, gaussSum, gaussSum]
   refine Fintype.sum_equiv eQ.toEquiv _ _ fun t ↦ ?_
   congr 1
-  · obtain ⟨α, rfl⟩ := Ideal.Quotient.mk_surjective t
-    have heO_L (z : 𝓞 K) :
+  · have heO_L (z : 𝓞 K) :
         eL (algebraMap K L (algebraMap (𝓞 K) K z)) =
           algebraMap K' L' (algebraMap (𝓞 K') K' (eO z)) := by
       rw [heL_K, ← NumberField.RingOfIntegers.coe_eq_algebraMap,
         ← NumberField.RingOfIntegers.coe_eq_algebraMap,
         NumberField.RingOfIntegers.mapRingEquiv_apply, AlgEquiv.coe_toRingEquiv]
     have hinv :
-        eO ((Ideal.powerResidueSymbol P m)⁻¹ (Ideal.Quotient.mk P α)) =
-          (Ideal.powerResidueSymbol P' m)⁻¹ (eQ (Ideal.Quotient.mk P α)) :=
+        eO ((Ideal.powerResidueSymbol P m)⁻¹ t) =
+          (Ideal.powerResidueSymbol P' m)⁻¹ (eQ t) :=
       MulChar.map_inv_apply_of_map_apply (f := eO.toRingHom)
-        (Ideal.map_powerResidueSymbol_quotientEquiv P eO P' hPP') (Ideal.Quotient.mk P α)
+        (Ideal.map_powerResidueSymbol_quotientEquiv P eO P' hPP') t
     simp only [MulChar.ringHomComp_apply, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
       RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, heO_L, hinv, RingEquiv.toEquiv_eq_coe,
-      RingEquiv.coe_toEquiv, eQ, Ideal.quotientEquiv_mk]
+      RingEquiv.coe_toEquiv]
   · have heQ_alg_apply : eQ t = eQ_alg t := (AlgEquiv.ofRingEquiv_apply _ t).symm
-    simp only [MonoidHom.coe_compAddChar, Function.comp_apply, AddChar.traceChar_apply,
-      RingEquiv.toEquiv_eq_coe, RingEquiv.coe_toEquiv, heQ_alg_apply,
-      Algebra.trace_eq_of_algEquiv eQ_alg t]
-    exact map_pow eL ζ _
+    simp only [RingEquiv.toEquiv_eq_coe, RingEquiv.coe_toEquiv, heQ_alg_apply,
+      AddChar.traceChar_apply_algEquiv]
+    rfl
 
 private theorem exists_algEquiv_map_prod_galEquivProd_gaussSum {m : ℕ} [NeZero m]
     {K K' : Type*} [Field K] [NumberField K] [IsCyclotomicExtension {m} ℚ K] [IsGalois ℚ K]
@@ -426,13 +397,14 @@ private theorem exists_algEquiv_map_prod_galEquivProd_gaussSum {m : ℕ} [NeZero
       RingHom.coe_coe, AlgEquiv.coe_toRingEquiv]
   have hcyc : IsCyclotomicExtension {p} K L' :=
     IsCyclotomicExtension.of_algEquiv e he_alg
+  have _ : IsScalarTower ℚ K L' := IsScalarTower.of_algebraMap_eq' <| by
+    ext q
+    simp [IsScalarTower.algebraMap_apply ℚ K' L']
   -- Step 2: Lift `e` to a `ℚ`-algebra isomorphism `eL : L ≃ₐ[ℚ] L'`.
   let eL_K : L ≃ₐ[K] L' := IsCyclotomicExtension.algEquiv {p} K L L'
-  let eL : L ≃ₐ[ℚ] L' := AlgEquiv.ofRingEquiv (f := eL_K.toRingEquiv) fun q ↦ by
-    rw [AlgEquiv.coe_toRingEquiv, IsScalarTower.algebraMap_apply ℚ K L, eL_K.commutes, he_alg,
-      AlgEquiv.commutes, ← IsScalarTower.algebraMap_apply ℚ K' L']
+  let eL : L ≃ₐ[ℚ] L' := eL_K.restrictScalars ℚ
   have heL_K (k : K) : eL (algebraMap K L k) = algebraMap K' L' (e k) := by
-    rw [AlgEquiv.ofRingEquiv_apply, AlgEquiv.coe_toRingEquiv, eL_K.commutes, he_alg]
+    rw [AlgEquiv.restrictScalars_apply, eL_K.commutes, he_alg]
   refine ⟨eL, heL_K, ?_⟩
   -- Step 3: Transport each Galois conjugate and Gauss sum, then switch `eL ζ` to `ζ'`.
   have hζ₀ : IsPrimitiveRoot (eL ζ) p := hζ.map_of_injective eL.injective
@@ -510,32 +482,42 @@ private theorem withCanonicalCompositum.{u} {m : ℕ}
   intro _ L _ _ _ _ _ _ _ _ _ _ hcop ζ hζ
   exact h hcop hζ
 
-private noncomputable def canonicalGaussProdHom (m : ℕ) [NeZero m]
-    (K : Type*) [Field K] [NumberField K] [IsCyclotomicExtension {m} ℚ K]
-    (P : Ideal (𝓞 K)) [P.IsMaximal] (hP : (Ideal.absNorm P).Coprime m) :
-    Multiplicative (stickelbergerDenominatorIdeal m) →*
-      (CyclotomicField (Ideal.absNorm (Ideal.under ℤ P)) K)ˣ :=
-  let p : ℕ := Ideal.absNorm (Ideal.under ℤ P)
-  have : Fact p.Prime := ⟨Nat.absNorm_under_prime P⟩
-  have : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
-  have : IsGalois ℚ K := IsCyclotomicExtension.isGalois {m} ℚ K
-  let L := CyclotomicField p K
-  let ζp : L := IsCyclotomicExtension.zeta p K L
-  let hζp : IsPrimitiveRoot ζp p := IsCyclotomicExtension.zeta_spec p K L
-  let _ : Fintype (𝓞 K ⧸ P) := Fintype.ofFinite _
-  let _ : Algebra (ZMod p) (𝓞 K ⧸ P) :=
-    Ideal.Quotient.zmodAlgebraOfLiesOver P Ideal.IsPrime.ne_top' p Fact.out
-  let hcop : ((NumberField.discr K).natAbs).Coprime p :=
-    coprime_natAbs_discr_of_liesOver K P hP p
+/-- The Galois-weighted Gauss product `∏ a, (σ_a g(χ_P, ψ_ζ)) ^ (x.coeff a)` in a compositum `L`. -/
+private noncomputable def weightedGaussProd {m : ℕ} [NeZero m]
+    {K L : Type*} [Field K] [NumberField K] [IsCyclotomicExtension {m} ℚ K] [IsGalois ℚ K]
+    (P : Ideal (𝓞 K)) [P.IsMaximal]
+    [Field L] [Algebra ℚ L] [Algebra K L] [IsScalarTower ℚ K L]
+    {p : ℕ} [Fact p.Prime] [IsCyclotomicExtension {p} K L]
+    [Fintype (𝓞 K ⧸ P)] [Algebra (ZMod p) (𝓞 K ⧸ P)]
+    (hcop : ((NumberField.discr K).natAbs).Coprime p) {ζ : L} (hζ : IsPrimitiveRoot ζ p)
+    (x : MonoidAlgebra ℤ (ZMod m)ˣ) : L :=
+  ∏ a : (ZMod m)ˣ,
+    ((IsCyclotomicExtension.galEquivProd ℚ K L p hcop hζ).symm
+      ((galEquivZMod m K).symm a, 1)
+        (gaussSum
+          ((Ideal.powerResidueSymbol P m)⁻¹.ringHomComp
+            ((algebraMap K L).comp (algebraMap (𝓞 K) K)))
+          (AddChar.traceChar (𝓞 K ⧸ P) hζ))) ^ x.coeff a
+
+/-- The multiplicative homomorphism `Multiplicative (stickelbergerDenominatorIdeal m) →* Lˣ`
+given by `weightedGaussProd`. -/
+private noncomputable def weightedGaussProdHom {m : ℕ} [NeZero m]
+    {K L : Type*} [Field K] [NumberField K] [IsCyclotomicExtension {m} ℚ K] [IsGalois ℚ K]
+    (P : Ideal (𝓞 K)) [P.IsMaximal]
+    [Field L] [Algebra ℚ L] [Algebra K L] [IsScalarTower ℚ K L]
+    {p : ℕ} [Fact p.Prime] [IsCyclotomicExtension {p} K L]
+    [Fintype (𝓞 K ⧸ P)] [Algebra (ZMod p) (𝓞 K ⧸ P)]
+    (hcop : ((NumberField.discr K).natAbs).Coprime p) {ζ : L} (hζ : IsPrimitiveRoot ζ p) :
+    Multiplicative (stickelbergerDenominatorIdeal m) →* Lˣ :=
   let g : (ZMod m)ˣ → Lˣ := fun a ↦
     Units.mk0
-      ((IsCyclotomicExtension.galEquivProd ℚ K L p hcop hζp).symm
+      ((IsCyclotomicExtension.galEquivProd ℚ K L p hcop hζ).symm
         ((galEquivZMod m K).symm a, 1)
           (gaussSum
             ((Ideal.powerResidueSymbol P m)⁻¹.ringHomComp
               ((algebraMap K L).comp (algebraMap (𝓞 K) K)))
-            (AddChar.traceChar (𝓞 K ⧸ P) hζp)))
-      (galEquivProd_symm_gaussSum_ne_zero P hcop hζp a)
+            (AddChar.traceChar (𝓞 K ⧸ P) hζ)))
+      (galEquivProd_symm_gaussSum_ne_zero P hcop hζ a)
   { toFun := fun x ↦
       ∏ a : (ZMod m)ˣ,
         g a ^ ((Multiplicative.toAdd x : stickelbergerDenominatorIdeal m) :
@@ -545,9 +527,22 @@ private noncomputable def canonicalGaussProdHom (m : ℕ) [NeZero m]
       simp only [toAdd_mul, Submodule.coe_add, MonoidAlgebra.coeff_add, Finsupp.add_apply,
         zpow_add, Finset.prod_mul_distrib] }
 
-/-- Independence of the Galois-weighted Gauss product from the `Fintype` and `Algebra (ZMod p)`
-instances on `𝓞 K ⧸ P`. -/
-private theorem prod_galEquivProd_gaussSum_congr_inst {m : ℕ} [NeZero m]
+private theorem weightedGaussProdHom_coe {m : ℕ} [NeZero m]
+    {K L : Type*} [Field K] [NumberField K] [IsCyclotomicExtension {m} ℚ K] [IsGalois ℚ K]
+    (P : Ideal (𝓞 K)) [P.IsMaximal]
+    [Field L] [Algebra ℚ L] [Algebra K L] [IsScalarTower ℚ K L]
+    {p : ℕ} [Fact p.Prime] [IsCyclotomicExtension {p} K L]
+    [Fintype (𝓞 K ⧸ P)] [Algebra (ZMod p) (𝓞 K ⧸ P)]
+    (hcop : ((NumberField.discr K).natAbs).Coprime p) {ζ : L} (hζ : IsPrimitiveRoot ζ p)
+    (x : Multiplicative (stickelbergerDenominatorIdeal m)) :
+    (weightedGaussProdHom P hcop hζ x : L) =
+      weightedGaussProd P hcop hζ (Multiplicative.toAdd x).val := by
+  simp only [weightedGaussProdHom, weightedGaussProd, MonoidHom.coe_mk, OneHom.coe_mk,
+    Units.coe_prod, Units.val_zpow_eq_zpow_val, Units.val_mk0]
+
+/-- Independence of `weightedGaussProd` from the `Fintype` and `Algebra (ZMod p)` instances on
+`𝓞 K ⧸ P`. -/
+private theorem weightedGaussProd_congr_inst {m : ℕ} [NeZero m]
     {K L : Type*} [Field K] [NumberField K] [IsCyclotomicExtension {m} ℚ K] [IsGalois ℚ K]
     (P : Ideal (𝓞 K)) [P.IsMaximal]
     [Field L] [Algebra ℚ L] [Algebra K L] [IsScalarTower ℚ K L]
@@ -556,23 +551,44 @@ private theorem prod_galEquivProd_gaussSum_congr_inst {m : ℕ} [NeZero m]
     (instA₁ instA₂ : Algebra (ZMod p) (𝓞 K ⧸ P))
     (hcop : ((NumberField.discr K).natAbs).Coprime p)
     {ζ : L} (hζ : IsPrimitiveRoot ζ p) (x : MonoidAlgebra ℤ (ZMod m)ˣ) :
-    @Finset.prod _ _ _ (Finset.univ : Finset (ZMod m)ˣ) (fun a ↦
-      ((IsCyclotomicExtension.galEquivProd ℚ K L p hcop hζ).symm
-        ((galEquivZMod m K).symm a, 1)
-          (@gaussSum (𝓞 K ⧸ P) _ instF₁ L _
-            ((Ideal.powerResidueSymbol P m)⁻¹.ringHomComp
-              ((algebraMap K L).comp (algebraMap (𝓞 K) K)))
-            (@AddChar.traceChar p _ (𝓞 K ⧸ P) _ instA₁ L _ ζ hζ))) ^ x.coeff a) =
-      @Finset.prod _ _ _ (Finset.univ : Finset (ZMod m)ˣ) (fun a ↦
-        ((IsCyclotomicExtension.galEquivProd ℚ K L p hcop hζ).symm
-          ((galEquivZMod m K).symm a, 1)
-            (@gaussSum (𝓞 K ⧸ P) _ instF₂ L _
-              ((Ideal.powerResidueSymbol P m)⁻¹.ringHomComp
-                ((algebraMap K L).comp (algebraMap (𝓞 K) K)))
-              (@AddChar.traceChar p _ (𝓞 K ⧸ P) _ instA₂ L _ ζ hζ))) ^ x.coeff a) := by
+    @weightedGaussProd m _ K L _ _ _ _ P _ _ _ _ _ p _ _ instF₁ instA₁ hcop ζ hζ x =
+      @weightedGaussProd m _ K L _ _ _ _ P _ _ _ _ _ p _ _ instF₂ instA₂ hcop ζ hζ x := by
   obtain rfl : instF₁ = instF₂ := Subsingleton.elim _ _
   obtain rfl : instA₁ = instA₂ := Subsingleton.elim _ _
   rfl
+
+private noncomputable def canonicalGaussProdHom (m : ℕ) [NeZero m]
+    (K : Type*) [Field K] [NumberField K] [IsCyclotomicExtension {m} ℚ K]
+    (P : Ideal (𝓞 K)) [P.IsMaximal] (hP : (Ideal.absNorm P).Coprime m) :
+    Multiplicative (stickelbergerDenominatorIdeal m) →*
+      (CyclotomicField (Ideal.absNorm (Ideal.under ℤ P)) K)ˣ :=
+  let p : ℕ := Ideal.absNorm (Ideal.under ℤ P)
+  have : Fact p.Prime := ⟨Nat.absNorm_under_prime P⟩
+  have : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
+  have : IsGalois ℚ K := IsCyclotomicExtension.isGalois {m} ℚ K
+  let _ : Fintype (𝓞 K ⧸ P) := Fintype.ofFinite _
+  let _ : Algebra (ZMod p) (𝓞 K ⧸ P) :=
+    Ideal.Quotient.zmodAlgebraOfLiesOver P Ideal.IsPrime.ne_top' p Fact.out
+  weightedGaussProdHom P (coprime_natAbs_discr_of_liesOver K P hP p)
+    (IsCyclotomicExtension.zeta_spec p K (CyclotomicField p K))
+
+private theorem canonicalGaussProdHom_coe (m : ℕ) [NeZero m]
+    (K : Type*) [Field K] [NumberField K] [IsCyclotomicExtension {m} ℚ K] [IsGalois ℚ K]
+    (P : Ideal (𝓞 K)) [P.IsMaximal] (hP : (Ideal.absNorm P).Coprime m)
+    [Fintype (𝓞 K ⧸ P)]
+    [Algebra (ZMod (Ideal.absNorm (Ideal.under ℤ P))) (𝓞 K ⧸ P)]
+    (x : Multiplicative (stickelbergerDenominatorIdeal m)) :
+    let p : ℕ := Ideal.absNorm (Ideal.under ℤ P)
+    have : Fact p.Prime := ⟨Nat.absNorm_under_prime P⟩
+    (canonicalGaussProdHom m K P hP x : CyclotomicField p K) =
+      weightedGaussProd P (coprime_natAbs_discr_of_liesOver K P hP p)
+        (IsCyclotomicExtension.zeta_spec p K (CyclotomicField p K))
+        (Multiplicative.toAdd x).val := by
+  have : Fact (Ideal.absNorm (Ideal.under ℤ P)).Prime := ⟨Nat.absNorm_under_prime P⟩
+  have : NeZero (Ideal.absNorm (Ideal.under ℤ P)) := ⟨Nat.Prime.ne_zero Fact.out⟩
+  unfold canonicalGaussProdHom
+  rw [weightedGaussProdHom_coe]
+  exact weightedGaussProd_congr_inst P _ _ _ _ _ _ _
 
 private theorem canonicalGaussProdHom_mem (m : ℕ) [NeZero m]
     (K : Type*) [Field K] [NumberField K] [IsCyclotomicExtension {m} ℚ K]
@@ -596,20 +612,7 @@ private theorem canonicalGaussProdHom_mem (m : ℕ) [NeZero m]
     Ideal.Quotient.zmodAlgebraOfLiesOver P Ideal.IsPrime.ne_top' p Fact.out
   have hfixed (ρ : Gal(L/K)) : ρ (canonicalGaussProdHom m K P hP x : L) =
       (canonicalGaussProdHom m K P hP x : L) := by
-    have hval : (canonicalGaussProdHom m K P hP x : L) =
-        ∏ a : (ZMod m)ˣ,
-          ((IsCyclotomicExtension.galEquivProd ℚ K L p hcop hζp).symm
-            ((galEquivZMod m K).symm a, 1)
-              (gaussSum
-                ((Ideal.powerResidueSymbol P m)⁻¹.ringHomComp
-                  ((algebraMap K L).comp (algebraMap (𝓞 K) K)))
-                (AddChar.traceChar (𝓞 K ⧸ P) hζp))) ^
-            ((Multiplicative.toAdd x : stickelbergerDenominatorIdeal m) :
-              MonoidAlgebra ℤ (ZMod m)ˣ).coeff a := by
-      simp only [canonicalGaussProdHom, MonoidHom.coe_mk, OneHom.coe_mk, Units.coe_prod,
-        Units.val_zpow_eq_zpow_val, Units.val_mk0]
-      exact prod_galEquivProd_gaussSum_congr_inst P _ _ _ _ hcop hζp _
-    rw [hval, ← AlgEquiv.restrictScalars_apply ℚ ρ,
+    rw [canonicalGaussProdHom_coe, weightedGaussProd, ← AlgEquiv.restrictScalars_apply ℚ ρ,
       IsCyclotomicExtension.restrictScalars_eq_galEquivProd_symm_one ℚ K L p hcop hζp ρ]
     exact galEquivProd_symm_tau_prod_gaussSum P hcop hζp _ (Multiplicative.toAdd x).property
   obtain ⟨α, hαL⟩ := IntermediateField.mem_bot.mp
@@ -627,46 +630,32 @@ noncomputable def stickelbergerGaussProduct (m : ℕ) [NeZero m]
     (P : Ideal (𝓞 K)) [P.IsMaximal] (hP : (Ideal.absNorm P).Coprime m) :
     Multiplicative (stickelbergerDenominatorIdeal m) →* Kˣ :=
   let L := CyclotomicField (Ideal.absNorm (Ideal.under ℤ P)) K
-  have hι : Function.Injective (Units.map (algebraMap K L).toMonoidHom) :=
-    fun _ _ h ↦ Units.ext ((algebraMap K L).injective (congrArg Units.val h))
-  (MonoidHom.ofInjective hι).symm.toMonoidHom.comp
+  (MonoidHom.ofInjective (Units.map_injective (algebraMap K L).injective)).symm.toMonoidHom.comp
     ((canonicalGaussProdHom m K P hP).codRestrict _ (canonicalGaussProdHom_mem m K P hP))
 
 /-- Canonical-compositum specification of `stickelbergerGaussProduct`. -/
 private theorem stickelbergerGaussProduct_apply (m : ℕ) [NeZero m]
-    (K : Type*) [Field K] [NumberField K] [IsCyclotomicExtension {m} ℚ K]
+    (K : Type*) [Field K] [NumberField K] [IsCyclotomicExtension {m} ℚ K] [IsGalois ℚ K]
     (P : Ideal (𝓞 K)) [P.IsMaximal] (hP : (Ideal.absNorm P).Coprime m)
+    [Fintype (𝓞 K ⧸ P)]
+    [Algebra (ZMod (Ideal.absNorm (Ideal.under ℤ P))) (𝓞 K ⧸ P)]
     (x : stickelbergerDenominatorIdeal m) :
     let p : ℕ := Ideal.absNorm (Ideal.under ℤ P)
-    let L := CyclotomicField p K
     have : Fact p.Prime := ⟨Nat.absNorm_under_prime P⟩
-    have : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
-    have : IsGalois ℚ K := IsCyclotomicExtension.isGalois {m} ℚ K
-    let ζp : L := IsCyclotomicExtension.zeta p K L
-    have hζp : IsPrimitiveRoot ζp p := IsCyclotomicExtension.zeta_spec p K L
-    let _ : Fintype (𝓞 K ⧸ P) := Fintype.ofFinite _
-    let _ : Algebra (ZMod p) (𝓞 K ⧸ P) :=
-      Ideal.Quotient.zmodAlgebraOfLiesOver P Ideal.IsPrime.ne_top' p Fact.out
-    algebraMap K L (stickelbergerGaussProduct m K P hP (Multiplicative.ofAdd x) : K) =
-      ∏ a : (ZMod m)ˣ,
-        ((IsCyclotomicExtension.galEquivProd ℚ K L p
-            (coprime_natAbs_discr_of_liesOver K P hP p) hζp).symm
-          ((galEquivZMod m K).symm a, 1)
-            (gaussSum
-              ((Ideal.powerResidueSymbol P m)⁻¹.ringHomComp
-                ((algebraMap K L).comp (algebraMap (𝓞 K) K)))
-              (AddChar.traceChar (𝓞 K ⧸ P) hζp))) ^
-          (x : MonoidAlgebra ℤ (ZMod m)ˣ).coeff a := by
+    algebraMap K (CyclotomicField p K)
+        (stickelbergerGaussProduct m K P hP (Multiplicative.ofAdd x) : K) =
+      weightedGaussProd P (coprime_natAbs_discr_of_liesOver K P hP p)
+        (IsCyclotomicExtension.zeta_spec p K (CyclotomicField p K))
+        (x : MonoidAlgebra ℤ (ZMod m)ˣ) := by
   let L := CyclotomicField (Ideal.absNorm (Ideal.under ℤ P)) K
-  have hι : Function.Injective (Units.map (algebraMap K L).toMonoidHom) :=
-    fun _ _ h ↦ Units.ext ((algebraMap K L).injective (congrArg Units.val h))
+  have hι := Units.map_injective (f := (algebraMap K L).toMonoidHom) (algebraMap K L).injective
   have hu : Units.map (algebraMap K L).toMonoidHom
       (stickelbergerGaussProduct m K P hP (Multiplicative.ofAdd x)) =
       canonicalGaussProdHom m K P hP (Multiplicative.ofAdd x) :=
     MonoidHom.apply_ofInjective_symm hι
       ⟨canonicalGaussProdHom m K P hP (Multiplicative.ofAdd x),
         canonicalGaussProdHom_mem m K P hP (Multiplicative.ofAdd x)⟩
-  simpa [canonicalGaussProdHom] using congrArg Units.val hu
+  exact (congrArg Units.val hu).trans (canonicalGaussProdHom_coe m K P hP _)
 
 /-- **Image of `stickelbergerGaussProduct` in any compositum.** For any compositum `L = K(ζ_p)`
 over `K`, any prime `p` below `P`, and any primitive `p`-th root of unity `ζ : L`,
@@ -694,6 +683,7 @@ theorem algebraMap_stickelbergerGaussProduct (m : ℕ) [NeZero m]
   classical
   have hp_eq : Ideal.absNorm (Ideal.under ℤ P) = p := by
     rw [← Ideal.over_def P (Ideal.span {(p : ℤ)}), Int.absNorm_span_singleton, Int.natAbs_natCast]
+  subst hp_eq
   have : Fact (Ideal.absNorm (Ideal.under ℤ P)).Prime := ⟨Nat.absNorm_under_prime P⟩
   have : NeZero (Ideal.absNorm (Ideal.under ℤ P)) := ⟨(Nat.absNorm_under_prime P).ne_zero⟩
   let L₀ := CyclotomicField (Ideal.absNorm (Ideal.under ℤ P)) K
@@ -701,8 +691,6 @@ theorem algebraMap_stickelbergerGaussProduct (m : ℕ) [NeZero m]
   have hζ₀ : IsPrimitiveRoot ζ₀ (Ideal.absNorm (Ideal.under ℤ P)) :=
     IsCyclotomicExtension.zeta_spec (Ideal.absNorm (Ideal.under ℤ P)) K L₀
   have hL₀ := stickelbergerGaussProduct_apply m K P hP x
-  dsimp only at hL₀
-  subst hp_eq
   have hPP_refl :
       P = P.map (NumberField.RingOfIntegers.mapRingEquiv
         (AlgEquiv.refl (R := ℚ) (A₁ := K)).toRingEquiv : 𝓞 K →+* 𝓞 K) := by
@@ -714,7 +702,7 @@ theorem algebraMap_stickelbergerGaussProduct (m : ℕ) [NeZero m]
     exists_algEquiv_map_prod_galEquivProd_gaussSum P hcop hζ₀
       (AlgEquiv.refl (R := ℚ) (A₁ := K)) (P' := P) hPP_refl hcop hζ x.property
   simp only [AlgEquiv.coe_refl, id_eq] at heL_K
-  rw [← heL_K, hL₀, prod_galEquivProd_gaussSum_congr_inst P _ instF _ instA hcop hζ₀]
+  rw [← heL_K, hL₀, weightedGaussProd]
   exact heL_prod
 
 /-- **Compatibility with field embeddings.** Any ring homomorphism `e : K →+* K'` between `m`-th
@@ -733,13 +721,16 @@ theorem map_stickelbergerGaussProduct (m : ℕ) [NeZero m]
   let eAlg : K →ₐ[ℚ] K' := e.toRatAlgHom
   have hfin : Module.finrank ℚ K = Module.finrank ℚ K' := by
     rw [IsCyclotomicExtension.Rat.finrank m K, IsCyclotomicExtension.Rat.finrank m K']
-  have hsurj : Function.Surjective eAlg :=
-    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (f := eAlg.toLinearMap) hfin).mp
-      eAlg.injective
-  let eEquiv : K ≃ₐ[ℚ] K' := AlgEquiv.ofBijective eAlg ⟨eAlg.injective, hsurj⟩
+  let eEquiv : K ≃ₐ[ℚ] K' := eAlg.algEquivOfFinrankEq hfin
+  have hmap_eq :
+      (NumberField.RingOfIntegers.mapRingEquiv eEquiv.toRingEquiv : 𝓞 K →+* 𝓞 K') =
+        NumberField.RingOfIntegers.mapRingHom e := by
+    ext z
+    simp [NumberField.RingOfIntegers.mapRingEquiv_apply,
+      NumberField.RingOfIntegers.mapRingHom_apply, eEquiv, eAlg]
   have hPP'_equiv :
-      P' = P.map (NumberField.RingOfIntegers.mapRingEquiv eEquiv.toRingEquiv : 𝓞 K →+* 𝓞 K') :=
-    hPP'
+      P' = P.map (NumberField.RingOfIntegers.mapRingEquiv eEquiv.toRingEquiv : 𝓞 K →+* 𝓞 K') := by
+    rw [hmap_eq, hPP']
   refine withCanonicalCompositum P hP fun {p} _ _ _ {L} _ _ _ _ _ _ _ _ _ _ hcop {ζ} hζ ↦ ?_
   have : P'.LiesOver (Ideal.span {(p : ℤ)}) :=
     hPP'_equiv ▸ Ideal.map_equiv_liesOver P (Ideal.span {(p : ℤ)})
@@ -749,7 +740,7 @@ theorem map_stickelbergerGaussProduct (m : ℕ) [NeZero m]
   obtain ⟨eL, heL_K, heL_prod⟩ :=
     exists_algEquiv_map_prod_galEquivProd_gaussSum P hcop hζ eEquiv hPP'_equiv hcop' hζ' x.property
   apply (algebraMap K' L').injective
-  rw [← RingHom.toRatAlgHom_apply e, ← AlgEquiv.ofBijective_apply eAlg ⟨eAlg.injective, hsurj⟩,
+  rw [← RingHom.toRatAlgHom_apply e, ← AlgHom.algEquivOfFinrankEq_apply eAlg hfin,
     ← heL_K, algebraMap_stickelbergerGaussProduct m K P hP hcop hζ x,
     algebraMap_stickelbergerGaussProduct m K' P' hP' hcop' hζ' x]
   exact heL_prod

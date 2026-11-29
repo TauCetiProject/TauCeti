@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.ClassGroup.Equiv
 public import TauCeti.NumberTheory.NumberField.ClassNumber.RingEquiv
 public import TauCeti.NumberTheory.Padics.TensorPrimaryComponent
 import TauCeti.Algebra.MonoidAlgebra.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Galois
 
 /-!
@@ -118,14 +119,12 @@ theorem classGroupEquiv_cyclotomicClassGroupAction {m : ℕ} [NeZero m]
     (e : K ≃+* K') (a : (ZMod m)ˣ) (c : ClassGroup (𝓞 K)) :
     e.classGroupEquiv (cyclotomicClassGroupAction m K a c) =
       cyclotomicClassGroupAction m K' a (e.classGroupEquiv c) := by
-  let eAlg : K ≃ₐ[ℚ] K' := AlgEquiv.ofRingEquiv (f := e) fun q ↦ map_ratCast e q
   have hconj :
       (((galEquivZMod m K).symm a).toRingEquiv).trans e =
         e.trans (((galEquivZMod m K').symm a).toRingEquiv) := by
     ext x
     simp only [RingEquiv.trans_apply, AlgEquiv.coe_toRingEquiv]
-    have hmap := eAlg.map_galEquivZMod_symm a x
-    simpa only [eAlg, AlgEquiv.ofRingEquiv_apply] using hmap
+    simpa only [RingEquiv.coe_toRatAlgEquiv] using e.toRatAlgEquiv.map_galEquivZMod_symm a x
   rw [cyclotomicClassGroupAction_apply, cyclotomicClassGroupAction_apply,
     ← MulEquiv.trans_apply, ← RingEquiv.classGroupEquiv_trans, hconj,
     RingEquiv.classGroupEquiv_trans, MulEquiv.trans_apply]
@@ -264,11 +263,6 @@ theorem cyclotomicClassActionAlgHom_tmul (x : MonoidAlgebra R (ZMod m)ˣ) (r : R
         (x.coeff a * r) ⊗ₜ Additive.ofMul (cyclotomicClassGroupAction m K a c) := by
   simp [cyclotomicClassActionAlgHom_apply, TensorProduct.smul_tmul']
 
-private theorem baseChangeHom_apply (R S M : Type*) [CommSemiring R] [Semiring S] [Algebra R S]
-    [AddCommMonoid M] [Module R M] (f : Module.End R M) :
-    Module.End.baseChangeHom R S M f = f.baseChange S :=
-  rfl
-
 /-- Base-change comparison between `cyclotomicClassActionAlgHom R m K` on integer-valued
 group-ring elements and `cyclotomicClassActionIntAlgHom m K`. -/
 theorem cyclotomicClassActionAlgHom_mapRingHom_intCast (R : Type*) [CommRing R]
@@ -289,7 +283,8 @@ theorem cyclotomicClassActionAlgHom_mapRingHom_intCast (R : Type*) [CommRing R]
     refine MonoidAlgebra.algHom_ext (fun a ↦ ?_) (AlgHom.ext fun r ↦ ?_)
     · simp only [φ₁, φ₂, AlgHom.comp_apply, AlgHom.restrictScalars_apply,
         MonoidAlgebra.mapAlgHom_single, map_one, cyclotomicClassActionAlgHom_single, one_smul,
-        cyclotomicClassActionIntAlgHom_single, baseChangeHom_apply, cyclotomicClassAction_apply]
+        cyclotomicClassActionIntAlgHom_single, Module.End.baseChangeHom_apply,
+        cyclotomicClassAction_apply]
     · simp [φ₁, φ₂, MonoidAlgebra.singleOneAlgHom]
   exact DFunLike.congr_fun hφ x
 
@@ -311,7 +306,7 @@ theorem primaryComponentEquivPadicIntTensor_primaryProj_prod_zpow {m : ℕ} [NeZ
       cyclotomicClassActionAlgHom ℤ_[p] m K
         (MonoidAlgebra.mapRingHom (ZMod m)ˣ (Int.castRingHom ℤ_[p]) x)
         ((1 : ℤ_[p]) ⊗ₜ[ℤ] Additive.ofMul c) := by
-  rw [cyclotomicClassActionAlgHom_mapRingHom_intCast, baseChangeHom_apply,
+  rw [cyclotomicClassActionAlgHom_mapRingHom_intCast, Module.End.baseChangeHom_apply,
     LinearMap.baseChange_tmul, cyclotomicClassActionIntAlgHom_apply,
     AddCommGroup.primaryComponentEquivPadicIntTensor_apply, CommGroup.one_tmul_primaryProj]
 
