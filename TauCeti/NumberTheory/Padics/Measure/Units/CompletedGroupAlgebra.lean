@@ -79,7 +79,6 @@ variable {K : Type*} [NormedField K] [NormedAlgebra ℚ_[p] K] [CompleteSpace K]
     let : IsUltrametricDist K := IsUltrametricDist.of_normedAlgebra ℚ_[p]
     κ.specializeRingHom (toCompletedGroupAlgebra ν) = measureFun K ν κ := by
   let : IsUltrametricDist K := IsUltrametricDist.of_normedAlgebra ℚ_[p]
-  let : NontriviallyNormedField K := NormedAlgebra.nontriviallyNormedField ℚ_[p] K
   let : TopologicalSpace D(ℤ_[p]ˣ, ℤ_[p]) := WeakTopology
   let Φ : completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ →+* K :=
     (Pi.evalRingHom (fun _ : WeightSpace p K ↦ K) κ).comp
@@ -98,8 +97,6 @@ theorem WeightSpace.norm_specializeRingHom_le_one (x : completedGroupAlgebra ℤ
     let : IsUltrametricDist K := IsUltrametricDist.of_normedAlgebra ℚ_[p]
     ‖κ.specializeRingHom x‖ ≤ 1 := by
   dsimp only
-  let : IsUltrametricDist K := IsUltrametricDist.of_normedAlgebra ℚ_[p]
-  let : NontriviallyNormedField K := NormedAlgebra.nontriviallyNormedField ℚ_[p] K
   rw [← toCompletedGroupAlgebra_completedGroupAlgebraEquiv_symm x,
     WeightSpace.specializeRingHom_toCompletedGroupAlgebra]
   exact norm_measureFun_le_one _ κ

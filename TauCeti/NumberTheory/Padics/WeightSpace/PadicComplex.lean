@@ -32,17 +32,15 @@ theorem coe_mem_padicComplexInt (κ : WeightSpace p ℂ_[p]) (x : ℤ_[p]ˣ) :
     (ContinuousMonoidHom.norm_apply_eq_one_of_compactSpace κ x).le
 
 /-- Restriction of a `ℂ_p`-valued weight `κ : ℤ_pˣ →ₜ* ℂ_pˣ` to the unit group `(𝓞_ℂ_p)ˣ`. -/
-noncomputable def toPadicComplexInt (κ : WeightSpace p ℂ_[p]) : WeightSpace p 𝓞_ℂ_[p] where
-  toMonoidHom :=
+noncomputable def toPadicComplexInt (κ : WeightSpace p ℂ_[p]) : WeightSpace p 𝓞_ℂ_[p] :=
+  let f : ℤ_[p]ˣ →* 𝓞_ℂ_[p]ˣ :=
     { toFun x :=
         ⟨⟨(κ x : ℂ_[p]), κ.coe_mem_padicComplexInt x⟩,
          ⟨(κ x⁻¹ : ℂ_[p]), κ.coe_mem_padicComplexInt x⁻¹⟩,
          Subtype.ext (by simp), Subtype.ext (by simp)⟩
       map_one' := Units.ext <| Subtype.ext <| by simp
       map_mul' x y := Units.ext <| Subtype.ext <| by simp }
-  continuous_toFun := Units.continuous_iff.mpr
-    ⟨(Units.continuous_val.comp κ.continuous).subtype_mk _,
-     ((Units.continuous_val.comp κ.continuous).comp continuous_inv).subtype_mk _⟩
+  ⟨f, Continuous.of_coeHom_comp ((Units.continuous_val.comp κ.continuous).subtype_mk _)⟩
 
 /-- Viewing `κ.toPadicComplexInt x` back in `ℂ_p` recovers `κ x`. -/
 @[simp]

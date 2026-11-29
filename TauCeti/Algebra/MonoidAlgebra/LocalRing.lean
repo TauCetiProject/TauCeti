@@ -109,15 +109,13 @@ ideal. -/
 theorem comap_augmentation {R M : Type*} [CommRing R] [Monoid M] (I : Ideal R) :
     I.comap (augmentation R M) =
       I.map (algebraMap R (MonoidAlgebra R M)) ⊔ RingHom.ker (augmentation R M) := by
-  refine le_antisymm (fun x hx ↦ ?_) (sup_le (Ideal.map_le_iff_le_comap.mpr fun _ _ ↦ by simpa)
-    fun _ hx ↦ by rw [Ideal.mem_comap, RingHom.mem_ker.mp hx]; exact I.zero_mem)
-  have hker : x - algebraMap R (MonoidAlgebra R M) (augmentation R M x) ∈
-      RingHom.ker (augmentation R M) := by
-    simp [RingHom.mem_ker]
-  simpa only [add_sub_cancel] using add_mem
-    (Ideal.mem_sup_left <|
-      Ideal.mem_map_of_mem (algebraMap R (MonoidAlgebra R M)) (Ideal.mem_comap.mp hx))
-    (Ideal.mem_sup_right hker)
+  have hsurj : Function.Surjective (augmentation R M) := fun r ↦
+    ⟨single 1 r, augmentation_single R 1 r⟩
+  have hsec : (augmentation R M).comp (algebraMap R (MonoidAlgebra R M)) = RingHom.id R :=
+    RingHom.ext fun r ↦ by simp
+  simpa only [Ideal.map_map, hsec, Ideal.map_id, ← RingHom.ker_eq_comap_bot] using
+    Ideal.comap_map_of_surjective (augmentation R M) hsurj
+      (I.map (algebraMap R (MonoidAlgebra R M)))
 
 /-- When `R[M]` is local, its maximal ideal is the preimage of `𝔪_R` under `augmentation R M`. -/
 theorem maximalIdeal_eq_comap_augmentation {R M : Type*} [CommRing R] [IsLocalRing R] [CommMonoid M]

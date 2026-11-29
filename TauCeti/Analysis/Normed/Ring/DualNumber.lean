@@ -91,6 +91,13 @@ instance {R : Type*} [Semiring R] [Module R K] : Module R (MaxDualNumber K) :=
   inferInstanceAs (Module R (DualNumber K))
 instance {R : Type*} [CommSemiring R] [Algebra R K] : Algebra R (MaxDualNumber K) :=
   inferInstanceAs (Algebra R (DualNumber K))
+
+/-- Scalar multiplication on `MaxDualNumber K` is inherited definitionally from `DualNumber K`
+through the `inferInstanceAs` synonym, so `ofDualNumber.symm` commutes with `•` by `rfl`. -/
+private theorem ofDualNumber_symm_smul {R : Type*} [SMul R K] (r : R) (x : MaxDualNumber K) :
+    ofDualNumber.symm (r • x) = r • ofDualNumber.symm x :=
+  rfl
+
 private noncomputable def toProd (x : MaxDualNumber K) : K × K :=
   ((ofDualNumber.symm x).fst, (ofDualNumber.symm x).snd)
 
@@ -101,8 +108,9 @@ private theorem toProd_sub (x y : MaxDualNumber K) : toProd (x - y) = toProd x -
   ext <;> simp [toProd, TrivSqZeroExt.fst_sub, TrivSqZeroExt.snd_sub]
 
 private theorem toProd_smul {R : Type*} [SMul R K] (r : R) (x : MaxDualNumber K) :
-    toProd (r • x) = r • toProd x :=
-  Prod.ext (TrivSqZeroExt.fst_smul r (ofDualNumber.symm x))
+    toProd (r • x) = r • toProd x := by
+  simp only [toProd, ofDualNumber_symm_smul]
+  exact Prod.ext (TrivSqZeroExt.fst_smul r (ofDualNumber.symm x))
     (TrivSqZeroExt.snd_smul r (ofDualNumber.symm x))
 
 private theorem norm_toProd (x : MaxDualNumber K) : ‖toProd x‖ = ‖x‖ := by
@@ -123,8 +131,7 @@ instance {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 K] : NormedSpace �
   norm_smul_le r x := by
     simpa only [← norm_toProd, toProd_smul] using norm_smul_le r (toProd x)
 instance {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra 𝕜 K] : NormedAlgebra 𝕜 (MaxDualNumber K) where
-  norm_smul_le r x := by
-    simpa only [← norm_toProd, toProd_smul] using norm_smul_le r (toProd x)
+  norm_smul_le := NormedSpace.norm_smul_le
 
 /-- The identification of `MaxDualNumber K` with Mathlib's dual numbers, as `R`-algebras. -/
 def ofDualNumberAlgEquiv (R : Type*) [CommSemiring R] [Algebra R K] :

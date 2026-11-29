@@ -114,9 +114,7 @@ variable (p) in
 noncomputable def universal : WeightSpace p (completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ) where
   toMonoidHom := (completedGroupAlgebra.of ℤ_[p] ℤ_[p]ˣ).toHomUnits
   continuous_toFun :=
-    have hf := completedGroupAlgebra.continuous_of ℤ_[p] ℤ_[p]ˣ
-    Units.continuous_iff.mpr ⟨hf, (hf.comp continuous_inv).congr fun x ↦
-      congrArg Units.val (map_inv (completedGroupAlgebra.of ℤ_[p] ℤ_[p]ˣ).toHomUnits x)⟩
+    Continuous.of_coeHom_comp (completedGroupAlgebra.continuous_of ℤ_[p] ℤ_[p]ˣ)
 
 @[simp] theorem coe_universal_apply (x : ℤ_[p]ˣ) :
     (universal p x : completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ) =

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Algebra.Ultra
+public import TauCeti.Analysis.Normed.Field.Basic
 public import TauCeti.Analysis.Normed.Ring.CompactMonoid
 public import TauCeti.NumberTheory.Padics.Basic
 public import TauCeti.NumberTheory.Padics.Measure.ExtendCoefficients.Algebra
@@ -127,15 +128,17 @@ end MeasureFun
 
 section Norm
 
-variable {K : Type*} [NontriviallyNormedField K] [NormedAlgebra ℚ_[p] K] [CompleteSpace K]
+variable {K : Type*} [NormedField K] [NormedAlgebra ℚ_[p] K] [CompleteSpace K]
 
 /-- The measure function is bounded by the norm of the coefficient extension of the measure. -/
 theorem norm_measureFun_le (ν : D(ℤ_[p]ˣ, ℤ_[p])) (κ : WeightSpace p K) :
     let : IsUltrametricDist K := IsUltrametricDist.of_normedAlgebra ℚ_[p]
+    let : NontriviallyNormedField K := NormedAlgebra.nontriviallyNormedField ℚ_[p] K
     ‖measureFun K ν κ‖ ≤ ‖toCLMEquiv
       (extendCoefficients (padicIntAlgebraMap p K) (norm_padicIntAlgebraMap_le_one norm_one.le)
         ν)‖ := by
   let : IsUltrametricDist K := IsUltrametricDist.of_normedAlgebra ℚ_[p]
+  let : NontriviallyNormedField K := NormedAlgebra.nontriviallyNormedField ℚ_[p] K
   -- The weight takes values of norm one, so its test function has norm at most one.
   have hκ : ‖(κ.weightTest : C(ℤ_[p]ˣ, K))‖ ≤ 1 :=
     (ContinuousMap.norm_le _ zero_le_one).2 fun x ↦ by
@@ -147,6 +150,7 @@ theorem norm_measureFun_le (ν : D(ℤ_[p]ˣ, ℤ_[p])) (κ : WeightSpace p K) :
 theorem norm_measureFun_le_one (ν : D(ℤ_[p]ˣ, ℤ_[p])) (κ : WeightSpace p K) :
     ‖measureFun K ν κ‖ ≤ 1 :=
   have : IsUltrametricDist K := IsUltrametricDist.of_normedAlgebra ℚ_[p]
+  let : NontriviallyNormedField K := NormedAlgebra.nontriviallyNormedField ℚ_[p] K
   (norm_measureFun_le ν κ).trans
     (norm_toCLMEquiv_extendCoefficients_le _ (norm_padicIntAlgebraMap_le_one norm_one.le) ν)
 

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.Algebra.MonoidAlgebra.CharGroupRing.Lattice
-public import TauCeti.RepresentationTheory.GroupAlgebra.CharIdempotent
+public import TauCeti.RepresentationTheory.GroupAlgebra.IdempotentEval
 
 /-!
 # Splitting of commutative group algebras at characters
@@ -31,18 +31,6 @@ public section
 section Surjective
 
 variable {O G : Type*} [CommRing O] [IsDomain O] [CommGroup G]
-
-/-- When `#G` is a unit in the domain `O`, evaluating `χ`'s character idempotent at `ψ` gives `1`
-for `χ = ψ` and `0` otherwise. -/
-theorem MonoidHom.charEval_charIdempotent [Fintype G] [DecidableEq (G →* Oˣ)] (χ ψ : G →* Oˣ)
-    (hG : IsUnit (Nat.card G : O)) :
-    ψ.charEval (TauCeti.charIdempotent χ) = if χ = ψ then 1 else 0 := by
-  let _ : Fintype (⊤ : Subgroup G) := Fintype.ofFinite _
-  have hdef : TauCeti.charIdempotent χ =
-      Ring.inverse (Nat.card G : O) • TauCeti.subgroupCharSum ((Units.coeHom O).comp χ⁻¹) ⊤ := by
-    rw [TauCeti.charIdempotent_eq_sum, TauCeti.subgroupCharSum_eq_sum_of_eq_top _ _ rfl]; simp
-  rw [hdef, map_smul, MonoidHom.charEval_subgroupCharSum_inv_top, smul_ite, smul_eq_mul, smul_zero,
-    Ring.inverse_mul_cancel _ hG]
 
 /-- When `#G` is a unit in the domain `O`, the joint evaluation `O[G] → (Ψ → O)` on any set `Ψ` of
 characters is surjective; no roots-of-unity hypothesis is needed. -/
@@ -126,7 +114,7 @@ variable [Fintype G] [HasEnoughRootsOfUnity O (Monoid.exponent G)]
 /-- `charEvalEquiv` sends `e_χ` to the coordinate idempotent `Pi.single χ 1`. -/
 @[simp] theorem charEvalEquiv_charIdempotent [DecidableEq (G →* Oˣ)] (hG : IsUnit (Nat.card G : O))
     (χ : G →* Oˣ) : charEvalEquiv hG (charIdempotent χ) = Pi.single χ 1 := by
-  ext ψ; simp [Pi.single_apply, eq_comm, MonoidHom.charEval_charIdempotent _ _ hG]
+  ext ψ; simp [Pi.single_apply, eq_comm, MonoidHom.charEval_charIdempotent hG χ ψ]
 
 /-- The inverse of `charEvalEquiv` sends `Pi.single χ r` to `r • e_χ`. -/
 @[simp] theorem charEvalEquiv_symm_single [DecidableEq (G →* Oˣ)] (hG : IsUnit (Nat.card G : O))

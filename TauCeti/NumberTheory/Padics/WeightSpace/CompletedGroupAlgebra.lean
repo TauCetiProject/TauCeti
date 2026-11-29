@@ -280,7 +280,7 @@ theorem padicUnitsCompletedGroupAlgebraSplitting_padicUnitsCoordinate_C_charIdem
   have := hasEnoughRootsOfUnity_zmodUnits_padicUnitsDepth p
   ext ψ n
   simp [padicUnitsCompletedGroupAlgebraSplitting, Pi.single_apply, eq_comm,
-    MonoidHom.charEval_charIdempotent _ _ (isUnit_card_zmodUnits_padicUnitsDepth hp)]
+    MonoidHom.charEval_charIdempotent (isUnit_card_zmodUnits_padicUnitsDepth hp) χ ψ]
 
 section
 open scoped PadicUnitsModuleTopology
