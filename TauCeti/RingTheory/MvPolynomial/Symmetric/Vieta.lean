@@ -104,16 +104,18 @@ noncomputable def vietaAlgEquiv :
   (AlgEquiv.ofInjective (vietaAlgHom R n) (vietaAlgHom_injective R n)).trans
     (Subalgebra.equivOfEq _ _ (range_vietaAlgHom R n))
 
-/-- Applying `MvPolynomial.vietaAlgHom` returns the underlying symmetric polynomial of
-`MvPolynomial.vietaAlgEquiv`. -/
-theorem vietaAlgHom_apply {R : Type*} [CommRing R] {n : ℕ} (p : MvPolynomial (Fin n) R) :
-    vietaAlgHom R n p = (vietaAlgEquiv R n p : MvPolynomial (Fin n) R) := by
+/-- The underlying symmetric polynomial of `MvPolynomial.vietaAlgEquiv R n p` is
+`MvPolynomial.vietaAlgHom R n p`. -/
+@[simp]
+theorem coe_vietaAlgEquiv_apply {R : Type*} [CommRing R] {n : ℕ} (p : MvPolynomial (Fin n) R) :
+    (vietaAlgEquiv R n p : MvPolynomial (Fin n) R) = vietaAlgHom R n p := by
   simp [vietaAlgEquiv]
 
 /-- Every polynomial in the image of `MvPolynomial.vietaAlgHom` is symmetric. -/
 theorem isSymmetric_vietaAlgHom {R : Type*} [CommRing R] {n : ℕ}
-    (p : MvPolynomial (Fin n) R) : (vietaAlgHom R n p).IsSymmetric :=
-  (vietaAlgEquiv R n p).property
+    (p : MvPolynomial (Fin n) R) : (vietaAlgHom R n p).IsSymmetric := by
+  rw [← coe_vietaAlgEquiv_apply]
+  exact (vietaAlgEquiv R n p).property
 
 /-- A polynomial in `MvPolynomial (Fin n) R` lies in the range of `MvPolynomial.vietaAlgHom` if
 and only if it is symmetric. -/
@@ -136,8 +138,9 @@ theorem vietaAlgEquiv_X {R : Type*} [CommRing R] {n : ℕ} (i : Fin n) :
     vietaAlgEquiv R n (X i) =
       ⟨(-1) ^ (n - (i : ℕ)) * esymm (Fin n) R (n - (i : ℕ)), by
         rw [← vietaAlgHom_X_eq_esymm]
-        exact isSymmetric_vietaAlgHom (X i)⟩ :=
-  Subtype.ext (vietaAlgHom_X_eq_esymm i)
+        exact isSymmetric_vietaAlgHom (X i)⟩ := by
+  apply Subtype.ext
+  rw [coe_vietaAlgEquiv_apply, vietaAlgHom_X_eq_esymm]
 
 /-- The inverse of `MvPolynomial.vietaAlgEquiv` maps the elementary symmetric generator
 `esymm (Fin n) R (j + 1)` to `(-1) ^ (j + 1) * X j.rev`. -/
@@ -147,7 +150,8 @@ theorem vietaAlgEquiv_symm_esymm {R : Type*} [CommRing R] {n : ℕ} (j : Fin n) 
       (-1) ^ ((j : ℕ) + 1) * X j.rev := by
   rw [AlgEquiv.symm_apply_eq]
   apply Subtype.ext
-  rw [← vietaAlgHom_apply, map_mul, map_pow, map_neg, map_one, vietaAlgHom_X_eq_esymm, Fin.val_rev]
+  rw [coe_vietaAlgEquiv_apply, map_mul, map_pow, map_neg, map_one, vietaAlgHom_X_eq_esymm,
+    Fin.val_rev]
   have hj := j.isLt
   have hj' : n - (n - ((j : ℕ) + 1)) = (j : ℕ) + 1 := by omega
   rw [hj', ← mul_assoc, ← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow, one_mul]

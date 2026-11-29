@@ -27,8 +27,9 @@ carries `(Polynomial.freeMonic R m).discr` to `Polynomial.C (TauCeti.depressedDi
 translation invariance of the discriminant (`TauCeti.tschirnhausAlgEquiv_discr_freeMonic`). Over any
 integral domain `R` with `2 ≤ m` and `IsUnit (m : R)`, this gives the primality characterization
 `Prime (TauCeti.depressedDiscr R m) ↔ (2 : R) ≠ 0` (`TauCeti.prime_depressedDiscr_iff_of_isUnit`),
-extending the field corollary `TauCeti.prime_depressedDiscr_of_ne_zero` (proved from
-`TauCeti.depressedDiscr_prime` in `TauCeti.RingTheory.Polynomial.Resultant.GenericDepressed.Basic`).
+extending `TauCeti.depressedDiscr_prime` in
+`TauCeti.RingTheory.Polynomial.Resultant.GenericDepressed.Basic` (which covers any domain with
+`(2 : R) ≠ 0` and `IsUnit (m : R)`, in particular fields with `(m : K) ≠ 0` via `IsUnit.mk0`).
 
 Over any commutative ring `R` with `3 ≤ m`, specializing to `X ^ m - 1` and `X ^ m - X` shows that
 every constant divisor of `TauCeti.depressedDiscr R m` is a unit
@@ -55,7 +56,6 @@ over an integral domain `R` if and only if `IsUnit (2 : R)`
   `TauCeti.prime_depressedDiscr_iff_prime_discr_freeMonic_of_isUnit`,
   `TauCeti.prime_depressedDiscr_iff_of_isUnit`: Tschirnhaus transport of the discriminant and
   integral-domain primality criterion when `m` is invertible.
-* `TauCeti.prime_depressedDiscr_of_ne_zero`: field corollary when `(2 : K) ≠ 0` and `(m : K) ≠ 0`.
 * `TauCeti.isUnit_of_C_dvd_depressedDiscr_of_three_le`: over any commutative ring `R` with `3 ≤ m`,
   every constant divisor of `depressedDiscr R m` is a unit.
 * `TauCeti.prime_depressedDiscr_of_three_le`: integral-domain primality of `depressedDiscr R m` for
@@ -119,12 +119,6 @@ theorem prime_depressedDiscr_iff_of_isUnit {R : Type*} [CommRing R] [IsDomain R]
     Prime (depressedDiscr R m) ↔ (2 : R) ≠ 0 :=
   (prime_depressedDiscr_iff_prime_discr_freeMonic_of_isUnit hmu).trans
     (prime_discr_freeMonic_iff hm)
-
-/-- Over a field `K` of characteristic different from `2` in which `(m : K) ≠ 0`,
-`TauCeti.depressedDiscr K m` is prime in `MvPolynomial (Fin (m - 1)) K` for every `m ≥ 2`. -/
-theorem prime_depressedDiscr_of_ne_zero {K : Type*} [Field K] (h2 : (2 : K) ≠ 0) {m : ℕ}
-    (hm : 2 ≤ m) (hm0 : (m : K) ≠ 0) : Prime (depressedDiscr K m) :=
-  depressedDiscr_prime h2 (IsUnit.mk0 _ hm0) hm
 
 /-- A constant divisor of `depressedDiscr R m` divides the discriminant of any monic depressed
 polynomial of degree `m`. -/
