@@ -17,18 +17,19 @@ public import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 public import TauCeti.CategoryTheory.Linear.Endomorphism
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.TwoSidedIdeal.Operations
 
 /-!
 # Cohomology actions, ghost ideals, ghost nilpotence, and derived endomorphism images
 
-In a derived category `DerivedCategory C`, an endomorphism `f : End X` can induce zero on every
-cohomology object `H^i(X)` while remaining nonzero, because of non-split extensions between
-different cohomology degrees; such endomorphisms are called ghosts. For an object `X` with
-cohomology concentrated in a bounded interval `[a, b]`, any product of more than `b - a` ghosts
-vanishes. Consequently, for such `X`, the image of an algebra action `α : H →ₐ[R] End X` differs
-from its image on cohomology by a nilpotent two-sided ideal of exponent at most `(b - a).toNat + 1`
-(when `R` is a commutative ring, the quotient identification itself requires no cohomological
-bounds).
+In a derived category `DerivedCategory C`, an endomorphism `f : End X` is called a *ghost* if it
+induces zero on every cohomology object `H^i(X)`. A ghost can still be nonzero — even when `X` is a
+direct sum of shifted objects — because positive `Ext` classes between different cohomology degrees
+yield nonzero morphisms that vanish on all cohomology. For an object `X` with cohomology
+concentrated in a bounded interval `[a, b]`, any product of more than `b - a` ghosts vanishes.
+Consequently, for such `X`, the image of an algebra action `α : H →ₐ[R] End X` differs from its
+image on cohomology by a nilpotent two-sided ideal of exponent at most `(b - a).toNat + 1` (when
+`R` is a commutative ring, the quotient identification itself requires no cohomological bounds).
 
 Over a commutative semiring `R`, `DerivedCategory.cohomologyAction` assumes `[Linear R C]`,
 `[Linear R (DerivedCategory C)]`, and `[∀ i : ℤ, (homologyFunctor C i).Linear R]`, while
@@ -49,7 +50,8 @@ Main declarations:
     `[∀ i : ℤ, (homologyFunctor C i).Linear R]`) the `R`-algebra homomorphism
     `End X →ₐ[R] ∀ i : ℤ, End ((homologyFunctor C i).obj X)` sending `f` to `(H^i(f))_i`.
   * `CategoryTheory.End.IsGhost`: predicate asserting that an endomorphism `f : End X` induces
-    zero on every `H^i(X)`.
+    zero on every `H^i(X)`, closed under `0`, `+`, `-`, and left/right multiplication
+    (`IsGhost.add`, `IsGhost.neg`, `IsGhost.mul_left`, `IsGhost.mul_right`).
   * `DerivedCategory.ghostIdeal`: the two-sided ideal of ghosts in `End X`, defined via
     `TwoSidedIdeal.ker X.cohomologyActionRingHom` independently of any coefficient ring `R`.
 * **Ghost nilpotence and annihilator bounds**:
@@ -66,18 +68,19 @@ Main declarations:
     vanishes).
   * `DerivedCategory.actionGhostKer`: for any ring homomorphism `α : F`
     (`[RingHomClass F H (End X)]`), the two-sided ideal of elements of `H` sent to ghosts in
-    `End X`.
+    `End X`, containing `RingHom.ker α` (`DerivedCategory.ker_le_actionGhostKer`).
   * `DerivedCategory.exists_comp_truncLEι_of_isLE_of_le_actionGhostKer_of_mem_pow`: for `X`
     concentrated in degrees `≤ b` (`X.IsLE b`), any ideal `I ≤ actionGhostKer α`, and `a + n = b`,
     every `x ∈ I ^ n` acts via a morphism factoring through `τ_{≤ a} X ⟶ X`.
   * `DerivedCategory.pow_le_ker_of_le_actionGhostKer`: if `X` is concentrated in `[a, b]`
     (`X.IsGE a`, `X.IsLE b`) and `I ≤ actionGhostKer α`, then `I ^ n ≤ RingHom.ker α` whenever
     `b < a + n`.
-  * `DerivedCategory.ghostIdeal_asIdeal_pow_eq_bot`,
-    `AlgHom.imageGhostIdeal`, and `AlgHom.imageGhostIdeal_pow_eq_bot`: when `X` is concentrated
-    in `[a, b]` (`X.IsGE a`, `X.IsLE b`) and `b < a + n`, both `X.ghostIdeal.asIdeal ^ n` and
-    `α.imageGhostIdeal ^ n` vanish (in particular, both are nilpotent of exponent at most
-    `(b - a).toNat + 1`).
+  * `DerivedCategory.ghostIdeal_asIdeal_pow_eq_bot`, `AlgHom.imageGhostIdeal` (with
+    `Ideal.comap α.rangeRestrict α.imageGhostIdeal = actionGhostKer α` via
+    `AlgHom.comap_rangeRestrict_imageGhostIdeal`), and `AlgHom.imageGhostIdeal_pow_eq_bot`: when
+    `X` is concentrated in `[a, b]` (`X.IsGE a`, `X.IsLE b`) and `b < a + n`, both
+    `X.ghostIdeal.asIdeal ^ n` and `α.imageGhostIdeal ^ n` vanish (in particular, both are nilpotent
+    of exponent at most `(b - a).toNat + 1`).
   * `AlgHom.imageGhostIdealQuotientEquivCohomologyImage`: over a commutative ring `R` (with the
     same linearity instances) and without cohomological boundedness assumptions on `X`, the
     quotient `α.range ⧸ α.imageGhostIdeal` is isomorphic as an `R`-algebra to
@@ -233,6 +236,43 @@ theorem ghostIdeal_eq_bot_of_isGE_of_isLE {X : DerivedCategory C} (n : ℤ)
 
 end GhostMembership
 
+end DerivedCategory
+
+namespace CategoryTheory.End
+
+open DerivedCategory
+
+section GhostClosure
+
+variable {C : Type u} [Category.{v} C] [Abelian C] [HasDerivedCategory.{w} C]
+
+/-- The sum of two ghost endomorphisms is a ghost. -/
+theorem IsGhost.add {X : DerivedCategory C} {f g : End X} (hf : f.IsGhost) (hg : g.IsGhost) :
+    (f + g).IsGhost :=
+  mem_ghostIdeal_iff.mp <|
+    X.ghostIdeal.add_mem (mem_ghostIdeal_iff.mpr hf) (mem_ghostIdeal_iff.mpr hg)
+
+/-- The negation of a ghost endomorphism is a ghost. -/
+theorem IsGhost.neg {X : DerivedCategory C} {f : End X} (hf : f.IsGhost) :
+    (-f).IsGhost :=
+  mem_ghostIdeal_iff.mp <| X.ghostIdeal.neg_mem (mem_ghostIdeal_iff.mpr hf)
+
+/-- A left multiple of a ghost endomorphism is a ghost. -/
+theorem IsGhost.mul_left {X : DerivedCategory C} {f : End X} (hf : f.IsGhost) (g : End X) :
+    (g * f).IsGhost :=
+  mem_ghostIdeal_iff.mp <| X.ghostIdeal.mul_mem_left g f (mem_ghostIdeal_iff.mpr hf)
+
+/-- A right multiple of a ghost endomorphism is a ghost. -/
+theorem IsGhost.mul_right {X : DerivedCategory C} {f : End X} (hf : f.IsGhost) (g : End X) :
+    (f * g).IsGhost :=
+  mem_ghostIdeal_iff.mp <| X.ghostIdeal.mul_mem_right f g (mem_ghostIdeal_iff.mpr hf)
+
+end GhostClosure
+
+end CategoryTheory.End
+
+namespace DerivedCategory
+
 section GhostNilpotence
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasDerivedCategory.{w} C]
@@ -326,6 +366,12 @@ instance actionGhostKer_isTwoSided {H : Type t} [Semiring H] {X : DerivedCategor
     (actionGhostKer α).IsTwoSided := by
   unfold actionGhostKer
   infer_instance
+
+/-- The kernel of `α` is contained in the action ghost kernel of `α`. -/
+theorem ker_le_actionGhostKer {H : Type t} [Semiring H] {X : DerivedCategory C}
+    {F : Type*} [FunLike F H (End X)] [RingHomClass F H (End X)] (α : F) :
+    RingHom.ker α ≤ actionGhostKer α :=
+  Ideal.ker_le_comap α
 
 /-- If `X` is concentrated in degrees `≤ b` and `I ≤ actionGhostKer α`, then every `x ∈ I ^ n`
 acts via a morphism factoring through `τ_{≤ a} X ⟶ X` whenever `a + n = b`. -/
@@ -427,6 +473,14 @@ instance imageGhostIdeal_isTwoSided {H : Type t'} [Semiring H] [Algebra R H]
   unfold imageGhostIdeal
   infer_instance
 
+/-- Pulling `α.imageGhostIdeal` back along `α.rangeRestrict` recovers `actionGhostKer α`. -/
+@[simp]
+theorem comap_rangeRestrict_imageGhostIdeal {H : Type t'} [Semiring H] [Algebra R H]
+    {X : DerivedCategory C} (α : H →ₐ[R] CategoryTheory.End X) :
+    Ideal.comap α.rangeRestrict α.imageGhostIdeal = actionGhostKer α := by
+  ext h
+  simp
+
 /-- If `X` is concentrated in `[a, b]` and `b < a + n`, then `α.imageGhostIdeal ^ n = ⊥`. -/
 theorem imageGhostIdeal_pow_eq_bot {H : Type t'} [Semiring H] [Algebra R H]
     {X : DerivedCategory C} (α : H →ₐ[R] CategoryTheory.End X) (a b : ℤ) [X.IsGE a]
@@ -449,11 +503,8 @@ variable {R : Type t} [CommSemiring R] {C : Type u} [Category.{v} C] [Abelian C]
 theorem imageGhostIdeal_eq_ker_cohomologyAction_comp_val {H : Type t'} [Semiring H]
     [Algebra R H] {X : DerivedCategory C} (α : H →ₐ[R] CategoryTheory.End X) :
     α.imageGhostIdeal = RingHom.ker ((X.cohomologyAction R).comp α.range.val) := by
-  have hghost : X.ghostIdeal.asIdeal = RingHom.ker X.cohomologyActionRingHom := by
-    ext f
-    rw [TwoSidedIdeal.mem_asIdeal, ghostIdeal, TwoSidedIdeal.mem_ker, RingHom.mem_ker]
-  rw [imageGhostIdeal, actionGhostKer, hghost, ← X.cohomologyAction_toRingHom R,
-    RingHom.ker_coe_toRingHom, AlgHom.comap_ker]
+  rw [imageGhostIdeal, actionGhostKer, ghostIdeal, TwoSidedIdeal.asIdeal_ker,
+    ← X.cohomologyAction_toRingHom R, RingHom.ker_coe_toRingHom, AlgHom.comap_ker]
 
 end ImageGhostKer
 

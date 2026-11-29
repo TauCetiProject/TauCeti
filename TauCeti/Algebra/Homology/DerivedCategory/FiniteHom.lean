@@ -11,7 +11,9 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Linear
 public import Mathlib.RingTheory.Noetherian.Basic
 public import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import Mathlib.Algebra.Category.ModuleCat.Ext.Finite
+import TauCeti.Algebra.Category.ModuleCat.Zero
 import TauCeti.Algebra.Homology.DerivedCategory.Ext.Linear
+import TauCeti.CategoryTheory.Linear.Zero
 import TauCeti.CategoryTheory.Triangulated.Linear
 import TauCeti.CategoryTheory.Triangulated.TStructure.Linear
 
@@ -24,9 +26,11 @@ actions `H →ₐ[A] End M` in `DerivedCategory (ModuleCat.{v} A)` are finitely 
 `A`-modules under cohomological boundedness and degreewise finite cohomology alone, without
 requiring perfection or finite projective dimension:
 
-* `DerivedCategory.moduleFinite_homology_truncLE_obj` and
-  `DerivedCategory.moduleFinite_homology_truncGE_obj`: over any ring `A` (with no smallness or
-  Noetherian hypothesis), canonical truncations preserve finite cohomology.
+* `DerivedCategory.moduleFinite_homology_truncLE_obj`,
+  `DerivedCategory.moduleFinite_homology_truncGE_obj`, and
+  `DerivedCategory.induction_of_isGE_of_isLE_of_moduleFinite_homology`: over any ring `A` (with no
+  smallness or Noetherian hypothesis), canonical truncations preserve finite cohomology, giving an
+  amplitude induction principle on bounded objects with degreewise finite cohomology.
 * `ModuleCat.moduleFinite_hom_singleFunctor`: for finitely generated modules
   `X, Y : ModuleCat.{v} A` over a commutative Noetherian ring `A` with `[Small.{v} A]`,
   `((singleFunctor _ a).obj X ⟶ (singleFunctor _ b).obj Y)` is a finite `A`-module for all
@@ -55,14 +59,7 @@ namespace DerivedCategory
 
 section TruncFinite
 
-variable {A : Type u} [Ring A]
-
-private theorem moduleFinite_of_isZero {M : ModuleCat.{v} A} (hM : IsZero M) :
-    Module.Finite A M :=
-  have := ModuleCat.isZero_iff_subsingleton.mp hM
-  inferInstance
-
-variable [HasDerivedCategory.{w} (ModuleCat.{v} A)]
+variable {A : Type u} [Ring A] [HasDerivedCategory.{w} (ModuleCat.{v} A)]
 
 /-- If `H^i(X)` is a finite `A`-module, then so is `H^i(τ_{≤ n} X)` (for `i > n` it is zero). -/
 theorem moduleFinite_homology_truncLE_obj (X : DerivedCategory (ModuleCat.{v} A)) (n i : ℤ)
@@ -76,7 +73,8 @@ theorem moduleFinite_homology_truncLE_obj (X : DerivedCategory (ModuleCat.{v} A)
         (homologyFunctor (ModuleCat.{v} A) i).obj X :=
       asIso ((homologyFunctor (ModuleCat.{v} A) i).map ((TStructure.t.truncLEι n).app X))
     exact Module.Finite.equiv e.symm.toLinearEquiv
-  · exact moduleFinite_of_isZero (isZero_of_isLE ((TStructure.t.truncLE n).obj X) n i (by omega))
+  · exact ModuleCat.moduleFinite_of_isZero
+      (isZero_of_isLE ((TStructure.t.truncLE n).obj X) n i (by omega))
 
 /-- If `H^i(X)` is a finite `A`-module, then so is `H^i(τ_{≥ n} X)` (for `i < n` it is zero). -/
 theorem moduleFinite_homology_truncGE_obj (X : DerivedCategory (ModuleCat.{v} A)) (n i : ℤ)
@@ -90,7 +88,48 @@ theorem moduleFinite_homology_truncGE_obj (X : DerivedCategory (ModuleCat.{v} A)
         (homologyFunctor (ModuleCat.{v} A) i).obj ((TStructure.t.truncGE n).obj X) :=
       asIso ((homologyFunctor (ModuleCat.{v} A) i).map ((TStructure.t.truncGEπ n).app X))
     exact Module.Finite.equiv e.toLinearEquiv
-  · exact moduleFinite_of_isZero (isZero_of_isGE ((TStructure.t.truncGE n).obj X) n i (by omega))
+  · exact ModuleCat.moduleFinite_of_isZero
+      (isZero_of_isGE ((TStructure.t.truncGE n).obj X) n i (by omega))
+
+/-- Amplitude induction for bounded objects in `DerivedCategory (ModuleCat.{v} A)` with degreewise
+finite cohomology: to prove `P X` for every `X` concentrated in `[a, b]` with finite cohomology on
+`[a, b]`, it suffices to prove `P` for single-degree objects with finite cohomology, for zero
+objects, and across the truncation step `(τ_{≤ b₀} X, τ_{≥ b₁} X)` with `b₀ + 1 = b₁`. -/
+theorem induction_of_isGE_of_isLE_of_moduleFinite_homology
+    (P : DerivedCategory (ModuleCat.{v} A) → Prop)
+    (hsingle : ∀ (X : DerivedCategory (ModuleCat.{v} A)) (n : ℤ) [X.IsGE n] [X.IsLE n],
+      Module.Finite A ((homologyFunctor (ModuleCat.{v} A) n).obj X) → P X)
+    (hzero : ∀ X, IsZero X → P X)
+    (htri : ∀ (X : DerivedCategory (ModuleCat.{v} A)) (b₀ b₁ : ℤ), b₀ + 1 = b₁ →
+      P ((TStructure.t.truncLE b₀).obj X) → P ((TStructure.t.truncGE b₁).obj X) → P X)
+    (X : DerivedCategory (ModuleCat.{v} A)) (a b : ℤ) [X.IsGE a] [X.IsLE b]
+    (hX : ∀ i, a ≤ i → i ≤ b →
+      Module.Finite A ((homologyFunctor (ModuleCat.{v} A) i).obj X)) :
+    P X := by
+  suffices h : ∀ (k : ℕ) (X : DerivedCategory (ModuleCat.{v} A)) (a b : ℤ),
+      b - a ≤ k → [X.IsGE a] → [X.IsLE b] →
+      (∀ i, a ≤ i → i ≤ b → Module.Finite A ((homologyFunctor (ModuleCat.{v} A) i).obj X)) →
+      P X from
+    h (b - a).toNat X a b (by omega) hX
+  intro k
+  induction k with
+  | zero =>
+    intro X a b hk _ _ hX
+    by_cases hab : a = b
+    · subst hab
+      exact hsingle X a (hX a le_rfl le_rfl)
+    · exact hzero X (TStructure.t.isZero X b a (by omega))
+  | succ k ih =>
+    intro X a b hk _ _ hX
+    by_cases hk' : b - a ≤ k
+    · exact ih X a b hk' hX
+    · refine htri X (b - 1) b (by omega) ?_ ?_
+      · exact ih _ a (b - 1) (by omega) fun i hia hib ↦
+          have := hX i hia (by omega)
+          moduleFinite_homology_truncLE_obj X (b - 1) i
+      · exact ih _ b b (by omega) fun i hib₁ hib₂ ↦
+          have := hX i (by omega) hib₂
+          moduleFinite_homology_truncGE_obj X b i
 
 end TruncFinite
 
@@ -128,46 +167,7 @@ namespace DerivedCategory
 section FiniteHom
 
 variable {A : Type u} [CommRing A] [HasDerivedCategory.{w} (ModuleCat.{v} A)]
-
-private theorem moduleFinite_hom_of_isZero
-    {X Y : DerivedCategory (ModuleCat.{v} A)} (h : IsZero X ∨ IsZero Y) :
-    Module.Finite A (X ⟶ Y) := by
-  have : Subsingleton (X ⟶ Y) := by
-    rcases h with hX | hY
-    · exact ⟨fun f g ↦ (hX.eq_of_src f 0).trans (hX.eq_of_src g 0).symm⟩
-    · exact ⟨fun f g ↦ (hY.eq_of_tgt f 0).trans (hY.eq_of_tgt g 0).symm⟩
-  infer_instance
-
-private theorem moduleFinite_of_isGE_of_isLE_induction
-    (P : DerivedCategory (ModuleCat.{v} A) → Prop)
-    (hsingle : ∀ (X : DerivedCategory (ModuleCat.{v} A)) (n : ℤ) [X.IsGE n] [X.IsLE n],
-      Module.Finite A ((homologyFunctor (ModuleCat.{v} A) n).obj X) → P X)
-    (hzero : ∀ X, IsZero X → P X)
-    (htri : ∀ (X : DerivedCategory (ModuleCat.{v} A)) (b₀ b₁ : ℤ), b₀ + 1 = b₁ →
-      P ((TStructure.t.truncLE b₀).obj X) → P ((TStructure.t.truncGE b₁).obj X) → P X) :
-    ∀ (k : ℕ) (X : DerivedCategory (ModuleCat.{v} A)) (a b : ℤ) (_ : b - a ≤ k)
-      [X.IsGE a] [X.IsLE b],
-      (∀ i, a ≤ i → i ≤ b → Module.Finite A ((homologyFunctor (ModuleCat.{v} A) i).obj X)) →
-      P X
-  | 0, X, a, b, hk, _, _, hX => by
-    by_cases hab : a = b
-    · subst hab
-      exact hsingle X a (hX a le_rfl le_rfl)
-    · exact hzero X (TStructure.t.isZero X b a (by omega))
-  | k + 1, X, a, b, hk, _, _, hX => by
-    by_cases hk' : b - a ≤ k
-    · exact moduleFinite_of_isGE_of_isLE_induction P hsingle hzero htri k X a b hk' hX
-    · refine htri X (b - 1) b (by omega) ?_ ?_
-      · exact moduleFinite_of_isGE_of_isLE_induction P hsingle hzero htri k _ a (b - 1)
-          (by omega) fun i hia hib ↦
-            have := hX i hia (by omega)
-            moduleFinite_homology_truncLE_obj X (b - 1) i
-      · exact moduleFinite_of_isGE_of_isLE_induction P hsingle hzero htri k _ b b
-          (by omega) fun i hib₁ hib₂ ↦
-            have := hX i (by omega) hib₂
-            moduleFinite_homology_truncGE_obj X b i
-
-variable [Small.{v} A] [IsNoetherianRing A]
+  [Small.{v} A] [IsNoetherianRing A]
 
 private theorem moduleFinite_hom_of_isGE_of_isLE_single_single
     (M N : DerivedCategory (ModuleCat.{v} A)) (a c : ℤ)
@@ -192,9 +192,9 @@ private theorem moduleFinite_hom_of_isGE_of_isLE
       [M'.IsGE a'] [M'.IsLE a'],
       Module.Finite A ((homologyFunctor (ModuleCat.{v} A) a').obj M') →
       Module.Finite A (M' ⟶ N) := fun M' a' _ _ hM' ↦
-    moduleFinite_of_isGE_of_isLE_induction (fun Y ↦ Module.Finite A (M' ⟶ Y))
+    induction_of_isGE_of_isLE_of_moduleFinite_homology (fun Y ↦ Module.Finite A (M' ⟶ Y))
       (fun Y d _ _ hY ↦ moduleFinite_hom_of_isGE_of_isLE_single_single M' Y a' d hM' hY)
-      (fun Y hY ↦ moduleFinite_hom_of_isZero (Or.inr hY))
+      (fun Y hY ↦ Linear.moduleFinite_hom_of_isZero (Or.inr hY))
       (fun Y b₀ b₁ hb h₁ h₃ ↦ by
         let T := (TStructure.t.triangleLEGE b₀ b₁ hb).obj Y
         have hT : T ∈ distTriang (DerivedCategory (ModuleCat.{v} A)) :=
@@ -203,10 +203,10 @@ private theorem moduleFinite_hom_of_isGE_of_isLE
         rw [← TStructure.t.triangleLEGE_obj_obj₃ b₀ b₁ hb Y] at h₃
         have : IsNoetherian A (M' ⟶ T.obj₃) := isNoetherian_of_isNoetherianRing_of_finite A _
         exact T.moduleFinite_hom_of_distTriang_right hT M')
-      (e - c).toNat N c e (by omega) hN
-  exact moduleFinite_of_isGE_of_isLE_induction (fun X ↦ Module.Finite A (X ⟶ N))
+      N c e hN
+  exact induction_of_isGE_of_isLE_of_moduleFinite_homology (fun X ↦ Module.Finite A (X ⟶ N))
     (fun X d _ _ hX ↦ hleft_single X d hX)
-    (fun X hX ↦ moduleFinite_hom_of_isZero (Or.inl hX))
+    (fun X hX ↦ Linear.moduleFinite_hom_of_isZero (Or.inl hX))
     (fun X b₀ b₁ hb h₁ h₃ ↦ by
       let T := (TStructure.t.triangleLEGE b₀ b₁ hb).obj X
       have hT : T ∈ distTriang (DerivedCategory (ModuleCat.{v} A)) :=
@@ -215,15 +215,17 @@ private theorem moduleFinite_hom_of_isGE_of_isLE
       rw [← TStructure.t.triangleLEGE_obj_obj₃ b₀ b₁ hb X] at h₃
       have : IsNoetherian A (T.obj₁ ⟶ N) := isNoetherian_of_isNoetherianRing_of_finite A _
       exact T.moduleFinite_hom_of_distTriang_left hT N)
-    (b - a).toNat M a b (by omega) hM
+    M a b hM
 
 /-- Over a commutative Noetherian ring `A` with `[Small.{v} A]`, if `M` is concentrated in
 degrees `≤ b`, `N` is concentrated in degrees `≥ c`, and `H^i(M)` and `H^i(N)` are finite
 `A`-modules for all `c ≤ i ≤ b`, then `M ⟶ N` is a finite `A`-module.
 
-This sharpens the endomorphism-finiteness step in the proof of Boxer–Pilloni, Lemma 2.4.3: no lower
-bound on `M` or upper bound on `N` is needed, because `M ⟶ N` is linearly equivalent to
-`(τ_{≥ c} M) ⟶ (τ_{≤ b} N)`. -/
+This general derived Hom finiteness result implies finiteness of derived endomorphism algebras
+(`moduleFinite_end_of_isGE_of_isLE`) and action-image algebras
+(`moduleFinite_algHom_range_of_isGE_of_isLE`), supplying the finite action algebra used in the
+proof of Boxer–Pilloni, Lemma 2.4.3. No lower bound on `M` or upper bound on `N` is needed, because
+`M ⟶ N` is linearly equivalent to `(τ_{≥ c} M) ⟶ (τ_{≤ b} N)`. -/
 theorem moduleFinite_hom_of_isLE_of_isGE (M N : DerivedCategory (ModuleCat.{v} A)) (b c : ℤ)
     [M.IsLE b] [N.IsGE c]
     (hM : ∀ i, c ≤ i → i ≤ b → Module.Finite A ((homologyFunctor (ModuleCat.{v} A) i).obj M))

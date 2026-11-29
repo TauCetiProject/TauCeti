@@ -41,7 +41,8 @@ objects in `DerivedCategory (ModuleCat ℤ)`:
   nonzero square-zero ghost constructed from the non-split extension
   `0 → ℤ/2 → ℤ/4 → ℤ/2 → 0`, giving `RingHom.ker α = (2, X^2)` strictly contained in
   `actionGhostKer α = (2, X)`, a nonzero square-zero `α.imageGhostIdeal`, and a nontrivial
-  quotient `α.imageGhostIdealQuotientEquivCohomologyImage`.
+  quotient `α.range ⧸ α.imageGhostIdeal` (with `α.imageGhostIdealQuotientEquivCohomologyImage`
+  sending the class of `1` to a nonzero element).
 -/
 
 public section
@@ -384,7 +385,8 @@ private theorem zmod2_action_ghost_ker :
 /-- There exists an object `X` in `DerivedCategory (ModuleCat ℤ)` concentrated in `[0, 1]` and an
 algebra action `α : Polynomial ℤ →ₐ[ℤ] End X` whose image ghost ideal is nonzero and square-zero,
 with `RingHom.ker α = (2, X^2)` strictly contained in `actionGhostKer α = (2, X)` and a nontrivial
-quotient `α.imageGhostIdealQuotientEquivCohomologyImage`. -/
+quotient `α.range ⧸ α.imageGhostIdeal` (with `α.imageGhostIdealQuotientEquivCohomologyImage`
+sending the class of `1` to a nonzero element). -/
 theorem exists_nonzero_sq_zero_ghost :
     ∃ (X : DerivedCategory (ModuleCat.{0} ℤ)) (α : Polynomial ℤ →ₐ[ℤ] End X) (g : End X),
       X.IsGE 0 ∧ X.IsLE 1 ∧

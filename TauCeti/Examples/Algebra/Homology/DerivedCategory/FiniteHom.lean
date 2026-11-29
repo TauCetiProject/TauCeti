@@ -7,6 +7,7 @@ module
 
 import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
 import Mathlib.LinearAlgebra.Dimension.Finite
+import TauCeti.Algebra.Category.ModuleCat.Zero
 import TauCeti.Algebra.Homology.DerivedCategory.FiniteHom
 
 /-!
@@ -39,9 +40,7 @@ example [HasDerivedCategory.{w} (ModuleCat.{v} ℤ)]
   refine ⟨hX, fun i ↦ ?_⟩
   have hHi : IsZero ((homologyFunctor (ModuleCat.{v} ℤ) i).obj X) :=
     (homologyFunctor (ModuleCat.{v} ℤ) i).map_isZero hX
-  have : Subsingleton ((homologyFunctor (ModuleCat.{v} ℤ) i).obj X) :=
-    ModuleCat.isZero_iff_subsingleton.mp hHi
-  infer_instance
+  exact ModuleCat.moduleFinite_of_isZero hHi
 
 attribute [local instance] HasDerivedCategory.standard
 
@@ -81,8 +80,7 @@ example :
         rcases lt_or_gt_of_ne hi with hlt | hgt
         · exact isZero_of_isGE _ 0 i hlt
         · exact isZero_of_isLE _ 0 i hgt
-      have : Subsingleton _ := ModuleCat.isZero_iff_subsingleton.mp hHi
-      infer_instance
+      exact ModuleCat.moduleFinite_of_isZero hHi
   · intro h
     have : Module.Finite ℤ ((homologyFunctor (ModuleCat.{0} ℤ) 0).obj
         ((singleFunctor (ModuleCat.{0} ℤ) 0).obj (ModuleCat.of ℤ (ℕ →₀ ℤ)))) := h 0

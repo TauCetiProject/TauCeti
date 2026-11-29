@@ -188,6 +188,21 @@ theorem homotopyToDerivedActionRangeEquiv_coe [(Qh (C := C)).Linear R]
       Qh.mapEndAlgHom R ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).obj K) x.val := by
   exact End.ext (by simp [homotopyToDerivedActionRangeEquiv])
 
+/-- Applying `homotopyToDerivedActionRangeEquiv` to `rangeRestrict h` gives the corresponding
+`rangeRestrict h` in the `Qh`-derived action image. -/
+@[simp]
+theorem homotopyToDerivedActionRangeEquiv_rangeRestrict [(Qh (C := C)).Linear R]
+    (K : CochainComplex C ℤ) [K.IsKProjective] {H : Type t'} [Semiring H] [Algebra R H]
+    (α : H →ₐ[R] End K) (h : H) :
+    homotopyToDerivedActionRangeEquiv R K α
+        ((((HomotopyCategory.quotient C (ComplexShape.up ℤ)).mapEndAlgHom R K).comp
+          α).rangeRestrict h) =
+      ((Qh.mapEndAlgHom R ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).obj K)).comp
+        (((HomotopyCategory.quotient C (ComplexShape.up ℤ)).mapEndAlgHom R K).comp
+          α)).rangeRestrict h := by
+  ext
+  simp
+
 /-- For a K-projective cochain complex `K` and a chain-level `R`-algebra action
 `α : H →ₐ[R] End K`, `homotopyToDerivedEndEquivQ` restricts to an `R`-algebra equivalence from the
 descended homotopy action image onto the descended derived action image on `Q.obj K`. -/
@@ -211,6 +226,20 @@ theorem homotopyToDerivedActionRangeEquivQ_coe [(Qh (C := C)).Linear R] [(Q (C :
     (homotopyToDerivedActionRangeEquivQ R K α x : End (Q.obj K)) =
       homotopyToDerivedEndEquivQ R K x.val := by
   simp [homotopyToDerivedActionRangeEquivQ]
+
+/-- Applying `homotopyToDerivedActionRangeEquivQ` to `rangeRestrict h` gives the corresponding
+`rangeRestrict h` in the derived action image on `Q.obj K`. -/
+@[simp]
+theorem homotopyToDerivedActionRangeEquivQ_rangeRestrict [(Qh (C := C)).Linear R]
+    [(Q (C := C)).Linear R] (K : CochainComplex C ℤ) [K.IsKProjective]
+    {H : Type t'} [Semiring H] [Algebra R H] (α : H →ₐ[R] End K) (h : H) :
+    homotopyToDerivedActionRangeEquivQ R K α
+        ((((HomotopyCategory.quotient C (ComplexShape.up ℤ)).mapEndAlgHom R K).comp
+          α).rangeRestrict h) =
+      ((Q.mapEndAlgHom R K).comp α).rangeRestrict h := by
+  refine Subtype.ext ?_
+  rw [homotopyToDerivedActionRangeEquivQ_coe]
+  exact AlgHom.congr_fun (homotopyToDerivedEndEquivQ_comp_quotient_mapEndAlgHom R K) (α h)
 
 end Endomorphism
 

@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Ideal.Maps
+public import Mathlib.RingTheory.TwoSidedIdeal.Kernel
 public import Mathlib.RingTheory.TwoSidedIdeal.Operations
 
 /-!
-# Pushforward and pullback operations on two-sided ideals
+# Pushforward, pullback, and kernel operations on two-sided ideals
 
 This file supplements `Mathlib.RingTheory.TwoSidedIdeal.Operations` with basic lemmas on
-`TwoSidedIdeal.map` and `TwoSidedIdeal.comap` along nonunital ring homomorphisms, as well as
+`TwoSidedIdeal.map` and `TwoSidedIdeal.comap` along nonunital ring homomorphisms,
+`TwoSidedIdeal.asIdeal_ker` identifying `(TwoSidedIdeal.ker f).asIdeal` with `RingHom.ker f`, and
 transport lemmas for `TwoSidedIdeal.op` and `TwoSidedIdeal.unop`.
 
 ## Main results
@@ -21,6 +24,8 @@ transport lemmas for `TwoSidedIdeal.op` and `TwoSidedIdeal.unop`.
 * `TwoSidedIdeal.coe_map_of_surjective` and `TwoSidedIdeal.mem_map_iff_of_surjective`: under a
   surjective nonunital ring homomorphism `f`, the pushforward ideal `TwoSidedIdeal.map f I` has
   underlying set `f '' I`.
+* `TwoSidedIdeal.asIdeal_ker`: for any ring homomorphism `f`, `(TwoSidedIdeal.ker f).asIdeal`
+  equals `RingHom.ker f`.
 * `TwoSidedIdeal.op_le_op_iff`, `TwoSidedIdeal.op_inj`, `TwoSidedIdeal.op_bot`,
   `TwoSidedIdeal.op_top`, `TwoSidedIdeal.op_inf`, `TwoSidedIdeal.op_sup` (and their `unop`
   counterparts): order, equality, and lattice transport along `TwoSidedIdeal.op` and
@@ -68,6 +73,18 @@ theorem mem_map_iff_of_surjective {f : F} (hf : Function.Surjective f) {I : TwoS
   simp
 
 end NonUnitalNonAssocRing
+
+section Ring
+
+variable {A B F : Type*} [Ring A] [Semiring B] [FunLike F A B] [RingHomClass F A B]
+
+/-- The underlying left ideal of the two-sided kernel of a ring homomorphism is `RingHom.ker`. -/
+@[simp]
+theorem asIdeal_ker (f : F) : (TwoSidedIdeal.ker f).asIdeal = RingHom.ker f := by
+  ext x
+  rw [TwoSidedIdeal.mem_asIdeal, TwoSidedIdeal.mem_ker, RingHom.mem_ker]
+
+end Ring
 
 section MulOpposite
 
