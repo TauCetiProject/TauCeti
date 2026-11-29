@@ -82,9 +82,7 @@ instance (priority := low) ResidueField.ringHomCompTriple_mapEquiv
       (ResidueField.mapEquiv τ : ResidueField S →+* ResidueField T)
       (ResidueField.mapEquiv (σ.trans τ) : ResidueField R →+* ResidueField T) where
   comp_eq := by
-    change ((ResidueField.mapEquiv σ).trans (ResidueField.mapEquiv τ) :
-      ResidueField R →+* ResidueField T) = _
-    rw [← ResidueField.mapEquiv_trans]
+    rw [← RingEquiv.toRingHom_trans, ← ResidueField.mapEquiv_trans]
 
 end ResidueField
 

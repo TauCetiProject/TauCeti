@@ -137,14 +137,18 @@ noncomputable def cotangentSpaceEquiv {R S : Type*} [CommRing R] [CommRing S]
     (cotangentSpaceMap (σ.symm : S →+* R))
     (by
       ext v
-      change cotangentSpaceMap (σ : R →+* S) (cotangentSpaceMap (σ.symm : S →+* R) v) = v
-      rw [← cotangentSpaceMap_comp_apply,
-        cotangentSpaceMap_congr_apply (RingEquiv.comp_symm σ), cotangentSpaceMap_id_apply])
+      rw [LinearMap.id_apply]
+      exact (LinearMap.comp_apply _ _ v).trans
+        ((cotangentSpaceMap_comp_apply (σ : R →+* S) (σ.symm : S →+* R) v).symm.trans
+          (by rw [cotangentSpaceMap_congr_apply (RingEquiv.comp_symm σ),
+            cotangentSpaceMap_id_apply])))
     (by
       ext v
-      change cotangentSpaceMap (σ.symm : S →+* R) (cotangentSpaceMap (σ : R →+* S) v) = v
-      rw [← cotangentSpaceMap_comp_apply,
-        cotangentSpaceMap_congr_apply (RingEquiv.symm_comp σ), cotangentSpaceMap_id_apply])
+      rw [LinearMap.id_apply]
+      exact (LinearMap.comp_apply _ _ v).trans
+        ((cotangentSpaceMap_comp_apply (σ.symm : S →+* R) (σ : R →+* S) v).symm.trans
+          (by rw [cotangentSpaceMap_congr_apply (RingEquiv.symm_comp σ),
+            cotangentSpaceMap_id_apply])))
 
 /-- The underlying semilinear map of `cotangentSpaceEquiv σ` is `cotangentSpaceMap σ`. -/
 @[simp]

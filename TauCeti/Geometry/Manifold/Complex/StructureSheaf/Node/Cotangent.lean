@@ -83,22 +83,26 @@ private theorem cotangentMap_toCotangent (s : maximalIdeal N) :
         e'.holomorphicStalkFDeriv q hq (π₂ s)) := by
   simp [cotangentMap_toBranchCotangent]
 
+private theorem cotangentMap_fst (v : CotangentSpace N) :
+    (cotangentMap hp hq he he' v).1 =
+      e.holomorphicCotangentEquiv p hp he (cotangentSpaceMap π₁ v) := by
+  simp [cotangentMap]
+
+private theorem cotangentMap_snd (v : CotangentSpace N) :
+    (cotangentMap hp hq he he' v).2 =
+      e'.holomorphicCotangentEquiv q hq he' (cotangentSpaceMap π₂ v) := by
+  simp [cotangentMap]
+
 private theorem cotangentMap_smul (c : ResidueField N) (v : CotangentSpace N) :
     cotangentMap hp hq he he' (c • v) =
       (RingHomClass.toRingHom (residueFieldEquiv 𝓘(ℂ, E) 𝓘(ℂ, F) p q)) c •
         cotangentMap hp hq he he' v := by
   obtain ⟨a, rfl⟩ := residue_surjective c
   apply Prod.ext
-  · change e.holomorphicCotangentEquiv p hp he (cotangentSpaceMap π₁ (residue N a • v)) =
-      residueFieldEquiv 𝓘(ℂ, E) 𝓘(ℂ, F) p q (residue N a) •
-        e.holomorphicCotangentEquiv p hp he (cotangentSpaceMap π₁ v)
-    rw [(cotangentSpaceMap π₁).map_smulₛₗ,
+  · rw [cotangentMap_fst, Prod.smul_fst, cotangentMap_fst, (cotangentSpaceMap π₁).map_smulₛₗ,
       (e.holomorphicCotangentEquiv p hp he).map_smulₛₗ]
     simp [ResidueField.map_residue, eval_fst]
-  · change e'.holomorphicCotangentEquiv q hq he' (cotangentSpaceMap π₂ (residue N a • v)) =
-      residueFieldEquiv 𝓘(ℂ, E) 𝓘(ℂ, F) p q (residue N a) •
-        e'.holomorphicCotangentEquiv q hq he' (cotangentSpaceMap π₂ v)
-    rw [(cotangentSpaceMap π₂).map_smulₛₗ,
+  · rw [cotangentMap_snd, Prod.smul_snd, cotangentMap_snd, (cotangentSpaceMap π₂).map_smulₛₗ,
       (e'.holomorphicCotangentEquiv q hq he').map_smulₛₗ]
     simp [ResidueField.map_residue, eval_snd]
 
