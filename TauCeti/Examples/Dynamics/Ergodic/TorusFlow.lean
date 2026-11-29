@@ -13,15 +13,15 @@ public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
 /-!
 # Checks: eigenfunctions of linear flows on `ℂ / Λ`
 
-For an additive subgroup `Λ` of `ℂ` (a lattice, say) and `θ ∈ ℂ`, the linear flow
-`z ↦ z + tθ` is an action of `ℝ` on `ℂ / Λ` (`TorusFlow Λ θ`). For `μ` in the dual of `Λ`, that is
-`⟨μ, λ⟩ ∈ ℤ` for every `λ ∈ Λ` with the real inner product of `ℂ`, the function
-`f(z) = exp(2πi⟨μ, z⟩)` is well defined on `ℂ / Λ` (`TorusFlow.mode`), has modulus `1`, and
-satisfies the eigenfunction equation `f(t +ᵥ x) = exp(2πiat) f(x)` everywhere with eigenvalue
-`a = ⟨μ, θ⟩` (`TorusFlow.mode_vadd`). When `⟨μ, θ⟩ ≠ 0` it is therefore not almost everywhere
-constant for any nonzero measure invariant under the flow (`TorusFlow.not_exists_ae_eq_const_mode`),
-so by the eigenfunction criterion (`MeasureTheory.Measure.isWeaklyMixing_iff_forall_eigenfunction`,
-which also needs the action to be jointly measurable, as it is for closed `Λ` by
+For an additive subgroup `Λ` of `ℂ` (a lattice, say) and `θ ∈ ℂ`, the linear flow `z ↦ z + tθ` is an
+action of `ℝ` on `ℂ / Λ` (`TorusFlow Λ θ`). For `μ` in the dual of `Λ`, that is `⟨μ, λ⟩ ∈ ℤ` for
+every `λ ∈ Λ` with the real inner product of `ℂ`, the function `f(z) = exp(2πi⟨μ, z⟩)` is a
+well-defined additive character of `ℂ / Λ` (`TorusFlow.mode`), has modulus `1`, and satisfies the
+eigenfunction equation `f(t +ᵥ x) = exp(2πiat) f(x)` everywhere with eigenvalue `a = ⟨μ, θ⟩`
+(`TorusFlow.mode_vadd`). When `⟨μ, θ⟩ ≠ 0` it is therefore not almost everywhere constant for any
+nonzero measure invariant under the flow (`TorusFlow.not_exists_ae_eq_const_mode`), so by the
+eigenfunction criterion (`MeasureTheory.Measure.isWeaklyMixing_iff_forall_eigenfunction`, which also
+needs the action to be jointly measurable, as it is for closed `Λ` by
 `TorusFlow.instMeasurableVAdd₂`) the flow is then not weakly mixing for any invariant probability
 measure.
 -/
@@ -87,7 +87,8 @@ instance instAddAction : AddAction ℝ (TorusFlow Λ θ) :=
   AddAction.compHom (TorusFlow Λ θ) (flowHom Λ θ)
 
 /-- The flow at time `t` is translation by the class of `tθ`. -/
-theorem vadd_eq_mk_add (t : ℝ) (x : TorusFlow Λ θ) : t +ᵥ x = mk (t * θ) + x := by rfl
+theorem vadd_eq_mk_add (t : ℝ) (x : TorusFlow Λ θ) : t +ᵥ x = mk (t * θ) + x :=
+  (AddAction.compHom_vadd_def (flowHom Λ θ) t x).trans (by rw [flowHom_apply, vadd_eq_add])
 
 @[simp] theorem vadd_mk (t : ℝ) (z : ℂ) : t +ᵥ (mk z : TorusFlow Λ θ) = mk (z + t * θ) := by
   rw [vadd_eq_mk_add, ← mk_add, add_comm]
@@ -119,32 +120,28 @@ theorem exp_inner_eq_of_sub_mem {μ : ℂ} (hμ : ∀ l ∈ Λ, ∃ n : ℤ, ⟪
     rw [← hn, ← inner_add_right, add_neg_cancel_left]
   exact exp_eq_exp_iff_exists_int.2 ⟨-n, by rw [hw]; push_cast; ring⟩
 
-/-- The mode `f(z) = exp(2πi⟨μ, z⟩)` on `ℂ / Λ`, for `μ` in the dual of `Λ`. -/
-def mode {μ : ℂ} (hμ : ∀ l ∈ Λ, ∃ n : ℤ, ⟪μ, l⟫_ℝ = n) : TorusFlow Λ θ → ℂ :=
-  Quotient.lift (fun z : ℂ => exp (2 * π * ⟪μ, z⟫_ℝ * I)) fun _ _ h =>
+/-- The mode `f(z) = exp(2πi⟨μ, z⟩)` on `ℂ / Λ`, for `μ` in the dual of `Λ`, as an additive
+character. -/
+def mode {μ : ℂ} (hμ : ∀ l ∈ Λ, ∃ n : ℤ, ⟪μ, l⟫_ℝ = n) : AddChar (TorusFlow Λ θ) ℂ where
+  toFun := Quotient.lift (fun z : ℂ => exp (2 * π * ⟪μ, z⟫_ℝ * I)) fun _ _ h =>
     exp_inner_eq_of_sub_mem hμ (QuotientAddGroup.leftRel_apply.1 h)
+  map_zero_eq_one' := by
+    change exp (2 * π * ⟪μ, 0⟫_ℝ * I) = 1
+    simp
+  map_add_eq_mul' x y := by
+    obtain ⟨z, rfl⟩ := mk_surjective x
+    obtain ⟨w, rfl⟩ := mk_surjective y
+    change exp (2 * π * ⟪μ, z + w⟫_ℝ * I) =
+      exp (2 * π * ⟪μ, z⟫_ℝ * I) * exp (2 * π * ⟪μ, w⟫_ℝ * I)
+    rw [← exp_add, inner_add_right]
+    congr 1
+    push_cast
+    ring
 
 variable {μ : ℂ} (hμ : ∀ l ∈ Λ, ∃ n : ℤ, ⟪μ, l⟫_ℝ = n)
 
 @[simp] theorem mode_mk (z : ℂ) : mode (θ := θ) hμ (mk z) = exp (2 * π * ⟪μ, z⟫_ℝ * I) := by
   rfl
-
-@[simp] theorem mode_zero : mode (θ := θ) hμ 0 = 1 := by
-  rw [← mk_zero, mode_mk, inner_zero_right]
-  simp
-
-@[simp] theorem mode_add (x y : TorusFlow Λ θ) : mode hμ (x + y) = mode hμ x * mode hμ y := by
-  obtain ⟨z, rfl⟩ := mk_surjective x
-  obtain ⟨w, rfl⟩ := mk_surjective y
-  rw [← mk_add, mode_mk, mode_mk, mode_mk, ← exp_add, inner_add_right]
-  push_cast
-  ring_nf
-
-@[simp] theorem mode_neg (x : TorusFlow Λ θ) : mode hμ (-x) = (mode hμ x)⁻¹ := by
-  exact eq_inv_of_mul_eq_one_left <| by rw [← mode_add, neg_add_cancel, mode_zero]
-
-@[simp] theorem mode_sub (x y : TorusFlow Λ θ) : mode hμ (x - y) = mode hμ x / mode hμ y := by
-  rw [sub_eq_add_neg, mode_add, mode_neg, div_eq_mul_inv]
 
 /-- The mode has modulus `1`. -/
 @[simp] theorem norm_mode (x : TorusFlow Λ θ) : ‖mode hμ x‖ = 1 := by
@@ -152,7 +149,7 @@ variable {μ : ℂ} (hμ : ∀ l ∈ Λ, ∃ n : ℤ, ⟪μ, l⟫_ℝ = n)
   rw [mode_mk, show 2 * π * (⟪μ, z⟫_ℝ : ℂ) * I = ((2 * π * ⟪μ, z⟫_ℝ : ℝ) : ℂ) * I by
     push_cast; ring, norm_exp_ofReal_mul_I]
 
-@[fun_prop] theorem measurable_mode : Measurable (mode (θ := θ) hμ) :=
+@[fun_prop] theorem measurable_mode : Measurable ⇑(mode (θ := θ) hμ) :=
   measurable_from_mk.2 <| by
     simp only [Function.comp_def, mode_mk]
     fun_prop
@@ -172,7 +169,7 @@ theorem mode_vadd (t : ℝ) (x : TorusFlow Λ θ) :
 invariant under the flow. -/
 theorem not_exists_ae_eq_const_mode (hθ : ⟪μ, θ⟫_ℝ ≠ 0) {ν : Measure (TorusFlow Λ θ)}
     [VAddInvariantMeasure ℝ (TorusFlow Λ θ) ν] (hν : ν ≠ 0) :
-    ¬ ∃ c : ℂ, mode hμ =ᵐ[ν] Function.const _ c := by
+    ¬ ∃ c : ℂ, ⇑(mode hμ) =ᵐ[ν] Function.const _ c := by
   refine Eigenfunction.not_exists_ae_eq_const_of_eigenfunction hθ
     (fun t => Filter.Eventually.of_forall fun x => mode_vadd hμ t x) fun h0 => hν ?_
   rw [← Measure.measure_univ_eq_zero]
