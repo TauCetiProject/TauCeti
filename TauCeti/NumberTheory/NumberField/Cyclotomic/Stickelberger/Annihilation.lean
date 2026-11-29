@@ -241,8 +241,9 @@ theorem stickelbergerIdeal_annihilates (m : ℕ) [NeZero m]
     | h₁ => exact absurd rfl hI0
     | h₂ I hIu =>
       obtain rfl : I = ⊤ := Ideal.isUnit_iff.mp hIu
-      rw [show (⟨⊤, mem_nonZeroDivisors_of_ne_zero hI0⟩ : (Ideal (𝓞 K))⁰) = 1 from
-        Subtype.ext Ideal.one_eq_top.symm, map_one, map_one]
+      have htop : (⟨⊤, mem_nonZeroDivisors_of_ne_zero hI0⟩ : (Ideal (𝓞 K))⁰) = 1 :=
+        Subtype.ext Ideal.one_eq_top.symm
+      rw [htop, map_one, map_one]
     | h₃ A P hA0 hP ih =>
       have : P.IsMaximal := (Ideal.isPrime_of_prime hP).isMaximal hP.ne_zero
       rw [map_mul, Nat.coprime_mul_iff_left] at hI

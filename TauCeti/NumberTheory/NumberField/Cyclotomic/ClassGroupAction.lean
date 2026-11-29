@@ -11,7 +11,6 @@ public import Mathlib.NumberTheory.NumberField.Cyclotomic.Galois
 public import TauCeti.NumberTheory.ClassGroup.Equiv
 public import TauCeti.NumberTheory.NumberField.ClassNumber.RingEquiv
 public import TauCeti.NumberTheory.Padics.TensorPrimaryComponent
-import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Galois
 
@@ -47,12 +46,13 @@ commutative, `cyclotomicClassActionAlgHom` lifts the scalar-extended action to
 
 * `TauCeti.cyclotomicClassGroupAction_mk0`: `σ_a` sends the class of a nonzero ideal `𝔞` to the
   class of its image `σ_a 𝔞`.
-* `TauCeti.classGroup_mulEquiv_cyclotomicClassGroupAction`, `TauCeti.classGroup_mulEquiv_prod_zpow`,
+* `RingEquiv.classGroupEquiv_cyclotomicClassGroupAction`, `RingEquiv.classGroupEquiv_prod_zpow`,
   and `TauCeti.prod_cyclotomicClassGroupAction_zpow_mul`: equivariance under field isomorphisms and
   associativity of the covariant `ℤ[(ZMod m)ˣ]`-action on `ClassGroup (𝓞 K)`.
 * `TauCeti.cyclotomicClassAction_tmul`: on a pure tensor, `r ⊗ c ↦ r ⊗ σ_a c`.
-* `TauCeti.cyclotomicClassActionIntAlgHom_apply`, `TauCeti.cyclotomicClassActionAlgHom_single`,
-  `TauCeti.cyclotomicClassActionAlgHom_apply`, `TauCeti.cyclotomicClassActionAlgHom_tmul`, and
+* `TauCeti.cyclotomicClassActionIntAlgHom_single`, `TauCeti.cyclotomicClassActionIntAlgHom_apply`,
+  `TauCeti.cyclotomicClassActionAlgHom_single`, `TauCeti.cyclotomicClassActionAlgHom_apply`,
+  `TauCeti.cyclotomicClassActionAlgHom_tmul`, and
   `TauCeti.cyclotomicClassActionAlgHom_mapRingHom_intCast`: basis, coefficient-sum, and base-change
   evaluations of the group-ring actions.
 * `TauCeti.primaryComponentEquivPadicIntTensor_primaryProj_prod_zpow`: `ℤ_p`-tensor comparison
@@ -102,15 +102,22 @@ theorem cyclotomicClassGroupAction_mk0 (a : (ZMod m)ˣ) (I : (Ideal (𝓞 K))⁰
             (mem_nonZeroDivisors_iff_ne_zero.mp I.property)⟩ :=
   (cyclotomicClassGroupAction_apply a _).trans (RingEquiv.classGroupEquiv_mk0 _ I)
 
+end
+
+end TauCeti
+
+namespace RingEquiv
+
+open TauCeti
+
 /-- Transporting ideal classes along a field isomorphism `e : K ≃+* K'` between `m`-th
 cyclotomic extensions of `ℚ` commutes with `cyclotomicClassGroupAction`. -/
-theorem classGroup_mulEquiv_cyclotomicClassGroupAction {m : ℕ} [NeZero m]
+theorem classGroupEquiv_cyclotomicClassGroupAction {m : ℕ} [NeZero m]
     {K K' : Type*} [Field K] [NumberField K] [IsCyclotomicExtension {m} ℚ K]
     [Field K'] [NumberField K'] [IsCyclotomicExtension {m} ℚ K']
     (e : K ≃+* K') (a : (ZMod m)ˣ) (c : ClassGroup (𝓞 K)) :
-    ClassGroup.mulEquiv (RingOfIntegers.mapRingEquiv e) (cyclotomicClassGroupAction m K a c) =
-      cyclotomicClassGroupAction m K' a
-        (ClassGroup.mulEquiv (RingOfIntegers.mapRingEquiv e) c) := by
+    e.classGroupEquiv (cyclotomicClassGroupAction m K a c) =
+      cyclotomicClassGroupAction m K' a (e.classGroupEquiv c) := by
   let eAlg : K ≃ₐ[ℚ] K' := AlgEquiv.ofRingEquiv (f := e) fun q ↦ map_ratCast e q
   have hconj :
       (((galEquivZMod m K).symm a).toRingEquiv).trans e =
@@ -120,54 +127,29 @@ theorem classGroup_mulEquiv_cyclotomicClassGroupAction {m : ℕ} [NeZero m]
     have hmap := eAlg.map_galEquivZMod_symm a x
     simpa only [eAlg, AlgEquiv.ofRingEquiv_apply] using hmap
   rw [cyclotomicClassGroupAction_apply, cyclotomicClassGroupAction_apply,
-    ← RingEquiv.classGroupEquiv_def, ← MulEquiv.trans_apply, ← RingEquiv.classGroupEquiv_trans,
-    hconj, RingEquiv.classGroupEquiv_trans, MulEquiv.trans_apply]
+    ← MulEquiv.trans_apply, ← RingEquiv.classGroupEquiv_trans, hconj,
+    RingEquiv.classGroupEquiv_trans, MulEquiv.trans_apply]
 
 /-- Transporting ideal classes along a field isomorphism `e : K ≃+* K'` is equivariant for the
 integral group-ring action of `ℤ[(ZMod m)ˣ]`. -/
-theorem classGroup_mulEquiv_prod_zpow {m : ℕ} [NeZero m]
+theorem classGroupEquiv_prod_zpow {m : ℕ} [NeZero m]
     {K K' : Type*} [Field K] [NumberField K] [IsCyclotomicExtension {m} ℚ K]
     [Field K'] [NumberField K'] [IsCyclotomicExtension {m} ℚ K']
     (e : K ≃+* K') (x : MonoidAlgebra ℤ (ZMod m)ˣ) (c : ClassGroup (𝓞 K)) :
-    ClassGroup.mulEquiv (RingOfIntegers.mapRingEquiv e)
-        (∏ a : (ZMod m)ˣ, cyclotomicClassGroupAction m K a c ^ x.coeff a) =
-      ∏ a : (ZMod m)ˣ,
-        cyclotomicClassGroupAction m K' a
-          (ClassGroup.mulEquiv (RingOfIntegers.mapRingEquiv e) c) ^ x.coeff a := by
+    e.classGroupEquiv (∏ a : (ZMod m)ˣ, cyclotomicClassGroupAction m K a c ^ x.coeff a) =
+      ∏ a : (ZMod m)ˣ, cyclotomicClassGroupAction m K' a (e.classGroupEquiv c) ^ x.coeff a := by
   rw [map_prod]
   refine Finset.prod_congr rfl fun a _ ↦ ?_
-  rw [map_zpow, classGroup_mulEquiv_cyclotomicClassGroupAction]
+  rw [map_zpow, e.classGroupEquiv_cyclotomicClassGroupAction]
 
-/-- Associativity of the covariant `ℤ[(ZMod m)ˣ]`-action on `ClassGroup (𝓞 K)`. -/
-theorem prod_cyclotomicClassGroupAction_zpow_mul {m : ℕ} [NeZero m]
-    (K : Type*) [Field K] [NumberField K] [IsCyclotomicExtension {m} ℚ K]
-    (x y : MonoidAlgebra ℤ (ZMod m)ˣ) (c : ClassGroup (𝓞 K)) :
-    (∏ a : (ZMod m)ˣ,
-      cyclotomicClassGroupAction m K a
-        (∏ b : (ZMod m)ˣ, cyclotomicClassGroupAction m K b c ^ y.coeff b) ^ x.coeff a) =
-      ∏ d : (ZMod m)ˣ, cyclotomicClassGroupAction m K d c ^ (x * y).coeff d := by
-  classical
-  have hreindex (a : (ZMod m)ˣ) :
-      cyclotomicClassGroupAction m K a
-          (∏ b : (ZMod m)ˣ, cyclotomicClassGroupAction m K b c ^ y.coeff b) =
-        ∏ d : (ZMod m)ˣ, cyclotomicClassGroupAction m K d c ^ y.coeff (a⁻¹ * d) := by
-    rw [map_prod]
-    refine Fintype.prod_equiv (Equiv.mulLeft a) _ _ fun b ↦ ?_
-    simp [map_zpow, ← MulAut.mul_apply, ← map_mul]
-  calc
-    ∏ a : (ZMod m)ˣ,
-        cyclotomicClassGroupAction m K a
-          (∏ b : (ZMod m)ˣ, cyclotomicClassGroupAction m K b c ^ y.coeff b) ^ x.coeff a
-        = ∏ a : (ZMod m)ˣ,
-            (∏ d : (ZMod m)ˣ,
-              cyclotomicClassGroupAction m K d c ^ y.coeff (a⁻¹ * d)) ^ x.coeff a :=
-          Finset.prod_congr rfl fun a _ ↦ by rw [hreindex a]
-    _ = ∏ d : (ZMod m)ˣ,
-          cyclotomicClassGroupAction m K d c ^
-            ∑ a : (ZMod m)ˣ, x.coeff a * y.coeff (a⁻¹ * d) :=
-          Finset.prod_prod_zpow Finset.univ Finset.univ (fun _ _ ↦ Group.isUnit _) _ _
-    _ = ∏ d : (ZMod m)ˣ, cyclotomicClassGroupAction m K d c ^ (x * y).coeff d :=
-          Finset.prod_congr rfl fun d _ ↦ by rw [MonoidAlgebra.coeff_mul_eq_sum]
+end RingEquiv
+
+namespace TauCeti
+
+section
+
+variable (R : Type*) [Ring R] (m : ℕ) [NeZero m] (K : Type*) [Field K] [NumberField K]
+  [IsCyclotomicExtension {m} ℚ K]
 
 /-- **The cyclotomic class action.** The scalar extension, to `R ⊗[ℤ] Additive (ClassGroup (𝓞 K))`,
 of the covariant action `cyclotomicClassGroupAction m K` of `(ZMod m)ˣ` on the ideal class group of
@@ -213,6 +195,16 @@ noncomputable def cyclotomicClassActionIntAlgHom (m : ℕ) [NeZero m]
       map_one' := by ext c; simp
       map_mul' := fun a b ↦ by ext c; simp }
 
+/-- Basis evaluation for `cyclotomicClassActionIntAlgHom`: `single a r` acts as `r` times the
+integral linear map of `cyclotomicClassGroupAction m K a`. -/
+@[simp]
+theorem cyclotomicClassActionIntAlgHom_single {m : ℕ} [NeZero m]
+    {K : Type*} [Field K] [NumberField K] [IsCyclotomicExtension {m} ℚ K]
+    (a : (ZMod m)ˣ) (r : ℤ) :
+    cyclotomicClassActionIntAlgHom m K (MonoidAlgebra.single a r) =
+      r • (cyclotomicClassGroupAction m K a).toAdditive.toAddMonoidHom.toIntLinearMap :=
+  MonoidAlgebra.lift_single _ a r
+
 /-- Evaluation of `cyclotomicClassActionIntAlgHom` on `Additive.ofMul c`. -/
 theorem cyclotomicClassActionIntAlgHom_apply {m : ℕ} [NeZero m]
     {K : Type*} [Field K] [NumberField K] [IsCyclotomicExtension {m} ℚ K]
@@ -224,6 +216,19 @@ theorem cyclotomicClassActionIntAlgHom_apply {m : ℕ} [NeZero m]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
   -- `toIntLinearMap` of `(cyclotomicClassGroupAction m K a).toAdditive` acts via `Additive.ofMul`.
   rfl
+
+/-- Associativity of the covariant `ℤ[(ZMod m)ˣ]`-action on `ClassGroup (𝓞 K)`. -/
+theorem prod_cyclotomicClassGroupAction_zpow_mul {m : ℕ} [NeZero m]
+    (K : Type*) [Field K] [NumberField K] [IsCyclotomicExtension {m} ℚ K]
+    (x y : MonoidAlgebra ℤ (ZMod m)ˣ) (c : ClassGroup (𝓞 K)) :
+    (∏ a : (ZMod m)ˣ,
+      cyclotomicClassGroupAction m K a
+        (∏ b : (ZMod m)ˣ, cyclotomicClassGroupAction m K b c ^ y.coeff b) ^ x.coeff a) =
+      ∏ d : (ZMod m)ˣ, cyclotomicClassGroupAction m K d c ^ (x * y).coeff d := by
+  have h := congrArg (fun f ↦ f (Additive.ofMul c))
+    (map_mul (cyclotomicClassActionIntAlgHom m K) x y)
+  simp only [mul_apply_eq_comp, cyclotomicClassActionIntAlgHom_apply] at h
+  exact Additive.ofMul.injective h.symm
 
 variable (R : Type*) [CommRing R] (m : ℕ) [NeZero m] (K : Type*) [Field K] [NumberField K]
   [IsCyclotomicExtension {m} ℚ K]
@@ -259,6 +264,11 @@ theorem cyclotomicClassActionAlgHom_tmul (x : MonoidAlgebra R (ZMod m)ˣ) (r : R
         (x.coeff a * r) ⊗ₜ Additive.ofMul (cyclotomicClassGroupAction m K a c) := by
   simp [cyclotomicClassActionAlgHom_apply, TensorProduct.smul_tmul']
 
+private theorem baseChangeHom_apply (R S M : Type*) [CommSemiring R] [Semiring S] [Algebra R S]
+    [AddCommMonoid M] [Module R M] (f : Module.End R M) :
+    Module.End.baseChangeHom R S M f = f.baseChange S :=
+  rfl
+
 /-- Base-change comparison between `cyclotomicClassActionAlgHom R m K` on integer-valued
 group-ring elements and `cyclotomicClassActionIntAlgHom m K`. -/
 theorem cyclotomicClassActionAlgHom_mapRingHom_intCast (R : Type*) [CommRing R]
@@ -279,9 +289,7 @@ theorem cyclotomicClassActionAlgHom_mapRingHom_intCast (R : Type*) [CommRing R]
     refine MonoidAlgebra.algHom_ext (fun a ↦ ?_) (AlgHom.ext fun r ↦ ?_)
     · simp only [φ₁, φ₂, AlgHom.comp_apply, AlgHom.restrictScalars_apply,
         MonoidAlgebra.mapAlgHom_single, map_one, cyclotomicClassActionAlgHom_single, one_smul,
-        cyclotomicClassActionIntAlgHom, MonoidAlgebra.lift_single, cyclotomicClassAction_apply]
-      -- `Module.End.baseChangeHom` applies `LinearMap.baseChange R` to the underlying endomorphism.
-      rfl
+        cyclotomicClassActionIntAlgHom_single, baseChangeHom_apply, cyclotomicClassAction_apply]
     · simp [φ₁, φ₂, MonoidAlgebra.singleOneAlgHom]
   exact DFunLike.congr_fun hφ x
 
@@ -303,12 +311,8 @@ theorem primaryComponentEquivPadicIntTensor_primaryProj_prod_zpow {m : ℕ} [NeZ
       cyclotomicClassActionAlgHom ℤ_[p] m K
         (MonoidAlgebra.mapRingHom (ZMod m)ˣ (Int.castRingHom ℤ_[p]) x)
         ((1 : ℤ_[p]) ⊗ₜ[ℤ] Additive.ofMul c) := by
-  rw [cyclotomicClassActionAlgHom_mapRingHom_intCast]
-  -- `Module.End.baseChangeHom` is `AlgHom.ofLinearMap (LinearMap.baseChangeHom ...)` with no
-  -- Mathlib `apply` lemma, so identifying it with `LinearMap.baseChange` uses defeq.
-  change _ = ((cyclotomicClassActionIntAlgHom m K x).baseChange ℤ_[p])
-    ((1 : ℤ_[p]) ⊗ₜ[ℤ] Additive.ofMul c)
-  rw [LinearMap.baseChange_tmul, cyclotomicClassActionIntAlgHom_apply,
+  rw [cyclotomicClassActionAlgHom_mapRingHom_intCast, baseChangeHom_apply,
+    LinearMap.baseChange_tmul, cyclotomicClassActionIntAlgHom_apply,
     AddCommGroup.primaryComponentEquivPadicIntTensor_apply, CommGroup.one_tmul_primaryProj]
 
 end CommRing

@@ -243,27 +243,6 @@ theorem apply_pow_char_of_trace {p : ℕ} [Fact p.Prime] [Algebra (ZMod p) F]
     rw [FiniteField.coe_frobeniusAlgEquivOfAlgebraic, ZMod.card]
   rw [hψ, hψ, h, Algebra.trace_eq_of_algEquiv]
 
-omit [Field F] [Fintype F] in
-/-- Any ring endomorphism `τ` of `L` fixing the values of `χ` and sending `ζ ↦ ζ ^ b` scales the
-Gauss sum `g(χ, AddChar.traceChar F hζ)` by `χ⁻¹ b`. -/
-theorem map_gaussSum_traceChar {p : ℕ} [NeZero p] {F L : Type*} [CommRing F] [Fintype F]
-    [Algebra (ZMod p) F] [CommRing L] {ζ : L} (hζ : IsPrimitiveRoot ζ p) (χ : MulChar F L)
-    (τ : L →+* L) (b : (ZMod p)ˣ) (hτχ : ∀ t, τ (χ t) = χ t)
-    (hτζ : τ ζ = ζ ^ (b : ZMod p).val) :
-    τ (gaussSum χ (AddChar.traceChar F hζ)) =
-      χ⁻¹ (algebraMap (ZMod p) F b) * gaussSum χ (AddChar.traceChar F hζ) := by
-  let u_b : Fˣ := Units.map (algebraMap (ZMod p) F).toMonoidHom b
-  have hub : ((b : ZMod p).val : F) = (u_b : F) := by
-    simp [u_b, ← map_natCast (algebraMap (ZMod p) F)]
-  have hτψ (t : F) : τ (AddChar.traceChar F hζ t) =
-      ((AddChar.traceChar F hζ).mulShift (u_b : F)) t := by
-    rw [AddChar.map_traceChar_apply_eq_mulShift hζ hτζ, hub]
-  have hτgs : τ (gaussSum χ (AddChar.traceChar F hζ)) =
-      gaussSum χ ((AddChar.traceChar F hζ).mulShift (u_b : F)) := by
-    simp only [gaussSum, map_sum, map_mul, hτχ, hτψ]
-  rw [hτgs, gaussSum_mulShift_eq χ (AddChar.traceChar F hζ) u_b]
-  simp only [u_b, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
-
 end TauCeti
 
 namespace MulChar
@@ -350,3 +329,31 @@ theorem gaussSum_pow_char_left {R : Type*} [CommRing R] {p : ℕ} [CharP F p]
   simp [frobenius_def, hψ, MulChar.pow_apply' χ (Fact.out : p.Prime).ne_zero]
 
 end MulChar
+
+namespace TauCeti
+
+/-- Any ring endomorphism `τ` of `L` fixing the values of `χ` and sending `ζ ↦ ζ ^ b` scales the
+Gauss sum `g(χ, AddChar.traceChar F hζ)` by `χ⁻¹ b`. -/
+theorem map_gaussSum_traceChar {p : ℕ} [NeZero p] {F L : Type*} [CommRing F] [Fintype F]
+    [Algebra (ZMod p) F] [CommRing L] {ζ : L} (hζ : IsPrimitiveRoot ζ p) (χ : MulChar F L)
+    (τ : L →+* L) (b : (ZMod p)ˣ) (hτχ : ∀ t, τ (χ t) = χ t)
+    (hτζ : τ ζ = ζ ^ (b : ZMod p).val) :
+    τ (gaussSum χ (AddChar.traceChar F hζ)) =
+      χ⁻¹ (algebraMap (ZMod p) F b) * gaussSum χ (AddChar.traceChar F hζ) := by
+  let u_b : Fˣ := Units.map (algebraMap (ZMod p) F).toMonoidHom b
+  have hub : ((b : ZMod p).val : F) = (u_b : F) := by
+    simp [u_b, ← map_natCast (algebraMap (ZMod p) F)]
+  have hτψ (t : F) : τ (AddChar.traceChar F hζ t) =
+      ((AddChar.traceChar F hζ).mulShift (u_b : F)) t := by
+    rw [AddChar.map_traceChar_apply_eq_mulShift hζ hτζ, hub]
+  have hτgs : τ (gaussSum χ (AddChar.traceChar F hζ)) =
+      gaussSum χ ((AddChar.traceChar F hζ).mulShift (u_b : F)) := by
+    rw [← MulChar.gaussSum_ringHomComp]
+    congr 1
+    · exact MulChar.ext fun t ↦ hτχ t
+    · ext t
+      simpa [MonoidHom.coe_compAddChar] using hτψ t
+  rw [hτgs, gaussSum_mulShift_eq χ (AddChar.traceChar F hζ) u_b]
+  simp only [u_b, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
+
+end TauCeti
