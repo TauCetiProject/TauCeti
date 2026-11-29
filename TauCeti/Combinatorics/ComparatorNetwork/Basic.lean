@@ -82,8 +82,9 @@ theorem comparator_apply_snd (p : Fin n × Fin n) (x : Fin n → β) :
     comparator p x p.2 = max (x p.1) (x p.2) := by
   by_cases h : p.2 = p.1 <;> simp [comparator, h]
 
-/-- The comparator `(i, j)` puts the smaller of its two values on the wire `i`. The lemma
-`comparator_apply_fst` does not fire here, since `simp` does not match `p.1` with `i`. -/
+-- The lemma `comparator_apply_fst` does not fire on a constructor pair, since `simp` does not
+-- match `p.1` with `i`.
+/-- The comparator `(i, j)` puts the smaller of its two values on the wire `i`. -/
 @[simp]
 theorem comparator_mk_apply_fst (i j : Fin n) (x : Fin n → β) :
     comparator (i, j) x i = min (x i) (x j) :=
