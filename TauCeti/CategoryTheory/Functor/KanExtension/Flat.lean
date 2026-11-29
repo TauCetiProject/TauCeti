@@ -72,6 +72,31 @@ noncomputable def lanEvaluationIsoColimOfHasColimits (F : C ⥤ D) (X : D)
         rw [h G₂]
         rfl)
 
+/-- The evaluation comparison sends a pointwise Kan cocone leg to the corresponding
+colimit inclusion. -/
+@[reassoc (attr := simp)]
+theorem lanEvaluationIsoColimOfHasColimits_hom_app_ι (F : C ⥤ D) (X : D)
+    [∀ X : D, HasColimitsOfShape (CostructuredArrow F X) A]
+    (G : C ⥤ A) (T : CostructuredArrow F X) :
+    (F.lanUnit.app G).app T.left ≫ (F.lan.obj G).map T.hom ≫
+      (lanEvaluationIsoColimOfHasColimits F X).hom.app G =
+        colimit.ι (CostructuredArrow.proj F X ⋙ G) T := by
+  rw [← Category.assoc]
+  exact IsColimit.comp_coconePointUniqueUpToIso_hom
+    (Functor.isPointwiseLeftKanExtensionLeftKanExtensionUnit F G X) (colimit.isColimit _) T
+
+/-- The inverse evaluation comparison sends a colimit inclusion to the pointwise Kan
+cocone leg given by the unit and the costructured arrow. -/
+@[reassoc (attr := simp)]
+theorem lanEvaluationIsoColimOfHasColimits_inv_app_ι (F : C ⥤ D) (X : D)
+    [∀ X : D, HasColimitsOfShape (CostructuredArrow F X) A]
+    (G : C ⥤ A) (T : CostructuredArrow F X) :
+    colimit.ι (CostructuredArrow.proj F X ⋙ G) T ≫
+      (lanEvaluationIsoColimOfHasColimits F X).inv.app G =
+        (F.lanUnit.app G).app T.left ≫ (F.lan.obj G).map T.hom := by
+  exact IsColimit.comp_coconePointUniqueUpToIso_inv
+    (Functor.isPointwiseLeftKanExtensionLeftKanExtensionUnit F G X) (colimit.isColimit _) T
+
 /-- Left Kan extension of presheaves along a representably flat functor preserves finite
 limits when the colimits computing the extension are exact. -/
 theorem lanOp_preservesFiniteLimits_of_representablyFlat (F : C ⥤ D) [RepresentablyFlat F]
