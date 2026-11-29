@@ -414,7 +414,8 @@ nonpositive half-line. -/
 theorem integrableExpSet_fisherSnedecorMeasure
     (hX : HasLaw X (fisherSnedecorMeasure m n) P) (hm : 0 < m) (hn : 0 < n) :
     integrableExpSet X P = Set.Iic 0 := by
-  rw [TauCeti.Probability.HasLaw.integrableExpSet_eq hX,
-    TauCeti.Probability.integrableExpSet_id_fisherSnedecorMeasure hm hn]
+  simpa only [Function.id_comp] using
+    (hX.integrableExpSet_comp (f := id) aemeasurable_id).trans
+      (TauCeti.Probability.integrableExpSet_id_fisherSnedecorMeasure hm hn)
 
 end ProbabilityTheory.HasLaw
