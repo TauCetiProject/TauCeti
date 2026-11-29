@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.AddChar
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting
 
 /-!
@@ -345,11 +344,14 @@ theorem semichar_eq_finiteAdeleAddChar (z : n → 𝔸ᶠ[E]) :
     W.semichar z =
       finiteAdeleAddChar E (algebraMap E 𝔸ᶠ[E] (-4⁻¹) * ∑ i, star (W.α • z i) * (W.α • z i)) := by
   set S := ∑ i, star (z i) * z i
-  have hS : star S = S := by simp only [S, star_sum, star_mul, star_star, mul_comm]
+  have hS : IsSelfAdjoint S :=
+    isSelfAdjoint_sum Finset.univ fun i _ ↦ IsSelfAdjoint.star_mul_self (z i)
   set a : 𝔸ᶠ[E] := (W.α : 𝔸ᶠ[E])
   have hαz : ∑ i, star (W.α • z i) * (W.α • z i) = a * star a * S := by
-    simp only [Units.smul_def, smul_eq_mul, star_mul, S, Finset.mul_sum, a]
-    exact Finset.sum_congr rfl fun i _ ↦ by ring
+    have h : star (W.α • z) ⬝ᵥ (W.α • z) = a * star a * (star z ⬝ᵥ z) := by
+      rw [Units.smul_def, star_smul, smul_dotProduct, dotProduct_smul, smul_smul, smul_eq_mul,
+        mul_comm (star a)]
+    simpa only [dotProduct, Pi.star_apply, Pi.smul_apply] using h
   -- `j c₀ / 2 = j / 4 - 1 / 4` in `E`
   have hj : W.j * (W.traceOne / 2) = W.j / 4 + -4⁻¹ := by
     rw [traceOne_def]
@@ -360,9 +362,7 @@ theorem semichar_eq_finiteAdeleAddChar (z : n → 𝔸ᶠ[E]) :
         algebraMap E 𝔸ᶠ[E] (-4⁻¹) * (a * star a * S) := by
     rw [← add_mul, ← map_add, ← hj, map_mul, coe_scaleIdele]
     ring
-  have hquad : IsSelfAdjoint (a * star a * S) := by
-    simp only [IsSelfAdjoint, star_mul, star_star, hS]
-    ring
+  have hquad : IsSelfAdjoint (a * star a * S) := (IsSelfAdjoint.mul_star_self a).mul hS
   have hj4 : W.j / 4 ∈ skewAdjoint E := by
     simpa [smul_eq_mul, div_eq_mul_inv] using
       (IsSelfAdjoint.ofNat (R := E) 4).inv₀.smul_mem_skewAdjoint W.star_j

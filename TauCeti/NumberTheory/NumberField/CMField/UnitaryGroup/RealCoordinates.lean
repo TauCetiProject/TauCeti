@@ -35,14 +35,15 @@ measure on `ℂ^{Φ × n}` times the Haar measure `λ` on `𝔸_f^n` with `λ(Ô
 
 The coordinates are chosen to split the Heisenberg datum and the adelic vacuum:
 
-* in real coordinates, the infinite part `ψ_∞(½ j · y* ε_s x)` of the datum is the Fock datum
+* in real coordinates, the infinite part `ψ_∞(½ j · (κ y)* ε_s (κ x))` of the datum is the Fock
+  datum
   `exp((y* ε x − x* ε y)/2)` on `ℂ^{Φ × n}` for the signs `ε(w, i) = s_i`
   (`TauCeti.WeilData.infiniteAdeleAddChar_realCoord`), as `Im Φ_w(j) κ_w² = (2π)⁻¹`;
 * for coordinate inputs `(u, z)` and `(v, z′)`, `β_s` is the Fock datum of `u, v` times
   `ψ_f(½ j · (α z′)* (α z))` (`TauCeti.WeilData.adelicHeisenbergDatum_coordEquiv`), and on real
   vectors it is the Fock datum (`TauCeti.WeilData.adelicHeisenbergDatum_realVec`);
 * the adelic vacuum at `(κ y, α z)` is the Gaussian `exp(−|y|²/2)` times `semi(z)` on `Ô^n` and `0`
-  off it (`TauCeti.WeilData.vacuum_realCoord_finCoord`), because
+  off it (`TauCeti.WeilData.vacuum_adelicVectorEquiv_coordEquiv`), because
   `ψ_f(−¼ (α z)* (α z)) = semi(z)` for every `z`
   (`TauCeti.WeilData.semichar_eq_finiteAdeleAddChar`).
 
@@ -60,7 +61,7 @@ The coordinates are chosen to split the Heisenberg datum and the adelic vacuum:
   `TauCeti.WeilData.adelicHeisenbergDatum_coordEquiv`,
   `TauCeti.WeilData.adelicHeisenbergDatum_realVec`: the Heisenberg datum in coordinates.
 * `TauCeti.WeilData.semichar_eq_finiteAdeleAddChar`: `semi(z) = ψ_f(−¼ (α z)* (α z))`.
-* `TauCeti.WeilData.vacuum_realCoord_finCoord`: the adelic vacuum in coordinates.
+* `TauCeti.WeilData.vacuum_adelicVectorEquiv_coordEquiv`: the adelic vacuum in coordinates.
 * `TauCeti.WeilData.measurePreserving_coordEquiv`: the coordinates carry the product measure to
   `μ`.
 
@@ -92,35 +93,6 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n : Type*}
 
 namespace TauCeti
 
-/-- Pair the infinite and finite components of each adelic vector. -/
-def adelicVectorEquiv (n : Type*) :
-    (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E]) ≃ₜ+ (n → AdeleRing (𝓞 E) E) :=
-  ContinuousAddEquiv.mk'
-    ({ toEquiv := (Equiv.arrowProdEquivProdArrow n
-          (fun _ ↦ InfiniteAdeleRing E) (fun _ ↦ 𝔸ᶠ[E])).symm
-       continuous_toFun := by
-         change Continuous (fun x : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E]) ↦
-           fun i ↦ (x.1 i, x.2 i))
-         fun_prop
-       continuous_invFun := by
-         change Continuous (fun x : n → AdeleRing (𝓞 E) E ↦
-           ((fun i ↦ (x i).1), (fun i ↦ (x i).2)))
-         fun_prop } : _ ≃ₜ (n → AdeleRing (𝓞 E) E))
-    (fun x y ↦ rfl)
-
-/-- Haar measure on finite adelic vectors, normalized on the integral vectors. -/
-def finiteVectorMeasure (E : Type*) [Field E] [NumberField E] (n : Type*) [Fintype n] :
-    Measure (n → 𝔸ᶠ[E]) :=
-  Measure.pi fun _ : n ↦ addHaarMeasure (integralAdelesPositiveCompacts (𝓞 E) E)
-
-omit [IsCMField E] in
-/-- Integral finite adelic vectors have mass one. -/
-@[simp]
-theorem finiteVectorMeasure_integral [Fintype n] :
-    finiteVectorMeasure E n (Set.univ.pi fun _ : n ↦ (integralAdeles (𝓞 E) E : Set 𝔸ᶠ[E])) = 1 := by
-  simp only [finiteVectorMeasure, Measure.pi_pi,
-    ← coe_integralAdelesPositiveCompacts, addHaarMeasure_self, Finset.prod_const_one]
-
 namespace WeilData
 
 variable {Φ : CMType E} (W : WeilData Φ) {n : Type*}
@@ -142,12 +114,13 @@ def realCoord : (InfinitePlace E × n → ℂ) ≃ₜ+ (n → InfiniteAdeleRing 
                 change Continuous fun z ↦ Φ.completionRingEquiv w z
                 simp_rw [CMType.completionRingEquiv_apply]
                 exact Φ.continuous_completionEmbedding w }))
-    (fun x y ↦ by
-      apply funext; intro i
-      apply funext; intro w
-      change (Φ.completionRingEquiv w).symm (W.realScale w * (x (w, i) + y (w, i))) = _
-      simp only [mul_add, map_add]
-      rfl)
+    (fun x y ↦ funext₂ fun i w ↦ by
+      -- the composite homeomorphism is, by definition, `y ↦ Φ_w⁻¹ (κ_w y_{w,i})` at `(i, w)`;
+      -- `change` exposes this formula, as `realCoord_apply` is not yet available
+      change (Φ.completionRingEquiv w).symm (W.realScale w * (x (w, i) + y (w, i))) =
+        (Φ.completionRingEquiv w).symm (W.realScale w * x (w, i)) +
+          (Φ.completionRingEquiv w).symm (W.realScale w * y (w, i))
+      rw [mul_add, map_add])
 
 /-- The defining formula of the real coordinates: the component at `w` of the `i`-th coordinate
 of `realCoord y` is the complex number `κ_w y_{w,i}` read in `E_w` through `Φ_w`. -/
@@ -167,6 +140,8 @@ theorem completionEmbedding_realCoord_apply (y : InfinitePlace E × n → ℂ) (
 @[simp]
 theorem realCoord_symm_apply (x : n → InfiniteAdeleRing E) (p : InfinitePlace E × n) :
     W.realCoord.symm x p = (W.realScale p.1 : ℂ)⁻¹ * Φ.completionEmbedding p.1 (x p.2 p.1) := by
+  -- the inverse of the composite homeomorphism is, by definition, `x ↦ κ_w⁻¹ Φ_w(x_{i,w})` at
+  -- `p = (w, i)`; `change` exposes this formula
   change (W.realScale p.1 : ℂ)⁻¹ * Φ.completionRingEquiv p.1 (x p.2 p.1) = _
   rw [CMType.completionRingEquiv_apply]
 
@@ -304,7 +279,9 @@ private theorem infiniteAdeleTrace_realCoord [DecidableEq n] (s : n → ℤˣ)
       φ (W.realCoord v i) = W.realScale w * v (w, i) := by
     rw [← hφ, completionEmbedding_realCoord_apply]
   have hdiag (t : E) : φ (algebraMap E (InfiniteAdeleRing E) t) = Φ.embedding w t := by
-    change Φ.completionEmbedding w (algebraMap E w.Completion t) = _
+    rw [← hφ]
+    -- the component at `w` of the diagonal image of `t` is, by definition, the image of `t` in
+    -- the completion `E_w`
     exact Φ.completionEmbedding_algebraMap w t
   have ht : φ (algebraMap E (InfiniteAdeleRing E) (W.j / 2)) = Complex.I * (w W.j : ℂ) / 2 := by
     rw [hdiag, map_div₀, hj, map_ofNat]
@@ -363,12 +340,10 @@ theorem adelicHeisenbergDatum_coordEquiv [DecidableEq n] [DecidableEq (InfiniteP
   rw [adelicHeisenbergDatum_apply, coordEquiv_apply, coordEquiv_apply,
     infiniteAdeleAddChar_realCoord, selfDualAddChar_apply, coe_scaleIdele]
   congr 2
-  simp only [finCoord_apply, dotProduct, Pi.star_apply, Pi.smul_apply, Units.smul_def,
-    smul_eq_mul, star_mul, Finset.mul_sum]
+  simp only [finCoord_apply, Units.smul_def]
+  rw [star_smul, smul_dotProduct, dotProduct_smul, smul_smul, smul_eq_mul,
+    div_eq_mul_inv, map_mul (algebraMap E 𝔸ᶠ[E])]
   congr 1
-  simp only [div_eq_mul_inv, map_mul]
-  apply Finset.sum_congr rfl
-  intro i _
   ring
 
 /-- The adelic Heisenberg datum on real vectors is the Fock datum, for the signs
@@ -398,17 +373,15 @@ open scoped Classical in
 /-- **The adelic vacuum in coordinates**: at `(κ y, α z)` the adelic vacuum is the Gaussian
 `exp(−|y|²/2)` of the Fock model (`TauCeti.Fock.gaussian`) times `semi(z)` if `z ∈ Ô^n`, and `0`
 otherwise. -/
-theorem vacuum_realCoord_finCoord (y : InfinitePlace E × n → ℂ) (z : n → 𝔸ᶠ[E]) :
-    W.vacuum (adelicVectorEquiv n (W.coordEquiv (y, z))) =
+theorem vacuum_adelicVectorEquiv_coordEquiv (y : InfinitePlace E × n → ℂ) (z : n → 𝔸ᶠ[E]) :
+    W.vacuum (adelicVectorEquiv (𝓞 E) E n (W.coordEquiv (y, z))) =
       Fock.gaussian (InfinitePlace E × n) y *
         if ∀ i, z i ∈ integralAdeles (𝓞 E) E then (W.semichar z : ℂ) else 0 := by
-  set x : n → AdeleRing (𝓞 E) E := fun i ↦ (W.realCoord y i, W.finCoord z i)
-  -- `AdeleRing (𝓞 E) E` is by definition the product `E_∞ × 𝔸_f`
-  have hx₁ (i : n) : (x i).1 = W.realCoord y i := (rfl)
+  set x : n → AdeleRing (𝓞 E) E := adelicVectorEquiv (𝓞 E) E n (W.coordEquiv (y, z))
+  have hx₁ (i : n) : (x i).1 = W.realCoord y i := by
+    simp only [x, adelicVectorEquiv_apply, coordEquiv_apply]
   have hx₂ (i : n) : (x i).2 = W.α • z i := by
-    change W.finCoord z i = _
-    rw [finCoord_apply]
-    rfl
+    simp only [x, adelicVectorEquiv_apply, coordEquiv_apply, finCoord_apply, Pi.smul_apply]
   have hiff : (∀ i, W.α⁻¹ • (x i).2 ∈ integralAdeles (𝓞 E) E) ↔
       ∀ i, z i ∈ integralAdeles (𝓞 E) E := by
     simp only [hx₂, inv_smul_smul]
@@ -418,7 +391,6 @@ theorem vacuum_realCoord_finCoord (y : InfinitePlace E × n → ℂ) (z : n → 
     rw [W.pi_mul_sum_norm_realCoord_sq, Fock.gaussian_apply, Complex.ofReal_exp]
     push_cast
     rw [neg_div]
-  change W.vacuum x = _
   by_cases h : ∀ i, z i ∈ integralAdeles (𝓞 E) E
   · rw [W.vacuum_of_forall_mem (hiff.mpr h), hexp, W.semichar_eq_finiteAdeleAddChar]
     simp only [h, implies_true, ↓reduceIte, hx₂]
@@ -434,25 +406,25 @@ coordinates `(y, z) ↦ (κ y, α z)` of `π^{−|Φ × n|}` times Lebesgue meas
 the Haar measures on `𝔸_f` giving `Ô` mass one. -/
 def vacuumMeasure : Measure ((n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) :=
   ((Fock.measure (InfinitePlace E × n)).prod
-    (finiteVectorMeasure E n)).map
+    (finiteVectorMeasure (𝓞 E) E n)).map
       W.coordEquiv
 
 theorem vacuumMeasure_def :
     W.vacuumMeasure n = ((Fock.measure (InfinitePlace E × n)).prod
-      (finiteVectorMeasure E n)).map
+      (finiteVectorMeasure (𝓞 E) E n)).map
         W.coordEquiv :=
   (rfl)
 
 /-- The coordinates carry `π^{−|Φ × n|}` Lebesgue measure times `λ` to `μ`. -/
 theorem measurePreserving_coordEquiv :
     MeasurePreserving W.coordEquiv ((Fock.measure (InfinitePlace E × n)).prod
-      (finiteVectorMeasure E n))
+      (finiteVectorMeasure (𝓞 E) E n))
       (W.vacuumMeasure n) :=
   ⟨W.coordEquiv.continuous.measurable, W.vacuumMeasure_def.symm⟩
 
 /-- `μ` is an additive Haar measure on `𝔸^n`. -/
 instance isAddHaarMeasure_vacuumMeasure : (W.vacuumMeasure n).IsAddHaarMeasure := by
-  rw [vacuumMeasure_def, finiteVectorMeasure]
+  rw [vacuumMeasure_def]
   exact W.coordEquiv.isAddHaarMeasure_map _
 
 end WeilData
