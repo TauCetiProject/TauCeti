@@ -7,8 +7,8 @@ module
 
 -- `Subgroup.adjoinNegOne` occurs in the statements below.
 public import Mathlib.NumberTheory.ModularForms.ArithmeticSubgroups
--- `OpenSubgroup` occurs in `OpenSubgroup.adjoinNegOne` and its lemmas.
-public import Mathlib.Topology.Algebra.OpenSubgroup
+-- `OpenSubgroup` and `OpenSubgroup.conj` occur in the statements below.
+public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 -- `Subgroup.index_smul`: conjugation preserves the index.
 import TauCeti.GroupTheory.Index.Map
 -- `card_center_subgroupOf_eq_two_iff` and `mapGL_neg_one` for the `SL` facts.
@@ -52,6 +52,8 @@ from `GL₂(ℤ/m)` to `GL₂(ℤ/n)` for `n ∣ m` and `m ≠ 0`.
   `OpenSubgroup.adjoinNegOne_eq_self_iff`, `OpenSubgroup.adjoinNegOne_adjoinNegOne`:
   universal property, monotonicity, fixed-point test, and idempotence for
   `OpenSubgroup.adjoinNegOne`.
+* `OpenSubgroup.projectiveIndex_conj`, `OpenSubgroup.neg_one_mem_conj_iff`: conjugation preserves
+  the projective index and membership of `-1`.
 
 ## References
 
@@ -198,5 +200,17 @@ theorem adjoinNegOne_eq_self_iff (H : OpenSubgroup G) : H.adjoinNegOne = H ↔ -
 theorem adjoinNegOne_adjoinNegOne (H : OpenSubgroup G) :
     H.adjoinNegOne.adjoinNegOne = H.adjoinNegOne :=
   H.adjoinNegOne.adjoinNegOne_eq_self_iff.mpr H.neg_one_mem_adjoinNegOne
+
+/-- Conjugation preserves the projective index of an open subgroup. -/
+@[simp]
+theorem projectiveIndex_conj (g : G) (H : OpenSubgroup G) :
+    (conj g H).toSubgroup.projectiveIndex = H.toSubgroup.projectiveIndex := by
+  rw [toSubgroup_conj, Subgroup.projectiveIndex_pointwise_smul]
+
+/-- Conjugation preserves membership of `-1` in an open subgroup. -/
+-- Not `@[simp]`: `simp` already proves this from `mem_conj_iff` and cancellation lemmas.
+theorem neg_one_mem_conj_iff (g : G) (H : OpenSubgroup G) :
+    -1 ∈ conj g H ↔ -1 ∈ H := by
+  simp [mem_conj_iff]
 
 end OpenSubgroup

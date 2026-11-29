@@ -36,8 +36,8 @@ basis of `1`, so every open subgroup of `GL₂(ℤ̂)` contains some `Gamma n`.
 
 The Chinese remainder decomposition `Additive zHat ≃+* ∀ ℓ : Nat.Primes, ℤ_[ℓ]` induces a
 topological group isomorphism
-`GL2Zhat.piPadicEquiv : GL2Zhat ≃ₜ* ∀ ℓ : Nat.Primes, GL (Fin 2) ℤ_[ℓ]`, yielding continuous open
-surjective `ℓ`-adic projections `GL2Zhat.proj ℓ` and the join identity
+`GL2Zhat.equivPiPadicInt : GL2Zhat ≃ₜ* ∀ ℓ : Nat.Primes, GL (Fin 2) ℤ_[ℓ]`, yielding continuous
+open surjective `ℓ`-adic projections `GL2Zhat.proj ℓ` and the join identity
 `Gamma (PNat.gcd m n) = Gamma m ⊔ Gamma n`.
 
 ## Main definitions
@@ -47,7 +47,7 @@ surjective `ℓ`-adic projections `GL2Zhat.proj ℓ` and the join identity
 * `TauCeti.GL2Zhat.Gamma`: the principal congruence subgroup `ker (red n) : OpenSubgroup GL2Zhat`.
 * `TauCeti.GL2Zhat.SL2Zhat`: the closed normal subgroup `ker det : Subgroup GL2Zhat`.
 * `TauCeti.GL2Zhat.proj`: the `ℓ`-adic projection `GL2Zhat →* GL (Fin 2) ℤ_[ℓ]`.
-* `TauCeti.GL2Zhat.piPadicEquiv`: the topological group isomorphism
+* `TauCeti.GL2Zhat.equivPiPadicInt`: the topological group isomorphism
   `GL2Zhat ≃ₜ* ∀ ℓ : Nat.Primes, GL (Fin 2) ℤ_[ℓ]`.
 
 ## Main results
@@ -57,11 +57,11 @@ surjective `ℓ`-adic projections `GL2Zhat.proj ℓ` and the join identity
   `TauCeti.GL2Zhat.existsUnique_forall_red_eq`: inverse-limit properties of `GL₂(ℤ̂)`.
 * `TauCeti.GL2Zhat.Gamma_le_Gamma_iff`, `TauCeti.GL2Zhat.Gamma_lcm_eq_inf`,
   `TauCeti.GL2Zhat.Gamma_gcd_eq_sup`: lattice and divisibility laws for `Gamma`.
-* `TauCeti.GL2Zhat.nhds_one_hasBasis_Gamma`, `OpenSubgroup.exists_Gamma_le`: `Gamma n` forms a
+* `TauCeti.GL2Zhat.nhds_one_hasBasis_Gamma`, `OpenSubgroup.exists_gl2Gamma_le`: `Gamma n` forms a
   neighborhood basis of `1` and every open subgroup of `GL₂(ℤ̂)` contains some `Gamma n`.
 * `TauCeti.GL2Zhat.isOpenMap_proj`, `TauCeti.GL2Zhat.proj_surjective`,
-  `TauCeti.GL2Zhat.redPadicPow_proj`: properties of the `ℓ`-adic projections and their compatibility
-  with reduction modulo `ℓ ^ k`.
+  `TauCeti.GL2Zhat.redPadicIntPow_proj`: properties of the `ℓ`-adic projections and their
+  compatibility with reduction modulo `ℓ ^ k`.
 * `TauCeti.GL2Zhat.index_Gamma`: `[GL₂(ℤ̂) : Gamma n] = |GL₂(ℤ / n)|`.
 
 ## References
@@ -302,16 +302,16 @@ theorem nhds_one_hasBasis_Gamma :
   · exact Filter.mem_of_superset (Gamma n).mem_nhds_one hn
 
 /-- **Every open subgroup of `GL₂(ℤ̂)` contains a principal congruence subgroup `Gamma n`.** -/
-theorem _root_.OpenSubgroup.exists_Gamma_le (H : OpenSubgroup GL2Zhat) : ∃ n : ℕ+, Gamma n ≤ H := by
+theorem _root_.OpenSubgroup.exists_gl2Gamma_le (H : OpenSubgroup GL2Zhat) :
+    ∃ n : ℕ+, Gamma n ≤ H := by
   obtain ⟨n, -, hn⟩ := nhds_one_hasBasis_Gamma.mem_iff.mp H.mem_nhds_one
   exact ⟨n, hn⟩
 
 /-- The index of `Gamma n` in `GL₂(ℤ̂)` is `|GL₂(ℤ / n)|`. -/
 theorem index_Gamma (n : ℕ+) :
     (Gamma n).toSubgroup.index = Nat.card (GL (Fin 2) (ZMod n)) := by
-  dsimp only [Gamma]
-  rw [Subgroup.index_ker, MonoidHom.range_eq_top_of_surjective _ (red_surjective n),
-    Subgroup.card_top]
+  rw [toSubgroup_Gamma, Subgroup.index_ker,
+    MonoidHom.range_eq_top_of_surjective _ (red_surjective n), Subgroup.card_top]
 
 end CongruenceSubgroups
 
@@ -353,7 +353,7 @@ theorem continuous_proj (ℓ : Nat.Primes) : Continuous (proj ℓ) :=
 
 /-- **Product decomposition of `GL₂(ℤ̂)`.** The Chinese remainder decomposition of `ℤ̂` induces a
 topological group isomorphism `GL₂(ℤ̂) ≃ₜ* ∀ ℓ : Nat.Primes, GL₂(ℤ_ℓ)`. -/
-noncomputable def piPadicEquiv : GL2Zhat ≃ₜ* ∀ ℓ : Nat.Primes, GL (Fin 2) ℤ_[ℓ] :=
+noncomputable def equivPiPadicInt : GL2Zhat ≃ₜ* ∀ ℓ : Nat.Primes, GL (Fin 2) ℤ_[ℓ] :=
   let e : GL2Zhat ≃* ∀ ℓ : Nat.Primes, GL (Fin 2) ℤ_[ℓ] :=
     (GeneralLinearGroup.mapEquiv (Fin 2) zHat.ringEquivPiPadicInt.{0}).trans
       (GeneralLinearGroup.piEquiv _)
@@ -364,45 +364,45 @@ noncomputable def piPadicEquiv : GL2Zhat ≃ₜ* ∀ ℓ : Nat.Primes, GL (Fin 2
   ContinuousMulEquiv.mk e hcont (hcont.continuous_symm_of_equiv_compact_to_t2 (f := e.toEquiv))
 
 @[simp]
-theorem piPadicEquiv_apply (g : GL2Zhat) (ℓ : Nat.Primes) :
-    piPadicEquiv g ℓ = proj ℓ g := by
+theorem equivPiPadicInt_apply (g : GL2Zhat) (ℓ : Nat.Primes) :
+    equivPiPadicInt g ℓ = proj ℓ g := by
   ext i j
-  simp [piPadicEquiv, zHat.ringEquivPiPadicInt_apply]
+  simp [equivPiPadicInt, zHat.ringEquivPiPadicInt_apply]
 
 @[simp]
-theorem proj_piPadicEquiv_symm (f : ∀ ℓ : Nat.Primes, GL (Fin 2) ℤ_[ℓ]) (ℓ : Nat.Primes) :
-    proj ℓ (piPadicEquiv.symm f) = f ℓ := by
-  rw [← piPadicEquiv_apply]
-  exact congrFun (piPadicEquiv.apply_symm_apply f) ℓ
+theorem proj_equivPiPadicInt_symm (f : ∀ ℓ : Nat.Primes, GL (Fin 2) ℤ_[ℓ]) (ℓ : Nat.Primes) :
+    proj ℓ (equivPiPadicInt.symm f) = f ℓ := by
+  rw [← equivPiPadicInt_apply]
+  exact congrFun (equivPiPadicInt.apply_symm_apply f) ℓ
 
 /-- Each `ℓ`-adic projection is surjective. -/
 theorem proj_surjective (ℓ : Nat.Primes) : Function.Surjective (proj ℓ) := fun A ↦ by
   classical
-  refine ⟨piPadicEquiv.symm (Pi.mulSingle ℓ A), ?_⟩
+  refine ⟨equivPiPadicInt.symm (Pi.mulSingle ℓ A), ?_⟩
   simp
 
 /-- Each `ℓ`-adic projection is an open map. -/
 theorem isOpenMap_proj (ℓ : Nat.Primes) : IsOpenMap (proj ℓ) := by
-  have h : (proj ℓ : GL2Zhat → GL (Fin 2) ℤ_[ℓ]) = Function.eval ℓ ∘ piPadicEquiv :=
-    funext fun g ↦ (piPadicEquiv_apply g ℓ).symm
+  have h : (proj ℓ : GL2Zhat → GL (Fin 2) ℤ_[ℓ]) = Function.eval ℓ ∘ equivPiPadicInt :=
+    funext fun g ↦ (equivPiPadicInt_apply g ℓ).symm
   rw [h]
-  exact (isOpenMap_eval ℓ).comp piPadicEquiv.toHomeomorph.isOpenMap
+  exact (isOpenMap_eval ℓ).comp equivPiPadicInt.toHomeomorph.isOpenMap
 
 /-- Reducing the `ℓ`-adic projection modulo `ℓ ^ k` agrees with `red (ℓ ^ k)`. -/
 @[simp]
-theorem redPadicPow_proj (ℓ : Nat.Primes) (k : ℕ) (g : GL2Zhat) :
-    redPadicPow (ℓ : ℕ) k (proj ℓ g) = red ⟨(ℓ : ℕ) ^ k, pow_pos ℓ.property.pos k⟩ g := by
+theorem redPadicIntPow_proj (ℓ : Nat.Primes) (k : ℕ) (g : GL2Zhat) :
+    redPadicIntPow (ℓ : ℕ) k (proj ℓ g) = red ⟨(ℓ : ℕ) ^ k, pow_pos ℓ.property.pos k⟩ g := by
   ext i j
-  simp only [redPadicPow_apply, proj_apply, zHat.toZModPow_component]
+  simp only [redPadicIntPow_apply, proj_apply, zHat.toZModPow_component]
   exact (red_apply ⟨(ℓ : ℕ) ^ k, pow_pos ℓ.property.pos k⟩ g i j).symm
 
 /-- Membership in `Gamma n` is checked prime-power by prime-power on the `ℓ`-adic projections. -/
 theorem mem_Gamma_iff_forall_proj {n : ℕ+} {g : GL2Zhat} :
     g ∈ Gamma n ↔ ∀ ℓ : Nat.Primes,
-      redPadicPow (ℓ : ℕ) ((n : ℕ).factorization ℓ) (proj ℓ g) = 1 := by
+      redPadicIntPow (ℓ : ℕ) ((n : ℕ).factorization ℓ) (proj ℓ g) = 1 := by
   constructor
   · intro hg ℓ
-    rw [redPadicPow_proj]
+    rw [redPadicIntPow_proj]
     have hdvd : (ℓ : ℕ) ^ (n : ℕ).factorization ℓ ∣ n :=
       Nat.ordProj_dvd n ℓ
     exact (mem_Gamma_iff _ g).mp (Gamma_le_Gamma_of_dvd hdvd hg)
@@ -414,8 +414,8 @@ theorem mem_Gamma_iff_forall_proj {n : ℕ+} {g : GL2Zhat} :
     let ℓ : Nat.Primes := ⟨p, hp⟩
     let m : ℕ+ := ⟨p ^ (n : ℕ).factorization p, pow_pos hp.pos _⟩
     let q : ℕ+ := ⟨p ^ k, pow_pos hp.pos k⟩
-    have hm_eq : redPadicPow (ℓ : ℕ) ((n : ℕ).factorization ℓ) (proj ℓ g) = red m g :=
-      redPadicPow_proj ℓ ((n : ℕ).factorization ℓ) g
+    have hm_eq : redPadicIntPow (ℓ : ℕ) ((n : ℕ).factorization ℓ) (proj ℓ g) = red m g :=
+      redPadicIntPow_proj ℓ ((n : ℕ).factorization ℓ) g
     have hm1 : red m g = 1 := hm_eq.symm.trans (h ℓ)
     have hqm : (q : ℕ) ∣ m := pow_dvd_pow p hle
     rw [← map_castHom_red hqm g, hm1, map_one]
@@ -426,8 +426,8 @@ theorem Gamma_gcd_eq_sup (m n : ℕ+) :
     Gamma (PNat.gcd m n) = Gamma m ⊔ Gamma n := by
   apply OpenSubgroup.toSubgroup_injective
   rw [OpenSubgroup.toSubgroup_sup]
-  refine Subgroup.eq_sup_of_mulEquiv_pi_antitone piPadicEquiv.toMulEquiv
-    (fun ℓ e ↦ (redPadicPow (ℓ : ℕ) e).ker) (fun _ _ _ h ↦ ker_redPadicPow_le_of_le h)
+  refine Subgroup.eq_sup_of_mulEquiv_pi_antitone equivPiPadicInt.toMulEquiv
+    (fun ℓ e ↦ (redPadicIntPow (ℓ : ℕ) e).ker) (fun _ _ _ h ↦ ker_redPadicIntPow_le_of_le h)
     (a := fun ℓ ↦ (m : ℕ).factorization ℓ) (b := fun ℓ ↦ (n : ℕ).factorization ℓ)
     (fun g ↦ by simpa using mem_Gamma_iff_forall_proj (n := m) (g := g))
     (fun g ↦ by simpa using mem_Gamma_iff_forall_proj (n := n) (g := g)) fun g ↦ ?_
@@ -437,7 +437,7 @@ theorem Gamma_gcd_eq_sup (m n : ℕ+) :
       min ((m : ℕ).factorization ℓ) ((n : ℕ).factorization ℓ) := by
     rw [PNat.gcd_coe, Nat.factorization_gcd m.ne_zero n.ne_zero]
     rfl
-  simpa using (congrArg (fun e ↦ redPadicPow (ℓ : ℕ) e (proj ℓ g) = 1) he).to_iff
+  simpa using (congrArg (fun e ↦ redPadicIntPow (ℓ : ℕ) e (proj ℓ g) = 1) he).to_iff
 
 /-- Two principal congruence subgroups of coprime moduli generate `GL₂(ℤ̂)`. -/
 theorem Gamma_sup_Gamma_eq_top_of_coprime {m n : ℕ+} (h : Nat.Coprime m n) :

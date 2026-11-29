@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.Pointwise
+public import Mathlib.GroupTheory.Index
 public import Mathlib.Topology.Algebra.OpenSubgroup
 import Mathlib.Topology.Compactness.LocallyCompact
 import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.GroupTheory.Index.Map
 
 /-!
 # Topology of open subgroups and their coset spaces
@@ -33,6 +36,9 @@ on the target group of the homomorphism.
 A compact set meets only finitely many left cosets of an open subgroup
 (`IsCompact.finite_image_mk`), since the coset space is discrete.
 
+Conjugation `OpenSubgroup.conj g H` defines a right action of `G` on `OpenSubgroup G` whenever
+multiplication is separately continuous; it fixes normal open subgroups and preserves index.
+
 ## Main instances and results
 
 * `OpenSubgroup.instSeparatelyContinuousMul`, `OpenSubgroup.instContinuousMul`,
@@ -44,6 +50,8 @@ A compact set meets only finitely many left cosets of an open subgroup
 * `OpenSubgroup.directedOn_ge_isCompact_and_le`, `OpenSubgroup.isCoinitial_isCompact_and_le`:
   compact open subgroups below a given open subgroup `U₀` are downward-directed, and when `U₀` is
   compact they form a coinitial family in `OpenSubgroup G`.
+* `OpenSubgroup.conj`, `OpenSubgroup.conj_eq_self`, `OpenSubgroup.index_conj`: conjugation of
+  open subgroups, invariance of normal open subgroups, and invariance of index.
 * `IsCompact.finite_image_mk`: a compact set meets only finitely many left cosets of an open
   subgroup.
 * `Subgroup.isOpen_conjAct_smul_subgroupOf`: for `K` open, `H ∩ aKa⁻¹` is open in `H`.
@@ -187,6 +195,74 @@ theorem continuous_mk_comap_iff [SeparatelyContinuousMul H] (U : OpenSubgroup H)
       exact (TauCeti.QuotientGroup.injective_mapComap f U.toSubgroup).eq_iff.symm
     rw [hfiber]
     exact h.isOpen_preimage _ (isOpen_discrete _)
+
+section Conj
+
+open scoped Pointwise
+
+variable [SeparatelyContinuousMul G]
+
+/-- Conjugation of an open subgroup `H ≤ G` by `g : G`: the open subgroup `g⁻¹ H g`, consisting
+of elements `x` with `g * x * g⁻¹ ∈ H`. -/
+def conj (g : G) (H : OpenSubgroup G) : OpenSubgroup G :=
+  H.comap (MulAut.conj g).toMonoidHom
+    ((continuous_mul_const g⁻¹).comp (continuous_const_mul g))
+
+/-- Membership in `conj g H` is membership of `g * x * g⁻¹` in `H`. -/
+@[simp]
+theorem mem_conj_iff {g x : G} {H : OpenSubgroup G} :
+    x ∈ conj g H ↔ g * x * g⁻¹ ∈ H :=
+  Iff.rfl
+
+/-- Conjugation by `1` acts trivially on open subgroups. -/
+@[simp]
+theorem conj_one (H : OpenSubgroup G) : conj 1 H = H := by
+  ext x
+  simp
+
+/-- Conjugation forms a right action on open subgroups: `conj (g₁ * g₂) H = conj g₂ (conj g₁ H)`. -/
+@[simp]
+theorem conj_mul (g₁ g₂ : G) (H : OpenSubgroup G) :
+    conj (g₁ * g₂) H = conj g₂ (conj g₁ H) := by
+  ext x
+  simp [mul_assoc]
+
+/-- Conjugating by `g` and then `g⁻¹` returns `H`. -/
+@[simp]
+theorem conj_inv_conj (g : G) (H : OpenSubgroup G) :
+    conj g⁻¹ (conj g H) = H := by
+  rw [← conj_mul, mul_inv_cancel, conj_one]
+
+/-- Conjugation preserves the whole group `⊤`. -/
+-- Not `@[simp]`: `simp` already proves this via `OpenSubgroup.conj_eq_self`.
+theorem conj_top (g : G) : conj g (⊤ : OpenSubgroup G) = ⊤ := by
+  ext x
+  simp
+
+/-- The underlying subgroup of `conj g H` is the pointwise `ConjAct` translate by `g⁻¹`. -/
+theorem toSubgroup_conj (g : G) (H : OpenSubgroup G) :
+    (conj g H).toSubgroup = (ConjAct.toConjAct g)⁻¹ • H.toSubgroup := by
+  ext x
+  simp only [OpenSubgroup.mem_toSubgroup, mem_conj_iff,
+    Subgroup.mem_pointwise_smul_iff_inv_smul_mem, inv_inv, ConjAct.smul_def,
+    ConjAct.ofConjAct_toConjAct, mul_assoc]
+
+/-- Normal open subgroups are invariant under conjugation. -/
+@[simp]
+theorem conj_eq_self (g : G) (H : OpenSubgroup G) [H.toSubgroup.Normal] :
+    conj g H = H := by
+  apply OpenSubgroup.toSubgroup_injective
+  rw [toSubgroup_conj, ← map_inv ConjAct.toConjAct g]
+  exact Subgroup.conjAct_pointwise_smul_eq_self
+    (Subgroup.le_normalizer_of_normal (Subgroup.mem_top g⁻¹))
+
+/-- Conjugation preserves the index of an open subgroup. -/
+@[simp]
+theorem index_conj (g : G) (H : OpenSubgroup G) :
+    (conj g H).toSubgroup.index = H.toSubgroup.index := by
+  rw [toSubgroup_conj, Subgroup.index_smul]
+
+end Conj
 
 end OpenSubgroup
 

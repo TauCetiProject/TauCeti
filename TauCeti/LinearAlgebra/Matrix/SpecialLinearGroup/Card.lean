@@ -11,7 +11,6 @@ public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import Mathlib.RingTheory.Ideal.Maps
 
 import Mathlib.Data.Nat.Factorization.Induction
-import Mathlib.Data.ZMod.Units
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import Mathlib.LinearAlgebra.Matrix.Transvection
 import Mathlib.RingTheory.ZMod.LocalRing
@@ -51,7 +50,7 @@ cleared. At `N = 0` both sides vanish, since `SL n R` is infinite for an infinit
 * `TauCeti.natCard_SL_fin_two_zmod_mul_prod_primeFactors`: `|SL₂(ℤ/N)| = N³ ∏_{p ∣ N} (1 - 1/p²)`.
 * `TauCeti.natCard_SL_fin_two_zmod_eq_mul_div`:
   `Nat.card SL(2, ZMod N) = N · (N / ∏_{p ∈ N.primeFactors} p)² · ∏_{p ∈ N.primeFactors} (p² - 1)`
-  (returning `0` at `N = 0`, where `SL₂(ℤ)` is infinite and `0.primeFactors = ∅`).
+  (for `N ≥ 1`, and returning `0` at `N = 0`, where `SL₂(ℤ)` is infinite and `0.primeFactors = ∅`).
 
 ## References
 
@@ -193,18 +192,28 @@ theorem natCard_SL_fin_two_zmod_mul_prod_primeFactors (N : ℕ) :
   ring
 
 /-- **`Nat.card` of `SL₂(ℤ/N)`** in the factored form
-`N · (N / ∏_{p ∈ N.primeFactors} p)² · ∏_{p ∈ N.primeFactors} (p² − 1)`. For `N ≥ 1` this
-follows by dividing `TauCeti.natCard_GL_fin_two_zmod` by `φ(N)` (see that theorem for its
-LMFDB citation); at `N = 0`, `SL₂(ℤ)` is infinite, so `Nat.card` returns `0` and the empty product
-over `0.primeFactors` gives `0` on the right-hand side as well. -/
+`N · (N / ∏_{p ∈ N.primeFactors} p)² · ∏_{p ∈ N.primeFactors} (p² − 1)`, obtained from
+`TauCeti.natCard_SL_fin_two_zmod_mul_prod_primeFactors` by cancelling `∏ p ∈ N.primeFactors, p ^ 2`.
+At `N = 0`, `SL₂(ℤ)` is infinite, so `Nat.card` returns `0` and the empty product over
+`0.primeFactors` gives `0` on the right-hand side as well. -/
 theorem natCard_SL_fin_two_zmod_eq_mul_div (N : ℕ) :
     Nat.card SL(2, ZMod N) =
       N * (N / ∏ p ∈ N.primeFactors, p) ^ 2 * ∏ p ∈ N.primeFactors, (p ^ 2 - 1) := by
-  rcases eq_or_ne N 0 with rfl | hN
+  rcases eq_or_ne N 0 with rfl | _
   · simp [Nat.card_eq_zero_of_infinite]
-  have : NeZero N := ⟨hN⟩
-  rw [Matrix.card_SL, natCard_GL_fin_two_zmod N, Nat.card_eq_fintype_card,
-    ZMod.card_units_eq_totient, mul_assoc (Nat.totient N), mul_assoc (Nat.totient N),
-    Nat.mul_div_right _ (Nat.totient_pos.mpr (Nat.pos_of_ne_zero hN)), mul_assoc]
+  have hpos : 0 < ∏ p ∈ N.primeFactors, p ^ 2 :=
+    Finset.prod_pos fun p hp ↦ pow_pos (Nat.prime_of_mem_primeFactors hp).pos 2
+  refine Nat.mul_right_cancel hpos ?_
+  rw [natCard_SL_fin_two_zmod_mul_prod_primeFactors]
+  calc
+    N ^ 3 * ∏ p ∈ N.primeFactors, (p ^ 2 - 1)
+      = N * ((N / ∏ p ∈ N.primeFactors, p) * ∏ p ∈ N.primeFactors, p) ^ 2 *
+          ∏ p ∈ N.primeFactors, (p ^ 2 - 1) := by
+          rw [Nat.div_mul_cancel (Nat.prod_primeFactors_dvd N)]
+          ring
+    _ = N * (N / ∏ p ∈ N.primeFactors, p) ^ 2 * (∏ p ∈ N.primeFactors, (p ^ 2 - 1)) *
+          ∏ p ∈ N.primeFactors, p ^ 2 := by
+          rw [mul_pow, Finset.prod_pow]
+          ring
 
 end TauCeti

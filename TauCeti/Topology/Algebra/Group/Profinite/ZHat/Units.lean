@@ -8,8 +8,10 @@ module
 public import Mathlib.Data.PNat.Prime
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Decomposition
+import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.Algebra.Group.Subgroup.Pi
 import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PrincipalUnits
 
 /-!
 # Units of the profinite integers
@@ -289,10 +291,9 @@ theorem unitsCongruenceSubgroup_le_unitsCongruenceSubgroup_of_dvd {m n : ℕ+} (
     rw [← Units.map_comp]
     congr 1
     exact MonoidHom.ext fun x ↦ (cast_toZMod h x).symm
-  change (Units.map (toZMod.{u} n).toMonoidHom).ker ≤
-    (Units.map (toZMod.{u} m).toMonoidHom).ker
-  rw [hcomp, ← MonoidHom.comap_ker]
-  exact MonoidHom.ker_le_comap _ _
+  rw [← OpenSubgroup.toSubgroup_le, toSubgroup_unitsCongruenceSubgroup,
+    toSubgroup_unitsCongruenceSubgroup]
+  exact hcomp ▸ MonoidHom.ker_le_ker_comp _ _
 
 /-- Membership in `unitsCongruenceSubgroup n` is checked prime-power by prime-power on the
 `ℓ`-adic components. -/
@@ -330,40 +331,32 @@ theorem mem_unitsCongruenceSubgroup_iff_forall_component {n : ℕ+} {a : (Additi
     rw [cast_toZMod_eq_toZModPow_component n hpk, ← PadicInt.cast_toZModPow k _ hle, hℓ,
       ZMod.cast_one (pow_dvd_pow p hle), ZMod.cast_one hpk]
 
-private theorem ker_unitsMap_toZModPow_le_of_le {p : ℕ} [Fact p.Prime] {e₁ e₂ : ℕ} (h : e₁ ≤ e₂) :
-    (Units.map (PadicInt.toZModPow e₂ : ℤ_[p] →+* ZMod (p ^ e₂)).toMonoidHom).ker ≤
-      (Units.map (PadicInt.toZModPow e₁ : ℤ_[p] →+* ZMod (p ^ e₁)).toMonoidHom).ker := by
-  have hcomp : Units.map (PadicInt.toZModPow e₁ : ℤ_[p] →+* ZMod (p ^ e₁)).toMonoidHom =
-      (Units.map (ZMod.castHom (pow_dvd_pow p h) (ZMod (p ^ e₁))).toMonoidHom).comp
-        (Units.map (PadicInt.toZModPow e₂ : ℤ_[p] →+* ZMod (p ^ e₂)).toMonoidHom) := by
-    rw [← Units.map_comp]
-    congr 1
-    exact MonoidHom.ext fun x ↦ (PadicInt.cast_toZModPow e₁ e₂ h x).symm
-  rw [hcomp, ← MonoidHom.comap_ker]
-  exact MonoidHom.ker_le_comap _ _
-
 /-- **Join law for principal congruence subgroups of `ℤ̂ˣ`:**
 `unitsCongruenceSubgroup (PNat.gcd m n) = unitsCongruenceSubgroup m ⊔ unitsCongruenceSubgroup n`. -/
 theorem unitsCongruenceSubgroup_gcd_eq_sup (m n : ℕ+) :
     unitsCongruenceSubgroup.{u} (PNat.gcd m n) =
       unitsCongruenceSubgroup.{u} m ⊔ unitsCongruenceSubgroup.{u} n := by
+  have hmem (k : ℕ+) (a : (Additive zHat.{u})ˣ) :
+      a ∈ unitsCongruenceSubgroup.{u} k ↔ ∀ ℓ : Nat.Primes,
+        letI : Fact (ℓ : ℕ).Prime := ⟨ℓ.property⟩
+        unitsEquivPiPadicInt a ℓ ∈ TauCeti.unitsPrincipal ℓ ((k : ℕ).factorization ℓ) := by
+    simp only [TauCeti.mem_unitsPrincipal_iff_toZModPow]
+    refine mem_unitsCongruenceSubgroup_iff_forall_component.{u}.trans (forall_congr' fun ℓ ↦ ?_)
+    simp [Units.ext_iff]
   apply OpenSubgroup.toSubgroup_injective
   rw [OpenSubgroup.toSubgroup_sup]
   refine Subgroup.eq_sup_of_mulEquiv_pi_antitone unitsEquivPiPadicInt.toMulEquiv
-    (fun ℓ e ↦ (Units.map (PadicInt.toZModPow e : ℤ_[ℓ] →+* ZMod (ℓ ^ e)).toMonoidHom).ker)
-    (fun _ _ _ h ↦ ker_unitsMap_toZModPow_le_of_le h)
+    (fun ℓ e ↦ letI : Fact (ℓ : ℕ).Prime := ⟨ℓ.property⟩; TauCeti.unitsPrincipal ℓ e)
+    (fun ℓ ↦ letI : Fact (ℓ : ℕ).Prime := ⟨ℓ.property⟩; TauCeti.unitsPrincipal_antitone ℓ)
     (a := fun ℓ ↦ (m : ℕ).factorization ℓ) (b := fun ℓ ↦ (n : ℕ).factorization ℓ)
-    (fun _ ↦ by simpa using mem_unitsCongruenceSubgroup_iff_forall_component.{u})
-    (fun _ ↦ by simpa using mem_unitsCongruenceSubgroup_iff_forall_component.{u}) fun a ↦ ?_
-  refine (mem_unitsCongruenceSubgroup_iff_forall_component.{u}
-    (n := PNat.gcd m n) (a := a)).trans (forall_congr' fun ℓ ↦ ?_)
+    (hmem m) (hmem n) fun a ↦ ?_
+  refine (hmem (PNat.gcd m n) a).trans (forall_congr' fun ℓ ↦ ?_)
   have he : (PNat.gcd m n : ℕ).factorization ℓ =
       min ((m : ℕ).factorization ℓ) ((n : ℕ).factorization ℓ) := by
     rw [PNat.gcd_coe, Nat.factorization_gcd m.ne_zero n.ne_zero]
     rfl
-  simpa using (congrArg (fun e ↦
-    Units.map (PadicInt.toZModPow e : ℤ_[ℓ] →+* ZMod ((ℓ : ℕ) ^ e)).toMonoidHom
-      (unitsEquivPiPadicInt a ℓ) = 1) he).to_iff
+  rw [he]
+  rfl
 
 end Congruence
 
