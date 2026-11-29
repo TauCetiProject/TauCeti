@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.Tiling.Lozenge.HexGraph
 public import TauCeti.Probability.Gibbs.Dimer.Specification
-import Mathlib.Algebra.GroupWithZero.Units.Basic
 
 /-!
 # Lozenge type weights give the uniform dimer specification
@@ -61,8 +60,7 @@ theorem exists_gaugeWeight_one_eq_lozengeTypeWeight {w : Fin 3 → ℝ} (hw : �
     obtain ⟨⟨⟨x, y⟩, k⟩, rfl⟩ := TriEdge.equivHexGraphEdgeSet.surjective e
     rw [lozengeTypeWeight_equivHexGraphEdgeSet, SimpleGraph.gaugeWeight_apply,
       TriEdge.coe_equivHexGraphEdgeSet, TriEdge.dualEdge_def]
-    change 1 * (g (TriEdge.whiteFace ⟨(x, y), k⟩) *
-      g (TriEdge.blackFace ⟨(x, y), k⟩)) = w k
+    simp only [Sym2.map_mk, Sym2.mul_mk, Pi.one_apply, one_mul]
     have hAx := (zpow_pos hA x).ne'
     have hBy := (zpow_pos hB y).ne'
     fin_cases k
