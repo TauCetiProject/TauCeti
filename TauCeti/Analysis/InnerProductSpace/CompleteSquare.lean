@@ -45,9 +45,9 @@ whenever `‖q - q₀‖ ≥ δ > 0`.
 * `TauCeti.norm_sq_norm_smul_sub_inv_norm_smul`: the squared norm of the normalized reflection
   vector as a polynomial.
 * `TauCeti.norm_add_smul_sub_sq`: the squared distance along a line as a quadratic polynomial.
-* `TauCeti.norm_sub_mul_inner_div_smul_sq_le`: if `γ ‖r‖ ‖h‖ ≤ |⟪r, h⟫|` with `γ ≥ 0`, then
-  removing `ν ∈ [0, 2]` times the projection of `r` on `h` multiplies `‖r‖²` by at most
-  `1 - ν (2 - ν) γ²`.
+* `TauCeti.norm_sub_mul_inner_div_smul_sq_le`: if `‖h‖ ≠ 0` and `γ ‖r‖ ‖h‖ ≤ |⟪r, h⟫|` with
+  `γ ≥ 0`, then removing `ν ∈ [0, 2]` times the projection of `r` on `h` multiplies `‖r‖²` by
+  at most `1 - ν (2 - ν) γ²`.
 * `TauCeti.norm_sub_add_sq_eq`: the factored squared distance `‖q - (q₀ + h)‖²` for `q ≠ q₀`.
 * `TauCeti.abs_two_mul_inner_sub_norm_sq_div_le`: Cauchy–Schwarz bound on
   `|(2 ⟪w, h⟫ - ‖h‖²) / ‖w‖²|` when `‖w‖ ≥ δ > 0`.
