@@ -643,6 +643,26 @@ theorem conjWirtingerDeriv_clm_apply {E F : Type*}
     hR, smul_apply, map_add, map_smul, smul_add]
   abel
 
+open ContinuousLinearMap in
+/-- If a section and its imaginary multiple solve a real-linear Cauchy–Riemann equation,
+the real-linear coefficient acts on that section through its complex-linear part. -/
+theorem conjWirtingerDeriv_add_complexLinearPart_eq_zero {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E] {C : ℂ → E →L[ℝ] E}
+    {u : ℂ → E} {z : ℂ}
+    (h : conjWirtingerDeriv u z 1 + C z (u z) = 0)
+    (hI : conjWirtingerDeriv (Complex.I • u) z 1 + C z (Complex.I • u z) = 0) :
+    conjWirtingerDeriv u z 1 + (C z).complexLinearPart (u z) = 0 := by
+  rw [conjWirtingerDeriv_const_smul, smul_apply] at hI
+  have h₂ := congrArg (fun x : E ↦ Complex.I • x) hI
+  simp only [smul_add, smul_smul, I_mul_I, neg_one_smul, smul_zero] at h₂
+  have hC : (C z).complexLinearPart (u z) = -conjWirtingerDeriv u z 1 := by
+    have hh : I • C z (I • u z) = conjWirtingerDeriv u z 1 :=
+      (eq_of_neg_add_eq_zero h₂).symm
+    rw [ContinuousLinearMap.complexLinearPart_apply,
+      eq_neg_of_add_eq_zero_right h, hh, sub_eq_add_neg, ← two_smul ℝ, smul_smul,
+      inv_mul_cancel₀ (by norm_num : (2 : ℝ) ≠ 0), one_smul]
+  rw [hC, add_neg_cancel]
+
 section Mul
 
 variable {f g : V → ℂ} {x : V}
