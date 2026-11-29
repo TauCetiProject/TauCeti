@@ -57,7 +57,7 @@ noncomputable def squareDivisorMultiplicity (M : ℕ) (a : A) : ℕ := by
 variable {Δ} {M M' : ℕ} {a : A}
 
 /-- Membership in the tail, unfolded. -/
-@[simp]
+@[simp, grind =]
 theorem mem_squareDivisorTail :
     a ∈ squareDivisorTail Δ M ↔
       Δ a ≠ 0 ∧ ∃ m : ℕ, M < m ∧ Squarefree m ∧ (m : ℤ) ^ 2 ∣ Δ a :=
