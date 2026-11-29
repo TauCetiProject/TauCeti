@@ -136,24 +136,20 @@ theorem weightedSliceChartFst_eq_iff_pow_eq [NeZero a] (hab : a.Coprime b)
     simp only [coneCoord_weightedRotation] at h
     rwa [coneCoord_weightedSliceFst ha w.property, coneCoord_weightedSliceFst ha w'.property] at h
   · intro h
-    -- `w' = ζ w` for an `a`-th root of unity `ζ`. By Bézout, `x a + y b = 1`, and the circle
-    -- element `ξ ^ y` is an `a`-th root of unity whose `b`-th power is `ξ = ζ`.
+    -- `w' = ζ w` for an `a`-th root of unity `ζ`. As `a` and `b` are coprime, the circle element
+    -- `ξ = ζ` is the `b`-th power of an `a`-th root of unity `v`.
     obtain ⟨ζ, hζ⟩ := (pow_eq_pow_iff_exists_rootsOfUnity_smul (NeZero.ne a)).1 h
-    set ξ : Circle := ⟨((ζ : ℂˣ) : ℂ),
-      mem_sphere_zero_iff_norm.2 (Complex.norm_eq_one_of_mem_rootsOfUnity ζ.property)⟩
+    set ξ : Circle := rootsOfUnitytoCircle a ζ
+    -- The circle element `ξ` is `ζ`, by the definition of `rootsOfUnitytoCircle`.
     have hξζ : (ξ : ℂ) = ((ζ : ℂˣ) : ℂ) := (rfl)
     have hξ : (ξ : ℂ) * w = w' := by rw [hξζ, ← rootsOfUnity.smul_eq_mul, hζ]
     have hξa : ξ ^ a = 1 := by
-      rw [← Circle.coe_eq_one, Circle.coe_pow, hξζ, ← Units.val_pow_eq_pow_val,
-        (mem_rootsOfUnity a (ζ : ℂˣ)).1 ζ.property, Units.val_one]
-    obtain ⟨x, y, hxy⟩ := Nat.isCoprime_iff_coprime.2 hab
-    refine ⟨ξ ^ y, ?_⟩
-    have hua : (ξ ^ y) ^ a = 1 := by rw [← zpow_natCast, ← zpow_mul, mul_comm, zpow_mul,
-      zpow_natCast, hξa, one_zpow]
-    have hub : (ξ ^ y) ^ b = ξ := by
-      rw [← zpow_natCast, ← zpow_mul, show y * (b : ℤ) = 1 - a * x by linarith, zpow_sub,
-        zpow_one, zpow_mul, zpow_natCast, hξa, one_zpow, inv_one, mul_one]
-    rw [weightedRotation_weightedSliceFst hua, ← Circle.coe_pow, hub, hξ]
+      rw [← map_pow, show ζ ^ a = 1 from Subtype.ext ((mem_rootsOfUnity a _).1 ζ.property),
+        map_one]
+    obtain ⟨v, hvb, hva⟩ :=
+      (pow_eq_pow_iff_of_coprime' (x := ξ) (y := (1 : Circle)) hab).1 (by rw [hξa, one_pow])
+    refine ⟨v, ?_⟩
+    rw [weightedRotation_weightedSliceFst hva.symm, ← Circle.coe_pow, ← hvb, hξ]
 
 /-- **The residual action over `z₂ ≠ 0` has the orbits of the standard cone.** For coprime weights,
 two points `u, u'` of the disc `a |u|² < 2 ε` go to the same orbit under the slice chart over
@@ -203,6 +199,19 @@ private theorem coe_sliceDiscHomeomorphFst [NeZero a] [NeZero b]
     (sliceDiscHomeomorphFst (a := a) w : ℂ) = w :=
   (rfl)
 
+/-- For coprime weights, two points of the disc `b |w|² < 2 ε` go to the same orbit under the slice
+chart over `z₁ ≠ 0` exactly when they lie in the same orbit of the `a`-th roots of unity acting on
+the disc of radius `√(2 ε / b)`. -/
+private theorem sliceChartFstCod_eq_iff_orbitRel [NeZero a] [NeZero b] (hab : a.Coprime b)
+    {w w' : {w : ℂ // b * ‖w‖ ^ 2 < 2 * ε}} :
+    sliceChartFstCod (a := a) w = sliceChartFstCod (a := a) w' ↔
+      MulAction.orbitRel (rootsOfUnity a ℂ) (rootsOfUnityBall a √(2 * ε / b))
+        (sliceDiscHomeomorphFst w) (sliceDiscHomeomorphFst w') := by
+  rw [← Subtype.coe_inj, coe_sliceChartFstCod, coe_sliceChartFstCod,
+    weightedSliceChartFst_eq_iff_pow_eq hab, MulAction.orbitRel_apply,
+    SubMulAction.mem_orbit_subMul_iff, coe_sliceDiscHomeomorphFst, coe_sliceDiscHomeomorphFst]
+  exact (orbitRel_rootsOfUnity_apply (NeZero.ne a)).symm
+
 variable (a b ε) in
 /-- **The cone chart over `z₁ ≠ 0`** of the orbit space of the weighted ellipsoid
 `E : a |z₁|² + b |z₂|² = 2 ε`, for coprime weights: the open set of orbits with `z₁ ≠ 0` is
@@ -215,12 +224,9 @@ def weightedConeChartFst [NeZero a] [NeZero b] (hab : a.Coprime b) :
       Set (MulAction.orbitRel.Quotient Circle (weightedEllipsoid a b ε))) ≃ₜ
       Metric.ball (0 : ℂ) (√(2 * ε / b) ^ a) :=
   (isQuotientMap_sliceChartFstCod (a := a) (b := b) (ε := ε)).homeomorph.symm.trans
-    ((Homeomorph.Quotient.congr sliceDiscHomeomorphFst fun w w' ↦ by
-      rw [Setoid.ker_def, ← Subtype.coe_inj, coe_sliceChartFstCod, coe_sliceChartFstCod,
-        weightedSliceChartFst_eq_iff_pow_eq hab, MulAction.orbitRel_apply,
-        SubMulAction.mem_orbit_subMul_iff, ← MulAction.orbitRel_apply,
-        orbitRel_rootsOfUnity_apply (NeZero.ne a), coe_sliceDiscHomeomorphFst,
-        coe_sliceDiscHomeomorphFst]).trans
+    ((Homeomorph.Quotient.congr sliceDiscHomeomorphFst fun _ _ ↦ by
+      rw [Setoid.ker_def]
+      exact sliceChartFstCod_eq_iff_orbitRel hab).trans
       (rootsOfUnityBallQuotientHomeomorph (Real.sqrt_nonneg _)))
 
 /-- **The slice chart followed by the cone chart is the power map.** The cone chart over `z₁ ≠ 0`
