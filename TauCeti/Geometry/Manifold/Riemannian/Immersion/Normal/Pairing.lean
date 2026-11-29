@@ -9,24 +9,23 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.OpenPos
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.MeanCurvature
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Normal.Bundle
-import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
+import TauCeti.Geometry.Manifold.VectorBundle.Section.FundamentalLemma
 
 /-!
 # Testing normal fields by integration
 
 A continuous normal field along an immersion vanishes if its integral pairing with every
-compactly supported smooth normal field is zero. We project ambient tangent sections to the
-normal spaces and multiply by scalar test functions. The scalar fundamental lemma then detects
-each value of the continuous field. The result applies to the mean curvature vector.
+compactly supported smooth normal field is zero. Projecting test sections of the pulled-back tangent
+bundle to the normal spaces gives the hypotheses of the bundle fundamental lemma. The result
+applies to the mean curvature vector.
 -/
 
 public section
 
-open Bundle Function MeasureTheory
+open Bundle Function MeasureTheory Set
 open scoped ContDiff InnerProductSpace Manifold Topology
 
 namespace TauCeti
@@ -34,13 +33,14 @@ namespace TauCeti
 variable {E H M F G N : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [T2Space M] [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M]
+  [T2Space M] [MeasurableSpace M] [BorelSpace M]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace G]
   {J : ModelWithCorners ℝ F G} [TopologicalSpace N] [ChartedSpace G N]
-  [T2Space N] {f : M → N} {m n : ℕ∞ω} [ENat.LEInfty m] [IsManifold J (m + 1) N]
+  {f : M → N} {m n : ℕ∞ω} [ENat.LEInfty m] [IsManifold J (m + 1) N]
 
 variable {μ : Measure M} [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure]
 
+omit [FiniteDimensional ℝ F] in
 /-- A continuous normal field along an immersion is zero iff its pairing with every compactly
 supported `C^m` normal field integrates to zero. The ambient metric is `C^m`, and the immersion is
 at least `C^(m+1)`. The ambient manifold is `C^(m+1)`. -/
@@ -68,46 +68,45 @@ theorem forall_normalField_eq_zero_iff_forall_integral_inner_eq_zero
   let f₀ : C(M, N) := ⟨f, hf.continuous⟩
   let V := f₀ *ᵖ (TangentSpace J)
   have hfm : ContMDiff I J m f := hf.of_le (le_self_add.trans hm)
-  have hJm : (m : ℕ∞ω) ≤ ∞ := by exact ENat.LEInfty.out
   let : IsManifold J m N := IsManifold.of_le (n := m + 1) le_self_add
   let := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := J) (n := m) (F := F)
     (V := (TangentSpace J : N → Type _))
   let : ContMDiffVectorBundle m F (TangentSpace J : N → Type _) J :=
     TangentBundle.contMDiffVectorBundle
-  obtain ⟨Y, hY, hYx⟩ := FiberBundle.exists_contMDiff_section_eq J F m (U x)
-  let Z (y : M) : TangentSpace J (f y) :=
-    (orthogonalNormalSpace I J f y).starProjection (Y (f y))
-  have hYn : ContMDiff I J.tangent m (fun y ↦ TotalSpace.mk' F (f y) (Y (f y))) :=
-    hY.comp hfm
-  have hYpb : ContMDiff I (I.prod 𝓘(ℝ, F)) m
-      (fun y ↦ TotalSpace.mk' F (E := V) y (Y (f y))) :=
-    (Pullback.contMDiff_iff f₀ hfm).mpr ⟨contMDiff_id, hYn⟩
-  have hZpb : ContMDiff I (I.prod 𝓘(ℝ, F)) m
-      (fun y ↦ TotalSpace.mk' F (E := V) y (Z y)) :=
-    (contMDiff_starProjection_orthogonalNormalSpace (f := f₀) hf hinj hm).comp hYpb
-  have hZn : ContMDiff I J.tangent m (fun y ↦ TotalSpace.mk' F (f y) (Z y)) :=
-    ((Pullback.contMDiff_iff f₀ hfm).mp hZpb).2
-  let g (y : M) : ℝ := ⟪U y, Z y⟫_ℝ
-  have hg : Continuous g := hU.inner_bundle hZn.continuous
-  have hgae : ∀ᵐ y ∂μ, g y = 0 := by
-    refine ae_eq_zero_of_integral_contMDiff_smul_eq_zero I hg.locallyIntegrable ?_
-    intro φ hφ hφc
-    have hX : ContMDiff I J.tangent m
-        (fun y ↦ TotalSpace.mk' F (f y) (φ y • Z y)) :=
-      ((Pullback.contMDiff_iff f₀ hfm).mp
-        ((hφ.of_le hJm).smul_section hZpb)).2
-    have hXn (y : M) : φ y • Z y ∈ orthogonalNormalSpace I J f y :=
-      Submodule.smul_mem _ _ (Submodule.starProjection_apply_mem _ _)
-    have hXc : IsCompact (closure {y | φ y • Z y ≠ 0}) := by
-      refine hφc.of_isClosed_subset isClosed_closure (closure_mono fun y hy ↦ ?_)
-      exact fun hyφ ↦ hy (by simp [hyφ])
-    simpa only [g, real_inner_smul_right, smul_eq_mul] using h _ hX hXn hXc
-  have hgzero := (hg.ae_eq_iff_eq μ continuous_const).mp hgae
-  have hx : g x = 0 := congr_fun hgzero x
-  have hz : Z x = U x := by
-    dsimp only [Z]
-    rw [hYx, Submodule.starProjection_eq_self_iff.mpr (hUn x)]
-  exact inner_self_eq_zero.mp (by simpa only [g, hz] using hx)
+  let : ContMDiffVectorBundle m F V I := Bundle.Pullback.contMDiffVectorBundle (f := f₀) hfm
+  let P (y : M) := (orthogonalNormalSpace I J f y).starProjection
+  let proj (p : TotalSpace F V) : TotalSpace F V := ⟨p.proj, P p.proj p.snd⟩
+  have hproj : ContMDiff (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, F)) m proj :=
+    contMDiff_starProjection_orthogonalNormalSpace (f := f₀) hf hinj hm
+  let η (y : M) : V y →L[ℝ] ℝ := (innerSL ℝ (U y)).comp (P y)
+  have hηapply (y : M) (v : V y) : η y v = ⟪U y, P y v⟫_ℝ := rfl
+  have hη : Continuous (fun p : TotalSpace F V ↦ η p.proj p.snd) := by
+    have hU' := hU.comp (Pullback.continuous_proj F (TangentSpace J) f₀)
+    have hP' := (Pullback.continuous_lift F (TangentSpace J) f₀).comp hproj.continuous
+    simp only [hηapply]
+    exact hU'.inner_bundle hP'
+  have htest (s : Cₛ^m⟮I; F, V⟯) (hsc : IsCompact s.tsupport) :
+      ∫ y, η y (s y) ∂μ = 0 := by
+    let X (y : M) : TangentSpace J (f y) := P y (s y)
+    have hXs : ContMDiff I J.tangent m (fun y ↦ TotalSpace.mk' F (f y) (X y)) :=
+      ((Pullback.contMDiff_iff f₀ hfm).mp (hproj.comp s.contMDiff)).2
+    have hXn (y : M) : X y ∈ orthogonalNormalSpace I J f y :=
+      Submodule.starProjection_apply_mem _ _
+    have hXc : IsCompact (closure {y | X y ≠ 0}) := by
+      refine hsc.of_isClosed_subset isClosed_closure ?_
+      rw [ContMDiffSection.tsupport_def]
+      refine closure_mono fun y hy hs ↦ hy ?_
+      dsimp only [X]
+      rw [hs]
+      exact (P y).map_zero
+    simpa only [hηapply, X] using h X hXs hXn hXc
+  have hz := isOpen_univ.eq_zero_of_integral_clm_apply_contMDiffSection_eq_zero
+    (μ := μ) (n := m) hη.continuousOn (fun s hsc _ ↦ htest s hsc) x (mem_univ x)
+  have hx : ⟪U x, P x (U x)⟫_ℝ = 0 :=
+    (hηapply x (U x)).symm.trans (DFunLike.congr_fun hz (U x))
+  have hPx : P x (U x) = U x := Submodule.starProjection_eq_self_iff.mpr (hUn x)
+  rw [hPx] at hx
+  exact inner_self_eq_zero.mp hx
 
 /-- An immersion with continuous mean curvature has zero mean curvature exactly when its
 integral pairing with every compactly supported `C^m` normal field vanishes. The ambient manifold
