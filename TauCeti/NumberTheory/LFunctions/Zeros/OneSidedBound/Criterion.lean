@@ -8,16 +8,17 @@ module
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Riesz.Mellin
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Laplace
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.FiniteFamily.CompensatedRiesz
-import TauCeti.NumberTheory.DirichletCharacter.LFunction.Riesz.OneSided
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Poles
 
 /-!
 # One-sided zero exclusion for the signed prime remainder
 
-The Laplace transform of the signed Legendre-weighted remainder is a difference of
-ordinary Dirichlet Riesz transforms after shifting the Laplace parameter by one.
-The one-sided Landau argument then rules out an untwisted zero by using twist
-nonvanishing on a real interval and at the point being tested. A zero-free box
-supplies both conditions.
+After shifting the Laplace parameter by one, the signed Legendre-weighted remainder
+has a transform expressible as a difference of ordinary Dirichlet Riesz transforms.
+For zero exclusion we use the meromorphic normal form of the signed transform:
+a one-sided upper bound and twist nonvanishing on the real interval give analyticity.
+At a point where the twists do not vanish, analyticity rules out an untwisted zero.
+A zero-free box supplies both nonvanishing conditions.
 
 The compensated mean and Laplace identification follow
 `grh/src/New/Reduction/Zeros/PrimeError.lean`; the one-sided argument follows
@@ -27,7 +28,7 @@ Both files are from [grh-lean](https://github.com/lsernau/grh-lean), revision `7
 
 public section
 
-open Complex DirichletCharacter Filter MeasureTheory Set
+open Complex DirichletCharacter Filter Set
 
 namespace TauCeti.OneSidedBound
 
@@ -69,20 +70,22 @@ theorem _root_.DirichletCharacter.LFunction_ne_zero_of_primeRemainder_le
     (htwist : ρ.re < 1 → ∀ ψ : DirichletCharacter ℂ q, (ψ.legendreTwist d).LFunction ρ ≠ 0) :
     χ.LFunction ρ ≠ 0 := by
   let : NeZero (q * d) := ⟨Nat.mul_ne_zero (NeZero.ne q) (Fact.out : d.Prime).ne_zero⟩
-  let g := fun u : ℝ ↦ (q.totient : ℝ) * Real.exp u * primeRemainder d q (Real.exp u)
-  have hg : ∀ᶠ u : ℝ in atTop, g u ≤ (q.totient : ℝ) * Real.exp (β * u) := by
-    filter_upwards [Real.tendsto_exp_atTop.eventually hR] with u hu
-    calc
-      _ ≤ (q.totient : ℝ) * Real.exp u * Real.exp u ^ (β - 1) := by
-        dsimp only [g]
-        gcongr
-      _ = _ := by rw [← Real.exp_mul, mul_assoc, ← Real.exp_add]; congr 2; ring
-  obtain ⟨u₀, hu₀⟩ := eventually_atTop.mp hg
-  exact χ.LFunction_ne_zero_of_hasLaplace_sub_rieszRemainderMellin
-    (fun ψ ↦ ψ.legendreTwist d) (A := 1) (u₀ := u₀) hβ hρ hreg
-    (ae_restrict_of_forall_mem measurableSet_Ioi fun u hu ↦ hu₀ u hu.le)
-    (fun _ hs ↦ hasLaplace_totient_mul_exp_mul_primeRemainder d q hd hc hs)
-    (fun b hb hb₁ ↦ hreal b ⟨hb.1, hb₁⟩) htwist
+  have ha := (analyticAt_and_hasLaplace_primeRemainderTransform_of_eventually_le d q hd hc hβ
+    (C := 1) (by simpa only [one_mul] using hR) hreal hρ).1
+  have htw (ψ : DirichletCharacter ℂ q) : (quadraticTwist d ψ).entireLFunction ρ ≠ 0 := by
+    rcases lt_or_ge ρ.re 1 with h | h
+    · rw [quadraticTwist_eq_legendreTwist, entireLFunction_legendreTwist _ d hd hc]
+      exact htwist h ψ
+    · exact (quadraticTwist d ψ).entireLFunction_ne_zero_of_one_le_re h
+  have h₀ : ρ ≠ 0 := ne_zero_of_re_pos (hβ.trans_lt hρ)
+  have hE : χ.entireLFunction ρ ≠ 0 := fun hχ ↦
+    ha.meromorphicOrderAt_nonneg.not_gt
+      ((meromorphicOrderAt_primeRemainderTransform_neg_iff d q h₀ htw).mpr ⟨χ, hχ⟩)
+  rcases eq_or_ne χ 1 with rfl | hχ
+  · have hρ₁ := hreg.resolve_right (not_not.mpr rfl)
+    rw [entireLFunction_one, LFunctionTrivChar₁_apply_of_ne_one q hρ₁] at hE
+    exact right_ne_zero_of_mul hE
+  · rwa [entireLFunction_of_ne_one hχ] at hE
 
 /-- A one-sided bound for the signed remainder gives zero exclusion at `ρ`, provided the
 Legendre twists by the chosen odd prime have no zero with `β < Re z < 1` and
