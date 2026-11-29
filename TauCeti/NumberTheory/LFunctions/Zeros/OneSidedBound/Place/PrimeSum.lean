@@ -16,9 +16,12 @@ sum with a single cutoff. A common lower bound on the weights shows when enlargi
 the ambient cutoff does not change the sum. This lets the same finite sum be used
 at the full order and at smaller derivative orders.
 
+`Parameters.placePrimeSum_nonneg` and `Parameters.placePrimeSum_mono` use
+`primeWeight_nonneg` to show nonnegativity and monotonicity in the order, respectively.
+
 The convention is that of `New.Data.primeSum` in
 `grh/src/New/Reduction/Data/AdmissibleData.lean` of [grh-lean](https://github.com/lsernau/grh-lean)
-at revision `72fead1`.
+at revision `72fead1` (Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -39,6 +42,27 @@ theorem placePrimeSum_def (P : Parameters) (s N : ℕ)
     P.placePrimeSum s N κ y τ =
       ∑ n ∈ Icc 1 N, primeWeight P.d 1 n * max (y / n - κ (P.placeOfInt s (-(n : ℤ)) * τ)) 0 :=
   (rfl)
+
+/-- The capped prime sum `P.placePrimeSum` is nonnegative for arbitrary caps `κ`
+and order `y`. -/
+theorem placePrimeSum_nonneg (P : Parameters) (s N : ℕ)
+    (κ : (ZMod (P.q₁ s))ˣ → ℝ) (y : ℝ) (τ : (ZMod (P.q₁ s))ˣ) :
+    0 ≤ P.placePrimeSum s N κ y τ := by
+  rw [placePrimeSum_def]
+  exact sum_nonneg fun n _ ↦ mul_nonneg (primeWeight_nonneg P.d 1 n) (le_max_right _ _)
+
+/-- The capped prime sum `P.placePrimeSum` is monotone in the real order `y`
+at fixed level `s`, cutoff `N`, caps `κ`, and place `τ`. -/
+theorem placePrimeSum_mono (P : Parameters) (s N : ℕ)
+    (κ : (ZMod (P.q₁ s))ˣ → ℝ) (τ : (ZMod (P.q₁ s))ˣ) :
+    Monotone (fun y ↦ P.placePrimeSum s N κ y τ) := by
+  intro y z hyz
+  simp only [placePrimeSum_def]
+  refine sum_le_sum fun n hn ↦ ?_
+  have hn₀ : (0 : ℝ) < n := Nat.cast_pos.mpr (mem_Icc.mp hn).1
+  have hdiv : y / (n : ℝ) ≤ z / (n : ℝ) := div_le_div_of_nonneg_right hyz hn₀.le
+  have hweight : 0 ≤ primeWeight P.d 1 n := primeWeight_nonneg P.d 1 n
+  gcongr
 
 /-- At order zero, nonnegative cap weights give no contribution. -/
 @[simp] theorem placePrimeSum_zero (P : Parameters) {s : ℕ} (N : ℕ)
