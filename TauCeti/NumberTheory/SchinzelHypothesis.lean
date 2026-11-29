@@ -183,11 +183,13 @@ theorem IsSchinzelTuple.isBouniakowskyPolynomial (hF : IsSchinzelTuple F) (i : �
   ⟨hF.1 i, fun p hp ↦ (hF.2 p hp).imp fun _ hn ↦ hn i⟩
 
 /-- A one-entry family is a Schinzel tuple exactly when its entry is a Bouniakowsky polynomial. -/
+@[simp]
 theorem isSchinzelTuple_iff_of_unique [Unique ι] :
     IsSchinzelTuple F ↔ IsBouniakowskyPolynomial (F default) := by
   simp only [isSchinzelTuple_def, isBouniakowskyPolynomial_def, Unique.forall_iff]
 
 /-- The empty family is a Schinzel tuple. -/
+@[simp]
 theorem isSchinzelTuple_of_isEmpty [IsEmpty ι] (F : ι → ℤ[X]) : IsSchinzelTuple F :=
   ⟨isEmptyElim, fun _ _ ↦ ⟨0, isEmptyElim⟩⟩
 
@@ -208,12 +210,14 @@ theorem SchinzelAdmissible.bouniakowskyAdmissible (hF : SchinzelAdmissible F) (i
 
 /-- A one-entry family is Schinzel-admissible exactly when its entry is
 Bouniakowsky-admissible. -/
+@[simp]
 theorem schinzelAdmissible_iff_of_unique [Unique ι] :
     SchinzelAdmissible F ↔ BouniakowskyAdmissible (F default) := by
   simp only [schinzelAdmissible_def, bouniakowskyAdmissible_def, Unique.forall_iff,
     isSchinzelTuple_iff_of_unique]
 
 /-- The empty family is Schinzel-admissible. -/
+@[simp]
 theorem schinzelAdmissible_of_isEmpty [IsEmpty ι] (F : ι → ℤ[X]) : SchinzelAdmissible F :=
   ⟨isEmptyElim, isSchinzelTuple_of_isEmpty F⟩
 
@@ -235,6 +239,15 @@ theorem mem_primeArguments {n : ℕ} :
 theorem primeArguments_of_isEmpty [IsEmpty ι] (F : ι → ℤ[X]) : primeArguments F = Set.univ := by
   ext n
   simp
+
+/-- For a one-entry family, the prime arguments are the natural numbers at which the entry takes a
+positive prime value. -/
+@[simp]
+theorem primeArguments_of_unique [Unique ι] (F : ι → ℤ[X]) :
+    primeArguments F =
+      {n : ℕ | 0 < (F default).eval (n : ℤ) ∧ ((F default).eval (n : ℤ)).natAbs.Prime} := by
+  ext n
+  simp only [mem_primeArguments, Unique.forall_iff, Set.mem_ofPred_eq]
 
 /-- **Bouniakowsky's conjecture**: every irreducible Bouniakowsky polynomial takes a positive
 prime value at infinitely many natural numbers. This is the statement of the conjecture, not a
@@ -267,8 +280,7 @@ theorem SchinzelHypothesisH.bouniakowskyConjecture (h : SchinzelHypothesisH) :
     BouniakowskyConjecture := by
   intro f hf
   have h1 := h 1 (fun _ ↦ f) (schinzelAdmissible_iff_of_unique.2 hf)
-  refine h1.mono fun n hn ↦ ?_
-  exact hn 0
+  rwa [primeArguments_of_unique] at h1
 
 /-! ### Examples -/
 
