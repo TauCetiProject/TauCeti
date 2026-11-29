@@ -25,6 +25,8 @@ import TauCeti.RingTheory.LocalRing.RingHom
 import TauCeti.Algebra.BigOperators.Finset.Range
 -- Non-public: `Nat.pow_sub_pow_eq_pow_mul_pow_sub_one` factors each difference `q ^ n - q ^ i`.
 import TauCeti.Data.Nat.Pow
+-- Non-public: the divisibility result uses extension by the identity.
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 
 /-!
 # The order of general linear groups
@@ -65,6 +67,10 @@ homomorphism whose kernel is the matrices with entries in `ker f`.
 * `TauCeti.natCard_GL_fin_two_of_card_eq_two`: `|GL₂(𝔽₂)| = 6`.
 * `TauCeti.prod_range_pow_sub_pow_div_pow`: `∏_{i=0}^{n-1} (q^n - q^i) / q^{n²} = (q⁻¹; q⁻¹)_n`
   in a field, the proportion of invertible matrices over `𝔽_q`.
+* `TauCeti.natCard_pi_GL_le`: the number of matrix tuples bounds the order of a product of
+  general linear groups.
+* `Function.Embedding.natCard_pi_GL_dvd`: enlarging the matrix indices increases the order of
+  a product of general linear groups by an integer factor.
 -/
 
 public section
@@ -144,7 +150,33 @@ theorem prod_range_pow_sub_pow_div_pow {q : F} (hq : q ≠ 0) (n : ℕ) :
   _ = qPochhammer q⁻¹ q⁻¹ n := by
     simpa [qPochhammer_self] using Finset.prod_range_add_sub_eq (fun j => 1 - q⁻¹ ^ j) 0 n
 
+/-- The order of a product of general linear groups is bounded by the number of tuples of
+underlying matrices. The coefficient semirings need not be fields. -/
+theorem natCard_pi_GL_le {ι n : Type*} [Fintype ι] [Fintype n] [DecidableEq n]
+    (R : ι → Type*) [∀ i, Semiring (R i)] [∀ i, Finite (R i)] :
+    Nat.card (∀ i, GL n (R i)) ≤ (∏ i, Nat.card (R i)) ^ (Nat.card n ^ 2) := by
+  classical
+  let f (i : ι) (g : GL n (R i)) : Matrix n n (R i) := g.val
+  have hf (i : ι) : Function.Injective (f i) := fun _ _ h ↦ Units.ext h
+  calc
+    _ ≤ Nat.card (∀ i, Matrix n n (R i)) := Nat.card_le_card_of_injective _ (.piMap hf)
+    _ = _ := by simp only [Nat.card_pi, Matrix.card_matrix, ← Finset.prod_pow, pow_two]
+
 end TauCeti
+
+namespace Function.Embedding
+
+/-- Extending the matrix indices by the identity along `e` gives divisibility of the orders
+of the corresponding products of general linear groups. This generalizes
+`New.Data.card_GL_dvd_chosenGroupOrder` in lsernau/grh-lean (`72fead1`,
+`grh/src/New/UpperBound/Objects/LiftChains.lean`). -/
+theorem natCard_pi_GL_dvd {ι n m : Type*} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m]
+    (e : n ↪ m) (R : ι → Type*) [∀ i, Ring (R i)] :
+    Nat.card (∀ i, GL n (R i)) ∣ Nat.card (∀ i, GL m (R i)) := by
+  exact Subgroup.card_dvd_of_injective (MonoidHom.piMap fun i ↦ e.extendGL (R i))
+    (.piMap fun i ↦ e.extendGL_injective (R i))
+
+end Function.Embedding
 
 namespace Matrix
 

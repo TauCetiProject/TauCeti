@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Order
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Data.Nat.Totient
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.LogCard
 
 /-!
 # The size of the finite reduction group for a theta-lift chain
@@ -25,7 +26,7 @@ public section
 
 open scoped BigOperators MatrixGroups
 
-namespace TauCeti.OneSidedBound
+namespace TauCeti.ThetaLift
 
 /-- Let `L` be the logarithm of the large cutoff, and `T` the tower degree, so that
 `φ(q) T` is the number of chosen places over each principal-level prime. If the product of
@@ -60,7 +61,7 @@ theorem log_chosenGroupOrder_le {ι : Type*} [Fintype ι] (R : ι → Type*)
       _ ≤ x := hx
   calc
     _ ≤ (Nat.card (Fin (r * (5 * r))) : ℝ) ^ 2 *
-        Real.log (∏ i, (Nat.card (R i) : ℝ)) := Matrix.log_natCard_pi_GL_le R
+        Real.log (∏ i, (Nat.card (R i) : ℝ)) := log_natCard_pi_GL_le R
     _ ≤ ((r : ℝ) * (5 * r)) ^ 2 * ((q.totient : ℝ) * T * Real.log M) := by
       push_cast [Nat.card_fin] at hlog ⊢
       gcongr
@@ -70,4 +71,4 @@ theorem log_chosenGroupOrder_le {ι : Type*} [Fintype ι] (R : ι → Type*)
     _ ≤ x ^ 31 * x := mul_le_mul_of_nonneg_left hbudget (pow_nonneg hx₀ _)
     _ = x ^ 32 := (pow_succ x 31).symm
 
-end TauCeti.OneSidedBound
+end TauCeti.ThetaLift
