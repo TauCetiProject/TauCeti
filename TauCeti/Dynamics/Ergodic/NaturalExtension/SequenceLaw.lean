@@ -15,6 +15,11 @@ by drawing the coordinate at its largest index from `μ` and using forward itera
 the earlier coordinates. Measure preservation makes the finite laws projective. The resulting
 law on `ℕ → X` has every coordinate distributed as `μ` and is concentrated on compatible histories.
 It is the unique compatible law invariant under the backward shift with coordinate zero law `μ`.
+
+## Reference
+
+* O. Sarig, *Lecture Notes on Ergodic Theory* (2023), Definition 1.17 and Lemma 1.2, p. 24:
+  the natural extension constructed from the measure on compatible backward histories.
 -/
 
 public section
