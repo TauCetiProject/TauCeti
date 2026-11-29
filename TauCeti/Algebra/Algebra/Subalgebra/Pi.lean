@@ -39,12 +39,12 @@ For a field `K` and a finite type `ι`, a subalgebra of `ι → K` that separate
 (Mathlib's `Set.SeparatesPoints`) is everything (`Subalgebra.eq_top_of_separatesPoints`). This
 is the finite, purely algebraic form of the Stone–Weierstrass theorem. Over an integral domain
 `R`, the product over `j ≠ i` of differences of elements separating `i` from `j` vanishes off `i`
-and is nonzero at `i` (`Subalgebra.exists_support_eq_singleton_of_separatesPoints`); this only
+and is nonzero at `i` (`Subalgebra.exists_support_eq_singleton_of_separates_point`); this only
 needs `i` to be separated from the other points. Multiplying by an element vanishing off `i` acts
 as the scalar given by evaluation at `i` (`Subalgebra.mul_eq_smul_of_support_subset_singleton`).
 Over a
 field, normalizing it gives the indicator `Pi.single i 1`
-(`Subalgebra.single_one_mem_of_separatesPoints`).
+(`Subalgebra.single_one_mem_of_separates_point`).
 
 ## Main results
 
@@ -57,12 +57,12 @@ field, normalizing it gives the indicator `Pi.single i 1`
 * `Subalgebra.supportIdeal`: the ideal of elements of a subalgebra of `ι → R` vanishing off a
   set `s`, with `Subalgebra.mem_supportIdeal`, `Subalgebra.supportIdeal_mono`,
   `Subalgebra.supportIdeal_empty`, and `Subalgebra.supportIdeal_univ`.
-* `Subalgebra.exists_support_eq_singleton_of_separatesPoints`: a subalgebra of `ι → R` over an
+* `Subalgebra.exists_support_eq_singleton_of_separates_point`: a subalgebra of `ι → R` over an
   integral domain separating `i` from the other points contains an element vanishing off `i` and
   nonzero at `i`.
 * `Subalgebra.mul_eq_smul_of_support_subset_singleton`: multiplication by an element vanishing off
   `i` is the scalar action of evaluation at `i`.
-* `Subalgebra.single_one_mem_of_separatesPoints`: a point-separating subalgebra of `ι → K`
+* `Subalgebra.single_one_mem_of_separates_point`: a point-separating subalgebra of `ι → K`
   contains every indicator `Pi.single i 1`.
 * `Subalgebra.eq_top_of_separatesPoints`: finite Stone–Weierstrass theorem.
 -/
@@ -153,7 +153,7 @@ section SeparatesPoints
 every other point contains an element vanishing off `i` and nonzero at `i`. This is the singleton
 case of `GlobalTheory.CutFam.exists_ne_zero` from Levent Alpöge's Riemann hypothesis
 formalization. -/
-theorem exists_support_eq_singleton_of_separatesPoints {R ι : Type*} [CommRing R] [IsDomain R]
+theorem exists_support_eq_singleton_of_separates_point {R ι : Type*} [CommRing R] [IsDomain R]
     [Finite ι] (S : Subalgebra R (ι → R)) (i : ι) (h : ∀ j ≠ i, ∃ f ∈ S, f i ≠ f j) :
     ∃ b ∈ S, (∀ j ≠ i, b j = 0) ∧ b i ≠ 0 := by
   classical
@@ -187,9 +187,9 @@ variable {K ι : Type*} [Field K] [Finite ι] {S : Subalgebra K (ι → K)}
 
 /-- A subalgebra of `ι → K`, for a finite type `ι`, that separates `i` from every other point
 contains the indicator function of `i`. -/
-theorem single_one_mem_of_separatesPoints [DecidableEq ι] (i : ι)
+theorem single_one_mem_of_separates_point [DecidableEq ι] (i : ι)
     (h : ∀ j ≠ i, ∃ f ∈ S, f i ≠ f j) : Pi.single i (1 : K) ∈ S := by
-  obtain ⟨b, hb, hzero, hne⟩ := S.exists_support_eq_singleton_of_separatesPoints i h
+  obtain ⟨b, hb, hzero, hne⟩ := S.exists_support_eq_singleton_of_separates_point i h
   suffices Pi.single i (1 : K) = (b i)⁻¹ • b from this ▸ S.smul_mem hb _
   funext j
   by_cases hj : j = i
@@ -206,7 +206,7 @@ theorem eq_top_of_separatesPoints (h : (S : Set (ι → K)).SeparatesPoints) : S
   rw [← Finset.univ_sum_single f]
   refine S.sum_mem fun i _ => ?_
   rw [← mul_one (f i), ← smul_eq_mul, Pi.single_smul']
-  exact S.smul_mem (single_one_mem_of_separatesPoints i fun j hj ↦ h (Ne.symm hj)) _
+  exact S.smul_mem (single_one_mem_of_separates_point i fun j hj ↦ h (Ne.symm hj)) _
 
 end SeparatesPoints
 

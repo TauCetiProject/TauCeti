@@ -8,17 +8,16 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Length
-public import Mathlib.RingTheory.PrincipalIdealDomain
+public import Mathlib.RingTheory.DedekindDomain.Basic
 public import TauCeti.Algebra.Algebra.Subalgebra.Pi
 public import TauCeti.RingTheory.CongruenceModule.Basic
-import Mathlib.RingTheory.KrullDimension.PID
 import TauCeti.RingTheory.Length.Endomorphism
 
 /-!
 # Length of a relative congruence module
 
-Let `A` be a subalgebra of a finite product `X → O` of a principal ideal domain, and let `Z` be a
-finite set of points each of which `A` separates from every other point. For a lattice `M` with
+Let `A` be a subalgebra of `X → O` over a Dedekind domain, and let `Z` be a finite set of
+points. For a finite torsion-free module `M` with
 an action of `A`, the relative congruence quotient `M ⧸ A.relCongruenceSubmodule M Z` has length
 bounded by the sum over `π ∈ Z` of the colengths of the relative congruence ideals
 `A.relCongruenceIdeal Z π`, weighted by the ranks of the corresponding eigenspaces. The proof
@@ -39,7 +38,9 @@ filters the quotient by successively imposing vanishing at each point of `Z`.
 * `Subalgebra.smul_mem_torsionBySet_supportIdeal_compl`: an element vanishing off `Z` sends `M`
   into the torsion of the elements vanishing on `Z`.
 * `Subalgebra.mem_torsionBySet_supportIdeal_insert_iff`: adding a point `x` to the support
-  imposes the kernel condition of an element of `A` supported at `x`.
+  imposes the kernel condition of a supported element with regular value at `x`.
+* `Subalgebra.relCongruenceModuleSingletonEquiv`: comparison with the congruence module of
+  coordinate evaluation.
 * `Subalgebra.length_quot_annihilators_le_sum_rank_mul_relCongruence`: the length bound.
 
 ## References
@@ -57,7 +58,11 @@ open Submodule TauCeti
 
 namespace Subalgebra
 
-variable {O X : Type*} [CommRing O] {A : Subalgebra O (X → O)}
+variable {O X : Type*}
+
+section Semiring
+
+variable [CommSemiring O] {A : Subalgebra O (X → O)}
 
 private def evalAt (A : Subalgebra O (X → O)) (x : X) : A →ₐ[O] O :=
   (Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val
@@ -76,15 +81,10 @@ theorem relCongruenceIdeal_def (Z : Set X) (x : X) :
       (A.supportIdeal Z).map ((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val) := by
   rw [relCongruenceIdeal]
 
-private theorem relCongruenceIdeal_eq_map (Z : Set X) (x : X) :
-    A.relCongruenceIdeal Z x = (A.supportIdeal Z).map (evalAt A x) :=
-  relCongruenceIdeal_def Z x
-
 theorem mem_relCongruenceIdeal {Z : Set X} {x : X} {a : O} :
     a ∈ A.relCongruenceIdeal Z x ↔ ∃ f ∈ A.supportIdeal Z, (f : X → O) x = a := by
-  rw [relCongruenceIdeal_eq_map,
-    Ideal.mem_map_iff_of_surjective _ (evalAt A x).augmentation_surjective]
-  simp only [evalAt_apply]
+  rw [relCongruenceIdeal_def]
+  exact Ideal.mem_map_iff_of_surjective _ (Function.LeftInverse.surjective (evalAt A x).commutes)
 
 theorem relCongruenceIdeal_mono {Z Z' : Set X} (h : Z ⊆ Z') (x : X) :
     A.relCongruenceIdeal Z x ≤ A.relCongruenceIdeal Z' x := by
@@ -98,46 +98,26 @@ theorem relCongruenceIdeal_ne_bot {Z : Set X} {x : X} {f : A} (hf : f ∈ A.supp
   rw [h, Ideal.mem_bot] at hmem
   exact hfx hmem
 
-/-- If `A` separates `x` from every other point of `X`, the elements of `A` vanishing off `x` are
-exactly the annihilator of the kernel of evaluation at `x`. -/
-theorem supportIdeal_singleton_eq_annihilator [IsDomain O] {x : X}
-    (h : ∀ y ≠ x, ∃ f ∈ A, f x ≠ f y) :
-    A.supportIdeal {x} =
-      (RingHom.ker ((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val)).annihilator := by
-  ext a
-  rw [mem_supportIdeal, Submodule.mem_annihilator]
-  constructor
-  · intro ha b hb
-    have hbx : (b : X → O) x = 0 := by simpa using hb
-    rw [smul_eq_mul]
-    apply Subtype.ext
-    funext y
-    rw [Subalgebra.coe_mul, Pi.mul_apply, Subalgebra.coe_zero, Pi.zero_apply]
-    by_cases hy : y = x
-    · rw [hy, hbx, mul_zero]
-    · rw [ha y (Set.mem_singleton_iff.not.mpr hy), zero_mul]
-  · intro ha y hy
-    obtain ⟨f, hf, hxy⟩ := h y (Set.mem_singleton_iff.not.mp hy)
-    let c : A := ⟨f, hf⟩ - algebraMap O A (f x)
-    have hc : c ∈ RingHom.ker ((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val) := by
-      simp [c]
-    have hy' := congrFun (congrArg Subtype.val (ha c hc)) y
-    simp only [c, smul_eq_mul, Subalgebra.coe_mul, Subalgebra.coe_sub, Subalgebra.coe_algebraMap,
-      Pi.mul_apply, Pi.sub_apply, Pi.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply,
-      Subalgebra.coe_zero, Pi.zero_apply] at hy'
-    exact (mul_eq_zero.mp hy').resolve_right (sub_ne_zero.mpr (Ne.symm hxy))
+/-- The relative ideal vanishes at a point outside the cut. -/
+@[simp]
+theorem relCongruenceIdeal_eq_bot_of_notMem {Z : Set X} {x : X} (hx : x ∉ Z) :
+    A.relCongruenceIdeal Z x = ⊥ := by
+  refine eq_bot_iff.mpr fun a ha ↦ ?_
+  obtain ⟨f, hf, rfl⟩ := mem_relCongruenceIdeal.mp ha
+  exact Ideal.mem_bot.mpr (mem_supportIdeal.mp hf x hx)
 
-/-- For the singleton cut at a point separated from every other point, the relative congruence
-ideal is the congruence ideal of evaluation at that point. -/
-theorem relCongruenceIdeal_singleton [IsDomain O] {x : X} (h : ∀ y ≠ x, ∃ f ∈ A, f x ≠ f y) :
-    A.relCongruenceIdeal {x} x =
-      ((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val).congruenceIdeal := by
-  ext a
-  rw [mem_relCongruenceIdeal, AlgHom.mem_congruenceIdeal, supportIdeal_singleton_eq_annihilator h]
-  simp only [Submodule.mem_annihilator, smul_eq_mul, mul_comm, AlgHom.comp_apply,
-    Pi.evalAlgHom_apply, Subalgebra.coe_val]
+/-- The relative ideal of the full cut is the unit ideal. -/
+@[simp]
+theorem relCongruenceIdeal_univ (x : X) : A.relCongruenceIdeal Set.univ x = ⊤ := by
+  rw [relCongruenceIdeal_def, supportIdeal_univ, Ideal.map_top]
 
-variable {M : Type*} [AddCommGroup M] [Module A M]
+/-- The functions vanishing at `x` form the kernel of evaluation at `x`. -/
+theorem supportIdeal_compl_singleton_eq_ker (x : X) :
+    A.supportIdeal {x}ᶜ = RingHom.ker ((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val) := by
+  ext f
+  simp [RingHom.mem_ker]
+
+variable {M : Type*} [AddCommMonoid M] [Module A M]
 
 /-- An element of `A` vanishing off `Z` sends `M` into the torsion of the elements vanishing
 on `Z`. -/
@@ -147,9 +127,9 @@ theorem smul_mem_torsionBySet_supportIdeal_compl {Z : Set X} {g : A}
   rintro ⟨k, hk⟩
   rw [← mul_smul]
   have hz : k * g = 0 := by
-    apply Subtype.ext
-    funext y
-    rw [Subalgebra.coe_mul, Pi.mul_apply, Subalgebra.coe_zero, Pi.zero_apply]
+    suffices ∀ y, evalAt A y (k * g) = evalAt A y 0 from Subtype.ext (funext this)
+    intro y
+    rw [map_mul, map_zero, evalAt_apply, evalAt_apply]
     by_cases hy : y ∈ Z
     · rw [mem_supportIdeal.mp (SetLike.mem_coe.mp hk) y (Set.notMem_compl_iff.mpr hy), zero_mul]
     · rw [mem_supportIdeal.mp hg y hy, mul_zero]
@@ -159,7 +139,7 @@ variable [Module O M] [IsScalarTower O A M]
 
 /-- The relative congruence submodule of `M` along `Z`: the sum of the torsion submodules of the
 elements of `A` vanishing on `Z` and of those vanishing off `Z`, as an `O`-submodule. -/
-def relCongruenceSubmodule (A : Subalgebra O (X → O)) (M : Type*) [AddCommGroup M] [Module A M]
+def relCongruenceSubmodule (A : Subalgebra O (X → O)) (M : Type*) [AddCommMonoid M] [Module A M]
     [Module O M] [IsScalarTower O A M] (Z : Set X) : Submodule O M :=
   (torsionBySet A M (A.supportIdeal Zᶜ) ⊔ torsionBySet A M (A.supportIdeal Z)).restrictScalars O
 
@@ -180,48 +160,62 @@ theorem relCongruenceSubmodule_compl (Z : Set X) :
     A.relCongruenceSubmodule M Zᶜ = A.relCongruenceSubmodule M Z := by
   rw [relCongruenceSubmodule_eq_sup, relCongruenceSubmodule_eq_sup, compl_compl, sup_comm]
 
-private theorem smul_smul_eq_of_support_subset_singleton {x : X} {b : A}
-    (hb : ∀ y ≠ x, (b : X → O) y = 0) (g : A) (m : M) : b • g • m = (g : X → O) x • b • m := by
-  rw [smul_smul, A.mul_eq_smul_of_support_subset_singleton hb, smul_assoc]
+/-- The relative congruence quotient for an empty cut is zero. -/
+@[simp]
+theorem relCongruenceSubmodule_empty : A.relCongruenceSubmodule M ∅ = ⊤ := by
+  rw [relCongruenceSubmodule_eq_sup, supportIdeal_empty]
+  have hzero : torsionBy A M 0 = ⊤ := by ext m; simp
+  simp [hzero]
 
-/-- If `b ∈ A` vanishes off `x` and its value at `x` acts injectively, then an element of the
-torsion of the elements vanishing off `S` lies in the torsion of the elements vanishing off
-`insert x S` exactly when `b` kills it. -/
-theorem mem_torsionBySet_supportIdeal_insert_iff
-    {S : Set X} {x : X} {b : A} (hb : ∀ y ≠ x, (b : X → O) y = 0)
-    (hbx : IsSMulRegular M ((b : X → O) x))
-    {m : M} (hm : m ∈ torsionBySet A M (A.supportIdeal S)) :
-    m ∈ torsionBySet A M (A.supportIdeal (insert x S)) ↔ b • m = 0 := by
-  rw [mem_torsionBySet_iff] at hm ⊢
-  have hbS : b ∈ A.supportIdeal (insert x S) :=
-    mem_supportIdeal.mpr fun y hy ↦ hb y fun he ↦ hy (Set.mem_insert_iff.mpr (Or.inl he))
-  refine ⟨fun h ↦ h ⟨b, SetLike.mem_coe.mpr hbS⟩, fun hbm ↦ ?_⟩
-  rintro ⟨g, hg⟩
-  let d : A := (b : X → O) x • g - (g : X → O) x • b
-  have hd : d ∈ A.supportIdeal S := by
-    apply mem_supportIdeal.mpr
-    intro y hy
-    simp only [d, Subalgebra.coe_sub, Subalgebra.coe_smul, Pi.sub_apply, Pi.smul_apply,
-      smul_eq_mul]
-    by_cases hyx : y = x
-    · subst y
-      rw [mul_comm ((b : X → O) x), sub_self]
-    · rw [hb y hyx, mem_supportIdeal.mp (SetLike.mem_coe.mp hg) y (by simp [hyx, hy]),
-        mul_zero, mul_zero, sub_self]
-  have h := hm ⟨d, SetLike.mem_coe.mpr hd⟩
-  simp only [d] at h
-  rw [sub_smul, smul_assoc, smul_assoc, hbm, smul_zero, sub_zero] at h
-  exact hbx (h.trans (smul_zero _).symm)
+/-- The relative congruence quotient for the full cut is zero. -/
+@[simp]
+theorem relCongruenceSubmodule_univ : A.relCongruenceSubmodule M Set.univ = ⊤ := by
+  rw [← Set.compl_empty, relCongruenceSubmodule_compl, relCongruenceSubmodule_empty]
 
-private theorem smul_mem_torsionBySet_eval_eq_zero {x : X} {b : A}
-    (hb : ∀ y ≠ x, (b : X → O) y = 0) (m : M) :
-    b • m ∈ torsionBySet A M {f : A | (f : X → O) x = 0} := by
-  rw [mem_torsionBySet_iff]
-  intro k
-  have hk : (k : X → O) x = 0 := k.property
-  rw [← mul_smul, mul_comm, mul_smul, smul_smul_eq_of_support_subset_singleton hb, hk, zero_smul]
+end Semiring
 
-private theorem smul_sub_smul_mem_torsionBySet_insert {S : Set X} {x : X} {m : M}
+section Ring
+
+variable [CommRing O] {A : Subalgebra O (X → O)}
+
+/-- If `A` separates `x` from every other point of `X`, the elements of `A` vanishing off `x` are
+exactly the annihilator of the kernel of evaluation at `x`. -/
+theorem supportIdeal_singleton_eq_annihilator [IsDomain O] {x : X}
+    (h : ∀ y ≠ x, ∃ f ∈ A, f x ≠ f y) :
+    A.supportIdeal {x} =
+      (RingHom.ker ((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val)).annihilator := by
+  ext a
+  rw [mem_supportIdeal, Submodule.mem_annihilator]
+  constructor
+  · intro ha b hb
+    have hbx : (b : X → O) x = 0 := by simpa using hb
+    rw [smul_eq_mul, A.mul_eq_smul_of_support_subset_singleton
+      (fun y hy ↦ ha y (Set.mem_singleton_iff.not.mpr hy)) b, hbx, zero_smul]
+  · intro ha y hy
+    obtain ⟨f, hf, hxy⟩ := h y (Set.mem_singleton_iff.not.mp hy)
+    let c : A := ⟨f, hf⟩ - algebraMap O A (f x)
+    have hc : c ∈ RingHom.ker ((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val) := by
+      simp [c]
+    have hy' := congrArg (evalAt A y) (ha c hc)
+    simp only [c, smul_eq_mul, map_mul, map_sub, AlgHom.commutes, Algebra.algebraMap_self,
+      RingHom.id_apply, evalAt_apply, map_zero] at hy'
+    exact (mul_eq_zero.mp hy').resolve_right (sub_ne_zero.mpr (Ne.symm hxy))
+
+/-- For the singleton cut at a point separated from every other point, the relative congruence
+ideal is the congruence ideal of evaluation at that point. -/
+theorem relCongruenceIdeal_singleton [IsDomain O] {x : X} (h : ∀ y ≠ x, ∃ f ∈ A, f x ≠ f y) :
+    A.relCongruenceIdeal {x} x =
+      ((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val).congruenceIdeal := by
+  ext a
+  rw [mem_relCongruenceIdeal, AlgHom.mem_congruenceIdeal, supportIdeal_singleton_eq_annihilator h]
+  simp only [Submodule.mem_annihilator, smul_eq_mul, mul_comm, AlgHom.comp_apply,
+    Pi.evalAlgHom_apply, Subalgebra.coe_val]
+
+variable {M : Type*} [AddCommGroup M] [Module A M] [Module O M] [IsScalarTower O A M]
+
+/-- On the successive support-torsion quotient for inserting `x`, the action of `g` is
+scalar multiplication by its value at `x`. -/
+theorem smul_sub_smul_mem_torsionBySet_insert {S : Set X} {x : X} {m : M}
     (hm : m ∈ torsionBySet A M (A.supportIdeal S)) (g : A) :
     (g : X → O) x • m - g • m ∈ torsionBySet A M (A.supportIdeal (insert x S)) := by
   rw [mem_torsionBySet_iff] at hm ⊢
@@ -229,45 +223,113 @@ private theorem smul_sub_smul_mem_torsionBySet_insert {S : Set X} {x : X} {m : M
   have hd : k * (algebraMap O A ((g : X → O) x) - g) ∈ A.supportIdeal S := by
     apply mem_supportIdeal.mpr
     intro y hy
-    simp only [Subalgebra.coe_mul, Subalgebra.coe_sub, Subalgebra.coe_algebraMap, Pi.mul_apply,
-      Pi.sub_apply, Pi.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply]
+    rw [← evalAt_apply, map_mul, map_sub, AlgHom.commutes, Algebra.algebraMap_self,
+      RingHom.id_apply, evalAt_apply, evalAt_apply]
     by_cases hyx : y = x
     · rw [hyx, sub_self, mul_zero]
     · rw [mem_supportIdeal.mp (SetLike.mem_coe.mp hk) y (by simp [hyx, hy]), zero_mul]
-  have h := hm ⟨_, SetLike.mem_coe.mpr hd⟩
-  rw [mul_smul, sub_smul, algebraMap_smul] at h
-  exact h
+  simpa only [mul_smul, sub_smul, algebraMap_smul] using hm ⟨_, SetLike.mem_coe.mpr hd⟩
 
-variable [IsDomain O] [IsPrincipalIdealRing O] [Module.Finite O M]
-  [Module.IsTorsionFree O M]
+/-- For an element in the torsion of the functions supported on `S`, membership in the next
+support-torsion submodule is detected by any function supported on `insert x S` whose value at
+`x` acts injectively. -/
+theorem mem_torsionBySet_supportIdeal_insert_iff
+    {S : Set X} {x : X} {b : A} (hb : b ∈ A.supportIdeal (insert x S))
+    (hbx : IsSMulRegular M ((b : X → O) x))
+    {m : M} (hm : m ∈ torsionBySet A M (A.supportIdeal S)) :
+    m ∈ torsionBySet A M (A.supportIdeal (insert x S)) ↔ b • m = 0 := by
+  refine ⟨fun h ↦ (mem_torsionBySet_iff _ _).mp h ⟨b, hb⟩, fun hbm ↦ ?_⟩
+  apply (mem_torsionBySet_iff _ _).mpr
+  intro g
+  have h := (mem_torsionBySet_iff _ _).mp
+    (smul_sub_smul_mem_torsionBySet_insert (x := x) hm b) g
+  rw [hbm, sub_zero, smul_comm (g : A) ((b : X → O) x) m] at h
+  exact hbx (h.trans (smul_zero _).symm)
+
+/-- For a separated point of a finite product, the singleton relative quotient of a torsion-free
+module agrees with the congruence module of coordinate evaluation. -/
+noncomputable def relCongruenceModuleSingletonEquiv (A : Subalgebra O (X → O)) (M : Type*)
+    [AddCommGroup M] [Module A M] [Module O M] [IsScalarTower O A M] [Module.IsTorsionFree O M]
+    [IsDomain O] [Finite X] (x : X) (h : ∀ y ≠ x, ∃ f ∈ A, f x ≠ f y) :
+    (M ⧸ A.relCongruenceSubmodule M {x}) ≃ₗ[O]
+      ((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val).congruenceModule M := by
+  let φ := evalAt A x
+  have hker : A.supportIdeal {x}ᶜ = RingHom.ker φ := supportIdeal_compl_singleton_eq_ker x
+  have hle : (RingHom.ker φ • ⊤ : Submodule A M) ≤ torsionBySet A M (A.supportIdeal {x}) := by
+    rw [← hker]
+    exact Submodule.smul_le.mpr fun g hg m _ ↦ by
+      simpa only [compl_compl] using smul_mem_torsionBySet_supportIdeal_compl hg m
+  have heq : A.relCongruenceSubmodule M {x} = LinearMap.ker (φ.congruenceModuleMk M) := by
+    ext m
+    rw [mem_relCongruenceSubmodule, LinearMap.mem_ker, AlgHom.congruenceModuleMk_eq_zero_iff, hker]
+    constructor
+    · rintro ⟨n, hn, z, hz, rfl⟩
+      obtain ⟨b, hbA, hb, hbx⟩ := A.exists_support_eq_singleton_of_separates_point x h
+      let g : A := ⟨b, hbA⟩
+      have hg : g ∈ A.supportIdeal {x} :=
+        mem_supportIdeal.mpr fun y hy ↦ hb y (Set.mem_singleton_iff.not.mp hy)
+      let c := algebraMap O A (b x) - g
+      have hc : c ∈ RingHom.ker φ := by simp [RingHom.mem_ker, c, φ, g]
+      have hgz : g • z = 0 := (mem_torsionBySet_iff _ _).mp hz ⟨g, hg⟩
+      have hcz : c • z = b x • z := by simp [c, sub_smul, algebraMap_smul, hgz]
+      refine ⟨n, hn, b x, mem_nonZeroDivisors_of_ne_zero hbx, ?_⟩
+      rw [add_sub_cancel_left, ← hcz]
+      exact smul_mem_smul hc mem_top
+    · rintro ⟨n, hn, a, ha, h⟩
+      refine ⟨n, hn, m - n, (mem_torsionBySet_iff _ _).mpr fun k ↦ ?_, add_sub_cancel _ _⟩
+      have hk := (mem_torsionBySet_iff _ _).mp (hle h) k
+      rw [smul_comm (k : A) a (m - n)] at hk
+      exact (IsSMulRegular.of_ne_zero (nonZeroDivisors.ne_zero ha)) (hk.trans (smul_zero _).symm)
+  exact (Submodule.quotEquivOfEq _ _ heq).trans
+    ((φ.congruenceModuleMk M).quotKerEquivOfSurjective (φ.congruenceModuleMk_surjective M))
+
+private theorem smul_mem_torsionBySet_eval_eq_zero {S : Set X} {x : X} {b : A}
+    (hb : b ∈ A.supportIdeal (insert x S)) {m : M} (hm : m ∈ torsionBySet A M (A.supportIdeal S)) :
+    b • m ∈ torsionBySet A M {f : A | (f : X → O) x = 0} := by
+  apply (mem_torsionBySet_iff _ _).mpr
+  intro k
+  have hk : ((k : A) : X → O) x = 0 := k.property
+  have heq := (mem_torsionBySet_iff _ _).mp
+    (smul_sub_smul_mem_torsionBySet_insert hm (k : A)) ⟨b, hb⟩
+  rwa [hk, zero_smul, zero_sub, smul_neg, neg_eq_zero, smul_comm b (k : A) m] at heq
+
+private theorem supportIdeal_insert_eq_of_forall_eval_eq_zero {S : Set X} {x : X}
+    (h : ∀ b ∈ A.supportIdeal (insert x S), (b : X → O) x = 0) :
+    A.supportIdeal (insert x S) = A.supportIdeal S := by
+  refine le_antisymm (fun b hb ↦ mem_supportIdeal.mpr fun y hy ↦ ?_)
+    (supportIdeal_mono (Set.subset_insert x S))
+  rcases eq_or_ne y x with rfl | hyx
+  · exact h b hb
+  · exact mem_supportIdeal.mp hb y (by simp [hyx, hy])
+
+variable [IsDedekindDomain O] [Module.Finite O M] [Module.IsTorsionFree O M]
 
 private theorem length_coordinate_step {Z S : Set X} {x : X}
-    {b : A} (hb : ∀ y ≠ x, (b : X → O) y = 0) (hbx : (b : X → O) x ≠ 0)
     (P : Submodule O M) (hP : (torsionBySet A M (A.supportIdeal Zᶜ)).restrictScalars O ≤ P) :
     Module.length O ((torsionBySet A M (A.supportIdeal S)).restrictScalars O |>.map P.mkQ) ≤
       Module.length O ((torsionBySet A M (A.supportIdeal (insert x S))).restrictScalars O
         |>.map P.mkQ) +
       (Module.finrank O ((torsionBySet A M {f : A | (f : X → O) x = 0}).restrictScalars O) : ℕ∞) *
         Module.length O (O ⧸ A.relCongruenceIdeal Z x) := by
-  rw [relCongruenceIdeal_eq_map]
+  classical
   set N := (torsionBySet A M (A.supportIdeal S)).restrictScalars O
   set N' := (torsionBySet A M (A.supportIdeal (insert x S))).restrictScalars O with hN'
   set E := (torsionBySet A M {f : A | (f : X → O) x = 0}).restrictScalars O with hE
-  set I := (A.supportIdeal Z).map (evalAt A x)
   have hN : N' ≤ N := restrictScalars_mono O <| torsionBySet_le_torsionBySet_of_subset <|
     SetLike.coe_subset_coe.mpr (supportIdeal_mono (Set.subset_insert x S))
+  by_cases! h : ∃ b ∈ A.supportIdeal (insert x S), (b : X → O) x ≠ 0
+  swap
+  · rw [hN', supportIdeal_insert_eq_of_forall_eval_eq_zero h]
+    exact self_le_add_right _ _
+  obtain ⟨b, hb, hbx⟩ := h
   rw [length_map_mkQ_eq_add_length_quotient P hN]
   apply add_le_add_right
-  obtain ⟨g, hg, hga⟩ := (Ideal.mem_map_iff_of_surjective _ (evalAt A x).augmentation_surjective).mp
-    (IsPrincipal.generator_mem I)
-  rw [evalAt_apply] at hga
-  -- Multiplication by the single-coordinate function detects the next filtration step.
   have hreg : IsSMulRegular M ((b : X → O) x) := IsSMulRegular.of_ne_zero hbx
   let f : N →ₗ[O] E := ((Algebra.lsmul O O M b).comp N.subtype).codRestrict E <| by
     intro n
     rw [hE, Submodule.restrictScalars_mem]
     simp only [LinearMap.comp_apply, Submodule.coe_subtype, Algebra.lsmul_coe]
-    exact smul_mem_torsionBySet_eval_eq_zero hb (n : M)
+    exact smul_mem_torsionBySet_eval_eq_zero hb n.property
   have hf_apply (n : N) : (f n : M) = b • (n : M) := by
     simp only [f, LinearMap.codRestrict_apply, LinearMap.comp_apply, Submodule.coe_subtype,
       Algebra.lsmul_coe]
@@ -279,10 +341,10 @@ private theorem length_coordinate_step {Z S : Set X} {x : X}
       mem_torsionBySet_supportIdeal_insert_iff hb hreg hn', ← hf_apply, LinearMap.mem_ker.mp hn,
       ZeroMemClass.coe_zero]
   set K := (N' ⊔ N ⊓ P).comap N.subtype with hK
-  rw [← IsPrincipal.span_singleton_generator I, ← Ring.ord.eq_1]
-  refine f.length_quotient_le_finrank_mul_ord_of_ker_le K (hk.trans (comap_mono le_sup_left))
-    fun n ↦ ?_
-  -- A lift of the ideal generator acts as a scalar modulo the next step and lands in P.
+  refine f.length_quotient_le_finrank_mul_length_of_ker_le K
+    (hk.trans (comap_mono le_sup_left)) (A.relCongruenceIdeal Z x) (Submodule.smul_le.mpr ?_)
+  intro a ha n _
+  obtain ⟨g, hg, rfl⟩ := mem_relCongruenceIdeal.mp ha
   have hn : (n : M) ∈ torsionBySet A M (A.supportIdeal S) :=
     (Submodule.restrictScalars_mem _ _ _).mp n.property
   have hgn : g • (n : M) ∈ N :=
@@ -290,22 +352,21 @@ private theorem length_coordinate_step {Z S : Set X} {x : X}
   have hgP : g • (n : M) ∈ P :=
     hP ((Submodule.restrictScalars_mem _ _ _).mpr
       (smul_mem_torsionBySet_supportIdeal_compl hg (n : M)))
-  have hdiff : IsPrincipal.generator I • (n : M) - g • (n : M) ∈ N' := by
-    rw [hN', Submodule.restrictScalars_mem, ← hga]
+  have hdiff : (g : X → O) x • (n : M) - g • (n : M) ∈ N' := by
+    rw [hN', Submodule.restrictScalars_mem]
     exact smul_sub_smul_mem_torsionBySet_insert hn g
   rw [hK, Submodule.mem_comap, Submodule.subtype_apply, Submodule.coe_smul_of_tower]
   exact mem_sup.mpr ⟨_, hdiff, g • (n : M), Submodule.mem_inf.mpr ⟨hgn, hgP⟩, sub_add_cancel _ _⟩
 
-/-- For a finite torsion-free module over a PID with an action of a subalgebra of functions
-separating each point of `Z` from every other point, the relative congruence quotient has length
-at most the sum of the pointwise relative congruence lengths weighted by the ranks of the point
-eigenspaces. -/
+/-- For a finite torsion-free module over a Dedekind domain with an action of a subalgebra of
+functions, the relative congruence quotient has length at most the sum of the pointwise relative
+congruence lengths weighted by the ranks of the point eigenspaces. -/
 theorem length_quot_annihilators_le_sum_rank_mul_relCongruence
-    {O : Type*} [CommRing O] [IsDomain O] [IsPrincipalIdealRing O]
-    {X : Type*} [Finite X] (A : Subalgebra O (X → O))
+    {O : Type*} [CommRing O] [IsDedekindDomain O]
+    {X : Type*} (A : Subalgebra O (X → O))
     {M : Type*} [AddCommGroup M] [Module O M] [Module A M] [IsScalarTower O A M]
     [Module.Finite O M] [Module.IsTorsionFree O M]
-    (Z : Finset X) (hsep : ∀ x ∈ Z, ∀ y ≠ x, ∃ f ∈ A, f x ≠ f y) :
+    (Z : Finset X) :
     Module.length O (M ⧸ A.relCongruenceSubmodule M Z) ≤
       ∑ π ∈ Z,
         (Module.finrank O
@@ -320,18 +381,15 @@ theorem length_quot_annihilators_le_sum_rank_mul_relCongruence
   have hP : (torsionBySet A M (A.supportIdeal (Z : Set X)ᶜ)).restrictScalars O ≤ P := by
     rw [hP_def, relCongruenceSubmodule_eq_sup]
     exact le_sup_left
-  have h (S : Finset X) (hS : S ⊆ Z) :
+  have h (S : Finset X) :
       Module.length O ((T ∅).map P.mkQ) ≤ Module.length O ((T S).map P.mkQ) + ∑ x ∈ S, term x := by
     induction S using Finset.induction_on with
     | empty => simp
     | @insert x S hx ih =>
-      have hxZ := hS (Finset.mem_insert_self x S)
-      obtain ⟨b, hbA, hb, hbx⟩ := A.exists_support_eq_singleton_of_separatesPoints x (hsep x hxZ)
-      have hstep := length_coordinate_step (Z := (Z : Set X)) (S := (S : Set X))
-        (b := ⟨b, hbA⟩) hb hbx P hP
+      have hstep := length_coordinate_step (Z := (Z : Set X)) (S := (S : Set X)) (x := x) P hP
       rw [← Finset.coe_insert] at hstep
       rw [Finset.sum_insert hx, ← add_assoc]
-      exact (ih (Finset.subset_insert x S |>.trans hS)).trans (add_le_add_left hstep _)
+      exact ih.trans (add_le_add_left hstep _)
   have htop : T ∅ = ⊤ := by
     apply eq_top_iff.mpr
     intro m _
@@ -342,8 +400,10 @@ theorem length_quot_annihilators_le_sum_rank_mul_relCongruence
     exact le_sup_right
   have hz : (T Z).map P.mkQ = ⊥ :=
     bot_unique ((Submodule.map_mono hTZ).trans_eq P.mkQ_map_self)
-  specialize h Z (Finset.Subset.refl Z)
+  specialize h Z
   rw [htop, Submodule.map_top, range_mkQ, Module.length_top, hz, Module.length_bot, zero_add] at h
   exact h
+
+end Ring
 
 end Subalgebra

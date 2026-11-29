@@ -7,11 +7,16 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Mathlib.RingTheory.DedekindDomain.Basic
 public import TauCeti.RingTheory.Length
 import Mathlib.LinearAlgebra.FreeModule.PID
+import Mathlib.RingTheory.DedekindDomain.Factorization
+import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.KrullDimension.PID
 import TauCeti.LinearAlgebra.Dimension.Localization
 import TauCeti.LinearAlgebra.Matrix.Diagonal.Length
+import TauCeti.RingTheory.DedekindDomain.ModuleDecomposition
+import TauCeti.RingTheory.Length.SMulTop
 
 /-!
 # Cokernel lengths of endomorphisms
@@ -371,15 +376,88 @@ theorem length_quotient_le_finrank_mul_ord_of_ker_le {O N E : Type*} [CommRing O
       exact le_top
     have : IsArtinianRing O :=
       (isFiniteLength_iff_isNoetherian_isArtinian.mp (Module.length_ne_top_iff.mp hO)).2
-    have : IsPrincipalIdealRing O := by
-      let := (IsArtinianRing.isField_of_isDomain O).toField
-      infer_instance
-    have : Module.Free O E := Module.free_of_finite_type_torsion_free'
-    rw [Module.length_of_free_of_finite]
+    let : Field O := (IsArtinianRing.isField_of_isDomain O).toField
+    rw [Module.length_eq_finrank O E, Module.length_eq_finrank O O, Module.finrank_self,
+      Nat.cast_one, mul_one]
   refine (TauCeti.length_quotient_le_finrank_mul_ord ha fun q ↦ ?_).trans ?_
   · obtain ⟨n, rfl⟩ := (LinearMap.ker f).mkQ_surjective q
     exact Submodule.mem_map.mpr ⟨a • n, hK n, map_smul (LinearMap.ker f).mkQ a n⟩
   · gcongr
     exact (f.range.subtype.comp e.toLinearMap).finrank_le_finrank_of_injective hinj
+
+open scoped BigOperators
+open Submodule
+
+private theorem length_ideal_quotient_smul_top_le {O : Type*} [CommRing O] [IsDedekindDomain O]
+    (I J : Ideal O) (hJ : J ≠ ⊥) :
+    Module.length O (↥J ⧸ I • (⊤ : Submodule O J)) ≤ Module.length O (O ⧸ I) := by
+  rcases eq_or_ne I ⊥ with rfl | hI
+  · rw [bot_smul, (quotEquivOfEqBot (⊥ : Submodule O J) rfl).length_eq,
+      (quotEquivOfEqBot (⊥ : Submodule O O) rfl).length_eq]
+    exact Module.length_le_of_injective J.subtype J.injective_subtype
+  obtain ⟨a, ha⟩ := IsDedekindDomain.exists_sup_span_eq (Ideal.mul_le_right : I * J ≤ J)
+    (fun h ↦ (Ideal.mul_eq_bot.mp h).elim hI hJ)
+  let L : Submodule O J := I • ⊤
+  have hab : a ∈ J := by
+    rw [← ha]
+    exact (le_sup_right : Ideal.span {a} ≤ I * J ⊔ _) (Ideal.mem_span_singleton_self a)
+  let b : J := ⟨a, hab⟩
+  let f : O →ₗ[O] J ⧸ L := L.mkQ.comp (LinearMap.toSpanSingleton O J b)
+  have hker : I ≤ f.ker := by
+    intro r hr
+    rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.toSpanSingleton_apply,
+      Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+    exact smul_mem_smul hr mem_top
+  refine Module.length_le_of_surjective (I.liftQ f hker) ?_
+  intro q
+  obtain ⟨j, rfl⟩ := L.mkQ_surjective q
+  have hj : (j : O) ∈ I * J ⊔ Ideal.span {a} := ha.symm ▸ j.property
+  obtain ⟨u, hu, v, hv, huv⟩ := mem_sup.mp hj
+  obtain ⟨r, hr⟩ := Ideal.mem_span_singleton'.mp hv
+  refine ⟨Submodule.Quotient.mk r, ?_⟩
+  rw [Submodule.liftQ_apply, LinearMap.comp_apply, LinearMap.toSpanSingleton_apply,
+    Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.eq, ← neg_mem_iff, neg_sub]
+  rw [Submodule.mem_smul_top_iff I J]
+  simpa [b, smul_eq_mul, hr, ← huv] using hu
+
+private theorem length_quotient_smul_top_le_finrank_mul {O E : Type*} [CommRing O]
+    [IsDedekindDomain O] [AddCommGroup E] [Module O E] [Module.Finite O E]
+    [Module.IsTorsionFree O E] (I : Ideal O) :
+    Module.length O (E ⧸ I • (⊤ : Submodule O E)) ≤
+      (Module.finrank O E : ℕ∞) * Module.length O (O ⧸ I) := by
+  classical
+  obtain ⟨J, hJ, ⟨e⟩⟩ := Module.exists_linearEquiv_pi_ideal O (FractionRing O) E
+  rw [TauCeti.length_quotient_smul_top_congr e I, TauCeti.length_pi_quotient_smul_top]
+  refine (Finset.sum_le_sum fun i _ ↦ length_ideal_quotient_smul_top_le I (J i) (hJ i)).trans_eq ?_
+  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
+    (TensorProduct.isBaseChange O E (FractionRing O)).finrank_eq]
+
+/-- Over a Dedekind domain, if `ker f ≤ K` and `I • N ≤ K`, then the colength of `K` is at most
+the colength of `I` times the rank of the finite torsion-free codomain of `f`. -/
+theorem length_quotient_le_finrank_mul_length_of_ker_le
+    {O N E : Type*} [CommRing O] [IsDedekindDomain O] [AddCommGroup N] [Module O N]
+    [AddCommGroup E] [Module O E] [Module.Finite O E] [Module.IsTorsionFree O E]
+    (f : N →ₗ[O] E) (K : Submodule O N) (hker : f.ker ≤ K) (I : Ideal O)
+    (hK : I • (⊤ : Submodule O N) ≤ K) :
+    Module.length O (N ⧸ K) ≤ (Module.finrank O E : ℕ∞) * Module.length O (O ⧸ I) := by
+  classical
+  by_cases hI : I.IsPrincipal
+  · rw [← IsPrincipal.span_singleton_generator I, ← Ring.ord.eq_1]
+    exact f.length_quotient_le_finrank_mul_ord_of_ker_le K hker
+      fun n ↦ hK (smul_mem_smul (IsPrincipal.generator_mem I) mem_top)
+  let e := f.quotKerEquivRange
+  let g := f.range.subtype.comp e.toLinearMap
+  have hg : Function.Injective g := f.range.injective_subtype.comp e.injective
+  have : Module.Finite O (N ⧸ f.ker) := Module.Finite.of_injective g hg
+  have : Module.IsTorsionFree O (N ⧸ f.ker) :=
+    e.injective.moduleIsTorsionFree _ (map_smul e)
+  have hmap : I • (⊤ : Submodule O (N ⧸ f.ker)) ≤ K.map f.ker.mkQ := by
+    simpa only [Submodule.map_smul'', Submodule.map_top, Submodule.range_mkQ] using
+      Submodule.map_mono (f := f.ker.mkQ) hK
+  rw [← (f.ker.quotientQuotientEquivQuotient K hker).length_eq]
+  refine (Module.length_le_of_surjective _ (Submodule.factor_surjective hmap)).trans
+    ((length_quotient_smul_top_le_finrank_mul I).trans ?_)
+  gcongr
+  exact g.finrank_le_finrank_of_injective hg
 
 end LinearMap
