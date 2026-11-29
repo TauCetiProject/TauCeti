@@ -27,11 +27,7 @@ Consequently a continuous fibrewise linear equivalence gives a homeomorphism of 
 (`TauCeti.bundleHomeomorph`): continuity of the inverse need not be supplied separately.
 
 We also prove local continuity of inversion for Hom-bundle sections with a Banach model
-source. Consequently, a fibrewise continuous linear equivalence whose underlying continuous linear
-maps form a continuous Hom-bundle section induces continuous forward and inverse total-space maps
-(`TauCeti.continuous_bundle_of_hom`) and a homeomorphism of total spaces
-(`TauCeti.bundleHomeomorphOfHom`) for any Banach model source, without finite dimensionality.
-This local result does not require finite rank or invertibility away from the
+source. This local inversion result does not require finite rank or invertibility away from the
 point under consideration. The inverse is Mathlib's `ContinuousLinearMap.inverse`,
 which is zero at noninvertible maps. In the same generality, invertibility of the fibre
 maps is an open condition along a continuous Hom-bundle section, composition of
@@ -39,7 +35,11 @@ continuous Hom-bundle sections is continuous, and a `σ`-semilinear Hom-bundle s
 preferred-frame coordinate expression is locally constant around each frame centre is continuous
 (`TauCeti.continuous_hom_bundle_of_inCoordinates_eq_const`). Read in the trivializations at a
 fixed point, a continuous Hom-bundle section is a continuous family of operators on their common
-base set (`TauCeti.continuousOn_inCoordinates`).
+base set (`TauCeti.continuousOn_inCoordinates`). Consequently, a fibrewise continuous linear
+equivalence whose underlying continuous linear maps form a continuous Hom-bundle section induces
+continuous forward and inverse total-space maps (`TauCeti.continuous_bundle_of_hom`) and a
+homeomorphism of total spaces (`TauCeti.bundleHomeomorphOfHom`) for any Banach model source,
+without finite dimensionality.
 
 Real-linear Hom bundles, and more generally Hom bundles over a normed field extension, carry
 the larger scalar field on their values whenever the target bundle does.

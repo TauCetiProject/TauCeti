@@ -87,6 +87,9 @@ theorem continuousAt_hom_bundle_over_pullback_left_iff
   refine (and_iff_right (map_continuous b).continuousAt).trans ?_
   simp only [inCoordinates, trivializationAt, FiberBundle.pullback_trivializationAt',
     Trivialization.symmL_pullback]
+  -- `((f : X → B) *ᵖ V) (b m)` is definitionally `V (f (b m))` with `Bundle.Pullback` instance
+  -- synonyms, so the left-hand `symmL` matches
+  -- `(trivializationAt F V (f (b m₀))).symmL 𝕜 (f (b m))`.
   rfl
 
 /-- A Hom family over `b : C(M, X)` into `(f *ᵖ V) →L W'` is continuous exactly when it is

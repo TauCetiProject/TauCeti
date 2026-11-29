@@ -51,6 +51,80 @@ universe u v
 variable {𝕜 : Type v} [RCLike 𝕜]
   {X : Type u} [TopologicalSpace X]
 
+private noncomputable def partialCylinderEquiv {s : Set X} (A : FiniteRankBundleCore 𝕜 (X × I))
+    (e₀ : ((A.pullback (cylinderSlice X 0)).pullback ContinuousMap.fst).pullback
+        (cylinderSetIncl s) ≅ A.pullback (cylinderSetIncl s))
+    (q : s × I) : A.core.Fiber (q.1.val, 0) ≃L[𝕜] A.core.Fiber (q.1.val, q.2) :=
+  let eZ : (A.pullback (cylinderSlice X 0)).pullback ContinuousMap.fst ≅
+      A.pullback (cylinderZero X) :=
+    eqToIso (by rw [pullback_comp, cylinderSlice_zero_comp_fst])
+  let e₀' : (A.pullback (cylinderZero X)).pullback (cylinderSetIncl s) ≅
+      A.pullback (cylinderSetIncl s) :=
+    ((pullbackFunctor (cylinderSetIncl s)).mapIso eZ).symm ≪≫ e₀
+  let Φ₀ := isoFiberEquiv e₀'
+  Φ₀ q
+
+private theorem partialCylinderEquiv_apply {s : Set X} (A : FiniteRankBundleCore 𝕜 (X × I))
+    (e₀ : ((A.pullback (cylinderSlice X 0)).pullback ContinuousMap.fst).pullback
+        (cylinderSetIncl s) ≅ A.pullback (cylinderSetIncl s))
+    (q : s × I) (v : Fin A.rank → 𝕜) :
+    (partialCylinderEquiv A e₀ q : A.core.Fiber (q.1.val, 0) ≃L[𝕜] A.core.Fiber (q.1.val, q.2)) v =
+      e₀.hom.fiberMap q v := by
+  let eZ : (A.pullback (cylinderSlice X 0)).pullback ContinuousMap.fst ≅
+      A.pullback (cylinderZero X) :=
+    eqToIso (by rw [pullback_comp, cylinderSlice_zero_comp_fst])
+  let e₀' : (A.pullback (cylinderZero X)).pullback (cylinderSetIncl s) ≅
+      A.pullback (cylinderSetIncl s) :=
+    ((pullbackFunctor (cylinderSetIncl s)).mapIso eZ).symm ≪≫ e₀
+  have h : (partialCylinderEquiv A e₀ q :
+      A.core.Fiber (q.1.val, 0) ≃L[𝕜] A.core.Fiber (q.1.val, q.2)) v =
+      e₀'.hom.fiberMap q v := isoFiberEquiv_apply e₀' q v
+  dsimp only [e₀'] at h
+  rw [Iso.trans_hom, Iso.symm_hom, Functor.mapIso_inv, fiberMap_comp,
+    ContinuousLinearMap.comp_apply, fiberMap_pullbackMap, cylinderSetIncl_apply] at h
+  have heZ : eZ.inv.fiberMap (q.1.val, q.2) v = v :=
+    (DFunLike.congr_fun (fiberMap_eqToHom_pullback
+      (f := cylinderZero X) (g := (cylinderSlice X 0).comp ContinuousMap.fst)
+      (by rw [pullback_comp, cylinderSlice_zero_comp_fst] :
+        A.pullback (cylinderZero X) =
+          (A.pullback (cylinderSlice X 0)).pullback ContinuousMap.fst) (q.1.val, q.2)) v).trans
+      (ContinuousLinearMap.id_apply v)
+  exact h.trans (congrArg (e₀.hom.fiberMap q) heZ)
+
+private theorem continuous_partialCylinderEquiv {s : Set X} (A : FiniteRankBundleCore 𝕜 (X × I))
+    (e₀ : ((A.pullback (cylinderSlice X 0)).pullback ContinuousMap.fst).pullback
+        (cylinderSetIncl s) ≅ A.pullback (cylinderSetIncl s)) :
+    Continuous fun v : TotalSpace (Fin A.rank → 𝕜)
+        ((((cylinderZero X).comp (cylinderSetIncl s) : s × I → X × I)) *ᵖ A.core.Fiber) ↦
+      TotalSpace.mk' (Fin A.rank → 𝕜) (E := (cylinderSetIncl s : s × I → X × I) *ᵖ A.core.Fiber)
+        v.proj (partialCylinderEquiv A e₀ v.proj v.snd) := by
+  let eZ : (A.pullback (cylinderSlice X 0)).pullback ContinuousMap.fst ≅
+      A.pullback (cylinderZero X) :=
+    eqToIso (by rw [pullback_comp, cylinderSlice_zero_comp_fst])
+  let e₀' : (A.pullback (cylinderZero X)).pullback (cylinderSetIncl s) ≅
+      A.pullback (cylinderSetIncl s) :=
+    ((pullbackFunctor (cylinderSetIncl s)).mapIso eZ).symm ≪≫ e₀
+  let eS₀ := pullbackHomeomorph A ((cylinderZero X).comp (cylinderSetIncl s))
+  let eS₁ := pullbackHomeomorph A (cylinderSetIncl s)
+  refine (eS₁.continuous.comp (e₀'.hom.continuous_totalSpaceMap.comp eS₀.symm.continuous)).congr
+    fun ⟨x, w⟩ ↦ ?_
+  dsimp only [Function.comp_apply, eS₀, eS₁, partialCylinderEquiv]
+  rw [pullbackHomeomorph_symm_apply]
+  dsimp only
+  refine (congrArg _ (CoordinateHom.totalSpaceMap_mk e₀'.hom x w)).trans ?_
+  rw [pullbackHomeomorph_apply]
+  exact congrArg (TotalSpace.mk' _ _) (isoFiberEquiv_apply e₀' x w).symm
+
+private theorem partialCylinderEquiv_zero {s : Set X} (A : FiniteRankBundleCore 𝕜 (X × I))
+    (e₀ : ((A.pullback (cylinderSlice X 0)).pullback ContinuousMap.fst).pullback
+        (cylinderSetIncl s) ≅ A.pullback (cylinderSetIncl s))
+    (he₀ : ∀ x : s, e₀.hom.fiberMap (x, 0) = ContinuousLinearMap.id 𝕜 (Fin A.rank → 𝕜))
+    (x : s) :
+    partialCylinderEquiv A e₀ (x, 0) = ContinuousLinearEquiv.refl 𝕜 (A.core.Fiber (x.val, 0)) :=
+  -- `A.core.Fiber (x.val, 0)` is definitionally `Fin A.rank → 𝕜`.
+  ContinuousLinearEquiv.ext (funext fun v ↦
+    (partialCylinderEquiv_apply A e₀ (x, 0) v).trans (by rw [he₀ x]; rfl))
+
 /-- **Relative categorical cylinder theorem for finite-rank bundle cores.** Let `X` be paracompact
 and R₁, let `s ⊆ X` be closed, and let `A` be a real or complex finite-rank core over `X × I`.
 Every partial cylinder isomorphism `e₀` over `s × I` equal to the identity on `s × {0}` extends to
@@ -64,82 +138,19 @@ theorem exists_iso_cylinder_of_isClosed [R1Space X] [ParacompactSpace X] {s : Se
     ∃ e : (A.pullback (cylinderSlice X 0)).pullback ContinuousMap.fst ≅ A,
       (∀ x : X, e.hom.fiberMap (x, 0) = ContinuousLinearMap.id 𝕜 (Fin A.rank → 𝕜)) ∧
       (pullbackFunctor (cylinderSetIncl s)).mapIso e = e₀ := by
-  let eZ : (A.pullback (cylinderSlice X 0)).pullback ContinuousMap.fst ≅
-      A.pullback (cylinderZero X) :=
-    eqToIso (by rw [pullback_comp, cylinderSlice_zero_comp_fst])
-  let e₀' : (A.pullback (cylinderZero X)).pullback (cylinderSetIncl s) ≅
-      A.pullback (cylinderSetIncl s) :=
-    ((pullbackFunctor (cylinderSetIncl s)).mapIso eZ).symm ≪≫ e₀
-  let Φ₀ : ∀ q : s × I, A.core.Fiber (q.1.val, 0) ≃L[𝕜] A.core.Fiber (q.1.val, q.2) :=
-    isoFiberEquiv e₀'
-  let eS₀ : (A.pullback ((cylinderZero X).comp (cylinderSetIncl s))).core.TotalSpace ≃ₜ
-      TotalSpace (Fin A.rank → 𝕜)
-        ((((cylinderZero X).comp (cylinderSetIncl s) : s × I → X × I)) *ᵖ A.core.Fiber) :=
-    pullbackHomeomorph A ((cylinderZero X).comp (cylinderSetIncl s))
-  let eS₁ : (A.pullback (cylinderSetIncl s)).core.TotalSpace ≃ₜ
-      TotalSpace (Fin A.rank → 𝕜) ((cylinderSetIncl s : s × I → X × I) *ᵖ A.core.Fiber) :=
-    pullbackHomeomorph A (cylinderSetIncl s)
-  have hΦ₀ : Continuous fun v : TotalSpace (Fin A.rank → 𝕜)
-      ((((cylinderZero X).comp (cylinderSetIncl s) : s × I → X × I)) *ᵖ A.core.Fiber) ↦
-      TotalSpace.mk' (Fin A.rank → 𝕜) (E := (cylinderSetIncl s : s × I → X × I) *ᵖ A.core.Fiber)
-        v.proj (Φ₀ v.proj v.snd) :=
-    (eS₁.continuous.comp (e₀'.hom.continuous_totalSpaceMap.comp eS₀.symm.continuous)).congr
-      fun ⟨x, w⟩ ↦ by
-        dsimp only [Function.comp_apply, eS₀, eS₁, Φ₀]
-        rw [pullbackHomeomorph_symm_apply]
-        dsimp only
-        refine (congrArg _ (CoordinateHom.totalSpaceMap_mk e₀'.hom x w)).trans ?_
-        rw [pullbackHomeomorph_apply]
-        exact congrArg (TotalSpace.mk' _ _) (isoFiberEquiv_apply e₀' x w).symm
-  have heZ (q : X × I) (w : Fin A.rank → 𝕜) : eZ.inv.fiberMap q w = w :=
-    (DFunLike.congr_fun (fiberMap_eqToHom_pullback
-      (f := cylinderZero X) (g := (cylinderSlice X 0).comp ContinuousMap.fst)
-      (by rw [pullback_comp, cylinderSlice_zero_comp_fst] :
-        A.pullback (cylinderZero X) =
-          (A.pullback (cylinderSlice X 0)).pullback ContinuousMap.fst) q) w).trans
-      (ContinuousLinearMap.id_apply w)
-  have hΦ₀0 (x : s) : Φ₀ (x, 0) = ContinuousLinearEquiv.refl 𝕜 (A.core.Fiber (x.val, 0)) := by
-    let Ψ₀ : s × I → (Fin A.rank → 𝕜) ≃L[𝕜] (Fin A.rank → 𝕜) := Φ₀
-    have hΨ₀0 : Ψ₀ (x, 0) = ContinuousLinearEquiv.refl 𝕜 (Fin A.rank → 𝕜) := by
-      refine ContinuousLinearEquiv.ext (funext fun v ↦ ?_)
-      dsimp only [Ψ₀, Φ₀]
-      refine (isoFiberEquiv_apply e₀' (x, 0) v).trans ?_
-      dsimp only [e₀']
-      rw [Iso.trans_hom, Iso.symm_hom, Functor.mapIso_inv, fiberMap_comp,
-        ContinuousLinearMap.comp_apply, fiberMap_pullbackMap, cylinderSetIncl_apply,
-        ContinuousLinearEquiv.refl_apply, heZ (x.val, 0) v, he₀ x]
-      exact ContinuousLinearMap.id_apply _
-    exact hΨ₀0
+  -- Extend the partial cylinder family from `s × I` to `X × I`, then lift via `cylinderIso`.
   obtain ⟨Φ, hfwd, -, h0, hs'⟩ := exists_continuousLinearEquiv_cylinder_of_isClosed_of_continuous
-    (𝕜 := 𝕜) (F := Fin A.rank → 𝕜) (E := A.core.Fiber) hs Φ₀ hΦ₀ hΦ₀0
-  let Ψ : X × I → (Fin A.rank → 𝕜) ≃L[𝕜] (Fin A.rank → 𝕜) := Φ
-  let e := eZ.trans
-    ((pullbackIsoOfTotalSpaceContinuous A A (cylinderZero X) (.id _) Ψ
-      (Bundle.Pullback.continuous_iff.2 ⟨Pullback.continuous_proj _ _ _, hfwd⟩)).trans
-      (eqToIso (pullback_id A)))
-  have he (q : X × I) (v : Fin A.rank → 𝕜) : e.hom.fiberMap q v = Ψ q v := by
-    dsimp only [e, eZ]
-    rw [Iso.trans_hom, Iso.trans_hom, fiberMap_comp, fiberMap_comp,
-      ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, eqToIso.hom, eqToIso.hom,
-      fiberMap_pullbackIsoOfTotalSpaceContinuous_hom, ContinuousLinearEquiv.coe_coe,
-      fiberMap_eqToHom_pullback (f := (cylinderSlice X 0).comp ContinuousMap.fst)
-        (g := cylinderZero X)]
-    ext i
-    simp only [fiberMap_eqToHom_apply, Fin.cast_eq_self]
-    rfl
-  refine ⟨e,
+    (𝕜 := 𝕜) (F := Fin A.rank → 𝕜) (E := A.core.Fiber) hs
+    (partialCylinderEquiv A e₀) (continuous_partialCylinderEquiv A e₀)
+    (partialCylinderEquiv_zero A e₀ he₀)
+  refine ⟨cylinderIso A Φ hfwd,
     fun x ↦ ContinuousLinearMap.ext fun (v : Fin A.rank → 𝕜) ↦ ?_,
     Iso.ext (hom_ext fun ⟨x, t⟩ ↦ ContinuousLinearMap.ext fun (v : Fin A.rank → 𝕜) ↦ ?_)⟩
-  · rw [he]
+  · rw [fiberMap_cylinderIso_hom]
     exact congrArg (fun f : A.core.Fiber (x, 0) ≃L[𝕜] A.core.Fiber (x, 0) ↦ f v) (h0 x)
-  · rw [Functor.mapIso_hom, fiberMap_pullbackMap, cylinderSetIncl_apply, he]
-    have h1 : Φ (x.val, t) v = Φ₀ (x, t) v :=
-      congrArg (fun f : A.core.Fiber (x.val, 0) ≃L[𝕜] A.core.Fiber (x.val, t) ↦ f v) (hs' x t)
-    refine h1.trans ((isoFiberEquiv_apply e₀' (x, t) v).trans ?_)
-    dsimp only [e₀']
-    rw [Iso.trans_hom, Iso.symm_hom, Functor.mapIso_inv, fiberMap_comp,
-      ContinuousLinearMap.comp_apply, fiberMap_pullbackMap, cylinderSetIncl_apply]
-    exact congrArg (e₀.hom.fiberMap (x, t)) (heZ (x.val, t) v)
+  · rw [Functor.mapIso_hom, fiberMap_pullbackMap, cylinderSetIncl_apply, fiberMap_cylinderIso_hom]
+    exact (congrArg (fun f : A.core.Fiber (x.val, 0) ≃L[𝕜] A.core.Fiber (x.val, t) ↦ f v)
+      (hs' x t)).trans (partialCylinderEquiv_apply A e₀ (x, t) v)
 
 end RelativeCylinder
 
@@ -150,6 +161,14 @@ universe u v w
 variable {𝕜 : Type v} [RCLike 𝕜]
   {X : Type u} [TopologicalSpace X] [R1Space X] [ParacompactSpace X]
   {Y : Type w} [TopologicalSpace Y]
+
+/-- Identify a family of fibrewise equivalences `A.core.Fiber (f₀ x) ≃L[𝕜] A.core.Fiber (f₁ x)`
+with automorphisms of `Fin A.rank → 𝕜`, using that `A.core.Fiber` is definitionally
+`Fin A.rank → 𝕜`. -/
+private def pullbackModelEquiv (A : FiniteRankBundleCore 𝕜 Y) (f₀ f₁ : C(X, Y))
+    (Φ : ∀ x : X, A.core.Fiber (f₀ x) ≃L[𝕜] A.core.Fiber (f₁ x))
+    (x : X) : (Fin A.rank → 𝕜) ≃L[𝕜] (Fin A.rank → 𝕜) :=
+  Φ x
 
 /-- **Relative homotopy invariance of finite-rank bundle cores.** Over a paracompact R₁ base `X`,
 if `s ⊆ X` is closed and `f₀ f₁ : C(X, Y)` are homotopic relative to `s`, then for every real or
@@ -162,15 +181,12 @@ theorem _root_.ContinuousMap.HomotopicRel.exists_iso_pullback {s : Set X}
       ∀ x ∈ s, e.hom.fiberMap x = ContinuousLinearMap.id 𝕜 (Fin A.rank → 𝕜) := by
   obtain ⟨Φ, hΦ₁, -, hΦs⟩ := h.exists_continuousLinearEquiv_pullback
     (𝕜 := 𝕜) (F := Fin A.rank → 𝕜) (E := A.core.Fiber) hs
-  let Ψ : X → (Fin A.rank → 𝕜) ≃L[𝕜] (Fin A.rank → 𝕜) := Φ
-  have hΨ₁ : Continuous fun v : TotalSpace (Fin A.rank → 𝕜) ((f₀ : X → Y) *ᵖ A.core.Fiber) ↦
-      TotalSpace.mk' (Fin A.rank → 𝕜) (E := (f₁ : X → Y) *ᵖ A.core.Fiber)
-        v.proj (Ψ v.proj v.snd) :=
-    hΦ₁.congr fun _ ↦ rfl
-  refine ⟨pullbackIsoOfTotalSpaceContinuous A A f₀ f₁ Ψ hΨ₁,
+  refine ⟨pullbackIsoOfTotalSpaceContinuous A A f₀ f₁ (pullbackModelEquiv A f₀ f₁ Φ)
+      (hΦ₁.congr fun _ ↦ rfl),
     fun x hx ↦ ContinuousLinearMap.ext fun (v : Fin A.rank → 𝕜) ↦ ?_⟩
   rw [fiberMap_pullbackIsoOfTotalSpaceContinuous_hom]
   let sndCoord (p : TotalSpace (Fin A.rank → 𝕜) A.core.Fiber) : Fin A.rank → 𝕜 := p.snd
+  -- `pullbackModelEquiv A f₀ f₁ Φ x v` is definitionally `Φ x v`.
   exact congrArg sndCoord (hΦs x hx v)
 
 end RelativeHomotopy
