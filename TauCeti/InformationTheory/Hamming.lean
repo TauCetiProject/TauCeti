@@ -31,6 +31,8 @@ where the last set consists of the coordinates at which `y` cancels `x`. It foll
 additive on words with disjoint supports; weight is also subadditive. Scaling coordinatewise by `c`
 intersects the support with `supp c`. The weight of an integer vector, and of its image in any
 additive group with one (such as its reduction modulo `n`), is at most the vector's sum of squares.
+Two words that agree on a finite set `s` of coordinates are at distance at most
+`Fintype.card ι - #s` (`TauCeti.hammingDist_le_card_sub_card_of_restrict_eq`).
 
 The file also records that Hamming weight and distance on a function whose domain is a disjoint
 union split as sums over the two coordinate types. Weight also splits over a retained coordinate
@@ -130,6 +132,16 @@ end Zero
 theorem hammingDist_eq_ncard_setOf_ne {β : ι → Type*} [Fintype ι] [∀ i, DecidableEq (β i)]
     (x y : ∀ i, β i) : hammingDist x y = {i | x i ≠ y i}.ncard := by
   rw [hammingDist, ← Set.ncard_coe_finset, Finset.coe_filter_univ]
+
+/-- Two words that agree on a set `s` of coordinates differ only outside `s`, so their Hamming
+distance is at most the number of coordinates outside `s`. -/
+theorem hammingDist_le_card_sub_card_of_restrict_eq {β : ι → Type*} [Fintype ι]
+    [∀ i, DecidableEq (β i)] {s : Finset ι} {x y : ∀ i, β i} (h : s.restrict x = s.restrict y) :
+    hammingDist x y ≤ Fintype.card ι - s.card := by
+  classical
+  rw [← Finset.card_compl, hammingDist]
+  refine Finset.card_le_card fun i hi ↦ Finset.mem_compl.2 fun his ↦ (Finset.mem_filter.1 hi).2 ?_
+  simpa using congr_fun h ⟨i, his⟩
 
 /-- Negation preserves Hamming weight. -/
 @[simp]
