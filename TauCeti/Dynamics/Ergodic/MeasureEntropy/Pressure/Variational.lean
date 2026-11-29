@@ -12,6 +12,7 @@ public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Basic
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Decomposition
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Pressure.Basic
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Pressure.Upper
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # The variational principle for map pressure
@@ -29,30 +30,6 @@ open Dynamics MeasureTheory Set Filter MeasurableSpace
 open scoped ENNReal
 
 namespace TauCeti
-
-private theorem lintegral_add_integral_le_of_ae {Ω : Type*} [MeasurableSpace Ω]
-    {μ : Measure Ω} [IsProbabilityMeasure μ] {e : Ω → ℝ≥0∞} {F : Ω → ℝ} {c : ℝ}
-    (hF : Integrable F μ) (h : ∀ᵐ x ∂μ, (e x : EReal) + (F x : EReal) ≤ c) :
-    ((∫⁻ x, e x ∂μ) : EReal) + (∫ x, F x ∂μ : ℝ) ≤ c := by
-  have hsub : ∀ᵐ x ∂μ, (e x : EReal) ≤ ((c - F x : ℝ) : EReal) := h.mono fun x hx ↦ by
-    apply (EReal.addLECancellable_coe (F x)).add_le_add_iff_right.1
-    rwa [← EReal.coe_add, sub_add_cancel]
-  have hnn : 0 ≤ᵐ[μ] fun x ↦ c - F x := hsub.mono fun x hx ↦
-    EReal.coe_nonneg.1 ((EReal.coe_ennreal_nonneg _).trans hx)
-  have hdiff : Integrable (fun x ↦ c - F x) μ := (integrable_const c).sub hF
-  have hle : ∫⁻ x, e x ∂μ ≤ ENNReal.ofReal (c - ∫ x, F x ∂μ) := by
-    have hm := lintegral_mono_ae (hsub.mono fun _ hx ↦ EReal.toENNReal_le_toENNReal hx)
-    simp only [EReal.toENNReal_coe, EReal.real_coe_toENNReal] at hm
-    rw [← ofReal_integral_eq_lintegral_ofReal hdiff hnn,
-      integral_sub (integrable_const c) hF, integral_const, probReal_univ, one_smul] at hm
-    exact hm
-  have hc : 0 ≤ c - ∫ x, F x ∂μ := by
-    have hpos := integral_nonneg_of_ae hnn
-    rwa [integral_sub (integrable_const c) hF, integral_const, probReal_univ, one_smul] at hpos
-  have he := EReal.coe_ennreal_le_coe_ennreal_iff.2 hle
-  rw [EReal.coe_ennreal_ofReal, max_eq_left hc] at he
-  simpa only [← EReal.coe_add, sub_add_cancel] using
-    add_le_add he (le_refl ((∫ x, F x ∂μ : ℝ) : EReal))
 
 variable {X : Type*} [MetricSpace X] [CompactSpace X] [MeasurableSpace X] [BorelSpace X]
 
