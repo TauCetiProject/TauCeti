@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.FiberBundle.Principal.Basic
 public import TauCeti.Topology.FiberBundle.Principal.Equiv
+import TauCeti.Topology.FiberBundle.Principal.Pullback
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Isometry
 
 /-!
@@ -511,18 +512,9 @@ theorem toFrame_pullback_mk (s : OrthonormalFrameLift F E n G ρ) (f : K) (y : Y
 commute with pullback. -/
 noncomputable def Equiv.pullback {s t : OrthonormalFrameLift F E n G ρ} (φ : s.Equiv t) (f : K) :
     (s.pullback f).Equiv (t.pullback f) where
-  toEquiv y := φ.toEquiv (f y)
-  continuous_toFun := (Pullback.continuous_iff (f := (f : Y → X))
-    (g := fun p : TotalSpace _ ((f : Y → X) *ᵖ s.P) ↦
-      (⟨p.proj, φ.toEquiv (f p.proj) p.snd⟩ : TotalSpace _ ((f : Y → X) *ᵖ t.P)))).2
-    ⟨Pullback.continuous_proj _ _ _, φ.continuous_toFun.comp (Pullback.continuous_lift _ _ _)⟩
-  continuous_invFun := (Pullback.continuous_iff (f := (f : Y → X))
-    (g := fun p : TotalSpace _ ((f : Y → X) *ᵖ t.P) ↦
-      (⟨p.proj, (φ.toEquiv (f p.proj)).symm p.snd⟩ : TotalSpace _ ((f : Y → X) *ᵖ s.P)))).2
-    ⟨Pullback.continuous_proj _ _ _, φ.continuous_invFun.comp (Pullback.continuous_lift _ _ _)⟩
-  map_smul y p g := φ.map_smul (f y) p g
+  toPrincipalBundleEquiv := φ.toPrincipalBundleEquiv.pullback (f : Y → X)
   toFrame_map y p := by
-    simp only [pullback_toFrame, pullbackToFrame]
+    simp only [pullback_toFrame, pullbackToFrame, PrincipalBundle.Equiv.toEquiv_pullback]
     congr 2
     exact Prod.ext rfl (φ.toFrame_map (f y) p)
 
@@ -530,41 +522,56 @@ noncomputable def Equiv.pullback {s t : OrthonormalFrameLift F E n G ρ} (φ : s
 theorem Equiv.pullback_toEquiv {s t : OrthonormalFrameLift F E n G ρ} (φ : s.Equiv t) (f : K)
     (y : Y) :
     (φ.pullback f).toEquiv y = φ.toEquiv (f y) :=
-  (rfl)
+  PrincipalBundle.Equiv.toEquiv_pullback φ.toPrincipalBundleEquiv (f : Y → X) y
 
 @[simp]
 theorem Equiv.toFrame_pullback_toEquiv {s t : OrthonormalFrameLift F E n G ρ} (φ : s.Equiv t)
     (f : K) (y : Y) (p : s.P (f y)) :
     (t.pullback f).toFrame ⟨y, φ.toEquiv (f y) p⟩ = (s.pullback f).toFrame ⟨y, p⟩ :=
-  (φ.pullback f).toFrame_map y p
+  by
+    have h := (φ.pullback f).toFrame_map y p
+    rw [Equiv.pullback_toEquiv] at h
+    exact h
 
 @[simp]
 theorem Equiv.toFrame_pullback_toEquiv_symm {s t : OrthonormalFrameLift F E n G ρ}
     (φ : s.Equiv t) (f : K) (y : Y) (p : t.P (f y)) :
     (s.pullback f).toFrame ⟨y, (φ.toEquiv (f y)).symm p⟩ = (t.pullback f).toFrame ⟨y, p⟩ :=
-  (φ.pullback f).toFrame_map_symm y p
+  by
+    have h := (φ.pullback f).toFrame_map_symm y p
+    rw [Equiv.pullback_toEquiv] at h
+    exact h
 
 @[simp]
 theorem Equiv.pullback_refl (s : OrthonormalFrameLift F E n G ρ) (f : K) :
     (refl s).pullback f = refl (s.pullback f) :=
-  (rfl)
+  ext fun y p ↦ by
+    rw [Equiv.pullback_toEquiv, refl_toEquiv, refl_toEquiv]
+    rfl
 
 @[simp]
 theorem Equiv.pullback_symm {s t : OrthonormalFrameLift F E n G ρ} (φ : s.Equiv t) (f : K) :
     φ.symm.pullback f = (φ.pullback f).symm :=
-  (rfl)
+  ext fun y p ↦ by
+    rw [Equiv.pullback_toEquiv, symm_toEquiv, symm_toEquiv, Equiv.pullback_toEquiv]
+    rfl
 
 @[simp]
 theorem Equiv.pullback_trans {s t u : OrthonormalFrameLift F E n G ρ} (φ : s.Equiv t)
     (ψ : t.Equiv u) (f : K) : (φ.trans ψ).pullback f = (φ.pullback f).trans (ψ.pullback f) :=
-  (rfl)
+  ext fun y p ↦ by
+    rw [Equiv.pullback_toEquiv, trans_toEquiv, trans_toEquiv,
+      Equiv.pullback_toEquiv, Equiv.pullback_toEquiv]
+    rfl
 
 /-- The homeomorphism of total spaces induced by the pullback of an equivalence lifts to the one
 induced by the equivalence. -/
 theorem Equiv.lift_pullback_toHomeomorph {s t : OrthonormalFrameLift F E n G ρ} (φ : s.Equiv t)
     (f : K) (p : TotalSpace G (s.pullback f).P) :
     Pullback.lift f ((φ.pullback f).toHomeomorph p) = φ.toHomeomorph (Pullback.lift f p) :=
-  (rfl)
+  by
+    rw [toHomeomorph_apply, Equiv.pullback_toEquiv, toHomeomorph_apply]
+    rfl
 
 end Pullback
 

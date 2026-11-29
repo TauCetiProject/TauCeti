@@ -41,7 +41,7 @@ def pullback (ψ : PrincipalBundle.Equiv G P Q) (f : B' → B) :
   map_smul x p g := ψ.map_smul (f x) p g
 
 /-- On each fibre, pullback uses the original equivalence at the image base point. -/
-theorem pullback_toEquiv (ψ : PrincipalBundle.Equiv G P Q) (f : B' → B) (x : B') :
+theorem toEquiv_pullback (ψ : PrincipalBundle.Equiv G P Q) (f : B' → B) (x : B') :
     (ψ.pullback f).toEquiv x = ψ.toEquiv (f x) :=
   (rfl)
 

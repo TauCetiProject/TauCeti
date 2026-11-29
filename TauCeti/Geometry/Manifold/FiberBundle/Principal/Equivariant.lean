@@ -38,15 +38,6 @@ open scoped Manifold ContDiff Topology
 
 namespace TauCeti.PrincipalBundle
 
-/-- The inverse of a fibrewise equivariant equivalence is equivariant. -/
-theorem equivariant_symm {B G : Type*} {P Q : B → Type*}
-    [∀ b, SMul Gᵐᵒᵖ (P b)] [∀ b, SMul Gᵐᵒᵖ (Q b)] (e : ∀ b, P b ≃ Q b)
-    (he : ∀ b (g : G) (p : P b), e b (op g • p) = op g • e b p)
-    (b : B) (g : G) (q : Q b) :
-    (e b).symm (op g • q) = op g • (e b).symm q :=
-  Function.Semiconj.inverse_left (f := e b) (he b g)
-    (e b).symm_apply_apply (e b).apply_symm_apply q
-
 variable {n : ℕ∞ω} {𝕜 B G : Type*} [NontriviallyNormedField 𝕜]
   {EB : Type*} [NormedAddCommGroup EB] [NormedSpace 𝕜 EB]
   {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners 𝕜 EB HB}
@@ -178,7 +169,8 @@ theorem diffeomorphOfEquivariant_op_smul (g : G) (x : ManifoldTotalSpace G P) :
 /-- Passing from a smooth equivariant equivalence to a diffeomorphism preserves inverse. -/
 theorem diffeomorphOfEquivariant_symm :
     diffeomorphOfEquivariant G (fun b ↦ (e b).symm)
-      (equivariant_symm e he)
+      (fun b g q ↦ Function.Semiconj.inverse_left (f := e b) (he b g)
+        (e b).symm_apply_apply (e b).apply_symm_apply q)
       (contMDiff_symm_of_equivariant e he hf) =
       (diffeomorphOfEquivariant G e he hf).symm := by
   apply Diffeomorph.ext

@@ -21,6 +21,22 @@ open scoped Manifold ContDiff
 
 namespace TauCeti.ManifoldTotalSpace
 
+/-- Lifting a pulled-back fibrewise map agrees with the original map after lifting.
+This equation needs no continuity or smoothness of either map. -/
+theorem lift_comp_fiberwiseMap_pullback {B B' F F' : Type*} [TopologicalSpace B']
+    {P Q : B → Type*} [TopologicalSpace (TotalSpace F P)]
+    [TopologicalSpace (TotalSpace F' Q)] (f : B' → B) (φ : ∀ b, P b → Q b)
+    (x : ManifoldTotalSpace F (f *ᵖ P)) :
+    homeomorph F' Q (Pullback.lift f ((homeomorph F' (f *ᵖ Q)).symm
+      (fiberwiseMap (F := F) (F' := F') (E := f *ᵖ P) (E' := f *ᵖ Q)
+        (fun b ↦ φ (f b)) x))) =
+      fiberwiseMap φ (homeomorph F P
+        (Pullback.lift f ((homeomorph F (f *ᵖ P)).symm x))) := by
+  rw [fiberwiseMap_eq (F := F) (F' := F') (E := f *ᵖ P) (E' := f *ᵖ Q)
+    (fun b ↦ φ (f b)), Homeomorph.symm_apply_apply]
+  exact (fiberwiseMap_homeomorph φ (Pullback.lift f
+    ((homeomorph F (f *ᵖ P)).symm x))).symm
+
 variable {n : ℕ∞ω} {𝕜 B B' F F' : Type*} [NontriviallyNormedField 𝕜]
   {EB : Type*} [NormedAddCommGroup EB] [NormedSpace 𝕜 EB]
   {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners 𝕜 EB HB}
@@ -51,17 +67,17 @@ theorem contMDiff_fiberwiseMap_pullback (f : K) (hf : ContMDiff IB' IB n f)
         (E := (f : B' → B) *ᵖ P) (E' := (f : B' → B) *ᵖ Q)
         fun b ↦ φ (f b)) := by
   let q : ManifoldTotalSpace F ((f : B' → B) *ᵖ P) → TotalSpace F' ((f : B' → B) *ᵖ Q) :=
-    fun x ↦ ⟨((homeomorph F ((f : B' → B) *ᵖ P)).symm x).proj,
-      φ _ ((homeomorph F ((f : B' → B) *ᵖ P)).symm x).snd⟩
+    fun x ↦ (homeomorph F' ((f : B' → B) *ᵖ Q)).symm
+      (fiberwiseMap (F := F) (F' := F')
+        (E := (f : B' → B) *ᵖ P) (E' := (f : B' → B) *ᵖ Q) (fun b ↦ φ (f b)) x)
   have h : ContMDiff (IB'.prod IF) (IB'.prod IF') n
       (fun x ↦ homeomorph F' ((f : B' → B) *ᵖ Q) (q x)) := by
     refine (contMDiff_pullback_iff f hf).2 ⟨?_, ?_⟩
-    · exact contMDiff_proj n F ((f : B' → B) *ᵖ P) IB' IF
-    · convert hφ.comp (contMDiff_pullbackLift (E := P) n IF f hf) using 1
-      funext x
-      exact (fiberwiseMap_homeomorph φ (Pullback.lift f
-        ((homeomorph F ((f : B' → B) *ᵖ P)).symm x))).symm
-  exact h.congr fun x ↦ (congrFun (fiberwiseMap_eq
-    (E := (f : B' → B) *ᵖ P) (E' := (f : B' → B) *ᵖ Q) _) x)
+    · exact (contMDiff_proj n F ((f : B' → B) *ᵖ P) IB' IF).congr fun x ↦ by
+        dsimp only [q]
+        erw [homeomorph_symm_fiberwiseMap]
+    · exact (hφ.comp (contMDiff_pullbackLift (E := P) n IF f hf)).congr fun x ↦
+        lift_comp_fiberwiseMap_pullback (F := F) (F' := F') (f : B' → B) φ x
+  simpa only [q, Homeomorph.apply_symm_apply] using h
 
 end TauCeti.ManifoldTotalSpace

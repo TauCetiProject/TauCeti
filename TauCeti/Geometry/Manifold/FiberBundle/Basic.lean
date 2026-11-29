@@ -253,6 +253,14 @@ theorem homeomorph_symm_fiberwiseMap (φ : ∀ b, E b → E' b) (x : ManifoldTot
       ⟨((homeomorph F E).symm x).proj, φ _ ((homeomorph F E).symm x).snd⟩ := by
   simp [fiberwiseMap]
 
+/-- The fibrewise map of the identity maps is the identity on the charted total space. -/
+@[simp]
+theorem fiberwiseMap_id :
+    fiberwiseMap (F := F) (F' := F) (fun b ↦ (id : E b → E b)) = id := by
+  funext x
+  obtain ⟨p, rfl⟩ := (homeomorph F E).surjective x
+  simp
+
 /-- The fibrewise map of a family of composites is the composite of the fibrewise maps. -/
 theorem fiberwiseMap_comp {F'' : Type*} {E'' : B → Type*}
     [TopologicalSpace (TotalSpace F'' E'')]
@@ -318,9 +326,9 @@ instance : ChartedSpace (ModelProd HB HF) (ManifoldTotalSpace F E) :=
 theorem contMDiff_fiberwiseMap_refl :
     ContMDiff (IB.prod IF) (IB.prod IF) n
       (fiberwiseMap (F := F) (F' := F) fun b ↦ Equiv.refl (E b)) := by
-  refine contMDiff_id.congr fun x ↦ ?_
-  obtain ⟨p, rfl⟩ := (homeomorph F E).surjective x
-  simp
+  simpa only [Equiv.coe_refl, fiberwiseMap_id] using
+    (contMDiff_id : ContMDiff (IB.prod IF) (IB.prod IF) n
+      (id : ManifoldTotalSpace F E → ManifoldTotalSpace F E))
 
 /-- The fibrewise map of a family of composites is `C^n` when both fibrewise maps are. -/
 theorem _root_.ContMDiff.fiberwiseMap_comp {F' : Type*} {F'' : Type*}
