@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 public import TauCeti.AlgebraicGeometry.LineBundle.TwistedSections
 public import TauCeti.AlgebraicGeometry.Modules.Biprod
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Tensor
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.FinitePresentation
 import TauCeti.AlgebraicGeometry.LineBundle.Dual
 import TauCeti.AlgebraicGeometry.Modules.FiniteType
@@ -230,7 +231,9 @@ theorem exists_epi_biproduct_of_isAmple
   -- Identify `⨁_{Fin k} K ≅ K ⊗ free σ.I`.
   let eFree : (⨁ fun _ : Fin k ↦ K.obj) ≅
       K.obj ⊗ (_root_.SheafOfModules.free (R := X.ringCatSheaf) σ.I : X.Modules) :=
-    biproductIsoFreeTensor K.obj eI ≪≫ β_ _ K.obj
+    biproduct.whiskerEquiv (f := fun _ : Fin k ↦ K.obj) (g := fun _ : σ.I ↦ K.obj) eI
+      (fun _ ↦ Iso.refl _) ≪≫
+      K.obj.biproductConstIsoTensorFree (R := X.sheaf) σ.I
   exact ⟨k, (eFree.hom ≫ (K.obj ◁ π)) ≫ eF.hom, inferInstance⟩
 
 end
