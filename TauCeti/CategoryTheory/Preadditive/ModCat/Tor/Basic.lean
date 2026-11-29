@@ -105,11 +105,11 @@ theorem tor_map_app_comp_isoLeftDerivedObj_hom {G G' : ModCat.{w} Cᵒᵖ}
     (f : G ⟶ G') {F : ModCat.{w} C} (P : ProjectiveResolution F) (n : ℕ) :
     ((tor n).map f).app F ≫ (P.isoLeftDerivedObj (tensor.obj G') n).hom =
       (P.isoLeftDerivedObj (tensor.obj G) n).hom ≫
-        (HomologicalComplex.homologyFunctor _ (ComplexShape.down ℕ) n).map
-          ((NatTrans.mapHomologicalComplex (tensor.map f) _).app P.complex) := by
+        HomologicalComplex.homologyMap
+          ((NatTrans.mapHomologicalComplex (tensor.map f) _).app P.complex) n := by
   dsimp only [tor]
   simp only [P.leftDerived_app_eq (tensor.map f) n, Category.assoc, Iso.inv_hom_id,
-    Category.comp_id]
+    Category.comp_id, HomologicalComplex.homologyFunctor_map]
 
 section Representable
 
