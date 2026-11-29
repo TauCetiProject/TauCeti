@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.FunctionField.Place.Completion.ResidueExtension
+import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 
@@ -28,8 +29,11 @@ separability of `F' / F` passes to `F̂'_{P'} / F̂_P` (`TauCeti.Place.isSeparab
 place-theoretic counterpart of
 `IsDedekindDomain.HeightOneSpectrum.isSeparable_adicCompletion_of_isSeparable` in
 `TauCeti/RingTheory/DedekindDomain/AdicValuation/Semilocal.lean`).
-Neither separability nor perfectness is assumed, of `F' / F`, of the residue extension, or of the
-constants: an inseparable residue extension is counted with its full degree. This identifies the
+For the degree, basis, integral-closure, and generation results, neither separability nor
+perfectness is assumed of `F' / F`, of the residue extension, or of the constants: an inseparable
+residue extension is counted with its full degree. Separability transfer
+(`TauCeti.Place.isSeparable_completion`) assumes `F' / F` is separable, still without any
+residue-separability or perfectness hypothesis. This identifies the
 completion at a place as a finite extension of complete discrete valuation rings, the setting in
 which integral bases, trace forms and the different of a completed extension are computed.
 
@@ -528,12 +532,7 @@ theorem adjoin_range_completionEmbedding_eq_top :
   have hspan : Submodule.span P.Completion (Set.range P'.completionEmbedding) = ⊤ :=
     top_unique ((P.span_completion_eq_top P' hP u hsp ht).ge.trans
       (Submodule.span_mono hsub))
-  have hle : (⊤ : Submodule P.Completion P'.Completion) ≤
-      (IntermediateField.adjoin P.Completion
-        (Set.range P'.completionEmbedding)).toSubalgebra.toSubmodule := by
-    rw [← hspan, Submodule.span_le]
-    exact IntermediateField.subset_adjoin P.Completion _
-  exact eq_top_iff.mpr fun x _ ↦ hle Submodule.mem_top
+  exact IntermediateField.adjoin_eq_top_of_span_eq_top hspan
 
 /-- **Completion preserves separability**: for an integral separable extension `F' / F` with finite
 residue extension at `P' ∣ P`, `F̂'_{P'} / F̂_P` is separable (with arbitrary residue fields).

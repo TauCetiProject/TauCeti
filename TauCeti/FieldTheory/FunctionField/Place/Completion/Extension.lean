@@ -31,8 +31,10 @@ locally and makes `𝒪̂_{P'}` a torsion-free `𝒪̂_P`-subalgebra of `F̂_{P'
 (`isScalarTower_completionIntegersExtensionAlgebra`, `isTorsionFree_completionIntegers`), via the
 induced base algebra `completionIntegersBaseAlgebra`
 (`isScalarTower_completionIntegersBaseAlgebra`), and the local integral closure `𝒪'_P` embeds
-injectively into `𝒪̂_{P'}` via `completionIntegersIntegralClosureHom`. No finiteness,
-separability, or residue-field assumptions are needed.
+injectively into `𝒪̂_{P'}` via `completionIntegersIntegralClosureHom`. The completion maps,
+valuation-ring embeddings, and scalar towers require no finiteness, separability, or
+residue-field assumptions (only `isSeparable_completionEmbedding` assumes `F' / F` is
+separable).
 
 The construction uses Mathlib's `UniformSpace.Completion.mapRingHom`. The valuation-extension
 argument follows `IsDedekindDomain.HeightOneSpectrum.valued_adicCompletionExtension` in
@@ -45,6 +47,9 @@ and Matthew Jasper.
 
 * H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., Sections I.7 and III.1.
 * J.-P. Serre, *Local Fields*, Chapter II, Section 3.
+* `IsDedekindDomain.HeightOneSpectrum.isSeparable_adicCompletion_of_isSeparable` in
+  `TauCeti/RingTheory/DedekindDomain/AdicValuation/Semilocal.lean` (the pure-tensor separability
+  step).
 -/
 
 public section
@@ -215,7 +220,10 @@ theorem completionFibreIsScalarTower (Q : {P' : Place k' F' // P'.restrict k F =
       algebraMap_completionExtensionAlgebra,
       P.completionExtension_completionEmbedding Q.val Q.property x]
 
-/-- Every element of `F'` remains separable over `F̂_P` inside `F̂_{P'}`. -/
+/-- Every element of `F'` remains separable over `F̂_P` inside `F̂_{P'}` when `F' / F` is
+separable, adapting the pure-tensor argument of
+`IsDedekindDomain.HeightOneSpectrum.isSeparable_adicCompletion_of_isSeparable` in
+`TauCeti/RingTheory/DedekindDomain/AdicValuation/Semilocal.lean`. -/
 theorem isSeparable_completionEmbedding [Algebra.IsSeparable F F'] (y : F') :
     letI := P.completionExtensionAlgebra P' hP
     IsSeparable P.Completion (P'.completionEmbedding y) := by
@@ -389,14 +397,6 @@ theorem completionEmbedding_algebraMap_eq_completionIntegersIntegralClosureHom
         (P.completionIntegersIntegralClosureHom P' hP b) := by
   rw [ValuationSubring.algebraMap_apply, coe_completionIntegersIntegralClosureHom,
     Subalgebra.algebraMap_apply]
-
-/-- On `𝒪_P`, `completionIntegersIntegralClosureHom` agrees with `completionIntegersExtension`. -/
-theorem completionIntegersIntegralClosureHom_algebraMap (r : P.integers) :
-    P.completionIntegersIntegralClosureHom P' hP
-        (algebraMap P.integers (integralClosure P.integers F') r) =
-      P.completionIntegersExtension P' hP (P.completionIntegersEmbedding r) := by
-  let _ := P.completionIntegersBaseAlgebra P' hP
-  rw [AlgHom.commutes, algebraMap_completionIntegersBaseAlgebra]
 
 /-- The canonical homomorphism `𝒪'_P →ₐ[𝒪_P] 𝒪̂_{P'}` is injective. -/
 theorem completionIntegersIntegralClosureHom_injective :

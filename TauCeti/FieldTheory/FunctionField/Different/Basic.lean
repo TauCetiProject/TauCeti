@@ -194,10 +194,7 @@ private theorem differentExponent_eq_multiplicity_of_restrict_eq {k₀ : Type*} 
       multiplicity (Q.center hQ).asIdeal
         (differentIdeal P.integers (integralClosure P.integers F')) := by
   subst hP
-  rw [differentExponent_def]
-  congr 2
-  ext c
-  simp [mem_center_asIdeal]
+  rw [differentExponent_def, centerIntegralClosure_def]
 
 /-- Restricting the constant field of `P'` to `k` does not change its different exponent over
 `F / k`. -/
@@ -208,7 +205,7 @@ theorem differentExponent_restrictConstants :
       fun c ↦ by
         rw [integers_restrictConstants]
         exact algebraMap_mem_integers_of_mem_integralClosure k F P' c,
-    differentExponent_def]
+    differentExponent_def, centerIntegralClosure_def]
   congr 2
   ext c
   simp [mem_center_asIdeal]

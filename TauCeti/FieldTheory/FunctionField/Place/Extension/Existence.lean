@@ -10,6 +10,7 @@ public import TauCeti.FieldTheory.FunctionField.Place.Extension.Basic
 
 import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.FieldTheory.FunctionField.ConstantField
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Constants
 import TauCeti.FieldTheory.FunctionField.Place.OfValuationSubring
 
 /-!
@@ -120,8 +121,7 @@ theorem ramificationIdxIn_pos (hF' : IsFunctionField k' F') {P : Place k F} :
     0 < P.ramificationIdxIn F' := by
   obtain ⟨Q', hQ'⟩ := restrict_surjective hF' P
   have hQ : ((constantsEquiv k k' F').symm Q').restrict k F = P := by
-    rw [restrict_eq_iff_integers_le, constantsEquiv_symm_apply, integers_restrictConstants Q']
-    exact (restrict_eq_iff_integers_le k F Q' P).mp hQ'
+    simpa only [constantsEquiv_symm_apply, restrict_restrictConstants] using hQ'
   rw [ramificationIdxIn_of_exists ⟨_, hQ⟩]
   exact ramificationIdx_pos F _
 

@@ -17,6 +17,8 @@ completed valuation ring `𝒪̂_{P'}` under `TauCeti.Place.completionIntegersIn
 
 ## Main results
 
+* `TauCeti.Place.comap_maximalIdeal_completionIntegersIntegralClosureHom`: the completed maximal
+  ideal `𝔪̂_{P'}` contracts to the centre of `P'` on `𝒪'_P`.
 * `TauCeti.Place.map_centerIntegralClosure_completionIntegers`: the centre of `P'` on `𝒪'_P`
   generates the completed maximal ideal `𝔪̂_{P'}`.
 
@@ -43,6 +45,21 @@ attribute [local instance 10] algebraIntegersExtension isScalarTowerIntegersExte
 variable (k F : Type*) {k' F' : Type*} [Field k] [Field k'] [Field F] [Field F']
   [Algebra k F] [Algebra k k'] [Algebra k' F'] [Algebra k F'] [Algebra F F']
   [IsScalarTower k k' F'] [IsScalarTower k F F']
+
+/-- **The completed maximal ideal `𝔪̂_{P'}` contracts to the centre of `P'` on `𝒪'_P`.** -/
+@[simp]
+theorem comap_maximalIdeal_completionIntegersIntegralClosureHom
+    [FiniteDimensional F F'] (P' : Place k' F') :
+    letI := (P'.restrict k F).completionIntegersBaseAlgebra P' rfl
+    (IsLocalRing.maximalIdeal P'.completionPlace.integers).comap
+        (((P'.restrict k F).completionIntegersIntegralClosureHom P' rfl :
+          integralClosure (P'.restrict k F).integers F' →+* P'.completionPlace.integers)) =
+      (centerIntegralClosure k F P').asIdeal := by
+  ext r
+  rw [Ideal.mem_comap, P'.completionPlace.mem_maximalIdeal_iff_valuation_lt_one, RingHom.coe_coe,
+    coe_completionIntegersIntegralClosureHom, completionPlace_valuation,
+    valuation_completionEmbedding, centerIntegralClosure_def, P'.mem_center_asIdeal]
+  rfl
 
 /-- **The centre of `P'` on `𝒪'_P` generates the completed maximal ideal `𝔪̂_{P'}`** for a finite
 separable extension `F' / F` (the place-theoretic counterpart of
