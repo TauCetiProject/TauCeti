@@ -60,6 +60,11 @@ theorem scatter_eq_self_of_inner_sub_eq_zero (ν : E) (p : E × E)
   obtain ⟨v, w⟩ := p
   simp [scatter_apply, h]
 
+/-- With zero normal no impulse is exchanged, so both velocities are fixed. -/
+@[simp]
+theorem scatter_zero : scatter (0 : E) = LinearMap.id :=
+  LinearMap.ext fun p ↦ scatter_eq_self_of_inner_sub_eq_zero 0 p (inner_zero_right _)
+
 /-- A pair of equal velocities is fixed. -/
 @[simp]
 theorem scatter_diag (ν v : E) : scatter ν (v, v) = (v, v) :=
