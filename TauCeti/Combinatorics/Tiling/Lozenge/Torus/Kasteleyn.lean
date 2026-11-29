@@ -8,8 +8,11 @@ module
 public import TauCeti.Combinatorics.Tiling.Lozenge.Torus.Basic
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Data.Fin.Basic
+public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Matrix.Defs
 import Mathlib.Data.Set.Card
+import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.Tactic.Ring
 
 /-!
 # Twisted Kasteleyn matrices and the torus partition function
@@ -39,18 +42,33 @@ edges `(v, k)` with `v` in the fundamental domain. A torus tiling is determined 
 (`TauCeti.IsTorusTiling.eq_of_inter_eq`), so there are finitely many torus tilings, the sum is
 finite, and at `w ≡ 1` it counts the torus tilings.
 
+The twisted translations of the torus are the signed shifts `S₁`, `S₂` of `Fin n₁ × Fin n₂`
+by `e₁` and `e₂`, picking up the sign `(−1)^a`, respectively `(−1)^b`, when they wrap around the
+seam: `(S₁ f)(u) = ±f(u + e₁)` and `(S₂ f)(u) = ±f(u + e₂)`. They commute, `S₂` is orthogonal,
+and for type weights `(w₁, w₂, w₃)` the matrix `K_{ab}` is `w₃ + w₁ S₂ᵀ + w₂ S₁`; hence `K_{ab}`
+commutes with both twisted translations.
+
 ## Main definitions
 
 * `TauCeti.torusPoint u`: the point of the fundamental domain with coordinates
   `u : Fin n₁ × Fin n₂`.
 * `TauCeti.twistedKasteleyn n₁ n₂ w a b`: the twisted Kasteleyn matrix `K_{ab}`.
 * `TauCeti.torusPartitionFunction n₁ n₂ w`: the torus partition function.
+* `TauCeti.twistSign n c i`: the sign `(−1)^c` at the last index of `Fin n`, and `1` elsewhere.
+* `TauCeti.twistedShiftFst n₁ n₂ a`, `TauCeti.twistedShiftSnd n₁ n₂ b`: the twisted translations
+  `S₁`, `S₂`.
 
 ## Main statements
 
 * `TauCeti.torusPartitionFunction_eq_sum`: the torus partition function is a finite sum of
   finite products of values of `w` on edges with initial vertex in the fundamental domain.
 * `TauCeti.torusPartitionFunction_one`: at `w ≡ 1` it is the number of torus tilings.
+* `TauCeti.twistedKasteleyn_typeWeight`: for type weights, `K_{ab} = w₃ + w₁ S₂ᵀ + w₂ S₁`.
+* `TauCeti.commute_twistedShiftFst_twistedShiftSnd`, `TauCeti.twistedShiftFst_mul_transpose`,
+  `TauCeti.twistedShiftSnd_mul_transpose`: the twisted translations commute and are orthogonal.
+* `TauCeti.commute_twistedKasteleyn_twistedShiftFst`,
+  `TauCeti.commute_twistedKasteleyn_twistedShiftSnd`: for type weights `K_{ab}` commutes with the
+  twisted translations.
 
 ## References
 
@@ -150,5 +168,150 @@ theorem torusPartitionFunction_one (hn₁ : 0 < n₁) (hn₂ : 0 < n₂) :
       {M : Set TriEdge | IsTorusTiling n₁ n₂ M}.ncard := by
   rw [torusPartitionFunction_eq_sum hn₁ hn₂]
   simp [Set.ncard_eq_toFinset_card _ (finite_setOf_isTorusTiling hn₁ hn₂)]
+
+/-! ### Twisted translations -/
+
+/-- The sign picked up by the twisted translation of `Fin n` at `i`: `(−1)^c` at the last index
+`n − 1`, where the translation wraps around, and `1` elsewhere. -/
+def twistSign (n : ℕ) (c : Fin 2) (i : Fin n) : ℝ :=
+  if (i : ℕ) + 1 = n then (-1) ^ (c : ℕ) else 1
+
+theorem twistSign_def (n : ℕ) (c : Fin 2) (i : Fin n) :
+    twistSign n c i = if (i : ℕ) + 1 = n then (-1) ^ (c : ℕ) else 1 :=
+  (rfl)
+
+@[simp] theorem twistSign_mul_self (n : ℕ) (c : Fin 2) (i : Fin n) :
+    twistSign n c i * twistSign n c i = 1 := by
+  rw [twistSign_def]
+  split_ifs <;> simp [← pow_add, ← two_mul, pow_mul]
+
+/-- In `Fin n`, `i + 1 = 0` exactly when `i` is the last index. -/
+private theorem fin_add_one_eq_zero_iff {n : ℕ} [NeZero n] (i : Fin n) :
+    i + 1 = 0 ↔ (i : ℕ) + 1 = n := by
+  rw [Fin.ext_iff, Fin.val_add, Fin.val_zero, Fin.val_one']
+  rcases (Nat.succ_le_of_lt i.isLt).lt_or_eq with h | h
+  · rw [Nat.add_mod_mod, Nat.mod_eq_of_lt h]
+    omega
+  · rw [Nat.add_mod_mod, show (i : ℕ) + 1 = n from h, Nat.mod_self]
+    simp
+
+variable [NeZero n₁] [NeZero n₂]
+
+variable (n₁ n₂) in
+/-- The twisted translation `S₁` of the `n₁ × n₂` torus by `e₁`: `(S₁ f)(u) = f(u + e₁)`,
+multiplied by `(−1)^a` for `u` in the last column, where the translation crosses the vertical
+seam. -/
+def twistedShiftFst (a : Fin 2) : Matrix (Fin n₁ × Fin n₂) (Fin n₁ × Fin n₂) ℝ :=
+  Matrix.of fun u u' => if u' = (u.1 + 1, u.2) then twistSign n₁ a u.1 else 0
+
+variable (n₁ n₂) in
+/-- The twisted translation `S₂` of the `n₁ × n₂` torus by `e₂`: `(S₂ f)(u) = f(u + e₂)`,
+multiplied by `(−1)^b` for `u` in the last row, where the translation crosses the horizontal
+seam. -/
+def twistedShiftSnd (b : Fin 2) : Matrix (Fin n₁ × Fin n₂) (Fin n₁ × Fin n₂) ℝ :=
+  Matrix.of fun u u' => if u' = (u.1, u.2 + 1) then twistSign n₂ b u.2 else 0
+
+omit [NeZero n₂] in
+theorem twistedShiftFst_apply (a : Fin 2) (u u' : Fin n₁ × Fin n₂) :
+    twistedShiftFst n₁ n₂ a u u' = if u' = (u.1 + 1, u.2) then twistSign n₁ a u.1 else 0 :=
+  (rfl)
+
+omit [NeZero n₁] in
+theorem twistedShiftSnd_apply (b : Fin 2) (u u' : Fin n₁ × Fin n₂) :
+    twistedShiftSnd n₁ n₂ b u u' = if u' = (u.1, u.2 + 1) then twistSign n₂ b u.2 else 0 :=
+  (rfl)
+
+/-- **The twisted translations commute.** -/
+theorem commute_twistedShiftFst_twistedShiftSnd (a b : Fin 2) :
+    Commute (twistedShiftFst n₁ n₂ a) (twistedShiftSnd n₁ n₂ b) := by
+  ext u u''
+  simp only [Matrix.mul_apply, twistedShiftFst_apply, twistedShiftSnd_apply, ite_mul, zero_mul,
+    Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  by_cases h : u'' = (u.1 + 1, u.2 + 1) <;> simp [h, mul_comm]
+
+omit [NeZero n₂] in
+/-- **`S₁` is orthogonal**: `S₁ S₁ᵀ = 1`. -/
+theorem twistedShiftFst_mul_transpose (a : Fin 2) :
+    twistedShiftFst n₁ n₂ a * (twistedShiftFst n₁ n₂ a).transpose = 1 := by
+  ext u u''
+  simp only [Matrix.mul_apply, Matrix.transpose_apply, twistedShiftFst_apply, ite_mul, zero_mul,
+    Finset.sum_ite_eq', Finset.mem_univ, ite_true, Matrix.one_apply]
+  by_cases h : u = u''
+  · subst h
+    simp
+  · have : ¬ (u.1 + 1, u.2) = (u''.1 + 1, u''.2) := by simpa [Prod.ext_iff] using h
+    simp [h, this]
+
+omit [NeZero n₁] in
+/-- **`S₂` is orthogonal**: `S₂ S₂ᵀ = 1`. -/
+theorem twistedShiftSnd_mul_transpose (b : Fin 2) :
+    twistedShiftSnd n₁ n₂ b * (twistedShiftSnd n₁ n₂ b).transpose = 1 := by
+  ext u u''
+  simp only [Matrix.mul_apply, Matrix.transpose_apply, twistedShiftSnd_apply, ite_mul, zero_mul,
+    Finset.sum_ite_eq', Finset.mem_univ, ite_true, Matrix.one_apply]
+  by_cases h : u = u''
+  · subst h
+    simp
+  · have : ¬ (u.1, u.2 + 1) = (u''.1, u''.2 + 1) := by simpa [Prod.ext_iff] using h
+    simp [h, this]
+
+omit [NeZero n₁] [NeZero n₂] in
+/-- A matrix commuting with an orthogonal matrix commutes with its transpose. -/
+private theorem commute_transpose_of_commute
+    {A B : Matrix (Fin n₁ × Fin n₂) (Fin n₁ × Fin n₂) ℝ} (h : Commute A B)
+    (hB : B * B.transpose = 1) :
+    Commute A B.transpose := by
+  have hB' : B.transpose * B = 1 := mul_eq_one_comm.1 hB
+  calc A * B.transpose = B.transpose * B * A * B.transpose := by rw [hB', one_mul]
+    _ = B.transpose * (A * B) * B.transpose := by rw [h.eq]; simp only [Matrix.mul_assoc]
+    _ = B.transpose * A := by rw [Matrix.mul_assoc, Matrix.mul_assoc, hB, Matrix.mul_one]
+
+/-- **`K_{ab}` for type weights**: for the edge weight `w₁, w₂, w₃` on the edges of directions
+`e₁, e₂, e₃` (the Lean `w 0`, `w 1`, `w 2`), `K_{ab} = w₃ + w₁ S₂ᵀ + w₂ S₁`. -/
+theorem twistedKasteleyn_typeWeight (w : Fin 3 → ℝ) (a b : Fin 2) :
+    twistedKasteleyn n₁ n₂ (fun e => w e.k) a b =
+      w 2 • 1 + w 0 • (twistedShiftSnd n₁ n₂ b).transpose + w 1 • twistedShiftFst n₁ n₂ a := by
+  ext u u'
+  simp only [twistedKasteleyn_apply, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply,
+    Matrix.transpose_apply, twistedShiftSnd_apply, twistedShiftFst_apply, twistSign_def,
+    smul_eq_mul]
+  have hiff : u = (u'.1, u'.2 + 1) ↔ u' = (u.1, u.2 - 1) := by
+    constructor <;> rintro rfl <;> simp
+  have hseam : u' = (u.1, u.2 - 1) → ((u'.2 : ℕ) + 1 = n₂ ↔ (u.2 : ℕ) = 0) := by
+    rintro rfl
+    rw [← fin_add_one_eq_zero_iff, sub_add_cancel, ← Fin.val_zero n₂,
+      Fin.val_eq_val]
+  have h₁ : (if u = (u'.1, u'.2 + 1) then
+      (if (u'.2 : ℕ) + 1 = n₂ then (-1) ^ (b : ℕ) else 1) else 0 : ℝ) =
+      if u' = (u.1, u.2 - 1) then (if (u.2 : ℕ) = 0 then (-1) ^ (b : ℕ) else 1) else 0 := by
+    by_cases h : u' = (u.1, u.2 - 1)
+    · simp only [eq_true (hiff.2 h), eq_true h, ite_true, hseam h]
+    · simp only [eq_false (mt hiff.1 h), eq_false h, ite_false]
+  have h₃ : (if u = u' then (1 : ℝ) else 0) = if u' = u then 1 else 0 := by
+    simp only [eq_comm]
+  rw [h₁, h₃]
+  simp only [mul_ite, mul_one, mul_zero]
+  split_ifs <;> ring
+
+/-- **For type weights `K_{ab}` commutes with the twisted translation `S₁`.** -/
+theorem commute_twistedKasteleyn_twistedShiftFst (w : Fin 3 → ℝ) (a b : Fin 2) :
+    Commute (twistedKasteleyn n₁ n₂ (fun e => w e.k) a b) (twistedShiftFst n₁ n₂ a) := by
+  have h₀ : Commute (twistedShiftFst n₁ n₂ a) (twistedShiftSnd n₁ n₂ b) :=
+    commute_twistedShiftFst_twistedShiftSnd a b
+  have h₁ : Commute (twistedShiftFst n₁ n₂ a) (twistedShiftSnd n₁ n₂ b).transpose :=
+    commute_transpose_of_commute h₀ (twistedShiftSnd_mul_transpose b)
+  have h₂ : Commute (twistedShiftSnd n₁ n₂ b).transpose (twistedShiftFst n₁ n₂ a) := h₁.symm
+  rw [twistedKasteleyn_typeWeight]
+  exact (((Commute.one_left _).smul_left _).add_left (h₂.smul_left _)).add_left
+    ((Commute.refl _).smul_left _)
+
+/-- **For type weights `K_{ab}` commutes with the twisted translation `S₂`.** -/
+theorem commute_twistedKasteleyn_twistedShiftSnd (w : Fin 3 → ℝ) (a b : Fin 2) :
+    Commute (twistedKasteleyn n₁ n₂ (fun e => w e.k) a b) (twistedShiftSnd n₁ n₂ b) := by
+  have h₂ : Commute (twistedShiftSnd n₁ n₂ b).transpose (twistedShiftSnd n₁ n₂ b) :=
+    (commute_transpose_of_commute (Commute.refl _) (twistedShiftSnd_mul_transpose b)).symm
+  rw [twistedKasteleyn_typeWeight]
+  exact (((Commute.one_left _).smul_left _).add_left (h₂.smul_left _)).add_left
+    ((commute_twistedShiftFst_twistedShiftSnd a b).smul_left _)
 
 end TauCeti
