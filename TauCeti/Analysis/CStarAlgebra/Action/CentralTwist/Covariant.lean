@@ -34,9 +34,9 @@ P.pi (f r * α_r(g t) * ω(r, t)) U_{r * t}` (`CentralCovariantPair.pi_mul_unita
 is left-invariant, compact-support Fubini together with left-translation invariance makes
 `P.integratedOperator μ` multiplicative for `twistedConvolution`
 (`centralIntegrated_twistedConvolution`). Against any left-invariant Borel measure finite on compact
-sets on a locally compact topological group (without requiring Haar measure), the modular factor in
-`ω.involution` cancels Haar inversion so that `P.integratedOperator μ` sends `ω.involution` to the
-operator adjoint.
+sets on a locally compact topological group (without requiring Haar measure), the modular weight in
+`ω.involution` cancels inversion in the compactly supported matrix-coefficient integrals for `μ` so
+that `P.integratedOperator μ` sends `ω.involution` to the operator adjoint.
 
 For the trivial cocycle `ω = 1`, `CentralCovariantPair H α 1` corresponds bijectively to
 nondegenerate `CovariantRepresentation α H` (`equivCovariantRepresentation`) with matching

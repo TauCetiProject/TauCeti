@@ -225,7 +225,7 @@ variable [OpensMeasurableSpace G] [MeasurableMul G] [IsFiniteMeasureOnCompacts �
 
 instance instStarRing : StarRing (ConvolutionAlgebra α μ) :=
   CompactlySupportedL1.starRingOf (fun f g => α.convolution μ f g) α.twistedInvolution toFun_mul
-    toFun_star CompactlySupportedL1.toFun_add (fun _ _ => by simp) fun _ _ => by
+    toFun_star (fun _ _ => by simp) fun _ _ => by
       simp [twistedInvolution_convolution]
 
 end Star

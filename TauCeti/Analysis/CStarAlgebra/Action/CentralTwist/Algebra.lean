@@ -13,24 +13,41 @@ public import TauCeti.Analysis.CStarAlgebra.Action.CentralTwist.Convolution
 For a point-norm continuous action `α` of a topological group `G` on a C⋆-algebra `A`, a
 normalized continuous central multiplier cocycle `ω : CentralCocycle α`, and a measure `μ` on `G`,
 `TwistedConvolutionAlgebra ω μ` is an abbreviation for `CompactlySupportedL1 ω A μ`, wrapping
-`C_c(G, A)` with `ω.convolution μ`, `ω.involution`, and the Bochner `L¹` seminorm `∫ s, ‖f s‖ ∂μ`.
-When `G` is locally compact and Borel and `μ` is left-invariant and finite on compact sets,
-`TwistedConvolutionAlgebra ω μ` is a complex `StarRing` and `NormedStarGroup` whose uniform
-completion `UniformSpace.Completion (TwistedConvolutionAlgebra ω μ)` is the cocycle-twisted `L¹`
-Banach ⋆-algebra `L¹(G, A, α, ω)`. When `G` is a weakly locally compact `R₁` Borel space and `μ` is
-finite on compact sets and inner regular for compact sets on sets of finite measure,
-`CompactlySupportedL1.completionEquivL1` identifies this completion isometrically with Bochner
-`Lp A 1 μ`. At `ω = 1`, `untwistStarAlgEquiv` identifies the two compact-support convolution
-algebras `TwistedConvolutionAlgebra 1 μ` and `ConvolutionAlgebra α μ` isometrically as complex
-`⋆`-algebras (under `LocallyCompactSpace`); without local compactness, `untwistRingEquiv` provides
-the underlying isometric `ℂ`-linear ring equivalence.
+`C_c(G, A)` under separate hypotheses for each layer of structure:
+
+* **Product**: under `[IsTopologicalGroup G] [OpensMeasurableSpace G]` and
+  `[IsFiniteMeasureOnCompacts μ]`, `ω.convolution μ` gives `NonUnitalNonAssocRing` and
+  `ℂ`-bilinearity, upgrading to `NonUnitalRing` when `[MeasurableMul G]` and
+  `[μ.IsMulLeftInvariant]` also hold.
+* **Involution**: under `[IsTopologicalGroup G] [LocallyCompactSpace G]`, `ω.involution` gives
+  `InvolutiveStar` and `StarModule ℂ`, upgrading to `StarRing` when `[OpensMeasurableSpace G]`,
+  `[MeasurableMul G]`, `[IsFiniteMeasureOnCompacts μ]`, and `[μ.IsMulLeftInvariant]` also hold.
+* **Seminorm, norm, and star isometry**: `CompactlySupportedL1` gives the Bochner `L¹` seminorm
+  `∫ s, ‖f s‖ ∂μ` (`SeminormedAddCommGroup`, `NormedSpace`) for `[OpensMeasurableSpace G]` and
+  `[IsFiniteMeasureOnCompacts μ]`. Adding `[IsTopologicalGroup G] [MeasurableMul G]` and
+  `[μ.IsMulLeftInvariant]` makes it a `NonUnitalSeminormedRing`, and additionally assuming full
+  support (`[μ.IsOpenPosMeasure]`) upgrades the seminorm to a `NonUnitalNormedRing`. Adding
+  `[LocallyCompactSpace G] [BorelSpace G] [μ.IsMulLeftInvariant]` gives `NormedStarGroup`, so the
+  uniform completion `UniformSpace.Completion (TwistedConvolutionAlgebra ω μ)` is the
+  cocycle-twisted `L¹` Banach ⋆-algebra `L¹(G, A, α, ω)`.
+
+When `G` is a weakly locally compact `R₁` Borel space and `μ` is finite on compact sets and inner
+regular for compact sets on sets of finite measure, `CompactlySupportedL1.completionEquivL1`
+identifies this completion isometrically with Bochner `Lp A 1 μ`. At `ω = 1`, `untwistStarAlgEquiv`
+identifies the two compact-support convolution algebras `TwistedConvolutionAlgebra 1 μ` and
+`ConvolutionAlgebra α μ` isometrically as complex `⋆`-algebras (under `LocallyCompactSpace`);
+without local compactness, `untwistRingEquiv` provides the underlying isometric `ℂ`-linear ring
+equivalence, and `untwistLIE` specializes `CompactlySupportedL1.retagLIE` without group continuity
+or left invariance.
 
 ## Main definitions
 
-* `TauCeti.CStarAction.TwistedConvolutionAlgebra`: the `ω`-twisted convolution ⋆-algebra on
-  `C_c(G, A)` with its `L¹` topology.
+* `TauCeti.CStarAction.TwistedConvolutionAlgebra`: tagged `CompactlySupportedL1` wrapper on
+  `C_c(G, A)` carrying the `ω`-twisted convolution product, involution, and `L¹` seminorm under
+  the layer hypotheses above.
 * `TauCeti.CStarAction.TwistedConvolutionAlgebra.untwistLIE`: isometric `ℂ`-linear equivalence
-  `TwistedConvolutionAlgebra (1 : CentralCocycle α) μ ≃ₗᵢ[ℂ] ConvolutionAlgebra α μ`.
+  `TwistedConvolutionAlgebra (1 : CentralCocycle α) μ ≃ₗᵢ[ℂ] ConvolutionAlgebra α μ`, defined as
+  `CompactlySupportedL1.retagLIE (1 : CentralCocycle α) α A μ ℂ`.
 * `TauCeti.CStarAction.TwistedConvolutionAlgebra.untwistRingEquiv`: isometric `ℂ`-linear ring
   equivalence `TwistedConvolutionAlgebra (1 : CentralCocycle α) μ ≃+* ConvolutionAlgebra α μ`
   without local compactness.
@@ -56,9 +73,13 @@ namespace TauCeti.CStarAction
 
 variable {G A : Type*} [Group G] [TopologicalSpace G] [NonUnitalCStarAlgebra A] [MeasurableSpace G]
 
-/-- The `ω`-twisted convolution ⋆-algebra of `(A, G, α, ω)` with respect to `μ`: compactly
-supported continuous functions `G → A` equipped with `ω.convolution μ`, `ω.involution`, and the
-Bochner `L¹` seminorm. -/
+/-- Tagged `CompactlySupportedL1` wrapper around `C_c(G, A)` carrying the cocycle-twisted
+convolution product `ω.convolution μ` (under `[IsTopologicalGroup G] [OpensMeasurableSpace G]` and
+`[IsFiniteMeasureOnCompacts μ]`, associative with `[MeasurableMul G] [μ.IsMulLeftInvariant]`), the
+twisted involution `ω.involution` (under `[IsTopologicalGroup G] [LocallyCompactSpace G]`, a
+`StarRing` with `[OpensMeasurableSpace G] [MeasurableMul G] [IsFiniteMeasureOnCompacts μ]` and
+`[μ.IsMulLeftInvariant]`), and the Bochner `L¹` seminorm `∫ s, ‖f s‖ ∂μ` (normed when
+`[μ.IsOpenPosMeasure]` also holds). -/
 abbrev TwistedConvolutionAlgebra {α : CStarAction G A} (ω : CentralCocycle α)
     (μ : Measure G) : Type _ :=
   CompactlySupportedL1 ω A μ
@@ -132,7 +153,7 @@ variable [OpensMeasurableSpace G] [MeasurableMul G] [IsFiniteMeasureOnCompacts �
 
 instance instStarRing : StarRing (TwistedConvolutionAlgebra ω μ) :=
   CompactlySupportedL1.starRingOf (fun f g => ω.convolution μ f g) ω.involution toFun_mul
-    toFun_star CompactlySupportedL1.toFun_add (fun _ _ => by simp) fun _ _ => by
+    toFun_star (fun _ _ => by simp) fun _ _ => by
       simp [CentralCocycle.involution_convolution]
 
 end Star
@@ -187,24 +208,12 @@ section UntwistedLIE
 variable (α μ) [OpensMeasurableSpace G] [IsFiniteMeasureOnCompacts μ]
 
 /-- For the trivial cocycle `1 : CentralCocycle α`, the canonical identification of underlying
-functions is a complex linear isometric equivalence
-`TwistedConvolutionAlgebra 1 μ ≃ₗᵢ[ℂ] ConvolutionAlgebra α μ`, without requiring group
-continuity of the topology or local compactness. -/
-def untwistLIE :
-    TwistedConvolutionAlgebra (1 : CentralCocycle α) μ ≃ₗᵢ[ℂ] ConvolutionAlgebra α μ where
-  toFun f := CompactlySupportedL1.ofFun f.toFun
-  invFun f := CompactlySupportedL1.ofFun f.toFun
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_add' _ _ := by ext1; simp
-  map_smul' _ _ := by ext1; simp
-  norm_map' f := by simp [CompactlySupportedL1.norm_eq_integral_norm]
-
-@[simp] theorem toFun_untwistLIE (f : TwistedConvolutionAlgebra (1 : CentralCocycle α) μ) :
-    (untwistLIE α μ f).toFun = f.toFun := (rfl)
-
-@[simp] theorem toFun_untwistLIE_symm (f : ConvolutionAlgebra α μ) :
-    ((untwistLIE α μ).symm f).toFun = f.toFun := (rfl)
+functions is `CompactlySupportedL1.retagLIE (1 : CentralCocycle α) α A μ ℂ`, yielding a complex
+linear isometric equivalence `TwistedConvolutionAlgebra 1 μ ≃ₗᵢ[ℂ] ConvolutionAlgebra α μ`,
+without requiring group continuity of the topology or local compactness. -/
+abbrev untwistLIE :
+    TwistedConvolutionAlgebra (1 : CentralCocycle α) μ ≃ₗᵢ[ℂ] ConvolutionAlgebra α μ :=
+  CompactlySupportedL1.retagLIE (1 : CentralCocycle α) α A μ ℂ
 
 end UntwistedLIE
 

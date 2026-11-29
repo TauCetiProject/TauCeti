@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.CStarAlgebra.Action.CentralTwist.Algebra
 public import TauCeti.Analysis.CStarAlgebra.Action.CentralTwist.Completion
 public import TauCeti.Analysis.CStarAlgebra.Action.CentralTwist.Covariant
+public import TauCeti.Analysis.CStarAlgebra.Action.CentralTwist.L1
 public import TauCeti.Analysis.CStarAlgebra.Action.Covariant.Star
-public import TauCeti.MeasureTheory.Function.Lp.CompactlySupported.L1.Completion
-public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Hom
 
 /-!
 # Integrated L¹ representations of twisted covariant pairs
@@ -36,9 +34,13 @@ integrated form `P.integratedOperator μ` of a twisted covariant pair
   finiteness on compact sets, or local compactness); under
   `[IsTopologicalGroup G] [WeaklyLocallyCompactSpace G] [BorelSpace G]` and
   `[IsFiniteMeasureOnCompacts μ] [μ.InnerRegularCompactLTTop] [μ.IsMulLeftInvariant]`, it agrees
-  with `P.integratedOperatorL1 μ` across `CompactlySupportedL1.completionEquivL1`
-  (`CentralCovariantPair.integratedOperatorBochnerL1_completionEquivL1` and
-  `CentralCovariantPair.integratedOperatorL1_completionEquivL1_symm_apply`).
+  with `P.integratedOperatorL1 μ` across `CompactlySupportedL1.completionEquivL1` and respects
+  `CentralCocycle.convolutionL1`
+  (`CentralCovariantPair.integratedOperatorBochnerL1_completionEquivL1`,
+  `CentralCovariantPair.integratedOperatorL1_completionEquivL1_symm_apply`,
+  `CentralCovariantPair.integratedOperatorBochnerL1_convolutionL1`), and under
+  `[LocallyCompactSpace G]` it sends `CentralCocycle.involutionL1` to the operator adjoint
+  (`CentralCovariantPair.integratedOperatorBochnerL1_involutionL1`).
 * `CentralCovariantPair.integratedStarAlgHom` and
   `CentralCovariantPair.integratedStarAlgHomL1`: contractive complex nonunital `⋆`-algebra
   homomorphisms when `G` is additionally locally compact and Borel (`[LocallyCompactSpace G]`,
@@ -295,6 +297,16 @@ theorem integratedOperatorL1_completionEquivL1_symm_toL1_apply {f : G → A}
       ∫ g, P.pi (f g) ((P.unitaryMap g : H →L[ℂ] H) v) ∂μ := by
   rw [P.integratedOperatorL1_completionEquivL1_symm, P.integratedOperatorBochnerL1_toL1_apply hf]
 
+/-- `P.integratedOperatorBochnerL1 μ` is multiplicative with respect to cocycle-twisted `L¹`
+convolution `CentralCocycle.convolutionL1`. -/
+@[simp]
+theorem integratedOperatorBochnerL1_convolutionL1 (f g : Lp A 1 μ) :
+    P.integratedOperatorBochnerL1 μ (ω.convolutionL1 μ f g) =
+      P.integratedOperatorBochnerL1 μ f * P.integratedOperatorBochnerL1 μ g := by
+  rw [← P.integratedOperatorL1_completionEquivL1_symm,
+    TwistedConvolutionAlgebra.completionEquivL1_symm_convolutionL1, map_mul,
+    P.integratedOperatorL1_completionEquivL1_symm, P.integratedOperatorL1_completionEquivL1_symm]
+
 end CompletionComparison
 
 section Star
@@ -347,6 +359,17 @@ theorem integratedStarAlgHomL1_coe (f : TwistedConvolutionAlgebra ω μ) :
 @[simp] theorem integratedOperatorL1_star (x : Completion (TwistedConvolutionAlgebra ω μ)) :
     P.integratedOperatorL1 μ (star x) = star (P.integratedOperatorL1 μ x) := by
   simpa only [integratedStarAlgHomL1_apply] using map_star (P.integratedStarAlgHomL1 μ) x
+
+/-- For a left-invariant measure finite on compact sets and inner regular on sets of finite measure
+on a locally compact topological group, `P.integratedOperatorBochnerL1 μ` sends
+`CentralCocycle.involutionL1` to the operator adjoint. -/
+@[simp]
+theorem integratedOperatorBochnerL1_involutionL1 [μ.InnerRegularCompactLTTop] (f : Lp A 1 μ) :
+    P.integratedOperatorBochnerL1 μ (ω.involutionL1 μ f) =
+      star (P.integratedOperatorBochnerL1 μ f) := by
+  rw [← P.integratedOperatorL1_completionEquivL1_symm,
+    TwistedConvolutionAlgebra.completionEquivL1_symm_involutionL1, P.integratedOperatorL1_star,
+    P.integratedOperatorL1_completionEquivL1_symm]
 
 @[fun_prop] theorem continuous_integratedStarAlgHomL1 : Continuous (P.integratedStarAlgHomL1 μ) :=
   NonUnitalStarAlgHom.continuous_fromCompletion _ _

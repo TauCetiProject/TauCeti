@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.Completion
-public import Mathlib.Analysis.Normed.Operator.Extend
 public import TauCeti.Analysis.Normed.Operator.Completion
 public import TauCeti.MeasureTheory.Function.Lp.CompactlySupported.L1.Basic
 import TauCeti.MeasureTheory.Function.Lp.LocallyCompact
@@ -24,7 +22,8 @@ compact sets and inner regular with respect to compact sets on sets of finite me
 `denseRange_toL1LI`) whenever `E` is a real normed space, and extends for any normed scalar ring
 `𝕜` and complete target `E` to a `𝕜`-linear isometric equivalence
 `CompactlySupportedL1.completionEquivL1 tag E μ 𝕜` between
-`UniformSpace.Completion (CompactlySupportedL1 tag E μ)` and `Lp E 1 μ`.
+`UniformSpace.Completion (CompactlySupportedL1 tag E μ)` and `Lp E 1 μ`, commuting with
+retagging equivalences `(retagLIE tag tag' E μ 𝕜).completion`.
 -/
 
 public section
@@ -93,6 +92,95 @@ theorem completionEquivL1_symm_toLp (f : C_c(X, E)) :
     (completionEquivL1 tag E μ 𝕜).symm (CompactlySupportedContinuousMap.toLp 1 μ 𝕜 f) =
       ((ofFun f : CompactlySupportedL1 tag E μ) : Completion (CompactlySupportedL1 tag E μ)) := by
   rw [← toL1_eq_toLp 𝕜 (ofFun f), completionEquivL1_symm_toL1]
+
+section Retag
+
+variable {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E]
+
+/-- `Completion.map (retagLIE tag tag' E μ 𝕜)` commutes with `completionEquivL1`, acting as the
+identity on Bochner `Lp E 1 μ`. -/
+@[simp]
+theorem completionEquivL1_map_retagLIE {ι' : Type*} (tag' : ι')
+    (x : Completion (CompactlySupportedL1 tag E μ)) :
+    completionEquivL1 tag' E μ 𝕜 (Completion.map (retagLIE tag tag' E μ 𝕜) x) =
+      completionEquivL1 tag E μ 𝕜 x := by
+  induction x using Completion.induction_on with
+  | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
+  | ih f =>
+    simp only [Completion.map_coe (retagLIE tag tag' E μ 𝕜).isometry.uniformContinuous,
+      completionEquivL1_coe, toL1_eq_toLp 𝕜, toFun_retagLIE]
+
+/-- `(retagLIE tag tag' E μ 𝕜).completion` commutes with `completionEquivL1`, acting as the
+identity on Bochner `Lp E 1 μ`. -/
+theorem completionEquivL1_retagLIE_completion {ι' : Type*} (tag' : ι')
+    (x : Completion (CompactlySupportedL1 tag E μ)) :
+    completionEquivL1 tag' E μ 𝕜 ((retagLIE tag tag' E μ 𝕜).completion x) =
+      completionEquivL1 tag E μ 𝕜 x := by
+  simpa only [LinearIsometryEquiv.coe_completion] using completionEquivL1_map_retagLIE tag' x
+
+/-- `Completion.map (retagLIE tag tag' E μ 𝕜).symm` commutes with `completionEquivL1`. -/
+@[simp]
+theorem completionEquivL1_map_retagLIE_symm {ι' : Type*} (tag' : ι')
+    (y : Completion (CompactlySupportedL1 tag' E μ)) :
+    completionEquivL1 tag E μ 𝕜 (Completion.map (retagLIE tag tag' E μ 𝕜).symm y) =
+      completionEquivL1 tag' E μ 𝕜 y := by
+  calc
+    completionEquivL1 tag E μ 𝕜 (Completion.map (retagLIE tag tag' E μ 𝕜).symm y)
+      = completionEquivL1 tag' E μ 𝕜
+          (Completion.map (retagLIE tag tag' E μ 𝕜)
+            (Completion.map (retagLIE tag tag' E μ 𝕜).symm y)) :=
+        (completionEquivL1_map_retagLIE tag' _).symm
+    _ = completionEquivL1 tag' E μ 𝕜 y := by
+        simp only [← LinearIsometryEquiv.coe_completion, ← LinearIsometryEquiv.completion_symm,
+          LinearIsometryEquiv.apply_symm_apply]
+
+/-- The inverse `(retagLIE tag tag' E μ 𝕜).completion.symm` commutes with
+`completionEquivL1`. -/
+theorem completionEquivL1_retagLIE_completion_symm {ι' : Type*} (tag' : ι')
+    (y : Completion (CompactlySupportedL1 tag' E μ)) :
+    completionEquivL1 tag E μ 𝕜 ((retagLIE tag tag' E μ 𝕜).completion.symm y) =
+      completionEquivL1 tag' E μ 𝕜 y := by
+  simpa only [LinearIsometryEquiv.completion_symm, LinearIsometryEquiv.coe_completion] using
+    completionEquivL1_map_retagLIE_symm tag' y
+
+/-- Mapping a Bochner `L¹` element back to `Completion (CompactlySupportedL1 tag E μ)` and
+applying `Completion.map (retagLIE tag tag' E μ 𝕜)` gives the corresponding element in
+`Completion (CompactlySupportedL1 tag' E μ)`. -/
+@[simp]
+theorem map_retagLIE_completionEquivL1_symm {ι' : Type*} (tag' : ι') (f : Lp E 1 μ) :
+    Completion.map (retagLIE tag tag' E μ 𝕜) ((completionEquivL1 tag E μ 𝕜).symm f) =
+      (completionEquivL1 tag' E μ 𝕜).symm f := by
+  apply (completionEquivL1 tag' E μ 𝕜).injective
+  simp only [completionEquivL1_map_retagLIE, LinearIsometryEquiv.apply_symm_apply]
+
+/-- Mapping a Bochner `L¹` element back to `Completion (CompactlySupportedL1 tag E μ)` and
+applying `(retagLIE tag tag' E μ 𝕜).completion` gives the corresponding element in
+`Completion (CompactlySupportedL1 tag' E μ)`. -/
+theorem retagLIE_completion_completionEquivL1_symm {ι' : Type*} (tag' : ι') (f : Lp E 1 μ) :
+    (retagLIE tag tag' E μ 𝕜).completion ((completionEquivL1 tag E μ 𝕜).symm f) =
+      (completionEquivL1 tag' E μ 𝕜).symm f := by
+  simpa only [LinearIsometryEquiv.coe_completion] using map_retagLIE_completionEquivL1_symm tag' f
+
+/-- Mapping a Bochner `L¹` element back to `Completion (CompactlySupportedL1 tag' E μ)` and
+applying `Completion.map (retagLIE tag tag' E μ 𝕜).symm` gives the corresponding element in
+`Completion (CompactlySupportedL1 tag E μ)`. -/
+@[simp]
+theorem map_retagLIE_symm_completionEquivL1_symm {ι' : Type*} (tag' : ι') (f : Lp E 1 μ) :
+    Completion.map (retagLIE tag tag' E μ 𝕜).symm ((completionEquivL1 tag' E μ 𝕜).symm f) =
+      (completionEquivL1 tag E μ 𝕜).symm f := by
+  apply (completionEquivL1 tag E μ 𝕜).injective
+  simp only [completionEquivL1_map_retagLIE_symm, LinearIsometryEquiv.apply_symm_apply]
+
+/-- Mapping a Bochner `L¹` element back to `Completion (CompactlySupportedL1 tag' E μ)` and
+applying `(retagLIE tag tag' E μ 𝕜).completion.symm` gives the corresponding element in
+`Completion (CompactlySupportedL1 tag E μ)`. -/
+theorem retagLIE_completion_symm_completionEquivL1_symm {ι' : Type*} (tag' : ι') (f : Lp E 1 μ) :
+    (retagLIE tag tag' E μ 𝕜).completion.symm ((completionEquivL1 tag' E μ 𝕜).symm f) =
+      (completionEquivL1 tag E μ 𝕜).symm f := by
+  simpa only [LinearIsometryEquiv.completion_symm, LinearIsometryEquiv.coe_completion] using
+    map_retagLIE_symm_completionEquivL1_symm tag' f
+
+end Retag
 
 end Complete
 

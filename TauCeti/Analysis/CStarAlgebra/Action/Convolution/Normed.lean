@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Action.Convolution.Algebra
-public import Mathlib.MeasureTheory.Integral.CompactlySupported
-public import Mathlib.MeasureTheory.Measure.OpenPos
 
 /-!
 # The L¹ norm on the twisted convolution algebra
@@ -23,12 +21,12 @@ for a left-invariant `[MeasurableMul G]` measure finite on compact sets on a top
 the convolution estimate makes it a `NonUnitalSeminormedRing` (and a `NonUnitalNormedRing` for
 full-support measures). When `G` is a locally compact topological group with a left-invariant Borel
 measure finite on compact sets, the twisted involution is an `L¹` isometry (`NormedStarGroup`),
-because the modular weight in `f*(s) = c(s) • α s (star (f s⁻¹))` is the density of the inverted
-Haar measure, and the completion `UniformSpace.Completion (ConvolutionAlgebra α μ)` is the twisted
-`L¹` Banach ⋆-algebra (Williams's `L¹(G, A)`). The instances of
-`TauCeti.Analysis.Normed.Ring.Completion`, `TauCeti.Topology.Algebra.UniformRing`, and
-`TauCeti.Analysis.CStarAlgebra.Completion` make this completion a complete nonunital normed ring
-and ⋆-ring with isometric star.
+because the modular inversion identity for compactly supported continuous integrands cancels the
+modular weight in `f*(s) = c(s) • α s (star (f s⁻¹))`, and the completion
+`UniformSpace.Completion (ConvolutionAlgebra α μ)` is the twisted `L¹` Banach ⋆-algebra
+(Williams's `L¹(G, A)`). The instances of `TauCeti.Analysis.Normed.Ring.Completion`,
+`TauCeti.Topology.Algebra.UniformRing`, and `TauCeti.Analysis.CStarAlgebra.Completion` make this
+completion a complete nonunital normed ring and ⋆-ring with isometric star.
 
 Separately, the linear `L¹` completion identification in
 `TauCeti.MeasureTheory.Function.Lp.CompactlySupported.L1.Completion` requires only a weakly locally
@@ -78,7 +76,8 @@ section FullSupport
 
 variable [μ.IsOpenPosMeasure] [IsTopologicalGroup G] [MeasurableMul G] [μ.IsMulLeftInvariant]
 
-/-- For Haar measure the twisted convolution algebra is a nonunital normed ring. -/
+/-- For a left-invariant `[MeasurableMul G]` measure finite on compacts with positive measure on
+nonempty open sets, the twisted convolution algebra is a nonunital normed ring. -/
 instance : NonUnitalNormedRing (ConvolutionAlgebra α μ) where
   __ : NonUnitalSeminormedRing (ConvolutionAlgebra α μ) := inferInstance
   __ : NormedAddCommGroup (ConvolutionAlgebra α μ) := inferInstance

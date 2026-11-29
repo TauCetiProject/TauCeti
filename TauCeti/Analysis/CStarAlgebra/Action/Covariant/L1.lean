@@ -10,7 +10,6 @@ public import TauCeti.Analysis.CStarAlgebra.Action.Covariant.Star
 public import TauCeti.MeasureTheory.Measure.Regular
 public import TauCeti.Topology.Separation.TypeTags
 import Mathlib.Analysis.CStarAlgebra.Spectrum
-import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 
 /-!
 # Vector-valued integrated forms of covariant pairs on Bochner `L¹`

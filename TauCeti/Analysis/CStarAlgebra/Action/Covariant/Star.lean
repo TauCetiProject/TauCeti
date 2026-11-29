@@ -18,17 +18,17 @@ extends by continuity to a contractive nonunital ⋆-algebra homomorphism
 `UniformSpace.Completion (ConvolutionAlgebra α μ)`. This is the representation used to define the
 universal crossed-product norm.
 
-For any left-invariant measure finite on compact sets, integrals of compactly supported continuous
-functions are scalar multiples of Haar integrals, where Haar inversion cancels the modular weight
-`c(g) = Δ(g)⁻¹`. All integrands tested in matrix coefficients have compact support, so neither full
-support (`IsOpenPosMeasure`), global σ-finiteness, separability, nor operator-norm continuity of
-the unitary representation is required. Coefficient representations may be degenerate and
-coefficient algebras may be nonunital or zero.
+For any left-invariant Borel measure finite on compact sets, integrals of compactly supported
+continuous functions satisfy the modular inversion identity, where the modular weight
+`c(g) = Δ(g)⁻¹` cancels inversion in the matrix-coefficient integrals for `μ`. All integrands tested
+in matrix coefficients have compact support, so neither full support (`IsOpenPosMeasure`), global
+σ-finiteness, separability, nor operator-norm continuity of the unitary representation is required.
+Coefficient representations may be degenerate and coefficient algebras may be nonunital or zero.
 
 The conventions follow Dana Williams, *Crossed Products of C*-Algebras*, Chapter 2. The
 matrix-coefficient argument follows the existing scalar construction
-`ContRepresentation.adjoint_integratedOperatorL1`, with covariance and the Haar modular factor
-in place of invariance under additive negation.
+`ContRepresentation.adjoint_integratedOperatorL1`, with covariance and the modular inversion
+identity in place of invariance under additive negation.
 -/
 
 public section
@@ -47,7 +47,8 @@ variable {G A H : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   (μ : Measure G) [IsFiniteMeasureOnCompacts μ] [μ.IsMulLeftInvariant]
 
 /-- The vector-integrated covariant form sends the twisted involution to the operator adjoint.
-The modular factor in the involution cancels the change of Haar measure under inversion. -/
+The modular weight cancels inversion in the compactly supported matrix-coefficient integrals for
+`μ`. -/
 @[simp]
 theorem integratedOperator_twistedInvolution (f : C_c(G, A)) :
     P.integratedOperator μ (α.twistedInvolution f) = star (P.integratedOperator μ f) := by

@@ -240,8 +240,10 @@ variable {N}
 /-- The image of `x` under the completion map of `TauCeti.CStarTensorAlgebra N` is `of N x`. -/
 @[simp]
 theorem coe_equiv_eq_of (x : A ⊗[ℂ] B) :
-    ((equiv N x : Completion (CStarTensorAlgebra N)) : CStarTensorProduct N) = of N x :=
-  (congrFun (Completion.coe_coeNonUnitalStarAlgHom ℂ) (equiv N x)).symm
+    ((equiv N x : Completion (CStarTensorAlgebra N)) : CStarTensorProduct N) = of N x := by
+  change _ = (Completion.coeNonUnitalStarAlgHom ℂ :
+    CStarTensorAlgebra N →⋆ₙₐ[ℂ] Completion (CStarTensorAlgebra N)) (equiv N x)
+  rw [Completion.coe_coeNonUnitalStarAlgHom]
 
 /-- The norm of the image of `x` in `CStarTensorProduct N` is `N x`. -/
 @[simp]

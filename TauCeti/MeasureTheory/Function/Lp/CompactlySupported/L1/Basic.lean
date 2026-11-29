@@ -21,17 +21,20 @@ We develop once for all tagged spaces:
   `addEquiv`, `linearEquiv`);
 * the Bochner `L¹` seminorm (`SeminormedAddCommGroup`, `IsBoundedSMul`, `NormedSpace`),
   realization `toL1` and linear isometry `toL1LI` into `Lp E 1 μ`, separation
-  (`NormedAddCommGroup`) for full-support measures, and the postcomposition norm bounds
-  `norm_ofFun_compLeft_le_of_bound` and `norm_ofFun_compLeft_le`;
+  (`NormedAddCommGroup`) for full-support measures, retagging linear isometric equivalences
+  `retagLIE`, and the postcomposition norm bounds `norm_ofFun_compLeft_le_of_bound` and
+  `norm_ofFun_compLeft_le`;
 * builder helpers (`nonUnitalNonAssocRingOf`, `nonUnitalRingOf`, `norm_mul_le_of`, `starRingOf`,
   `normedStarGroupOf`, …) turning convolution and involution laws on `C_c(X, E)` into algebraic
   and normed structures on `CompactlySupportedL1 tag E μ`;
-* `CompactlySupportedL1.liftCLM`, bundling a `𝕜`-linear map on `C_c(X, E)` with an `L¹` bound
-  `‖Φ f‖ ≤ C * ∫ s, ‖f s‖ ∂μ` into a bounded linear map `CompactlySupportedL1 tag E μ →L[𝕜] B`
-  of operator norm at most `C` when `0 ≤ C` (`norm_liftCLM_le`, contractive when `0 ≤ C ≤ 1`).
+* `CompactlySupportedL1.liftCLM`, bundling a `𝕜`-linear map on `C_c(X, E)` (for `[Ring 𝕜]` and
+  `[ContinuousConstSMul 𝕜 E]`) with an `L¹` bound `‖Φ f‖ ≤ C * ∫ s, ‖f s‖ ∂μ` into a bounded
+  linear map `CompactlySupportedL1 tag E μ →L[𝕜] B`, whose operator norm is at most `C` when
+  `0 ≤ C` under `[NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E] [NormedSpace 𝕜 B]`
+  (`norm_liftCLM_le`, contractive when `0 ≤ C ≤ 1`).
 
-Density of `toL1` and the isometric completion equivalence `completionEquivL1` with `Lp E 1 μ`
-are proved separately in
+Density of `toL1`, completion retagging compatibility, and the isometric completion equivalence
+`completionEquivL1` with `Lp E 1 μ` are proved separately in
 `TauCeti.MeasureTheory.Function.Lp.CompactlySupported.L1.Completion`.
 -/
 
@@ -299,6 +302,44 @@ theorem toL1_eq_toLp (𝕜 : Type*) [NormedRing 𝕜] [Module 𝕜 E] [IsBounded
     toL1 𝕜 f = CompactlySupportedContinuousMap.toLp 1 μ 𝕜 f.toFun :=
   (rfl)
 
+section Retag
+
+/-- Retagging a `CompactlySupportedL1` space preserves the underlying `C_c(X, E)` function, the
+`𝕜`-linear structure, and the `L¹` seminorm, yielding a canonical linear isometric equivalence
+`CompactlySupportedL1 tag E μ ≃ₗᵢ[𝕜] CompactlySupportedL1 tag' E μ`. -/
+def retagLIE {ι ι' X : Type*} (tag : ι) (tag' : ι') (E : Type*)
+    [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] [NormedAddCommGroup E]
+    (μ : Measure X) [IsFiniteMeasureOnCompacts μ] (𝕜 : Type*) [Semiring 𝕜] [Module 𝕜 E]
+    [ContinuousConstSMul 𝕜 E] :
+    CompactlySupportedL1 tag E μ ≃ₗᵢ[𝕜] CompactlySupportedL1 tag' E μ where
+  toFun f := ofFun f.toFun
+  invFun f := ofFun f.toFun
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_add' _ _ := by ext1; simp
+  map_smul' _ _ := by ext1; simp
+  norm_map' f := by simp [norm_eq_integral_norm]
+
+variable {ι ι' : Type*} {tag : ι} {tag' : ι'} {X E : Type*} [TopologicalSpace X]
+  [MeasurableSpace X] [OpensMeasurableSpace X] [NormedAddCommGroup E] {μ : Measure X}
+  [IsFiniteMeasureOnCompacts μ] {𝕜 : Type*} [Semiring 𝕜] [Module 𝕜 E] [ContinuousConstSMul 𝕜 E]
+
+@[simp]
+theorem toFun_retagLIE (f : CompactlySupportedL1 tag E μ) :
+    (retagLIE tag tag' E μ 𝕜 f).toFun = f.toFun :=
+  (rfl)
+
+@[simp]
+theorem toFun_retagLIE_symm (f : CompactlySupportedL1 tag' E μ) :
+    ((retagLIE tag tag' E μ 𝕜).symm f).toFun = f.toFun :=
+  (rfl)
+
+theorem retagLIE_symm :
+    (retagLIE tag tag' E μ 𝕜).symm = retagLIE tag' tag E μ 𝕜 :=
+  (rfl)
+
+end Retag
+
 section FullSupport
 
 variable [μ.IsOpenPosMeasure]
@@ -404,9 +445,10 @@ def starRingOf [NonUnitalNonAssocSemiring (CompactlySupportedL1 tag E μ)]
     (conv : C_c(X, E) → C_c(X, E) → C_c(X, E)) (inv : C_c(X, E) → C_c(X, E))
     (h_mul : ∀ f g : CompactlySupportedL1 tag E μ, (f * g).toFun = conv f.toFun g.toFun)
     (h_star : ∀ f : CompactlySupportedL1 tag E μ, (star f).toFun = inv f.toFun)
-    (h_add_toFun : ∀ f g : CompactlySupportedL1 tag E μ, (f + g).toFun = f.toFun + g.toFun)
     (h_add : ∀ f g : C_c(X, E), inv (f + g) = inv f + inv g)
-    (h_star_mul : ∀ f g : C_c(X, E), inv (conv f g) = conv (inv g) (inv f)) :
+    (h_star_mul : ∀ f g : C_c(X, E), inv (conv f g) = conv (inv g) (inv f))
+    (h_add_toFun : ∀ f g : CompactlySupportedL1 tag E μ, (f + g).toFun = f.toFun + g.toFun :=
+      by exact TauCeti.CompactlySupportedL1.toFun_add) :
     StarRing (CompactlySupportedL1 tag E μ) where
   star_mul f g := by ext1; simp [h_mul, h_star, h_star_mul]
   star_add f g := by ext1; simp [h_star, h_add_toFun, h_add]

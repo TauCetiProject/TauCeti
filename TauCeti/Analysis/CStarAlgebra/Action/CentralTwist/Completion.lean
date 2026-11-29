@@ -8,32 +8,26 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Action.CentralTwist.Algebra
 public import TauCeti.Analysis.CStarAlgebra.Action.Convolution.Normed
 public import TauCeti.Analysis.CStarAlgebra.Completion
-public import TauCeti.Analysis.Normed.Operator.Completion
 public import TauCeti.MeasureTheory.Function.Lp.CompactlySupported.L1.Completion
-public import TauCeti.Topology.Algebra.Star.Completion
-public import TauCeti.Topology.Algebra.UniformRing
 
 /-!
 # Untwisted `L¹`-completion comparison at `ω = 1`
 
 For the trivial cocycle `1 : CentralCocycle α`, the compact-support identification
-`TwistedConvolutionAlgebra.untwistLIE` extends via `LinearIsometryEquiv.completion` to the `L¹`
-completions `UniformSpace.Completion (TwistedConvolutionAlgebra 1 μ)` and
+`TwistedConvolutionAlgebra.untwistLIE` (defined as `CompactlySupportedL1.retagLIE`) extends via
+`LinearIsometryEquiv.completion` to the `L¹` completions
+`UniformSpace.Completion (TwistedConvolutionAlgebra 1 μ)` and
 `UniformSpace.Completion (ConvolutionAlgebra α μ)`, giving:
 
-* `TwistedConvolutionAlgebra.completionEquivL1_untwistLIE_completion` (and its symmetric and
-  inverse forms): under `[R1Space G] [WeaklyLocallyCompactSpace G] [BorelSpace G]`,
-  `[IsFiniteMeasureOnCompacts μ]`, and `[μ.InnerRegularCompactLTTop]` alone (without topological
-  group structure or left invariance), `(untwistLIE α μ).completion` commutes with
-  `CompactlySupportedL1.completionEquivL1`, acting as the identity on the shared Bochner space
-  `Lp A 1 μ`.
 * `TwistedConvolutionAlgebra.untwistRingEquivL1`: isometric `ℂ`-linear ring equivalence
   between the `L¹` completions (for a topological group and a left-invariant measure finite on
   compacts, without local compactness), deriving its Bochner comparison
-  `completionEquivL1_untwistRingEquivL1` from `completionEquivL1_untwistLIE_completion`.
+  `completionEquivL1_untwistRingEquivL1` from
+  `CompactlySupportedL1.completionEquivL1_retagLIE_completion`.
 * `TwistedConvolutionAlgebra.untwistStarAlgEquivL1`: isometric complex nonunital `⋆`-algebra
   equivalence between the `L¹` completions (under `[LocallyCompactSpace G] [BorelSpace G]`),
-  inheriting `completionEquivL1_untwistStarAlgEquivL1` from `completionEquivL1_untwistRingEquivL1`.
+  inheriting `completionEquivL1_untwistStarAlgEquivL1` and its inverse forms from
+  `untwistRingEquivL1`.
 -/
 
 public section
@@ -44,58 +38,6 @@ open MeasureTheory UniformSpace
 open scoped CompactlySupported
 
 namespace TauCeti.CStarAction.TwistedConvolutionAlgebra
-
-section LinearBochnerComparison
-
-variable {G A : Type*} [Group G] [TopologicalSpace G] [NonUnitalCStarAlgebra A]
-  [MeasurableSpace G] [R1Space G] [WeaklyLocallyCompactSpace G] [BorelSpace G]
-  (α : CStarAction G A) (μ : Measure G) [IsFiniteMeasureOnCompacts μ]
-  [μ.InnerRegularCompactLTTop]
-
-/-- `(untwistLIE α μ).completion` commutes with `CompactlySupportedL1.completionEquivL1`, acting as
-the identity on Bochner `Lp A 1 μ`, without requiring topological-group continuity of
-multiplication or left invariance of `μ`. -/
-theorem completionEquivL1_untwistLIE_completion
-    (x : Completion (TwistedConvolutionAlgebra (1 : CentralCocycle α) μ)) :
-    CompactlySupportedL1.completionEquivL1 α A μ ℂ ((untwistLIE α μ).completion x) =
-      CompactlySupportedL1.completionEquivL1 (1 : CentralCocycle α) A μ ℂ x := by
-  induction x using Completion.induction_on with
-  | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
-  | ih f =>
-    simp only [LinearIsometryEquiv.completion_apply_coe, CompactlySupportedL1.completionEquivL1_coe,
-      CompactlySupportedL1.toL1_eq_toLp ℂ, toFun_untwistLIE]
-
-/-- The inverse `(untwistLIE α μ).completion.symm` commutes with
-`CompactlySupportedL1.completionEquivL1`. -/
-theorem completionEquivL1_untwistLIE_completion_symm
-    (y : Completion (ConvolutionAlgebra α μ)) :
-    CompactlySupportedL1.completionEquivL1 (1 : CentralCocycle α) A μ ℂ
-        ((untwistLIE α μ).completion.symm y) =
-      CompactlySupportedL1.completionEquivL1 α A μ ℂ y := by
-  simpa only [LinearIsometryEquiv.apply_symm_apply] using
-    (completionEquivL1_untwistLIE_completion α μ ((untwistLIE α μ).completion.symm y)).symm
-
-/-- Mapping a Bochner `L¹` element back to `Completion (TwistedConvolutionAlgebra 1 μ)` and
-applying `(untwistLIE α μ).completion` gives the corresponding element in
-`Completion (ConvolutionAlgebra α μ)`. -/
-theorem untwistLIE_completion_completionEquivL1_symm (f : Lp A 1 μ) :
-    (untwistLIE α μ).completion
-        ((CompactlySupportedL1.completionEquivL1 (1 : CentralCocycle α) A μ ℂ).symm f) =
-      (CompactlySupportedL1.completionEquivL1 α A μ ℂ).symm f := by
-  apply (CompactlySupportedL1.completionEquivL1 α A μ ℂ).injective
-  simp only [completionEquivL1_untwistLIE_completion, LinearIsometryEquiv.apply_symm_apply]
-
-/-- Mapping a Bochner `L¹` element back to `Completion (ConvolutionAlgebra α μ)` and applying
-`(untwistLIE α μ).completion.symm` gives the corresponding element in
-`Completion (TwistedConvolutionAlgebra 1 μ)`. -/
-theorem untwistLIE_completion_symm_completionEquivL1_symm (f : Lp A 1 μ) :
-    (untwistLIE α μ).completion.symm
-        ((CompactlySupportedL1.completionEquivL1 α A μ ℂ).symm f) =
-      (CompactlySupportedL1.completionEquivL1 (1 : CentralCocycle α) A μ ℂ).symm f := by
-  apply (CompactlySupportedL1.completionEquivL1 (1 : CentralCocycle α) A μ ℂ).injective
-  simp only [completionEquivL1_untwistLIE_completion_symm, LinearIsometryEquiv.apply_symm_apply]
-
-end LinearBochnerComparison
 
 section Untwisted
 
@@ -126,12 +68,11 @@ def untwistRingEquivL1 :
   right_inv := (untwistLIE α μ).completion.right_inv
   map_add' := (untwistLIE α μ).completion.map_add
   map_mul' x y := by
+    have hmul : ∀ a b, (untwistLIE α μ) (a * b) = (untwistLIE α μ) a * (untwistLIE α μ) b :=
+      fun a b => by
+        simpa only [untwistLIE_eq_untwistRingEquiv] using map_mul (untwistRingEquiv α μ) a b
     rw [LinearIsometryEquiv.coe_completion]
-    exact Completion.map_mul (untwistLIE α μ).isometry.uniformContinuous
-      (fun a b => by
-        rw [untwistLIE_eq_untwistRingEquiv, untwistLIE_eq_untwistRingEquiv,
-          untwistLIE_eq_untwistRingEquiv, map_mul])
-      x y
+    exact Completion.map_mul (untwistLIE α μ).isometry.uniformContinuous hmul x y
 
 /-- `untwistRingEquivL1` agrees pointwise with `(untwistLIE α μ).completion`. -/
 theorem untwistRingEquivL1_apply
@@ -195,7 +136,7 @@ identity on Bochner `Lp A 1 μ`. -/
     (x : Completion (TwistedConvolutionAlgebra (1 : CentralCocycle α) μ)) :
     CompactlySupportedL1.completionEquivL1 α A μ ℂ (untwistRingEquivL1 α μ x) =
       CompactlySupportedL1.completionEquivL1 (1 : CentralCocycle α) A μ ℂ x :=
-  completionEquivL1_untwistLIE_completion α μ x
+  CompactlySupportedL1.completionEquivL1_retagLIE_completion α x
 
 /-- The inverse `(untwistRingEquivL1 α μ).symm` commutes with
 `CompactlySupportedL1.completionEquivL1`. -/
@@ -204,7 +145,7 @@ identity on Bochner `Lp A 1 μ`. -/
     CompactlySupportedL1.completionEquivL1 (1 : CentralCocycle α) A μ ℂ
         ((untwistRingEquivL1 α μ).symm y) =
       CompactlySupportedL1.completionEquivL1 α A μ ℂ y :=
-  completionEquivL1_untwistLIE_completion_symm α μ y
+  CompactlySupportedL1.completionEquivL1_retagLIE_completion_symm α y
 
 /-- Mapping a Bochner `L¹` element back to `Completion (TwistedConvolutionAlgebra 1 μ)` and
 applying `untwistRingEquivL1` gives the corresponding element in
@@ -213,7 +154,7 @@ applying `untwistRingEquivL1` gives the corresponding element in
     untwistRingEquivL1 α μ
         ((CompactlySupportedL1.completionEquivL1 (1 : CentralCocycle α) A μ ℂ).symm f) =
       (CompactlySupportedL1.completionEquivL1 α A μ ℂ).symm f :=
-  untwistLIE_completion_completionEquivL1_symm α μ f
+  CompactlySupportedL1.retagLIE_completion_completionEquivL1_symm α f
 
 /-- Mapping a Bochner `L¹` element back to `Completion (ConvolutionAlgebra α μ)` and applying
 `(untwistRingEquivL1 α μ).symm` gives the corresponding element in
@@ -221,7 +162,7 @@ applying `untwistRingEquivL1` gives the corresponding element in
 @[simp] theorem untwistRingEquivL1_symm_completionEquivL1_symm (f : Lp A 1 μ) :
     (untwistRingEquivL1 α μ).symm ((CompactlySupportedL1.completionEquivL1 α A μ ℂ).symm f) =
       (CompactlySupportedL1.completionEquivL1 (1 : CentralCocycle α) A μ ℂ).symm f :=
-  untwistLIE_completion_symm_completionEquivL1_symm α μ f
+  CompactlySupportedL1.retagLIE_completion_symm_completionEquivL1_symm α f
 
 end BochnerComparison
 
@@ -245,14 +186,12 @@ private theorem untwistStarAlgEquiv_symm_eq_untwistRingEquiv_symm
 @[simp] theorem untwistRingEquivL1_star
     (x : Completion (TwistedConvolutionAlgebra (1 : CentralCocycle α) μ)) :
     untwistRingEquivL1 α μ (star x) = star (untwistRingEquivL1 α μ x) := by
+  have hstar : ∀ f, (untwistLIE α μ) (star f) = star ((untwistLIE α μ) f) := fun f => by
+    simpa only [untwistLIE_eq_untwistRingEquiv, untwistStarAlgEquiv_eq_untwistRingEquiv] using
+      map_star (untwistStarAlgEquiv α μ) f
   rw [untwistRingEquivL1_apply, untwistRingEquivL1_apply, LinearIsometryEquiv.coe_completion]
   exact Completion.map_star TauCeti.uniformContinuous_star TauCeti.uniformContinuous_star
-    (untwistLIE α μ).isometry.uniformContinuous
-    (fun f => by
-      rw [untwistLIE_eq_untwistRingEquiv, untwistLIE_eq_untwistRingEquiv,
-        ← untwistStarAlgEquiv_eq_untwistRingEquiv, ← untwistStarAlgEquiv_eq_untwistRingEquiv]
-      exact map_star (untwistStarAlgEquiv α μ) f)
-    x
+    (untwistLIE α μ).isometry.uniformContinuous hstar x
 
 /-- Isometric nonunital `⋆`-algebra equivalence between the `L¹` completions
 `Completion (TwistedConvolutionAlgebra 1 μ)` and `Completion (ConvolutionAlgebra α μ)`. -/
@@ -327,6 +266,25 @@ identity on Bochner `Lp A 1 μ`. -/
         ((untwistStarAlgEquivL1 α μ).symm y) =
       CompactlySupportedL1.completionEquivL1 α A μ ℂ y :=
   completionEquivL1_untwistRingEquivL1_symm α μ y
+
+/-- Mapping a Bochner `L¹` element back to `Completion (TwistedConvolutionAlgebra 1 μ)` and
+applying `untwistStarAlgEquivL1` gives the corresponding element in
+`Completion (ConvolutionAlgebra α μ)`. -/
+@[simp] theorem untwistStarAlgEquivL1_completionEquivL1_symm [μ.InnerRegularCompactLTTop]
+    (f : Lp A 1 μ) :
+    untwistStarAlgEquivL1 α μ
+        ((CompactlySupportedL1.completionEquivL1 (1 : CentralCocycle α) A μ ℂ).symm f) =
+      (CompactlySupportedL1.completionEquivL1 α A μ ℂ).symm f :=
+  untwistRingEquivL1_completionEquivL1_symm α μ f
+
+/-- Mapping a Bochner `L¹` element back to `Completion (ConvolutionAlgebra α μ)` and applying
+`(untwistStarAlgEquivL1 α μ).symm` gives the corresponding element in
+`Completion (TwistedConvolutionAlgebra 1 μ)`. -/
+@[simp] theorem untwistStarAlgEquivL1_symm_completionEquivL1_symm [μ.InnerRegularCompactLTTop]
+    (f : Lp A 1 μ) :
+    (untwistStarAlgEquivL1 α μ).symm ((CompactlySupportedL1.completionEquivL1 α A μ ℂ).symm f) =
+      (CompactlySupportedL1.completionEquivL1 (1 : CentralCocycle α) A μ ℂ).symm f :=
+  untwistRingEquivL1_symm_completionEquivL1_symm α μ f
 
 end LocallyCompact
 

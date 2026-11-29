@@ -7,14 +7,10 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.CStarAlgebra.Hom
-public import Mathlib.MeasureTheory.Group.Measure
-public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-public import Mathlib.MeasureTheory.Integral.CompactlySupported
 public import TauCeti.MeasureTheory.Function.Lp.CompactlySupported.L1.Completion
 public import TauCeti.MeasureTheory.Group.ModularCharacter
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import Mathlib.MeasureTheory.Group.Integral
-import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.InnerRegular
 
 /-!
@@ -44,15 +40,19 @@ into the operator product of the integrated forms of `f` and `g`
 (`CentralCovariantPair.integratedOperator`) covariant integrated forms specialize this
 construction.
 
+On any measurable space `[MeasurableSpace X]`, any uniformly bounded operator family `U` whose
+orbits `x ↦ U x v` are `AEStronglyMeasurable` on every finite-measure measurable restriction
+`μ.restrict s` induces the bounded linear operator
+`NonUnitalStarAlgHom.integratedOperatorBochnerL1OfAEStronglyMeasurable` on Bochner `Lp A 1 μ`
+and the existence estimate `NonUnitalStarAlgHom.exists_integratedOperator_of_aestronglyMeasurable`.
 On an `R₁` Borel space `[R1Space X] [BorelSpace X]` with an inner-regular measure
-`[μ.InnerRegularCompactLTTop]`, the same vector integral defines a bounded linear map
-`NonUnitalStarAlgHom.integratedOperatorBochnerL1` directly on Bochner `Lp A 1 μ` and yields the
-existence estimate `NonUnitalStarAlgHom.exists_integratedOperator` for any Bochner-integrable
-`f : X → A`, without weak local compactness or finiteness on compact sets. Separately, when `X`
-is also weakly locally compact (`[WeaklyLocallyCompactSpace X]`) and `μ` is finite on compact
-sets (`[IsFiniteMeasureOnCompacts μ]`), `NonUnitalStarAlgHom.integratedOperatorBochnerL1` agrees
-with any continuous extension from `CompactlySupportedL1 tag A μ` across
-`CompactlySupportedL1.completionEquivL1`.
+`[μ.InnerRegularCompactLTTop]`, every strongly continuous family satisfies this finite-measure
+orbit measurability condition, giving `NonUnitalStarAlgHom.integratedOperatorBochnerL1` and
+`NonUnitalStarAlgHom.exists_integratedOperator` without weak local compactness or finiteness on
+compact sets. Separately, when `X` is also weakly locally compact (`[WeaklyLocallyCompactSpace X]`)
+and `μ` is finite on compact sets (`[IsFiniteMeasureOnCompacts μ]`),
+`NonUnitalStarAlgHom.integratedOperatorBochnerL1` agrees with any continuous extension from
+`CompactlySupportedL1 tag A μ` across `CompactlySupportedL1.completionEquivL1`.
 
 ## Main definitions and results
 
@@ -72,6 +72,11 @@ with any continuous extension from `CompactlySupportedL1 tag A μ` across
 * `NonUnitalStarAlgHom.integratedOperatorCLM`: continuous linear map on
   `CompactlySupportedL1 tag A μ` when `‖U x‖ ≤ C` for all `x`, with operator norm at most `C` when
   `0 ≤ C` (contractive when `0 ≤ C ≤ 1`).
+* `NonUnitalStarAlgHom.integrable_integrand_of_aestronglyMeasurable`,
+  `NonUnitalStarAlgHom.integratedOperatorBochnerL1OfAEStronglyMeasurable`, and
+  `NonUnitalStarAlgHom.exists_integratedOperator_of_aestronglyMeasurable`: measure-only Bochner
+  `L¹` integrability, vector-integral operator, and existence bound for uniformly bounded families
+  with orbits a.e. strongly measurable on finite-measure measurable restrictions.
 * `NonUnitalStarAlgHom.integrable_integrand_of_integrable`,
   `NonUnitalStarAlgHom.integratedOperatorBochnerL1`,
   `NonUnitalStarAlgHom.exists_integratedOperator`, and
@@ -363,15 +368,16 @@ theorem norm_integratedOperatorCLM_le (hC0 : 0 ≤ C) :
 
 end CompactlySupportedL1
 
-section BochnerL1
+section Measurable
 
 open TauCeti UniformSpace
+open scoped ENNReal
 
-variable {X A H : Type*} [TopologicalSpace X] [R1Space X] [MeasurableSpace X] [BorelSpace X]
-  [NonUnitalCStarAlgebra A] [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+variable {X A H : Type*} [MeasurableSpace X] [NonUnitalCStarAlgebra A]
+  [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
   (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) {U : X → H →L[ℂ] H}
 
-omit [TopologicalSpace X] [R1Space X] [MeasurableSpace X] [BorelSpace X] in
+omit [MeasurableSpace X] in
 private theorem norm_apply_apply_le {C : ℝ} (hC : ∀ x, ‖U x‖ ≤ C) (a : A) (x : X) (v : H) :
     ‖π a (U x v)‖ ≤ ‖a‖ * (max C 0 * ‖v‖) := by
   calc
@@ -381,23 +387,39 @@ private theorem norm_apply_apply_le {C : ℝ} (hC : ∀ x, ‖U x‖ ≤ C) (a :
         ((U x).le_of_opNorm_le ((hC x).trans (le_max_left C 0)) v)
         (norm_nonneg _) (norm_nonneg _)
 
-/-- For a Bochner-integrable coefficient function `f : X → A` against an inner-regular Borel
-measure on an `R₁` space, each Hilbert-space orbit integrand `x ↦ π (f x) (U x v)` is Bochner
-integrable. Neither separability of `H` or `A` nor σ-finiteness of `μ` is assumed. -/
-theorem integrable_integrand_of_integrable (hU : ∀ v : H, Continuous fun x => U x v)
-    (hbdd : ∃ C, ∀ x, ‖U x‖ ≤ C) {μ : Measure X} [μ.InnerRegularCompactLTTop]
-    {f : X → A} (hf : Integrable f μ) (v : H) :
+/-- For a Bochner-integrable coefficient function `f : X → A` on an arbitrary measurable space
+`(X, μ)` and a uniformly bounded family `U : X → H →L[ℂ] H` whose orbits `x ↦ U x v` are
+a.e. strongly measurable on every finite-measure measurable restriction `μ.restrict s`, each
+orbit integrand `x ↦ π (f x) (U x v)` is Bochner integrable. Neither topology on `X`, separability
+of `H` or `A`, nor σ-finiteness of `μ` is assumed. -/
+theorem integrable_integrand_of_aestronglyMeasurable {μ : Measure X}
+    (hU : ∀ s : Set X, MeasurableSet s → μ s ≠ ∞ → ∀ v : H,
+      AEStronglyMeasurable (fun x => U x v) (μ.restrict s))
+    (hbdd : ∃ C, ∀ x, ‖U x‖ ≤ C) {f : X → A} (hf : Integrable f μ) (v : H) :
     Integrable (fun x => π (f x) (U x v)) μ := by
   obtain ⟨C, hC⟩ := hbdd
   let L : H →L[ℂ] A →L[ℂ] H :=
     ({ toLinearMap := (π : A →ₗ[ℂ] H →L[ℂ] H)
        cont := map_continuous π } : A →L[ℂ] H →L[ℂ] H).flip
+  have hfin := hf.aefinStronglyMeasurable
+  let ν : Measure X := μ.restrict hfin.sigmaFiniteSet
+  have _ : SigmaFinite ν := hfin.sigmaFinite_restrict
+  have hU_restrict : AEStronglyMeasurable (fun x => U x v) ν := by
+    rw [← Measure.restrict_univ (μ := ν), ← iUnion_spanningSets ν,
+      aestronglyMeasurable_iUnion_iff]
+    intro n
+    rw [Measure.restrict_restrict (measurableSet_spanningSets ν n)]
+    refine hU _ ((measurableSet_spanningSets ν n).inter hfin.measurableSet) ?_ v
+    rw [← Measure.restrict_apply' hfin.measurableSet]
+    exact (measure_spanningSets_lt_top ν n).ne
   have hmeas : AEStronglyMeasurable (fun x => L (U x v) (f x)) μ :=
-    hf.aefinStronglyMeasurable.aestronglyMeasurable_clm_apply (L.continuous.comp (hU v))
+    hfin.aestronglyMeasurable_of_restrict
+      ((ContinuousLinearMap.id ℂ (A →L[ℂ] H)).aestronglyMeasurable_comp₂
+        (L.continuous.comp_aestronglyMeasurable hU_restrict) hf.aestronglyMeasurable.restrict)
+      fun x hx => by simp [hx]
   exact (hf.norm.mul_const (max C 0 * ‖v‖)).mono' hmeas
     (.of_forall fun x => π.norm_apply_apply_le hC _ x v)
 
-omit [TopologicalSpace X] [R1Space X] [BorelSpace X] in
 private theorem norm_integral_integrand_le {C : ℝ} (hC : ∀ x, ‖U x‖ ≤ C) {μ : Measure X}
     {f : X → A} (hf : Integrable f μ) (v : H) :
     ‖∫ x, π (f x) (U x v) ∂μ‖ ≤ max C 0 * (∫ x, ‖f x‖ ∂μ) * ‖v‖ := by
@@ -408,18 +430,22 @@ private theorem norm_integral_integrand_le {C : ℝ} (hC : ∀ x, ‖U x‖ ≤ 
     _ = max C 0 * (∫ x, ‖f x‖ ∂μ) * ‖v‖ := by rw [integral_mul_const]; ring
 
 variable (U) in
-/-- **Vector-valued `L¹` integrated form** on Bochner `Lp A 1 μ` for a `⋆`-representation `π`
-and a strongly continuous uniformly bounded operator family `U : X → H →L[ℂ] H`, sending `f` to
+/-- **Measure-only vector-valued `L¹` integrated form** on Bochner `Lp A 1 μ` for a
+`⋆`-representation `π` and a uniformly bounded operator family `U : X → H →L[ℂ] H` whose orbits
+are `AEStronglyMeasurable` on finite-measure measurable restrictions `μ.restrict s`, sending `f` to
 the bounded operator `v ↦ ∫ x, π (f x) (U x v) ∂μ`. -/
-def integratedOperatorBochnerL1 (hU : ∀ v : H, Continuous fun x => U x v)
-    (hbdd : ∃ C, ∀ x, ‖U x‖ ≤ C) (μ : Measure X) [μ.InnerRegularCompactLTTop] :
+def integratedOperatorBochnerL1OfAEStronglyMeasurable {μ : Measure X}
+    (hU : ∀ s : Set X, MeasurableSet s → μ s ≠ ∞ → ∀ v : H,
+      AEStronglyMeasurable (fun x => U x v) (μ.restrict s))
+    (hbdd : ∃ C, ∀ x, ‖U x‖ ≤ C) :
     Lp A 1 μ →L[ℂ] (H →L[ℂ] H) :=
   LinearMap.mkContinuous₂
     (LinearMap.mk₂ ℂ
       (fun (f : Lp A 1 μ) (v : H) => ∫ x, π (f x) (U x v) ∂μ)
       (fun f₁ f₂ v => by
-        rw [← integral_add (π.integrable_integrand_of_integrable hU hbdd (L1.integrable_coeFn f₁) v)
-          (π.integrable_integrand_of_integrable hU hbdd (L1.integrable_coeFn f₂) v)]
+        rw [← integral_add
+          (π.integrable_integrand_of_aestronglyMeasurable hU hbdd (L1.integrable_coeFn f₁) v)
+          (π.integrable_integrand_of_aestronglyMeasurable hU hbdd (L1.integrable_coeFn f₂) v)]
         refine integral_congr_ae ?_
         filter_upwards [Lp.coeFn_add f₁ f₂] with x hx
         rw [hx, Pi.add_apply, map_add, add_apply])
@@ -429,8 +455,9 @@ def integratedOperatorBochnerL1 (hU : ∀ v : H, Continuous fun x => U x v)
         filter_upwards [Lp.coeFn_smul c f] with x hx
         rw [hx, Pi.smul_apply, map_smul, smul_apply])
       (fun f v w => by
-        rw [← integral_add (π.integrable_integrand_of_integrable hU hbdd (L1.integrable_coeFn f) v)
-          (π.integrable_integrand_of_integrable hU hbdd (L1.integrable_coeFn f) w)]
+        rw [← integral_add
+          (π.integrable_integrand_of_aestronglyMeasurable hU hbdd (L1.integrable_coeFn f) v)
+          (π.integrable_integrand_of_aestronglyMeasurable hU hbdd (L1.integrable_coeFn f) w)]
         simp_rw [map_add])
       (fun c f v => by
         rw [← integral_smul]
@@ -438,6 +465,159 @@ def integratedOperatorBochnerL1 (hU : ∀ v : H, Continuous fun x => U x v)
     (max hbdd.choose 0) fun f v => by
       simpa only [LinearMap.mk₂_apply, L1.norm_eq_integral_norm] using
         π.norm_integral_integrand_le hbdd.choose_spec (L1.integrable_coeFn f) v
+
+variable {π}
+
+/-- Defining Hilbert-space vector integral for
+`NonUnitalStarAlgHom.integratedOperatorBochnerL1OfAEStronglyMeasurable`. -/
+theorem integratedOperatorBochnerL1OfAEStronglyMeasurable_apply {μ : Measure X}
+    (hU : ∀ s : Set X, MeasurableSet s → μ s ≠ ∞ → ∀ v : H,
+      AEStronglyMeasurable (fun x => U x v) (μ.restrict s))
+    (hbdd : ∃ C, ∀ x, ‖U x‖ ≤ C) (f : Lp A 1 μ) (v : H) :
+    π.integratedOperatorBochnerL1OfAEStronglyMeasurable U hU hbdd f v =
+      ∫ x, π (f x) (U x v) ∂μ :=
+  (rfl)
+
+@[simp]
+theorem integratedOperatorBochnerL1OfAEStronglyMeasurable_toL1_apply {μ : Measure X}
+    (hU : ∀ s : Set X, MeasurableSet s → μ s ≠ ∞ → ∀ v : H,
+      AEStronglyMeasurable (fun x => U x v) (μ.restrict s))
+    (hbdd : ∃ C, ∀ x, ‖U x‖ ≤ C) {f : X → A} (hf : Integrable f μ) (v : H) :
+    π.integratedOperatorBochnerL1OfAEStronglyMeasurable U hU hbdd (hf.toL1 f) v =
+      ∫ x, π (f x) (U x v) ∂μ := by
+  rw [integratedOperatorBochnerL1OfAEStronglyMeasurable_apply]
+  refine integral_congr_ae ?_
+  filter_upwards [hf.coeFn_toL1] with x hx
+  rw [hx]
+
+/-- If `‖U x‖ ≤ C` for every `x`, then
+`‖π.integratedOperatorBochnerL1OfAEStronglyMeasurable U hU hbdd f‖ ≤ C * ‖f‖`. -/
+theorem norm_integratedOperatorBochnerL1OfAEStronglyMeasurable_apply_le {μ : Measure X}
+    (hU : ∀ s : Set X, MeasurableSet s → μ s ≠ ∞ → ∀ v : H,
+      AEStronglyMeasurable (fun x => U x v) (μ.restrict s))
+    (hbdd : ∃ C, ∀ x, ‖U x‖ ≤ C) {C : ℝ} (hC : ∀ x, ‖U x‖ ≤ C) (f : Lp A 1 μ) :
+    ‖π.integratedOperatorBochnerL1OfAEStronglyMeasurable U hU hbdd f‖ ≤ C * ‖f‖ := by
+  by_cases hX : Nonempty X
+  · obtain ⟨x₀⟩ := hX
+    have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC x₀)
+    refine ContinuousLinearMap.opNorm_le_bound _ (mul_nonneg hC0 (norm_nonneg f)) fun v => ?_
+    rw [integratedOperatorBochnerL1OfAEStronglyMeasurable_apply, L1.norm_eq_integral_norm]
+    simpa [max_eq_left hC0, mul_assoc] using
+      π.norm_integral_integrand_le hC (L1.integrable_coeFn f) v
+  · have : IsEmpty X := not_nonempty_iff.1 hX
+    have hnorm : ‖f‖ = 0 := by rw [L1.norm_eq_integral_norm, integral_of_isEmpty]
+    refine ContinuousLinearMap.opNorm_le_bound _ (by simp [hnorm]) fun v => ?_
+    simp [integratedOperatorBochnerL1OfAEStronglyMeasurable_apply, integral_of_isEmpty, hnorm]
+
+/-- If `0 ≤ C` and `‖U x‖ ≤ C` for every `x`, then
+`‖π.integratedOperatorBochnerL1OfAEStronglyMeasurable U hU hbdd‖ ≤ C`. -/
+theorem norm_integratedOperatorBochnerL1OfAEStronglyMeasurable_le {μ : Measure X}
+    (hU : ∀ s : Set X, MeasurableSet s → μ s ≠ ∞ → ∀ v : H,
+      AEStronglyMeasurable (fun x => U x v) (μ.restrict s))
+    (hbdd : ∃ C, ∀ x, ‖U x‖ ≤ C) {C : ℝ} (hC0 : 0 ≤ C) (hC : ∀ x, ‖U x‖ ≤ C) :
+    ‖π.integratedOperatorBochnerL1OfAEStronglyMeasurable U hU hbdd‖ ≤ C :=
+  ContinuousLinearMap.opNorm_le_bound _ hC0 fun f =>
+    π.norm_integratedOperatorBochnerL1OfAEStronglyMeasurable_apply_le hU hbdd hC f
+
+/-- **Measure-only integrated operator of an integrable coefficient function**: on any measurable
+space `(X, μ)`, for every Bochner-integrable `f : X → A` and every uniformly bounded operator field
+`U : X → H →L[ℂ] H` (`∀ x, ‖U x‖ ≤ C`) whose orbits are `AEStronglyMeasurable` on finite-measure
+measurable restrictions `μ.restrict s`, the vector integrals `ξ ↦ ∫ x, π (f x) (U x ξ) ∂μ` assemble
+to a bounded operator on `H` of norm at most `C * ∫ x, ‖f x‖ ∂μ`. -/
+theorem exists_integratedOperator_of_aestronglyMeasurable {μ : Measure X}
+    (hU : ∀ s : Set X, MeasurableSet s → μ s ≠ ∞ → ∀ v : H,
+      AEStronglyMeasurable (fun x => U x v) (μ.restrict s))
+    {C : ℝ} (hC : ∀ x, ‖U x‖ ≤ C) (f : X → A) (hf : Integrable f μ) :
+    ∃ T : H →L[ℂ] H,
+      (∀ ξ, T ξ = ∫ x, π (f x) (U x ξ) ∂μ) ∧ ‖T‖ ≤ C * ∫ x, ‖f x‖ ∂μ := by
+  refine ⟨π.integratedOperatorBochnerL1OfAEStronglyMeasurable U hU ⟨C, hC⟩ (hf.toL1 f),
+    π.integratedOperatorBochnerL1OfAEStronglyMeasurable_toL1_apply hU ⟨C, hC⟩ hf, ?_⟩
+  refine (π.norm_integratedOperatorBochnerL1OfAEStronglyMeasurable_apply_le hU ⟨C, hC⟩ hC
+    (hf.toL1 f)).trans_eq ?_
+  rw [L1.norm_eq_integral_norm]
+  exact congrArg (C * ·) (integral_congr_ae (hf.coeFn_toL1.fun_comp norm))
+
+/-- Matrix coefficients of `π.integratedOperatorBochnerL1OfAEStronglyMeasurable` are integrals
+of pointwise matrix coefficients. -/
+theorem inner_integratedOperatorBochnerL1OfAEStronglyMeasurable_apply {μ : Measure X}
+    (hU : ∀ s : Set X, MeasurableSet s → μ s ≠ ∞ → ∀ v : H,
+      AEStronglyMeasurable (fun x => U x v) (μ.restrict s))
+    (hbdd : ∃ C, ∀ x, ‖U x‖ ≤ C) (f : Lp A 1 μ) (w v : H) :
+    ⟪w, π.integratedOperatorBochnerL1OfAEStronglyMeasurable U hU hbdd f v⟫_ℂ =
+      ∫ x, ⟪w, π (f x) (U x v)⟫_ℂ ∂μ := by
+  rw [integratedOperatorBochnerL1OfAEStronglyMeasurable_apply]
+  simpa using ((innerSL ℂ w).integral_comp_comm
+    (π.integrable_integrand_of_aestronglyMeasurable hU hbdd (L1.integrable_coeFn f) v)).symm
+
+/-- Whenever `U x (π a v) = π (b x) (U x v)` for all `x`, applying
+`π.integratedOperatorBochnerL1OfAEStronglyMeasurable` to `π a v` moves `b x` inside the
+coefficient product. -/
+theorem integratedOperatorBochnerL1OfAEStronglyMeasurable_apply_apply {μ : Measure X}
+    (hU : ∀ s : Set X, MeasurableSet s → μ s ≠ ∞ → ∀ v : H,
+      AEStronglyMeasurable (fun x => U x v) (μ.restrict s))
+    (hbdd : ∃ C, ∀ x, ‖U x‖ ≤ C) {b : X → A} {a : A} {v : H}
+    (hcov : ∀ x, U x (π a v) = π (b x) (U x v)) (f : Lp A 1 μ) :
+    π.integratedOperatorBochnerL1OfAEStronglyMeasurable U hU hbdd f (π a v) =
+      ∫ x, π (f x * b x) (U x v) ∂μ := by
+  rw [integratedOperatorBochnerL1OfAEStronglyMeasurable_apply]
+  simp_rw [hcov, map_mul, mul_apply_eq_comp]
+
+/-- `π.integratedOperatorBochnerL1OfAEStronglyMeasurable` intertwines pointwise left coefficient
+multiplication on `Lp A 1 μ` with `π`. -/
+@[simp]
+theorem integratedOperatorBochnerL1OfAEStronglyMeasurable_compLp_mul {μ : Measure X}
+    (hU : ∀ s : Set X, MeasurableSet s → μ s ≠ ∞ → ∀ v : H,
+      AEStronglyMeasurable (fun x => U x v) (μ.restrict s))
+    (hbdd : ∃ C, ∀ x, ‖U x‖ ≤ C) (a : A) (f : Lp A 1 μ) :
+    π.integratedOperatorBochnerL1OfAEStronglyMeasurable U hU hbdd
+        ((ContinuousLinearMap.mul ℂ A a).compLp f) =
+      π a * π.integratedOperatorBochnerL1OfAEStronglyMeasurable U hU hbdd f := by
+  ext v
+  rw [mul_apply_eq_comp, integratedOperatorBochnerL1OfAEStronglyMeasurable_apply,
+    integratedOperatorBochnerL1OfAEStronglyMeasurable_apply,
+    ← (π a).integral_comp_comm
+      (π.integrable_integrand_of_aestronglyMeasurable hU hbdd (L1.integrable_coeFn f) v)]
+  refine integral_congr_ae ?_
+  filter_upwards [(ContinuousLinearMap.mul ℂ A a).coeFn_compLp f] with x hx
+  rw [hx, ContinuousLinearMap.mul_apply', map_mul, mul_apply_eq_comp]
+
+end Measurable
+
+section InnerRegular
+
+open TauCeti UniformSpace
+open scoped ENNReal
+
+variable {X A H : Type*} [TopologicalSpace X] [R1Space X] [MeasurableSpace X] [BorelSpace X]
+  [NonUnitalCStarAlgebra A] [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+  (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) {U : X → H →L[ℂ] H}
+
+omit [CompleteSpace H] in
+private theorem aestronglyMeasurable_restrict_of_continuous {μ : Measure X}
+    [μ.InnerRegularCompactLTTop] (hU : ∀ v : H, Continuous fun x => U x v)
+    (s : Set X) (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (v : H) :
+    AEStronglyMeasurable (fun x => U x v) (μ.restrict s) :=
+  (hU v).continuousOn.aestronglyMeasurable_of_measure_ne_top hs hμs
+
+/-- For a Bochner-integrable coefficient function `f : X → A` against an inner-regular Borel
+measure on an `R₁` space, each Hilbert-space orbit integrand `x ↦ π (f x) (U x v)` is Bochner
+integrable. Neither separability of `H` or `A` nor σ-finiteness of `μ` is assumed. -/
+theorem integrable_integrand_of_integrable (hU : ∀ v : H, Continuous fun x => U x v)
+    (hbdd : ∃ C, ∀ x, ‖U x‖ ≤ C) {μ : Measure X} [μ.InnerRegularCompactLTTop]
+    {f : X → A} (hf : Integrable f μ) (v : H) :
+    Integrable (fun x => π (f x) (U x v)) μ :=
+  π.integrable_integrand_of_aestronglyMeasurable
+    (aestronglyMeasurable_restrict_of_continuous hU) hbdd hf v
+
+variable (U) in
+/-- **Vector-valued `L¹` integrated form** on Bochner `Lp A 1 μ` for a `⋆`-representation `π`
+and a strongly continuous uniformly bounded operator family `U : X → H →L[ℂ] H`, sending `f` to
+the bounded operator `v ↦ ∫ x, π (f x) (U x v) ∂μ`. -/
+def integratedOperatorBochnerL1 (hU : ∀ v : H, Continuous fun x => U x v)
+    (hbdd : ∃ C, ∀ x, ‖U x‖ ≤ C) (μ : Measure X) [μ.InnerRegularCompactLTTop] :
+    Lp A 1 μ →L[ℂ] (H →L[ℂ] H) :=
+  π.integratedOperatorBochnerL1OfAEStronglyMeasurable U
+    (aestronglyMeasurable_restrict_of_continuous hU) hbdd
 
 variable {π}
 
@@ -452,29 +632,18 @@ theorem integratedOperatorBochnerL1_apply (hU : ∀ v : H, Continuous fun x => U
 theorem integratedOperatorBochnerL1_toL1_apply (hU : ∀ v : H, Continuous fun x => U x v)
     (hbdd : ∃ C, ∀ x, ‖U x‖ ≤ C) {μ : Measure X} [μ.InnerRegularCompactLTTop]
     {f : X → A} (hf : Integrable f μ) (v : H) :
-    π.integratedOperatorBochnerL1 U hU hbdd μ (hf.toL1 f) v = ∫ x, π (f x) (U x v) ∂μ := by
-  rw [integratedOperatorBochnerL1_apply]
-  refine integral_congr_ae ?_
-  filter_upwards [hf.coeFn_toL1] with x hx
-  rw [hx]
+    π.integratedOperatorBochnerL1 U hU hbdd μ (hf.toL1 f) v = ∫ x, π (f x) (U x v) ∂μ :=
+  π.integratedOperatorBochnerL1OfAEStronglyMeasurable_toL1_apply
+    (aestronglyMeasurable_restrict_of_continuous hU) hbdd hf v
 
 /-- If `‖U x‖ ≤ C` for every `x`, then `‖π.integratedOperatorBochnerL1 U hU hbdd μ f‖ ≤ C * ‖f‖`.
 -/
 theorem norm_integratedOperatorBochnerL1_apply_le (hU : ∀ v : H, Continuous fun x => U x v)
     (hbdd : ∃ C, ∀ x, ‖U x‖ ≤ C) {μ : Measure X} [μ.InnerRegularCompactLTTop]
     {C : ℝ} (hC : ∀ x, ‖U x‖ ≤ C) (f : Lp A 1 μ) :
-    ‖π.integratedOperatorBochnerL1 U hU hbdd μ f‖ ≤ C * ‖f‖ := by
-  by_cases hX : Nonempty X
-  · obtain ⟨x₀⟩ := hX
-    have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC x₀)
-    refine ContinuousLinearMap.opNorm_le_bound _ (mul_nonneg hC0 (norm_nonneg f)) fun v => ?_
-    rw [integratedOperatorBochnerL1_apply, L1.norm_eq_integral_norm]
-    simpa [max_eq_left hC0, mul_assoc] using
-      π.norm_integral_integrand_le hC (L1.integrable_coeFn f) v
-  · have : IsEmpty X := not_nonempty_iff.1 hX
-    have hnorm : ‖f‖ = 0 := by rw [L1.norm_eq_integral_norm, integral_of_isEmpty]
-    refine ContinuousLinearMap.opNorm_le_bound _ (by simp [hnorm]) fun v => ?_
-    simp [integratedOperatorBochnerL1_apply, integral_of_isEmpty, hnorm]
+    ‖π.integratedOperatorBochnerL1 U hU hbdd μ f‖ ≤ C * ‖f‖ :=
+  π.norm_integratedOperatorBochnerL1OfAEStronglyMeasurable_apply_le
+    (aestronglyMeasurable_restrict_of_continuous hU) hbdd hC f
 
 /-- If `0 ≤ C` and `‖U x‖ ≤ C` for every `x`, then
 `‖π.integratedOperatorBochnerL1 U hU hbdd μ‖ ≤ C`. -/
@@ -482,8 +651,8 @@ theorem norm_integratedOperatorBochnerL1_le (hU : ∀ v : H, Continuous fun x =>
     (hbdd : ∃ C, ∀ x, ‖U x‖ ≤ C) (μ : Measure X) [μ.InnerRegularCompactLTTop]
     {C : ℝ} (hC0 : 0 ≤ C) (hC : ∀ x, ‖U x‖ ≤ C) :
     ‖π.integratedOperatorBochnerL1 U hU hbdd μ‖ ≤ C :=
-  ContinuousLinearMap.opNorm_le_bound _ hC0 fun f =>
-    π.norm_integratedOperatorBochnerL1_apply_le hU hbdd hC f
+  π.norm_integratedOperatorBochnerL1OfAEStronglyMeasurable_le
+    (aestronglyMeasurable_restrict_of_continuous hU) hbdd hC0 hC
 
 /-- **Integrated operator of an integrable coefficient function**: for every Bochner-integrable
 `f : X → A`, a strongly continuous operator field `U : X → H →L[ℂ] H` with `∀ x, ‖U x‖ ≤ C`, and
@@ -494,12 +663,9 @@ theorem exists_integratedOperator (hU : ∀ v : H, Continuous fun x => U x v)
     {C : ℝ} (hC : ∀ x, ‖U x‖ ≤ C) (μ : Measure X) [μ.InnerRegularCompactLTTop]
     (f : X → A) (hf : Integrable f μ) :
     ∃ T : H →L[ℂ] H,
-      (∀ ξ, T ξ = ∫ x, π (f x) (U x ξ) ∂μ) ∧ ‖T‖ ≤ C * ∫ x, ‖f x‖ ∂μ := by
-  refine ⟨π.integratedOperatorBochnerL1 U hU ⟨C, hC⟩ μ (hf.toL1 f),
-    π.integratedOperatorBochnerL1_toL1_apply hU ⟨C, hC⟩ hf, ?_⟩
-  refine (π.norm_integratedOperatorBochnerL1_apply_le hU ⟨C, hC⟩ hC (hf.toL1 f)).trans_eq ?_
-  rw [L1.norm_eq_integral_norm]
-  exact congrArg (C * ·) (integral_congr_ae (hf.coeFn_toL1.fun_comp norm))
+      (∀ ξ, T ξ = ∫ x, π (f x) (U x ξ) ∂μ) ∧ ‖T‖ ≤ C * ∫ x, ‖f x‖ ∂μ :=
+  π.exists_integratedOperator_of_aestronglyMeasurable
+    (aestronglyMeasurable_restrict_of_continuous hU) hC f hf
 
 /-- Matrix coefficients of `π.integratedOperatorBochnerL1` are integrals of pointwise matrix
 coefficients. -/
@@ -507,19 +673,18 @@ theorem inner_integratedOperatorBochnerL1_apply (hU : ∀ v : H, Continuous fun 
     (hbdd : ∃ C, ∀ x, ‖U x‖ ≤ C) (μ : Measure X) [μ.InnerRegularCompactLTTop]
     (f : Lp A 1 μ) (w v : H) :
     ⟪w, π.integratedOperatorBochnerL1 U hU hbdd μ f v⟫_ℂ =
-      ∫ x, ⟪w, π (f x) (U x v)⟫_ℂ ∂μ := by
-  rw [integratedOperatorBochnerL1_apply]
-  simpa using ((innerSL ℂ w).integral_comp_comm
-    (π.integrable_integrand_of_integrable hU hbdd (L1.integrable_coeFn f) v)).symm
+      ∫ x, ⟪w, π (f x) (U x v)⟫_ℂ ∂μ :=
+  π.inner_integratedOperatorBochnerL1OfAEStronglyMeasurable_apply
+    (aestronglyMeasurable_restrict_of_continuous hU) hbdd f w v
 
 /-- Whenever `U x (π a v) = π (b x) (U x v)` for all `x`, applying
 `π.integratedOperatorBochnerL1` to `π a v` moves `b x` inside the coefficient product. -/
 theorem integratedOperatorBochnerL1_apply_apply (hU : ∀ v : H, Continuous fun x => U x v)
     (hbdd : ∃ C, ∀ x, ‖U x‖ ≤ C) (μ : Measure X) [μ.InnerRegularCompactLTTop]
     {b : X → A} {a : A} {v : H} (hcov : ∀ x, U x (π a v) = π (b x) (U x v)) (f : Lp A 1 μ) :
-    π.integratedOperatorBochnerL1 U hU hbdd μ f (π a v) = ∫ x, π (f x * b x) (U x v) ∂μ := by
-  rw [integratedOperatorBochnerL1_apply]
-  simp_rw [hcov, map_mul, mul_apply_eq_comp]
+    π.integratedOperatorBochnerL1 U hU hbdd μ f (π a v) = ∫ x, π (f x * b x) (U x v) ∂μ :=
+  π.integratedOperatorBochnerL1OfAEStronglyMeasurable_apply_apply
+    (aestronglyMeasurable_restrict_of_continuous hU) hbdd hcov f
 
 /-- `π.integratedOperatorBochnerL1` intertwines pointwise left coefficient multiplication on
 `Lp A 1 μ` with `π`. -/
@@ -528,14 +693,10 @@ theorem integratedOperatorBochnerL1_compLp_mul (hU : ∀ v : H, Continuous fun x
     (hbdd : ∃ C, ∀ x, ‖U x‖ ≤ C) (μ : Measure X) [μ.InnerRegularCompactLTTop]
     (a : A) (f : Lp A 1 μ) :
     π.integratedOperatorBochnerL1 U hU hbdd μ ((ContinuousLinearMap.mul ℂ A a).compLp f) =
-      π a * π.integratedOperatorBochnerL1 U hU hbdd μ f := by
-  ext v
-  rw [mul_apply_eq_comp, integratedOperatorBochnerL1_apply, integratedOperatorBochnerL1_apply,
-    ← (π a).integral_comp_comm
-      (π.integrable_integrand_of_integrable hU hbdd (L1.integrable_coeFn f) v)]
-  refine integral_congr_ae ?_
-  filter_upwards [(ContinuousLinearMap.mul ℂ A a).coeFn_compLp f] with x hx
-  rw [hx, ContinuousLinearMap.mul_apply', map_mul, mul_apply_eq_comp]
+      π a * π.integratedOperatorBochnerL1 U hU hbdd μ f :=
+  π.integratedOperatorBochnerL1OfAEStronglyMeasurable_compLp_mul
+    (aestronglyMeasurable_restrict_of_continuous hU) hbdd a f
+
 
 /-- On compactly supported continuous coefficient functions, `π.integratedOperatorBochnerL1`
 agrees with `π.integratedOperator`. -/
@@ -600,6 +761,6 @@ theorem eq_integratedOperatorBochnerL1_of_completionEquivL1_symm {ι : Type*} (t
   rw [← π.integratedOperatorBochnerL1_completionEquivL1_eq tag hU hbdd hT hT_coe,
     LinearIsometryEquiv.apply_symm_apply]
 
-end BochnerL1
+end InnerRegular
 
 end NonUnitalStarAlgHom
