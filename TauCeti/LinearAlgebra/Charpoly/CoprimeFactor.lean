@@ -118,9 +118,7 @@ coprime to `B`: there `B(f)` is invertible. -/
 theorem isCoprime_charpoly_restrict_ker_aeval (hAB : IsCoprime A B) :
     IsCoprime (f.restrict (Module.End.mapsTo_ker_aeval f A)).charpoly B := by
   rw [← isUnit_aeval_iff_isCoprime_charpoly]
-  refine isUnit_aeval_of_isCoprime (LinearMap.ext fun x ↦ Subtype.ext ?_) hAB
-  rw [Module.End.coe_aeval_restrict_apply, LinearMap.zero_apply, ZeroMemClass.coe_zero]
-  exact LinearMap.mem_ker.1 x.property
+  exact isUnit_aeval_of_isCoprime (Module.End.aeval_restrict_ker_aeval f A) hAB
 
 /-- If the characteristic polynomial of `f` is `A * B` with `A` and `B` coprime, then the
 characteristic polynomial of `f` on the kernel of `A(f)` is associated to `A`. -/
