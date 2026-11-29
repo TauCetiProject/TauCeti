@@ -255,9 +255,10 @@ theorem morseCochainComplex_d_morseCochainRestriction (n : ℕ)
     (φ : (criticalPoints 𝓘(ℝ, E) f →₀ ZMod 2) →ₗ[ZMod 2] ZMod 2) :
     ((h.morseCochainComplex hf).d n (n + 1)).hom (h.morseCochainRestriction hf n φ) =
       h.morseCochainRestriction hf (n + 1) (φ ∘ₗ h.morseBoundary hf) := by
-  refine ModuleCat.hom_ext (LinearMap.ext fun c ↦ ULift.ext ?_)
-  exact (congrArg ULift.down (h.morseCochainComplex_d_hom_hom_apply hf n _ c)).trans
-    (congrArg φ (h.mapDomain_morseBoundaryAt hf c))
+  refine ModuleCat.hom_ext (LinearMap.ext fun (c : {p : criticalPoints 𝓘(ℝ, E) f //
+    manifoldMorseIndex 𝓘(ℝ, E) f p = n + 1} →₀ ZMod 2) ↦ ULift.ext ?_)
+  rw [morseCochainComplex_d_hom_hom_apply, morseCochainRestriction_hom_apply,
+    morseCochainRestriction_hom_apply, LinearMap.comp_apply, mapDomain_morseBoundaryAt]
 
 /-! ### Cochains of `f` as chains of `-f` -/
 
