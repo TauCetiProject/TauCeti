@@ -155,8 +155,8 @@ theorem nonempty_of_isZero {L K : Type} [Field L] [Field K] [Algebra K L]
 On every subgroup its Tate cohomology vanishes in every degree; this is the input of
 `TauCeti.LayerTateModule.nonempty_of_isZero` in
 `TauCeti.LayerTateModule.nonempty_of_tateHypotheses`. -/
-private theorem isZero_res_splittingModule_of_tateHypotheses {L K : Type} [Field L] [Field K]
-    [Algebra K L] [Algebra ℚ_[p] L] [Module.Finite ℚ_[p] L] [Finite (L ≃ₐ[K] L)]
+private theorem isZero_res_splittingModule_of_tateHypotheses {L K : Type} [CommSemiring L]
+    [CommSemiring K] [Algebra K L] [Finite (L ≃ₐ[K] L)]
     (u : groupCohomology (Rep.of (padicCompletionUnitsRepresentation p L K)) 2)
     (h1 : ∀ S : Subgroup (L ≃ₐ[K] L), IsPGroup p S →
       IsZero (groupCohomology
