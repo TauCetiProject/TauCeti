@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Polydisc.Basic
+public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Polydisc.Eval
 public import TauCeti.RingTheory.Huber.Restricted.PolydiscReduction
 
 /-!
@@ -15,15 +15,11 @@ Over a complete ultrametric normed field `K`, evaluating a unit-bounded restrict
 `f ∈ K°⟨T₁, …, Tₙ⟩` at a power-bounded tuple `a ∈ (K°)ⁿ` lands in `K°` and commutes with
 coefficientwise residue reduction `TauCeti.Huber.polydiscReduction n K`.
 
-This file specializes `TauCeti.Huber.weightedSubringEvalHom` and its reduction results in
+This file specializes the reduction compatibility results in
 `TauCeti.RingTheory.Huber.Restricted.PolydiscReduction` to `TauCeti.ValuationSpectrum.evalAtHom`.
 
 ## Main results
 
-* `TauCeti.ValuationSpectrum.evalAtHom_eq_coe_weightedSubringEvalHom`: `evalAtHom` on integral
-  series agrees with `weightedSubringEvalHom` coerced to `K`.
-* `TauCeti.ValuationSpectrum.evalAtHom_mem_powerBoundedSubring_of_mem_weightedSubring`: evaluation
-  of a unit-bounded series at a power-bounded tuple is power-bounded.
 * `TauCeti.ValuationSpectrum.residue_evalAtHom_eq_eval_polydiscReduction`: residue reduction
   commutes with `evalAtHom`.
 * `TauCeti.ValuationSpectrum.norm_evalAtHom_eq_one_iff_eval_polydiscReduction_ne_zero`: `‖f(a)‖ = 1`
@@ -38,25 +34,6 @@ open TauCeti.Huber
 open scoped NormedField Valued
 
 variable {n : ℕ} {K : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
-
-/-- On unit-bounded series `f ∈ K°⟨T₁, …, Tₙ⟩`, `evalAtHom` agrees with `weightedSubringEvalHom`
-coerced from `K°` to `K`. -/
-theorem evalAtHom_eq_coe_weightedSubringEvalHom (a : Fin n → K) (ha : ∀ i, IsPowerBounded (a i))
-    (f : weightedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight
-      (powerBoundedSubring K)) :
-    evalAtHom a ha f.val =
-      (weightedSubringEvalHom (fun i ↦ ⟨a i, mem_powerBoundedSubring.mpr (ha i)⟩) f : K) := by
-  rw [evalAtHom_eq_weightedEvalHom]
-  exact (coe_weightedSubringEvalHom (fun i ↦ ⟨a i, mem_powerBoundedSubring.mpr (ha i)⟩) f).symm
-
-/-- Evaluating a unit-bounded series at a power-bounded tuple yields a power-bounded element. -/
-theorem evalAtHom_mem_powerBoundedSubring_of_mem_weightedSubring
-    (a : Fin n → K) (ha : ∀ i, IsPowerBounded (a i))
-    (f : weightedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight
-      (powerBoundedSubring K)) :
-    evalAtHom a ha f.val ∈ powerBoundedSubring K := by
-  rw [evalAtHom_eq_coe_weightedSubringEvalHom]
-  exact SetLike.coe_mem _
 
 /-- **Reduction commutes with evaluation at power-bounded tuples.** For `f ∈ K°⟨T₁, …, Tₙ⟩` and
 `a ∈ (K°)ⁿ`, the residue of `f(a)` in `𝓀[K]` equals the value of `polydiscReduction n K f` at

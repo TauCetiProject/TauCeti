@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.Huber.Reduction
 public import TauCeti.RingTheory.Huber.Restricted.Gauss.Valuation
 public import TauCeti.RingTheory.Huber.Restricted.Reduction
-public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.Subring
+public import TauCeti.RingTheory.Huber.WeightedEval.Subring
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.UnitBall
 
 /-!
@@ -23,28 +23,21 @@ across `TauCeti.Huber.weightedRestrictedSubringEquivWeightedSubring` and transpo
 `canonicalReductionRingEquivResidueField` yields the polynomial reduction homomorphism
 `TauCeti.Huber.polydiscReduction n K : K°⟨T₁, …, Tₙ⟩ →+* 𝓀[K][T₁, …, Tₙ]`.
 
-Under the unit-radius Gauss comparison, `K°⟨T₁, …, Tₙ⟩` is canonically isomorphic to the Gauss unit
-ball `K⟨T₁, …, Tₙ⟩°` (`TauCeti.Huber.weightedSubringEquivUnitClosedBall`), and over a nontrivially
-normed field `polydiscReduction` agrees with `TauCeti.MvPowerSeries.restrictedReduction` across this
-comparison (`TauCeti.Huber.polydiscReduction_eq_restrictedReduction`).
+Under the unit-radius Gauss comparison `TauCeti.Huber.weightedSubringEquivUnitClosedBall`, over a
+nontrivially normed field `polydiscReduction` agrees with
+`TauCeti.MvPowerSeries.restrictedReduction`
+(`TauCeti.Huber.polydiscReduction_eq_restrictedReduction`).
 
 A series reduces to zero exactly when every coefficient has norm strictly less than `1`, that is,
 when `unitGaussValuation n K f.val < 1`; equivalently, its reduction is nonzero if and only if
-`unitGaussValuation n K f.val = 1`. Over a complete field `K`, evaluating `f ∈ K°⟨T₁, …, Tₙ⟩` at
-an integral tuple `a : Fin n → K°` gives a ring homomorphism
-`TauCeti.Huber.weightedSubringEvalHom a : K°⟨T₁, …, Tₙ⟩ →+* K°` agreeing with `weightedEvalHom`
-after coercion to `K` (`TauCeti.Huber.coe_weightedSubringEvalHom`) and forming a commuting square
-with `polydiscReduction` and residue reduction
-(`TauCeti.Huber.residue_comp_weightedSubringEvalHom`).
+`unitGaussValuation n K f.val = 1`. Over a complete field `K`, integral evaluation
+`TauCeti.Huber.weightedSubringEvalHom a : K°⟨T₁, …, Tₙ⟩ →+* K°` forms a commuting square with
+`polydiscReduction` and residue reduction (`TauCeti.Huber.residue_comp_weightedSubringEvalHom`).
 
 ## Main definitions
 
 * `TauCeti.Huber.polydiscReduction`: coefficientwise reduction
   `K°⟨T₁, …, Tₙ⟩ →+* 𝓀[K][T₁, …, Tₙ]`.
-* `TauCeti.Huber.weightedSubringEquivUnitClosedBall`: canonical ring equivalence
-  `K°⟨T₁, …, Tₙ⟩ ≃+* K⟨T₁, …, Tₙ⟩°`.
-* `TauCeti.Huber.weightedSubringEvalHom`: evaluation `K°⟨T₁, …, Tₙ⟩ →+* K°` at an integral tuple
-  `a : Fin n → K°`.
 
 ## Main results
 
@@ -59,10 +52,9 @@ with `polydiscReduction` and residue reduction
 * `TauCeti.Huber.polydiscReduction_eq_zero_iff` and
   `TauCeti.Huber.polydiscReduction_ne_zero_iff`: vanishing of the reduced polynomial is
   `unitGaussValuation n K f.val < 1`, and nonvanishing is `unitGaussValuation n K f.val = 1`.
-* `TauCeti.Huber.coe_weightedSubringEvalHom`,
-  `TauCeti.Huber.residue_comp_weightedSubringEvalHom`, and
-  `TauCeti.Huber.residue_weightedSubringEvalHom`: coercion to `weightedEvalHom` and commuting
-  square with residue reduction.
+* `TauCeti.Huber.residue_comp_weightedSubringEvalHom` and
+  `TauCeti.Huber.residue_weightedSubringEvalHom`: commuting square of `weightedSubringEvalHom` with
+  residue reduction.
 * `TauCeti.Huber.norm_weightedSubringEvalHom_eq_one_iff_eval_polydiscReduction_ne_zero`:
   `‖(weightedSubringEvalHom a f : K)‖ = 1` iff the reduced polynomial does not vanish at `ā`.
 -/
@@ -163,53 +155,6 @@ theorem polydiscReduction_surjective :
         isOpen_topologicallyNilpotentIdeal).comp
       (weightedRestrictedSubringEquivWeightedSubring (powerBoundedSubring K)).symm.surjective)
 
-/-- **Unit-ball comparison for integral series.** The Gauss comparison restricts to a ring
-equivalence between the integral subring `K°⟨T₁, …, Tₙ⟩` and the Gauss unit ball
-`K⟨T₁, …, Tₙ⟩°`. -/
-noncomputable def weightedSubringEquivUnitClosedBall :
-    weightedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight
-        (powerBoundedSubring K) ≃+*
-      Subring.unitClosedBall (MvPowerSeries.IsRestricted.subring (R := K) (fun _ : Fin n ↦ 1)) :=
-  RingEquiv.ofRingHom
-    ((restrictedMvPowerSeriesGaussEquiv.toRingHom.comp
-        (weightedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight
-          (powerBoundedSubring K)).subtype).codRestrict _ fun f ↦
-      TauCeti.MvPowerSeries.mem_unitClosedBall_iff.mpr fun t ↦ by
-        simpa [weightMul_one_weight, mem_powerBoundedSubring, isPowerBounded_iff_norm_le_one] using
-          mem_weightedNhd.mp (mem_weightedSubring.mp f.property) t)
-    ((restrictedMvPowerSeriesGaussEquiv.symm.toRingHom.comp
-        (Subring.unitClosedBall (MvPowerSeries.IsRestricted.subring (R := K)
-          (fun _ : Fin n ↦ 1))).subtype).codRestrict _ fun g ↦
-      mem_weightedSubring.mpr <| mem_weightedNhd.mpr fun t ↦ by
-        simpa [weightMul_one_weight, mem_powerBoundedSubring, isPowerBounded_iff_norm_le_one] using
-          TauCeti.MvPowerSeries.mem_unitClosedBall_iff.mp g.property t)
-    (RingHom.ext fun g ↦ Subtype.ext (restrictedMvPowerSeriesGaussEquiv.apply_symm_apply g.val))
-    (RingHom.ext fun f ↦ Subtype.ext (restrictedMvPowerSeriesGaussEquiv.symm_apply_apply f.val))
-
-/-- `weightedSubringEquivUnitClosedBall` acts on the underlying restricted series via
-`restrictedMvPowerSeriesGaussEquiv`. -/
-@[simp]
-theorem coe_weightedSubringEquivUnitClosedBall
-    (f : weightedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight
-      (powerBoundedSubring K)) :
-    (weightedSubringEquivUnitClosedBall f :
-        MvPowerSeries.IsRestricted.subring (R := K) (fun _ : Fin n ↦ 1)) =
-      restrictedMvPowerSeriesGaussEquiv f.val :=
-  (rfl)
-
-/-- `weightedSubringEquivUnitClosedBall.symm` acts on the underlying restricted series via
-`restrictedMvPowerSeriesGaussEquiv.symm`. -/
-@[simp]
-theorem coe_weightedSubringEquivUnitClosedBall_symm
-    (g : Subring.unitClosedBall (MvPowerSeries.IsRestricted.subring (R := K)
-      (fun _ : Fin n ↦ 1))) :
-    ((weightedSubringEquivUnitClosedBall.symm g :
-        weightedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight
-          (powerBoundedSubring K)) :
-        weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight) =
-      restrictedMvPowerSeriesGaussEquiv.symm g.val :=
-  (rfl)
-
 end Basic
 
 /-- Compatibility of `polydiscReduction` with `TauCeti.MvPowerSeries.restrictedReduction` under
@@ -281,85 +226,7 @@ theorem polydiscReduction_ne_zero_iff
 
 section EvalReduction
 
-private lemma isWeightBounded_powerBoundedSubring (a : Fin n → powerBoundedSubring K) :
-    IsWeightBounded (RingHom.id (powerBoundedSubring K))
-      (fun _ : Fin n ↦ ({1} : Set (powerBoundedSubring K))) a :=
-  (isWeightBounded_one_weight_iff_forall_isPowerBounded _ _).mpr fun _ ↦
-    isPowerBounded_iff.mpr
-      ((Subring.isBounded_preimage_subtype (powerBoundedSubring K)
-        (IsUniform.isBounded_powerBoundedSubring (A := K))).subset fun _ _ ↦ SetLike.coe_mem _)
-
 variable [CompleteSpace K]
-
-/-- **Evaluation of integral series at integral tuples** as a ring homomorphism
-`K°⟨T₁, …, Tₙ⟩ →+* K°`. -/
-noncomputable def weightedSubringEvalHom (a : Fin n → powerBoundedSubring K) :
-    weightedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight
-        (powerBoundedSubring K) →+*
-      powerBoundedSubring K :=
-  (weightedEvalHom isWeightFamily_one_weight continuousAt_id
-      (isWeightBounded_powerBoundedSubring a)).comp
-    (weightedRestrictedSubringEquivWeightedSubring (powerBoundedSubring K)).symm.toRingHom
-
-/-- Evaluating an integral series `f ∈ K°⟨T₁, …, Tₙ⟩` at an integral tuple `a : Fin n → K°`
-via `weightedSubringEvalHom` agrees after coercion to `K` with `weightedEvalHom` on `f.val`. -/
-theorem coe_weightedSubringEvalHom (a : Fin n → powerBoundedSubring K)
-    (f : weightedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight
-      (powerBoundedSubring K)) :
-    ((weightedSubringEvalHom a f : powerBoundedSubring K) : K) =
-      weightedEvalHom isWeightFamily_one_weight continuousAt_id
-        ((isWeightBounded_one_weight_iff_forall_isPowerBounded (RingHom.id K) _).mpr fun i ↦
-          mem_powerBoundedSubring.mp (a i).property)
-        f.val := by
-  have hb : IsWeightBounded (RingHom.id K) (fun _ : Fin n ↦ ({1} : Set K))
-      (fun i ↦ (a i : K)) :=
-    (isWeightBounded_one_weight_iff_forall_isPowerBounded (RingHom.id K) _).mpr fun i ↦
-      mem_powerBoundedSubring.mp (a i).property
-  have hcont : Continuous (powerBoundedSubring K).subtype := continuous_subtypeVal
-  let toSub := weightedMap (k := n) (φ := (powerBoundedSubring K).subtype) hcont
-    isWeightFamily_one_weight isWeightFamily_one_weight (fun _ ↦ by simp)
-  have hExt := weightedRestrictedSubring_ringHom_ext_of_continuous isWeightFamily_one_weight
-    (f := (powerBoundedSubring K).subtype.comp (weightedEvalHom isWeightFamily_one_weight
-      continuousAt_id (isWeightBounded_powerBoundedSubring a)))
-    (g := (weightedEvalHom isWeightFamily_one_weight continuousAt_id hb).comp toSub)
-    (hcont.comp (continuous_weightedEvalHom _ _ _))
-    ((continuous_weightedEvalHom _ _ _).comp (continuous_weightedMap _ _ _ _))
-    (fun c ↦ by
-      dsimp only [toSub, RingHom.comp_apply]
-      rw [weightedEvalHom_weightedC, weightedMap_weightedC, weightedEvalHom_weightedC]
-      simp)
-    (fun i ↦ by
-      dsimp only [toSub, RingHom.comp_apply]
-      rw [weightedEvalHom_weightedX, weightedMap_weightedX, weightedEvalHom_weightedX]
-      simp)
-  have htoSub : ∀ g, toSub g = (weightedRestrictedSubringEquivWeightedSubring
-      (powerBoundedSubring K) g).val := fun g ↦ Subtype.ext (by
-    dsimp only [toSub]
-    rw [coe_weightedMap, coe_weightedRestrictedSubringEquivWeightedSubring])
-  have hval : toSub ((weightedRestrictedSubringEquivWeightedSubring
-      (powerBoundedSubring K)).symm f) = f.val := by
-    rw [htoSub, (weightedRestrictedSubringEquivWeightedSubring _).apply_symm_apply]
-  simpa only [weightedSubringEvalHom, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-    RingEquiv.coe_toRingHom, Subring.coe_subtype, hval]
-    using RingHom.congr_fun hExt
-      ((weightedRestrictedSubringEquivWeightedSubring (powerBoundedSubring K)).symm f)
-
-/-- `weightedSubringEvalHom a` fixes integral constants. -/
-@[simp]
-theorem weightedSubringEvalHom_weightedC (a : Fin n → powerBoundedSubring K)
-    (c : powerBoundedSubring K) :
-    weightedSubringEvalHom a
-        ⟨weightedC (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight (c : K),
-          (weightedC_mem_weightedSubring isWeightFamily_one_weight).mpr c.property⟩ = c := by
-  simp [weightedSubringEvalHom]
-
-/-- `weightedSubringEvalHom a` sends the coordinate variable `Tᵢ` to `a i`. -/
-@[simp]
-theorem weightedSubringEvalHom_weightedX (a : Fin n → powerBoundedSubring K) (i : Fin n) :
-    weightedSubringEvalHom a
-        ⟨weightedX (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight i,
-          weightedX_mem_weightedSubring_one_weight (powerBoundedSubring K) i⟩ = a i := by
-  simp [weightedSubringEvalHom]
 
 /-- **Reduction commutes with evaluation at integral tuples.** For `a : Fin n → K°`, the residue
 homomorphism `K° →+* 𝓀[K]` composed with `weightedSubringEvalHom a` equals polynomial evaluation
@@ -372,7 +239,7 @@ theorem residue_comp_weightedSubringEvalHom (a : Fin n → powerBoundedSubring K
         (polydiscReduction n K) := by
   ext f
   simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
-    weightedSubringEvalHom]
+    weightedSubringEvalHom_def]
   rw [← canonicalReductionRingEquivResidueField_mk,
     mk_weightedEvalHom_eq_eval₂_restrictedReduction continuousAt_id
       (isWeightBounded_powerBoundedSubring a) isOpen_topologicallyNilpotentIdeal

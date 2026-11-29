@@ -208,7 +208,8 @@ theorem exists_rationalPoint_mem_rationalSubset_of_unitGaussPoint_mem
   have hrat : rationalSubset (powerBoundedSubring _) (T.image (· * u)) (s * u) =
       rationalSubset (powerBoundedSubring _) T s := by
     convert rationalSubset_image_mul_right (powerBoundedSubring _) T s u hu_unit
-  rw [show g.val = s * u from rfl, hrat] at hmem
+  dsimp only [g] at hmem
+  rw [hrat] at hmem
   exact ⟨normClassicalPoint a, normClassicalPoint_mem_rationalPoints a, hmem⟩
 
 /-- **Gauss-point closure.** Over a complete ultrametric normed field `K` whose residue field `𝓀[K]`

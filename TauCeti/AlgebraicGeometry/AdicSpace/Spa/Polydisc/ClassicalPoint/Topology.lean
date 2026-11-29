@@ -84,6 +84,12 @@ private theorem continuous_powerBoundedPiEquiv :
     Continuous (powerBoundedPiEquiv k K) :=
   (continuous_pi fun i ↦ continuous_subtypeVal.comp (continuous_apply i)).subtype_mk _
 
+private theorem evalAtHom_powerBoundedPiEquiv (a : Fin k → powerBoundedSubring K)
+    (f : weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set K)) isWeightFamily_one_weight) :
+    evalAtHom (powerBoundedPiEquiv k K a).val (powerBoundedPiEquiv k K a).property f =
+      evalAtHom (fun i ↦ (a i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property) f :=
+  rfl
+
 /-- **Continuity of the canonical rational-point map `(Fin k → K°) → closedPolydisc k K`.** Every
 basic open `Spv(K⟨T⟩)(f/g)` pulls back to `{a | ‖f(a)‖ ≤ ‖g(a)‖ ∧ 0 < ‖g(a)‖}`. By continuity of
 evaluation and the ultrametric inequality, if `a₀` satisfies these conditions then they persist on
@@ -132,11 +138,8 @@ theorem continuous_normClassicalPoint :
         (evalAtHom (powerBoundedPiEquiv k K a).val (powerBoundedPiEquiv k K a).property f)
         (evalAtHom (powerBoundedPiEquiv k K a₀).val (powerBoundedPiEquiv k K a₀).property f)]
     exact (IsUltrametricDist.norm_add_le_max _ _).trans (max_le hf_lt.le hfg)
-  rw [Set.mem_preimage, Function.comp_apply, normClassicalPoint_mem_basicOpen_iff]
-  change ‖evalAtHom (powerBoundedPiEquiv k K a).val (powerBoundedPiEquiv k K a).property f‖ ≤
-      ‖evalAtHom (powerBoundedPiEquiv k K a).val (powerBoundedPiEquiv k K a).property g‖ ∧
-    evalAtHom (powerBoundedPiEquiv k K a).val (powerBoundedPiEquiv k K a).property g ≠ 0
-  rw [hga]
+  rw [Set.mem_preimage, Function.comp_apply, normClassicalPoint_mem_basicOpen_iff,
+    ← evalAtHom_powerBoundedPiEquiv a f, ← evalAtHom_powerBoundedPiEquiv a g, hga]
   exact ⟨hfa, norm_ne_zero_iff.mp (hga ▸ hgpos.ne')⟩
 
 open scoped Classical in

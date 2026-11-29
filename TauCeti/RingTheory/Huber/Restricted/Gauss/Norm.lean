@@ -64,6 +64,10 @@ type or norm is introduced here.
   ultrametric norm, the Gauss-normed algebra of restricted series is a Tate ring.
 * `TauCeti.Huber.weightedSubring_powerBoundedSubring_eq`: over a nontrivially normed ultrametric
   field `K`, the power-bounded subring of `K⟨X₁, …, Xₙ⟩` is `K°⟨X₁, …, Xₙ⟩`.
+* `TauCeti.Huber.weightedSubringEquivUnitClosedBall`,
+  `TauCeti.Huber.coe_weightedSubringEquivUnitClosedBall`, and
+  `TauCeti.Huber.coe_weightedSubringEquivUnitClosedBall_symm`: canonical ring equivalence
+  `K°⟨X₁, …, Xₙ⟩ ≃+* K⟨X₁, …, Xₙ⟩°` for any ultrametric normed field `K`.
 * `TauCeti.Huber.exists_units_norm_mul_weightedC_eq_one`: every nonzero restricted series over
   an ultrametric normed field can be normalized to unit Gauss norm by a scalar unit.
 * `TauCeti.Huber.one_le_norm_weightedX_pow_sub_weightedX`: for `q > 1`, `Tᵢ ^ q - Tᵢ` has unit
@@ -526,6 +530,53 @@ theorem exists_units_norm_mul_weightedC_eq_one
       mul_inv_cancel₀ (norm_ne_zero_iff.mpr ha0)]
   · rw [Units.val_mk0, map_mul, norm_mul, restrictedMvPowerSeriesGaussEquiv_weightedC,
       MvPowerSeries.norm_algebraMap_isRestrictedSubring, norm_inv, ← ha_norm, div_eq_mul_inv]
+
+/-- **Unit-ball comparison for integral series.** The Gauss comparison restricts to a ring
+equivalence between the integral subring `K°⟨T₁, …, Tₙ⟩` and the Gauss unit ball
+`K⟨T₁, …, Tₙ⟩°`. -/
+noncomputable def weightedSubringEquivUnitClosedBall :
+    weightedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight
+        (powerBoundedSubring K) ≃+*
+      Subring.unitClosedBall (MvPowerSeries.IsRestricted.subring (R := K) (fun _ : Fin n ↦ 1)) :=
+  RingEquiv.ofRingHom
+    ((restrictedMvPowerSeriesGaussEquiv.toRingHom.comp
+        (weightedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight
+          (powerBoundedSubring K)).subtype).codRestrict _ fun f ↦
+      TauCeti.MvPowerSeries.mem_unitClosedBall_iff.mpr fun t ↦ by
+        simpa [weightMul_one_weight, mem_powerBoundedSubring, isPowerBounded_iff_norm_le_one] using
+          mem_weightedNhd.mp (mem_weightedSubring.mp f.property) t)
+    ((restrictedMvPowerSeriesGaussEquiv.symm.toRingHom.comp
+        (Subring.unitClosedBall (MvPowerSeries.IsRestricted.subring (R := K)
+          (fun _ : Fin n ↦ 1))).subtype).codRestrict _ fun g ↦
+      mem_weightedSubring.mpr <| mem_weightedNhd.mpr fun t ↦ by
+        simpa [weightMul_one_weight, mem_powerBoundedSubring, isPowerBounded_iff_norm_le_one] using
+          TauCeti.MvPowerSeries.mem_unitClosedBall_iff.mp g.property t)
+    (RingHom.ext fun g ↦ Subtype.ext (restrictedMvPowerSeriesGaussEquiv.apply_symm_apply g.val))
+    (RingHom.ext fun f ↦ Subtype.ext (restrictedMvPowerSeriesGaussEquiv.symm_apply_apply f.val))
+
+/-- `weightedSubringEquivUnitClosedBall` acts on the underlying restricted series via
+`restrictedMvPowerSeriesGaussEquiv`. -/
+@[simp]
+theorem coe_weightedSubringEquivUnitClosedBall
+    (f : weightedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight
+      (powerBoundedSubring K)) :
+    (weightedSubringEquivUnitClosedBall f :
+        MvPowerSeries.IsRestricted.subring (R := K) (fun _ : Fin n ↦ 1)) =
+      restrictedMvPowerSeriesGaussEquiv f.val :=
+  (rfl)
+
+/-- `weightedSubringEquivUnitClosedBall.symm` acts on the underlying restricted series via
+`restrictedMvPowerSeriesGaussEquiv.symm`. -/
+@[simp]
+theorem coe_weightedSubringEquivUnitClosedBall_symm
+    (g : Subring.unitClosedBall (MvPowerSeries.IsRestricted.subring (R := K)
+      (fun _ : Fin n ↦ 1))) :
+    ((weightedSubringEquivUnitClosedBall.symm g :
+        weightedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight
+          (powerBoundedSubring K)) :
+        weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight) =
+      restrictedMvPowerSeriesGaussEquiv.symm g.val :=
+  (rfl)
 
 end NormedField
 

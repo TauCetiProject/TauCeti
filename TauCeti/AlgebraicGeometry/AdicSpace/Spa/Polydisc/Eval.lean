@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Polydisc.Basic
 public import TauCeti.RingTheory.Huber.Restricted.Comparison.Eval
+public import TauCeti.RingTheory.Huber.WeightedEval.Subring
 
 /-!
 # Normed evaluation on the closed polydisc
@@ -15,7 +16,10 @@ This file compares Wedhorn's evaluation homomorphism `TauCeti.ValuationSpectrum.
 unit Tate algebra `A⟨T₁, …, Tₖ⟩` with the normed restricted evaluation
 `MvPowerSeries.restrictedEval₂` by specializing the Huber evaluation comparison in
 `TauCeti.RingTheory.Huber.Restricted.Comparison.Eval`, and transfers the Gauss-norm bound,
-Lipschitz continuity, and continuity in the evaluation argument to `evalAtHom`.
+Lipschitz continuity, and continuity in the evaluation argument to `evalAtHom`. Over a complete
+ultrametric normed field `K`, it also compares `evalAtHom` on integral series `K°⟨T₁, …, Tₖ⟩` with
+`TauCeti.Huber.weightedSubringEvalHom`, showing that evaluating a unit-bounded series at a
+power-bounded tuple stays power-bounded.
 
 ## Main results
 
@@ -27,6 +31,10 @@ Lipschitz continuity, and continuity in the evaluation argument to `evalAtHom`.
 * `TauCeti.ValuationSpectrum.lipschitzWith_evalAtHom_apply` and
   `TauCeti.ValuationSpectrum.continuous_evalAtHom_arg`: for fixed `f`, `a ↦ evalAtHom a.1 a.2 f`
   is Lipschitz and continuous on `(K°)ᵏ`.
+* `TauCeti.ValuationSpectrum.evalAtHom_eq_coe_weightedSubringEvalHom` and
+  `TauCeti.ValuationSpectrum.evalAtHom_mem_powerBoundedSubring_of_mem_weightedSubring`:
+  compatibility of `evalAtHom` with `weightedSubringEvalHom` and power-boundedness of integral
+  evaluations.
 
 ## References
 
@@ -105,6 +113,25 @@ theorem continuous_evalAtHom_arg
     Continuous fun a : {a : Fin k → K // ∀ i, IsPowerBounded (a i)} ↦
       evalAtHom a.val a.property f :=
   (lipschitzWith_evalAtHom_apply f).continuous
+
+/-- On unit-bounded series `f ∈ K°⟨T₁, …, Tₖ⟩`, `evalAtHom` agrees with `weightedSubringEvalHom`
+coerced from `K°` to `K`. -/
+theorem evalAtHom_eq_coe_weightedSubringEvalHom (a : Fin k → K) (ha : ∀ i, IsPowerBounded (a i))
+    (f : weightedSubring (fun _ : Fin k ↦ ({1} : Set K)) isWeightFamily_one_weight
+      (powerBoundedSubring K)) :
+    evalAtHom a ha f.val =
+      (weightedSubringEvalHom (fun i ↦ ⟨a i, mem_powerBoundedSubring.mpr (ha i)⟩) f : K) := by
+  rw [evalAtHom_eq_weightedEvalHom]
+  exact (coe_weightedSubringEvalHom (fun i ↦ ⟨a i, mem_powerBoundedSubring.mpr (ha i)⟩) f).symm
+
+/-- Evaluating a unit-bounded series at a power-bounded tuple yields a power-bounded element. -/
+theorem evalAtHom_mem_powerBoundedSubring_of_mem_weightedSubring
+    (a : Fin k → K) (ha : ∀ i, IsPowerBounded (a i))
+    (f : weightedSubring (fun _ : Fin k ↦ ({1} : Set K)) isWeightFamily_one_weight
+      (powerBoundedSubring K)) :
+    evalAtHom a ha f.val ∈ powerBoundedSubring K := by
+  rw [evalAtHom_eq_coe_weightedSubringEvalHom]
+  exact SetLike.coe_mem _
 
 end NormedField
 
