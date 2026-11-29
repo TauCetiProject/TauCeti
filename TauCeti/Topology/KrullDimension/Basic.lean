@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Homeomorph.Lemmas
 public import Mathlib.Topology.KrullDimension
+import Mathlib.Topology.LocalAtTarget
 
 /-!
 # Krull dimension of topological spaces: open covers and closed points
@@ -288,7 +289,7 @@ theorem Topology.IsInducing.height_apply_eq_height {X Y : Type*}
     [TopologicalSpace X] [TopologicalSpace Y] {f : X → Y}
     (hf : IsInducing f) (hs : SpecializingMap f) (x : X) : height (f x) = height x := by
   have hle {a b : X} : f a ≤ f b ↔ a ≤ b := hf.specializes_iff
-  have hlt {a b : X} : f a < f b ↔ a < b := and_congr hle (not_congr hle)
+  have hlt {a b : X} : f a < f b ↔ a < b := lt_iff_lt_of_le_iff_le' hle hle
   refine (height_eq_of_strictMono f (fun _ _ ↦ hlt.mpr) (fun a b hb ↦ ?_) x).symm
   obtain ⟨a', -, rfl⟩ := hs hb.le
   exact ⟨a', hlt.mp hb, rfl⟩
@@ -301,7 +302,7 @@ theorem Topology.IsInducing.coheight_apply_eq_coheight {X Y : Type*}
     [TopologicalSpace X] [TopologicalSpace Y] {f : X → Y}
     (hf : IsInducing f) (hg : GeneralizingMap f) (x : X) : coheight (f x) = coheight x := by
   have hle {a b : X} : f a ≤ f b ↔ a ≤ b := hf.specializes_iff
-  have hlt {a b : X} : f a < f b ↔ a < b := and_congr hle (not_congr hle)
+  have hlt {a b : X} : f a < f b ↔ a < b := lt_iff_lt_of_le_iff_le' hle hle
   refine (coheight_eq_of_strictMono f (fun _ _ ↦ hlt.mpr) (fun a b hb ↦ ?_) x).symm
   obtain ⟨a', -, rfl⟩ := hg hb.le
   exact ⟨a', hlt.mp hb, rfl⟩
@@ -316,13 +317,9 @@ theorem Topology.IsInducing.coheight_subtype_eq {X Y : Type*} [TopologicalSpace 
     [TopologicalSpace Y] {f : X → Y} (hf : IsInducing f) (hg : GeneralizingMap f) {T : Set X}
     {F : Set Y} (hTF : ∀ v, v ∈ T ↔ f v ∈ F) {x : X} (hx : x ∈ T) :
     coheight (⟨x, hx⟩ : T) = coheight (⟨f x, (hTF x).1 hx⟩ : F) := by
-  let g : T → F := fun v ↦ ⟨f v, (hTF v).1 v.property⟩
-  have hgi : IsInducing g :=
-    (IsInducing.of_comp_iff IsInducing.subtypeVal).mp (hf.comp IsInducing.subtypeVal)
+  obtain rfl : T = f ⁻¹' F := Set.ext hTF
   rw [← specializationPreorder_subtype, ← specializationPreorder_subtype]
-  refine (hgi.coheight_apply_eq_coheight (fun v b h ↦ ?_) ⟨x, hx⟩).symm
-  obtain ⟨a, ha, hab⟩ := hg ((subtype_specializes_iff _ _).mp h)
-  exact ⟨⟨a, (hTF a).2 (hab ▸ b.property)⟩, (subtype_specializes_iff _ _).mpr ha, Subtype.ext hab⟩
+  exact ((hf.restrictPreimage F).coheight_apply_eq_coheight (hg.restrictPreimage F) ⟨x, hx⟩).symm
 
 attribute [local instance] specializationPreorder in
 /-- A closed embedding preserves the height of a point in the specialization preorders: the
