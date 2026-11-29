@@ -46,8 +46,9 @@ exceptional-character argument for Frobenius's theorem.  That induction statemen
 
 A concrete Frobenius group is normally presented the other way round, as a semidirect product
 `G = N ⋊ H` with `H` acting on `N` without nonidentity fixed points, and that presentation is
-enough: `TauCeti.isTISubgroup_of_isComplement'_of_fixedPointFree` reads the trivial-intersection
-condition off it.
+enough: `TauCeti.isTISubgroup_of_sup_eq_top_of_fixedPointFree` reads the trivial-intersection
+condition off it, needing only `N ⊔ H = ⊤`, since the fixed-point hypothesis already forces
+`N ⊓ H = ⊥`.
 Conjugation by an element `g = n · t` outside `H` is conjugation by its `H`-part `t`, which stays
 inside `H`, followed by conjugation by its `N`-part `n`; so an element of `H` conjugated back into
 `H` commutes with `n`, and the fixed-point hypothesis leaves only the identity.  That is the
@@ -80,9 +81,9 @@ with the Frobenius kernel.
 * `TauCeti.IsTISet.ncard_conjugatesOfSet`: the `Set.ncard` identity
   `(Group.conjugatesOfSet S).ncard = |G : H| · |S|`, an actual count of the elements the conjugates
   of a trivial-intersection set cover when `H` has finite index and `S` is finite.
-* `TauCeti.isTISubgroup_of_isComplement'_of_fixedPointFree`: **a complement to a normal subgroup
+* `TauCeti.isTISubgroup_of_sup_eq_top_of_fixedPointFree`: **a supplement to a normal subgroup
   on which it acts without nonidentity fixed points is a trivial-intersection subgroup**, with
-  `TauCeti.isFrobeniusComplement_of_isComplement'_of_fixedPointFree` its bundled form for a proper
+  `TauCeti.isFrobeniusComplement_of_sup_eq_top_of_fixedPointFree` its bundled form for a proper
   nontrivial `H`.
 
 ## Implementation notes
@@ -482,70 +483,63 @@ theorem not_normal (hH : IsFrobeniusComplement H) : ¬H.Normal := by
 
 end IsFrobeniusComplement
 
-/-! ### Fixed-point-free complements -/
+/-! ### Fixed-point-free supplements -/
 
 section Semidirect
 
 variable {N : Subgroup G}
 
-/-- **A complement to a normal subgroup that acts on it without nonidentity fixed points is a
+/-- **A supplement to a normal subgroup that acts on it without nonidentity fixed points is a
 trivial-intersection subgroup.**  This is the elementary converse direction of Frobenius's
 theorem: where Frobenius's theorem *produces* a normal complement out of the trivial-intersection
-condition, here a normal complement is given and the trivial-intersection condition is read off
-its action.  It is the criterion a concrete Frobenius group, presented as a semidirect product
-`G = N ⋊ H`, is recognized by; `TauCeti.IsTISubgroup.coe_eq_frobeniusKernel_of_isComplement'`
-then identifies `N` as the Frobenius kernel. -/
-theorem isTISubgroup_of_isComplement'_of_fixedPointFree [N.Normal] (hNH : N.IsComplement' H)
+condition, here a normal subgroup `N` with `N ⊔ H = ⊤` is given and the trivial-intersection
+condition is read off the action of `H` on it.  Disjointness of `N` and `H` is not assumed: it
+follows from the fixed-point hypothesis, since an element of `N ⊓ H` is fixed by its own
+conjugation, so `H` is automatically a complement to `N`.  It is the criterion a concrete Frobenius
+group, presented as a semidirect product `G = N ⋊ H`, is recognized by;
+`TauCeti.IsTISubgroup.coe_eq_frobeniusKernel_of_isComplement'` then identifies `N` as the
+Frobenius kernel. -/
+theorem isTISubgroup_of_sup_eq_top_of_fixedPointFree [N.Normal] (hNH : N ⊔ H = ⊤)
     (hfpf : ∀ h : H, h ≠ 1 → MonoidHom.FixedPointFree (MulAut.conjNormal (h : G) : MulAut N)) :
     IsTISubgroup H := by
-  have hdisj : ∀ {y : G}, y ∈ N → y ∈ H → y = 1 := Subgroup.disjoint_def.mp hNH.disjoint
+  -- an element of `H` commuting with an element of `N` is trivial, or the latter is
+  have hfix : ∀ {y n : G}, y ∈ H → n ∈ N → Commute y n → y = 1 ∨ n = 1 := by
+    intro y n hy hn hyn
+    refine or_iff_not_imp_left.2 fun hy1 => congrArg Subtype.val (hfpf ⟨y, hy⟩ ?_ ⟨n, hn⟩ ?_)
+    · exact fun h1 => hy1 (congrArg Subtype.val h1)
+    · exact Subtype.ext (by rw [MulAut.conjNormal_apply, hyn.eq, mul_inv_cancel_right])
   intro g x hg hx hgx
   -- split `g` into its `N`-part `n` and its `H`-part `t`
-  obtain ⟨n, hn, t, ht, rfl⟩ :=
-    Set.mem_mul.mp (Set.eq_univ_iff_forall.mp (Subgroup.isComplement'_def.mp hNH).mul_eq g)
-  rw [SetLike.mem_coe] at hn ht
-  -- the `N`-part of `g` is nontrivial, since `g` itself is outside `H`
-  have hn1 : n ≠ 1 := fun h => hg (by rw [h, one_mul]; exact ht)
-  have hyH : t * x * t⁻¹ ∈ H := H.mul_mem (H.mul_mem ht hx) (H.inv_mem ht)
-  have hconj : n * (t * x * t⁻¹) * n⁻¹ ∈ H := by
-    have hrw : n * (t * x * t⁻¹) * n⁻¹ = n * t * x * (n * t)⁻¹ := by group
-    rw [hrw]
-    exact hgx
-  -- the commutator of `n` with `t x t⁻¹` lies in `N` by normality and in `H` by construction
-  have hcomm : n * (t * x * t⁻¹) * n⁻¹ * (t * x * t⁻¹)⁻¹ = 1 := by
-    refine hdisj ?_ (H.mul_mem hconj (H.inv_mem hyH))
-    have hrw : n * (t * x * t⁻¹) * n⁻¹ * (t * x * t⁻¹)⁻¹
-        = n * (t * x * t⁻¹ * n⁻¹ * (t * x * t⁻¹)⁻¹) := by group
-    rw [hrw]
-    exact N.mul_mem hn (‹N.Normal›.conj_mem n⁻¹ (N.inv_mem hn) (t * x * t⁻¹))
-  -- so `n` is a fixed point of conjugation by `t x t⁻¹`, which the hypothesis forbids
-  have hy1 : t * x * t⁻¹ = 1 := by
-    by_contra hne
-    have hfix : t * x * t⁻¹ * n * (t * x * t⁻¹)⁻¹ = n := by
-      have h0 : n * (t * x * t⁻¹) * n⁻¹ = t * x * t⁻¹ := mul_inv_eq_one.mp hcomm
-      have h1 : n * (t * x * t⁻¹) = t * x * t⁻¹ * n :=
-        calc n * (t * x * t⁻¹) = n * (t * x * t⁻¹) * n⁻¹ * n := by group
-          _ = t * x * t⁻¹ * n := by rw [h0]
-      rw [← h1]
-      group
-    refine hn1 (congrArg Subtype.val (hfpf ⟨t * x * t⁻¹, hyH⟩ ?_ ⟨n, hn⟩ ?_))
-    · exact fun hone => hne (congrArg Subtype.val hone)
-    · exact Subtype.ext (by rw [MulAut.conjNormal_apply]; exact hfix)
-  have h2 : t * x = t * 1 := by
-    rw [mul_one]
-    exact mul_inv_eq_one.mp hy1
-  exact mul_left_cancel h2
+  obtain ⟨n, hn, t, ht, rfl⟩ := Subgroup.mem_sup_of_normal_left.mp (hNH ▸ Subgroup.mem_top g)
+  have hy : t * x * t⁻¹ ∈ H := H.mul_mem (H.mul_mem ht hx) (H.inv_mem ht)
+  -- the commutator of `n` with `t x t⁻¹` lies in `N` by normality and in `H` by construction;
+  -- like any element, it commutes with itself, so `hfix` makes it trivial
+  have hcN : n * (t * x * t⁻¹) * n⁻¹ * (t * x * t⁻¹)⁻¹ ∈ N := by
+    convert N.mul_mem hn (‹N.Normal›.conj_mem n⁻¹ (N.inv_mem hn) (t * x * t⁻¹)) using 1
+    group
+  have hcH : n * (t * x * t⁻¹) * n⁻¹ * (t * x * t⁻¹)⁻¹ ∈ H := by
+    refine H.mul_mem ?_ (H.inv_mem hy)
+    convert hgx using 1
+    group
+  have hc : n * (t * x * t⁻¹) * n⁻¹ * (t * x * t⁻¹)⁻¹ = 1 :=
+    (hfix hcH hcN (Commute.refl _)).elim id id
+  -- so `n` commutes with `t x t⁻¹`, and as `n ≠ 1` (because `g ∉ H`) that element is trivial
+  have hcomm : Commute n (t * x * t⁻¹) := mul_inv_eq_iff_eq_mul.mp (mul_inv_eq_one.mp hc)
+  rcases hfix hy hn hcomm.symm with h1 | h1
+  · exact conj_eq_one_iff.mp h1
+  · exact absurd (by rw [h1, one_mul]; exact ht) hg
 
-/-- **A proper nontrivial fixed-point-free complement is a Frobenius complement.**  The
-trivial-intersection condition is `TauCeti.isTISubgroup_of_isComplement'_of_fixedPointFree`;
-properness and nontriviality are exactly what the bundled predicate adds. -/
-theorem isFrobeniusComplement_of_isComplement'_of_fixedPointFree [N.Normal]
-    (hNH : N.IsComplement' H) (hbot : H ≠ ⊥) (htop : H ≠ ⊤)
+/-- **A proper nontrivial fixed-point-free supplement to a normal subgroup is a Frobenius
+complement.**  The trivial-intersection condition is
+`TauCeti.isTISubgroup_of_sup_eq_top_of_fixedPointFree`; properness and nontriviality are exactly
+what the bundled predicate adds. -/
+theorem isFrobeniusComplement_of_sup_eq_top_of_fixedPointFree [N.Normal]
+    (hNH : N ⊔ H = ⊤) (hbot : H ≠ ⊥) (htop : H ≠ ⊤)
     (hfpf : ∀ h : H, h ≠ 1 → MonoidHom.FixedPointFree (MulAut.conjNormal (h : G) : MulAut N)) :
     IsFrobeniusComplement H where
   ne_bot := hbot
   ne_top := htop
-  isTISubgroup := isTISubgroup_of_isComplement'_of_fixedPointFree hNH hfpf
+  isTISubgroup := isTISubgroup_of_sup_eq_top_of_fixedPointFree hNH hfpf
 
 end Semidirect
 
