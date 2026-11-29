@@ -146,20 +146,25 @@ theorem weakSetIntegral_congr_set (hAB : A =ᵐ[μ] B) :
 
 /-- The weak set integral of the zero function vanishes. -/
 @[simp]
-theorem weakSetIntegral_zero (h0 : ∀ y, Integrable (fun s ↦ ι y ((0 : S → X) s)) μ) :
-    weakSetIntegral 0 ι h0 A = 0 := by
+theorem weakSetIntegral_zero :
+    weakSetIntegral (μ := μ) (0 : S → X) ι (fun _ ↦ by simp) A = (0 : StrongDual 𝕜 Y) := by
   ext y
   simp
 
+variable (hf hg) in
 /-- The weak set integral is additive in the function. -/
-theorem weakSetIntegral_add (hfg : ∀ y, Integrable (fun s ↦ ι y ((f + g) s)) μ) :
-    weakSetIntegral (f + g) ι hfg A = weakSetIntegral f ι hf A + weakSetIntegral g ι hg A := by
+theorem weakSetIntegral_add :
+    weakSetIntegral (μ := μ) (f + g) ι
+        (fun y ↦ by simp only [Pi.add_apply, map_add]; exact (hf y).add (hg y)) A =
+      weakSetIntegral f ι hf A + weakSetIntegral g ι hg A := by
   ext y
   simp [integral_add (hf y).integrableOn (hg y).integrableOn]
 
+variable (hf) in
 /-- The weak set integral is homogeneous in the function. -/
-theorem weakSetIntegral_smul (c : 𝕜) (hcf : ∀ y, Integrable (fun s ↦ ι y ((c • f) s)) μ) :
-    weakSetIntegral (c • f) ι hcf A = c • weakSetIntegral f ι hf A := by
+theorem weakSetIntegral_smul (c : 𝕜) :
+    weakSetIntegral (μ := μ) (c • f) ι (fun y ↦ by simpa using (hf y).const_mul c) A =
+      c • weakSetIntegral f ι hf A := by
   ext y
   simp [integral_const_mul]
 
@@ -196,9 +201,9 @@ theorem weakSetIntegral_comp (κ : Z →L[𝕜] Y) :
 `κ : V → Y` be a bounded linear map with `ι (κ v) = ι' v ∘ T`, so that `κ` is the adjoint of `T`
 restricted to the tests. Then the weak set integral of `T ∘ f` is that of `f` composed with `κ`. -/
 theorem weakSetIntegral_comp_left (T : X →L[𝕜] W) (ι' : V →L[𝕜] StrongDual 𝕜 W)
-    (κ : V →L[𝕜] Y) (hκ : ∀ v, ι (κ v) = (ι' v).comp T)
-    (hTf : ∀ v, Integrable (fun s ↦ ι' v ((T ∘ f) s)) μ) :
-    weakSetIntegral (T ∘ f) ι' hTf A = (weakSetIntegral f ι hf A).comp κ := by
+    (κ : V →L[𝕜] Y) (hκ : ∀ v, ι (κ v) = (ι' v).comp T) :
+    weakSetIntegral (μ := μ) (T ∘ f) ι' (fun v ↦ by simpa [hκ] using hf (κ v)) A =
+      (weakSetIntegral f ι hf A).comp κ := by
   ext v
   simp [hκ]
 
@@ -311,8 +316,8 @@ theorem dunfordSetIntegral_of_integrable [NormedSpace ℝ X] [CompleteSpace X]
 
 /-- The Dunford set integral of the zero function vanishes. -/
 @[simp]
-theorem dunfordSetIntegral_zero (h0 : WeaklyIntegrable 𝕜 (0 : S → X) μ) (A : Set S) :
-    dunfordSetIntegral 0 h0 A = 0 := by
+theorem dunfordSetIntegral_zero (A : Set S) :
+    dunfordSetIntegral (0 : S → X) (weaklyIntegrable_zero (𝕜 := 𝕜) (μ := μ)) A = 0 := by
   simp [dunfordSetIntegral_eq_weakSetIntegral]
 
 /-- The Dunford set integral is additive in the function. -/
@@ -321,13 +326,13 @@ theorem dunfordSetIntegral_add (hf : WeaklyIntegrable 𝕜 f μ) (hg : WeaklyInt
     dunfordSetIntegral (f + g) (hf.add hg) A =
       dunfordSetIntegral f hf A + dunfordSetIntegral g hg A := by
   simp only [dunfordSetIntegral_eq_weakSetIntegral]
-  exact weakSetIntegral_add _
+  exact weakSetIntegral_add _ _
 
 /-- The Dunford set integral is homogeneous in the function. -/
 theorem dunfordSetIntegral_smul (hf : WeaklyIntegrable 𝕜 f μ) (c : 𝕜) (A : Set S) :
     dunfordSetIntegral (c • f) (hf.const_smul c) A = c • dunfordSetIntegral f hf A := by
   simp only [dunfordSetIntegral_eq_weakSetIntegral]
-  exact weakSetIntegral_smul c _
+  exact weakSetIntegral_smul _ c
 
 /-- The Dunford set integral over `A` is invariant under almost-everywhere equality of functions
 on `A`. -/
@@ -412,25 +417,27 @@ variable {g : S → StrongDual 𝕜 X} {A B : Set S}
 
 /-- The weak-star set integral of the zero function vanishes. -/
 @[simp]
-theorem weakStarSetIntegral_zero (h0 : ∀ x, Integrable (fun s ↦ (0 : S → StrongDual 𝕜 X) s x) μ) :
-    weakStarSetIntegral 0 h0 A = 0 := by
+theorem weakStarSetIntegral_zero :
+    weakStarSetIntegral (μ := μ) (0 : S → StrongDual 𝕜 X) (fun _ ↦ by simp) A =
+      (0 : StrongDual 𝕜 X) := by
   ext x
   simp
 
 /-- The weak-star set integral is additive in the function. -/
 theorem weakStarSetIntegral_add (hf : ∀ x, Integrable (fun s ↦ f s x) μ)
-    (hg : ∀ x, Integrable (fun s ↦ g s x) μ) (hfg : ∀ x, Integrable (fun s ↦ (f + g) s x) μ) :
-    weakStarSetIntegral (f + g) hfg A =
+    (hg : ∀ x, Integrable (fun s ↦ g s x) μ) :
+    weakStarSetIntegral (μ := μ) (f + g)
+        (fun x ↦ by simp only [Pi.add_apply, add_apply]; exact (hf x).add (hg x)) A =
       weakStarSetIntegral f hf A + weakStarSetIntegral g hg A := by
   simp only [weakStarSetIntegral_eq_weakSetIntegral]
-  exact weakSetIntegral_add _
+  exact weakSetIntegral_add _ _
 
 /-- The weak-star set integral is homogeneous in the function. -/
-theorem weakStarSetIntegral_smul (hf : ∀ x, Integrable (fun s ↦ f s x) μ) (c : 𝕜)
-    (hcf : ∀ x, Integrable (fun s ↦ (c • f) s x) μ) :
-    weakStarSetIntegral (c • f) hcf A = c • weakStarSetIntegral f hf A := by
+theorem weakStarSetIntegral_smul (hf : ∀ x, Integrable (fun s ↦ f s x) μ) (c : 𝕜) :
+    weakStarSetIntegral (μ := μ) (c • f) (fun x ↦ by simpa using (hf x).const_mul c) A =
+      c • weakStarSetIntegral f hf A := by
   simp only [weakStarSetIntegral_eq_weakSetIntegral]
-  exact weakSetIntegral_smul c _
+  exact weakSetIntegral_smul _ c
 
 /-- The weak-star set integral over `A` is invariant under almost-everywhere equality of functions
 on `A`. -/
