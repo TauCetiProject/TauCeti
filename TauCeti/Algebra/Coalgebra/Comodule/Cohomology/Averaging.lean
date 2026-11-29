@@ -58,9 +58,12 @@ theorem signedContractLast_tmul (I : H →ₗ[R] R) (n : ℕ) (x : cochains R H 
 variable [Comodule R H M]
 
 /-- Integrating the last variable commutes with a morphism on the coefficient factor. -/
+-- Index this rule independently of the dependent cochain types in the coercions.
+@[simp]
 theorem signedContractLast_cochainsMap {N : Type v} [AddCommGroup N] [Module R N]
     [Comodule R H N] (f : Hom R H M N) (I : H →ₗ[R] R) (n : ℕ) (z : cochains R H M (n + 1)) :
-    signedContractLast N I n (cochainsMap f (n + 1) z) =
+    DFunLike.coe (F := no_index _) (α := no_index _) (signedContractLast N I n)
+        (DFunLike.coe (F := no_index _) (α := no_index _) (cochainsMap f (n + 1)) z) =
       cochainsMap f n (signedContractLast M I n z) := by
   rw [cochainsMap_succ]
   simp [signedContractLast]
@@ -227,11 +230,35 @@ theorem homotopyEquivFixed_homotopyInvHomId_hom {I : H →ₗ[R] R}
   unfold homotopyEquivFixed
   simp only [Homotopy.ofEq_hom, Pi.zero_apply]
 
+/-- Inclusion followed by projection is the identity on the fixed submodule complex. -/
+@[simp]
+theorem homotopyEquivFixed_inv_hom_id {I : H →ₗ[R] R}
+    (hI : I.IsLeftInvariantIntegral) (h1 : I 1 = 1) :
+    (homotopyEquivFixed M hI h1).inv ≫ (homotopyEquivFixed M hI h1).hom = 𝟙 _ := by
+  apply HomologicalComplex.hom_ext
+  intro n
+  have hzero : (homotopyEquivFixed M hI h1).homotopyInvHomId.hom = 0 := by
+    funext i j
+    simp
+  simpa only [hzero, map_zero, zero_add] using
+    (homotopyEquivFixed M hI h1).homotopyInvHomId.comm n
+
 end TauCeti.Comodule.Cohomology
 
 namespace TauCeti.Coalgebra.IsLinearlyReductive
 
 open Comodule.Cohomology
+
+/-- Signed integration against the normalized Sweedler integral gives a primitive of every
+positive-degree cocycle of a linearly reductive bialgebra. -/
+theorem d_signedContractLast_sweedlerIntegral_of_cocycle {k : Type u} [Field k]
+    {H : Type v} [Ring H] [Bialgebra k H] (hH : IsLinearlyReductive.{u, v, u} k H)
+    (M : Type v) [AddCommGroup M] [Module k M] [Comodule k H M] (n : ℕ)
+    {z : cochains k H M (n + 1)} (hz : d k H M (n + 1) z = 0) :
+    d k H M n (signedContractLast M (sweedlerIntegral hH.sSup_simpleCoefficientSubmodules_eq_top)
+      n z) = z := by
+  simpa using d_signedContractLast_of_cocycle M
+    (isLeftInvariantIntegral_sweedlerIntegral hH.sSup_simpleCoefficientSubmodules_eq_top) n hz
 
 /-- The positive-degree Hochschild cohomology of a linearly reductive bialgebra vanishes for
 every coefficient comodule. -/

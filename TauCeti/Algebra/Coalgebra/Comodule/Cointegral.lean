@@ -58,14 +58,10 @@ theorem fixedMap_comp_codRestrict_coactComponent (hI : IsLeftCointegral I) (h1 :
     f.fixedMap.comp (hI.isProj_coactComponent h1 M).codRestrict =
       (hI.isProj_coactComponent h1 N).codRestrict.comp f.toLinearMap := by
   refine LinearMap.ext fun m ↦ Subtype.ext ?_
-  -- `fixedMap` and `codRestrict` use the fixed subcomodule and its underlying submodule
-  -- respectively. Expose the pointwise compositions because rewriting cannot match those types.
-  change (f.fixedMap ((hI.isProj_coactComponent h1 M).codRestrict m) : N) =
-    ((hI.isProj_coactComponent h1 N).codRestrict (f m) : N)
-  refine (f.fixedMap_apply ((hI.isProj_coactComponent h1 M).codRestrict m)).trans ?_
-  change f ((hI.isProj_coactComponent h1 M).codRestrict m : M) = _
-  simp only [LinearMap.IsProj.codRestrict_apply, coactComponent_apply]
-  rw [← f.map_coact_apply, ← LinearMap.rTensor_def, LinearMap.tensorComponent_rTensor,
-    Hom.coe_toLinearMap]
+  calc
+    _ = f ((hI.isProj_coactComponent h1 M).codRestrict m) := f.fixedMap_apply _
+    _ = f (coactComponent I m) := congrArg f ((hI.isProj_coactComponent h1 M).codRestrict_apply m)
+    _ = coactComponent I (f m) := f.map_coactComponent I m
+    _ = _ := ((hI.isProj_coactComponent h1 N).codRestrict_apply (f m)).symm
 
 end TauCeti.IsLeftCointegral
