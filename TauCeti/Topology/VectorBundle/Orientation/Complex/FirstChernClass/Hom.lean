@@ -9,7 +9,7 @@ import TauCeti.Topology.VectorBundle.Orientation.Complex.DisjointZeros
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass
 public import TauCeti.Topology.VectorBundle.Hom
 import Mathlib.Analysis.Normed.Operator.Mul
-import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # First Chern classes and evaluation of line bundle homomorphisms
@@ -38,31 +38,8 @@ variable {B : Type} [TopologicalSpace B]
   [∀ b, Module ℂ (G b)] [∀ b, Module ℝ (G b)] [∀ b, IsScalarTower ℝ ℂ (G b)]
   [TopologicalSpace (TotalSpace F₂ G)] [FiberBundle F₂ G] [VectorBundle ℂ F₂ G]
 
-variable [∀ b, IsTopologicalAddGroup (E b)] [∀ b, ContinuousSMul ℂ (E b)]
-  [∀ b, IsTopologicalAddGroup (G b)] [∀ b, ContinuousSMul ℂ (G b)]
-
 local notation "F" => (F₁ →L[ℂ] F₂)
 local notation "V" => (fun b ↦ E b →L[ℂ] G b)
-
-private def continuousLinearEquivOfRankOne {X Y : Type} [TopologicalSpace X] [TopologicalSpace Y]
-    [AddCommGroup X] [AddCommGroup Y] [Module ℂ X] [Module ℂ Y]
-    [IsTopologicalAddGroup X] [IsTopologicalAddGroup Y] [ContinuousSMul ℂ X] [ContinuousSMul ℂ Y]
-    [T2Space X] [T2Space Y] (hX : finrank ℂ X = 1) (hY : finrank ℂ Y = 1)
-    (f : X →L[ℂ] Y) (hf : f ≠ 0) : X ≃L[ℂ] Y :=
-  have _hfinX := Module.finite_of_finrank_eq_succ hX
-  have _hfinY := Module.finite_of_finrank_eq_succ hY
-  have hn : f.toLinearMap ≠ 0 := fun h ↦ hf (ContinuousLinearMap.ext fun x ↦ DFunLike.congr_fun h x)
-  have hs := surjective_of_ne_zero_of_finrank_eq_one hY hn
-  have hi := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-    (hX.trans hY.symm)).mpr hs
-  (LinearEquiv.ofBijective f.toLinearMap ⟨hi, hs⟩).toContinuousLinearEquiv
-
-@[simp] private theorem continuousLinearEquivOfRankOne_apply {X Y : Type}
-    [TopologicalSpace X] [TopologicalSpace Y] [AddCommGroup X] [AddCommGroup Y]
-    [Module ℂ X] [Module ℂ Y] [IsTopologicalAddGroup X] [IsTopologicalAddGroup Y]
-    [ContinuousSMul ℂ X] [ContinuousSMul ℂ Y] [T2Space X] [T2Space Y]
-    (hX : finrank ℂ X = 1) (hY : finrank ℂ Y = 1) (f : X →L[ℂ] Y) (hf : f ≠ 0) (x : X) :
-    continuousLinearEquivOfRankOne hX hY f hf x = f x := rfl
 
 /-- For a continuous section of a complex line and a continuous Hom section into another complex
 line, disjoint closed sets containing the two zero sets give
@@ -70,12 +47,21 @@ line, disjoint closed sets containing the two zero sets give
 theorem firstChernClass_eq_add_firstChernClass_hom_of_disjoint
     (hn₁ : finrank ℂ F₁ = 1) (hn₂ : finrank ℂ F₂ = 1)
     {s : ∀ b, E b} {d : ∀ b, V b}
-    (hs : Continuous fun b ↦ TotalSpace.mk' F₁ b (s b))
-    (hd : Continuous fun b ↦ TotalSpace.mk' F b (d b))
-    {Z W : Set B} (hZ : IsClosed Z) (hW : IsClosed W) (hZW : Disjoint Z W)
-    (hs0 : ∀ b ∉ Z, s b ≠ 0) (hd0 : ∀ b ∉ W, d b ≠ 0) :
-    firstChernClass F₂ G = firstChernClass F₁ E + firstChernClass F V := by
+    (hs : Continuous fun b ↦ TotalSpace.mk' F₁ b (s b)) :
+    letI := VectorBundle.isTopologicalAddGroup ℂ F₁ E
+    letI := VectorBundle.continuousSMul ℂ F₁ E
+    letI := VectorBundle.isTopologicalAddGroup ℂ F₂ G
+    letI := VectorBundle.continuousSMul ℂ F₂ G
+    ∀ (_ : Continuous fun b ↦ TotalSpace.mk' F b (d b))
+      {Z W : Set B} (_ : IsClosed Z) (_ : IsClosed W) (_ : Disjoint Z W)
+      (_ : ∀ b ∉ Z, s b ≠ 0) (_ : ∀ b ∉ W, d b ≠ 0),
+      firstChernClass F₂ G = firstChernClass F₁ E + firstChernClass F V := by
   classical
+  intro hd Z W hZ hW hZW hs0 hd0
+  let := VectorBundle.isTopologicalAddGroup ℂ F₁ E
+  let := VectorBundle.continuousSMul ℂ F₁ E
+  let := VectorBundle.isTopologicalAddGroup ℂ F₂ G
+  let := VectorBundle.continuousSMul ℂ F₂ G
   have hE (b : B) : finrank ℂ (E b) = 1 := (VectorBundle.finrank_eq ℂ F₁ E b).trans hn₁
   have hG (b : B) : finrank ℂ (G b) = 1 := (VectorBundle.finrank_eq ℂ F₂ G b).trans hn₂
   let e₁ : F₁ ≃L[ℂ] ℂ := ContinuousLinearEquiv.ofFinrankEq (hn₁.trans (finrank_self ℂ).symm)
@@ -99,7 +85,7 @@ theorem firstChernClass_eq_add_firstChernClass_hom_of_disjoint
   let (b : B) : FiniteDimensional ℂ (V b) := VectorBundle.finiteDimensional ℂ F V b
   let (b : B) : FiniteDimensional ℂ (G b) := VectorBundle.finiteDimensional ℂ F₂ G b
   let e (b : B) : E b ≃L[ℂ] G b :=
-    if h : b ∉ W then continuousLinearEquivOfRankOne (hE b) (hG b) (d b) (hd0 b h)
+    if h : b ∉ W then (d b).continuousLinearEquivOfRankOne (hE b) (hG b) (hd0 b h)
     else ((VectorBundle.continuousLinearEquivAt ℂ F₁ E b).trans e₁).trans
       ((VectorBundle.continuousLinearEquivAt ℂ F₂ G b).trans e₂).symm
   have happ (b : B) (hb : b ∉ Z) : ContinuousLinearMap.apply ℂ (G b) (s b) ≠ 0 := by
@@ -110,8 +96,8 @@ theorem firstChernClass_eq_add_firstChernClass_hom_of_disjoint
       (DFunLike.congr_fun hz g.toContinuousLinearMap).trans (zero_apply _)
     exact hs0 b hb (g.injective (hz'.trans (map_zero g).symm))
   let a (b : B) : V b ≃L[ℂ] G b :=
-    if h : b ∉ Z then continuousLinearEquivOfRankOne (hV b) (hG b)
-      (ContinuousLinearMap.apply ℂ (G b) (s b)) (happ b h)
+    if h : b ∉ Z then (ContinuousLinearMap.apply ℂ (G b) (s b)).continuousLinearEquivOfRankOne
+      (hV b) (hG b) (happ b h)
     else ContinuousLinearEquiv.ofFinrankEq ((hV b).trans (hG b).symm)
   have he (b : B) (hb : b ∉ W) (v : E b) : e b v = d b v := by simp [e, hb]
   have ha (b : B) (hb : b ∉ Z) (v : V b) : a b v = v (s b) := by simp [a, hb]
