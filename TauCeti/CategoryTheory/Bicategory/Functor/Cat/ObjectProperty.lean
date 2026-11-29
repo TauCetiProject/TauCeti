@@ -7,7 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.Bicategory.Functor.Cat.ObjectProperty
 public import Mathlib.CategoryTheory.Bicategory.FunctorBicategory.Pseudo
-public import Mathlib.CategoryTheory.Bicategory.LocallyDiscrete
 
 /-!
 # Inverse images and lifts for pseudofunctor object properties
@@ -21,13 +20,13 @@ lifts through its inclusion. Postcomposition with the inclusion is fully faithfu
 
 public section
 
-open CategoryTheory Bicategory Opposite
+open CategoryTheory Bicategory
 
 namespace CategoryTheory.Pseudofunctor.ObjectProperty
 
-universe v v' u u'
+universe v v' u u' w
 
-variable {C : Type u} [Category.{v} C] {F G : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}}
+variable {B : Type u} [Bicategory.{w, v} B] {F G : B ⥤ᵖ Cat.{v', u'}}
 
 /-- The inverse image of an object property along a strong transformation, computed in each
 fibre category. -/
@@ -36,7 +35,7 @@ def inverseImage (Q : G.ObjectProperty) (η : StrongTrans F G) : F.ObjectPropert
 
 @[simp]
 lemma inverseImage_prop (Q : G.ObjectProperty) (η : StrongTrans F G)
-    (U : LocallyDiscrete Cᵒᵖ) (M : F.obj U) :
+    (U : B) (M : F.obj U) :
     (Q.inverseImage η).prop U M ↔ Q.prop U ((η.app U).toFunctor.obj M) :=
   Iff.rfl
 
@@ -45,7 +44,7 @@ lemma inverseImage_id (P : F.ObjectProperty) : P.inverseImage (StrongTrans.id F)
   (rfl)
 
 @[simp]
-lemma inverseImage_comp {H : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}}
+lemma inverseImage_comp {H : B ⥤ᵖ Cat.{v', u'}}
     (Q : H.ObjectProperty) (η : StrongTrans F G) (θ : StrongTrans G H) :
     Q.inverseImage (StrongTrans.vcomp η θ) = (Q.inverseImage θ).inverseImage η :=
   (rfl)
@@ -54,9 +53,6 @@ section
 
 open scoped Pseudofunctor.StrongTrans
 
-universe w
-
-variable {B : Type u} [Bicategory.{w, v} B] {F G : B ⥤ᵖ Cat.{v', u'}}
 variable (P : G.ObjectProperty) [P.IsClosedUnderMapObj]
 
 /-- Lift a strong transformation whose component functors land in the full subcategories. -/
