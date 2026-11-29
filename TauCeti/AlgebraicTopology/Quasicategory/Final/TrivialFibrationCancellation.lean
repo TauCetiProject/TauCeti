@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.Final
-import TauCeti.AlgebraicTopology.SimplicialSet.Coslice.RelativeTrivialFibration
+import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Slice
 import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.TrivialFibration
 
 /-!
@@ -14,10 +14,11 @@ import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.TrivialFi
 
 `SSet.isFinal_precomp_iff_of_rlp_monomorphisms` and
 `SSet.isFinal_postcomp_iff_of_rlp_monomorphisms` show that precomposition and
-postcomposition by a trivial fibration preserve and reflect finality. Both
-compare the pullbacks of coslices by trivial fibrations, using Mathlib's
-`MorphismProperty.rlp_isStableUnderBaseChange` and
-`SSet.coslice.rlp_monomorphisms_lift`.
+postcomposition by a trivial fibration preserve and reflect finality. Thus one can replace the
+source or target of a map along a trivial fibration when testing finality.
+Precomposition uses Mathlib's `MorphismProperty.pullbackLift_fst_snd`; postcomposition uses
+`SSet.coslice.rlp_monomorphisms_lift` to compare the comma simplicial sets over corresponding
+vertices.
 
 See Lurie's *Higher Topos Theory*, Theorem 4.1.3.1, for the coslice criterion for finality.
 -/
@@ -39,8 +40,7 @@ lemma isFinal_precomp_iff_of_rlp_monomorphisms {p : X ⟶ Y}
   rw [isFinal_iff, isFinal_iff]
   refine forall_congr' fun z ↦ ?_
   let q := coslice.π (const z : Δ[0] ⟶ Z)
-  have sq := (IsPullback.of_hasPullback (p ≫ f) q).of_bot' (IsPullback.of_hasPullback f q)
-  have hr := ((monomorphisms SSet.{u}).rlp).of_isPullback sq hp
+  have hr := ((monomorphisms SSet.{u}).rlp).pullbackLift_fst_snd q (v₂₂ := f) rfl hp
   exact @isWeaklyContractible_iff_of_isWeakHomotopyEquivalence _ _ _
     (isWeakHomotopyEquivalence_of_rlp_monomorphisms hr)
 
@@ -50,10 +50,7 @@ lemma isFinal_postcomp_iff_of_rlp_monomorphisms {f : X ⟶ Y} {p : Y ⟶ Z}
     IsFinal (f ≫ p) ↔ IsFinal f := by
   rw [isFinal_iff, isFinal_iff]
   have := isSplitEpi_of_rlp_monomorphisms hp
-  have hs : Function.Surjective (p.app (Opposite.op ⦋0⦌)) := by
-    intro z
-    exact ⟨(section_ p).app _ z, ConcreteCategory.congr_hom
-      (NatTrans.congr_app (IsSplitEpi.id p) _) z⟩
+  have hs : Function.Surjective (p.app (Opposite.op ⦋0⦌)) := surjective_of_epi _
   refine hs.forall.trans (forall_congr' fun y ↦ ?_)
   rw [← const_comp]
   let a : Δ[0] ⟶ Y := const y
@@ -71,5 +68,11 @@ lemma isFinal_postcomp_iff_of_rlp_monomorphisms {f : X ⟶ Y} {p : Y ⟶ Z}
     (coslice.rlp_monomorphisms_lift hp a)
   exact (@isWeaklyContractible_iff_of_isWeakHomotopyEquivalence _ _ _
     (isWeakHomotopyEquivalence_of_rlp_monomorphisms hr)).symm
+
+grind_pattern isFinal_precomp_iff_of_rlp_monomorphisms =>
+  IsFinal (p ≫ f), (monomorphisms SSet.{u}).rlp p
+
+grind_pattern isFinal_postcomp_iff_of_rlp_monomorphisms =>
+  IsFinal (f ≫ p), (monomorphisms SSet.{u}).rlp p
 
 end SSet
