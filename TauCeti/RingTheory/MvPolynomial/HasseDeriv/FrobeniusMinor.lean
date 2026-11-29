@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import TauCeti.LinearAlgebra.Matrix.Determinant.IdealDivisibility
-import Mathlib.Data.Nat.Choose.Sum
 import TauCeti.LinearAlgebra.Matrix.LDU
 import TauCeti.RingTheory.MvPolynomial.DerivativeIdealPow
 
@@ -57,21 +56,17 @@ theorem exists_det_one_mul_monomial_eq_frobenius {ι : Type*} {m n : ℕ} (p : �
       ⟨i.2.val + (h i - t.val), (Nat.add_le_add_left (Nat.sub_le _ _) _).trans_lt (hy i)⟩)
   let coeff (i : Fin m × Fin n) (t : ℕ) : R := (-1) ^ (h i - t) * (h i).choose t
   let U : Matrix (Fin m × Fin n) (Fin m × Fin n) R :=
-    Matrix.of fun i j ↦ ∑ t : Fin (h i), if index i t = j then coeff i t.val else 0
+    Matrix.of fun i ↦ ∑ t : Fin (h i), Pi.single (index i t) (coeff i t.val)
   have hzero (i j : Fin m × Fin n) (hij : j.2 ≤ i.2) : U i j = 0 := by
-    simp only [U, of_apply]
-    refine sum_eq_zero fun t _ ↦ ite_eq_right fun e ↦ ?_
+    simp only [U, of_apply, Finset.sum_apply]
+    refine sum_eq_zero fun t _ ↦ Pi.single_eq_of_ne (fun e ↦ ?_) _
     have he := congrArg (fun x : Fin m × Fin n ↦ x.2.val) e
     simp only [index] at he
     lia
   refine ⟨1 + U, ?_, ?_⟩
-  · have htri : (1 + U).BlockTriangular Prod.snd := by
-      refine fun i j (hlt : j.2 < i.2) ↦ ?_
-      have hne : i ≠ j := ne_of_apply_ne Prod.snd hlt.ne'
-      simp only [Matrix.add_apply, hzero i j hlt.le, Matrix.one_apply_ne hne, add_zero]
-    have hunitri : (1 + U).BlockUnitriangular Prod.snd := by
-      refine blockUnitriangular_iff.mpr ⟨htri, fun i j hij ↦ ?_⟩
-      rw [Matrix.add_apply, hzero i j hij.ge, add_zero]
+  · have hunitri : (1 + U).BlockUnitriangular Prod.snd := by
+      refine blockUnitriangular_of_apply_eq_one_apply_of_not_lt fun i j hij ↦ ?_
+      rw [Matrix.add_apply, hzero i j (le_of_not_gt hij), add_zero]
     exact hunitri.det_eq_one
   · rw [Matrix.add_mul, Matrix.one_mul]
     ext i j
@@ -90,12 +85,11 @@ theorem exists_det_one_mul_monomial_eq_frobenius {ι : Type*} {m n : ℕ} (p : �
           map_natCast, pow_add, pow_mul]
         ring
       · rw [mul_right_comm, ← pow_add, Nat.sub_add_cancel (hx i)]
-    simp only [Matrix.add_apply, Matrix.mul_apply, of_apply, U, hbinom, map_add, map_sum, map_smul,
-      Pi.add_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, sum_mul]
-    rw [sum_comm, add_comm]
-    congr 1
-    exact sum_congr rfl fun t _ ↦ by
-      simp only [ite_mul, zero_mul, sum_ite_eq, mem_univ, ite_true]
+    have hU : U i = ∑ t : Fin (h i), Pi.single (index i t) (coeff i t.val) :=
+      funext fun k ↦ Matrix.of_apply _ i k
+    simp only [Matrix.add_apply, Matrix.mul_apply', hU, of_apply, sum_dotProduct,
+      single_dotProduct, hbinom, map_add, map_sum, map_smul, Pi.add_apply, Finset.sum_apply,
+      Pi.smul_apply, smul_eq_mul, add_comm]
 
 /-- At points satisfying the Frobenius congruence, the determinant of any full-row ordinary jet
 minor is divisible by `p` to the sum of the row gains
