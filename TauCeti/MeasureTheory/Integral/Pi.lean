@@ -153,8 +153,9 @@ integral integrates `T` over the other coordinates with the `i`-th held at `a`. 
 only for integrability of `x ↦ T x * h (xᵢ)`; when moreover `T` itself is integrable and every
 factor is a probability measure, the partial integral is, for `P i`-almost every `a`, a version of
 the conditional expectation `E(T | Xᵢ = a)`. -/
-theorem integral_mul_comp_eval_eq (P : ∀ i, Measure (α i)) [∀ i, SigmaFinite (P i)]
-    {T : (∀ i, α i) → ℝ} (i : ι) [IsProbabilityMeasure (P i)] {h : α i → ℝ}
+theorem integral_mul_comp_eval_eq {𝕜 : Type*} [RCLike 𝕜] (P : ∀ i, Measure (α i))
+    [∀ i, SigmaFinite (P i)] {T : (∀ i, α i) → 𝕜} (i : ι) [IsProbabilityMeasure (P i)]
+    {h : α i → 𝕜}
     (hTh : Integrable (fun x ↦ T x * h (x i)) (Measure.pi P)) :
     ∫ x, T x * h (x i) ∂(Measure.pi P) =
       ∫ a, (∫ y, T (update y i a) ∂(Measure.pi P)) * h a ∂(P i) := by
@@ -207,8 +208,8 @@ measures, the Bochner integral of `x ↦ u (xⱼ) * v (xᵢ)` is the product of 
 `u` under `P j` and of `v` under `P i`. Only a.e. strong measurability is assumed: when `u` or
 `v` is not integrable, both sides are `0`. For square-integrable `u` and `v`, for which the
 covariance is defined, it says that `u (Xⱼ)` and `v (Xᵢ)` are uncorrelated. -/
-theorem integral_comp_eval_mul_comp_eval (P : ∀ i, Measure (α i))
-    [∀ i, IsProbabilityMeasure (P i)] {i j : ι} (hji : j ≠ i) {u : α j → ℝ} {v : α i → ℝ}
+theorem integral_comp_eval_mul_comp_eval {𝕜 : Type*} [RCLike 𝕜] (P : ∀ i, Measure (α i))
+    [∀ i, IsProbabilityMeasure (P i)] {i j : ι} (hji : j ≠ i) {u : α j → 𝕜} {v : α i → 𝕜}
     (hu : AEStronglyMeasurable u (P j)) (hv : AEStronglyMeasurable v (P i)) :
     ∫ x, u (x j) * v (x i) ∂(Measure.pi P) = (∫ a, u a ∂(P j)) * ∫ b, v b ∂(P i) := by
   rw [← integral_prod_mul]

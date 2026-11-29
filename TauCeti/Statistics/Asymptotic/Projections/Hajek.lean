@@ -206,7 +206,7 @@ theorem integral_hajekProjection_mul_comp_eval (P : ∀ i, Measure (α i))
   -- The centred conditional expectations `d j a = E(T | Xⱼ = a) - E T`.
   set d : ∀ j, α j → ℝ := fun j a ↦ ∫ y, T (update y j a) ∂μ - m with hd
   have hcL : ∀ j, MemLp (fun a ↦ ∫ y, T (update y j a) ∂μ) 2 (P j) :=
-    memLp_integral_update P hT
+    fun j ↦ memLp_integral_update P hT j
   have hdL : ∀ j, MemLp (d j) 2 (P j) := fun j ↦ (hcL j).sub (memLp_const m)
   have hgx : MemLp (fun x : ∀ i, α i ↦ g (x i)) 2 μ :=
     hg.comp_measurePreserving (measurePreserving_eval P i)
