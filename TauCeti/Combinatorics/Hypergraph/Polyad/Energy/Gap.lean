@@ -148,6 +148,14 @@ private theorem abs_relDensityOn_unionSupport_sub_ref_mul_card_le [Fintype κ₂
     ha₁
   linarith
 
+/-- Derive `η ≤ 1` when a nonnegative charge is bounded by `θ * #P.support` for a nonempty
+polyad `P`, with `0 < δ < 1` and `η + θ ≤ δ ^ 2`. -/
+private theorem le_one_of_nonneg_le_mul_card_support {P : Polyad3 S} (hPpos : P.support.Nonempty)
+    (hδ : 0 < δ) (hδ₁ : δ < 1) (hηθ : η + θ ≤ δ ^ 2) {q : ℝ} (hq₀ : 0 ≤ q)
+    (hq : q ≤ θ * #P.support) : η ≤ 1 := by
+  have hθ₀ : 0 ≤ θ := nonneg_of_mul_nonneg_left (hq₀.trans hq) (Nat.cast_pos.2 hPpos.card_pos)
+  nlinarith
+
 open Classical in
 /-- **Top regularity over a coarse polyad along a polyad map.** Let `π : Polyad3 T → Polyad3 S`
 assign coarse parents, and let `M = {x | Polyad3.ofTriple S x ≠ π (Polyad3.ofTriple T x)}`. Suppose
@@ -168,11 +176,8 @@ theorem isTopRegularOverPolyad_of_sum_polyadMap_le [Fintype κ₂']
       θ * #P.support) :
     H.IsTopRegularOverPolyad P δ r := by
   refine H.isTopRegularOverPolyad_of_abs_relDensityOn_sub_mul_card_le hδ hηθ fun hδ₁ hPpos c U ↦ ?_
-  have hθP : 0 ≤ θ * #P.support := by
-    refine le_trans ?_ (hP c)
-    positivity
-  have hθ₀ : 0 ≤ θ := nonneg_of_mul_nonneg_left hθP (Nat.cast_pos.2 hPpos.card_pos)
-  have hη₁ : η ≤ 1 := by nlinarith
+  have hη₁ : η ≤ 1 :=
+    le_one_of_nonneg_le_mul_card_support hPpos hδ hδ₁ hηθ (by positivity) (hP c)
   have h₁ := abs_relDensityOn_unionSupport_sub_ref_mul_card_le H π hη hη₁ U c
     (a := (H.relativeDensity c P : ℝ))
     (mod_cast H.relativeDensity_nonneg c P) (mod_cast H.relativeDensity_le_one c P)
@@ -197,11 +202,8 @@ theorem isTopRegularOverPolyad_of_sum_abs_relativeDensity_sub_le [Fintype κ₂'
       θ * #P.support) :
     H.IsTopRegularOverPolyad P δ r := by
   refine H.isTopRegularOverPolyad_of_abs_relDensityOn_sub_mul_card_le hδ hηθ fun hδ₁ hPpos c U ↦ ?_
-  have hθP : 0 ≤ θ * #P.support := by
-    refine le_trans ?_ (hP c)
-    positivity
-  have hθ₀ : 0 ≤ θ := nonneg_of_mul_nonneg_left hθP (Nat.cast_pos.2 hPpos.card_pos)
-  have hη₁ : η ≤ 1 := by nlinarith
+  have hη₁ : η ≤ 1 :=
+    le_one_of_nonneg_le_mul_card_support hPpos hδ hδ₁ hηθ (by positivity) (hP c)
   set W := unionSupport U
   set a' := Set.projIcc 0 1 zero_le_one (a c)
   have hclamp : ∑ Q : Polyad3 T with π Q = P, #Q.support * |(H.relativeDensity c Q : ℝ) - a'| ≤
