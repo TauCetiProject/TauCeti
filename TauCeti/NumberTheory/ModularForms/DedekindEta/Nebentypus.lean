@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.ModularForms.DiamondOperators
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 import TauCeti.NumberTheory.ModularForms.Basic
-import TauCeti.NumberTheory.ModularForms.DedekindEta.ScaledKronecker
+import TauCeti.NumberTheory.ModularForms.DedekindEta.Scaled.Kronecker
 import TauCeti.NumberTheory.ModularForms.Degeneracy.ConjScale
 
 /-!

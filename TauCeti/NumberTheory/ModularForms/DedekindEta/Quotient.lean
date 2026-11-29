@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.ModularForms.OrderAtInfty
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Width
-public import TauCeti.NumberTheory.ModularForms.DedekindEta.ScaledTransformation
+public import TauCeti.NumberTheory.ModularForms.DedekindEta.Scaled.Transformation
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.Complex.UpperHalfPlane.QExpansion.Order

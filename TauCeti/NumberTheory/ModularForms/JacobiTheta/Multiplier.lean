@@ -13,7 +13,7 @@ public import TauCeti.NumberTheory.LegendreSymbol.KroneckerSymbol
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Quotient
-import TauCeti.NumberTheory.ModularForms.DedekindEta.ScaledKronecker
+import TauCeti.NumberTheory.ModularForms.DedekindEta.Scaled.Kronecker
 import TauCeti.NumberTheory.ModularForms.JacobiTheta.EtaQuotient
 import TauCeti.NumberTheory.ModularForms.JacobiTheta.Product
 
