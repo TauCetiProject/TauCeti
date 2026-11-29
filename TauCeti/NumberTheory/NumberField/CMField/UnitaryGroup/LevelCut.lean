@@ -41,7 +41,7 @@ open scoped NumberField.AdeleRing
 
 open TauCeti TauCeti.finiteAdelicUnitaryGroup
 
-namespace OpenSubgroup
+namespace TauCeti.finiteAdelicUnitaryGroup
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -75,7 +75,7 @@ theorem convIndicator_mapDomain_cut_compl {R : Type*} [Semiring R]
     rw [hcoset]
     exact K.inv_mem (ha b hb)
   · intro b _
-    rw [mem_comap, proj_cut_of_notMem hSc b (by simpa using hw)]
+    rw [OpenSubgroup.mem_comap, proj_cut_of_notMem hSc b (by simpa using hw)]
     exact J.one_mem
 
-end OpenSubgroup
+end TauCeti.finiteAdelicUnitaryGroup
