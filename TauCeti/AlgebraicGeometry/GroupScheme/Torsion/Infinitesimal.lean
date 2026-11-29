@@ -105,6 +105,15 @@ private def tripleCombine {B : Type u} [CommRing B] (I : Ideal B) (hI : I ^ 2 = 
     tripleCombine I hI a b x = tripleTrd I x + a * (tripleFst I x - tripleTrd I x) +
       b * (tripleSnd I x - tripleTrd I x) := (rfl)
 
+private lemma tripleCombine_comp_tripleLift_apply {R B : Type u} [CommRing R] [CommRing B]
+    {I : Ideal B} (hI : I ^ 2 = ⊥) (a b : B) (f g h : R →+* B)
+    (h₁ : (Ideal.Quotient.mk I).comp f = (Ideal.Quotient.mk I).comp h)
+    (h₂ : (Ideal.Quotient.mk I).comp g = (Ideal.Quotient.mk I).comp h) (r : R) :
+    (tripleCombine I hI a b).comp (tripleLift I f g h h₁ h₂) r =
+      h r + a * (f r - h r) + b * (g r - h r) := by
+  simp only [RingHom.comp_apply, tripleCombine_apply, tripleFst, tripleSnd, tripleTrd,
+    Subring.subtype_apply, RingHom.coe_fst, RingHom.coe_snd, tripleLift_apply]
+
 private lemma triple_ringHom_ext {R B : Type u} [CommRing R] [CommRing B] {I : Ideal B}
     {f g : R →+* squareZeroTriple I}
     (h₁ : (tripleFst I).comp f = (tripleFst I).comp g)
@@ -131,25 +140,6 @@ private lemma surjective_specMap_tripleTrd {B : Type u} [CommRing B] (I : Ideal 
     simp only [ha, hb, sub_zero] at h₁₁ h₂₂
     exact Ideal.mem_bot.mpr (Subtype.ext (Prod.ext h₁₁ (Prod.ext h₂₂ (mul_eq_zero_of_left ha _))))
   exact inferInstanceAs (Surjective (Spec.map p))
-
-private lemma exists_unit_chart {K : Type u} [Field K]
-    (G : Grp (Over (Spec (.of K)))) :
-    ∃ (R : CommRingCat.{u}) (inc : Spec R ⟶ G.X.left), IsOpenImmersion inc ∧
-      Set.range (η[G.X].left : Spec (.of K) ⟶ G.X.left) ⊆ Set.range inc := by
-  obtain ⟨_, ⟨U, hU, rfl⟩, hmem, -⟩ := G.X.left.isBasis_affineOpens.exists_subset_of_mem_open
-    (Set.mem_univ (η[G.X].left (default : Spec (.of K)))) isOpen_univ
-  have hAff : IsAffineOpen (X := G.X.left) U := hU
-  let inc : Spec Γ(G.X.left, U) ⟶ G.X.left := hAff.isoSpec.inv ≫ Scheme.Opens.ι U
-  refine ⟨_, inc, inferInstance, ?_⟩
-  rintro _ ⟨x, rfl⟩
-  rw [Subsingleton.elim (α := Spec (.of K)) x default]
-  let w : (↑U : Scheme) := ⟨_, hmem⟩
-  refine ⟨hAff.isoSpec.hom w, ?_⟩
-  have hcomp : hAff.isoSpec.hom ≫ inc = Scheme.Opens.ι U := by simp [inc]
-  calc
-    _ = (hAff.isoSpec.hom ≫ inc) w := (Scheme.Hom.comp_apply _ _ w).symm
-    _ = Scheme.Opens.ι U w := congrArg (fun g : (↑U : Scheme) ⟶ G.X.left ↦ g w) hcomp
-    _ = _ := rfl
 
 private lemma tripleRing_spec_hom_ext {B R : CommRingCat.{u}} (I : Ideal B)
     {f g : Spec (.of (squareZeroTriple I)) ⟶ Spec R}
@@ -308,23 +298,7 @@ private lemma tripleCombine_comp_tripleDiagonal {B : Type u} [CommRing B] (I : I
     (tripleCombine I hI a b).comp (tripleDiagonal I) = RingHom.id B := by
   apply RingHom.ext
   intro x
-  simp [tripleDiagonal, tripleFst, tripleSnd, tripleTrd]
-
-private lemma combine_tripleLift_left {R B : Type u} [CommRing R] [CommRing B]
-    {I : Ideal B} (hI : I ^ 2 = ⊥) {a e : R →+* B}
-    (h : (Ideal.Quotient.mk I).comp a = (Ideal.Quotient.mk I).comp e) :
-    (tripleCombine I hI 1 1).comp (tripleLift I a e e h rfl) = a := by
-  apply RingHom.ext
-  intro r
-  simp [tripleFst, tripleSnd, tripleTrd]
-
-private lemma combine_tripleLift_right {R B : Type u} [CommRing R] [CommRing B]
-    {I : Ideal B} (hI : I ^ 2 = ⊥) {a e : R →+* B}
-    (h : (Ideal.Quotient.mk I).comp a = (Ideal.Quotient.mk I).comp e) :
-    (tripleCombine I hI 1 1).comp (tripleLift I e a e rfl h) = a := by
-  apply RingHom.ext
-  intro r
-  simp [tripleFst, tripleSnd, tripleTrd]
+  simp [tripleDiagonal, tripleCombine_comp_tripleLift_apply]
 
 private lemma chart_coordinates_mul {A B R : CommRingCat.{u}}
     (G : Grp (Over (Spec A))) {t : Spec B ⟶ Spec A} {I : Ideal B} (hI : I ^ 2 = ⊥)
@@ -358,9 +332,13 @@ private lemma chart_coordinates_mul {A B R : CommRingCat.{u}}
   let f := tripleCombine I hI 1 1
   let j := overTripleMap t I f (tripleCombine_comp_tripleDiagonal I hI 1 1)
   have hpx : j ≫ p = x := Over.OverMorphism.ext (by
-    rw [comp_chart G inc hp, combine_tripleLift_left hI hx, hc x])
+    have h : f.comp (tripleLift I (c x) (c 1) (c 1) hx rfl) = c x :=
+      RingHom.ext fun r ↦ by simp [f, tripleCombine_comp_tripleLift_apply]
+    rw [comp_chart G inc hp, h, hc x])
   have hqy : j ≫ q = y := Over.OverMorphism.ext (by
-    rw [comp_chart G inc hq, combine_tripleLift_right hI hy, hc y])
+    have h : f.comp (tripleLift I (c 1) (c y) (c 1) rfl hy) = c y :=
+      RingHom.ext fun r ↦ by simp [f, tripleCombine_comp_tripleLift_apply]
+    rw [comp_chart G inc hq, h, hc y])
   have heq : f.comp d = c (x * y) := inc.eq_of_specMap_comp_eq (by
     rw [← comp_chart G inc hd.symm f (tripleCombine_comp_tripleDiagonal I hI 1 1),
       MonObj.comp_mul, hpx, hqy, hc, Subgroup.coe_mul])
@@ -388,7 +366,8 @@ private lemma exists_scaled_coordinates {A B R : CommRingCat.{u}}
     intro r
     have he := RingHom.congr_fun hx r
     simp only [RingHom.comp_apply] at he
-    simp [d, f, tripleFst, tripleSnd, tripleTrd, he]
+    rw [RingHom.comp_apply, tripleCombine_comp_tripleLift_apply]
+    simp [he]
   have hred : quotientPointHom t I ≫ (j ≫ p) = 1 := by
     rw [← MonObj.comp_one (quotientPointHom t I)]
     apply Over.OverMorphism.ext
@@ -399,7 +378,7 @@ private lemma exists_scaled_coordinates {A B R : CommRingCat.{u}}
   let y : reductionKernel G t I := ⟨j ≫ p, MonoidHom.mem_ker.mpr hred⟩
   refine ⟨y, fun r ↦ ?_⟩
   have heq : c y = d := inc.eq_of_specMap_comp_eq ((hc y).trans hd)
-  simp [heq, d, f, tripleFst, tripleSnd, tripleTrd]
+  simp [heq, d, f, tripleCombine_comp_tripleLift_apply]
 
 /-- If an integer is a unit on an affine test scheme, multiplication by it is bijective on the
 kernel of reduction of points of a group scheme over a square-zero ideal. -/
@@ -411,13 +390,17 @@ public theorem bijective_zpow_ker_squareZero {K : Type u} [Field K]
     Function.Bijective (fun x : ((yonedaGrp.obj G).map j.op).hom.ker ↦ x ^ n) := by
   -- Name the subgroup in the statement using the same abbreviation as the coordinate lemmas.
   change Function.Bijective (fun x : reductionKernel G t I ↦ x ^ n)
-  obtain ⟨R, inc, hinc, hrange⟩ := exists_unit_chart G
+  let e := η[G.X].left (default : Spec (.of K))
+  let cover := G.X.left.affineOpenCover
+  let i := cover.idx e
+  let R := cover.X i
+  let inc : Spec R ⟶ G.X.left := cover.f i
   have he : Set.range (1 : Over.mk t ⟶ G.X).left ⊆ Set.range inc := by
     rintro _ ⟨w, rfl⟩
-    apply hrange
     -- The identity-valued point is the structure map followed by the unit section.
-    rw [Hom.one_def, Over.comp_left, Over.toUnit_left, Scheme.Hom.comp_apply]
-    exact ⟨t w, rfl⟩
+    rw [Hom.one_def, Over.comp_left, Over.toUnit_left, Scheme.Hom.comp_apply,
+      Subsingleton.elim ((Over.mk t).hom w) default]
+    exact cover.covers e
   choose c hc using chart_coordinates G hI inc he
   let D : reductionKernel G t I →* Multiplicative (R → B) :=
     { toFun := fun x ↦ Multiplicative.ofAdd (fun r ↦ c x r - c 1 r)

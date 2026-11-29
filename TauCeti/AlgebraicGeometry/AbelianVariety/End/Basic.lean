@@ -252,10 +252,7 @@ open scoped CategoryTheory.MonObj in
 /-- The underlying morphism of `[n]` is the `n`-th power map of the group scheme. -/
 @[simp] lemma toOverHom_mulBy (A : AbelianVariety K) (n : ℤ) :
     Hom.toOverHom (mulBy A n) = 𝟙 A.toOver ^ n := by
-  simp only [mulBy_eq_zpow, toOverHom_eq_forget₂Grp_map, CommGrp.forget₂Grp_map_hom]
-  rw [← Hom.homMulEquiv_apply, map_zpow, Grp.Hom.hom_hom_zpow]
-  simpa only [Hom.homMulEquiv_apply, toOverHom_eq_forget₂Grp_map, CommGrp.forget₂Grp_map_hom]
-    using congrArg (· ^ n) (Hom.toOverHom_id A)
+  rw [mulBy_eq_zpow, toOverHom_zpow, Hom.toOverHom_id]
 
 /-- `[0]` is the constant endomorphism through the unit section, the identity of the pointwise
 group law. -/
