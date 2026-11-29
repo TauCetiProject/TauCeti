@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.Topology.Algebra.ContinuousAffineMap
+import Mathlib.Algebra.Module.Torsion.Field
 
 /-!
 # Homogenization of continuous affine maps
@@ -131,23 +132,18 @@ theorem dense_setOf_ne_zero {𝕜 E F : Type*} [DivisionRing 𝕜] [TopologicalS
   by_cases hx : g x ≠ 0
   · exact subset_closure hx
   · rw [not_not] at hx
-    let γ : 𝕜 → E := fun t => t • (y - x) + x
-    have hγ_cont : Continuous γ := by fun_prop
-    have hγ0 : γ 0 = x := by simp [γ]
+    let γ : 𝕜 →ᴬ[𝕜] E := ContinuousAffineMap.lineMap x y
+    have hγ0 : γ 0 = x := by simp [γ, coe_lineMap_eq]
     have hmem : ∀ᶠ t in 𝓝[≠] (0 : 𝕜), γ t ∈ {z : E | g z ≠ 0} := by
       filter_upwards [self_mem_nhdsWithin] with t (ht : t ≠ 0)
       have hval : g (γ t) = t • g y := by
-        have hlin : g.toAffineMap.linear (y - x) = g y := by
-          have := g.toAffineMap.map_vadd x (y - x)
-          simpa [vadd_eq_add, sub_add_cancel, hx] using this.symm
-        have := g.toAffineMap.map_vadd x (t • (y - x))
-        simpa [γ, vadd_eq_add, hx, hlin] using this
+        dsimp only [γ]
+        rw [coe_lineMap_eq, apply_lineMap, AffineMap.lineMap_apply_module', hx, sub_zero, add_zero]
       rw [hval]
-      intro h0
-      exact hy (by simpa [ht] using congrArg (t⁻¹ • ·) h0)
+      exact smul_ne_zero ht hy
     have htend : Filter.Tendsto γ (𝓝[≠] (0 : 𝕜)) (𝓝 x) := by
       rw [← hγ0]
-      exact hγ_cont.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
+      exact γ.continuous.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
     exact mem_closure_of_tendsto htend hmem
 
 end ContinuousAffineMap

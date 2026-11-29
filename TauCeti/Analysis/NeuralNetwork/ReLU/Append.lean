@@ -72,25 +72,15 @@ theorem finAppendWidths_of_ne_zero {L : ℕ} (n : ℕ) (d₁ d₂ : Fin (L + 2) 
   rcases Fin.eq_succ_of_ne_zero hi with ⟨j, rfl⟩
   exact finAppendWidths_succ n d₁ d₂ j
 
-private theorem reluSpec_finAppendWidths_zero {L : ℕ} (n : ℕ) (d₁ d₂ : Fin (L + 2) → ℕ) :
-    (reluSpec (finAppendWidths n d₁ d₂)).width 0 = n :=
-  finAppendWidths_zero n d₁ d₂
-
-private theorem reluSpec_finAppendWidths_succ {L : ℕ} (n : ℕ) (d₁ d₂ : Fin (L + 2) → ℕ)
-    (i : Fin (L + 1)) :
-    (reluSpec (finAppendWidths n d₁ d₂)).width i.succ =
-      (reluSpec d₁).width i.succ + (reluSpec d₂).width i.succ :=
-  finAppendWidths_succ n d₁ d₂ i
-
 private def finAppendParamZero {n L : ℕ} {d₁ d₂ : Fin (L + 2) → ℕ}
     (h0₁ : (reluSpec d₁).width 0 = n) (h0₂ : (reluSpec d₂).width 0 = n)
     (θ₁ : (reluSpec d₁).Parameters) (θ₂ : (reluSpec d₂).Parameters) :
     Matrix (Fin ((reluSpec (finAppendWidths n d₁ d₂)).width (0 : Fin (L + 1)).succ))
         (Fin ((reluSpec (finAppendWidths n d₁ d₂)).width (0 : Fin (L + 1)).castSucc)) ℝ ×
       (Fin ((reluSpec (finAppendWidths n d₁ d₂)).width (0 : Fin (L + 1)).succ) → ℝ) :=
-  let eRow := (finCongr (reluSpec_finAppendWidths_succ n d₁ d₂ 0)).trans finSumFinEquiv.symm
+  let eRow := (finCongr (finAppendWidths_succ n d₁ d₂ 0)).trans finSumFinEquiv.symm
   let hd0 : (reluSpec (finAppendWidths n d₁ d₂)).width (0 : Fin (L + 1)).castSucc = n :=
-    reluSpec_finAppendWidths_zero n d₁ d₂
+    finAppendWidths_zero n d₁ d₂
   let h0₁' : (reluSpec d₁).width (0 : Fin (L + 1)).castSucc = n := h0₁
   let h0₂' : (reluSpec d₂).width (0 : Fin (L + 1)).castSucc = n := h0₂
   let W₁' := (θ₁ 0).1.submatrix (Equiv.refl _) (finCongr h0₁').symm
@@ -103,9 +93,9 @@ private def finAppendParamSucc {n L : ℕ} {d₁ d₂ : Fin (L + 2) → ℕ}
     Matrix (Fin ((reluSpec (finAppendWidths n d₁ d₂)).width k.succ.succ))
         (Fin ((reluSpec (finAppendWidths n d₁ d₂)).width k.succ.castSucc)) ℝ ×
       (Fin ((reluSpec (finAppendWidths n d₁ d₂)).width k.succ.succ) → ℝ) :=
-  let eRow := (finCongr (reluSpec_finAppendWidths_succ n d₁ d₂ k.succ)).trans finSumFinEquiv.symm
+  let eRow := (finCongr (finAppendWidths_succ n d₁ d₂ k.succ)).trans finSumFinEquiv.symm
   let eCol :=
-    (finCongr (reluSpec_finAppendWidths_succ n d₁ d₂ k.castSucc)).trans finSumFinEquiv.symm
+    (finCongr (finAppendWidths_succ n d₁ d₂ k.castSucc)).trans finSumFinEquiv.symm
   ((Matrix.fromBlocks (θ₁ k.succ).1 0 0 (θ₂ k.succ).1).submatrix eRow eCol,
     Sum.elim (θ₁ k.succ).2 (θ₂ k.succ).2 ∘ eRow)
 
@@ -127,63 +117,131 @@ private theorem finAppendParams_succ {n L : ℕ} {d₁ d₂ : Fin (L + 2) → �
     finAppendParams h0₁ h0₂ θ₁ θ₂ k.succ = finAppendParamSucc θ₁ θ₂ k :=
   Fin.cons_succ _ _ k
 
+private theorem finAppendParamZero_affine {n L : ℕ} {d₁ d₂ : Fin (L + 2) → ℕ}
+    (h0₁ : (reluSpec d₁).width 0 = n) (h0₂ : (reluSpec d₂).width 0 = n)
+    (θ₁ : (reluSpec d₁).Parameters) (θ₂ : (reluSpec d₂).Parameters) (x : Fin n → ℝ)
+    (hd0 : (reluSpec (finAppendWidths n d₁ d₂)).width (0 : Fin (L + 1)).castSucc = n) :
+    ((finAppendParams h0₁ h0₂ θ₁ θ₂ 0).1 *ᵥ (fun i => x (Fin.cast hd0 i)) +
+        (finAppendParams h0₁ h0₂ θ₁ θ₂ 0).2) =
+      Sum.elim ((θ₁ 0).1 *ᵥ (fun i => x (Fin.cast h0₁ i)) + (θ₁ 0).2)
+        ((θ₂ 0).1 *ᵥ (fun i => x (Fin.cast h0₂ i)) + (θ₂ 0).2) ∘
+        ((finCongr (finAppendWidths_succ n d₁ d₂ 0)).trans finSumFinEquiv.symm) := by
+  rw [finAppendParams_zero]; dsimp only [finAppendParamZero]
+  let eRow := (finCongr (finAppendWidths_succ n d₁ d₂ 0)).trans finSumFinEquiv.symm
+  let W₁' : Matrix (Fin (d₁ (0 : Fin (L + 1)).succ)) (Fin n) ℝ :=
+    (θ₁ 0).1.submatrix (Equiv.refl _) (finCongr h0₁).symm
+  let W₂' : Matrix (Fin (d₂ (0 : Fin (L + 1)).succ)) (Fin n) ℝ :=
+    (θ₂ 0).1.submatrix (Equiv.refl _) (finCongr h0₂).symm
+  have hsub0 : (Matrix.fromRows W₁' W₂').submatrix eRow (finCongr hd0) *ᵥ
+      (fun i => x (Fin.cast hd0 i)) =
+      (Matrix.fromRows W₁' W₂' *ᵥ
+        ((fun i => x (Fin.cast hd0 i)) ∘ ⇑(finCongr hd0).symm)) ∘ ⇑eRow :=
+    Matrix.submatrix_mulVec_equiv (Matrix.fromRows W₁' W₂') _ eRow (finCongr hd0)
+  have hx_comp : (fun i => x (Fin.cast hd0 i)) ∘ ⇑(finCongr hd0).symm = x := rfl
+  have hsub1 : W₁' *ᵥ x =
+      ((θ₁ 0).1 *ᵥ (x ∘ ⇑(finCongr h0₁))) ∘
+        ⇑(Equiv.refl (Fin (d₁ (0 : Fin (L + 1)).succ))) :=
+    Matrix.submatrix_mulVec_equiv (θ₁ 0).1 x (Equiv.refl _) (finCongr h0₁).symm
+  have hsub2 : W₂' *ᵥ x =
+      ((θ₂ 0).1 *ᵥ (x ∘ ⇑(finCongr h0₂))) ∘
+        ⇑(Equiv.refl (Fin (d₂ (0 : Fin (L + 1)).succ))) :=
+    Matrix.submatrix_mulVec_equiv (θ₂ 0).1 x (Equiv.refl _) (finCongr h0₂).symm
+  have hlhs : (Matrix.fromRows W₁' W₂').submatrix eRow (finCongr hd0) *ᵥ
+      (fun i => x (Fin.cast hd0 i)) =
+      Sum.elim ((θ₁ 0).1 *ᵥ (fun i => x (Fin.cast h0₁ i)))
+        ((θ₂ 0).1 *ᵥ (fun i => x (Fin.cast h0₂ i))) ∘ ⇑eRow := by
+    rw [hsub0, hx_comp, Matrix.fromRows_mulVec, hsub1, hsub2]; rfl
+  change ((Matrix.fromRows W₁' W₂').submatrix eRow (finCongr hd0) *ᵥ
+      (fun i => x (Fin.cast hd0 i))) + Sum.elim (θ₁ 0).2 (θ₂ 0).2 ∘ ⇑eRow = _
+  rw [hlhs]
+  exact (congrArg (· ∘ ⇑eRow)
+    (Sum.elim_add_add ((θ₁ 0).1 *ᵥ (fun i => x (Fin.cast h0₁ i))) (θ₁ 0).2
+      ((θ₂ 0).1 *ᵥ (fun i => x (Fin.cast h0₂ i))) (θ₂ 0).2)).symm
+
 private theorem finAppendParams_evalPrefix_zero {n L : ℕ} {d₁ d₂ : Fin (L + 2) → ℕ}
     (h0₁ : (reluSpec d₁).width 0 = n) (h0₂ : (reluSpec d₂).width 0 = n)
     (θ₁ : (reluSpec d₁).Parameters) (θ₂ : (reluSpec d₂).Parameters) (x : Fin n → ℝ) :
     (reluSpec (finAppendWidths n d₁ d₂)).evalPrefix (finAppendParams h0₁ h0₂ θ₁ θ₂)
-        (fun i => x (Fin.cast (reluSpec_finAppendWidths_zero n d₁ d₂) i)) (0 : Fin (L + 1)).succ =
+        (fun i => x (Fin.cast (finAppendWidths_zero n d₁ d₂) i)) (0 : Fin (L + 1)).succ =
       Sum.elim
         ((reluSpec d₁).evalPrefix θ₁ (fun i => x (Fin.cast h0₁ i)) (0 : Fin (L + 1)).succ)
         ((reluSpec d₂).evalPrefix θ₂ (fun i => x (Fin.cast h0₂ i)) (0 : Fin (L + 1)).succ) ∘
-        ((finCongr (reluSpec_finAppendWidths_succ n d₁ d₂ 0)).trans finSumFinEquiv.symm) := by
-  have hd_succ := reluSpec_finAppendWidths_succ n d₁ d₂
+        ((finCongr (finAppendWidths_succ n d₁ d₂ 0)).trans finSumFinEquiv.symm) := by
   have hd0 : (reluSpec (finAppendWidths n d₁ d₂)).width (0 : Fin (L + 1)).castSucc = n :=
-    reluSpec_finAppendWidths_zero n d₁ d₂
-  have h0₁' : (reluSpec d₁).width (0 : Fin (L + 1)).castSucc = n := h0₁
-  have h0₂' : (reluSpec d₂).width (0 : Fin (L + 1)).castSucc = n := h0₂
+    finAppendWidths_zero n d₁ d₂
   have h0_eval : (reluSpec (finAppendWidths n d₁ d₂)).evalPrefix
       (finAppendParams h0₁ h0₂ θ₁ θ₂)
-      (fun i => x (Fin.cast (reluSpec_finAppendWidths_zero n d₁ d₂) i))
-      (0 : Fin (L + 1)).castSucc =
+      (fun i => x (Fin.cast (finAppendWidths_zero n d₁ d₂) i)) (0 : Fin (L + 1)).castSucc =
       fun i => x (Fin.cast hd0 i) := by
-    ext i; simp [Fin.castSucc_zero]
+    ext i; simp only [Fin.castSucc_zero, MLPSpec.evalPrefix_zero]; exact congrArg x (Fin.ext rfl)
   have hx₁ : (reluSpec d₁).evalPrefix θ₁
       (fun i => x (Fin.cast h0₁ i)) (0 : Fin (L + 1)).castSucc =
-      fun i => x (Fin.cast h0₁' i) := by ext i; simp [Fin.castSucc_zero]
+      fun i => x (Fin.cast h0₁ i) := by
+    ext i; simp [Fin.castSucc_zero]
   have hx₂ : (reluSpec d₂).evalPrefix θ₂
       (fun i => x (Fin.cast h0₂ i)) (0 : Fin (L + 1)).castSucc =
-      fun i => x (Fin.cast h0₂' i) := by ext i; simp [Fin.castSucc_zero]
-  have hW : ((finAppendParams h0₁ h0₂ θ₁ θ₂ 0).1 *ᵥ (fun i => x (Fin.cast hd0 i)) +
-        (finAppendParams h0₁ h0₂ θ₁ θ₂ 0).2) =
-      Sum.elim ((θ₁ 0).1 *ᵥ (fun i => x (Fin.cast h0₁' i)) + (θ₁ 0).2)
-        ((θ₂ 0).1 *ᵥ (fun i => x (Fin.cast h0₂' i)) + (θ₂ 0).2) ∘
-        ((finCongr (hd_succ 0)).trans finSumFinEquiv.symm) := by
-    rw [finAppendParams_zero]; dsimp only [finAppendParamZero]
-    rw [Matrix.submatrix_mulVec_equiv _ _ ((finCongr (hd_succ 0)).trans finSumFinEquiv.symm)
-      (finCongr hd0)]
-    have hx_comp : (fun i => x (Fin.cast hd0 i)) ∘ ⇑(finCongr hd0).symm = x := rfl
-    rw [hx_comp, Matrix.fromRows_mulVec,
-      Matrix.submatrix_mulVec_equiv (θ₁ 0).1 x (Equiv.refl _) (finCongr h0₁').symm,
-      Matrix.submatrix_mulVec_equiv (θ₂ 0).1 x (Equiv.refl _) (finCongr h0₂').symm]
-    simp only [Equiv.symm_symm, Equiv.coe_refl, Function.comp_id]
-    exact (congrArg (· ∘ ((finCongr (hd_succ 0)).trans finSumFinEquiv.symm))
-      (Sum.elim_add_add ((θ₁ 0).1 *ᵥ (fun i => x (Fin.cast h0₁' i))) (θ₁ 0).2
-        ((θ₂ 0).1 *ᵥ (fun i => x (Fin.cast h0₂' i))) (θ₂ 0).2)).symm
+      fun i => x (Fin.cast h0₂ i) := by
+    ext i; simp [Fin.castSucc_zero]
   have hs₁ : (reluSpec (finAppendWidths n d₁ d₂)).layerActivation 0 ∘
-      ((θ₁ 0).1 *ᵥ (fun i => x (Fin.cast h0₁' i)) + (θ₁ 0).2) =
+      ((θ₁ 0).1 *ᵥ (fun i => x (Fin.cast h0₁ i)) + (θ₁ 0).2) =
       (reluSpec d₁).evalPrefix θ₁ (fun i => x (Fin.cast h0₁ i)) (0 : Fin (L + 1)).succ := by
     rw [layerActivation_reluSpec_eq (finAppendWidths n d₁ d₂) d₁ Iff.rfl, MLPSpec.evalPrefix_succ,
       hx₁]; rfl
   have hs₂ : (reluSpec (finAppendWidths n d₁ d₂)).layerActivation 0 ∘
-      ((θ₂ 0).1 *ᵥ (fun i => x (Fin.cast h0₂' i)) + (θ₂ 0).2) =
+      ((θ₂ 0).1 *ᵥ (fun i => x (Fin.cast h0₂ i)) + (θ₂ 0).2) =
       (reluSpec d₂).evalPrefix θ₂ (fun i => x (Fin.cast h0₂ i)) (0 : Fin (L + 1)).succ := by
     rw [layerActivation_reluSpec_eq (finAppendWidths n d₁ d₂) d₂ Iff.rfl, MLPSpec.evalPrefix_succ,
       hx₂]; rfl
   rw [MLPSpec.evalPrefix_succ, h0_eval]
   simp_rw [← Pi.add_apply]
-  rw [hW]
+  rw [finAppendParamZero_affine h0₁ h0₂ θ₁ θ₂ x hd0]
   change ((reluSpec (finAppendWidths n d₁ d₂)).layerActivation 0 ∘ Sum.elim _ _) ∘ _ = _
-  rw [Sum.comp_elim, hs₁, hs₂]
+  rw [Sum.comp_elim, hs₁, hs₂]; rfl
+
+private theorem finAppendParamSucc_affine {n L : ℕ} {d₁ d₂ : Fin (L + 2) → ℕ}
+    (h0₁ : (reluSpec d₁).width 0 = n) (h0₂ : (reluSpec d₂).width 0 = n)
+    (θ₁ : (reluSpec d₁).Parameters) (θ₂ : (reluSpec d₂).Parameters) (x : Fin n → ℝ) (k : Fin L)
+    (hih_cast : (reluSpec (finAppendWidths n d₁ d₂)).evalPrefix
+          (finAppendParams h0₁ h0₂ θ₁ θ₂)
+          (fun i => x (Fin.cast (finAppendWidths_zero n d₁ d₂) i)) k.succ.castSucc =
+        Sum.elim ((reluSpec d₁).evalPrefix θ₁ (fun i => x (Fin.cast h0₁ i)) k.castSucc.succ)
+          ((reluSpec d₂).evalPrefix θ₂ (fun i => x (Fin.cast h0₂ i)) k.castSucc.succ) ∘
+          ((finCongr (finAppendWidths_succ n d₁ d₂ k.castSucc)).trans finSumFinEquiv.symm)) :
+    ((finAppendParams h0₁ h0₂ θ₁ θ₂ k.succ).1 *ᵥ
+        (reluSpec (finAppendWidths n d₁ d₂)).evalPrefix
+          (finAppendParams h0₁ h0₂ θ₁ θ₂)
+          (fun i => x (Fin.cast (finAppendWidths_zero n d₁ d₂) i)) k.succ.castSucc +
+        (finAppendParams h0₁ h0₂ θ₁ θ₂ k.succ).2) =
+      Sum.elim ((θ₁ k.succ).1 *ᵥ (reluSpec d₁).evalPrefix θ₁
+          (fun i => x (Fin.cast h0₁ i)) k.succ.castSucc + (θ₁ k.succ).2)
+        ((θ₂ k.succ).1 *ᵥ (reluSpec d₂).evalPrefix θ₂
+          (fun i => x (Fin.cast h0₂ i)) k.succ.castSucc + (θ₂ k.succ).2) ∘
+        ((finCongr (finAppendWidths_succ n d₁ d₂ k.succ)).trans finSumFinEquiv.symm) := by
+  rw [finAppendParams_succ, hih_cast]; dsimp only [finAppendParamSucc]
+  let eRow := (finCongr (finAppendWidths_succ n d₁ d₂ k.succ)).trans finSumFinEquiv.symm
+  let eCol := (finCongr (finAppendWidths_succ n d₁ d₂ k.castSucc)).trans finSumFinEquiv.symm
+  let M₁ : Matrix (Fin (d₁ k.succ.succ)) (Fin (d₁ k.succ.castSucc)) ℝ := (θ₁ k.succ).1
+  let M₂ : Matrix (Fin (d₂ k.succ.succ)) (Fin (d₂ k.succ.castSucc)) ℝ := (θ₂ k.succ).1
+  let v₁ : Fin (d₁ k.succ.castSucc) → ℝ :=
+    (reluSpec d₁).evalPrefix θ₁ (fun i => x (Fin.cast h0₁ i)) k.castSucc.succ
+  let v₂ : Fin (d₂ k.succ.castSucc) → ℝ :=
+    (reluSpec d₂).evalPrefix θ₂ (fun i => x (Fin.cast h0₂ i)) k.castSucc.succ
+  have hsub :
+      (Matrix.fromBlocks M₁ 0 0 M₂).submatrix eRow eCol *ᵥ (Sum.elim v₁ v₂ ∘ ⇑eCol) =
+        (Matrix.fromBlocks M₁ 0 0 M₂ *ᵥ
+          ((Sum.elim v₁ v₂ ∘ ⇑eCol) ∘ ⇑eCol.symm)) ∘ ⇑eRow :=
+    Matrix.submatrix_mulVec_equiv (Matrix.fromBlocks M₁ 0 0 M₂) _ eRow eCol
+  change
+    (Matrix.fromBlocks M₁ 0 0 M₂).submatrix eRow eCol *ᵥ (Sum.elim v₁ v₂ ∘ ⇑eCol) +
+        Sum.elim (θ₁ k.succ).2 (θ₂ k.succ).2 ∘ ⇑eRow = _
+  rw [hsub, Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id, Matrix.fromBlocks_mulVec]
+  simp only [Matrix.zero_mulVec, add_zero, zero_add, Sum.elim_comp_inl, Sum.elim_comp_inr]
+  exact (congrArg (· ∘ ⇑eRow)
+    (Sum.elim_add_add
+      ((θ₁ k.succ).1 *ᵥ (reluSpec d₁).evalPrefix θ₁ (fun i => x (Fin.cast h0₁ i)) k.succ.castSucc)
+      (θ₁ k.succ).2
+      ((θ₂ k.succ).1 *ᵥ (reluSpec d₂).evalPrefix θ₂ (fun i => x (Fin.cast h0₂ i)) k.succ.castSucc)
+      (θ₂ k.succ).2)).symm
 
 private theorem finAppendParams_evalPrefix_succ {n L : ℕ} {d₁ d₂ : Fin (L + 2) → ℕ}
     (h0₁ : (reluSpec d₁).width 0 = n) (h0₂ : (reluSpec d₂).width 0 = n)
@@ -191,46 +249,24 @@ private theorem finAppendParams_evalPrefix_succ {n L : ℕ} {d₁ d₂ : Fin (L 
     (x : Fin n → ℝ) (k : Fin L)
     (ih : (reluSpec (finAppendWidths n d₁ d₂)).evalPrefix
           (finAppendParams h0₁ h0₂ θ₁ θ₂)
-          (fun i => x (Fin.cast (reluSpec_finAppendWidths_zero n d₁ d₂) i)) k.castSucc.succ =
+          (fun i => x (Fin.cast (finAppendWidths_zero n d₁ d₂) i)) k.castSucc.succ =
         Sum.elim ((reluSpec d₁).evalPrefix θ₁ (fun i => x (Fin.cast h0₁ i)) k.castSucc.succ)
           ((reluSpec d₂).evalPrefix θ₂ (fun i => x (Fin.cast h0₂ i)) k.castSucc.succ) ∘
-          ((finCongr (reluSpec_finAppendWidths_succ n d₁ d₂ k.castSucc)).trans
+          ((finCongr (finAppendWidths_succ n d₁ d₂ k.castSucc)).trans
             finSumFinEquiv.symm)) :
     (reluSpec (finAppendWidths n d₁ d₂)).evalPrefix (finAppendParams h0₁ h0₂ θ₁ θ₂)
-        (fun i => x (Fin.cast (reluSpec_finAppendWidths_zero n d₁ d₂) i)) k.succ.succ =
+        (fun i => x (Fin.cast (finAppendWidths_zero n d₁ d₂) i)) k.succ.succ =
       Sum.elim ((reluSpec d₁).evalPrefix θ₁ (fun i => x (Fin.cast h0₁ i)) k.succ.succ)
         ((reluSpec d₂).evalPrefix θ₂ (fun i => x (Fin.cast h0₂ i)) k.succ.succ) ∘
-        ((finCongr (reluSpec_finAppendWidths_succ n d₁ d₂ k.succ)).trans finSumFinEquiv.symm) := by
-  have hd_succ := reluSpec_finAppendWidths_succ n d₁ d₂
+        ((finCongr (finAppendWidths_succ n d₁ d₂ k.succ)).trans finSumFinEquiv.symm) := by
   have hih_cast : (reluSpec (finAppendWidths n d₁ d₂)).evalPrefix
         (finAppendParams h0₁ h0₂ θ₁ θ₂)
-        (fun i => x (Fin.cast (reluSpec_finAppendWidths_zero n d₁ d₂) i)) k.succ.castSucc =
+        (fun i => x (Fin.cast (finAppendWidths_zero n d₁ d₂) i)) k.succ.castSucc =
       Sum.elim ((reluSpec d₁).evalPrefix θ₁ (fun i => x (Fin.cast h0₁ i)) k.castSucc.succ)
         ((reluSpec d₂).evalPrefix θ₂ (fun i => x (Fin.cast h0₂ i)) k.castSucc.succ) ∘
-        ((finCongr (hd_succ k.castSucc)).trans finSumFinEquiv.symm) := by
+        ((finCongr (finAppendWidths_succ n d₁ d₂ k.castSucc)).trans finSumFinEquiv.symm) := by
     rw [MLPSpec.evalPrefix_cast_eq_comp _ _ _ (Fin.ext rfl : k.succ.castSucc = k.castSucc.succ),
       ih]; rfl
-  have hW : ((finAppendParams h0₁ h0₂ θ₁ θ₂ k.succ).1 *ᵥ
-        (reluSpec (finAppendWidths n d₁ d₂)).evalPrefix
-          (finAppendParams h0₁ h0₂ θ₁ θ₂)
-          (fun i => x (Fin.cast (reluSpec_finAppendWidths_zero n d₁ d₂) i)) k.succ.castSucc +
-        (finAppendParams h0₁ h0₂ θ₁ θ₂ k.succ).2) =
-      Sum.elim ((θ₁ k.succ).1 *ᵥ (reluSpec d₁).evalPrefix θ₁
-          (fun i => x (Fin.cast h0₁ i)) k.succ.castSucc + (θ₁ k.succ).2)
-        ((θ₂ k.succ).1 *ᵥ (reluSpec d₂).evalPrefix θ₂
-          (fun i => x (Fin.cast h0₂ i)) k.succ.castSucc + (θ₂ k.succ).2) ∘
-        ((finCongr (hd_succ k.succ)).trans finSumFinEquiv.symm) := by
-    rw [finAppendParams_succ, hih_cast]; dsimp only [finAppendParamSucc]
-    rw [Matrix.submatrix_mulVec_equiv _ _ ((finCongr (hd_succ k.succ)).trans finSumFinEquiv.symm)
-        ((finCongr (hd_succ k.castSucc)).trans finSumFinEquiv.symm),
-      Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id, Matrix.fromBlocks_mulVec]
-    simp only [Matrix.zero_mulVec, add_zero, zero_add, Sum.elim_comp_inl, Sum.elim_comp_inr]
-    exact (congrArg (· ∘ ((finCongr (hd_succ k.succ)).trans finSumFinEquiv.symm))
-      (Sum.elim_add_add
-        ((θ₁ k.succ).1 *ᵥ (reluSpec d₁).evalPrefix θ₁ (fun i => x (Fin.cast h0₁ i)) k.succ.castSucc)
-        (θ₁ k.succ).2
-        ((θ₂ k.succ).1 *ᵥ (reluSpec d₂).evalPrefix θ₂ (fun i => x (Fin.cast h0₂ i)) k.succ.castSucc)
-        (θ₂ k.succ).2)).symm
   have hs₁ : (reluSpec (finAppendWidths n d₁ d₂)).layerActivation k.succ ∘
       ((θ₁ k.succ).1 *ᵥ (reluSpec d₁).evalPrefix θ₁ (fun i => x (Fin.cast h0₁ i)) k.succ.castSucc +
         (θ₁ k.succ).2) =
@@ -245,20 +281,20 @@ private theorem finAppendParams_evalPrefix_succ {n L : ℕ} {d₁ d₂ : Fin (L 
     rfl
   rw [MLPSpec.evalPrefix_succ]
   simp_rw [← Pi.add_apply]
-  rw [hW]
+  rw [finAppendParamSucc_affine h0₁ h0₂ θ₁ θ₂ x k hih_cast]
   change ((reluSpec (finAppendWidths n d₁ d₂)).layerActivation k.succ ∘ Sum.elim _ _) ∘ _ = _
-  rw [Sum.comp_elim, hs₁, hs₂]
+  rw [Sum.comp_elim, hs₁, hs₂]; rfl
 
 private theorem finAppendParams_evalPrefix_sumElim {n L : ℕ} {d₁ d₂ : Fin (L + 2) → ℕ}
     (h0₁ : (reluSpec d₁).width 0 = n) (h0₂ : (reluSpec d₂).width 0 = n)
     (θ₁ : (reluSpec d₁).Parameters) (θ₂ : (reluSpec d₂).Parameters) (x : Fin n → ℝ)
     (k : Fin (L + 1)) :
     (reluSpec (finAppendWidths n d₁ d₂)).evalPrefix (finAppendParams h0₁ h0₂ θ₁ θ₂)
-        (fun i => x (Fin.cast (reluSpec_finAppendWidths_zero n d₁ d₂) i)) k.succ =
+        (fun i => x (Fin.cast (finAppendWidths_zero n d₁ d₂) i)) k.succ =
       Sum.elim
         ((reluSpec d₁).evalPrefix θ₁ (fun i => x (Fin.cast h0₁ i)) k.succ)
         ((reluSpec d₂).evalPrefix θ₂ (fun i => x (Fin.cast h0₂ i)) k.succ) ∘
-        ((finCongr (reluSpec_finAppendWidths_succ n d₁ d₂ k)).trans finSumFinEquiv.symm) := by
+        ((finCongr (finAppendWidths_succ n d₁ d₂ k)).trans finSumFinEquiv.symm) := by
   induction k using Fin.induction with
   | zero => exact finAppendParams_evalPrefix_zero h0₁ h0₂ θ₁ θ₂ x
   | succ k ih => exact finAppendParams_evalPrefix_succ h0₁ h0₂ θ₁ θ₂ x k ih
@@ -268,24 +304,23 @@ private theorem finAppendParams_evalPrefix {n L : ℕ} {d₁ d₂ : Fin (L + 2) 
     (θ₁ : (reluSpec d₁).Parameters) (θ₂ : (reluSpec d₂).Parameters) (x : Fin n → ℝ)
     (k : Fin (L + 1)) (r : Fin ((reluSpec (finAppendWidths n d₁ d₂)).width k.succ)) :
     (reluSpec (finAppendWidths n d₁ d₂)).evalPrefix (finAppendParams h0₁ h0₂ θ₁ θ₂)
-        (fun i => x (Fin.cast (reluSpec_finAppendWidths_zero n d₁ d₂) i)) k.succ r =
+        (fun i => x (Fin.cast (finAppendWidths_zero n d₁ d₂) i)) k.succ r =
       Fin.append
         ((reluSpec d₁).evalPrefix θ₁ (fun i => x (Fin.cast h0₁ i)) k.succ)
         ((reluSpec d₂).evalPrefix θ₂ (fun i => x (Fin.cast h0₂ i)) k.succ)
-        (Fin.cast (reluSpec_finAppendWidths_succ n d₁ d₂ k) r) := by
-  rw [congrFun (finAppendParams_evalPrefix_sumElim h0₁ h0₂ θ₁ θ₂ x k) r]
-  dsimp only [Function.comp_apply, Equiv.trans_apply, finCongr_apply]
-  exact (congrFun (Fin.append_comp_sumElim :
+        (Fin.cast (finAppendWidths_succ n d₁ d₂ k) r) := by
+  have hr := congrFun (finAppendParams_evalPrefix_sumElim h0₁ h0₂ θ₁ θ₂ x k) r
+  exact hr.trans ((congrFun (Fin.append_comp_sumElim :
     Fin.append ((reluSpec d₁).evalPrefix θ₁ (fun i => x (Fin.cast h0₁ i)) k.succ)
       ((reluSpec d₂).evalPrefix θ₂ (fun i => x (Fin.cast h0₂ i)) k.succ) ∘
         Sum.elim (Fin.castAdd _) (Fin.natAdd _) = _)
-    (finSumFinEquiv.symm (Fin.cast (reluSpec_finAppendWidths_succ n d₁ d₂ k) r))).symm.trans
+    (finSumFinEquiv.symm (Fin.cast (finAppendWidths_succ n d₁ d₂ k) r))).symm.trans
     (by
       change Fin.append ((reluSpec d₁).evalPrefix θ₁ (fun i => x (Fin.cast h0₁ i)) k.succ)
         ((reluSpec d₂).evalPrefix θ₂ (fun i => x (Fin.cast h0₂ i)) k.succ)
         (finSumFinEquiv (finSumFinEquiv.symm
-          (Fin.cast (reluSpec_finAppendWidths_succ n d₁ d₂ k) r))) = _
-      rw [Equiv.apply_symm_apply])
+          (Fin.cast (finAppendWidths_succ n d₁ d₂ k) r))) = _
+      rw [Equiv.apply_symm_apply]))
 
 /-- Stacking two ReLU networks of the same positive depth `L + 1` in parallel yields a network of
 depth `L + 1` with widths `finAppendWidths n d₁ d₂` realizing
@@ -303,7 +338,7 @@ theorem ReLUNetRealizes.finAppend {n m₁ m₂ L : ℕ}
   have hm₁' : (reluSpec d₁).width (Fin.last L).succ = m₁ := hm₁
   have hm₂' : (reluSpec d₂).width (Fin.last L).succ = m₂ := hm₂
   have hd0' : finAppendWidths n d₁ d₂ 0 = n := finAppendWidths_zero n d₁ d₂
-  have hd0 := reluSpec_finAppendWidths_zero n d₁ d₂
+  have hd0 := finAppendWidths_zero n d₁ d₂
   have hdL : finAppendWidths n d₁ d₂ (Fin.last (L + 1)) = m₁ + m₂ :=
     (finAppendWidths_succ n d₁ d₂ (Fin.last L)).trans (congrArg₂ (· + ·) hm₁' hm₂')
   have hdL' : (reluSpec (finAppendWidths n d₁ d₂)).width (Fin.last (L + 1)) = m₁ + m₂ := hdL

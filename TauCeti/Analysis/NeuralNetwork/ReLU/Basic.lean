@@ -64,8 +64,8 @@ theorem reluSpec_width {L : ℕ} (d : Fin (L + 1) → ℕ) : (reluSpec d).width 
 
 /-- Every hidden activation of `reluSpec d` is the scalar rectifier `t ↦ max 0 t`. -/
 @[simp]
-theorem reluSpec_activation {L : ℕ} (d : Fin (L + 1) → ℕ) (j : Fin (L - 1)) (t : ℝ) :
-    (reluSpec d).activation j t = max 0 t := (rfl)
+theorem reluSpec_activation {L : ℕ} (d : Fin (L + 1) → ℕ) (j : Fin (L - 1)) :
+    (reluSpec d).activation j = (max 0 ·) := (rfl)
 
 /-- Each layer of `reluSpec d` applies `t ↦ max 0 t` when hidden and `id` at the output. -/
 theorem layerActivation_reluSpec {L : ℕ} (d : Fin (L + 1) → ℕ) (i : Fin L) :
@@ -237,25 +237,31 @@ theorem card_hiddenLayers (L : ℕ) : (hiddenLayers L).card = L - 1 := by
 
 /-! ### Affine layers -/
 
-/-- A depth-1 ReLU network realizes `f` if a weight matrix and bias satisfy `W *ᵥ x + b = f x`. -/
-private theorem reluNetRealizes_depth_one {a b : ℕ}
-    (W : Matrix (Fin b) (Fin a) ℝ) (b₀ : Fin b → ℝ)
-    (f : (Fin a → ℝ) → (Fin b → ℝ))
-    (hf : ∀ x j, (W *ᵥ x + b₀) j = f x j) :
-    ReLUNetRealizes ![a, b] f := by
-  let θ : (reluSpec ![a, b]).Parameters := Fin.cons (W, b₀) fun i => i.elim0
-  refine ⟨rfl, rfl, θ, fun x j => ?_⟩
-  rw [MLPSpec.realize_depth_one]
-  exact hf x j
+private theorem reluNetRealizes_iff_mem_realizedFunctions {L : ℕ} (d : Fin (L + 1) → ℕ)
+    {f : (Fin ((reluSpec d).width 0) → ℝ) → (Fin ((reluSpec d).width (Fin.last L)) → ℝ)} :
+    ReLUNetRealizes d f ↔ f ∈ realizedFunctions (reluSpec d).realize := by
+  rw [Neuromanifold.mem_realizedFunctions]
+  constructor
+  · intro hf
+    obtain ⟨h0, hL, θ, hθ⟩ := reluNetRealizes_iff.mp hf
+    exact ⟨θ, funext fun x => funext fun j => hθ x j⟩
+  · rintro ⟨θ, rfl⟩
+    exact reluNetRealizes_iff.mpr ⟨rfl, rfl, θ, fun _ _ => rfl⟩
 
 /-- Every continuous affine map `(Fin n → ℝ) →ᴬ[ℝ] (Fin m → ℝ)` is realized by a ReLU
 network of depth `1` with widths `![n, m]`. -/
 theorem ReLUNetRealizes.of_continuousAffineMap {n m : ℕ}
     (A : (Fin n → ℝ) →ᴬ[ℝ] (Fin m → ℝ)) :
-    ReLUNetRealizes ![n, m] A :=
-  reluNetRealizes_depth_one (LinearMap.toMatrix' A.contLinear.toLinearMap) (A 0) A fun x j => by
-    rw [Pi.add_apply, LinearMap.toMatrix'_mulVec]
-    exact congrFun (congrFun A.decomp x).symm j
+    ReLUNetRealizes ![n, m] A := by
+  have hmem :
+      ReLUNetRealizes ![n, m] ⇑A ↔ ⇑A ∈ realizedFunctions (reluSpec ![n, m]).realize :=
+    reluNetRealizes_iff_mem_realizedFunctions ![n, m]
+  rw [MLPSpec.realizedFunctions_realize_depth_one] at hmem
+  have hd : Neuromanifold.dense (LinearMap.toMatrix' A.contLinear.toLinearMap, A 0) = ⇑A := by
+    funext x
+    rw [Neuromanifold.dense_apply, LinearMap.toMatrix'_mulVec]
+    exact (congrFun A.decomp x).symm
+  exact hmem.mpr ((Neuromanifold.mem_realizedFunctions _ _).mpr ⟨_, hd⟩)
 
 /-- Every continuous affine functional `(Fin n → ℝ) →ᴬ[ℝ] ℝ` is computed by a ReLU
 network of depth `1` with widths `![n, 1]`. -/
@@ -274,39 +280,48 @@ theorem reluNetRealizes_depth_two_iff {a b c : ℕ} {f : (Fin a → ℝ) → (Fi
       ∃ (W₀ : Matrix (Fin b) (Fin a) ℝ) (b₀ : Fin b → ℝ)
         (W₁ : Matrix (Fin c) (Fin b) ℝ) (b₁ : Fin c → ℝ),
         f = fun x => W₁ *ᵥ (fun k => max 0 ((W₀ *ᵥ x) k + b₀ k)) + b₁ := by
-  have hact (v : Fin ((reluSpec ![a, b, c]).width 1) → ℝ) :
-      Neuromanifold.activation ((reluSpec ![a, b, c]).layerActivation 0) () v =
-        fun k => max 0 (v k) := funext fun k => by
-    rw [Neuromanifold.activation_apply]
-    change (reluSpec ![a, b, c]).layerActivation (0 : Fin 1).castSucc (v k) = max 0 (v k)
-    simp only [MLPSpec.layerActivation_castSucc, reluSpec_activation]
-  have hreal (θ : (reluSpec ![a, b, c]).Parameters) (x : Fin a → ℝ) :
-      (reluSpec ![a, b, c]).realize θ x =
-        (θ 1).1 *ᵥ (fun k => max 0 (((θ 0).1 *ᵥ x) k + (θ 0).2 k)) + (θ 1).2 := by
-    have h1 := congrFun (MLPSpec.realize_eq_tail_comp (reluSpec ![a, b, c]) θ) x
-    have h2 := congrFun (MLPSpec.realize_depth_one_eq_dense (reluSpec ![a, b, c]).tail (Fin.tail θ))
-      (Neuromanifold.activation ((reluSpec ![a, b, c]).layerActivation 0) ()
-        (Neuromanifold.dense (θ 0) x))
-    have h3 : Neuromanifold.dense (Fin.tail θ 0)
-        (Neuromanifold.activation ((reluSpec ![a, b, c]).layerActivation 0) ()
-          (Neuromanifold.dense (θ 0) x)) =
-        (θ 1).1 *ᵥ (fun k => max 0 (((θ 0).1 *ᵥ x) k + (θ 0).2 k)) + (θ 1).2 := by
-      have hd0 : Neuromanifold.dense (θ 0) x = (θ 0).1 *ᵥ x + (θ 0).2 :=
-        Neuromanifold.dense_apply (θ 0) x
-      rw [Neuromanifold.dense_apply, hact, hd0]
-      rfl
-    exact h1.trans (h2.trans h3)
+  have hmem : ReLUNetRealizes ![a, b, c] f ↔
+      f ∈ realizedFunctions (reluSpec ![a, b, c]).realize :=
+    reluNetRealizes_iff_mem_realizedFunctions ![a, b, c]
+  rw [MLPSpec.realizedFunctions_realize_succ_succ, MLPSpec.realizedFunctions_realize_depth_one]
+    at hmem
   constructor
   · intro hf
-    obtain ⟨h0, hL, θ, hθ⟩ := reluNetRealizes_iff.mp hf
-    exact ⟨(θ 0).1, (θ 0).2, (θ 1).1, (θ 1).2, funext fun x => funext fun j =>
-      (hθ x j).symm.trans (congrFun (hreal θ x) j)⟩
+    obtain ⟨u, hu, v, hv, huv⟩ := hmem.mp hf
+    obtain ⟨⟨W₀, b₀⟩, hu_eq⟩ := (Neuromanifold.mem_realizedFunctions _ _).mp hu
+    obtain ⟨⟨W₁, b₁⟩, hv_eq⟩ := (Neuromanifold.mem_realizedFunctions _ _).mp hv
+    let W₀' : Matrix (Fin b) (Fin a) ℝ := W₀
+    let b₀' : Fin b → ℝ := b₀
+    let W₁' : Matrix (Fin c) (Fin b) ℝ := W₁
+    let b₁' : Fin c → ℝ := b₁
+    refine ⟨W₀', b₀', W₁', b₁', funext fun x => ?_⟩
+    have hx : Neuromanifold.dense (W₁', b₁')
+        (Neuromanifold.activation (fun t : ℝ => max 0 t) ()
+          (Neuromanifold.dense (W₀', b₀') x)) = f x := by
+      have hx0 := congrFun huv x
+      dsimp only [Function.comp_apply] at hx0
+      rw [← hu_eq, ← hv_eq] at hx0
+      exact hx0
+    simp only [Neuromanifold.dense_apply] at hx
+    have hact : Neuromanifold.activation (fun t : ℝ => max 0 t) () (W₀' *ᵥ x + b₀') =
+        fun k => max 0 ((W₀' *ᵥ x) k + b₀' k) :=
+      funext fun k => Neuromanifold.activation_apply _ () _ k
+    rw [hact] at hx
+    exact hx.symm
   · rintro ⟨W₀, b₀, W₁, b₁, rfl⟩
-    let θ₀ : Matrix (Fin ((reluSpec ![a, b, c]).width 1)) (Fin ((reluSpec ![a, b, c]).width 0)) ℝ ×
-        (Fin ((reluSpec ![a, b, c]).width 1) → ℝ) := (W₀, b₀)
-    let θ₁ : (reluSpec ![a, b, c]).tail.Parameters := Fin.cons (W₁, b₁) fun i => i.elim0
-    refine ⟨rfl, rfl, Fin.cons θ₀ θ₁, fun x j => ?_⟩
-    exact congrFun (hreal (Fin.cons θ₀ θ₁) x) j
+    have hcomp :
+        Neuromanifold.dense (W₁, b₁) ∘
+          Neuromanifold.activation ((reluSpec ![a, b, c]).activation 0) () ∘
+          Neuromanifold.dense (W₀, b₀) =
+          fun (x : Fin a → ℝ) =>
+            W₁ *ᵥ (fun k => max 0 ((W₀ *ᵥ x) k + b₀ k)) + b₁ := by
+      funext x
+      simp only [Function.comp_apply, Neuromanifold.dense_apply, reluSpec_activation]
+      congr 2
+      funext k
+      simp [Neuromanifold.activation_apply]
+    exact hmem.mpr ⟨_, (Neuromanifold.mem_realizedFunctions _ _).mpr ⟨(W₀, b₀), rfl⟩,
+      _, (Neuromanifold.mem_realizedFunctions _ _).mpr ⟨(W₁, b₁), rfl⟩, hcomp⟩
 
 /-- A depth-2 ReLU network with widths `![a, b, 1]` computes `f` if and only if `f` is given by
 two affine layers with a coordinatewise ReLU hidden layer of width `b`. -/
@@ -355,17 +370,10 @@ theorem ReLUNetRealizes.id_depth_two (m : ℕ) :
 /-- A depth-zero ReLU network with widths `![n]` realizes only the identity on `Fin n → ℝ`. -/
 theorem reluNetRealizes_depth_zero_iff {n : ℕ} {f : (Fin n → ℝ) → (Fin n → ℝ)} :
     ReLUNetRealizes ![n] f ↔ f = id := by
-  rw [reluNetRealizes_iff]
-  constructor
-  · rintro ⟨h0, hL, θ, hθ⟩
-    ext x j
-    have hx := (hθ x j).symm
-    rw [MLPSpec.realize_depth_zero] at hx
-    exact hx.trans (congrArg x (Fin.ext rfl))
-  · rintro rfl
-    refine ⟨rfl, rfl, fun i => i.elim0, fun x j => ?_⟩
-    rw [MLPSpec.realize_depth_zero]
-    exact congrArg x (Fin.ext rfl)
+  have hmem : ReLUNetRealizes ![n] f ↔ f ∈ realizedFunctions (reluSpec ![n]).realize :=
+    reluNetRealizes_iff_mem_realizedFunctions ![n]
+  rw [MLPSpec.realizedFunctions_realize_depth_zero] at hmem
+  exact hmem
 
 /-- A depth-zero ReLU network on `ℝ` computes only the identity `x ↦ x 0`. -/
 theorem reluNetComputes_depth_zero_iff {f : (Fin 1 → ℝ) → ℝ} :
@@ -386,20 +394,19 @@ theorem reluNetRealizes_depth_one_iff {n m : ℕ} {f : (Fin n → ℝ) → (Fin 
     ReLUNetRealizes ![n, m] f ↔ ∃ A : (Fin n → ℝ) →ᴬ[ℝ] (Fin m → ℝ), f = ⇑A := by
   constructor
   · intro hf
-    obtain ⟨h0, hL, θ, hθ⟩ := reluNetRealizes_iff.mp hf
-    let W : Matrix (Fin m) (Fin n) ℝ := fun i j => (θ 0).1 i j
-    let b : Fin m → ℝ := fun i => (θ 0).2 i
+    have hmem : ReLUNetRealizes ![n, m] f ↔ f ∈ realizedFunctions (reluSpec ![n, m]).realize :=
+      reluNetRealizes_iff_mem_realizedFunctions ![n, m]
+    rw [MLPSpec.realizedFunctions_realize_depth_one] at hmem
+    obtain ⟨⟨W, b⟩, hgf⟩ := (Neuromanifold.mem_realizedFunctions _ _).mp (hmem.mp hf)
+    let W' : Matrix (Fin m) (Fin n) ℝ := W
+    let b' : Fin m → ℝ := b
     let Lmap : (Fin n → ℝ) →L[ℝ] (Fin m → ℝ) :=
-      LinearMap.toContinuousLinearMap (Matrix.toLin' W)
-    refine ⟨Lmap.toContinuousAffineMap + ContinuousAffineMap.const ℝ (Fin n → ℝ) b, ?_⟩
+      LinearMap.toContinuousLinearMap (Matrix.toLin' W')
+    refine ⟨Lmap.toContinuousAffineMap + ContinuousAffineMap.const ℝ (Fin n → ℝ) b', ?_⟩
     ext x j
-    have hx := (hθ x j).symm
-    rw [MLPSpec.realize_depth_one] at hx
-    change f x j = (W *ᵥ (fun i : Fin n => x (Fin.cast h0 i)) + b) (Fin.cast hL.symm j) at hx
-    have hx' : (fun i : Fin n => x (Fin.cast h0 i)) = x := funext fun i => congrArg x (Fin.ext rfl)
-    rw [hx'] at hx
-    refine hx.trans ((congrArg (W *ᵥ x + b) (Fin.ext rfl)).trans ?_)
-    simp [Lmap]
+    have hx : Neuromanifold.dense (W', b') x j = f x j := congrFun (congrFun hgf x) j
+    rw [Neuromanifold.dense_apply] at hx
+    simpa [Lmap] using hx.symm
   · rintro ⟨A, rfl⟩
     exact ReLUNetRealizes.of_continuousAffineMap A
 

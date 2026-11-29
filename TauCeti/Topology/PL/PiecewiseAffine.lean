@@ -110,21 +110,31 @@ theorem IsPiecewiseAffineOn.abs {f : E → ℝ} (hf : IsPiecewiseAffineOn f V) :
   rw [habs]
   exact hf.sup hf.neg
 
+/-- A finite maximum of real-valued piecewise-affine maps is piecewise affine. -/
+theorem IsPiecewiseAffineOn.finset_sup' {ι : Type*} (s : Finset ι) (hs : s.Nonempty)
+    {φ : ι → E → ℝ} (hφ : ∀ i ∈ s, IsPiecewiseAffineOn (φ i) V) :
+    IsPiecewiseAffineOn (s.sup' hs φ) V :=
+  Finset.sup'_induction (p := fun g => IsPiecewiseAffineOn g V) hs φ
+    (fun _ ha _ hb => ha.sup hb) hφ
+
 /-- A finite pointwise maximum of real-valued piecewise-affine maps is piecewise affine. -/
 theorem IsPiecewiseAffineOn.finset_sup'_apply {ι : Type*} (s : Finset ι) (hs : s.Nonempty)
     {φ : ι → E → ℝ} (hφ : ∀ i ∈ s, IsPiecewiseAffineOn (φ i) V) :
     IsPiecewiseAffineOn (fun x => s.sup' hs (fun i => φ i x)) V := by
-  simpa only [← Finset.sup'_apply] using
-    Finset.sup'_induction (p := fun g => IsPiecewiseAffineOn g V) hs φ
-      (fun _ ha _ hb => ha.sup hb) hφ
+  simpa only [← Finset.sup'_apply] using IsPiecewiseAffineOn.finset_sup' s hs hφ
+
+/-- A finite minimum of real-valued piecewise-affine maps is piecewise affine. -/
+theorem IsPiecewiseAffineOn.finset_inf' {ι : Type*} (s : Finset ι) (hs : s.Nonempty)
+    {φ : ι → E → ℝ} (hφ : ∀ i ∈ s, IsPiecewiseAffineOn (φ i) V) :
+    IsPiecewiseAffineOn (s.inf' hs φ) V :=
+  Finset.inf'_induction (p := fun g => IsPiecewiseAffineOn g V) hs φ
+    (fun _ ha _ hb => ha.inf hb) hφ
 
 /-- A finite pointwise minimum of real-valued piecewise-affine maps is piecewise affine. -/
 theorem IsPiecewiseAffineOn.finset_inf'_apply {ι : Type*} (s : Finset ι) (hs : s.Nonempty)
     {φ : ι → E → ℝ} (hφ : ∀ i ∈ s, IsPiecewiseAffineOn (φ i) V) :
     IsPiecewiseAffineOn (fun x => s.inf' hs (fun i => φ i x)) V := by
-  simpa only [← Finset.inf'_apply] using
-    Finset.inf'_induction (p := fun g => IsPiecewiseAffineOn g V) hs φ
-      (fun _ ha _ hb => ha.inf hb) hφ
+  simpa only [← Finset.inf'_apply] using IsPiecewiseAffineOn.finset_inf' s hs hφ
 
 end TauCeti
 
