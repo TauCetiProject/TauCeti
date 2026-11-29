@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.Padics.Basic
 import Mathlib.Analysis.Normed.Ring.Ultra
 import TauCeti.NumberTheory.Padics.Factorial
-import TauCeti.NumberTheory.Padics.PadicIntegers
 
 /-!
 # Norm bounds for Weyl normal-ordering coefficients
@@ -19,18 +18,19 @@ for each `k ≤ min m n`. The binomial factors are integral, so growth is contro
 the factorial and the scale `c`.
 
 `TauCeti.norm_choose_mul_choose_mul_factorial_mul_pow_le` bounds these coefficients linearly in
-`k` when `‖c‖^(p - 1) ≤ p`. It uses `TauCeti.div_sub_log_le_multiplicity_factorial` and
-`Padic.norm_natCast_eq_zpow`. The linear bound lets exponential decay absorb the
-normal-ordering coefficients in products of overconvergent series.
+`k` in a seminormed `ℚ_[p]`-algebra with `‖1‖ = 1` when `‖c‖^(p - 1) ≤ p`. It uses
+`Padic.norm_factorial_le_rpow_log_add_one_sub_div` and `norm_mul_le_of_le`. The linear bound lets
+exponential decay absorb the normal-ordering coefficients in products of overconvergent series.
 -/
 
 public section
 
 namespace TauCeti
 
-/-- The Weyl normal-ordering coefficient `(m.choose k) (n.choose k) k! c^k` has norm at most
-`p * (k + 1)` if `‖c‖^(p - 1) ≤ p`. In particular this scale condition holds for
-`c = π⁻¹` in a normed extension of `ℚ_[p]` with `π^(p - 1) = -p`.
+/-- In a seminormed `ℚ_[p]`-algebra with `‖1‖ = 1`, the Weyl normal-ordering coefficient
+`(m.choose k) (n.choose k) k! c^k` has norm at most `p * (k + 1)` if `‖c‖^(p - 1) ≤ p`.
+In particular this scale condition holds for `c = π⁻¹` in a normed field extension of `ℚ_[p]`
+with `π^(p - 1) = -p`.
 See Kedlaya, *Fourier transforms and p-adic 'Weil II'*, Proposition 4.1.3. -/
 theorem norm_choose_mul_choose_mul_factorial_mul_pow_le {p : ℕ} [Fact p.Prime] {K : Type*}
     [SeminormedRing K] [NormOneClass K] [NormedAlgebra ℚ_[p] K]
@@ -49,23 +49,16 @@ theorem norm_choose_mul_choose_mul_factorial_mul_pow_le {p : ℕ} [Fact p.Prime]
   have hfactorial :
       ‖(k.factorial : K)‖ ≤
         (p : ℝ) ^ ((Nat.log p k + 1 : ℝ) - (k : ℝ) / ((p : ℝ) - 1)) := by
-    rw [norm_natCast_eq_norm_padic (p := p),
-      Padic.norm_natCast_eq_zpow (Nat.factorial_ne_zero k), ← Real.rpow_intCast]
-    simp only [Int.cast_neg, Int.cast_natCast, Nat.padicValNat_def]
-    apply Real.rpow_le_rpow_of_exponent_le hp.le
-    linarith [div_sub_log_le_multiplicity_factorial p k]
+    rw [norm_natCast_eq_norm_padic (p := p)]
+    exact Padic.norm_factorial_le_rpow_log_add_one_sub_div k
   have hbinom : ‖(m.choose k : K) * (n.choose k : K)‖ ≤ 1 := by
     rw [← Nat.cast_mul, norm_natCast_eq_norm_padic (p := p)]
     exact IsUltrametricDist.norm_natCast_le_one ℚ_[p] _
   calc
     _ ≤ ‖(k.factorial : K)‖ * ‖c‖ ^ k := by
-      calc
-        _ ≤ (‖(m.choose k : K) * (n.choose k : K)‖ * ‖(k.factorial : K)‖) * ‖c‖ ^ k :=
-          (norm_mul_le _ _).trans (mul_le_mul (norm_mul_le _ _) (norm_pow_le _ _)
-            (norm_nonneg _) (by positivity))
-        _ ≤ _ := by
-          gcongr
-          exact mul_le_of_le_one_left (norm_nonneg _) hbinom
+      simpa only [one_mul] using
+        norm_mul_le_of_le (norm_mul_le_of_le hbinom (le_refl ‖(k.factorial : K)‖))
+          (norm_pow_le c k)
     _ ≤ (p : ℝ) ^ ((Nat.log p k + 1 : ℝ) - (k : ℝ) / ((p : ℝ) - 1)) *
         (p : ℝ) ^ ((k : ℝ) / ((p : ℝ) - 1)) := by gcongr
     _ = (p : ℝ) * (p : ℝ) ^ Nat.log p k := by
