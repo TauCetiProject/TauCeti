@@ -5,75 +5,85 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.DividedPowers.SubDPIdeal
+public import Mathlib.RingTheory.DividedPowers.DPMorphism
+public import Mathlib.RingTheory.Flat.Basic
+public import Mathlib.RingTheory.Flat.Stability
 public import Mathlib.RingTheory.Localization.Defs
 public import Mathlib.RingTheory.RingHom.Flat
-public import TauCeti.RingTheory.DividedPowers.Generators
-
-import Mathlib.Algebra.Order.Antidiag.Pi
+import Mathlib.RingTheory.DividedPowers.SubDPIdeal
 import Mathlib.RingTheory.Flat.Localization
-import Mathlib.RingTheory.Localization.Ideal
-import TauCeti.Algebra.Group.Pow
-import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.DividedPowers.Exp
+public import TauCeti.RingTheory.DividedPowers.Basic
+public import TauCeti.RingTheory.DividedPowers.Generators
+public import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Localization.Ideal
+import TauCeti.RingTheory.PowerSeries.CoeffProd
 import TauCeti.RingTheory.RingHom.Flat
 
 /-!
 # Extension of divided powers along principal ideals, flat maps, and localizations
 
-Let `f : A →+* B` be a homomorphism of commutative rings (or semirings where subtraction is not
-needed), and let `hI : DividedPowers I` be a divided power structure on an ideal `I` of `A`.
-An extension of `hI` to `I.map f` is a divided power structure `hJ : DividedPowers (I.map f)`
-making `f` a divided power morphism (`DividedPowers.IsDPMorphism hI hJ f`).
+Given a divided power structure `hI` on an ideal `I` of a commutative semiring `A` and a ring
+homomorphism `f : A →+* B`, an extension of `hI` to `I.map f` is a divided power structure `hB` on
+`I.map f` making `f` a divided power morphism. By `DividedPowers.ext_of_isDPMorphism_map`, such an
+extension is always unique if it exists, without any flatness or injectivity assumption on `f`.
 
-We prove Stacks Project Lemma 23.4.2 (Tag 07H1):
+This file constructs the extension in the two main cases of Stacks Project, Lemma 23.4.2 (tag
+07H1), together with the localization specialization needed for quasi-coherent PD ideals on schemes:
 
-* **Uniqueness** (`DividedPowers.eq_of_isDPMorphism_map`): an extension to `I.map f` is unique
-  whenever it exists, with no flatness or injectivity assumption on `f`.
-* **Principal ideals** (`DividedPowers.ofPrincipal`): when `I = Ideal.span {x}`, the unique
-  extension exists along an arbitrary semiring homomorphism `f : A →+* B`, given by
-  `dpow n (b * f x) = b ^ n * f (hI.dpow n x)`.
-* **Flat homomorphisms** (`DividedPowers.ofFlat`): when `f.Flat`, the unique extension exists and
-  evaluates on a finite sum `∑ i ∈ s, b i * f (x i)` (`x i ∈ I`) to the scalar-extension
-  coefficient formula `DividedPowers.extCoeff hI f n s b x`. Well-definedness is proved by
-  expressing `extCoeff` as the coefficients of a product of scaled exponential power series
-  (yielding invariance under finite scalar substitutions without flatness) and applying the
-  equational criterion for flatness (`RingHom.Flat.exists_eq_sum_mul_of_sum_mul_eq`).
-* **Localizations** (`DividedPowers.ofLocalization`): for any localization `B` of a commutative
-  semiring `A` at a submonoid `S`, direct evaluation on fractions gives the unique extension to
-  `I.map (algebraMap A B)`, satisfying
-  `dpow n (IsLocalization.mk' B x s) = IsLocalization.mk' B (hI.dpow n x) (s ^ n)`, and agreeing
-  with `ofPrincipal` on principal ideals (`DividedPowers.ofLocalization_eq_ofPrincipal`) and with
-  `ofFlat` over commutative rings (`DividedPowers.ofLocalization_eq_ofFlat`).
+1. **Principal ideals** (`DividedPowers.mapOfSpanSingleton`): when `I = Ideal.span {x}`, `hI`
+   extends uniquely to `I.map f` along *any* homomorphism `f : A →+* B` of commutative semirings,
+   with `(hI.mapOfSpanSingleton f hIx).dpow n (b * f x) = b ^ n * f (hI.dpow n x)`.
+2. **Flat homomorphisms and flat algebras** (`DividedPowers.mapOfFlatRingHom` and
+   `DividedPowers.mapOfFlat`): when `f : A →+* B` is a flat homomorphism of commutative rings (not
+   necessarily an `algebraMap`, e.g., a flat endomorphism such as Frobenius), `hI` extends uniquely
+   to `I.map f`. The candidate value on `∑ i ∈ s, b i * f (x i)` is
+   `DividedPowers.extensionCoeff`, identified via `PowerSeries.coeff_prod_eq_sum_sym` with the
+   `n`-th coefficient of `∏ i ∈ s, PowerSeries.rescale (b i) (PowerSeries.map f (hI.exp (x i)))`.
+   Bimultiplicativity of `PowerSeries.rescale` and `DividedPowers.exp` yields invariance under
+   finite scalar substitutions (`DividedPowers.extensionCoeff_subst`), and the two-sided equational
+   criterion of flatness (`RingHom.Flat.exists_eq_sum_mul_of_sum_mul_eq`) yields presentation
+   independence (`DividedPowers.extensionCoeff_eq_of_sum_eq_of_flat`). Upgrading the resulting
+   `TauCeti.PD.AdditivePowers` candidate via `TauCeti.PD.AdditivePowers.toDividedPowers` produces
+   `mapOfFlatRingHom`, and specializing to `algebraMap A B` yields `mapOfFlat` and
+   `flatAdditivePowers`. By `DividedPowers.dpow_sum_mul_map_eq_extensionCoeff`, the divided power
+   of any finite sum `∑ i ∈ s, b i * f (x i)` is `extensionCoeff`.
+3. **Localizations** (`DividedPowers.mapOfIsLocalization`): for any localization `B` of a
+   commutative semiring `A` at a submonoid `S`, direct evaluation on fractions gives the unique
+   extension to `I.map (algebraMap A B)`, satisfying
+   `dpow n (IsLocalization.mk' B x s) = IsLocalization.mk' B (hI.dpow n x) (s ^ n)`, and agreeing
+   with `mapOfSpanSingleton` on principal ideals and with `mapOfFlat` / `mapOfFlatRingHom` over
+   commutative rings.
 
-## Main definitions
+## Main declarations
 
-* `DividedPowers.ofPrincipal`: extension of `DividedPowers I` along any `f : A →+* B` when `I` is
-  principal.
-* `DividedPowers.extCoeff`: the scalar-extension coefficient formula
-  `∑ e ∈ piAntidiag s n, ∏ i ∈ s, b i ^ e i * f (hI.dpow (e i) (x i))`.
-* `DividedPowers.ofFlat`: the unique extension of `DividedPowers I` along a flat `f : A →+* B`.
-* `DividedPowers.ofLocalization`: the unique extension of `DividedPowers I` to a localization.
-
-## Main results
-
-* `DividedPowers.eq_of_isDPMorphism_map`: uniqueness of an extension to `I.map f`.
-* `DividedPowers.extCoeff_substitution`: invariance of `extCoeff` under finite scalar
-  substitutions, without flatness.
-* `DividedPowers.extCoeff_eq_of_sum_eq`: presentation-independence of `extCoeff` for flat `f`.
-* `DividedPowers.isDPMorphism_ofFlat_iff`: universal property of `ofFlat`.
-* `DividedPowers.ofFlat_comp`: functoriality of `ofFlat` under composition of flat maps.
-* `DividedPowers.ofLocalization_dpow_mk'`: formula for divided powers of fractions `x / s`.
-* `DividedPowers.ofLocalization_eq_ofPrincipal`: agreement of `ofLocalization` with `ofPrincipal`.
-* `DividedPowers.ofLocalization_eq_ofFlat`: agreement of `ofLocalization` with `ofFlat`.
+* `DividedPowers.ext_of_isDPMorphism_map` and `DividedPowers.eq_of_isDPMorphism_map`: uniqueness
+  of an extension to `I.map f`.
+* `DividedPowers.isDPMorphism_comp_iff_of_map`: universal property of any extension to `I.map f`.
+* `DividedPowers.mapOfSpanSingleton`: extension of divided powers on a principal ideal along any
+  semiring homomorphism.
+* `DividedPowers.extensionCoeff`: the multiset-indexed scalar-extension coefficient formula, with
+  `extensionCoeff_zero`, `extensionCoeff_one`, `extensionCoeff_cons`, `extensionCoeff_disjUnion`,
+  `extensionCoeff_pair_two`, `extensionCoeff_null`, and `extensionCoeff_smul`.
+* `DividedPowers.extensionCoeff_subst`: invariance of `extensionCoeff` under finite scalar
+  substitutions.
+* `DividedPowers.extensionCoeff_eq_of_sum_eq_of_flat` and
+  `DividedPowers.extensionCoeff_eq_of_sum_eq`: presentation independence of `extensionCoeff` over a
+  flat ring homomorphism or flat algebra.
+* `DividedPowers.mapOfFlatRingHom`: extension of divided powers along any flat ring homomorphism,
+  with transitivity (`mapOfFlatRingHom_comp`, `mapOfFlatRingHom_comp_dpow`), identity
+  (`mapOfFlatRingHom_id`, `mapOfFlatRingHom_id_dpow`), and comparison with `ofRingEquiv` and
+  `mapOfSpanSingleton`.
+* `DividedPowers.flatAdditivePowers` and `DividedPowers.mapOfFlat`: extension of divided powers
+  along a flat algebra map, linked pointwise to `flatAdditivePowers`
+  (`mapOfFlat_dpow_eq_flatAdditivePowers`), with transitivity and comparison lemmas.
+* `DividedPowers.mapOfIsLocalization`: extension of divided powers along a localization of any
+  commutative semiring, with the fraction formula `mapOfIsLocalization_dpow_mk'` and comparison
+  lemmas.
 
 ## References
 
-* [Stacks: Divided Power Algebra, Lemma 07H1](https://stacks.math.columbia.edu/tag/07H1).
-* P. Berthelot, *Cohomologie cristalline des schémas de caractéristique $p > 0$*,
-  Lecture Notes in Math. 407, Springer (1974), I §2.7.
-* Mathlib's `DividedPowers`, from the formalization of A. Chambert-Loir and
-  M. I. de Frutos-Fernández.
+* [Stacks Project, Divided Power Algebra, Lemma 23.4.2 (Tag 07H1)](https://stacks.math.columbia.edu/tag/07H1)
 -/
 
 public section
@@ -82,670 +92,799 @@ open Finset
 
 namespace DividedPowers
 
-/-- Transporting a divided power structure along an equality of ideals leaves its divided power
-operations unchanged. -/
-@[simp]
-theorem dpow_cast {A : Type*} [CommSemiring A] {I K : Ideal A} (h : I = K)
-    (hI : DividedPowers I) (n : ℕ) (z : A) :
-    (h ▸ hI).dpow n z = hI.dpow n z := by
-  subst h; rfl
+section Uniqueness
 
-section UniquenessAndPrincipal
+variable {A B C : Type*} [CommSemiring A] [CommSemiring B] [CommSemiring C]
+  {I : Ideal A} {K : Ideal C}
+
+/-- **Uniqueness of extension** (Stacks 23.4.2, tag 07H1): at most one divided power structure on
+`I.map f` makes `f : A →+* B` a divided power morphism out of `(I, hI)`. -/
+theorem ext_of_isDPMorphism_map (hI : DividedPowers I) (f : A →+* B)
+    {hB hB' : DividedPowers (I.map f)}
+    (h1 : IsDPMorphism hI hB f) (h2 : IsDPMorphism hI hB' f) :
+    hB = hB' := by
+  ext n b hb
+  exact ((mem_dpEqualizer_iff hB hB').mp
+    (le_equalizer_of_isDPMorphism hI f le_rfl hB hB' h1 h2 hb)).right n
+
+/-- Variant of `DividedPowers.ext_of_isDPMorphism_map` equating two `DividedPowers` structures
+after transport along `hJ : J = I.map f`. -/
+theorem eq_of_isDPMorphism_map (hI : DividedPowers I) (f : A →+* B)
+    {J : Ideal B} (hJ : J = I.map f) {hB : DividedPowers J} {hB' : DividedPowers (I.map f)}
+    (h1 : IsDPMorphism hI hB f) (h2 : IsDPMorphism hI hB' f) :
+    hJ ▸ hB = hB' := by
+  subst hJ
+  exact ext_of_isDPMorphism_map hI f h1 h2
+
+/-- Variant of `DividedPowers.ext_of_isDPMorphism_map` equating the `.dpow` functions when the
+target ideal `J` is propositionally equal to `I.map f`. -/
+theorem dpow_eq_of_isDPMorphism_map (hI : DividedPowers I) (f : A →+* B)
+    {J : Ideal B} (hJ : J = I.map f) {hB : DividedPowers J} {hB' : DividedPowers (I.map f)}
+    (h1 : IsDPMorphism hI hB f) (h2 : IsDPMorphism hI hB' f) :
+    hB.dpow = hB'.dpow := by
+  subst hJ
+  exact congrArg DividedPowers.dpow (ext_of_isDPMorphism_map hI f h1 h2)
+
+/-- Universal property of an extension of divided powers to `I.map f`: a ring homomorphism
+`g : B →+* C` is a divided power morphism out of `(I.map f, hB)` if and only if `g.comp f` is a
+divided power morphism out of `(I, hI)`. -/
+theorem isDPMorphism_comp_iff_of_map (hI : DividedPowers I) {f : A →+* B}
+    {hB : DividedPowers (I.map f)} (hf : IsDPMorphism hI hB f)
+    (hK : DividedPowers K) (g : B →+* C) :
+    IsDPMorphism hB hK g ↔ IsDPMorphism hI hK (g.comp f) :=
+  ⟨fun hg ↦ hg.comp hK hf, fun hgf ↦ IsDPMorphism.of_comp hI hB hK f g rfl hf hgf⟩
+
+end Uniqueness
+
+section Principal
 
 variable {A B : Type*} [CommSemiring A] [CommSemiring B] {I : Ideal A}
 
-/-- Any two divided power structures on `I.map f` making `f` a divided power morphism from `hI`
-are equal (Stacks Project Lemma 23.4.2, Tag 07H1). -/
-theorem eq_of_isDPMorphism_map (hI : DividedPowers I) {f : A →+* B}
-    {hJ hJ' : DividedPowers (I.map f)}
-    (h1 : IsDPMorphism hI hJ f) (h2 : IsDPMorphism hI hJ' f) :
-    hJ = hJ' :=
-  DividedPowers.ext hJ hJ' fun n _ hy ↦
-    ((mem_dpEqualizer_iff hJ hJ').mp
-      (le_equalizer_of_isDPMorphism hI f le_rfl hJ hJ' h1 h2 hy)).2 n
+private theorem exists_mul_map_of_mem_map {x : A} (hIx : I = Ideal.span {x}) {f : A →+* B}
+    {z : B} (hz : z ∈ I.map f) : ∃ b : B, z = b * f x :=
+  (Ideal.mem_map_span_singleton f).mp (hIx ▸ hz)
 
-/-- Well-definedness of the principal-ideal extension formula: if `I = Ideal.span {x}` and
-`b * f x = c * f x`, then `b ^ n * f (hI.dpow n x) = c ^ n * f (hI.dpow n x)` for every `n`. -/
-theorem pow_mul_map_dpow_eq_of_mul_eq (hI : DividedPowers I) {x : A} (hx : I = Ideal.span {x})
-    (f : A →+* B) {b c : B} (hbc : b * f x = c * f x) (n : ℕ) :
+/-- **Well-definedness of the principal extension formula** (Stacks 23.4.2, tag 07H1): if
+`I = Ideal.span {x}`, then `b * f x = c * f x` implies
+`b ^ n * f (hI.dpow n x) = c ^ n * f (hI.dpow n x)` for all `n : ℕ`. -/
+theorem pow_mul_map_dpow_eq_of_mul_eq (hI : DividedPowers I) (f : A →+* B)
+    {x : A} (hIx : I = Ideal.span {x}) {b c : B} (hbc : b * f x = c * f x) (n : ℕ) :
     b ^ n * f (hI.dpow n x) = c ^ n * f (hI.dpow n x) := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp
-  · have hmem : hI.dpow n x ∈ Ideal.span {x} :=
-      hx ▸ hI.dpow_mem hn (hx ▸ Ideal.mem_span_singleton_self x)
-    obtain ⟨a, ha⟩ := Ideal.mem_span_singleton'.mp hmem
-    rw [← ha, map_mul]
-    calc
-      b ^ n * (f a * f x) = f a * (b ^ n * f x) := by ring
-      _ = f a * (c ^ n * f x) := by rw [TauCeti.pow_mul_eq_pow_mul_of_mul_eq hbc n]
-      _ = c ^ n * (f a * f x) := by ring
+  · obtain ⟨a, ha⟩ := exists_dpow_eq_mul hI hIx hn
+    have hs : SemiconjBy (f x) b c := by simpa only [SemiconjBy, mul_comm] using hbc
+    have hpow : b ^ n * f x = c ^ n * f x := by simpa only [mul_comm] using (hs.pow_right n).eq
+    rw [ha, map_mul, ← mul_assoc, hpow, mul_assoc]
 
-private noncomputable def principalDpow (hI : DividedPowers I) {x : A} (hx : I = Ideal.span {x})
-    (f : A →+* B) (n : ℕ) (y : B) : B :=
+private noncomputable def principalDpow (hI : DividedPowers I) (f : A →+* B)
+    {x : A} (hIx : I = Ideal.span {x}) (n : ℕ) (z : B) : B :=
   open scoped Classical in
-  if hy : y ∈ I.map f then
-    ((hx ▸ Ideal.mem_map_span_singleton (x := x) (y := y) f).mp hy).choose ^ n * f (hI.dpow n x)
+  if hz : z ∈ I.map f then
+    (exists_mul_map_of_mem_map hIx hz).choose ^ n * f (hI.dpow n x)
   else 0
 
-private theorem principalDpow_mul (hI : DividedPowers I) {x : A} (hx : I = Ideal.span {x})
-    (f : A →+* B) (n : ℕ) (b : B) :
-    principalDpow hI hx f n (b * f x) = b ^ n * f (hI.dpow n x) := by
+private theorem principalDpow_mul (hI : DividedPowers I) (f : A →+* B)
+    {x : A} (hIx : I = Ideal.span {x}) (b : B) (n : ℕ) :
+    principalDpow hI f hIx n (b * f x) = b ^ n * f (hI.dpow n x) := by
   classical
-  have hmap : b * f x ∈ I.map f ↔ ∃ c : B, c * f x = b * f x :=
-    hx ▸ Ideal.mem_map_span_singleton (x := x) (y := b * f x) f
-  have hy : b * f x ∈ I.map f := hmap.mpr ⟨b, rfl⟩
-  simp only [principalDpow, dite_eq_left hy]
-  exact hI.pow_mul_map_dpow_eq_of_mul_eq hx f (hmap.mp hy).choose_spec n
+  have hz : b * f x ∈ I.map f :=
+    (I.map f).mul_mem_left b (Ideal.mem_map_of_mem f (hIx ▸ Ideal.mem_span_singleton_self x))
+  simp only [principalDpow, dite_eq_left hz]
+  have hspec := (exists_mul_map_of_mem_map hIx hz).choose_spec
+  exact pow_mul_map_dpow_eq_of_mul_eq hI f hIx hspec.symm n
 
-private theorem principalDpow_map (hI : DividedPowers I) {x : A} (hx : I = Ideal.span {x})
-    (f : A →+* B) (n : ℕ) {y : A} (hy : y ∈ I) :
-    principalDpow hI hx f n (f y) = f (hI.dpow n y) := by
-  obtain ⟨r, rfl⟩ := Ideal.mem_span_singleton'.mp (hx ▸ hy)
-  rw [map_mul, principalDpow_mul, hI.dpow_mul (hx ▸ Ideal.mem_span_singleton_self x),
-    map_mul, map_pow]
+private theorem principalDpow_mul_dpow (hI : DividedPowers I) (f : A →+* B)
+    {x : A} (hIx : I = Ideal.span {x}) {m n : ℕ} {z : B} (hz : z ∈ I.map f) :
+    principalDpow hI f hIx m z * principalDpow hI f hIx n z =
+      ((m + n).choose m : B) * principalDpow hI f hIx (m + n) z := by
+  obtain ⟨b, rfl⟩ := exists_mul_map_of_mem_map hIx hz
+  simp only [principalDpow_mul]
+  calc (b ^ m * f (hI.dpow m x)) * (b ^ n * f (hI.dpow n x))
+      = b ^ m * b ^ n * (f (hI.dpow m x) * f (hI.dpow n x)) := by ring
+    _ = b ^ m * b ^ n * (((m + n).choose m : B) * f (hI.dpow (m + n) x)) := by
+        rw [map_mul_dpow hI f (hIx ▸ Ideal.mem_span_singleton_self x) m n]
+    _ = ((m + n).choose m : B) * (b ^ (m + n) * f (hI.dpow (m + n) x)) := by
+        rw [pow_add]
+        ring
 
-private theorem add_pow_mul_map_dpow (hI : DividedPowers I) {x : A} (hx : x ∈ I) (f : A →+* B)
-    (b c : B) (n : ℕ) :
-    (b + c) ^ n * f (hI.dpow n x) =
-      ∑ k ∈ antidiagonal n, (b ^ k.1 * f (hI.dpow k.1 x)) * (c ^ k.2 * f (hI.dpow k.2 x)) := by
-  rw [add_pow, sum_mul, Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-  refine sum_congr rfl fun k hk ↦ ?_
-  have hkn : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
-  have hsum : k + (n - k) = n := Nat.add_sub_of_le hkn
-  have hmul : hI.dpow k x * hI.dpow (n - k) x = (n.choose k : A) * hI.dpow n x := by
-    have h := hI.mul_dpow (m := k) (n := n - k) hx
-    rwa [hsum] at h
+private theorem principalDpow_dpow_comp (hI : DividedPowers I) (f : A →+* B)
+    {x : A} (hIx : I = Ideal.span {x}) {m n : ℕ} {z : B} (hn : n ≠ 0) (hz : z ∈ I.map f) :
+    principalDpow hI f hIx m (principalDpow hI f hIx n z) =
+      (Nat.uniformBell m n : B) * principalDpow hI f hIx (m * n) z := by
+  obtain ⟨b, rfl⟩ := exists_mul_map_of_mem_map hIx hz
+  obtain ⟨a, ha⟩ := exists_dpow_eq_mul hI hIx hn
+  have hinner : principalDpow hI f hIx n (b * f x) = (b ^ n * f a) * f x := by
+    rw [principalDpow_mul, ha, map_mul]
+    ring
   calc
-    b ^ k * c ^ (n - k) * (n.choose k : B) * f (hI.dpow n x)
-      = b ^ k * c ^ (n - k) * f ((n.choose k : A) * hI.dpow n x) := by
-        rw [map_mul, map_natCast]; ring
-    _ = b ^ k * c ^ (n - k) * f (hI.dpow k x * hI.dpow (n - k) x) := by rw [hmul]
-    _ = (b ^ k * f (hI.dpow k x)) * (c ^ (n - k) * f (hI.dpow (n - k) x)) := by
-        rw [map_mul]; ring
+    principalDpow hI f hIx m (principalDpow hI f hIx n (b * f x))
+      = principalDpow hI f hIx m ((b ^ n * f a) * f x) := by rw [hinner]
+    _ = (b ^ n * f a) ^ m * f (hI.dpow m x) :=
+        principalDpow_mul hI f hIx (b ^ n * f a) m
+    _ = b ^ (m * n) * f (a ^ m * hI.dpow m x) := by
+        simp only [map_mul, map_pow]
+        ring
+    _ = b ^ (m * n) * f (hI.dpow m (hI.dpow n x)) := by
+        rw [← hI.dpow_mul (hIx ▸ Ideal.mem_span_singleton_self x), mul_comm a x, ← ha]
+    _ = (Nat.uniformBell m n : B) * (b ^ (m * n) * f (hI.dpow (m * n) x)) := by
+        rw [hI.dpow_comp hn (hIx ▸ Ideal.mem_span_singleton_self x)]
+        simp only [map_mul, map_natCast]
+        ring
+    _ = (Nat.uniformBell m n : B) * principalDpow hI f hIx (m * n) (b * f x) := by
+        rw [principalDpow_mul]
 
-private noncomputable def principalCandidate (hI : DividedPowers I) {x : A}
-    (hx : I = Ideal.span {x}) (f : A →+* B) : TauCeti.PD.AdditivePowers (I.map f) :=
-  have hxI : x ∈ I := hx ▸ Ideal.mem_span_singleton_self x
-  have hmap : ∀ {y : B}, y ∈ I.map f ↔ ∃ b : B, b * f x = y := fun {y} ↦
-    hx ▸ Ideal.mem_map_span_singleton (x := x) (y := y) f
-  { dpow := principalDpow hI hx f
-    dpow_null := fun hy ↦ by classical simp [principalDpow, hy]
-    dpow_zero := fun hy ↦ by
-      obtain ⟨b, rfl⟩ := hmap.mp hy
-      rw [principalDpow_mul, pow_zero, one_mul, hI.dpow_zero hxI, map_one]
-    dpow_one := fun hy ↦ by
-      obtain ⟨b, rfl⟩ := hmap.mp hy
-      rw [principalDpow_mul, pow_one, hI.dpow_one hxI]
-    dpow_mem := fun hn hy ↦ by
-      obtain ⟨b, rfl⟩ := hmap.mp hy
-      rw [principalDpow_mul]
-      exact Ideal.mul_mem_left _ _ (Ideal.mem_map_of_mem f (hI.dpow_mem hn hxI))
-    dpow_add := fun hy hz ↦ by
-      obtain ⟨b, rfl⟩ := hmap.mp hy
-      obtain ⟨c, rfl⟩ := hmap.mp hz
-      rw [← add_mul, principalDpow_mul, add_pow_mul_map_dpow hI hxI]
-      exact sum_congr rfl fun k _ ↦ by rw [principalDpow_mul, principalDpow_mul]
-    dpow_mul := fun hy ↦ by
-      obtain ⟨b, rfl⟩ := hmap.mp hy
-      rw [← mul_assoc, principalDpow_mul, principalDpow_mul, mul_pow, mul_assoc] }
+/-- **Extension of divided powers on a principal ideal** (Stacks 23.4.2, tag 07H1, condition (2)):
+if `I = Ideal.span {x}`, then `hI` extends uniquely along any semiring homomorphism `f : A →+* B`
+to a divided power structure on `I.map f`, sending `b * f x` to `b ^ n * f (hI.dpow n x)`. -/
+noncomputable def mapOfSpanSingleton (hI : DividedPowers I) (f : A →+* B)
+    {x : A} (hIx : I = Ideal.span {x}) : DividedPowers (I.map f) where
+  dpow := principalDpow hI f hIx
+  dpow_null {n z} hz := by
+    classical
+    simp [principalDpow, hz]
+  dpow_zero {z} hz := by
+    obtain ⟨b, rfl⟩ := exists_mul_map_of_mem_map hIx hz
+    rw [principalDpow_mul, pow_zero, one_mul,
+      hI.dpow_zero (hIx ▸ Ideal.mem_span_singleton_self x), map_one]
+  dpow_one {z} hz := by
+    obtain ⟨b, rfl⟩ := exists_mul_map_of_mem_map hIx hz
+    rw [principalDpow_mul, pow_one, hI.dpow_one (hIx ▸ Ideal.mem_span_singleton_self x)]
+  dpow_mem {n z} hn hz := by
+    obtain ⟨b, rfl⟩ := exists_mul_map_of_mem_map hIx hz
+    rw [principalDpow_mul]
+    exact (I.map f).mul_mem_left _
+      (Ideal.mem_map_of_mem f (hI.dpow_mem hn (hIx ▸ Ideal.mem_span_singleton_self x)))
+  dpow_add {n z₁ z₂} hz₁ hz₂ := by
+    obtain ⟨b₁, rfl⟩ := exists_mul_map_of_mem_map hIx hz₁
+    obtain ⟨b₂, rfl⟩ := exists_mul_map_of_mem_map hIx hz₂
+    rw [← add_mul, principalDpow_mul, ← coeff_rescale_map_exp hI f (b₁ + b₂) n x,
+      rescale_map_exp_add hI f b₁ b₂ (hIx ▸ Ideal.mem_span_singleton_self x), PowerSeries.coeff_mul]
+    refine sum_congr rfl fun k _ ↦ ?_
+    rw [coeff_rescale_map_exp, coeff_rescale_map_exp, principalDpow_mul, principalDpow_mul]
+  dpow_mul {n a z} hz := by
+    obtain ⟨b, rfl⟩ := exists_mul_map_of_mem_map hIx hz
+    rw [← mul_assoc, principalDpow_mul, principalDpow_mul, mul_pow, mul_assoc]
+  mul_dpow {m n z} hz := principalDpow_mul_dpow hI f hIx hz
+  dpow_comp {m n z} hn hz := principalDpow_dpow_comp hI f hIx hn hz
 
-private def toDividedPowersOfMap (hI : DividedPowers I) {f : A →+* B}
-    (δ : TauCeti.PD.AdditivePowers (I.map f)) {S : Set A} (hSI : S ⊆ I)
-    (hS : I.map f = Ideal.span (f '' S))
-    (hmap : ∀ n, ∀ y ∈ I, δ.dpow n (f y) = f (hI.dpow n y)) :
-    DividedPowers (I.map f) :=
-  δ.toDividedPowers hS
-    (fun _ hs m n ↦ by
-      rcases hs with ⟨y, hyS, rfl⟩
-      have hyI : y ∈ I := hSI hyS
-      simp only [hmap _ y hyI]
-      rw [← map_mul, hI.mul_dpow hyI, map_mul, map_natCast])
-    (fun _ hs m n hn ↦ by
-      rcases hs with ⟨y, hyS, rfl⟩
-      have hyI : y ∈ I := hSI hyS
-      rw [hmap n y hyI, hmap m (hI.dpow n y) (hI.dpow_mem hn hyI),
-        hmap (m * n) y hyI, hI.dpow_comp hn hyI, map_mul, map_natCast])
+private theorem mapOfSpanSingleton_dpow (hI : DividedPowers I) (f : A →+* B)
+    {x : A} (hIx : I = Ideal.span {x}) :
+    (hI.mapOfSpanSingleton f hIx).dpow = principalDpow hI f hIx :=
+  rfl
 
+/-- The formula for `DividedPowers.mapOfSpanSingleton` on a multiple `b * f x` of the generator. -/
 @[simp]
-private theorem toDividedPowersOfMap_dpow (hI : DividedPowers I) {f : A →+* B}
-    (δ : TauCeti.PD.AdditivePowers (I.map f)) {S : Set A} (hSI : S ⊆ I)
-    (hS : I.map f = Ideal.span (f '' S))
-    (hmap : ∀ n, ∀ y ∈ I, δ.dpow n (f y) = f (hI.dpow n y)) (n : ℕ) (y : B) :
-    (toDividedPowersOfMap hI δ hSI hS hmap).dpow n y = δ.dpow n y :=
-  TauCeti.PD.AdditivePowers.toDividedPowers_dpow δ hS _ _ n y
+theorem mapOfSpanSingleton_dpow_mul (hI : DividedPowers I) (f : A →+* B)
+    {x : A} (hIx : I = Ideal.span {x}) (b : B) (n : ℕ) :
+    (hI.mapOfSpanSingleton f hIx).dpow n (b * f x) = b ^ n * f (hI.dpow n x) := by
+  rw [mapOfSpanSingleton_dpow, principalDpow_mul]
 
-/-- Extension of divided powers on a principal ideal `I = Ideal.span {x}` along an arbitrary
-homomorphism `f : A →+* B`, without any flatness hypothesis (Stacks Project Lemma 23.4.2,
-Tag 07H1). -/
-noncomputable def ofPrincipal (hI : DividedPowers I) {x : A} (hx : I = Ideal.span {x})
-    (f : A →+* B) : DividedPowers (I.map f) :=
-  toDividedPowersOfMap hI (principalCandidate hI hx f) (S := {x})
-    (Set.singleton_subset_iff.mpr (hx ▸ Ideal.mem_span_singleton_self x))
-    (by rw [hx, Ideal.map_span])
-    (fun n _ hy ↦ principalDpow_map hI hx f n hy)
+/-- `f` is a divided power morphism from `(I, hI)` to `(I.map f, hI.mapOfSpanSingleton f hIx)`. -/
+theorem isDPMorphism_mapOfSpanSingleton (hI : DividedPowers I) (f : A →+* B)
+    {x : A} (hIx : I = Ideal.span {x}) :
+    IsDPMorphism hI (hI.mapOfSpanSingleton f hIx) f where
+  ideal_comp := le_rfl
+  dpow_comp {n} a ha := by
+    obtain ⟨r, rfl⟩ := Ideal.mem_span_singleton.mp (hIx ▸ ha)
+    rw [mul_comm x r, map_mul, mapOfSpanSingleton_dpow_mul,
+      hI.dpow_mul (hIx ▸ Ideal.mem_span_singleton_self x), map_mul, map_pow]
 
-/-- Evaluation of the principal extension on `b * f x`. -/
+/-- On `f a` with `a ∈ I`, `mapOfSpanSingleton` agrees with `hI`. -/
+theorem mapOfSpanSingleton_dpow_map (hI : DividedPowers I) (f : A →+* B)
+    {x : A} (hIx : I = Ideal.span {x}) (n : ℕ) {a : A} (ha : a ∈ I) :
+    (hI.mapOfSpanSingleton f hIx).dpow n (f a) = f (hI.dpow n a) :=
+  (isDPMorphism_mapOfSpanSingleton hI f hIx).dpow_comp a ha
+
+/-- `DividedPowers.mapOfSpanSingleton` is independent of the choice of generator of `I`. -/
+theorem mapOfSpanSingleton_eq_of_span_eq (hI : DividedPowers I) (f : A →+* B)
+    {x y : A} (hIx : I = Ideal.span {x}) (hIy : I = Ideal.span {y}) :
+    hI.mapOfSpanSingleton f hIx = hI.mapOfSpanSingleton f hIy :=
+  ext_of_isDPMorphism_map hI f (isDPMorphism_mapOfSpanSingleton hI f hIx)
+    (isDPMorphism_mapOfSpanSingleton hI f hIy)
+
+/-- A divided power structure on `I.map f` equals `hI.mapOfSpanSingleton f hIx` if and only if
+`f` is a divided power morphism into it. -/
+theorem eq_mapOfSpanSingleton_iff (hI : DividedPowers I) (f : A →+* B)
+    {x : A} (hIx : I = Ideal.span {x}) (hB : DividedPowers (I.map f)) :
+    hB = hI.mapOfSpanSingleton f hIx ↔ IsDPMorphism hI hB f :=
+  ⟨fun h ↦ h ▸ isDPMorphism_mapOfSpanSingleton hI f hIx,
+    fun hf ↦ ext_of_isDPMorphism_map hI f hf (isDPMorphism_mapOfSpanSingleton hI f hIx)⟩
+
+/-- Universal property of `DividedPowers.mapOfSpanSingleton` for outgoing divided power
+morphisms. -/
+theorem isDPMorphism_mapOfSpanSingleton_iff {C : Type*} [CommSemiring C] {K : Ideal C}
+    (hI : DividedPowers I) (f : A →+* B) {x : A} (hIx : I = Ideal.span {x})
+    (hK : DividedPowers K) (g : B →+* C) :
+    IsDPMorphism (hI.mapOfSpanSingleton f hIx) hK g ↔ IsDPMorphism hI hK (g.comp f) :=
+  isDPMorphism_comp_iff_of_map hI (isDPMorphism_mapOfSpanSingleton hI f hIx) hK g
+
+/-- Along the identity map, `mapOfSpanSingleton` transports along `Ideal.map_id I` to `hI`. -/
+theorem mapOfSpanSingleton_id (hI : DividedPowers I) {x : A} (hIx : I = Ideal.span {x}) :
+    (Ideal.map_id I ▸ hI.mapOfSpanSingleton (RingHom.id A) hIx) = hI :=
+  DividedPowers.ext _ _ fun _ z hz ↦ by
+    rw [eqRec_dpow]
+    simpa using (hI.isDPMorphism_mapOfSpanSingleton (RingHom.id A) hIx).dpow_comp z hz
+
+/-- Along the identity map, `mapOfSpanSingleton` recovers `hI.dpow`. -/
 @[simp]
-theorem ofPrincipal_dpow_mul (hI : DividedPowers I) {x : A} (hx : I = Ideal.span {x})
-    (f : A →+* B) (n : ℕ) (b : B) :
-    (hI.ofPrincipal hx f).dpow n (b * f x) = b ^ n * f (hI.dpow n x) := by
-  rw [ofPrincipal]
-  dsimp only [principalCandidate]
-  rw [toDividedPowersOfMap_dpow]
-  dsimp only
-  rw [principalDpow_mul]
-
-/-- Evaluation of the principal extension on the generator image `f x`. -/
-@[simp]
-theorem ofPrincipal_dpow_apply (hI : DividedPowers I) {x : A} (hx : I = Ideal.span {x})
-    (f : A →+* B) (n : ℕ) :
-    (hI.ofPrincipal hx f).dpow n (f x) = f (hI.dpow n x) := by
-  simpa using hI.ofPrincipal_dpow_mul hx f n 1
-
-/-- The ring homomorphism `f` is a divided power morphism into `hI.ofPrincipal hx f`. -/
-theorem isDPMorphism_ofPrincipal (hI : DividedPowers I) {x : A} (hx : I = Ideal.span {x})
-    (f : A →+* B) :
-    IsDPMorphism hI (hI.ofPrincipal hx f) f :=
-  ⟨le_rfl, fun _ ha ↦ by
-    rw [ofPrincipal]
-    dsimp only [principalCandidate]
-    rw [toDividedPowersOfMap_dpow]
-    dsimp only
-    rw [principalDpow_map hI hx f _ ha]⟩
-
-/-- Universal property of `ofPrincipal`: a homomorphism `g : B →+* C` is a PD morphism out of
-`hI.ofPrincipal hx f` if and only if `g.comp f` is a PD morphism out of `hI`. -/
-theorem isDPMorphism_ofPrincipal_iff (hI : DividedPowers I) {x : A} (hx : I = Ideal.span {x})
-    (f : A →+* B) {C : Type*} [CommSemiring C] {K : Ideal C} (hK : DividedPowers K) (g : B →+* C) :
-    IsDPMorphism (hI.ofPrincipal hx f) hK g ↔ IsDPMorphism hI hK (g.comp f) :=
-  ⟨fun hg ↦ hg.comp hK (hI.isDPMorphism_ofPrincipal hx f),
-    fun hgf ↦ IsDPMorphism.of_comp hI (hI.ofPrincipal hx f) hK f g rfl
-      (hI.isDPMorphism_ofPrincipal hx f) hgf⟩
-
-/-- The principal extension does not depend on the choice of generator of `I`. -/
-theorem ofPrincipal_congr (hI : DividedPowers I) {x y : A}
-    (hx : I = Ideal.span {x}) (hy : I = Ideal.span {y}) (f : A →+* B) :
-    hI.ofPrincipal hx f = hI.ofPrincipal hy f :=
-  hI.eq_of_isDPMorphism_map (hI.isDPMorphism_ofPrincipal hx f) (hI.isDPMorphism_ofPrincipal hy f)
-
-/-- Along the identity map, the principal extension transports along `Ideal.map_id I` to `hI`. -/
-theorem ofPrincipal_id (hI : DividedPowers I) {x : A} (hx : I = Ideal.span {x}) :
-    (Ideal.map_id I ▸ hI.ofPrincipal hx (RingHom.id A)) = hI :=
-  DividedPowers.ext _ _ fun n z hz ↦ by
-    rw [dpow_cast]
-    simpa using (hI.isDPMorphism_ofPrincipal hx (RingHom.id A)).dpow_comp (n := n) z hz
-
-/-- Along the identity map, the principal extension recovers `hI.dpow`. -/
-@[simp]
-theorem ofPrincipal_id_dpow (hI : DividedPowers I) {x : A} (hx : I = Ideal.span {x})
+theorem mapOfSpanSingleton_id_dpow (hI : DividedPowers I) {x : A} (hIx : I = Ideal.span {x})
     (n : ℕ) (z : A) :
-    (hI.ofPrincipal hx (RingHom.id A)).dpow n z = hI.dpow n z := by
-  rw [← dpow_cast (Ideal.map_id I), hI.ofPrincipal_id hx]
+    (hI.mapOfSpanSingleton (RingHom.id A) hIx).dpow n z = hI.dpow n z := by
+  rw [← eqRec_dpow (Ideal.map_id I), hI.mapOfSpanSingleton_id hIx]
 
-end UniquenessAndPrincipal
+end Principal
 
-section ExtCoeff
+section ExtensionCoeff
 
 variable {A B : Type*} [CommSemiring A] [CommSemiring B] {I : Ideal A}
 
-/-- The scalar-extension coefficient formula
-`∑_{∑_{i ∈ s} e i = n} ∏_{i ∈ s} b i ^ (e i) * f (hI.dpow (e i) (x i))`. -/
-def extCoeff (hI : DividedPowers I) (f : A →+* B) (n : ℕ) {ι : Type*} [DecidableEq ι]
-    (s : Finset ι) (b : ι → B) (x : ι → A) : B :=
-  ∑ e ∈ piAntidiag s n, ∏ i ∈ s, b i ^ e i * f (hI.dpow (e i) (x i))
+/-- The multiset-indexed scalar-extension coefficient formula
+`∑_{k ∈ s.sym n} ∏_{i ∈ s} b i ^ (count i k) * f (hI.dpow (count i k) (x i))`. -/
+def extensionCoeff {ι : Type*} [DecidableEq ι] (hI : DividedPowers I) (f : A →+* B)
+    (n : ℕ) (s : Finset ι) (b : ι → B) (x : ι → A) : B :=
+  ∑ k ∈ s.sym n, ∏ i ∈ s, b i ^ Multiset.count i k * f (hI.dpow (Multiset.count i k) (x i))
 
-/-- The defining equation of `DividedPowers.extCoeff`. -/
-theorem extCoeff_def (hI : DividedPowers I) (f : A →+* B) (n : ℕ) {ι : Type*} [DecidableEq ι]
-    (s : Finset ι) (b : ι → B) (x : ι → A) :
-    hI.extCoeff f n s b x =
-      ∑ e ∈ piAntidiag s n, ∏ i ∈ s, b i ^ e i * f (hI.dpow (e i) (x i)) := (rfl)
+/-- The defining equation of `DividedPowers.extensionCoeff`. -/
+theorem extensionCoeff_def {ι : Type*} [DecidableEq ι] (hI : DividedPowers I) (f : A →+* B)
+    (n : ℕ) (s : Finset ι) (b : ι → B) (x : ι → A) :
+    extensionCoeff hI f n s b x =
+      ∑ k ∈ s.sym n, ∏ i ∈ s,
+        b i ^ Multiset.count i k * f (hI.dpow (Multiset.count i k) (x i)) :=
+  (rfl)
 
-/-- Multiset-indexed form of `DividedPowers.extCoeff`. -/
-theorem extCoeff_eq_sum_sym (hI : DividedPowers I) (f : A →+* B) (n : ℕ)
-    {ι : Type*} [DecidableEq ι] (s : Finset ι) (b : ι → B) (x : ι → A) :
-    hI.extCoeff f n s b x =
-      ∑ k ∈ s.sym n,
-        ∏ i ∈ s, b i ^ Multiset.count i k * f (hI.dpow (Multiset.count i k) (x i)) := by
-  rw [extCoeff_def, ← map_sym_eq_piAntidiag, sum_map]
-  simp only [Function.Embedding.coeFn_mk, Sym.val_eq_coe]
-
-/-- `extCoeff` depends only on the values of `b` and `x` on `s`. -/
-theorem extCoeff_congr (hI : DividedPowers I) (f : A →+* B) (n : ℕ)
-    {ι : Type*} [DecidableEq ι] {s : Finset ι} {b b' : ι → B} {x x' : ι → A}
+/-- `extensionCoeff` depends only on the values of `b` and `x` on `s`. -/
+theorem extensionCoeff_congr {ι : Type*} [DecidableEq ι] (hI : DividedPowers I) (f : A →+* B)
+    (n : ℕ) {s : Finset ι} {b b' : ι → B} {x x' : ι → A}
     (hb : ∀ i ∈ s, b i = b' i) (hx : ∀ i ∈ s, x i = x' i) :
-    hI.extCoeff f n s b x = hI.extCoeff f n s b' x' := by
-  rw [extCoeff_def, extCoeff_def]
-  exact sum_congr rfl fun _ _ ↦ prod_congr rfl fun i hi ↦ by rw [hb i hi, hx i hi]
+    extensionCoeff hI f n s b x = extensionCoeff hI f n s b' x' := by
+  rw [extensionCoeff_def, extensionCoeff_def]
+  refine sum_congr rfl fun k _ ↦ prod_congr rfl fun i hi ↦ ?_
+  rw [hb i hi, hx i hi]
 
-private noncomputable def scaledExp (hI : DividedPowers I) (f : A →+* B) (b : B) (x : A) :
-    PowerSeries B :=
-  PowerSeries.rescale b (PowerSeries.map f (hI.exp x))
+/-- On the empty index set, `extensionCoeff` is `1` in degree `0` and `0` in positive degrees. -/
+@[simp]
+theorem extensionCoeff_empty {ι : Type*} [DecidableEq ι] (hI : DividedPowers I) (f : A →+* B)
+    (n : ℕ) (b : ι → B) (x : ι → A) :
+    extensionCoeff hI f n (∅ : Finset ι) b x = if n = 0 then 1 else 0 := by
+  rw [extensionCoeff_def]
+  cases n with
+  | zero => simp
+  | succ n => simp
 
-private theorem coeff_scaledExp (hI : DividedPowers I) (f : A →+* B) (b : B) (x : A) (n : ℕ) :
-    PowerSeries.coeff n (scaledExp hI f b x) = b ^ n * f (hI.dpow n x) := by
-  simp [scaledExp, PowerSeries.coeff_rescale, PowerSeries.coeff_map, exp]
+/-- On a singleton `{i}`, `extensionCoeff` evaluates to `b i ^ n * f (hI.dpow n (x i))`. -/
+@[simp]
+theorem extensionCoeff_singleton {ι : Type*} [DecidableEq ι] (hI : DividedPowers I) (f : A →+* B)
+    (n : ℕ) (i : ι) (b : ι → B) (x : ι → A) :
+    extensionCoeff hI f n {i} b x = b i ^ n * f (hI.dpow n (x i)) := by
+  rw [extensionCoeff_def, Finset.sym_singleton, sum_singleton, prod_singleton,
+    Sym.coe_replicate, Multiset.count_replicate_self]
 
-private theorem scaledExp_zero_left (hI : DividedPowers I) (f : A →+* B) {x : A} (hx : x ∈ I) :
-    scaledExp hI f 0 x = 1 := by
-  ext n
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp [coeff_scaledExp, hI.dpow_zero hx]
-  · simp [coeff_scaledExp, PowerSeries.coeff_one, hn]
+/-- In positive degree, `extensionCoeff` of elements in `I` lies in `I.map f`. -/
+theorem extensionCoeff_mem {ι : Type*} [DecidableEq ι] (hI : DividedPowers I) (f : A →+* B)
+    {n : ℕ} (hn : n ≠ 0) {s : Finset ι} (b : ι → B) {x : ι → A} (hx : ∀ i ∈ s, x i ∈ I) :
+    extensionCoeff hI f n s b x ∈ I.map f := by
+  rw [extensionCoeff_def]
+  refine Submodule.sum_mem _ fun k hk ↦ ?_
+  have hne : (k : Multiset ι) ≠ 0 := by
+    intro h0
+    have hcard := k.card_coe
+    rw [h0, Multiset.card_zero] at hcard
+    exact hn hcard.symm
+  obtain ⟨i₀, hi₀⟩ := Multiset.exists_mem_of_ne_zero hne
+  have hi₀s : i₀ ∈ s := (mem_sym_iff.mp hk) i₀ hi₀
+  have hcnt : Multiset.count i₀ (k : Multiset ι) ≠ 0 :=
+    Nat.ne_of_gt (Multiset.count_pos.mpr hi₀)
+  rw [← mul_prod_erase s _ hi₀s]
+  exact (I.map f).mul_mem_right _
+    ((I.map f).mul_mem_left _ (Ideal.mem_map_of_mem f (hI.dpow_mem hcnt (hx i₀ hi₀s))))
 
-private theorem scaledExp_zero_right (hI : DividedPowers I) (f : A →+* B) (b : B) :
-    scaledExp hI f b 0 = 1 := by
-  ext n
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp [coeff_scaledExp, hI.dpow_zero I.zero_mem]
-  · simp [coeff_scaledExp, hI.dpow_eval_zero hn, PowerSeries.coeff_one, hn]
+/-- Any divided power structure `hJ` on an ideal `J` of `B` making `f` a divided power morphism
+from `(I, hI)` evaluates on `∑ i ∈ s, b i * f (x i)` (`x i ∈ I`) via `extensionCoeff`. -/
+theorem dpow_sum_mul_map_eq_extensionCoeff {ι : Type*} [DecidableEq ι] (hI : DividedPowers I)
+    {J : Ideal B} {f : A →+* B} {hJ : DividedPowers J} (hf : IsDPMorphism hI hJ f)
+    (n : ℕ) {s : Finset ι} (b : ι → B) {x : ι → A} (hx : ∀ i ∈ s, x i ∈ I) :
+    hJ.dpow n (∑ i ∈ s, b i * f (x i)) = extensionCoeff hI f n s b x := by
+  have hmem : ∀ i ∈ s, b i * f (x i) ∈ J := fun i hi ↦
+    J.mul_mem_left _ (hf.ideal_comp (Ideal.mem_map_of_mem f (hx i hi)))
+  rw [hJ.dpow_sum hmem, extensionCoeff_def]
+  refine sum_congr rfl fun k _ ↦ prod_congr rfl fun i hi ↦ ?_
+  rw [hJ.dpow_mul (hf.ideal_comp (Ideal.mem_map_of_mem f (hx i hi))), hf.dpow_comp (x i) (hx i hi)]
 
-private theorem scaledExp_add_left (hI : DividedPowers I) (f : A →+* B) (b c : B)
-    {x : A} (hx : x ∈ I) :
-    scaledExp hI f (b + c) x = scaledExp hI f b x * scaledExp hI f c x := by
-  ext n
-  rw [coeff_scaledExp, PowerSeries.coeff_mul, add_pow_mul_map_dpow hI hx f b c n]
-  exact sum_congr rfl fun k _ ↦ by rw [coeff_scaledExp, coeff_scaledExp]
+/-- `extensionCoeff hI f n s b x` is the `n`-th coefficient of the finite product of rescaled mapped
+exponentials `∏ i ∈ s, rescale (b i) (map f (hI.exp (x i)))`. -/
+theorem extensionCoeff_eq_coeff_prod {ι : Type*} [DecidableEq ι] (hI : DividedPowers I)
+    (f : A →+* B) (n : ℕ) {s : Finset ι} (b : ι → B) (x : ι → A) :
+    extensionCoeff hI f n s b x =
+      PowerSeries.coeff n
+        (∏ i ∈ s, PowerSeries.rescale (b i) (PowerSeries.map f (hI.exp (x i)))) := by
+  rw [PowerSeries.coeff_prod_eq_sum_sym, extensionCoeff_def]
+  refine sum_congr rfl fun k _ ↦ prod_congr rfl fun i _ ↦ ?_
+  rw [coeff_rescale_map_exp]
 
-private theorem scaledExp_add_right (hI : DividedPowers I) (f : A →+* B) (b : B)
-    {x y : A} (hx : x ∈ I) (hy : y ∈ I) :
-    scaledExp hI f b (x + y) = scaledExp hI f b x * scaledExp hI f b y := by
-  simp [scaledExp, hI.exp_add hx hy, map_mul]
-
-private theorem scaledExp_mul (hI : DividedPowers I) (f : A →+* B) (b : B) (a : A)
-    {x : A} (hx : x ∈ I) :
-    scaledExp hI f (b * f a) x = scaledExp hI f b (a * x) := by
-  have h1 : scaledExp hI f (b * f a) x =
-      PowerSeries.rescale b (PowerSeries.map f (PowerSeries.rescale a (hI.exp x))) := by
-    rw [scaledExp, mul_comm, ← PowerSeries.rescale_rescale, PowerSeries.rescale_map]
-  have h2 : PowerSeries.rescale a (hI.exp x) = hI.exp (a * x) := by
-    ext n
-    simp [PowerSeries.coeff_rescale, exp, hI.dpow_mul hx]
-  rw [h1, h2, scaledExp]
-
-private theorem scaledExp_sum_left (hI : DividedPowers I) (f : A →+* B)
-    {κ : Type*} {t : Finset κ} (u : κ → B) {x : A} (hx : x ∈ I) :
-    scaledExp hI f (∑ j ∈ t, u j) x = ∏ j ∈ t, scaledExp hI f (u j) x := by
-  induction t using Finset.cons_induction with
-  | empty => simp [scaledExp_zero_left hI f hx]
-  | cons a t ha ih => simp [scaledExp_add_left hI f _ _ hx, ih]
-
-private theorem scaledExp_sum_right (hI : DividedPowers I) (f : A →+* B)
-    {ι : Type*} {s : Finset ι} (c : B) {y : ι → A} (hy : ∀ i ∈ s, y i ∈ I) :
-    scaledExp hI f c (∑ i ∈ s, y i) = ∏ i ∈ s, scaledExp hI f c (y i) := by
-  induction s using Finset.cons_induction with
-  | empty => simp [scaledExp_zero_right]
-  | cons a s ha ih =>
-    have hy' : ∀ i ∈ s, y i ∈ I := fun i hi ↦ hy i (mem_cons_of_mem hi)
-    simp [scaledExp_add_right hI f c (hy a (mem_cons_self a s)) (Submodule.sum_mem I hy'),
-      ih hy']
-
-private theorem extCoeff_eq_coeff_prod_scaledExp (hI : DividedPowers I) (f : A →+* B)
-    {ι : Type*} [DecidableEq ι] (s : Finset ι) (b : ι → B) (x : ι → A) (n : ℕ) :
-    hI.extCoeff f n s b x = PowerSeries.coeff n (∏ i ∈ s, scaledExp hI f (b i) (x i)) := by
-  rw [PowerSeries.coeff_prod, extCoeff_def, finsuppAntidiag, sum_map,
-    ← sum_attach (piAntidiag s n)]
-  simp [coeff_scaledExp]
-
-private theorem extCoeff_eq_sum_antidiag_of_prod_eq (hI : DividedPowers I) (f : A →+* B) (n : ℕ)
+private theorem extensionCoeff_eq_sum_antidiag_of_prod_eq
     {ι ι₁ ι₂ : Type*} [DecidableEq ι] [DecidableEq ι₁] [DecidableEq ι₂]
+    (hI : DividedPowers I) (f : A →+* B) (n : ℕ)
     {s : Finset ι} {s₁ : Finset ι₁} {s₂ : Finset ι₂}
     {b : ι → B} {x : ι → A} {b₁ : ι₁ → B} {x₁ : ι₁ → A} {b₂ : ι₂ → B} {x₂ : ι₂ → A}
-    (hprod : ∏ i ∈ s, scaledExp hI f (b i) (x i) =
-      (∏ i ∈ s₁, scaledExp hI f (b₁ i) (x₁ i)) * (∏ j ∈ s₂, scaledExp hI f (b₂ j) (x₂ j))) :
-    hI.extCoeff f n s b x =
-      ∑ k ∈ antidiagonal n, hI.extCoeff f k.1 s₁ b₁ x₁ * hI.extCoeff f k.2 s₂ b₂ x₂ := by
-  rw [extCoeff_eq_coeff_prod_scaledExp, hprod, PowerSeries.coeff_mul]
+    (hprod : ∏ i ∈ s, PowerSeries.rescale (b i) (PowerSeries.map f (hI.exp (x i))) =
+      (∏ i ∈ s₁, PowerSeries.rescale (b₁ i) (PowerSeries.map f (hI.exp (x₁ i)))) *
+        (∏ j ∈ s₂, PowerSeries.rescale (b₂ j) (PowerSeries.map f (hI.exp (x₂ j))))) :
+    extensionCoeff hI f n s b x =
+      ∑ k ∈ antidiagonal n,
+        extensionCoeff hI f k.1 s₁ b₁ x₁ * extensionCoeff hI f k.2 s₂ b₂ x₂ := by
+  rw [extensionCoeff_eq_coeff_prod, hprod, PowerSeries.coeff_mul]
   exact sum_congr rfl fun k _ ↦ by
-    rw [extCoeff_eq_coeff_prod_scaledExp, extCoeff_eq_coeff_prod_scaledExp]
+    rw [extensionCoeff_eq_coeff_prod, extensionCoeff_eq_coeff_prod]
 
-/-- On the empty finset, `extCoeff` is `1` in degree `0` and `0` in positive degrees. -/
-@[simp]
-theorem extCoeff_empty (hI : DividedPowers I) (f : A →+* B) (n : ℕ)
-    {ι : Type*} [DecidableEq ι] (b : ι → B) (x : ι → A) :
-    hI.extCoeff f n ∅ b x = if n = 0 then 1 else 0 := by
-  rw [extCoeff_eq_coeff_prod_scaledExp, prod_empty, PowerSeries.coeff_one]
-
-/-- In degree `0`, `extCoeff` equals `1` when all `x i ∈ I`. -/
-@[simp]
-theorem extCoeff_zero (hI : DividedPowers I) (f : A →+* B)
-    {ι : Type*} [DecidableEq ι] {s : Finset ι} (b : ι → B) {x : ι → A}
-    (hx : ∀ i ∈ s, x i ∈ I) :
-    hI.extCoeff f 0 s b x = 1 := by
-  rw [extCoeff_def, piAntidiag_zero, sum_singleton]
-  exact prod_eq_one fun i hi ↦ by simp [hI.dpow_zero (hx i hi)]
-
-/-- On a singleton `{i}`, `extCoeff` equals `b i ^ n * f (hI.dpow n (x i))`. -/
-@[simp]
-theorem extCoeff_singleton (hI : DividedPowers I) (f : A →+* B) (n : ℕ)
-    {ι : Type*} [DecidableEq ι] (i : ι) (b : ι → B) (x : ι → A) :
-    hI.extCoeff f n {i} b x = b i ^ n * f (hI.dpow n (x i)) := by
-  rw [extCoeff_eq_coeff_prod_scaledExp, prod_singleton, coeff_scaledExp]
-
-/-- Insertion law for `extCoeff`. -/
-theorem extCoeff_cons (hI : DividedPowers I) (f : A →+* B) (n : ℕ)
-    {ι : Type*} [DecidableEq ι] {a : ι} {s : Finset ι} (ha : a ∉ s) (b : ι → B) (x : ι → A) :
-    hI.extCoeff f n (cons a s ha) b x =
-      ∑ k ∈ antidiagonal n, (b a ^ k.1 * f (hI.dpow k.1 (x a))) * hI.extCoeff f k.2 s b x := by
-  rw [hI.extCoeff_eq_sum_antidiag_of_prod_eq f n (s₁ := {a}) (s₂ := s)
+/-- Insertion law for `extensionCoeff`. -/
+theorem extensionCoeff_cons {ι : Type*} [DecidableEq ι] (hI : DividedPowers I) (f : A →+* B)
+    (n : ℕ) {a : ι} {s : Finset ι} (ha : a ∉ s) (b : ι → B) (x : ι → A) :
+    extensionCoeff hI f n (cons a s ha) b x =
+      ∑ k ∈ antidiagonal n,
+        (b a ^ k.1 * f (hI.dpow k.1 (x a))) * extensionCoeff hI f k.2 s b x := by
+  rw [extensionCoeff_eq_sum_antidiag_of_prod_eq hI f n (s₁ := {a}) (s₂ := s)
     (b₁ := b) (x₁ := x) (b₂ := b) (x₂ := x) (by rw [prod_cons, prod_singleton])]
-  simp only [extCoeff_singleton]
+  simp only [extensionCoeff_singleton]
 
-/-- Disjoint union law for `extCoeff`: splitting a finite presentation corresponds to antidiagonal
-convolution. -/
-theorem extCoeff_disjUnion (hI : DividedPowers I) (f : A →+* B) (n : ℕ)
-    {ι : Type*} [DecidableEq ι] {s t : Finset ι} (hst : Disjoint s t) (b : ι → B) (x : ι → A) :
-    hI.extCoeff f n (s.disjUnion t hst) b x =
-      ∑ k ∈ antidiagonal n, hI.extCoeff f k.1 s b x * hI.extCoeff f k.2 t b x :=
-  hI.extCoeff_eq_sum_antidiag_of_prod_eq f n (prod_disjUnion hst)
+/-- Disjoint union law for `extensionCoeff`: splitting a finite presentation corresponds to
+antidiagonal convolution. -/
+theorem extensionCoeff_disjUnion {ι : Type*} [DecidableEq ι] (hI : DividedPowers I) (f : A →+* B)
+    (n : ℕ) {s t : Finset ι} (hst : Disjoint s t) (b : ι → B) (x : ι → A) :
+    extensionCoeff hI f n (s.disjUnion t hst) b x =
+      ∑ k ∈ antidiagonal n, extensionCoeff hI f k.1 s b x * extensionCoeff hI f k.2 t b x :=
+  extensionCoeff_eq_sum_antidiag_of_prod_eq hI f n (prod_disjUnion hst)
 
-/-- In degree `1`, `extCoeff` equals the linear combination `∑ i ∈ s, b i * f (x i)`. -/
+/-- On elements of `I`, `extensionCoeff` in degree `0` equals `1`. -/
 @[simp]
-theorem extCoeff_one (hI : DividedPowers I) (f : A →+* B)
-    {ι : Type*} [DecidableEq ι] {s : Finset ι} (b : ι → B) {x : ι → A}
-    (hx : ∀ i ∈ s, x i ∈ I) :
-    hI.extCoeff f 1 s b x = ∑ i ∈ s, b i * f (x i) := by
-  induction s using Finset.cons_induction with
-  | empty => simp
-  | cons a s ha ih =>
-    have hx' : ∀ i ∈ s, x i ∈ I := fun i hi ↦ hx i (mem_cons_of_mem hi)
-    have hxa : x a ∈ I := hx a (mem_cons_self a s)
-    rw [extCoeff_cons, Nat.sum_antidiagonal_succ, HasAntidiagonal.antidiagonal_zero,
-      sum_singleton, sum_cons]
-    simp [hI.dpow_zero hxa, hI.dpow_one hxa, extCoeff_zero hI f b hx', ih hx', add_comm]
+theorem extensionCoeff_zero {ι : Type*} [DecidableEq ι] (hI : DividedPowers I) (f : A →+* B)
+    {s : Finset ι} (b : ι → B) {x : ι → A} (hx : ∀ i ∈ s, x i ∈ I) :
+    extensionCoeff hI f 0 s b x = 1 := by
+  rw [extensionCoeff_eq_coeff_prod, PowerSeries.coeff_zero_eq_constantCoeff_apply, map_prod]
+  exact prod_eq_one fun i hi ↦ constantCoeff_rescale_map_exp hI f (b i) (hx i hi)
 
-/-- In degree `2` on a two-element set `{i, j}` (`i ≠ j`), `extCoeff` expands to the quadratic
-divided-power formula. -/
-theorem extCoeff_pair_two (hI : DividedPowers I) (f : A →+* B)
-    {ι : Type*} [DecidableEq ι] {i j : ι} (hij : i ≠ j) (b : ι → B) {x : ι → A}
-    (hi : x i ∈ I) (hj : x j ∈ I) :
-    hI.extCoeff f 2 {i, j} b x =
+/-- On elements of `I`, `extensionCoeff` in degree `1` equals `∑ i ∈ s, b i * f (x i)`. -/
+@[simp]
+theorem extensionCoeff_one {ι : Type*} [DecidableEq ι] (hI : DividedPowers I) (f : A →+* B)
+    {s : Finset ι} (b : ι → B) {x : ι → A} (hx : ∀ i ∈ s, x i ∈ I) :
+    extensionCoeff hI f 1 s b x = ∑ i ∈ s, b i * f (x i) := by
+  rw [extensionCoeff_eq_coeff_prod, PowerSeries.coeff_one_prod]
+  refine sum_congr rfl fun i hi ↦ ?_
+  rw [prod_eq_one fun j hj ↦ constantCoeff_rescale_map_exp hI f (b j)
+      (hx j (mem_of_mem_erase hj)),
+    mul_one, coeff_rescale_map_exp, pow_one, hI.dpow_one (hx i hi)]
+
+/-- In degree `2` on a two-element set `{i, j}` (`i ≠ j`), `extensionCoeff` expands to the
+quadratic divided-power formula. -/
+theorem extensionCoeff_pair_two {ι : Type*} [DecidableEq ι] (hI : DividedPowers I) (f : A →+* B)
+    {i j : ι} (hij : i ≠ j) (b : ι → B) {x : ι → A} (hi : x i ∈ I) (hj : x j ∈ I) :
+    extensionCoeff hI f 2 {i, j} b x =
       b i ^ 2 * f (hI.dpow 2 (x i)) + b i * b j * f (x i * x j) +
         b j ^ 2 * f (hI.dpow 2 (x j)) := by
   have hcons : ({i, j} : Finset ι) = cons i {j} (by simp [hij]) := by simp
-  rw [hcons, extCoeff_cons, Nat.sum_antidiagonal_succ, Nat.sum_antidiagonal_succ,
+  rw [hcons, extensionCoeff_cons, Nat.sum_antidiagonal_succ, Nat.sum_antidiagonal_succ,
     HasAntidiagonal.antidiagonal_zero, sum_singleton]
-  simp only [extCoeff_singleton, pow_zero, hI.dpow_zero hi, hI.dpow_one hi,
+  simp only [extensionCoeff_singleton, pow_zero, hI.dpow_zero hi, hI.dpow_one hi,
     hI.dpow_zero hj, hI.dpow_one hj, map_one, map_mul]
   ring
 
-/-- In positive degree, `extCoeff` always lies in `I.map f`. -/
-theorem extCoeff_mem (hI : DividedPowers I) (f : A →+* B) {n : ℕ} (hn : n ≠ 0)
-    {ι : Type*} [DecidableEq ι] (s : Finset ι) (b : ι → B) (x : ι → A) :
-    hI.extCoeff f n s b x ∈ I.map f := by
-  rw [extCoeff_def]
-  refine Submodule.sum_mem _ fun e he ↦ ?_
-  obtain ⟨j, hj, hej⟩ := exists_ne_zero_of_sum_ne_zero ((mem_piAntidiag.mp he).1.symm ▸ hn)
-  rw [← mul_prod_erase s _ hj]
-  by_cases hxj : x j ∈ I
-  · exact Ideal.mul_mem_right _ _
-      (Ideal.mul_mem_left _ _ (Ideal.mem_map_of_mem f (hI.dpow_mem hej hxj)))
-  · rw [hI.dpow_null hxj, map_zero, mul_zero, zero_mul]
-    exact Submodule.zero_mem _
-
-/-- If some `x i` with `i ∈ s` lies outside `I`, then `extCoeff` vanishes (including in degree
-`0`). -/
-theorem extCoeff_null (hI : DividedPowers I) (f : A →+* B) (n : ℕ)
-    {ι : Type*} [DecidableEq ι] {s : Finset ι} (b : ι → B) {x : ι → A}
-    {i : ι} (hi : i ∈ s) (hxi : x i ∉ I) :
-    hI.extCoeff f n s b x = 0 := by
-  rw [extCoeff_def]
+/-- If some `x i` with `i ∈ s` lies outside `I`, then `extensionCoeff` vanishes (including in
+degree `0`). -/
+theorem extensionCoeff_null {ι : Type*} [DecidableEq ι] (hI : DividedPowers I) (f : A →+* B)
+    (n : ℕ) {s : Finset ι} (b : ι → B) {x : ι → A} {i : ι} (hi : i ∈ s) (hxi : x i ∉ I) :
+    extensionCoeff hI f n s b x = 0 := by
+  rw [extensionCoeff_def]
   exact sum_eq_zero fun _ _ ↦ prod_eq_zero hi (by simp [hI.dpow_null hxi])
 
-/-- Scaling every coefficient `b i` by `r` scales `extCoeff` by `r ^ n`. -/
-theorem extCoeff_smul (hI : DividedPowers I) (f : A →+* B) (n : ℕ) (r : B)
-    {ι : Type*} [DecidableEq ι] (s : Finset ι) (b : ι → B) (x : ι → A) :
-    hI.extCoeff f n s (fun i ↦ r * b i) x = r ^ n * hI.extCoeff f n s b x := by
-  rw [extCoeff_eq_coeff_prod_scaledExp, extCoeff_eq_coeff_prod_scaledExp]
-  have hprod : ∏ i ∈ s, scaledExp hI f (r * b i) (x i) =
-      PowerSeries.rescale r (∏ i ∈ s, scaledExp hI f (b i) (x i)) := by
+/-- Scaling every coefficient `b i` by `r` scales `extensionCoeff` by `r ^ n`. -/
+theorem extensionCoeff_smul {ι : Type*} [DecidableEq ι] (hI : DividedPowers I) (f : A →+* B)
+    (n : ℕ) (r : B) (s : Finset ι) (b : ι → B) (x : ι → A) :
+    extensionCoeff hI f n s (fun i ↦ r * b i) x = r ^ n * extensionCoeff hI f n s b x := by
+  rw [extensionCoeff_eq_coeff_prod, extensionCoeff_eq_coeff_prod]
+  have hprod : ∏ i ∈ s, PowerSeries.rescale (r * b i) (PowerSeries.map f (hI.exp (x i))) =
+      PowerSeries.rescale r
+        (∏ i ∈ s, PowerSeries.rescale (b i) (PowerSeries.map f (hI.exp (x i)))) := by
     rw [map_prod]
     refine prod_congr rfl fun i _ ↦ ?_
-    rw [scaledExp, scaledExp, mul_comm r (b i), PowerSeries.rescale_rescale]
+    rw [mul_comm r (b i), PowerSeries.rescale_rescale]
   rw [hprod, PowerSeries.coeff_rescale]
 
-/-- If `f` is a divided power morphism from `(I, hI)` to `(J, hJ)`, then `hJ.dpow n` on any finite
-combination `∑ i ∈ s, b i * f (x i)` (`x i ∈ I`) is given by `extCoeff`. -/
-theorem dpow_sum_of_isDPMorphism (hI : DividedPowers I) {J : Ideal B} (hJ : DividedPowers J)
-    {f : A →+* B} (hf : IsDPMorphism hI hJ f) (n : ℕ)
-    {ι : Type*} [DecidableEq ι] {s : Finset ι} (b : ι → B) {x : ι → A}
-    (hx : ∀ i ∈ s, x i ∈ I) :
-    hJ.dpow n (∑ i ∈ s, b i * f (x i)) = hI.extCoeff f n s b x := by
-  rw [hJ.dpow_sum fun i hi ↦ J.mul_mem_left _ (hf.ideal_comp (Ideal.mem_map_of_mem f (hx i hi))),
-    hI.extCoeff_eq_sum_sym]
-  refine sum_congr rfl fun k _ ↦ prod_congr rfl fun i hi ↦ ?_
-  rw [hJ.dpow_mul (hf.ideal_comp (Ideal.mem_map_of_mem f (hx i hi))), hf.dpow_comp _ (hx i hi)]
-
-/-- **Invariance under finite scalar substitution**: for `x i ∈ I`, `a i j ∈ A`, and `c j ∈ B`,
-setting `b i = ∑ j ∈ t, f (a i j) * c j` and `y j = ∑ i ∈ s, a i j * x i` gives
-`extCoeff hI f n s b x = extCoeff hI f n t c y`, with no flatness hypothesis. -/
-theorem extCoeff_substitution (hI : DividedPowers I) (f : A →+* B) (n : ℕ)
-    {ι κ : Type*} [DecidableEq ι] [DecidableEq κ]
-    (s : Finset ι) (t : Finset κ) (a : ι → κ → A) (c : κ → B) {x : ι → A}
-    (hx : ∀ i ∈ s, x i ∈ I) :
-    hI.extCoeff f n s (fun i ↦ ∑ j ∈ t, f (a i j) * c j) x =
-      hI.extCoeff f n t c (fun j ↦ ∑ i ∈ s, a i j * x i) := by
-  rw [extCoeff_eq_coeff_prod_scaledExp, extCoeff_eq_coeff_prod_scaledExp]
+/-- **Invariance under finite scalar substitution** (Stacks 23.4.2, tag 07H1): replacing
+`b i = ∑ j ∈ t, f (a i j) * c j` by `c j` and `x i` by `y j = ∑ i ∈ s, a i j * x i` leaves
+`extensionCoeff` unchanged, without any flatness hypothesis. -/
+theorem extensionCoeff_subst {ι κ : Type*} [DecidableEq ι] [DecidableEq κ]
+    (hI : DividedPowers I) (f : A →+* B) (n : ℕ) (s : Finset ι) (t : Finset κ)
+    (a : ι → κ → A) (c : κ → B) {x : ι → A} (hx : ∀ i ∈ s, x i ∈ I) :
+    extensionCoeff hI f n s (fun i ↦ ∑ j ∈ t, f (a i j) * c j) x =
+      extensionCoeff hI f n t c (fun j ↦ ∑ i ∈ s, a i j * x i) := by
+  rw [extensionCoeff_eq_coeff_prod, extensionCoeff_eq_coeff_prod]
   congr 1
   calc
-    ∏ i ∈ s, scaledExp hI f (∑ j ∈ t, f (a i j) * c j) (x i)
-      = ∏ i ∈ s, ∏ j ∈ t, scaledExp hI f (f (a i j) * c j) (x i) :=
-        prod_congr rfl fun i hi ↦ scaledExp_sum_left hI f _ (hx i hi)
-    _ = ∏ j ∈ t, ∏ i ∈ s, scaledExp hI f (c j) (a i j * x i) := by
+    ∏ i ∈ s, PowerSeries.rescale (∑ j ∈ t, f (a i j) * c j) (PowerSeries.map f (hI.exp (x i)))
+      = ∏ i ∈ s, ∏ j ∈ t,
+          PowerSeries.rescale (f (a i j) * c j) (PowerSeries.map f (hI.exp (x i))) :=
+        prod_congr rfl fun i hi ↦ rescale_map_exp_sum hI f t (fun j ↦ f (a i j) * c j) (hx i hi)
+    _ = ∏ j ∈ t, ∏ i ∈ s,
+          PowerSeries.rescale (c j) (PowerSeries.map f (hI.exp (a i j * x i))) := by
         rw [prod_comm]
         refine prod_congr rfl fun j _ ↦ prod_congr rfl fun i hi ↦ ?_
-        rw [mul_comm (f (a i j)), scaledExp_mul hI f _ _ (hx i hi)]
-    _ = ∏ j ∈ t, scaledExp hI f (c j) (∑ i ∈ s, a i j * x i) :=
-        prod_congr rfl fun j _ ↦
-          (scaledExp_sum_right hI f (c j) fun i hi ↦ I.mul_mem_left _ (hx i hi)).symm
+        rw [← PowerSeries.rescale_rescale, PowerSeries.rescale_map,
+          rescale_exp hI (a i j) (hx i hi)]
+    _ = ∏ j ∈ t, PowerSeries.rescale (c j)
+          (PowerSeries.map f (hI.exp (∑ i ∈ s, a i j * x i))) :=
+        prod_congr rfl fun j _ ↦ by
+          rw [exp_sum hI s fun i hi ↦ I.mul_mem_left _ (hx i hi), map_prod, map_prod]
 
-private theorem extCoeff_finAddCases (hI : DividedPowers I) (f : A →+* B) (n : ℕ)
-    {r₁ r₂ : ℕ} (b₁ : Fin r₁ → B) (b₂ : Fin r₂ → B) (x₁ : Fin r₁ → A) (x₂ : Fin r₂ → A) :
-    hI.extCoeff f n univ (Fin.addCases b₁ b₂) (Fin.addCases x₁ x₂) =
-      ∑ k ∈ antidiagonal n, hI.extCoeff f k.1 univ b₁ x₁ * hI.extCoeff f k.2 univ b₂ x₂ := by
-  refine hI.extCoeff_eq_sum_antidiag_of_prod_eq f n ?_
-  rw [Fin.prod_univ_add]
-  simp
-
-end ExtCoeff
+end ExtensionCoeff
 
 section FlatExtension
 
 variable {A B : Type*} [CommRing A] [CommRing B] {I : Ideal A}
 
-/-- Over a flat ring homomorphism `f : A →+* B`, the scalar-extension coefficient formula depends
-only on the represented element `∑ i ∈ s, b i * f (x i)` of `I.map f`. -/
-theorem extCoeff_eq_of_sum_eq (hI : DividedPowers I) {f : A →+* B} (hf : f.Flat)
-    {ι κ : Type*} [DecidableEq ι] [DecidableEq κ]
-    {s : Finset ι} {t : Finset κ} {b : ι → B} {b' : κ → B} {x : ι → A} {x' : κ → A}
+private theorem extensionCoeff_eq_univ_of_sum_mul {σ : Type*} [DecidableEq σ]
+    (hI : DividedPowers I) (f : A →+* B) (n : ℕ) {u : Finset σ} {b : σ → B} {x : σ → A}
+    (hx : ∀ i ∈ u, x i ∈ I) {l : ℕ} (a : σ → Fin l → A) (c : Fin l → B)
+    (hb : ∀ i ∈ u, b i = ∑ k : Fin l, f (a i k) * c k) :
+    extensionCoeff hI f n u b x =
+      extensionCoeff hI f n univ c (fun k ↦ ∑ i ∈ u, a i k * x i) := by
+  rw [extensionCoeff_congr hI f n hb (fun _ _ ↦ rfl),
+    extensionCoeff_subst hI f n u univ a c hx]
+
+/-- **Independence of the presentation over a flat ring homomorphism** (Stacks 23.4.2,
+tag 07H1): if `f : A →+* B` is flat and two finite `B`-linear combinations of images of elements
+of `I` have the same sum in `B`, then their `extensionCoeff` values agree in every degree. -/
+theorem extensionCoeff_eq_of_sum_eq_of_flat {ι κ : Type*} [DecidableEq ι] [DecidableEq κ]
+    (hI : DividedPowers I) {f : A →+* B} (hf : f.Flat) (n : ℕ) {s : Finset ι} {t : Finset κ}
+    {b : ι → B} {b' : κ → B} {x : ι → A} {x' : κ → A}
     (hx : ∀ i ∈ s, x i ∈ I) (hx' : ∀ j ∈ t, x' j ∈ I)
-    (hsum : ∑ i ∈ s, b i * f (x i) = ∑ j ∈ t, b' j * f (x' j)) (n : ℕ) :
-    hI.extCoeff f n s b x = hI.extCoeff f n t b' x' := by
+    (hsum : ∑ i ∈ s, b i * f (x i) = ∑ j ∈ t, b' j * f (x' j)) :
+    extensionCoeff hI f n s b x = extensionCoeff hI f n t b' x' := by
   obtain ⟨k, aL, aR, c, hbL, hbR, hy_eq⟩ := hf.exists_eq_sum_mul_of_sum_mul_eq hsum
-  calc
-    hI.extCoeff f n s b x
-      = hI.extCoeff f n s (fun i ↦ ∑ l : Fin k, f (aL i l) * c l) x :=
-        hI.extCoeff_congr f n hbL fun _ _ ↦ rfl
-    _ = hI.extCoeff f n univ c (fun l ↦ ∑ i ∈ s, aL i l * x i) :=
-        hI.extCoeff_substitution f n s univ aL c hx
-    _ = hI.extCoeff f n univ c (fun l ↦ ∑ j ∈ t, aR j l * x' j) :=
-        hI.extCoeff_congr f n (fun _ _ ↦ rfl) fun l _ ↦ hy_eq l
-    _ = hI.extCoeff f n t (fun j ↦ ∑ l : Fin k, f (aR j l) * c l) x' :=
-        (hI.extCoeff_substitution f n t univ aR c hx').symm
-    _ = hI.extCoeff f n t b' x' :=
-        hI.extCoeff_congr f n (fun j hj ↦ (hbR j hj).symm) fun _ _ ↦ rfl
-
-private structure FinSumPresentation {A B : Type*} [CommSemiring A] [CommSemiring B]
-    (I : Ideal A) (f : A →+* B) (z : B) where
-  size : ℕ
-  coeff : Fin size → B
-  elem : Fin size → A
-  mem : ∀ i, elem i ∈ I
-  sum_eq : ∑ i : Fin size, coeff i * f (elem i) = z
-
-private noncomputable def choosePresentation {A B : Type*} [CommSemiring A] [CommSemiring B]
-    {I : Ideal A} {f : A →+* B} {z : B} (hz : z ∈ I.map f) :
-    FinSumPresentation I f z :=
-  open scoped Classical in
-  let h := Ideal.mem_map_iff_exists_fin_sum.mp hz
-  { size := h.choose
-    coeff := h.choose_spec.choose
-    elem := h.choose_spec.choose_spec.choose
-    mem := h.choose_spec.choose_spec.choose_spec.1
-    sum_eq := h.choose_spec.choose_spec.choose_spec.2 }
+  rw [extensionCoeff_eq_univ_of_sum_mul hI f n hx aL c hbL,
+    extensionCoeff_eq_univ_of_sum_mul hI f n hx' aR c hbR]
+  exact extensionCoeff_congr hI f n (fun _ _ ↦ rfl) fun l _ ↦ hy_eq l
 
 private noncomputable def flatDpow (hI : DividedPowers I) (f : A →+* B) (n : ℕ) (z : B) : B :=
   open scoped Classical in
   if hz : z ∈ I.map f then
-    let p := choosePresentation hz
-    hI.extCoeff f n univ p.coeff p.elem
+    let h := Ideal.mem_map_iff_exists_sum_mul_map f |>.mp hz
+    extensionCoeff hI f n univ h.choose_spec.right.choose Subtype.val
   else 0
 
-private theorem flatDpow_sum_eq (hI : DividedPowers I) {f : A →+* B} (hf : f.Flat) (n : ℕ)
-    {ι : Type*} [DecidableEq ι] {s : Finset ι} (b : ι → B) {x : ι → A}
+private theorem flatDpow_sum {ι : Type*} [DecidableEq ι] (hI : DividedPowers I)
+    {f : A →+* B} (hf : f.Flat) (n : ℕ) {s : Finset ι} (b : ι → B) {x : ι → A}
     (hx : ∀ i ∈ s, x i ∈ I) :
-    flatDpow hI f n (∑ i ∈ s, b i * f (x i)) = hI.extCoeff f n s b x := by
+    flatDpow hI f n (∑ i ∈ s, b i * f (x i)) = extensionCoeff hI f n s b x := by
   classical
-  have hz : ∑ i ∈ s, b i * f (x i) ∈ I.map f :=
-    Submodule.sum_mem _ fun i hi ↦ Ideal.mul_mem_left _ _ (Ideal.mem_map_of_mem f (hx i hi))
+  have hz : ∑ i ∈ s, b i * f (x i) ∈ I.map f := Ideal.sum_mul_map_mem f b hx
   simp only [flatDpow, dite_eq_left hz]
-  let p := choosePresentation hz
-  exact hI.extCoeff_eq_of_sum_eq hf (fun i _ ↦ p.mem i) hx p.sum_eq n
+  set h := Ideal.mem_map_iff_exists_sum_mul_map f |>.mp hz
+  exact extensionCoeff_eq_of_sum_eq_of_flat hI hf n
+    (fun i _ ↦ h.choose_spec.left i.property) hx h.choose_spec.right.choose_spec
+
+private theorem flatDpow_sum_eq_coeff_prod {ι : Type*} (hI : DividedPowers I)
+    {f : A →+* B} (hf : f.Flat) (n : ℕ) {s : Finset ι} (b : ι → B) {x : ι → A}
+    (hx : ∀ i ∈ s, x i ∈ I) :
+    flatDpow hI f n (∑ i ∈ s, b i * f (x i)) =
+      PowerSeries.coeff n
+        (∏ i ∈ s, PowerSeries.rescale (b i) (PowerSeries.map f (hI.exp (x i)))) := by
+  classical
+  exact (flatDpow_sum hI hf n b hx).trans (extensionCoeff_eq_coeff_prod hI f n b x)
 
 private theorem flatDpow_add (hI : DividedPowers I) {f : A →+* B} (hf : f.Flat)
     {n : ℕ} {z₁ z₂ : B} (hz₁ : z₁ ∈ I.map f) (hz₂ : z₂ ∈ I.map f) :
     flatDpow hI f n (z₁ + z₂) =
       ∑ k ∈ antidiagonal n, flatDpow hI f k.1 z₁ * flatDpow hI f k.2 z₂ := by
-  obtain ⟨r₁, b₁, x₁, hx₁, rfl⟩ := Ideal.mem_map_iff_exists_fin_sum.mp hz₁
-  obtain ⟨r₂, b₂, x₂, hx₂, rfl⟩ := Ideal.mem_map_iff_exists_fin_sum.mp hz₂
-  have hsum : (∑ i : Fin r₁, b₁ i * f (x₁ i)) + ∑ j : Fin r₂, b₂ j * f (x₂ j) =
-      ∑ k : Fin (r₁ + r₂), Fin.addCases b₁ b₂ k * f (Fin.addCases x₁ x₂ k) := by
-    rw [Fin.sum_univ_add]; simp
-  have hmem : ∀ k ∈ (univ : Finset (Fin (r₁ + r₂))), Fin.addCases x₁ x₂ k ∈ I := fun k _ ↦ by
-    refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) k <;> simp [hx₁, hx₂]
-  rw [hsum, flatDpow_sum_eq hI hf n _ hmem, extCoeff_finAddCases]
-  exact sum_congr rfl fun k _ ↦ by
-    rw [flatDpow_sum_eq hI hf k.1 b₁ fun i _ ↦ hx₁ i,
-      flatDpow_sum_eq hI hf k.2 b₂ fun j _ ↦ hx₂ j]
+  classical
+  obtain ⟨t₁, ht₁, c₁, rfl⟩ := Ideal.mem_map_iff_exists_sum_mul_map f |>.mp hz₁
+  obtain ⟨t₂, ht₂, c₂, rfl⟩ := Ideal.mem_map_iff_exists_sum_mul_map f |>.mp hz₂
+  have hsum : (∑ i : t₁, c₁ i * f i) + (∑ j : t₂, c₂ j * f j) =
+      ∑ u : t₁ ⊕ t₂, Sum.elim c₁ c₂ u * f (Sum.elim Subtype.val Subtype.val u) := by
+    rw [Fintype.sum_sum_type]
+    simp
+  have hx₁₂ : ∀ u ∈ (univ : Finset (t₁ ⊕ t₂)), Sum.elim Subtype.val Subtype.val u ∈ I :=
+    fun u _ ↦ by cases u with | inl i => exact ht₁ i.property | inr j => exact ht₂ j.property
+  rw [hsum, flatDpow_sum_eq_coeff_prod hI hf n (Sum.elim c₁ c₂) hx₁₂, Fintype.prod_sum_type]
+  simp only [Sum.elim_inl, Sum.elim_inr]
+  rw [PowerSeries.coeff_mul]
+  refine sum_congr rfl fun k _ ↦ ?_
+  rw [flatDpow_sum_eq_coeff_prod hI hf k.1 c₁ (fun i _ ↦ ht₁ i.property),
+    flatDpow_sum_eq_coeff_prod hI hf k.2 c₂ (fun j _ ↦ ht₂ j.property)]
 
 private theorem flatDpow_mul (hI : DividedPowers I) {f : A →+* B} (hf : f.Flat)
-    {n : ℕ} {a z : B} (hz : z ∈ I.map f) :
+    {n : ℕ} (a : B) {z : B} (hz : z ∈ I.map f) :
     flatDpow hI f n (a * z) = a ^ n * flatDpow hI f n z := by
-  obtain ⟨r, b, x, hx, rfl⟩ := Ideal.mem_map_iff_exists_fin_sum.mp hz
-  have hmul : a * ∑ i : Fin r, b i * f (x i) = ∑ i : Fin r, (a * b i) * f (x i) := by
-    rw [mul_sum]; exact sum_congr rfl fun i _ ↦ by ring
-  rw [hmul, flatDpow_sum_eq hI hf n _ fun i _ ↦ hx i,
-    flatDpow_sum_eq hI hf n b fun i _ ↦ hx i, extCoeff_smul]
+  classical
+  obtain ⟨t, ht, c, rfl⟩ := Ideal.mem_map_iff_exists_sum_mul_map f |>.mp hz
+  have hmul : a * ∑ i : t, c i * f i = ∑ i : t, (a * c i) * f i := by
+    rw [mul_sum]
+    exact sum_congr rfl fun i _ ↦ (mul_assoc _ _ _).symm
+  rw [hmul, flatDpow_sum hI hf n (fun i ↦ a * c i) (fun i _ ↦ ht i.property),
+    flatDpow_sum hI hf n c (fun i _ ↦ ht i.property), extensionCoeff_smul]
 
-private noncomputable def flatCandidate (hI : DividedPowers I) {f : A →+* B} (hf : f.Flat) :
-    TauCeti.PD.AdditivePowers (I.map f) where
-  dpow := flatDpow hI f
-  dpow_null {n z} hz := by classical simp [flatDpow, hz]
-  dpow_zero {z} hz := by
-    obtain ⟨r, b, x, hx, rfl⟩ := Ideal.mem_map_iff_exists_fin_sum.mp hz
-    rw [flatDpow_sum_eq hI hf 0 b fun i _ ↦ hx i, extCoeff_zero hI f b fun i _ ↦ hx i]
-  dpow_one {z} hz := by
-    obtain ⟨r, b, x, hx, rfl⟩ := Ideal.mem_map_iff_exists_fin_sum.mp hz
-    rw [flatDpow_sum_eq hI hf 1 b fun i _ ↦ hx i, extCoeff_one hI f b fun i _ ↦ hx i]
-  dpow_mem {n z} hn hz := by
-    obtain ⟨r, b, x, hx, rfl⟩ := Ideal.mem_map_iff_exists_fin_sum.mp hz
-    rw [flatDpow_sum_eq hI hf n b fun i _ ↦ hx i]
-    exact hI.extCoeff_mem f hn univ b x
-  dpow_add hz₁ hz₂ := flatDpow_add hI hf hz₁ hz₂
-  dpow_mul hz := flatDpow_mul hI hf hz
-
-private theorem flatDpow_map_eq (hI : DividedPowers I) {f : A →+* B} (hf : f.Flat)
+private theorem flatDpow_map (hI : DividedPowers I) {f : A →+* B} (hf : f.Flat)
     (n : ℕ) {x : A} (hx : x ∈ I) :
     flatDpow hI f n (f x) = f (hI.dpow n x) := by
-  have h := flatDpow_sum_eq hI hf n (s := ({()} : Finset Unit))
-    (b := fun _ ↦ 1) (x := fun _ ↦ x) (fun _ _ ↦ hx)
-  simpa using h
+  have h := flatDpow_sum hI hf n (s := ({()} : Finset Unit)) (fun _ ↦ (1 : B))
+    (x := fun _ ↦ x) (fun _ _ ↦ hx)
+  simpa only [sum_singleton, one_mul, extensionCoeff_singleton, one_pow] using h
 
-/-- The unique extension of `hI : DividedPowers I` along a flat ring homomorphism `f : A →+* B`
-(Stacks Project Lemma 23.4.2, Tag 07H1). -/
-noncomputable def ofFlat (hI : DividedPowers I) {f : A →+* B} (hf : f.Flat) :
+private noncomputable def flatRingHomAdditivePowers (hI : DividedPowers I)
+    {f : A →+* B} (hf : f.Flat) : TauCeti.PD.AdditivePowers (I.map f) where
+  dpow := flatDpow hI f
+  dpow_null {n z} hz := by
+    classical
+    simp [flatDpow, hz]
+  dpow_zero {z} hz := by
+    classical
+    obtain ⟨t, ht, c, rfl⟩ := Ideal.mem_map_iff_exists_sum_mul_map f |>.mp hz
+    rw [flatDpow_sum hI hf 0 c (fun i _ ↦ ht i.property),
+      extensionCoeff_zero hI f c (fun i _ ↦ ht i.property)]
+  dpow_one {z} hz := by
+    classical
+    obtain ⟨t, ht, c, rfl⟩ := Ideal.mem_map_iff_exists_sum_mul_map f |>.mp hz
+    rw [flatDpow_sum hI hf 1 c (fun i _ ↦ ht i.property),
+      extensionCoeff_one hI f c (fun i _ ↦ ht i.property)]
+  dpow_mem {n z} hn hz := by
+    classical
+    obtain ⟨t, ht, c, rfl⟩ := Ideal.mem_map_iff_exists_sum_mul_map f |>.mp hz
+    rw [flatDpow_sum hI hf n c (fun i _ ↦ ht i.property)]
+    exact extensionCoeff_mem hI f hn c (fun i _ ↦ ht i.property)
+  dpow_add {n z₁ z₂} hz₁ hz₂ := flatDpow_add hI hf hz₁ hz₂
+  dpow_mul {n a z} hz := flatDpow_mul hI hf a hz
+
+/-- **Flat extension of divided powers along a ring homomorphism** (Stacks 23.4.2, tag 07H1,
+condition (3)): if `f : A →+* B` is flat, then `hI` extends uniquely to a divided power structure
+on `I.map f`. Unlike `DividedPowers.mapOfFlat`, this does not require an `Algebra A B` instance
+and applies to flat endomorphisms such as Frobenius. -/
+noncomputable def mapOfFlatRingHom (hI : DividedPowers I) {f : A →+* B} (hf : f.Flat) :
     DividedPowers (I.map f) :=
-  toDividedPowersOfMap hI (hI.flatCandidate hf) (S := (I : Set A)) Set.Subset.rfl
+  (flatRingHomAdditivePowers hI hf).toDividedPowers (S := f '' (I : Set A))
     (by rw [Ideal.map])
-    (fun n _ hx ↦ flatDpow_map_eq hI hf n hx)
+    (fun s hs m n ↦ by
+      obtain ⟨x, hx, rfl⟩ := hs
+      change flatDpow hI f m (f x) * flatDpow hI f n (f x) =
+        ((m + n).choose m : B) * flatDpow hI f (m + n) (f x)
+      rw [flatDpow_map hI hf _ hx, flatDpow_map hI hf _ hx, flatDpow_map hI hf _ hx]
+      exact map_mul_dpow hI f hx m n)
+    (fun s hs m n hn ↦ by
+      obtain ⟨x, hx, rfl⟩ := hs
+      change flatDpow hI f m (flatDpow hI f n (f x)) =
+        (Nat.uniformBell m n : B) * flatDpow hI f (m * n) (f x)
+      rw [flatDpow_map hI hf _ hx, flatDpow_map hI hf _ (hI.dpow_mem hn hx),
+        flatDpow_map hI hf _ hx, hI.dpow_comp hn hx, map_mul, map_natCast])
 
-/-- Evaluation of `ofFlat` on any finite presentation `∑ i ∈ s, b i * f (x i)` (`x i ∈ I`). -/
-theorem ofFlat_dpow_sum (hI : DividedPowers I) {f : A →+* B} (hf : f.Flat) (n : ℕ)
-    {ι : Type*} [DecidableEq ι] {s : Finset ι} (b : ι → B) {x : ι → A}
-    (hx : ∀ i ∈ s, x i ∈ I) :
-    (hI.ofFlat hf).dpow n (∑ i ∈ s, b i * f (x i)) = hI.extCoeff f n s b x := by
-  rw [ofFlat]
-  dsimp only [flatCandidate]
-  rw [toDividedPowersOfMap_dpow]
-  dsimp only
-  rw [flatDpow_sum_eq hI hf n b hx]
+/-- `f` is a divided power morphism from `(I, hI)` to `(I.map f, hI.mapOfFlatRingHom hf)`. -/
+theorem isDPMorphism_mapOfFlatRingHom (hI : DividedPowers I) {f : A →+* B} (hf : f.Flat) :
+    IsDPMorphism hI (hI.mapOfFlatRingHom hf) f where
+  ideal_comp := le_rfl
+  dpow_comp {n} x hx := by
+    rw [mapOfFlatRingHom, TauCeti.PD.AdditivePowers.toDividedPowers_dpow]
+    exact flatDpow_map hI hf n hx
 
-/-- Evaluation of `ofFlat` on the image of an element of `I`. -/
+/-- On an element `f x` with `x ∈ I`, `mapOfFlatRingHom` agrees with `hI`. -/
 @[simp]
-theorem ofFlat_dpow_map (hI : DividedPowers I) {f : A →+* B} (hf : f.Flat)
+theorem mapOfFlatRingHom_dpow_map (hI : DividedPowers I) {f : A →+* B} (hf : f.Flat)
     (n : ℕ) {x : A} (hx : x ∈ I) :
-    (hI.ofFlat hf).dpow n (f x) = f (hI.dpow n x) := by
-  rw [ofFlat]
-  dsimp only [flatCandidate]
-  rw [toDividedPowersOfMap_dpow]
-  dsimp only
-  rw [flatDpow_map_eq hI hf n hx]
+    (hI.mapOfFlatRingHom hf).dpow n (f x) = f (hI.dpow n x) :=
+  (isDPMorphism_mapOfFlatRingHom hI hf).dpow_comp x hx
 
-/-- The flat ring homomorphism `f` is a divided power morphism into `hI.ofFlat hf`. -/
-theorem isDPMorphism_ofFlat (hI : DividedPowers I) {f : A →+* B} (hf : f.Flat) :
-    IsDPMorphism hI (hI.ofFlat hf) f :=
-  ⟨le_rfl, fun _ ha ↦ hI.ofFlat_dpow_map hf _ ha⟩
+/-- On a scalar multiple `b * f x` with `x ∈ I`, `mapOfFlatRingHom` evaluates to
+`b ^ n * f (hI.dpow n x)`. -/
+@[simp]
+theorem mapOfFlatRingHom_dpow_mul (hI : DividedPowers I) {f : A →+* B} (hf : f.Flat)
+    (n : ℕ) (b : B) {x : A} (hx : x ∈ I) :
+    (hI.mapOfFlatRingHom hf).dpow n (b * f x) = b ^ n * f (hI.dpow n x) := by
+  rw [(hI.mapOfFlatRingHom hf).dpow_mul (Ideal.mem_map_of_mem _ hx),
+    mapOfFlatRingHom_dpow_map hI hf n hx]
 
-/-- Universal property of `ofFlat`: a ring map `g : B →+* C` is a PD morphism out of `hI.ofFlat hf`
-if and only if `g.comp f` is a PD morphism out of `hI`. -/
-theorem isDPMorphism_ofFlat_iff (hI : DividedPowers I) {f : A →+* B} (hf : f.Flat)
+/-- Uniqueness of `DividedPowers.mapOfFlatRingHom`: a divided power structure on `I.map f` equals
+`hI.mapOfFlatRingHom hf` if and only if `f` is a divided power morphism into it. -/
+theorem eq_mapOfFlatRingHom_iff (hI : DividedPowers I) {f : A →+* B} (hf : f.Flat)
+    (hB : DividedPowers (I.map f)) :
+    hB = hI.mapOfFlatRingHom hf ↔ IsDPMorphism hI hB f :=
+  ⟨fun h ↦ h ▸ isDPMorphism_mapOfFlatRingHom hI hf,
+    fun hfm ↦ ext_of_isDPMorphism_map hI f hfm (isDPMorphism_mapOfFlatRingHom hI hf)⟩
+
+/-- Universal property of `DividedPowers.mapOfFlatRingHom`: a ring homomorphism `g : B →+* C` is a
+divided power morphism out of `(I.map f, hI.mapOfFlatRingHom hf)` if and only if `g.comp f` is a
+divided power morphism out of `(I, hI)`. -/
+theorem isDPMorphism_mapOfFlatRingHom_iff (hI : DividedPowers I) {f : A →+* B} (hf : f.Flat)
     {C : Type*} [CommSemiring C] {K : Ideal C} (hK : DividedPowers K) (g : B →+* C) :
-    IsDPMorphism (hI.ofFlat hf) hK g ↔ IsDPMorphism hI hK (g.comp f) :=
-  ⟨fun hg ↦ hg.comp hK (hI.isDPMorphism_ofFlat hf),
-    fun hgf ↦ IsDPMorphism.of_comp hI (hI.ofFlat hf) hK f g rfl (hI.isDPMorphism_ofFlat hf) hgf⟩
+    IsDPMorphism (hI.mapOfFlatRingHom hf) hK g ↔ IsDPMorphism hI hK (g.comp f) :=
+  isDPMorphism_comp_iff_of_map hI (isDPMorphism_mapOfFlatRingHom hI hf) hK g
 
-/-- Functoriality of `ofFlat` under composition of flat ring homomorphisms. -/
-theorem ofFlat_comp (hI : DividedPowers I) {C : Type*} [CommRing C]
+/-- Functoriality of `mapOfFlatRingHom` under composition of flat ring homomorphisms. -/
+theorem mapOfFlatRingHom_comp (hI : DividedPowers I) {C : Type*} [CommRing C]
     {f : A →+* B} {g : B →+* C} (hf : f.Flat) (hg : g.Flat) :
-    (Ideal.map_map f g ▸ (hI.ofFlat hf).ofFlat hg) = hI.ofFlat (hf.comp hg) := by
-  refine hI.eq_of_isDPMorphism_map ⟨le_rfl, fun {n} a ha ↦ ?_⟩
-    (hI.isDPMorphism_ofFlat (hf.comp hg))
-  have hcomp := (isDPMorphism_ofFlat (hI.ofFlat hf) hg).comp
-    ((hI.ofFlat hf).ofFlat hg) (hI.isDPMorphism_ofFlat hf)
-  rw [dpow_cast]
-  exact hcomp.dpow_comp a ha
+    (Ideal.map_map f g ▸ (hI.mapOfFlatRingHom hf).mapOfFlatRingHom hg) =
+      hI.mapOfFlatRingHom (hf.comp hg) := by
+  have hcomp : IsDPMorphism hI ((hI.mapOfFlatRingHom hf).mapOfFlatRingHom hg) (g.comp f) :=
+    (isDPMorphism_mapOfFlatRingHom (hI.mapOfFlatRingHom hf) hg).comp _
+      (isDPMorphism_mapOfFlatRingHom hI hf)
+  exact eq_of_isDPMorphism_map hI (g.comp f) (Ideal.map_map f g)
+    hcomp (isDPMorphism_mapOfFlatRingHom hI (hf.comp hg))
 
-/-- Functoriality of `ofFlat` on underlying divided power operations. -/
+/-- Functoriality of `mapOfFlatRingHom` on underlying divided power operations. -/
 @[simp]
-theorem ofFlat_comp_dpow (hI : DividedPowers I) {C : Type*} [CommRing C]
-    {f : A →+* B} {g : B →+* C} (hf : f.Flat) (hg : g.Flat) (n : ℕ) (z : C) :
-    ((hI.ofFlat hf).ofFlat hg).dpow n z = (hI.ofFlat (hf.comp hg)).dpow n z := by
-  rw [← dpow_cast (Ideal.map_map f g), hI.ofFlat_comp hf hg]
+theorem mapOfFlatRingHom_comp_dpow (hI : DividedPowers I) {C : Type*} [CommRing C]
+    {f : A →+* B} {g : B →+* C} (hf : f.Flat) (hg : g.Flat) (n : ℕ) (c : C) :
+    ((hI.mapOfFlatRingHom hf).mapOfFlatRingHom hg).dpow n c =
+      (hI.mapOfFlatRingHom (hf.comp hg)).dpow n c := by
+  rw [← eqRec_dpow (Ideal.map_map f g) ((hI.mapOfFlatRingHom hf).mapOfFlatRingHom hg),
+    mapOfFlatRingHom_comp]
 
-/-- Along the identity map, `ofFlat` transports along `Ideal.map_id I` to `hI`. -/
-theorem ofFlat_id (hI : DividedPowers I) :
-    (Ideal.map_id I ▸ hI.ofFlat (RingHom.Flat.id A)) = hI :=
+/-- Along the identity map, `mapOfFlatRingHom` transports along `Ideal.map_id I` to `hI`. -/
+theorem mapOfFlatRingHom_id (hI : DividedPowers I) :
+    (Ideal.map_id I ▸ hI.mapOfFlatRingHom (RingHom.Flat.id A)) = hI :=
   DividedPowers.ext _ _ fun n x hx ↦ by
-    rw [dpow_cast]
-    simpa using hI.ofFlat_dpow_map (RingHom.Flat.id A) n hx
+    rw [eqRec_dpow]
+    simpa using hI.mapOfFlatRingHom_dpow_map (RingHom.Flat.id A) n hx
 
-/-- Along the identity map, `ofFlat` recovers `hI.dpow`. -/
+/-- Along the identity map, `mapOfFlatRingHom` recovers `hI.dpow`. -/
 @[simp]
-theorem ofFlat_id_dpow (hI : DividedPowers I) (n : ℕ) (x : A) :
-    (hI.ofFlat (RingHom.Flat.id A)).dpow n x = hI.dpow n x := by
-  rw [← dpow_cast (Ideal.map_id I), hI.ofFlat_id]
+theorem mapOfFlatRingHom_id_dpow (hI : DividedPowers I) (n : ℕ) (x : A) :
+    (hI.mapOfFlatRingHom (RingHom.Flat.id A)).dpow n x = hI.dpow n x := by
+  rw [← eqRec_dpow (Ideal.map_id I), hI.mapOfFlatRingHom_id]
 
-/-- On a principal ideal, the flat extension agrees with the principal extension. -/
-theorem ofFlat_eq_ofPrincipal (hI : DividedPowers I) {x : A} (hx : I = Ideal.span {x})
-    {f : A →+* B} (hf : f.Flat) :
-    hI.ofFlat hf = hI.ofPrincipal hx f :=
-  hI.eq_of_isDPMorphism_map (hI.isDPMorphism_ofFlat hf) (hI.isDPMorphism_ofPrincipal hx f)
-
-/-- Along a ring isomorphism `e : A ≃+* B`, `ofFlat` agrees with `DividedPowers.ofRingEquiv`. -/
-theorem ofFlat_eq_ofRingEquiv (hI : DividedPowers I) (e : A ≃+* B) :
-    hI.ofFlat (f := (e : A →+* B)) (RingHom.Flat.of_bijective e.bijective) =
-      hI.ofRingEquiv (e := e) rfl := by
-  refine hI.eq_of_isDPMorphism_map (hI.isDPMorphism_ofFlat _) ⟨le_rfl, fun a _ ↦ ?_⟩
+/-- Along a ring equivalence `e : A ≃+* B`, `mapOfFlatRingHom` coincides with Mathlib's
+`DividedPowers.ofRingEquiv`. -/
+theorem mapOfFlatRingHom_eq_ofRingEquiv (hI : DividedPowers I) (e : A ≃+* B) :
+    hI.mapOfFlatRingHom (f := (e : A →+* B)) (RingHom.Flat.of_bijective e.bijective) =
+      hI.ofRingEquiv (e := e) (by rw [Ideal.map_coe]) := by
+  symm
+  rw [eq_mapOfFlatRingHom_iff]
+  refine ⟨le_rfl, fun {n} a _ ↦ ?_⟩
   simp
+
+/-- When `I = Ideal.span {x}` is principal, `mapOfFlatRingHom` coincides with
+`mapOfSpanSingleton`. -/
+theorem mapOfFlatRingHom_eq_mapOfSpanSingleton (hI : DividedPowers I) {f : A →+* B} (hf : f.Flat)
+    {x : A} (hIx : I = Ideal.span {x}) :
+    hI.mapOfFlatRingHom hf = hI.mapOfSpanSingleton f hIx :=
+  ext_of_isDPMorphism_map hI f (isDPMorphism_mapOfFlatRingHom hI hf)
+    (isDPMorphism_mapOfSpanSingleton hI f hIx)
+
+section Algebra
+
+variable [Algebra A B]
+
+/-- **Independence of the presentation over a flat algebra** (Stacks 23.4.2, tag 07H1): if `B` is
+flat over `A` and two finite `B`-linear combinations of elements of `I` have the same sum in `B`,
+then their `extensionCoeff` values agree in every degree. -/
+theorem extensionCoeff_eq_of_sum_eq [Module.Flat A B] {ι κ : Type*} [DecidableEq ι] [DecidableEq κ]
+    (hI : DividedPowers I) (n : ℕ) {s : Finset ι} {t : Finset κ}
+    {b : ι → B} {b' : κ → B} {x : ι → A} {x' : κ → A}
+    (hx : ∀ i ∈ s, x i ∈ I) (hx' : ∀ j ∈ t, x' j ∈ I)
+    (hsum : ∑ i ∈ s, b i * algebraMap A B (x i) = ∑ j ∈ t, b' j * algebraMap A B (x' j)) :
+    extensionCoeff hI (algebraMap A B) n s b x = extensionCoeff hI (algebraMap A B) n t b' x' :=
+  extensionCoeff_eq_of_sum_eq_of_flat hI (RingHom.flat_algebraMap_iff.mpr inferInstance)
+    n hx hx' hsum
+
+/-- The additive divided-power candidate on `I.map (algebraMap A B)` over a flat `A`-algebra `B`,
+evaluating on `∑ i ∈ s, b i * algebraMap A B (x i)` via `DividedPowers.extensionCoeff`. -/
+noncomputable def flatAdditivePowers (hI : DividedPowers I) (B : Type*) [CommRing B]
+    [Algebra A B] [Module.Flat A B] :
+    TauCeti.PD.AdditivePowers (I.map (algebraMap A B)) :=
+  flatRingHomAdditivePowers hI (RingHom.flat_algebraMap_iff.mpr inferInstance)
+
+/-- On any finite `B`-linear combination `∑ i ∈ s, b i * algebraMap A B (x i)` with `x i ∈ I`,
+`flatAdditivePowers` evaluates via `extensionCoeff`. -/
+theorem flatAdditivePowers_dpow_sum [Module.Flat A B] {ι : Type*} [DecidableEq ι]
+    (hI : DividedPowers I) (n : ℕ) {s : Finset ι} (b : ι → B) {x : ι → A}
+    (hx : ∀ i ∈ s, x i ∈ I) :
+    (hI.flatAdditivePowers B).dpow n (∑ i ∈ s, b i * algebraMap A B (x i)) =
+      extensionCoeff hI (algebraMap A B) n s b x :=
+  flatDpow_sum hI (RingHom.flat_algebraMap_iff.mpr inferInstance) n b hx
+
+/-- On an element `algebraMap A B x` with `x ∈ I`, `flatAdditivePowers` agrees with `hI`. -/
+@[simp]
+theorem flatAdditivePowers_dpow_algebraMap [Module.Flat A B] (hI : DividedPowers I)
+    (n : ℕ) {x : A} (hx : x ∈ I) :
+    (hI.flatAdditivePowers B).dpow n (algebraMap A B x) = algebraMap A B (hI.dpow n x) :=
+  flatDpow_map hI (RingHom.flat_algebraMap_iff.mpr inferInstance) n hx
+
+/-- **Flat extension of divided powers** (Stacks 23.4.2, tag 07H1, condition (3)): if `B` is a flat
+`A`-algebra, then `hI` extends uniquely to a divided power structure on `I.map (algebraMap A B)`. -/
+noncomputable def mapOfFlat (hI : DividedPowers I) (B : Type*) [CommRing B] [Algebra A B]
+    [Module.Flat A B] :
+    DividedPowers (I.map (algebraMap A B)) :=
+  hI.mapOfFlatRingHom (RingHom.flat_algebraMap_iff.mpr inferInstance)
+
+/-- Pointwise, the divided power operation of `DividedPowers.mapOfFlat` agrees with that of
+`DividedPowers.flatAdditivePowers`. -/
+theorem mapOfFlat_dpow_eq_flatAdditivePowers [Module.Flat A B] (hI : DividedPowers I)
+    (n : ℕ) (z : B) :
+    (hI.mapOfFlat B).dpow n z = (hI.flatAdditivePowers B).dpow n z := by
+  rw [mapOfFlat, mapOfFlatRingHom, TauCeti.PD.AdditivePowers.toDividedPowers_dpow,
+    flatAdditivePowers]
+
+/-- On any finite `B`-linear combination `∑ i ∈ s, b i * algebraMap A B (x i)` with `x i ∈ I`,
+`mapOfFlat` evaluates via `extensionCoeff`. -/
+theorem mapOfFlat_dpow_sum [Module.Flat A B] {ι : Type*} [DecidableEq ι] (hI : DividedPowers I)
+    (n : ℕ) {s : Finset ι} (b : ι → B) {x : ι → A} (hx : ∀ i ∈ s, x i ∈ I) :
+    (hI.mapOfFlat B).dpow n (∑ i ∈ s, b i * algebraMap A B (x i)) =
+      extensionCoeff hI (algebraMap A B) n s b x := by
+  rw [mapOfFlat_dpow_eq_flatAdditivePowers, flatAdditivePowers_dpow_sum hI n b hx]
+
+/-- `algebraMap A B` is a divided power morphism from `(I, hI)` to
+`(I.map (algebraMap A B), hI.mapOfFlat B)`. -/
+theorem isDPMorphism_mapOfFlat [Module.Flat A B] (hI : DividedPowers I) :
+    IsDPMorphism hI (hI.mapOfFlat B) (algebraMap A B) :=
+  isDPMorphism_mapOfFlatRingHom hI (RingHom.flat_algebraMap_iff.mpr inferInstance)
+
+/-- On an element `algebraMap A B x` with `x ∈ I`, `mapOfFlat` agrees with `hI`. -/
+@[simp]
+theorem mapOfFlat_dpow_algebraMap [Module.Flat A B] (hI : DividedPowers I)
+    (n : ℕ) {x : A} (hx : x ∈ I) :
+    (hI.mapOfFlat B).dpow n (algebraMap A B x) = algebraMap A B (hI.dpow n x) :=
+  (isDPMorphism_mapOfFlat hI).dpow_comp x hx
+
+/-- On a scalar multiple `b * algebraMap A B x` with `x ∈ I`, `mapOfFlat` evaluates to
+`b ^ n * algebraMap A B (hI.dpow n x)`. -/
+@[simp]
+theorem mapOfFlat_dpow_mul [Module.Flat A B] (hI : DividedPowers I)
+    (n : ℕ) (b : B) {x : A} (hx : x ∈ I) :
+    (hI.mapOfFlat B).dpow n (b * algebraMap A B x) = b ^ n * algebraMap A B (hI.dpow n x) :=
+  mapOfFlatRingHom_dpow_mul hI (RingHom.flat_algebraMap_iff.mpr inferInstance) n b hx
+
+/-- Uniqueness of `DividedPowers.mapOfFlat`: a divided power structure on `I.map (algebraMap A B)`
+equals `hI.mapOfFlat B` if and only if `algebraMap A B` is a divided power morphism into it. -/
+theorem eq_mapOfFlat_iff [Module.Flat A B] (hI : DividedPowers I)
+    (hB : DividedPowers (I.map (algebraMap A B))) :
+    hB = hI.mapOfFlat B ↔ IsDPMorphism hI hB (algebraMap A B) :=
+  eq_mapOfFlatRingHom_iff hI (RingHom.flat_algebraMap_iff.mpr inferInstance) hB
+
+/-- Universal property of `DividedPowers.mapOfFlat`: a ring homomorphism `g : B →+* C` is a divided
+power morphism out of `(I.map (algebraMap A B), hI.mapOfFlat B)` if and only if
+`g.comp (algebraMap A B)` is a divided power morphism out of `(I, hI)`. -/
+theorem isDPMorphism_mapOfFlat_iff [Module.Flat A B] {C : Type*} [CommSemiring C] {K : Ideal C}
+    (hI : DividedPowers I) (hK : DividedPowers K) (g : B →+* C) :
+    IsDPMorphism (hI.mapOfFlat B) hK g ↔ IsDPMorphism hI hK (g.comp (algebraMap A B)) :=
+  isDPMorphism_comp_iff_of_map hI (isDPMorphism_mapOfFlat hI) hK g
+
+/-- Transitivity of flat extension for a tower of flat algebras `A → B → C`, equating the two
+`DividedPowers` structures after transport along `Ideal.map_algebraMap_map_algebraMap`. -/
+theorem mapOfFlat_comp {C : Type*} [CommRing C] [Algebra B C] [Algebra A C]
+    [IsScalarTower A B C] [Module.Flat A B] [Module.Flat B C] (hI : DividedPowers I) :
+    (Ideal.map_algebraMap_map_algebraMap (R := A) (A := B) (B := C) I) ▸
+      ((hI.mapOfFlat B).mapOfFlat C) =
+      (have : Module.Flat A C := Module.Flat.trans A B C; hI.mapOfFlat C) := by
+  have : Module.Flat A C := Module.Flat.trans A B C
+  have hcomp : IsDPMorphism hI ((hI.mapOfFlat B).mapOfFlat C) (algebraMap A C) := by
+    rw [IsScalarTower.algebraMap_eq A B C]
+    exact (isDPMorphism_mapOfFlat (hI.mapOfFlat B)).comp _ (isDPMorphism_mapOfFlat hI)
+  exact eq_of_isDPMorphism_map hI (algebraMap A C) (Ideal.map_algebraMap_map_algebraMap I)
+    hcomp (isDPMorphism_mapOfFlat hI)
+
+/-- Transitivity of flat extension for a tower of flat algebras `A → B → C`. -/
+theorem mapOfFlat_comp_dpow {C : Type*} [CommRing C] [Algebra B C] [Algebra A C]
+    [IsScalarTower A B C] [Module.Flat A B] [Module.Flat B C]
+    (hI : DividedPowers I) (n : ℕ) (c : C) :
+    ((hI.mapOfFlat B).mapOfFlat C).dpow n c =
+      (have : Module.Flat A C := Module.Flat.trans A B C; hI.mapOfFlat C).dpow n c := by
+  rw [← eqRec_dpow (Ideal.map_algebraMap_map_algebraMap (R := A) (A := B) (B := C) I)
+    ((hI.mapOfFlat B).mapOfFlat C), mapOfFlat_comp]
+
+/-- When `algebraMap A B` comes from a ring equivalence `e : A ≃+* B`, `mapOfFlat` coincides with
+Mathlib's `DividedPowers.ofRingEquiv`. -/
+theorem mapOfFlat_eq_ofRingEquiv [Module.Flat A B] (hI : DividedPowers I)
+    (e : A ≃+* B) (he : (e : A →+* B) = algebraMap A B) :
+    hI.mapOfFlat B = hI.ofRingEquiv (e := e) (by rw [← he, Ideal.map_coe]) := by
+  symm
+  rw [eq_mapOfFlat_iff]
+  refine ⟨le_rfl, fun {n} a _ ↦ ?_⟩
+  have ha : ∀ x : A, algebraMap A B x = e x := fun x ↦ by
+    rw [← he, RingEquiv.coe_toRingHom]
+  rw [ha a, ha (hI.dpow n a), DividedPowers.ofRingEquiv_dpow_apply]
+
+/-- When `I = Ideal.span {x}` is principal, `mapOfFlat` coincides with `mapOfSpanSingleton`. -/
+theorem mapOfFlat_eq_mapOfSpanSingleton [Module.Flat A B] (hI : DividedPowers I)
+    {x : A} (hIx : I = Ideal.span {x}) :
+    hI.mapOfFlat B = hI.mapOfSpanSingleton (algebraMap A B) hIx :=
+  mapOfFlatRingHom_eq_mapOfSpanSingleton hI (RingHom.flat_algebraMap_iff.mpr inferInstance) hIx
+
+end Algebra
 
 end FlatExtension
 
@@ -830,13 +969,13 @@ private theorem locDpow_mul (hI : DividedPowers I) (S : Submonoid A) (B : Type*)
     locDpow_mk' hI S B n hx, hI.dpow_mul hx, mul_pow, IsLocalization.mk'_mul,
     IsLocalization.mk'_pow]
 
-/-- The unique extension of `hI : DividedPowers I` to a localization `B` of a commutative semiring
-`A` at a submonoid `S` (Stacks Project Lemma 23.4.2, Tag 07H1). -/
-noncomputable def ofLocalization (hI : DividedPowers I) (S : Submonoid A) (B : Type*)
+private noncomputable def locAdditivePowers (hI : DividedPowers I) (S : Submonoid A) (B : Type*)
     [CommSemiring B] [Algebra A B] [IsLocalization S B] :
-    DividedPowers (I.map (algebraMap A B)) where
+    TauCeti.PD.AdditivePowers (I.map (algebraMap A B)) where
   dpow := locDpow hI S B
-  dpow_null {n z} hz := by classical simp [locDpow, hz]
+  dpow_null {n z} hz := by
+    classical
+    simp [locDpow, hz]
   dpow_zero {z} hz := by
     obtain ⟨x, hx, s, rfl⟩ := (IsLocalization.mem_map_algebraMap_iff_exists_mk' S B).mp hz
     rw [locDpow_mk' hI S B 0 hx s, hI.dpow_zero hx]
@@ -851,65 +990,109 @@ noncomputable def ofLocalization (hI : DividedPowers I) (S : Submonoid A) (B : T
     exact Ideal.mem_map_of_mem _ (hI.dpow_mem hn hx)
   dpow_add hz₁ hz₂ := locDpow_add hI S B hz₁ hz₂
   dpow_mul hz := locDpow_mul hI S B hz
-  mul_dpow {m n z} hz := by
-    obtain ⟨x, hx, s, rfl⟩ := (IsLocalization.mem_map_algebraMap_iff_exists_mk' S B).mp hz
-    simp only [locDpow_mk' hI S B _ hx s]
-    rw [← IsLocalization.mk'_mul, hI.mul_dpow hx, ← IsLocalization.mul_mk'_eq_mk'_of_mul]
-    simp [pow_add]
-  dpow_comp {m n z} hn hz := by
-    obtain ⟨x, hx, s, rfl⟩ := (IsLocalization.mem_map_algebraMap_iff_exists_mk' S B).mp hz
-    simp only [locDpow_mk' hI S B _ hx s, locDpow_mk' hI S B _ (hI.dpow_mem hn hx) (s ^ n)]
-    rw [hI.dpow_comp hn hx, ← IsLocalization.mul_mk'_eq_mk'_of_mul, ← pow_mul, mul_comm n m]
-    simp
 
-/-- Divided powers of a fraction `x / s` in a localization are given by `hI.dpow n x / s ^ n`. -/
-@[simp]
-theorem ofLocalization_dpow_mk' (hI : DividedPowers I) (S : Submonoid A) (B : Type*)
-    [CommSemiring B] [Algebra A B] [IsLocalization S B] (n : ℕ) {x : A} (hx : x ∈ I) (s : S) :
-    (hI.ofLocalization S B).dpow n (IsLocalization.mk' B x s) =
-      IsLocalization.mk' B (hI.dpow n x) (s ^ n) :=
-  locDpow_mk' hI S B n hx s
-
-/-- Evaluation of `ofLocalization` on `algebraMap A B x` for `x ∈ I`. -/
-@[simp]
-theorem ofLocalization_dpow_algebraMap (hI : DividedPowers I) (S : Submonoid A) (B : Type*)
+private theorem locDpow_algebraMap (hI : DividedPowers I) (S : Submonoid A) (B : Type*)
     [CommSemiring B] [Algebra A B] [IsLocalization S B] (n : ℕ) {x : A} (hx : x ∈ I) :
-    (hI.ofLocalization S B).dpow n (algebraMap A B x) = algebraMap A B (hI.dpow n x) := by
-  have h := hI.ofLocalization_dpow_mk' S B n hx 1
+    locDpow hI S B n (algebraMap A B x) = algebraMap A B (hI.dpow n x) := by
+  have h := locDpow_mk' hI S B n hx 1
   simpa [IsLocalization.mk'_one] using h
 
-/-- The localization map `algebraMap A B` is a divided power morphism into `ofLocalization`. -/
-theorem isDPMorphism_ofLocalization (hI : DividedPowers I) (S : Submonoid A) (B : Type*)
+/-- **Divided powers after localization** (Stacks 23.4.2, tag 07H1): for any submonoid `S` of a
+commutative semiring `A` and localization `B` of `A` at `S`, `hI` extends uniquely to
+`I.map (algebraMap A B)`. -/
+noncomputable def mapOfIsLocalization (hI : DividedPowers I) (S : Submonoid A) (B : Type*)
     [CommSemiring B] [Algebra A B] [IsLocalization S B] :
-    IsDPMorphism hI (hI.ofLocalization S B) (algebraMap A B) :=
-  ⟨le_rfl, fun _ ha ↦ hI.ofLocalization_dpow_algebraMap S B _ ha⟩
+    DividedPowers (I.map (algebraMap A B)) :=
+  (locAdditivePowers hI S B).toDividedPowers (S := algebraMap A B '' (I : Set A))
+    (by rw [Ideal.map])
+    (fun s hs m n ↦ by
+      obtain ⟨x, hx, rfl⟩ := hs
+      change locDpow hI S B m (algebraMap A B x) * locDpow hI S B n (algebraMap A B x) =
+        ((m + n).choose m : B) * locDpow hI S B (m + n) (algebraMap A B x)
+      rw [locDpow_algebraMap hI S B _ hx, locDpow_algebraMap hI S B _ hx,
+        locDpow_algebraMap hI S B _ hx]
+      exact map_mul_dpow hI (algebraMap A B) hx m n)
+    (fun s hs m n hn ↦ by
+      obtain ⟨x, hx, rfl⟩ := hs
+      change locDpow hI S B m (locDpow hI S B n (algebraMap A B x)) =
+        (Nat.uniformBell m n : B) * locDpow hI S B (m * n) (algebraMap A B x)
+      rw [locDpow_algebraMap hI S B _ hx, locDpow_algebraMap hI S B _ (hI.dpow_mem hn hx),
+        locDpow_algebraMap hI S B _ hx, hI.dpow_comp hn hx, map_mul, map_natCast])
 
-/-- Universal property of `ofLocalization`: a homomorphism `g : B →+* C` is a PD morphism out of
-`hI.ofLocalization S B` if and only if `g.comp (algebraMap A B)` is a PD morphism out of `hI`. -/
-theorem isDPMorphism_ofLocalization_iff (hI : DividedPowers I) (S : Submonoid A) (B : Type*)
+/-- The localization map `algebraMap A B` is a divided power morphism from `(I, hI)` to
+`(I.map (algebraMap A B), hI.mapOfIsLocalization S B)`. -/
+theorem isDPMorphism_mapOfIsLocalization (hI : DividedPowers I) (S : Submonoid A) (B : Type*)
+    [CommSemiring B] [Algebra A B] [IsLocalization S B] :
+    IsDPMorphism hI (hI.mapOfIsLocalization S B) (algebraMap A B) where
+  ideal_comp := le_rfl
+  dpow_comp {n} x hx := by
+    rw [mapOfIsLocalization, TauCeti.PD.AdditivePowers.toDividedPowers_dpow]
+    exact locDpow_algebraMap hI S B n hx
+
+/-- On `algebraMap A B x` with `x ∈ I`, `mapOfIsLocalization` agrees with `hI`. -/
+@[simp]
+theorem mapOfIsLocalization_dpow_algebraMap (hI : DividedPowers I) (S : Submonoid A) (B : Type*)
+    [CommSemiring B] [Algebra A B] [IsLocalization S B] (n : ℕ) {x : A} (hx : x ∈ I) :
+    (hI.mapOfIsLocalization S B).dpow n (algebraMap A B x) = algebraMap A B (hI.dpow n x) :=
+  (isDPMorphism_mapOfIsLocalization hI S B).dpow_comp x hx
+
+/-- Uniqueness of `DividedPowers.mapOfIsLocalization`: a divided power structure on
+`I.map (algebraMap A B)` equals `hI.mapOfIsLocalization S B` if and only if `algebraMap A B` is a
+divided power morphism into it. -/
+theorem eq_mapOfIsLocalization_iff (hI : DividedPowers I) (S : Submonoid A) (B : Type*)
     [CommSemiring B] [Algebra A B] [IsLocalization S B]
-    {C : Type*} [CommSemiring C] {K : Ideal C} (hK : DividedPowers K) (g : B →+* C) :
-    IsDPMorphism (hI.ofLocalization S B) hK g ↔ IsDPMorphism hI hK (g.comp (algebraMap A B)) :=
-  ⟨fun hg ↦ hg.comp hK (hI.isDPMorphism_ofLocalization S B),
-    fun hgf ↦ IsDPMorphism.of_comp hI (hI.ofLocalization S B) hK (algebraMap A B) g rfl
-      (hI.isDPMorphism_ofLocalization S B) hgf⟩
+    (hB : DividedPowers (I.map (algebraMap A B))) :
+    hB = hI.mapOfIsLocalization S B ↔ IsDPMorphism hI hB (algebraMap A B) :=
+  ⟨fun h ↦ h ▸ isDPMorphism_mapOfIsLocalization hI S B,
+    fun hf ↦ ext_of_isDPMorphism_map hI (algebraMap A B) hf
+      (isDPMorphism_mapOfIsLocalization hI S B)⟩
 
-/-- On a principal ideal of a commutative semiring, `ofLocalization` agrees with `ofPrincipal` along
+/-- Universal property of `DividedPowers.mapOfIsLocalization` for outgoing divided power
+morphisms. -/
+theorem isDPMorphism_mapOfIsLocalization_iff {C : Type*} [CommSemiring C] {K : Ideal C}
+    (hI : DividedPowers I) (S : Submonoid A) (B : Type*) [CommSemiring B] [Algebra A B]
+    [IsLocalization S B] (hK : DividedPowers K) (g : B →+* C) :
+    IsDPMorphism (hI.mapOfIsLocalization S B) hK g ↔
+      IsDPMorphism hI hK (g.comp (algebraMap A B)) :=
+  isDPMorphism_comp_iff_of_map hI (isDPMorphism_mapOfIsLocalization hI S B) hK g
+
+/-- **Fraction formula for localized divided powers**: on `x / s` with `x ∈ I` and `s ∈ S`, the
+`n`-th divided power is `hI.dpow n x / s ^ n`. -/
+@[simp]
+theorem mapOfIsLocalization_dpow_mk' (hI : DividedPowers I) (S : Submonoid A) (B : Type*)
+    [CommSemiring B] [Algebra A B] [IsLocalization S B] (n : ℕ) {x : A} (hx : x ∈ I) (s : S) :
+    (hI.mapOfIsLocalization S B).dpow n (IsLocalization.mk' B x s) =
+      IsLocalization.mk' B (hI.dpow n x) (s ^ n) := by
+  rw [mapOfIsLocalization, TauCeti.PD.AdditivePowers.toDividedPowers_dpow]
+  exact locDpow_mk' hI S B n hx s
+
+/-- On a principal ideal of a commutative semiring, `mapOfIsLocalization` agrees with
+`mapOfSpanSingleton` along `algebraMap A B`. -/
+theorem mapOfIsLocalization_eq_mapOfSpanSingleton (hI : DividedPowers I) (S : Submonoid A)
+    (B : Type*) [CommSemiring B] [Algebra A B] [IsLocalization S B] {x : A}
+    (hIx : I = Ideal.span {x}) :
+    hI.mapOfIsLocalization S B = hI.mapOfSpanSingleton (algebraMap A B) hIx :=
+  ext_of_isDPMorphism_map hI (algebraMap A B) (isDPMorphism_mapOfIsLocalization hI S B)
+    (isDPMorphism_mapOfSpanSingleton hI (algebraMap A B) hIx)
+
+/-- Over commutative rings, `mapOfIsLocalization` agrees with `mapOfFlatRingHom` along
 `algebraMap A B`. -/
-theorem ofLocalization_eq_ofPrincipal (hI : DividedPowers I) (S : Submonoid A) (B : Type*)
-    [CommSemiring B] [Algebra A B] [IsLocalization S B] {x : A} (hx : I = Ideal.span {x}) :
-    hI.ofLocalization S B = hI.ofPrincipal hx (algebraMap A B) :=
-  hI.eq_of_isDPMorphism_map (hI.isDPMorphism_ofLocalization S B)
-    (hI.isDPMorphism_ofPrincipal hx (algebraMap A B))
+theorem mapOfIsLocalization_eq_mapOfFlatRingHom {A : Type*} [CommRing A] {I : Ideal A}
+    (hI : DividedPowers I) (S : Submonoid A) (B : Type*) [CommRing B] [Algebra A B]
+    [IsLocalization S B] :
+    hI.mapOfIsLocalization S B =
+      hI.mapOfFlatRingHom (RingHom.flat_algebraMap_iff.mpr (IsLocalization.flat B S)) :=
+  ext_of_isDPMorphism_map hI (algebraMap A B) (isDPMorphism_mapOfIsLocalization hI S B)
+    (isDPMorphism_mapOfFlatRingHom hI _)
+
+/-- Over commutative rings, `mapOfIsLocalization` agrees with `mapOfFlat`. -/
+theorem mapOfIsLocalization_eq_mapOfFlat {A : Type*} [CommRing A] {I : Ideal A}
+    (hI : DividedPowers I) (S : Submonoid A) (B : Type*) [CommRing B] [Algebra A B]
+    [IsLocalization S B] [Module.Flat A B] :
+    hI.mapOfIsLocalization S B = hI.mapOfFlat B :=
+  ext_of_isDPMorphism_map hI (algebraMap A B) (isDPMorphism_mapOfIsLocalization hI S B)
+    (isDPMorphism_mapOfFlat hI)
 
 end Localization
-
-/-- Over commutative rings, `ofLocalization` agrees with the flat extension along
-`algebraMap A B`. -/
-theorem ofLocalization_eq_ofFlat {A : Type*} [CommRing A] {I : Ideal A} (hI : DividedPowers I)
-    (S : Submonoid A) (B : Type*) [CommRing B] [Algebra A B] [IsLocalization S B] :
-    hI.ofLocalization S B =
-      hI.ofFlat (RingHom.flat_algebraMap_iff.mpr (IsLocalization.flat B S)) :=
-  hI.eq_of_isDPMorphism_map (hI.isDPMorphism_ofLocalization S B) (hI.isDPMorphism_ofFlat _)
 
 end DividedPowers
