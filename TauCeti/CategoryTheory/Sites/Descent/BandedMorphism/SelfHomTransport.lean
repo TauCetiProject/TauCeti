@@ -52,7 +52,8 @@ In the namespace `CategoryTheory.Pseudofunctor.BandedMorphism`:
   `selfHomSheafObjectFunctor_map`.
 * `selfHomSheafTransport_transport`, `selfHomSheafTransport_independent`,
   `selfHomSheafTransportIso_independent`, `selfHomSheafTransportNatIso_independent`,
-  `selfHomSheafTransport_self` and `selfHomSheafObjectFunctor_map_eq`, for groupoid fibres.
+  `selfHomSheafTransport_self`, `selfHomSheafTransportIso_self`,
+  `selfHomSheafTransportNatIso_self` and `selfHomSheafObjectFunctor_map_eq`, for groupoid fibres.
 
 ## References
 
@@ -283,6 +284,18 @@ theorem selfHomSheafTransportNatIso_independent {x x' : F.obj (.mk (op U))} (e f
 theorem selfHomSheafTransport_self (X : HomCategory b b) {x : F.obj (.mk (op U))} (e : x ≅ x) :
     selfHomSheafTransport X e = 𝟙 _ := by
   rw [selfHomSheafTransport_independent X e (Iso.refl x), selfHomSheafTransport_id]
+
+/-- The transport isomorphism around an automorphism `e : x ≅ x` is the identity isomorphism. -/
+@[simp]
+theorem selfHomSheafTransportIso_self (X : HomCategory b b) {x : F.obj (.mk (op U))}
+    (e : x ≅ x) : selfHomSheafTransportIso X e = Iso.refl _ := by
+  rw [selfHomSheafTransportIso_independent X e (Iso.refl x), selfHomSheafTransportIso_refl]
+
+/-- The transport natural isomorphism around an automorphism `e : x ≅ x` is the identity. -/
+@[simp]
+theorem selfHomSheafTransportNatIso_self {x : F.obj (.mk (op U))} (e : x ≅ x) :
+    selfHomSheafTransportNatIso (b := b) (J := J) e = Iso.refl _ := by
+  rw [selfHomSheafTransportNatIso_independent e (Iso.refl x), selfHomSheafTransportNatIso_refl]
 
 /-- The functor on the core sends any two parallel arrows to the same natural transformation. -/
 theorem selfHomSheafObjectFunctor_map_eq {x y : Core (F.obj (.mk (op U)))} (e f : x ⟶ y) :
