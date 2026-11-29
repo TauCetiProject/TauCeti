@@ -315,17 +315,29 @@ theorem detScalarEquiv_eqToIso_hom_comp_inv {A₁ A₂ Z₁ Z₂ : FiniteRankBun
         congrArg (c * ·) ((congrArg w (Fin.ext rfl)).trans (detScalarEquiv_apply A₁ w).symm)
 
 /-- The determinant core of a bundle has transition scalar equal to the determinant of the
-bundle transition in the preferred charts. -/
-theorem coordChange_det_ofBundle (n : ℕ) (E : B → Type*)
+bundle transition in the preferred charts, independent of the coordinate equivalence `e`. -/
+theorem coordChange_det_ofBundle {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {r : ℕ} (e : F ≃L[𝕜] (Fin r → 𝕜)) (E : B → Type*)
     [∀ x, AddCommMonoid (E x)] [∀ x, Module 𝕜 (E x)]
-    [∀ x, TopologicalSpace (E x)] [TopologicalSpace (Bundle.TotalSpace (Fin n → 𝕜) E)]
-    [FiberBundle (Fin n → 𝕜) E] [VectorBundle 𝕜 (Fin n → 𝕜) E] (i i' x : B) :
-    (ofBundle 𝕜 (ContinuousLinearEquiv.refl 𝕜 (Fin n → 𝕜)) E).det.core.coordChange i i' x =
-      ((trivializationAt (Fin n → 𝕜) E i).coordChangeL 𝕜
-        (trivializationAt (Fin n → 𝕜) E i') x : (Fin n → 𝕜) →L[𝕜] (Fin n → 𝕜)).det •
+    [∀ x, TopologicalSpace (E x)] [TopologicalSpace (Bundle.TotalSpace F E)]
+    [FiberBundle F E] [VectorBundle 𝕜 F E] (i i' x : B) :
+    (ofBundle 𝕜 e E).det.core.coordChange i i' x =
+      ((trivializationAt F E i).coordChangeL 𝕜
+        (trivializationAt F E i') x : F →L[𝕜] F).det •
         ContinuousLinearMap.id 𝕜 _ := by
   rw [coordChange_det, coordChange_ofBundle]
-  congr 2
+  congr 1
+  have hconj : ((e.toContinuousLinearMap.comp
+      (((trivializationAt F E i).coordChangeL 𝕜 (trivializationAt F E i') x : F →L[𝕜] F).comp
+        e.symm.toContinuousLinearMap) : (Fin r → 𝕜) →L[𝕜] (Fin r → 𝕜)) :
+        (Fin r → 𝕜) →ₗ[𝕜] (Fin r → 𝕜)) =
+      e.toLinearEquiv.conj
+        (((trivializationAt F E i).coordChangeL 𝕜 (trivializationAt F E i') x : F →L[𝕜] F) :
+          F →ₗ[𝕜] F) := by
+    ext v k
+    simp [LinearEquiv.conj_apply]
+  rw [ContinuousLinearMap.det, hconj]
+  exact LinearMap.det_conj _ e.toLinearEquiv
 
 /-! ### Twisting by a line bundle -/
 

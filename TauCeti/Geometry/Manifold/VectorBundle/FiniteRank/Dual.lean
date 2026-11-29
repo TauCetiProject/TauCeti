@@ -262,6 +262,31 @@ theorem ofBundleDualChangeDiffeomorph_symm_apply
             ((congrArg Quiver.Hom.unop (Iso.op_inv (ofBundleChangeIso e₂ e₁ V))).trans
               (ofBundleChangeIso_inv e₂ e₁ V)))
 
+@[simp]
+theorem ofBundleDualChangeDiffeomorph_self :
+    ofBundleDualChangeDiffeomorph e₁ e₁ V I n =
+      Diffeomorph.refl (I.prod 𝓘(𝕜, Fin (ofBundle 𝕜 e₁ V).dual.rank → 𝕜))
+        (ofBundle 𝕜 e₁ V).dual.core.TotalSpace n :=
+  Diffeomorph.ext fun ⟨x, v⟩ ↦ by
+    simp only [ofBundleDualChangeDiffeomorph_apply, dualMap_ofBundleChangeIso_self,
+      CoordinateHom.totalSpaceMap_mk, Diffeomorph.coe_refl, id_eq]
+    let w : Fin (ofBundle 𝕜 e₁ V).dual.rank → 𝕜 := v
+    exact congrArg (TotalSpace.mk x)
+      (congrFun (congrArg DFunLike.coe (fiberMap_id (ofBundle 𝕜 e₁ V).dual x)) w)
+
+@[simp]
+theorem ofBundleDualChangeDiffeomorph_trans {r₃ : ℕ} (e₃ : F ≃L[𝕜] (Fin r₃ → 𝕜)) :
+    (ofBundleDualChangeDiffeomorph e₁ e₂ V I n).trans
+        (ofBundleDualChangeDiffeomorph e₂ e₃ V I n) =
+      ofBundleDualChangeDiffeomorph e₁ e₃ V I n :=
+  Diffeomorph.ext fun p ↦ by
+    simp only [Diffeomorph.coe_trans, Function.comp_apply, ofBundleDualChangeDiffeomorph_apply]
+    exact (congrFun (CoordinateHom.totalSpaceMap_comp
+      (dualMap (ofBundleChangeIso e₃ e₂ V).hom)
+      (dualMap (ofBundleChangeIso e₂ e₁ V).hom)) p).symm.trans
+      (congrArg (fun f ↦ CoordinateHom.totalSpaceMap f p)
+        (dualMap_ofBundleChangeIso_comp e₁ e₂ V e₃))
+
 end DualChange
 
 section DualChangeCompat

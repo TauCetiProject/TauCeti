@@ -75,6 +75,34 @@ theorem ofBundleChangeIso_symm :
     (ofBundleChangeIso e₁ e₂ V).symm = ofBundleChangeIso e₂ e₁ V :=
   Iso.ext (ofBundleChangeIso_inv e₁ e₂ V)
 
+@[simp]
+theorem ofBundleChangeIso_self :
+    ofBundleChangeIso e₁ e₁ V = Iso.refl (ofBundle 𝕜 e₁ V) :=
+  Iso.ext <| hom_ext fun x ↦ by
+    ext v k
+    simp only [fiberMap_ofBundleChangeIso_hom, Iso.refl_hom, fiberMap_id,
+      ContinuousLinearMap.id_apply, ContinuousLinearEquiv.coe_coe,
+      ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.apply_symm_apply]
+
+theorem ofBundleChangeIso_self_hom :
+    (ofBundleChangeIso e₁ e₁ V).hom = 𝟙 (ofBundle 𝕜 e₁ V) :=
+  congrArg Iso.hom (ofBundleChangeIso_self e₁ V)
+
+@[simp]
+theorem ofBundleChangeIso_trans {r₃ : ℕ} (e₃ : F ≃L[𝕜] (Fin r₃ → 𝕜)) :
+    ofBundleChangeIso e₁ e₂ V ≪≫ ofBundleChangeIso e₂ e₃ V = ofBundleChangeIso e₁ e₃ V :=
+  Iso.ext <| hom_ext fun x ↦ by
+    simp only [Iso.trans_hom, fiberMap_comp, fiberMap_ofBundleChangeIso_hom]
+    ext v k
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+      ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.symm_apply_apply]
+
+@[simp]
+theorem ofBundleChangeIso_hom_comp {r₃ : ℕ} (e₃ : F ≃L[𝕜] (Fin r₃ → 𝕜)) :
+    (ofBundleChangeIso e₁ e₂ V).hom ≫ (ofBundleChangeIso e₂ e₃ V).hom =
+      (ofBundleChangeIso e₁ e₃ V).hom :=
+  congrArg Iso.hom (ofBundleChangeIso_trans e₁ e₂ V e₃)
+
 /-- Changing the coordinate equivalence commutes with `ofBundleFiberEquiv`. -/
 theorem ofBundleFiberEquiv_changeIso (x : B) (v : Fin r₁ → 𝕜) :
     ofBundleFiberEquiv e₂ V x ((ofBundleChangeIso e₁ e₂ V).hom.fiberMap x v) =

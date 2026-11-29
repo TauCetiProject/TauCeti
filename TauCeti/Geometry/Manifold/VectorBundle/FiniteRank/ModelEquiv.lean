@@ -154,6 +154,21 @@ theorem ofBundleChangeDiffeomorph_symm_apply (p : (ofBundle 𝕜 e₂ V).core.To
     fiberMap_ofBundleChangeIso_inv]
   exact congrArg (TotalSpace.mk x) (ContinuousLinearEquiv.trans_apply e₂.symm e₁ v)
 
+@[simp]
+theorem ofBundleChangeDiffeomorph_self :
+    ofBundleChangeDiffeomorph e₁ e₁ V I n =
+      Diffeomorph.refl (I.prod 𝓘(𝕜, Fin (ofBundle 𝕜 e₁ V).rank → 𝕜))
+        (ofBundle 𝕜 e₁ V).core.TotalSpace n :=
+  Diffeomorph.ext fun ⟨x, v⟩ ↦ by
+    rw [ofBundleChangeDiffeomorph_apply, Diffeomorph.coe_refl, id_eq]
+    exact congrArg (TotalSpace.mk x) (e₁.apply_symm_apply v)
+
+@[simp]
+theorem ofBundleChangeDiffeomorph_trans {r₃ : ℕ} (e₃ : F ≃L[𝕜] (Fin r₃ → 𝕜)) :
+    (ofBundleChangeDiffeomorph e₁ e₂ V I n).trans (ofBundleChangeDiffeomorph e₂ e₃ V I n) =
+      ofBundleChangeDiffeomorph e₁ e₃ V I n :=
+  Diffeomorph.ext fun ⟨x, v⟩ ↦ by simp [Diffeomorph.coe_trans]
+
 /-- Changing the coordinate equivalence commutes with `ofBundleTotalSpaceDiffeomorph`. -/
 theorem ofBundleTotalSpaceDiffeomorph_changeDiffeomorph
     (p : (ofBundle 𝕜 e₁ V).core.TotalSpace) :

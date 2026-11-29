@@ -427,7 +427,7 @@ noncomputable def ofBundleFiberEquiv (x : B) :
 @[simp] theorem ofBundleFiberEquiv_symm_apply (x : B) (v : E x) :
     (ofBundleFiberEquiv e E x).symm v = e ((trivializationAt F E x) ⟨x, v⟩).2 := (rfl)
 
-theorem ofBundleFiberEquiv_refl {n : ℕ} (E : B → Type*)
+@[simp] theorem ofBundleFiberEquiv_refl {n : ℕ} (E : B → Type*)
     [∀ x, AddCommMonoid (E x)] [∀ x, Module 𝕜 (E x)]
     [∀ x, TopologicalSpace (E x)] [TopologicalSpace (TotalSpace (Fin n → 𝕜) E)]
     [FiberBundle (Fin n → 𝕜) E] [VectorBundle 𝕜 (Fin n → 𝕜) E] (x : B) :

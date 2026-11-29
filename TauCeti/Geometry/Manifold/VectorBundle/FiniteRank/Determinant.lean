@@ -272,6 +272,31 @@ theorem detScalarEquiv_ofBundleDualDetChangeDiffeomorph_basis_symm_snd
   rw [ofBundleDualDetChangeDiffeomorph_symm_apply, CoordinateHom.totalSpaceMap_mk]
   exact detScalarEquiv_ofBundleDualDetChangeIso_basis_inv b₁ b₂ V x v
 
+@[simp]
+theorem ofBundleDualDetChangeDiffeomorph_self :
+    ofBundleDualDetChangeDiffeomorph e₁ e₁ V I n =
+      Diffeomorph.refl (I.prod 𝓘(𝕜, Fin (ofBundle 𝕜 e₁ V).dual.det.rank → 𝕜))
+        (ofBundle 𝕜 e₁ V).dual.det.core.TotalSpace n :=
+  Diffeomorph.ext fun ⟨x, v⟩ ↦ by
+    simp only [ofBundleDualDetChangeDiffeomorph_apply, ofBundleDualDetChangeIso_self_hom,
+      CoordinateHom.totalSpaceMap_mk, Diffeomorph.coe_refl, id_eq]
+    let w : Fin (ofBundle 𝕜 e₁ V).dual.det.rank → 𝕜 := v
+    exact congrArg (TotalSpace.mk x)
+      (congrFun (congrArg DFunLike.coe (fiberMap_id (ofBundle 𝕜 e₁ V).dual.det x)) w)
+
+@[simp]
+theorem ofBundleDualDetChangeDiffeomorph_trans (e₃ : F ≃L[𝕜] (Fin r → 𝕜)) :
+    (ofBundleDualDetChangeDiffeomorph e₁ e₂ V I n).trans
+        (ofBundleDualDetChangeDiffeomorph e₂ e₃ V I n) =
+      ofBundleDualDetChangeDiffeomorph e₁ e₃ V I n :=
+  Diffeomorph.ext fun p ↦ by
+    simp only [Diffeomorph.coe_trans, Function.comp_apply, ofBundleDualDetChangeDiffeomorph_apply]
+    exact (congrFun (CoordinateHom.totalSpaceMap_comp
+      (ofBundleDualDetChangeIso e₂ e₃ V).hom
+      (ofBundleDualDetChangeIso e₁ e₂ V).hom) p).symm.trans
+      (congrArg (fun f ↦ CoordinateHom.totalSpaceMap f p)
+        (ofBundleDualDetChangeIso_hom_comp e₁ e₂ V e₃))
+
 end EquivChange
 
 section BasisChangeTopForm

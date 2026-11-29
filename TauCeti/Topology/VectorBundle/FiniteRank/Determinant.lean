@@ -444,6 +444,84 @@ theorem detScalarEquiv_ofBundleDualDetChangeIso_inv (x : B)
         detScalarEquiv (ofBundle 𝕜 e₂ V).dual v := by
   rw [ofBundleDualDetChangeIso_inv, detScalarEquiv_ofBundleDualDetChangeIso_hom]
 
+@[simp]
+theorem ofBundleDualDetChangeIso_self :
+    ofBundleDualDetChangeIso e₁ e₁ V = Iso.refl (ofBundle 𝕜 e₁ V).dual.det := by
+  refine Iso.ext (hom_ext fun x ↦ ContinuousLinearMap.ext fun v ↦ ?_)
+  apply (detScalarEquiv (ofBundle 𝕜 e₁ V).dual).injective
+  simp only [Iso.refl_hom, fiberMap_id, ContinuousLinearMap.id_apply,
+    detScalarEquiv_ofBundleDualDetChangeIso_hom, ContinuousLinearEquiv.symm_trans_self]
+  rw [show ((ContinuousLinearEquiv.refl 𝕜 (Fin r → 𝕜)).toLinearEquiv.toLinearMap) = LinearMap.id
+    from rfl, LinearMap.det_id, one_mul]
+
+theorem ofBundleDualDetChangeIso_self_hom :
+    (ofBundleDualDetChangeIso e₁ e₁ V).hom = 𝟙 (ofBundle 𝕜 e₁ V).dual.det :=
+  congrArg Iso.hom (ofBundleDualDetChangeIso_self e₁ V)
+
+@[simp]
+theorem ofBundleDualDetChangeIso_trans (e₃ : F ≃L[𝕜] (Fin r → 𝕜)) :
+    ofBundleDualDetChangeIso e₁ e₂ V ≪≫ ofBundleDualDetChangeIso e₂ e₃ V =
+      ofBundleDualDetChangeIso e₁ e₃ V := by
+  refine Iso.ext (hom_ext fun x ↦ ContinuousLinearMap.ext fun v ↦ ?_)
+  apply (detScalarEquiv (ofBundle 𝕜 e₃ V).dual).injective
+  simp only [Iso.trans_hom, fiberMap_comp, ContinuousLinearMap.comp_apply,
+    detScalarEquiv_ofBundleDualDetChangeIso_hom]
+  have hcomp :
+      (((e₂.symm.trans e₁).toLinearEquiv.toLinearMap)).comp
+          ((e₃.symm.trans e₂).toLinearEquiv.toLinearMap) =
+        (e₃.symm.trans e₁).toLinearEquiv.toLinearMap := by
+    ext u k
+    simp
+  rw [← mul_assoc, mul_comm (LinearMap.det _), ← LinearMap.det_comp, hcomp]
+
+@[simp]
+theorem ofBundleDualDetChangeIso_hom_comp (e₃ : F ≃L[𝕜] (Fin r → 𝕜)) :
+    (ofBundleDualDetChangeIso e₁ e₂ V).hom ≫ (ofBundleDualDetChangeIso e₂ e₃ V).hom =
+      (ofBundleDualDetChangeIso e₁ e₃ V).hom :=
+  congrArg Iso.hom (ofBundleDualDetChangeIso_trans e₁ e₂ V e₃)
+
+section ExteriorPowerChange
+
+variable {r₁ r₂ r₃ : ℕ} (e₁' : F ≃L[𝕜] (Fin r₁ → 𝕜)) (e₂' : F ≃L[𝕜] (Fin r₂ → 𝕜))
+  (e₃' : F ≃L[𝕜] (Fin r₃ → 𝕜))
+
+omit [CompleteSpace 𝕜] in
+/-- Changing from `e₁'` to itself induces the identity on each exterior power. -/
+theorem exteriorPower_map_ofBundleChangeIso_self (j : ℕ) :
+    (exteriorPower 𝕜 B j).map (ofBundleChangeIso e₁' e₁' V).hom =
+      𝟙 ((exteriorPower 𝕜 B j).obj (ofBundle 𝕜 e₁' V)) := by
+  simp
+
+omit [CompleteSpace 𝕜] in
+/-- Exterior powers of coordinate-change morphisms compose: `e₁' → e₂' → e₃'` collapses to
+`e₁' → e₃'`. -/
+@[simp]
+theorem exteriorPower_map_ofBundleChangeIso_comp (j : ℕ) :
+    (exteriorPower 𝕜 B j).map (ofBundleChangeIso e₁' e₂' V).hom ≫
+        (exteriorPower 𝕜 B j).map (ofBundleChangeIso e₂' e₃' V).hom =
+      (exteriorPower 𝕜 B j).map (ofBundleChangeIso e₁' e₃' V).hom := by
+  rw [← Functor.map_comp, ofBundleChangeIso_hom_comp]
+
+omit [CompleteSpace 𝕜] in
+/-- Exterior powers of coordinate-change isomorphisms compose: `e₁' → e₂' → e₃'` collapses to
+`e₁' → e₃'`. -/
+@[simp]
+theorem exteriorPower_mapIso_ofBundleChangeIso_trans (j : ℕ) :
+    (exteriorPower 𝕜 B j).mapIso (ofBundleChangeIso e₁' e₂' V) ≪≫
+        (exteriorPower 𝕜 B j).mapIso (ofBundleChangeIso e₂' e₃' V) =
+      (exteriorPower 𝕜 B j).mapIso (ofBundleChangeIso e₁' e₃' V) :=
+  Iso.ext (by simp)
+
+/-- Exterior powers of dual coordinate-change morphisms compose contravariantly. -/
+@[simp]
+theorem exteriorPower_map_dualMap_ofBundleChangeIso_comp (j : ℕ) :
+    (exteriorPower 𝕜 B j).map (dualMap (ofBundleChangeIso e₂' e₁' V).hom) ≫
+        (exteriorPower 𝕜 B j).map (dualMap (ofBundleChangeIso e₃' e₂' V).hom) =
+      (exteriorPower 𝕜 B j).map (dualMap (ofBundleChangeIso e₃' e₁' V).hom) := by
+  rw [← Functor.map_comp, dualMap_ofBundleChangeIso_comp]
+
+end ExteriorPowerChange
+
 end EquivChange
 
 section BasisChange

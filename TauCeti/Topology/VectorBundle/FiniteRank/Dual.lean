@@ -724,14 +724,31 @@ variable {r₁ r₂ : ℕ} (e₁ : F ≃L[𝕜] (Fin r₁ → 𝕜)) (e₂ : F �
   [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
   [FiberBundle F V] [VectorBundle 𝕜 F V]
 
-/-- Composing the dual change-of-coordinates maps `e₁ ↦ e₂` and `e₂ ↦ e₁` yields the identity
-morphism on `(ofBundle 𝕜 e₂ V).dual`. -/
-theorem dualMap_changeIso_comp_eq_id :
-    (dualMap (ofBundleChangeIso e₁ e₂ V).hom) ≫
-        (dualMap (ofBundleChangeIso e₂ e₁ V).hom) =
-      𝟙 (ofBundle 𝕜 e₂ V).dual := by
-  rw [← ofBundleChangeIso_inv e₂ e₁ V]
-  exact ((dualFunctor 𝕜 B).mapIso (ofBundleChangeIso e₂ e₁ V).op).inv_hom_id
+/-- Changing from a coordinate equivalence `e₁` to itself induces the identity on the dual core. -/
+theorem dualMap_ofBundleChangeIso_self :
+    dualMap (ofBundleChangeIso e₁ e₁ V).hom = 𝟙 (ofBundle 𝕜 e₁ V).dual := by
+  simp
+
+/-- Dual coordinate changes compose contravariantly: `e₁ → e₂ → e₃` collapses to `e₁ → e₃`. -/
+@[simp]
+theorem dualMap_ofBundleChangeIso_comp {r₃ : ℕ} (e₃ : F ≃L[𝕜] (Fin r₃ → 𝕜)) :
+    dualMap (ofBundleChangeIso e₂ e₁ V).hom ≫ dualMap (ofBundleChangeIso e₃ e₂ V).hom =
+      dualMap (ofBundleChangeIso e₃ e₁ V).hom := by
+  rw [← dualMap_comp, ofBundleChangeIso_hom_comp]
+
+/-- The dual functor sends the self-change isomorphism to the identity isomorphism. -/
+theorem dualFunctor_mapIso_ofBundleChangeIso_self :
+    (dualFunctor 𝕜 B).mapIso (ofBundleChangeIso e₁ e₁ V).op = Iso.refl (ofBundle 𝕜 e₁ V).dual :=
+  Iso.ext (dualMap_ofBundleChangeIso_self e₁ V)
+
+/-- The dual functor sends successive coordinate changes `e₁ → e₂ → e₃` to the direct dual
+change isomorphism. -/
+@[simp]
+theorem dualFunctor_mapIso_ofBundleChangeIso_trans {r₃ : ℕ} (e₃ : F ≃L[𝕜] (Fin r₃ → 𝕜)) :
+    (dualFunctor 𝕜 B).mapIso (ofBundleChangeIso e₂ e₁ V).op ≪≫
+        (dualFunctor 𝕜 B).mapIso (ofBundleChangeIso e₃ e₂ V).op =
+      (dualFunctor 𝕜 B).mapIso (ofBundleChangeIso e₃ e₁ V).op :=
+  Iso.ext (dualMap_ofBundleChangeIso_comp e₁ e₂ V e₃)
 
 end DualChange
 
