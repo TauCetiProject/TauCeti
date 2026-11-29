@@ -48,8 +48,7 @@ finitely presented functors are additive, so `mod C` is a full subcategory of `M
   where `v` is the universe of the morphisms of `C`, by the Yoneda equivalence
   `ModCat.yonedaHomEquiv`.
 * `Projective ((ModCat.yoneda C).obj X)`: representable modules are projective.
-* `TauCeti.ModCat.projective_sigma_yoneda`: coproducts of representable modules indexed in the
-  source category's morphism universe are projective.
+* `TauCeti.ModCat.projective_sigma_yoneda`: coproducts of representable modules are projective.
 * `TauCeti.ModCat.linear`: the scoped instance `Linear R (D ⥤+ AddCommGrpCat)` for an `R`-linear
   preadditive category `D`; after `open scoped TauCeti.ModCat`, specializing `D` to an opposite
   category gives `Linear R (ModCat D)`.
@@ -142,9 +141,9 @@ instance (X : C) : Projective ((yoneda C).obj X) where
     exact ⟨ObjectProperty.homMk s, ObjectProperty.hom_ext _ hs⟩
 
 variable {C} in
-/-- A coproduct of representable modules indexed by a type in the morphism universe is
-projective. -/
-instance projective_sigma_yoneda {I : Type v} (X : I → C) :
+/-- Any existing coproduct of representable modules is projective. -/
+instance projective_sigma_yoneda {I : Type*} (X : I → C)
+    [HasCoproduct fun i ↦ (yoneda C).obj (X i)] :
     Projective (∐ fun i ↦ (yoneda C).obj (X i)) :=
   Projective.of_isColimit_cofan (coproductIsCoproduct _)
 

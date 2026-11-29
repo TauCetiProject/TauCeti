@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Grp.Colimits
-public import Mathlib.Algebra.Category.Grp.FilteredColimits
 public import Mathlib.CategoryTheory.Presentable.Finite
 public import Mathlib.CategoryTheory.Presentable.StrongGenerator
 public import TauCeti.CategoryTheory.Functor.LocallySmall
@@ -75,13 +74,13 @@ lemma ofObj_smallModel_yoneda_le_isCardinalPresentable [EssentiallySmall.{v} C]
   exact inferInstanceAs (IsFinitelyPresentable.{v} ((yoneda C).obj
     ((equivSmallModel.{v} C).inverse.obj X)))
 
-/-- An essentially small preadditive category has a locally finitely presentable
-category of modules. -/
-instance [EssentiallySmall.{v} C] : IsLocallyFinitelyPresentable.{v} (ModCat.{v} C) := by
-  have := Cardinal.fact_isRegular_aleph0.{v}
-  exact (IsCardinalLocallyPresentable.iff_exists_isStrongGenerator _ Cardinal.aleph0).2
+/-- Over an essentially small preadditive category, the module category is locally
+`κ`-presentable for every regular cardinal `κ` in the morphism universe. -/
+instance [EssentiallySmall.{v} C] (κ : Cardinal.{v}) [Fact κ.IsRegular] :
+    IsCardinalLocallyPresentable (ModCat.{v} C) κ :=
+  (IsCardinalLocallyPresentable.iff_exists_isStrongGenerator _ κ).2
     ⟨_, inferInstance, isStrongGenerator_ofObj_yoneda,
-      ofObj_smallModel_yoneda_le_isCardinalPresentable Cardinal.aleph0⟩
+      ofObj_smallModel_yoneda_le_isCardinalPresentable κ⟩
 
 section Cardinal
 
@@ -90,15 +89,21 @@ open Cardinal
 variable (κ : Cardinal.{v}) [Fact κ.IsRegular]
 
 /-- A coproduct of fewer than `κ` representable modules is `κ`-presentable. -/
-lemma isCardinalPresentable_sigma_yoneda {I : Type v} (hI : HasCardinalLT I κ) (X : I → C) :
+lemma isCardinalPresentable_sigma_yoneda {I : Type*} (hI : HasCardinalLT I κ) (X : I → C)
+    [HasCoproduct fun i ↦ (yoneda C).obj (X i)] :
     IsCardinalPresentable (∐ fun i ↦ (yoneda C).obj (X i)) κ := by
+  have := hI.small
+  let e := (equivShrink.{v} I).symm
+  let f := (yoneda C).obj ∘ X
   have := Cardinal.fact_isRegular_aleph0.{v}
-  have (i : Discrete I) :
-      IsCardinalPresentable ((Discrete.functor fun i ↦ (yoneda C).obj (X i)).obj i) κ :=
+  have (i : Discrete (Shrink.{v} I)) :
+      IsCardinalPresentable ((Discrete.functor (f ∘ e)).obj i) κ :=
     isCardinalPresentable_monotone _ (IsRegular.aleph0_le Fact.out) _
-      (inferInstanceAs (IsFinitelyPresentable.{v} ((yoneda C).obj (X i.as))))
-  exact isCardinalPresentable_of_isColimit' _ (coproductIsCoproduct _) κ
-    ((hasCardinalLT_arrow_discrete_iff κ).2 hI)
+      (inferInstanceAs (IsFinitelyPresentable.{v} ((yoneda C).obj (X (e i.as)))))
+  have : IsCardinalPresentable (∐ (f ∘ e)) κ :=
+    isCardinalPresentable_of_isColimit' _ (coproductIsCoproduct _) κ
+      ((hasCardinalLT_arrow_discrete_iff κ).2 ((hasCardinalLT_iff_of_equiv e κ).2 hI))
+  exact isCardinalPresentable_of_iso (Sigma.reindex e f) κ
 
 private structure Presentation (F : ModCat.{v} C) where
   I : Type v
@@ -295,8 +300,9 @@ private theorem hasPresentationLT_of_isCardinalPresentable [EssentiallySmall.{v}
 
 /-- A cokernel of a map between coproducts of fewer than `κ` representables is
 `κ`-presentable over any preadditive category. -/
-theorem isCardinalPresentable_of_cokernel_of_representables {I J : Type v}
+theorem isCardinalPresentable_of_cokernel_of_representables {I : Type*} {J : Type*}
     (hI : HasCardinalLT I κ) (hJ : HasCardinalLT J κ) {X : I → C} {Y : J → C}
+    [HasCoproduct fun i ↦ (yoneda C).obj (X i)] [HasCoproduct fun j ↦ (yoneda C).obj (Y j)]
     {d : (∐ fun j ↦ (yoneda C).obj (Y j)) ⟶ ∐ fun i ↦ (yoneda C).obj (X i)}
     {F : ModCat.{v} C} (e : cokernel d ≅ F) : IsCardinalPresentable F κ := by
   have (i : WalkingParallelPair) : IsCardinalPresentable ((parallelPair d 0).obj i) κ := by
@@ -328,6 +334,15 @@ theorem isCardinalPresentable_iff_cokernel_of_representables [EssentiallySmall.{
 
 attribute [local instance] Cardinal.fact_isRegular_aleph_one
 
+/-- A cokernel of a map between countable coproducts of representables is `ℵ₁`-presentable. -/
+theorem isCardinalPresentable_aleph_one_of_cokernel_of_representables
+    {I : Type*} {J : Type*} [Countable I] [Countable J] {X : I → C} {Y : J → C}
+    [HasCoproduct fun i ↦ (yoneda C).obj (X i)] [HasCoproduct fun j ↦ (yoneda C).obj (Y j)]
+    {d : (∐ fun j ↦ (yoneda C).obj (Y j)) ⟶ ∐ fun i ↦ (yoneda C).obj (X i)}
+    {F : ModCat.{v} C} (e : cokernel d ≅ F) : IsCardinalPresentable F (ℵ₁ : Cardinal.{v}) :=
+  isCardinalPresentable_of_cokernel_of_representables ℵ₁
+    (by simp [HasCardinalLT, lt_aleph_one_iff]) (by simp [HasCardinalLT, lt_aleph_one_iff]) e
+
 /-- The `ℵ₁`-presentable modules are precisely the cokernels of maps between countable sums
 of representables. -/
 theorem isCardinalPresentable_aleph_one_iff [EssentiallySmall.{v} C] (F : ModCat.{v} C) :
@@ -335,32 +350,44 @@ theorem isCardinalPresentable_aleph_one_iff [EssentiallySmall.{v} C] (F : ModCat
       ∃ (I J : Type v) (_ : Countable I) (_ : Countable J) (X : I → C) (Y : J → C)
         (d : (∐ fun j ↦ (yoneda C).obj (Y j)) ⟶ ∐ fun i ↦ (yoneda C).obj (X i)),
         Nonempty (cokernel d ≅ F) := by
-  rw [isCardinalPresentable_iff_cokernel_of_representables]
-  simp only [hasCardinalLT_iff_cardinal_mk_lt, lt_aleph_one_iff, mk_le_aleph0_iff]
-  constructor <;> rintro ⟨I, J, hI, hJ, X, Y, d, h⟩ <;> exact ⟨I, J, hI, hJ, X, Y, d, h⟩
+  constructor
+  · intro hF
+    obtain ⟨I, J, hI, hJ, X, Y, d, h⟩ :=
+      (isCardinalPresentable_iff_cokernel_of_representables ℵ₁ F).1 hF
+    simp only [hasCardinalLT_iff_cardinal_mk_lt, lt_aleph_one_iff, mk_le_aleph0_iff] at hI hJ
+    exact ⟨I, J, hI, hJ, X, Y, d, h⟩
+  · rintro ⟨I, J, hI, hJ, X, Y, d, ⟨e⟩⟩
+    exact isCardinalPresentable_aleph_one_of_cokernel_of_representables e
+
+/-- A finite presentation of a module by representables makes it finitely presentable. -/
+theorem isFinitelyPresentable_of_isFinitelyPresentedFunctor {F : ModCat.{v} C}
+    (hF : IsFinitelyPresentedFunctor F.obj) : IsFinitelyPresentable.{v} F := by
+  have := Cardinal.fact_isRegular_aleph0.{v}
+  obtain ⟨U, V, hU, hV, d, p, hp, ⟨hc⟩⟩ :=
+    isFinitelyPresentedFunctor_iff_exists_finiteFree_presentation.1 hF
+  obtain ⟨J, hJ, Y, ⟨eY⟩⟩ := isFiniteFree_iff_exists_iso_coproduct.1 hU
+  obtain ⟨I, hI, X, ⟨eX⟩⟩ := isFiniteFree_iff_exists_iso_coproduct.1 hV
+  let g := eY.inv ≫ d ≫ eX.hom
+  let e := cokernel.mapIso d g eY eX (by simp [g])
+  exact isCardinalPresentable_of_cokernel_of_representables ℵ₀
+    ((hasCardinalLT_aleph0_iff I).2 hI) ((hasCardinalLT_aleph0_iff J).2 hJ)
+    (e.symm ≪≫ (cokernelIsCokernel d).coconePointUniqueUpToIso hc)
 
 /-- A module is finitely presentable exactly when its underlying functor has a finite
 presentation by representables. -/
 theorem isFinitelyPresentable_iff_isFinitelyPresentedFunctor [EssentiallySmall.{v} C]
     (F : ModCat.{v} C) : IsFinitelyPresentable.{v} F ↔ IsFinitelyPresentedFunctor F.obj := by
   have := Cardinal.fact_isRegular_aleph0.{v}
-  simp only [IsFinitelyPresentable, isFinitelyPresentedFunctor_iff_exists_finiteFree_presentation,
-    isCardinalPresentable_iff_cokernel_of_representables Cardinal.aleph0]
-  constructor
-  · rintro ⟨I, J, hI, hJ, X, Y, d, ⟨e⟩⟩
-    let p := cokernel.π d ≫ e.hom
-    have hY := isFiniteFree_iff_exists_iso_coproduct.2
-      ⟨J, (hasCardinalLT_aleph0_iff J).1 hJ, Y, ⟨Iso.refl _⟩⟩
-    have hX := isFiniteFree_iff_exists_iso_coproduct.2
-      ⟨I, (hasCardinalLT_aleph0_iff I).1 hI, X, ⟨Iso.refl _⟩⟩
-    exact ⟨_, _, hY, hX, d, p, by simp [p], ⟨cokernel.cokernelIso d p e rfl⟩⟩
-  · rintro ⟨U, V, hU, hV, d, p, hp, ⟨hc⟩⟩
-    obtain ⟨J, hJ, Y, ⟨eY⟩⟩ := isFiniteFree_iff_exists_iso_coproduct.1 hU
-    obtain ⟨I, hI, X, ⟨eX⟩⟩ := isFiniteFree_iff_exists_iso_coproduct.1 hV
-    let g := eY.inv ≫ d ≫ eX.hom
-    let e := cokernel.mapIso d g eY eX (by simp [g])
-    exact ⟨I, J, (hasCardinalLT_aleph0_iff _).2 hI, (hasCardinalLT_aleph0_iff _).2 hJ, X, Y, g,
-      ⟨e.symm ≪≫ (cokernelIsCokernel d).coconePointUniqueUpToIso hc⟩⟩
+  refine ⟨fun hF ↦ ?_, isFinitelyPresentable_of_isFinitelyPresentedFunctor⟩
+  obtain ⟨I, J, hI, hJ, X, Y, d, ⟨e⟩⟩ :=
+    (isCardinalPresentable_iff_cokernel_of_representables ℵ₀ F).1 hF
+  let p := cokernel.π d ≫ e.hom
+  have hY := isFiniteFree_iff_exists_iso_coproduct.2
+    ⟨J, (hasCardinalLT_aleph0_iff J).1 hJ, Y, ⟨Iso.refl _⟩⟩
+  have hX := isFiniteFree_iff_exists_iso_coproduct.2
+    ⟨I, (hasCardinalLT_aleph0_iff I).1 hI, X, ⟨Iso.refl _⟩⟩
+  exact isFinitelyPresentedFunctor_iff_exists_finiteFree_presentation.2
+    ⟨_, _, hY, hX, d, p, by simp [p], ⟨cokernel.cokernelIso d p e rfl⟩⟩
 
 end Cardinal
 

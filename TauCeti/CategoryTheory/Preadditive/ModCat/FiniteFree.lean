@@ -32,14 +32,9 @@ variable {C : Type u} [Category.{v} C] [Preadditive C]
 private abbrev ι (C : Type u) [Category.{v} C] [Preadditive C] :=
   (additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).ι
 
-/-- The inclusion takes coproducts of module representables to coproducts of
-preadditive representables. -/
-private noncomputable def ιCoproductYonedaIso {I : Type*} [Small.{v} I] (Y : I → C) :
-    (ι C).obj (∐ ((yoneda C).obj ∘ Y)) ≅ ∐ (preadditiveYoneda.obj ∘ Y) :=
-  PreservesCoproduct.iso (ι C) ((yoneda C).obj ∘ Y) ≪≫
-    Sigma.mapIso fun j ↦
-      ((additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).liftCompιIso preadditiveYoneda
-        (fun _ ↦ (additiveFunctor_iff _).2 inferInstance)).app (Y j)
+private noncomputable def yonedaCoproductIso {n : ℕ} (Y : Fin n → C) :
+    (∐ fun j ↦ preadditiveYoneda.obj (Y j)) ≅ (ι C).obj (∐ (yoneda C).obj ∘ Y) :=
+  asIso (sigmaComparison (ι C) ((yoneda C).obj ∘ Y))
 
 variable (C) in
 /-- A finite free module is isomorphic to a finite coproduct of representable modules. -/
@@ -52,9 +47,9 @@ theorem isFiniteFree_def {F : ModCat.{v} C} :
   rw [isFiniteFree, isFiniteSumOfRepresentables_def]
   constructor
   · rintro ⟨n, Y, ⟨e⟩⟩
-    exact ⟨n, Y, ⟨(ι C).preimageIso (e ≪≫ (ιCoproductYonedaIso Y).symm)⟩⟩
+    exact ⟨n, Y, ⟨(ι C).preimageIso (e ≪≫ yonedaCoproductIso Y)⟩⟩
   · rintro ⟨n, Y, ⟨e⟩⟩
-    exact ⟨n, Y, ⟨(ι C).mapIso e ≪≫ ιCoproductYonedaIso Y⟩⟩
+    exact ⟨n, Y, ⟨(ι C).mapIso e ≪≫ (yonedaCoproductIso Y).symm⟩⟩
 
 /-- A module is finite free if and only if it is a coproduct of representables indexed
 by a finite type in the morphism universe. -/
@@ -88,8 +83,7 @@ instance : (isFiniteFree C).IsClosedUnderIsomorphisms where
 /-- A finite coproduct of representable modules is finite free. -/
 theorem isFiniteFree_coproduct_yoneda {n : ℕ} (Y : Fin n → C) :
     isFiniteFree C (∐ fun j ↦ (yoneda C).obj (Y j)) :=
-  (isFiniteSumOfRepresentables_sigma Y).of_iso
-    (ιCoproductYonedaIso Y).symm
+  (isFiniteSumOfRepresentables_sigma Y).of_iso (yonedaCoproductIso Y)
 
 /-- A finite biproduct of representable modules is finite free. -/
 theorem isFiniteFree_biproduct_yoneda {n : ℕ} (Y : Fin n → C) :
@@ -128,8 +122,8 @@ theorem isFinitelyPresentedFunctor_iff_exists_finiteFree_presentation {P : ModCa
       isFinitelyPresentedFunctor_iff_exists_isColimit.mp hP
     let U := ∐ (yoneda C).obj ∘ X
     let V := ∐ (yoneda C).obj ∘ Y
-    let eX := (ιCoproductYonedaIso X).symm
-    let eY := (ιCoproductYonedaIso Y).symm
+    let eX := yonedaCoproductIso X
+    let eY := yonedaCoproductIso Y
     let d' : U ⟶ V := (ι C).preimage (eX.inv ≫ d ≫ eY.hom)
     let p' : V ⟶ P := (ι C).preimage (eY.inv ≫ p)
     have h' : d' ≫ p' = 0 := by
