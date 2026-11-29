@@ -72,6 +72,7 @@ for unit node differences (and over any integral domain for injective `P`, see
   the derivative map on its kernel is onto.
 * `TauCeti.toMatrix_firstJetMap`, `TauCeti.toLin_firstJetMatrix`,
   `TauCeti.firstJetMatrix_mulVec`, `TauCeti.firstJetMatrix_mulVec_comp_equivFun`,
+  `TauCeti.firstJetMap_injective_iff_mulVec_injective`,
   `TauCeti.firstJetMap_surjective_iff_mulVec_surjective`: `firstJetMatrix P d` is the matrix of
   the uncurried first-jet map in the monomial basis.
 * `TauCeti.rank_firstJetMatrix_eq_finrank_range`, `TauCeti.rank_firstJetMatrix_comp_equiv`:
@@ -345,6 +346,13 @@ theorem firstJetMatrix_mulVec_comp_equivFun [Fintype {s : σ →₀ ℕ // s.deg
     (firstJetMatrix P d).mulVec ∘ (basisRestrictTotalDegree σ R d).equivFun =
       (Equiv.curry ι (Option σ) R).symm ∘ firstJetMap P d :=
   funext (firstJetMatrix_mulVec P d)
+
+variable {P d} in
+/-- The first-jet map is injective iff multiplication by the first-jet matrix is injective. -/
+theorem firstJetMap_injective_iff_mulVec_injective [Fintype {s : σ →₀ ℕ // s.degree ≤ d}] :
+    Function.Injective (firstJetMap P d) ↔ (firstJetMatrix P d).mulVec.Injective := by
+  rw [← Function.Injective.of_comp_iff' _ (basisRestrictTotalDegree σ R d).equivFun.bijective,
+    firstJetMatrix_mulVec_comp_equivFun, EquivLike.comp_injective]
 
 variable {P d} in
 /-- The first-jet map is onto iff multiplication by the first-jet matrix is onto. -/

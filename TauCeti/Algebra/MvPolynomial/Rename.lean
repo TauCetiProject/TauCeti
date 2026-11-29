@@ -38,7 +38,7 @@ discarding `X a` and renaming back.
 
 * `MvPolynomial.coeff_rename_eq_embDomain`: injective renaming embeds the coefficient vector
   along the induced map of exponents.
-* `MvPolynomial.killCompl_X_apply`, `MvPolynomial.killCompl_X_of_notMem_range`,
+* `MvPolynomial.killCompl_X`, `MvPolynomial.killCompl_X_of_notMem_range`,
   `MvPolynomial.killCompl_eq_aeval`: action of `killCompl` on variables inside and outside the
   range of an injective renaming, and its characterization as an `aeval`.
 * `MvPolynomial.eval_killCompl`: evaluating `killCompl hf p` at `x ∘ f` agrees with evaluating `p`
@@ -98,7 +98,7 @@ variable {σ τ R : Type*} [CommSemiring R] {f : σ → τ} (hf : Function.Injec
 /-- A variable in the range of an injective renaming maps to the corresponding variable under
 `killCompl`. -/
 @[simp]
-theorem killCompl_X_apply (i : σ) : killCompl (R := R) hf (X (f i)) = X i := by
+theorem killCompl_X (i : σ) : killCompl (R := R) hf (X (f i)) = X i := by
   rw [← rename_X (f := f), killCompl_rename_app]
 
 /-- A variable outside the range of an injective renaming is killed by `killCompl`. -/
@@ -118,7 +118,7 @@ theorem killCompl_eq_aeval :
   intro j
   by_cases hj : j ∈ Set.range f
   · obtain ⟨i, rfl⟩ := hj
-    rw [killCompl_X_apply, aeval_X, hf.extend_apply]
+    rw [killCompl_X, aeval_X, hf.extend_apply]
   · rw [killCompl_X_of_notMem_range hf hj, aeval_X, Function.extend_apply' _ _ _ hj,
       Pi.zero_apply]
 

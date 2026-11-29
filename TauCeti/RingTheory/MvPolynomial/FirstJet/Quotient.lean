@@ -76,8 +76,7 @@ theorem wellPoised_iff_surjective_quotientMk_comp_subtype [Finite σ] [Finite ι
         ((Ideal.Quotient.mkₐ R (doubleIdeal P)).toLinearMap ∘ₗ
           (restrictTotalDegree σ R d).subtype) := by
   classical
-  rw [wellPoised_iff, firstJetMap_eq_comp_quotientMk hP d,
-    LinearMap.coe_comp, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.coe_toLinearMap, EquivLike.comp_surjective, EquivLike.comp_surjective]
+  rw [wellPoised_iff, firstJetMap_eq_comp_quotientMk hP d]
+  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, EquivLike.comp_surjective]
 
 end TauCeti

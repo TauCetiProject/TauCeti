@@ -542,13 +542,14 @@ theorem isCoprime_ker_eval_iff {P Q : σ → R} :
   refine ⟨fun h ↦ (Ideal.eq_top_iff_one _).2 ?_, fun h ↦ ?_⟩
   · have hmap : (RingHom.ker (eval P) ⊔ RingHom.ker (eval Q)).map (eval Q) ≤
         Ideal.span (Set.range fun j ↦ P j - Q j) := by
-      rw [Ideal.map_sup, RingHom.ker_eq_comap_bot (eval Q),
-        Ideal.map_comap_of_surjective _ fun r ↦ ⟨C r, eval_C r⟩, sup_bot_eq, ker_eval,
-        Ideal.map_span, Ideal.span_le]
-      rintro _ ⟨_, ⟨j, rfl⟩, rfl⟩
-      have hmem : -(P j - Q j) ∈ Ideal.span (Set.range fun j ↦ P j - Q j) :=
-        neg_mem (Ideal.subset_span ⟨j, rfl⟩)
-      simpa only [map_sub, eval_X, eval_C, neg_sub] using SetLike.mem_coe.2 hmem
+      simp only [Ideal.map_sup, sup_le_iff, ker_eval, Ideal.map_span, Ideal.span_le]
+      refine ⟨?_, ?_⟩
+      · rintro _ ⟨_, ⟨j, rfl⟩, rfl⟩
+        have hmem : -(P j - Q j) ∈ Ideal.span (Set.range fun j ↦ P j - Q j) :=
+          neg_mem (Ideal.subset_span ⟨j, rfl⟩)
+        simpa only [map_sub, eval_X, eval_C, neg_sub] using SetLike.mem_coe.2 hmem
+      · rintro _ ⟨_, ⟨j, rfl⟩, rfl⟩
+        simp
     have h1 : (1 : MvPolynomial σ R) ∈ RingHom.ker (eval P) ⊔ RingHom.ker (eval Q) := by
       rw [h]
       exact Submodule.mem_top

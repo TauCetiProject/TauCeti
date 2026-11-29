@@ -98,12 +98,8 @@ theorem firstJetMap_injective_iff_rank_eq {σ ι R : Type*} [CommSemiring R] [No
       (firstJetMatrix P d).rank = (d + Fintype.card σ).choose (Fintype.card σ) := by
   classical
   let _ : Fintype {s : σ →₀ ℕ // s.degree ≤ d} := Finsupp.fintypeDegreeLe d
-  rw [← Function.Injective.of_comp_iff (Equiv.curry ι (Option σ) R).symm.injective,
-    ← firstJetMatrix_mulVec_comp_equivFun,
-    Function.Injective.of_comp_iff' _ (basisRestrictTotalDegree σ R d).equivFun.bijective,
-    ← Matrix.rank_eq_card_iff_mulVec_injective,
-    ← Module.finrank_eq_card_basis (basisRestrictTotalDegree σ R d),
-    TauCeti.finrank_restrictTotalDegree]
+  rw [firstJetMap_injective_iff_mulVec_injective, ← Matrix.rank_eq_card_iff_mulVec_injective,
+    ← Nat.card_eq_fintype_card, Finsupp.card_degree_le_eq_choose]
 
 section Univariate
 

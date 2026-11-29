@@ -327,8 +327,8 @@ injective renaming `g : τ → σ`. -/
 theorem pderiv_killCompl {g : τ → σ} (hg : Function.Injective g) (l : τ) (f : MvPolynomial σ R) :
     pderiv l (killCompl (R := R) hg f) = killCompl hg (pderiv (g l) f) := by
   ext m
-  rw [coeff_pderiv, coeff_killCompl, coeff_killCompl, coeff_pderiv, Finsupp.mapDomain_add,
-    Finsupp.mapDomain_single, Finsupp.mapDomain_apply_of_injective hg m l]
+  simp [coeff_pderiv, coeff_killCompl, Finsupp.mapDomain_add,
+    Finsupp.mapDomain_apply_of_injective hg]
 
 /-- Partial differentiation along a variable outside the range of a renaming vanishes on renamed
 polynomials. -/
