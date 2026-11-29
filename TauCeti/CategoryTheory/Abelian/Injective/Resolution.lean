@@ -311,6 +311,8 @@ lemma ofShortExact_ι₀_comp_ofShortExactMap_f_zero :
 /-- `R.ofShortExactMap hS hT φ Q` is compatible with the augmentations `ι`: it lifts `φ.τ₁`. This
 is the form taken by the compatibility hypotheses of `desc` and `isoRightDerivedObj_inv_naturality`.
 -/
+-- `I.ι.f 0` is `I.ι₀` by unfolding `fromSingle₀Equiv`, and the source `((single₀ C).obj Z).X 0`
+-- of `I.ι.f 0` is `Z` by unfolding `single₀`, so the `ι₀` form of the law has this type
 @[reassoc]
 lemma ofShortExact_ι_f_zero_comp_ofShortExactMap_f_zero :
     (R.ofShortExact hS).ι.f 0 ≫ (R.ofShortExactMap hS hT φ Q).f 0 =
