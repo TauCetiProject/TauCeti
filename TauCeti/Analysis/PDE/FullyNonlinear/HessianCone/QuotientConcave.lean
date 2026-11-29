@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.FullyNonlinear.HessianCone.Derivative
+import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Analysis.MeanInequalities
 import Mathlib.Algebra.BigOperators.Intervals
 
@@ -22,7 +23,7 @@ The induction uses the recurrence
 `(k+2) σ_{k+2}/σ_{k+1} = Σᵢ (λᵢ − λᵢ²/(λᵢ + (σ_{k+1}/σ_k)(λ|i)))`.
 Here `λ|i` is obtained by zeroing coordinate `i`. Deletion positivity puts `λ|i` in
 `Γ_{k+1}` when `λ ∈ Γ_{k+2}`. Each denominator is positive and concave, so
-each square-over-denominator term is convex (`Real.mul_add_mul_sq_div_le`).
+each square-over-denominator term is convex (`TauCeti.mul_add_mul_sq_div_le`).
 The general normalized quotient is the geometric mean of the intervening adjacent quotients.
 
 ## References
@@ -135,7 +136,7 @@ theorem concaveOn_hessianAdjacentRatio (n k : ℕ) :
         · positivity
       have hj := adjacentDenominator_jensen ih hμ hν ha hb hab i
       have hle := (div_le_div_of_nonneg_left (sq_nonneg (w i)) hwden hj).trans
-        (Real.mul_add_mul_sq_div_le ha hb hμi hνi)
+        (mul_add_mul_sq_div_le ha hb hμi hνi)
       simp only [w, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at hle ⊢
       linarith
     have hsum := sum_le_sum (fun i (_ : i ∈ univ) ↦ hterm i)
@@ -209,7 +210,7 @@ theorem concaveOn_hessianQuotient (n k l : ℕ) :
       (∏ j : s, ratios μ j) ^ (Fintype.card s : ℝ)⁻¹ = hessianQuotient k l μ := by
     rw [hcard, hessianQuotient, ← prod_hessianAdjacentRatio_eq hlk.le hμ]
     congr 1
-    exact s.prod_attach (hessianAdjacentRatio · μ)
+    exact s.prod_coe_sort (hessianAdjacentRatio · μ)
   have hpos {μ : Fin n → ℝ} (hμ : μ ∈ hessianCone n k) (j : s) : 0 ≤ ratios μ j :=
     (hessianAdjacentRatio_pos (hessianCone_subset_hessianCone (mem_Ico.mp j.property).2 hμ)).le
   refine ⟨convex_hessianCone n k, fun μ hμ ν hν a b ha hb hab ↦ ?_⟩

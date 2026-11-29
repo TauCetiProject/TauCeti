@@ -58,11 +58,6 @@ The triangle inequality for the Euclidean norm on `ℝ²`, applied to finitely m
 defined as the Euclidean combination of two component norms, each subadditive, such as the norm
 of a higher-order Sobolev space.
 
-The quadratic-over-linear function `(x, u) ↦ x ^ 2 / u` is jointly convex on `u > 0`. In the
-two-point form `(a x + b y) ^ 2 / (a u + b v) ≤ a (x ^ 2 / u) + b (y ^ 2 / v)`, it shows that the
-square of an affine function divided by a positive concave function is convex, as in the concavity
-of Hessian quotients.
-
 Maclaurin's inequalities `S_l^k ≤ S_k^l` between the elementary symmetric means
 `S_j = σ_j(s) / binom(card s, j)` of a multiset `s` (`Multiset.esymm_div_choose_pow_le_pow`) take
 over `ℝ` the equivalent root form `S_l^{1/l} ≤ S_k^{1/k}` for `1 ≤ k ≤ l`, on the cone
@@ -83,8 +78,6 @@ inequality of arithmetic and geometric means.
   by positive scalars, with the strict form.
 * `Real.sqrt_sum_sq_add_sum_sq_le_sum_sqrt`: the triangle inequality in the plane for finite
   sums of coordinate pairs.
-* `Real.mul_add_mul_sq_div_le`: joint convexity of `(x, u) ↦ x ^ 2 / u` for `u > 0`,
-  `(a x + b y) ^ 2 / (a u + b v) ≤ a (x ^ 2 / u) + b (y ^ 2 / v)` for nonnegative weights.
 * `Real.le_div_add_rpow_mul_of_le_add_mul_rpow_mul_rpow`: absorption of a power `M^θ`, `θ < 1`,
   in a bound `M ≤ A + B M^θ N^(1 - θ)`.
 * `Real.mul_rpow_mul_rpow_le_half_add`: Young's inequality
@@ -262,22 +255,6 @@ theorem sqrt_sum_sq_add_sum_sq_le_sum_sqrt {ι : Type*} (s : Finset ι) (a b : �
   have hsum : (⟨∑ i ∈ s, a i, ∑ i ∈ s, b i⟩ : ℂ) = ∑ i ∈ s, ⟨a i, b i⟩ :=
     Complex.ext (by rw [Complex.re_sum]) (by rw [Complex.im_sum])
   simpa only [h, hsum] using norm_sum_le s fun i => (⟨a i, b i⟩ : ℂ)
-
-/-- **Joint convexity of `x ^ 2 / u`.** For nonnegative weights `a` and `b` and positive `u`
-and `v`, `(a x + b y) ^ 2 / (a u + b v) ≤ a (x ^ 2 / u) + b (y ^ 2 / v)`. For positive weights
-this is the two-term case of Sedrakyan's lemma `Finset.sq_sum_div_le_sum_sq_div`; the weights may
-also vanish. -/
-theorem mul_add_mul_sq_div_le {a b x y u v : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hu : 0 < u)
-    (hv : 0 < v) :
-    (a * x + b * y) ^ 2 / (a * u + b * v) ≤ a * (x ^ 2 / u) + b * (y ^ 2 / v) := by
-  rcases (by positivity : 0 ≤ a * u + b * v).eq_or_lt with hden | hden
-  · rw [← hden, div_zero]
-    positivity
-  have he : a * (x ^ 2 / u) + b * (y ^ 2 / v) - (a * x + b * y) ^ 2 / (a * u + b * v) =
-      a * b * (x * v - y * u) ^ 2 / (u * v * (a * u + b * v)) := by
-    field_simp
-    ring
-  exact sub_nonneg.mp (he ▸ by positivity)
 
 /-- **Absorption.** If `M ≤ A + B M^θ N^(1 - θ)` with `0 ≤ θ < 1` and `M, B, N ≥ 0`, then
 `M ≤ A / (1 - θ) + B^(1 / (1 - θ)) N`, by Young's inequality
