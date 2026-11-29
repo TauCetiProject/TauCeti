@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Module.ZLattice.Family.BaseChange.Basic
 public import TauCeti.Algebra.Module.ZLattice.Family.CyclicQuotient
 public import TauCeti.Algebra.Module.ZLattice.Family.LogGauge.Branch
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Branch
 
 /-!
 # The logarithmic gauge of a cyclic quotient of a family of tori
@@ -259,7 +260,7 @@ theorem continuous_logTranslationSection [TopologicalSpace E] [ContinuousSMul �
 
 /-- Adding an element of `mΛ` to `l` does not change the normalized translation section:
 `m * log ζ` is an integer multiple of `2πi`, so `(log ζ / 2πi) • P (z ^ m) (m • μ)` is a period. -/
-theorem logTranslationSection_add_nsmul (l μ : Λ) (ζ : rootsOfUnity m ℂ)
+@[simp] theorem logTranslationSection_add_nsmul (l μ : Λ) (ζ : rootsOfUnity m ℂ)
     (z : rootsOfUnityBall m r) :
     logTranslationSection P (l + m • μ) ζ z = logTranslationSection P l ζ z := by
   have hexp : exp ((m : ℂ) * log ((ζ : ℂˣ) : ℂ)) = exp 0 := by
@@ -286,7 +287,7 @@ theorem logTranslationSection_add_nsmul (l μ : Λ) (ζ : rootsOfUnity m ℂ)
   exact h
 
 /-- The normalized translation action depends only on the class of `l` modulo `mΛ`. -/
-theorem logTranslationMulAction_add_nsmul (l μ : Λ) :
+@[simp] theorem logTranslationMulAction_add_nsmul (l μ : Λ) :
     logTranslationMulAction P (l + m • μ) = logTranslationMulAction P l := by
   have hsec : logTranslationSection P (l + m • μ) = logTranslationSection P l :=
     funext fun ζ ↦ funext fun z ↦ logTranslationSection_add_nsmul P l μ ζ z
@@ -857,10 +858,8 @@ private theorem continuousAt_torusFamilyLogGauge_out
       (rootsOfUnityBall.powMap m r p.1,
         p.2 - (L p.1 / (2 * π * I)) • P (rootsOfUnityBall.powMap m r p.1) l)) ?_ ?_
   · have hLc : ContinuousAt (fun p : rootsOfUnityBall m r × E ↦ L p.1) (z₀, e₀) :=
-      continuousAt_const.add (((continuous_subtypeVal.comp continuous_fst).div_const _
-        ).continuousAt.clog (by
-          simp only [Function.comp_apply, div_self hz₀]
-          exact one_mem_slitPlane))
+      ContinuousAt.comp (g := L) (contDiffAt_log_add_log_div (n := 0) hz₀).continuousAt
+        (continuous_subtypeVal.comp continuous_fst).continuousAt
     have hpow := rootsOfUnityBall.continuous_powMap (m := m) (r := r)
     exact continuous_quotient_mk'.continuousAt.comp ((hpow.comp continuous_fst).continuousAt.prodMk
       (continuousAt_snd.sub ((hLc.div_const _).smul

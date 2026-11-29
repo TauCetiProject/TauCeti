@@ -166,15 +166,51 @@ theorem torusFamilyLogGaugeDiffeomorph_add_nsmul (l μ : Λ) (hr : 0 ≤ r)
     Diffeomorph.coe_trans, Diffeomorph.coe_trans, Function.comp_apply, Function.comp_apply,
     coe_torusFamilyLogTwistDiffeomorph_eq_torusFamilyLogTwistEquiv]
   simp only [Equiv.trans_apply, Equiv.subtypeEquiv_apply]
-  congr 2
-  apply Subtype.ext
-  dsimp only
-  rw [coe_torusFamilyLogGaugeDiffeomorph]
-  congr 2
-  apply Subtype.ext
-  dsimp only
-  rw [Diffeomorph.subtype_apply_coe, ← Diffeomorph.coe_toEquiv,
-    logTranslationQuotientAddNsmulDiffeomorph_toEquiv]
+  let q' := ((logTranslationQuotientAddNsmulDiffeomorph P hP hinj l μ hfree).subtype
+      (U := logTranslationQuotientNonzeroOpens P (l + m • μ))
+      (V := logTranslationQuotientNonzeroOpens P l) fun q ↦ by
+      simp only [mem_logTranslationQuotientNonzeroOpens, ← Diffeomorph.coe_toEquiv,
+        logTranslationQuotientAddNsmulDiffeomorph_toEquiv,
+        torusFamilyCyclicQuotientProjection_logTranslationQuotientAddNsmulEquiv]) ⟨q, hq⟩
+  have hq' :
+      (⟨q'.val, (mem_logTranslationQuotientNonzeroOpens P l q'.val).1
+        (SetLike.mem_coe.1 q'.property)⟩ :
+        {q : letI := logTranslationMulAction P l
+          orbitRel.Quotient (rootsOfUnity m ℂ)
+            (AddAction.orbitRel.Quotient Λ (rootsOfUnityBall m r × E)) //
+          torusFamilyCyclicQuotientProjection (fun _ _ ↦ AddMonoidHom.id E) (fun _ _ ↦ rfl)
+            (fun _ _ _ _ ↦ rfl) (powPullbackPeriod m r P)
+            (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
+            (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
+            (logTranslationSection_mul P l) q ≠ 0}) =
+        ⟨logTranslationQuotientAddNsmulEquiv P l μ q,
+          (torusFamilyCyclicQuotientProjection_logTranslationQuotientAddNsmulEquiv
+            P l μ q).symm ▸ (mem_logTranslationQuotientNonzeroOpens P (l + m • μ) q).1
+            (SetLike.mem_coe.1 hq)⟩ :=
+    Subtype.ext <| by
+      rw [Diffeomorph.subtype_apply_coe, ← Diffeomorph.coe_toEquiv,
+        logTranslationQuotientAddNsmulDiffeomorph_toEquiv]
+  have hgauge :
+      (⟨(torusFamilyLogGaugeDiffeomorph P hP hinj l hr hfree q').val,
+        (mem_torusFamilyNonzeroOpens Subtype.val P continuous_subtypeVal
+          (torusFamilyLogGaugeDiffeomorph P hP hinj l hr hfree q').val).1
+          (SetLike.mem_coe.1 (torusFamilyLogGaugeDiffeomorph P hP hinj l hr hfree q').property)⟩ :
+        {y : letI := periodAddAction P
+          AddAction.orbitRel.Quotient Λ (Metric.ball (0 : ℂ) (r ^ m) × E) //
+          ((torusFamilyProjection P y : Metric.ball (0 : ℂ) (r ^ m)) : ℂ) ≠ 0}) =
+        torusFamilyLogGaugeEquiv P l hr
+          ⟨logTranslationQuotientAddNsmulEquiv P l μ q,
+            (torusFamilyCyclicQuotientProjection_logTranslationQuotientAddNsmulEquiv
+              P l μ q).symm ▸ (mem_logTranslationQuotientNonzeroOpens P (l + m • μ) q).1
+              (SetLike.mem_coe.1 hq)⟩ :=
+    Subtype.ext <|
+      (coe_torusFamilyLogGaugeDiffeomorph P hP hinj l hr hfree q').trans
+        (congrArg (fun x ↦ (torusFamilyLogGaugeEquiv P l hr x :
+          letI := periodAddAction P
+          AddAction.orbitRel.Quotient Λ (Metric.ball (0 : ℂ) (r ^ m) × E))) hq')
+  exact congrArg (fun y ↦ (torusFamilyLogTwistEquiv Subtype.val P (-μ) y :
+    letI := periodAddAction P
+    AddAction.orbitRel.Quotient Λ (Metric.ball (0 : ℂ) (r ^ m) × E))) hgauge.symm
 
 end DiffeomorphComparison
 

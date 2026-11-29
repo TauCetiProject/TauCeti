@@ -80,6 +80,37 @@ theorem contMDiff_logTranslationSection (l : Λ) (ζ : rootsOfUnity m ℂ) :
       ((contMDiff_const (I' := 𝓘(ℂ)) (c := log ((ζ : ℂˣ) : ℂ) / (2 * π * I))).smul
         (contMDiff_powPullbackPeriod P (hP l))))
 
+private theorem contMDiffAt_powPullback_baseChange_comp_logTwist
+    (Q : rootsOfUnityBall m r → Λ →ₗ[ℤ] E) (hQ : Q = P ∘ rootsOfUnityBall.powMap m r)
+    [∀ z, DiscreteTopology (LinearMap.range (Q z))]
+    [∀ z, IsZLattice ℝ (LinearMap.range (Q z))]
+    (hQinj : ∀ z, Function.Injective (Q z))
+    (hQP : ∀ l', ContMDiff 𝓘(ℂ) 𝓘(ℂ, E) n fun z ↦ Q z l') (l : Λ)
+    {y : letI := periodAddAction Q; AddAction.orbitRel.Quotient Λ (rootsOfUnityBall m r × E)}
+    (hy : ((torusFamilyProjection Q y : rootsOfUnityBall m r) : ℂ) ≠ 0) :
+    letI := periodAddAction P
+    letI := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
+    letI := periodAddAction Q
+    letI := torusFamilyChartedSpace (H := ℂ) Q (fun l ↦ (hQP l).continuous) hQinj
+    ContMDiffAt (𝓘(ℂ).prod 𝓘(ℂ, E)) (𝓘(ℂ).prod 𝓘(ℂ, E)) n
+      (fun w ↦ torusFamilyBaseChangeMap P (rootsOfUnityBall.powMap m r)
+        (cast (congrArg (fun R ↦ letI := periodAddAction R;
+            AddAction.orbitRel.Quotient Λ (rootsOfUnityBall m r × E)) hQ)
+          (torusFamilyLogTwistMap Subtype.val Q (-l) w))) y := by
+  subst hQ
+  let _ := periodAddAction P
+  let _ := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
+  let _ := periodAddAction (P ∘ rootsOfUnityBall.powMap m r)
+  let _ := torusFamilyChartedSpace (H := ℂ) (P ∘ rootsOfUnityBall.powMap m r)
+    (fun l ↦ ((hP l).comp rootsOfUnityBall.contMDiff_powMap).continuous)
+    (fun z ↦ hinj (rootsOfUnityBall.powMap m r z))
+  have hbc := contMDiff_torusFamilyBaseChangeMap P hinj hP (rootsOfUnityBall.powMap m r)
+    rootsOfUnityBall.contMDiff_powMap
+  have htw := contMDiffAt_torusFamilyLogTwistMap Subtype.val (P ∘ rootsOfUnityBall.powMap m r)
+    (fun z ↦ hinj (rootsOfUnityBall.powMap m r z)) rootsOfUnityBall.contMDiff_val
+    (fun l' ↦ (hP l').comp rootsOfUnityBall.contMDiff_powMap) (-l) hy
+  exact (hbc _).comp y htw
+
 /-- The upstairs map `torusFamilyLogGauge` from `(rootsOfUnityBall m r × E)/Λ` to
 `(Metric.ball 0 (r ^ m) × E)/Λ` is `C^n` off the central fibre (`z ≠ 0`), hence holomorphic
 there when `n ≠ 0`, including on the branch cut of the principal logarithm. -/
@@ -95,57 +126,32 @@ theorem contMDiffAt_torusFamilyLogGauge (l : Λ)
       (fun z ↦ powPullbackPeriod_injective P z (hinj _))
     ContMDiffAt (𝓘(ℂ).prod 𝓘(ℂ, E)) (𝓘(ℂ).prod 𝓘(ℂ, E)) n
       (torusFamilyLogGauge P l) x := by
-  have haux : ∀ (Q : rootsOfUnityBall m r → Λ →ₗ[ℤ] E)
-      (_ : Q = P ∘ rootsOfUnityBall.powMap m r)
-      [∀ z, DiscreteTopology (LinearMap.range (Q z))]
-      [∀ z, IsZLattice ℝ (LinearMap.range (Q z))]
-      (hQinj : ∀ z, Function.Injective (Q z))
-      (hQP : ∀ l', ContMDiff 𝓘(ℂ) 𝓘(ℂ, E) n fun z ↦ Q z l')
-      (G : letI := periodAddAction Q; letI := periodAddAction P;
-        AddAction.orbitRel.Quotient Λ (rootsOfUnityBall m r × E) →
-          AddAction.orbitRel.Quotient Λ (Metric.ball (0 : ℂ) (r ^ m) × E))
-      (_ : ∀ z e, (letI := periodAddAction Q; letI := periodAddAction P;
-        G (Quotient.mk _ (z, e))) =
-        (letI := periodAddAction P;
-          Quotient.mk _ (rootsOfUnityBall.powMap m r z,
-            e - (log (z : ℂ) / (2 * π * I)) • Q z l)))
-      {y : letI := periodAddAction Q; AddAction.orbitRel.Quotient Λ (rootsOfUnityBall m r × E)},
-      ((torusFamilyProjection Q y : rootsOfUnityBall m r) : ℂ) ≠ 0 →
-        letI := periodAddAction P
-        letI := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
-        letI := periodAddAction Q
-        letI := torusFamilyChartedSpace (H := ℂ) Q (fun l ↦ (hQP l).continuous) hQinj
-        ContMDiffAt (𝓘(ℂ).prod 𝓘(ℂ, E)) (𝓘(ℂ).prod 𝓘(ℂ, E)) n G y := by
-    intro Q hQ _ _ hQinj hQP G hG y hy
+  have hcast : ∀ (Q : rootsOfUnityBall m r → Λ →ₗ[ℤ] E)
+      (hQ : Q = P ∘ rootsOfUnityBall.powMap m r) (p : rootsOfUnityBall m r × E),
+      cast (congrArg (fun R ↦ letI := periodAddAction R;
+          AddAction.orbitRel.Quotient Λ (rootsOfUnityBall m r × E)) hQ)
+        (letI := periodAddAction Q; Quotient.mk _ p) =
+        (letI := periodAddAction (P ∘ rootsOfUnityBall.powMap m r); Quotient.mk _ p) := by
+    intro Q hQ p
     subst hQ
-    let _ := periodAddAction P
-    let _ := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
-    let _ := periodAddAction (P ∘ rootsOfUnityBall.powMap m r)
-    let _ := torusFamilyChartedSpace (H := ℂ) (P ∘ rootsOfUnityBall.powMap m r)
-      (fun l ↦ ((hP l).comp rootsOfUnityBall.contMDiff_powMap).continuous)
-      (fun z ↦ hinj (rootsOfUnityBall.powMap m r z))
-    have heq : G = torusFamilyBaseChangeMap P (rootsOfUnityBall.powMap m r) ∘
-        ⇑(torusFamilyLogTwistMap Subtype.val (P ∘ rootsOfUnityBall.powMap m r) (-l)) := by
-      funext w
-      induction w using Quotient.inductionOn with
-      | h p =>
-        obtain ⟨z, e⟩ := p
-        dsimp only [Function.comp_apply]
-        rw [hG, torusFamilyLogTwistMap_mk, torusFamilyBaseChangeMap_mk]
-        simp [sub_eq_add_neg]
-    rw [heq]
-    have hbc := contMDiff_torusFamilyBaseChangeMap P hinj hP (rootsOfUnityBall.powMap m r)
-      rootsOfUnityBall.contMDiff_powMap
-    have htw := contMDiffAt_torusFamilyLogTwistMap Subtype.val (P ∘ rootsOfUnityBall.powMap m r)
-      (fun z ↦ hinj (rootsOfUnityBall.powMap m r z)) rootsOfUnityBall.contMDiff_val
-      (fun l' ↦ (hP l').comp rootsOfUnityBall.contMDiff_powMap) (-l) hy
-    exact (hbc _).comp y htw
-  exact haux (powPullbackPeriod m r P) (powPullbackPeriod_eq_comp P)
-    (fun z ↦ powPullbackPeriod_injective P z (hinj _))
-    (fun l' ↦ contMDiff_powPullbackPeriod P (hP l'))
-    (torusFamilyLogGauge P l)
-    (fun z e ↦ by
-      rw [torusFamilyLogGauge_mk, powPullbackPeriod_apply])
-    hx
+    rfl
+  have heq : torusFamilyLogGauge P l = fun w ↦
+      torusFamilyBaseChangeMap P (rootsOfUnityBall.powMap m r)
+        (cast (congrArg (fun R ↦ letI := periodAddAction R;
+            AddAction.orbitRel.Quotient Λ (rootsOfUnityBall m r × E))
+            (powPullbackPeriod_eq_comp P))
+          (torusFamilyLogTwistMap Subtype.val (powPullbackPeriod m r P) (-l) w)) := by
+    funext w
+    induction w using Quotient.inductionOn with
+    | h p =>
+      obtain ⟨z, e⟩ := p
+      rw [torusFamilyLogGauge_mk, torusFamilyLogTwistMap_mk,
+        hcast (powPullbackPeriod m r P) (powPullbackPeriod_eq_comp P),
+        torusFamilyBaseChangeMap_mk]
+      simp [powPullbackPeriod_apply, sub_eq_add_neg]
+  rw [heq]
+  exact contMDiffAt_powPullback_baseChange_comp_logTwist P hP hinj (powPullbackPeriod m r P)
+    (powPullbackPeriod_eq_comp P) (fun z ↦ powPullbackPeriod_injective P z (hinj _))
+    (fun l' ↦ contMDiff_powPullbackPeriod P (hP l')) l hx
 
 end TauCeti
