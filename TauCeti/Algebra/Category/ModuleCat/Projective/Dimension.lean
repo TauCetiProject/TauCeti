@@ -13,7 +13,12 @@ public import TauCeti.Algebra.Category.ModuleCat.AB
 public import TauCeti.Algebra.Category.ModuleCat.FiniteLength.Basic
 public import TauCeti.CategoryTheory.Abelian.Projective.Dimension
 public import TauCeti.RingTheory.Jacobson.Semiprimary
+import Mathlib.Algebra.Ring.Shrink
 import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
+import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
+import TauCeti.Algebra.Homology.Ext.Equivalence
+import TauCeti.CategoryTheory.Preadditive.ModCat.GlobalDimension.Basic
+import TauCeti.CategoryTheory.Preadditive.ModCat.GlobalDimension.Cyclic
 import TauCeti.LinearAlgebra.FreeModule.PID
 
 /-!
@@ -46,10 +51,10 @@ projective dimension is at most that of `X`. In particular, if `I` is a two-side
 `R ⧸ I` a semisimple ring, every module annihilated by `I` has projective dimension at most that
 of `R ⧸ I`.
 
-The projective dimensions of the cyclic modules `R ⧸ I` bound those of all modules: by Baer's
-criterion they bound every injective dimension, and the vanishing of all `Ext^{n+1}(-, N)` then
-bounds every projective dimension (Stacks, Lemma 10.109.12 (065T)). This is how a bound on finite
-modules over a Noetherian ring becomes a bound on its global dimension.
+The projective dimensions of the cyclic modules `R ⧸ I` bound those of all modules, by specializing
+`TauCeti.ModCat.globalDimension_le_iff_cyclic` to the one-object category of the opposite ring.
+This is how a bound on finite modules over a Noetherian ring becomes a bound on its global
+dimension (Stacks, Lemma 10.109.12 (065T)).
 -/
 
 public section
@@ -117,19 +122,41 @@ theorem _root_.ModuleCat.hasProjectiveDimensionLT_of_subsingleton_ext_finite
         (n₁ := n + 2) (by omega) (Subsingleton.eq_zero _)
       simpa [y.eq_zero_of_projective] using hy.symm
 
-/-- **Global dimension is attained on cyclic modules.** If every cyclic module `R ⧸ I` has
+/-- **Global dimension is detected by cyclic modules.** If every cyclic module `R ⧸ I` has
 projective dimension at most `n`, then every `R`-module has projective dimension at most `n`.
 Stacks, Lemma 10.109.12 (065T). -/
 theorem _root_.ModuleCat.hasProjectiveDimensionLE_of_quotients [Small.{v} R] (n : ℕ)
     (h : ∀ I : Ideal R, HasProjectiveDimensionLE (ModuleCat.of R (Shrink.{v} (R ⧸ I))) n)
     (M : ModuleCat.{v} R) : HasProjectiveDimensionLE M n := by
-  -- By Baer's criterion every module has injective dimension at most `n` ...
-  have hinj (N : ModuleCat.{v} R) : HasInjectiveDimensionLE N n :=
-    ModuleCat.hasInjectiveDimensionLE_of_quotients N n fun I ↦
-      HasProjectiveDimensionLT.subsingleton _ (n + 1) (n + 1) le_rfl N
-  -- ... so every `Ext^{n+1}(M, N)` vanishes.
-  exact hasProjectiveDimensionLT_of_enoughInjectives M (n + 1) fun N ↦
-    HasInjectiveDimensionLT.subsingleton _ (n + 1) (n + 1) le_rfl M
+  let S := Shrink.{v} R
+  let e := Shrink.ringEquiv.{v} R
+  let E : ModuleCat.{v} S ≌ ModuleCat.{v} R :=
+    ModuleCat.restrictScalarsEquivalenceOfRingEquiv e.symm
+  let F := moduleCatEquivModCat.{v} S
+  refine (Abelian.globalDimension_le_iff_hasProjectiveDimensionLE _ n).mp ?_ M
+  rw [← E.globalDimension_eq, globalDimension_moduleCat_eq_singleObj]
+  apply (ModCat.globalDimension_le_iff_cyclic _ n).mpr
+  intro X I
+  have hX : X = SingleObj.star Sᵐᵒᵖ := Subsingleton.elim _ _
+  subst X
+  -- Transport the quotient map of the representable to a surjection from the regular module.
+  let Y := F.inverse.obj (Limits.cokernel I.arrow)
+  let q : ModuleCat.of S S ⟶ Y :=
+    F.unitIso.hom.app _ ≫ F.inverse.map
+      ((moduleCatEquivModCatSelfIso S).hom ≫ Limits.cokernel.π I.arrow)
+  have : Epi q := by dsimp [q]; infer_instance
+  let := RingHomInvPair.of_ringEquiv e.symm
+  let := RingHomInvPair.symm (e.symm : R →+* S) (e.symm.symm : S →+* R)
+  let k := (e.symm.restrictScalarsSemilinearEquiv Y).symm
+  let g : R →ₗ[R] E.functor.obj Y :=
+    k.toLinearMap.comp (q.hom.comp e.symm.toSemilinearEquiv.toLinearMap)
+  have hg : Function.Surjective g :=
+    k.surjective.comp (((ModuleCat.epi_iff_surjective q).mp inferInstance).comp e.symm.surjective)
+  let I' : Ideal R := g.ker
+  let j := (Shrink.linearEquiv.{v} R (R ⧸ I')).trans (g.quotKerEquivOfSurjective hg)
+  let := h I'
+  exact ((F.symm.trans E).hasProjectiveDimensionLT_functor_obj_iff _ _).mp
+    (hasProjectiveDimensionLT_of_iso j.toModuleIso (n + 1))
 
 /-- The standard free presentation of a module of projective dimension at most one
 has projective kernel, so it is a projective resolution of length one. -/
