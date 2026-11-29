@@ -12,6 +12,7 @@ import TauCeti.MeasureTheory.Function.AreaFormula.Integral
 import Mathlib.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.InnerProductSpace.NormDet
 import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
+import TauCeti.MeasureTheory.Integral.Hausdorff.FiberCardinality
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
 
 /-!
@@ -46,6 +47,8 @@ negative.
   almost-everywhere congruence of weighted fiber sums for locally Lipschitz maps.
 * `TauCeti.lintegral_normDet_fderiv_mul_eq_lintegral_tsum_of_injective_fderiv`: the weighted
   area formula with multiplicity on a measurable set of points with injective derivative.
+* `LipschitzOnWith.lintegral_tsum_fiber_comparison_of_biLipschitz`: weighted area comparison for
+  a Lipschitz map into an extended metric space read through a bi-Lipschitz coordinate.
 * `TauCeti.measurable_encard_inter_preimage_singleton`: fibre counts over a set of regular points
   are measurable.
 * `TauCeti.map_withDensity_abs_det_fderiv_eq_withDensity_encard`: on a set of regular points,
@@ -267,132 +270,6 @@ theorem lintegral_normDet_fderiv_eq_lintegral_encard (hf : LipschitzWith K f)
 
 end LipschitzWith
 
-namespace MeasureTheory
-
-/-- The fiber cardinality vanishes off the image of the source set. -/
-theorem support_fiberCardinality {X Y : Type*} (f : X → Y) (s : Set X) :
-    Function.support (fun y ↦ ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞)) ⊆ f '' s := by
-  intro y hy
-  by_contra hn
-  have he : s ∩ f ⁻¹' {y} = ∅ := by
-    apply eq_empty_iff_forall_notMem.mpr
-    rintro x ⟨hx, hxy⟩
-    exact hn ⟨x, hx, hxy⟩
-  exact hy (by simp [he])
-
-/-- A bi-Lipschitz coordinate change transfers almost-everywhere measurability of fiber counts
-and compares their Hausdorff integrals by the common Lipschitz constant to the given degree. -/
-theorem fiberCardinality_comparison_of_comp_eqOn {X Y Z : Type*} [EMetricSpace Y]
-    [MeasurableSpace Y] [BorelSpace Y] [EMetricSpace Z] [MeasurableSpace Z] [BorelSpace Z]
-    {f : X → Y} {g : X → Z} {j : Y → Z} {i : Z → Y} {s : Set X} {U : Set Y}
-    {r : ℝ≥0} (hU : MeasurableSet U)
-    (hj : LipschitzOnWith r j U) (hi : LipschitzOnWith r i (j '' U))
-    (hij : LeftInvOn i j U) (hfs : MapsTo f s U) (hg : EqOn g (j ∘ f) s) (d : ℕ)
-    (hameas : AEMeasurable (fun y ↦ ((s ∩ g ⁻¹' {y}).encard : ℝ≥0∞)) μHE[d]) :
-    AEMeasurable (fun y ↦ ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞)) μHE[d] ∧
-    (∫⁻ y, ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞) ∂μHE[d]) ≤
-      (r : ℝ≥0∞) ^ d * (∫⁻ z, ((s ∩ g ⁻¹' {z}).encard : ℝ≥0∞) ∂μHE[d]) ∧
-    (∫⁻ z, ((s ∩ g ⁻¹' {z}).encard : ℝ≥0∞) ∂μHE[d]) ≤
-      (r : ℝ≥0∞) ^ d * (∫⁻ y, ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞) ∂μHE[d]) := by
-  let μ : Measure Y := μHE[d].restrict U
-  let ν : Measure Z := μHE[d].restrict (j '' U)
-  let k : ℝ≥0∞ := (r : ℝ≥0∞) ^ d
-  have hμ : μ.map j ≤ k • ν :=
-    hi.map_restrict_euclideanHausdorffMeasure_le_smul_of_leftInvOn hij hU hj.continuousOn d
-  have hν : ν ≤ k • μ.map j := hj.restrict_euclideanHausdorffMeasure_image_le_smul_map hU d
-  have ha : AEMeasurable (fun y ↦ ((s ∩ g ⁻¹' {y}).encard : ℝ≥0∞)) (μ.map j) :=
-    hameas.mono_ac ((Measure.absolutelyContinuous_of_le hμ).trans
-      (Measure.smul_absolutelyContinuous.trans Measure.restrict_le_self.absolutelyContinuous))
-  have hcomp (y : Y) (hy : y ∈ U) :
-      ((s ∩ g ⁻¹' {j y}).encard : ℝ≥0∞) = ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞) := by
-    have hset : s ∩ g ⁻¹' {j y} = s ∩ f ⁻¹' {y} := by
-      ext x
-      refine and_congr_right fun hx ↦ ?_
-      simp only [mem_preimage, mem_singleton_iff, hg hx, Function.comp_apply]
-      exact hij.injOn.eq_iff (hfs hx) hy
-    rw [hset]
-  have hae : (fun y ↦ ((s ∩ g ⁻¹' {y}).encard : ℝ≥0∞)) ∘ j =ᵐ[μ]
-      fun y ↦ ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞) :=
-    (ae_restrict_mem hU).mono hcomp
-  have hmapmeas : AEMeasurable j μ := hj.continuousOn.aemeasurable hU
-  have hameasμ := (ha.comp_aemeasurable hmapmeas).congr hae
-  have hsupport : Function.support (fun y ↦ ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞)) ⊆ U :=
-    (support_fiberCardinality f s).trans hfs.image_subset
-  have hgSupport : Function.support (fun y ↦ ((s ∩ g ⁻¹' {y}).encard : ℝ≥0∞)) ⊆ j '' U :=
-    (support_fiberCardinality g s).trans (by
-      rintro _ ⟨x, hx, rfl⟩
-      exact ⟨f x, hfs hx, (hg hx).symm⟩)
-  have hameas' : AEMeasurable (fun y ↦ ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞)) μHE[d] := by
-    have hp := (aemeasurable_indicator_iff hU).mpr hameasμ
-    rwa [indicator_eq_self.2 hsupport] at hp
-  have hIntegral : (∫⁻ y, ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞) ∂μ) =
-      ∫⁻ z, ((s ∩ g ⁻¹' {z}).encard : ℝ≥0∞) ∂μ.map j := by
-    rw [lintegral_map' ha hmapmeas]
-    exact lintegral_congr_ae hae.symm
-  refine ⟨hameas', ?_, ?_⟩ <;>
-    rw [← setLIntegral_eq_of_support_subset hsupport,
-      ← setLIntegral_eq_of_support_subset hgSupport]
-  · rw [hIntegral]
-    simpa only [lintegral_smul_measure, smul_eq_mul] using
-      (lintegral_mono' (f := fun y ↦ ((s ∩ g ⁻¹' {y}).encard : ℝ≥0∞)) hμ le_rfl)
-  · rw [hIntegral]
-    simpa only [lintegral_smul_measure, smul_eq_mul] using
-      (lintegral_mono' (f := fun y ↦ ((s ∩ g ⁻¹' {y}).encard : ℝ≥0∞)) hν le_rfl)
-
-/-- The fiber cardinality over a disjoint union is the sum of the fiber cardinalities. -/
-theorem fiberCardinality_iUnion {X Y ι : Type*} (f : X → Y) (D : ι → Set X)
-    (hD : Pairwise (Disjoint on D)) (y : Y) :
-    (((⋃ i, D i) ∩ f ⁻¹' {y}).encard : ℝ≥0∞) =
-      ∑' i, ((D i ∩ f ⁻¹' {y}).encard : ℝ≥0∞) := by
-  simp only [← ENNReal.tsum_set_one, iUnion_inter]
-  exact _root_.tsum_iUnion (f := fun _ : X ↦ (1 : ℝ≥0∞))
-    (fun _ _ _ _ h ↦ (hD h).mono inter_subset_left inter_subset_left)
-
-/-- Two-sided local comparisons between fiber integrals and a density integral extend across a
-measurable set by a countable disjoint decomposition of the open patches. -/
-theorem fiberCardinality_compare_glue {F M : Type*} [TopologicalSpace F]
-    [HereditarilyLindelofSpace F] [MeasurableSpace F] [OpensMeasurableSpace F]
-    [MeasurableSpace M] {μ : Measure F} {ν : Measure M} {s : Set F} {f : F → M}
-    {J : F → ℝ≥0∞} {k : ℝ≥0∞} (hs : MeasurableSet s)
-    (hpatch : ∀ x ∈ s, ∃ P : Set F, IsOpen P ∧ x ∈ P ∧
-      ∀ t ⊆ P, MeasurableSet t →
-        AEMeasurable (fun y ↦ ((t ∩ f ⁻¹' {y}).encard : ℝ≥0∞)) ν ∧
-        (∫⁻ y, ((t ∩ f ⁻¹' {y}).encard : ℝ≥0∞) ∂ν) ≤ k * (∫⁻ z in t, J z ∂μ) ∧
-        (∫⁻ z in t, J z ∂μ) ≤ k * (∫⁻ y, ((t ∩ f ⁻¹' {y}).encard : ℝ≥0∞) ∂ν)) :
-    (∫⁻ y, ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞) ∂ν) ≤ k * (∫⁻ z in s, J z ∂μ) ∧
-    (∫⁻ z in s, J z ∂μ) ≤ k * (∫⁻ y, ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞) ∂ν) := by
-  classical
-  choose P hPopen hxP hP using hpatch
-  obtain ⟨S, hSc, hCover⟩ := (HereditarilyLindelofSpace.isLindelof s).elim_nhds_subcover'
-    P (fun x hx ↦ (hPopen x hx).mem_nhds (hxP x hx))
-  rcases S.eq_empty_or_nonempty with rfl | hS
-  · have hse : s = ∅ := by simpa using hCover
-    simp only [hse, empty_inter, encard_empty, ENat.toENNReal_zero,
-      lintegral_zero, Measure.restrict_empty, lintegral_zero_measure, mul_zero, le_refl, and_self]
-  obtain ⟨p, rfl⟩ := hSc.exists_eq_range hS
-  let C : ℕ → Set F := fun n ↦ s ∩ P (p n) (p n).property
-  let D := disjointed C
-  have hDcover : ⋃ n, D n = s := by
-    rw [iUnion_disjointed, ← inter_iUnion]
-    refine inter_eq_self_of_subset_left ?_
-    simpa only [mem_range, iUnion_exists, iUnion_iUnion_eq'] using hCover
-  have hDmeas (n : ℕ) : MeasurableSet (D n) :=
-    MeasurableSet.disjointed (fun m ↦ hs.inter (hPopen (p m) (p m).property).measurableSet) n
-  have hDpair : Pairwise (Disjoint on D) := disjoint_disjointed C
-  have hEach (n : ℕ) :=
-    hP (p n) (p n).property (D n) ((disjointed_subset C n).trans inter_subset_right) (hDmeas n)
-  have hNsum (y : M) : ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞) =
-      ∑' n, ((D n ∩ f ⁻¹' {y}).encard : ℝ≥0∞) := by
-    exact (congrArg (fun t ↦ ((t ∩ f ⁻¹' {y}).encard : ℝ≥0∞)) hDcover.symm).trans
-      (fiberCardinality_iUnion f D hDpair y)
-  simp_rw [hNsum]
-  rw [lintegral_tsum (fun n ↦ (hEach n).1), ← hDcover, lintegral_iUnion hDmeas hDpair]
-  simp_rw [← ENNReal.tsum_mul_left]
-  exact ⟨tsum_le_tsum fun n ↦ (hEach n).2.1,
-    tsum_le_tsum fun n ↦ (hEach n).2.2⟩
-
-end MeasureTheory
-
 namespace LocallyLipschitzOn
 variable {X Y M : Type*} [EMetricSpace X] [TopologicalSpace.SeparableSpace X] [MeasurableSpace X]
   [BorelSpace X] [EMetricSpace Y] [MeasurableSpace Y] [BorelSpace Y] [AddCommMonoid M]
@@ -421,6 +298,60 @@ theorem tsum_fiber_congr_ae_fun {E : Set X} {f : X → Y} (hf : LocallyLipschitz
     (hf.euclideanHausdorffMeasure_image_eq_zero_of_subset inter_subset_right d hN0)] with y hy
   exact tsum_congr fun x => not_not.mp fun hne => hy ⟨x.val, ⟨hne, x.property.1⟩, x.property.2⟩
 end LocallyLipschitzOn
+
+namespace LipschitzOnWith
+
+variable {F X V : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+  [MeasurableSpace F] [BorelSpace F] [EMetricSpace X] [MeasurableSpace X] [BorelSpace X]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [MeasurableSpace V] [BorelSpace V]
+
+/-- **Weighted area comparison through a bi-Lipschitz coordinate.** Let `f` be Lipschitz on an
+open set `O` with values in a set `U` of an extended metric space, and let a coordinate `j` be
+`r`-Lipschitz on `U` with an `r`-Lipschitz left inverse on its image in a finite-dimensional
+inner product space. If a Jacobian `J` and the Euclidean Jacobian of `j ∘ f` agree on
+`s ⊆ O` up to the factor `r ^ d`, where `d` is the source dimension, then the Hausdorff integral
+of the weighted fiber sums of `f` and the weighted integral of `J` on `s` agree up to the factor
+`r ^ (d + d)`, and the weighted fiber sums are almost everywhere measurable. -/
+theorem lintegral_tsum_fiber_comparison_of_biLipschitz {f : F → X} {O s : Set F} {K : ℝ≥0}
+    (hf : LipschitzOnWith K f O) (hO : IsOpen O) (hs : NullMeasurableSet s volume) (hsO : s ⊆ O)
+    {U : Set X} {j : X → V} {i : V → X} {r : ℝ≥0}
+    (hU : NullMeasurableSet U μHE[finrank ℝ F]) (hfU : MapsTo f O U)
+    (hj : LipschitzOnWith r j U) (hi : LipschitzOnWith r i (j '' U)) (hij : LeftInvOn i j U)
+    {w J : F → ℝ≥0∞} (hw : Measurable w)
+    (hJ : ∀ x ∈ s,
+      J x ≤ (r : ℝ≥0∞) ^ finrank ℝ F * ENNReal.ofReal (fderiv ℝ (j ∘ f) x).toLinearMap.normDet ∧
+      ENNReal.ofReal (fderiv ℝ (j ∘ f) x).toLinearMap.normDet ≤ (r : ℝ≥0∞) ^ finrank ℝ F * J x) :
+    let d := finrank ℝ F
+    AEMeasurable (fun y ↦ ∑' x : ↥(s ∩ f ⁻¹' {y}), w x) μHE[d] ∧
+    (∫⁻ y, ∑' x : ↥(s ∩ f ⁻¹' {y}), w x ∂μHE[d]) ≤ (r : ℝ≥0∞) ^ (d + d) * ∫⁻ x in s, J x * w x ∧
+    (∫⁻ x in s, J x * w x) ≤ (r : ℝ≥0∞) ^ (d + d) * ∫⁻ y, ∑' x : ↥(s ∩ f ⁻¹' {y}), w x ∂μHE[d] := by
+  intro d
+  let k : ℝ≥0∞ := (r : ℝ≥0∞) ^ d
+  obtain ⟨g, hg, hfg⟩ := (hj.comp hf hfU).extend_finite_dimension
+  let Jg := fun x ↦ ENNReal.ofReal (fderiv ℝ g x).toLinearMap.normDet
+  have hJg (x : F) (hx : x ∈ s) :
+      ENNReal.ofReal (fderiv ℝ (j ∘ f) x).toLinearMap.normDet = Jg x := by
+    rw [Filter.EventuallyEq.fderiv_eq (Filter.eventuallyEq_iff_exists_mem.2
+      ⟨O, hO.mem_nhds (hsO hx), hfg⟩)]
+  have hArea : (∫⁻ x in s, Jg x * w x) = ∫⁻ y, ∑' x : ↥(s ∩ g ⁻¹' {y}), w x ∂μHE[d] :=
+    hg.lintegral_normDet_fderiv_mul_eq_lintegral_tsum hs hw
+  obtain ⟨hameas, hN₁, hN₂⟩ := MeasureTheory.tsum_fiber_comparison_of_comp_eqOn hU hj hi hij
+    (hfU.mono hsO subset_rfl) (hfg.symm.mono hsO) (hg.aemeasurable_tsum_fiber hs hw)
+  have hmono {J₁ J₂ : F → ℝ≥0∞} (h : ∀ x ∈ s, J₁ x ≤ k * J₂ x) :
+      (∫⁻ x in s, J₁ x * w x) ≤ k * ∫⁻ x in s, J₂ x * w x := by
+    rw [← lintegral_const_mul' _ _ (by finiteness)]
+    refine lintegral_mono_ae ((ae_restrict_mem₀ hs).mono fun x hx ↦ ?_)
+    rw [← mul_assoc]
+    exact mul_le_mul_left (h x hx) _
+  have hJ₁ := hmono (J₁ := J) (J₂ := Jg) fun x hx ↦ hJg x hx ▸ (hJ x hx).1
+  have hJ₂ := hmono (J₁ := Jg) (J₂ := J) fun x hx ↦ hJg x hx ▸ (hJ x hx).2
+  rw [← hArea] at hN₁ hN₂
+  refine ⟨hameas, ?_, ?_⟩ <;> rw [pow_add, mul_assoc]
+  · exact hN₁.trans (mul_le_mul' le_rfl hJ₂)
+  · exact hJ₁.trans (mul_le_mul' le_rfl hN₂)
+
+end LipschitzOnWith
 
 namespace TauCeti
 

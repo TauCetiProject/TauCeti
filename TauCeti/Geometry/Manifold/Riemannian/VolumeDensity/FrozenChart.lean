@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.ChangeOfVariables
 import TauCeti.Analysis.InnerProductSpace.NormDet
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 
 /-!
 # Comparison of Jacobians in a fixed Riemannian tangent norm
@@ -56,29 +55,30 @@ theorem
   obtain ⟨U, hU, hUopen, hpU⟩ := mem_nhds_iff.1 hp
   refine ⟨U, hUopen, hpU, fun f x hf hx ↦ ?_⟩
   have hxsrc : f x ∈ (chartAt H p).source := (hU hx).1.1
-  have hbase : f x ∈ T.baseSet := by
-    simpa only [T, TangentBundle.trivializationAt_baseSet] using hxsrc
   let D : F →L[ℝ] TangentSpace I (f x) := mfderiv% f x
   let B := T.symmL ℝ (f x) ∘L T.continuousLinearMapAt ℝ p
   let C := A ∘L T.continuousLinearMapAt ℝ (f x)
-  have hforward : fderiv ℝ (A ∘ extChartAt I p ∘ f) x = C ∘L D := by
-    have hpbase : p ∈ T.baseSet := FiberBundle.mem_baseSet_trivializationAt' p
-    let Aequiv := (T.continuousLinearEquivAt ℝ p hpbase).symm
-    have hEq : A = Aequiv.toContinuousLinearMap := by
-      exact (Trivialization.symm_continuousLinearEquivAt_eq' T hpbase).symm
+  have hpbase : p ∈ T.baseSet := FiberBundle.mem_baseSet_trivializationAt' p
+  let Aequiv := (T.continuousLinearEquivAt ℝ p hpbase).symm
+  have hEq : A = Aequiv.toContinuousLinearMap :=
+    (Trivialization.symm_continuousLinearEquivAt_eq' T hpbase).symm
+  have hz : f x ∈ (extChartAt I p).source := by simpa only [extChartAt_source] using hxsrc
+  have hfrozen : fderiv ℝ (A ∘ extChartAt I p ∘ f) x =
+      A ∘L fderiv ℝ (extChartAt I p ∘ f) x := by
     rw [hEq, ContinuousLinearEquiv.coe_coe, Aequiv.comp_fderiv]
+  have hforward : fderiv ℝ (A ∘ extChartAt I p ∘ f) x = C ∘L D := by
+    rw [hfrozen]
     ext v
     simp only [ContinuousLinearMap.comp_apply, C, D]
-    rw [hf.fderiv_extChartAt_comp_apply (by simpa only [extChartAt_source] using hxsrc),
+    rw [hf.fderiv_extChartAt_comp_apply hz,
       ← TangentBundle.continuousLinearMapAt_trivializationAt hxsrc]
-    rw [hEq]
     rfl
   have hback : D = B ∘L fderiv ℝ (A ∘ extChartAt I p ∘ f) x := by
-    rw [hforward]
+    rw [hfrozen]
     ext v
-    simp only [B, C, ContinuousLinearMap.comp_apply]
-    rw [Trivialization.continuousLinearMapAt_symmL _ (FiberBundle.mem_baseSet_trivializationAt' p)]
-    exact (Trivialization.symmL_continuousLinearMapAt _ hbase _).symm
+    simp only [B, ContinuousLinearMap.comp_apply]
+    rw [Trivialization.continuousLinearMapAt_symmL _ hpbase]
+    exact (hf.symmL_fderiv_extChartAt_comp_apply hz v).symm
   dsimp only
   rw [TauCeti.riemannianJacobian_eq_normDet]
   -- The local name D packages the differential with the Riemannian tangent norm.

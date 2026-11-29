@@ -618,12 +618,12 @@ end Orthogonal
 
 /-- Postcomposition by an operator with norm bounded by r scales the norm determinant by
 at most the corresponding power of r. -/
-theorem normDet_comp_le_of_norm_le {X Y Z : Type*}
-    [NormedAddCommGroup X] [InnerProductSpace ℝ X] [FiniteDimensional ℝ X]
-    [NormedAddCommGroup Y] [InnerProductSpace ℝ Y]
-    [NormedAddCommGroup Z] [InnerProductSpace ℝ Z]
-    (L : X →ₗ[ℝ] Y) (A : Y →L[ℝ] Z) {r : ℝ} (hA : ‖A‖ ≤ r) :
-    (A.toLinearMap ∘ₗ L).normDet ≤ r ^ Module.finrank ℝ X * L.normDet := by
+theorem normDet_comp_le_of_norm_le {𝕜 X Y Z : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup X] [InnerProductSpace 𝕜 X] [FiniteDimensional 𝕜 X]
+    [NormedAddCommGroup Y] [InnerProductSpace 𝕜 Y]
+    [NormedAddCommGroup Z] [InnerProductSpace 𝕜 Z]
+    (L : X →ₗ[𝕜] Y) (A : Y →L[𝕜] Z) {r : ℝ} (hA : ‖A‖ ≤ r) :
+    (A.toLinearMap ∘ₗ L).normDet ≤ r ^ Module.finrank 𝕜 X * L.normDet := by
   rw [LinearMap.normDet_comp]
   by_cases hL : L.normDet = 0
   · simp [hL]
