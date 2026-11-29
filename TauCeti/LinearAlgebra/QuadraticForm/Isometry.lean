@@ -328,10 +328,12 @@ def _root_.QuadraticMap.IsometryEquiv.orthogonalRangeCompEquiv
           (LinearMap.range f.toLinearMap))).IsometryEquiv
       (Q₂'.restrict
         (LinearMap.BilinForm.orthogonal Q₂'.polarBilin
-          (LinearMap.range (e₂.toIsometry.comp (f.comp e₁.symm.toIsometry)).toLinearMap))) :=
+          (LinearMap.range
+            (e₂.toIsometry.toLinearMap ∘ₗ f.toLinearMap ∘ₗ e₁.symm.toIsometry.toLinearMap)))) :=
   e₂.ofSubmodules _ _ (f.map_orthogonal_comp_isometryEquiv e₁ e₂)
 
 /-- Evaluation of `orthogonalRangeCompEquiv` on underlying vectors. -/
+@[simp]
 theorem _root_.QuadraticMap.IsometryEquiv.coe_orthogonalRangeCompEquiv_apply
     {R M₁ M₂ M₁' M₂' : Type*} [CommRing R]
     [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂] [Module R M₂]
@@ -342,11 +344,14 @@ theorem _root_.QuadraticMap.IsometryEquiv.coe_orthogonalRangeCompEquiv_apply
     (u : LinearMap.BilinForm.orthogonal Q₂.polarBilin (LinearMap.range f.toLinearMap)) :
     ((e₂.orthogonalRangeCompEquiv f e₁ u :
         LinearMap.BilinForm.orthogonal Q₂'.polarBilin
-          (LinearMap.range (e₂.toIsometry.comp (f.comp e₁.symm.toIsometry)).toLinearMap)) : M₂') =
+          (LinearMap.range
+            (e₂.toIsometry.toLinearMap ∘ₗ f.toLinearMap ∘ₗ e₁.symm.toIsometry.toLinearMap))) :
+        M₂') =
       e₂ (u : M₂) :=
   e₂.coe_ofSubmodules_apply (f.map_orthogonal_comp_isometryEquiv e₁ e₂) u
 
 /-- Evaluation of the inverse of `orthogonalRangeCompEquiv` on underlying vectors. -/
+@[simp]
 theorem _root_.QuadraticMap.IsometryEquiv.coe_orthogonalRangeCompEquiv_symm_apply
     {R M₁ M₂ M₁' M₂' : Type*} [CommRing R]
     [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂] [Module R M₂]
@@ -355,7 +360,8 @@ theorem _root_.QuadraticMap.IsometryEquiv.coe_orthogonalRangeCompEquiv_symm_appl
     {Q₁' : QuadraticForm R M₁'} {Q₂' : QuadraticForm R M₂'}
     (e₂ : Q₂.IsometryEquiv Q₂') (f : Q₁ →qᵢ Q₂) (e₁ : Q₁.IsometryEquiv Q₁')
     (u : LinearMap.BilinForm.orthogonal Q₂'.polarBilin
-      (LinearMap.range (e₂.toIsometry.comp (f.comp e₁.symm.toIsometry)).toLinearMap)) :
+      (LinearMap.range
+        (e₂.toIsometry.toLinearMap ∘ₗ f.toLinearMap ∘ₗ e₁.symm.toIsometry.toLinearMap))) :
     (((e₂.orthogonalRangeCompEquiv f e₁).symm u :
         LinearMap.BilinForm.orthogonal Q₂.polarBilin (LinearMap.range f.toLinearMap)) : M₂) =
       e₂.symm (u : M₂') :=

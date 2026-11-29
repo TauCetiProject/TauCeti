@@ -13,14 +13,12 @@ public import TauCeti.LinearAlgebra.QuadraticForm.Hyperbolic.Basic
 
 Scalar extension along a commutative algebra homomorphism carries a split hyperbolic sum
 `TauCeti.hyperbolicSum R j` to the corresponding split hyperbolic sum `TauCeti.hyperbolicSum A j`,
-when `2` is invertible in both `R` and `A` (as recorded by `[Invertible (2 : R)]` and
-`[Invertible (2 : A)]` in the API).
+deriving invertibility of `2` in `A` from `[Invertible (2 : R)]` via `algebraMap R A`.
 
 ## Main definitions
 
 * `TauCeti.baseChangeHyperbolicSum`: canonical isometric equivalence identifying
-  `(hyperbolicSum R j).baseChange A` with `hyperbolicSum A j` under `[Invertible (2 : R)]` and
-  `[Invertible (2 : A)]`.
+  `(hyperbolicSum R j).baseChange A` with `hyperbolicSum A j` under `[Invertible (2 : R)]`.
 
 ## Main results
 
@@ -39,11 +37,14 @@ section HyperbolicSum
 
 variable {R : Type*} [CommRing R] [Invertible (2 : R)]
 
-/-- Base change carries `hyperbolicSum R j` to `hyperbolicSum A j`, assuming `2` is invertible in
-both `R` and `A` (`[Invertible (2 : R)]`, `[Invertible (2 : A)]`). -/
-def baseChangeHyperbolicSum (j : ℕ) (A : Type*) [CommRing A] [Algebra R A]
-    [Invertible (2 : A)] :
+/-- Base change carries `hyperbolicSum R j` to `hyperbolicSum A j`, deriving invertibility of `2`
+in `A` from `[Invertible (2 : R)]`. -/
+def baseChangeHyperbolicSum (j : ℕ) (A : Type*) [CommRing A] [Algebra R A] :
+    letI : Invertible (2 : A) :=
+      (Invertible.map (algebraMap R A) 2).copy 2 (map_ofNat _ _).symm
     ((hyperbolicSum R j).baseChange A).IsometryEquiv (hyperbolicSum A j) :=
+  letI : Invertible (2 : A) :=
+    (Invertible.map (algebraMap R A) 2).copy 2 (map_ofNat _ _).symm
   ((hyperbolicSumEquivWeightedSumSquares (R := R) j).baseChange A).trans
     ((_root_.QuadraticForm.baseChangeWeightedSumSquares (A := A)
         (fun p : Fin j × Fin 2 ↦ if p.2 = 0 then (1 : R) else -1)).trans
@@ -57,8 +58,10 @@ def baseChangeHyperbolicSum (j : ℕ) (A : Type*) [CommRing A] [Algebra R A]
 coordinate of the base vector. -/
 @[simp]
 theorem baseChangeHyperbolicSum_tmul (j : ℕ) (A : Type*) [CommRing A] [Algebra R A]
-    [Invertible (2 : A)] (a : A) (x : Fin j → Fin 2 → R) (i : Fin j) (k : Fin 2) :
+    (a : A) (x : Fin j → Fin 2 → R) (i : Fin j) (k : Fin 2) :
     baseChangeHyperbolicSum (R := R) j A (a ⊗ₜ x) i k = x i k • a := by
+  let : Invertible (2 : A) :=
+    (Invertible.map (algebraMap R A) 2).copy 2 (map_ofNat _ _).symm
   dsimp only [baseChangeHyperbolicSum]
   simp [IsometryEquiv.trans_apply, IsometryEquiv.baseChange_tmul,
     _root_.QuadraticForm.baseChangeWeightedSumSquares_apply, TensorProduct.piScalarRightHom_tmul,

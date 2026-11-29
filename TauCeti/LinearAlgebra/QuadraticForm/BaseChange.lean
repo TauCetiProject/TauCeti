@@ -25,7 +25,8 @@ The pure-tensor map also restricts to the polar kernel of a vector, so orthogona
 be extended before passing to quotient spaces. Over a ring in which two is invertible, free
 scalar extension commutes with taking the polar orthogonal complement of any submodule
 (`QuadraticForm.baseChange_orthogonal`, `QuadraticForm.orthogonalBaseChangeEquiv`) or the range of
-any isometric embedding (`QuadraticMap.Isometry.baseChange_orthogonal_range`,
+any quadratic isometry, not necessarily injective
+(`QuadraticMap.Isometry.baseChange_orthogonal_range`,
 `QuadraticMap.Isometry.orthogonalRangeBaseChangeEquiv`), and flat scalar extension commutes with
 restriction to a submodule (`QuadraticForm.baseChangeRestrict`).
 It lifts isometries and isometric equivalences by extending their underlying linear maps, records
@@ -1001,38 +1002,54 @@ open TauCeti.QuadraticMap
 
 /-- Scalar extension commutes with the stabilizer embedding `Isometry.stabilizerHom` of an
 isometric embedding `f : Q_W →qᵢ Q_V`. -/
-theorem QuadraticMap.Isometry.stabilizerHom_baseChange
+theorem QuadraticMap.Isometry.specialOrthogonalGroupBaseChange_stabilizerHom
     {K W V : Type*} [Field K] [Invertible (2 : K)]
     [AddCommGroup W] [Module K W] [FiniteDimensional K W]
     [AddCommGroup V] [Module K V] [FiniteDimensional K V]
     {Q_W : QuadraticForm K W} {Q_V : QuadraticForm K V}
     (f : Q_W →qᵢ Q_V) (hW : Q_W.Nondegenerate)
-    (L : Type*) [Field L] [Algebra K L] [Invertible (2 : L)]
+    (L : Type*) [Field L] [Algebra K L]
     (g : specialOrthogonalGroup Q_W) :
+    letI : Invertible (2 : L) :=
+      (Invertible.map (algebraMap K L) 2).copy 2 (map_ofNat _ _).symm
     specialOrthogonalGroupBaseChange (A := L) Q_V (f.stabilizerHom hW g) =
       (f.baseChange L).stabilizerHom (QuadraticForm.Nondegenerate.baseChange hW)
         (specialOrthogonalGroupBaseChange (A := L) Q_W g) := by
+  let : Invertible (2 : L) :=
+    (Invertible.map (algebraMap K L) 2).copy 2 (map_ofNat _ _).symm
   apply Subtype.ext
   apply LinearEquiv.toLinearMap_injective
   apply TensorProduct.AlgebraTensorModule.ext
   intro a v
-  obtain ⟨⟨w, u⟩, rfl⟩ := (f.prodOrthogonalEquiv hW).toLinearEquiv.surjective v
-  rw [TensorProduct.tmul_eq_smul_one_tmul, QuadraticMap.IsometryEquiv.coe_toLinearEquiv,
-    f.prodOrthogonalEquiv_apply hW, TensorProduct.tmul_add]
-  simp only [LinearEquiv.coe_coe, map_smul, map_add,
-    specialOrthogonalGroupBaseChange_apply_tmul]
-  rw [f.stabilizerHom_apply_apply, f.stabilizerHom_apply_of_mem_orthogonal hW g u.property]
-  congr 2
-  · rw [← f.baseChange_tmul 1 w,
+  rw [TensorProduct.tmul_eq_smul_one_tmul, map_smul, map_smul]
+  congr 1
+  refine DFunLike.congr_fun (f.ext_of_prodOrthogonalEquiv hW
+    (φ := ((specialOrthogonalGroupBaseChange (A := L) Q_V
+        (f.stabilizerHom hW g) : (L ⊗[K] V) ≃ₗ[L] (L ⊗[K] V)).toLinearMap.restrictScalars K).comp
+      (TensorProduct.mk K L V 1))
+    (ψ := (((f.baseChange L).stabilizerHom (QuadraticForm.Nondegenerate.baseChange hW)
+        (specialOrthogonalGroupBaseChange (A := L) Q_W g) :
+          (L ⊗[K] V) ≃ₗ[L] (L ⊗[K] V)).toLinearMap.restrictScalars K).comp
+      (TensorProduct.mk K L V 1))
+    ?_ ?_) v
+  · intro w
+    simp only [LinearMap.coe_comp, LinearMap.coe_restrictScalars, LinearEquiv.coe_coe,
+      Function.comp_apply, TensorProduct.mk_apply, specialOrthogonalGroupBaseChange_apply_tmul,
+      f.stabilizerHom_apply_apply]
+    rw [← f.baseChange_tmul 1 w,
       (f.baseChange L).stabilizerHom_apply_apply (QuadraticForm.Nondegenerate.baseChange hW),
       specialOrthogonalGroupBaseChange_apply_tmul, QuadraticMap.Isometry.baseChange_tmul]
-  · have hu : (1 : L) ⊗ₜ[K] (u : V) ∈
+  · intro u hu
+    have huL : (1 : L) ⊗ₜ[K] u ∈
         LinearMap.BilinForm.orthogonal (Q_V.baseChange L).polarBilin
           (LinearMap.range (f.baseChange L).toLinearMap) := by
       rw [← f.baseChange_orthogonal_range L]
-      exact Submodule.tmul_mem_baseChange_of_mem 1 u.property
+      exact Submodule.tmul_mem_baseChange_of_mem 1 hu
+    simp only [LinearMap.coe_comp, LinearMap.coe_restrictScalars, LinearEquiv.coe_coe,
+      Function.comp_apply, TensorProduct.mk_apply, specialOrthogonalGroupBaseChange_apply_tmul,
+      f.stabilizerHom_apply_of_mem_orthogonal hW g hu]
     exact ((f.baseChange L).stabilizerHom_apply_of_mem_orthogonal
-      (QuadraticForm.Nondegenerate.baseChange hW) _ hu).symm
+      (QuadraticForm.Nondegenerate.baseChange hW) _ huL).symm
 
 end Stabilizer
 

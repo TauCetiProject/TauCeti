@@ -33,6 +33,8 @@ dimension induction in the Cartan--Dieudonné theorem.
   itself maps the orthogonal complement of `W` onto itself.
 * `TauCeti.QuadraticMap.map_orthogonal_polarBilin_of_mem_orthogonalGroup`: the same for the polar
   orthogonal complement, over any commutative ring.
+* `TauCeti.QuadraticMap.map_eq_of_eqOn_orthogonal_polarBilin`: an orthogonal automorphism fixing
+  `W^⊥` pointwise preserves `W` whenever `W^⊥⊥ = W`.
 -/
 
 public section
@@ -98,6 +100,26 @@ theorem map_orthogonal_polarBilin_of_mem_orthogonalGroup (hg : g ∈ orthogonalG
       LinearMap.BilinForm.orthogonal Q.polarBilin W :=
   ((QuadraticForm.isIsometry_polarBilin_of_forall_map_app
     (map_app_of_mem_orthogonalGroup hg)).map_orthogonal g.surjective W).trans (by rw [hW])
+
+/-- An orthogonal automorphism fixing the polar orthogonal complement `W^⊥` pointwise maps `W`
+onto itself whenever `W^⊥⊥ = W`. -/
+theorem map_eq_of_eqOn_orthogonal_polarBilin (hg : g ∈ orthogonalGroup Q) {W : Submodule R M}
+    (hWW : LinearMap.BilinForm.orthogonal Q.polarBilin
+      (LinearMap.BilinForm.orthogonal Q.polarBilin W) = W)
+    (hfix : ∀ v ∈ LinearMap.BilinForm.orthogonal Q.polarBilin W, g v = v) :
+    W.map g.toLinearMap = W := by
+  have hO : (LinearMap.BilinForm.orthogonal Q.polarBilin W).map g.toLinearMap =
+      LinearMap.BilinForm.orthogonal Q.polarBilin W := by
+    ext v
+    rw [Submodule.mem_map_equiv]
+    exact ⟨fun hv ↦ by
+        have hsymm : g.symm v = v := (hfix (g.symm v) hv).symm.trans (g.apply_symm_apply v)
+        rwa [hsymm] at hv,
+      fun hv ↦ by
+        have hsymm : g.symm v = v := g.symm_apply_eq.mpr (hfix v hv).symm
+        rwa [hsymm]⟩
+  have h := map_orthogonal_polarBilin_of_mem_orthogonalGroup hg hO
+  rwa [hWW] at h
 
 end PolarOrthogonal
 

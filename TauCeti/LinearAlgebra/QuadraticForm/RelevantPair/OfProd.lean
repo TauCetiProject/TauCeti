@@ -89,20 +89,8 @@ theorem ofProd_stabilizerHom_apply [FiniteDimensional K W] (g : specialOrthogona
     (ofProd Q_W hW j c).stabilizerHom g =
       specialOrthogonalGroupProd Q_W ((hyperbolicSum K j).prod ((c : K) • QuadraticMap.sq))
         (g, 1) := by
-  apply Subtype.ext
-  apply LinearEquiv.ext
-  intro x
-  rcases x with ⟨w, y⟩
-  have hy : (0, y) ∈ (ofProd Q_W hW j c).orthogonal :=
-    ofProd_complementEquiv_symm_apply Q_W hW j c y ▸
-      ((ofProd Q_W hW j c).complementEquiv.symm y).property
-  have hsplit : (w, y) = (ofProd Q_W hW j c).embed w + (0, y) := by simp
-  rw [hsplit, map_add, map_add]
-  dsimp only [FramedOrthogonalRelevantPair.stabilizerHom]
-  rw [← (ofProd Q_W hW j c).toOrthogonalRelevantPair_embed,
-    (ofProd Q_W hW j c).toOrthogonalRelevantPair.stabilizerHom_apply_embed,
-    (ofProd Q_W hW j c).toOrthogonalRelevantPair.stabilizerHom_apply_of_mem_orthogonal g hy]
-  simp
+  rw [FramedOrthogonalRelevantPair.stabilizerHom, OrthogonalRelevantPair.stabilizerHom_def]
+  exact QuadraticMap.Isometry.stabilizerHom_inl Q_W _ hW g
 
 end OfProd
 

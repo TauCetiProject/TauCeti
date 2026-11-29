@@ -154,11 +154,10 @@ theorem map_complementEquiv_symm_apply (F : FramedOrthogonalRelevantPair Q_W Q_V
     (e_W : Q_W.IsometryEquiv Q_W') (e_V : Q_V.IsometryEquiv Q_V')
     (y : (Fin j → Fin 2 → K) × K) :
     ((F.map e_W e_V).complementEquiv.symm y : V') = e_V (F.complementEquiv.symm y : V) := by
-  let eSub := e_V.orthogonalRangeCompEquiv F.embed e_W
-  have hu : (eSub.symm.trans F.complementEquiv) (eSub (F.complementEquiv.symm y)) = y := by
-    rw [IsometryEquiv.trans_apply, eSub.symm_apply_apply, F.complementEquiv.apply_symm_apply]
-  have hsymm := congrArg Subtype.val ((F.map e_W e_V).complementEquiv.symm_apply_eq.mpr hu.symm)
-  exact hsymm.trans (e_V.coe_orthogonalRangeCompEquiv_apply F.embed e_W _)
+  dsimp only [map]
+  refine (congrArg Subtype.val (IsometryEquiv.symm_trans_apply
+    (e_V.orthogonalRangeCompEquiv F.embed e_W).symm F.complementEquiv y)).trans ?_
+  rw [IsometryEquiv.symm_symm, e_V.coe_orthogonalRangeCompEquiv_apply]
 
 /-- Transporting a framed pair applies the codomain isometry `e_V` to the distinguished line
 vector `F.lineVector`. -/

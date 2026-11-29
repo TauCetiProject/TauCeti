@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.BilinearForm.Prod
+public import TauCeti.LinearAlgebra.PerfectPairing.BaseChange
 public import TauCeti.LinearAlgebra.QuadraticForm.PosDef
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 public import Mathlib.LinearAlgebra.TensorProduct.Prod
@@ -56,8 +57,8 @@ compared with its real extension.
 * `IsBaseChange.bilinForm_tmul`: extension commutes with tensor products of bilinear forms.
 * `LinearMap.BilinForm.baseChange_rTensor_rTensor`: the canonical base change is natural along
   algebra maps of the scalars.
-* `LinearMap.BilinForm.ker_baseChange_pairing`: the left kernel of a rectangular bilinear
-  pairing commutes with a free scalar extension.
+* `LinearMap.BilinForm.ker_baseChange_pairing`: the left kernel of a bilinear pairing between two
+  possibly equal modules commutes with a free scalar extension.
 * `LinearMap.BilinForm.ker_baseChange`: the left kernel of a bilinear form commutes with a free
   scalar extension.
 * `LinearMap.BilinForm.baseChange_orthogonal`: the orthogonal complement of any submodule commutes
@@ -138,14 +139,12 @@ theorem baseChange_rTensor_rTensor {A' : Type*} [CommSemiring A'] [Algebra R A']
     | tmul a' m' => simp [map_mul]
 
 /-- **The left kernel of a bilinear pairing commutes with free scalar extension.** Given a bilinear
-pairing `B : M →ₗ[R] N →ₗ[R] R` of distinct `R`-modules and an `A`-bilinear pairing
-`B_A : A ⊗[R] M →ₗ[A] A ⊗[R] N →ₗ[A] A` extending `B` on pure tensors, the left kernel of `B_A`
-is the base change of the left kernel of `B` when `A` is `R`-free. -/
+pairing `B : M →ₗ[R] N →ₗ[R] R` between two possibly equal `R`-modules, the left kernel of its
+scalar extension `B.baseChangePairing A` is the base change of the left kernel of `B` when `A` is
+`R`-free. -/
 theorem ker_baseChange_pairing {M N : Type*} [AddCommMonoid M] [Module R M]
-    [AddCommMonoid N] [Module R N] [Module.Free R A]
-    (B : M →ₗ[R] N →ₗ[R] R) (B_A : A ⊗[R] M →ₗ[A] A ⊗[R] N →ₗ[A] A)
-    (hB : ∀ (a a' : A) (m : M) (n : N), B_A (a ⊗ₜ[R] m) (a' ⊗ₜ[R] n) = B m n • (a * a')) :
-    LinearMap.ker B_A = (LinearMap.ker B).baseChange A := by
+    [AddCommMonoid N] [Module R N] [Module.Free R A] (B : M →ₗ[R] N →ₗ[R] R) :
+    LinearMap.ker (B.baseChangePairing A) = (LinearMap.ker B).baseChange A := by
   classical
   refine le_antisymm (fun x hx => ?_) (Submodule.baseChange_le_iff_le_comap.2 fun m hm => ?_)
   · let b := Module.Free.chooseBasis R A
@@ -153,9 +152,12 @@ theorem ker_baseChange_pairing {M N : Type*} [AddCommMonoid M] [Module R M]
     -- Evaluating the extended pairing and then taking a scalar coordinate is the same as
     -- evaluating the original pairing on the corresponding tensor coordinate.
     have hcoord (z : A ⊗[R] M) (i) (n : N) :
-        B (e z i) n = b.repr (B_A z (1 ⊗ₜ[R] n)) i := by
+        B (e z i) n = b.repr (B.baseChangePairing A z (1 ⊗ₜ[R] n)) i := by
       induction z with
-      | tmul a m => simp [e, hB, mul_comm]
+      | tmul a m =>
+        rw [LinearMap.baseChangePairing_tmul_tmul, mul_one, mul_comm a, ← Algebra.smul_def,
+          map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
+        simp [e, mul_comm]
       | add z z' hz hz' => simp [hz, hz']
     have hmem (i) : e x i ∈ LinearMap.ker B :=
       LinearMap.ext fun n => by simpa [LinearMap.mem_ker.1 hx] using hcoord x i n
@@ -165,7 +167,7 @@ theorem ker_baseChange_pairing {M N : Type*} [AddCommMonoid M] [Module R M]
   · rw [Submodule.mem_comap, Submodule.restrictScalars_mem, TensorProduct.mk_apply,
       LinearMap.mem_ker]
     refine TensorProduct.AlgebraTensorModule.ext fun a' n => ?_
-    simp [hB, LinearMap.mem_ker.1 hm]
+    simp [LinearMap.mem_ker.1 hm]
 
 variable (A) in
 /-- **The kernel of a bilinear form commutes with free scalar extension.** The left kernel of the
@@ -173,9 +175,8 @@ base change of `B` to a free `R`-algebra `A` is the base change of the left kern
 finiteness assumption on the module carrying the form. In particular this holds for every
 extension of fields, even in infinite dimension. -/
 theorem ker_baseChange [Module.Free R A] (B : LinearMap.BilinForm R M) :
-    LinearMap.ker (B.baseChange A) = (LinearMap.ker B).baseChange A :=
-  ker_baseChange_pairing B (B.baseChange A) fun a a' m n =>
-    LinearMap.BilinForm.baseChange_tmul B a m a' n
+    LinearMap.ker (B.baseChange A) = (LinearMap.ker B).baseChange A := by
+  rw [LinearMap.BilinForm.baseChange_eq_baseChangePairing, ker_baseChange_pairing]
 
 variable (A) in
 /-- **The orthogonal complement of any submodule commutes with free scalar extension.** For any
@@ -199,10 +200,11 @@ theorem baseChange_orthogonal [Module.Free R A] (B : LinearMap.BilinForm R M)
     rw [LinearMap.mem_ker, hcomp, ← LinearMap.range_le_ker_iff, ← LinearMap.baseChange_range,
       Submodule.range_subtype, LinearMap.BilinForm.mem_orthogonal_iff]
     simp only [IsConcreteLE.le_iff, LinearMap.mem_ker, LinearMap.BilinForm.flip_apply]
-  have htmul (a a' : A) (m : M) (s : S) :
-      B_A_S (a ⊗ₜ[R] m) (a' ⊗ₜ[R] s) = B_S m s • (a * a') := by
-    simp [B_A_S, B_S, mul_comm]
-  rw [← hkerS, ← ker_baseChange_pairing B_S B_A_S htmul, hkerAS]
+  have hpair : B_A_S = B_S.baseChangePairing A := by
+    refine TensorProduct.AlgebraTensorModule.ext fun a m =>
+      TensorProduct.AlgebraTensorModule.ext fun a' s => ?_
+    simp [B_A_S, B_S, Algebra.smul_def, mul_comm, mul_assoc]
+  rw [← hkerS, ← hkerAS, hpair, ker_baseChange_pairing]
 
 variable (A) in
 /-- A free scalar extension preserves left separation of a bilinear form, with no finiteness
