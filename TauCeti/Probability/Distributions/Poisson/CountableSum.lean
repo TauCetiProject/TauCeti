@@ -94,7 +94,8 @@ theorem iIndepFun.hasLaw_tsum_poissonMeasure (hindep : iIndepFun X P)
   have hfinite (s : Finset ι) : (∫ ω, z ^ (∑ i ∈ s, X i ω) ∂P) =
       Real.exp ((∑ i ∈ s, (r i : ℝ)) * (z - 1)) := by
     simpa only [TauCeti.Probability.pgf_def, NNReal.coe_sum] using
-      (hindep.hasLaw_sum_poissonMeasure (s := s) fun i _ => hlaw i).pgf_poissonMeasure z
+      congrFun
+        (hindep.hasLaw_sum_poissonMeasure (s := s) fun i _ => hlaw i).pgf_poissonMeasure z
   simp_rw [hfinite] at hlim
   have hrate : Tendsto (fun s : Finset ι => ∑ i ∈ s, (r i : ℝ))
       (SummationFilter.unconditional ι).filter

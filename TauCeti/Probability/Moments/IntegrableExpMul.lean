@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Moments.IntegrableExpMul
 
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
@@ -49,6 +50,8 @@ moments are dominated by those of a measure for which it is finite.
   finite and dominated by those of a measure with a finite exponential moment `∫ e^{a|x|}` has
   that exponential moment too. This is how the method of moments transfers exponential moments
   between measures with the same moments.
+* `ProbabilityTheory.HasLaw.integrableExpSet_comp` — exponential-integrability domains transport
+  along a random variable with a prescribed law.
 -/
 
 public section
@@ -192,3 +195,21 @@ theorem integrable_exp_mul_abs_of_integral_pow_le {μ ν : Measure ℝ} {a : ℝ
     _ < ⊤ := ENNReal.mul_lt_top ENNReal.ofNat_lt_top hμ.lintegral_lt_top
 
 end TauCeti
+
+namespace ProbabilityTheory.HasLaw
+
+variable {Ω α : Type*} [MeasurableSpace Ω] [MeasurableSpace α]
+  {P : Measure Ω} {μ : Measure α} {X : Ω → α} {f : α → ℝ}
+
+/-- The exponential-integrability domain of an observable depends only on the law of the random
+variable. -/
+theorem integrableExpSet_comp (hX : HasLaw X μ P) (hf : AEMeasurable f μ) :
+    integrableExpSet (f ∘ X) P = integrableExpSet f μ := by
+  ext t
+  have htf : AEMeasurable (fun x ↦ Real.exp (t * f x)) μ := (hf.const_mul t).exp
+  rw [← hX.map_eq] at htf
+  have hmap := (integrable_map_measure htf.aestronglyMeasurable hX.aemeasurable).symm
+  rw [hX.map_eq] at hmap
+  simpa only [integrableExpSet, Set.mem_ofPred_eq, Function.comp_def] using hmap
+
+end ProbabilityTheory.HasLaw
