@@ -46,7 +46,8 @@ theorem pi_pairContact_eq_zero (μ : Measure X) (ν : Measure V)
     have hpre : e ⁻¹' s = {Z : Fin (n + 1) → X × V |
         dist (Z i).1 (Z (i.succAbove l)).1 = ε} := by
       ext Z
-      rfl
+      simp only [e, s, mem_preimage, mem_ofPred_eq, MeasurableEquiv.piFinSuccAbove_apply,
+        Fin.insertNthEquiv_symm_apply, Fin.removeNth]
     rw [← hpre, he.measure_preimage hs.nullMeasurableSet]
     apply measure_prod_null_of_ae_null hs
     apply Eventually.of_forall
@@ -76,7 +77,7 @@ theorem pi_anyContact_eq_zero (μ : Measure X) (ν : Measure V)
 
 end MeasureTheory.Measure
 
-namespace HardSphere
+namespace TauCeti.HardSphere
 
 /-- The configurations having any pair at a positive contact radius have zero Lebesgue volume
 in Euclidean phase space. -/
@@ -86,4 +87,4 @@ theorem volume_anyContact_euclidean (d N : ℕ) {ε : ℝ} (hε : 0 < ε) :
   Measure.pi_anyContact_eq_zero volume volume
     (fun x ↦ addHaar_sphere_of_ne_zero volume x hε.ne') N
 
-end HardSphere
+end TauCeti.HardSphere
