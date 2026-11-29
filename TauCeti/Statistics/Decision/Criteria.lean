@@ -137,13 +137,14 @@ open Filter Topology
 /-- **Blyth's method**, with regularity required only of the rules that dominate `δ₀`. On a
 pseudometric parameter space, let `δₙ n` be a Bayes rule for `π n`, and let `δ₀` and every rule
 `δ` with `R δ ≤ R δ₀` have continuous risk, integrable for each `π n`. Suppose that for every
-ball about a point there is `c > 0` with `c ≤ π n (ball)` for all large `n`. If the excess Bayes
-risk `∫ R δ₀ dπ n - ∫ R (δₙ n) dπ n` of `δ₀` tends to `0`, then `δ₀` is admissible. -/
+ball about a point there is `c > 0` in `ℝ≥0∞` with `c ≤ π n (ball)` for all large `n` (the balls
+may have infinite mass). If the excess Bayes risk `∫ R δ₀ dπ n - ∫ R (δₙ n) dπ n` of `δ₀`
+tends to `0`, then `δ₀` is admissible. -/
 theorem isAdmissibleRisk_of_blyth_of_dominating [PseudoMetricSpace Θ] [MeasurableSpace Θ]
     (R : D → Θ → ℝ) (δ₀ : D) (hR : ∀ δ, R δ ≤ R δ₀ → Continuous (R δ))
     (π : ℕ → Measure Θ) (δₙ : ℕ → D) (hbayes : ∀ n, IsBayesRule R (π n) (δₙ n))
     (hint : ∀ n δ, R δ ≤ R δ₀ → Integrable (R δ) (π n))
-    (hmass : ∀ θ, ∀ r > 0, ∃ c > 0, ∀ᶠ n in atTop, c ≤ (π n).real (Metric.ball θ r))
+    (hmass : ∀ θ, ∀ r > 0, ∃ c > (0 : ℝ≥0∞), ∀ᶠ n in atTop, c ≤ π n (Metric.ball θ r))
     (hlim : Tendsto (fun n ↦ ∫ θ, R δ₀ θ ∂π n - ∫ θ, R (δₙ n) θ ∂π n) atTop (𝓝 0)) :
     IsAdmissibleRisk R δ₀ := by
   rw [isAdmissibleRisk_iff]
@@ -152,7 +153,11 @@ theorem isAdmissibleRisk_of_blyth_of_dominating [PseudoMetricSpace Θ] [Measurab
   obtain ⟨ε, hε, hεlt⟩ := exists_between (sub_pos.2 hlt)
   obtain ⟨ρ, hρ, hball⟩ := Metric.eventually_nhds_iff_ball.1 <|
     ((hR δ₀ le_rfl).sub (hR δ' hle)).continuousAt.eventually (lt_mem_nhds hεlt)
-  obtain ⟨c, hc, hcn⟩ := hmass θ₁ ρ hρ
+  obtain ⟨c₀, hc₀, hcn⟩ := hmass θ₁ ρ hρ
+  -- a positive real lower bound `c` for the masses, which may be infinite
+  set c : ℝ := (min c₀ 1).toReal
+  have hc : 0 < c := ENNReal.toReal_pos (lt_min hc₀ one_pos).ne' (min_lt_of_right_lt
+    ENNReal.one_lt_top).ne
   have hint₀ (n : ℕ) : Integrable (R δ₀) (π n) := hint n δ₀ le_rfl
   have hint' (n : ℕ) : Integrable (R δ') (π n) := hint n δ' hle
   have hlower : ∀ᶠ n in atTop, ε * c ≤ ∫ θ, R δ₀ θ ∂π n - ∫ θ, R (δₙ n) θ ∂π n := by
@@ -161,8 +166,9 @@ theorem isAdmissibleRisk_of_blyth_of_dominating [PseudoMetricSpace Θ] [Measurab
     -- Markov's inequality for the nonnegative risk difference, on the ball
     calc ε * c ≤ ε * (π n).real {θ | ε ≤ R δ₀ θ - R δ' θ} := by
           gcongr
-          exact hn.trans (measureReal_mono (fun θ hθ ↦ (hball θ hθ).le)
-            (hdiff.measure_ge_lt_top hε).ne)
+          -- the ball lies in the superlevel set, which has finite mass by Markov's inequality
+          exact ENNReal.toReal_mono (hdiff.measure_ge_lt_top hε).ne <| (min_le_left _ _).trans <|
+            hn.trans (measure_mono fun θ hθ ↦ (hball θ hθ).le)
       _ ≤ ∫ θ, (R δ₀ θ - R δ' θ) ∂π n :=
         mul_meas_ge_le_integral_of_nonneg (ae_of_all _ fun θ ↦ sub_nonneg.2 (hle θ)) hdiff ε
       _ ≤ ∫ θ, R δ₀ θ ∂π n - ∫ θ, R (δₙ n) θ ∂π n := by
@@ -172,14 +178,14 @@ theorem isAdmissibleRisk_of_blyth_of_dominating [PseudoMetricSpace Θ] [Measurab
 
 /-- **Blyth's method.** On a pseudometric parameter space, let every rule have continuous risk,
 integrable for each of the measures `π n`, and let `δₙ n` be a Bayes rule for `π n`. Suppose that
-for every ball about a point there is `c > 0` with `c ≤ π n (ball)` for all large `n`. If the
-excess Bayes risk `∫ R δ₀ dπ n - ∫ R (δₙ n) dπ n` of `δ₀` tends to `0`, then `δ₀` is
-admissible. -/
+for every ball about a point there is `c > 0` in `ℝ≥0∞` with `c ≤ π n (ball)` for all large `n`
+(the balls may have infinite mass). If the excess Bayes risk `∫ R δ₀ dπ n - ∫ R (δₙ n) dπ n`
+of `δ₀` tends to `0`, then `δ₀` is admissible. -/
 theorem isAdmissibleRisk_of_blyth [PseudoMetricSpace Θ] [MeasurableSpace Θ]
     (R : D → Θ → ℝ) (hR : ∀ δ, Continuous (R δ))
     (π : ℕ → Measure Θ) (δₙ : ℕ → D) (hbayes : ∀ n, IsBayesRule R (π n) (δₙ n))
     (hint : ∀ n δ, Integrable (R δ) (π n))
-    (hmass : ∀ θ, ∀ r > 0, ∃ c > 0, ∀ᶠ n in atTop, c ≤ (π n).real (Metric.ball θ r))
+    (hmass : ∀ θ, ∀ r > 0, ∃ c > (0 : ℝ≥0∞), ∀ᶠ n in atTop, c ≤ π n (Metric.ball θ r))
     (δ₀ : D) (hlim : Tendsto (fun n ↦ ∫ θ, R δ₀ θ ∂π n - ∫ θ, R (δₙ n) θ ∂π n) atTop (𝓝 0)) :
     IsAdmissibleRisk R δ₀ :=
   isAdmissibleRisk_of_blyth_of_dominating R δ₀ (fun δ _ ↦ hR δ) π δₙ hbayes
