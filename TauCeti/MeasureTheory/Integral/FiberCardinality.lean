@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Set.Card
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Data.Set.Card.Arithmetic
 import Mathlib.Algebra.Order.Floor.Extended
 import Mathlib.Topology.Compactness.SigmaCompact
 import Mathlib.Topology.Separation.CountableSeparatingOn
@@ -199,5 +200,28 @@ theorem _root_.Continuous.lintegral_toENNReal_encard_fiber_comp_le {X Y Z : Type
 theorem lintegral_toENNReal_encard_fiber_id {X : Type*} [MeasurableSpace X] (μ : Measure X) :
     (∫⁻ y, (((id : X → X) ⁻¹' {y}).encard : ℝ≥0∞) ∂μ) = μ univ := by
   simp
+
+/-- Integrated fiber cardinality adds over a finite family of carriers when overlaps have null
+image and the individual fiber cardinalities are almost-everywhere measurable. -/
+theorem Measure.lintegral_toENNReal_encard_fiber_iUnion {ι X Y : Type*} [Fintype ι]
+    [MeasurableSpace Y] (μ : Measure Y) (f : X → Y) (s : ι → Set X)
+    (hmeas : ∀ i, AEMeasurable (fun y ↦ ((s i ∩ f ⁻¹' {y}).encard : ℝ≥0∞)) μ)
+    (hnull : ∀ i j, i ≠ j → μ (f '' (s i ∩ s j)) = 0) :
+    (∫⁻ y, (((⋃ i, s i) ∩ f ⁻¹' {y}).encard : ℝ≥0∞) ∂μ) =
+      ∑ i, ∫⁻ y, ((s i ∩ f ⁻¹' {y}).encard : ℝ≥0∞) ∂μ := by
+  classical
+  rw [← lintegral_finsetSum' Finset.univ (fun i _ ↦ hmeas i)]
+  apply lintegral_congr_ae
+  have hae : ∀ᵐ y ∂μ, ∀ i j, i ≠ j → y ∉ f '' (s i ∩ s j) := by
+    simp only [ae_all_iff]
+    intro i j hij
+    simpa only [ae_iff, not_not, ofPred_mem_eq] using hnull i j hij
+  filter_upwards [hae] with y hy
+  have hp : Pairwise (fun i j ↦ Disjoint (s i ∩ f ⁻¹' {y}) (s j ∩ f ⁻¹' {y})) := by
+    intro i j hij
+    refine disjoint_left.mpr fun x hi hj ↦ hy i j hij ?_
+    exact ⟨x, ⟨hi.1, hj.1⟩, mem_singleton_iff.mp hi.2⟩
+  rw [iUnion_inter, Set.encard_iUnion_of_finite hp, finsum_eq_sum_of_fintype]
+  exact _root_.map_sum ENat.toENNRealRingHom _ _
 
 end MeasureTheory
