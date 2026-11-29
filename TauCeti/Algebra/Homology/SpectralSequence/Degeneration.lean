@@ -6,21 +6,28 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.SpectralObject.HasSpectralSequence
-public import TauCeti.Algebra.Homology.SpectralSequence.Comparison
-public import TauCeti.Algebra.Homology.SpectralSequence.Stabilization.Basic
+public import TauCeti.Algebra.Homology.SpectralSequence.SerreClass
+public import TauCeti.Algebra.Homology.SpectralSequence.Tower
 
 /-!
-# Degeneration of spectral sequences
+# Vanishing and survival of objects on later pages of a spectral sequence
 
-A spectral sequence `E : SpectralSequence C c r₀` **degenerates at page `s`** (`s ≥ r₀`) if every
-differential on every page `r ≥ s` vanishes (`CategoryTheory.SpectralSequence.DegeneratesAt`). This
-implies stabilization at every position from page `s`
-(`CategoryTheory.SpectralSequence.DegeneratesAt.stabilizesAt`), and is invariant under isomorphisms
-of spectral sequences (`CategoryTheory.SpectralSequence.degeneratesAt_iff_of_iso`).
+Each page of a spectral sequence is the homology of the previous one, so its objects are
+subquotients of the objects of every earlier page. Hence an object which vanishes on some page
+vanishes on every later page (`CategoryTheory.SpectralSequence.isZero_page_X_of_le`).
+
+Conversely, suppose that on the page `r` every object joined to the position `pq` by a
+differential of some later page vanishes. Then on every later page both differentials at `pq`
+vanish, because their other ends are already zero, so `E` stabilises at `pq` from page `r`
+(`CategoryTheory.SpectralSequence.stabilisesAt_of_forall_isZero`), and
+`CategoryTheory.SpectralSequence.pageXIsoOfStabilises` identifies the object at `pq` across all
+pages `r' ≥ r`. This is how sparseness of an early page, for instance a lacunary pattern of
+nonzero total degrees, makes a spectral sequence degenerate: all differentials from the page `r`
+on vanish (`CategoryTheory.SpectralSequence.page_d_eq_zero_of_le`).
 
 For a cohomological spectral sequence starting on the page `2`, whose differentials on the page
 `r` go from `(p, q)` to `(p + r, q - r + 1)` and so raise the total degree `p + q` by one, this
-gives lacunary degeneration: if of any two positions of the page `2` whose total degrees differ
+gives the lacunary degeneration: if of any two positions of the page `2` whose total degrees differ
 by one at least one carries the zero object, every differential from the page `2` on vanishes
 (`CategoryTheory.SpectralSequence.page_d_eq_zero_of_isZero_or_isZero`), and every object of the
 page `2` survives unchanged to every later page
@@ -28,13 +35,16 @@ page `2` survives unchanged to every later page
 
 ## Main results
 
-* `CategoryTheory.SpectralSequence.DegeneratesAt`: degeneration from page `s` onward, with
-  `DegeneratesAt.mono`, `DegeneratesAt.stabilizesAt`, `degeneratesAt_iff_forall_stabilizesAt`, and
-  `degeneratesAt_iff_of_iso`.
-* `CategoryTheory.SpectralSequence.page_d_eq_zero_of_forall_isZero_page`: the differentials at a
-  position whose neighbours vanish are zero on a later page.
-* `CategoryTheory.SpectralSequence.pageXIsoOfLEOfIsZeroOfLT`: an object whose neighbours vanish up
-  to a given page survives unchanged to that page, with
+* `CategoryTheory.SpectralSequence.isZero_page_X_of_le`: a zero object stays zero on later pages.
+* `CategoryTheory.SpectralSequence.page_d_eq_zero_of_le`: a differential of a later page between
+  positions one of which is zero on an earlier page vanishes.
+* `CategoryTheory.SpectralSequence.page_d_eq_zero_of_forall_isZero_page`,
+  `CategoryTheory.SpectralSequence.page_d_eq_zero_of_forall_isZero`: the differentials at a
+  position whose neighbours vanish are zero on a later page, or on all later pages.
+* `CategoryTheory.SpectralSequence.stabilisesAt_of_forall_isZero`: an object whose neighbours
+  vanish stabilises from page `r`.
+* `CategoryTheory.SpectralSequence.pageXIsoOfLEOfIsZeroOfLT`: an object whose neighbours
+  vanish up to a given page survives unchanged up to that page, with
   `CategoryTheory.SpectralSequence.pageXIsoOfLEOfIsZeroOfLT_self` and
   `CategoryTheory.SpectralSequence.pageXIsoOfLEOfIsZeroOfLT_add_one`.
 * `CategoryTheory.SpectralSequence.page_d_eq_zero_of_isZero_or_isZero` and
@@ -54,45 +64,23 @@ namespace CategoryTheory.SpectralSequence
 open Limits
 
 variable {C κ : Type*} [Category* C] [Abelian C] {c : ℤ → ComplexShape κ} {r₀ : ℤ}
+  (E : SpectralSequence C c r₀)
 
-section Degeneration
+/-- **Zero objects stay zero.** If the object at `pq` vanishes on the page `r`, it vanishes on
+every later page `r' ≥ r`, since each page is the homology of the previous one. This is
+`CategoryTheory.SpectralSequence.prop_page_X_of_le` for the Serre class of zero objects. -/
+lemma isZero_page_X_of_le {r : ℤ} (hr : r₀ ≤ r) {pq : κ} (h : IsZero ((E.page r).X pq))
+    (r' : ℤ) (hrr' : r ≤ r') : IsZero ((E.page r' (hr.trans hrr')).X pq) :=
+  E.prop_page_X_of_le IsZero hr h r' hrr'
 
-/-- A spectral sequence `E` **degenerates at page `s`** (`s ≥ r₀`) if every differential of every
-page `r ≥ s` vanishes. -/
-structure DegeneratesAt (E : SpectralSequence C c r₀) (s : ℤ) : Prop where
-  /-- The degeneration page `s` is at least the starting page `r₀`. -/
-  le : r₀ ≤ s
-  /-- Every differential on every page `r ≥ s` vanishes. -/
-  d_eq_zero : ∀ r (hsr : s ≤ r) (i j : κ), (E.page r (le.trans hsr)).d i j = 0
-
-lemma DegeneratesAt.mono {E : SpectralSequence C c r₀} {s s' : ℤ} (h : E.DegeneratesAt s)
-    (hss' : s ≤ s') : E.DegeneratesAt s' where
-  le := h.le.trans hss'
-  d_eq_zero r hs'r i j := h.d_eq_zero r (hss'.trans hs'r) i j
-
-lemma DegeneratesAt.stabilizesAt {E : SpectralSequence C c r₀} {s : ℤ} (h : E.DegeneratesAt s)
-    (pq : κ) : E.StabilizesAt pq s where
-  le := h.le
-  dFrom_eq_zero r hsr := h.d_eq_zero r hsr pq _
-  dTo_eq_zero r hsr := h.d_eq_zero r hsr _ pq
-
-lemma degeneratesAt_iff_forall_stabilizesAt (E : SpectralSequence C c r₀) (s : ℤ) :
-    E.DegeneratesAt s ↔ r₀ ≤ s ∧ ∀ pq, E.StabilizesAt pq s := by
-  refine ⟨fun h ↦ ⟨h.le, h.stabilizesAt⟩, fun ⟨hs, h⟩ ↦ ⟨hs, fun r hsr i j ↦ ?_⟩⟩
-  exact ((E.page r (hs.trans hsr)).dFrom_eq_zero_iff i).1 ((h i).dFrom_eq_zero r hsr) j
-
-/-- Degeneration at page `s` is invariant under isomorphisms of spectral sequences. -/
-theorem degeneratesAt_iff_of_iso {E E' : SpectralSequence C c r₀} (e : E ≅ E') (s : ℤ) :
-    E.DegeneratesAt s ↔ E'.DegeneratesAt s := by
-  constructor <;> intro h <;> refine ⟨h.le, fun r hsr i j ↦ ?_⟩
-  · exact (page_d_eq_zero_iff_of_iso e r (h.le.trans hsr) i j).1 (h.d_eq_zero r hsr i j)
-  · exact (page_d_eq_zero_iff_of_iso e r (h.le.trans hsr) i j).2 (h.d_eq_zero r hsr i j)
-
-end Degeneration
-
-section BoundedSurvival
-
-variable (E : SpectralSequence C c r₀)
+/-- **Differentials into or out of zero objects vanish on later pages.** If the source or the
+target of a differential of the page `r' ≥ r` is zero on the page `r`, the differential is zero. -/
+lemma page_d_eq_zero_of_le {r : ℤ} (hr : r₀ ≤ r) {pq pq' : κ}
+    (h : IsZero ((E.page r).X pq) ∨ IsZero ((E.page r).X pq')) (r' : ℤ) (hrr' : r ≤ r') :
+    (E.page r' (hr.trans hrr')).d pq pq' = 0 := by
+  rcases h with h | h
+  · exact (E.isZero_page_X_of_le hr h r' hrr').eq_of_src _ _
+  · exact (E.isZero_page_X_of_le hr h r' hrr').eq_of_tgt _ _
 
 /-- **The differentials of one page at a position with vanishing neighbours vanish.** Suppose that
 on the page `r` every object joined to the position `pq` by a differential of the page `s ≥ r` is
@@ -107,6 +95,16 @@ lemma page_d_eq_zero_of_forall_isZero_page {r : ℤ} (hr : r₀ ≤ r) {pq : κ}
     · exact E.page_d_eq_zero_of_le hr (Or.inr (h j (Or.inl hrel))) s hrs
     · exact E.page_d_eq_zero_of_le hr (Or.inl (h i (Or.inr hrel))) s hrs
   · exact (E.page s (hr.trans hrs)).shape i j hrel
+
+/-- **Differentials at a position with vanishing neighbours vanish.** Suppose that on the page `r`
+every object joined to the position `pq` by a differential of some page `s ≥ r` is zero. Then on
+every page `s ≥ r` both differentials at `pq` vanish: either their other end is zero, or the shape
+forbids them. -/
+lemma page_d_eq_zero_of_forall_isZero {r : ℤ} (hr : r₀ ≤ r) {pq : κ}
+    (h : ∀ s, r ≤ s → ∀ pq', (c s).Rel pq pq' ∨ (c s).Rel pq' pq → IsZero ((E.page r).X pq'))
+    (s : ℤ) (hrs : r ≤ s) {i j : κ} (hij : i = pq ∨ j = pq) :
+    (E.page s (hr.trans hrs)).d i j = 0 :=
+  E.page_d_eq_zero_of_forall_isZero_page hr s hrs (h s hrs) hij
 
 /-- **Objects with vanishing neighbours survive up to a page.** Suppose that on the page `r` every
 object joined to the position `pq` by a differential of a page `s` with `r ≤ s < r'` is zero. Then
@@ -160,7 +158,17 @@ lemma pageXIsoOfLEOfIsZeroOfLT_add_one {r : ℤ} (hr : r₀ ≤ r) {pq : κ} (s 
   rw [pageXIsoOfLEOfIsZeroOfLT, Int.leInduction_add_one]
   rfl
 
-end BoundedSurvival
+/-- **Objects with vanishing neighbours stabilise.** Suppose that on the page `r` every object
+joined to the position `pq` by a differential of some page `s ≥ r` is zero. Then `E` stabilises
+at `pq` from page `r` (`CategoryTheory.SpectralSequence.StabilisesAt`), so
+`CategoryTheory.SpectralSequence.pageXIsoOfStabilises` identifies `(E.page r).X pq` with
+`(E.page r').X pq` for every `r' ≥ r`. -/
+lemma stabilisesAt_of_forall_isZero {r : ℤ} (hr : r₀ ≤ r) {pq : κ}
+    (h : ∀ s, r ≤ s → ∀ pq', (c s).Rel pq pq' ∨ (c s).Rel pq' pq → IsZero ((E.page r).X pq')) :
+    E.StabilisesAt pq r hr :=
+  (E.stabilisesAt_iff_forall_d_eq_zero pq r hr).mpr fun s hrs _pq' ↦
+    ⟨E.page_d_eq_zero_of_forall_isZero hr h s hrs (Or.inl rfl),
+     E.page_d_eq_zero_of_forall_isZero hr h s hrs (Or.inr rfl)⟩
 
 section Cohomological
 
@@ -190,7 +198,7 @@ lemma nonempty_page_X_iso_page_two_X_of_isZero_or_isZero {pq : ℤ × ℤ}
   by_cases hpq : IsZero ((E.page 2).X pq)
   · exact ⟨(E.isZero_page_X_of_le le_rfl hpq r hr).iso hpq⟩
   -- Otherwise every object joined to `pq` by a differential vanishes, so `pq` survives.
-  refine ⟨(E.pageXIsoOfStabilizesAt (E.stabilizesAt_of_forall_isZero le_rfl
+  refine ⟨(E.pageXIsoOfStabilises pq 2 le_rfl (E.stabilisesAt_of_forall_isZero le_rfl
     fun s hs pq' hpq' ↦ (h pq' ?_).resolve_left hpq) r hr).symm⟩
   exact hpq'.imp (fun hrel ↦ Abelian.SpectralObject.coreE₂Cohomological.hc s _ _ hrel hs)
     (fun hrel ↦ Abelian.SpectralObject.coreE₂Cohomological.hc s _ _ hrel hs)

@@ -22,13 +22,11 @@ a quasi-isomorphism when every `e i ≫ K.homologyπ i` is an isomorphism
 (`HomologicalComplex.quasiIso_fromGraded`). Such morphisms are the first step in the
 construction of resolutions by attaching cells.
 
-More generally, `K.dFrom i = 0` (`K.dTo j = 0`) holds precisely when every differential leaving
-`i` (entering `j`) vanishes (`HomologicalComplex.dFrom_eq_zero_iff`,
-`HomologicalComplex.dTo_eq_zero_iff`), and the homology of any complex in a degree where both
-differentials vanish is the term in that degree (`HomologicalComplex.XIsoHomologyOfDEqZero`), so it
-is projective when that term is (`HomologicalComplex.projective_homology_of_d_eq_zero`). These
-identifications are natural (`HomologicalComplex.XIsoHomologyOfDEqZero_hom_naturality`), so a
-quasi-isomorphism between complexes with zero differentials is an isomorphism
+More generally, the homology of any complex in a degree where both differentials vanish is the
+term in that degree (`HomologicalComplex.XIsoHomologyOfDEqZero`), so it is projective when that
+term is (`HomologicalComplex.projective_homology_of_d_eq_zero`).  These identifications are
+natural (`HomologicalComplex.XIsoHomologyOfDEqZero_hom_naturality`), so a quasi-isomorphism
+between complexes with zero differentials is an isomorphism
 (`HomologicalComplex.isIso_of_quasiIso_of_d_eq_zero`).
 -/
 
@@ -80,24 +78,6 @@ instance hasHomology_graded (E : ι → C) (i : ι) : (graded c E).HasHomology i
 
 variable {c}
 
-/-- The leaving differential `K.dFrom i` vanishes if and only if every differential leaving `i`
-vanishes. -/
-lemma dFrom_eq_zero_iff (K : HomologicalComplex C c) (i : ι) :
-    K.dFrom i = 0 ↔ ∀ j, K.d i j = 0 := by
-  refine ⟨fun h j ↦ ?_, fun h ↦ h (c.next i)⟩
-  by_cases hrel : c.Rel i j
-  · rw [← K.dFrom_comp_xNextIso hrel, h, zero_comp]
-  · exact K.shape i j hrel
-
-/-- The entering differential `K.dTo j` vanishes if and only if every differential entering `j`
-vanishes. -/
-lemma dTo_eq_zero_iff (K : HomologicalComplex C c) (j : ι) :
-    K.dTo j = 0 ↔ ∀ i, K.d i j = 0 := by
-  refine ⟨fun h i ↦ ?_, fun h ↦ h (c.prev j)⟩
-  by_cases hrel : c.Rel i j
-  · rw [← K.xPrevIso_comp_dTo hrel, h, comp_zero]
-  · exact K.shape i j hrel
-
 /-- If the differentials into and out of degree `i` vanish, the term in degree `i` is isomorphic
 to the homology in degree `i`: every element is a cycle, and none but zero is a boundary. -/
 def XIsoHomologyOfDEqZero (K : HomologicalComplex C c) (i : ι) [K.HasHomology i]
@@ -122,21 +102,31 @@ lemma XIsoHomologyOfDEqZero_inv (K : HomologicalComplex C c) (i : ι) [K.HasHomo
       K.iCycles i := by
   simp [XIsoHomologyOfDEqZero]
 
-/-- In a degree where both differentials vanish, `XIsoHomologyOfDEqZero` agrees with the
-short-complex zero-differential comparison `(K.sc i).cyclesIsoX₂` and `(K.sc i).asIsoHomologyπ`. -/
+/-- `𝟙 (K.X i)` is definitionally `𝟙 (K.sc i).X₂` since `K.X i` is definitionally `(K.sc i).X₂`.
+-/
+private lemma id_X_eq_id_sc_X₂ (K : HomologicalComplex C c) (i : ι) :
+    𝟙 (K.X i) = 𝟙 (K.sc i).X₂ := rfl
+
+/-- `K.iCycles i` is definitionally `(K.sc i).iCycles`. -/
+private lemma iCycles_eq_sc (K : HomologicalComplex C c) (i : ι) [K.HasHomology i] :
+    K.iCycles i = (K.sc i).iCycles := rfl
+
+/-- `K.homologyπ i` is definitionally `(K.sc i).homologyπ`. -/
+private lemma homologyπ_eq_sc (K : HomologicalComplex C c) (i : ι) [K.HasHomology i] :
+    K.homologyπ i = (K.sc i).homologyπ := rfl
+
+/-- `K.XIsoHomologyOfDEqZero i h₁ h₂` agrees with `(cyclesIsoX₂ _).symm ≪≫ asIsoHomologyπ _` on
+`K.sc i`. -/
 lemma XIsoHomologyOfDEqZero_eq_shortComplex (K : HomologicalComplex C c) (i : ι)
     [K.HasHomology i] (h₁ : K.d (c.prev i) i = 0) (h₂ : K.d i (c.next i) = 0) :
     K.XIsoHomologyOfDEqZero i h₁ h₂ =
       ((K.sc i).cyclesIsoX₂ h₂).symm ≪≫ (K.sc i).asIsoHomologyπ h₁ := by
   ext
-  rw [XIsoHomologyOfDEqZero_hom, Iso.trans_hom, Iso.symm_hom, ShortComplex.asIsoHomologyπ_hom]
-  have hi : (K.sc i).iCycles = K.iCycles i := rfl
-  have hπ : (K.sc i).homologyπ = K.homologyπ i := rfl
-  have hcyc : (K.iCyclesIso i (c.next i) rfl h₂).inv = ((K.sc i).cyclesIsoX₂ h₂).inv := by
-    rw [← cancel_mono (K.iCycles i), iCyclesIso_inv_hom_id, ← hi,
-      ShortComplex.cyclesIsoX₂_inv_hom_id]
-    rfl
-  rw [hcyc, hπ]
+  have hinj : (K.iCyclesIso i (c.next i) rfl h₂).inv = ((K.sc i).cyclesIsoX₂ h₂).inv := by
+    rw [← cancel_mono (K.sc i).iCycles, ShortComplex.cyclesIsoX₂_inv_hom_id,
+      ← iCycles_eq_sc, K.iCyclesIso_inv_hom_id, id_X_eq_id_sc_X₂]
+  rw [XIsoHomologyOfDEqZero_hom, Iso.trans_hom, Iso.symm_hom, ShortComplex.asIsoHomologyπ_hom,
+    hinj, homologyπ_eq_sc]
 
 /-- If the differentials into and out of degree `i` vanish, the homology in degree `i` is the
 term in degree `i`, so it is projective when that term is. -/

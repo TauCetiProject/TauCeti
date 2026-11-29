@@ -108,12 +108,16 @@ section PullbackExists
 
 variable {X Y : C}
 
+/-- A subobject `X'` lies below the pullback of `Y'` along `f` if and only if `X'.arrow ≫ f`
+factors through `Y'`. -/
 lemma le_pullback_iff (f : X ⟶ Y) (X' : Subobject X) (Y' : Subobject Y) :
     X' ≤ (pullback f).obj Y' ↔ Y'.Factors (X'.arrow ≫ f) := by
   refine ⟨fun h ↦ (pullback_factors_iff f Y' X'.arrow).mp
     (factors_of_le X'.arrow h (factors_self X')), fun h ↦ ?_⟩
   exact le_pullback_of_comm f (Y'.factorThru (X'.arrow ≫ f) h) (Y'.factorThru_arrow _ h)
 
+/-- The direct image of `X'` along `f` lies below `Y'` if and only if `X'.arrow ≫ f` factors
+through `Y'`. -/
 lemma exists_le_iff [HasImages C] (f : X ⟶ Y) (X' : Subobject X) (Y' : Subobject Y) :
     («exists» f).obj X' ≤ Y' ↔ Y'.Factors (X'.arrow ≫ f) :=
   ((existsPullbackAdj f).gc X' Y').trans (le_pullback_iff f X' Y')
