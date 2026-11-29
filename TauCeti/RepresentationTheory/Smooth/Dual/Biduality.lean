@@ -27,6 +27,8 @@ points and evaluation into the smooth bidual is bijective exactly for admissible
 
 * J. Bernstein, *Representations of p-adic groups*, Chapter I, §2.2, Propositions 6–7.
 * C. J. Bushnell and G. Henniart, *The local Langlands conjecture for GL(2)*, §§2.8–2.9.
+* Mathlib's `Module.instFiniteDimensionalOfIsReflexive` supplies the converse in the algebraic
+  bidual criterion used here and in `Representation.smoothDualEval_surjective_iff`.
 -/
 
 public section
@@ -145,9 +147,8 @@ variable {k V : Type*} [Field k] [AddCommGroup V] [Module k V] (ρ : Representat
 
 /-- For a smooth representation over a field, smooth bidual evaluation is surjective on the fixed
 vectors of a compact open subgroup of invertible pro-order exactly when that fixed space is
-finite-dimensional. As in `Representation.smoothDualEval_surjective_iff`, this uses
-`Module.instFiniteDimensionalOfIsReflexive` for the converse after comparison with algebraic
-bidual evaluation. -/
+finite-dimensional. See also `Representation.smoothDualEval_surjective_iff` for the
+common-open-kernel case. -/
 theorem smoothDualEval_invariantsMap_surjective_iff (U : OpenSubgroup G) [CompactSpace U]
     (hU : TauCeti.HasUnitProOrder k U) :
     Function.Surjective ((ρ.smoothDualEval.res U.toSubgroup.subtype).invariantsMap
