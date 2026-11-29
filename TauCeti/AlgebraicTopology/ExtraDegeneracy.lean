@@ -1,0 +1,97 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.AlgebraicTopology.ExtraDegeneracy
+
+/-!
+# Naturality of extra degeneracies on constant simplicial objects
+
+This file supplements `Mathlib.AlgebraicTopology.ExtraDegeneracy` with:
+* `ExtraDegeneracy.const_homotopyEquiv_hom`, `ExtraDegeneracy.const_homotopyEquiv_inv`,
+  `ExtraDegeneracy.const_homotopyEquiv_inv_naturality`: component formulas and naturality for the
+  homotopy equivalence `(ExtraDegeneracy.const X).homotopyEquiv`.
+* `ExtraDegeneracy.constAugment`, `ExtraDegeneracy.constSection`,
+  `ExtraDegeneracy.constSection_comp_constAugment`: the natural retraction of
+  `SimplicialObject.const C ⋙ alternatingFaceMapComplex C` onto `ChainComplex.single₀ C`.
+-/
+
+public noncomputable section
+
+universe v u
+
+open CategoryTheory Limits
+
+namespace CategoryTheory.SimplicialObject.Augmented.ExtraDegeneracy
+
+/-- The forward map of `(ExtraDegeneracy.const X).homotopyEquiv` is the canonical augmentation
+`AlternatingFaceMapComplex.ε.app (SimplicialObject.Augmented.const.obj X)`. -/
+@[simp]
+lemma const_homotopyEquiv_hom {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C]
+    (X : C) : (const X).homotopyEquiv.hom =
+      AlgebraicTopology.AlternatingFaceMapComplex.ε.app
+        (SimplicialObject.Augmented.const.obj X) := rfl
+
+/-- The backward map of `(ExtraDegeneracy.const X).homotopyEquiv` is the canonical section
+`(ChainComplex.fromSingle₀Equiv _ X).symm (𝟙 X)`. -/
+@[simp]
+lemma const_homotopyEquiv_inv {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C]
+    (X : C) : (const X).homotopyEquiv.inv = (ChainComplex.fromSingle₀Equiv
+      ((AlgebraicTopology.alternatingFaceMapComplex C).obj
+        ((SimplicialObject.const C).obj X)) X).symm (𝟙 X) := rfl
+
+/-- Naturality of the inverse homotopy equivalence `(ExtraDegeneracy.const X).homotopyEquiv.inv`
+with respect to morphisms `f : X ⟶ Y`. -/
+@[reassoc]
+lemma const_homotopyEquiv_inv_naturality {C : Type u} [Category.{v} C] [Preadditive C]
+    [HasZeroObject C] {X Y : C} (f : X ⟶ Y) :
+    (ChainComplex.single₀ C).map f ≫ (const Y).homotopyEquiv.inv = (const X).homotopyEquiv.inv ≫
+      (AlgebraicTopology.alternatingFaceMapComplex C).map ((SimplicialObject.const C).map f) := by
+  ext; erw [HomologicalComplex.comp_f, HomologicalComplex.comp_f]
+  simp only [const_homotopyEquiv_inv]
+  rw [ChainComplex.fromSingle₀Equiv_symm_apply_f_zero,
+    ChainComplex.fromSingle₀Equiv_symm_apply_f_zero]
+  simp only [ChainComplex.single₀_map_f_zero]; erw [Category.comp_id, Category.id_comp]; rfl
+
+/-- The natural augmentation from the alternating face map complex of a constant simplicial
+object to `ChainComplex.single₀`. -/
+def constAugment {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] :
+    SimplicialObject.const C ⋙ AlgebraicTopology.alternatingFaceMapComplex C ⟶
+      ChainComplex.single₀ C :=
+  Functor.whiskerLeft SimplicialObject.Augmented.const AlgebraicTopology.AlternatingFaceMapComplex.ε
+
+/-- At `X : C`, `constAugment` evaluates to the canonical augmentation on `const.obj X`. -/
+@[simp]
+lemma constAugment_app {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] (X : C) :
+    (constAugment (C := C)).app X =
+      AlgebraicTopology.AlternatingFaceMapComplex.ε.app
+        (SimplicialObject.Augmented.const.obj X) := (rfl)
+
+/-- The natural section from `ChainComplex.single₀` into the alternating face map complex of a
+constant simplicial object, given componentwise by `(ExtraDegeneracy.const X).homotopyEquiv.inv`. -/
+def constSection {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] :
+    ChainComplex.single₀ C ⟶
+      SimplicialObject.const C ⋙ AlgebraicTopology.alternatingFaceMapComplex C where
+  app X := (const X).homotopyEquiv.inv
+  naturality _ _ f := const_homotopyEquiv_inv_naturality f
+
+/-- At `X : C`, `constSection` evaluates to `(ChainComplex.fromSingle₀Equiv _ X).symm (𝟙 X)`. -/
+@[simp]
+lemma constSection_app {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] (X : C) :
+    (constSection (C := C)).app X = (ChainComplex.fromSingle₀Equiv
+      ((AlgebraicTopology.alternatingFaceMapComplex C).obj
+        ((SimplicialObject.const C).obj X)) X).symm (𝟙 X) := (rfl)
+
+/-- `constSection` is a right inverse to `constAugment`. -/
+@[reassoc (attr := simp)]
+lemma constSection_comp_constAugment {C : Type u} [Category.{v} C] [Preadditive C]
+    [HasZeroObject C] : (constSection (C := C)) ≫ constAugment = 𝟙 (ChainComplex.single₀ C) := by
+  refine NatTrans.ext (funext fun X ↦ ?_); ext
+  rw [NatTrans.comp_app, HomologicalComplex.comp_f, constSection_app, constAugment_app,
+    ChainComplex.fromSingle₀Equiv_symm_apply_f_zero,
+    AlgebraicTopology.AlternatingFaceMapComplex.ε_app_f_zero]; simp
+
+end CategoryTheory.SimplicialObject.Augmented.ExtraDegeneracy

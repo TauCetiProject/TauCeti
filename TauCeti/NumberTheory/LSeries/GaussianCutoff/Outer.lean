@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LSeries.GaussianCutoff.Basic
+public import TauCeti.NumberTheory.LSeries.GaussianCutoff
 
 /-!
 # The two outer ranges of a Gaussian cutoff
@@ -28,7 +28,7 @@ open Complex Finset
 
 namespace TauCeti.LSeries
 
--- Both outer estimates cancel the reciprocal Gaussian factors and widen the reference sum.
+-- Both outer estimates bound the reference factor by one and widen the reference sum.
 private theorem norm_gaussian_mul_tsum_term_le (a : ℕ → ℂ) (S : Set ℕ) {X U : ℝ} {z : ℂ}
     (hz : ‖(X : ℂ) * z‖ = 1) (hU : X ^ 2 ≤ U)
     (hcut : ∀ n ∈ S, (Real.log n - (U + gaussianShift X z)) * (U⁻¹ - z.re) ≤ 0)
@@ -39,21 +39,12 @@ private theorem norm_gaussian_mul_tsum_term_le (a : ℕ → ℂ) (S : Set ℕ) {
   let b (n : ℕ) := ‖_root_.LSeries.term a (1 + (U⁻¹ : ℝ)) n‖
   have hb : Summable b := href.norm
   have hS := hb.subtype (· ∈ S)
-  obtain ⟨L, hL, hn⟩ := exists_hasSum_term_gaussian_bound a S hz hU hcut hS.hasSum
-  let w : ℂ := (U : ℂ) * z + (X : ℂ) / 4 * (1 + X * z) ^ 2 - 2
-  have hneg : (2 - U * z - (X : ℂ) / 4 * (1 + X * z) ^ 2).re = -w.re := by
-    rw [← neg_re]
-    congr 1
-    dsimp only [w]
-    ring
-  rw [hL.tsum_eq, norm_mul, Complex.norm_exp]
-  calc
-    _ ≤ Real.exp w.re * (Real.exp (-w.re) * ∑' n : S, b n) :=
-      mul_le_mul_of_nonneg_left (hneg ▸ hn) (Real.exp_pos _).le
-    _ = ∑' n : S, b n := by rw [← mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, one_mul]
-    _ ≤ ∑' n, b n :=
-      hS.tsum_le_tsum_of_inj Subtype.val Subtype.coe_injective
-        (fun _ _ ↦ norm_nonneg _) (fun _ ↦ le_rfl) hb
+  obtain ⟨L, hL, hn⟩ := exists_hasSum_term_gaussian_bound a S hz hcut hS.hasSum
+  rw [hL.tsum_eq]
+  refine hn.trans ((mul_le_of_le_one_left (tsum_nonneg fun _ ↦ norm_nonneg _)
+    (exp_gaussianShift_mul_inv_le_one hz.le hU)).trans ?_)
+  exact hS.tsum_le_tsum_of_inj Subtype.val Subtype.coe_injective
+    (fun _ _ ↦ norm_nonneg _) (fun _ ↦ le_rfl) hb
 
 /-- On the arc `Re z ≤ 1 / U`, the Gaussian-weighted Dirichlet polynomial of indices strictly
 below `exp U` is bounded by the full absolute series at `1 + 1 / U`. -/
