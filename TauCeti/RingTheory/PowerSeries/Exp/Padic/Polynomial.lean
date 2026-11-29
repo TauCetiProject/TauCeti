@@ -12,11 +12,10 @@ public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import TauCeti.Algebra.Polynomial.ExpDerivFactor
 public import TauCeti.RingTheory.PowerSeries.Exp.Derivative
 import Mathlib.Algebra.Algebra.Rat
-import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import TauCeti.NumberTheory.Padics.Exp.Basic
+import TauCeti.RingTheory.PowerSeries.Entire.Eval
 import TauCeti.RingTheory.PowerSeries.Exp.Eval
 import TauCeti.RingTheory.PowerSeries.Exp.Padic.Basic
-import TauCeti.RingTheory.PowerSeries.GaussNorm
 
 /-!
 # Exponential polynomials over `p`-adic algebras
@@ -28,9 +27,9 @@ algebra structure `[Algebra ℚ A]` used by `PowerSeries.exp`), the exponential 
 `r`-weighted coefficient bounds and analytic evaluations for `Q(X) exp(ψ X)` and its formal
 derivatives:
 
-* Over an ultrametric seminormed commutative `ℚ_[p]`-algebra `A` with `‖(1 : A)‖ = 1`, if
-  `‖Q.coeff j‖ * r ^ j ≤ M` for all `j` and `‖ψ‖ * r ≤ p ^ (-1 / (p - 1))` (with `r ≥ 0`), then
-  the coefficients of `Q(X) exp(ψ X)` satisfy the same `r`-weighted bound `M`
+* Over an ultrametric seminormed commutative `ℚ_[p]`-algebra `A`, if `‖Q.coeff j‖ * r ^ j ≤ M` for
+  all `j` and `‖ψ‖ * r ≤ p ^ (-1 / (p - 1))` (with `r ≥ 0`), then the coefficients of
+  `Q(X) exp(ψ X)` satisfy the same `r`-weighted bound `M`
   (`PowerSeries.norm_coeff_coe_mul_rescale_exp_mul_pow_le`), and for `r > 0` those of its `m`-th
   formal derivative satisfy the bound `max r⁻¹ ‖ψ‖ ^ m * M`
   (`PowerSeries.norm_coeff_iterate_derivative_coe_mul_rescale_exp_mul_pow_le`).
@@ -75,7 +74,7 @@ variable {p : ℕ} [hp : Fact p.Prime]
 section SeminormedCommRing
 
 -- Retain the caller's rational algebra structure, which occurs in `PowerSeries.exp`.
-variable {A : Type*} [SeminormedCommRing A] [NormOneClass A] [IsUltrametricDist A]
+variable {A : Type*} [SeminormedCommRing A] [IsUltrametricDist A]
   [Algebra ℚ A] [NormedAlgebra ℚ_[p] A]
 
 /-- **Coefficient bound for a `p`-adic exponential polynomial.** If `‖Q.coeff j‖ * r ^ j ≤ M` for
@@ -85,22 +84,34 @@ theorem norm_coeff_coe_mul_rescale_exp_mul_pow_le {Q : A[X]} {ψ : A}
     {r M : ℝ} (hr : 0 ≤ r) (hQ : ∀ j, ‖Q.coeff j‖ * r ^ j ≤ M)
     (hψ : ‖ψ‖ * r ≤ (p : ℝ) ^ (-((p : ℝ) - 1)⁻¹)) (k : ℕ) :
     ‖coeff k ((Q : PowerSeries A) * rescale ψ (exp A))‖ * r ^ k ≤ M := by
-  have hQ_has : (Q : PowerSeries A).HasGaussNorm norm r :=
-    ⟨M, Set.forall_mem_range.mpr fun j ↦ by simpa [Polynomial.coeff_coe] using hQ j⟩
-  have hQ_le : (Q : PowerSeries A).gaussNorm norm r ≤ M := by
-    rw [gaussNorm_eq]
-    exact ciSup_le fun j ↦ by simpa [Polynomial.coeff_coe] using hQ j
-  have hψ' : ‖ψ‖ * r ≤ (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹) := by simpa using hψ
-  have hE_has : (rescale ψ (exp A)).HasGaussNorm norm r := hasGaussNorm_rescale_exp hr hψ'
-  have hE_eq : (rescale ψ (exp A)).gaussNorm norm r = 1 := gaussNorm_rescale_exp hr hψ'
-  calc
-    ‖coeff k ((Q : PowerSeries A) * rescale ψ (exp A))‖ * r ^ k
-        ≤ ((Q : PowerSeries A) * rescale ψ (exp A)).gaussNorm norm r :=
-          le_gaussNorm norm r _ (TauCeti.PowerSeries.hasGaussNorm_mul hr hQ_has hE_has) k
-    _ ≤ (Q : PowerSeries A).gaussNorm norm r * (rescale ψ (exp A)).gaussNorm norm r :=
-          TauCeti.PowerSeries.gaussNorm_mul_le hr hQ_has hE_has
-    _ = (Q : PowerSeries A).gaussNorm norm r := by rw [hE_eq, mul_one]
-    _ ≤ M := hQ_le
+  have hpos : 0 < (p : ℝ) ^ ((p - 1 : ℝ)⁻¹) :=
+    Real.rpow_pos_of_pos (by exact_mod_cast hp.out.pos) _
+  have hratio : (p : ℝ) ^ ((p - 1 : ℝ)⁻¹) * ‖ψ‖ * r ≤ 1 := by
+    rw [Real.rpow_neg (by positivity : (0 : ℝ) ≤ p)] at hψ
+    simpa only [← mul_assoc, mul_inv_cancel₀ hpos.ne'] using mul_le_mul_of_nonneg_left hψ hpos.le
+  have hne := Finset.HasAntidiagonal.nonempty_antidiagonal k
+  rw [coeff_mul]
+  refine (mul_le_mul_of_nonneg_right (hne.norm_sum_le_sup'_norm _) (pow_nonneg hr k)).trans ?_
+  rw [Finset.sup'_mul₀ (pow_nonneg hr k)]
+  refine Finset.sup'_le hne _ fun q hq ↦ ?_
+  rw [← Finset.mem_antidiagonal.mp hq, pow_add]
+  rcases eq_or_ne q.2 0 with hq2 | hq2
+  · simp only [hq2, coeff_zero_eq_constantCoeff, constantCoeff_rescale, constantCoeff_exp,
+      mul_one, pow_zero]
+    simpa [Polynomial.coeff_coe] using hQ q.1
+  · calc
+      ‖coeff q.1 (Q : PowerSeries A) * coeff q.2 (rescale ψ (exp A))‖ * (r ^ q.1 * r ^ q.2)
+          ≤ ‖coeff q.1 (Q : PowerSeries A)‖ * ‖coeff q.2 (rescale ψ (exp A))‖ *
+              (r ^ q.1 * r ^ q.2) :=
+            mul_le_mul_of_nonneg_right (norm_mul_le _ _) (by positivity)
+      _ = (‖Q.coeff q.1‖ * r ^ q.1) * (‖coeff q.2 (rescale ψ (exp A))‖ * r ^ q.2) := by
+          simp only [Polynomial.coeff_coe]; ring
+      _ ≤ M * 1 := by
+          refine mul_le_mul (hQ q.1) ?_ (by positivity)
+            ((mul_nonneg (norm_nonneg _) (pow_nonneg hr 0)).trans (hQ 0))
+          exact (norm_coeff_rescale_exp_mul_pow_le_of_ne_zero ψ hr hq2).trans
+            (pow_le_one₀ (by positivity) hratio)
+      _ = M := mul_one M
 
 /-- Weighted coefficient bound for the `m`-th formal derivative of a `p`-adic exponential
 polynomial `Q(X) exp(ψ X)`: if `0 < r`, `‖ψ‖ * r ≤ p ^ (-1 / (p - 1))`, and
@@ -130,9 +141,7 @@ theorem hasSum_coeff_coe_mul_rescale_exp (Q : A[X]) {ψ x : A}
     HasSum (fun k => coeff k ((Q : PowerSeries A) * rescale ψ (exp A)) * x ^ k)
       (Q.eval x * NormedSpace.exp (ψ * x)) := by
   have hf_norm : Summable fun i => ‖coeff i (Q : PowerSeries A) • x ^ i‖ :=
-    summable_of_ne_finset_zero (s := Finset.range (Q.natDegree + 1)) fun i hi => by
-      simp only [Finset.mem_range, not_lt] at hi
-      simp [Polynomial.coeff_eq_zero_of_natDegree_lt hi]
+    (isEntire_coe Q).summable_norm_smul_pow x
   have hmem : ψ * x ∈ Metric.eball (0 : A) (NormedSpace.expSeries ℚ_[p] A).radius :=
     TauCeti.PadicExp.mem_eball_expSeries_of_norm_lt (K := ℚ_[p])
       (by simpa [TauCeti.amiceRadius_zero] using h)
@@ -143,15 +152,8 @@ theorem hasSum_coeff_coe_mul_rescale_exp (Q : A[X]) {ψ x : A}
       ← RingHom.map_rat_algebraMap (algebraMap ℚ_[p] A), Algebra.smul_def, map_inv₀,
       map_natCast, one_div, mul_pow]
     ring
-  have hmul : Summable fun k => ‖coeff k ((Q : PowerSeries A) * rescale ψ (exp A)) • x ^ k‖ := by
-    refine (summable_norm_sum_mul_antidiagonal_of_summable_norm hf_norm hg_norm).congr fun k => ?_
-    apply congrArg norm
-    rw [coeff_mul, Finset.sum_smul]
-    exact Finset.sum_congr rfl fun p hp => by
-      rw [← Finset.mem_antidiagonal.mp hp, pow_add, smul_mul_smul_comm]
-  have hsum := hasSum_evalAt_of_summable_norm hmul
-  rw [evalAt_mul_of_summable_norm hf_norm hg_norm, evalAt_coe, Polynomial.coe_aeval_eq_eval,
-    evalAt_rescale, smul_eq_mul, evalAt_exp] at hsum
+  have hsum := hasSum_evalAt_mul_of_summable_norm hf_norm hg_norm
+  rw [evalAt_coe, Polynomial.coe_aeval_eq_eval, evalAt_rescale, smul_eq_mul, evalAt_exp] at hsum
   simpa only [smul_eq_mul] using hsum
 
 /-- Inside `‖ψ * x‖ < p ^ (-1 / (p - 1))`, the `m`-th formal derivative of `Q(X) exp(ψ X)`

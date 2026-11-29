@@ -25,9 +25,10 @@ The integers `n!` converge to zero at every finite place, although none is zero.
 one sequence of rational parameters that simultaneously contracts every local unipotent
 one-parameter subgroup. Divisibility by each fixed prime power suffices for the convergence.
 
-Legendre's formula also bounds the `p`-adic norm of `n!` below by `p ^ (-n / (p - 1))` (and by
-`p ^ (-(n - 1) / (p - 1))` for `n ≠ 0` in `TauCeti.amiceRadius_zero_pow_sub_one_le_norm_factorial`),
-with equality along `n = p ^ k`. Transferring these estimates along `algebraMap ℚ_[p] K` yields
+Legendre's formula also bounds the `p`-adic norm of `n!` below by `p ^ (-n / (p - 1))`, and for
+`n ≠ 0` by the sharper bound `p ^ (-(n - 1) / (p - 1))`
+(`TauCeti.amiceRadius_zero_pow_sub_one_le_norm_factorial`), where the sharper bound is attained
+along `n = p ^ k`. Transferring these estimates along `algebraMap ℚ_[p] K` yields
 factorial and inverse-factorial norm bounds in any normed algebra or normed division algebra over
 `ℚ_[p]`, including weighted estimates at the critical radius `p ^ (-1 / (p - 1))`.
 
@@ -51,7 +52,6 @@ factorial and inverse-factorial norm bounds in any normed algebra or normed divi
   `v_p(∏ᵢ κᵢ!) ≥ |κ| / (p - 1) - #supp(κ) (⌊log_p |κ|⌋ + 1)`, and the weaker form with
   `log_p max(|κ|, 1) + 1`.
 * `Padic.norm_factorial_mul`: `‖(p k)!‖ = p ^ (-k) ‖k!‖` in `ℚ_[p]`, by Legendre's formula.
-* `Padic.rpow_neg_div_le_norm_factorial`: `p ^ (-n / (p - 1)) ≤ ‖n!‖` in `ℚ_[p]`.
 * `Padic.norm_factorial_le_rpow_log_add_one_sub_div`: the upper bound
   `‖n!‖ ≤ p ^ (Nat.log p n + 1 - n / (p - 1))` in `ℚ_[p]`, from
   `TauCeti.div_sub_log_le_multiplicity_factorial` and `Padic.norm_natCast_eq_rpow`.
@@ -252,14 +252,6 @@ open Nat
 
 variable {p : ℕ} [Fact p.Prime]
 
-/-- The norm of `n!` in `ℚ_[p]` is bounded below by `p ^ (-n / (p - 1))`, by Legendre's
-formula. This gives the factorial denominator bound for the p-adic exponential. -/
-theorem rpow_neg_div_le_norm_factorial (n : ℕ) :
-    (p : ℝ) ^ (-((n : ℝ) / ((p : ℝ) - 1))) ≤ ‖(n ! : ℚ_[p])‖ := by
-  rw [norm_natCast_eq_rpow (factorial_ne_zero _), Nat.padicValNat_def]
-  exact Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast (Fact.out : p.Prime).one_le)
-    (neg_le_neg (TauCeti.multiplicity_factorial_le_div p n))
-
 /-- The norm of `n!` in `ℚ_[p]` is bounded above by `p ^ (Nat.log p n + 1 - n / (p - 1))`,
 by Legendre's bound with the number of base-`p` digits. This includes `n = 0`, since
 `Nat.log p 0 = 0`. -/
@@ -307,8 +299,10 @@ variable {p : ℕ} [hp : Fact p.Prime] {K : Type*} [SeminormedRing K] [NormOneCl
 `‖(1 : K)‖ = 1`. -/
 theorem rpow_neg_div_le_norm_factorial (n : ℕ) :
     (p : ℝ) ^ (-((n : ℝ) / ((p : ℝ) - 1))) ≤ ‖(n ! : K)‖ := by
-  rw [TauCeti.norm_natCast_eq_norm_padic (p := p)]
-  exact Padic.rpow_neg_div_le_norm_factorial n
+  rw [TauCeti.norm_natCast_eq_norm_padic (p := p),
+    Padic.norm_natCast_eq_rpow (Nat.factorial_ne_zero _), Nat.padicValNat_def]
+  exact Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast (Fact.out : p.Prime).one_le)
+    (neg_le_neg (TauCeti.multiplicity_factorial_le_div p n))
 
 /-- Exact norm of `(p ^ k)!` in any seminormed `ℚ_[p]`-algebra with `‖(1 : K)‖ = 1`: since
 `p ^ k` has base-`p` digit sum `1`, `‖((p ^ k)! : K)‖ = p ^ (-((p ^ k - 1) / (p - 1)))`. -/

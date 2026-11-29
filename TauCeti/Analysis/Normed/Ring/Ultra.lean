@@ -15,6 +15,7 @@ import Mathlib.Data.Nat.Choose.Factorization
 import Mathlib.RingTheory.Ideal.Operations
 import Mathlib.RingTheory.Ideal.Quotient.Defs
 import TauCeti.Algebra.Group.ForwardDiff
+import TauCeti.Algebra.Order.Ring.PowSubPow
 import TauCeti.Algebra.Polynomial.Eval.Nonarchimedean
 import TauCeti.Analysis.Normed.Ring.Basic
 
@@ -492,26 +493,10 @@ theorem norm_pow_sub_one_le_norm_sub_one {R : Type*} [SeminormedRing R] [IsUltra
 the statement includes `n = 0`. -/
 theorem norm_pow_sub_pow_le {R : Type*} [SeminormedRing R] [IsUltrametricDist R]
     (x y : R) (n : ℕ) :
-    ‖x ^ n - y ^ n‖ ≤ max ‖x‖ ‖y‖ ^ (n - 1) * ‖x - y‖ := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rcases n with _ | n
-    · simp
-    simp only [Nat.add_sub_cancel] at ih ⊢
-    have hid : x ^ (n + 2) - y ^ (n + 2) =
-        x ^ (n + 1) * (x - y) + (x ^ (n + 1) - y ^ (n + 1)) * y := by
-      rw [mul_sub, sub_mul, sub_add_sub_cancel, ← pow_succ, ← pow_succ]
-    rw [hid]
-    refine (IsUltrametricDist.norm_add_le_max _ _).trans (max_le ?_ ?_)
-    · calc
-        ‖x ^ (n + 1) * (x - y)‖ ≤ ‖x ^ (n + 1)‖ * ‖x - y‖ := norm_mul_le _ _
-        _ ≤ ‖x‖ ^ (n + 1) * ‖x - y‖ := by gcongr; exact norm_pow_le' x (Nat.succ_pos n)
-        _ ≤ max ‖x‖ ‖y‖ ^ (n + 1) * ‖x - y‖ := by gcongr; exact le_max_left _ _
-    · calc
-        ‖(x ^ (n + 1) - y ^ (n + 1)) * y‖ ≤ ‖x ^ (n + 1) - y ^ (n + 1)‖ * ‖y‖ := norm_mul_le _ _
-        _ ≤ (max ‖x‖ ‖y‖ ^ n * ‖x - y‖) * max ‖x‖ ‖y‖ := by gcongr; exact le_max_right _ _
-        _ = max ‖x‖ ‖y‖ ^ (n + 1) * ‖x - y‖ := by rw [pow_succ]; ring
+    ‖x ^ n - y ^ n‖ ≤ max ‖x‖ ‖y‖ ^ (n - 1) * ‖x - y‖ :=
+  (IsNonarchimedean.apply_pow_sub_pow_le norm_zero norm_nonneg norm_mul_le
+    IsUltrametricDist.isNonarchimedean_norm (le_max_left ‖x‖ ‖y‖) (le_max_right ‖x‖ ‖y‖) n).trans_eq
+    (mul_comm _ _)
 
 /-- In an ultrametric seminormed commutative ring, a finite product of elements within `B ≤ 1` of
 `1` is again within `B` of `1` (for `0 ≤ B`). -/
@@ -611,13 +596,20 @@ theorem norm_prod_sub_prod_le {ι R : Type*} [SeminormedCommRing R]
 
 /-- **Ultrametric perturbation bound for powers.** If `‖x‖ ≤ r`, `‖y‖ ≤ r`, and `‖x - y‖ ≤ δ * r`
 with `0 ≤ δ`, then `‖x ^ m - y ^ m‖ ≤ δ * r ^ m` for every `m : ℕ`. -/
-theorem norm_pow_sub_pow_le_mul_pow {R : Type*} [SeminormedCommRing R] [IsUltrametricDist R]
+theorem norm_pow_sub_pow_le_mul_pow {R : Type*} [SeminormedRing R] [IsUltrametricDist R]
     {x y : R} {r δ : ℝ} (hδ : 0 ≤ δ) (hx : ‖x‖ ≤ r) (hy : ‖y‖ ≤ r)
     (hxy : ‖x - y‖ ≤ δ * r) (m : ℕ) :
     ‖x ^ m - y ^ m‖ ≤ δ * r ^ m := by
-  simpa using norm_prod_sub_prod_le_mul_prod (s := Finset.range m)
-    (f := fun _ ↦ x) (g := fun _ ↦ y) (M := fun _ ↦ r) hδ
-    (fun _ _ ↦ hx) (fun _ _ ↦ hy) (fun _ _ ↦ hxy)
+  rcases m with _ | m
+  · simp [hδ]
+  have hr : 0 ≤ r := (norm_nonneg x).trans hx
+  calc
+    ‖x ^ (m + 1) - y ^ (m + 1)‖
+        ≤ max ‖x‖ ‖y‖ ^ m * ‖x - y‖ := norm_pow_sub_pow_le x y (m + 1)
+    _ ≤ r ^ m * (δ * r) :=
+        mul_le_mul (pow_le_pow_left₀ (by positivity) (max_le hx hy) m) hxy (norm_nonneg _)
+          (pow_nonneg hr m)
+    _ = δ * r ^ (m + 1) := by rw [pow_succ]; ring
 
 /-- **Monomials in close families of a bounded subring are close.** In an ultrametric seminormed
 commutative ring, let `b` and `y` be families whose members indexed by a finset `s` lie in a

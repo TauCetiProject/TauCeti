@@ -47,8 +47,9 @@ it is shown to preserve the degree and to have trivial kernel;
 * `Polynomial.natDegree_expDerivFactor_le`: the degree does not grow.
 * `Polynomial.map_expDerivFactor`: compatibility with ring homomorphisms of the coefficients.
 * `Polynomial.norm_coeff_expDerivFactor_mul_pow_le`, `Polynomial.norm_coeff_expDerivFactor_le`:
-  over an ultrametric normed ring, `r`-weighted (and unweighted, `r = 1`) coefficients bounded by
-  `B` become coefficients bounded by `max r⁻¹ ‖c‖ ^ m * B` (resp. `max 1 ‖c‖ ^ m * B`).
+  over an ultrametric seminormed commutative ring, for `r > 0`, `r`-weighted (and unweighted,
+  `r = 1`) coefficients bounded by `B` become coefficients bounded by `max r⁻¹ ‖c‖ ^ m * B` (resp.
+  `max 1 ‖c‖ ^ m * B`).
 
 ## References
 

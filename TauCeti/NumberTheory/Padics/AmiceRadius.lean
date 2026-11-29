@@ -155,7 +155,7 @@ theorem tendsto_amiceRadius : Tendsto (amiceRadius p) atTop (𝓝 1) := by
       simp [amiceRadius, zero_pow (Nat.pos_iff_ne_zero.mp hh)]
     · exact tendsto_const_nhds.congr fun h ↦ by simp [amiceRadius]
 
-/-- **The sharp factorial bound.** In every normed algebra over `ℚ_[p]`,
+/-- **The sharp factorial bound.** In every seminormed `ℚ_[p]`-algebra `L` with `‖(1 : L)‖ = 1`,
 `r_0 ^ (n - 1) ≤ ‖n!‖` for `n ≠ 0`, where `r_0 = p ^ (-1 / (p - 1))`. Equality holds when `n` is a
 power of `p`. This sharpens the case `h = 0` of `TauCeti.amiceRadius_pow_le_norm_factorial`. -/
 theorem amiceRadius_zero_pow_sub_one_le_norm_factorial {L : Type*} [SeminormedRing L]
@@ -173,9 +173,9 @@ theorem amiceRadius_zero_pow_sub_one_le_norm_factorial {L : Type*} [SeminormedRi
   rw [pow_zero, mul_one, neg_le_neg_iff, le_div_iff₀ sub_one_pos]
   linarith
 
-/-- In every normed algebra over `ℚ_[p]`, `r_0 ^ (n - 1) ≤ ‖n‖` for `n ≠ 0`, where
-`r_0 = p ^ (-1 / (p - 1))`: the factor `n` of `n!` has norm at least `‖n!‖`. This bounds the
-coefficients `(-1) ^ (n + 1) / n` of the logarithm series. -/
+/-- In every seminormed `ℚ_[p]`-algebra `L` with `‖(1 : L)‖ = 1`, `r_0 ^ (n - 1) ≤ ‖n‖` for
+`n ≠ 0`, where `r_0 = p ^ (-1 / (p - 1))`: the factor `n` of `n!` has norm at least `‖n!‖`. This
+bounds the coefficients `(-1) ^ (n + 1) / n` of the logarithm series. -/
 theorem amiceRadius_zero_pow_sub_one_le_norm_natCast {L : Type*} [SeminormedRing L]
     [NormOneClass L] [NormedAlgebra ℚ_[p] L] {n : ℕ} (hn : n ≠ 0) :
     amiceRadius p 0 ^ (n - 1) ≤ ‖(n : L)‖ := by

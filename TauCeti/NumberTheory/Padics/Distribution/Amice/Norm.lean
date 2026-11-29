@@ -107,7 +107,7 @@ theorem amiceRadius_pow_le_norm_factorial (h n : ℕ) :
     amiceRadius p h ^ n ≤ ‖((n / p ^ h)! : ℚ_[p])‖ := by
   rw [amiceRadius_pow]
   refine le_trans (Real.rpow_le_rpow_of_exponent_le one_lt_natCast.le (neg_le_neg ?_))
-    (Padic.rpow_neg_div_le_norm_factorial (n / p ^ h))
+    (TauCeti.rpow_neg_div_le_norm_factorial (K := ℚ_[p]) (n / p ^ h))
   have hdiv : ((n / p ^ h : ℕ) : ℝ) ≤ (n : ℝ) / (p : ℝ) ^ h := by
     rw [le_div_iff₀ (pow_pos natCast_pos _)]
     exact_mod_cast Nat.div_mul_le_self n (p ^ h)

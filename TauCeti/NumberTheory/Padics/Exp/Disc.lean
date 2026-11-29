@@ -48,11 +48,11 @@ The key estimate is the sharp factorial bound `r₀ ^ (n - 1) ≤ ‖n!‖` for 
 `(p - 1) v_p(n!) = n - s_p(n)`, where the digit sum `s_p(n)` is at least one. With the
 submultiplicativity of the norm, the term `xⁿ / n!` has norm at most `‖x‖ (‖x‖ / r₀) ^ (n - 1)`,
 which is strictly smaller than `‖x‖` for `n ≥ 2` and `x ≠ 0`. The ultrametric inequality then
-gives the norm identities without any multiplicativity of the norm. The bound is attained at every
-power of `p`, so the exponent `n - 1` cannot be lowered; it is sharper than the bound
-`r₀ ^ n ≤ ‖n!‖` of `TauCeti.amiceRadius_pow_le_norm_factorial`. Since `‖n‖ ≥ ‖n!‖`, the terms
-`zⁿ / n` of the logarithm series obey the same bound. The convergence of the logarithm series on
-`‖z‖ < 1` (`NormedSpace.hasSum_log_of_norm_sub_one_lt_one`) and `exp (n • x) = exp x ^ n` need no
+gives the norm identities without any multiplicativity of the norm. When `‖(1 : A)‖ = 1`, the bound
+is attained at every power of `p`, so the exponent `n - 1` cannot be lowered; it is sharper than
+the bound `r₀ ^ n ≤ ‖n!‖` of `TauCeti.amiceRadius_pow_le_norm_factorial`. Since `‖n‖ ≥ ‖n!‖`, the
+terms `zⁿ / n` of the logarithm series obey the same bound. The convergence of the logarithm series
+on `‖z‖ < 1` (`NormedSpace.hasSum_log_of_norm_sub_one_lt_one`) and `exp (n • x) = exp x ^ n` need no
 ultrametric hypothesis on `A`. The two inverse
 identities evaluate the formal identities `log (exp X) = X` and `exp (log (1 + X)) = 1 + X`
 through `PowerSeries.eq_of_hasSum_of_subst_eq_X`.

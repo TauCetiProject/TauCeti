@@ -43,8 +43,8 @@ On the open disc `{x | ‖x‖ < amiceRadius p 0}`:
   (`TauCeti.PadicExp.norm_exp_sub_one_sub_le`), is an isometry via `‖exp x - exp y‖ = ‖x - y‖`
   (`TauCeti.PadicExp.norm_exp_sub_exp`) and `‖exp x - 1‖ = ‖x‖`
   (`TauCeti.PadicExp.norm_exp_sub_one_of_norm_lt`), satisfies `exp x = 1 ↔ x = 0`
-  (`TauCeti.PadicExp.exp_eq_one_iff`), and satisfies `‖exp (p : A) - 1‖ = p⁻¹` for odd `p`
-  (`TauCeti.PadicExp.norm_exp_natCast_prime_sub_one`).
+  (`TauCeti.PadicExp.exp_eq_one_iff`), and, when `‖(1 : A)‖ = 1`, satisfies
+  `‖exp (p : A) - 1‖ = p⁻¹` for odd `p` (`TauCeti.PadicExp.norm_exp_natCast_prime_sub_one`).
 
 Outside the open disc (`amiceRadius p 0 ≤ ‖x‖`) in a normed division algebra `D` over `ℚ_[p]`,
 the subsequence `n = p ^ k` keeps norm at least `amiceRadius p 0`, so `∑ x ^ n / n!` diverges
@@ -188,8 +188,9 @@ section Disc
 
 variable {p : ℕ} [hp : Fact p.Prime]
 
-/-- For every odd prime `p ≠ 2`, `(p : A)` has norm `p⁻¹ < amiceRadius p 0` and therefore lies
-strictly inside the disc of convergence of `NormedSpace.exp`. -/
+/-- For every odd prime `p ≠ 2`, in a seminormed `ℚ_[p]`-algebra with `‖(1 : A)‖ = 1`, `(p : A)`
+has norm `p⁻¹ < amiceRadius p 0` and therefore lies strictly inside the disc of convergence of
+`NormedSpace.exp`. -/
 theorem norm_natCast_prime_lt {A : Type*} [SeminormedRing A] [NormOneClass A]
     [NormedAlgebra ℚ_[p] A] (hp2 : p ≠ 2) :
     ‖(p : A)‖ < amiceRadius p 0 := by
@@ -296,7 +297,8 @@ theorem norm_exp_sub_exp {x y : A} (hx : ‖x‖ < amiceRadius p 0) (hy : ‖y�
   rw [hdecomp, IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm hrem.ne', max_eq_left hrem.le]
 
 /-- **The `p`-adic exponential preserves norms on its disc.** For `‖x‖ < r₀`,
-`‖exp x - 1‖ = ‖x‖`: every term `xⁿ / n!` of degree `n ≥ 2` is strictly smaller than `x`. -/
+`‖exp x - 1‖ = ‖x‖`: when `x ≠ 0`, every term `xⁿ / n!` of degree `n ≥ 2` is strictly smaller
+than `x`. -/
 theorem norm_exp_sub_one_of_norm_lt {x : A} (hx : ‖x‖ < amiceRadius p 0) :
     ‖NormedSpace.exp x - 1‖ = ‖x‖ := by
   have h0 : ‖(0 : A)‖ < amiceRadius p 0 := by simpa using amiceRadius_pos (p := p) 0
