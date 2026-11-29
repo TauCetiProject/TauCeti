@@ -60,6 +60,8 @@ instance (X : Scheme.{u}) :
       X.smallEtaleTopology, ← Sieve.functorPushforward_comp]
     let Covers (G : X.AffineEtale ⥤ X.Etale) :=
       R.functorPushforward G ∈ X.smallEtaleTopology (G.obj U)
+    -- Both the pushed sieve and its ambient object depend on the functor.
+    -- Rewriting the functor inside Covers changes these two arguments together.
     change Covers (X.affineEtaleSourceSpec ⋙ X.affineEtaleSource.ι) ↔ _
     rw [affineEtaleSourceSpec_comp_ι]
     exact (AffineEtale.Spec X).functorPushforward_mem_iff _ _

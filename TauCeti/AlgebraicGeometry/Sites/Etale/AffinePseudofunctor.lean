@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Sites.AffineEtale
 public import Mathlib.CategoryTheory.Bicategory.Functor.Cat.ObjectProperty
+public import Mathlib.CategoryTheory.Limits.FullSubcategory
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Pseudofunctor
 
 import Mathlib.AlgebraicGeometry.Morphisms.Affine
@@ -136,6 +137,33 @@ instance {X Y : Scheme.{u}} (f : X ⟶ Y) [IsAffineHom f] :
     exact (isSheaf_iff_isSheaf_of_type _ _).mp h''
 
 end Hom
+
+/-- Pullbacks of affine-source étale objects again have affine source. -/
+instance (X : Scheme.{u}) : (X.affineEtaleSource).IsClosedUnderLimitsOfShape WalkingCospan where
+  limitsOfShape_le U := by
+    rintro ⟨L⟩
+    let F := Scheme.Etale.forget X ⋙ Over.forget X
+    let t := F.mapCone L.cone
+    have ht := isLimitOfPreserves F L.isLimit
+    have hc := IsLimit.equivOfNatIsoOfIso (diagramIsoCospan _) _ _ (PullbackCone.isoMk t) ht
+    have hleft : IsAffine ((L.diag ⋙ F).obj WalkingCospan.left) :=
+      L.prop_diag_obj WalkingCospan.left
+    have hright : IsAffine ((L.diag ⋙ F).obj WalkingCospan.right) :=
+      L.prop_diag_obj WalkingCospan.right
+    have hone : IsAffine ((L.diag ⋙ F).obj WalkingCospan.one) :=
+      L.prop_diag_obj WalkingCospan.one
+    have : IsAffineHom ((L.diag ⋙ F).map WalkingCospan.Hom.inr) :=
+      isAffineHom_of_isAffine _
+    exact IsAffine.of_isPullback (IsPullback.of_isLimit hc)
+
+/-- Base change along an affine morphism preserves pairwise pullbacks of affine sources. -/
+instance Hom.preservesPullbacks_affineEtaleSourceBaseChange {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [IsAffineHom f] : PreservesLimitsOfShape WalkingCospan f.affineEtaleSourceBaseChange := by
+  have : PreservesLimitsOfShape WalkingCospan
+      (f.affineEtaleSourceBaseChange ⋙ X.affineEtaleSource.ι) :=
+    preservesLimitsOfShape_of_natIso f.affineEtaleSourceBaseChangeCompιIso.symm
+  exact preservesLimitsOfShape_of_reflects_of_preserves _ X.affineEtaleSource.ι
+
 
 end AlgebraicGeometry.Scheme
 
