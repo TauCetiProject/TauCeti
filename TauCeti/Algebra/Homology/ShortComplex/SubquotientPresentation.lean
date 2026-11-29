@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.ImageToKernel
+public import Mathlib.Algebra.Homology.ShortComplex.Abelian
 public import Mathlib.CategoryTheory.Abelian.Exact
+public import TauCeti.Algebra.Homology.ShortComplex.Basic
 public import TauCeti.CategoryTheory.Abelian.SubquotientPresentation
 import TauCeti.CategoryTheory.Subobject.Image
 
@@ -30,8 +32,6 @@ over the induced morphism in homology (`CategoryTheory.ShortComplex.homologyPres
 
 ## Main results
 
-* `CategoryTheory.ShortComplex.π_comp_cyclesIsoX₂_inv`: compatibility of the projection of a
-  subquotient presentation of `S.X₂` with `S.cyclesIsoX₂` when `S.g = 0`.
 * `CategoryTheory.ShortComplex.homologyPresentation_mapsTo`: naturality of the presentation in
   morphisms of short complexes.
 
@@ -61,20 +61,6 @@ lemma kernelSubobjectIsoCycles_hom_iCycles :
 lemma kernelSubobjectIsoCycles_inv_arrow :
     S.kernelSubobjectIsoCycles.inv ≫ (kernelSubobject S.g).arrow = S.iCycles := by
   simp [kernelSubobjectIsoCycles]
-
-/-- When `S.g = 0`, the projection of a subquotient presentation of `S.X₂` composed with the
-inverse of `S.cyclesIsoX₂` factors through `kernelSubobject S.g` and `S.kernelSubobjectIsoCycles`.
--/
-@[reassoc]
-lemma π_comp_cyclesIsoX₂_inv {A : C} (P : TauCeti.SubquotientPresentation A S.X₂)
-    (hg : S.g = 0) :
-    P.π ≫ (S.cyclesIsoX₂ hg).inv =
-      ofLE _ _ (by rw [hg, kernelSubobject_zero, TauCeti.SubquotientPresentation.preimage_top]) ≫
-        P.preimageπ (kernelSubobject S.g) ≫ S.kernelSubobjectIsoCycles.hom := by
-  rw [← cancel_mono S.iCycles, Category.assoc, Category.assoc, Category.assoc,
-    cyclesIsoX₂_inv_hom_id, Category.comp_id, kernelSubobjectIsoCycles_hom_iCycles,
-    TauCeti.SubquotientPresentation.preimageπ_arrow, ofLE_comp_ofLE_assoc, ofLE_refl,
-    Category.id_comp]
 
 /-- Seen inside the kernel of `S.g`, the image of `S.f` is the kernel of the projection onto the
 homology. -/
@@ -128,5 +114,29 @@ lemma homologyPresentation_mapsTo {S' : ShortComplex C} (α : S ⟶ S') :
       ofLE _ _ S'.homologyPresentation_Z.ge, by simp, ?_⟩
   rw [π_homologyPresentation', π_homologyPresentation']
   simp [ofLE_comp_ofLE_assoc, reassoc_of% h]
+
+/-- When `S.f = 0` and `S.g = 0`, `S.homologyPresentation` is the identity presentation transported
+along `(S.cyclesIsoX₂ hg).symm ≪≫ S.asIsoHomologyπ hf`. -/
+lemma homologyPresentation_eq_refl_mapIso (hf : S.f = 0) (hg : S.g = 0) :
+    S.homologyPresentation = (TauCeti.SubquotientPresentation.refl S.X₂).mapIso
+      ((S.cyclesIsoX₂ hg).symm ≪≫ S.asIsoHomologyπ hf) := by
+  refine TauCeti.SubquotientPresentation.ext (by simp [hf]) (by simp [hg]) ?_
+  calc S.homologyPresentation.π
+      = S.homologyPresentation.Z.arrow ≫ (S.cyclesIsoX₂ hg).inv ≫ S.homologyπ := by
+        rw [π_homologyPresentation', ← Category.assoc, ← Category.assoc]
+        refine congrArg (· ≫ S.homologyπ) ?_
+        rw [← cancel_mono S.iCycles]
+        simp [cyclesIsoX₂_inv_hom_id]
+    _ = _ := by
+        rw [TauCeti.SubquotientPresentation.π_mapIso', TauCeti.SubquotientPresentation.π_refl,
+          Subobject.ofLE_comp_ofLE_assoc, Subobject.ofLE_arrow_assoc]
+        simp [asIsoHomologyπ_hom]
+
+/-- Naturality of `homologyPresentation`: the induced map is `ShortComplex.homologyMap φ`. -/
+lemma mapInduced_homologyPresentation {S S' : ShortComplex C} (φ : S ⟶ S') :
+    S.homologyPresentation.mapInduced S'.homologyPresentation φ.τ₂
+        (exists_kernelSubobject_le φ) (exists_imageSubobject_le φ) =
+      ShortComplex.homologyMap φ :=
+  (S.homologyPresentation_mapsTo φ).mapInduced_eq _ _
 
 end CategoryTheory.ShortComplex

@@ -53,39 +53,45 @@ private lemma graded_page (X : κ → C) (r : ℤ) (hr : r₀ ≤ r) :
     (graded c r₀ X).page r hr = HomologicalComplex.graded (c r) X :=
   rfl
 
-lemma degeneratesAt_graded (X : κ → C) : (graded c r₀ X).DegeneratesAt r₀ where
-  le := le_rfl
-  d_eq_zero _ _ _ _ _ := by
-    rw [graded_page]
+lemma degeneratesAt_graded (X : κ → C) : (graded c r₀ X).DegeneratesAt r₀ le_rfl :=
+  ((graded c r₀ X).degeneratesAt_iff r₀ le_rfl).mpr fun _ _ _ _ ↦ by rw [graded_page]
 
-instance hasLimitPage_graded (X : κ → C) (pq : κ) : (graded c r₀ X).HasLimitPage pq :=
-  ((degeneratesAt_graded c r₀ X).stabilizesAt pq).hasLimitPage
+instance hasLimitPageAt_graded (X : κ → C) (pq : κ) : (graded c r₀ X).HasLimitPageAt pq :=
+  (graded c r₀ X).hasLimitPageAt_of_stabilisesAt pq le_rfl
+    ((degeneratesAt_graded c r₀ X).stabilisesAt pq)
 
-lemma cyclesInf_graded (X : κ → C) (pq : κ) :
-    (graded c r₀ X).cyclesInf pq = ⊤ := by
-  rw [((degeneratesAt_graded c r₀ X).stabilizesAt pq).cyclesInf_eq]
+lemma infiniteCycles_graded (X : κ → C) (pq : κ) :
+    (graded c r₀ X).infiniteCycles pq = ⊤ := by
+  rw [(graded c r₀ X).infiniteCycles_eq_of_stabilisesAt pq le_rfl
+    ((degeneratesAt_graded c r₀ X).stabilisesAt pq)]
   exact SpectralSequence.cyclesSubobject_self _ _
 
-lemma boundariesSup_graded (X : κ → C) (pq : κ) :
-    (graded c r₀ X).boundariesSup pq = ⊥ := by
-  rw [((degeneratesAt_graded c r₀ X).stabilizesAt pq).boundariesSup_eq]
+lemma infiniteBoundaries_graded (X : κ → C) (pq : κ) :
+    (graded c r₀ X).infiniteBoundaries pq = ⊥ := by
+  rw [(graded c r₀ X).infiniteBoundaries_eq_of_stabilisesAt pq le_rfl
+    ((degeneratesAt_graded c r₀ X).stabilisesAt pq)]
   exact SpectralSequence.boundariesSubobject_self _ _
 
 /-- For a zero-differential spectral sequence, every object `X pq` is canonically isomorphic to
 `E_∞(pq)`. -/
 example (X : κ → C) (pq : κ) : Nonempty (X pq ≅ (graded c r₀ X).limitPage pq) :=
-  ⟨((degeneratesAt_graded c r₀ X).stabilizesAt pq).limitPageIso r₀ le_rfl le_rfl⟩
+  ⟨((graded c r₀ X).limitPageIsoPageX pq r₀ le_rfl
+    ((degeneratesAt_graded c r₀ X).stabilisesAt pq)).symm⟩
 
 /-- Rebased to any later page `s ≥ r₀`, the limit page is unchanged. -/
 example (X : κ → C) (s : ℤ) (hs : r₀ ≤ s) (pq : κ) :
+    haveI := ((graded c r₀ X).hasInfiniteCyclesAt_fromPage_iff pq s hs).mpr inferInstance
+    haveI := ((graded c r₀ X).hasInfiniteBoundariesAt_fromPage_iff pq s hs).mpr inferInstance
     Nonempty (((graded c r₀ X).fromPage s hs).limitPage pq ≅ (graded c r₀ X).limitPage pq) :=
-  ⟨(graded c r₀ X).limitPageFromPageIso pq s hs⟩
+  haveI := ((graded c r₀ X).hasInfiniteCyclesAt_fromPage_iff pq s hs).mpr inferInstance
+  haveI := ((graded c r₀ X).hasInfiniteBoundariesAt_fromPage_iff pq s hs).mpr inferInstance
+  ⟨((graded c r₀ X).limitPageIsoFromPage pq s hs).symm⟩
 
 /-- The zero spectral sequence has `IsZero (limitPage pq)`. -/
 example (pq : κ) : IsZero ((graded c r₀ (fun _ : κ ↦ (0 : C))).limitPage pq) :=
   IsZero.of_iso (isZero_zero C)
-    (((degeneratesAt_graded c r₀ (fun _ : κ ↦ (0 : C))).stabilizesAt pq).limitPageIso
-      r₀ le_rfl le_rfl).symm
+    ((graded c r₀ (fun _ : κ ↦ (0 : C))).limitPageIsoPageX pq r₀ le_rfl
+      ((degeneratesAt_graded c r₀ (fun _ : κ ↦ (0 : C))).stabilisesAt pq))
 
 end Graded
 
@@ -186,54 +192,57 @@ lemma d_timesTwoPage2_two_ne_zero :
   have h3 := ConcreteCategory.congr_hom h2 (1 : ℤ)
   norm_num [mulTwo, ZModZ] at h3
 
-lemma not_degeneratesAt_timesTwoPage2_two : ¬ timesTwoPage2.DegeneratesAt 2 := by
+lemma not_degeneratesAt_timesTwoPage2_two : ¬ timesTwoPage2.DegeneratesAt 2 le_rfl := by
   intro h
-  exact d_timesTwoPage2_two_ne_zero (h.d_eq_zero le_rfl le_rfl (0, 1) (2, 0))
+  exact d_timesTwoPage2_two_ne_zero (h.d_eq_zero le_rfl (0, 1) (2, 0))
 
-lemma not_stabilizesAt_timesTwoPage2_zero_one : ¬ timesTwoPage2.StabilizesAt (0, 1) 2 := by
+lemma not_stabilisesAt_timesTwoPage2_zero_one :
+    ¬ timesTwoPage2.StabilisesAt (0, 1) 2 le_rfl := by
   intro h
-  have hd : (timesTwoPage2.page 2 le_rfl).dFrom (0, 1) = 0 := h.dFrom_eq_zero le_rfl le_rfl
+  have hd : (timesTwoPage2.page 2 le_rfl).dFrom (0, 1) = 0 := h.dFrom_eq_zero le_rfl
   exact d_timesTwoPage2_two_ne_zero (by
     rw [← (timesTwoPage2.page 2 le_rfl).dFrom_comp_xNextIso cohShape_rel_two, hd, zero_comp])
 
-lemma not_stabilizesAt_timesTwoPage2_two_zero : ¬ timesTwoPage2.StabilizesAt (2, 0) 2 := by
+lemma not_stabilisesAt_timesTwoPage2_two_zero :
+    ¬ timesTwoPage2.StabilisesAt (2, 0) 2 le_rfl := by
   intro h
-  have hd : (timesTwoPage2.page 2 le_rfl).dTo (2, 0) = 0 := h.dTo_eq_zero le_rfl le_rfl
+  have hd : (timesTwoPage2.page 2 le_rfl).dTo (2, 0) = 0 := h.dTo_eq_zero le_rfl
   exact d_timesTwoPage2_two_ne_zero (by
     rw [← (timesTwoPage2.page 2 le_rfl).xPrevIso_comp_dTo cohShape_rel_two, hd, comp_zero])
 
-lemma degeneratesAt_timesTwoPage2_three : timesTwoPage2.DegeneratesAt 3 where
-  le := by norm_num
-  d_eq_zero r _ h3r pq pq' := by
+lemma degeneratesAt_timesTwoPage2_three : timesTwoPage2.DegeneratesAt 3 (by norm_num) :=
+  (timesTwoPage2.degeneratesAt_iff 3 (by norm_num)).mpr fun r h3r pq pq' ↦ by
     have hne : r ≠ 2 := by lia
     rw [timesTwoPage2_page, timesTwoPage_of_ne hne]
 
 example : timesTwoPage2.IsRegularAt (0, 1) ∧ timesTwoPage2.IsCoregularAt (0, 1) :=
-  ⟨(degeneratesAt_timesTwoPage2_three.stabilizesAt (0, 1)).isRegularAt,
-    (degeneratesAt_timesTwoPage2_three.stabilizesAt (0, 1)).isCoregularAt⟩
+  ⟨(degeneratesAt_timesTwoPage2_three.stabilisesAt (0, 1)).isRegularAt,
+    (degeneratesAt_timesTwoPage2_three.stabilisesAt (0, 1)).isCoregularAt⟩
 
 example (r : ℤ) (h3r : 3 ≤ r) :
     Nonempty ((timesTwoPage2.page 3 (by norm_num)).X (2, 0) ≅
       (timesTwoPage2.page r (by lia)).X (2, 0)) :=
-  ⟨(degeneratesAt_timesTwoPage2_three.stabilizesAt (2, 0)).pageXIso r (by lia) h3r⟩
+  ⟨timesTwoPage2.pageXIsoOfStabilises (2, 0) 3 (by norm_num)
+    (degeneratesAt_timesTwoPage2_three.stabilisesAt (2, 0)) r h3r⟩
 
-instance hasLimitPage_timesTwoPage2 (pq : ℕ × ℕ) : timesTwoPage2.HasLimitPage pq :=
-  (degeneratesAt_timesTwoPage2_three.stabilizesAt pq).hasLimitPage
+instance hasLimitPageAt_timesTwoPage2 (pq : ℕ × ℕ) : timesTwoPage2.HasLimitPageAt pq :=
+  timesTwoPage2.hasLimitPageAt_of_stabilisesAt pq (by norm_num)
+    (degeneratesAt_timesTwoPage2_three.stabilisesAt pq)
 
 lemma isZero_limitPage_timesTwoPage2_zero_one : IsZero (timesTwoPage2.limitPage (0, 1)) := by
-  have hst := degeneratesAt_timesTwoPage2_three.stabilizesAt (0, 1)
+  have hst := degeneratesAt_timesTwoPage2_three.stabilisesAt (0, 1)
   have h3 : IsZero ((timesTwoPage2.page 3 (by norm_num)).X (0, 1)) := by
     rw [timesTwoPage2_page, timesTwoPage_of_ne (by norm_num)]
     dsimp only [HomologicalComplex.graded_X, page3Obj]
     rw [ite_eq_right (by decide)]
     exact isZero_zero _
-  exact h3.of_iso (hst.limitPageIso 3 (by norm_num) le_rfl).symm
+  exact h3.of_iso (timesTwoPage2.limitPageIsoPageX (0, 1) 3 (by norm_num) hst)
 
 /-- At `(2, 0)`, the limit page of `timesTwoPage2` is isomorphic to `cokernel (×2)`. -/
 def targetCokIsoLimitPage : targetCok ≅ timesTwoPage2.limitPage (2, 0) :=
-  have hst := degeneratesAt_timesTwoPage2_three.stabilizesAt (2, 0)
+  have hst := degeneratesAt_timesTwoPage2_three.stabilisesAt (2, 0)
   eqToIso (by rw [timesTwoPage2_page, timesTwoPage_of_ne (by norm_num)]; simp [page3Obj]) ≪≫
-    hst.limitPageIso 3 (by norm_num) le_rfl
+    (timesTwoPage2.limitPageIsoPageX (2, 0) 3 (by norm_num) hst).symm
 
 /-- At `(2, 0)`, the limit page of `timesTwoPage2` is nonzero. -/
 lemma not_isZero_limitPage_timesTwoPage2_two_zero :
@@ -266,8 +275,8 @@ spectral sequence stabilizes at `(1, -1)` from page `3`, and has vanishing limit
 `E_∞(1, -1) = 0`. -/
 example :
     IsZero ((filteredTimesTwo.page 3 (by norm_num)).X ((1 : ℤ), (-1 : ℤ))) ∧
-      filteredTimesTwo.StabilizesAt ((1 : ℤ), (-1 : ℤ)) 3 ∧
-      ∀ [filteredTimesTwo.HasLimitPage ((1 : ℤ), (-1 : ℤ))],
+      filteredTimesTwo.StabilisesAt ((1 : ℤ), (-1 : ℤ)) 3 (by norm_num) ∧
+      ∀ [filteredTimesTwo.HasLimitPageAt ((1 : ℤ), (-1 : ℤ))],
         IsZero (filteredTimesTwo.limitPage ((1 : ℤ), (-1 : ℤ))) := by
   have hZ : filteredTimesTwo.cyclesSubobject ((1 : ℤ), (-1 : ℤ)) 3 (by norm_num) = ⊥ :=
     TimesTwo.cyclesSubobject_three_eq_bot
@@ -277,9 +286,10 @@ example :
     rw [filteredTimesTwo.isZero_page_X_iff ((1 : ℤ), (-1 : ℤ)) 3 (by norm_num)]
     rw [hZ] at hBZ ⊢
     exact le_antisymm hBZ bot_le
-  have hst : filteredTimesTwo.StabilizesAt ((1 : ℤ), (-1 : ℤ)) 3 :=
-    SpectralSequence.stabilizesAt_of_isZero (by norm_num) hX
-  refine ⟨hX, hst, fun {_} ↦ hX.of_iso (hst.limitPageIso 3 (by norm_num) le_rfl).symm⟩
+  have hst : filteredTimesTwo.StabilisesAt ((1 : ℤ), (-1 : ℤ)) 3 (by norm_num) :=
+    filteredTimesTwo.stabilisesAt_of_isZero ((1 : ℤ), (-1 : ℤ)) 3 (by norm_num) hX
+  refine ⟨hX, hst, fun {_} ↦ hX.of_iso (filteredTimesTwo.limitPageIsoPageX ((1 : ℤ), (-1 : ℤ))
+    3 (by norm_num) hst)⟩
 
 end FilteredTimesTwo
 
