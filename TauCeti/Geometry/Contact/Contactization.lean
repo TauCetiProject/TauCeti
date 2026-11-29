@@ -16,6 +16,9 @@ import TauCeti.Geometry.Contact.Volume
 import TauCeti.Geometry.Manifold.DifferentialForm.Closed
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.Immersion.Differential
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
 
 /-!
 # Contactization of an exact symplectic manifold
@@ -47,7 +50,10 @@ The construction depends on the primitive `θ`, not only on `ω`. Changing `θ` 
 `dg` changes the coordinate `z`: the diffeomorphism `(w, z) ↦ (w, z - g w)` of `W × ℝ`
 (`TauCeti.contactizationShift`) pulls the contactization form of `θ` back to the contactization
 form of `θ + dg` (`TauCeti.mpullback_contactizationShift_contactization`). So the two contact forms
-are identified by a strict contactomorphism.
+are identified by a strict contactomorphism. Given a partial diffeomorphism `ψ : M → M'` and a
+smooth function `g` on a nonempty open subset `B` of `M'`,
+`PartialDiffeomorph.prodContactizationShift` composes `ψ × id` with the contactization shift for
+`g` to give a partial diffeomorphism `M × ℝ → M' × ℝ`.
 
 For smooth maps `ι : L → W` and `h : L → ℝ`, the map `x ↦ (ι x, h x)` pulls `dz - θ` back to
 `dh - ι^* θ` (`TauCeti.SmoothForm.mpullback_prodMk_contactization`). Hence it is horizontal for
@@ -71,6 +77,8 @@ Legendrian immersions into `W × ℝ` are exactly the lifts of the exact Lagrang
 
 * `TauCeti.SmoothForm.contactization θ`: the one-form `dz - θ` on `W × ℝ`.
 * `TauCeti.contactizationShift`: the diffeomorphism `(w, z) ↦ (w, z - g w)`.
+* `PartialDiffeomorph.prodContactizationShift`: composing `ψ × id` with `contactizationShift` on
+  an open subset.
 
 ## Main results
 
@@ -365,6 +373,67 @@ theorem mpullback_contactizationShift_contactization (hg : ContMDiff I 𝓘(ℝ)
   abel
 
 end Shift
+
+section ProdShift
+
+variable {E H M E' H' M' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M'] [ChartedSpace H' M']
+
+/-- **Product of a partial diffeomorphism with a contactization shift on an open subset.** Given
+`ψ : M → M'` and a smooth function `g : B → ℝ` on a nonempty open subset `B` of `M'`, this partial
+diffeomorphism `M × ℝ → M' × ℝ` maps `(x, t)` to `(ψ x, t - g (ψ x))` wherever `x ∈ ψ.source`
+and `ψ x ∈ B`. -/
+noncomputable def _root_.PartialDiffeomorph.prodContactizationShift
+    (ψ : PartialDiffeomorph I I' M M' ∞) {B : TopologicalSpace.Opens M'} (hB : Nonempty B)
+    {g : B → ℝ} (hg : ContMDiff I' 𝓘(ℝ) ∞ g) :
+    PartialDiffeomorph (I.prod 𝓘(ℝ)) (I'.prod 𝓘(ℝ)) (M × ℝ) (M' × ℝ) ∞ :=
+  let sv_B := PartialDiffeomorph.subtypeVal I' ∞ B hB
+  let ψ_B := ψ.trans sv_B.symm
+  let id_ℝ := (Diffeomorph.refl 𝓘(ℝ) ℝ ∞).toPartialDiffeomorph
+  (ψ_B.prod id_ℝ).trans ((contactizationShift I' hg).toPartialDiffeomorph.trans (sv_B.prod id_ℝ))
+
+/-- The source of `ψ.prodContactizationShift hB hg` consists of pairs `(x, t)` with `x ∈ ψ.source`
+and `ψ x ∈ B`. -/
+@[simp]
+theorem _root_.PartialDiffeomorph.prodContactizationShift_source
+    (ψ : PartialDiffeomorph I I' M M' ∞) {B : TopologicalSpace.Opens M'} (hB : Nonempty B)
+    {g : B → ℝ} (hg : ContMDiff I' 𝓘(ℝ) ∞ g) :
+    (ψ.prodContactizationShift hB hg).source = (ψ.source ∩ ψ ⁻¹' (B : Set M')) ×ˢ Set.univ := by
+  ext ⟨x, t⟩
+  simp [PartialDiffeomorph.prodContactizationShift]
+
+/-- Evaluation of `ψ.prodContactizationShift hB hg` at a point whose first coordinate maps into
+`B`. -/
+theorem _root_.PartialDiffeomorph.prodContactizationShift_apply
+    (ψ : PartialDiffeomorph I I' M M' ∞) {B : TopologicalSpace.Opens M'} (hB : Nonempty B)
+    {g : B → ℝ} (hg : ContMDiff I' 𝓘(ℝ) ∞ g) {q : M × ℝ} (hqB : ψ q.1 ∈ (B : Set M')) :
+    ψ.prodContactizationShift hB hg q = (ψ q.1, q.2 - g ⟨ψ q.1, hqB⟩) := by
+  have hsub : (PartialDiffeomorph.subtypeVal I' ∞ B hB).symm (ψ q.1) = ⟨ψ q.1, hqB⟩ :=
+    PartialDiffeomorph.subtypeVal_symm_apply B hB hqB
+  simp only [PartialDiffeomorph.prodContactizationShift, PartialDiffeomorph.coe_trans,
+    Function.comp_apply, PartialDiffeomorph.prod_apply, Diffeomorph.coe_toPartialDiffeomorph,
+    Diffeomorph.coe_refl, id_eq, PartialDiffeomorph.coe_subtypeVal, contactizationShift_apply,
+    hsub]
+
+/-- On an open subset `W` of `M` equipped with a lift `e_B : W → B` of `ψ`,
+`prodContactizationShift` intertwines the ambient inclusions with `contactizationShift I' hg`. -/
+theorem _root_.PartialDiffeomorph.prodContactizationShift_comp_prodMap
+    (ψ : PartialDiffeomorph I I' M M' ∞) {B : TopologicalSpace.Opens M'} (hB : Nonempty B)
+    {g : B → ℝ} (hg : ContMDiff I' 𝓘(ℝ) ∞ g) {W : TopologicalSpace.Opens M} {e_B : W → B}
+    (he_B : ∀ x : W, (e_B x : M') = ψ x.val) :
+    ⇑(ψ.prodContactizationShift hB hg) ∘ Prod.map (Subtype.val : W → M) (id : ℝ → ℝ) =
+      Prod.map Subtype.val id ∘ contactizationShift I' hg ∘ Prod.map e_B id := by
+  funext ⟨x, t⟩
+  have hqB : ψ x.val ∈ (B : Set M') := he_B x ▸ (e_B x).property
+  rw [Function.comp_apply, Prod.map_apply, id_eq,
+    ψ.prodContactizationShift_apply hB hg hqB]
+  simp only [Function.comp_apply, Prod.map_apply, id_eq, contactizationShift_apply, he_B x]
+  have he_sub : (⟨ψ x.val, hqB⟩ : B) = e_B x := Subtype.ext (he_B x).symm
+  rw [he_sub]
+
+end ProdShift
 
 /-! ### Lifts to the contactization -/
 

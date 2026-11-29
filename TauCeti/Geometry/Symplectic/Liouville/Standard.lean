@@ -75,6 +75,7 @@ theorem innerProductLiouvilleForm_apply {V : Type*} [NormedAddCommGroup V]
   ring
 
 /-- The exterior derivative of `innerProductLiouvilleForm V` is `-stdSymplecticForm`. -/
+@[simp]
 theorem mextDeriv_innerProductLiouvilleForm_apply {V : Type*} [NormedAddCommGroup V]
     [InnerProductSpace ℝ V] (y : V × V) (u w : TangentSpace 𝓘(ℝ, V × V) y) :
     mextDeriv (innerProductLiouvilleForm V).val y ![u, w] =
