@@ -29,7 +29,8 @@ the function off to varying sets is continuous when the measures of their symmet
 tend to zero (`MeasureTheory.MemLp.tendsto_toLp_indicator`). The ambient measure need not be
 finite.
 
-Indicator classes of pairwise disjoint sets of finite measure span a weighted finite `ℓ¹` space
+The `L¹` seminorm is additive on functions with disjoint supports, and indicator classes of
+pairwise disjoint sets of finite measure span a weighted finite `ℓ¹` space
 inside `L¹`: the norm of `∑ i, indicatorConstLp 1 (hs i) (hμs i) (c i)` is
 `∑ i, μ(s i) * ‖c i‖`. An `Lᵖ` class represented by `φ ∘ G` for a simple function `G` is the
 sum of the indicator classes of the fibres of `G` with constants `φ w`.
@@ -50,6 +51,8 @@ constant indicator classes it intersects the supporting sets.
   in `c`.
 * `TauCeti.indicatorConstLpL`: the same map `c ↦ indicatorConstLp p hs hμs c` as a continuous
   linear map.
+* `TauCeti.eLpNorm_one_add_of_disjoint`: the `L¹` seminorm is additive on functions with
+  disjoint supports.
 * `TauCeti.norm_sum_indicatorConstLp_one`: the `L¹` norm of a sum of indicator classes of pairwise
   disjoint sets.
 * `TauCeti.eq_sum_indicatorConstLp_fiber`: an `Lᵖ` class represented by `φ ∘ G`, for a simple
@@ -153,6 +156,17 @@ end NormedField
 section Disjoint
 
 variable {ι : Type*} [Fintype ι] {s : ι → Set α}
+
+/-- The `L¹` seminorm is additive on functions with disjoint supports. -/
+theorem eLpNorm_one_add_of_disjoint {f g : α → E}
+    (h : Disjoint (Function.support f) (Function.support g)) (hf : AEStronglyMeasurable f μ)
+    (hg : AEStronglyMeasurable g μ) : eLpNorm (f + g) 1 μ = eLpNorm f 1 μ + eLpNorm g 1 μ := by
+  rw [eLpNorm_one_eq_lintegral_eNorm (hf.add hg), eLpNorm_one_eq_lintegral_eNorm hf,
+    eLpNorm_one_eq_lintegral_eNorm hg, ← lintegral_add_left' hf.eNorm]
+  refine lintegral_congr fun x ↦ ?_
+  by_cases hx : f x = 0
+  · simp [hx]
+  · simp [Function.notMem_support.1 (Set.disjoint_left.1 h (Function.mem_support.2 hx))]
 
 /-- The `L¹` norm of a sum of indicator classes of pairwise disjoint sets of finite measure is the
 sum of the norms of the constants, weighted by the measures of the sets. -/

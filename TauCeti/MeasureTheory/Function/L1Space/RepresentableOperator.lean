@@ -209,14 +209,7 @@ theorem opNNNorm_le_iff_variation_toVectorMeasure_le {C : ℝ≥0} :
   · intro f g hf hg hfg hTf hTg
     have hadd : ‖hf.toLp f + hg.toLp g‖ₑ = ‖hf.toLp f‖ₑ + ‖hg.toLp g‖ₑ := by
       rw [← MemLp.toLp_add, Lp.eNorm_toLp, Lp.eNorm_toLp, Lp.eNorm_toLp,
-        eLpNorm_one_eq_lintegral_eNorm (hf.aestronglyMeasurable.add hg.aestronglyMeasurable),
-        eLpNorm_one_eq_lintegral_eNorm hf.aestronglyMeasurable,
-        eLpNorm_one_eq_lintegral_eNorm hg.aestronglyMeasurable,
-        ← lintegral_add_left' hf.aestronglyMeasurable.eNorm]
-      refine lintegral_congr fun x ↦ ?_
-      by_cases hx : f x = 0
-      · simp [hx]
-      · simp [Function.notMem_support.1 (Set.disjoint_left.1 hfg (Function.mem_support.2 hx))]
+        TauCeti.eLpNorm_one_add_of_disjoint hfg hf.aestronglyMeasurable hg.aestronglyMeasurable]
     rw [map_add, hadd, mul_add]
     exact (eNorm_add_le _ _).trans (add_le_add hTf hTg)
 
