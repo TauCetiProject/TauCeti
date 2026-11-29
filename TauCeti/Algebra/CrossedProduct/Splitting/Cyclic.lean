@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.CrossedProduct.Cyclic.Cohomology
+public import TauCeti.Algebra.CrossedProduct.Cyclic.Cohomologous
 public import TauCeti.Algebra.CrossedProduct.Splitting.Class
 import TauCeti.Algebra.BrauerGroup.Division
 import TauCeti.Algebra.CentralSimple.Centralizer.Basic
@@ -140,9 +140,8 @@ theorem exists_cyclicPresentation {A : Type u} [Ring A] [Algebra K A] [Algebra.I
       congrArg e (CrossedProduct.basis_mul_inc (c := c) g x)
   · rcases Nat.lt_trichotomy 1 (orderOf g) with hgt | h1 | hlt
     · simp only [hgt.ne', ↓reduceIte]
-      rw [hu, ← map_pow]
-      conv_lhs => arg 2; arg 2; rw [← hord]
-      rw [CrossedProduct.pow_basis_cyclic_orderOf_gen_eq_algebraMap hg hgt a, AlgEquiv.commutes]
+      have hpow := congrArg e (CrossedProduct.pow_basis_cyclic_orderOf_gen_eq_algebraMap hg hgt a)
+      simpa only [map_pow, AlgEquiv.commutes, hu, hord] using hpow
     · have hg1 : g = 1 := orderOf_eq_one_iff.1 h1.symm
       simp [c, ← hord, hu, hg1]
     · exact absurd hlt (not_lt_of_ge (orderOf_pos g))

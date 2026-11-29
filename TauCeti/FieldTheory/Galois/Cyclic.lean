@@ -7,6 +7,8 @@ module
 
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic
+import Mathlib.FieldTheory.Galois.Infinite
+import TauCeti.Algebra.Group.Units.Basic
 
 /-!
 # Cyclic Galois extensions
@@ -21,6 +23,8 @@ correspondence identifies `[E : F]` with the index of the fixing subgroup of `E`
   extension with the same degree are equal.
 * `TauCeti.exists_lt_finrank_eq_pow`: if `g` generates the automorphism group of a finite
   extension, every automorphism is `g ^ p` for some `p` below the degree.
+* `TauCeti.exists_unitsMap_eq_of_smul_eq`: a unit of `L` fixed by a generator of `Gal(L/K)` comes
+  from `K`.
 -/
 
 public section
@@ -44,6 +48,8 @@ end IntermediateField
 
 namespace TauCeti
 
+section FiniteDimensional
+
 variable {K L : Type*} [Field K] [Field L] [Algebra K L] [FiniteDimensional K L]
 
 /-- If `g` generates the automorphism group of a finite extension `L / K`, then every
@@ -56,5 +62,25 @@ theorem exists_lt_finrank_eq_pow {g : L ≃ₐ[K] L}
   refine ⟨p, lt_of_lt_of_le (Finset.mem_range.1 hp) ?_, hpτ.symm⟩
   rw [orderOf_eq_card_of_forall_mem_zpowers hg, Nat.card_eq_fintype_card]
   exact AlgEquiv.card_le
+
+end FiniteDimensional
+
+section FixedUnits
+
+variable {K L : Type*} [Field K] [Field L] [Algebra K L] {g : L ≃ₐ[K] L}
+  (hg : ∀ σ, σ ∈ Subgroup.zpowers g)
+
+include hg in
+/-- **A unit fixed by a generator comes from the base field**: if `g` generates `Gal(L/K)`, a unit
+of `L` fixed by `g` is the image of a unit of `K`. -/
+theorem exists_unitsMap_eq_of_smul_eq [IsGalois K L] {x : Lˣ} (hx : g • x = x) :
+    ∃ a : Kˣ, Units.map (algebraMap K L : K →* L) a = x :=
+  (mem_range_iff_exists_units_map_eq (algebraMap K L) x).1 <|
+    (InfiniteGalois.mem_range_algebraMap_iff_fixed (x : L)).2 fun σ ↦ by
+      obtain ⟨k, rfl⟩ := Subgroup.mem_zpowers_iff.1 (hg σ)
+      have h : (g ^ k) • x = x := (MulAction.stabilizer _ x).zpow_mem hx k
+      exact congr(((($h : Lˣ)) : L))
+
+end FixedUnits
 
 end TauCeti

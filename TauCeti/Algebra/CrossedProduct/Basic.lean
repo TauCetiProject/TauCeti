@@ -56,6 +56,8 @@ Central simplicity of the crossed product of a finite Galois extension of fields
   `(x · u_σ) · (y · u_τ) = (x · σ(y) · c(σ, τ)) · u_{στ}`.
 * `TauCeti.CrossedProduct.basis_mul_inc`: `u_σ · x = σ(x) · u_σ`.
 * `TauCeti.CrossedProduct.basis_mul_basis`: `u_σ · u_τ = c(σ, τ) · u_{στ}`.
+* `TauCeti.CrossedProduct.powBasisCoeff`, `TauCeti.CrossedProduct.pow_basis_eq_smul_basis`: the
+  unit coefficient and power formula `u_σ ^ k = powBasisCoeff c σ k • u_{σ ^ k}`.
 * `TauCeti.CrossedProduct.isUnit_basis`: every basis vector `u_σ` is a unit.
 * `TauCeti.CrossedProduct.algHom_ext`, `TauCeti.CrossedProduct.lift_unique`: a `K`-algebra
   homomorphism out of the crossed product is determined by its values on `L` and on the `u_σ`.
@@ -475,6 +477,22 @@ theorem basis_mul_basis (σ τ : L ≃ₐ[K] L) :
   rw [← smul_def, ← one_smul L (basis c σ), ← one_smul L (basis c τ),
     smul_basis_mul_smul_basis]
   simp only [map_one, one_mul]
+
+variable (c) in
+/-- The unit coefficient of `CrossedProduct.basis c σ ^ k` relative to
+`CrossedProduct.basis c (σ ^ k)`. -/
+def powBasisCoeff (σ : L ≃ₐ[K] L) : ℕ → Lˣ
+  | 0 => (c.toFun 1 1)⁻¹
+  | k + 1 => powBasisCoeff σ k * c.toFun (σ ^ k) σ
+
+/-- Every natural power of a basis vector `u_σ` is a unit multiple of `u_{σ ^ k}`. -/
+theorem pow_basis_eq_smul_basis (σ : L ≃ₐ[K] L) (k : ℕ) :
+    basis c σ ^ k = (powBasisCoeff c σ k : L) • basis c (σ ^ k) := by
+  induction k with
+  | zero => rw [pow_zero, pow_zero, powBasisCoeff, one_def]
+  | succ k ih =>
+    rw [pow_succ, ih, ← one_smul L (basis c σ), smul_basis_mul_smul_basis]
+    simp [powBasisCoeff, pow_succ]
 
 variable (c) in
 /-- **Every basis vector `u_σ` is a unit in the crossed product.** -/
