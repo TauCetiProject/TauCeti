@@ -97,6 +97,37 @@ def comapHom : X.comapOfIsOpenImmersion f ⟶ X :=
 @[simp]
 theorem comapHom_hom : (X.comapHom f).hom = f := Hom.mkOfApp_hom _ _
 
+/-- A divided power morphism whose ambient map factors through an open immersion lifts to
+the restricted divided power scheme. -/
+def comapLift {Y : DividedPowerScheme.{u}} (g : Y ⟶ X) (l : Y.scheme ⟶ T)
+    (hl : l ≫ f = g.hom) : Y ⟶ X.comapOfIsOpenImmersion f :=
+  Hom.mkOfApp l fun U ↦ by
+    have hle : l ⁻¹ᵁ U ≤ (l ≫ f) ⁻¹ᵁ (f ''ᵁ U) := by
+      intro x hx
+      exact ⟨l x, hx, rfl⟩
+    have he : (f.appIso U).hom ≫ l.app U =
+        g.hom.appLE (f ''ᵁ U) (l ⁻¹ᵁ U) (hl ▸ hle) := by
+      rw [f.appIso_hom', l.app_eq_appLE, Scheme.Hom.appLE_comp_appLE]
+      simp only [hl]
+    apply DividedPowers.IsDPMorphism.of_comp (X.dividedPowers (f ''ᵁ U))
+      (X.comapDividedPowers f U) (Y.dividedPowers (l ⁻¹ᵁ U))
+      (f.appIso U).hom.hom (l.app U).hom
+      (sections_comap_of_isOpenImmersion X.ideal f U) (X.isDPMorphism_appIso f U)
+    rw [← CommRingCat.hom_comp, he]
+    exact g.isDPMorphism_appLE _ _ _
+
+/-- The lift through open restriction has the specified ambient morphism. -/
+@[simp]
+theorem comapLift_hom {Y : DividedPowerScheme.{u}} (g : Y ⟶ X) (l : Y.scheme ⟶ T)
+    (hl : l ≫ f = g.hom) : (X.comapLift f g l hl).hom = l := Hom.mkOfApp_hom _ _
+
+/-- Composing the lift with the restriction morphism recovers the original morphism. -/
+@[reassoc (attr := simp)]
+theorem comapLift_comp_comapHom {Y : DividedPowerScheme.{u}} (g : Y ⟶ X)
+    (l : Y.scheme ⟶ T) (hl : l ≫ f = g.hom) :
+    X.comapLift f g l hl ≫ X.comapHom f = g :=
+  Hom.ext (by simpa only [Hom.comp_hom, comapLift_hom, comapHom_hom] using hl)
+
 /-- The closed fibre of the restriction is the inverse image of the original closed fibre. -/
 theorem isPullback_comapHom_closedFiberι :
     IsPullback (X.comapHom f).closedFiberMap (X.comapOfIsOpenImmersion f).closedFiberι

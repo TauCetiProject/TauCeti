@@ -169,6 +169,31 @@ theorem dividedPowersOnAffine_dpow (X : DividedPowerScheme.{u}) (U : X.scheme.af
   unfold dividedPowersOnAffine
   exact DividedPowers.ofRingEquiv_dpow _ _
 
+/-- Divided power schemes are determined by their ambient scheme, ideal sheaf, and divided
+powers on affine opens. The heterogeneous equalities identify the dependent data. -/
+@[ext]
+theorem ext (hscheme : X.scheme = Y.scheme) (hideal : HEq X.ideal Y.ideal)
+    (hdividedPowers : HEq X.dividedPowersOnAffine Y.dividedPowersOnAffine) : X = Y := by
+  obtain ⟨S, I, δ, hδ⟩ := X
+  obtain ⟨_, _, ε, hε⟩ := Y
+  cases hscheme
+  cases eq_of_heq hideal
+  have hδeq : δ = ε := by
+    funext U
+    apply DividedPowers.ext
+    intro n x hx
+    apply S.IsSheaf.section_ext
+    intro p hp
+    obtain ⟨_, ⟨V, hV, rfl⟩, hpV, hVU : V ≤ U⟩ :=
+      S.isBasis_affineOpens.exists_subset_of_mem_open hp U.isOpen
+    refine ⟨V, hVU, hpV, ?_⟩
+    rw [(hδ (homOfLE hVU)).map_dpow hx, (hε (homOfLE hVU)).map_dpow hx]
+    have h := congrArg (fun d ↦ (d ⟨V, hV⟩).dpow n (S.presheaf.map (homOfLE hVU).op x))
+      (eq_of_heq hdividedPowers)
+    simpa only [dividedPowersOnAffine_dpow] using h
+  cases hδeq
+  rfl
+
 /-- A divided power morphism induces a map of closed fibres. -/
 def Hom.closedFiberMap (f : X ⟶ Y) : X.closedFiber ⟶ Y.closedFiber :=
   subschemeMap X.ideal Y.ideal f.hom (le_map_iff_comap_le.mpr f.ideal_comap_le)
