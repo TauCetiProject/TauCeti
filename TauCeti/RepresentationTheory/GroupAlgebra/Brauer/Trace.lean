@@ -70,12 +70,10 @@ theorem coeff_relTrace_eq_inf_normalizer_of_mem_centralizer (hP : IsPGroup p P) 
   have hinv (u : P.subgroupOf H) (q : H ⧸ P.subgroupOf H) : f H (u • q) = f H q := by
     induction q using QuotientGroup.induction_on with
     | H h =>
-      rw [Subgroup.smul_def, MulAction.Quotient.smul_mk, smul_eq_mul, hf, hf]
-      have hcu : ((u : H) : G)⁻¹ * c * (u : H) = c := by
-        rw [mul_assoc, ← Subgroup.mem_centralizer_iff.1 hc _ (Subgroup.mem_subgroupOf.1 u.property),
-          inv_mul_cancel_left]
-      rw [Subgroup.coe_mul, mul_inv_rev, show (h : G)⁻¹ * ((u : H) : G)⁻¹ * c * ((u : H) * h) =
-        (h : G)⁻¹ * (((u : H) : G)⁻¹ * c * (u : H)) * h by group, hcu]
+      have hcu : Commute c ((u : H) : G) :=
+        (Subgroup.mem_centralizer_iff.1 hc _ (Subgroup.mem_subgroupOf.1 u.property)).symm
+      simp only [Subgroup.smul_def, MulAction.Quotient.smul_mk, smul_eq_mul, hf, Subgroup.coe_mul,
+        mul_inv_rev, mul_assoc, hcu.left_comm, inv_mul_cancel_left]
   rw [(hP.of_equiv (Subgroup.subgroupOfEquivOfLe hPH).symm).sum_eq_sum_fixedPoints (f H) hinv]
   -- The fixed cosets are those of `N_H(P)`.
   have hfix : Finset.univ.filter (· ∈ MulAction.fixedPoints (P.subgroupOf H) (H ⧸ P.subgroupOf H)) =
