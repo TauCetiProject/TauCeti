@@ -33,29 +33,17 @@ namespace TauCeti.TopCat
 
 variable {Y : Type u} [EMetricSpace Y] [MeasurableSpace Y] [BorelSpace Y] {n : ℕ}
 
-/-- The extended number of preimages of a point under a Lipschitz simplex. -/
-def lipschitzSimplexMultiplicity (σ : LipschitzSingularSimplex Y n) (y : Y) : ℝ≥0∞ :=
-  ((_root_.TopCat.of Y).toSSetObjEquiv _ σ.val ⁻¹' {y}).encard
-
-/-- Normalized Hausdorff measure counted with the multiplicity of a simplex. -/
-def lipschitzSimplexVolumeMeasure (σ : LipschitzSingularSimplex Y n) : Measure Y :=
-  μHE[n].withDensity (lipschitzSimplexMultiplicity σ)
-
-/-- The total volume measure of a simplex is its normalized volume with multiplicity. -/
-theorem lipschitzSimplexVolumeMeasure_univ (σ : LipschitzSingularSimplex Y n) :
-    lipschitzSimplexVolumeMeasure σ univ = lipschitzSimplexVolume σ := by
-  rw [lipschitzSimplexVolumeMeasure, withDensity_apply _ MeasurableSet.univ,
-    Measure.restrict_univ, lipschitzSimplexVolume_def]
-  rfl
-
-instance (σ : LipschitzSingularSimplex Y n) : IsFiniteMeasure (lipschitzSimplexVolumeMeasure σ) :=
-  ⟨(lipschitzSimplexVolumeMeasure_univ σ).trans_lt (lipschitzSimplexVolume_lt_top σ)⟩
-
 /-- The finite measure obtained by summing simplex multiplicity measures with the absolute
 integer coefficients of a chain. -/
 def lipschitzSingularChainMassMeasure (c : (lipschitzSingularChainComplex Y).X n) : Measure Y :=
   (lipschitzSingularChainCoefficients c).sum fun σ a ↦
     (a.natAbs : ℝ≥0∞) • lipschitzSimplexVolumeMeasure σ
+
+/-- The chain mass measure is the absolute-coefficient sum of the simplex volume measures. -/
+theorem lipschitzSingularChainMassMeasure_def (c : (lipschitzSingularChainComplex Y).X n) :
+    lipschitzSingularChainMassMeasure c =
+      (lipschitzSingularChainCoefficients c).sum fun σ a ↦
+        (a.natAbs : ℝ≥0∞) • lipschitzSimplexVolumeMeasure σ := (rfl)
 
 /-- The total mass measure equals the mass of the chain. -/
 theorem lipschitzSingularChainMassMeasure_univ (c : (lipschitzSingularChainComplex Y).X n) :
@@ -72,26 +60,24 @@ instance (c : (lipschitzSingularChainComplex Y).X n) :
 def lipschitzSingularChainMassOn (c : (lipschitzSingularChainComplex Y).X n) (s : Set Y) : ℝ≥0∞ :=
   lipschitzSingularChainMassMeasure c s
 
+/-- Restricted mass evaluates the mass measure on the given set. -/
+theorem lipschitzSingularChainMassOn_def (c : (lipschitzSingularChainComplex Y).X n)
+    (s : Set Y) : lipschitzSingularChainMassOn c s = lipschitzSingularChainMassMeasure c s := (rfl)
+
 /-- Integrate a real function against the multiplicity measure of a Lipschitz chain. -/
 def lipschitzSingularChainIntegral (c : (lipschitzSingularChainComplex Y).X n) (φ : Y → ℝ) : ℝ :=
   ∫ y, φ y ∂lipschitzSingularChainMassMeasure c
+
+/-- The weighted chain integral is the Bochner integral against the chain mass measure. -/
+theorem lipschitzSingularChainIntegral_def (c : (lipschitzSingularChainComplex Y).X n)
+    (φ : Y → ℝ) :
+    lipschitzSingularChainIntegral c φ = ∫ y, φ y ∂lipschitzSingularChainMassMeasure c := (rfl)
 
 /-- A bounded Borel weight is integrable against the mass measure. -/
 theorem integrable_lipschitzSingularChainMassMeasure
     (c : (lipschitzSingularChainComplex Y).X n) {φ : Y → ℝ} (hφ : Measurable φ)
     {B : ℝ} (hB : ∀ y, ‖φ y‖ ≤ B) : Integrable φ (lipschitzSingularChainMassMeasure c) :=
   (integrable_const B).mono' hφ.aestronglyMeasurable (Filter.Eventually.of_forall hB)
-
-/-- The multiplicity is finite almost everywhere for normalized Hausdorff measure. -/
-theorem ae_lipschitzSimplexMultiplicity_lt_top (σ : LipschitzSingularSimplex Y n) :
-    ∀ᵐ y ∂μHE[n], lipschitzSimplexMultiplicity σ y < ⊤ := by
-  have hmeas : Measurable (lipschitzSimplexMultiplicity σ) :=
-    measurable_lipschitzSimplex_multiplicity σ
-  apply ae_lt_top hmeas
-  have h : (∫⁻ y, lipschitzSimplexMultiplicity σ y ∂μHE[n]) = lipschitzSimplexVolume σ :=
-    (lipschitzSimplexVolume_def σ).symm
-  rw [h]
-  exact (lipschitzSimplexVolume_lt_top σ).ne
 
 /-- Restricted mass on a Borel set sums the restricted multiplicity integrals. -/
 theorem lipschitzSingularChainMassOn_eq_sum (c : (lipschitzSingularChainComplex Y).X n)
@@ -100,12 +86,12 @@ theorem lipschitzSingularChainMassOn_eq_sum (c : (lipschitzSingularChainComplex 
       (lipschitzSingularChainCoefficients c).sum fun σ a ↦
         (a.natAbs : ℝ≥0∞) * ∫⁻ y in s, lipschitzSimplexMultiplicity σ y ∂μHE[n] := by
   simp only [lipschitzSingularChainMassOn, lipschitzSingularChainMassMeasure, Finsupp.sum,
-    sum_apply, smul_apply, smul_eq_mul, lipschitzSimplexVolumeMeasure, withDensity_apply _ hs]
+    sum_apply, smul_apply, smul_eq_mul, lipschitzSimplexVolumeMeasure_apply _ hs]
 
 /-- The weighted integral sums the signed integrals of the weight times the simplex
 multiplicities, with the absolute integer chain coefficients. -/
 theorem lipschitzSingularChainIntegral_eq_sum (c : (lipschitzSingularChainComplex Y).X n)
-    {φ : Y → ℝ} (hφ : Measurable φ) {B : ℝ} (hB : ∀ y, ‖φ y‖ ≤ B) :
+    {φ : Y → ℝ} (hφ : Integrable φ (lipschitzSingularChainMassMeasure c)) :
     lipschitzSingularChainIntegral c φ =
       (lipschitzSingularChainCoefficients c).sum fun σ a ↦
         (a.natAbs : ℝ) * ∫ y, (lipschitzSimplexMultiplicity σ y).toReal * φ y ∂μHE[n] := by
@@ -113,14 +99,22 @@ theorem lipschitzSingularChainIntegral_eq_sum (c : (lipschitzSingularChainComple
   rw [integral_finsetSum_measure]
   · refine Finset.sum_congr rfl fun σ _ ↦ ?_
     have hmeas : Measurable (lipschitzSimplexMultiplicity σ) :=
-      measurable_lipschitzSimplex_multiplicity σ
-    rw [integral_smul_measure, lipschitzSimplexVolumeMeasure,
+      (funext (lipschitzSimplexMultiplicity_def σ)).symm ▸
+        measurable_lipschitzSimplex_multiplicity σ
+    rw [integral_smul_measure, lipschitzSimplexVolumeMeasure_def,
       integral_withDensity_eq_integral_toReal_smul hmeas
         (ae_lipschitzSimplexMultiplicity_lt_top σ)]
     simp only [ENNReal.toReal_natCast, smul_eq_mul]
-  · intro σ _
-    exact ((integrable_const B).mono' hφ.aestronglyMeasurable
-      (Filter.Eventually.of_forall hB)).smul_measure (ENNReal.natCast_lt_top _).ne
+  · exact integrable_finsetSum_measure.1 hφ
+
+/-- In particular, the simplex expansion applies to every bounded Borel weight. -/
+theorem lipschitzSingularChainIntegral_eq_sum_of_bounded
+    (c : (lipschitzSingularChainComplex Y).X n)
+    {φ : Y → ℝ} (hφ : Measurable φ) {B : ℝ} (hB : ∀ y, ‖φ y‖ ≤ B) :
+    lipschitzSingularChainIntegral c φ =
+      (lipschitzSingularChainCoefficients c).sum fun σ a ↦
+        (a.natAbs : ℝ) * ∫ y, (lipschitzSimplexMultiplicity σ y).toReal * φ y ∂μHE[n] :=
+  lipschitzSingularChainIntegral_eq_sum c (integrable_lipschitzSingularChainMassMeasure c hφ hB)
 
 /-- The integral is bounded in absolute value by the weight bound times the total mass. -/
 theorem norm_lipschitzSingularChainIntegral_le (c : (lipschitzSingularChainComplex Y).X n)
