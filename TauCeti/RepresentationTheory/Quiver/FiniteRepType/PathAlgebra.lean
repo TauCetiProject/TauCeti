@@ -56,19 +56,10 @@ theorem isFiniteRepType_iff_isRepresentationFinite_pathAlgebra :
     ⟨fun e h ↦ have := h.1; ⟨Module.Finite.equiv e.toLinearEquiv, h.2.of_iso e⟩⟩
   have h : P.inverseImage E.functor = fun M ↦ IsFinDim k Q M ∧ Indecomposable M := by
     funext M
-    apply propext
-    constructor
-    · rintro ⟨hfin, hI⟩
-      have : Module.Finite k (E.functor.obj M) := Module.Finite.trans (pathAlgebra k Q) _
-      have hF := isFinDim_quiverRepFunctor_obj k Q (E.functor.obj M) inferInstance
-      rw [← quiverRepEquivalence_inverse] at hF
-      exact ⟨hF.of_iso (E.unitIso.app M).symm,
-        (E.inverse.indecomposable_obj_of_map_bijective hI
-          (E.fullyFaithfulInverse.map_bijective _ _)).of_iso (E.unitIso.app M).symm⟩
-    · rintro ⟨hM, hI⟩
-      exact ⟨module_finite_pathAlgebra_quiverRepEquivalenceFunctorObj_of_isFinDim k Q M hM,
-        E.functor.indecomposable_obj_of_map_bijective hI
-          (E.fullyFaithfulFunctor.map_bijective _ _)⟩
+    have hfin : Module.Finite (pathAlgebra k Q) (E.functor.obj M) ↔ IsFinDim k Q M := by
+      rw [← isFinDim_quiverRepFunctor_obj_iff, ← quiverRepEquivalence_inverse]
+      exact ⟨fun hF ↦ hF.of_iso (E.unitIso.app M).symm, fun hM ↦ hM.of_iso (E.unitIso.app M)⟩
+    exact propext (hfin.and (E.indecomposable_functor_obj_iff M))
   rw [isFiniteRepType_iff, isRepresentationFinite_iff]
   exact (E.congrFullSubcategory h).skeletonIsoCat.objEquiv.finite_iff
 

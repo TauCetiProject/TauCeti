@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Quiver.Kronecker.UpperTriangular
+public import TauCeti.RepresentationTheory.Quiver.Kronecker.UpperTriangular.Basic
 public import TauCeti.RepresentationTheory.Quiver.Representation.FiniteDimensional
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
@@ -13,10 +13,25 @@ import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 /-!
 # Modules over upper-triangular matrices as one-arrow representations
 
-The identification `TauCeti.Quiver.Kronecker.upperTriangularAlgEquiv` of the one-arrow path
-algebra with upper-triangular `2 × 2` matrices induces a linear equivalence between the module
-and representation categories.
-Finitely generated modules correspond to pointwise finite-dimensional representations.
+The module category of the upper-triangular `2 × 2` matrices over a field is equivalent to the
+category of representations of the one-arrow quiver. The comparison
+`TauCeti.upperTriangularRepEquivalence` is a composite of two existing equivalences: restriction
+of scalars along the identification `TauCeti.Quiver.Kronecker.upperTriangularAlgEquiv` of the
+one-arrow path algebra with the upper-triangular matrices, followed by the equivalence between
+path-algebra modules and representations supplied by `TauCeti.quiverRepFunctor`
+(`TauCeti.quiverRepEquivalence` in the other direction).
+
+Finitely generated modules correspond to pointwise finite-dimensional representations, by the
+path-algebra criterion `TauCeti.isFinDim_quiverRepFunctor_obj_iff`.
+
+## Main definitions and results
+
+* `TauCeti.upperTriangularRepEquivalence`: the equivalence, for modules in an arbitrary universe.
+* `TauCeti.upperTriangularRepEquivalence_functor` and
+  `TauCeti.upperTriangularRepEquivalence_inverse`: both directions as composites of restriction of
+  scalars with the path-algebra comparison. The inverse builds a module from a representation.
+* `TauCeti.isFinDim_upperTriangularRepEquivalence_functor_obj_iff`: the image of a module is
+  pointwise finite-dimensional exactly when the module is finitely generated.
 
 ## References
 
@@ -31,7 +46,7 @@ namespace TauCeti
 open CategoryTheory ModuleCat Quiver.Kronecker
 open scoped ModuleCat.Algebra
 
-universe u
+universe u t
 
 variable (k : Type u) [Field k]
 
@@ -43,44 +58,41 @@ local notation "matrixEquiv" => AlgEquiv.toRingEquiv (upperTriangularAlgEquiv (A
 /-- The module category of upper-triangular `2 × 2` matrices is equivalent to representations
 of the one-arrow quiver. The off-diagonal matrix unit acts as the arrow map. -/
 noncomputable def upperTriangularRepEquivalence :
-    ModuleCat.{u} T₂ ≌ QuiverRep.{u, 0, 0, u} k Q :=
-  (restrictScalarsEquivalenceOfRingEquiv matrixEquiv).trans
-    (quiverRepFunctor k Q).asEquivalence
-
-local notation "e" => upperTriangularRepEquivalence k
+    ModuleCat.{t} T₂ ≌ QuiverRep.{u, 0, 0, t} k Q :=
+  (restrictScalarsEquivalenceOfRingEquiv matrixEquiv).trans (quiverRepEquivalence k Q).symm
 
 /-- The forward functor reads the representation of the path-algebra module obtained by
 restricting scalars along the upper-triangular algebra identification. -/
 theorem upperTriangularRepEquivalence_functor :
-    (e).functor = restrictScalars (RingEquiv.toRingHom matrixEquiv) ⋙ quiverRepFunctor k Q :=
+    (upperTriangularRepEquivalence.{u, t} k).functor =
+      restrictScalars (RingEquiv.toRingHom matrixEquiv) ⋙ quiverRepFunctor k Q := by
+  rw [← quiverRepEquivalence_inverse]
+  rfl
+
+/-- The inverse functor sends a representation to its path-algebra module, with scalars
+restricted along the inverse of the upper-triangular algebra identification. -/
+theorem upperTriangularRepEquivalence_inverse :
+    (upperTriangularRepEquivalence.{u, t} k).inverse = (quiverRepEquivalence k Q).functor ⋙
+      restrictScalars (RingEquiv.toRingHom (RingEquiv.symm matrixEquiv)) :=
   (rfl)
 
 /-- The comparison functor preserves addition of module homomorphisms. -/
-instance : (e).functor.Additive :=
-  inferInstanceAs <| Functor.Additive
-    ((restrictScalarsEquivalenceOfRingEquiv matrixEquiv).functor ⋙ quiverRepFunctor k Q)
+instance : (upperTriangularRepEquivalence.{u, t} k).functor.Additive := by
+  rw [upperTriangularRepEquivalence_functor]
+  infer_instance
 
 /-- The comparison functor preserves scalar multiplication by the ground field. -/
-instance : (e).functor.Linear k :=
-  inferInstanceAs <| Functor.Linear k
+instance : (upperTriangularRepEquivalence.{u, t} k).functor.Linear k := by
+  rw [upperTriangularRepEquivalence_functor]
+  exact inferInstanceAs <| Functor.Linear k
     ((restrictScalarsEquivalenceOfRingEquiv matrixEquiv).functor ⋙ quiverRepFunctor k Q)
 
 /-- Finite generation of an upper-triangular module is equivalent to finite dimensionality of
 both vertex spaces in the corresponding representation. -/
-theorem isFinDim_upperTriangularRep_iff (M : ModuleCat.{u} T₂) :
-    IsFinDim k Q ((e).functor.obj M) ↔ Module.Finite T₂ M := by
+theorem isFinDim_upperTriangularRepEquivalence_functor_obj_iff (M : ModuleCat.{t} T₂) :
+    IsFinDim k Q ((upperTriangularRepEquivalence.{u, t} k).functor.obj M) ↔ Module.Finite T₂ M := by
   let a := upperTriangularAlgEquiv (A := Unit) k
-  let N := (restrictScalars a.toRingEquiv.toRingHom).obj M
-  have hN := a.toRingEquiv.toRingHom.finite_restrictScalars_iff a.surjective M
-  rw [upperTriangularRepEquivalence_functor, Functor.comp_obj, ← hN]
-  constructor
-  · intro h
-    have : Module.Finite (pathAlgebra k Q)
-        (((quiverRepEquivalence k Q).inverse ⋙ (quiverRepEquivalence k Q).functor).obj N) :=
-      module_finite_pathAlgebra_quiverRepEquivalenceFunctorObj_of_isFinDim k Q _
-        (by rwa [quiverRepEquivalence_inverse])
-    exact Module.Finite.equiv ((quiverRepEquivalence k Q).counitIso.app N).toLinearEquiv
-  · intro h
-    exact isFinDim_quiverRepFunctor_obj k Q N (Module.Finite.trans (pathAlgebra k Q) N)
+  rw [upperTriangularRepEquivalence_functor, Functor.comp_obj, isFinDim_quiverRepFunctor_obj_iff]
+  exact a.toRingEquiv.toRingHom.finite_restrictScalars_iff a.surjective M
 
 end TauCeti
