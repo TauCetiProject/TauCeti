@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Measure.FiniteMeasure.UniformIntegrable
 public import TauCeti.MeasureTheory.Measure.LowerSemicontinuousLintegral
-public import TauCeti.MeasureTheory.Measure.Portmanteau.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.Cost.WeakConvergence
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.WeakConvergence

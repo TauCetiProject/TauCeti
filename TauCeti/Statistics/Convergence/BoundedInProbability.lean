@@ -32,9 +32,9 @@ or in the basic algebraic closure properties, and infinite tail masses are not c
 * `TauCeti.isBoundedInProbability_neg_iff`, `TauCeti.IsBoundedInProbability.neg`,
   `TauCeti.IsBoundedInProbability.mono_norm_ae`, `TauCeti.IsBoundedInProbability.of_norm_le_of_le`,
   `TauCeti.IsBoundedInProbability.add`, `TauCeti.IsBoundedInProbability.sub`,
-  `TauCeti.IsBoundedInProbability.const_smul`, `TauCeti.IsBoundedInProbability.smul` — closure of
-  `O_P(1)` under negation, norm domination, two-argument norm bounds, linear combinations, and
-  scalar actions.
+  `TauCeti.IsBoundedInProbability.smul`, `TauCeti.IsBoundedInProbability.const_smul`,
+  `TauCeti.IsBoundedInProbability.mul` — closure of `O_P(1)` under negation, norm domination,
+  two-argument norm bounds, linear combinations, scalar actions, and ring multiplication.
 * `TauCeti.isBoundedInProbability_of_tendstoInMeasure_const`,
   `TauCeti.isBoundedInProbability_of_tendstoInMeasure`,
   `TauCeti.isBoundedInProbability_of_tendstoInDistribution` — sequences converging in measure or in
@@ -45,10 +45,12 @@ or in the basic algebraic closure properties, and infinite tail masses are not c
 * `TauCeti.tendstoInMeasure_zero_of_norm_le_mul_of_isBoundedInProbability`,
   `TauCeti.tendstoInMeasure_smul_zero_of_isBoundedInProbability`,
   `TauCeti.tendstoInMeasure_smul_zero_of_tendstoInMeasure_zero`,
-  `TauCeti.tendstoInMeasure_mul_zero_of_isBoundedInProbability`, and
-  `TauCeti.tendstoInMeasure_mul_zero_of_tendstoInMeasure_zero` — the stochastic order algebra
-  identities `O_P(1) • o_P(1) = o_P(1)`, `o_P(1) • O_P(1) = o_P(1)`, `O_P(1) * o_P(1) = o_P(1)`,
-  `o_P(1) * O_P(1) = o_P(1)`, and their general norm-domination form.
+  `TauCeti.tendstoInMeasure_mul_zero_of_isBoundedInProbability`,
+  `TauCeti.tendstoInMeasure_mul_zero_of_tendstoInMeasure_zero`, and
+  `TauCeti.tendstoInMeasure_const_of_isBoundedInProbability_smul_sub` — the stochastic order
+  algebra identities `O_P(1) • o_P(1) = o_P(1)`, `o_P(1) • O_P(1) = o_P(1)`,
+  `O_P(1) * o_P(1) = o_P(1)`, `o_P(1) * O_P(1) = o_P(1)`, their general norm-domination form, and
+  rate-to-consistency.
 
 ## References
 
@@ -110,6 +112,7 @@ theorem isBoundedInProbability_iff_measureReal {μ : Measure Ω} [IsFiniteMeasur
     exact ENNReal.ofReal_le_ofReal hn
 
 /-- A deterministic constant sequence is bounded in probability for any measure. -/
+@[simp]
 theorem isBoundedInProbability_const (μ : Measure Ω) (c : E) :
     IsBoundedInProbability μ (fun _ _ ↦ c) := by
   intro ε _
@@ -205,6 +208,14 @@ theorem IsBoundedInProbability.const_smul {𝕜 : Type*} [SeminormedAddGroup �
     {X : ℕ → Ω → E} (hX : IsBoundedInProbability μ X) (c : 𝕜) :
     IsBoundedInProbability μ (fun n ω ↦ c • X n ω) :=
   (isBoundedInProbability_const μ c).smul hX
+
+/-- The product of two sequences bounded in probability in a nonunital seminormed ring is bounded
+in probability, for any measure. -/
+theorem IsBoundedInProbability.mul {R : Type*} [NonUnitalSeminormedRing R] {μ : Measure Ω}
+    {U V : ℕ → Ω → R}
+    (hU : IsBoundedInProbability μ U) (hV : IsBoundedInProbability μ V) :
+    IsBoundedInProbability μ (fun n ω ↦ U n ω * V n ω) := by
+  simpa only [smul_eq_mul] using hU.smul hV
 
 /-- A single function whose norm is almost-everywhere measurable defines a constant sequence that
 is bounded in probability under any finite measure. The measurability hypothesis on `‖Z ·‖` is
@@ -412,6 +423,25 @@ theorem tendstoInMeasure_mul_zero_of_tendstoInMeasure_zero
     (hU : TendstoInMeasure μ U atTop (fun _ ↦ 0)) (hV : IsBoundedInProbability μ V) :
     TendstoInMeasure μ (fun n ω ↦ U n ω * V n ω) atTop (fun _ ↦ 0) := by
   simpa only [smul_eq_mul] using tendstoInMeasure_smul_zero_of_tendstoInMeasure_zero hU hV
+
+/-- If `aₙ • (Tₙ - θ)` is bounded in probability for a diverging sequence `aₙ → ∞`, then `Tₙ → θ`
+in probability, for any measure and without measurability assumptions. -/
+theorem tendstoInMeasure_const_of_isBoundedInProbability_smul_sub
+    [SeminormedAddCommGroup E] [MulActionWithZero ℝ E] [IsBoundedSMul ℝ E]
+    {μ : Measure Ω} {a : ℕ → ℝ} {T : ℕ → Ω → E} {θ : E}
+    (ha : Tendsto a atTop atTop)
+    (hbd : IsBoundedInProbability μ (fun n ω ↦ a n • (T n ω - θ))) :
+    TendstoInMeasure μ T atTop (fun _ ↦ θ) := by
+  have hinv : TendstoInMeasure μ (fun n _ ↦ (a n)⁻¹) atTop (fun _ ↦ (0 : ℝ)) :=
+    (tendsto_inv_atTop_zero.comp ha).tendstoInMeasure_const
+  have hprod := tendstoInMeasure_smul_zero_of_tendstoInMeasure_zero hinv hbd
+  rw [tendstoInMeasure_iff_norm] at hprod ⊢
+  intro ε hε
+  refine (hprod ε hε).congr' ?_
+  filter_upwards [ha.eventually_gt_atTop 0] with n hn
+  congr 1
+  ext ω
+  simp [inv_smul_smul₀ hn.ne']
 
 end StochasticOrder
 

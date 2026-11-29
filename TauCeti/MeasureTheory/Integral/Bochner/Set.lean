@@ -85,9 +85,6 @@ their `L¹` distance.
 * `ContinuousOn.integrableOn_insertNth_Icc`: continuity on a closed box `Set.Icc a b` gives
   integrability on every coordinate slice `x i = c` (`c ∈ Set.Icc (a i) (b i)`) against any
   measure finite on compact sets.
-* `MeasureTheory.abs_integral_map_sub_le_of_lipschitz`: bound the difference of pushforward
-  integrals of a bounded Lipschitz function in terms of the deviation probability
-  `μ.real {ω | δ ≤ dist (Y ω) (X ω)}`.
 -/
 
 public section
@@ -461,67 +458,6 @@ theorem edist_setIntegral_le_eLpNorm_sub {f g : α → E} (hf : Integrable f μ)
     _ ≤ ∫⁻ x, ‖f x - g x‖ₑ ∂μ := setLIntegral_le_lintegral _ _
     _ = eLpNorm (f - g) 1 μ :=
         (eLpNorm_one_eq_lintegral_eNorm (hf.sub hg).aestronglyMeasurable).symm
-
-/-- For a bounded `L`-Lipschitz function `F : E → ℝ` and a finite measure `μ`, the difference of
-integrals `|∫ x, F x ∂(μ.map Y) - ∫ x, F x ∂(μ.map X)|` is bounded by
-`L * δ * μ.real Set.univ + M * μ.real {ω | δ ≤ dist (Y ω) (X ω)}` without assuming measurability
-of `dist (Y ·) (X ·)`.
-
-Adapted from the integral-difference step of Mathlib's
-`MeasureTheory.tendstoInDistribution_of_tendstoInMeasure_sub`
-(`Mathlib/MeasureTheory/Function/ConvergenceInDistribution.lean`). -/
-theorem abs_integral_map_sub_le_of_lipschitz
-    {E Ω : Type*} [PseudoMetricSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
-    [MeasurableSpace Ω] {μ : Measure Ω} [IsFiniteMeasure μ]
-    {X Y : Ω → E} (hX : AEMeasurable X μ) (hY : AEMeasurable Y μ)
-    {F : E → ℝ} {M : ℝ} (hF_bd : ∀ x y, dist (F x) (F y) ≤ M)
-    {L : NNReal} (hF_lip : LipschitzWith L F) {δ : ℝ} (hδ : 0 < δ) :
-    |∫ x, F x ∂(μ.map Y) - ∫ x, F x ∂(μ.map X)| ≤
-      (L : ℝ) * δ * μ.real Set.univ + M * μ.real {ω | δ ≤ dist (Y ω) (X ω)} := by
-  rcases isEmpty_or_nonempty Ω with hΩ | ⟨⟨ω₀⟩⟩
-  · simp [Measure.eq_zero_of_isEmpty μ]
-  have hM_nonneg : 0 ≤ M := dist_nonneg.trans (hF_bd (X ω₀) (X ω₀))
-  have hF_meas : Measurable F := hF_lip.continuous.measurable
-  have h_int (Z : Ω → E) (hZ : AEMeasurable Z μ) : Integrable (fun ω ↦ F (Z ω)) μ := by
-    refine Integrable.of_bound (hF_meas.comp_aemeasurable hZ).aestronglyMeasurable
-      (‖F (X ω₀)‖ + M) (ae_of_all _ fun ω ↦ ?_)
-    calc ‖F (Z ω)‖ = ‖(F (Z ω) - F (X ω₀)) + F (X ω₀)‖ := by congr 1; ring
-      _ ≤ ‖F (Z ω) - F (X ω₀)‖ + ‖F (X ω₀)‖ := norm_add_le _ _
-      _ ≤ M + ‖F (X ω₀)‖ := by
-          simpa only [Real.norm_eq_abs, ← Real.dist_eq] using
-            add_le_add (hF_bd (Z ω) (X ω₀)) le_rfl
-      _ = ‖F (X ω₀)‖ + M := add_comm _ _
-  have h_int_Y : Integrable (fun ω ↦ F (Y ω)) μ := h_int Y hY
-  have h_int_X : Integrable (fun ω ↦ F (X ω)) μ := h_int X hX
-  rw [integral_map hY hF_meas.stronglyMeasurable.aestronglyMeasurable,
-    integral_map hX hF_meas.stronglyMeasurable.aestronglyMeasurable,
-    ← integral_sub h_int_Y h_int_X, ← Real.norm_eq_abs]
-  -- Split `Ω` along the measurable threshold `L * δ < ‖F (Y ω) - F (X ω)‖`.
-  let S : Set Ω := {ω | (L : ℝ) * δ < ‖F (Y ω) - F (X ω)‖}
-  have hS : NullMeasurableSet S μ :=
-    nullMeasurableSet_lt aemeasurable_const
-      (h_int_Y.sub h_int_X).aestronglyMeasurable.norm.aemeasurable
-  have hS_sub : S ⊆ {ω | δ ≤ dist (Y ω) (X ω)} := by
-    intro ω hω
-    have hlip := hF_lip.dist_le_mul (Y ω) (X ω)
-    rw [Real.dist_eq, ← Real.norm_eq_abs] at hlip
-    exact (lt_of_mul_lt_mul_left ((Set.mem_ofPred_eq.mp hω).trans_le hlip) L.coe_nonneg).le
-  -- Bound the integral separately on `S` (by `M`) and `Sᶜ` (by `L * δ`).
-  calc ‖∫ ω, F (Y ω) - F (X ω) ∂μ‖
-      = ‖∫ ω in S, F (Y ω) - F (X ω) ∂μ + ∫ ω in Sᶜ, F (Y ω) - F (X ω) ∂μ‖ :=
-        congrArg norm (integral_add_compl₀ (f := fun ω ↦ F (Y ω) - F (X ω))
-          hS (h_int_Y.sub h_int_X)).symm
-    _ ≤ ‖∫ ω in S, F (Y ω) - F (X ω) ∂μ‖ + ‖∫ ω in Sᶜ, F (Y ω) - F (X ω) ∂μ‖ :=
-        norm_add_le _ _
-    _ ≤ M * μ.real S + (L : ℝ) * δ * μ.real Sᶜ :=
-        add_le_add
-          (norm_setIntegral_le_of_norm_le_const (measure_lt_top _ _) fun ω _ ↦ by
-            simpa only [Real.norm_eq_abs, ← Real.dist_eq] using hF_bd (Y ω) (X ω))
-          (norm_setIntegral_le_of_norm_le_const (measure_lt_top _ _) fun ω hω ↦ not_lt.1 hω)
-    _ ≤ M * μ.real {ω | δ ≤ dist (Y ω) (X ω)} + (L : ℝ) * δ * μ.real Set.univ :=
-        add_le_add (mul_le_mul_of_nonneg_left (measureReal_mono hS_sub) hM_nonneg)
-          (mul_le_mul_of_nonneg_left (measureReal_mono (Set.subset_univ _)) (by positivity))
-    _ = (L : ℝ) * δ * μ.real Set.univ + M * μ.real {ω | δ ≤ dist (Y ω) (X ω)} := by ring
 
 end MeasureTheory
 

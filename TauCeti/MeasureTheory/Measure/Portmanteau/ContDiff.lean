@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Measure.Portmanteau
 
-import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.BumpFunction.DerivativeApproximation
+import TauCeti.MeasureTheory.Measure.Portmanteau.Basic
 
 /-!
 # Smooth test-function criteria for weak and vague convergence
@@ -24,7 +24,7 @@ derivative-approximation machinery into general Portmanteau clients.
 
 * `MeasureTheory.ProbabilityMeasure.tendsto_of_forall_tendsto_integral_contDiff_hasCompactSupport`
   — on a finite-dimensional real normed space, smooth compactly supported test functions determine
-  weak convergence of probability measures.
+  weak convergence of probability measures along an arbitrary filter.
 * `ProbabilityMeasure.tendsto_integral_sub_integral_of_forall_contDiff_hasCompactSupport`
   — on a real normed space, if the integrals of two families of probability measures against every
   smooth compactly supported function become asymptotically equal, so do their integrals against
@@ -39,18 +39,20 @@ open scoped ContDiff Topology
 namespace MeasureTheory.ProbabilityMeasure
 
 /-- Smooth compactly supported test functions determine weak convergence of probability measures
-on a finite-dimensional real normed space. -/
+on a finite-dimensional real normed space along an arbitrary filter. -/
 theorem tendsto_of_forall_tendsto_integral_contDiff_hasCompactSupport
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    [MeasurableSpace E] [BorelSpace E] {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
+    [MeasurableSpace E] [BorelSpace E] {ι : Type*} {l : Filter ι}
     {μs : ι → ProbabilityMeasure E} {μ : ProbabilityMeasure E}
     (h : ∀ f : E → ℝ, ContDiff ℝ ∞ f → HasCompactSupport f →
       Tendsto (fun i ↦ ∫ x, f x ∂(μs i : Measure E)) l (𝓝 (∫ x, f x ∂(μ : Measure E)))) :
     Tendsto μs l (𝓝 μ) := by
   rcases eq_or_neBot l with rfl | hl
   · simp
-  apply tendsto_of_forall_isOpen_le_liminf'
-  intro U hU
+  refine tendsto_of_forall_isOpen_le_liminf_of_filter fun U hU ↦ ENNReal.coe_le_coe.1 ?_
+  rw [ennreal_coeFn_eq_coeFn_toMeasure, ENNReal.ofNNReal_liminf
+    (isBoundedUnder_of ⟨1, fun _ ↦ apply_le_one _ _⟩).isCoboundedUnder_ge]
+  simp_rw [ennreal_coeFn_eq_coeFn_toMeasure]
   rw [hU.measure_eq_iSup_isCompact (μ : Measure E)]
   refine iSup₂_le fun K hKU ↦ iSup_le fun hK ↦ ?_
   obtain ⟨f, hf, h01, h1, hc, hsub⟩ := hK.exists_contDiff_cutoff hU hKU

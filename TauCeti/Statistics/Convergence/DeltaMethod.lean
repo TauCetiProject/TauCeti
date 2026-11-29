@@ -22,8 +22,6 @@ method.
 
 ## Main statements
 
-* `TauCeti.tendstoInMeasure_const_of_isBoundedInProbability_smul_sub` — `aₙ (Tₙ - θ) = O_P(1)`
-  with `aₙ → ∞` implies `Tₙ → θ` in probability.
 * `TauCeti.tendstoInMeasure_delta_method_remainder` — the linearization remainder
   `aₙ • (g (Tₙ) - g θ) - D (aₙ • (Tₙ - θ))` converges to `0` in probability whenever `aₙ → ∞` and
   `aₙ • (Tₙ - θ)` is bounded in probability, for any measure and without measurability assumptions.
@@ -48,24 +46,6 @@ namespace TauCeti
 
 variable {Ω E F : Type*} [MeasurableSpace Ω]
   [SeminormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- If `aₙ • (Tₙ - θ)` is bounded in probability for a diverging sequence `aₙ → ∞`, then `Tₙ → θ`
-in probability, for any measure and without measurability assumptions. -/
-theorem tendstoInMeasure_const_of_isBoundedInProbability_smul_sub
-    {μ : Measure Ω} {a : ℕ → ℝ} {T : ℕ → Ω → E} {θ : E}
-    (ha : Tendsto a atTop atTop)
-    (hbd : IsBoundedInProbability μ (fun n ω ↦ a n • (T n ω - θ))) :
-    TendstoInMeasure μ T atTop (fun _ ↦ θ) := by
-  have hinv : TendstoInMeasure μ (fun n _ ↦ (a n)⁻¹) atTop (fun _ ↦ (0 : ℝ)) :=
-    (tendsto_inv_atTop_zero.comp ha).tendstoInMeasure_const
-  have hprod := tendstoInMeasure_smul_zero_of_tendstoInMeasure_zero hinv hbd
-  rw [tendstoInMeasure_iff_norm] at hprod ⊢
-  intro ε hε
-  refine (hprod ε hε).congr' ?_
-  filter_upwards [ha.eventually_gt_atTop 0] with n hn
-  congr 1
-  ext ω
-  simp [inv_smul_smul₀ hn.ne']
 
 /-- **Delta method remainder bound.** If `aₙ • (Tₙ - θ)` is bounded in probability for a diverging
 sequence `aₙ → ∞` and `g : E → F` is Fréchet differentiable at `θ` with derivative `D`, then the

@@ -204,14 +204,17 @@ theorem IsIndependentIdenticallyDistributed.map_fun_eq_pi [Fintype ι]
   rw [h.iIndepFun.map_fun_eq_pi_map h.aemeasurable]
   simp_rw [h.map_eq]
 
-/-- A finite family `X` under a probability measure `μ` is i.i.d. with common probability law `P`
-if and only if each coordinate is measurable and the joint law is `Measure.pi (fun _ ↦ P)`. -/
+/-- A finite family `X` under `μ` is i.i.d. with common probability law `P` if and only if each
+coordinate is measurable and the joint law is `Measure.pi (fun _ ↦ P)`. -/
 theorem isIndependentIdenticallyDistributed_iff_map_fun_eq_pi [Fintype ι]
-    [IsProbabilityMeasure μ] [IsProbabilityMeasure P] :
+    [IsProbabilityMeasure P] :
     IsIndependentIdenticallyDistributed μ X P ↔
       (∀ i, Measurable (X i)) ∧
         μ.map (fun ω i ↦ X i ω) = Measure.pi (fun _ ↦ P) := by
   refine ⟨fun h ↦ ⟨h.measurable, h.map_fun_eq_pi⟩, fun ⟨hm, hmap⟩ ↦ ?_⟩
+  have : IsProbabilityMeasure μ :=
+    (Measure.isProbabilityMeasure_map_iff (measurable_pi_iff.2 hm).aemeasurable).1
+      (hmap ▸ inferInstance)
   have hmp : ∀ i, MeasurePreserving (X i) μ P := fun i ↦ ⟨hm i, by
     have hcomp : X i = (fun x : ι → E ↦ x i) ∘ (fun ω j ↦ X j ω) := rfl
     rw [hcomp, ← Measure.map_map (measurable_pi_apply i) (measurable_pi_iff.2 hm), hmap,
@@ -228,15 +231,18 @@ theorem IsIndependentIdenticallyDistributed.map_fun_eq_infinitePi
   rw [h.iIndepFun.map_fun_eq_infinitePi_map h.measurable]
   simp_rw [h.map_eq]
 
-/-- A family `X` over an arbitrary index type `ι` under a probability measure `μ` is i.i.d. with
-common probability law `P` if and only if each coordinate is measurable and the joint law is
+/-- A family `X` over an arbitrary index type `ι` under `μ` is i.i.d. with common probability law
+`P` if and only if each coordinate is measurable and the joint law is
 `Measure.infinitePi (fun _ ↦ P)`. -/
 theorem isIndependentIdenticallyDistributed_iff_map_fun_eq_infinitePi
-    [IsProbabilityMeasure μ] [IsProbabilityMeasure P] :
+    [IsProbabilityMeasure P] :
     IsIndependentIdenticallyDistributed μ X P ↔
       (∀ i, Measurable (X i)) ∧
         μ.map (fun ω i ↦ X i ω) = Measure.infinitePi (fun _ ↦ P) := by
   refine ⟨fun h ↦ ⟨h.measurable, h.map_fun_eq_infinitePi⟩, fun ⟨hm, hmap⟩ ↦ ?_⟩
+  have : IsProbabilityMeasure μ :=
+    (Measure.isProbabilityMeasure_map_iff (measurable_pi_iff.2 hm).aemeasurable).1
+      (hmap ▸ inferInstance)
   have hmp : ∀ i, MeasurePreserving (X i) μ P := fun i ↦ ⟨hm i, by
     have hcomp : X i = (fun x : ι → E ↦ x i) ∘ (fun ω j ↦ X j ω) := rfl
     rw [hcomp, ← Measure.map_map (measurable_pi_apply i) (measurable_pi_iff.2 hm), hmap,
