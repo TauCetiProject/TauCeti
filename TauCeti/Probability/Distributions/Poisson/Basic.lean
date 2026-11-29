@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import Mathlib.Probability.Moments.MGFAnalytic
-import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 public import TauCeti.Probability.GeneratingFunction
 public import TauCeti.Probability.Moments.IntegrableExpMul
 
@@ -208,17 +208,6 @@ theorem variance_id_map_cast_poissonMeasure (r : ℝ≥0) :
     integral_id_map_cast_poissonMeasure]
   ring
 
-/-- Under a finite measure on `ℕ`, every nonpositive power of the cast count is integrable using
-Lean's totalized `Real.rpow`, which assigns zero to a zero base. -/
-theorem integrable_natCast_rpow_of_nonpos {μ : Measure ℕ} [IsFiniteMeasure μ]
-    {p : ℝ} (hp : p ≤ 0) : Integrable (fun n : ℕ ↦ (n : ℝ) ^ p) μ := by
-  refine (integrable_const (1 : ℝ)).mono
-    (measurable_of_countable _).aestronglyMeasurable (ae_of_all _ fun n ↦ ?_)
-  rw [Real.norm_rpow_of_nonneg (Nat.cast_nonneg n), norm_natCast, norm_one]
-  refine (Real.natCast_rpow_le_max_one_rpow (le_max_right 1 (n : ℝ)) p).trans ?_
-  rw [max_le_iff]
-  exact ⟨le_rfl, Real.rpow_le_one_of_one_le_of_nonpos (le_max_left 1 (n : ℝ)) hp⟩
-
 /-- Every real power of the native Poisson count is integrable. For negative exponents this uses
 Lean's totalized `Real.rpow`, which assigns zero to a zero base. -/
 @[simp]
@@ -229,7 +218,7 @@ theorem integrable_natCast_rpow_poissonMeasure (r : ℝ≥0) (p : ℝ) :
       (X := fun x : ℝ ↦ x) (μ := Po(ℝ, r)) (by simp) hp
     simpa only [Function.comp_def] using
       (MeasurableEmbedding.natCast (α := ℝ)).integrable_map_iff.1 h
-  · exact integrable_natCast_rpow_of_nonpos hp
+  · exact MeasureTheory.integrable_natCast_rpow_of_nonpos hp
 
 /-- Every real power of the identity is integrable under the real-valued Poisson law, using Lean's
 totalized `Real.rpow` at zero. -/

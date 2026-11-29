@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Integral.IntegrableOn
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.Tactic.NormNum
 import TauCeti.Analysis.Normed.Module.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 
 /-!
@@ -39,6 +40,8 @@ everywhere nonnegative functions into Bochner `p`-th moment inequalities
 of its norm is integrable (`TauCeti.memLp_ofReal_iff_integrable_norm_rpow`); on the real line this
 makes positive-order `Lᵖ` membership of the identity equivalent to integrability of the
 corresponding absolute power (`TauCeti.memLp_id_ofReal_iff_integrable_abs_rpow`).
+Under a finite measure on `ℕ`, every nonpositive real power of the cast count is integrable
+(`MeasureTheory.integrable_natCast_rpow_of_nonpos`).
 By Hölder's inequality, a finite product of functions, the `i`th in `L^(p i)`, is integrable when
 `∑ i, (p i)⁻¹ = 1` (`TauCeti.integrable_fun_prod_of_memLp`); in particular a product of `k`
 functions in `Lᵏ` is integrable when `k ≠ 0`
@@ -160,6 +163,17 @@ theorem not_integrable_of_measure_singleton_eq_top {α E : Type*} [MeasurableSpa
     (hx : ν {x} = ⊤) (hf : f x ≠ 0) : ¬ Integrable f ν := fun hint ↦ by
   have h := (integrableOn_singleton_iff (μ := ν)).1 hint.integrableOn
   simp [hx, hf] at h
+
+/-- Under a finite measure on `ℕ`, every nonpositive power of the cast count is integrable using
+Lean's totalized `Real.rpow`, which assigns zero to a zero base. -/
+theorem integrable_natCast_rpow_of_nonpos {μ : Measure ℕ} [IsFiniteMeasure μ]
+    {p : ℝ} (hp : p ≤ 0) : Integrable (fun n : ℕ ↦ (n : ℝ) ^ p) μ := by
+  refine (integrable_const (1 : ℝ)).mono
+    (measurable_of_countable _).aestronglyMeasurable (ae_of_all _ fun n ↦ ?_)
+  rw [Real.norm_rpow_of_nonneg (Nat.cast_nonneg n), norm_natCast, norm_one]
+  refine (Real.natCast_rpow_le_max_one_rpow (le_max_right 1 (n : ℝ)) p).trans ?_
+  rw [max_le_iff]
+  exact ⟨le_rfl, Real.rpow_le_one_of_one_le_of_nonpos (le_max_left 1 (n : ℝ)) hp⟩
 
 /-- For a positive real order `p`, if `g` lies in `Lᵖ` then `g ^ p` is integrable. -/
 theorem MemLp.integrable_rpow {X : Type*} [MeasurableSpace X] {μ : Measure X} {g : X → ℝ}
