@@ -10,7 +10,10 @@ import Mathlib.Analysis.Convex.Integral
 import TauCeti.Analysis.Complex.AbsMax
 import TauCeti.Analysis.Meromorphic.Divisor
 import TauCeti.Analysis.SpecialFunctions.Integrability.PosLog
+import TauCeti.MeasureTheory.Integral.Circle.Average
 import TauCeti.MeasureTheory.Integral.PolarCoord
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
 # Jensen's inequality at a zero of the centre, and relative zero counts
@@ -318,8 +321,9 @@ open scoped Interval
 of `closedBall c |r|` and `0 ≤ p`, then `‖f c‖ ^ p` is at most the circle average of `‖f‖ ^ p`.
 
 At a nonvanishing centre this is `AnalyticOnNhd.log_norm_le_circleAverage_log_norm` combined with
-Jensen's inequality for the convex function `exp`. The zeros of `f` on the circle, where
-`exp (Real.log ‖f‖ * p) = 1` differs from `‖f‖ ^ p = 0`, form a discrete set. -/
+Jensen's inequality for the convex function `exp`. For `0 < p`, the zeros of `f` on the circle,
+where `exp (Real.log ‖f‖ * p) = 1` differs from `‖f‖ ^ p = 0`, form a discrete set. For `p = 0`
+both functions are constantly `1`. -/
 theorem norm_rpow_le_circleAverage (hf : AnalyticOnNhd ℂ f (closedBall c |r|)) {p : ℝ}
     (hp : 0 ≤ p) : ‖f c‖ ^ p ≤ circleAverage (fun z ↦ ‖f z‖ ^ p) c r := by
   rcases eq_or_ne r 0 with rfl | hr
@@ -375,9 +379,7 @@ theorem norm_rpow_le_setAverage_ball (hf : AnalyticOnNhd ℂ f (closedBall c r))
   have hball : closedBall c r = {z : ℂ | 0 ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ r} := by
     ext z
     simp [dist_eq_norm]
-  have hae : ball c r =ᵐ[volume] closedBall c r :=
-    ae_eq_set.2 ⟨by simp [sdiff_eq_empty.2 ball_subset_closedBall], by
-      rw [closedBall_sdiff_ball]; exact Measure.addHaar_sphere volume c r⟩
+  have hae : ball c r =ᵐ[volume] closedBall c r := (volume.addHaar_closedBall_ae_eq_ball c r).symm
   -- The integral of `g - g c` over the disc is a radial integral of nonnegative circle averages.
   have hnonneg : 0 ≤ ∫ z in closedBall c r, (g z - g c) := by
     have hgi' : IntegrableOn (fun z ↦ g z - g c) (closedBall c r) :=
@@ -389,16 +391,15 @@ theorem norm_rpow_le_setAverage_ball (hf : AnalyticOnNhd ℂ f (closedBall c r))
       closedBall_subset_closedBall (by rw [abs_of_nonneg hs.1]; exact hs.2)
     have hci : CircleIntegrable g c s :=
       (hg.mono (sphere_subset_closedBall.trans hsr)).circleIntegrable'
-    have h := circleAverage_eq_integral_add (f := fun z ↦ g z - g c) (c := c) (R := s) (-π)
-    rw [intervalIntegral.integral_comp_add_right (fun θ ↦ g (circleMap c s θ) - g c),
-      circleAverage_fun_sub hci (circleIntegrable_const _ _ _), circleAverage_const] at h
-    have h2 : 0 ≤ circleAverage g c s - g c :=
-      sub_nonneg.2 ((hf.mono hsr).norm_rpow_le_circleAverage hp)
-    rw [h, smul_eq_mul] at h2
-    convert nonneg_of_mul_nonneg_right h2 (by positivity) using 2 <;> ring
-  have hpos : 0 < volume.real (ball c r) := by
-    rw [measureReal_def]
-    exact ENNReal.toReal_pos (measure_ball_pos volume c hr).ne' measure_ball_lt_top.ne
+    -- The angular integral is `2π` times the circle average of `g - g c`.
+    have h := TauCeti.circleAverage_eq_integral_neg_pi_pi (f := fun z ↦ g z - g c) (c := c)
+      (R := s)
+    rw [circleAverage_fun_sub hci (circleIntegrable_const _ _ _), circleAverage_const,
+      eq_inv_smul_iff₀ (by positivity)] at h
+    rw [← h]
+    exact smul_nonneg (by positivity)
+      (sub_nonneg.2 ((hf.mono hsr).norm_rpow_le_circleAverage hp))
+  have hpos : 0 < volume.real (ball c r) := Metric.measureReal_ball_pos volume c hr
   rw [integral_sub hgi (integrableOn_const measure_closedBall_lt_top.ne), setIntegral_const,
     smul_eq_mul, sub_nonneg, ← setIntegral_congr_set hae, ← measureReal_congr hae] at hnonneg
   rw [setAverage_eq, smul_eq_mul, le_inv_mul_iff₀ hpos]
