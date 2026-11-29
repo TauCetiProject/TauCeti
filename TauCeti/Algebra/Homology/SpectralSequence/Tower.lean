@@ -37,14 +37,12 @@ each page of `E` to that of `E'` through its first-page component, over its comp
 `Z_r(E, pq)` into `Z_r(E', pq)` and `B_r(E, pq)` into `B_r(E', pq)`, and an isomorphism of spectral
 sequences identifies the towers.
 
-This file also provides rebasing (`CategoryTheory.SpectralSequence.fromPage`), stabilisation and
-regularity predicates (`StabilisesAt`, `IsRegularAt`, `IsCoregularAt`, `DegeneratesAt`)
-characterised by eventual constancy of the towers, and coherent stabilisation isomorphisms
-(`CategoryTheory.SpectralSequence.pageXIsoOfStabilises`).
+This file also provides stabilisation and regularity predicates (`StabilisesAt`, `IsRegularAt`,
+`IsCoregularAt`, `DegeneratesAt`) characterised by eventual constancy of the towers, and coherent
+stabilisation isomorphisms (`CategoryTheory.SpectralSequence.pageXIsoOfStabilises`).
 
 ## Main definitions
 
-* `CategoryTheory.SpectralSequence.fromPage`, `fromPageFunctor`: rebasing to a later page.
 * `CategoryTheory.SpectralSequence.pagePresentation`: the presentation of `(E.page r).X pq` inside
   `(E.page r₀).X pq`.
 * `CategoryTheory.SpectralSequence.cyclesSubobject`,
@@ -97,46 +95,6 @@ open Limits Subobject TauCeti
 universe v u
 
 variable {C : Type u} [Category.{v} C] [Abelian C] {κ : Type*} {c : ℤ → ComplexShape κ} {r₀ : ℤ}
-
-section FromPage
-
-variable (E : SpectralSequence C c r₀)
-
-/-- Rebase a spectral sequence `E` starting at page `r₀` to start at a later page `s ≥ r₀`. -/
-abbrev fromPage (s : ℤ) (hs : r₀ ≤ s := by lia) : SpectralSequence C c s where
-  page r hr := E.page r (hs.trans hr)
-  iso r r' pq hrr' hr := E.iso r r' pq hrr' (hs.trans hr)
-
-@[simp]
-lemma fromPage_page (s : ℤ) (hs : r₀ ≤ s) (r : ℤ) (hr : s ≤ r) :
-    (E.fromPage s hs).page r hr = E.page r (hs.trans hr) := rfl
-
-@[simp]
-lemma fromPage_iso (s : ℤ) (hs : r₀ ≤ s) (r r' : ℤ) (pq : κ) (hrr' : r + 1 = r') (hr : s ≤ r) :
-    (E.fromPage s hs).iso r r' pq hrr' hr = E.iso r r' pq hrr' (hs.trans hr) := rfl
-
-/-- Restrict a morphism of spectral sequences to start at a later page `s ≥ r₀`. -/
-def Hom.fromPage {E E' : SpectralSequence C c r₀} (f : E ⟶ E') (s : ℤ)
-    (hs : r₀ ≤ s := by lia) : E.fromPage s hs ⟶ E'.fromPage s hs where
-  hom r hr := f.hom r (hs.trans hr)
-  comm r r' pq hrr' hr := f.comm r r' pq hrr' (hs.trans hr)
-
-@[simp]
-lemma Hom.fromPage_hom {E E' : SpectralSequence C c r₀} (f : E ⟶ E') (s : ℤ) (hs : r₀ ≤ s)
-    (r : ℤ) (hr : s ≤ r) : (f.fromPage s hs).hom r hr = f.hom r (hs.trans hr) := (rfl)
-
-/-- Rebasing spectral sequences from page `r₀` to page `s ≥ r₀`, as a functor. -/
-@[expose, simps]
-def fromPageFunctor (C : Type u) [Category.{v} C] [Abelian C] {κ : Type*}
-    (c : ℤ → ComplexShape κ) (r₀ s : ℤ) (hs : r₀ ≤ s := by lia) :
-    SpectralSequence C c r₀ ⥤ SpectralSequence C c s where
-  obj E := E.fromPage s hs
-  map f := f.fromPage s hs
-
-lemma fromPage_fromPage (s t : ℤ) (hs : r₀ ≤ s) (hst : s ≤ t) :
-    (E.fromPage s hs).fromPage t hst = E.fromPage t (hs.trans hst) := rfl
-
-end FromPage
 
 section Tower
 
@@ -695,13 +653,6 @@ lemma Hom.pageXIsoOfStabilises_naturality (f : E ⟶ E') (pq : κ) (s : ℤ) (hs
 
 variable (e : E ≅ E')
 include e
-
-/-- Isomorphic spectral sequences have the same vanishing differentials on every page. -/
-lemma page_d_eq_zero_iff_of_iso (r : ℤ) (hr : r₀ ≤ r) (i j : κ) :
-    (E.page r hr).d i j = 0 ↔ (E'.page r hr).d i j = 0 := by
-  have hcomm := (e.hom.hom r hr).comm i j
-  exact ⟨fun h ↦ (cancel_epi ((e.hom.hom r hr).f i)).mp (by rw [comp_zero, hcomm, h, zero_comp]),
-    fun h ↦ (cancel_mono ((e.hom.hom r hr).f j)).mp (by rw [zero_comp, ← hcomm, h, comp_zero])⟩
 
 /-- Isomorphic spectral sequences stabilise at the same positions and pages. -/
 lemma stabilisesAt_iff_of_iso (pq : κ) (s : ℤ) (hs : r₀ ≤ s := by lia) :
