@@ -28,8 +28,35 @@ open scoped Pointwise
 
 namespace ProperSMul
 
-/-- If an equivariant map into a proper action is continuous and injective near `y` and preserves
-the stabilizer there, a smaller open neighbourhood of `y` has an injective saturation. -/
+/-- If the translates of `W` by a neighbourhood `V` of the stabilizer of `x` lie in
+an injectivity set `N` for an equivariant map `f` into a proper action, there is a neighbourhood
+`B` of `x` such that saturating the points of `W` mapping into `B` preserves injectivity. -/
+@[to_additive /-- For an equivariant map `f` into a proper additive action, if the translates of
+`W` by a neighbourhood `V` of the stabilizer of `x` lie in an injectivity set for `f`, then
+the saturation of the points of `W` mapping into a small neighbourhood of `x` is injective. -/]
+theorem exists_mem_nhds_injOn_smul_inter_preimage {G Y X : Type*} [Group G]
+    [TopologicalSpace G] [TopologicalSpace X] [MulAction G Y] [MulAction G X] [ProperSMul G X]
+    {f : Y → X} {x : X} {V : Set G} {W N : Set Y}
+    (hequiv : ∀ (g : G) z, f (g • z) = g • f z)
+    (hV : V ∈ 𝓝ˢ (MulAction.stabilizer G x : Set G)) (hVW : V • W ⊆ N)
+    (hinj : InjOn f N) :
+    ∃ B ∈ 𝓝 x, InjOn f ((univ : Set G) • (W ∩ f ⁻¹' B)) := by
+  obtain ⟨B, hB, hmove⟩ := mem_nhdsSet_stabilizer_iff.mp hV
+  have h1 : (1 : G) ∈ V :=
+    mem_of_mem_nhds ((mem_nhdsSet_iff_forall.mp hV) _ (Subgroup.one_mem _))
+  refine ⟨B, hB, ?_⟩
+  rintro _ ⟨g, -, z, hz, rfl⟩ _ ⟨g', -, z', hz', rfl⟩ heq
+  rw [hequiv, hequiv] at heq
+  have h : (g'⁻¹ * g) • f z = f z' := by rw [mul_smul, heq, inv_smul_smul]
+  have hgV : g'⁻¹ * g ∈ V := hmove ⟨f z', h ▸ smul_mem_smul_set hz.2, hz'.2⟩
+  have hz'N : z' ∈ N := hVW ⟨1, h1, z', hz'.1, one_smul _ _⟩
+  have hz_eq : (g'⁻¹ * g) • z = z' :=
+    hinj (hVW (smul_mem_smul hgV hz.1)) hz'N ((hequiv _ _).trans h)
+  simpa only [← mul_smul, mul_inv_cancel_left] using congrArg (g' • ·) hz_eq
+
+/-- If an equivariant map into a proper action is continuous at `y` and injective on a
+neighbourhood `N` of `y`, and preserves the stabilizer there, a smaller open neighbourhood
+of `y` has an injective saturation. -/
 theorem exists_isOpen_injOn_smul_of_le_stabilizer {G Y X : Type*} [Group G]
     [TopologicalSpace G] [TopologicalSpace Y] [TopologicalSpace X]
     [MulAction G Y] [MulAction G X] [ContinuousSMul G Y] [ProperSMul G X]
@@ -49,20 +76,14 @@ theorem exists_isOpen_injOn_smul_of_le_stabilizer {G Y X : Type*} [Group G]
   obtain ⟨V, W, hV, hW, hKV, hyW, hVW⟩ := generalized_tube_lemma
     (isCompact_stabilizer (f y)) isCompact_singleton
     (isOpen_interior.preimage continuous_smul) hprod
-  obtain ⟨B, hB, hmove⟩ := mem_nhdsSet_stabilizer_iff.mp (hV.mem_nhdsSet.mpr hKV)
+  have hVWN : V • W ⊆ N := by
+    rintro _ ⟨g, hg, z, hz, rfl⟩
+    exact interior_subset (hVW (mk_mem_prod hg hz))
+  obtain ⟨B, hB, hinjB⟩ := exists_mem_nhds_injOn_smul_inter_preimage hequiv
+    (hV.mem_nhdsSet.mpr hKV) hVWN hinj
   obtain ⟨U, hU, hopen, hy⟩ := mem_nhds_iff.mp
-    (inter_mem (inter_mem hN (hW.mem_nhds (hyW (mem_singleton y)))) (hf hB))
-  refine ⟨U, hopen, hy, fun _ hz ↦ (hU hz).1.1, ?_⟩
-  have hnormalize (g : G) {z z' : Y} (hz : z ∈ U) (hz' : z' ∈ U)
-      (heq : g • f z = f z') : g • z = z' := by
-    have hgV : g ∈ V := hmove ⟨f z', heq ▸ smul_mem_smul_set (hU hz).2, (hU hz').2⟩
-    have hgz : g • z ∈ N := interior_subset (hVW (mk_mem_prod hgV (hU hz).1.2))
-    exact hinj hgz (hU hz').1.1 ((hequiv g z).trans heq)
-  rintro _ ⟨g, -, z, hz, rfl⟩ _ ⟨g', -, z', hz', rfl⟩ heq
-  rw [hequiv, hequiv] at heq
-  have h : (g'⁻¹ * g) • f z = f z' := by
-    rw [mul_smul, heq, inv_smul_smul]
-  have hz_eq := congrArg (g' • ·) (hnormalize (g'⁻¹ * g) hz hz' h)
-  simpa only [← mul_smul, mul_inv_cancel_left] using hz_eq
+    (inter_mem hN (inter_mem (hW.mem_nhds (hyW (mem_singleton y))) (hf hB)))
+  exact ⟨U, hopen, hy, hU.trans inter_subset_left,
+    hinjB.mono (smul_subset_smul_left (hU.trans inter_subset_right))⟩
 
 end ProperSMul

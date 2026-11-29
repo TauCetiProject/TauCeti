@@ -247,6 +247,12 @@ theorem mk_toRightTranslation_one_smul (h : K) (z : Z) :
     mk K (K.toRightTranslation 1) (h • z) = (h : G) • mk K (K.toRightTranslation 1) z := by
   rw [smul_mk_toRightTranslation, mul_one, ← one_mul (h : G), mk_toRightTranslation_mul]
 
+/-- An element of `K` that fixes `z` also stabilizes its class `[1, z]` in `G ×_K Z`. -/
+theorem mem_stabilizer_mk_toRightTranslation_one_of_smul_eq {h : K} {z : Z}
+    (hz : h • z = z) : (h : G) ∈ MulAction.stabilizer G (mk K (K.toRightTranslation 1) z) :=
+  MulAction.mem_stabilizer_iff.mpr ((mk_toRightTranslation_one_smul h z).symm.trans
+    (congrArg (mk K (K.toRightTranslation 1)) hz))
+
 /-- **`G` acts freely on `G ×_K Z` when `K` acts freely on `Z`.** If `k • [g, z] = [g, z]`, then
 `k g = g h⁻¹` and `h • z = z` for some `h ∈ K`, so `h = 1` and `k = 1`. -/
 instance [IsCancelSMul K Z] : IsCancelSMul G (BalancedProduct K K.RightTranslation Z) where
@@ -281,8 +287,8 @@ variable {z₀ : Z} (hz₀ : z₀ ∈ MulAction.fixedPoints K Z)
 `K` stabilizes `[1, z₀]`: `h • [1, z₀] = [1, h • z₀] = [1, z₀]` for `h ∈ K`. -/
 def zeroSectionRightTranslation : G ⧸ K → BalancedProduct K K.RightTranslation Z :=
   MulAction.ofQuotientStabilizer G (mk K (K.toRightTranslation 1) z₀) ∘
-    Subgroup.quotientMapOfLE fun h hh ↦ by
-      simpa [hz₀ ⟨h, hh⟩] using (mk_toRightTranslation_one_smul ⟨h, hh⟩ z₀).symm
+    Subgroup.quotientMapOfLE fun h hh ↦
+      mem_stabilizer_mk_toRightTranslation_one_of_smul_eq (hz₀ ⟨h, hh⟩)
 
 /-- The zero section sends `g K` to `[g, z₀]`. -/
 @[simp]

@@ -11,14 +11,14 @@ public import Mathlib.Topology.Algebra.ProperAction.Basic
 import TauCeti.Geometry.Manifold.Algebra.SMul
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Diffeomorph
 import TauCeti.Topology.Algebra.ProperAction.Injectivity
 
 /-!
 # Equivariant local diffeomorphisms into proper actions
 
-`IsLocalDiffeomorphAt.exists_diffeomorph_smul_of_le_stabilizer` promotes an equivariant local
-diffeomorphism to a diffeomorphism of invariant open neighbourhoods using
+`IsLocalDiffeomorphAt.exists_diffeomorph_opens_of_le_stabilizer` restricts an equivariant map
+that is a local diffeomorphism at `y` to a diffeomorphism of invariant open neighbourhoods using
 `ProperSMul.exists_isOpen_injOn_smul_of_le_stabilizer` and
 `IsLocalDiffeomorph.diffeomorphOfInjective`.
 
@@ -43,13 +43,15 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {n : ℕ∞ω} [ContinuousSMul G Y] [ContMDiffConstSMul IY n G Y]
   [ContMDiffConstSMul IX n G X] [ProperSMul G X]
 
-/-- An equivariant `C^n` local diffeomorphism into a proper action that preserves the stabilizer
-at `y` restricts to a diffeomorphism between invariant open neighbourhoods of the two orbits. -/
-theorem exists_diffeomorph_smul_of_le_stabilizer {f : Y → X} {y : Y}
+/-- An equivariant map into a proper action that is a `C^n` local diffeomorphism at `y` and
+preserves its stabilizer restricts to a diffeomorphism between invariant open neighbourhoods
+of the two orbits. -/
+theorem exists_diffeomorph_opens_of_le_stabilizer {f : Y → X} {y : Y}
     (hf : IsLocalDiffeomorphAt IY IX n f y) (hequiv : ∀ (g : G) z, f (g • z) = g • f z)
     (hstab : MulAction.stabilizer G (f y) ≤ MulAction.stabilizer G y) :
     ∃ (U : Opens Y) (V : Opens X) (e : U ≃ₘ^n⟮IY, IX⟯ V),
-      y ∈ U ∧ (∀ (g : G), MapsTo (g • ·) (U : Set Y) U) ∧ ∀ u : U, (e u : X) = f u := by
+      y ∈ U ∧ f y ∈ V ∧ (∀ (g : G), MapsTo (g • ·) (U : Set Y) U) ∧
+        (∀ (g : G), MapsTo (g • ·) (V : Set X) V) ∧ ∀ u : U, (e u : X) = f u := by
   obtain ⟨N, hN, hinj⟩ := hf.exists_mem_nhds_injOn
   obtain ⟨W, hW, hyW, hWN, hinjW⟩ := ProperSMul.exists_isOpen_injOn_smul_of_le_stabilizer
     hf.contMDiffAt.continuousAt hequiv hstab (inter_mem hN hf.eventually)
@@ -65,18 +67,27 @@ theorem exists_diffeomorph_smul_of_le_stabilizer {f : Y → X} {y : Y}
       have hA : A v = g • v := Diffeomorph.constSmul_apply g v
       have hB : B (f v) = g • f v := Diffeomorph.constSmul_apply g (f v)
       exact (congrArg f hA).trans ((hequiv g v).trans hB.symm)
-    have hgzloc : IsLocalDiffeomorphAt IY IX n f (A z) :=
-      (hcomp.symm ▸ hzloc.comp (hg := B.isLocalDiffeomorph (f z))).of_comp_right
-        (A.isLocalDiffeomorph z)
+    have hgzloc := hzloc.of_intertwining hcomp
     have hAz : A z = (u : Y) := (Diffeomorph.constSmul_apply g z).trans hgz
     exact (TauCeti.isLocalDiffeomorph_subtype_val u).comp (hg := hAz ▸ hgzloc)
   have hinjU : Injective (fun u : U ↦ f u) := fun u v huv ↦
     Subtype.ext (hinjW u.property v.property huv)
-  refine ⟨U, hlocU.image, hlocU.diffeomorphOfInjective hinjU, ?_, ?_,
-    hlocU.coe_diffeomorphOfInjective_apply hinjU⟩
-  · exact mem_smul.mpr ⟨1, mem_univ _, y, hyW, one_smul _ _⟩
-  · intro g u hu
+  have hyU : y ∈ U := mem_smul.mpr ⟨1, mem_univ _, y, hyW, one_smul _ _⟩
+  have hUinv (g : G) : MapsTo (g • ·) (U : Set Y) U := by
+    intro u hu
     obtain ⟨a, -, z, hz, rfl⟩ := mem_smul.mp hu
     exact mem_smul.mpr ⟨g * a, mem_univ _, z, hz, mul_smul _ _ _⟩
+  have hV : (hlocU.image : Set X) = range (fun u : U ↦ f u) := hlocU.image_coe
+  have hyV : f y ∈ (hlocU.image : Set X) := by
+    rw [hV]
+    exact mem_range_self (f := fun u : U ↦ f u) ⟨y, hyU⟩
+  refine ⟨U, hlocU.image, hlocU.diffeomorphOfInjective hinjU, hyU, hyV, hUinv, ?_,
+    hlocU.coe_diffeomorphOfInjective_apply hinjU⟩
+  intro g
+  rw [hV]
+  intro v hv
+  obtain ⟨u, hu⟩ := mem_range.mp hv
+  exact mem_range.mpr
+    ⟨⟨g • (u : Y), hUinv g u.property⟩, (hequiv g u).trans (congrArg (g • ·) hu)⟩
 
 end IsLocalDiffeomorphAt

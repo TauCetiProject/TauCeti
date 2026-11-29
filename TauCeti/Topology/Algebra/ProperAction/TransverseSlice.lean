@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.ProperAction.Orbit
+import TauCeti.Topology.Algebra.ProperAction.Injectivity
 
 /-!
 # Injectivity of slice maps of proper actions, and slice charts of orbit spaces
@@ -74,17 +75,23 @@ theorem exists_mem_nhds_injOn_smul_slice {S : Type*} [TopologicalSpace S] {σ : 
   obtain ⟨V, hV, U₁, hU₁, hVU⟩ := mem_nhds_prod_iff.mp hN
   have hV' : V ∈ 𝓝ˢ (MulAction.stabilizer G (σ s₀) : Set G) := by
     rwa [hfree, Subgroup.coe_bot, nhdsSet_singleton]
-  obtain ⟨W, hW, hWV⟩ := mem_nhdsSet_stabilizer_iff.mp hV'
-  refine ⟨U₁ ∩ σ ⁻¹' W, inter_mem hU₁ (hσ hW), ?_⟩
-  rintro ⟨g, s⟩ ⟨-, hsU, hsW⟩ ⟨g', s'⟩ ⟨-, hs'U, hs'W⟩ (hgg' : g • σ s = g' • σ s')
-  have hmove : (g'⁻¹ * g) • σ s = σ s' := by rw [mul_smul, hgg', inv_smul_smul]
-  -- The element `g'⁻¹ * g` moves `W` to meet itself at `σ s'`, so it lies in `V`.
-  have hgV : g'⁻¹ * g ∈ V := hWV ⟨σ s', ⟨σ s, hsW, hmove⟩, hs'W⟩
-  -- Both `(g'⁻¹ * g, s)` and `(1, s')` lie in `N` and have the same image `σ s'`.
-  have h := @hinj (g'⁻¹ * g, s) (hVU ⟨hgV, hsU⟩) (1, s') (hVU ⟨mem_of_mem_nhds hV, hs'U⟩)
-    (by simpa using hmove)
-  obtain ⟨hg, rfl⟩ := Prod.ext_iff.mp h
-  rw [inv_mul_eq_one.mp hg]
+  let : MulAction G (G × S) :=
+    { smul := fun g p ↦ (g * p.1, p.2)
+      one_smul := fun p ↦ Prod.ext (one_mul p.1) rfl
+      mul_smul := fun g g' p ↦ Prod.ext (mul_assoc g g' p.1) rfl }
+  have hequiv (g : G) (p : G × S) : (g • p).1 • σ (g • p).2 = g • (p.1 • σ p.2) :=
+    mul_smul g p.1 (σ p.2)
+  have hVN : V • ({1} ×ˢ U₁ : Set (G × S)) ⊆ N := by
+    rintro _ ⟨g, hg, ⟨a, s⟩, ⟨ha, hs⟩, rfl⟩
+    obtain rfl := mem_singleton_iff.mp ha
+    have hg1 : g * (1 : G) ∈ V := by rwa [mul_one]
+    exact hVU ⟨hg1, hs⟩
+  obtain ⟨B, hB, hinjB⟩ := exists_mem_nhds_injOn_smul_inter_preimage hequiv hV' hVN hinj
+  refine ⟨U₁ ∩ σ ⁻¹' B, inter_mem hU₁ (hσ hB), hinjB.mono ?_⟩
+  rintro ⟨g, s⟩ ⟨-, hs, hsB⟩
+  have hsB' : (1 : G) • σ s ∈ B := by rw [one_smul]; exact hsB
+  exact ⟨g, mem_univ _, (1, s), ⟨⟨mem_singleton _, hs⟩, hsB'⟩,
+    Prod.ext (mul_one g) rfl⟩
 
 /-- **Slices cut out by a gauge condition chart the orbit space.** Let `G` act properly on `X`, let
 `x` be a point of trivial stabilizer, and let `S` be a set, the slice. Suppose that near `x` every
