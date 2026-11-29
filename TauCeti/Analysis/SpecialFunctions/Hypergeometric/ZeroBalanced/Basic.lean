@@ -8,12 +8,12 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Digamma
 public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
-import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import TauCeti.Analysis.Complex.NegNatTopology
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.Bounds
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Ordinary.Basic
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Ordinary.Bounds
+import TauCeti.Analysis.SpecialFunctions.Log.Limits
 import TauCeti.Data.Nat.Cast.Basic
 
 /-!
@@ -27,7 +27,9 @@ Mathlib's principal logarithm `Complex.log`, together with its `k ≥ 1` inner t
 `TauCeti.zeroBalancedTail`:
 
 * `zeroBalancedSeries` and `zeroBalancedTail` are analytic on `Metric.ball 0 1 ∩ Complex.slitPlane`,
-  analytic in `a` away from `2a ∈ -ℕ` (resp. `a ∈ -ℕ_{≥1}`) for `‖x‖ < 1`,
+  analytic in `a` away from `2a ∈ -ℕ` (resp. `a ∈ -ℕ_{≥1}`) for `‖x‖ < 1` (with prefactor
+  analyticity `TauCeti.analyticAt_Gamma_two_mul_div_Gamma_sq` and
+  `TauCeti.analyticOnNhd_Gamma_two_mul_div_Gamma_sq`),
   `zeroBalancedTail a` is continuous at `0` (`TauCeti.continuousAt_zeroBalancedTail_zero`), and on
   `0 < ‖x‖ < 1` with `0 ≤ x.im` (in particular along the nonzero real diameter)
   `zeroBalancedSeries` equals its limit from `{z | 0 < z.im}`.
@@ -119,15 +121,6 @@ private noncomputable def zeroBalancedTerm (a x : ℂ) (k : ℕ) : ℂ :=
   ordinaryHypergeometricCoefficient a a 1 k * x ^ k *
     (-Complex.log x + 2 * (Complex.digamma (k + 1) - Complex.digamma (k + a)))
 
-private theorem zeroBalancedSeries_eq_tsum_term (a x : ℂ) :
-    zeroBalancedSeries a x =
-      Complex.Gamma (2 * a) / Complex.Gamma a ^ 2 * ∑' k : ℕ, zeroBalancedTerm a x k := (rfl)
-
--- `zeroBalancedTail a x` is definitionally `∑' k, zeroBalancedTerm a x (k + 1)`
--- (aligning the `((k + 1 : ℕ) : ℂ) + 1` cast shape in the digamma arguments).
-private theorem zeroBalancedTail_eq_tsum_term (a x : ℂ) :
-    zeroBalancedTail a x = ∑' k : ℕ, zeroBalancedTerm a x (k + 1) := (rfl)
-
 private theorem norm_coeff_mul_two_mul_digamma_sub_le {b : ℂ} {R : ℝ} (hb : ‖b‖ ≤ R)
     {k : ℕ} (hk : ⌈R⌉₊ + 1 ≤ k) :
     ‖ordinaryHypergeometricCoefficient b b 1 k *
@@ -169,7 +162,9 @@ private theorem norm_zeroBalancedTerm_le {b x : ℂ} {R : ℝ} (hb : ‖b‖ ≤
     rw [norm_mul, norm_pow]; gcongr
   exact (add_le_add h1 h2).trans_eq (by ring)
 
-private theorem one_le_radius_zeroBalancedDigammaSeries (a : ℂ) :
+/-- For every `a : ℂ`, the digamma-weighted scalar formal power series has radius of convergence
+at least `1`. -/
+theorem one_le_radius_zeroBalancedDigammaSeries (a : ℂ) :
     1 ≤ (FormalMultilinearSeries.ofScalars ℂ fun k : ℕ ↦
       ordinaryHypergeometricCoefficient a a 1 k *
         (2 * (Complex.digamma (k + 1) - Complex.digamma (k + a)))).radius := by
@@ -207,7 +202,8 @@ theorem summable_zeroBalancedSeries (a : ℂ) {x : ℂ} (hx : ‖x‖ < 1) :
     (-Complex.log x)).add (summable_zeroBalancedSeries_digamma a hx)).congr fun k ↦ by
       simp only [smul_eq_mul]; ring
 
-/-- On the open unit disc, the `zeroBalancedSeries` summand has sum `zeroBalancedSeries a x`. -/
+/-- Multiplying each inner summand by `Γ(2a) / Γ(a)²` gives a series with sum
+`zeroBalancedSeries a x` on the open unit disc. -/
 theorem hasSum_zeroBalancedSeries (a : ℂ) {x : ℂ} (hx : ‖x‖ < 1) :
     HasSum (fun k : ℕ ↦
       Complex.Gamma (2 * a) / Complex.Gamma a ^ 2 *
@@ -235,14 +231,15 @@ theorem hasSum_zeroBalancedTail (a : ℂ) {x : ℂ} (hx : ‖x‖ < 1) :
   rw [zeroBalancedTail_def]
   exact (summable_zeroBalancedTail a hx).hasSum
 
-private theorem tsum_zeroBalancedTerm_eq_split (a : ℂ) {x : ℂ} (hx : ‖x‖ < 1) :
-    ∑' k : ℕ, zeroBalancedTerm a x k =
+private theorem tsum_inner_zeroBalanced_eq_split (a : ℂ) {x : ℂ} (hx : ‖x‖ < 1) :
+    (∑' k : ℕ, ordinaryHypergeometricCoefficient a a 1 k * x ^ k *
+        (-Complex.log x + 2 * (Complex.digamma (k + 1) - Complex.digamma (k + a)))) =
       -Complex.log x * ordinaryHypergeometric a a 1 x +
         ∑' k : ℕ, ordinaryHypergeometricCoefficient a a 1 k *
           (2 * (Complex.digamma (k + 1) - Complex.digamma (k + a))) * x ^ k :=
   ((((hasSum_ordinaryHypergeometric (𝔸 := ℂ) a a 1 hx).mul_left (-Complex.log x)).add
     (summable_zeroBalancedSeries_digamma a hx).hasSum).congr_fun fun k ↦ by
-      dsimp [zeroBalancedTerm]; ring).tsum_eq
+      simp only [smul_eq_mul]; ring).tsum_eq
 
 /-- On the open unit disc, `zeroBalancedSeries a x` equals `Γ(2a) / Γ(a)²` times the sum of
 `-log x * ₂F₁(a, a; 1; x)` and the holomorphic digamma-weighted power series. -/
@@ -252,7 +249,7 @@ theorem zeroBalancedSeries_eq_log_mul_add (a : ℂ) {x : ℂ} (hx : ‖x‖ < 1)
         (-Complex.log x * ordinaryHypergeometric a a 1 x +
         ∑' k : ℕ, ordinaryHypergeometricCoefficient a a 1 k *
           (2 * (Complex.digamma (k + 1) - Complex.digamma (k + a))) * x ^ k) := by
-  rw [zeroBalancedSeries_eq_tsum_term, tsum_zeroBalancedTerm_eq_split a hx]
+  rw [zeroBalancedSeries_def, tsum_inner_zeroBalanced_eq_split a hx]
 
 /-- On the open unit disc, `zeroBalancedTail a x` separates into
 `-log x * (₂F₁(a, a; 1; x) - 1)` plus the digamma-weighted power series minus its constant term
@@ -263,13 +260,11 @@ theorem zeroBalancedTail_eq_log_mul_add (a : ℂ) {x : ℂ} (hx : ‖x‖ < 1) :
         ((∑' k : ℕ, ordinaryHypergeometricCoefficient a a 1 k *
           (2 * (Complex.digamma (k + 1) - Complex.digamma (k + a))) * x ^ k) -
           2 * (Complex.digamma 1 - Complex.digamma a)) := by
-  have h0 : zeroBalancedTerm a x 0 =
-      -Complex.log x + 2 * (Complex.digamma 1 - Complex.digamma a) := by
-    simp [zeroBalancedTerm, ordinaryHypergeometricCoefficient]
-  have hsum : ∑' k : ℕ, zeroBalancedTerm a x k = zeroBalancedTerm a x 0 + zeroBalancedTail a x := by
-    rw [zeroBalancedTail_eq_tsum_term]
-    exact (summable_zeroBalancedSeries a hx).tsum_eq_zero_add
-  rw [tsum_zeroBalancedTerm_eq_split a hx, h0] at hsum
+  have hsum := (summable_zeroBalancedSeries a hx).tsum_eq_zero_add
+  rw [← zeroBalancedTail_def, tsum_inner_zeroBalanced_eq_split a hx] at hsum
+  simp only [ordinaryHypergeometricCoefficient, ascPochhammer_zero, Polynomial.eval_one,
+    Nat.factorial_zero, Nat.cast_one, inv_one, mul_one, pow_zero, CharP.cast_eq_zero,
+    zero_add] at hsum
   linear_combination -hsum
 
 /-- On the open unit disc, `zeroBalancedSeries a x` equals `Γ(2a) / Γ(a)²` times the sum of its
@@ -279,15 +274,30 @@ theorem zeroBalancedSeries_eq_add_zeroBalancedTail (a : ℂ) {x : ℂ} (hx : ‖
       Complex.Gamma (2 * a) / Complex.Gamma a ^ 2 *
         (-Complex.log x - 2 * Real.eulerMascheroniConstant - 2 * Complex.digamma a +
           zeroBalancedTail a x) := by
-  rw [zeroBalancedSeries_eq_tsum_term]
-  have hsum : Summable (zeroBalancedTerm a x) := summable_zeroBalancedSeries a hx
-  rw [hsum.tsum_eq_zero_add, ← zeroBalancedTail_eq_tsum_term]
+  rw [zeroBalancedSeries_def, (summable_zeroBalancedSeries a hx).tsum_eq_zero_add,
+    ← zeroBalancedTail_def]
   congr 1
-  rw [(by simp [zeroBalancedTerm, ordinaryHypergeometricCoefficient, Complex.digamma_one]; ring :
-    zeroBalancedTerm a x 0 =
-      -Complex.log x - 2 * Real.eulerMascheroniConstant - 2 * Complex.digamma a)]
+  simp only [ordinaryHypergeometricCoefficient, ascPochhammer_zero, Polynomial.eval_one,
+    Nat.factorial_zero, Nat.cast_one, inv_one, mul_one, pow_zero, CharP.cast_eq_zero,
+    zero_add, Complex.digamma_one]
+  ring
 
 /-! ### Analyticity in `x` and `a` and upper-half-plane boundary limit -/
+
+/-- The zero-balanced prefactor `b ↦ Γ(2b) / Γ(b)²` is analytic wherever `2b` is not a nonpositive
+integer. -/
+theorem analyticAt_Gamma_two_mul_div_Gamma_sq {b : ℂ} (hb : ∀ n : ℕ, 2 * b ≠ -(n : ℂ)) :
+    AnalyticAt ℂ (fun z : ℂ ↦ Complex.Gamma (2 * z) / Complex.Gamma z ^ 2) b := by
+  have hb' := ne_neg_natCast_of_two_mul_ne hb
+  exact ((Complex.analyticAt_Gamma hb).comp (analyticAt_const.mul analyticAt_id)).div
+    ((Complex.analyticAt_Gamma hb').pow 2) (pow_ne_zero 2 (Complex.Gamma_ne_zero hb'))
+
+/-- The zero-balanced prefactor `b ↦ Γ(2b) / Γ(b)²` is analytic on
+`{b : ℂ | ∀ n : ℕ, 2 * b ≠ -(n : ℂ)}`. -/
+theorem analyticOnNhd_Gamma_two_mul_div_Gamma_sq :
+    AnalyticOnNhd ℂ (fun b : ℂ ↦ Complex.Gamma (2 * b) / Complex.Gamma b ^ 2)
+      {b : ℂ | ∀ n : ℕ, 2 * b ≠ -(n : ℂ)} :=
+  fun _ hb ↦ analyticAt_Gamma_two_mul_div_Gamma_sq hb
 
 /-- For fixed `‖x‖ < 1`, `b ↦ zeroBalancedTail b x` is complex analytic away from the negative
 integers `-1, -2, …`. -/
@@ -296,7 +306,8 @@ theorem analyticOnNhd_zeroBalancedTail_left {x : ℂ} (hx : ‖x‖ < 1) :
       {b : ℂ | ∀ m : ℕ, b ≠ -((m + 1 : ℕ) : ℂ)} := by
   have hloc : HasSumLocallyUniformlyOn (fun k b ↦ zeroBalancedTerm b x (k + 1))
       (fun b ↦ zeroBalancedTail b x) {b : ℂ | ∀ m : ℕ, b ≠ -((m + 1 : ℕ) : ℂ)} := by
-    simp_rw [zeroBalancedTail_eq_tsum_term]
+    simp_rw [zeroBalancedTail_def]
+    dsimp only [zeroBalancedTerm]
     apply hasSumLocallyUniformlyOn_of_forall_compact Complex.isOpen_ne_neg_succ
     intro K _ hK
     obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn continuous_id.continuousOn
@@ -334,8 +345,8 @@ theorem analyticOnNhd_zeroBalancedDigammaSeries (a : ℂ) :
   exact han.mono fun z hz ↦ by
     simpa only [Metric.mem_eball, edist_dist, ENNReal.ofReal_lt_one, Metric.mem_ball] using hz
 
-/-- For fixed `‖x‖ < 1`, `a ↦ zeroBalancedSeries a x` is complex analytic away from the poles
-`2a = -n` (`n : ℕ`). -/
+/-- For fixed `‖x‖ < 1`, `a ↦ zeroBalancedSeries a x` is complex analytic away from
+`2a ∈ -ℕ` (`∀ n : ℕ, 2 * a ≠ -(n : ℂ)`). -/
 theorem analyticOnNhd_zeroBalancedSeries_left {x : ℂ} (hx : ‖x‖ < 1) :
     AnalyticOnNhd ℂ (fun a : ℂ ↦ zeroBalancedSeries a x)
       {a : ℂ | ∀ n : ℕ, 2 * a ≠ -(n : ℂ)} := by
@@ -368,34 +379,10 @@ theorem continuousAt_zeroBalancedTail_zero (a : ℂ) :
   rw [ContinuousAt, zeroBalancedTail_zero_right]
   have hF : DifferentiableAt ℂ (fun x : ℂ ↦ ordinaryHypergeometric a a 1 x) 0 :=
     (analyticOnNhd_ordinaryHypergeometric ℂ a a 1 0 (mem_ball_self zero_lt_one)).differentiableAt
-  obtain ⟨C, hF_bound⟩ : ∃ C : ℝ, ∀ᶠ x in 𝓝 (0 : ℂ),
-      ‖ordinaryHypergeometric a a 1 x - 1‖ ≤ C * ‖x‖ := by
-    have hbig : (fun x : ℂ ↦ ordinaryHypergeometric a a 1 x - 1) =O[𝓝 0] (fun x : ℂ ↦ x) := by
-      simpa [ordinaryHypergeometric_zero, sub_zero] using hF.isBigO_sub
-    exact hbig.bound
   have hlog_mul : Tendsto (fun x : ℂ ↦ -Complex.log x * (ordinaryHypergeometric a a 1 x - 1))
       (𝓝 0) (𝓝 0) := by
-    have hnorm_lim : Tendsto (fun x : ℂ ↦ C * (‖x‖ * |Real.log ‖x‖| + Real.pi * ‖x‖))
-        (𝓝 0) (𝓝 0) := by
-      have h1 : Tendsto (fun x : ℂ ↦ ‖x‖ * |Real.log ‖x‖|) (𝓝 0) (𝓝 0) := by
-        have h0 := (Real.continuous_mul_log.abs.tendsto 0).comp
-          (by simpa using continuous_norm.tendsto (0 : ℂ) : Tendsto norm (𝓝 (0 : ℂ)) (𝓝 0))
-        simpa [Function.comp_def, abs_mul, abs_norm] using h0
-      have h2 : Tendsto (fun x : ℂ ↦ Real.pi * ‖x‖) (𝓝 0) (𝓝 0) := by
-        simpa using (tendsto_const_nhds (x := Real.pi)).mul (continuous_norm.tendsto (0 : ℂ))
-      simpa using (tendsto_const_nhds (x := C)).mul (h1.add h2)
-    refine squeeze_zero_norm' ?_ hnorm_lim
-    filter_upwards [hF_bound] with x hxF
-    rw [norm_mul, norm_neg]
-    have hlog_norm : ‖Complex.log x‖ ≤ |Real.log ‖x‖| + Real.pi := by
-      refine (Complex.norm_le_abs_re_add_abs_im (Complex.log x)).trans ?_
-      rw [Complex.log_re, Complex.log_im]
-      exact add_le_add_right (Complex.abs_arg_le_pi x) _
-    calc
-      ‖Complex.log x‖ * ‖ordinaryHypergeometric a a 1 x - 1‖
-          ≤ (|Real.log ‖x‖| + Real.pi) * (C * ‖x‖) :=
-        mul_le_mul hlog_norm hxF (norm_nonneg _) (by positivity)
-      _ = C * (‖x‖ * |Real.log ‖x‖| + Real.pi * ‖x‖) := by ring
+    simpa only [ordinaryHypergeometric_zero, Pi.neg_apply, neg_zero, mul_comm, neg_mul] using
+      (Complex.tendsto_sub_mul_log_zero hF).neg
   have hdig_lim :
       Tendsto (fun x : ℂ ↦ (∑' k : ℕ, ordinaryHypergeometricCoefficient a a 1 k *
           (2 * (Complex.digamma (k + 1) - Complex.digamma (k + a))) * x ^ k) -
@@ -425,8 +412,8 @@ theorem analyticOnNhd_zeroBalancedSeries (a : ℂ) :
       (analyticOnNhd_ordinaryHypergeometric ℂ a a 1 x hx.1)).add
       (analyticOnNhd_zeroBalancedDigammaSeries a x hx.1))).congr ?_
   filter_upwards [(Metric.isOpen_ball.inter Complex.isOpen_slitPlane).mem_nhds hx] with z hz
-  rw [zeroBalancedSeries_eq_tsum_term, tsum_zeroBalancedTerm_eq_split a (mem_ball_zero_iff.mp hz.1)]
-  simp only [Pi.mul_apply, Pi.add_apply, Pi.neg_apply]
+  simp only [Pi.mul_apply, Pi.add_apply, Pi.neg_apply,
+    zeroBalancedSeries_eq_log_mul_add a (mem_ball_zero_iff.mp hz.1)]
 
 /-- On the punctured unit disc `0 < ‖x‖ < 1` with `0 ≤ x.im` (in particular along the nonzero real
 diameter), `zeroBalancedSeries a x` equals its limit from the open upper half-plane
@@ -448,9 +435,9 @@ theorem tendsto_zeroBalancedSeries_nhdsWithin_im_pos (a : ℂ) {x : ℂ}
     ((hlog.neg.mul ((analyticOnNhd_ordinaryHypergeometric ℂ a a 1 x
         hx_ball).continuousAt.continuousWithinAt.tendsto)).add
       (analyticOnNhd_zeroBalancedDigammaSeries a x hx_ball).continuousAt.continuousWithinAt.tendsto)
-  rw [← tsum_zeroBalancedTerm_eq_split a hx1, ← zeroBalancedSeries_eq_tsum_term] at htend
+  rw [← zeroBalancedSeries_eq_log_mul_add a hx1] at htend
   refine htend.congr' ?_
   filter_upwards [nhdsWithin_le_nhds (Metric.isOpen_ball.mem_nhds hx_ball)] with z hz
-  rw [zeroBalancedSeries_eq_tsum_term, tsum_zeroBalancedTerm_eq_split a (mem_ball_zero_iff.mp hz)]
+  exact (zeroBalancedSeries_eq_log_mul_add a (mem_ball_zero_iff.mp hz)).symm
 
 end TauCeti

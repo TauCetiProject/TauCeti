@@ -274,8 +274,10 @@ theorem digamma_eq_gaussSeries {s : ℂ} (hs : ∀ m : ℕ, s ≠ -(m : ℂ)) :
       ∑' n : ℕ, (1 / ((n : ℂ) + 1) - 1 / (s + n)) := by
   simpa only [gaussSeries, gaussTerm] using digamma_eq_gaussSeries_regular hs
 
-/-- The termwise difference `(s - w) / ((w + n) * (s + n))` of two Gauss digamma series is
-summable for all complex `s` and `w`. -/
+/-- The reciprocal-product series `∑' n, (s - w) / ((w + n) * (s + n))` is unconditionally
+summable for all complex `s` and `w`. Whenever `s + n ≠ 0` and `w + n ≠ 0` (in particular for
+all sufficiently large `n`), this summand equals the termwise Gauss-series difference
+`(1 / (n + 1) - 1 / (s + n)) - (1 / (n + 1) - 1 / (w + n))`. -/
 theorem summable_sub_div_add_mul_add (s w : ℂ) :
     Summable fun n : ℕ ↦ (s - w) / ((w + n) * (s + n)) := by
   refine ((summable_gaussSeries s).sub (summable_gaussSeries w)).congr_cofinite ?_

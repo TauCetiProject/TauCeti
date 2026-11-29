@@ -10,9 +10,8 @@ import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.Analysis.Complex.NegNatTopology
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.Bounds
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Ordinary.Basic
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Ordinary.Bounds
 
 /-!
 # Quantitative bounds for the zero-balanced hypergeometric tail

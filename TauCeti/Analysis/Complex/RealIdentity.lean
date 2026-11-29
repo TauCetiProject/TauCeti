@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Analysis.Complex.NegNatTopology
 
 /-!
 # Holomorphic functions and their values on the real line
@@ -140,17 +141,12 @@ theorem AnalyticOnNhd.eqOn_forall_ne_neg_natCast_of_re_pos {f g : ℂ → E}
     (hg : AnalyticOnNhd ℂ g {w : ℂ | ∀ n : ℕ, w ≠ -(n : ℂ)})
     (h : ∀ {w : ℂ}, 0 < w.re → f w = g w) :
     Set.EqOn f g {w : ℂ | ∀ n : ℕ, w ≠ -(n : ℂ)} := by
-  have hconn : IsConnected {w : ℂ | ∀ n : ℕ, w ≠ -(n : ℂ)} := by
-    have heq : {w : ℂ | ∀ n : ℕ, w ≠ -(n : ℂ)} = (Set.range fun n : ℕ => -(n : ℂ))ᶜ := by
-      ext w; simp [eq_comm]
-    rw [heq]
-    exact (Set.countable_range _).isConnected_compl_of_one_lt_rank
-      (Complex.rank_real_complex ▸ Nat.one_lt_ofNat)
   have hev : f =ᶠ[𝓝 (1 : ℂ)] g := by
     filter_upwards [(isOpen_lt continuous_const Complex.continuous_re).mem_nhds
       (by simp : (0 : ℝ) < (1 : ℂ).re)] with u hu
     exact h hu
-  refine hf.eqOn_of_preconnected_of_eventuallyEq hg hconn.isPreconnected (fun n hn => ?_) hev
+  refine hf.eqOn_of_preconnected_of_eventuallyEq hg
+    Complex.isConnected_ne_neg_natCast.isPreconnected (fun n hn => ?_) hev
   have hre := congrArg Complex.re hn
   simp only [Complex.one_re, Complex.neg_re, Complex.natCast_re] at hre
   linarith [n.cast_nonneg (α := ℝ)]

@@ -14,9 +14,9 @@ import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.Complex.NegNatTopology
 import TauCeti.Analysis.SpecialFunctions.Gamma.LogConvex
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
-import TauCeti.Data.Nat.Cast.Basic
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -57,9 +57,6 @@ valid for every `s`, is the form from which the growth of hypergeometric coeffic
 * `Complex.analyticAt_Gamma` — Gamma is analytic away from the nonpositive integers.
 * `Complex.deriv_Gamma_ofReal` — at every regular real point, `deriv Complex.Gamma x` is the
   complex coercion of `deriv Real.Gamma x`.
-* `TauCeti.analyticAt_Gamma_two_mul_div_Gamma_sq` and
-  `TauCeti.analyticOnNhd_Gamma_two_mul_div_Gamma_sq` — complex analyticity of
-  `b ↦ Γ(2b) / Γ(b)²` away from `2b ∈ -ℕ`.
 * `Real.measurable_Gamma` — `Real.Gamma` is measurable.
 * `Real.continuous_inv_Gamma` — `s ↦ (Real.Gamma s)⁻¹` is continuous.
 * `TauCeti.continuous_Gamma_sum_div_prod` — the finite Gamma quotient is jointly continuous on
@@ -321,12 +318,8 @@ theorem ne_neg_natCast_of_re_pos {b : ℂ} (hb : 0 < b.re) (n : ℕ) :
 
 /-- The points near a complex number off `−ℕ` are off `−ℕ`: the poles of `Γ` are isolated. -/
 theorem eventually_ne_neg_natCast {s : ℂ} (hs : ∀ m : ℕ, s ≠ -(m : ℂ)) :
-    ∀ᶠ w in 𝓝 s, ∀ m : ℕ, w ≠ -(m : ℂ) := by
-  -- The poles are the zeros of the entire function `1 / Γ`.
-  have hne : (Gamma s)⁻¹ ≠ 0 := inv_ne_zero (Gamma_ne_zero hs)
-  filter_upwards [differentiable_one_div_Gamma.continuous.continuousAt.eventually_ne hne]
-    with w hw m hm
-  exact hw (by simp [hm, Gamma_neg_nat_eq_zero])
+    ∀ᶠ w in 𝓝 s, ∀ m : ℕ, w ≠ -(m : ℂ) :=
+  Complex.isOpen_ne_neg_natCast.mem_nhds hs
 
 /-- `Complex.Gamma` does not vanish off the real axis. -/
 theorem Gamma_ne_zero_of_im_ne_zero {z : ℂ} (hz : z.im ≠ 0) : Gamma z ≠ 0 :=
@@ -348,10 +341,7 @@ theorem ne_neg_natCast_of_neg_one_lt_re_of_ne_zero {z : ℂ} (hz₀ : -1 < z.re)
     (n : ℕ) : z ≠ -(n : ℂ) := by
   rcases n with _ | k
   · simpa using hz
-  · intro hn
-    have hre := congrArg re hn
-    simp only [neg_re, Nat.cast_add, Nat.cast_one, add_re, natCast_re, one_re] at hre
-    linarith [k.cast_nonneg (α := ℝ)]
+  · exact Complex.ne_neg_succ_of_neg_one_lt_re hz₀ k
 
 /-- On the half-plane `1 ≤ Re s`, the reciprocal Gamma function decays factorially along
 `s + k`: `‖1 / Γ(s + k)‖ ≤ ‖1 / Γ(s)‖ / k!`. Together with the boundedness of `1 / Γ` on compact
@@ -710,22 +700,3 @@ theorem analyticAt_Gamma {s : ℂ} (hs : ∀ n : ℕ, s ≠ -(n : ℂ)) : Analyt
   simpa only [Pi.inv_def, inv_inv] using h
 
 end Complex
-
-namespace TauCeti
-
-/-- The zero-balanced prefactor `b ↦ Γ(2b) / Γ(b)²` is analytic wherever `2b` is not a nonpositive
-integer. -/
-theorem analyticAt_Gamma_two_mul_div_Gamma_sq {b : ℂ} (hb : ∀ n : ℕ, 2 * b ≠ -(n : ℂ)) :
-    AnalyticAt ℂ (fun z : ℂ ↦ Complex.Gamma (2 * z) / Complex.Gamma z ^ 2) b := by
-  have hb' := ne_neg_natCast_of_two_mul_ne hb
-  exact ((Complex.analyticAt_Gamma hb).comp (analyticAt_const.mul analyticAt_id)).div
-    ((Complex.analyticAt_Gamma hb').pow 2) (pow_ne_zero 2 (Complex.Gamma_ne_zero hb'))
-
-/-- The zero-balanced prefactor `b ↦ Γ(2b) / Γ(b)²` is analytic on
-`{b : ℂ | ∀ n : ℕ, 2 * b ≠ -(n : ℂ)}`. -/
-theorem analyticOnNhd_Gamma_two_mul_div_Gamma_sq :
-    AnalyticOnNhd ℂ (fun b : ℂ ↦ Complex.Gamma (2 * b) / Complex.Gamma b ^ 2)
-      {b : ℂ | ∀ n : ℕ, 2 * b ≠ -(n : ℂ)} :=
-  fun _ hb ↦ analyticAt_Gamma_two_mul_div_Gamma_sq hb
-
-end TauCeti

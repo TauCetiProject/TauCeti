@@ -5,7 +5,6 @@ Authors: Tau Ceti
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Ordinary.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv

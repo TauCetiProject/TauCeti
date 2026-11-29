@@ -12,7 +12,6 @@ public import Mathlib.RingTheory.PowerSeries.Derivative
 public import TauCeti.Analysis.Analytic.OfScalars
 public import TauCeti.RingTheory.Binomial
 import Mathlib.Analysis.Analytic.ChangeOrigin
-import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
@@ -25,7 +24,8 @@ consequence that the radius is always at least `1`, so `₂F₁(a, b; c; ·)` ha
 series representation (`TauCeti.hasFPowerSeriesOnBall_ordinaryHypergeometric`) and is analytic on
 the open unit ball (`TauCeti.analyticOnNhd_ordinaryHypergeometric`) for all parameters. Joint
 complex analyticity in all four arguments `(a, b, c, z)` is proved in
-`TauCeti.Analysis.SpecialFunctions.Hypergeometric.Ordinary.Analytic`.
+`TauCeti.Analysis.SpecialFunctions.Hypergeometric.Ordinary.Analytic`, and denominator-one norm
+bounds are in `TauCeti.Analysis.SpecialFunctions.Hypergeometric.Ordinary.Bounds`.
 
 Over a complete nontrivially normed field of characteristic zero, the series can be
 differentiated termwise inside its disc of convergence. This shows that, when `c` is not a
@@ -52,20 +52,17 @@ is equivalent to the recurrence `(n + 1) (c + n) cₙ₊₁ = (a + n) (b + n) c�
 * `TauCeti.hasSum_ordinaryHypergeometric`: on the open unit ball, `₂F₁ a b c` is the sum of its
   series, and `TauCeti.summable_norm_ordinaryHypergeometricCoefficient_smul_pow`: the series
   converges absolutely there.
-* `TauCeti.ordinaryHypergeometricCoefficient_one_nonneg`,
-  `TauCeti.ordinaryHypergeometricCoefficient_self_one_nonneg`,
-  `TauCeti.norm_ordinaryHypergeometricCoefficient_one_le`, and
-  `TauCeti.norm_ordinaryHypergeometricCoefficient_one_le_one`: nonnegativity and multichoose /
-  norm-`1` bounds on the denominator-one hypergeometric coefficients `(a)ₙ (b)ₙ / (n!)²`.
+* `TauCeti.ordinaryHypergeometricCoefficient_one_nonneg` and
+  `TauCeti.ordinaryHypergeometricCoefficient_self_one_nonneg`: nonnegativity of the denominator-one
+  hypergeometric coefficients `(a)ₙ (b)ₙ / (n!)²`.
 * `TauCeti.hasSum_multichoose_mul_multichoose_mul_pow`: with lower parameter `1`, the coefficients
   are products of generalized multichoose numbers, so `∑ (a)ₙ (b)ₙ / (n!)² xⁿ = ₂F₁(a, b; 1; x)`.
   For `a = b` over `𝕂` this is `TauCeti.hasSum_multichoose_sq_mul_pow`.
 * `TauCeti.ordinaryHypergeometric_eq_one_add_sq_mul_add_tsum`,
   `TauCeti.one_add_sq_mul_le_ordinaryHypergeometric`,
-  `TauCeti.one_le_ordinaryHypergeometric_self_one`,
-  `TauCeti.norm_ordinaryHypergeometric_one_le`, `TauCeti.exists_ordinaryHypergeometric_le`:
-  `₂F₁(a, a; 1; x) = 1 + a² x + O(x²)` and uniform bounds on `₂F₁(a, b; 1; x)` inside the unit
-  disc.
+  `TauCeti.one_le_ordinaryHypergeometric_self_one`, `TauCeti.exists_ordinaryHypergeometric_le`:
+  `₂F₁(a, a; 1; x) = 1 + a² x + O(x²)` and positivity / upper-order bounds on `₂F₁(a, a; 1; x)`
+  on `[0, r]`.
 * `TauCeti.ordinaryHypergeometric_neg_nat_eq_sum`: a terminating `₂F₁(−n, b; c; z)` is the sum of
   its first `n + 1` terms.
 * `TauCeti.ordinaryHypergeometricCoefficient_eq_div`: the coefficient as `(a)ₙ (b)ₙ / ((c)ₙ n!)`.
@@ -149,25 +146,6 @@ theorem ordinaryHypergeometricCoefficient_self_one_nonneg {K : Type*} [Field K] 
     0 ≤ ordinaryHypergeometricCoefficient a a 1 n := by
   rw [ordinaryHypergeometricCoefficient_one_eq_multichoose_mul, ← sq]
   exact sq_nonneg _
-
-/-- Over `ℝ` or `ℂ`, if `‖a‖ ≤ R₁` and `‖b‖ ≤ R₂`, then the denominator-one hypergeometric
-coefficient `(a)ₙ (b)ₙ / (n!)²` has norm at most `Ring.multichoose R₁ n * Ring.multichoose R₂ n`. -/
-theorem norm_ordinaryHypergeometricCoefficient_one_le {𝕂 : Type*} [RCLike 𝕂]
-    {a b : 𝕂} {R₁ R₂ : ℝ} (ha : ‖a‖ ≤ R₁) (hb : ‖b‖ ≤ R₂) (n : ℕ) :
-    ‖ordinaryHypergeometricCoefficient a b 1 n‖ ≤
-      Ring.multichoose R₁ n * Ring.multichoose R₂ n := by
-  rw [ordinaryHypergeometricCoefficient_one_eq_multichoose_mul, norm_mul]
-  have h1 := norm_multichoose_le_of_norm_le ha n
-  exact mul_le_mul h1 (norm_multichoose_le_of_norm_le hb n)
-    (norm_nonneg _) ((norm_nonneg _).trans h1)
-
-/-- Over `ℝ` or `ℂ`, if `‖a‖ ≤ 1` and `‖b‖ ≤ 1`, then the denominator-one hypergeometric
-coefficient `(a)ₙ (b)ₙ / (n!)²` has norm at most `1`. -/
-theorem norm_ordinaryHypergeometricCoefficient_one_le_one {𝕂 : Type*} [RCLike 𝕂]
-    {a b : 𝕂} (ha : ‖a‖ ≤ 1) (hb : ‖b‖ ≤ 1) (n : ℕ) :
-    ‖ordinaryHypergeometricCoefficient a b 1 n‖ ≤ 1 := by
-  simpa only [Ring.multichoose_one, mul_one] using
-    norm_ordinaryHypergeometricCoefficient_one_le ha hb n
 
 variable {𝕂 : Type*} (𝔸 : Type*) [RCLike 𝕂] [NormedDivisionRing 𝔸] [NormedAlgebra 𝕂 𝔸]
 
@@ -295,21 +273,6 @@ theorem one_le_ordinaryHypergeometric_self_one (a : ℝ) {x : ℝ} (hx₀ : 0 �
     1 ≤ ₂F₁ a a 1 x :=
   (le_add_of_nonneg_right (mul_nonneg (sq_nonneg a) hx₀)).trans
     (one_add_sq_mul_le_ordinaryHypergeometric a hx₀ hx₁)
-
-/-- Over `ℝ` or `ℂ`, if `‖a‖ ≤ 1`, `‖b‖ ≤ 1`, and `‖x‖ < 1`, then
-`‖₂F₁(a, b; 1; x)‖ ≤ (1 - ‖x‖)⁻¹`. -/
-theorem norm_ordinaryHypergeometric_one_le {𝕜 : Type*} [RCLike 𝕜] {a b x : 𝕜}
-    (ha : ‖a‖ ≤ 1) (hb : ‖b‖ ≤ 1) (hx : ‖x‖ < 1) :
-    ‖₂F₁ a b 1 x‖ ≤ (1 - ‖x‖)⁻¹ := by
-  have hs := hasSum_ordinaryHypergeometric a b 1 hx
-  have hgeom : HasSum (fun n : ℕ ↦ ‖x‖ ^ n) (1 - ‖x‖)⁻¹ :=
-    hasSum_geometric_of_lt_one (norm_nonneg x) hx
-  rw [← hs.tsum_eq, ← hgeom.tsum_eq]
-  refine (norm_tsum_le_tsum_norm hs.summable.norm).trans ?_
-  refine hs.summable.norm.tsum_le_tsum (fun n ↦ ?_) hgeom.summable
-  rw [smul_eq_mul, norm_mul, norm_pow]
-  exact mul_le_of_le_one_left (pow_nonneg (norm_nonneg x) n)
-    (norm_ordinaryHypergeometricCoefficient_one_le_one ha hb n)
 
 /-- On `[0, r]` with `0 < r < 1`, `₂F₁(a, a; 1; x)` is `1 + a² x + O(x²)`: it is at most
 `1 + a² x + C x²` for some constant `C ≥ 0`. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
@@ -111,30 +112,11 @@ theorem intervalIntegrable_rpow_mul_add_mul_rpow {a x : ℝ} (ha : 0 < a) (hx₀
 theorem intervalIntegrable_one_sub_rpow_mul_rpow_mul_add_mul_rpow {a b x : ℝ}
     (ha : 0 < a) (hb : 0 < b) (hx₀ : 0 < x) (c : ℝ) :
     IntervalIntegrable (fun s : ℝ ↦ (1 - s) ^ (b - 1) * s ^ (a - 1) * (x + (1 - x) * s) ^ c)
-      MeasureTheory.volume 0 1 := by
-  have h1 : IntervalIntegrable
-      (fun s : ℝ ↦ (1 - s) ^ (b - 1) * s ^ (a - 1) * (x + (1 - x) * s) ^ c)
-      MeasureTheory.volume 0 (1 / 2) := by
-    have hcont : ContinuousOn
-        (fun s : ℝ ↦ (1 - s) ^ (b - 1) * (x + (1 - x) * s) ^ c) (Set.uIcc 0 (1 / 2)) := by
-      rw [Set.uIcc_of_le (by norm_num)]
-      exact ((continuousOn_const.sub continuousOn_id).rpow_const fun s hs ↦
-          Or.inl (by linarith [hs.2] : 1 - s ≠ 0)).mul
-        ((continuousOn_add_one_sub_mul_rpow hx₀ c).mono (Set.Icc_subset_Icc_right (by norm_num)))
-    exact ((intervalIntegral.intervalIntegrable_rpow' (r := a - 1)
-      (by linarith)).mul_continuousOn hcont).congr fun _ _ ↦ by ring
-  have h2 : IntervalIntegrable
-      (fun s : ℝ ↦ (1 - s) ^ (b - 1) * s ^ (a - 1) * (x + (1 - x) * s) ^ c)
-      MeasureTheory.volume (1 / 2) 1 := by
-    have hcont : ContinuousOn
-        (fun s : ℝ ↦ s ^ (a - 1) * (x + (1 - x) * s) ^ c) (Set.uIcc (1 / 2) 1) := by
-      rw [Set.uIcc_of_le (by norm_num)]
-      exact (continuousOn_id.rpow_const fun s hs ↦
-          Or.inl (by linarith [hs.1] : s ≠ 0)).mul
-        ((continuousOn_add_one_sub_mul_rpow hx₀ c).mono (Set.Icc_subset_Icc_left (by norm_num)))
-    exact ((intervalIntegrable_sub_rpow (by linarith : -1 < b - 1) (1 / 2) 1).mul_continuousOn
-      hcont).congr fun _ _ ↦ by ring
-  exact h1.trans h2
+      MeasureTheory.volume 0 1 :=
+  ((intervalIntegrable_rpow_mul_one_sub_rpow ha hb ⟨le_rfl, zero_le_one⟩
+    ⟨zero_le_one, le_rfl⟩).mul_continuousOn <| by
+      rw [Set.uIcc_of_le zero_le_one]
+      exact continuousOn_add_one_sub_mul_rpow hx₀ c).congr fun _ _ ↦ by ring
 
 /-- Interval integrability on `[0, 1]` of the regularized Euler kernel
 `((1 - s) ^ (b - 1) - 1) * s ^ (a - 1) * (x + (1 - x) * s) ^ c` for `0 < a`, `0 < b`, and
@@ -244,8 +226,8 @@ theorem abs_one_sub_rpow_sub_one_mul_rpow_mul_add_mul_rpow_le {a x s : ℝ}
   have h1s_nn : 0 ≤ (1 - s) ^ (a - 1) - 1 := sub_nonneg.mpr <| by
     simpa using rpow_le_rpow_of_exponent_ge h1s_pos (by linarith) (by linarith : a - 1 ≤ 0)
   have hdiv_le : ((1 - s) ^ (a - 1) - 1) / s ≤ (1 - s) ^ (a - 1) := by
-    simpa only [sub_sub_cancel] using
-      rpow_sub_one_div_one_sub_le ha₀ ha₁ h1s_pos (by linarith)
+    simpa only [sub_sub_cancel] using (le_abs_self _).trans
+      (abs_rpow_sub_one_div_one_sub_le_of_le_one ha₀ ha₁ h1s_pos (by linarith))
   have hD_ge : s ≤ x + (1 - x) * s := by nlinarith
   have hD_rpow : (x + (1 - x) * s) ^ (-a) ≤ s ^ (-a) :=
     rpow_le_rpow_of_nonpos hs₀ hD_ge (by linarith)

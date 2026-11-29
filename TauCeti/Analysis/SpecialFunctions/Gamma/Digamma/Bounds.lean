@@ -23,6 +23,7 @@ Lipschitz estimate `‖digamma s - digamma w‖ ≤ ‖s - w‖ * (π² / 6)`
 For real arguments, the series yields strict antitonicity and antitonicity of the shifted
 difference `t ↦ ψ(t + b) - ψ(t + a)` and uniform two-sided bounds on shifted differences
 (`Real.digamma_add_sub_digamma_add_le`, `Real.digamma_add_sub_digamma_add_bounds`,
+`Real.antitoneOn_digamma_nat_add_one_sub_digamma_add`,
 `Real.digamma_nat_add_one_sub_digamma_add_bounds`).
 
 ## References
@@ -134,6 +135,15 @@ theorem digamma_add_sub_digamma_add_bounds {t₀ t c a b : ℝ}
   ⟨sub_nonneg.mpr (monotoneOn_digamma (mem_Ioi.mpr (by linarith))
     (mem_Ioi.mpr (by linarith)) (by linarith)),
     digamma_add_sub_digamma_add_le ht hc hca (hca.trans hab)⟩
+
+/-- For `-1 < a ≤ 1`, the sequence `k ↦ ψ(k + 1) - ψ(k + a)` is antitone on `k ≥ 1`. -/
+theorem antitoneOn_digamma_nat_add_one_sub_digamma_add {a : ℝ} (ha₀ : -1 < a) (ha₁ : a ≤ 1) :
+    AntitoneOn (fun k : ℕ ↦ digamma ((k : ℝ) + 1) - digamma ((k : ℝ) + a)) (Set.Ici 1) :=
+  fun k₁ hk₁ k₂ hk₂ hk ↦
+    antitoneOn_digamma_add_sub_digamma_add ha₁
+      (mem_Ioi.mpr (by linarith [ha₀, (Nat.one_le_cast.mpr hk₁ : (1 : ℝ) ≤ k₁)]))
+      (mem_Ioi.mpr (by linarith [ha₀, (Nat.one_le_cast.mpr hk₂ : (1 : ℝ) ≤ k₂)]))
+      (Nat.cast_le.mpr hk)
 
 /-- Two-sided estimate on `ψ(k + 1) - ψ(k + a)` for `k ≥ 1` and `-1 < c ≤ a ≤ 1`:
 `0 ≤ ψ(k + 1) - ψ(k + a) ≤ ψ(2) - ψ(1 + c)`. -/

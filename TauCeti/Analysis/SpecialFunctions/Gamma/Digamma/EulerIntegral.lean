@@ -42,30 +42,14 @@ namespace Real
 private theorem integral_finset_range_rpow_sub_pow {a : ℝ} (ha : 0 < a) (N : ℕ) :
     ∫ w in (0 : ℝ)..1, ∑ k ∈ Finset.range N, (w ^ ((k : ℝ) + a - 1) - w ^ k) =
       ∑ k ∈ Finset.range N, (1 / ((k : ℝ) + a) - 1 / ((k : ℝ) + 1)) := by
-  have h1 := TauCeti.integral_finset_rpow_zero_one (Finset.range N)
-    (fun k ↦ (k : ℝ) + a - 1) fun k _ ↦ by linarith [k.cast_nonneg (α := ℝ)]
-  simp only [sub_add_cancel] at h1
-  have h2 := TauCeti.integral_finset_rpow_zero_one (Finset.range N)
-    (fun k ↦ (k : ℝ)) fun k _ ↦ by linarith [k.cast_nonneg (α := ℝ)]
-  have hi1 : IntervalIntegrable (fun w : ℝ ↦ ∑ k ∈ Finset.range N, w ^ ((k : ℝ) + a - 1))
-      volume 0 1 :=
-    (IntervalIntegrable.sum (Finset.range N) fun k _ ↦
-      intervalIntegral.intervalIntegrable_rpow' (r := (k : ℝ) + a - 1)
-        (by linarith [k.cast_nonneg (α := ℝ)])).congr
-      fun w _ ↦ Finset.sum_apply w _ _
-  have hi2 : IntervalIntegrable (fun w : ℝ ↦ ∑ k ∈ Finset.range N, w ^ (k : ℕ)) volume 0 1 :=
-    Continuous.intervalIntegrable (by fun_prop) 0 1
-  have h2' : ∫ w in (0 : ℝ)..1, ∑ k ∈ Finset.range N, w ^ (k : ℕ) =
-      ∑ k ∈ Finset.range N, 1 / ((k : ℝ) + 1) := by
-    rw [← h2]
-    refine intervalIntegral.integral_congr fun w hw ↦ Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [uIcc_of_le zero_le_one] at hw
-    exact (rpow_natCast w k).symm
-  have hsub : ∫ w in (0 : ℝ)..1,
-        (∑ k ∈ Finset.range N, w ^ ((k : ℝ) + a - 1) - ∑ k ∈ Finset.range N, w ^ (k : ℕ)) =
-      ∑ k ∈ Finset.range N, (1 / ((k : ℝ) + a) - 1 / ((k : ℝ) + 1)) := by
-    rw [intervalIntegral.integral_sub hi1 hi2, h1, h2', ← Finset.sum_sub_distrib]
-  simpa only [Finset.sum_sub_distrib] using hsub
+  have h := TauCeti.integral_finset_rpow_sub_rpow_zero_one (Finset.range N)
+    (fun k ↦ (k : ℝ) + a - 1) (fun k ↦ (k : ℝ))
+    (fun k _ ↦ by linarith [k.cast_nonneg (α := ℝ)])
+    (fun k _ ↦ by linarith [k.cast_nonneg (α := ℝ)])
+  simp only [sub_add_cancel] at h
+  rw [← h]
+  refine intervalIntegral.integral_congr fun w _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [rpow_natCast]
 
 /-- **Euler's integral representation of real digamma** (DLMF 5.9.16): for every `0 < a`,
 `∫ w in (0 : ℝ)..1, (w ^ (a - 1) - 1) / (1 - w) = digamma 1 - digamma a`

@@ -161,7 +161,7 @@ both for `0 ≤ log x` and for the case `p = 0`, where the statement reduces to 
   `TauCeti.le_rpow_mul_rpow_mul_of_forall_pos`: `a ^ (1 - x) * b ^ x ≤ max a b` on `[0, 1]`, its
   product-seminorm corollary `‖p.1‖ ^ (1 - x) * ‖p.2‖ ^ x ≤ ‖p‖`, and right-continuity at `ε = 0`
   of `(M₀ + ε) ^ (1 - θ) * (M₁ + ε) ^ θ * C` for `θ ∈ [0, 1]`.
-* `Real.abs_rpow_sub_one_div_one_sub_le_of_le_one`, `Real.rpow_sub_one_div_one_sub_le`, and
+* `Real.abs_rpow_sub_one_div_one_sub_le_of_le_one` and
   `Real.abs_rpow_sub_one_div_one_sub_le`: difference-quotient bounds on
   `(w ^ (a - 1) - 1) / (1 - w)` for `w ∈ (0, 1)`.
 * `TauCeti.rpow_neg_one_add_div_le`: `(1 + u / q) ^ (-q) ≤ (1 + u / p) ^ (-p)` for `0 ≤ u` and
@@ -487,12 +487,6 @@ theorem abs_rpow_sub_one_div_one_sub_le_of_le_one {a w : ℝ} (ha₀ : 0 < a) (h
   have hle1 : w ^ a ≤ 1 := rpow_le_one hw₀.le hw₁.le ha₀.le
   rw [abs_div, abs_of_pos h1w, abs_of_nonneg (sub_nonneg.mpr hge), div_le_iff₀ h1w]
   nlinarith
-
-/-- For `0 < a ≤ 1` and `0 < w < 1`, `(w ^ (a - 1) - 1) / (1 - w) ≤ w ^ (a - 1)`. -/
-theorem rpow_sub_one_div_one_sub_le {a w : ℝ} (ha₀ : 0 < a) (ha₁ : a ≤ 1)
-    (hw₀ : 0 < w) (hw₁ : w < 1) :
-    (w ^ (a - 1) - 1) / (1 - w) ≤ w ^ (a - 1) :=
-  (le_abs_self _).trans (abs_rpow_sub_one_div_one_sub_le_of_le_one ha₀ ha₁ hw₀ hw₁)
 
 /-- For `0 < a` and `0 < w < 1`, `|(w ^ (a - 1) - 1) / (1 - w)| ≤ w ^ (a - 1) + ⌈a⌉₊`. -/
 theorem abs_rpow_sub_one_div_one_sub_le {a w : ℝ} (ha : 0 < a) (hw₀ : 0 < w) (hw₁ : w < 1) :

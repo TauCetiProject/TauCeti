@@ -9,13 +9,13 @@ public import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.Real
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.ZeroBalanced.Basic
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Ordinary.Basic
 import TauCeti.Analysis.Complex.NegNatTopology
-import TauCeti.Analysis.Complex.ReImTopology
+import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.ODE.Wronskian
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.Bounds
 import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.EulerIntegral
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Ordinary.Analytic
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Ordinary.Bounds
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Ordinary.SturmLiouville
 import TauCeti.Analysis.SpecialFunctions.Integrals.EulerKernel
 import TauCeti.Analysis.SpecialFunctions.Log.Limits
@@ -26,12 +26,14 @@ import TauCeti.Data.Nat.Cast.Basic
 
 When `2a ∉ -ℕ`, `₂F₁(a, a; 2a; 1 - x)` agrees on the lens `‖x‖ < 1`, `‖1 - x‖ < 1` with
 `TauCeti.zeroBalancedSeries`, identifying that series as the analytic continuation across
-`Metric.ball 0 1 ∩ Complex.slitPlane`. For `a, x ∈ (0, 1)`, Euler's integral and
+`Metric.ball 0 1 ∩ Complex.slitPlane`. For `a, x ∈ (0, 1)`, the unnormalized beta-weighted Euler
+integral `I(a, x) = ∫ t in 0..1, t^(a - 1) (1 - t)^(a - 1) (1 - (1 - x) t)^(-a)` (so that
+`₂F₁(a, a; 2a; 1 - x) = (Γ(2a) / Γ(a)²) * I(a, x)`) and
 `-log x · ₂F₁(a, a; 1; x) + ∑ₖ (a)ₖ² / (k!)² · 2(ψ(k + 1) - ψ(k + a)) xᵏ` both solve
 `(x (1 - x)^(2a) y')' = a² (1 - x)^(2a - 1) y` with `0⁺` asymptotic
-`-log x + 2(ψ(1) - ψ(a)) + o(1)`; Wronskian constancy against `₂F₁(a, a; 1; ·)` equates them on
-`(0, 1)`, and analytic continuation yields
-`TauCeti.ordinaryHypergeometric_one_sub_eq_zeroBalancedSeries`,
+`-log x + 2(ψ(1) - ψ(a)) + o(1)`; multiplying by `Γ(2a) / Γ(a)²` recovers `₂F₁(a, a; 2a; 1 - x)`.
+Wronskian constancy against `₂F₁(a, a; 1; ·)` equates them on `(0, 1)`, and analytic continuation
+yields `TauCeti.ordinaryHypergeometric_one_sub_eq_zeroBalancedSeries`,
 `TauCeti.zero_balanced_connection`, and the real logarithmic cusp limit
 `TauCeti.tendsto_ordinaryHypergeometric_one_sub_div_add_log`.
 
@@ -143,40 +145,29 @@ private theorem realDigammaCoeff_recurrence {a : ℝ} (ha : 0 < a) (k : ℕ) :
 private theorem norm_le_one_of_mem_Ioo {a : ℝ} (ha : a ∈ Ioo (0 : ℝ) 1) : ‖a‖ ≤ 1 :=
   (Real.norm_of_nonneg ha.1.le).trans_le ha.2.le
 
-private theorem realDigammaCoeff_bound {a : ℝ} (ha : a ∈ Ioo (0 : ℝ) 1) :
-    ∃ B : ℝ, 0 ≤ B ∧ ∀ k : ℕ, |realDigammaCoeff a k| ≤ B := by
-  have hd_nn (k : ℕ) : 0 ≤ realDigammaDiff a k := mul_nonneg zero_le_two <| sub_nonneg.mpr <|
-    Real.monotoneOn_digamma (mem_Ioi.mpr (by linarith [k.cast_nonneg (α := ℝ), ha.1]))
-      (mem_Ioi.mpr (by positivity)) (by linarith [ha.2])
-  have ha1 : ‖a‖ ≤ 1 := norm_le_one_of_mem_Ioo ha
-  refine ⟨realDigammaDiff a 0, hd_nn 0, fun k ↦ ?_⟩
-  have hle : realDigammaDiff a k ≤ realDigammaDiff a 0 := by
-    simpa [realDigammaDiff] using mul_le_mul_of_nonneg_left
-      (Real.antitoneOn_digamma_add_sub_digamma_add ha.2.le (mem_Ioi.mpr (by linarith [ha.1]))
-        (mem_Ioi.mpr (by linarith [ha.1, k.cast_nonneg (α := ℝ)])) (Nat.cast_nonneg k))
-      zero_le_two
-  have hck : |ordinaryHypergeometricCoefficient a a 1 k| ≤ 1 := by
-    simpa only [Real.norm_eq_abs] using norm_ordinaryHypergeometricCoefficient_one_le_one ha1 ha1 k
-  rw [realDigammaCoeff, abs_mul, abs_of_nonneg (hd_nn k)]
-  exact (mul_le_mul hck hle (hd_nn k) zero_le_one).trans_eq (one_mul _)
+private theorem ofReal_realDigammaCoeff (a : ℝ) (k : ℕ) :
+    (realDigammaCoeff a k : ℂ) =
+      ordinaryHypergeometricCoefficient (a : ℂ) (a : ℂ) 1 k *
+        (2 * (Complex.digamma (k + 1) - Complex.digamma (k + (a : ℂ)))) := by
+  rw [realDigammaCoeff, Complex.ofReal_mul, ofReal_ordinaryHypergeometricCoefficient,
+    Complex.ofReal_one]
+  simp only [realDigammaDiff, Complex.ofReal_mul, Complex.ofReal_sub, Complex.ofReal_ofNat,
+    ← Complex.digamma_ofReal, Complex.ofReal_add, Complex.ofReal_natCast, Complex.ofReal_one]
 
-private theorem hasFPowerSeriesOnBall_realV {a : ℝ} (ha : a ∈ Ioo (0 : ℝ) 1) :
+private theorem hasFPowerSeriesOnBall_realV (a : ℝ) :
     HasFPowerSeriesOnBall (realV a) (FormalMultilinearSeries.ofScalars ℝ (realDigammaCoeff a)) 0
       1 := by
-  obtain ⟨B, _, hB⟩ := realDigammaCoeff_bound ha
-  have h1 : 1 ≤ (FormalMultilinearSeries.ofScalars ℝ (realDigammaCoeff a)).radius := by
-    refine ENNReal.le_of_forall_nnreal_lt fun r hr ↦ ?_
-    rw [ENNReal.coe_lt_one_iff] at hr
-    refine FormalMultilinearSeries.le_radius_of_bound _ B fun k ↦ ?_
-    rw [FormalMultilinearSeries.ofScalars_norm, Real.norm_eq_abs]
-    exact (mul_le_of_le_one_right (abs_nonneg _)
-      (pow_le_one₀ r.coe_nonneg (NNReal.coe_lt_one.mpr hr).le)).trans (hB k)
+  have h1 : 1 ≤ (FormalMultilinearSeries.ofScalars ℝ (realDigammaCoeff a)).radius :=
+    (one_le_radius_zeroBalancedDigammaSeries (a : ℂ)).trans <|
+      FormalMultilinearSeries.radius_le_of_le fun k ↦ le_of_eq <| by
+        rw [FormalMultilinearSeries.ofScalars_norm, FormalMultilinearSeries.ofScalars_norm,
+          ← ofReal_realDigammaCoeff, Complex.norm_real]
   exact ((FormalMultilinearSeries.ofScalars ℝ (realDigammaCoeff a)).hasFPowerSeriesOnBall
     (zero_lt_one.trans_le h1)).mono zero_lt_one h1
 
-private theorem analyticOnNhd_realV {a : ℝ} (ha : a ∈ Ioo (0 : ℝ) 1) :
+private theorem analyticOnNhd_realV (a : ℝ) :
     AnalyticOnNhd ℝ (realV a) (Metric.ball 0 1) := fun _ hx ↦
-  (hasFPowerSeriesOnBall_realV ha).analyticAt_of_mem
+  (hasFPowerSeriesOnBall_realV a).analyticAt_of_mem
     (by rwa [← ENNReal.ofReal_one, Metric.eball_ofReal])
 
 private theorem realV_ode {a x : ℝ} (ha : a ∈ Ioo (0 : ℝ) 1) (hxa : |x| < 1) :
@@ -185,7 +176,7 @@ private theorem realV_ode {a x : ℝ} (ha : a ∈ Ioo (0 : ℝ) 1) (hxa : |x| < 
     2 * (1 - x) * deriv (₂F₁ a a 1) x - 2 * a * ₂F₁ a a 1 x := by
   have hxe : ‖x‖ₑ < 1 := by
     rwa [← ofReal_norm, ENNReal.ofReal_lt_one, Real.norm_eq_abs]
-  have hv := hasFPowerSeriesOnBall_realV ha
+  have hv := hasFPowerSeriesOnBall_realV a
   have hu := hasFPowerSeriesOnBall_ordinaryHypergeometric ℝ a a 1
   set D := realDigammaCoeff a
   set C := ordinaryHypergeometricCoefficient a a 1
@@ -223,7 +214,7 @@ private theorem hasDerivAt_sturmLiouville_realU2 {a x : ℝ}
     rw [← ENNReal.ofReal_one, Metric.eball_ofReal, mem_ball_zero_iff, Real.norm_of_nonneg hy.1.le]
     exact hy.2
   have hu := hasFPowerSeriesOnBall_ordinaryHypergeometric ℝ a a 1
-  have hv := hasFPowerSeriesOnBall_realV ha
+  have hv := hasFPowerSeriesOnBall_realV a
   let u2' := fun y : ℝ ↦
     -y⁻¹ * ₂F₁ a a 1 y - Real.log y * deriv (₂F₁ a a 1) y + deriv (realV a) y
   have hdu2' : HasDerivAt u2'
@@ -318,7 +309,7 @@ private theorem differentiableAt_ordinaryHypergeometric_zero (a : ℝ) :
     DifferentiableAt ℝ (₂F₁ a a 1 : ℝ → ℝ) 0 :=
   (analyticOnNhd_ordinaryHypergeometric ℝ a a 1 0 (mem_ball_self zero_lt_one)).differentiableAt
 
-private theorem tendsto_realU2_add_log {a : ℝ} (ha : a ∈ Ioo (0 : ℝ) 1) :
+private theorem tendsto_realU2_add_log (a : ℝ) :
     Tendsto (fun x ↦ realU2 a x + Real.log x) (𝓝[>] 0)
       (𝓝 (2 * (Real.digamma 1 - Real.digamma a))) := by
   have hv_0 : realV a 0 = 2 * (Real.digamma 1 - Real.digamma a) := by
@@ -326,7 +317,7 @@ private theorem tendsto_realU2_add_log {a : ℝ} (ha : a ∈ Ioo (0 : ℝ) 1) :
       ordinaryHypergeometricCoefficient]
   have hv_lim : Tendsto (realV a) (𝓝[>] 0) (𝓝 (2 * (Real.digamma 1 - Real.digamma a))) :=
     hv_0 ▸
-      (analyticOnNhd_realV ha 0 (mem_ball_self zero_lt_one)).continuousAt.continuousWithinAt.tendsto
+      (analyticOnNhd_realV a 0 (mem_ball_self zero_lt_one)).continuousAt.continuousWithinAt.tendsto
   have hsub := hv_lim.sub <| by
     simpa [ordinaryHypergeometric_zero] using
       Real.tendsto_sub_mul_log_nhdsGT_zero (differentiableAt_ordinaryHypergeometric_zero a)
@@ -349,7 +340,7 @@ private theorem differentiableAt_realParts {a x : ℝ}
     mem_ball_zero_iff.mpr ((Real.norm_of_nonneg hx.1.le).trans_lt hx.2)
   have hdE := (differentiableAt_and_sturmLiouville_eulerZeroBalanced ha.1 hx).1
   have hdu1 := (analyticOnNhd_ordinaryHypergeometric ℝ a a 1 x hx_b).differentiableAt
-  have hdv := (analyticOnNhd_realV ha x hx_b).differentiableAt
+  have hdv := (analyticOnNhd_realV a x hx_b).differentiableAt
   have hdu2 : DifferentiableAt ℝ (realU2 a) x :=
     ((Real.differentiableAt_log hx.1.ne').neg.mul hdu1).add hdv
   exact ⟨hdE, hdu1, hdu2, hdE.sub hdu2⟩
@@ -394,7 +385,7 @@ private theorem hasDerivAt_realDiff_div_realU1 {a x : ℝ}
 private theorem tendsto_realDiff_div_realU1 {a : ℝ} (ha : a ∈ Ioo (0 : ℝ) 1) :
     Tendsto (fun x ↦ realDiff a x / ₂F₁ a a 1 x) (𝓝[>] 0) (𝓝 0) := by
   have hD : Tendsto (realDiff a) (𝓝[>] 0) (𝓝 0) := by
-    have h := (tendsto_eulerZeroBalanced_add_log ha).sub (tendsto_realU2_add_log ha)
+    have h := (tendsto_eulerZeroBalanced_add_log ha).sub (tendsto_realU2_add_log a)
     rw [sub_self] at h; exact h.congr fun _ ↦ by dsimp [realDiff]; ring
   have hu1_lim : Tendsto (₂F₁ a a 1 : ℝ → ℝ) (𝓝[>] 0) (𝓝 1) := by
     simpa [ordinaryHypergeometric_zero] using
@@ -476,15 +467,7 @@ private theorem ordinaryHypergeometric_ofReal_eq_zeroBalancedSeries {a x : ℝ}
     simp only [realV, FormalMultilinearSeries.ofScalarsSum_eq_tsum, smul_eq_mul,
       Complex.ofReal_tsum]
     refine tsum_congr fun k ↦ ?_
-    have hdiff : Complex.ofReal (realDigammaDiff a k) =
-        2 * (Complex.digamma (k + 1) - Complex.digamma (k + (a : ℂ))) := by
-      dsimp only [realDigammaDiff]
-      rw [Complex.ofReal_mul, Complex.ofReal_sub, ← Complex.digamma_ofReal,
-        ← Complex.digamma_ofReal]
-      simp only [Complex.ofReal_ofNat, Complex.ofReal_add, Complex.ofReal_natCast,
-        Complex.ofReal_one]
-    rw [realDigammaCoeff, Complex.ofReal_mul, Complex.ofReal_mul, Complex.ofReal_pow,
-      ofReal_ordinaryHypergeometricCoefficient, hdiff, Complex.ofReal_one]
+    rw [Complex.ofReal_mul, Complex.ofReal_pow, ofReal_realDigammaCoeff]
   have hreal := (ordinaryHypergeometric_eq_mul_eulerZeroBalanced ha.1 hx).trans
     (congrArg (Real.Gamma (2 * a) / Real.Gamma a ^ 2 * ·) (eulerZeroBalanced_eq_realU2 ha hx))
   have hrealC := congrArg Complex.ofReal hreal
@@ -500,46 +483,49 @@ theorem ordinaryHypergeometric_one_sub_eq_zeroBalancedSeries {a x : ℂ}
     (ha : ∀ n : ℕ, 2 * a ≠ -(n : ℂ)) (hx0 : ‖x‖ < 1) (hx1 : ‖1 - x‖ < 1) :
     ordinaryHypergeometric a a (2 * a) (1 - x) = zeroBalancedSeries a x := by
   let L : Set ℂ := ball 0 1 ∩ ball 1 1
+  have hL_open : IsOpen L := isOpen_ball.inter isOpen_ball
   have hL_conn : IsPreconnected L :=
     ((convex_ball (0 : ℂ) 1).inter (convex_ball (1 : ℂ) 1)).isPreconnected
-  have hhalf_L : (1 / 2 : ℂ) ∈ L := by
-    simp only [L, mem_inter_iff, mem_ball, dist_eq_norm]; norm_num
+  have hhalf_L : (((1 / 2 : ℝ) : ℂ)) ∈ L := by
+    simp only [L, mem_inter_iff, mem_ball, dist_eq_norm, Complex.ofReal_div, Complex.ofReal_one,
+      Complex.ofReal_ofNat]
+    norm_num
   have hL_slit : L ⊆ ball 0 1 ∩ Complex.slitPlane := fun z hz ↦ ⟨hz.1, by
     rw [Complex.mem_slitPlane_iff]
     refine Or.inl ?_
     have h1 : ‖1 - z‖ < 1 := by simpa [mem_ball, dist_eq_norm, norm_sub_rev] using hz.2
     have hre : 1 - z.re ≤ ‖1 - z‖ := by simpa using Complex.re_le_norm (1 - z)
     linarith⟩
-  have hfreq : ∃ᶠ z : ℂ in 𝓝[≠] (1 / 2 : ℂ), ∃ t ∈ Ioo (0 : ℝ) 1, (t : ℂ) = z := by
-    simpa using accPt_iff_frequently_nhdsNE.mp
-      (Complex.accPt_ofReal_Ioo (by norm_num : (1 / 2 : ℝ) ∈ Ioo 0 1))
+  have hIoo : ∃ᶠ t : ℝ in 𝓝[≠] (1 / 2 : ℝ), t ∈ Ioo (0 : ℝ) 1 :=
+    (eventually_nhdsWithin_of_eventually_nhds (Ioo_mem_nhds (by norm_num) (by norm_num))).frequently
   have hstage1 {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) :
       ordinaryHypergeometric (t : ℂ) (t : ℂ) (2 * (t : ℂ)) (1 - x) =
         zeroBalancedSeries (t : ℂ) x :=
-    AnalyticOnNhd.eqOn_of_preconnected_of_frequently_eq
+    DifferentiableOn.eqOn_of_frequently_ofReal_eq
       (f := fun z ↦ ordinaryHypergeometric (t : ℂ) (t : ℂ) (2 * (t : ℂ)) (1 - z))
-      (fun z hz ↦ (analyticOnNhd_ordinaryHypergeometric ℂ (t : ℂ) (t : ℂ) (2 * (t : ℂ)) (1 - z)
+      (fun z hz ↦ ((analyticOnNhd_ordinaryHypergeometric ℂ (t : ℂ) (t : ℂ) (2 * (t : ℂ)) (1 - z)
         (by simpa [mem_ball, dist_eq_norm, norm_sub_rev] using hz.2)).comp
-        (analyticAt_const.sub analyticAt_id))
-      ((analyticOnNhd_zeroBalancedSeries (t : ℂ)).mono hL_slit) hL_conn hhalf_L
-      (hfreq.mono fun _ ⟨_, hs, hsz⟩ ↦
-        hsz ▸ ordinaryHypergeometric_ofReal_eq_zeroBalancedSeries ht hs)
+        (analyticAt_const.sub analyticAt_id)).differentiableAt.differentiableWithinAt)
+      ((analyticOnNhd_zeroBalancedSeries (t : ℂ)).mono hL_slit).differentiableOn
+      hL_open hL_conn hhalf_L
+      (hIoo.mono fun _ hs ↦ ordinaryHypergeometric_ofReal_eq_zeroBalancedSeries ht hs)
       ⟨by simpa using hx0, by rwa [mem_ball, dist_eq_norm, norm_sub_rev]⟩
-  have hhalf_Ω : (1 / 2 : ℂ) ∈ {b : ℂ | ∀ n : ℕ, 2 * b ≠ -(n : ℂ)} :=
-    Complex.ne_neg_natCast_of_re_pos (by norm_num)
-  have hΩ_conn : IsPreconnected {b : ℂ | ∀ n : ℕ, 2 * b ≠ -(n : ℂ)} := by
-    have hpre : {b : ℂ | ∀ n : ℕ, 2 * b ≠ -(n : ℂ)} =
-        Homeomorph.mulLeft₀ (2 : ℂ) two_ne_zero ⁻¹' {s : ℂ | ∀ n : ℕ, s ≠ -(n : ℂ)} := by
-      ext b; simp
-    rw [hpre]
-    exact (Homeomorph.mulLeft₀ (2 : ℂ) two_ne_zero).isPreconnected_preimage.mpr
-      Complex.isPreconnected_ne_neg_natCast
-  exact AnalyticOnNhd.eqOn_of_preconnected_of_frequently_eq
+  let Ω : Set ℂ := {b : ℂ | ∀ n : ℕ, 2 * b ≠ -(n : ℂ)}
+  have hΩ_eq : Ω = (fun b : ℂ ↦ 2 * b) ⁻¹' {s : ℂ | ∀ n : ℕ, s ≠ -(n : ℂ)} := rfl
+  have hΩ_open : IsOpen Ω := hΩ_eq ▸ Complex.isOpen_ne_neg_natCast.preimage (by fun_prop)
+  have hΩ_conn : IsPreconnected Ω :=
+    (Homeomorph.mulLeft₀ (2 : ℂ) two_ne_zero).isPreconnected_preimage.mpr
+      Complex.isConnected_ne_neg_natCast.isPreconnected
+  have hhalf_Ω : (((1 / 2 : ℝ) : ℂ)) ∈ Ω :=
+    Complex.ne_neg_natCast_of_re_pos (by simp)
+  exact DifferentiableOn.eqOn_of_frequently_ofReal_eq
     (f := fun b : ℂ ↦ ₂F₁ b b (2 * b) (1 - x))
-    (fun _ hb ↦ analyticAt_id.ordinaryHypergeometric analyticAt_id
-      (analyticAt_const.mul analyticAt_id) analyticAt_const hb hx1)
-    (analyticOnNhd_zeroBalancedSeries_left hx0) hΩ_conn hhalf_Ω
-    (hfreq.mono fun _ ⟨_, ht, htb⟩ ↦ htb ▸ hstage1 ht) ha
+    (fun _ hb ↦ (analyticAt_id.ordinaryHypergeometric analyticAt_id
+      (analyticAt_const.mul analyticAt_id) analyticAt_const hb
+      hx1).differentiableAt.differentiableWithinAt)
+    (analyticOnNhd_zeroBalancedSeries_left hx0).differentiableOn
+    hΩ_open hΩ_conn hhalf_Ω
+    (hIoo.mono fun _ ht ↦ hstage1 ht) ha
 
 /-- The zero-balanced connection formula: when `2a` is not a nonpositive integer, the series is
 analytic on the slit unit disc `Metric.ball 0 1 ∩ Complex.slitPlane` and equals the native
