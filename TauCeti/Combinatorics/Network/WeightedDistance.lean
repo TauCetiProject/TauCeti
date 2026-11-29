@@ -24,10 +24,10 @@ is *conservative* when every closed walk has nonnegative weight. The distance fr
 values in `WithTop R` and is a relation, not a function: `TauCeti.IsDist w s t x` says that `x` is
 the least element of the set made of `⊤` and the weights of the walks from `s` to `t`. Thus the
 distance is `⊤` exactly when there is no walk, it is the weight of a shortest walk when there is
-one, and no `x` satisfies the relation when the weights of the walks from `s` to `t` have no least
-element. For integer weights, this is the case when some walk from `s` to `t` passes through a
-closed walk of negative weight, since that closed walk can be repeated. No infimum is taken, so no
-junk value appears in that case.
+one, and no `x` satisfies the relation when some walk from `s` to `t` exists and the weights of
+the walks from `s` to `t` have no least element. For integer weights, this is the case when some
+walk from `s` to `t` passes through a closed walk of negative weight, since that closed walk can be
+repeated. No infimum is taken, so no junk value appears in that case.
 
 ## Main definitions
 
@@ -42,6 +42,8 @@ junk value appears in that case.
   arrows that it traverses.
 * `TauCeti.isDist_top_iff` and `TauCeti.isDist_coe_iff`: the distance is `⊤` exactly when there
   is no walk, and a value `x : R` exactly when some shortest walk has weight `x`.
+* `TauCeti.IsDist.le_walkWeight`: the distance is at most the weight of every walk with the same
+  ends.
 * `TauCeti.IsDist.unique`: at most one value is the distance.
 * `TauCeti.IsDist.le_add`: the triangle inequality.
 * `TauCeti.IsShortest.of_comp_left` and `TauCeti.IsShortest.of_comp_right`: the two parts of a
@@ -117,7 +119,8 @@ theorem isConservative_def {w : Assignment Q R} :
 
 /-- The distance from `s` to `t`, as a relation: `x` is the least element of the set made of `⊤`
 and the weights of the walks from `s` to `t`. It is `⊤` when there is no walk, and no `x`
-satisfies it when the weights of the walks from `s` to `t` have no least element. -/
+satisfies it when some walk from `s` to `t` exists and the weights of the walks from `s` to `t`
+have no least element. -/
 def IsDist (w : Assignment Q R) (s t : V) (x : WithTop R) : Prop :=
   IsLeast (insert ⊤ (Set.range fun p : ArrowWalk Q s t ↦ ((walkWeight w p : R) : WithTop R))) x
 
@@ -129,10 +132,15 @@ theorem isDist_def {w : Assignment Q R} {s t : V} {x : WithTop R} :
 
 variable {w : Assignment Q R} {s t u : V}
 
+/-- The distance from `s` to `t` is at most the weight of every walk from `s` to `t`. -/
+theorem IsDist.le_walkWeight {x : WithTop R} (h : IsDist w s t x) (p : ArrowWalk Q s t) :
+    x ≤ ((walkWeight w p : R) : WithTop R) :=
+  h.2 (Set.mem_insert_of_mem _ ⟨p, rfl⟩)
+
 /-- The distance is `⊤` exactly when there is no walk. -/
 @[simp]
 theorem isDist_top_iff : IsDist w s t ⊤ ↔ IsEmpty (ArrowWalk Q s t) := by
-  refine ⟨fun h ↦ ⟨fun p ↦ WithTop.not_top_le_coe _ (h.2 (Set.mem_insert_of_mem _ ⟨p, rfl⟩))⟩,
+  refine ⟨fun h ↦ ⟨fun p ↦ WithTop.not_top_le_coe _ (h.le_walkWeight p)⟩,
     fun h ↦ ⟨Set.mem_insert _ _, ?_⟩⟩
   rintro _ (rfl | ⟨p, rfl⟩)
   · exact le_top
@@ -171,7 +179,7 @@ theorem IsDist.le_add {x y z : WithTop R} (hst : IsDist w s t x) (htu : IsDist w
       obtain ⟨p, -, rfl⟩ := isDist_coe_iff.1 hst
       obtain ⟨q, -, rfl⟩ := isDist_coe_iff.1 htu
       rw [← WithTop.coe_add, ← walkWeight_comp]
-      exact hsu.2 (Set.mem_insert_of_mem _ ⟨p.comp q, rfl⟩)
+      exact hsu.le_walkWeight (p.comp q)
 
 /-- **Optimal substructure**: an initial segment of a shortest walk is a shortest walk. -/
 theorem IsShortest.of_comp_left [AddRightReflectLE R] {p : ArrowWalk Q s t}
