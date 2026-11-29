@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import TauCeti.Algebra.Star.Basic
 
 /-!
 # Conjugating the entries of a matrix
@@ -29,6 +30,9 @@ pairings for `A`.
   such as `ℂ`, has `Xᴴ = Xᵀ`.
 * `Matrix.submatrix_conjTranspose_mul_mul_eq_submatrix`: `(v.submatrix id t)ᴴ * J * M` is the
   submatrix of the rows `t` of `vᴴ * J * M`.
+* `Matrix.conjTranspose_zero_of_starMul` and `Matrix.conjTranspose_smul_one_of_starMul`:
+  conjugate transpose fixes zero and conjugates scalar matrices using
+  `TauCeti.star_zero_of_starMul`.
 * `Matrix.conjTranspose_mul_mul_mul_of_star_mul_mul_eq`: if `star x * A * x = B`, then
   `(x F)ᴴ A (x F') = Fᴴ B F'`.
 * `Matrix.conjTranspose_inv_mul_mul_mul_inv_mul`: for invertible `x` with `star x * A * x = B`,
@@ -38,6 +42,22 @@ pairings for `A`.
 public section
 
 namespace Matrix
+
+/-- Conjugate transpose fixes the zero matrix under a multiplicative involution. -/
+@[simp]
+theorem conjTranspose_zero_of_starMul {R m n : Type*} [MulZeroClass R] [StarMul R] :
+    (0 : Matrix m n R)ᴴ = 0 := by
+  ext i j
+  simp only [conjTranspose_apply, Matrix.zero_apply, TauCeti.star_zero_of_starMul]
+
+/-- Under a multiplicative involution, the conjugate transpose of a scalar matrix conjugates
+the scalar, without requiring the involution to preserve addition. -/
+@[simp high] -- Before `conjTranspose_smul_non_comm` introduces the opposite scalar action.
+theorem conjTranspose_smul_one_of_starMul {R n : Type*} [MulZeroOneClass R] [StarMul R]
+    [DecidableEq n] (c : R) :
+    (c • (1 : Matrix n n R))ᴴ = star c • (1 : Matrix n n R) := by
+  ext i j
+  by_cases h : i = j <;> simp [conjTranspose_apply, h, eq_comm, TauCeti.star_zero_of_starMul]
 
 variable {l m α : Type*} [CommSemiring α] [StarRing α]
 
