@@ -268,6 +268,29 @@ theorem contDiff_normalReflection (a : ℝ) {n : WithTop ℕ∞} :
   rw [normalReflection_eq_add]
   exact (normalLinearReflection E).toContinuousLinearEquiv.contDiff.add contDiff_const
 
+/-- The reflection `φ ∘ ρ` of a test function `φ` on `U`, for `U` mapped into itself by `ρ`. -/
+def normalReflectionTestFunction {a : ℝ} {U : Opens (WithLp 2 (ℝ × E))}
+    (hU : MapsTo (normalReflection E a) U U)
+    (φ : 𝓓(U, ℝ)) : 𝓓(U, ℝ) :=
+  ⟨fun x => φ (normalReflection E a x), φ.contDiff.comp (contDiff_normalReflection a),
+    φ.hasCompactSupport.comp_homeomorph (normalReflection E a).toHomeomorph, fun x hx => by
+      -- Rewrite the reflected function as a composition with a homeomorphism, so that its
+      -- topological support is the preimage of that of `φ`.
+      have hfun : (fun x => φ (normalReflection E a x)) =
+          (φ : WithLp 2 (ℝ × E) → ℝ) ∘ (normalReflection E a).toHomeomorph := by
+        funext x
+        simp only [Function.comp_apply, AffineIsometryEquiv.coe_toHomeomorph]
+      rw [hfun, tsupport_comp_eq_preimage] at hx
+      simpa only [AffineIsometryEquiv.coe_toHomeomorph, normalReflection_normalReflection] using
+        hU (φ.tsupport_subset hx)⟩
+
+@[simp]
+theorem normalReflectionTestFunction_apply {a : ℝ} {U : Opens (WithLp 2 (ℝ × E))}
+    (hU : MapsTo (normalReflection E a) U U)
+    (φ : 𝓓(U, ℝ)) (x : WithLp 2 (ℝ × E)) :
+    normalReflectionTestFunction hU φ x = φ (normalReflection E a x) :=
+  (rfl)
+
 /-- **Gradients of odd functions.** Let `h` be odd under the reflection `ρ` in `{a} × E` on an
 open set `U`, that is `h (ρ x) = -h x` for `x ∈ U`. Then its gradient transforms by minus the
 linear part `R` of `ρ`: `∇h (ρ x) = -R (∇h x)`. The normal
