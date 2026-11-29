@@ -34,25 +34,11 @@ variable {E H M F : Type*}
 attribute [local instance] normedAddCommGroupTangentSpaceVectorSpace
   normedSpaceTangentSpaceVectorSpace
 
-private theorem normDet_comp_le_of_norm_le {X Y Z : Type*}
-    [NormedAddCommGroup X] [InnerProductSpace ℝ X] [FiniteDimensional ℝ X]
-    [NormedAddCommGroup Y] [InnerProductSpace ℝ Y]
-    [NormedAddCommGroup Z] [InnerProductSpace ℝ Z]
-    (L : X →ₗ[ℝ] Y) (A : Y →L[ℝ] Z) {r : ℝ} (hA : ‖A‖ ≤ r) :
-    (A.toLinearMap ∘ₗ L).normDet ≤ r ^ Module.finrank ℝ X * L.normDet := by
-  rw [LinearMap.normDet_comp]
-  by_cases hL : L.normDet = 0
-  · simp [hL]
-  have hd := (L.normDet_ne_zero_tfae.out 1 3).mp hL
-  apply mul_le_mul_of_nonneg_right _ (LinearMap.normDet_nonneg _)
-  rw [← hd]
-  apply LinearMap.normDet_le_pow_finrank_of_norm_le _ fun v ↦ ?_
-  exact (A.le_opNorm (v : Y)).trans (mul_le_mul_of_nonneg_right hA (norm_nonneg _))
-
 /-- The two Jacobians on a neighborhood of the chart center differ by at most the prescribed
 factor to the power of the source dimension. The comparison holds for maps in arbitrary
 codimension. -/
-theorem exists_open_riemannianJacobian_le_mul_normDet_extChartAt_tangentSpace
+theorem
+    _root_.OrthonormalBasis.exists_open_riemannianJacobian_le_mul_normDet_extChartAt_tangentSpace
     {ι : Type*} [Fintype ι] [DecidableEq ι] (b : OrthonormalBasis ι ℝ F)
     (p : M) {r : ℝ} (hr : 1 < r) :
     let A := (trivializationAt E (TangentSpace I) p).symmL ℝ p
@@ -95,12 +81,13 @@ theorem exists_open_riemannianJacobian_le_mul_normDet_extChartAt_tangentSpace
     exact (Trivialization.symmL_continuousLinearMapAt _ hbase _).symm
   dsimp only
   rw [TauCeti.riemannianJacobian_eq_normDet]
+  -- The local name D packages the differential with the Riemannian tangent norm.
   change D.toLinearMap.normDet ≤
       r ^ Module.finrank ℝ F * (fderiv ℝ (A ∘ extChartAt I p ∘ f) x).toLinearMap.normDet ∧ _
   constructor
   · nth_rw 1 [hback]
-    exact normDet_comp_le_of_norm_le _ B (hU hx).1.2.le
+    exact LinearMap.normDet_comp_le_of_norm_le _ B (hU hx).1.2.le
   · rw [hforward]
-    exact normDet_comp_le_of_norm_le _ C (hU hx).2.le
+    exact LinearMap.normDet_comp_le_of_norm_le _ C (hU hx).2.le
 
 end TauCeti

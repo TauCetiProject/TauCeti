@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Calculus.Rademacher
 public import TauCeti.Geometry.Manifold.Riemannian.Distance
+import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Null
 
 /-!
@@ -44,7 +46,7 @@ set (`TauCeti.isNullSet_boundary`).
 
 public section
 
-open Bundle MeasureTheory Metric Set
+open Bundle Filter MeasureTheory Metric Set
 open scoped Manifold NNReal Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -138,3 +140,65 @@ theorem LipschitzWith.ae_mdifferentiableAt [MeasurableSpace M] [BorelSpace M]
     [LindelofSpace M] {K : ℝ≥0} (hf : LipschitzWith K f) :
     ∀ᵐ x ∂TauCeti.riemannianVolume I M, MDifferentiableAt I 𝓘(ℝ, F) f x :=
   hf.locallyLipschitz.ae_mdifferentiableAt
+
+
+namespace TauCeti
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+  [MeasurableSpace F] [BorelSpace F]
+
+attribute [local instance] normedAddCommGroupTangentSpaceVectorSpace
+  normedSpaceTangentSpaceVectorSpace
+
+/-- Rademacher's theorem in manifold coordinates, restricted to an open Lipschitz domain. -/
+theorem ae_mdifferentiableAt_of_locallyLipschitzOn {f : F → M} {O : Set F}
+    (hO : IsOpen O) (hf : LocallyLipschitzOn O f) :
+    ∀ᵐ x ∂volume.restrict O, MDifferentiableAt 𝓘(ℝ, F) I f x := by
+  classical
+  have hpatch (x : F) (hx : x ∈ O) :
+      ∃ U : Set F, x ∈ U ∧ IsOpen U ∧
+        ∀ᵐ y ∂volume.restrict U, MDifferentiableAt 𝓘(ℝ, F) I f y := by
+    let p := f x
+    let W := extChartAt I p
+    obtain ⟨V, hV, hpV, hVlip⟩ :=
+      Manifold.exists_open_enorm_apply_extChartAt_sub_le (I := I) (F := E) p one_lt_two
+    let L := (trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ p
+    have hchartLip : LipschitzOnWith (2 * ‖L‖₊) W V := by
+      intro y hy z hz
+      rw [edist_comm, eDist_eq_eNorm_sub]
+      have h := hVlip y hy z hz L
+      have hL (v : E) : L v = v :=
+        Manifold.continuousLinearMapAt_trivializationAt_self (I := I) p v
+      rw [hL] at h
+      simpa only [W, ← ofReal_norm, ← coe_nnNorm, ENNReal.ofReal_coe_nnreal,
+        ENNReal.ofReal_ofNat, ENNReal.coe_mul, ENNReal.coe_ofNat] using h
+    obtain ⟨K, S, hS, hK⟩ := hf hx
+    rw [nhdsWithin_eq_nhds.mpr (hO.mem_nhds hx)] at hS
+    have hcont := (hf.continuousOn x hx).continuousAt (hO.mem_nhds hx)
+    obtain ⟨U, hUsub, hUopen, hxU⟩ := _root_.mem_nhds_iff.1 (inter_mem hS
+      (hcont ((hV.inter (isOpen_extChartAt_source (I := I) p)).mem_nhds ⟨hpV, by simp [p]⟩)))
+    have hWU : MapsTo f U V := fun _ hy ↦ (hUsub hy).2.1
+    have hWs (y : F) (hy : y ∈ U) : f y ∈ (chartAt H p).source := by
+      rw [← extChartAt_source I]
+      exact (hUsub hy).2.2
+    have hL := hchartLip.comp (hK.mono (fun _ h ↦ (hUsub h).1)) hWU
+    obtain ⟨g, hg, heq⟩ := hL.extend_finite_dimension
+    refine ⟨U, hxU, hUopen, ?_⟩
+    filter_upwards [ae_restrict_of_ae (hg.ae_differentiableAt (μ := volume)),
+      ae_restrict_mem hUopen.measurableSet] with y hyd hyU
+    have hd : DifferentiableAt ℝ (W ∘ f) y :=
+      hyd.congr_of_eventuallyEq (Filter.eventuallyEq_iff_exists_mem.2
+        ⟨U, hUopen.mem_nhds hyU, heq⟩)
+    exact (mdifferentiableAt_iff_target_of_mem_source (hWs y hyU)).2
+      ⟨(hK.continuousOn y (hUsub hyU).1).continuousAt
+        (mem_of_superset (hUopen.mem_nhds hyU) fun _ h ↦ (hUsub h).1), hd.mdifferentiableAt⟩
+  choose U hxU hU hdiff using hpatch
+  obtain ⟨S, hS, hcover⟩ := (HereditarilyLindelofSpace.isLindelof O).elim_nhds_subcover'
+    U (fun x hx ↦ (hU x hx).mem_nhds (hxU x hx))
+  let _ : Countable S := hS.to_subtype
+  have hsub : O ⊆ ⋃ i : S, U i.val i.val.property := by
+    simpa only [biUnion_eq_iUnion] using hcover
+  apply ae_mono (Measure.restrict_mono hsub le_rfl)
+  exact (ae_restrict_iUnion_iff _ _).2 fun i ↦ hdiff i.val i.val.property
+
+end TauCeti

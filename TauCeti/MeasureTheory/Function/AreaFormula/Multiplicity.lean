@@ -267,6 +267,79 @@ theorem lintegral_normDet_fderiv_eq_lintegral_encard (hf : LipschitzWith K f)
 
 end LipschitzWith
 
+namespace MeasureTheory
+
+private theorem support_fiberCardinality {X Y : Type*} (f : X → Y) (s : Set X) :
+    Function.support (fun y ↦ ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞)) ⊆ f '' s := by
+  intro y hy
+  by_contra hn
+  have he : s ∩ f ⁻¹' {y} = ∅ := by
+    apply eq_empty_iff_forall_notMem.mpr
+    rintro x ⟨hx, hxy⟩
+    exact hn ⟨x, hx, hxy⟩
+  exact hy (by simp [he])
+
+/-- A bi-Lipschitz coordinate change transfers almost-everywhere measurability of fiber counts
+and compares their Hausdorff integrals by the common Lipschitz constant to the given degree. -/
+theorem fiberCardinality_comparison_of_comp_eqOn {X Y Z : Type*} [EMetricSpace Y]
+    [MeasurableSpace Y] [BorelSpace Y] [EMetricSpace Z] [MeasurableSpace Z] [BorelSpace Z]
+    {f : X → Y} {g : X → Z} {j : Y → Z} {i : Z → Y} {s : Set X} {U : Set Y}
+    {r : ℝ≥0} (hU : MeasurableSet U)
+    (hj : LipschitzOnWith r j U) (hi : LipschitzOnWith r i (j '' U))
+    (hij : LeftInvOn i j U) (hfs : MapsTo f s U) (hg : EqOn g (j ∘ f) s) (d : ℕ)
+    (hameas : AEMeasurable (fun y ↦ ((s ∩ g ⁻¹' {y}).encard : ℝ≥0∞)) μHE[d]) :
+    AEMeasurable (fun y ↦ ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞)) μHE[d] ∧
+    (∫⁻ y, ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞) ∂μHE[d]) ≤
+      (r : ℝ≥0∞) ^ d * (∫⁻ z, ((s ∩ g ⁻¹' {z}).encard : ℝ≥0∞) ∂μHE[d]) ∧
+    (∫⁻ z, ((s ∩ g ⁻¹' {z}).encard : ℝ≥0∞) ∂μHE[d]) ≤
+      (r : ℝ≥0∞) ^ d * (∫⁻ y, ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞) ∂μHE[d]) := by
+  let μ : Measure Y := μHE[d].restrict U
+  let ν : Measure Z := μHE[d].restrict (j '' U)
+  let k : ℝ≥0∞ := (r : ℝ≥0∞) ^ d
+  have hμ : μ.map j ≤ k • ν :=
+    hi.map_restrict_euclideanHausdorffMeasure_le_smul_of_leftInvOn hij hU hj.continuousOn d
+  have hν : ν ≤ k • μ.map j := hj.restrict_euclideanHausdorffMeasure_image_le_smul_map hU d
+  have ha : AEMeasurable (fun y ↦ ((s ∩ g ⁻¹' {y}).encard : ℝ≥0∞)) (μ.map j) :=
+    hameas.mono_ac ((Measure.absolutelyContinuous_of_le hμ).trans
+      (Measure.smul_absolutelyContinuous.trans Measure.restrict_le_self.absolutelyContinuous))
+  have hcomp (y : Y) (hy : y ∈ U) :
+      ((s ∩ g ⁻¹' {j y}).encard : ℝ≥0∞) = ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞) := by
+    have hset : s ∩ g ⁻¹' {j y} = s ∩ f ⁻¹' {y} := by
+      ext x
+      refine and_congr_right fun hx ↦ ?_
+      simp only [mem_preimage, mem_singleton_iff, hg hx, Function.comp_apply]
+      exact hij.injOn.eq_iff (hfs hx) hy
+    rw [hset]
+  have hae : (fun y ↦ ((s ∩ g ⁻¹' {y}).encard : ℝ≥0∞)) ∘ j =ᵐ[μ]
+      fun y ↦ ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞) :=
+    (ae_restrict_mem hU).mono hcomp
+  have hmapmeas : AEMeasurable j μ := hj.continuousOn.aemeasurable hU
+  have hameasμ := (ha.comp_aemeasurable hmapmeas).congr hae
+  have hsupport : Function.support (fun y ↦ ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞)) ⊆ U :=
+    (support_fiberCardinality f s).trans hfs.image_subset
+  have hgSupport : Function.support (fun y ↦ ((s ∩ g ⁻¹' {y}).encard : ℝ≥0∞)) ⊆ j '' U :=
+    (support_fiberCardinality g s).trans (by
+      rintro _ ⟨x, hx, rfl⟩
+      exact ⟨f x, hfs hx, (hg hx).symm⟩)
+  have hameas' : AEMeasurable (fun y ↦ ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞)) μHE[d] := by
+    have hp := (aemeasurable_indicator_iff hU).mpr hameasμ
+    rwa [indicator_eq_self.2 hsupport] at hp
+  have hIntegral : (∫⁻ y, ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞) ∂μ) =
+      ∫⁻ z, ((s ∩ g ⁻¹' {z}).encard : ℝ≥0∞) ∂μ.map j := by
+    rw [lintegral_map' ha hmapmeas]
+    exact lintegral_congr_ae hae.symm
+  refine ⟨hameas', ?_, ?_⟩ <;>
+    rw [← setLIntegral_eq_of_support_subset hsupport,
+      ← setLIntegral_eq_of_support_subset hgSupport]
+  · rw [hIntegral]
+    simpa only [lintegral_smul_measure, smul_eq_mul] using
+      (lintegral_mono' (f := fun y ↦ ((s ∩ g ⁻¹' {y}).encard : ℝ≥0∞)) hμ le_rfl)
+  · rw [hIntegral]
+    simpa only [lintegral_smul_measure, smul_eq_mul] using
+      (lintegral_mono' (f := fun y ↦ ((s ∩ g ⁻¹' {y}).encard : ℝ≥0∞)) hν le_rfl)
+
+end MeasureTheory
+
 namespace LocallyLipschitzOn
 variable {X Y M : Type*} [EMetricSpace X] [TopologicalSpace.SeparableSpace X] [MeasurableSpace X]
   [BorelSpace X] [EMetricSpace Y] [MeasurableSpace Y] [BorelSpace Y] [AddCommMonoid M]
