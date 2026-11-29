@@ -131,10 +131,8 @@ private theorem ker_uniformizerPowToMaximalIdealGraded (π : R)
   simp only [LinearMap.mem_ker, uniformizerPowToMaximalIdealGraded_apply,
     Submodule.Quotient.mk_eq_zero, Submodule.mem_smul_top_iff, smul_eq_mul]
   -- Cancel the uniformizer power `π ^ m`.
-  refine ⟨fun h ↦ ?_, fun hx ↦ Ideal.mul_mem_mul hx <|
-    Ideal.pow_mem_pow ((mem_maximalIdeal π).2 hπ.not_isUnit) m⟩
-  rw [← pow_succ'] at h
-  exact IsDiscreteValuationRing.mem_maximalIdeal_of_mul_pow_mem_maximalIdeal_pow_succ hπ h
+  rw [← pow_succ', mul_comm,
+    IsDiscreteValuationRing.pow_mul_mem_maximalIdeal_pow_add_iff hπ m (k := 1), pow_one]
 
 private theorem uniformizerPowToMaximalIdealGraded_surjective (π : R)
     (hπ : Irreducible π) (m : ℕ) :

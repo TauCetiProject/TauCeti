@@ -66,9 +66,9 @@ theorem algebraMap_residue_eq_pow_of_norm_one_add_mul_pow_eq_before_break
     rw [hab, map_mul, map_pow]
     ring
   rw [heq] at hrem
-  have hmem :=
-    IsDiscreteValuationRing.mem_maximalIdeal_of_mul_pow_mem_maximalIdeal_pow_succ hπK hrem
-  rw [← residue_eq_zero_iff, map_sub, sub_eq_zero] at hmem
+  rw [mul_comm] at hrem
+  have hmem := (IsDiscreteValuationRing.pow_mul_mem_maximalIdeal_pow_add_iff hπK v (k := 1)).mp hrem
+  rw [pow_one, ← residue_eq_zero_iff, map_sub, sub_eq_zero] at hmem
   rw [hmem, algebraMap_residue_norm_of_isTotallyRamified h]
 
 /-- In uniformizer coordinates, the positive-depth graded norm strictly before a

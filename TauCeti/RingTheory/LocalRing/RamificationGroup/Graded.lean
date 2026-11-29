@@ -55,7 +55,9 @@ group `G_1` is the unique Sylow `p`-subgroup of `G_0`.
 ## Main definitions
 
 * `TauCeti.IsLocalRing.displacementHom G S n`: the additive displacement homomorphism
-  `G_{n+1} →* Multiplicative (S → 𝔪^(n+2) / 𝔪^(n+3))`.
+  `G_{n+1} →* Multiplicative (S → 𝔪^(n+2) / 𝔪^(n+3))`, and
+  `TauCeti.IsLocalRing.displacementHomGraded G S n`: its factorization through
+  `G_{n+1} / G_{n+2}`.
 * `TauCeti.IsLocalRing.ramificationGroupOneSylowOfNotDvdIndex G S p hidx` and
   `TauCeti.IsLocalRing.ramificationGroupOneSylow G S R p`: `G_1` as a Sylow `p`-subgroup of
   `G_0`.
@@ -72,7 +74,9 @@ group `G_1` is the unique Sylow `p`-subgroup of `G_0`.
   `TauCeti.IsLocalRing.isPGroup_ramificationGroupGraded`: in residue characteristic `p`, the
   `p`-th power of an element of `G_i` lies in `G_{i+1}` for `i ≥ 1`, so `G_i / G_{i+1}` is a
   `p`-group.
-* `TauCeti.IsLocalRing.ker_displacementHom`, `TauCeti.IsLocalRing.commutator_ramificationGroup_le`,
+* `TauCeti.IsLocalRing.ker_displacementHom`,
+  `TauCeti.IsLocalRing.displacementHomGraded_injective`,
+  `TauCeti.IsLocalRing.commutator_ramificationGroup_le`,
   and `TauCeti.IsLocalRing.isMulCommutative_ramificationGroupGraded`: positive-depth graded pieces
   `G_i / G_{i+1}` (`i > 0`) are commutative.
 * `TauCeti.IsLocalRing.isPGroup_ramificationGroup_of_eq_bot` and
@@ -370,6 +374,36 @@ theorem ker_displacementHom (G : Type*) [Group G] (S : Type*) [CommRing S]
   refine forall_congr' fun x ↦ ?_
   rw [Pi.zero_apply, toAdd_displacementHom_apply, Submodule.Quotient.mk_eq_zero,
     Ideal.mem_smul_top_pow_iff]
+
+/-- The positive-depth **displacement homomorphism** on the graded piece `G_{n+1} / G_{n+2}`,
+induced by `TauCeti.IsLocalRing.displacementHom`. It is injective
+(`TauCeti.IsLocalRing.displacementHomGraded_injective`). -/
+def displacementHomGraded (G : Type*) [Group G] (S : Type*) [CommRing S] [IsLocalRing S]
+    [MulSemiringAction G S] (n : ℕ) :
+    RamificationGroupGraded G S ((n : ℤ) + 1) →*
+      Multiplicative (S → (maximalIdeal S ^ (n + 2) : Ideal S) ⧸
+        (maximalIdeal S • ⊤ : Submodule S (maximalIdeal S ^ (n + 2) : Ideal S))) :=
+  QuotientGroup.lift _ (displacementHom G S n) (ker_displacementHom G S n).ge
+
+/-- Evaluating `displacementHomGraded G S n` at the graded class of `σ ∈ G_{n+1}` gives
+`displacementHom G S n σ`. -/
+@[simp]
+theorem displacementHomGraded_mk (G : Type*) [Group G] (S : Type*) [CommRing S] [IsLocalRing S]
+    [MulSemiringAction G S] (n : ℕ) (σ : ramificationGroup G S ((n : ℤ) + 1)) :
+    displacementHomGraded G S n (σ : RamificationGroupGraded G S ((n : ℤ) + 1)) =
+      displacementHom G S n σ :=
+  (rfl)
+
+/-- The graded displacement homomorphism `TauCeti.IsLocalRing.displacementHomGraded` is injective:
+`G_{n+1} / G_{n+2}` embeds into the additive group `S → 𝔪^(n+2) / 𝔪^(n+3)`. -/
+theorem displacementHomGraded_injective (G : Type*) [Group G] (S : Type*) [CommRing S]
+    [IsLocalRing S] [MulSemiringAction G S] (n : ℕ) :
+    Function.Injective (displacementHomGraded G S n) := by
+  refine (injective_iff_map_eq_one _).mpr fun g hg ↦ ?_
+  induction g using QuotientGroup.induction_on with
+  | H σ =>
+    rw [displacementHomGraded_mk, ← MonoidHom.mem_ker, ker_displacementHom] at hg
+    rwa [QuotientGroup.eq_one_iff]
 
 /-- At positive depth `i > 0`, the commutator subgroup `⁅G_i, G_i⁆` lies in `G_{i+1}`. -/
 theorem commutator_ramificationGroup_le (G : Type*) [Group G] (S : Type*) [CommRing S]
@@ -755,11 +789,9 @@ theorem tameCharacter_eq_one_iff_smul_sub_mem {π : S} (hπ : Irreducible π)
   obtain ⟨c, hc⟩ := dvd_smul_of_irreducible hπ (σ : G)
   rw [Units.ext_iff, coe_tameCharacter_of_smul_eq_mul hπ hc, Units.val_one, ← sub_eq_zero,
     ← map_one (residue S), ← map_sub, residue_eq_zero_iff, hc,
-    (by ring : π * c - π = (c - 1) * π ^ 1)]
-  refine ⟨fun h ↦ ?_, fun h ↦
-    TauCeti.IsDiscreteValuationRing.mem_maximalIdeal_of_mul_pow_mem_maximalIdeal_pow_succ hπ h⟩
-  rw [pow_two, pow_one]
-  exact Ideal.mul_mem_mul h ((mem_maximalIdeal π).mpr hπ.not_isUnit)
+    (by ring : π * c - π = π ^ 1 * (c - 1))]
+  simpa only [pow_one] using
+    (TauCeti.IsDiscreteValuationRing.pow_mul_mem_maximalIdeal_pow_add_iff hπ 1 (k := 1)).symm
 
 /-- The tame character is trivial on the first ramification group. -/
 theorem ramificationGroup_one_subgroupOf_le_ker_tameCharacter :
@@ -961,11 +993,9 @@ theorem ramificationGroupToResidueField_eq_one_iff {π : S} (hπ : Irreducible �
     ramificationGroupToResidueField hπ n σ = 1 ↔ (σ : G) • π - π ∈ maximalIdeal S ^ (n + 3) := by
   obtain ⟨c, hc⟩ := pow_dvd_smul_sub_of_mem_ramificationGroup hπ (by exact_mod_cast σ.property) π
   rw [ramificationGroupToResidueField_apply_of_smul_sub_eq hπ hc, ← ofAdd_zero,
-    Multiplicative.ofAdd.apply_eq_iff_eq, residue_eq_zero_iff, hc, mul_comm]
-  refine ⟨fun h ↦ ?_, fun h ↦
-    TauCeti.IsDiscreteValuationRing.mem_maximalIdeal_of_mul_pow_mem_maximalIdeal_pow_succ hπ h⟩
-  rw [pow_succ']
-  exact Ideal.mul_mem_mul h (Ideal.pow_mem_pow ((mem_maximalIdeal π).mpr hπ.not_isUnit) _)
+    Multiplicative.ofAdd.apply_eq_iff_eq, residue_eq_zero_iff, hc]
+  simpa only [pow_one] using
+    (TauCeti.IsDiscreteValuationRing.pow_mul_mem_maximalIdeal_pow_add_iff hπ (n + 2) (k := 1)).symm
 
 /-- **Changing the uniformizer** in the positive-depth homomorphism: if `π' = π a`, then the
 coordinate of `σ` at `π` is `a ^ (n + 1)` times its coordinate at `π'`, modulo `𝔪`. -/
