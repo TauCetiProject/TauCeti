@@ -138,16 +138,7 @@ theorem isCompactOperator_sectionChartSobolevExtension_comp_sub_one_of_mem {m' r
       sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s q - 1 :
         sectionChartSobolevSpace he ψ t ρ hρ b s →L[ℂ] sectionChartSobolevSpace he ψ t ρ hρ b s) :=
     by
-  have hT := sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem (he' := he') (φ := φ)
-    (t' := t') (hχ := hχ) (b' := b') (t := t) (hρ := hρ) (b := b) hP hψ hρψ hq
-  have hS := sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem (he' := he) (φ := ψ)
-    (t' := t) (hχ := hρ) (b' := b) (t := t') (hρ := hχ) (b := b') hQ hφ hχφ hs
-  have hext : sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b
-      (Q ∘ₗ P - LinearMap.id) s s =
-      sectionChartSobolevExtension he' φ t' χ hχ b' he ψ t ρ hρ b Q q s ∘L
-        sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s q - 1 :=
-    LinearMap.rangeClosureExtension_eq _ fun u ↦ by simp [hT, hS]
-  rw [← hext]
+  rw [← sectionChartSobolevExtension_comp_sub_id_of_mem hP hQ hψ hρψ hφ hχφ hq hs]
   exact isCompactOperator_sectionChartSobolevExtension_of_mem hQP hψ hρψ (by linarith)
 
 /-- **Elliptic operators between bundles are Fredholm.** On a compact manifold, an elliptic
@@ -216,15 +207,6 @@ theorem IsSectionClassicalElliptic.exists_sectionChartSobolevInclusion_eq [Compa
   -- Then `x = Q (P x) - R x`, where `Q (P x) = Q y` and `R x` both lie in `H^u(M; E)`.
   refine ⟨sectionChartSobolevExtension he' φ t' χ hχ b' he ψ t ρ hρ b Q (u - m) u y -
     sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (Q ∘ₗ P - LinearMap.id) s u x, ?_⟩
-  have hQs := exists_norm_sectionChartReading_apply_le (he' := he) (φ := ψ) (t' := t) (hχ := hρ)
-    (b' := b) (t := t') (hρ := hχ) (b := b') hQ hφ hχφ (show s ≤ s - m - -m by linarith)
-  have hRs : sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (Q ∘ₗ P - LinearMap.id) s s =
-      sectionChartSobolevExtension he' φ t' χ hχ b' he ψ t ρ hρ b Q (s - m) s ∘L
-        sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s (s - m) - 1 :=
-    LinearMap.rangeClosureExtension_eq _ fun v ↦ by
-      simp [LinearMap.rangeClosureExtension_toRangeClosure hQs,
-        sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem (he' := he') (φ := φ)
-          (t' := t') (hχ := hχ) (b' := b') (t := t) (hρ := hρ) (b := b) hP hψ hρψ le_rfl]
   -- Included into `H^s(M; E)`, `Q y` is `Q (P x)` and `R x` is the extension of `R` to `H^s`.
   have hQy : sectionChartSobolevInclusion he ψ t ρ hρ b hsu
       (sectionChartSobolevExtension he' φ t' χ hχ b' he ψ t ρ hρ b Q (u - m) u y) =
@@ -240,7 +222,8 @@ theorem IsSectionClassicalElliptic.exists_sectionChartSobolevInclusion_eq [Compa
       (φ := ψ) (t' := t) (hχ := hρ) (b' := b) (t := t) (hρ := hρ) (b := b) hR hψ hρψ (le_refl s)
       hsu (by linarith) hNu
     simpa using (DFunLike.congr_fun h x).symm
-  rw [map_sub, hQy, hRx, hRs]
+  rw [map_sub, hQy, hRx, sectionChartSobolevExtension_comp_sub_id_of_mem (t := t) (hρ := hρ)
+    (b := b) (t' := t') (hχ := hχ) (b' := b') hP hQ hψ hρψ hφ hχφ le_rfl (by linarith)]
   simp
 
 /-- **The kernel of an elliptic operator does not depend on the Sobolev order.** On a compact
