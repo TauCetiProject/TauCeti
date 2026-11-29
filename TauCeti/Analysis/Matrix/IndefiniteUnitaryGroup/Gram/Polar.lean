@@ -17,10 +17,10 @@ import Mathlib.RingTheory.Complex
 import Mathlib.RingTheory.Norm.Transitivity
 import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.MeasureTheory.Measure.Haar.Matrix.SkewAdjoint
-import Mathlib.Analysis.CStarAlgebra.Basic
 import TauCeti.MeasureTheory.Measure.Haar.Matrix.Complex
 import TauCeti.LinearAlgebra.Matrix.Kronecker.MulLeftMulRight
 import TauCeti.LinearAlgebra.Prod
+import TauCeti.LinearAlgebra.Matrix.Determinant.Involution
 
 /-!
 # The polar formula for the Gram map on bases
@@ -308,8 +308,8 @@ private theorem abs_det_polarMap (hA : A.IsHermitian) (hA' : IsUnit A)
   -- Determinants of the factors: `|det φ(S)| = 1`, so multiplication by `Yᴴ A`, with
   -- `Y = φ(S) σ(T)`, has real determinant `(|det σ(T)| |det A|) ^ (2 n)`.
   have hcd : normSq (cayleyChart A (skewCoord Z)).det = 1 := by
-    rw [← coe_cayleyChartUnitary hA hZ.1, normSq_eq_norm_sq, CStarRing.norm_of_mem_unitary
-      (det_mem_unitary_of_mem_unitaryGroupOf hA' (cayleyChartUnitary A (skewCoord Z)).property),
+    rw [← coe_cayleyChartUnitary hA hZ.1, normSq_eq_norm_sq,
+      norm_det_eq_one_of_mem_unitaryGroupOf hA' (cayleyChartUnitary A (skewCoord Z)).property,
       one_pow]
   have hdetP : normSq (star (cayleyChart A (skewCoord Z) * σ (hermCoord Z)) * A).det =
       normSq (σ (hermCoord Z)).det * normSq A.det := by
@@ -468,7 +468,7 @@ private theorem ae_isUnit_add (hA : A.IsHermitian) (hA' : IsUnit A) (hσ : IsGra
         (ae_of_all _ horbit)
   obtain ⟨g, hg⟩ := hcomm.exists
   have hmp := measurePreserving_mul_left_of_norm_det_eq_one (κ := m)
-    (CStarRing.norm_of_mem_unitary (det_mem_unitary_of_mem_unitaryGroupOf hA' g.property))
+    (norm_det_eq_one_of_mem_unitaryGroupOf hA' g.property)
   rw [← hmp.map_eq]
   exact (ae_map_iff hmp.measurable.aemeasurable hB).2 hg
 

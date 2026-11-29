@@ -15,7 +15,6 @@ import TauCeti.MeasureTheory.Measure.Haar.ZeroLocus
 import TauCeti.LinearAlgebra.Matrix.Determinant.Pencil
 import Mathlib.MeasureTheory.Group.LIntegral
 import TauCeti.MeasureTheory.Measure.Haar.Matrix.Complex
-import Mathlib.Analysis.Normed.Ring.Finite
 
 /-!
 # The Cayley measure is a Haar measure on the unitary group of a Hermitian form
@@ -67,8 +66,6 @@ entries; measures and statements use the topology of entries.
   Cayley measure is invariant under left multiplication, inversion and right multiplication;
   invariance under inversion only needs `μ` to be invariant under negation.
 * `Matrix.unitaryGroupOf.isHaarMeasure_cayleyMeasure`: it is a Haar measure.
-* `Matrix.norm_det_eq_one_of_mul_self_eq_one`: an involution `J * J = 1` has `‖det J‖ = 1`, so
-  for Hermitian involutions the constants comparing Cayley measures and Lebesgue measures are `1`.
 
 ## Provenance
 
@@ -97,13 +94,6 @@ open scoped ENNReal
 namespace Matrix
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
-
-/-- An involution `J * J = 1` over a normed commutative ring with multiplicative norm, such as a
-Hermitian involution over `ℂ`, has determinant of norm `1`: `det J` has finite order. -/
-theorem norm_det_eq_one_of_mul_self_eq_one {R : Type*} [NormedCommRing R] [NormMulClass R]
-    [NormOneClass R] {J : Matrix n n R} (hJ : J * J = 1) : ‖J.det‖ = 1 :=
-  (detMonoidHom.isOfFinOrder <|
-    (isOfFinOrder_iff_pow_eq_one (x := J)).2 ⟨2, two_pos, by rw [sq, hJ]⟩).norm_eq_one
 
 namespace unitaryGroupOf
 

@@ -89,8 +89,7 @@ theorem isLeFiberMeasure_gramBlocks_mconv [Fintype m] [Fintype k]
       (μ.map act₁).prod volume :=
     (MeasurePreserving.skew_product ⟨ha₁, rfl⟩ hact
       (Eventually.of_forall fun g ↦ (measurePreserving_mul_left_of_norm_det_eq_one
-        (CStarRing.norm_of_mem_unitary
-          (det_mem_unitary_of_mem_unitaryGroupOf hJu g.property))).map_eq)).map_eq
+        (norm_det_eq_one_of_mem_unitaryGroupOf hJu g.property)).map_eq)).map_eq
   have hsecond := h₂.map_prod (ρ := μ) happ
     (Eventually.of_forall fun g ↦ by
       dsimp only [append, act₁]
