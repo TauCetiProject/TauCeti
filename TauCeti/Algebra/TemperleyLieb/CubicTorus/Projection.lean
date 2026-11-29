@@ -145,13 +145,16 @@ private theorem weylBasis_repr_cubicFixedBasis (N : ℕ) (q : CubicOrbit N) (i :
   refine if_congr ?_ rfl rfl
   simp [CubicOrbit.mk_eq_mk_iff, eq_comm]
 
+private theorem eq_zero_of_neg_eq_self {N : ℕ} {a : Fin N → ZMod 3} (h : -a = a) : a = 0 :=
+  funext fun k ↦
+    (ZMod.add_self_eq_zero_iff_eq_zero (by decide)).mp
+      (neg_eq_iff_add_eq_zero.mp (congrFun h k))
+
 theorem coe_cubicFixedBasis_of_ne_zero {N : ℕ} {a : Fin N → ZMod 3} (ha : a ≠ 0) :
     (cubicFixedBasis N ⟦a⟧ : CubicTorus N) = weyl N a + weyl N (-a) := by
   apply (weylBasis N).repr.injective
   ext i
-  have hne : a ≠ -a := fun h ↦ ha <| funext fun k ↦
-    (ZMod.add_self_eq_zero_iff_eq_zero (by decide)).mp
-      (eq_neg_iff_add_eq_zero.mp (congrFun h k))
+  have hne : a ≠ -a := fun h ↦ ha (eq_zero_of_neg_eq_self h.symm)
   rw [weylBasis_repr_cubicFixedBasis, ← weylBasis_apply, ← weylBasis_apply, map_add,
     (weylBasis N).repr_self, (weylBasis N).repr_self, Finsupp.add_apply, Finsupp.single_apply,
     Finsupp.single_apply]
@@ -187,9 +190,7 @@ theorem cubicFixedBasis_repr (N : ℕ) (x : cubicFixed N) (a : Fin N → ZMod 3)
     simp [θ, weylBasis_apply, negPerm_apply]
   have huniq : Unique {a : Fin N → ZMod 3 // negPerm N a = a} :=
     { default := ⟨0, by simp [negPerm_apply]⟩
-      uniq := fun ⟨a, ha⟩ ↦ Subtype.ext <| funext fun k ↦
-        (ZMod.add_self_eq_zero_iff_eq_zero (by decide)).mp
-          (neg_eq_iff_add_eq_zero.mp (congrFun (negPerm_apply N a ▸ ha : -a = a) k)) }
+      uniq := fun ⟨a, ha⟩ ↦ Subtype.ext (eq_zero_of_neg_eq_self (negPerm_apply N a ▸ ha)) }
   have htrθ : _root_.LinearMap.trace ℂ (CubicTorus N) θ = 1 := by
     rw [_root_.LinearMap.trace_eq_natCard_of_apply_basis_eq (weylBasis N) hfix, Nat.card_unique,
       Nat.cast_one]
@@ -271,7 +272,7 @@ private theorem last_mul_castSucc_of_qcomm {N : ℕ} {u : Fin (N + 1) → A}
         (u i.castSucc * u (Fin.last N)) := by
   split_ifs with hi
   · have h := congrArg ((cubeRootPow 2 : ℂ) • ·) (hadj (i := i.castSucc) (j := Fin.last N) hi)
-    have h3 : (2 : ZMod 3) + 1 = 0 := ZMod.natCast_self 3
+    have h3 : (2 : ZMod 3) + 1 = 0 := by decide
     rw [smul_smul, coe_cubeRootPow_mul, h3, AddChar.map_zero_eq_one, Units.val_one,
       one_smul] at h
     simpa [mul_one] using h.symm
@@ -298,7 +299,6 @@ private theorem partialProd_mul_partialProd :
     have hpow : u (Fin.last N) ^ (a (Fin.last N)).val * u (Fin.last N) ^ (b (Fin.last N)).val =
         u (Fin.last N) ^ ((a + b) (Fin.last N)).val := by
       rw [← pow_add, Pi.add_apply, ZMod.val_add, ← pow_eq_pow_mod _ (hcube (Fin.last N))]
-    have hinit : Fin.init (a + b) = Fin.init a + Fin.init b := rfl
     set Pa := Fin.partialProd (fun i ↦ Fin.init u i ^ (Fin.init a i).val) (Fin.last N)
     set Pb := Fin.partialProd (fun i ↦ Fin.init u i ^ (Fin.init b i).val) (Fin.last N)
     set Ua := u (Fin.last N) ^ (a (Fin.last N)).val
@@ -313,16 +313,16 @@ private theorem partialProd_mul_partialProd :
       Fin.partialProd (fun i ↦ u i ^ (a i).val) (Fin.last (N + 1)) *
           Fin.partialProd (fun i ↦ u i ^ (b i).val) (Fin.last (N + 1))
         = Pa * (Ua * Pb) * Ub := by
-          simp only [Fin.partialProd_last_eq_init_mul, mul_assoc, Pa, Pb, Ua, Ub]; rfl
+          simp only [Fin.partialProd_last_eq_init_mul, Fin.init_def, mul_assoc, Pa, Pb, Ua, Ub]
       _ = (cubeRootPow ((2 * ∑ i : Fin N,
               (if (i : ℕ) + 1 = N then (1 : ZMod 3) else 0) * Fin.init b i) *
             a (Fin.last N)) : ℂ) • ((Pa * Pb) * (Ua * Ub)) := by
           rw [hcomm]; simp only [mul_smul_comm, smul_mul_assoc, mul_assoc]
       _ = (cubeRootPow (2 * halfChainForm (ZMod 3) (N + 1) b a) : ℂ) •
             Fin.partialProd (fun i ↦ u i ^ ((a + b) i).val) (Fin.last (N + 1)) := by
-          rw [ih, hpow, Fin.partialProd_last_eq_init_mul (fun i ↦ u i ^ ((a + b) i).val), ← hinit]
+          rw [ih, hpow, Fin.partialProd_last_eq_init_mul (fun i ↦ u i ^ ((a + b) i).val)]
           simp only [smul_mul_assoc, smul_smul, coe_cubeRootPow_mul, hsum]
-          rfl
+          simp only [Fin.init_def, Pi.add_apply]
 
 /-- **Universal property of `CubicTorus N` on site generators.** Any `N` elements `u : Fin N → A` of
 a `ℂ`-algebra satisfying `u j ^ 3 = 1`, `u i * u_{i+1} = ω • (u_{i+1} * u i)`, and commuting at
@@ -342,7 +342,7 @@ noncomputable def liftSite {N : ℕ} (u : Fin N → A)
       simp only [smul_smul, coe_cubeRootPow_mul, cubicFactor_apply]
       refine congrArg (fun z ↦ (cubeRootPow z : ℂ) • _) ?_
       simp only [chainForm_eq_sub, toAdd_mul, map_add, LinearMap.add_apply]
-      have h3 : (3 : ZMod 3) = 0 := ZMod.natCast_self 3
+      have h3 : (3 : ZMod 3) = 0 := by decide
       linear_combination
         (halfChainForm (ZMod 3) N b.toAdd a.toAdd -
           halfChainForm (ZMod 3) N a.toAdd b.toAdd) * h3)
