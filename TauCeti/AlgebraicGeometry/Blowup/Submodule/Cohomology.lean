@@ -18,10 +18,16 @@ import TauCeti.AlgebraicGeometry.Restrict
 /-!
 # Cohomology of a submodule blowup over a ring of definition
 
+Let `C` be a ring of definition of a Huber ring `A`, and let `F` be a finite subset of `A`
+generating the unit ideal in `A`. The blowup of the `C`-submodule spanned by `F` is projective
+over `C` by `submoduleBlowup.isProjectiveOver`. Its structure morphism is an isomorphism over
+the non-open primes of `C` by `submoduleBlowup.isIso_toSpec_restrict_nonOpenPrimes`.
+
+If `C` is noetherian,
 `TauCeti.Huber.PairOfDefinition.exists_pow_le_annihilator_cohomology_submoduleBlowup` shows that
-a power of the ideal of definition kills higher coherent cohomology on the submodule blowup.
-The blowup is projective by `submoduleBlowup.isProjectiveOver` and is an isomorphism over the
-non-open primes by `submoduleBlowup.isIso_toSpec_restrict_nonOpenPrimes`.
+a power of the ideal of definition annihilates the positive-degree cohomology of any finite
+type quasi-coherent sheaf on this blowup. This is the torsion bound used in Huber's
+Artin–Rees argument for the Čech complex of the blowup.
 
 ## References
 
