@@ -44,6 +44,8 @@ therefore take a point in the fiber as an argument, while the finiteness result 
   by `a`.
 * `AddMonoidHom.card_fiber_eq_card_ker` (and `MonoidHom.card_fiber_eq_card_ker`): a nonempty
   fiber has as many elements as the kernel.
+* `AddMonoidHom.natCard_fiber_eq_ite` (and `MonoidHom.natCard_fiber_eq_ite`): the fiber over `b`
+  has as many elements as the kernel if `b` is in the range, and none otherwise.
 * `AddMonoidHom.finite_fiber` (and `MonoidHom.finite_fiber`): every fiber is finite when the
   kernel is.
 * `AddMonoidHom.finite_ker_comp` (and `MonoidHom.finite_ker_comp`): the kernel of a composite is
@@ -122,6 +124,20 @@ theorem MonoidHom.card_fiber_eq_card_ker {G H : Type*} [Group G] [MulOneClass H]
     {b : H} {a : G} (ha : f a = b) :
     Nat.card {x : G // f x = b} = Nat.card f.ker :=
   Nat.card_congr (f.subtypeFiberEquivKer ha)
+
+/-- **The size of a fiber.** The fiber over `b` has as many elements as the kernel if `b` is in
+the range, and it is empty otherwise. -/
+@[to_additive
+/-- **The size of a fiber.** The fiber over `b` has as many elements as the kernel if `b` is in
+the range, and it is empty otherwise. -/]
+theorem MonoidHom.natCard_fiber_eq_ite {G H : Type*} [Group G] [MulOneClass H] (f : G →* H)
+    (b : H) [Decidable (b ∈ Set.range f)] :
+    Nat.card {x : G // f x = b} = if b ∈ Set.range f then Nat.card f.ker else 0 := by
+  split_ifs with hb
+  · obtain ⟨a, ha⟩ := hb
+    exact f.card_fiber_eq_card_ker ha
+  · have : IsEmpty {x : G // f x = b} := ⟨fun x ↦ hb ⟨x, x.property⟩⟩
+    exact Nat.card_of_isEmpty
 
 /-- **Every fiber is finite when the kernel is.** The empty fiber is covered too, so no preimage
 has to be produced first. -/

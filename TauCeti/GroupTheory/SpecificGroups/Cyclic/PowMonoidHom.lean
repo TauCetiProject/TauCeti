@@ -107,16 +107,15 @@ additive cyclic group of order `N`, the equation `d • y = a` has `gcd(N, d)` s
 theorem natCard_pow_eq (d : ℕ) (a : G) :
     Nat.card {y : G // y ^ d = a} =
       if a ^ (Nat.card G / (Nat.card G).gcd d) = 1 then (Nat.card G).gcd d else 0 := by
+  classical
   -- A cyclic group is commutative, which `powMonoidHom` needs.
   let _ : CommGroup G := IsCyclic.commGroup
-  split_ifs with h
-  · -- A nonempty fiber of the `d`-th power map has as many elements as its kernel.
-    obtain ⟨x, hx⟩ := MonoidHom.mem_range.mp ((mem_range_powMonoidHom_iff d a).mpr h)
-    rw [← card_powMonoidHom_ker, ← MonoidHom.card_fiber_eq_card_ker _ hx]
-    simp only [powMonoidHom_apply]
-  · rw [Nat.card_eq_zero, isEmpty_subtype]
-    refine Or.inl fun y hy => h ((mem_range_powMonoidHom_iff d a).mp ?_)
-    exact MonoidHom.mem_range.mpr ⟨y, by rw [powMonoidHom_apply, hy]⟩
+  -- The roots of `y ^ d = a` form the fiber of the `d`-th power map over `a`.
+  have h := (powMonoidHom d : G →* G).natCard_fiber_eq_ite a
+  simp only [powMonoidHom_apply] at h
+  rw [h, card_powMonoidHom_ker]
+  refine if_congr ?_ rfl rfl
+  rw [← MonoidHom.coe_range, SetLike.mem_coe, mem_range_powMonoidHom_iff]
 
 end IsCyclic
 

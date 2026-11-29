@@ -235,17 +235,14 @@ theorem sum_filter_mulChar_pow_eq_one_apply_eq_card_pow_eq (d : ℕ)
       univ.filter fun χ : MulChar M R ↦ ∀ h ∈ f.range, χ h = 1 := by
     ext χ
     simp [f, pow_eq_one_iff_forall_mem_range_apply_eq_one]
-  rw [hfilter, Subgroup.sum_filter_mulChar_apply_eq_ite]
-  split_ifs with hu
-  · -- The `d`-th roots of `f x` form a fiber of `f`, which has as many elements as its kernel.
-    obtain ⟨x, rfl⟩ := hu
-    rw [Subgroup.index_range, ← f.card_fiber_eq_card_ker (a := x) rfl]
-    simp only [f, powMonoidHom_apply]
-  · -- No `y` has `f y = u`, since `u` is not in the range of `f`.
-    have : IsEmpty {y : Mˣ // y ^ d = u} :=
-      ⟨fun y ↦ hu <| MonoidHom.mem_range.2
-        ⟨y, by simpa only [f, powMonoidHom_apply] using y.property⟩⟩
-    rw [Nat.card_of_isEmpty, Nat.cast_zero]
+  -- The `d`-th roots of `u` form the fiber of `f` over `u`.
+  have hcard : Nat.card {y : Mˣ // y ^ d = u} = if u ∈ f.range then Nat.card f.ker else 0 := by
+    have h := f.natCard_fiber_eq_ite u
+    simp only [f, powMonoidHom_apply] at h
+    rw [h]
+    exact if_congr (by rw [← MonoidHom.coe_range, SetLike.mem_coe]) rfl rfl
+  rw [hfilter, Subgroup.sum_filter_mulChar_apply_eq_ite, hcard, Subgroup.index_range]
+  split_ifs <;> simp
 
 /-- **Twisted sums over `d`-th roots.** With enough roots of unity in `R` for the exponent of
 `Mˣ`, for a character `ρ` of a finite commutative monoid `M`, `d : ℕ` and `a ∈ M`, the values at
