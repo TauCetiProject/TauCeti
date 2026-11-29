@@ -322,10 +322,8 @@ theorem card_torsionBy_eq_prod_map_gcd (m : ℕ) :
 /-- The invariant factors multiply to the order of the group. -/
 @[simp]
 theorem prod_invariantFactors : (invariantFactors A).prod = Nat.card A := by
-  have htop : AddSubgroup.torsionBy A ((0 : ℕ) : ℤ) = ⊤ := by
-    ext
-    simp
-  rw [← prod_map_gcd_zero, ← card_torsionBy_eq_prod_map_gcd, htop, AddSubgroup.card_top]
+  rw [← prod_map_gcd_zero, ← card_torsionBy_eq_prod_map_gcd, Nat.cast_zero,
+    AddSubgroup.torsionBy_zero, AddSubgroup.card_top]
 
 /-- A finite abelian group has no invariant factors exactly when it is trivial. -/
 @[simp]
