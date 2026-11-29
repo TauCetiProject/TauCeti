@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Sites.Spaces
 public import Mathlib.Topology.Sheaves.SheafCondition.Sites
 
 import Mathlib.SetTheory.Cardinal.NatCard
+import TauCeti.CategoryTheory.Limits.Preorder
 import TauCeti.CategoryTheory.Sites.IsSheafFor
 import TauCeti.Topology.Sets.Opens
 
@@ -231,18 +232,10 @@ theorem isSheaf_restrictedTopology_of_isSheafFor_ofArrows
         (Opens.grothendieckTopology X))
       ((inducedFunctor (Subtype.val : B → Opens X)).op ⋙ F) := by
   let ι := inducedFunctor (Subtype.val : B → Opens X)
-  let isPullback_inf {Z A C : InducedCategory (Opens X) (Subtype.val : B → Opens X)}
-      (f : A ⟶ Z) (g : C ⟶ Z) :
-      @IsPullback (InducedCategory (Opens X) (Subtype.val : B → Opens X)) _
-        ⟨A.val ⊓ C.val, hBinf A.property C.property⟩ A C Z
-        (InducedCategory.homMk (homOfLE inf_le_left))
-        (InducedCategory.homMk (homOfLE inf_le_right))
-        f g := by
-    refine IsPullback.mk' (InducedCategory.hom_ext (Subsingleton.elim _ _))
-      (fun _ _ _ _ _ ↦ InducedCategory.hom_ext (Subsingleton.elim _ _))
-      fun T a b _ ↦ ⟨InducedCategory.homMk (homOfLE (le_inf a.hom.le b.hom.le)),
-        InducedCategory.hom_ext (Subsingleton.elim _ _),
-        InducedCategory.hom_ext (Subsingleton.elim _ _)⟩
+  have : Limits.HasPullbacks (InducedCategory (Opens X) (Subtype.val : B → Opens X)) :=
+    _root_.Preorder.hasPullbacks_inducedCategory hBinf
+  have : Limits.PreservesLimitsOfShape Limits.WalkingCospan ι :=
+    _root_.Preorder.preservesLimitsOfShape_walkingCospan_inducedFunctor hBinf
   rw [Functor.restrictedTopology, Precoverage.isSheaf_toGrothendieck_iff]
   intro W Y f R hR
   obtain ⟨κ, U, π, rfl⟩ := R.exists_eq_ofArrows
@@ -257,18 +250,8 @@ theorem isSheaf_restrictedTopology_of_isSheafFor_ofArrows
     exact Opens.mem_iSup.mpr ⟨i, hx, a.le hxW'⟩
   have hgen : (Sieve.generate (Presieve.ofArrows U π)).pullback f =
       Sieve.generate (Presieve.ofArrows V hVle) :=
-    (Sieve.ofArrows_eq_pullback_of_isPullback π fun i ↦ isPullback_inf f (π i)).symm
-  have : (Presieve.ofArrows V hVle).HasPairwisePullbacks :=
-    ⟨by rintro _ _ _ ⟨i⟩ _ ⟨j⟩; exact (isPullback_inf (hVle i) (hVle j)).hasPullback⟩
-  have : ι.PreservesPairwisePullbacks (Presieve.ofArrows V hVle) :=
-    ⟨fun {Y₁ Y₂} {f g} hf hg ↦ by
-      cases hf with | mk i =>
-      cases hg with | mk j =>
-      exact ⟨fun {c} hc ↦
-        ⟨{ lift := fun s ↦ homOfLE ((le_inf (s.π.app .left).le (s.π.app .right).le).trans
-             ((isPullback_inf (hVle i) (hVle j)).isLimit.conePointUniqueUpToIso hc).hom.hom.le)
-           fac := fun _ _ ↦ Subsingleton.elim _ _
-           uniq := fun _ _ _ ↦ Subsingleton.elim _ _ }⟩⟩⟩
+    (Sieve.ofArrows_eq_pullback_of_isPullback π
+      fun i ↦ _root_.Preorder.isPullback_inf_inducedCategory hBinf f (π i)).symm
   rw [hgen, ← Presieve.isSheafFor_iff_generate,
     Presieve.IsSheafFor.comp_iff_of_preservesPairwisePullbacks ι F (Presieve.ofArrows V hVle),
     Presieve.map_ofArrows]

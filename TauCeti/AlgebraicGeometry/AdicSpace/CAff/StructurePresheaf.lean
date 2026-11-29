@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AdicSpace.CAff.RationalSite
+public import TauCeti.AlgebraicGeometry.AdicSpace.CAff.Rational.Site
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.SheafForEveryPresentation
 
-import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.GlobalSections
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.IsSheafFor
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.OpenImmersion
@@ -376,14 +375,9 @@ theorem IsRationalLocalization.isSheafyForEveryPresentation {X Y : CAff.{u}} {φ
       T₀ s₀ (Localization.Away s₀) hden hφ.isOpen_span hX
   let eIso := hφ.isoCanonical
   let eRing := ringEquivOfIso eIso
-  have hplus : (X.rationalLocalization T₀ s₀ hφ.isOpen_span).pair.plus.map (eRing : _ →+* Y.ring) =
-      Y.pair.plus := by
-    ext y
-    refine ⟨?_, fun hy ↦ ⟨eRing.symm y, (ringEquivOfIso_symm_mem_plus_iff eIso y).mpr hy, by simp⟩⟩
-    rintro ⟨a, ha, rfl⟩
-    exact (ringEquivOfIso_mem_plus_iff eIso a).mpr ha
   exact (isSheafyForEveryPresentation_iff_of_ringEquiv eRing (continuous_ringEquivOfIso eIso)
-    (continuous_ringEquivOfIso_symm eIso) hplus).mp hloc
+    (continuous_ringEquivOfIso_symm eIso)
+    (by simp only [eRing, ringEquivOfIso_toRingHom, plus_map_iso_hom])).mp hloc
 
 /-- Every topologically sheafy complete Hausdorff Huber pair `X : CAff.{u}` is rational-sheafy
 (without any Tate hypothesis). -/

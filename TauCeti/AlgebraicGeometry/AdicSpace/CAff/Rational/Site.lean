@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Sites.Coverage
-public import TauCeti.AlgebraicGeometry.AdicSpace.CAff.RationalLocalization
+public import TauCeti.AlgebraicGeometry.AdicSpace.CAff.Rational.Localization
 public import TauCeti.RingTheory.Huber.AdicHom.Basic
 
+import Mathlib.Basic.Finite.Sigma
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basis
+import TauCeti.CategoryTheory.Sites.JointlySurjective
 
 /-!
 # The rational-covering site on complete Huber pairs
@@ -37,6 +39,8 @@ presheaf of `Spa(A, A⁺)` is a sheaf — and defines the site-theoretic sheafin
   (in particular adic morphisms) pull rational coverings back directly, whereas
   `CAff.rationalCoverage` refines arbitrary morphisms in `CAff` using the rational basis and
   quasi-compactness of `Spa`.
+* `TauCeti.CAff.mem_ratTopology_iff`: a sieve on `op X` belongs to `ratTopology (op X)` if and only
+  if it contains a finite rational covering presieve of `X`.
 * `TauCeti.CAff.isSheaf_iff`: a presheaf valued in any category on `CAffᵒᵖ` is a sheaf for
   `ratTopology` if and only if it satisfies `Presieve.IsSheafFor` objectwise on every finite
   family of rational localizations whose rational subsets cover `Spa(X)`.
@@ -306,22 +310,71 @@ theorem isSheaf_iff {D : Type*} [Category D] (F : (CAff.{u}ᵒᵖ)ᵒᵖ ⥤ D) 
       (fun i ↦ isRationalLocalization_rationalLocalizationHom X (T i) (s i) (hcov.isOpen_span i))
       hcov.iUnion_eq_univ
 
-private theorem exists_mem_range_spaComap_of_saturate {U : CAff.{u}ᵒᵖ} {S : Sieve U}
-    (hS : Coverage.Saturate rationalCoverage U S)
-    (v : ValuationSpectrum.spa (unop U).pair.plus) :
-    ∃ (Y : CAff.{u}) (φ : unop U ⟶ Y), S φ.op ∧ v ∈ Set.range φ.spaComap := by
+/-- A sieve `S` on `op X` belongs to `CAff.ratTopology (op X)` if and only if it contains the
+covering presieve of some finite rational covering `(T, s)` of `X`. -/
+theorem mem_ratTopology_iff {X : CAff.{u}} {S : Sieve (op X)} :
+    S ∈ ratTopology (op X) ↔
+      ∃ (ι : Type u) (_ : Finite ι) (T : ι → Finset X.ring) (s : ι → X.ring)
+        (hcov : IsRationalCovering X T s),
+        X.rationalCoverPresieve T s hcov.isOpen_span ≤ S := by
+  refine ⟨fun hS ↦ ?_, fun ⟨ι, hfin, T, s, hcov, hle⟩ ↦
+    ratTopology.superset_covering (by rw [Sieve.generate_le_iff]; exact hle)
+      (Coverage.Saturate.of (op X) _ (rationalCoverPresieve_mem_rationalCoverage X T s hcov))⟩
+  rw [ratTopology_eq, Coverage.mem_toGrothendieck] at hS
+  suffices h : ∀ (U : CAff.{u}ᵒᵖ) (S : Sieve U), Coverage.Saturate rationalCoverage U S →
+      ∃ (ι : Type u) (_ : Finite ι) (T : ι → Finset (unop U).ring) (s : ι → (unop U).ring)
+        (hcov : IsRationalCovering (unop U) T s),
+        (unop U).rationalCoverPresieve T s hcov.isOpen_span ≤ S from
+    h (op X) S hS
+  intro U S hS
   induction hS with
   | of U R hR =>
-    obtain ⟨ι, _, T, s, hcov, rfl⟩ := hR
-    obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (hcov.iUnion_eq_univ ▸ Set.mem_univ v)
-    let φ := (unop U).rationalLocalizationHom (T i) (s i) (hcov.isOpen_span i)
-    refine ⟨_, φ, ⟨_, 𝟙 _, φ.op, rationalCoverPresieve_mk i, Category.id_comp _⟩, ?_⟩
-    rwa [(isRationalLocalization_rationalLocalizationHom (unop U) _ _ _).range_spaComap]
-  | top U => exact ⟨unop U, 𝟙 _, trivial, v, by rw [id_spaComap]; rfl⟩
+    obtain ⟨ι, hfin, T, s, hcov, rfl⟩ := hR
+    exact ⟨ι, hfin, T, s, hcov, Sieve.le_generate _⟩
+  | top U =>
+    refine ⟨PUnit.{u + 1}, inferInstance, fun _ ↦ {1}, fun _ ↦ 1, ?_, fun _ _ _ ↦ trivial⟩
+    exact
+      { isOpen_span := fun _ ↦ by simp
+        iUnion_eq_univ := Set.eq_univ_of_forall fun w ↦
+          Set.mem_iUnion.mpr ⟨PUnit.unit, by rw [rationalSubset_singleton_one]; exact w.property⟩ }
   | transitive U R S _ _ ihR ihS =>
-    obtain ⟨Y, φ, hφ, w, rfl⟩ := ihR v
-    obtain ⟨Z, ψ, hψ, u, rfl⟩ := ihS hφ w
-    exact ⟨Z, φ ≫ ψ, hψ, u, by rw [comp_spaComap]; rfl⟩
+    obtain ⟨ι, hfin, T, s, hcov, hleR⟩ := ihR
+    let X₀ := unop U
+    let φ : ∀ i : ι, X₀ ⟶ X₀.rationalLocalization (T i) (s i) (hcov.isOpen_span i) :=
+      fun i ↦ X₀.rationalLocalizationHom (T i) (s i) (hcov.isOpen_span i)
+    have hφ : ∀ i, IsRationalLocalization (φ i) (T i) (s i) :=
+      fun i ↦ isRationalLocalization_rationalLocalizationHom X₀ (T i) (s i) (hcov.isOpen_span i)
+    choose σ hσ T' s' hcov' hleS using
+      fun i ↦ ihS (hleR _ (φ i).op (rationalCoverPresieve_mk i))
+    let := hσ
+    let ψ : ∀ i (j : σ i),
+        X₀.rationalLocalization (T i) (s i) (hcov.isOpen_span i) ⟶
+          (X₀.rationalLocalization (T i) (s i) (hcov.isOpen_span i)).rationalLocalization
+            (T' i j) (s' i j) ((hcov' i).isOpen_span j) :=
+      fun i j ↦ (X₀.rationalLocalization (T i) (s i) (hcov.isOpen_span i)).rationalLocalizationHom
+        (T' i j) (s' i j) ((hcov' i).isOpen_span j)
+    have hψ : ∀ i j, IsRationalLocalization (ψ i j) (T' i j) (s' i j) :=
+      fun i j ↦ isRationalLocalization_rationalLocalizationHom _ _ _ _
+    choose T'' s'' him hcomp using fun p : Σ i : ι, σ i ↦ (hφ p.1).exists_comp (hψ p.1 p.2)
+    have hcov'' : IsRationalCovering X₀ T'' s'' :=
+      { isOpen_span := fun p ↦ (hcomp p).isOpen_span
+        iUnion_eq_univ := Set.eq_univ_of_forall fun v ↦ by
+          obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (hcov.iUnion_eq_univ ▸ Set.mem_univ v)
+          rw [← (hφ i).range_spaComap] at hi
+          obtain ⟨w, rfl⟩ := hi
+          obtain ⟨j, hj⟩ := Set.mem_iUnion.mp ((hcov' i).iUnion_eq_univ ▸ Set.mem_univ w)
+          exact Set.mem_iUnion.mpr ⟨⟨i, j⟩, (him ⟨i, j⟩).symm ▸ ⟨w, hj, rfl⟩⟩ }
+    refine ⟨Σ i : ι, σ i, inferInstance, T'', s'', hcov'', ?_⟩
+    rintro Z g hg
+    obtain ⟨p, rfl, rfl⟩ := mem_rationalCoverPresieve_iff.mp hg
+    rw [eqToHom_refl, Category.id_comp]
+    have hS_comp : S ((ψ p.1 p.2).op ≫ (φ p.1).op) :=
+      hleS p.1 _ (ψ p.1 p.2).op (rationalCoverPresieve_mk p.2)
+    have heq : (X₀.rationalLocalizationHom (T'' p) (s'' p) (hcov''.isOpen_span p)).op =
+        (hcomp p).isoCanonical.inv.op ≫ (ψ p.1 p.2).op ≫ (φ p.1).op := by
+      rw [← op_comp, ← op_comp, IsRationalLocalization.comp_isoCanonical_inv]
+    rw [heq]
+    exact S.downward_closed hS_comp _
 
 open scoped Classical in
 /-- The sieve generated by any family of open-span rational data covering `Spa(X)` (not
@@ -365,8 +418,19 @@ theorem sieve_ofArrows_mem_ratTopology {X : CAff.{u}} {ι : Type*}
 /-- Every covering sieve in `CAff.ratTopology (op X)` is jointly surjective on `Spa(X)`. -/
 theorem exists_mem_range_spaComap_of_mem_ratTopology {X : CAff.{u}} {S : Sieve (op X)}
     (hS : S ∈ ratTopology (op X)) (v : ValuationSpectrum.spa X.pair.plus) :
-    ∃ (Y : CAff.{u}) (φ : X ⟶ Y), S φ.op ∧ v ∈ Set.range φ.spaComap :=
-  exists_mem_range_spaComap_of_saturate hS v
+    ∃ (Y : CAff.{u}) (φ : X ⟶ Y), S φ.op ∧ v ∈ Set.range φ.spaComap := by
+  obtain ⟨⟨Y⟩, ⟨φ⟩, hφ, hv⟩ := Coverage.exists_mem_range_map_of_mem_toGrothendieck
+    (spa ⋙ forget TopCat.{u}) (fun {U} {R} hR v ↦ by
+      obtain ⟨ι, _, T, s, hcov, rfl⟩ := hR
+      obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (hcov.iUnion_eq_univ ▸ Set.mem_univ v)
+      refine ⟨op ((unop U).rationalLocalization (T i) (s i) (hcov.isOpen_span i)),
+        ((unop U).rationalLocalizationHom (T i) (s i) (hcov.isOpen_span i)).op,
+        rationalCoverPresieve_mk i, ?_⟩
+      change v ∈ Set.range
+        ((unop U).rationalLocalizationHom (T i) (s i) (hcov.isOpen_span i)).spaComap
+      rwa [(isRationalLocalization_rationalLocalizationHom (unop U) _ _ _).range_spaComap])
+    hS v
+  exact ⟨Y, φ, hφ, hv⟩
 
 /-- The empty sieve `⊥` covers `op X` in `CAff.ratTopology` if and only if `X.ring` is trivial. -/
 @[simp]

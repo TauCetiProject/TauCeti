@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Basic
 
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.IsSheafFor
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.KanExtension
-import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Rational.Basic
 import TauCeti.RingTheory.Huber.OpenMapping
 import TauCeti.Topology.Category.TopCommRingCat.Sheaf
 import TauCeti.Topology.Homeomorph.Inducing

@@ -19,7 +19,7 @@ This file bundles complete Hausdorff Huber pairs `(A, A⁺)` into a category `Ta
 morphisms `X ⟶ Y` are continuous ring homomorphisms `X.ring →+* Y.ring` carrying `X.pair.plus` into
 `Y.pair.plus`. Its opposite category `CAff.{u}ᵒᵖ` is the category of affinoid adic spaces in the
 wide sense — prior to imposing any sheafiness hypothesis on `(A, A⁺)` — which carries the
-rational-covering site `CAff.ratTopology` (in `CAff/RationalSite.lean`).
+rational-covering site `CAff.ratTopology` (in `CAff/Rational/Site.lean`).
 
 ## Main definitions
 
@@ -222,17 +222,23 @@ theorem iso_inv_mem_plus_iff {X Y : CAff.{u}} (e : X ≅ Y) (b : Y.ring) :
   simpa only [← ringEquivOfIso_apply e, ← ringEquivOfIso_symm_apply e,
     RingEquiv.apply_symm_apply] using e.hom.map_mem_plus (e.inv.toRingHom b) hb
 
-/-- The underlying ring equivalence of a `CAff` isomorphism preserves and reflects `plus`-subring
-membership. -/
-theorem ringEquivOfIso_mem_plus_iff {X Y : CAff.{u}} (e : X ≅ Y) (a : X.ring) :
-    ringEquivOfIso e a ∈ Y.pair.plus ↔ a ∈ X.pair.plus :=
-  iso_hom_mem_plus_iff e a
+/-- The forward map of a `CAff` isomorphism maps the source `plus` subring onto the target
+`plus` subring. -/
+@[simp]
+theorem plus_map_iso_hom {X Y : CAff.{u}} (e : X ≅ Y) :
+    X.pair.plus.map e.hom.toRingHom = Y.pair.plus := by
+  ext y
+  refine ⟨?_, fun hy ↦ ⟨e.inv.toRingHom y, (iso_inv_mem_plus_iff e y).mpr hy,
+    (ringEquivOfIso e).apply_symm_apply y⟩⟩
+  rintro ⟨a, ha, rfl⟩
+  exact e.hom.map_mem_plus a ha
 
-/-- The inverse of the underlying ring equivalence of a `CAff` isomorphism preserves and reflects
-`plus`-subring membership. -/
-theorem ringEquivOfIso_symm_mem_plus_iff {X Y : CAff.{u}} (e : X ≅ Y) (b : Y.ring) :
-    (ringEquivOfIso e).symm b ∈ X.pair.plus ↔ b ∈ Y.pair.plus :=
-  iso_inv_mem_plus_iff e b
+/-- The inverse map of a `CAff` isomorphism maps the target `plus` subring onto the source
+`plus` subring. -/
+@[simp]
+theorem plus_map_iso_inv {X Y : CAff.{u}} (e : X ≅ Y) :
+    Y.pair.plus.map e.inv.toRingHom = X.pair.plus :=
+  plus_map_iso_hom e.symm
 
 /-! ### The adic spectrum functor `CAffᵒᵖ ⥤ TopCat` -/
 
