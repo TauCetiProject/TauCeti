@@ -7,13 +7,10 @@ module
 
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Normed.Ring.Basic
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.RingTheory.MvPowerSeries.Derivative
 public import Mathlib.RingTheory.MvPowerSeries.Inverse
 import Mathlib.Analysis.Normed.Ring.Ultra
 import Mathlib.Data.Finsupp.WellFounded
-import TauCeti.RingTheory.MvPowerSeries.GaussNorm
-import TauCeti.RingTheory.MvPowerSeries.Order
 
 /-!
 # Geometric coefficient bounds for multivariate power series
@@ -46,8 +43,6 @@ families of automorphic forms.
 * `MvPowerSeries.norm_coeff_mul_le_mul_prod_pow`: the bounds multiply under multiplication.
 * `MvPowerSeries.norm_coeff_pow_le_pow_mul_prod_pow` and
   `MvPowerSeries.norm_coeff_prod_le_prod_mul_prod_pow`: the bounds of powers and finite products.
-* `MvPowerSeries.norm_coeff_pow_le_rpow_sub`: a power of a zero-constant series at degree `d`
-  is bounded using only coefficients of degrees below `d`.
 * `MvPowerSeries.norm_coeff_invOfUnit_le_mul_prod_pow`: the bound of an inverse.
 * `MvPowerSeries.norm_coeff_mul_le_prod_pow`, `MvPowerSeries.norm_coeff_pow_le_prod_pow`,
   `MvPowerSeries.norm_coeff_prod_le_prod_pow` and `MvPowerSeries.norm_coeff_invOfUnit_le_prod_pow`:
@@ -62,7 +57,7 @@ public section
 
 namespace MvPowerSeries
 
-open _root_.Finset
+open Finset
 
 variable {σ R : Type*}
 
@@ -169,46 +164,6 @@ theorem norm_coeff_X_le_one (i : σ) (t : σ →₀ ℕ) : ‖coeff t (X i : MvP
   split_ifs <;> simp
 
 end Ring
-
-/-- In a power of exponent `k ≥ 2` of a series without constant term, only coefficients
-of degree below `n.degree` contribute. Bounds `r ^ (d - 1)` on those coefficients give
-the bound `r ^ (n.degree - k)` on the coefficient of the power. -/
-theorem norm_coeff_pow_le_rpow_sub [SeminormedCommRing R] [IsUltrametricDist R]
-    {f : MvPowerSeries σ R} (hf₀ : constantCoeff f = 0) {r : ℝ} (hr : 0 < r) (n : σ →₀ ℕ)
-    {k : ℕ} (hk : 2 ≤ k)
-    (hf : ∀ t : σ →₀ ℕ, t.degree < n.degree → t ≠ 0 →
-      ‖coeff t f‖ ≤ r ^ ((t.degree : ℝ) - 1)) :
-    ‖coeff n (f ^ k)‖ ≤ r ^ ((n.degree : ℝ) - k) := by
-  let f' : MvPowerSeries σ R := fun t ↦ if t.degree < n.degree then coeff t f else 0
-  have hcoeff (t : σ →₀ ℕ) : coeff t f' = if t.degree < n.degree then coeff t f else 0 :=
-    coeff_apply f' t
-  have hf'₀ : constantCoeff f' = 0 := by
-    rw [← coeff_zero_eq_constantCoeff_apply, hcoeff]
-    simp [hf₀]
-  have hdiff : (n.degree : ℕ∞) ≤ (f - f').order := by
-    refine nat_le_order fun t ht ↦ ?_
-    rw [map_sub, hcoeff, ite_eq_left ht, sub_self]
-  have hlt : (n.degree : ℕ∞) < ((n.degree + k - 1 : ℕ) : ℕ∞) := by
-    exact_mod_cast (show n.degree < n.degree + k - 1 by omega)
-  have h := coeff_of_lt_order (d := n) (hlt.trans_le (le_order_pow_sub_pow hf₀ hf'₀ hdiff))
-  rw [map_sub, sub_eq_zero] at h
-  have hweight (t : σ →₀ ℕ) : t.prod ((fun _ ↦ r⁻¹) · ^ ·) = (r⁻¹) ^ t.degree := by
-    simp only [Finsupp.prod, Finsupp.degree_apply, Finset.prod_pow_eq_pow_sum]
-  have hbound (t : σ →₀ ℕ) : ‖coeff t f'‖ * (r⁻¹) ^ t.degree ≤ r⁻¹ := by
-    by_cases ht : t = 0
-    · simp [ht, hf'₀, hr.le]
-    rw [hcoeff]
-    split_ifs with ht'
-    · apply (le_div_iff₀ (pow_pos (inv_pos.mpr hr) _)).mp
-      simpa [Real.rpow_sub_one hr.ne', ← inv_pow, div_eq_mul_inv, mul_comm] using hf t ht' ht
-    · simp [hr.le]
-  obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
-  have hpow := norm_coeff_pow_succ_mul_prod_le (c := fun _ ↦ r⁻¹) (fun _ ↦ inv_nonneg.mpr hr.le)
-    (n := n) (g := f') (fun t _ ↦ by simpa only [hweight] using hbound t) j
-  rw [h, Real.rpow_sub_natCast hr.ne', Real.rpow_natCast]
-  convert (le_div_iff₀ (pow_pos (inv_pos.mpr hr) n.degree)).mpr
-    (by simpa only [hweight] using hpow) using 1
-  simp [inv_pow, div_eq_mul_inv, mul_comm]
 
 section CommRing
 

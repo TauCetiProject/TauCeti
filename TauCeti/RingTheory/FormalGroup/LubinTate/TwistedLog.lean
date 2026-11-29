@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
+import TauCeti.RingTheory.MvPowerSeries.GaussNorm
 import TauCeti.RingTheory.MvPowerSeries.ImplicitFunction
 import TauCeti.RingTheory.MvPowerSeries.NormCoeff
 import TauCeti.RingTheory.MvPowerSeries.Order
@@ -15,20 +16,22 @@ import TauCeti.RingTheory.MvPowerSeries.Order
 /-!
 # Inverse of a twisted system of Lubin–Tate logarithms
 
-For a self-map `ς` of the variables, the twisted logarithm at `x` has terms
-`p⁻ᵉ X_(ς^[e] x)^(q^e)`. For a finite set of variables and `q ≥ 2` the system has a unique
-zero-constant substitution inverse, which is two-sided. For a prime `p` and an ultrametric
+For `q ≥ 2` and a self-map `ς` of the variables, the twisted logarithm at `x` has terms
+`p⁻ᵉ X_(ς^[e] x)^(q^e)`. For a finite set of variables the system has a unique
+zero-constant substitution inverse, which is two-sided. For `p ≥ 1` and an ultrametric
 normed field with `‖(p : K)‖ = p⁻¹`, its degree-`d` coefficients for `d > 0` have norm at most
-`p ^ ((d - 1) / (q - 1))`. This bounds the coefficients of the rescaled inverse on the
-polydisc of radius `p ^ (-1 / (q - 1))` and gives convergence at strictly smaller radii
-over complete fields.
+`p ^ ((d - 1) / (q - 1))`. With `ρ = p ^ (-1 / (q - 1))` and `g` the inverse, this gives
+`‖coeff n (g x)‖ * ρ ^ n.degree ≤ ρ`. Over a complete field the inverse series converges
+on every polydisc of radius strictly smaller than `ρ`.
 
 ## References
 
 Levent Alpöge's [Riemann-hypothesis formalization](https://github.com/leanprover-community/riemann-hypothesis)
-proves the case `q = p²` in
+defines the `q = p²` system as `Formalism.DworkPowerSeriesWeights.genLog` in
 [`src/Formalism/GaussJetBounds/GenLogInverse.lean`](https://github.com/leanprover-community/riemann-hypothesis/blob/40e56bab026552e089d7afcfeff08d2defb9c005/src/Formalism/GaussJetBounds/GenLogInverse.lean),
-where the twisted system is `Formalism.DworkPowerSeriesWeights.genLog`.
+alongside the statements `GenLogInverse` and `GenLogWeight`.
+The proofs `generalized_log_inverse` and `generalized_log_weight` are in
+[`LogarithmWeightComparison.lean`](https://github.com/leanprover-community/riemann-hypothesis/blob/40e56bab026552e089d7afcfeff08d2defb9c005/src/Formalism/GaussJetBounds/GaussJetProofs/LogarithmWeightComparison.lean#L227-L252).
 -/
 
 public section
@@ -38,8 +41,8 @@ namespace TauCeti
 open Finset MvPowerSeries
 
 open scoped Classical in
-/-- The twisted logarithm at `x`, with summands `p⁻ᵉ X_(ς^[e] x)^(q^e)`.
-For `q ≥ 2`, only indices `e` smaller than the total degree can contribute. -/
+/-- For `q ≥ 2`, the twisted logarithm at `x` is the series with summands
+`p⁻ᵉ X_(ς^[e] x)^(q^e)`. The coefficient of `n` is defined using the cutoff `e ≤ n.degree`. -/
 noncomputable def twistedLog (K : Type*) [Field K] (p : ℕ) {S : Type*} (ς : S → S) (q : ℕ)
     (x : S) : MvPowerSeries S K :=
   fun n => ∑ e ∈ range (Finsupp.degree n + 1),
@@ -50,11 +53,20 @@ section Formal
 variable {K S : Type*} [Field K] {p q : ℕ} {ς : S → S}
 
 open scoped Classical in
-/-- A twisted logarithm coefficient is the sum of the weights of the matching iterates. -/
+/-- A twisted logarithm coefficient sums the weights of the matching iterates with
+`e ≤ n.degree`. -/
 theorem coeff_twistedLog (x : S) (n : S →₀ ℕ) :
     coeff n (twistedLog K p ς q x) = ∑ e ∈ range (n.degree + 1),
-      if n = Finsupp.single (ς^[e] x) (q ^ e) then ((p : K) ^ e)⁻¹ else 0 :=
-  (rfl)
+      if n = Finsupp.single (ς^[e] x) (q ^ e) then ((p : K) ^ e)⁻¹ else 0 := by
+  rw [coeff_apply, twistedLog]
+
+/-- The twisted logarithm commutes with a homomorphism of its coefficient fields. -/
+@[simp] theorem map_twistedLog {L : Type*} [Field L] (f : K →+* L) (x : S) :
+    map f (twistedLog K p ς q x) = twistedLog L p ς q x := by
+  classical
+  ext n
+  rw [coeff_map, coeff_twistedLog, coeff_twistedLog, map_sum]
+  exact sum_congr rfl fun e _ ↦ by split_ifs <;> simp
 
 /-- When `q ≥ 2`, each iterate gives the only contribution at its monomial. -/
 @[simp] theorem coeff_single_iterate_twistedLog (hq : 2 ≤ q) (x : S) (e : ℕ) :
@@ -68,6 +80,12 @@ theorem coeff_twistedLog (x : S) (n : S →₀ ℕ) :
   · intro j _ hj
     exact ite_eq_right fun h ↦ hj (Nat.pow_right_injective hq (by
       simpa only [Finsupp.degree_single] using congrArg Finsupp.degree h.symm))
+
+/-- The coefficient at the first nonlinear iterate is `p⁻¹`. -/
+@[simp] theorem coeff_single_twistedLog (hq : 2 ≤ q) (x : S) :
+    coeff (Finsupp.single (ς x) q) (twistedLog K p ς q x) = (p : K)⁻¹ := by
+  simpa only [Function.iterate_one, pow_one] using
+    coeff_single_iterate_twistedLog (K := K) (p := p) (ς := ς) hq x 1
 
 /-- Monomials outside the iterates of the twisted logarithm have zero coefficient. -/
 @[simp] theorem coeff_twistedLog_of_ne (x : S) (n : S →₀ ℕ)
@@ -96,8 +114,8 @@ private theorem le_order_twistedLog_sub_sum (hq : 2 ≤ q) (x : S) (m : ℕ) :
       simpa only [Finsupp.degree_single] using congrArg Finsupp.degree h)
   rcases le_total (n.degree + 1) m with hm | hm
   · refine sum_subset (range_mono hm) fun e _ he ↦ hzero e ?_
-    exact (show n.degree < e by simpa only [mem_range, not_lt, Nat.succ_le_iff] using he).trans
-      (Nat.lt_pow_self (by omega : 1 < q))
+    have hne : n.degree < e := by simpa only [mem_range, not_lt, Nat.succ_le_iff] using he
+    exact hne.trans (Nat.lt_pow_self (by omega : 1 < q))
   · symm
     refine sum_subset (range_mono hm) fun e _ he ↦ hzero e ?_
     exact hn.trans_le (Nat.pow_le_pow_right (by omega) (by simpa only [mem_range, not_lt] using he))
@@ -106,27 +124,72 @@ private theorem le_order_twistedLog_sub_sum (hq : 2 ≤ q) (x : S) (m : ℕ) :
 theorem two_le_order_twistedLog_sub_X (hq : 2 ≤ q) (x : S) :
     (2 : ℕ∞) ≤ (twistedLog K p ς q x - X x).order := by
   have h := le_order_twistedLog_sub_sum (K := K) (p := p) (ς := ς) hq x 1
-  exact (show (2 : ℕ∞) ≤ (q : ℕ∞) by exact_mod_cast hq).trans (by simpa using h)
+  have hq' : (2 : ℕ∞) ≤ (q : ℕ∞) := by exact_mod_cast hq
+  exact hq'.trans (by simpa using h)
 
-private theorem coeff_subst_twistedLog {g : S → MvPowerSeries S K} (hg : HasSubst g)
-    (hg₀ : ∀ x, constantCoeff (g x) = 0) (hq : 2 ≤ q) (x : S) (n : S →₀ ℕ) :
+/-- The degree-one coefficients of the twisted logarithm are those of `X x`. -/
+@[simp] theorem coeff_single_one_twistedLog (hq : 2 ≤ q) (x y : S) :
+    coeff (Finsupp.single y 1) (twistedLog K p ς q x) =
+      coeff (Finsupp.single y 1) (X x : MvPowerSeries S K) := by
+  apply coeff_eq_of_lt_order_sub
+  rw [Finsupp.degree_single]
+  exact (by decide : (1 : ℕ∞) < 2).trans_le (two_le_order_twistedLog_sub_X hq x)
+
+private theorem coeff_subst_twistedLog_of_lt {T : Type*} {g : S → MvPowerSeries T K}
+    (hg : HasSubst g) (hg₀ : ∀ x, constantCoeff (g x) = 0) (hq : 2 ≤ q)
+    (x : S) (n : T →₀ ℕ) {m : ℕ} (hm : n.degree < q ^ m) :
     coeff n (subst g (twistedLog K p ς q x)) =
-      coeff n (g x) +
-        ∑ e ∈ range n.degree, ((p : K) ^ (e + 1))⁻¹ *
-          coeff n (g (ς^[e + 1] x) ^ q ^ (e + 1)) := by
-  let m := n.degree + 1
+      ∑ e ∈ range m, ((p : K) ^ e)⁻¹ * coeff n (g (ς^[e] x) ^ q ^ e) := by
   let F : MvPowerSeries S K :=
     ∑ e ∈ range m, ((p : K) ^ e)⁻¹ • (X (ς^[e] x) : MvPowerSeries S K) ^ q ^ e
   have horder := (le_order_twistedLog_sub_sum (K := K) (p := p) (ς := ς) hq x m).trans
     (order_le_order_subst hg hg₀ (twistedLog K p ς q x - F))
-  have hlt : n.degree < q ^ m :=
+  rw [subst_sub hg] at horder
+  rw [coeff_eq_of_lt_order_sub (d := n) ((Nat.cast_lt.mpr hm).trans_le horder),
+    ← coe_substAlgHom hg]
+  simp only [F, map_sum, map_smul, map_pow, substAlgHom_X, smul_eq_mul]
+
+/-- Substituting a zero-constant family into a twisted logarithm gives a finite sum at each
+coefficient, with the linear term separated. -/
+theorem coeff_subst_twistedLog {T : Type*} {g : S → MvPowerSeries T K} (hg : HasSubst g)
+    (hg₀ : ∀ x, constantCoeff (g x) = 0) (hq : 2 ≤ q) (x : S) (n : T →₀ ℕ) :
+    coeff n (subst g (twistedLog K p ς q x)) =
+      coeff n (g x) +
+        ∑ e ∈ range n.degree, ((p : K) ^ (e + 1))⁻¹ *
+          coeff n (g (ς^[e + 1] x) ^ q ^ (e + 1)) := by
+  have hlt : n.degree < q ^ (n.degree + 1) :=
     n.degree.lt_succ_self.trans (Nat.lt_pow_self (by omega : 1 < q))
-  have h := coeff_of_lt_order (d := n) ((Nat.cast_lt.mpr hlt).trans_le horder)
-  rw [subst_sub hg, map_sub, sub_eq_zero] at h
-  rw [h, ← coe_substAlgHom hg]
-  simp only [F, map_sum, map_smul, map_pow, substAlgHom_X, m]
-  rw [Finset.sum_range_succ']
+  rw [coeff_subst_twistedLog_of_lt hg hg₀ hq x n hlt, Finset.sum_range_succ']
   simp [add_comm]
+
+/-- The nonlinear tail of the twisted logarithm is the next logarithm with each variable
+raised to `q`, scaled by `p⁻¹`. -/
+theorem twistedLog_sub_smul_subst (hq : 2 ≤ q) (x : S) :
+    twistedLog K p ς q x -
+      (p : K)⁻¹ • subst (fun y ↦ (X y : MvPowerSeries S K) ^ q) (twistedLog K p ς q (ς x)) =
+      X x := by
+  have hq₀ : q ≠ 0 := by omega
+  rw [sub_eq_iff_eq_add]
+  ext n
+  let m := n.degree + 1
+  have hm : n.degree < q ^ m :=
+    n.degree.lt_succ_self.trans (Nat.lt_pow_self (by omega : 1 < q))
+  have hm' : n.degree < q ^ (m + 1) :=
+    hm.trans_le (Nat.pow_le_pow_right (by omega) m.le_succ)
+  have hpow₀ (y : S) : constantCoeff ((X y : MvPowerSeries S K) ^ q) = 0 := by
+    simp [hq₀]
+  have hL := coeff_eq_of_lt_order_sub (d := n)
+    ((Nat.cast_lt.mpr hm').trans_le
+      (le_order_twistedLog_sub_sum (K := K) (p := p) (ς := ς) hq x (m + 1)))
+  rw [hL, map_add, coeff_smul, coeff_subst_twistedLog_of_lt (HasSubst.X_pow hq₀) hpow₀ hq _ _ hm,
+    map_sum, Finset.sum_range_succ', mul_sum]
+  simp only [Function.iterate_zero_apply, pow_zero, inv_one, pow_one, one_smul]
+  rw [add_comm (coeff n (X x))]
+  congr 1
+  exact sum_congr rfl fun e _ ↦ by
+    simp only [Function.iterate_succ_apply, pow_succ' q, pow_mul, pow_succ' (p : K), mul_inv_rev,
+      map_smul, smul_eq_mul]
+    ac_rfl
 
 end Formal
 
@@ -134,20 +197,21 @@ section Norm
 
 variable {K S : Type*} [NormedField K] [IsUltrametricDist K] [Finite S]
 
-private theorem norm_coeff_le_of_subst_twistedLog {p : ℕ} (hp : p.Prime)
+private theorem norm_coeff_le_of_subst_twistedLog {p : ℕ} (hp : 1 ≤ p)
     (hpK : ‖(p : K)‖ = (p : ℝ)⁻¹) {ς : S → S} {q : ℕ} (hq : 2 ≤ q)
     {g : S → MvPowerSeries S K} (hg₀ : ∀ x, constantCoeff (g x) = 0)
     (hg : ∀ x, subst g (twistedLog K p ς q x) = X x) (x : S) (n : S →₀ ℕ) (hn : n ≠ 0) :
     ‖coeff n (g x)‖ ≤ (p : ℝ) ^ (((n.degree : ℝ) - 1) / ((q : ℝ) - 1)) := by
-  have hp₁ : 1 ≤ (p : ℝ) := by exact_mod_cast hp.one_lt.le
+  have hp₁ : 1 ≤ (p : ℝ) := by exact_mod_cast hp
   have hpR : 0 < (p : ℝ) := zero_lt_one.trans_le hp₁
-  have hqR : 0 < (q : ℝ) - 1 := sub_pos.mpr (by exact_mod_cast (show 1 < q by omega))
+  have hq₁ : 1 < q := by omega
+  have hqR : 0 < (q : ℝ) - 1 := sub_pos.mpr (by exact_mod_cast hq₁)
   let r : ℝ := (p : ℝ) ^ ((q : ℝ) - 1)⁻¹
   have hr : 0 < r := Real.rpow_pos_of_pos hpR _
   have hrpow (d : ℕ) (k : ℝ) : r ^ ((d : ℝ) - k) =
       (p : ℝ) ^ (((d : ℝ) - k) / ((q : ℝ) - 1)) := by
     dsimp only [r]
-    rw [← Real.rpow_mul hpR.le, div_eq_mul_inv, mul_comm]
+    rw [← Real.rpow_mul hpR.le, div_eq_inv_mul]
   induction hN : n.degree using Nat.strong_induction_on generalizing x n with
   | ind N ih =>
     rw [← hN]
@@ -189,11 +253,12 @@ private theorem norm_coeff_le_of_subst_twistedLog {p : ℕ} (hp : p.Prime)
 
 end Norm
 
-/-- A twisted logarithm system has a unique zero-constant inverse for substitution. It is
-two-sided, and the coefficient of degree `d > 0` has norm at most `p ^ ((d - 1) / (q - 1))`
-when `‖(p : K)‖ = p⁻¹`. -/
+/-- For a finite set of variables and `q ≥ 2`, the twisted logarithm system has a unique
+zero-constant substitution inverse, which is two-sided. Over an ultrametric normed field with
+`p ≥ 1` and `‖(p : K)‖ = p⁻¹`, its degree-`d` coefficients for `d > 0` have norm at most
+`p ^ ((d - 1) / (q - 1))`. -/
 theorem exists_twistedLog_inverse_norm_coeff_le (K : Type*) [NormedField K] [IsUltrametricDist K]
-    (p : ℕ) (hp : p.Prime) (hpK : ‖(p : K)‖ = (p : ℝ)⁻¹)
+    (p : ℕ) (hp : 1 ≤ p) (hpK : ‖(p : K)‖ = (p : ℝ)⁻¹)
     {S : Type*} [Finite S] (ς : S → S) (q : ℕ) (hq : 2 ≤ q) :
     ∃ g : S → MvPowerSeries S K,
       (∀ x, constantCoeff (g x) = 0) ∧
