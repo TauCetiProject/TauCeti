@@ -9,12 +9,12 @@ public import TauCeti.Analysis.Holder.OpenSet.Frontier
 public import TauCeti.Analysis.Holder.OpenSet.Laplacian
 import TauCeti.Analysis.Holder.ChangeOfVariables
 import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.FlatBoundary.Basic
-import TauCeti.Analysis.Holder.Patching
 import TauCeti.Analysis.PDE.Perron.Poisson
 import TauCeti.Analysis.PDE.PoissonIntegral.Ball
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Kelvin
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Geometry.Euclidean.Inversion
+import TauCeti.Topology.MetricSpace.Holder
 
 /-!
 # Kellogg's theorem on a ball
@@ -257,6 +257,12 @@ private theorem contDiffAt_kelvinChartInv {k : WithTop ℕ∞} {x₀ ν : E} {R 
 
 /-! ### The Kelvin transform at a point of a sphere -/
 
+/-- The factor `y ↦ ‖y + e₀‖ ^ r` of the Kelvin pullback is smooth wherever `y + e₀ ≠ 0`. -/
+private theorem contDiffAt_norm_add_e₀_rpow {k : WithTop ℕ∞} (r : ℝ) {y : E} (hy : y + e₀ ≠ 0) :
+    ContDiffAt ℝ k (fun y : E ↦ ‖y + e₀‖ ^ r) y :=
+  ContDiffAt.comp (g := fun z : E ↦ ‖z‖ ^ r) y (contDiffAt_norm_rpow_of_ne _ hy)
+    (contDiffAt_id.add contDiffAt_const)
+
 /-- The Kelvin transform of `u` in the Kelvin chart: `W y = ‖y + e₀‖^(2 - N) u (Φ y)`, where `Φ` is
 the Kelvin chart and `N` the dimension. -/
 private def kelvinPullback (u : E → ℝ) (x₀ ν : E) (R : ℝ) (y : E) : ℝ :=
@@ -265,7 +271,7 @@ private def kelvinPullback (u : E → ℝ) (x₀ ν : E) (R : ℝ) (y : E) : ℝ
 private theorem kelvinPullback_eq (u : E → ℝ) (x₀ ν : E) (R : ℝ) :
     kelvinPullback u x₀ ν R =
       fun y ↦ ‖y + e₀‖ ^ (2 - Module.finrank ℝ E : ℝ) * u (kelvinChart x₀ ν R y) :=
-  funext fun y ↦ by rw [kelvinPullback, kelvinTransform_apply, smul_eq_mul]; rfl
+  funext fun y ↦ by simp only [kelvinPullback, kelvinTransform_apply, smul_eq_mul, kelvinChart]
 
 /-- **The Laplacian of the Kelvin pullback.** Above the hyperplane,
 `ΔW y = ‖y + e₀‖^(-N-2) (2R)² Δu (Φ y)`. -/
@@ -283,9 +289,6 @@ private theorem laplacian_kelvinPullback {u : E → ℝ} {x₀ ν : E} (hν : �
       contDiffAt_const.add
         (((sphereRot ν).toContinuousLinearEquiv.contDiff.contDiffAt).const_smul _)
     exact ContDiffAt.comp (g := u) _ (hu.contDiffAt (isOpen_ball.mem_nhds hmem)) hA
-  have h : kelvinPullback u x₀ ν R =
-      fun y ↦ kelvinTransform (fun w ↦ u ((x₀ - R • ν) + (2 * R) • sphereRot ν w)) (y + e₀) :=
-    funext fun _ ↦ (rfl)
   -- The Laplacian commutes with the rigid motion and multiplies by the square of the dilation.
   have hA : Δ (fun w ↦ u ((x₀ - R • ν) + (2 * R) • sphereRot ν w)) =
       fun w ↦ (2 * R) ^ 2 * Δ u ((x₀ - R • ν) + (2 * R) • sphereRot ν w) := by
@@ -298,10 +301,10 @@ private theorem laplacian_kelvinPullback {u : E → ℝ} {x₀ ν : E} (hν : �
       laplacian_comp_add_right u]
     funext w
     simp [add_comm, smul_eq_mul]
-  rw [h, laplacian_comp_add_right]
+  unfold kelvinPullback
+  rw [laplacian_comp_add_right]
   simp only
-  rw [laplacian_kelvinTransform hz hf, hA, smul_eq_mul]
-  rfl
+  rw [laplacian_kelvinTransform hz hf, hA, smul_eq_mul, kelvinChart]
 
 private theorem contDiffOn_kelvinPullback {u : E → ℝ} {x₀ ν : E} (hν : ‖ν‖ = 1) {R : ℝ}
     (hR : 0 < R) (hu : ContDiffOn ℝ 2 u (ball x₀ R)) :
@@ -310,8 +313,7 @@ private theorem contDiffOn_kelvinPullback {u : E → ℝ} {x₀ ν : E} (hν : �
   have hmem : kelvinChart x₀ ν R y ∈ ball x₀ R := (kelvinChart_mem_ball hν hR hz).2 hy
   rw [kelvinPullback_eq]
   refine ContDiffAt.contDiffWithinAt (ContDiffAt.mul ?_ ?_)
-  · exact ContDiffAt.comp (g := fun z : E ↦ ‖z‖ ^ (2 - Module.finrank ℝ E : ℝ)) y
-      (contDiffAt_norm_rpow_of_ne _ hz) (contDiffAt_id.add contDiffAt_const)
+  · exact contDiffAt_norm_add_e₀_rpow _ hz
   · exact ContDiffAt.comp (g := u) y (hu.contDiffAt (isOpen_ball.mem_nhds hmem))
       (contDiffAt_kelvinChart x₀ ν R hz)
 
@@ -321,9 +323,8 @@ private theorem continuousOn_kelvinPullback {u : E → ℝ} {x₀ ν : E} (hν :
   rw [kelvinPullback_eq]
   refine ContinuousOn.mul (fun y hy ↦ ?_) (huc.comp (fun y hy ↦ ?_) fun y hy ↦
     kelvinChart_mem_closedBall hν hR hy)
-  · exact (ContinuousAt.comp (f := fun y : E ↦ y + e₀)
-      (contDiffAt_norm_rpow_of_ne (n := 0) _ (add_e₀_ne_zero hy)).continuousAt
-      (continuous_id.add continuous_const).continuousAt).continuousWithinAt
+  · exact (contDiffAt_norm_add_e₀_rpow (k := 0) _ (add_e₀_ne_zero hy)).continuousAt
+      |>.continuousWithinAt
   · exact (contDiffAt_kelvinChart (k := 0) x₀ ν R
       (add_e₀_ne_zero hy)).continuousAt.continuousWithinAt
 
@@ -363,9 +364,7 @@ private theorem exists_mem_nhds_holderOnWith_laplacian_kelvinPullback {α : ℝ�
   obtain ⟨T', hT', K', hK'⟩ := hΔ (Φ y₁) (kelvinChart_mem_closedBall hν hR hy₁)
   -- The factor `φ y = ‖y + e₀‖^(-N-2) (2R)²` of the Laplacian of the Kelvin pullback.
   set φ : E → ℝ := fun y ↦ ‖y + e₀‖ ^ (-(Module.finrank ℝ E : ℝ) - 2) * (2 * R) ^ 2
-  have hφ : ContDiffAt ℝ 1 φ y₁ :=
-    (ContDiffAt.comp (f := fun y : E ↦ y + e₀) y₁ (contDiffAt_norm_rpow_of_ne _ hz₁)
-      (contDiffAt_id.add contDiffAt_const)).mul contDiffAt_const
+  have hφ : ContDiffAt ℝ 1 φ y₁ := (contDiffAt_norm_add_e₀_rpow _ hz₁).mul contDiffAt_const
   obtain ⟨Lφ, t₁, ht₁, hLφ⟩ := hφ.exists_lipschitzOnWith
   obtain ⟨LΦ, t₂, ht₂, hLΦ⟩ := (contDiffAt_kelvinChart (k := 1) x₀ ν R hz₁).exists_lipschitzOnWith
   have ht₃ : {y | ‖φ y‖ < ‖φ y₁‖ + 1} ∈ 𝓝 y₁ :=
@@ -556,20 +555,10 @@ theorem surjective_laplacianL_comp_subtypeL_of_eq_ball {α : ℝ≥0} (hα : 0 <
       (hgH.mono (by rw [hΩ]; exact subset_closure))
   rw [← hΩ] at hv hΔv hL
   -- Bounds for `v` and its first two derivatives on `Ω`.
-  obtain ⟨M₂, hM₂⟩ := (hL.isBounded_image (hΩ ▸ isBounded_ball)).exists_norm_le
-  have hM₂' (y : E) (hy : y ∈ (Ω : Set E)) : ‖_root_.iteratedFDeriv ℝ (1 + 1) v y‖ ≤ M₂.toNNReal :=
-    (hM₂ _ (mem_image_of_mem _ hy)).trans (Real.le_coe_toNNReal _)
-  have hΩc : Convex ℝ (Ω : Set E) := hΩ ▸ convex_ball _ _
-  obtain ⟨M₁, hM₁⟩ := ((hv.lipschitzOnWith_iteratedFDeriv Ω.isOpen hΩc (j := 1) (by norm_num)
-    hM₂').holderOnWith.isBounded_image (hΩ ▸ isBounded_ball)).exists_norm_le
-  obtain ⟨M₀, hM₀⟩ := (isCompact_closedBall x₀ R).exists_bound_of_continuousOn hvc
-  have hbdd (i : ℕ) (hi : i ≤ 2) : ∃ C, ∀ x : Ω, ‖_root_.iteratedFDeriv ℝ i v x‖ ≤ C := by
-    interval_cases i
-    · exact ⟨M₀, fun x ↦ by
-        rw [_root_.norm_iteratedFDeriv_zero]
-        exact hM₀ _ (ball_subset_closedBall (hΩ ▸ x.property))⟩
-    · exact ⟨M₁, fun x ↦ hM₁ _ (mem_image_of_mem _ x.property)⟩
-    · exact ⟨M₂, fun x ↦ hM₂ _ (mem_image_of_mem _ x.property)⟩
+  obtain ⟨M, hM⟩ := hv.exists_norm_iteratedFDeriv_le_of_holderOnWith Ω.isOpen
+    (hΩ ▸ convex_ball _ _) (hΩ ▸ isBounded_ball) hL
+  have hbdd (i : ℕ) (hi : i ≤ 2) : ∃ C, ∀ x : Ω, ‖_root_.iteratedFDeriv ℝ i v x‖ ≤ C :=
+    ⟨M, fun x ↦ hM i hi x x.property⟩
   set u := ofContDiffOn v hv hbdd ⟨L, HolderWith.restrict_iff.2 hL⟩
   have hu (y : E) (hy : y ∈ (Ω : Set E)) : u.extend y = v y := by
     rw [u.extend_apply_of_mem hy]
