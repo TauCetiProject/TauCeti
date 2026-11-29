@@ -177,9 +177,8 @@ noncomputable abbrev affineEtalePseudofunctorInclusion :
     Pseudofunctor.StrongTrans affineEtalePseudofunctor.{u} smallEtaleOnAffinePseudofunctor.{u} :=
   affineEtaleSourceProperty.ι
 
-/-- Along an arrow of affine schemes, the restricted pseudofunctor uses the affine-source
-base-change functor. The restriction and the lift use the same underlying small étale functor,
-and their object-property witnesses agree by proof irrelevance. -/
+/-- On an arrow of affine schemes, the pseudofunctor's map is definitionally the
+affine-source base-change functor. -/
 theorem affineEtalePseudofunctor_map_toFunctor {X Y : AffineScheme.{u}} (f : X ⟶ Y) :
     (affineEtalePseudofunctor.map f.op.toLoc).toFunctor =
       @Scheme.Hom.affineEtaleSourceBaseChange _ _ (AffineScheme.forgetToScheme.map f)
@@ -189,6 +188,8 @@ theorem affineEtalePseudofunctor_map_toFunctor {X Y : AffineScheme.{u}} (f : X �
           let : IsAffine (AffineScheme.forgetToScheme.obj Y) :=
             inferInstanceAs (IsAffine Y.obj)
           exact isAffineHom_of_isAffine (AffineScheme.forgetToScheme.map f)) := by
+  -- The restriction and the lift use the same small étale functor, and proof
+  -- irrelevance identifies the object-property witnesses.
   rfl
 
 end TauCeti.AlgebraicGeometry.Scheme
