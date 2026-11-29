@@ -87,15 +87,17 @@ theorem torsion_eq_zpowers_sup_zpowers_neg_one [CharZero K] [IsCyclotomicExtensi
     · let negOne : NumberField.Units.torsion K := ⟨-1, neg_one_mem_torsion⟩
       have hneg_ord : orderOf negOne = 2 := by
         simp [negOne, ← Subgroup.orderOf_coe, ringChar.eq_zero]
-      refine ⟨negOne * hζ.toIntegerTorsion, ?_, mul_mem
-        (Subgroup.mem_sup_right (Subgroup.mem_zpowers _))
-        (Subgroup.mem_sup_left (Subgroup.mem_zpowers _))⟩
-      rw [(Commute.all _ _).orderOf_mul_eq_mul_orderOf_of_coprime
-          (by simpa [hneg_ord] using hn),
-        hneg_ord, hζ.orderOf_toIntegerTorsion, IsCyclotomicExtension.Rat.torsionOrder_eq (n := n),
-        ite_eq_right (Nat.not_even_iff_odd.mpr hn)]
+      refine ⟨negOne * hζ.toIntegerTorsion, ?_, ?_⟩
+      · rw [(Commute.all _ _).orderOf_mul_eq_mul_orderOf_of_coprime
+            (by simpa [hneg_ord] using hn),
+          hneg_ord, hζ.orderOf_toIntegerTorsion, IsCyclotomicExtension.Rat.torsionOrder_eq (n := n),
+          ite_eq_right (Nat.not_even_iff_odd.mpr hn)]
+      · rw [Subgroup.coe_mul]
+        exact mul_mem (Subgroup.mem_sup_right (Subgroup.mem_zpowers _))
+          (Subgroup.mem_sup_left (Subgroup.mem_zpowers _))
   exact (Subgroup.zpowers_coe_eq_of_zpowers_eq_top
-    (Subgroup.zpowers_eq_top_iff_orderOf_eq_card.mpr hg_ord)).symm.trans_le
+    (Subgroup.zpowers_eq_top_iff_orderOf_eq_card.mpr
+      (by simpa only [NumberField.Units.torsionOrder] using hg_ord))).symm.trans_le
     (Subgroup.zpowers_le.mpr hg_mem)
 
 end IsPrimitiveRoot
