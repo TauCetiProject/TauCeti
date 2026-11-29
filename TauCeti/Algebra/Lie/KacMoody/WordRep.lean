@@ -33,7 +33,7 @@ These operators satisfy the five Chevalley relations
 (`TauCeti.Algebra.Lie.KacMoody.CartanInjective`) and the one-sided Serre quotient identifications
 (`TauCeti.Algebra.Lie.KacMoody.Triangular`, as distinct from the unconditional internal triangular
 decomposition), as well as the nonzero highest-weight module in
-`TauCeti.Algebra.Lie.KacMoody.HighestWeightExistence`.
+`TauCeti.Algebra.Lie.KacMoody.HighestWeight.Existence`.
 
 ## Main definitions
 

@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.KacMoody.HighestWeight
+public import TauCeti.Algebra.Lie.KacMoody.HighestWeight.Basic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Cyclic
 
-import TauCeti.Algebra.Lie.KacMoody.HighestWeightExistence
+import TauCeti.Algebra.Lie.KacMoody.HighestWeight.Existence
 
 /-!
 # Verma modules of a Kac–Moody algebra
@@ -36,11 +36,11 @@ Applied to the nonzero vector of weight `λ` in Kac's representation on the tens
 generalized Cartan matrix, so that the left ideal is proper. No symmetrizability, no finiteness of
 the index set and no Poincaré–Birkhoff–Witt theorem is used for this.
 
-Since `v_λ` generates `M(λ)`, the results of `TauCeti.Algebra.Lie.KacMoody.HighestWeight` describe
-its weights: `M(λ)` is spanned by the vectors `f_(j₁) ⋯ f_(jₛ) · v_λ`, it is the sum of its weight
-spaces, its weights lie below `λ`, and over a field of characteristic zero its weight spaces are
-finite-dimensional and the weight space of `λ` is spanned by `v_λ`, so that it is a line when `A` is
-a generalized Cartan matrix.
+Since `v_λ` generates `M(λ)`, the results of `TauCeti.Algebra.Lie.KacMoody.HighestWeight.Basic`
+describe its weights: `M(λ)` is spanned by the vectors `f_(j₁) ⋯ f_(jₛ) · v_λ`, it is the sum of
+its weight spaces, its weights lie below `λ`, and over a field of characteristic zero its weight
+spaces are finite-dimensional and the weight space of `λ` is spanned by `v_λ`, so that it is a
+line when `A` is a generalized Cartan matrix.
 
 ## Main definitions
 
