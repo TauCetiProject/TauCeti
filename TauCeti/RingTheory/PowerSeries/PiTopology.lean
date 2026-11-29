@@ -10,7 +10,7 @@ public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import TauCeti.RingTheory.PowerSeries.CoeffProd
 
 /-!
-# Infinite products and the `(X)`-adic topology on power series
+# Infinite sums, products, and the `(X)`-adic topology on power series
 
 If all but finitely many factors agree with `1` to each prescribed degree, their product
 converges coefficientwise. Each coefficient is computed from any finite cutoff containing all
@@ -18,6 +18,11 @@ factors that can affect it. Over a discrete commutative ring, the coefficientwis
 `R⟦X⟧` coincides with the `(X)`-adic topology.
 
 ## Main results
+
+* `TauCeti.hasSum_X_pow_mk_of_finite_fibers`: coefficientwise convergence of monomials
+  with finite degree fibres, using Mathlib's `PowerSeries.WithPiTopology.hasSum_iff_hasSum_coeff`
+  and `hasSum_sum_of_ne_finset_zero`. For distinct degrees,
+  `TauCeti.hasSum_X_pow_mk_range` gives the range indicator as the coefficient function.
 
 * `PowerSeries.WithPiTopology.continuous_mk_comp_coeff`: applying a continuous map coefficientwise
   is continuous for the coefficientwise topology.
@@ -34,10 +39,59 @@ factors that can affect it. Over a discrete commutative ring, the coefficientwis
 public section
 
 open Finset
+open scoped PowerSeries.WithPiTopology Topology
+
+namespace TauCeti
+
+open PowerSeries
+
+variable {R ι : Type*} [Semiring R] [TopologicalSpace R] {d : ι → ℕ}
+
+/-- Monomials with finite degree fibres converge coefficientwise to the series whose
+coefficient at each degree counts its fibre. -/
+theorem hasSum_X_pow_mk_of_finite_fibers (hd : ∀ n, {i | d i = n}.Finite) :
+    HasSum (fun i ↦ (X : R⟦X⟧) ^ d i) (mk fun n ↦ ((hd n).toFinset.card : R)) := by
+  rw [WithPiTopology.hasSum_iff_hasSum_coeff]
+  intro n
+  simp only [coeff_mk, coeff_X_pow]
+  have hzero (i : ι) (hi : i ∉ (hd n).toFinset) : (if n = d i then (1 : R) else 0) = 0 :=
+    ite_eq_right fun h ↦ hi (((hd n).mem_toFinset).mpr h.symm)
+  have hone (i : ι) (hi : i ∈ (hd n).toFinset) : (if n = d i then (1 : R) else 0) = 1 :=
+    ite_eq_left (((hd n).mem_toFinset).mp hi : d i = n).symm
+  have hsum : (∑ i ∈ (hd n).toFinset, if n = d i then (1 : R) else 0) =
+      ((hd n).toFinset.card : R) := by
+    rw [Finset.sum_congr rfl hone, Finset.sum_const, nsmul_one]
+  rw [← hsum]
+  exact hasSum_sum_of_ne_finset_zero hzero
+
+/-- Monomials whose degrees have finite fibres form a summable family in the
+coefficientwise topology. -/
+theorem summable_X_pow_of_finite_fibers (hd : ∀ n, {i | d i = n}.Finite) :
+    Summable fun i ↦ (X : R⟦X⟧) ^ d i :=
+  (hasSum_X_pow_mk_of_finite_fibers hd).summable
+
+open Classical in
+/-- For distinct degrees, the monomial family converges coefficientwise to the series
+with coefficient one at those degrees and zero elsewhere. -/
+theorem hasSum_X_pow_mk_range (hd : Function.Injective d) :
+    HasSum (fun i ↦ (X : R⟦X⟧) ^ d i) (mk fun n ↦ if n ∈ Set.range d then 1 else 0) := by
+  have hf (n : ℕ) : {i | d i = n}.Finite :=
+    Set.Subsingleton.finite fun a ha b hb ↦ hd (ha.trans hb.symm)
+  convert hasSum_X_pow_mk_of_finite_fibers (R := R) hf using 2
+  funext n
+  by_cases hn : n ∈ Set.range d
+  · obtain ⟨i, rfl⟩ := hn
+    have hs : (hf (d i)).toFinset = {i} := by
+      ext j
+      simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, hd.eq_iff, Finset.mem_singleton]
+    rw [ite_eq_left (Set.mem_range_self i), hs, Finset.card_singleton, Nat.cast_one]
+  · have hs : (hf n).toFinset = ∅ := Finset.eq_empty_iff_forall_notMem.mpr fun i hi ↦
+      hn ⟨i, ((hf n).mem_toFinset).mp hi⟩
+    rw [ite_eq_right hn, hs, Finset.card_empty, Nat.cast_zero]
+
+end TauCeti
 
 namespace PowerSeries.WithPiTopology
-
-open scoped PowerSeries.WithPiTopology Topology
 
 section Semiring
 
