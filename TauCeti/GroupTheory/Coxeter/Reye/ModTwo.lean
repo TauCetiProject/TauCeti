@@ -39,8 +39,9 @@ over `F₂` (`TauCeti.reyeQuadratic`), each edge counted once. Its polar form
   Coxeter relations of T246, which gives the action `TauCeti.reyeReductionAction` of `W` on `H`
   by isometries of `q`; it is the reduction modulo `2` of the integral action on `R`
   (`TauCeti.reyeReductionAction_apply_intCast`);
-* every element of `W` fixes the radical of `b` pointwise
-  (`TauCeti.range_reyeReductionAction_le_fixingSubgroup`).
+* every element of `W` fixes the radical of `b` pointwise, so `W` acts through the subgroup
+  `TauCeti.reyeRadicalFixingSubgroup` of isometries of `q` fixing that radical
+  (`TauCeti.range_reyeReductionAction_le_reyeRadicalFixingSubgroup`).
 
 The Coxeter relations are not checked by hand: they are transported from the integral realization
 of the Coxeter system through `CoxeterMatrix.isLiftable_preReflection_map`.
@@ -51,6 +52,7 @@ of the Coxeter system through `CoxeterMatrix.isLiftable_preReflection_map`.
 * `TauCeti.reyeQuadratic`: the quadratic form `q` on `TauCeti.ReyeReduction = Fin 10 → ZMod 2`.
 * `TauCeti.reyeRadicalU`, `TauCeti.reyeRadicalZ`: the vectors `u` and `z` spanning the polar
   radical.
+* `TauCeti.reyeRadicalFixingSubgroup`: the isometries of `q` fixing the polar radical pointwise.
 * `TauCeti.reyeReductionAction`: the action of the T246 Coxeter group on `F₂¹⁰` by isometries of
   `q`.
 
@@ -64,8 +66,8 @@ of the Coxeter system through `CoxeterMatrix.isLiftable_preReflection_map`.
   `x ↦ x + b(x, eᵢ) eᵢ`.
 * `TauCeti.reyeReductionAction_apply_intCast`: the action is the reduction modulo `2` of the
   integral reflection representation.
-* `TauCeti.range_reyeReductionAction_le_fixingSubgroup`: the image consists of isometries of `q`
-  fixing the polar radical pointwise.
+* `TauCeti.range_reyeReductionAction_le_reyeRadicalFixingSubgroup`: the image consists of
+  isometries of `q` fixing the polar radical pointwise.
 
 ## References
 
@@ -239,6 +241,28 @@ theorem reyeQuadratic_reyeRadicalU : reyeQuadratic reyeRadicalU = 0 := by
 theorem reyeQuadratic_reyeRadicalZ : reyeQuadratic reyeRadicalZ = 1 := by
   simpa using reyeQuadratic_smul_add_smul 0 1
 
+/-! ### The isometries fixing the polar radical -/
+
+/-- The isometries of `reyeQuadratic` fixing the radical of its polar form pointwise. The reflection
+group of the Reye lattice acts on `F₂¹⁰` through this subgroup
+(`TauCeti.range_reyeReductionAction_le_reyeRadicalFixingSubgroup`). -/
+noncomputable def reyeRadicalFixingSubgroup : Subgroup (orthogonalGroup reyeQuadratic) :=
+  fixingSubgroup (orthogonalGroup reyeQuadratic)
+    (LinearMap.ker (polarBilin reyeQuadratic) : Set ReyeReduction)
+
+/-- Membership in `reyeRadicalFixingSubgroup`: fixing every vector of the polar radical. -/
+theorem mem_reyeRadicalFixingSubgroup_iff {g : orthogonalGroup reyeQuadratic} :
+    g ∈ reyeRadicalFixingSubgroup ↔
+      ∀ x ∈ LinearMap.ker (polarBilin reyeQuadratic),
+        (g : ReyeReduction ≃ₗ[ZMod 2] ReyeReduction) x = x :=
+  mem_fixingSubgroup_iff _
+
+/-- An element of `reyeRadicalFixingSubgroup` fixes every vector of the polar radical. -/
+theorem reyeRadicalFixingSubgroup_apply_of_mem_ker (g : reyeRadicalFixingSubgroup)
+    {x : ReyeReduction} (hx : x ∈ LinearMap.ker (polarBilin reyeQuadratic)) :
+    ((g : orthogonalGroup reyeQuadratic) : ReyeReduction ≃ₗ[ZMod 2] ReyeReduction) x = x :=
+  mem_reyeRadicalFixingSubgroup_iff.mp g.property x hx
+
 /-! ### The action of the T246 Coxeter group -/
 
 /-- The norm `q(eᵢ) = 1` of a simple root is invertible, so that the orthogonal reflection of
@@ -381,11 +405,9 @@ theorem reyeReductionAction_apply_of_mem_ker (w : reyeDiagram.Group) {x : ReyeRe
 
 /-- **The image of the T246 Coxeter group in the orthogonal group of `q`** consists of isometries
 fixing the radical `⟨u, z⟩` of the polar form pointwise. -/
-theorem range_reyeReductionAction_le_fixingSubgroup :
-    reyeReductionAction.range ≤ fixingSubgroup (orthogonalGroup reyeQuadratic)
-      (LinearMap.ker (polarBilin reyeQuadratic) : Set ReyeReduction) := by
+theorem range_reyeReductionAction_le_reyeRadicalFixingSubgroup :
+    reyeReductionAction.range ≤ reyeRadicalFixingSubgroup := by
   rintro _ ⟨w, rfl⟩
-  rw [mem_fixingSubgroup_iff]
-  exact fun x hx ↦ reyeReductionAction_apply_of_mem_ker w hx
+  exact mem_reyeRadicalFixingSubgroup_iff.mpr fun x hx ↦ reyeReductionAction_apply_of_mem_ker w hx
 
 end TauCeti

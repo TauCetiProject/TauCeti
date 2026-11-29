@@ -108,9 +108,10 @@ regular case.
   `QuadraticMap.ker_polarBilin_lift`, `QuadraticMap.nondegenerate_polarBilin_lift_ker_polarBilin`,
   `QuadraticMap.nondegenerate_of_nondegenerate_polarBilin`: characteristic-free descent of `Q` to
   `M ⧸ Q.polarBilin.ker` with nondegenerate polar map when `Q` vanishes on `Q.polarBilin.ker`.
-* `QuadraticMap.polarQuotientBilin`, `QuadraticMap.separatingLeft_polarQuotientBilin`: the polar
-  form always descends to `M ⧸ Q.polarBilin.ker`, where it has trivial left kernel, even when `Q`
-  itself does not descend.
+* `QuadraticMap.polarQuotientBilin`, `QuadraticMap.nondegenerate_polarQuotientBilin`: the polar
+  form always descends to `M ⧸ Q.polarBilin.ker`, where it is nondegenerate, even when `Q` itself
+  does not descend; in characteristic two it is alternating
+  (`QuadraticMap.isAlt_polarQuotientBilin`).
 -/
 
 public section
@@ -353,6 +354,28 @@ theorem separatingLeft_polarQuotientBilin (Q : QuadraticMap R M P) :
   rw [Submodule.Quotient.mk_eq_zero, LinearMap.mem_ker]
   ext y
   simpa using hx (Submodule.Quotient.mk y)
+
+/-- The polar form on the quotient by the polar kernel is reflexive. -/
+theorem isRefl_polarQuotientBilin (Q : QuadraticMap R M P) : (polarQuotientBilin Q).IsRefl := by
+  intro x y
+  induction x using Submodule.Quotient.induction_on with | H x => ?_
+  induction y using Submodule.Quotient.induction_on with | H y => ?_
+  rw [polarQuotientBilin_mk, polarQuotientBilin_mk, polar_comm]
+  exact id
+
+/-- The polar form on the quotient by the polar kernel is nondegenerate. -/
+theorem nondegenerate_polarQuotientBilin (Q : QuadraticMap R M P) :
+    (polarQuotientBilin Q).Nondegenerate :=
+  (isRefl_polarQuotientBilin Q).nondegenerate_iff_separatingLeft.mpr
+    (separatingLeft_polarQuotientBilin Q)
+
+/-- In characteristic two, the polar form on the quotient by the polar kernel is alternating, so
+its isometry group is a symplectic group. -/
+theorem isAlt_polarQuotientBilin [CharP R 2] (Q : QuadraticMap R M P) :
+    (polarQuotientBilin Q).IsAlt := by
+  intro x
+  induction x using Submodule.Quotient.induction_on with | H x => ?_
+  rw [polarQuotientBilin_mk, polar_self, ← Nat.cast_smul_eq_nsmul R, CharP.cast_eq_zero, zero_smul]
 
 /-- **An isometry out of a quadratic map with trivial radical is injective.** Its kernel lies in the
 radical: an element `x` killed by `f` has `Q₁ x = Q₂ 0 = 0` and `Q₁ (x + n) = Q₂ (f n) = Q₁ n`. -/
