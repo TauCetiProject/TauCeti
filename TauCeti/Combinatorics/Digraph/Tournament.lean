@@ -185,10 +185,9 @@ theorem isSpanningCycle_finRotate (n : ℕ) :
 at least one direction has a spanning path. -/
 theorem exists_isSpanningPath [Finite W] {D : Digraph W}
     (h : ∀ ⦃u v⦄, u ≠ v → D.Adj u v ∨ D.Adj v u) : ∃ l, D.IsSpanningPath l := by
-  have := Fintype.ofFinite W
-  obtain ⟨l, hl, hcl⟩ := ((Finset.univ : Finset W).nodup_toList.imp_of_mem
-    fun _ _ huv => h huv).exists_perm_isChain
-  exact ⟨l, ⟨hl.nodup_iff.2 (Finset.nodup_toList _), fun v => by simp [hl.mem_iff], hcl⟩⟩
+  obtain ⟨l₀, hnd, hmem⟩ := Finite.exists_univ_list W
+  obtain ⟨l, hl, hcl⟩ := (hnd.imp_of_mem fun _ _ huv => h huv).exists_perm_isChain
+  exact ⟨l, hl.nodup_iff.2 hnd, fun v => hl.mem_iff.2 (hmem v), hcl⟩
 
 /-- Rédei's theorem, existence form: every tournament on a finite vertex type has a spanning
 path. -/
