@@ -172,6 +172,16 @@ theorem add_apply (y z : CompletionsAt E S) (w : ↥(conjClosure S)) :
   (rfl)
 
 @[simp]
+theorem neg_apply (y : CompletionsAt E S) (w : ↥(conjClosure S)) :
+    (-y) w = -y w :=
+  (rfl)
+
+@[simp]
+theorem sub_apply (y z : CompletionsAt E S) (w : ↥(conjClosure S)) :
+    (y - z) w = y w - z w :=
+  (rfl)
+
+@[simp]
 theorem mul_apply (y z : CompletionsAt E S) (w : ↥(conjClosure S)) :
     (y * z) w = y w * z w :=
   (rfl)
@@ -240,6 +250,11 @@ theorem algebraMap_def (x : E) :
 theorem algebraMap_apply (x : E) (w : ↥(conjClosure S)) :
     algebraMap E (CompletionsAt E S) x w = algebraMap E (w.val.adicCompletion E) x :=
   (rfl)
+
+@[simp]
+theorem smul_apply (x : E) (y : CompletionsAt E S) (w : ↥(conjClosure S)) :
+    (x • y) w = x • y w := by
+  simp [Algebra.smul_def]
 
 variable (S) in
 /-- The **extension by zero** `E_T → 𝔸_f`: the finite adele with the components of `y` at the
