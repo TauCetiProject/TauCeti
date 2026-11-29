@@ -85,7 +85,7 @@ theorem norm_collisionTime {ε : ℝ} {a u : E} (hε : 0 ≤ ε) (hu : u ≠ 0)
   have hn := (mul_eq_zero.mp h).resolve_left (pow_ne_zero _ (norm_ne_zero_iff.2 hu))
   exact (sq_eq_sq₀ (norm_nonneg _) hε).mp (sub_eq_zero.mp hn)
 
-/-- Among times satisfying the contact equation, the smaller root is the least. -/
+/-- The smaller-root formula is a lower bound for every time satisfying the contact equation. -/
 theorem collisionTime_le_of_norm_eq {ε : ℝ} {a u : E} (hu : u ≠ 0)
     {t : ℝ} (ht : ‖a + t • u‖ = ε) :
     collisionTime ε a u ≤ t := by
