@@ -129,6 +129,8 @@ def lieDeriv {ι : Type*} [Fintype ι] [I : DecidableEq ι] (x : L) :
 
 variable {R A L} {ι : Type*} [Fintype ι] [DecidableEq ι]
 
+/-- Restricting scalars from `A` to `R` intertwines the Lie–Rinehart Lie derivative `lieDeriv`
+with the Lie bracket action `⁅·, ·⁆` on `R`-multilinear cochains. -/
 @[simp] theorem restrictScalars_lieDeriv (x : L) (ω : L [⋀^ι]→ₗ[A] A) :
     (lieDeriv R A L x ω).restrictScalars R = ⁅x, ω.restrictScalars R⁆ :=
   restrictScalars_ofRestrictScalars _ _ _
@@ -235,6 +237,8 @@ def extDeriv (n : ℕ) : (L [⋀^Fin n]→ₗ[A] A) →ₗ[R] L [⋀^Fin (n + 1)
 
 variable {R A L}
 
+/-- Restricting scalars from `A` to `R` intertwines the Lie–Rinehart Chevalley–Eilenberg
+differential `extDeriv` with `LieModule.Cohomology.d` on `R`-multilinear cochains. -/
 @[simp] theorem restrictScalars_extDeriv (n : ℕ) (ω : L [⋀^Fin n]→ₗ[A] A) :
     (extDeriv R A L n ω).restrictScalars R =
       LieModule.Cohomology.d R L A n (ω.restrictScalars R) :=

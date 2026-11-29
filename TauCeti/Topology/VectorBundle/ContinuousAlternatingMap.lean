@@ -9,6 +9,7 @@ public import Mathlib.Topology.VectorBundle.Constructions
 public import Mathlib.Topology.VectorBundle.ContinuousAlternatingMap
 public import Mathlib.Topology.VectorBundle.Hom
 public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.ContinuousLinearMap
+public import TauCeti.Topology.VectorBundle.Pullback
 
 /-!
 # Composition and paired wedges in alternating-bundle coordinates
@@ -29,11 +30,10 @@ the paired wedge of their coordinates with the pairing expressed in coordinates
 
 When the codomain is a fixed space, a fibre alternating map read in the trivialization at `x₀`
 is precomposed with the inverse, at its base point, of the trivialization of the domain bundle at
-`x₀` (`FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd`). This holds everywhere,
-with no base-set hypothesis, and yields the corresponding chart compatibility laws for
-empty-index maps (`FiberBundle.constOfIsEmptyLIE_symm_trivializationAt_snd`,
-`FiberBundle.trivializationAt_constOfIsEmpty_snd`) and paired wedges
-(`FiberBundle.trivializationAt_pairedWedge_snd`).
+`x₀` (`FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd`). Along a continuous map
+`g : C(N, B)`, the fibre coordinate of an alternating map on the pullback bundle `g *ᵖ V` agrees
+with its coordinate in the original alternating-map bundle at `g x₀`
+(`FiberBundle.trivializationAt_pullbackContinuousAlternating_snd`).
 
 The coordinate maps are Mathlib's `ContinuousAlternatingMap.inCoordinates` and
 `ContinuousLinearMap.inCoordinates`.
@@ -150,47 +150,38 @@ theorem trivializationAt_continuousAlternatingMap_apply_snd (x₀ : B) {x : B}
   ext v
   simp [trivializationAt_continuousAlternatingMap_apply, ContinuousAlternatingMap.inCoordinates]
 
-/-- Reading an empty-index alternating fibre map in the trivialization at `x₀` and unwrapping it
-with `(ContinuousAlternatingMap.constOfIsEmptyLIE 𝕜 F₁ F ι).symm` recovers its value at `0`. -/
-theorem constOfIsEmptyLIE_symm_trivializationAt_snd [IsEmpty ι] (x₀ x : B)
-    (φx : V x [⋀^ι]→L[𝕜] F) :
-    (ContinuousAlternatingMap.constOfIsEmptyLIE 𝕜 F₁ F ι).symm
-      (trivializationAt (F₁ [⋀^ι]→L[𝕜] F) (fun y ↦ V y [⋀^ι]→L[𝕜] F) x₀ ⟨x, φx⟩).2 =
-      φx 0 := by
-  rw [ContinuousAlternatingMap.constOfIsEmptyLIE_symm_apply,
-    trivializationAt_continuousAlternatingMap_apply_snd,
-    ContinuousAlternatingMap.compContinuousLinearMap_apply]
-  exact congrArg φx (Subsingleton.elim _ _)
-
-/-- Reading a constant empty-index alternating fibre map in the trivialization at `x₀` yields the
-model constant map `ContinuousAlternatingMap.constOfIsEmptyLIE 𝕜 F₁ F ι g`. -/
-theorem trivializationAt_constOfIsEmpty_snd [IsEmpty ι] (x₀ x : B) (g : F) :
-    (trivializationAt (F₁ [⋀^ι]→L[𝕜] F) (fun y ↦ V y [⋀^ι]→L[𝕜] F) x₀
-      ⟨x, ContinuousAlternatingMap.constOfIsEmpty 𝕜 (V x) ι g⟩).2 =
-      ContinuousAlternatingMap.constOfIsEmptyLIE 𝕜 F₁ F ι g := by
-  ext v
-  simp [trivializationAt_continuousAlternatingMap_apply_snd]
-
-/-- Reading the paired wedge of two alternating fibre maps in the trivialization at `x₀` is the
-model-fibre `pairedWedgeCLM` applied to their trivialization coordinates. -/
-theorem trivializationAt_pairedWedge_snd {F' G₁ G₂ G₃ : Type*}
-    [NormedAddCommGroup F'] [NormedSpace ℝ F']
-    [NormedAddCommGroup G₁] [NormedSpace ℝ G₁]
-    [NormedAddCommGroup G₂] [NormedSpace ℝ G₂]
-    [NormedAddCommGroup G₃] [NormedSpace ℝ G₃]
-    {V' : B → Type*} [∀ x, AddCommGroup (V' x)] [∀ x, Module ℝ (V' x)]
-    [∀ x, TopologicalSpace (V' x)] [TopologicalSpace (TotalSpace F' V')]
-    [FiberBundle F' V'] [VectorBundle ℝ F' V']
-    {k l : ℕ} (μ : G₁ →L[ℝ] G₂ →L[ℝ] G₃) (x₀ x : B)
-    (α : V' x [⋀^Fin k]→L[ℝ] G₁) (β : V' x [⋀^Fin l]→L[ℝ] G₂) :
-    (trivializationAt (F' [⋀^Fin (k + l)]→L[ℝ] G₃)
-      (fun y ↦ V' y [⋀^Fin (k + l)]→L[ℝ] G₃) x₀
-      ⟨x, ContinuousAlternatingMap.pairedWedge μ μ.continuous₂ α β⟩).2 =
-      ContinuousAlternatingMap.pairedWedgeCLM μ
-        (trivializationAt (F' [⋀^Fin k]→L[ℝ] G₁) (fun y ↦ V' y [⋀^Fin k]→L[ℝ] G₁) x₀ ⟨x, α⟩).2
-        (trivializationAt (F' [⋀^Fin l]→L[ℝ] G₂) (fun y ↦ V' y [⋀^Fin l]→L[ℝ] G₂) x₀ ⟨x, β⟩).2 := by
-  ext v
-  simp [trivializationAt_continuousAlternatingMap_apply_snd,
-    ContinuousAlternatingMap.pairedWedge_compContinuousLinearMap]
+/-- Reading a continuous alternating fibre map on a pullback bundle `(g : N → B) *ᵖ V` in the
+trivialization at `x₀` agrees with reading it in the trivialization of the original alternating-map
+bundle at `g x₀`. -/
+theorem trivializationAt_pullbackContinuousAlternating_snd {N K : Type*} [TopologicalSpace N]
+    [FunLike K N B] [ContinuousMapClass K N B] (g : K) {x₀ x : N}
+    (φx : ((g : N → B) *ᵖ V) x [⋀^ι]→L[𝕜] F) :
+    (trivializationAt (F₁ [⋀^ι]→L[𝕜] F) (fun m ↦ V m [⋀^ι]→L[𝕜] F) (g x₀)
+        (TotalSpace.mk' (F₁ [⋀^ι]→L[𝕜] F)
+          (E := fun m ↦ V m [⋀^ι]→L[𝕜] F) (g x) φx)).2 =
+      (trivializationAt (F₁ [⋀^ι]→L[𝕜] F)
+        (fun y ↦ ((g : N → B) *ᵖ V) y [⋀^ι]→L[𝕜] F) x₀
+        (TotalSpace.mk' (F₁ [⋀^ι]→L[𝕜] F)
+          (E := fun y ↦ ((g : N → B) *ᵖ V) y [⋀^ι]→L[𝕜] F) x φx)).2 := by
+  let φx' : V (g x) [⋀^ι]→L[𝕜] F := φx
+  calc
+    (trivializationAt (F₁ [⋀^ι]→L[𝕜] F) (fun m ↦ V m [⋀^ι]→L[𝕜] F) (g x₀)
+        (TotalSpace.mk' (F₁ [⋀^ι]→L[𝕜] F)
+          (E := fun m ↦ V m [⋀^ι]→L[𝕜] F) (g x) φx)).2
+      = φx'.compContinuousLinearMap
+          ((trivializationAt F₁ V (g x₀)).symmL 𝕜 (g x)) :=
+        trivializationAt_continuousAlternatingMap_apply_snd (g x₀) φx'
+    _ = φx.compContinuousLinearMap
+          ((trivializationAt F₁ ((g : N → B) *ᵖ V) x₀).symmL 𝕜 x) := by
+        ext v
+        rw [ContinuousAlternatingMap.compContinuousLinearMap_apply φx',
+          ContinuousAlternatingMap.compContinuousLinearMap_apply φx]
+        refine congrArg φx (funext fun i ↦ ?_)
+        exact ((trivializationAt F₁ V (g x₀)).pullback_symmL_apply g x (v i)).symm
+    _ = (trivializationAt (F₁ [⋀^ι]→L[𝕜] F)
+          (fun y ↦ ((g : N → B) *ᵖ V) y [⋀^ι]→L[𝕜] F) x₀
+          (TotalSpace.mk' (F₁ [⋀^ι]→L[𝕜] F)
+            (E := fun y ↦ ((g : N → B) *ᵖ V) y [⋀^ι]→L[𝕜] F) x φx)).2 :=
+        (trivializationAt_continuousAlternatingMap_apply_snd x₀ φx).symm
 
 end FiberBundle

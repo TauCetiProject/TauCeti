@@ -977,68 +977,6 @@ variable {𝕜 E H M E' H' N : Type*} [NontriviallyNormedField 𝕜]
   [FiberBundle F V] [VectorBundle 𝕜 F V]
   {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
 
-private theorem trivializationAt_pullbackContinuousAlternating_snd
-    (g : C^n⟮I', N; I, M⟯) {ι : Type*} [Fintype ι]
-    {x₀ x : N} (φx : ((g : C(N, M)) *ᵖ V) x [⋀^ι]→L[𝕜] G) :
-    (trivializationAt (F [⋀^ι]→L[𝕜] G) (fun m ↦ V m [⋀^ι]→L[𝕜] G) (g x₀)
-        (TotalSpace.mk' (F [⋀^ι]→L[𝕜] G)
-          (E := fun m ↦ V m [⋀^ι]→L[𝕜] G) (g x) φx)).2 =
-      (trivializationAt (F [⋀^ι]→L[𝕜] G)
-        (fun y ↦ ((g : C(N, M)) *ᵖ V) y [⋀^ι]→L[𝕜] G) x₀
-        (TotalSpace.mk' (F [⋀^ι]→L[𝕜] G)
-          (E := fun y ↦ ((g : C(N, M)) *ᵖ V) y [⋀^ι]→L[𝕜] G) x φx)).2 := by
-  let φx' : V (g x) [⋀^ι]→L[𝕜] G := φx
-  calc
-    (trivializationAt (F [⋀^ι]→L[𝕜] G) (fun m ↦ V m [⋀^ι]→L[𝕜] G) (g x₀)
-        (TotalSpace.mk' (F [⋀^ι]→L[𝕜] G)
-          (E := fun m ↦ V m [⋀^ι]→L[𝕜] G) (g x) φx)).2
-      = φx'.compContinuousLinearMap
-          ((trivializationAt F V (g x₀)).symmL 𝕜 (g x)) :=
-        FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd (g x₀) φx'
-    _ = φx.compContinuousLinearMap
-          ((trivializationAt F ((g : C(N, M)) *ᵖ V) x₀).symmL 𝕜 x) := by
-        ext v
-        rw [ContinuousAlternatingMap.compContinuousLinearMap_apply φx',
-          ContinuousAlternatingMap.compContinuousLinearMap_apply φx]
-        refine congrArg φx (funext fun i ↦ ?_)
-        exact ((trivializationAt F V (g x₀)).pullback_symmL_apply (g : C(N, M)) x (v i)).symm
-    _ = (trivializationAt (F [⋀^ι]→L[𝕜] G)
-          (fun y ↦ ((g : C(N, M)) *ᵖ V) y [⋀^ι]→L[𝕜] G) x₀
-          (TotalSpace.mk' (F [⋀^ι]→L[𝕜] G)
-            (E := fun y ↦ ((g : C(N, M)) *ᵖ V) y [⋀^ι]→L[𝕜] G) x φx)).2 :=
-        (FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd x₀ φx).symm
-
-private theorem contMDiffAt_pullbackContinuousAlternating_iff
-    (g : C^n⟮I', N; I, M⟯) {ι : Type*} [Fintype ι]
-    (φ : ∀ x : N, ((g : C(N, M)) *ᵖ V) x [⋀^ι]→L[𝕜] G) (x₀ : N) :
-    ContMDiffAt I' (I'.prod 𝓘(𝕜, F [⋀^ι]→L[𝕜] G)) n
-        (fun x ↦ TotalSpace.mk' (F [⋀^ι]→L[𝕜] G)
-          (E := (g : C(N, M)) *ᵖ (fun m ↦ V m [⋀^ι]→L[𝕜] G)) x (φ x)) x₀ ↔
-      ContMDiffAt I' (I'.prod 𝓘(𝕜, F [⋀^ι]→L[𝕜] G)) n
-        (fun x ↦ TotalSpace.mk' (F [⋀^ι]→L[𝕜] G)
-          (E := fun y ↦ ((g : C(N, M)) *ᵖ V) y [⋀^ι]→L[𝕜] G) x (φ x)) x₀ := by
-  have hlhs :
-      ContMDiffAt I' (I'.prod 𝓘(𝕜, F [⋀^ι]→L[𝕜] G)) n
-          (fun x ↦ TotalSpace.mk' (F [⋀^ι]→L[𝕜] G)
-            (E := (g : C(N, M)) *ᵖ (fun m ↦ V m [⋀^ι]→L[𝕜] G)) x (φ x)) x₀ ↔
-        ContMDiffAt I' 𝓘(𝕜, F [⋀^ι]→L[𝕜] G) n
-          (fun x ↦ (trivializationAt (F [⋀^ι]→L[𝕜] G) (fun m ↦ V m [⋀^ι]→L[𝕜] G) (g x₀)
-            (TotalSpace.mk' (F [⋀^ι]→L[𝕜] G)
-              (E := fun m ↦ V m [⋀^ι]→L[𝕜] G) (g x) (φ x))).2) x₀ := by
-    rw [Bundle.Pullback.contMDiffAt_iff (g : C(N, M)) g.contMDiff.contMDiffAt]
-    refine ⟨fun h ↦ (contMDiffAt_totalSpace_iff.1 h.2).2,
-      fun h ↦ ⟨contMDiffAt_id, contMDiffAt_totalSpace_iff.2 ⟨g.contMDiff.contMDiffAt, h⟩⟩⟩
-  have htriv :
-      (fun x ↦ (trivializationAt (F [⋀^ι]→L[𝕜] G) (fun m ↦ V m [⋀^ι]→L[𝕜] G) (g x₀)
-          (TotalSpace.mk' (F [⋀^ι]→L[𝕜] G)
-            (E := fun m ↦ V m [⋀^ι]→L[𝕜] G) (g x) (φ x))).2) =
-        (fun x ↦ (trivializationAt (F [⋀^ι]→L[𝕜] G)
-          (fun y ↦ ((g : C(N, M)) *ᵖ V) y [⋀^ι]→L[𝕜] G) x₀
-          (TotalSpace.mk' (F [⋀^ι]→L[𝕜] G)
-            (E := fun y ↦ ((g : C(N, M)) *ᵖ V) y [⋀^ι]→L[𝕜] G) x (φ x))).2) :=
-    funext fun x ↦ trivializationAt_pullbackContinuousAlternating_snd g (φ x)
-  rw [hlhs, contMDiffAt_section_iff x₀, htriv]
-
 variable (I I' n V G) in
 /-- Smooth sections of the pullback of `fun m ↦ V m [⋀^ι]→L[𝕜] G` along `g : C^n⟮I', N; I, M⟯`
 identify `C^n(N)`-linearly with smooth sections of the alternating-map bundle on the pullback
@@ -1049,11 +987,13 @@ def pullbackContinuousAlternatingEquiv (g : C^n⟮I', N; I, M⟯) (ι : Type*) [
   toFun φ :=
     { toFun := fun x ↦ φ x
       contMDiff_toFun := fun x₀ ↦
-        (contMDiffAt_pullbackContinuousAlternating_iff g φ x₀).1 (φ.contMDiff x₀) }
+        (TauCeti.contMDiffAt_pullbackContinuousAlternating_iff (g : C(N, M)) φ
+          g.contMDiff.contMDiffAt).1 (φ.contMDiff x₀) }
   invFun ψ :=
     { toFun := fun x ↦ ψ x
       contMDiff_toFun := fun x₀ ↦
-        (contMDiffAt_pullbackContinuousAlternating_iff g ψ x₀).2 (ψ.contMDiff x₀) }
+        (TauCeti.contMDiffAt_pullbackContinuousAlternating_iff (g : C(N, M)) ψ
+          g.contMDiff.contMDiffAt).2 (ψ.contMDiff x₀) }
   map_add' _ _ := rfl
   map_smul' f φ := by
     ext x v

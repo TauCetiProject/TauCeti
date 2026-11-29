@@ -181,6 +181,14 @@ private theorem toLieCochain_lieDeriv (k : ℕ) (a : Cₛ^∞⟮I; F, V⟯) (φ 
       ⁅A.sectionsEquiv.symm a, A.toLieCochain k φ⁆ := by
   simp [toLieCochain_def, lieDeriv]
 
+/-- `cochainEquiv` intertwines `A.lieDeriv` with the general Lie–Rinehart Lie derivative
+`TauCeti.LieRinehartAlgebra.lieDeriv` on `A.Sections`. -/
+theorem cochainEquiv_lieDeriv (k : ℕ) (a : Cₛ^∞⟮I; F, V⟯) (φ : Ω[k]) :
+    A.cochainEquiv k (A.lieDeriv k a φ) =
+      TauCeti.LieRinehartAlgebra.lieDeriv ℝ C^∞⟮I, M; ℝ⟯ A.Sections
+        (A.sectionsEquiv.symm a) (A.cochainEquiv k φ) := by
+  simp [lieDeriv]
+
 /-- `cochainEquiv` followed by `AlternatingMap.restrictScalars` intertwines `A.lieDeriv` with
 the Lie-algebra action `⁅·, ·⁆` on `ℝ`-multilinear Lie-algebra cochains. -/
 @[simp]
@@ -409,12 +417,10 @@ theorem lieDeriv_smul_left_succ {k : ℕ} (f : C^∞⟮I, M; ℝ⟯) (a : Cₛ^�
 `L_a (f • φ) = (ρ(a) f) • φ + f • L_a φ`. -/
 @[simp]
 theorem lieDeriv_smul_right (k : ℕ) (a : Cₛ^∞⟮I; F, V⟯) (f : C^∞⟮I, M; ℝ⟯) (φ : Ω[k]) :
-    A.lieDeriv k a (f • φ) = A.anchorDeriv a f • φ + f • A.lieDeriv k a φ := by
-  refine ContMDiffSection.eq_of_evalAlternating_eq <| AlternatingMap.ext fun s ↦ ?_
-  simp only [A.evalAlternating_lieDeriv, ContMDiffSection.evalAlternating_add,
-    ContMDiffSection.evalAlternating_smul, add_apply, smul_apply,
-    smul_eq_mul, A.anchorDeriv_mul_right, ← Finset.mul_sum]
-  ring
+    A.lieDeriv k a (f • φ) = A.anchorDeriv a f • φ + f • A.lieDeriv k a φ :=
+  (A.cochainEquiv k).injective <| by
+    rw [A.cochainEquiv_lieDeriv, map_smul, TauCeti.LieRinehartAlgebra.lieDeriv_smul_right,
+      A.lie_sectionsEquiv_symm, map_add, map_smul, map_smul, A.cochainEquiv_lieDeriv, add_comm]
 
 /-- Commutation of the Lie derivative with interior product:
 `ι_b (L_a φ) = L_a (ι_b φ) - ι_{[a, b]} φ`. -/
@@ -662,14 +668,6 @@ theorem extDeriv_smul_apply {k : ℕ} (f : C^∞⟮I, M; ℝ⟯) (φ : Ω[k]) (x
 
 /-! ### Comparison with general Lie–Rinehart operators -/
 
-/-- `cochainEquiv` intertwines `A.lieDeriv` with the general Lie–Rinehart Lie derivative
-`TauCeti.LieRinehartAlgebra.lieDeriv` on `A.Sections`. -/
-theorem cochainEquiv_lieDeriv (k : ℕ) (a : Cₛ^∞⟮I; F, V⟯) (φ : Ω[k]) :
-    A.cochainEquiv k (A.lieDeriv k a φ) =
-      TauCeti.LieRinehartAlgebra.lieDeriv ℝ C^∞⟮I, M; ℝ⟯ A.Sections
-        (A.sectionsEquiv.symm a) (A.cochainEquiv k φ) := by
-  simp [lieDeriv]
-
 /-- `cochainEquiv` intertwines `A.extDeriv` with the general Lie–Rinehart Chevalley–Eilenberg
 differential `TauCeti.LieRinehartAlgebra.extDeriv` on `A.Sections`. -/
 theorem cochainEquiv_extDeriv (k : ℕ) (φ : Ω[k]) :
@@ -684,9 +682,7 @@ theorem cochainEquiv_extDeriv (k : ℕ) (φ : Ω[k]) :
 theorem extDeriv_apply_eq_of_eventuallyEq {k : ℕ} {φ₁ φ₂ : Ω[k]} {x : M}
     (h : ∀ᶠ y in 𝓝 x, φ₁ y = φ₂ y) : A.extDeriv k φ₁ x = A.extDeriv k φ₂ x := by
   have hsub : A.extDeriv k φ₁ x - A.extDeriv k φ₂ x = A.extDeriv k (φ₁ - φ₂) x := by
-    ext v
-    rw [ContinuousAlternatingMap.sub_apply, map_sub]
-    rfl
+    rw [map_sub, ContMDiffSection.coe_sub, Pi.sub_apply]
   rw [← sub_eq_zero, hsub]
   ext v
   simp only [ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
@@ -756,14 +752,11 @@ private theorem evalAlternating_extDeriv_eq_restrict_of_eventuallyEq
     exact congrArg (φ (y : M)) (Subsingleton.elim _ _)
   | succ m =>
     rw [A.evalAlternating_extDeriv_succ, (A.restrict U).evalAlternating_extDeriv_succ,
-      ← ContMDiffMap.evalAlgHom_apply ℝ (x : M), ← ContMDiffMap.evalAlgHom_apply ℝ x,
-      map_add, map_add]
+      ← ContMDiffMap.evalAlgHom_apply ℝ (x : M), ← ContMDiffMap.evalAlgHom_apply ℝ x]
+    simp only [map_add, map_sum, map_zsmul]
     congr 1
     · -- Anchor branch: compare each `i`-th anchor derivative term via germ agreement.
-      rw [map_sum, map_sum]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [map_zsmul, map_zsmul]
-      congr 1
+      refine Finset.sum_congr rfl fun i _ ↦ congrArg _ ?_
       simp only [ContMDiffMap.evalAlgHom_apply]
       refine A.anchorDeriv_apply_eq_restrict_anchorDeriv_apply U (ht i).self_of_nhds ?_
       filter_upwards [Filter.eventually_all.2 ht] with y hy
@@ -771,12 +764,7 @@ private theorem evalAlternating_extDeriv_eq_restrict_of_eventuallyEq
         ContMDiffSection.restrictContinuousAlternatingLinearMap_apply, Function.comp_apply]
       exact congrArg (φ (y : M)) (funext fun j ↦ (hy (i.succAbove j)).symm)
     · -- Bracket branch: compare each `(i, j)`-th bracket term via bracket locality on `U`.
-      rw [map_sum, map_sum]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [map_sum, map_sum]
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [map_zsmul, map_zsmul]
-      congr 1
+      refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ congrArg _ ?_
       simp only [ContMDiffMap.evalAlgHom_apply, ContMDiffSection.evalAlternating_apply,
         ContMDiffSection.restrictContinuousAlternatingLinearMap_apply]
       refine congrArg (φ (x : M)) (funext fun r ↦ ?_)
@@ -784,7 +772,7 @@ private theorem evalAlternating_extDeriv_eq_restrict_of_eventuallyEq
       | zero =>
         exact (A.restrict_bracket_apply_eq_of_eventuallyEq U (ht i.castSucc) (ht j.succ)).symm
       | succ r =>
-        simp only [Matrix.cons_val_succ, Fin.removeNth]
+        simp only [Matrix.cons_val_succ, Fin.removeNth_apply]
         exact (ht _).self_of_nhds
 
 /-- Restricting cochains to an open subset `U` commutes with the Chevalley–Eilenberg differential
