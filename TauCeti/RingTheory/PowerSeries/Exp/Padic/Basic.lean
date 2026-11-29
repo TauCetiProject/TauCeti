@@ -29,15 +29,16 @@ closed disc `‖x‖ * c < p ^ (-1 / (p - 1))` and has a Gauss norm on `‖x‖ 
 without assuming `‖(1 : A)‖ = 1`; the same holds for `exp(xX) - 1`, whose Gauss norm is at most
 `p ^ (1 / (p - 1)) * ‖x‖ * c`.
 
-Over any normed commutative `ℚ_[p]`-algebra `A` with `‖(1 : A)‖ = 1`, `exp X` is restricted at
-`c ≥ 0` if and only if `c < p ^ (-1 / (p - 1))`; when in addition the norm is multiplicative,
-`exp(xX)` is restricted at `c ≥ 0` if and only if `‖x‖ * c < p ^ (-1 / (p - 1))`, and has a
-Gauss norm if and only if `‖x‖ * c ≤ p ^ (-1 / (p - 1))`. When `‖(1 : A)‖ = 1`, its Gauss norm is
-`1` on that closed disc. The strict radius condition includes the dyadic case: there it reads
-`‖x‖ * c < 1 / 2`. At the critical radius the weighted coefficients in degrees `p ^ k` have
-constant positive norm, proving failure of restrictedness. Both series nevertheless have a Gauss
-norm, i.e. bounded weighted coefficients, there: the exponential has one exactly on the closed
-disc `‖x‖ * c ≤ p ^ (-1 / (p - 1))`.
+Over any nontrivial normed commutative `ℚ_[p]`-algebra `A`, `exp X` is restricted at `c ≥ 0` if
+and only if `c < p ^ (-1 / (p - 1))`. Over any normed commutative `ℚ_[p]`-algebra `A` with
+multiplicative norm, `exp(xX)` is restricted at `c ≥ 0` if and only if
+`‖x‖ * c < p ^ (-1 / (p - 1))`, and has a Gauss norm if and only if
+`‖x‖ * c ≤ p ^ (-1 / (p - 1))`; when `‖(1 : A)‖ = 1`, its Gauss norm is `1` on that closed
+disc (which holds on `‖x‖ * c ≤ p ^ (-1 / (p - 1))` even without multiplicativity). The strict
+radius condition includes the dyadic case: there it reads `‖x‖ * c < 1 / 2`. At the critical
+radius, the weighted coefficients of `exp X` (when `A` is nontrivial), and of `exp(xX)` when the
+norm is multiplicative, have constant positive norm in degrees `p ^ k`, proving failure of
+restrictedness; `exp(xX)` and `exp(xX) - 1` nevertheless have a Gauss norm there.
 
 The same bounds hold for a finite combination `∑ aᵢ exp(xᵢX)` of such series, an exponential
 polynomial: it is restricted on every closed disc strictly inside the exponential discs of all
@@ -61,6 +62,16 @@ namespace PowerSeries
 
 open Filter Topology
 open TauCeti.PowerSeries
+
+/-- The closed p-adic exponential disc condition, rewritten as a geometric ratio at most one. -/
+theorem rpow_inv_mul_norm_mul_le_one {p : ℕ} [hp : Fact p.Prime] {A : Type*} [Norm A]
+    {x : A} {c : ℝ} (hxc : ‖x‖ * c ≤ (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹)) :
+    (p : ℝ) ^ ((p - 1 : ℝ)⁻¹) * ‖x‖ * c ≤ 1 := by
+  have hpos : 0 < (p : ℝ) ^ ((p - 1 : ℝ)⁻¹) :=
+    Real.rpow_pos_of_pos (by exact_mod_cast hp.out.pos) _
+  rw [Real.rpow_neg (by positivity : (0 : ℝ) ≤ p)] at hxc
+  simpa only [← mul_assoc, mul_inv_cancel₀ hpos.ne'] using
+    mul_le_mul_of_nonneg_left hxc hpos.le
 
 section SeminormedCommRing
 
@@ -116,17 +127,6 @@ theorem isRestricted_rescale_exp {A : Type*} [NormedCommRing A] [Algebra ℚ A]
     (tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity) hlt)
   filter_upwards [eventually_ge_atTop 1] with n hn
   exact norm_coeff_rescale_exp_mul_pow_le_of_ne_zero x hc (Nat.one_le_iff_ne_zero.mp hn)
-
-omit [Algebra ℚ A] [NormedAlgebra ℚ_[p] A] in
-/-- The closed p-adic exponential disc condition, rewritten as a geometric ratio at most one. -/
-private theorem rpow_inv_mul_norm_mul_le_one {x : A} {c : ℝ}
-    (hxc : ‖x‖ * c ≤ (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹)) :
-    (p : ℝ) ^ ((p - 1 : ℝ)⁻¹) * ‖x‖ * c ≤ 1 := by
-  have hpos : 0 < (p : ℝ) ^ ((p - 1 : ℝ)⁻¹) :=
-    Real.rpow_pos_of_pos (by exact_mod_cast hp.out.pos) _
-  rw [Real.rpow_neg (by positivity : (0 : ℝ) ≤ p)] at hxc
-  simpa only [← mul_assoc, mul_inv_cancel₀ hpos.ne'] using
-    mul_le_mul_of_nonneg_left hxc hpos.le
 
 /-- On the closed exponential disc, the weighted coefficients of `exp(xX)` are at most one. -/
 theorem norm_coeff_rescale_exp_mul_pow_le_one [NormOneClass A] {x : A} {c : ℝ} (hc : 0 ≤ c)
@@ -187,40 +187,53 @@ theorem gaussNorm_rescale_exp_sub_one_le {x : A} {c : ℝ} (hc : 0 ≤ c)
   exact ciSup_le (norm_coeff_rescale_exp_sub_one_mul_pow_le hc hxc)
 
 /-- Along the degrees `p ^ k`, the weighted coefficients of the exponential at its critical
-radius have constant positive norm. This is the obstruction to convergence at the boundary. -/
-theorem norm_coeff_exp_mul_pow_prime_pow [NormOneClass A] (k : ℕ) :
+radius have constant norm `p ^ (-(p - 1)⁻¹) * ‖(1 : A)‖`. When `A` is nontrivial, this is
+positive and obstructs convergence at the boundary. -/
+theorem norm_coeff_exp_mul_pow_prime_pow (k : ℕ) :
     ‖coeff (p ^ k) (exp A)‖ *
         ((p : ℝ) ^ (-(p - 1 : ℝ)⁻¹)) ^ (p ^ k) =
-      (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹) := by
-  rw [coeff_exp, ← RingHom.map_rat_algebraMap (algebraMap ℚ_[p] A), norm_algebraMap']
-  simpa using TauCeti.norm_inv_factorial_pow_prime_mul_rpow (p := p) (D := ℚ_[p]) k
+      (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹) * ‖(1 : A)‖ := by
+  rw [coeff_exp, ← RingHom.map_rat_algebraMap (algebraMap ℚ_[p] A),
+    Algebra.algebraMap_eq_smul_one, norm_smul, mul_right_comm]
+  simpa using congrArg (· * ‖(1 : A)‖)
+    (TauCeti.norm_inv_factorial_pow_prime_mul_rpow (p := p) (D := ℚ_[p]) k)
 
 end SeminormedCommRing
 
 section NormedCommRing
 
 variable {p : ℕ} [hp : Fact p.Prime] {A : Type*}
-  [NormedCommRing A] [NormOneClass A] [Algebra ℚ A] [NormedAlgebra ℚ_[p] A]
+  [NormedCommRing A] [Algebra ℚ A] [NormedAlgebra ℚ_[p] A]
 
 /-- The exact criterion for the p-adic exponential to be restricted at a nonnegative real radius:
-the case `x = 1` of `isRestricted_rescale_exp_iff` (requiring no multiplicativity of the norm). The
-boundary is excluded. -/
-theorem isRestricted_exp_iff {c : ℝ} (hc : 0 ≤ c) :
+the unscaled case `x = 1`, requiring neither multiplicativity of the norm nor `‖(1 : A)‖ = 1`.
+The boundary is excluded. -/
+theorem isRestricted_exp_iff [Nontrivial A] {c : ℝ} (hc : 0 ≤ c) :
     (exp A).IsRestricted c ↔ c < (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹) := by
-  refine ⟨fun hf ↦ ?_, fun h ↦ by
-    simpa using isRestricted_rescale_exp (A := A) (x := (1 : A)) hc (by simpa using h)⟩
-  by_contra hlt
-  have hle := not_lt.mp hlt
-  have hρ : 0 < (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹) :=
-    Real.rpow_pos_of_pos (by exact_mod_cast hp.out.pos) _
-  have hbound (k : ℕ) : (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹) ≤
-      ‖coeff (p ^ k) (exp A)‖ * c ^ (p ^ k) :=
-    (norm_coeff_exp_mul_pow_prime_pow (A := A) k).symm.trans_le
-      (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hρ.le hle _) (norm_nonneg _))
-  have hlim := ((isRestricted_iff' c _).mp hf).comp
-    (tendsto_pow_atTop_atTop_of_one_lt hp.out.one_lt)
-  obtain ⟨k, hk⟩ := (hlim.eventually (gt_mem_nhds hρ)).exists
-  exact (not_lt_of_ge (hbound k)) hk
+  refine ⟨fun hf ↦ ?_, fun h ↦ ?_⟩
+  · by_contra hlt
+    have hle := not_lt.mp hlt
+    have hρ : 0 < (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹) :=
+      Real.rpow_pos_of_pos (by exact_mod_cast hp.out.pos) _
+    have hpos : 0 < (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹) * ‖(1 : A)‖ :=
+      mul_pos hρ (norm_pos_iff.mpr one_ne_zero)
+    have hbound (k : ℕ) : (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹) * ‖(1 : A)‖ ≤
+        ‖coeff (p ^ k) (exp A)‖ * c ^ (p ^ k) :=
+      (norm_coeff_exp_mul_pow_prime_pow (A := A) k).symm.trans_le
+        (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hρ.le hle _) (norm_nonneg _))
+    have hlim := ((isRestricted_iff' c _).mp hf).comp
+      (tendsto_pow_atTop_atTop_of_one_lt hp.out.one_lt)
+    obtain ⟨k, hk⟩ := (hlim.eventually (gt_mem_nhds hpos)).exists
+    exact (not_lt_of_ge (hbound k)) hk
+  · have hq : (exp ℚ_[p]).IsRestricted c := by
+      simpa using isRestricted_rescale_exp (A := ℚ_[p]) (x := (1 : ℚ_[p])) hc (by simpa using h)
+    rw [isRestricted_iff'] at hq ⊢
+    have hnorm (n : ℕ) :
+        ‖coeff n (exp A)‖ * c ^ n = ‖(1 : A)‖ * (‖coeff n (exp ℚ_[p])‖ * c ^ n) := by
+      rw [coeff_exp, coeff_exp, ← RingHom.map_rat_algebraMap (algebraMap ℚ_[p] A),
+        Algebra.algebraMap_eq_smul_one, norm_smul]
+      ring
+    simpa only [hnorm, mul_zero] using hq.const_mul ‖(1 : A)‖
 
 section NormMulClass
 
@@ -236,9 +249,17 @@ theorem isRestricted_rescale_exp_iff {x : A} {c : ℝ} (hc : 0 ≤ c) :
   have hle := not_lt.mp hlt
   have hρ : 0 < (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹) :=
     Real.rpow_pos_of_pos (by exact_mod_cast hp.out.pos) _
+  have hne : (1 : A) ≠ 0 := by
+    rintro h
+    have hx0 : x = 0 := by simpa [h] using (mul_one x).symm
+    simp [hx0, hρ.not_ge] at hle
+  have h1 : ‖(1 : A)‖ = 1 :=
+    mul_left_cancel₀ (norm_ne_zero_iff.mpr hne) (by rw [← norm_mul, mul_one, mul_one])
+  have : NormOneClass A := ⟨h1⟩
   have hbound (k : ℕ) : (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹) ≤
       ‖coeff (p ^ k) (rescale x (exp A))‖ * c ^ (p ^ k) := by
     calc
+      _ = (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹) * ‖(1 : A)‖ := by rw [h1, mul_one]
       _ = ‖coeff (p ^ k) (exp A)‖ *
           ((p : ℝ) ^ (-(p - 1 : ℝ)⁻¹)) ^ (p ^ k) :=
         (norm_coeff_exp_mul_pow_prime_pow (A := A) k).symm

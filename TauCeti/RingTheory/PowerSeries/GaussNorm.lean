@@ -173,7 +173,7 @@ theorem hasGaussNorm_add (hc : 0 ≤ c) (hf : f.HasGaussNorm norm c)
 
 /-- Over an ultrametric ring, a weighted coefficient norm of a product is bounded by the largest
 weighted norm of the antidiagonal products. -/
-private theorem norm_coeff_mul_mul_pow_le_sup' (hc : 0 ≤ c) {m : ℕ}
+theorem norm_coeff_mul_mul_pow_le_sup' (hc : 0 ≤ c) {m : ℕ}
     (hne : (Finset.antidiagonal m).Nonempty) :
     ‖(f * g).coeff m‖ * c ^ m ≤ (Finset.antidiagonal m).sup' hne
       (fun p : ℕ × ℕ ↦ ‖f.coeff p.1 * g.coeff p.2‖ * c ^ m) := by

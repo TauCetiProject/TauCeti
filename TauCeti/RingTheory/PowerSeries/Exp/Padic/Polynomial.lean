@@ -84,16 +84,10 @@ theorem norm_coeff_coe_mul_rescale_exp_mul_pow_le {Q : A[X]} {ψ : A}
     {r M : ℝ} (hr : 0 ≤ r) (hQ : ∀ j, ‖Q.coeff j‖ * r ^ j ≤ M)
     (hψ : ‖ψ‖ * r ≤ (p : ℝ) ^ (-((p : ℝ) - 1)⁻¹)) (k : ℕ) :
     ‖coeff k ((Q : PowerSeries A) * rescale ψ (exp A))‖ * r ^ k ≤ M := by
-  have hpos : 0 < (p : ℝ) ^ ((p - 1 : ℝ)⁻¹) :=
-    Real.rpow_pos_of_pos (by exact_mod_cast hp.out.pos) _
-  have hratio : (p : ℝ) ^ ((p - 1 : ℝ)⁻¹) * ‖ψ‖ * r ≤ 1 := by
-    rw [Real.rpow_neg (by positivity : (0 : ℝ) ≤ p)] at hψ
-    simpa only [← mul_assoc, mul_inv_cancel₀ hpos.ne'] using mul_le_mul_of_nonneg_left hψ hpos.le
+  have hratio : (p : ℝ) ^ ((p - 1 : ℝ)⁻¹) * ‖ψ‖ * r ≤ 1 := rpow_inv_mul_norm_mul_le_one hψ
   have hne := Finset.HasAntidiagonal.nonempty_antidiagonal k
-  rw [coeff_mul]
-  refine (mul_le_mul_of_nonneg_right (hne.norm_sum_le_sup'_norm _) (pow_nonneg hr k)).trans ?_
-  rw [Finset.sup'_mul₀ (pow_nonneg hr k)]
-  refine Finset.sup'_le hne _ fun q hq ↦ ?_
+  refine (TauCeti.PowerSeries.norm_coeff_mul_mul_pow_le_sup' hr hne).trans
+    (Finset.sup'_le hne _ fun q hq ↦ ?_)
   rw [← Finset.mem_antidiagonal.mp hq, pow_add]
   rcases eq_or_ne q.2 0 with hq2 | hq2
   · simp only [hq2, coeff_zero_eq_constantCoeff, constantCoeff_rescale, constantCoeff_exp,
