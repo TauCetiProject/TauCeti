@@ -337,8 +337,9 @@ theorem bellmanEval_le_bellman (γ : ℝ≥0) (π : S → PMF A) (v : BoundedFn 
 /-! ### Values -/
 
 omit [Nonempty A] in
-/-- The value of a randomized stationary policy, the limit of the iterates of its evaluation
-operator from `0`. It is meaningful for `γ < 1`. -/
+/-- The value of a randomized stationary policy, defined with `limUnder` from the iterates of its
+evaluation operator from `0`. For `γ < 1` and a countable state space whose singletons are
+measurable, these iterates converge to it (`MDP.tendsto_iterate_bellmanEval`). -/
 def value (γ : ℝ≥0) (π : S → PMF A) : BoundedFn S :=
   limUnder atTop fun k ↦ (M.bellmanEval γ π)^[k] 0
 
