@@ -46,6 +46,15 @@ products of the frame with its image under `γ`.
 * `TauCeti.isHermitian_middleGram`: `middleGram N` is hermitian when `star N = N`.
 * `Matrix.frameGram_one`: the frame Gram matrix of `1` has the single entry `T z z`.
 * `TauCeti.det_eq_one_of_mem_besselU`: elements of the unipotent Bessel group have determinant `1`.
+* `TauCeti.apply_inl_of_mem_frameFixingSubgroup`, `TauCeti.apply_z_of_mem_frameFixingSubgroup`,
+  `TauCeti.apply_middle_middle_of_mem_besselU`: the entries of an element fixed by the frame and
+  by the levels.
+* `TauCeti.apply_eStar_of_mem_frameFixingSubgroup`: the rows at the `e*_c` of a frame-fixing
+  isometry are those of `1`.
+* `TauCeti.mul_apply_z_eStar_eq_zero_of_mem_frameFixingSubgroup`,
+  `TauCeti.apply_z_eStar_eq_zero_of_mem_frameFixingSubgroup`: for `T = diag(1_κ, -N)`, the entry
+  at `(z, e*_b)` of a frame-fixing isometry is killed by `N`, and is `0` when `N` is not a zero
+  divisor.
 
 ## References
 
@@ -271,6 +280,76 @@ theorem besselU0_le_frameFixingSubgroup : besselU0 ϱ T ≤ frameFixingSubgroup 
 theorem det_eq_one_of_mem_besselU {g : unitaryGroupOf (splitGram ϱ T)} (hg : g ∈ besselU ϱ T) :
     ((g : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).det = 1 :=
   ((mem_besselU ϱ T).mp hg).det_eq_one
+
+section Entries
+
+variable {ϱ T} {u : unitaryGroupOf (splitGram ϱ T)}
+
+/-- The columns at the `e_a` of a frame-fixing matrix are those of `1`. -/
+theorem apply_inl_of_mem_frameFixingSubgroup (hu : u ∈ frameFixingSubgroup ϱ T)
+    (i : BesselIndex ϱ κ) (a : Fin ϱ) :
+    ((u : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i (.inl a) =
+      (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i (.inl a) :=
+  (mem_frameFixingSubgroup ϱ T).mp hu i _ ⟨a.castSucc, besselFrame_castSucc a⟩
+
+/-- The column at `z` of a frame-fixing matrix is that of `1`. -/
+theorem apply_z_of_mem_frameFixingSubgroup (hu : u ∈ frameFixingSubgroup ϱ T)
+    (i : BesselIndex ϱ κ) :
+    ((u : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i
+        (BesselIndex.z ϱ κ) =
+      (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i (BesselIndex.z ϱ κ) :=
+  (mem_frameFixingSubgroup ϱ T).mp hu i _ ⟨Fin.last ϱ, besselFrame_last⟩
+
+/-- On the middle block, an element of `U` agrees with `1`: the middle indices share the level
+`ϱ`. -/
+theorem apply_middle_middle_of_mem_besselU (hu : u ∈ besselU ϱ T) (m m' : κ ⊕ Unit) :
+    ((u : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
+        (.inr (.inl m)) (.inr (.inl m')) =
+      (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) (.inr (.inl m)) (.inr (.inl m')) :=
+  ((mem_besselU ϱ T).mp hu).apply_of_eq (by simp only [splitLevel_middle])
+
+/-- **The rows at the `e*_c` of a frame-fixing isometry.** For an isometry `u` of the split form
+fixing the frame, the row of `u` at `e*_c` is that of `1`. In particular the column of `u` at
+`e*_b` has the entry `δ_{cb}` at `e*_c`. -/
+theorem apply_eStar_of_mem_frameFixingSubgroup (hu : u ∈ frameFixingSubgroup ϱ T) (c : Fin ϱ)
+    (j : BesselIndex ϱ κ) :
+    ((u : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
+        (.inr (.inr c)) j =
+      (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) (.inr (.inr c)) j := by
+  -- the entry `(e_c, j)` of `uᴴ G u = G`, where the column of `u` at `e_c` is that of `1`
+  have h := congrFun (congrFun (unitaryGroupOf.conjTranspose_mul_mul_cancel u) (.inl c)) j
+  rcases j with b | m | b
+  · exact apply_inl_of_mem_frameFixingSubgroup hu _ b
+  all_goals simpa [Matrix.mul_apply, Fintype.sum_sum_type, apply_inl_of_mem_frameFixingSubgroup hu,
+      Matrix.one_apply, apply_ite (star : R → R)] using h
+
+end Entries
+
+section MiddleGramEntries
+
+variable {ϱ} {N : R} {u : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))}
+
+/-- For an isometry `u` of the split form of `diag(1_κ, -N)` fixing the frame, the entry of `u` at
+`(z, e*_b)` is killed by `N`. -/
+theorem mul_apply_z_eStar_eq_zero_of_mem_frameFixingSubgroup
+    (hu : u ∈ frameFixingSubgroup ϱ (middleGram N)) (b : Fin ϱ) :
+    N * ((u : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
+        (BesselIndex.z ϱ κ) (.inr (.inr b)) = 0 := by
+  -- the entry `(z, e*_b)` of `uᴴ G u = G`, where the column of `u` at `z` is that of `1`
+  have h := congrFun (congrFun (unitaryGroupOf.conjTranspose_mul_mul_cancel u)
+    (BesselIndex.z ϱ κ)) (.inr (.inr b))
+  simpa [Matrix.mul_apply, Fintype.sum_sum_type, apply_z_of_mem_frameFixingSubgroup hu,
+    Matrix.one_apply, apply_ite (star : R → R)] using h
+
+/-- For an isometry `u` of the split form of `diag(1_κ, -N)` fixing the frame, the column of `u`
+at `e*_b` has the entry `0` at `z`, when `N` is not a zero divisor. -/
+theorem apply_z_eStar_eq_zero_of_mem_frameFixingSubgroup (hN : IsLeftRegular N)
+    (hu : u ∈ frameFixingSubgroup ϱ (middleGram N)) (b : Fin ϱ) :
+    ((u : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
+        (BesselIndex.z ϱ κ) (.inr (.inr b)) = 0 :=
+  hN ((mul_apply_z_eStar_eq_zero_of_mem_frameFixingSubgroup hu b).trans (mul_zero N).symm)
+
+end MiddleGramEntries
 
 end BesselSubgroups
 
