@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.LegendreSymbol.Basic
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Galois
 public import TauCeti.NumberTheory.DirichletCharacter.FrobeniusCoset
 public import TauCeti.NumberTheory.NumberField.SplitsCompletely.CMField
+import TauCeti.NumberTheory.NumberField.AutomorphismAction
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Frobenius.Coset
 import TauCeti.NumberTheory.NumberField.Cyclotomic.MaximalRealSubfield
 import TauCeti.NumberTheory.NumberField.Frobenius.Restriction
@@ -141,7 +142,7 @@ theorem ncard_primesOver_eq_two_of_auxiliary_congruences {N q d : ℕ} [NeZero N
   have : Q.LiesOver (Ideal.span {(d : ℤ)}) := LiesOver.trans Q P _
   have hstab : (complexConj E).restrictScalars ℚ ∈ MulAction.stabilizer (E ≃ₐ[ℚ] E)
       (Q.under (𝓞 E)) := by
-    rw [← Q.over_def P, MulAction.mem_stabilizer_iff, restrictScalars_smul_ideal]
+    rw [← Q.over_def P, MulAction.mem_stabilizer_iff, AlgEquiv.restrictScalars_smul_ideal]
     exact MulAction.mem_stabilizer_iff.mp h
   obtain ⟨i, hi⟩ := Q.exists_mem_frobeniusCoset_of_mem_stabilizer (N := N) hd E hstab
   exact f.map_neg_one_notMem_frobeniusCoset_of_quadraticChar hd hq h16 hodd (hdq ▸ hodd)

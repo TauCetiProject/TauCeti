@@ -40,8 +40,6 @@ element of the inertia group, which surjects onto the inertia group below
 * `NumberField.restrictNormal_smul_under`, `NumberField.restrictNormal_mem_stabilizer_under`:
   restriction to a normal intermediate extension commutes with contracting ideals, so it maps
   the stabilizer of a prime into the stabilizer of the contracted prime.
-* `NumberField.restrictScalars_smul_ideal`: restricting the scalars of an automorphism does not
-  change its action on ideals of the ring of integers.
 * `NumberField.image_restrictNormal_setOf_forall_quotient_mk_smul_eq_pow`: over a Galois
   extension, if some automorphism acts on residues by `x ↦ x ^ q`, the automorphisms doing so
   restrict onto those of a normal intermediate field doing so at the contracted prime.
@@ -112,22 +110,6 @@ theorem restrictNormal_mem_stabilizer_under {I : Ideal (𝓞 L)} {σ : L ≃ₐ[
   rw [MulAction.mem_stabilizer_iff, restrictNormal_smul_under, MulAction.mem_stabilizer_iff.mp hσ]
 
 end Tower
-
-section RestrictScalars
-
-variable {K F E : Type*} [Field K] [Field F] [Field E] [Algebra K F] [Algebra F E] [Algebra K E]
-  [IsScalarTower K F E]
-
-/-- Restricting the scalars of `σ ∈ Gal(E/F)` to a subfield `K` of `F` does not change its action
-on ideals of `𝓞 E`. -/
-@[simp]
-theorem restrictScalars_smul_ideal (σ : E ≃ₐ[F] E) (I : Ideal (𝓞 E)) :
-    σ.restrictScalars K • I = σ • I := by
-  simp only [Ideal.pointwise_smul_def]
-  refine congrArg (Ideal.map · I) (RingHom.ext fun x ↦ RingOfIntegers.ext ?_)
-  simp
-
-end RestrictScalars
 
 variable {K L : Type*} [Field K] [Field L] [NumberField K] [NumberField L] [Algebra K L]
   [IsGalois K L]
