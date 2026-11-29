@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 public import TauCeti.Analysis.PDE.SeibergWitten.Canonical.Line
-public import TauCeti.LinearAlgebra.CliffordAlgebra.HalfSpinor
+public import TauCeti.Analysis.PDE.Vortex.Deformation
 import TauCeti.Analysis.InnerProductSpace.Comass
 import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
 
@@ -143,16 +143,14 @@ omit [FiniteDimensional ℂ W] in variable (o ρ) in
 /-- The positive half-spinor `2(y₂ + i y₃) u₀ - 2(η₂ + i η₃) β₀` in `(u₀, β₀)`. -/
 def normalFrameSpinor (e : OrthonormalBasis (Fin 4) ℝ V) (u₀ : positiveHalfSpinors o ρ)
     (y η : EuclideanSpace ℝ (Fin 4)) : positiveHalfSpinors o ρ :=
-  ((2 : ℂ) * ((y 2 : ℂ) + (y 3 : ℂ) * I)) • u₀ -
-    ((2 : ℂ) * ((η 2 : ℂ) + (η 3 : ℂ) * I)) • pairedSpinor e u₀
+  Vortex.sectionCoeff y • u₀ - Vortex.sectionCoeff η • pairedSpinor e u₀
 
 omit [FiniteDimensional ℂ W] in
 /-- Definitional unfolding of `normalFrameSpinor`. -/
 theorem normalFrameSpinor_def (e : OrthonormalBasis (Fin 4) ℝ V) (u₀ : positiveHalfSpinors o ρ)
     (y η : EuclideanSpace ℝ (Fin 4)) :
     normalFrameSpinor o ρ e u₀ y η =
-      ((2 : ℂ) * ((y 2 : ℂ) + (y 3 : ℂ) * I)) • u₀ -
-        ((2 : ℂ) * ((η 2 : ℂ) + (η 3 : ℂ) * I)) • pairedSpinor e u₀ := (rfl)
+      Vortex.sectionCoeff y • u₀ - Vortex.sectionCoeff η • pairedSpinor e u₀ := (rfl)
 
 omit [FiniteDimensional ℂ W] in variable (o ρ) in
 /-- `normalFrameSpinor` is additive in `(y, η)`. -/
@@ -160,15 +158,15 @@ theorem normalFrameSpinor_add (e : OrthonormalBasis (Fin 4) ℝ V) (u₀ : posit
     (y₁ y₂ η₁ η₂ : EuclideanSpace ℝ (Fin 4)) :
     normalFrameSpinor o ρ e u₀ (y₁ + y₂) (η₁ + η₂) =
       normalFrameSpinor o ρ e u₀ y₁ η₁ + normalFrameSpinor o ρ e u₀ y₂ η₂ := by
-  simp only [normalFrameSpinor, PiLp.add_apply, ofReal_add]; module
+  simp only [normalFrameSpinor, map_add, add_smul]
+  abel
 
 omit [FiniteDimensional ℂ W] in variable (o ρ) in
 /-- `normalFrameSpinor` is `ℝ`-homogeneous in `(y, η)`. -/
 theorem normalFrameSpinor_smul (e : OrthonormalBasis (Fin 4) ℝ V) (u₀ : positiveHalfSpinors o ρ)
     (r : ℝ) (y η : EuclideanSpace ℝ (Fin 4)) :
     normalFrameSpinor o ρ e u₀ (r • y) (r • η) = r • normalFrameSpinor o ρ e u₀ y η := by
-  simp only [normalFrameSpinor, PiLp.smul_apply, smul_eq_mul, ofReal_mul]
-  rw [← Complex.coe_smul]; module
+  simp only [normalFrameSpinor, map_smul, smul_assoc, smul_sub]
 
 omit [FiniteDimensional ℂ W] in variable (o ρ) in
 /-- `normalFrameSpinor` maps `(0, 0)` to `0`. -/
@@ -239,10 +237,8 @@ omit [FiniteDimensional ℂ W] in variable (o ρ) in
 `finrank ℂ W⁺ = 2`, `Q v = -‖v‖²`, `c(v)† = -c(v)`, and `u₀` is a unit canonical spinor). -/
 def normalFrameNegSpinor (e : OrthonormalBasis (Fin 4) ℝ V) (u₀ : positiveHalfSpinors o ρ)
     (L A : EuclideanSpace ℝ (Fin 4)) : Module.End.eigenspace (ρ (chirality Q o)) (-1) :=
-  ((2 : ℂ) * ((L 2 : ℂ) + (L 3 : ℂ) * I)) •
-      halfSpinCliffordMul o ρ 1 (e 2) (positiveHalfSpinorsEquiv o ρ u₀) -
-    ((2 : ℂ) * ((A 2 : ℂ) + (A 3 : ℂ) * I)) •
-      halfSpinCliffordMul o ρ 1 (e 0) (positiveHalfSpinorsEquiv o ρ u₀)
+  Vortex.sectionCoeff L • halfSpinCliffordMul o ρ 1 (e 2) (positiveHalfSpinorsEquiv o ρ u₀) -
+    Vortex.sectionCoeff A • halfSpinCliffordMul o ρ 1 (e 0) (positiveHalfSpinorsEquiv o ρ u₀)
 
 omit [FiniteDimensional ℂ W] in
 /-- Definitional unfolding of `normalFrameNegSpinor`. -/
@@ -250,9 +246,8 @@ theorem normalFrameNegSpinor_def (e : OrthonormalBasis (Fin 4) ℝ V) (u₀ : po
     (L A : EuclideanSpace ℝ (Fin 4)) :
     let ePos := LinearEquiv.ofEq _ _ (positiveHalfSpinors_eq_eigenspace o ρ)
     normalFrameNegSpinor o ρ e u₀ L A =
-      ((2 : ℂ) * ((L 2 : ℂ) + (L 3 : ℂ) * I)) • halfSpinCliffordMul o ρ 1 (e 2) (ePos u₀) -
-        ((2 : ℂ) * ((A 2 : ℂ) + (A 3 : ℂ) * I)) •
-          halfSpinCliffordMul o ρ 1 (e 0) (ePos u₀) := (rfl)
+      Vortex.sectionCoeff L • halfSpinCliffordMul o ρ 1 (e 2) (ePos u₀) -
+        Vortex.sectionCoeff A • halfSpinCliffordMul o ρ 1 (e 0) (ePos u₀) := (rfl)
 
 omit [FiniteDimensional ℂ W] in variable (o ρ) in
 /-- `normalFrameNegSpinor` is additive in `(L, A)`. -/
@@ -260,15 +255,14 @@ theorem normalFrameNegSpinor_add (e : OrthonormalBasis (Fin 4) ℝ V) (u₀ : po
     (L₁ L₂ A₁ A₂ : EuclideanSpace ℝ (Fin 4)) :
     normalFrameNegSpinor o ρ e u₀ (L₁ + L₂) (A₁ + A₂) =
       normalFrameNegSpinor o ρ e u₀ L₁ A₁ + normalFrameNegSpinor o ρ e u₀ L₂ A₂ := by
-  simp only [normalFrameNegSpinor, PiLp.add_apply, ofReal_add]; module
+  simp only [normalFrameNegSpinor, map_add, add_smul]; abel
 
 omit [FiniteDimensional ℂ W] in variable (o ρ) in
 /-- `normalFrameNegSpinor` is `ℝ`-homogeneous in `(L, A)`. -/
 theorem normalFrameNegSpinor_smul (e : OrthonormalBasis (Fin 4) ℝ V) (u₀ : positiveHalfSpinors o ρ)
     (r : ℝ) (L A : EuclideanSpace ℝ (Fin 4)) :
     normalFrameNegSpinor o ρ e u₀ (r • L) (r • A) = r • normalFrameNegSpinor o ρ e u₀ L A := by
-  simp only [normalFrameNegSpinor, PiLp.smul_apply, smul_eq_mul, ofReal_mul]
-  rw [← Complex.coe_smul]; module
+  simp only [normalFrameNegSpinor, map_smul, smul_assoc, smul_sub]
 
 omit [FiniteDimensional ℂ W] in variable (o ρ) in
 /-- `normalFrameNegSpinor` maps `(0, 0)` to `0`. -/
@@ -277,7 +271,6 @@ omit [FiniteDimensional ℂ W] in variable (o ρ) in
   simp [normalFrameNegSpinor]
 
 section Equivs
-
 variable (o ρ) (hQ : ∀ v, Q v = -‖v‖ ^ 2) (hkl : 2 + 2 = finrank ℝ V)
   (he : e.toBasis.orientation = o) (h₀ : J (e 0) = e 1) (h₂₃ : J (e 2) = e 3)
   (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2)
@@ -296,13 +289,12 @@ private theorem normalDomainEquiv_left_inv
         -(⟪pairedSpinor e u₀, q.snd⟫_ℂ).re / 2,
         -(⟪pairedSpinor e u₀, q.snd⟫_ℂ).im / 2]) = p := by
   have horth := inner_pairedSpinor_eq_zero_of_cliffordProjection_apply_eq_self hQ h₀ h₂₃ hρ hu₀
-  have hβ₀₁ : ‖pairedSpinor e u₀‖ = 1 := norm_pairedSpinor_eq_one hQ hρ hu₀₁
-  have h₁ : ⟪u₀, normalFrameSpinor o ρ e u₀ p.fst p.snd⟫_ℂ =
-      (2 : ℂ) * (p.fst 2 + p.fst 3 * I) := by
+  have hβ₀₁ := norm_pairedSpinor_eq_one (e := e) hQ hρ hu₀₁
+  have h₁ : ⟪u₀, normalFrameSpinor o ρ e u₀ p.fst p.snd⟫_ℂ = Vortex.sectionCoeff p.fst := by
     rw [normalFrameSpinor, sub_eq_add_neg, ← neg_smul,
       inner_smul_add_smul_of_inner_eq_zero_left hu₀₁ horth]
   have h₂' : ⟪pairedSpinor e u₀, normalFrameSpinor o ρ e u₀ p.fst p.snd⟫_ℂ =
-      -((2 : ℂ) * (p.snd 2 + p.snd 3 * I)) := by
+      -Vortex.sectionCoeff p.snd := by
     rw [normalFrameSpinor, sub_eq_add_neg, ← neg_smul,
       inner_smul_add_smul_of_inner_eq_zero_right hβ₀₁ horth]
   have he_ite := orthonormal_iff_ite.1 e.orthonormal
@@ -362,7 +354,7 @@ theorem alternatingFormInner_normalFrameForm_add_norm_sq_normalFrameSpinor_div_f
     alternatingFormInner V 1 (normalFrameForm e y η) (normalFrameForm e y η) +
         ‖normalFrameSpinor o ρ e u₀ y η‖ ^ 2 / 4 = ‖y‖ ^ 2 + ‖η‖ ^ 2 := by
   have horth := inner_pairedSpinor_eq_zero_of_cliffordProjection_apply_eq_self hQ h₀ h₂₃ hρ hu₀
-  have hβ₀₁ : ‖pairedSpinor e u₀‖ = 1 := norm_pairedSpinor_eq_one hQ hρ hu₀₁
+  have hβ₀₁ := norm_pairedSpinor_eq_one (e := e) hQ hρ hu₀₁
   have hform : alternatingFormInner V 1 (normalFrameForm e y η) (normalFrameForm e y η) =
       η 0 ^ 2 + η 1 ^ 2 + y 0 ^ 2 + y 1 ^ 2 := by
     have hnf : normalFrameForm e y η = ContinuousAlternatingMap.ofSubsingletonLIE (0 : Fin 1)
@@ -375,10 +367,9 @@ theorem alternatingFormInner_normalFrameForm_add_norm_sq_normalFrameSpinor_div_f
       innerSL_apply_norm, e.repr.symm.norm_map, EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_four]
     simp
   rw [hform, normalFrameSpinor, sub_eq_add_neg, ← neg_smul,
-    norm_smul_add_smul_sq_of_inner_eq_zero hu₀₁ hβ₀₁ horth,
-    ← normSq_eq_norm_sq, ← normSq_eq_norm_sq, EuclideanSpace.real_norm_sq_eq y,
-    EuclideanSpace.real_norm_sq_eq η, Fin.sum_univ_four, Fin.sum_univ_four]
-  simp [normSq_apply]; ring
+    norm_smul_add_smul_sq_of_inner_eq_zero hu₀₁ hβ₀₁ horth, ← normSq_eq_norm_sq,
+    ← normSq_eq_norm_sq, EuclideanSpace.real_norm_sq_eq y, EuclideanSpace.real_norm_sq_eq η,
+    Fin.sum_univ_four, Fin.sum_univ_four]; simp [normSq_apply]; ring
 
 /-- Weighted component norm identity for `normalDomainEquiv`:
 `‖b‖² + ‖ζ‖² / 4 = ‖y‖² + ‖η‖²`. -/
@@ -414,14 +405,18 @@ private theorem normalTargetEquiv_left_inv
     rw [normalFrameSelfDual_eq_sum]
     exact b.orthonormal.inner_right_fintype ![p.fst.ofLp 1, p.snd.ofLp 0, p.snd.ofLp 1] i
   have hw₂₀ := inner_halfSpinCliffordMul_two_zero hQ h₀ h₂₃ hρ hu₀
+  have hnorm (k : Fin 4) :
+      ‖halfSpinCliffordMul o ρ 1 (e k) (positiveHalfSpinorsEquiv o ρ u₀)‖ = 1 := by
+    rw [norm_halfSpinCliffordMul o hQ hρ, e.orthonormal.1 k, one_mul]
+    simpa [LinearEquiv.coe_ofEq_apply] using hu₀₁
   have h₂' : ⟪halfSpinCliffordMul o ρ 1 (e 2) (positiveHalfSpinorsEquiv o ρ u₀),
-        normalFrameNegSpinor o ρ e u₀ p.fst p.snd⟫_ℂ = (2 : ℂ) * (p.fst 2 + p.fst 3 * I) := by
-    rw [normalFrameNegSpinor, sub_eq_add_neg, ← neg_smul, inner_smul_add_smul_of_inner_eq_zero_left
-      (norm_halfSpinCliffordMul_ofEq_eq_one hQ hρ (e.orthonormal.1 2) hu₀₁) hw₂₀]
+        normalFrameNegSpinor o ρ e u₀ p.fst p.snd⟫_ℂ = Vortex.sectionCoeff p.fst := by
+    rw [normalFrameNegSpinor, sub_eq_add_neg, ← neg_smul,
+      inner_smul_add_smul_of_inner_eq_zero_left (hnorm 2) hw₂₀]
   have h₀' : ⟪halfSpinCliffordMul o ρ 1 (e 0) (positiveHalfSpinorsEquiv o ρ u₀),
-        normalFrameNegSpinor o ρ e u₀ p.fst p.snd⟫_ℂ = -((2 : ℂ) * (p.snd 2 + p.snd 3 * I)) := by
-    rw [normalFrameNegSpinor, sub_eq_add_neg, ← neg_smul, inner_smul_add_smul_of_inner_eq_zero_right
-      (norm_halfSpinCliffordMul_ofEq_eq_one hQ hρ (e.orthonormal.1 0) hu₀₁) hw₂₀]
+        normalFrameNegSpinor o ρ e u₀ p.fst p.snd⟫_ℂ = -Vortex.sectionCoeff p.snd := by
+    rw [normalFrameNegSpinor, sub_eq_add_neg, ← neg_smul,
+      inner_smul_add_smul_of_inner_eq_zero_right (hnorm 0) hw₂₀]
   simp only [normalTargetInv]
   refine Prod.ext ?_ ?_
   · ext i; fin_cases i <;> [simp; simpa [b] using hsd 0; simp [h₂']; simp [h₂']]
@@ -485,8 +480,7 @@ def normalTargetEquiv :
 
 /-- Weighted component norm identity for `normalTargetEquiv`:
 `f² + ‖τ‖² + ‖ν‖² / 4 = ‖L‖² + ‖A‖²`. -/
-theorem sq_add_norm_sq_add_norm_sq_div_four_normalTargetEquiv
-    (L A : EuclideanSpace ℝ (Fin 4)) :
+theorem sq_add_norm_sq_add_norm_sq_div_four_normalTargetEquiv (L A : EuclideanSpace ℝ (Fin 4)) :
     let q := normalTargetEquiv o ρ hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ (L, A)
     q.fst ^ 2 + ‖q.snd.fst‖ ^ 2 + ‖q.snd.snd‖ ^ 2 / 4 = ‖L‖ ^ 2 + ‖A‖ ^ 2 := by
   intro q
@@ -500,15 +494,17 @@ theorem sq_add_norm_sq_add_norm_sq_div_four_normalTargetEquiv
           halfSpinCliffordMul o ρ 1 (e 2) (positiveHalfSpinorsEquiv o ρ u₀) +
         ((-2 : ℂ) * (A 2 + A 3 * I)) •
           halfSpinCliffordMul o ρ 1 (e 0) (positiveHalfSpinorsEquiv o ρ u₀) := by
-    simp only [q, normalTargetEquiv_apply, normalFrameNegSpinor]; module
-  rw [show q.fst = L 0 from rfl, hq1, hq2, norm_smul_add_smul_sq_of_inner_eq_zero
-      (norm_halfSpinCliffordMul_ofEq_eq_one hQ hρ (e.orthonormal.1 2) hu₀₁)
-      (norm_halfSpinCliffordMul_ofEq_eq_one hQ hρ (e.orthonormal.1 0) hu₀₁)
+    simp only [q, normalTargetEquiv_apply, normalFrameNegSpinor, Vortex.sectionCoeff_apply]; module
+  have hnorm (k : Fin 4) :
+      ‖halfSpinCliffordMul o ρ 1 (e k) (positiveHalfSpinorsEquiv o ρ u₀)‖ = 1 := by
+    rw [norm_halfSpinCliffordMul o hQ hρ, e.orthonormal.1 k, one_mul]
+    simpa [LinearEquiv.coe_ofEq_apply] using hu₀₁
+  rw [show q.fst = L 0 from rfl, hq1, hq2,
+    norm_smul_add_smul_sq_of_inner_eq_zero (hnorm 2) (hnorm 0)
       (inner_halfSpinCliffordMul_two_zero hQ h₀ h₂₃ hρ hu₀),
     ← normSq_eq_norm_sq, ← normSq_eq_norm_sq, EuclideanSpace.real_norm_sq_eq L,
     EuclideanSpace.real_norm_sq_eq A, Fin.sum_univ_four, Fin.sum_univ_four]
   simp [normSq_apply]; ring
-
 end Equivs
 end Intertwiners
 end TauCeti.SeibergWitten

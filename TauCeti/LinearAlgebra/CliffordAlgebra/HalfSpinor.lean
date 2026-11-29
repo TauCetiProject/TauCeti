@@ -77,6 +77,8 @@ products. Consequently `ρ(x* x) = det(ρ x)` on `W^ε`.
   `CliffordAlgebra.map_star_mul_self_apply_of_mem_even` state both on vectors.
 * `CliffordAlgebra.map_ι_apply_mem_eigenspace_chirality_neg`: `c(v)` maps the `ε`-eigenspace of
   `Γ` into the `-ε`-eigenspace.
+* `CliffordAlgebra.norm_halfSpinCliffordMul`: `‖halfSpinCliffordMul o ρ ε v ψ‖ = ‖v‖ * ‖ψ‖`
+  when `Q v = -‖v‖²` and generators are skew-adjoint.
 * `Orientation.ι_apply_bivectorExterior_apply_of_hodgeStar_eq_self`:
   `c(v) c₂(β) ψ = -2 c(v ⌟ β) ψ` for a positive half-spinor `ψ` and a self-dual `β`, where
   `v ⌟ β` is `TauCeti.twoVectorContraction β v`.
@@ -325,6 +327,16 @@ theorem coe_halfSpinCliffordMul_apply_apply (ε : ℂ) (v : V)
     (ψ : eigenspace (ρ (chirality Q o)) ε) :
     (halfSpinCliffordMul o ρ ε v ψ : W) = ρ (ι Q v) ψ :=
   (rfl)
+
+/-- For the negative-definite form `Q v = -‖v‖²` and skew-adjoint generators, chiral Clifford
+multiplication scales norms by `‖v‖`: `‖halfSpinCliffordMul o ρ ε v ψ‖ = ‖v‖ * ‖ψ‖`. -/
+theorem norm_halfSpinCliffordMul {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W]
+    [FiniteDimensional ℂ W] {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
+    (hρ : ∀ w, LinearMap.adjoint (ρ (ι Q w)) = -ρ (ι Q w)) (ε : ℂ) (v : V)
+    (ψ : eigenspace (ρ (chirality Q o)) ε) :
+    ‖halfSpinCliffordMul o ρ ε v ψ‖ = ‖v‖ * ‖ψ‖ := by
+  rw [← Submodule.norm_coe, coe_halfSpinCliffordMul_apply_apply, norm_map_ι_apply hQ hρ,
+    Submodule.norm_coe]
 
 /-- **Clifford multiplication by a vector after a self-dual two-form**: on a positive half-spinor
 `ψ`, `c(v) c₂(β) ψ = -2 c(v ⌟ β) ψ` for self-dual `β`. Indeed `c(v) ψ` is a negative half-spinor,

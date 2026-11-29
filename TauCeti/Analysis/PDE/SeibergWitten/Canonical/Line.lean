@@ -120,9 +120,8 @@ The formulas for Clifford multiplication on any eigenvector of `c₂(ω)`, in pa
   `TauCeti.SeibergWitten.smul_quadraticTwoFormPolar_smul_smul_of_cliffordProjection_apply_eq_self`,
   and `TauCeti.SeibergWitten.smul_quadraticTwoFormPolar_smul_pairedSpinor`: frame coordinates,
   diagonal, and cross-term polarization identities along `(u₀, β₀)`.
-* `TauCeti.SeibergWitten.norm_halfSpinCliffordMul_ofEq_eq_one`,
-  `TauCeti.SeibergWitten.inner_halfSpinCliffordMul_two_zero`, and
-  `TauCeti.SeibergWitten.eq_inner_halfSpinCliffordMul`: unit norms, orthogonality, and expansion
+* `TauCeti.SeibergWitten.inner_halfSpinCliffordMul_two_zero` and
+  `TauCeti.SeibergWitten.eq_inner_halfSpinCliffordMul`: orthogonality and expansion
   along the `W⁻` frame `(c(e₂) u₀, c(e₀) u₀)`.
 
 ## References
@@ -486,26 +485,20 @@ end PairedSpinor
 end CanonicalEigenspace
 
 /-! ### Half-spinor frames and quadratic two-form polarization along `(u₀, β₀)` -/
-
 section SpinorFrame
-
 open Complex
 open scoped ComplexConjugate
-
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (finrank ℝ V = 4)]
   {Q : QuadraticForm ℝ V} {o : Orientation ℝ V (Fin 4)}
   {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
   {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
   {e : OrthonormalBasis (Fin 4) ℝ V} {J : AlmostComplexStructure V}
   (hQ : ∀ v, Q v = -‖v‖ ^ 2)
-
 attribute [local instance] finiteDimensional_of_finrank_four
-
 include hQ
 
 /-- Polarization of `quadraticTwoForm` along a unit canonical spinor `u₀`:
-`(√2 / 4) • quadraticTwoFormPolar o ρ hkl (α • u₀) (δα • u₀)` equals
-`(Re(conj α * δα) / 4) • ω_u`. -/
+`(√2 / 4) • quadraticTwoFormPolar o ρ hkl (α • u₀) (δα • u₀) = (Re(conj α * δα) / 4) • ω_u`. -/
 theorem smul_quadraticTwoFormPolar_smul_smul_of_cliffordProjection_apply_eq_self
     {hkl : 2 + 2 = finrank ℝ V} (hω : o.hodgeStar hkl J.kahlerForm = J.kahlerForm)
     (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2)
@@ -517,14 +510,12 @@ theorem smul_quadraticTwoFormPolar_smul_smul_of_cliffordProjection_apply_eq_self
       (‖c‖ ^ 2 / 8) • (J.kahlerSelfDual o hkl hω : ⋀[ℝ]^2 V) := by
     rw [coe_quadraticTwoForm_of_cliffordProjection_apply_eq_self o hQ hkl hω h₂ hρ
       (by rw [map_smul, hu₀]), norm_smul, hu₀₁, mul_one,
-      AlmostComplexStructure.coe_kahlerSelfDual, smul_smul, smul_smul]
-    congr 1; ring
+      AlmostComplexStructure.coe_kahlerSelfDual, smul_smul, smul_smul]; congr 1; ring
   have hpol : quadraticTwoFormPolar o ρ hkl (α • u₀) (δα • u₀) =
       quadraticTwoForm o ρ hkl ((α + δα) • u₀) -
         quadraticTwoForm o ρ hkl (α • u₀) - quadraticTwoForm o ρ hkl (δα • u₀) := by
     rw [add_smul, quadraticTwoForm_add]; abel
-  apply Subtype.ext
-  rw [hpol]
+  apply Subtype.ext; rw [hpol]
   simp only [smul_sub, Submodule.coe_sub, Submodule.coe_smul, hq, ← sub_smul]; congr 1
   simp [← normSq_eq_norm_sq, normSq_apply]; ring
 
@@ -548,24 +539,20 @@ theorem bivectorExterior_kahlerForm_pairedSpinor {u₀ : positiveHalfSpinors o �
     rw [ι_three_apply_pairedSpinor_of_cliffordProjection_apply_eq_self hQ h₀ h₂₃ hu₀,
       map_smul, ← coe_pairedSpinor]
   rw [AlmostComplexStructure.bivectorExterior_kahlerForm hQ h₀ h₂₃]
-  simp only [map_add, map_mul, LinearMap.add_apply, mul_apply_eq_comp, ha, hb]
-  module
+  simp only [map_add, map_mul, LinearMap.add_apply, mul_apply_eq_comp, ha, hb]; module
 
 /-- The canonical Kähler Clifford projection annihilates `pairedSpinor e u₀`. -/
-@[simp]
-theorem cliffordProjection_pairedSpinor {u₀ : positiveHalfSpinors o ρ}
+@[simp] theorem cliffordProjection_pairedSpinor {u₀ : positiveHalfSpinors o ρ}
     (hu₀ : cliffordProjection o ρ J.kahlerForm u₀ = u₀) :
     cliffordProjection o ρ J.kahlerForm (pairedSpinor e u₀) = 0 :=
   cliffordProjection_apply_eq_zero_of_bivectorExterior_apply o ρ
     (bivectorExterior_kahlerForm_pairedSpinor hQ h₀ h₂₃ hu₀)
 
 /-- The complementary Kähler Clifford projection fixes `pairedSpinor e u₀`. -/
-@[simp]
-theorem cliffordProjection_neg_pairedSpinor {u₀ : positiveHalfSpinors o ρ}
+@[simp] theorem cliffordProjection_neg_pairedSpinor {u₀ : positiveHalfSpinors o ρ}
     (hu₀ : cliffordProjection o ρ J.kahlerForm u₀ = u₀) :
     cliffordProjection o ρ (-J.kahlerForm) (pairedSpinor e u₀) = pairedSpinor e u₀ := by
-  rw [cliffordProjection_neg_apply,
-    cliffordProjection_pairedSpinor hQ h₀ h₂₃ hu₀, sub_zero]
+  rw [cliffordProjection_neg_apply, cliffordProjection_pairedSpinor hQ h₀ h₂₃ hu₀, sub_zero]
 
 include hkl he in
 /-- Orthogonal decomposition of any `ζ ∈ W⁺` along the orthonormal frame `(u₀, β₀)`. -/
@@ -584,8 +571,7 @@ theorem eq_inner_smul_add_inner_pairedSpinor_smul
   rw [cliffordProjection_neg_apply] at hβ; rw [← hα, ← hβ]; abel
 
 include hkl in
-/-- **The quadratic term along `e₀ ∧ e₁`**: for a unit canonical spinor `u₀` with paired spinor
-`β₀`, `⟪q'(α u₀, f u₀ + g β₀), e₀ ∧ e₁⟫ = Re(conj α f) / 2`. -/
+/-- **Quadratic term along `e₀ ∧ e₁`**: `⟪q'(α u₀, f u₀ + g β₀), e₀ ∧ e₁⟫ = Re(conj α f) / 2`. -/
 theorem inner_quadraticTwoFormPolar_ιMulti_zero_one
     (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)) {u₀ : positiveHalfSpinors o ρ}
     (hu₀ : cliffordProjection o ρ J.kahlerForm u₀ = u₀) (hu₀₁ : ‖u₀‖ = 1) (α f g : ℂ) :
@@ -594,14 +580,11 @@ theorem inner_quadraticTwoFormPolar_ιMulti_zero_one
   have h0 := inner_pairedSpinor_eq_zero_of_cliffordProjection_apply_eq_self hQ h₀ h₂₃ hρ hu₀
   rw [inner_quadraticTwoFormPolar_eq_re_inner o hQ hkl hρ, map_smul,
     cliffordRestriction_ιMulti_zero_one_apply_of_cliffordProjection_apply_eq_self hQ h₀ h₂₃ hu₀,
-    inner_add_left,
-    inner_smul_left, inner_smul_left, inner_smul_right, inner_smul_right,
-    inner_self_eq_norm_sq_to_K, hu₀₁, ← inner_conj_symm, h0]
-  simp [mul_comm]
+    inner_add_left, inner_smul_left, inner_smul_left, inner_smul_right, inner_smul_right,
+    inner_self_eq_norm_sq_to_K, hu₀₁, ← inner_conj_symm, h0]; simp [mul_comm]
 
 include hkl in
-/-- **The quadratic term along `e₀ ∧ e₂`**: for a unit canonical spinor `u₀` with paired spinor
-`β₀`, `⟪q'(α u₀, f u₀ + g β₀), e₀ ∧ e₂⟫ = Im(α conj g) / 2`. -/
+/-- **Quadratic term along `e₀ ∧ e₂`**: `⟪q'(α u₀, f u₀ + g β₀), e₀ ∧ e₂⟫ = Im(α conj g) / 2`. -/
 theorem inner_quadraticTwoFormPolar_ιMulti_zero_two
     (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)) {u₀ : positiveHalfSpinors o ρ}
     (hu₀ : cliffordProjection o ρ J.kahlerForm u₀ = u₀) (hu₀₁ : ‖u₀‖ = 1) (α f g : ℂ) :
@@ -612,12 +595,10 @@ theorem inner_quadraticTwoFormPolar_ιMulti_zero_two
   rw [inner_quadraticTwoFormPolar_eq_re_inner o hQ hkl hρ, map_smul,
     cliffordRestriction_ιMulti_zero_two_apply hQ, inner_add_left,
     inner_smul_left, inner_smul_left, inner_smul_right, inner_smul_right, inner_smul_right,
-    inner_smul_right, inner_self_eq_norm_sq_to_K, h1, h0]
-  simp [mul_comm]
+    inner_smul_right, inner_self_eq_norm_sq_to_K, h1, h0]; simp [mul_comm]
 
 include hkl in
-/-- **The quadratic term along `e₀ ∧ e₃`**: for a unit canonical spinor `u₀` with paired spinor
-`β₀`, `⟪q'(α u₀, f u₀ + g β₀), e₀ ∧ e₃⟫ = Re(α conj g) / 2`. -/
+/-- **Quadratic term along `e₀ ∧ e₃`**: `⟪q'(α u₀, f u₀ + g β₀), e₀ ∧ e₃⟫ = Re(α conj g) / 2`. -/
 theorem inner_quadraticTwoFormPolar_ιMulti_zero_three
     (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)) {u₀ : positiveHalfSpinors o ρ}
     (hu₀ : cliffordProjection o ρ J.kahlerForm u₀ = u₀) (hu₀₁ : ‖u₀‖ = 1) (α f g : ℂ) :
@@ -627,14 +608,12 @@ theorem inner_quadraticTwoFormPolar_ιMulti_zero_three
   have h1 : ‖pairedSpinor e u₀‖ = 1 := norm_pairedSpinor_eq_one hQ hρ hu₀₁
   rw [inner_quadraticTwoFormPolar_eq_re_inner o hQ hkl hρ, map_smul,
     cliffordRestriction_ιMulti_zero_three_apply_of_cliffordProjection_apply_eq_self hQ h₀ h₂₃ hu₀,
-    inner_add_left,
-    inner_smul_left, inner_smul_left, inner_smul_right, inner_smul_right,
-    inner_self_eq_norm_sq_to_K, h1, h0]
-  simp [mul_comm]
+    inner_add_left, inner_smul_left, inner_smul_left, inner_smul_right, inner_smul_right,
+    inner_self_eq_norm_sq_to_K, h1, h0]; simp [mul_comm]
 
 include hkl he in
-/-- **Cross-term polarization identity**: `(√2 / 4) q'(α u₀, β β₀)` lies in the anti-`J`-invariant
-plane `span(ρ₁, ρ₂)` with coefficients `(-Im(conj α * β) / 4, Re(conj α * β) / 4)`. -/
+/-- **Cross-term polarization identity**: `(√2 / 4) q'(α u₀, β β₀)` lies in `span(ρ₁, ρ₂)` with
+coefficients `(-Im(conj α * β) / 4, Re(conj α * β) / 4)`. -/
 theorem smul_quadraticTwoFormPolar_smul_pairedSpinor
     (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)) {u₀ : positiveHalfSpinors o ρ}
     (hu₀ : cliffordProjection o ρ J.kahlerForm u₀ = u₀) (hu₀₁ : ‖u₀‖ = 1) (α β : ℂ) :
@@ -647,8 +626,8 @@ theorem smul_quadraticTwoFormPolar_smul_pairedSpinor
   have hω : ⟪J.kahlerSelfDual o hkl hω_sd, q⟫ = 0 := by
     rw [AlmostComplexStructure.kahlerSelfDual_eq_selfDualWedge he h₀ h₂₃ hω_sd,
       o.inner_selfDualWedge_left hkl q]
-    dsimp only [q]; rw [hq, inner_quadraticTwoFormPolar_ιMulti_zero_one hQ hkl h₀ h₂₃ hρ hu₀ hu₀₁]
-    simp
+    dsimp only [q]
+    rw [hq, inner_quadraticTwoFormPolar_ιMulti_zero_one hQ hkl h₀ h₂₃ hρ hu₀ hu₀₁]; simp
   have hρ₁ : ⟪AlmostComplexStructure.antiInvariantSelfDual₁ o e hkl, q⟫ =
       √2 * ((α * conj β).im / 2) := by
     rw [AlmostComplexStructure.antiInvariantSelfDual₁_eq_selfDualWedge,
@@ -663,21 +642,9 @@ theorem smul_quadraticTwoFormPolar_smul_pairedSpinor
   have hre : (α * conj β).re = (conj α * β).re := by simp [mul_comm]
   conv_lhs => rw [AlmostComplexStructure.eq_inner_kahlerSelfDual_add_antiInvariantSelfDual
     (e := e) (he := he) (h₀ := h₀) (h₂ := h₂₃) hω_sd q]
-  rw [hω, hρ₁, hρ₂, him, hre, zero_smul, zero_add, smul_add, smul_smul, smul_smul]
-  congr 2
+  rw [hω, hρ₁, hρ₂, him, hre, zero_smul, zero_add, smul_add, smul_smul, smul_smul]; congr 2
   · linear_combination -((conj α * β).im / 8) * Real.mul_self_sqrt zero_le_two
   · linear_combination ((conj α * β).re / 8) * Real.mul_self_sqrt zero_le_two
-
-omit h₀ h₂₃ in
-/-- Clifford multiplication by a unit vector `v` maps a unit positive half-spinor `u₀` to a unit
-negative half-spinor. -/
-theorem norm_halfSpinCliffordMul_ofEq_eq_one
-    (hρ : ∀ w, LinearMap.adjoint (ρ (ι Q w)) = -ρ (ι Q w)) {v : V} (hv : ‖v‖ = 1)
-    {u₀ : positiveHalfSpinors o ρ} (hu₀₁ : ‖u₀‖ = 1) :
-    ‖halfSpinCliffordMul o ρ 1 v
-        (LinearEquiv.ofEq _ _ (positiveHalfSpinors_eq_eigenspace o ρ) u₀)‖ = 1 := by
-  rw [← Submodule.norm_coe, coe_halfSpinCliffordMul_apply_apply, norm_map_ι_apply hQ hρ, hv,
-    one_mul, LinearEquiv.coe_ofEq_apply, Submodule.norm_coe, hu₀₁]
 
 /-- The negative half-spinors `c(e₂) u₀` and `c(e₀) u₀` are orthogonal in `W⁻`. -/
 theorem inner_halfSpinCliffordMul_two_zero (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
@@ -690,8 +657,7 @@ theorem inner_halfSpinCliffordMul_two_zero (hρ : ∀ v, LinearMap.adjoint (ρ (
     coe_halfSpinCliffordMul_apply_apply, LinearEquiv.coe_ofEq_apply,
     inner_ι_apply_ι_apply_of_cliffordProjection_apply_eq_self hQ
       (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃) hρ hu₀,
-    h₂₃, e.orthonormal.2 (by decide), e.orthonormal.2 (by decide)]
-  simp
+    h₂₃, e.orthonormal.2 (by decide), e.orthonormal.2 (by decide)]; simp
 
 include hkl he in
 /-- Orthogonal decomposition of any negative half-spinor `ν ∈ W⁻` along `(c(e₂) u₀, c(e₀) u₀)`. -/
@@ -716,19 +682,17 @@ theorem eq_inner_halfSpinCliffordMul (h₂ : finrank ℂ (positiveHalfSpinors o 
       dsimp only [ePos]
       simpa [coe_halfSpinCliffordMul_apply_apply, LinearEquiv.coe_ofEq_apply, coe_pairedSpinor]
         using ι_zero_apply_pairedSpinor hQ u₀
-  have hexp : ν = ⟪pairedSpinor e u₀, φ⟫_ℂ •
-        halfSpinCliffordMul o ρ 1 (e 2) (ePos u₀) +
+  have hexp : ν = ⟪pairedSpinor e u₀, φ⟫_ℂ • halfSpinCliffordMul o ρ 1 (e 2) (ePos u₀) +
       ⟪u₀, φ⟫_ℂ • halfSpinCliffordMul o ρ 1 (e 0) (ePos u₀) := by
     conv_lhs => rw [← hνφ, eq_inner_smul_add_inner_pairedSpinor_smul hQ hkl he h₀ h₂₃ h₂ hρ hu₀
       hu₀₁ φ]
     simp only [map_add, map_smul, h0β]; exact add_comm _ _
   have hw₂₀ := inner_halfSpinCliffordMul_two_zero hQ h₀ h₂₃ hρ hu₀
+  have hnorm (k : Fin 4) : ‖halfSpinCliffordMul o ρ 1 (e k) (ePos u₀)‖ = 1 := by
+    rw [norm_halfSpinCliffordMul o hQ hρ, e.orthonormal.1 k, one_mul, ← Submodule.norm_coe,
+      LinearEquiv.coe_ofEq_apply, Submodule.norm_coe, hu₀₁]
   conv_rhs => rw [hexp]
-  rw [inner_smul_add_smul_of_inner_eq_zero_left
-      (norm_halfSpinCliffordMul_ofEq_eq_one hQ hρ (e.orthonormal.1 2) hu₀₁) hw₂₀,
-    inner_smul_add_smul_of_inner_eq_zero_right
-      (norm_halfSpinCliffordMul_ofEq_eq_one hQ hρ (e.orthonormal.1 0) hu₀₁) hw₂₀, ← hexp]
-
+  rw [inner_smul_add_smul_of_inner_eq_zero_left (hnorm 2) hw₂₀,
+    inner_smul_add_smul_of_inner_eq_zero_right (hnorm 0) hw₂₀, ← hexp]
 end SpinorFrame
-
 end TauCeti.SeibergWitten

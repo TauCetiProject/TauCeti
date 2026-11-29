@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
-public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+public import TauCeti.Analysis.Calculus.ContDiff.MemLp
 public import TauCeti.Analysis.PDE.Vortex.Deformation
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.Distribution.TestFunction.Inner
@@ -1244,24 +1244,15 @@ variable {x y : ℂ → EuclideanSpace ℝ (Fin 4)}
 /-- The kernel of the gauge-fixed operator `L_x = d₀* ⊕ d₁` on `C²` square-integrable
 variations. -/
 def gaugeFixedKernel (x : ℂ → EuclideanSpace ℝ (Fin 4)) :
-    Submodule ℝ (ℂ → EuclideanSpace ℝ (Fin 4)) where
-  carrier := {y | ContDiff ℝ 2 y ∧ MemLp y 2 volume ∧ ∀ z, gaugeFixedOperator x y z = 0}
-  add_mem' := by
-    rintro y v ⟨hy, hy₂, hyk⟩ ⟨hv, hv₂, hvk⟩
-    refine ⟨hy.add hv, hy₂.add hv₂, fun z ↦ ?_⟩
-    rw [gaugeFixedOperator_add x (hy.differentiable (by simp) z) (hv.differentiable (by simp) z),
-      hyk, hvk, add_zero]
-  zero_mem' := ⟨contDiff_zero_fun, MemLp.zero, fun z ↦ by simp⟩
-  smul_mem' := by
-    rintro t y ⟨hy, hy₂, hyk⟩
-    exact ⟨hy.const_smul t, hy₂.const_smul t, fun z ↦ by
-      rw [gaugeFixedOperator_smul, hyk, smul_zero]⟩
+    Submodule ℝ (ℂ → EuclideanSpace ℝ (Fin 4)) :=
+  contDiffMemLpKernel ℝ 2 (by simp) 2 volume (gaugeFixedOperator x) (gaugeFixedOperator_zero x)
+    (fun hw hv ↦ gaugeFixedOperator_add x hw hv) (fun t y z ↦ gaugeFixedOperator_smul x y t z)
 
 @[simp]
 theorem mem_gaugeFixedKernel :
     y ∈ gaugeFixedKernel x ↔
       ContDiff ℝ 2 y ∧ MemLp y 2 volume ∧ ∀ z, gaugeFixedOperator x y z = 0 :=
-  Iff.rfl
+  mem_contDiffMemLpKernel
 
 /-- Elements of `gaugeFixedKernel x` are square integrable. -/
 theorem memLp_of_mem_gaugeFixedKernel (hy : y ∈ gaugeFixedKernel x) : MemLp y 2 :=

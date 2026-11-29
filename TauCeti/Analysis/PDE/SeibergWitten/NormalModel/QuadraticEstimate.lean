@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Expansion
+public import TauCeti.Analysis.PDE.SeibergWitten.Flat.Expansion
 public import TauCeti.Analysis.PDE.SeibergWitten.RescaledNorm
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 
@@ -13,7 +13,7 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 # The quadratic estimate of the flat Seiberg–Witten nonlinearity in the rescaled norms
 
 The flat limiting Seiberg–Witten equations on an oriented Euclidean four-space `V` are exactly
-quadratic (`TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Expansion`): at a pair `(b, ψ)` the
+quadratic (`TauCeti.Analysis.PDE.SeibergWitten.Flat.Expansion`): at a pair `(b, ψ)` the
 Dirac row and the curvature row at `(b + b', ψ + ζ)` are the rows at `(b, ψ)`, plus the
 deformation rows of the normal model applied to `(b', ζ)`, plus the nonlinear remainders
 

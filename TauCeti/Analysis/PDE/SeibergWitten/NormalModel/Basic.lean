@@ -265,11 +265,8 @@ theorem normalModelSpinor_apply (u₀ : positiveHalfSpinors o ρ)
     (ξ η : ℂ → EuclideanSpace ℝ (Fin 4)) (y : V) :
     normalModelSpinor e u₀ ξ η y = Vortex.sectionValue ξ (normalCoord e y) • u₀ +
       Vortex.sectionValue η (normalCoord e y) • pairedSpinor e u₀ := by
-  simp only [normalModelSpinor, normalFrameSpinor_def, Vortex.sectionValue_apply, PiLp.neg_apply,
-    ofReal_neg]
-  rw [sub_eq_add_neg, ← neg_smul]
-  congr 2
-  ring
+  simp only [normalModelSpinor, normalFrameSpinor_def, Vortex.sectionValue_eq_sectionCoeff,
+    map_neg, neg_smul, sub_neg_eq_add]
 
 /-- The spinor of the normal model as a spinor of `W`. -/
 theorem coe_normalModelSpinor (u₀ : positiveHalfSpinors o ρ)

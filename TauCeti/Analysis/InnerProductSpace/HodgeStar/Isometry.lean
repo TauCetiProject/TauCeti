@@ -282,10 +282,8 @@ theorem inner_hodgeStar_ιMulti_two (hkl : 2 + 2 = finrank ℝ V) (a b u w : V) 
 /-- In dimension four, the linear map `a ↦ √2 (ξ ∧ a)⁺` into the `+1` eigenspace `Λ⁺ V` of the
 Hodge star. -/
 def selfDualWedge (hkl : 2 + 2 = finrank ℝ V) (ξ : V) :
-    V →ₗ[ℝ] Module.End.eigenspace (o.hodgeStar hkl : Module.End ℝ (⋀[ℝ]^2 V)) 1 where
-  toFun a := (√2 : ℝ) • o.selfDualProj even_two hkl (ιMulti ℝ 2 ![ξ, a])
-  map_add' a b := by rw [ιMulti_two_add_right, map_add, smul_add]
-  map_smul' c a := by rw [ιMulti_two_smul_right, map_smul, smul_comm, RingHom.id_apply]
+    V →ₗ[ℝ] Module.End.eigenspace (o.hodgeStar hkl : Module.End ℝ (⋀[ℝ]^2 V)) 1 :=
+  (√2 : ℝ) • ((o.selfDualProj even_two hkl).comp ((ιMulti ℝ 2).toMultilinearMap.toBilinMap ξ))
 
 /-- Underlying two-vector of `o.selfDualWedge hkl ξ a`:
 `(√2 / 2) • (ξ ∧ a + ⋆(ξ ∧ a))`. -/
@@ -299,9 +297,7 @@ theorem coe_selfDualWedge_apply (hkl : 2 + 2 = finrank ℝ V) (ξ a : V) :
 @[simp]
 theorem selfDualWedge_self (hkl : 2 + 2 = finrank ℝ V) (ξ : V) :
     o.selfDualWedge hkl ξ ξ = 0 := by
-  have h : ιMulti ℝ 2 ![ξ, ξ] = 0 :=
-    (ιMulti ℝ 2).map_eq_zero_of_eq ![ξ, ξ] (i := 0) (j := 1) rfl zero_ne_one
-  simp [selfDualWedge, h]
+  simp [selfDualWedge]
 
 /-- For a self-dual two-vector `τ` with `⋆τ = τ`,
 `⟪o.selfDualWedge hkl u w, τ⟫ = √2 * ⟪u ∧ w, τ⟫`. -/
