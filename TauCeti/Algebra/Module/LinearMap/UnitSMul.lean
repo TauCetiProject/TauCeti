@@ -63,12 +63,6 @@ theorem exact_smul_right_iff (hc : IsUnit c) (f : M →ₗ[R] N) (g : N →ₗ[R
 /-- Multiplying the first map of a pair by a unit does not change exactness. -/
 theorem exact_smul_left_iff (hc : IsUnit c) (f : M →ₗ[R] N) (g : N →ₗ[R] P) :
     Exact (c • f) g ↔ Exact f g := by
-  obtain ⟨u, rfl⟩ := hc
-  have h : Set.range ((u : R) • f) = Set.range f := by
-    ext y
-    refine ⟨fun ⟨x, hx⟩ ↦ ⟨(u : R) • x, by simpa using hx⟩,
-      fun ⟨x, hx⟩ ↦ ⟨((u⁻¹ : Rˣ) : R) • x, ?_⟩⟩
-    simp [← hx, smul_smul]
-  simp only [Exact, h]
+  simp only [LinearMap.exact_iff, range_smul_of_isUnit f hc]
 
 end LinearMap
