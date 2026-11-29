@@ -9,8 +9,6 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
 import TauCeti.AlgebraicGeometry.Descent.MorphismProperty
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.Flat.Descent
-import TauCeti.CategoryTheory.Comma.Over
 
 /-!
 # Isogenies of abelian varieties
@@ -122,55 +120,45 @@ lemma surjective (hf : IsIsogeny f) : Surjective (Hom.toSchemeHom f) :=
 lemma comp (hf : IsIsogeny f) (hg : IsIsogeny g) : IsIsogeny (f ≫ g) :=
   (isogenies K).comp_mem f g hf hg
 
-/-- A scheme-morphism property stable under base change holds for the underlying morphism of a
-base-changed abelian-variety homomorphism. -/
-private lemma baseChange_property (P : MorphismProperty Scheme)
-    [P.IsStableUnderBaseChange] [P.IsMultiplicative] (hf : P (Hom.toSchemeHom f))
-    (L : Type u) [Field L] [Algebra K L] :
-    P (Hom.toSchemeHom (Hom.baseChange f L)) := by
-  rw [Hom.toSchemeHom_baseChange]
-  simp only [Over.comp_left, Over.eqToHom_left]
-  apply P.comp_mem
-  · exact P.of_isIso _
-  · apply P.comp_mem
-    · exact P.overPullbackMap _ _ hf
-    · exact P.of_isIso _
-
-/-- Extending the ground field preserves isogenies. -/
-lemma baseChange (hf : IsIsogeny f) (L : Type u) [Field L] [Algebra K L] :
-    IsIsogeny (Hom.baseChange f L) := by
-  rw [isIsogeny_iff] at hf ⊢
-  exact ⟨baseChange_property @IsFinite hf.1 L, baseChange_property @Surjective hf.2 L⟩
-
 end IsIsogeny
 
 /-- A homomorphism of abelian varieties is an isogeny exactly when its base change along a field
-extension is an isogeny. -/
+extension is an isogeny. Finiteness descends by
+`IsFinite.descendsAlong_surjective_inf_flat_inf_quasiCompact`. -/
+@[simp high]
 lemma isIsogeny_baseChange_iff {A B : AbelianVariety K} (f : A ⟶ B)
     (L : Type u) [Field L] [Algebra K L] : IsIsogeny (Hom.baseChange f L) ↔ IsIsogeny f := by
-  refine ⟨?_, fun hf ↦ hf.baseChange L⟩
-  intro hf
-  -- Finiteness and surjectivity descend along the pullback of the field extension.
+  rw [isIsogeny_iff, isIsogeny_iff]
   let P : MorphismProperty Scheme.{u} := @IsFinite ⊓ @Surjective
-  have : P.RespectsIso := MorphismProperty.RespectsIso.inf _ _
-  have : P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @QuasiCompact) :=
+  let Q : MorphismProperty Scheme.{u} := @Surjective ⊓ @Flat ⊓ @QuasiCompact
+  have : P.IsStableUnderBaseChange := MorphismProperty.IsStableUnderBaseChange.inf
+  have : P.DescendsAlong Q :=
     MorphismProperty.DescendsAlong.inf (P := @IsFinite) (W := @Surjective)
-  have hg : P (Hom.toSchemeHom (Hom.baseChange f L)) := (isIsogeny_iff _).mp hf
-  rw [Hom.toSchemeHom_baseChange] at hg
-  simp only [Over.comp_left, Over.eqToHom_left] at hg
-  rw [P.cancel_left_of_respectsIso, P.cancel_right_of_respectsIso] at hg
-  have hpb := Over.isPullback_pullback_map_left
-    (Spec.map (CommRingCat.ofHom (algebraMap K L))) (Hom.toOverHom f)
-  exact (isIsogeny_iff f).mpr
-    (MorphismProperty.of_isPullback_of_surjective_of_flat_of_quasiCompact hpb hg)
+  have : (@Surjective ⊓ @Flat : MorphismProperty Scheme.{u}).IsStableUnderBaseChange :=
+    MorphismProperty.IsStableUnderBaseChange.inf
+  have : Q.IsStableUnderBaseChange := MorphismProperty.IsStableUnderBaseChange.inf
+  have hcover : Q (B.baseChangeπ L) :=
+    Q.of_isPullback (isPullback_baseChangeπ B L).flip
+      ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩
+  exact MorphismProperty.iff_of_isPullback (P := P) (Q := Q)
+    (isPullback_hom_baseChange f L) hcover
+
+/-- Extending the ground field preserves isogenies. -/
+lemma IsIsogeny.baseChange {A B : AbelianVariety K} {f : A ⟶ B} (hf : IsIsogeny f)
+    (L : Type u) [Field L] [Algebra K L] : IsIsogeny (Hom.baseChange f L) :=
+  (isIsogeny_baseChange_iff f L).mpr hf
 
 /-! ### A multiplication isogeny -/
 
-/-- Multiplication by negative one is an isogeny. -/
-lemma isIsogeny_mulBy_neg_one (A : AbelianVariety K) : IsIsogeny (mulBy A (-1)) := by
+/-- Multiplication by negative one is an isomorphism. -/
+lemma isIso_mulBy_neg_one (A : AbelianVariety K) : IsIso (mulBy A (-1)) := by
   have hsq : mulBy A (-1) ≫ mulBy A (-1) = 𝟙 A := by
     simpa using (mulBy_mul A (-1) (-1)).symm
-  let : IsIso (mulBy A (-1)) := IsIso.mk ⟨mulBy A (-1), hsq, hsq⟩
+  exact IsIso.mk ⟨mulBy A (-1), hsq, hsq⟩
+
+/-- Multiplication by negative one is an isogeny. -/
+lemma isIsogeny_mulBy_neg_one (A : AbelianVariety K) : IsIsogeny (mulBy A (-1)) := by
+  have := isIso_mulBy_neg_one A
   exact isIsogeny_of_isIso _
 
 end
