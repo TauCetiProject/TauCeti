@@ -38,9 +38,10 @@ than a `MeasureSpace` instance, so that it cannot clash with a `volume` that a f
 
 ## Main results
 
+* `TauCeti.finiteAdelicUnitaryGroup.instSecondCountableTopology`: `G_f` is second countable (as a
+  subspace of the Polish group `GL_n(𝔸_f)`), so Mathlib's `MeasureTheory.Measure.haarMeasure_unique`
+  applies directly to `integralAdelicUnitaryGroup.positiveCompacts E ι`.
 * `TauCeti.finiteAdelicUnitaryGroup.haar_integralAdelicUnitaryGroup`: `vol(K₀) = 1`.
-* `TauCeti.finiteAdelicUnitaryGroup.eq_smul_haar`: every σ-finite left-invariant measure `μ` on
-  `G_f` is `μ(K₀) • haar`.
 * `TauCeti.IsUnitaryLevel.haar_eq_inv_relIndex`: `vol(K) = [K₀ : K]⁻¹` for every level `K`, with
   the real-valued form `TauCeti.IsUnitaryLevel.haar_real_eq_inv_relIndex`.
 
@@ -113,15 +114,11 @@ theorem haar_integralAdelicUnitaryGroup :
   have h := haarMeasure_self (K₀ := integralAdelicUnitaryGroup.positiveCompacts E ι)
   rwa [integralAdelicUnitaryGroup.coe_positiveCompacts, ← haar_def] at h
 
-/-- **Uniqueness of the Haar measure of `G_f`.** Every σ-finite left-invariant measure `μ` on
-`G_f` is `μ(K₀)` times the Haar measure normalised by `vol(K₀) = 1`. -/
-theorem eq_smul_haar (μ : Measure (finiteAdelicUnitaryGroup E ι)) [SigmaFinite μ]
-    [μ.IsMulLeftInvariant] : μ = μ (integralAdelicUnitaryGroup E ι) • haar E ι := by
-  -- `G_f` is a subspace of the Polish group `GL_n(𝔸_f)`, hence second countable.
-  have : SecondCountableTopology (finiteAdelicUnitaryGroup E ι) :=
-    TopologicalSpace.Subtype.secondCountableTopology _
-  have h := haarMeasure_unique μ (integralAdelicUnitaryGroup.positiveCompacts E ι)
-  rwa [integralAdelicUnitaryGroup.coe_positiveCompacts, ← haar_def] at h
+/-- `G_f` is second countable, as a subspace of the Polish group `GL_n(𝔸_f)`. This makes Mathlib's
+`MeasureTheory.Measure.haarMeasure_unique` apply directly to
+`integralAdelicUnitaryGroup.positiveCompacts E ι`. -/
+instance instSecondCountableTopology : SecondCountableTopology (finiteAdelicUnitaryGroup E ι) :=
+  TopologicalSpace.Subtype.secondCountableTopology _
 
 end finiteAdelicUnitaryGroup
 
