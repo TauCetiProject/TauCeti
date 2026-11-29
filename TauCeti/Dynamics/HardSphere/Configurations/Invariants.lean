@@ -66,7 +66,7 @@ theorem sum_norm_sq_matchingVelocityScatter (e : α → α) (he : Involutive e) 
     refine (congrArg (fun p : E × E ↦ ‖p.1‖ ^ 2 + ‖p.2‖ ^ 2)
       (matchingVelocityScatter_pair e ν v (he i) (hν i))).trans ?_
     rcases hunit i hfix with h | h
-    · rw [scatter_eq_self_of_inner_sub_eq_zero (ν i) _ (by simp [h])]
+    · rw [h, scatter_zero, LinearMap.id_apply]
     · exact scatter_norm_sq_add (ν i) h _
   · rw [matchingVelocityScatter_apply_of_fixed e ν v hi, sub_self]
 

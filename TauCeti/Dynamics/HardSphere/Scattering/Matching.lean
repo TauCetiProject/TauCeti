@@ -90,8 +90,7 @@ theorem matchingVelocityScatter_involutive (e : α → α) (he : Involutive e) (
     exact hi
   rw [matchingVelocityScatter_apply, matchingVelocityScatter_pair e ν v (he i) (hν i)]
   rcases hunit i hi with h | h
-  · rw [scatter_eq_self_of_inner_sub_eq_zero (ν i) _ (by simp [h]),
-      scatter_eq_self_of_inner_sub_eq_zero (ν i) _ (by simp [h])]
+  · rw [h, scatter_zero, LinearMap.id_apply, LinearMap.id_apply]
   · rw [scatter_scatter (ν i) h]
 
 end TauCeti.HardSphere
