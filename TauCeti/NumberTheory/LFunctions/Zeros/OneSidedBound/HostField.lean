@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Parameters
 public import Mathlib.NumberTheory.Cyclotomic.Basic
+public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.NumberTheory.NumberField.Quadratic.EmbeddingBound
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 
@@ -119,6 +120,13 @@ instance instIsCyclotomicExtensionHostField (s : ℕ) :
 instance instIsTotallyComplexBaseField : IsTotallyComplex P.baseField :=
   isTotallyComplex_of_sq_ratCast_of_neg (x := P.baseRoot) (r := -(P.d : ℚ))
     (by simp) (neg_neg_of_pos (by exact_mod_cast P.prime_d.pos))
+
+/-- The quadratic base has degree two over `ℚ`. -/
+instance instIsQuadraticExtensionBaseField : Algebra.IsQuadraticExtension ℚ P.baseField :=
+  ⟨P.finrank_baseField⟩
+
+/-- The imaginary quadratic base is a CM field. -/
+instance instIsCMFieldBaseField : IsCMField P.baseField := IsCMField.ofCMExtension ℚ _
 
 /-- The imaginary quadratic base has a unique infinite place. -/
 instance instSubsingletonInfinitePlaceBaseField : Subsingleton (InfinitePlace P.baseField) := by
