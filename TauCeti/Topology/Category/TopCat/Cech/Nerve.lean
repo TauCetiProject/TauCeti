@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.CechNerve
+public import Mathlib.Topology.Category.TopCat.Limits.Basic
 public import Mathlib.Topology.Category.TopCat.Opens
 public import Mathlib.Topology.Connected.Clopen
 public import Mathlib.Topology.Sets.OpenCover
+import Mathlib.Topology.ContinuousMap.Sigma
 
 /-!
 # The Čech nerve of a family of open subsets
@@ -25,6 +27,7 @@ public section
 noncomputable section
 
 open CategoryTheory Limits TopologicalSpace
+open scoped Simplicial
 
 universe u
 
@@ -131,5 +134,114 @@ theorem openCoverArrowMap_comp {Y Z : TopCat.{u}} {κ τ : Type u}
       (fun i _ hx => hg (r i) (hf i hx)) =
       openCoverArrowMap U V f r hf ≫ openCoverArrowMap V W g s hg := by
   ext p <;> rfl
+
+section Tuples
+
+variable {J : Type}
+
+/-- The intersection of the members selected by a tuple of indices. -/
+def openCoverTupleIntersection (a : J → ι) : Set X :=
+  ⋂ j, (U (a j) : Set X)
+
+@[simp]
+theorem mem_openCoverTupleIntersection (a : J → ι) (x : X) :
+    x ∈ openCoverTupleIntersection U a ↔ ∀ j, x ∈ U (a j) := by
+  simp [openCoverTupleIntersection]
+
+/-- Inclusion of a tuple intersection into the wide pullback of the open-cover map. -/
+def openCoverTupleInclusion (a : J → ι) :
+    TopCat.of (openCoverTupleIntersection U a) ⟶
+      widePullback X (fun _ : J ↦ TopCat.of (Σ i, U i)) (fun _ ↦ openCoverMap U) :=
+  WidePullback.lift (TopCat.ofHom (ContinuousMap.subtypeVal _))
+    (fun j ↦ TopCat.ofHom (⟨fun x ↦ ⟨a j, x.val, (mem_openCoverTupleIntersection U a _).1
+      x.property j⟩, continuous_sigmaMk.comp (continuous_subtypeVal.subtype_mk _)⟩))
+    (fun _ ↦ by
+      apply ConcreteCategory.hom_ext
+      intro x
+      rw [CategoryTheory.comp_apply, openCoverMap_apply]
+      rfl)
+
+@[reassoc (attr := simp)]
+theorem openCoverTupleInclusion_base (a : J → ι) :
+    openCoverTupleInclusion U a ≫ WidePullback.base (fun _ : J ↦ openCoverMap U) =
+      TopCat.ofHom (ContinuousMap.subtypeVal _) :=
+  WidePullback.lift_base _ _ _ _
+
+/-- The projection to the disjoint union records the corresponding entry of the tuple. -/
+private theorem openCoverTupleInclusion_comp_π_apply (a : J → ι) (j : J)
+    (x : openCoverTupleIntersection U a) :
+    (openCoverTupleInclusion U a ≫ WidePullback.π (fun _ : J ↦ openCoverMap U) j) x =
+      ⟨a j, x.val, (mem_openCoverTupleIntersection U a _).1 x.property j⟩ := by
+  rw [openCoverTupleInclusion, WidePullback.lift_π]
+  rfl
+
+/-- Each projection of the tuple inclusion gives the corresponding tagged point. -/
+@[simp]
+theorem openCoverTupleInclusion_π_apply (a : J → ι) (j : J)
+    (x : openCoverTupleIntersection U a) :
+    (WidePullback.π (fun _ : J ↦ openCoverMap U) j).hom
+        ((openCoverTupleInclusion U a).hom x) =
+      ⟨a j, x.val, (mem_openCoverTupleIntersection U a _).1 x.property j⟩ :=
+  openCoverTupleInclusion_comp_π_apply U a j x
+
+/-- Maps from a connected source to the wide pullback are parametrized by a tuple and
+a continuous map into its intersection. -/
+theorem openCoverTupleInclusion_bijective {D : TopCat.{u}} [ConnectedSpace D] :
+    Function.Bijective (fun z : Σ a : J → ι, D ⟶ TopCat.of (openCoverTupleIntersection U a) ↦
+      z.2 ≫ openCoverTupleInclusion U z.1) := by
+  constructor
+  · rintro ⟨a, f⟩ ⟨b, g⟩ h
+    have hab : a = b := by
+      funext j
+      let x : D := Classical.choice inferInstance
+      let π := WidePullback.π (fun _ : J ↦ openCoverMap U) j
+      have hp : f ≫ (openCoverTupleInclusion U a ≫ π) =
+          g ≫ (openCoverTupleInclusion U b ≫ π) := by
+        simpa only [← Category.assoc] using congrArg (· ≫ π) h
+      have he := congrArg (fun k ↦ (k x).1) hp
+      rw [CategoryTheory.comp_apply f (openCoverTupleInclusion U a ≫ π) x,
+        CategoryTheory.comp_apply g (openCoverTupleInclusion U b ≫ π) x,
+        openCoverTupleInclusion_comp_π_apply, openCoverTupleInclusion_comp_π_apply] at he
+      exact he
+    subst b
+    apply congrArg (Sigma.mk a)
+    apply ConcreteCategory.hom_ext
+    intro x
+    apply Subtype.ext
+    have hb := congrArg (fun k ↦ (k ≫ WidePullback.base (fun _ : J ↦ openCoverMap U)) x) h
+    simpa only [Category.assoc, openCoverTupleInclusion_base, CategoryTheory.comp_apply,
+      TopCat.hom_ofHom, ContinuousMap.subtypeVal_apply] using hb
+  · intro f
+    let b := f ≫ WidePullback.base (fun _ : J ↦ openCoverMap U)
+    have hl (j : J) := (f ≫ WidePullback.π (fun _ : J ↦ openCoverMap U) j).hom.exists_lift_sigma
+    choose a g hg using hl
+    have hbase (j : J) (x : D) : ((g j x : U (a j)) : X) = b x := by
+      have he := congrArg (fun h : C(D, Σ i, U i) ↦ ((h x).2 : X)) (hg j)
+      have hp := congrArg (fun h : D ⟶ X ↦ h x) (by
+        rw [Category.assoc, WidePullback.π_arrow] :
+        (f ≫ WidePullback.π (fun _ : J ↦ openCoverMap U) j) ≫ openCoverMap U = b)
+      simp only [CategoryTheory.comp_apply, openCoverMap_apply] at hp
+      exact he.symm.trans hp
+    let l : D ⟶ TopCat.of (openCoverTupleIntersection U a) :=
+      TopCat.ofHom ⟨fun x ↦ ⟨b x, (mem_openCoverTupleIntersection U a _).2
+        fun j ↦ hbase j x ▸ (g j x).property⟩, b.hom.continuous.subtype_mk _⟩
+    refine ⟨⟨a, l⟩, WidePullback.hom_ext _ _ _ ?_ ?_⟩
+    · intro j
+      apply ConcreteCategory.hom_ext
+      intro x
+      rw [Category.assoc, CategoryTheory.comp_apply, openCoverTupleInclusion_comp_π_apply]
+      have he := congrArg (fun h : C(D, Σ i, U i) ↦ h x) (hg j)
+      rw [he]
+      apply congrArg (Sigma.mk (a j))
+      exact Subtype.ext (hbase j x).symm
+    · rw [Category.assoc, openCoverTupleInclusion_base]
+      rfl
+
+/-- The inclusion of a tuple intersection into its term of the open-cover Čech nerve. -/
+abbrev openCoverCechTupleInclusion {p : ℕ} (a : Fin (p + 1) → ι) :
+    TopCat.of (openCoverTupleIntersection U a) ⟶ (openCoverArrow U).cechNerve _⦋p⦌ :=
+  openCoverTupleInclusion U a
+
+end Tuples
 
 end TauCeti.TopCat
