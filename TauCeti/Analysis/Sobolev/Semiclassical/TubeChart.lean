@@ -96,14 +96,14 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 omit [NormedSpace ℝ F] in
 /-- If `f ∘ Φ` is supported in `N_h '' U`, its normally dilated field is supported in `U`. -/
-private theorem tsupport_comp_normalDilation_subset (hh : 0 < h)
+private theorem tsupport_comp_normalDilation_subset (hh : h ≠ 0)
     (hsupp : tsupport (f ∘ Φ) ⊆ V.normalDilation h '' U) :
     tsupport ((f ∘ Φ) ∘ V.normalDilation h) ⊆ U := by
   intro x hx
   obtain ⟨y, hy, hyx⟩ :=
     hsupp (tsupport_comp_subset_preimage _ (V.normalDilation h).continuous hx)
-  have hxy : y = x := (V.normalDilationEquiv hh.ne').injective (by
-    rwa [V.coeFn_normalDilationEquiv hh.ne'])
+  have hxy : y = x := (V.normalDilationEquiv hh).injective (by
+    rwa [V.coeFn_normalDilationEquiv hh])
   exact hxy ▸ hy
 
 omit [NormedAddCommGroup F] [NormedSpace ℝ F] in
@@ -117,7 +117,7 @@ private theorem comp_normalDilation_eventuallyEq
 
 /-- The normally dilated field of `f ∘ Φ` is of class `Cʲ`: on `U` it is `(f ∘ N_h) ∘ Φ'`, and
 it vanishes near every point outside `U`. -/
-private theorem contDiff_comp_comp_normalDilation (hf : ContDiff ℝ j f) (hh : 0 < h)
+private theorem contDiff_comp_comp_normalDilation (hf : ContDiff ℝ j f) (hh : h ≠ 0)
     (hΦ' : ContDiffOn ℝ j Φ' U)
     (hconj : ∀ x ∈ U, Φ (V.normalDilation h x) = V.normalDilation h (Φ' x))
     (hsupp : tsupport (f ∘ Φ) ⊆ V.normalDilation h '' U) :
@@ -129,24 +129,24 @@ private theorem contDiff_comp_comp_normalDilation (hf : ContDiff ℝ j f) (hh : 
   · exact contDiffAt_const.congr_of_eventuallyEq (notMem_tsupport_iff_eventuallyEq.1
       fun hx' ↦ hx (V.tsupport_comp_normalDilation_subset hh hsupp hx'))
 
-/-- **Pullbacks along tube charts of supported fields are `Cʲ`.** Let `h > 0`, let `f` be of
+/-- **Pullbacks along tube charts of supported fields are `Cʲ`.** Let `h ≠ 0`, let `f` be of
 class `Cʲ`, and let `Φ'` be of class `Cʲ` on an open set `U` with `Φ (N_h x) = N_h (Φ' x)` for
 `x ∈ U`, where `N_h = normalDilation V h`. If `f ∘ Φ` is supported in `N_h '' U`, then `f ∘ Φ` is
 of class `Cʲ`. -/
-theorem contDiff_comp_of_tsupport_subset_normalDilation_image (hf : ContDiff ℝ j f) (hh : 0 < h)
+theorem contDiff_comp_of_tsupport_subset_normalDilation_image (hf : ContDiff ℝ j f) (hh : h ≠ 0)
     (hΦ' : ContDiffOn ℝ j Φ' U)
     (hconj : ∀ x ∈ U, Φ (V.normalDilation h x) = V.normalDilation h (Φ' x))
     (hsupp : tsupport (f ∘ Φ) ⊆ V.normalDilation h '' U) :
     ContDiff ℝ j (f ∘ Φ) :=
-  (V.normalDilationEquiv hh.ne').contDiff_comp_iff.1 (by
-    rw [V.coeFn_normalDilationEquiv hh.ne']
+  (V.normalDilationEquiv hh).contDiff_comp_iff.1 (by
+    rw [V.coeFn_normalDilationEquiv hh]
     exact V.contDiff_comp_comp_normalDilation hf hh hΦ' hconj hsupp)
 
 omit [NormedSpace ℝ F] in
 /-- The dilated image of the whole space is the whole space. -/
-private theorem tsupport_subset_normalDilation_image_top (hh : 0 < h) (u : E → F) :
+private theorem tsupport_subset_normalDilation_image_top (hh : h ≠ 0) (u : E → F) :
     tsupport u ⊆ V.normalDilation h '' (⊤ : Opens E) := fun y _ ↦
-  ⟨V.normalDilation h⁻¹ y, by simp, V.normalDilation_normalDilation_inv hh.ne' y⟩
+  ⟨V.normalDilation h⁻¹ y, by simp, V.normalDilation_normalDilation_inv hh y⟩
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
@@ -156,7 +156,7 @@ derivative vanishes off `U` and agrees on `U` with that of `(f ∘ N_h) ∘ Φ'`
 variables along `Φ'` bounds. -/
 private theorem memLp_iteratedFDeriv_comp_comp_normalDilation_and_lpNorm_le
     (hf : ContDiff ℝ j f) (hgm : ∀ n ≤ j, MemLp (iteratedFDeriv ℝ n (f ∘ V.normalDilation h)) 2)
-    (hh : 0 < h) (hΦ' : TauCeti.Wkp.IsChangeOfVariables j U ⊤ Φ' L c)
+    (hh : h ≠ 0) (hΦ' : TauCeti.Wkp.IsChangeOfVariables j U ⊤ Φ' L c)
     (hconj : ∀ x ∈ U, Φ (V.normalDilation h x) = V.normalDilation h (Φ' x))
     (hsupp : tsupport (f ∘ Φ) ⊆ V.normalDilation h '' U) {n : ℕ} (hn : n ≤ j) :
     MemLp (iteratedFDeriv ℝ n ((f ∘ Φ) ∘ V.normalDilation h)) 2 ∧
@@ -216,7 +216,7 @@ theorem memLp_mixedIteratedFDeriv_comp_and_mixedSemiclassicalSobolevNorm_comp_le
   obtain ⟨hgm, hgle⟩ :=
     V.memLp_iteratedFDeriv_comp_normalDilation_and_semiclassicalSobolevNorm_le hf hfm hh
   have key (n : ℕ) (hn : n ≤ j) :=
-    V.memLp_iteratedFDeriv_comp_comp_normalDilation_and_lpNorm_le hf hgm hh hΦ' hconj hsupp hn
+    V.memLp_iteratedFDeriv_comp_comp_normalDilation_and_lpNorm_le hf hgm hh.ne' hΦ' hconj hsupp hn
   -- Summing over the orders gives the constant `compLBound 2 j L c`.
   have hsum : TauCeti.semiclassicalSobolevNorm j 1 ((f ∘ Φ) ∘ V.normalDilation h) ≤
       TauCeti.Wkp.compLBound 2 j L c *
@@ -277,7 +277,7 @@ theorem mixedSemiclassicalSobolevNorm_comp_le (hf : ContDiff ℝ j f)
     V.mixedSemiclassicalSobolevNorm j h (f ∘ Φ) ≤
       (j + 1) * TauCeti.Wkp.compLBound 2 j L c * 2 ^ j * V.mixedSemiclassicalSobolevNorm j h f :=
   (V.memLp_mixedIteratedFDeriv_comp_and_mixedSemiclassicalSobolevNorm_comp_le hf hfm hh hΦ'
-    (fun x _ ↦ hconj x) (V.tsupport_subset_normalDilation_image_top hh _)).2
+    (fun x _ ↦ hconj x) (V.tsupport_subset_normalDilation_image_top hh.ne' _)).2
 
 /-- **Equivalence of the mixed norms under a change of tube chart.** If `Φ` is a chart as in
 `Submodule.mixedSemiclassicalSobolevNorm_comp_le`, read in the rescaled normal coordinate as
@@ -299,10 +299,10 @@ theorem mixedSemiclassicalSobolevNorm_le_mul_mixedSemiclassicalSobolevNorm_comp 
         V.mixedSemiclassicalSobolevNorm j h (f ∘ Φ) := by
   have hfΦ : (f ∘ Φ) ∘ Ψ = f := funext fun y ↦ congrArg f (hΦΨ y)
   have hle := V.mixedSemiclassicalSobolevNorm_comp_le
-    (V.contDiff_comp_of_tsupport_subset_normalDilation_image hf hh hΦ'.contDiffOn
-      (fun x _ ↦ hconj x) (V.tsupport_subset_normalDilation_image_top hh _))
+    (V.contDiff_comp_of_tsupport_subset_normalDilation_image hf hh.ne' hΦ'.contDiffOn
+      (fun x _ ↦ hconj x) (V.tsupport_subset_normalDilation_image_top hh.ne' _))
     (V.memLp_mixedIteratedFDeriv_comp_and_mixedSemiclassicalSobolevNorm_comp_le hf hfm hh hΦ'
-      (fun x _ ↦ hconj x) (V.tsupport_subset_normalDilation_image_top hh _)).1 hh hΨ' hconj'
+      (fun x _ ↦ hconj x) (V.tsupport_subset_normalDilation_image_top hh.ne' _)).1 hh hΨ' hconj'
   rwa [hfΦ] at hle
 
 end Submodule
