@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.SchurHorn
-public import TauCeti.Analysis.Matrix.Eigenvalues.Schur.Basic
+public import Mathlib.Analysis.Convex.Hull
+public import Mathlib.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.InnerProductSpace.Positive.Definite
+import TauCeti.Analysis.InnerProductSpace.SchurHorn
+import TauCeti.Analysis.Matrix.Eigenvalues.Schur.Basic
 import TauCeti.RingTheory.Polynomial.Vieta
 
 /-!
