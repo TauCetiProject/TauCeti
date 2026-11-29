@@ -67,4 +67,4 @@ theorem TauCeti.isStarOrtho_matrixTransposeStarProjection_iff {n R : Type*} [Fin
       (matrixTransposeStarProjectionPerm n R q).val ↔
       IsStarOrtho p.val q.val := by
   simpa only [matrixTransposeStarProjectionPerm_apply] using
-    Matrix.isStarOrtho_transpose_iff p.val q.val
+    Matrix.isStarOrtho_transpose_transpose_iff p.val q.val

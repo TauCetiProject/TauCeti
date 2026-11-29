@@ -27,7 +27,7 @@ namespace Matrix
 
 /-- Transposing two Hermitian matrices over commutative coefficients preserves and reflects the
 zero product condition. -/
-theorem IsHermitian.transpose_mul_eq_zero_iff {n R : Type*} [Fintype n]
+theorem IsHermitian.transpose_mul_transpose_eq_zero_iff {n R : Type*} [Fintype n]
     [NonUnitalNonAssocCommSemiring R] [StarRing R] {p q : Matrix n n R}
     (hp : p.IsHermitian) (hq : q.IsHermitian) : pᵀ * qᵀ = 0 ↔ p * q = 0 := by
   rw [← transpose_mul, transpose_eq_zero, ← conjTranspose_eq_zero (M := q * p)]

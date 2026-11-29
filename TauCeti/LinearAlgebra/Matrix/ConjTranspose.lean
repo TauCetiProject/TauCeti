@@ -34,7 +34,7 @@ back to that of `B` (`star x * A * x = B`) carries pairings for `B` to pairings 
   `(x F)ᴴ A (x F') = Fᴴ B F'`.
 * `Matrix.conjTranspose_inv_mul_mul_mul_inv_mul`: for invertible `x` with `star x * A * x = B`,
   `(x⁻¹ F)ᴴ B (x⁻¹ G) = Fᴴ A G`.
-* `Matrix.isStarOrtho_transpose_iff`: transposing two matrices preserves and reflects
+* `Matrix.isStarOrtho_transpose_transpose_iff`: transposing two matrices preserves and reflects
   star orthogonality over commutative coefficients.
 -/
 
@@ -61,7 +61,7 @@ theorem conjTranspose_smul_one_of_starMul {R n : Type*} [MulZeroOneClass R] [Sta
 /-- Transposing both matrices over commutative coefficients preserves and reflects
 star orthogonality. -/
 @[simp]
-theorem isStarOrtho_transpose_iff {n R : Type*} [Fintype n]
+theorem isStarOrtho_transpose_transpose_iff {n R : Type*} [Fintype n]
     [NonUnitalCommSemiring R] [StarRing R] (p q : Matrix n n R) :
     IsStarOrtho pᵀ qᵀ ↔ IsStarOrtho p q := by
   simp only [isStarOrtho_iff, star_eq_conjTranspose,
