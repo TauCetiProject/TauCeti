@@ -41,9 +41,11 @@ The proof combines three estimates.
 * **The Newton step.** For the quasilinear section `S` of the Floer operator around `w_R`, the
   Floer section `TauCeti.SymplecticForm.floerSection`, a defect `c` with `2 ‖Q‖² Λ ‖c‖ < 1` is
   corrected by a zero `ξ` of `c + S` of norm at most `2 ‖Q‖ ‖c‖`; for a single approximate
-  solution `w` this is `TauCeti.SymplecticForm.exists_norm_le_ae_floer_of_comp_eq_id`. Here `Λ`
-  depends only on bounds for `J`, its derivative, the derivative of the zeroth-order term
-  `G = -J X_H` and `∂t w_R`, which are uniform in `R`.
+  solution `w` this is `TauCeti.SymplecticForm.exists_norm_le_ae_floer_of_comp_eq_id`. Here
+  `Λ = ‖e‖ (2 K + M B + N)`, with `e` the Sobolev embedding, depends only on the bound `K` and the
+  Lipschitz constant `M` of the derivative `J'` of `J`, the Lipschitz constant `N` of the
+  derivative `G'` of the zeroth-order term `G = -J X_H` and the bound `B` on `∂t w_R`, all uniform
+  in `R`.
 
 **The glued solutions.** Since the defect is `O(e^{-κ R})` and the constants of the Newton step are
 uniform in `R`, the Newton condition holds for every large `R`, and the correction satisfies
