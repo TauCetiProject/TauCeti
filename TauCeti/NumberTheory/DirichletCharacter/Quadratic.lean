@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.NumberTheory.DirichletCharacter.Bounds
 public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 public import TauCeti.NumberTheory.MulChar.Basic
+import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 
 /-!
 # Quadratic Dirichlet characters under level changes and products, and at a prime level
@@ -170,15 +171,6 @@ theorem isQuadratic_iff_eq_one_or_eq_quadraticChar (ψ : DirichletCharacter R p)
     · exact quadraticChar_isQuadratic _ |>.comp _
 
 /-- For an odd prime `p`, the Legendre character with values in a nontrivial ring `R` of
-characteristic other than `2` is not principal. -/
-theorem quadraticChar_ringHomComp_ne_one [Nontrivial R] (hR : ringChar R ≠ 2) (hp2 : p ≠ 2) :
-    (quadraticChar (ZMod p)).ringHomComp (Int.castRingHom R) ≠ 1 := by
-  obtain ⟨a, ha⟩ := quadraticChar_exists_neg_one' (F := ZMod p) (by rwa [ZMod.ringChar_zmod_n])
-  refine MulChar.ne_one_iff.mpr ⟨a, ?_⟩
-  rw [MulChar.ringHomComp_apply, ha, map_neg, map_one]
-  exact mt neg_one_eq_one_iff.mp hR
-
-/-- For an odd prime `p`, the Legendre character with values in a nontrivial ring `R` of
 characteristic other than `2`, lifted to any nonzero multiple `N` of `p`, has conductor `p`. -/
 theorem conductor_changeLevel_quadraticChar [Nontrivial R] (hR : ringChar R ≠ 2) (hp2 : p ≠ 2)
     {N : ℕ} [NeZero N] (h : p ∣ N) :
@@ -187,7 +179,8 @@ theorem conductor_changeLevel_quadraticChar [Nontrivial R] (hR : ringChar R ≠ 
   have : NeZero p := ⟨hp.ne_zero⟩
   rw [conductor_changeLevel]
   refine ((Nat.dvd_prime hp).mp (conductor_dvd_level _)).resolve_left fun h1 ↦ ?_
-  exact quadraticChar_ringHomComp_ne_one hR hp2 (eq_one_iff_conductor_eq_one.mpr h1)
+  exact TauCeti.quadraticChar_ringHomComp_ne_one (by rwa [ZMod.ringChar_zmod_n]) hR
+    (eq_one_iff_conductor_eq_one.mpr h1)
 
 end Prime
 

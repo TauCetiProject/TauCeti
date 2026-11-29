@@ -17,11 +17,11 @@ Let `F` be a finite field with `q` elements and quadratic character `η`. The Ja
 (`TauCeti.jacobsthalPsi`), with values in `ℤ`.
 
 For `a ≠ 0` in odd characteristic, `φ_1(a)` is a quadratic Jacobi sum, so `φ_1(a) = -1`, and
-grouping `x` by `x²` gives `ψ_2(a) = ψ_1(a) + φ_1(a) = -1`. The substitution `x = s y` scales
-`φ_n(a sⁿ)` by `η(s)^(n + 1)`. The second moment `∑_e φ_2(e)²` is `q (q - 1) (1 + η(-1))`: after
-the square is expanded, the sum over `e` is a quadratic Jacobi sum again. When `q ≡ 1 (mod 4)`,
-`φ_2(e)²` takes one value on the nonzero squares and one value on the non-squares, so the second
-moment gives Jacobsthal's representation of `q` as a sum of two squares.
+`ψ_2(a) = η(-1) ∑_x η(-a - x²) = -1` by `TauCeti.sum_quadraticChar_sub_sq`. The substitution
+`x = s y` scales `φ_n(a sⁿ)` by `η(s)^(n + 1)`. The second moment `∑_e φ_2(e)²` is
+`q (q - 1) (1 + η(-1))`: after the square is expanded, the sum over `e` is a quadratic Jacobi sum
+again. When `q ≡ 1 (mod 4)`, `φ_2(e)²` takes one value on the nonzero squares and one value on the
+non-squares, so the second moment gives Jacobsthal's representation of `q` as a sum of two squares.
 
 The Jacobi-sum expansions of `ψ_n` and `φ_n` are in
 `TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Jacobsthal.JacobiSum`.
@@ -31,8 +31,6 @@ The Jacobi-sum expansions of `ψ_n` and `φ_n` are in
 * `TauCeti.jacobsthalPhi_def`, `TauCeti.jacobsthalPsi_def`: the defining formulas.
 * `TauCeti.jacobsthalPhi_one`, `TauCeti.jacobsthalPsi_two`: `φ_1(a) = ψ_2(a) = -1` for `a ≠ 0`, in
   odd characteristic.
-* `TauCeti.sum_quadraticChar_sub_sq`: `∑_x η(c - x²) = -η(-1)` for `c ≠ 0`, in odd
-  characteristic.
 * `TauCeti.jacobsthalPhi_zero_right_of_even`, `TauCeti.jacobsthalPhi_zero_right_of_odd`:
   `φ_n(0)` is `0` for even `n` in odd characteristic, and `q - 1` for odd `n`.
 * `TauCeti.jacobsthalPhi_mul_pow`: `φ_n(a sⁿ) = η(s)^(n + 1) φ_n(a)` for `s ≠ 0`, and
@@ -90,21 +88,11 @@ theorem jacobsthalPhi_one (hF : ringChar F ≠ 2) {a : F} (ha : a ≠ 0) :
 /-- `ψ_2(a) = ∑_x η(x² + a) = -1` for `a ≠ 0` in odd characteristic. -/
 theorem jacobsthalPsi_two (hF : ringChar F ≠ 2) {a : F} (ha : a ≠ 0) :
     jacobsthalPsi 2 a = -1 := by
-  -- Group `x` by `u = x²`: `ψ_2(a) = ∑_u (1 + η(u)) η(u + a) = ∑_u η(u + a) + φ_1(a)`.
-  have h := sum_comp_mul_sq hF one_ne_zero fun u ↦ quadraticChar F (u + a)
-  simp only [one_mul, smul_eq_mul, add_mul, sum_add_distrib] at h
-  rw [jacobsthalPsi, h, sum_quadraticChar_add hF a, zero_add, ← jacobsthalPhi_one hF ha,
-    jacobsthalPhi_def]
-  simp only [pow_one]
-
-/-- `∑_x η(c - x²) = -η(-1)` for `c ≠ 0` in odd characteristic. -/
-theorem sum_quadraticChar_sub_sq (hF : ringChar F ≠ 2) {c : F} (hc : c ≠ 0) :
-    ∑ x : F, quadraticChar F (c - x ^ 2) = -quadraticChar F (-1) := by
-  -- `η(c - x²) = η(-1) η(x² - c)`, and `∑_x η(x² - c) = ψ_2(-c) = -1`.
-  have h := jacobsthalPsi_two hF (neg_ne_zero.mpr hc)
-  rw [jacobsthalPsi_def] at h
-  have e (x : F) : c - x ^ 2 = -1 * (x ^ 2 + -c) := by ring
-  simp_rw [e, map_mul, ← mul_sum, h, mul_neg_one]
+  -- `η(x² + a) = η(-1) η(-a - x²)`, and `∑_x η(-a - x²) = -η(-1)`.
+  have e (x : F) : x ^ 2 + a = -1 * (-a - x ^ 2) := by ring
+  simp_rw [jacobsthalPsi_def, e, map_mul, ← mul_sum]
+  rw [sum_quadraticChar_sub_sq hF (neg_ne_zero.mpr ha), mul_neg, ← sq,
+    quadraticChar_sq_one (neg_ne_zero.mpr one_ne_zero)]
 
 /-- `φ_n(0) = ∑_x η(x)^(n + 1) = 0` for even `n` in odd characteristic. -/
 theorem jacobsthalPhi_zero_right_of_even (hF : ringChar F ≠ 2) {n : ℕ} (hn : Even n) :

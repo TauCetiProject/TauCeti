@@ -6,33 +6,37 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.GaussSum
-public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
 public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
+import TauCeti.NumberTheory.MulChar.Basic
 
 /-!
 # Quadratic exponential sums and the quadratic character
 
-Let `F` be a finite field of odd characteristic with `q` elements, `χ` its quadratic character and
-`ψ` a nontrivial additive character of `F`. For `c ≠ 0`, the quadratic exponential sum
-`∑_x ψ(c x²)` is `χ(c) ∑_x ψ(x²)`. Grouping the terms by `a = c x²`, which has `1 + χ(c a)`
-preimages `x`, turns the sum into `∑_a χ(c a) ψ(a)`, since `ψ` sums to zero; multiplicativity of
-`χ` then extracts the factor `χ(c)` from this Gauss sum of `χ`.
+For an additive character `ψ` of a finite ring `F` with values in `R`, the quadratic exponential
+sum is `S(a) = ∑_x ψ(a x²)` (`TauCeti.quadraticExpSum`), and `S(0) = q` with `q = #F`.
 
-This is how the quadratic Gauss sums of a finite field with an arbitrary nonzero coefficient are
-reduced to the one with coefficient `1`, which is the Gauss sum `g(χ, ψ)`. Its square is
-`χ(-1) q`. The file also records `∑_a χ(a) ψ(a b) = χ(b) ∑_x ψ(x²)`, an input of Ghosh and
-Sarnak's point counts on Markoff surfaces over `𝔽_p`. The character sum
-`∑_x χ(c - x²) = -χ(-1)` for `c ≠ 0`, another input of these counts, is
-`TauCeti.sum_quadraticChar_sub_sq` in
-`TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Jacobsthal.Basic`.
+Let `F` be a finite field of odd characteristic, `χ` its quadratic character, read in `R` through
+`ℤ → R`, and `ψ` a nontrivial additive character of `F` with values in an integral domain `R`.
+Grouping the terms of `S(c)` by `a = c x²`, which has `1 + χ(c a)` preimages `x`, turns the sum
+into `∑_a χ(c a) ψ(a)`, since `ψ` sums to zero. For `c ≠ 0`, multiplicativity of `χ` then gives
+`S(c) = χ(c) g(χ, ψ)` with the Gauss sum `g(χ, ψ)`. Thus `S(1) = g(χ, ψ)`, `S(c) = χ(c) S(1)`, and
+`S(1)² = χ(-1) q`. The file also records `∑_a χ(a) ψ(a b) = χ(b) S(1)` for every `b`.
+
+These identities, together with `∑_x χ(c - x²) = -χ(-1)` for `c ≠ 0`
+(`TauCeti.sum_quadraticChar_sub_sq`), are the inputs of Ghosh and Sarnak's point counts on
+Markoff surfaces over `𝔽_p`.
 
 ## Main results
 
-* `TauCeti.sum_addChar_mul_sq`: `∑_x ψ(c x²) = χ(c) ∑_x ψ(x²)` for `c ≠ 0`.
-* `TauCeti.sum_addChar_sq_eq_gaussSum`: `∑_x ψ(x²) = g(χ, ψ)`.
-* `TauCeti.sum_addChar_sq_sq`: `(∑_x ψ(x²))² = χ(-1) q`.
-* `TauCeti.sum_quadraticChar_mul_addChar_mul`: `∑_a χ(a) ψ(a b) = χ(b) ∑_x ψ(x²)`.
+* `TauCeti.quadraticExpSum`: `S(a) = ∑_x ψ(a x²)`, with `TauCeti.quadraticExpSum_zero`:
+  `S(0) = q`.
+* `TauCeti.quadraticExpSum_eq_quadraticChar_mul_gaussSum`: `S(c) = χ(c) g(χ, ψ)` for `c ≠ 0`.
+* `TauCeti.quadraticExpSum_one_eq_gaussSum`: `S(1) = g(χ, ψ)`.
+* `TauCeti.quadraticExpSum_eq_quadraticChar_mul`: `S(c) = χ(c) S(1)` for `c ≠ 0`, in every
+  characteristic.
+* `TauCeti.quadraticExpSum_one_sq`: `S(1)² = χ(-1) q`.
+* `TauCeti.sum_quadraticChar_mul_addChar_mul`: `∑_a χ(a) ψ(a b) = χ(b) S(1)`.
 
 ## References
 
@@ -47,84 +51,109 @@ open Finset
 
 namespace TauCeti
 
-/-- **Twisting a quadratic exponential sum by the quadratic character**: for a primitive additive
-character `ψ` of a finite field of odd characteristic and `c ≠ 0`,
-`∑_x ψ(c x²) = χ(c) ∑_x ψ(x²)`. -/
-theorem sum_addChar_mul_sq {F R : Type*} [Field F] [Fintype F] [DecidableEq F] [CommRing R]
-    [IsDomain R] (hF : ringChar F ≠ 2) {ψ : AddChar F R} (hψ : ψ.IsPrimitive) {c : F}
-    (hc : c ≠ 0) : ∑ x, ψ (c * x ^ 2) = quadraticChar F c * ∑ x, ψ (x ^ 2) := by
-  have hsum : ∑ a, ψ a = 0 := by
-    simpa using AddChar.sum_mulShift 1 hψ
-  -- Grouping by the value `a = b x²` weights `ψ a` by `1 + χ (b * a)`.
-  have htwist (b : F) (hb : b ≠ 0) :
-      ∑ x, ψ (b * x ^ 2) = ∑ a, (quadraticChar F (b * a) : R) * ψ a := by
-    simp only [sum_comp_mul_sq hF hb ψ, zsmul_eq_mul, Int.cast_add, Int.cast_one, add_mul, one_mul,
-      sum_add_distrib, hsum, zero_add]
-  have h1 := htwist 1 one_ne_zero
-  simp only [one_mul] at h1
-  rw [htwist c hc, h1, mul_sum]
-  refine sum_congr rfl fun a _ ↦ ?_
-  rw [map_mul, Int.cast_mul, mul_assoc]
+section Semiring
+
+variable {F R : Type*} [Semiring F] [Fintype F] [Semiring R]
+
+/-- The quadratic exponential sum `S(a) = ∑_x ψ(a x²)` of an additive character `ψ` of a finite
+ring `F`. -/
+def quadraticExpSum (ψ : AddChar F R) (a : F) : R :=
+  ∑ x, ψ (a * x ^ 2)
+
+/-- The defining formula of `TauCeti.quadraticExpSum`. -/
+theorem quadraticExpSum_def (ψ : AddChar F R) (a : F) :
+    quadraticExpSum ψ a = ∑ x, ψ (a * x ^ 2) :=
+  (rfl)
+
+/-- `S(1) = ∑_x ψ(x²)`. -/
+theorem quadraticExpSum_one (ψ : AddChar F R) : quadraticExpSum ψ 1 = ∑ x, ψ (x ^ 2) := by
+  simp only [quadraticExpSum_def, one_mul]
+
+/-- `S(0) = q`, the number of elements of `F`. -/
+@[simp]
+theorem quadraticExpSum_zero (ψ : AddChar F R) : quadraticExpSum ψ 0 = Fintype.card F := by
+  simp [quadraticExpSum_def]
+
+end Semiring
 
 variable {F R : Type*} [Field F] [Fintype F] [DecidableEq F] [CommRing R] [IsDomain R]
 
+/-- **The quadratic exponential sum is a twisted Gauss sum**: for a nontrivial additive character
+`ψ` of a finite field of odd characteristic with values in an integral domain `R` and `c ≠ 0`,
+`S(c) = χ(c) g(χ, ψ)`, with the quadratic character `χ` read in `R`. -/
+theorem quadraticExpSum_eq_quadraticChar_mul_gaussSum (hF : ringChar F ≠ 2) {ψ : AddChar F R}
+    (hψ : ψ ≠ 1) {c : F} (hc : c ≠ 0) :
+    quadraticExpSum ψ c =
+      quadraticChar F c * gaussSum ((quadraticChar F).ringHomComp (Int.castRingHom R)) ψ := by
+  -- Group `x` by `a = c x²`, which has `1 + χ(c a)` preimages, and use `∑_a ψ(a) = 0`.
+  rw [quadraticExpSum_def, sum_comp_mul_sq hF hc fun a ↦ ψ a, gaussSum, mul_sum]
+  simp only [zsmul_eq_mul, Int.cast_add, Int.cast_one, add_mul, one_mul, sum_add_distrib,
+    AddChar.sum_eq_zero_of_ne_one hψ, zero_add, map_mul, Int.cast_mul, mul_assoc,
+    MulChar.ringHomComp_apply, eq_intCast]
+
 /-- **The quadratic exponential sum is a Gauss sum**: for a nontrivial additive character `ψ` of a
-finite field of odd characteristic, `∑_x ψ(x²) = g(χ, ψ)`, with the quadratic character `χ` read
-in `R`. -/
-theorem sum_addChar_sq_eq_gaussSum (hF : ringChar F ≠ 2) {ψ : AddChar F R} (hψ : ψ ≠ 1) :
-    ∑ x, ψ (x ^ 2) = gaussSum ((quadraticChar F).ringHomComp (Int.castRingHom R)) ψ := by
-  -- Group `x` by `a = x²`, which has `1 + χ(a)` preimages, and use `∑_a ψ(a) = 0`.
-  have h := sum_comp_mul_sq hF one_ne_zero fun a ↦ ψ a
-  simp only [one_mul, zsmul_eq_mul, Int.cast_add, Int.cast_one, add_mul, sum_add_distrib,
-    AddChar.sum_eq_zero_of_ne_one hψ, zero_add] at h
-  rw [h, gaussSum]
-  simp only [MulChar.ringHomComp_apply, eq_intCast]
+finite field of odd characteristic with values in an integral domain `R`, `S(1) = g(χ, ψ)`, with
+the quadratic character `χ` read in `R`. -/
+theorem quadraticExpSum_one_eq_gaussSum (hF : ringChar F ≠ 2) {ψ : AddChar F R} (hψ : ψ ≠ 1) :
+    quadraticExpSum ψ 1 = gaussSum ((quadraticChar F).ringHomComp (Int.castRingHom R)) ψ := by
+  rw [quadraticExpSum_eq_quadraticChar_mul_gaussSum hF hψ one_ne_zero, map_one, Int.cast_one,
+    one_mul]
+
+/-- **Twisting a quadratic exponential sum by the quadratic character**: for a nontrivial
+additive character `ψ` of a finite field with values in an integral domain and `c ≠ 0`,
+`S(c) = χ(c) S(1)`. -/
+theorem quadraticExpSum_eq_quadraticChar_mul {ψ : AddChar F R} (hψ : ψ ≠ 1) {c : F}
+    (hc : c ≠ 0) : quadraticExpSum ψ c = quadraticChar F c * quadraticExpSum ψ 1 := by
+  rcases eq_or_ne (ringChar F) 2 with hF | hF
+  · -- In characteristic `2`, `x ↦ x²` is a bijection, so `S(a) = ∑_y ψ(a y) = 0` for `a ≠ 0`.
+    have : CharP F 2 := ringChar.of_eq hF
+    have h0 {a : F} (ha : a ≠ 0) : quadraticExpSum ψ a = 0 := by
+      rw [quadraticExpSum_def, Fintype.sum_bijective (frobenius F 2)
+        (Finite.injective_iff_bijective.mp (frobenius_inj F 2)) _ (fun y ↦ ψ (a * y))
+        fun x ↦ by rw [frobenius_def]]
+      simpa only [AddChar.mulShift_apply] using
+        AddChar.sum_eq_zero_of_ne_one (AddChar.IsPrimitive.of_ne_one hψ ha)
+    rw [h0 hc, h0 one_ne_zero, mul_zero]
+  rw [quadraticExpSum_eq_quadraticChar_mul_gaussSum hF hψ hc,
+    quadraticExpSum_one_eq_gaussSum hF hψ]
 
 /-- **The square of the quadratic Gauss sum**: for a nontrivial additive character `ψ` of a
-finite field of odd characteristic, `(∑_x ψ(x²))² = χ(-1) q`. -/
-theorem sum_addChar_sq_sq (hF : ringChar F ≠ 2) {ψ : AddChar F R} (hψ : ψ ≠ 1) :
-    (∑ x, ψ (x ^ 2)) ^ 2 = quadraticChar F (-1) * Fintype.card F := by
+finite field of odd characteristic with `q` elements, with values in an integral domain `R`,
+`S(1)² = χ(-1) q`, with `χ(-1)` and `q` read in `R`. -/
+theorem quadraticExpSum_one_sq (hF : ringChar F ≠ 2) {ψ : AddChar F R} (hψ : ψ ≠ 1) :
+    quadraticExpSum ψ 1 ^ 2 = quadraticChar F (-1) * Fintype.card F := by
+  have hχ := (quadraticChar_isQuadratic F).comp (Int.castRingHom R)
+  rw [quadraticExpSum_one_eq_gaussSum hF hψ]
   rcases eq_or_ne (ringChar R) 2 with hR | hR
-  · -- In characteristic `2`, `χ` reads as `1` off `0`, so both sides are `1`.
+  · -- In characteristic `2`, `χ` read in `R` is trivial and `q` is odd, so both sides are `1`.
     have : CharP R 2 := ringChar.of_eq hR
-    have hχ : (quadraticChar F).ringHomComp (Int.castRingHom R) = 1 := by
-      ext a
-      rcases quadraticChar_dichotomy a.ne_zero with h | h <;>
-        simp [MulChar.ringHomComp_apply, h, CharTwo.neg_eq]
-    have h1 := congr($hχ (-1))
-    simp only [MulChar.ringHomComp_apply, eq_intCast] at h1
-    rw [MulChar.one_apply isUnit_neg_one] at h1
+    have h1 := hχ.eq_one_of_two_eq_zero CharTwo.two_eq_zero
+    have hn := congr($h1 (-1))
+    rw [MulChar.ringHomComp_apply, eq_intCast, MulChar.one_apply isUnit_neg_one] at hn
     obtain ⟨k, hk⟩ := Nat.odd_iff.mpr (FiniteField.odd_card_of_char_ne_two hF)
-    rw [sum_addChar_sq_eq_gaussSum hF hψ, hχ, gaussSum_one_left hψ, h1, hk]
+    rw [h1, gaussSum_one_left hψ, hn, hk]
     simp [CharTwo.two_eq_zero]
-  have hχ : (quadraticChar F).ringHomComp (Int.castRingHom R) ≠ 1 := by
-    obtain ⟨a, ha⟩ := quadraticChar_exists_neg_one' hF
-    refine MulChar.ne_one_iff.mpr ⟨a, ?_⟩
-    simpa only [MulChar.ringHomComp_apply, ha, eq_intCast, Int.cast_neg, Int.cast_one] using
-      Ring.neg_one_ne_one_of_char_ne_two hR
-  rw [sum_addChar_sq_eq_gaussSum hF hψ, gaussSum_sq hχ ((quadraticChar_isQuadratic F).comp _)
-    (AddChar.IsPrimitive.of_ne_one hψ), MulChar.ringHomComp_apply, eq_intCast]
+  rw [gaussSum_sq (quadraticChar_ringHomComp_ne_one hF hR) hχ (AddChar.IsPrimitive.of_ne_one hψ),
+    MulChar.ringHomComp_apply, eq_intCast]
 
-/-- For a nontrivial additive character `ψ` of a finite field of odd characteristic and every
-`b`, `∑_a χ(a) ψ(a b) = χ(b) ∑_x ψ(x²)`. -/
+/-- For a nontrivial additive character `ψ` of a finite field of odd characteristic with values in
+an integral domain `R` and every `b`, `∑_a χ(a) ψ(a b) = χ(b) S(1)`, with the quadratic character
+`χ` read in `R`. -/
 theorem sum_quadraticChar_mul_addChar_mul (hF : ringChar F ≠ 2) {ψ : AddChar F R} (hψ : ψ ≠ 1)
     (b : F) :
-    ∑ a, (quadraticChar F a : R) * ψ (a * b) = quadraticChar F b * ∑ x, ψ (x ^ 2) := by
+    ∑ a, (quadraticChar F a : R) * ψ (a * b) = quadraticChar F b * quadraticExpSum ψ 1 := by
   rcases eq_or_ne b 0 with rfl | hb
   · -- Both sides vanish, since `∑_a χ(a) = 0` and `χ(0) = 0`.
     simp only [mul_zero, AddChar.map_zero_eq_one, mul_one, quadraticChar_zero, Int.cast_zero,
       zero_mul]
     rw [← Int.cast_sum, quadraticChar_sum_zero hF, Int.cast_zero]
-  -- `χ(b) g(χ, ψ_b) = g(χ, ψ)` for the shift `ψ_b(x) = ψ(b x)`, and `χ(b)² = 1`.
-  have h := gaussSum_mulShift ((quadraticChar F).ringHomComp (Int.castRingHom R)) ψ
+  -- The left side is `g(χ, ψ_b) = χ⁻¹(b) g(χ, ψ)` for the shift `ψ_b(x) = ψ(b x)`, and `χ⁻¹ = χ`.
+  have h := gaussSum_mulShift_eq ((quadraticChar F).ringHomComp (Int.castRingHom R)) ψ
     (Units.mk0 b hb)
-  simp only [Units.val_mk0, gaussSum, AddChar.mulShift_apply, MulChar.ringHomComp_apply,
-    eq_intCast] at h
-  have hb2 : (quadraticChar F b : R) * quadraticChar F b = 1 := by
-    rw [← Int.cast_mul, ← sq, quadraticChar_sq_one hb, Int.cast_one]
-  rw [sum_addChar_sq_eq_gaussSum hF hψ, gaussSum]
-  simp only [MulChar.ringHomComp_apply, eq_intCast]
-  rw [← h, ← mul_assoc, hb2, one_mul]
-  simp_rw [mul_comm _ b]
+  rw [((quadraticChar_isQuadratic F).comp _).inv, Units.val_mk0, MulChar.ringHomComp_apply,
+    eq_intCast, gaussSum] at h
+  simp only [AddChar.mulShift_apply, MulChar.ringHomComp_apply, eq_intCast] at h
+  rw [quadraticExpSum_one_eq_gaussSum hF hψ, ← h]
+  simp_rw [mul_comm b]
 
 end TauCeti
