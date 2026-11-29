@@ -16,8 +16,9 @@ import TauCeti.RingTheory.Semisimple.Charpoly
 /-!
 # Characteristic polynomials and semisimple endomorphisms
 
-`IsSimpleModule.exists_linearEquiv_quot_of_charpoly_lsmul_X` identifies a simple polynomial
-module with the quotient by the characteristic polynomial of multiplication by `X`. This uses
+`IsSimpleModule.exists_irreducible_charpoly_lsmul_X_eq_and_linearEquiv_quot` identifies a
+simple polynomial module with the quotient by the characteristic polynomial of multiplication
+by `X`. This uses
 `AdjoinRoot.charpoly_lmul_root` and the description of simple modules as quotients by maximal
 ideals. The factorization `IsSemisimpleModule.charpoly_lsmul_eq_prod` then recovers the multiplicity
 of each simple summand in `IsSemisimpleModule.nonempty_linearEquiv_of_charpoly_lsmul_X_eq`. Thus
@@ -31,8 +32,9 @@ open Module Polynomial TauCeti
 
 /-- On a finite-dimensional simple `K[X]`-module, multiplication by `X` has irreducible
 characteristic polynomial `p`, and the module is isomorphic to `K[X]/(p)`. -/
-theorem IsSimpleModule.exists_linearEquiv_quot_of_charpoly_lsmul_X {K V : Type*} [Field K]
-    [AddCommGroup V] [Module K V] [Module K[X] V] [IsScalarTower K K[X] V] [FiniteDimensional K V]
+theorem IsSimpleModule.exists_irreducible_charpoly_lsmul_X_eq_and_linearEquiv_quot
+    {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [Module K[X] V]
+    [IsScalarTower K K[X] V] [FiniteDimensional K V]
     [IsSimpleModule K[X] V] :
     ∃ p : K[X], Irreducible p ∧ (Algebra.lsmul K K V (X : K[X])).charpoly = p ∧
       Nonempty (V ≃ₗ[K[X]] K[X] ⧸ Ideal.span {p}) := by
@@ -74,7 +76,7 @@ theorem IsSemisimpleModule.nonempty_linearEquiv_of_charpoly_lsmul_X_eq {K M N : 
     .of_injective ((T i).subtype.restrictScalars K) Subtype.val_injective
   have (i : ι) : IsSimpleModule K[X] (T i) := hTs i
   choose p hp hchar he using fun i : ι ↦
-    IsSimpleModule.exists_linearEquiv_quot_of_charpoly_lsmul_X (K := K) (V := T i)
+    IsSimpleModule.exists_irreducible_charpoly_lsmul_X_eq_and_linearEquiv_quot (K := K) (V := T i)
   have hmonic (i : ι) : (p i).Monic := hchar i ▸ LinearMap.charpoly_monic _
   have hinj : Function.Injective p := by
     intro i j hij

@@ -32,8 +32,10 @@ matrices can be decided on the linear maps, for instance through Jordan-chain ba
 
 * `Matrix.GeneralLinearGroup.det_sub_algebraMap_conj`: shifting a matrix by a scalar and taking its
   determinant is invariant under conjugation by `GL n R`.
-* `IsConj.charpoly_eq`: conjugate elements of `GL n R` have equal characteristic polynomials, by
-  `Matrix.charpoly_units_conj`.
+* `Matrix.charpoly_eq_of_mem_orbit_conjAct`: conjugate matrices have equal characteristic
+  polynomials, by `Matrix.charpoly_units_conj`.
+* `Matrix.GeneralLinearGroup.isConj_iff_mem_orbit_conjAct`: conjugacy in `GL n R` agrees with
+  membership in the conjugation orbit of the underlying matrices.
 * `Matrix.GeneralLinearGroup.forall_conj_eq_iff_exists_scalar_mul_eq`: two elements of `GL n R`
   induce the same conjugation of `GL n R` exactly when they differ by a unit scalar.
 * `Matrix.GeneralLinearGroup.inv_mulVec_mulVec_of_eq_mul_mul_inv`: if `A = g * B * g⁻¹` then
@@ -77,6 +79,13 @@ theorem vecMul_eq_iff_eq_vecMul_inv [Semiring R] (g : GL n R) (a y : n → R) :
   · rintro rfl
     rw [vecMul_vecMul, ← Units.val_mul, inv_mul_cancel, Units.val_one, vecMul_one]
 
+/-- Two elements of `GL n R` are conjugate exactly when their underlying matrices lie in the
+same conjugation orbit under `GL n R`. -/
+theorem isConj_iff_mem_orbit_conjAct [Semiring R] {g h : GL n R} :
+    IsConj g h ↔ (h : Matrix n n R) ∈ MulAction.orbit (ConjAct (GL n R)) (g : Matrix n n R) := by
+  rw [isConj_iff, MulAction.mem_orbit_iff, ConjAct.toConjAct.surjective.exists]
+  simp only [ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, ← Units.val_mul, Units.ext_iff]
+
 variable [CommRing R]
 
 /-- Shifting a matrix by a scalar and taking its determinant is invariant under conjugation by an
@@ -110,12 +119,12 @@ end Matrix.GeneralLinearGroup
 
 namespace Matrix
 
-variable {n R : Type*} [Fintype n] [DecidableEq n] [CommSemiring R]
+variable {n R : Type*} [Fintype n] [DecidableEq n]
 
 /-- **Matrix conjugacy is conjugacy of linear maps.** The matrix `B` lies in the conjugation orbit
 of `A` under `GL n R` exactly when a linear automorphism `e` of `n → R` conjugates `toLin' A` to
 `toLin' B`. -/
-theorem mem_orbit_conjAct_iff_exists_linearEquiv_conj {A B : Matrix n n R} :
+theorem mem_orbit_conjAct_iff_exists_linearEquiv_conj [CommSemiring R] {A B : Matrix n n R} :
     B ∈ MulAction.orbit (ConjAct (GL n R)) A ↔
       ∃ e : (n → R) ≃ₗ[R] n → R, e.conj (toLin' A) = toLin' B := by
   -- `GL n R` is the group of linear automorphisms of `n → R`, through `toLin'`.
@@ -132,12 +141,10 @@ theorem mem_orbit_conjAct_iff_exists_linearEquiv_conj {A B : Matrix n n R} :
   simp only [MulAction.mem_orbit_iff, ConjAct.toConjAct.surjective.exists, ConjAct.units_smul_def,
     ConjAct.ofConjAct_toConjAct, ψ.surjective.exists, key, toLin'.injective.eq_iff]
 
-end Matrix
+/-- Matrices in the same `GL n R` conjugation orbit have equal characteristic polynomials. -/
+theorem charpoly_eq_of_mem_orbit_conjAct [CommRing R] {A B : Matrix n n R}
+    (h : B ∈ MulAction.orbit (ConjAct (GL n R)) A) : A.charpoly = B.charpoly := by
+  obtain ⟨c, rfl⟩ := MulAction.mem_orbit_iff.mp h
+  rw [ConjAct.units_smul_def, Matrix.GeneralLinearGroup.coe_inv, charpoly_units_conj]
 
-open Matrix in
-/-- Conjugate invertible matrices have equal characteristic polynomials over a commutative ring. -/
-theorem IsConj.charpoly_eq {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
-    {g h : GL n R} (hgh : IsConj g h) :
-    (g : Matrix n n R).charpoly = (h : Matrix n n R).charpoly := by
-  obtain ⟨c, rfl⟩ := isConj_iff.mp hgh
-  rw [Units.val_mul, Units.val_mul, Matrix.GeneralLinearGroup.coe_inv, Matrix.charpoly_units_conj]
+end Matrix
