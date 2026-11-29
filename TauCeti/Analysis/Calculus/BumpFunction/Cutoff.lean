@@ -44,8 +44,9 @@ cutoffs equal to one on their supports which are locally finite in the open set
 (`IsOpen.exists_contDiff_decomposition_cutoff`); this is the gluing device for global
 approximation on a domain. Given an explicit compact exhaustion `C` with
 `C j ⊆ interior (C (j + 1))`, the same telescoping construction produces nonnegative compactly
-supported smooth shell cutoffs `χ j` supported in `interior (C (j + 1))`, vanishing near
-`C (j - 1)`, and summing to one on each `C m` (`TauCeti.exists_contDiff_shell_cutoffs`).
+supported smooth shell cutoffs `χ j` supported in `interior (C (j + 1))`, with `χ (j + 1)`
+vanishing on a neighbourhood of `C j`, and summing to one on each `C m`
+(`TauCeti.exists_contDiff_shell_cutoffs`).
 Multiplying by a cutoff turns a function which is `C^k` on an open set containing its support into
 a `C^k` function on the whole space (`ContDiffOn.contDiff_smul_of_tsupport_subset`). In particular a
 function `C^k` on `U × G` agrees, at positions near a compact subset of `U`, with a function `C^k`

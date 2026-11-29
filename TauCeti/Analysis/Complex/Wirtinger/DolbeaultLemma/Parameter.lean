@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.Wirtinger.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.Calculus.SmoothSeries
@@ -114,8 +115,11 @@ private theorem exists_runge_corrected_shell {s : Set (P × Q)} {Ω K : Set ℂ}
       (by simp) hs hΩ hχ hχc hχΩ hf hfq
   obtain ⟨L, hL, _, hLU, hA⟩ := hfill.exists_differentiableOn_norm_sub_sum_smul_le.{max uP uQ uF}
     hK hKΩ (isClosed_tsupport χ).isOpen_compl hKχ
-  obtain ⟨M, hM0, hM⟩ := hv_cd.exists_pos_bound_iteratedFDeriv_partial_prod (hs.prod isOpen_univ)
-    hD hL (prod_mono hDs (subset_univ L)) (by simp)
+  obtain ⟨A, hA0, hA_bd⟩ :=
+    (hv_cd.of_le (by simp : (j : WithTop ℕ∞) ≤ ∞)).exists_nonneg_bound_iteratedFDeriv_of_isOpen
+      (hs.prod isOpen_univ) (hD.prod hL) (prod_mono hDs (subset_univ L))
+  let M : ℝ := A + 1
+  have hM0 : 0 < M := by positivity
   obtain ⟨N, ζ, g, hζ, hg, happrox⟩ := hA (div_pos hε hM0)
   let a : P × Q → ℂ → F := fun x w ↦ ∑ i : Fin N, g i w • v x (ζ i)
   let u : P × Q → ℂ → F := fun x w ↦ v x w - a x w
@@ -144,7 +148,9 @@ private theorem exists_runge_corrected_shell {s : Set (P × Q)} {Ω K : Set ℂ}
       (isClosed_tsupport χ).isOpen_compl (fun i ↦ hLU (interior_subset (hζ i).1)) hKχ
       (hv_cd.mono (prod_mono Subset.rfl (subset_univ _)))
       (fun x' hx' ↦ hv_hol x' hx') (k := k) (by simp) (hDs hx)
-      (fun y hy ↦ hM k hk x hx y hy) hw
+      (fun y hy ↦ ((hv_cd.contDiffAt ((hs.prod isOpen_univ).mem_nhds
+        ⟨hDs hx, mem_univ y⟩)).norm_iteratedFDeriv_prod_left_le k (by simp)).trans
+        ((hA_bd k hk (x, y) ⟨hx, hy⟩).trans (le_add_of_nonneg_right zero_le_one))) hw
     rwa [div_mul_cancel₀ _ hM0.ne'] at hle
 
 /-- Assemble the full sequence `u j` of shell solutions along compact exhaustions `D` of `s` and

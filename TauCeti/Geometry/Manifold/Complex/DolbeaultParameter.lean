@@ -43,6 +43,9 @@ partitioning `E` or `Ω`.
 
 * `TauCeti.exists_contMDiffOn_conjWirtingerDeriv_apply_one_eq_with_holomorphic_param`: global
   smooth solution of `bar∂_z u = f` on `U ×ˢ Ω`, preserving holomorphy in `q ∈ E`.
+* `TauCeti.exists_mixed_parameter_dbar_solution`: specialization to product domains
+  `(univ ×ˢ Q) ×ˢ Ω` for complex-valued functions, with `bar∂_z` written via
+  `(fderiv ℝ · z 1 + I * fderiv ℝ · z I) / 2`.
 * `TauCeti.exists_contMDiffOn_conjWirtingerDeriv_apply_one_eq_with_param`: specialization to
   purely smooth manifold parameters `U ⊆ P`.
 
@@ -188,11 +191,44 @@ theorem exists_contMDiffOn_conjWirtingerDeriv_apply_one_eq_with_holomorphic_para
     refine DifferentiableAt.fun_sum fun i hi ↦
       (hv_q i x hxU (hρ_sub.mem_of_mem_finsupport hi) z hz).const_smul (ρ i x.1)
 
+/-- **Joint mixed-parameter `bar∂` solver on a smooth manifold.** Let `P` be a smooth boundaryless
+Hausdorff σ-compact manifold modelled on a finite-dimensional real normed space `EP`, let `E` be a
+proper complex normed space, and let `Q ⊆ E` and `Ω ⊆ ℂ` be open sets. For every smooth
+`f : (P × E) × ℂ → ℂ` on `(univ ×ˢ Q) ×ˢ Ω` that is holomorphic in `q ∈ Q`, there is
+`u : (P × E) × ℂ → ℂ`, smooth on `(univ ×ˢ Q) ×ˢ Ω` and holomorphic in `q ∈ Q`, with
+`(fderiv ℝ (fun w ↦ u ((p, q), w)) z 1 + I * fderiv ℝ (fun w ↦ u ((p, q), w)) z I) / 2 =
+f ((p, q), z)` for `p ∈ P`, `q ∈ Q`, `z ∈ Ω`. -/
+theorem exists_mixed_parameter_dbar_solution
+    {EP HP P E : Type*}
+    [NormedAddCommGroup EP] [NormedSpace ℝ EP] [FiniteDimensional ℝ EP]
+    [TopologicalSpace HP] (I : ModelWithCorners ℝ EP HP) [I.Boundaryless]
+    [TopologicalSpace P] [ChartedSpace HP P] [IsManifold I ∞ P]
+    [T2Space P] [SigmaCompactSpace P]
+    [NormedAddCommGroup E] [NormedSpace ℂ E] [ProperSpace E]
+    (Q : Set E) (Ω : Set ℂ) (hQ : IsOpen Q) (hΩ : IsOpen Ω)
+    (f : (P × E) × ℂ → ℂ)
+    (hf : ContMDiffOn ((I.prod 𝓘(ℝ, E)).prod 𝓘(ℝ, ℂ)) 𝓘(ℝ, ℂ) ∞ f ((univ ×ˢ Q) ×ˢ Ω))
+    (hfhol : ∀ p z, z ∈ Ω → DifferentiableOn ℂ (fun q ↦ f ((p, q), z)) Q) :
+    ∃ u : (P × E) × ℂ → ℂ,
+      ContMDiffOn ((I.prod 𝓘(ℝ, E)).prod 𝓘(ℝ, ℂ)) 𝓘(ℝ, ℂ) ∞ u ((univ ×ˢ Q) ×ˢ Ω) ∧
+      (∀ p z, z ∈ Ω → DifferentiableOn ℂ (fun q ↦ u ((p, q), z)) Q) ∧
+      (∀ p q, q ∈ Q → ∀ z, z ∈ Ω →
+        (fderiv ℝ (fun w ↦ u ((p, q), w)) z 1 +
+          Complex.I * fderiv ℝ (fun w ↦ u ((p, q), w)) z Complex.I) / 2 = f ((p, q), z)) := by
+  obtain ⟨u, hu_md, hu_dbar, hu_q⟩ :=
+    exists_contMDiffOn_conjWirtingerDeriv_apply_one_eq_with_holomorphic_param I
+      (isOpen_univ.prod hQ) hΩ hf
+      fun x hx z hz ↦ (hfhol x.1 z hz).differentiableAt (hQ.mem_nhds hx.2)
+  refine ⟨u, hu_md, fun p z hz q hq ↦ (hu_q (p, q) ⟨mem_univ _, hq⟩ z hz).differentiableWithinAt,
+    fun p q hq z hz ↦ ?_⟩
+  rw [← smul_eq_mul (a := Complex.I), fderiv_apply_one_add_I_smul_fderiv_apply_I,
+    hu_dbar (p, q) ⟨mem_univ _, hq⟩ z hz, smul_eq_mul, mul_div_cancel_left₀ _ two_ne_zero]
+
 /-- **Global `bar∂` solver on an open plane domain with smooth manifold parameters.** Let `P` be a
 smooth boundaryless Hausdorff σ-compact manifold modelled on a finite-dimensional real normed space
-`EP`, let `U ⊆ P` and `Ω ⊆ ℂ` be open sets, and let `F` be a complex Banach space. Every smooth map
-`f : P × ℂ → F` on `U ×ˢ Ω` satisfies `conjWirtingerDeriv (fun w ↦ u (p, w)) z 1 = f (p, z)` for
-some smooth `u : P × ℂ → F` on `U ×ˢ Ω`. -/
+`EP`, let `U ⊆ P` and `Ω ⊆ ℂ` be open sets, and let `F` be a complex Banach space. For every
+smooth `f` on `U ×ˢ Ω` there is `u`, smooth on `U ×ˢ Ω`, with
+`conjWirtingerDeriv (fun w ↦ u (p, w)) z 1 = f (p, z)` for `p ∈ U`, `z ∈ Ω`. -/
 theorem exists_contMDiffOn_conjWirtingerDeriv_apply_one_eq_with_param
     {EP HP P F : Type*}
     [NormedAddCommGroup EP] [NormedSpace ℝ EP] [FiniteDimensional ℝ EP]
