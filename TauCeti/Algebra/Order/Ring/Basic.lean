@@ -22,9 +22,9 @@ In an ordered semiring, for `s, t ≥ 0` and `i + j ≤ M`, the product `(1 + s)
 at most `(1 + s + t) ^ M`. This combines polynomial weights in two variables into one, as in
 decay estimates in `1 + ‖ξ‖ + ‖m‖`.
 
-In a linearly ordered commutative semiring in which `a ≤ b` gives `b = a + d`, equality holds in
-the AM-GM inequality `2 * a * b ≤ a ^ 2 + b ^ 2` (Mathlib's `two_mul_le_add_sq`) only for
-`a = b`.
+Under the assumptions of Mathlib's `two_mul_le_add_sq` (a linearly ordered commutative semiring
+with `ExistsAddOfLE`, `MulPosStrictMono`, `AddLeftReflectLE` and `AddLeftMono`), equality holds in
+the AM-GM inequality `2 * a * b ≤ a ^ 2 + b ^ 2` only for `a = b`.
 
 ## Main results
 
@@ -59,22 +59,18 @@ theorem one_add_pow_mul_one_add_pow_le {α : Type*} [Semiring α] [PartialOrder 
     _ ≤ (1 + s + t) ^ M :=
         pow_le_pow_right₀ ((le_add_of_nonneg_right ht).trans' (le_add_of_nonneg_right hs)) h
 
-/-- The equality case of the AM-GM inequality `2 * a * b ≤ a ^ 2 + b ^ 2`: in a linearly ordered
-commutative semiring with `ExistsAddOfLE`, equality holds exactly when `a = b`. -/
-theorem two_mul_eq_add_sq_iff {R : Type*} [CommSemiring R] [LinearOrder R]
-    [IsStrictOrderedRing R] [ExistsAddOfLE R] {a b : R} :
+/-- The equality case of the AM-GM inequality `2 * a * b ≤ a ^ 2 + b ^ 2`: under the assumptions
+of Mathlib's `two_mul_le_add_sq`, equality holds exactly when `a = b`. -/
+theorem two_mul_eq_add_sq_iff {R : Type*} [CommSemiring R] [LinearOrder R] [ExistsAddOfLE R]
+    [MulPosStrictMono R] [AddLeftReflectLE R] [AddLeftMono R] {a b : R} :
     2 * a * b = a ^ 2 + b ^ 2 ↔ a = b := by
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h]; ring⟩
-  -- Writing the larger of `a` and `b` as the smaller plus `d`, the hypothesis says `d ^ 2 = 0`.
-  have key {x y : R} (hxy : x ≤ y) (h : 2 * x * y = x ^ 2 + y ^ 2) : x = y := by
-    obtain ⟨d, rfl⟩ := exists_add_of_le hxy
-    have hd : 2 * x * (x + d) + d ^ 2 = 2 * x * (x + d) :=
-      calc _ = x ^ 2 + (x + d) ^ 2 := by ring
-        _ = _ := h.symm
-    rw [add_eq_left, pow_eq_zero_iff two_ne_zero] at hd
-    rw [hd, add_zero]
-  rcases le_total a b with hab | hba
-  · exact key hab h
-  · exact (key hba (by rw [mul_right_comm, h, add_comm])).symm
+  have h' : a * b + b * a = a * a + b * b := by
+    rw [mul_comm b a, ← two_mul, ← mul_assoc, h, sq, sq]
+  -- If `a ≠ b`, the rearrangement inequality makes `a * b + b * a < a * a + b * b` strict.
+  rcases lt_trichotomy a b with hab | hab | hab
+  · exact absurd h' (mul_add_mul_lt_mul_add_mul hab hab).ne
+  · exact hab
+  · exact absurd h' (mul_add_mul_lt_mul_add_mul' hab hab).ne
 
 end TauCeti
