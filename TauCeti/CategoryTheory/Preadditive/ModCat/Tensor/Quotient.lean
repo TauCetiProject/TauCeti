@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Preadditive.ModCat.Submodule
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Opposite
+public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Yoneda
 
 /-!
 # Tensor products with quotient representables
@@ -263,54 +263,6 @@ end ModCat
 namespace MorphismIdeal
 
 variable (I : MorphismIdeal C) (X : C)
-
-/-- The submodule of a representable consisting of arrows in the two-sided ideal. -/
-def yonedaSubmodule : ModCat.Submodule ((ModCat.yoneda C).obj X) where
-  carrier Y := I.hom Y.unop X
-  map_mem f g hg := (preadditiveYoneda_obj_map_apply f g).symm ▸ I.comp_mem_left f.unop hg
-
-/-- Membership in the representable submodule is membership in the hom ideal. -/
-@[simp]
-theorem mem_yonedaSubmodule {Y : Cᵒᵖ} (f : Y.unop ⟶ X) :
-    f ∈ (I.yonedaSubmodule X).carrier Y ↔ f ∈ I.hom Y.unop X :=
-  (Iff.rfl)
-
-/-- The representable at `X` in the quotient category, restricted to a module on `C`. -/
-@[expose] noncomputable def quotientYoneda : ModCat.{v} C :=
-  ⟨I.quotientFunctor.op ⋙ preadditiveYoneda.obj (I.quotientFunctor.obj X),
-    (additiveFunctor_iff _).2 inferInstance⟩
-
-/-- The restricted representable acts by precomposition with the class of an arrow. -/
-@[simp]
-theorem quotientYoneda_obj_map_apply {Y Z : Cᵒᵖ} (f : Y ⟶ Z)
-    (g : I.quotientFunctor.obj Y.unop ⟶ I.quotientFunctor.obj X) :
-    (I.quotientYoneda X).obj.map f g = I.quotientFunctor.map f.unop ≫ g :=
-  preadditiveYoneda_obj_map_apply (I.quotientFunctor.op.map f) g
-
-/-- The map from the representable on `X` to the restricted quotient representable. -/
-noncomputable def yonedaToQuotientYoneda : (ModCat.yoneda C).obj X ⟶ I.quotientYoneda X :=
-  ObjectProperty.homMk (preadditiveYonedaMap I.quotientFunctor X)
-
-/-- The quotient representable map takes an arrow to its class modulo the ideal. -/
-@[simp↓]
-theorem yonedaToQuotientYoneda_hom_app_apply (Y : Cᵒᵖ) (f : Y.unop ⟶ X) :
-    (I.yonedaToQuotientYoneda X).hom.app Y f = I.quotientFunctor.map f :=
-  preadditiveYonedaMap_app_apply I.quotientFunctor X Y f
-
-/-- The projection to the quotient representable is surjective at each object. -/
-theorem yonedaToQuotientYoneda_hom_app_surjective (Y : Cᵒᵖ) :
-    Function.Surjective ((I.yonedaToQuotientYoneda X).hom.app Y) := by
-  intro g
-  obtain ⟨f, hf⟩ := I.quotientFunctor.map_surjective g
-  exact ⟨f, (I.yonedaToQuotientYoneda_hom_app_apply X Y f).trans hf⟩
-
-/-- The pointwise kernel of the projection is the submodule of ideal arrows. -/
-@[simp↓]
-theorem yonedaToQuotientYoneda_hom_app_eq_zero_iff {Y : Cᵒᵖ} (f : Y.unop ⟶ X) :
-    (I.yonedaToQuotientYoneda X).hom.app Y f = 0 ↔ f ∈ (I.yonedaSubmodule X).carrier Y :=
-  (congrArg (· = 0) (I.yonedaToQuotientYoneda_hom_app_apply X Y f)).to_iff.trans
-    (I.quotientFunctor_map_eq_zero_iff.trans (I.mem_yonedaSubmodule X f).symm)
-
 variable [EssentiallySmall.{v} C]
 
 /-- Tensoring the restricted right representable from the quotient category computes
@@ -329,8 +281,10 @@ theorem quotientYonedaTensorIso_hom_app_tmul (F : ModCat.{v} C) (Y : C)
     (f : Opposite.op Y ⟶ Opposite.op X) (y : F.obj.obj (Opposite.op Y)) :
     (I.quotientYonedaTensorIso X).hom.app F (ModCat.tmul Y (I.op.quotientFunctor.map f) y) =
       QuotientAddGroup.mk' (ModCat.yonedaTensorSubgroup (I.op.yonedaSubmodule (Opposite.op X)) F)
-        (F.obj.map f y) :=
-  ModCat.quotientTensorHom_tmul _ (I.op.yonedaToQuotientYoneda (Opposite.op X)) _ _ F Y f y
+        (F.obj.map f y) := by
+  rw [← I.op.yonedaToQuotientYoneda_hom_app_apply (Opposite.op X)
+    (Opposite.op (Opposite.op Y)) f]
+  exact ModCat.quotientTensorHom_tmul _ (I.op.yonedaToQuotientYoneda (Opposite.op X)) _ _ F Y f y
 
 /-- The inverse quotient-category comparison tensors with the class of the identity at `X`. -/
 @[simp↓]
@@ -341,6 +295,7 @@ theorem quotientYonedaTensorIso_inv_app_mk (F : ModCat.{v} C) (y : F.obj.obj (Op
       ModCat.tmul X (𝟙 (I.op.quotientFunctor.obj (Opposite.op X))) y := by
   have h := ModCat.quotientTensorInv_mk _ (I.op.yonedaToQuotientYoneda (Opposite.op X))
     (fun _ f ↦ I.op.yonedaToQuotientYoneda_hom_app_eq_zero_iff (Opposite.op X) f) F y
+  rw [yonedaToQuotientYoneda_hom_app_apply] at h
   exact h.trans (congrArg (fun a ↦ ModCat.tmul X a y) (I.op.quotientFunctor.map_id (Opposite.op X)))
 
 end MorphismIdeal
