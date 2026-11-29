@@ -52,6 +52,7 @@ condition at each boundary point.
 * `TauCeti.exists_harmonicOnNhd_continuousOn_closure_eqOn_frontier_of_exterior_sphere`: the
   Dirichlet problem is solvable on bounded open subsets of `ℝⁿ` satisfying the exterior sphere
   condition.
+* `TauCeti.exists_isBarrier_ball`: every boundary point of a ball in `ℝⁿ` admits a barrier.
 
 ## References
 
@@ -304,5 +305,46 @@ theorem exists_harmonicOnNhd_continuousOn_closure_eqOn_frontier_of_exterior_sphe
   rcases eq_or_ne n 2 with rfl | hn
   · exact ⟨_, isBarrier_log_norm_sub finrank_euclideanSpace_fin hyξ.symm hy⟩
   · exact ⟨_, isBarrier_newtonianKernel_sub hn hyξ.symm hy⟩
+
+/-- **Balls are regular for the Dirichlet problem.** Every boundary point `ξ` of a ball `B(c, R)`
+in `ℝⁿ` admits a barrier: the closed ball of radius `R` about the reflection `2ξ - c` of the
+centre meets the closed ball `B(c, R)` only at `ξ`, so the exterior sphere barriers apply. -/
+theorem exists_isBarrier_ball {n : ℕ} {c : EuclideanSpace ℝ (Fin n)} {R : ℝ} :
+    ∀ ξ ∈ frontier (ball c R), ∃ w, IsBarrier (ball c R) ξ w := by
+  intro ξ hξ
+  rcases le_or_gt R 0 with hR | hR
+  · rw [ball_eq_empty.2 hR, frontier_empty] at hξ
+    exact hξ.elim
+  rw [frontier_ball c hR.ne', mem_sphere, dist_eq_norm] at hξ
+  -- Every other point `x` of the closed ball is farther from `y = ξ + (ξ - c)` than `ξ` is.
+  have hext : ∀ x ∈ closure (ball c R), x ≠ ξ → dist ξ (ξ + (ξ - c)) < dist x (ξ + (ξ - c)) := by
+    intro x hx hxξ
+    rw [closure_ball c hR.ne', mem_closedBall, dist_eq_norm] at hx
+    have hne : x - c - (ξ - c) ≠ 0 := by
+      rw [sub_sub_sub_cancel_right]
+      exact sub_ne_zero.2 hxξ
+    have h1 := pow_pos (norm_pos_iff.2 hne) 2
+    have e1 : dist ξ (ξ + (ξ - c)) = R := by
+      rw [dist_eq_norm, show ξ - (ξ + (ξ - c)) = -(ξ - c) by abel, norm_neg, hξ]
+    have e2 : dist x (ξ + (ξ - c)) ^ 2 =
+        ‖x - c‖ ^ 2 - 4 * inner ℝ (x - c) (ξ - c) + 4 * R ^ 2 := by
+      rw [dist_eq_norm, show x - (ξ + (ξ - c)) = (x - c) - (2 : ℝ) • (ξ - c) by
+        rw [two_smul]; abel, norm_sub_sq_real, norm_smul, inner_smul_right, hξ]
+      norm_num
+      ring
+    have e3 : ‖x - c - (ξ - c)‖ ^ 2 = ‖x - c‖ ^ 2 - 2 * inner ℝ (x - c) (ξ - c) + R ^ 2 := by
+      rw [norm_sub_sq_real, hξ]
+    have h4 : ‖x - c‖ ^ 2 ≤ R ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hx 2
+    refine lt_of_pow_lt_pow_left₀ 2 dist_nonneg ?_
+    rw [e1, e2]
+    nlinarith
+  have hξy : ξ ≠ ξ + (ξ - c) := by
+    intro h
+    have : ξ - c = 0 := by simpa using (congrArg (· - ξ) h).symm
+    rw [this, norm_zero] at hξ
+    exact hR.ne' hξ.symm
+  rcases eq_or_ne n 2 with rfl | hn
+  · exact ⟨_, isBarrier_log_norm_sub finrank_euclideanSpace_fin hξy hext⟩
+  · exact ⟨_, isBarrier_newtonianKernel_sub hn hξy hext⟩
 
 end TauCeti

@@ -38,8 +38,10 @@ bilinear maps keeps the Hölder constant (`HolderOnWith.clm_flip`).
 Composing a family of bilinear maps with two families of linear maps, `(f x).bilinearComp (g x)
 (h x)`, preserves Hölder continuity when the three families are bounded
 (`ContinuousLinearMap.holderOnWith_bilinearComp`); this is how a second derivative transforms
-under a change of variables. Applying a bounded Hölder family of bilinear maps to a bounded Hölder
-family of vectors in its second slot, `(f x).flip (g x)`, gives a Hölder family of linear maps
+under a change of variables. So does composing a family of bilinear maps with a family of linear
+maps, `(h, k) ↦ f x (g x h k)` (`ContinuousLinearMap.holderOnWith_compL_comp`). Applying a bounded
+Hölder family of bilinear maps to a bounded Hölder family of vectors in its second slot,
+`(f x).flip (g x)`, gives a Hölder family of linear maps
 (`ContinuousLinearMap.holderOnWith_flip_apply`). Likewise the bilinear maps
 `(h, k) ↦ B x h k • c x` form a Hölder family when `B` and `c` are Hölder and bounded
 (`ContinuousLinearMap.holderOnWith_smulRightL_flip_comp`).
@@ -206,6 +208,45 @@ theorem holderOnWith_bilinearComp {α Kf Kg Kh Mf Mg Mh : ℝ≥0} {f : X → E 
         have := hhnorm x hx
         have := hfnorm y hy
         have := hgnorm y hy
+        gcongr
+    _ = _ := by
+      push_cast
+      ring
+
+/-- Composing a family of bilinear maps with a linear map, `(h, k) ↦ A (B h k)`, multiplies the
+norms. -/
+theorem norm_compL_comp_le (A : F →L[𝕜] G) (B : E →L[𝕜] E' →L[𝕜] F) :
+    ‖(compL 𝕜 E' F G A).comp B‖ ≤ ‖A‖ * ‖B‖ :=
+  opNorm_le_bound _ (by positivity) fun v ↦ by
+    rw [comp_apply, compL_apply, mul_assoc]
+    exact (opNorm_comp_le _ _).trans (by gcongr; exact le_opNorm _ _)
+
+/-- Composing a family of bilinear maps with a family of linear maps, `(h, k) ↦ f x (g x h k)`,
+preserves Hölder continuity on a set when both families are bounded there. The constant is
+`Kf Mg + Mf Kg`. Together with `ContinuousLinearMap.holderOnWith_bilinearComp`, this is how a
+second derivative transforms under composition with a nonlinear map. -/
+theorem holderOnWith_compL_comp {α Kf Kg Mf Mg : ℝ≥0} {f : X → F →L[𝕜] G}
+    {g : X → E →L[𝕜] E' →L[𝕜] F} {s : Set X} (hf : HolderOnWith Kf α f s)
+    (hg : HolderOnWith Kg α g s) (hfnorm : ∀ x ∈ s, ‖f x‖ ≤ Mf) (hgnorm : ∀ x ∈ s, ‖g x‖ ≤ Mg) :
+    HolderOnWith (Kf * Mg + Mf * Kg) α (fun x ↦ (compL 𝕜 E' F G (f x)).comp (g x)) s := by
+  -- Proved directly: as for `holderOnWith_flip_apply`, instance search does not find the operator
+  -- norm of the bilinear map `(f, g) ↦ (compL f).comp g` that `holderOnWith_comp₂` would need.
+  refine HolderOnWith.of_dist_le fun x hx y hy => ?_
+  have hfd := hf.dist_le hx hy
+  have hgd := hg.dist_le hx hy
+  rw [dist_eq_norm (f x) (f y)] at hfd
+  rw [dist_eq_norm (g x) (g y)] at hgd
+  have hsplit : (compL 𝕜 E' F G (f x)).comp (g x) - (compL 𝕜 E' F G (f y)).comp (g y) =
+      (compL 𝕜 E' F G (f x - f y)).comp (g x) + (compL 𝕜 E' F G (f y)).comp (g x - g y) := by
+    ext a b
+    simp only [sub_apply, add_apply, comp_apply, compL_apply, map_sub]
+    abel
+  rw [dist_eq_norm (E := E →L[𝕜] E' →L[𝕜] G), hsplit]
+  refine (norm_add_le (E := E →L[𝕜] E' →L[𝕜] G) _ _).trans
+    ((add_le_add (norm_compL_comp_le _ _) (norm_compL_comp_le _ _)).trans ?_)
+  calc _ ≤ Kf * dist x y ^ (α : ℝ) * Mg + Mf * (Kg * dist x y ^ (α : ℝ)) := by
+        have := hgnorm x hx
+        have := hfnorm y hy
         gcongr
     _ = _ := by
       push_cast

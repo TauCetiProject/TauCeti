@@ -136,6 +136,8 @@ every compact subset of an open subset of a locally compact space is continuous 
 * `IsCompact.exists_holderOnWith_of_forall_holderOnWith_ball_inter`: Hölder bounds on the
   parts in a compact set `s` of balls around its points, proportional to a bound of the function,
   give a Hölder bound on `s` with a constant depending only on the balls and the weights.
+* `IsCompact.exists_holderOnWith_and_norm_le_of_subset`: Hölder bounds on the parts in `S` of
+  balls about the points of a compact set `K ⊇ S` give a Hölder bound and a bound on `S`.
 * `le_mul_edist_rpow_iff`: between distinct points, a bound by a multiple of `edist x y ^ r` is a
   bound on the difference quotient.
 * `eHolderNorm_le_iff`: `eHolderNorm r f ≤ C` if and only if the Hölder inequality holds with the
@@ -714,6 +716,44 @@ theorem IsCompact.exists_holderOnWith_of_forall_holderOnWith_ball_inter {X Y : T
     exact_mod_cast Finset.single_le_sum (fun _ _ => zero_le) hzt
   · push_cast
     linarith [dist_le_norm_add_norm (f x) (f y), hB x hx, hB y hy]
+
+/-- **Local Hölder bounds near a compact set give a Hölder bound on a subset.** Let `S ⊆ K` with
+`K` compact. If every point of `K` has a ball on whose part in `S` the function `f` is `α`-Hölder,
+then `f` is `α`-Hölder and bounded on `S`. Unlike
+`IsCompact.exists_holderOnWith_of_forall_holderOnWith_ball_inter`, the set `S` need not be compact
+and `f` need not be controlled at the points of `K` outside `S`: for an open set `S` with compact
+closure `K`, local Hölder bounds up to the boundary give a Hölder bound on `S`. -/
+theorem IsCompact.exists_holderOnWith_and_norm_le_of_subset {X Y : Type*} [PseudoMetricSpace X]
+    [SeminormedAddCommGroup Y] {K S : Set X} (hK : IsCompact K) (hSK : S ⊆ K) {α : ℝ≥0}
+    {f : X → Y} (hf : ∀ x ∈ K, ∃ ρ > 0, ∃ L : ℝ≥0, HolderOnWith L α f (Metric.ball x ρ ∩ S)) :
+    ∃ L M : ℝ≥0, HolderOnWith L α f S ∧ ∀ y ∈ S, ‖f y‖ ≤ M := by
+  choose! ρ hρ L hL using hf
+  obtain ⟨t, htK, hcover⟩ := hK.elim_nhds_subcover (fun x => Metric.ball x (ρ x)) fun x hx =>
+    Metric.ball_mem_nhds x (hρ x hx)
+  -- `f` is bounded on `S`, which the finitely many pieces `B(z, ρ z) ∩ S`, `z ∈ t`, cover.
+  have hb : Bornology.IsBounded (f '' S) := by
+    refine ((Bornology.isBounded_biUnion_finset t).2 fun z hz =>
+      (hL z (htK z hz)).isBounded_image (Metric.isBounded_ball.subset inter_subset_left)).subset ?_
+    rintro _ ⟨y, hy, rfl⟩
+    obtain ⟨z, hzt, hyz⟩ := mem_iUnion₂.1 (hcover (hSK hy))
+    exact mem_iUnion₂.2 ⟨z, hzt, y, ⟨hyz, hy⟩, rfl⟩
+  obtain ⟨M, hM⟩ := (isBounded_iff_forall_norm_le.1 hb)
+  -- A Lebesgue number `δ` of the finite cover of `K` by the balls `B(z, ρ z)`, `z ∈ t`.
+  obtain ⟨δ, hδ, hδK⟩ := lebesgue_number_lemma_of_metric hK
+    (c := fun z : t => Metric.ball (z : X) (ρ z)) (fun _ => Metric.isOpen_ball) fun y hy => by
+      obtain ⟨z, hzt, hyz⟩ := mem_iUnion₂.1 (hcover hy)
+      exact mem_iUnion.2 ⟨⟨z, hzt⟩, hyz⟩
+  have hM' (y : X) (hy : y ∈ S) : ‖f y‖ ≤ M.toNNReal :=
+    (hM _ ⟨y, hy, rfl⟩).trans (Real.le_coe_toNNReal M)
+  refine ⟨_, M.toNNReal, HolderOnWith.of_dist_lt_of_dist_le (K := ∑ z ∈ t, L z)
+    (D := 2 * M.toNNReal) (δ := ⟨δ, hδ.le⟩) hδ (fun x hx y hy hxy => ?_) fun x hx y hy => ?_, hM'⟩
+  · obtain ⟨⟨z, hzt⟩, hz⟩ := hδK x (hSK hx)
+    refine ((hL z (htK z hzt)).dist_le ⟨hz (Metric.mem_ball_self hδ), hx⟩
+      ⟨hz (Metric.mem_ball.2 (by rw [dist_comm]; exact hxy)), hy⟩).trans ?_
+    gcongr
+    exact_mod_cast Finset.single_le_sum (fun _ _ => zero_le) hzt
+  · push_cast
+    linarith [dist_le_norm_add_norm (f x) (f y), hM' x hx, hM' y hy]
 
 namespace TauCeti
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Comp
 public import TauCeti.Topology.MetricSpace.Holder
+import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Holder.IsBigO
 import TauCeti.Analysis.Normed.Operator.Holder
 
@@ -43,6 +44,13 @@ In the other order, a `C²` map `g` after a `C¹` map `p` with `α`-Hölder deri
 derivative `Dg(p x) ∘ Dp(x)` is a bilinear expression in the factor `Dg ∘ p`, which is `C¹` and
 hence Lipschitz on a closed ball, and in the Hölder factor `Dp`. This is how a coefficient field
 built from `C^{1,α}` functions by smooth operations stays of class `C^{1,α}`.
+
+At order two there is also a bound on an arbitrary set `s`, with an explicit constant
+(`TauCeti.holderOnWith_fderiv_fderiv_comp`): by the second-order chain rule
+`D²(g ∘ τ)(z) = D²g(τ z)(Dτ z ·, Dτ z ·) + Dg(τ z) ∘ D²τ(z)`, the second derivative of `g ∘ τ` is
+`α`-Hölder on `s` as soon as `Dg ∘ τ`, `D²g ∘ τ`, `Dτ` and `D²τ` are bounded and `α`-Hölder there.
+Unlike the local statements, `s` need not be open or a neighbourhood of a point, so the bound
+holds up to the boundary of a domain on which `g` is only `C²` in the interior.
 -/
 
 public section
@@ -249,5 +257,23 @@ theorem exists_ball_contDiffOn_holderOnWith_fderiv_comp {E V W : Type*} [NormedA
   have hgx : DifferentiableAt ℝ g (p x) :=
     (hgt'.contDiffAt (isOpen_interior.mem_nhds (hball hx).2)).differentiableAt two_ne_zero
   simp [fderiv_comp x hgx hpx]
+
+/-- **Hölder continuity of second derivatives through a `C²` map.** Let `g` be `C²` near `τ z`
+and `τ` be `C²` near `z` for every `z ∈ s`. If on `s` the maps `Dg ∘ τ` and `D²g ∘ τ` are bounded
+by `N₁` and `N₂` and `α`-Hölder with constants `H₁` and `H₂`, and `Dτ` and `D²τ` are bounded by
+`G₁` and `G₂` and `α`-Hölder with constants `K₁` and `K₂`, then `D²(g ∘ τ)` is `α`-Hölder on `s`.
+The set `s` is arbitrary: no openness or convexity is needed. -/
+theorem holderOnWith_fderiv_fderiv_comp {N₁ N₂ G₁ G₂ H₁ H₂ K₁ K₂ : ℝ≥0}
+    (hg : ∀ z ∈ s, ContDiffAt 𝕜 2 g (τ z)) (hτ : ∀ z ∈ s, ContDiffAt 𝕜 2 τ z)
+    (hN₁ : ∀ z ∈ s, ‖fderiv 𝕜 g (τ z)‖ ≤ N₁) (hN₂ : ∀ z ∈ s, ‖fderiv 𝕜 (fderiv 𝕜 g) (τ z)‖ ≤ N₂)
+    (hG₁ : ∀ z ∈ s, ‖fderiv 𝕜 τ z‖ ≤ G₁) (hG₂ : ∀ z ∈ s, ‖fderiv 𝕜 (fderiv 𝕜 τ) z‖ ≤ G₂)
+    (hH₁ : HolderOnWith H₁ α (fun z ↦ fderiv 𝕜 g (τ z)) s)
+    (hH₂ : HolderOnWith H₂ α (fun z ↦ fderiv 𝕜 (fderiv 𝕜 g) (τ z)) s)
+    (hK₁ : HolderOnWith K₁ α (fderiv 𝕜 τ) s) (hK₂ : HolderOnWith K₂ α (fderiv 𝕜 (fderiv 𝕜 τ)) s) :
+    HolderOnWith (H₂ * G₁ * G₁ + N₂ * K₁ * G₁ + N₂ * G₁ * K₁ + (H₁ * G₂ + N₁ * K₂)) α
+      (fderiv 𝕜 (fderiv 𝕜 (g ∘ τ))) s := by
+  have h₁ := ContinuousLinearMap.holderOnWith_bilinearComp hH₂ hK₁ hK₁ hN₂ hG₁ hG₁
+  have h₂ := ContinuousLinearMap.holderOnWith_compL_comp hH₁ hK₂ hN₁ hG₂
+  exact (h₁.add h₂).congr fun z hz ↦ (fderiv_fderiv_comp (hg z hz) (hτ z hz)).symm
 
 end TauCeti
