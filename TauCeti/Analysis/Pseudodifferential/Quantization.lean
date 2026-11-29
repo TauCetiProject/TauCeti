@@ -1024,6 +1024,15 @@ theorem quantizeSchwartzValue_coefficient_add {m' : ℝ} (b : Symbol n V W m) (c
   exact quantizeSchwartzValue_add_left (b.continuous_coefficient_slice x).aestronglyMeasurable hC
     (c.continuous_coefficient_slice x).aestronglyMeasurable hC' u
 
+/-- The quantization is subtractive in the symbol, also for symbols of different orders. -/
+theorem quantizeSchwartzValue_coefficient_sub {m' : ℝ} (b : Symbol n V W m) (c : Symbol n V W m')
+    (u : 𝓢(CoordinateSpace n, V)) (x : CoordinateSpace n) :
+    quantizeSchwartzValue (b.coefficient - c.coefficient) u x =
+      quantizeSchwartzValue b.coefficient u x - quantizeSchwartzValue c.coefficient u x := by
+  rw [sub_eq_add_neg, ← coefficient_neg, quantizeSchwartzValue_coefficient_add, coefficient_neg,
+    ← neg_one_smul ℂ c.coefficient, quantizeSchwartzValue_smul_left, neg_one_smul,
+    ← sub_eq_add_neg]
+
 /-- The quantization is additive over finite sums of symbols. -/
 theorem quantizeSchwartzValue_sum_left {ι : Type*} (s : Finset ι) (a : ι → Symbol n V W m)
     (u : 𝓢(CoordinateSpace n, V)) (x : CoordinateSpace n) :
