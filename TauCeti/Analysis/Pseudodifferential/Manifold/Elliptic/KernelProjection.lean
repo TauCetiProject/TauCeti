@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Fredholm
 public import TauCeti.Geometry.Manifold.Sobolev.Pairing
 import TauCeti.Analysis.Normed.Operator.ClosedRange
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Topology.Algebra.Module.Complement
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
@@ -31,12 +32,14 @@ Every smooth `v` pairs with `H^s(M)` through the continuous extension `⟨v, x�
 form a **topological complement of the kernel** of `P_s` in `H^s(M)`, for every real `s`
 (`TauCeti.IsClassicalElliptic.isTopCompl_ker_chartSobolevExtension`). Indeed, for a basis `bⱼ` of
 `ker P`, the pairings `x ↦ ⟨bⱼ, x⟩` restrict to an isomorphism of `ker P_s` onto `ℂᵈ`, since a
-smooth `u` with `∫ ⟪u, u⟫ dμ = 0` vanishes, and the kernel of a continuous linear map which is
-invertible on a submodule complements that submodule
-(`ContinuousLinearMap.isTopCompl_ker_of_isInvertible_comp_subtypeL`).
+smooth `u` with `∫ ⟪u, u⟫ dμ = 0` vanishes (`Continuous.eq_zero_of_integral_inner_self_eq_zero`),
+and the kernel of a continuous linear map which is invertible on a submodule complements that
+submodule (`ContinuousLinearMap.isTopCompl_ker_of_isInvertible_comp_subtypeL`).
 
 So the `L²`-orthogonal projection onto the kernel extends to a continuous projection of every
-`H^s(M)` onto `ker P_s` along `ker P^⊥` (`Submodule.projectionL` of that complement), and these
+`H^s(M)` onto `ker P_s` along `ker P^⊥` (`Submodule.projectionL` of that complement): on a smooth
+`u` it is the smooth `w` with `P w = 0` and `∫ ⟪v, u - w⟫ dμ = 0` for every smooth `v` with
+`P v = 0` (`TauCeti.IsClassicalElliptic.exists_projectionL_toChartSobolevSpace_eq`). These
 projections agree along the inclusions `H^s(M) ⊆ H^r(M)`
 (`TauCeti.IsClassicalElliptic.chartSobolevInclusion_projectionL`). On the complement the elliptic
 estimate holds without lower-order term:
@@ -64,6 +67,8 @@ no injection into `L²(M, μ)` to read the `L²` orthogonality through.
 
 * `TauCeti.IsClassicalElliptic.isTopCompl_ker_chartSobolevExtension`: the kernel of `P_s` and the
   elements of `H^s(M)` orthogonal to the smooth kernel are topological complements.
+* `TauCeti.IsClassicalElliptic.exists_projectionL_toChartSobolevSpace_eq`: on smooth functions the
+  resulting kernel projection is the `L²`-orthogonal projection onto the smooth kernel.
 * `TauCeti.IsClassicalElliptic.chartSobolevInclusion_projectionL`: the resulting kernel
   projections commute with the inclusions `H^s(M) ⊆ H^r(M)`.
 * `IsClassicalElliptic.exists_norm_le_mul_norm_chartSobolevExtension_of_pairing_eq_zero`: the
@@ -126,22 +131,6 @@ private theorem chartSobolevPairing_eq_zero_of_basis {d : Type*} [Finite d]
   rw [hA, hv, map_sum]
   simp [A, chartSobolevPairing_smul hμ hψ, hx]
 
-omit hψ in
-/-- A smooth function `u` with `∫ ⟪u, u⟫ dμ = 0` vanishes, since `μ` is positive on nonempty open
-sets. -/
-private theorem eq_zero_of_integral_inner_self_eq_zero
-    {u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} (hu : ∫ x, ⟪u x, u x⟫_ℂ ∂μ = 0) :
-    u = 0 := by
-  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  have hu' : ∫ x, ((‖u x‖ ^ 2 : ℝ) : ℂ) ∂μ = 0 := by
-    simpa [inner_self_eq_norm_sq_to_K] using hu
-  rw [integral_complex_ofReal, Complex.ofReal_eq_zero] at hu'
-  ext x
-  by_contra hx
-  exact (Continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero (μ := μ) (x := x)
-    (u.contMDiff.continuous.norm.pow 2) (HasCompactSupport.of_compactSpace _)
-    (fun _ ↦ sq_nonneg _) (by simpa using hx)).ne' hu'
-
 include hφ
 
 /-- **The kernel of an elliptic operator and its orthogonal complement.** On a compact manifold
@@ -151,7 +140,8 @@ real `s`, the kernel of `P_s` and the elements `x` of `H^s(M)` with `⟨v, x⟩ 
 solution `v` of `P v = 0` are topological complements in `H^s(M)`. So there is a continuous
 projection of `H^s(M)` onto the kernel of `P_s` (`Submodule.projectionL`) vanishing exactly on the
 elements orthogonal to the smooth kernel; on smooth functions it is the `L²`-orthogonal projection
-onto the smooth kernel. -/
+onto the smooth kernel (`TauCeti.IsClassicalElliptic.exists_projectionL_toChartSobolevSpace_eq`).
+-/
 theorem IsClassicalElliptic.isTopCompl_ker_chartSobolevExtension (hPe : IsClassicalElliptic m P)
     (s : ℝ) :
     (chartSobolevExtension hc ψ hc' φ P s (s - m)).ker.IsTopCompl
@@ -190,8 +180,41 @@ theorem IsClassicalElliptic.isTopCompl_ker_chartSobolevExtension (hPe : IsClassi
   have h0 : chartSobolevPairing μ hc ψ u s (k : chartSobolevSpace hc ψ s) = 0 :=
     chartSobolevPairing_eq_zero_of_basis hμ hψ b (fun j ↦ congr_fun hk j) ⟨u, hu⟩
   rw [← hku, chartSobolevPairing_toChartSobolevSpace hμ hψ] at h0
-  rw [Subtype.ext_iff, ← hku, eq_zero_of_integral_inner_self_eq_zero hμ h0, map_zero,
-    ZeroMemClass.coe_zero]
+  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
+  have hu0 : u = 0 :=
+    DFunLike.coe_injective (u.contMDiff.continuous.eq_zero_of_integral_inner_self_eq_zero h0)
+  rw [Subtype.ext_iff, ← hku, hu0, map_zero, ZeroMemClass.coe_zero]
+
+/-- **The kernel projection on smooth functions is the `L²`-orthogonal projection.** On a compact
+manifold with a finite measure `μ` having a smooth positive density, let `P` be an elliptic
+classical pseudodifferential operator of order `m`. For every real `s` and smooth `u`, the
+projection of `u ∈ H^s(M)` onto the kernel of `P_s` along the elements orthogonal to the smooth
+kernel is a smooth `w` with `P w = 0` and `∫ ⟪v, u - w⟫ dμ = 0` for every smooth solution `v` of
+`P v = 0`. -/
+theorem IsClassicalElliptic.exists_projectionL_toChartSobolevSpace_eq
+    (hPe : IsClassicalElliptic m P) (s : ℝ) (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    ∃ w, P w = 0 ∧ (∀ v, P v = 0 → ∫ x, ⟪v x, u x - w x⟫_ℂ ∂μ = 0) ∧
+      (chartSobolevExtension hc ψ hc' φ P s (s - m)).ker.projectionL _
+          (hPe.isTopCompl_ker_chartSobolevExtension hμ hψ hφ s) (toChartSobolevSpace hc ψ s u) =
+        toChartSobolevSpace hc ψ s w := by
+  set hs := hPe.isTopCompl_ker_chartSobolevExtension (hc' := hc') (φ := φ) hμ hψ hφ s
+  set k := (chartSobolevExtension hc ψ hc' φ P s (s - m)).ker.projectionL _ hs
+    (toChartSobolevSpace hc ψ s u)
+  -- `k` lies in the kernel of `P_s`, which consists of smooth solutions.
+  have hk : k ∈ (LinearMap.ker P).map (toChartSobolevSpace hc ψ s) := by
+    rw [← hPe.ker_chartSobolevExtension hψ hφ s]
+    exact Submodule.projectionL_apply_mem hs _
+  obtain ⟨w, hw, hkw⟩ := hk
+  -- `u - k` is orthogonal to the smooth kernel.
+  have huk : toChartSobolevSpace hc ψ s u - k ∈
+      ⨅ v : LinearMap.ker P, (chartSobolevPairing μ hc ψ v s).ker := by
+    rw [← Submodule.projectionL_apply_eq_zero_iff hs, map_sub,
+      Submodule.projectionL_apply_left hs ⟨k, Submodule.projectionL_apply_mem hs _⟩, sub_self]
+  refine ⟨w, hw, fun v hv ↦ ?_, hkw.symm⟩
+  have h := (Submodule.mem_iInf _).1 huk ⟨v, hv⟩
+  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, ← hkw, ← map_sub,
+    chartSobolevPairing_toChartSobolevSpace hμ hψ] at h
+  simpa using h
 
 /-- **The kernel projections agree along the Sobolev scale.** On a compact manifold, let `P` be an
 elliptic classical pseudodifferential operator of order `m` and `r ≤ s`. The projection of `H^s(M)`
