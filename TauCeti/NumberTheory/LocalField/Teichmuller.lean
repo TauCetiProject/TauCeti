@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.LocalField.Henselian
 public import TauCeti.NumberTheory.LocalField.GaloisAction
 public import TauCeti.RingTheory.Henselian.Teichmuller.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+import TauCeti.Algebra.GroupWithZero.Units.Finite
 
 /-!
 # The zero-preserving Teichmüller lift of a nonarchimedean local field
@@ -86,9 +87,7 @@ theorem residue_teichmullerLift (a : 𝓀[K]) : residue 𝒪[K] (teichmullerLift
 /-- Each Teichmüller representative is fixed by the `q`-th power map. -/
 theorem teichmullerLift_pow_natCard (a : 𝓀[K]) :
     teichmullerLift K a ^ Nat.card 𝓀[K] = teichmullerLift K a := by
-  classical
-  let _ := Fintype.ofFinite 𝓀[K]
-  rw [← map_pow, Nat.card_eq_fintype_card, FiniteField.pow_card]
+  rw [← map_pow, TauCeti.pow_natCard]
 
 /-- The simplifier-normalized form of the Frobenius equation for the zero-preserving lift. -/
 @[simp]
