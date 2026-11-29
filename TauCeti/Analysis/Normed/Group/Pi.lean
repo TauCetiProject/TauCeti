@@ -21,7 +21,7 @@ Over an arbitrary index type, every coordinate of `Pi.single i c` has norm at mo
 (`Pi.norm_single_apply_le`). For signed weights, `TauCeti.exists_uniform_weighted_error_le` bounds
 the weighted errors uniformly from above. A uniform limit in nonnegative
 weighted coefficient norms preserves decay at infinity
-(`TauCeti.tendsto_zero_of_weighted_uniform_limit`).
+(`TauCeti.tendsto_cofinite_zero_of_forall_tendsto_cofinite_zero_of_weighted_uniform_limit`).
 -/
 
 public section
@@ -64,10 +64,11 @@ theorem Pi.norm_update_le {ι : Type*} [Fintype ι] [DecidableEq ι] {E : ι →
     · simpa [Function.update_of_ne hj] using (norm_le_pi_norm x j).trans hx
 
 open Filter Topology in
-/-- Given uniform upper bounds on the pairwise weighted errors of a sequence of families, there
-is a family `a` such that `‖A k t - a t‖ * w t ≤ ε` eventually in `k`, uniformly in `t`, for
-every positive `ε`. At positive weights the coefficients converge to `a t`. Nonpositive weights
-impose no condition on the coefficients. -/
+/-- Suppose that for every `ε > 0`, all sufficiently late pairs of families have weighted
+errors less than `ε` at every coordinate. Then there is a family `a` such that
+`‖A k t - a t‖ * w t ≤ ε` eventually in `k`, uniformly in `t`, for every `ε > 0`.
+When `0 < w t`, dividing this bound by `w t` gives convergence of `A k t` to `a t`.
+Nonpositive weights impose no condition on the coefficients. -/
 theorem TauCeti.exists_uniform_weighted_error_le {ι E : Type*}
     [SeminormedAddCommGroup E] [CompleteSpace E] (w : ι → ℝ) (A : ℕ → ι → E)
     (hC : ∀ ε > 0, ∃ N, ∀ k ≥ N, ∀ l ≥ N, ∀ t, ‖A k t - A l t‖ * w t < ε) :
@@ -92,8 +93,9 @@ theorem TauCeti.exists_uniform_weighted_error_le {ι E : Type*}
 
 open Filter Topology in
 /-- A uniform limit in nonnegative weighted coefficient norms preserves decay at infinity. -/
-theorem TauCeti.tendsto_zero_of_weighted_uniform_limit {ι E : Type*} [SeminormedAddGroup E]
-    (w : ι → ℝ) (hw : ∀ t, 0 ≤ w t) (A : ℕ → ι → E) (a : ι → E)
+theorem TauCeti.tendsto_cofinite_zero_of_forall_tendsto_cofinite_zero_of_weighted_uniform_limit
+    {ι E : Type*} [SeminormedAddGroup E] (w : ι → ℝ) (hw : ∀ t, 0 ≤ w t)
+    (A : ℕ → ι → E) (a : ι → E)
     (hres : ∀ k, Tendsto (fun t ↦ ‖A k t‖ * w t) cofinite (𝓝 0))
     (hunif : ∀ ε > 0, ∃ N, ∀ k ≥ N, ∀ t, ‖A k t - a t‖ * w t ≤ ε) :
     Tendsto (fun t ↦ ‖a t‖ * w t) cofinite (𝓝 0) := by

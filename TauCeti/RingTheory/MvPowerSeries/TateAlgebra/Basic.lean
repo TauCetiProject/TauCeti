@@ -211,7 +211,7 @@ theorem _root_.TauCeti.MvPowerSeries.exists_weighted_coefficient_limit {σ E : T
       ∀ ε > 0, ∃ N, ∀ k ≥ N, ∀ t, ‖A k t - a t‖ * t.prod (c · ^ ·) ≤ ε := by
   obtain ⟨a, hunif⟩ := TauCeti.exists_uniform_weighted_error_le _ A hC
   refine ⟨a, ?_, hunif⟩
-  exact TauCeti.tendsto_zero_of_weighted_uniform_limit _
+  exact TauCeti.tendsto_cofinite_zero_of_forall_tendsto_cofinite_zero_of_weighted_uniform_limit _
     (fun t ↦ Finset.prod_nonneg fun i _ ↦ pow_nonneg (hc i) _) A a hres hunif
 
 /-- At positive polyradii the restricted-series subring carries its Gauss norm. -/

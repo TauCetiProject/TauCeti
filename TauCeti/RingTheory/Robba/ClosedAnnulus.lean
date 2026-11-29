@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Robba.Basic
+public import TauCeti.Algebra.Polynomial.Laurent.Basic
 public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 public import Mathlib.Algebra.Algebra.TransferInstance
 import TauCeti.Analysis.Normed.Group.Pi
@@ -24,7 +25,7 @@ and either characteristic.
 convolution. Finite Laurent polynomials are dense in the endpoint maximum norm.
 When the coefficient ring is commutative, restriction to a smaller closed annulus preserves
 coefficients and decreases the norm. Over the same ring, `RobbaRing.annulusToClosedAnnulus`
-restricts an open annulus to a compact window `[α, β]` with `r < α ≤ β < 1`, preserving all
+restricts an open annulus to a compact window `[α, β]` with `max 0 r < α ≤ β < 1`, preserving all
 Laurent coefficients.
 
 The convolution estimates come from `TauCeti.RingTheory.Robba.Basic`. Completeness uses the
@@ -132,13 +133,14 @@ theorem coe_neg (f : ClosedAnnulusRing R r s) :
 theorem coe_sub (f g : ClosedAnnulusRing R r s) :
     ((f - g : ClosedAnnulusRing R r s) : ℤ → R) = (f : ℤ → R) - (g : ℤ → R) := (rfl)
 
-private def coeffAddHom (n : ℤ) : ClosedAnnulusRing R r s →+ R where
+/-- Evaluation at a Laurent degree as an additive homomorphism. -/
+def coeffAddHom (n : ℤ) : ClosedAnnulusRing R r s →+ R where
   toFun f := (f : ℤ → R) n
   map_zero' := (rfl)
   map_add' _ _ := (rfl)
 
 @[simp]
-private theorem coeffAddHom_apply (n : ℤ) (f : ClosedAnnulusRing R r s) :
+theorem coeffAddHom_apply (n : ℤ) (f : ClosedAnnulusRing R r s) :
     coeffAddHom n f = (f : ℤ → R) n := (rfl)
 
 @[simp]
@@ -285,11 +287,13 @@ theorem norm_monomial (n : ℤ) (c : R) :
   simp [norm_def, coe_monomial, laurentGaussNorm_single, hr.out.le, hs.out.le]
 
 /-- The norm of the Laurent coordinate is the outer radius. -/
+@[simp high]
 theorem norm_monomial_one_one [NormOneClass R] (hrs : r ≤ s) :
     ‖(monomial 1 1 : ClosedAnnulusRing R r s)‖ = s := by
   simp only [norm_monomial, norm_one, one_mul, zpow_one, max_eq_right hrs]
 
 /-- The norm of the inverse Laurent coordinate is the reciprocal of the inner radius. -/
+@[simp high]
 theorem norm_monomial_neg_one_one [NormOneClass R] (hrs : r ≤ s) :
     ‖(monomial (-1) 1 : ClosedAnnulusRing R r s)‖ = r⁻¹ := by
   simp only [norm_monomial, norm_one, one_mul, zpow_neg_one, max_eq_left (inv_anti₀ hr.out hrs)]
@@ -315,7 +319,8 @@ private theorem limit_mem (F : ℕ → ClosedAnnulusRing R r s) (a : ℤ → R)
     a ∈ closedAnnulusCoeff R r s := by
   have hw (n : ℤ) : 0 ≤ max (r ^ n) (s ^ n) := le_max_of_le_left (zpow_pos hr.out n).le
   have ha : Tendsto (fun n ↦ ‖a n‖ * max (r ^ n) (s ^ n)) cofinite (𝓝 0) := by
-    apply tendsto_zero_of_weighted_uniform_limit _ hw (fun k ↦ (F k : ℤ → R)) a _ hunif
+    apply tendsto_cofinite_zero_of_forall_tendsto_cofinite_zero_of_weighted_uniform_limit
+      _ hw (fun k ↦ (F k : ℤ → R)) a _ hunif
     intro k
     simp_rw [mul_max_of_nonneg _ _ (norm_nonneg _)]
     simpa only [max_self] using Tendsto.max
@@ -413,9 +418,11 @@ variable {R : Type*} [NormedCommRing R] [IsUltrametricDist R] [CompleteSpace R]
 noncomputable instance : CommRing (ClosedAnnulusRing R r s) :=
   coeffEquiv.commRing
 
+/-- The algebra map embeds each scalar as a Laurent series concentrated in degree zero. -/
 noncomputable instance : Algebra R (ClosedAnnulusRing R r s) :=
   Equiv.algebra R coeffEquiv
 
+/-- The constant series associated to `c` has coefficient `c` in degree zero and zero elsewhere. -/
 @[simp]
 theorem coe_algebraMap (c : R) :
     (algebraMap R (ClosedAnnulusRing R r s) c : ℤ → R) = Pi.single 0 c :=
@@ -440,6 +447,49 @@ noncomputable instance instNormedCommRing : NormedCommRing (ClosedAnnulusRing R 
 theorem norm_algebraMap (c : R) : ‖algebraMap R (ClosedAnnulusRing R r s) c‖ = ‖c‖ := by
   rw [← monomial_zero_left, norm_monomial]
   simp
+
+private noncomputable def monomialHom : Multiplicative ℤ →* ClosedAnnulusRing R r s where
+  toFun n := monomial n.toAdd 1
+  map_one' := by simp
+  map_mul' _ _ := by simp
+
+/-- The inclusion of Laurent polynomials into the closed annulus, evaluating the variable
+at the degree-one monomial. -/
+noncomputable def ofLaurentPolynomial : LaurentPolynomial R →ₐ[R] ClosedAnnulusRing R r s :=
+  laurentEval (monomialHom.toHomUnits (.ofAdd 1))
+
+/-- The Laurent-polynomial inclusion preserves the coefficient family. -/
+@[simp]
+theorem coe_ofLaurentPolynomial (p : LaurentPolynomial R) :
+    (ofLaurentPolynomial (r := r) (s := s) p : ℤ → R) = p.coeff := by
+  induction p using LaurentPolynomial.induction_on' with
+  | add p q hp hq => simp only [map_add, coe_add, hp, hq, AddMonoidAlgebra.coeff_add,
+      Finsupp.coe_add]
+  | C_mul_T n c =>
+    have hT : ofLaurentPolynomial (R := R) (r := r) (s := s) (LaurentPolynomial.T n) =
+        monomial n 1 := by
+      rw [ofLaurentPolynomial, laurentEval_T, ← map_zpow, MonoidHom.coe_toHomUnits]
+      simp [monomialHom]
+    rw [map_mul, hT, ← LaurentPolynomial.single_eq_C_mul_T, LaurentPolynomial.C_eq_algebraMap,
+      AlgHom.commutes, ← monomial_zero_left, monomial_mul_monomial, zero_add, mul_one, coe_monomial]
+    exact (Finsupp.single_eq_pi_single (a := n) (b := c)).symm
+
+/-- The inclusion of Laurent polynomials into the closed annulus is injective. -/
+theorem ofLaurentPolynomial_injective :
+    Function.Injective (ofLaurentPolynomial (R := R) (r := r) (s := s)) := by
+  intro p q h
+  apply LaurentPolynomial.ext fun n ↦ ?_
+  simpa only [coe_ofLaurentPolynomial] using
+    congrArg (fun f : ClosedAnnulusRing R r s ↦ (f : ℤ → R) n) h
+
+/-- Laurent polynomials have dense image in the endpoint maximum norm. -/
+theorem denseRange_ofLaurentPolynomial :
+    DenseRange (ofLaurentPolynomial (R := R) (r := r) (s := s)) := by
+  apply dense_finite_support.mono
+  intro f hf
+  refine ⟨AddMonoidAlgebra.ofCoeff (Finsupp.ofSupportFinite _ hf), ext fun n ↦ ?_⟩
+  rw [coe_ofLaurentPolynomial]
+  exact congrFun Finsupp.ofSupportFinite_coe n
 
 /-- Restrict a Laurent series to a smaller closed annulus, without changing coefficients. -/
 noncomputable def restrict {r' s' : ℝ} (hrr' : r ≤ r') (hr's' : r' ≤ s') (hs's : s' ≤ s)
@@ -531,7 +581,7 @@ namespace RobbaRing
 variable {R : Type*} [NormedCommRing R] [IsUltrametricDist R] [CompleteSpace R]
   {r α β : ℝ} [hα : Fact (0 < α)] [hβ : Fact (0 < β)]
 
-/-- Restrict a series on the open annulus `r < |t| < 1` to a compact subannulus
+/-- Restrict a series on the open annulus `max 0 r < |t| < 1` to a compact subannulus
 `[α, β]` in its interior. These maps give the compact windows of an open annular chart. -/
 noncomputable def annulusToClosedAnnulus (hrα : r < α) (hαβ : α ≤ β) (hβ₁ : β < 1) :
     annulus R r →ₐ[R] ClosedAnnulusRing R α β where
@@ -554,6 +604,16 @@ noncomputable def annulusToClosedAnnulus (hrα : r < α) (hαβ : α ≤ β) (h�
 theorem coe_annulusToClosedAnnulus (hrα : r < α) (hαβ : α ≤ β) (hβ₁ : β < 1)
     (f : annulus R r) :
     (annulusToClosedAnnulus hrα hαβ hβ₁ f : ℤ → R) = ((f : RobbaRing R) : ℤ → R) := (rfl)
+
+/-- Restriction from an open annulus to a compact window preserves Laurent monomials. -/
+@[simp]
+theorem annulusToClosedAnnulus_monomial (hrα : r < α) (hαβ : α ≤ β) (hβ₁ : β < 1)
+    (n : ℤ) (c : R) :
+    annulusToClosedAnnulus hrα hαβ hβ₁ ⟨_, monomial_mem_annulus r n c⟩ =
+      ClosedAnnulusRing.monomial n c := by
+  apply ClosedAnnulusRing.ext
+  simp only [coe_annulusToClosedAnnulus, IsConvolutionRing.coe_monomial,
+    ClosedAnnulusRing.coe_monomial, implies_true]
 
 /-- Restricting through a smaller open annulus gives the same map to a compact window. -/
 @[simp]
