@@ -147,7 +147,8 @@ theorem dominantDimension_le_of_globalDimension_le {Γ : Type u} [Ring Γ] {n : 
     dominantDimension Γ ≤ n := by
   rw [dominantDimension_eq_dominantDimension_of]
   refine CategoryTheory.dominantDimension_le_of_hasInjectiveDimensionLE
-    ((globalDimension_le_iff_hasInjectiveDimensionLE Γ n).mp hgl (ModuleCat.of Γ Γ)) ?_
+    ((Abelian.globalDimension_le_iff_hasInjectiveDimensionLE (ModuleCat.{u} Γ) n).mp hgl
+      (ModuleCat.of Γ Γ)) ?_
   intro h
   have := h.2
   exact hinj (Module.injective_module_of_injective_object Γ Γ)
