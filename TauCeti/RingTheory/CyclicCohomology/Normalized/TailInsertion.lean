@@ -140,12 +140,6 @@ private theorem faceNat_insert_wrap {X : Type*} [CommMagma X] (f : ℕ → X) (x
     simp [faceNat, insertNat, hk, h₁, h₂]
 
 
-private theorem succAbove_values {n : ℕ} (p : Fin (n + 1)) (i : Fin n) :
-    (p.succAbove i).val = if i.val < p.val then i.val else i.val + 1 := by
-  by_cases h : i.val < p.val
-  · rw [Fin.succAbove_of_castSucc_lt _ _ h, ite_eq_left h, Fin.val_castSucc]
-  · rw [Fin.succAbove_of_le_castSucc _ _ (Nat.le_of_not_gt h), ite_eq_right h, Fin.val_succ]
-
 private theorem face_insertNth_disjoint {X : Type*} [Mul X] {n : ℕ}
     (j : Fin (n + 2)) (q : Fin (n + 1)) (x : X) (a : Fin (n + 2) → X) :
     let p := j.succAbove q
@@ -164,7 +158,7 @@ private theorem face_insertNth_disjoint {X : Type*} [Mul X] {n : ℕ}
   rw [hins]
   funext k
   rw [hochschildFace_values, insertNth_values]
-  simp only [succAbove_values, Fin.val_succ]
+  simp only [Fin.val_succAbove, Fin.val_succ]
   by_cases h : q.val < j.val
   · simp only [ite_eq_left h, ite_eq_right (show ¬ j.val < q.val + 1 by omega)]
     exact faceNat_insert_before f x h
@@ -259,7 +253,7 @@ private theorem signedFaceSum_disjoint (n : ℕ) (x : A) (a : Fin (n + 2) → A)
   rw [ite_eq_right (Fin.succAbove_ne j q), face_insertNth_disjoint]
   have hsign : (j.succAbove q).val + ((j.succAbove q).succ.succAbove j).val =
       j.val + q.val + 1 := by
-    simp only [succAbove_values, Fin.val_succ]
+    simp only [Fin.val_succAbove, Fin.val_succ]
     split_ifs <;> omega
   rw [hsign, pow_succ, pow_add, mul_neg, mul_one, neg_zsmul, mul_zsmul]
 
