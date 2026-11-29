@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Coefficient
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.QuasiInverse
+import TauCeti.Algebra.Algebra.NatCast
 
 /-!
 # Inverting isogenies of abelian varieties with coefficients
@@ -38,16 +39,20 @@ theorem IsIsogeny.isIso_coefficientFunctor_map_of_isUnit_finrank (R : Type v) [C
     (n := ((Hom.toSchemeHom f).finrank B.zeroPoint : ℤ)) (by simpa only [Int.cast_natCast] using hu)
     hA hB
 
-/-- Every isogeny becomes an isomorphism in the rational coefficient category. -/
-theorem IsIsogeny.isIso_rational_coefficientFunctor_map {f : A ⟶ B} (hf : IsIsogeny f) :
-    IsIso ((coefficientFunctor ℚ).map f) := by
+/-- Every isogeny becomes an isomorphism with coefficients in a commutative `ℚ`-algebra. -/
+theorem IsIsogeny.isIso_coefficientFunctor_map (R : Type v) [CommRing R] [Algebra ℚ R]
+    {f : A ⟶ B} (hf : IsIsogeny f) : IsIso ((coefficientFunctor R).map f) := by
   let F := Hom.toSchemeHom f
   have := hf.isFinite
   have := hf.flat
   have hpos : 0 < F.finrank B.zeroPoint :=
     F.one_le_finrank_iff_surjective.mpr hf.surjective B.zeroPoint
-  exact hf.isIso_coefficientFunctor_map_of_isUnit_finrank ℚ
-    (isUnit_iff_ne_zero.mpr (by exact_mod_cast hpos.ne'))
+  exact hf.isIso_coefficientFunctor_map_of_isUnit_finrank R (isUnit_natCast_of_ne_zero ℚ hpos.ne')
+
+/-- Every isogeny becomes an isomorphism in the rational coefficient category. -/
+theorem IsIsogeny.isIso_rational_coefficientFunctor_map {f : A ⟶ B} (hf : IsIsogeny f) :
+    IsIso ((coefficientFunctor ℚ).map f) :=
+  hf.isIso_coefficientFunctor_map ℚ
 
 /-- An endomorphism that is an isogeny maps to a unit of the scalar-extended endomorphism
 algebra if its rank is a unit in the coefficient ring. -/
@@ -58,10 +63,16 @@ theorem IsIsogeny.isUnit_includeRight_of_isUnit_finrank (R : Type v) [CommRing R
   (isUnit_includeRight_iff_isIso_coefficientFunctor_map R).mpr
     (hf.isIso_coefficientFunctor_map_of_isUnit_finrank R hu)
 
+/-- An endomorphism that is an isogeny maps to a unit of the endomorphism algebra with
+coefficients in a commutative `ℚ`-algebra. -/
+theorem IsIsogeny.isUnit_includeRight (R : Type v) [CommRing R] [Algebra ℚ R]
+    {f : A ⟶ A} (hf : IsIsogeny f) :
+    IsUnit ((Algebra.TensorProduct.includeRight : End A →ₐ[ℤ] R ⊗[ℤ] End A) (End.ofHom f)) :=
+  (isUnit_includeRight_iff_isIso_coefficientFunctor_map R).mpr (hf.isIso_coefficientFunctor_map R)
+
 /-- An endomorphism that is an isogeny maps to a unit of the rational endomorphism algebra. -/
 theorem IsIsogeny.isUnit_includeRight_end0 {f : A ⟶ A} (hf : IsIsogeny f) :
     IsUnit ((Algebra.TensorProduct.includeRight : End A →ₐ[ℤ] End0 A) (End.ofHom f)) :=
-  (isUnit_includeRight_iff_isIso_coefficientFunctor_map ℚ).mpr
-    hf.isIso_rational_coefficientFunctor_map
+  hf.isUnit_includeRight ℚ
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
