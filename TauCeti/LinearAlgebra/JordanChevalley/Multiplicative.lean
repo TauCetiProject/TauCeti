@@ -384,6 +384,7 @@ theorem unipotentPart_eq_semisimplePart_inv_mul (g : GeneralLinearGroup K V) :
   simp
 
 /-- The unipotent part of a power is the corresponding power of the unipotent part. -/
+@[simp]
 theorem unipotentPart_zpow (g : GeneralLinearGroup K V) (m : ℤ) :
     unipotentPart (g ^ m) = unipotentPart g ^ m := by
   symm

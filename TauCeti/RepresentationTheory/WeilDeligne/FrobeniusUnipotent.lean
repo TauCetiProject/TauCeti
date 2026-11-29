@@ -9,7 +9,7 @@ public import TauCeti.RepresentationTheory.WeilDeligne.Basic
 public import TauCeti.LinearAlgebra.JordanChevalley.Multiplicative
 import TauCeti.LinearAlgebra.JordanChevalley.Commuting
 import TauCeti.LinearAlgebra.JordanChevalley.Functoriality
-import TauCeti.RepresentationTheory.WeilDeligne.Rescale.FiniteInertia
+import TauCeti.RepresentationTheory.WeilDeligne.FiniteInertia
 import TauCeti.RingTheory.Nilpotent.UnipotentRoot
 
 /-!
