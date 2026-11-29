@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Multiquadratic.Cyclotomic.FundamentalDiscriminant
-public import TauCeti.NumberTheory.Multiquadratic.Cyclotomic.QuadraticCharacter
+public import TauCeti.NumberTheory.Multiquadratic.Cyclotomic.Quadratic.Character
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.GaussSum
 import Mathlib.RingTheory.Prime
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed

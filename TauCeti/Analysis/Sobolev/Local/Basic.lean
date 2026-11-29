@@ -31,8 +31,10 @@ off the subset), linearity, continuous-linear composition, pairing, pointwise pr
 operator fields, decreasing the integrability exponent, and decreasing the derivative order.
 Differentiability on an open set with a locally `Lᵖ` (in particular continuous) derivative gives
 first-order local Sobolev membership (`DifferentiableOn.memWkpLoc_one_of_memLpLoc_fderiv`),
-smoothness on an open neighbourhood gives membership at every order, and smooth or continuous
-linear maps (including the identity map `TauCeti.memWkpLoc_id`) on the whole space are in every
+smoothness on an open neighbourhood gives membership at every order, smoothness up to the
+boundary on a set of unique differentiability such as a half-disc gives membership
+(`ContDiffOn.memWkpLoc_of_uniqueDiffOn`), and smooth or continuous linear maps (including the
+identity map `TauCeti.memWkpLoc_id`) on the whole space are in every
 class on every set.
 Conversely, let `U` agree almost everywhere with its interior, as open sets and half-discs do.
 If `g` is `Cᵏ` on the interior of `U` and agrees almost everywhere on `U` with
@@ -468,6 +470,27 @@ theorem _root_.ContDiffOn.memWkpLoc [FiniteDimensional ℝ E] [BorelSpace E]
       ⟨(hg.continuousOn.mono hU).memLpLoc, fderiv ℝ _,
         (hg.of_le (by simp)).hasWeakFDerivOn_fderiv.mono (interior_subset.trans hU),
         inferInstance, hg.fderiv_of_isOpen Ω.isOpen (by simp)⟩)
+    ⟨completeSpace_ulift_iff.2 inferInstance,
+      by simpa only [Function.comp_def] using
+        (ContinuousLinearEquiv.ulift : ULift.{u} F ≃L[ℝ] F).symm.contDiff.comp_contDiffOn hf⟩
+
+/-- **`Cᵏ` up to the boundary.** A map that is `Cᵏ` on a set `U` of unique differentiability, such
+as a half-disc `Ω ∩ {0 ≤ im}`, has locally `Lᵖ` weak derivatives through order `k` on `U`, with
+bounds reaching its boundary, for every exponent. The first weak derivative is the derivative
+within `U`, which is continuous up to the boundary of `U`. -/
+theorem _root_.ContDiffOn.memWkpLoc_of_uniqueDiffOn [FiniteDimensional ℝ E] [BorelSpace E]
+    [(volume : Measure E).IsAddHaarMeasure] [CompleteSpace F]
+    (hf : ContDiffOn ℝ k f U) (hU : UniqueDiffOn ℝ U) : MemWkpLoc p U k f :=
+  memWkpLoc_ulift_induction
+    (fun k F _ _ g => CompleteSpace F ∧ ContDiffOn ℝ k g U)
+    (fun _ _ _ _ ⟨_, hg⟩ => hg.continuousOn.memLpLoc)
+    (fun _ _ _ _ _ ⟨_, hg⟩ =>
+      ⟨hg.continuousOn.memLpLoc, fderivWithin ℝ _ U,
+        ((hg.of_le (by simp)).mono interior_subset).hasWeakFDerivOn_fderiv.congr_ae_deriv
+          ((ae_restrict_iff' (Opens.interior U).isOpen.measurableSet).2
+            (Filter.Eventually.of_forall fun _ hz =>
+              (fderivWithin_of_mem_nhds (mem_interior_iff_mem_nhds.1 hz)).symm)),
+        inferInstance, hg.fderivWithin hU le_rfl⟩)
     ⟨completeSpace_ulift_iff.2 inferInstance,
       by simpa only [Function.comp_def] using
         (ContinuousLinearEquiv.ulift : ULift.{u} F ≃L[ℝ] F).symm.contDiff.comp_contDiffOn hf⟩
