@@ -10,18 +10,18 @@ public import TauCeti.Probability.MDP.Bellman
 /-!
 # Optimality of stationary policies in a discounted Markov decision process
 
-For a discount `γ < 1`, finitely many nonempty actions and countably many states, this file
-compares the value `M.value γ π` of a stationary policy with the optimal value
-`V⋆ = M.optimalValue γ`, the fixed point of the Bellman optimality operator `T = M.bellman γ`.
+For a discount `γ < 1`, finitely many nonempty actions and a countable state space whose
+singletons are measurable, this file compares the value `M.value γ π` of a stationary policy with
+the optimal value `V⋆ = M.optimalValue γ`, the fixed point of the Bellman optimality operator
+`T = M.bellman γ`.
 
-A bounded function `v` with `v ≤ T v` stays below every iterate `T^[k] v`, and these iterates
-converge to `V⋆`, so `v ≤ V⋆`. The value of a randomized stationary policy `π` is such a
-function, since `V^π = T^π V^π ≤ T V^π`. A deterministic policy that is greedy for `V⋆` has
-an evaluation operator that fixes `V⋆`, so its value is `V⋆`, and such a policy exists.
+The value of a randomized stationary policy `π` satisfies `V^π = T^π V^π ≤ T V^π`, so it is at
+most `V⋆` by `MDP.le_optimalValue_of_le_bellman`. A deterministic policy is greedy for `V⋆`
+exactly when its evaluation operator fixes `V⋆`, that is, when its value is `V⋆`, and such a
+policy exists.
 
 ## Main results
 
-* `MDP.le_optimalValue_of_le_bellman`: a bounded function with `v ≤ T v` is below `V⋆`.
 * `MDP.value_le_optimalValue`: every randomized stationary policy has value at most `V⋆`.
 * `MDP.value_eq_optimalValue_of_isGreedy`: a deterministic policy greedy for `V⋆` attains `V⋆`,
   and `MDP.exists_value_ofDet_eq_optimalValue`: such a policy exists.
@@ -46,21 +46,6 @@ namespace TauCeti.MDP
 variable {S A : Type*} [MeasurableSpace S] [Countable S] [MeasurableSingletonClass S]
   [Fintype A] [Nonempty A] (M : MDP S A) {γ : ℝ≥0}
 
-/-- For `γ < 1`, a bounded function that is at most its Bellman update `T v` is at most the
-optimal value. -/
-theorem le_optimalValue_of_le_bellman (hγ : γ < 1) {v : BoundedFn S}
-    (hv : ∀ s, v s ≤ M.bellman γ v s) (s : S) : v s ≤ M.optimalValue γ s := by
-  have hk : ∀ k s, v s ≤ (M.bellman γ)^[k] v s := by
-    intro k
-    induction k with
-    | zero => exact fun _ ↦ le_rfl
-    | succ k ih =>
-      intro s
-      rw [Function.iterate_succ_apply']
-      exact (hv s).trans (M.bellman_mono γ ih s)
-  exact ge_of_tendsto' (((lp.lipschitzWith_one_eval ∞ s).continuous.tendsto _).comp
-    (M.tendsto_iterate_bellman hγ v)) fun k ↦ hk k s
-
 /-- For `γ < 1`, the value of every randomized stationary policy is at most the optimal
 value. -/
 theorem value_le_optimalValue (hγ : γ < 1) (π : S → PMF A) (s : S) :
@@ -69,27 +54,32 @@ theorem value_le_optimalValue (hγ : γ < 1) (π : S → PMF A) (s : S) :
   have h := M.bellmanEval_le_bellman γ π (M.value γ π) s
   rwa [M.bellmanEval_value hγ π] at h
 
+/-- For `γ < 1`, a deterministic policy is greedy for the optimal value if and only if its
+evaluation operator fixes the optimal value. -/
+private theorem isGreedy_optimalValue_iff_bellmanEval_eq (hγ : γ < 1) (π : S → A) :
+    M.IsGreedy γ (M.optimalValue γ) π ↔
+      M.bellmanEval γ (ofDet π) (M.optimalValue γ) = M.optimalValue γ := by
+  rw [← M.bellmanEval_ofDet_eq_bellman_iff, M.bellman_optimalValue hγ]
+
+/-- For `γ < 1`, a deterministic stationary policy attains the optimal value if and only if it is
+greedy for the optimal value. -/
+theorem value_ofDet_eq_optimalValue_iff_isGreedy_optimalValue (hγ : γ < 1) (π : S → A) :
+    M.value γ (ofDet π) = M.optimalValue γ ↔ M.IsGreedy γ (M.optimalValue γ) π :=
+  eq_comm.trans <| (M.bellmanEval_eq_self_iff hγ (ofDet π)).symm.trans
+    (M.isGreedy_optimalValue_iff_bellmanEval_eq hγ π).symm
+
 /-- For `γ < 1`, a deterministic stationary policy that is greedy for the optimal value attains
 the optimal value. -/
 theorem value_eq_optimalValue_of_isGreedy (hγ : γ < 1) {π : S → A}
     (hπ : M.IsGreedy γ (M.optimalValue γ) π) :
     M.value γ (ofDet π) = M.optimalValue γ :=
-  ((M.bellmanEval_eq_self_iff hγ (ofDet π)).1 <|
-    ((M.bellmanEval_ofDet_eq_bellman_iff γ π _).2 hπ).trans (M.bellman_optimalValue hγ)).symm
+  (M.value_ofDet_eq_optimalValue_iff_isGreedy_optimalValue hγ π).2 hπ
 
 /-- For `γ < 1`, some deterministic stationary policy attains the optimal value. -/
 theorem exists_value_ofDet_eq_optimalValue (hγ : γ < 1) :
     ∃ π : S → A, M.value γ (ofDet π) = M.optimalValue γ := by
   obtain ⟨π, hπ⟩ := M.exists_isGreedy γ (M.optimalValue γ)
   exact ⟨π, M.value_eq_optimalValue_of_isGreedy hγ hπ⟩
-
-/-- For `γ < 1`, a deterministic stationary policy attains the optimal value if and only if it is
-greedy for the optimal value. -/
-theorem value_ofDet_eq_optimalValue_iff_isGreedy_optimalValue (hγ : γ < 1) (π : S → A) :
-    M.value γ (ofDet π) = M.optimalValue γ ↔ M.IsGreedy γ (M.optimalValue γ) π := by
-  refine ⟨fun h ↦ ?_, M.value_eq_optimalValue_of_isGreedy hγ⟩
-  rw [← M.bellmanEval_ofDet_eq_bellman_iff, M.bellman_optimalValue hγ, ← h,
-    M.bellmanEval_value hγ]
 
 /-- For `γ < 1`, a deterministic stationary policy attains the optimal value if and only if it is
 greedy for its own value. -/
