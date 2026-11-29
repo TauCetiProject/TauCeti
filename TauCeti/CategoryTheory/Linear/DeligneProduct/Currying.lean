@@ -267,4 +267,53 @@ theorem curryLeftEquivalence_inverse :
     (curryLeftEquivalence C D E).inverse = uncurryLeft C D E :=
   (rfl)
 
+variable {C D E}
+
+/-- The counit is the identity at each pair of arguments, after identifying the objects. -/
+@[simp]
+theorem curryLeftEquivalence_counitIso_hom_app_app_app (F : Cᵒᵖ ⥤+ (Dᵒᵖ ⥤+ E))
+    (X : Cᵒᵖ) (Y : Dᵒᵖ) :
+    (((curryLeftEquivalence C D E).counitIso.hom.app F).hom.app X).hom.app Y =
+      eqToHom (by simp only [Functor.comp_obj, Functor.id_obj, curryLeftEquivalence_functor,
+        curryLeftEquivalence_inverse, curryLeft_obj_obj_obj, uncurryLeft_obj_obj]) := (rfl)
+
+/-- The inverse counit is the identity at each pair of arguments, after identifying the objects. -/
+@[simp]
+theorem curryLeftEquivalence_counitIso_inv_app_app_app (F : Cᵒᵖ ⥤+ (Dᵒᵖ ⥤+ E))
+    (X : Cᵒᵖ) (Y : Dᵒᵖ) :
+    (((curryLeftEquivalence C D E).counitIso.inv.app F).hom.app X).hom.app Y =
+      eqToHom (by simp only [Functor.comp_obj, Functor.id_obj, curryLeftEquivalence_functor,
+        curryLeftEquivalence_inverse, curryLeft_obj_obj_obj, uncurryLeft_obj_obj]) := (rfl)
+
+/-- The unit evaluated at a tensor object is the identity, after identifying the objects. -/
+@[simp]
+theorem curryLeftEquivalence_unitIso_hom_app_app (F : (LinearTensor ℤ C D)ᵒᵖ ⥤+ E)
+    (P : (LinearTensor ℤ C D)ᵒᵖ) :
+    ((curryLeftEquivalence C D E).unitIso.hom.app F).hom.app P =
+      eqToHom (by
+        cases P
+        simp only [Functor.comp_obj, Functor.id_obj, curryLeftEquivalence_functor,
+          curryLeftEquivalence_inverse, uncurryLeft_obj_obj, curryLeft_obj_obj_obj]) := by
+  have h := congrArg (fun η ↦ (η.hom.app (op P.unop.fst)).hom.app (op P.unop.snd))
+    ((curryLeftEquivalence C D E).counitInv_app_functor F)
+  -- The inverse counit has identity components. Evaluating the curried unit at the
+  -- two projections recovers its component at `P` by structure eta.
+  change 𝟙 _ = ((curryLeftEquivalence C D E).unitIso.hom.app F).hom.app P at h
+  exact h.symm
+
+/-- The inverse unit evaluated at a tensor object is the identity, after identifying the objects. -/
+@[simp]
+theorem curryLeftEquivalence_unitIso_inv_app_app (F : (LinearTensor ℤ C D)ᵒᵖ ⥤+ E)
+    (P : (LinearTensor ℤ C D)ᵒᵖ) :
+    ((curryLeftEquivalence C D E).unitIso.inv.app F).hom.app P =
+      eqToHom (by
+        cases P
+        simp only [Functor.comp_obj, Functor.id_obj, curryLeftEquivalence_functor,
+          curryLeftEquivalence_inverse, uncurryLeft_obj_obj, curryLeft_obj_obj_obj]) := by
+  have h := congrArg (fun η ↦ (η.hom.app (op P.unop.fst)).hom.app (op P.unop.snd))
+    ((curryLeftEquivalence C D E).counit_app_functor F)
+  -- As for the unit, this unfolds the identity comparison and uses structure eta.
+  change 𝟙 _ = ((curryLeftEquivalence C D E).unitIso.inv.app F).hom.app P at h
+  exact h.symm
+
 end TauCeti.LinearTensor
