@@ -910,6 +910,47 @@ theorem norm_fderiv_comp_sub_le_and_eventuallyEq [NormedSpace ℝ E] {θ₀ : �
     simpa using mul_le_mul (hθ₀d _) (hΦd z) (norm_nonneg _) ((norm_nonneg _).trans (hθ₀d 0))
   · exact ((hΦ z).sub_const s₀).continuousAt.eventually (hθ₀out _ (hz.trans_le (le_abs_self _)))
 
+/-- **A cutoff along a function.** For `0 ≤ r` and `0 < ε` there is `R₂ > r` with the following
+property. For every smooth `Φ` with gradient at most one and every `s₀`, some smooth `b` with
+values in `[0, 1]` and gradient at most `ε` equals one where `|Φ - s₀| ≤ r` and vanishes near
+every point where `R₂ < |Φ - s₀|`. It is `ψ (Φ - s₀)` for a cutoff `ψ` on the line from
+`exists_forall_contDiff_cutoff_closedBall` with a gap large enough to make its gradient small;
+`R₂` depends only on `r` and `ε`. -/
+theorem exists_contDiff_cutoff_comp_sub [NormedSpace ℝ E] {r ε : ℝ} (hr : 0 ≤ r) (hε : 0 < ε) :
+    ∃ R₂ > r, ∀ {Φ : E → ℝ}, ContDiff ℝ ∞ Φ → (∀ z, ‖fderiv ℝ Φ z‖ ≤ 1) → ∀ s₀ : ℝ,
+      ∃ b : E → ℝ, ContDiff ℝ ∞ b ∧ (∀ z, 0 ≤ b z ∧ b z ≤ 1) ∧
+        (∀ z, |Φ z - s₀| ≤ r → b z = 1) ∧ (∀ z, R₂ < |Φ z - s₀| → b =ᶠ[𝓝 z] fun _ ↦ 0) ∧
+        ∀ z, ‖fderiv ℝ b z‖ ≤ ε := by
+  obtain ⟨C, hC, hcut⟩ := exists_forall_contDiff_cutoff_closedBall (E := ℝ)
+  set K : ℝ := C / ε + 1
+  have hK : 0 < K := by positivity
+  obtain ⟨ψ, hψ, hψr, hψ1, hψt, hψd, -⟩ := hcut 0 hr (lt_add_of_pos_right r hK)
+  refine ⟨r + K, lt_add_of_pos_right r hK, fun {Φ} hΦ hΦd s₀ ↦ ?_⟩
+  have hΦs : Continuous fun z ↦ Φ z - s₀ := hΦ.continuous.sub continuous_const
+  refine ⟨fun z ↦ ψ (Φ z - s₀), hψ.comp (hΦ.sub contDiff_const), fun z ↦ hψr ⟨_, rfl⟩,
+    fun z hz ↦ hψ1 (by simpa using hz), fun z hz ↦ ?_, fun z ↦ ?_⟩
+  · filter_upwards [(isOpen_lt continuous_const hΦs.abs).mem_nhds hz] with w hw
+    refine image_eq_zero_of_notMem_tsupport fun h ↦ ?_
+    have := hψt h
+    simp only [Metric.mem_closedBall, Real.dist_eq, sub_zero] at this
+    linarith
+  · have hd : HasFDerivAt (fun z ↦ ψ (Φ z - s₀))
+        ((fderiv ℝ ψ (Φ z - s₀)).comp (fderiv ℝ Φ z)) z :=
+      ((hψ.differentiable (by simp)) _).hasFDerivAt.comp z
+        (((hΦ.differentiable (by simp)) z).hasFDerivAt.sub_const s₀)
+    have hg : ‖fderiv ℝ ψ (Φ z - s₀)‖ ≤ C / K := by
+      have := hψd (Φ z - s₀)
+      rwa [gradient, LinearIsometryEquiv.norm_map, add_sub_cancel_left] at this
+    have hCK : C / K ≤ ε := by
+      rw [div_le_iff₀ hK]
+      have : C / ε * ε = C := div_mul_cancel₀ _ hε.ne'
+      nlinarith
+    rw [hd.fderiv]
+    calc ‖(fderiv ℝ ψ (Φ z - s₀)).comp (fderiv ℝ Φ z)‖
+        ≤ ‖fderiv ℝ ψ (Φ z - s₀)‖ * ‖fderiv ℝ Φ z‖ := ContinuousLinearMap.opNorm_comp_le _ _
+      _ ≤ ε * 1 := mul_le_mul (hg.trans hCK) (hΦd z) (norm_nonneg _) hε.le
+      _ = ε := mul_one ε
+
 /-- **A smooth cutoff of the identity on the line.** For `r < R`, some smooth `k : ℝ → ℝ`
 equals the identity on `[-r, r]`, vanishes for `|s| ≥ R`, and has derivative `1` on `(-r, r)`.
 For `0 < r` it is `s ↦ χ s * s` for a smooth bump `χ` equal to one on `[-r, r]` and supported in

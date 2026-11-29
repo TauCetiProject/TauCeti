@@ -650,15 +650,9 @@ private theorem le_mass_of_lt_abs_softMinDist_sub (hx : ContDiff ℝ ∞ x)
     (hz : √(m * C / (1 - 4 * a)) + Real.log m <
       |softMinDist b D.toFinset z - (√b + √(m * C / (1 - 4 * a)))|) :
     a ≤ x z 2 ^ 2 + x z 3 ^ 2 := by
-  have := one_sub_lt_normSq_of_forall_le_norm_sub hx hsol hframe hD hC ha (z := z) fun a' ha' ↦ by
-    have hs : D.toFinset.Nonempty := ⟨a', Multiset.mem_toFinset.2 ha'⟩
-    -- The soft distance is at least `√b - log m`, so it exceeds `√b + ρ`.
-    have h₁ := sqrt_sub_log_card_le_softMinDist (b := b) (z := z) hs
-    have hk : Real.log D.toFinset.card ≤ Real.log m := Real.log_le_log
-      (by exact_mod_cast hs.card_pos) (by exact_mod_cast card_toFinset_le_of_tendsto hframe hD)
-    refine le_norm_sub_of_sqrt_add_le_softMinDist (b := b) ?_ (Multiset.mem_toFinset.2 ha')
-    rcases lt_abs.1 hz with h | h <;>
-      linarith [Real.sqrt_nonneg (m * C / (1 - 4 * a)), Real.log_natCast_nonneg m]
+  have := one_sub_lt_normSq_of_forall_le_norm_sub hx hsol hframe hD hC ha (z := z) fun a' ha' ↦
+    le_norm_sub_of_lt_abs_softMinDist_sub (card_toFinset_le_of_tendsto hframe hD) hz
+      (Multiset.mem_toFinset.2 ha')
   linarith
 
 /-- **Weighted coercivity of `L_x L_x*` with weights centred on the zeros.** For every degree `m`
