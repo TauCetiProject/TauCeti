@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Chebyshev
-import TauCeti.NumberTheory.PrimeCounting
+import TauCeti.NumberTheory.Chebyshev.ShortInterval
 import TauCeti.NumberTheory.SelbergSieve.BrunTitchmarsh
 
 /-!
@@ -14,9 +14,10 @@ import TauCeti.NumberTheory.SelbergSieve.BrunTitchmarsh
 
 For real `x` and `y ≥ 0`, the von Mangoldt mass `ψ(x + y) - ψ(x)` of the interval `(x, x + y]` is
 at most `log (x + y)` times the number of primes in the interval, plus the contribution
-`ψ(x + y) - θ(x + y) = O(√(x + y))` of the proper prime powers. With the Brun–Titchmarsh bound for
-the number of primes in an interval this gives the mass of a *multiplicative window*: for each
-`c₀ > 0` there is a constant `C` with
+`ψ(x + y) - θ(x + y) = O(√(x + y))` of the proper prime powers
+(`Chebyshev.exists_psi_add_sub_psi_le`). With the Brun–Titchmarsh bound for the number of primes
+in an interval this gives the mass of a *multiplicative window*: for each `c₀ > 0` there is a
+constant `C` with
 
 `∑_{n ≥ 1, |log (n / m)| ≤ c₀ / T} Λ(n) ≤ C m / T` for all real `T ≥ 1` and `m ≥ T ^ 2`.
 
@@ -26,14 +27,12 @@ The window is the set of `n` with `m e ^ (-c₀ / T) ≤ n ≤ m e ^ (c₀ / T)`
 
 For `m` below a threshold depending on `c₀` the bound follows from Chebyshev's `ψ(x) = O(x)`. Above
 it the interval has length `y ≥ e² m ^ (1 / 4)`, so `log (m e ^ (c₀ / T)) ≤ (4 + c₀) log y` and the
-factor `log` lost on each prime is recovered from the Brun–Titchmarsh bound `O(y / log y)`.
+factor `log` lost on each prime is recovered from the Brun–Titchmarsh bound `O(y / log y)`. A
+window of radius `c₀ ≤ 0` is contained in the window of radius `1`, so the main theorem is stated
+for every real `c₀`.
 
 ## Main results
 
-* `Chebyshev.theta_add_sub_theta_le_log_mul`:
-  `θ(x + y) - θ(x) ≤ log (x + y) (π(x + y) - π(x))` for `y ≥ 0`.
-* `Chebyshev.exists_psi_add_sub_psi_le`:
-  `ψ(x + y) - ψ(x) ≤ log (x + y) (π(x + y) - π(x)) + C √(x + y)` for `y ≥ 0`.
 * `TauCeti.exists_sum_vonMangoldt_window_le`: the bound `C m / T` for the von Mangoldt weight of a
   multiplicative window.
 
@@ -47,46 +46,6 @@ public section
 
 open Finset Real
 open scoped Chebyshev ArithmeticFunction.vonMangoldt
-
-namespace Chebyshev
-
-/-- For `y ≥ 0`, the sum of `log p` over the primes in `(x, x + y]` is at most `log (x + y)` times
-their number: `θ(x + y) - θ(x) ≤ log (x + y) (π(x + y) - π(x))`. -/
-theorem theta_add_sub_theta_le_log_mul (x : ℝ) {y : ℝ} (hy : 0 ≤ y) :
-    θ (x + y) - θ x ≤
-      log (x + y) * ((Nat.primeCounting ⌊x + y⌋₊ : ℝ) - Nat.primeCounting ⌊x⌋₊) := by
-  have hxy : x ≤ x + y := le_add_of_nonneg_right hy
-  have hθ := Nat.sum_primesLE_floor_eq_add_filter_gt (fun p : ℕ ↦ log p) hxy
-  have hπ := Nat.sum_primesLE_floor_eq_add_filter_gt (fun _ : ℕ ↦ (1 : ℝ)) hxy
-  simp only [sum_const, nsmul_eq_mul, mul_one, Nat.primesLE_card_eq_primeCounting] at hπ
-  rw [theta_eq_sum_primesLE, theta_eq_sum_primesLE, hθ, add_sub_cancel_left, hπ,
-    add_sub_cancel_left]
-  calc ∑ p ∈ (Nat.primesLE ⌊x + y⌋₊).filter (fun p : ℕ ↦ x < (p : ℝ)), log p
-      ≤ ∑ _p ∈ (Nat.primesLE ⌊x + y⌋₊).filter (fun p : ℕ ↦ x < (p : ℝ)), log (x + y) :=
-        sum_le_sum fun p hp ↦ by
-          obtain ⟨hpN, hpp⟩ := Nat.mem_primesLE.1 (mem_filter.1 hp).1
-          exact log_le_log (Nat.cast_pos.2 hpp.pos) ((Nat.le_floor_iff' hpp.ne_zero).1 hpN)
-    _ = log (x + y) * #((Nat.primesLE ⌊x + y⌋₊).filter fun p : ℕ ↦ x < (p : ℝ)) := by
-        rw [sum_const, nsmul_eq_mul, mul_comm]
-
-/-- **The von Mangoldt mass of an interval.** There is an absolute constant `C ≥ 0` such that for
-every real `x` and every `y ≥ 0`,
-`ψ(x + y) - ψ(x) ≤ log (x + y) (π(x + y) - π(x)) + C √(x + y)`: the primes of `(x, x + y]`
-contribute at most `log (x + y)` each, and the proper prime powers up to `x + y` contribute
-`ψ(x + y) - θ(x + y) = O(√(x + y))`. -/
-theorem exists_psi_add_sub_psi_le :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ x y : ℝ, 0 ≤ y →
-      ψ (x + y) - ψ x ≤
-        log (x + y) * ((Nat.primeCounting ⌊x + y⌋₊ : ℝ) - Nat.primeCounting ⌊x⌋₊) +
-          C * √(x + y) := by
-  obtain ⟨C, hC⟩ := psi_sub_theta_le_mul_sqrt
-  refine ⟨max C 0, le_max_right _ _, fun x y hy ↦ ?_⟩
-  have h1 := theta_add_sub_theta_le_log_mul x hy
-  have h2 := (hC (x + y)).trans
-    (mul_le_mul_of_nonneg_right (le_max_left C 0) (sqrt_nonneg (x + y)))
-  linarith [theta_le_psi x]
-
-end Chebyshev
 
 namespace TauCeti
 
@@ -154,12 +113,13 @@ private theorem window_params {c₀ T m : ℝ} (hc₀ : 0 < c₀) (hT : 1 ≤ T)
     _ = exp c₀ * (m / T) := mul_comm _ _
 
 /-- For a window above the threshold `m ≥ (e² / c₀) ^ 4`, the length `y` of the interval is at
-least `e²` and `log (m e ^ (c₀ / T)) ≤ (4 + c₀) log y`: indeed `y ≥ c₀ √m ≥ e² m ^ (1 / 4)`. -/
+least `e²` and `log (m e ^ (c₀ / T)) ≤ (4 + c₀) log y`. -/
 private theorem window_log_le {c₀ T m : ℝ} (hc₀ : 0 < c₀) (hT : 1 ≤ T) (hm : T ^ 2 ≤ m)
     (hlarge : (exp 2 / c₀) ^ 4 ≤ m) :
     exp 2 ≤ m * (exp (c₀ / T) - exp (-(c₀ / T))) + 1 ∧
       log (m * exp (c₀ / T)) ≤
         (4 + c₀) * log (m * (exp (c₀ / T) - exp (-(c₀ / T))) + 1) := by
+  -- With `w = m ^ (1 / 4)`: `y ≥ c₀ √m = c₀ w · w ≥ e² w`.
   obtain ⟨-, hRm, hylow, -, -⟩ := window_params hc₀ hT hm
   have hm1 : 1 ≤ m := (one_le_pow₀ hT).trans hm
   have hm0 : 0 < m := by linarith
@@ -189,12 +149,14 @@ private theorem window_log_le {c₀ T m : ℝ} (hc₀ : 0 < c₀) (hT : 1 ≤ T)
   rw [log_mul hm0.ne' (exp_pos _).ne', log_exp]
   nlinarith [div_le_self hc₀.le hT, log_nonneg hw1]
 
-/-- The mass of a window of radius `c₀ > 0` above the threshold `m ≥ (e² / c₀) ^ 4`: the interval
-has length `y ≥ e²` with `log (m e ^ (c₀ / T)) ≤ (4 + c₀) log y`, so the Brun–Titchmarsh bound
-`O(y / log y)` for its primes gives a mass `O(y) = O(m / T)`. -/
+/-- The mass of a window of radius `c₀ > 0` above the threshold `m ≥ (e² / c₀) ^ 4`: there is
+`K ≥ 0`, depending only on `c₀`, with `ψ(m e ^ (c₀ / T)) - ψ(m e ^ (-c₀ / T) - 1) ≤ K m / T` for
+`T ≥ 1` and `m ≥ T ^ 2` above the threshold. -/
 private theorem exists_psi_sub_psi_window_le {c₀ : ℝ} (hc₀ : 0 < c₀) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ T m : ℝ, 1 ≤ T → T ^ 2 ≤ m → (exp 2 / c₀) ^ 4 ≤ m →
       ψ (m * exp (c₀ / T)) - ψ (m * exp (-(c₀ / T)) - 1) ≤ K * (m / T) := by
+  -- The interval has length `y ≥ e²` with `log (m e ^ (c₀ / T)) ≤ (4 + c₀) log y`, so the
+  -- Brun–Titchmarsh bound `O(y / log y)` for its primes gives a mass `O(y) = O(m / T)`.
   obtain ⟨C₀, hC₀, hBT⟩ := exists_primeCounting_floor_add_sub_le_mul_div_log
   obtain ⟨C₁, hC₁, hψ⟩ := exists_psi_add_sub_psi_le
   refine ⟨(4 + c₀) * C₀ * (c₀ * (exp c₀ + 1) + 1) + C₁ * exp c₀, by positivity,
@@ -257,14 +219,14 @@ private theorem exists_sum_vonMangoldt_window_le_of_pos {c₀ : ℝ} (hc₀ : 0 
 /-- **The von Mangoldt weight of a multiplicative window.** For each real `c₀` there is a constant
 `C > 0` such that for all real `T ≥ 1` and `m ≥ T ^ 2`,
 `∑_{n ≥ 1, |log (n / m)| ≤ c₀ / T} Λ(n) ≤ C m / T`. The sum is over all prime powers `n` in the
-window `m e ^ (-c₀ / T) ≤ n ≤ m e ^ (c₀ / T)`. The statement has content for `c₀ > 0`; a window of
-radius `c₀ ≤ 0` is contained in the window of radius `1`. -/
+window `m e ^ (-c₀ / T) ≤ n ≤ m e ^ (c₀ / T)`. -/
 theorem exists_sum_vonMangoldt_window_le (c₀ : ℝ) :
     ∃ C : ℝ, 0 < C ∧ ∀ T m : ℝ, 1 ≤ T → T ^ 2 ≤ m →
       ∑ n ∈ (Icc 1 ⌊m * exp (c₀ / T)⌋₊).filter (fun n : ℕ ↦ |log (n / m)| ≤ c₀ / T), Λ n ≤
         C * m / T := by
   rcases lt_or_ge 0 c₀ with hc₀ | hc₀
   · exact exists_sum_vonMangoldt_window_le_of_pos hc₀
+  -- A window of radius `c₀ ≤ 0` is contained in the window of radius `1`.
   obtain ⟨C, hC, h⟩ := exists_sum_vonMangoldt_window_le_of_pos one_pos
   refine ⟨C, hC, fun T m hT hm ↦ (sum_le_sum_of_subset_of_nonneg (fun n hn ↦ ?_)
     fun _ _ _ ↦ ArithmeticFunction.vonMangoldt_nonneg).trans (h T m hT hm)⟩

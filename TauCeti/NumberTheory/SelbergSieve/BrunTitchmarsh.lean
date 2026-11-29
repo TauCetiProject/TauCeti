@@ -37,6 +37,8 @@ asymptotic comparison of `log log y` with `log y` and is not made explicit.
   level `z > 1`.
 * `TauCeti.exists_primeCounting_floor_add_sub_le_two_mul_div_log_add`: the Brun–Titchmarsh bound
   in intervals of length `y > 1`, uniformly in the position `x`.
+* `TauCeti.exists_primeCounting_floor_add_sub_le_mul_div_log`: the bound `C y / log y`, without
+  the secondary term, for all real `x` and `y > 1`.
 
 ## References
 
@@ -210,9 +212,7 @@ theorem exists_primeCounting_floor_add_sub_le_two_mul_div_log_add :
 
 /-- **Brun–Titchmarsh in intervals, without the secondary term.** There is an absolute constant
 `C` such that for every real `x` and every `y > 1`, the interval `(x, x + y]` contains at most
-`C y / log y` primes. For `y < 2` this is the trivial bound `y + 1`; for `y ≥ 2` the secondary
-term of `exists_primeCounting_floor_add_sub_le_two_mul_div_log_add` is absorbed, since
-`log log (3 y) ≤ 2 log y`. -/
+`C y / log y` primes. -/
 theorem exists_primeCounting_floor_add_sub_le_mul_div_log :
     ∃ C : ℝ, 0 < C ∧ ∀ x y : ℝ, 1 < y →
       (Nat.primeCounting ⌊x + y⌋₊ : ℝ) - Nat.primeCounting ⌊x⌋₊ ≤ C * y / Real.log y := by
@@ -220,6 +220,8 @@ theorem exists_primeCounting_floor_add_sub_le_mul_div_log :
   refine ⟨2 + 2 * C, by positivity, fun x y hy ↦ ?_⟩
   have hy0 : 0 < y := by linarith
   have hL : 0 < Real.log y := Real.log_pos hy
+  -- For `y < 2` use the trivial bound `y + 1`; for `y ≥ 2` the secondary term is absorbed,
+  -- since `log log (3 y) ≤ 2 log y`.
   rcases lt_or_ge y 2 with hy2 | hy2
   · rw [le_div_iff₀ hL]
     calc ((Nat.primeCounting ⌊x + y⌋₊ : ℝ) - Nat.primeCounting ⌊x⌋₊) * Real.log y
