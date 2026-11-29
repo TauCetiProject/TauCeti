@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.RootSystem
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Regular
+public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Positive
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Bases
 public import Mathlib.LinearAlgebra.RootSystem.BaseExists
@@ -151,6 +152,27 @@ theorem IsPositiveRestrictedRootSystem.finite [IsDomain R] [IsTorsionFree R L] [
 
 end Positive
 
+section Preorder
+
+variable {R L : Type*} [CommRing R] [Preorder R] [LieRing L] [LieAlgebra R L]
+  {𝔞 : Submodule R L} {H₀ : 𝔞}
+
+/-- `𝔫` is the supremum of the restricted root spaces indexed by
+`𝔞.positiveRestrictedRoots H₀`. -/
+theorem positiveRestrictedRootSpace_eq_iSup_positiveRestrictedRoots :
+    𝔞.positiveRestrictedRootSpace H₀ =
+      ⨆ μ ∈ 𝔞.positiveRestrictedRoots H₀, 𝔞.restrictedRootSpace μ := by
+  refine le_antisymm (positiveRestrictedRootSpace_le_iff.mpr fun μ hμ ↦ ?_)
+    (iSup₂_le fun _ hμ ↦ restrictedRootSpace_le_positiveRestrictedRootSpace hμ.right)
+  by_cases hbot : 𝔞.restrictedRootSpace μ = ⊥
+  · exact hbot.le.trans bot_le
+  have hμ₀ : μ ≠ 0 := by
+    rintro rfl
+    exact lt_irrefl _ hμ
+  exact le_iSup₂_of_le μ ⟨mem_restrictedRoots.mpr ⟨hμ₀, hbot⟩, hμ⟩ le_rfl
+
+end Preorder
+
 section RegularExists
 
 /-- Over an infinite ordered field `K`, if `L` is Noetherian over `K`, there exists at least one
@@ -266,7 +288,8 @@ theorem IsPositiveRestrictedRootSystem.union_neg (h𝔞 : 𝔞 ≤ θ.cartanP)
   obtain ⟨H₀, hreg, rfl⟩ := hS
   exact positiveRestrictedRoots_union_neg h𝔞 hreg
 
-/-- Half the restricted roots are positive: `2 * |Σ⁺| = |Σ|`. -/
+/-- `Set.ncard` identity `2 * S.ncard = 𝔞.restrictedRoots.ncard`: when `𝔞.restrictedRoots` is
+finite, half the restricted roots belong to `S`. -/
 theorem IsPositiveRestrictedRootSystem.two_mul_ncard (h𝔞 : 𝔞 ≤ θ.cartanP)
     {S : Set (Dual R 𝔞)} (hS : 𝔞.IsPositiveRestrictedRootSystem S) :
     2 * S.ncard = 𝔞.restrictedRoots.ncard := by

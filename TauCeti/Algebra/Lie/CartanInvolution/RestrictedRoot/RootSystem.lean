@@ -583,6 +583,15 @@ theorem coweightEquiv_restrictedWeylGroupEquiv
     ← hθ.restrictedRootPairing_weylGroup_smul_apply h𝔞,
     hθ.restrictedWeylGroupEquiv_smul]
 
+/-- `restrictedWeylGroupEquiv` preserves the coweight action on `𝔞` through `coweightMap`. -/
+@[simp]
+theorem restrictedWeylGroupEquiv_coweightMap_apply
+    (w : (hθ.restrictedRootPairing h𝔞).weylGroup) (H : 𝔞) :
+    (hθ.restrictedWeylGroupEquiv h𝔞 w :
+        (hθ.indivisibleRestrictedRootPairing h𝔞).Aut).toHom.coweightMap H =
+      (w : (hθ.restrictedRootPairing h𝔞).Aut).toHom.coweightMap H :=
+  hθ.coweightEquiv_restrictedWeylGroupEquiv h𝔞 w H
+
 /-- **Weyl-invariance of restricted root multiplicities** for `W(Σ_indiv)`. -/
 theorem finrank_restrictedRootSpace_indivisible_smul
     (w : (hθ.indivisibleRestrictedRootPairing h𝔞).weylGroup) (ν : Dual ℝ 𝔞) :
