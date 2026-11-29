@@ -477,10 +477,10 @@ theorem _root_.QuotientGroup.map_mk'_eq_top {N : Subgroup G} [N.Normal] {K : Sub
   · rw [← bot_sup_eq (K.map _), ← QuotientGroup.map_mk'_self N, ← Subgroup.map_sup, h,
       Subgroup.map_top_of_surjective _ (QuotientGroup.mk'_surjective N)]
 
-/-- The composite `QuotientGroup.mk' N ∘ f` is surjective exactly when the range of `f` and `N`
-generate the codomain. -/
-@[to_additive /-- The composite `QuotientAddGroup.mk' N ∘ f` is surjective exactly when the range
-of `f` and `N` generate the codomain. -/]
+/-- The composite `QuotientGroup.mk' N ∘ f` is surjective exactly when `f.range` and `N`
+generate the ambient group `G`. -/
+@[to_additive /-- The composite `QuotientAddGroup.mk' N ∘ f` is surjective exactly when `f.range`
+and `N` generate the ambient group `G`. -/]
 theorem _root_.QuotientGroup.surjective_mk'_comp_iff {A : Type*} [Group A] {N : Subgroup G}
     [N.Normal] (f : A →* G) :
     Function.Surjective ((QuotientGroup.mk' N).comp f) ↔ f.range ⊔ N = ⊤ := by

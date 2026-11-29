@@ -67,7 +67,8 @@ noncomputable def quotientRealUnitsEquiv (K : Type*) [Field K]
   QuotientGroup.liftEquiv _
     ((QuotientGroup.surjective_mk'_comp_iff
       (Units.map (algebraMap (𝓞 (maximalRealSubfield K)) (𝓞 K) :
-        𝓞 (maximalRealSubfield K) →* 𝓞 K))).mpr h)
+        𝓞 (maximalRealSubfield K) →* 𝓞 K))).mpr
+      (by simpa only [realUnits, RingHom.toMonoidHom_eq_coe] using h))
     (by rw [← MonoidHom.comap_ker, QuotientGroup.ker_mk'])
 
 /-- Applying `quotientRealUnitsEquiv` to a coset of a real unit gives the coset of its image in
@@ -103,8 +104,9 @@ theorem index_comap_unitsMap_maximalRealSubfield_eq (K : Type*) [Field K]
     (H : Subgroup (𝓞 K)ˣ) (h : realUnits K ⊔ H = ⊤) :
     (H.comap (Units.map (algebraMap (𝓞 (maximalRealSubfield K)) (𝓞 K) :
           𝓞 (maximalRealSubfield K) →* 𝓞 K))).index =
-      H.index :=
-  Nat.card_congr (quotientRealUnitsEquiv K H h).toEquiv
+      H.index := by
+  rw [Subgroup.index_eq_card, Subgroup.index_eq_card]
+  exact Nat.card_congr (quotientRealUnitsEquiv K H h).toEquiv
 
 end Quotient
 

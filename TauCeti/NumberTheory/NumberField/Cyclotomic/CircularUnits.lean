@@ -9,7 +9,6 @@ public import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.RingTheory.RootsOfUnity.CyclotomicUnits
-import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.Data.Int.LinearCongruence
@@ -311,32 +310,11 @@ for any primitive `n`-th root of unity `ζ`. -/
 theorem torsion_le_cyclotomicUnits {n : ℕ} [NeZero n] [CharZero K]
     [IsCyclotomicExtension {n} ℚ K] {ζ : K} (hζ : IsPrimitiveRoot ζ n) :
     NumberField.Units.torsion K ≤ cyclotomicUnits K ζ n := by
-  have := IsCyclotomicExtension.numberField {n} ℚ K
-  have hz_circ : (hζ.toIntegerTorsion : (𝓞 K)ˣ) ∈ cyclotomicUnits K ζ n :=
-    mem_cyclotomicUnits_of_val_eq_zpow n (k := 1) (by
-      rw [zpow_one, hζ.coe_toIntegerTorsion, hζ.coe_toInteger])
-  obtain ⟨g, hg_ord, hg_mem⟩ : ∃ g : NumberField.Units.torsion K,
-      orderOf g = NumberField.Units.torsionOrder K ∧
-        (g : (𝓞 K)ˣ) ∈ cyclotomicUnits K ζ n := by
-    rcases Nat.even_or_odd n with hn | hn
-    · refine ⟨hζ.toIntegerTorsion, ?_, hz_circ⟩
-      rw [hζ.orderOf_toIntegerTorsion, IsCyclotomicExtension.Rat.torsionOrder_eq (n := n),
-        ite_eq_left hn]
-    · have hneg : (-1 : (𝓞 K)ˣ) ∈ NumberField.Units.torsion K := neg_one_mem_torsion
-      let negOne : NumberField.Units.torsion K := ⟨-1, hneg⟩
-      have hneg_ord : orderOf negOne = 2 := by
-        dsimp only [negOne]
-        rw [Subgroup.orderOf_mk, Units.orderOf_neg_one, ringChar.eq_zero]
-        decide
-      refine ⟨negOne * hζ.toIntegerTorsion, ?_,
-        mul_mem (neg_one_mem_cyclotomicUnits ζ n) hz_circ⟩
-      rw [(Commute.all _ _).orderOf_mul_eq_mul_orderOf_of_coprime
-          (by simpa [hneg_ord] using hn),
-        hneg_ord, hζ.orderOf_toIntegerTorsion, IsCyclotomicExtension.Rat.torsionOrder_eq (n := n),
-        ite_eq_right (Nat.not_even_iff_odd.mpr hn)]
-  rw [← Subgroup.zpowers_coe_eq_of_zpowers_eq_top
-    (Subgroup.zpowers_eq_top_iff_orderOf_eq_card.mpr hg_ord), Subgroup.zpowers_le]
-  exact hg_mem
+  rw [hζ.torsion_eq_zpowers_sup_zpowers_neg_one]
+  exact sup_le
+    (Subgroup.zpowers_le.mpr <| mem_cyclotomicUnits_of_val_eq_zpow n (k := 1) <| by
+      rw [zpow_one, NumberField.Units.coe_coe, hζ.val_toIntegerTorsion])
+    (Subgroup.zpowers_le.mpr <| neg_one_mem_cyclotomicUnits ζ n)
 
 /-- An `N`-th root of unity `ζ` with `N ≠ 0` is the value of a circular unit. -/
 theorem exists_mem_cyclotomicUnits_val_eq_self {ζ : K} {N : ℕ} [NeZero N] (hζ : ζ ^ N = 1) :
