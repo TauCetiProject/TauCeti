@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.Singular.Subdivision.Basic
 import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.LinearAlgebra.Fin.PartialSums
-import TauCeti.Algebra.BigOperators.Finset.PartialSum
 
 /-!
 # The geometry of barycentric subdivision cells
@@ -42,11 +41,19 @@ namespace TauCeti.BarycentricSubdivision
   rw [vertex_def, StdSimplex.weights_subBarycenter, Finsupp.coe_finsetSum, Finset.sum_apply]
   simp [Finsupp.single_apply, Fin.card_Ici]
 
+/-- The size of the tail face from `k`, as a real number, is positive. -/
+private theorem natCast_sub_pos {n : ℕ} (k : Fin (n + 1)) :
+    (0 : ℝ) < ((n + 1 - k.val : ℕ) : ℝ) := by
+  exact_mod_cast Nat.sub_pos_of_lt k.isLt
+
+/-- Parameter weights divided by the sizes of the corresponding tail faces. -/
+private noncomputable def scaledWeights {n : ℕ} (w : Fin (n + 1) → ℝ) (k : Fin (n + 1)) : ℝ :=
+  w k * ((n + 1 - k.val : ℕ) : ℝ)⁻¹
+
 private theorem sum_mul_weights_vertex_apply {n : ℕ} (π : Perm (Fin (n + 1)))
     (w : Fin (n + 1) → ℝ) (i : Fin (n + 1)) :
-    ∑ k, w k * (vertex π k).weights (π i) =
-      ∑ k ∈ Finset.Iic i, w k * ((n + 1 - k.val : ℕ) : ℝ)⁻¹ := by
-  simp only [weights_vertex_apply, mul_ite, mul_zero]
+    ∑ k, w k * (vertex π k).weights (π i) = ∑ k ∈ Finset.Iic i, scaledWeights w k := by
+  simp only [weights_vertex_apply, mul_ite, mul_zero, scaledWeights]
   rw [← Finset.sum_filter, Finset.filter_ge_eq_Iic]
 
 /-- A subdivision cell evaluates its weights by normalized prefix sums. -/
@@ -54,44 +61,45 @@ private theorem sum_mul_weights_vertex_apply {n : ℕ} (π : Perm (Fin (n + 1)))
     (x : StdSimplex ℝ (Fin (n + 1))) (i : Fin (n + 1)) :
     (StdSimplex.affineMapMk (vertex π) x).weights (π i) =
       ∑ k ∈ Finset.Iic i, x.weights k * ((n + 1 - k.val : ℕ) : ℝ)⁻¹ := by
-  rw [StdSimplex.weights_affineMapMk_apply, sum_mul_weights_vertex_apply]
+  simp only [StdSimplex.weights_affineMapMk_apply, sum_mul_weights_vertex_apply, scaledWeights]
+
+private theorem weights_continuousAffineMapMk_vertex_apply {n : ℕ} (π : Perm (Fin (n + 1)))
+    (x : StdSimplex ℝ (Fin (n + 1))) (i : Fin (n + 1)) :
+    (StdSimplex.continuousAffineMapMk (vertex π) x).weights (π i) =
+      partialSumsLinearEquiv ℝ (n + 1) (scaledWeights x.weights) i := by
+  rw [StdSimplex.continuousAffineMapMk_apply, StdSimplex.weights_affineMapMk_apply,
+    sum_mul_weights_vertex_apply, partialSumsLinearEquiv_apply_eq_sum_Iic]
+
+/-- Consecutive cell weights differ by the scaled parameter weight at the successor. -/
+private theorem weights_continuousAffineMapMk_vertex_succ {n : ℕ} (π : Perm (Fin (n + 1)))
+    (x : StdSimplex ℝ (Fin (n + 1))) (i : Fin n) :
+    (StdSimplex.continuousAffineMapMk (vertex π) x).weights (π i.succ) =
+      (StdSimplex.continuousAffineMapMk (vertex π) x).weights (π i.castSucc) +
+        scaledWeights x.weights i.succ := by
+  simp only [weights_continuousAffineMapMk_vertex_apply, partialSumsLinearEquiv_apply,
+    ← Fin.succ_castSucc, Fin.partialSum_succ]
 
 /-- A subdivision cell lies in the region ordered by its indexing permutation. -/
 theorem monotone_weights_continuousAffineMapMk_vertex {n : ℕ} (π : Perm (Fin (n + 1)))
     (x : StdSimplex ℝ (Fin (n + 1))) :
     Monotone (fun i ↦ (StdSimplex.continuousAffineMapMk (vertex π) x).weights (π i)) := by
-  let w (i : Fin (n + 1)) := x.weights i * ((n + 1 - i.val : ℕ) : ℝ)⁻¹
-  have hw : 0 ≤ w := fun i ↦
-    mul_nonneg (x.weights_nonneg i) (inv_nonneg.mpr (Nat.cast_nonneg _))
-  have hweights (i : Fin (n + 1)) :
-      (StdSimplex.continuousAffineMapMk (vertex π) x).weights (π i) =
-        prefixSum (i.val + 1) w := by
-    rw [StdSimplex.continuousAffineMapMk_apply, weights_affineMapMk_vertex_apply]
-    rw [prefixSum_def]
-    congr 1
-    ext j
-    simp only [Finset.mem_Iic, Finset.mem_filter, Finset.mem_univ, true_and, Fin.le_def]
-    omega
-  intro i j hij
-  dsimp only
-  rw [hweights, hweights]
-  exact monotone_prefixSum hw (Nat.succ_le_succ hij)
+  refine Fin.monotone_iff_le_succ.2 fun i ↦ ?_
+  rw [weights_continuousAffineMapMk_vertex_succ, le_add_iff_nonneg_right, scaledWeights]
+  exact mul_nonneg (x.weights_nonneg _) (inv_nonneg.mpr (natCast_sub_pos _).le)
 
 /-- Each barycentric subdivision simplex embeds in the original simplex. -/
-theorem injective_continuousAffineMapMk_vertex {n : ℕ} (π : Perm (Fin (n + 1))) :
+theorem continuousAffineMapMk_vertex_injective {n : ℕ} (π : Perm (Fin (n + 1))) :
     Function.Injective (StdSimplex.continuousAffineMapMk (vertex π)) := by
   intro x y hxy
-  let d (z : StdSimplex ℝ (Fin (n + 1))) (k : Fin (n + 1)) :=
-    z.weights k * ((n + 1 - k.val : ℕ) : ℝ)⁻¹
-  have he : d x = d y := by
+  have he : scaledWeights x.weights = scaledWeights y.weights := by
     apply (partialSumsLinearEquiv ℝ (n + 1)).injective
     funext i
-    simpa only [partialSumsLinearEquiv_apply_eq_sum_Iic, d,
-      StdSimplex.continuousAffineMapMk_apply, weights_affineMapMk_vertex_apply] using
+    simpa only [weights_continuousAffineMapMk_vertex_apply] using
       congrArg (fun z : StdSimplex ℝ (Fin (n + 1)) ↦ z.weights (π i)) hxy
   ext i
-  exact mul_right_cancel₀ (inv_ne_zero (by exact_mod_cast Nat.sub_ne_zero_of_lt i.isLt))
-    (congrFun he i)
+  have hi := congrFun he i
+  rw [scaledWeights, scaledWeights] at hi
+  exact mul_right_cancel₀ (inv_ne_zero (natCast_sub_pos i).ne') hi
 
 private theorem mem_range_of_monotone {n : ℕ} (π : Perm (Fin (n + 1)))
     (x : StdSimplex ℝ (Fin (n + 1))) (hx : Monotone fun i ↦ x.weights (π i)) :
@@ -104,19 +112,14 @@ private theorem mem_range_of_monotone {n : ℕ} (π : Perm (Fin (n + 1)))
     dsimp only [d]
     rw [partialSumsLinearEquiv_symm_apply]
     refine Fin.cases ?_ (fun j ↦ ?_) i
-    · simpa only [Fin.cons_succ, Fin.castSucc_zero, Fin.cons_zero, sub_zero] using
-        x.weights_nonneg (π 0)
-    · rw [Fin.cons_succ, Fin.castSucc_succ, Fin.cons_succ]
-      exact sub_nonneg.mpr (hx j.castSucc_lt_succ.le)
+    · simp [f]
+    · simpa [f, sub_nonneg] using hx j.castSucc_lt_succ.le
   have hw_nonneg (i : Fin (n + 1)) : 0 ≤ w i := mul_nonneg (Nat.cast_nonneg _) (hd i)
-  have hw_eval (i : Fin (n + 1)) : w i * ((n + 1 - i.val : ℕ) : ℝ)⁻¹ = d i := by
-    have hn : ((n + 1 - i.val : ℕ) : ℝ) ≠ 0 := by
-      exact_mod_cast Nat.sub_ne_zero_of_lt i.isLt
-    simp only [w, mul_right_comm, mul_inv_cancel₀ hn, one_mul]
+  have hw_eval : scaledWeights w = d := funext fun i ↦ by
+    simp only [scaledWeights, w, mul_right_comm, mul_inv_cancel₀ (natCast_sub_pos i).ne',
+      one_mul]
   have hw_forward (i : Fin (n + 1)) : ∑ k, w k * (vertex π k).weights (π i) = f i := by
-    rw [sum_mul_weights_vertex_apply]
-    simp_rw [hw_eval]
-    rw [← partialSumsLinearEquiv_apply_eq_sum_Iic]
+    rw [sum_mul_weights_vertex_apply, hw_eval, ← partialSumsLinearEquiv_apply_eq_sum_Iic]
     exact congrFun ((partialSumsLinearEquiv ℝ (n + 1)).apply_symm_apply f) i
   have wt (z : StdSimplex ℝ (Fin (n + 1))) : ∑ i, z.weights (π i) = 1 :=
     (Equiv.sum_comp π (fun j ↦ z.weights j)).trans z.total_of_fintype
@@ -168,15 +171,9 @@ theorem strictMono_weights_continuousAffineMapMk_vertex_iff {n : ℕ} (π : Perm
     StrictMono (fun i ↦ (StdSimplex.continuousAffineMapMk (vertex π) x).weights (π i)) ↔
       ∀ i : Fin n, 0 < x.weights i.succ := by
   rw [Fin.strictMono_iff_lt_succ]
-  simp only [StdSimplex.continuousAffineMapMk_apply, weights_affineMapMk_vertex_apply]
   refine forall_congr' fun i ↦ ?_
-  have hi : Finset.Iio i.succ = Finset.Iic i.castSucc := by
-    ext j
-    simp only [Finset.mem_Iio, Finset.mem_Iic, Fin.lt_def, Fin.le_def,
-      Fin.val_succ, Fin.val_castSucc]
-    omega
-  rw [← Finset.insert_Iio (a := i.succ), Finset.sum_insert (by simp), hi, lt_add_iff_pos_left]
-  exact mul_pos_iff_of_pos_right (inv_pos.2 (by exact_mod_cast Nat.sub_pos_of_lt i.succ.isLt))
+  rw [weights_continuousAffineMapMk_vertex_succ, lt_add_iff_pos_right, scaledWeights]
+  exact mul_pos_iff_of_pos_right (inv_pos.2 (natCast_sub_pos _))
 
 /-- An overlap with a distinct subdivision cell forces a successor weight to vanish. -/
 theorem exists_weights_succ_eq_zero_of_ne_of_mem_range_continuousAffineMapMk_vertex {n : ℕ}
