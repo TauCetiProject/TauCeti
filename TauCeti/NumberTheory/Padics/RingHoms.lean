@@ -102,7 +102,9 @@ to a `p`-adic exponent: `g ^ x.appr n` does not change when `n` grows past the o
   `PadicInt.quotientSpanToZModPow_mk`).
 * `PadicInt.unitsToZMod`: reduction modulo `p` on the units of `ℤ_[p]`, as a continuous
   homomorphism to `(ZMod p)ˣ`, acting as `toZMod` on underlying elements
-  (`PadicInt.coe_unitsToZMod_apply`).
+  (`PadicInt.coe_unitsToZMod_apply`); it is surjective (`PadicInt.unitsToZMod_surjective`) and
+  agrees with `ZMod.unitsMap` composed with `PadicInt.unitsToZModPow` when `p ∣ p ^ n`
+  (`PadicInt.unitsMap_unitsToZModPow_eq_unitsToZMod`, `PadicInt.unitsMap_comp_unitsToZModPow`).
 * `PadicInt.unitsToZModPow`: truncation modulo `p ^ n` on the units of `ℤ_[p]`, as a continuous
   homomorphism to the units of `ZMod (p ^ n)`, acting as `toZModPow n` on the underlying
   elements (`PadicInt.coe_unitsToZModPow_apply`); it is surjective, that is, every unit of
@@ -613,6 +615,36 @@ theorem unitsMap_unitsToZModPow {m n : ℕ} (h : p ^ m ∣ p ^ n) (u : ℤ_[p]ˣ
   ext
   rw [ZMod.unitsMap_val, coe_unitsToZModPow_apply, coe_unitsToZModPow_apply,
     cast_toZModPow _ _ ((Nat.pow_dvd_pow_iff_le_right hp.out.one_lt).mp h)]
+
+/-- Truncating modulo `p ^ n` (`n ≠ 0`) and then reducing modulo `p` on units is reduction modulo
+`p`. -/
+@[simp]
+theorem unitsMap_unitsToZModPow_eq_unitsToZMod {n : ℕ} (h : p ∣ p ^ n) (u : ℤ_[p]ˣ) :
+    ZMod.unitsMap h (unitsToZModPow n u) = unitsToZMod u := by
+  have hn : n ≠ 0 := by
+    rintro rfl
+    exact hp.out.not_dvd_one (by simpa using h)
+  ext
+  rw [ZMod.unitsMap_val, coe_unitsToZModPow_apply, coe_unitsToZMod_apply,
+    cast_toZModPow_eq_toZMod hn]
+
+/-- As monoid homomorphisms, truncating modulo `p ^ n` (`n ≠ 0`) and then reducing modulo `p`
+agrees with `unitsToZMod`. -/
+@[simp]
+theorem unitsMap_comp_unitsToZModPow {n : ℕ} (h : p ∣ p ^ n) :
+    (ZMod.unitsMap h).comp (unitsToZModPow (p := p) n : ℤ_[p]ˣ →* (ZMod (p ^ n))ˣ) =
+      (unitsToZMod (p := p) : ℤ_[p]ˣ →* (ZMod p)ˣ) :=
+  MonoidHom.ext (unitsMap_unitsToZModPow_eq_unitsToZMod h)
+
+/-- Reduction modulo `p` on the units of `ℤ_[p]` is surjective: every unit of `ZMod p` lifts to
+a unit of `ℤ_[p]`. -/
+theorem unitsToZMod_surjective :
+    Function.Surjective (unitsToZMod (p := p)) := by
+  have : NeZero (p ^ 1) := ⟨pow_ne_zero 1 hp.out.ne_zero⟩
+  have hcomp : ZMod.unitsMap (by simp : p ∣ p ^ 1) ∘ unitsToZModPow (p := p) 1 = unitsToZMod :=
+    funext (unitsMap_unitsToZModPow_eq_unitsToZMod (by simp))
+  simpa [← hcomp] using
+    (ZMod.unitsMap_surjective (by simp : p ∣ p ^ 1)).comp (unitsToZModPow_surjective (p := p) 1)
 
 /-- Truncation modulo `p ^ 0 = 1` sends every unit to `1`. -/
 theorem unitsToZModPow_zero_apply (u : ℤ_[p]ˣ) : unitsToZModPow 0 u = 1 := by

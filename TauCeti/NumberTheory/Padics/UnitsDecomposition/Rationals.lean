@@ -37,7 +37,9 @@ and identifies `unitFiltration ℚ_[p] 0` with `ℤ_[p]ˣ` via
 ## Main results
 
 * `TauCeti.normalizedValuation_padicIntUnitsInclusion`,
-  `TauCeti.padicIntUnitsInclusion_mem_unitFiltration_zero`: properties of `ℤ_pˣ → ℚ_pˣ`.
+  `TauCeti.padicIntUnitsInclusion_mem_unitFiltration_zero`,
+  `TauCeti.padicIntUnitsInclusion_injective`, `TauCeti.range_padicIntUnitsInclusion`,
+  `TauCeti.mem_unitFiltration_zero_iff_exists_padicIntUnitsInclusion`: properties of `ℤ_pˣ → ℚ_pˣ`.
 * `TauCeti.padicUnitPart_apply_of_eq`: if `x = p ^ k u` with `u ∈ ℤ_pˣ`, then `x |x| = u`.
 * `TauCeti.padicUnitPart_comp_padicIntUnitsInclusion`: `padicUnitPart p` composed with
   `padicIntUnitsInclusion p` is the identity on `ℤ_[p]ˣ`.
@@ -90,6 +92,18 @@ theorem padicIntUnitsInclusion_mem_unitFiltration_zero (u : ℤ_[p]ˣ) :
     padicIntUnitsInclusion p u ∈ unitFiltration ℚ_[p] 0 := by
   rw [← ker_normalizedValuation, MonoidHom.mem_ker, normalizedValuation_padicIntUnitsInclusion]
 
+variable (p) in
+/-- The inclusion `ℤ_pˣ → ℚ_pˣ` is injective. -/
+theorem padicIntUnitsInclusion_injective : Function.Injective (padicIntUnitsInclusion p) :=
+  fun _ _ h ↦ Units.ext <| PadicInt.ext <| by
+    simpa [coe_padicIntUnitsInclusion_apply] using congrArg Units.val h
+
+/-- Two units of `ℤ_[p]` have the same image in `ℚ_[p]ˣ` exactly when they are equal. -/
+@[simp]
+theorem padicIntUnitsInclusion_inj {u v : ℤ_[p]ˣ} :
+    padicIntUnitsInclusion p u = padicIntUnitsInclusion p v ↔ u = v :=
+  (padicIntUnitsInclusion_injective p).eq_iff
+
 variable (p)
 
 /-- Underlying algebraic isomorphism `U(ℚ_[p], 0) ≃* ℤ_[p]ˣ`. -/
@@ -131,6 +145,25 @@ theorem coe_unitFiltrationZeroPadicEquiv_apply (u : unitFiltration ℚ_[p] 0) :
 theorem coe_unitFiltrationZeroPadicEquiv_symm_apply (u : ℤ_[p]ˣ) :
     ((unitFiltrationZeroPadicEquiv p).symm u : ℚ_[p]ˣ) = padicIntUnitsInclusion p u :=
   congrArg Subtype.val (unitFiltrationZeroPadicMulEquiv_symm_apply p u)
+
+/-- The range of `padicIntUnitsInclusion p` is the depth-zero unit filtration `U(ℚ_[p], 0)`. -/
+theorem range_padicIntUnitsInclusion :
+    (padicIntUnitsInclusion p : ℤ_[p]ˣ →* ℚ_[p]ˣ).range = unitFiltration ℚ_[p] 0 := by
+  ext x
+  refine ⟨?_, fun hx ↦ ⟨unitFiltrationZeroPadicEquiv p ⟨x, hx⟩, ?_⟩⟩
+  · rintro ⟨u, rfl⟩
+    exact padicIntUnitsInclusion_mem_unitFiltration_zero u
+  · have h := congrArg Subtype.val
+      ((unitFiltrationZeroPadicEquiv p).symm_apply_apply ⟨x, hx⟩)
+    rwa [coe_unitFiltrationZeroPadicEquiv_symm_apply] at h
+
+variable {p} in
+/-- An element of `ℚ_[p]ˣ` lies in the depth-zero unit filtration `U(ℚ_[p], 0)` exactly when it
+lies in the image of `padicIntUnitsInclusion p`. -/
+theorem mem_unitFiltration_zero_iff_exists_padicIntUnitsInclusion {x : ℚ_[p]ˣ} :
+    x ∈ unitFiltration ℚ_[p] 0 ↔ ∃ u : ℤ_[p]ˣ, padicIntUnitsInclusion p u = x := by
+  rw [← range_padicIntUnitsInclusion p, MonoidHom.mem_range]
+  rfl
 
 /-- **The canonical splitting `ℚ_[p]ˣ ≃ₜ* Multiplicative ℤ × ℤ_[p]ˣ`.** It specializes
 `TauCeti.unitsEquivIntProd` at `p`, sending `x` to `(v_p(x), x · p^{-v_p(x)})`, with inverse
