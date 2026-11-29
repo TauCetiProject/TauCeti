@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Bimod
-public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Basic
 
 /-!
 # Tensor products of bimodules over preadditive categories
