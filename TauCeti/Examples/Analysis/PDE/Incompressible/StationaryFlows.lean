@@ -14,45 +14,50 @@ public import Mathlib.LinearAlgebra.CrossProduct
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Trace
 import Mathlib.Analysis.InnerProductSpace.Trace
-import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Distribution.TestFunction.Divergence
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.PlaneWave
+import TauCeti.Analysis.PDE.Incompressible.StationaryEuler
 import TauCeti.LinearAlgebra.Determinant.RankOne
 
 /-!
 # Checks: shear, strain and Beltrami flows
 
-Three families of explicit velocity fields solve the incompressible Euler equations
-`∂ₜu + (u·∇)u + ∇p = 0`, `div u = 0` pointwise. None of them has finite energy unless it
-vanishes, so they test the pointwise (classical) form of the equations, the sign conventions for
-vorticity, and the interplay between the convective term `(u·∇)u = ∇u (u)`, the pressure and the
-Laplacian.
+Three families of explicit velocity fields, the first with a `C¹` profile, solve the
+incompressible Euler equations `∂ₜu + (u·∇)u + ∇p = 0`, `div u = 0` pointwise. None of them has
+finite energy unless it vanishes, so they test the pointwise (classical) form of the equations,
+the sign conventions for vorticity, and the interplay between the convective term
+`(u·∇)u = ∇u (u)`, the pressure and the Laplacian.
 
 **Shear flows.** For orthogonal vectors `v` and `w` and a profile `g : ℝ → ℝ`, the field
 `u x = g ⟪v, x⟫ • w` moves each hyperplane orthogonal to `v` rigidly in the direction `w`; on
 `ℝ²` with `v = e₂` and `w = e₁` it is `u = (g(x₂), 0)`.
 
-* The convective term vanishes identically (`TauCeti.fderiv_comp_inner_smul_apply_self`), with
-  no regularity of `g`, so `u` with zero pressure is a stationary Euler solution. It is
-  divergence-free (`TauCeti.trace_fderiv_comp_inner_smul`).
+* The convective term, written with `fderiv`, vanishes for every `g`
+  (`TauCeti.fderiv_comp_inner_smul_apply_self`); where `u` is not differentiable this only
+  reflects the default value `0` of `fderiv`. Where `g` is differentiable, `u` is divergence-free
+  (`TauCeti.trace_fderiv_comp_inner_smul`). So for `g` of class `C¹`, `u` with zero pressure is a
+  classical stationary Euler solution.
 * For unit vectors `w` and `v`, its vorticity `∂₁u₂ − ∂₂u₁ = ⟪∇u w, v⟫ − ⟪∇u v, w⟫` in the frame
   `(w, v)` is `−g'(⟪v, x⟫)` (`TauCeti.inner_fderiv_comp_inner_smul_sub`); on `ℝ²`, `ω = −g'(x₂)`.
 * Its flow map is `X(α, t) = α + t g(⟪v, α⟫) w`, on `ℝ²` the map `(α₁ + t g(α₂), α₂)`
-  (`TauCeti.hasDerivAt_add_mul_smul`). Its Jacobian determinant is `1` for every `t`
-  (`TauCeti.det_fderiv_add_mul_smul`), while the Jacobian itself is unbounded in `t` wherever
-  `g' ≠ 0` (`TauCeti.tendsto_norm_fderiv_add_mul_smul`). For a single time the flow map is the
-  shear `TauCeti.planeShear` of `ℝ × ℝ`, up to the order of the coordinates.
+  (`TauCeti.hasDerivAt_add_mul_smul`). Its Jacobian (`TauCeti.hasFDerivAt_add_mul_smul`) has
+  determinant `1` for every `t` (`TauCeti.det_fderiv_add_mul_smul`), but is unbounded in `t`
+  wherever `g' ≠ 0` (`TauCeti.tendsto_norm_fderiv_add_mul_smul`). On `ℝ²` the time-`t` flow map is
+  the shear `TauCeti.planeShear (t • g)` of `EuclideanSpace ℝ (Fin 2)`, up to the order of the
+  coordinates.
 
 **Bernoulli pressure.** If the antisymmetric part of `∇u` annihilates `u`, then
-`(u·∇)u = (∇u)† u = ∇(‖u‖² / 2)`, so `u` with the pressure `p = −‖u‖² / 2` is a stationary Euler
-solution (`TauCeti.fderiv_apply_self_add_gradient_neg_norm_sq_div_two_eq_zero`). This covers the
-two remaining families.
+`(u·∇)u = (∇u)† u = ∇(‖u‖² / 2)`, so `u` with the pressure `p = −‖u‖² / 2` satisfies the
+stationary Euler momentum equation `(u·∇)u + ∇p = 0`
+(`TauCeti.fderiv_apply_self_add_gradient_neg_norm_sq_div_two_eq_zero`); it solves the
+incompressible Euler equations if also `div u = 0`. This covers the two remaining families.
 
-**Strain flows.** A self-adjoint linear field `u = L` is irrotational and solves the stationary
-Euler equations with `p = −‖L x‖² / 2`
-(`ContinuousLinearMap.fderiv_apply_self_add_gradient_neg_norm_sq_div_two_eq_zero`). On `ℝ³` the
-strain `u = (−γ₁x₁, −γ₂x₂, (γ₁ + γ₂)x₃)` is trace-free and self-adjoint
+**Strain flows.** A self-adjoint linear field `u = L` is irrotational and satisfies the stationary
+Euler momentum equation with `p = −‖L x‖² / 2`
+(`ContinuousLinearMap.fderiv_apply_self_add_gradient_neg_norm_sq_div_two_eq_zero`); it is
+incompressible exactly when `L` has trace zero. On `ℝ³` the strain
+`u = (−γ₁x₁, −γ₂x₂, (γ₁ + γ₂)x₃)` is trace-free and self-adjoint
 (`TauCeti.trace_fderiv_strain`, `TauCeti.isSelfAdjoint_fderiv_strain`), and since `Δu = 0` it
 solves the Navier–Stokes equations `(u·∇)u + ∇p = νΔu` for every viscosity `ν`, with
 `p = −½(γ₁²x₁² + γ₂²x₂² + (γ₁ + γ₂)²x₃²)`
@@ -64,8 +69,8 @@ antisymmetric part of its derivative is `∇u h − (∇u)† h = u × h`
 (`TauCeti.fderiv_abcField_sub_adjoint_apply`). It is divergence-free
 (`TauCeti.trace_fderiv_abcField`), and with `p = −‖u‖² / 2` it is a stationary Euler solution
 (`TauCeti.fderiv_abcField_apply_self_add_gradient_eq_zero`). It also satisfies `Δu = −u`
-(`TauCeti.laplacian_abcField`), and a stationary Euler solution with `Δu = −μ u` decays into a
-Navier–Stokes solution `(e^{−νμt} u, e^{−2νμt} p)`
+(`TauCeti.laplacian_abcField`), and a divergence-free stationary Euler solution with `Δu = −μ u`
+decays into a Navier–Stokes solution `(e^{−νμt} u, e^{−2νμt} p)`
 (`TauCeti.deriv_add_fderiv_add_gradient_eq_smul_laplacian_of_laplacian_eq_neg_smul`); for the ABC
 field this is `TauCeti.deriv_add_fderiv_abcField_add_gradient_eq_smul_laplacian`.
 
@@ -88,15 +93,11 @@ section Shear
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {g : ℝ → ℝ} {v w : E}
 
-/-- The derivative of the shear flow `y ↦ g ⟪v, y⟫ • w` for differentiable `g`. -/
-private theorem hasFDerivAt_comp_inner_smul {x : E} (hg : DifferentiableAt ℝ g ⟪v, x⟫_ℝ) :
-    HasFDerivAt (fun y ↦ g ⟪v, y⟫_ℝ • w)
-      ((deriv g ⟪v, x⟫_ℝ • innerSL ℝ v).smulRight w) x :=
-  (hg.hasDerivAt.comp_hasFDerivAt x (innerSL ℝ v).hasFDerivAt).smul_const w
-
 /-- **The convective term of a shear flow vanishes.** If `⟪v, w⟫ = 0`, the shear flow
-`u y = g ⟪v, y⟫ • w` satisfies `(u·∇)u = 0` everywhere, for every function `g`; with zero
-pressure it is a stationary solution of the Euler equations. -/
+`u y = g ⟪v, y⟫ • w` satisfies `(u·∇)u = 0`, where `∇u` is `fderiv ℝ u`, for every function `g`.
+At points where `u` is not differentiable this only reflects the default value `0` of `fderiv`.
+For `g` of class `C¹`, `u` with zero pressure is a classical stationary solution of the Euler
+equations. -/
 theorem fderiv_comp_inner_smul_apply_self (hvw : ⟪v, w⟫_ℝ = 0) (x : E) :
     fderiv ℝ (fun y ↦ g ⟪v, y⟫_ℝ • w) x (g ⟪v, x⟫_ℝ • w) = 0 := by
   have h := fderiv_comp_inner (fun s ↦ g s • w) v x
@@ -119,9 +120,8 @@ theorem inner_fderiv_comp_inner_smul_sub (hvw : ⟪v, w⟫_ℝ = 0) {x : E}
     (hg : DifferentiableAt ℝ g ⟪v, x⟫_ℝ) :
     ⟪fderiv ℝ (fun y ↦ g ⟪v, y⟫_ℝ • w) x w, v⟫_ℝ - ⟪fderiv ℝ (fun y ↦ g ⟪v, y⟫_ℝ • w) x v, w⟫_ℝ =
       -(‖v‖ ^ 2 * ‖w‖ ^ 2 * deriv g ⟪v, x⟫_ℝ) := by
-  rw [(hasFDerivAt_comp_inner_smul hg).fderiv]
-  simp only [ContinuousLinearMap.smulRight_apply, FunLike.coe_smul, Pi.smul_apply,
-    innerSL_apply_apply, smul_eq_mul, inner_smul_left, hvw,
+  rw [(hg.hasDerivAt.smul_const w).hasFDerivAt_comp_inner.fderiv]
+  simp only [ContinuousLinearMap.smulRight_apply, innerSL_apply_apply, inner_smul_left, hvw,
     real_inner_self_eq_norm_sq, RCLike.conj_to_real]
   ring
 
@@ -136,15 +136,14 @@ theorem hasDerivAt_add_mul_smul (hvw : ⟪v, w⟫_ℝ = 0) (α : E) (t : ℝ) :
   rw [h]
   simpa using ((hasDerivAt_id t).mul_const (g ⟪v, α⟫_ℝ)).smul_const w |>.const_add α
 
-/-- The derivative of the time-`t` flow map `y ↦ y + (t g ⟪v, y⟫) • w` of a shear flow is the
-identity plus a rank-one map. -/
-private theorem hasFDerivAt_add_mul_smul {α : E} (hg : DifferentiableAt ℝ g ⟪v, α⟫_ℝ) (t : ℝ) :
+/-- **The Jacobian of the flow map of a shear flow.** If `g` is differentiable at `⟪v, α⟫`, the
+derivative at `α` of the time-`t` flow map `y ↦ y + (t g ⟪v, y⟫) • w` is the identity plus the
+rank-one map `h ↦ ⟪v, h⟫ • (t g'(⟪v, α⟫)) • w`. -/
+theorem hasFDerivAt_add_mul_smul {α : E} (hg : DifferentiableAt ℝ g ⟪v, α⟫_ℝ) (t : ℝ) :
     HasFDerivAt (fun y ↦ y + (t * g ⟪v, y⟫_ℝ) • w)
-      (1 + (innerSL ℝ v).smulRight ((t * deriv g ⟪v, α⟫_ℝ) • w)) α := by
-  have h := ((hg.hasDerivAt.comp_hasFDerivAt α (innerSL ℝ v).hasFDerivAt).const_mul t).smul_const w
-  refine (hasFDerivAt_id α).add (h.congr_fderiv ?_)
-  ext y
-  simp [smul_smul, mul_comm]
+      (1 + (innerSL ℝ v).smulRight ((t * deriv g ⟪v, α⟫_ℝ) • w)) α :=
+  (hasFDerivAt_id α).fun_add
+    ((hg.hasDerivAt.const_mul t).smul_const w).hasFDerivAt_comp_inner
 
 /-- **The flow of a shear flow preserves volume.** If `⟪v, w⟫ = 0` and `g` is differentiable at
 `⟪v, α⟫`, the time-`t` flow map `y ↦ y + (t g ⟪v, y⟫) • w` has Jacobian determinant `1` at `α`. -/
@@ -162,7 +161,8 @@ theorem det_fderiv_add_mul_smul (hvw : ⟪v, w⟫_ℝ = 0) {α : E}
   simp only [one_smul, one_pow, one_mul, ContinuousLinearMap.coe_coe, innerSL_apply_apply,
     inner_smul_right, hvw, mul_zero, add_zero] at hdet
   rw [← hdet]
-  congr 1
+  refine congrArg LinearMap.det (LinearMap.ext fun y ↦ ?_)
+  simp
 
 /-- **The deformation of a shear flow grows without bound.** If `v` and `w` are nonzero and
 `g` has nonzero derivative at `⟪v, α⟫`, the Jacobian of the time-`t` flow map
@@ -194,38 +194,6 @@ theorem tendsto_norm_fderiv_add_mul_smul (hv : v ≠ 0) (hw : w ≠ 0) {α : E}
   linarith
 
 end Shear
-
-section Bernoulli
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
-
-/-- **Bernoulli pressure for a vanishing Lamb vector.** If the antisymmetric part of the
-derivative of `u` annihilates `u x`, that is `∇u (u x) = (∇u)† (u x)`, then the velocity `u`
-with the pressure `p y = −‖u y‖² / 2` satisfies the stationary Euler equation
-`(u·∇)u + ∇p = 0` at `x`: in general `∇(‖u‖² / 2) = (∇u)† u`. -/
-theorem fderiv_apply_self_add_gradient_neg_norm_sq_div_two_eq_zero {u : E → E} {x : E}
-    (hu : DifferentiableAt ℝ u x)
-    (h : fderiv ℝ u x (u x) = ContinuousLinearMap.adjoint (fderiv ℝ u x) (u x)) :
-    fderiv ℝ u x (u x) + ∇ (fun y ↦ -(‖u y‖ ^ 2 / 2)) x = 0 := by
-  have hp : HasGradientAt (fun y ↦ -(‖u y‖ ^ 2 / 2))
-      (-ContinuousLinearMap.adjoint (fderiv ℝ u x) (u x)) x := by
-    rw [hasGradientAt_iff_hasFDerivAt]
-    refine ((hu.hasFDerivAt.norm_sq.const_mul (-(1 / 2) : ℝ)).congr_of_eventuallyEq
-      (.of_forall fun y ↦ by ring)).congr_fderiv ?_
-    ext k
-    simp [ContinuousLinearMap.adjoint_inner_left]
-  rw [hp.gradient, h, add_neg_cancel]
-
-/-- **Irrotational linear flows solve the Euler equations.** A self-adjoint linear velocity
-field `u = L`, with pressure `p y = −‖L y‖² / 2`, satisfies the stationary Euler equation
-`(u·∇)u + ∇p = 0` everywhere: `(u·∇)u = L (L x) = L† (L x) = −∇p`. -/
-theorem _root_.ContinuousLinearMap.fderiv_apply_self_add_gradient_neg_norm_sq_div_two_eq_zero
-    (L : E →L[ℝ] E) (hL : IsSelfAdjoint L) (x : E) :
-    fderiv ℝ L x (L x) + ∇ (fun y ↦ -(‖L y‖ ^ 2 / 2)) x = 0 :=
-  TauCeti.fderiv_apply_self_add_gradient_neg_norm_sq_div_two_eq_zero L.differentiableAt
-    (by rw [L.fderiv, hL.adjoint_eq])
-
-end Bernoulli
 
 section Strain
 
@@ -282,39 +250,6 @@ theorem fderiv_strain_apply_add_gradient_eq_smul_laplacian (γ₁ γ₂ ν : ℝ
 
 end Strain
 
-section Decay
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-
-/-- **Decaying eigenfields of stationary Euler flows solve Navier–Stokes.** Suppose that `(u, p)`
-satisfies the stationary Euler equation `(u·∇)u + ∇p = 0` at `x` and that `Δu = −μ u` at `x`.
-Then for every viscosity `ν` the velocity `U t = e^{−νμt} u` with pressure `P t = e^{−2νμt} p`
-satisfies the Navier–Stokes momentum equation `∂ₜU + (U·∇)U + ∇P = νΔU` at `(t, x)`. -/
-theorem deriv_add_fderiv_add_gradient_eq_smul_laplacian_of_laplacian_eq_neg_smul
-    {u : E → E} {p : E → ℝ} {x : E} {μ : ℝ} (hu : ContDiffAt ℝ 2 u x)
-    (hE : fderiv ℝ u x (u x) + ∇ p x = 0) (hΔ : Δ u x = -μ • u x) (ν t : ℝ) :
-    deriv (fun s ↦ exp (-(ν * μ * s)) • u x) t +
-        fderiv ℝ (fun y ↦ exp (-(ν * μ * t)) • u y) x (exp (-(ν * μ * t)) • u x) +
-        ∇ (fun y ↦ exp (-(2 * ν * μ * t)) * p y) x =
-      ν • Δ (fun y ↦ exp (-(ν * μ * t)) • u y) x := by
-  set c := exp (-(ν * μ * t))
-  have hd : deriv (fun s ↦ exp (-(ν * μ * s)) • u x) t = (-(ν * μ) * c) • u x := by
-    have h : HasDerivAt (fun s : ℝ ↦ -(ν * μ * s)) (-(ν * μ)) t :=
-      ((hasDerivAt_id t).const_mul (ν * μ)).neg.congr_deriv (by simp)
-    rw [(h.exp.smul_const (u x)).deriv, mul_comm]
-  have hc : exp (-(2 * ν * μ * t)) = c * c := by
-    rw [← exp_add]
-    ring_nf
-  have hF : fderiv ℝ (fun y ↦ c • u y) x = c • fderiv ℝ u x :=
-    congrFun (fderiv_const_smul_field (f := u) c) x
-  have hG : ∇ (fun y ↦ c * c * p y) x = (c * c) • ∇ p x := gradient_const_smul (f := p) (c * c)
-  have hL : Δ (fun y ↦ c • u y) x = c • Δ u x := InnerProductSpace.laplacian_smul c hu
-  rw [hd, hF, hc, hG, hL, hΔ, smul_apply, map_smul,
-    eq_neg_of_add_eq_zero_left hE]
-  module
-
-end Decay
-
 section Beltrami
 
 /-- The **Arnold–Beltrami–Childress (ABC) field** on `ℝ³` with amplitudes `A`, `B`, `C`. In the
@@ -325,67 +260,58 @@ noncomputable def abcField (A B C : ℝ) (x : EuclideanSpace ℝ (Fin 3)) :
     EuclideanSpace ℝ (Fin 3) :=
   !₂[A * sin (x 2) + C * cos (x 1), B * sin (x 0) + A * cos (x 2), C * sin (x 1) + B * cos (x 0)]
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+/-- The coordinates of the ABC field. -/
+@[simp]
+theorem abcField_apply (A B C : ℝ) (x : EuclideanSpace ℝ (Fin 3)) :
+    abcField A B C x =
+      !₂[A * sin (x 2) + C * cos (x 1), B * sin (x 0) + A * cos (x 2),
+        C * sin (x 1) + B * cos (x 0)] :=
+  (rfl)
 
-/-- The circular plane wave `x ↦ sin ⟪v, x⟫ • a + cos ⟪v, x⟫ • b`. -/
-private noncomputable def wave (a b v : E) : E → E :=
-  fun x ↦ sin ⟪v, x⟫_ℝ • a + cos ⟪v, x⟫_ℝ • b
-
-/-- The profile `s ↦ sin s • a + cos s • b` of a circular wave differentiates to the profile with
-coefficients `(-b, a)`. -/
-private theorem hasDerivAt_sin_smul_add_cos_smul (a b : E) (s : ℝ) :
-    HasDerivAt (fun s ↦ sin s • a + cos s • b) (sin s • -b + cos s • a) s := by
-  convert ((hasDerivAt_sin s).smul_const a).add ((hasDerivAt_cos s).smul_const b) using 1
-  simp only [smul_neg, neg_smul]
-  abel
-
-private theorem hasFDerivAt_wave (a b v x : E) :
-    HasFDerivAt (wave a b v) ((innerSL ℝ v).smulRight (wave (-b) a v x)) x := by
-  refine ((hasDerivAt_sin_smul_add_cos_smul a b _).hasFDerivAt.comp x
-    (innerSL ℝ v).hasFDerivAt).congr_fderiv ?_
-  ext h
-  simp [wave]
-
-private theorem contDiff_wave (a b v : E) {n : WithTop ℕ∞} : ContDiff ℝ n (wave a b v) :=
-  ((contDiff_sin.smul contDiff_const).add (contDiff_cos.smul contDiff_const)).comp
-    (innerSL ℝ v).contDiff
-
-private theorem laplacian_wave [FiniteDimensional ℝ E] (a b v x : E) :
-    Δ (wave a b v) x = -(‖v‖ ^ 2 • wave a b v x) := by
-  have hd (a b : E) : deriv (fun s ↦ sin s • a + cos s • b) = fun s ↦ sin s • -b + cos s • a :=
-    funext fun s ↦ (hasDerivAt_sin_smul_add_cos_smul a b s).deriv
-  have h : Δ (wave a b v) x = ‖v‖ ^ 2 • deriv (deriv fun s ↦ sin s • a + cos s • b) ⟪v, x⟫_ℝ :=
-    laplacian_comp_inner (fun s ↦ sin s • a + cos s • b) v x
-  rw [h, hd, hd, wave]
-  module
-
-/-- The ABC field is a sum of three circular plane waves along the coordinate axes. -/
+/-- The ABC field is a sum of three plane waves along the coordinate axes. -/
 private theorem abcField_eq (A B C : ℝ) :
     abcField A B C =
-      wave (A • EuclideanSpace.single 0 1) (A • EuclideanSpace.single 1 1)
-          (EuclideanSpace.single 2 1) +
-        wave (B • EuclideanSpace.single 1 1) (B • EuclideanSpace.single 2 1)
-          (EuclideanSpace.single 0 1) +
-        wave (C • EuclideanSpace.single 2 1) (C • EuclideanSpace.single 0 1)
-          (EuclideanSpace.single 1 1) := by
+      (fun x ↦ sin ⟪EuclideanSpace.single 2 1, x⟫_ℝ • A • EuclideanSpace.single 0 1 +
+          cos ⟪EuclideanSpace.single 2 1, x⟫_ℝ • A • EuclideanSpace.single 1 1) +
+        (fun x ↦ sin ⟪EuclideanSpace.single 0 1, x⟫_ℝ • B • EuclideanSpace.single 1 1 +
+          cos ⟪EuclideanSpace.single 0 1, x⟫_ℝ • B • EuclideanSpace.single 2 1) +
+        fun x ↦ sin ⟪EuclideanSpace.single 1 1, x⟫_ℝ • C • EuclideanSpace.single 2 1 +
+          cos ⟪EuclideanSpace.single 1 1, x⟫_ℝ • C • EuclideanSpace.single 0 1 := by
   funext x
   ext i
-  fin_cases i <;> simp [abcField, wave, EuclideanSpace.inner_single_left] <;> ring
+  fin_cases i <;> simp [EuclideanSpace.inner_single_left] <;> ring
 
 /-- The ABC field is smooth. -/
 theorem contDiff_abcField (A B C : ℝ) {n : WithTop ℕ∞} : ContDiff ℝ n (abcField A B C) := by
   rw [abcField_eq]
-  exact ((contDiff_wave _ _ _).add (contDiff_wave _ _ _)).add (contDiff_wave _ _ _)
+  exact ((contDiff_sin_inner_smul_add_cos_inner_smul _ _ _).add
+    (contDiff_sin_inner_smul_add_cos_inner_smul _ _ _)).add
+    (contDiff_sin_inner_smul_add_cos_inner_smul _ _ _)
+
+/-- **The Jacobian matrix of the ABC field**, in coordinates indexed from `0`. -/
+theorem hasFDerivAt_abcField (A B C : ℝ) (x : EuclideanSpace ℝ (Fin 3)) :
+    HasFDerivAt (abcField A B C)
+      (Matrix.toEuclideanCLM (𝕜 := ℝ)
+        !![0, -C * sin (x 1), A * cos (x 2);
+          B * cos (x 0), 0, -A * sin (x 2);
+          -B * sin (x 0), C * cos (x 1), 0]) x := by
+  rw [abcField_eq]
+  refine (((hasFDerivAt_sin_inner_smul_add_cos_inner_smul _ _ _ x).add
+    (hasFDerivAt_sin_inner_smul_add_cos_inner_smul _ _ _ x)).add
+    (hasFDerivAt_sin_inner_smul_add_cos_inner_smul _ _ _ x)).congr_fderiv ?_
+  ext h i
+  fin_cases i <;>
+    simp [EuclideanSpace.inner_single_left, Matrix.mulVec, dotProduct, Fin.sum_univ_three] <;> ring
 
 /-- **The derivative of the ABC field**, in coordinates indexed from `0`. -/
 theorem fderiv_abcField_apply (A B C : ℝ) (x h : EuclideanSpace ℝ (Fin 3)) :
     fderiv ℝ (abcField A B C) x h =
       !₂[-C * sin (x 1) * h 1 + A * cos (x 2) * h 2, B * cos (x 0) * h 0 - A * sin (x 2) * h 2,
         -B * sin (x 0) * h 0 + C * cos (x 1) * h 1] := by
-  rw [abcField_eq, (((hasFDerivAt_wave _ _ _ x).add (hasFDerivAt_wave _ _ _ x)).add
-    (hasFDerivAt_wave _ _ _ x)).fderiv]
+  rw [(hasFDerivAt_abcField A B C x).fderiv]
   ext i
-  fin_cases i <;> simp [wave, EuclideanSpace.inner_single_left] <;> ring
+  fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three]
+  ring
 
 /-- **The ABC field is divergence-free.** -/
 theorem trace_fderiv_abcField (A B C : ℝ) (x : EuclideanSpace ℝ (Fin 3)) :
@@ -402,19 +328,23 @@ theorem fderiv_abcField_sub_adjoint_apply (A B C : ℝ) (x h : EuclideanSpace �
   refine ext_inner_right ℝ fun k ↦ ?_
   rw [inner_sub_left, ContinuousLinearMap.adjoint_inner_left]
   simp [fderiv_abcField_apply, EuclideanSpace.inner_eq_star_dotProduct, dotProduct,
-    Fin.sum_univ_three, cross_apply, abcField]
+    Fin.sum_univ_three, cross_apply]
   ring
 
 /-- **The ABC field is an eigenfield of the Laplacian**: `Δu = −u`. -/
 theorem laplacian_abcField (A B C : ℝ) (x : EuclideanSpace ℝ (Fin 3)) :
     Δ (abcField A B C) x = -abcField A B C x := by
-  have hw (a b v : EuclideanSpace ℝ (Fin 3)) : ContDiffAt ℝ 2 (wave a b v) x :=
-    (contDiff_wave a b v).contDiffAt
-  rw [abcField_eq, ContDiffAt.laplacian_add (show ContDiffAt ℝ 2 (_ + _) x from
-    (hw _ _ _).add (hw _ _ _)) (hw _ _ _), (hw _ _ _).laplacian_add (hw _ _ _), laplacian_wave,
-    laplacian_wave, laplacian_wave]
-  simp only [(EuclideanSpace.orthonormal_single (𝕜 := ℝ) (ι := Fin 3)).1, one_pow, one_smul,
-    Pi.add_apply]
+  have hadd {f₁ f₂ f₃ : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3)}
+      (h₁ : ContDiffAt ℝ 2 f₁ x) (h₂ : ContDiffAt ℝ 2 f₂ x) (h₃ : ContDiffAt ℝ 2 f₃ x) :
+      Δ (f₁ + f₂ + f₃) x = Δ f₁ x + Δ f₂ x + Δ f₃ x := by
+    have h₁₂ : ContDiffAt ℝ 2 (f₁ + f₂) x := h₁.add h₂
+    rw [h₁₂.laplacian_add h₃, h₁.laplacian_add h₂]
+  have hw (a b v : EuclideanSpace ℝ (Fin 3)) :
+      ContDiffAt ℝ 2 (fun y ↦ sin ⟪v, y⟫_ℝ • a + cos ⟪v, y⟫_ℝ • b) x :=
+    (contDiff_sin_inner_smul_add_cos_inner_smul a b v).contDiffAt
+  rw [abcField_eq, hadd (hw _ _ _) (hw _ _ _) (hw _ _ _)]
+  simp only [laplacian_sin_inner_smul_add_cos_inner_smul, Pi.add_apply,
+    (EuclideanSpace.orthonormal_single (𝕜 := ℝ) (ι := Fin 3)).1, one_pow, neg_smul, one_smul]
   abel
 
 /-- **The ABC field is a stationary Euler flow.** With the Bernoulli pressure
