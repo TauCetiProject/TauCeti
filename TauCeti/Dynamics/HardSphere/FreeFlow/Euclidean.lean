@@ -24,6 +24,11 @@ open FlatPositionSpace
 /-- The vector field advancing positions at their current velocities and fixing velocities. -/
 def freeVectorField {W : Type*} [Zero W] (z : W × W) : W × W := (z.2, 0)
 
+/-- The vector field reads the velocity as the position derivative. -/
+@[simp]
+theorem freeVectorField_apply {W : Type*} [Zero W] (z : W × W) :
+    freeVectorField z = (z.2, 0) := (rfl)
+
 /-- The free-motion vector field is 1-Lipschitz for the maximum product metric. -/
 theorem lipschitzWith_freeVectorField {W : Type*} [PseudoMetricSpace W] [Zero W] :
     LipschitzWith 1 (freeVectorField : W × W → W × W) := by
@@ -33,6 +38,7 @@ theorem lipschitzWith_freeVectorField {W : Type*} [PseudoMetricSpace W] [Zero W]
       (LipschitzWith.const (0 : W) : LipschitzWith 0 (fun _ : W × W ↦ (0 : W)))
 
 /-- In Euclidean space each position advances by its time-scaled velocity. -/
+@[simp high]
 theorem freeFlow_euclidean_apply {d N : ℕ} (t : ℝ)
     (Z : Fin N → EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d)) (i : Fin N) :
     freeFlow d (EuclideanSpace ℝ (Fin d)) N t Z i = ((Z i).1 + t • (Z i).2, (Z i).2) := by
@@ -45,8 +51,8 @@ theorem freeFlow_euclidean_eq_flowOfLipschitz {d N : ℕ} (t : ℝ)
       ((flowOfLipschitz freeVectorField lipschitzWith_freeVectorField t Z).1 i,
         (flowOfLipschitz freeVectorField lipschitzWith_freeVectorField t Z).2 i) := by
   have he := flowOfLipschitz_apply_eq_add_smul lipschitzWith_freeVectorField
-    (x := Z) (c := freeVectorField Z) (t := t) (fun s _ ↦ by simp [freeVectorField])
+    (x := Z) (c := freeVectorField Z) (t := t) (fun s _ ↦ by simp)
   rw [he, freeFlow_euclidean_apply]
-  simp [freeVectorField]
+  simp
 
 end TauCeti.HardSphere

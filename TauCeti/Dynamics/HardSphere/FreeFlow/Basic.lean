@@ -48,6 +48,7 @@ def freeFlow (d : ℕ) (X : Type*) [NormedAddCommGroup X] [ProperSpace X] [Measu
     simp only [zero_smul, map_zero, add_zero]
 
 /-- Free flow moves each position by its covered displacement and retains its velocity. -/
+@[simp]
 theorem freeFlow_apply (t : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) (i : Fin N) :
     freeFlow d X N t Z i = ((Z i).1 + cover (t • (Z i).2), (Z i).2) := (rfl)
 
@@ -63,6 +64,7 @@ def translatePositions {Y V : Type*} [Add Y] (a : Y) (Z : Fin N → Y × V) :
     Fin N → Y × V := fun i ↦ ((Z i).1 + a, (Z i).2)
 
 /-- Common translation adds the same displacement at each label. -/
+@[simp]
 theorem translatePositions_apply {Y V : Type*} [Add Y] (a : Y) (Z : Fin N → Y × V)
     (i : Fin N) : translatePositions a Z i = ((Z i).1 + a, (Z i).2) := (rfl)
 
@@ -71,6 +73,7 @@ def boostVelocities {Y V : Type*} [Add V] (c : V) (Z : Fin N → Y × V) :
     Fin N → Y × V := fun i ↦ ((Z i).1, (Z i).2 + c)
 
 /-- A common boost adds the same velocity at each label. -/
+@[simp]
 theorem boostVelocities_apply {Y V : Type*} [Add V] (c : V) (Z : Fin N → Y × V)
     (i : Fin N) : boostVelocities c Z i = ((Z i).1, (Z i).2 + c) := (rfl)
 
