@@ -356,20 +356,21 @@ theorem mapSemilinearOfRingEquiv_symm_apply_apply (eR : R ≃+* R') (eA : A ≃+
 theorem mapSemilinearOfRingEquiv_refl_eq_mapSemilinear_apply (e : A ≃ₐ[R] B)
     (h : ∀ r : R, algebraMap R B (RingEquiv.refl R r) = e.toRingEquiv (algebraMap R A r))
     (ω : Ω[A⁄R]) :
-    mapSemilinearOfRingEquiv (RingEquiv.refl R) e.toRingEquiv h ω = mapSemilinear e.toAlgHom ω := by
-  have hmem : ω ∈ Submodule.span A (Set.range (D R A)) := by
-    rw [span_range_derivation]
-    trivial
-  induction hmem using Submodule.span_induction with
-  | mem _ hx =>
-    obtain ⟨x, rfl⟩ := hx
-    rw [mapSemilinearOfRingEquiv_D, mapSemilinear_D, AlgEquiv.toAlgHom_apply,
-      AlgEquiv.coe_toRingEquiv]
-  | zero => simp only [map_zero]
-  | add _ _ _ _ h₁ h₂ => simp only [map_add, h₁, h₂]
-  | smul a _ _ hω =>
-    rw [map_smulₛₗ, map_smulₛₗ, hω]
-    simp
+    mapSemilinearOfRingEquiv (RingEquiv.refl R) e.toRingEquiv h ω = mapSemilinear e.toAlgHom ω :=
+  let g : Ω[A⁄R] →ₛₗ[(e.toRingEquiv : A →+* B)] Ω[B⁄R] :=
+    { toFun := mapSemilinear e.toAlgHom
+      map_add' := map_add _
+      map_smul' := fun a ω ↦ by
+        simp only [mapSemilinear_smul, AlgEquiv.toAlgHom_apply, RingHom.coe_coe,
+          AlgEquiv.coe_toRingEquiv] }
+  DFunLike.congr_fun
+    (LinearMap.ext_on_range (span_range_derivation R A)
+      (f := mapSemilinearOfRingEquiv (RingEquiv.refl R) e.toRingEquiv h) (g := g) fun x ↦ by
+        -- `g` has the same underlying function as `mapSemilinear e.toAlgHom` by definition.
+        change mapSemilinearOfRingEquiv (RingEquiv.refl R) e.toRingEquiv h (D R A x) =
+          mapSemilinear e.toAlgHom (D R A x)
+        rw [mapSemilinearOfRingEquiv_D, mapSemilinear_D, AlgEquiv.coe_toRingEquiv,
+          AlgEquiv.toAlgHom_apply]) ω
 
 attribute [local instance] RingHomInvPair.of_ringEquiv in
 /-- **The semilinear isomorphism of Kähler differentials along commuting ring isomorphisms**
@@ -424,7 +425,7 @@ theorem mapSemilinearEquivOfRingEquiv_trans (eR₁ : R ≃+* R') (eA₁ : A ≃+
       ((eA₁.trans eA₂ : A ≃+* A'') : A →+* A'') := ⟨(RingEquiv.toRingHom_trans eA₁ eA₂).symm⟩
     letI : RingHomCompTriple (eA₂.symm : A'' →+* A') (eA₁.symm : A' →+* A)
       ((eA₁.trans eA₂ : A ≃+* A'').symm : A'' →+* A) :=
-      ⟨RingHom.ext fun _ ↦ rfl⟩
+      ⟨(RingEquiv.toRingHom_symm_trans eA₁ eA₂).symm⟩
     (mapSemilinearEquivOfRingEquiv eR₁ eA₁ h₁).trans (mapSemilinearEquivOfRingEquiv eR₂ eA₂ h₂) =
       mapSemilinearEquivOfRingEquiv (eR₁.trans eR₂) (eA₁.trans eA₂)
         (fun r ↦ by rw [RingEquiv.trans_apply, RingEquiv.trans_apply, h₂, h₁]) :=
@@ -432,7 +433,7 @@ theorem mapSemilinearEquivOfRingEquiv_trans (eR₁ : R ≃+* R') (eA₁ : A ≃+
     ((eA₁.trans eA₂ : A ≃+* A'') : A →+* A'') := ⟨(RingEquiv.toRingHom_trans eA₁ eA₂).symm⟩
   letI : RingHomCompTriple (eA₂.symm : A'' →+* A') (eA₁.symm : A' →+* A)
     ((eA₁.trans eA₂ : A ≃+* A'').symm : A'' →+* A) :=
-    ⟨RingHom.ext fun _ ↦ rfl⟩
+    ⟨(RingEquiv.toRingHom_symm_trans eA₁ eA₂).symm⟩
   LinearEquiv.toLinearMap_injective (mapSemilinearOfRingEquiv_comp eR₁ eA₁ h₁ eR₂ eA₂ h₂)
 
 end EquivComp

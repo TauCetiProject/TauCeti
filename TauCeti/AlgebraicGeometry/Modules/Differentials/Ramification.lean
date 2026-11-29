@@ -574,9 +574,11 @@ theorem toLineBundleClass_ramificationCartierDivisor [IsIntegral X] [Mono (cotan
       LineBundleClass.mk ⟨X.relativeDifferentials R, inferInstance⟩ *
         (LineBundleClass.pullback f
           (LineBundleClass.mk ⟨Y.relativeDifferentials R, inferInstance⟩))⁻¹ := by
-  rw [ramificationCartierDivisor,
-    Scheme.IdealSheafData.IsEffectiveCartier.toLineBundleClass_toCartierDivisor,
-    mk_toInvertibleSheaf_ramificationIdealSheaf R f, mul_inv_rev, inv_inv]
+  rw [ramificationCartierDivisor_eq_zeroDivisor, InvertibleSheaf.toLineBundleClass_zeroDivisor,
+    LineBundleClass.pullback_mk]
+  exact congrArg (LineBundleClass.mk ⟨X.relativeDifferentials R, inferInstance⟩ * ·⁻¹)
+    (LineBundleClass.mk_eq_mk_iff.mpr ⟨eqToIso (InvertibleSheaf.pullback_obj_obj f
+      ⟨Y.relativeDifferentials R, inferInstance⟩).symm⟩)
 
 end OverCommRing
 
@@ -642,9 +644,10 @@ theorem isEffectiveCartier_ramificationIdealSheaf_of_comap [Flat g_X]
   exact hI.comap g_X
 
 /-- The pulled-back ideal sheaf `(ramificationIdealSheaf R f).comap g_X` is effective Cartier under
-base change when `Ω_{X'/S}`, `Ω_{Y'/S}` are invertible and `cotangentMap S f'` is monic. -/
+base change when `(cokernel (cotangentMap R f)).IsFiniteType`, `Ω_{X'/S}`, `Ω_{Y'/S}` are
+invertible, and `cotangentMap S f'` is monic. -/
 theorem isEffectiveCartier_comap_ramificationIdealSheaf
-    [SheafOfModules.isInvertible X (X.relativeDifferentials R)]
+    [(cokernel (cotangentMap R f)).IsFiniteType]
     [SheafOfModules.isInvertible X' (X'.relativeDifferentials S)]
     [SheafOfModules.isInvertible Y' (Y'.relativeDifferentials S)]
     [Mono (cotangentMap S f')]
@@ -658,12 +661,13 @@ theorem isEffectiveCartier_comap_ramificationIdealSheaf
     isEffectiveCartier_ramificationIdealSheaf S f'
 
 /-- **Pullback compatibility of the Cartier ramification divisor under base change.** On integral
-schemes with invertible relative differentials and monomorphic cotangent maps, the Cartier
-ramification divisor `ramificationCartierDivisor S f'` equals the Cartier divisor attached to the
-pulled-back ideal sheaf `(ramificationIdealSheaf R f).comap g_X`. -/
+schemes with `(cokernel (cotangentMap R f)).IsFiniteType`, invertible base-changed relative
+differentials, and monomorphic cotangent map, the Cartier ramification divisor
+`ramificationCartierDivisor S f'` equals the Cartier divisor attached to the pulled-back ideal sheaf
+`(ramificationIdealSheaf R f).comap g_X`. -/
 theorem ramificationCartierDivisor_baseChange_eq_toCartierDivisor_comap
     [IsIntegral X']
-    [SheafOfModules.isInvertible X (X.relativeDifferentials R)]
+    [(cokernel (cotangentMap R f)).IsFiniteType]
     [SheafOfModules.isInvertible X' (X'.relativeDifferentials S)]
     [SheafOfModules.isInvertible Y' (Y'.relativeDifferentials S)]
     [Mono (cotangentMap S f')]
@@ -698,20 +702,19 @@ theorem ramificationCartierDivisor_baseChange_eq_pullback_of_flat
   have := isInvertible_relativeDifferentials_of_isPullback H_X
   have := isInvertible_relativeDifferentials_of_isPullback H_Y
   have := mono_cotangentMap_of_flat H_X H_Y w
+  rw [ramificationCartierDivisor_baseChange_eq_toCartierDivisor_comap H_X H_Y w]
   conv_rhs =>
     rw [← ((isEffective_ramificationCartierDivisor R f).isEffective_pullback
       g_X).toCartierDivisor_idealSheaf]
-  rw [ramificationCartierDivisor,
-    Scheme.IdealSheafData.IsEffectiveCartier.toCartierDivisor_eq_iff,
+  rw [Scheme.IdealSheafData.IsEffectiveCartier.toCartierDivisor_eq_iff,
     Scheme.CartierDivisor.IsEffective.idealSheaf_pullback,
     idealSheaf_ramificationCartierDivisor]
-  exact (comap_ramificationIdealSheaf H_X H_Y w).symm
 
 /-- Local equations of the base-changed Cartier ramification divisor are the pullbacks along `g_X`
 of local equations of `ramificationIdealSheaf R f`. -/
 theorem ramificationCartierDivisor_baseChange_restrict
     [IsIntegral X']
-    [SheafOfModules.isInvertible X (X.relativeDifferentials R)]
+    [(cokernel (cotangentMap R f)).IsFiniteType]
     [SheafOfModules.isInvertible X' (X'.relativeDifferentials S)]
     [SheafOfModules.isInvertible Y' (Y'.relativeDifferentials S)]
     [Mono (cotangentMap S f')]
@@ -736,7 +739,7 @@ to compatible affine opens gives the Cartier class of the pulled-back rational f
 -/
 theorem ramificationCartierDivisor_baseChange_restrict_of_isDominant
     [IsIntegral X] [IsIntegral X'] [IsDominant g_X]
-    [SheafOfModules.isInvertible X (X.relativeDifferentials R)]
+    [(cokernel (cotangentMap R f)).IsFiniteType]
     [SheafOfModules.isInvertible X' (X'.relativeDifferentials S)]
     [SheafOfModules.isInvertible Y' (Y'.relativeDifferentials S)]
     [Mono (cotangentMap S f')]

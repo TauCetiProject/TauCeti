@@ -216,6 +216,11 @@ lemma domCongr_ofPoint (e : X ≃ Y) (x : X) :
     Finsupp.domCongr e (ofPoint x) = ofPoint (e x) := by
   simp [ofPoint]
 
+/-- Reindexing a divisor along a bijection of points reads coefficients at the inverse image. -/
+lemma coeff_domCongr (e : X ≃ Y) (D : WeilDivisor X) (y : Y) :
+    coeff (Finsupp.domCongr e D) y = coeff D (e.symm y) :=
+  Finsupp.equivMapDomain_apply e D y
+
 @[simp]
 lemma pushforward_id : pushforward (id : X → X) = AddMonoidHom.id (WeilDivisor X) :=
   Finsupp.mapDomain.addMonoidHom_id

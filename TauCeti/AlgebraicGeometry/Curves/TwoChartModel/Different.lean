@@ -37,6 +37,8 @@ and the subscheme rank `dim_k Γ(R_f, 𝒪_{R_f})` of its ramification locus equ
 
 ## Main results
 
+* `twoChartModel.mono_cotangentMap_of_eq`: monicity of `cotangentMap k f` from function-field
+  compatibility with a separable extension `F' / F`.
 * `twoChartModel.equivDivisor_toWeilDivisor_ramificationCartierDivisor_of_functionFieldMap`:
   `twoChartModel.equivDivisor hx't (ramificationCartierDivisor k f).toWeilDivisor =
     Divisor.different k F' hF` on models with invertible differentials and separable residue
@@ -101,7 +103,26 @@ private theorem isSeparable_residueField_toPlace_of_functionFieldMap
       exact functionFieldEquiv_algebraMap_eq hF hF' hx hx' f hfmap a)
     P').mp hsepP'
 
-variable [IsScalarTower k F F'] [FiniteDimensional F F'] [Algebra.IsSeparable F F']
+variable [Algebra.IsSeparable F F']
+
+/-- Monicity of `cotangentMap k f` for any dominant `k`-morphism of two-chart models realizing a
+separable extension `F' / F` on function fields when `Ω_{X/k}` and `Ω_{X'/k}` are invertible. -/
+theorem mono_cotangentMap_of_eq {hxt : Transcendental k x} {hx't : Transcendental k x'}
+    [SheafOfModules.isInvertible (twoChartModel hF hx)
+      ((twoChartModel hF hx).relativeDifferentials k)]
+    [SheafOfModules.isInvertible (twoChartModel hF' hx')
+      ((twoChartModel hF' hx').relativeDifferentials k)]
+    (f : twoChartModel hF' hx' ⟶ twoChartModel hF hx) [f.IsOver (Spec (.of k))] [IsDominant f]
+    (hfmap : ∀ z : F,
+      functionFieldEquiv hx't (f.functionFieldMap ((functionFieldEquiv hxt).symm z)) =
+        algebraMap F F' z) :
+    Mono (cotangentMap k f) :=
+  let _ : Algebra (twoChartModel hF hx).functionField (twoChartModel hF' hx').functionField :=
+    f.functionFieldMap.hom.toAlgebra
+  have := isSeparable_functionFieldMap_of_eq hF hF' hx hx' f hfmap
+  _root_.TauCeti.AlgebraicGeometry.mono_cotangentMap_of_functionFieldMap k f (fun _ ↦ rfl)
+
+variable [IsScalarTower k F F'] [FiniteDimensional F F']
 
 /-- **Cartier ramification divisor equals the trace-dual different on two-chart models** on the
 separable-residue branch, for any dominant `k`-morphism `f : X' ⟶ X` realizing `F →ₐ[k] F'` on
@@ -120,12 +141,7 @@ theorem equivDivisor_toWeilDivisor_ramificationCartierDivisor_of_functionFieldMa
     (hsep : ∀ P' : Place k F', Algebra.IsSeparable (P'.restrict k F).ResidueField P'.ResidueField) :
     haveI := isCurveOver (hF := hF) (hx := hx) hxt
     haveI := isCurveOver (hF := hF') (hx := hx') hx't
-    haveI : Algebra (twoChartModel hF hx).functionField (twoChartModel hF' hx').functionField :=
-      f.functionFieldMap.hom.toAlgebra
-    haveI : Mono (cotangentMap k f) :=
-      mono_cotangentMap_of_ne_zero k f
-        (cotangentMap_ne_zero_of_isDominant_of_isSeparable k f
-          (isSeparable_functionFieldMap_of_eq hF hF' hx hx' f hfmap))
+    haveI : Mono (cotangentMap k f) := mono_cotangentMap_of_eq hF hF' hx hx' f hfmap
     equivDivisor hx't (ramificationCartierDivisor k f).toWeilDivisor =
       Divisor.different k F' hF := by
   have := isCurveOver (hF := hF) (hx := hx) hxt
@@ -135,9 +151,7 @@ theorem equivDivisor_toWeilDivisor_ramificationCartierDivisor_of_functionFieldMa
   have := isScalarTower_functionFieldMap_of_eq hF hF' hx hx' f hfmap
   have := finiteDimensional_functionFieldMap_of_eq hF hF' hx hx' f hfmap
   have := isSeparable_functionFieldMap_of_eq hF hF' hx hx' f hfmap
-  have : Mono (cotangentMap k f) :=
-    mono_cotangentMap_of_ne_zero k f
-      (cotangentMap_ne_zero_of_isDominant_of_isSeparable k f ‹_›)
+  have : Mono (cotangentMap k f) := mono_cotangentMap_of_eq hF hF' hx hx' f hfmap
   rw [equivDivisor_eq_trans hx't, AddEquiv.trans_apply,
     equivFunctionFieldDivisor_toWeilDivisor_ramificationCartierDivisor k f (fun _ ↦ rfl)
       (isSeparable_residueField_toPlace_of_functionFieldMap hF hF' hx hx' f
@@ -169,19 +183,10 @@ theorem finrank_ramificationIdealSheaf_of_functionFieldMap_eq_degree_different
       Divisor.degree (Divisor.different k F' hF) := by
   have := isCurveOver (hF := hF) (hx := hx) hxt
   have := isCurveOver (hF := hF') (hx := hx') hx't
-  let _ : Algebra (twoChartModel hF hx).functionField (twoChartModel hF' hx').functionField :=
-    f.functionFieldMap.hom.toAlgebra
-  have := isScalarTower_functionFieldMap_of_eq hF hF' hx hx' f hfmap
-  have := finiteDimensional_functionFieldMap_of_eq hF hF' hx hx' f hfmap
-  have := isSeparable_functionFieldMap_of_eq hF hF' hx hx' f hfmap
-  rw [finrank_ramificationIdealSheaf_eq_degree_different k f (fun _ ↦ rfl)
-      (isSeparable_residueField_toPlace_of_functionFieldMap hF hF' hx hx' f
-        (fun _ ↦ rfl) hfmap hsep),
-    ← Divisor.domCongr_mapEquiv_different (Scheme.IsCurveOver.isFunctionField (k := k)) hF
-      (functionFieldEquiv hxt) (functionFieldEquiv hx't)
-      (fun a ↦ functionFieldEquiv_algebraMap_eq hF hF' hx hx' f hfmap a),
-    Place.mapEquiv_eq_equivOfRingEquiv,
-    Divisor.degree_domCongr_equivOfRingEquiv]
+  have : Mono (cotangentMap k f) := mono_cotangentMap_of_eq hF hF' hx hx' f hfmap
+  rw [finrank_ramificationIdealSheaf_eq_relativeDegree k f, ← degree_equivDivisor hx't,
+    equivDivisor_toWeilDivisor_ramificationCartierDivisor_of_functionFieldMap
+      hF hF' hx hx' hxt hx't f hfmap hsep]
 
 /-- **Cartier ramification divisor equals the trace-dual different on smooth two-chart models**
 on the separable-residue branch, for `f = homOfAlgHom hF hF' hx hx' hxt hx't (toAlgHom k F F')`. -/
@@ -192,16 +197,11 @@ theorem equivDivisor_toWeilDivisor_ramificationCartierDivisor_homOfAlgHom
     (hsep : ∀ P' : Place k F', Algebra.IsSeparable (P'.restrict k F).ResidueField P'.ResidueField) :
     haveI := isInvertible_relativeDifferentials (hF := hF) (hx := hx) hxt
     haveI := isInvertible_relativeDifferentials (hF := hF') (hx := hx') hx't
-    haveI : Algebra (twoChartModel hF hx).functionField (twoChartModel hF' hx').functionField :=
-      (homOfAlgHom hF hF' hx hx' hxt hx't
-        (IsScalarTower.toAlgHom k F F')).functionFieldMap.hom.toAlgebra
     haveI : Mono (cotangentMap k (homOfAlgHom hF hF' hx hx' hxt hx't
         (IsScalarTower.toAlgHom k F F'))) :=
-      mono_cotangentMap_of_ne_zero k _
-        (cotangentMap_ne_zero_of_isDominant_of_isSeparable k _
-          (isSeparable_functionFieldMap_of_eq hF hF' hx hx' _
-            (fun z ↦ functionFieldEquiv_functionFieldMap_homOfAlgHom hF hF' hx hx'
-              (IsScalarTower.toAlgHom k F F') z)))
+      mono_cotangentMap_of_eq hF hF' hx hx' _
+        (fun z ↦ functionFieldEquiv_functionFieldMap_homOfAlgHom hF hF' hx hx'
+          (IsScalarTower.toAlgHom k F F') z)
     equivDivisor hx't (ramificationCartierDivisor k
         (homOfAlgHom hF hF' hx hx' hxt hx't (IsScalarTower.toAlgHom k F F'))).toWeilDivisor =
       Divisor.different k F' hF :=
@@ -249,16 +249,11 @@ theorem equivDivisor_toWeilDivisor_ramificationCartierDivisor_homOfAlgHom_of_per
       (X := twoChartModel hF hx) k
     haveI := _root_.TauCeti.AlgebraicGeometry.isInvertible_relativeDifferentials
       (X := twoChartModel hF' hx') k
-    haveI : Algebra (twoChartModel hF hx).functionField (twoChartModel hF' hx').functionField :=
-      (homOfAlgHom hF hF' hx hx' hxt hx't
-        (IsScalarTower.toAlgHom k F F')).functionFieldMap.hom.toAlgebra
     haveI : Mono (cotangentMap k (homOfAlgHom hF hF' hx hx' hxt hx't
         (IsScalarTower.toAlgHom k F F'))) :=
-      mono_cotangentMap_of_ne_zero k _
-        (cotangentMap_ne_zero_of_isDominant_of_isSeparable k _
-          (isSeparable_functionFieldMap_of_eq hF hF' hx hx' _
-            (fun z ↦ functionFieldEquiv_functionFieldMap_homOfAlgHom hF hF' hx hx'
-              (IsScalarTower.toAlgHom k F F') z)))
+      mono_cotangentMap_of_eq hF hF' hx hx' _
+        (fun z ↦ functionFieldEquiv_functionFieldMap_homOfAlgHom hF hF' hx hx'
+          (IsScalarTower.toAlgHom k F F') z)
     equivDivisor hx't (ramificationCartierDivisor k
         (homOfAlgHom hF hF' hx hx' hxt hx't (IsScalarTower.toAlgHom k F F'))).toWeilDivisor =
       Divisor.different k F' hF :=

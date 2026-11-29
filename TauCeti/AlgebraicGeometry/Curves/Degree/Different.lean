@@ -57,6 +57,8 @@ Riemann–Hurwitz formula to `deg Ω_{X/k} = [k(X) : k(Y)] · deg Ω_{Y/k} + deg
 * `equivFunctionFieldDivisor_toWeilDivisor_ramificationCartierDivisor`:
   the Weil divisor of `ramificationCartierDivisor k f` matches `Divisor.different` on the
   separable-residue branch.
+* `finrank_ramificationIdealSheaf_eq_relativeDegree`:
+  `dim_k Γ(R_f, 𝒪_{R_f}) = relativeDegree (ramificationCartierDivisor k f).toWeilDivisor`.
 * `equivFunctionFieldDivisor_toWeilDivisor_ramificationCartierDivisor_of_perfectField`:
   automatic specialization to regular proper curves over a perfect field.
 * `finrank_ramificationIdealSheaf_eq_degree_different_of_perfectField`:
@@ -107,17 +109,15 @@ theorem ramificationIdealSheaf_stalkIdeal_eq_maximalIdeal_pow_differentExponent
       IsLocalRing.maximalIdeal (X.presheaf.stalk x) ^
         Place.differentExponent k Y.functionField (X.toPlace (k := k) x) := by
   let _ : Algebra (Y.presheaf.stalk (f x)) (X.presheaf.stalk x) := (f.stalkMap x).hom.toAlgebra
-  have hres : (X.toPlace (k := k) x).restrict k Y.functionField = Y.toPlace (k := k) (f x) :=
-    f.toPlace_restrict_eq hmap x
+  have : Algebra.IsIntegral Y.functionField X.functionField :=
+    Algebra.IsIntegral.of_finite Y.functionField X.functionField
   let P' := X.toPlace (k := k) x
   let P := P'.restrict k Y.functionField
   let _ := Place.algebraIntegersExtension (F' := X.functionField) P
   let _ := Place.isScalarTowerIntegersExtension (F' := X.functionField) P
   let _ := Place.moduleFinite_kaehlerDifferential_integers (k := k) (F := Y.functionField) P'
   let e₀ : Y.presheaf.stalk (f x) ≃+* P.integers :=
-    (Y.stalkToPlaceIntegersAlgEquiv (k := k) (f x)).toRingEquiv.trans
-      (RingEquiv.subringCongr (congrArg (fun q : Place k Y.functionField ↦ q.integers.toSubring)
-        hres.symm))
+    (f.stalkToPlaceRestrictIntegersAlgEquiv (k := k) hmap x).toRingEquiv
   let e : X.presheaf.stalk x ≃+* P'.integers :=
     (X.stalkToPlaceIntegersAlgEquiv (k := k) x).toRingEquiv
   have he : ∀ y : Y.presheaf.stalk (f x), e (algebraMap _ _ y) = algebraMap _ _ (e₀ y) := by
@@ -125,10 +125,9 @@ theorem ramificationIdealSheaf_stalkIdeal_eq_maximalIdeal_pow_differentExponent
     refine Subtype.ext ?_
     rw [RingHom.algebraMap_toAlgebra, Place.coe_algebraMap_integers]
     dsimp only [e, e₀]
-    rw [RingEquiv.trans_apply, RingEquiv.coe_subringCongr_apply,
-      AlgEquiv.coe_toRingEquiv, AlgEquiv.coe_toRingEquiv,
+    rw [AlgEquiv.coe_toRingEquiv, AlgEquiv.coe_toRingEquiv,
       X.coe_stalkToPlaceIntegersAlgEquiv (k := k) x,
-      Y.coe_stalkToPlaceIntegersAlgEquiv (k := k) (f x), hmap]
+      f.coe_stalkToPlaceRestrictIntegersAlgEquiv (k := k) hmap x, hmap]
     exact (f.functionFieldMap_algebraMap_stalk x y).symm
   let eM := KaehlerDifferential.mapSemilinearEquivOfRingEquiv e₀ e fun r ↦ (he r).symm
   have hfitt := ramificationIdealSheaf_stalkIdeal_eq_fittingIdeal_kaehlerDifferential k f x
@@ -235,6 +234,42 @@ theorem equivFunctionFieldDivisor_toWeilDivisor_ramificationCartierDivisor
   have := hsep x
   rw [orderAt_ramificationCartierDivisor_eq_differentExponent k f hmap x]
 
+omit [IsDominant f] in
+/-- The subscheme rank `dim_k Γ(R_f, 𝒪_{R_f})` of the ramification locus equals the relative degree
+of the Weil divisor `(ramificationCartierDivisor k f).toWeilDivisor`. -/
+theorem finrank_ramificationIdealSheaf_eq_relativeDegree
+    [X.IsCurveOver k]
+    [∀ x : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (x : X))]
+    [SheafOfModules.isInvertible X (X.relativeDifferentials k)]
+    [SheafOfModules.isInvertible Y (Y.relativeDifferentials k)]
+    [Mono (cotangentMap k f)] :
+    haveI := Scheme.IsCurveOver.isNoetherian k X
+    haveI := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
+    haveI : (cokernel (cotangentMap k f)).IsFiniteType := by infer_instance
+    (((ramificationIdealSheaf k f).subschemeι ≫ X ↘ Spec (.of k)).finrank default : ℤ) =
+      SchemeWeilDivisor.relativeDegree (X ↘ Spec (.of k))
+        (ramificationCartierDivisor k f).toWeilDivisor := by
+  have hI := isEffectiveCartier_ramificationIdealSheaf k f
+  have hdimX : RelativeDimensionLE 1 (X ↘ Spec (.of k)) :=
+    (relativeDimensionLE_iff_of_field (X ↘ Spec (.of k))).mpr
+      (Scheme.IsCurveOver.topologicalKrullDim_eq_one (X := X) k).le
+  have hfin : IsFinite ((ramificationIdealSheaf k f).subschemeι ≫ X ↘ Spec (.of k)) :=
+    hI.isFinite_subschemeι_comp
+  have := Scheme.IsCurveOver.isNoetherian k X
+  have := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
+  have hdeg : (((ramificationIdealSheaf k f).subschemeι ≫
+      X ↘ Spec (.of k)).finrank default : ℤ) =
+      LineBundleClass.eulerDegree k (ramificationCartierDivisor k f).toLineBundleClass := by
+    rw [← (isEffective_ramificationCartierDivisor k f).toCartierDivisor_idealSheaf,
+      Scheme.IdealSheafData.IsEffectiveCartier.toLineBundleClass_toCartierDivisor,
+      LineBundleClass.mk_toInvertibleSheaf_congr _ hI
+        (idealSheaf_ramificationCartierDivisor k f)]
+    exact (hI.eulerDegree_inv_mk_toInvertibleSheaf k _ default).symm
+  rw [hdeg, Scheme.CartierDivisor.toLineBundleClass_eq_toWeilDivisor
+      (Scheme.IsCurveOver.coheight_le_one (k := k)),
+    LineBundleClass.eulerDegree_toLineBundleClass k
+      (Scheme.IsCurveOver.coheight_le_one (k := k))]
+
 /-- The subscheme rank `dim_k Γ(R_f, 𝒪_{R_f})` of the ramification locus equals
 `deg Diff(k(X) / k(Y))` on the separable-residue branch. -/
 theorem finrank_ramificationIdealSheaf_eq_degree_different
@@ -256,26 +291,10 @@ theorem finrank_ramificationIdealSheaf_eq_degree_different
     (((ramificationIdealSheaf k f).subschemeι ≫ X ↘ Spec (.of k)).finrank default : ℤ) =
       Divisor.degree (Divisor.different k X.functionField
         (Scheme.IsCurveOver.isFunctionField (k := k) (X := Y))) := by
+  have := Scheme.IsCurveOver.isNoetherian k X
+  have := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
   have hmono : Mono (cotangentMap k f) := mono_cotangentMap_of_functionFieldMap k f hmap
-  have hI := isEffectiveCartier_ramificationIdealSheaf k f
-  have hdimX : RelativeDimensionLE 1 (X ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_field (X ↘ Spec (.of k))).mpr
-      (Scheme.IsCurveOver.topologicalKrullDim_eq_one (X := X) k).le
-  have hfin : IsFinite ((ramificationIdealSheaf k f).subschemeι ≫ X ↘ Spec (.of k)) :=
-    hI.isFinite_subschemeι_comp
-  have : IsNoetherian X := Scheme.IsCurveOver.isNoetherian k X
-  have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
-  have hdeg : (((ramificationIdealSheaf k f).subschemeι ≫
-      X ↘ Spec (.of k)).finrank default : ℤ) =
-      LineBundleClass.eulerDegree k (ramificationCartierDivisor k f).toLineBundleClass := by
-    rw [toLineBundleClass_ramificationCartierDivisor,
-      ← inv_inv (LineBundleClass.mk ⟨X.relativeDifferentials k, inferInstance⟩),
-      ← mul_inv_rev, ← mk_toInvertibleSheaf_ramificationIdealSheaf k f]
-    exact (hI.eulerDegree_inv_mk_toInvertibleSheaf k _ default).symm
-  rw [hdeg, Scheme.CartierDivisor.toLineBundleClass_eq_toWeilDivisor
-      (Scheme.IsCurveOver.coheight_le_one (k := k)),
-    LineBundleClass.eulerDegree_toLineBundleClass k
-      (Scheme.IsCurveOver.coheight_le_one (k := k)),
+  rw [finrank_ramificationIdealSheaf_eq_relativeDegree k f,
     ← SchemeWeilDivisor.degree_equivFunctionFieldDivisor
       (Scheme.IsCurveOver.valuativeCriterion_existence k X)
       (Scheme.IsCurveOver.coheight_le_one (k := k)),

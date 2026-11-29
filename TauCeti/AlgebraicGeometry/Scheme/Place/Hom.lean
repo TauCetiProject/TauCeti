@@ -42,6 +42,10 @@ restriction of the place of `x` to `k(Y)`. It also shows that `f x` is not the g
   has codimension one and inherits a DVR stalk.
 * `AlgebraicGeometry.Scheme.Hom.toPlace_restrict_eq`: if `𝒪_{Y, f x}` is also a discrete valuation
   ring, then `(X.toPlace x).restrict k Y.functionField = Y.toPlace (f x)`.
+* `AlgebraicGeometry.Scheme.Hom.stalkToPlaceRestrictIntegersAlgEquiv` and
+  `AlgebraicGeometry.Scheme.Hom.coe_stalkToPlaceRestrictIntegersAlgEquiv`: `k`-algebra equivalence
+  identifying `𝒪_{Y, f x}` with the valuation ring of the restricted place `(X.toPlace x)|_{k(Y)}`
+  inside `k(Y)`.
 
 ## References
 
@@ -164,6 +168,47 @@ theorem toPlace_restrict_eq (f : X ⟶ Y) [IsDominant f]
   obtain ⟨a, rfl⟩ := (Y.mem_toPlace_integers_iff_exists_stalk (k := k) (f x) g).mp hg
   rw [hmap]
   exact functionFieldMap_algebraMap_mem_toPlace_integers f x a
+
+/-- **The stalk at `f x` is the valuation ring of the restricted place**: for a dominant morphism
+`f : X ⟶ Y` with integral function-field extension along `f^*` and discrete valuation ring stalks
+at `x` and `f x`, identifying `𝒪_{Y, f x}` with `(Y.toPlace (f x)).integers` and transporting
+along `toPlace_restrict_eq` gives a `k`-algebra isomorphism with
+`((X.toPlace x).restrict k Y.functionField).integers`. -/
+noncomputable def stalkToPlaceRestrictIntegersAlgEquiv (f : X ⟶ Y) [IsDominant f]
+    [Algebra Y.functionField X.functionField] [IsScalarTower k Y.functionField X.functionField]
+    [Algebra.IsIntegral Y.functionField X.functionField]
+    (hmap : ∀ z : Y.functionField,
+      algebraMap Y.functionField X.functionField z = f.functionFieldMap z)
+    (x : X) [IsDiscreteValuationRing (X.presheaf.stalk x)]
+    [IsDiscreteValuationRing (Y.presheaf.stalk (f x))] :
+    Y.presheaf.stalk (f x) ≃ₐ[k]
+      ((X.toPlace (k := k) x).restrict k Y.functionField).integers :=
+  AlgEquiv.ofRingEquiv
+    (f := (Y.stalkToPlaceIntegersAlgEquiv (k := k) (f x)).toRingEquiv.trans
+      (RingEquiv.subringCongr (congrArg
+        (fun q : Place k Y.functionField ↦ q.integers.toSubring)
+        (f.toPlace_restrict_eq hmap x).symm)))
+    fun c ↦ Subtype.ext (by
+      rw [RingEquiv.trans_apply, RingEquiv.coe_subringCongr_apply, AlgEquiv.coe_toRingEquiv,
+        Y.coe_stalkToPlaceIntegersAlgEquiv (k := k) (f x),
+        ← IsScalarTower.algebraMap_apply k (Y.presheaf.stalk (f x)) Y.functionField,
+        Place.coe_algebraMap_constants])
+
+/-- The restricted-place stalk equivalence agrees with the canonical inclusion into `k(Y)`. -/
+@[simp]
+theorem coe_stalkToPlaceRestrictIntegersAlgEquiv (f : X ⟶ Y) [IsDominant f]
+    [Algebra Y.functionField X.functionField] [IsScalarTower k Y.functionField X.functionField]
+    [Algebra.IsIntegral Y.functionField X.functionField]
+    (hmap : ∀ z : Y.functionField,
+      algebraMap Y.functionField X.functionField z = f.functionFieldMap z)
+    (x : X) [IsDiscreteValuationRing (X.presheaf.stalk x)]
+    [IsDiscreteValuationRing (Y.presheaf.stalk (f x))] (a : Y.presheaf.stalk (f x)) :
+    ((f.stalkToPlaceRestrictIntegersAlgEquiv (k := k) hmap x a :
+      ((X.toPlace (k := k) x).restrict k Y.functionField).integers) : Y.functionField) =
+      algebraMap (Y.presheaf.stalk (f x)) Y.functionField a := by
+  rw [stalkToPlaceRestrictIntegersAlgEquiv, AlgEquiv.ofRingEquiv_apply, RingEquiv.trans_apply,
+    RingEquiv.coe_subringCongr_apply, AlgEquiv.coe_toRingEquiv,
+    Y.coe_stalkToPlaceIntegersAlgEquiv (k := k) (f x)]
 
 end Integral
 
