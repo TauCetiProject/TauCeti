@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.DifferentialForm.NullDirection
 public import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
+public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.ModelSpace
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Submersion
 public import TauCeti.Geometry.Manifold.IsManifold.Basic
@@ -101,37 +102,6 @@ private theorem coordForm_apply (p : E) (v : Fin (k + 1) → E) :
       (fun i ↦ mfderiv 𝓘(ℝ, E) I (e.extend I).symm p (v i)) :=
   TauCeti.mpullback_apply (F := F) _ _ p v
 
-/-- The coordinate expression of a smooth form in a chart of the maximal atlas is differentiable
-on the target of the chart. -/
-private theorem differentiableOn_coordForm (he : e ∈ IsManifold.maximalAtlas I ∞ M) :
-    DifferentiableOn ℝ (coordForm σ e) (e.extend I).target := fun p hp ↦ by
-  have hg : ContMDiffAt 𝓘(ℝ, E) I ∞ (e.extend I).symm p :=
-    (contMDiffOn_extend_symm he p (by rwa [← e.extend_target'])).contMDiffAt
-      (by rw [← e.extend_target']; exact e.isOpen_extend_target.mem_nhds hp)
-  have hsec := (((σ.contMDiff ((e.extend I).symm p)).of_le (by simp)).contMDiffWithinAt
-    (s := univ)).mpullbackWithin_form hg.contMDiffWithinAt (m := 1) (by simp) (mapsTo_univ _ _)
-    (mem_univ p) uniqueMDiffOn_univ
-  rw [TauCeti.mpullbackWithin_univ] at hsec
-  exact ((RoughForm.contDiffWithinAt_of_contMDiffWithinAt_modelSpace hsec).differentiableWithinAt
-    one_ne_zero).differentiableAt univ_mem |>.differentiableWithinAt
-
-/-- The coordinate expression of a closed smooth form in a chart of the maximal atlas is closed on
-the target of the chart. -/
-private theorem extDeriv_coordForm_eq_zero (hσ : σ.IsClosed)
-    (he : e ∈ IsManifold.maximalAtlas I ∞ M) {p : E} (hp : p ∈ (e.extend I).target) :
-    extDeriv (coordForm σ e) p = 0 := by
-  have hg : ContMDiffAt 𝓘(ℝ, E) I ∞ (e.extend I).symm p :=
-    (contMDiffOn_extend_symm he p (by rwa [← e.extend_target'])).contMDiffAt
-      (by rw [← e.extend_target']; exact e.isOpen_extend_target.mem_nhds hp)
-  have h := extDerivWithin_mpullbackWithin (φ := σ.val) (hg.of_le (by simp)).contMDiffWithinAt
-    uniqueDiffOn_univ (by simp) (mem_univ p)
-    ((σ.contMDiff ((e.extend I).symm p)).mdifferentiableAt (by simp))
-  rw [TauCeti.mpullbackWithin_univ, TauCeti.mpullbackWithin_univ,
-    (SmoothForm.isClosed_def σ).1 hσ, TauCeti.mpullback_zero] at h
-  rw [← extDerivWithin_univ]
-  -- `coordForm σ e` is by definition the pulled back rough form, read as a flat form.
-  exact h
-
 /-- A smooth form is its coordinate expression in a chart of the maximal atlas, read through the
 derivative of the chart. -/
 private theorem apply_eq_coordForm (he : e ∈ IsManifold.maximalAtlas I ∞ M) {z : M}
@@ -192,14 +162,18 @@ private theorem eventually_apply_eq (hσ : σ.IsClosed) (hf : IsSubmersion I I' 
   have hK (p : E) (hp : p ∈ φ.target) (v : Fin (k + 1) → E) (j : Fin (k + 1)) (hj : v j ∈ K) :
       α p v = 0 :=
     coordForm_apply_eq_zero_of_projection_eq_zero hvert h hp v (by simpa [K] using hj)
+  have hφs : ContMDiffOn 𝓘(ℝ, E) I ∞ φ.symm φ.target :=
+    h.domChart.extend_target' (I := I) ▸ contMDiffOn_extend_symm he
   obtain ⟨r, hr, hrT⟩ := Metric.isOpen_iff.1 h.domChart.isOpen_extend_target _ hxT
   filter_upwards [(h.domChart.continuousAt_extend (I := I) hxs).preimage_mem_nhds
     (Metric.ball_mem_nhds _ hr), h.domChart.open_source.mem_nhds hxs] with y hyB hys hfy v w hvw
   -- On the ball, `α` is constant along `K`, and the chart images of `x` and `y` differ by `K`.
   have hαxy : α (φ y) = α (φ x) := by
     refine (convex_ball (φ x) r).eq_of_extDeriv_eq_zero_of_sub_mem Metric.isOpen_ball
-      ((differentiableOn_coordForm he).mono hrT)
-      (fun p hp ↦ extDeriv_coordForm_eq_zero hσ he (hrT hp))
+      (((σ.contDiffOn_mpullback h.domChart.isOpen_extend_target hφs).differentiableOn
+        (by simp)).mono hrT)
+      (fun p hp ↦ hσ.extDeriv_mpullback_eq_zero ((hφs.contMDiffAt
+        (h.domChart.isOpen_extend_target.mem_nhds (hrT hp))).of_le (by simp)))
       (fun p hp w hw v ↦ hK p (hrT hp) _ 0 hw) (Metric.mem_ball_self hr) hyB ?_
     simp only [K, LinearMap.mem_ker, ContinuousLinearMap.coe_coe, map_sub]
     rw [← h.codChart_extend_apply hys, ← h.codChart_extend_apply hxs, hfy, sub_self]
