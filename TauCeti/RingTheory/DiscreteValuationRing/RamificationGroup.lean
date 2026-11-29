@@ -112,539 +112,6 @@ public section
 
 open IsLocalRing TauCeti.IsLocalRing
 
-namespace TauCeti.IsLocalRing
-
-section DiscreteValuationRing
-
-variable {G : Type*} [Group G] {S : Type*} [CommRing S] [IsDomain S] [IsDiscreteValuationRing S]
-  [MulSemiringAction G S]
-
-/-! ### The lower index at a uniformizer -/
-
-/-- For a separable residue extension, the lower index of an element of `G_0` acting on a discrete
-valuation ring is read at a uniformizer: `i_G(σ) = v (σ π - π)`. -/
-theorem lowerIndex_eq_addVal_smul_sub (R : Type*) [CommRing R] [IsLocalRing R] [Algebra R S]
-    [IsLocalHom (algebraMap R S)] [SMulCommClass G R S]
-    [Algebra.IsSeparable (ResidueField R) (ResidueField S)] {π : S} (hπ : Irreducible π) {σ : G}
-    (hσ : σ ∈ ramificationGroup G S 0) :
-    lowerIndex S σ = IsDiscreteValuationRing.addVal S (σ • π - π) := by
-  refine (lowerIndex_le_addVal σ π).antisymm (ENat.forall_natCast_le_iff_le.mp fun m hm ↦ ?_)
-  rw [natCast_le_lowerIndex_iff_mem_ramificationGroup]
-  cases m with
-  | zero => simp [ramificationGroup_eq_top_of_le_neg_one]
-  | succ m =>
-    rw [(by push_cast; ring : ((m + 1 : ℕ) : ℤ) - 1 = m),
-      mem_ramificationGroup_natCast_iff_smul_sub_mem R hπ.maximalIdeal_eq hσ,
-      TauCeti.IsDiscreteValuationRing.mem_maximalIdeal_pow_iff_le_addVal]
-    exact hm
-
-/-! ### The tame character -/
-
-/-- Every element of `G` carries a uniformizer to a multiple of it. -/
-private theorem dvd_smul_of_irreducible {π : S} (hπ : Irreducible π) (σ : G) : π ∣ σ • π := by
-  rw [← Ideal.mem_span_singleton, ← hπ.maximalIdeal_eq, ← pow_one (maximalIdeal S),
-    smul_mem_maximalIdeal_pow_iff, pow_one, hπ.maximalIdeal_eq]
-  exact Ideal.mem_span_singleton_self π
-
-/-- If `σ π = π c` for a uniformizer `π`, then `c` is a unit. -/
-private theorem residue_ne_zero_of_smul_eq_mul {π c : S} (hπ : Irreducible π) {σ : G}
-    (hc : σ • π = π * c) : residue S c ≠ 0 := by
-  rw [residue_ne_zero_iff_isUnit]
-  by_contra h
-  -- Otherwise `σ π ∈ 𝔪 ^ 2`, hence `π ∈ 𝔪 ^ 2`, against `v π = 1`.
-  have hπ2 : σ • π ∈ maximalIdeal S ^ 2 := by
-    rw [hc, pow_two]
-    exact Ideal.mul_mem_mul ((mem_maximalIdeal π).mpr hπ.not_isUnit) ((mem_maximalIdeal c).mpr h)
-  rw [smul_mem_maximalIdeal_pow_iff,
-    TauCeti.IsDiscreteValuationRing.mem_maximalIdeal_pow_iff_le_addVal,
-    IsDiscreteValuationRing.addVal_uniformizer hπ] at hπ2
-  norm_num at hπ2
-
-/-- For `σ ∈ G_0`, the residue of the factor `c` with `σ π = π c` does not depend on the
-uniformizer `π`. -/
-private theorem residue_eq_of_smul_eq_mul {σ : G} (hσ : σ ∈ ramificationGroup G S 0)
-    {π π' c c' : S} (hπ : Irreducible π) (hπ' : Irreducible π') (hc : σ • π = π * c)
-    (hc' : σ • π' = π' * c') : residue S c = residue S c' := by
-  obtain ⟨v, rfl⟩ := IsDiscreteValuationRing.associated_of_irreducible S hπ hπ'
-  have h : π * (c * σ • (v : S)) = π * ((v : S) * c') := by
-    calc π * (c * σ • (v : S)) = σ • π * σ • (v : S) := by rw [hc]; ring
-      _ = π * v * c' := by rw [← smul_mul', hc']
-      _ = π * ((v : S) * c') := by ring
-  have h' := congrArg (residue S) (mul_left_cancel₀ hπ.ne_zero h)
-  rw [map_mul, map_mul, residue_smul_eq_of_mem_ramificationGroup_zero G S hσ,
-    mul_comm (residue S (v : S))] at h'
-  exact mul_right_cancel₀ ((residue_ne_zero_iff_isUnit _).mpr v.isUnit) h'
-
-/-- The unit `c` with `σ π = π c`, for a fixed uniformizer `π` of `S`. -/
-private noncomputable def smulDivUniformizer (σ : G) : S :=
-  (dvd_smul_of_irreducible (IsDiscreteValuationRing.exists_irreducible S).choose_spec σ).choose
-
-private theorem smul_eq_mul_smulDivUniformizer (σ : G) :
-    σ • (IsDiscreteValuationRing.exists_irreducible S).choose =
-      (IsDiscreteValuationRing.exists_irreducible S).choose * smulDivUniformizer σ :=
-  (dvd_smul_of_irreducible (IsDiscreteValuationRing.exists_irreducible S).choose_spec σ).choose_spec
-
-variable (G S) in
-/-- The **tame character** `G_0 →* kˣ` of a group acting on a discrete valuation ring: it sends
-`σ` to the residue of the unit `c` with `σ π = π c`, for any uniformizer `π`
-(`TauCeti.IsLocalRing.coe_tameCharacter_of_smul_eq_mul`). Its kernel contains `G_1`, with
-equality for a separable residue extension (`TauCeti.IsLocalRing.ker_tameCharacter`). -/
-noncomputable def tameCharacter : ramificationGroup G S 0 →* (ResidueField S)ˣ :=
-  MonoidHom.mk'
-    (fun σ ↦ Units.mk0 (residue S (smulDivUniformizer (σ : G)))
-      (residue_ne_zero_of_smul_eq_mul (IsDiscreteValuationRing.exists_irreducible S).choose_spec
-        (smul_eq_mul_smulDivUniformizer _)))
-    (fun σ τ ↦ by
-      have hπ := (IsDiscreteValuationRing.exists_irreducible S).choose_spec
-      set π := (IsDiscreteValuationRing.exists_irreducible S).choose
-      -- `σ τ π = σ (π c_τ) = π c_σ σ c_τ`, and `σ c_τ ≡ c_τ` modulo `𝔪`.
-      have h : ((σ * τ : ramificationGroup G S 0) : G) • π =
-          π * (smulDivUniformizer (σ : G) * (σ : G) • smulDivUniformizer (τ : G)) := by
-        rw [Subgroup.coe_mul, mul_smul, smul_eq_mul_smulDivUniformizer (τ : G), smul_mul',
-          smul_eq_mul_smulDivUniformizer (σ : G), mul_assoc]
-      ext
-      simp only [Units.val_mk0, Units.val_mul]
-      rw [residue_eq_of_smul_eq_mul (σ * τ).property hπ hπ (smul_eq_mul_smulDivUniformizer _) h,
-        map_mul, residue_smul_eq_of_mem_ramificationGroup_zero G S σ.property])
-
-/-- **The tame character at a uniformizer**: if `σ π = π c` for a uniformizer `π`, then the tame
-character of `σ` is the residue of `c`. In particular it does not depend on the uniformizer. -/
-theorem coe_tameCharacter_of_smul_eq_mul {π c : S} (hπ : Irreducible π)
-    {σ : ramificationGroup G S 0} (hc : (σ : G) • π = π * c) :
-    (tameCharacter G S σ : ResidueField S) = residue S c :=
-  residue_eq_of_smul_eq_mul σ.property (IsDiscreteValuationRing.exists_irreducible S).choose_spec hπ
-    (smul_eq_mul_smulDivUniformizer _) hc
-
-/-- The tame character of `σ` is trivial exactly when `σ π ≡ π` modulo `𝔪 ^ 2`, for any
-uniformizer `π`. -/
-theorem tameCharacter_eq_one_iff_smul_sub_mem {π : S} (hπ : Irreducible π)
-    {σ : ramificationGroup G S 0} :
-    tameCharacter G S σ = 1 ↔ (σ : G) • π - π ∈ maximalIdeal S ^ 2 := by
-  obtain ⟨c, hc⟩ := dvd_smul_of_irreducible hπ (σ : G)
-  rw [Units.ext_iff, coe_tameCharacter_of_smul_eq_mul hπ hc, Units.val_one, ← sub_eq_zero,
-    ← map_one (residue S), ← map_sub, residue_eq_zero_iff, hc,
-    (by ring : π * c - π = (c - 1) * π ^ 1)]
-  refine ⟨fun h ↦ ?_, fun h ↦
-    TauCeti.IsDiscreteValuationRing.mem_maximalIdeal_of_mul_pow_mem_maximalIdeal_pow_succ hπ h⟩
-  rw [pow_two, pow_one]
-  exact Ideal.mul_mem_mul h ((mem_maximalIdeal π).mpr hπ.not_isUnit)
-
-/-- The tame character is trivial on the first ramification group. -/
-theorem ramificationGroup_one_subgroupOf_le_ker_tameCharacter :
-    (ramificationGroup G S 1).subgroupOf (ramificationGroup G S 0) ≤ (tameCharacter G S).ker := by
-  intro σ hσ
-  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible S
-  rw [MonoidHom.mem_ker, tameCharacter_eq_one_iff_smul_sub_mem hπ]
-  exact (mem_ramificationGroup_natCast_iff (n := 1)).mp hσ π
-
-/-- **The kernel of the tame character is `G_1`**, viewed inside `G_0`, when the residue extension
-over a local ring `R` fixed by `G` is separable. -/
-theorem ker_tameCharacter (R : Type*) [CommRing R] [IsLocalRing R] [Algebra R S]
-    [IsLocalHom (algebraMap R S)] [SMulCommClass G R S]
-    [Algebra.IsSeparable (ResidueField R) (ResidueField S)] :
-    (tameCharacter G S).ker = (ramificationGroup G S 1).subgroupOf (ramificationGroup G S 0) := by
-  refine le_antisymm (fun σ hσ ↦ ?_) ramificationGroup_one_subgroupOf_le_ker_tameCharacter
-  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible S
-  rw [MonoidHom.mem_ker, tameCharacter_eq_one_iff_smul_sub_mem hπ] at hσ
-  exact (mem_ramificationGroup_natCast_iff_smul_sub_mem R hπ.maximalIdeal_eq σ.property
-    (n := 1)).mpr hσ
-
-variable (G S) in
-/-- The tame character on the tame quotient `G_0 / G_1`. -/
-noncomputable def tameCharacterGraded : RamificationGroupGraded G S 0 →* (ResidueField S)ˣ :=
-  QuotientGroup.lift _ (tameCharacter G S) (by
-    rw [zero_add]
-    exact ramificationGroup_one_subgroupOf_le_ker_tameCharacter)
-
-@[simp]
-theorem tameCharacterGraded_mk (σ : ramificationGroup G S 0) :
-    tameCharacterGraded G S (σ : RamificationGroupGraded G S 0) = tameCharacter G S σ :=
-  (rfl)
-
-/-- For a separable residue extension, the tame character embeds `G_0 / G_1` into `kˣ`. -/
-theorem tameCharacterGraded_injective (R : Type*) [CommRing R] [IsLocalRing R] [Algebra R S]
-    [IsLocalHom (algebraMap R S)] [SMulCommClass G R S]
-    [Algebra.IsSeparable (ResidueField R) (ResidueField S)] :
-    Function.Injective (tameCharacterGraded G S) := by
-  refine (injective_iff_map_eq_one _).mpr fun g hg ↦ ?_
-  induction g using QuotientGroup.induction_on with
-  | H σ =>
-    rw [tameCharacterGraded_mk, ← MonoidHom.mem_ker, ker_tameCharacter R] at hg
-    rwa [QuotientGroup.eq_one_iff, zero_add]
-
-/-- **The tame quotient is cyclic**: a finite `G_0 / G_1` embeds into the multiplicative group of
-the residue field, when the residue extension is separable. -/
-theorem isCyclic_ramificationGroupGraded_zero (R : Type*) [CommRing R] [IsLocalRing R]
-    [Algebra R S] [IsLocalHom (algebraMap R S)] [SMulCommClass G R S]
-    [Algebra.IsSeparable (ResidueField R) (ResidueField S)]
-    [Finite (RamificationGroupGraded G S 0)] :
-    IsCyclic (RamificationGroupGraded G S 0) :=
-  isCyclic_of_injective_ringHom ((Units.coeHom _).comp (tameCharacterGraded G S))
-    (Units.val_injective.comp (tameCharacterGraded_injective R))
-
-/-- **The order of the tame quotient is prime to the residue characteristic**: the index of
-`G_1` in `G_0` is not divisible by `p` when `G_0 / G_1` is finite and the residue extension is
-separable. The quotient embeds into `kˣ`, which has no element of order `p` when `k` has
-characteristic `p`, and for `p = 0` the statement is the nonvanishing of the index. -/
-theorem not_dvd_index_ramificationGroup_one (R : Type*) [CommRing R] [IsLocalRing R]
-    [Algebra R S] [IsLocalHom (algebraMap R S)] [SMulCommClass G R S]
-    [Algebra.IsSeparable (ResidueField R) (ResidueField S)]
-    [Finite (RamificationGroupGraded G S 0)] (p : ℕ) [CharP (ResidueField S) p] :
-    ¬ p ∣ ((ramificationGroup G S 1).subgroupOf (ramificationGroup G S 0)).index := by
-  rw [Subgroup.index, ← zero_add (1 : ℤ)]
-  rcases CharP.char_is_prime_or_zero (ResidueField S) p with hp | rfl
-  · have : Fact p.Prime := ⟨hp⟩
-    intro hdvd
-    obtain ⟨x, hx⟩ := exists_prime_orderOf_dvd_card' (G := RamificationGroupGraded G S 0) p hdvd
-    -- The image of `x` would be a primitive `p`-th root of unity in characteristic `p`.
-    have hord : orderOf ((tameCharacterGraded G S x : (ResidueField S)ˣ) : ResidueField S) = p := by
-      rw [orderOf_units, orderOf_injective _ (tameCharacterGraded_injective R) x, hx]
-    have : NeZero p := ⟨hp.ne_zero⟩
-    exact (hord ▸ IsPrimitiveRoot.orderOf _).neZero'.out (CharP.cast_eq_zero _ p)
-  · rw [zero_dvd_iff]
-    exact Nat.card_pos.ne'
-
-/-! ### Residue characteristic zero -/
-
-/-- In residue characteristic zero, a finite-order inertia element `σ ∈ G_0` that moves a
-uniformizer `ϖ` by an element of `𝔪 ^ 2` lies in wild inertia `G_1`, with no base ring or
-separability assumption. -/
-theorem mem_ramificationGroup_one_of_charZero [CharZero (ResidueField S)]
-    {ϖ : S} (hϖ : Irreducible ϖ) {σ : G} (hσ : σ ∈ ramificationGroup G S 0)
-    (hfin : IsOfFinOrder σ) (hϖ2 : σ • ϖ - ϖ ∈ maximalIdeal S ^ 2) :
-    σ ∈ ramificationGroup G S 1 := by
-  have h1 : σ ∈ (maximalIdeal S ^ 2).inertia G :=
-    mem_inertia_of_forall_mem_of_pow_mem
-      (Ideal.mem_inertia.mpr (mem_ramificationGroup_zero_iff.mp hσ))
-      (fun w hw ↦ smul_sub_mem_maximalIdeal_pow_succ_of_uniformizer hϖ.maximalIdeal_eq hϖ2
-        (fun y ↦ by simpa only [pow_one] using mem_ramificationGroup_zero_iff.mp hσ y) hw)
-      (Nat.cast_ne_zero.mpr hfin.orderOf_pos.ne')
-      (by rw [pow_orderOf_eq_one]; exact one_mem _)
-  simpa [ramificationGroup_def] using h1
-
-variable (G S) in
-/-- **In residue characteristic zero, the tame character is injective** whenever `G` acts faithfully
-on `S` and `G_0` is finite, with no base ring or separability assumption. -/
-theorem ker_tameCharacter_of_charZero [CharZero (ResidueField S)] [FaithfulSMul G S]
-    [Finite (ramificationGroup G S 0)] :
-    (tameCharacter G S).ker = ⊥ := by
-  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible S
-  rw [eq_bot_iff]
-  intro σ hσ
-  rw [MonoidHom.mem_ker, tameCharacter_eq_one_iff_smul_sub_mem hϖ] at hσ
-  have h1 : (σ : G) ∈ ramificationGroup G S 1 :=
-    mem_ramificationGroup_one_of_charZero hϖ σ.property
-      ((ramificationGroup G S 0).subtype.isOfFinOrder (isOfFinOrder_of_finite σ)) hσ
-  have : Finite (ramificationGroup G S 1) :=
-    finite_ramificationGroup_of_le (by omega : (0 : ℤ) ≤ 1)
-  rw [ramificationGroup_eq_bot_of_charZero one_pos (iInf_ramificationGroup_eq_bot G S)] at h1
-  exact Subtype.ext h1
-
-/-- **Inertia `G_0` is cyclic in residue characteristic zero**, whenever `G` acts faithfully on `S`
-and `G_0` is finite, with no base ring or separability assumption. -/
-theorem isCyclic_ramificationGroup_zero_of_charZero [CharZero (ResidueField S)] [FaithfulSMul G S]
-    [Finite (ramificationGroup G S 0)] :
-    IsCyclic (ramificationGroup G S 0) :=
-  isCyclic_of_injective_ringHom
-    ((Units.coeHom (ResidueField S)).comp (tameCharacter G S))
-    (Units.val_injective.comp
-      ((MonoidHom.ker_eq_bot_iff _).mp (ker_tameCharacter_of_charZero G S)))
-
-/-! ### The positive-depth graded embeddings -/
-
-/-- An element of `G_{n+1}` moves a uniformizer `π` by a multiple of `π ^ (n + 2)`. -/
-private theorem pow_dvd_smul_sub {π : S} (hπ : Irreducible π) {n : ℕ}
-    (σ : ramificationGroup G S ((n : ℤ) + 1)) : π ^ (n + 2) ∣ (σ : G) • π - π := by
-  have h := mem_ramificationGroup_iff.mp σ.property π
-  rwa [(by omega : ((n : ℤ) + 1 + 1).toNat = n + 2), hπ.maximalIdeal_eq,
-    Ideal.span_singleton_pow, Ideal.mem_span_singleton] at h
-
-omit [IsDiscreteValuationRing S] in
-/-- The factor `c` with `σ π - π = π ^ (n + 2) c` is unique. -/
-private theorem eq_of_smul_sub_eq_pow_mul {π : S} (hπ : Irreducible π) {n : ℕ} {σ : G} {c c' : S}
-    (hc : σ • π - π = π ^ (n + 2) * c) (hc' : σ • π - π = π ^ (n + 2) * c') : c = c' :=
-  mul_left_cancel₀ (pow_ne_zero _ hπ.ne_zero) (hc.symm.trans hc')
-
-/-- The homomorphism `G_{n+1} →* Multiplicative k` in the coordinate of the uniformizer `π`: it
-sends `σ` to the residue of the `c` with `σ π - π = π ^ (n + 2) c`
-(`TauCeti.IsLocalRing.ramificationGroupToResidueField_apply_of_smul_sub_eq`). Its kernel contains
-`G_{n+2}`, with equality for a separable residue extension
-(`TauCeti.IsLocalRing.ker_ramificationGroupToResidueField`). -/
-noncomputable def ramificationGroupToResidueField {π : S} (hπ : Irreducible π) (n : ℕ) :
-    ramificationGroup G S ((n : ℤ) + 1) →* Multiplicative (ResidueField S) :=
-  MonoidHom.mk' (fun σ ↦ Multiplicative.ofAdd (residue S (pow_dvd_smul_sub hπ σ).choose))
-    (fun σ τ ↦ by
-      -- `σ τ π - π = σ (π ^ (n + 2) c_τ) + π ^ (n + 2) c_σ`, and `σ - 1` moves
-      -- `π ^ (n + 2) c_τ` into `𝔪 ^ (n + 3)`.
-      have hcσ := (pow_dvd_smul_sub hπ σ).choose_spec
-      have hcτ := (pow_dvd_smul_sub hπ τ).choose_spec
-      have hcστ := (pow_dvd_smul_sub hπ (σ * τ)).choose_spec
-      set cσ := (pow_dvd_smul_sub hπ σ).choose
-      set cτ := (pow_dvd_smul_sub hπ τ).choose
-      have hσ : (σ : G) ∈ ramificationGroup G S (n + 1 : ℕ) := by exact_mod_cast σ.property
-      have hy : π ^ (n + 2) * cτ ∈ maximalIdeal S ^ (n + 1 + 1) := by
-        rw [hπ.maximalIdeal_eq, Ideal.span_singleton_pow]
-        exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)
-      obtain ⟨e, he⟩ : π ^ (n + 3) ∣ (σ : G) • (π ^ (n + 2) * cτ) - π ^ (n + 2) * cτ := by
-        rw [← Ideal.mem_span_singleton, ← Ideal.span_singleton_pow, ← hπ.maximalIdeal_eq]
-        exact Ideal.pow_le_pow_right (by omega)
-          (smul_sub_mem_maximalIdeal_pow_of_mem_ramificationGroup hσ hy)
-      have h : ((σ * τ : ramificationGroup G S ((n : ℤ) + 1)) : G) • π - π =
-          π ^ (n + 2) * (cσ + cτ + π * e) := by
-        rw [Subgroup.coe_mul, mul_smul, ← sub_add_cancel ((τ : G) • π) π, hcτ, smul_add,
-          ← sub_add_cancel ((σ : G) • (π ^ (n + 2) * cτ)) (π ^ (n + 2) * cτ), he,
-          ← sub_add_cancel ((σ : G) • π) π, hcσ]
-        ring
-      have hπ0 : residue S π = 0 :=
-        (residue_eq_zero_iff π).mpr ((mem_maximalIdeal π).mpr hπ.not_isUnit)
-      rw [eq_of_smul_sub_eq_pow_mul hπ hcστ h, (residue S).map_add, (residue S).map_add,
-        (residue S).map_mul, hπ0, zero_mul, add_zero, ofAdd_add])
-
-/-- The positive-depth homomorphism at an element `σ` with `σ π - π = π ^ (n + 2) c` is the residue
-of `c`. -/
-theorem ramificationGroupToResidueField_apply_of_smul_sub_eq {π : S} (hπ : Irreducible π) {n : ℕ}
-    {σ : ramificationGroup G S ((n : ℤ) + 1)} {c : S} (hc : (σ : G) • π - π = π ^ (n + 2) * c) :
-    ramificationGroupToResidueField hπ n σ = Multiplicative.ofAdd (residue S c) := by
-  rw [ramificationGroupToResidueField, MonoidHom.mk'_apply,
-    eq_of_smul_sub_eq_pow_mul hπ (pow_dvd_smul_sub hπ σ).choose_spec hc]
-
-/-- The positive-depth homomorphism at `σ` is trivial exactly when `σ π ≡ π` modulo
-`𝔪 ^ (n + 3)`. -/
-theorem ramificationGroupToResidueField_eq_one_iff {π : S} (hπ : Irreducible π) {n : ℕ}
-    {σ : ramificationGroup G S ((n : ℤ) + 1)} :
-    ramificationGroupToResidueField hπ n σ = 1 ↔ (σ : G) • π - π ∈ maximalIdeal S ^ (n + 3) := by
-  obtain ⟨c, hc⟩ := pow_dvd_smul_sub hπ σ
-  rw [ramificationGroupToResidueField_apply_of_smul_sub_eq hπ hc, ← ofAdd_zero,
-    Multiplicative.ofAdd.apply_eq_iff_eq, residue_eq_zero_iff, hc, mul_comm]
-  refine ⟨fun h ↦ ?_, fun h ↦
-    TauCeti.IsDiscreteValuationRing.mem_maximalIdeal_of_mul_pow_mem_maximalIdeal_pow_succ hπ h⟩
-  rw [pow_succ']
-  exact Ideal.mul_mem_mul h (Ideal.pow_mem_pow ((mem_maximalIdeal π).mpr hπ.not_isUnit) _)
-
-/-- **Changing the uniformizer** in the positive-depth homomorphism: if `π' = π a`, then the
-coordinate of `σ` at `π` is `a ^ (n + 1)` times its coordinate at `π'`, modulo `𝔪`. -/
-theorem toAdd_ramificationGroupToResidueField_of_mul_eq {π π' a : S} (hπ : Irreducible π)
-    (hπ' : Irreducible π') (ha : π * a = π') {n : ℕ} (σ : ramificationGroup G S ((n : ℤ) + 1)) :
-    (ramificationGroupToResidueField hπ n σ).toAdd =
-      residue S a ^ (n + 1) * (ramificationGroupToResidueField hπ' n σ).toAdd := by
-  obtain ⟨c, hc⟩ := pow_dvd_smul_sub hπ σ
-  obtain ⟨a', ha'⟩ := ((hπ'.isUnit_or_isUnit ha.symm).resolve_left hπ.not_isUnit).exists_right_inv
-  obtain ⟨b, hb⟩ : π ^ (n + 2) ∣ (σ : G) • a - a := by
-    have h := mem_ramificationGroup_iff.mp σ.property a
-    rwa [(by omega : ((n : ℤ) + 1 + 1).toNat = n + 2), hπ.maximalIdeal_eq,
-      Ideal.span_singleton_pow, Ideal.mem_span_singleton] at h
-  -- `σ π' - π' = π' ^ (n + 2) a' ^ (n + 2) (π b + c a + c π ^ (n + 2) b)`, with `a a' = 1`.
-  have hpow : (a * a') ^ (n + 2) = 1 := by rw [ha', one_pow]
-  have hc' : (σ : G) • π' - π' =
-      π' ^ (n + 2) * (a' ^ (n + 2) * (π * b + c * a + c * π ^ (n + 2) * b)) := by
-    rw [← ha, smul_mul']
-    linear_combination (σ : G) • a * hc + (π + π ^ (n + 2) * c) * hb -
-      π ^ (n + 2) * (π * b + c * a + c * π ^ (n + 2) * b) * hpow
-  have hπ0 : residue S π = 0 :=
-    (residue_eq_zero_iff π).mpr ((mem_maximalIdeal π).mpr hπ.not_isUnit)
-  have hres : (residue S a * residue S a') ^ (n + 2) = 1 := by
-    rw [← map_mul, ha', map_one, one_pow]
-  rw [ramificationGroupToResidueField_apply_of_smul_sub_eq hπ hc,
-    ramificationGroupToResidueField_apply_of_smul_sub_eq hπ' hc', toAdd_ofAdd, toAdd_ofAdd]
-  simp only [map_mul, map_add, map_pow, hπ0, zero_mul, zero_add, ne_eq, add_eq_zero,
-    OfNat.ofNat_ne_zero, and_false, not_false_eq_true, zero_pow, mul_zero, add_zero]
-  linear_combination (-residue S c) * hres
-
-/-- The positive-depth homomorphism is trivial on `G_{n+2}`. -/
-theorem ramificationGroup_add_one_subgroupOf_le_ker_ramificationGroupToResidueField {π : S}
-    (hπ : Irreducible π) (n : ℕ) :
-    (ramificationGroup G S ((n : ℤ) + 1 + 1)).subgroupOf (ramificationGroup G S ((n : ℤ) + 1)) ≤
-      (ramificationGroupToResidueField hπ n).ker := by
-  intro σ hσ
-  rw [MonoidHom.mem_ker, ramificationGroupToResidueField_eq_one_iff hπ]
-  have h := mem_ramificationGroup_iff.mp hσ π
-  rwa [(by omega : ((n : ℤ) + 1 + 1 + 1).toNat = n + 3)] at h
-
-/-- **The kernel of the positive-depth homomorphism is `G_{n+2}`**, viewed inside `G_{n+1}`, when
-the residue extension over a local ring `R` fixed by `G` is separable. -/
-theorem ker_ramificationGroupToResidueField (R : Type*) [CommRing R] [IsLocalRing R] [Algebra R S]
-    [IsLocalHom (algebraMap R S)] [SMulCommClass G R S]
-    [Algebra.IsSeparable (ResidueField R) (ResidueField S)] {π : S} (hπ : Irreducible π)
-    (n : ℕ) :
-    (ramificationGroupToResidueField hπ n).ker =
-      (ramificationGroup G S ((n : ℤ) + 1 + 1)).subgroupOf
-        (ramificationGroup G S ((n : ℤ) + 1)) := by
-  refine le_antisymm (fun σ hσ ↦ ?_)
-    (ramificationGroup_add_one_subgroupOf_le_ker_ramificationGroupToResidueField hπ n)
-  rw [MonoidHom.mem_ker, ramificationGroupToResidueField_eq_one_iff hπ] at hσ
-  rw [Subgroup.mem_subgroupOf, (by push_cast; ring : (n : ℤ) + 1 + 1 = (n + 2 : ℕ)),
-    mem_ramificationGroup_natCast_iff_smul_sub_mem R hπ.maximalIdeal_eq
-      (ramificationGroup_antitone G S (by omega) σ.property)]
-  exact hσ
-
-/-- The positive-depth homomorphism on the graded piece `G_{n+1} / G_{n+2}`. -/
-noncomputable def ramificationGroupGradedToResidueField {π : S} (hπ : Irreducible π) (n : ℕ) :
-    RamificationGroupGraded G S ((n : ℤ) + 1) →* Multiplicative (ResidueField S) :=
-  QuotientGroup.lift _ (ramificationGroupToResidueField hπ n)
-    (ramificationGroup_add_one_subgroupOf_le_ker_ramificationGroupToResidueField hπ n)
-
-@[simp]
-theorem ramificationGroupGradedToResidueField_mk {π : S} (hπ : Irreducible π) (n : ℕ)
-    (σ : ramificationGroup G S ((n : ℤ) + 1)) :
-    ramificationGroupGradedToResidueField hπ n (σ : RamificationGroupGraded G S ((n : ℤ) + 1)) =
-      ramificationGroupToResidueField hπ n σ :=
-  (rfl)
-
-/-- For a separable residue extension, the positive-depth graded piece `G_{n+1} / G_{n+2}` embeds
-into the additive group of the residue field. -/
-theorem ramificationGroupGradedToResidueField_injective (R : Type*) [CommRing R] [IsLocalRing R]
-    [Algebra R S] [IsLocalHom (algebraMap R S)] [SMulCommClass G R S]
-    [Algebra.IsSeparable (ResidueField R) (ResidueField S)] {π : S} (hπ : Irreducible π)
-    (n : ℕ) : Function.Injective (ramificationGroupGradedToResidueField (G := G) hπ n) := by
-  refine (injective_iff_map_eq_one _).mpr fun g hg ↦ ?_
-  induction g using QuotientGroup.induction_on with
-  | H σ =>
-    rw [ramificationGroupGradedToResidueField_mk, ← MonoidHom.mem_ker,
-      ker_ramificationGroupToResidueField R hπ n] at hg
-    rwa [QuotientGroup.eq_one_iff]
-
-section
-
-variable (R : Type*) [CommRing R] [IsLocalRing R] [Algebra R S] [IsLocalHom (algebraMap R S)]
-  [SMulCommClass G R S] [Algebra.IsSeparable (ResidueField R) (ResidueField S)]
-variable (G S)
-include R
-
-/-- When the residue extension is separable, the order of the tame quotient `G_0 / G_1` divides
-`#(ResidueField S) - 1`. -/
-theorem card_ramificationGroupGraded_zero_dvd_card_residueField_sub_one :
-    Nat.card (RamificationGroupGraded G S 0) ∣ Nat.card (ResidueField S) - 1 := by
-  rw [← Nat.card_units]
-  exact Subgroup.card_dvd_of_injective _ (tameCharacterGraded_injective R)
-
-/-- **Wild inertia is trivial if and only if `p` does not divide `#G_0`** when `ResidueField S` is
-finite (the tamely ramified case), without assuming `G_0` is finite. -/
-theorem ramificationGroup_one_eq_bot_iff_not_dvd_card_ramificationGroup_zero_of_finite_residueField
-    (p : ℕ) [Fact p.Prime] [CharP (ResidueField S) p] [Finite (ResidueField S)]
-    [FaithfulSMul G S] :
-    ramificationGroup G S 1 = ⊥ ↔ ¬ p ∣ Nat.card (ramificationGroup G S 0) := by
-  by_cases hfin : Finite (ramificationGroup G S 0)
-  · exact ramificationGroup_one_eq_bot_iff_not_dvd_natCard p
-      (not_dvd_index_ramificationGroup_one R p)
-  · have hinf := not_finite_iff_infinite.mp hfin
-    rw [Nat.card_eq_zero_of_infinite]
-    simp only [dvd_zero, not_true_eq_false, iff_false]
-    intro h
-    have hker := ker_tameCharacter R (G := G) (S := S)
-    rw [h, Subgroup.bot_subgroupOf, MonoidHom.ker_eq_bot_iff] at hker
-    exact hfin (Finite.of_injective _ hker)
-
-end
-
-/-! ### Conjugation equivariance -/
-
-/-- **Conjugation equivariance of the tame character** (Serre, *Local Fields*, IV §2,
-Proposition 9): conjugating `σ ∈ G_0` by `g ∈ G` acts on `tameCharacter G S σ` via the induced
-action of `g` on `ResidueField S`. -/
-@[simp]
-theorem tameCharacter_conj (g : G) (σ : ramificationGroup G S (0 : ℤ)) :
-    (tameCharacter G S (MulAut.conjNormal g σ) : ResidueField S) =
-      g • (tameCharacter G S σ : ResidueField S) := by
-  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible S
-  have hσϖ : Irreducible ((σ : G) • ϖ) := hϖ.smul (σ : G)
-  have hgϖ : Irreducible (g • ϖ) := hϖ.smul g
-  -- Write `σ ϖ = ϖ u` with `u` a unit of `S`; then `(g σ g⁻¹) (g ϖ) = (g ϖ) (g u)`.
-  set u : S := (uniformizerChangeUnit ϖ ((σ : G) • ϖ) hϖ hσϖ : S)
-  have hu : ϖ * u = (σ : G) • ϖ := mul_uniformizerChangeUnit ϖ _ hϖ hσϖ
-  have hgu : (MulAut.conjNormal g σ : G) • (g • ϖ) = g • ϖ * g • u := by
-    rw [MulAut.conjNormal_apply, mul_smul, mul_smul, inv_smul_smul, ← hu, smul_mul']
-  rw [coe_tameCharacter_of_smul_eq_mul hgϖ hgu, coe_tameCharacter_of_smul_eq_mul hϖ hu.symm,
-    ResidueField.residue_smul]
-
-/-- Conjugation by `g ∈ G` on `G_0 / G_1` corresponds under `tameCharacterGraded` to the induced
-action of `g` on `ResidueField S`. -/
-@[simp]
-theorem tameCharacterGraded_ramificationGroupGradedConj (g : G)
-    (x : RamificationGroupGraded G S (0 : ℤ)) :
-    (tameCharacterGraded G S (ramificationGroupGradedConj G S g 0 x) : ResidueField S) =
-      g • (tameCharacterGraded G S x : ResidueField S) := by
-  induction x using QuotientGroup.induction_on with
-  | _ σ =>
-    rw [ramificationGroupGradedConj_mk, tameCharacterGraded_mk, tameCharacterGraded_mk,
-      tameCharacter_conj]
-
-/-- The change unit from `ϖ` to `σ⁻¹ • ϖ` has residue equal to the inverse tame character of
-`σ`. -/
-private theorem residue_uniformizerChangeUnit_inv_smul {ϖ : S} (hϖ : Irreducible ϖ)
-    (σ : ramificationGroup G S 0) (hσϖ : Irreducible ((σ : G)⁻¹ • ϖ) := hϖ.smul _) :
-    residue S (uniformizerChangeUnit ϖ ((σ : G)⁻¹ • ϖ) hϖ hσϖ : S) =
-      (tameCharacter G S σ : ResidueField S)⁻¹ := by
-  have h1 : (tameCharacter G S σ⁻¹ : ResidueField S) =
-      residue S (uniformizerChangeUnit ϖ ((σ : G)⁻¹ • ϖ) hϖ hσϖ : S) :=
-    coe_tameCharacter_of_smul_eq_mul hϖ (by simp)
-  rw [← h1, map_inv, Units.val_inv_eq_inv_val]
-
-/-- **Conjugation action formula on positive ramification quotients** (Serre, *Local Fields*,
-IV §2, Proposition 9): in the residue coordinate determined by `ϖ`, conjugation by `σ ∈ G_0` acts
-on `G_{n+1} / G_{n+2}` as multiplication by `(tameCharacter G S σ) ^ (n + 1)`. -/
-@[simp]
-theorem ramificationGroupGradedToResidueField_conj (n : ℕ) {ϖ : S} (hϖ : Irreducible ϖ)
-    (σ : ramificationGroup G S 0) (τ : RamificationGroupGraded G S ((n : ℤ) + 1)) :
-    (ramificationGroupGradedToResidueField hϖ n
-        (ramificationGroupGradedConj G S (σ : G) ((n : ℤ) + 1) τ)).toAdd =
-      (tameCharacter G S σ : ResidueField S) ^ (n + 1) *
-        (ramificationGroupGradedToResidueField hϖ n τ).toAdd := by
-  induction τ using QuotientGroup.induction_on with
-  | _ τ =>
-    let g : G := σ
-    let ϖ' : S := g⁻¹ • ϖ
-    have hϖ' : Irreducible ϖ' := hϖ.smul g⁻¹
-    have hmove : (τ : G) • ϖ' - ϖ' ∈ maximalIdeal S ^ (n + 2) :=
-      mem_ramificationGroup_add_one_iff.mp τ.property ϖ'
-    rw [hϖ'.maximalIdeal_eq, Ideal.span_singleton_pow, Ideal.mem_span_singleton'] at hmove
-    obtain ⟨y, hy⟩ := hmove
-    -- The coordinate of `τ` at the moved uniformizer `ϖ' = g⁻¹ • ϖ` is the residue of `y`, and
-    -- `g τ g⁻¹` moves `ϖ` by `(g • y) * ϖ ^ (n + 2)`, with the same residue.
-    have hτcoord :
-        (ramificationGroupToResidueField hϖ' n τ).toAdd = residue S y := by
-      rw [ramificationGroupToResidueField_apply_of_smul_sub_eq hϖ' (by rw [← hy, mul_comm]),
-        toAdd_ofAdd]
-    have hconjMove :
-        ((MulAut.conjNormal g τ : ramificationGroup G S ((n : ℤ) + 1)) : G) • ϖ - ϖ =
-          ϖ ^ (n + 2) * (g • y) := by
-      calc
-        _ = g • ((τ : G) • ϖ' - ϖ') := by
-          simp [ϖ', MulAut.conjNormal_apply, mul_smul, smul_sub]
-        _ = g • (y * ϖ' ^ (n + 2)) := by rw [hy]
-        _ = ϖ ^ (n + 2) * (g • y) := by simp [ϖ', smul_mul', smul_pow', mul_comm]
-    have hconjCoord :
-        (ramificationGroupToResidueField hϖ n (MulAut.conjNormal g τ)).toAdd =
-          residue S (g • y) := by
-      rw [ramificationGroupToResidueField_apply_of_smul_sub_eq hϖ hconjMove, toAdd_ofAdd]
-    have hresidue : residue S (g • y) = residue S y :=
-      residue_smul_eq_of_mem_ramificationGroup_zero G S σ.property y
-    -- Changing back from `ϖ'` to `ϖ` adds the inverse tame-character factor.
-    have hchange := toAdd_ramificationGroupToResidueField_of_mul_eq hϖ hϖ'
-      (mul_uniformizerChangeUnit ϖ ϖ' hϖ hϖ') τ
-    have hτ' : (ramificationGroupToResidueField hϖ n τ).toAdd =
-        ((tameCharacter G S σ : ResidueField S) ^ (n + 1))⁻¹ *
-          (ramificationGroupToResidueField hϖ' n τ).toAdd := by
-      simpa [g, ϖ', residue_uniformizerChangeUnit_inv_smul hϖ σ hϖ'] using hchange
-    -- Combine: the conjugate coordinate at `ϖ` equals the coordinate of `τ` at `ϖ'`, which by
-    -- `hτ'` cancels the inverse tame-character factor to give `(tameCharacter G S σ) ^ (n + 1)`.
-    calc
-      (ramificationGroupGradedToResidueField hϖ n
-          (ramificationGroupGradedConj G S (σ : G) ((n : ℤ) + 1)
-            (QuotientGroup.mk τ))).toAdd
-        = (ramificationGroupToResidueField hϖ n (MulAut.conjNormal g τ)).toAdd := by
-            simp [g]
-      _ = (ramificationGroupToResidueField hϖ' n τ).toAdd := by
-            rw [hconjCoord, hresidue, hτcoord]
-      _ = (tameCharacter G S σ : ResidueField S) ^ (n + 1) *
-            (ramificationGroupGradedToResidueField hϖ n (QuotientGroup.mk τ)).toAdd := by
-            rw [ramificationGroupGradedToResidueField_mk, hτ']
-            have hne : (tameCharacter G S σ : ResidueField S) ≠ 0 := Units.ne_zero _
-            field_simp
-
-end DiscreteValuationRing
-
-end TauCeti.IsLocalRing
-
 namespace TauCeti.IsDiscreteValuationRing
 
 /-! ### Uniformizer ratios and graded homomorphisms -/
@@ -817,6 +284,494 @@ theorem ramificationGroupGradedToUnitFiltrationGraded_eq_of_irreducible (i : ℕ
   simp only [ramificationGroupGradedToUnitFiltrationGraded, QuotientGroup.lift_comp_mk']
   exact ramificationGroupToUnitFiltrationGraded_eq_of_irreducible i hϖ hϖ'
 
+end Homomorphisms
+
+end TauCeti.IsDiscreteValuationRing
+
+namespace TauCeti.IsLocalRing
+
+section DiscreteValuationRing
+
+variable {G : Type*} [Group G] {S : Type*} [CommRing S] [IsDomain S] [IsDiscreteValuationRing S]
+  [MulSemiringAction G S]
+
+/-! ### The lower index at a uniformizer -/
+
+/-- For a separable residue extension, the lower index of an element of `G_0` acting on a discrete
+valuation ring is read at a uniformizer: `i_G(σ) = v (σ π - π)`. -/
+theorem lowerIndex_eq_addVal_smul_sub (R : Type*) [CommRing R] [IsLocalRing R] [Algebra R S]
+    [IsLocalHom (algebraMap R S)] [SMulCommClass G R S]
+    [Algebra.IsSeparable (ResidueField R) (ResidueField S)] {π : S} (hπ : Irreducible π) {σ : G}
+    (hσ : σ ∈ ramificationGroup G S 0) :
+    lowerIndex S σ = IsDiscreteValuationRing.addVal S (σ • π - π) := by
+  refine (lowerIndex_le_addVal σ π).antisymm (ENat.forall_natCast_le_iff_le.mp fun m hm ↦ ?_)
+  rw [natCast_le_lowerIndex_iff_mem_ramificationGroup]
+  cases m with
+  | zero => simp [ramificationGroup_eq_top_of_le_neg_one]
+  | succ m =>
+    rw [(by push_cast; ring : ((m + 1 : ℕ) : ℤ) - 1 = m),
+      mem_ramificationGroup_natCast_iff_smul_sub_mem R hπ.maximalIdeal_eq hσ,
+      TauCeti.IsDiscreteValuationRing.mem_maximalIdeal_pow_iff_le_addVal]
+    exact hm
+
+/-! ### The tame character -/
+
+variable (G S) in
+/-- The **tame character** `G_0 →* kˣ` of a group acting on a discrete valuation ring: it sends
+`σ` to the residue of the unit `c` with `σ π = π c`, for any uniformizer `π`
+(`TauCeti.IsLocalRing.coe_tameCharacter_of_smul_eq_mul`). Its kernel contains `G_1`, with
+equality for a separable residue extension (`TauCeti.IsLocalRing.ker_tameCharacter`). -/
+noncomputable def tameCharacter : ramificationGroup G S 0 →* (ResidueField S)ˣ :=
+  (unitFiltrationGradedZeroEquivResidueFieldUnits S).toMonoidHom.comp
+    (TauCeti.IsDiscreteValuationRing.ramificationGroupToUnitFiltrationGraded 0
+      (_root_.IsDiscreteValuationRing.exists_irreducible S).choose_spec)
+
+/-- **The tame character at a uniformizer**: if `σ π = π c` for a uniformizer `π`, then the tame
+character of `σ` is the residue of `c`. In particular it does not depend on the uniformizer. -/
+theorem coe_tameCharacter_of_smul_eq_mul {π c : S} (hπ : Irreducible π)
+    {σ : ramificationGroup G S 0} (hc : (σ : G) • π = π * c) :
+    (tameCharacter G S σ : ResidueField S) = residue S c := by
+  rw [tameCharacter, MonoidHom.comp_apply,
+    TauCeti.IsDiscreteValuationRing.ramificationGroupToUnitFiltrationGraded_eq_of_irreducible
+      0 _ hπ,
+    TauCeti.IsDiscreteValuationRing.ramificationGroupToUnitFiltrationGraded_apply,
+    MulEquiv.coe_toMonoidHom, coe_unitFiltrationGradedZeroEquivResidueFieldUnits_mk]
+  congr 1
+  exact mul_left_cancel₀ hπ.ne_zero
+    ((TauCeti.IsDiscreteValuationRing.mul_coe_uniformizerRatio 0 hπ σ).trans hc)
+
+/-- The tame character of `σ` is trivial exactly when `σ π ≡ π` modulo `𝔪 ^ 2`, for any
+uniformizer `π`. -/
+theorem tameCharacter_eq_one_iff_smul_sub_mem {π : S} (hπ : Irreducible π)
+    {σ : ramificationGroup G S 0} :
+    tameCharacter G S σ = 1 ↔ (σ : G) • π - π ∈ maximalIdeal S ^ 2 := by
+  rw [tameCharacter, MonoidHom.comp_apply,
+    TauCeti.IsDiscreteValuationRing.ramificationGroupToUnitFiltrationGraded_eq_of_irreducible
+      0 _ hπ,
+    MulEquiv.coe_toMonoidHom, MulEquiv.map_eq_one_iff, ← MonoidHom.mem_ker,
+    TauCeti.IsDiscreteValuationRing.mem_ker_ramificationGroupToUnitFiltrationGraded_iff hπ]
+
+/-- The tame character is trivial on the first ramification group. -/
+theorem ramificationGroup_one_subgroupOf_le_ker_tameCharacter :
+    (ramificationGroup G S 1).subgroupOf (ramificationGroup G S 0) ≤ (tameCharacter G S).ker := by
+  intro σ hσ
+  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible S
+  rw [MonoidHom.mem_ker, tameCharacter_eq_one_iff_smul_sub_mem hπ]
+  exact (mem_ramificationGroup_natCast_iff (n := 1)).mp hσ π
+
+/-- **The kernel of the tame character is `G_1`**, viewed inside `G_0`, when the residue extension
+over a local ring `R` fixed by `G` is separable. -/
+theorem ker_tameCharacter (R : Type*) [CommRing R] [IsLocalRing R] [Algebra R S]
+    [IsLocalHom (algebraMap R S)] [SMulCommClass G R S]
+    [Algebra.IsSeparable (ResidueField R) (ResidueField S)] :
+    (tameCharacter G S).ker = (ramificationGroup G S 1).subgroupOf (ramificationGroup G S 0) := by
+  refine le_antisymm (fun σ hσ ↦ ?_) ramificationGroup_one_subgroupOf_le_ker_tameCharacter
+  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible S
+  rw [MonoidHom.mem_ker, tameCharacter_eq_one_iff_smul_sub_mem hπ] at hσ
+  exact (mem_ramificationGroup_natCast_iff_smul_sub_mem R hπ.maximalIdeal_eq σ.property
+    (n := 1)).mpr hσ
+
+variable (G S) in
+/-- The tame character on the tame quotient `G_0 / G_1`. -/
+noncomputable def tameCharacterGraded : RamificationGroupGraded G S 0 →* (ResidueField S)ˣ :=
+  (unitFiltrationGradedZeroEquivResidueFieldUnits S).toMonoidHom.comp
+    (TauCeti.IsDiscreteValuationRing.ramificationGroupGradedToUnitFiltrationGraded 0
+      (_root_.IsDiscreteValuationRing.exists_irreducible S).choose_spec)
+
+@[simp]
+theorem tameCharacterGraded_mk (σ : ramificationGroup G S 0) :
+    tameCharacterGraded G S (σ : RamificationGroupGraded G S 0) = tameCharacter G S σ :=
+  (rfl)
+
+/-- For a separable residue extension, the tame character embeds `G_0 / G_1` into `kˣ`. -/
+theorem tameCharacterGraded_injective (R : Type*) [CommRing R] [IsLocalRing R] [Algebra R S]
+    [IsLocalHom (algebraMap R S)] [SMulCommClass G R S]
+    [Algebra.IsSeparable (ResidueField R) (ResidueField S)] :
+    Function.Injective (tameCharacterGraded G S) := by
+  refine (injective_iff_map_eq_one _).mpr fun g hg ↦ ?_
+  induction g using QuotientGroup.induction_on with
+  | H σ =>
+    rw [tameCharacterGraded_mk, ← MonoidHom.mem_ker, ker_tameCharacter R] at hg
+    rwa [QuotientGroup.eq_one_iff, zero_add]
+
+/-- **The tame quotient is cyclic**: a finite `G_0 / G_1` embeds into the multiplicative group of
+the residue field, when the residue extension is separable. -/
+theorem isCyclic_ramificationGroupGraded_zero (R : Type*) [CommRing R] [IsLocalRing R]
+    [Algebra R S] [IsLocalHom (algebraMap R S)] [SMulCommClass G R S]
+    [Algebra.IsSeparable (ResidueField R) (ResidueField S)]
+    [Finite (RamificationGroupGraded G S 0)] :
+    IsCyclic (RamificationGroupGraded G S 0) :=
+  isCyclic_of_injective_ringHom ((Units.coeHom _).comp (tameCharacterGraded G S))
+    (Units.val_injective.comp (tameCharacterGraded_injective R))
+
+/-- **The order of the tame quotient is prime to the residue characteristic**: the index of
+`G_1` in `G_0` is not divisible by `p` when `G_0 / G_1` is finite and the residue extension is
+separable. The quotient embeds into `kˣ`, which has no element of order `p` when `k` has
+characteristic `p`, and for `p = 0` the statement is the nonvanishing of the index. -/
+theorem not_dvd_index_ramificationGroup_one (R : Type*) [CommRing R] [IsLocalRing R]
+    [Algebra R S] [IsLocalHom (algebraMap R S)] [SMulCommClass G R S]
+    [Algebra.IsSeparable (ResidueField R) (ResidueField S)]
+    [Finite (RamificationGroupGraded G S 0)] (p : ℕ) [CharP (ResidueField S) p] :
+    ¬ p ∣ ((ramificationGroup G S 1).subgroupOf (ramificationGroup G S 0)).index := by
+  rw [Subgroup.index, ← zero_add (1 : ℤ)]
+  rcases CharP.char_is_prime_or_zero (ResidueField S) p with hp | rfl
+  · have : Fact p.Prime := ⟨hp⟩
+    intro hdvd
+    obtain ⟨x, hx⟩ := exists_prime_orderOf_dvd_card' (G := RamificationGroupGraded G S 0) p hdvd
+    -- The image of `x` would be a primitive `p`-th root of unity in characteristic `p`.
+    have hord : orderOf ((tameCharacterGraded G S x : (ResidueField S)ˣ) : ResidueField S) = p := by
+      rw [orderOf_units, orderOf_injective _ (tameCharacterGraded_injective R) x, hx]
+    have : NeZero p := ⟨hp.ne_zero⟩
+    exact (hord ▸ IsPrimitiveRoot.orderOf _).neZero'.out (CharP.cast_eq_zero _ p)
+  · rw [zero_dvd_iff]
+    exact Nat.card_pos.ne'
+
+/-! ### Residue characteristic zero -/
+
+/-- In residue characteristic zero, a finite-order inertia element `σ ∈ G_0` that moves a
+uniformizer `ϖ` by an element of `𝔪 ^ 2` lies in wild inertia `G_1`, with no base ring or
+separability assumption. -/
+theorem mem_ramificationGroup_one_of_charZero [CharZero (ResidueField S)]
+    {ϖ : S} (hϖ : Irreducible ϖ) {σ : G} (hσ : σ ∈ ramificationGroup G S 0)
+    (hfin : IsOfFinOrder σ) (hϖ2 : σ • ϖ - ϖ ∈ maximalIdeal S ^ 2) :
+    σ ∈ ramificationGroup G S 1 := by
+  have h1 : σ ∈ (maximalIdeal S ^ 2).inertia G :=
+    mem_inertia_of_forall_mem_of_pow_mem
+      (Ideal.mem_inertia.mpr (mem_ramificationGroup_zero_iff.mp hσ))
+      (fun w hw ↦ smul_sub_mem_maximalIdeal_pow_succ_of_uniformizer hϖ.maximalIdeal_eq hϖ2
+        (fun y ↦ by simpa only [pow_one] using mem_ramificationGroup_zero_iff.mp hσ y) hw)
+      (Nat.cast_ne_zero.mpr hfin.orderOf_pos.ne')
+      (by rw [pow_orderOf_eq_one]; exact one_mem _)
+  simpa [ramificationGroup_def] using h1
+
+variable (G S) in
+/-- **In residue characteristic zero, the tame character is injective** whenever `G` acts faithfully
+on `S` and `G_0` is finite, with no base ring or separability assumption. -/
+theorem ker_tameCharacter_of_charZero [CharZero (ResidueField S)] [FaithfulSMul G S]
+    [Finite (ramificationGroup G S 0)] :
+    (tameCharacter G S).ker = ⊥ := by
+  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible S
+  rw [eq_bot_iff]
+  intro σ hσ
+  rw [MonoidHom.mem_ker, tameCharacter_eq_one_iff_smul_sub_mem hϖ] at hσ
+  have h1 : (σ : G) ∈ ramificationGroup G S 1 :=
+    mem_ramificationGroup_one_of_charZero hϖ σ.property
+      ((ramificationGroup G S 0).subtype.isOfFinOrder (isOfFinOrder_of_finite σ)) hσ
+  have : Finite (ramificationGroup G S 1) :=
+    finite_ramificationGroup_of_le (by omega : (0 : ℤ) ≤ 1)
+  rw [ramificationGroup_eq_bot_of_charZero one_pos (iInf_ramificationGroup_eq_bot G S)] at h1
+  exact Subtype.ext h1
+
+/-- **Inertia `G_0` is cyclic in residue characteristic zero**, whenever `G` acts faithfully on `S`
+and `G_0` is finite, with no base ring or separability assumption. -/
+theorem isCyclic_ramificationGroup_zero_of_charZero [CharZero (ResidueField S)] [FaithfulSMul G S]
+    [Finite (ramificationGroup G S 0)] :
+    IsCyclic (ramificationGroup G S 0) :=
+  isCyclic_of_injective_ringHom
+    ((Units.coeHom (ResidueField S)).comp (tameCharacter G S))
+    (Units.val_injective.comp
+      ((MonoidHom.ker_eq_bot_iff _).mp (ker_tameCharacter_of_charZero G S)))
+
+/-! ### The positive-depth graded embeddings -/
+
+/-- The homomorphism `G_{n+1} →* Multiplicative k` in the coordinate of the uniformizer `π`: it
+sends `σ` to the residue of the `c` with `σ π - π = π ^ (n + 2) c`
+(`TauCeti.IsLocalRing.ramificationGroupToResidueField_apply_of_smul_sub_eq`). Its kernel contains
+`G_{n+2}`, with equality for a separable residue extension
+(`TauCeti.IsLocalRing.ker_ramificationGroupToResidueField`). -/
+noncomputable def ramificationGroupToResidueField {π : S} (hπ : Irreducible π) (n : ℕ) :
+    ramificationGroup G S ((n : ℤ) + 1) →* Multiplicative (ResidueField S) :=
+  (TauCeti.IsDiscreteValuationRing.unitFiltrationGradedSuccEquivResidueFieldOfUniformizer
+      n π hπ).toMultiplicativeRight.toMonoidHom.comp
+    (TauCeti.IsDiscreteValuationRing.ramificationGroupToUnitFiltrationGraded (n + 1) hπ)
+
+/-- The positive-depth homomorphism at an element `σ` with `σ π - π = π ^ (n + 2) c` is the residue
+of `c`. -/
+theorem ramificationGroupToResidueField_apply_of_smul_sub_eq {π : S} (hπ : Irreducible π) {n : ℕ}
+    {σ : ramificationGroup G S ((n : ℤ) + 1)} {c : S} (hc : (σ : G) • π - π = π ^ (n + 2) * c) :
+    ramificationGroupToResidueField hπ n σ = Multiplicative.ofAdd (residue S c) := by
+  have h1 : ((TauCeti.IsDiscreteValuationRing.uniformizerRatio (n + 1) hπ σ : Sˣ) : S) - 1 =
+      c * π ^ (n + 1) := by
+    apply mul_left_cancel₀ hπ.ne_zero
+    rw [mul_sub, mul_one, TauCeti.IsDiscreteValuationRing.mul_coe_uniformizerRatio, hc]
+    ring
+  rw [ramificationGroupToResidueField, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    AddEquiv.toMultiplicativeRight_apply_apply,
+    TauCeti.IsDiscreteValuationRing.ramificationGroupToUnitFiltrationGraded_apply,
+    IsDiscreteValuationRing.unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_eq_residue
+      n π hπ _ c h1]
+
+/-- Expresses the positive-depth DVR coordinate `ramificationGroupToResidueField` as the evaluation
+of the canonical local-ring homomorphism `ramificationGroupToMaximalIdealGraded` at the
+uniformizer `π`. -/
+theorem toAdd_ramificationGroupToResidueField_eq_symm_ramificationGroupToMaximalIdealGraded
+    {π : S} (hπ : Irreducible π) (n : ℕ) (σ : ramificationGroup G S ((n : ℤ) + 1)) :
+    (ramificationGroupToResidueField hπ n σ).toAdd =
+      (residueFieldEquivMaximalIdealGradedOfUniformizer π hπ (n + 2)).symm
+        (Multiplicative.toAdd (ramificationGroupToMaximalIdealGraded G S n σ) π) := by
+  have hmem :
+      ((TauCeti.IsDiscreteValuationRing.uniformizerRatio (n + 1) hπ σ : Sˣ) : S) - 1 ∈
+        Ideal.span {π ^ (n + 1)} := by
+    rw [← Ideal.span_singleton_pow, ← hπ.maximalIdeal_eq, ← mem_unitFiltration_iff]
+    exact (TauCeti.IsDiscreteValuationRing.uniformizerRatio (n + 1) hπ σ).property
+  obtain ⟨y, hy⟩ := Ideal.mem_span_singleton.mp hmem
+  have hsub : (σ : G) • π - π = π ^ (n + 2) * y := by
+    rw [← TauCeti.IsDiscreteValuationRing.mul_coe_uniformizerRatio (n + 1) hπ σ,
+      ← mul_sub_one, hy]
+    ring
+  rw [ramificationGroupToResidueField_apply_of_smul_sub_eq hπ hsub, toAdd_ofAdd,
+    toAdd_ramificationGroupToMaximalIdealGraded_apply, LinearEquiv.eq_symm_apply,
+    residueFieldEquivMaximalIdealGradedOfUniformizer_mk]
+  refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
+  dsimp only
+  rw [hsub, mul_comm]
+
+/-- The positive-depth homomorphism at `σ` is trivial exactly when `σ π ≡ π` modulo
+`𝔪 ^ (n + 3)`. -/
+theorem ramificationGroupToResidueField_eq_one_iff {π : S} (hπ : Irreducible π) {n : ℕ}
+    {σ : ramificationGroup G S ((n : ℤ) + 1)} :
+    ramificationGroupToResidueField hπ n σ = 1 ↔ (σ : G) • π - π ∈ maximalIdeal S ^ (n + 3) := by
+  rw [ramificationGroupToResidueField, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    MulEquiv.map_eq_one_iff, ← MonoidHom.mem_ker,
+    TauCeti.IsDiscreteValuationRing.mem_ker_ramificationGroupToUnitFiltrationGraded_iff hπ]
+
+/-- **Changing the uniformizer** in the positive-depth homomorphism: if `π' = π a`, then the
+coordinate of `σ` at `π` is `a ^ (n + 1)` times its coordinate at `π'`, modulo `𝔪`. -/
+theorem toAdd_ramificationGroupToResidueField_of_mul_eq {π π' a : S} (hπ : Irreducible π)
+    (hπ' : Irreducible π') (ha : π * a = π') {n : ℕ} (σ : ramificationGroup G S ((n : ℤ) + 1)) :
+    (ramificationGroupToResidueField hπ n σ).toAdd =
+      residue S a ^ (n + 1) * (ramificationGroupToResidueField hπ' n σ).toAdd := by
+  have ha' : (TauCeti.uniformizerChangeUnit π π' hπ hπ' : S) = a :=
+    mul_left_cancel₀ hπ.ne_zero
+      ((TauCeti.mul_uniformizerChangeUnit π π' hπ hπ').trans ha.symm)
+  rw [ramificationGroupToResidueField, ramificationGroupToResidueField,
+    MonoidHom.comp_apply, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    MulEquiv.coe_toMonoidHom, AddEquiv.toMultiplicativeRight_apply_apply,
+    AddEquiv.toMultiplicativeRight_apply_apply, toAdd_ofAdd, toAdd_ofAdd,
+    TauCeti.IsDiscreteValuationRing.ramificationGroupToUnitFiltrationGraded_eq_of_irreducible
+      (n + 1) hπ hπ',
+    TauCeti.IsDiscreteValuationRing.unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_change
+      n π π' hπ hπ',
+    ha']
+
+/-- The positive-depth homomorphism is trivial on `G_{n+2}`. -/
+theorem ramificationGroup_add_one_subgroupOf_le_ker_ramificationGroupToResidueField {π : S}
+    (hπ : Irreducible π) (n : ℕ) :
+    (ramificationGroup G S ((n : ℤ) + 1 + 1)).subgroupOf (ramificationGroup G S ((n : ℤ) + 1)) ≤
+      (ramificationGroupToResidueField hπ n).ker := by
+  intro σ hσ
+  rw [MonoidHom.mem_ker, ramificationGroupToResidueField_eq_one_iff hπ]
+  have h := mem_ramificationGroup_iff.mp hσ π
+  rwa [(by omega : ((n : ℤ) + 1 + 1 + 1).toNat = n + 3)] at h
+
+/-- **The kernel of the positive-depth homomorphism is `G_{n+2}`**, viewed inside `G_{n+1}`, when
+the residue extension over a local ring `R` fixed by `G` is separable. -/
+theorem ker_ramificationGroupToResidueField (R : Type*) [CommRing R] [IsLocalRing R] [Algebra R S]
+    [IsLocalHom (algebraMap R S)] [SMulCommClass G R S]
+    [Algebra.IsSeparable (ResidueField R) (ResidueField S)] {π : S} (hπ : Irreducible π)
+    (n : ℕ) :
+    (ramificationGroupToResidueField hπ n).ker =
+      (ramificationGroup G S ((n : ℤ) + 1 + 1)).subgroupOf
+        (ramificationGroup G S ((n : ℤ) + 1)) := by
+  refine le_antisymm (fun σ hσ ↦ ?_)
+    (ramificationGroup_add_one_subgroupOf_le_ker_ramificationGroupToResidueField hπ n)
+  rw [MonoidHom.mem_ker, ramificationGroupToResidueField_eq_one_iff hπ] at hσ
+  rw [Subgroup.mem_subgroupOf, (by push_cast; ring : (n : ℤ) + 1 + 1 = (n + 2 : ℕ)),
+    mem_ramificationGroup_natCast_iff_smul_sub_mem R hπ.maximalIdeal_eq
+      (ramificationGroup_antitone G S (by omega) σ.property)]
+  exact hσ
+
+/-- The positive-depth homomorphism on the graded piece `G_{n+1} / G_{n+2}`. -/
+noncomputable def ramificationGroupGradedToResidueField {π : S} (hπ : Irreducible π) (n : ℕ) :
+    RamificationGroupGraded G S ((n : ℤ) + 1) →* Multiplicative (ResidueField S) :=
+  (TauCeti.IsDiscreteValuationRing.unitFiltrationGradedSuccEquivResidueFieldOfUniformizer
+      n π hπ).toMultiplicativeRight.toMonoidHom.comp
+    (TauCeti.IsDiscreteValuationRing.ramificationGroupGradedToUnitFiltrationGraded (n + 1) hπ)
+
+@[simp]
+theorem ramificationGroupGradedToResidueField_mk {π : S} (hπ : Irreducible π) (n : ℕ)
+    (σ : ramificationGroup G S ((n : ℤ) + 1)) :
+    ramificationGroupGradedToResidueField hπ n (σ : RamificationGroupGraded G S ((n : ℤ) + 1)) =
+      ramificationGroupToResidueField hπ n σ :=
+  (rfl)
+
+/-- Expresses the positive-depth graded DVR coordinate `ramificationGroupGradedToResidueField` as
+the evaluation of the canonical graded local-ring homomorphism
+`ramificationGroupGradedToMaximalIdealGraded` at the uniformizer `π`. -/
+theorem
+    toAdd_ramificationGroupGradedToResidueField_eq_symm_ramificationGroupGradedToMaximalIdealGraded
+    {π : S} (hπ : Irreducible π) (n : ℕ) (τ : RamificationGroupGraded G S ((n : ℤ) + 1)) :
+    (ramificationGroupGradedToResidueField hπ n τ).toAdd =
+      (residueFieldEquivMaximalIdealGradedOfUniformizer π hπ (n + 2)).symm
+        (Multiplicative.toAdd (ramificationGroupGradedToMaximalIdealGraded G S n τ) π) := by
+  induction τ using QuotientGroup.induction_on with
+  | _ σ =>
+    rw [ramificationGroupGradedToResidueField_mk, ramificationGroupGradedToMaximalIdealGraded_mk]
+    exact toAdd_ramificationGroupToResidueField_eq_symm_ramificationGroupToMaximalIdealGraded
+      hπ n σ
+
+/-- For a separable residue extension, the positive-depth graded piece `G_{n+1} / G_{n+2}` embeds
+into the additive group of the residue field. -/
+theorem ramificationGroupGradedToResidueField_injective (R : Type*) [CommRing R] [IsLocalRing R]
+    [Algebra R S] [IsLocalHom (algebraMap R S)] [SMulCommClass G R S]
+    [Algebra.IsSeparable (ResidueField R) (ResidueField S)] {π : S} (hπ : Irreducible π)
+    (n : ℕ) : Function.Injective (ramificationGroupGradedToResidueField (G := G) hπ n) := by
+  refine (injective_iff_map_eq_one _).mpr fun g hg ↦ ?_
+  induction g using QuotientGroup.induction_on with
+  | H σ =>
+    rw [ramificationGroupGradedToResidueField_mk, ← MonoidHom.mem_ker,
+      ker_ramificationGroupToResidueField R hπ n] at hg
+    rwa [QuotientGroup.eq_one_iff]
+
+section
+
+variable (R : Type*) [CommRing R] [IsLocalRing R] [Algebra R S] [IsLocalHom (algebraMap R S)]
+  [SMulCommClass G R S] [Algebra.IsSeparable (ResidueField R) (ResidueField S)]
+variable (G S)
+include R
+
+/-- When the residue extension is separable, the order of the tame quotient `G_0 / G_1` divides
+`#(ResidueField S) - 1`. -/
+theorem card_ramificationGroupGraded_zero_dvd_card_residueField_sub_one :
+    Nat.card (RamificationGroupGraded G S 0) ∣ Nat.card (ResidueField S) - 1 := by
+  rw [← Nat.card_units]
+  exact Subgroup.card_dvd_of_injective _ (tameCharacterGraded_injective R)
+
+/-- **Wild inertia is trivial if and only if `p` does not divide `#G_0`** when `ResidueField S` is
+finite (the tamely ramified case), without assuming `G_0` is finite. -/
+theorem ramificationGroup_one_eq_bot_iff_not_dvd_card_ramificationGroup_zero_of_finite_residueField
+    (p : ℕ) [Fact p.Prime] [CharP (ResidueField S) p] [Finite (ResidueField S)]
+    [FaithfulSMul G S] :
+    ramificationGroup G S 1 = ⊥ ↔ ¬ p ∣ Nat.card (ramificationGroup G S 0) := by
+  by_cases hfin : Finite (ramificationGroup G S 0)
+  · exact ramificationGroup_one_eq_bot_iff_not_dvd_natCard p
+      (not_dvd_index_ramificationGroup_one R p)
+  · have hinf := not_finite_iff_infinite.mp hfin
+    rw [Nat.card_eq_zero_of_infinite]
+    simp only [dvd_zero, not_true_eq_false, iff_false]
+    intro h
+    have hker := ker_tameCharacter R (G := G) (S := S)
+    rw [h, Subgroup.bot_subgroupOf, MonoidHom.ker_eq_bot_iff] at hker
+    exact hfin (Finite.of_injective _ hker)
+
+end
+
+/-! ### Conjugation equivariance -/
+
+/-- **Conjugation equivariance of the tame character** (Serre, *Local Fields*, IV §2,
+Proposition 9): conjugating `σ ∈ G_0` by `g ∈ G` acts on `tameCharacter G S σ` via the induced
+action of `g` on `ResidueField S`. -/
+@[simp]
+theorem tameCharacter_conj (g : G) (σ : ramificationGroup G S (0 : ℤ)) :
+    (tameCharacter G S (MulAut.conjNormal g σ) : ResidueField S) =
+      g • (tameCharacter G S σ : ResidueField S) := by
+  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible S
+  have hσϖ : Irreducible ((σ : G) • ϖ) := hϖ.smul (σ : G)
+  have hgϖ : Irreducible (g • ϖ) := hϖ.smul g
+  -- Write `σ ϖ = ϖ u` with `u` a unit of `S`; then `(g σ g⁻¹) (g ϖ) = (g ϖ) (g u)`.
+  set u : S := (uniformizerChangeUnit ϖ ((σ : G) • ϖ) hϖ hσϖ : S)
+  have hu : ϖ * u = (σ : G) • ϖ := mul_uniformizerChangeUnit ϖ _ hϖ hσϖ
+  have hgu : (MulAut.conjNormal g σ : G) • (g • ϖ) = g • ϖ * g • u := by
+    rw [MulAut.conjNormal_apply, mul_smul, mul_smul, inv_smul_smul, ← hu, smul_mul']
+  rw [coe_tameCharacter_of_smul_eq_mul hgϖ hgu, coe_tameCharacter_of_smul_eq_mul hϖ hu.symm,
+    ResidueField.residue_smul]
+
+/-- Conjugation by `g ∈ G` on `G_0 / G_1` corresponds under `tameCharacterGraded` to the induced
+action of `g` on `ResidueField S`. -/
+@[simp]
+theorem tameCharacterGraded_ramificationGroupGradedConj (g : G)
+    (x : RamificationGroupGraded G S (0 : ℤ)) :
+    (tameCharacterGraded G S (ramificationGroupGradedConj G S g 0 x) : ResidueField S) =
+      g • (tameCharacterGraded G S x : ResidueField S) := by
+  induction x using QuotientGroup.induction_on with
+  | _ σ =>
+    rw [ramificationGroupGradedConj_mk, tameCharacterGraded_mk, tameCharacterGraded_mk,
+      tameCharacter_conj]
+
+/-- The change unit from `ϖ` to `σ⁻¹ • ϖ` has residue equal to the inverse tame character of
+`σ`. -/
+private theorem residue_uniformizerChangeUnit_inv_smul {ϖ : S} (hϖ : Irreducible ϖ)
+    (σ : ramificationGroup G S 0) (hσϖ : Irreducible ((σ : G)⁻¹ • ϖ) := hϖ.smul _) :
+    residue S (uniformizerChangeUnit ϖ ((σ : G)⁻¹ • ϖ) hϖ hσϖ : S) =
+      (tameCharacter G S σ : ResidueField S)⁻¹ := by
+  have h1 : (tameCharacter G S σ⁻¹ : ResidueField S) =
+      residue S (uniformizerChangeUnit ϖ ((σ : G)⁻¹ • ϖ) hϖ hσϖ : S) :=
+    coe_tameCharacter_of_smul_eq_mul hϖ (by simp)
+  rw [← h1, map_inv, Units.val_inv_eq_inv_val]
+
+/-- **Conjugation action formula on positive ramification quotients** (Serre, *Local Fields*,
+IV §2, Proposition 9): in the residue coordinate determined by `ϖ`, conjugation by `σ ∈ G_0` acts
+on `G_{n+1} / G_{n+2}` as multiplication by `(tameCharacter G S σ) ^ (n + 1)`. -/
+@[simp]
+theorem ramificationGroupGradedToResidueField_conj (n : ℕ) {ϖ : S} (hϖ : Irreducible ϖ)
+    (σ : ramificationGroup G S 0) (τ : RamificationGroupGraded G S ((n : ℤ) + 1)) :
+    (ramificationGroupGradedToResidueField hϖ n
+        (ramificationGroupGradedConj G S (σ : G) ((n : ℤ) + 1) τ)).toAdd =
+      (tameCharacter G S σ : ResidueField S) ^ (n + 1) *
+        (ramificationGroupGradedToResidueField hϖ n τ).toAdd := by
+  induction τ using QuotientGroup.induction_on with
+  | _ τ =>
+    let g : G := σ
+    let ϖ' : S := g⁻¹ • ϖ
+    have hϖ' : Irreducible ϖ' := hϖ.smul g⁻¹
+    have hmove : (τ : G) • ϖ' - ϖ' ∈ maximalIdeal S ^ (n + 2) :=
+      mem_ramificationGroup_add_one_iff.mp τ.property ϖ'
+    rw [hϖ'.maximalIdeal_eq, Ideal.span_singleton_pow, Ideal.mem_span_singleton'] at hmove
+    obtain ⟨y, hy⟩ := hmove
+    -- The coordinate of `τ` at the moved uniformizer `ϖ' = g⁻¹ • ϖ` is the residue of `y`, and
+    -- `g τ g⁻¹` moves `ϖ` by `(g • y) * ϖ ^ (n + 2)`, with the same residue.
+    have hτcoord :
+        (ramificationGroupToResidueField hϖ' n τ).toAdd = residue S y := by
+      rw [ramificationGroupToResidueField_apply_of_smul_sub_eq hϖ' (by rw [← hy, mul_comm]),
+        toAdd_ofAdd]
+    have hconjMove :
+        ((MulAut.conjNormal g τ : ramificationGroup G S ((n : ℤ) + 1)) : G) • ϖ - ϖ =
+          ϖ ^ (n + 2) * (g • y) := by
+      calc
+        _ = g • ((τ : G) • ϖ' - ϖ') := by
+          simp [ϖ', MulAut.conjNormal_apply, mul_smul, smul_sub]
+        _ = g • (y * ϖ' ^ (n + 2)) := by rw [hy]
+        _ = ϖ ^ (n + 2) * (g • y) := by simp [ϖ', smul_mul', smul_pow', mul_comm]
+    have hconjCoord :
+        (ramificationGroupToResidueField hϖ n (MulAut.conjNormal g τ)).toAdd =
+          residue S (g • y) := by
+      rw [ramificationGroupToResidueField_apply_of_smul_sub_eq hϖ hconjMove, toAdd_ofAdd]
+    have hresidue : residue S (g • y) = residue S y :=
+      residue_smul_eq_of_mem_ramificationGroup_zero G S σ.property y
+    -- Changing back from `ϖ'` to `ϖ` adds the inverse tame-character factor.
+    have hchange := toAdd_ramificationGroupToResidueField_of_mul_eq hϖ hϖ'
+      (mul_uniformizerChangeUnit ϖ ϖ' hϖ hϖ') τ
+    have hτ' : (ramificationGroupToResidueField hϖ n τ).toAdd =
+        ((tameCharacter G S σ : ResidueField S) ^ (n + 1))⁻¹ *
+          (ramificationGroupToResidueField hϖ' n τ).toAdd := by
+      simpa [g, ϖ', residue_uniformizerChangeUnit_inv_smul hϖ σ hϖ'] using hchange
+    -- Combine: the conjugate coordinate at `ϖ` equals the coordinate of `τ` at `ϖ'`, which by
+    -- `hτ'` cancels the inverse tame-character factor to give `(tameCharacter G S σ) ^ (n + 1)`.
+    calc
+      (ramificationGroupGradedToResidueField hϖ n
+          (ramificationGroupGradedConj G S (σ : G) ((n : ℤ) + 1)
+            (QuotientGroup.mk τ))).toAdd
+        = (ramificationGroupToResidueField hϖ n (MulAut.conjNormal g τ)).toAdd := by
+            simp [g]
+      _ = (ramificationGroupToResidueField hϖ' n τ).toAdd := by
+            rw [hconjCoord, hresidue, hτcoord]
+      _ = (tameCharacter G S σ : ResidueField S) ^ (n + 1) *
+            (ramificationGroupGradedToResidueField hϖ n (QuotientGroup.mk τ)).toAdd := by
+            rw [ramificationGroupGradedToResidueField_mk, hτ']
+            have hne : (tameCharacter G S σ : ResidueField S) ≠ 0 := Units.ne_zero _
+            field_simp
+
+end DiscreteValuationRing
+
+end TauCeti.IsLocalRing
+
+namespace TauCeti.IsDiscreteValuationRing
+
+section Compatibility
+
+variable {G : Type*} [Group G] {B : Type*} [CommRing B] [IsDomain B]
+  [_root_.IsDiscreteValuationRing B] [MulSemiringAction G B]
+
 /-! ### Compatibility with the local-ring tame character and residue coordinates -/
 
 /-- Composing `ramificationGroupToUnitFiltrationGraded 0 hϖ` with
@@ -826,11 +781,8 @@ theorem unitFiltrationGradedZeroEquivResidueFieldUnits_ramificationGroupToUnitFi
     unitFiltrationGradedZeroEquivResidueFieldUnits B
         (ramificationGroupToUnitFiltrationGraded 0 hϖ σ) =
       TauCeti.IsLocalRing.tameCharacter G B σ := by
-  ext
-  rw [ramificationGroupToUnitFiltrationGraded_apply (i := 0),
-    coe_unitFiltrationGradedZeroEquivResidueFieldUnits_mk]
-  exact (coe_tameCharacter_of_smul_eq_mul hϖ
-    (mul_coe_uniformizerRatio 0 hϖ σ).symm).symm
+  rw [TauCeti.IsLocalRing.tameCharacter, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    ramificationGroupToUnitFiltrationGraded_eq_of_irreducible 0 hϖ _]
 
 /-- Composing `ramificationGroupGradedToUnitFiltrationGraded 0 hϖ` with
 `unitFiltrationGradedZeroEquivResidueFieldUnits` recovers
@@ -841,12 +793,8 @@ theorem
     unitFiltrationGradedZeroEquivResidueFieldUnits B
         (ramificationGroupGradedToUnitFiltrationGraded 0 hϖ τ) =
       TauCeti.IsLocalRing.tameCharacterGraded G B τ := by
-  induction τ using QuotientGroup.induction_on with
-  | _ σ =>
-    rw [ramificationGroupGradedToUnitFiltrationGraded_mk,
-      ← ramificationGroupToUnitFiltrationGraded_apply,
-      unitFiltrationGradedZeroEquivResidueFieldUnits_ramificationGroupToUnitFiltrationGraded,
-      TauCeti.IsLocalRing.tameCharacterGraded_mk]
+  rw [TauCeti.IsLocalRing.tameCharacterGraded, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    ramificationGroupGradedToUnitFiltrationGraded_eq_of_irreducible 0 hϖ _]
 
 /-- Composing `ramificationGroupGradedToUnitFiltrationGraded (n + 1) hπ` with the uniformizer
 coordinate `unitFiltrationGradedSuccEquivResidueFieldOfUniformizer n π hπ` recovers
@@ -857,25 +805,10 @@ unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_ramificationGroupGradedTo
     (τ : RamificationGroupGraded G B ((n : ℤ) + 1)) :
     unitFiltrationGradedSuccEquivResidueFieldOfUniformizer n π hπ
         (Additive.ofMul (ramificationGroupGradedToUnitFiltrationGraded (n + 1) hπ τ)) =
-      (TauCeti.IsLocalRing.ramificationGroupGradedToResidueField hπ n τ).toAdd := by
-  induction τ using QuotientGroup.induction_on with
-  | _ σ =>
-    have hdiv : π ^ (n + 2) ∣ (σ : G) • π - π := by
-      have h := mem_ramificationGroup_iff.mp σ.property π
-      rwa [(by omega : ((n : ℤ) + 1 + 1).toNat = n + 2), hπ.maximalIdeal_eq,
-        Ideal.span_singleton_pow, Ideal.mem_span_singleton] at h
-    obtain ⟨y, hy⟩ := hdiv
-    have h1 : ((uniformizerRatio (n + 1) hπ σ : Bˣ) : B) - 1 = y * π ^ (n + 1) := by
-      apply mul_right_cancel₀ hπ.ne_zero
-      rw [sub_mul, one_mul, mul_comm _ π, mul_coe_uniformizerRatio, hy]
-      ring
-    rw [ramificationGroupGradedToUnitFiltrationGraded_mk,
-      unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_eq_residue n π hπ _ y h1,
-      TauCeti.IsLocalRing.ramificationGroupGradedToResidueField_mk,
-      TauCeti.IsLocalRing.ramificationGroupToResidueField_apply_of_smul_sub_eq hπ hy,
-      toAdd_ofAdd]
+      (TauCeti.IsLocalRing.ramificationGroupGradedToResidueField hπ n τ).toAdd :=
+  (rfl)
 
-end Homomorphisms
+end Compatibility
 
 /-! ### Separable residue extensions: kernel exactness and injectivity -/
 

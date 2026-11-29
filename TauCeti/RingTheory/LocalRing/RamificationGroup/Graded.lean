@@ -9,10 +9,6 @@ public import Mathlib.FieldTheory.Separable
 public import Mathlib.GroupTheory.Sylow
 public import TauCeti.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.LocalRing.RamificationGroup.Basic
-import Mathlib.RingTheory.IntegralDomain
-import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
-import TauCeti.Algebra.Group.Action.MulDistribMulAction
-import TauCeti.RingTheory.DiscreteValuationRing.Uniformizer
 import TauCeti.RingTheory.LocalRing.Inertia
 
 /-!
