@@ -85,7 +85,7 @@ private theorem val_zpow_smul_val_zpow_smul (m n : ℤ) (x : B) :
   rw [smul_smul, ← Units.val_mul, ← zpow_add]
 
 /-- The quasi-commutation of `y` with the other-coordinate monomials, for integer powers. -/
-private theorem val_zpow_mul_monomial (M : BasedChart u Λ B) (k : I) {y : Bˣ}
+theorem val_zpow_mul_monomial (M : BasedChart u Λ B) (k : I) {y : Bˣ}
     (hy : ∀ a : I →₀ ℤ, a k = 0 → y * M.monomial a =
       Units.map (algebraMap R B) (u ^ (2 * Λ' (Finsupp.single k 1) a)) * (M.monomial a * y))
     {a : I →₀ ℤ} (ha : a k = 0) (n : ℤ) :
