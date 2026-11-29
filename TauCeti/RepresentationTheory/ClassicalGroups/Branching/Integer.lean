@@ -54,7 +54,6 @@ theorem mem_interlacingDefectSet :
       v ≤ min (lam i.castSucc) (lam i.succ + ∑ j : Fin m, (sigma j - lam j.succ)) := by
   simp only [interlacingDefectSet, mem_erase, mem_Icc]
 
-@[simp]
 theorem sigma_notMem_interlacingDefectSet : sigma i ∉ interlacingDefectSet m lam sigma i := by
   simp
 
