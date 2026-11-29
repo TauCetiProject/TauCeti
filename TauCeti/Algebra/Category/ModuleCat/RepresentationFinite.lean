@@ -19,7 +19,6 @@ import TauCeti.Algebra.Category.ModuleCat.Indecomposable
 import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 import TauCeti.CategoryTheory.Skeletal
 import TauCeti.RingTheory.Semisimple.RegularIsotypicComponent
-import Mathlib.RingTheory.Artinian.Module
 
 /-!
 # Representation-finite rings

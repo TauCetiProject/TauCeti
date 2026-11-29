@@ -91,8 +91,8 @@ theorem equivWeaklyConnectedComponentOfIsSemisimpleRing_apply
 theorem equivWeaklyConnectedComponentOfIsSemisimpleRing_symm_mk
     (P : ObjectProperty (ModuleCat.{w} A)) (a : IrreducibleMorphismQuiver R P) :
     (equivWeaklyConnectedComponentOfIsSemisimpleRing R P).symm
-      (Quiver.WeaklyConnectedComponent.mk (ValuedQuiver.of a)) = a :=
-  (equivWeaklyConnectedComponentOfIsSemisimpleRing R P).symm_apply_apply a
+      (Quiver.WeaklyConnectedComponent.mk (ValuedQuiver.of a)) = a := by
+  rw [← equivWeaklyConnectedComponentOfIsSemisimpleRing_apply, Equiv.symm_apply_apply]
 
 /-- For fields `k` and `ℓ` that are algebras over a commutative ring `R`, the valued
 Auslander–Reiten quiver of `k × ℓ` over `R` has exactly two weak components. -/
