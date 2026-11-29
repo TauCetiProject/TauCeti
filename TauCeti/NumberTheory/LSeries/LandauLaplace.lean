@@ -135,23 +135,32 @@ theorem integrableOn_summatory_comp_exp_iff (hc : ∀ n, 0 ≤ c n) (hσ : 0 < �
   rw [hfinite]
   simp only [hterm, tsum_eNorm_ne_top_iff_summable_norm, summable_norm_iff, LSeriesSummable]
 
-/-- The infimum of the positive real Laplace integrability parameters is the positive
-abscissa of absolute convergence. Convergence at the infimum is allowed. -/
+/-- The infimum of the real Laplace integrability parameters is the positive abscissa of
+absolute convergence. Convergence at the infimum is allowed. -/
 theorem sInf_integrableOn_summatory_comp_exp (hc : ∀ n, 0 ≤ c n) (hσa : 0 < σa)
     (habsc : LSeries.abscissaOfAbsConv (fun n ↦ (c n : ℂ)) = (σa : EReal)) :
-    sInf {x : ℝ | 0 < x ∧ IntegrableOn (fun t : ℝ ↦ Complex.exp (-(x : ℂ) * t) *
+    sInf {x : ℝ | IntegrableOn (fun t : ℝ ↦ Complex.exp (-(x : ℂ) * t) *
       ((summatory id (Function.update c 0 0) (Real.exp t) : ℝ) : ℂ)) (Ioi 0)} = σa := by
-  let S := {x : ℝ | 0 < x ∧ IntegrableOn (fun t : ℝ ↦ Complex.exp (-(x : ℂ) * t) *
+  let S := {x : ℝ | IntegrableOn (fun t : ℝ ↦ Complex.exp (-(x : ℂ) * t) *
     ((summatory id (Function.update c 0 0) (Real.exp t) : ℝ) : ℂ)) (Ioi 0)}
   have hupper : Ioi σa ⊆ S := by
     intro x hx
-    refine ⟨hσa.trans hx, (integrableOn_summatory_comp_exp_iff hc (hσa.trans hx)).mpr ?_⟩
+    refine (integrableOn_summatory_comp_exp_iff hc (hσa.trans hx)).mpr ?_
     apply LSeriesSummable_of_abscissaOfAbsConv_lt_re
     simpa only [habsc, Complex.ofReal_re, EReal.coe_lt_coe_iff, mem_Ioi] using hx
+  -- Convergence at any real parameter propagates to the positive parameter `max x (σa / 2)`.
   have hlower : S ⊆ Ici σa := by
     intro x hx
-    have h := ((integrableOn_summatory_comp_exp_iff hc hx.1).mp hx.2).abscissaOfAbsConv_le
-    simpa only [habsc, Complex.ofReal_re, EReal.coe_le_coe_iff, mem_Ici] using h
+    have hy : 0 < max x (σa / 2) := lt_max_of_lt_right (half_pos hσa)
+    have hL : HasLaplace (fun t ↦ ((summatory id (Function.update c 0 0) (Real.exp t) : ℝ) : ℂ))
+        x _ := hasLaplace_iff.mpr ⟨by simp only [smul_eq_mul]; exact hx, rfl⟩
+    have hint := hL.integrableOn_of_re_le (s := (max x (σa / 2) : ℝ)) (by simp)
+    have h := ((integrableOn_summatory_comp_exp_iff hc hy).mp
+      (by simpa only [smul_eq_mul] using hint)).abscissaOfAbsConv_le
+    rw [habsc, Complex.ofReal_re, EReal.coe_le_coe_iff] at h
+    rcases le_max_iff.mp h with h | h
+    · exact h
+    · linarith
   have hbdd : BddBelow S := ⟨σa, hlower⟩
   refine le_antisymm (le_of_forall_gt_imp_ge_of_dense fun x hx ↦ csInf_le hbdd (hupper hx)) ?_
   exact le_csInf (nonempty_Ioi.mono hupper) hlower
