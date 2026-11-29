@@ -485,8 +485,7 @@ theorem comap_pow_smul_top_le (hf : (r • ⊤ : Submodule R M).comap f ≤ r �
     have hfx : f x ∈ (r • ⊤ : Submodule R M) := (mem_smul_pointwise_iff_exists _ _ _).mpr
       ⟨r ^ n • y, trivial, by rw [← hy, pow_succ', mul_smul]⟩
     obtain ⟨x', -, rfl⟩ := (mem_smul_pointwise_iff_exists _ _ _).mp (hf hfx)
-    have hx' : f x' = r ^ n • y := hM <| by
-      beta_reduce
+    have hx' : f x' = r ^ n • y := hM.eq_iff.mp <| by
       rw [← map_smul, ← hy, pow_succ', mul_smul]
     obtain ⟨z, -, hz⟩ := (mem_smul_pointwise_iff_exists _ _ _).mp <| ih <|
       mem_comap.mpr <| (mem_smul_pointwise_iff_exists _ _ _).mpr ⟨y, trivial, hx'.symm⟩
@@ -528,7 +527,7 @@ theorem bijective_smul_quotient_range_sup_iInf (hf : Bijective (QuotSMulTop.map 
       (QuotSMulTop.map_injective_iff_comap_smul_top_le.mp hf.1) hfa
     obtain ⟨d', hd', rfl⟩ := (mem_smul_pointwise_iff_exists _ _ _).mp
       (hM.smul_iInf_pow_smul_top.ge hd)
-    have hx' : x = f a' + d' := hM (by beta_reduce; rw [smul_add, ← map_smul, had])
+    have hx' : x = f a' + d' := hM.eq_iff.mp (by rw [smul_add, ← map_smul, had])
     exact hx' ▸ add_mem_sup (LinearMap.mem_range_self f a') hd'
   · -- Every class is `r` times a class, since `range f + r M = M`.
     exact surjective_smul_quotient_of_sup_smul_top_eq_top

@@ -68,7 +68,7 @@ theorem smulPowQuotientMap_semiconj (f : M →ₛₗ[σ] M) (ha : σ a = a) (i :
 /-- A bijective endomorphism is bijective on each graded piece for a fixed scalar. -/
 theorem bijective_smulPowGraded (hf : Bijective f) (ha : σ a = a) (i : ℕ) :
     Bijective (f.smulPowGraded ha i) := by
-  rw [smulPowGraded]
+  rw [smulPowGraded_eq_subquotientMap]
   apply bijective_subquotientMap _ _ _ _ (f.surjOn_smul_top_of_fixed hf.2 (by simp [ha]))
   intro x _ hx
   obtain ⟨y, hy, hyf⟩ := f.surjOn_smul_top_of_fixed hf.2 (a := a ^ (i + 1)) (by simp [ha]) hx
