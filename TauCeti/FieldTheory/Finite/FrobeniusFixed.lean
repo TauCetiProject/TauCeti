@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Finite.GaloisField
+import Mathlib.FieldTheory.Finite.Extension
+import TauCeti.Algebra.GroupWithZero.Units.Finite
 
 /-!
 # The fixed points of the `q`-power map over a finite field
@@ -16,8 +18,9 @@ element of `L` is fixed by the `q`-power map exactly when it comes from `K`:
 `a ^ q = a ↔ a ∈ Set.range (algebraMap K L)`.
 
 So an element outside `K` is moved by the map, and for any such domain `L` it stays outside `K`.
-In a quadratic extension the map is moreover an involution, since `L` then has `q²` elements, and
-it therefore exchanges the two roots of the minimal polynomial of such an element. Those
+In a quadratic extension, and more generally in any reduced `K`-algebra of dimension at most two,
+the map is moreover an involution, and in a quadratic extension it therefore exchanges the two
+roots of the minimal polynomial of an element outside `K`. Those
 statements are what the elliptic conjugacy classes of `GL₂(𝔽_q)` are read off from.
 
 ## Main results
@@ -29,10 +32,11 @@ statements are what the elliptic conjugacy classes of `GL₂(𝔽_q)` are read o
 * `Ideal.exists_natCast_sub_mem_of_pow_sub_self_mem`: its case `K = 𝔽_p` read modulo a prime
   ideal `I` with `R ⧸ I` of characteristic `p`: if `x ^ p - x ∈ I`, then `x` is congruent modulo
   `I` to a natural number.
-* `TauCeti.FiniteField.pow_natCard_pow_natCard`: in a quadratic extension the `q`-power map is an
-  involution. `TauCeti.FiniteField.pow_natCard_ne` and
+* `TauCeti.FiniteField.pow_natCard_pow_natCard`: in a reduced `K`-algebra of dimension at most
+  two, such as a quadratic extension, the `q`-power map is an involution.
+  `TauCeti.FiniteField.pow_natCard_ne` and
   `TauCeti.FiniteField.pow_natCard_notMem_range_algebraMap` say that an element outside `K` is
-  moved by the map and stays outside `K`; neither needs the quadratic hypothesis.
+  moved by the map and stays outside `K`; neither needs a dimension hypothesis.
 * `TauCeti.FiniteField.pow_card_eq_neg_sub_of_notMem_range_algebraMap`: the `q`-power map sends a
   root outside `K` of a monic quadratic over `K` to the other root, and
   `TauCeti.FiniteField.pow_card_eq_neg_sub_of_not_exists_root` its form for a monic quadratic over
@@ -143,67 +147,93 @@ theorem pow_natCard_ne {a : L} (ha : a ∉ Set.range (algebraMap K L)) : a ^ Nat
     rw [Nat.card_eq_zero_of_infinite, pow_zero]
     exact fun h => ha ⟨1, by rw [map_one, h]⟩
 
-omit [IsDomain L] in
-/-- **A unit of the base field is fixed by the `q`-power map**, as an equality in `Lˣ`. -/
-theorem units_map_algebraMap_pow_natCard (a : Kˣ) :
-    Units.map (algebraMap K L : K →* L) a ^ Nat.card K = Units.map (algebraMap K L : K →* L) a := by
-  let _ := Fintype.ofFinite K
-  refine Units.ext ?_
-  rw [Units.val_pow_eq_pow_val, Nat.card_eq_fintype_card]
-  simp only [Units.coe_map, MonoidHom.coe_ofClass, ← map_pow, FiniteField.pow_card]
-
 end Finite
 
-/-! ### Quadratic extensions -/
+/-- **A unit of the base field is fixed by the `q`-power map**, as an equality in `Lˣ`. The base
+need only be a finite semifield and `L` any semiring over it. -/
+theorem units_map_algebraMap_pow_natCard {K L : Type*} [Semifield K] [Finite K] [Semiring L]
+    [Algebra K L] (a : Kˣ) :
+    Units.map (algebraMap K L : K →* L) a ^ Nat.card K = Units.map (algebraMap K L : K →* L) a := by
+  refine Units.ext ?_
+  rw [Units.val_pow_eq_pow_val]
+  simp only [Units.coe_map, MonoidHom.coe_ofClass, ← map_pow, TauCeti.pow_natCard]
 
-section Quadratic
+/-! ### Algebras of dimension at most two -/
+
+section RankTwo
 
 variable {K L : Type*} [Field K] [Finite K]
 
-section DivisionRing
+section Ring
 
-variable [DivisionRing L] [Algebra K L] [Algebra.IsQuadraticExtension K L]
+variable [Ring L] [IsReduced L] [Algebra K L] [Module.Finite K L]
 
-/-- **In a quadratic extension of a field with `q` elements the `q`-power map is an involution**:
-`L` has `q²` elements, so `a ^ (q²) = a`.
+/-- **In a reduced algebra of dimension at most two over a field with `q` elements the `q`-power
+map is an involution**: `a ^ (q²) = a`. This covers a quadratic extension, which has `q²`
+elements, and also the split algebra `K × K`.
+
+The minimal polynomial of `a` over `K` has degree at most two, and it is squarefree because `L` is
+reduced (`minpoly.isRadical`). Each irreducible polynomial of degree one or two divides
+`X ^ (q²) - X`, so the minimal polynomial does too.
 
 This is deliberately not a simp lemma: in a context with a `Fintype K` instance, `Nat.card K`
 is not in simp normal form. -/
-theorem pow_natCard_pow_natCard (a : L) :
+theorem pow_natCard_pow_natCard (h : Module.finrank K L ≤ 2) (a : L) :
     (a ^ Nat.card K) ^ Nat.card K = a := by
-  have h2 := Algebra.IsQuadraticExtension.finrank_eq_two K L
-  have : Finite L := Module.finite_of_finite K
-  let _ := Fintype.ofFinite L
-  have hcard : Nat.card L = Nat.card K ^ 2 := by
-    rw [Module.natCard_eq_pow_finrank (K := K) (V := L), h2]
-  rw [← pow_mul, ← pow_two, ← hcard, Nat.card_eq_fintype_card]
-  exact _root_.FiniteField.pow_card a
+  nontriviality L
+  have hirr : ∀ f : K[X], Irreducible f → f.natDegree ≤ 2 →
+      f ∣ X ^ Nat.card K ^ 2 - X := fun f hf hdeg ↦ by
+    refine hf.natDegree_dvd_iff_dvd_X_pow_card_pow_sub_X.mp ?_
+    have := hf.natDegree_pos
+    interval_cases f.natDegree <;> norm_num
+  have hdeg : (minpoly K a).natDegree ≤ 2 := (minpoly.natDegree_le a).trans h
+  have hdvd : minpoly K a ∣ X ^ Nat.card K ^ 2 - X := by
+    by_cases hi : Irreducible (minpoly K a)
+    · exact hirr _ hi hdeg
+    -- A reducible minimal polynomial of degree at most two is a product of two linear factors,
+    -- and it divides the square of `X ^ (q²) - X`, hence `X ^ (q²) - X` itself.
+    have hmon := minpoly.monic (IsIntegral.of_finite K a)
+    obtain ⟨f, g, hfg, hf, hg⟩ : ∃ f g : K[X], minpoly K a = f * g ∧ ¬IsUnit f ∧ ¬IsUnit g := by
+      simp only [irreducible_iff, not_and, not_forall, not_or, exists_prop] at hi
+      simpa [and_assoc] using hi (minpoly.not_isUnit K a)
+    have hf1 := natDegree_pos_of_not_isUnit_of_dvd_monic hmon hf (hfg ▸ dvd_mul_right f g)
+    have hg1 := natDegree_pos_of_not_isUnit_of_dvd_monic hmon hg (hfg ▸ dvd_mul_left g f)
+    rw [hfg, natDegree_mul (left_ne_zero_of_mul (hfg ▸ hmon.ne_zero))
+      (right_ne_zero_of_mul (hfg ▸ hmon.ne_zero))] at hdeg
+    have hlin : ∀ e : K[X], e.natDegree = 1 → e ∣ X ^ Nat.card K ^ 2 - X := fun e he ↦
+      hirr e (irreducible_of_degree_eq_one (degree_eq_iff_natDegree_eq_of_pos one_pos |>.mpr he))
+        (by omega)
+    refine minpoly.isRadical K a 2 _ ?_
+    rw [hfg, pow_two]
+    exact mul_dvd_mul (hlin f (by omega)) (hlin g (by omega))
+  have := (minpoly.dvd_iff (A := K) (x := a)).mp hdvd
+  rwa [map_sub, map_pow, aeval_X, sub_eq_zero, pow_two, pow_mul] at this
 
-/-- **In a quadratic extension the `q`-power map is an involution on units**, the units-level
-form of `TauCeti.FiniteField.pow_natCard_pow_natCard`. -/
-theorem units_pow_natCard_pow_natCard (a : Lˣ) :
+/-- **In a reduced algebra of dimension at most two the `q`-power map is an involution on units**,
+the units-level form of `TauCeti.FiniteField.pow_natCard_pow_natCard`. -/
+theorem units_pow_natCard_pow_natCard (h : Module.finrank K L ≤ 2) (a : Lˣ) :
     (a ^ Nat.card K) ^ Nat.card K = a :=
   Units.ext (by
     rw [Units.val_pow_eq_pow_val, Units.val_pow_eq_pow_val]
-    exact pow_natCard_pow_natCard (a : L))
+    exact pow_natCard_pow_natCard h (a : L))
 
-end DivisionRing
+end Ring
 
-variable [Field L] [Algebra K L] [Algebra.IsQuadraticExtension K L]
+variable [CommRing L] [IsReduced L] [Algebra K L] [Module.Finite K L]
 
-/-- **In a quadratic extension the `q`-power map on units is an involution**, as an equality of
-monoid homomorphisms `Lˣ →* Lˣ`.  This is
+/-- **In a reduced commutative algebra of dimension at most two the `q`-power map on units is an
+involution**, as an equality of monoid homomorphisms `Lˣ →* Lˣ`.  This is
 `TauCeti.FiniteField.units_pow_natCard_pow_natCard` read at the level of the maps themselves,
 the form in which it cancels against a character `Lˣ →* M` precomposed with the `q`-power map.
 
 As for its pointwise forms, this is deliberately not a simp lemma: in a context with a `Fintype K`
 instance, `Nat.card K` is not in simp normal form, so the exponent on the left-hand side here never
 survives simp normalization. -/
-theorem units_powMonoidHom_comp_powMonoidHom :
+theorem units_powMonoidHom_comp_powMonoidHom (h : Module.finrank K L ≤ 2) :
     (powMonoidHom (Nat.card K) : Lˣ →* Lˣ).comp (powMonoidHom (Nat.card K)) = MonoidHom.id Lˣ :=
-  MonoidHom.ext fun a => units_pow_natCard_pow_natCard a
+  MonoidHom.ext fun a => units_pow_natCard_pow_natCard h a
 
-end Quadratic
+end RankTwo
 
 /-- **A `K`-algebra homomorphism commutes with the finite-base-field Frobenius.** Applying the
 homomorphism and raising to the `#K`-th power can be done in either order, a ring homomorphism
