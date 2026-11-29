@@ -257,6 +257,30 @@ theorem exists_mem_periodicSolutions_comp_eq {F : Type*} [NormedAddCommGroup F] 
   rw [hex, ← hY t _ (hxK t), hx]
   exact hy t
 
+/-- **A single isolated periodic solution read through `e`.** Version of
+`TauCeti.exists_pos_forall_eq_of_forall_dist_lt_of_mem_image` for a fixed `T`-periodic solution
+`x` of `X` in `K` that is isolated at `t = 0` among the `T`-periodic solutions `x'` in `K`
+satisfying `R (e ∘ x')`: the curve `e ∘ x` has a uniform neighbourhood in `F` containing no other
+`e ∘ x'` solving `y' = Y(t, y)` in `e(K)` with `R y'`. -/
+theorem exists_pos_forall_eq_of_forall_dist_lt_of_mem_image_at {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [FiniteDimensional ℝ F] {e : M → F} {K : Set M} (hK : IsCompact K)
+    (he_inj : InjOn e K) (hde : ∀ p ∈ K, Injective (mvfderiv I e p))
+    {Y : ℝ → F → F} (hY : ∀ t, ∀ p ∈ K, Y t (e p) = mvfderiv I e p (X t p))
+    {R : (ℝ → F) → Prop} {x : ℝ → M} (hxK : ∀ t, x t ∈ K)
+    (hiso : ∀ᶠ p in 𝓝 (x 0), ∀ x' ∈ periodicSolutions X T, (∀ t, x' t ∈ K) → R (e ∘ x') →
+      x' 0 = p → x' = x) :
+    ∃ ε > 0, ∀ y' : ℝ → F, Periodic y' T → (∀ t, HasDerivAt y' (Y t (y' t)) t) →
+      (∀ t, y' t ∈ e '' K) → R y' → (∀ t, dist (y' t) (e (x t)) < ε) → y' = e ∘ x := by
+  have he : ContinuousOn e K := fun p hp ↦ (mdifferentiableAt_of_mfderiv_injective
+    (injective_mvfderiv_iff.1 (hde p hp))).continuousAt.continuousWithinAt
+  obtain ⟨V, hV, hVx⟩ := hK.exists_mem_nhds_inter_preimage_subset he he_inj (hxK 0)
+    (mem_nhdsWithin_of_mem_nhds hiso)
+  obtain ⟨ε, hε, hεV⟩ := Metric.mem_nhds_iff.1 hV
+  refine ⟨ε, hε, fun y' hy'per hy' hy'K hRy' hdist ↦ ?_⟩
+  obtain ⟨x', hx', hx'K, rfl⟩ :=
+    exists_mem_periodicSolutions_comp_eq hK he_inj hde hY hy'per hy' hy'K
+  rw [hVx ⟨hx'K 0, hεV (Metric.mem_ball.2 (hdist 0))⟩ x' hx' hx'K hRy' rfl]
+
 /-- **Isolated periodic solutions read through `e`.** In the setting of
 `TauCeti.exists_mem_periodicSolutions_comp_eq`, suppose that the `T`-periodic solutions of `X` in
 `K` satisfying a side condition `R (e ∘ x)` are isolated: for each such solution `x`, every
@@ -276,17 +300,9 @@ theorem exists_pos_forall_eq_of_forall_dist_lt_of_mem_image {F : Type*} [NormedA
     (hyK : ∀ t, y t ∈ e '' K) (hRy : R y) :
     ∃ ε > 0, ∀ y' : ℝ → F, Periodic y' T → (∀ t, HasDerivAt y' (Y t (y' t)) t) →
       (∀ t, y' t ∈ e '' K) → R y' → (∀ t, dist (y' t) (y t) < ε) → y' = y := by
-  have he : ContinuousOn e K := fun p hp ↦ (mdifferentiableAt_of_mfderiv_injective
-    (injective_mvfderiv_iff.1 (hde p hp))).continuousAt.continuousWithinAt
   obtain ⟨x, hx, hxK, rfl⟩ := exists_mem_periodicSolutions_comp_eq hK he_inj hde hY hyper hy hyK
-  -- Inside `K`, the neighbourhoods of `x 0` are read through `e`.
-  obtain ⟨V, hV, hVx⟩ := hK.exists_mem_nhds_inter_preimage_subset he he_inj (hxK 0)
-    (mem_nhdsWithin_of_mem_nhds (hiso x hx hxK hRy))
-  obtain ⟨ε, hε, hεV⟩ := Metric.mem_nhds_iff.1 hV
-  refine ⟨ε, hε, fun y' hy'per hy' hy'K hRy' hdist ↦ ?_⟩
-  obtain ⟨x', hx', hx'K, rfl⟩ :=
-    exists_mem_periodicSolutions_comp_eq hK he_inj hde hY hy'per hy' hy'K
-  rw [hVx ⟨hx'K 0, hεV (Metric.mem_ball.2 (hdist 0))⟩ x' hx' hx'K hRy' rfl]
+  exact exists_pos_forall_eq_of_forall_dist_lt_of_mem_image_at hK he_inj hde hY hxK
+    (hiso x hx hxK hRy)
 
 /-- The **contractible** `T`-periodic solutions of `X`: the `T`-periodic solutions `γ` whose loop
 `ℝ ⧸ Tℤ → M`, `t ↦ γ t`, is null-homotopic. -/

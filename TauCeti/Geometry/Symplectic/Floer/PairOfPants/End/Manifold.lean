@@ -18,13 +18,15 @@ import TauCeti.Topology.Compactness.Compact
 Let `ω` be a nondegenerate two-form on a finite-dimensional manifold `M`, such as a closed
 symplectic manifold, let `K` be a Hamiltonian perturbation on the pair of pants `S = ℂ ∖ {0, 1}`
 equal to `H_q(t) dt` beyond some height `T₀` on each end `q`, for period-one Hamiltonians `H_q` on
-`M`, and let `u : S → M` solve the Floer equation `(du - X_K)^{0,1} = 0` with image in a compact
-set `B ⊆ M`. This file proves that when `u` has finite energy and `J` is uniformly tame through `e`
-on an end tail strip `(b, ∞) × [0, 1]`, `u` breaks off a `1`-periodic orbit of `H_q` at the end
-`q`; if in addition `(e ∘ u) ∘ φ'_q` has bounded derivative on that strip, `u` converges along
-the whole end when the subsequential uniform-limit `1`-periodic orbits of `H_q` in `B` are
-isolated (or all `1`-periodic orbits in `B` are isolated or nondegenerate), or when an end loop is
-null-homotopic and the same holds in `contractiblePeriodicSolutions`. See
+`M`, and let `u : S → M` be a finite-energy `C¹` map with image in a compact set `B ⊆ M` solving
+the Floer equation `(du - X_K)^{0,1} = 0` on an end tail strip `(bf, ∞) × [0, 1]` in the positive
+end chart `φ'_q`. This file proves that when `J` is uniformly tame through `e` on an end tail
+strip `(b, ∞) × [0, 1]`, `u` breaks off a `1`-periodic orbit of `H_q` at the end `q`; if in
+addition `(e ∘ u) ∘ φ'_q` has bounded derivative on `(b, ∞) × [0, 1]`, `u` converges along the
+whole end when there exists a subsequential uniform-limit `1`-periodic orbit of `H_q` in `B`
+isolated at time `0` among such orbits (or all `1`-periodic orbits in `B` are isolated or
+nondegenerate), or when an end loop is null-homotopic and the same holds in
+`contractiblePeriodicSolutions`. See
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Manifold` for the energy identity at those
 asymptotic orbits.
 
@@ -54,10 +56,10 @@ over `(a, ∞) × [0, 1]` with `a ≥ max T₀ 0` is at most the energy of `u` o
 **Orbits and convergence at the ends.** Applying the manifold half-cylinder theorems of
 `TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Manifold` to `u ∘ φ'_q` gives, at a fixed end `q`:
 
-* along a sequence `s_n → ∞`, under uniform tameness of `J` through `e` on an end tail strip
-  `(b, ∞) × [0, 1]` (without needing a derivative bound on `(e ∘ u) ∘ φ'_q`), uniform convergence
-  (after `e`) and pointwise convergence in `M` of the end loops `t ↦ u(φ_q(±s_n, t))` to a
-  `1`-periodic orbit of `H_q` in `B`
+* along a sequence `s_n → ∞`, under the Floer equation on `(bf, ∞) × [0, 1]` and uniform tameness
+  of `J` through `e` on `(b, ∞) × [0, 1]` (without needing a derivative bound on `(e ∘ u) ∘ φ'_q`),
+  uniform convergence (after `e`) and pointwise convergence in `M` of the end loops
+  `t ↦ u(φ_q(±s_n, t))` to a `1`-periodic orbit of `H_q` in `B`
   (`exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_isCompact` and
   `exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer`, in the namespace
   `TauCeti.SmoothTwoForm.IsNondegenerate`). Only the part of the domain along the end matters:
@@ -67,13 +69,14 @@ over `(a, ∞) × [0, 1]` with `a ≥ max T₀ 0` is at most the energy of `u` o
   limit orbit is contractible
   (`exists_mem_contractiblePeriodicSolutions_tendstoUniformly_endChart_of_floer_of_isCompact` and
   `..._of_floer`).
-* along the whole end `s → ∞`, under both uniform tameness through `e` and a bounded derivative of
-  `e ∘ u ∘ φ'_q` on the tail strip `(b, ∞) × [0, 1]`, the cluster-point isolation theorems
+* along the whole end `s → ∞`, under the Floer equation on `(bf, ∞) × [0, 1]`, uniform tameness
+  through `e`, and a bounded derivative of `e ∘ u ∘ φ'_q` on `(b, ∞) × [0, 1]`, the cluster-point
+  isolation theorems
   (`exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_isolated_clusterPt` and
   `exists_mem_contractiblePeriodicSolutions_tendstoUniformly_endChart_atTop_of_isolated_clusterPt`)
-  test isolation at `t = 0` only among subsequential uniform-limit orbits in `B` (or those in
-  `contractiblePeriodicSolutions` when one end loop is null-homotopic). Requiring isolation among
-  all `1`-periodic orbits (or all contractible ones) in `B` gives
+  require a witnessed subsequential uniform-limit orbit in `B` (or `contractiblePeriodicSolutions`)
+  that is isolated at `t = 0` among such subsequential limit orbits. Requiring isolation among all
+  `1`-periodic orbits (or all contractible ones) in `B` gives
   `exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_isolated` and
   `exists_mem_contractiblePeriodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_isolated`,
   while for `C²` `H_q` on a Hausdorff boundaryless manifold nondegeneracy of all orbits in the
@@ -241,14 +244,14 @@ namespace IsNondegenerate
 /-- **A finite-energy Floer solution breaks off an orbit along an end of the pair of pants.** Let
 `ω` be a nondegenerate two-form on a manifold `M`, let `K` be equal to `H_q(t) dt` beyond `T₀` on
 an end `q`, for a `1`-periodic `C¹` Hamiltonian `H_q`, and let `u` be `C¹` on an open set `U`,
-with image in a compact set `B`, solving the Floer equation `(du - X_K)^{0,1} = 0` on `U`. Let
-`e : M → F` be a `C¹` map into a finite-dimensional normed space, injective on `B` and with
-injective differential at the points of `B`, and suppose that the almost complex structures are
-uniformly tame with respect to `e` on `U`: `c ‖d e v‖² ≤ ω(v, J z v)` with `c > 0`. If the energy
-of `u` over `U` is finite and `U` contains the part `±s > a` of the end `q`, then there are a
-`1`-periodic orbit `y` of the Hamiltonian vector field of `H_q` in `B` and `s_n → ∞` such that the
-loops `t ↦ u(φ_q(±s_n, t))`, with the sign of the end, converge to `y`, pointwise in `M` and
-uniformly after applying `e`.
+with image in a compact set `B`, solving the Floer equation `(du - X_K)^{0,1} = 0` on
+`φ'_q((bf, ∞) × [0, 1])`. Let `e : M → F` be a `C¹` map into a finite-dimensional normed space,
+injective on `B` and with injective differential at the points of `B`, and suppose that the almost
+complex structures are uniformly tame with respect to `e` on `U`: `c ‖d e v‖² ≤ ω(v, J z v)` with
+`c > 0`. If the energy of `u` over `U` is finite and `U` contains the part `±s > a` of the end `q`,
+then there are a `1`-periodic orbit `y` of the Hamiltonian vector field of `H_q` in `B` and
+`s_n → ∞` such that the loops `t ↦ u(φ_q(±s_n, t))`, with the sign of the end, converge to `y`,
+pointwise in `M` and uniformly after applying `e`.
 
 Only the part of `U` along the end matters, so `u` need not be defined on the whole pair of pants:
 this applies to the ends of domains that contain an end of `S`, such as the ends of a plumbed
@@ -263,10 +266,11 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_isOpe
     {u : ℝ × ℝ → M} (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U) (huB : ∀ z ∈ U, u z ∈ B)
     (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))) {c : ℝ} (hc : 0 < c)
     (hJc : ∀ z ∈ U, ∀ v, c * ‖mvfderiv I e (u z) v‖ ^ 2 ≤ hω.symplecticFormAt (u z) v (J z v))
-    (hfloer : ∀ z ∈ U,
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+    {bf : ℝ} (hfloer : ∀ z ∈ Ioi bf ×ˢ Icc 0 1,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (positiveEndChart q z))
         (ω.perturbedMFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap)
+          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+          u (positiveEndChart q z)).toLinearMap)
     (hE : ∫⁻ z in U, ENNReal.ofReal (ω.floerEnergyDensity
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≠ ⊤)
@@ -277,19 +281,22 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_isOpe
         ∀ t, Tendsto (fun n ↦ u (endChart q (q.endSign * σ n, t))) atTop (𝓝 (y t)) := by
   have hHd : ∀ t, MDifferentiable I 𝓘(ℝ) (H q t) := fun t ↦
     (hHs.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiable one_ne_zero
+  set a' := max T₀ (max a bf)
+  have ha'U : ∀ ζ : ℝ × ℝ, a' < ζ.1 → positiveEndChart q ζ ∈ U := fun ζ hζ ↦
+    haU ζ (((le_max_left a bf).trans (le_max_right T₀ _)).trans_lt hζ)
   obtain ⟨hu', hfloer', hE'⟩ :=
     ω.floer_halfCylinder_comp_positiveEndChart_of_isOpen q hKH hH hHd hU hu one_ne_zero
-      (le_max_left T₀ a) (fun ζ hζ ↦ haU ζ ((le_max_right T₀ a).trans_lt hζ))
-      (J' := fun z ↦ J (positiveEndChart q z))
-      (fun z hz ↦ hfloer _ (haU _ ((le_max_right T₀ a).trans_lt hz.1))) hE
+      (le_max_left T₀ _) ha'U (J' := fun z ↦ J (positiveEndChart q z))
+      (fun z hz ↦ hfloer z
+        ⟨((le_max_right a bf).trans (le_max_right T₀ _)).trans_lt hz.1, hz.2⟩) hE
   obtain ⟨x, hx, hxB, σ, -, hσ, hconv, hpt, -⟩ :=
     hω.exists_mem_periodicSolutions_tendstoUniformly_of_floer_of_isCompact
       (contMDiff_uncurry_positiveEndHamiltonian hHs)
       (periodic_positiveEndHamiltonian hH) he hB he_inj hde hu'
       (fun _ _ _ ↦ by simp only [comp_apply, positiveEndChart_add_one])
-      (fun s hs t ↦ huB _ (haU (s, t) ((le_max_right T₀ a).trans_lt hs)))
+      (fun s hs t ↦ huB _ (ha'U (s, t) hs))
       (fun z ↦ J (positiveEndChart q z)) hc
-      (fun z hz v ↦ hJc _ (haU _ ((le_max_right T₀ a).trans_lt hz.1)) v) hfloer' hE'
+      (fun z hz v ↦ hJc _ (ha'U z hz.1) v) hfloer' hE'
   obtain ⟨hy, hyB, hconv', hpt'⟩ :=
     mem_periodicSolutions_and_tendstoUniformly_endChart_of_positiveEndChart hx hxB hconv hpt
   exact ⟨_, hy, hyB, σ, hσ, hconv', hpt'⟩
@@ -297,10 +304,10 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_isOpe
 /-- **A finite-energy Floer pair of pants in a manifold breaks off an orbit at each end.** Let `ω`
 be a nondegenerate two-form on a manifold `M`, let `K` be equal to `H_q(t) dt` beyond `T₀` on an
 end `q`, for a `1`-periodic `C¹` Hamiltonian `H_q`, and let `u` be `C¹` on `S`, with image in a
-compact set `B`, solving the Floer equation `(du - X_K)^{0,1} = 0` on `S`. Let `e : M → F` be a
-`C¹` map into a finite-dimensional normed space, injective on `B` and with injective differential
-at the points of `B`, and suppose that on `(b, ∞) × [0, 1]` in the positive end chart `φ'_q` the
-almost complex structures are uniformly tame with respect to `e`:
+compact set `B`, solving the Floer equation `(du - X_K)^{0,1} = 0` on `φ'_q((bf, ∞) × [0, 1])`.
+Let `e : M → F` be a `C¹` map into a finite-dimensional normed space, injective on `B` and with
+injective differential at the points of `B`, and suppose that on `(b, ∞) × [0, 1]` in the positive
+end chart `φ'_q` the almost complex structures are uniformly tame with respect to `e`:
 `c ‖d e v‖² ≤ ω(v, J (φ'_q z) v)` with `c > 0`. If the energy of `u` over `S` is finite, then at
 the end `q` there are a `1`-periodic orbit `y` of the Hamiltonian vector field of `H_q` in `B` and
 `s_n → ∞` such that the loops `t ↦ u(φ_q(±s_n, t))`, with the sign of the end, converge to `y`,
@@ -318,10 +325,11 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_isCom
     (hJc : ∀ z ∈ Ioi b ×ˢ Icc 0 1, ∀ v,
       c * ‖mvfderiv I e (u (positiveEndChart q z)) v‖ ^ 2 ≤
         hω.symplecticFormAt (u (positiveEndChart q z)) v (J (positiveEndChart q z) v))
-    (hfloer : ∀ z ∈ thricePuncturedSphereReal,
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+    {bf : ℝ} (hfloer : ∀ z ∈ Ioi bf ×ˢ Icc 0 1,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (positiveEndChart q z))
         (ω.perturbedMFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap)
+          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+          u (positiveEndChart q z)).toLinearMap)
     (hE : ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≠ ⊤) :
@@ -342,20 +350,20 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_isCom
       (P := fun p ↦ ∀ v, c * ‖mvfderiv I e (u p) v‖ ^ 2 ≤ hω.symplecticFormAt (u p) v (J p v))
       hJc ((le_max_left b 0).trans_lt hζ.1) v
   exact hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_isOpen q hKH hH hHs
-    he hB he_inj hde hU (hu.mono hUS) (fun z hz ↦ huB z (hUS hz)) J hc hJcU
-    (fun z hz ↦ hfloer z (hUS hz)) (ne_top_of_le_ne_top hE (lintegral_mono_set hUS))
+    he hB he_inj hde hU (hu.mono hUS) (fun z hz ↦ huB z (hUS hz)) J hc hJcU hfloer
+    (ne_top_of_le_ne_top hE (lintegral_mono_set hUS))
     (a := a) fun ζ hζ ↦ ⟨ζ, ⟨hζ, mem_univ _⟩, rfl⟩
 
 /-- **A finite-energy Floer pair of pants in a closed manifold breaks off an orbit at each end.**
 Let `ω` be a nondegenerate two-form on a compact manifold `M`, let `K` be equal to `H_q(t) dt`
 beyond `T₀` on an end `q`, for a `1`-periodic `C¹` Hamiltonian `H_q`, and let `u` be `C¹` on `S`,
-solving the Floer equation `(du - X_K)^{0,1} = 0` on `S`. Let `e : M → F` be a `C¹` injective map
-with injective differential into a finite-dimensional normed space, and suppose that on
-`(b, ∞) × [0, 1]` in the positive end chart `φ'_q` the almost complex structures are uniformly tame
-with respect to `e`: `c ‖d e v‖² ≤ ω(v, J (φ'_q z) v)` with `c > 0`. If the energy of `u` over `S`
-is finite, then at the end `q` there are a `1`-periodic orbit `y` of the Hamiltonian vector field of
-`H_q` and `s_n → ∞` such that the loops `t ↦ u(φ_q(±s_n, t))`, with the sign of the end, converge
-to `y`, pointwise in `M` and uniformly after applying `e`. -/
+solving the Floer equation `(du - X_K)^{0,1} = 0` on `φ'_q((bf, ∞) × [0, 1])`. Let `e : M → F` be a
+`C¹` injective map with injective differential into a finite-dimensional normed space, and suppose
+that on `(b, ∞) × [0, 1]` in the positive end chart `φ'_q` the almost complex structures are
+uniformly tame with respect to `e`: `c ‖d e v‖² ≤ ω(v, J (φ'_q z) v)` with `c > 0`. If the energy
+of `u` over `S` is finite, then at the end `q` there are a `1`-periodic orbit `y` of the Hamiltonian
+vector field of `H_q` and `s_n → ∞` such that the loops `t ↦ u(φ_q(±s_n, t))`, with the sign of
+the end, converge to `y`, pointwise in `M` and uniformly after applying `e`. -/
 theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer
     [CompactSpace M] (hω : ω.IsNondegenerate) (q : Puncture)
     (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
@@ -368,10 +376,11 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer
     (hJc : ∀ z ∈ Ioi b ×ˢ Icc 0 1, ∀ v,
       c * ‖mvfderiv I e (u (positiveEndChart q z)) v‖ ^ 2 ≤
         hω.symplecticFormAt (u (positiveEndChart q z)) v (J (positiveEndChart q z) v))
-    (hfloer : ∀ z ∈ thricePuncturedSphereReal,
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+    {bf : ℝ} (hfloer : ∀ z ∈ Ioi bf ×ˢ Icc 0 1,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (positiveEndChart q z))
         (ω.perturbedMFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap)
+          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+          u (positiveEndChart q z)).toLinearMap)
     (hE : ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≠ ⊤) :
@@ -387,28 +396,34 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer
 variable {B : Set M} {u : ℝ × ℝ → M} {c : ℝ}
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [NormedSpace ℝ F] in
-/-- Transport an orbit-isolation hypothesis from `endChart q` to `positiveEndChart q` via
+/-- Transport an orbit-isolation witness from `endChart q` to `positiveEndChart q` via
 reparametrizing time by `t ↦ q.endSign * t`. -/
 private theorem eventually_eq_positiveEndChart_of_endChart {q : Puncture}
-    {P Q : Set (ℝ → M)} (hPQ : ∀ x ∈ P, (fun t ↦ x (q.endSign * t)) ∈ Q) {a : ℝ}
-    (hiso : ∀ y ∈ Q, (∀ t, y t ∈ B) →
+    {P Q : Set (ℝ → M)} (hPQ : ∀ x ∈ P, (fun t ↦ x (q.endSign * t)) ∈ Q)
+    (hQP : ∀ y ∈ Q, (fun t ↦ y (q.endSign * t)) ∈ P) {a : ℝ}
+    (hiso : ∃ y ∈ Q, (∀ t, y t ∈ B) ∧
       (∃ σ : ℕ → ℝ, Tendsto σ atTop atTop ∧
-        TendstoUniformly (fun n t ↦ e (u (endChart q (q.endSign * σ n, t)))) (e ∘ y) atTop) →
+        TendstoUniformly (fun n t ↦ e (u (endChart q (q.endSign * σ n, t)))) (e ∘ y) atTop) ∧
       ∀ᶠ p in 𝓝 (y 0), ∀ y' ∈ Q, (∀ t, y' t ∈ B) →
         (∃ τ : ℕ → ℝ, Tendsto τ atTop atTop ∧
           TendstoUniformly (fun n t ↦ e (u (endChart q (q.endSign * τ n, t)))) (e ∘ y') atTop) →
-        y' 0 = p → y' = y)
-    {x : ℝ → M} (hx : x ∈ P) (hxB : ∀ t, x t ∈ B)
-    (hlim : ∃ φ : ℕ → ℝ, (∀ n, a < φ n) ∧ Tendsto φ atTop atTop ∧
-      TendstoUniformly (fun n t ↦ e ((u ∘ positiveEndChart q) (φ n, t))) (e ∘ x) atTop) :
-    ∀ᶠ p in 𝓝 (x 0), ∀ x' ∈ P, (∀ t, x' t ∈ B) →
-      (∃ ψ : ℕ → ℝ, (∀ n, a < ψ n) ∧ Tendsto ψ atTop atTop ∧
-        TendstoUniformly (fun n t ↦ e ((u ∘ positiveEndChart q) (ψ n, t))) (e ∘ x') atTop) →
-      x' 0 = p → x' = x := by
-  obtain ⟨φ, -, hφtop, hφx⟩ := hlim
-  have hev := hiso (fun t ↦ x (q.endSign * t)) (hPQ x hx) (fun t ↦ hxB _)
-    ⟨φ, hφtop, hφx.endChart_of_positiveEndChart (u := e ∘ u)⟩
-  rw [mul_zero] at hev
+        y' 0 = p → y' = y) :
+    ∃ x ∈ P, (∀ t, x t ∈ B) ∧
+      (∃ φ : ℕ → ℝ, (∀ n, a < φ n) ∧ Tendsto φ atTop atTop ∧
+        TendstoUniformly (fun n t ↦ e ((u ∘ positiveEndChart q) (φ n, t))) (e ∘ x) atTop) ∧
+      ∀ᶠ p in 𝓝 (x 0), ∀ x' ∈ P, (∀ t, x' t ∈ B) →
+        (∃ ψ : ℕ → ℝ, (∀ n, a < ψ n) ∧ Tendsto ψ atTop atTop ∧
+          TendstoUniformly (fun n t ↦ e ((u ∘ positiveEndChart q) (ψ n, t))) (e ∘ x') atTop) →
+        x' 0 = p → x' = x := by
+  obtain ⟨y, hy, hyB, ⟨σ, hσtop, hσy⟩, hev⟩ := hiso
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (hσtop.eventually (eventually_gt_atTop a))
+  refine ⟨fun t ↦ y (q.endSign * t), hQP y hy, fun t ↦ hyB _,
+    ⟨fun n ↦ σ (n + N), fun n ↦ hN (n + N) (Nat.le_add_left N n),
+      hσtop.comp (tendsto_add_atTop_nat N), fun U hU ↦
+      (tendsto_add_atTop_nat N).eventually
+        ((hσy.positiveEndChart_of_endChart (u := e ∘ u)) U hU)⟩, ?_⟩
+  dsimp only
+  rw [mul_zero]
   refine hev.mono fun p hp x' hx' hx'B ⟨ψ, _, hψtop, hψx'⟩ hx'p ↦ funext fun t ↦ ?_
   have h := congrFun (hp (fun s ↦ x' (q.endSign * s)) (hPQ x' hx') (fun s ↦ hx'B _)
     ⟨ψ, hψtop, hψx'.endChart_of_positiveEndChart (u := e ∘ u)⟩
@@ -425,15 +440,16 @@ variable (hω : ω.IsNondegenerate) (q : Puncture)
   (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal)
   (huB : ∀ z ∈ thricePuncturedSphereReal, u z ∈ B)
   (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))
-  (hfloer : ∀ z ∈ thricePuncturedSphereReal,
-    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+  {bf : ℝ} (hfloer : ∀ z ∈ Ioi bf ×ˢ Icc 0 1,
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (positiveEndChart q z))
       (ω.perturbedMFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+        u (positiveEndChart q z)).toLinearMap)
   (hE : ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
     (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
     (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≠ ⊤)
 
-include hω q hKH hH he hB he_inj hde hu huB J hfloer hE
+include hω q hKH hH he hB he_inj hde hu huB J bf hfloer hE
 
 /-- **Breaking off a contractible periodic orbit at a contractible end of a Floer pair of pants.**
 Under the hypotheses of
@@ -470,16 +486,16 @@ variable {b C : ℝ}
 include hC hc hJc
 
 /-- **Convergence of an end of a Floer pair of pants to an isolated periodic orbit.** Fix an end `q`
-with `H_q` `C¹`, uniformly tame `J`, and bounded derivative of `e ∘ u ∘ φ'_q` on `(b, ∞) × [0, 1]`.
-If every subsequential uniform-limit `1`-periodic orbit in `B` is isolated at time `0`, then
-`t ↦ u(φ_q(±s, t))` converges as `s → ∞` to a single orbit in `B`, pointwise in `M` and uniformly
-after `e`. -/
+with `H_q` `C¹`, the Floer equation on `(bf, ∞) × [0, 1]`, and uniformly tame `J` and bounded
+derivative of `e ∘ u ∘ φ'_q` on `(b, ∞) × [0, 1]`. If there exists a subsequential uniform-limit
+`1`-periodic orbit in `B` isolated at time `0` among such orbits, then `t ↦ u(φ_q(±s, t))`
+converges as `s → ∞` to a single orbit in `B`, pointwise in `M` and uniformly after `e`. -/
 theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_isolated_clusterPt
     (hHq : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry (H q)))
-    (hiso : ∀ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1,
-      (∀ t, y t ∈ B) →
+    (hiso : ∃ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1,
+      (∀ t, y t ∈ B) ∧
       (∃ σ : ℕ → ℝ, Tendsto σ atTop atTop ∧
-        TendstoUniformly (fun n t ↦ e (u (endChart q (q.endSign * σ n, t)))) (e ∘ y) atTop) →
+        TendstoUniformly (fun n t ↦ e (u (endChart q (q.endSign * σ n, t)))) (e ∘ y) atTop) ∧
       ∀ᶠ p in 𝓝 (y 0),
         ∀ y' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1,
           (∀ t, y' t ∈ B) →
@@ -490,18 +506,20 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_isolated
     ∃ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1, (∀ t, y t ∈ B) ∧
       TendstoUniformly (fun s t ↦ e (u (endChart q (q.endSign * s, t)))) (e ∘ y) atTop ∧
       ∀ t, Tendsto (fun s ↦ u (endChart q (q.endSign * s, t))) atTop (𝓝 (y t)) := by
-  set a := max (max T₀ 0) b
-  have ha₀ : 0 ≤ a := (le_max_right T₀ 0).trans (le_max_left _ b)
+  set a := max (max T₀ 0) (max b bf)
+  have ha₀ : 0 ≤ a := (le_max_right T₀ 0).trans (le_max_left _ _)
   have hab : ∀ z ∈ Ioi a ×ˢ Icc (0 : ℝ) 1, z ∈ Ioi b ×ˢ Icc (0 : ℝ) 1 := fun _ hz ↦
-    ⟨(le_max_right _ b).trans_lt hz.1, hz.2⟩
+    ⟨((le_max_left b bf).trans (le_max_right _ _)).trans_lt hz.1, hz.2⟩
+  have habf : ∀ z ∈ Ioi a ×ˢ Icc (0 : ℝ) 1, z ∈ Ioi bf ×ˢ Icc (0 : ℝ) 1 := fun _ hz ↦
+    ⟨((le_max_right b bf).trans (le_max_right _ _)).trans_lt hz.1, hz.2⟩
   let J' : ∀ z, AlmostComplexStructure (TangentSpace I ((u ∘ positiveEndChart q) z)) :=
     fun z ↦ J (positiveEndChart q z)
   have hHd : ∀ t, MDifferentiable I 𝓘(ℝ) (H q t) := fun t ↦
     (hHq.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiable one_ne_zero
   obtain ⟨hu', hfloer', hE'⟩ :=
     ω.floer_halfCylinder_comp_positiveEndChart q hKH hH hHd hu one_ne_zero ha₀
-      ((le_max_left T₀ 0).trans (le_max_left _ b)) (J' := J')
-      (fun z hz ↦ hfloer _ (positiveEndChart_mem_thricePuncturedSphereReal (ha₀.trans_lt hz.1))) hE
+      ((le_max_left T₀ 0).trans (le_max_left _ _)) (J' := J')
+      (fun z hz ↦ hfloer z (habf z hz)) hE
   obtain ⟨x, hx, hxB, hux, hpt⟩ :=
     hω.exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_of_isolated_clusterPt
       (periodic_positiveEndHamiltonian hH) he hB he_inj hde hu'
@@ -512,8 +530,10 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_isolated
       (fun z hz ↦ norm_fderiv_le_of_periodic
         (fun _ _ _ ↦ by simp only [comp_apply, positiveEndChart_add_one])
         (fun w hw ↦ hC w (hab w hw)) hz)
-      fun x hx hxB hlim ↦ eventually_eq_positiveEndChart_of_endChart
-        (fun _ ↦ mem_periodicSolutions_positiveEndHamiltonian_iff.1) hiso hx hxB hlim
+      (eventually_eq_positiveEndChart_of_endChart
+        (fun _ ↦ mem_periodicSolutions_comp_endSign_mul)
+        (fun _ hy' ↦ mem_periodicSolutions_positiveEndHamiltonian_iff.2
+          (by simpa only [endSign_mul_endSign_mul] using hy')) hiso)
   exact ⟨_, mem_periodicSolutions_and_tendstoUniformly_endChart_of_positiveEndChart (σ := id) hx hxB
     hux hpt⟩
 
@@ -525,10 +545,10 @@ theorem
     (hHq : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry (H q)))
     (hnull : ∃ s > (0 : ℝ), ∃ g : C(AddCircle (1 : ℝ), M),
       g.Nullhomotopic ∧ ∀ t : ℝ, g t = u (endChart q (q.endSign * s, t)))
-    (hiso : ∀ y ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1,
-      (∀ t, y t ∈ B) →
+    (hiso : ∃ y ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1,
+      (∀ t, y t ∈ B) ∧
       (∃ σ : ℕ → ℝ, Tendsto σ atTop atTop ∧
-        TendstoUniformly (fun n t ↦ e (u (endChart q (q.endSign * σ n, t)))) (e ∘ y) atTop) →
+        TendstoUniformly (fun n t ↦ e (u (endChart q (q.endSign * σ n, t)))) (e ∘ y) atTop) ∧
       ∀ᶠ p in 𝓝 (y 0),
         ∀ y' ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1,
           (∀ t, y' t ∈ B) →
@@ -540,13 +560,14 @@ theorem
       (∀ t, y t ∈ B) ∧
       TendstoUniformly (fun s t ↦ e (u (endChart q (q.endSign * s, t)))) (e ∘ y) atTop ∧
       ∀ t, Tendsto (fun s ↦ u (endChart q (q.endSign * s, t))) atTop (𝓝 (y t)) := by
+  obtain ⟨y₀, hy₀, hy₀B, ⟨σ, hσtop, hσy₀⟩, hnhds⟩ := hiso
   obtain ⟨y, hy, hyB, hconv, hpt⟩ :=
     exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_isolated_clusterPt
       hω q hKH hH he hB he_inj hde hu huB J hfloer hE hC hc hJc hHq
-      (forall_mem_eventually_eq_of_forall_mem
-        (fun y hy hyB ⟨σ, hσ, hσy⟩ ↦
-          mem_contractible_endChart q he.continuous hB he_inj hu.continuousOn huB hσ hnull hy hyB
-            hσy) hiso)
+      ⟨y₀, contractiblePeriodicSolutions_subset hy₀, hy₀B, ⟨σ, hσtop, hσy₀⟩,
+        hnhds.mono fun p hp y' hy' hy'B ⟨τ, hτtop, hτy'⟩ hy'p ↦
+          hp y' (mem_contractible_endChart q he.continuous hB he_inj hu.continuousOn huB hτtop
+            hnull hy' hy'B hτy') hy'B ⟨τ, hτtop, hτy'⟩ hy'p⟩
   exact ⟨y, mem_contractible_endChart q he.continuous hB he_inj hu.continuousOn huB tendsto_id hnull
     hy hyB hconv, hyB, hconv, hpt⟩
 
@@ -563,15 +584,16 @@ variable [CompactSpace M] (hω : ω.IsNondegenerate) (q : Puncture)
   (hde : ∀ p, Injective (mvfderiv I e p))
   (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal)
   (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))
-  (hfloer : ∀ z ∈ thricePuncturedSphereReal,
-    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+  {bf : ℝ} (hfloer : ∀ z ∈ Ioi bf ×ˢ Icc 0 1,
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (positiveEndChart q z))
       (ω.perturbedMFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+        u (positiveEndChart q z)).toLinearMap)
   (hE : ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
     (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
     (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≠ ⊤)
 
-include hω q hKH hH he he_inj hde hu J hfloer hE
+include hω q hKH hH he he_inj hde hu J bf hfloer hE
 
 /-- Specialization of
 `exists_mem_contractiblePeriodicSolutions_tendstoUniformly_endChart_of_floer_of_isCompact` to a
@@ -601,13 +623,13 @@ end Closed
 /-- **Convergence of an end of a Floer pair of pants in a manifold to an isolated orbit.** Let `ω`
 be a nondegenerate two-form on a finite-dimensional manifold `M`, `K` equal to `H_q(t) dt` beyond
 `T₀` on an end `q` for a `1`-periodic `C¹` Hamiltonian `H_q`, and `u` a `C¹` map on `S` with image
-in a compact set `B ⊆ M`, solving `(du - X_K)^{0,1} = 0` on `S` with finite energy. Let `e : M → F`
-be `C¹`, injective on `B` with injective differential at the points of `B`. Suppose that on
-`(b, ∞) × [0, 1]` in the positive end chart `φ'_q` the derivative of `(e ∘ u) ∘ φ'_q` is bounded
-and `c ‖d e v‖² ≤ ω(v, J (φ'_q z) v)` with `c > 0`, and that each `1`-periodic orbit `y` of `H_q`
-in `B` is isolated at `t = 0` among the `1`-periodic orbits of `H_q` in `B`. Then the end loops
-`t ↦ u(φ_q(±s, t))` converge as `s → ∞` to a single `1`-periodic orbit `y` of `H_q` in `B`,
-uniformly after `e` and pointwise in `M`. -/
+in a compact set `B ⊆ M`, solving `(du - X_K)^{0,1} = 0` on `φ'_q((bf, ∞) × [0, 1])` with finite
+energy over `S`. Let `e : M → F` be `C¹`, injective on `B` with injective differential at the
+points of `B`. Suppose that on `(b, ∞) × [0, 1]` in the positive end chart `φ'_q` the derivative
+of `(e ∘ u) ∘ φ'_q` is bounded and `c ‖d e v‖² ≤ ω(v, J (φ'_q z) v)` with `c > 0`, and that each
+`1`-periodic orbit `y` of `H_q` in `B` is isolated at `t = 0` among the `1`-periodic orbits of
+`H_q` in `B`. Then the end loops `t ↦ u(φ_q(±s, t))` converge as `s → ∞` to a single `1`-periodic
+orbit `y` of `H_q` in `B`, uniformly after `e` and pointwise in `M`. -/
 theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_isolated
     (hω : ω.IsNondegenerate) (q : Puncture)
     (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
@@ -618,10 +640,11 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal)
     (huB : ∀ z ∈ thricePuncturedSphereReal, u z ∈ B)
     (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))
-    (hfloer : ∀ z ∈ thricePuncturedSphereReal,
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+    {bf : ℝ} (hfloer : ∀ z ∈ Ioi bf ×ˢ Icc 0 1,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (positiveEndChart q z))
         (ω.perturbedMFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap)
+          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+          u (positiveEndChart q z)).toLinearMap)
     (hE : ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≠ ⊤)
@@ -637,21 +660,26 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of
           (∀ t, y' t ∈ B) → y' 0 = p → y' = y) :
     ∃ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1, (∀ t, y t ∈ B) ∧
       TendstoUniformly (fun s t ↦ e (u (endChart q (q.endSign * s, t)))) (e ∘ y) atTop ∧
-      ∀ t, Tendsto (fun s ↦ u (endChart q (q.endSign * s, t))) atTop (𝓝 (y t)) :=
-  hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_isolated_clusterPt
+      ∀ t, Tendsto (fun s ↦ u (endChart q (q.endSign * s, t))) atTop (𝓝 (y t)) := by
+  obtain ⟨y, hy, hyB, σ, hσ, hconv, -⟩ :=
+    hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_isCompact
+      q hKH hH hHs he hB he_inj hde hu huB J hc hJc hfloer hE
+  exact hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_isolated_clusterPt
     q hKH hH he hB he_inj hde hu huB J hfloer hE hC hc hJc hHs
-    (forall_mem_eventually_eq_of_forall_eventually_eq hiso)
+    ⟨y, hy, hyB, ⟨σ, hσ, hconv⟩,
+      (hiso y hy hyB).mono fun p hp y' hy' hy'B _ hy'p ↦ hp y' hy' hy'B hy'p⟩
 
 /-- **Convergence of an end of a Floer pair of pants in a manifold to a nondegenerate orbit.** Let
 `ω` be a nondegenerate two-form on a Hausdorff boundaryless manifold `M`, `K` equal to `H_q(t) dt`
 beyond `T₀` on an end `q` for a `1`-periodic `C²` Hamiltonian `H_q`, and `u` a `C¹` map on `S`
-with image in a compact set `B ⊆ M`, solving `(du - X_K)^{0,1} = 0` on `S` with finite energy. Let
-`e : M → F` be `C¹`, injective on `B` with injective differential at the points of `B`. Suppose that
-on `(b, ∞) × [0, 1]` in the positive end chart `φ'_q` the derivative of `(e ∘ u) ∘ φ'_q` is bounded
-and `c ‖d e v‖² ≤ ω(v, J (φ'_q z) v)` with `c > 0`, and that every `1`-periodic orbit `y` of `H_q`
-in `B` is nondegenerate: `y 0` is a nondegenerate fixed point of `timeDependentFlowOf X_{H_q} 0 1`.
-Then the end loops `t ↦ u(φ_q(±s, t))` converge as `s → ∞` to a single `1`-periodic orbit `y` of
-`H_q` in `B`, uniformly after `e` and pointwise in `M`. -/
+with image in a compact set `B ⊆ M`, solving `(du - X_K)^{0,1} = 0` on `φ'_q((bf, ∞) × [0, 1])`
+with finite energy over `S`. Let `e : M → F` be `C¹`, injective on `B` with injective differential
+at the points of `B`. Suppose that on `(b, ∞) × [0, 1]` in the positive end chart `φ'_q` the
+derivative of `(e ∘ u) ∘ φ'_q` is bounded and `c ‖d e v‖² ≤ ω(v, J (φ'_q z) v)` with `c > 0`, and
+that every `1`-periodic orbit `y` of `H_q` in `B` is nondegenerate: `y 0` is a nondegenerate fixed
+point of `timeDependentFlowOf X_{H_q} 0 1`. Then the end loops `t ↦ u(φ_q(±s, t))` converge as
+`s → ∞` to a single `1`-periodic orbit `y` of `H_q` in `B`, uniformly after `e` and pointwise in
+`M`. -/
 theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_isCompact
     [T2Space M] [BoundarylessManifold I M] (hω : ω.IsNondegenerate) (q : Puncture)
     (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
@@ -662,10 +690,11 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal)
     (huB : ∀ z ∈ thricePuncturedSphereReal, u z ∈ B)
     (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))
-    (hfloer : ∀ z ∈ thricePuncturedSphereReal,
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+    {bf : ℝ} (hfloer : ∀ z ∈ Ioi bf ×ˢ Icc 0 1,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (positiveEndChart q z))
         (ω.perturbedMFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap)
+          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+          u (positiveEndChart q z)).toLinearMap)
     (hE : ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≠ ⊤)
@@ -699,10 +728,11 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer
     (hde : ∀ p, Injective (mvfderiv I e p)) {u : ℝ × ℝ → M}
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal)
     (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))
-    (hfloer : ∀ z ∈ thricePuncturedSphereReal,
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+    {bf : ℝ} (hfloer : ∀ z ∈ Ioi bf ×ˢ Icc 0 1,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (positiveEndChart q z))
         (ω.perturbedMFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap)
+          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+          u (positiveEndChart q z)).toLinearMap)
     (hE : ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≠ ⊤)
@@ -744,10 +774,11 @@ theorem
     (hnull : ∃ s > 0, ∃ g : C(AddCircle (1 : ℝ), M), g.Nullhomotopic ∧
       ∀ t : ℝ, g t = u (endChart q (q.endSign * s, t)))
     (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))
-    (hfloer : ∀ z ∈ thricePuncturedSphereReal,
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+    {bf : ℝ} (hfloer : ∀ z ∈ Ioi bf ×ˢ Icc 0 1,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (positiveEndChart q z))
         (ω.perturbedMFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap)
+          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+          u (positiveEndChart q z)).toLinearMap)
     (hE : ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≠ ⊤)
@@ -764,10 +795,15 @@ theorem
     ∃ y ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1,
       (∀ t, y t ∈ B) ∧
       TendstoUniformly (fun s t ↦ e (u (endChart q (q.endSign * s, t)))) (e ∘ y) atTop ∧
-      ∀ t, Tendsto (fun s ↦ u (endChart q (q.endSign * s, t))) atTop (𝓝 (y t)) :=
-  hω.exists_mem_contractiblePeriodicSolutions_tendstoUniformly_endChart_atTop_of_isolated_clusterPt
-    q hKH hH he hB he_inj hde hu huB J hfloer hE hC hc hJc hHs hnull
-    (forall_mem_eventually_eq_of_forall_eventually_eq hiso)
+      ∀ t, Tendsto (fun s ↦ u (endChart q (q.endSign * s, t))) atTop (𝓝 (y t)) := by
+  obtain ⟨y, hy, hyB, σ, hσ, hconv, -⟩ :=
+    hω.exists_mem_contractiblePeriodicSolutions_tendstoUniformly_endChart_of_floer_of_isCompact
+      q hKH hH he hB he_inj hde hu huB J hfloer hE hc hJc hHs hnull
+  exact
+    exists_mem_contractiblePeriodicSolutions_tendstoUniformly_endChart_atTop_of_isolated_clusterPt
+      hω q hKH hH he hB he_inj hde hu huB J hfloer hE hC hc hJc hHs hnull
+      ⟨y, hy, hyB, ⟨σ, hσ, hconv⟩,
+        (hiso y hy hyB).mono fun p hp y' hy' hy'B _ hy'p ↦ hp y' hy' hy'B hy'p⟩
 
 /-- **Convergence of a contractible end of a Floer pair of pants to a nondegenerate contractible
 orbit.** Specialization of
@@ -787,10 +823,11 @@ theorem
     (hnull : ∃ s > 0, ∃ g : C(AddCircle (1 : ℝ), M), g.Nullhomotopic ∧
       ∀ t : ℝ, g t = u (endChart q (q.endSign * s, t)))
     (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))
-    (hfloer : ∀ z ∈ thricePuncturedSphereReal,
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+    {bf : ℝ} (hfloer : ∀ z ∈ Ioi bf ×ˢ Icc 0 1,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (positiveEndChart q z))
         (ω.perturbedMFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap)
+          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+          u (positiveEndChart q z)).toLinearMap)
     (hE : ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≠ ⊤)
@@ -827,10 +864,11 @@ theorem exists_mem_contractiblePeriodicSolutions_tendstoUniformly_endChart_atTop
     (hnull : ∃ s > 0, ∃ g : C(AddCircle (1 : ℝ), M), g.Nullhomotopic ∧
       ∀ t : ℝ, g t = u (endChart q (q.endSign * s, t)))
     (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))
-    (hfloer : ∀ z ∈ thricePuncturedSphereReal,
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+    {bf : ℝ} (hfloer : ∀ z ∈ Ioi bf ×ˢ Icc 0 1,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (positiveEndChart q z))
         (ω.perturbedMFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap)
+          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+          u (positiveEndChart q z)).toLinearMap)
     (hE : ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≠ ⊤)

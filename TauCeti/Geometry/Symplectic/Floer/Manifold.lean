@@ -94,8 +94,10 @@ form they recover the vector-space definitions.
   `SmoothTwoForm.IsNondegenerate.continuous_floerEnergyDensity_zero_left`: for a perturbation
   `K = K_t dt`, the energy density `ω(η, J η)` of a solution, with `η = ∂_t u - X_{K_t}(u)`, its
   nonnegativity, and continuity of the curvature and of the energy density.
-* `SmoothTwoForm.tendsto_perturbedMFDeriv`, `SmoothTwoForm.tendsto_floerEnergyDensity` and
-  `SmoothTwoForm.continuousOn_floerEnergyDensity`: tangent-bundle limits and continuity.
+* `SmoothTwoForm.tendsto_perturbedMFDeriv`, `SmoothTwoForm.tendsto_floerEnergyDensity`,
+  `SmoothTwoForm.continuousOn_floerEnergyDensity` and
+  `SmoothTwoForm.aestronglyMeasurable_floerEnergyDensity`: tangent-bundle limits, continuity,
+  and measurability.
 * `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity`: the energy identity on a
   rectangle.
 * `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_of_hasCompactSupport`: the energy
@@ -426,6 +428,20 @@ theorem continuousOn_floerEnergyDensity (ω : SmoothTwoForm I M) {Ks Kt : ℝ ×
         (continuous_id.prodMk continuous_const).continuousAt)).tendsto
   exact (ω.tendsto_floerEnergyDensity (u := fun _ ↦ u) tendsto_id hD (hXs.continuousAt hUM)
     (hXt.continuousAt hUM)).mono_left nhdsWithin_le_nhds
+
+/-- **Measurability of the Floer energy density, for a manifold target.** If `u` is `C¹` on an open
+set `U` of the domain and the Hamiltonian vector fields of the perturbation `K = K_s ds + K_t dt`
+are continuous on `U × M` as maps into the tangent bundle, then the Floer energy density of `u` is
+a.e. strongly measurable on `U`. -/
+theorem aestronglyMeasurable_floerEnergyDensity (ω : SmoothTwoForm I M) {Ks Kt : ℝ × ℝ → M → ℝ}
+    {u : ℝ × ℝ → M} {U : Set (ℝ × ℝ)} (hU : IsOpen U) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U)
+    (hXs : ContinuousOn (fun p : (ℝ × ℝ) × M ↦
+      (⟨p.2, ω.hamiltonianVectorField (Ks p.1) p.2⟩ : TangentBundle I M)) (U ×ˢ univ))
+    (hXt : ContinuousOn (fun p : (ℝ × ℝ) × M ↦
+      (⟨p.2, ω.hamiltonianVectorField (Kt p.1) p.2⟩ : TangentBundle I M)) (U ×ˢ univ)) :
+    MeasureTheory.AEStronglyMeasurable (ω.floerEnergyDensity Ks Kt u)
+      (MeasureTheory.volume.restrict U) :=
+  (ω.continuousOn_floerEnergyDensity hU hu hXs hXt).aestronglyMeasurable hU.measurableSet
 
 end Continuity
 
@@ -1058,17 +1074,16 @@ private theorem IsNondegenerate.floerEnergyDensity_eq_of_forall_notMem_eq_zero
         ω.hamiltonianCurvature Ks Kt z (u z) := by
   by_cases hz : z ∈ C
   · have hzU := hCU hz
-    have hzU' : (z, u z) ∈ U ×ˢ (univ : Set M) := ⟨hzU, mem_univ _⟩
     exact hω.floerEnergyDensity_eq
       ((hu.contMDiffAt (hU.mem_nhds hzU)).mdifferentiableAt one_ne_zero)
-      ((hKs.contMDiffAt ((hU.prod isOpen_univ).mem_nhds hzU')).mdifferentiableAt one_ne_zero)
-      ((hKt.contMDiffAt ((hU.prod isOpen_univ).mem_nhds hzU')).mdifferentiableAt one_ne_zero)
-  · -- Off `C`, the data and their pullbacks along `u` vanish near `z`.
-    have hev {K : ℝ × ℝ → M → ℝ} (hK : ∀ z ∉ C, K z = 0) : K =ᶠ[𝓝 z] fun _ _ ↦ 0 :=
+      ((hKs.contMDiffAt ((hU.prod isOpen_univ).mem_nhds ⟨hzU, mem_univ _⟩)).mdifferentiableAt
+        one_ne_zero)
+      ((hKt.contMDiffAt ((hU.prod isOpen_univ).mem_nhds ⟨hzU, mem_univ _⟩)).mdifferentiableAt
+        one_ne_zero)
+  · have hev {K : ℝ × ℝ → M → ℝ} (hK : ∀ z ∉ C, K z = 0) : K =ᶠ[𝓝 z] fun _ _ ↦ 0 :=
       notMem_tsupport_iff_eventuallyEq.1 fun h ↦
         hz (closure_minimal (support_subset_iff'.2 hK) hC h)
-    have hd {K : ℝ × ℝ → M → ℝ} (hK : ∀ z ∉ C, K z = 0) :
-        fderiv ℝ (fun w ↦ K w (u w)) z = 0 :=
+    have hd {K : ℝ × ℝ → M → ℝ} (hK : ∀ z ∉ C, K z = 0) : fderiv ℝ (fun w ↦ K w (u w)) z = 0 :=
       fderiv_of_notMem_tsupport ℝ fun h ↦ hz
         (closure_minimal (support_subset_iff'.2 fun w hw ↦ by simp [hK w hw]) hC h)
     rw [ω.hamiltonianCurvature_congr_of_eventuallyEq (hev hKsC) (hev hKtC),
@@ -1098,14 +1113,12 @@ theorem IsNondegenerate.setIntegral_floerEnergyDensity_of_forall_notMem_eq_zero
   -- Each pulled-back component `K(u)` is `C¹` on the whole domain, with support in `C`.
   have hcomp {K : ℝ × ℝ → M → ℝ}
       (hK : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry K) (U ×ˢ univ))
-      (hKC : ∀ z ∉ C, K z = 0) :
-      ContDiff ℝ 1 (fun w ↦ K w (u w)) ∧ HasCompactSupport (fun w ↦ K w (u w)) ∧
-        tsupport (fun w ↦ K w (u w)) ⊆ C := by
+      (hKC : ∀ z ∉ C, K z = 0) : ContDiff ℝ 1 (fun w ↦ K w (u w)) ∧
+        HasCompactSupport (fun w ↦ K w (u w)) ∧ tsupport (fun w ↦ K w (u w)) ⊆ C := by
     have hsupp : tsupport (fun w ↦ K w (u w)) ⊆ C :=
       closure_minimal (support_subset_iff'.2 fun w hw ↦ by simp [hKC w hw]) hC.isClosed
     have hKU : ContDiffOn ℝ 1 (fun w ↦ K w (u w)) U :=
-      contMDiffOn_iff_contDiffOn.mp (hK.comp (contMDiffOn_id.prodMk hu)
-        fun _ hz ↦ ⟨hz, mem_univ _⟩)
+      contMDiffOn_iff_contDiffOn.mp (hK.comp (contMDiffOn_id.prodMk hu) fun _ hz ↦ ⟨hz, mem_univ _⟩)
     refine ⟨contDiff_iff_contDiffAt.2 fun z ↦ ?_,
       HasCompactSupport.intro hC fun w hw ↦ by simp [hKC w hw], hsupp⟩
     by_cases hz : z ∈ U
@@ -1119,8 +1132,9 @@ theorem IsNondegenerate.setIntegral_floerEnergyDensity_of_forall_notMem_eq_zero
   -- The exterior derivative `d(K(u))` is integrable, vanishes off `C`, and has integral zero.
   set d : ℝ × ℝ → ℝ := fun z ↦ fderiv ℝ (fun w ↦ Kt w (u w)) z stdComplexLineReal -
     fderiv ℝ (fun w ↦ Ks w (u w)) z stdComplexLineImag with hd
-  have hdi : Integrable d := (integrable_fderiv_apply_of_hasCompactSupport ht htc _).sub
-    (integrable_fderiv_apply_of_hasCompactSupport hs hsc _)
+  have hdi : Integrable d :=
+    (integrable_fderiv_apply_of_hasCompactSupport ht htc _).sub
+      (integrable_fderiv_apply_of_hasCompactSupport hs hsc _)
   have hdD : ∫ z in D, d z = 0 :=
     setIntegral_fderiv_apply_sub_fderiv_apply_eq_zero ht htc (hts.trans hCD) hs hsc
       (hss.trans hCD) _ _
@@ -1129,8 +1143,7 @@ theorem IsNondegenerate.setIntegral_floerEnergyDensity_of_forall_notMem_eq_zero
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) D := by
     refine ((hE.sub hdi.integrableOn).add hR).congr (Filter.Eventually.of_forall fun z ↦ ?_)
-    simp only [Pi.add_apply, Pi.sub_apply, hpt z, hd]
-    ring
+    simp only [Pi.add_apply, Pi.sub_apply, hpt z, hd]; ring
   have hsum : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) + d z) D :=
@@ -1180,9 +1193,8 @@ theorem IsNondegenerate.integrableOn_floerEnergyDensity [FiniteDimensional ℝ E
       (hK : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry K) (U ×ˢ univ)) :
       MDifferentiableAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (uncurry K) (z, u z) :=
     (hK.contMDiffAt ((hU.prod isOpen_univ).mem_nhds (hmem hzU))).mdifferentiableAt one_ne_zero
-  rw [hω.floerEnergyDensity_eq ((hu.contMDiffAt (hU.mem_nhds hzU)).mdifferentiableAt
-    one_ne_zero) (hmd hKs) (hmd hKt)]
-  rfl
+  rw [hω.floerEnergyDensity_eq ((hu.contMDiffAt (hU.mem_nhds hzU)).mdifferentiableAt one_ne_zero)
+    (hmd hKs) (hmd hKt)]; rfl
 
 /-- **Monotonicity of the energy in the domain, for a manifold target.** If `u` solves the Floer
 equation on a measurable set `t` for structures `J z` on `T_{u z} M` tamed by `ω`, with integrable
@@ -1275,11 +1287,10 @@ theorem IsNondegenerate.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_
       ω.floerEnergyDensity Ks' Kt' u z + ω.hamiltonianCurvature Ks' Kt' z (u z) + d z := by
     intro z hz
     have hzU := hDU hz
-    have hzU' : (z, u z) ∈ U ×ˢ (univ : Set M) := hmem hzU
     have hmd {K : ℝ × ℝ → M → ℝ}
         (hK : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry K) (U ×ˢ univ)) :
         MDifferentiableAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (uncurry K) (z, u z) :=
-      (hK.contMDiffAt ((hU.prod isOpen_univ).mem_nhds hzU')).mdifferentiableAt one_ne_zero
+      (hK.contMDiffAt ((hU.prod isOpen_univ).mem_nhds (hmem hzU))).mdifferentiableAt one_ne_zero
     have hud : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u z :=
       (hu.contMDiffAt (hU.mem_nhds hzU)).mdifferentiableAt one_ne_zero
     have hda {K : ℝ × ℝ → M → ℝ}
@@ -1297,8 +1308,7 @@ theorem IsNondegenerate.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_
     rw [hω.floerEnergyDensity_eq hud (hmd hKs) (hmd hKt),
       hω.floerEnergyDensity_eq hud (hmd hKs') (hmd hKt'), hd]
     beta_reduce
-    rw [hfd Kt Kt' hKt hKt' (hftl z hzU), hfd Ks Ks' hKs hKs' (hfsl z hzU)]
-    ring
+    rw [hfd Kt Kt' hKt hKt' (hftl z hzU), hfd Ks Ks' hKs hKs' (hfsl z hzU)]; ring
   rw [← integral_add hE hR, ← integral_add hE' hR', setIntegral_congr_fun hD.measurableSet hpt,
     integral_add (f := fun z ↦ ω.floerEnergyDensity Ks' Kt' u z +
       ω.hamiltonianCurvature Ks' Kt' z (u z)) (hE'.add hR') hdi.integrableOn, hdD, add_zero]
@@ -1334,12 +1344,10 @@ theorem integral_floerEnergyDensity_sub_add_eq_of_eventuallyEq_zero {D T : Set (
     simp [floerEnergyDensity_def, hKs'.self_of_nhds, hKt'.self_of_nhds,
       hamiltonianVectorField_const]
   have h := setIntegral_eq_of_subset_of_forall_sdiff_eq_zero (μ := volume) hD hTD hzero
-  have e₁ := integral_add (hE.sub hA) hR
-  have e₂ := integral_sub hE hA
+  have e₁ := integral_add (hE.sub hA) hR; have e₂ := integral_sub hE hA
   have e₃ := integral_add ((hE.mono_set hTD).sub (hA.mono_set hTD)) (hR.mono_set hTD)
   have e₄ := integral_sub (hE.mono_set hTD) (hA.mono_set hTD)
-  simp only [Pi.sub_apply] at e₁ e₃
-  linarith
+  simp only [Pi.sub_apply] at e₁ e₃; linarith
 
 end Integral
 
@@ -1351,11 +1359,10 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 
 /-- A constant smooth two-form has the same Hamiltonian curvature as the vector-space form. -/
 @[simp]
-theorem hamiltonianCurvature_constSmooth (ω : SymplecticForm V)
-    (Ks Kt : ℝ × ℝ → V → ℝ) (z : ℝ × ℝ) (x : V) :
+theorem hamiltonianCurvature_constSmooth (ω : SymplecticForm V) (Ks Kt : ℝ × ℝ → V → ℝ)
+    (z : ℝ × ℝ) (x : V) :
     ω.constSmooth.hamiltonianCurvature Ks Kt z x = ω.hamiltonianCurvature Ks Kt z x := by
-  rw [SmoothTwoForm.hamiltonianCurvature_def, hamiltonianCurvature_def,
-    poissonBracket_constSmooth]
+  rw [SmoothTwoForm.hamiltonianCurvature_def, hamiltonianCurvature_def, poissonBracket_constSmooth]
 
 /-- Under the canonical target tangent identification the intrinsic perturbed derivative
 for a constant form is the vector-space perturbed derivative. -/
@@ -1363,18 +1370,16 @@ theorem fromTangentSpace_perturbedMFDeriv_constSmooth_apply (ω : SymplecticForm
     (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) (z v : ℝ × ℝ) :
     NormedSpace.fromTangentSpace (u z) (ω.constSmooth.perturbedMFDeriv Ks Kt u z v) =
       ω.perturbedFDeriv Ks Kt u z v := by
-  have hd : mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, V) u z
-        ((NormedSpace.fromTangentSpace z).symm v) =
-      (NormedSpace.fromTangentSpace (u z)).symm (fderiv ℝ u z v) := by
+  have hd' := congrArg (NormedSpace.fromTangentSpace (u z)) (show
+      mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, V) u z ((NormedSpace.fromTangentSpace z).symm v) =
+        (NormedSpace.fromTangentSpace (u z)).symm (fderiv ℝ u z v) by
     simp only [mfderiv_eq_fderiv, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-      ContinuousLinearEquiv.apply_symm_apply]
-  have hd' := congrArg (NormedSpace.fromTangentSpace (u z)) hd
-  rw [ContinuousLinearEquiv.apply_symm_apply,
-    NormedSpace.fromTangentSpace_symm_apply] at hd'
+      ContinuousLinearEquiv.apply_symm_apply])
+  rw [ContinuousLinearEquiv.apply_symm_apply, NormedSpace.fromTangentSpace_symm_apply] at hd'
   rw [SmoothTwoForm.perturbedMFDeriv_apply, map_sub, map_sub, map_smul, map_smul,
-    perturbedFDeriv_apply, hd']
-  rw [NormedSpace.fromTangentSpace_apply, NormedSpace.fromTangentSpace_apply,
-    hamiltonianVectorField_constSmooth, hamiltonianVectorField_constSmooth]
+    perturbedFDeriv_apply, hd', NormedSpace.fromTangentSpace_apply,
+    NormedSpace.fromTangentSpace_apply, hamiltonianVectorField_constSmooth,
+    hamiltonianVectorField_constSmooth]
 
 /-- For a constant form, `perturbedMFDeriv` is `perturbedFDeriv` (`fromTangentSpace` is `id`). -/
 theorem toLinearMap_perturbedMFDeriv_constSmooth (ω : SymplecticForm V) (Ks Kt : ℝ × ℝ → V → ℝ)
@@ -1384,8 +1389,8 @@ theorem toLinearMap_perturbedMFDeriv_constSmooth (ω : SymplecticForm V) (Ks Kt 
 
 /-- The intrinsic energy density for a constant form agrees with the vector-space density. -/
 @[simp]
-theorem floerEnergyDensity_constSmooth (ω : SymplecticForm V)
-    (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) (z : ℝ × ℝ) :
+theorem floerEnergyDensity_constSmooth (ω : SymplecticForm V) (Ks Kt : ℝ × ℝ → V → ℝ)
+    (u : ℝ × ℝ → V) (z : ℝ × ℝ) :
     ω.constSmooth.floerEnergyDensity Ks Kt u z = ω.floerEnergyDensity Ks Kt u z := by
   rw [SmoothTwoForm.floerEnergyDensity_def, floerEnergyDensity_def,
     fromTangentSpace_constSmooth_apply, fromTangentSpace_perturbedMFDeriv_constSmooth_apply,
@@ -1436,22 +1441,18 @@ theorem setIntegral_floerEnergyDensity_of_forall_notMem_eq_zero (ω : Symplectic
       hCU).integrableOn_compact hC).of_forall_sdiff_eq_zero hD fun z hz ↦ ?_
     have hev {K : ℝ × ℝ → V → ℝ} (hK : ∀ z ∉ C, K z = 0) : K =ᶠ[𝓝 z] fun _ _ ↦ 0 :=
       Filter.eventually_of_mem (hC.isClosed.isOpen_compl.mem_nhds hz.2) fun w hw ↦ hK w hw
-    rw [ω.hamiltonianCurvature_congr_of_eventuallyEq (hev hKsC) (hev hKtC),
-      hamiltonianCurvature_zero_left]
-    simp
+    simp [ω.hamiltonianCurvature_congr_of_eventuallyEq (hev hKsC) (hev hKtC)]
   have hE' : ω.constSmooth.floerEnergyDensity Ks Kt u = ω.floerEnergyDensity Ks Kt u :=
     funext (floerEnergyDensity_constSmooth ω Ks Kt u)
   have hR' : (fun z ↦ ω.constSmooth.hamiltonianCurvature Ks Kt z (u z)) =
       fun z ↦ ω.hamiltonianCurvature Ks Kt z (u z) :=
     funext fun z ↦ hamiltonianCurvature_constSmooth ω Ks Kt z (u z)
-  have h :=
-    (isNondegenerate_constSmooth ω).setIntegral_floerEnergyDensity_of_forall_notMem_eq_zero hU
-    (contMDiffOn_iff_contDiffOn.mpr hu)
-    (contMDiffOn_prod_modelWithCornersSelf_iff.mpr (contMDiffOn_iff_contDiffOn.mpr hKs))
-    (contMDiffOn_prod_modelWithCornersSelf_iff.mpr (contMDiffOn_iff_contDiffOn.mpr hKt))
-    hC hCU hKsC hKtC hCD
-    (hE' ▸ hE) (hR' ▸ hR)
-  simpa only [hE', hR', eval₂_constSmooth_mfderiv_stdComplexLine] using h
+  have hm {K : ℝ × ℝ → V → ℝ} (hK : ContDiffOn ℝ 1 (uncurry K) (U ×ˢ univ)) :=
+    contMDiffOn_prod_modelWithCornersSelf_iff.mpr (contMDiffOn_iff_contDiffOn.mpr hK)
+  simpa only [hE', hR', eval₂_constSmooth_mfderiv_stdComplexLine] using
+    (isNondegenerate_constSmooth ω).setIntegral_floerEnergyDensity_of_forall_notMem_eq_zero
+      hU (contMDiffOn_iff_contDiffOn.mpr hu) (hm hKs) (hm hKt) hC hCU hKsC hKtC hCD
+      (hE' ▸ hE) (hR' ▸ hR)
 
 open MeasureTheory Set SmoothTwoForm in
 /-- **Changing the perturbation inside a compact region.** Let `u` and two perturbation data `K`
@@ -1475,24 +1476,21 @@ theorem setIntegral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn (ω :
         ∫ z in D, ω.hamiltonianCurvature Ks Kt z (u z) =
       (∫ z in D, ω.floerEnergyDensity Ks' Kt' u z) +
         ∫ z in D, ω.hamiltonianCurvature Ks' Kt' z (u z) := by
-  -- The energy densities and the curvatures are continuous on `U`, hence integrable over `D`.
   have hint {f : ℝ × ℝ → ℝ} (hf : ContinuousOn f U) : IntegrableOn f D :=
     (hf.mono hDU).integrableOn_compact hD
-  have h := IsNondegenerate.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn
-    (isNondegenerate_constSmooth ω) hU (contMDiffOn_iff_contDiffOn.mpr hu)
-    (contMDiffOn_prod_modelWithCornersSelf_iff.mpr (contMDiffOn_iff_contDiffOn.mpr hKs))
-    (contMDiffOn_prod_modelWithCornersSelf_iff.mpr (contMDiffOn_iff_contDiffOn.mpr hKt))
-    (contMDiffOn_prod_modelWithCornersSelf_iff.mpr (contMDiffOn_iff_contDiffOn.mpr hKs'))
-    (contMDiffOn_prod_modelWithCornersSelf_iff.mpr (contMDiffOn_iff_contDiffOn.mpr hKt'))
-    hD hDU hs ht
-    (funext (floerEnergyDensity_constSmooth ω Ks Kt u) ▸
-      hint (ω.continuousOn_floerEnergyDensity hU hu hKs hKt))
-    (by simpa only [hamiltonianCurvature_constSmooth] using
-      hint (ω.continuousOn_hamiltonianCurvature_comp hU hu.continuousOn hKs hKt))
-    (funext (floerEnergyDensity_constSmooth ω Ks' Kt' u) ▸
-      hint (ω.continuousOn_floerEnergyDensity hU hu hKs' hKt'))
-    (by simpa only [hamiltonianCurvature_constSmooth] using
-      hint (ω.continuousOn_hamiltonianCurvature_comp hU hu.continuousOn hKs' hKt'))
-  simpa only [floerEnergyDensity_constSmooth, hamiltonianCurvature_constSmooth] using h
+  have hm {K : ℝ × ℝ → V → ℝ} (hK : ContDiffOn ℝ 1 (uncurry K) (U ×ˢ univ)) :=
+    contMDiffOn_prod_modelWithCornersSelf_iff.mpr (contMDiffOn_iff_contDiffOn.mpr hK)
+  have hR {K₁ K₂ : ℝ × ℝ → V → ℝ} (hK₁ : ContDiffOn ℝ 1 (uncurry K₁) (U ×ˢ univ))
+      (hK₂ : ContDiffOn ℝ 1 (uncurry K₂) (U ×ˢ univ)) := by
+    simpa only [← hamiltonianCurvature_constSmooth] using
+      hint (ω.continuousOn_hamiltonianCurvature_comp hU hu.continuousOn hK₁ hK₂)
+  have hE {K₁ K₂ : ℝ × ℝ → V → ℝ} (hK₁ : ContDiffOn ℝ 1 (uncurry K₁) (U ×ˢ univ))
+      (hK₂ : ContDiffOn ℝ 1 (uncurry K₂) (U ×ˢ univ)) :=
+    funext (floerEnergyDensity_constSmooth ω K₁ K₂ u) ▸
+      hint (ω.continuousOn_floerEnergyDensity hU hu hK₁ hK₂)
+  simpa only [floerEnergyDensity_constSmooth, hamiltonianCurvature_constSmooth] using
+    IsNondegenerate.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn
+      (isNondegenerate_constSmooth ω) hU (contMDiffOn_iff_contDiffOn.mpr hu) (hm hKs) (hm hKt)
+      (hm hKs') (hm hKt') hD hDU hs ht (hE hKs hKt) (hR hKs hKt) (hE hKs' hKt') (hR hKs' hKt')
 
 end TauCeti.SymplecticForm

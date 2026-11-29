@@ -1465,14 +1465,16 @@ end TauCeti
 
 section
 open Filter TauCeti.Floer
-/-- Uniform convergence of `t ↦ u(φ'_q(r i, t))` to `x` transports to `u(φ_q(±r i, ·))`. -/
+/-- Uniform convergence of `t ↦ u(φ'_q(r i, t))` to `x` transports to
+`u(φ_q(±r i, ·))` converging uniformly to `t ↦ x (q.endSign * t)`. -/
 theorem TendstoUniformly.endChart_of_positiveEndChart {α ι : Type*} [UniformSpace α] {l : Filter ι}
     {u : ℝ × ℝ → α} {q : Puncture} {r : ι → ℝ} {x : ℝ → α}
     (h : TendstoUniformly (fun i t ↦ u (positiveEndChart q (r i, t))) x l) :
     TendstoUniformly (fun i t ↦ u (endChart q (q.endSign * r i, t)))
       (fun t ↦ x (q.endSign * t)) l := by
   simpa only [Function.comp_def, endChart_eq_positiveEndChart] using h.comp fun t ↦ q.endSign * t
-/-- Uniform convergence of `t ↦ u(φ_q(±r i, t))` to `y` transports to `(u ∘ φ'_q)(r i, ·)`. -/
+/-- Uniform convergence of `t ↦ u(φ_q(±r i, t))` to `y` transports to
+`(u ∘ φ'_q)(r i, ·)` converging uniformly to `t ↦ y (q.endSign * t)`. -/
 theorem TendstoUniformly.positiveEndChart_of_endChart {α ι : Type*} [UniformSpace α] {l : Filter ι}
     {u : ℝ × ℝ → α} {q : Puncture} {r : ι → ℝ} {y : ℝ → α}
     (h : TendstoUniformly (fun i t ↦ u (endChart q (q.endSign * r i, t))) y l) :

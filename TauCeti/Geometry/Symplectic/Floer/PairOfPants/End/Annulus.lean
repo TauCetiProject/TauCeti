@@ -518,4 +518,24 @@ theorem rectangleIntegral_rectangleTrans_pairOfPantsGluedDisc_comp_endAnnulusCha
     neg_one_smul]
   abel
 
+/-- For a `C²` map `u` on `S`, input caps `D₀`, `D₁` (`IsLoopCylinder` from a common centre `x`)
+with shared seam induce null-homotopic end loops at height `1` on every end `q`. -/
+theorem forall_exists_nullhomotopic_endChart_of_isLoopCylinder {u : ℝ × ℝ → M}
+    (hu₂ : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 2 u thricePuncturedSphereReal)
+    {D₀ D₁ : ℝ × ℝ → M} {x : M}
+    (hD₀ : IsLoopCylinder I D₀ (fun _ ↦ x) fun t ↦ u (endChart Puncture.zero (0, t)))
+    (hD₁ : IsLoopCylinder I D₁ (fun _ ↦ x) fun t ↦ u (endChart Puncture.one (0, t)))
+    (h₀₁ : ∀ s, D₀ (s, 1) = D₁ (s, 0)) (h₁₀ : ∀ s, D₁ (s, 1) = D₀ (s, 0)) :
+    ∀ q : Puncture, ∃ s > (0 : ℝ), ∃ g : C(AddCircle (1 : ℝ), M),
+      g.Nullhomotopic ∧ ∀ t : ℝ, g t = u (endChart q (q.endSign * s, t)) := by
+  intro q
+  refine ⟨1, zero_lt_one, ?_⟩
+  have hann := isLoopCylinder_comp_endAnnulusChart hu₂ q le_rfl zero_le_one
+  cases q <;> simp only [mul_zero, Puncture.endSign_zero, Puncture.endSign_one,
+    Puncture.endSign_inf, one_mul, neg_one_mul] at hann ⊢
+  · exact exists_nullhomotopic_of_isLoopCylinder (hD₀.trans hann)
+  · exact exists_nullhomotopic_of_isLoopCylinder (hD₁.trans hann)
+  · exact exists_nullhomotopic_of_isLoopCylinder
+      ((isLoopCylinder_pairOfPantsGluedDisc hu₂ hD₀ hD₁ h₀₁ h₁₀).trans hann)
+
 end TauCeti.Floer

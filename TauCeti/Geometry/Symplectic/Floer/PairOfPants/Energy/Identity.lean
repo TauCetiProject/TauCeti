@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Action
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
 import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
@@ -918,11 +919,7 @@ theorem integrable_floerEnergyDensity_of_eq_smul_endAngularForm (ω : Symplectic
     rw [← Measure.restrict_eq_self_of_ae_mem ae_mem_thricePuncturedSphereReal]
     exact (continuousOn_floerEnergyDensity_thricePuncturedSphereReal ω hK hu).aestronglyMeasurable
       isOpen_thricePuncturedSphereReal.measurableSet
-  · rw [HasFiniteIntegral, lintegral_congr_ae (g := fun z ↦ ENNReal.ofReal (ω.floerEnergyDensity
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z)) (by
-        filter_upwards [ae_mem_thricePuncturedSphereReal] with z hz
-        exact Real.eNorm_eq_ofReal (he z hz)),
+  · rw [hasFiniteIntegral_iff_ofReal (ae_mem_thricePuncturedSphereReal.mono he),
       lintegral_floerEnergyDensity_eq_of_eq_smul_endAngularForm ω hK hKH hH hHc hu he hR hA]
     exact ENNReal.ofReal_lt_top
 
@@ -942,23 +939,6 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {K : ℂ → M → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → M → ℝ} {u : ℝ × ℝ → M} {T₀ : ℝ}
 
 section Parts
-
-omit [IsManifold I (⊤ : ℕ∞) M] in
-/-- The components of a datum which is `C¹` on `S × M`, read in real coordinates, are `C¹`
-jointly in the domain point of `S` and the target point. -/
-private theorem contMDiffOn_perturbation
-    (hK : ∀ (w : ThricePuncturedSphere) x, ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) 1
-      (fun p : ℂ × M ↦ K p.1 p.2) ((w : ℂ), x)) (v : ℂ) :
-    ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1
-      (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v)
-      (thricePuncturedSphereReal ×ˢ univ) := by
-  rintro ⟨z, x⟩ ⟨hz, -⟩
-  have hφ : ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) (𝓘(ℝ, ℂ).prod I) 1
-      (fun p : (ℝ × ℝ) × M ↦ (Complex.equivRealProdCLM.symm p.1, p.2)) (z, x) :=
-    (Complex.equivRealProdCLM.symm.contDiff.contMDiff.contMDiffAt.comp _ contMDiffAt_fst).prodMk
-      contMDiffAt_snd
-  exact (((hK ⟨_, mem_thricePuncturedSphereReal_iff.1 hz⟩ x).comp (z, x) hφ).clm_apply
-    contMDiffAt_const).contMDiffWithinAt
 
 omit [IsManifold I (⊤ : ℕ∞) M] in
 /-- A datum which is `C¹` on `S × M`, evaluated along a map which is `C¹` on `S`, is `C¹` on
@@ -1356,29 +1336,6 @@ theorem IsNondegenerate.lintegral_floerEnergyDensity_eq_of_eq_smul_endAngularFor
       ((tendsto_sum_integral_deriv_smoothTransition_mul hK hKH hH hu hh).comp hT)).sub
       ((SymplecticForm.tendsto_integral_truncation_mul hR).comp hT))
 
-/-- **The Floer energy density of a `C¹` map into a manifold is a.e. strongly measurable.**
-If `K` is `C¹` on `S × M` and `u` is `C¹` on `S`, the energy density is continuous on `S` and hence
-a.e. strongly measurable on `ℝ × ℝ`. -/
-theorem IsNondegenerate.aestronglyMeasurable_floerEnergyDensity
-    (hω : ω.IsNondegenerate)
-    (hK : ∀ (w : ThricePuncturedSphere) x, ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) 1
-      (fun p : ℂ × M ↦ K p.1 p.2) ((w : ℂ), x))
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) :
-    AEStronglyMeasurable (ω.floerEnergyDensity
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u) volume := by
-  have hX (v : ℂ) : ContinuousOn
-      (fun p : (ℝ × ℝ) × M ↦ (⟨p.2, ω.hamiltonianVectorField
-        (fun x ↦ K (Complex.equivRealProdCLM.symm p.1) x v) p.2⟩ : TangentBundle I M))
-      (thricePuncturedSphereReal ×ˢ univ) := fun q hq ↦
-    (hω.contMDiffAt_hamiltonianVectorField_uncurry (n := 0) (by simp) (by
-      simpa using (contMDiffOn_perturbation hK v).contMDiffAt
-        ((isOpen_thricePuncturedSphereReal.prod isOpen_univ).mem_nhds
-          hq))).continuousAt.continuousWithinAt
-  rw [← Measure.restrict_eq_self_of_ae_mem ae_mem_thricePuncturedSphereReal]
-  exact (ω.continuousOn_floerEnergyDensity isOpen_thricePuncturedSphereReal hu (hX 1)
-    (hX Complex.I)).aestronglyMeasurable isOpen_thricePuncturedSphereReal.measurableSet
-
 /-- **A nonnegative energy density is integrable, for a manifold target.** Under the hypotheses of
 `SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_eq_of_eq_smul_endAngularForm`, the
 Floer energy density of `u` is integrable, so
@@ -1408,11 +1365,7 @@ theorem IsNondegenerate.integrable_floerEnergyDensity_of_eq_smul_endAngularForm
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u) := by
   refine ⟨hω.aestronglyMeasurable_floerEnergyDensity hK hu, ?_⟩
-  rw [HasFiniteIntegral, lintegral_congr_ae (g := fun z ↦ ENNReal.ofReal (ω.floerEnergyDensity
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z)) (by
-        filter_upwards [ae_mem_thricePuncturedSphereReal] with z hz
-        exact Real.eNorm_eq_ofReal (he z hz)),
+  rw [hasFiniteIntegral_iff_ofReal (ae_mem_thricePuncturedSphereReal.mono he),
     hω.lintegral_floerEnergyDensity_eq_of_eq_smul_endAngularForm hK hKH hH hu he hA hR hh]
   exact ENNReal.ofReal_lt_top
 

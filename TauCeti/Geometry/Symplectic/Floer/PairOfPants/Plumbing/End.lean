@@ -174,16 +174,17 @@ theorem
   refine hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_isOpen r
     (fun w x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm (H := Hb) hw x) (hHb r) (hHbs r)
     he hB he_inj hde (isOpen_endSign_mul_re_endCoord_lt q (L / 2)) (hu.mono hUP)
-    (fun z hz ↦ huB z (hUP z hz)) J hc (fun z hz ↦ hJc z (hUP z hz)) (fun z hz ↦ ?_)
+    (fun z hz ↦ huB z (hUP z hz)) J hc (fun z hz ↦ hJc z (hUP z hz)) (bf := 0) (fun z hz ↦ ?_)
     (ne_top_of_le_ne_top hE ?_) (a := 0)
     fun ζ hζ ↦ positiveEndChart_mem_endSign_mul_re_endCoord_lt hr (by linarith) hζ
-  · rw [← ω.perturbedMFDeriv_congr_perturbation u
+  · have hmem := positiveEndChart_mem_endSign_mul_re_endCoord_lt (L := L) hr (by linarith) hz.1
+    rw [← ω.perturbedMFDeriv_congr_perturbation u
       (Ks := fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x 1)
       (Kt := fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x Complex.I)
       (Ks' := fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x 1)
       (Kt' := fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x Complex.I)
-      (hK z hz 1) (hK z hz Complex.I)]
-    exact hfloer z (hUP z hz)
+      (hK _ hmem 1) (hK _ hmem Complex.I)]
+    exact hfloer _ (hUP _ hmem)
   · -- The energy over `U` is the energy for the plumbed perturbation, which is at most that over
     -- `P`.
     refine le_of_eq_of_le (setLIntegral_congr_fun
@@ -263,11 +264,12 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_plumbingMap_endChart_of_fl
     (fun w x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm (H := Ha) hw x) (hHa r) (hHas r)
     he hB he_inj hde hUo (u := u ∘ ψ)
     (hu.comp (contDiff_realChart_plumbingMap q L).contMDiff.contMDiffOn hψ)
-    (fun z hz ↦ huB _ (hψ z hz)) (fun z ↦ J (ψ z)) hc (fun z hz ↦ hJc _ (hψ z hz))
-    (fun z hz ↦ ω.isComplexLinearMap_perturbedMFDeriv_comp_realChart_plumbingMap hq hHa hHb hHas
-      hHbs hab hL (mem_thricePuncturedSphereReal_iff.1 hz.1) (hz.2.le.trans (by linarith))
-      (hud z hz)
-      (hfloer _ (hψ z hz)))
+    (fun z hz ↦ huB _ (hψ z hz)) (fun z ↦ J (ψ z)) hc (fun z hz ↦ hJc _ (hψ z hz)) (bf := 0)
+    (fun z hz ↦
+      have hmem := positiveEndChart_mem_endSign_mul_re_endCoord_lt (L := L) hr (by linarith) hz.1
+      ω.isComplexLinearMap_perturbedMFDeriv_comp_realChart_plumbingMap hq hHa hHb hHas
+        hHbs hab hL (mem_thricePuncturedSphereReal_iff.1 hmem.1) (hmem.2.le.trans (by linarith))
+        (hud _ hmem) (hfloer _ (hψ _ hmem)))
     (ne_top_of_le_ne_top hE ?_) (a := 0)
     (fun ζ hζ ↦ positiveEndChart_mem_endSign_mul_re_endCoord_lt hr (by linarith) hζ) |>.imp
       fun y ⟨hy, hyB, σ, hσ, hconv, hpt⟩ ↦ ⟨hy, hyB, σ, hσ, ?_, ?_⟩

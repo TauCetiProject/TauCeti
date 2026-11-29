@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Action.Basic
+public import TauCeti.Topology.Homotopy.AddCircle
+import Mathlib.Analysis.Convex.PathConnected
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 /-!
@@ -260,6 +262,21 @@ theorem comp {E' H' M' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [To
   exact (hu.comp hf).isCap
 
 end IsCap
+
+/-- The terminal loop of a cylinder `IsLoopCylinder I w (fun _ ↦ x) γ` starting at a constant loop
+is null-homotopic in `M`. -/
+theorem exists_nullhomotopic_of_isLoopCylinder {w : ℝ × ℝ → M} {x : M} {γ : ℝ → M}
+    (hw : IsLoopCylinder I w (fun _ ↦ x) γ) :
+    ∃ g : C(AddCircle (1 : ℝ), M), g.Nullhomotopic ∧ ∀ t : ℝ, g t = γ t := by
+  obtain ⟨g, hg, hgt⟩ :=
+    ((convex_Icc (0 : ℝ) 1).isPathConnected
+      (Set.nonempty_Icc.2 zero_le_one)).exists_nullhomotopic_addCircle_of_periodic
+      hw.contMDiff.continuous.continuousOn (fun s _ t ↦ hw.apply_add_one (s, t))
+      (Set.left_mem_Icc.2 zero_le_one)
+      ⟨ContinuousMap.const (AddCircle (1 : ℝ)) x, ⟨x, ContinuousMap.Homotopic.refl _⟩,
+        fun t ↦ (hw.apply_zero t).symm⟩
+      (Set.right_mem_Icc.2 zero_le_one)
+  exact ⟨g, hg, fun t ↦ (hgt t).trans (hw.apply_one t)⟩
 
 /-- A `C²` map `w`, `1`-periodic in its second coordinate, sweeps out a cylinder from its loop
 `w (s, ·)` to its loop `w (s₀, ·)`: its restriction to `[s, s₀] × ℝ`, reparametrized affinely
