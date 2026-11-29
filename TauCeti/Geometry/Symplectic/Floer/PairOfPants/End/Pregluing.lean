@@ -417,12 +417,9 @@ theorem exists_eventually_norm_floerOperator_preglueEnd_comp_le_of_floer
     ((eventually_gt_atTop 0).mono fun s hs t _ ↦ hud (s, t) hs) hu' hdu
     (fun ζ hζ ↦ ?_) hvd hv hdv hvper hvF
   -- The Floer equation on `S` reads, in the positive end chart, as the cylinder equation.
-  have hζT : T₀ ≤ ζ.1 := le_of_lt hζ.1
-  have hS := positiveEndChart_mem_thricePuncturedSphereReal (q := q) (hT₀.trans_le hζT)
-  have h := ω.isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart hKH hH hHd hζT
+  have hS := positiveEndChart_mem_thricePuncturedSphereReal (q := q) (hT₀.trans hζ.1)
+  exact floerOperator_comp_positiveEndChart_eq_zero (ω := ω) hKH hH hHd hζ.1.le (hJq ζ hζ.1.le)
     ((hu _ hS).differentiableAt (isOpen_thricePuncturedSphereReal.mem_nhds hS)) (hfloer _ hS)
-  rw [hJq ζ hζT] at h
-  exact (ω.floerOperator_eq_zero_iff (fun p y ↦ Jq p.2 y) _ _ _ ζ).2 h
 
 end SymplecticForm
 

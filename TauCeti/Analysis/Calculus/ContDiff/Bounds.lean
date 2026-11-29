@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Bilinear
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
@@ -53,6 +54,8 @@ how symbol estimates are proved near the zero frequency, where no decay is neede
   compact set is bounded on that set.
 * `IsCompact.exists_forall_norm_fderiv_le`: one constant bounds on a compact set the derivatives of
   finitely many maps `β e` that are `C^1` there and of any `g` with `D g = -∑_e D β_e`.
+* `ContDiff.exists_forall_norm_fderiv_le_and_norm_le`: a `C^1` map `f (t, y)` and its derivative in
+  `y` are bounded on a closed neighbourhood of the graph of a continuous map over a compact set.
 * `ContDiffOn.exists_nonneg_bound_iteratedFDeriv_uncurry_of_isOpen`: for a family `f p` that is
   `C^n` jointly in `(p, x)`, the derivatives of order at most `n` of the partial maps `f p` are
   bounded on a compact set by one constant, uniformly for `p` in a compact set.
@@ -174,6 +177,26 @@ theorem IsCompact.exists_forall_norm_fderiv_le {ι : Type*} [Fintype ι] {K : Se
     (Finset.mem_univ e)).trans (hMs z hz), fun z hz ↦ ?_⟩
   rw [hg z hz, norm_neg]
   exact (norm_sum_le _ _).trans (hMs z hz)
+
+/-- A `C¹` map `f (t, y)` and its derivative in `y` are bounded on the `r`-neighbourhood
+`{(t, y) | t ∈ K, ‖y - x t‖ ≤ r}` of the graph of a continuous map `x` over a compact set `K`. -/
+theorem ContDiff.exists_forall_norm_fderiv_le_and_norm_le [ProperSpace F] {f : E × F → G}
+    (hf : ContDiff 𝕜 1 f) {K : Set E} (hK : IsCompact K) {x : E → F} (hx : Continuous x) (r : ℝ) :
+    ∃ M B : ℝ, 0 ≤ M ∧ 0 ≤ B ∧ ∀ t ∈ K, ∀ y, ‖y - x t‖ ≤ r →
+      ‖fderiv 𝕜 (fun y' ↦ f (t, y')) y‖ ≤ M ∧ ‖f (t, y)‖ ≤ B := by
+  set S := (fun p : E × F ↦ (p.1, x p.1 + p.2)) '' (K ×ˢ Metric.closedBall 0 r)
+  have hS : IsCompact S := (hK.prod (isCompact_closedBall 0 r)).image
+    (continuous_fst.prodMk ((hx.comp continuous_fst).add continuous_snd))
+  have hc : Continuous fun p : E × F ↦ ‖(fderiv 𝕜 f p).comp (ContinuousLinearMap.inr 𝕜 E F)‖ :=
+    ((hf.continuous_fderiv one_ne_zero).clm_comp continuous_const).norm
+  obtain ⟨M, hM⟩ := hS.exists_bound_of_continuousOn hc.continuousOn
+  obtain ⟨B, hB⟩ := hS.exists_bound_of_continuousOn hf.continuous.continuousOn
+  refine ⟨max M 0, max B 0, le_max_right _ _, le_max_right _ _, fun t ht y hy ↦ ?_⟩
+  have hmem : (t, y) ∈ S := ⟨(t, y - x t), ⟨ht, by simpa using hy⟩, by simp⟩
+  refine ⟨?_, (hB _ hmem).trans (le_max_left _ _)⟩
+  -- The derivative in `y` is the derivative of `f` on the second factor.
+  rw [TauCeti.fderiv_slice_right (hf.differentiable one_ne_zero (t, y))]
+  exact (Real.le_norm_self _).trans ((hM _ hmem).trans (le_max_left _ _))
 
 /-- On a compact subset `K` of an open set `s`, the derivatives of order at most `n` of a map that
 is `C^n` on `s` are bounded by a single nonnegative constant. -/

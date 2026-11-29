@@ -64,6 +64,12 @@ Jacobian of the chart, read on the surface, which is comparable to the inverse o
 factor of a metric that is cylindrical on the end. Since the half-cylinder estimate is stated for
 `C²` fields, `ψ` is assumed `C³` and `J` and `u` `C²` far out on the end, so that `η'` is `C²`.
 
+Off solutions, the Floer operator of the cylindrical datum along `u ∘ ψ` is `a F(u) - b J F(u)` for
+the Floer operator `F(u)` on the surface (`floerOperator_comp_of_chart`), and the adjoint of the
+pulled-back data acquires the correction `-b η' ∘ (dJ(·)) F(u)`
+(`floerLinearizationAdjoint_covectorPullback_of_chart_eq_sub`). This is the form in which the
+transformation laws apply to approximate solutions, such as pre-glued maps.
+
 ## References
 
 * M. Schwarz, *Cohomology operations from S¹-cobordisms in Floer homology*, PhD thesis,
@@ -162,7 +168,7 @@ private theorem setIntegral_norm_floerLinearization_comp_sq_le_of_chart (ω : Sy
 omit [FiniteDimensional ℝ V] in
 /-- The `W^{1,2}` energy over a half-cylinder `(R₁, ∞) × [0, 1]` of a map vanishing outside a band
 `(R, b) × ℝ` with `R₁ < R` is its energy over `[R, b] × [0, 1]`. -/
-private theorem setIntegral_sobolevDensity_eq_of_forall_notMem_Ioo {f : ℝ × ℝ → V} {R₁ R b : ℝ}
+theorem setIntegral_sobolevDensity_eq_of_forall_notMem_Ioo {f : ℝ × ℝ → V} {R₁ R b : ℝ}
     (hR : R₁ < R) (hvan : ∀ s t, s ∉ Ioo R b → f (s, t) = 0) :
     ∫ ζ in Ioi R₁ ×ˢ Icc (0 : ℝ) 1, sobolevDensity f ζ =
       ∫ ζ in Icc R b ×ˢ Icc (0 : ℝ) 1, sobolevDensity f ζ := by
@@ -270,7 +276,7 @@ theorem exists_forall_setIntegral_comp_le_mul_integral_floerLinearization_of_cha
 /-- Far out in the chart `ψ`, where `ψ` is `C³`, `J` is a `C²` family `J_e(t)` and `u` is `C²`, a
 `C²` covector field `η` vanishing in the chart outside a band `(R, b) × ℝ` with `R > R₁` reads in
 the chart as a `C²` form `η (ψ ·) ∘ (a + b J)` (`TauCeti.Floer.covectorPullback`). -/
-private theorem contDiff_covectorPullback_of_chart {Je : ℝ → V → AlmostComplexStructure V}
+theorem contDiff_covectorPullback_of_chart {Je : ℝ → V → AlmostComplexStructure V}
     (hJe : ContDiff ℝ 2 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
     {ψ : ℝ × ℝ → ℝ × ℝ} {R₁ : ℝ} (hψ : ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → ContDiffAt ℝ 3 ψ ζ)
     {J : ℝ × ℝ → V → AlmostComplexStructure V} (hJeq : ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → J (ψ ζ) = Je ζ.2)
@@ -293,6 +299,75 @@ private theorem contDiff_covectorPullback_of_chart {Je : ℝ → V → AlmostCom
   rcases lt_or_ge R₁ ζ.1 with hζ | hζ
   · exact hη.contDiffAt.comp ζ ((hψ ζ hζ).of_le (by norm_num))
   · exact contDiffAt_const.congr_of_eventuallyEq (hvan₀ ζ hζ)
+
+/-- **The Floer operator of an end, read in a holomorphic chart.** Beyond the height `R₁` of the
+chart `ψ`, where the structures are `J_e(t)` and the pulled-back perturbation is `H_e(t) dt`, the
+Floer operator of the cylindrical datum `(J_e, 0, H_e)` along `u ∘ ψ` at `ζ` is `a F(u) - b J F(u)`
+for the Floer operator `F(u)` at `ψ ζ` and `(a, b) = dψ_ζ (1, 0)`. -/
+theorem floerOperator_comp_of_chart (ω : SymplecticForm V) {He : ℝ → V → ℝ}
+    (hHe : ContDiff ℝ 2 (uncurry He)) {Je : ℝ → V → AlmostComplexStructure V}
+    {ψ : ℝ × ℝ → ℝ × ℝ} {ζ : ℝ × ℝ} (hψ : DifferentiableAt ℝ ψ ζ)
+    (hψJ : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (AlmostComplexStructure.product ℝ) (fderiv ℝ ψ ζ : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ))
+    (hψ₀ : fderiv ℝ ψ ζ ≠ 0) {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    (hJeq : J (ψ ζ) = Je ζ.2) {Ks Kt : ℝ × ℝ → V → ℝ}
+    (hKs : perturbationPullback ψ Ks Kt stdComplexLineReal ζ = 0)
+    (hKt : perturbationPullback ψ Ks Kt stdComplexLineImag ζ = He ζ.2) {u : ℝ × ℝ → V}
+    (hu : DifferentiableAt ℝ u (ψ ζ)) :
+    ω.floerOperator (fun z y ↦ (Je z.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun z ↦ He z.2) (u ∘ ψ) ζ =
+      (fderiv ℝ ψ ζ stdComplexLineReal).1 •
+          ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u (ψ ζ) -
+        (fderiv ℝ ψ ζ stdComplexLineReal).2 • J (ψ ζ) (u (ψ ζ))
+          (ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
+            (ψ ζ)) := by
+  obtain ⟨hKsd, hKtd, -, -⟩ := ω.differentiableAt_of_perturbationPullback
+    (hHe.comp (contDiff_const.prodMk contDiff_id)) hψJ hψ₀ hKs hKt
+  refine Eq.trans ?_ (ω.floerOperator_perturbationPullback hψ hψJ hu (hKsd _) (hKtd _))
+  -- The Floer operator at `ζ` sees the structures and the perturbation only at `ζ`.
+  simp only [floerOperator_def, hJeq, hKs, hKt, Pi.zero_def]
+
+/-- **The adjoint of an end, read in a holomorphic chart, off solutions.** Beyond the height `R₁`
+of the chart `ψ`, where the structures are `J_e(t)` and the pulled-back perturbation is
+`H_e(t) dt`, the formal adjoint of the cylindrical datum `(J_e, 0, H_e)` along `u ∘ ψ` on the
+pulled-back form `η' = η (ψ ·) ∘ (a + b J)` at `ζ` is the Jacobian of `ψ` times `D_u^* η` at `ψ ζ`,
+minus `b η'(ζ) ∘ (dJ(·)) F(u)`, for `(a, b) = dψ_ζ (1, 0)`, the target derivative `dJ` of
+`J(ψ ζ, ·)` at `u (ψ ζ)` and the Floer operator `F(u)` at `ψ ζ`. The correction is small where
+`u` is an approximate solution. -/
+theorem floerLinearizationAdjoint_covectorPullback_of_chart_eq_sub (ω : SymplecticForm V)
+    {He : ℝ → V → ℝ} (hHe : ContDiff ℝ 2 (uncurry He)) {Je : ℝ → V → AlmostComplexStructure V}
+    {ψ : ℝ × ℝ → ℝ × ℝ} {R₁ : ℝ} (hψ : ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → ContDiffAt ℝ 2 ψ ζ)
+    (hψJ : ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (AlmostComplexStructure.product ℝ) (fderiv ℝ ψ ζ : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ))
+    (hψ₀ : ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → fderiv ℝ ψ ζ ≠ 0) {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    (hJeq : ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → J (ψ ζ) = Je ζ.2) {Ks Kt : ℝ × ℝ → V → ℝ}
+    (hKs : ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → perturbationPullback ψ Ks Kt stdComplexLineReal ζ = 0)
+    (hKt : ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → perturbationPullback ψ Ks Kt stdComplexLineImag ζ = He ζ.2)
+    {u : ℝ × ℝ → V} {η : ℝ × ℝ → V →L[ℝ] ℝ} {ζ : ℝ × ℝ} (hζ : R₁ < ζ.1)
+    (hu : DifferentiableAt ℝ u (ψ ζ)) (hη : DifferentiableAt ℝ η (ψ ζ))
+    (hJu : DifferentiableAt ℝ (fun z ↦ (J z (u z)).toLinearMap.toContinuousLinearMap) (ψ ζ)) :
+    ω.floerLinearizationAdjoint (fun z y ↦ (Je z.2 y).toLinearMap.toContinuousLinearMap)
+        (fun _ _ ↦ 0) (fun z ↦ He z.2) (u ∘ ψ)
+        (covectorPullback ψ (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) u η) ζ =
+      (fderiv ℝ ψ ζ).det • ω.floerLinearizationAdjoint
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u η (ψ ζ) -
+        (fderiv ℝ ψ ζ stdComplexLineReal).2 •
+          (covectorPullback ψ (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) u η ζ).comp
+            ((fderiv ℝ (fun y ↦ (J (ψ ζ) y).toLinearMap.toContinuousLinearMap) (u (ψ ζ))).flip
+              (ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
+                (ψ ζ))) := by
+  have hU : {ζ' : ℝ × ℝ | R₁ < ζ'.1} ∈ 𝓝 ζ :=
+    (isOpen_lt continuous_const continuous_fst).mem_nhds hζ
+  obtain ⟨hKsd, hKtd, hXs, hXt⟩ := ω.differentiableAt_of_perturbationPullback
+    (hHe.comp (contDiff_const.prodMk contDiff_id)) (hψJ ζ hζ) (hψ₀ ζ hζ) (hKs ζ hζ) (hKt ζ hζ)
+  refine Eq.trans ?_ (ω.floerLinearizationAdjoint_perturbationPullback_eq_sub (hψ ζ hζ)
+    (Filter.mem_of_superset hU fun ζ' hζ' ↦ hψJ ζ' hζ') hu (.of_forall hKsd) (.of_forall hKtd)
+    (hXs _) (hXt _) hη hJu)
+  -- The pulled-back data near `ζ` are the cylindrical datum, and the adjoint at `ζ` sees the
+  -- perturbation only at `ζ`.
+  refine ω.floerLinearizationAdjoint_congr_data _ _ ?_ (hKs ζ hζ).symm (hKt ζ hζ).symm
+  filter_upwards [hU] with ζ' hζ'
+  simp only [hJeq ζ' hζ']
 
 /-- **The adjoint of an end, read in a holomorphic chart.** Beyond the height `R₁` of the chart
 `ψ`, where the structures are `J_e(t)`, the pulled-back perturbation is `H_e(t) dt` and `u` solves
@@ -317,18 +392,9 @@ theorem floerLinearizationAdjoint_covectorPullback_of_chart (ω : SymplecticForm
         (covectorPullback ψ (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) u η) ζ =
       (fderiv ℝ ψ ζ).det • ω.floerLinearizationAdjoint
         (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u η (ψ ζ) := by
-  have hU : {ζ' : ℝ × ℝ | R₁ < ζ'.1} ∈ 𝓝 ζ :=
-    (isOpen_lt continuous_const continuous_fst).mem_nhds hζ
-  obtain ⟨hKsd, hKtd, hXs, hXt⟩ := ω.differentiableAt_of_perturbationPullback
-    (hHe.comp (contDiff_const.prodMk contDiff_id)) (hψJ ζ hζ) (hψ₀ ζ hζ) (hKs ζ hζ) (hKt ζ hζ)
-  refine Eq.trans ?_ (ω.floerLinearizationAdjoint_perturbationPullback (hψ ζ hζ)
-    (Filter.mem_of_superset hU fun ζ' hζ' ↦ hψJ ζ' hζ') hu (.of_forall hKsd) (.of_forall hKtd)
-    (hXs _) (hXt _) ((floerOperator_eq_zero_iff ω J Ks Kt u (ψ ζ)).2 hF) hη hJu)
-  -- The pulled-back data near `ζ` are the cylindrical datum, and the adjoint at `ζ` sees the
-  -- perturbation only at `ζ`.
-  refine ω.floerLinearizationAdjoint_congr_data _ _ ?_ (hKs ζ hζ).symm (hKt ζ hζ).symm
-  filter_upwards [hU] with ζ' hζ'
-  simp only [hJeq ζ' hζ']
+  rw [ω.floerLinearizationAdjoint_covectorPullback_of_chart_eq_sub hHe hψ hψJ hψ₀ hJeq hKs hKt hζ
+    hu hη hJu, (floerOperator_eq_zero_iff ω J Ks Kt u (ψ ζ)).2 hF, map_zero,
+    ContinuousLinearMap.comp_zero, smul_zero, sub_zero]
 
 /-- **The adjoint of an end, read in a holomorphic chart, in `L²`.** Beyond the height `R₁` of the
 chart `ψ`, where the structures are `J_e(t)`, the pulled-back perturbation is `H_e(t) dt` and `u`

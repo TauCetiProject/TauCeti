@@ -93,7 +93,7 @@ omit [NormedSpace ℝ F] in
 /-- **Absorbing a comparison error.** If the `W^{1,2}` energy of `η` is controlled by the `L²` norm
 of `g`, and `g` differs from `f` pointwise by at most `ε (‖∂t η‖ + ‖η‖)` with `8 C ε² ≤ 1`, then
 the `W^{1,2}` energy of `η` is controlled by the `L²` norm of `f`, with the constant `4 C`. -/
-private theorem setIntegral_sobolev_le_of_norm_le_add {η : ℝ × ℝ → E} (hη : ContDiff ℝ 1 η)
+theorem setIntegral_sobolev_le_of_norm_le_add {η : ℝ × ℝ → E} (hη : ContDiff ℝ 1 η)
     {f g : ℝ × ℝ → F} (hf : Continuous f) (hg : Continuous g) {C ε a b : ℝ} (hC : 0 ≤ C)
     (hε : 8 * C * ε ^ 2 ≤ 1)
     (hest : ∫ z in Icc a b ×ˢ Icc (0 : ℝ) 1, (‖fderiv ℝ η z stdComplexLineReal‖ ^ 2 +

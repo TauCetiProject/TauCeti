@@ -126,7 +126,7 @@ private theorem norm_floerLinearization_comp_positiveEndChart_sq_le (ω : Symple
 /-- **Changing variables along an end chart.** For a nonnegative integrable function `g`, the
 integral of `det (dφ'_q) · g ∘ φ'_q` over a finite band `[a, b] × [0, 1]` is at most the integral
 of `g`. -/
-private theorem setIntegral_det_mul_comp_positiveEndChart_le_integral {g : ℝ × ℝ → ℝ}
+theorem setIntegral_det_mul_comp_positiveEndChart_le_integral {g : ℝ × ℝ → ℝ}
     (hg : ∀ z, 0 ≤ g z) (hgi : Integrable g) (q : Puncture) (a b : ℝ) :
     ∫ ζ in Icc a b ×ˢ Icc (0 : ℝ) 1, (fderiv ℝ (positiveEndChart q) ζ).det *
         g (positiveEndChart q ζ) ≤ ∫ z, g z := by
@@ -226,7 +226,7 @@ private theorem setIntegral_norm_floerLinearization_comp_positiveEndChart_sq_le
 omit [NormedSpace ℝ V] [FiniteDimensional ℝ V] in
 /-- A section with compact support in the part `±s > R` of the end `q` vanishes in the positive
 end chart outside a finite band `(R, b) × ℝ`. -/
-private theorem exists_forall_comp_positiveEndChart_eq_zero {q : Puncture} {R : ℝ}
+theorem exists_forall_comp_positiveEndChart_eq_zero {q : Puncture} {R : ℝ}
     {ξ : ℝ × ℝ → V} (hξc : HasCompactSupport ξ)
     (hξR : tsupport ξ ⊆ {z | z ∈ thricePuncturedSphereReal ∧ R < (positiveEndCoord q z).1}) :
     ∃ b, R ≤ b ∧ ∀ s t, s ∉ Ioo R b → (ξ ∘ positiveEndChart q) (s, t) = 0 := by
