@@ -75,9 +75,8 @@ theorem intervalIntegrable_comp_sin_iff {a b : ℝ}
 /-- For `a, b ∈ (0, π)`, `∫ x in a..b, (sin x)⁻¹ = log (tan (b / 2)) - log (tan (a / 2))`. -/
 theorem integral_inv_sin {a b : ℝ} (ha₀ : 0 < a) (haπ : a < π) (hb₀ : 0 < b) (hbπ : b < π) :
     ∫ x in a..b, (sin x)⁻¹ = log (tan (b / 2)) - log (tan (a / 2)) := by
-  have hsub : Set.uIcc a b ⊆ Set.Ioo 0 π := by
-    intro x hx
-    rcases Set.mem_uIcc.mp hx with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> exact ⟨by linarith, by linarith⟩
+  have hsub : Set.uIcc a b ⊆ Set.Ioo 0 π :=
+    Set.OrdConnected.uIcc_subset (s := Set.Ioo (0 : ℝ) π) inferInstance ⟨ha₀, haπ⟩ ⟨hb₀, hbπ⟩
   refine intervalIntegral.integral_eq_sub_of_hasDerivAt
     (f := fun t : ℝ ↦ log (tan (t / 2))) (f' := fun t : ℝ ↦ (sin t)⁻¹) ?_ ?_
   · intro x hx

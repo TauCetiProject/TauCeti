@@ -23,6 +23,8 @@ and `MulChar.gaussSum_eq_I_mul_sum_mul_im_of_odd` gives
 Specializing to the standard additive character `ZMod.stdAddChar` and isolating the `1 ≤ b < q`
 frequencies gives:
 
+* `DirichletCharacter.gaussSum_stdAddChar_mulShift`: rewrites the shifted standard Gauss sum
+  into an explicit sum with kernel `e(b.val * n / q)`;
 * `DirichletCharacter.intervalSum_eq_inv_gaussSum_mul_sum`: the full exponential expansion;
 * `DirichletCharacter.Even.intervalSum_eq_inv_gaussSum_mul_sum_cos`: the cosine expansion for even
   primitive characters;
@@ -75,6 +77,26 @@ theorem Odd.intervalSum_mul_gaussSum_eq_I_mul_sum_im (hχ : χ.Odd) (hprim : χ.
   rw [← mul_sum, sum_comm]
   simp only [Complex.ofReal_sum, mul_sum]
 
+/-- Rewrite the shifted standard Gauss sum `gaussSum χ (ZMod.stdAddChar.mulShift (n : ZMod q))`
+into the explicit exponential sum `∑ b : ZMod q, χ b * e(b.val * n / q)`. -/
+theorem gaussSum_stdAddChar_mulShift (χ : DirichletCharacter ℂ q) (n : ℤ) :
+    gaussSum χ (ZMod.stdAddChar.mulShift (n : ZMod q)) =
+      ∑ b : ZMod q, χ b * TauCeti.expTwoPiI ((b.val : ℝ) * n / q) := by
+  rw [gaussSum]
+  refine Finset.sum_congr rfl fun b _ ↦ ?_
+  rw [AddChar.mulShift_apply, TauCeti.stdAddChar_intCast_mul]
+
+private lemma sum_mul_sum_Ioc_stdAddChar_proj (hq : 2 ≤ q) (M : ℤ) (N : ℕ) (p : ℂ → ℂ) :
+    (∑ b : ZMod q, χ⁻¹ b *
+        ∑ n ∈ Ioc M (M + N), p (ZMod.stdAddChar ((n : ZMod q) * b))) =
+      ∑ b ∈ Ico 1 q, χ⁻¹ b *
+        ∑ n ∈ Ioc M (M + N), p (ZMod.stdAddChar ((n : ZMod q) * (b : ZMod q))) := by
+  simpa only [ZMod.natCast_zmod_val] using
+    ZMod.sum_val_eq_sum_Ico_one (n := q)
+      (fun b ↦ χ⁻¹ (b : ZMod q) *
+        ∑ n ∈ Ioc M (M + N), p (ZMod.stdAddChar ((n : ZMod q) * (b : ZMod q))))
+      (by simp [χ⁻¹.map_zero' (by omega)])
+
 /-- **Gauss-sum expansion of a character interval sum:** for `χ` primitive modulo `q ≥ 2`, `M : ℤ`,
 and `N : ℕ`, `S_χ(M, N) = τ(χ⁻¹)⁻¹ * ∑_{1 ≤ b < q} χ⁻¹ b * ∑_{M < n ≤ M + N} e(b * n / q)`. -/
 theorem intervalSum_eq_inv_gaussSum_mul_sum (hχ : χ.IsPrimitive) (hq : 2 ≤ q) (M : ℤ) (N : ℕ) :
@@ -82,36 +104,20 @@ theorem intervalSum_eq_inv_gaussSum_mul_sum (hχ : χ.IsPrimitive) (hq : 2 ≤ q
       ∑ b ∈ Ico 1 q, χ⁻¹ b * ∑ n ∈ Ioc M (M + N), TauCeti.expTwoPiI ((b : ℝ) * n / q) := by
   have htau : gaussSum χ⁻¹ ZMod.stdAddChar ≠ 0 :=
     gaussSum_inv_ne_zero_of_isPrimitive hχ (ZMod.isPrimitive_stdAddChar q)
-  have hterm (n : ℤ) : χ n = (gaussSum χ⁻¹ ZMod.stdAddChar)⁻¹ *
-      ∑ b ∈ Ico 1 q, χ⁻¹ b * TauCeti.expTwoPiI ((b : ℝ) * n / q) := by
-    have hgauss : χ n * gaussSum χ⁻¹ ZMod.stdAddChar =
-        ∑ b : ZMod q, χ⁻¹ b * TauCeti.expTwoPiI ((b.val : ℝ) * n / q) := by
-      have h := gaussSum_mulShift_of_isPrimitive (ZMod.stdAddChar (N := q)) hχ.inv (n : ZMod q)
-      rw [inv_inv] at h
-      rw [← h, gaussSum]
-      refine Finset.sum_congr rfl fun b _ ↦ ?_
-      rw [AddChar.mulShift_apply, TauCeti.stdAddChar_intCast_mul]
-    have hsum : (∑ b : ZMod q, χ⁻¹ b * TauCeti.expTwoPiI ((b.val : ℝ) * n / q)) =
-        ∑ b ∈ Ico 1 q, χ⁻¹ b * TauCeti.expTwoPiI ((b : ℝ) * n / q) := by
-      simpa only [ZMod.natCast_zmod_val] using
-        ZMod.sum_val_eq_sum_Ico_one (n := q)
-          (fun b ↦ χ⁻¹ (b : ZMod q) * TauCeti.expTwoPiI ((b : ℝ) * n / q))
-          (by simp [χ⁻¹.map_zero' (by omega)])
-    rw [eq_inv_mul_iff_mul_eq₀ htau, mul_comm, ← hsum, hgauss]
-  rw [intervalSum_def, sum_congr rfl fun n _ ↦ hterm n, ← mul_sum, sum_comm]
-  congr 1
-  exact sum_congr rfl fun b _ ↦ (mul_sum _ _ _).symm
-
-private lemma sum_mul_sum_Ioc_stdAddChar_proj (hq : 2 ≤ q) (M : ℤ) (N : ℕ) (p : ℂ → ℝ) :
-    (∑ b : ZMod q, χ⁻¹ b *
-        ∑ n ∈ Ioc M (M + N), (p (ZMod.stdAddChar ((n : ZMod q) * b)) : ℂ)) =
-      ∑ b ∈ Ico 1 q, χ⁻¹ b *
-        ∑ n ∈ Ioc M (M + N), (p (ZMod.stdAddChar ((n : ZMod q) * (b : ZMod q))) : ℂ) := by
-  simpa only [ZMod.natCast_zmod_val] using
-    ZMod.sum_val_eq_sum_Ico_one (n := q)
-      (fun b ↦ χ⁻¹ (b : ZMod q) *
-        ∑ n ∈ Ioc M (M + N), (p (ZMod.stdAddChar ((n : ZMod q) * (b : ZMod q))) : ℂ))
-      (by simp [χ⁻¹.map_zero' (by omega)])
+  have hshift (n : ℤ) : χ n * gaussSum χ⁻¹ ZMod.stdAddChar =
+      ∑ b : ZMod q, χ⁻¹ b * ZMod.stdAddChar ((n : ZMod q) * b) := by
+    have h := gaussSum_mulShift_of_isPrimitive (ZMod.stdAddChar (N := q)) hχ.inv (n : ZMod q)
+    rw [inv_inv, gaussSum_stdAddChar_mulShift] at h
+    simpa only [TauCeti.stdAddChar_intCast_mul] using h.symm
+  have hprod : χ.intervalSum M N * gaussSum χ⁻¹ ZMod.stdAddChar =
+      ∑ b ∈ Ico 1 q, χ⁻¹ b * ∑ n ∈ Ioc M (M + N), TauCeti.expTwoPiI ((b : ℝ) * n / q) := by
+    rw [intervalSum_def, sum_mul]
+    simp_rw [hshift]
+    rw [sum_comm]
+    simp_rw [← mul_sum]
+    simpa only [id_eq, TauCeti.stdAddChar_intCast_mul_natCast] using
+      sum_mul_sum_Ioc_stdAddChar_proj (χ := χ) hq M N id
+  rw [eq_inv_mul_iff_mul_eq₀ htau, mul_comm, hprod]
 
 /-- For an even primitive character `χ` modulo `q ≥ 2`, only the cosine terms survive in the
 Gauss-sum expansion of `S_χ(M, N)`. -/
@@ -122,7 +128,8 @@ theorem Even.intervalSum_eq_inv_gaussSum_mul_sum_cos (hχe : χ.Even) (hχ : χ.
   have htau : gaussSum χ⁻¹ ZMod.stdAddChar ≠ 0 :=
     gaussSum_inv_ne_zero_of_isPrimitive hχ (ZMod.isPrimitive_stdAddChar q)
   have hre := hχe.intervalSum_mul_gaussSum_eq_sum_re hχ ZMod.stdAddChar M N
-  simp only [Complex.ofReal_sum, sum_mul_sum_Ioc_stdAddChar_proj hq M N Complex.re,
+  simp only [Complex.ofReal_sum,
+    sum_mul_sum_Ioc_stdAddChar_proj hq M N (fun z : ℂ ↦ (z.re : ℂ)),
     TauCeti.re_stdAddChar_intCast_mul_natCast] at hre
   rw [eq_inv_mul_iff_mul_eq₀ htau, mul_comm, hre]
 
@@ -139,7 +146,8 @@ theorem Odd.intervalSum_eq_inv_gaussSum_mul_sum_sin (hχo : χ.Odd) (hχ : χ.Is
   have htau : gaussSum χ⁻¹ ZMod.stdAddChar ≠ 0 :=
     gaussSum_inv_ne_zero_of_isPrimitive hχ (ZMod.isPrimitive_stdAddChar q)
   have him := hχo.intervalSum_mul_gaussSum_eq_I_mul_sum_im hχ ZMod.stdAddChar M N
-  simp only [Complex.ofReal_sum, sum_mul_sum_Ioc_stdAddChar_proj hq M N Complex.im,
+  simp only [Complex.ofReal_sum,
+    sum_mul_sum_Ioc_stdAddChar_proj hq M N (fun z : ℂ ↦ (z.im : ℂ)),
     TauCeti.im_stdAddChar_intCast_mul_natCast] at him
   rw [mul_assoc, eq_inv_mul_iff_mul_eq₀ htau, mul_comm, him]
 

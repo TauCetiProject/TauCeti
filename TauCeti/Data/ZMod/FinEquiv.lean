@@ -96,19 +96,10 @@ nonnegative representative summed over the nonzero residues modulo `n` is its su
 theorem prod_val_erase_zero_eq_prod_Ico_one {n : ℕ} {M : Type*} [CommMonoid M] [NeZero n]
     (f : ℕ → M) :
     ∏ x ∈ Finset.univ.erase (0 : ZMod n), f x.val = ∏ i ∈ Finset.Ico 1 n, f i := by
-  have h := prod_val_eq_prod_Ico_one (n := n) (fun i ↦ if i = 0 then (1 : M) else f i)
-    (ite_eq_left rfl)
-  rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ (0 : ZMod n)), ZMod.val_zero,
-    ite_eq_left rfl, one_mul] at h
-  have hlhs :
-      ∏ x ∈ Finset.univ.erase (0 : ZMod n), (if x.val = 0 then (1 : M) else f x.val) =
-        ∏ x ∈ Finset.univ.erase (0 : ZMod n), f x.val :=
-    Finset.prod_congr rfl fun x hx ↦
-      ite_eq_right ((ZMod.val_ne_zero x).mpr (Finset.mem_erase.mp hx).1)
-  have hrhs : ∏ i ∈ Finset.Ico 1 n, (if i = 0 then (1 : M) else f i) =
-      ∏ i ∈ Finset.Ico 1 n, f i :=
-    Finset.prod_congr rfl fun i hi ↦ ite_eq_right (Nat.ne_of_gt (Finset.mem_Ico.mp hi).1)
-  rwa [hlhs, hrhs] at h
+  have h := prod_val_eq_prod_range (n := n) (fun i ↦ if i ≠ 0 then f i else 1)
+  simp_rw [ne_eq, ZMod.val_ne_zero, ← Finset.prod_filter, Finset.filter_ne', Finset.range_eq_Ico,
+    ← Nat.Ico_succ_left_eq_erase_Ico] at h
+  exact h
 
 /-- **Multiplying over shifted representatives.** For `n > 0`, a function of the representative
 of `x - c` multiplied over the residues modulo `n` is its product over `range n`. -/

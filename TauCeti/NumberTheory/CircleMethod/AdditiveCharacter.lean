@@ -337,6 +337,13 @@ theorem norm_sum_expTwoPiI_le_natCast (N : ℕ) (β : ℝ) :
     ‖∑ n ∈ Finset.Icc 1 N, expTwoPiI (n * β)‖ ≤ N :=
   (norm_sum_le _ _).trans (by simp)
 
+private theorem norm_sum_Icc_expTwoPiI_eq (N : ℕ) {β : ℝ} (hβ : distInt β ≠ 0) :
+    ‖∑ n ∈ Finset.Icc 1 N, expTwoPiI (n * β)‖ =
+      |Real.sin (π * N * β)| / |Real.sin (π * β)| := by
+  rw [sum_expTwoPiI_eq N hβ]
+  simp only [norm_div, norm_mul, norm_expTwoPiI, one_mul, norm_expTwoPiI_sub_one]
+  rw [mul_div_mul_left _ _ two_ne_zero, mul_assoc]
+
 /-- Off the integers, `|∑_{n=1}^N e(nβ)| ≤ 1 / (2‖β‖)`. -/
 theorem norm_sum_expTwoPiI_le_one_div (N : ℕ) {β : ℝ} (hβ : distInt β ≠ 0) :
     ‖∑ n ∈ Finset.Icc 1 N, expTwoPiI (n * β)‖ ≤ 1 / (2 * distInt β) := by
@@ -345,16 +352,8 @@ theorem norm_sum_expTwoPiI_le_one_div (N : ℕ) {β : ℝ} (hβ : distInt β ≠
     positivity
   have hsin : 2 * distInt β ≤ |Real.sin (π * β)| :=
     distInt_eq_norm β ▸ Real.two_mul_norm_unitAddCircle_le_abs_sin β
-  have hden : 0 < ‖expTwoPiI β - 1‖ := by
-    rw [norm_expTwoPiI_sub_one]
-    linarith
-  have hnum : ‖expTwoPiI (N * β) - 1‖ ≤ 2 :=
-    (norm_sub_le _ _).trans (by rw [norm_expTwoPiI, norm_one]; norm_num)
-  rw [sum_expTwoPiI_eq N hβ]
-  simp only [norm_div, norm_mul, norm_expTwoPiI, one_mul]
-  rw [div_le_div_iff₀ hden hpos, one_mul, norm_expTwoPiI_sub_one β]
-  calc ‖expTwoPiI (N * β) - 1‖ * (2 * distInt β) ≤ 2 * (2 * distInt β) := by gcongr
-    _ ≤ 2 * |Real.sin (π * β)| := by gcongr
+  rw [norm_sum_Icc_expTwoPiI_eq N hβ]
+  exact div_le_div₀ zero_le_one (Real.abs_sin_le_one _) hpos hsin
 
 /-- **The geometric-sum bound** `|∑_{n=1}^N e(nβ)| ≤ min(N, 1 / (2‖β‖))`, with the value `N`
 when `‖β‖ = 0`. -/
@@ -374,31 +373,10 @@ theorem ite_min_inv_distInt_le_of_le {x Y Y' : ℝ} (h : Y ≤ Y') :
   split_ifs
   exacts [h, min_le_min_right _ h]
 
-/-- The geometric-sum bound over an interval of naturals:
-`|∑_{A < m ≤ B} e(mβ)| ≤ min(B - A, 1 / (2‖β‖))`, with the value `B - A` when `‖β‖ = 0`. -/
-theorem norm_sum_Ioc_expTwoPiI_le (A B : ℕ) (β : ℝ) :
-    ‖∑ m ∈ Finset.Ioc A B, expTwoPiI (m * β)‖ ≤
-      if distInt β = 0 then ((B - A : ℕ) : ℝ)
-      else min ((B - A : ℕ) : ℝ) (1 / (2 * distInt β)) := by
-  have hI : Finset.Ioc A B = (Finset.Icc 1 (B - A)).map (addRightEmbedding A) := by
-    rw [Finset.map_add_right_Icc]
-    ext m
-    simp only [Finset.mem_Ioc, Finset.mem_Icc]
-    omega
-  have h : ∑ m ∈ Finset.Ioc A B, expTwoPiI (m * β) =
-      expTwoPiI (A * β) * ∑ k ∈ Finset.Icc 1 (B - A), expTwoPiI (k * β) := by
-    rw [hI, Finset.sum_map, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [← expTwoPiI_add, addRightEmbedding_apply, Nat.cast_add, add_mul, add_comm]
-  rw [h, norm_mul, norm_expTwoPiI, one_mul]
-  exact norm_sum_expTwoPiI_le _ β
-
-/-- Exact modulus of a shifted geometric sum off the integers: for `M : ℤ`, `N : ℕ`, and `β : ℝ`
-with `distInt β ≠ 0`, `‖∑ n ∈ Ioc M (M + N), e(nβ)‖ = |sin (π N β)| / |sin (π β)|`. -/
-theorem norm_sum_Ioc_expTwoPiI_eq (M : ℤ) (N : ℕ) {β : ℝ} (hβ : distInt β ≠ 0) :
+private theorem norm_sum_Ioc_expTwoPiI_shift (M : ℤ) (N : ℕ) (β : ℝ) :
     ‖∑ n ∈ Finset.Ioc M (M + N), expTwoPiI (n * β)‖ =
-      |Real.sin (π * N * β)| / |Real.sin (π * β)| := by
-  have hshift : ∑ n ∈ Finset.Ioc M (M + N), expTwoPiI (n * β) =
+      ‖∑ k ∈ Finset.Icc 1 N, expTwoPiI (k * β)‖ := by
+  have hsum : ∑ n ∈ Finset.Ioc M (M + N), expTwoPiI (n * β) =
       expTwoPiI (M * β) * ∑ k ∈ Finset.Icc 1 N, expTwoPiI (k * β) := by
     rw [Finset.sum_Ioc_int_add_eq_sum_range, Finset.mul_sum,
       ← Finset.Ico_add_one_right_eq_Icc, Finset.sum_Ico_eq_sum_range]
@@ -407,9 +385,36 @@ theorem norm_sum_Ioc_expTwoPiI_eq (M : ℤ) (N : ℕ) {β : ℝ} (hβ : distInt 
     congr 1
     push_cast
     ring
-  rw [hshift, norm_mul, sum_expTwoPiI_eq N hβ]
-  simp only [norm_expTwoPiI, Complex.norm_div, Complex.norm_mul, one_mul, norm_expTwoPiI_sub_one]
-  rw [mul_div_mul_left _ _ two_ne_zero, mul_assoc]
+  rw [hsum, norm_mul, norm_expTwoPiI, one_mul]
+
+/-- The geometric-sum bound over an interval of naturals:
+`|∑_{A < m ≤ B} e(mβ)| ≤ min(B - A, 1 / (2‖β‖))`, with the value `B - A` when `‖β‖ = 0`. -/
+theorem norm_sum_Ioc_expTwoPiI_le (A B : ℕ) (β : ℝ) :
+    ‖∑ m ∈ Finset.Ioc A B, expTwoPiI (m * β)‖ ≤
+      if distInt β = 0 then ((B - A : ℕ) : ℝ)
+      else min ((B - A : ℕ) : ℝ) (1 / (2 * distInt β)) := by
+  by_cases hAB : A ≤ B
+  · have hcast : ∑ m ∈ Finset.Ioc A B, expTwoPiI (m * β) =
+        ∑ n ∈ Finset.Ioc (A : ℤ) ((A : ℤ) + (B - A : ℕ)), expTwoPiI (n * β) := by
+      have hI : Finset.Ioc (A : ℤ) ((A : ℤ) + (B - A : ℕ)) =
+          (Finset.Ioc A B).map Nat.castEmbedding := by
+        ext n
+        simp only [Finset.mem_Ioc, Finset.mem_map, Nat.castEmbedding_apply]
+        exact ⟨fun hn ↦ ⟨n.toNat, by omega, by omega⟩, fun ⟨m, hm, hmn⟩ ↦ by omega⟩
+      rw [hI, Finset.sum_map]
+      simp
+    rw [hcast, norm_sum_Ioc_expTwoPiI_shift]
+    exact norm_sum_expTwoPiI_le _ β
+  · have hle : B ≤ A := Nat.le_of_not_ge hAB
+    rw [Finset.Ioc_eq_empty_of_le hle, Finset.sum_empty, norm_zero, Nat.sub_eq_zero_of_le hle]
+    split_ifs <;> simp [distInt_nonneg]
+
+/-- Exact modulus of a shifted geometric sum off the integers: for `M : ℤ`, `N : ℕ`, and `β : ℝ`
+with `distInt β ≠ 0`, `‖∑ n ∈ Ioc M (M + N), e(nβ)‖ = |sin (π N β)| / |sin (π β)|`. -/
+theorem norm_sum_Ioc_expTwoPiI_eq (M : ℤ) (N : ℕ) {β : ℝ} (hβ : distInt β ≠ 0) :
+    ‖∑ n ∈ Finset.Ioc M (M + N), expTwoPiI (n * β)‖ =
+      |Real.sin (π * N * β)| / |Real.sin (π * β)| := by
+  rw [norm_sum_Ioc_expTwoPiI_shift, norm_sum_Icc_expTwoPiI_eq N hβ]
 
 /-- Exact modulus of a character-expansion geometric sum: for `1 ≤ b < q`, `M : ℤ`, and `N : ℕ`,
 `‖∑ n ∈ Ioc M (M + N), e(b * n / q)‖ = |sin (π * b * N / q)| / sin (π * b / q)`. -/

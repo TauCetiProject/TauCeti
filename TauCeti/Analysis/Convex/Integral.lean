@@ -201,11 +201,10 @@ theorem ConvexOn.intervalIntegrable {g : ℝ → ℝ} {a b : ℝ} (hg : ConvexOn
   obtain ⟨C, hC⟩ := hg.norm_le_on_Ioo
   have hcont : ContinuousOn g (Set.Ioo a b) := by
     simpa only [interior_Icc] using hg.continuousOn_interior
-  exact (intervalIntegrable_iff_integrableOn_Icc_of_le hab).2 <|
-    (integrableOn_Icc_iff_integrableOn_Ioo).2 <|
-      IntegrableOn.of_bound measure_Ioo_lt_top
-        (hcont.aestronglyMeasurable measurableSet_Ioo) C
-        (ae_restrict_of_forall_mem measurableSet_Ioo hC)
+  exact (intervalIntegrable_iff_integrableOn_Ioo_of_le hab).2 <|
+    IntegrableOn.of_bound measure_Ioo_lt_top
+      (hcont.aestronglyMeasurable measurableSet_Ioo) C
+      (ae_restrict_of_forall_mem measurableSet_Ioo hC)
 
 /-- **Midpoint Jensen's inequality** (left Hermite–Hadamard inequality) on `[a, b]`: for `a ≤ b`
 and a function `g : ℝ → ℝ` convex on `[a, b]`,
