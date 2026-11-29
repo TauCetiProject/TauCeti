@@ -50,13 +50,8 @@ def excisionRelativeChainComplexTowerMap (S : ℕ → Set V) (hS : ∀ n, S n �
     (hj : Function.Injective j.hom) :
     relativeChainComplexTower ((pullback j.hom).obj L) S hS ⟶
       relativeChainComplexTower L (fun n ↦ j.hom '' S n) (fun n ↦ Set.image_mono (hS n)) :=
-  relativeChainComplexTowerHomMk hS (fun n ↦ Set.image_mono (hS n)) (twistedChainComplexMap j L)
-    (fun n ↦ TopPair.twistedChainComplexMapOfFstEq
-      (TopPair.ofSubsetMap j (Set.SurjOn.mapsTo_compl (Set.surjOn_image j.hom (S n)) hj))
-      (TopPair.ofSubsetMap_fst _ _) L)
-    fun n ↦ TopPair.twistedChainComplexπ_comp_twistedChainComplexMapOfFstEq
-      (TopPair.ofSubsetMap j (Set.SurjOn.mapsTo_compl (Set.surjOn_image j.hom (S n)) hj))
-      (TopPair.ofSubsetMap_fst _ _) L
+  relativeChainComplexTowerMapOfMapsTo j L hS (fun n ↦ Set.image_mono (hS n))
+    fun n ↦ Set.SurjOn.mapsTo_compl (Set.surjOn_image j.hom (S n)) hj
 
 /-- On each level, `excisionRelativeChainComplexTowerMap` is the relative twisted chain map along
 `TopPair.ofSubsetMap j`. -/
@@ -67,7 +62,7 @@ lemma excisionRelativeChainComplexTowerMap_app (S : ℕ → Set V) (hS : ∀ n, 
       TopPair.twistedChainComplexMapOfFstEq
         (TopPair.ofSubsetMap j (Set.SurjOn.mapsTo_compl (Set.surjOn_image j.hom (S n)) hj))
         (TopPair.ofSubsetMap_fst _ _) L :=
-  relativeChainComplexTowerHomMk_app hS (fun n ↦ Set.image_mono (hS n)) _ _ _ n
+  relativeChainComplexTowerMapOfMapsTo_app j L hS (fun n ↦ Set.image_mono (hS n)) _ n
 
 /-- Excision on relative towers commutes with pointwise enlargement of monotone sequences of
 subsets. -/

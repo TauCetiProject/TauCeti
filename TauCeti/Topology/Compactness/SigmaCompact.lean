@@ -27,7 +27,7 @@ of open sets:
 * `CompactExhaustion.closure_image_subset_range` and
   `CompactExhaustion.closure_image_subset_range_of_cartesian`: in a Hausdorff codomain, the
   closure of the image of each stage of a compact exhaustion lies in the range of a continuous map,
-  and its Cartesian-square stability along a proper map.
+  and Cartesian-square stability for compact subsets along a commuting square of continuous maps.
 * `CompactExhaustion.subtype` and `TauCeti.isOpen_of_subset_interior_succ`: conversely, compact
   subsets `Kₙ ⊆ U` of the ambient space with `Kₙ ⊆ interior Kₙ₊₁` that cover a subset `U` trace
   a compact exhaustion of the subspace `U`, and such a `U` is open.
@@ -150,24 +150,24 @@ theorem closure_image_subset_range {V X : Type*} [TopologicalSpace V] [Topologic
     closure (f '' K n) ⊆ Set.range f :=
   (K.isCompact n).closure_image_subset_range hf.continuousOn
 
-/-- In a Cartesian square `f ∘ i = j ∘ f'` with `f` proper and `i, j` embeddings
-(`Set.range i = f ⁻¹' Set.range j`), any compact exhaustion `KU` of `U` satisfies
-`closure (i '' KU n) ⊆ Set.range i` whenever a compact exhaustion `K` of `V` satisfies
+/-- In a commuting square `f ∘ i = j ∘ f'` of continuous maps `f` and `f'` satisfying
+`Set.range i = f ⁻¹' Set.range j`, the image of any compact subset `S` of `U` satisfies
+`closure (i '' S) ⊆ Set.range i` whenever a compact exhaustion `K` of `V` satisfies
 `closure (j '' K n) ⊆ Set.range j`. -/
 theorem closure_image_subset_range_of_cartesian {U V X Y : Type*}
     [TopologicalSpace U] [TopologicalSpace V] [TopologicalSpace X] [TopologicalSpace Y]
     {f : X → Y} {f' : U → V} {i : U → X} {j : V → Y}
-    (hf : IsProperMap f) (hi : Topology.IsEmbedding i) (hj : Topology.IsEmbedding j)
+    (hf : Continuous f) (hf' : Continuous f')
     (hcomm : f ∘ i = j ∘ f') (hpre : Set.range i = f ⁻¹' Set.range j)
-    (K : CompactExhaustion V) (KU : CompactExhaustion U)
-    (hK : ∀ n, closure (j '' K n) ⊆ Set.range j) (n : ℕ) :
-    closure (i '' KU n) ⊆ Set.range i := by
-  have hf' : IsProperMap f' := hf.of_isEmbedding_of_range_eq hi hj hcomm hpre
-  obtain ⟨N, hN⟩ := (K.preimage hf').exists_superset_of_isCompact (KU.isCompact n)
-  refine (closure_mono (Set.image_mono hN)).trans ?_
-  simp only [CompactExhaustion.preimage_apply,
-    hj.injective.image_preimage_eq_preimage_image hcomm hpre, hpre]
-  exact (hf.continuous.closure_preimage_subset _).trans (Set.preimage_mono (hK N))
+    (K : CompactExhaustion V)
+    (hK : ∀ n, closure (j '' K n) ⊆ Set.range j) {S : Set U} (hS : IsCompact S) :
+    closure (i '' S) ⊆ Set.range i := by
+  obtain ⟨N, hN⟩ := K.exists_superset_of_isCompact (hS.image hf')
+  have himg : i '' S ⊆ f ⁻¹' (j '' K N) := by
+    rintro _ ⟨u, hu, rfl⟩
+    exact ⟨f' u, hN ⟨u, hu, rfl⟩, (congrFun hcomm u).symm⟩
+  exact (closure_mono himg).trans <|
+    (hf.closure_preimage_subset _).trans <| (Set.preimage_mono (hK N)).trans hpre.symm.subset
 
 section Subtype
 

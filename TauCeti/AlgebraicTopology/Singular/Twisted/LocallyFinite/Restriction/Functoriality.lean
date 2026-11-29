@@ -149,6 +149,7 @@ private lemma twistedChainComplexCoefficientMap_comp_twistedChainComplexMapOfFst
   simp
 
 /-- Open restriction along the identity map is the coefficient comparison `pullbackIdIso.inv`. -/
+@[simp]
 theorem borelMooreHomologyRestrictOfExhaustion_id (K : CompactExhaustion X) (k : ℕ) :
     borelMooreHomologyRestrictOfExhaustion L (j := 𝟙 X) IsOpenEmbedding.id K (fun _ ↦ by simp)
         k =
@@ -245,60 +246,50 @@ private lemma comp_right_square_level (hi : Function.Injective i.hom)
         (TopPair.ofSubsetMap (i ≫ j)
           (Set.SurjOn.mapsTo_compl (Set.surjOn_image (i ≫ j).hom (KW n)) hij))
         (TopPair.ofSubsetMap_fst _ _) L := by
-  let φ := compTowerExcisionJ (i := i) (j := j) L hj KW
+  dsimp only [compTowerExcisionJ]
+  rw [NatTrans.comp_app, excisionRelativeChainComplexTowerMap_app]
   let pᵢ := TopPair.ofSubsetMap i (Set.SurjOn.mapsTo_compl (Set.surjOn_image i.hom (KW n)) hi)
   let pⱼ := TopPair.ofSubsetMap j
     (Set.SurjOn.mapsTo_compl (Set.surjOn_image j.hom (i.hom '' KW n)) hj)
   let pᵢⱼ := TopPair.ofSubsetMap (i ≫ j)
     (Set.SurjOn.mapsTo_compl (Set.surjOn_image (i ≫ j).hom (KW n)) hij)
-  apply (TopPair.ofSubset (KW n)ᶜ).twistedChainComplex_hom_ext _
-  -- `(TopPair.ofSubset _).fst` is only definitionally `W`/`V`/`X`; `trans` aligns ambient types.
-  trans twistedChainComplexCoefficientMap ((pullbackCompIso i.hom j.hom).hom.app L) ≫
-      (TopPair.ofSubset (KW n)ᶜ).twistedChainComplexπ
-        ((pullback i.hom).obj ((pullback j.hom).obj L)) ≫
-      TopPair.twistedChainComplexMapOfFstEq pᵢ (TopPair.ofSubsetMap_fst _ _)
-        ((pullback j.hom).obj L) ≫
-      φ.app (op n)
-  · exact TopPair.twistedChainComplexπ_comp_twistedChainComplexCoefficientMap_assoc
-      (TopPair.ofSubset (KW n)ᶜ) ((pullbackCompIso i.hom j.hom).hom.app L) _
-  trans twistedChainComplexCoefficientMap ((pullbackCompIso i.hom j.hom).hom.app L) ≫
-      twistedChainComplexMap i ((pullback j.hom).obj L) ≫
-      (TopPair.ofSubset (i.hom '' KW n)ᶜ).twistedChainComplexπ ((pullback j.hom).obj L) ≫
-      (excisionRelativeChainComplexTowerMap L (fun n ↦ i.hom '' KW n)
-        (fun n ↦ Set.image_mono (KW.subset_succ n)) hj).app (op n) ≫
-      (relativeChainComplexTowerMap L (fun n ↦ Set.image_mono (KW.subset_succ n))
-        (fun n ↦ Set.image_mono (Set.image_mono (KW.subset_succ n)))
-        (fun n ↦ (Set.image_image j.hom i.hom (KW n)).ge)).app (op n)
-  · exact congrArg (_ ≫ ·)
-      (TopPair.twistedChainComplexπ_comp_twistedChainComplexMapOfFstEq_assoc
-        pᵢ (TopPair.ofSubsetMap_fst _ _) ((pullback j.hom).obj L) _)
-  trans twistedChainComplexCoefficientMap ((pullbackCompIso i.hom j.hom).hom.app L) ≫
-      twistedChainComplexMap i ((pullback j.hom).obj L) ≫
-      twistedChainComplexMap j L ≫
-      (TopPair.ofSubset (j.hom '' (i.hom '' KW n))ᶜ).twistedChainComplexπ L ≫
-      (relativeChainComplexTowerMap L (fun n ↦ Set.image_mono (KW.subset_succ n))
-        (fun n ↦ Set.image_mono (Set.image_mono (KW.subset_succ n)))
-        (fun n ↦ (Set.image_image j.hom i.hom (KW n)).ge)).app (op n)
-  · rw [excisionRelativeChainComplexTowerMap_app]
-    exact congrArg (_ ≫ ·) (congrArg (_ ≫ ·)
-      (TopPair.twistedChainComplexπ_comp_twistedChainComplexMapOfFstEq_assoc pⱼ
-        (TopPair.ofSubsetMap_fst _ _) L _))
-  trans twistedChainComplexCoefficientMap ((pullbackCompIso i.hom j.hom).hom.app L) ≫
-      twistedChainComplexMap i ((pullback j.hom).obj L) ≫
-      twistedChainComplexMap j L ≫
-      (TopPair.ofSubset ((i ≫ j).hom '' KW n)ᶜ).twistedChainComplexπ L
-  · exact congrArg (_ ≫ ·) (congrArg (_ ≫ ·) (congrArg (_ ≫ ·)
-      (twistedChainComplexπ_comp_relativeChainComplexTowerMap_app L _ _ _ n)))
-  trans (twistedChainComplexCoefficientMap ((pullbackCompIso i.hom j.hom).hom.app L) ≫
-        twistedChainComplexMap i ((pullback j.hom).obj L) ≫
-        twistedChainComplexMap j L) ≫
-      (TopPair.ofSubset ((i ≫ j).hom '' KW n)ᶜ).twistedChainComplexπ L
-  · exact (Category.assoc _ _ _).symm.trans (Category.assoc _ _ _).symm
-  trans twistedChainComplexMap (i ≫ j) L ≫
-      (TopPair.ofSubset ((i ≫ j).hom '' KW n)ᶜ).twistedChainComplexπ L
-  · exact congrArg (· ≫ _) (twistedChainComplexMap_comp i j L).symm
-  · exact (TopPair.twistedChainComplexπ_comp_twistedChainComplexMapOfFstEq pᵢⱼ
-      (TopPair.ofSubsetMap_fst _ _) L).symm
+  let τ := (relativeChainComplexTowerMap L (fun n ↦ Set.image_mono (KW.subset_succ n))
+    (fun n ↦ Set.image_mono (Set.image_mono (KW.subset_succ n)))
+    fun n ↦ (Set.image_image j.hom i.hom (KW n)).ge).app (op n)
+  let η := (pullbackCompIso i.hom j.hom).hom.app L
+  have hcomp := TopPair.twistedChainComplexMapOfFstEq_comp
+    pᵢ (TopPair.ofSubsetMap_fst _ _) pⱼ (TopPair.ofSubsetMap_fst _ _) L
+  have hfst : TopPair.Hom.fst (pᵢ ≫ pⱼ) = i ≫ j := by
+    rw [TopPair.Hom.fst_comp, TopPair.ofSubsetMap_fst, TopPair.ofSubsetMap_fst]
+    rfl
+  have hcomp' : (TopPair.ofSubset (KW n)ᶜ).twistedChainComplexCoefficientMap η ≫
+        TopPair.twistedChainComplexMapOfFstEq pᵢ (TopPair.ofSubsetMap_fst _ _)
+          ((pullback j.hom).obj L) ≫
+        TopPair.twistedChainComplexMapOfFstEq pⱼ (TopPair.ofSubsetMap_fst _ _) L =
+      TopPair.twistedChainComplexMapOfFstEq (pᵢ ≫ pⱼ) hfst L := hcomp
+  have hproj : TopPair.twistedChainComplexMapOfFstEq (pᵢ ≫ pⱼ) hfst L ≫ τ =
+      TopPair.twistedChainComplexMapOfFstEq pᵢⱼ (TopPair.ofSubsetMap_fst _ _) L := by
+    refine TopPair.twistedChainComplex_hom_ext_of_π_comp_eq
+      (ψ₁ := twistedChainComplexMap (i ≫ j) L) (ψ₂ := twistedChainComplexMap (i ≫ j) L)
+      ?_ (TopPair.twistedChainComplexπ_comp_twistedChainComplexMapOfFstEq pᵢⱼ
+        (TopPair.ofSubsetMap_fst _ _) L) rfl
+    refine (Category.assoc _ _ _).symm.trans <|
+      (congrArg (· ≫ τ) (TopPair.twistedChainComplexπ_comp_twistedChainComplexMapOfFstEq
+        (pᵢ ≫ pⱼ) hfst L)).trans ?_
+    exact (Category.assoc _ _ _).trans <|
+      congrArg (_ ≫ ·) (twistedChainComplexπ_comp_relativeChainComplexTowerMap_app L _ _ _ n)
+  have hassoc :
+      (TopPair.ofSubset (KW n)ᶜ).twistedChainComplexCoefficientMap η ≫
+          TopPair.twistedChainComplexMapOfFstEq pᵢ (TopPair.ofSubsetMap_fst _ _)
+            ((pullback j.hom).obj L) ≫
+          TopPair.twistedChainComplexMapOfFstEq pⱼ (TopPair.ofSubsetMap_fst _ _) L ≫ τ =
+        ((TopPair.ofSubset (KW n)ᶜ).twistedChainComplexCoefficientMap η ≫
+            TopPair.twistedChainComplexMapOfFstEq pᵢ (TopPair.ofSubsetMap_fst _ _)
+              ((pullback j.hom).obj L) ≫
+            TopPair.twistedChainComplexMapOfFstEq pⱼ (TopPair.ofSubsetMap_fst _ _) L) ≫ τ :=
+    (congrArg ((TopPair.ofSubset (KW n)ᶜ).twistedChainComplexCoefficientMap η ≫ ·)
+      (Category.assoc _ _ τ).symm).trans (Category.assoc _ _ τ).symm
+  exact hassoc.trans <| (congrArg (· ≫ τ) hcomp').trans hproj
 
 private lemma comp_right_square (hi : Function.Injective i.hom) (hj : Function.Injective j.hom)
     (hij : Function.Injective (i ≫ j).hom) (KW : CompactExhaustion W) :
@@ -453,15 +444,18 @@ theorem borelMooreHomologyRestrict_id [T2Space X] [WeaklyLocallyCompactSpace X]
 
 /-- Open restriction is contravariantly functorial for composable open embeddings. -/
 @[reassoc]
-theorem borelMooreHomologyRestrict_comp [T2Space X] [T2Space V]
+theorem borelMooreHomologyRestrict_comp [T2Space X]
     {W : TopCat.{v}} [WeaklyLocallyCompactSpace W] [SigmaCompactSpace W]
     [WeaklyLocallyCompactSpace V] [SigmaCompactSpace V]
     (i : W ⟶ V) (j : V ⟶ X) (hi : IsOpenEmbedding i.hom) (hj : IsOpenEmbedding j.hom)
     (L : LocalCoefficientSystem.{u, v, max v w} R X) (k : ℕ) :
+    have : T2Space V := hj.isEmbedding.t2Space
     borelMooreHomologyRestrict j hj L k ≫
         borelMooreHomologyRestrict i hi ((pullback j.hom).obj L) k =
       borelMooreHomologyRestrict (i ≫ j) (hj.comp hi) L k ≫
         borelMooreHomologyCoefficientMap ((pullbackCompIso i.hom j.hom).hom.app L) k := by
+  have : T2Space V := hj.isEmbedding.t2Space
+  dsimp only
   rw [borelMooreHomologyRestrict_eq_ofExhaustion j hj L (CompactExhaustion.choice V)
       ((CompactExhaustion.choice V).closure_image_subset_range j.hom.continuous) k,
     borelMooreHomologyRestrict_eq_ofExhaustion i hi ((pullback j.hom).obj L)

@@ -29,13 +29,16 @@ in which `f` is a proper map and `i` and `j` are open embeddings satisfying
 on Borel–Moore homology with restricting to `U`, changing local coefficients across the commuting
 square via `pullbackSquareIso`, and pushing forward along `f'`.
 
-Given a compact exhaustion `K` of `V`, pulling it back along the proper map `f'` produces a
-compact exhaustion `K.preimage hf'` of `U` satisfying `i '' (f'⁻¹(Kₙ)) = f⁻¹(j '' Kₙ)`. Thus
-`f` induces a levelwise map of ambient relative towers `(X, X \ i '' f'⁻¹(Kₙ)) ⟶ (Y, Y \ j '' Kₙ)`
+Given a compact exhaustion `K` of `V` satisfying `closure (j '' Kₙ) ⊆ Set.range j`, pulling `K`
+back along the proper map `f'` produces a compact exhaustion `K.preimage hf'` of `U` satisfying
+`i '' (f'⁻¹(Kₙ)) = f⁻¹(j '' Kₙ)` (and `closure (i '' KUₙ) ⊆ Set.range i` for every compact
+exhaustion `KU` of `U` by `CompactExhaustion.closure_image_subset_range_of_cartesian`). Thus `f`
+induces a levelwise map of ambient relative towers `(X, X \ i '' f'⁻¹(Kₙ)) ⟶ (Y, Y \ j '' Kₙ)`
 fitting into a commuting ladder between the open-restriction zigzags for `i` and `j`. Exhaustion
 independence of open restriction (`borelMooreHomologyRestrictOfExhaustion_eq`) then gives the
 result for arbitrary exhaustions of `U` and `V`, and specializing to `CompactExhaustion.choice`
-gives the canonical version for Hausdorff targets.
+gives the canonical version for Hausdorff targets `X` and `Y` and weakly locally compact,
+sigma-compact open subsets `U` and `V`.
 
 ## Main declarations
 
@@ -88,14 +91,8 @@ private def baseChangeTowerMap (hf' : IsProperMap f'.hom) (hj : Function.Injecti
         (fun n ↦ Set.image_mono ((K.preimage hf').subset_succ n)) ⟶
       relativeChainComplexTower L (fun n ↦ j.hom '' K n)
         (fun n ↦ Set.image_mono (K.subset_succ n)) :=
-  relativeChainComplexTowerHomMk (fun n ↦ Set.image_mono ((K.preimage hf').subset_succ n))
-    (fun n ↦ Set.image_mono (K.subset_succ n)) (twistedChainComplexMap f L)
-    (fun n ↦ TopPair.twistedChainComplexMapOfFstEq
-      (TopPair.ofSubsetMap f (baseChange_mapsTo_compl hf' hj hsq hpre K n))
-      (TopPair.ofSubsetMap_fst _ _) L)
-    fun n ↦ TopPair.twistedChainComplexπ_comp_twistedChainComplexMapOfFstEq
-      (TopPair.ofSubsetMap f (baseChange_mapsTo_compl hf' hj hsq hpre K n))
-      (TopPair.ofSubsetMap_fst _ _) L
+  relativeChainComplexTowerMapOfMapsTo f L (fun n ↦ Set.image_mono ((K.preimage hf').subset_succ n))
+    (fun n ↦ Set.image_mono (K.subset_succ n)) (baseChange_mapsTo_compl hf' hj hsq hpre K)
 
 @[simp]
 private lemma baseChangeTowerMap_app (hf' : IsProperMap f'.hom) (hj : Function.Injective j.hom)
@@ -105,7 +102,7 @@ private lemma baseChangeTowerMap_app (hf' : IsProperMap f'.hom) (hj : Function.I
       TopPair.twistedChainComplexMapOfFstEq
         (TopPair.ofSubsetMap f (baseChange_mapsTo_compl hf' hj hsq hpre K n))
         (TopPair.ofSubsetMap_fst _ _) L :=
-  relativeChainComplexTowerHomMk_app _ _ _ _ _ n
+  relativeChainComplexTowerMapOfMapsTo_app _ _ _ _ _ n
 
 private lemma baseChange_left_square (hf : IsProperMap f.hom) (hf' : IsProperMap f'.hom)
     (hj : Function.Injective j.hom) (hsq : i ≫ f = f' ≫ j)
@@ -150,48 +147,16 @@ private lemma baseChange_right_square_level (hf' : IsProperMap f'.hom)
           (Set.SurjOn.mapsTo_compl (Set.surjOn_image i.hom (K.preimage hf' n)) hi))
           (TopPair.ofSubsetMap_fst _ _) ((pullback f.hom).obj L) ≫
         (baseChangeTowerMap hf' hj hsq hpre L K).app (op n) := by
-  let KU := K.preimage hf'
-  let sqIso := (pullbackSquareIso i.hom f.hom f'.hom j.hom (congrArg (·.hom) hsq)).hom.app L
-  let pf' := TopPair.ofSubsetMap f' (preimage_mapsTo_compl hf' K n)
-  let pj := TopPair.ofSubsetMap j (Set.SurjOn.mapsTo_compl (Set.surjOn_image j.hom (K n)) hj)
-  let pi := TopPair.ofSubsetMap i (Set.SurjOn.mapsTo_compl (Set.surjOn_image i.hom (KU n)) hi)
-  let pf := TopPair.ofSubsetMap f (baseChange_mapsTo_compl hf' hj hsq hpre K n)
-  apply (TopPair.ofSubset (KU n)ᶜ).twistedChainComplex_hom_ext _
-  -- `(TopPair.ofSubset _).fst` is only definitionally `U`/`V`/`X`/`Y`, so `trans` aligns types.
-  trans twistedChainComplexCoefficientMap sqIso ≫
-      (TopPair.ofSubset (KU n)ᶜ).twistedChainComplexπ
-        ((pullback f'.hom).obj ((pullback j.hom).obj L)) ≫
-      TopPair.twistedChainComplexMapOfFstEq pf' (TopPair.ofSubsetMap_fst _ _)
-        ((pullback j.hom).obj L) ≫
-      TopPair.twistedChainComplexMapOfFstEq pj (TopPair.ofSubsetMap_fst _ _) L
-  · exact TopPair.twistedChainComplexπ_comp_twistedChainComplexCoefficientMap_assoc
-      (TopPair.ofSubset (KU n)ᶜ) sqIso _
-  trans twistedChainComplexCoefficientMap sqIso ≫
-      twistedChainComplexMap f' ((pullback j.hom).obj L) ≫
-      (TopPair.ofSubset (K n)ᶜ).twistedChainComplexπ ((pullback j.hom).obj L) ≫
-      TopPair.twistedChainComplexMapOfFstEq pj (TopPair.ofSubsetMap_fst _ _) L
-  · exact congrArg (_ ≫ ·) (TopPair.twistedChainComplexπ_comp_twistedChainComplexMapOfFstEq_assoc
-      pf' (TopPair.ofSubsetMap_fst _ _) ((pullback j.hom).obj L) _)
-  trans (twistedChainComplexCoefficientMap sqIso ≫
-        twistedChainComplexMap f' ((pullback j.hom).obj L) ≫
-        twistedChainComplexMap j L) ≫
-      (TopPair.ofSubset (j.hom '' K n)ᶜ).twistedChainComplexπ L
-  · exact (congrArg (_ ≫ ·) (congrArg (_ ≫ ·)
-      (TopPair.twistedChainComplexπ_comp_twistedChainComplexMapOfFstEq pj
-        (TopPair.ofSubsetMap_fst _ _) L))).trans <|
-      (Category.assoc _ _ _).symm.trans (Category.assoc _ _ _).symm
-  trans (twistedChainComplexMap i ((pullback f.hom).obj L) ≫ twistedChainComplexMap f L) ≫
-      (TopPair.ofSubset (j.hom '' K n)ᶜ).twistedChainComplexπ L
-  · exact congrArg (· ≫ _) (twistedChainComplexMap_naturality_square i f f' j L hsq).symm
-  trans twistedChainComplexMap i ((pullback f.hom).obj L) ≫
-      (TopPair.ofSubset (i.hom '' KU n)ᶜ).twistedChainComplexπ ((pullback f.hom).obj L) ≫
-      (baseChangeTowerMap hf' hj hsq hpre L K).app (op n)
-  · rw [baseChangeTowerMap_app]
-    exact (Category.assoc _ _ _).trans <| congrArg (_ ≫ ·)
-      (TopPair.twistedChainComplexπ_comp_twistedChainComplexMapOfFstEq pf
-        (TopPair.ofSubsetMap_fst _ _) L).symm
-  · exact (TopPair.twistedChainComplexπ_comp_twistedChainComplexMapOfFstEq_assoc
-      pi (TopPair.ofSubsetMap_fst _ _) ((pullback f.hom).obj L) _).symm
+  rw [baseChangeTowerMap_app]
+  exact TopPair.twistedChainComplexMapOfFstEq_square
+    (TopPair.ofSubsetMap f' (preimage_mapsTo_compl hf' K n)) (TopPair.ofSubsetMap_fst _ _)
+    (TopPair.ofSubsetMap j (Set.SurjOn.mapsTo_compl (Set.surjOn_image j.hom (K n)) hj))
+    (TopPair.ofSubsetMap_fst _ _)
+    (TopPair.ofSubsetMap i
+      (Set.SurjOn.mapsTo_compl (Set.surjOn_image i.hom (K.preimage hf' n)) hi))
+    (TopPair.ofSubsetMap_fst _ _)
+    (TopPair.ofSubsetMap f (baseChange_mapsTo_compl hf' hj hsq hpre K n))
+    (TopPair.ofSubsetMap_fst _ _) hsq L
 
 private lemma baseChange_right_square (hf' : IsProperMap f'.hom)
     (hi : Function.Injective i.hom) (hj : Function.Injective j.hom)
@@ -247,9 +212,12 @@ end Helpers
 
 /-- **Proper-map base change for exhaustion-explicit open restriction.** For a Cartesian square
 `i ≫ f = f' ≫ j` with `f` proper and `i, j` open embeddings (`range i = f⁻¹(range j)`), the
-pulled-back map `f'` is automatically proper by `IsProperMap.of_isEmbedding_of_range_eq`, and
-pushing forward along `f` and restricting along `j` agrees with restricting along `i`, changing
-coefficients across the square via `pullbackSquareIso`, and pushing forward along `f'`. -/
+pulled-back map `f'` is automatically proper by `IsProperMap.of_isEmbedding_of_range_eq`. Given
+compact exhaustions `K` of `V` with `closure (j '' Kₙ) ⊆ Set.range j` and `KU` of `U` (which
+automatically satisfies `closure (i '' KUₙ) ⊆ Set.range i` by
+`CompactExhaustion.closure_image_subset_range_of_cartesian`), pushing forward along `f` and
+restricting along `j` agrees with restricting along `i`, changing coefficients across the square via
+`pullbackSquareIso`, and pushing forward along `f'`. -/
 @[reassoc]
 theorem borelMooreHomologyMap_comp_borelMooreHomologyRestrictOfExhaustion
     {U V X Y : TopCat.{v}} {f : X ⟶ Y} {f' : U ⟶ V} {i : U ⟶ X} {j : V ⟶ Y}
@@ -260,8 +228,8 @@ theorem borelMooreHomologyMap_comp_borelMooreHomologyRestrictOfExhaustion
     (hK : ∀ n, closure (j.hom '' K n) ⊆ Set.range j.hom) (k : ℕ) :
     borelMooreHomologyMap f hf L k ≫ borelMooreHomologyRestrictOfExhaustion L hj K hK k =
       borelMooreHomologyRestrictOfExhaustion ((pullback f.hom).obj L) hi KU
-          (K.closure_image_subset_range_of_cartesian hf hi.isEmbedding hj.isEmbedding
-            (congrArg (fun g : U ⟶ Y ↦ ⇑g.hom) hsq) hpre KU hK) k ≫
+          (fun n ↦ K.closure_image_subset_range_of_cartesian hf.continuous f'.hom.continuous
+            (congrArg (fun g : U ⟶ Y ↦ ⇑g.hom) hsq) hpre hK (KU.isCompact n)) k ≫
         borelMooreHomologyCoefficientMap
           ((pullbackSquareIso i.hom f.hom f'.hom j.hom (congrArg (·.hom) hsq)).hom.app L) k ≫
         borelMooreHomologyMap f'
@@ -271,11 +239,13 @@ theorem borelMooreHomologyMap_comp_borelMooreHomologyRestrictOfExhaustion
   have hcomm : f.hom ∘ i.hom = j.hom ∘ f'.hom := congrArg (fun g : U ⟶ Y ↦ ⇑g.hom) hsq
   have hf' : IsProperMap f'.hom :=
     hf.of_isEmbedding_of_range_eq hi.isEmbedding hj.isEmbedding hcomm hpre
-  have hKU :=
-    K.closure_image_subset_range_of_cartesian hf hi.isEmbedding hj.isEmbedding hcomm hpre KU hK
+  have hKU (n : ℕ) : closure (i.hom '' KU n) ⊆ Set.range i.hom :=
+    K.closure_image_subset_range_of_cartesian hf.continuous f'.hom.continuous hcomm hpre hK
+      (KU.isCompact n)
   let KU' := K.preimage hf'
-  have hKU' :=
-    K.closure_image_subset_range_of_cartesian hf hi.isEmbedding hj.isEmbedding hcomm hpre KU' hK
+  have hKU' (n : ℕ) : closure (i.hom '' KU' n) ⊆ Set.range i.hom :=
+    K.closure_image_subset_range_of_cartesian hf.continuous f'.hom.continuous hcomm hpre hK
+      (KU'.isCompact n)
   rw [borelMooreHomologyRestrictOfExhaustion_eq ((pullback f.hom).obj L) hi KU KU' hKU hKU' k,
     ← HomologicalComplex.homologyMap_comp]
   exact homologyMap_comp_borelMooreHomologyRestrictOfExhaustion
@@ -286,10 +256,11 @@ theorem borelMooreHomologyMap_comp_borelMooreHomologyRestrictOfExhaustion
     k
 
 /-- **Proper-map base change for canonical open restriction.** For a Cartesian square
-`i ≫ f = f' ≫ j` with `f` proper and `i, j` open embeddings (`range i = f⁻¹(range j)`), the
-pulled-back map `f'` is automatically proper by `IsProperMap.of_isEmbedding_of_range_eq`, and
-pushing forward along `f` and restricting along `j` agrees with restricting along `i`, changing
-coefficients across the square via `pullbackSquareIso`, and pushing forward along `f'`. -/
+`i ≫ f = f' ≫ j` with `X` and `Y` Hausdorff, `U` and `V` weakly locally compact and
+sigma-compact, `f` proper, and `i, j` open embeddings (`range i = f⁻¹(range j)`), the pulled-back
+map `f'` is automatically proper by `IsProperMap.of_isEmbedding_of_range_eq`, and pushing forward
+along `f` and restricting along `j` agrees with restricting along `i`, changing coefficients across
+the square via `pullbackSquareIso`, and pushing forward along `f'`. -/
 @[reassoc]
 theorem borelMooreHomologyMap_comp_borelMooreHomologyRestrict
     {U V X Y : TopCat.{v}} [T2Space X] [T2Space Y]

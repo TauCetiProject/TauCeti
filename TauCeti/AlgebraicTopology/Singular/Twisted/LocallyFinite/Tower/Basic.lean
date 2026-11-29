@@ -145,30 +145,54 @@ lemma twistedChainComplexCoeff_locallyFiniteChainsToRelative (c : locallyFiniteC
       (c : ∀ τ : (TopCat.toSSet.obj P.fst) _⦋k⦌, L.obj (initialVertex τ)) σ :=
   twistedChainComplexCoeff_toRelativeFun P L hP c σ hσ
 
+/-- Applying a properly supported operator that vanishes on simplices inside the subspace and
+intertwines the quotient projections commutes with taking relative classes of locally finite
+chains. -/
+lemma locallyFiniteChainsToRelative_extendLocallyFinite
+    {Q : TopPair.{v}} {L₂ : LocalCoefficientSystem.{u, v, max v w} R Q.fst}
+    (hQ : IsCompact (Set.range Q.map)ᶜ) {a b : ℕ}
+    {A : L.twistedChainComplex.X a ⟶ L₂.twistedChainComplex.X b}
+    {A' : (P.twistedChainComplex L).X a ⟶ (Q.twistedChainComplex L₂).X b}
+    (hA : IsProperlySupported A)
+    (hcomm : (P.twistedChainComplexπ L).f a ≫ A' = A ≫ (Q.twistedChainComplexπ L₂).f b)
+    (hvanish : ∀ (σ : (TopCat.toSSet.obj P.fst) _⦋a⦌) (ρ : (TopCat.toSSet.obj Q.fst) _⦋b⦌),
+      Set.range (TopCat.simplexMap σ) ⊆ Set.range P.map →
+      ¬Set.range (TopCat.simplexMap ρ) ⊆ Set.range Q.map →
+      ∀ x, matrixCoeff A ρ σ x = 0)
+    (c : locallyFiniteChains L a) :
+    Q.locallyFiniteChainsToRelative L₂ hQ (extendLocallyFinite hA c) =
+      A'.hom (P.locallyFiniteChainsToRelative L hP c) := by
+  refine Q.twistedChainComplex_ext_coeff L₂ fun ρ hρ ↦ ?_
+  have hπ (y : L.twistedChainComplex.X a) :
+      A'.hom (((P.twistedChainComplexπ L).f a).hom y) =
+        ((Q.twistedChainComplexπ L₂).f b).hom (A.hom y) :=
+    congrArg (fun f ↦ f.hom y) hcomm
+  rw [twistedChainComplexCoeff_locallyFiniteChainsToRelative, coe_extendLocallyFinite,
+    extendLocallyFiniteFun_apply, locallyFiniteChainsToRelative_eq, hπ,
+    twistedChainComplexCoeff_twistedChainComplexπ_f_apply, map_sum, map_sum]
+  simp only [matrixCoeff_apply]
+  refine finsum_eq_sum_of_support_subset _ fun σ hσ ↦ (Set.Finite.mem_toFinset _).2 ⟨?_, ?_⟩
+  · exact fun h ↦ hσ (by simp [h])
+  · rw [Set.inter_compl_nonempty_iff]
+    exact fun hsub ↦ Function.mem_support.1 hσ
+      (by rw [← matrixCoeff_apply]; exact hvanish σ ρ hsub hρ _)
+
 /-- Taking relative classes commutes with the boundaries. -/
 lemma locallyFiniteChainsToRelative_locallyFiniteBoundary (c : locallyFiniteChains L (k + 1)) :
     P.locallyFiniteChainsToRelative L hP (locallyFiniteBoundary L k c) =
       ((P.twistedChainComplex L).d (k + 1) k).hom (P.locallyFiniteChainsToRelative L hP c) := by
-  refine P.twistedChainComplex_ext_coeff L fun ρ hρ ↦ ?_
-  set S := ((mem_locallyFiniteChains.1 c.property).finite_setOf_inter_nonempty hP).toFinset
-  have hd (a : L.twistedChainComplex.X (k + 1)) : ((P.twistedChainComplex L).d (k + 1) k).hom
-      (((P.twistedChainComplexπ L).f (k + 1)).hom a) =
-        ((P.twistedChainComplexπ L).f k).hom ((L.twistedChainComplex.d (k + 1) k).hom a) :=
-    congrArg (fun g ↦ g.hom a) ((P.twistedChainComplexπ L).comm (k + 1) k)
-  rw [twistedChainComplexCoeff_locallyFiniteChainsToRelative, coe_locallyFiniteBoundary,
-    locallyFiniteBoundaryFun_apply, locallyFiniteChainsToRelative_apply, toRelativeFun_eq, hd,
-    twistedChainComplexCoeff_twistedChainComplexπ_f_apply, map_sum, map_sum]
-  refine finsum_eq_sum_of_support_subset _ fun σ hσ ↦ (Set.Finite.mem_toFinset _).2 ⟨?_, ?_⟩
-  · exact fun h ↦ hσ (by simp [h])
-  · -- A simplex inside the subspace has no face meeting its complement, so it does not
-    -- contribute on `ρ`.
-    by_contra hσA
-    have hface (i : Fin (k + 2)) :
-        (TopCat.toSSet.obj P.fst).map (SimplexCategory.δ i).op σ ≠ ρ := by
-      rintro rfl
-      obtain ⟨x, hx, hxA⟩ := Set.inter_compl_nonempty_iff.2 hρ
-      exact hσA ⟨x, TopCat.range_simplexMap_map_subset _ σ hx, hxA⟩
-    exact hσ (twistedChainComplexCoeff_d_ιTwistedChainComplex_apply_of_forall_ne L hface _)
+  rw [locallyFiniteBoundary_def]
+  refine locallyFiniteChainsToRelative_extendLocallyFinite P L hP hP (isProperlySupported_d k)
+    ((P.twistedChainComplexπ L).comm (k + 1) k) (fun σ ρ hσA hρ x ↦ ?_) c
+  -- A simplex inside the subspace has no face meeting its complement, so it does not
+  -- contribute on `ρ`.
+  have hface (i : Fin (k + 2)) :
+      (TopCat.toSSet.obj P.fst).map (SimplexCategory.δ i).op σ ≠ ρ := by
+    rintro rfl
+    obtain ⟨y, hy, hyA⟩ := Set.inter_compl_nonempty_iff.2 hρ
+    exact hyA (hσA (TopCat.range_simplexMap_map_subset _ σ hy))
+  rw [matrixCoeff_apply]
+  exact twistedChainComplexCoeff_d_ιTwistedChainComplex_apply_of_forall_ne L hface x
 
 /-- The chain map from locally finite chains to the relative twisted chains of a pair
 `P = (X, B)` with `X \ B` compact, sending a locally finite chain to the class of its part on the
@@ -348,8 +372,9 @@ lemma relativeChainComplexTower_transition_surjective (i n : ℕ) :
       (twistedChainComplexπ_comp_relativeChainComplexTower_map L S hS
         (homOfLE (Nat.le_succ n)).op)⟩
 
-/-- The tower of a monotone sequence of subsets has surjective shift maps in every degree, so its
-`lim¹` vanishes and the Milnor sequence applies to it. -/
+/-- The tower of a monotone sequence of subsets has surjective shift maps in every degree, so `lim¹`
+vanishes for the tower of chain modules in each degree (not necessarily for the tower of homology
+modules) and the Milnor sequence applies to it. -/
 lemma relativeChainComplexTower_shift_surjective (i : ℕ) :
     Function.Surjective ((relativeChainComplexTower L S hS).term i).shift :=
   ModuleTower.shift_surjective _ (relativeChainComplexTower_transition_surjective L S hS i)

@@ -22,9 +22,10 @@ towers of `TauCeti.AlgebraicTopology.Singular.Twisted.LocallyFinite.Tower.Basic`
   (`TopPair.locallyFiniteChainComplexMap_comp_locallyFiniteChainComplexToRelative`).
 * Constructing morphisms of relative chain complex towers from levelwise maps intertwining a fixed
   ambient chain map (`TauCeti.LocalCoefficientSystem.relativeChainComplexTowerHomMk`), with
-  applications to morphisms of local coefficient systems
-  (`TauCeti.LocalCoefficientSystem.relativeChainComplexTowerCoefficientMap`,
-  `TauCeti.LocalCoefficientSystem.locallyFiniteChainComplexToLimComplex_naturality`) and pointwise
+  applications to continuous maps preserving complements
+  (`TauCeti.LocalCoefficientSystem.relativeChainComplexTowerMapOfMapsTo`), morphisms of local
+  coefficient systems (`TauCeti.LocalCoefficientSystem.relativeChainComplexTowerCoefficientMap`,
+  `TauCeti.LocalCoefficientSystem.locallyFiniteChainComplexToLimComplex_naturality`), and pointwise
   enlargement of monotone sequences of subsets
   (`TauCeti.LocalCoefficientSystem.relativeChainComplexTowerMap`,
   `TauCeti.LocalCoefficientSystem.locallyFiniteChainComplexToLimComplex_comp_limComplexMap`).
@@ -91,56 +92,28 @@ theorem locallyFiniteChainComplexMap_comp_locallyFiniteChainComplexToRelative
       P.locallyFiniteChainComplexToRelative
           ((LocalCoefficientSystem.pullback (Hom.fst g).hom).obj L) hP ≫
         TopPair.twistedChainComplexMap g L := by
-  -- Check equality degreewise and coefficientwise on each simplex `ρ` of `Q` not contained in
-  -- `Set.range Q.map`: represent the relative class of `c` on `P` as the projection of its finite
-  -- restriction to simplices meeting `(Set.range P.map)ᶜ`, push that finite sum forward along `g`,
-  -- and verify that every simplex `σ` contributing to the `ρ`-coefficient lies in that finite set.
+  rw [locallyFiniteChainComplexMap_eq_extendLocallyFiniteChainMap]
   ext k : 1
   rw [← cancel_epi (eqToHom (locallyFiniteChainComplex_X _ k).symm)]
-  refine ModuleCat.hom_ext <| LinearMap.ext fun c ↦
-    Q.twistedChainComplex_ext_coeff L fun ρ hρ ↦ ?_
-  simp only [HomologicalComplex.comp_f, locallyFiniteChainComplexMap_f, Category.assoc,
+  refine ModuleCat.hom_ext <| LinearMap.ext fun c ↦ ?_
+  simp only [HomologicalComplex.comp_f, extendLocallyFiniteChainMap_f, Category.assoc,
     eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, ModuleCat.hom_comp, LinearMap.comp_apply,
-    ModuleCat.hom_ofHom]
-  rw [Q.twistedChainComplexCoeff_locallyFiniteChainComplexToRelative_f_apply L hQ _ ρ hρ,
-    coe_locallyFiniteChainsMap_apply]
-  have hright : ((P.locallyFiniteChainComplexToRelative _ hP).f k).hom
-      ((eqToHom (locallyFiniteChainComplex_X _ k).symm).hom c) =
-      ((P.twistedChainComplexπ _).f k).hom
-        (∑ σ ∈ ((mem_locallyFiniteChains.1 c.property).finite_setOf_inter_nonempty hP).toFinset,
-          (ιTwistedChainComplex _ k σ).hom (c.val σ)) := by
-    rw [P.locallyFiniteChainComplexToRelative_f_apply, P.locallyFiniteChainsToRelative_eq]
-  rw [hright, TopPair.twistedChainComplexMap_f_twistedChainComplexπ_f_apply,
-    Q.twistedChainComplexCoeff_twistedChainComplexπ_f_apply L ρ hρ, map_sum, map_sum]
-  simp only [twistedChainComplexMap_f_ι_apply]
-  refine finsum_eq_sum_of_support_subset _ fun σ hσ ↦ ?_
-  rw [Function.mem_support] at hσ
-  rw [Finset.mem_coe, Set.Finite.mem_toFinset]
-  refine ⟨fun hc0 ↦ hσ ?_, ?_⟩
-  · -- `((pullback (Hom.fst g).hom).obj L).obj (initialVertex σ)` is definitionally
-    -- `L.obj (initialVertex ((TopCat.toSSet.map (Hom.fst g)).app (op ⦋k⦌) σ))`, since `pullback`
-    -- composes with `FundamentalGroupoid.map` and `initialVertex` commutes with `toSSet.map`.
-    have hc0' :
-        (c.val σ :
-          L.obj (initialVertex ((TopCat.toSSet.map (Hom.fst g)).app (op ⦋k⦌) σ))) = 0 := hc0
-    trans (L.twistedChainComplexCoeff ρ).hom
-        ((L.ιTwistedChainComplex k _).hom
-          (0 : L.obj (initialVertex ((TopCat.toSSet.map (Hom.fst g)).app (op ⦋k⦌) σ))))
-    · exact congrArg (fun x ↦ (L.twistedChainComplexCoeff ρ).hom
-        ((L.ιTwistedChainComplex k _).hom x)) hc0'
-    · simp
-  rw [Set.inter_compl_nonempty_iff]
-  intro hsub
-  have hEq : (TopCat.toSSet.map (Hom.fst g)).app _ σ = ρ := by
-    by_contra hne
-    exact hσ (twistedChainComplexCoeff_ιTwistedChainComplex_apply_of_ne L hne _)
-  apply hρ
-  rw [← hEq, TopCat.simplexMap_app, ContinuousMap.coe_comp, Set.range_comp]
-  rintro _ ⟨x, hx, rfl⟩
-  obtain ⟨y, hy⟩ := hsub hx
-  exact ⟨Hom.snd g y, by
-    have hw := congrArg (fun f : P.snd ⟶ Q.fst ↦ f y) (Hom.w g)
-    simpa [hy] using hw⟩
+    ModuleCat.hom_ofHom, Q.locallyFiniteChainComplexToRelative_f_apply,
+    P.locallyFiniteChainComplexToRelative_f_apply]
+  exact P.locallyFiniteChainsToRelative_extendLocallyFinite _ hP hQ
+    (isProperlySupported_twistedChainComplexMap_f (Hom.fst g) hg L k)
+    (congrArg (·.f k) (TopPair.twistedChainComplexπ_comp_twistedChainComplexMap g L))
+    (fun σ ρ hσ hρ x ↦ by
+      rw [matrixCoeff_apply, twistedChainComplexMap_f_ι_apply]
+      by_cases hEq : (TopCat.toSSet.map (Hom.fst g)).app _ σ = ρ
+      · exfalso
+        apply hρ
+        rw [← hEq, TopCat.simplexMap_app, ContinuousMap.coe_comp, Set.range_comp]
+        rintro _ ⟨a, ha, rfl⟩
+        obtain ⟨y, hy⟩ := hσ ha
+        exact ⟨Hom.snd g y, by simpa [hy] using congrArg (fun f : P.snd ⟶ Q.fst ↦ f y) (Hom.w g)⟩
+      · exact twistedChainComplexCoeff_ιTwistedChainComplex_apply_of_ne L hEq x)
+    c
 
 /-- Pushing a locally finite chain forward along a proper map `f : P.fst ⟶ Q.fst` underlying a
 map of pairs `g : P ⟶ Q` (`hf : Hom.fst g = f`) commutes with taking relative classes modulo
@@ -210,6 +183,34 @@ lemma relativeChainComplexTowerHomMk_app {X Y : TopCat.{v}}
       ambient ≫ (TopPair.ofSubset (S₂ n)ᶜ).twistedChainComplexπ L₂) (n : ℕ) :
     (relativeChainComplexTowerHomMk hS₁ hS₂ ambient level hcomm).app (op n) = level n :=
   NatTrans.ofOpSequence_app _ _ (op n)
+
+/-- Construct a morphism of relative chain complex towers from a continuous map `f : X ⟶ Y`
+sending `(S₁ n)ᶜ` into `(S₂ n)ᶜ` for every `n`. -/
+def relativeChainComplexTowerMapOfMapsTo {X Y : TopCat.{v}} (f : X ⟶ Y)
+    (L : LocalCoefficientSystem.{u, v, max v w} R Y)
+    {S₁ : ℕ → Set X} {S₂ : ℕ → Set Y}
+    (hS₁ : ∀ n, S₁ n ⊆ S₁ (n + 1)) (hS₂ : ∀ n, S₂ n ⊆ S₂ (n + 1))
+    (hmap : ∀ n, Set.MapsTo f.hom (S₁ n)ᶜ (S₂ n)ᶜ) :
+    relativeChainComplexTower ((pullback f.hom).obj L) S₁ hS₁ ⟶
+      relativeChainComplexTower L S₂ hS₂ :=
+  relativeChainComplexTowerHomMk hS₁ hS₂ (twistedChainComplexMap f L)
+    (fun n ↦ TopPair.twistedChainComplexMapOfFstEq
+      (TopPair.ofSubsetMap f (hmap n)) (TopPair.ofSubsetMap_fst _ _) L)
+    fun n ↦ TopPair.twistedChainComplexπ_comp_twistedChainComplexMapOfFstEq
+      (TopPair.ofSubsetMap f (hmap n)) (TopPair.ofSubsetMap_fst _ _) L
+
+/-- On each level, `relativeChainComplexTowerMapOfMapsTo` is the transported relative chain map
+along `TopPair.ofSubsetMap f`. -/
+@[simp]
+lemma relativeChainComplexTowerMapOfMapsTo_app {X Y : TopCat.{v}} (f : X ⟶ Y)
+    (L : LocalCoefficientSystem.{u, v, max v w} R Y)
+    {S₁ : ℕ → Set X} {S₂ : ℕ → Set Y}
+    (hS₁ : ∀ n, S₁ n ⊆ S₁ (n + 1)) (hS₂ : ∀ n, S₂ n ⊆ S₂ (n + 1))
+    (hmap : ∀ n, Set.MapsTo f.hom (S₁ n)ᶜ (S₂ n)ᶜ) (n : ℕ) :
+    (relativeChainComplexTowerMapOfMapsTo f L hS₁ hS₂ hmap).app (op n) =
+      TopPair.twistedChainComplexMapOfFstEq
+        (TopPair.ofSubsetMap f (hmap n)) (TopPair.ofSubsetMap_fst _ _) L :=
+  relativeChainComplexTowerHomMk_app hS₁ hS₂ _ _ _ n
 
 end TowerHom
 

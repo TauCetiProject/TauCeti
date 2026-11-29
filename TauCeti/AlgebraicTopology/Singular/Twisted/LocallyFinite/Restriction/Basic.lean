@@ -31,7 +31,7 @@ Because `Set.range j` is open and contains the closure of `j '' Kₙ`,
 `TauCeti.LocalCoefficientSystem.quasiIso_limComplexMap_excisionRelativeChainComplexTowerMap`
 upgrades this to a quasi-isomorphism of limit complexes. Inverting the resulting isomorphism on
 homology yields `TauCeti.LocalCoefficientSystem.borelMooreHomologyRestrictOfExhaustion`, whose
-composition with projection to any relative stage is given by
+composition with projection to any compact relative stage and the excision map is given by
 `borelMooreHomologyRestrictOfExhaustion_comp_locallyFiniteChainComplexToRelative`.
 
 Any two compact exhaustions `K` and `K'` of `V` are dominated by their pointwise union
@@ -59,7 +59,8 @@ base change is in
   `TauCeti.LocalCoefficientSystem.borelMooreHomologyRestrictOfExhaustion_eq`: open restriction via
   an explicit compact exhaustion and its exhaustion independence.
 * `borelMooreHomologyRestrictOfExhaustion_comp_locallyFiniteChainComplexToRelative`:
-  stagewise equation relating open restriction to projection into relative chains.
+  stagewise equation relating open restriction, projection to a compact relative stage `(V, V \ S)`
+  followed by excision into `(X, X \ j '' S)`, and direct projection to `(X, X \ j '' S)`.
 * `TauCeti.LocalCoefficientSystem.borelMooreHomologyRestrict`: canonical open restriction for an
   open embedding into a Hausdorff space from a weakly locally compact sigma-compact space.
 
@@ -272,47 +273,105 @@ theorem homologyMap_comp_borelMooreHomologyRestrictOfExhaustion
             (locallyFiniteChainComplexToLimComplexOfInjective L₂ K₂ hj₂.injective) k :=
         (Category.assoc _ _ _).symm
 
-/-- Restricting via a compact exhaustion and mapping into the `n`-th relative stage of `V` agrees
-with mapping directly into the `n`-th relative stage of `X` modulo `X \ j '' K n`. -/
+/-- Restricting via a compact exhaustion and mapping into the relative stage `(V, V \ S)` for any
+compact subset `S : Set V`, followed by applying the excision map
+`TopPair.twistedChainComplexMapOfFstEq` into `(X, X \ j '' S)`, agrees with mapping directly into
+the relative stage `(X, X \ j '' S)`. -/
 @[reassoc]
 theorem borelMooreHomologyRestrictOfExhaustion_comp_locallyFiniteChainComplexToRelative
     (hj : IsOpenEmbedding j.hom) (K : CompactExhaustion V)
-    (hK : ∀ n, closure (j.hom '' K n) ⊆ Set.range j.hom) (k n : ℕ) :
+    (hK : ∀ n, closure (j.hom '' K n) ⊆ Set.range j.hom) (k : ℕ)
+    (S : Set V) (hS : IsCompact S) :
     borelMooreHomologyRestrictOfExhaustion L hj K hK k ≫
         HomologicalComplex.homologyMap
+          ((TopPair.ofSubset Sᶜ).locallyFiniteChainComplexToRelative ((pullback j.hom).obj L)
+              hS.compl_range_ofSubset_compl_map ≫
+            TopPair.twistedChainComplexMapOfFstEq (TopPair.ofSubsetMap j
+              (Set.SurjOn.mapsTo_compl (Set.surjOn_image j.hom S) hj.injective))
+              (TopPair.ofSubsetMap_fst _ _) L) k =
+      HomologicalComplex.homologyMap
+        ((TopPair.ofSubset (j.hom '' S)ᶜ).locallyFiniteChainComplexToRelative L
+          (hS.image j.hom.continuous).compl_range_ofSubset_compl_map) k := by
+  obtain ⟨n, hn⟩ := K.exists_superset_of_isCompact hS
+  -- First establish the identity at stage `n` (`S ⊆ K n`), then project from stage `n` to `S`.
+  have hstage :
+      borelMooreHomologyRestrictOfExhaustion L hj K hK k ≫
+          HomologicalComplex.homologyMap
+            ((TopPair.ofSubset (K n)ᶜ).locallyFiniteChainComplexToRelative ((pullback j.hom).obj L)
+                (K.isCompact n).compl_range_ofSubset_compl_map ≫
+              TopPair.twistedChainComplexMapOfFstEq (TopPair.ofSubsetMap j
+                (Set.SurjOn.mapsTo_compl (Set.surjOn_image j.hom (K n)) hj.injective))
+                (TopPair.ofSubsetMap_fst _ _) L) k =
+        HomologicalComplex.homologyMap
+          ((TopPair.ofSubset (j.hom '' K n)ᶜ).locallyFiniteChainComplexToRelative L
+            ((K.isCompact n).image j.hom.continuous).compl_range_ofSubset_compl_map) k := by
+    have hπ : HomologicalComplex.homologyMap
           ((TopPair.ofSubset (K n)ᶜ).locallyFiniteChainComplexToRelative ((pullback j.hom).obj L)
               (K.isCompact n).compl_range_ofSubset_compl_map ≫
             TopPair.twistedChainComplexMapOfFstEq (TopPair.ofSubsetMap j
               (Set.SurjOn.mapsTo_compl (Set.surjOn_image j.hom (K n)) hj.injective))
               (TopPair.ofSubsetMap_fst _ _) L) k =
-      HomologicalComplex.homologyMap
-        ((TopPair.ofSubset (j.hom '' K n)ᶜ).locallyFiniteChainComplexToRelative L
-          ((K.isCompact n).image j.hom.continuous).compl_range_ofSubset_compl_map) k := by
-  -- Align `(relativeChainComplexTower …).obj (op n)` with
-  -- `(TopPair.ofSubset _).twistedChainComplex` across `limComplexπ n`.
-  have hπ : HomologicalComplex.homologyMap
-        ((TopPair.ofSubset (K n)ᶜ).locallyFiniteChainComplexToRelative ((pullback j.hom).obj L)
-            (K.isCompact n).compl_range_ofSubset_compl_map ≫
-          TopPair.twistedChainComplexMapOfFstEq (TopPair.ofSubsetMap j
-            (Set.SurjOn.mapsTo_compl (Set.surjOn_image j.hom (K n)) hj.injective))
-            (TopPair.ofSubsetMap_fst _ _) L) k =
-      HomologicalComplex.homologyMap
-        (locallyFiniteChainComplexToLimComplexOfInjective L K hj.injective) k ≫
-      HomologicalComplex.homologyMap
-        ((relativeChainComplexTower L (fun m ↦ j.hom '' K m)
-          (fun m ↦ Set.image_mono (K.subset_succ m))).limComplexπ n) k := by
-    rw [← HomologicalComplex.homologyMap_comp,
-      locallyFiniteChainComplexToLimComplexOfInjective_comp_limComplexπ]
-    rfl
-  exact (congrArg (_ ≫ ·) hπ).trans <| (Category.assoc _ _ _).symm.trans <|
-    (congrArg (· ≫ _)
-      (borelMooreHomologyRestrictOfExhaustion_comp_locallyFiniteChainComplexToLimComplexOfInjective
-        L hj K hK k)).trans <|
-      (HomologicalComplex.homologyMap_comp _ _ k).symm.trans <|
-        congrArg (fun φ ↦ HomologicalComplex.homologyMap φ k)
-          (locallyFiniteChainComplexToLimComplex_comp_limComplexπ L (fun m ↦ j.hom '' K m)
-            (fun m ↦ Set.image_mono (K.subset_succ m))
-            (fun m ↦ (K.isCompact m).image j.hom.continuous) n)
+        HomologicalComplex.homologyMap
+          (locallyFiniteChainComplexToLimComplexOfInjective L K hj.injective) k ≫
+        HomologicalComplex.homologyMap
+          ((relativeChainComplexTower L (fun m ↦ j.hom '' K m)
+            (fun m ↦ Set.image_mono (K.subset_succ m))).limComplexπ n) k := by
+      rw [← HomologicalComplex.homologyMap_comp,
+        locallyFiniteChainComplexToLimComplexOfInjective_comp_limComplexπ]
+      rfl
+    have hr :=
+      borelMooreHomologyRestrictOfExhaustion_comp_locallyFiniteChainComplexToLimComplexOfInjective
+        L hj K hK k
+    exact (congrArg (_ ≫ ·) hπ).trans <| (Category.assoc _ _ _).symm.trans <|
+      (congrArg (· ≫ _) hr).trans <|
+        (HomologicalComplex.homologyMap_comp _ _ k).symm.trans <|
+          congrArg (fun φ ↦ HomologicalComplex.homologyMap φ k)
+            (locallyFiniteChainComplexToLimComplex_comp_limComplexπ L (fun m ↦ j.hom '' K m)
+              (fun m ↦ Set.image_mono (K.subset_succ m))
+              (fun m ↦ (K.isCompact m).image j.hom.continuous) n)
+  let TV := TopTriple.ofSubset (Set.compl_subset_compl.2 hn)
+  let TX := TopTriple.ofSubset (Set.compl_subset_compl.2 (Set.image_mono (f := j.hom) hn))
+  let pS := TopPair.ofSubsetMap j (Set.SurjOn.mapsTo_compl (Set.surjOn_image j.hom S) hj.injective)
+  let pK := TopPair.ofSubsetMap j
+    (Set.SurjOn.mapsTo_compl (Set.surjOn_image j.hom (K n)) hj.injective)
+  have hsq : TV.twistedChainComplexTotalToOuter ((pullback j.hom).obj L) ≫
+        TopPair.twistedChainComplexMapOfFstEq pS (TopPair.ofSubsetMap_fst _ _) L =
+      TopPair.twistedChainComplexMapOfFstEq pK (TopPair.ofSubsetMap_fst _ _) L ≫
+        TX.twistedChainComplexTotalToOuter L := by
+    apply TopPair.twistedChainComplex_hom_ext_of_π_comp_eq
+      (ψ₁ := twistedChainComplexMap j L) (ψ₂ := twistedChainComplexMap j L) _ _ rfl
+    · refine (Category.assoc _ _ _).symm.trans <|
+        (congrArg (· ≫ _)
+          (TV.twistedChainComplexπ_comp_totalToOuter ((pullback j.hom).obj L))).trans ?_
+      exact TopPair.twistedChainComplexπ_comp_twistedChainComplexMapOfFstEq pS
+        (TopPair.ofSubsetMap_fst _ _) L
+    · refine (Category.assoc _ _ _).symm.trans <|
+        (congrArg (· ≫ _) (TopPair.twistedChainComplexπ_comp_twistedChainComplexMapOfFstEq pK
+          (TopPair.ofSubsetMap_fst _ _) L)).trans <|
+        (Category.assoc _ _ _).trans ?_
+      exact congrArg (_ ≫ ·) (TX.twistedChainComplexπ_comp_totalToOuter L)
+  have hchain : (TopPair.ofSubset Sᶜ).locallyFiniteChainComplexToRelative ((pullback j.hom).obj L)
+        hS.compl_range_ofSubset_compl_map ≫
+      TopPair.twistedChainComplexMapOfFstEq pS (TopPair.ofSubsetMap_fst _ _) L =
+      ((TopPair.ofSubset (K n)ᶜ).locallyFiniteChainComplexToRelative ((pullback j.hom).obj L)
+          (K.isCompact n).compl_range_ofSubset_compl_map ≫
+        TopPair.twistedChainComplexMapOfFstEq pK (TopPair.ofSubsetMap_fst _ _) L) ≫
+        TX.twistedChainComplexTotalToOuter L := by
+    refine (congrArg (· ≫ _)
+      (TopTriple.locallyFiniteChainComplexToRelative_comp_twistedChainComplexTotalToOuter TV
+        ((pullback j.hom).obj L) (K.isCompact n).compl_range_ofSubset_compl_map
+        hS.compl_range_ofSubset_compl_map).symm).trans ?_
+    exact (Category.assoc _ _ _).trans <|
+      (congrArg (_ ≫ ·) hsq).trans (Category.assoc _ _ _).symm
+  refine (congrArg (fun φ ↦ _ ≫ HomologicalComplex.homologyMap φ k) hchain).trans ?_
+  refine (congrArg (_ ≫ ·) (HomologicalComplex.homologyMap_comp _ _ k)).trans <|
+    (Category.assoc _ _ _).symm.trans <|
+    (congrArg (· ≫ _) hstage).trans <|
+    (HomologicalComplex.homologyMap_comp _ _ k).symm.trans ?_
+  exact congrArg (fun φ ↦ HomologicalComplex.homologyMap φ k)
+    (TopTriple.locallyFiniteChainComplexToRelative_comp_twistedChainComplexTotalToOuter TX L
+      ((K.isCompact n).image j.hom.continuous).compl_range_ofSubset_compl_map
+      (hS.image j.hom.continuous).compl_range_ofSubset_compl_map)
 
 /-- `locallyFiniteChainComplexToLimComplexOfInjective` is compatible with enlargement of the
 compact exhaustion of `V`. -/
@@ -396,31 +455,30 @@ theorem borelMooreHomologyRestrict_eq_ofExhaustion [T2Space X] [WeaklyLocallyCom
       borelMooreHomologyRestrictOfExhaustion L hj K hK k :=
   borelMooreHomologyRestrictOfExhaustion_eq L hj _ K _ hK k
 
-/-- Canonical open restriction followed by mapping into the `n`-th relative stage of
-`CompactExhaustion.choice V` agrees with mapping directly into the `n`-th relative stage of `X`. -/
+/-- Canonical open restriction followed by mapping into the relative stage `(V, V \ S)` for any
+compact subset `S : Set V` and applying the excision map `TopPair.twistedChainComplexMapOfFstEq`
+into `(X, X \ j '' S)` agrees with mapping directly into the relative stage `(X, X \ j '' S)`. -/
 @[reassoc]
 theorem borelMooreHomologyRestrict_comp_locallyFiniteChainComplexToRelative
     [T2Space X] [WeaklyLocallyCompactSpace V] [SigmaCompactSpace V]
     (j : V ⟶ X) (hj : IsOpenEmbedding j.hom)
-    (L : LocalCoefficientSystem.{u, v, max v w} R X) (k n : ℕ) :
+    (L : LocalCoefficientSystem.{u, v, max v w} R X) (k : ℕ)
+    (S : Set V) (hS : IsCompact S) :
     borelMooreHomologyRestrict j hj L k ≫
         HomologicalComplex.homologyMap
-          ((TopPair.ofSubset (CompactExhaustion.choice V n)ᶜ).locallyFiniteChainComplexToRelative
-              ((pullback j.hom).obj L)
-              ((CompactExhaustion.choice V).isCompact n).compl_range_ofSubset_compl_map ≫
+          ((TopPair.ofSubset Sᶜ).locallyFiniteChainComplexToRelative ((pullback j.hom).obj L)
+              hS.compl_range_ofSubset_compl_map ≫
             TopPair.twistedChainComplexMapOfFstEq (TopPair.ofSubsetMap j
-              (Set.SurjOn.mapsTo_compl
-                (Set.surjOn_image j.hom (CompactExhaustion.choice V n)) hj.injective))
+              (Set.SurjOn.mapsTo_compl (Set.surjOn_image j.hom S) hj.injective))
               (TopPair.ofSubsetMap_fst _ _) L) k =
       HomologicalComplex.homologyMap
         (TopPair.locallyFiniteChainComplexToRelative
-          (TopPair.ofSubset (j.hom '' CompactExhaustion.choice V n)ᶜ) L
-          (((CompactExhaustion.choice V).isCompact n).image
-            j.hom.continuous).compl_range_ofSubset_compl_map) k := by
+          (TopPair.ofSubset (j.hom '' S)ᶜ) L
+          (hS.image j.hom.continuous).compl_range_ofSubset_compl_map) k := by
   rw [borelMooreHomologyRestrict_eq_ofExhaustion j hj L (CompactExhaustion.choice V)
     ((CompactExhaustion.choice V).closure_image_subset_range j.hom.continuous) k]
   exact borelMooreHomologyRestrictOfExhaustion_comp_locallyFiniteChainComplexToRelative L hj
-    (CompactExhaustion.choice V) _ k n
+    (CompactExhaustion.choice V) _ k S hS
 
 end CanonicalRestriction
 

@@ -775,6 +775,83 @@ lemma twistedChainComplexπ_comp_twistedChainComplexMapOfFstEq {P Q : TopPair.{v
   subst hg
   simp [twistedChainComplexMapOfFstEq]
 
+/-- Two relative chain maps agreeing with equal ambient chain maps through the quotient projections
+are equal. -/
+lemma twistedChainComplex_hom_ext_of_π_comp_eq {P Q : TopPair.{v}}
+    {L₁ : LocalCoefficientSystem.{u, v, max v w} R P.fst}
+    {L₂ : LocalCoefficientSystem.{u, v, max v w} R Q.fst}
+    {φ₁ φ₂ : P.twistedChainComplex L₁ ⟶ Q.twistedChainComplex L₂}
+    {ψ₁ ψ₂ : LocalCoefficientSystem.twistedChainComplex L₁ ⟶
+      LocalCoefficientSystem.twistedChainComplex L₂}
+    (h₁ : P.twistedChainComplexπ L₁ ≫ φ₁ = ψ₁ ≫ Q.twistedChainComplexπ L₂)
+    (h₂ : P.twistedChainComplexπ L₁ ≫ φ₂ = ψ₂ ≫ Q.twistedChainComplexπ L₂)
+    (hψ : ψ₁ = ψ₂) : φ₁ = φ₂ :=
+  (cancel_epi (P.twistedChainComplexπ L₁)).1 (h₁.trans <| (congrArg (· ≫ _) hψ).trans h₂.symm)
+
+/-- Quotient projection commutes with a coefficient comparison followed by two transported relative
+chain maps. -/
+lemma twistedChainComplexπ_comp_coefficientMap_comp_twistedChainComplexMapOfFstEq_comp
+    {P Q S : TopPair.{v}} (f₁ : P ⟶ Q) {g₁ : P.fst ⟶ Q.fst} (hg₁ : Hom.fst f₁ = g₁)
+    (f₂ : Q ⟶ S) {g₂ : Q.fst ⟶ S.fst} (hg₂ : Hom.fst f₂ = g₂)
+    (L : LocalCoefficientSystem.{u, v, max v w} R S.fst)
+    {M : LocalCoefficientSystem.{u, v, max v w} R P.fst}
+    (η : M ⟶ (LocalCoefficientSystem.pullback g₁.hom).obj
+      ((LocalCoefficientSystem.pullback g₂.hom).obj L)) :
+    P.twistedChainComplexπ M ≫ P.twistedChainComplexCoefficientMap η ≫
+        twistedChainComplexMapOfFstEq f₁ hg₁
+          ((LocalCoefficientSystem.pullback g₂.hom).obj L) ≫
+        twistedChainComplexMapOfFstEq f₂ hg₂ L =
+      (LocalCoefficientSystem.twistedChainComplexCoefficientMap η ≫
+        LocalCoefficientSystem.twistedChainComplexMap g₁
+          ((LocalCoefficientSystem.pullback g₂.hom).obj L) ≫
+        LocalCoefficientSystem.twistedChainComplexMap g₂ L) ≫
+        S.twistedChainComplexπ L := by
+  subst hg₁ hg₂
+  simp [twistedChainComplexMapOfFstEq]
+
+/-- Composition law for transported relative twisted chain maps, using `pullbackCompIso`. -/
+@[reassoc]
+lemma twistedChainComplexMapOfFstEq_comp {P Q S : TopPair.{v}}
+    (f₁ : P ⟶ Q) {g₁ : P.fst ⟶ Q.fst} (hg₁ : Hom.fst f₁ = g₁)
+    (f₂ : Q ⟶ S) {g₂ : Q.fst ⟶ S.fst} (hg₂ : Hom.fst f₂ = g₂)
+    (L : LocalCoefficientSystem.{u, v, max v w} R S.fst) :
+    P.twistedChainComplexCoefficientMap
+        ((LocalCoefficientSystem.pullbackCompIso g₁.hom g₂.hom).hom.app L) ≫
+      twistedChainComplexMapOfFstEq f₁ hg₁ ((LocalCoefficientSystem.pullback g₂.hom).obj L) ≫
+      twistedChainComplexMapOfFstEq f₂ hg₂ L =
+    twistedChainComplexMapOfFstEq (f₁ ≫ f₂) (by subst hg₁ hg₂; rfl) L :=
+  twistedChainComplex_hom_ext_of_π_comp_eq
+    (twistedChainComplexπ_comp_coefficientMap_comp_twistedChainComplexMapOfFstEq_comp
+      f₁ hg₁ f₂ hg₂ L _)
+    (twistedChainComplexπ_comp_twistedChainComplexMapOfFstEq (f₁ ≫ f₂) _ L)
+    (LocalCoefficientSystem.twistedChainComplexMap_comp g₁ g₂ L).symm
+
+/-- Commuting-square law for transported relative twisted chain maps along `k₁ ≫ k₂ = g₁ ≫ g₂`,
+using `pullbackSquareIso`. -/
+@[reassoc]
+lemma twistedChainComplexMapOfFstEq_square {P Q₁ Q₂ S : TopPair.{v}}
+    (f₁ : P ⟶ Q₁) {g₁ : P.fst ⟶ Q₁.fst} (hg₁ : Hom.fst f₁ = g₁)
+    (f₂ : Q₁ ⟶ S) {g₂ : Q₁.fst ⟶ S.fst} (hg₂ : Hom.fst f₂ = g₂)
+    (h₁ : P ⟶ Q₂) {k₁ : P.fst ⟶ Q₂.fst} (hk₁ : Hom.fst h₁ = k₁)
+    (h₂ : Q₂ ⟶ S) {k₂ : Q₂.fst ⟶ S.fst} (hk₂ : Hom.fst h₂ = k₂)
+    (hsq : k₁ ≫ k₂ = g₁ ≫ g₂)
+    (L : LocalCoefficientSystem.{u, v, max v w} R S.fst) :
+    P.twistedChainComplexCoefficientMap
+        ((LocalCoefficientSystem.pullbackSquareIso k₁.hom k₂.hom g₁.hom g₂.hom
+          (congrArg (·.hom) hsq)).hom.app L) ≫
+      twistedChainComplexMapOfFstEq f₁ hg₁ ((LocalCoefficientSystem.pullback g₂.hom).obj L) ≫
+      twistedChainComplexMapOfFstEq f₂ hg₂ L =
+    twistedChainComplexMapOfFstEq h₁ hk₁ ((LocalCoefficientSystem.pullback k₂.hom).obj L) ≫
+      twistedChainComplexMapOfFstEq h₂ hk₂ L :=
+  twistedChainComplex_hom_ext_of_π_comp_eq
+    (twistedChainComplexπ_comp_coefficientMap_comp_twistedChainComplexMapOfFstEq_comp
+      f₁ hg₁ f₂ hg₂ L _)
+    (by
+      dsimp only [Functor.comp_obj]
+      rw [Category.assoc, twistedChainComplexπ_comp_twistedChainComplexMapOfFstEq_assoc,
+        twistedChainComplexπ_comp_twistedChainComplexMapOfFstEq])
+    (LocalCoefficientSystem.twistedChainComplexMap_naturality_square k₁ k₂ g₁ g₂ L hsq).symm
+
 /-- Naturality of `TopPair.twistedChainComplexMapOfFstEq` in morphisms of local coefficients. -/
 @[reassoc]
 lemma twistedChainComplexMapOfFstEq_naturality {P Q : TopPair.{v}} (f : P ⟶ Q)
