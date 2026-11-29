@@ -68,6 +68,8 @@ needed.
 * `TauCeti.continuous_trans_symm_of_continuous_frame`: two continuous frames of a finite-rank
   bundle along the same map differ by a continuous family of automorphisms of their common
   source, for instance the model fibre.
+* `TauCeti.continuous_symm_apply_of_continuous_frame`: the coordinates of a continuous family of
+  vectors in a continuous frame of a finite-rank bundle are continuous.
 * `TauCeti.exists_continuous_transition_of_continuous_frame`: continuous frames along two
   pointwise equal maps differ by a continuous family of automorphisms of the model fibre.
 * `TauCeti.continuous_transition_of_totalSpaceMk'_eq`: every family of automorphisms of the model
@@ -293,6 +295,42 @@ theorem continuous_trans_symm_of_continuous_frame [CompleteSpace 𝕜] [FiniteDi
       (continuous_const (y := (ι : W →L[𝕜] F)))).congr fun y ↦ ?_
   ext v
   simp
+
+/-- **Coordinates in a continuous frame.** If `φ` is a continuous frame of a finite-rank vector
+bundle along `f` and `s y ∈ E (f y)` is a family of vectors, continuous as a map to the total
+space, then the coordinates `y ↦ (φ y)⁻¹ (s y)` of `s` in the frame are continuous. -/
+theorem continuous_symm_apply_of_continuous_frame [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F]
+    [VectorBundle 𝕜 F E] {φ : ∀ y, F ≃L[𝕜] E (f y)}
+    (hφ : Continuous fun q : B × F ↦ TotalSpace.mk' F (f q.1) (φ q.1 q.2)) {s : ∀ y, E (f y)}
+    (hs : Continuous fun y ↦ TotalSpace.mk' F (f y) (s y)) :
+    Continuous fun y ↦ (φ y).symm (s y) := by
+  have : CompleteSpace F := FiniteDimensional.completeSpace 𝕜 F
+  refine continuous_iff_continuousAt.2 fun y₀ ↦ ?_
+  -- Read the frame and the vectors in the trivialization `e` at `f y₀`.
+  let e := trivializationAt F E (f y₀)
+  have hy₀ : f y₀ ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' (f y₀)
+  have hU : f ⁻¹' e.baseSet ∈ nhds y₀ :=
+    (continuous_of_continuous_frame hφ).continuousAt.preimage_mem_nhds
+      (e.open_baseSet.mem_nhds hy₀)
+  have hcoord {y : B} (hy : f y ∈ e.baseSet) :
+      (e.continuousLinearMapAt 𝕜 (f y)).comp (φ y : F →L[𝕜] E (f y)) =
+        ((φ y).trans (e.continuousLinearEquivAt 𝕜 (f y) hy) : F →L[𝕜] F) := by
+    rw [← ContinuousLinearEquiv.comp_coe, e.coe_continuousLinearEquivAt_eq' (R := 𝕜) hy]
+  -- The coordinate of the frame is invertible at `y₀`, so its inverse is continuous there.
+  have hinv : ContinuousAt (fun y ↦ Ring.inverse
+      ((e.continuousLinearMapAt 𝕜 (f y)).comp (φ y : F →L[𝕜] E (f y)))) y₀ := by
+    refine (NormedRing.inverse_continuousAt ((φ y₀).trans
+      (e.continuousLinearEquivAt 𝕜 (f y₀) hy₀)).toUnit).comp_of_eq ?_ (hcoord hy₀)
+    exact (continuousOn_continuousLinearMapAt_comp hφ e).continuousAt hU
+  have hs₀ : ContinuousAt (fun y ↦ (e (TotalSpace.mk' F (f y) (s y))).2) y₀ :=
+    continuous_snd.continuousAt.comp ((e.continuousOn.continuousAt
+      (e.open_source.mem_nhds (e.mem_source.2 hy₀))).comp hs.continuousAt)
+  refine (hinv.clm_apply hs₀).congr_of_eventuallyEq ?_
+  filter_upwards [hU] with y (hy : f y ∈ e.baseSet)
+  rw [hcoord hy, ContinuousLinearMap.ringInverse_equiv, ContinuousLinearMap.inverse_equiv,
+    ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.symm_trans_apply]
+  -- The coordinate `(e (s y)).2` is `s y` read through `e` on the fibre over `f y`.
+  exact congrArg (φ y).symm ((e.continuousLinearEquivAt 𝕜 (f y) hy).symm_apply_apply (s y)).symm
 
 /-- **Transitions between frames along equal maps.** Let `φ` and `ψ` be continuous frames of a
 finite-rank vector bundle along maps `f` and `g` that agree pointwise. Then `ψ y ∘ A y` is `φ y`,
