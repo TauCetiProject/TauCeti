@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
-public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Basic
 
 /-!
