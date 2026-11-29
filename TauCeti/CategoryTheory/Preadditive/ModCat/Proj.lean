@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 public import TauCeti.CategoryTheory.Preadditive.Mat
 public import TauCeti.CategoryTheory.Preadditive.ModCat.FiniteFree
 public import TauCeti.CategoryTheory.Preadditive.Projective.FiniteProducts
+import TauCeti.CategoryTheory.Idempotents.Karoubi
 
 /-!
 # Finitely generated projectives over a preadditive category
@@ -89,7 +90,8 @@ def liftToBiproductsYonedaObjIsoCoproduct (X : Mat_ C) :
 /-- The Yoneda coproduct comparison sends each transported biproduct inclusion to the
 corresponding coproduct injection. -/
 @[reassoc (attr := simp)]
-theorem map_ι_liftToBiproductsYonedaObjIsoCoproduct_hom (X : Mat_ C) (i : X.ι) :
+theorem ι_hom_liftToBiproductsObjIso_inv_hom_liftToBiproductsYonedaObjIsoCoproduct_hom
+    (X : Mat_ C) (i : X.ι) :
     (biproduct.ι (fun j ↦ (TauCeti.ModCat.yoneda C).obj (X.X j)) i).hom ≫
       ((TauCeti.ModCat.yoneda C).liftToBiproductsObjIso X).inv.hom ≫
         X.liftToBiproductsYonedaObjIsoCoproduct.hom =
@@ -288,10 +290,8 @@ theorem matEquivProjRetract_i (P : Karoubi (Mat_ C)) :
     (matEquivProjRetract P).i =
       ((karoubiMatEquivProj C).functor ⋙ (proj C).ι).map P.decompId_i ≫
         (karoubiMatEquivProjRestrictIso C).hom.app P.X := by
-  have hi : P.retract.i = P.decompId_i := by
-    apply Karoubi.hom_ext
-    simp
-  simp only [matEquivProjRetract, Retract.trans_i, Retract.map_i, Iso.retract_i, Iso.app_hom, hi]
+  simp only [matEquivProjRetract, Retract.trans_i, Retract.map_i, Iso.retract_i, Iso.app_hom,
+    retract_i_eq_decompId_i]
 
 /-- The projection of the retract is the inverse restriction isomorphism followed by the mapped
 Karoubi projection. -/
@@ -299,10 +299,8 @@ theorem matEquivProjRetract_r (P : Karoubi (Mat_ C)) :
     (matEquivProjRetract P).r =
       (karoubiMatEquivProjRestrictIso C).inv.app P.X ≫
         ((karoubiMatEquivProj C).functor ⋙ (proj C).ι).map P.decompId_p := by
-  have hr : P.retract.r = P.decompId_p := by
-    apply Karoubi.hom_ext
-    simp
-  simp only [matEquivProjRetract, Retract.trans_r, Retract.map_r, Iso.retract_r, Iso.app_inv, hr]
+  simp only [matEquivProjRetract, Retract.trans_r, Retract.map_r, Iso.retract_r, Iso.app_inv,
+    retract_r_eq_decompId_p]
 
 /-- The other composite of the retract maps is the image of the matrix idempotent. -/
 @[reassoc (attr := simp)]

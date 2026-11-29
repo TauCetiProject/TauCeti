@@ -381,19 +381,25 @@ def embeddingLiftToBiproductsIso (F : C ⥤ E) [F.Additive] :
 theorem embeddingLiftToBiproductsIso_hom_app (F : C ⥤ E) [F.Additive] (X : C) :
     (F.embeddingLiftToBiproductsIso).hom.app X =
       (F.liftToBiproductsObjIso ((Mat_.embedding C).obj X)).hom ≫ biproduct.π _ default := by
+  simp only [embeddingLiftToBiproductsIso, NatIso.ofComponents_hom_app]
   let M := (Mat_.embedding C).obj X
   let A := fun i : M.ι ↦ F.obj (M.X i)
-  exact congrArg (fun k : (⨁ A) ⟶ A default ↦ (F.liftToBiproductsObjIso M).hom ≫ k)
-    (biproductUniqueIso_hom_eq_π A)
+  -- Present the target as the default summand so the biproduct formula can rewrite.
+  change (F.liftToBiproductsObjIso M ≪≫ biproductUniqueIso A).hom =
+    (F.liftToBiproductsObjIso M).hom ≫ biproduct.π A default
+  rw [Iso.trans_hom, biproductUniqueIso_hom_eq_π]
 
 @[simp]
 theorem embeddingLiftToBiproductsIso_inv_app (F : C ⥤ E) [F.Additive] (X : C) :
     (F.embeddingLiftToBiproductsIso).inv.app X =
       biproduct.ι _ default ≫ (F.liftToBiproductsObjIso ((Mat_.embedding C).obj X)).inv := by
+  simp only [embeddingLiftToBiproductsIso, NatIso.ofComponents_inv_app]
   let M := (Mat_.embedding C).obj X
   let A := fun i : M.ι ↦ F.obj (M.X i)
-  exact congrArg (fun k : A default ⟶ ⨁ A ↦ k ≫ (F.liftToBiproductsObjIso M).inv)
-    (biproductUniqueIso_inv_eq_ι A)
+  -- Present the source as the default summand so the biproduct formula can rewrite.
+  change (F.liftToBiproductsObjIso M ≪≫ biproductUniqueIso A).inv =
+    biproduct.ι A default ≫ (F.liftToBiproductsObjIso M).inv
+  rw [Iso.trans_inv, biproductUniqueIso_inv_eq_ι]
 
 /-- The extension of a fully faithful additive functor to matrices is fully faithful.
 The preimage takes the preimage of each transported matrix component. -/
@@ -441,12 +447,24 @@ def liftToBiproductsUnique (F : C ⥤ E) [F.Additive] (L : Mat_ C ⥤ E) [L.Addi
       exact α.hom.naturality (f i j))
 
 /-- The comparison of extensions applies the given isomorphism to each summand. -/
+@[simp]
 theorem liftToBiproductsUnique_hom_app (F : C ⥤ E) [F.Additive] (L : Mat_ C ⥤ E)
     [L.Additive] (α : Mat_.embedding C ⋙ L ≅ F) (X : Mat_ C) :
     (F.liftToBiproductsUnique L α).hom.app X = (X.objIsoBiproductEmbedding L).hom ≫
       biproduct.map (fun i ↦ α.hom.app (X.X i)) ≫ (F.liftToBiproductsObjIso X).inv := by
   simp only [liftToBiproductsUnique, NatIso.ofComponents_hom_app, Iso.trans_hom,
     biproduct.mapIso_hom, Iso.app_hom, Iso.symm_hom]
+
+/-- The inverse comparison of extensions applies the inverse of the given isomorphism to
+each summand. -/
+@[simp]
+theorem liftToBiproductsUnique_inv_app (F : C ⥤ E) [F.Additive] (L : Mat_ C ⥤ E)
+    [L.Additive] (α : Mat_.embedding C ⋙ L ≅ F) (X : Mat_ C) :
+    (F.liftToBiproductsUnique L α).inv.app X = (F.liftToBiproductsObjIso X).hom ≫
+      biproduct.map (fun i ↦ α.inv.app (X.X i)) ≫ (X.objIsoBiproductEmbedding L).inv := by
+  simp only [liftToBiproductsUnique, NatIso.ofComponents_inv_app, Iso.trans_inv,
+    biproduct.mapIso_inv, Iso.app_inv, Iso.symm_inv, Category.assoc]
+  rfl
 
 /-- The comparison of extensions recovers the given isomorphism on one-term families. -/
 @[simp]
@@ -478,7 +496,7 @@ theorem liftToBiproductsUnique_restrict (F : C ⥤ E) [F.Additive] (L : Mat_ C �
   exact (congrArg (· ≫ a default) (L.map_id M)).trans (Category.id_comp _)
 
 /-- The comparison of extensions is uniquely determined by the given restriction isomorphism. -/
-theorem liftToBiproductsUnique_eq (F : C ⥤ E) [F.Additive] (L : Mat_ C ⥤ E) [L.Additive]
+theorem eq_liftToBiproductsUnique (F : C ⥤ E) [F.Additive] (L : Mat_ C ⥤ E) [L.Additive]
     (α : Mat_.embedding C ⋙ L ≅ F) (e : L ≅ F.liftToBiproducts)
     (h : isoWhiskerLeft (Mat_.embedding C) e ≪≫ F.embeddingLiftToBiproductsIso = α) :
     e = F.liftToBiproductsUnique L α := by
