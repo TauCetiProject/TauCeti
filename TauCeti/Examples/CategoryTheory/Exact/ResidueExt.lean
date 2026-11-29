@@ -41,14 +41,16 @@ noncomputable def zmodResidueExt1AddEquiv (p : ℕ) [Fact p.Prime] :
       (ψ := (ZMod.castHom (dvd_pow_self p two_ne_zero) (ZMod p)).toIntAlgHom)
       (ZMod.castHom_surjective (dvd_pow_self p two_ne_zero))).symm.toAddEquiv.trans
     (residueExt1Equiv (ZMod.maximalIdeal_prime_pow_eq_span p 2)
-      (ZMod.natCast_self_mul_self_eq_zero p) (ZMod.natCast_self_sq_ne_zero p)).toAddEquiv
+      (by simpa only [sq] using ZMod.natCast_pow_eq_zero_of_le p (m := 2) (n := 2) le_rfl)
+      (ZMod.natCast_self_pow_ne_zero (Fact.out : p.Prime).one_lt one_lt_two)).toAddEquiv
 
 /-- The image of `1` is the class of the almost-split residue sequence. -/
 @[simp]
 theorem zmodResidueExt1AddEquiv_one (p : ℕ) [Fact p.Prime] :
     zmodResidueExt1AddEquiv p 1 = Ext1.mk (residueExtension
       (ZMod.maximalIdeal_prime_pow_eq_span p 2)
-      (ZMod.natCast_self_mul_self_eq_zero p) (ZMod.natCast_self_sq_ne_zero p)) :=
+      (by simpa only [sq] using ZMod.natCast_pow_eq_zero_of_le p (m := 2) (n := 2) le_rfl)
+      (ZMod.natCast_self_pow_ne_zero (Fact.out : p.Prime).one_lt one_lt_two)) :=
   (congrArg (residueExt1Equiv _ _ _) (map_one (residueFieldAlgEquivOfSurjective
     (ψ := (ZMod.castHom (dvd_pow_self p two_ne_zero) (ZMod p)).toIntAlgHom)
     (ZMod.castHom_surjective (dvd_pow_self p two_ne_zero))).symm)).trans
@@ -60,7 +62,8 @@ residue sequence. -/
 theorem zmodResidueExt1AddEquiv_natCast (p : ℕ) [Fact p.Prime] (n : ℕ) :
     zmodResidueExt1AddEquiv p n = n • Ext1.mk (residueExtension
       (ZMod.maximalIdeal_prime_pow_eq_span p 2)
-      (ZMod.natCast_self_mul_self_eq_zero p) (ZMod.natCast_self_sq_ne_zero p)) := by
+      (by simpa only [sq] using ZMod.natCast_pow_eq_zero_of_le p (m := 2) (n := 2) le_rfl)
+      (ZMod.natCast_self_pow_ne_zero (Fact.out : p.Prime).one_lt one_lt_two)) := by
   rw [← nsmul_one, map_nsmul, zmodResidueExt1AddEquiv_one]
 
 end TauCeti

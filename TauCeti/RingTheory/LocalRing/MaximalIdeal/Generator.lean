@@ -251,3 +251,64 @@ theorem notMem_sq_of_span_pair_eq_maximalIdeal {R : Type*} [CommRing R] [IsLocal
     (hle (mem_maximalIdeal_of_span_pair_eq_maximalIdeal hxy))
 
 end TauCeti.IsLocalRing
+
+namespace TauCeti
+
+open _root_.IsLocalRing
+
+section ResidueMul
+
+variable {R : Type*} [CommRing R] [IsLocalRing R] {ε : R}
+
+/-- Multiplication by a generator `ε` of the maximal ideal with `ε * ε = 0`, as a map from the
+residue field to the ring. -/
+noncomputable def residueMul (hm : maximalIdeal R = .span {ε}) (hε : ε * ε = 0) :
+    (R ⧸ maximalIdeal R) →ₗ[R] R :=
+  (maximalIdeal R).liftQ (LinearMap.toSpanSingleton R R ε) fun x hx ↦ by
+    rw [hm, Ideal.mem_span_singleton] at hx
+    obtain ⟨y, rfl⟩ := hx
+    simp [mul_comm ε y, mul_assoc, hε]
+
+/-- `residueMul` sends the class of `y` to `y * ε`. -/
+@[simp]
+theorem residueMul_mk (hm : maximalIdeal R = .span {ε}) (hε : ε * ε = 0) (y : R) :
+    residueMul hm hε (Ideal.Quotient.mk _ y) = y * ε :=
+  Submodule.liftQ_apply _ (LinearMap.toSpanSingleton R R ε) y
+
+/-- `residueMul` sends `1` to `ε`. -/
+@[simp]
+theorem residueMul_one (hm : maximalIdeal R = .span {ε}) (hε : ε * ε = 0) :
+    residueMul hm hε 1 = ε :=
+  (residueMul_mk hm hε 1).trans (one_mul ε)
+
+/-- Multiplication by a nonzero generator `ε` of the maximal ideal with `ε * ε = 0` is injective
+on the residue field. -/
+theorem residueMul_injective (hm : maximalIdeal R = .span {ε}) (hε : ε * ε = 0)
+    (hε₀ : ε ≠ 0) : Function.Injective (residueMul hm hε) := by
+  rw [injective_iff_map_eq_zero]
+  intro x hx
+  obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective x
+  rw [residueMul_mk] at hx
+  refine Ideal.Quotient.eq_zero_iff_mem.mpr ((mem_maximalIdeal y).mpr fun hy ↦ hε₀ ?_)
+  exact (hy.mul_right_eq_zero).mp hx
+
+/-- Multiplication by `ε` and the quotient map form an exact pair, since `𝔪 = (ε)`. -/
+theorem exact_residueMul (hm : maximalIdeal R = .span {ε}) (hε : ε * ε = 0) :
+    Function.Exact (residueMul hm hε) (Submodule.mkQ (maximalIdeal R)) := by
+  intro x
+  have hx : x ∈ maximalIdeal R ↔ ∃ y, y * ε = x := by rw [hm, Ideal.mem_span_singleton']
+  rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, hx]
+  refine ⟨fun ⟨y, hy⟩ ↦ ⟨Ideal.Quotient.mk _ y, by rw [residueMul_mk, hy]⟩, ?_⟩
+  rintro ⟨y, rfl⟩
+  obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
+  exact ⟨y, (residueMul_mk hm hε y).symm⟩
+
+/-- A generator of the maximal ideal kills the residue field. -/
+theorem smul_residue_eq_zero_of_maximalIdeal_eq_span (hm : maximalIdeal R = .span {ε})
+    (x : R ⧸ maximalIdeal R) : ε • x = 0 :=
+  Module.mem_annihilator.mp
+    (by rw [Ideal.annihilator_quotient, hm]; exact Ideal.mem_span_singleton_self ε) x
+
+end ResidueMul
+
+end TauCeti

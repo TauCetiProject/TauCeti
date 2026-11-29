@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.DualNumber
 public import Mathlib.RingTheory.ZMod.LocalRing
-public import TauCeti.Algebra.Category.FGModuleCat.Residue.Basic
+public import TauCeti.Algebra.Category.FGModuleCat.Residue.AlmostSplit
 public import TauCeti.Data.ZMod.LocalRing
 public import TauCeti.Data.ZMod.Nilpotent
 
@@ -18,7 +18,7 @@ If the maximal ideal of a commutative local ring `R` is principal and generated 
 element `ε` of square zero (so that `R` is Noetherian), the sequence `0 ⟶ R/𝔪 ⟶ R ⟶ R/𝔪 ⟶ 0`,
 whose first map is multiplication by `ε`, is almost split in `FGModuleCat R`, by
 `TauCeti.isAlmostSplit_residueSequence` in
-`TauCeti/Algebra/Category/FGModuleCat/Residue/Basic.lean`. This exercises the extension-class
+`TauCeti/Algebra/Category/FGModuleCat/Residue/AlmostSplit.lean`. This exercises the extension-class
 criterion `TauCeti.ExactStructure.Extension.isAlmostSplit_iff_ext1_pushout`.
 
 The hypotheses hold for `ℤ/p²ℤ` with `p` prime and `ε = p`, giving `0 ⟶ ℤ/pℤ ⟶ ℤ/p²ℤ ⟶ ℤ/pℤ ⟶ 0`,
@@ -39,8 +39,10 @@ section Examples
 with `ℤ/pℤ` the residue field of `ℤ/p²ℤ` and first map multiplication by `p`. -/
 theorem isAlmostSplit_zmod (p : ℕ) [Fact p.Prime] :
     (residueSequence (ZMod.maximalIdeal_prime_pow_eq_span p 2)
-      (ZMod.natCast_self_mul_self_eq_zero p)).IsAlmostSplit :=
-  isAlmostSplit_residueSequence _ _ (ZMod.natCast_self_sq_ne_zero p)
+      (by simpa only [sq] using ZMod.natCast_pow_eq_zero_of_le p (m := 2) (n := 2) le_rfl) :
+        ShortComplex (FGModuleCat (ZMod (p ^ 2)))).IsAlmostSplit :=
+  isAlmostSplit_residueSequence _ _
+    (ZMod.natCast_self_pow_ne_zero (Fact.out : p.Prime).one_lt one_lt_two)
 
 /-- **`0 ⟶ k ⟶ k[ε] ⟶ k ⟶ 0` is almost split** in the finitely generated `k[ε]`-modules, with `k`
 the residue field of the dual numbers and first map multiplication by `ε`. -/

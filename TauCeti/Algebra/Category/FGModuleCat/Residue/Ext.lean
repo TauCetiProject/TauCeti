@@ -51,18 +51,6 @@ universe u
 
 variable {R : Type u} [CommRing R] [IsLocalRing R]
 
-variable (R) in
-/-- Evaluation at `1` identifies the endomorphisms of the residue field with the residue field. -/
-private noncomputable def residueEndEquiv :
-    (residueFG R ⟶ residueFG R) ≃ₗ[R] (R ⧸ maximalIdeal R) :=
-  InducedCategory.homLinearEquiv ≪≫ₗ ModuleCat.homLinearEquiv ≪≫ₗ
-    LinearMap.extendScalarsOfSurjectiveEquiv Ideal.Quotient.mk_surjective ≪≫ₗ
-    LinearMap.ringLmapEquivSelf (R ⧸ maximalIdeal R) R (R ⧸ maximalIdeal R)
-
-private theorem residueEndEquiv_apply (v : residueFG R ⟶ residueFG R) :
-    residueEndEquiv R v = v.hom.hom 1 :=
-  rfl
-
 variable {ε : R} (hm : maximalIdeal R = .span {ε}) (hε : ε * ε = 0) (hε₀ : ε ≠ 0)
 
 /-- Every morphism `R ⟶ R/𝔪` vanishes on `ε`, so restriction along the inflation of the residue
@@ -77,14 +65,7 @@ private theorem range_leftComp_residueExtension_f :
       ((residueExtension hm hε hε₀).f ≫ eqToHom hobj) ≫ eqToHom hobj.symm ≫ t := by
     simp
   rw [Linear.leftComp_apply, LinearMap.zero_apply, ht, residueExtension_f]
-  refine FGModuleCat.hom_ext (Submodule.linearMap_qext _ (LinearMap.ext_ring ?_))
-  let g : R →ₗ[R] R ⧸ maximalIdeal R := (eqToHom hobj.symm ≫ t).hom.hom
-  have hkill : ε ∈ Module.annihilator R (R ⧸ maximalIdeal R) := by
-    rw [Ideal.annihilator_quotient, hm]
-    exact Ideal.mem_span_singleton_self ε
-  have hg : g (residueMul hm hε 1) = 0 := by
-    rw [residueMul_one, ← mul_one ε, ← smul_eq_mul, map_smul, Module.mem_annihilator.mp hkill]
-  exact hg
+  exact residueSequence_f_comp_eq_zero hm hε _
 
 private theorem isProjective_residueExtension_obj :
     letI := TauCeti.IsLocalRing.isNoetherianRing_of_isNilpotent hm ⟨2, (sq ε).trans hε⟩
