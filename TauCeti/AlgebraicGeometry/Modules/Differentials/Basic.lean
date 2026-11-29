@@ -144,6 +144,16 @@ lemma _root_.AlgebraicGeometry.Scheme.relativeDifferentialsHomEquiv_symm_fac
     (X.universalDerivation R).postcomp ((X.relativeDifferentialsHomEquiv R M).symm D).val = D := by
   rw [← Scheme.relativeDifferentialsHomEquiv_apply, Equiv.apply_symm_apply]
 
+/-- The morphism associated to a derivation sends each local differential to its value
+under that derivation. -/
+@[simp]
+lemma _root_.AlgebraicGeometry.Scheme.relativeDifferentialsHomEquiv_symm_app_d
+    {M : X.Modules} (D : M.Derivation R) (U : X.Opens) (a : Γ(X, U)) :
+    ((X.relativeDifferentialsHomEquiv R M).symm D).app U
+        ((X.universalDerivation R).d (X := op U) a) = D.d (X := op U) a :=
+  ((X.universalDerivation R).postcomp_val_d_apply _ U a).symm.trans
+    congr($(X.relativeDifferentialsHomEquiv_symm_fac R D).d (X := op U) a)
+
 /-- The universal property of `Ω_{X/R}` is natural in the target module. -/
 lemma _root_.AlgebraicGeometry.Scheme.relativeDifferentialsHomEquiv_comp {M N : X.Modules}
     (f : X.relativeDifferentials R ⟶ M) (g : M ⟶ N) :

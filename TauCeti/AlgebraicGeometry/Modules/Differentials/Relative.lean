@@ -33,7 +33,10 @@ any such ring with the relative differential sheaf, connecting it to the ramific
 
 The sheaf represents relative derivations (`Scheme.Hom.relativeDifferentialsHomEquiv`).
 For a scheme over `Spec R`, `Scheme.relativeDifferentialsIsoOverSpec` compares it with the
-sheaf of differentials over `R`. Over the inverse image of an affine open in the base,
+sheaf of differentials over `R`, compatibly with the canonical pullback maps
+(`Scheme.Hom.relativeDifferentialsPullbackHom_comp_isoOverSpec`). Restriction to an arbitrary
+source open immersion is given by `Scheme.Hom.relativeDifferentialsRestrictSourceIso`.
+Over the inverse image of an affine open in the base,
 `Scheme.Hom.relativeDifferentialsRestrictPreimageIso` gives the corresponding local comparison.
 The sheaf is quasi-coherent and is of finite type or finite presentation when the morphism
 is locally of finite type or locally of finite presentation, respectively.
@@ -221,23 +224,37 @@ theorem relativeDifferential_appLE (f : X ⟶ S) (V : S.Opens) (U : X.Opens)
     f.relativeDifferential U (f.appLE V U hUV b) = 0 :=
   cotangentCokernel_π_app_d_appLE (ULift.{u} ℤ) f V U hUV b
 
+private def cotangentCokernelDerivation (f : X ⟶ S) (R : Type u) [CommRing R]
+    [X.Over (Spec (.of R))] [S.Over (Spec (.of R))] [f.IsOver (Spec (.of R))] :
+    PresheafOfModulesOfCommRing.Derivation (cokernel (cotangentMap R f)).val f.c where
+  d := ((X.universalDerivation R).postcomp (cokernel.π (cotangentMap R f)).val).d
+  d_mul := ((X.universalDerivation R).postcomp (cokernel.π (cotangentMap R f)).val).d_mul
+  d_map := ((X.universalDerivation R).postcomp (cokernel.π (cotangentMap R f)).val).d_map
+  d_app {V} b := by
+    rw [PresheafOfModulesOfCommRing.Derivation.postcomp_val_d_apply]
+    have h := cotangentCokernel_π_app_d_appLE R f V.unop (f ⁻¹ᵁ V.unop) le_rfl b
+    rw [Scheme.Hom.appLE_eq_app] at h
+    exact h
+
+private theorem cotangentCokernelDerivation_d (f : X ⟶ S) (R : Type u) [CommRing R]
+    [X.Over (Spec (.of R))] [S.Over (Spec (.of R))] [f.IsOver (Spec (.of R))]
+    (U : X.Opens) (a : Γ(X, U)) :
+    (cotangentCokernelDerivation f R).d (X := op U) a =
+      (cokernel.π (cotangentMap R f)).app U ((X.universalDerivation R).d (X := op U) a) := by
+  dsimp only [cotangentCokernelDerivation]
+  rw [PresheafOfModulesOfCommRing.Derivation.postcomp_val_d_apply]
+
 /-- The universal relative derivation of the structure sheaf for a morphism of schemes. -/
 def universalDerivation (f : X ⟶ S) :
-    PresheafOfModulesOfCommRing.Derivation f.relativeDifferentials.val f.c where
-  d := ((X.universalDerivation (ULift.{u} ℤ)).postcomp (absoluteToRelative f).val).d
-  d_mul := ((X.universalDerivation (ULift.{u} ℤ)).postcomp (absoluteToRelative f).val).d_mul
-  d_map := ((X.universalDerivation (ULift.{u} ℤ)).postcomp (absoluteToRelative f).val).d_map
-  d_app {V} b := by
-    have h := relativeDifferential_appLE f V.unop (f ⁻¹ᵁ V.unop) le_rfl b
-    rw [Scheme.Hom.appLE_eq_app] at h
-    rw [PresheafOfModulesOfCommRing.Derivation.postcomp_val_d_apply]
-    exact h
+    PresheafOfModulesOfCommRing.Derivation f.relativeDifferentials.val f.c :=
+  cotangentCokernelDerivation f (ULift.{u} ℤ)
 
 /-- The universal relative derivation sends a local function to its relative differential. -/
 @[simp]
 theorem universalDerivation_d (f : X ⟶ S) (U : X.Opens) (a : Γ(X, U)) :
     dsimp% only [CategoryTheory.ObjectProperty.ι_obj]
-    (f.universalDerivation.d (X := op U) a = f.relativeDifferential U a) := (rfl)
+    (f.universalDerivation.d (X := op U) a = f.relativeDifferential U a) :=
+  cotangentCokernelDerivation_d f (ULift.{u} ℤ) U a
 
 /-- Relative differentiation commutes with restriction to a smaller open. -/
 @[simp]
@@ -292,9 +309,8 @@ theorem relativeDifferentials_hom_ext (f : X ⟶ S) {M : X.Modules}
   apply (cancel_epi (absoluteToRelative f)).mp
   apply X.relativeDifferentials_hom_ext (ULift.{u} ℤ)
   intro U a
-  -- The affine-base extensionality lemma uses bundled module maps. Its goal must first
-  -- be expressed through the sheaf section API to rewrite evaluation of composites.
-  change (absoluteToRelative f ≫ φ).app U.unop _ = (absoluteToRelative f ≫ ψ).app U.unop _
+  refine (Scheme.Modules.Hom.app_apply (absoluteToRelative f ≫ φ) U.unop _).symm.trans ?_
+  refine Eq.trans ?_ (Scheme.Modules.Hom.app_apply (absoluteToRelative f ≫ ψ) U.unop _)
   rw [Scheme.Modules.Hom.comp_app, Scheme.Modules.Hom.comp_app]
   exact (ConcreteCategory.comp_apply _ _ _).trans
     ((h U.unop a).trans (ConcreteCategory.comp_apply _ _ _).symm)
@@ -318,10 +334,8 @@ private theorem cotangentMap_comp_of_derivation {f : X ⟶ S} {M : X.Modules}
   apply pullback_relativeDifferentials_hom_ext (R := ULift.{u} ℤ) (f := f)
   intro V b
   let φ := (X.relativeDifferentialsHomEquiv (ULift.{u} ℤ) M).symm (absoluteDerivation D)
-  have h := X.relativeDifferentialsHomEquiv_symm_fac (ULift.{u} ℤ) (absoluteDerivation D)
-  have he := ((X.universalDerivation (ULift.{u} ℤ)).postcomp_val_d_apply
-    φ (f ⁻¹ᵁ V) (f.app V b)).symm.trans
-      congr(($h).d (X := op (f ⁻¹ᵁ V)) (f.app V b))
+  have he := X.relativeDifferentialsHomEquiv_symm_app_d (ULift.{u} ℤ)
+    (absoluteDerivation D) (f ⁻¹ᵁ V) (f.app V b)
   simp only [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
     Scheme.Modules.Hom.zero_app, AddCommGrpCat.hom_zero, AddMonoidHom.zero_apply]
   exact (congrArg (φ.app (f ⁻¹ᵁ V))
@@ -340,12 +354,10 @@ private theorem relativeDifferentialsDesc_app_d {f : X ⟶ S} {M : X.Modules}
   have hπ := cokernel.π_desc (cotangentMap (ULift.{u} ℤ) f)
     ((X.relativeDifferentialsHomEquiv (ULift.{u} ℤ) M).symm (absoluteDerivation D))
     (cotangentMap_comp_of_derivation D)
-  have h := X.relativeDifferentialsHomEquiv_symm_fac (ULift.{u} ℤ) (absoluteDerivation D)
   have he := congr(($hπ).app U ((X.universalDerivation (ULift.{u} ℤ)).d (X := op U) a))
   rw [Scheme.Modules.Hom.comp_app] at he
-  have hd := ((X.universalDerivation (ULift.{u} ℤ)).postcomp_val_d_apply
-    ((X.relativeDifferentialsHomEquiv (ULift.{u} ℤ) M).symm (absoluteDerivation D)) U a).symm.trans
-      congr(($h).d (X := op U) a)
+  have hd := X.relativeDifferentialsHomEquiv_symm_app_d (ULift.{u} ℤ)
+    (absoluteDerivation D) U a
   exact (ConcreteCategory.comp_apply _ _ _).symm.trans (he.trans hd)
 
 /-- Morphisms from the relative differential sheaf to a module correspond to derivations over
@@ -397,23 +409,6 @@ section CotangentCokernelComparison
 
 variable (f : X ⟶ S) (R : Type u) [CommRing R]
   [X.Over (Spec (.of R))] [S.Over (Spec (.of R))] [f.IsOver (Spec (.of R))]
-
-private def cotangentCokernelDerivation :
-    PresheafOfModulesOfCommRing.Derivation (cokernel (cotangentMap R f)).val f.c where
-  d := ((X.universalDerivation R).postcomp (cokernel.π (cotangentMap R f)).val).d
-  d_mul := ((X.universalDerivation R).postcomp (cokernel.π (cotangentMap R f)).val).d_mul
-  d_map := ((X.universalDerivation R).postcomp (cokernel.π (cotangentMap R f)).val).d_map
-  d_app {V} b := by
-    rw [PresheafOfModulesOfCommRing.Derivation.postcomp_val_d_apply]
-    have h := cotangentCokernel_π_app_d_appLE R f V.unop (f ⁻¹ᵁ V.unop) le_rfl b
-    rw [Scheme.Hom.appLE_eq_app] at h
-    exact h
-
-private theorem cotangentCokernelDerivation_d (U : X.Opens) (a : Γ(X, U)) :
-    (cotangentCokernelDerivation f R).d (X := op U) a =
-      (cokernel.π (cotangentMap R f)).app U ((X.universalDerivation R).d (X := op U) a) := by
-  dsimp only [cotangentCokernelDerivation]
-  rw [PresheafOfModulesOfCommRing.Derivation.postcomp_val_d_apply]
 
 private def relativeDifferentialsToCotangentCokernel :
     f.relativeDifferentials ⟶ cokernel (cotangentMap R f) :=
@@ -515,10 +510,8 @@ private def relativeDifferentialsHomOverSpec :
 private theorem relativeDifferentialsHomOverSpec_app_d (U : X.Opens) (a : Γ(X, U)) :
     (relativeDifferentialsHomOverSpec R X).app U ((X.universalDerivation R).d (X := op U) a) =
       (X ↘ Spec (.of R)).relativeDifferential U a := by
-  have h := X.relativeDifferentialsHomEquiv_symm_fac R (universalDerivationOverSpec R X)
-  refine ((X.universalDerivation R).postcomp_val_d_apply
-    (relativeDifferentialsHomOverSpec R X) U a).symm.trans ?_
-  exact congr(($h).d (X := op U) a) |>.trans ((X ↘ Spec (.of R)).universalDerivation_d U a)
+  exact (X.relativeDifferentialsHomEquiv_symm_app_d R (universalDerivationOverSpec R X) U a).trans
+    ((X ↘ Spec (.of R)).universalDerivation_d U a)
 
 private theorem bijective_relativeDifferentialsHomOverSpec_app (U : X.affineOpens) :
     Function.Bijective ((relativeDifferentialsHomOverSpec R X).app U.val) := by
@@ -655,6 +648,27 @@ theorem relativeDifferentialsPullbackHom_app_pullbackSections_relativeDifferenti
       g' H U (g' ⁻¹ᵁ U) le_rfl a
 
 end CommSq
+
+/-- Over affine bases, the comparison with ring-relative differentials intertwines the
+canonical maps for a commutative square over the spectra of the base rings. -/
+theorem relativeDifferentialsPullbackHom_comp_isoOverSpec
+    {R R' : Type u} [CommRing R] [CommRing R'] [Algebra R R']
+    [X.Over (Spec (.of R))] [X'.Over (Spec (.of R'))] (g' : X' ⟶ X)
+    (H : CommSq g' (X' ↘ Spec (.of R')) (X ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R R')))) :
+    (Scheme.Modules.pullback g').map (X.relativeDifferentialsIsoOverSpec R).hom ≫
+        relativeDifferentialsPullbackHom g' H =
+      TauCeti.AlgebraicGeometry.relativeDifferentialsPullbackHom H ≫
+        (X'.relativeDifferentialsIsoOverSpec R').hom := by
+  apply TauCeti.AlgebraicGeometry.pullback_relativeDifferentials_hom_ext
+  intro U a
+  simp only [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply]
+  refine (congrArg ((relativeDifferentialsPullbackHom g' H).app (g' ⁻¹ᵁ U))
+    (g'.pullbackSections_naturality (X.relativeDifferentials R) U
+      (X.relativeDifferentialsIsoOverSpec R).hom _)).trans ?_
+  simp only [Scheme.relativeDifferentialsIsoOverSpec_hom_app_d,
+    relativeDifferentialsPullbackHom_app_pullbackSections_relativeDifferential,
+    TauCeti.AlgebraicGeometry.relativeDifferentialsPullbackHom_app_pullbackSections_d]
 
 /-- Pullback along an identity square is the canonical identity comparison. -/
 @[simp]
@@ -834,6 +848,73 @@ theorem relativeDifferentialsBaseChangeIso_inv_app_relativeDifferential
     relativeDifferentialsBaseChangeIso_inv_app_relativeDifferential_appLE g' H U (g' ⁻¹ᵁ U) le_rfl a
 
 end BaseChange
+
+section RestrictSource
+
+variable (f : X ⟶ S) (j : X' ⟶ X) [IsOpenImmersion j]
+
+/-- Restricting relative differentials to an open subscheme gives the relative differentials
+of the restricted morphism over the same base. -/
+def relativeDifferentialsRestrictSourceIso :
+    f.relativeDifferentials.restrict j ≅ (j ≫ f).relativeDifferentials :=
+  (Scheme.Modules.restrictFunctorIsoPullback j).app f.relativeDifferentials ≪≫
+    PreservesCokernel.iso (Scheme.Modules.pullback j) (cotangentMap (ULift.{u} ℤ) f) ≪≫
+      cokernel.mapIso _ _
+        ((Scheme.Modules.pullbackComp j f).app (S.relativeDifferentials (ULift.{u} ℤ)))
+        (asIso (cotangentMap (ULift.{u} ℤ) j)) (by simp [cotangentMap_comp])
+
+/-- The source-restriction comparison is the canonical map on relative differentials,
+after identifying restriction with pullback. -/
+theorem relativeDifferentialsRestrictSourceIso_hom :
+    (f.relativeDifferentialsRestrictSourceIso j).hom =
+      (Scheme.Modules.restrictFunctorIsoPullback j).hom.app f.relativeDifferentials ≫
+        relativeDifferentialsPullbackHom j (⟨by simp⟩ : CommSq j (j ≫ f) f (𝟙 S)) := by
+  apply (cancel_epi ((Scheme.Modules.restrictFunctorIsoPullback j).inv.app
+    f.relativeDifferentials)).mp
+  simp only [relativeDifferentialsRestrictSourceIso, Iso.trans_hom, Iso.app_hom,
+    Iso.inv_hom_id_app_assoc]
+  have : Epi (absoluteToRelative f) :=
+    inferInstanceAs (Epi (cokernel.π (cotangentMap (ULift.{u} ℤ) f)))
+  apply (cancel_epi ((Scheme.Modules.pullback j).map (absoluteToRelative f))).mp
+  rw [pullback_π_comp_relativeDifferentialsPullbackHom]
+  dsimp only [relativeDifferentials, absoluteToRelative, Iso.trans_hom]
+  rw [PreservesCokernel.π_iso_hom_assoc, cokernel.mapIso_hom]
+  exact cokernel.π_desc _ _ _
+
+/-- On an open of the source chart, the restriction comparison sends the restriction of a
+local differential to the differential of the corresponding function on the chart. -/
+@[simp]
+theorem relativeDifferentialsRestrictSourceIso_hom_app_relativeDifferential
+    (W : X'.Opens) (a : Γ(X, j ''ᵁ W)) :
+    (f.relativeDifferentialsRestrictSourceIso j).hom.app W
+        ((f.relativeDifferentials.restrictAppIso j W).inv
+          (f.relativeDifferential (j ''ᵁ W) a)) =
+      (j ≫ f).relativeDifferential W ((j.appIso W).hom a) := by
+  simp only [relativeDifferentialsRestrictSourceIso_hom, Scheme.Modules.Hom.comp_app,
+    ConcreteCategory.comp_apply,
+    Scheme.Modules.restrictFunctorIsoPullback_hom_app_restrictAppIso_inv,
+    relativeDifferentialsPullbackHom_app_pullbackSectionsLE_relativeDifferential,
+    Scheme.Hom.appIso_hom']
+
+/-- The inverse source-restriction comparison sends a differential on the chart to the
+restriction of the differential of the corresponding function on its image. -/
+@[simp]
+theorem relativeDifferentialsRestrictSourceIso_inv_app_relativeDifferential
+    (W : X'.Opens) (a : Γ(X', W)) :
+    (f.relativeDifferentialsRestrictSourceIso j).inv.app W
+        ((j ≫ f).relativeDifferential W a) =
+      (f.relativeDifferentials.restrictAppIso j W).inv
+        (f.relativeDifferential (j ''ᵁ W) ((j.appIso W).inv a)) := by
+  have h := f.relativeDifferentialsRestrictSourceIso_hom_app_relativeDifferential j W
+    ((j.appIso W).inv a)
+  simp only [Iso.inv_hom_id_apply] at h
+  let e := f.relativeDifferentialsRestrictSourceIso j
+  refine (congrArg (e.inv.app W) h.symm).trans ?_
+  simpa only [Scheme.Modules.sectionsLinearEquiv_apply,
+    Scheme.Modules.sectionsLinearEquiv_symm_apply] using
+    (Scheme.Modules.sectionsLinearEquiv e W).symm_apply_apply _
+
+end RestrictSource
 
 section RestrictPreimage
 
