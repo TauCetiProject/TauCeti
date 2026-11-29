@@ -829,54 +829,67 @@ theorem cechAugmentationNatTrans_app (Q : Cᵒᵖ ⥤ A) :
 
 /-! ### The augmentation in degree `0`
 
-The degree `0` component `augmentation₀ : P(T) ⟶ Č⁰(U, P)` of the augmentation restricts along
+The degree `0` component `cechAugmentation₀ : P(T) ⟶ Č⁰(U, P)` restricts along
 the maps to `T`. Since any family of sections over the `U i` defines a `0`-cochain (`lift₀`),
 which is killed by the Čech differential exactly when the family is compatible,
-`comp_d_eq_zero_iff` shows that `augmentation₀` is a kernel of the Čech differential exactly when
+`comp_d_eq_zero_iff` identifies `cechAugmentation₀` as a kernel of the differential exactly when
 `P` satisfies the sheaf condition for the family `U i ⟶ T`
 (`isLimit_kernelFork_iff_isSheafFor`). -/
 
-private def augmentation₀ : P.obj (op T) ⟶ ((cechComplexFunctor U).obj P).X 0 :=
+/-- The map from sections at the terminal object to degree-zero Čech cochains. -/
+def cechAugmentation₀ : P.obj (op T) ⟶ ((cechComplexFunctor U).obj P).X 0 :=
   (HomologicalComplex.singleObjXSelf _ 0 _).inv ≫ (cechAugmentation U hT P).f 0
 
+/-- Projecting the degree-zero augmentation to a Čech factor is restriction to that factor. -/
 @[reassoc]
-private lemma augmentation₀_comp_restrict (a : Fin 1 → ι) :
-    augmentation₀ U hT P ≫ restrict U P a = P.map (hT.from (U (a default))).op :=
+lemma cechAugmentation₀_comp_π (a : Fin 1 → ι) :
+    cechAugmentation₀ U hT P ≫ Pi.π _ a =
+      P.map (hT.from (∏ᶜ fun j ↦ U (a j))).op :=
+  (Category.assoc _ _ _).trans <| (_ ≫= cechAugmentation_f_zero_comp_π U hT P a).trans
+    (Category.id_comp _)
+
+@[reassoc]
+private lemma cechAugmentation₀_comp_restrict (a : Fin 1 → ι) :
+    cechAugmentation₀ U hT P ≫ restrict U P a = P.map (hT.from (U (a default))).op :=
   -- `singleObjXSelf _ 0 _` and `cechXIso` are identities
   (Category.assoc _ _ _).trans <| (Category.id_comp _).trans <| (_ ≫= Category.id_comp _).trans <|
     (Category.assoc _ _ _).symm.trans <| (cechAugmentation_f_zero_comp_π U hT P a =≫ _).trans <|
       (P.map_comp _ _).symm.trans <| P.congr_map (congrArg Quiver.Hom.op (hT.hom_ext _ _))
 
-private lemma augmentation₀_comp_d :
-    augmentation₀ U hT P ≫ ((cechComplexFunctor U).obj P).d 0 1 = 0 :=
+/-- A global section restricts to a degree-zero Čech cocycle. -/
+lemma cechAugmentation₀_comp_d :
+    cechAugmentation₀ U hT P ≫ ((cechComplexFunctor U).obj P).d 0 1 = 0 :=
   (Category.assoc _ _ _).trans <| (_ ≫= (cechAugmentation U hT P).comm 0 1).trans <| by
     simp only [HomologicalComplex.single_obj_d, zero_comp]
     exact comp_zero
 
-private lemma comp_augmentation₀_eq_iff {W : A} (t : W ⟶ P.obj (op T))
-    (y : W ⟶ ((cechComplexFunctor U).obj P).X 0) : t ≫ augmentation₀ U hT P = y ↔
+private lemma comp_cechAugmentation₀_eq_iff {W : A} (t : W ⟶ P.obj (op T))
+    (y : W ⟶ ((cechComplexFunctor U).obj P).X 0) : t ≫ cechAugmentation₀ U hT P = y ↔
       ∀ i, t ≫ P.map (hT.from (U i)).op = y ≫ restrict U P fun _ ↦ i :=
-  ⟨fun h i ↦ by simp [← h, augmentation₀_comp_restrict], fun h ↦
-    cechComplexFunctor_obj_X_zero_hom_ext U P fun i ↦ by simp [augmentation₀_comp_restrict, h]⟩
+  ⟨fun h i ↦ by simp [← h, cechAugmentation₀_comp_restrict], fun h ↦
+    cechComplexFunctor_obj_X_zero_hom_ext U P fun i ↦ by simp [cechAugmentation₀_comp_restrict, h]⟩
 
 private lemma isLimit_kernelFork_iff_isSheafFor :
-    Nonempty (IsLimit (KernelFork.ofι (augmentation₀ U hT P) (augmentation₀_comp_d U hT P))) ↔
+    Nonempty (IsLimit
+      (KernelFork.ofι (cechAugmentation₀ U hT P) (cechAugmentation₀_comp_d U hT P))) ↔
       ∀ E : Aᵒᵖ, (Presieve.ofArrows U fun i ↦ hT.from (U i)).IsSheafFor (P ⋙ coyoneda.obj E) := by
   simp only [op_surjective.forall, Presieve.isSheafFor_arrows_iff,
     Presieve.Arrows.compatible_iff_of_isTerminal hT, Functor.comp_map, Functor.flip_obj_map,
     yoneda_map_app, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk]
   refine ⟨fun ⟨hl⟩ W x hx ↦ ?_, fun h ↦ ⟨Fork.IsLimit.ofExistsUnique fun s ↦ ?_⟩⟩
-  · simpa [comp_augmentation₀_eq_iff, lift₀_comp_restrict] using
+  · simpa [comp_cechAugmentation₀_eq_iff, lift₀_comp_restrict] using
       Fork.IsLimit.existsUnique hl (lift₀ U P x) <| by
         simpa [comp_d_eq_zero_iff, lift₀_comp_restrict_assoc] using hx
-  · simpa [comp_augmentation₀_eq_iff] using h s.pt (fun i ↦ s.ι ≫ restrict U P fun _ ↦ i) <| by
+  · simpa [comp_cechAugmentation₀_eq_iff] using h s.pt (fun i ↦ s.ι ≫ restrict U P fun _ ↦ i) <| by
       simpa using (comp_d_eq_zero_iff U P _).1 (KernelFork.condition s)
 
 variable [CategoryWithHomology A]
 
-private lemma quasiIsoAt_cechAugmentation_zero_iff_isLimit :
+/-- The degree-zero augmentation computes cohomology exactly when it is a kernel. -/
+lemma quasiIsoAt_cechAugmentation_zero_iff_isLimit :
     QuasiIsoAt (cechAugmentation U hT P) 0 ↔
-      Nonempty (IsLimit (KernelFork.ofι (augmentation₀ U hT P) (augmentation₀_comp_d U hT P))) := by
+      Nonempty (IsLimit
+      (KernelFork.ofι (cechAugmentation₀ U hT P) (cechAugmentation₀_comp_d U hT P))) := by
   rw [CochainComplex.quasiIsoAt₀_iff]
   refine (ShortComplex.quasiIso_iff_isIso_liftCycles _ rfl rfl rfl).trans <|
     ((ShortComplex.cyclesIsKernel _).nonempty_isLimit_iff_isIso_lift
