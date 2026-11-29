@@ -61,10 +61,8 @@ theorem _root_.CategoryTheory.IsPullback.agreementLocus_le_ker_iff [IsSeparated 
     {T X' : Scheme.{u}} {t : T ⟶ S} {g' : X' ⟶ T} {i : X' ⟶ X}
     (H : IsPullback g' i t g) (h : a ≫ p = b ≫ p) :
     g.agreementLocus h ≤ t.ker ↔ i ≫ a = i ≫ b := by
-  rw [agreementLocus,
-    IdealSheafData.weilRestriction_comap_le_ker_iff _ _ H
-      (k' := i ≫ pullback.lift a b h) (gX := 𝟙 _) (Category.comp_id _),
-    IdealSheafData.comap_id, p.ker_diagonal_le_ker_iff]
+  rw [agreementLocus, IdealSheafData.weilRestriction_le_ker_iff_of_isPullback _ H,
+    IdealSheafData.comap_le_ker_iff, p.ker_diagonal_le_ker_iff]
   simp only [Category.assoc, pullback.lift_fst, pullback.lift_snd]
 
 variable {g} in

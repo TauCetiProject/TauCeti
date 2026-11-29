@@ -217,8 +217,7 @@ theorem weilRestriction_comap_le_ker_iff {X : Scheme.{u}} (J : X.IdealSheafData)
     {S' Y' X' : Scheme.{u}} {f : S' ⟶ S} {g' : Y' ⟶ S'} {gY : Y' ⟶ Y}
     (h : IsPullback g' gY f g) {k' : Y' ⟶ X'} {gX : X' ⟶ X} (w : k' ≫ gX = gY ≫ k) :
     (J.comap k).weilRestriction g ≤ f.ker ↔ J.comap gX ≤ k'.ker := by
-  rw [weilRestriction_le_ker_iff_of_isPullback _ h, ← le_map_iff_comap_le, map_ker, ← w,
-    ← map_ker, le_map_iff_comap_le]
+  simp only [weilRestriction_le_ker_iff_of_isPullback _ h, comap_le_ker_iff, w]
 
 /-- Over the closed subscheme of `I.weilRestriction g`, the base change of `Y` lies in the closed
 subscheme `V(I)`: the universal family of the Weil restriction. -/
@@ -239,18 +238,9 @@ theorem weilRestriction_comap_of_isPullback (I : Y.IdealSheafData) {T Y' : Schem
   have : Flat g' := MorphismProperty.of_isPullback H.flip ‹Flat g›
   have : LocallyOfFinitePresentation g' :=
     MorphismProperty.of_isPullback H.flip ‹LocallyOfFinitePresentation g›
-  -- both sides have the same morphisms factoring through their closed subschemes
-  have key {T' : Scheme.{u}} (s : T' ⟶ T) :
-      (I.comap i).weilRestriction g' ≤ s.ker ↔
-        (I.weilRestriction g).comap t ≤ s.ker := by
-    rw [weilRestriction_le_ker_iff, ← le_map_iff_comap_le, map_ker, ← le_map_iff_comap_le,
-      map_ker, weilRestriction_le_ker_iff_of_isPullback I
-        ((IsPullback.of_hasPullback s g').paste_vert H)]
-  exact le_antisymm
-    (((key ((I.weilRestriction g).comap t).subschemeι).2 (ker_subschemeι _).ge).trans
-      (ker_subschemeι _).le)
-    (((key ((I.comap i).weilRestriction g').subschemeι).1
-      (ker_subschemeι _).ge).trans (ker_subschemeι _).le)
+  refine eq_of_forall_le_ker_iff fun s ↦ ?_
+  simp only [weilRestriction_le_ker_iff g', comap_le_ker_iff,
+    weilRestriction_le_ker_iff_of_isPullback I ((IsPullback.of_hasPullback s g').paste_vert H)]
 
 /-- For `t : T ⟶ S`, the Weil restriction of the inverse image of `V(I)` in `T ×_S Y`
 along `T ×_S Y ⟶ T` is the inverse image of the Weil restriction of `V(I)` along `g`. -/
