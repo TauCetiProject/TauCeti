@@ -44,9 +44,8 @@ theorem isZero_singularHomology_codim_one_of_simplyConnectedSpace
   have h₁ := isZero_singularHomologyFunctor_ulift_of_subsingleton_homotopyGroup
     (X := TopCat.of M) (fun _ ↦ subsingleton_homotopyGroup_of_lt_two x) ℤ one_ne_zero
     (by decide : 1 < 2)
-  have hc := (TopCat.of M).isZero_singularCohomology_of_projective_homology_lt L (fun j hj ↦ by
-    obtain rfl : j = 0 := by omega
-    exact ModuleCat.projective_of_free (Module.Free.chooseBasis ℤ _)) h₁
+  have hc := (TopCat.of M).isZero_singularCohomology_succ_of_projective_homology
+    (ModuleCat.of ℤ (ULift.{0} ℤ)) L 0 h₁
   rw [ModuleCat.isZero_iff_subsingleton]
   refine @Function.Surjective.subsingleton _ _ _ ?_
     (o.bijective_singularCapAddHom_fundamentalClass hd L 1 q (Nat.add_comm ..)).2
