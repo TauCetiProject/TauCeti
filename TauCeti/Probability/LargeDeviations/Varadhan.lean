@@ -28,10 +28,11 @@ Varadhan's lemma says that a large deviation principle implies the Laplace princ
 same rate, at an inverse speed tending to `0`. The lower bound holds for every lower
 semicontinuous `f`: near a point `x` the integrand exceeds `exp ((f x - δ) / ε i)` on the open
 set `{f > f x - δ}`, whose rate is bounded below by the principle. The upper bound holds for
-every bounded upper semicontinuous `f`: it splits the range of `f` into finitely many closed slabs
-of width `δ` (`TauCeti.lintegral_ofReal_exp_div_le_sum_slabs`) and combines the upper bound of the
-principle on each slab with the principle of the largest term. Neither goodness of the rate
-function nor total mass `1` is needed.
+every upper semicontinuous `f` bounded above. For bounded `f` it splits the range of `f` into
+finitely many closed slabs of width `δ` (`TauCeti.lintegral_ofReal_exp_div_le_sum_slabs`) and
+combines the upper bound of the principle on each slab with the principle of the largest term; a
+function bounded only above is compared with its bounded truncation `max f r` for real `r` above
+`sup_x (f x - I x)`. Neither goodness of the rate function nor total mass `1` is needed.
 
 The *moment condition* is a criterion for the tail condition of Varadhan's lemma for unbounded
 functions: if the exponential moments of `γ * φ` have finite limsup rate for some `γ > 1`, then
@@ -46,7 +47,7 @@ the rate of the exponential moment of `φ` restricted to `{M ≤ φ}` tends to `
 * `TauCeti.Probability.HasLDP.le_liminf_coe_mul_log_lintegral_exp`: the lower bound of
   Varadhan's lemma, for every lower semicontinuous function.
 * `TauCeti.Probability.HasLDP.limsup_coe_mul_log_lintegral_exp_le`: the upper bound of
-  Varadhan's lemma, for bounded upper semicontinuous functions.
+  Varadhan's lemma, for upper semicontinuous functions bounded above.
 * `TauCeti.Probability.HasLDP.laplacePrinciple`: Varadhan's lemma for bounded continuous
   functions.
 * `TauCeti.Probability.tendsto_limsup_log_setLIntegral_exp_of_moment`: the moment condition
@@ -147,10 +148,9 @@ theorem HasLDP.le_liminf_coe_mul_log_lintegral_exp [OpensMeasurableSpace X]
   have hz' := hc x (z + (I x).toReal) (by linarith [EReal.coe_lt_coe_iff.1 hz])
   rwa [← EReal.coe_ennreal_toReal hI, ← EReal.coe_sub, add_sub_cancel_right] at hz'
 
-/-- **Upper bound of Varadhan's lemma.** Under a large deviation principle at an inverse speed
-tending to `0`, every upper semicontinuous `f` with `|f| ≤ M` satisfies
-`limsup ε i * log ∫⁻ exp (f / ε i) dμ i ≤ sup_x (f x - I x)`. -/
-theorem HasLDP.limsup_coe_mul_log_lintegral_exp_le (h : HasLDP l ε μ I)
+/-- The upper bound of Varadhan's lemma for an upper semicontinuous `f` with `|f| ≤ M`; the
+public form `HasLDP.limsup_coe_mul_log_lintegral_exp_le` needs only `f ≤ M`. -/
+private theorem HasLDP.limsup_coe_mul_log_lintegral_exp_le_of_abs_le (h : HasLDP l ε μ I)
     (hε : Tendsto ε l (𝓝 0)) {f : X → ℝ} (hf : UpperSemicontinuous f) {M : ℝ}
     (hM : ∀ x, |f x| ≤ M) :
     limsup (fun i => ((ε i : ℝ) : EReal) *
@@ -190,6 +190,41 @@ theorem HasLDP.limsup_coe_mul_log_lintegral_exp_le (h : HasLDP l ε μ I)
   obtain ⟨δ, hδ0, hδz⟩ := key S hz
   exact (hδ δ hδ0).trans hδz
 
+/-- **Upper bound of Varadhan's lemma.** Under a large deviation principle at an inverse speed
+tending to `0`, every upper semicontinuous `f` bounded above, `f ≤ M`, satisfies
+`limsup ε i * log ∫⁻ exp (f / ε i) dμ i ≤ sup_x (f x - I x)`. -/
+theorem HasLDP.limsup_coe_mul_log_lintegral_exp_le (h : HasLDP l ε μ I)
+    (hε : Tendsto ε l (𝓝 0)) {f : X → ℝ} (hf : UpperSemicontinuous f) {M : ℝ}
+    (hM : ∀ x, f x ≤ M) :
+    limsup (fun i => ((ε i : ℝ) : EReal) *
+      ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (f x / ε i)) ∂μ i)) l ≤
+      ⨆ x, ((f x : EReal) - I x) := by
+  set S := ⨆ x, ((f x : EReal) - I x)
+  -- For a real `r` above `S`, the bounded truncation `max f r` gives the bound `r`.
+  refine EReal.le_of_forall_lt_iff_le.1 fun z hz => ?_
+  obtain ⟨r, hSr, hrz⟩ := EReal.lt_iff_exists_real_btwn.1 hz
+  have hg : ∀ x, |max (f x) r| ≤ |M| + |r| := fun x => abs_le.2
+    ⟨by linarith [le_max_right (f x) r, neg_abs_le r, abs_nonneg M],
+      max_le (by linarith [hM x, le_abs_self M, abs_nonneg r])
+        (by linarith [le_abs_self r, abs_nonneg M])⟩
+  calc _ ≤ limsup (fun i => ((ε i : ℝ) : EReal) *
+        ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (max (f x) r / ε i)) ∂μ i)) l :=
+        ENNReal.limsup_coe_mul_log_mono (Eventually.of_forall fun i => lintegral_mono fun x =>
+          ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2
+            (div_le_div_of_nonneg_right (le_max_left _ _) (ε i).coe_nonneg)))
+    _ ≤ ⨆ x, ((max (f x) r : ℝ) - I x : EReal) :=
+        h.limsup_coe_mul_log_lintegral_exp_le_of_abs_le hε (hf.sup upperSemicontinuous_const) hg
+    _ ≤ r := iSup_le fun x => by
+        rcases le_total (f x) r with hfr | hrf
+        · rw [max_eq_right hfr]
+          by_cases hI : I x = ∞
+          · simp [hI]
+          rw [← EReal.coe_ennreal_toReal hI, ← EReal.coe_sub, EReal.coe_le_coe_iff]
+          linarith [ENNReal.toReal_nonneg (a := I x)]
+        · rw [max_eq_left hrf]
+          exact (le_iSup (fun y => ((f y : EReal) - I y)) x).trans hSr.le
+    _ ≤ z := hrz.le
+
 /-- **Varadhan's lemma** for bounded continuous functions: at an inverse speed tending to `0`, a
 large deviation principle implies the Laplace principle with the same rate (Dupuis–Ellis,
 Theorem 1.2.1; Dembo–Zeitouni, Theorem 4.3.1). -/
@@ -198,7 +233,7 @@ theorem HasLDP.laplacePrinciple [OpensMeasurableSpace X] (h : HasLDP l ε μ I)
   tendsto_of_le_liminf_of_limsup_le
     (h.le_liminf_coe_mul_log_lintegral_exp f.continuous.lowerSemicontinuous)
     (h.limsup_coe_mul_log_lintegral_exp_le hε f.continuous.upperSemicontinuous
-      fun x => (Real.norm_eq_abs _).symm.trans_le (f.norm_coe_le_norm x))
+      fun x => (le_abs_self _).trans ((Real.norm_eq_abs _).symm.trans_le (f.norm_coe_le_norm x)))
 
 end Laplace
 
