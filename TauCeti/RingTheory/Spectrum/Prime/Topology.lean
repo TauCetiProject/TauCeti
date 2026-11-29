@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.Spectrum.Prime.Topology
 
 import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
 import TauCeti.RingTheory.Ideal.MinimalPrime.Finite
-import TauCeti.RingTheory.Ideal.Quotient.Operations
 import TauCeti.Topology.Homeomorph.SetCongr
 
 /-!
@@ -148,15 +147,6 @@ theorem quotientHomeomorphZeroLocus_apply_coe (I : Ideal R) (y : PrimeSpectrum (
   exact Topology.IsEmbedding.toHomeomorph_apply_coe
     (isEmbedding_comap_of_surjective
       (R ⧸ I) (Ideal.Quotient.mk I) Ideal.Quotient.mk_surjective) y
-
-/-- Every prime ideal of the quotient `R ⧸ (1 - e)` pulls back into the basic open set `D(e)` of
-`Spec R`: the quotient map sends `e` to `1`, which lies outside every prime ideal. -/
-theorem comap_mem_basicOpen_quotient_one_sub (e : R)
-    (q : PrimeSpectrum (R ⧸ Ideal.span {1 - e})) :
-    q.comap (algebraMap R (R ⧸ Ideal.span {1 - e})) ∈ basicOpen e := by
-  rw [mem_basicOpen, comap_asIdeal, Ideal.mem_comap, Ideal.Quotient.algebraMap_eq,
-    TauCeti.Ideal.Quotient.mk_span_singleton_one_sub_self]
-  exact q.isPrime.one_notMem
 
 end Quotient
 

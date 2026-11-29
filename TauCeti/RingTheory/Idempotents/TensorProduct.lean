@@ -8,8 +8,6 @@ module
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.RingTheory.Idempotents.Primitive.Basic
 
-import Mathlib.RingTheory.TensorProduct.Maps
-
 /-!
 # Tensor products of idempotent left ideals
 
@@ -169,52 +167,5 @@ theorem spanSingletonTensorProductEquiv_map_smul
       smul_eq_mul, Algebra.TensorProduct.tmul_mul_tmul]
   | add t t' ht ht' =>
     simp only [map_add, smul_add, Submodule.coe_add, ht, ht']
-
-private theorem map_lid_span_tmul (R : Type*) [CommSemiring R] {e f : R} :
-    Submodule.map ((Algebra.TensorProduct.lid R R).toLinearEquiv : R ⊗[R] R →ₗ[R] R)
-      ((Ideal.span {e ⊗ₜ[R] f} : Ideal (R ⊗[R] R)).restrictScalars R) =
-      (Ideal.span {e * f} : Ideal R) := by
-  ext y
-  have hmem :
-      y ∈ Submodule.map ((Algebra.TensorProduct.lid R R).toLinearEquiv : R ⊗[R] R →ₗ[R] R)
-        ((Ideal.span {e ⊗ₜ[R] f} : Ideal (R ⊗[R] R)).restrictScalars R) ↔
-      y ∈ Ideal.map (Algebra.TensorProduct.lid R R : R ⊗[R] R →+* R)
-        (Ideal.span {e ⊗ₜ[R] f}) := by
-    rw [Submodule.mem_map,
-      Ideal.mem_map_iff_of_surjective (Algebra.TensorProduct.lid R R : R ⊗[R] R →+* R)
-        (Algebra.TensorProduct.lid R R).surjective]
-    rfl
-  rw [hmem, Ideal.map_span, Set.image_singleton, RingHom.coe_coe,
-    Algebra.TensorProduct.lid_tmul, smul_eq_mul]
-
-private noncomputable def lidSpanEquiv (R : Type*) [CommSemiring R] {e f : R} :
-    (Ideal.span {e ⊗ₜ[R] f} : Ideal (R ⊗[R] R)) ≃ₗ[R] (Ideal.span {e * f} : Ideal R) :=
-  LinearEquiv.ofSubmodules (Algebra.TensorProduct.lid R R).toLinearEquiv
-    ((Ideal.span {e ⊗ₜ[R] f} : Ideal (R ⊗[R] R)).restrictScalars R)
-    (Ideal.span {e * f} : Ideal R)
-    (map_lid_span_tmul R)
-
-private theorem coe_lidSpanEquiv (R : Type*) [CommSemiring R] {e f : R}
-    (z : (Ideal.span {e ⊗ₜ[R] f} : Ideal (R ⊗[R] R))) :
-    (lidSpanEquiv R z : R) = Algebra.TensorProduct.lid R R (z : R ⊗[R] R) :=
-  LinearEquiv.ofSubmodules_apply (Algebra.TensorProduct.lid R R).toLinearEquiv
-    (map_lid_span_tmul R) z
-
-/-- For idempotents `e` and `f` of a commutative semiring `R`, the tensor product of the principal
-ideals `Re` and `Rf` is `R`-linearly equivalent to the principal ideal `R(ef)`. -/
-def spanSingletonTensorProductEquivSelf (R : Type*) [CommSemiring R] {e f : R}
-    (he : IsIdempotentElem e) (hf : IsIdempotentElem f) :
-    (Ideal.span {e} : Ideal R) ⊗[R] (Ideal.span {f} : Ideal R) ≃ₗ[R]
-      (Ideal.span {e * f} : Ideal R) :=
-  (spanSingletonTensorProductEquiv R he hf).trans (lidSpanEquiv R)
-
-/-- On pure tensors, `TauCeti.spanSingletonTensorProductEquivSelf` is multiplication in `R`. -/
-@[simp]
-theorem coe_spanSingletonTensorProductEquivSelf_tmul (R : Type*) [CommSemiring R] {e f : R}
-    (he : IsIdempotentElem e) (hf : IsIdempotentElem f)
-    (x : (Ideal.span {e} : Ideal R)) (y : (Ideal.span {f} : Ideal R)) :
-    (spanSingletonTensorProductEquivSelf R he hf (x ⊗ₜ[R] y) : R) = (x : R) * (y : R) := by
-  rw [spanSingletonTensorProductEquivSelf, LinearEquiv.trans_apply, coe_lidSpanEquiv]
-  simp [Algebra.TensorProduct.lid_tmul]
 
 end TauCeti
