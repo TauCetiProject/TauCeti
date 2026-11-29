@@ -12,7 +12,8 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import TauCeti.Algebra.Module.ZLattice.Quotient
+import TauCeti.Algebra.Module.ZLattice.Basic
+import TauCeti.Analysis.Complex.AppellHumbert.Positive
 
 /-!
 # Nowhere-vanishing theta functions and factors of automorphy
@@ -20,7 +21,7 @@ import TauCeti.Algebra.Module.ZLattice.Quotient
 Let `L` be a full lattice in a finite-dimensional complex normed space `V`. This file proves two
 classification results for nowhere-vanishing holomorphic functions on `V`:
 
-* `TauCeti.AppellHumbertData.exists_factor_of_automorphy`: if `f : V → ℂ` has no zero and for each
+* `TauCeti.exists_factor_of_automorphy`: if `f : V → ℂ` has no zero and for each
   `l ∈ L` the quotient `w ↦ f (l + w) / f w` has constant complex-linear logarithmic derivative,
   then there exists a continuous `(ℝ, ℂ)`-bilinear form `B : V →L[ℝ] V →L[ℂ] ℂ` with symmetric real
   part such that `f (z + l) = f z * exp (B l z) * f l / f 0` for all `l ∈ L` and `z ∈ V`.
@@ -28,15 +29,24 @@ classification results for nowhere-vanishing holomorphic functions on `V`:
   Appell–Humbert datum `D` for `L` has no zero on `V`, then `D.riemannForm = 0`, `D.semichar = 1`,
   and `f z = exp (D.form z z / 2) * f 0` for all `z ∈ V`.
 
+Geometrically, a nowhere-vanishing holomorphic function `f` on `V` trivializes a holomorphic line
+bundle on the complex torus `V ⧸ L`, whose factor of automorphy is `f (z + l) / f z`. The first
+result puts such a factor in the normal form `exp (B l z)` up to a coboundary, the first step of the
+Appell–Humbert classification of line bundles on `V ⧸ L`. The second identifies the theta
+functions without zeros: they exist only for data of the trivial line bundle (zero Riemann form
+and trivial semicharacter), and are then Gaussians `exp (D.form z z / 2)` up to a constant.
+
 The proof of the second result uses Liouville's theorem along complex lines
 (`TauCeti.AppellHumbertData.apply_smul_of_riemannForm_nonpos`), via the compactness of the
 normalised values `‖D.twistedTranslate u f 0‖`
 (`TauCeti.AppellHumbertData.isCompact_range_norm_twistedTranslate`) and the fact that `f⁻¹` is a
-theta function of `-D` (`TauCeti.AppellHumbertData.inv_mem_thetaSpace_neg`).
+theta function of `-D` (`TauCeti.AppellHumbertData.inv_mem_thetaSpace_neg`). The first result
+extends the additive map `l ↦ a_l` of logarithmic derivatives from `L` to `V` by
+`AddMonoidHom.exists_continuousLinearMap_eq_on_lattice`.
 
 ## Provenance
 
-`TauCeti.AppellHumbertData.exists_factor_of_automorphy`,
+`TauCeti.exists_factor_of_automorphy`,
 `TauCeti.AppellHumbertData.isCompact_range_norm_twistedTranslate`,
 `TauCeti.AppellHumbertData.apply_smul_of_riemannForm_nonpos`, and
 `TauCeti.AppellHumbertData.eq_exp_of_ne_zero` are adapted from `New.exists_factor_of_automorphy`,
@@ -52,86 +62,18 @@ The statements are adapted to `TauCeti.AppellHumbertData` with Riemann form `E =
 open Complex Module Submodule Set
 open scoped Real
 
-namespace TauCeti.AppellHumbertData
+namespace TauCeti
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] {L : Submodule ℤ V}
 
-/-- If `f` is a nowhere-vanishing theta function of an Appell–Humbert datum `D`, then `f⁻¹` is a
-theta function of `-D`. -/
-theorem inv_mem_thetaSpace_neg {D : AppellHumbertData L} {f : V → ℂ} (hf : f ∈ D.thetaSpace)
-    (hf_ne : ∀ z : V, f z ≠ 0) : f⁻¹ ∈ (-D).thetaSpace := by
-  refine (mem_thetaSpace_iff _).mpr ⟨(differentiable_of_mem_thetaSpace hf).inv hf_ne, fun l z ↦ ?_⟩
-  rw [Pi.inv_apply, Pi.inv_apply, apply_add_of_mem_thetaSpace hf l z, factor_neg, mul_inv]
-
-/-- If `(D.form z z).re = (D.form (I • z) z).im` for every `z ∈ V`, then the Riemann form of `D`
-vanishes identically. -/
-theorem riemannForm_eq_zero_of_re_eq_im_I_smul {D : AppellHumbertData L}
-    (hre : ∀ z : V, (D.form z z).re = (D.form (I • z) z).im) : D.riemannForm = 0 := by
-  refine LinearMap.ext₂ fun u v ↦ ?_
-  have hpolar := hre (u + I • v)
-  have h1 : (D.form (u + I • v) (u + I • v)).re =
-      (D.form u u).re - 2 * (D.form u v).im + (D.form (I • v) (I • v)).re := by
-    simp only [map_add, _root_.add_apply, map_smul, smul_eq_mul, add_re, add_im, mul_re, I_re,
-      I_im, zero_mul, one_mul, zero_sub]
-    have hre_Iv : (D.form (I • v) u).re = -(D.form u v).im := by
-      rw [D.re_form_comm, map_smul, smul_eq_mul, mul_re, I_re, I_im]; ring
-    linarith [hre_Iv]
-  have h2 : (D.form (I • (u + I • v)) (u + I • v)).im =
-      (D.form (I • u) u).im - 2 * (D.form v u).im - (D.form v v).re := by
-    have hI : I • (u + I • v) = I • u - v := by
-      rw [smul_add, smul_smul, I_mul_I, neg_one_smul, sub_eq_add_neg]
-    rw [hI]
-    simp only [map_sub, map_add, _root_.sub_apply, map_smul, smul_eq_mul,
-      sub_re, sub_im, add_im, mul_im, I_re, I_im, zero_mul, one_mul, zero_add]
-    have hre_Iu : (D.form (I • u) v).re = -(D.form v u).im := by
-      rw [D.re_form_comm, map_smul, smul_eq_mul, mul_re, I_re, I_im]; ring
-    linarith [hre_Iu]
-  have h3 : (D.form (I • v) (I • v)).re = -(D.form (I • v) v).im := by
-    rw [map_smul, smul_eq_mul, mul_re, I_re, I_im]; ring
-  have h_im : (D.form v u).im = (D.form u v).im := by linarith [hre u, hre v, h1, h2, h3]
-  rw [riemannForm_apply, sub_im, h_im, sub_self, zero_div, LinearMap.zero_apply,
-    LinearMap.zero_apply]
-
-/-- If `D.riemannForm (I • u) u ≤ 0`, then `(D.form (s • u) (s • u)).re ≤ (s * s * D.form u u).re`
-for every `s : ℂ`. -/
-theorem re_form_smul_le_of_riemannForm_nonpos {D : AppellHumbertData L} {u : V}
-    (h_nonpos : D.riemannForm (I • u) u ≤ 0) (s : ℂ) :
-    (D.form (s • u) (s • u)).re ≤ (s * s * D.form u u).re := by
-  have h_im : (D.form u u).re ≤ (D.form (I • u) u).im := by
-    rw [riemannForm_apply, div_nonpos_iff] at h_nonpos
-    have h2pi : (0 : ℝ) < 2 * π := Real.two_pi_pos
-    have hsub : (D.form u (I • u) - D.form (I • u) u).im ≤ 0 := by
-      rcases h_nonpos with ⟨_, h⟩ | ⟨h, _⟩
-      · linarith
-      · exact h
-    have hIu : (D.form u (I • u)).im = (D.form u u).re := by
-      rw [map_smul, smul_eq_mul, mul_im, I_re, I_im]; ring
-    rw [sub_im, hIu] at hsub
-    linarith
-  have h_expand : (s * s * D.form u u).re - (D.form (s • u) (s • u)).re =
-      s.im ^ 2 * ((D.form (I • u) u).im - (D.form u u).re) := by
-    have hs : s • u = s.re • u + s.im • (I • u) := by
-      conv_lhs => rw [← Complex.re_add_im s]
-      rw [add_smul, mul_smul, Complex.coe_smul, Complex.coe_smul]
-    have h1 : D.form (s • u) (s • u) =
-        s * (s.re * D.form u u + s.im * D.form (I • u) u) := by
-      rw [map_smul, smul_eq_mul, hs, map_add, D.form.map_smul, D.form.map_smul, _root_.add_apply,
-        _root_.smul_apply, _root_.smul_apply, Complex.real_smul, Complex.real_smul]
-    rw [h1]
-    have hre_Iu : (D.form (I • u) u).re = -(D.form u u).im := by
-      rw [D.re_form_comm, map_smul, smul_eq_mul, mul_re, I_re, I_im]; ring
-    simp only [mul_re, mul_im, add_re, add_im, ofReal_re, ofReal_im, hre_Iu]
-    ring
-  linarith [mul_nonneg (sq_nonneg s.im) (sub_nonneg.mpr h_im)]
-
-/-- If `f : V → ℂ` has no zero and the quotients `w ↦ f (u + w) / f w` have constant logarithmic
-derivatives `a_u` at `u`, `a_v` at `v`, and `a_{u + v}` at `u + v`, then
-`a_{u + v} = a_u + a_v`. -/
-theorem logDeriv_quotient_add {f : V → ℂ} (hf_ne : ∀ z : V, f z ≠ 0) {u v : V}
+/-- If `f : V → ℂ` has no zero, `w ↦ f (u + w) / f w` has derivative `(f (u + v) / f v) • a_u` at
+`v`, and `w ↦ f (v + w) / f w` and `w ↦ f (u + v + w) / f w` have derivatives
+`(f v / f 0) • a_v` and `(f (u + v) / f 0) • a_uv` at `0`, then `a_uv = a_u + a_v`. -/
+private theorem eq_add_of_hasFDerivAt_div_add {f : V → ℂ} (hf_ne : ∀ z : V, f z ≠ 0) {u v : V}
     {a_u a_v a_uv : V →L[ℂ] ℂ}
-    (hu : HasFDerivAt (fun w ↦ f (u + w) / f w) ((f (u + (v + 0)) / f (v + 0)) • a_u) (v + 0))
-    (hv : HasFDerivAt (fun w ↦ f (v + w) / f w) ((f (v + 0) / f 0) • a_v) 0)
-    (huv : HasFDerivAt (fun w ↦ f (u + v + w) / f w) ((f (u + v + 0) / f 0) • a_uv) 0) :
+    (hu : HasFDerivAt (fun w ↦ f (u + w) / f w) ((f (u + v) / f v) • a_u) v)
+    (hv : HasFDerivAt (fun w ↦ f (v + w) / f w) ((f v / f 0) • a_v) 0)
+    (huv : HasFDerivAt (fun w ↦ f (u + v + w) / f w) ((f (u + v) / f 0) • a_uv) 0) :
     a_uv = a_u + a_v := by
   have h_quot : (fun w : V ↦ f (u + v + w) / f w) =
       fun w : V ↦ f (v + w) / f w * (f (u + (v + w)) / f (v + w)) := by
@@ -139,43 +81,18 @@ theorem logDeriv_quotient_add {f : V → ℂ} (hf_ne : ∀ z : V, f z ≠ 0) {u 
     rw [add_assoc]
     have hv_ne := hf_ne (v + w)
     field_simp
-  have h_prod : HasFDerivAt (fun w : V ↦ f (u + v + w) / f w)
-      ((f (v + 0) / f 0) • (f (u + (v + 0)) / f (v + 0)) • a_u +
-        (f (u + (v + 0)) / f (v + 0)) • (f (v + 0) / f 0) • a_v) 0 := by
-    rw [h_quot]
-    exact hv.mul ((hasFDerivAt_comp_add_left v).mpr hu)
-  have h_fd : (f (v + 0) / f 0) • (f (u + (v + 0)) / f (v + 0)) • a_u +
-      (f (u + (v + 0)) / f (v + 0)) • (f (v + 0) / f 0) • a_v =
-      (f (u + v + 0) / f 0) • (a_u + a_v) := by
-    have hv_ne := hf_ne (v + 0); have h0 := hf_ne 0
-    have hcoeff : f (v + 0) / f 0 * (f (u + (v + 0)) / f (v + 0)) = f (u + v + 0) / f 0 := by
-      rw [add_assoc]; field_simp
-    rw [smul_smul, smul_smul, mul_comm (f (u + (v + 0)) / f (v + 0)), hcoeff, smul_add]
-  exact (smul_right_inj (div_ne_zero (hf_ne _) (hf_ne 0))).mp
-    (huv.unique (h_prod.congr_fderiv h_fd))
+  have hu' : HasFDerivAt (fun w ↦ f (u + (v + w)) / f (v + w)) ((f (u + v) / f v) • a_u) 0 :=
+    (hasFDerivAt_comp_add_left v).mpr (by rwa [add_zero])
+  rw [h_quot] at huv
+  have h := huv.unique (hv.mul hu')
+  have hv_ne := hf_ne v; have h0 := hf_ne 0
+  have hcoeff : f v / f 0 * (f (u + v) / f v) = f (u + v) / f 0 := by field_simp
+  simp only [add_zero, smul_smul, mul_comm (f (u + v) / f v), hcoeff] at h
+  exact (smul_right_inj (div_ne_zero (hf_ne _) h0)).mp (h.trans (smul_add _ _ _).symm)
 
 section FullLattice
 
 variable [FiniteDimensional ℂ V] [DiscreteTopology L] [IsZLattice ℝ L]
-
-/-- Every additive homomorphism `F : L →+ W` from a full lattice `L` into a real normed space `W`
-extends to a continuous `ℝ`-linear map `V →L[ℝ] W`. -/
-theorem exists_continuousLinearMap_eq_on_lattice {W : Type*} [NormedAddCommGroup W]
-    [NormedSpace ℝ W] (F : L →+ W) : ∃ B : V →L[ℝ] W, ∀ l : L, B l = F l := by
-  let b := (Module.finBasis ℤ L).ofZLatticeBasis ℝ
-  refine ⟨b.constrL (F ∘ Module.finBasis ℤ L), fun l ↦ ?_⟩
-  have h_rep := (Module.finBasis ℤ L).sum_repr l
-  have hl : (l : V) = ∑ i, ((Module.finBasis ℤ L).repr l i : ℝ) • b i := by
-    have h1 := congrArg L.subtype h_rep.symm
-    simpa only [Submodule.subtype_apply, map_sum, map_zsmul, ← Int.cast_smul_eq_zsmul ℝ, b,
-      Basis.ofZLatticeBasis_apply] using h1
-  rw [hl, map_sum]
-  simp only [map_smul, Basis.constrL_basis, Function.comp_apply]
-  conv_rhs => rw [← h_rep]
-  rw [map_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [map_zsmul]
-  exact Int.cast_smul_eq_zsmul ℝ _ _
 
 /-- Let `f : V → ℂ` have no zero, and for each `l ∈ L` let the quotient `w ↦ f (l + w) / f w` have
 constant complex-linear logarithmic derivative. Then there is a continuous `(ℝ, ℂ)`-bilinear form
@@ -189,9 +106,9 @@ theorem exists_factor_of_automorphy {f : V → ℂ} (hf_ne : ∀ z : V, f z ≠ 
       ∀ u v : V, (B u v).re = (B v u).re := by
   choose a ha using h_logDeriv
   have a_add (l m : L) : a (l + m) = a l + a m :=
-    logDeriv_quotient_add hf_ne (ha l ((m : V) + 0)) (ha m 0)
-      (by simpa only [Submodule.coe_add] using ha (l + m) 0)
-  obtain ⟨B, hB⟩ := exists_continuousLinearMap_eq_on_lattice (L := L) (AddMonoidHom.mk' a a_add)
+    eq_add_of_hasFDerivAt_div_add hf_ne (ha l m) (by simpa only [add_zero] using ha m 0)
+      (by simpa only [Submodule.coe_add, add_zero] using ha (l + m) 0)
+  obtain ⟨B, hB⟩ := (AddMonoidHom.mk' a a_add).exists_continuousLinearMap_eq_on_lattice
   have factor (l : V) (hl : l ∈ L) (z : V) : f (z + l) = f z * exp (B l z) * f l / f 0 := by
     have h_deriv (w : V) :
         HasFDerivAt (fun w : V ↦ f (l + w) / f w * exp (-B l w)) (0 : V →L[ℂ] ℂ) w := by
@@ -227,6 +144,69 @@ theorem exists_factor_of_automorphy {f : V → ℂ} (hf_ne : ∀ z : V, f z ≠ 
   | smul_left _ _ _ _ _ ih => simp [ih]
   | smul_right _ _ _ _ _ ih => simp [ih]
 
+end FullLattice
+
+namespace AppellHumbertData
+
+/-- If `(D.form z z).re = (D.form (I • z) z).im` for every `z ∈ V`, then the Riemann form of `D`
+vanishes identically. -/
+theorem riemannForm_eq_zero_of_re_eq_im_I_smul {D : AppellHumbertData L}
+    (hre : ∀ z : V, (D.form z z).re = (D.form (I • z) z).im) : D.riemannForm = 0 := by
+  refine LinearMap.ext₂ fun u v ↦ ?_
+  have hpolar := hre (u + I • v)
+  have h1 : (D.form (u + I • v) (u + I • v)).re =
+      (D.form u u).re - 2 * (D.form u v).im + (D.form (I • v) (I • v)).re := by
+    simp only [map_add, _root_.add_apply, map_smul, smul_eq_mul, add_re, add_im, mul_re, I_re,
+      I_im, zero_mul, one_mul, zero_sub]
+    linarith [D.re_form_I_smul v u]
+  have h2 : (D.form (I • (u + I • v)) (u + I • v)).im =
+      (D.form (I • u) u).im - 2 * (D.form v u).im - (D.form v v).re := by
+    have hI : I • (u + I • v) = I • u - v := by
+      rw [smul_add, smul_smul, I_mul_I, neg_one_smul, sub_eq_add_neg]
+    rw [hI]
+    simp only [map_sub, map_add, _root_.sub_apply, map_smul, smul_eq_mul,
+      sub_re, sub_im, add_im, mul_im, I_re, I_im, zero_mul, one_mul, zero_add]
+    linarith [D.re_form_I_smul u v]
+  have h3 : (D.form (I • v) (I • v)).re = -(D.form (I • v) v).im := by
+    rw [map_smul, smul_eq_mul, I_mul_re]
+  have h_im : (D.form v u).im = (D.form u v).im := by linarith [hre u, hre v, h1, h2, h3]
+  rw [riemannForm_apply, sub_im, h_im, sub_self, zero_div, LinearMap.zero_apply,
+    LinearMap.zero_apply]
+
+/-- If `D.riemannForm (I • u) u ≤ 0`, then `(D.form (s • u) (s • u)).re ≤ (s * s * D.form u u).re`
+for every `s : ℂ`. -/
+theorem re_form_smul_le_of_riemannForm_nonpos {D : AppellHumbertData L} {u : V}
+    (h_nonpos : D.riemannForm (I • u) u ≤ 0) (s : ℂ) :
+    (D.form (s • u) (s • u)).re ≤ (s * s * D.form u u).re := by
+  have h_im : (D.form u u).re ≤ (D.form (I • u) u).im := by
+    rw [riemannForm_apply, div_nonpos_iff] at h_nonpos
+    have h2pi : (0 : ℝ) < 2 * π := Real.two_pi_pos
+    have hsub : (D.form u (I • u) - D.form (I • u) u).im ≤ 0 := by
+      rcases h_nonpos with ⟨_, h⟩ | ⟨h, _⟩
+      · linarith
+      · exact h
+    have hIu : (D.form u (I • u)).im = (D.form u u).re := by
+      rw [map_smul, smul_eq_mul, I_mul_im]
+    rw [sub_im, hIu] at hsub
+    linarith
+  have h_expand : (s * s * D.form u u).re - (D.form (s • u) (s • u)).re =
+      s.im ^ 2 * ((D.form (I • u) u).im - (D.form u u).re) := by
+    have hs : s • u = s.re • u + s.im • (I • u) := by
+      conv_lhs => rw [← Complex.re_add_im s]
+      rw [add_smul, mul_smul, Complex.coe_smul, Complex.coe_smul]
+    have h1 : D.form (s • u) (s • u) =
+        s * (s.re * D.form u u + s.im * D.form (I • u) u) := by
+      rw [map_smul, smul_eq_mul, hs, map_add, D.form.map_smul, D.form.map_smul, _root_.add_apply,
+        _root_.smul_apply, _root_.smul_apply, Complex.real_smul, Complex.real_smul]
+    rw [h1]
+    simp only [mul_re, mul_im, add_re, add_im, ofReal_re, ofReal_im, D.re_form_I_smul u u]
+    ring
+  linarith [mul_nonneg (sq_nonneg s.im) (sub_nonneg.mpr h_im)]
+
+section FullLattice
+
+variable [FiniteDimensional ℂ V] [DiscreteTopology L] [IsZLattice ℝ L]
+
 /-- For a theta function `f ∈ D.thetaSpace` on a full lattice `L`, the normalised values
 `‖D.twistedTranslate u f 0‖ = ‖exp (-(D.form u u / 2)) * f u‖` form a compact subset of `ℝ`. -/
 theorem isCompact_range_norm_twistedTranslate {D : AppellHumbertData L} {f : V → ℂ}
@@ -239,25 +219,9 @@ theorem isCompact_range_norm_twistedTranslate {D : AppellHumbertData L} {f : V �
     have hmul : Continuous fun u : V ↦ exp (-(D.form u u / 2)) * f u :=
       (Complex.continuous_exp.comp (hform.div_const 2).neg).mul hf_cont
     simpa only [twistedTranslate_apply, map_zero, zero_add] using hmul.norm
-  let q : V ⧸ L.toAddSubgroup → ℝ := Quotient.lift (fun u : V ↦ ‖D.twistedTranslate u f 0‖)
-    (fun u v huv ↦ by
-      have hl : -u + v ∈ L := QuotientAddGroup.leftRel_apply.mp huv
-      have hvu : v = u + (-u + v) := by abel
-      rw [hvu, twistedTranslate_add_eq_smul_of_mem_thetaSpace hf u ⟨-u + v, hl⟩,
-        Pi.smul_apply, smul_eq_mul, norm_mul, norm_mul, Complex.norm_exp,
-        show (π * I * (D.riemannForm u (-u + v) : ℂ)).re = 0 by simp, Real.exp_zero, one_mul,
-        Circle.norm_coe, one_mul])
-  have hq_cont : Continuous q := hcont.quotient_lift _
-  have hrange : Set.range (fun u : V ↦ ‖D.twistedTranslate u f 0‖) = Set.range q := by
-    ext r
-    constructor
-    · rintro ⟨u, rfl⟩
-      exact ⟨QuotientAddGroup.mk u, rfl⟩
-    · rintro ⟨x, rfl⟩
-      obtain ⟨u, rfl⟩ := QuotientAddGroup.mk_surjective x
-      exact ⟨u, rfl⟩
-  rw [hrange]
-  exact isCompact_range hq_cont
+  refine IsZLattice.isCompact_range_of_periodic L _ hcont fun u l hl ↦ ?_
+  rw [twistedTranslate_add_eq_smul_of_mem_thetaSpace hf u ⟨l, hl⟩]
+  simp [Complex.norm_exp]
 
 /-- For a theta function `f ∈ D.thetaSpace` on a full lattice `L`, if `D.riemannForm (I • u) u ≤ 0`
 then `f (t • u) = exp (t * t * D.form u u / 2) * f 0` for every `t : ℂ`. -/
@@ -318,7 +282,7 @@ theorem eq_exp_of_ne_zero {D : AppellHumbertData L} {f : V → ℂ} (hf : f ∈ 
         mul_right_cancel₀ (norm_ne_zero_iff.mpr (hf_ne 0)) (h1.symm.trans h2)
       linarith [Real.exp_injective hexp]
     have hIu : (D.form (I • z) (I • z)).re = -(D.form (I • z) z).im := by
-      rw [map_smul, smul_eq_mul, mul_re, I_re, I_im]; ring
+      rw [map_smul, smul_eq_mul, I_mul_re]
     linarith
   refine ⟨riemannForm_eq_zero_of_re_eq_im_I_smul re_eq, funext fun l ↦ ?_,
     fun z ↦ by simpa using on_line z 1⟩
@@ -331,4 +295,6 @@ theorem eq_exp_of_ne_zero {D : AppellHumbertData L} {f : V → ℂ} (hf : f ∈ 
 
 end FullLattice
 
-end TauCeti.AppellHumbertData
+end AppellHumbertData
+
+end TauCeti

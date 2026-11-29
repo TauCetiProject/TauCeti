@@ -74,6 +74,8 @@ For a finite index type `d`, the integer vectors `d → ℤ` are the standard la
   full lattice are linearly independent.
 * `ZLattice.instDiscreteTopologySpanSingleton`: the `ℤ`-span of a single vector in a real normed
   space is discrete.
+* `AddMonoidHom.exists_continuousLinearMap_eq_on_lattice`: an additive homomorphism from a full
+  lattice into a real topological vector space extends to a continuous `ℝ`-linear map.
 -/
 
 public section
@@ -374,3 +376,30 @@ theorem module_free_and_finite_of_injective {Λ : Type*} [AddCommGroup Λ] (f : 
     Module.Finite.equiv (LinearEquiv.ofInjective f hf).symm⟩
 
 end ZLattice
+
+namespace AddMonoidHom
+
+/-- Every additive homomorphism `F : L →+ W` from a full lattice `L` of a finite-dimensional real
+normed space `E` into a real topological vector space `W` extends to a continuous `ℝ`-linear map
+`E →L[ℝ] W`: define it on the real basis given by a `ℤ`-basis of `L`. -/
+theorem exists_continuousLinearMap_eq_on_lattice {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] {L : Submodule ℤ E} [DiscreteTopology L]
+    [IsZLattice ℝ L] {W : Type*} [AddCommGroup W] [Module ℝ W] [TopologicalSpace W]
+    [IsTopologicalAddGroup W] [ContinuousSMul ℝ W] (F : L →+ W) :
+    ∃ B : E →L[ℝ] W, ∀ l : L, B l = F l := by
+  let b := (Module.finBasis ℤ L).ofZLatticeBasis ℝ
+  refine ⟨b.constrL (F ∘ Module.finBasis ℤ L), fun l ↦ ?_⟩
+  have h_rep := (Module.finBasis ℤ L).sum_repr l
+  have hl : (l : E) = ∑ i, ((Module.finBasis ℤ L).repr l i : ℝ) • b i := by
+    have h1 := congrArg L.subtype h_rep.symm
+    simpa only [Submodule.subtype_apply, map_sum, map_zsmul, ← Int.cast_smul_eq_zsmul ℝ, b,
+      Basis.ofZLatticeBasis_apply] using h1
+  rw [hl, map_sum]
+  simp only [map_smul, Basis.constrL_basis, Function.comp_apply]
+  conv_rhs => rw [← h_rep]
+  rw [map_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [map_zsmul]
+  exact Int.cast_smul_eq_zsmul ℝ _ _
+
+end AddMonoidHom
