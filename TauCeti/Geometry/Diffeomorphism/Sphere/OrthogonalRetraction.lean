@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Diffeomorphism.Sphere
 public import TauCeti.Geometry.Diffeomorphism.Sphere.Frame
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Iwasawa
 import TauCeti.Geometry.Diffeomorphism.Inversion
+import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Algebra.Star.Unitary
 import TauCeti.Topology.Algebra.GroupAction.EquivariantSplitting
 import TauCeti.Topology.Homotopy.DeformationRetract
@@ -475,15 +476,12 @@ private theorem frameFactor_mem
   rw [frameFactor, ← GeneralLinearGroup.iwasawaUnitaryFactor_eq_iwasawaUnitaryFactor_iff]
   rwa [diffSphereToOrthogonal, mul_inv_eq_one] at hf
 
-private theorem coe_frameGL_one :
-    (frameGL p hm 1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) = frameMatrix p id := by
-  rw [coe_frameGL, Diffeomorph.coe_one]
-
 private theorem frameGL_eq_mul_frameFactor
     (f : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m) :
     (frameGL p hm f : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) =
       frameMatrix p id * (frameFactor p hm f : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) := by
-  rw [← coe_frameGL_one p hm, ← Units.val_mul, frameFactor, mul_inv_cancel_left]
+  rw [← Diffeomorph.coe_one (I := 𝓡 n) (n := m), ← coe_frameGL p hm 1, ← Units.val_mul, frameFactor,
+    mul_inv_cancel_left]
 
 /-- The frame of `f` in terms of the frame of the identity and the triangular factor. -/
 private theorem sphereFrame_eq_sum_frameFactor
@@ -533,13 +531,10 @@ private theorem isUpperTriangular_lineMap {b : GL (Fin (n + 1)) ℝ}
 private theorem lineMap_apply_self_pos {b : GL (Fin (n + 1)) ℝ}
     (hb : b ∈ posUpperTriangularGroup (Fin (n + 1)) ℝ) (t : unitInterval) (i : Fin (n + 1)) :
     0 < AffineMap.lineMap (b : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) 1 (t : ℝ) i i := by
-  have hbi := (PosUpperTriangularGroup.mem_iff.mp hb).2 i
-  simp only [AffineMap.lineMap_apply_module, Matrix.add_apply, Matrix.smul_apply,
-    Matrix.one_apply_eq, smul_eq_mul, mul_one]
-  rcases (unitInterval.le_one t).lt_or_eq with ht | ht
-  · exact add_pos_of_pos_of_nonneg (mul_pos (sub_pos.mpr ht) hbi) (unitInterval.nonneg t)
-  · rw [ht, sub_self, zero_mul, zero_add]
-    exact one_pos
+  have h := (convex_Ioi (𝕜 := ℝ) (0 : ℝ)).lineMap_mem
+    ((PosUpperTriangularGroup.mem_iff.mp hb).2 i) (Set.mem_Ioi.mpr one_pos) t.property
+  simpa only [AffineMap.lineMap_apply_module, Matrix.add_apply, Matrix.smul_apply,
+    Matrix.one_apply_eq, smul_eq_mul, mul_one, Set.mem_Ioi] using h
 
 /-- The segment from a positive upper triangular matrix `b` to `1`, as an invertible matrix. -/
 private noncomputable def segmentGL {b : GL (Fin (n + 1)) ℝ}
@@ -595,7 +590,8 @@ private theorem deformCLE_sphereFrame
   apply WithLp.ofLp_injective
   rw [ofLp_deformCLE_apply, ← col_frameMatrix, ← coe_frameGL p hm, ← mulVec_single_one,
     mulVec_mulVec, ← Units.val_mul, deformGL, inv_mul_cancel_right, Units.val_mul,
-    coe_frameGL_one, coe_segmentGL, ← mulVec_mulVec, mulVec_single_one, frameMatrix_mulVec]
+    coe_frameGL p hm 1, Diffeomorph.coe_one, coe_segmentGL, ← mulVec_mulVec, mulVec_single_one,
+    frameMatrix_mulVec]
   simp only [Matrix.col_apply]
 
 /-- The deformation of the fibre at a time `t` and a diffeomorphism `f`: `f` followed by the
@@ -630,9 +626,7 @@ private theorem continuous_deform : Continuous (deform (n := n) (m := m) p hm) :
   have hcle : Continuous fun x ↦ (deformCLE (n := n) (m := m) p hm x :
       EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) := by
     have hA : Continuous (deformGL (n := n) (m := m) p hm) :=
-      ((continuous_const (y := frameGL p hm 1)).mul hseg).mul <| Units.continuous_iff.mpr
-        ⟨Units.continuous_coe_inv.comp hf, by simpa only [inv_inv, Function.comp_def] using
-          (Units.continuous_val.comp hf :)⟩
+      ((continuous_const (y := frameGL p hm 1)).mul hseg).mul hf.inv
     exact GeneralLinearGroup.continuous_toEuclideanCLE hA
   exact (Diffeomorph.continuous_weakWhitney_iff.mpr
     hcle.toContMDiffMap_unitSphereNormalizeDiffeomorph).mul
