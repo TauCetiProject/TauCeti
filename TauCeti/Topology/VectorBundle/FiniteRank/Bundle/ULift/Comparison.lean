@@ -88,13 +88,12 @@ noncomputable def uliftToAtlasNatIso :
   NatIso.ofComponents uliftToAtlasIso fun {V W} f ↦
     FiniteRankAtlas.hom_ext fun _ ↦ LinearMap.ext fun _ ↦ by
       simp only [Functor.comp_obj, Functor.comp_map, toAtlasFunctor_map,
-        FiniteRankAtlas.fiberMap_comp, fiberMap_uliftToAtlasIso_hom, fiberMap_toAtlasMap,
-        fiberContinuousLinearEquiv_uliftFunctor_obj, ContinuousLinearEquiv.trans_toLinearEquiv,
-        ContinuousLinearEquiv.toLinearEquiv_symm, LinearEquiv.trans_symm, LinearMap.id_comp,
-        LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply, LinearEquiv.trans_apply,
-        ContinuousLinearEquiv.coe_symm_toLinearEquiv, fiberMap_uliftFunctor_map_apply,
-        ContinuousLinearEquiv.coe_toLinearEquiv, LinearMap.comp_id]
-      rw [ContinuousLinearEquiv.ulift_apply, ContinuousLinearEquiv.ulift_symm_apply]
+        FiniteRankAtlas.fiberMap_comp, fiberMap_uliftToAtlasIso_hom, LinearMap.id_comp,
+        LinearMap.comp_id]
+      rw [fiberMap_toAtlasMap_apply, fiberMap_toAtlasMap_apply, fiberMap_uliftFunctor_map_apply,
+        fiberContinuousLinearEquiv_uliftFunctor_obj, fiberContinuousLinearEquiv_uliftFunctor_obj,
+        ContinuousLinearEquiv.symm_trans_apply, ContinuousLinearEquiv.trans_apply,
+        ContinuousLinearEquiv.ulift_apply, ContinuousLinearEquiv.ulift_symm_apply]
 
 variable {𝕜 X}
 
