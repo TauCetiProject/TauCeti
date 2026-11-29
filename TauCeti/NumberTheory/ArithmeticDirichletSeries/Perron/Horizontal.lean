@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import TauCeti.Analysis.SpecialFunctions.Pow.ExpWeight
+import TauCeti.Analysis.SpecialFunctions.Pow.Exp.Weight
 
 /-!
 # Horizontal edges for the subtracted Perron kernel
