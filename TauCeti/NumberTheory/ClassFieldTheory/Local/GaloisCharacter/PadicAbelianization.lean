@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.ExplicitCyclotomicSymbol.ArtinMap
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.GaloisCharacter.Basic
+import TauCeti.NumberTheory.ClassFieldTheory.Local.KroneckerWeber
 import TauCeti.NumberTheory.Padics.UnitsCharacter.Basic
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
@@ -20,10 +21,11 @@ normalization the Artin symbol of `p ^ k u` has cyclotomic character `u⁻¹`.
 Given `δ : ℚ_pˣ →ₜ* G` and an explicit unramified factor `φ : ℤ̂ →ₜ* G`,
 `ContinuousMonoidHom.padicGaloisCharacterOfZHat δ φ` constructs the continuous character
 `σ ↦ δ(χ_cyc(σ)) * φ((unramifiedCoordinate σ)⁻¹)` on `G_{ℚ_p}^ab`, and
-`ContinuousMonoidHom.toGaloisCharacterOfZHat δ φ` pulls it back to `G_{ℚ_p}`. When `G = A` is a
-profinite commutative group, taking `φ := zHat.lift (δ(p))` gives
-`ContinuousMonoidHom.padicGaloisCharacter δ`, yielding a group isomorphism
-`(ℚ_pˣ →ₜ* A) ≃* (G_{ℚ_p}^ab →ₜ* A)` (`TauCeti.ClassFieldTheory.padicGaloisCharacterEquiv`).
+`ContinuousMonoidHom.toGaloisCharacterOfZHat δ φ` pulls it back to `G_{ℚ_p}`; these correspond
+to `δ` when `φ zHat.gen = δ(p)`. When `G = A` is a profinite commutative group, taking
+`φ := zHat.lift (δ(p))` gives `ContinuousMonoidHom.padicGaloisCharacter δ`, yielding a group
+isomorphism `(ℚ_pˣ →ₜ* A) ≃* (G_{ℚ_p}^ab →ₜ* A)`
+(`TauCeti.ClassFieldTheory.padicGaloisCharacterEquiv`).
 
 Composing a corresponding Galois character with the arithmetic Artin map gives `δ⁻¹`
 (`ContinuousMonoidHom.padicGaloisCharacter_artinMap`).
@@ -42,8 +44,9 @@ Composing a corresponding Galois character with the arithmetic Artin map gives `
 ## Main results
 
 * `ContinuousMonoidHom.padicGaloisCharacterOfZHat_geometricArtinMap`,
-  `ContinuousMonoidHom.toGaloisCharacterOfZHat_geometricArtinMap`: evaluation formulas for
-  `δ.padicGaloisCharacterOfZHat φ` and `δ.toGaloisCharacterOfZHat φ` at `geometricArtinMap ℚ_[p] x`
+  `ContinuousMonoidHom.toGaloisCharacterOfZHat_geometricArtinMap`: evaluation of
+  `δ.padicGaloisCharacterOfZHat φ` on the Artin class `geometricArtinMap ℚ_[p] x` and of its
+  pullback `δ.toGaloisCharacterOfZHat φ` on any lift `σ` of `geometricArtinMap ℚ_[p] x`
   (giving a character corresponding to `δ` when `φ zHat.gen = δ(p)`).
 * `ContinuousMonoidHom.padicGaloisCharacter_geometricArtinMap` and
   `ContinuousMonoidHom.eq_padicGaloisCharacter`: existence and uniqueness of the Galois
@@ -79,15 +82,17 @@ variable {G : Type*} [CommGroup G] [TopologicalSpace G] [ContinuousMul G]
 
 /-- **The abelianized Galois character attached to a character of `ℚ_pˣ` and a `ℤ̂`-extension.**
 Given `δ : ℚ_[p]ˣ →ₜ* G` and `φ : zHat.{0} →ₜ* G`, this is the continuous character
-`σ ↦ δ(χ_cyc(σ)) * φ((unramifiedCoordinate ℚ_[p] σ)⁻¹)` on `G_{ℚ_p}^{ab}`.
+`σ ↦ δ(χ_cyc(σ)) * φ((unramifiedCoordinate ℚ_[p] σ)⁻¹)` on `G_{ℚ_p}^{ab}`. It corresponds to
+`δ` (evaluating to `δ x` on `geometricArtinMap ℚ_[p] x`) exactly when `φ zHat.gen = δ(p)`.
 
 Specializing `φ := zHat.lift (δ (padicPrimeUnit p))` gives
 `ContinuousMonoidHom.padicGaloisCharacter δ` when `G` is profinite. -/
 def padicGaloisCharacterOfZHat (δ : ℚ_[p]ˣ →ₜ* G) (φ : zHat.{0} →ₜ* G) :
     Field.absoluteGaloisGroupAbelianization ℚ_[p] →ₜ* G :=
-  (δ.comp (padicIntUnitsInclusion p)).comp (abelianizedLocalCyclotomicCharacter p ℚ_[p]) *
-    (φ.comp (ContinuousMulEquiv.inv zHat.{0} : zHat.{0} →ₜ* zHat.{0})).comp
-      (unramifiedCoordinate ℚ_[p])
+  ((φ.comp (ContinuousMulEquiv.inv zHat.{0} : zHat.{0} →ₜ* zHat.{0})).coprod
+    (δ.comp (padicIntUnitsInclusion p))).comp
+    (padicAbsoluteGaloisGroupAbelianizationEquiv p :
+      Field.absoluteGaloisGroupAbelianization ℚ_[p] →ₜ* zHat.{0} × ℤ_[p]ˣ)
 
 /-- Pointwise formula for `δ.padicGaloisCharacterOfZHat φ`. -/
 @[simp]
@@ -95,8 +100,8 @@ theorem padicGaloisCharacterOfZHat_apply (δ : ℚ_[p]ˣ →ₜ* G) (φ : zHat.{
     (σ : Field.absoluteGaloisGroupAbelianization ℚ_[p]) :
     δ.padicGaloisCharacterOfZHat φ σ =
       δ (padicIntUnitsInclusion p (abelianizedLocalCyclotomicCharacter p ℚ_[p] σ)) *
-        φ ((unramifiedCoordinate ℚ_[p] σ)⁻¹) :=
-  by simp [padicGaloisCharacterOfZHat]
+        φ ((unramifiedCoordinate ℚ_[p] σ)⁻¹) := by
+  simp [padicGaloisCharacterOfZHat, mul_comm]
 
 /-- Evaluating `δ.padicGaloisCharacterOfZHat φ` at `geometricArtinMap ℚ_[p] x` gives
 `δ(x |x|) * φ(zHat.gen ^ v_p(x))`. -/
@@ -105,13 +110,15 @@ theorem padicGaloisCharacterOfZHat_geometricArtinMap (δ : ℚ_[p]ˣ →ₜ* G) 
     δ.padicGaloisCharacterOfZHat φ (geometricArtinMap ℚ_[p] x) =
       δ (padicIntUnitsInclusion p (padicUnitPart p x)) *
         φ (zHat.gen ^ (x : ℚ_[p]).valuation) := by
-  rw [padicGaloisCharacterOfZHat_apply, abelianizedLocalCyclotomicCharacter_geometricArtinMap_padic,
-    unramifiedCoordinate_geometricArtinMap, inv_inv, ← ofAdd_toAdd (normalizedValuation ℚ_[p] x),
-    _root_.Padic.toAdd_normalizedValuation_eq_valuation, zHat.ofInt_ofAdd]
+  rw [padicGaloisCharacterOfZHat, coe_comp, Function.comp_apply]
+  exact (congrArg _ (padicAbsoluteGaloisGroupAbelianizationEquiv_geometricArtinMap p x)).trans
+    (by simp [mul_comm])
 
 /-- Given `δ : ℚ_[p]ˣ →ₜ* G` and a continuous homomorphism `φ : ℤ̂ →ₜ* G`, construct the
 continuous Galois character `σ ↦ δ(χ_cyc(σ)) * φ((unramifiedCoordinate σ)⁻¹)`, pulling back
-`ContinuousMonoidHom.padicGaloisCharacterOfZHat` to `G_{ℚ_p}`.
+`ContinuousMonoidHom.padicGaloisCharacterOfZHat` to `G_{ℚ_p}`. It corresponds to `δ` on lifts
+of `geometricArtinMap ℚ_[p] x` (and restricts to `δ.toWeilCharacter` on `W_{ℚ_p}`) when
+`φ zHat.gen = δ(p)`.
 
 This generalizes `ContinuousMonoidHom.padicGaloisCharacter` by taking the unramified factor
 `φ : ℤ̂ →ₜ* G` as an explicit input rather than building it by profiniteness. -/

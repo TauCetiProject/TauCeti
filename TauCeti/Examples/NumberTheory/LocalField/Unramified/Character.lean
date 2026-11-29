@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.ZMod.Basic
-public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Topology.Instances.ZMod
 public import TauCeti.NumberTheory.LocalField.Unramified.Character
 
@@ -44,9 +42,10 @@ private def matB : (Matrix (Fin 2) (Fin 2) (ZMod 3))ˣ where
   inv_val := by decide
 
 /-- **Pointwise products can fail to be characters over noncommutative coefficients.** Over
-`M₂(𝔽₃)`, for any nonarchimedean local field `K`, the pointwise product of the unramified
-characters sending a uniformizer to `!![1, 1; 0, 1]` and `!![1, 0; 1, 1]` is not a homomorphism
-on `Kˣ`, because these matrices do not commute. -/
+`M₂(𝔽₃)`, for any nonarchimedean local field `K`, there exist `a, b ∈ M₂(𝔽₃)ˣ` such that the
+pointwise product `x ↦ unramifiedCharacter K a x * unramifiedCharacter K b x` is not a group
+homomorphism on `Kˣ` (witnessed in the proof by the noncommuting matrices `!![1, 1; 0, 1]` and
+`!![1, 0; 1, 1]`). -/
 theorem exists_unramifiedCharacter_matrix_mul_not_monoidHom (K : Type*) [Field K]
     [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] :
     ∃ a b : (Matrix (Fin 2) (Fin 2) (ZMod 3))ˣ,

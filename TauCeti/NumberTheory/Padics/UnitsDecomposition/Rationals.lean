@@ -189,6 +189,16 @@ theorem padicUnitsEquivIntProd_symm_apply (z : Multiplicative ℤ × ℤ_[p]ˣ) 
     ContinuousMulEquiv.prodCongr_symm, ContinuousMulEquiv.prodCongr_apply]
   simp
 
+/-- If `x : ℚ_[p]ˣ` factors as `p ^ k * w` with `w ∈ ℤ_[p]ˣ`, then
+`padicUnitsEquivIntProd p x = (.ofAdd k, w)`. -/
+theorem padicUnitsEquivIntProd_eq_of_decomposition (x : ℚ_[p]ˣ) (k : ℤ) (w : ℤ_[p]ˣ)
+    (hx : (x : ℚ_[p]) = (p : ℚ_[p]) ^ k * ((w : ℤ_[p]) : ℚ_[p])) :
+    padicUnitsEquivIntProd p x = (.ofAdd k, w) := by
+  rw [← (padicUnitsEquivIntProd p).apply_symm_apply (.ofAdd k, w)]
+  congr 1
+  apply Units.ext
+  simpa [padicUnitsEquivIntProd_symm_apply] using hx
+
 end Splitting
 
 section UnitPart
@@ -241,12 +251,9 @@ theorem eq_padicPrimeUnit_zpow_mul_padicUnitPart (x : ℚ_[p]ˣ) :
 /-- **The unit part of `p ^ k u` is `u`.** In particular `x|x|` sends `p` to `1` and is the
 identity on `ℤ_pˣ`. -/
 theorem padicUnitPart_apply_of_eq {x : ℚ_[p]ˣ} {k : ℤ} {u : ℤ_[p]ˣ}
-    (hx : (x : ℚ_[p]) = (p : ℚ_[p]) ^ k * (u : ℤ_[p])) : padicUnitPart p x = u := by
-  have hp : (p : ℚ_[p]) ≠ 0 := Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero
-  have hv : (x : ℚ_[p]).valuation = k := _root_.Padic.valuation_eq_of_coe_eq_zpow_mul hx
-  refine Units.ext <| PadicInt.ext ?_
-  rw [coe_padicUnitPart_apply, hv, hx, zpow_neg]
-  field_simp
+    (hx : (x : ℚ_[p]) = (p : ℚ_[p]) ^ k * (u : ℤ_[p])) : padicUnitPart p x = u :=
+  (padicUnitsEquivIntProd_apply_snd x).symm.trans <|
+    congrArg Prod.snd (padicUnitsEquivIntProd_eq_of_decomposition p x k u hx)
 
 /-- `x|x|` sends `p` to `1`. -/
 @[simp]
@@ -265,14 +272,6 @@ variable (p) in
 theorem padicUnitPart_comp_padicIntUnitsInclusion :
     (padicUnitPart p).comp (padicIntUnitsInclusion p) = ContinuousMonoidHom.id ℤ_[p]ˣ :=
   ContinuousMonoidHom.ext padicUnitPart_padicIntUnitsInclusion
-
-/-- The `p`-adic valuation of `(p : ℚ_[p]) ^ n * u` (`n : ℤ`, `u ∈ ℤ_pˣ`) is `n`. -/
-@[simp]
-theorem valuation_p_zpow_mul_units (n : ℤ) (u : ℤ_[p]ˣ) :
-    ((p : ℚ_[p]) ^ n * ((u : ℤ_[p]) : ℚ_[p])).valuation = n :=
-  (_root_.Padic.valuation_p_zpow_mul (p := p) n (PadicInt.coe_ne_zero.2 u.ne_zero)).trans <| by
-    rw [PadicInt.valuation_coe, PadicInt.valuation_eq_zero_of_isUnit u.isUnit, Nat.cast_zero,
-      add_zero]
 
 variable (p) in
 /-- The `p`-adic valuation of `p ^ n * u` (`n : ℤ`, `u ∈ ℤ_pˣ`) is `n`. -/
@@ -304,16 +303,6 @@ end UnitPart
 section SplittingLemmas
 
 variable (p : ℕ) [Fact p.Prime]
-
-/-- If `x : ℚ_[p]ˣ` factors as `p ^ k * w` with `w ∈ ℤ_[p]ˣ`, then
-`padicUnitsEquivIntProd p x = (.ofAdd k, w)`. -/
-theorem padicUnitsEquivIntProd_eq_of_decomposition (x : ℚ_[p]ˣ) (k : ℤ) (w : ℤ_[p]ˣ)
-    (hx : (x : ℚ_[p]) = (p : ℚ_[p]) ^ k * ((w : ℤ_[p]) : ℚ_[p])) :
-    padicUnitsEquivIntProd p x = (.ofAdd k, w) := by
-  rw [← (padicUnitsEquivIntProd p).apply_symm_apply (.ofAdd k, w)]
-  congr 1
-  apply Units.ext
-  simpa [padicUnitsEquivIntProd_symm_apply] using hx
 
 /-- `padicUnitsEquivIntProd p` sends `p` to `(.ofAdd 1, 1)`. -/
 @[simp]

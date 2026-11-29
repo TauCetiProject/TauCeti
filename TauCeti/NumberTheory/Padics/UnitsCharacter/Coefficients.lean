@@ -11,15 +11,8 @@ public import TauCeti.NumberTheory.Padics.UnitsCharacter.Basic
 /-!
 # Coefficient-valued continuous characters of `ℚ_pˣ`
 
-For a prime `p` and a topological monoid `Λ`, a continuous character of `ℚ_pˣ` with values in `Λ`
-is a continuous homomorphism `δ : ℚ_[p]ˣ →ₜ* Λˣ` (`TauCeti.PadicUnitsCharacter p Λ`).
-
-Using `TauCeti.padicUnitsCharacterEquiv p Λˣ`, when `Λ` is a commutative topological monoid with
-continuous multiplication, `TauCeti.PadicUnitsCharacter p Λ` decomposes as
-`Λˣ × (ℤ_[p]ˣ →ₜ* Λˣ)` via `δ ↦ (δ(p), δ|_{ℤ_pˣ})`.
-
-This file also constructs additional canonical characters of `ℚ_[p]ˣ` complementing
-`TauCeti.padicUnitPart` and `TauCeti.unramifiedCharacter`:
+This file constructs canonical `TauCeti.PadicUnitsCharacter p Λ` characters of `ℚ_[p]ˣ`
+complementing `TauCeti.padicUnitPart` and `TauCeti.unramifiedCharacter`:
 
 * `TauCeti.padicModPCyclotomicCharacter p`: the mod-`p` character `ω : ℚ_[p]ˣ →ₜ* (ZMod p)ˣ`,
   obtained by reducing `TauCeti.padicUnitPart p` modulo `p`.
@@ -28,7 +21,6 @@ This file also constructs additional canonical characters of `ℚ_[p]ˣ` complem
 
 ## Main definitions
 
-* `TauCeti.PadicUnitsCharacter`: the type `ℚ_[p]ˣ →ₜ* Λˣ` of continuous `Λ`-valued characters.
 * `TauCeti.padicModPCyclotomicCharacter`, `TauCeti.padicAlgebraMapCharacter`: the mod-`p`
   cyclotomic character `ω` and the algebra-map character `x ↦ x`.
 
@@ -51,18 +43,6 @@ public section
 noncomputable section
 
 namespace TauCeti
-
-section CharacterGroup
-
-variable (p : ℕ) [Fact p.Prime]
-
-/-- The type `T̂(Λ)` of continuous characters `ℚ_[p]ˣ →ₜ* Λˣ` with values in a topological monoid
-`Λ`. When `Λ` is commutative with continuous multiplication, Mathlib's `ContinuousMonoidHom`
-instance makes `PadicUnitsCharacter p Λ` a commutative group under pointwise multiplication. -/
-abbrev PadicUnitsCharacter (Λ : Type*) [Monoid Λ] [TopologicalSpace Λ] : Type _ :=
-  ℚ_[p]ˣ →ₜ* Λˣ
-
-end CharacterGroup
 
 section CanonicalCharacters
 

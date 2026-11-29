@@ -33,8 +33,9 @@ all characters; for an arbitrary target group, the pointwise product of two unra
 
 ## Main definitions
 
+* `TauCeti.PadicUnitsCharacter p Λ`: the type `ℚ_[p]ˣ →ₜ* Λˣ` of continuous `Λ`-valued characters.
 * `TauCeti.padicUnitsCharacterEquiv p G`: the splitting
-  `(ℚ_pˣ →ₜ* G) ≃* G × (ℤ_pˣ →ₜ* G)`, `δ ↦ (δ(p), δ|_{ℤ_pˣ})`.
+  `(ℚ_[p]ˣ →ₜ* G) ≃* G × (ℤ_[p]ˣ →ₜ* G)`, `δ ↦ (δ(p), δ|_{ℤ_[p]ˣ})`.
 
 ## Main results
 
@@ -71,6 +72,18 @@ theorem eq_unramifiedCharacter_mul_comp_padicUnitPart (δ : ℚ_[p]ˣ →ₜ* G)
 end ContinuousMonoidHom
 
 namespace TauCeti
+
+section CharacterGroup
+
+variable (p : ℕ) [Fact p.Prime]
+
+/-- The type `T̂(Λ)` of continuous characters `ℚ_[p]ˣ →ₜ* Λˣ` with values in a topological monoid
+`Λ`. When `Λ` is commutative with continuous multiplication, Mathlib's `ContinuousMonoidHom`
+instance makes `PadicUnitsCharacter p Λ` a commutative group under pointwise multiplication. -/
+abbrev PadicUnitsCharacter (Λ : Type*) [Monoid Λ] [TopologicalSpace Λ] : Type _ :=
+  ℚ_[p]ˣ →ₜ* Λˣ
+
+end CharacterGroup
 
 variable {p : ℕ} [Fact p.Prime] {G : Type*} [CommGroup G] [TopologicalSpace G] [ContinuousMul G]
 

@@ -12,13 +12,13 @@ public import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
 # Unitary continuous characters of `ℚ_pˣ`
 
 A continuous character `δ : ℚ_[p]ˣ →ₜ* Lˣ` with values in a valuated field `L` is **unitary**
-(`TauCeti.PadicUnitsCharacter.IsUnitary`) when `valuation L (δ (padicPrimeUnit p) : L) = 1`. When
-`L` is a nonarchimedean local field, every continuous homomorphism from a compact monoid into `Lˣ`
-takes values of valuation `1` by `ContinuousMonoidHom.valuation_apply_eq_one`, so in particular
-`δ` maps `ℤ_[p]ˣ` into units of valuation `1`
+(`TauCeti.PadicUnitsCharacter.IsUnitary`) when `valuation L (δ x : L) = 1` for every `x ∈ ℚ_[p]ˣ`.
+When `L` is a nonarchimedean local field, every continuous homomorphism from a compact monoid into
+`Lˣ` takes values of valuation `1` by `ContinuousMonoidHom.valuation_apply_eq_one`, so in
+particular `δ` maps `ℤ_[p]ˣ` into units of valuation `1`
 (`TauCeti.PadicUnitsCharacter.valuation_apply_padicIntUnitsInclusion_eq_one`), and `δ` is unitary
-if and only if `valuation L (δ x : L) = 1` for all `x ∈ ℚ_[p]ˣ`
-(`TauCeti.PadicUnitsCharacter.isUnitary_iff_forall_valuation_eq_one`).
+if and only if `valuation L (δ (padicPrimeUnit p) : L) = 1`
+(`TauCeti.PadicUnitsCharacter.isUnitary_iff_valuation_padicPrimeUnit_eq_one`).
 
 On the other hand, the algebra-map character `padicAlgebraMapCharacter p L h` into any
 nonarchimedean local field `L` equipped with a continuous `ℚ_[p]`-algebra structure is not unitary
@@ -27,17 +27,17 @@ nonarchimedean local field `L` equipped with a continuous `ℚ_[p]`-algebra stru
 ## Main definitions
 
 * `TauCeti.PadicUnitsCharacter.IsUnitary`: unitarity predicate
-  `valuation L (δ (padicPrimeUnit p) : L) = 1`.
+  `∀ x : ℚ_[p]ˣ, valuation L (δ x : L) = 1`.
 
 ## Main results
 
-* `TauCeti.PadicUnitsCharacter.isUnitary_iff_valuation_padicPrimeUnit_eq_one`,
+* `TauCeti.PadicUnitsCharacter.isUnitary_iff_forall_valuation_eq_one`,
   `TauCeti.PadicUnitsCharacter.isUnitary_one`, `TauCeti.PadicUnitsCharacter.isUnitary_mul`,
   `TauCeti.PadicUnitsCharacter.isUnitary_inv`: basic properties of unitary characters.
 * `TauCeti.PadicUnitsCharacter.valuation_apply_padicIntUnitsInclusion_eq_one`: `δ(ℤ_[p]ˣ)` has
   valuation `1` in any nonarchimedean local field.
-* `TauCeti.PadicUnitsCharacter.isUnitary_iff_forall_valuation_eq_one`: characterization of unitarity
-  on all of `ℚ_[p]ˣ`.
+* `TauCeti.PadicUnitsCharacter.isUnitary_iff_valuation_padicPrimeUnit_eq_one`: characterization of
+  unitarity by `v_L(δ(p)) = 1` for a nonarchimedean local field `L`.
 * `TauCeti.not_isUnitary_padicAlgebraMapCharacter`: `x ↦ algebraMap ℚ_[p] L x` is not unitary.
 -/
 
@@ -55,16 +55,15 @@ variable {p : ℕ} [Fact p.Prime]
 variable {L : Type*} [Field L] [ValuativeRel L] [TopologicalSpace L]
 
 /-- A continuous character `δ : ℚ_[p]ˣ →ₜ* Lˣ` with values in a valuated field `L` is
-**unitary** if `v_L(δ(p)) = 1`. When `L` is a nonarchimedean local field, `δ(ℤ_[p]ˣ)`
-automatically lies in `U(L, 0)`, so this is equivalent to `v_L(δ(x)) = 1` for all `x ∈ ℚ_[p]ˣ`
-(`isUnitary_iff_forall_valuation_eq_one`). -/
+**unitary** if `v_L(δ(x)) = 1` for every `x ∈ ℚ_[p]ˣ`. When `L` is a nonarchimedean local field,
+`δ(ℤ_[p]ˣ)` automatically lies in `U(L, 0)`, so this is equivalent to `v_L(δ(p)) = 1`
+(`isUnitary_iff_valuation_padicPrimeUnit_eq_one`). -/
 def PadicUnitsCharacter.IsUnitary (δ : PadicUnitsCharacter p L) : Prop :=
-  valuation L (δ (padicPrimeUnit p) : L) = 1
+  ∀ x : ℚ_[p]ˣ, valuation L (δ x : L) = 1
 
-/-- Unfolding `δ.IsUnitary` as `valuation L (δ (padicPrimeUnit p) : L) = 1`. -/
-theorem PadicUnitsCharacter.isUnitary_iff_valuation_padicPrimeUnit_eq_one
-    (δ : PadicUnitsCharacter p L) :
-    δ.IsUnitary ↔ valuation L (δ (padicPrimeUnit p) : L) = 1 :=
+/-- Unfolding `δ.IsUnitary` as `∀ x : ℚ_[p]ˣ, valuation L (δ x : L) = 1`. -/
+theorem PadicUnitsCharacter.isUnitary_iff_forall_valuation_eq_one (δ : PadicUnitsCharacter p L) :
+    δ.IsUnitary ↔ ∀ x : ℚ_[p]ˣ, valuation L (δ x : L) = 1 :=
   Iff.rfl
 
 /-- The trivial character is unitary. -/
@@ -74,15 +73,14 @@ theorem PadicUnitsCharacter.isUnitary_one : (1 : PadicUnitsCharacter p L).IsUnit
 
 /-- The product of two unitary characters is unitary. -/
 theorem PadicUnitsCharacter.isUnitary_mul [ContinuousMul L] {δ₁ δ₂ : PadicUnitsCharacter p L}
-    (h₁ : δ₁.IsUnitary) (h₂ : δ₂.IsUnitary) : (δ₁ * δ₂).IsUnitary := by
-  simp only [IsUnitary, ContinuousMonoidHom.mul_apply, Units.val_mul, map_mul]
-  rw [h₁, h₂, mul_one]
+    (h₁ : δ₁.IsUnitary) (h₂ : δ₂.IsUnitary) : (δ₁ * δ₂).IsUnitary := fun x ↦ by
+  simp only [ContinuousMonoidHom.mul_apply, Units.val_mul, map_mul]
+  rw [h₁ x, h₂ x, mul_one]
 
 /-- The inverse of a unitary character is unitary. -/
 theorem PadicUnitsCharacter.isUnitary_inv [ContinuousMul L] {δ : PadicUnitsCharacter p L}
-    (h : δ.IsUnitary) : δ⁻¹.IsUnitary := by
-  rw [IsUnitary, show (δ⁻¹ (padicPrimeUnit p) : Lˣ) = (δ (padicPrimeUnit p))⁻¹ from rfl,
-    Units.val_inv_eq_inv_val, map_inv₀, h, inv_one]
+    (h : δ.IsUnitary) : δ⁻¹.IsUnitary := fun x ↦ by
+  rw [show (δ⁻¹ x : Lˣ) = (δ x)⁻¹ from rfl, Units.val_inv_eq_inv_val, map_inv₀, h x, inv_one]
 
 end UnitaryBasic
 
@@ -104,10 +102,12 @@ theorem PadicUnitsCharacter.valuation_apply_padicIntUnitsInclusion_eq_one
     valuation L (δ (padicIntUnitsInclusion p u) : L) = 1 :=
   (δ.comp (padicIntUnitsInclusion p)).valuation_apply_eq_one u
 
-/-- `δ : ℚ_[p]ˣ →ₜ* Lˣ` is unitary if and only if every value `δ(x)` has valuation `1` in `L`. -/
-theorem PadicUnitsCharacter.isUnitary_iff_forall_valuation_eq_one (δ : PadicUnitsCharacter p L) :
-    δ.IsUnitary ↔ ∀ x : ℚ_[p]ˣ, valuation L (δ x : L) = 1 := by
-  refine ⟨fun h x ↦ (normalizedValuation_eq_one_iff _).mp ?_, fun h ↦ h (padicPrimeUnit p)⟩
+/-- For a nonarchimedean local field `L`, `δ : ℚ_[p]ˣ →ₜ* Lˣ` is unitary if and only if
+`valuation L (δ (padicPrimeUnit p) : L) = 1`. -/
+theorem PadicUnitsCharacter.isUnitary_iff_valuation_padicPrimeUnit_eq_one
+    (δ : PadicUnitsCharacter p L) :
+    δ.IsUnitary ↔ valuation L (δ (padicPrimeUnit p) : L) = 1 := by
+  refine ⟨fun h ↦ h (padicPrimeUnit p), fun h x ↦ (normalizedValuation_eq_one_iff _).mp ?_⟩
   have hhom : (normalizedValuation L).comp δ.toMonoidHom = 1 :=
     padicUnits_hom_ext ((normalizedValuation_eq_one_iff _).mpr h) fun u ↦
       (normalizedValuation_eq_one_iff _).mpr (δ.valuation_apply_padicIntUnitsInclusion_eq_one u)
@@ -120,7 +120,8 @@ theorem not_isUnitary_padicAlgebraMapCharacter (p : ℕ) [Fact p.Prime] (L : Typ
     [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L] [Algebra ℚ_[p] L]
     (h : Continuous (algebraMap ℚ_[p] L)) :
     ¬ (padicAlgebraMapCharacter p L h).IsUnitary := by
-  rw [PadicUnitsCharacter.IsUnitary, coe_padicAlgebraMapCharacter_padicPrimeUnit]
+  rw [PadicUnitsCharacter.isUnitary_iff_valuation_padicPrimeUnit_eq_one,
+    coe_padicAlgebraMapCharacter_padicPrimeUnit]
   have : ValuativeExtension ℚ_[p] L := ValuativeExtension.of_continuous_algebraMap h
   have hlt : valuation L (p : L) < 1 := by
     rw [← map_natCast (algebraMap ℚ_[p] L) p, ValuativeExtension.valuation_algebraMap_lt_one_iff]

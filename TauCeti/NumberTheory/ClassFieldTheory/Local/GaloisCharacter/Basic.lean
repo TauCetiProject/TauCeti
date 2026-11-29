@@ -11,18 +11,18 @@ public import TauCeti.NumberTheory.LocalField.Unramified.Character
 /-!
 # Unramified characters of `Kˣ` as Galois characters
 
-Local class field theory, normalized so that a uniformizer corresponds to a geometric Frobenius
-(`TauCeti.ClassFieldTheory.geometricArtinMap`), lets one read a continuous character `δ` of `Kˣ`
-as a character of the Galois group: a character `ψ` of `G_K^ab` *corresponds* to `δ` when
-`ψ(Art_geo(x)) = δ(x)` for every `x ∈ Kˣ`.
+Under local class field theory normalized so that a uniformizer maps to a geometric Frobenius
+(`TauCeti.ClassFieldTheory.geometricArtinMap`), a homomorphism `ψ : G_K^ab →* G` *corresponds* to
+a character `δ : Kˣ →* G` when `ψ (geometricArtinMap K x) = δ x` for every `x ∈ Kˣ`. Continuous
+realization of `δ` as a Galois character is conditional (for instance, on extending `n ↦ δ(π)^n`
+continuously from `ℤ` to `ℤ̂`, or taking values in a profinite target); for the `ℚ_p` extension
+criteria, see `TauCeti.NumberTheory.ClassFieldTheory.Local.GaloisCharacter.PadicAbelianization`
+and `TauCeti.NumberTheory.ClassFieldTheory.Local.GaloisCharacter.Padic`.
 
 For a nonarchimedean local field `K`, a homomorphism `ψ : G_K^ab →* G` corresponds to the
 unramified character `μ_a : x ↦ a ^ v_K(x)` (`TauCeti.unramifiedCharacter`) exactly when `ψ` is
 trivial on inertia and sends every geometric Frobenius lift to `a`
 (`TauCeti.ClassFieldTheory.comp_geometricArtinMap_eq_unramifiedCharacter_iff`).
-
-For the `ℚ_p`-specific abelianized Galois character construction, see
-`TauCeti.NumberTheory.ClassFieldTheory.Local.GaloisCharacter.PadicAbelianization`.
 
 ## Main results
 

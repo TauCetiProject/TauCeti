@@ -273,11 +273,10 @@ theorem modPLocalCyclotomicCharacter_weilToAbsolute_eq_toWeilCharacter_padicModP
     (w : WeilGroup ℚ_[p]) :
     modPLocalCyclotomicCharacter p ℚ_[p] (weilToAbsolute ℚ_[p] w) =
       (padicModPCyclotomicCharacter p).toWeilCharacter w := by
-  apply Units.ext
-  rw [ContinuousMonoidHom.padic_toWeilCharacter_apply,
-    padicModPCyclotomicCharacter_padicPrimeUnit, one_zpow, one_mul,
-    coe_padicModPCyclotomicCharacter_padicIntUnitsInclusion,
-    coe_modPLocalCyclotomicCharacter_apply]
+  have h := congrArg PadicInt.unitsToZMod
+    (continuousLocalCyclotomicCharacter_weilToAbsolute_eq_toWeilCharacter_padicUnitPart p w)
+  simpa [modPLocalCyclotomicCharacter_eq, padicModPCyclotomicCharacter_eq,
+    ContinuousMonoidHom.toWeilCharacter_apply] using h
 
 /-- The unique continuous Galois extension of `padicModPCyclotomicCharacter p` (`ω`) is
 `modPLocalCyclotomicCharacter p ℚ_[p]`. -/

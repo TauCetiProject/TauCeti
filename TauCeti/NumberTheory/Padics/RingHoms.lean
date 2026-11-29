@@ -639,12 +639,10 @@ theorem unitsMap_comp_unitsToZModPow {n : ℕ} (h : p ∣ p ^ n) :
 /-- Reduction modulo `p` on the units of `ℤ_[p]` is surjective: every unit of `ZMod p` lifts to
 a unit of `ℤ_[p]`. -/
 theorem unitsToZMod_surjective :
-    Function.Surjective (unitsToZMod (p := p)) := by
-  have : NeZero (p ^ 1) := ⟨pow_ne_zero 1 hp.out.ne_zero⟩
-  have hcomp : ZMod.unitsMap (by simp : p ∣ p ^ 1) ∘ unitsToZModPow (p := p) 1 = unitsToZMod :=
-    funext (unitsMap_unitsToZModPow_eq_unitsToZMod (by simp))
-  simpa [← hcomp] using
-    (ZMod.unitsMap_surjective (by simp : p ∣ p ^ 1)).comp (unitsToZModPow_surjective (p := p) 1)
+    Function.Surjective (unitsToZMod (p := p)) := fun y ↦ by
+  obtain ⟨u, hu⟩ := IsLocalRing.surjective_units_map_of_local_ringHom toZMod
+    (ZMod.ringHom_surjective _) (IsLocalHom.of_surjective _ (ZMod.ringHom_surjective _)) y
+  exact ⟨u, Units.ext <| by simpa [coe_unitsToZMod_apply] using congrArg Units.val hu⟩
 
 /-- Truncation modulo `p ^ 0 = 1` sends every unit to `1`. -/
 theorem unitsToZModPow_zero_apply (u : ℤ_[p]ˣ) : unitsToZModPow 0 u = 1 := by
@@ -683,14 +681,15 @@ namespace RingHom
 theorem eq_castHom_comp_toZMod {p : ℕ} [Fact p.Prime] {k : Type*} [Ring k] [CharP k p]
     (f : ℤ_[p] →+* k) :
     f = (ZMod.castHom (dvd_refl p) k).comp PadicInt.toZMod := by
-  ext x
-  obtain ⟨y, hy⟩ : ∃ y, x - (ZMod.cast (PadicInt.toZMod x) : ℤ_[p]) = p * y := by
-    have := PadicInt.toZMod_spec x
-    rwa [PadicInt.maximalIdeal_eq_span_p, Ideal.mem_span_singleton] at this
-  have hsub : f (x - (ZMod.cast (PadicInt.toZMod x) : ℤ_[p])) = 0 := by
-    rw [hy, map_mul, map_natCast, CharP.cast_eq_zero, zero_mul]
-  rw [map_sub, sub_eq_zero, ZMod.cast_eq_val, map_natCast] at hsub
-  simpa [ZMod.castHom_apply, ZMod.cast_eq_val] using hsub
+  have hker : RingHom.ker (PadicInt.toZMod : ℤ_[p] →+* ZMod p) ≤ RingHom.ker f := by
+    rw [PadicInt.ker_toZMod, PadicInt.maximalIdeal_eq_span_p, Ideal.span_singleton_le_iff_mem,
+      RingHom.mem_ker, map_natCast, CharP.cast_eq_zero]
+  have hl := RingHom.liftOfSurjective_comp PadicInt.toZMod
+    (ZMod.ringHom_surjective PadicInt.toZMod) ⟨f, hker⟩
+  rw [Subsingleton.elim
+    ((PadicInt.toZMod.liftOfSurjective (ZMod.ringHom_surjective PadicInt.toZMod)) ⟨f, hker⟩)
+    (ZMod.castHom (dvd_refl p) k)] at hl
+  exact hl.symm
 
 /-- Any ring homomorphism `ℤ_[p] →+* k` into a topological ring of characteristic `p` is
 continuous, because it factors through `PadicInt.toZMod` (`RingHom.eq_castHom_comp_toZMod`). -/
