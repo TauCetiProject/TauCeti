@@ -56,9 +56,9 @@ private theorem exists_finset_card_eq_card_sub_card_lt_hammingMinDist (hC : C.No
 
 /-- **The Singleton bound.** A code `C` of length `n` with at least two words and minimum
 distance `d` over an alphabet of `q` letters has `|C| ≤ q ^ (n - d + 1)`. -/
-theorem natCard_le_pow_card_sub_hammingMinDist_add_one {α : Type*} [Fintype α] [DecidableEq α]
+theorem natCard_le_pow_card_sub_hammingMinDist_add_one {α : Type*} [Finite α] [DecidableEq α]
     (C : Set (ι → α)) (hC : C.Nontrivial) :
-    Nat.card C ≤ Fintype.card α ^ (Fintype.card ι - C.hammingMinDist + 1) := by
+    Nat.card C ≤ Nat.card α ^ (Fintype.card ι - C.hammingMinDist + 1) := by
   obtain ⟨s, hs, hsc⟩ := exists_finset_card_eq_card_sub_card_lt_hammingMinDist hC
   simpa [hs] using C.natCard_le_prod_of_card_sub_card_lt_hammingMinDist s hsc
 
@@ -82,14 +82,14 @@ theorem finrank_add_hammingMinDist_le {R ι : Type*} [Semiring R] [StrongRankCon
   -- Restriction to `n - d + 1` retained coordinates is an injective linear map on `C`.
   have hdn : (C : Set (ι → R)).hammingMinDist ≤ Fintype.card ι := hammingMinDist_le_card
   obtain ⟨s, hs, hsc⟩ := exists_finset_card_eq_card_sub_card_lt_hammingMinDist hC
+  have hinj : Function.Injective ((LinearMap.funLeft R R ((↑) : s → ι)).domRestrict C) :=
+    fun x y hxy ↦ Subtype.ext <|
+      (C : Set (ι → R)).injOn_restrict_of_card_sub_card_lt_hammingMinDist s hsc
+        x.property y.property <|
+        funext fun i ↦ by
+          simpa [LinearMap.domRestrict_apply, LinearMap.funLeft_apply] using congr_fun hxy i
   have hk : Module.finrank R C ≤ #s :=
-    (LinearMap.finrank_le_finrank_of_injective
-      (f := (LinearMap.funLeft R R ((↑) : s → ι)).domRestrict C)
-      -- This map is `(C : Set (ι → R)).domRestrict s.restrict` by definition
-      -- (`LinearMap.funLeft_apply`), so the injectivity on `C` applies directly.
-      (injOn_iff_injective.1
-        ((C : Set (ι → R)).injOn_restrict_of_card_sub_card_lt_hammingMinDist s hsc))).trans_eq
-      (by simp)
+    (LinearMap.finrank_le_finrank_of_injective hinj).trans_eq (by simp)
   omega
 
 end TauCeti
