@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Examples.Dynamics.Ergodic.MeasureEntropy.Bernoulli
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Generator
+import TauCeti.MeasureTheory.Constructions.FullShift.Shift
 import TauCeti.Probability.Ergodic.Bernoulli.Shift
 
 /-!
@@ -31,13 +32,6 @@ open scoped ENNReal
 
 namespace TauCeti.MeasureEntropyExamples
 
-/-- The labels `x ↦ x k` of the shifted coordinate label are the coordinates. -/
-theorem coordZero_shift_iterate (k : ℕ) (x : ℕ → Bool) :
-    coordZero ((shift Bool)^[k] x) = x k := by
-  have h := congrFun (congrFun (iteratedPartitionLabel_shift_coordZero (k + 1)) x)
-    (Fin.last k)
-  rwa [iteratedPartitionLabel_apply] at h
-
 /-- **Check.** On one-sided paths the coordinate label is a one-sided generator of the shift, for
 every measure: the shifted labels generate the product σ-algebra. -/
 theorem coordZero_isGenerator (μ : Measure (ℕ → Bool)) (s : Set (ℕ → Bool))
@@ -48,7 +42,7 @@ theorem coordZero_isGenerator (μ : Measure (ℕ → Bool)) (s : Set (ℕ → Bo
   refine ⟨s, ?_, Filter.Eventually.of_forall fun _ ↦ Iff.rfl⟩
   refine (iSup_le fun k ↦ le_iSup_of_le k ?_ : MeasurableSpace.pi ≤ _) s hs
   rw [show (fun x ↦ coordZero ((shift Bool)^[k] x)) = fun x ↦ x k from
-    funext (coordZero_shift_iterate k)]
+    funext fun x ↦ by simp]
 
 /-- **Check.** The fair Bernoulli shift has entropy `log 2`: the coordinate label is a one-sided
 generator of rate `log 2`. -/
@@ -63,22 +57,6 @@ theorem measureEntropy_fairBernoulli :
 
 variable {α : Type*} [MeasurableSpace α]
 
-/-- The i.i.d. law of a Dirac mass is the Dirac mass at the constant path. -/
-theorem infinitePi_dirac_const (a : α) :
-    Measure.infinitePi (fun _ : ℤ ↦ Measure.dirac a) = Measure.dirac fun _ ↦ a :=
-  Measure.infinitePi_dirac _
-
-/-- The two-sided shift preserves the i.i.d. law of a Dirac mass. -/
-theorem measurePreserving_shift_infinitePi_dirac (a : α) :
-    MeasurePreserving (SymbolicDynamics.FullShift.shift (1 : ℤ))
-      (Measure.infinitePi fun _ : ℤ ↦ Measure.dirac a)
-      (Measure.infinitePi fun _ : ℤ ↦ Measure.dirac a) := by
-  have hm : Measurable (SymbolicDynamics.FullShift.shift (1 : ℤ) : (ℤ → α) → ℤ → α) :=
-    measurable_pi_iff.2 fun _ ↦ measurable_pi_apply _
-  refine ⟨hm, ?_⟩
-  rw [infinitePi_dirac_const, Measure.map_dirac' hm]
-  rfl
-
 /-- **Check.** For the i.i.d. law of a Dirac mass, the coordinate label `x ↦ x 0` is a one-sided
 generator of the two-sided shift: every measurable set agrees almost everywhere with `∅` or
 `univ`. -/
@@ -87,7 +65,7 @@ theorem coordZero_isGenerator_infinitePi_dirac (a : α) (s : Set (ℤ → α)) (
       (fun x ↦ (SymbolicDynamics.FullShift.shift (1 : ℤ))^[k] x 0)
         (inferInstance : MeasurableSpace α)] t ∧
       s =ᵐ[Measure.infinitePi fun _ : ℤ ↦ Measure.dirac a] t := by
-  rw [infinitePi_dirac_const]
+  rw [Measure.infinitePi_dirac]
   have hbot : (⊥ : MeasurableSpace (ℤ → α)) ≤ ⨆ k : ℕ, MeasurableSpace.comap
       (fun x ↦ (SymbolicDynamics.FullShift.shift (1 : ℤ))^[k] x 0)
         (inferInstance : MeasurableSpace α) := bot_le
@@ -103,7 +81,7 @@ theorem coordZero_isGenerator_infinitePi_dirac (a : α) (s : Set (ℤ → α)) (
 theorem measureEntropy_shift_infinitePi_dirac (a : α) :
     measureEntropy (Measure.infinitePi fun _ : ℤ ↦ Measure.dirac a)
       (SymbolicDynamics.FullShift.shift (1 : ℤ)) = 0 := by
-  rw [infinitePi_dirac_const]
+  rw [Measure.infinitePi_dirac]
   exact measureEntropy_dirac _ _
 
 /-- **Check.** For a countable alphabet, the Kolmogorov–Sinai theorem applied to the one-sided
@@ -117,7 +95,8 @@ theorem partitionEntropyRate_shift_infinitePi_dirac [Countable α] [MeasurableSi
       (fun x : ℤ → α ↦ x 0) ≠ ∞ := by
     simp [countablePartitionEntropy_dirac]
   rw [← measureEntropy_eq_partitionEntropyRate_of_generator
-    (measurePreserving_shift_infinitePi_dirac a) (measurable_pi_apply 0) hH
+    (SymbolicDynamics.FullShift.measurePreserving_shift (Measure.dirac a) 1)
+    (measurable_pi_apply 0) hH
     (coordZero_isGenerator_infinitePi_dirac a), measureEntropy_shift_infinitePi_dirac]
 
 end TauCeti.MeasureEntropyExamples
