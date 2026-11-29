@@ -185,9 +185,11 @@ private theorem etaQuotientMultiplier_eq_symb_of_odd {N : ℕ} {r : ℕ → ℤ}
     etaQuotientMultiplier N r ⟨γ, hγ⟩ = symb N r k (γ 1 1) := by
   obtain ⟨v, hv⟩ := hdo
   -- The exponents sum to `k (12 v)` modulo `24`, and `e(12 v k / 24) = χ₄(d) ^ k = (-1 / d) ^ k`.
+  have hexp : (∑ δ ∈ N.divisors, r δ) * (3 * γ 1 1 - 3) = k * (12 * v) := by
+    rw [hk, hv]
+    ring
   have hsum : etaQuotientMultiplierExp N r (γ 0 0) (γ 0 1) (γ 1 1) t ≡ k * (12 * v) [ZMOD 24] := by
-    simpa only [show (∑ δ ∈ N.divisors, r δ) * (3 * γ 1 1 - 3) = k * (12 * v) by
-      rw [hk, hv]; ring] using etaQuotientMultiplierExp_modEq h24 h24' (γ 0 0) (γ 0 1) (γ 1 1) t
+    simpa only [hexp] using etaQuotientMultiplierExp_modEq h24 h24' (γ 0 0) (γ 0 1) (γ 1 1) t
   rw [etaQuotientMultiplier_eq_prod_kroneckerSym_mul_e24_of_odd_d r hγ ht ⟨v, hv⟩,
     e24_congr hsum, e24_mul, e24_twelve_mul_eq_χ₄, prod_kroneckerSym_div_left hk γ ht ht0, symb,
     kroneckerSym_neg_one_left_of_odd ⟨v, hv⟩, hv, mul_comm]

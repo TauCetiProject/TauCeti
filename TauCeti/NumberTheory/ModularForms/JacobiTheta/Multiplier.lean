@@ -190,9 +190,10 @@ theorem thetaAutomorphyFactor_sq_of_mem_Gamma0 {γ : SL(2, ℤ)} (hγ : γ ∈ G
 theorem norm_thetaAutomorphyFactor_of_mem_Gamma0 {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma0 4) (z : ℍ) :
     ‖thetaAutomorphyFactor γ z‖ = √‖(γ 1 0 : ℂ) * z + γ 1 1‖ := by
   have hdo : Odd (γ 1 1) := odd_apply_one_one_of_mem_Gamma0 (by decide : Even 4) hγ
+  have hχ_sq_eq : (ZMod.χ₄ (γ 1 1) : ℂ) ^ 2 = 1 := by
+    exact_mod_cast ZMod.χ₄_intCast_sq hdo
   have hχ_sq : ‖(ZMod.χ₄ (γ 1 1) : ℂ)‖ ^ 2 = 1 := by
-    rw [← norm_pow, show (ZMod.χ₄ (γ 1 1) : ℂ) ^ 2 = 1 from by
-      exact_mod_cast ZMod.χ₄_intCast_sq hdo, norm_one]
+    rw [← norm_pow, hχ_sq_eq, norm_one]
   have hχ : ‖(ZMod.χ₄ (γ 1 1) : ℂ)‖ = 1 :=
     (sq_eq_one_iff.mp hχ_sq).resolve_right (by linarith [norm_nonneg (ZMod.χ₄ (γ 1 1) : ℂ)])
   rw [← Real.sqrt_sq (norm_nonneg _), ← norm_pow, thetaAutomorphyFactor_sq_of_mem_Gamma0 hγ z,

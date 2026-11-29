@@ -23,6 +23,7 @@ zeros of `χ₈`, and the formula `χ₈ a = (-1) ^ ((a² - 1) / 8)` for odd int
 * `ZMod.χ₄_two_mul_add_one`: `χ₄ (2 v + 1) = (-1) ^ v`.
 * `ZMod.χ₄_natCast_eq_neg_of_dvd_add`, `ZMod.χ₈_natCast_eq_of_dvd_add`: the same statements for
   natural numbers `b`, `b'` with `4 ∣ b + b'`, respectively `8 ∣ b + b'`.
+* `ZMod.χ₈_natAbs`: `χ₈ |b| = χ₈ b` for `b : ℤ`.
 * `ZMod.χ₄_intCast_sq`, `ZMod.χ₄_natCast_mul_self`: `χ₄ a ^ 2 = 1` for odd `a`.
 * `ZMod.int_mul_χ₄_modEq_one`: sign-normalizing an odd integer gives `1` modulo `4`.
 * `ZMod.χ₈_intCast_eq_zero_iff`: `χ₈ a = 0` exactly when `a` is even.
@@ -50,6 +51,12 @@ theorem χ₄_natCast_eq_neg_of_dvd_add {b b' : ℕ} (h : 4 ∣ b + b') : χ₄ 
 /-- If `8 ∣ b + b'`, then `χ₈ b' = χ₈ b`, since `χ₈` is even. -/
 theorem χ₈_natCast_eq_of_dvd_add {b b' : ℕ} (h : 8 ∣ b + b') : χ₈ b' = χ₈ b := by
   rw [natCast_eq_neg_of_dvd_add h, χ₈_neg]
+
+/-- Since `χ₈` is even, `χ₈ |b| = χ₈ b` for every integer `b`. -/
+theorem χ₈_natAbs (b : ℤ) : χ₈ (b.natAbs : ZMod 8) = χ₈ b := by
+  rcases Int.natAbs_eq b with h | h
+  · rw [← Int.cast_natCast, ← h]
+  · rw [← Int.cast_natCast, ← neg_eq_iff_eq_neg.mpr h, Int.cast_neg, χ₈_neg]
 
 /-- The first supplement at `2 v + 1`: `χ₄ (2 v + 1) = (-1) ^ v`. -/
 theorem χ₄_two_mul_add_one (v : ℕ) : χ₄ ((2 * v + 1 : ℕ) : ZMod 4) = (-1) ^ v := by

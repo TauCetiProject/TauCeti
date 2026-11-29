@@ -364,11 +364,6 @@ private theorem ne_neg_one_of_modEq_four {D : ℤ} (hD : D ≡ 0 [ZMOD 4] ∨ D 
   rintro rfl
   rcases hD with h | h <;> revert h <;> decide
 
-private theorem χ₈_natAbs (b : ℤ) : χ₈ (b.natAbs : ZMod 8) = χ₈ b := by
-  rcases Int.natAbs_eq b with h | h
-  · rw [← Int.cast_natCast, ← h]
-  · rw [← Int.cast_natCast, ← neg_eq_iff_eq_neg.mpr h, Int.cast_neg, χ₈_neg]
-
 /-- For `D ≡ 1 (mod 4)`, the Kronecker symbol `(D / n)` is the Jacobi symbol `J(n | |D|)`, for every
 integer `n`. At odd `n > 0` this is quadratic reciprocity, at `n = 2` the supplementary law
 `χ₈ D = J(2 | |D|)`, and at `n = -1` the supplementary law `sign D = J(-1 | |D|)`. In particular
