@@ -13,6 +13,7 @@ public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 public import TauCeti.Order.Lattice.Submodular
 
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
+import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.LinearAlgebra.Pi
 import TauCeti.Data.Finset.Basic
 
@@ -44,6 +45,12 @@ variable {ι : Type*}
 /-- The unanimity function of `S` pays one to a coalition containing `S` and zero otherwise. -/
 def unanimity [DecidableEq ι] (S : Finset ι) : Finset ι → ℝ := IncidenceAlgebra.zeta ℝ S
 
+/-- A unanimity function pays one exactly to coalitions containing its required coalition. -/
+@[simp]
+theorem unanimity_apply [DecidableEq ι] (S T : Finset ι) :
+    unanimity S T = if S ⊆ T then 1 else 0 :=
+  IncidenceAlgebra.zeta_apply S T
+
 /-- The unanimity function of the empty coalition is constant one. -/
 @[simp]
 theorem unanimity_empty [DecidableEq ι] : unanimity (∅ : Finset ι) = 1 := by
@@ -52,7 +59,6 @@ theorem unanimity_empty [DecidableEq ι] : unanimity (∅ : Finset ι) = 1 := by
 
 /-- A unanimity function vanishes at the empty coalition exactly when its required coalition
 is nonempty. -/
-@[simp]
 theorem unanimity_apply_empty_eq_zero_iff [DecidableEq ι] (S : Finset ι) :
     unanimity S ∅ = 0 ↔ S.Nonempty := by
   by_cases h : S = ∅
@@ -92,14 +98,20 @@ namespace TauCeti
 
 variable {ι : Type*}
 
+/-- The map sending a set function to its family of Harsanyi dividends is linear. -/
+noncomputable def dividendLinearMap : (Finset ι → ℝ) →ₗ[ℝ] (Finset ι → ℝ) :=
+  LinearMap.pi fun S ↦ ∑ R ∈ S.powerset,
+    ((-1 : ℝ) ^ (S.card - R.card)) • LinearMap.proj R
+
 /-- The Harsanyi dividend of a coalition is the alternating sum of the worths of its
 subcoalitions, with sign determined by the number of omitted players. -/
 noncomputable def dividend (v : Finset ι → ℝ) (S : Finset ι) : ℝ :=
-  ∑ R ∈ S.powerset, (-1 : ℝ) ^ (S.card - R.card) * v R
+  dividendLinearMap v S
 
 /-- The signed subset formula for the Harsanyi dividend. -/
 theorem dividend_apply (v : Finset ι → ℝ) (S : Finset ι) :
-    dividend v S = ∑ R ∈ S.powerset, (-1 : ℝ) ^ (S.card - R.card) * v R := (rfl)
+    dividend v S = ∑ R ∈ S.powerset, (-1 : ℝ) ^ (S.card - R.card) * v R := by
+  simp [dividend, dividendLinearMap, LinearMap.pi_apply, LinearMap.sum_apply]
 
 /-- The dividend at the empty coalition is its worth. -/
 @[simp]
@@ -120,32 +132,21 @@ theorem sum_powerset_dividend (v : Finset ι → ℝ) (T : Finset ι) :
   simp_rw [dividend_eq_sum_mu, ← Iic_eq_powerset]
   exact IncidenceAlgebra.sum_Iic_sum_Iic_mu_mul v T
 
-/-- The map sending a set function to its family of Harsanyi dividends is linear. -/
-noncomputable def dividendLinearMap : (Finset ι → ℝ) →ₗ[ℝ] (Finset ι → ℝ) :=
-  LinearMap.pi fun S ↦ ∑ R ∈ S.powerset,
-    ((-1 : ℝ) ^ (S.card - R.card)) • LinearMap.proj R
-
 /-- Evaluating the dividend linear map gives the dividend function. -/
 @[simp]
 theorem dividendLinearMap_apply (v : Finset ι → ℝ) : dividendLinearMap v = dividend v := by
-  ext S
-  simp [dividendLinearMap, LinearMap.pi_apply, LinearMap.sum_apply, dividend_apply]
+  rfl
 
 /-- A unanimity function has a single unit dividend, at its required coalition. -/
 @[simp]
 theorem _root_.Finset.dividend_unanimity [DecidableEq ι] (S T : Finset ι) :
     dividend (unanimity S) T = if S = T then 1 else 0 := by
   classical
-  rw [dividend_eq_sum_mu, Iic_eq_powerset]
-  simp_rw [unanimity, mul_comm (IncidenceAlgebra.mu ℝ _ _)]
-  calc
-    _ = (IncidenceAlgebra.zeta ℝ * IncidenceAlgebra.mu ℝ :
-        IncidenceAlgebra ℝ (Finset ι)) S T := by
-      rw [IncidenceAlgebra.mul_apply, Icc_eq_filter_powerset, sum_filter]
-      apply sum_congr rfl
-      intro R _
-      by_cases h : S ⊆ R <;> simp [h]
-    _ = _ := by rw [IncidenceAlgebra.zeta_mul_mu, IncidenceAlgebra.one_apply]
+  rw [dividend_eq_sum_mu]
+  symm
+  apply IncidenceAlgebra.moebius_inversion_bot (fun U ↦ if S = U then 1 else 0) (unanimity S)
+  intro U
+  simp [unanimity_apply, sum_ite_eq]
 
 /-- An additive set function has the player's worth at each singleton dividend and has zero
 dividend on every other coalition. -/
@@ -237,10 +238,11 @@ theorem eq_sum_smul_unanimity_iff (v d : Finset ι → ℝ) :
     v = ∑ S : Finset ι, d S • unanimity S ↔ d = dividend v := by
   constructor
   · intro hv
-    symm
-    rw [← dividendLinearMap_apply, hv, map_sum]
     ext T
-    simp [Pi.smul_apply, smul_eq_mul, mul_ite]
+    rw [dividend_eq_sum_mu]
+    apply IncidenceAlgebra.moebius_inversion_bot
+    intro U
+    rw [hv, sum_smul_unanimity_apply (subset_univ _), Iic_eq_powerset]
   · rintro rfl
     ext T
     rw [sum_smul_unanimity_apply (subset_univ _), sum_powerset_dividend]
@@ -254,15 +256,12 @@ private noncomputable def dividendEquiv [Finite ι] :
   LinearEquiv.ofBijective dividendLinearMap <| by
     classical
     let := Fintype.ofFinite ι
-    constructor
-    · intro v w h
+    have hinj : Function.Injective (dividendLinearMap (ι := ι)) := by
+      intro v w h
       simp only [dividendLinearMap_apply] at h
       ext T
       rw [← sum_powerset_dividend v T, ← sum_powerset_dividend w T, h]
-    · intro d
-      refine ⟨∑ S : Finset ι, d S • unanimity S, ?_⟩
-      rw [dividendLinearMap_apply]
-      exact ((eq_sum_smul_unanimity_iff _ _).mp rfl).symm
+    exact ⟨hinj, LinearMap.injective_iff_surjective.mp hinj⟩
 
 private theorem dividendEquiv_apply [Finite ι] (v : Finset ι → ℝ) :
     dividendEquiv v = dividend v :=
