@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Nat.GCD.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+import Mathlib.Data.Set.Pairwise.Basic
 
 /-!
 # Sylvester's sequence
@@ -17,8 +18,10 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 earlier ones, `s k = s 0 * s 1 * ⋯ * s (k - 1) + 1`, the empty product giving `s 0 = 2`.
 
 The sequence is strictly increasing, its terms are pairwise coprime, and it grows doubly
-exponentially: `s (k + 1) ≥ 2 ^ 2 ^ k + 1`. The reciprocals of its terms sum to `1`, each term
-being the greedy choice for an Egyptian fraction expansion of the remainder; the sequence is
+exponentially: `s (k + 1) ≥ 2 ^ 2 ^ k + 1`. As mathematical background, not proved in this file:
+the reciprocals of its terms sum to `1`, and starting from `1`, each reciprocal `1 / s k` is the
+largest unit fraction strictly below the current remainder `1 - ∑_{j < k} 1 / s j` (allowing
+equality with the remainder would give `1 / 1` at the first step and stop). The sequence is
 indexed here from `0`.
 
 ## Main definitions
@@ -74,6 +77,8 @@ theorem two_le_sylvester (k : ℕ) : 2 ≤ sylvester k := by
   | zero => simp
   | succ k ih => exact ih.trans (sylvester_lt_sylvester_succ_of_two_le ih).le
 
+grind_pattern two_le_sylvester => sylvester k
+
 /-- The recursion without subtraction: `s (k + 1) + s k = s k ^ 2 + 1`. -/
 theorem sylvester_succ_add_sylvester (k : ℕ) :
     sylvester (k + 1) + sylvester k = sylvester k ^ 2 + 1 := by
@@ -93,9 +98,9 @@ theorem sylvester_eq_prod_add_one (k : ℕ) :
   induction k with
   | zero => simp
   | succ k ih =>
-    rw [prod_range_succ, sylvester_succ_eq_mul_sub_one_add_one, mul_comm]
-    congr 2
-    omega
+    have hprod : sylvester k - 1 = ∏ j ∈ range k, sylvester j := by
+      rw [ih, Nat.add_sub_cancel]
+    rw [prod_range_succ_comm, sylvester_succ_eq_mul_sub_one_add_one, hprod]
 
 /-- Sylvester's sequence is strictly increasing. -/
 theorem sylvester_strictMono : StrictMono sylvester :=
@@ -112,16 +117,17 @@ their indices differ. -/
 @[simp]
 theorem coprime_sylvester_sylvester_iff {i j : ℕ} :
     (sylvester i).Coprime (sylvester j) ↔ i ≠ j := by
-  refine ⟨fun h hij ↦ ?_, fun h ↦ ?_⟩
-  · rw [hij, Nat.coprime_self] at h
-    have := two_le_sylvester j
-    omega
-  wlog hij : i < j generalizing i j
-  · exact (this h.symm (lt_of_le_of_ne (not_lt.1 hij) h.symm)).symm
-  -- The earlier term divides the predecessor of the later one, which is coprime to it.
-  have h1 : 1 ≤ sylvester j := Nat.le_trans (by decide) (two_le_sylvester j)
-  exact Nat.Coprime.of_dvd_left (sylvester_dvd_sylvester_sub_one hij)
-    ((Nat.coprime_self_sub_right h1).2 (by simp)).symm
+  -- For `i < j` the earlier term divides the predecessor of the later one, which is coprime to
+  -- the later one.
+  have hp : Pairwise (Function.onFun Nat.Coprime sylvester) :=
+    (Std.Symm.pairwise_on sylvester).2 fun i j hij ↦
+      Nat.Coprime.of_dvd_left (sylvester_dvd_sylvester_sub_one hij)
+        ((Nat.coprime_self_sub_right (Nat.le_of_succ_le (two_le_sylvester j))).2
+          (by simp)).symm
+  refine ⟨fun h hij ↦ ?_, fun h ↦ hp h⟩
+  rw [hij, Nat.coprime_self] at h
+  have := two_le_sylvester j
+  omega
 
 /-- **Doubly exponential growth**: `2 ^ 2 ^ k + 1 ≤ s (k + 1)`. -/
 theorem two_pow_two_pow_add_one_le_sylvester_succ (k : ℕ) :
@@ -135,6 +141,10 @@ theorem two_pow_two_pow_add_one_le_sylvester_succ (k : ℕ) :
     exact Nat.add_le_add_right (Nat.mul_le_mul h2 h1) 1
 
 /-! ### Examples -/
+
+/-- The bound `2 ≤ s k` is available to `grind` at every occurrence of `s k`. -/
+example (k : ℕ) : 0 < sylvester k - 1 := by
+  grind
 
 /-- The first five terms are `2, 3, 7, 43, 1807`. -/
 example : sylvester 0 = 2 ∧ sylvester 1 = 3 ∧ sylvester 2 = 7 ∧ sylvester 3 = 43 ∧
