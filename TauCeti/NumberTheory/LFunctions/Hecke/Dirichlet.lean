@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Meromorphic.Counting.Basic
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Basic
 public import TauCeti.NumberTheory.LFunctions.Hecke.Basic
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Character.Weight.Rat
@@ -15,14 +14,15 @@ public import TauCeti.NumberTheory.NumberField.Global.RayClass.Character.Weight.
 
 Over `ℚ`, attaching `η.toDirichletCharacter : DirichletCharacter ℂ N`
 (`N = Ideal.absNorm 𝔪.finitePart`) to a ray class character `η : RayClassCharacter 𝔪` identifies
-their continued `L`-functions, meromorphic orders, divisors, and zero counts:
+their continued `L`-functions and meromorphic orders:
 
 * On `ℂ`, `heckeLFunctionC η` is the meromorphic normal form of `η.toDirichletCharacter.LFunction`.
   Its punctured germ at every `s : ℂ` is that of `η.toDirichletCharacter.LFunction`; for `η ≠ 1` the
   two functions are equal on the whole plane, while for `η = 1` they agree at every `s ≠ 1` (at the
   pole `s = 1`, `heckeLFunctionC` takes its normal-form value `0` whereas `LFunction` is an
-  unnormalized Hurwitz combination). Punctured-germ agreement transports `meromorphicOrderAt`,
-  `MeromorphicOn.divisor`, `divisorCount`, and `zeroCount` on arbitrary sets without excluding `1`.
+  unnormalized Hurwitz combination). Punctured-germ agreement transports `meromorphicOrderAt`
+  everywhere without excluding `1` (and transports divisors and zero counts via the general
+  `*_congr_nhdsNE` lemmas).
 * At `(N)·∞`, the `@[simp]` rewrite `LFunction_toDirichletCharacter_ratDirichletEquiv_symm`
   identifies `((ratDirichletEquiv N _).symm χ).toDirichletCharacter.LFunction` with `χ.LFunction`.
 
@@ -36,11 +36,8 @@ their continued `L`-functions, meromorphic orders, divisors, and zero counts:
   `TauCeti.LFunctions.heckeLFunctionC_ratDirichletEquiv_symm_eventuallyEq`, and
   `TauCeti.LFunctions.heckeLFunctionC_ratDirichletEquiv_symm`: identifications with
   `DirichletCharacter.LFunction` at `(N)·∞`.
-* `TauCeti.LFunctions.meromorphicOrderAt_heckeLFunctionC_eq_LFunction`,
-  `TauCeti.LFunctions.divisor_heckeLFunctionC_eq_LFunction`,
-  `TauCeti.LFunctions.divisorCount_heckeLFunctionC_eq_LFunction`, and
-  `TauCeti.LFunctions.zeroCount_heckeLFunctionC_eq_LFunction`: order, divisor, and zero-count
-  transport.
+* `TauCeti.LFunctions.meromorphicOrderAt_heckeLFunctionC_eq_LFunction`: order transport at every
+  point.
 
 ## References
 
@@ -158,9 +155,9 @@ theorem heckeLFunctionC_ratDirichletEquiv_symm {N : ℕ} [NeZero N]
 
 end HeckeLFunction
 
-/-! ### Meromorphic order, divisor, and zero-count transport -/
+/-! ### Meromorphic order transport -/
 
-section ZeroCounting
+section MeromorphicOrder
 
 variable {𝔪 : Modulus ℚ}
 
@@ -172,33 +169,6 @@ theorem meromorphicOrderAt_heckeLFunctionC_eq_LFunction (η : RayClassCharacter 
       meromorphicOrderAt η.toDirichletCharacter.LFunction s :=
   meromorphicOrderAt_congr (heckeLFunctionC_eventuallyEq_LFunction η s)
 
-/-- Transports `MeromorphicOn.divisor` from `heckeLFunctionC η` to
-`η.toDirichletCharacter.LFunction` on any set `U`, including at `s = 1`, since the two functions
-agree as punctured germs. -/
-@[simp]
-theorem divisor_heckeLFunctionC_eq_LFunction (η : RayClassCharacter 𝔪) (U : Set ℂ) :
-    MeromorphicOn.divisor (heckeLFunctionC η) U =
-      MeromorphicOn.divisor η.toDirichletCharacter.LFunction U :=
-  MeromorphicOn.divisor_congr_nhdsNE fun z _ ↦ heckeLFunctionC_eventuallyEq_LFunction η z
-
-/-- Transports `divisorCount` from `heckeLFunctionC η` to `η.toDirichletCharacter.LFunction` on
-arbitrary sets `U` and `R`, including at `s = 1`, since the two functions agree as punctured
-germs. -/
-@[simp]
-theorem divisorCount_heckeLFunctionC_eq_LFunction (η : RayClassCharacter 𝔪) (U R : Set ℂ) :
-    divisorCount (heckeLFunctionC η) U R =
-      divisorCount η.toDirichletCharacter.LFunction U R :=
-  divisorCount_congr_nhdsNE fun z _ ↦ heckeLFunctionC_eventuallyEq_LFunction η z
-
-/-- Transports `zeroCount` from `heckeLFunctionC η` to `η.toDirichletCharacter.LFunction` on
-arbitrary sets `U` and `R`, including at `s = 1`, since the two functions agree as punctured
-germs. -/
-@[simp]
-theorem zeroCount_heckeLFunctionC_eq_LFunction (η : RayClassCharacter 𝔪) (U R : Set ℂ) :
-    zeroCount (heckeLFunctionC η) U R =
-      zeroCount η.toDirichletCharacter.LFunction U R :=
-  zeroCount_congr_nhdsNE fun z _ ↦ heckeLFunctionC_eventuallyEq_LFunction η z
-
-end ZeroCounting
+end MeromorphicOrder
 
 end TauCeti.LFunctions

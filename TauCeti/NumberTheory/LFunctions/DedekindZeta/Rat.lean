@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
-public import TauCeti.Analysis.Meromorphic.Counting.Basic
 public import TauCeti.NumberTheory.LFunctions.DedekindZeta.Basic
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Meromorphic
 
@@ -23,8 +22,8 @@ form of `riemannZeta`.
 At `s = 1` both functions have a simple pole (`dedekindZetaC ℚ 1 = 0` by normal-form normalization,
 whereas `riemannZeta 1` is an unnormalized Hurwitz value), so the comparison is stated as an
 equality of punctured germs at every `s : ℂ` and as a value identity for `s ≠ 1`. Punctured-germ
-agreement transports `meromorphicOrderAt`, `MeromorphicOn.divisor`, `divisorCount`, and `zeroCount`
-on arbitrary sets without excluding `1`.
+agreement transports `meromorphicOrderAt` everywhere without excluding `1` (and transports divisors
+and zero counts via the general `*_congr_nhdsNE` lemmas).
 
 ## Main results
 
@@ -33,10 +32,7 @@ on arbitrary sets without excluding `1`.
   `TauCeti.LFunctions.dedekindZetaC_rat_eventuallyEq_riemannZeta`, and
   `TauCeti.LFunctions.dedekindZetaC_rat_eq_riemannZeta`: over `ℚ`, `ζ_ℚ` and `dedekindZetaC ℚ`
   identify with `riemannZeta`.
-* `TauCeti.LFunctions.meromorphicOrderAt_dedekindZetaC_rat`,
-  `TauCeti.LFunctions.divisor_dedekindZetaC_rat`,
-  `TauCeti.LFunctions.divisorCount_dedekindZetaC_rat`, and
-  `TauCeti.LFunctions.zeroCount_dedekindZetaC_rat`: order, divisor, and zero-count transport.
+* `TauCeti.LFunctions.meromorphicOrderAt_dedekindZetaC_rat`: order transport at every point.
 
 ## References
 
@@ -85,26 +81,5 @@ including at `s = 1`, since the two functions agree as punctured germs. -/
 theorem meromorphicOrderAt_dedekindZetaC_rat (s : ℂ) :
     meromorphicOrderAt (dedekindZetaC ℚ) s = meromorphicOrderAt riemannZeta s :=
   meromorphicOrderAt_congr (dedekindZetaC_rat_eventuallyEq_riemannZeta s)
-
-/-- Transports `MeromorphicOn.divisor` from `dedekindZetaC ℚ` to `riemannZeta` on any set `U`,
-including at `s = 1`, since the two functions agree as punctured germs. -/
-@[simp]
-theorem divisor_dedekindZetaC_rat (U : Set ℂ) :
-    MeromorphicOn.divisor (dedekindZetaC ℚ) U = MeromorphicOn.divisor riemannZeta U :=
-  MeromorphicOn.divisor_congr_nhdsNE fun s _ ↦ dedekindZetaC_rat_eventuallyEq_riemannZeta s
-
-/-- Transports `divisorCount` from `dedekindZetaC ℚ` to `riemannZeta` on arbitrary sets `U` and `R`,
-including at `s = 1`, since the two functions agree as punctured germs. -/
-@[simp]
-theorem divisorCount_dedekindZetaC_rat (U R : Set ℂ) :
-    divisorCount (dedekindZetaC ℚ) U R = divisorCount riemannZeta U R :=
-  divisorCount_congr_nhdsNE fun s _ ↦ dedekindZetaC_rat_eventuallyEq_riemannZeta s
-
-/-- Transports `zeroCount` from `dedekindZetaC ℚ` to `riemannZeta` on arbitrary sets `U` and `R`,
-including at `s = 1`, since the two functions agree as punctured germs. -/
-@[simp]
-theorem zeroCount_dedekindZetaC_rat (U R : Set ℂ) :
-    zeroCount (dedekindZetaC ℚ) U R = zeroCount riemannZeta U R :=
-  zeroCount_congr_nhdsNE fun s _ ↦ dedekindZetaC_rat_eventuallyEq_riemannZeta s
 
 end TauCeti.LFunctions
