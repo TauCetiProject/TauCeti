@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Log.NormDiv
 
 /-!
 # Decay on the left edge of a subtracted Perron contour
@@ -61,35 +62,14 @@ theorem tendsto_integral_subtractedPerron_vertical_of_log_bound {ι : Type*} {l 
         ((c i : ℂ) + t * I))) l (𝓝 0) := by
   have hquot : ∀ᶠ i in l, ∀ t ∈ Ι u v,
       ‖g ((c i : ℂ) + t * I) / ((c i : ℂ) + t * I)‖ ≤ 3 * |C| * |q| := by
-    by_cases hq : q = 0
-    · filter_upwards [hg] with i hi t ht
-      have hzero : g ((c i : ℂ) + t * I) = 0 := by simpa [hq] using hi t ht
-      simp [hzero, hq]
     have hthreshold := hc.eventually_le_atBot (min (-1) (-|q|⁻¹))
     filter_upwards [hg, hthreshold] with i hi hci t ht
     let z : ℂ := (c i : ℂ) + t * I
     have hzr : z.re = c i := by simp [z]
     have hcz : -c i ≤ ‖z‖ := by simpa only [hzr] using (neg_le_abs z.re).trans (abs_re_le_norm z)
     have h₁ : 1 ≤ ‖z‖ := by linarith [hci.trans (min_le_left _ _)]
-    have h₂ : |q|⁻¹ ≤ ‖z‖ := by linarith [hci.trans (min_le_right _ _)]
-    have hqpos : 0 < |q| := abs_pos.mpr hq
-    have hlogarg : 1 ≤ |q| * (‖z‖ + 2) := by
-      calc
-        1 = |q| * |q|⁻¹ := (mul_inv_cancel₀ hqpos.ne').symm
-        _ ≤ _ := by gcongr; linarith
-    have hlog : Real.log (q * (‖z‖ + 2)) = Real.log (|q| * (‖z‖ + 2)) := by
-      rw [← Real.log_abs (q * _), abs_mul, abs_of_pos (by positivity : 0 < ‖z‖ + 2)]
-    have hmajor : ‖g z‖ ≤ 3 * |C| * |q| * ‖z‖ := calc
-      _ ≤ C * Real.log (q * (‖z‖ + 2)) := hi t ht
-      _ ≤ |C| * Real.log (|q| * (‖z‖ + 2)) := by
-        rw [hlog]
-        exact mul_le_mul_of_nonneg_right (le_abs_self _) (Real.log_nonneg hlogarg)
-      _ ≤ |C| * (|q| * (‖z‖ + 2)) := by gcongr; exact Real.log_le_self (by positivity)
-      _ ≤ 3 * |C| * |q| * ‖z‖ := by
-        calc
-          _ ≤ |C| * (|q| * (3 * ‖z‖)) := by gcongr; linarith
-          _ = _ := by ring
-    simpa only [norm_div] using (div_le_iff₀ (by linarith : 0 < ‖z‖)).mpr hmajor
+    have h₂ : |q|⁻¹ ≤ ‖z‖ + 2 := by linarith [hci.trans (min_le_right _ _)]
+    exact norm_div_le_of_norm_le_log_mul_add_two (hi t ht) h₁ h₂
   have hlim : Tendsto (fun i ↦ (3 * |C| * |q|) * (b ^ c i + a ^ c i) * |v - u|) l (𝓝 0) := by
     have hsum := ((tendsto_rpow_atBot_of_base_gt_one b hb).comp hc).add
       ((tendsto_rpow_atBot_of_base_gt_one a ha).comp hc)
