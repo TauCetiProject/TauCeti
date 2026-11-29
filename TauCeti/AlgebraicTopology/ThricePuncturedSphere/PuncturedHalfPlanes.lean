@@ -211,8 +211,8 @@ theorem rightOpenFundamentalGroupMulEquivInt_periph1Right :
 
 /-! ### Connectedness of the pieces -/
 
-/-- The punctured half-plane `leftOpen` is not simply connected by
-`StarConvex.not_simplyConnectedSpace_diff_singleton`. -/
+/-- The set `leftOpen = {re z < 1}` is not simply connected: it is the half-plane
+`re z < 1` punctured at `0`, whose fundamental group is infinite cyclic. -/
 theorem not_isSimplyConnected_leftOpen : ¬ IsSimplyConnected leftOpen := by
   intro h
   exact starConvex_halfPlane.not_simplyConnectedSpace_diff_singleton one_half_pos
