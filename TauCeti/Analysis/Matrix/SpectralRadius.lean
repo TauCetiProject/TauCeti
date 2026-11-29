@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Algebra.Spectrum
 public import Mathlib.Topology.Instances.Matrix
 import Mathlib.Analysis.Matrix.Normed
-import TauCeti.Analysis.Normed.Algebra.GelfandRadius
+import TauCeti.Analysis.Normed.Algebra.GelfandFormula
 
 /-!
 # Spectral radius and convergence of matrix powers
@@ -42,16 +42,20 @@ open scoped Matrix.Norms.Operator in
 strictly less than one. Convergence is in the entrywise topology. -/
 theorem tendsto_pow_atTop_nhds_zero_iff_spectralRadius_lt_one (G : Matrix ι ι ℂ) :
     Tendsto (fun k : ℕ ↦ G ^ k) atTop (𝓝 0) ↔ spectralRadius ℂ G < 1 := by
-  rw [spectrum.spectralRadius_eq_gelfandRadius, ENNReal.ofReal_lt_one]
-  exact TauCeti.isTopologicallyNilpotent_iff_gelfandRadius_lt_one G
+  exact TauCeti.isTopologicallyNilpotent_iff_spectralRadius_lt_one G
 
 /-- A real square matrix has powers tending to zero exactly when the spectral radius of its
-entrywise complexification is strictly less than one. -/
+entrywise complexification is strictly less than one. Mathlib's `IsInducing.matrix_map`
+lets the entrywise complex embedding reflect convergence of powers. -/
 theorem tendsto_pow_atTop_nhds_zero_iff_spectralRadius_map_lt_one (G : Matrix ι ι ℝ) :
     Tendsto (fun k : ℕ ↦ G ^ k) atTop (𝓝 0) ↔
       spectralRadius ℂ (G.map Complex.ofRealHom) < 1 := by
   let f : Matrix ι ι ℝ →+* Matrix ι ι ℂ := Complex.ofRealHom.mapMatrix
-  have hf : IsInducing f := Complex.isometry_ofReal.isEmbedding.isInducing.matrix_map
+  have hmap : IsInducing (fun M : Matrix ι ι ℝ ↦ M.map Complex.ofRealHom) :=
+    Complex.isometry_ofReal.isEmbedding.isInducing.matrix_map
+  have hf : IsInducing f := by
+    change IsInducing (fun M ↦ f M)
+    simpa only [f, RingHom.mapMatrix_apply] using hmap
   rw [hf.tendsto_nhds_iff, ← tendsto_pow_atTop_nhds_zero_iff_spectralRadius_lt_one]
   simp only [Function.comp_def, map_pow, map_zero, f, RingHom.mapMatrix_apply]
 

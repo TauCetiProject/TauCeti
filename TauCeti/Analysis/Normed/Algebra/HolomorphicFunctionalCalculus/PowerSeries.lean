@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Analytic.OfScalars
 public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Basic
-import TauCeti.Analysis.Normed.Algebra.GelfandRadius
+import TauCeti.Analysis.Normed.Algebra.GelfandRadius.Applications
 
 /-!
 # Power series expansions for the holomorphic functional calculus

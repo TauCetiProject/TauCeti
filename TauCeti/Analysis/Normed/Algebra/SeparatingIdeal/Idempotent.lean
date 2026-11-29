@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Ring.Units
-public import TauCeti.Analysis.Normed.Algebra.GelfandRadius
+public import TauCeti.Analysis.Normed.Algebra.GelfandRadius.Applications
 public import TauCeti.Analysis.Normed.Algebra.Spectrum
 public import TauCeti.Analysis.Normed.Operator.SeparatingSpace
 
