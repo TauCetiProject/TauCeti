@@ -27,10 +27,11 @@ change of variables for complex Ginibre matrices. Existence also holds for real 
 split characteristic polynomial.
 
 The same holds for an operator `T` on a finite-dimensional inner product space: its matrix in
-some orthonormal basis is upper triangular with a prescribed diagonal exactly when that diagonal
-lists the characteristic roots of `T`
-(`LinearMap.exists_orthonormalBasis_isUpperTriangular_diag_iff`), and over `ℂ` every enumeration
-of the roots occurs (`LinearMap.exists_orthonormalBasis_isUpperTriangular_diag`).
+some orthonormal basis is upper triangular with a prescribed diagonal `d` exactly when the
+characteristic polynomial of `T` factors as `∏ i, (X - C (d i))` over the scalar field
+(`LinearMap.exists_orthonormalBasis_isUpperTriangular_diag_iff`). Over `ℂ` the characteristic
+polynomial always splits, so every enumeration of its roots with multiplicity occurs
+(`LinearMap.exists_orthonormalBasis_isUpperTriangular_diag`).
 
 ## References
 
@@ -300,8 +301,9 @@ variable {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductS
   [FiniteDimensional 𝕜 E] [Fintype ι] [LinearOrder ι]
 
 /-- **Schur triangularization of an operator.** A tuple `d` is the diagonal of an upper
-triangular matrix of `T` in some orthonormal basis exactly when it lists the characteristic roots
-of `T` with their multiplicities. -/
+triangular matrix of `T` in some orthonormal basis exactly when the characteristic polynomial of
+`T` is `∏ i, (X - C (d i))`, that is, when it splits over `𝕜` and `d` lists its roots with their
+multiplicities. -/
 theorem exists_orthonormalBasis_isUpperTriangular_diag_iff (T : E →ₗ[𝕜] E) (d : ι → 𝕜) :
     (∃ e : OrthonormalBasis ι 𝕜 E, (toMatrix e.toBasis e.toBasis T).IsUpperTriangular ∧
       (toMatrix e.toBasis e.toBasis T).diag = d) ↔
@@ -323,9 +325,9 @@ theorem exists_orthonormalBasis_isUpperTriangular_diag_iff (T : E →ₗ[𝕜] E
     have hbe : b.toBasis.toMatrix e.toBasis = U.val := by
       ext i j
       simp [e, Module.Basis.toMatrix_apply]
-    have heb : e.toBasis.toMatrix b.toBasis = star U.val :=
-      (left_inv_eq_right_inv (Unitary.coe_star_mul_self U)
-        (hbe ▸ b.toBasis.toMatrix_mul_toMatrix_flip e.toBasis)).symm
+    have heb : e.toBasis.toMatrix b.toBasis = star U.val := by
+      rw [← hbe]
+      simpa [Matrix.star_eq_conjTranspose] using toMatrix_adjoint e b LinearMap.id
     have hmatrix : toMatrix e.toBasis e.toBasis T =
         star U.val * toMatrix b.toBasis b.toBasis T * U.val := by
       rw [← heb, ← hbe, basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix]
