@@ -7,8 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.ObjectProperty.Ind
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Factorization
-import Mathlib.Algebra.Category.Grp.FilteredColimits
-import TauCeti.CategoryTheory.Preadditive.ModCat.Evaluation
+import TauCeti.Algebra.Category.Grp.FilteredColimits
+import TauCeti.CategoryTheory.Functor.LocallySmall
 
 /-!
 # The Lazard–Govorov presentation of flat modules
@@ -55,7 +55,8 @@ abbrev mk (W : ModCat.{v} C) (hW : isFiniteFree C W) (f : W ⟶ F) : FiniteFreeO
 over `F`. -/
 def homMk {i j : FiniteFreeOver F} (a : i.left.obj ⟶ j.left.obj)
     (h : a ≫ j.hom = i.hom) : i ⟶ j :=
-  CostructuredArrow.homMk (ObjectProperty.homMk a) h
+  CostructuredArrow.homMk (ObjectProperty.homMk a) (by
+    simpa only [ObjectProperty.ι_map, ObjectProperty.homMk_hom] using h)
 
 /-- The underlying module map of `homMk a h` is `a`. -/
 @[simp]
@@ -63,18 +64,13 @@ theorem homMk_left_hom {i j : FiniteFreeOver F} (a : i.left.obj ⟶ j.left.obj)
     (h : a ≫ j.hom = i.hom) : (homMk a h).left.hom = a :=
   (rfl)
 
-@[simp]
-private theorem comp_left_hom {i j k : FiniteFreeOver F} (f : i ⟶ j) (g : j ⟶ k) :
-    (f ≫ g).left.hom = f.left.hom ≫ g.left.hom := by
-  rw [CostructuredArrow.comp_left, ObjectProperty.FullSubcategory.comp_hom]
-
 end FiniteFreeOver
 
 /-- The arrow from the empty sum of representables gives an object over every module. -/
 instance (F : ModCat.{v} C) : Nonempty (FiniteFreeOver F) :=
   ⟨FiniteFreeOver.mk _ (isFiniteFree_biproduct_yoneda (Fin.elim0 : Fin 0 → C)) 0⟩
 
-/-- Biproducts provide common targets, and flatness coequalizes parallel arrows. -/
+/-- For a flat module `F`, the category `FiniteFreeOver F` is filtered. -/
 instance (F : ModCat.{v} C) [F.Flat] : IsFiltered (FiniteFreeOver F) where
   cocone_objs i j := by
     let k := FiniteFreeOver.mk _ (isFiniteFree_biprod i.left.property j.left.property)
@@ -85,15 +81,17 @@ instance (F : ModCat.{v} C) [F.Flat] : IsFiltered (FiniteFreeOver F) where
   cocone_maps {i j} f g := by
     have h : (f.left.hom - g.left.hom) ≫ j.hom = 0 := by
       rw [Preadditive.sub_comp, sub_eq_zero]
-      exact (CostructuredArrow.w f).trans (CostructuredArrow.w g).symm
+      simpa only [ObjectProperty.ι_map] using
+        (CostructuredArrow.w f).trans (CostructuredArrow.w g).symm
     obtain ⟨W, hW, a, b, hab, ha⟩ :=
       Flat.exists_factorization_of_comp_eq_zero i.left.property j.left.property _ j.hom h
     let k : FiniteFreeOver F := FiniteFreeOver.mk W hW b
-    refine ⟨k, FiniteFreeOver.homMk a hab, ?_⟩
+    refine ⟨k, FiniteFreeOver.homMk a ?_, ?_⟩
+    · simpa only [k, CostructuredArrow.mk_hom_eq_self] using hab
     apply CostructuredArrow.hom_ext
     apply ObjectProperty.hom_ext
-    simpa only [FiniteFreeOver.comp_left_hom, FiniteFreeOver.homMk_left_hom,
-      Preadditive.sub_comp, sub_eq_zero] using ha
+    simpa only [CostructuredArrow.comp_left, ObjectProperty.FullSubcategory.comp_hom,
+      FiniteFreeOver.homMk_left_hom, Preadditive.sub_comp, sub_eq_zero] using ha
 
 /-- Equational flatness is equivalent to filteredness of the maps from finite free modules. -/
 theorem flat_iff_isFiltered_finiteFreeOver : F.Flat ↔ IsFiltered (FiniteFreeOver F) := by
@@ -103,94 +101,81 @@ theorem flat_iff_isFiltered_finiteFreeOver : F.Flat ↔ IsFiltered (FiniteFreeOv
     isFinitelyPresentedFunctor_iff_exists_finiteFree_presentation.mp hP
   let i : FiniteFreeOver F := FiniteFreeOver.mk U hU 0
   let j : FiniteFreeOver F := FiniteFreeOver.mk V hV (p ≫ f)
-  let a : i ⟶ j := FiniteFreeOver.homMk d (by simp [i, j, ← Category.assoc, hp])
-  let b : i ⟶ j := FiniteFreeOver.homMk 0 (by simp [i])
+  let a : i ⟶ j := FiniteFreeOver.homMk d (by
+    simp only [i, j, CostructuredArrow.mk_hom_eq_self, ← Category.assoc, hp, zero_comp])
+  let b : i ⟶ j := FiniteFreeOver.homMk 0 (by
+    simp only [i, CostructuredArrow.mk_hom_eq_self, zero_comp])
   obtain ⟨k, g, hg⟩ := IsFilteredOrEmpty.cocone_maps a b
   have hz : d ≫ g.left.hom = 0 := by
-    simpa only [FiniteFreeOver.comp_left_hom, a, b, FiniteFreeOver.homMk_left_hom, zero_comp]
+    simpa only [CostructuredArrow.comp_left, ObjectProperty.FullSubcategory.comp_hom,
+      a, b, FiniteFreeOver.homMk_left_hom, zero_comp]
       using congrArg (fun t : i ⟶ k ↦ t.left.hom) hg
   obtain ⟨q, hq⟩ := CokernelCofork.IsColimit.desc' hc g.left.hom hz
   refine ⟨k.left.obj, k.left.property, q, k.hom, Cofork.IsColimit.hom_ext hc ?_⟩
   have hq' : p ≫ q = g.left.hom := by simpa only [CokernelCofork.π_ofπ] using hq
-  have hw : g.left.hom ≫ k.hom = p ≫ f := CostructuredArrow.w g
-  simpa only [CokernelCofork.π_ofπ, reassoc_of% hq'] using hw
+  simpa only [ObjectProperty.ι_map, j, CostructuredArrow.mk_hom_eq_self, CokernelCofork.π_ofπ,
+    reassoc_of% hq'] using CostructuredArrow.w g
 
 /-- The category of finite free modules over a module is essentially small in the morphism
 universe whenever the source category is. -/
 instance essentiallySmall_finiteFreeOver (F : ModCat.{v} C) [EssentiallySmall.{v} C] :
-    EssentiallySmall.{v} (FiniteFreeOver F) := by
-  let e := (equivSmallModel.{v} Cᵒᵖ).congrLeft (E := AddCommGrpCat.{v})
-  have : LocallySmall.{v} (Cᵒᵖ ⥤ AddCommGrpCat.{v}) := locallySmall_of_faithful e.functor
-  exact inferInstanceAs (EssentiallySmall (CostructuredArrow (isFiniteFree C).ι F))
+    EssentiallySmall.{v} (FiniteFreeOver F) :=
+  inferInstanceAs (EssentiallySmall (CostructuredArrow (isFiniteFree C).ι F))
 
-private def isColimit_forgetEval_finiteFreeOver [F.Flat] (X : C) :
-    IsColimit ((forgetEval X).mapCocone
+private def isColimit_eval_finiteFreeOver [F.Flat] (X : C) :
+    IsColimit (((additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).ι ⋙ (evaluation _ _).obj (op X)).mapCocone
       ((Functor.LeftExtension.mk (𝟭 _) (isFiniteFree C).ι.rightUnitor.inv).coconeAt F)) := by
-  let E := forgetEval X
+  let E := (additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).ι ⋙ (evaluation _ _).obj (op X)
   let c := (Functor.LeftExtension.mk (𝟭 _) (isFiniteFree C).ι.rightUnitor.inv).coconeAt F
-  let generator : E.obj ((yoneda C).obj X) := 𝟙 X
   have leg (i : FiniteFreeOver F) (x : E.obj i.left.obj) :
-      (E.mapCocone c).ι.app i x = E.map i.hom x := by
+      ((E.mapCocone c).ι.app i).hom x = i.hom.hom.app (op X) x := by
     have h : c.ι.app i = i.hom := by
       simp only [c, Functor.LeftExtension.coconeAt_ι_app, Functor.LeftExtension.mk_hom,
         Functor.LeftExtension.mk_right, Functor.rightUnitor_inv_app, Functor.id_map]
       exact Category.id_comp _
-    rw [Functor.mapCocone_ι_app, h]
-  have transition {i j : FiniteFreeOver F} (f : i ⟶ j) :
-      ((CostructuredArrow.proj (isFiniteFree C).ι F ⋙ (isFiniteFree C).ι) ⋙ E).map f =
-        E.map f.left.hom := by
-    simp only [Functor.comp_map, CostructuredArrow.proj_map, ObjectProperty.ι_map]
-  have lift (G : ModCat.{v} C) (x : E.obj G) :
-      ∃ p : (yoneda C).obj X ⟶ G, E.map p generator = x := by
-    obtain ⟨p, hp⟩ := exists_biproduct_desc_app_id (Y := fun _ : Fin 1 ↦ X) fun _ ↦ x
-    let a := biproduct.ι ((yoneda C).obj ∘ fun _ : Fin 1 ↦ X) 0 ≫ p
-    exact ⟨a, (forgetEval_map_apply X a generator).trans (hp 0)⟩
+    simp only [Functor.mapCocone_ι_app, h, E, Functor.comp_map, ObjectProperty.ι_map,
+      evaluation_obj_map]
   have hY := isFiniteFree_yoneda_obj X
-  refine Types.FilteredColimit.isColimitOf' _ (E.mapCocone c) ?_ ?_
+  refine TauCeti.AddCommGrpCat.isColimitOfJointlySurjective (E.mapCocone c) ?_ ?_
   · -- Every element comes from the identity generator of a representable.
     intro x
-    obtain ⟨p, hp⟩ := lift F x
+    let p : (yoneda C).obj X ⟶ F := yonedaHomEquiv.symm x
     let i : FiniteFreeOver F := FiniteFreeOver.mk _ hY p
-    exact ⟨i, generator, ((leg i _).trans hp).symm⟩
-  · -- Equality in `F` gives two parallel arrows over `F` from that representable.
-    intro i x y h
+    let generator : E.obj ((yoneda C).obj X) := 𝟙 X
+    refine ⟨i, generator, (leg i generator).trans ?_⟩
+    simp only [i, CostructuredArrow.mk_hom_eq_self, generator]
+    rw [← yonedaHomEquiv_apply]
+    exact yonedaHomEquiv.apply_symm_apply x
+  · -- Equal images give a span over `F` out of the representable at `X`.
+    intro i j x y h
     rw [leg, leg] at h
-    obtain ⟨p, hp⟩ := lift i.left.obj x
-    obtain ⟨q, hq⟩ := lift i.left.obj y
-    have w : p ≫ i.hom = q ≫ i.hom := by
-      suffices E.map (p ≫ i.hom) generator = E.map (q ≫ i.hom) generator from
-        yoneda_hom_ext_of_forgetEval this
-      simpa only [E.map_comp_apply, hp, hq] using h
+    let p : (yoneda C).obj X ⟶ i.left.obj := yonedaHomEquiv.symm x
+    let q : (yoneda C).obj X ⟶ j.left.obj := yonedaHomEquiv.symm y
+    have w : p ≫ i.hom = q ≫ j.hom := by
+      apply yonedaHomEquiv.injective
+      simpa only [yonedaHomEquiv_comp, p, q, AddEquiv.apply_symm_apply] using h
     let k : FiniteFreeOver F := FiniteFreeOver.mk _ hY (p ≫ i.hom)
-    let a : k ⟶ i := FiniteFreeOver.homMk p rfl
-    let b : k ⟶ i := FiniteFreeOver.homMk q w.symm
-    obtain ⟨l, f, hf⟩ := IsFilteredOrEmpty.cocone_maps a b
-    refine ⟨l, f, ?_⟩
-    have he : p ≫ f.left.hom = q ≫ f.left.hom := by
-      simpa only [FiniteFreeOver.comp_left_hom, a, b, FiniteFreeOver.homMk_left_hom]
-        using congrArg (fun t : k ⟶ l ↦ t.left.hom) hf
-    rw [transition]
-    simpa only [E.map_comp_apply, hp, hq] using
-      congrArg (fun t : (yoneda C).obj X ⟶ l.left.obj ↦ E.map t generator) he
+    let a : k ⟶ i := FiniteFreeOver.homMk p (by
+      simp only [k, CostructuredArrow.mk_hom_eq_self])
+    let b : k ⟶ j := FiniteFreeOver.homMk q (by
+      simpa only [k, CostructuredArrow.mk_hom_eq_self] using w.symm)
+    obtain ⟨l, f, g, hfg⟩ := IsFiltered.span a b
+    have he : p ≫ f.left.hom = q ≫ g.left.hom := by
+      simpa only [CostructuredArrow.comp_left, ObjectProperty.FullSubcategory.comp_hom,
+        a, b, FiniteFreeOver.homMk_left_hom] using congrArg (fun t : k ⟶ l ↦ t.left.hom) hfg
+    refine ⟨l, f, g, ?_⟩
+    simpa only [E, Functor.comp_map, CostructuredArrow.proj_map, ObjectProperty.ι_map,
+      evaluation_obj_map, yonedaHomEquiv_comp, p, q,
+      AddEquiv.apply_symm_apply] using congrArg yonedaHomEquiv he
 
-/-- For a flat module, the given arrows from its finite free modules form a colimit cocone. -/
-def Flat.denseAtIsFiniteFreeι [EssentiallySmall.{v} C] [F.Flat] :
+/-- For a flat module `F`, the tautological cocone over `FiniteFreeOver F` is colimiting. -/
+def Flat.denseAtIsFiniteFreeι [F.Flat] :
     (isFiniteFree C).ι.DenseAt F := by
-  -- Use the small model to obtain reflection by the forgetful functor.
-  let e := (equivSmallModel.{v} (FiniteFreeOver F)).symm
-  have := IsFiltered.of_equivalence e.symm
-  let U := forget AddCommGrpCat.{v}
-  have : HasColimitsOfShape (FiniteFreeOver F) AddCommGrpCat.{v} :=
-    hasColimitsOfShape_of_equivalence e
-  have : PreservesColimitsOfShape (FiniteFreeOver F) U := preservesColimitsOfShape_of_equiv e U
-  have : ReflectsColimitsOfShape (FiniteFreeOver F) U :=
-    reflectsColimitsOfShape_of_reflectsIsomorphisms
   refine (Functor.denseAtEquiv (isFiniteFree C).ι F).symm ?_
   apply isColimitOfReflects (additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).ι
   apply evaluationJointlyReflectsColimits
   intro X
-  apply isColimitOfReflects U
-  exact isColimit_forgetEval_finiteFreeOver X.unop
+  exact isColimit_eval_finiteFreeOver X.unop
 
 /-- A flat module over an essentially small preadditive category is a small filtered colimit of
 finite free modules. -/
