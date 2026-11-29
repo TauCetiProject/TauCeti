@@ -33,10 +33,7 @@ theorem norm_jetPairing_le {σ R : Type*} [SeminormedCommRing R] [IsUltrametricD
   classical
   rw [jetPairing_eq_sum]
   refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity) fun d hd ↦ ?_
-  have hcast : ((d.prod fun _ k ↦ k.factorial : ℕ) : R) =
-      d.prod fun _ k ↦ (k.factorial : R) :=
-    map_finsuppProd (Nat.castRingHom R) d (fun _ k ↦ k.factorial)
-  rw [mul_assoc, ← hcast, ← nsmul_eq_mul]
-  exact (norm_mul_le _ _).trans (mul_le_mul (hP d hd) (hF d hd) (norm_nonneg _) A.coe_nonneg)
+  rw [mul_assoc, ← Nat.cast_finsuppProd, ← nsmul_eq_mul]
+  exact norm_mul_le_of_le (hP d hd) (hF d hd)
 
 end MvPolynomial

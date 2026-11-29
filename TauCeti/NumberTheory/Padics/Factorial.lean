@@ -43,6 +43,9 @@ one-parameter subgroup. Divisibility by each fixed prime power suffices for the 
   `log_p max(|κ|, 1) + 1`.
 * `Padic.norm_factorial_mul`: `‖(p k)!‖ = p ^ (-k) ‖k!‖` in `ℚ_[p]`, by Legendre's formula.
 * `Padic.rpow_neg_div_le_norm_factorial`: `p ^ (-n / (p - 1)) ≤ ‖n!‖` in `ℚ_[p]`.
+* `Padic.norm_factorial_le_rpow_log_add_one_sub_div`: the upper bound
+  `‖n!‖ ≤ p ^ (Nat.log p n + 1 - n / (p - 1))` in `ℚ_[p]`, from
+  `TauCeti.div_sub_log_le_multiplicity_factorial` and `Padic.norm_natCast_eq_rpow`.
 
 ## Provenance
 
@@ -236,23 +239,18 @@ variable {p : ℕ} [Fact p.Prime]
 formula. This gives the factorial denominator bound for the p-adic exponential. -/
 theorem rpow_neg_div_le_norm_factorial (n : ℕ) :
     (p : ℝ) ^ (-((n : ℝ) / ((p : ℝ) - 1))) ≤ ‖(n ! : ℚ_[p])‖ := by
-  rw [norm_natCast_eq_zpow (factorial_ne_zero _), ← Real.rpow_intCast]
-  simp only [Int.cast_neg, Int.cast_natCast, Nat.padicValNat_def]
+  rw [norm_natCast_eq_rpow (factorial_ne_zero _), Nat.padicValNat_def]
   exact Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast (Fact.out : p.Prime).one_le)
     (neg_le_neg (TauCeti.multiplicity_factorial_le_div p n))
 
-/-- The `p`-adic norm of a multi-index factorial is bounded above using the total degree and
-number of nonzero coordinates. This is the norm form of Legendre's lower valuation bound. -/
-theorem norm_natCast_prod_factorial_le {σ : Type*} (d : σ →₀ ℕ) :
-    ‖((d.prod fun _ k ↦ k.factorial : ℕ) : ℚ_[p])‖ ≤ (p : ℝ) ^
-      (d.support.card * (Nat.log p d.degree + 1 : ℝ) - (d.degree : ℝ) / ((p : ℝ) - 1)) := by
-  have hne : (d.prod fun _ k ↦ k.factorial) ≠ 0 :=
-    Finset.prod_ne_zero_iff.mpr fun _ _ ↦ factorial_ne_zero _
-  rw [norm_natCast_eq_zpow hne, ← Real.rpow_intCast]
-  simp only [Int.cast_neg, Int.cast_natCast, Nat.padicValNat_def]
-  apply Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast (Fact.out : p.Prime).one_le)
-  rw [← neg_sub]
-  exact neg_le_neg (TauCeti.div_sub_log_le_multiplicity_prod_factorial p d)
+/-- The norm of `n!` in `ℚ_[p]` is bounded above by `p ^ (Nat.log p n + 1 - n / (p - 1))`,
+by Legendre's bound with the number of base-`p` digits. This includes `n = 0`, since
+`Nat.log p 0 = 0`. -/
+theorem norm_factorial_le_rpow_log_add_one_sub_div (n : ℕ) :
+    ‖(n ! : ℚ_[p])‖ ≤ (p : ℝ) ^ ((Nat.log p n + 1 : ℝ) - (n : ℝ) / ((p : ℝ) - 1)) := by
+  rw [norm_natCast_eq_rpow (factorial_ne_zero _), Nat.padicValNat_def]
+  refine Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast (Fact.out : p.Prime).one_le) ?_
+  linarith [TauCeti.div_sub_log_le_multiplicity_factorial p n]
 
 /-- The factorial of `p k` has `p`-adic norm `p ^ (-k) ‖k!‖`: by Legendre's formula, passing from
 `k!` to `(p k)!` raises the valuation by `k`. -/
@@ -278,3 +276,20 @@ theorem norm_factorial_div_add_le (d i j : ℕ) :
     (by simpa using norm_int_le_one (p := p) (k : ℤ))
 
 end Padic
+
+namespace Finsupp
+
+/-- The `p`-adic norm of a multi-index factorial is bounded by its total degree and the number of
+nonzero coordinates. This is the support-sensitive form of
+[`New.norm_prod_factorial_le`](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Derivatives/Divisibility/Count.lean). -/
+theorem norm_natCast_prod_factorial_le {σ : Type*} {p : ℕ} [Fact p.Prime] (d : σ →₀ ℕ) :
+    ‖((d.prod fun _ k ↦ k.factorial : ℕ) : ℚ_[p])‖ ≤ (p : ℝ) ^
+      (d.support.card * (Nat.log p d.degree + 1 : ℝ) - (d.degree : ℝ) / ((p : ℝ) - 1)) := by
+  have hne : (d.prod fun _ k ↦ k.factorial) ≠ 0 :=
+    Finset.prod_ne_zero_iff.mpr fun _ _ ↦ Nat.factorial_ne_zero _
+  rw [Padic.norm_natCast_eq_rpow hne, Nat.padicValNat_def]
+  apply Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast (Fact.out : p.Prime).one_le)
+  rw [← neg_sub]
+  exact neg_le_neg (TauCeti.div_sub_log_le_multiplicity_prod_factorial p d)
+
+end Finsupp
