@@ -70,11 +70,9 @@ Borel measurable structure on the scalar field.
 * `EuclideanSpace.abs_sub_sum_mul_basisFun_le_sqrt`: consequently a `K`-Lipschitz function at a
   point of the standard simplex is within `K * √(1 - ‖x‖ ^ 2)` of the coordinate-weighted average
   of its values at the vertices.
-* `EuclideanSpace.norm_sub_le_sqrt_two_mul_norm`: a difference `v i - v j` of two coordinates of a
-  Euclidean vector has norm at most `√2 * ‖v‖`. For a real vector this is
-  `EuclideanSpace.abs_sub_le_sqrt_two_mul_norm`, with equality at `v = eᵢ - eⱼ`
-  for `i ≠ j` (`EuclideanSpace.abs_sub_eq_sqrt_two_mul_norm_single_sub_single`); so
-  `v ↦ v i - v j` is `√2`-Lipschitz (`EuclideanSpace.lipschitzWith_apply_sub_apply`).
+* `EuclideanSpace.abs_sub_le_sqrt_two_mul_norm`: a difference `v i - v j` of two coordinates of a
+  real Euclidean vector is at most `√2 * ‖v‖` in absolute value, with equality at `v = eᵢ - eⱼ`
+  for `i ≠ j` (`EuclideanSpace.abs_sub_eq_sqrt_two_mul_norm_single_sub_single`).
 * `EuclideanSpace.consEquivL`: splitting off the first coordinate identifies `𝕜ⁿ⁺¹` with
   `𝕜 × 𝕜ⁿ`.
 * `EuclideanSpace.consPiEquivL`: the same splitting onto `𝕜 × (Fin n → 𝕜)`, linear over any ring of
@@ -299,28 +297,11 @@ theorem abs_sub_sum_mul_basisFun_le_sqrt {x : EuclideanSpace ℝ ι} (hx0 : ∀ 
     _ ≤ K * √(1 - ‖x‖ ^ 2) :=
       mul_le_mul_of_nonneg_left (sum_mul_dist_basisFun_le_sqrt hx0 hx1) K.coe_nonneg
 
-/-- A difference of two coordinates of a Euclidean vector has norm at most `√2` times the norm of
-the vector. -/
-theorem norm_sub_le_sqrt_two_mul_norm [RCLike 𝕜] (v : EuclideanSpace 𝕜 ι) (i j : ι) :
-    ‖v i - v j‖ ≤ √2 * ‖v‖ := by
-  classical
-  rcases eq_or_ne i j with rfl | hij
-  · simp
-  have hpair : ‖v i‖ ^ 2 + ‖v j‖ ^ 2 ≤ ‖v‖ ^ 2 := by
-    have := Finset.sum_le_univ_sum_of_nonneg (s := {i, j}) fun p => sq_nonneg ‖v p‖
-    rwa [Finset.sum_pair hij, ← EuclideanSpace.norm_sq_eq] at this
-  have hsq : ‖v i - v j‖ ^ 2 ≤ 2 * ‖v‖ ^ 2 := by
-    nlinarith [norm_sub_le (v i) (v j), norm_nonneg (v i - v j), norm_nonneg (v i),
-      norm_nonneg (v j), sq_nonneg (‖v i‖ - ‖v j‖)]
-  calc ‖v i - v j‖ = √(‖v i - v j‖ ^ 2) := (Real.sqrt_sq (norm_nonneg _)).symm
-    _ ≤ √(2 * ‖v‖ ^ 2) := Real.sqrt_le_sqrt hsq
-    _ = √2 * ‖v‖ := by rw [Real.sqrt_mul zero_le_two, Real.sqrt_sq (norm_nonneg v)]
-
 /-- A difference of two coordinates of a real Euclidean vector is at most `√2` times its norm. -/
 theorem abs_sub_le_sqrt_two_mul_norm (v : EuclideanSpace ℝ ι) (i j : ι) :
     |v i - v j| ≤ √2 * ‖v‖ := by
   rw [← Real.norm_eq_abs]
-  exact norm_sub_le_sqrt_two_mul_norm v i j
+  exact PiLp.norm_sub_le_sqrt_two_mul_norm v i j
 
 /-- The vector `eᵢ - eⱼ` attains the bound `abs_sub_le_sqrt_two_mul_norm`. -/
 theorem abs_sub_eq_sqrt_two_mul_norm_single_sub_single [DecidableEq ι] (i j : ι) :
@@ -332,12 +313,6 @@ theorem abs_sub_eq_sqrt_two_mul_norm_single_sub_single [DecidableEq ι] (i j : �
   rw [(EuclideanSpace.orthonormal_single (𝕜 := ℝ) (ι := ι)).norm_sub_eq_sqrt_two hij,
     Real.mul_self_sqrt zero_le_two]
   norm_num [hij, hij.symm]
-
-/-- The map `v ↦ v i - v j` on Euclidean space is `√2`-Lipschitz. -/
-theorem lipschitzWith_apply_sub_apply [RCLike 𝕜] (i j : ι) :
-    LipschitzWith (NNReal.sqrt 2) fun v : EuclideanSpace 𝕜 ι => v i - v j :=
-  LipschitzWith.of_dist_le_mul fun v w => by
-    simpa [dist_eq_norm, sub_sub_sub_comm] using norm_sub_le_sqrt_two_mul_norm (v - w) i j
 
 section take
 

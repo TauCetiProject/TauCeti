@@ -153,7 +153,7 @@ theorem certifiedOn_ball_of_lipschitzWith [Fintype ι] {f : X → EuclideanSpace
     (hgap : ∀ j, j ≠ i → m ≤ f x i - f x j) (hε : √2 * L * ε ≤ m) :
     CertifiedOn (fun y => (f y : ι → ℝ)) (ball x ε) i :=
   certifiedOn_ball_of_lipschitzWith_gap (L := fun _ => NNReal.sqrt 2 * L)
-    (fun _ _ => (EuclideanSpace.lipschitzWith_apply_sub_apply (𝕜 := ℝ) i _).comp hf)
+    (fun _ _ => (PiLp.lipschitzWith_apply_sub_apply (E := ℝ) i _).comp hf)
     (fun j hj => hm.trans_le (hgap j hj))
     (fun j hj => by simpa using hε.trans (hgap j hj))
 
