@@ -229,8 +229,7 @@ private theorem exists_pow_smul_eq_of_map_eq_zero {ι : Type*}
     pow_ne_zero r (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
   have hsymm : (p : ℤ_[p]) ^ r • Hᵀ = (p : ℤ_[p]) ^ r • H := by
     rw [← transpose_smul, ← hH, hM]
-  refine ⟨H, ext fun i j ↦ mul_left_cancel₀ hp ?_, hH.symm⟩
-  simpa only [Matrix.smul_apply, smul_eq_mul] using congr_fun₂ hsymm i j
+  exact ⟨H, (IsSMulRegular.of_ne_zero hp).matrix hsymm, hH.symm⟩
 
 /-- A matrix `p ^ s N` over `ℤ_p` vanishes modulo `p ^ r` for `r ≤ s`. -/
 private theorem map_pow_smul_eq_zero {ι κ : Type*} {r s : ℕ} (hrs : r ≤ s)
