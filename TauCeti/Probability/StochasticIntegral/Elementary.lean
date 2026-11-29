@@ -22,8 +22,9 @@ process uses intervals open on the left and closed on the right, and is zero at 
 The elementary integral is the existing `TauCeti.Finance.simpleGains`, not a new
 integration operator. It depends only on the represented process (`integral_congr_toProcess`), and
 its finite-sum formula, path continuity, martingale property, finite-time Lᵖ membership, filtration
-monotonicity (`monoFiltration`), interval clipping (`clipIocMul`), and conversion to and from
-bounded monotone-grid simple holdings (`ofSimpleHolding`, `exists_simpleHolding_eq`) provide the
+monotonicity (`ElementaryProcess.monoFiltration`), interval clipping
+(`ElementaryProcess.clipIocMul`), and conversion to and from bounded monotone-grid simple holdings
+(`ElementaryProcess.ofSimpleHolding`, `ElementaryProcess.exists_simpleHolding_eq`) provide the
 starting objects for stochastic-integral completion. Neither completion nor an integral of an
 arbitrary predictable process is asserted here.
 
@@ -121,7 +122,7 @@ def integral (X : ℝ≥0 → Ω → ℝ) : ℝ≥0 → Ω → ℝ :=
 
 /-- Every `ElementaryIntegrand` has a monotone-grid, left-measurable, uniformly bounded
 simple-holding presentation with the same represented process and elementary integrals. -/
-theorem exists_simpleHolding_eq (K : ElementaryIntegrand ℱ) :
+private theorem exists_simpleHolding_eq (K : ElementaryIntegrand ℱ) :
     ∃ (n : ℕ) (τ : ℕ → ℝ≥0) (a : ℕ → Ω → ℝ),
       MonotoneOn τ (Set.Iic n) ∧
       (∀ j < n, StronglyMeasurable[ℱ (τ j)] (a j)) ∧
@@ -247,8 +248,7 @@ theorem memLp_integral {P : Measure Ω} {p : ℝ≥0∞}
     (Filter.Eventually.of_forall fun ω ↦ by simpa [Real.norm_eq_abs] using hC ω)
   exact hi.mul ((hX _).sub (hX _))
 
-/-- Enlarging the filtration on the same measurable space preserves `ElementaryIntegrand`. -/
-def monoFiltration {𝒢 : Filtration ℝ≥0 mΩ} (hℱ𝒢 : ℱ ≤ 𝒢) : ElementaryIntegrand 𝒢 where
+private def monoFiltration {𝒢 : Filtration ℝ≥0 mΩ} (hℱ𝒢 : ℱ ≤ 𝒢) : ElementaryIntegrand 𝒢 where
   n := K.n
   grid := K.grid
   monotone_grid := K.monotone_grid
@@ -256,23 +256,17 @@ def monoFiltration {𝒢 : Filtration ℝ≥0 mΩ} (hℱ𝒢 : ℱ ≤ 𝒢) : E
   measurable_height i := (K.measurable_height i).mono (hℱ𝒢 _)
   bounded_height := K.bounded_height
 
-/-- Enlarging the filtration does not change the represented process. -/
-@[simp]
-theorem toProcess_monoFiltration {𝒢 : Filtration ℝ≥0 mΩ} (hℱ𝒢 : ℱ ≤ 𝒢) :
+private theorem toProcess_monoFiltration {𝒢 : Filtration ℝ≥0 mΩ} (hℱ𝒢 : ℱ ≤ 𝒢) :
     (K.monoFiltration hℱ𝒢).toProcess = K.toProcess := by
   ext t ω
   simp [toProcess_def, monoFiltration]
 
-/-- Enlarging the filtration does not change the elementary integral. -/
-@[simp]
-theorem integral_monoFiltration {𝒢 : Filtration ℝ≥0 mΩ} (hℱ𝒢 : ℱ ≤ 𝒢) (X : ℝ≥0 → Ω → ℝ) :
+private theorem integral_monoFiltration {𝒢 : Filtration ℝ≥0 mΩ} (hℱ𝒢 : ℱ ≤ 𝒢) (X : ℝ≥0 → Ω → ℝ) :
     (K.monoFiltration hℱ𝒢).integral X = K.integral X := by
   ext t ω
   simp [integral_def, monoFiltration]
 
-/-- Construct a bounded `ElementaryIntegrand` from a bounded monotone-grid simple holding,
-preserving both the represented process and every elementary integral. -/
-def ofSimpleHolding {τ : ℕ → ℝ≥0} {n : ℕ} {a : ℕ → Ω → ℝ}
+private def ofSimpleHolding {τ : ℕ → ℝ≥0} {n : ℕ} {a : ℕ → Ω → ℝ}
     (hτ : MonotoneOn τ (Set.Iic n)) (ha : ∀ j < n, StronglyMeasurable[ℱ (τ j)] (a j))
     (hb : ∀ j < n, ∃ C : ℝ, ∀ ω, |a j ω| ≤ C) : ElementaryIntegrand ℱ where
   n := n
@@ -282,17 +276,13 @@ def ofSimpleHolding {τ : ℕ → ℝ≥0} {n : ℕ} {a : ℕ → Ω → ℝ}
   measurable_height i := ha i i.isLt
   bounded_height i := hb i i.isLt
 
-/-- `ofSimpleHolding` preserves the interval count `n`. -/
-@[simp]
-theorem ofSimpleHolding_n {τ : ℕ → ℝ≥0} {n : ℕ} {a : ℕ → Ω → ℝ}
+private theorem ofSimpleHolding_n {τ : ℕ → ℝ≥0} {n : ℕ} {a : ℕ → Ω → ℝ}
     (hτ : MonotoneOn τ (Set.Iic n)) (ha : ∀ j < n, StronglyMeasurable[ℱ (τ j)] (a j))
     (hb : ∀ j < n, ∃ C : ℝ, ∀ ω, |a j ω| ≤ C) :
     (ofSimpleHolding hτ ha hb).n = n := by
   rw [ofSimpleHolding]
 
-/-- `ofSimpleHolding` preserves the represented process pointwise. -/
-@[simp]
-theorem toProcess_ofSimpleHolding {τ : ℕ → ℝ≥0} {n : ℕ} {a : ℕ → Ω → ℝ}
+private theorem toProcess_ofSimpleHolding {τ : ℕ → ℝ≥0} {n : ℕ} {a : ℕ → Ω → ℝ}
     (hτ : MonotoneOn τ (Set.Iic n)) (ha : ∀ j < n, StronglyMeasurable[ℱ (τ j)] (a j))
     (hb : ∀ j < n, ∃ C : ℝ, ∀ ω, |a j ω| ≤ C) (t : ℝ≥0) (ω : Ω) :
     (ofSimpleHolding hτ ha hb).toProcess t ω = Finance.simpleHolding τ n a t ω := by
@@ -301,9 +291,7 @@ theorem toProcess_ofSimpleHolding {τ : ℕ → ℝ≥0} {n : ℕ} {a : ℕ → 
   have hj' : j < n := mem_range.mp hj
   simp [dates, positions, ofSimpleHolding, hj', Nat.min_eq_left hj'.le]
 
-/-- `ofSimpleHolding` preserves elementary integrals pointwise. -/
-@[simp]
-theorem integral_ofSimpleHolding {τ : ℕ → ℝ≥0} {n : ℕ} {a : ℕ → Ω → ℝ}
+private theorem integral_ofSimpleHolding {τ : ℕ → ℝ≥0} {n : ℕ} {a : ℕ → Ω → ℝ}
     (hτ : MonotoneOn τ (Set.Iic n)) (ha : ∀ j < n, StronglyMeasurable[ℱ (τ j)] (a j))
     (hb : ∀ j < n, ∃ C : ℝ, ∀ ω, |a j ω| ≤ C) (X : ℝ≥0 → Ω → ℝ) (t : ℝ≥0) (ω : Ω) :
     (ofSimpleHolding hτ ha hb).integral X t ω = Finance.simpleGains τ n a X t ω := by
@@ -399,9 +387,7 @@ theorem exists_toProcess_add_integral_add (K L : ElementaryIntegrand ℱ) :
     rw [integral_ofSimpleHolding, hgain X t ω]
     rfl
 
-/-- Clip a bounded `ElementaryIntegrand` to `(s, t]` and multiply by a bounded
-`ℱ s`-measurable random variable `ξ`. -/
-def clipIocMul {s t : ℝ≥0} (hst : s ≤ t)
+private def clipIocMul {s t : ℝ≥0} (hst : s ≤ t)
     {ξ : Ω → ℝ} (hξ : StronglyMeasurable[ℱ s] ξ) {Cξ : ℝ} (hCξ : ∀ ω, ‖ξ ω‖ ≤ Cξ) :
     ElementaryIntegrand ℱ :=
   ofSimpleHolding (τ := fun j ↦ (Set.projIcc s t hst (K.dates j) : ℝ≥0))
@@ -419,10 +405,7 @@ def clipIocMul {s t : ℝ≥0} (hst : s ≤ t)
       · rw [abs_zero]
         exact mul_nonneg (le_max_right _ _) (le_max_right _ _)
 
-/-- Clipping an elementary integrand to `(s, t]` and multiplying by `ξ` multiplies its
-represented process by `1_{(s, t]} · ξ`. -/
-@[simp]
-theorem toProcess_clipIocMul {s t : ℝ≥0} (hst : s ≤ t)
+private theorem toProcess_clipIocMul {s t : ℝ≥0} (hst : s ≤ t)
     {ξ : Ω → ℝ} (hξ : StronglyMeasurable[ℱ s] ξ) {Cξ : ℝ} (hCξ : ∀ ω, ‖ξ ω‖ ≤ Cξ)
     (u : ℝ≥0) (ω : Ω) :
     (K.clipIocMul hst hξ hCξ).toProcess u ω =
@@ -430,10 +413,7 @@ theorem toProcess_clipIocMul {s t : ℝ≥0} (hst : s ≤ t)
   rw [clipIocMul, toProcess_ofSimpleHolding, toProcess]
   simpa only [Set.indicator_apply, Set.mem_Ioc] using Finance.simpleHolding_clip_Ioc_mul hst ξ u ω
 
-/-- Clipping an elementary integrand to `(s, t]` and multiplying by `ξ` multiplies the `(s, t]`
-increment of its elementary integral by `ξ`. -/
-@[simp]
-theorem integral_clipIocMul {s t : ℝ≥0} (hst : s ≤ t)
+private theorem integral_clipIocMul {s t : ℝ≥0} (hst : s ≤ t)
     {ξ : Ω → ℝ} (hξ : StronglyMeasurable[ℱ s] ξ) {Cξ : ℝ} (hCξ : ∀ ω, ‖ξ ω‖ ≤ Cξ)
     (X : ℝ≥0 → Ω → ℝ) (T : ℝ≥0) (ω : Ω) :
     (K.clipIocMul hst hξ hCξ).integral X T ω =
@@ -666,7 +646,8 @@ theorem memLp_integral {P : Measure Ω} {p : ℝ≥0∞}
 /-- Enlarging the filtration on the same measurable space preserves `ElementaryProcess`. -/
 def monoFiltration {𝒢 : Filtration ℝ≥0 mΩ} (hℱ𝒢 : ℱ ≤ 𝒢) : ElementaryProcess 𝒢 :=
   ⟨H.toProcess,
-    ⟨H.exists_integrand.choose.monoFiltration hℱ𝒢, by simp [H.exists_integrand.choose_spec]⟩⟩
+    ⟨H.exists_integrand.choose.monoFiltration hℱ𝒢, by
+      rw [ElementaryIntegrand.toProcess_monoFiltration, H.exists_integrand.choose_spec]⟩⟩
 
 /-- Enlarging the filtration does not change the represented process. -/
 @[simp]
@@ -679,7 +660,9 @@ theorem toProcess_monoFiltration {𝒢 : Filtration ℝ≥0 mΩ} (hℱ𝒢 : ℱ
 theorem integral_monoFiltration {𝒢 : Filtration ℝ≥0 mΩ} (hℱ𝒢 : ℱ ≤ 𝒢) (X : ℝ≥0 → Ω → ℝ) :
     (H.monoFiltration hℱ𝒢).integral X = H.integral X := by
   rw [integral_eq_of_toProcess (K := H.exists_integrand.choose.monoFiltration hℱ𝒢)
-    (by simp [H.exists_integrand.choose_spec]) X]
+    (by
+      rw [ElementaryIntegrand.toProcess_monoFiltration, H.exists_integrand.choose_spec]
+      rfl) X]
   exact H.exists_integrand.choose.integral_monoFiltration hℱ𝒢 X
 
 /-- Clip an `ElementaryProcess` to `(s, t]` and multiply by a bounded

@@ -16,6 +16,7 @@ import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.Probability.BrownianMotion.Integral.Energy.Bound
+import TauCeti.Probability.Finance.SimpleStrategy.Congruence
 import TauCeti.Probability.Finance.SimpleStrategy.Refinement
 import TauCeti.Probability.Process.ContinuousAE
 
@@ -354,12 +355,10 @@ theorem isItoIntegral_iff_elementaryProcess [IsFiniteMeasure P] :
       simp [b, hle]
     have h_eq_gain (k : ℕ) {ω : Ω} (hω : M k ω ≤ (R k : ℝ)) :
         (K k).integral W t ω = Finance.simpleGains (τ k) (n k) (a k) W t ω := by
-      rw [ElementaryProcess.integral_ofSimpleHolding, Finance.simpleGains_def,
-        Finance.simpleGains_def]
-      refine Finset.sum_congr rfl fun j hj ↦ ?_
-      have hle : |a k j ω| ≤ (R k : ℝ) :=
-        (Finset.single_le_sum (fun _ _ ↦ abs_nonneg _) hj).trans hω
-      simp [b, hle]
+      rw [ElementaryProcess.integral_ofSimpleHolding]
+      exact Finance.simpleGains_congr_of_ae_eq_nnvolume (hτ k) (hτ k) ω
+        (ae_of_all _ fun s ↦ by
+          simpa only [K, ElementaryProcess.toProcess_ofSimpleHolding] using h_eq_hold k hω s) t
     have hR_zero : Tendsto (fun k ↦ P {ω | (R k : ℝ) < M k ω}) atTop (𝓝 0) :=
       tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
         (ENNReal.tendsto_inv_nat_nhds_zero.comp (tendsto_add_atTop_nat 1))
@@ -515,12 +514,6 @@ theorem const {ξ : Ω → ℝ} (hcont : ∀ᵐ ω ∂P, Continuous (fun t ↦ W
     (hW₀ : W 0 =ᵐ[P] 0) (hξ : StronglyMeasurable[ℱ 0] ξ) :
     IsItoIntegral ℱ P W (fun _ ω ↦ ξ ω) (fun t ω ↦ ξ ω * W t ω) :=
   (const_sub_initial hcont hξ).congr (hW₀.mono fun _ hω _ ↦ by simp [hω])
-
-/-- For an almost surely continuous process starting at zero almost surely, `W` itself is an Itô
-integral of the constant integrand `1`. -/
-theorem const_one (hcont : ∀ᵐ ω ∂P, Continuous (W · ω)) (h0 : ∀ᵐ ω ∂P, W 0 ω = 0) :
-    IsItoIntegral ℱ P W (fun _ _ ↦ 1) W := by
-  simpa only [one_mul] using const (ℱ := ℱ) (ξ := fun _ ↦ 1) hcont h0 stronglyMeasurable_const
 
 /-! ### Linearity and bounded initial multipliers -/
 
