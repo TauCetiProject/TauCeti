@@ -191,6 +191,20 @@ theorem postcomp_conjugacyClass (f : K →* L) (ρ : G →* K) :
   unfold postcomp conjugacyClass
   rfl
 
+/-- Postcomposition by the identity fixes every conjugacy class. -/
+@[simp]
+theorem postcomp_id (c : ConjugacyClass G K) : postcomp (MonoidHom.id K) c = c := by
+  refine c.induction_on fun ρ ↦ ?_
+  rw [postcomp_conjugacyClass, MonoidHom.id_comp]
+
+/-- Postcomposition along a composite agrees with successive postcomposition. -/
+@[simp]
+theorem postcomp_comp {L' : Type*} [Group L'] (f : K →* L) (g : L →* L')
+    (c : ConjugacyClass G K) :
+    postcomp (g.comp f) c = postcomp g (postcomp f c) := by
+  refine c.induction_on fun ρ ↦ ?_
+  simp only [postcomp_conjugacyClass, MonoidHom.comp_assoc]
+
 /-- Postcomposition in the target commutes with pullback in the source. -/
 theorem postcomp_pullback (f : K →* L) (g : G' →* G) (c : ConjugacyClass G K) :
     postcomp f (pullback g c) = pullback g (postcomp f c) := by
@@ -293,6 +307,7 @@ theorem conj_smul {G : Type*} [Group G] (g : G) (c : ConjugacyClass G K) :
 theorem congr_conj {G : Type*} [Group G] (g : G) :
     congr (K := K) (MulAut.conj g) = Equiv.refl (ConjugacyClass G K) := by
   ext c
+  rw [congr_apply, ← smul_def]
   exact conj_smul g c
 
 end ConjugacyClass

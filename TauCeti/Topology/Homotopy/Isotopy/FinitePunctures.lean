@@ -160,4 +160,16 @@ theorem restrictComplAmbientMappingClassEquiv_mk (hP : P.Finite)
   rw [restrictComplAmbientMappingClassEquiv, QuotientGroup.congr_mk,
     restrictComplHomeomorphEquiv_apply]
 
+
+/-- For finite punctures with a connected puncture basis, the restriction homomorphism
+is the underlying homomorphism of the ambient mapping-class equivalence. -/
+theorem restrictComplAmbientMappingClassEquiv_toMonoidHom (hP : P.Finite)
+    (hloc : HasConnectedPunctureBasis P) :
+    (restrictComplAmbientMappingClassEquiv hP hloc).toMonoidHom =
+      restrictComplAmbientMappingClassHom P := by
+  apply QuotientGroup.monoidHom_ext (ambientIsotopicToIdRelSubgroup P)
+  apply MonoidHom.ext
+  intro e
+  simp
+
 end TauCeti
