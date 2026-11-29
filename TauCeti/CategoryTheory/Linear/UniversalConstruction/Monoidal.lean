@@ -35,9 +35,9 @@ namespace TauCeti.UniversalConstruction
 
 open CategoryTheory MonoidalCategory TensorProduct
 
-universe u v
+universe u v w
 
-variable {R : Type v} [CommRing R] {C : Type u} [Category.{v} C] [Preadditive C]
+variable {R : Type w} [CommRing R] {C : Type u} [Category.{v} C] [Preadditive C]
   [Linear R C] [MonoidalCategory C]
   (ev : (𝟙_ C ⟶ 𝟙_ C) →ₗ[R] R)
 
@@ -149,6 +149,12 @@ theorem stateTensor_unit_right {X : C} (x : State (𝟙_ C) ev X) :
   simp only [Submodule.mkQ_apply, stateTensor_mk, stateMap_mk]
   simp [unitors_inv_equal]
 
+section
+
+-- ModuleCat's monoidal structure requires the scalar and carrier universes to agree.
+variable {R : Type v} [CommRing R] [Linear R C] [MonoidalLinear R C]
+  (ev : (𝟙_ C ⟶ 𝟙_ C) →ₗ[R] R)
+
 /-- Disjoint placement and the empty filling make states a lax monoidal functor. -/
 instance stateFunctorLaxMonoidal : (stateFunctor (𝟙_ C) ev).LaxMonoidal :=
   Functor.LaxMonoidal.ofTensorHom
@@ -194,6 +200,8 @@ theorem stateFunctor_μ (X Y : C) :
 theorem stateFunctor_ε :
     (Functor.LaxMonoidal.ε (stateFunctor (𝟙_ C) ev)).hom = unitComparison ev := (rfl)
 
+end
+
 /-- Braiding exchanges the two state factors without a sign. -/
 theorem stateTensor_braiding [BraidedCategory C] {X Y : C}
     (x : State (𝟙_ C) ev X) (y : State (𝟙_ C) ev Y) :
@@ -205,6 +213,12 @@ theorem stateTensor_braiding [BraidedCategory C] {X Y : C}
   rw [Category.assoc, BraidedCategory.braiding_naturality, ← Category.assoc,
     leftUnitor_inv_braiding, ← unitors_inv_equal]
 
+section
+
+-- ModuleCat's monoidal structure requires the scalar and carrier universes to agree.
+variable {R : Type v} [CommRing R] [Linear R C] [MonoidalLinear R C]
+  (ev : (𝟙_ C ⟶ 𝟙_ C) →ₗ[R] R)
+
 /-- In a braided source category the state functor is lax braided. -/
 instance stateFunctorLaxBraided [BraidedCategory C] :
     (stateFunctor (𝟙_ C) ev).LaxBraided where
@@ -212,6 +226,8 @@ instance stateFunctorLaxBraided [BraidedCategory C] :
     apply ModuleCat.MonoidalCategory.tensor_ext
     intro x y
     exact stateTensor_braiding ev x y
+
+end
 
 end TauCeti.UniversalConstruction
 
