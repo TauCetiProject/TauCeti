@@ -16,6 +16,7 @@ import Mathlib.Topology.Algebra.InfiniteSum.Order
 import TauCeti.Algebra.Order.Module.PositiveLinearMap
 import TauCeti.Analysis.CStarAlgebra.GNS.Basic
 import TauCeti.Analysis.CStarAlgebra.State.Spectrum
+import TauCeti.Analysis.Normed.Module.WeakDual.Compression
 import TauCeti.Analysis.Normed.Ring.ApproximateUnit
 
 /-!

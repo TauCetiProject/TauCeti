@@ -12,6 +12,7 @@ public import TauCeti.Analysis.CStarAlgebra.State.Space
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Analysis.CStarAlgebra.Multiplier.Basic
 import TauCeti.Analysis.CStarAlgebra.State.Extension
+import TauCeti.Topology.Algebra.Module.Spaces.WeakDual
 
 /-!
 # Spectral and norm-attaining states, and state characterizations of order and norm
