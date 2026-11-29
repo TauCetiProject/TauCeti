@@ -51,8 +51,8 @@ monoidal preadditive category by a tensor ideal (`TauCeti.MonoidalQuotient`) is 
   `F`;
 * `CategoryTheory.Quotient.exists_lift_monoidalClosure_iff` and
   `CategoryTheory.Quotient.exists_iso_lift_monoidalClosure_iff`: a strong monoidal functor factors
-  through the quotient by `HomRel.MonoidalClosure r` (strictly or up to natural isomorphism) if and
-  only if it identifies the morphisms related by `r`;
+  through the quotient by `HomRel.MonoidalClosure r` (strictly or up to a monoidal natural
+  isomorphism) if and only if it identifies the morphisms related by `r`;
 * the instances saying that `CategoryTheory.Quotient.natTransLift r τ` and
   `CategoryTheory.Quotient.natIsoLift r e` are monoidal when `τ` or `e.hom` is.
 -/
@@ -442,14 +442,19 @@ theorem exists_lift_monoidalClosure_iff (r : HomRel C) (G : C ⥤ D) [G.Monoidal
   exact ⟨fun h _ _ _ _ hfg ↦ h (.of hfg), fun h _ _ _ _ hfg ↦ HomRel.MonoidalClosure.map_eq h hfg⟩
 
 /-- A strong monoidal functor `G : C ⥤ D` factors through the quotient by the monoidal closure of
-`r` up to a natural isomorphism if and only if it identifies every pair of morphisms related by
-`r`. -/
+`r` up to a monoidal natural isomorphism with a strong monoidal functor if and only if it
+identifies every pair of morphisms related by `r`. -/
 theorem exists_iso_lift_monoidalClosure_iff (r : HomRel C) (G : C ⥤ D) [G.Monoidal] :
-    (∃ F : Quotient (HomRel.MonoidalClosure r) ⥤ D,
-        Nonempty (functor (HomRel.MonoidalClosure r) ⋙ F ≅ G)) ↔
-      ∀ ⦃X Y : C⦄ ⦃f g : X ⟶ Y⦄, r f g → G.map f = G.map g := by
-  rw [exists_iso_lift_iff]
-  exact ⟨fun h _ _ _ _ hfg ↦ h (.of hfg), fun h _ _ _ _ hfg ↦ HomRel.MonoidalClosure.map_eq h hfg⟩
+    (∃ (F : Quotient (HomRel.MonoidalClosure r) ⥤ D) (_ : F.Monoidal)
+        (e : functor (HomRel.MonoidalClosure r) ⋙ F ≅ G), NatTrans.IsMonoidal e.hom) ↔
+      ∀ ⦃X Y : C⦄ ⦃f g : X ⟶ Y⦄, r f g → G.map f = G.map g where
+  mp := fun ⟨F, _, e, _⟩ _ _ _ _ hfg ↦
+    (NatIso.map_eq_iff e).mp (congrArg F.map (Quotient.sound _ (.of hfg)))
+  mpr hG :=
+    have H : ∀ ⦃X Y : C⦄ ⦃f g : X ⟶ Y⦄, HomRel.MonoidalClosure r f g → G.map f = G.map g :=
+      fun _ _ _ _ hfg ↦ HomRel.MonoidalClosure.map_eq hG hfg
+    ⟨lift (HomRel.MonoidalClosure r) G H, inferInstance,
+      lift.isLift (HomRel.MonoidalClosure r) G H, inferInstance⟩
 
 end MonoidalClosureLift
 

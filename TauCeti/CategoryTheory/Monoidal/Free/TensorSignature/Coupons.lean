@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Multiset.AddSub
 public import TauCeti.CategoryTheory.Monoidal.Free.TensorSignature.Basic
 
 /-!
@@ -24,9 +25,10 @@ parallel coupons remain distinct in `S.FreeMonoidal`.
   formal morphism is invariant up to list permutation under the monoidal axioms.
 * `TauCeti.TensorSignature.FreeMonoidal.coupons_perm_of_homMk_eq`: equal morphisms in
   `S.FreeMonoidal` have permuted coupon lists.
-* `TauCeti.TensorSignature.FreeMonoidal.couponCount`: the number of coupons in a morphism of
-  `S.FreeMonoidal`, additive under composition and tensor product and vanishing on identities,
-  structural isomorphisms, and object-equality transports.
+* `TauCeti.TensorSignature.FreeMonoidal.coupons` and
+  `TauCeti.TensorSignature.FreeMonoidal.couponCount`: the multiset and number of coupons in a
+  morphism of `S.FreeMonoidal`, additive under composition and tensor product and vanishing on
+  identities, structural isomorphisms, and object-equality transports.
 * `TauCeti.TensorSignature.FreeMonoidal.coupon_ne_eqToHom` and
   `TauCeti.TensorSignature.FreeMonoidal.coupon_eq_iff`: coupons never collapse to structural
   transports and parallel coupons are distinct whenever their labels are distinct.
@@ -71,31 +73,17 @@ def Hom.coupons : ∀ {X Y : FreeMonoidalCategory S.Obj}, Hom X Y → List S.Cou
 @[simp] theorem Hom.coupons_ρ_inv (X) : (Hom.ρ_inv (S := S) X).coupons = [] := (rfl)
 @[simp] theorem Hom.coupons_coupon (g : S.Coupon) : (Hom.coupon g).coupons = [g] := (rfl)
 
-@[simp]
-theorem Hom.coupons_comp {X Y Z} (f : Hom (S := S) X Y) (g : Hom Y Z) :
-    (f.comp g).coupons = f.coupons ++ g.coupons :=
-  (rfl)
-
-@[simp]
-theorem Hom.coupons_whiskerLeft (X) {Y Z} (f : Hom (S := S) Y Z) :
-    (f.whiskerLeft X).coupons = f.coupons :=
-  (rfl)
-
-@[simp]
-theorem Hom.coupons_whiskerRight {X Y} (f : Hom (S := S) X Y) (Z) :
-    (f.whiskerRight Z).coupons = f.coupons :=
-  (rfl)
-
-@[simp]
-theorem Hom.coupons_tensor {W X Y Z} (f : Hom (S := S) W Y) (g : Hom X Z) :
-    (f.tensor g).coupons = f.coupons ++ g.coupons :=
-  (rfl)
-
-@[simp]
-theorem Hom.coupons_cast {X X' Y Y' : FreeMonoidalCategory S.Obj} (hX : X = X') (hY : Y = Y')
-    (f : Hom (S := S) X Y) : (f.cast hX hY).coupons = f.coupons := by
-  subst hX hY
-  simp
+@[simp] theorem Hom.coupons_comp {X Y Z} (f : Hom (S := S) X Y) (g : Hom Y Z) :
+    (f.comp g).coupons = f.coupons ++ g.coupons := (rfl)
+@[simp] theorem Hom.coupons_whiskerLeft (X) {Y Z} (f : Hom (S := S) Y Z) :
+    (f.whiskerLeft X).coupons = f.coupons := (rfl)
+@[simp] theorem Hom.coupons_whiskerRight {X Y} (f : Hom (S := S) X Y) (Z) :
+    (f.whiskerRight Z).coupons = f.coupons := (rfl)
+@[simp] theorem Hom.coupons_tensor {W X Y Z} (f : Hom (S := S) W Y) (g : Hom X Z) :
+    (f.tensor g).coupons = f.coupons ++ g.coupons := (rfl)
+@[simp] theorem Hom.coupons_cast {X X' Y Y' : FreeMonoidalCategory S.Obj} (hX : X = X')
+    (hY : Y = Y') (f : Hom (S := S) X Y) : (f.cast hX hY).coupons = f.coupons := by
+  subst hX hY; simp
 
 /-- Equivalent formal morphisms contain the same coupons up to list permutation: the interchange
 law permutes coupon lists, and no monoidal axiom creates or erases coupons. -/
@@ -110,26 +98,13 @@ theorem HomEquiv.coupons_perm {X Y : FreeMonoidalCategory S.Obj} {f g : Hom X Y}
   | whiskerRight _ _ _ _ ih => exact ih
   | tensor _ _ ih₁ ih₂ => exact ih₁.append ih₂
   | tensorHom_def => exact List.Perm.refl _
-  | comp_id => simp
-  | id_comp => simp
-  | assoc => simp
-  | id_tensorHom_id => simp
+  | comp_id | id_comp | assoc | id_tensorHom_id | whiskerLeft_id | id_whiskerRight
+  | α_hom_inv | α_inv_hom | ρ_hom_inv | ρ_inv_hom | ρ_naturality | l_hom_inv | l_inv_hom
+  | l_naturality | pentagon | triangle => simp
+  | associator_naturality => simp [List.append_assoc]
   | tensorHom_comp_tensorHom f₁ f₂ g₁ g₂ =>
     simp only [Hom.coupons_comp, Hom.coupons_tensor, List.append_assoc]
     exact List.Perm.append_left f₁.coupons (List.perm_append_comm_assoc f₂.coupons g₁.coupons _)
-  | whiskerLeft_id => simp
-  | id_whiskerRight => simp
-  | α_hom_inv => simp
-  | α_inv_hom => simp
-  | associator_naturality => simp [List.append_assoc]
-  | ρ_hom_inv => simp
-  | ρ_inv_hom => simp
-  | ρ_naturality => simp
-  | l_hom_inv => simp
-  | l_inv_hom => simp
-  | l_naturality => simp
-  | pentagon => simp
-  | triangle => simp
 
 /-- Two formal morphisms representing the same morphism in `S.FreeMonoidal` have permuted coupon
 lists. -/
@@ -137,83 +112,81 @@ theorem coupons_perm_of_homMk_eq {X Y : S.FreeMonoidal} {f g : Hom X.as Y.as}
     (h : homMk f = homMk g) : f.coupons.Perm g.coupons :=
   HomEquiv.coupons_perm (Quotient.exact (s := setoidHom X.as Y.as) h)
 
-/-- The number of coupons occurring in a morphism of `S.FreeMonoidal`. -/
-def couponCount {X Y : S.FreeMonoidal} (f : X ⟶ Y) : ℕ :=
-  Quotient.lift (fun r ↦ r.coupons.length) (fun _ _ h ↦ (HomEquiv.coupons_perm h).length_eq) f
+/-- The multiset of coupons occurring in a morphism of `S.FreeMonoidal`. -/
+def coupons {X Y : S.FreeMonoidal} (f : X ⟶ Y) : Multiset S.Coupon :=
+  Quotient.lift (fun r ↦ Multiset.ofList r.coupons)
+    (fun _ _ h ↦ Quotient.sound (HomEquiv.coupons_perm h)) f
 
-@[simp]
-theorem couponCount_homMk {X Y : S.FreeMonoidal} (f : Hom X.as Y.as) :
-    couponCount (homMk f) = f.coupons.length :=
-  (rfl)
-
-@[simp]
-theorem couponCount_id (X : S.FreeMonoidal) : couponCount (𝟙 X) = 0 := by
-  simp [← homMk_id]
-
-@[simp]
-theorem couponCount_eqToHom {X Y : S.FreeMonoidal} (h : X = Y) : couponCount (eqToHom h) = 0 := by
-  subst h
-  simp
-
-@[simp]
-theorem couponCount_coupon (g : S.Coupon) : couponCount (coupon g) = 1 := by
+@[simp] theorem coupons_homMk {X Y : S.FreeMonoidal} (f : Hom X.as Y.as) :
+    coupons (homMk f) = f.coupons := (rfl)
+@[simp] theorem coupons_id (X : S.FreeMonoidal) : coupons (𝟙 X) = 0 := by simp [← homMk_id]
+@[simp] theorem coupons_eqToHom {X Y : S.FreeMonoidal} (h : X = Y) :
+    coupons (eqToHom h) = 0 := by subst h; simp
+@[simp] theorem coupons_coupon (g : S.Coupon) : coupons (coupon g) = {g} := by
   simp [← homMk_coupon]
+@[simp] theorem coupons_associator_hom (X Y Z : S.FreeMonoidal) :
+    coupons (α_ X Y Z).hom = 0 := by simp [← homMk_α_hom]
+@[simp] theorem coupons_associator_inv (X Y Z : S.FreeMonoidal) :
+    coupons (α_ X Y Z).inv = 0 := by simp [← homMk_α_inv]
+@[simp] theorem coupons_leftUnitor_hom (X : S.FreeMonoidal) :
+    coupons (λ_ X).hom = 0 := by simp [← homMk_l_hom]
+@[simp] theorem coupons_leftUnitor_inv (X : S.FreeMonoidal) :
+    coupons (λ_ X).inv = 0 := by simp [← homMk_l_inv]
+@[simp] theorem coupons_rightUnitor_hom (X : S.FreeMonoidal) :
+    coupons (ρ_ X).hom = 0 := by simp [← homMk_ρ_hom]
+@[simp] theorem coupons_rightUnitor_inv (X : S.FreeMonoidal) :
+    coupons (ρ_ X).inv = 0 := by simp [← homMk_ρ_inv]
 
-@[simp]
-theorem couponCount_associator_hom (X Y Z : S.FreeMonoidal) :
-    couponCount (α_ X Y Z).hom = 0 := by
-  simp [← homMk_α_hom]
-
-@[simp]
-theorem couponCount_associator_inv (X Y Z : S.FreeMonoidal) :
-    couponCount (α_ X Y Z).inv = 0 := by
-  simp [← homMk_α_inv]
-
-@[simp]
-theorem couponCount_leftUnitor_hom (X : S.FreeMonoidal) :
-    couponCount (λ_ X).hom = 0 := by
-  simp [← homMk_l_hom]
-
-@[simp]
-theorem couponCount_leftUnitor_inv (X : S.FreeMonoidal) :
-    couponCount (λ_ X).inv = 0 := by
-  simp [← homMk_l_inv]
-
-@[simp]
-theorem couponCount_rightUnitor_hom (X : S.FreeMonoidal) :
-    couponCount (ρ_ X).hom = 0 := by
-  simp [← homMk_ρ_hom]
-
-@[simp]
-theorem couponCount_rightUnitor_inv (X : S.FreeMonoidal) :
-    couponCount (ρ_ X).inv = 0 := by
-  simp [← homMk_ρ_inv]
-
-@[simp]
-theorem couponCount_comp {X Y Z : S.FreeMonoidal} (f : X ⟶ Y) (g : Y ⟶ Z) :
-    couponCount (f ≫ g) = couponCount f + couponCount g := by
+@[simp] theorem coupons_comp {X Y Z : S.FreeMonoidal} (f : X ⟶ Y) (g : Y ⟶ Z) :
+    coupons (f ≫ g) = coupons f + coupons g := by
   obtain ⟨f, rfl⟩ := homMk_surjective f
   obtain ⟨g, rfl⟩ := homMk_surjective g
   simp [← homMk_comp]
 
-@[simp]
-theorem couponCount_whiskerLeft (X : S.FreeMonoidal) {Y Z : S.FreeMonoidal} (f : Y ⟶ Z) :
-    couponCount (X ◁ f) = couponCount f := by
-  obtain ⟨f, rfl⟩ := homMk_surjective f
-  simp [← homMk_whiskerLeft]
+@[simp] theorem coupons_whiskerLeft (X : S.FreeMonoidal) {Y Z : S.FreeMonoidal} (f : Y ⟶ Z) :
+    coupons (X ◁ f) = coupons f := by
+  obtain ⟨f, rfl⟩ := homMk_surjective f; simp [← homMk_whiskerLeft]
 
-@[simp]
-theorem couponCount_whiskerRight {X Y : S.FreeMonoidal} (f : X ⟶ Y) (Z : S.FreeMonoidal) :
-    couponCount (f ▷ Z) = couponCount f := by
-  obtain ⟨f, rfl⟩ := homMk_surjective f
-  simp [← homMk_whiskerRight]
+@[simp] theorem coupons_whiskerRight {X Y : S.FreeMonoidal} (f : X ⟶ Y) (Z : S.FreeMonoidal) :
+    coupons (f ▷ Z) = coupons f := by
+  obtain ⟨f, rfl⟩ := homMk_surjective f; simp [← homMk_whiskerRight]
 
-@[simp]
-theorem couponCount_tensorHom {W X Y Z : S.FreeMonoidal} (f : W ⟶ Y) (g : X ⟶ Z) :
-    couponCount (f ⊗ₘ g) = couponCount f + couponCount g := by
+@[simp] theorem coupons_tensorHom {W X Y Z : S.FreeMonoidal} (f : W ⟶ Y) (g : X ⟶ Z) :
+    coupons (f ⊗ₘ g) = coupons f + coupons g := by
   obtain ⟨f, rfl⟩ := homMk_surjective f
   obtain ⟨g, rfl⟩ := homMk_surjective g
   simp [← homMk_tensor]
+
+/-- The number of coupons occurring in a morphism of `S.FreeMonoidal`. -/
+def couponCount {X Y : S.FreeMonoidal} (f : X ⟶ Y) : ℕ := (coupons f).card
+
+@[simp] theorem couponCount_homMk {X Y : S.FreeMonoidal} (f : Hom X.as Y.as) :
+    couponCount (homMk f) = f.coupons.length := (rfl)
+@[simp] theorem couponCount_id (X : S.FreeMonoidal) : couponCount (𝟙 X) = 0 := by simp [couponCount]
+@[simp] theorem couponCount_eqToHom {X Y : S.FreeMonoidal} (h : X = Y) :
+    couponCount (eqToHom h) = 0 := by simp [couponCount]
+@[simp] theorem couponCount_coupon (g : S.Coupon) : couponCount (coupon g) = 1 := by
+  simp [couponCount]
+@[simp] theorem couponCount_associator_hom (X Y Z : S.FreeMonoidal) :
+    couponCount (α_ X Y Z).hom = 0 := by simp [couponCount]
+@[simp] theorem couponCount_associator_inv (X Y Z : S.FreeMonoidal) :
+    couponCount (α_ X Y Z).inv = 0 := by simp [couponCount]
+@[simp] theorem couponCount_leftUnitor_hom (X : S.FreeMonoidal) :
+    couponCount (λ_ X).hom = 0 := by simp [couponCount]
+@[simp] theorem couponCount_leftUnitor_inv (X : S.FreeMonoidal) :
+    couponCount (λ_ X).inv = 0 := by simp [couponCount]
+@[simp] theorem couponCount_rightUnitor_hom (X : S.FreeMonoidal) :
+    couponCount (ρ_ X).hom = 0 := by simp [couponCount]
+@[simp] theorem couponCount_rightUnitor_inv (X : S.FreeMonoidal) :
+    couponCount (ρ_ X).inv = 0 := by simp [couponCount]
+@[simp] theorem couponCount_comp {X Y Z : S.FreeMonoidal} (f : X ⟶ Y) (g : Y ⟶ Z) :
+    couponCount (f ≫ g) = couponCount f + couponCount g := by simp [couponCount]
+@[simp] theorem couponCount_whiskerLeft (X : S.FreeMonoidal) {Y Z : S.FreeMonoidal} (f : Y ⟶ Z) :
+    couponCount (X ◁ f) = couponCount f := by simp [couponCount]
+@[simp] theorem couponCount_whiskerRight {X Y : S.FreeMonoidal} (f : X ⟶ Y) (Z : S.FreeMonoidal) :
+    couponCount (f ▷ Z) = couponCount f := by simp [couponCount]
+@[simp] theorem couponCount_tensorHom {W X Y Z : S.FreeMonoidal} (f : W ⟶ Y) (g : X ⟶ Z) :
+    couponCount (f ⊗ₘ g) = couponCount f + couponCount g := by simp [couponCount]
 
 /-- A coupon in `S.FreeMonoidal` is never equal to an object-equality transport `eqToHom`,
 in particular an endomorphism coupon is never equal to the identity morphism. -/
@@ -231,11 +204,7 @@ theorem coupon_eq_iff {g₁ g₂ : S.Coupon} (hsrc : S.src g₁ = S.src g₂)
         eqToHom (congrArg FreeMonoidal.mk htgt.symm) ↔ g₁ = g₂ := by
   constructor
   · intro h
-    have hcast : homMk (X := ⟨S.src g₁⟩) (Y := ⟨S.tgt g₁⟩) (Hom.coupon g₁) =
-        homMk (X := ⟨S.src g₁⟩) (Y := ⟨S.tgt g₁⟩) ((Hom.coupon g₂).cast hsrc.symm htgt.symm) := by
-      rw [homMk_coupon, homMk_cast, homMk_coupon, h]
-    have hperm := coupons_perm_of_homMk_eq hcast
-    simpa using hperm.mem_iff.mp (List.mem_singleton_self g₁)
+    simpa using congrArg coupons h
   · rintro rfl
     simp
 
