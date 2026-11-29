@@ -16,12 +16,12 @@ of a vector bundle `V` are canonically identified with the jets of its restricti
 `Opens.restrictJetEquiv` keeps the derivative tuple in the inherited chart and
 trivialization. This identifies the jets of a section and its restriction
 (`TopologicalSpace.Opens.restrictJetEquiv_jet`) and commutes with jet truncation
-(`TopologicalSpace.Opens.truncate_restrictJetEquiv`). On a common chart domain,
-`TopologicalSpace.Opens.coordChange_restrictJet` identifies the inherited and ambient
-coordinate changes using `TauCeti.symmetricJetCoordChange_congr` and
-`Bundle.Trivialization.coordChangeL_pullback`.
-The comparison uses `TopologicalSpace.Opens.localRep_restrict_eq_of_mem_extChartAt_target`
-and the symmetric derivative tuples of `TauCeti.JetBundle`.
+(`TopologicalSpace.Opens.truncate_restrictJetEquiv`).
+`TopologicalSpace.Opens.coordChange_restrictJet` identifies the coordinate changes, and
+`TopologicalSpace.Opens.trivializationAt_restrictJetEquiv_snd` identifies the fiber coordinates
+in inherited charts, including charts centered away from the base point. Using the coordinate
+formulas of `TauCeti.JetBundle`, these comparisons let one restrict fiberwise jet factorizations
+of differential operators to open subsets without changing their inherited coordinate formulas.
 
 ## References
 
@@ -86,6 +86,17 @@ theorem toJets_restrictJetEquiv (U : Opens M) (x : U) (a : JetBundle I F V r (x 
     SymmetricJet.toJets 𝕜 E F r (restrictJetEquiv I F V r U x a) =
       SymmetricJet.toJets 𝕜 E F r a :=
   (rfl)
+
+/-- Restriction preserves the fiber coordinate in an inherited preferred jet trivialization
+when the base point lies in the inherited extended chart source. -/
+theorem trivializationAt_restrictJetEquiv_snd (U : Opens M) {i x : U}
+    (hx : x ∈ (extChartAt I i).source) (a : JetBundle I F V r (x : M)) :
+    (trivializationAt (SymmetricJet 𝕜 E F r)
+      (JetBundle I F ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V) r)
+      i ⟨x, restrictJetEquiv I F V r U x a⟩).2 =
+    (trivializationAt (SymmetricJet 𝕜 E F r) (JetBundle I F V r) (i : M) ⟨(x : M), a⟩).2 := by
+  rw [trivializationAt_apply_snd, trivializationAt_apply_snd, U.coordChange_restrictJet hx]
+  exact congrArg _ (SymmetricJet.toJets_injective (U.toJets_restrictJetEquiv x a))
 
 /-- Restricting the jet of a section gives the jet of its restriction to the open subset. -/
 @[simp↓]

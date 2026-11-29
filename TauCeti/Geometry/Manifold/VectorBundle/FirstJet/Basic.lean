@@ -7,12 +7,12 @@ module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
-public import Mathlib.Topology.FiberBundle.Constructions
 public import TauCeti.Analysis.Calculus.Jet.FirstOrder
 public import TauCeti.Geometry.Manifold.ExtChartAt
 public import TauCeti.Topology.VectorBundle.Trivialization
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Topology.FiberBundle.Pullback
 
 /-!
 # The first-jet bundle of a vector bundle
@@ -70,9 +70,9 @@ change of charts.
 * `TauCeti.FirstJetBundle.exists_contMDiffAt_jet_eq`: every first jet is the first jet of a
   section that is `C^n` at the base point.
 
-* `TopologicalSpace.Opens.localRep_restrict_eq_of_mem_extChartAt_target`: local representatives
-  agree with those of restricted sections on inherited chart targets, by Mathlib's pullback
-  trivialization and `TopologicalSpace.Opens.coe_extChartAt_symm_apply`.
+* `TopologicalSpace.Opens.localRep_restrict_eq_of_mem_extChartAt_target`: pulling a section back
+  along an open inclusion leaves its local representative unchanged on the inherited chart target,
+  so derivatives there can be compared using the same function.
 
 The construction follows Mathlib's `tangentBundleCore`: the bundle is indexed by the points of `M`,
 and derivatives in charts are taken within `range I`, so manifolds with boundary are allowed.
@@ -533,9 +533,10 @@ theorem localRep_apply (s : ∀ x, V x) (i : M) (z : E) :
   (rfl)
 
 variable {I F} in
-/-- The local representative of a restricted section agrees with the ambient representative
-on the inherited extended chart target, using Mathlib's `Bundle.Trivialization.pullback` and
-`TopologicalSpace.Opens.coe_extChartAt_symm_apply`. -/
+/-- Pullback of a section along an open inclusion preserves its local representative on the
+inherited extended chart target. This gives a common representative for taking derivatives in
+the inherited and ambient charts. The pullback formula is `Bundle.Pullback.trivializationAt_snd`
+and the inverse chart formula is `TopologicalSpace.Opens.coe_extChartAt_symm_apply`. -/
 theorem _root_.TopologicalSpace.Opens.localRep_restrict_eq_of_mem_extChartAt_target
     (U : TopologicalSpace.Opens M) (s : ∀ y, V y) (x : U)
     {z : E} (hz : z ∈ (extChartAt I x).target) :
@@ -545,19 +546,16 @@ theorem _root_.TopologicalSpace.Opens.localRep_restrict_eq_of_mem_extChartAt_tar
   let : ∀ y, Nonempty (V y) := fun y ↦ ⟨s y⟩
   let f : C(U, M) := ⟨Subtype.val, continuous_subtypeVal⟩
   let t : ∀ y : U, (f *ᵖ V) y := fun y ↦ s (y : M)
-  let e := trivializationAt F V (x : M)
   let y := (extChartAt I x).symm z
-  have hpull : trivializationAt F (f *ᵖ V) x = e.pullback f :=
-    FiberBundle.pullback_trivializationAt' (F := F) (E := V) f x
+  have h := Pullback.trivializationAt_snd f x (⟨y, t y⟩ : TotalSpace F (f *ᵖ V))
+  rw [Pullback.lift_mk] at h
   calc
     localRep I F t x z = (trivializationAt F (f *ᵖ V) x ⟨y, t y⟩).2 :=
       localRep_apply I F t x z
-    _ = (e ⟨(y : M), s (y : M)⟩).2 :=
-      (congrArg (fun e' ↦ (e' ⟨y, t y⟩).2) hpull).trans
-        (congrArg Prod.snd (e.pullback_apply f ⟨y, t y⟩))
+    _ = (trivializationAt F V (x : M) ⟨(y : M), s (y : M)⟩).2 := h
     _ = localRep I F s (x : M) z :=
-      (congrArg (fun w : M ↦ (e ⟨w, s w⟩).2) (U.coe_extChartAt_symm_apply x hz)).trans
-        (localRep_apply I F s (x : M) z).symm
+      (congrArg (fun w : M ↦ (trivializationAt F V (x : M) ⟨w, s w⟩).2)
+        (U.coe_extChartAt_symm_apply x hz)).trans (localRep_apply I F s (x : M) z).symm
 
 /-- At the image of a point of the chart domain, the local representative is the trivialized
 value of the section. -/

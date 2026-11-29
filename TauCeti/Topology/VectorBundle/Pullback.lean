@@ -125,7 +125,9 @@ theorem linearEquivAt_pullback (e : Trivialization F (π F E)) [e.IsLinear 𝕜]
   exact congrArg Prod.snd (e.pullback_apply f ⟨b, v⟩)
 
 /-- The continuous linear transition between two pulled-back trivializations is the original
-transition at the image point. Outside the overlap both transitions are the identity. -/
+transition at the image point. This is the bundled counterpart of
+`Bundle.Trivialization.coordChange_pullback`, with both transitions equal to the identity
+outside the overlap. -/
 @[simp]
 theorem coordChangeL_pullback (e e' : Trivialization F (π F E)) [e.IsLinear 𝕜] [e'.IsLinear 𝕜]
     (f : K) (b : B') :
@@ -134,13 +136,11 @@ theorem coordChangeL_pullback (e e' : Trivialization F (π F E)) [e.IsLinear �
       f b ∈ e.baseSet ∩ e'.baseSet := by
     simp only [pullback_baseSet, Set.mem_inter_iff, Set.mem_preimage]
   by_cases hb : f b ∈ e.baseSet ∩ e'.baseSet
-  · apply ContinuousLinearEquiv.ext
-    funext v
-    have hpb := hmem.mpr hb
-    rw [coordChangeL_apply' _ _ hpb, coordChangeL_apply' _ _ hb,
-      ← congrArg Prod.snd ((e.pullback f).mk_coordChange (e'.pullback f) hpb.1 hpb.2 v),
-      ← congrArg Prod.snd (e.mk_coordChange e' hb.1 hb.2 v)]
-    exact e.coordChange_pullback e' f hb.1 v
+  · apply ContinuousLinearEquiv.toLinearEquiv_injective
+    rw [coe_coordChangeL' _ _ (hmem.mpr hb), coe_coordChangeL' _ _ hb]
+    rw [linearEquivAt_pullback, linearEquivAt_pullback]
+    -- The pullback fibre and its module structure are the ambient ones at `f b`.
+    rfl
   · rw [coordChangeL_of_notMem _ _ _ (hb ∘ hmem.mp), coordChangeL_of_notMem _ _ _ hb]
 
 /-- A pulled-back linear chart, extended by zero off the base set, is the original one at the
