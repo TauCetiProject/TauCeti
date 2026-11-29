@@ -16,7 +16,9 @@ import TauCeti.Topology.Algebra.PointTopology.Smooth.Basic
 A smooth morphism of schemes over a commutative ring is open on points valued in a complete
 nontrivially normed field algebra over that ring. Around each source point, take
 affine charts in which the morphism is standard smooth and use the implicit function
-theorem on the relative presentation.
+theorem on the relative presentation. Mathlib's `Smooth.exists_isStandardSmooth` supplies the
+affine reduction, `isOpenEmbedding_chartPoint` supplies the point charts, and
+`PointTopology.isOpenMap_comap_of_isStandardSmooth` is the affine openness input.
 
 ## References
 
@@ -58,7 +60,7 @@ theorem isOpenMap_map_of_smooth (g : X ⟶ Y) (hg : g ≫ fY = fX)
   have hq : algebraMap R S = q := RingHom.algebraMap_toAlgebra q
   have hφq : φ.toRingHom = q := (IsScalarTower.coe_toAlgHom k R S).trans hq
   have hA : hU.fromSpec ≫ fY = Spec.algebraMap k A := by
-    change _ = Spec.map (CommRingCat.ofHom (algebraMap k R))
+    unfold Spec.algebraMap
     rw [ha]
     exact (Spec.map_preimage _).symm
   have hcomm :
@@ -66,10 +68,8 @@ theorem isOpenMap_map_of_smooth (g : X ⟶ Y) (hg : g ≫ fY = fX)
     simpa only [hφq, q, CommRingCat.ofHom_hom] using
       IsAffineOpen.SpecMap_appLE_fromSpec g hU hV hVU
   have hB : hV.fromSpec ≫ fX = Spec.algebraMap k B := by
-    rw [← hg, ← Category.assoc, ← hcomm, Category.assoc, hA, ← Spec.map_comp]
-    change Spec.map (CommRingCat.ofHom (φ.toRingHom.comp (algebraMap k R))) =
-      Spec.map (CommRingCat.ofHom (algebraMap k S))
-    rw [ha, hφq, RingHom.algebraMap_toAlgebra]
+    rw [← hg, ← Category.assoc, ← hcomm, Category.assoc, hA]
+    exact (Spec.homEquivAlgHom.symm φ).property
   have hφ : IsOpenMap (fun z : S →ₐ[k] K ↦ z.comp φ) := by
     have : Algebra.IsStandardSmooth R S := RingHom.isStandardSmooth_algebraMap.mp
       (by rwa [hq])
@@ -92,32 +92,3 @@ theorem isOpenMap_map_of_smooth (g : X ⟶ Y) (hg : g ≫ fY = fX)
   exact hw.nhds_le z
 
 end TauCeti.SchemePointTopology
-
-namespace AlgHom
-
-/-- A smooth algebra map induces an open map on points valued in a complete nontrivially
-normed field algebra over the base ring. -/
-theorem isOpenMap_comap_of_smooth {k K A B : Type u} [CommRing k]
-    [NontriviallyNormedField K] [Algebra k K]
-    [CompleteSpace K] [CommRing A] [Algebra k A] [CommRing B] [Algebra k B]
-    (φ : A →ₐ[k] B) (hφ : φ.toRingHom.Smooth) :
-    IsOpenMap (fun x : B →ₐ[k] K ↦ x.comp φ) := by
-  let f := Spec.map (CommRingCat.ofHom φ.toRingHom)
-  have hf : f ≫ Spec.algebraMap k A = Spec.algebraMap k B := by
-    rw [← Spec.map_comp]
-    congr 1
-    ext k
-    exact φ.commutes k
-  have : Smooth f := (HasRingHomProperty.Spec_iff (P := @Smooth)).2 hφ
-  have hop := TauCeti.SchemePointTopology.isOpenMap_map_of_smooth (K := K) f hf
-  let eA := TauCeti.SchemePointTopology.affineHomeomorph (k := k) (R := K) A
-  let eB := TauCeti.SchemePointTopology.affineHomeomorph (k := k) (R := K) B
-  have hcomp := eA.symm.isOpenMap.comp (hop.comp eB.isOpenMap)
-  convert hcomp using 1
-  funext x
-  apply eA.injective
-  simpa only [Function.comp_apply, Homeomorph.apply_symm_apply, eA, eB, f, AlgHom.toRingHom_eq_coe,
-    TauCeti.SchemePointTopology.affineHomeomorph_apply] using
-    (TauCeti.SchemePointTopology.map_homEquivAlgHom_symm φ x).symm
-
-end AlgHom

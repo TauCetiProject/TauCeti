@@ -7,21 +7,20 @@ module
 
 public import Mathlib.Topology.OpenPartialHomeomorph.Basic
 public import TauCeti.Analysis.MvPolynomial.Jacobian
-import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import TauCeti.Analysis.Calculus.ImplicitFunction.Data
 import TauCeti.LinearAlgebra.Matrix.MaximalMinor
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.FunLeft
 
 /-!
 # Implicit function charts for polynomial equations
 
-At a zero of a polynomial family, an invertible square Jacobian minor using every equation
+For finitely many variables and equations over a complete nontrivially normed field,
+at a zero of a polynomial family, an invertible square Jacobian minor using every equation
 row gives a chart on the common zero set. The chart projects onto the coordinates outside the
 selected columns.
 
-This construction is extracted from
-`TauCeti.Topology.Algebra.PointTopology.Smooth.Chart`, using
-`ImplicitFunctionData.levelSetChart` as its formal basis.
+Built from `ImplicitFunctionData.levelSetChart`, this chart provides local coordinates on
+point spaces of submersive presentations. For relative presentations it solves the equations
+while allowing the free coordinates, including coefficient parameters, to vary.
 
 ## References
 
@@ -49,7 +48,8 @@ private noncomputable abbrev implicitData [DecidableEq σ] (hm : Function.Inject
     (hJ : IsUnit (((jacobiMatrixAt p x).submatrix id m).det)) :
     ImplicitFunctionData K (ι → K) (σ → K) (↥(Set.range m)ᶜ → K) := by
   classical
-  let π : (ι → K) →L[K] ↥(Set.range m)ᶜ → K := ContinuousLinearMap.funLeft K K Subtype.val
+  let π : (ι → K) →L[K] ↥(Set.range m)ᶜ → K := Pi.compRightL K (fun _ : ι ↦ K) Subtype.val
+  have hπ : π.toLinearMap = LinearMap.funLeft K K Subtype.val := rfl
   have hD := fderiv_eval_family p x
   exact
     { leftFun := fun y j ↦ eval y (p j)
@@ -63,15 +63,16 @@ private noncomputable abbrev implicitData [DecidableEq σ] (hm : Function.Inject
         rw [hD, LinearMap.range_eq_top, Matrix.coe_mulVecLin]
         exact Matrix.mulVec_surjective_of_isUnit_det_submatrix _ hm hJ
       range_rightDeriv := by
-        rw [ContinuousLinearMap.toLinearMap_funLeft, LinearMap.range_eq_top]
+        rw [hπ, LinearMap.range_eq_top]
         exact LinearMap.funLeft_surjective_of_injective K K _ Subtype.val_injective
       isCompl_ker := by
-        rw [hD, ContinuousLinearMap.toLinearMap_funLeft]
+        rw [hD, hπ]
         exact Matrix.isCompl_ker_mulVecLin_ker_funLeft _ hm hJ }
 
 end Fintype
 
-/-- At a common zero of polynomial equations, an invertible square Jacobian minor using every
+/-- For finitely many variables and equations over a complete nontrivially normed field,
+at a common zero of polynomial equations, an invertible square Jacobian minor using every
 equation row gives a chart on the zero set, projecting onto the coordinates outside its columns. -/
 theorem exists_openPartialHomeomorph_zeroSet [Finite ι] [Fintype σ] [DecidableEq σ]
     (x : {y : ι → K | (fun j ↦ eval y (p j)) = 0})

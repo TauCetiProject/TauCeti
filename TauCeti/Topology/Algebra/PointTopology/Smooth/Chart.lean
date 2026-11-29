@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.Smooth.StandardSmoothOfFree
 public import Mathlib.Topology.IsLocalHomeomorph
 public import TauCeti.RingTheory.Extension.Presentation.Submersive
-public import TauCeti.Topology.Algebra.PointTopology.Basic
 public import TauCeti.Topology.Algebra.PointTopology.Localization
 public import TauCeti.Topology.Algebra.PointTopology.Presentation
 import TauCeti.Analysis.MvPolynomial.Implicit

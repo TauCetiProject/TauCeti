@@ -28,10 +28,9 @@ For a scheme `X` separated and locally of finite type over `E`, the points `X(E)
 Hausdorff, locally compact space; for a scheme `𝒳` locally of finite type over `𝒪[E]`, such as an
 integral model of finite type of an algebraic group, the points `𝒳(𝒪[E])` form a locally compact
 space. These are the spaces of points of groups over local fields on which Haar measures and
-compact open subgroups live. A smooth map over any commutative ring with an `E`-algebra
-structure induces an open map on its `E`-points, by using the normalized norm and transporting
-the openness back
-to the valuative topology.
+compact open subgroups live. A smooth morphism over a commutative ring `k` induces an open map on
+`E`-points for any ring map `k →+* E`, with the valuative point topology. This follows by using
+the normalized norm and transporting openness back to the valuative topology.
 
 ## Applying the general results
 

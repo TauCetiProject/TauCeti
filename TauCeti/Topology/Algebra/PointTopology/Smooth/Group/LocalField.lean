@@ -14,7 +14,7 @@ import TauCeti.NumberTheory.LocalField.NormedField
 
 Smooth maps of commutative bialgebras are open on convolution points valued in a nonarchimedean
 local field algebra. For Hopf algebras, the range is an open subgroup and the image of a compact
-open subgroup is compact and open, as required by ReductiveGroupsPartII, RG2.0.2.
+open subgroup is compact and open.
 -/
 
 public section
@@ -27,7 +27,7 @@ namespace BialgHom
 /-- A smooth map of commutative bialgebras is open on convolution points valued in a
 nonarchimedean local field algebra, with its valuative topology. -/
 theorem isOpenMap_mapDomain_of_smooth_of_isNonarchimedeanLocalField
-    {k K A B : Type u} [CommRing k] [Field K] [Algebra k K] [ValuativeRel K] [TopologicalSpace K]
+    {k K A B : Type*} [CommRing k] [Field K] [Algebra k K] [ValuativeRel K] [TopologicalSpace K]
     [IsNonarchimedeanLocalField K] [CommRing A] [CommRing B] [Bialgebra k A] [Bialgebra k B]
     (φ : A →ₐc[k] B) (hφ : φ.toAlgHom.toRingHom.Smooth) :
     IsOpenMap (mapDomain (A := K) φ) := by
@@ -42,7 +42,7 @@ theorem isOpenMap_mapDomain_of_smooth_of_isNonarchimedeanLocalField
 
 /-- In the Hopf-algebra case, a smooth map has an open range subgroup on local-field points. -/
 theorem isOpen_range_mapDomain_of_smooth_of_isNonarchimedeanLocalField
-    {k K A B : Type u} [CommRing k] [Field K] [Algebra k K] [ValuativeRel K]
+    {k K A B : Type*} [CommRing k] [Field K] [Algebra k K] [ValuativeRel K]
     [TopologicalSpace K] [IsNonarchimedeanLocalField K] [CommRing A] [CommRing B]
     [HopfAlgebra k A] [HopfAlgebra k B]
     (φ : A →ₐc[k] B) (hφ : φ.toAlgHom.toRingHom.Smooth) :
@@ -52,8 +52,8 @@ theorem isOpen_range_mapDomain_of_smooth_of_isNonarchimedeanLocalField
 
 /-- In the Hopf-algebra case, a smooth map carries compact open subgroups of local-field
 points to compact open subgroups. -/
-theorem isCompact_isOpen_map_subgroup_of_smooth_of_isNonarchimedeanLocalField
-    {k K A B : Type u} [CommRing k] [Field K] [Algebra k K] [ValuativeRel K]
+theorem isCompact_and_isOpen_map_mapDomain_of_smooth_of_isNonarchimedeanLocalField
+    {k K A B : Type*} [CommRing k] [Field K] [Algebra k K] [ValuativeRel K]
     [TopologicalSpace K] [IsNonarchimedeanLocalField K] [CommRing A] [CommRing B]
     [HopfAlgebra k A] [HopfAlgebra k B]
     (φ : A →ₐc[k] B) (hφ : φ.toAlgHom.toRingHom.Smooth)
@@ -62,7 +62,19 @@ theorem isCompact_isOpen_map_subgroup_of_smooth_of_isNonarchimedeanLocalField
     (ho : IsOpen (U : Set (WithConv (B →ₐ[k] K)))) :
     IsCompact (U.map (mapDomain (A := K) φ) : Set (WithConv (A →ₐ[k] K))) ∧
       IsOpen (U.map (mapDomain (A := K) φ) : Set (WithConv (A →ₐ[k] K))) := by
-  exact ⟨hc.image (continuous_mapDomain φ),
-    φ.isOpenMap_mapDomain_of_smooth_of_isNonarchimedeanLocalField hφ _ ho⟩
+  have h : @IsCompact _
+      (@instTopologicalSpaceWithConv k B K _ _ _ _ _ (TauCeti.normalizedNormedFieldTopology K))
+      (U : Set (WithConv (B →ₐ[k] K))) → @IsOpen _
+      (@instTopologicalSpaceWithConv k B K _ _ _ _ _ (TauCeti.normalizedNormedFieldTopology K))
+      (U : Set (WithConv (B →ₐ[k] K))) → @IsCompact _
+      (@instTopologicalSpaceWithConv k A K _ _ _ _ _ (TauCeti.normalizedNormedFieldTopology K))
+      (U.map (mapDomain (A := K) φ)) ∧ @IsOpen _
+      (@instTopologicalSpaceWithConv k A K _ _ _ _ _ (TauCeti.normalizedNormedFieldTopology K))
+      (U.map (mapDomain (A := K) φ)) := by
+    let _ := TauCeti.normalizedNontriviallyNormedField K
+    let _ := TauCeti.normalizedNormedField_completeSpace K
+    exact φ.isCompact_and_isOpen_map_mapDomain_of_smooth hφ U
+  rw [TauCeti.normalizedNormedField_topology_eq K] at h
+  exact h hc ho
 
 end BialgHom

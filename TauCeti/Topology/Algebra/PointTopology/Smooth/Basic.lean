@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.RingHom.Smooth
 public import Mathlib.RingTheory.Smooth.StandardSmoothOfFree
 public import TauCeti.RingTheory.Extension.Presentation.Submersive
 public import TauCeti.Topology.Algebra.PointTopology.Presentation
+import Mathlib.Analysis.Normed.Field.Lemmas
 import TauCeti.Algebra.MvPolynomial.Sum
 import TauCeti.Analysis.MvPolynomial.Implicit
+import TauCeti.Topology.Algebra.PointTopology.Localization
 
 /-!
 # Smooth maps on affine point spaces are open
@@ -19,7 +22,11 @@ normed field, over any commutative base ring. Lift the presentation equations to
 the finitely many relation coefficients and the relative generators. The same Jacobian minor
 gives implicit coordinates on their zero set. All coefficient coordinates are among the free
 coordinates, so varying a base point while holding the other free coordinates fixed lifts
-locally to the source.
+locally to the source. The relative solution space is identified by
+`Algebra.Presentation.pointsHomeomorph`, and
+`TauCeti.exists_openPartialHomeomorph_zeroSet` supplies its polynomial chart.
+Mathlib's `Algebra.Smooth.exists_span_eq_top_isStandardSmooth` then gives a principal
+localization cover, whose open embeddings of point spaces extend openness to any smooth map.
 
 ## References
 
@@ -44,25 +51,6 @@ variable {k K R S τ : Type*} {ι : Type u} {σ : Type v} [CommRing k] [Nontrivi
 variable [Finite σ] (P : SubmersivePresentation R S ι σ)
 
 omit [Algebra k S] [IsScalarTower k R S] in
-/-- Only finitely many coefficients are needed to lift the relative relations. -/
-private theorem exists_liftedRelations :
-    ∃ (τ : Type (max u v)) (_ : Fintype τ) (q : MvPolynomial τ k →ₐ[k] R)
-      (p : σ → MvPolynomial (ι ⊕ τ) k),
-      ∀ j, MvPolynomial.map q (sumAlgEquiv k ι τ (p j)) = P.relation j := by
-  classical
-  let := Fintype.ofFinite σ
-  let τ := Σ j, (P.relation j).support
-  let c : τ → R := fun i ↦ (P.relation i.1).coeff i.2
-  let q : MvPolynomial τ k →ₐ[k] R := aeval c
-  let p (j : σ) : MvPolynomial ι (MvPolynomial τ k) :=
-    ∑ d : (P.relation j).support, monomial d.val (X ⟨j, d⟩)
-  refine ⟨τ, inferInstance, q, fun j ↦ (sumAlgEquiv k ι τ).symm (p j), fun j ↦ ?_⟩
-  simp only [AlgEquiv.apply_symm_apply, p, map_sum, map_monomial]
-  simp only [AlgHom.coe_toRingHom, q, aeval_X, c]
-  exact (Finset.sum_coe_sort _ (fun d ↦ monomial d ((P.relation j).coeff d))).trans
-    (P.relation j).support_sum_monomial_coeff
-
-omit [Algebra k S] [IsScalarTower k R S] in
 /-- Joint evaluation of a lifted relation agrees with the original tower evaluation. -/
 private theorem eval_liftedRelation
     (q : MvPolynomial τ k →ₐ[k] R) (p : σ → MvPolynomial (ι ⊕ τ) k)
@@ -70,8 +58,7 @@ private theorem eval_liftedRelation
     (y : R →ₐ[k] K) (v : ι → K) (j : σ) :
     eval (Sum.elim v (fun i ↦ y (q (X i)))) (map (algebraMap k K) (p j)) =
       aevalTower y v (P.relation j) := by
-  rw [← hp j, aevalTower_map_sumAlgEquiv, eval_map]
-  rfl
+  rw [← hp j, aevalTower_map_sumAlgEquiv, ← eval₂_eq_eval_map, ← aeval_def]
 
 /-- The relative Jacobian minor is preserved by lifting the coefficient polynomials. -/
 private theorem isUnit_det_liftedRelations [Fintype σ] [DecidableEq σ]
@@ -93,8 +80,7 @@ private theorem isUnit_det_liftedRelations [Fintype σ] [DecidableEq σ]
   simp only [jacobiMatrixAt_apply, Matrix.transpose_apply, Matrix.submatrix_apply,
     Function.comp_apply, id_eq, AlgHom.mapMatrix_apply, Matrix.map_apply,
     PreSubmersivePresentation.jacobiMatrix_apply]
-  rw [pderiv_map, eval_map]
-  change aeval (Sum.elim v (fun i ↦ y (q (X i)))) _ = _
+  rw [pderiv_map, ← eval₂_eq_eval_map, ← aeval_def]
   rw [← aevalTower_map_sumAlgEquiv _ q y v, ← pderiv_sumAlgEquiv, ← pderiv_map, hp]
 
 /-- Send a point to the zero set of the finitely parameterized relations. -/
@@ -140,7 +126,7 @@ theorem isOpenMap_comap :
   classical
   let := Fintype.ofFinite ι
   let := Fintype.ofFinite σ
-  obtain ⟨τ, _, q, p, hp⟩ := P.exists_liftedRelations (k := k)
+  obtain ⟨τ, _, q, p, hp⟩ := exists_finite_coefficient_lift (k := k) P.relation
   let pK (j : σ) := map (algebraMap k K) (p j)
   let lifted := P.liftedPoint (K := K) q p hp
   let H := P.toPresentation.pointsHomeomorph (k := k) (E := K)
@@ -177,12 +163,11 @@ theorem isOpenMap_comap :
       (fun j ↦ congrFun z.property j) hzright U hyt
     exact ⟨b, by rwa [← hUs], hby⟩
   · constructor
-    · change w (x.comp (IsScalarTower.toAlgHom k R S)) ∈ e.target
+    · simp only [Set.mem_preimage]
       rw [hwx]
       exact e.map_source he
     · have hmem : (H x).val ∈ U := by rwa [← hUs] at hx
-      change (x.comp (IsScalarTower.toAlgHom k R S),
-        (e.symm (w (x.comp (IsScalarTower.toAlgHom k R S)))).val ∘ Sum.inl) ∈ U
+      simp only [Set.mem_preimage, t]
       rw [hex]
       simpa only [H, Presentation.pointsHomeomorph_apply_coe, lifted, liftedPoint,
         Function.comp_def, Sum.elim_inl] using hmem
@@ -202,3 +187,44 @@ theorem isOpenMap_comap_of_isStandardSmooth {k K R S : Type*} [CommRing k]
   exact P.isOpenMap_comap
 
 end TauCeti.PointTopology
+
+namespace AlgHom
+
+/-- A smooth algebra map induces an open map on points valued in a complete nontrivially
+normed field algebra over the base ring. -/
+theorem isOpenMap_comap_of_smooth {k K A B : Type*} [CommRing k]
+    [NontriviallyNormedField K] [Algebra k K]
+    [CompleteSpace K] [CommRing A] [Algebra k A] [CommRing B] [Algebra k B]
+    (φ : A →ₐ[k] B) (hφ : φ.toRingHom.Smooth) :
+    IsOpenMap (fun x : B →ₐ[k] K ↦ x.comp φ) := by
+  let : Algebra A B := φ.toRingHom.toAlgebra
+  let : IsScalarTower k A B := .of_algebraMap_eq' φ.comp_algebraMap.symm
+  have : Algebra.Smooth A B := hφ
+  obtain ⟨s, hs, hstd⟩ := Algebra.Smooth.exists_span_eq_top_isStandardSmooth A B
+  refine IsOpenMap.of_nhds_le fun x ↦ ?_
+  obtain ⟨g, hg, hxg⟩ : ∃ g ∈ s, x g ≠ 0 := by
+    by_contra! h
+    have hle : Ideal.span s ≤ RingHom.ker x := Ideal.span_le.2 h
+    have h1 : (1 : B) ∈ RingHom.ker x := hle (hs ▸ Submodule.mem_top)
+    simp at h1
+  have := hstd g hg
+  let L := Localization.Away g
+  let j : (L →ₐ[k] K) → B →ₐ[k] K :=
+    fun y ↦ y.comp (IsScalarTower.toAlgHom k B L)
+  have hj : Topology.IsOpenEmbedding j :=
+    TauCeti.PointTopology.isOpenEmbedding_localization g Units.isEmbedding_val₀ <| by
+      simpa only [isUnit_iff_ne_zero] using isOpen_ne
+  obtain ⟨y, rfl⟩ : x ∈ Set.range j := by
+    rw [IsLocalization.Away.range_comp_toAlgHom g]
+    exact isUnit_iff_ne_zero.mpr hxg
+  have hop : IsOpenMap (fun z : L →ₐ[k] K ↦ z.comp (IsScalarTower.toAlgHom k A L)) :=
+    TauCeti.PointTopology.isOpenMap_comap_of_isStandardSmooth
+  have hcomp : (fun z : B →ₐ[k] K ↦ z.comp φ) ∘ j =
+      (fun z : L →ₐ[k] K ↦ z.comp (IsScalarTower.toAlgHom k A L)) := by
+    funext z
+    simp only [Function.comp_apply, j, AlgHom.comp_assoc]
+    congr 1
+  rw [← hj.map_nhds_eq y, Filter.map_map, hcomp]
+  exact hop.nhds_le y
+
+end AlgHom
