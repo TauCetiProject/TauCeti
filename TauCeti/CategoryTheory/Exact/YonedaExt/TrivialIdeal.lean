@@ -199,14 +199,21 @@ noncomputable def EnoughProjectives.projectiveStableHomLinearEquiv (h : E.Enough
       (E.projectivelyTrivialIdeal.quotientFunctor.obj X ⟶
         E.projectivelyTrivialIdeal.quotientFunctor.obj Y) :=
   letI := h.projectiveStableToTrivialFunctor_isEquivalence
-  -- The comparison functor sends the stable class of an object to its class modulo injectively
+  -- The comparison functor sends the stable class of an object to its class modulo projectively
   -- trivial morphisms, by the definition of a functor induced on a quotient.
   E.projectiveStableToTrivialFunctor.homLinearEquiv R (E.projectiveStableFunctor.obj X)
     (E.projectiveStableFunctor.obj Y)
 
+/-- The comparison of morphism spaces is the comparison functor on stable morphisms. -/
+@[simp]
+theorem EnoughProjectives.projectiveStableHomLinearEquiv_apply (h : E.EnoughProjectives)
+    (g : E.projectiveStableFunctor.obj X ⟶ E.projectiveStableFunctor.obj Y) :
+    h.projectiveStableHomLinearEquiv R X Y g = E.projectiveStableToTrivialFunctor.map g :=
+  letI := h.projectiveStableToTrivialFunctor_isEquivalence
+  Functor.homLinearEquiv_apply R _ _
+
 /-- The comparison of morphism spaces sends a stable class to the class of the same morphism
 modulo projectively trivial morphisms. -/
-@[simp]
 theorem EnoughProjectives.projectiveStableHomLinearEquiv_map (h : E.EnoughProjectives)
     (f : X ⟶ Y) :
     h.projectiveStableHomLinearEquiv R X Y (E.projectiveStableFunctor.map f) =
@@ -345,9 +352,16 @@ noncomputable def EnoughInjectives.injectiveStableHomLinearEquiv (h : E.EnoughIn
   E.injectiveStableToTrivialFunctor.homLinearEquiv R (E.injectiveStableFunctor.obj X)
     (E.injectiveStableFunctor.obj Y)
 
+/-- The comparison of morphism spaces is the comparison functor on stable morphisms. -/
+@[simp]
+theorem EnoughInjectives.injectiveStableHomLinearEquiv_apply (h : E.EnoughInjectives)
+    (g : E.injectiveStableFunctor.obj X ⟶ E.injectiveStableFunctor.obj Y) :
+    h.injectiveStableHomLinearEquiv R X Y g = E.injectiveStableToTrivialFunctor.map g :=
+  letI := h.injectiveStableToTrivialFunctor_isEquivalence
+  Functor.homLinearEquiv_apply R _ _
+
 /-- The comparison of morphism spaces sends a stable class to the class of the same morphism
 modulo injectively trivial morphisms. -/
-@[simp]
 theorem EnoughInjectives.injectiveStableHomLinearEquiv_map (h : E.EnoughInjectives)
     (f : X ⟶ Y) :
     h.injectiveStableHomLinearEquiv R X Y (E.injectiveStableFunctor.map f) =
