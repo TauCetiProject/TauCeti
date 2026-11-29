@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.Euclidean.UnitaryCons
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.SpinC.AxisRotation
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.SpinC.Inclusion
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.UnitaryLift
+import TauCeti.Algebra.Group.Fin.Tuple
 
 /-!
 # Stabilizing the `Spinᶜ` lift of a plane field to the `U(2)` lift
@@ -101,7 +102,9 @@ theorem realCliffordSpinCFirstInclusion_spinCCircle {i j : Fin n} (hij : i ≠ j
           ((Fin.succ_injective n).ne hij) 1 1)
         (by rw [realCliffordForm_zero_single_one, realCliffordForm_zero_single_one, one_mul])
         z := by
-  have hf (k : Fin n) := realCliffordSpinFirstInclusionIsometry_single n k 1
+  have hf (k : Fin n) :
+      realCliffordSpinFirstInclusionIsometry n (Pi.single k 1) = Pi.single k.succ 1 := by
+    simp
   rw [realCliffordSpinCFirstInclusion_eq_spinCGroupMap, spinCGroupMap_spinCCircle]
   · simp only [hf]
   case huw' =>

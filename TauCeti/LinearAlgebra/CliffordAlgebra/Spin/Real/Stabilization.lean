@@ -107,15 +107,6 @@ theorem realCliffordSpinFirstInclusionIsometry_apply (n : ℕ) (v : Fin n → �
     realCliffordSpinFirstInclusionIsometry n v = Fin.cons 0 v := by
   simp [realCliffordSpinFirstInclusionIsometry]
 
-/-- `realCliffordSpinFirstInclusionIsometry` sends the coordinate vector `a eᵢ` of `ℝⁿ` to the
-coordinate vector `a eᵢ₊₁` of `ℝⁿ⁺¹`. -/
-theorem realCliffordSpinFirstInclusionIsometry_single (n : ℕ) (i : Fin n) (a : ℝ) :
-    realCliffordSpinFirstInclusionIsometry n (Pi.single i a) = Pi.single i.succ a := by
-  ext j
-  refine Fin.cases ?_ (fun k ↦ ?_) j
-  · simp
-  · simp [Pi.single_apply, Fin.succ_inj]
-
 /-- The first-coordinate stabilization homomorphism `Spin(n) →* Spin(n + 1)` induced by
 `v ↦ Fin.cons 0 v`. -/
 def realCliffordSpinFirstInclusion (n : ℕ) :
