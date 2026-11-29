@@ -11,6 +11,7 @@ import Mathlib.RingTheory.Ideal.Quotient.Nilpotent
 import TauCeti.RingTheory.Henselian.Idempotent
 import TauCeti.RingTheory.Henselian.Ideal
 import TauCeti.RingTheory.Idempotents.Jacobson
+import TauCeti.RingTheory.Ideal.Quotient.Operations
 
 /-!
 # Finite algebras over henselian local rings
@@ -53,13 +54,6 @@ private lemma isArtinianRing_quotient_radical [Module.Finite R S] :
   have : Module.Finite (R ⧸ maximalIdeal R) (S ⧸ J) := .of_restrictScalars_finite R _ _
   have : IsArtinianRing (S ⧸ J) := IsArtinianRing.of_finite (R ⧸ maximalIdeal R) _
   exact (Ideal.Quotient.factor_surjective (Ideal.le_radical (I := J))).isArtinianRing
-
-private lemma quotient_complement_mk_apply {e : S} :
-    Ideal.Quotient.mk (Ideal.span {1 - e}) e = 1 := by
-  have h := Ideal.Quotient.eq_zero_iff_mem.mpr
-    (Ideal.subset_span (Set.mem_singleton (1 - e)))
-  rw [map_sub, map_one] at h
-  exact (sub_eq_zero.mp h).symm
 
 private lemma factor_idempotents {I : Ideal S} [HenselianRing S I]
     {ι : Type v} [Fintype ι] [DecidableEq ι]
@@ -116,7 +110,7 @@ private lemma factor_idempotents {I : Ideal S} [HenselianRing S I]
         simpa using hone
       · simpa [Pi.single_eq_of_ne hj] using hother j hj
     rw [← hq, hlift _ (hf.idem i) he]
-    exact quotient_complement_mk_apply S
+    exact TauCeti.Ideal.Quotient.mk_span_singleton_one_sub_self (f i)
 
 /-- A finite algebra over a henselian local ring is a finite product of henselian local
 quotients. The decomposition is an isomorphism of algebras over the original base. -/
