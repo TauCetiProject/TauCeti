@@ -72,7 +72,7 @@ theorem isOpen_setOfPred_mapsTo {K : Set A} (hK : IsCompact K) {U : Set Circle}
 open Filter Set Topology in
 /-- Characters close enough to the trivial character map a given compact set into a given
 neighbourhood of `1` in the circle. -/
-theorem eventually_mapsTo_one {K : Set A} (hK : IsCompact K) {V : Set Circle}
+theorem eventually_mapsTo_of_mem_nhds_one {K : Set A} (hK : IsCompact K) {V : Set Circle}
     (hV : V ∈ 𝓝 1) : ∀ᶠ χ : PontryaginDual A in 𝓝 1, MapsTo χ K V := by
   obtain ⟨W, hWV, hWo, hW1⟩ := mem_nhds_iff.mp hV
   filter_upwards [(isOpen_setOfPred_mapsTo hK hWo).mem_nhds fun _ _ ↦ hW1] with χ hχ

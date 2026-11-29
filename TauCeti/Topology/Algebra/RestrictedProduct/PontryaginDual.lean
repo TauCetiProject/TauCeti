@@ -143,7 +143,7 @@ private theorem tendsto_restrictedProduct_div_apply_nhds_one
       φ i / ψ i) (𝓝 ψ) (𝓝 1) := by
     simpa using hcont.tendsto ψ
   have hev := hlim.eventually
-    (eventually_mapsTo_one (hK.image (RestrictedProduct.continuous_eval i)) hV)
+    (eventually_mapsTo_of_mem_nhds_one (hK.image (RestrictedProduct.continuous_eval i)) hV)
   exact eventually_prod_principal_iff.mpr (hev.mono fun φ hφ x hx ↦ hφ (mem_image_of_mem _ hx))
 
 /-- Assembling local characters by a finite product is continuous from the restricted product of
