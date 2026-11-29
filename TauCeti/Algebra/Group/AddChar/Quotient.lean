@@ -11,8 +11,9 @@ public import Mathlib.GroupTheory.QuotientGroup.Defs
 /-!
 # Additive characters trivial on a subgroup
 
-An additive character `ψ` of a commutative additive group `A` that is trivial on a subgroup `H`
-factors through the quotient `A ⧸ H` (`AddChar.quotientLift`). When `A ⧸ H` is finite, the
+An additive character `ψ` of an additive group `A` that is trivial on a normal subgroup `H`
+factors through the quotient `A ⧸ H` (`AddChar.quotientLift`). When `A ⧸ H` is finite and
+the character takes values in a commutative semiring with no zero divisors, the
 orthogonality of characters of finite groups, Mathlib's `AddChar.sum_eq_ite`, then evaluates the
 sum of the values of `ψ` at representatives of the cosets of `H`: it is the index of `H` if `ψ`
 is trivial and `0` otherwise (`AddChar.sum_quotient_out_eq_ite`). This is the form in which finite
@@ -27,6 +28,8 @@ lattice of integral adelic vectors modulo a smaller lattice.
 
 * `AddChar.quotientLift_mk`, `AddChar.quotientLift_eq_zero_iff`: the induced character
   evaluates at a coset as `ψ` at a representative, and it is trivial exactly when `ψ` is.
+* `AddChar.quotientLift_comp_mk'`, `AddChar.eq_quotientLift_iff`: the pullback and uniqueness
+  properties of the induced character.
 * `AddChar.sum_quotient_out_eq_ite`: the sum of `ψ` over representatives of the cosets of `H`.
 -/
 
@@ -34,38 +37,58 @@ public section
 
 namespace AddChar
 
-variable {A M : Type*} [AddCommGroup A] [CommMonoid M]
+variable {A M : Type*} [AddGroup A] [Monoid M]
 
 /-- The additive character of `A ⧸ H` induced by an additive character `ψ` of `A` that is trivial
 on the subgroup `H`. -/
-def quotientLift (H : AddSubgroup A) (ψ : AddChar A M) (hψ : ∀ h ∈ H, ψ h = 1) :
+def quotientLift (ψ : AddChar A M) (H : AddSubgroup A) [H.Normal] (hψ : ∀ h ∈ H, ψ h = 1) :
     AddChar (A ⧸ H) M :=
   toAddMonoidHomEquiv.symm <| QuotientAddGroup.lift H (toAddMonoidHomEquiv ψ) fun h hh ↦ by
     rw [AddMonoidHom.mem_ker, coe_toAddMonoidHomEquiv, Function.comp_apply, hψ h hh, ofMul_one]
 
 /-- The induced character takes the value of `ψ` at a representative. -/
 @[simp]
-theorem quotientLift_mk (H : AddSubgroup A) (ψ : AddChar A M) (hψ : ∀ h ∈ H, ψ h = 1) (a : A) :
-    quotientLift H ψ hψ (a : A ⧸ H) = ψ a :=
-  (rfl)
+theorem quotientLift_mk (ψ : AddChar A M) (H : AddSubgroup A) [H.Normal]
+    (hψ : ∀ h ∈ H, ψ h = 1) (a : A) :
+    quotientLift ψ H hψ (a : A ⧸ H) = ψ a := by
+  simp [quotientLift]
 
 /-- The induced character is trivial exactly when `ψ` is. -/
 @[simp]
-theorem quotientLift_eq_zero_iff (H : AddSubgroup A) (ψ : AddChar A M)
-    (hψ : ∀ h ∈ H, ψ h = 1) : quotientLift H ψ hψ = 0 ↔ ψ = 0 := by
+theorem quotientLift_eq_zero_iff (ψ : AddChar A M) (H : AddSubgroup A) [H.Normal]
+    (hψ : ∀ h ∈ H, ψ h = 1) : quotientLift ψ H hψ = 0 ↔ ψ = 0 := by
   simp only [eq_zero_iff, QuotientAddGroup.forall_mk, quotientLift_mk]
 
+/-- Pulling the quotient character back along the quotient map recovers the character. -/
+@[simp]
+theorem quotientLift_comp_mk' (ψ : AddChar A M) (H : AddSubgroup A) [H.Normal]
+    (hψ : ∀ h ∈ H, ψ h = 1) :
+    (ψ.quotientLift H hψ).compAddMonoidHom (QuotientAddGroup.mk' H) = ψ := by
+  ext a
+  simp
+
+/-- A character of the quotient is the induced character exactly when its pullback is `ψ`. -/
+theorem eq_quotientLift_iff (ψ : AddChar A M) (H : AddSubgroup A) [H.Normal]
+    (hψ : ∀ h ∈ H, ψ h = 1) (χ : AddChar (A ⧸ H) M) :
+    χ = ψ.quotientLift H hψ ↔ χ.compAddMonoidHom (QuotientAddGroup.mk' H) = ψ := by
+  constructor
+  · rintro rfl
+    exact ψ.quotientLift_comp_mk' H hψ
+  · intro h
+    apply compAddMonoidHom_injective_left _ (QuotientAddGroup.mk'_surjective H)
+    exact h.trans (ψ.quotientLift_comp_mk' H hψ).symm
+
 /-- **Orthogonality over the cosets of a subgroup of finite index.** The values of an additive
-character `ψ` trivial on `H` at representatives of the cosets of `H` sum to the index of `H` if `ψ`
-is trivial, and to `0` otherwise. -/
-theorem sum_quotient_out_eq_ite {R : Type*} [CommSemiring R] [IsDomain R] (H : AddSubgroup A)
-    [Fintype (A ⧸ H)] (ψ : AddChar A R) (hψ : ∀ h ∈ H, ψ h = 1) [Decidable (ψ = 0)] :
+character `ψ` into a commutative semiring with no zero divisors, trivial on `H`, at representatives
+of the cosets of `H` sum to the index of `H` if `ψ` is trivial, and to `0` otherwise. -/
+theorem sum_quotient_out_eq_ite {R : Type*} [CommSemiring R] [IsDomain R] (ψ : AddChar A R)
+    (H : AddSubgroup A) [H.Normal] [Fintype (A ⧸ H)] (hψ : ∀ h ∈ H, ψ h = 1) [Decidable (ψ = 0)] :
     ∑ q : A ⧸ H, ψ q.out = if ψ = 0 then (Fintype.card (A ⧸ H) : R) else 0 := by
   classical
-  have hout (q : A ⧸ H) : ψ q.out = quotientLift H ψ hψ q := by
-    rw [← quotientLift_mk H ψ hψ, QuotientAddGroup.out_eq']
+  have hout (q : A ⧸ H) : ψ q.out = quotientLift ψ H hψ q := by
+    rw [← quotientLift_mk ψ H hψ, QuotientAddGroup.out_eq']
   simp_rw [hout]
   rw [sum_eq_ite]
-  exact if_congr (quotientLift_eq_zero_iff H ψ hψ) rfl rfl
+  exact if_congr (quotientLift_eq_zero_iff ψ H hψ) rfl rfl
 
 end AddChar

@@ -330,6 +330,7 @@ theorem exists_ne_zero_forall_algebraMap_mul_mem {U : Set (FiniteAdeleRing R K)}
   obtain ⟨r, hrN, hr⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hN
   refine ⟨r, hr, fun a ha ↦ ?_⟩
   -- `NÔ` is an ideal of `Ô` containing `r`, so it contains `r a`.
-  exact hNU (Ideal.mul_mem_right ⟨a, ha⟩ _ (algebraMap_mem_completedIdeal hrN))
+  have hmem := hNU (Ideal.mul_mem_right ⟨a, ha⟩ _ (algebraMap_mem_completedIdeal hrN))
+  simpa only [Set.mem_preimage, Subalgebra.coe_mul, Subalgebra.coe_algebraMap] using hmem
 
 end IsDedekindDomain.FiniteAdeleRing

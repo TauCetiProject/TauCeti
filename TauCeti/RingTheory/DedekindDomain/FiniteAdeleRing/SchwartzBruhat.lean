@@ -122,8 +122,9 @@ theorem exists_mapsTo_projectPlaces_scaledIntegralBox (S : Set (HeightOneSpectru
   let t : (FiniteAdeleRing R K)ˣ :=
     (Units.mk0 (algebraMap R K r) ((map_ne_zero_iff _ (IsFractionRing.injective R K)).2 hr)).map
       (algebraMap K (FiniteAdeleRing R K)).toMonoidHom
-  have ht : (t : FiniteAdeleRing R K) = algebraMap R (FiniteAdeleRing R K) r :=
-    (IsScalarTower.algebraMap_apply R K _ r).symm
+  have ht : (t : FiniteAdeleRing R K) = algebraMap R (FiniteAdeleRing R K) r := by
+    simp only [t, Units.coe_map, Units.val_mk0]
+    exact (IsScalarTower.algebraMap_apply R K _ r).symm
   refine ⟨t, ht ▸ Subalgebra.algebraMap_mem _ r, fun u hu ↦ hIT fun i _ ↦ ?_⟩
   -- The projection of `u ∈ t B_S` is `t` times the integral vector `projectPlaces S (t⁻¹ u)`.
   have hpr : projectPlaces S u = t • projectPlaces S (t⁻¹ • u) := by
@@ -257,27 +258,25 @@ theorem exists_eq_sum_scaledIntegralBox [Finite ι] (hf : IsSchwartzBruhatAbove 
   simp [hx]
 
 /-- **A criterion for membership in a subspace.** Let `f` be Schwartz–Bruhat above `S` and `P` a
-subspace of functions. Suppose each `y` in the support of `f` has a neighbourhood `U` such that `P`
-contains the indicator of every coset `z + t B_S`, for `t` an integral finite idele, whose points
+subspace of functions. Suppose each `y` in the projected support of `f` has a neighbourhood `U`
+such that `P` contains the indicator of every coset `z + t B_S`, for `t` an integral finite idele,
+whose points
 `x` all have their projection onto `S` in `U`. Then `f ∈ P`. -/
 theorem mem_of_indicator_scaledIntegralBox_mem [Finite ι] (hf : IsSchwartzBruhatAbove S f)
     (P : Submodule ℂ ((ι → FiniteAdeleRing R K) → ℂ))
-    (hP : ∀ y ∈ support f, ∃ U ∈ 𝓝 y, ∀ (t : (FiniteAdeleRing R K)ˣ)
+    (hP : ∀ y ∈ projectPlaces S '' support f, ∃ U ∈ 𝓝 y, ∀ (t : (FiniteAdeleRing R K)ˣ)
       (z : ι → FiniteAdeleRing R K), (t : FiniteAdeleRing R K) ∈ integralAdeles R K →
       (∀ x, x - z ∈ scaledIntegralBox S t → projectPlaces S x ∈ U) →
       (fun x ↦ (scaledIntegralBox (K := K) (ι := ι) S t : Set (ι → FiniteAdeleRing R K)).indicator
         (fun _ ↦ (1 : ℂ)) (x - z)) ∈ P) :
     f ∈ P := by
   classical
-  have hCs : ∀ y ∈ projectPlaces S '' support f, y ∈ support f := by
-    rintro _ ⟨q, hq, rfl⟩
-    rwa [mem_support, hf.project_eq]
   choose! U hU hUP using hP
   -- One neighbourhood `V` of `0` such that, around each point of the projected support, `f` is
   -- constant on the `V`-translate and the translate lies in one of the sets `U y`.
   obtain ⟨V, hV, hVC⟩ := TauCeti.lebesgue_number_lemma_nhds_zero hf.isCompact_image_support
     (U := fun y ↦ U y ∩ {x | f x = f y})
-    fun y hy ↦ Filter.inter_mem (hU y (hCs y hy)) (hf.isLocallyConstant.eventually_eq y)
+    fun y hy ↦ Filter.inter_mem (hU y hy) (hf.isLocallyConstant.eventually_eq y)
   have hV0 : (0 : ι → FiniteAdeleRing R K) ∈ V := mem_of_mem_nhds hV
   obtain ⟨t, htint, hsmall⟩ := exists_mapsTo_projectPlaces_scaledIntegralBox S hV
   -- So `f` is constant on the cosets of `t B_S` through its support.
@@ -300,7 +299,7 @@ theorem mem_of_indicator_scaledIntegralBox_mem [Finite ι] (hf : IsSchwartzBruha
   refine P.sum_mem fun z hz ↦ P.smul_mem _ ?_
   -- Each coset through the support lies in some `U y` after projection.
   obtain ⟨y, hyC, hy⟩ := hVC _ ⟨z, hs0 z hz, rfl⟩
-  refine hUP y (hCs y hyC) t z htint fun x hx ↦ ?_
+  refine hUP y hyC t z htint fun x hx ↦ ?_
   have hxy := (hy _ (hsmall hx)).1
   rwa [← projectPlaces_add, add_sub_cancel] at hxy
 

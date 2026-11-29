@@ -25,8 +25,9 @@ of the subgroup, for use both in exponential charts and in subgroup atlases.
   `TauCeti.preimage_add_mem_nhds_zero` and `TauCeti.frontier_preimage_add` are the additive
   counterparts.
 * `TauCeti.lebesgue_number_lemma_nhds_one`: a compact set covered by neighbourhoods of its points
-  has a single identity neighbourhood `V` all of whose translates `x * V`, `x ∈ K`, lie in one
-  member of the cover; `TauCeti.lebesgue_number_lemma_nhds_zero` is the additive counterpart.
+  has a single identity neighbourhood `V` such that each translate `x * V`, `x ∈ K`, lies in
+  a member of the cover that may depend on `x`; `TauCeti.lebesgue_number_lemma_nhds_zero` is
+  the additive counterpart.
 * `Subgroup.eventually_mem_iff_exists_mul_eq_of_mem` transports an eventual identity-neighbourhood
   characterisation `f y = x` to the translated form `g * f y = x` near `g ∈ K`.
 * `AddSubgroup.eventually_mem_iff_exists_add_eq_of_mem` is the additive counterpart.
