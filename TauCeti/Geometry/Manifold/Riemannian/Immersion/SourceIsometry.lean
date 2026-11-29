@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Restriction.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Restriction
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Basic
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
+import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Bilinear
 
 /-!
 # Precomposition with a local diffeomorphism or local isometry of the source
@@ -156,10 +157,11 @@ theorem immersionSecondFundamentalFormNormSq_comp_source (hψ : IsLocalRiemannia
     immersionSecondFundamentalFormNormSq (I := I') cov (f ∘ ψ) x' =
       immersionSecondFundamentalFormNormSq (I := I) cov f (ψ x') := by
   obtain ⟨e, he⟩ := hψ.exists_linearIsometryEquiv_eq_mfderiv x'
-  let b := stdOrthonormalBasis ℝ (TangentSpace I' x')
-  rw [immersionSecondFundamentalFormNormSq_eq_sum b,
-    immersionSecondFundamentalFormNormSq_eq_sum (b.map e)]
-  simp only [OrthonormalBasis.map_apply, hψ.immersionSecondFundamentalFormAt_comp hf, ← he]
+  simp only [immersionSecondFundamentalFormNormSq_def]
+  refine ContinuousLinearMap.bilinearHilbertSchmidtEnergy_eq_of_linearIsometryEquiv_of_norm_eq
+    _ _ e e fun v w ↦ ?_
+  rw [hψ.immersionSecondFundamentalFormAt_comp hf]
+  simp only [← he]
 
 /-- **The shape operator under precomposition with a local isometry of the source**: the
 differential of `ψ` intertwines the shape operators, `dψ (S^{f ∘ ψ}_ν v) = S^f_ν (dψ v)`. -/
