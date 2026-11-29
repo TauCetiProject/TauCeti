@@ -65,8 +65,7 @@ theorem lipschitzFillingVolumeFunction_zero_eq_top [Nonempty Y] {V : ℝ≥0∞}
 theorem lipschitzFillingVolumeFunction_zero_eq_zero {V : ℝ≥0∞} (hV : V < 1) :
     lipschitzFillingVolumeFunction Y 0 V = 0 := by
   apply nonpos_iff_eq_zero.mp
-  rw [lipschitzFillingVolumeFunction_def]
-  refine iSup_le fun c ↦ iSup_le fun _ ↦ iSup_le fun hc ↦ ?_
+  refine lipschitzFillingVolumeFunction_le_iff.2 fun c _ hc ↦ ?_
   have hz : c = 0 := by
     by_contra hne
     exact hV.not_ge ((one_le_lipschitzSingularChainMass_zero_dim_of_ne_zero hne).trans hc)

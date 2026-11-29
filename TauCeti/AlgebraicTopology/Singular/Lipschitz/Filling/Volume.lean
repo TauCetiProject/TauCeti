@@ -154,6 +154,14 @@ theorem lipschitzFillingVolumeFunction_def (Y : Type u) [EMetricSpace Y] [Measur
   unfold lipschitzFillingVolumeFunction
   rfl
 
+/-- An upper bound on the filling function bounds every cycle within the mass budget. -/
+theorem lipschitzFillingVolumeFunction_le_iff {V W : ℝ≥0∞} :
+    lipschitzFillingVolumeFunction Y n V ≤ W ↔
+      ∀ c : (lipschitzSingularChainComplex Y).X n,
+        (lipschitzSingularChainComplex Y).d n (n - 1) c = 0 →
+        lipschitzSingularChainMass c ≤ V → lipschitzChainFillingVolume c ≤ W := by
+  simp only [lipschitzFillingVolumeFunction_def, iSup_le_iff]
+
 /-- Any cycle within the mass bound contributes its filling volume to the supremum. -/
 theorem lipschitzChainFillingVolume_le_fillingVolumeFunction
     {c : (lipschitzSingularChainComplex Y).X n} {V : ℝ≥0∞}
@@ -176,7 +184,7 @@ theorem monotone_lipschitzFillingVolumeFunction (Y : Type u) [EMetricSpace Y]
     [MeasurableSpace Y] [BorelSpace Y] (n : ℕ) :
     Monotone (lipschitzFillingVolumeFunction Y n) := by
   intro V W hVW
-  refine iSup_le fun c ↦ iSup_le fun hc ↦ iSup_le fun hm ↦ ?_
-  exact le_iSup_of_le c (le_iSup_of_le hc (le_iSup_of_le (hm.trans hVW) le_rfl))
+  exact lipschitzFillingVolumeFunction_le_iff.2 fun _ hc hm ↦
+    lipschitzChainFillingVolume_le_fillingVolumeFunction hc (hm.trans hVW)
 
 end TauCeti.TopCat
