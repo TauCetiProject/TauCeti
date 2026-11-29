@@ -18,6 +18,7 @@ import Mathlib.Data.Nat.Prime.Basic
 import TauCeti.Algebra.Category.ModuleCat.AB
 import TauCeti.Algebra.Homology.Linear
 import TauCeti.AlgebraicTopology.Singular.Reduced
+import TauCeti.LinearAlgebra.BilinearMap.Lsmul
 
 /-!
 # Singular homology and the mod-`m` coefficient sequence
@@ -269,17 +270,6 @@ theorem singularHomologyOneZModAddEquiv_mk (X : TopCat.{u}) (m : ℕ)
       X.singularHomologyReductionMod m 1 x := by
   simp [singularHomologyOneZModAddEquiv]
 
-private lemma lsmul_natCast_eq {M : Type*} [AddCommGroup M] [Module ℤ M] (m : ℕ) :
-    ⇑(LinearMap.lsmul ℤ M (m : ℤ)) = fun x : M ↦ (m : ℤ) • x := by
-  ext x
-  simp only [LinearMap.lsmul_apply, Nat.cast_smul_eq_nsmul, natCast_zsmul]
-
-private lemma lsmul_natCast_mul {M : Type*} [AddCommGroup M] [Module ℤ M] (a b : ℕ) :
-    ⇑(LinearMap.lsmul ℤ M ((a * b : ℕ) : ℤ)) =
-      ⇑(LinearMap.lsmul ℤ M (a : ℤ)) ∘ ⇑(LinearMap.lsmul ℤ M (b : ℤ)) := by
-  ext x
-  simp only [Function.comp_apply, LinearMap.lsmul_apply, Nat.cast_smul_eq_nsmul, mul_nsmul']
-
 /-- **The first mod-`m` homology vanishes exactly when `H₁(X; ℤ)` is `m`-divisible**: with
 coefficients in a ring `k` isomorphic to `ZMod m`, `H₁(X; k) = 0` exactly when multiplication by
 `m` is onto `H₁(X; ℤ)` (for all `m : ℕ`, including `m = 0`). -/
@@ -291,7 +281,7 @@ theorem subsingleton_singularHomology_one_iff_surjective_zsmul (X : TopCat.{u}) 
   rw [← ModuleCat.isZero_iff_subsingleton,
     ← X.isZero_singularHomology_zmod_iff_of_ringEquiv m e, ModuleCat.isZero_iff_subsingleton,
     ← (X.singularHomologyOneZModAddEquiv m).subsingleton_congr, Submodule.Quotient.subsingleton_iff,
-    LinearMap.range_eq_top, lsmul_natCast_eq]
+    LinearMap.range_eq_top, LinearMap.coe_lsmul_int]
 
 /-! ### Vanishing criteria and divisibility transfer -/
 
@@ -384,7 +374,7 @@ theorem bijective_zsmul_singularHomology_of_isZero_zmod (X : TopCat.{u}) (m n : 
         (ModuleCat.of ℤ (ULift.{u} ℤ))).obj X) := ModuleCat.isZero_iff_subsingleton.1 hnℤ
     exact ⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun _ ↦ ⟨0, Subsingleton.elim _ _⟩⟩
   · have : NeZero m := ⟨hm⟩
-    rw [← lsmul_natCast_eq]
+    rw [← LinearMap.coe_lsmul_int]
     exact ⟨X.injective_lsmul_singularHomology_of_isZero_zmod m n hn',
       X.surjective_lsmul_singularHomology_of_isZero_zmod m n hn⟩
 
@@ -407,8 +397,8 @@ theorem isZero_singularHomology_zmod_of_dvd (X : TopCat.{u}) {d m : ℕ} [NeZero
     rw [isZero_singularHomology_zmod_succ_iff] at hm ⊢
     have hsurj := hm.1
     have hinj := hm.2
-    rw [lsmul_natCast_mul] at hsurj
-    rw [mul_comm, lsmul_natCast_mul] at hinj
+    rw [Nat.cast_mul, LinearMap.lsmul_mul, LinearMap.coe_comp] at hsurj
+    rw [mul_comm, Nat.cast_mul, LinearMap.lsmul_mul, LinearMap.coe_comp] at hinj
     exact ⟨hsurj.of_comp, hinj.of_comp⟩
 
 /-- **Product criterion for mod-`m` vanishing**: for `a, b ≠ 0` and every degree `n`,
@@ -434,7 +424,7 @@ theorem isZero_singularHomology_zmod_mul_iff (X : TopCat.{u}) (a b : ℕ) [NeZer
       · exact Or.inr rfl
   | succ n =>
     rw [isZero_singularHomology_zmod_succ_iff] at ha hb ⊢
-    simp_rw [lsmul_natCast_mul]
+    simp_rw [Nat.cast_mul, LinearMap.lsmul_mul, LinearMap.coe_comp]
     exact ⟨ha.1.comp hb.1, ha.2.comp hb.2⟩
 
 /-- **Prime-factor criterion for mod-`m` vanishing**: for `m ≠ 0` and every degree `n`,

@@ -146,20 +146,6 @@ private lemma homologyMap_zsmulAddProjEndo_eq_zero {X : Type u} [TopologicalSpac
   rw [← HomologicalComplex.homologyFunctor_map, zsmulAddProjEndo, FCh.map_add, H.map_add,
     hscalar, hpt, zero_add]
 
-/-- Vanishing of singular homology with coefficients in the lifted `ℤ`-module
-`ModuleCat.of (ULift.{u} ℤ) M` implies vanishing of singular homology with coefficients in `M`. -/
-private lemma isZero_singularHomology_of_isZero_ulift {X : Type u} [TopologicalSpace X]
-    (M : ModuleCat.{u} ℤ) (k : ℕ)
-    (hM' : Limits.IsZero (((singularHomologyFunctor (ModuleCat.{u} (ULift.{u} ℤ)) k).obj
-      (ModuleCat.of (ULift.{u} ℤ) M)).obj (TopCat.of X))) :
-    Limits.IsZero (((singularHomologyFunctor (ModuleCat.{u} ℤ) k).obj M).obj (TopCat.of X)) := by
-  let Res := ModuleCat.restrictScalars.{u}
-    ((ULift.ringEquiv : ULift.{u} ℤ ≃+* ℤ).symm : ℤ →+* ULift.{u} ℤ)
-  exact ((Res.isZero_singularHomologyFunctor_iff (ModuleCat.of (ULift.{u} ℤ) M)
-    k (TopCat.of X)).2 hM').of_iso
-    (((singularHomologyFunctor (ModuleCat.{u} ℤ) k).mapIso
-      (ModuleCat.restrictScalarsUliftIso.{u} (R := ℤ) M)).app (TopCat.of X)).symm
-
 /-- If `X` is path-connected and multiplication by `m` is bijective on every positive lifted
 integral singular homology group of `X`, then `H_{n + 1}(X; M) = 0` for every `ℤ`-module `M`
 annihilated by `m`. -/
@@ -196,6 +182,6 @@ theorem isZero_singularHomology_of_bijective_zsmul_int {X : Type u} [Topological
         (ModuleCat.of (ULift.{u} ℤ) (ULift.{u} ℤ))).app (TopCat.of X))).symm).of_iso
         (((singularHomologyFunctor (ModuleCat.{u} (ULift.{u} ℤ)) (n + 1)).mapIso
           (MonoidalCategory.rightUnitor M')).app (TopCat.of X)).symm
-  exact isZero_singularHomology_of_isZero_ulift M (n + 1) hM'zero
+  exact ((TopCat.of X).isZero_singularHomology_uliftModule_iff ℤ M (n + 1)).2 hM'zero
 
 end TauCeti

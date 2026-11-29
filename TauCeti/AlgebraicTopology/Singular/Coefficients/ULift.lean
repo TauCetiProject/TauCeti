@@ -39,6 +39,9 @@ When `R = ℤ : Type 0`, `max 0 u` is definitionally `u`, so these declarations 
 * `TopCat.singularHomologyUliftAddEquiv`: the induced natural additive equivalence with the
   homology of `TauCeti.singularChains (ULift.{u} R)`.
 * `TopCat.isZero_singularHomology_ulift_iff`: vanishing equivalence between the two models.
+* `TopCat.singularHomologyUliftModuleIso` and `TopCat.isZero_singularHomology_uliftModule_iff`:
+  isomorphism and vanishing equivalence for singular homology with coefficients in an arbitrary
+  `R`-module `M`, viewing `M` as a `ULift.{u} R`-module.
 
 ## References
 
@@ -52,7 +55,7 @@ noncomputable section
 
 open CategoryTheory Limits AlgebraicTopology
 
-universe u v
+universe u v w
 
 namespace TopCat
 
@@ -122,6 +125,43 @@ theorem isZero_singularHomology_ulift_iff (R : Type v) [Ring R] (X : TopCat.{max
         (ModuleCat.of (ULift.{u} R) (ULift.{u} R))).obj X) := by
   rw [Iso.isZero_iff (X.singularHomologyUliftIso R n), ModuleCat.isZero_iff_subsingleton,
     ModuleCat.isZero_iff_subsingleton]
+  -- Restriction of scalars leaves the underlying carrier unchanged.
+  rfl
+
+/-- **Singular homology with coefficients in an `R`-module `M` agrees with singular homology over
+the lifted ring `ULift.{u} R` with coefficients in `M` viewed as a `ULift.{u} R`-module**: the
+former is isomorphic in `ModuleCat.{w} R` to the restriction of scalars of the latter along
+`ULift.up : R →+* ULift.{u} R`. -/
+def singularHomologyUliftModuleIso (R : Type v) [Ring R] (M : ModuleCat.{w} R) (X : TopCat.{w})
+    (n : ℕ) :
+    ((singularHomologyFunctor (ModuleCat.{w} R) n).obj M).obj X ≅
+      (ModuleCat.restrictScalars.{w}
+        ((ULift.ringEquiv : ULift.{u} R ≃+* R).symm : R →+* ULift.{u} R)).obj
+        (((singularHomologyFunctor (ModuleCat.{w} (ULift.{u} R)) n).obj
+          (ModuleCat.of (ULift.{u} R) M)).obj X) :=
+  -- `restrictScalars` preserves all colimits in every universe, though `IsLeftAdjoint` only
+  -- applies when `w` dominates `max u v`.
+  letI (T : Type w) : PreservesColimitsOfShape (Discrete T)
+      (ModuleCat.restrictScalars.{w}
+        ((ULift.ringEquiv : ULift.{u} R ≃+* R).symm : R →+* ULift.{u} R)) :=
+    ⟨fun {_} ↦ inferInstance⟩
+  ((singularHomologyFunctor (ModuleCat.{w} R) n).mapIso
+      (ModuleCat.restrictScalarsUliftIso.{u} (R := R) M).symm).app X ≪≫
+    ((Functor.singularHomologyFunctorObjCompIso
+      (ModuleCat.restrictScalars.{w}
+        ((ULift.ringEquiv : ULift.{u} R ≃+* R).symm : R →+* ULift.{u} R))
+        (ModuleCat.of (ULift.{u} R) M) n).app X).symm
+
+/-- Singular homology with coefficients in an `R`-module `M` vanishes if and only if singular
+homology over the lifted ring `ULift.{u} R` with coefficients in `M` viewed as a
+`ULift.{u} R`-module vanishes. -/
+theorem isZero_singularHomology_uliftModule_iff (R : Type v) [Ring R] (M : ModuleCat.{w} R)
+    (X : TopCat.{w}) (n : ℕ) :
+    IsZero (((singularHomologyFunctor (ModuleCat.{w} R) n).obj M).obj X) ↔
+      IsZero (((singularHomologyFunctor (ModuleCat.{w} (ULift.{u} R)) n).obj
+        (ModuleCat.of (ULift.{u} R) M)).obj X) := by
+  rw [Iso.isZero_iff (X.singularHomologyUliftModuleIso.{u} R M n),
+    ModuleCat.isZero_iff_subsingleton, ModuleCat.isZero_iff_subsingleton]
   -- Restriction of scalars leaves the underlying carrier unchanged.
   rfl
 
