@@ -153,6 +153,40 @@ theorem integral_pow_le_mul_factorial_sq_mul (hE : finrank ℝ E = 2) {f : E →
       _ = (G * A) ^ (k + 1) * ((k + 1 + 1)! : ℝ) ^ 2 * ∫ x, f x ^ 2 ∂μ := by
           rw [Nat.factorial_succ (k + 1), Nat.cast_mul]; push_cast; ring
 
+/-- The `n`-th term of the series `2 t² cosh (2 t) = ∑ 2 · 4ⁿ t ^ (2n + 2) / (2n)!` evaluated at
+`t = f x` and integrated is at most `2 ∫ f² · (16 G ∫ ‖Df‖²) ^ n`, where `G` is the constant of the
+Gagliardo–Nirenberg–Sobolev inequality. -/
+private theorem lintegral_ofReal_mul_pow_le (hE : finrank ℝ E = 2) {f : E → ℝ}
+    (hf : ContDiff ℝ 1 f) (hfs : HasCompactSupport f) (n : ℕ) :
+    ∫⁻ x, ENNReal.ofReal (2 * 4 ^ n / (2 * n)! * f x ^ (2 * n + 2)) ∂μ ≤
+      ENNReal.ofReal (2 * ∫ x, f x ^ 2 ∂μ) *
+        ENNReal.ofReal (16 * ((lintegralPowLePowLIntegralFDerivConst μ 2 : ℝ) *
+          ∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂μ)) ^ n := by
+  set G : ℝ := (lintegralPowLePowLIntegralFDerivConst μ 2 : ℝ)
+  set A := ∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂μ
+  set M := ∫ x, f x ^ 2 ∂μ
+  have heven : ∀ x, 0 ≤ f x ^ (2 * n + 2) := fun x ↦ by
+    rw [show 2 * n + 2 = 2 * (n + 1) by ring, pow_mul]; positivity
+  have hint : Integrable (fun x ↦ 2 * 4 ^ n / (2 * n)! * f x ^ (2 * n + 2)) μ :=
+    ((hf.continuous.pow _).integrable_of_hasCompactSupport
+      (hfs.comp_left (g := (· ^ (2 * n + 2))) (by simp))).const_mul _
+  rw [← ofReal_integral_eq_lintegral_ofReal hint
+    (Eventually.of_forall fun x ↦ mul_nonneg (by positivity) (heven x)),
+    ← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+  refine ENNReal.ofReal_le_ofReal ?_
+  have hmom := integral_pow_le_mul_factorial_sq_mul μ hE hf hfs n
+  have hfac : ((n + 1)! : ℝ) ^ 2 ≤ 4 ^ n * (2 * n)! := by
+    exact_mod_cast Nat.factorial_succ_sq_le_four_pow_mul_factorial_two_mul n
+  have hpos : (0 : ℝ) < (2 * n)! := by positivity
+  rw [integral_const_mul, div_mul_eq_mul_div, div_le_iff₀ hpos]
+  calc 2 * 4 ^ n * ∫ x, f x ^ (2 * n + 2) ∂μ
+      ≤ 2 * 4 ^ n * ((G * A) ^ n * ((n + 1)! : ℝ) ^ 2 * M) := by gcongr
+    _ = 2 * 4 ^ n * (G * A) ^ n * M * ((n + 1)! : ℝ) ^ 2 := by ring
+    _ ≤ 2 * 4 ^ n * (G * A) ^ n * M * (4 ^ n * (2 * n)!) := by gcongr
+    _ = 2 * M * (16 * (G * A)) ^ n * (2 * n)! := by
+        have h16 : (16 : ℝ) ^ n = 4 ^ n * 4 ^ n := by rw [← mul_pow]; norm_num
+        rw [mul_pow (16 : ℝ), h16]; ring
+
 /-- **Exponential square integrability for small energy.** For a compactly supported `C¹`
 function `f` with `32 G ∫ ‖Df‖² ≤ 1`, where `G` is the constant of the Gagliardo–Nirenberg–Sobolev
 inequality, `∫ (exp f - 1)² ≤ 4 ∫ f²`. -/
@@ -189,22 +223,8 @@ theorem lintegral_exp_sub_one_sq_le (hE : finrank ℝ E = 2) {f : E → ℝ} (hf
   -- Each term is bounded by the moment bound and `((n + 1)!)² ≤ 4ⁿ (2n)!`.
   have hterm (n : ℕ) : ∫⁻ x, ENNReal.ofReal (c n * f x ^ (2 * n + 2)) ∂μ ≤
       ENNReal.ofReal (2 * M) * ENNReal.ofReal (16 * (G * A)) ^ n := by
-    rw [← ofReal_integral_eq_lintegral_ofReal (hint n)
-      (Eventually.of_forall fun x ↦ mul_nonneg (hc0 n) (heven n _)),
-      ← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_mul (by positivity)]
-    refine ENNReal.ofReal_le_ofReal ?_
-    have hmom := integral_pow_le_mul_factorial_sq_mul μ hE hf hfs n
-    have hfac : ((n + 1)! : ℝ) ^ 2 ≤ 4 ^ n * (2 * n)! := by
-      exact_mod_cast Nat.factorial_succ_sq_le_four_pow_mul_factorial_two_mul n
-    have hpos : (0 : ℝ) < (2 * n)! := by positivity
-    rw [integral_const_mul, hc, div_mul_eq_mul_div, div_le_iff₀ hpos]
-    calc 2 * 4 ^ n * ∫ x, f x ^ (2 * n + 2) ∂μ
-        ≤ 2 * 4 ^ n * ((G * A) ^ n * ((n + 1)! : ℝ) ^ 2 * M) := by gcongr
-      _ = 2 * 4 ^ n * (G * A) ^ n * M * ((n + 1)! : ℝ) ^ 2 := by ring
-      _ ≤ 2 * 4 ^ n * (G * A) ^ n * M * (4 ^ n * (2 * n)!) := by gcongr
-      _ = 2 * M * (16 * (G * A)) ^ n * (2 * n)! := by
-          have h16 : (16 : ℝ) ^ n = 4 ^ n * 4 ^ n := by rw [← mul_pow]; norm_num
-          rw [mul_pow (16 : ℝ), h16]; ring
+    subst hc
+    exact lintegral_ofReal_mul_pow_le μ hE hf hfs n
   -- Sum the termwise bounds: a geometric series with ratio `16 G A ≤ 1 / 2`.
   have hq : ENNReal.ofReal (16 * (G * A)) ≤ 2⁻¹ := by
     rw [show (2 : ℝ≥0∞)⁻¹ = ENNReal.ofReal 2⁻¹ by
