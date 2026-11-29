@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.Ergodic.Conservative
-public import Mathlib.Dynamics.Ergodic.Ergodic
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.MeasurableSpace.Instances
 public import Mathlib.Probability.Process.HittingTime
 import TauCeti.MeasureTheory.Integral.Lebesgue.Encard
@@ -23,8 +21,7 @@ is none. It is Mathlib's hitting time `MeasureTheory.hittingAfter` of the orbit 
 For a measure-preserving equivalence, `TauCeti.lintegral_positiveReturnTime_eq_measure`
 computes the extended integral of the return time over `A` as the measure of the set of points
 whose backward orbit meets `A`. Kac's lemma itself, for ergodic maps that need not be invertible,
-is `TauCeti.kac_return_time_integral` in `TauCeti.Dynamics.Ergodic.InducedMap.Kac`; it uses the
-forward saturation lemma `TauCeti.measure_iUnion_preimage_iterate_of_ergodic` proved here.
+is `TauCeti.kac_return_time_integral` in `TauCeti.Dynamics.Ergodic.InducedMap.Kac`.
 
 The proof of `TauCeti.lintegral_positiveReturnTime_eq_measure` works layer by layer:
 `∫⁻ x in A, positiveReturnTime T A x ∂μ = ∑ k, μ (A ∩ {k < positiveReturnTime T A})`, and `T^[k]`
@@ -45,8 +42,6 @@ disjoint, and their union is `⋃ j, T.symm^[j] ⁻¹' A`.
   backward visits under `g`.
 * `TauCeti.lintegral_positiveReturnTime_eq_measure`: for a measure-preserving equivalence,
   `∫⁻ x in A, positiveReturnTime T A x ∂μ = μ (⋃ j, T.symm^[j] ⁻¹' A)`.
-* `TauCeti.measure_iUnion_preimage_iterate_of_ergodic`: for ergodic `T` and `μ A ≠ 0`, the
-  forward saturation `⋃ n, T^[n] ⁻¹' A` is conull.
 
 ## References
 
@@ -210,22 +205,6 @@ theorem lintegral_positiveReturnTime_eq_measure {T : X ≃ᵐ X} (hT : MeasurePr
     exact (hT.iterate k).measure_preimage (hC k).nullMeasurableSet
   rw [lintegral_positiveReturnTime_eq_tsum T.measurable hA, tsum_congr hmeas,
     ← measure_iUnion (disjoint_disjointed s) hC, iUnion_disjointed]
-
-/-- For ergodic `T` of a finite measure space and measurable `A` with `μ A ≠ 0`, the forward
-saturation `⋃ n, T^[n] ⁻¹' A` of `A` has full measure. -/
-theorem measure_iUnion_preimage_iterate_of_ergodic [IsFiniteMeasure μ] {T : X → X}
-    (hT : Ergodic T μ) {A : Set X} (hA : MeasurableSet A) (hμA : μ A ≠ 0) :
-    μ (⋃ n, T^[n] ⁻¹' A) = μ univ := by
-  set B : Set X := ⋃ n, T^[n] ⁻¹' A
-  have hB : MeasurableSet B := MeasurableSet.iUnion fun n ↦ hT.measurable.iterate n hA
-  have hsub : T ⁻¹' B ⊆ B := fun x hx ↦ by
-    obtain ⟨n, hn⟩ := mem_iUnion.1 hx
-    exact mem_iUnion.2 ⟨n + 1, by rwa [mem_preimage, Function.iterate_succ_apply]⟩
-  rcases hT.ae_empty_or_univ_of_preimage_ae_le hB.nullMeasurableSet
-    (LE.le.eventuallySubset hsub) with h | h
-  · have h0 : μ B = 0 := by rw [measure_congr h, measure_empty]
-    exact absurd (measure_mono_null (fun x hx ↦ mem_iUnion.2 ⟨0, hx⟩) h0) hμA
-  · rw [measure_congr h]
 
 end TauCeti
 

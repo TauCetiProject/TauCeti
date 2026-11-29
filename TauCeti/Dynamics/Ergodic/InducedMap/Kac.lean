@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Dynamics.Ergodic.Ergodic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Dynamics.Ergodic.InducedMap
 import TauCeti.Data.ENat.ENNReal
 
@@ -21,7 +23,7 @@ the set of points whose forward orbit meets `A`:
 For ergodic `T` and `μ A ≠ 0` this set is conull, so the integral is `μ univ`, and `1` for a
 probability measure (`TauCeti.lintegral_positiveReturnTime_eq_one`); the real form with
 finiteness and integrability is Kac's lemma `TauCeti.kac_return_time_integral`. Conullness is
-`TauCeti.measure_iUnion_preimage_iterate_of_ergodic`.
+`Ergodic.measure_iUnion_preimage_iterate_eq_measure_univ`.
 
 The proof telescopes. Let `G n = firstEntrySet T A univ n` be the set of points avoiding `A` at
 the times `0, …, n - 1`. Splitting `T⁻¹ (G n)` according to `A` gives
@@ -36,6 +38,8 @@ finishes the proof.
 
 ## Main results
 
+* `Ergodic.measure_iUnion_preimage_iterate_eq_measure_univ`: for ergodic `T` and `μ A ≠ 0`, the
+  forward saturation `⋃ n, T^[n] ⁻¹' A` is conull.
 * `TauCeti.measure_univ_eq_sum_add_firstEntrySet`: the telescoped identity above, the case
   `B = univ` of `TauCeti.measure_eq_sum_preimage_firstEntrySet_inter_add`.
 * `TauCeti.lintegral_positiveReturnTime_eq_measure_iUnion_preimage`.
@@ -54,6 +58,28 @@ public section
 
 open MeasureTheory Set Filter Topology
 open scoped ENNReal
+
+namespace Ergodic
+
+variable {X : Type*} [MeasurableSpace X] {μ : Measure X} {T : X → X} {A : Set X}
+
+/-- For ergodic `T` of a finite measure space and measurable `A` with `μ A ≠ 0`, the forward
+saturation `⋃ n, T^[n] ⁻¹' A` of `A` has full measure. -/
+theorem measure_iUnion_preimage_iterate_eq_measure_univ [IsFiniteMeasure μ] (hT : Ergodic T μ)
+    (hA : MeasurableSet A) (hμA : μ A ≠ 0) :
+    μ (⋃ n, T^[n] ⁻¹' A) = μ univ := by
+  set B : Set X := ⋃ n, T^[n] ⁻¹' A
+  have hB : MeasurableSet B := MeasurableSet.iUnion fun n ↦ hT.measurable.iterate n hA
+  have hsub : T ⁻¹' B ⊆ B := fun x hx ↦ by
+    obtain ⟨n, hn⟩ := mem_iUnion.1 hx
+    exact mem_iUnion.2 ⟨n + 1, by rwa [mem_preimage, Function.iterate_succ_apply]⟩
+  rcases hT.ae_empty_or_univ_of_preimage_ae_le hB.nullMeasurableSet
+    (LE.le.eventuallySubset hsub) with h | h
+  · have h0 : μ B = 0 := by rw [measure_congr h, measure_empty]
+    exact absurd (measure_mono_null (fun x hx ↦ mem_iUnion.2 ⟨0, hx⟩) h0) hμA
+  · rw [measure_congr h]
+
+end Ergodic
 
 namespace TauCeti
 
@@ -121,7 +147,7 @@ theorem lintegral_positiveReturnTime_eq_measure_univ [IsFiniteMeasure μ] (hT : 
     (hA : MeasurableSet A) (hμA : μ A ≠ 0) :
     ∫⁻ x in A, (positiveReturnTime T A x : ℝ≥0∞) ∂μ = μ univ := by
   rw [lintegral_positiveReturnTime_eq_measure_iUnion_preimage hT.toMeasurePreserving hA,
-    measure_iUnion_preimage_iterate_of_ergodic hT hA hμA]
+    hT.measure_iUnion_preimage_iterate_eq_measure_univ hA hμA]
 
 /-- **Kac's formula for noninvertible maps.** For an ergodic map `T` of a probability space and
 a measurable set `A` with `μ A ≠ 0`, `∫⁻ x in A, positiveReturnTime T A x ∂μ = 1`. -/
