@@ -175,7 +175,8 @@ theorem isTopRegularOverPolyad_of_sum_polyadMap_le [Fintype κ₂']
         #(({x | Polyad3.ofTriple S x ≠ π (Polyad3.ofTriple T x)} : Finset _) ∩ P.support) ≤
       θ * #P.support) :
     H.IsTopRegularOverPolyad P δ r := by
-  refine H.isTopRegularOverPolyad_of_abs_relDensityOn_sub_mul_card_le hδ hηθ fun hδ₁ hPpos c U ↦ ?_
+  refine H.isTopRegularOverPolyad_of_abs_relDensityOn_sub_mul_card_le hδ hηθ
+    fun hδ₁ hPpos c U _ ↦ ?_
   have hη₁ : η ≤ 1 :=
     le_one_of_nonneg_le_mul_card_support hPpos hδ hδ₁ hηθ (by positivity) (hP c)
   have h₁ := abs_relDensityOn_unionSupport_sub_ref_mul_card_le H π hη hη₁ U c
@@ -201,7 +202,8 @@ theorem isTopRegularOverPolyad_of_sum_abs_relativeDensity_sub_le [Fintype κ₂'
         2 * #(({x | Polyad3.ofTriple S x ≠ π (Polyad3.ofTriple T x)} : Finset _) ∩ P.support) ≤
       θ * #P.support) :
     H.IsTopRegularOverPolyad P δ r := by
-  refine H.isTopRegularOverPolyad_of_abs_relDensityOn_sub_mul_card_le hδ hηθ fun hδ₁ hPpos c U ↦ ?_
+  refine H.isTopRegularOverPolyad_of_abs_relDensityOn_sub_mul_card_le hδ hηθ
+    fun hδ₁ hPpos c U _ ↦ ?_
   have hη₁ : η ≤ 1 :=
     le_one_of_nonneg_le_mul_card_support hPpos hδ hδ₁ hηθ (by positivity) (hP c)
   set W := unionSupport U

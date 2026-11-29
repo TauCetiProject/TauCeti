@@ -170,11 +170,12 @@ theorem IsTopRegularOverPolyad.nonneg [Nonempty κ] (h : H.IsTopRegularOverPolya
 variable (H) in
 /-- **Count-to-density reduction for top regularity.** If `0 < δ`, `ε ≤ δ²`, and whenever `δ < 1`
 and `P.support.Nonempty` the count-scaled discrepancy of each top color `c` on `unionSupport U` is
-at most `ε * #P.support` for every family of `r` subpolyads of `P`, then `H` is `(δ, r)`-top-regular
-over `P`. -/
+at most `ε * #P.support` for every family of `r` subpolyads of `P` whose union support has
+cardinality at least `δ * #P.support`, then `H` is `(δ, r)`-top-regular over `P`. -/
 theorem isTopRegularOverPolyad_of_abs_relDensityOn_sub_mul_card_le {ε : ℝ}
     (hδ : 0 < δ) (hεδ : ε ≤ δ ^ 2)
     (hcount : δ < 1 → P.support.Nonempty → ∀ (c : κ) (U : Fin r → Subpolyad3 P),
+      δ * #P.support ≤ #(unionSupport U) →
       |(H.relDensityOn c (unionSupport U) : ℝ) - H.relativeDensity c P| * #(unionSupport U) ≤
         ε * #P.support) :
     H.IsTopRegularOverPolyad P δ r := by
@@ -195,7 +196,7 @@ theorem isTopRegularOverPolyad_of_abs_relDensityOn_sub_mul_card_le {ε : ℝ}
   have hPpos : (0 : ℝ) < #P.support := Nat.cast_pos.2 hPne.card_pos
   refine le_of_mul_le_mul_right ?_ hW
   calc |(H.relDensityOn c W : ℝ) - H.relativeDensity c P| * #W
-      ≤ ε * #P.support := hcount hδ₁ hPne c U
+      ≤ ε * #P.support := hcount hδ₁ hPne c U hU
     _ ≤ δ ^ 2 * #P.support := mul_le_mul_of_nonneg_right hεδ hPpos.le
     _ = δ * (δ * #P.support) := by rw [sq, mul_assoc]
     _ ≤ δ * #W := mul_le_mul_of_nonneg_left hU hδ.le

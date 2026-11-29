@@ -123,7 +123,7 @@ private theorem exceptionalPolyadMass_le_of_sum_charge_le
       (s := univ.filter fun Q : Polyad3 D.skeleton ↦ ¬H.IsTopRegularOverPolyad Q η r)
       (t := univ) (g := π) (f := fun Q ↦ (#Q.support : ℝ)) (fun _ _ ↦ mem_univ _)
     simpa only [irr, filter_filter, and_comm] using h
-  refine topRegularOverMostPolyads_iff.1 (topRegularOverMostPolyads_of_sum_charge_le hC
+  refine topRegularOverMostPolyads_iff.1 (topRegularOverMostPolyads_of_sum_charge_univ_le hC
     (fun P ↦ (irr P + charge P) / θ)
     (fun P ↦ div_nonneg (add_nonneg (sum_nonneg fun _ _ ↦ Nat.cast_nonneg _) (hcharge₀ P)) hθ.le)
     (div_nonneg (add_nonneg (exceptionalPolyadMass_nonneg (H := H) (C := D) (η := η) (r := r))

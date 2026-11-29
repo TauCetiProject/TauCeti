@@ -82,8 +82,9 @@ exceptional mass instead.
   a polyad decomposition, for `0 ≤ N₀`, polyads that either have support cardinality smaller than
   `N₀` or are irregular carry total support at most
   `ε * |V| (|V| - 1) (|V| - 2) + card (Polyad3 C.skeleton) * N₀`.
-* `TauCeti.Colored3Graph.topRegularOverMostPolyads_of_sum_charge_le`: charging bound for top
-  regularity over most polyads of a decomposition.
+* `TauCeti.Colored3Graph.topRegularOverMostPolyads_of_sum_charge_le` and
+  `TauCeti.Colored3Graph.topRegularOverMostPolyads_of_sum_charge_univ_le`: charging bounds for
+  top regularity over most selected polyads (and over a polyad decomposition).
 * `TauCeti.Colored3Graph.TopRegularOverMostPolyads.of_rank_one`: rank-one top regularity over
   most polyads upgrades to any rank `r` with explicit parameter loss.
 * `TauCeti.Colored3Graph.exceptional_route_mass_le`: the embeddings of `Fin k` meeting an
@@ -506,31 +507,54 @@ theorem TopRegularOverMostPolyads.sum_card_support_small_or_irregular_le
     ((add_le_add hsmall hirr).trans_eq (add_comm _ _))
 
 open Classical in
+/-- For any triadic complex `C`, if `0 ≤ ε`, every `(η, r)`-irregular selected polyad
+`P ∈ C.polyads` has `#P.support ≤ charge P` for a charge `charge : Polyad3 C.skeleton → ℝ` that is
+nonnegative on `C.polyads`, and the total charge over `C.polyads` is at most `ε` times the total
+selected support whenever that total support is positive, then
+`H.TopRegularOverMostPolyads C η ε r`. -/
+theorem topRegularOverMostPolyads_of_sum_charge_le
+    (charge : Polyad3 C.skeleton → ℝ)
+    (hcharge₀ : ∀ P ∈ C.polyads, 0 ≤ charge P) (hε : 0 ≤ ε)
+    (hB : 0 < ∑ P ∈ C.polyads, #P.support →
+      ∑ P ∈ C.polyads, charge P ≤ ε * ∑ P ∈ C.polyads, (#P.support : ℝ))
+    (hloc : ∀ P ∈ C.polyads, ¬H.IsTopRegularOverPolyad P η r → (#P.support : ℝ) ≤ charge P) :
+    H.TopRegularOverMostPolyads C η ε r := by
+  rcases Nat.eq_zero_or_pos (∑ P ∈ C.polyads, #P.support) with hN₀ | hN
+  · have hN₀' : ∑ P ∈ C.polyads, (#P.support : ℝ) = 0 := by exact_mod_cast hN₀
+    rw [topRegularOverMostPolyads_iff, exceptionalPolyadMass_def, hN₀', div_zero]
+    exact hε
+  · rw [topRegularOverMostPolyads_iff_sum_card_support_le hε]
+    calc ∑ P ∈ C.polyads with ¬H.IsTopRegularOverPolyad P η r, (#P.support : ℝ)
+        = ∑ P ∈ C.polyads,
+            if ¬H.IsTopRegularOverPolyad P η r then (#P.support : ℝ) else 0 := sum_filter _ _
+      _ ≤ ∑ P ∈ C.polyads, charge P := by
+          refine sum_le_sum fun P hPm ↦ ?_
+          by_cases hP : H.IsTopRegularOverPolyad P η r
+          · simp [hP, hcharge₀ P hPm]
+          · simp [hP, hloc P hPm hP]
+      _ ≤ ε * ∑ P ∈ C.polyads, (#P.support : ℝ) := hB hN
+
+open Classical in
 /-- Over a polyad decomposition `C`, if `0 ≤ ε`, every `(η, r)`-irregular polyad `P` has
 `#P.support ≤ charge P` for a nonnegative charge `charge : Polyad3 C.skeleton → ℝ`, and the total
 charge is at most `ε * |V| (|V| - 1) (|V| - 2)` whenever `0 < |V| (|V| - 1) (|V| - 2)`, then
 `H.TopRegularOverMostPolyads C η ε r`. -/
-theorem topRegularOverMostPolyads_of_sum_charge_le
+theorem topRegularOverMostPolyads_of_sum_charge_univ_le
     (hC : C.IsPolyadDecomposition) (charge : Polyad3 C.skeleton → ℝ)
     (hcharge₀ : ∀ P, 0 ≤ charge P) (hε : 0 ≤ ε)
     (hB : 0 < (Fintype.card V).descFactorial 3 →
       ∑ P, charge P ≤ ε * (Fintype.card V).descFactorial 3)
     (hloc : ∀ P, ¬H.IsTopRegularOverPolyad P η r → (#P.support : ℝ) ≤ charge P) :
     H.TopRegularOverMostPolyads C η ε r := by
-  rcases Nat.eq_zero_or_pos ((Fintype.card V).descFactorial 3) with hN₀ | hN
-  · rw [topRegularOverMostPolyads_iff, exceptionalPolyadMass_eq_sum_div hC, hN₀,
-      Nat.cast_zero, div_zero]
-    exact hε
-  · rw [topRegularOverMostPolyads_iff_sum_card_support_univ_le hC hε]
-    calc ∑ P : Polyad3 C.skeleton with ¬H.IsTopRegularOverPolyad P η r, (#P.support : ℝ)
-        = ∑ P : Polyad3 C.skeleton,
-            if ¬H.IsTopRegularOverPolyad P η r then (#P.support : ℝ) else 0 := sum_filter _ _
-      _ ≤ ∑ P : Polyad3 C.skeleton, charge P := by
-          refine sum_le_sum fun P _ ↦ ?_
-          split_ifs with hP
-          · exact hcharge₀ P
-          · exact hloc P hP
-      _ ≤ ε * (Fintype.card V).descFactorial 3 := hB hN
+  refine topRegularOverMostPolyads_of_sum_charge_le charge (fun P _ ↦ hcharge₀ P) hε
+    (fun hN ↦ ?_) (fun P _ hP ↦ hloc P hP)
+  have hsum : ∑ P ∈ C.polyads, (#P.support : ℝ) = (Fintype.card V).descFactorial 3 := by
+    exact_mod_cast hC.sum_card_support
+  rw [hC.sum_card_support] at hN
+  calc ∑ P ∈ C.polyads, charge P
+      ≤ ∑ P : Polyad3 C.skeleton, charge P := sum_le_univ_sum_of_nonneg hcharge₀
+    _ ≤ ε * (Fintype.card V).descFactorial 3 := hB hN
+    _ = ε * ∑ P ∈ C.polyads, (#P.support : ℝ) := by rw [hsum]
 
 /-- Top regularity over most polyads weakens as the regularity parameter and the exceptional
 proportion grow and as the rank drops. -/
