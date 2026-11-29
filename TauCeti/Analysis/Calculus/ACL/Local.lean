@@ -15,15 +15,15 @@ import TauCeti.Topology.UnitInterval
 
 A map which is `ACL` near every point of a set `Ω ⊆ ℝⁿ` is `ACL` on `Ω`
 (`TauCeti.isACLOn_of_forall_exists_isOpen`), and likewise for `ACL^p`
-(`TauCeti.isACLpOn_of_forall_exists_isOpen`). Together with `TauCeti.IsACLOn.mono`, this is the
-locality of QuasiregularMaps §5.1.
+(`TauCeti.isACLpOn_of_forall_exists_isOpen`). Together with `TauCeti.IsACLOn.mono` and
+`TauCeti.IsACLpOn.mono`, this shows that `ACL` and `ACL^p` are local properties.
 
-The proof for a closed box `Q = Π_j [a_j, b_j] ⊆ Ω` and a direction `i` cuts `Q` into a grid of
-`Nᵐ` congruent boxes, fine enough (by the Lebesgue number lemma) that each lies in an open set on
-which the map is `ACL`. On each grid box the line functions are absolutely continuous on its
-`i`-th edge through almost every point. The line function through a point depends only on the
-coordinates other than the `i`-th, so by Fubini over the common face
-(`TauCeti.ae_restrict_coordinateBox_iff_ae_face`) the same holds through almost every point of
+The proof for a closed box `Q = Π_j [a_j, b_j] ⊆ Ω` and a direction `i` cuts `Q` into a uniform
+grid with `N` cells per side, fine enough (by the Lebesgue number lemma) that each cell lies in an
+open set on whose intersection with `Ω` the map is `ACL`. On each grid box the line functions are
+absolutely continuous on its `i`-th edge through almost every point. The line function through a
+point depends only on the coordinates other than the `i`-th, so by Fubini over the common face
+(`TauCeti.ae_restrict_coordinateBox_iff_of_face`) the same holds through almost every point of
 each grid box in the same column. Gluing the `N` edges of a column
 (`AbsolutelyContinuousOnInterval.of_subdivision`) gives absolute continuity on `[aᵢ, bᵢ]`.
 -/
@@ -39,47 +39,13 @@ namespace TauCeti
 
 variable {n : ℕ} {F : Type*} [NormedAddCommGroup F]
 
-/-- A point of `[a, b]` lies in one of the `N` cells `[a + m w, a + (m + 1) w]`, `w = (b - a) / N`,
-of the uniform subdivision. -/
-private theorem exists_mem_Icc_grid {a b t : ℝ} (hab : a < b) {N : ℕ} (hN : 0 < N)
-    (ht : t ∈ Icc a b) :
-    ∃ m : Fin N, t ∈ Icc (a + m * ((b - a) / N)) (a + (m + 1) * ((b - a) / N)) := by
-  have hba : 0 < b - a := sub_pos.2 hab
-  have hw : 0 ≤ (b - a) / N := div_nonneg hba.le (Nat.cast_nonneg N)
-  -- The cell of `t` is the arc of the unit interval containing `(t - a) / (b - a)`.
-  let s : unitInterval := ⟨(t - a) / (b - a), div_nonneg (sub_nonneg.2 ht.1) hba.le,
-    (div_le_one hba).2 (by linarith [ht.2])⟩
-  have hs : (N : ℝ) * s * ((b - a) / N) = t - a := by
-    have : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN.ne'
-    simp only [s]
-    field_simp
-  refine ⟨⟨unitInterval.arcIndex N s, unitInterval.arcIndex_lt hN s⟩, ?_, ?_⟩
-  · linarith [mul_le_mul_of_nonneg_right (unitInterval.arcIndex_le_mul N s) hw]
-  · linarith [mul_le_mul_of_nonneg_right (unitInterval.mul_le_arcIndex_add_one hN s) hw]
-
-/-- **Fubini across a common face.** Two boxes with the same sides in every direction but the
-`i`-th have, for a property `P` depending only on the coordinates other than the `i`-th, the same
-almost-everywhere statements. -/
-private theorem ae_restrict_coordinateBox_iff_of_face {a b a' b' : Fin (n + 1) → ℝ}
-    {i : Fin (n + 1)} (hab : a i < b i) (hab' : a' i < b' i) (ha : ∀ j ≠ i, a' j = a j)
-    (hb : ∀ j ≠ i, b' j = b j) {P : EuclideanSpace ℝ (Fin (n + 1)) → Prop}
-    (hP : ∀ x (t : ℝ), P (x + (t - x i) • EuclideanSpace.single i 1) ↔ P x) :
-    (∀ᵐ x ∂volume.restrict (coordinateBox a b), P x) ↔
-      ∀ᵐ x ∂volume.restrict (coordinateBox a' b'), P x := by
-  rw [ae_restrict_coordinateBox_iff_ae_face hab hP 0,
-    ae_restrict_coordinateBox_iff_ae_face hab' hP 0]
-  have h₁ : (fun k ↦ a' (i.succAbove k)) = fun k ↦ a (i.succAbove k) :=
-    funext fun k ↦ ha _ (Fin.succAbove_ne i k)
-  have h₂ : (fun k ↦ b' (i.succAbove k)) = fun k ↦ b (i.succAbove k) :=
-    funext fun k ↦ hb _ (Fin.succAbove_ne i k)
-  rw [h₁, h₂]
-
 /-- **A fine grid.** If every point of a closed box `Q = Π_j [a_j, b_j]` has an open neighbourhood
-on which `u` is `ACL`, then for some `N > 0` each cell `Π_j [a_j + β_j w_j, a_j + (β_j + 1) w_j]`,
-`w_j = (b_j - a_j) / N`, `β_j < N`, of the uniform grid lies in a set on which `u` is `ACL`. -/
+`U` such that `u` is `ACL` on `Q ∩ U`, then for some `N > 0` each cell
+`Π_j [a_j + β_j w_j, a_j + (β_j + 1) w_j]`, `w_j = (b_j - a_j) / N`, `β_j < N`, of the uniform grid
+lies in a set on which `u` is `ACL`. -/
 private theorem exists_grid_of_forall_exists_isOpen {u : EuclideanSpace ℝ (Fin (n + 1)) → F}
     {a b : Fin (n + 1) → ℝ} (hab : ∀ j, a j < b j)
-    (h : ∀ x ∈ coordinateBox a b, ∃ U, IsOpen U ∧ x ∈ U ∧ IsACLOn u U) :
+    (h : ∀ x ∈ coordinateBox a b, ∃ U, IsOpen U ∧ x ∈ U ∧ IsACLOn u (coordinateBox a b ∩ U)) :
     ∃ N : ℕ, 0 < N ∧ ∀ β : Fin (n + 1) → ℕ, (∀ j, β j < N) → ∃ V, IsACLOn u V ∧
       coordinateBox (fun j ↦ a j + β j * ((b j - a j) / N))
         (fun j ↦ a j + (β j + 1) * ((b j - a j) / N)) ⊆ V := by
@@ -106,31 +72,32 @@ private theorem exists_grid_of_forall_exists_isOpen {u : EuclideanSpace ℝ (Fin
     have : b j - a j ≤ ∑ j, (b j - a j) :=
       Finset.single_le_sum (fun j _ ↦ (sub_pos.2 (hab j)).le) (Finset.mem_univ j)
     linarith
-  have hlo_mem : (fun j ↦ a j + β j * ((b j - a j) / N)) ∈ Icc a b := by
-    refine ⟨fun j ↦ ?_, fun j ↦ ?_⟩
-    · nlinarith [hw j, (Nat.cast_nonneg (β j) : (0 : ℝ) ≤ β j)]
-    · have hβj : (β j : ℝ) + 1 ≤ N := by exact_mod_cast hβ j
-      have hNw : (N : ℝ) * ((b j - a j) / N) = b j - a j := by field_simp
-      have : (β j : ℝ) * ((b j - a j) / N) ≤ N * ((b j - a j) / N) - (b j - a j) / N := by
-        nlinarith [hw j]
-      linarith [hw j]
+  have hlo (j : Fin (n + 1)) : a j ≤ a j + β j * ((b j - a j) / N) :=
+    le_add_of_nonneg_right (mul_nonneg (Nat.cast_nonneg _) (hw j).le)
+  have hhi (j : Fin (n + 1)) : a j + (β j + 1) * ((b j - a j) / N) ≤ b j := by
+    have hβj : (β j : ℝ) + 1 ≤ N := by exact_mod_cast hβ j
+    have hNw : (N : ℝ) * ((b j - a j) / N) = b j - a j := by field_simp
+    nlinarith [hw j]
+  have hlo_mem : (fun j ↦ a j + β j * ((b j - a j) / N)) ∈ Icc a b :=
+    ⟨hlo, fun j ↦ by linarith [hhi j, hw j]⟩
   obtain ⟨x, hx⟩ := hball _ hlo_mem
-  refine ⟨U x, hU x x.property, fun z hz ↦ ?_⟩
+  refine ⟨coordinateBox a b ∩ U x, hU x x.property, fun z hz ↦ ⟨mem_coordinateBox.2 fun j ↦
+    ⟨(hlo j).trans (mem_coordinateBox.1 hz j).1, (mem_coordinateBox.1 hz j).2.trans (hhi j)⟩, ?_⟩⟩
   have hz' : e z ∈ ball (fun j ↦ a j + β j * ((b j - a j) / N)) δ := by
     rw [mem_ball, dist_pi_lt_iff hδ]
     intro j
     have := mem_coordinateBox.1 hz j
-    change dist (z j) _ < δ
-    rw [Real.dist_eq, abs_lt]
+    rw [PiLp.coe_continuousLinearEquiv, Real.dist_eq, abs_lt]
     constructor <;> nlinarith [hwδ j, this.1, this.2]
   simpa using hx hz'
 
 /-- **Locality of the line condition.** If every point of a closed box `Q = Π_j [a_j, b_j]` has an
-open neighbourhood on which `u` is `ACL`, then, in each direction `i`, the line function of `u`
-is absolutely continuous on `[aᵢ, bᵢ]` through almost every point of `Q`. -/
+open neighbourhood `U` such that `u` is `ACL` on `Q ∩ U`, then, in each direction `i`, the line
+function of `u` is absolutely continuous on `[aᵢ, bᵢ]` through almost every point of `Q`. -/
 theorem ae_absolutelyContinuousOnInterval_lineFunction_of_forall_exists_isOpen
     {u : EuclideanSpace ℝ (Fin (n + 1)) → F} {a b : Fin (n + 1) → ℝ} (hab : ∀ j, a j < b j)
-    (h : ∀ x ∈ coordinateBox a b, ∃ U, IsOpen U ∧ x ∈ U ∧ IsACLOn u U) (i : Fin (n + 1)) :
+    (h : ∀ x ∈ coordinateBox a b, ∃ U, IsOpen U ∧ x ∈ U ∧ IsACLOn u (coordinateBox a b ∩ U))
+    (i : Fin (n + 1)) :
     ∀ᵐ x ∂volume.restrict (coordinateBox a b),
       AbsolutelyContinuousOnInterval (lineFunction u x i) (a i) (b i) := by
   classical
@@ -174,36 +141,38 @@ theorem ae_absolutelyContinuousOnInterval_lineFunction_of_forall_exists_isOpen
   have hcover : coordinateBox a b ⊆
       ⋃ β : Fin (n + 1) → Fin N, coordinateBox (lo fun j ↦ β j) (hi fun j ↦ β j) := by
     intro x hx
-    choose β hβ using fun j ↦ exists_mem_Icc_grid (hab j) hN0 (mem_coordinateBox.1 hx j)
+    choose β hβ using fun j ↦ exists_mem_Icc_add_natCast_mul (mem_coordinateBox.1 hx j) hN0
     exact mem_iUnion.2 ⟨β, mem_coordinateBox.2 fun j ↦ by simpa [hlo, hhi, hw_def] using hβ j⟩
   exact ae_restrict_of_ae_restrict_of_subset hcover ((ae_restrict_iUnion_iff _ _).2 hcell_ae)
 
-/-- **Locality of `ACL`.** If every point of `Ω ⊆ ℝⁿ` has an open neighbourhood on which `u` is
-`ACL`, then `u` is `ACL` on `Ω`. -/
+/-- **Locality of `ACL`.** If every point of `Ω ⊆ ℝⁿ` has an open neighbourhood `U` such that `u`
+is `ACL` on `Ω ∩ U`, then `u` is `ACL` on `Ω`. -/
 theorem isACLOn_of_forall_exists_isOpen {u : EuclideanSpace ℝ (Fin n) → F}
-    {Ω : Set (EuclideanSpace ℝ (Fin n))} (h : ∀ x ∈ Ω, ∃ U, IsOpen U ∧ x ∈ U ∧ IsACLOn u U) :
-    IsACLOn u Ω where
+    {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    (h : ∀ x ∈ Ω, ∃ U, IsOpen U ∧ x ∈ U ∧ IsACLOn u (Ω ∩ U)) : IsACLOn u Ω where
   continuousOn x hx := by
     obtain ⟨U, hUo, hxU, hU⟩ := h x hx
-    exact (hU.continuousOn.continuousAt (hUo.mem_nhds hxU)).continuousWithinAt
+    exact (continuousWithinAt_inter (hUo.mem_nhds hxU)).1 (hU.continuousOn x ⟨hx, hxU⟩)
   ae_absolutelyContinuousOnInterval a b hab hQ i := by
     cases n with
     | zero => exact i.elim0
     | succ n =>
       exact ae_absolutelyContinuousOnInterval_lineFunction_of_forall_exists_isOpen hab
-        (fun x hx ↦ h x (hQ hx)) i
+        (fun x hx ↦ (h x (hQ hx)).imp fun _ ⟨hUo, hxU, hU⟩ ↦
+          ⟨hUo, hxU, hU.mono (inter_subset_inter_left _ hQ)⟩) i
 
-/-- **Locality of `ACL^p`.** If every point of `Ω ⊆ ℝⁿ` has an open neighbourhood on which `u` is
-`ACL^p`, then `u` is `ACL^p` on `Ω`. -/
+/-- **Locality of `ACL^p`.** If every point of `Ω ⊆ ℝⁿ` has an open neighbourhood `U` such that `u`
+is `ACL^p` on `Ω ∩ U`, then `u` is `ACL^p` on `Ω`. -/
 theorem isACLpOn_of_forall_exists_isOpen [NormedSpace ℝ F] {u : EuclideanSpace ℝ (Fin n) → F}
     {p : ℝ≥0∞} {Ω : Set (EuclideanSpace ℝ (Fin n))}
-    (h : ∀ x ∈ Ω, ∃ U, IsOpen U ∧ x ∈ U ∧ IsACLpOn u p U) : IsACLpOn u p Ω where
+    (h : ∀ x ∈ Ω, ∃ U, IsOpen U ∧ x ∈ U ∧ IsACLpOn u p (Ω ∩ U)) : IsACLpOn u p Ω where
   isACLOn := isACLOn_of_forall_exists_isOpen fun x hx ↦
     (h x hx).imp fun _ hU ↦ ⟨hU.1, hU.2.1, hU.2.2.isACLOn⟩
   memLp_formalDeriv K hKΩ hK := hK.memLp_restrict_of_forall_nhdsWithin fun x hx ↦ by
     obtain ⟨U, hUo, hxU, hU⟩ := h x (hKΩ hx)
     obtain ⟨r, hr, hrU⟩ := nhds_basis_closedBall.mem_iff.1 (hUo.mem_nhds hxU)
     exact ⟨K ∩ closedBall x r, inter_mem_nhdsWithin K (closedBall_mem_nhds x hr),
-      hU.memLp_formalDeriv _ (inter_subset_right.trans hrU) (hK.inter_right isClosed_closedBall)⟩
+      hU.memLp_formalDeriv _ (subset_inter (inter_subset_left.trans hKΩ)
+        (inter_subset_right.trans hrU)) (hK.inter_right isClosed_closedBall)⟩
 
 end TauCeti

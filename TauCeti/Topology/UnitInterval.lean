@@ -31,6 +31,8 @@ The subdivision of the unit interval into `r` equal arcs `[i/r, (i+1)/r]` is des
 `unitInterval.arcPoint r i a`, the point `(i + a) / r` at parameter `a` of the `i`-th arc, and
 conversely by `unitInterval.arcIndex r s` and `unitInterval.arcParam r s`, the arc containing a
 point `s` and the position of `s` in it, the end point `1` being counted in the last arc.
+Rescaled, it places each point of an interval `[a, b]` in a cell of the uniform subdivision of
+`[a, b]` into `N` cells (`TauCeti.exists_mem_Icc_add_natCast_mul`).
 -/
 
 -- Ported from https://github.com/leanprover-community/mathlib4/pull/44183.
@@ -256,3 +258,28 @@ theorem arcParam_one {r : ℕ} (hr : 0 < r) : arcParam r 1 = 1 := by
   ring
 
 end unitInterval
+
+namespace TauCeti
+
+open Set
+
+/-- A point of `[a, b]` lies in one of the `N` cells `[a + m h, a + (m + 1) h]`, `h = (b - a) / N`,
+of the uniform subdivision of `[a, b]`: for `a < b`, the cell of index `unitInterval.arcIndex N s`
+of the point `s = (t - a) / (b - a)` of the unit interval. -/
+theorem exists_mem_Icc_add_natCast_mul {a b t : ℝ} (ht : t ∈ Icc a b) {N : ℕ} (hN : 0 < N) :
+    ∃ m : Fin N, t ∈ Icc (a + m * ((b - a) / N)) (a + (m + 1) * ((b - a) / N)) := by
+  rcases (ht.1.trans ht.2).eq_or_lt with rfl | hab
+  · exact ⟨⟨0, hN⟩, by simpa using ht⟩
+  have hba : 0 < b - a := sub_pos.2 hab
+  have hw : 0 ≤ (b - a) / N := div_nonneg hba.le (Nat.cast_nonneg N)
+  let s : unitInterval := ⟨(t - a) / (b - a), div_nonneg (sub_nonneg.2 ht.1) hba.le,
+    (div_le_one hba).2 (by linarith [ht.2])⟩
+  have hs : (N : ℝ) * s * ((b - a) / N) = t - a := by
+    have : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN.ne'
+    simp only [s]
+    field_simp
+  refine ⟨⟨unitInterval.arcIndex N s, unitInterval.arcIndex_lt hN s⟩, ?_, ?_⟩
+  · linarith [mul_le_mul_of_nonneg_right (unitInterval.arcIndex_le_mul N s) hw]
+  · linarith [mul_le_mul_of_nonneg_right (unitInterval.mul_le_arcIndex_add_one hN s) hw]
+
+end TauCeti
