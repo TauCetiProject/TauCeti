@@ -6,16 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.BruhatTits.AffineRoot
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Basic
 
 /-!
 # Reflections in affine root walls
 
-For a valued `AffineRoot`, `AffineRoot.reflection` is the apartment reflection with
-linear part given by the gradient's `RootPairing.coreflection`.
+In displacement coordinates, `AffineRoot.reflection` for a valued affine root `α`
+is `P.affineCoreflection α.gradient (-α.constant)`, using `RootPairing.affineCoreflection`.
+Its linear part is the gradient's `RootPairing.coreflection` by `AffineRoot.reflection_linear`.
 `AffineRoot.reflection_apply` gives its translation formula.
 `AffineRoot.eval_reflection` gives negation of the root value, and
 `AffineRoot.reflection_reflection` and `AffineRoot.reflection_symm` express involutivity.
-`AffineRoot.reflection_eq_self_iff` identifies the fixed wall.
+`AffineRoot.reflection_mul_self` and `AffineRoot.inv_reflection` express the same laws
+in the affine automorphism group. `AffineRoot.reflection_eq_self_iff` identifies the fixed wall.
 
 ## References
 
@@ -30,63 +33,81 @@ namespace TauCeti.BruhatTits.AffineRoot
 variable {ι M N : Type*} [AddCommGroup M] [Module ℝ M] [AddCommGroup N] [Module ℝ N]
   {G : Type*} [Group G] {P : RootPairing ι ℝ M N} {D : RootDatum P G} {φ : Valuation D}
 
-/-- Reflection in the wall of a valued affine root: the affine equivalence with the
-gradient's `RootPairing.coreflection` as linear part, sending `Apartment.base φ` to
-its translate by `-α.constant • P.coroot α.gradient`. The inverse is the same reflection
-by `reflection_reflection`. See Bruhat–Tits I, 6.2.10(ii). -/
+/-- Reflection in the wall of a valued affine root, obtained by transporting
+`RootPairing.affineCoreflection` from displacement coordinates to the apartment.
+See Bruhat–Tits I, 6.2.10(ii). -/
 noncomputable def reflection (α : AffineRoot φ) : Apartment φ ≃ᵃ[ℝ] Apartment φ :=
-  AffineEquiv.ofLinearEquiv (P.coreflection α.gradient) (Apartment.base φ)
-    ((-α.constant • P.coroot α.gradient) +ᵥ Apartment.base φ)
+  let e := AffineEquiv.vaddConst ℝ (Apartment.base φ)
+  e.symm.trans ((P.affineCoreflection α.gradient (-α.constant)).trans e)
 
-/-- The reflection translates `x` by the gradient coroot scaled by `-α.eval x`.
-This is not a simp lemma so that simp can recognize nested reflections and evaluations
-at reflected points before expanding the translation. -/
+private theorem displacement_reflection (α : AffineRoot φ) (x : Apartment φ) :
+    (α.reflection x).displacement =
+      P.affineCoreflection α.gradient (-α.constant) x.displacement := by
+  simp only [reflection, AffineEquiv.trans_apply, AffineEquiv.vaddConst_apply,
+    AffineEquiv.vaddConst_symm_apply, Apartment.vsub_base, Apartment.displacement_vadd,
+    Apartment.displacement_base, add_zero]
+
+/-- The reflection translates `x` by the gradient coroot scaled by `-α.eval x`. -/
+@[simp]
 theorem reflection_apply (α : AffineRoot φ) (x : Apartment φ) :
     α.reflection x = (-α.eval x • P.coroot α.gradient) +ᵥ x := by
-  have hx : x.displacement +ᵥ Apartment.base φ = x := by
-    rw [← Apartment.vsub_base, vsub_vadd]
-  rw [reflection, AffineEquiv.ofLinearEquiv_apply, Apartment.vsub_base, P.coreflection_apply]
-  calc
-    _ = (-α.eval x • P.coroot α.gradient) +ᵥ (x.displacement +ᵥ Apartment.base φ) := by
-      simp only [eval_def, vadd_vadd, neg_add, add_smul, neg_smul]
-      congr 1
-      abel
-    _ = _ := by rw [hx]
+  apply Apartment.ext
+  simp only [displacement_reflection, Apartment.displacement_vadd,
+    RootPairing.affineCoreflection_apply_eq_sub, eval_def, sub_eq_add_neg, neg_neg, neg_smul]
+  abel
 
-/-- Evaluating `α` at a reflected point negates its value. -/
+/-- The linear part of the wall reflection is the coreflection of the gradient. -/
 @[simp]
+theorem reflection_linear (α : AffineRoot φ) : α.reflection.linear = P.coreflection α.gradient := by
+  let e := AffineEquiv.vaddConst ℝ (Apartment.base φ)
+  have h : α.reflection.linear =
+      e.symm.linear.trans ((P.affineCoreflection α.gradient (-α.constant)).linear.trans
+        e.linear) := rfl
+  have he : e.linear = LinearEquiv.refl ℝ N := rfl
+  simp only [h, AffineEquiv.linear_symm, he, LinearEquiv.refl_symm,
+    RootPairing.linear_affineCoreflection, LinearEquiv.trans_refl, LinearEquiv.refl_trans]
+
+-- These pointwise laws take precedence over expanding `reflection_apply`.
+/-- Evaluating `α` at a reflected point negates its value. -/
+@[simp↓]
 theorem eval_reflection (α : AffineRoot φ) (x : Apartment φ) :
     α.eval (α.reflection x) = -α.eval x := by
-  rw [reflection_apply, eval_vadd, map_smul, P.root_coroot_two, smul_eq_mul]
+  simp only [eval_def, displacement_reflection, RootPairing.root'_affineCoreflection_self]
   ring
 
 /-- Reflecting twice in the same affine root wall gives back `x`. -/
-@[simp]
+@[simp↓]
 theorem reflection_reflection (α : AffineRoot φ) (x : Apartment φ) :
     α.reflection (α.reflection x) = x := by
-  have hcancel :
-      α.eval x • P.coroot α.gradient + (-α.eval x) • P.coroot α.gradient = 0 := by
-    rw [← add_smul, add_neg_cancel, zero_smul]
-  rw [α.reflection_apply (α.reflection x), eval_reflection, neg_neg]
-  simp only [reflection_apply, vadd_vadd, hcancel, zero_vadd]
+  apply Apartment.ext
+  simp only [displacement_reflection, RootPairing.affineCoreflection_affineCoreflection]
 
 /-- The inverse of `α.reflection` is the same reflection. -/
 @[simp]
 theorem reflection_symm (α : AffineRoot φ) : α.reflection.symm = α.reflection := by
-  apply AffineEquiv.ext
-  intro x
-  exact (α.reflection.symm_apply_eq).2 (α.reflection_reflection x).symm
+  let e := AffineEquiv.vaddConst ℝ (Apartment.base φ)
+  have h : α.reflection.symm =
+      e.symm.trans ((P.affineCoreflection α.gradient (-α.constant)).symm.trans e) := rfl
+  rw [h, RootPairing.symm_affineCoreflection, reflection]
+
+/-- The square of the wall reflection is the identity affine automorphism. -/
+@[simp]
+theorem reflection_mul_self (α : AffineRoot φ) : α.reflection * α.reflection = 1 := by
+  ext x
+  simp only [AffineEquiv.coe_mul, Function.comp_apply, reflection_reflection,
+    AffineEquiv.coe_one, id_eq]
+
+/-- The inverse in the affine automorphism group is the same wall reflection. -/
+@[simp]
+theorem inv_reflection (α : AffineRoot φ) : α.reflection⁻¹ = α.reflection :=
+  inv_eq_of_mul_eq_one_right α.reflection_mul_self
 
 /-- The reflection fixes `x` exactly when `x` belongs to `α.wall`. -/
-@[simp]
+@[simp↓]
 theorem reflection_eq_self_iff (α : AffineRoot φ) (x : Apartment φ) :
     α.reflection x = x ↔ x ∈ α.wall := by
-  rw [mem_wall_iff]
-  constructor
-  · intro h
-    have hneg : -α.eval x = α.eval x := (α.eval_reflection x).symm.trans (congrArg α.eval h)
-    exact CharZero.neg_eq_self_iff.mp hneg
-  · intro h
-    rw [reflection_apply, h, neg_zero, zero_smul, zero_vadd]
+  simp only [Apartment.ext_iff, displacement_reflection,
+    RootPairing.affineCoreflection_apply_eq_self_iff, mem_wall_iff, eval_def,
+    eq_neg_iff_add_eq_zero]
 
 end TauCeti.BruhatTits.AffineRoot
