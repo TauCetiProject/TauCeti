@@ -8,24 +8,27 @@ module
 public import Mathlib.Algebra.Module.Torsion.PrimaryComponent
 public import Mathlib.RingTheory.Artinian.Module
 public import Mathlib.RingTheory.Jacobson.Ideal
-import Mathlib.RingTheory.Nakayama
+import Mathlib.RingTheory.Artinian.Ring
 
 /-!
 # Torsion of Artinian modules
 
-Let `R` be a commutative ring and `M` an Artinian `R`-module. For any finitely generated ideal `I`
-contained in the Jacobson radical of `R`, the descending chain `n ↦ I ^ n • R • x` stabilizes for
-each `x ∈ M`, so Nakayama's lemma forces `I ^ n • x = 0`
-(`Ideal.primaryComponent_eq_top_of_isArtinian`). No Noetherian or local hypothesis on `R` is needed.
+Let `R` be a commutative ring and `M` an Artinian `R`-module. For any ideal `I` contained in the
+Jacobson radical of `R`, every element `x ∈ M` gives an `R`-linear embedding of `R ⧸ Ann(x)` into
+`M`, so `R ⧸ Ann(x)` is a commutative Artinian ring whose Jacobson radical is nilpotent. Since
+`I ≤ Ring.jacobson R`, `I` maps into the Jacobson radical of `R ⧸ Ann(x)`, so a power of `I`
+annihilates `x` (`Ideal.primaryComponent_eq_top_of_isArtinian`). No Noetherian, finitely-generated
+ideal, or local hypothesis on `R` is needed.
 
 ## Main results
 
 * `Ideal.primaryComponent_eq_top_of_isArtinian`: over any commutative ring, an Artinian module is
-  `I`-power torsion for every finitely generated ideal `I ≤ Ring.jacobson R`.
+  `I`-power torsion for every ideal `I ≤ Ring.jacobson R`.
 
 ## References
 
-* The Stacks Project, Section 47.7, Matlis duality, Tag 08Z1.
+* [Stacks Project, Section 47.7](https://stacks.math.columbia.edu/tag/08Z1) and
+  [Proposition 47.7.8](https://stacks.math.columbia.edu/tag/08Z9).
 * W. Bruns, J. Herzog, *Cohen–Macaulay rings*, Section 3.2.
 -/
 
@@ -35,30 +38,30 @@ namespace Ideal
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 
-/-- Over any commutative ring, an Artinian module is `I`-power torsion for every finitely generated
-ideal `I` contained in the Jacobson radical. Neither a Noetherian nor a local hypothesis is
-needed. -/
+/-- Over any commutative ring, an Artinian module is `I`-power torsion for every ideal `I`
+contained in the Jacobson radical. Neither a Noetherian, finitely-generated ideal, nor local
+hypothesis is needed. -/
 theorem primaryComponent_eq_top_of_isArtinian (I : Ideal R) [IsArtinian R M]
-    (hI : I.FG) (hJ : I ≤ Ring.jacobson R) :
+    (hJ : I ≤ Ring.jacobson R) :
     I.primaryComponent M = ⊤ := by
   refine top_unique fun x _ ↦ ?_
-  -- The descending chain `I ^ n • (R • x)` stabilizes because `M` is Artinian.
-  let f : ℕ →o (Submodule R M)ᵒᵈ :=
-    ⟨fun n ↦ OrderDual.toDual (I ^ n • Submodule.span R {x}), fun m n hmn ↦
-      Submodule.smul_mono_left (Ideal.pow_le_pow_right hmn)⟩
-  obtain ⟨n, hn⟩ := IsArtinian.monotone_stabilizes f
-  have hstab : I ^ n • Submodule.span R {x} = I • (I ^ n • Submodule.span R {x}) := by
-    have h1 : I ^ n • Submodule.span R {x} = I ^ (n + 1) • Submodule.span R {x} :=
-      OrderDual.toDual.injective (hn (n + 1) (Nat.le_succ n))
-    rw [pow_succ', mul_smul] at h1
-    exact h1
-  have hfg : (I ^ n • Submodule.span R {x}).FG :=
-    Submodule.FG.smul hI.pow (Submodule.fg_span_singleton x)
-  have hbot : I ^ n • Submodule.span R {x} = ⊥ :=
-    Submodule.eq_bot_of_le_smul_of_le_jacobson I _ hfg hstab.le hJ
-  refine (I.primaryComponent_mem M x).mpr ⟨n, (Submodule.mem_torsionBySet_iff _ _).mpr fun r ↦ ?_⟩
-  have hmem : (r : R) • x ∈ I ^ n • Submodule.span R {x} :=
-    Submodule.smul_mem_smul r.property (Submodule.mem_span_singleton_self x)
-  rwa [hbot, Submodule.mem_bot] at hmem
+  let f := LinearMap.toSpanSingleton R M x
+  let K : Ideal R := LinearMap.ker f
+  have : IsArtinian R (R ⧸ K) :=
+    isArtinian_of_injective ((LinearMap.range f).subtype.comp f.quotKerEquivRange.toLinearMap)
+      (Subtype.val_injective.comp f.quotKerEquivRange.injective)
+  have : IsArtinianRing (R ⧸ K) := isArtinian_of_tower R ‹IsArtinian R (R ⧸ K)›
+  obtain ⟨n, hn⟩ := IsArtinianRing.isNilpotent_jacobson (R ⧸ K)
+  have hle : I.map (Ideal.Quotient.mk K) ≤ Ring.jacobson (R ⧸ K) := by
+    rw [Ideal.map_le_iff_le_comap]
+    exact hJ.trans (Ring.le_comap_jacobson (Ideal.Quotient.mk K))
+  refine (I.primaryComponent_mem M x).mpr ⟨n, ?_⟩
+  rw [Submodule.mem_torsionBySet_iff]
+  rintro ⟨r, hr⟩
+  have hr' : Ideal.Quotient.mk K r ∈ Ring.jacobson (R ⧸ K) ^ n :=
+    pow_le_pow_left' hle n
+      (Ideal.map_pow (Ideal.Quotient.mk K) I n ▸ Ideal.mem_map_of_mem _ hr)
+  rw [hn, Ideal.zero_eq_bot, Submodule.mem_bot, Ideal.Quotient.eq_zero_iff_mem] at hr'
+  simpa [K, f] using hr'
 
 end Ideal

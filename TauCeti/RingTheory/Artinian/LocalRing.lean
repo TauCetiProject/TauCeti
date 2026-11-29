@@ -5,19 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.Torsion.PrimaryComponent
-public import Mathlib.RingTheory.Artinian.Ring
+public import Mathlib.Algebra.Module.Torsion.PrimaryComponent
+public import Mathlib.RingTheory.Artinian.Module
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
+import TauCeti.RingTheory.Artinian.Torsion
 
 /-!
 # Artinian modules over commutative local rings
 
-Let `R` be a commutative local ring with maximal ideal `𝔪`. Every element `x` of an Artinian
-`R`-module `M` is killed by a power of `𝔪`, so `M` equals its maximal-ideal primary component
-(`TauCeti.primaryComponent_maximalIdeal_eq_top_of_isArtinian`). Indeed, `R ⧸ Ann(x)` embeds
-`R`-linearly into `M`, hence is a commutative Artinian ring whose Jacobson radical is nilpotent;
-since `R` is local, `𝔪` maps into that Jacobson radical, so a power of `𝔪` annihilates `x`.
-No Noetherian or finitely-generated maximal ideal hypothesis on `R` is needed.
+Let `R` be a commutative local ring with maximal ideal `𝔪`, and let `M` be an Artinian
+`R`-module. Since `𝔪` equals the Jacobson radical of `R`,
+`Ideal.primaryComponent_eq_top_of_isArtinian` shows that `M` equals its `𝔪`-primary component
+(`TauCeti.primaryComponent_maximalIdeal_eq_top_of_isArtinian`), with no Noetherian or
+finitely-generated maximal ideal hypothesis on `R`.
 
 ## Main results
 
@@ -35,45 +35,25 @@ No Noetherian or finitely-generated maximal ideal hypothesis on `R` is needed.
 
 public section
 
-noncomputable section
-
 open IsLocalRing Submodule
 
 namespace TauCeti
 
-universe u w
-
-variable {R : Type u} [CommRing R] [IsLocalRing R]
-  {M : Type w} [AddCommGroup M] [Module R M] [IsArtinian R M]
-
-/-- Every element of an Artinian module over a local ring is annihilated by a power of the
-maximal ideal. -/
-theorem mem_primaryComponent_maximalIdeal_of_isArtinian (x : M) :
-    x ∈ (maximalIdeal R).primaryComponent M := by
-  let f := LinearMap.toSpanSingleton R M x
-  let I : Ideal R := LinearMap.ker f
-  have : IsArtinian R (R ⧸ I) :=
-    isArtinian_of_injective ((LinearMap.range f).subtype.comp f.quotKerEquivRange.toLinearMap)
-      (Subtype.val_injective.comp f.quotKerEquivRange.injective)
-  have : IsArtinianRing (R ⧸ I) := isArtinian_of_tower R ‹IsArtinian R (R ⧸ I)›
-  obtain ⟨n, hn⟩ := IsArtinianRing.isNilpotent_jacobson (R ⧸ I)
-  have hle : (maximalIdeal R).map (Ideal.Quotient.mk I) ≤ Ring.jacobson (R ⧸ I) := by
-    rw [Ideal.map_le_iff_le_comap, ← ringJacobson_eq_maximalIdeal]
-    exact Ring.le_comap_jacobson (Ideal.Quotient.mk I)
-  refine ((maximalIdeal R).primaryComponent_mem M x).mpr ⟨n, ?_⟩
-  rw [mem_torsionBySet_iff]
-  rintro ⟨r, hr⟩
-  have hr' : Ideal.Quotient.mk I r ∈ Ring.jacobson (R ⧸ I) ^ n :=
-    pow_le_pow_left' hle n
-      (Ideal.map_pow (Ideal.Quotient.mk I) (maximalIdeal R) n ▸ Ideal.mem_map_of_mem _ hr)
-  rw [hn, Ideal.zero_eq_bot, mem_bot, Ideal.Quotient.eq_zero_iff_mem] at hr'
-  simpa [I, f] using hr'
+variable {R M : Type*} [CommRing R] [IsLocalRing R] [AddCommGroup M] [Module R M]
 
 variable (R M) in
 /-- Over a local ring, every Artinian module equals its maximal-ideal primary component: each
 element is annihilated by some power of the maximal ideal. -/
-theorem primaryComponent_maximalIdeal_eq_top_of_isArtinian :
+theorem primaryComponent_maximalIdeal_eq_top_of_isArtinian [IsArtinian R M] :
     (maximalIdeal R).primaryComponent M = ⊤ :=
-  eq_top_iff.mpr fun x _ ↦ mem_primaryComponent_maximalIdeal_of_isArtinian x
+  (maximalIdeal R).primaryComponent_eq_top_of_isArtinian
+    (IsLocalRing.ringJacobson_eq_maximalIdeal (R := R)).ge
+
+/-- Every element of an Artinian module over a local ring is annihilated by a power of the
+maximal ideal. -/
+theorem mem_primaryComponent_maximalIdeal_of_isArtinian [IsArtinian R M] (x : M) :
+    x ∈ (maximalIdeal R).primaryComponent M := by
+  rw [primaryComponent_maximalIdeal_eq_top_of_isArtinian]
+  exact mem_top
 
 end TauCeti
