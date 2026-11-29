@@ -8,12 +8,14 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import TauCeti.Geometry.Manifold.SmoothApprox.Lp
 import Mathlib.Analysis.Normed.Lp.SmoothApprox
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
+import TauCeti.Geometry.Manifold.SmoothApprox.Lp
 
 /-!
 # Smooth approximation in `Lᵖ` with control of the support
@@ -54,6 +56,25 @@ theorem exist_contDiff_tsupport_subset_eLpNorm_sub_le {p : ENNReal} (hp : p ≠ 
 
 end MeasureTheory.MemLp
 
+namespace MeasureTheory
+
+/-- Smooth compactly supported functions approximate integrable functions in the integral of
+the norm of their difference. -/
+theorem Integrable.exists_contDiff_hasCompactSupport_integral_norm_sub_lt
+    {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {μ : Measure E} [IsFiniteMeasureOnCompacts μ] {f : E → F} (hf : Integrable f μ)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ g : E → F, ContDiff ℝ ∞ g ∧ HasCompactSupport g ∧ ∫ x, ‖f x - g x‖ ∂μ < ε := by
+  obtain ⟨g, hgc, hgd, hfg⟩ :=
+    (memLp_one_iff_integrable.mpr hf).exist_eLpNorm_sub_le ENNReal.one_ne_top le_rfl (half_pos hε)
+  refine ⟨g, hgd, hgc, ?_⟩
+  have hi := hf.sub (hgd.continuous.integrable_of_hasCompactSupport hgc)
+  rw [eLpNorm_one_eq_lintegral_eNorm hi.aestronglyMeasurable,
+    ← ofReal_integral_norm_eq_lintegral_eNorm hi] at hfg
+  exact (ENNReal.ofReal_le_ofReal_iff (half_pos hε).le |>.mp hfg).trans_lt (half_lt_self hε)
+
+end MeasureTheory
 
 namespace MeasureTheory.Lp
 
