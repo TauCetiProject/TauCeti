@@ -30,7 +30,8 @@ or in the basic algebraic closure properties, and infinite tail masses are not c
   `IsBoundedInProbability`, sufficient real-indexed `ℝ≥0∞`-valued tail criterion, and real-valued
   characterization for finite measures.
 * `TauCeti.isBoundedInProbability_neg_iff`, `TauCeti.IsBoundedInProbability.neg`,
-  `TauCeti.IsBoundedInProbability.mono_norm_ae`, `TauCeti.IsBoundedInProbability.of_norm_le_of_le`,
+  `TauCeti.IsBoundedInProbability.mono_norm_ae`, `TauCeti.IsBoundedInProbability.congr`,
+  `TauCeti.isBoundedInProbability_congr`, `TauCeti.IsBoundedInProbability.of_norm_le_of_le`,
   `TauCeti.IsBoundedInProbability.add`, `TauCeti.IsBoundedInProbability.sub`,
   `TauCeti.IsBoundedInProbability.smul`, `TauCeti.IsBoundedInProbability.const_smul`,
   `TauCeti.IsBoundedInProbability.mul` — closure of `O_P(1)` under negation, norm domination,
@@ -147,6 +148,20 @@ theorem IsBoundedInProbability.mono_norm_ae [SeminormedAddGroup F] {μ : Measure
     filter_upwards [hle_n] with ω hω hY
     exact lt_of_lt_of_le hY hω
   exact (measure_mono_ae hsub).trans hn
+
+/-- If `X` is bounded in probability and `X n =ᵐ[μ] Y n` eventually as `n → ∞`, then `Y` is
+bounded in probability, for any measure. -/
+theorem IsBoundedInProbability.congr {μ : Measure Ω} {X Y : ℕ → Ω → E}
+    (hX : IsBoundedInProbability μ X) (hXY : ∀ᶠ n in atTop, X n =ᵐ[μ] Y n) :
+    IsBoundedInProbability μ Y :=
+  hX.mono_norm_ae (hXY.mono fun _ hn ↦ hn.mono fun _ hω ↦ by rw [hω])
+
+/-- Two sequences that are eventually almost everywhere equal are simultaneously bounded in
+probability, for any measure. -/
+theorem isBoundedInProbability_congr {μ : Measure Ω} {X Y : ℕ → Ω → E}
+    (hXY : ∀ᶠ n in atTop, X n =ᵐ[μ] Y n) :
+    IsBoundedInProbability μ X ↔ IsBoundedInProbability μ Y :=
+  ⟨fun hX ↦ hX.congr hXY, fun hY ↦ hY.congr (hXY.mono fun _ hn ↦ hn.symm)⟩
 
 /-- If `X` and `Y` are bounded in probability under `μ` and `‖Z n ω‖` is bounded by `C c₁ c₂`
 whenever `‖X n ω‖ ≤ c₁` and `‖Y n ω‖ ≤ c₂` for positive thresholds `c₁, c₂` with `0 < C c₁ c₂`,

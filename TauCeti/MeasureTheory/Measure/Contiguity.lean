@@ -94,7 +94,7 @@ theorem isContiguous_iff_measureReal {l : Filter ι} {P Q : (i : ι) → Measure
   rfl
 
 /-- Contiguity is reflexive. -/
-@[refl]
+@[refl, simp high]
 theorem IsContiguous.refl (l : Filter ι) (P : (i : ι) → Measure (Ω i)) :
     IsContiguous l P P :=
   fun _ _ hP ↦ hP

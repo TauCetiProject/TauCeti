@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
-import TauCeti.MeasureTheory.Measure.Portmanteau.Basic
+import TauCeti.MeasureTheory.Measure.Portmanteau.Filter
 
 /-!
 # Filter operations, law congruence, and Slutsky without separability
@@ -213,19 +213,21 @@ protected theorem TendstoInDistribution.congr_of_tendstoInMeasure_dist
           rw [probReal_univ, mul_one]
       _ < ε := by linarith
 
-/-- **Slutsky's convergence-in-distribution replacement lemma without separability**, allowing
-varying sample spaces `Ω i` and probability measures `μ i`. If `X i → Z` in distribution and the
-extended deviation masses `μ i {ω | ε ≤ ‖Y i ω - X i ω‖}` tend to `0` for every `ε > 0` along an
-arbitrary filter `l` in a seminormed group with opens-measurable structure, with `Y i`
-almost-everywhere measurable, then `Y i → Z` in distribution. -/
+/-- **Slutsky's convergence-in-distribution replacement lemma without separability** on a shared
+sample space. If `X i → Z` in distribution and `Y - X → 0` in probability along an arbitrary
+filter `l` in a seminormed group with opens-measurable structure, with `Y i` almost-everywhere
+measurable, then `Y i → Z` in distribution. For varying sample spaces, see
+`TendstoInDistribution.congr_of_tendstoInMeasure_dist`. -/
 protected theorem TendstoInDistribution.congr_of_tendstoInMeasure_sub
-    {E : Type*} [SeminormedAddCommGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
-    {l : Filter ι} {X Y : (i : ι) → Ω i → E} {Z : Ω' → E}
-    (hXZ : TendstoInDistribution X l Z μ μ')
-    (hY : ∀ i, AEMeasurable (Y i) (μ i))
-    (hXY : ∀ ε > 0, Tendsto (fun i ↦ μ i {ω | ε ≤ ‖Y i ω - X i ω‖}) l (𝓝 0)) :
-    TendstoInDistribution Y l Z μ μ' := by
+    {E Ω'' : Type*} [SeminormedAddCommGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    [MeasurableSpace Ω''] {μ'' : Measure Ω''} [IsProbabilityMeasure μ'']
+    {l : Filter ι} {X Y : ι → Ω'' → E} {Z : Ω' → E}
+    (hXZ : TendstoInDistribution X l Z (fun _ ↦ μ'') μ')
+    (hY : ∀ i, AEMeasurable (Y i) μ'')
+    (hXY : TendstoInMeasure μ'' (Y - X) l 0) :
+    TendstoInDistribution Y l Z (fun _ ↦ μ'') μ' := by
   refine hXZ.congr_of_tendstoInMeasure_dist hY fun ε hε ↦ ?_
-  simpa only [dist_eq_norm_sub] using hXY ε hε
+  simpa only [Pi.sub_apply, Pi.zero_apply, sub_zero, dist_eq_norm_sub] using
+    tendstoInMeasure_iff_norm.1 hXY ε hε
 
 end MeasureTheory
