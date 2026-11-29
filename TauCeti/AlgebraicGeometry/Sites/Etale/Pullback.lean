@@ -127,6 +127,60 @@ noncomputable abbrev smallEtalePushforward (f : X ⟶ Y) (A : Type*) [Category* 
     Sheaf (smallEtaleTopology X) A ⥤ Sheaf (smallEtaleTopology Y) A :=
   f.smallEtaleBaseChange.sheafPushforwardContinuous A (smallEtaleTopology Y) (smallEtaleTopology X)
 
+/-- Sections of small étale direct image on an étale neighbourhood are
+sections on the base-changed neighbourhood. -/
+noncomputable def smallEtalePushforwardCompSectionsIso (f : X ⟶ Y)
+    (A : Type*) [Category* A] (V : Y.Etale) :
+    f.smallEtalePushforward A ⋙ (sheafSections (smallEtaleTopology Y) A).obj (Opposite.op V) ≅
+      (sheafSections (smallEtaleTopology X) A).obj (Opposite.op (f.smallEtaleBaseChange.obj V)) :=
+  Functor.isoWhiskerLeft _ (sheafSectionsNatIsoEvaluation (smallEtaleTopology Y) A) ≪≫
+    (Functor.associator _ _ _).symm ≪≫
+    Functor.isoWhiskerRight (f.smallEtaleBaseChange.sheafPushforwardContinuousCompSheafToPresheafIso
+      A (smallEtaleTopology Y) (smallEtaleTopology X)) _ ≪≫
+    Functor.associator _ _ _ ≪≫
+    Functor.isoWhiskerLeft _ (whiskeringLeftCompEvaluation
+      f.smallEtaleBaseChange.op (Opposite.op V)) ≪≫
+    (sheafSectionsNatIsoEvaluation (smallEtaleTopology X) A).symm
+
+/-- The direct-image section comparison is the identity after evaluating
+the direct image as a presheaf on the neighbourhood. -/
+@[simp]
+theorem smallEtalePushforwardCompSectionsIso_hom_app (f : X ⟶ Y)
+    (A : Type*) [Category* A] (V : Y.Etale) (F : Sheaf (smallEtaleTopology X) A) :
+    (f.smallEtalePushforwardCompSectionsIso A V).hom.app F =
+      𝟙 (F.obj.obj (Opposite.op (f.smallEtaleBaseChange.obj V))) := by
+  let W := f.smallEtaleBaseChange.op.obj (Opposite.op V)
+  let E := (CategoryTheory.evaluation Y.Etaleᵒᵖ A).obj (Opposite.op V)
+  let R := f.smallEtaleBaseChange.sheafPushforwardContinuousCompSheafToPresheafIso
+    A (smallEtaleTopology Y) (smallEtaleTopology X)
+  have h : (Functor.isoWhiskerRight R E).hom.app F = 𝟙 (F.obj.obj W) := (rfl)
+  rw [smallEtalePushforwardCompSectionsIso]
+  simp only [Iso.trans_hom, NatTrans.comp_app, Functor.isoWhiskerLeft_hom,
+    Functor.whiskerLeft_app, Iso.symm_hom, Functor.associator_inv_app,
+    Functor.associator_hom_app, sheafSectionsNatIsoEvaluation_hom_app,
+    sheafSectionsNatIsoEvaluation_inv_app, whiskeringLeftCompEvaluation_hom_app]
+  -- Section evaluation on the direct image reduces to evaluation on the
+  -- base-changed neighbourhood by precomposition. Expose the middle
+  -- comparison as the whiskering of R at V before rewriting by its component formula.
+  change 𝟙 _ ≫ 𝟙 _ ≫ (Functor.isoWhiskerRight R E).hom.app F ≫
+    𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _ = _
+  rw [h]
+  -- The functor and section wrappers give definitionally equal endpoints
+  -- of different syntactic forms. Put all of them at F evaluated on W
+  -- so the identity-composition rules can match.
+  change (𝟙 (F.obj.obj W) ≫ 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _) = 𝟙 _
+  simp only [Category.id_comp]
+
+/-- The inverse direct-image section comparison is the same identity. -/
+@[simp]
+theorem smallEtalePushforwardCompSectionsIso_inv_app (f : X ⟶ Y)
+    (A : Type*) [Category* A] (V : Y.Etale) (F : Sheaf (smallEtaleTopology X) A) :
+    (f.smallEtalePushforwardCompSectionsIso A V).inv.app F =
+      𝟙 (F.obj.obj (Opposite.op (f.smallEtaleBaseChange.obj V))) := by
+  have h := (f.smallEtalePushforwardCompSectionsIso A V).hom_inv_id_app F
+  rw [smallEtalePushforwardCompSectionsIso_hom_app] at h
+  exact (Category.id_comp _).symm.trans h
+
 /-- Direct image of small étale sheaves along `𝟙 X` identifies with the identity functor. -/
 noncomputable abbrev smallEtalePushforwardId (X : Scheme.{u}) (A : Type*) [Category* A] :
     smallEtalePushforward (𝟙 X) A ≅ 𝟭 (Sheaf (smallEtaleTopology X) A) :=
@@ -292,6 +346,20 @@ theorem smallEtalePullbackCompSectionsIso_hom_app (j : X ⟶ Y) [Etale j]
       ((j.smallEtalePullbackIsoMapPushforward A).hom.app F).hom.app (Opposite.op (Etale.mk (𝟙 X))) ≫
         F.obj.map j.smallEtaleMapObjIdIso.inv.op :=
   (rfl)
+
+/-- For an isomorphism of schemes, preservation of finite colimits by the
+small étale global section functor transfers from the source to the target. -/
+theorem preservesFiniteColimits_terminalSections_of_iso {S T : Scheme.{u}}
+    (j : T ⟶ S) [IsIso j] (A : Type*) [Category* A]
+    [PreservesFiniteColimits ((sheafSections (smallEtaleTopology T) A).obj
+      (Opposite.op (Etale.mk (𝟙 T))))] :
+    PreservesFiniteColimits ((sheafSections (smallEtaleTopology S) A).obj
+      (Opposite.op (Etale.mk (𝟙 S)))) := by
+  let eScheme : T ≅ S := asIso j
+  let e : Etale.mk j ≅ Etale.mk (𝟙 S) :=
+    MorphismProperty.Over.isoMk eScheme (Category.comp_id j)
+  exact preservesFiniteColimits_of_natIso
+    (j.smallEtalePullbackCompSectionsIso A ≪≫ (sheafSections _ A).mapIso e.symm.op)
 
 /-- Pulling back a representable étale sheaf along any morphism of schemes `f : X ⟶ Y` recovers
 the representable sheaf of the base change. -/
