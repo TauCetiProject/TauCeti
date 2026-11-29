@@ -407,6 +407,25 @@ theorem hasCompactSupport_indicator_integralBox_compl_places [Finite ι]
 
 namespace IsSchwartzBruhatAbove
 
+/-- Cutting a Schwartz–Bruhat function above `S` to the integral box outside `S` gives a locally
+constant function on the whole adelic vector space. -/
+theorem isLocallyConstant_indicator_integralBox_compl_places [Finite ι]
+    {S : Set (HeightOneSpectrum R)} {f : (ι → FiniteAdeleRing R K) → ℂ}
+    (hf : IsSchwartzBruhatAbove S f) :
+    IsLocallyConstant ((integralBox (K := K) (ι := ι) Sᶜ : Set _).indicator f) := by
+  classical
+  have hchar : IsLocallyConstant
+      (((integralBox (K := K) (ι := ι) Sᶜ).toAddSubgroup :
+        Set (ι → FiniteAdeleRing R K)).indicator (fun _ ↦ (1 : ℂ))) :=
+    (LocallyConstant.charFn ℂ (integralBox Sᶜ).isClopen).isLocallyConstant
+  have heq : (integralBox (K := K) (ι := ι) Sᶜ : Set _).indicator f =
+      fun x ↦ ((integralBox (K := K) (ι := ι) Sᶜ).toAddSubgroup :
+        Set (ι → FiniteAdeleRing R K)).indicator (fun _ ↦ (1 : ℂ)) x * f x := by
+    ext x
+    by_cases hx : x ∈ (integralBox (K := K) (ι := ι) Sᶜ : Set _) <;> simp [hx]
+  rw [heq]
+  exact hchar.mul hf.isLocallyConstant
+
 /-- Cutting a Schwartz–Bruhat function above `S` to the integral box outside `S` gives a
 compactly supported function on the whole adelic vector space, when the local integer rings outside
 `S` are compact. -/

@@ -65,9 +65,11 @@ variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
   [IsFractionRing R K] {ι : Type*} [Finite ι]
   {S : Set (HeightOneSpectrum R)} {f g : (ι → FiniteAdeleRing R K) → ℂ}
 
-private theorem continuous_indicator_integralBox_compl_places (hf : IsSchwartzBruhatAbove S f) :
+/-- Cutting a Schwartz–Bruhat function above `S` to the integral box outside `S` gives a continuous
+function on the whole adelic vector space. -/
+theorem continuous_indicator_integralBox_compl_places (hf : IsSchwartzBruhatAbove S f) :
     Continuous ((integralBox (K := K) (ι := ι) Sᶜ : Set _).indicator f) :=
-  (integralBox Sᶜ).isClopen.continuous_indicator hf.isLocallyConstant.continuous
+  hf.isLocallyConstant_indicator_integralBox_compl_places.continuous
 
 variable [∀ v : (Sᶜ : Set (HeightOneSpectrum R)), CompactSpace (v.val.adicCompletionIntegers K)]
   [MeasurableSpace (ι → FiniteAdeleRing R K)] [OpensMeasurableSpace (ι → FiniteAdeleRing R K)]
@@ -130,7 +132,7 @@ theorem integrableOn_integralBox_compl_places_conj_mul_of_isSchwartzBruhatAbove
 /-- For compact local integer rings outside `S` and a measure with open sets measurable that is
 finite on compact sets, the squared norm of a Schwartz–Bruhat function above `S` is integrable on
 `integralBox Sᶜ`. -/
-theorem integrableOn_norm_sq (hf : IsSchwartzBruhatAbove S f)
+theorem integrableOn_integralBox_compl_places_norm_sq (hf : IsSchwartzBruhatAbove S f)
     (μ : Measure (ι → FiniteAdeleRing R K)) [IsFiniteMeasureOnCompacts μ] :
     IntegrableOn (fun x ↦ ‖f x‖ ^ 2) (integralBox (K := K) (ι := ι) Sᶜ : Set _) μ := by
   have h : IntegrableOn (fun x ↦ ((‖f x‖ ^ 2 : ℝ) : ℂ))
@@ -366,7 +368,7 @@ theorem localInner_self_re_pos [μ.IsOpenPosMeasure] (hf : IsSchwartzBruhatAbove
     (hne : f ≠ 0) : 0 < (localInner S μ f f).re := by
   obtain ⟨x, hx⟩ := Function.ne_iff.mp hne
   exact localInner_self_re_pos_of_continuous S μ hf.isLocallyConstant.continuous.continuousOn
-    (hf.integrableOn_norm_sq μ)
+    (hf.integrableOn_integralBox_compl_places_norm_sq μ)
     ⟨projectPlaces S x, projectPlaces_mem_integralBox_compl_places S x, by
       simpa only [hf.project_eq, Pi.zero_apply] using hx⟩
 
