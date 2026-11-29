@@ -74,7 +74,7 @@ interior.
 * `TauCeti.not_hasDensityAt_zero_of_eventually_ofReal_pow_le_mul_measure_inter_ball`: a lower
   volume density bound against a Haar measure rules out density zero.
 * `TauCeti.not_hasDensityAt_zero_of_eventually_exists_ball_subset`: so does containing a ball of
-  half the radius inside every small ball around `x`.
+  a fixed proportion `δ > 0` of the radius inside every small ball around `x`.
 * `TauCeti.exists_pos_frequently_ofReal_mul_measure_closedBall_le`: at a point of the essential
   boundary, `s` and its complement both fill a proportion at least `a > 0` of arbitrarily small
   closed balls.
@@ -601,27 +601,25 @@ theorem not_hasDensityAt_zero_of_eventually_ofReal_pow_le_mul_measure_inter_ball
   gcongr
   exact hr.trans (by gcongr; exact ball_subset_closedBall)
 
-/-- A set containing, for every small `ρ > 0`, a ball of radius `ρ / 2` inside `ball x ρ` does not
-have density zero at `x`. -/
-theorem not_hasDensityAt_zero_of_eventually_exists_ball_subset
-    (h : ∀ᶠ ρ in 𝓝[>] 0, ∃ y, ball y (ρ / 2) ⊆ s ∩ ball x ρ) : ¬HasDensityAt μ s x 0 := by
+/-- A set containing, for every small `ρ > 0`, a ball of radius `δ ρ` inside `ball x ρ`, for a
+fixed `δ > 0`, does not have density zero at `x`. -/
+theorem not_hasDensityAt_zero_of_eventually_exists_ball_subset {δ : ℝ} (hδ : 0 < δ)
+    (h : ∀ᶠ ρ in 𝓝[>] 0, ∃ y, ball y (δ * ρ) ⊆ s ∩ ball x ρ) : ¬HasDensityAt μ s x 0 := by
+  set n := Module.finrank ℝ E
   have hB : μ (ball (0 : E) 1) ≠ 0 := (measure_ball_pos μ 0 one_pos).ne'
   have hBt : μ (ball (0 : E) 1) ≠ ∞ := measure_ball_lt_top.ne
   refine not_hasDensityAt_zero_of_eventually_ofReal_pow_le_mul_measure_inter_ball
-    (c := 2 ^ Module.finrank ℝ E * (μ (ball (0 : E) 1))⁻¹)
-    (ENNReal.mul_ne_top (by simp) (ENNReal.inv_ne_top.2 hB)) ?_
+    (c := ENNReal.ofReal (δ⁻¹ ^ n) * (μ (ball (0 : E) 1))⁻¹)
+    (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (ENNReal.inv_ne_top.2 hB)) ?_
   filter_upwards [h, self_mem_nhdsWithin] with ρ ⟨y, hy⟩ (hρ : 0 < ρ)
-  -- Halving the radius divides the volume by `2 ^ n`.
-  have h2 : ENNReal.ofReal (ρ ^ Module.finrank ℝ E) =
-      2 ^ Module.finrank ℝ E * ENNReal.ofReal ((ρ / 2) ^ Module.finrank ℝ E) := by
-    rw [← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_pow zero_le_two,
-      ← ENNReal.ofReal_mul (by positivity), ← mul_pow]
-    ring_nf
-  calc ENNReal.ofReal (ρ ^ Module.finrank ℝ E)
-      = 2 ^ Module.finrank ℝ E * (μ (ball (0 : E) 1))⁻¹ * μ (ball y (ρ / 2)) := by
-        rw [Measure.addHaar_ball_of_pos μ y (by positivity), h2, mul_comm _ (μ _), mul_assoc,
+  -- Shrinking the radius by the factor `δ` multiplies the volume by `δ ^ n`.
+  have hδρ : ENNReal.ofReal (ρ ^ n) = ENNReal.ofReal (δ⁻¹ ^ n) * ENNReal.ofReal ((δ * ρ) ^ n) := by
+    rw [← ENNReal.ofReal_mul (by positivity), ← mul_pow, inv_mul_cancel_left₀ hδ.ne']
+  calc ENNReal.ofReal (ρ ^ n)
+      = ENNReal.ofReal (δ⁻¹ ^ n) * (μ (ball (0 : E) 1))⁻¹ * μ (ball y (δ * ρ)) := by
+        rw [Measure.addHaar_ball_of_pos μ y (by positivity), hδρ, mul_comm _ (μ _), mul_assoc,
           ENNReal.inv_mul_cancel_left hB hBt]
-    _ ≤ 2 ^ Module.finrank ℝ E * (μ (ball (0 : E) 1))⁻¹ * μ (s ∩ ball x ρ) := by gcongr
+    _ ≤ ENNReal.ofReal (δ⁻¹ ^ n) * (μ (ball (0 : E) 1))⁻¹ * μ (s ∩ ball x ρ) := by gcongr
 
 /-- **Points of the essential boundary are balanced at arbitrarily small scales.** Against an
 additive Haar measure, at a point `x` of the essential boundary of any set `s`, there is `a > 0`
