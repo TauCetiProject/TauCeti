@@ -76,52 +76,9 @@ theorem isCompactElement_iff_exists_fin_iSup_eq (S : Submodule F) :
     rw [← hx]
     exact IsCompactElement.iSup fun i ↦ isCompactElement_spanSingleton (x i).val
 
-private theorem range_comp_ι_eq_iff (S : Submodule F) {A : ModCat.{w} C}
-    (p : A.obj ⟶ S.toModCat.obj) :
-    range (ObjectProperty.homMk (p ≫ S.ι.hom) : A ⟶ F) = S ↔ Epi p := by
-  let f : A ⟶ F := ObjectProperty.homMk (p ≫ S.ι.hom)
-  have hf (Z : Cᵒᵖ) (a : A.obj.obj Z) : f.hom.app Z a = (p.app Z a).val :=
-    S.ι_hom_app_apply Z (p.app Z a)
-  rw [NatTrans.epi_iff_epi_app]
-  constructor
-  · intro h Z
-    refine (AddCommGrpCat.epi_iff_surjective _).2 fun y ↦ ?_
-    have hy : y.val ∈ (range f).carrier Z := by rw [h]; exact y.property
-    obtain ⟨a, ha⟩ := (mem_range f).1 hy
-    exact ⟨a, Subtype.ext ((hf Z a).symm.trans ha)⟩
-  · intro h
-    refine le_antisymm (le_def.2 fun Z y hy ↦ ?_) (le_def.2 fun Z y hy ↦ ?_)
-    · obtain ⟨a, rfl⟩ := (mem_range f).1 hy
-      rw [hf]
-      exact (p.app Z a).property
-    · obtain ⟨a, ha⟩ := (AddCommGrpCat.epi_iff_surjective (p.app Z)).1 (h Z) ⟨y, hy⟩
-      exact (mem_range f).2 ⟨a, (hf Z a).trans (congrArg Subtype.val ha)⟩
-
 section
 
 variable {M : ModCat.{v} C}
-
-private theorem range_sigma_preadditiveYoneda {J : Type} [Finite J] (Y : J → C)
-    (p : (∐ fun i ↦ preadditiveYoneda.obj (Y i)) ⟶ M.obj) :
-    let A : ModCat.{v} C := ⟨_, (additiveFunctor_iff _).2
-      (inferInstance : (∐ fun i ↦ preadditiveYoneda.obj (Y i)).Additive)⟩
-    range (ObjectProperty.homMk p : A ⟶ M) =
-      ⨆ i, spanSingleton ((Sigma.ι _ i ≫ p).app (op (Y i)) (𝟙 (Y i))) := by
-  intro A
-  let T : Submodule M := ⨆ i, spanSingleton ((Sigma.ι _ i ≫ p).app (op (Y i)) (𝟙 (Y i)))
-  refine le_antisymm (le_def.2 ?_) (iSup_le fun i ↦ spanSingleton_le_iff.2 ?_)
-  · let q := Sigma.desc fun i ↦ T.liftHom (Sigma.ι _ i ≫ p) fun X g ↦ by
-      rw [preadditiveYoneda_obj_hom_app_apply _ (X := X.unop) g]
-      exact le_def.1 (le_iSup (fun j ↦ spanSingleton
-        ((Sigma.ι _ j ≫ p).app (op (Y j)) (𝟙 (Y j)))) i) X (mem_spanSingleton.2 ⟨g.op, rfl⟩)
-    have hq : q ≫ T.ι.hom = p := Sigma.hom_ext _ _ fun i ↦ by simp [q]
-    intro X y hy
-    obtain ⟨a, rfl⟩ := (mem_range _).1 hy
-    have h : (q.app X a).val = p.app X a :=
-      (T.ι_hom_app_apply X (q.app X a)).symm.trans
-        (ConcreteCategory.congr_hom (NatTrans.congr_app hq X) a)
-    exact h ▸ (q.app X a).property
-  · exact (mem_range _).2 ⟨(Sigma.ι (fun j ↦ preadditiveYoneda.obj (Y j)) i).app _ (𝟙 _), rfl⟩
 
 /-- A compact concrete submodule is exactly a finitely generated additive functor when its
 value universe is the morphism universe of the source category. -/
