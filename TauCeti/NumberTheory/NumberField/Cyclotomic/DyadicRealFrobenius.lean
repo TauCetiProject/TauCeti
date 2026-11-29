@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.ComplexConjugation.Cyclotomic
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Frobenius
 import Mathlib.RingTheory.Ideal.GoingUp
+import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.NumberTheory.NumberField.Frobenius.Restriction
 
 /-!
@@ -39,12 +40,11 @@ theorem autToPow_eq_one_or_neg_one_of_odd_orderOf_restrictNormal
     (hζ : IsPrimitiveRoot ζ (2 ^ n)) (E : IntermediateField K L) [Normal K E]
     (hreal : ζ + ζ⁻¹ ∈ E) {τ : L ≃ₐ[K] L} (hodd : Odd (orderOf (τ.restrictNormal E))) :
     hζ.autToPow K τ = 1 ∨ hζ.autToPow K τ = -1 := by
-  let r := AlgEquiv.restrictNormalHom (F := K) (K₁ := L) E
-  -- `restrictNormalHom` packages `restrictNormal` as a monoid hom, to rewrite powers.
-  have hr (σ : L ≃ₐ[K] L) : r σ = σ.restrictNormal E := rfl
   let d := orderOf (τ.restrictNormal E)
   have hd : Odd d := hodd
-  have hres : (τ ^ d).restrictNormal E = 1 := by rw [← hr, map_pow, hr, pow_orderOf_eq_one]
+  have hres : (τ ^ d).restrictNormal E = 1 := by
+    rw [← AlgEquiv.restrictNormalHom_apply_eq_restrictNormal K E L, map_pow,
+      AlgEquiv.restrictNormalHom_apply_eq_restrictNormal, pow_orderOf_eq_one]
   have hfix : (τ ^ d) (ζ + ζ⁻¹) = ζ + ζ⁻¹ :=
     (AlgEquiv.restrictNormal_eq_one_iff E (τ ^ d)).mp hres (ζ + ζ⁻¹) hreal
   have hpow := (hζ.autToPow_eq_one_or_neg_one_iff (τ ^ d)).mpr hfix
