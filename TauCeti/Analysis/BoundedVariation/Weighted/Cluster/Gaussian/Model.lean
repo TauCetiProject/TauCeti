@@ -9,6 +9,7 @@ public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Basic
 public import TauCeti.Geometry.Euclidean.SimplexTangent
 import TauCeti.Analysis.BoundedVariation.Weighted.Frontier
 import TauCeti.Analysis.BoundedVariation.Weighted.HalfSpace
+import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
 /-!
@@ -17,6 +18,12 @@ import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 The tangent space of the probability simplex carries the canonical Gaussian model cells.
 A point belongs to the cell of its strictly largest coordinate. Translates of these cells
 are pairwise disjoint and cover up to the null set of ties.
+
+## References
+
+* E. Milman, J. Neeman, *The Gaussian double-bubble and multi-bubble conjectures*, Ann. of Math.
+  (2022). The canonical model cells on the tangent space of the simplex and their translates
+  follow this paper.
 -/
 
 public noncomputable section
@@ -65,6 +72,8 @@ theorem inner_modelCellNormal {q : ℕ} (z : simplexTangent q) (i j : Fin q) :
     ⟪z, modelCellNormal i j⟫ = z.val j - z.val i := by
   simp [modelCellNormal, Submodule.coe_inner, inner_sub_right, EuclideanSpace.inner_single_right]
 
+/-- A translated model cell is the finite intersection of the open affine half-spaces
+`{z | ⟪z, e_j - e_i⟫ < ⟪x, e_j - e_i⟫}`, one for each index `j ≠ i`. -/
 theorem translatedModelCell_eq_iInter {q : ℕ} (x : simplexTangent q) (i : Fin q) :
     translatedModelCell x i = ⋂ j : {j : Fin q // j ≠ i},
       {z | ⟪z, modelCellNormal i j.val⟫ < ⟪x, modelCellNormal i j.val⟫} := by
@@ -73,11 +82,13 @@ theorem translatedModelCell_eq_iInter {q : ℕ} (x : simplexTangent q) (i : Fin 
     inner_modelCellNormal, Submodule.coe_sub, PiLp.sub_apply]
   exact forall_congr' fun j ↦ forall_congr' fun _ ↦ by constructor <;> intro h <;> linarith
 
+/-- Translated model cells are open. -/
 theorem isOpen_translatedModelCell {q : ℕ} (x : simplexTangent q) (i : Fin q) :
     IsOpen (translatedModelCell x i) := by
   rw [translatedModelCell_eq_iInter]
   exact isOpen_iInter_of_finite fun _ ↦ isOpen_lt (by fun_prop) continuous_const
 
+/-- Translated model cells are convex. -/
 theorem convex_translatedModelCell {q : ℕ} (x : simplexTangent q) (i : Fin q) :
     Convex ℝ (translatedModelCell x i) := by
   rw [translatedModelCell_eq_iInter]
@@ -114,39 +125,6 @@ private theorem volume_compl_iUnion_translatedModelCell {q : ℕ} (hq : 0 < q)
   simp only [H, mem_ofPred_eq, inner_modelCellNormal]
   exact sub_eq_sub_iff_sub_eq_sub.mp heq
 
-private theorem lintegral_gaussian_hyperplane_lt_top {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    {ν : E} (hν : ν ≠ 0) (c : ℝ) :
-    (∫⁻ z in {z : E | ⟪z, ν⟫ = c}, ENNReal.ofReal (Real.exp (-gaussianWeight E z))
-      ∂μHE[finrank ℝ E - 1]) < ∞ := by
-  let v := ‖ν‖⁻¹ • ν
-  have hv : ‖v‖ = 1 := norm_smul_inv_norm hν
-  have hH : {z : E | ⟪z, ν⟫ = c} = {z : E | ⟪z, v⟫ = c / ‖ν‖} := by
-    ext z
-    simp only [mem_ofPred_eq, v, real_inner_smul_right, inv_mul_eq_div]
-    exact (div_left_inj₀ (norm_ne_zero_iff.2 hν)).symm
-  rw [hH, ← univ_inter {z : E | ⟪z, v⟫ = c / ‖ν‖}, ← Opens.coe_top]
-  rw [← weightedPerimeter_setOf_inner_lt contDiff_gaussianWeight hv,
-    ← gaussianPerimeter_def, gaussianPerimeter_setOf_inner_lt hv]
-  exact ENNReal.ofReal_lt_top
-
-private theorem frontier_iInter_inner_lt_subset {E ι : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] [Finite ι] (ν : ι → E) (c : ι → ℝ) :
-    frontier (⋂ j, {z | ⟪z, ν j⟫ < c j}) ⊆ ⋃ j, {z | ⟪z, ν j⟫ = c j} := by
-  let U := ⋂ j, {z | ⟪z, ν j⟫ < c j}
-  have ho : IsOpen U := isOpen_iInter_of_finite fun j ↦ isOpen_lt (by fun_prop) continuous_const
-  intro z hz
-  rw [frontier, ho.interior_eq] at hz
-  have hle (j : ι) : ⟪z, ν j⟫ ≤ c j := by
-    have hC : IsClosed {z | ⟪z, ν j⟫ ≤ c j} := isClosed_le (by fun_prop) continuous_const
-    have hU : U ⊆ {y | ⟪y, ν j⟫ ≤ c j} := fun y hy ↦
-      Set.mem_ofPred_eq.mpr (mem_iInter.1 hy j : ⟪y, ν j⟫ < c j).le
-    exact closure_minimal hU hC hz.1
-  have hn : ¬ ∀ j, ⟪z, ν j⟫ < c j := fun h ↦ hz.2 (mem_iInter.2 h)
-  push Not at hn
-  obtain ⟨j, hj⟩ := hn
-  exact mem_iUnion.2 ⟨j, (hle j).antisymm hj⟩
-
 /-- Every translated model cell has finite Gaussian perimeter. -/
 theorem gaussianPerimeter_translatedModelCell_lt_top {q : ℕ} (hq : 2 ≤ q)
     (x : simplexTangent q) (i : Fin q) : gaussianPerimeter (translatedModelCell x i) < ∞ := by
@@ -166,7 +144,7 @@ theorem gaussianPerimeter_translatedModelCell_lt_top {q : ℕ} (hq : 2 ≤ q)
     rw [hs, gaussianPerimeter_setOf_inner_lt_of_ne_zero (modelCellNormal_ne_zero hji)]
     exact ENNReal.ofReal_lt_top
   have hn : 2 ≤ finrank ℝ (simplexTangent q) := by
-    rw [finrank_simplexTangent (by omega)]
+    rw [finrank_simplexTangent]
     omega
   rw [gaussianPerimeter_def, translatedModelCell_eq_iInter]
   refine (weightedPerimeter_le_setLIntegral_frontier_inter

@@ -31,8 +31,10 @@ theorem mem_simplexTangent {q : ℕ} {z : EuclideanSpace ℝ (Fin q)} :
   simp [simplexTangent, LinearMap.sum_apply]
 
 /-- The simplex tangent hyperplane has dimension `q - 1`. -/
-theorem finrank_simplexTangent {q : ℕ} (hq : 0 < q) :
+theorem finrank_simplexTangent (q : ℕ) :
     finrank ℝ (simplexTangent q) = q - 1 := by
+  rcases Nat.eq_zero_or_pos q with rfl | hq
+  · exact Module.finrank_zero_of_subsingleton
   have hsum : (∑ i : Fin q, (EuclideanSpace.proj (𝕜 := ℝ) i).toLinearMap) ≠ 0 := by
     intro h
     have := LinearMap.congr_fun h (EuclideanSpace.single ⟨0, hq⟩ (1 : ℝ))

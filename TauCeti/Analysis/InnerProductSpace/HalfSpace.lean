@@ -26,7 +26,9 @@ foot `x - ((⟪x, ν⟫ - c) / ‖ν‖²) ν` of the perpendicular from `x` lie
 (`TauCeti.exists_inner_eq_and_dist_eq`), and every point of that hyperplane lies at distance at
 least `(⟪x, ν⟫ - c) / ‖ν‖` from `x`. For `ν ≠ 0`, the half-space `{x | ⟪x, ν⟫ < c}` is the
 half-space `{x | ⟪x, ‖ν‖⁻¹ • ν⟫ < c / ‖ν‖}` of a unit vector
-(`TauCeti.setOf_inner_lt_eq_smul_inv_norm`). Moving by `c ν` along a unit normal `ν` raises the
+(`TauCeti.setOf_inner_lt_eq_smul_inv_norm`). The frontier of a finite intersection of open
+half-spaces lies in the union of their boundary hyperplanes
+(`TauCeti.frontier_iInter_inner_lt_subset`). Moving by `c ν` along a unit normal `ν` raises the
 height `⟪·, ν⟫` by `c` (`TauCeti.real_inner_add_smul_self_of_norm_eq_one`), and translating
 `{x | ⟪x, ν⟫ < s}` by any `v` gives `{x | ⟪x, ν⟫ < s + ⟪v, ν⟫}` (`TauCeti.vadd_setOf_inner_lt`).
 If a set `Ω` agrees with the half-space `{x | c < ⟪x, ν⟫}` on a ball and `ν ≠ 0`, every point
@@ -171,6 +173,25 @@ theorem setOf_inner_lt_eq_smul_inv_norm {E : Type*} [NormedAddCommGroup E]
   ext x
   simp only [Set.mem_ofPred_eq, real_inner_smul_right, lt_div_iff₀ hn]
   field_simp
+
+/-- The frontier of a finite intersection of open half-spaces `{z | ⟪z, ν j⟫ < c j}` lies in
+the union of the boundary hyperplanes `{z | ⟪z, ν j⟫ = c j}`. -/
+theorem frontier_iInter_inner_lt_subset {E ι : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [Finite ι] (ν : ι → E) (c : ι → ℝ) :
+    frontier (⋂ j, {z | ⟪z, ν j⟫_ℝ < c j}) ⊆ ⋃ j, {z | ⟪z, ν j⟫_ℝ = c j} := by
+  let U := ⋂ j, {z | ⟪z, ν j⟫_ℝ < c j}
+  have ho : IsOpen U := isOpen_iInter_of_finite fun j ↦ isOpen_lt (by fun_prop) continuous_const
+  intro z hz
+  rw [frontier, ho.interior_eq] at hz
+  have hle (j : ι) : ⟪z, ν j⟫_ℝ ≤ c j := by
+    have hC : IsClosed {z | ⟪z, ν j⟫_ℝ ≤ c j} := isClosed_le (by fun_prop) continuous_const
+    have hU : U ⊆ {y | ⟪y, ν j⟫_ℝ ≤ c j} := fun y hy ↦
+      Set.mem_ofPred_eq.mpr (Set.mem_iInter.1 hy j : ⟪y, ν j⟫_ℝ < c j).le
+    exact closure_minimal hU hC hz.1
+  have hn : ¬ ∀ j, ⟪z, ν j⟫_ℝ < c j := fun h ↦ hz.2 (Set.mem_iInter.2 h)
+  push Not at hn
+  obtain ⟨j, hj⟩ := hn
+  exact Set.mem_iUnion.2 ⟨j, (hle j).antisymm hj⟩
 
 open Filter Topology in
 /-- A point `z` of the hyperplane `⟪z, ν⟫ = c₀` inside `ball y₀ r` is a limit of points outside

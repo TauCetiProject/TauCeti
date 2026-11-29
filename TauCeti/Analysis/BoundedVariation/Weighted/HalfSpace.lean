@@ -28,6 +28,8 @@ For a `C¹` weight `W`, a unit vector `ν` and `c ∈ ℝ`, the weighted perimet
 (`TauCeti.gaussianPerimeter_setOf_lt_inner`). Rescaling a nonzero `ν` to unit length, a
 half-space of Gaussian measure `v` has Gaussian perimeter `I(v)`, the Gaussian isoperimetric
 function (`TauCeti.gaussianPerimeter_setOf_inner_lt_eq_gaussianIsoperimetricProfile`).
+In particular the Gaussian density has finite integral over every hyperplane with nonzero normal
+(`TauCeti.lintegral_gaussian_hyperplane_lt_top`).
 
 The route: `V_μ(1_H; Ω) = ∫ e^{−W} d|D1_H|`
 (`TauCeti.weightedVariation_eq_lintegral_variationMeasure`) and the layer-cake formula write
@@ -138,6 +140,22 @@ theorem gaussianPerimeter_setOf_inner_lt_of_ne_zero (hν : ν ≠ 0) (c : ℝ) :
     gaussianPerimeter {x : E | ⟪x, ν⟫ < c} = ENNReal.ofReal (gaussianPDFReal 0 1 (c / ‖ν‖)) := by
   rw [setOf_inner_lt_eq_smul_inv_norm hν,
     gaussianPerimeter_setOf_inner_lt (ν := ‖ν‖⁻¹ • ν) (norm_smul_inv_norm hν)]
+
+/-- For a nonzero `ν`, the Gaussian density `e^{−W}` has finite integral against the
+`(n − 1)`-dimensional Hausdorff measure on the hyperplane `{z | ⟪z, ν⟫ = c}`. -/
+theorem lintegral_gaussian_hyperplane_lt_top (hν : ν ≠ 0) (c : ℝ) :
+    (∫⁻ z in {z : E | ⟪z, ν⟫ = c}, ENNReal.ofReal (Real.exp (-gaussianWeight E z))
+      ∂μHE[finrank ℝ E - 1]) < ∞ := by
+  let v := ‖ν‖⁻¹ • ν
+  have hv : ‖v‖ = 1 := norm_smul_inv_norm hν
+  have hH : {z : E | ⟪z, ν⟫ = c} = {z : E | ⟪z, v⟫ = c / ‖ν‖} := by
+    ext z
+    simp only [mem_ofPred_eq, v, real_inner_smul_right, inv_mul_eq_div]
+    exact (div_left_inj₀ (norm_ne_zero_iff.2 hν)).symm
+  rw [hH, ← univ_inter {z : E | ⟪z, v⟫ = c / ‖ν‖}, ← Opens.coe_top]
+  rw [← weightedPerimeter_setOf_inner_lt contDiff_gaussianWeight hv,
+    ← gaussianPerimeter_def, gaussianPerimeter_setOf_inner_lt hv]
+  exact ENNReal.ofReal_lt_top
 
 /-- **A half-space of Gaussian measure `v` has Gaussian perimeter `I(v)`.** This holds for every
 vector `ν`: for `ν = 0` the set is `∅` or `E`, of perimeter `0 = I(0) = I(1)`. -/
