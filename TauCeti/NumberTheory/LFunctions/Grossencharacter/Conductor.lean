@@ -193,6 +193,12 @@ theorem conductor_dvd (χ : Grossencharacter K 𝔪) : χ.conductor ∣ 𝔪 := 
   by_contra hnot
   exact (χ.mem_conductor_infinitePart_iff w).mp hw (χ.realParity_eq w hnot)
 
+/-- Every presentation at `Modulus.one K` has presentation conductor `Modulus.one K`. -/
+@[simp]
+theorem conductor_modulus_one (χ : Grossencharacter K (Modulus.one K)) :
+    χ.conductor = Modulus.one K :=
+  Modulus.eq_one_of_dvd_one χ.conductor_dvd
+
 /-- **The presentation conductor depends only on the underlying Hecke character**, not on the
 modulus at which it is presented. -/
 theorem conductor_congr {χ : Grossencharacter K 𝔪} {ψ : Grossencharacter K 𝔫}

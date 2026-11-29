@@ -430,6 +430,15 @@ def NumberField.InfinitePlace.ideleComplexCoord {w : InfinitePlace K} (hw : w.Is
     (Units.mapContinuousMulEquiv (Completion.continuousMulEquivComplexOfIsComplex hw))).comp
     ⟨w.ideleInfiniteCoord, w.continuous_ideleInfiniteCoord⟩
 
+/-- The complex coordinate of an idele at `w` is `Units.mapContinuousMulEquiv` of
+`continuousMulEquivComplexOfIsComplex hw` applied to `w.ideleInfiniteCoord x`. -/
+theorem NumberField.InfinitePlace.ideleComplexCoord_apply {w : InfinitePlace K} (hw : w.IsComplex)
+    (x : IdeleGroup R K) :
+    w.ideleComplexCoord (R := R) hw x =
+      Units.mapContinuousMulEquiv (Completion.continuousMulEquivComplexOfIsComplex hw)
+        (w.ideleInfiniteCoord x) :=
+  (rfl)
+
 /-- The complex coordinate of an idele coerces to `continuousMulEquivComplexOfIsComplex hw` applied
 to its infinite coordinate at `w`. -/
 @[simp]
@@ -457,9 +466,7 @@ theorem NumberField.InfinitePlace.ideleComplexCoord_ofCompletion_self {w : Infin
     (hw : w.IsComplex) (u : w.Completionˣ) :
     w.ideleComplexCoord (R := R) hw (IdeleGroup.ofCompletion R K w u) =
       Units.mapContinuousMulEquiv (Completion.continuousMulEquivComplexOfIsComplex hw) u := by
-  apply Units.ext
-  rw [coe_ideleComplexCoord, ideleInfiniteCoord_ofCompletion_self,
-    Units.coe_mapContinuousMulEquiv_apply]
+  simp [ideleComplexCoord_apply]
 
 /-- On an idele concentrated at a different infinite place `w' ≠ w`, the complex coordinate at `w`
 is `1`. -/
@@ -467,27 +474,21 @@ is `1`. -/
 theorem NumberField.InfinitePlace.ideleComplexCoord_ofCompletion_of_ne {w w' : InfinitePlace K}
     (hw : w.IsComplex) (h : w ≠ w') (u : w'.Completionˣ) :
     w.ideleComplexCoord (R := R) hw (IdeleGroup.ofCompletion R K w' u) = 1 := by
-  apply Units.ext
-  rw [coe_ideleComplexCoord, ideleInfiniteCoord_ofCompletion_of_ne _ h, Units.val_one,
-    Units.val_one, map_one]
+  simp [ideleComplexCoord_apply, h]
 
 /-- On an idele concentrated at a finite place `v`, the complex coordinate at `w` is `1`. -/
 @[simp]
 theorem NumberField.InfinitePlace.ideleComplexCoord_ofAdicCompletion {w : InfinitePlace K}
     (hw : w.IsComplex) (v : HeightOneSpectrum R) (u : (v.adicCompletion K)ˣ) :
     w.ideleComplexCoord (R := R) hw (IdeleGroup.ofAdicCompletion R K v u) = 1 := by
-  apply Units.ext
-  rw [coe_ideleComplexCoord, ideleInfiniteCoord_ofAdicCompletion, Units.val_one, Units.val_one,
-    map_one]
+  simp [ideleComplexCoord_apply]
 
 /-- On an idele with trivial infinite components, the complex coordinate at `w` is `1`. -/
 @[simp]
 theorem NumberField.InfinitePlace.ideleComplexCoord_ofFiniteIdele {w : InfinitePlace K}
     (hw : w.IsComplex) (a : (FiniteAdeleRing R K)ˣ) :
     w.ideleComplexCoord (R := R) hw (IdeleGroup.ofFiniteIdele R K a) = 1 := by
-  apply Units.ext
-  rw [coe_ideleComplexCoord, ideleInfiniteCoord_ofFiniteIdele, Units.val_one, Units.val_one,
-    map_one]
+  simp [ideleComplexCoord_apply]
 
 end ComplexCoord
 

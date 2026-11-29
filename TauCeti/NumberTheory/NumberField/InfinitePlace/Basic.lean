@@ -97,6 +97,9 @@ absolute value on `ℚ`.
   `2` has a unique infinite place.
 * `NumberField.InfinitePlace.univ_embedding_eq_pair`: when `K` has a unique infinite place `w`,
   the complex embeddings of `K` are `w.embedding` and its conjugate.
+* `NumberField.InfinitePlace.univ_embedding_eq_pair_of_embedding`,
+  `NumberField.InfinitePlace.prod_univ_embedding_eq_mul_conjugate`: the same pair description and
+  its product/sum formula for an arbitrary nonreal embedding `τ : K →+* ℂ`.
 * `NumberField.InfinitePlace.embedding_fun_ext`: when `K` has a unique infinite place `w`, two
   functions on `K →+* ℂ` agree once they agree at `w.embedding` and its conjugate.
 * `NumberField.InfinitePlace.embedding_eq_or_eq_conjugate`: an embedding inducing `w` equals
@@ -336,6 +339,29 @@ theorem InfinitePlace.univ_embedding_eq_pair [NumberField K] [Subsingleton (Infi
     (Finset.univ : Finset (K →+* ℂ)) = {w.embedding, ComplexEmbedding.conjugate w.embedding} := by
   ext τ
   simpa using w.embedding_eq_or_eq_conjugate (Subsingleton.elim (mk τ) w)
+
+/-- When `K` has a unique infinite place, the complex embeddings of `K` are `τ` and its complex
+conjugate for any embedding `τ : K →+* ℂ`. -/
+theorem InfinitePlace.univ_embedding_eq_pair_of_embedding [NumberField K]
+    [Subsingleton (InfinitePlace K)] [DecidableEq (K →+* ℂ)] (τ : K →+* ℂ) :
+    (Finset.univ : Finset (K →+* ℂ)) = {τ, ComplexEmbedding.conjugate τ} := by
+  rw [univ_embedding_eq_pair (mk τ)]
+  rcases embedding_eq_or_eq_conjugate (w := mk τ) rfl with h | h
+  · conv_rhs => rw [h]
+  · conv_rhs => rw [h, ComplexEmbedding.involutive_conjugate K, Finset.pair_comm]
+
+/-- When `K` has a unique infinite place and `τ : K →+* ℂ` is nonreal, the product of a
+function over all complex embeddings of `K` is `f τ * f (conj τ)`. -/
+@[to_additive /-- When `K` has a unique infinite place and `τ : K →+* ℂ` is nonreal, the sum
+of a function over all complex embeddings of `K` is `f τ + f (conj τ)`. -/]
+theorem InfinitePlace.prod_univ_embedding_eq_mul_conjugate {M : Type*} [CommMonoid M]
+    [NumberField K] [Subsingleton (InfinitePlace K)] (τ : K →+* ℂ)
+    (hτ : (mk τ).IsComplex) (f : (K →+* ℂ) → M) :
+    ∏ σ : K →+* ℂ, f σ = f τ * f (ComplexEmbedding.conjugate τ) := by
+  classical
+  rw [univ_embedding_eq_pair_of_embedding τ, Finset.prod_pair]
+  intro h
+  exact (isComplex_mk_iff.mp hτ) (ComplexEmbedding.isReal_iff.mpr h.symm)
 
 /-- When `K` has a unique infinite place `w`, two functions on complex embeddings `K →+* ℂ` are
 equal once they agree at `w.embedding` and its complex conjugate. -/

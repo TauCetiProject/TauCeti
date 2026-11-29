@@ -60,8 +60,8 @@ has infinite order and admits no ray-class presentation at any modulus. The expl
   `conj w.embedding`.
 * `TauCeti.LFunctions.eq_angularGrossencharacter_of_infinityType_of_unitaryWeight`: identification
   of any unramified presentation satisfying `χ.infinityType τ = -(2 * k)` and the principal-ideal
-  formula `(τ α / conj (τ α)) ^ (2 * k)` with `angularGrossencharacter F k` or
-  `angularGrossencharacter F (-k)`.
+  formula `(τ α / conj (τ α)) ^ (2 * k)` with `angularGrossencharacter F k` (when
+  `τ = w.val.embedding`) or `angularGrossencharacter F (-k)` (when `τ = conj w.val.embedding`).
 * `TauCeti.LFunctions.toHeckeCharacter_angularGrossencharacter_ideleCongruenceToClassHom`: explicit
   evaluation of the presented Hecke character on everywhere-unramified congruence representatives.
 * `TauCeti.LFunctions.unitaryWeight_angularGrossencharacter_span_singleton_eq_inv_prod`,
@@ -72,7 +72,10 @@ has infinite order and admits no ray-class presentation at any modulus. The expl
 * `TauCeti.LFunctions.angularGrossencharacter_zero`,
   `TauCeti.LFunctions.angularGrossencharacter_neg`,
   `TauCeti.LFunctions.toHeckeCharacter_angularGrossencharacter_add`,
-  `TauCeti.LFunctions.unitaryWeight_angularGrossencharacter_add`: group laws in `k : ℤ`.
+  `TauCeti.LFunctions.toHeckeCharacter_angularGrossencharacter_zpow`,
+  `TauCeti.LFunctions.toHeckeCharacter_angularGrossencharacter_pow`,
+  `TauCeti.LFunctions.unitaryWeight_angularGrossencharacter_add`,
+  `TauCeti.LFunctions.unitaryWeight_angularGrossencharacter_pow`: group and power laws in `k : ℤ`.
 * `TauCeti.LFunctions.angularGrossencharacter_injective`,
   `TauCeti.LFunctions.isFiniteOrder_toHeckeCharacter_angularGrossencharacter_iff`,
   `TauCeti.LFunctions.notMem_range_ofRayClassCharacter_toHeckeCharacter_angularGrossencharacter`:
@@ -366,12 +369,8 @@ theorem unitaryWeight_angularGrossencharacter_span_singleton_eq_inv_prod {F : Ty
     [NumberField F] [IsCyclotomicExtension {4} ℚ F] (k : ℤ) {α : 𝓞 F} (hα : α ≠ 0) :
     (angularGrossencharacter F k).unitaryWeight.val (Ideal.span {α}) =
       (∏ τ : F →+* ℂ, τ (α : F) ^ (angularGrossencharacter F k).infinityType τ)⁻¹ := by
-  let x : Fˣ := Units.mk0 (algebraMap (𝓞 F) F α) (RingOfIntegers.coe_ne_zero_iff.mpr hα)
-  have hx : (x : F) = algebraMap (𝓞 F) F α := Units.val_mk0 _
-  have hcomp := (angularGrossencharacter F k).compatibility_inv_of_idealShift_eq_zero
-    (idealShift_angularGrossencharacter F k) x (isCongrOne_one x) α hx.symm
-  rw [hx, ← RingOfIntegers.coe_eq_algebraMap] at hcomp
-  exact hcomp
+  simpa [idealShift_angularGrossencharacter] using
+    (angularGrossencharacter F k).compatibility_inv_modulus_one hα
 
 open Classical in
 /-- **Ideal-side value on principal ideals**: for any nonzero `α ∈ 𝓞 F` and the complex place `w`
@@ -384,10 +383,10 @@ theorem unitaryWeight_angularGrossencharacter_span_singleton {F : Type*} [Field 
       (w.val.embedding (α : F) / starRingEnd ℂ (w.val.embedding (α : F))) ^ (2 * k) := by
   obtain rfl : w = complexPlaceFour F := Subsingleton.elim w _
   rw [unitaryWeight_angularGrossencharacter_span_singleton_eq_inv_prod k hα,
-    InfinitePlace.univ_embedding_eq_pair (complexPlaceFour F).val,
-    Finset.prod_pair (complexPlaceFour F).property.embedding_ne_conjugate,
+    InfinitePlace.prod_univ_embedding_eq_mul_conjugate (complexPlaceFour F).val.embedding
+      (by simpa using (complexPlaceFour F).property),
     div_zpow, div_eq_inv_mul]
-  simp [zpow_neg]
+  simp
 
 /-- **Hecke's angular characters of `ℚ(i)` exist**: for each `k : ℤ` there is an unramified
 presentation whose algebraic infinity type has exponent `-(2 * k)` at an embedding `τ : F →+* ℂ`
@@ -429,49 +428,32 @@ private theorem infinityType_conjugate_eq_of_infinityType_of_unitaryWeight {F : 
       χ.unitaryWeight.val (Ideal.span {α}) = (τ (α : F) / starRingEnd ℂ (τ (α : F))) ^ (2 * k)) :
     χ.infinityType (ComplexEmbedding.conjugate τ) = 2 * k := by
   let w := complexPlaceFour F
-  let τ' := ComplexEmbedding.conjugate τ
-  have hτ_cases : τ = w.val.embedding ∨ τ = ComplexEmbedding.conjugate w.val.embedding :=
-    w.val.embedding_eq_or_eq_conjugate (Subsingleton.elim (InfinitePlace.mk τ) w.val)
-  have hne : τ ≠ τ' := by
-    rcases hτ_cases with rfl | rfl
-    · exact w.property.embedding_ne_conjugate
-    · simpa [τ', ComplexEmbedding.involutive_conjugate F] using
-        w.property.embedding_ne_conjugate.symm
-  let m : ℤ := χ.infinityType τ + χ.infinityType τ'
+  let m : ℤ := χ.infinityType τ + χ.infinityType (ComplexEmbedding.conjugate τ)
   have hshift : χ.idealShift = -((m : ℝ) / 2) := by
     rw [χ.idealShift_eq_neg_half_add_infinityType w]
-    rcases hτ_cases with rfl | rfl
-    · rfl
-    · simp [m, τ', add_comm]
+    rcases w.val.embedding_eq_or_eq_conjugate (Subsingleton.elim (InfinitePlace.mk τ) w.val) with
+      h | h
+    · rw [← h]
+    · have h' : w.val.embedding = ComplexEmbedding.conjugate τ := by
+        rw [h, ComplexEmbedding.involutive_conjugate F]
+      rw [h', ComplexEmbedding.involutive_conjugate F, add_comm]
   have hζ := IsCyclotomicExtension.zeta_spec 4 ℚ F
   let α : 𝓞 F := (2 : 𝓞 F) + hζ.toInteger
   have hα0 : α ≠ 0 := GaussianRationals.two_add_ne_zero hζ.minpoly_toInteger_eq_X_sq_add_one
   have hNα : Ideal.absNorm (Ideal.span {α}) = 5 :=
     GaussianRationals.absNorm_span_two_add hζ.minpoly_toInteger_eq_X_sq_add_one
       (IsCyclotomicExtension.adjoin_primitive_root_eq_top hζ)
-  let x : Fˣ := Units.mk0 (algebraMap (𝓞 F) F α) (RingOfIntegers.coe_ne_zero_iff.mpr hα0)
-  have hx : (x : F) = algebraMap (𝓞 F) F α := Units.val_mk0 _
-  have hcomp := χ.compatibility_inv x (isCongrOne_one x) α hx.symm
-  rw [hχ α hα0, hNα, Nat.cast_ofNat] at hcomp
-  have huniv : (Finset.univ : Finset (F →+* ℂ)) = {τ, τ'} := by
-    rcases hτ_cases with rfl | rfl
-    · exact w.val.univ_embedding_eq_pair
-    · rw [w.val.univ_embedding_eq_pair]
-      ext σ
-      simp [τ', or_comm]
-  have hprod : (∏ σ : F →+* ℂ, σ (x : F) ^ χ.infinityType σ) =
-      τ (α : F) ^ (-(2 * k)) * (starRingEnd ℂ (τ (α : F))) ^ (2 * k + m) := by
-    rw [huniv, Finset.prod_pair hne, ComplexEmbedding.conjugate_coe_eq, hx,
-      ← RingOfIntegers.coe_eq_algebraMap]
-    have hτ' : χ.infinityType τ' = 2 * k + m := by omega
-    rw [hτ, hτ']
-  rw [hprod] at hcomp
+  have hcomp := χ.compatibility_inv_modulus_one hα0
+  rw [hχ α hα0, hNα, Nat.cast_ofNat,
+    InfinitePlace.prod_univ_embedding_eq_mul_conjugate τ (IsTotallyComplex.isComplex _),
+    ComplexEmbedding.conjugate_coe_eq, hτ,
+    show χ.infinityType (ComplexEmbedding.conjugate τ) = 2 * k + m by omega] at hcomp
+  have h2ζ : τ (α : F) = 2 + τ (IsCyclotomicExtension.zeta 4 ℚ F) := by
+    simpa [α] using hζ.map_coe_intCast_add_intCast_mul_toInteger_of_four τ 2 1
   have hτα_cases : τ (α : F) = 2 + Complex.I ∨ τ (α : F) = 2 - Complex.I := by
     rcases Complex.isPrimitiveRoot_four_iff.mp (hζ.map_of_injective τ.injective) with hI | hnegI
-    · exact Or.inl (by simpa [α, hI] using
-        hζ.map_coe_intCast_add_intCast_mul_toInteger_of_four τ 2 1)
-    · exact Or.inr (by simpa [α, hnegI, ← sub_eq_add_neg] using
-        hζ.map_coe_intCast_add_intCast_mul_toInteger_of_four τ 2 1)
+    · exact Or.inl (by rw [h2ζ, hI])
+    · exact Or.inr (by rw [h2ζ, hnegI, sub_eq_add_neg])
   have hτα_ne : τ (α : F) ≠ 0 := fun h ↦ by
     rcases hτα_cases with h' | h' <;> rw [h'] at h <;> simpa using congrArg Complex.re h
   have hconj_ne : starRingEnd ℂ (τ (α : F)) ≠ 0 := star_ne_zero.mpr hτα_ne
@@ -486,29 +468,33 @@ private theorem infinityType_conjugate_eq_of_infinityType_of_unitaryWeight {F : 
     exact mul_left_cancel₀ (zpow_ne_zero _ (div_ne_zero hτα_ne hconj_ne)) hcomp
   rw [hshift] at hcancel
   have hm0 : m = 0 := Complex.eq_zero_of_five_cpow_eq_conj_zpow hτα_cases (by simpa using hcancel)
-  dsimp [m, τ'] at hm0
+  dsimp [m] at hm0
   omega
 
 /-- **Uniqueness from one embedding and principal-ideal values**: any unramified presentation `χ`
 at `Modulus.one F` whose algebraic infinity type has exponent `-(2 * k)` at a complex embedding
 `τ : F →+* ℂ` and whose unitary ideal weight sends every nonzero principal ideal `(α)` to
-`(τ α / conj (τ α)) ^ (2 * k)` equals `angularGrossencharacter F k` or
-`angularGrossencharacter F (-k)`, according as `τ` is `w.val.embedding` or its complex conjugate. -/
+`(τ α / conj (τ α)) ^ (2 * k)` satisfies either `τ = w.val.embedding` and
+`χ = angularGrossencharacter F k`, or `τ = conj w.val.embedding` and
+`χ = angularGrossencharacter F (-k)`. -/
 theorem eq_angularGrossencharacter_of_infinityType_of_unitaryWeight {F : Type*} [Field F]
     [NumberField F] [IsCyclotomicExtension {4} ℚ F] {χ : Grossencharacter F (Modulus.one F)}
-    {τ : F →+* ℂ} {k : ℤ} (hτ : χ.infinityType τ = -(2 * k))
+    (w : {w : InfinitePlace F // w.IsComplex}) {τ : F →+* ℂ} {k : ℤ}
+    (hτ : χ.infinityType τ = -(2 * k))
     (hχ : ∀ α : 𝓞 F, α ≠ 0 →
       χ.unitaryWeight.val (Ideal.span {α}) = (τ (α : F) / starRingEnd ℂ (τ (α : F))) ^ (2 * k)) :
-    χ = angularGrossencharacter F k ∨ χ = angularGrossencharacter F (-k) := by
-  let w := complexPlaceFour F
+    (τ = w.val.embedding ∧ χ = angularGrossencharacter F k) ∨
+      (τ = ComplexEmbedding.conjugate w.val.embedding ∧
+        χ = angularGrossencharacter F (-k)) := by
   have hconj := infinityType_conjugate_eq_of_infinityType_of_unitaryWeight hτ hχ
   rcases w.val.embedding_eq_or_eq_conjugate (Subsingleton.elim (InfinitePlace.mk τ) w.val) with
-    rfl | rfl
-  · exact Or.inl ((eq_angularGrossencharacter_iff w k).mpr ⟨hτ, hconj⟩)
-  · refine Or.inr ((eq_angularGrossencharacter_iff w (-k)).mpr ⟨?_, ?_⟩)
-    · rw [ComplexEmbedding.involutive_conjugate F] at hconj
+    h | h
+  · refine Or.inl ⟨h, (eq_angularGrossencharacter_iff w k).mpr ⟨h ▸ hτ, ?_⟩⟩
+    simpa [h] using hconj
+  · refine Or.inr ⟨h, (eq_angularGrossencharacter_iff w (-k)).mpr ⟨?_, ?_⟩⟩
+    · rw [h, ComplexEmbedding.involutive_conjugate F] at hconj
       simpa [neg_mul] using hconj
-    · simpa [neg_mul] using hτ
+    · simpa [h, neg_mul] using hτ
 
 /-- Because `angularGrossencharacter F k` is unramified everywhere, its unitary ideal weight has no
 bad primes. -/
@@ -574,7 +560,8 @@ theorem angularGrossencharacter_infinityType {F : Type*} [Field F] [NumberField 
       ((AlgebraicInfinityType.toContinuous χ.infinityType).complexAngularFrequency w = 4 * k ∨
         (AlgebraicInfinityType.toContinuous χ.infinityType).complexAngularFrequency w = -(4 * k)) ∧
       χ.idealShift = 0 := by
-  rcases eq_angularGrossencharacter_of_infinityType_of_unitaryWeight hτ hχ with rfl | rfl
+  rcases eq_angularGrossencharacter_of_infinityType_of_unitaryWeight w hτ hχ with
+    ⟨_, rfl⟩ | ⟨_, rfl⟩
   · exact ⟨complexExponent_angularGrossencharacter k w,
       Or.inr (complexAngularFrequency_angularGrossencharacter k w),
       idealShift_angularGrossencharacter F k⟩
@@ -642,6 +629,30 @@ theorem toHeckeCharacter_angularGrossencharacter_add (F : Type*) [Field F] [Numb
   have hexp : -(4 * (j + k)) = -(4 * j) + -(4 * k) := by ring
   rw [hexp, zpow_add]
 
+/-- Raising the underlying Hecke character of `angularGrossencharacter F k` to an integer power
+`n` multiplies the angular index by `n`. -/
+@[simp↓]
+theorem toHeckeCharacter_angularGrossencharacter_zpow (F : Type*) [Field F] [NumberField F]
+    [IsCyclotomicExtension {4} ℚ F] (k n : ℤ) :
+    (angularGrossencharacter F k).toHeckeCharacter ^ n =
+      (angularGrossencharacter F (n * k)).toHeckeCharacter := by
+  refine ContinuousMonoidHom.ext fun c ↦ ?_
+  obtain ⟨y, rfl⟩ := ideleCongruenceToClassHom_surjective F c
+  simp only [ContinuousMonoidHom.zpow_apply, toHeckeCharacter_angularGrossencharacter_def,
+    angularHeckeCharacter_ideleCongruenceToClassHom, angularIdeleArchChar,
+    ContinuousMonoidHom.coe_comp, Function.comp_apply]
+  have hexp : -(4 * (n * k)) = -(4 * k) * n := by ring
+  rw [← zpow_mul, hexp]
+
+/-- Raising the underlying Hecke character of `angularGrossencharacter F k` to a natural-number
+power `n` multiplies the angular index by `n`. -/
+@[simp↓]
+theorem toHeckeCharacter_angularGrossencharacter_pow (F : Type*) [Field F] [NumberField F]
+    [IsCyclotomicExtension {4} ℚ F] (k : ℤ) (n : ℕ) :
+    (angularGrossencharacter F k).toHeckeCharacter ^ n =
+      (angularGrossencharacter F (n * k)).toHeckeCharacter := by
+  rw [← zpow_natCast, toHeckeCharacter_angularGrossencharacter_zpow]
+
 /-- Adding angular indices multiplies the unitary ideal weights. -/
 theorem unitaryWeight_angularGrossencharacter_add (F : Type*) [Field F] [NumberField F]
     [IsCyclotomicExtension {4} ℚ F] (j k : ℤ) :
@@ -653,7 +664,7 @@ theorem unitaryWeight_angularGrossencharacter_add (F : Type*) [Field F] [NumberF
 /-- Taking the `n`-th power of the unitary ideal weight of `angularGrossencharacter F k` multiplies
 the angular index by `n`. In particular, for `n = 2`, the companion weight `χ_u ^ 2` of the
 `3-4-1` nonvanishing argument is the weight of `angularGrossencharacter F (2 * k)`. -/
-@[simp]
+@[simp↓]
 theorem unitaryWeight_angularGrossencharacter_pow (F : Type*) [Field F] [NumberField F]
     [IsCyclotomicExtension {4} ℚ F] (k : ℤ) (n : ℕ) :
     (angularGrossencharacter F k).unitaryWeight ^ n =
@@ -683,7 +694,7 @@ theorem angularGrossencharacter_injective (F : Type*) [Field F] [NumberField F]
   omega
 
 /-- Two angular Größencharaktere of `F` are equal if and only if their indices are equal. -/
-@[simp]
+@[simp↓]
 theorem angularGrossencharacter_eq_iff {F : Type*} [Field F] [NumberField F]
     [IsCyclotomicExtension {4} ℚ F] {j k : ℤ} :
     angularGrossencharacter F j = angularGrossencharacter F k ↔ j = k :=

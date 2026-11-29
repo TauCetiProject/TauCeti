@@ -31,8 +31,10 @@ Over `ℚ(i)` the angular character `(α) ↦ (α / conj α) ^ (2k)` has finite 
 
 * `TauCeti.LFunctions.Grossencharacter.compatibility`: Hecke's unit relation,
   `TauCeti.LFunctions.Grossencharacter.compatibility_inv` its form solved for the finite value,
-  and `TauCeti.LFunctions.Grossencharacter.compatibility_inv_of_idealShift_eq_zero` its
-  specialization when `χ.idealShift = 0`.
+  `TauCeti.LFunctions.Grossencharacter.compatibility_inv_modulus_one` its specialization at
+  `Modulus.one K` for any nonzero `a : 𝓞 K`, and
+  `TauCeti.LFunctions.Grossencharacter.compatibility_inv_of_idealShift_eq_zero` its specialization
+  when `χ.idealShift = 0`.
 
 ## Implementation notes
 
@@ -147,6 +149,18 @@ theorem compatibility_inv (χ : Grossencharacter K 𝔪) (x : Kˣ) (hx : IsCongr
         ((Ideal.absNorm (Ideal.span {a}) : ℕ) : ℂ) ^ (χ.idealShift : ℂ) =
       (∏ τ : K →+* ℂ, τ (x : K) ^ χ.infinityType τ)⁻¹ :=
   eq_inv_of_mul_eq_one_left (χ.compatibility x hx a ha)
+
+/-- **Hecke's unit relation at `Modulus.one K`**, taking any nonzero `a : 𝓞 K` directly:
+`χ_u((a)) N(a) ^ σ = (∏_τ τ(a) ^ (n τ))⁻¹`. -/
+theorem compatibility_inv_modulus_one (χ : Grossencharacter K (Modulus.one K)) {a : 𝓞 K}
+    (ha : a ≠ 0) :
+    χ.unitaryWeight.val (Ideal.span {a}) *
+        ((Ideal.absNorm (Ideal.span {a}) : ℕ) : ℂ) ^ (χ.idealShift : ℂ) =
+      (∏ τ : K →+* ℂ, τ (a : K) ^ χ.infinityType τ)⁻¹ := by
+  let x : Kˣ := Units.mk0 (algebraMap (𝓞 K) K a) (RingOfIntegers.coe_ne_zero_iff.mpr ha)
+  have hx : (x : K) = algebraMap (𝓞 K) K a := Units.val_mk0 _
+  simpa only [hx, ← RingOfIntegers.coe_eq_algebraMap] using
+    χ.compatibility_inv x (isCongrOne_one x) a hx.symm
 
 /-- **Hecke's unit relation for shift-zero presentations**: when `χ.idealShift = 0` and
 `a ≡ 1 mod* 𝔪`, the unitary weight at `(a)` equals `(∏_τ τ(a) ^ (n τ))⁻¹`. -/

@@ -178,17 +178,8 @@ theorem im_three_add_four_I_div_five_zpow_ne_zero {m : ℤ} (hm : m ≠ 0) :
     ((((3 : ℂ) + 4 * I) / 5) ^ m).im ≠ 0 := by
   have hnat {n : ℕ} (hn : n ≠ 0) : ((((3 : ℂ) + 4 * I) / 5) ^ n).im ≠ 0 := by
     obtain ⟨a, b, hpow, -, hb⟩ := exists_three_add_four_I_pow_mod_five hn
-    have hb0 : (b : ℝ) ≠ 0 := Int.cast_ne_zero.mpr (by omega)
-    have h5 : (5 : ℝ) ^ n ≠ 0 := pow_ne_zero n (by norm_num)
-    have hrew : (((3 : ℂ) + 4 * I) / 5) ^ n =
-        ((a : ℝ) / (5 : ℝ) ^ n : ℝ) + (((b : ℝ) / (5 : ℝ) ^ n : ℝ) : ℂ) * I := by
-      rw [div_pow, hpow]
-      push_cast
-      ring
-    have him : ((((3 : ℂ) + 4 * I) / 5) ^ n).im = (b : ℝ) / (5 : ℝ) ^ n := by
-      rw [hrew, add_im, ofReal_im, mul_I_im, ofReal_re, zero_add]
-    rw [him]
-    exact div_ne_zero hb0 h5
+    rw [div_pow, hpow, show (5 : ℂ) ^ n = (((5 : ℝ) ^ n : ℝ) : ℂ) by norm_cast, div_ofReal_im]
+    simp [show b ≠ 0 by omega]
   rcases Int.eq_nat_or_neg m with ⟨n, rfl | rfl⟩
   · have hn : n ≠ 0 := by omega
     simpa only [zpow_natCast] using hnat hn
@@ -207,47 +198,29 @@ theorem two_add_I_div_two_sub_I :
   rw [div_eq_div_iff hne (by norm_num)]
   linear_combination 4 * I_sq
 
-/-- If `z = 2 ± i` and `5 ^ (-m / 2) = (conj z) ^ (-m)` in `ℂ`, then `m = 0`: squaring forces
-`((conj z) ^ 2 / 5) ^ m = 1`, whereas `(conj z) ^ 2 / 5 = ((3 + 4i) / 5) ^ (±1)` has no nonzero
-real integer power (`im_three_add_four_I_div_five_zpow_ne_zero`). -/
+/-- If `z = 2 ± i` and `5 ^ (-m / 2) = (conj z) ^ (-m)` in `ℂ`, then `m = 0`: the left side is
+real, so conjugating yields `(z / conj z) ^ (-m) = 1`, whereas `(2 ± i) / (2 ∓ i) =
+((3 + 4i) / 5) ^ (±1)` has no nonzero real integer power
+(`im_three_add_four_I_div_five_zpow_ne_zero`). -/
 theorem eq_zero_of_five_cpow_eq_conj_zpow {z : ℂ} (hz : z = 2 + I ∨ z = 2 - I) {m : ℤ}
     (heq : (5 : ℂ) ^ ((-((m : ℝ) / 2) : ℝ) : ℂ) = (starRingEnd ℂ z) ^ (-m)) : m = 0 := by
-  have h5sq : ((5 : ℂ) ^ ((-((m : ℝ) / 2) : ℝ) : ℂ)) ^ 2 = (5 : ℂ) ^ (-m) := by
-    rw [← ofReal_ofNat, ← ofReal_cpow (by norm_num), sq, ← ofReal_mul,
-      ← Real.rpow_add (by norm_num)]
-    have hexp : -((m : ℝ) / 2) + -((m : ℝ) / 2) = ((-m : ℤ) : ℝ) := by push_cast; ring
-    rw [hexp, Real.rpow_intCast]
-    push_cast
-    rfl
-  have hcsq : ((starRingEnd ℂ z) ^ (-m)) ^ 2 = (starRingEnd ℂ z) ^ (-(2 * m)) := by
-    rw [← zpow_natCast, ← zpow_mul]
-    congr 1
-    push_cast
-    ring
-  have hsq : (5 : ℂ) ^ (-m) = (starRingEnd ℂ z) ^ (-(2 * m)) := by rw [← h5sq, ← hcsq, heq]
+  have hreal : starRingEnd ℂ ((5 : ℂ) ^ ((-((m : ℝ) / 2) : ℝ) : ℂ)) =
+      (5 : ℂ) ^ ((-((m : ℝ) / 2) : ℝ) : ℂ) := by
+    rw [← ofReal_ofNat, ← ofReal_cpow (by norm_num), conj_ofReal]
+  have hconj := congrArg (starRingEnd ℂ) heq
+  rw [hreal, heq, map_zpow₀, starRingEnd_self_apply] at hconj
+  have hz_ne : z ≠ 0 := by rcases hz with rfl | rfl <;> intro h0 <;> simpa using congrArg re h0
+  have hdiv : (z / starRingEnd ℂ z) ^ (-m) = 1 := by
+    rw [div_zpow, hconj, div_self (zpow_ne_zero _ hz_ne)]
   by_contra hm
-  have hpow : (starRingEnd ℂ z) ^ (2 * m) = (5 : ℂ) ^ m := by
-    have := congrArg Inv.inv hsq
-    simpa only [← zpow_neg, neg_neg] using this.symm
-  have hratio : ((starRingEnd ℂ z) ^ 2 / 5) ^ m = 1 := by
-    rw [div_zpow, ← zpow_natCast, ← zpow_mul, Nat.cast_ofNat, hpow,
-      div_self (zpow_ne_zero _ (by norm_num))]
-  have h34_inv : (((3 : ℂ) - 4 * I) / 5) = (((3 : ℂ) + 4 * I) / 5)⁻¹ := by
-    rw [inv_div, div_eq_div_iff (by norm_num) (fun h0 ↦ by simpa using congrArg re h0)]
-    linear_combination -16 * I_sq
   rcases hz with rfl | rfl
-  · have hbase : (starRingEnd ℂ (2 + I)) ^ 2 / 5 = (((3 : ℂ) + 4 * I) / 5)⁻¹ := by
-      rw [map_add, map_ofNat, conj_I, ← h34_inv]
-      have : ((2 : ℂ) + -I) ^ 2 = 3 - 4 * I := by linear_combination I_sq
-      rw [this]
-    rw [hbase, inv_zpow, ← zpow_neg] at hratio
-    exact im_three_add_four_I_div_five_zpow_ne_zero (neg_ne_zero.mpr hm)
-      (by rw [hratio, one_im])
-  · have hbase : (starRingEnd ℂ (2 - I)) ^ 2 / 5 = ((3 : ℂ) + 4 * I) / 5 := by
-      rw [map_sub, map_ofNat, conj_I, sub_neg_eq_add]
-      have : ((2 : ℂ) + I) ^ 2 = 3 + 4 * I := by linear_combination I_sq
-      rw [this]
-    rw [hbase] at hratio
-    exact im_three_add_four_I_div_five_zpow_ne_zero hm (by rw [hratio, one_im])
+  · have hbase : (2 + I) / starRingEnd ℂ (2 + I) = ((3 : ℂ) + 4 * I) / 5 := by
+      rw [map_add, map_ofNat, conj_I, ← sub_eq_add_neg, two_add_I_div_two_sub_I]
+    rw [hbase] at hdiv
+    exact im_three_add_four_I_div_five_zpow_ne_zero (neg_ne_zero.mpr hm) (by rw [hdiv, one_im])
+  · have hbase : (2 - I) / starRingEnd ℂ (2 - I) = (((3 : ℂ) + 4 * I) / 5)⁻¹ := by
+      rw [map_sub, map_ofNat, conj_I, sub_neg_eq_add, ← two_add_I_div_two_sub_I, inv_div]
+    rw [hbase, inv_zpow, ← zpow_neg, neg_neg] at hdiv
+    exact im_three_add_four_I_div_five_zpow_ne_zero hm (by rw [hdiv, one_im])
 
 end Complex

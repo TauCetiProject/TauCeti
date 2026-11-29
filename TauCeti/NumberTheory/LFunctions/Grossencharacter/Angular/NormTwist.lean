@@ -233,7 +233,8 @@ theorem angularGrossencharacter_not_isNormTwist {F : Type*} [Field F] [NumberFie
       χ.unitaryWeight.val (Ideal.span {α}) = (τ (α : F) / starRingEnd ℂ (τ (α : F))) ^ (2 * k))
     (u : ℝ) :
     ¬ TauCeti.MultiplicativeIdealWeight.IsNormTwistOnGood χ.unitaryWeight.val u := by
-  rcases eq_angularGrossencharacter_of_infinityType_of_unitaryWeight hτ hχ with rfl | rfl
+  rcases eq_angularGrossencharacter_of_infinityType_of_unitaryWeight (complexPlaceFour F) hτ hχ with
+    ⟨_, rfl⟩ | ⟨_, rfl⟩
   · exact not_isNormTwist_angularGrossencharacter F hk u
   · exact not_isNormTwist_angularGrossencharacter F (neg_ne_zero.mpr hk) u
 
