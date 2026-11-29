@@ -578,6 +578,18 @@ theorem IsInvertible.adjoint {A : E →L[𝕜] F} (hA : A.IsInvertible) : (adjoi
 theorem isInvertible_adjoint_iff {A : E →L[𝕜] F} : (adjoint A).IsInvertible ↔ A.IsInvertible :=
   ⟨fun h ↦ adjoint_adjoint A ▸ h.adjoint, IsInvertible.adjoint⟩
 
+/-- Taking Hilbert adjoints preserves the generalized-inverse identity `A ∘L B ∘L A = A`. -/
+theorem adjoint_comp_comp_self {A : E →L[𝕜] F} {B : F →L[𝕜] E} (h : A ∘L B ∘L A = A) :
+    adjoint A ∘L adjoint B ∘L adjoint A = adjoint A :=
+  calc adjoint A ∘L adjoint B ∘L adjoint A = adjoint (A ∘L B ∘L A) := by
+        simp only [adjoint_comp, comp_assoc]
+    _ = adjoint A := congrArg adjoint h
+
+/-- If `B ∘L A` is self-adjoint, then `A† ∘L B† = B ∘L A`. -/
+theorem adjoint_comp_adjoint_of_isSelfAdjoint {A : E →L[𝕜] F} {B : F →L[𝕜] E}
+    (h : IsSelfAdjoint (B ∘L A)) : adjoint A ∘L adjoint B = B ∘L A :=
+  (adjoint_comp B A).symm.trans h.adjoint_eq
+
 end ContinuousLinearMap
 
 /-! ### Operator corners -/

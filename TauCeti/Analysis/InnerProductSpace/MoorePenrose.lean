@@ -189,32 +189,29 @@ open scoped InnerProduct
 variable [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
 
-private lemma adjoint_comp_comp_self {A : E →L[𝕜] F} {B : F →L[𝕜] E}
-    (h : ((A : E →ₗ[𝕜] F) ∘ₗ (B : F →ₗ[𝕜] E) ∘ₗ (A : E →ₗ[𝕜] F)) = A) :
-    ((A† : F →ₗ[𝕜] E) ∘ₗ (B† : E →ₗ[𝕜] F) ∘ₗ (A† : F →ₗ[𝕜] E)) = A† := by
-  have h1 : A ∘L B ∘L A = A := ContinuousLinearMap.coe_inj.mp h
-  rw [← ContinuousLinearMap.toLinearMap_comp, ← ContinuousLinearMap.toLinearMap_comp]
-  exact congrArg ContinuousLinearMap.toLinearMap <|
-    calc A† ∘L B† ∘L A† = (A ∘L B ∘L A)† := by simp [ContinuousLinearMap.comp_assoc]
-      _ = A† := congrArg ContinuousLinearMap.adjoint h1
-
-private lemma isSymmetric_adjoint_comp {A : E →L[𝕜] F} {B : F →L[𝕜] E}
-    (h : ((B : F →ₗ[𝕜] E) ∘ₗ (A : E →ₗ[𝕜] F)).IsSymmetric) :
-    ((A† : F →ₗ[𝕜] E) ∘ₗ (B† : E →ₗ[𝕜] F)).IsSymmetric := by
-  have hBA : IsSelfAdjoint (B ∘L A) := (B ∘L A).isSelfAdjoint_iff_isSymmetric.mpr h
-  have hAB : A† ∘L B† = B ∘L A := (ContinuousLinearMap.adjoint_comp B A).symm.trans hBA.adjoint_eq
-  rw [← ContinuousLinearMap.toLinearMap_comp, hAB]
-  exact h
-
 /-- For bounded operators between Hilbert spaces, the Moore–Penrose relation is preserved by taking
 Hilbert adjoints. -/
 theorem isMoorePenroseInverse_adjoint {A : E →L[𝕜] F} {B : F →L[𝕜] E}
     (h : LinearMap.IsMoorePenroseInverse (A : E →ₗ[𝕜] F) (B : F →ₗ[𝕜] E)) :
     LinearMap.IsMoorePenroseInverse (A† : F →ₗ[𝕜] E) (B† : E →ₗ[𝕜] F) where
-  comp_comp_self := adjoint_comp_comp_self h.comp_comp_self
-  comp_comp_self' := adjoint_comp_comp_self h.comp_comp_self'
-  isSymmetric_comp := isSymmetric_adjoint_comp h.isSymmetric_comp'
-  isSymmetric_comp' := isSymmetric_adjoint_comp h.isSymmetric_comp
+  comp_comp_self := by
+    simpa only [← toLinearMap_comp] using congrArg ContinuousLinearMap.toLinearMap <|
+      adjoint_comp_comp_self (coe_inj.mp (by simpa only [toLinearMap_comp] using h.comp_comp_self))
+  comp_comp_self' := by
+    simpa only [← toLinearMap_comp] using congrArg ContinuousLinearMap.toLinearMap <|
+      adjoint_comp_comp_self (coe_inj.mp (by simpa only [toLinearMap_comp] using h.comp_comp_self'))
+  isSymmetric_comp := by
+    rw [← toLinearMap_comp,
+      adjoint_comp_adjoint_of_isSelfAdjoint
+        (by simpa only [isSelfAdjoint_iff_isSymmetric, toLinearMap_comp] using h.isSymmetric_comp'),
+      toLinearMap_comp]
+    exact h.isSymmetric_comp'
+  isSymmetric_comp' := by
+    rw [← toLinearMap_comp,
+      adjoint_comp_adjoint_of_isSelfAdjoint
+        (by simpa only [isSelfAdjoint_iff_isSymmetric, toLinearMap_comp] using h.isSymmetric_comp),
+      toLinearMap_comp]
+    exact h.isSymmetric_comp
 
 /-- For bounded operators between Hilbert spaces, `B†` is a Moore–Penrose inverse of `A†` if and
 only if `B` is a Moore–Penrose inverse of `A`. -/
@@ -241,8 +238,9 @@ protected theorem adjoint [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 F]
     (h : IsMoorePenroseInverse A B) : IsMoorePenroseInverse A.adjoint B.adjoint := by
   have := FiniteDimensional.completeSpace 𝕜 E
   have := FiniteDimensional.completeSpace 𝕜 F
+  rw [adjoint_eq_toCLM_adjoint, adjoint_eq_toCLM_adjoint]
   exact ContinuousLinearMap.isMoorePenroseInverse_adjoint (A := A.toContinuousLinearMap)
-    (B := B.toContinuousLinearMap) h
+    (B := B.toContinuousLinearMap) (by simpa only [coe_toContinuousLinearMap] using h)
 
 end IsMoorePenroseInverse
 
@@ -253,8 +251,10 @@ theorem isMoorePenroseInverse_adjoint_iff [FiniteDimensional 𝕜 E] [FiniteDime
     IsMoorePenroseInverse A.adjoint B.adjoint ↔ IsMoorePenroseInverse A B := by
   have := FiniteDimensional.completeSpace 𝕜 E
   have := FiniteDimensional.completeSpace 𝕜 F
-  exact ContinuousLinearMap.isMoorePenroseInverse_adjoint_iff (A := A.toContinuousLinearMap)
-    (B := B.toContinuousLinearMap)
+  rw [adjoint_eq_toCLM_adjoint, adjoint_eq_toCLM_adjoint]
+  simpa only [coe_toContinuousLinearMap] using
+    ContinuousLinearMap.isMoorePenroseInverse_adjoint_iff (A := A.toContinuousLinearMap)
+      (B := B.toContinuousLinearMap)
 
 /-! ### The singular-system construction -/
 

@@ -201,20 +201,9 @@ theorem IsFredholm.orthogonalFredholmPackage_quasiInverse_apply_mem_orthogonal_k
 @[simp]
 theorem IsFredholm.orthogonalFredholmPackage_quasiInverse_comp_self (hT : T.IsFredholm) :
     hT.orthogonalFredholmPackage.quasiInverse ∘L T = (T.ker)ᗮ.starProjection := by
-  have : T.range.HasOrthogonalProjection := hT.hasOrthogonalProjection_range
-  rw [hT.orthogonalFredholmPackage_quasiInverse_eq]
-  ext x
-  have hx : T.range.orthogonalProjectionOnto (T x) =
-      T.orthogonalKerEquivRange hT.isClosed_range ((T.ker)ᗮ.orthogonalProjectionOnto x) := by
-    ext
-    have hmem : T x ∈ (T : E →ₗ[𝕜] F).range := ⟨x, rfl⟩
-    rw [Submodule.coe_orthogonalProjectionOnto_apply,
-      Submodule.starProjection_eq_self_iff.mpr hmem,
-      T.orthogonalKerEquivRange_apply, ← Submodule.starProjection_apply]
-    exact (DFunLike.congr_fun T.comp_starProjection_orthogonal_ker x).symm
-  simp only [comp_apply, ContinuousLinearEquiv.coe_coe, Submodule.coe_subtypeL,
-    Submodule.coe_subtype, hx, ContinuousLinearEquiv.symm_apply_apply,
-    Submodule.coe_orthogonalProjectionOnto_apply]
+  rw [FredholmPackage.quasiInverse_comp_self, hT.orthogonalFredholmPackage_decDom_proj]
+  change (T.ker)ᗮ.subtypeL ∘L (T.ker)ᗮ.orthogonalProjectionOnto = _
+  rw [← Submodule.starProjection]
 
 /-- Pointwise form of `orthogonalFredholmPackage_quasiInverse_comp_self`. -/
 @[simp]
@@ -235,11 +224,9 @@ theorem IsFredholm.id_sub_orthogonalFredholmPackage_quasiInverse_comp_self (hT :
 theorem IsFredholm.self_comp_orthogonalFredholmPackage_quasiInverse (hT : T.IsFredholm)
     [T.range.HasOrthogonalProjection] :
     T ∘L hT.orthogonalFredholmPackage.quasiInverse = T.range.starProjection := by
-  rw [hT.orthogonalFredholmPackage_quasiInverse_eq]
-  ext y
-  simp only [comp_apply, ContinuousLinearEquiv.coe_coe, Submodule.coe_subtypeL,
-    Submodule.coe_subtype, Submodule.starProjection_apply]
-  rw [← T.orthogonalKerEquivRange_apply hT.isClosed_range, ContinuousLinearEquiv.apply_symm_apply]
+  rw [FredholmPackage.self_comp_quasiInverse, hT.orthogonalFredholmPackage_decCodom_proj]
+  change T.range.subtypeL ∘L T.range.orthogonalProjectionOnto = _
+  rw [← Submodule.starProjection]
 
 /-- Pointwise form of `self_comp_orthogonalFredholmPackage_quasiInverse`. -/
 @[simp]
