@@ -6,18 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.DividedPowers.DPMorphism
+public import Mathlib.RingTheory.DividedPowers.Padic
 
 /-!
 # Lemmas on divided power morphisms
 
 This file supplements `Mathlib.RingTheory.DividedPowers.DPMorphism` with list-product
-compatibility for divided power morphisms.
+compatibility for divided power morphisms, and shows that the divided powers induced along an
+injective ring map by `DividedPowers.ofInjective` make that map a divided power morphism. The
+definition `DividedPowers.ofInjective` lives in `Mathlib.RingTheory.DividedPowers.Padic`.
 
 ## Main results
 
 * `DividedPowers.IsDPMorphism.map_list_prod_dpow`: a divided power morphism maps a finite product
   of divided powers of elements of `I` to the corresponding product of divided powers of their
   images.
+* `DividedPowers.isDPMorphism_ofInjective`: the divided powers induced by
+  `DividedPowers.ofInjective` along `f` make `f` a divided power morphism.
 -/
 
 public section
@@ -37,5 +42,17 @@ theorem IsDPMorphism.map_list_prod_dpow {f : R →+* S} (hf : IsDPMorphism hI hJ
   simp only [List.map_map]
   congr 1
   exact List.map_congr_left fun p hp ↦ hf.map_dpow (hl p hp)
+
+/-- The divided powers induced by `DividedPowers.ofInjective` along `f` make `f` a divided power
+morphism. -/
+theorem isDPMorphism_ofInjective {A B : Type*} [CommSemiring A] [CommSemiring B] {J : Ideal B}
+    (I : Ideal A) (f : A →+* B) (hf : Function.Injective f) (hJ : DividedPowers J)
+    (hIJ : I.map f = J)
+    (hmem : ∀ (n : ℕ) {x : A} (_ : x ∈ I), ∃ (y : A) (_ : n ≠ 0 → y ∈ I),
+      f y = hJ.dpow n (f x)) :
+    IsDPMorphism (ofInjective I J f hf hJ hIJ hmem) hJ f := by
+  refine ⟨hIJ.le, fun {n} x hx ↦ ?_⟩
+  simp only [ofInjective, hx, ↓reduceDIte]
+  exact (Exists.choose_spec (hmem n hx)).2.symm
 
 end DividedPowers
