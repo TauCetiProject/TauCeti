@@ -74,11 +74,9 @@ theorem pFreeFactorial_zero_right (p : ℕ) : pFreeFactorial p 0 = 1 := by
 does not divide it. -/
 theorem pFreeFactorial_succ (p N : ℕ) :
     pFreeFactorial p (N + 1) = pFreeFactorial p N * if p ∣ N + 1 then 1 else N + 1 := by
-  rw [pFreeFactorial_def, pFreeFactorial_def, ← Finset.insert_Icc_right_eq_Icc_add_one
-    (Nat.le_add_left 1 N), filter_insert]
-  split_ifs with h
-  · rw [mul_one]
-  · rw [prod_insert (fun hmem ↦ by simpa using (mem_Icc.1 (mem_filter.1 hmem).1).2), mul_comm]
+  rw [pFreeFactorial_def, pFreeFactorial_def, prod_filter, prod_filter,
+    prod_Icc_succ_top (Nat.le_add_left 1 N)]
+  split_ifs <;> simp
 
 /-- If `p` divides `N + 1`, the factor `N + 1` is omitted: `f_p(N + 1) = f_p(N)`. -/
 theorem pFreeFactorial_succ_of_dvd (h : p ∣ N + 1) :
@@ -137,10 +135,7 @@ theorem pFreeFactorial_self (p : ℕ) : pFreeFactorial p p = (p - 1)! := by
   · simp
   have h := factorial_eq_pow_mul_factorial_mul_pFreeFactorial p p
   rw [Nat.div_self hp, pow_one, factorial_one, mul_one] at h
-  have h2 : p ! = p * (p - 1)! := by
-    obtain ⟨k, rfl⟩ : ∃ k, p = k + 1 := ⟨p - 1, by omega⟩
-    rw [factorial_succ, Nat.add_sub_cancel]
-  exact (Nat.eq_of_mul_eq_mul_left hp (h2.symm.trans h)).symm
+  exact (Nat.eq_of_mul_eq_mul_left hp ((Nat.mul_factorial_pred hp.ne').trans h)).symm
 
 /-- `f_0(N) = N!`: no positive integer is divisible by `0`. -/
 @[simp]
