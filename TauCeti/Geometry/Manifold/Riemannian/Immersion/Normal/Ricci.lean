@@ -68,7 +68,7 @@ theorem normalRicciTrace_eq_ricciTensor_of_codim_one {f : M → N} {x : M}
 
 /-- The normal Ricci scalar of a `C¹` hypersurface immersion is continuous. A local unit
 normal supplies the expression near each point, including on one-sided hypersurfaces. -/
-theorem continuous_normalRicciTrace_of_codim_one [FiniteDimensional ℝ E] [IsManifold I 1 M]
+theorem continuous_normalRicciTrace_of_codim_one [IsManifold I 1 M]
     [IsContMDiffRiemannianBundle J 0 V (fun y : N ↦ TangentSpace J y)]
     {f : M → N} (hf : ContMDiff I J 1 f)
     (hinj : ∀ x, Function.Injective (mfderiv I J f x)) (hr : finrank ℝ V = finrank ℝ E + 1) :
