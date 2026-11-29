@@ -20,8 +20,7 @@ of CM types on finite étale rational algebras satisfying `CMType.StarCompCommut
 The algebras used to define the span are small, but the overlap of any eligible CM type belongs
 to it. The span is proper: its elements vanish at complex conjugation and are invariant under
 inversion, while the constant function one does not vanish there.
-The evaluation laws use `LinearMap.eqLocus`. By
-`CMClassFunction.overlapSpan_linearMap_ext_iff`, two linear functionals on the span agree if
+By `CMClassFunction.overlapSpan_linearMap_ext_iff`, two linear functionals on the span agree if
 they agree on the generators. In particular, the height functional, if it exists, is uniquely
 determined by its values on those overlaps.
 
