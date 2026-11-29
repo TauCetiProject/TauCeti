@@ -23,8 +23,6 @@ Levent Alpöge's Lean formalization of the Riemann hypothesis defines the interv
 `Formalism.BranchingDeterminantCap.rset` and states the nonvanishing and bound in
 `Formalism.BranchingDeterminantCap.CapConst`, both in
 `Formalism/BranchSandwichDivisors/StatementR.lean`.
-See the IntegralWeylModulesOfGeneralLinearGroups roadmap at revision
-`99c986c049c735a69050e03494c5a1c4fd36d896` (README §1.1 and `Suggested.lean`, lines 148–149).
 -/
 
 public section
