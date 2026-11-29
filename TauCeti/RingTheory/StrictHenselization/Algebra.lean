@@ -190,6 +190,46 @@ theorem hom_ext {S : Type w} [Semiring S] [Algebra R S]
     f = g :=
   SmallFilteredAlgebraColimit.hom_ext (algebraFunctor R Ω) h
 
+/-- The strict henselization algebra with its canonical maps from pointed étale
+neighbourhoods is a cocone on the full neighbourhood diagram. -/
+noncomputable abbrev algebraCocone : Cocone (algebraFunctor R Ω) where
+  pt := algebra R Ω
+  ι :=
+    { app := fun B ↦ CommAlgCat.ofHom (stage R Ω B)
+      naturality B C f := by
+        erw [CategoryTheory.Functor.const_obj_map, Category.comp_id]
+        apply CommAlgCat.hom_ext
+        rw [CommAlgCat.hom_comp, CommAlgCat.ofHom_hom, CommAlgCat.ofHom_hom]
+        exact stage_naturality R Ω f }
+
+/-- The point of the canonical neighbourhood cocone is the strict henselization
+colimit, with its usual stage maps. -/
+noncomputable def algebraCoconeIsColimit : IsColimit (algebraCocone R Ω) where
+  desc s := CommAlgCat.ofHom (desc R Ω s)
+  fac s B := by
+    apply CommAlgCat.hom_ext
+    change (desc R Ω s).comp (stage R Ω B) = _
+    exact desc_comp_stage R Ω s B
+  uniq s f hf := by
+    apply CommAlgCat.hom_ext
+    apply hom_ext R Ω
+    intro B
+    change f.hom.comp (stage R Ω B) = (desc R Ω s).comp (stage R Ω B)
+    rw [desc_comp_stage]
+    exact congrArg CommAlgCat.Hom.hom (hf B)
+
+/-- The canonical cocone has the strict henselization algebra as its point. -/
+theorem algebraCocone_pt : (algebraCocone R Ω).pt = algebra R Ω := by
+  unfold algebraCocone
+  rfl
+
+/-- The legs of the canonical cocone are the stage maps. -/
+@[simp]
+theorem algebraCocone_ι_app (B : Neighbourhood R Ω) :
+    (algebraCocone R Ω).ι.app B = CommAlgCat.ofHom (stage R Ω B) := by
+  unfold algebraCocone
+  rfl
+
 /-- The pointings induce a map from the colimit to the chosen algebra. -/
 noncomputable def toTarget : algebra R Ω →ₐ[R] Ω :=
   ULift.algEquiv.toAlgHom.comp (desc R Ω (pointCocone R Ω))

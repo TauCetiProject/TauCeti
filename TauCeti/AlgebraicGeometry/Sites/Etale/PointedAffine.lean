@@ -203,37 +203,6 @@ abbrev neighbourhoodOverDiagram : (Neighbourhood R Ω)ᵒᵖ ⥤ Over (Spec (.of
     Functor.Elements.π (Scheme.pointSmallEtale (Spec.algebraMap R Ω)).fiber ⋙
     Scheme.Etale.forget _
 
-/-- The canonical whole-diagram colimit agrees with the strict henselization algebra. -/
-private def colimitIsoAlgebra : colimit (algebraFunctor R Ω) ≅ algebra R Ω :=
-  (Functor.Final.colimitIso (equivSmallModel (Neighbourhood R Ω)).inverse
-    (algebraFunctor R Ω)).symm ≪≫ (algebraIsoColimitDiagram R Ω).symm
-
-omit [IsSepClosed Ω] in
-private theorem colimit_ι_comp_colimitIsoAlgebra_hom (B : Neighbourhood R Ω) :
-    colimit.ι (algebraFunctor R Ω) B ≫ (colimitIsoAlgebra R Ω).hom =
-      CommAlgCat.ofHom (stage R Ω B) := by
-  let E := equivSmallModel (Neighbourhood R Ω)
-  let e := E.unitIso.app B
-  have hW : (algebraFunctor R Ω).map e.hom ≫
-      colimit.ι (algebraFunctor R Ω) (E.inverse.obj (E.functor.obj B)) =
-        colimit.ι (algebraFunctor R Ω) B :=
-    colimit.w (algebraFunctor R Ω) e.hom
-  have hI : colimit.ι (algebraFunctor R Ω) (E.inverse.obj (E.functor.obj B)) ≫
-      (Functor.Final.colimitIso E.inverse (algebraFunctor R Ω)).inv =
-        colimit.ι (diagram R Ω) (E.functor.obj B) :=
-    Functor.Final.ι_colimitIso_inv E.inverse (algebraFunctor R Ω) (E.functor.obj B)
-  have hl : colimit.ι (algebraFunctor R Ω) (E.inverse.obj (E.functor.obj B)) ≫
-      (colimitIsoAlgebra R Ω).hom =
-        colimit.ι (diagram R Ω) (E.functor.obj B) ≫ (algebraIsoColimitDiagram R Ω).inv := by
-    simp only [colimitIsoAlgebra, Iso.trans_hom, Iso.symm_hom, ← Category.assoc]
-    exact congrArg (· ≫ (algebraIsoColimitDiagram R Ω).inv) hI
-  rw [← hW, Category.assoc, hl]
-  have h := algebraIsoColimitDiagram_inv_comp_ι R Ω (E.functor.obj B)
-  have hstage := stage_naturality R Ω e.hom
-  apply CommAlgCat.hom_ext
-  rw [CommAlgCat.hom_comp, CommAlgCat.hom_comp, CommAlgCat.ofHom_hom, h]
-  exact hstage
-
 private def neighbourhoodOverIso :
     (algebraFunctor R Ω).op ⋙ algSpec (.of R) ≅ neighbourhoodOverDiagram R Ω := by
   let e (B : (Neighbourhood R Ω)ᵒᵖ) :
@@ -255,28 +224,19 @@ private def neighbourhoodOverIso :
     ((Category.comp_id _).trans ((Category.id_comp _).symm.trans
       (congrArg₂ (· ≫ ·) h₁ hg).symm))
 
-private def neighbourhoodCanonicalLimitCone : Cone (neighbourhoodOverDiagram R Ω) :=
-  (Cone.postcompose (neighbourhoodOverIso R Ω).hom).obj
-    ((algSpec (.of R)).mapCone (colimit.cocone (algebraFunctor R Ω)).op)
-
-private def neighbourhoodCanonicalPointIso :
-    (neighbourhoodCanonicalLimitCone R Ω).pt ≅ (algSpec (.of R)).obj (op (algebra R Ω)) :=
-  (algSpec (.of R)).mapIso (colimitIsoAlgebra R Ω).symm.op
-
 /-- The spectrum of the pointed étale algebra colimit maps compatibly to its geometric
 étale neighbourhoods. The cone is taken over the affine base. -/
 def neighbourhoodLimitCone : Cone (neighbourhoodOverDiagram R Ω) :=
-  (neighbourhoodCanonicalLimitCone R Ω).extend (neighbourhoodCanonicalPointIso R Ω).inv
+  (Cone.postcompose (neighbourhoodOverIso R Ω).hom).obj
+    ((algSpec (.of R)).mapCone (algebraCocone R Ω).op)
 
 /-- The spectrum of the pointed étale algebra colimit is the inverse limit of the pointed
 affine étale neighbourhoods over the affine base. -/
 def neighbourhoodLimitConeIsLimit : IsLimit (neighbourhoodLimitCone R Ω) := by
   have : PreservesLimitsOfSize.{u, u + 1} (algSpec (CommRingCat.of R)) :=
     AlgebraicGeometry.preservesLimitsOfSize_algSpec
-  let h := (IsLimit.postcomposeHomEquiv (neighbourhoodOverIso R Ω) _).symm
-    (isLimitOfPreserves (algSpec (.of R)) (colimit.isColimit (algebraFunctor R Ω)).op)
-  exact h.ofIsoLimit ((neighbourhoodCanonicalLimitCone R Ω).extendIso
-    (neighbourhoodCanonicalPointIso R Ω))
+  exact (IsLimit.postcomposeHomEquiv (neighbourhoodOverIso R Ω) _).symm
+    (isLimitOfPreserves (algSpec (.of R)) (algebraCoconeIsColimit R Ω).op)
 
 /-- The limit is the spectrum of the pointed algebra colimit over the original base. -/
 def neighbourhoodLimitConePointIso :
@@ -288,13 +248,11 @@ theorem neighbourhoodLimitCone_π_app_left (B : Neighbourhood R Ω) :
     HEq ((neighbourhoodLimitCone R Ω).π.app (op B)).left
       (Spec.map (CommRingCat.ofHom (stage R Ω B).toRingHom)) := by
   apply heq_of_eq
-  -- Expand the cone extension and the diagram comparison before applying the underlying
-  -- scheme functor. The two maps in the affine algebra diagram then compose contravariantly.
-  change (((algSpec (.of R)).map (colimitIsoAlgebra R Ω).hom.op ≫
-    (algSpec (.of R)).map (colimit.ι (algebraFunctor R Ω) B).op) ≫
-      (TauCeti.AlgebraicGeometry.algSpecObjIsoOverMk (R := CommRingCat.of R)
-        B.obj.left).hom).left = _
-  rw [← Functor.map_comp, ← op_comp, colimit_ι_comp_colimitIsoAlgebra_hom]
+  -- The scheme map of a cone leg is the spectrum of a stage map followed by the
+  -- comparison with the corresponding geometric neighbourhood.
+  change ((algSpec (.of R)).map ((algebraCocone R Ω).ι.app B).op ≫
+    (TauCeti.AlgebraicGeometry.algSpecObjIsoOverMk (R := CommRingCat.of R) B.obj.left).hom).left = _
+  rw [algebraCocone_ι_app]
   simp only [Over.comp_left, TauCeti.AlgebraicGeometry.algSpecObjIsoOverMk_hom_left]
   rfl
 
