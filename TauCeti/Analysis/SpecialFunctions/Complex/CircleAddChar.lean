@@ -215,16 +215,10 @@ theorem stdAddChar_eq_mul_of_coprime {c₁ c₂ : ℕ} [NeZero c₁] [NeZero c�
   have huv : (c₁ : ℤ) * u + c₂ * v = 1 := by
     rw [← Nat.gcd_eq_gcd_ab, h.gcd_eq_one, Nat.cast_one]
   -- The two inverses are `v` modulo `c₁` and `u` modulo `c₂`.
-  have hv : (c₂ : ZMod c₁)⁻¹ = v := by
-    refine ZMod.inv_eq_of_mul_eq_one _ _ _ ?_
-    have := congrArg (Int.cast : ℤ → ZMod c₁) huv
-    push_cast at this
-    rwa [ZMod.natCast_self, zero_mul, zero_add] at this
-  have hu : (c₁ : ZMod c₂)⁻¹ = u := by
-    refine ZMod.inv_eq_of_mul_eq_one _ _ _ ?_
-    have := congrArg (Int.cast : ℤ → ZMod c₂) huv
-    push_cast at this
-    rwa [ZMod.natCast_self, zero_mul, add_zero] at this
+  have hv : (c₂ : ZMod c₁)⁻¹ = v :=
+    ZMod.inv_eq_of_mul_eq_one _ _ _ (by simpa using congrArg (Int.cast : ℤ → ZMod c₁) huv)
+  have hu : (c₁ : ZMod c₂)⁻¹ = u :=
+    ZMod.inv_eq_of_mul_eq_one _ _ _ (by simpa using congrArg (Int.cast : ℤ → ZMod c₂) huv)
   obtain ⟨k, rfl⟩ := ZMod.intCast_surjective x
   rw [hv, hu]
   simp only [map_intCast, ← Int.cast_mul]
