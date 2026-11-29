@@ -46,6 +46,26 @@ noncomputable section
 
 namespace LinearMap
 
+section Graph
+
+variable (R : Type*) {S M N M' N' : Type*} [Semiring R] [Semiring S] [SMul R S]
+  [AddCommMonoid M] [Module R M] [Module S M] [IsScalarTower R S M]
+  [AddCommMonoid N] [Module R N] [Module S N] [IsScalarTower R S N]
+  [AddCommMonoid M'] [Module R M'] [AddCommMonoid N'] [Module R N']
+
+/-- Restricting scalars and transporting a graph along equivalences of its factors gives the
+graph of the transported linear map. -/
+theorem map_graph_restrictScalars (f : M →ₗ[S] N) (e : M ≃ₗ[R] M') (d : N ≃ₗ[R] N') :
+    (f.graph.restrictScalars R).map (e.prodCongr d).toLinearMap =
+      (d.toLinearMap.comp ((f.restrictScalars R).comp e.symm.toLinearMap)).graph := by
+  ext p
+  simp only [Submodule.mem_map_equiv, Submodule.restrictScalars_mem, LinearMap.mem_graph_iff,
+    LinearEquiv.prodCongr_symm, LinearEquiv.prodCongr_apply, LinearMap.comp_apply,
+    LinearEquiv.coe_coe, LinearMap.restrictScalars_apply]
+  rw [d.symm_apply_eq]
+
+end Graph
+
 section Ker
 
 variable (R : Type*) {S M N : Type*} [Semiring R] [Semiring S] [SMul R S]

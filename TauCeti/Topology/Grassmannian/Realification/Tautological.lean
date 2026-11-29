@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.Euclidean.Complex
 public import TauCeti.Topology.Grassmannian.Realification.Basic
 public import TauCeti.Topology.Grassmannian.Tautological
 public import TauCeti.Topology.VectorBundle.Pullback
+import Mathlib.Topology.Algebra.Module.Equiv.Submodule
 import TauCeti.Topology.FiberBundle.Pullback
 import TauCeti.Topology.VectorBundle.Hom
 
@@ -28,31 +30,44 @@ namespace finiteGrassmannian
 
 variable {r N : ℕ}
 
+private theorem map_tautological_restrictScalars (V : finiteGrassmannian ℂ r N) :
+    (V.toEuclidean.starProjection.range.restrictScalars ℝ).map
+        (complexEuclideanRealLinearIsometryEquiv N).toLinearEquiv.toLinearMap =
+      V.realify.toEuclidean.starProjection.range := by
+  rw [Submodule.range_starProjection, Submodule.range_starProjection]
+  ext x
+  obtain ⟨z, rfl⟩ := (complexEuclideanRealLinearIsometryEquiv N).surjective x
+  simp only [Submodule.mem_map_equiv, LinearIsometryEquiv.coe_symm_toLinearEquiv,
+    LinearIsometryEquiv.symm_apply_apply,
+    Submodule.restrictScalars_mem, mem_toEuclidean, ofLp_complexEuclideanRealLinearIsometryEquiv,
+    mem_realify, ContinuousLinearEquiv.symm_apply_apply]
+
 /-- Interleaving coordinates identifies the underlying real vector space of the complex
 tautological fibre with the real tautological fibre over the realified plane. -/
 noncomputable def realifyTautologicalEquiv (V : finiteGrassmannian ℂ r N) :
     Tautological ℂ r N V ≃L[ℝ] Tautological ℝ (2 * r) (2 * N) V.realify :=
-  (((tautologicalEquiv ℂ r N V).restrictScalars ℝ ≪≫ₗ
-    (complexPiEquivRealPi N).toLinearEquiv.ofSubmodules (V.val.restrictScalars ℝ)
-      V.realify.val (coe_realify V).symm) ≪≫ₗ
-    (tautologicalEquiv ℝ (2 * r) (2 * N) V.realify).symm).toContinuousLinearEquiv
+  (complexEuclideanRealLinearIsometryEquiv N).toContinuousLinearEquiv.ofSubmodules
+    (V.toEuclidean.starProjection.range.restrictScalars ℝ)
+    V.realify.toEuclidean.starProjection.range
+    (map_tautological_restrictScalars V)
+
+/-- On ambient vectors the fibre equivalence is the interleaved Euclidean isometry. -/
+theorem realifyTautologicalEquiv_apply_isometry (V : finiteGrassmannian ℂ r N)
+    (v : Tautological ℂ r N V) :
+    (V.realifyTautologicalEquiv v).val = complexEuclideanRealLinearIsometryEquiv N v.val := by
+  let u : V.toEuclidean.starProjection.range.restrictScalars ℝ := v
+  unfold realifyTautologicalEquiv
+  exact ContinuousLinearEquiv.ofSubmodules_apply
+    (complexEuclideanRealLinearIsometryEquiv N).toContinuousLinearEquiv
+    (map_tautological_restrictScalars V) u
 
 /-- On ambient vectors the fibre equivalence splits each complex coordinate. -/
 @[simp] theorem realifyTautologicalEquiv_apply (V : finiteGrassmannian ℂ r N)
     (v : Tautological ℂ r N V) :
     (V.realifyTautologicalEquiv v).val =
       WithLp.toLp 2 (complexPiEquivRealPi N (WithLp.ofLp v.val)) := by
-  let u : V.val.restrictScalars ℝ := (tautologicalEquiv ℂ r N V).restrictScalars ℝ v
-  simp only [realifyTautologicalEquiv, LinearEquiv.coe_toContinuousLinearEquiv',
-    LinearEquiv.trans_apply, tautologicalEquiv_symm_apply]
-  calc
-    _ = WithLp.toLp 2 (complexPiEquivRealPi N u.val) :=
-      congrArg (WithLp.toLp 2) (LinearEquiv.ofSubmodules_apply
-        (e := (complexPiEquivRealPi N).toLinearEquiv) (coe_realify V).symm u)
-    _ = _ := by
-      -- Restricting scalars keeps the underlying subtype value.
-      have hu : u.val = WithLp.ofLp v.val := tautologicalEquiv_apply ℂ r N V v
-      rw [hu]
+  rw [realifyTautologicalEquiv_apply_isometry, ← ofLp_complexEuclideanRealLinearIsometryEquiv,
+    WithLp.toLp_ofLp]
 
 /-- The inverse fibre equivalence recombines each pair of adjacent real coordinates. -/
 @[simp] theorem realifyTautologicalEquiv_symm_apply (V : finiteGrassmannian ℂ r N)
@@ -82,7 +97,7 @@ local instance : VectorBundle ℝ (Fin (2 * r) → ℝ)
 
 /-- The real tautological bundle pulls back to the underlying real bundle of the complex
 tautological bundle. The homeomorphism fixes the base and is real-linear on each fibre.
-`Bundle.bundleHomeomorph` assembles the fibre equivalences once the forward map is continuous.
+`TauCeti.bundleHomeomorph` assembles the fibre equivalences once the forward map is continuous.
 `isEmbedding_totalSpace_range` computes that continuity in the ambient product spaces. -/
 def realifyTautologicalHomeomorph :
     TotalSpace (Fin r → ℂ) (Tautological ℂ r N) ≃ₜ TotalSpace (Fin (2 * r) → ℝ)
@@ -94,9 +109,9 @@ def realifyTautologicalHomeomorph :
   refine Pullback.continuous_iff.2 ⟨continuous_fst.comp h, ?_⟩
   apply (isEmbedding_totalSpace_range _ _).continuous_iff.mpr
   refine (continuous_realify.comp (continuous_fst.comp h)).prodMk ?_
-  exact ((PiLp.continuous_toLp 2 _).comp ((complexPiEquivRealPi N).continuous.comp
-    ((PiLp.continuous_ofLp 2 _).comp (continuous_snd.comp h)))).congr
-      fun p ↦ (realifyTautologicalEquiv_apply p.proj p.snd).symm
+  exact ((complexEuclideanRealLinearIsometryEquiv N).continuous.comp
+    (continuous_snd.comp h)).congr
+      fun p ↦ (realifyTautologicalEquiv_apply_isometry p.proj p.snd).symm
 
 /-- The forward bundle comparison acts by coordinate realification in each fibre. -/
 @[simp] theorem realifyTautologicalHomeomorph_apply

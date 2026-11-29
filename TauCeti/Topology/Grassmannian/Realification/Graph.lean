@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.Grassmannian.Graph
 public import TauCeti.Topology.Grassmannian.Realification.Basic
 public import TauCeti.Topology.Grassmannian.Map
+import TauCeti.LinearAlgebra.LinearMap.RestrictScalars
 
 /-!
 # Coordinate graph charts under Grassmannian realification
@@ -21,54 +22,44 @@ public section
 namespace TauCeti
 namespace finiteGrassmannian
 
-/-- After reindexing the ambient coordinates by distributivity, realification sends the graph
-of `A` to the graph whose rows are the real and imaginary parts of each row of `A` and of that
-row multiplied by `I`, interleaved in adjacent pairs. -/
-theorem realify_graph {r q : ℕ} (A : Matrix (Fin r) (Fin q) ℂ) :
+/-- After reindexing the ambient coordinates by distributivity, scalar forgetting sends the
+graph of `A` to the graph of its matrix realification in interleaved coordinates. The transpose
+accounts for the row-vector convention of the Grassmannian chart. -/
+@[simp] theorem realify_graph {r q : ℕ} (A : Matrix (Fin r) (Fin q) ℂ) :
     let e := LinearEquiv.funCongrLeft ℝ ℝ
       (finCongr (Nat.mul_add 2 r q).symm)
-    map e.toLinearMap e.injective (graph A).realify =
-      graph (Matrix.of (complexPiEquivRealPi q ∘ complexToRealFamily (fun i j ↦ A i j))) := by
-  dsimp only
-  have hcoord {n : ℕ} (z : Fin n → ℂ) (j : Fin n) (l : Fin 2) :
-      complexPiEquivRealPi n z (complexRealIndexEquiv n (j, l)) = ![(z j).re, (z j).im] l := by
-    have h₀ : complexRealIndexEquiv n (j, 0) = ⟨2 * j.val, by omega⟩ := Fin.ext (by simp)
-    have h₁ : complexRealIndexEquiv n (j, 1) = ⟨2 * j.val + 1, by omega⟩ := Fin.ext (by simp)
-    have hl : l = 0 ∨ l = 1 := by omega
-    rcases hl with rfl | rfl
-    · rw [h₀]
-      exact complexPiEquivRealPi_apply_two_mul z j
-    · rw [h₁]
-      exact complexPiEquivRealPi_apply_two_mul_add_one z j
-  rw [← frameSpan_graphFrame A, ← frameSpan_realify, ← frameSpan_map, ← frameSpan_graphFrame]
-  congr 1
+    let B := Matrix.reindex (complexRealSumIndexEquiv r) (complexRealSumIndexEquiv q)
+      (A.transpose.realify).transpose
+    map e.toLinearMap e.injective (graph A).realify = graph B := by
+  intro e B
+  let s := (splitCoords (𝕜 := ℂ) (M := ℂ) r q).toLinearEquiv
+  let t := (splitCoords (𝕜 := ℝ) (M := ℝ) (2 * r) (2 * q)).toLinearEquiv
+  let c := (complexPiEquivRealPi r).toLinearEquiv
+  let d := (complexPiEquivRealPi q).toLinearEquiv
   apply Subtype.ext
-  funext i j
-  obtain ⟨⟨i, k⟩, rfl⟩ := (complexRealIndexEquiv r).surjective i
-  simp only [finiteFullRankFrame.coe_map, Function.comp_apply, finiteFullRankFrame.coe_realify,
-    complexToRealFamily_complexRealIndexEquiv, LinearEquiv.coe_coe, LinearEquiv.funCongrLeft_apply,
-    LinearMap.funLeft_apply]
-  -- The realified frame has an identity block followed by the realified rows of A.
-  refine Fin.addCases (fun j ↦ ?_) (fun j ↦ ?_) j
-  · obtain ⟨⟨j, l⟩, rfl⟩ := (complexRealIndexEquiv r).surjective j
-    rw [graphFrame_castAdd]
-    have hj : finCongr (Nat.mul_add 2 r q).symm
-        (Fin.castAdd (2 * q) (complexRealIndexEquiv r (j, l))) =
-          complexRealIndexEquiv (r + q) (Fin.castAdd q j, l) := Fin.ext (by simp)
-    rw [hj, hcoord]
-    by_cases h : j = i
-    · subst j
-      fin_cases k <;> fin_cases l <;>
-        simp [Complex.coe_basisOneI, Pi.smul_apply, smul_eq_mul]
-    · fin_cases l <;>
-        simp [Pi.smul_apply, h]
-  · obtain ⟨⟨j, l⟩, rfl⟩ := (complexRealIndexEquiv q).surjective j
-    rw [graphFrame_natAdd, Matrix.of_apply, Function.comp_apply,
-      complexToRealFamily_complexRealIndexEquiv]
-    have hj : finCongr (Nat.mul_add 2 r q).symm
-        (Fin.natAdd (2 * r) (complexRealIndexEquiv q (j, l))) =
-          complexRealIndexEquiv (r + q) (Fin.natAdd r j, l) := Fin.ext (by simp; omega)
-    simp only [hj, hcoord, Pi.smul_apply, graphFrame_natAdd]
+  simp only [coe_map, coe_realify]
+  apply Submodule.map_injective_of_injective t.injective
+  have hs : t.toLinearMap.comp
+        (e.toLinearMap.comp (complexPiEquivRealPi (r + q)).toLinearEquiv.toLinearMap) =
+      (c.prodCongr d).toLinearMap.comp (s.toLinearMap.restrictScalars ℝ) := by
+    apply LinearMap.ext
+    intro z
+    simpa only [t, e, c, d, s, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      LinearEquiv.prodCongr_apply,
+      LinearMap.restrictScalars_apply, ContinuousLinearEquiv.coe_toLinearEquiv] using
+      splitCoords_complexPiEquivRealPi (m := r) (n := q) z
+  simp only [← Submodule.map_comp, hs]
+  rw [Submodule.map_comp, ← Submodule.restrictScalars_map]
+  rw [map_splitCoords_graph, map_splitCoords_graph, LinearMap.map_graph_restrictScalars]
+  congr 1
+  apply LinearMap.ext
+  intro w
+  obtain ⟨z, rfl⟩ := c.surjective w
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply,
+    LinearMap.restrictScalars_apply, Matrix.toLin'_apply]
+  simpa only [B, c, d, ContinuousLinearEquiv.coe_toLinearEquiv, Matrix.transpose_reindex,
+    Matrix.transpose_transpose] using
+    complexPiEquivRealPi_mulVec A.transpose z
 
 end finiteGrassmannian
 

@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.CoordinateRealification
-public import TauCeti.LinearAlgebra.Complex.Orientation
 public import TauCeti.Topology.Grassmannian.Basic
-import TauCeti.Topology.Grassmannian.Orthonormal
-import TauCeti.Topology.Grassmannian.Plucker
+import Mathlib.RingTheory.AlgebraTower
+import TauCeti.LinearAlgebra.Complex.Finrank
+import TauCeti.LinearAlgebra.Complex.Module
 
 /-!
 # Realification of finite Grassmannians
@@ -20,8 +20,8 @@ each coordinate next to one another. On frames the map likewise replaces each ve
 by the consecutive pair `v, I • v`, using `TauCeti.complexToRealFamily`.
 
 The frame map descends along the frame-span quotients as in
-`TauCeti.finiteGrassmannian.continuous_map`. The induced map is a closed embedding,
-with image the real planes preserved by multiplication by `I` in complex coordinates.
+`TauCeti.finiteGrassmannian.continuous_map`. Its image consists of the real planes
+preserved by multiplication by `I` in complex coordinates.
 -/
 
 public section
@@ -62,19 +62,12 @@ end finiteFullRankFrame
 
 namespace finiteGrassmannian
 
-private theorem finrank_realify_submodule (V : Submodule ℂ (Fin N → ℂ)) :
-    Module.finrank ℝ
-      ((V.restrictScalars ℝ).map (complexPiEquivRealPi N).toLinearEquiv.toLinearMap) =
-      2 * Module.finrank ℂ V := by
-  rw [LinearEquiv.finrank_map_eq, finrank_real_eq_two_mul_finrank_complex,
-    (V.restrictScalarsEquiv ℝ).finrank_eq]
-
 /-- The underlying real plane of a complex plane, with each coordinate split into its real
 and imaginary parts in that order. -/
 noncomputable def realify (V : finiteGrassmannian ℂ r N) :
     finiteGrassmannian ℝ (2 * r) (2 * N) :=
   ⟨(V.val.restrictScalars ℝ).map (complexPiEquivRealPi N).toLinearEquiv.toLinearMap, by
-    rw [finrank_realify_submodule, V.property]⟩
+    rw [LinearEquiv.finrank_map_eq, V.val.finrank_restrictScalars_real, V.property]⟩
 
 /-- The realified plane is the coordinate image of the restriction of scalars.
 Use `mem_realify` to simplify membership. -/
@@ -94,9 +87,10 @@ to the original plane. -/
 @[simp] theorem frameSpan_realify (v : finiteFullRankFrame ℂ r N) :
     frameSpan v.realify = (frameSpan v).realify := by
   apply Subtype.ext
-  rw [coe_frameSpan, finiteFullRankFrame.coe_realify, range_comp,
-    ← ContinuousLinearEquiv.coe_toLinearEquiv, Submodule.span_image_linearEquiv,
-    span_range_complexToRealFamily, coe_realify, coe_frameSpan]
+  let e := (complexPiEquivRealPi N).toLinearEquiv
+  have hframe : v.realify.val = e ∘ complexToRealFamily v.val := v.coe_realify
+  simp only [coe_frameSpan, hframe, Set.range_comp, coe_realify]
+  rw [Submodule.span_image_linearEquiv, span_range_complexToRealFamily]
 
 /-- Scalar forgetting is continuous for the frame-span quotient topologies. -/
 @[fun_prop] theorem continuous_realify :
@@ -111,11 +105,6 @@ theorem realify_injective : Function.Injective (realify : finiteGrassmannian ℂ
   apply Submodule.restrictScalars_injective ℝ ℂ (Fin N → ℂ)
   apply Submodule.map_injective_of_injective (complexPiEquivRealPi N).injective
   simpa only [coe_realify] using congrArg Subtype.val h
-
-/-- Forgetting scalars embeds the complex Grassmannian as a closed subspace of the real one. -/
-theorem isClosedEmbedding_realify :
-    Topology.IsClosedEmbedding (realify : finiteGrassmannian ℂ r N → _) :=
-  continuous_realify.isClosedEmbedding realify_injective
 
 /-- A real plane comes from a complex plane exactly when it is closed under multiplication
 by `I` in complex coordinates. -/
@@ -137,7 +126,7 @@ theorem mem_range_realify (W : finiteGrassmannian ℝ (2 * r) (2 * N)) :
       rw [hV]
       exact Submodule.map_comap_eq_of_surjective (complexPiEquivRealPi N).surjective _
     have hdim := congrArg (fun Q : Submodule ℝ (Fin (2 * N) → ℝ) ↦ Module.finrank ℝ Q) hmap
-    rw [finrank_realify_submodule, W.property] at hdim
+    rw [LinearEquiv.finrank_map_eq, V.finrank_restrictScalars_real, W.property] at hdim
     exact ⟨⟨V, by omega⟩, Subtype.ext ((coe_realify _).trans hmap)⟩
 
 end finiteGrassmannian

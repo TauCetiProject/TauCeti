@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.Algebra.Module.Equiv.Fin
 public import TauCeti.Topology.Grassmannian.Basic
 public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Topology.OpenPartialHomeomorph.Basic
@@ -85,6 +86,18 @@ theorem mem_graph_iff (A : Matrix (Fin r) (Fin q) 𝕜) (v : Fin (r + q) → �
     refine Fin.addCases (fun j ↦ ?_) (fun j ↦ ?_) j
     · simp [Pi.single_apply]
     · simpa [vecMul, dotProduct] using (congrFun hv j).symm
+
+/-- Splitting the ambient coordinates identifies the graph plane of a matrix with the
+linear-map graph of multiplication by that matrix on the right. -/
+theorem map_splitCoords_graph [TopologicalSpace 𝕜] (A : Matrix (Fin r) (Fin q) 𝕜) :
+    (graph A).val.map (splitCoords (𝕜 := 𝕜) r q).toLinearEquiv.toLinearMap =
+      A.transpose.toLin'.graph := by
+  ext p
+  obtain ⟨v, rfl⟩ := (splitCoords (𝕜 := 𝕜) r q).surjective p
+  simp only [Submodule.mem_map_equiv, ContinuousLinearEquiv.coe_symm_toLinearEquiv,
+    ContinuousLinearEquiv.symm_apply_apply]
+  simpa only [LinearMap.mem_graph_iff, Matrix.toLin'_apply, Matrix.mulVec_transpose,
+    splitCoords_apply] using mem_graph_iff A v
 
 /-- Graph coordinates determine their plane uniquely. -/
 theorem graph_injective : Function.Injective (graph : Matrix (Fin r) (Fin q) 𝕜 → _) := by
