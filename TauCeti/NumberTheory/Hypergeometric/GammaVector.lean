@@ -128,41 +128,47 @@ theorem gamma_swap (n : ℕ) : D.swap.gamma n = -D.gamma n := by
 theorem gamma_default (n : ℕ) : (default : CyclotomicData).gamma n = 0 := by
   simp [gamma_def]
 
+/-- Collect the exponents in the Möbius expansions of the weights on both sides of the datum. -/
+private theorem prod_map_div_prod_map_eq_prod_zpow_gamma_of_moebius {G : Type*}
+    [DivisionCommMonoid G] {f g : ℕ → G}
+    (hinv : ∀ a ∈ D.A + D.B, (∏ x ∈ a.divisorsAntidiagonal, g x.2 ^ μ x.1) = f a)
+    (hadd : ∀ m ∈ D.gammaSupport, ∀ x y : ℤ, g m ^ (x + y) = g m ^ x * g m ^ y) :
+    (D.A.map f).prod / (D.B.map f).prod =
+      ∏ m ∈ D.gammaSupport, g m ^ D.gamma m := by
+  have hindex (a : ℕ) (ha : a ∈ D.A + D.B) :
+      f a = ∏ m ∈ D.gammaSupport, g m ^ (if m ∣ a then μ (a / m) else 0) := by
+    rw [← hinv a ha, Nat.prod_divisorsAntidiagonal' (fun i j ↦ g j ^ μ i)]
+    simp only [pow_ite, zpow_zero, ← Finset.prod_filter]
+    refine Finset.prod_congr ?_ fun _ _ ↦ rfl
+    ext d
+    simp only [Nat.mem_divisors, Finset.mem_filter]
+    exact ⟨fun hd ↦ ⟨D.mem_gammaSupport.2 ⟨a, ha, hd.1⟩, hd.1⟩,
+      fun hd ↦ ⟨hd.2, (D.pos a ha).ne'⟩⟩
+  have hside (S : Multiset ℕ) (hS : S ≤ D.A + D.B) :
+      (S.map f).prod = ∏ m ∈ D.gammaSupport,
+        g m ^ ((S.filter (m ∣ ·)).map fun a ↦ μ (a / m)).sum := by
+    rw [Multiset.map_congr rfl (fun a ha ↦ hindex a (Multiset.mem_of_le hS ha)),
+      Multiset.prod_map_prod]
+    refine Finset.prod_congr rfl fun m hm ↦ ?_
+    clear hS
+    induction S using Multiset.induction_on with
+    | empty => simp
+    | cons a S ih =>
+      by_cases hd : m ∣ a <;> simp [hd, ih, hadd m hm, -pow_ite]
+  rw [hside _ (Multiset.le_add_right _ _), hside _ (Multiset.le_add_left _ _),
+    ← Finset.prod_div_distrib]
+  exact Finset.prod_congr rfl fun m hm ↦ by
+    rw [gamma_def, sub_eq_add_neg, hadd m hm, zpow_neg, div_eq_mul_inv]
+
 /-- For weights `f` on cyclotomic indices, the quotient of products on the two
 sides equals the product of their divisor products with exponents given by `γ`. -/
 theorem prod_map_div_prod_map_eq_prod_zpow_gamma {G : Type*} [CommGroup G]
     (f : ℕ → G) :
     (D.A.map f).prod / (D.B.map f).prod =
       ∏ m ∈ D.gammaSupport, (∏ d ∈ m.divisors, f d) ^ D.gamma m := by
-  let g (m : ℕ) := ∏ d ∈ m.divisors, f d
-  have hinv := (ArithmeticFunction.prod_eq_iff_prod_pow_moebius_eq (f := f) (g := g)).1
-    (fun _ _ ↦ rfl)
-  have hindex (a : ℕ) (ha : a ∈ D.A + D.B) :
-      f a = ∏ m ∈ D.gammaSupport, g m ^ (if m ∣ a then μ (a / m) else 0) := by
-    rw [← hinv a (D.pos a ha), Nat.prod_divisorsAntidiagonal' (fun i j ↦ g j ^ μ i)]
-    have hsub : a.divisors ⊆ D.gammaSupport := fun d hd ↦
-      D.mem_gammaSupport.2 ⟨a, ha, Nat.dvd_of_mem_divisors hd⟩
-    rw [← Finset.prod_subset hsub (fun m _ hm ↦ by
-      rw [ite_eq_right (fun h ↦ hm (Nat.mem_divisors.2 ⟨h, (D.pos a ha).ne'⟩)), zpow_zero])]
-    exact Finset.prod_congr rfl fun d hd ↦ by simp [Nat.dvd_of_mem_divisors hd]
-  have hside (S : Multiset ℕ) (hS : S ≤ D.A + D.B) :
-      (S.map f).prod = ∏ m ∈ D.gammaSupport,
-        g m ^ ((S.filter (m ∣ ·)).map fun a ↦ μ (a / m)).sum := by
-    rw [Multiset.map_congr rfl (fun a ha ↦ hindex a (Multiset.mem_of_le hS ha)),
-      Multiset.prod_map_prod]
-    refine Finset.prod_congr rfl fun m _ ↦ ?_
-    have hpow := map_multiset_prod (zpowersHom G (g m))
-      (((S.filter (m ∣ ·)).map fun a ↦ μ (a / m)).map Multiplicative.ofAdd)
-    rw [← ofAdd_multiset_prod] at hpow
-    simp only [Multiset.map_map, Function.comp_def, zpowersHom_apply, toAdd_ofAdd] at hpow
-    rw [hpow]
-    obtain ⟨l, rfl⟩ := Quotient.exists_rep S
-    simp only [Multiset.quot_mk_to_coe, Multiset.map_coe, Multiset.prod_coe, Multiset.filter_coe,
-      pow_ite, zpow_zero, List.prod_map_ite, List.map_const', List.prod_replicate,
-      one_pow, mul_one]
-  rw [hside _ (Multiset.le_add_right _ _), hside _ (Multiset.le_add_left _ _),
-    ← Finset.prod_div_distrib]
-  exact Finset.prod_congr rfl fun m _ ↦ by rw [gamma_def, zpow_sub, div_eq_mul_inv]
+  refine D.prod_map_div_prod_map_eq_prod_zpow_gamma_of_moebius ?_ (fun _ _ ↦ zpow_add _)
+  exact fun a ha ↦ ArithmeticFunction.prod_eq_iff_prod_pow_moebius_eq.mp
+    (fun _ _ ↦ rfl) a (D.pos a ha)
 
 /-- The gamma product formula in a commutative group with zero, for weights nonzero on
 `gammaSupport`. -/
@@ -170,20 +176,31 @@ theorem prod_map_div_prod_map_eq_prod_zpow_gamma_of_ne_zero {G : Type*} [CommGro
     (f : ℕ → G) (hf : ∀ a ∈ D.gammaSupport, f a ≠ 0) :
     (D.A.map f).prod / (D.B.map f).prod =
       ∏ m ∈ D.gammaSupport, (∏ d ∈ m.divisors, f d) ^ D.gamma m := by
-  let u (a : ℕ) : Gˣ := if ha : a ∈ D.gammaSupport then Units.mk0 (f a) (hf a ha) else 1
-  have hu (a : ℕ) (ha : a ∈ D.gammaSupport) : (u a : G) = f a := by simp [u, ha]
-  have hprod (S : Multiset ℕ) (hS : S ≤ D.A + D.B) :
-      ((S.map u).prod : G) = (S.map f).prod := by
-    rw [← Units.coeHom_apply, map_multiset_prod, Multiset.map_map]
-    exact congrArg Multiset.prod (Multiset.map_congr rfl fun a ha ↦
-      hu a (D.mem_gammaSupport.2 ⟨a, Multiset.mem_of_le hS ha, dvd_rfl⟩))
-  have h := congrArg (Units.val : Gˣ → G) (D.prod_map_div_prod_map_eq_prod_zpow_gamma u)
-  simp only [Units.val_div_eq_div_val, Units.coe_prod, Units.val_zpow_eq_zpow_val,
-    hprod D.A (Multiset.le_add_right _ _), hprod D.B (Multiset.le_add_left _ _)] at h
-  refine h.trans (Finset.prod_congr rfl fun m hm ↦ ?_)
-  obtain ⟨a, ha, hma⟩ := D.mem_gammaSupport.1 hm
-  rw [Finset.prod_congr rfl fun d hd ↦
-    hu d (D.mem_gammaSupport.2 ⟨a, ha, (Nat.dvd_of_mem_divisors hd).trans hma⟩)]
+  -- Mathlib's inversion lemma requires nonzero weights even outside the support.
+  let f' (a : ℕ) := if a ∈ D.gammaSupport then f a else 1
+  let g' (m : ℕ) := ∏ d ∈ m.divisors, f' d
+  have hf' (a : ℕ) : f' a ≠ 0 := by
+    by_cases ha : a ∈ D.gammaSupport <;> simp [f', ha, hf]
+  have hg' (m : ℕ) : g' m ≠ 0 := Finset.prod_ne_zero_iff.2 fun d _ ↦ hf' d
+  have hdiv (d m : ℕ) (hdm : d ∣ m) (hm : m ∈ D.gammaSupport) : d ∈ D.gammaSupport := by
+    obtain ⟨a, ha, hma⟩ := D.mem_gammaSupport.1 hm
+    exact D.mem_gammaSupport.2 ⟨a, ha, hdm.trans hma⟩
+  have hprod (m : ℕ) (hm : m ∈ D.gammaSupport) :
+      g' m = ∏ d ∈ m.divisors, f d :=
+    Finset.prod_congr rfl fun d hd ↦ ite_eq_left (hdiv d m (Nat.dvd_of_mem_divisors hd) hm)
+  have hinv := (ArithmeticFunction.prod_eq_iff_prod_pow_moebius_eq_on_of_ne_zero
+    (D.gammaSupport : Set ℕ) hdiv (fun a _ ↦ hf' a) (fun m _ ↦ hg' m)).mp (fun _ _ _ ↦ rfl)
+  refine D.prod_map_div_prod_map_eq_prod_zpow_gamma_of_moebius ?_
+    (fun m hm ↦ zpow_add₀ ((hprod m hm) ▸ hg' m))
+  intro a ha
+  have ha' := D.mem_gammaSupport.2 ⟨a, ha, dvd_rfl⟩
+  calc
+    _ = ∏ x ∈ a.divisorsAntidiagonal, g' x.2 ^ μ x.1 := by
+      refine Finset.prod_congr rfl fun x hx ↦ ?_
+      rw [hprod _ (hdiv _ _ (Nat.dvd_of_mem_divisors
+        (Nat.snd_mem_divisors_of_mem_antidiagonal hx)) ha')]
+    _ = f' a := hinv a (D.pos a ha) ha'
+    _ = f a := ite_eq_left ha'
 
 /-! ### The defining identity -/
 

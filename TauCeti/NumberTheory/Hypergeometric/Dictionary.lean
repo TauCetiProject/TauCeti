@@ -189,8 +189,8 @@ theorem map_rep_primitiveClasses_divisors (m : ℕ) :
       refine Multiset.mem_map.2 ⟨(q : AddCircle (1 : ℚ)), ?_, rep_coe_of_mem ?_⟩
       · rw [mem_primitiveClasses, Finset.mem_val, Nat.mem_divisors]
         have hsmul : (q : AddCircle (1 : ℚ)) = (i + 1) • ((1 / m : ℚ) : AddCircle (1 : ℚ)) := by
-          rw [← AddCircle.coe_nsmul]
-          simp [q, nsmul_eq_mul, add_comm, div_eq_mul_inv]
+          simpa [q, Nat.cast_add, add_comm] using
+            (AddCircle.natCast_div_mul_eq_nsmul (p := (1 : ℚ)) (q := (m : ℚ)) 1 (i + 1))
         have horder := addOrderOf_smul_dvd (x := ((1 / m : ℚ) : AddCircle (1 : ℚ))) (i + 1)
         rw [← hsmul, AddCircle.addOrderOf_period_div (Nat.pos_of_ne_zero hm)] at horder
         exact ⟨horder, hm⟩
