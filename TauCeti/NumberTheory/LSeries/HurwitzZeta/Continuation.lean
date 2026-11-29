@@ -449,6 +449,7 @@ theorem meromorphic_complexHurwitzZeta_left {c : ℂ} (hc : 0 < c.re) :
 
 /-- For fixed `c` with `0 < c.re`, `s ↦ complexHurwitzZeta s c` has meromorphic order `-1` at
 `s = 1`. -/
+@[simp]
 theorem meromorphicOrderAt_complexHurwitzZeta_one {c : ℂ} (hc : 0 < c.re) :
     meromorphicOrderAt (fun s => complexHurwitzZeta s c) 1 = (-1 : ℤ) :=
   (meromorphicOrderAt_eq_int_iff (meromorphic_complexHurwitzZeta_left hc 1)).mpr
@@ -457,6 +458,7 @@ theorem meromorphicOrderAt_complexHurwitzZeta_one {c : ℂ} (hc : 0 < c.re) :
 
 /-- For fixed `c` with `0 < c.re`, `s ↦ complexHurwitzZeta s c` has trailing coefficient `1` at
 `s = 1`. -/
+@[simp]
 theorem meromorphicTrailingCoeffAt_complexHurwitzZeta_one {c : ℂ} (hc : 0 < c.re) :
     meromorphicTrailingCoeffAt (fun s => complexHurwitzZeta s c) 1 = 1 := by
   simpa [complexHurwitzZeta₁_one_left] using
@@ -675,10 +677,7 @@ theorem complexHurwitzZeta_add_natCast_right {s c : ℂ} (hc : 0 < c.re) (k : �
     refine ((Filter.eventually_of_mem hmem fun z hz => ?_).filter_mono
       nhdsWithin_le_nhds).frequently
     have hz1 : 1 < z.re := hz
-    have hseries := complexHurwitzSeries_add_natCast c hz1 k
-    have hc_pow (j : ℕ) : exp (-z * log ((j : ℂ) + c)) = ((j : ℂ) + c) ^ (-z) := by
-      rw [cpow_def_of_ne_zero (hc_ne j), mul_comm]
-    simp_rw [hc_pow] at hseries
+    have hseries := complexHurwitzSeries_add_natCast_cpow_of_re_pos hz1 hc k
     dsimp [f, g]
     rw [← complexHurwitzZeta_sub_inv_Gamma_div z (c + k),
       ← complexHurwitzZeta_sub_inv_Gamma_div z c,

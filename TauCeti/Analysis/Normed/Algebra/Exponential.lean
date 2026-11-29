@@ -45,7 +45,7 @@ Baker--Campbell--Hausdorff expansion.
 * `NormedSpace.mem_eball_expSeries_radius`: every element of a normed algebra over a
   characteristic-zero normed field with `[ContinuousSMul ℚ 𝕜]` lies in the radius of convergence
   of `NormedSpace.expSeries`.
-* `NormedSpace.exp_add_of_continuousSMul`: `exp (x + y) = exp x * exp y` for commuting
+* `NormedSpace.exp_add_of_commute_of_continuousSMul`: `exp (x + y) = exp x * exp y` for commuting
   elements in a complete normed algebra over a characteristic-zero normed field with
   `[ContinuousSMul ℚ 𝕜]`.
 * `NormedSpace.hasFDerivAt_exp_of_continuousSMul`: `exp` has Fréchet derivative `exp x • 1` at
@@ -171,7 +171,7 @@ include 𝕜 in
 /-- In a complete normed algebra over a characteristic-zero normed field with continuous rational
 scalar multiplication, `NormedSpace.exp` turns addition into multiplication for commuting
 elements. -/
-theorem exp_add_of_continuousSMul [NormedRing A] [NormedAlgebra 𝕜 A] [CompleteSpace A]
+theorem exp_add_of_commute_of_continuousSMul [NormedRing A] [NormedAlgebra 𝕜 A] [CompleteSpace A]
     {x y : A} (hxy : Commute x y) :
     exp (x + y) = exp x * exp y :=
   exp_add_of_commute_of_mem_ball hxy

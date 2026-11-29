@@ -13,7 +13,6 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.InvSubOne
 import TauCeti.Analysis.SpecialFunctions.Exp.LatticeSum
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
-import TauCeti.Analysis.SpecialFunctions.Pow.Summable
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
@@ -27,10 +26,13 @@ compact subset of `{p : ℂ × ℂ | 1 < p.1.re ∧ 0 < p.2.re}` admits a common
 half-line `Ioi T` with `0 < T`, the same integrand is integrable for every `s : ℂ` whenever
 `0 < Re c` (`TauCeti.integrableOn_Ioi_cpow_mul_exp_neg_mul_div_one_sub_exp_neg`).
 
-For `1 < Re s` and `0 < Re c`, termwise integration of the `t > 0` geometric expansion
-`exp ((1 - c) * t) / (exp t - 1) = ∑_{k ≥ 0} exp (-(k + c) * t)` over any subset of `(0, ∞)`
-gives the infinite series representation `TauCeti.hasSum_setIntegral_cpow_mul_exp_neg_mul`, and
-specializing to `c = 1` (for `1 < Re s`) yields `TauCeti.integrableOn_cpow_div_exp_sub_one`.
+On any `A ⊆ (0, ∞)` where the summed kernel is integrable, termwise integration of the `t > 0`
+geometric expansion `exp ((1 - c) * t) / (exp t - 1) = ∑_{k ≥ 0} exp (-(k + c) * t)` gives
+`TauCeti.hasSum_setIntegral_cpow_mul_exp_neg_mul`, specializing to
+`TauCeti.hasSum_integral_Ioi_zero_cpow_mul_exp_neg_mul` on `(0, ∞)` (for `1 < Re s`, `0 < Re c`)
+and `TauCeti.hasSum_integral_Ioi_cpow_mul_exp_neg_mul` on `(T, ∞)` (for `0 < T`, any `s : ℂ`,
+`0 < Re c`). Specializing integrability to `c = 1` (for `1 < Re s`) yields
+`TauCeti.integrableOn_cpow_div_exp_sub_one`.
 
 ## Main results
 
@@ -42,9 +44,12 @@ specializing to `c = 1` (for `1 < Re s`) yields `TauCeti.integrableOn_cpow_div_e
 * `TauCeti.exists_integrableOn_norm_cpow_mul_exp_neg_mul_div_one_sub_exp_neg_le`:
   parameter-uniform integrable majorant on compact subsets of
   `{p : ℂ × ℂ | 1 < p.1.re ∧ 0 < p.2.re}`.
-* `TauCeti.hasSum_setIntegral_cpow_mul_exp_neg_mul`: for `1 < s.re` and `0 < c.re`, termwise
-  integration of the `t > 0` expansion
-  `t^{s−1} e^{(1−c)t}/(e^t − 1) = ∑_{k ≥ 0} t^{s−1} e^{−(k+c)t}` over any subset of `(0, ∞)`.
+* `TauCeti.hasSum_setIntegral_cpow_mul_exp_neg_mul`: termwise integration of the `t > 0`
+  expansion `t^{s−1} e^{(1−c)t}/(e^t − 1) = ∑_{k ≥ 0} t^{s−1} e^{−(k+c)t}` over any `A ⊆ (0, ∞)`
+  on which the summed kernel is integrable.
+* `TauCeti.hasSum_integral_Ioi_zero_cpow_mul_exp_neg_mul` and
+  `TauCeti.hasSum_integral_Ioi_cpow_mul_exp_neg_mul`: the `(0, ∞)` (`1 < Re s`, `0 < Re c`) and
+  tail `(T, ∞)` (`0 < T`, any `s : ℂ`, `0 < Re c`) specializations.
 * `TauCeti.integrableOn_cpow_div_exp_sub_one`: integrability of `t ↦ t^{s−1}/(e^t − 1)` on
   `(0, ∞)` for `1 < Re s`.
 -/
@@ -169,45 +174,68 @@ theorem exists_integrableOn_norm_cpow_mul_exp_neg_mul_div_one_sub_exp_neg_le {K 
     exact mul_le_mul (Real.rpow_le_rpow_of_exponent_le ht1.le (by linarith))
       hexp (by positivity) (Real.rpow_nonneg ht0.le _)
 
-/-- Expansion of `exp ((1 - c) * t) / (exp t - 1)` under the integral: for `1 < Re s`,
-`0 < Re c`, and every set `A ⊆ (0, ∞)`,
+/-- Expansion of `exp ((1 - c) * t) / (exp t - 1)` under the integral: on any `A ⊆ (0, ∞)`
+where the summed kernel is integrable,
 `∫_A t^{s−1} e^{(1−c)t}/(e^t − 1) dt = ∑_{k ≥ 0} ∫_A t^{s−1} e^{−(k+c)t} dt`. -/
-theorem hasSum_setIntegral_cpow_mul_exp_neg_mul {s c : ℂ} (hs : 1 < s.re) (hc : 0 < c.re)
-    {A : Set ℝ} (hA0 : A ⊆ Ioi 0) :
+theorem hasSum_setIntegral_cpow_mul_exp_neg_mul {s c : ℂ} {A : Set ℝ} (hA0 : A ⊆ Ioi 0)
+    (hint : IntegrableOn
+      (fun t : ℝ => (t : ℂ) ^ (s - 1) * (cexp ((1 - c) * t) / (cexp t - 1))) A) :
     HasSum (fun k : ℕ => ∫ t in A, (t : ℂ) ^ (s - 1) * cexp (-(((k : ℂ) + c) * t)))
       (∫ t in A, (t : ℂ) ^ (s - 1) * (cexp ((1 - c) * t) / (cexp t - 1))) := by
-  have hs0 : 0 < s.re := by linarith
-  have hk (k : ℕ) : 0 < ((k : ℂ) + c).re := by
-    rw [add_re, natCast_re]
-    positivity
-  have hF (k : ℕ) : IntegrableOn (fun t : ℝ => (t : ℂ) ^ (s - 1) * cexp (-(((k : ℂ) + c) * t)))
-      (Ioi 0) := integrableOn_cpow_mul_exp_neg_mul_Ioi hs0 (hk k)
-  have hsum :
-      Summable fun k : ℕ => ∫ t in A, ‖(t : ℂ) ^ (s - 1) * cexp (-(((k : ℂ) + c) * t))‖ := by
-    refine Summable.of_nonneg_of_le (fun k => integral_nonneg fun t => norm_nonneg _)
-      (fun k => setIntegral_mono_set (hF k).norm (ae_of_all _ fun t => norm_nonneg _)
-        (ae_of_all _ hA0)) ?_
-    have h := (summable_norm_natCast_add_cpow_neg hs (c.re : ℂ)).mul_left (Real.Gamma s.re)
-    refine h.congr fun k => ?_
-    have hre_pos : 0 < (k : ℝ) + c.re := by positivity
-    rw [integral_norm_cpow_mul_exp_neg_mul_Ioi hs0 (hk k)]
-    have hcpow : ‖((k : ℂ) + (c.re : ℂ)) ^ (-s)‖ = (((k : ℂ) + c).re⁻¹) ^ s.re := by
-      have hsum_eq : (k : ℂ) + (c.re : ℂ) = (((k : ℝ) + c.re : ℝ) : ℂ) := by push_cast; ring
-      rw [hsum_eq, norm_cpow_eq_rpow_re_of_pos hre_pos, neg_re, Real.rpow_neg hre_pos.le,
-        ← Real.inv_rpow hre_pos.le, add_re, natCast_re]
-    simp only [hcpow, ← one_div, mul_comm (Real.Gamma s.re)]
-  convert hasSum_integral_of_summable_integral_norm (fun k => (hF k).mono_set hA0) hsum using 1
-  refine integral_congr_ae ?_
-  filter_upwards [ae_restrict_of_ae_restrict_of_subset hA0 (ae_restrict_mem measurableSet_Ioi)]
-    with t ht0
-  have htsum := ((hasSum_exp_neg_natCast_add_one_mul (z := t) (by simpa using ht0)).mul_left
-    ((t : ℂ) ^ (s - 1) * cexp ((1 - c) * t))).tsum_eq
+  let F : ℝ → ℂ := fun t => (t : ℂ) ^ (s - 1) * (cexp ((1 - c) * t) / (cexp t - 1))
+  let Fk : ℕ → ℝ → ℂ := fun k t => (t : ℂ) ^ (s - 1) * cexp (-(((k : ℂ) + c) * t))
+  have hnorm_sum {t : ℝ} (ht0 : 0 < t) : HasSum (fun k : ℕ => ‖Fk k t‖) ‖F t‖ := by
+    have hexp_pos : 0 < Real.exp t - 1 := sub_pos.mpr (Real.one_lt_exp_iff.mpr ht0)
+    have hden : ‖cexp (t : ℂ) - 1‖ = Real.exp t - 1 := by
+      rw [← ofReal_exp, ← ofReal_one, ← ofReal_sub, norm_real, Real.norm_of_nonneg hexp_pos.le]
+    have hF_norm : ‖F t‖ =
+        (t ^ (s.re - 1) * Real.exp ((1 - c.re) * t)) / (Real.exp t - 1) := by
+      dsimp [F]
+      rw [norm_mul, norm_div, norm_cpow_eq_rpow_re_of_pos ht0, sub_re, one_re, norm_exp, hden,
+        mul_re, sub_re, one_re, ofReal_re, ofReal_im, mul_zero, sub_zero, mul_div_assoc']
+    rw [hF_norm]
+    refine (Real.hasSum_mul_exp_neg_nat_succ_mul
+      (t ^ (s.re - 1) * Real.exp ((1 - c.re) * t)) ht0).congr_fun fun k => ?_
+    dsimp [Fk]
+    rw [norm_mul, norm_cpow_eq_rpow_re_of_pos ht0, sub_re, one_re, norm_exp, neg_re, mul_re,
+      add_re, natCast_re, ofReal_re, ofReal_im, mul_zero, sub_zero, mul_assoc, ← Real.exp_add]
+    congr 2
+    ring
+  have hA_pos : ∀ᵐ t ∂(volume.restrict A), 0 < t :=
+    ae_restrict_of_ae_restrict_of_subset hA0 (ae_restrict_mem measurableSet_Ioi)
+  refine hasSum_integral_of_dominated_convergence (fun k t => ‖Fk k t‖)
+    (fun _ => Measurable.aestronglyMeasurable (by fun_prop))
+    (fun _ => ae_of_all _ fun _ => le_rfl)
+    (hA_pos.mono fun _ ht0 => (hnorm_sum ht0).summable)
+    (hint.norm.congr (hA_pos.mono fun _ ht0 => (hnorm_sum ht0).tsum_eq.symm)) ?_
+  filter_upwards [hA_pos] with t ht0
+  have htsum := (hasSum_exp_neg_natCast_add_one_mul (z := t) (by simpa using ht0)).mul_left
+    ((t : ℂ) ^ (s - 1) * cexp ((1 - c) * t))
   rw [mul_one_div, ← mul_div_assoc'] at htsum
-  rw [← htsum]
-  refine tsum_congr fun k => ?_
+  refine htsum.congr_fun fun k => ?_
   rw [mul_assoc, ← exp_add]
   congr 2
   ring
+
+/-- Expansion of `exp ((1 - c) * t) / (exp t - 1)` over the full half-line `(0, ∞)` for
+`1 < Re s` and `0 < Re c`. -/
+theorem hasSum_integral_Ioi_zero_cpow_mul_exp_neg_mul {s c : ℂ} (hs : 1 < s.re)
+    (hc : 0 < c.re) :
+    HasSum (fun k : ℕ => ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (s - 1) * cexp (-(((k : ℂ) + c) * t)))
+      (∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (s - 1) * (cexp ((1 - c) * t) / (cexp t - 1))) :=
+  hasSum_setIntegral_cpow_mul_exp_neg_mul Subset.rfl <|
+    (integrableOn_cpow_mul_exp_neg_mul_div_one_sub_exp_neg hs hc).congr
+      (ae_of_all _ fun t => by dsimp only; rw [Complex.exp_neg_mul_div_one_sub_exp_neg])
+
+/-- Expansion of `exp ((1 - c) * t) / (exp t - 1)` over a tail half-line `(T, ∞)` (`0 < T`)
+for every `s : ℂ` and `0 < Re c`. -/
+theorem hasSum_integral_Ioi_cpow_mul_exp_neg_mul {T : ℝ} (hT : 0 < T) (s : ℂ) {c : ℂ}
+    (hc : 0 < c.re) :
+    HasSum (fun k : ℕ => ∫ t in Ioi T, (t : ℂ) ^ (s - 1) * cexp (-(((k : ℂ) + c) * t)))
+      (∫ t in Ioi T, (t : ℂ) ^ (s - 1) * (cexp ((1 - c) * t) / (cexp t - 1))) :=
+  hasSum_setIntegral_cpow_mul_exp_neg_mul (Ioi_subset_Ioi hT.le) <|
+    (integrableOn_Ioi_cpow_mul_exp_neg_mul_div_one_sub_exp_neg hT s hc).congr
+      (ae_of_all _ fun t => by dsimp only; rw [Complex.exp_neg_mul_div_one_sub_exp_neg])
 
 /-- For `1 < Re s`, `t ↦ t^{s−1}/(e^t − 1)` is integrable on `(0, ∞)`. -/
 theorem integrableOn_cpow_div_exp_sub_one {s : ℂ} (hs : 1 < s.re) :

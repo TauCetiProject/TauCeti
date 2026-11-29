@@ -120,7 +120,8 @@ include 𝕜 in
 /-- Factoring out `NormedSpace.exp z` rewrites `exp z - 1` as `exp z * (1 - exp (-z))`. -/
 theorem exp_sub_one_eq_exp_mul_one_sub_exp_neg (z : A) :
     exp z - 1 = exp z * (1 - exp (-z)) := by
-  rw [mul_sub, mul_one, ← exp_add_of_continuousSMul 𝕜 (Commute.neg_right (Commute.refl z)),
+  rw [mul_sub, mul_one,
+    ← exp_add_of_commute_of_continuousSMul 𝕜 (Commute.neg_right (Commute.refl z)),
     add_neg_cancel, exp_zero]
 
 end Algebra
@@ -134,12 +135,12 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CharZero 𝕜] [Continuo
 theorem exp_neg_mul_div_one_sub_exp_neg (c z : 𝕜) :
     exp (-c * z) / (1 - exp (-z)) = exp ((1 - c) * z) / (exp z - 1) := by
   have hnum : exp z * exp (-c * z) = exp ((1 - c) * z) := by
-    rw [← exp_add_of_continuousSMul 𝕜 (Commute.all _ _)]
+    rw [← exp_add_of_commute_of_continuousSMul 𝕜 (Commute.all _ _)]
     congr 1
     ring
   have hne : exp z ≠ 0 :=
     left_ne_zero_of_mul_eq_one
-      (by rw [← exp_add_of_continuousSMul 𝕜 (Commute.all _ _), add_neg_cancel, exp_zero])
+      (by rw [← exp_add_of_commute_of_continuousSMul 𝕜 (Commute.all _ _), add_neg_cancel, exp_zero])
   rw [exp_sub_one_eq_exp_mul_one_sub_exp_neg 𝕜, ← hnum, mul_div_mul_left _ _ hne]
 
 /-- Coefficient-free specialization of `exp_neg_mul_div_one_sub_exp_neg`:

@@ -66,8 +66,12 @@ theorem hasSum_cpow_neg_mul_regularizedGamma {s : ℂ} (hs : 1 < s.re) {x : ℝ}
   refine (hasSum_nat_add_iff' 1).mp ?_
   rw [Finset.sum_range_one, Nat.cast_zero, zero_cpow hs1, zero_mul, sub_zero,
     intervalIntegral.integral_of_le hx]
-  have hsum := (hasSum_setIntegral_cpow_mul_exp_neg_mul hs (c := 1) one_pos
-    (A := Ioc 0 x) Ioc_subset_Ioi_self).mul_left (Gamma s)⁻¹
+  have hint : IntegrableOn
+      (fun t : ℝ => (t : ℂ) ^ (s - 1) * (cexp ((1 - (1 : ℂ)) * t) / (cexp t - 1))) (Ioc 0 x) :=
+    ((integrableOn_cpow_div_exp_sub_one hs).mono_set Ioc_subset_Ioi_self).congr
+      (ae_of_all _ fun t => by simp [div_eq_mul_inv])
+  have hsum := (hasSum_setIntegral_cpow_mul_exp_neg_mul Ioc_subset_Ioi_self hint).mul_left
+    (Gamma s)⁻¹
   simp only [sub_self, zero_mul, exp_zero, one_div, ← div_eq_mul_inv] at hsum
   convert hsum using 1
   funext k
