@@ -247,6 +247,12 @@ def lipschitzPointSimplex (y : Y) : LipschitzSingularSimplex Y 0 :=
     rw [mem_lipschitzSingularSubcomplex_iff, Equiv.apply_symm_apply]
     exact lipschitzWeights_iff.2 ⟨0, lipschitzWithWeights_iff.2 fun _ _ ↦ by simp [f]⟩⟩
 
+/-- The singular realization of the point simplex is constant with value the given point. -/
+@[simp]
+theorem toSSetObjEquiv_lipschitzPointSimplex_apply (y : Y) (t : StdSimplex ℝ (Fin 1)) :
+    (of Y).toSSetObjEquiv (.op ⦋0⦌) (lipschitzPointSimplex y).val t = y := by
+  simp [lipschitzPointSimplex]
+
 /-- The native zero-chain with coefficient one at the given point. -/
 def lipschitzPointChain (y : Y) : (lipschitzSingularChainComplex Y).X 0 :=
   (lipschitzSingularSubcomplex Y).toSSet.ιChainComplex
