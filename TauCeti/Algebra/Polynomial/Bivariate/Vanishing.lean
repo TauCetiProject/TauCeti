@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.Matrix.MulVec
 import TauCeti.Algebra.Polynomial.Bivariate.Basic
 import TauCeti.Algebra.Polynomial.Bivariate.SchwartzZippel
 import TauCeti.Algebra.Polynomial.Bivariate.Specialization
-import TauCeti.Algebra.Polynomial.HasseDeriv
 import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Algebra.Polynomial.Taylor
 import TauCeti.RingTheory.Polynomial.IrreducibleBasis.Basic

@@ -12,6 +12,7 @@ import Mathlib.Algebra.Ring.Associated
 import Mathlib.Data.Nat.Factors
 import Mathlib.Data.Nat.Squarefree
 import Mathlib.Data.Rat.Lemmas
+import Mathlib.RingTheory.Int.Basic
 import Mathlib.RingTheory.PrincipalIdealDomain
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.IntervalCases
@@ -188,10 +189,8 @@ theorem Finset.squarefree_prod_iff {ι M : Type*} [CommMonoid M] [DecompositionM
 
 /-- A squarefree integer other than `1` is not an integer square. -/
 theorem Int.not_isSquare_of_squarefree_of_ne_one {n : ℤ}
-    (hsf : Squarefree n) (hne : n ≠ 1) : ¬ IsSquare n := by
-  rintro ⟨a, ha⟩
-  have hu : IsUnit a := hsf a (ha ▸ dvd_rfl)
-  rcases Int.isUnit_iff.mp hu with rfl | rfl <;> simp_all
+    (hsf : Squarefree n) (hne : n ≠ 1) : ¬ IsSquare n :=
+  fun hs ↦ hne (Int.eq_of_squarefree_of_isSquare_mul hsf squarefree_one (by simpa using hs))
 
 /-- A squarefree integer other than `1` is not a rational square. -/
 theorem not_isSquare_intCast_of_squarefree_of_ne_one {n : ℤ}

@@ -10,18 +10,21 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 /-!
 # Weighted Euclidean realizations of real-valued families
 
-A real-valued family `x : α → ℝ` with nonnegative weights `w : α → ℝ` maps `ℝ`-linearly
-into `EuclideanSpace ℝ α` via `TauCeti.weightedToLp w x`, multiplying coordinate `a` by
-`Real.sqrt (w a)` so that the Euclidean inner product equals `∑ a, w a * x a * y a`. When every
-weight is strictly positive, this map is injective (`TauCeti.weightedToLp_injective`).
+A real-valued family `x : α → ℝ` with weights `w : α → ℝ` maps `ℝ`-linearly into
+`EuclideanSpace ℝ α` via `TauCeti.weightedToLp w x`, multiplying coordinate `a` by
+`Real.sqrt (w a)` for an arbitrary coordinate type `α`. When every weight is strictly positive,
+this map is injective (`TauCeti.weightedToLp_injective`). When `α` is finite (`[Fintype α]`) and
+the weights are nonnegative, the Euclidean inner product and squared norm equal
+`∑ a, w a * x a * y a` and `∑ a, w a * x a ^ 2`.
 
 ## Main results
 
 * `TauCeti.weightedToLp`: bundled `ℝ`-linear weighted Euclidean realization
-  `(α → ℝ) →ₗ[ℝ] EuclideanSpace ℝ α`.
-* `TauCeti.weightedToLp_injective`: injectivity when every weight is strictly positive.
+  `(α → ℝ) →ₗ[ℝ] EuclideanSpace ℝ α` for any type `α`.
+* `TauCeti.weightedToLp_injective`: injectivity when every weight is strictly positive (for any
+  `α`).
 * `TauCeti.inner_weightedToLp`, `TauCeti.norm_sq_weightedToLp`: inner product and squared norm of
-  `TauCeti.weightedToLp`.
+  `TauCeti.weightedToLp` when `[Fintype α]` and weights are nonnegative.
 -/
 
 public section
@@ -32,33 +35,25 @@ namespace TauCeti
 
 /-- Weighted Euclidean realization `(α → ℝ) →ₗ[ℝ] EuclideanSpace ℝ α`, scaling coordinate `a` by
 `Real.sqrt (w a)`. -/
-noncomputable def weightedToLp {α : Type*} (w : α → ℝ) : (α → ℝ) →ₗ[ℝ] EuclideanSpace ℝ α where
-  toFun x := WithLp.toLp 2 fun a ↦ Real.sqrt (w a) * x a
-  map_add' x y := by
-    ext a
-    simp [mul_add]
-  map_smul' c x := by
-    ext a
-    simp [mul_left_comm]
+noncomputable def weightedToLp {α : Type*} (w : α → ℝ) : (α → ℝ) →ₗ[ℝ] EuclideanSpace ℝ α :=
+  (WithLp.linearEquiv 2 ℝ (α → ℝ)).symm.toLinearMap.comp
+    (LinearMap.piMap fun a ↦ LinearMap.mulLeft ℝ (Real.sqrt (w a)))
 
 /-- Coordinate evaluation of `TauCeti.weightedToLp`. -/
 @[simp]
 theorem weightedToLp_ofLp {α : Type*} (w : α → ℝ) (x : α → ℝ) (a : α) :
     (weightedToLp w x).ofLp a = Real.sqrt (w a) * x a := by
-  rfl
+  simp [weightedToLp]
 
 /-- `TauCeti.weightedToLp w` is injective when every weight `w a` is strictly positive. -/
 theorem weightedToLp_injective {α : Type*} {w : α → ℝ} (hw : ∀ a, 0 < w a) :
     Function.Injective (weightedToLp w) := by
-  rw [injective_iff_map_eq_zero]
-  intro x hx
-  ext a
-  have ha := congrArg (fun v : EuclideanSpace ℝ α ↦ v.ofLp a) hx
-  simp only [weightedToLp_ofLp, WithLp.ofLp_zero, Pi.zero_apply, mul_eq_zero,
-    Real.sqrt_eq_zero (hw a).le, (hw a).ne', false_or] at ha
-  exact ha
+  rw [weightedToLp, LinearMap.coe_comp, LinearEquiv.coe_coe, LinearMap.coe_piMap]
+  exact (WithLp.linearEquiv 2 ℝ (α → ℝ)).symm.injective.comp
+    (Function.Injective.piMap fun a ↦ mul_right_injective₀ (Real.sqrt_ne_zero'.mpr (hw a)))
 
-/-- Inner product of two weighted Euclidean realizations when the weights `w` are nonnegative. -/
+/-- Inner product of two weighted Euclidean realizations over a finite coordinate type `α` when the
+weights `w` are nonnegative. -/
 theorem inner_weightedToLp {α : Type*} [Fintype α] {w : α → ℝ} (hw : ∀ a, 0 ≤ w a)
     (x y : α → ℝ) :
     ⟪weightedToLp w x, weightedToLp w y⟫_ℝ = ∑ a : α, w a * x a * y a := by
@@ -67,7 +62,8 @@ theorem inner_weightedToLp {α : Type*} [Fintype α] {w : α → ℝ} (hw : ∀ 
   simp only [weightedToLp_ofLp, RCLike.inner_apply, conj_trivial]
   linear_combination x a * y a * Real.mul_self_sqrt (hw a)
 
-/-- Squared norm of a weighted Euclidean realization when the weights `w` are nonnegative. -/
+/-- Squared norm of a weighted Euclidean realization over a finite coordinate type `α` when the
+weights `w` are nonnegative. -/
 theorem norm_sq_weightedToLp {α : Type*} [Fintype α] {w : α → ℝ} (hw : ∀ a, 0 ≤ w a)
     (x : α → ℝ) :
     ‖weightedToLp w x‖ ^ 2 = ∑ a : α, w a * x a ^ 2 := by

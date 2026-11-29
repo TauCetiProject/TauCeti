@@ -122,9 +122,8 @@ private theorem log_grid_error_le {q C : ℕ} (hq3 : 3 ≤ q) (hC3 : 3 ∣ C) :
   have hlogu : Real.log u ≤ u :=
     (Real.log_le_sub_one_of_pos (by positivity)).trans (by linarith)
   have hlog2 : Real.log 2 ≤ 1 := Real.log_two_le_one
-  rw [hN_u, hX_u, Real.log_mul (by positivity) (by positivity),
-    Real.log_pow, Real.log_pow, Real.log_pow]
-  push_cast
+  rw [hN_u, hX_u]
+  simp (discharger := positivity) only [Real.log_mul, Real.log_pow, Nat.cast_ofNat]
   have h1_u3 : (1 : ℝ) ≤ (u : ℝ) ^ 3 := one_le_pow₀ hu1
   have hu_u3 : (u : ℝ) ≤ (u : ℝ) ^ 3 := le_self_pow₀ hu1 (by norm_num)
   have hu2_log : (u : ℝ) ^ 2 * Real.log u ≤ (u : ℝ) ^ 3 :=
@@ -146,8 +145,9 @@ private theorem log_two_mul_grid_mul_sqrt_eq {q C : ℕ} (hq : 0 < q) (hC : 0 < 
     push_cast at hpow; linarith
   have hlogsq : Real.log (Real.sqrt q) = 1 / (2 * (C : ℝ)) * Real.log ((q : ℝ) ^ C) := by
     rw [Real.log_sqrt hq_pos.le, Real.log_pow]; field_simp
-  rw [Real.log_mul (by positivity) (by positivity),
-    Real.log_mul (by positivity) (by positivity), hlogN, hlogsq]; ring
+  simp (discharger := positivity) only [Real.log_mul]
+  rw [hlogN, hlogsq]
+  ring
 
 private theorem log_det_bound_explicit {d : ℤ} (hd0 : d ≠ 0) {q C : ℕ} (hq3 : 3 ≤ q)
     (hdq : d.natAbs ≤ q) (hC : 0 < C) (hC3 : 3 ∣ C) :
@@ -319,13 +319,14 @@ theorem sum_primesLE_jacobiSym_eq_neg_one_le {d : ℤ} (hd : ¬ IsSquare d)
 
 end TauCeti
 
+open scoped Classical in
 /-- **Explicit Mertens bound for inert primes of a primitive quadratic character.** Over any
 commutative ring `R`, for any primitive nonprincipal quadratic Dirichlet character `χ` mod `q ≠ 0`
 and any exponent `C ≥ 6` divisible by `3`, the sum of `log p / p` over primes `p ≤ q ^ C` with
 `χ p = -1` is bounded by
 `(1 + 1 / C) * (2 / 3 + 1 / (2 * C)) * log (q ^ C) + (6 * C * log 4 + 4 * log 4 + 15)`. -/
 theorem DirichletCharacter.IsPrimitive.sum_primesLE_filter_eq_neg_one_le {R : Type*}
-    [CommRing R] [DecidableEq R] {q : ℕ} [NeZero q] {χ : DirichletCharacter R q}
+    [CommRing R] {q : ℕ} [NeZero q] {χ : DirichletCharacter R q}
     (hprim : χ.IsPrimitive) (hquad : χ.IsQuadratic) (h1 : χ ≠ 1)
     {C : ℕ} (hC6 : 6 ≤ C) (hC3 : 3 ∣ C) :
     ∑ p ∈ (Nat.primesLE (q ^ C)).filter (fun p : ℕ ↦ χ (p : ZMod q) = -1),

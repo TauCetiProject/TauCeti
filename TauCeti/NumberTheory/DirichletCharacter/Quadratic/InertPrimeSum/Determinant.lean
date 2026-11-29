@@ -107,15 +107,6 @@ private theorem jetEval_basePoly_eq (d : ℤ) (N : ℕ) {R S : ℕ} (i : Fin R �
     simp [basePoly, ← C_mul_X_pow_eq_monomial]
   rw [baseFam, jetEval, hbase, eval_iterate_derivative_map_monomial_monomial, one_mul]
 
-private theorem sqrtEmbedding_algebraMap_eq (d : ℤ) (z : QuadraticAlgebra ℤ d 0) :
-    QuadraticAlgebra.sqrtEmbedding (d : ℚ)
-        (algebraMap (QuadraticAlgebra ℤ d 0) (QuadraticAlgebra ℚ d ((0 : ℤ) : ℚ)) z) =
-      (z.re : ℂ) + (z.im : ℂ) * Complex.sqrt d := by
-  rw [QuadraticAlgebra.sqrtEmbedding_apply,
-    QuadraticAlgebra.Int.re_algebraMap (a := d) (b := 0),
-    QuadraticAlgebra.Int.im_algebraMap (a := d) (b := 0)]
-  simp only [Rat.cast_intCast]
-
 /-- Extracting the complex jet relation from a real linear dependence among `baseVec`. -/
 private theorem sum_embPos_baseFam_eq_zero_of_sum_smul_eq_zero {d : ℤ} (hd0 : d ≠ 0)
     {N R S : ℕ} {c : Fin R × Fin S → ℝ}
@@ -148,34 +139,17 @@ private theorem sum_embPos_baseFam_eq_zero_of_sum_smul_eq_zero {d : ℤ} (hd0 : 
               (baseFam d N R S i k))
       = (∑ i, (c i : ℂ) * ((baseFam d N R S i k).re : ℂ)) +
           Complex.sqrt d * ∑ i, (c i : ℂ) * ((baseFam d N R S i k).im : ℂ) := by
-        simp only [sqrtEmbedding_algebraMap_eq, Finset.mul_sum, ← Finset.sum_add_distrib]
+        simp only [QuadraticAlgebra.sqrtEmbedding_algebraMap_eq, Finset.mul_sum,
+          ← Finset.sum_add_distrib]
         exact Finset.sum_congr rfl fun i _ ↦ by ring
     _ = 0 := by
         have hreC : ∑ i, (c i : ℂ) * ((baseFam d N R S i k).re : ℂ) = 0 := mod_cast hre
         have himC : ∑ i, (c i : ℂ) * ((baseFam d N R S i k).im : ℂ) = 0 := mod_cast him
         simp [hreC, himC]
 
+open scoped Classical in
 private noncomputable def relationPoly {R S : ℕ} (c : Fin R × Fin S → ℝ) : ℂ[X][X] :=
-  ∑ r : Fin R, Polynomial.monomial r.val (∑ s : Fin S, Polynomial.monomial s.val (c (r, s) : ℂ))
-
-private theorem coeff_coeff_relationPoly {R S : ℕ} (c : Fin R × Fin S → ℝ) (i : Fin R × Fin S) :
-    ((relationPoly c).coeff i.1.val).coeff i.2.val = (c i : ℂ) := by
-  simp only [relationPoly, finsetSum_coeff, coeff_monomial_apply, ← Fin.ext_iff,
-    Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
-
-private theorem natDegree_relationPoly_le {R S : ℕ} (c : Fin R × Fin S → ℝ) :
-    (relationPoly c).natDegree ≤ R - 1 :=
-  (natDegree_sum_le _ _).trans (Finset.sup_le fun r _ ↦ natDegree_monomial_le _ |>.trans (by omega))
-
-private theorem natDegree_coeff_relationPoly_le {R S : ℕ} (c : Fin R × Fin S → ℝ) (n : ℕ) :
-    ((relationPoly c).coeff n).natDegree ≤ S - 1 := by
-  rw [relationPoly, finsetSum_coeff]
-  refine (natDegree_sum_le _ _).trans (Finset.sup_le fun r _ ↦ ?_)
-  simp only [Function.comp_apply, coeff_monomial_apply]
-  split_ifs
-  · exact (natDegree_sum_le _ _).trans (Finset.sup_le fun s _ ↦
-      natDegree_monomial_le _ |>.trans (by omega))
-  · simp
+  Polynomial.Bivariate.ofFn R S fun i ↦ (c i : ℂ)
 
 private theorem dvd_map_evalRingHom_relationPoly {d : ℤ} (hd0 : d ≠ 0) {N R S : ℕ}
     {c : Fin R × Fin S → ℝ} (hc : ∑ i : Fin R × Fin S, c i • baseVec d N R S i = 0)
@@ -193,16 +167,13 @@ private theorem dvd_map_evalRingHom_relationPoly {d : ℤ} (hd0 : d ≠ 0) {N R 
           (c i : ℂ) * QuadraticAlgebra.sqrtEmbedding (d : ℚ)
             (algebraMap (QuadraticAlgebra ℤ d 0) (QuadraticAlgebra ℚ d ((0 : ℤ) : ℚ))
               (baseFam d N R S i (⟨nx, hnx⟩, ⟨ny, hny⟩, ⟨j, hj⟩))) := by
-        have hrel : relationPoly c =
-            ∑ r : Fin R, ∑ s : Fin S,
-              Polynomial.monomial r.val (Polynomial.monomial s.val (c (r, s) : ℂ)) := by
-          simp only [relationPoly, map_sum]
-        rw [hrel, Fintype.sum_prod_type]
+        open scoped Classical in
+        rw [relationPoly, Polynomial.Bivariate.ofFn_eq_sum_monomial, Fintype.sum_prod_type]
         simp only [Polynomial.map_sum, iterate_derivative_sum, eval_finsetSum,
           eval_iterate_derivative_map_monomial_monomial]
         refine Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun s _ ↦ ?_
-        simp only [jetEval_basePoly_eq, map_mul, map_pow, map_natCast, sqrtEmbedding_algebraMap_eq,
-          Int.cast_natCast, Int.cast_neg]
+        simp only [jetEval_basePoly_eq, map_mul, map_pow, map_natCast,
+          QuadraticAlgebra.sqrtEmbedding_algebraMap_eq, Int.cast_natCast, Int.cast_neg]
         ring
     _ = 0 := hjet
 
@@ -278,11 +249,15 @@ private theorem linearIndependent_baseVec {d : ℤ} (hd : ¬ IsSquare d)
       2 * (R - 1) * (S - 1) < N * (gridFinset N).card ^ 2 := by
     rw [card_gridFinset, max_self]
     convert hdeg using 1 <;> ring
-  have hF0 : F = 0 := eq_zero_of_forall_linearGrid_X_sub_C_pow_dvd (natDegree_relationPoly_le c)
-    (natDegree_coeff_relationPoly_le c) (det_gridMatrix_ne_zero hd0)
+  open scoped Classical in
+  have hF0 : F = 0 := eq_zero_of_forall_linearGrid_X_sub_C_pow_dvd
+    (Polynomial.Bivariate.natDegree_ofFn_le R S _)
+    (Polynomial.Bivariate.natDegree_coeff_ofFn_le R S _) (det_gridMatrix_ne_zero hd0)
     (gridMatrix_snd_injOn hd N) hvan hlt
   intro i
-  have hval : (F.coeff i.1.val).coeff i.2.val = (c i : ℂ) := coeff_coeff_relationPoly c i
+  open scoped Classical in
+  have hval : (F.coeff i.1.val).coeff i.2.val = (c i : ℂ) :=
+    Polynomial.Bivariate.coeff_coeff_ofFn_of_lt R S _ i.1.isLt i.2.isLt
   exact Complex.ofReal_eq_zero.mp (hval.symm.trans (by simp [hF0]))
 
 private theorem one_le_det_intGram {d : ℤ} (hd : ¬ IsSquare d)
@@ -372,14 +347,10 @@ private theorem two_mul_log_norm_baseVec_le {d : ℤ} (hd0 : d ≠ 0) {N R S : �
           simp only [Finset.sum_const, Finset.card_univ, Fintype.card_prod, Fintype.card_fin,
             nsmul_eq_mul]
           push_cast; ring
-  have h2Nd_pos : (0 : ℝ) < 2 * N * Real.sqrt d.natAbs :=
-    lt_of_lt_of_le zero_lt_one (one_le_two_mul_mul_sqrt_natAbs hd0 hN)
   have hlog := Real.log_le_log hv0 hsq
-  rw [Real.log_pow, Real.log_mul (by positivity) (pow_ne_zero _ (pow_ne_zero _ h2Nd_pos.ne')),
-    Real.log_mul (by positivity) (by positivity)] at hlog
-  simp only [Real.log_pow, Nat.cast_ofNat] at hlog
-  push_cast at hlog
-  linarith
+  simp (discharger := positivity) only [Real.log_mul, Real.log_pow, Nat.cast_ofNat] at hlog ⊢
+  push_cast at hlog ⊢
+  exact hlog.trans_eq (by ring)
 
 /-- **Fact 2: Hadamard upper bound on `log G.det`.** -/
 private theorem log_det_intGram_le {d : ℤ} (hd : ¬ IsSquare d)
@@ -550,14 +521,13 @@ private theorem det_intGram_shiftFam_eq (d : ℤ) {p N R S : ℕ} (hp : 0 < p) :
     rw [hfam]
     simp only [map_sum, map_zsmul, Int.cast_smul_eq_zsmul, baseVec]
   have hdetU : (U.map (Int.castRingHom ℝ)).det = 1 := by
-    rw [show U.map (Int.castRingHom ℝ) = U.map Int.cast from rfl, ← Int.cast_det,
-      det_shiftMatrix_eq_one hp, Int.cast_one]
+    rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, det_shiftMatrix_eq_one hp, map_one]
   have hR : ((QuadraticAlgebra.intGram d (shiftFam d p N R S)).det : ℝ) =
       ((QuadraticAlgebra.intGram d (baseFam d N R S)).det : ℝ) := by
-    rw [Int.cast_det, Int.cast_det]
-    change ((QuadraticAlgebra.intGram d (shiftFam d p N R S)).map (Int.castRingHom ℝ)).det =
-      ((QuadraticAlgebra.intGram d (baseFam d N R S)).map (Int.castRingHom ℝ)).det
-    rw [QuadraticAlgebra.map_intGram_eq_gram, QuadraticAlgebra.map_intGram_eq_gram, funext hvec]
+    rw [← eq_intCast (Int.castRingHom ℝ) (QuadraticAlgebra.intGram d _).det,
+      ← eq_intCast (Int.castRingHom ℝ) (QuadraticAlgebra.intGram d _).det,
+      RingHom.map_det, RingHom.map_det, RingHom.mapMatrix_apply, RingHom.mapMatrix_apply,
+      QuadraticAlgebra.map_intGram_eq_gram, QuadraticAlgebra.map_intGram_eq_gram, funext hvec]
     exact Matrix.det_gram_sum_smul_of_det_eq_one hdetU (baseVec d N R S)
   exact_mod_cast hR
 

@@ -17,13 +17,12 @@ import TauCeti.Algebra.QuadraticAlgebra.Star
 /-!
 # The two complex algebra maps of `ℚ[√r]` and the coordinate bound
 
-For every rational `r`, the quadratic algebra `QuadraticAlgebra ℚ r 0 = ℚ[ω]/(ω² - r)` has two
-`ℚ`-algebra maps to `ℂ`, `σ₊` and `σ₋`, sending the generator `ω` to the two complex square roots
-`±s` of `r`, where `s = Complex.sqrt (r : ℂ)` is `√r` for `r ≥ 0` and `√(-r) · i` for `r < 0`.
-Every `ℚ`-algebra map to `ℂ` is one of them, for every `r`, since it sends `ω` to a square root
-of `r`. The two maps are distinct exactly when `r ≠ 0`, and they are injective exactly when `r` is
-not a square in `ℚ`. Only in that case is `QuadraticAlgebra ℚ r 0` the quadratic field `ℚ(√r)`
-and are `σ₊`, `σ₋` its two complex embeddings.
+For every rational `r`, every `ℚ`-algebra map from `QuadraticAlgebra ℚ r 0 = ℚ[ω]/(ω² - r)` to `ℂ`
+is either `σ₊` or `σ₋`, sending the generator `ω` to `s` or `-s`, where `s = Complex.sqrt (r : ℂ)`
+is `√r` for `r ≥ 0` and `√(-r) · i` for `r < 0`. These two maps coincide when `r = 0` and are
+distinct for `r ≠ 0`, and they are injective exactly when `r` is not a square in `ℚ`. Only in
+that case is `QuadraticAlgebra ℚ r 0` the quadratic field `ℚ(√r)` and are `σ₊`, `σ₋` its two
+complex embeddings.
 
 The main result is the archimedean coordinate bound: for every `ℚ`-algebra map
 `σ : QuadraticAlgebra ℚ r 0 →ₐ[ℚ] ℂ` and every `z = u + vω`, `‖σ z‖ ≤ |u| + |v| √|r|`. It needs
@@ -40,7 +39,11 @@ quadratic involution `star`, which is then not complex conjugation.
 
 * `QuadraticAlgebra.sqrtEmbedding r`, `QuadraticAlgebra.negSqrtEmbedding r`: the algebra maps
   `σ₊ : ω ↦ Complex.sqrt r` and `σ₋ : ω ↦ -Complex.sqrt r`, which coincide at `r = 0`.
+* `QuadraticAlgebra.algHom_apply`: `σ z = z.re + z.im * σ ω` for every `ℚ`-algebra map `σ`.
 * `QuadraticAlgebra.norm_embedding_le`: `‖σ z‖ ≤ |u| + |v| √|r|` for every `ℚ`-algebra map `σ`.
+* `QuadraticAlgebra.algHom_algebraMap_eq`, `QuadraticAlgebra.sqrtEmbedding_algebraMap_eq`,
+  `QuadraticAlgebra.negSqrtEmbedding_algebraMap_eq`: coordinate formulas for `σ`, `σ₊`, and
+  `σ₋` on `ℤ[√r]`.
 * `QuadraticAlgebra.norm_embedding_algebraMap_le`: the same bound on `ℤ[√r]`.
 * `QuadraticAlgebra.algHom_eq_sqrtEmbedding_or_eq_negSqrtEmbedding`: every `ℚ`-algebra map to
   `ℂ` is `σ₊` or `σ₋`.
@@ -183,17 +186,49 @@ theorem norm_apply_omega (σ : QuadraticAlgebra ℚ r 0 →ₐ[ℚ] ℂ) : ‖σ
   rcases algHom_eq_sqrtEmbedding_or_eq_negSqrtEmbedding σ with rfl | rfl <;>
     simp [Complex.norm_sqrt, Complex.norm_ratCast]
 
+/-- Coordinate evaluation of any `ℚ`-algebra map `σ : QuadraticAlgebra ℚ r 0 →ₐ[ℚ] ℂ`:
+`σ z = z.re + z.im * σ ω`. -/
+theorem algHom_apply (σ : QuadraticAlgebra ℚ r 0 →ₐ[ℚ] ℂ) (z : QuadraticAlgebra ℚ r 0) :
+    σ z = (z.re : ℂ) + (z.im : ℂ) * σ ω := by
+  rcases algHom_eq_sqrtEmbedding_or_eq_negSqrtEmbedding σ with rfl | rfl
+  · simp [sqrtEmbedding_apply]
+  · simp [negSqrtEmbedding_apply, sub_eq_add_neg]
+
 /-- **The coordinate bound for a complex algebra map.** For every `ℚ`-algebra map
 `σ : QuadraticAlgebra ℚ r 0 → ℂ` and every `z = u + vω`, `‖σ z‖ ≤ |u| + |v| √|r|`. No nonsquare
 hypothesis is needed. -/
 theorem norm_embedding_le (σ : QuadraticAlgebra ℚ r 0 →ₐ[ℚ] ℂ) (z : QuadraticAlgebra ℚ r 0) :
     ‖σ z‖ ≤ |(z.re : ℝ)| + |(z.im : ℝ)| * √|(r : ℝ)| := by
-  have hz : σ z = (z.re : ℂ) + z.im * σ ω := by
-    rcases algHom_eq_sqrtEmbedding_or_eq_negSqrtEmbedding σ with rfl | rfl
-    · simp [sqrtEmbedding_apply]
-    · simp [negSqrtEmbedding_apply, sub_eq_add_neg]
-  rw [hz, ← norm_ratCast, ← norm_ratCast, ← norm_apply_omega σ, ← norm_mul]
+  rw [algHom_apply, ← norm_ratCast, ← norm_ratCast, ← norm_apply_omega σ, ← norm_mul]
   exact norm_add_le _ _
+
+/-- Coordinate evaluation of a `ℚ`-algebra map `QuadraticAlgebra ℚ r 0 →ₐ[ℚ] ℂ` on the presented
+order `ℤ[√r]`. -/
+theorem algHom_algebraMap_eq {r : ℤ} (σ : QuadraticAlgebra ℚ r 0 →ₐ[ℚ] ℂ)
+    (z : QuadraticAlgebra ℤ r 0) :
+    σ (algebraMap (QuadraticAlgebra ℤ r 0) (QuadraticAlgebra ℚ r ((0 : ℤ) : ℚ)) z) =
+      (z.re : ℂ) + (z.im : ℂ) * σ ω := by
+  rw [algHom_apply, QuadraticAlgebra.Int.re_algebraMap (a := r) (b := 0),
+    QuadraticAlgebra.Int.im_algebraMap (a := r) (b := 0)]
+  simp only [Rat.cast_intCast]
+
+/-- Coordinate evaluation of `QuadraticAlgebra.sqrtEmbedding` on `ℤ[√r]`. -/
+theorem sqrtEmbedding_algebraMap_eq (r : ℤ) (z : QuadraticAlgebra ℤ r 0) :
+    sqrtEmbedding (r : ℚ)
+        (algebraMap (QuadraticAlgebra ℤ r 0) (QuadraticAlgebra ℚ r ((0 : ℤ) : ℚ)) z) =
+      (z.re : ℂ) + (z.im : ℂ) * Complex.sqrt r := by
+  rw [algHom_algebraMap_eq, sqrtEmbedding_omega]
+  push_cast
+  rfl
+
+/-- Coordinate evaluation of `QuadraticAlgebra.negSqrtEmbedding` on `ℤ[√r]`. -/
+theorem negSqrtEmbedding_algebraMap_eq (r : ℤ) (z : QuadraticAlgebra ℤ r 0) :
+    negSqrtEmbedding (r : ℚ)
+        (algebraMap (QuadraticAlgebra ℤ r 0) (QuadraticAlgebra ℚ r ((0 : ℤ) : ℚ)) z) =
+      (z.re : ℂ) - (z.im : ℂ) * Complex.sqrt r := by
+  rw [algHom_algebraMap_eq, negSqrtEmbedding_omega]
+  push_cast
+  ring
 
 /-- **The coordinate bound on `ℤ[√r]`.** For an integer `r`, every `ℚ`-algebra map
 `σ : QuadraticAlgebra ℚ r 0 → ℂ` and every `z = u + vω` in the presented order

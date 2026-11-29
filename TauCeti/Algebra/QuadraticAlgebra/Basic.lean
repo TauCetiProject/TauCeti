@@ -14,6 +14,9 @@ import Mathlib.Algebra.Ring.Parity
 For the quadratic algebra `R[√r]` over any commutative semiring, powers of the generator
 alternate between scalars at even exponents and scalar multiples of the generator at odd
 exponents. These formulas include exponent zero and do not require finite-field hypotheses.
+
+Over any semiring `R` and arbitrary parameters `a b : R`, `QuadraticAlgebra.famCoords` bundles
+the `R`-linear coordinate equivalence `(κ → QuadraticAlgebra R a b) ≃ₗ[R] (κ × Fin 2 → R)`.
 -/
 
 public section
@@ -32,5 +35,35 @@ theorem omega_pow_of_even {R : Type*} [CommSemiring R] {r : R} {n : ℕ} (hn : E
     (ω : QuadraticAlgebra R r 0) ^ n = algebraMap R _ (r ^ (n / 2)) := by
   conv_lhs => rw [← Nat.two_mul_div_two_of_even hn]
   rw [pow_mul, sq, omega_mul_omega_eq_algebraMap, map_zero, zero_mul, add_zero, ← map_pow]
+
+/-- Bundled `R`-linear coordinate equivalence
+`(κ → QuadraticAlgebra R a b) ≃ₗ[R] (κ × Fin 2 → R)`, sending `v` to `(k, 0) ↦ (v k).re` and
+`(k, 1) ↦ (v k).im`, with inverse `f ↦ fun k ↦ ⟨f (k, 0), f (k, 1)⟩`. -/
+def famCoords {R : Type*} [Semiring R] (a b : R) (κ : Type*) :
+    (κ → QuadraticAlgebra R a b) ≃ₗ[R] (κ × Fin 2 → R) :=
+  (LinearEquiv.piCongrRight fun _ : κ ↦ QuadraticAlgebra.linearEquivTuple a b).trans
+    (LinearEquiv.curry R R κ (Fin 2)).symm
+
+/-- First-coordinate extraction of `QuadraticAlgebra.famCoords`. -/
+@[simp]
+theorem famCoords_zero {R : Type*} [Semiring R] {a b : R} {κ : Type*}
+    (v : κ → QuadraticAlgebra R a b) (k : κ) :
+    famCoords a b κ v (k, 0) = (v k).re := by
+  simp [famCoords, linearEquivTuple_apply]
+
+/-- Second-coordinate extraction of `QuadraticAlgebra.famCoords`. -/
+@[simp]
+theorem famCoords_one {R : Type*} [Semiring R] {a b : R} {κ : Type*}
+    (v : κ → QuadraticAlgebra R a b) (k : κ) :
+    famCoords a b κ v (k, 1) = (v k).im := by
+  simp [famCoords, linearEquivTuple_apply]
+
+/-- Reconstruction of a `QuadraticAlgebra R a b`-tuple from its coordinates under
+`(QuadraticAlgebra.famCoords a b κ).symm`. -/
+@[simp]
+theorem famCoords_symm_apply {R : Type*} [Semiring R] (a b : R) {κ : Type*}
+    (f : κ × Fin 2 → R) (k : κ) :
+    (famCoords a b κ).symm f k = ⟨f (k, 0), f (k, 1)⟩ := by
+  simp [famCoords, linearEquivTuple_symm_apply]
 
 end QuadraticAlgebra

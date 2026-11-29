@@ -58,7 +58,8 @@ theorem neg_one_pow_add_mul_neg_one_pow (m i : ℕ) : (-1 : α) ^ (m + i) * (-1)
 /-- When `m ≤ h`, the signs `(-1)^{m + h}` and `(-1)^{h - m}` agree, since the exponents differ
 by `2 * m`. -/
 theorem neg_one_pow_add_eq_sub {m h : ℕ} (hm : m ≤ h) : (-1 : α) ^ (m + h) = (-1) ^ (h - m) := by
-  rw [show m + h = (h - m) + 2 * m by omega, neg_one_pow_add_two_mul]
+  have hexp : m + h = (h - m) + 2 * m := by omega
+  rw [hexp, neg_one_pow_add_two_mul]
 
 /-- A power of `-1` moves to the front past any element:
 `z * ((-1)^n * w) = (-1)^n * (z * w)`. -/

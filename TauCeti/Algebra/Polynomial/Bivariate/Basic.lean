@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Bivariate
+public import Mathlib.Algebra.Polynomial.OfFn
 public import Mathlib.Algebra.Polynomial.Taylor
 
 /-!
@@ -16,10 +17,15 @@ of its coefficients, read at `y`. The bivariate-to-multivariate equivalence also
 with coefficient maps, evaluation, and total-degree bounds. The coefficients of `f(X + Y)` are
 binomial multiples of those of `f`.
 
-This file also provides coefficient and natural-degree formulas for `Bivariate.swap`.
+This file also provides coefficient and natural-degree formulas for `Bivariate.swap`, and a
+rectangular coefficient-table constructor `Polynomial.Bivariate.ofFn` via nested `Polynomial.ofFn`.
 
 ## Main results
 
+* `Polynomial.Bivariate.ofFn`: construct a bivariate polynomial `R[X][Y]` from a rectangular
+  coefficient table `Fin m × Fin n → R`, with coefficient recovery
+  `Polynomial.Bivariate.coeff_coeff_ofFn_of_lt` and natural-degree bounds
+  `Polynomial.Bivariate.natDegree_ofFn_le` and `Polynomial.Bivariate.natDegree_coeff_ofFn_le`.
 * `Polynomial.aevalAeval_eq_eval₂`: `φ(x, y) = eval₂ (aeval x) y φ`.
 * `Polynomial.Bivariate.eval_equivMvPolynomial`: evaluating `equivMvPolynomial R F` at `v`
   evaluates `F` at `(v 0, v 1)` via `Polynomial.evalEval`.
@@ -41,6 +47,82 @@ public section
 open scoped Polynomial.Bivariate
 
 namespace Polynomial
+
+/-- Construct a bivariate polynomial `R[X][Y]` from a rectangular coefficient table
+`Fin m × Fin n → R` via nested `Polynomial.ofFn`. -/
+@[expose] noncomputable def Bivariate.ofFn {R : Type*} [Semiring R] [DecidableEq R] (m n : ℕ) :
+    (Fin m × Fin n → R) →ₗ[R] R[X][Y] where
+  toFun c := Polynomial.ofFn m fun r ↦ Polynomial.ofFn n fun s ↦ c (r, s)
+  map_add' c₁ c₂ := by
+    have h : (fun r ↦ Polynomial.ofFn n fun s ↦ (c₁ + c₂) (r, s)) =
+        (fun r ↦ Polynomial.ofFn n fun s ↦ c₁ (r, s)) +
+          (fun r ↦ Polynomial.ofFn n fun s ↦ c₂ (r, s)) :=
+      _root_.funext fun r ↦ (Polynomial.ofFn n).map_add _ _
+    rw [h, map_add]
+  map_smul' a c := by
+    have h : (fun r ↦ Polynomial.ofFn n fun s ↦ (a • c) (r, s)) =
+        fun r ↦ a • Polynomial.ofFn n fun s ↦ c (r, s) :=
+      _root_.funext fun r ↦ (Polynomial.ofFn n).map_smul a (fun s ↦ c (r, s))
+    rw [h, RingHom.id_apply]
+    ext i j
+    by_cases hi : i < m
+    · simp [ofFn_coeff_eq_val_of_lt _ hi]
+    · simp [ofFn_coeff_eq_zero_of_ge _ (Nat.le_of_not_lt hi)]
+
+/-- Evaluating `Polynomial.Bivariate.ofFn` unfolds to nested `Polynomial.ofFn`. -/
+theorem Bivariate.ofFn_apply {R : Type*} [Semiring R] [DecidableEq R] (m n : ℕ)
+    (c : Fin m × Fin n → R) :
+    Bivariate.ofFn m n c = Polynomial.ofFn m fun r ↦ Polynomial.ofFn n fun s ↦ c (r, s) :=
+  rfl
+
+/-- Coefficient recovery for `Polynomial.Bivariate.ofFn` within the bounding rectangle `m × n`. -/
+theorem Bivariate.coeff_coeff_ofFn_of_lt {R : Type*} [Semiring R] [DecidableEq R] (m n : ℕ)
+    (c : Fin m × Fin n → R) {i j : ℕ} (hi : i < m) (hj : j < n) :
+    ((Bivariate.ofFn m n c).coeff i).coeff j = c (⟨i, hi⟩, ⟨j, hj⟩) := by
+  rw [Bivariate.ofFn_apply, ofFn_coeff_eq_val_of_lt _ hi, ofFn_coeff_eq_val_of_lt _ hj]
+
+/-- Coefficient vanishing for `Polynomial.Bivariate.ofFn` when the outer index is at least `m`. -/
+theorem Bivariate.coeff_ofFn_eq_zero_of_ge {R : Type*} [Semiring R] [DecidableEq R] (m n : ℕ)
+    (c : Fin m × Fin n → R) {i : ℕ} (hi : m ≤ i) :
+    (Bivariate.ofFn m n c).coeff i = 0 := by
+  rw [Bivariate.ofFn_apply, ofFn_coeff_eq_zero_of_ge _ hi]
+
+/-- Coefficient vanishing for `Polynomial.Bivariate.ofFn` when the inner index is at least `n`. -/
+theorem Bivariate.coeff_coeff_ofFn_eq_zero_of_ge {R : Type*} [Semiring R] [DecidableEq R]
+    (m n : ℕ) (c : Fin m × Fin n → R) (i : ℕ) {j : ℕ} (hj : n ≤ j) :
+    ((Bivariate.ofFn m n c).coeff i).coeff j = 0 := by
+  by_cases hi : i < m
+  · rw [Bivariate.ofFn_apply, ofFn_coeff_eq_val_of_lt _ hi, ofFn_coeff_eq_zero_of_ge _ hj]
+  · rw [Bivariate.coeff_ofFn_eq_zero_of_ge m n c (Nat.le_of_not_lt hi), coeff_zero]
+
+/-- Outer natural-degree bound `(Bivariate.ofFn m n c).natDegree ≤ m - 1`. -/
+theorem Bivariate.natDegree_ofFn_le {R : Type*} [Semiring R] [DecidableEq R] (m n : ℕ)
+    (c : Fin m × Fin n → R) :
+    (Bivariate.ofFn m n c).natDegree ≤ m - 1 := by
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · simp [Bivariate.ofFn_apply, ofFn_zero']
+  · exact Nat.le_sub_one_of_lt (ofFn_natDegree_lt hm _)
+
+/-- Inner coefficient natural-degree bound `((Bivariate.ofFn m n c).coeff i).natDegree ≤ n - 1`. -/
+theorem Bivariate.natDegree_coeff_ofFn_le {R : Type*} [Semiring R] [DecidableEq R] (m n : ℕ)
+    (c : Fin m × Fin n → R) (i : ℕ) :
+    ((Bivariate.ofFn m n c).coeff i).natDegree ≤ n - 1 := by
+  by_cases hi : i < m
+  · rw [Bivariate.ofFn_apply, ofFn_coeff_eq_val_of_lt _ hi]
+    rcases Nat.eq_zero_or_pos n with rfl | hn
+    · simp [ofFn_zero']
+    · exact Nat.le_sub_one_of_lt (ofFn_natDegree_lt hn _)
+  · rw [Bivariate.coeff_ofFn_eq_zero_of_ge m n c (Nat.le_of_not_lt hi), natDegree_zero]
+    exact Nat.zero_le _
+
+/-- Double monomial sum expansion of `Polynomial.Bivariate.ofFn`. -/
+theorem Bivariate.ofFn_eq_sum_monomial {R : Type*} [Semiring R] [DecidableEq R] (m n : ℕ)
+    (c : Fin m × Fin n → R) :
+    Bivariate.ofFn m n c =
+      ∑ r : Fin m, ∑ s : Fin n, monomial r.val (monomial s.val (c (r, s))) := by
+  rw [Bivariate.ofFn_apply, Polynomial.ofFn_eq_sum_monomial]
+  refine Finset.sum_congr rfl fun r _ ↦ ?_
+  rw [Polynomial.ofFn_eq_sum_monomial, map_sum]
 
 /-- Evaluating a bivariate polynomial at `(x, y)` evaluates its coefficients at `x` and the
 resulting polynomial at `y`. -/
