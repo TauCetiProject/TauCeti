@@ -146,26 +146,6 @@ private theorem contDiffOn_cutoffTransform {f : P → ℂ → F} {s : Set P} (hs
   contDiffOn_integral_sub_inv_smul_with_param hs hχc.isCompact
     (fun p _ _ hz ↦ cutoffFamily_eq_zero f p hz) (contDiffOn_cutoffFamily hs hU hχ hχU hf)
 
-/-- Off the closed support of `χ`, the cut-off transform is holomorphic in the plane variable. -/
-private theorem differentiableOn_cutoffTransform_compl_tsupport {f : P → ℂ → F} {s : Set P}
-    (hs : IsOpen s) (hU : IsOpen U) (hχ : ContDiff ℝ n χ) (hχc : HasCompactSupport χ)
-    (hχU : tsupport χ ⊆ U) (hf : ContDiffOn ℝ n ↿f (s ×ˢ U)) {p : P} (hp : p ∈ s) :
-    DifferentiableOn ℂ (cutoffTransform χ f p) (tsupport χ)ᶜ := by
-  have hcont : Continuous (cutoffFamily χ f p) :=
-    ((contDiffOn_cutoffFamily hs hU hχ hχU hf).comp_contDiff (contDiff_const.prodMk contDiff_id)
-      fun z ↦ mk_mem_prod hp (mem_univ z)).continuous
-  have hsupp : HasCompactSupport (cutoffFamily χ f p) :=
-    .intro hχc.isCompact fun z hz ↦ cutoffFamily_eq_zero f p hz
-  have hts : tsupport (cutoffFamily χ f p) ⊆ tsupport χ :=
-    closure_minimal (fun z hz ↦ subset_tsupport χ fun h0 ↦ hz (by simp [cutoffFamily, h0]))
-      (isClosed_tsupport χ)
-  have hhol := ((differentiableOn_cauchyTransform_compl_tsupport
-    (hcont.integrable_of_hasCompactSupport hsupp)).mono (compl_subset_compl.2 hts)).const_smul
-      (π : ℂ)
-  refine hhol.congr fun w _ ↦ ?_
-  simp only [cutoffTransform, Pi.smul_apply, cauchyTransform_apply, smul_smul,
-    mul_inv_cancel₀ (ofReal_ne_zero.mpr Real.pi_ne_zero), one_smul]
-
 variable [CompleteSpace F]
 
 /-- The cut-off transform solves `bar∂ u = χ f`. -/
@@ -230,9 +210,18 @@ theorem exists_contDiffOn_conjWirtingerDeriv_apply_one_eq_smul_with_holomorphic_
       (∀ x ∈ s, ∀ w, conjWirtingerDeriv (u x) w 1 = (χ w : ℂ) • f x w) ∧
       (∀ x ∈ s, DifferentiableOn ℂ (u x) (tsupport χ)ᶜ) ∧
       ∀ x ∈ s, ∀ w, DifferentiableAt ℂ (fun q ↦ u (x.1, q) w) x.2 := by
-  refine ⟨cutoffTransform χ f, contDiffOn_cutoffTransform hs hU hχ hχc hχU hf,
-    fun _ hx w ↦ conjWirtingerDeriv_cutoffTransform hn hs hU hχ hχc hχU hf hx w,
-    fun _ hx ↦ differentiableOn_cutoffTransform_compl_tsupport hs hU hχ hχc hχU hf hx, ?_⟩
+  have hcd := contDiffOn_cutoffTransform hs hU hχ hχc hχU hf
+  have hdbar {x : P × Q} (hx : x ∈ s) (w : ℂ) :
+      conjWirtingerDeriv (cutoffTransform χ f x) w 1 = (χ w : ℂ) • f x w :=
+    conjWirtingerDeriv_cutoffTransform hn hs hU hχ hχc hχU hf hx w
+  refine ⟨cutoffTransform χ f, hcd, fun _ hx w ↦ hdbar hx w, fun x hx w hw ↦ ?_, ?_⟩
+  · have hdiff : DifferentiableAt ℝ (cutoffTransform χ f x) w :=
+      ((hcd.contDiffAt ((hs.prod isOpen_univ).mem_nhds ⟨hx, mem_univ w⟩)).comp w
+        (contDiffAt_const.prodMk contDiffAt_id)).differentiableAt
+        (by exact_mod_cast (zero_lt_one.trans_le hn).ne')
+    refine ((differentiableAt_iff_conjWirtingerDeriv_apply_one_eq_zero hdiff).2
+      ?_).differentiableWithinAt
+    simp [hdbar hx w, image_eq_zero_of_notMem_tsupport hw]
   -- Freeze the smooth parameter `p` and apply the holomorphic statement to the slice.
   rintro ⟨p, q⟩ hx w
   have hι : ContDiff ℝ n fun y : Q × ℂ ↦ ((p, y.1), y.2) :=

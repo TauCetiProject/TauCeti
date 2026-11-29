@@ -14,6 +14,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.RestrictScalars
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.Calculus.ParametricFDeriv
+import TauCeti.Analysis.Calculus.SmoothSeries
 import TauCeti.Analysis.Complex.Parameter.Deriv
 
 /-!
@@ -49,9 +50,13 @@ derivative at a time: the derivative of `(x, z) ↦ ∂ₓʲ H (x, z)` consists 
 parameter derivatives of `∂_z H` on `closedBall z (r / 2)` by `2 / r` times those of `H` on
 `closedBall z r`.
 
-Such bounds give convergence of all derivatives of series of holomorphic corrections with
-parameters, as in the construction of solutions of the inhomogeneous Cauchy–Riemann equation
-depending smoothly or holomorphically on parameters by exhaustion.
+When `G` is complete, these mixed-derivative Cauchy bounds yield joint `C^N` smoothness of a
+series `∑' i, H i` on `W ×ˢ ball z₀ r` (where `closedBall z₀ (2 * r) ⊆ V`) from eventual
+(`Filter.cofinite`) slice holomorphy on `V` and per-order eventual summable bounds on parameter
+derivatives on `W ×ˢ closedBall z₀ (2 * r)`
+(`TauCeti.contDiffOn_tsum_of_eventually_norm_iteratedFDeriv_partial_le`), as used in constructing
+solutions of the inhomogeneous Cauchy–Riemann equation depending smoothly or holomorphically on
+parameters by exhaustion.
 
 ## References
 
@@ -383,3 +388,49 @@ theorem norm_iteratedFDeriv_le_of_norm_iteratedFDeriv_partial_le {m : ℕ}
   rwa [e, LinearIsometryEquiv.norm_iteratedFDeriv_comp_left] at h
 
 end ContDiffOn
+
+namespace TauCeti
+
+/-- **Local smoothness of a series from parameter-derivative bounds and eventual holomorphy.**
+Let `H : α → X × ℂ → G` be a family of `C^N` functions on an open product `W ×ˢ V` into a
+complex Banach space `G`, where `W ⊆ X` and `V ⊆ ℂ` are open and `closedBall z₀ (2 * r) ⊆ V` with
+`0 < r`. Suppose that for cofinitely many `i`, slices `z ↦ H i (x, z)` are holomorphic on `V` for
+all `x ∈ W`, and that for each finite order `k ≤ N`, cofinitely many terms have their `k`-th
+parameter derivatives uniformly bounded on `W ×ˢ closedBall z₀ (2 * r)` by a summable weight `v k`.
+Then `∑' i, H i` is `C^N` on `W ×ˢ ball z₀ r`. -/
+theorem contDiffOn_tsum_of_eventually_norm_iteratedFDeriv_partial_le
+    {α X G : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup G]
+    [NormedSpace ℂ G] [CompleteSpace G] {N : ℕ∞} {W : Set X} {V : Set ℂ}
+    {H : α → X × ℂ → G} {v : ℕ → α → ℝ} {z₀ : ℂ} {r : ℝ}
+    (hW : IsOpen W) (hV : IsOpen V) (hr : 0 < r) (hball : closedBall z₀ (2 * r) ⊆ V)
+    (hH : ∀ i, ContDiffOn ℝ N (H i) (W ×ˢ V))
+    (hhol : ∀ᶠ i in Filter.cofinite, ∀ x ∈ W, DifferentiableOn ℂ (fun z ↦ H i (x, z)) V)
+    (hv : ∀ k : ℕ, (k : ℕ∞) ≤ N → Summable (v k))
+    (hB : ∀ k : ℕ, (k : ℕ∞) ≤ N →
+      ∀ᶠ i in Filter.cofinite, ∀ x ∈ W, ∀ w ∈ closedBall z₀ (2 * r),
+        ‖iteratedFDeriv ℝ k (fun y ↦ H i (y, w)) x‖ ≤ v k i) :
+    ContDiffOn ℝ N (fun p : X × ℂ ↦ ∑' i, H i p) (W ×ˢ ball z₀ r) := by
+  rcases W.eq_empty_or_nonempty with rfl | ⟨x₀, hx₀⟩
+  · simp
+  have hsub : W ×ˢ ball z₀ r ⊆ W ×ˢ V := prod_mono Subset.rfl
+    (ball_subset_closedBall.trans ((closedBall_subset_closedBall (by linarith)).trans hball))
+  refine contDiffOn_tsum_of_eventually (hW.prod isOpen_ball) (fun i ↦ (hH i).mono hsub)
+    (v := fun k i ↦ (1 + (2 : ℝ) ^ k / r) ^ k * ∑ l ∈ Finset.range (k + 1), v l i)
+    (fun k hk ↦ (summable_sum fun l hl ↦
+      hv l ((Nat.cast_le.2 (Nat.le_of_lt_succ (Finset.mem_range.1 hl))).trans hk)).mul_left _)
+    fun k hk ↦ ?_
+  have hBall : ∀ᶠ i in Filter.cofinite, ∀ l ∈ Finset.range (k + 1),
+      ∀ x ∈ W, ∀ w ∈ closedBall z₀ (2 * r), ‖iteratedFDeriv ℝ l (fun y ↦ H i (y, w)) x‖ ≤ v l i :=
+    (eventually_all_finset _).2 fun l hl ↦
+      hB l ((Nat.cast_le.2 (Nat.le_of_lt_succ (Finset.mem_range.1 hl))).trans hk)
+  filter_upwards [hhol, hBall] with i hi_hol hi_bd p hp
+  have hv_nonneg : ∀ l ∈ Finset.range (k + 1), 0 ≤ v l i := fun l hl ↦
+    (norm_nonneg _).trans (hi_bd l hl x₀ hx₀ z₀ (mem_closedBall_self (by positivity)))
+  have hsub_r : closedBall p.2 r ⊆ closedBall z₀ (2 * r) :=
+    closedBall_subset_closedBall' (by linarith [mem_ball.1 hp.2])
+  refine ((hH i).of_le (mod_cast hk)).norm_iteratedFDeriv_le_of_norm_iteratedFDeriv_partial_le
+    hW hV hi_hol hp.1 hr (hsub_r.trans hball) fun l hl w hw ↦ ?_
+  have hl' : l ∈ Finset.range (k + 1) := Finset.mem_range.2 (Nat.lt_succ_of_le hl)
+  exact (hi_bd l hl' p.1 hp.1 w (hsub_r hw)).trans (Finset.single_le_sum hv_nonneg hl')
+
+end TauCeti

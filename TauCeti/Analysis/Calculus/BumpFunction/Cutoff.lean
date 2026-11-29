@@ -527,11 +527,12 @@ private theorem exists_cutoffs_shift [NormedSpace ℝ E] {L V : ℕ → Set E} {
     (heta : ∀ n, ContDiff ℝ ∞ (eta n)) (heta_range : ∀ n, range (eta n) ⊆ Icc 0 1)
     (heta_one : ∀ n, L n ⊆ interior (eta n ⁻¹' {1})) (heta_cpt : ∀ n, HasCompactSupport (eta n))
     (heta_ts : ∀ n, tsupport (eta n) ⊆ V (n + 1)) (hLmono : Monotone L) :
-    ∃ eta' : ℕ → E → ℝ, eta' 0 = 0 ∧ (∀ n, ContDiff ℝ ∞ (eta' n)) ∧
+    ∃ eta' : ℕ → E → ℝ, eta' 0 = 0 ∧ (∀ n, eta' (n + 1) = eta n) ∧
+      (∀ n, ContDiff ℝ ∞ (eta' n)) ∧
       (∀ n, HasCompactSupport (eta' n)) ∧ (∀ n x, eta' n x ∈ Icc (0 : ℝ) 1) ∧
       (∀ n, tsupport (eta' n) ⊆ V n) ∧ ∀ m n, m < n → L m ⊆ interior (eta' n ⁻¹' {1}) := by
-  refine ⟨fun n => Nat.casesOn n 0 eta, rfl, fun n => ?_, fun n => ?_, fun n x => ?_,
-    fun n => ?_, fun m n hmn => ?_⟩
+  refine ⟨fun n => Nat.casesOn n 0 eta, rfl, fun _ => rfl, fun n => ?_, fun n => ?_,
+    fun n x => ?_, fun n => ?_, fun m n hmn => ?_⟩
   · cases n
     exacts [contDiff_const, heta _]
   · cases n
@@ -634,7 +635,7 @@ theorem _root_.IsOpen.exists_contDiff_decomposition_cutoff [NormedSpace ℝ E]
   choose eta heta heta_range heta_one heta_cpt heta_ts using K.exists_contDiff_cutoff
   -- `eta' (n + 1) = eta n` is a cutoff for `L n`; prepending `eta' 0 = 0` makes the
   -- differences `zeta j = eta' (j + 1) - eta' j` telescope to `eta' N`.
-  obtain ⟨eta', heta'0, heta'_smooth, heta'_cpt, heta'_range, heta'_ts, heta'_one⟩ :=
+  obtain ⟨eta', heta'0, -, heta'_smooth, heta'_cpt, heta'_range, heta'_ts, heta'_one⟩ :=
     exists_cutoffs_shift (L := L) (V := V) heta heta_range heta_one heta_cpt heta_ts hLmono
   obtain ⟨zeta, hzeta_smooth, hzeta_cpt, hU, hzeta_nonneg, hsum⟩ :=
     exists_telescoping_cutoff_differences hL0 hVL heta'0 heta'_smooth heta'_cpt
@@ -677,23 +678,28 @@ theorem exists_contDiff_shell_cutoffs [NormedSpace ℝ E] [FiniteDimensional ℝ
     (hC_cpt n).exists_contDiff_cutoff isOpen_interior (hC_step n)
   let L : ℕ → Set E := fun | 0 => ∅ | k + 1 => C k
   let V : ℕ → Set E := fun | 0 => ∅ | k + 1 => interior (C k)
-  let eta' : ℕ → E → ℝ := fun | 0 | 1 => 0 | k + 2 => ψ k
+  let eta : ℕ → E → ℝ := fun | 0 => 0 | k + 1 => ψ k
+  have hL_mono : Monotone L := monotone_nat_of_le_succ fun
+    | 0 => empty_subset _
+    | k + 1 => hC_mono k.le_succ
+  obtain ⟨eta', heta'0, heta'succ, heta'_cd, heta'_cpt, heta'_range, heta'_ts, heta'_one⟩ :=
+    exists_cutoffs_shift (L := L) (V := V) (eta := eta)
+      (fun | 0 => contDiff_const | k + 1 => hψ_cd k)
+      (fun | 0 => by simp [eta] | k + 1 => hψ_range k)
+      (fun | 0 => empty_subset _ | k + 1 => hψ_one k)
+      (fun | 0 => HasCompactSupport.zero | k + 1 => hψ_cpt k)
+      (fun | 0 => by simp [eta] | k + 1 => hψ_ts k) hL_mono
   obtain ⟨zeta, hzeta_cd, hzeta_cpt, hzeta_ts, hzeta_nn, hsum⟩ :=
-    exists_telescoping_cutoff_differences (L := L) (V := V) (eta' := eta') rfl
+    exists_telescoping_cutoff_differences (L := L) (V := V) rfl
       (fun | 0 => Subset.rfl | _ + 1 => interior_subset)
-      rfl (fun | 0 | 1 => contDiff_const | k + 2 => hψ_cd k)
-      (fun | 0 | 1 => HasCompactSupport.zero | k + 2 => hψ_cpt k)
-      (fun | 0 | 1 => fun _ ↦ by simp [eta'] | k + 2 => fun x ↦ hψ_range k (mem_range_self x))
-      (fun | 0 | 1 => by simp [eta'] | k + 2 => hψ_ts k)
-      (fun | 0, _, _ => empty_subset _
-           | a + 1, b + 2, hab => (hC_mono (by omega)).trans (hψ_one b))
+      heta'0 heta'_cd heta'_cpt heta'_range heta'_ts heta'_one
   refine ⟨fun j ↦ zeta (j + 1), fun j ↦ hzeta_cd (j + 1), fun j ↦ hzeta_cpt (j + 1),
     fun j x ↦ hzeta_nn (j + 1) x, fun j ↦ (hzeta_ts (j + 1)).trans sdiff_subset,
     fun j z hz hzt ↦ (hzeta_ts (j + 2) hzt).2 hz, fun m z hz ↦ ?_⟩
-  have hz0 : zeta 0 z = 0 := by simpa [eta'] using hsum 1 z
+  have hz0 : zeta 0 z = 0 := by simpa [heta'succ, eta] using hsum 1 z
   have hsm := hsum (m + 2) z
-  rw [Finset.sum_range_succ', hz0, add_zero] at hsm
-  simpa [hsm, eta'] using interior_subset (hψ_one m hz)
+  rw [Finset.sum_range_succ', hz0, add_zero, heta'succ] at hsm
+  simpa [hsm, eta] using interior_subset (hψ_one m hz)
 
 open Filter in
 /-- **The integer translates of a compactly supported map are locally finite.** Near any point,

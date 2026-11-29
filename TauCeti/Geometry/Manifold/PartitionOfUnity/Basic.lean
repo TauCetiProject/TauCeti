@@ -25,8 +25,9 @@ Second, gluing local smooth maps `g i : N → F` on another manifold `N` along a
 `π : N → M` (for example, a product projection `(P × E) × ℂ → P`) produces the locally finite sum
 `y ↦ ∑ᶠ i, ρ i (π y) • g i y`. `SmoothPartitionOfUnity.contMDiffAt_finsum_comp` proves that this
 pulled-back sum is `C^n` at `y₀ : N` whenever `π` is `C^n` at `y₀` and every `g i` with
-`π y₀ ∈ tsupport (ρ i)` is `C^n` at `y₀`. Unlike Mathlib's global `_root_.contMDiffAt_finsum`,
-this requires only local regularity of `π` at `y₀` rather than global continuity of `π`.
+`π y₀ ∈ tsupport (ρ i)` is `C^n` at `y₀`. Unlike Mathlib's `_root_.contMDiffAt_finsum`, which
+takes local finiteness of the family on the ambient space `N`, this lemma establishes a finite
+representation near `y₀` directly from continuity of `π` at `y₀`.
 
 ## Main results
 
@@ -78,8 +79,8 @@ theorem contMDiffAt_finsum_comp {ι E H M E' H' N F : Type*} {n : ℕ∞}
     (hπ : ContMDiffAt J I n π y₀)
     (hg : ∀ i, π y₀ ∈ tsupport (ρ i) → ContMDiffAt J 𝓘(ℝ, F) n (g i) y₀) :
     ContMDiffAt J 𝓘(ℝ, F) n (fun y ↦ ∑ᶠ i, ρ i (π y) • g i y) y₀ := by
-  -- `_root_.contMDiffAt_finsum` requires global `LocallyFinite` on `N` (hence global continuity
-  -- of `π`), whereas `hπ.continuousAt` with `eventually_finsupport_subset` is purely local.
+  -- `_root_.contMDiffAt_finsum` takes `LocallyFinite` on the ambient space `N`, whereas
+  -- `hπ.continuousAt` with `eventually_finsupport_subset` gives a finite representation near `y₀`.
   have hloc : (fun y ↦ ∑ᶠ i, ρ i (π y) • g i y) =ᶠ[𝓝 y₀]
       fun y ↦ ∑ i ∈ ρ.fintsupport (π y₀), ρ i (π y) • g i y := by
     filter_upwards [hπ.continuousAt.eventually (ρ.eventually_finsupport_subset (π y₀))] with y hy

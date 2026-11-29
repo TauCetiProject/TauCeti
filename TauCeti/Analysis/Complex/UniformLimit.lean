@@ -39,6 +39,8 @@ produced by Montel's theorem in several variables.
   complex normed space, a locally uniform limit of holomorphic maps on an open set is holomorphic.
 * `TauCeti.tsum_eqOn_sum_add_tail_and_differentiableOn`: splitting a uniformly bounded series
   with holomorphic tail terms into a finite prefix plus a holomorphic tail on an open set.
+* `TauCeti.differentiableOn_tsum_of_eventually`: holomorphy on an open set of a series of
+  holomorphic maps with eventual (`Filter.cofinite`) uniform summable bounds.
 * `IsOpen.exists_differentiableOn_eqOn_add_tsum`: the telescoping step in exhaustion proofs of
   the `\bar∂`-lemma. Local solutions `h k` whose consecutive differences are holomorphic on an open
   set `U`, corrected by holomorphic approximations `P k` of these differences, converge to a
@@ -157,6 +159,29 @@ theorem tsum_eqOn_sum_add_tail_and_differentiableOn [CompleteSpace E]
     exact (hs_y.sum_add_tsum_nat_add N).symm
   · exact (tendstoUniformlyOn_tsum hr hbd).differentiableOn
       (.of_forall fun _ ↦ DifferentiableOn.fun_sum fun j _ ↦ hhol j) hU
+
+/-- **Holomorphy of a series with eventual uniform summable bounds.** A series `∑' i, g i` of
+holomorphic maps on an open set `U` of a complex normed space, with values in a complex Banach
+space `E`, whose terms are bounded uniformly on `U` by a summable sequence `r` outside a finite set
+of indices, is holomorphic on `U`. -/
+theorem differentiableOn_tsum_of_eventually [CompleteSpace E] {α : Type*} {g : α → V → E}
+    {U : Set V} (hU : IsOpen U) {r : α → ℝ} (hr : Summable r)
+    (hhol : ∀ i, DifferentiableOn ℂ (g i) U)
+    (hbd : ∀ᶠ i in Filter.cofinite, ∀ y ∈ U, ‖g i y‖ ≤ r i) :
+    DifferentiableOn ℂ (fun y ↦ ∑' i, g i y) U := by
+  classical
+  let T : Finset α := (eventually_cofinite.1 hbd).toFinset
+  have htail_bd : ∀ i : { i // i ∉ T }, ∀ y ∈ U, ‖g i.val y‖ ≤ r i.val := fun i ↦
+    not_not.mp (mt (eventually_cofinite.1 hbd).mem_toFinset.2 i.property)
+  have hsplit : EqOn (fun y ↦ ∑' i, g i y)
+      (fun y ↦ ∑ i ∈ T, g i y + ∑' i : { i // i ∉ T }, g i.val y) U := fun y hy ↦ by
+    refine (Summable.sum_add_tsum_subtype_compl (.of_norm_bounded_eventually hr ?_) T).symm
+    filter_upwards [hbd] with i hi
+    exact hi y hy
+  have htail : DifferentiableOn ℂ (fun y ↦ ∑' i : { i // i ∉ T }, g i.val y) U :=
+    (tendstoUniformlyOn_tsum (hr.subtype _) htail_bd).differentiableOn
+      (.of_forall fun _ ↦ DifferentiableOn.fun_sum fun i _ ↦ hhol i.val) hU
+  exact ((DifferentiableOn.fun_sum fun i _ ↦ hhol i).add htail).congr fun y hy ↦ hsplit hy
 
 /-- **Telescoping step.** If consecutive differences `h (k + 1) - h k`, from the `m`-th on, are
 holomorphic on an open set `U` of a complex normed space and are approximated within `2⁻ᵏ` on `U`

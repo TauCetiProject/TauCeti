@@ -101,11 +101,11 @@ theorem exists_mem_interior_exhaustion_pair {X Y : Type*} [TopologicalSpace X]
     ∃ m : ℕ, x₀ ∈ interior (D (m + 1)) ∧ y₀ ∈ interior (C (m + 1)) := by
   have hD_mono : Monotone D := monotone_nat_of_le_succ fun j ↦ (hD_step j).trans interior_subset
   have hC_mono : Monotone C := monotone_nat_of_le_succ fun j ↦ (hC_step j).trans interior_subset
-  obtain ⟨m₁, hm₁⟩ := mem_iUnion.1 (hD_uni.symm ▸ hx₀)
-  obtain ⟨m₂, hm₂⟩ := mem_iUnion.1 (hC_uni.symm ▸ hy₀)
-  refine ⟨max m₁ m₂, ?_, ?_⟩
-  · exact hD_step _ (hD_mono (le_max_left m₁ m₂) hm₁)
-  · exact hC_step _ (hC_mono (le_max_right m₁ m₂) hm₂)
+  have hmem : (x₀, y₀) ∈ ⋃ j, D j ×ˢ C j := by
+    rw [Set.iUnion_prod_of_monotone hD_mono hC_mono, hD_uni, hC_uni]
+    exact ⟨hx₀, hy₀⟩
+  obtain ⟨m, hm⟩ := mem_iUnion.1 hmem
+  exact ⟨m, hD_step m hm.1, hC_step m hm.2⟩
 
 end TauCeti
 

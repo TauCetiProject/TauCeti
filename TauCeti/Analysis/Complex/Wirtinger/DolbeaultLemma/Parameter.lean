@@ -10,8 +10,6 @@ import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.ContDiff.Prod
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
-import TauCeti.Analysis.Calculus.SmoothSeries
 import TauCeti.Analysis.Complex.Parameter.MixedDeriv
 import TauCeti.Analysis.Complex.Runge.Operator
 import TauCeti.Analysis.Complex.Runge.Parameter
@@ -46,21 +44,23 @@ The construction follows the Mittag–Leffler / Runge exhaustion scheme:
    `TauCeti.exists_contDiffOn_conjWirtingerDeriv_apply_one_eq_smul_with_holomorphic_param`. Then
    `v j` is jointly smooth on `s ×ˢ univ`, holomorphic in `q`, and for `j ≥ 1` holomorphic in `w`
    off `tsupport (χ j)` (in particular near `C j`).
-3. For `j ≥ 1`, apply the finite-rank Runge approximation operator
+3. For `j ≥ 1`, apply the Runge approximation operator
    (`TauCeti.IsFilledIn.exists_differentiableOn_norm_sub_sum_smul_le`,
    `TauCeti.norm_iteratedFDeriv_sub_sum_smul_le`) on `C j ⊆ Ω` to approximate `v j` by a finite
-   linear combination `a j x w = ∑ i, g i w • v j x (ζ i)` with `g i` holomorphic on `Ω`. Because
-   the nodes `ζ i` and functions `g i` are independent of `(x, F)`, applying the same operator
-   simultaneously shrinks all parameter derivatives
-   `iteratedFDeriv ℝ k (fun x' ↦ (v j - a j) x' w) x` for `k ≤ j` to at most `2⁻ʲ` on `D j ×ˢ C j`,
-   while preserving joint smoothness and `q`-holomorphy and leaving `bar∂_z` unchanged on `Ω`.
+   sampling formula `a j x w = ∑ i, g i w • v j x (ζ i)` with `g i` holomorphic on `Ω` (which has
+   finite rank for scalar inputs). At any fixed relative tolerance, the nodes `ζ i` and coefficient
+   functions `g i` are uniform in the parameter `x` and in the target space; choosing each shell's
+   relative tolerance from a derivative bound `M` on `D j ×ˢ L` simultaneously shrinks all
+   parameter derivatives `iteratedFDeriv ℝ k (fun x' ↦ (v j - a j) x' w) x` for `k ≤ j` to at most
+   `2⁻ʲ` on `D j ×ˢ C j`, while preserving joint smoothness and `q`-holomorphy and leaving `bar∂_z`
+   unchanged on `Ω`.
 4. Put `u 0 = v 0` (i.e. `a 0 = 0`) and `u j = v j - a j` for `j ≥ 1`, and set
-   `U x w = ∑' j, u j x w`. On any local box `ball x₀ ρ ×ˢ ball z₀ r` inside
-   `D (m + 1) ×ˢ interior (C (m + 1))`, the Cauchy bound
-   `ContDiffOn.norm_iteratedFDeriv_le_of_norm_iteratedFDeriv_partial_le`
-   converts the parameter-only bounds on the tail `j ≥ max (m + 1) k` into total `C^k` bounds
-   `(1 + 2^k / r)^k * 2⁻ʲ`, so `TauCeti.contDiffOn_tsum_of_eventually` gives joint smoothness on
-   `s ×ˢ Ω`. Splitting at `m + 1` shows both `bar∂_z U = f` and holomorphy in `q`.
+   `U x w = ∑' j, u j x w`. On any local box `ball x₀ ρ ×ˢ ball z₀ r` with `ball x₀ ρ ⊆ D (m + 1)`
+   and `closedBall z₀ (2 * r) ⊆ interior (C (m + 1))`, the parameter-only bounds on
+   `j ≥ max (m + 1) k` yield joint smoothness on `s ×ˢ Ω` via
+   `TauCeti.contDiffOn_tsum_of_eventually_norm_iteratedFDeriv_partial_le` (through the
+   mixed-derivative Cauchy estimate `(1 + 2^k / r)^k * 2⁻ʲ`). Splitting at `m + 1` shows both
+   `bar∂_z U = f` and holomorphy in `q`.
 
 ## Main results
 
@@ -85,7 +85,7 @@ universe uP uQ uF
 
 namespace TauCeti
 
-/-! ### Finite-rank Runge correction of a single shell -/
+/-! ### Finite-sampling Runge correction of a single shell -/
 
 section RungeCorrection
 
@@ -94,9 +94,11 @@ variable {P : Type uP} [NormedAddCommGroup P] [NormedSpace ℝ P]
   {F : Type uF} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
 
 /-- For any shell cutoff `χ` supported in `Ω` and vanishing near a filled compact `K ⊆ Ω`,
-subtracting a finite-rank Runge approximant from the cut-off Cauchy transform yields a smooth
-`q`-holomorphic solution of `bar∂_z u = χ f` on `s ×ˢ Ω` which is holomorphic in `z` on
-`(tsupport χ)ᶜ ∩ Ω` and has all parameter derivatives up to order `j` bounded by `ε` on `D ×ˢ K`. -/
+subtracting a finite-sampling Runge approximant (finite-rank for scalar inputs, at a relative
+tolerance set using the parameter-derivative bound of the cut-off Cauchy transform) from the
+cut-off Cauchy transform yields a smooth `q`-holomorphic solution of `bar∂_z u = χ f` on `s ×ˢ Ω`
+which is holomorphic in `z` on `(tsupport χ)ᶜ ∩ Ω` and has all parameter derivatives up to order
+`j` bounded by `ε` on `D ×ˢ K`. -/
 private theorem exists_runge_corrected_shell {s : Set (P × Q)} {Ω K : Set ℂ} {D : Set (P × Q)}
     {f : P × Q → ℂ → F} {χ : ℂ → ℝ} (hs : IsOpen s) (hΩ : IsOpen Ω)
     (hD : IsCompact D) (hDs : D ⊆ s) (hK : IsCompact K) (hKΩ : K ⊆ Ω) (hfill : IsFilledIn K Ω)
@@ -116,8 +118,10 @@ private theorem exists_runge_corrected_shell {s : Set (P × Q)} {Ω K : Set ℂ}
   obtain ⟨L, hL, _, hLU, hA⟩ := hfill.exists_differentiableOn_norm_sub_sum_smul_le.{max uP uQ uF}
     hK hKΩ (isClosed_tsupport χ).isOpen_compl hKχ
   obtain ⟨A, hA0, hA_bd⟩ :=
-    (hv_cd.of_le (by simp : (j : WithTop ℕ∞) ≤ ∞)).exists_nonneg_bound_iteratedFDeriv_of_isOpen
-      (hs.prod isOpen_univ) (hD.prod hL) (prod_mono hDs (subset_univ L))
+    ((hv_cd.of_le (by simp : (j : WithTop ℕ∞) ≤ ∞)).comp
+      (ContinuousLinearEquiv.prodComm ℝ ℂ (P × Q)).contDiff.contDiffOn (s := univ ×ˢ s)
+      fun _ ⟨h1, h2⟩ ↦ ⟨h2, h1⟩).exists_nonneg_bound_iteratedFDeriv_uncurry_of_isOpen
+      (f := fun y x ↦ v x y) (isOpen_univ.prod hs) hL hD (prod_mono (subset_univ L) hDs)
   let M : ℝ := A + 1
   have hM0 : 0 < M := by positivity
   obtain ⟨N, ζ, g, hζ, hg, happrox⟩ := hA (div_pos hε hM0)
@@ -133,24 +137,16 @@ private theorem exists_runge_corrected_shell {s : Set (P × Q)} {Ω K : Set ℂ}
   · intro x hx w _
     exact (hv_q x hx w).sub (DifferentiableAt.fun_sum fun i _ ↦ (hv_q x hx (ζ i)).const_smul _)
   · intro x hx w hw
-    have hvd : DifferentiableAt ℝ (v x) w :=
-      (hv_cd.contDiffAt ((hs.prod isOpen_univ).mem_nhds ⟨hx, mem_univ w⟩)).uncurry_left
-        |>.differentiableAt (by simp)
     have had : DifferentiableAt ℂ (a x) w := (ha_hol x).differentiableAt (hΩ.mem_nhds hw)
-    have hsub := congrArg (fun L ↦ L 1) (conjWirtingerDeriv_sub hvd (had.restrictScalars ℝ))
-    have hu_eq : u x = v x - a x := rfl
-    rw [hu_eq]
-    simpa only [had.conjWirtingerDeriv_eq_zero, sub_apply, zero_apply, sub_zero,
-      hv_dbar x hx w] using hsub
+    have hu_eq : u x = fun w' ↦ (-a x) w' + v x w' := by ext w'; simp [u, sub_eq_neg_add]
+    rw [hu_eq, had.neg.conjWirtingerDeriv_add_left, hv_dbar x hx w]
   · exact fun x hx ↦ ((hv_hol x hx).mono inter_subset_left).sub ((ha_hol x).mono inter_subset_right)
   · intro k hk x hx w hw
     have hle := norm_iteratedFDeriv_sub_sum_smul_le (fun f hf B ↦ happrox f B hf) hs
       (isClosed_tsupport χ).isOpen_compl (fun i ↦ hLU (interior_subset (hζ i).1)) hKχ
       (hv_cd.mono (prod_mono Subset.rfl (subset_univ _)))
       (fun x' hx' ↦ hv_hol x' hx') (k := k) (by simp) (hDs hx)
-      (fun y hy ↦ ((hv_cd.contDiffAt ((hs.prod isOpen_univ).mem_nhds
-        ⟨hDs hx, mem_univ y⟩)).norm_iteratedFDeriv_prod_left_le k (by simp)).trans
-        ((hA_bd k hk (x, y) ⟨hx, hy⟩).trans (le_add_of_nonneg_right zero_le_one))) hw
+      (fun y hy ↦ ((hA_bd y hy x hx).2 k hk).trans (le_add_of_nonneg_right zero_le_one)) hw
     rwa [div_mul_cancel₀ _ hM0.ne'] at hle
 
 /-- Assemble the full sequence `u j` of shell solutions along compact exhaustions `D` of `s` and
@@ -209,7 +205,8 @@ variable {P : Type uP} [NormedAddCommGroup P] [NormedSpace ℝ P]
   {F : Type uF} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
 
 /-- Local smoothness of the shell series `U x w = ∑' j, u j x w` on a box
-`ball x₀ ρ ×ˢ ball z₀ r ⊆ D (m + 1) ×ˢ interior (C (m + 1))`. -/
+`ball x₀ ρ ×ˢ ball z₀ r` when `ball x₀ ρ ⊆ D (m + 1)` and
+`closedBall z₀ (2 * r) ⊆ interior (C (m + 1))`. -/
 private theorem contDiffOn_shell_series_box {s : Set (P × Q)} {Ω : Set ℂ}
     {D : ℕ → Set (P × Q)} {C : ℕ → Set ℂ} {u : ℕ → P × Q → ℂ → F}
     (hD_mono : Monotone D) (hC_mono : Monotone C)
@@ -221,30 +218,19 @@ private theorem contDiffOn_shell_series_box {s : Set (P × Q)} {Ω : Set ℂ}
     {m : ℕ} {x₀ : P × Q} {z₀ : ℂ} {ρ r : ℝ} (hr : 0 < r)
     (hball_x : ball x₀ ρ ⊆ D (m + 1)) (hball_z : closedBall z₀ (2 * r) ⊆ interior (C (m + 1))) :
     ContDiffOn ℝ ∞ (fun p : (P × Q) × ℂ ↦ ∑' j, u j p.1 p.2) (ball x₀ ρ ×ˢ ball z₀ r) := by
-  have hbox_sub : ball x₀ ρ ×ˢ ball z₀ r ⊆ s ×ˢ Ω :=
-    prod_mono (hball_x.trans (hD_sub (m + 1)))
-      ((ball_subset_closedBall.trans ((closedBall_subset_closedBall (by linarith)).trans
-        (hball_z.trans interior_subset))).trans (hC_sub (m + 1)))
-  refine contDiffOn_tsum_of_eventually (isOpen_ball.prod isOpen_ball)
-    (fun j ↦ (hu_cd j).mono hbox_sub)
-    (fun k _ ↦ summable_geometric_two.mul_left ((1 + (2 : ℝ) ^ k / r) ^ k))
-    fun k _ ↦ ?_
-  rw [Nat.cofinite_eq_atTop, eventually_atTop]
-  refine ⟨max (m + 1) k, fun j hj p hp ↦ ?_⟩
-  have hjm : m + 1 ≤ j := (le_max_left _ _).trans hj
-  have hjk : k ≤ j := (le_max_right _ _).trans hj
-  have hj1 : 1 ≤ j := le_trans (Nat.succ_le_succ (Nat.zero_le m)) hjm
-  have hsub_z : closedBall p.2 r ⊆ interior (C (m + 1)) :=
-    (closedBall_subset_closedBall' (by linarith [mem_ball.1 hp.2])).trans hball_z
   have hCD : ball x₀ ρ ×ˢ interior (C (m + 1)) ⊆ s ×ˢ Ω :=
     prod_mono (hball_x.trans (hD_sub (m + 1))) (interior_subset.trans (hC_sub (m + 1)))
-  have hhol_j : ∀ x' ∈ ball x₀ ρ, DifferentiableOn ℂ (u j x') (interior (C (m + 1))) :=
-    fun x' hx' ↦ (hu_hol j hj1 x' (hD_sub (m + 1) (hball_x hx'))).mono
-      (interior_mono (hC_mono hjm))
-  exact ContDiffOn.norm_iteratedFDeriv_le_of_norm_iteratedFDeriv_partial_le
-    (((hu_cd j).mono hCD).of_le (by simp)) isOpen_ball isOpen_interior hhol_j hp.1 hr hsub_z
-    fun l hl w hw ↦ hu_bd j hj1 l (hl.trans hjk) p.1 (hD_mono hjm (hball_x hp.1)) w
-      (hC_mono hjm (interior_subset (hsub_z hw)))
+  refine contDiffOn_tsum_of_eventually_norm_iteratedFDeriv_partial_le
+    isOpen_ball isOpen_interior hr hball_z (fun j ↦ (hu_cd j).mono hCD) ?_
+    (fun _ _ ↦ summable_geometric_two) fun k _ ↦ ?_
+  · rw [Nat.cofinite_eq_atTop, eventually_atTop]
+    exact ⟨m + 1, fun j hj x hx ↦ (hu_hol j (by omega) x (hD_sub (m + 1) (hball_x hx))).mono
+      (interior_mono (hC_mono hj))⟩
+  · rw [Nat.cofinite_eq_atTop, eventually_atTop]
+    exact ⟨max (m + 1) k, fun j hj x hx w hw ↦
+      hu_bd j (by omega) k ((le_max_right _ _).trans hj) x
+        (hD_mono ((le_max_left _ _).trans hj) (hball_x hx)) w
+        (hC_mono ((le_max_left _ _).trans hj) (interior_subset (hball_z hw)))⟩
 
 /-- Pointwise `bar∂_z` identity for the shell series `U x w = ∑' j, u j x w`: splitting at
 `m + 1` yields a finite sum whose `bar∂_z` is `f` plus a uniformly convergent holomorphic tail. -/
@@ -271,9 +257,8 @@ private theorem conjWirtingerDeriv_shell_series {s : Set (P × Q)} {Ω : Set ℂ
           x₀ (hD_mono (Nat.le_add_left _ _) hxD) w
           (hC_mono (Nat.le_add_left _ _) (interior_subset (hball_C hw)))
   have hsplit : (fun w ↦ ∑' j, u j x₀ w) =ᶠ[𝓝 z₀]
-      (fun w ↦ ∑ j ∈ Finset.range (m + 1), u j x₀ w) +
-        (fun w ↦ ∑' j, u (j + (m + 1)) x₀ w) :=
-    Filter.eventuallyEq_of_mem (ball_mem_nhds z₀ hr) hsplitOn
+      fun w ↦ (∑' j, u (j + (m + 1)) x₀ w) + ∑ j ∈ Finset.range (m + 1), u j x₀ w :=
+    Filter.eventuallyEq_of_mem (ball_mem_nhds z₀ hr) fun w hw ↦ (hsplitOn hw).trans (add_comm _ _)
   have hfin_diff (j : ℕ) : DifferentiableAt ℝ (u j x₀) z₀ :=
     ((hu_cd j).contDiffAt ((hs.prod hΩ).mem_nhds ⟨hx₀, hz₀⟩)).uncurry_left.differentiableAt
       (by simp)
@@ -284,41 +269,31 @@ private theorem conjWirtingerDeriv_shell_series {s : Set (P × Q)} {Ω : Set ℂ
       hχ_sum m z₀ (interior_subset (hball_C (mem_ball_self hr))), Complex.ofReal_one, one_smul]
   have htail_at : DifferentiableAt ℂ (fun w ↦ ∑' j, u (j + (m + 1)) x₀ w) z₀ :=
     htail_hol.differentiableAt (ball_mem_nhds z₀ hr)
-  have hadd := congrArg (fun L ↦ L 1) (conjWirtingerDeriv_add
-    (DifferentiableAt.fun_sum (u := Finset.range (m + 1)) fun j _ ↦ hfin_diff j)
-    (htail_at.restrictScalars ℝ))
-  rw [hsplit.conjWirtingerDeriv_eq]
-  simpa [hfin_dbar, htail_at.conjWirtingerDeriv_eq_zero] using hadd
+  rw [hsplit.conjWirtingerDeriv_eq, htail_at.conjWirtingerDeriv_add_left, hfin_dbar]
 
-/-- Holomorphy in `q ∈ Q` for the shell series `U x w = ∑' j, u j x w`: splitting at `m + 1` yields
-a finite sum of `q`-holomorphic terms plus a uniformly convergent `q`-holomorphic tail. -/
+/-- Holomorphy in `q ∈ Q` for the shell series `U x w = ∑' j, u j x w`: applying
+`differentiableOn_tsum_of_eventually` on the frozen slice `ball x₀.2 ρ`. -/
 private theorem differentiableAt_shell_series_param {s : Set (P × Q)} {Ω : Set ℂ}
     {D : ℕ → Set (P × Q)} {C : ℕ → Set ℂ} {u : ℕ → P × Q → ℂ → F}
     (hD_mono : Monotone D) (hC_mono : Monotone C) (hD_sub : ∀ j, D j ⊆ s)
     (hu_q : ∀ j, ∀ x ∈ s, ∀ z ∈ Ω, DifferentiableAt ℂ (fun q ↦ u j (x.1, q) z) x.2)
     (hu_bd : ∀ j, 1 ≤ j → ∀ k ≤ j, ∀ x ∈ D j, ∀ w ∈ C j,
       ‖iteratedFDeriv ℝ k (fun x' ↦ u j x' w) x‖ ≤ (1 / 2 : ℝ) ^ j)
-    {m : ℕ} {x₀ : P × Q} (hx₀ : x₀ ∈ s) {z₀ : ℂ} (hz₀ : z₀ ∈ Ω) {ρ : ℝ} (hρ : 0 < ρ)
+    {m : ℕ} {x₀ : P × Q} {z₀ : ℂ} (hz₀ : z₀ ∈ Ω) {ρ : ℝ} (hρ : 0 < ρ)
     (hball_x : ball x₀ ρ ⊆ D (m + 1)) (hz_C : z₀ ∈ C (m + 1)) :
     DifferentiableAt ℂ (fun q ↦ ∑' j, u j (x₀.1, q) z₀) x₀.2 := by
   have hq_mem {q : Q} (hq : q ∈ ball x₀.2 ρ) : (x₀.1, q) ∈ D (m + 1) := by
     apply hball_x
     rw [mem_ball, Prod.dist_eq, dist_self, max_eq_right dist_nonneg]
     exact hq
-  obtain ⟨hsplitOn, htail_hol⟩ :=
-    tsum_eqOn_sum_add_tail_and_differentiableOn (fun j q ↦ u j (x₀.1, q) z₀) isOpen_ball (m + 1)
-      ((summable_nat_add_iff (m + 1)).2 summable_geometric_two)
-      (fun j q hq ↦ (hu_q (j + (m + 1)) (x₀.1, q) (hD_sub (m + 1) (hq_mem hq)) z₀ hz₀)
-        |>.differentiableWithinAt)
-      fun j q hq ↦ by
-        simpa only [norm_iteratedFDeriv_zero] using hu_bd (j + (m + 1)) (by omega) 0 (Nat.zero_le _)
-          (x₀.1, q) (hD_mono (Nat.le_add_left _ _) (hq_mem hq))
-          z₀ (hC_mono (Nat.le_add_left _ _) hz_C)
-  have hfin_hol : DifferentiableAt ℂ (fun q ↦ ∑ j ∈ Finset.range (m + 1), u j (x₀.1, q) z₀)
-      x₀.2 :=
-    DifferentiableAt.fun_sum fun j _ ↦ hu_q j x₀ hx₀ z₀ hz₀
-  exact (hfin_hol.add (htail_hol.differentiableAt (ball_mem_nhds x₀.2 hρ))).congr_of_eventuallyEq
-    (Filter.eventuallyEq_of_mem (ball_mem_nhds x₀.2 hρ) hsplitOn)
+  refine (differentiableOn_tsum_of_eventually isOpen_ball (r := fun j ↦ (1 / 2 : ℝ) ^ j)
+    summable_geometric_two
+    (fun j q hq ↦ (hu_q j (x₀.1, q) (hD_sub (m + 1) (hq_mem hq)) z₀ hz₀).differentiableWithinAt)
+    ?_).differentiableAt (ball_mem_nhds x₀.2 hρ)
+  rw [Nat.cofinite_eq_atTop, eventually_atTop]
+  refine ⟨m + 1, fun j hj q hq ↦ ?_⟩
+  simpa only [norm_iteratedFDeriv_zero] using hu_bd j (by omega) 0 (Nat.zero_le _)
+    (x₀.1, q) (hD_mono hj (hq_mem hq)) z₀ (hC_mono hj hz_C)
 
 end SeriesConvergence
 
@@ -378,7 +353,7 @@ theorem exists_contDiffOn_conjWirtingerDeriv_apply_one_eq_with_holomorphic_param
   · intro x₀ hx₀ z₀ hz₀
     obtain ⟨m, ρ, R, hρ, hR, hball_x, hball_z⟩ :=
       exists_ball_subset_interior_exhaustion_pair hD_step hD_uni hC_step hC_uni hx₀ hz₀
-    exact differentiableAt_shell_series_param hD_mono hC_mono hD_sub hu_q hu_bd hx₀ hz₀ hρ
+    exact differentiableAt_shell_series_param hD_mono hC_mono hD_sub hu_q hu_bd hz₀ hρ
       (hball_x.trans interior_subset) (interior_subset (hball_z (mem_ball_self hR)))
 
 /-- **Global `bar∂` solver on arbitrary open plane domains with smooth parameters.** Let `s ⊆ P`

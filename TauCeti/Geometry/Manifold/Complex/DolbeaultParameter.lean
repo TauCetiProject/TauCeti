@@ -170,16 +170,17 @@ theorem exists_contMDiffOn_conjWirtingerDeriv_apply_one_eq_with_holomorphic_para
     have hsrc {i : P} (hi : i ∈ ρ.finsupport x.1) : x.1 ∈ (chartAt HP i).source :=
       hρ_sub.mem_of_mem_finsupport hi
     have hfun : (fun w ↦ u (x, w)) =
-        fun w ↦ ∑ i ∈ ρ.finsupport x.1, (ρ i x.1 : ℂ) • v i (x, w) := by
+        fun w ↦ ∑ i ∈ ρ.finsupport x.1, ((ρ i x.1 : ℂ) • fun w' ↦ v i (x, w')) w := by
       ext w
-      simpa only [Complex.coe_smul] using hfin_eq x.1 x.2 w
+      simpa only [Complex.coe_smul, Pi.smul_apply] using hfin_eq x.1 x.2 w
     have hdiff {i : P} (hi : i ∈ ρ.finsupport x.1) :
         DifferentiableAt ℝ (fun w ↦ v i (x, w)) z := by
       have hmd : ContMDiffAt 𝓘(ℝ, ℂ) 𝓘(ℝ, F) ∞ (fun w ↦ v i (x, w)) z :=
         (hmdAt hxU (hsrc hi) hz).comp z (contMDiffAt_const.prodMk contMDiffAt_id)
       exact (contMDiffAt_iff_contDiffAt.1 hmd).differentiableAt (by simp)
-    rw [hfun, conjWirtingerDeriv_sum_smul fun _ hi ↦ hdiff hi, sum_apply]
-    simp_rw [smul_apply, Complex.coe_smul]
+    rw [hfun, conjWirtingerDeriv_fun_sum fun i hi ↦ (hdiff hi).const_smul (ρ i x.1 : ℂ),
+      sum_apply]
+    simp_rw [conjWirtingerDeriv_const_smul, smul_apply, Complex.coe_smul]
     exact ρ.sum_finsupport_smul_eq_of_forall_eq (mem_univ x.1)
       fun i hi ↦ hv_dbar i x hxU (hsrc hi) z hz
   · -- Holomorphy in `q ∈ E`: `ρ i x.1` is independent of `q`.

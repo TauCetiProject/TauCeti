@@ -25,9 +25,11 @@ functions smooth at a point is smooth there.
 For a series `∑' i, f i` of `C^N` functions on an open set `s`, summable uniform bounds on `s` for
 all iterated derivatives through order `N` across every index `i` imply both that the sum is `C^N`
 on `s` (`TauCeti.contDiffOn_tsum`) and that its iterated derivatives are computed termwise
-(`TauCeti.iteratedFDeriv_tsum_apply_of_isOpen`). When the summable derivative bounds hold only
-eventually (`Filter.cofinite`, i.e. away from finitely many terms), the sum is still `C^N` on `s`
-(`TauCeti.contDiffOn_tsum_of_eventually`).
+(`TauCeti.iteratedFDeriv_tsum_apply_of_isOpen`). When for each order `k ≤ N` the summable
+derivative bound holds outside a finite set of indices (`Filter.cofinite`) that may depend on `k`,
+the sum is still `C^N` on `s` (`TauCeti.contDiffOn_tsum_of_eventually`) and its iterated
+derivatives through order `N` are still computed termwise
+(`TauCeti.iteratedFDeriv_tsum_apply_of_eventually`).
 
 * `TauCeti.hasFDerivAt_tsum_iteratedFDeriv_of_isOpen`: Fréchet derivative of the termwise `k`-th
   iterated derivative series on an open set under summable derivative bounds.
@@ -35,8 +37,10 @@ eventually (`Filter.cofinite`, i.e. away from finitely many terms), the sum is s
   open set under full-index summable derivative bounds.
 * `TauCeti.contDiffOn_tsum`: `C^N` regularity of a series on an open set under full-index summable
   derivative bounds.
-* `TauCeti.contDiffOn_tsum_of_eventually`: `C^N` regularity of a series on an open set under
-  eventual (`Filter.cofinite`) summable derivative bounds.
+* `TauCeti.contDiffOn_tsum_of_eventually`: `C^N` regularity of a series on an open set when for
+  each order `k ≤ N`, the summable derivative bound holds outside a finite set of indices.
+* `TauCeti.iteratedFDeriv_tsum_apply_of_eventually`: termwise iterated derivatives of a series on
+  an open set under the same per-order cofinite summable bounds.
 
 ## Geometric bounds
 
@@ -156,33 +160,79 @@ theorem contDiffOn_tsum (hs : IsOpen s) (hf : ∀ i, ContDiffOn 𝕜 N (f i) s)
           iteratedFDeriv_tsum_apply_of_isOpen hs hf hv h'f hmN.le hy]
     exact (hderiv.congr_of_eventuallyEq heq).differentiableAt.differentiableWithinAt
 
-/-- A series of `C^N` functions on an open set `s` whose iterated derivatives through order `N`
-satisfy uniform summable bounds on `s` away from finitely many terms has a `C^N` sum on `s`. -/
-theorem contDiffOn_tsum_of_eventually (hs : IsOpen s) (hf : ∀ i, ContDiffOn 𝕜 N (f i) s)
+omit [IsRCLikeNormedField 𝕜] in
+/-- Finite-exception split on an open set `s`: for any finite order `m ≤ N`, finitely many terms
+`T : Finset α` capture all exceptions to the uniform derivative bounds through order `m`, splitting
+`∑' i, f i x` on `s` into the finite sum over `T` plus a tail satisfying full-index summable
+bounds through order `m`. -/
+private theorem exists_finset_tsum_eqOn_add_tail_of_isOpen
     (hv : ∀ k : ℕ, (k : ℕ∞) ≤ N → Summable (v k))
     (h'f : ∀ k : ℕ, (k : ℕ∞) ≤ N →
-      ∀ᶠ i in Filter.cofinite, ∀ x ∈ s, ‖iteratedFDeriv 𝕜 k (f i) x‖ ≤ v k i) :
-    ContDiffOn 𝕜 N (fun x ↦ ∑' i, f i x) s := by
+      ∀ᶠ i in Filter.cofinite, ∀ x ∈ s, ‖iteratedFDeriv 𝕜 k (f i) x‖ ≤ v k i)
+    {m : ℕ} (hm : (m : ℕ∞) ≤ N) :
+    ∃ T : Finset α,
+      EqOn (fun x ↦ ∑' i, f i x) (fun x ↦ ∑ i ∈ T, f i x + ∑' i : { i // i ∉ T }, f i.val x) s ∧
+      (∀ k : ℕ, (k : ℕ∞) ≤ m → Summable fun i : { i // i ∉ T } ↦ v k i.val) ∧
+      ∀ (k : ℕ) (i : { i // i ∉ T }), ∀ x ∈ s, (k : ℕ∞) ≤ m →
+        ‖iteratedFDeriv 𝕜 k (f i.val) x‖ ≤ v k i.val := by
   classical
-  refine contDiffOn_iff_forall_nat_le.2 fun m hm ↦ ?_
   set S : Set α := { i : α | ¬∀ k ∈ Finset.range (m + 1),
       ∀ x ∈ s, ‖iteratedFDeriv 𝕜 k (f i) x‖ ≤ v k i }
   have hfin : S.Finite := by
     refine eventually_cofinite.1 ((eventually_all_finset _).2 fun k hk ↦ ?_)
     exact h'f k ((Nat.cast_le.2 (Nat.le_of_lt_succ (Finset.mem_range.1 hk))).trans hm)
   let T : Finset α := hfin.toFinset
-  have hsplit : EqOn (fun x ↦ ∑' i, f i x)
-      (fun x ↦ ∑ i ∈ T, f i x + ∑' i : { i // i ∉ T }, f i x) s := fun x hx ↦ by
-    refine (Summable.sum_add_tsum_subtype_compl ?_ T).symm
+  refine ⟨T, fun x hx ↦ ?_, fun k hk ↦ (hv k (hk.trans hm)).subtype _, fun k i x hx hk ↦ ?_⟩
+  · refine (Summable.sum_add_tsum_subtype_compl ?_ T).symm
     refine .of_norm_bounded_eventually (hv 0 zero_le) ?_
     filter_upwards [h'f 0 zero_le] with i hi
     simpa only [norm_iteratedFDeriv_zero] using hi x hx
-  refine ((ContDiffOn.sum fun i _ ↦ (hf i).of_le (mod_cast hm)).add ?_).congr hsplit
-  refine contDiffOn_tsum hs (fun i ↦ (hf i).of_le (mod_cast hm))
-    (fun k hk ↦ (hv k (hk.trans hm)).subtype _) fun k i x hx hk ↦ ?_
-  have hi : ∀ j ∈ Finset.range (m + 1), ∀ y ∈ s, ‖iteratedFDeriv 𝕜 j (f i.val) y‖ ≤ v j i.val :=
-    not_not.mp (mt hfin.mem_toFinset.2 i.property)
-  exact hi k (Finset.mem_range.2 (Nat.lt_succ_of_le (Nat.cast_le.1 hk))) x hx
+  · have hi : ∀ j ∈ Finset.range (m + 1), ∀ y ∈ s, ‖iteratedFDeriv 𝕜 j (f i.val) y‖ ≤ v j i.val :=
+      not_not.mp (mt hfin.mem_toFinset.2 i.property)
+    exact hi k (Finset.mem_range.2 (Nat.lt_succ_of_le (Nat.cast_le.1 hk))) x hx
+
+/-- A series of `C^N` functions on an open set `s` such that for each order `k ≤ N`, the `k`-th
+iterated derivatives satisfy a uniform summable bound on `s` outside a finite set of indices that
+may depend on `k`, has a `C^N` sum on `s`. -/
+theorem contDiffOn_tsum_of_eventually (hs : IsOpen s) (hf : ∀ i, ContDiffOn 𝕜 N (f i) s)
+    (hv : ∀ k : ℕ, (k : ℕ∞) ≤ N → Summable (v k))
+    (h'f : ∀ k : ℕ, (k : ℕ∞) ≤ N →
+      ∀ᶠ i in Filter.cofinite, ∀ x ∈ s, ‖iteratedFDeriv 𝕜 k (f i) x‖ ≤ v k i) :
+    ContDiffOn 𝕜 N (fun x ↦ ∑' i, f i x) s := by
+  refine contDiffOn_iff_forall_nat_le.2 fun m hm ↦ ?_
+  obtain ⟨T, hsplit, hvt, hft⟩ := exists_finset_tsum_eqOn_add_tail_of_isOpen hv h'f hm
+  have hsum : ContDiffOn 𝕜 m (fun x ↦ ∑ i ∈ T, f i x + ∑' i : { i // i ∉ T }, f i.val x) s :=
+    (ContDiffOn.sum fun i _ ↦ (hf i).of_le (mod_cast hm)).add
+      (contDiffOn_tsum hs (fun i ↦ (hf i.val).of_le (mod_cast hm)) hvt hft)
+  exact hsum.congr hsplit
+
+/-- For a series of `C^N` functions on an open set `s` such that for each order `k ≤ N`, the
+`k`-th iterated derivatives satisfy a uniform summable bound on `s` outside a finite set of indices
+that may depend on `k`, the iterated derivatives of the sum through order `N` are the sums of the
+iterated derivatives. -/
+theorem iteratedFDeriv_tsum_apply_of_eventually (hs : IsOpen s) (hf : ∀ i, ContDiffOn 𝕜 N (f i) s)
+    (hv : ∀ k : ℕ, (k : ℕ∞) ≤ N → Summable (v k))
+    (h'f : ∀ k : ℕ, (k : ℕ∞) ≤ N →
+      ∀ᶠ i in Filter.cofinite, ∀ x ∈ s, ‖iteratedFDeriv 𝕜 k (f i) x‖ ≤ v k i)
+    {k : ℕ} (hk : (k : ℕ∞) ≤ N) {x : E} (hx : x ∈ s) :
+    iteratedFDeriv 𝕜 k (fun y ↦ ∑' n, f n y) x = ∑' n, iteratedFDeriv 𝕜 k (f n) x := by
+  obtain ⟨T, hsplit, hvt, hft⟩ := exists_finset_tsum_eqOn_add_tail_of_isOpen hv h'f hk
+  have hfk : ∀ i, ContDiffOn 𝕜 k (f i) s := fun i ↦ (hf i).of_le (mod_cast hk)
+  have hsum_cd : ContDiffAt 𝕜 k (fun y ↦ ∑ i ∈ T, f i y) x :=
+    ContDiffAt.sum fun i _ ↦ (hfk i).contDiffAt (hs.mem_nhds hx)
+  have htail_cd : ContDiffAt 𝕜 k (fun y ↦ ∑' i : { i // i ∉ T }, f i.val y) x :=
+    (contDiffOn_tsum hs (fun i ↦ hfk i.val) hvt hft).contDiffAt (hs.mem_nhds hx)
+  have heq : (fun y ↦ ∑' n, f n y) =ᶠ[𝓝 x]
+      (fun y ↦ ∑ i ∈ T, f i y + ∑' i : { i // i ∉ T }, f i.val y) :=
+    Filter.eventuallyEq_of_mem (hs.mem_nhds hx) hsplit
+  rw [(heq.iteratedFDeriv 𝕜 k).self_of_nhds, fun_iteratedFDeriv_add_apply hsum_cd htail_cd,
+    iteratedFDeriv_fun_sum_apply fun i _ ↦ (hfk i).contDiffAt (hs.mem_nhds hx),
+    iteratedFDeriv_tsum_apply_of_isOpen hs (fun i ↦ hfk i.val) hvt hft le_rfl hx]
+  refine Summable.sum_add_tsum_subtype_compl (f := fun n ↦ iteratedFDeriv 𝕜 k (f n) x)
+    ?_ T
+  refine .of_norm_bounded_eventually (hv k hk) ?_
+  filter_upwards [h'f k hk] with i hi
+  exact hi x hx
 
 end OpenSet
 
