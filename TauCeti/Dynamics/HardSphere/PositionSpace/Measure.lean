@@ -45,6 +45,31 @@ theorem volume_ball_eq (x : X) {r : ℝ} (hr : ENNReal.ofReal r ≤ radius d X) 
     volume (Metric.ball x r) = volume (Metric.ball (0 : EuclideanSpace ℝ (Fin d)) r) := by
   simpa only [Metric.eball_ofReal] using volume_eball_eq x hr
 
+/-- A closed ball strictly inside the injectivity radius has the Euclidean closed-ball volume. -/
+theorem volume_closedBall_eq (x : X) {r : ℝ} (hr : ENNReal.ofReal r < radius d X) :
+    volume (Metric.closedBall x r) =
+      volume (Metric.closedBall (0 : EuclideanSpace ℝ (Fin d)) r) := by
+  have := isAddLeftInvariant_volume (d := d) (X := X)
+  have hp : (x + ·) ⁻¹' Metric.closedBall x r = Metric.closedBall (0 : X) r := by
+    ext y
+    simp [Metric.mem_closedBall, dist_eq_norm]
+  have hsmall : Metric.closedBall (0 : EuclideanSpace ℝ (Fin d)) r ⊆
+      {a | ENNReal.ofReal ‖a‖ < radius d X} := fun a ha ↦
+    (ENNReal.ofReal_le_ofReal
+      (by simpa only [Metric.mem_closedBall, dist_zero_right] using ha)).trans_lt hr
+  have himage : (cover (d := d) (X := X)) '' Metric.closedBall 0 r = Metric.closedBall 0 r := by
+    ext y
+    constructor
+    · rintro ⟨a, ha, rfl⟩
+      rwa [Metric.mem_closedBall, dist_zero_right, norm_cover_eq (hsmall ha), ← dist_zero_right,
+        ← Metric.mem_closedBall]
+    · intro hy
+      have hy' : ‖y‖ ≤ r := by simpa only [Metric.mem_closedBall, dist_zero_right] using hy
+      obtain ⟨a, hay, ha⟩ := exists_lift (d := d) y ((ENNReal.ofReal_le_ofReal hy').trans_lt hr)
+      exact ⟨a, by rwa [Metric.mem_closedBall, dist_zero_right, ha], hay⟩
+  rw [← measure_preimage_add volume x (Metric.closedBall x r), hp, ← himage,
+    volume_image_cover _ Metric.isClosed_closedBall.measurableSet hsmall]
+
 /-- Spheres of positive radius below the injectivity radius have volume zero. -/
 theorem volume_sphere_eq_zero (x : X) {r : ℝ} (hr0 : 0 < r)
     (hr : ENNReal.ofReal r < radius d X) : volume (Metric.sphere x r) = 0 := by
