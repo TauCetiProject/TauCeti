@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.DirectSum.Internal
 public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
+public import Mathlib.LinearAlgebra.TensorProduct.Submodule
 public import Mathlib.RingTheory.Derivation.Basic
 public import TauCeti.Algebra.WordFiltration.Basic
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Basic
@@ -204,21 +205,30 @@ homogeneousSubmodule R M (i + j)`. -/
 noncomputable def homogeneousSubmoduleMul (i j : ℕ) :
     homogeneousSubmodule R M i ⊗[R] homogeneousSubmodule R M j →ₗ[R]
       homogeneousSubmodule R M (i + j) :=
-  TensorProduct.lift (DirectSum.gMulLHom R fun n ↦ homogeneousSubmodule R M n)
+  (LinearEquiv.ofEq _ _
+    (pow_add (LinearMap.range (SymmetricAlgebra.ι R M)) i j).symm).toLinearMap ∘ₗ
+    Submodule.mulMap' (homogeneousSubmodule R M i) (homogeneousSubmodule R M j)
 
 /-- Multiplication of homogeneous submodules is the product in the symmetric algebra. -/
-@[simp]
 theorem coe_homogeneousSubmoduleMul_tmul {i j : ℕ} (x : homogeneousSubmodule R M i)
     (y : homogeneousSubmodule R M j) :
     (homogeneousSubmoduleMul R M i j (x ⊗ₜ[R] y) : SymmetricAlgebra R M) = (x : _) * (y : _) :=
-  (rfl)
+  Submodule.val_mulMap'_tmul x y
 
 /-- Multiplication of homogeneous submodules agrees with the graded-monoid multiplication. -/
+@[simp]
 theorem homogeneousSubmoduleMul_tmul {i j : ℕ} (x : homogeneousSubmodule R M i)
     (y : homogeneousSubmodule R M j) :
     homogeneousSubmoduleMul R M i j (x ⊗ₜ[R] y) =
       GradedMonoid.GMul.mul (A := fun n ↦ ↥(homogeneousSubmodule R M n)) x y :=
-  (rfl)
+  Subtype.ext (Submodule.val_mulMap'_tmul x y)
+
+/-- Multiplication of homogeneous submodules is surjective. -/
+theorem homogeneousSubmoduleMul_surjective (i j : ℕ) :
+    Function.Surjective (homogeneousSubmoduleMul R M i j) :=
+  (LinearEquiv.surjective
+    (LinearEquiv.ofEq _ _ (pow_add (LinearMap.range (SymmetricAlgebra.ι R M)) i j).symm)).comp
+    (Submodule.mulMap'_surjective (homogeneousSubmodule R M i) (homogeneousSubmodule R M j))
 
 /-- A derivation of the symmetric algebra sending every generator into degree one preserves every
 homogeneous submodule. -/

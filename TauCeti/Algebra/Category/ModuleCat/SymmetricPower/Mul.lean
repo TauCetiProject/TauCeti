@@ -84,15 +84,8 @@ lemma mul_naturality {M N : ModuleCat.{u} R} (f : M ⟶ N) (i j : ℕ) :
 
 /-- The multiplication `Symⁱ M ⊗ Symʲ M ⟶ Symⁱ⁺ʲ M` is surjective: `Symⁱ⁺ʲ M` is the product
 of the submodules `Symⁱ M` and `Symʲ M` of the symmetric algebra. -/
-lemma mul_surjective (M : ModuleCat.{u} R) (i j : ℕ) : Function.Surjective (mul M i j) := by
-  rintro ⟨x, hx⟩
-  rw [homogeneousSubmodule, pow_add, ← Submodule.mulMap_range] at hx
-  obtain ⟨t, rfl⟩ := hx
-  -- `mul M i j` is `Submodule.mulMap` with its codomain restricted to `Symⁱ⁺ʲ M`
-  have h : (homogeneousSubmodule R M (i + j)).subtype ∘ₗ (mul M i j).hom =
-      Submodule.mulMap (homogeneousSubmodule R M i) (homogeneousSubmodule R M j) :=
-    TensorProduct.ext' fun x y ↦ TauCeti.SymmetricAlgebra.coe_homogeneousSubmoduleMul_tmul R M x y
-  exact ⟨t, Subtype.ext (LinearMap.congr_fun h t)⟩
+lemma mul_surjective (M : ModuleCat.{u} R) (i j : ℕ) : Function.Surjective (mul M i j) :=
+  TauCeti.SymmetricAlgebra.homogeneousSubmoduleMul_surjective R M i j
 
 /-- The multiplication `Symⁱ M ⊗ Symʲ M ⟶ Symⁱ⁺ʲ M` is an epimorphism. -/
 instance epi_mul (M : ModuleCat.{u} R) (i j : ℕ) : Epi (mul M i j) :=

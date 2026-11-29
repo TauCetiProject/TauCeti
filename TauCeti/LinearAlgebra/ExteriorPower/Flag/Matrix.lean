@@ -125,6 +125,10 @@ theorem exteriorFlagMap_mem_span_iff_isUpperTriangular_toMatrix {d : ℕ}
     (b : Module.Basis (Fin d) k M) (f : M ≃ₗ[k] M) :
     exteriorFlagMap d f.toLinearMap (exteriorFlagVector k d b) ∈ k ∙ exteriorFlagVector k d b ↔
       (LinearMap.toMatrix b b f.toLinearMap).IsUpperTriangular := by
+  have hflag (j : Fin d) :
+      Submodule.span k (Set.range (b ∘ Fin.castLE j.isLt)) = b.flag j.succ := by
+    rw [Module.Basis.flag, Set.range_comp, Fin.range_castLE]
+    simp [Fin.lt_def]
   constructor
   · intro hf
     obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp hf
@@ -136,20 +140,13 @@ theorem exteriorFlagMap_mem_span_iff_isUpperTriangular_toMatrix {d : ℕ}
     intro i j hji
     rw [LinearMap.toMatrix_apply]
     have hmem := mem_span_prefix_of_exteriorFlagVector_eq_smul b.linearIndependent hc0 hc.symm j
-    have hset : Set.range (b ∘ Fin.castLE j.isLt) = b '' {t : Fin d | t.castSucc < j.succ} := by
-      simp only [Set.range_comp, Fin.range_castLE, Fin.lt_def, Fin.val_castSucc, Fin.val_succ]
-    rw [hset, ← Module.Basis.flag] at hmem
+    rw [hflag] at hmem
     exact b.flag_le_ker_coord (Fin.le_def.mpr (Nat.succ_le_of_lt hji)) hmem
   · intro htri
     rw [exteriorFlagMap_exteriorFlagVector]
     refine exteriorFlagVector_mem_span_of_mem_prefix b.linearIndependent f fun j ↦ ?_
-    rw [← b.sum_repr (f (b j))]
-    refine Submodule.sum_mem _ fun i _ ↦ ?_
-    by_cases hij : j < i
-    · have hzero : b.repr (f (b j)) i = 0 := by
-        simpa [LinearMap.toMatrix_apply] using htri hij
-      simp [hzero]
-    · exact Submodule.smul_mem _ _
-        (Submodule.subset_span ⟨⟨i, Nat.lt_succ_of_le (not_lt.mp hij)⟩, rfl⟩)
+    rw [hflag]
+    refine b.mem_flag_iff_repr_eq_zero.mpr fun i hi ↦ ?_
+    simpa [LinearMap.toMatrix_apply] using htri (Fin.lt_def.mpr (Nat.lt_of_succ_le hi))
 
 end Module.Basis

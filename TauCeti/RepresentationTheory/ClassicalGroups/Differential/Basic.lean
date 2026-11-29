@@ -213,8 +213,9 @@ private theorem apply_coefficientMatrix_of_basePointsRepresentation_eq {ι : Typ
         (Comodule.coefficientMatrix (C := coordinateHopfAlgebra ℂ n) b i j) =
       LinearMap.toMatrix b b (ρ g) i j := by
   let _ := c
-  rw [Comodule.coefficientMatrix_apply, Comodule.apply_matrixCoefficient, hc,
-    Module.Basis.coord_apply, LinearMap.toMatrix_apply]
+  have h := congrArg (fun m ↦ m i j)
+    (b.toMatrix_basePointsRepresentation (generalLinearToPoint n g)).symm
+  rwa [Matrix.map_apply, hc g] at h
 
 /-- **`TauCeti.IsRationalRep.comodule` is the only comodule integrating `ρ`**: every comodule
 structure on `W` on which each complex point `g` of `GLₙ` acts by `ρ g` is

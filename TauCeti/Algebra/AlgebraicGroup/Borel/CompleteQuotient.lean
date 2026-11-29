@@ -12,7 +12,6 @@ import TauCeti.Algebra.AlgebraicGroup.Borel.Dimension
 import TauCeti.Algebra.AlgebraicGroup.Representation.ExteriorStabilizer.Basic
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Boundary
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Flag
-import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.StabilizerDimension
 import TauCeti.Algebra.AlgebraicGroup.Solvable.LieKolchin
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finrank
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
@@ -128,9 +127,10 @@ theorem IsBorelOverAlgClosed.isClosed_range_projectiveOrbitMap_exteriorFlagVecto
       (Comodule.mapsTo_projectivePointTranslation_exteriorFlagZeroLocus (1 + n))]
     exact (Comodule.projectiveOrbitMap_counit_mem_exteriorFlagZeroLocus_iff (1 + n) w hw).mpr
       (exteriorPower.exteriorFlagVector_mem_exteriorFlagCone b)
-  refine Comodule.isClosed_range_projectiveOrbitMap_of_forall_mem_ringKrullDim_le w hw B
-    (fun a ↦ hstab_w ▸ Comodule.mem_quotientPointsSubgroup_stabilizerHopfIdeal_span_iff w hw a)
-    (ProjectiveSpectrum.isClosed_zeroLocus _ _) hwZ fun w' hw' hw'Z ↦ ?_
+  refine (Comodule.isProper_projectiveOrbitToSpec_iff_isClosed w hw).mp
+    (hB.isProper_projectiveOrbitToSpec_of_forall_mem_isSolvable w hw B le_rfl
+      (fun a ↦ hstab_w ▸ Comodule.mem_quotientPointsSubgroup_stabilizerHopfIdeal_span_iff w hw a)
+      (ProjectiveSpectrum.isClosed_zeroLocus _ _) hwZ fun w' hw' hw'Z ↦ ?_)
   have hw'_cone : w' ∈ exteriorPower.exteriorFlagCone k M (1 + n) :=
     (Comodule.projectiveOrbitMap_counit_mem_exteriorFlagZeroLocus_iff (1 + n) w' hw').mp hw'Z
   have hw'_ne : w' ≠ 0 := by
@@ -140,14 +140,11 @@ theorem IsBorelOverAlgClosed.isClosed_range_projectiveOrbitMap_exteriorFlagVecto
     (Module.finrank_eq_card_basis b).trans (Fintype.card_fin _)
   obtain ⟨c, b', rfl⟩ :=
     exteriorPower.exists_basis_of_mem_exteriorFlagCone_of_finrank_eq hfin hw'_cone hw'_ne
-  set D := (k ∙ (c • exteriorPower.exteriorFlagVector k (1 + n) b')).stabilizerHopfIdeal G
-  have hD_eq : D = (k ∙ exteriorPower.exteriorFlagVector k (1 + n) b').stabilizerHopfIdeal G :=
+  have hD_eq : (k ∙ (c • exteriorPower.exteriorFlagVector k (1 + n) b')).stabilizerHopfIdeal G =
+      (k ∙ exteriorPower.exteriorFlagVector k (1 + n) b').stabilizerHopfIdeal G :=
     congrArg (Submodule.stabilizerHopfIdeal G)
       (by rw [Units.smul_def, Submodule.span_singleton_smul_eq c.isUnit])
-  have : Group.IsSolvable (WithConv ((G ⧸ D.toIdeal) →ₐ[k] k)) :=
-    hD_eq ▸ b'.isSolvable_points_quotient_stabilizerHopfIdeal_exteriorFlagVector h0
-  exact ⟨D, Comodule.mem_quotientPointsSubgroup_stabilizerHopfIdeal_span_iff _ hw',
-    hB.ringKrullDim_quotient_le D⟩
+  exact hD_eq ▸ b'.isSolvable_points_quotient_stabilizerHopfIdeal_exteriorFlagVector h0
 
 /-- **Completeness of Borel homogeneous quotients.** Over an algebraically closed field `k`, every
 Borel subgroup `B` of a reduced affine group `G` of finite type is the scheme-theoretic line
