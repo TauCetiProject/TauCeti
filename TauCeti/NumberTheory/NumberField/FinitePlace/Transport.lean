@@ -67,8 +67,9 @@ theorem valuation_eq_valuation_equivOfRingEquiv_symm (e : K ≃+* L) (w : Height
     w.valuation L (e x) =
       ((HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e)).symm w).valuation K
         x :=
-  e.valuation_apply_of_asIdeal_eq
-    (by rw [← asIdeal_equivOfRingEquiv, Equiv.apply_symm_apply]) x
+  by simpa only [Equiv.apply_symm_apply] using
+    e.valuation_equivOfRingEquiv
+      ((HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e)).symm w) x
 
 /-- **The image of a finite place is characterised by its valuation**: a finite place `w` of `L`
 satisfies `w.valuation L (e x) = v.valuation K x` for all `x ∈ K` exactly when it is the image of

@@ -305,8 +305,7 @@ undone by pushforward along the isomorphism. -/
 @[simp]
 theorem squareClassMap_squareClassMap_symm (e : K ≃+* L) (y : TauCeti.SquareClassGroup L) :
     (e : K →+* L).squareClassMap ((e.symm : L →+* K).squareClassMap y) = y := by
-  rw [← RingHom.squareClassMap_comp_apply, RingEquiv.comp_symm, RingHom.squareClassMap_id,
-    LinearMap.id_apply]
+  simpa only [RingEquiv.symm_symm] using squareClassMap_symm_squareClassMap e.symm y
 
 /-- Pushforward of additive square classes along a ring isomorphism of fields is surjective. -/
 theorem squareClassMap_surjective (e : K ≃+* L) :

@@ -163,16 +163,22 @@ theorem hasseProduct_map : (I.map e).hasseProduct = I.hasseProduct := by
 /-- Transporting along the identity of `K` leaves the system unchanged. -/
 @[simp]
 theorem map_refl : I.map (RingEquiv.refl K) = I := by
-  -- the finite places are reindexed by comaps along the identity, definitionally the identity
-  refine GlobalFormInvariants.ext rfl ?_ rfl (funext fun w ↦ ?_) <;> simp
+  refine GlobalFormInvariants.ext rfl ?_ (funext fun w ↦ ?_) (funext fun w ↦ ?_)
+  · simp
+  · rw [finiteHasse_map]
+    refine congrArg I.finiteHasse (HeightOneSpectrum.ext ?_)
+    rw [asIdeal_equivOfRingEquiv_symm, Ideal.comap_mapRingEquiv_refl]
+  · simp
 
 /-- Transporting along `e` and then along `f` is transporting along the composite `e.trans f`. -/
 theorem map_trans {M : Type*} [Field M] [NumberField M] (f : L ≃+* M) :
     (I.map e).map f = I.map (e.trans f) := by
-  -- the finite places are reindexed by comaps, and a comap along a composite is definitionally the
-  -- composite of the comaps
-  refine GlobalFormInvariants.ext rfl ?_ rfl (funext fun w ↦ ?_)
+  refine GlobalFormInvariants.ext rfl ?_ (funext fun w ↦ ?_) (funext fun w ↦ ?_)
   · simp
+  · rw [finiteHasse_map, finiteHasse_map]
+    refine congrArg I.finiteHasse (HeightOneSpectrum.ext ?_)
+    rw [asIdeal_equivOfRingEquiv_symm, asIdeal_equivOfRingEquiv_symm,
+      asIdeal_equivOfRingEquiv_symm, Ideal.comap_mapRingEquiv_trans]
   · simp [RingEquiv.symm_trans]
 
 /-- Transporting along `e` and then back along `e.symm` recovers the system. -/
