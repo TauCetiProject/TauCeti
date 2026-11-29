@@ -361,8 +361,9 @@ theorem equalityRows_castAdd (i : Fin 4) (j : Fin 3) :
 
 /-- The last four inequality rows negate the native coefficients. -/
 @[simp]
-theorem equalityRows_natAdd (i : Fin 4) (j : Fin 3) :
-    equalityRows (Fin.natAdd 4 i) j = -Examples.fourRowMatrix i j := by
+theorem equalityRows_addNat (i : Fin 4) (j : Fin 3) :
+    equalityRows (i.addNat 4) j = -Examples.fourRowMatrix i j := by
+  rw [← Fin.natAdd_eq_addNat 4 i]
   simp only [equalityRows_def, Fin.addCases_right]
 
 /-- The caps are the native upper row endpoints followed by negated lower endpoints. -/
@@ -380,8 +381,9 @@ theorem equalityCaps_castAdd (i : Fin 4) :
 
 /-- The last four row caps negate the native lower endpoints. -/
 @[simp]
-theorem equalityCaps_natAdd (i : Fin 4) :
-    equalityCaps (Fin.natAdd 4 i) = -Examples.fourRowBox.1 (.inr i) := by
+theorem equalityCaps_addNat (i : Fin 4) :
+    equalityCaps (i.addNat 4) = -Examples.fourRowBox.1 (.inr i) := by
+  rw [← Fin.natAdd_eq_addNat 4 i]
   simp only [equalityCaps_def, Fin.addCases_right]
 
 /-- The comparison box copies the native intervals and reflects the negative-row intervals. -/
@@ -423,14 +425,16 @@ theorem equalityBox_snd_inr_castAdd (i : Fin 4) :
 
 /-- Negative-row lower endpoints negate the native upper row endpoints. -/
 @[simp]
-theorem equalityBox_fst_inr_natAdd (i : Fin 4) :
-    equalityBox.1 (.inr (Fin.natAdd 4 i)) = -Examples.fourRowBox.2 (.inr i) := by
+theorem equalityBox_fst_inr_addNat (i : Fin 4) :
+    equalityBox.1 (.inr (i.addNat 4)) = -Examples.fourRowBox.2 (.inr i) := by
+  rw [← Fin.natAdd_eq_addNat 4 i]
   simp only [equalityBox_def, Sum.elim_inr, Fin.addCases_right]
 
 /-- Negative-row upper endpoints negate the native lower row endpoints. -/
 @[simp]
-theorem equalityBox_snd_inr_natAdd (i : Fin 4) :
-    equalityBox.2 (.inr (Fin.natAdd 4 i)) = -Examples.fourRowBox.1 (.inr i) := by
+theorem equalityBox_snd_inr_addNat (i : Fin 4) :
+    equalityBox.2 (.inr (i.addNat 4)) = -Examples.fourRowBox.1 (.inr i) := by
+  rw [← Fin.natAdd_eq_addNat 4 i]
   simp only [equalityBox_def, Sum.elim_inr, Fin.addCases_right]
 
 /-- The eight-row initial box is the actual source initialization of its public data. -/
