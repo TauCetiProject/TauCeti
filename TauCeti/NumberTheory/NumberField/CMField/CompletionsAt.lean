@@ -119,7 +119,7 @@ field `E`, the product `E_T = ∏_{w ∈ T} E_w` of the completions at the place
 `T = S ∪ conj S`. It is a topological ring with the product structure, and its star structure is
 complex conjugation, which carries the component at `conj w` to the component at `w`
 (`star_apply`); see the module docstring for why it is not a `Pi` type. -/
-@[expose] def CompletionsAt (S : Finset (HeightOneSpectrum (𝓞 E))) : Type _ :=
+def CompletionsAt (S : Finset (HeightOneSpectrum (𝓞 E))) : Type _ :=
   ∀ w : ↥(conjClosure S), w.val.adicCompletion E
 
 namespace CompletionsAt
@@ -142,10 +142,14 @@ instance instIsOpenUnits : IsOpenUnits (CompletionsAt E S) :=
   have := (finite_conjClosure S).to_subtype
   inferInstanceAs <| IsOpenUnits <| ∀ w : ↥(conjClosure S), w.val.adicCompletion E
 
+/-- The family of the components of an element of `E_T` at the places of `T`. -/
+def toFun (y : CompletionsAt E S) : ∀ w : ↥(conjClosure S), w.val.adicCompletion E :=
+  y
+
 /-- An element of `E_T` is the family of its components at the places of `T`. -/
 instance instCoeFun :
     CoeFun (CompletionsAt E S) fun _ ↦ ∀ w : ↥(conjClosure S), w.val.adicCompletion E :=
-  ⟨fun y ↦ y⟩
+  ⟨toFun S⟩
 
 variable {S}
 
@@ -249,12 +253,14 @@ def extendByZero : CompletionsAt E S →ₙ+* 𝔸ᶠ[E] where
   map_add' y z := by rw [← map_add, Prod.mk_add_mk, add_zero, map_add]
 
 /-- At a place of `T`, the extension by zero of `y` has the component of `y`. -/
+@[simp]
 theorem extendByZero_apply_of_mem (y : CompletionsAt E S) {w : HeightOneSpectrum (𝓞 E)}
     (hw : w ∈ conjClosure S) :
     extendByZero S y w = y ⟨w, hw⟩ :=
   FiniteAdeleRing.awayEquiv_symm_apply_of_mem _ _ _ _ w hw
 
 /-- Outside `T`, the extension by zero of `y` has component `0`. -/
+@[simp]
 theorem extendByZero_apply_of_notMem (y : CompletionsAt E S) {w : HeightOneSpectrum (𝓞 E)}
     (hw : w ∉ conjClosure S) :
     extendByZero S y w = 0 :=
@@ -352,6 +358,7 @@ theorem val_extendGL (g : GL ι (CompletionsAt E S)) :
   (rfl)
 
 /-- At a place of `T`, the entries of the extension of `g` are those of `g`. -/
+@[simp]
 theorem extendGL_apply_of_mem (g : GL ι (CompletionsAt E S)) (i j : ι)
     {w : HeightOneSpectrum (𝓞 E)} (hw : w ∈ conjClosure S) :
     (extendGL S ι g : Matrix ι ι 𝔸ᶠ[E]) i j w =
@@ -361,6 +368,7 @@ theorem extendGL_apply_of_mem (g : GL ι (CompletionsAt E S)) (i j : ι)
   rfl
 
 /-- Outside `T`, the entries of the extension of `g` are those of the identity matrix. -/
+@[simp]
 theorem extendGL_apply_of_notMem (g : GL ι (CompletionsAt E S)) (i j : ι)
     {w : HeightOneSpectrum (𝓞 E)} (hw : w ∉ conjClosure S) :
     (extendGL S ι g : Matrix ι ι 𝔸ᶠ[E]) i j w = (1 : Matrix ι ι 𝔸ᶠ[E]) i j w := by
