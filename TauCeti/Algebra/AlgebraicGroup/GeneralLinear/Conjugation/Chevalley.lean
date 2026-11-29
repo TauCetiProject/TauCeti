@@ -85,14 +85,22 @@ section Ring
 
 variable {R : Type u} [CommRing R] {n : ℕ}
 
+/-- At a point `x` of `GLₙ`, the coefficient of the characteristic polynomial of the generic matrix
+is that coefficient of the characteristic polynomial of the matrix of `x`. -/
+theorem ofConv_charpoly_coeff_genericMatrix {A : Type*} [CommRing A] [Algebra R A]
+    (x : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)) (k : ℕ) :
+    x.ofConv ((genericMatrix R n).charpoly.coeff k) =
+      ((genericMatrix R n).map x.ofConv).charpoly.coeff k := by
+  rw [← AlgHom.coe_toRingHom, ← Polynomial.coeff_map, ← Matrix.charpoly_map, AlgHom.coe_toRingHom]
+
 /-- At `diagonalPoint t`, the coefficients of the characteristic polynomial are those of
 `∏ⱼ (T - tⱼ)`. -/
 theorem diagonalPoint_apply_coeff_charpoly {A : Type*} [CommRing A] [Algebra R A]
     (t : Fin n → Aˣ) (k : ℕ) :
     (diagonalPoint (R := R) t).ofConv ((genericMatrix R n).charpoly.coeff k) =
       (∏ j, (Polynomial.X - Polynomial.C (t j : A))).coeff k := by
-  rw [← AlgHom.coe_toRingHom, ← Polynomial.coeff_map, ← Matrix.charpoly_map, AlgHom.coe_toRingHom,
-    map_genericMatrix_diagonalPoint, Matrix.charpoly_diagonal]
+  rw [ofConv_charpoly_coeff_genericMatrix, map_genericMatrix_diagonalPoint,
+    Matrix.charpoly_diagonal]
 
 /-- **A point of `GLₙ` with split separable characteristic polynomial is conjugate to a diagonal
 point.** -/
@@ -428,14 +436,6 @@ end Domain
 section Points
 
 variable {R : Type u} [CommRing R] {n : ℕ} {A : Type*} [CommRing A] [Algebra R A]
-
-/-- At a point `x` of `GLₙ`, the coefficient of the characteristic polynomial of the generic matrix
-is that coefficient of the characteristic polynomial of the matrix of `x`. -/
-theorem ofConv_charpoly_coeff_genericMatrix (x : WithConv (coordinateHopfAlgebra R n →ₐ[R] A))
-    (k : ℕ) :
-    x.ofConv ((genericMatrix R n).charpoly.coeff k) =
-      ((genericMatrix R n).map x.ofConv).charpoly.coeff k := by
-  rw [← AlgHom.coe_toRingHom, ← Polynomial.coeff_map, ← Matrix.charpoly_map, AlgHom.coe_toRingHom]
 
 /-- **Points with the same image in `Conj_{GLₙ}` have the same characteristic polynomial.** If two
 points of `GLₙ` agree on the conjugation invariants, their matrices have the same characteristic

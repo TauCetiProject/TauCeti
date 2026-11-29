@@ -41,24 +41,16 @@ noncomputable def chi (g : GL (Fin 2) K) :
   (generalLinearToPoint (R := K) 2 g).ofConv.comp
     (HopfAlgebra.conjugationInvariants K (coordinateHopfAlgebra K 2)).val
 
-/-- The matrix of the point `generalLinearToPoint g` is `g`. -/
-theorem map_genericMatrix_generalLinearToPoint (g : GL (Fin 2) K) :
-    (genericMatrix K 2).map (generalLinearToPoint (R := K) 2 g).ofConv = (g : Matrix _ _ K) := by
-  rw [map_genericMatrix_eq_coe_pointToGeneralLinear, WithConv.toConv_ofConv,
-    pointToGeneralLinear_generalLinearToPoint]
-
 /-- `χ(g)` sends the invariant `c₀` to the constant coefficient `det g` of the characteristic
 polynomial of `g`. -/
 theorem chi_charpolyCoeffInvariant_zero (g : GL (Fin 2) K) :
     chi g (charpolyCoeffInvariant K 2 0) = det (g : Matrix (Fin 2) (Fin 2) K) := by
-  simp [chi, ofConv_charpoly_coeff_genericMatrix, map_genericMatrix_generalLinearToPoint,
-    charpoly_fin_two]
+  simp [chi, ofConv_charpoly_coeff_genericMatrix, charpoly_fin_two]
 
 /-- `χ(g)` sends the invariant `c₁` to `-tr g`. -/
 theorem chi_charpolyCoeffInvariant_one (g : GL (Fin 2) K) :
     chi g (charpolyCoeffInvariant K 2 1) = -trace (g : Matrix (Fin 2) (Fin 2) K) := by
-  simp [chi, ofConv_charpoly_coeff_genericMatrix, map_genericMatrix_generalLinearToPoint,
-    charpoly_fin_two]
+  simp [chi, ofConv_charpoly_coeff_genericMatrix, charpoly_fin_two]
 
 /-- **`χ = (tr, det)` on `GL₂`**: two matrices have the same image in `Conj_{GL₂}(K)` exactly when
 they have the same trace and determinant. -/
