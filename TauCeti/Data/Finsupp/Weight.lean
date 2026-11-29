@@ -8,13 +8,14 @@ module
 public import Mathlib.Data.Finsupp.Indicator
 public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.Algebra.Order.Antidiag.Finsupp
+public import Mathlib.Data.Finsupp.Fin
 public import Mathlib.Data.Finsupp.Multiset
 public import Mathlib.Data.Finsupp.Option
 public import Mathlib.Data.Set.Card
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Data.Finsupp.Order
-
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.BigOperators.Finsupp.Fin
 import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
 import Mathlib.Data.Nat.Choose.Sum
 
@@ -44,7 +45,13 @@ at `h` of the pushforward `Finsupp.mapDomain b`.
 * `Finsupp.prod_pow_eq_pow_degree`: `∏ a ^ tᵢ = a ^ degree t`.
 * `Finsupp.degree_indicator`: the degree of `Finsupp.indicator s f` is
   `∑ i ∈ s.attach, f i.val i.property`.
+* `Finsupp.prod_pow_eq_prod_sigma`, `Finsupp.sum_nsmul_eq_sum_sigma`: expanding `s.prod (f · ^ ·)`
+  (resp. `s.sum (· • f ·)`) over `s.support.sigma fun i ↦ Finset.range (s i)`.
+* `Finsupp.card_sigma_range_eq_degree`: `#(s.support.sigma fun i ↦ Finset.range (s i)) = s.degree`.
 * `Finsupp.degree_optionElim`: extending by `y` at `none` adds `y` to the degree.
+* `Finsupp.degree_eq_zero_add_tail`, `Finsupp.degree_tail_of_apply_zero`,
+  `Finsupp.unique_single_degree`: `degree α = α 0 + degree α.tail`, vanishing at `0` preserves
+  degree under `tail`, and in one variable `γ = single default γ.degree`.
 * `Finsupp.mapDomain_apply_eq_degree`: pushed forward to a type with a single element,
   a finitely supported function takes its degree as value.
 * `Finsupp.prod_pow_sumElim`: splitting variables splits the weighted product into two factors.
@@ -125,6 +132,25 @@ theorem degree_indicator {ι R : Type*} [AddCommMonoid R] (s : Finset ι) (f : �
     fun _ _ h ↦ notMem_support_iff.mp h, ← Finset.sum_attach s (Finsupp.indicator s f)]
   exact Finset.sum_congr rfl fun i _ ↦ indicator_of_mem i.property _
 
+/-- Expanding a product of powers `s.prod (fun i e ↦ f i ^ e)` as a product over the sigma finset
+`s.support.sigma fun i ↦ Finset.range (s i)` repeats each factor `f i` exactly `s i` times. -/
+@[to_additive
+  /-- Expanding a sum of multiples `s.sum (fun i e ↦ e • f i)` as a sum over the sigma finset
+  `s.support.sigma fun i ↦ Finset.range (s i)` repeats each term `f i` exactly `s i` times. -/]
+theorem prod_pow_eq_prod_sigma {σ M : Type*} [CommMonoid M] (s : σ →₀ ℕ) (f : σ → M) :
+    (s.prod fun i e ↦ f i ^ e) =
+      ∏ q ∈ s.support.sigma (fun i ↦ Finset.range (s i)), f q.1 := by
+  simp [Finset.prod_sigma, Finsupp.prod]
+
+/-- The cardinality of the sigma finset `s.support.sigma fun i ↦ Finset.range (s i)` is the degree
+of `s`. This is not a `simp` lemma: `Finset.card_sigma` and `Finset.card_range` already simplify
+the left-hand side to `∑ i ∈ s.support, s i`, so tagging it would leave it out of simp-normal
+form. -/
+theorem card_sigma_range_eq_degree {σ : Type*} (s : σ →₀ ℕ) :
+    (s.support.sigma fun i ↦ Finset.range (s i)).card = s.degree := by
+  rw [Finset.card_sigma, degree_apply]
+  simp_rw [Finset.card_range]
+
 /-- Extending `f` to `Option σ` by the value `y` at `none` adds `y` to the degree. -/
 @[simp]
 theorem degree_optionElim {σ R : Type*} [AddCommMonoid R] (f : σ →₀ R) (y : R) :
@@ -132,6 +158,26 @@ theorem degree_optionElim {σ R : Type*} [AddCommMonoid R] (f : σ →₀ R) (y 
   have h (g : Option σ →₀ R) : g.degree = g.sum fun _ e ↦ e := degree_apply g
   rw [h, sum_option_index _ _ (fun _ ↦ rfl) fun _ _ _ ↦ rfl, optionElim_apply_none,
     some_optionElim, degree_apply, Finsupp.sum]
+
+/-- The degree of a finitely supported function on `Fin (n + 1)` splits into its head at `0`
+plus the degree of its tail. -/
+theorem degree_eq_zero_add_tail {n : ℕ} {M : Type*} [AddCommMonoid M] (γ : Fin (n + 1) →₀ M) :
+    γ.degree = γ 0 + γ.tail.degree := by
+  conv_lhs => rw [← cons_tail γ]
+  simpa only [degree_apply, Finsupp.sum] using Finsupp.sum_cons n γ.tail (γ 0)
+
+/-- If `α : Fin (n + 1) →₀ M` vanishes at coordinate `0`, then `α.tail` has the same degree as
+`α`. -/
+theorem degree_tail_of_apply_zero {n : ℕ} {M : Type*} [AddCommMonoid M] {α : Fin (n + 1) →₀ M}
+    (hα : α 0 = 0) : α.tail.degree = α.degree := by rw [degree_eq_zero_add_tail α, hα, zero_add]
+
+/-- In a single variable, any finitely supported function equals `single default γ.degree`. -/
+theorem unique_single_degree {σ M : Type*} [Unique σ] [AddCommMonoid M] (γ : σ →₀ M) :
+    γ = single default γ.degree := by
+  have h := congrArg degree (unique_single γ)
+  rw [degree_single] at h
+  rw [h]
+  exact unique_single γ
 
 /-- Pushed forward to a type with a single element, a finitely supported function takes its
 degree as value. -/
