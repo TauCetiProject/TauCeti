@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Matrix.Realify
 import TauCeti.Topology.Algebra.Matrix.Realify
+import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 
 /-!
 # Real principal coefficients of the Levi form
@@ -132,10 +133,9 @@ theorem _root_.ContinuousLinearMap.apply_leviFormMatrix_splitCoordinates [Decida
         fderiv ℝ (fderiv ℝ f) (τ x)
           (Sum.elim (fun k ↦ Pi.single k (1 : ℂ)) (fun k ↦ I • Pi.single k (1 : ℂ)) j)
           (Sum.elim (fun k ↦ Pi.single k (1 : ℂ)) (fun k ↦ I • Pi.single k (1 : ℂ)) i) := by
-    rw [fderiv_fderiv_comp_apply hfτ τ.contDiff.contDiffAt]
-    have hlinear : fderiv ℝ (τ : EuclideanSpace ℝ (ι ⊕ ι) → (ι → ℂ)) = fun _ ↦ τ :=
-      funext fun _ ↦ τ.fderiv
-    simp only [hlinear, fderiv_const_apply, zero_apply, map_zero, add_zero, hτ]
+    simpa only [← hτ, τ, ContinuousLinearEquiv.coe_coe] using
+      (complexToRealEuclidean ι).symm.fderiv_fderiv_comp_right_apply_apply f x
+        (EuclideanSpace.single j 1) (EuclideanSpace.single i 1)
   rw [apply_leviFormMatrix]
   apply congrArg (· / 4)
   simp only [trace, diag_apply, Matrix.mul_apply, Matrix.of_apply]
