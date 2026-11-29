@@ -36,13 +36,12 @@ finite-product criterion `Subalgebra.isUnit_iff_isUnit_prod`.
 
 For a field `K` and a finite type `ι`, a subalgebra of `ι → K` that separates the points of `ι`
 (Mathlib's `Set.SeparatesPoints`) is everything (`Subalgebra.eq_top_of_separatesPoints`). This
-is the finite, purely algebraic form of the Stone–Weierstrass theorem. The proof is Lagrange
-interpolation: for each `j ≠ i` some affine function of an element of the subalgebra is `1` at
-`i` and `0` at `j`, and the product of these is the indicator `Pi.single i 1` of `i`
-(`Subalgebra.single_one_mem_of_separatesPoints`). Over an integral domain `R`, the same product
-without division produces an element vanishing off `i` and nonzero at `i`
-(`Subalgebra.exists_supported_single`); multiplying by such an element acts as the scalar given by
-evaluation at `i` (`Subalgebra.mul_eq_smul_of_supported_single`).
+is the finite, purely algebraic form of the Stone–Weierstrass theorem. Over an integral domain
+`R`, the product over `j ≠ i` of differences of elements separating `i` from `j` vanishes off `i`
+and is nonzero at `i` (`Subalgebra.exists_supported_single`); multiplying by such an element acts
+as the scalar given by evaluation at `i` (`Subalgebra.mul_eq_smul_of_supported_single`). Over a
+field, normalizing it gives the indicator `Pi.single i 1`
+(`Subalgebra.single_one_mem_of_separatesPoints`).
 
 ## Main results
 
@@ -137,29 +136,13 @@ variable {K ι : Type*} [Field K] [Finite ι] {S : Subalgebra K (ι → K)}
 indicator function of each point. -/
 theorem single_one_mem_of_separatesPoints [DecidableEq ι]
     (h : (S : Set (ι → K)).SeparatesPoints) (i : ι) : Pi.single i (1 : K) ∈ S := by
-  have := Fintype.ofFinite ι
-  -- for each `j ≠ i`, a function in `S` that is `1` at `i` and `0` at `j`
-  have hfactor : ∀ j, ∃ g ∈ S, g i = 1 ∧ (i ≠ j → g j = 0) := by
-    intro j
-    by_cases hij : i = j
-    · exact ⟨1, S.one_mem, rfl, fun h => absurd hij h⟩
-    obtain ⟨f, hf, hfij⟩ := h hij
-    refine ⟨(f i - f j)⁻¹ • (f - algebraMap K _ (f j)),
-      S.smul_mem (S.sub_mem hf (S.algebraMap_mem _)) _, ?_, fun _ => ?_⟩ <;>
-    simp only [Pi.smul_apply, Pi.sub_apply, Pi.algebraMap_apply, Algebra.algebraMap_self,
-      RingHom.id_apply, smul_eq_mul, sub_self, mul_zero, inv_mul_cancel₀ (sub_ne_zero.mpr hfij)]
-  choose g hgS hgi hgj using hfactor
-  -- Lagrange interpolation: the indicator of `i` is the product of these functions
-  have hprod : Pi.single i 1 = ∏ j, g j := by
-    funext k
-    rw [Finset.prod_apply]
-    by_cases hk : k = i
-    · subst hk
-      rw [Pi.single_eq_same, eq_comm]
-      exact Finset.prod_eq_one fun j _ => hgi j
-    · rw [Pi.single_eq_of_ne hk, eq_comm]
-      exact Finset.prod_eq_zero (Finset.mem_univ k) (hgj k (Ne.symm hk))
-  exact hprod ▸ S.prod_mem fun j _ => hgS j
+  obtain ⟨b, hb, hzero, hne⟩ := exists_supported_single h i
+  suffices Pi.single i (1 : K) = (b i)⁻¹ • b from this ▸ S.smul_mem hb _
+  funext j
+  by_cases hj : j = i
+  · subst j
+    simp [hne]
+  · simp [Pi.single_eq_of_ne hj, hzero j hj]
 
 /-- **Finite Stone–Weierstrass theorem.** A subalgebra of `ι → K` that separates the points of
 the finite type `ι` is `⊤`. -/
