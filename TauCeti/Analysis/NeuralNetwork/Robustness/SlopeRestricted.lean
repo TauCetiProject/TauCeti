@@ -188,10 +188,12 @@ theorem slopeRestricted_const {c : ℝ} (h : 0 ∈ Set.uIcc α β) : SlopeRestri
   slopeRestricted_iff_slope_mem_uIcc.2 fun _ _ _ ↦ by simpa [slope_def_field] using h
 
 /-- The identity is slope-restricted in `[1, 1]`. -/
+@[simp]
 theorem slopeRestricted_id : SlopeRestricted 1 1 id :=
   slopeRestricted_iff.2 fun a b ↦ by simp
 
 /-- The linear function `t ↦ c * t` is slope-restricted in `[c, c]`. -/
+@[simp]
 theorem slopeRestricted_const_mul (c : ℝ) : SlopeRestricted c c fun t ↦ c * t :=
   slopeRestricted_iff.2 fun a b ↦ (by ring : (0 : ℝ) = _).le
 
@@ -219,6 +221,7 @@ theorem SlopeRestricted.comp_add_const (h : SlopeRestricted α β σ) (c : ℝ) 
 
 /-- The maximum `t ↦ max (p * t) (q * t)` of two linear functions is slope-restricted in
 `[p, q]`. -/
+@[simp]
 theorem slopeRestricted_max_mul (p q : ℝ) : SlopeRestricted p q fun t ↦ max (p * t) (q * t) := by
   refine slopeRestricted_iff.2 fun a b ↦ ?_
   rcases le_total (p * a) (q * a) with ha | ha <;> rcases le_total (p * b) (q * b) with hb | hb <;>
@@ -226,14 +229,17 @@ theorem slopeRestricted_max_mul (p q : ℝ) : SlopeRestricted p q fun t ↦ max 
     nlinarith [mul_nonneg (sub_nonneg.2 ha) (sub_nonneg.2 hb)]
 
 /-- The ReLU `t ↦ max 0 t` is slope-restricted in `[0, 1]`. -/
+@[simp]
 theorem slopeRestricted_relu : SlopeRestricted 0 1 fun t ↦ max 0 t := by
   simpa using slopeRestricted_max_mul 0 1
 
 /-- The leaky ReLU `t ↦ max t (c * t)` is slope-restricted in `[c, 1]`, for every real `c`. -/
+@[simp]
 theorem slopeRestricted_leakyRelu (c : ℝ) : SlopeRestricted c 1 fun t ↦ max t (c * t) := by
   simpa using (slopeRestricted_max_mul 1 c).symm
 
 /-- The hyperbolic tangent is slope-restricted in `[0, 1]`: it is monotone and `1`-Lipschitz. -/
+@[simp]
 theorem slopeRestricted_tanh : SlopeRestricted 0 1 Real.tanh := by
   simpa using slopeRestricted_of_monotone_of_lipschitzWith Real.tanh_strictMono.monotone
     Real.lipschitzWith_tanh
