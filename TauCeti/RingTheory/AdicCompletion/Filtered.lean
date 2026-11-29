@@ -5,14 +5,12 @@ Authors: Claude Code, The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.FilteredAlgebra.Algebra
-public import TauCeti.RingTheory.Ideal.Extended
+public import TauCeti.RingTheory.FilteredAlgebra.ExtendedIdeal
 public import Mathlib.RingTheory.AdicCompletion.Algebra
 
 import TauCeti.RingTheory.AdicCompletion.AlgHom
 import Mathlib.RingTheory.AdicCompletion.Completeness
 import TauCeti.Algebra.Category.ModuleCat.Tower.Reduction
-import TauCeti.LinearAlgebra.Submodule.Quotient
 
 /-!
 # Ideal-adic and filtered completions
@@ -163,81 +161,20 @@ noncomputable section
 namespace TauCeti
 
 open TauCeti.ModuleTower
+open CategoryTheory Limits
 
 variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] (I : Ideal R)
 
-/-- The module quotient by `I ^ n • A` is the quotient by the `n`-th extended ideal power. -/
-def extendedIdealQuotientEquiv (n : ℕ) :
-    (A ⧸ (I ^ n • (⊤ : Submodule R A))) ≃ₗ[R]
-      A ⧸ (I.map (algebraMap R A)) ^ n :=
-  Submodule.quotEquivOfEqRestrictScalars _ _
-    (I.pow_smul_top_eq_restrictScalars_map_pow n)
-
-/-- The quotient comparison sends each representative to its class in the ideal quotient. -/
+/-- Quotient comparison commutes with reduction to a smaller ideal power. -/
 @[simp]
-theorem extendedIdealQuotientEquiv_mk (n : ℕ) (a : A) :
-    extendedIdealQuotientEquiv (A := A) I n (Submodule.Quotient.mk a) =
-      Ideal.Quotient.mk _ a := by
-  rw [extendedIdealQuotientEquiv, Submodule.quotEquivOfEqRestrictScalars_mk,
-    Ideal.Quotient.mk_eq_mk]
-
-/-- The inverse quotient comparison sends a representative class to the module quotient. -/
-@[simp]
-theorem extendedIdealQuotientEquiv_symm_mk (n : ℕ) (a : A) :
-    (extendedIdealQuotientEquiv (A := A) I n).symm (Ideal.Quotient.mk _ a) =
-      Submodule.Quotient.mk a := by
-  rw [extendedIdealQuotientEquiv, ← Ideal.Quotient.mk_eq_mk,
-    Submodule.quotEquivOfEqRestrictScalars_symm_mk]
-
-/-- The finite-order projection with target expressed as a power of the extended ideal. -/
-def extendedIdealCompletionProjection (k : ℕ) :
-    (I.map (algebraMap R A)).algFiltration.completion →ₐ[R]
-      A ⧸ (I.map (algebraMap R A)) ^ (k + 1) :=
-  (Ideal.quotientEquivAlgOfEq R (Ideal.algFiltration_ideal _ (k + 1))).toAlgHom.comp
-    ((I.map (algebraMap R A)).algFiltration.projectionₐ (R := R) k)
-
-/-- The concrete extended-ideal projection is the filtration projection followed by the
-canonical identification of its quotient ideal. -/
-theorem extendedIdealCompletionProjection_apply (k : ℕ)
-    (x : (I.map (algebraMap R A)).algFiltration.completion) :
-    extendedIdealCompletionProjection I k x =
-      Ideal.quotientEquivAlgOfEq R (Ideal.algFiltration_ideal _ (k + 1))
-      ((I.map (algebraMap R A)).algFiltration.projection k x) := by
-  simp only [extendedIdealCompletionProjection, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
-    TauCeti.AlgFiltration.projectionₐ_apply]
-
-/-- The canonical map computes to the ordinary quotient map at each finite order. -/
-@[simp]
-theorem extendedIdealCompletionProjection_toCompletion (k : ℕ) (a : A) :
-    extendedIdealCompletionProjection I k
-      ((I.map (algebraMap R A)).algFiltration.toCompletion a) =
-      Ideal.Quotient.mk _ a := by
-  rw [extendedIdealCompletionProjection_apply, AlgFiltration.projection_toCompletion,
-    Ideal.quotientEquivAlgOfEq_mk]
-
-/-- Finite-order projections commute with reduction to a smaller order. -/
-@[simp]
-theorem factor_extendedIdealCompletionProjection {k l : ℕ} (h : k ≤ l)
-    (x : (I.map (algebraMap R A)).algFiltration.completion) :
-    Ideal.Quotient.factor (Ideal.pow_le_pow_right (Nat.add_le_add_right h 1))
-      (extendedIdealCompletionProjection I l x) = extendedIdealCompletionProjection I k x := by
-  rw [extendedIdealCompletionProjection_apply, extendedIdealCompletionProjection_apply,
-    ← AlgFiltration.factor_projection _ h x]
-  obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective
-    ((I.map (algebraMap R A)).algFiltration.projection l x)
-  rw [← ha, Ideal.quotientEquivAlgOfEq_mk, Ideal.Quotient.factor_mk,
-    Ideal.Quotient.factor_mk, Ideal.quotientEquivAlgOfEq_mk]
-
-/-- All finite-order projections determine an element of the extended-ideal completion. -/
-@[ext]
-theorem extendedIdealCompletion_ext
-    {x y : (I.map (algebraMap R A)).algFiltration.completion}
-    (h : ∀ k, extendedIdealCompletionProjection I k x =
-      extendedIdealCompletionProjection I k y) : x = y := by
-  apply (I.map (algebraMap R A)).algFiltration.completion_ext
-  intro k
-  apply (Ideal.quotientEquivAlgOfEq R (Ideal.algFiltration_ideal _ (k + 1))).injective
-  simpa only [extendedIdealCompletionProjection_apply] using h k
+theorem extendedIdealQuotientEquiv_transitionMap {m n : ℕ} (h : m ≤ n)
+    (x : A ⧸ (I ^ n • (⊤ : Submodule R A))) :
+    extendedIdealQuotientEquiv I m (AdicCompletion.transitionMap I A h x) =
+      Ideal.Quotient.factor (Ideal.pow_le_pow_right h) (extendedIdealQuotientEquiv I n x) := by
+  obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  simp only [AdicCompletion.transitionMap, Submodule.factorPow, Submodule.factor,
+    Submodule.mapQ_apply, LinearMap.id_apply, extendedIdealQuotientEquiv_mk,
+    Ideal.Quotient.factor_mk]
 
 private def reductionQuotientEquiv (n : ℕ) :
     (reduction I A).obj (Opposite.op n) ≃ₗ[R]
@@ -261,74 +198,79 @@ private theorem factor_reductionQuotientEquiv {m n : ℕ} (h : m ≤ n)
   rw [transitionOfLE_quotientsπ, reductionQuotientEquiv_π, reductionQuotientEquiv_π,
     Ideal.Quotient.factor_mk]
 
-private def toExtendedIdealCompletion :
-    (reduction I A).lim →ₗ[R] (I.map (algebraMap R A)).algFiltration.completion where
-  toFun x := ⟨fun k => reductionQuotientEquiv I k.unop ((reduction I A).limπ k.unop x), by
-    apply (I.map (algebraMap R A)).algFiltration.mem_completion_iff _ |>.mpr
-    intro k l h
-    rw [factor_reductionQuotientEquiv I h, ← LinearMap.comp_apply,
-      transitionOfLE_comp_limπ]⟩
-  map_add' x y := by
-    apply (I.map (algebraMap R A)).algFiltration.completion_ext
-    intro k
-    simp only [TauCeti.AlgFiltration.projection_apply, map_add]
-  map_smul' r x := by
-    apply (I.map (algebraMap R A)).algFiltration.completion_ext
-    intro k
-    rw [AlgFiltration.projection_smul]
-    simp only [TauCeti.AlgFiltration.projection_apply, map_smul, RingHom.id_apply]
-
-private theorem projection_toExtendedIdealCompletion (k : ℕ) (x : (reduction I A).lim) :
-    (I.map (algebraMap R A)).algFiltration.projection k (toExtendedIdealCompletion I x) =
-      reductionQuotientEquiv I k ((reduction I A).limπ k x) := by
-  simp only [TauCeti.AlgFiltration.projection_apply, toExtendedIdealCompletion,
-    LinearMap.coe_mk, AddHom.coe_mk]
-
-private def ofExtendedIdealCompletion :
-    (I.map (algebraMap R A)).algFiltration.completion →ₗ[R] (reduction I A).lim :=
-  (reduction I A).limLift (fun n => (reductionQuotientEquiv I n).symm.toLinearMap.comp
-    ((I.map (algebraMap R A)).algFiltration.projectionₐ (R := R) n).toLinearMap) (by
-      intro n
+private def reductionQuotientIso :
+    reduction I A ≅ (I.map (algebraMap R A)).algFiltration.quotientAlgebraDiagram (R := R) ⋙
+      CategoryTheory.forget₂ (AlgCat R) (ModuleCat R) :=
+  CategoryTheory.NatIso.ofComponents (fun n =>
+    (reductionQuotientEquiv I n.unop).toModuleIso) (by
+      intro m n f
+      apply ModuleCat.hom_ext
       ext x
-      apply (reductionQuotientEquiv I n).injective
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, AlgHom.toLinearMap_apply,
-        TauCeti.AlgFiltration.projectionₐ_apply, LinearEquiv.apply_symm_apply]
-      rw [← transitionOfLE_succ, ← factor_reductionQuotientEquiv I n.le_succ,
-        LinearEquiv.apply_symm_apply,
-        TauCeti.AlgFiltration.factor_projection _ n.le_succ x])
+      change reductionQuotientEquiv I n.unop (((reduction I A).map f).hom x) =
+        Ideal.Quotient.factor
+          ((I.map (algebraMap R A)).algFiltration.antitone
+            (Nat.add_le_add_right (leOfHom f.unop) 1))
+          (reductionQuotientEquiv I m.unop x)
+      rw [map_hom_eq_transitionOfLE]
+      exact (factor_reductionQuotientEquiv I (leOfHom f.unop) x).symm)
 
-private theorem limπ_ofExtendedIdealCompletion (k : ℕ)
-    (x : (I.map (algebraMap R A)).algFiltration.completion) :
-    (reduction I A).limπ k (ofExtendedIdealCompletion I x) =
-      (reductionQuotientEquiv I k).symm
-        ((I.map (algebraMap R A)).algFiltration.projection k x) := by
-  rw [ofExtendedIdealCompletion, ← LinearMap.comp_apply, limπ_comp_limLift]
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, AlgHom.toLinearMap_apply,
-    TauCeti.AlgFiltration.projectionₐ_apply]
+-- Extend the forgotten cone to the concrete completion carrier across its point equation.
+private def completionModuleCone :
+    Cone ((I.map (algebraMap R A)).algFiltration.quotientAlgebraDiagram (R := R) ⋙
+      forget₂ (AlgCat R) (ModuleCat R)) :=
+  ((forget₂ (AlgCat R) (ModuleCat R)).mapCone
+    ((I.map (algebraMap R A)).algFiltration.completionAlgebraCone (R := R))).extend
+      (eqToHom (congrArg ((forget₂ (AlgCat R) (ModuleCat R)).obj)
+        ((I.map (algebraMap R A)).algFiltration.completionAlgebraCone_pt (R := R))).symm)
+
+private theorem completionModuleCone_π_app (k : ℕᵒᵖ) :
+    (completionModuleCone (A := A) I).π.app k =
+      ModuleCat.ofHom
+        (((I.map (algebraMap R A)).algFiltration.projectionₐ (R := R) k.unop).toLinearMap) := by
+  change eqToHom (congrArg ((forget₂ (AlgCat R) (ModuleCat R)).obj)
+    ((I.map (algebraMap R A)).algFiltration.completionAlgebraCone_pt (R := R))).symm ≫
+      (forget₂ (AlgCat R) (ModuleCat R)).map
+    (((I.map (algebraMap R A)).algFiltration.completionAlgebraCone (R := R)).π.app k) = _
+  rw [AlgFiltration.completionAlgebraCone_π_app, Functor.map_comp, Functor.map_comp,
+    eqToHom_map, eqToHom_map]
+  simp only [← Category.assoc, eqToHom_trans, eqToHom_refl, Category.id_comp]
+  rfl
+
+private def completionModuleConeIsLimit : IsLimit (completionModuleCone (A := A) I) :=
+  (isLimitOfPreserves (forget₂ (AlgCat R) (ModuleCat R))
+    ((I.map (algebraMap R A)).algFiltration.completionAlgebraConeIsLimit (R := R))).ofIsoLimit
+      (Cone.extendIso _ (eqToIso (congrArg ((forget₂ (AlgCat R) (ModuleCat R)).obj)
+        ((I.map (algebraMap R A)).algFiltration.completionAlgebraCone_pt (R := R)))))
 
 private def reductionCompletionEquiv :
     (reduction I A).lim ≃ₗ[R] (I.map (algebraMap R A)).algFiltration.completion :=
-  LinearEquiv.ofLinearMap (toExtendedIdealCompletion I) (ofExtendedIdealCompletion I)
-    (by
-      apply LinearMap.ext
-      intro x
-      apply (I.map (algebraMap R A)).algFiltration.completion_ext
-      intro k
-      simp only [LinearMap.comp_apply, LinearMap.id_apply]
-      rw [projection_toExtendedIdealCompletion, limπ_ofExtendedIdealCompletion,
-        (reductionQuotientEquiv I k).apply_symm_apply])
-    (by
-      apply LinearMap.ext
-      intro x
-      apply (reduction I A).lim_ext
-      intro k
-      simp only [LinearMap.comp_apply, LinearMap.id_apply]
-      rw [limπ_ofExtendedIdealCompletion, projection_toExtendedIdealCompletion,
-        (reductionQuotientEquiv I k).symm_apply_apply])
+  (((IsLimit.postcomposeHomEquiv (reductionQuotientIso I)
+    (reduction I A).limCone).symm (reduction I A).isLimitLimCone).conePointUniqueUpToIso
+      (completionModuleConeIsLimit I)).toLinearEquiv
 
-private theorem reductionCompletionEquiv_apply (x : (reduction I A).lim) :
-    reductionCompletionEquiv I x = toExtendedIdealCompletion I x := by
-  simp only [reductionCompletionEquiv, LinearEquiv.coe_ofLinearMap]
+private theorem projection_reductionCompletionEquiv (k : ℕ) (x : (reduction I A).lim) :
+    (I.map (algebraMap R A)).algFiltration.projection k (reductionCompletionEquiv I x) =
+      reductionQuotientEquiv I k ((reduction I A).limπ k x) := by
+  have h := IsLimit.conePointUniqueUpToIso_hom_comp
+    ((IsLimit.postcomposeHomEquiv (reductionQuotientIso I)
+      (reduction I A).limCone).symm (reduction I A).isLimitLimCone)
+    (completionModuleConeIsLimit (A := A) I) (Opposite.op k)
+  rw [completionModuleCone_π_app] at h
+  have hx : (I.map (algebraMap R A)).algFiltration.projectionₐ (R := R) k
+      (reductionCompletionEquiv I x) =
+        reductionQuotientEquiv I k ((reduction I A).limπ k x) :=
+    congrArg (fun f => f.hom x) h
+  exact (AlgFiltration.projectionₐ_apply _ _ _).symm.trans hx
+
+private theorem quotientsObjEquiv_limπ_limReductionEquiv_symm (k : ℕ)
+    (x : AdicCompletion I A) :
+    quotientsObjEquiv _ (I.pow_succ_smul_top_antitone A) k
+      ((reduction I A).limπ k ((limReductionEquiv I A).symm x)) =
+        AdicCompletion.eval I A (k + 1) x := by
+  obtain ⟨a, ha⟩ := Submodule.Quotient.mk_surjective _ (AdicCompletion.eval I A (k + 1) x)
+  have hval : x.val (k + 1) = Submodule.Quotient.mk a := by
+    simpa only [AdicCompletion.eval_apply] using ha.symm
+  rw [limπ_limReductionEquiv_symm_apply I A hval, quotientsObjEquiv_quotientsπ, ha]
 
 end TauCeti
 
@@ -347,17 +289,15 @@ def extendedIdealCompletionEquiv :
 /-- After the canonical identification of quotient ideals, the completion comparison preserves
 all positive-order projections. -/
 @[simp]
-theorem projection_extendedIdealCompletionEquiv (k : ℕ) (x : AdicCompletion I A) :
+theorem extendedIdealCompletionProjection_extendedIdealCompletionEquiv (k : ℕ)
+    (x : AdicCompletion I A) :
     extendedIdealCompletionProjection I k (extendedIdealCompletionEquiv I x) =
       extendedIdealQuotientEquiv I (k + 1) (eval I A (k + 1) x) := by
-  obtain ⟨a, ha⟩ := Submodule.Quotient.mk_surjective _ (eval I A (k + 1) x)
-  have hval : x.val (k + 1) = Submodule.Quotient.mk a := by
-    simpa only [eval_apply] using ha.symm
   rw [extendedIdealCompletionProjection_apply, extendedIdealCompletionEquiv,
-    LinearEquiv.trans_apply, reductionCompletionEquiv_apply,
-    projection_toExtendedIdealCompletion, limπ_limReductionEquiv_symm_apply I A hval,
-    reductionQuotientEquiv_π, Ideal.quotientEquivAlgOfEq_mk, ← ha,
-    extendedIdealQuotientEquiv_mk]
+    LinearEquiv.trans_apply, projection_reductionCompletionEquiv,
+    reductionQuotientEquiv, LinearEquiv.trans_apply,
+    quotientsObjEquiv_limπ_limReductionEquiv_symm, LinearEquiv.trans_apply,
+    AlgEquiv.toLinearEquiv_apply, AlgEquiv.apply_symm_apply]
 
 /-- The comparison preserves the canonical image of the uncompleted algebra. -/
 @[simp]
@@ -366,18 +306,20 @@ theorem extendedIdealCompletionEquiv_of (a : A) :
       (I.map (algebraMap R A)).algFiltration.toCompletion a := by
   apply extendedIdealCompletion_ext I
   intro k
-  rw [projection_extendedIdealCompletionEquiv, eval_of, Submodule.mkQ_apply,
+  rw [extendedIdealCompletionProjection_extendedIdealCompletionEquiv, eval_of, Submodule.mkQ_apply,
     extendedIdealQuotientEquiv_mk, extendedIdealCompletionProjection_toCompletion]
 
 /-- The inverse comparison has the prescribed positive-order module projections. -/
 @[simp]
 theorem eval_extendedIdealCompletionEquiv_symm (k : ℕ)
     (x : (I.map (algebraMap R A)).algFiltration.completion) :
-    extendedIdealQuotientEquiv I (k + 1)
-      (((extendedIdealCompletionEquiv I).symm x).val (k + 1)) =
-      extendedIdealCompletionProjection I k x := by
-  simpa only [coe_eval, LinearEquiv.apply_symm_apply] using
-    (projection_extendedIdealCompletionEquiv I k ((extendedIdealCompletionEquiv I).symm x)).symm
+    eval I A (k + 1) ((extendedIdealCompletionEquiv I).symm x) =
+      (extendedIdealQuotientEquiv I (k + 1)).symm
+        (extendedIdealCompletionProjection I k x) := by
+  apply (extendedIdealQuotientEquiv I (k + 1)).injective
+  simpa only [LinearEquiv.apply_symm_apply] using
+    (extendedIdealCompletionProjection_extendedIdealCompletionEquiv I k
+      ((extendedIdealCompletionEquiv I).symm x)).symm
 
 /-- The inverse comparison preserves the canonical image of the uncompleted algebra. -/
 @[simp]
@@ -403,56 +345,24 @@ theorem extendedIdealToCompletionₐ_injective_of_isHausdorff [IsHausdorff I A] 
   apply (extendedIdealCompletionEquiv (A := A) I).injective
   simpa only [extendedIdealCompletionEquiv_of, AlgFiltration.toCompletionₐ_apply] using h
 
-/-- For a finitely generated base ideal, a finite projection kills precisely the corresponding
-power of the ideal extended to the completed algebra. -/
-theorem ker_projection_extendedIdeal (hI : I.FG) (k : ℕ) :
-    RingHom.ker ((I.map (algebraMap R A)).algFiltration.projection k) =
-      (I.map (algebraMap R (I.map (algebraMap R A)).algFiltration.completion)) ^ (k + 1) := by
-  let e := extendedIdealCompletionEquiv (A := A) I
-  have h := congrArg (fun N : Submodule R (AdicCompletion I A) => N.map e.toLinearMap)
-    (pow_smul_top_eq_ker_eval (M := A) (n := k + 1) hI)
-  rw [Submodule.map_smul'', Submodule.map_top, LinearEquiv.range] at h
-  rw [Ideal.pow_smul_top_eq_restrictScalars_map_pow] at h
-  ext x
-  rw [RingHom.mem_ker]
-  rw [← Submodule.restrictScalars_mem R, h]
-  simp only [Submodule.mem_map, LinearMap.mem_ker, LinearEquiv.coe_coe]
-  constructor
-  · intro hx
-    refine ⟨e.symm x, ?_, e.apply_symm_apply x⟩
-    apply (extendedIdealQuotientEquiv I (k + 1)).injective
-    simp only [e, coe_eval, eval_extendedIdealCompletionEquiv_symm,
-      extendedIdealCompletionProjection_apply, hx, _root_.map_zero]
-  · rintro ⟨y, hy, rfl⟩
-    apply (Ideal.quotientEquivAlgOfEq R (Ideal.algFiltration_ideal _ (k + 1))).injective
-    have hz : extendedIdealCompletionProjection I k (e y) = 0 := by
-      simp only [e, projection_extendedIdealCompletionEquiv, hy, _root_.map_zero]
-    simpa only [extendedIdealCompletionProjection_apply, _root_.map_zero] using hz
-
 /-- The finite-order projection kills exactly the extended ideal power in the completion. -/
 theorem ker_extendedIdealCompletionProjection (hI : I.FG) (k : ℕ) :
     RingHom.ker (extendedIdealCompletionProjection (A := A) I k) =
       (I.map (algebraMap R (I.map (algebraMap R A)).algFiltration.completion)) ^ (k + 1) := by
-  let F := (I.map (algebraMap R A)).algFiltration
-  let e := Ideal.quotientEquivAlgOfEq R
-    (Ideal.algFiltration_ideal (I.map (algebraMap R A)) (k + 1))
-  have hcomp : (extendedIdealCompletionProjection (A := A) I k).toRingHom =
-      e.toRingEquiv.toRingHom.comp (F.projection k) := by
-    apply RingHom.ext
-    intro x
-    exact extendedIdealCompletionProjection_apply I k x
-  have he : Function.Injective e.toRingEquiv.toRingHom := e.injective
-  exact (congrArg RingHom.ker hcomp).trans <|
-    (RingHom.ker_comp_of_injective _ he).trans (ker_projection_extendedIdeal I hI k)
-
-/-- Every finite-order class is the projection of a completed element. -/
-theorem extendedIdealCompletionProjection_surjective (k : ℕ) :
-    Function.Surjective (extendedIdealCompletionProjection (A := A) I k) := by
-  intro y
-  obtain ⟨x, hx⟩ := eval_surjective I A (k + 1)
-    ((extendedIdealQuotientEquiv I (k + 1)).symm y)
-  refine ⟨extendedIdealCompletionEquiv I x, ?_⟩
-  rw [projection_extendedIdealCompletionEquiv, hx, LinearEquiv.apply_symm_apply]
+  let e := extendedIdealCompletionEquiv (A := A) I
+  have h := congrArg (fun N : Submodule R (AdicCompletion I A) => N.map e.toLinearMap)
+    (pow_smul_top_eq_ker_eval (M := A) (n := k + 1) hI)
+  rw [Submodule.map_smul'', Submodule.map_top, LinearEquiv.range,
+    Ideal.pow_smul_top_eq_restrictScalars_map_pow] at h
+  rw [Submodule.map_equiv_eq_comap_symm, ← LinearMap.ker_comp] at h
+  have hc : (eval I A (k + 1)).comp e.symm.toLinearMap =
+      (extendedIdealQuotientEquiv I (k + 1)).symm.toLinearMap.comp
+        (extendedIdealCompletionProjection I k).toLinearMap := by
+    ext x
+    exact eval_extendedIdealCompletionEquiv_symm I k x
+  rw [hc, LinearEquiv.ker_comp] at h
+  ext x
+  exact (congrArg (fun N : Submodule R _ => x ∈ N) h.symm).to_iff
 
 /-- Reduction of the completed algebra by an extended ideal power is the same as reduction of
 the original algebra by that power. -/
@@ -482,5 +392,18 @@ theorem extendedIdealCompletionQuotientEquiv_symm_mk (hI : I.FG) (k : ℕ) (a : 
   apply (extendedIdealCompletionQuotientEquiv (A := A) I hI k).injective
   rw [AlgEquiv.apply_symm_apply, extendedIdealCompletionQuotientEquiv_mk,
     extendedIdealCompletionProjection_toCompletion]
+
+/-- Finite quotient comparison commutes with reduction on the completed and original algebras. -/
+theorem extendedIdealCompletionQuotientEquiv_factor (hI : I.FG) {k l : ℕ} (h : k ≤ l)
+    (x : (I.map (algebraMap R A)).algFiltration.completion ⧸
+      (I.map (algebraMap R (I.map (algebraMap R A)).algFiltration.completion)) ^ (l + 1)) :
+    extendedIdealCompletionQuotientEquiv I hI k
+      (Ideal.Quotient.factor (Ideal.pow_le_pow_right (Nat.add_le_add_right h 1)) x) =
+      Ideal.Quotient.factor (Ideal.pow_le_pow_right (Nat.add_le_add_right h 1))
+        (extendedIdealCompletionQuotientEquiv I hI l x) := by
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+  rw [Ideal.Quotient.factor_mk, extendedIdealCompletionQuotientEquiv_mk,
+    extendedIdealCompletionQuotientEquiv_mk]
+  exact (factor_extendedIdealCompletionProjection I h x).symm
 
 end TauCeti

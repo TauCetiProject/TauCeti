@@ -47,7 +47,7 @@ determinant of an `A`-valued matrix coordinatewise.
 * `LinearMap.apply_sum_smul_mem_map_algebraMap_iff`: `φ (∑ j, x j • v j) ∈ J A` exactly when every
   row of the coefficient matrix applied to `x` lies in `J`.
 * `Module.Basis.quotient_repr_mk`: the coordinates of a class are the classes of the coordinates.
-* `Module.Basis.quotientEquiv_symm_single`: a single residue coordinate represents a scalar
+* `Module.Basis.quotientEquiv_symm_single_mk`: a single residue coordinate represents a scalar
   multiple of a basis vector, including in noncommutative algebras.
 * `LinearMap.toMatrix_quotient`: the coefficient matrix of a reduction of `φ` is the entrywise
   reduction of the coefficient matrix of `φ`.
@@ -114,7 +114,7 @@ theorem quotientEquiv_mk (b : Basis ι R A) (J : Ideal R) (x : A) (i : ι) :
 /-- A single residue coefficient corresponds to the class of the scalar multiple of its
 basis vector, also when the algebra is noncommutative. -/
 @[simp↓]
-theorem quotientEquiv_symm_single (b : Basis ι R A) (J : Ideal R) (i : ι) (r : R) :
+theorem quotientEquiv_symm_single_mk (b : Basis ι R A) (J : Ideal R) (i : ι) (r : R) :
     (b.quotientEquiv J).symm (Finsupp.single i (Ideal.Quotient.mk J r)) =
       Ideal.Quotient.mk _ (r • b i) := by
   classical
@@ -124,6 +124,7 @@ theorem quotientEquiv_symm_single (b : Basis ι R A) (J : Ideal R) (i : ι) (r :
 
 /-- Reduction along an inclusion of scalar ideals reduces each coordinate by the scalar
 quotient map. -/
+@[simp]
 theorem quotientEquiv_factor (b : Basis ι R A) {J K : Ideal R} (h : J ≤ K)
     (x : A ⧸ J.map (algebraMap R A)) (i : ι) :
     b.quotientEquiv K (Ideal.Quotient.factor (Ideal.map_mono h) x) i =
@@ -155,10 +156,8 @@ theorem quotient_repr_mk (b : Basis ι R A) (J : Ideal R) (x : A) (i : ι) :
 @[simp]
 theorem quotient_apply (b : Basis ι R A) (J : Ideal R) (i : ι) :
     b.quotient J i = Ideal.Quotient.mk _ (b i) := by
-  classical
-  apply (b.quotient J).repr.injective
-  ext j
-  simp [Finsupp.single_apply]
+  change (b.quotientEquiv J).symm (Finsupp.single i 1) = _
+  simpa only [map_one, one_smul] using b.quotientEquiv_symm_single_mk J i (1 : R)
 
 end Quotient
 
