@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Function
-import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 
 /-!
 # Decay of the normalized Schwarz integral
@@ -33,15 +32,14 @@ theorem norm_upperHalfPlaneSchwarzIntegralFunNormalized_le {h : ℝ → ℂ}
   have hpoint (x : ℝ) : ‖h x / ((x : ℂ) - z)‖ ≤ ‖h x‖ / |z.im| := by
     rw [norm_div]
     exact div_le_div_of_nonneg_left (norm_nonneg _) (abs_pos.mpr hz) (hkernel x)
-  have hbound := integral_mono (integrable_div_ofReal_sub hh hz).norm
-    (hh.norm.div_const |z.im|) hpoint
   calc
     ‖upperHalfPlaneSchwarzIntegralFunNormalized h z‖ =
         π⁻¹ * ‖∫ x, h x / ((x : ℂ) - z)‖ := by
       rw [upperHalfPlaneSchwarzIntegralFunNormalized_def, norm_mul, norm_inv, norm_mul,
         norm_I, mul_one, norm_real, Real.norm_eq_abs, abs_of_pos Real.pi_pos]
     _ ≤ π⁻¹ * ∫ x, ‖h x‖ / |z.im| :=
-      mul_le_mul_of_nonneg_left ((norm_integral_le_integral_norm _).trans hbound)
+      mul_le_mul_of_nonneg_left (norm_integral_le_of_norm_le (hh.norm.div_const |z.im|)
+        (.of_forall hpoint))
         (inv_nonneg.mpr Real.pi_pos.le)
     _ = (∫ x, ‖h x‖) / (π * |z.im|) := by
       rw [integral_div]

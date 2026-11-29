@@ -38,6 +38,19 @@ theorem upperHalfPlaneOuterNormalized_def (h : ℝ → ℝ) (z : ℂ) :
       exp (upperHalfPlaneSchwarzIntegralFunNormalized (fun x ↦ (h x : ℂ)) z) :=
   (rfl)
 
+/-- The normalized outer function is nonzero at every point. -/
+@[simp]
+theorem upperHalfPlaneOuterNormalized_ne_zero (h : ℝ → ℝ) (z : ℂ) :
+    upperHalfPlaneOuterNormalized h z ≠ 0 := by
+  rw [upperHalfPlaneOuterNormalized_def]
+  exact exp_ne_zero _
+
+/-- The normalized outer function of zero data is identically one. -/
+@[simp]
+theorem upperHalfPlaneOuterNormalized_zero : upperHalfPlaneOuterNormalized 0 = 1 := by
+  funext z
+  simp [upperHalfPlaneOuterNormalized_def, upperHalfPlaneSchwarzIntegralFunNormalized_def]
+
 /-- The normalized and ordinary outer functions differ by a constant phase for
 Lebesgue-integrable real data. -/
 theorem upperHalfPlaneOuterNormalized_eq_mul_upperHalfPlaneOuter (hh : Integrable h)
