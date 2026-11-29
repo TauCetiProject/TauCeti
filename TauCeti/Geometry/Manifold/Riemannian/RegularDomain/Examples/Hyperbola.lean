@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Examples.GraphEpigraph
 public import TauCeti.Geometry.Manifold.Riemannian.Boundary.Convexity.Uniform
+public import TauCeti.Analysis.SpecialFunctions.Sqrt
 
 /-!
 # The region above a hyperbola branch as a regular domain
@@ -44,18 +45,10 @@ namespace TauCeti
 /-- The Euclidean plane. -/
 local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)
 
-/-- The function `x ↦ √(1 + x²)`, whose graph is the upper branch of the hyperbola `y² - x² = 1`,
-is smooth. -/
-theorem contDiff_sqrt_one_add_sq : ContDiff ℝ ∞ fun x : ℝ ↦ √(1 + x ^ 2) :=
-  (contDiff_const.add (contDiff_id.pow 2)).sqrt fun x ↦ by positivity
-
 /-- The derivative of `x ↦ √(1 + x²)` is `x / √(1 + x²)`. -/
 theorem hasDerivAt_sqrt_one_add_sq (x : ℝ) :
     HasDerivAt (fun x : ℝ ↦ √(1 + x ^ 2)) (x / √(1 + x ^ 2)) x := by
-  have h := ((hasDerivAt_pow 2 x).const_add 1).sqrt (by positivity : 1 + x ^ 2 ≠ 0)
-  convert h using 1
-  field_simp
-  ring
+  simpa only [add_comm] using Real.hasDerivAt_sqrt_sq_add (p := 1) x (by positivity)
 
 /-- The second derivative of `x ↦ √(1 + x²)` is `(1 + x²)^{-3/2}`. -/
 theorem iterate_deriv_two_sqrt_one_add_sq (x : ℝ) :
@@ -92,12 +85,12 @@ theorem curvature_sqrt_one_add_sq (x : ℝ) :
 fundamental form of the boundary of `{y ≥ √(1 + x²)}` is `(1 + 2x²)^{-3/2}` times its induced
 metric. -/
 theorem boundarySecondFundamentalForm_graphEpigraph_sqrt_one_add_sq
-    (q : letI := graphEpigraphChartedSpace contDiff_sqrt_one_add_sq
+    (q : letI := graphEpigraphChartedSpace Real.contDiff_sqrt_one_add_sq
       (𝓡∂ (1 + 1)).boundary (graphEpigraph fun x : ℝ ↦ √(1 + x ^ 2))) :
-    letI := graphEpigraphChartedSpace contDiff_sqrt_one_add_sq
-    haveI := isManifold_graphEpigraph contDiff_sqrt_one_add_sq
-    letI := graphEpigraphRiemannianBundle contDiff_sqrt_one_add_sq
-    haveI := isContMDiffRiemannianBundle_graphEpigraph contDiff_sqrt_one_add_sq
+    letI := graphEpigraphChartedSpace Real.contDiff_sqrt_one_add_sq
+    haveI := isManifold_graphEpigraph Real.contDiff_sqrt_one_add_sq
+    letI := graphEpigraphRiemannianBundle Real.contDiff_sqrt_one_add_sq
+    haveI := isContMDiffRiemannianBundle_graphEpigraph Real.contDiff_sqrt_one_add_sq
     boundarySecondFundamentalForm q =
       (√(1 + 2 * (q : ℝ²) 0 ^ 2) ^ 3)⁻¹ • boundaryInducedForm q := by
   rw [boundarySecondFundamentalForm_graphEpigraph_eq_smul, curvature_sqrt_one_add_sq]
@@ -105,17 +98,17 @@ theorem boundarySecondFundamentalForm_graphEpigraph_sqrt_one_add_sq
 /-- **The principal curvature of the hyperbola branch** at `q = (x, √(1 + x²))` is
 `(1 + 2x²)^{-3/2}`. -/
 theorem boundaryPrincipalCurvatures_graphEpigraph_sqrt_one_add_sq
-    (q : letI := graphEpigraphChartedSpace contDiff_sqrt_one_add_sq
+    (q : letI := graphEpigraphChartedSpace Real.contDiff_sqrt_one_add_sq
       (𝓡∂ (1 + 1)).boundary (graphEpigraph fun x : ℝ ↦ √(1 + x ^ 2))) (i : Fin 1) :
-    letI := graphEpigraphChartedSpace contDiff_sqrt_one_add_sq
-    haveI := isManifold_graphEpigraph contDiff_sqrt_one_add_sq
-    letI := graphEpigraphRiemannianBundle contDiff_sqrt_one_add_sq
-    haveI := isContMDiffRiemannianBundle_graphEpigraph contDiff_sqrt_one_add_sq
+    letI := graphEpigraphChartedSpace Real.contDiff_sqrt_one_add_sq
+    haveI := isManifold_graphEpigraph Real.contDiff_sqrt_one_add_sq
+    letI := graphEpigraphRiemannianBundle Real.contDiff_sqrt_one_add_sq
+    haveI := isContMDiffRiemannianBundle_graphEpigraph Real.contDiff_sqrt_one_add_sq
     boundaryPrincipalCurvatures q i = (√(1 + 2 * (q : ℝ²) 0 ^ 2) ^ 3)⁻¹ := by
-  let := graphEpigraphChartedSpace contDiff_sqrt_one_add_sq
-  have := isManifold_graphEpigraph contDiff_sqrt_one_add_sq
-  let := graphEpigraphRiemannianBundle contDiff_sqrt_one_add_sq
-  have := isContMDiffRiemannianBundle_graphEpigraph contDiff_sqrt_one_add_sq
+  let := graphEpigraphChartedSpace Real.contDiff_sqrt_one_add_sq
+  have := isManifold_graphEpigraph Real.contDiff_sqrt_one_add_sq
+  let := graphEpigraphRiemannianBundle Real.contDiff_sqrt_one_add_sq
+  have := isContMDiffRiemannianBundle_graphEpigraph Real.contDiff_sqrt_one_add_sq
   exact boundaryPrincipalCurvatures_eq_of_boundaryWeingarten_eq_smul
     ((boundaryWeingarten_eq_smul_id_iff q _).2
       (boundarySecondFundamentalForm_graphEpigraph_sqrt_one_add_sq q)) i
@@ -123,15 +116,15 @@ theorem boundaryPrincipalCurvatures_graphEpigraph_sqrt_one_add_sq
 /-- **The hyperbola branch is strictly convex**: the boundary of `{y ≥ √(1 + x²)}` is strictly
 convex at every point. -/
 theorem isStrictlyConvexBoundary_graphEpigraph_sqrt_one_add_sq :
-    letI := graphEpigraphChartedSpace contDiff_sqrt_one_add_sq
-    haveI := isManifold_graphEpigraph contDiff_sqrt_one_add_sq
-    letI := graphEpigraphRiemannianBundle contDiff_sqrt_one_add_sq
-    haveI := isContMDiffRiemannianBundle_graphEpigraph contDiff_sqrt_one_add_sq
+    letI := graphEpigraphChartedSpace Real.contDiff_sqrt_one_add_sq
+    haveI := isManifold_graphEpigraph Real.contDiff_sqrt_one_add_sq
+    letI := graphEpigraphRiemannianBundle Real.contDiff_sqrt_one_add_sq
+    haveI := isContMDiffRiemannianBundle_graphEpigraph Real.contDiff_sqrt_one_add_sq
     IsStrictlyConvexBoundary 1 (graphEpigraph fun x : ℝ ↦ √(1 + x ^ 2)) := by
-  let := graphEpigraphChartedSpace contDiff_sqrt_one_add_sq
-  have := isManifold_graphEpigraph contDiff_sqrt_one_add_sq
-  let := graphEpigraphRiemannianBundle contDiff_sqrt_one_add_sq
-  have := isContMDiffRiemannianBundle_graphEpigraph contDiff_sqrt_one_add_sq
+  let := graphEpigraphChartedSpace Real.contDiff_sqrt_one_add_sq
+  have := isManifold_graphEpigraph Real.contDiff_sqrt_one_add_sq
+  let := graphEpigraphRiemannianBundle Real.contDiff_sqrt_one_add_sq
+  have := isContMDiffRiemannianBundle_graphEpigraph Real.contDiff_sqrt_one_add_sq
   refine isStrictlyConvexBoundary_iff.2 fun q ↦ ?_
   rw [isStrictlyConvexAt_graphEpigraph_iff, iterate_deriv_two_sqrt_one_add_sq]
   positivity
@@ -140,17 +133,17 @@ theorem isStrictlyConvexBoundary_graphEpigraph_sqrt_one_add_sq :
 `{y ≥ √(1 + x²)}` is strictly convex everywhere, there is no `c > 0` with `II_q(u, u) ≥ c h_q(u, u)`
 for all `q` and `u`: the curvature `(1 + 2x²)^{-3/2}` tends to `0` as `|x| → ∞`. -/
 theorem not_exists_pos_mul_boundaryInducedForm_le_graphEpigraph_sqrt_one_add_sq :
-    letI := graphEpigraphChartedSpace contDiff_sqrt_one_add_sq
-    haveI := isManifold_graphEpigraph contDiff_sqrt_one_add_sq
-    letI := graphEpigraphRiemannianBundle contDiff_sqrt_one_add_sq
-    haveI := isContMDiffRiemannianBundle_graphEpigraph contDiff_sqrt_one_add_sq
+    letI := graphEpigraphChartedSpace Real.contDiff_sqrt_one_add_sq
+    haveI := isManifold_graphEpigraph Real.contDiff_sqrt_one_add_sq
+    letI := graphEpigraphRiemannianBundle Real.contDiff_sqrt_one_add_sq
+    haveI := isContMDiffRiemannianBundle_graphEpigraph Real.contDiff_sqrt_one_add_sq
     ¬∃ c > 0, ∀ (q : (𝓡∂ (1 + 1)).boundary (graphEpigraph fun x : ℝ ↦ √(1 + x ^ 2)))
       (u : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) q),
       c * boundaryInducedForm q u u ≤ boundarySecondFundamentalForm q u u := by
-  let := graphEpigraphChartedSpace contDiff_sqrt_one_add_sq
-  have := isManifold_graphEpigraph contDiff_sqrt_one_add_sq
-  let := graphEpigraphRiemannianBundle contDiff_sqrt_one_add_sq
-  have := isContMDiffRiemannianBundle_graphEpigraph contDiff_sqrt_one_add_sq
+  let := graphEpigraphChartedSpace Real.contDiff_sqrt_one_add_sq
+  have := isManifold_graphEpigraph Real.contDiff_sqrt_one_add_sq
+  let := graphEpigraphRiemannianBundle Real.contDiff_sqrt_one_add_sq
+  have := isContMDiffRiemannianBundle_graphEpigraph Real.contDiff_sqrt_one_add_sq
   rintro ⟨c, hc, h⟩
   -- At `x = 1/c + 1` the curvature `(1 + 2x²)^{-3/2}` is below `c`.
   set x : ℝ := 1 / c + 1 with hx
@@ -213,9 +206,9 @@ private theorem not_compactSpace_boundary_graphEpigraph {w : ℝ → ℝ} (hw : 
 convex boundaries shows: the boundary of `{y ≥ √(1 + x²)}` is strictly convex, without a uniform
 bound. -/
 theorem not_compactSpace_boundary_graphEpigraph_sqrt_one_add_sq :
-    letI := graphEpigraphChartedSpace contDiff_sqrt_one_add_sq
+    letI := graphEpigraphChartedSpace Real.contDiff_sqrt_one_add_sq
     ¬CompactSpace ((𝓡∂ (1 + 1)).boundary (graphEpigraph fun x : ℝ ↦ √(1 + x ^ 2))) :=
-  not_compactSpace_boundary_graphEpigraph contDiff_sqrt_one_add_sq
+  not_compactSpace_boundary_graphEpigraph Real.contDiff_sqrt_one_add_sq
     isStrictlyConvexBoundary_graphEpigraph_sqrt_one_add_sq
     not_exists_pos_mul_boundaryInducedForm_le_graphEpigraph_sqrt_one_add_sq
 
