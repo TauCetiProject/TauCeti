@@ -5,20 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Parameters
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogarithmicWindows.PowerModulus
 
 /-!
 # Prime windows at the one-sided prime-sum scales
 
-At cutoff `x` the modulus `q₂(s)²` is polynomially bounded in `x`. For width
-`x ^ (ε / 6)`, the power-modulus window theorem therefore supplies primes uniformly
-in the tower exponent, both for the auxiliary prime pair and for the level prime.
+The power-modulus window theorem supplies primes uniformly in the tower exponent. The width
+can be chosen independently of the initial cutoff, as long as the starting point and
+squared tower modulus are polynomially bounded in the width.
 
-The width and modulus are those in `New.Parameters.IsLargeScale.exists_isAdmissibleData`
-in `grh/src/New/Reduction/Data/Existence.lean` of lsernau/grh-lean at `72fead1`.
+The application to the auxiliary and level primes follows
+`New.Parameters.IsLargeScale.exists_isAdmissibleData` in `grh/src/New/Reduction/Data/Existence.lean`
+of lsernau/grh-lean at `72fead1`.
 -/
 
 public section
@@ -27,36 +27,19 @@ open Filter Real Set
 
 namespace TauCeti.OneSidedBound.Parameters
 
-/-- At all sufficiently large cutoffs `x`, if `q₂(s)` satisfies its polynomial bound,
-there is a prime `1 mod q₂(s)²` in every logarithmic window of width `x ^ (ε / 6)` whose
-nonnegative start is at most the `B`-th power of the width. The threshold is uniform in `s`. -/
-theorem eventually_exists_prime_log_mem_Icc_modEq_one (P : Parameters) {ε : ℝ} (hε : 0 < ε)
-    (B : ℕ) :
-    ∀ᶠ x : ℝ in atTop, ∀ s : ℕ, (P.q₂ s : ℝ) ≤ x ^ (33 * (P.q₀ * P.d)) →
-      ∀ U ∈ Icc 0 ((x ^ (ε / 6)) ^ B),
-        ∃ p : ℕ, p.Prime ∧ p ≡ 1 [MOD P.q₂ s ^ 2] ∧ log p ∈ Icc U (U + x ^ (ε / 6)) := by
+/-- For fixed exponents `A` and `B` and all sufficiently large widths `W`, every logarithmic
+window of width `W` whose start lies in `[0, W ^ B]` contains a prime congruent to `1` modulo
+`q₂(s)²`, provided `q₂(s)² ≤ W ^ A`. The threshold is uniform in the tower exponent `s`. -/
+theorem eventually_exists_prime_log_mem_Icc_modEq_one (P : Parameters) (A B : ℕ) :
+    ∀ᶠ W : ℝ in atTop, ∀ s : ℕ, (P.q₂ s : ℝ) ^ 2 ≤ W ^ A →
+      ∀ U ∈ Icc 0 (W ^ B),
+        ∃ p : ℕ, p.Prime ∧ p ≡ 1 [MOD P.q₂ s ^ 2] ∧ log p ∈ Icc U (U + W) := by
   let m := P.q₀ * P.d
   let : NeZero m := ⟨(Nat.mul_pos P.q₀_pos P.prime_d.pos).ne'⟩
-  have hε₆ : 0 < ε / 6 := by positivity
-  obtain ⟨A, hA⟩ := exists_nat_ge ((66 * (m : ℝ)) / (ε / 6))
-  have htop := tendsto_rpow_atTop hε₆
-  filter_upwards [htop.eventually (LSeries.eventually_exists_prime_log_mem_Icc_pow_modulus m
-    (max A B)), eventually_ge_atTop (1 : ℝ)] with x hwin hx s hs U hU
-  have hW : (1 : ℝ) ≤ x ^ (ε / 6) := one_le_rpow hx hε₆.le
-  have hq₂ : (P.q₂ s : ℝ) ^ 2 ≤ (x ^ (ε / 6)) ^ max A B := by
-    calc
-      _ ≤ (x ^ (33 * m : ℕ)) ^ 2 := by gcongr
-      _ = x ^ (66 * (m : ℝ)) := by
-        rw [← pow_mul, ← rpow_natCast]
-        push_cast
-        ring_nf
-      _ ≤ (x ^ (ε / 6)) ^ max A B := by
-        rw [← rpow_mul_natCast (zero_le_one.trans hx)]
-        apply rpow_le_rpow_of_exponent_le hx
-        rw [mul_comm (ε / 6)]
-        exact ((div_le_iff₀ hε₆).mp hA).trans
-          (mul_le_mul_of_nonneg_right (Nat.cast_le.mpr (le_max_left A B)) hε₆.le)
+  filter_upwards [LSeries.eventually_exists_prime_log_mem_Icc_pow_modulus m (max A B),
+    eventually_ge_atTop (1 : ℝ)] with W hwin hW s hs U hU
   have hlevel : m ^ ((s + 6) * 2) = P.q₂ s ^ 2 := by rw [q₂_def, pow_mul]
+  have hq₂ := hs.trans (pow_le_pow_right₀ hW (le_max_left A B))
   obtain ⟨p, hp, hc, hpI⟩ := hwin ((s + 6) * 2) (by simpa only [hlevel, Nat.cast_pow] using hq₂)
     U ⟨hU.1, hU.2.trans (pow_le_pow_right₀ hW (le_max_right A B))⟩ 1
   have hmod := (ZMod.natCast_eq_natCast_iff p 1 _).mp (by simpa using hc)
