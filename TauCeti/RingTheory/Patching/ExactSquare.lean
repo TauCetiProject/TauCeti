@@ -42,6 +42,9 @@ Neither `R → R₁` nor `R → R₂` is assumed to be flat.
 * `TauCeti.exactSquare_of_isCoprime`: for coprime `f g : R`, the Zariski square
   `R → R[1/f]`, `R[1/g] → R[1/(fg)]` is exact. This is the sheaf condition of the structure
   sheaf for the cover of `Spec R` by `D(f)` and `D(g)`.
+* `TauCeti.ExactSquare.comp_algebraMap_eq`, `TauCeti.ExactSquare.range_algebraMap_prod`,
+  and `TauCeti.ExactSquare.existsUnique_of_exact`: commutativity, equalizer characterization,
+  and fibre-product uniqueness.
 * `TauCeti.ExactSquare.lift` and `TauCeti.ExactSquare.eq_lift`: the pullback universal
   property of an exact square.
 * `TauCeti.ExactSquare.surjective_patchingDifference`: the patching sequence of any module is
@@ -95,6 +98,17 @@ theorem ExactSquare.algebraMap_eq (h : ExactSquare R R₁ R₂ L) (r : R) :
     algebraMap R₁ L (algebraMap R R₁ r) = algebraMap R₂ L (algebraMap R R₂ r) :=
   sub_eq_zero.mp <| h.exact.apply_apply_eq_zero r
 
+/-- The two composite ring homomorphisms `R →+* L` in an exact square agree. -/
+theorem ExactSquare.comp_algebraMap_eq (h : ExactSquare R R₁ R₂ L) :
+    (algebraMap R₁ L).comp (algebraMap R R₁) = (algebraMap R₂ L).comp (algebraMap R R₂) :=
+  RingHom.ext h.algebraMap_eq
+
+/-- The range of `R → R₁ × R₂` in an exact square is the equalizer of `R₁ → L` and `R₂ → L`. -/
+theorem ExactSquare.range_algebraMap_prod (h : ExactSquare R R₁ R₂ L) :
+    Set.range (fun r : R ↦ (algebraMap R R₁ r, algebraMap R R₂ r)) =
+      {x : R₁ × R₂ | algebraMap R₁ L x.1 = algebraMap R₂ L x.2} :=
+  Set.ext fun x ↦ (h.exact x).symm.trans sub_eq_zero
+
 /-- In an exact square, a pair `(a, b)` comes from `R` if and only if `a` and `b` have the same
 image in `L`. -/
 theorem ExactSquare.exists_algebraMap_eq_iff (h : ExactSquare R R₁ R₂ L) (a : R₁) (b : R₂) :
@@ -102,6 +116,13 @@ theorem ExactSquare.exists_algebraMap_eq_iff (h : ExactSquare R R₁ R₂ L) (a 
       algebraMap R₁ L a = algebraMap R₂ L b := by
   rw [← sub_eq_zero, h.exact (a, b)]
   simp [Prod.ext_iff]
+
+/-- An exact square satisfies `TauCeti.patchedModuleEquiv`'s fibre-product hypothesis. -/
+theorem ExactSquare.existsUnique_of_exact (h : ExactSquare R R₁ R₂ L) {a₁ : R₁} {a₂ : R₂}
+    (ha : algebraMap R₁ L a₁ = algebraMap R₂ L a₂) :
+    ∃! r : R, algebraMap R R₁ r = a₁ ∧ algebraMap R R₂ r = a₂ := by
+  obtain ⟨r, hr⟩ := (h.exact (a₁, a₂)).mp (sub_eq_zero.mpr ha)
+  exact ⟨r, Prod.ext_iff.mp hr, fun r' hr' ↦ h.injective ((Prod.ext hr'.1 hr'.2).trans hr.symm)⟩
 
 section Lift
 variable {T : Type*} [Semiring T]

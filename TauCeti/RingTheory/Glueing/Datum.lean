@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.RingTheory.Patching.Data
+public import TauCeti.RingTheory.Patching.ExactSquare
 public import TauCeti.RingTheory.Patching.Projective
 import Mathlib.LinearAlgebra.TensorProduct.Prod
 
@@ -479,27 +480,12 @@ private theorem ofModule_cocycle_eq_rTensor (z : (R₁ ⊗[R] N) × (R₂ ⊗[R]
   | tmul r _ => rcases r with ⟨_, _⟩; simp [Algebra.algebraMap_eq_smul_one]
   | add _ _ h₁ h₂ => simp only [map_add, Prod.fst_add, Prod.snd_add, tmul_add, h₁, h₂]; abel
 
-omit [Algebra R R₁₂] [IsScalarTower R R₁ R₁₂] [IsScalarTower R R₂ R₁₂]
-  [AddCommGroup N] [Module R N] in
-/-- An exact ring diagram `0 → R → R₁ × R₂ → R₁₂` satisfies `TauCeti.patchedModuleEquiv`'s
-fibre-product hypothesis. -/
-theorem GlueingDatum.existsUnique_of_exact
-    (hinj : Function.Injective fun r : R ↦ (algebraMap R R₁ r, algebraMap R R₂ r))
-    (hexact : Function.Exact (fun r : R ↦ (algebraMap R R₁ r, algebraMap R R₂ r))
-      fun x : R₁ × R₂ ↦ algebraMap R₁ R₁₂ x.1 - algebraMap R₂ R₁₂ x.2)
-    {a₁ : R₁} {a₂ : R₂} (ha : algebraMap R₁ R₁₂ a₁ = algebraMap R₂ R₁₂ a₂) :
-    ∃! r : R, algebraMap R R₁ r = a₁ ∧ algebraMap R R₂ r = a₂ := by
-  obtain ⟨r, hr⟩ := (hexact (a₁, a₂)).mp (sub_eq_zero.mpr ha)
-  exact ⟨r, Prod.ext_iff.mp hr, fun r' hr' ↦ hinj ((Prod.ext hr'.1 hr'.2).trans hr.symm)⟩
-
 section Exact
-variable (hinj : Function.Injective fun r : R ↦ (algebraMap R R₁ r, algebraMap R R₂ r))
-  (hexact : Function.Exact (fun r : R ↦ (algebraMap R R₁ r, algebraMap R R₂ r))
-    fun x : R₁ × R₂ ↦ algebraMap R₁ R₁₂ x.1 - algebraMap R₂ R₁₂ x.2)
+variable (h : ExactSquare R R₁ R₂ R₁₂)
 
 section Flat
 variable [Module.Flat R N]
-include hinj hexact
+include h
 /-- Whenever `0 → R → R₁ × R₂ → R₁₂` is exact and `N` is a flat `R`-module,
 `GlueingDatum.toSectionsOfModule` is bijective. -/
 theorem GlueingDatum.bijective_toSectionsOfModule_of_flat :
@@ -513,20 +499,20 @@ theorem GlueingDatum.bijective_toSectionsOfModule_of_flat :
       (GlueingDatum.toSectionsOfModule R₁ R₂ R₁₂ R N n : (R₁ ⊗[R] N) × (R₂ ⊗[R] N)) := by
     simp [e, ι]
   refine ⟨fun n₁ n₂ hn ↦ (TensorProduct.lid R N).symm.injective <|
-      Module.Flat.rTensor_preserves_injective_linearMap ι hinj <| e.injective <| by
+      Module.Flat.rTensor_preserves_injective_linearMap ι h.injective <| e.injective <| by
         simpa only [hval] using congrArg Subtype.val hn, fun ⟨z, hz⟩ ↦ ?_⟩
-  obtain ⟨w, hw⟩ := (Module.Flat.rTensor_exact N (f := ι) (g := δ) hexact (e.symm z)).mp
+  obtain ⟨w, hw⟩ := (Module.Flat.rTensor_exact N (f := ι) (g := δ) h.exact (e.symm z)).mp
     (by rw [ofModule_cocycle_eq_rTensor z, sub_eq_zero]; exact hz)
   exact ⟨TensorProduct.lid R N w, Subtype.ext <| by
     rw [← hval, LinearEquiv.symm_apply_apply, hw, LinearEquiv.apply_symm_apply]⟩
-/-- For a flat `R`-module `N` over an exact ring diagram `0 → R → R₁ × R₂ → R₁₂`, the sections of
+/-- For a flat `R`-module `N` over an exact square `0 → R → R₁ × R₂ → R₁₂`, the sections of
 `GlueingDatum.ofModule R₁ R₂ R₁₂ R N` are canonically `R`-linearly isomorphic to `N`. -/
 noncomputable def GlueingDatum.equivSectionsOfModule :
     N ≃ₗ[R] (GlueingDatum.ofModule R₁ R₂ R₁₂ R N).sections R :=
   LinearEquiv.ofBijective (GlueingDatum.toSectionsOfModule R₁ R₂ R₁₂ R N)
-    (GlueingDatum.bijective_toSectionsOfModule_of_flat hinj hexact)
+    (GlueingDatum.bijective_toSectionsOfModule_of_flat h)
 @[simp] theorem GlueingDatum.equivSectionsOfModule_apply (n : N) :
-    GlueingDatum.equivSectionsOfModule hinj hexact n =
+    GlueingDatum.equivSectionsOfModule h n =
       GlueingDatum.toSectionsOfModule R₁ R₂ R₁₂ R N n := by rfl
 end Flat
 /-- For a finite projective `R`-module `N`, `GlueingDatum.sectionsOfModuleEquivPatchedModule`
@@ -534,9 +520,9 @@ intertwines `GlueingDatum.equivSectionsOfModule` with `TauCeti.patchedModuleEqui
 theorem GlueingDatum.sectionsOfModuleEquivPatchedModule_equivSectionsOfModule
     [Module.Finite R N] [Module.Projective R N] (n : N) :
     GlueingDatum.sectionsOfModuleEquivPatchedModule R₁ R₂ R₁₂ R N
-        (GlueingDatum.equivSectionsOfModule hinj hexact n) =
+        (GlueingDatum.equivSectionsOfModule h n) =
       patchedModuleEquiv (GlueingDatum.commSq R R₁ R₂ R₁₂)
-        (fun _ _ ha ↦ GlueingDatum.existsUnique_of_exact hinj hexact ha) N n := by
+        (fun _ _ ha ↦ h.existsUnique_of_exact ha) N n := by
   rw [patchedModuleEquiv_apply, equivSectionsOfModule_apply,
     sectionsOfModuleEquivPatchedModule_toSectionsOfModule]
 end Exact

@@ -29,10 +29,11 @@ the structural and universal properties of `ratLoc`.
 
 * `TauCeti.Huber.isRationalCompletion_def`,
   `TauCeti.Huber.isRationalCompletion_iff_exists_ringEquiv_completion`,
-  `TauCeti.Huber.isRationalCompletion_ratLoc`, `TauCeti.Huber.IsRationalCompletion.ratLocEquiv`
-  (`continuous_ratLocEquiv`, `continuous_ratLocEquiv_symm`), and
-  `TauCeti.Huber.IsRationalCompletion.congr_pairOfDefinition`: comparison, bicontinuity, and
-  independence of `P`.
+* `TauCeti.Huber.isRationalCompletion_ratLoc`, `TauCeti.Huber.IsRationalCompletion.ratLocEquiv`
+  (`continuous_ratLocEquiv`, `continuous_ratLocEquiv_symm`, `ratLocEquiv_eq`,
+  `TauCeti.Huber.ratLocEquiv_ratLoc`), and
+  `TauCeti.Huber.IsRationalCompletion.congr_pairOfDefinition`: comparison, bicontinuity,
+  uniqueness, and independence of `P`.
 * `TauCeti.Huber.IsRationalCompletion.isTopologicalRing`, `completeSpace`, `t2Space`,
   `isHuberRing`, and `isTateRing`: topological ring, completeness, separation, Huber, and Tate
   properties of any model.
@@ -198,6 +199,19 @@ theorem IsRationalCompletion.algHom_ext_of_continuous (h : IsRationalCompletion 
     {f g : B →ₐ[A] C} (hf : Continuous f) (hg : Continuous g) : f = g :=
   AlgHom.toRingHom_injective <| h.ringHom_ext_of_continuous hf hg
     (RingHom.ext fun a ↦ (f.commutes a).trans (g.commutes a).symm)
+/-- `IsRationalCompletion.ratLocEquiv` is the unique continuous `A`-algebra equivalence. -/
+theorem IsRationalCompletion.ratLocEquiv_eq (h : IsRationalCompletion P T s hT B)
+    (e : ratLoc P T s (P.hasDenominatorPower_of_isOpen_span T s _ hT) ≃ₐ[A] B)
+    (he : Continuous e) : h.ratLocEquiv = e :=
+  have _ : T2Space B := h.t2Space
+  AlgEquiv.ext <| AlgHom.congr_fun <|
+    (isRationalCompletion_ratLoc P T s hT).algHom_ext_of_continuous
+      (f := h.ratLocEquiv.toAlgHom) (g := e.toAlgHom) h.continuous_ratLocEquiv he
+/-- On `ratLoc`, `IsRationalCompletion.ratLocEquiv` is `AlgEquiv.refl`. -/
+@[simp] theorem ratLocEquiv_ratLoc (P : PairOfDefinition A) (T : Finset A) (s : A)
+    (hT : IsOpen (Ideal.span (T : Set A) : Set A)) :
+    (isRationalCompletion_ratLoc P T s hT).ratLocEquiv = AlgEquiv.refl :=
+  (isRationalCompletion_ratLoc P T s hT).ratLocEquiv_eq AlgEquiv.refl continuous_id
 /-- For any `t ∈ T`, the fraction `t / s` is power-bounded in any model `B` of `A⟨T/s⟩`. -/
 theorem IsRationalCompletion.isPowerBounded_algebraMap_mul_unit_inv
     (h : IsRationalCompletion P T s hT B) {t : A} (ht : t ∈ T) :

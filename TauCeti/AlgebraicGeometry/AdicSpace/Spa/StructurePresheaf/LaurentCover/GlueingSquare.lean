@@ -98,7 +98,7 @@ theorem GlueingSquare.of_simpleLaurent [IsTateRing R] {Aplus : Subring R}
     laurent_injective_and_exact_of_isSheafyForEveryPresentation hs hL₁ hL₂ hL₁₂ hcL₁ hcL₂
   obtain ⟨P₀, hP₀, -⟩ := hs.exists_compatible_isSheaf
   exact (GlueingSquare.of_exact hL₁.continuous_algebraMap hL₂.continuous_algebraMap hcL₁ hcL₂
-      hinj hexact (hL₁.surjective_algebraMap_sub_laurent hL₂ hL₁₂ hcL₁ hcL₂)
+      ⟨hinj, hexact, hL₁.surjective_algebraMap_sub_laurent hL₂ hL₁₂ hcL₁ hcL₂⟩
       (hL₂.denseRange_of_comp_algebraMap_eq hL₁₂
         (RingHom.ext fun x ↦ (IsScalarTower.algebraMap_apply R L₂ L₁₂ x).symm))
       (exists_prime_comap_eq_of_simpleLaurent Aplus hs.isRingOfIntegralElements

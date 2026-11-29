@@ -26,8 +26,9 @@ with its continuity, application formula, and values on constants and variables.
 
 * `TauCeti.Huber.continuous_modelEvalHom`, `TauCeti.Huber.modelEvalHom_apply`,
   `TauCeti.Huber.modelEvalHom_weightedC`, `TauCeti.Huber.modelEvalHom_weightedX`,
-  `TauCeti.Huber.modelEvalHom_X_eq_algebraMap_of_mul`, and
-  `TauCeti.Huber.algebraMap_mul_modelEvalHom_X_of_eq_one`.
+  `TauCeti.Huber.modelEvalHom_X_eq_algebraMap_of_mul`,
+  `TauCeti.Huber.algebraMap_mul_modelEvalHom_X_of_eq_one`, and
+  `TauCeti.Huber.modelEvalHom_surjective`.
 -/
 
 public section
@@ -104,6 +105,17 @@ theorem algebraMap_mul_modelEvalHom_X_of_eq_one (i : Fin k) (hti : t i = 1) :
   rw [modelEvalHom_weightedX, hti, divBy_one]
   conv_lhs => arg 1; rw [← IsLocalization.Away.lift_eq (S := Localization.Away s) s hu s]
   rw [← map_mul, IsLocalization.Away.mul_invSelf, map_one]
+
+/-- `modelEvalHom` is surjective when `t` and `s` generate `⊤` and their fractions cover `T`. -/
+theorem modelEvalHom_surjective (hspan : Ideal.span (insert s (Set.range t)) = ⊤)
+    (hTt : Set.range (fun y : ↥T ↦ (divBy (y : A) s : Localization.Away s))
+      ⊆ Set.range fun i ↦ (divBy (t i) s : Localization.Away s)) :
+    letI := P.toNonarchimedeanRing; Function.Surjective (modelEvalHom P hT e t ht) := by
+  let _ := P.toNonarchimedeanRing
+  have _ : (nhds (0 : A)).IsCountablyGenerated := P.hasBasis_nhds_zero.isCountablyGenerated
+  rw [show (modelEvalHom P hT e t ht : _ → B) = _ from funext (modelEvalHom_apply P hT e t ht)]
+  exact e.surjective.comp ((P.rationalEvalHom_surjective T s _ _ t ht hspan hTt).comp
+    (restrictedMvPowerSeriesCompletionEquiv k A).symm.surjective)
 end ModelEval
 
 end TauCeti.Huber

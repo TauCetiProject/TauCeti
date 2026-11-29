@@ -47,22 +47,13 @@ private theorem modelEvalHom_surjective_overlap (P : PairOfDefinition A) (f : A)
     letI := P.toNonarchimedeanRing
     Function.Surjective (modelEvalHom P hT₁₂ e₁₂ ![f * f, 1]
       (Fin.forall_fin_two.mpr ⟨by simp, by simp⟩)) := by
-  let _ := P.toNonarchimedeanRing
-  have _ : (nhds (0 : A)).IsCountablyGenerated := P.hasBasis_nhds_zero.isCountablyGenerated
-  have hspan : Ideal.span (insert f (Set.range (![f * f, 1] : Fin 2 → A))) = ⊤ :=
-    Ideal.eq_top_of_isUnit_mem _
+  refine modelEvalHom_surjective P hT₁₂ e₁₂ ![f * f, 1] _ ?_ ?_
+  · exact Ideal.eq_top_of_isUnit_mem _
       (Ideal.subset_span (Set.mem_insert_of_mem _ (Set.mem_range.mpr ⟨1, rfl⟩))) isUnit_one
-  have hTt : Set.range (fun y : ↥({f * f, 1} : Finset A) ↦ (divBy (y : A) f : Localization.Away f))
-      ⊆ Set.range fun i : Fin 2 ↦ (divBy (![f * f, 1] i) f : Localization.Away f) := by
-    rintro _ ⟨⟨y, hy⟩, rfl⟩
+  · rintro _ ⟨⟨y, hy⟩, rfl⟩
     rcases Finset.mem_insert.mp hy with rfl | hy
     · exact ⟨0, rfl⟩
     · rcases Finset.mem_singleton.mp hy with rfl; exact ⟨1, rfl⟩
-  rw [show (modelEvalHom P hT₁₂ e₁₂ ![f * f, 1]
-      (Fin.forall_fin_two.mpr ⟨by simp, by simp⟩) : _ → B₁₂) = _ from
-    funext (modelEvalHom_apply P hT₁₂ e₁₂ ![f * f, 1] _)]
-  exact e₁₂.surjective.comp ((P.rationalEvalHom_surjective {f * f, 1} f _ _ ![f * f, 1] _
-    hspan hTt).comp (restrictedMvPowerSeriesCompletionEquiv 2 A).symm.surjective)
 
 section Surjective
 variable {P : PairOfDefinition A} {f : A} {B₁ B₂ B₁₂ : Type*} [CommRing B₁] [CommRing B₂]
