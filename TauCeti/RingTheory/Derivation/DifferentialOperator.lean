@@ -414,6 +414,24 @@ theorem smulCommutator_lie (a : A) (P Q : N →ₗ[R] N) :
     mul_apply_eq_comp, map_sub]
   abel
 
+/-- The derivation step behind the commutator order bounds: `[⁅P, Q⁆, a]` lies in a submodule
+`S` as soon as `S` contains every commutator `⁅P', Q'⁆` of operators whose orders sum to one less
+than those of `P` and `Q`. A factor of order zero commutes with `a` and contributes nothing. -/
+private theorem smulCommutator_lie_mem_of_lt {P Q : N →ₗ[R] N} {m k : ℕ}
+    {S : Submodule R (N →ₗ[R] N)} (hP : P ∈ differentialOperators R A N N m)
+    (hQ : Q ∈ differentialOperators R A N N k)
+    (hS : ∀ {m' k' : ℕ} {P' Q' : N →ₗ[R] N}, P' ∈ differentialOperators R A N N m' →
+      Q' ∈ differentialOperators R A N N k' → m' + k' + 1 = m + k → ⁅P', Q'⁆ ∈ S) (a : A) :
+    smulCommutator R a ⁅P, Q⁆ ∈ S := by
+  rw [smulCommutator_lie]
+  refine add_mem ?_ ?_
+  · rcases m with _ | m
+    · simp [smulCommutator_eq_zero_of_mem_differentialOperators_zero hP a, Ring.lie_def]
+    · exact hS (smulCommutator_mem_differentialOperators hP a) hQ (by omega)
+  · rcases k with _ | k
+    · simp [smulCommutator_eq_zero_of_mem_differentialOperators_zero hQ a, Ring.lie_def]
+    · exact hS hP (smulCommutator_mem_differentialOperators hQ a) (by omega)
+
 /-- Orders add under commutators: for operators `P` and `Q` on `N` of orders at most `m` and `k`,
 the commutator `⁅P, Q⁆ = P ∘ Q - Q ∘ P` has order at most `m + k`. -/
 theorem lie_mem_differentialOperators_add {P Q : N →ₗ[R] N} {m k : ℕ}
@@ -429,15 +447,7 @@ theorem lie_mem_differentialOperators_add {P Q : N →ₗ[R] N} {m k : ℕ}
     simp [Ring.lie_def, hP, hQ, smul_sub]
   | succ n ih =>
     rw [mem_differentialOperators_succ_iff]
-    intro a
-    rw [smulCommutator_lie]
-    refine add_mem ?_ ?_
-    · rcases m with _ | m
-      · simp [smulCommutator_eq_zero_of_mem_differentialOperators_zero hP a, Ring.lie_def]
-      · exact ih (smulCommutator_mem_differentialOperators hP a) hQ (by omega)
-    · rcases k with _ | k
-      · simp [smulCommutator_eq_zero_of_mem_differentialOperators_zero hQ a, Ring.lie_def]
-      · exact ih hP (smulCommutator_mem_differentialOperators hQ a) (by omega)
+    exact smulCommutator_lie_mem_of_lt hP hQ fun hP' hQ' h' ↦ ih hP' hQ' (by omega)
 
 /-- The top iterated commutators of a composition multiply: for `P` of order at most `m` and
 `Q` of order at most `k`, the `(m + k)`-fold commutator of `P ∘ Q` with `a` is
@@ -785,32 +795,13 @@ theorem lie_mem_differentialOperators {P Q : A →ₗ[R] A} {m k : ℕ}
   induction h : m + k - 1 generalizing m k P Q with
   | zero =>
     rw [mem_differentialOperators_zero_iff_smulCommutator]
-    intro a
-    rw [smulCommutator_lie]
-    have h₁ : ⁅smulCommutator R a P, Q⁆ = 0 := by
-      rcases m with _ | m
-      · simp [smulCommutator_eq_zero_of_mem_differentialOperators_zero hP a, Ring.lie_def]
-      · obtain ⟨rfl, rfl⟩ : m = 0 ∧ k = 0 := by omega
-        exact lie_eq_zero_of_mem_differentialOperators_zero
-          (smulCommutator_mem_differentialOperators hP a) hQ
-    have h₂ : ⁅P, smulCommutator R a Q⁆ = 0 := by
-      rcases k with _ | k
-      · simp [smulCommutator_eq_zero_of_mem_differentialOperators_zero hQ a, Ring.lie_def]
-      · obtain ⟨rfl, rfl⟩ : m = 0 ∧ k = 0 := by omega
-        exact lie_eq_zero_of_mem_differentialOperators_zero hP
-          (smulCommutator_mem_differentialOperators hQ a)
-    rw [h₁, h₂, add_zero]
+    refine fun a ↦ (Submodule.mem_bot R).1 (smulCommutator_lie_mem_of_lt hP hQ ?_ a)
+    intro m' k' P' Q' hP' hQ' h'
+    obtain ⟨rfl, rfl⟩ : m' = 0 ∧ k' = 0 := by omega
+    exact (Submodule.mem_bot R).2 (lie_eq_zero_of_mem_differentialOperators_zero hP' hQ')
   | succ n ih =>
     rw [mem_differentialOperators_succ_iff]
-    intro a
-    rw [smulCommutator_lie]
-    refine add_mem ?_ ?_
-    · rcases m with _ | m
-      · simp [smulCommutator_eq_zero_of_mem_differentialOperators_zero hP a, Ring.lie_def]
-      · exact ih (smulCommutator_mem_differentialOperators hP a) hQ (by omega)
-    · rcases k with _ | k
-      · simp [smulCommutator_eq_zero_of_mem_differentialOperators_zero hQ a, Ring.lie_def]
-      · exact ih hP (smulCommutator_mem_differentialOperators hQ a) (by omega)
+    exact smulCommutator_lie_mem_of_lt hP hQ fun hP' hQ' h' ↦ ih hP' hQ' (by omega)
 
 end Commutator
 
