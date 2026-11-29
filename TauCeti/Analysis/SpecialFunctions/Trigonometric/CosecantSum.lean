@@ -13,7 +13,6 @@ import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.Analysis.Convex.Integral
 import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 /-!
 # Cosecant sums
@@ -107,14 +106,10 @@ private lemma inv_sin_le_mul_integral {q b : ℕ} (hq : 0 < q) (hb2 : 2 ≤ b)
 private lemma sum_Ico_inv_sin_split {q : ℕ} (hq : 4 ≤ q) :
     ∑ b ∈ Ico 1 q, (sin (π * b / q))⁻¹ =
       2 * (sin (π / q))⁻¹ + ∑ b ∈ Ico 2 (q - 1), (sin (π * b / q))⁻¹ := by
-  have hsing : Ico (q - 1) q = {q - 1} := by
-    ext x
-    simp only [mem_Ico, mem_singleton]
-    omega
   have htop : ∑ b ∈ Ico 2 q, (sin (π * b / q))⁻¹ =
       (∑ b ∈ Ico 2 (q - 1), (sin (π * b / q))⁻¹) + (sin (π * ↑(q - 1) / q))⁻¹ := by
-    rw [← sum_Ico_consecutive _ (by omega : 2 ≤ q - 1) (by omega : q - 1 ≤ q), hsing,
-      sum_singleton]
+    have h := sum_Ico_succ_top (by omega : 2 ≤ q - 1) (fun b ↦ (sin (π * b / q))⁻¹)
+    rwa [Nat.sub_add_cancel (by omega : 1 ≤ q)] at h
   rw [sum_eq_sum_Ico_succ_bot (by omega : 1 < q), htop]
   have hsin_end : sin (π * ↑(q - 1) / q) = sin (π / q) := by
     have hq0 : (q : ℝ) ≠ 0 := by positivity
@@ -207,8 +202,7 @@ private lemma sum_Ico_inv_sin_pi_mul_div_lt_of_four_le {q : ℕ} (hq : 4 ≤ q) 
 /-- Exact value of the cosecant sum at `q = 2`. -/
 private lemma sum_Ico_inv_sin_pi_mul_div_two :
     ∑ b ∈ Ico (1 : ℕ) 2, (sin (π * b / (2 : ℕ)))⁻¹ = 1 := by
-  have hI : Ico (1 : ℕ) 2 = {1} := by decide
-  rw [hI, sum_singleton]
+  rw [Nat.Ico_succ_singleton 1, sum_singleton]
   simp
 
 /-- Base case `q = 2` of Pomerance's cosecant sum bound. -/

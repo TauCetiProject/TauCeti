@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import Mathlib.Analysis.Convex.Mul
+import Mathlib.Analysis.Convex.SpecificFunctions.Deriv
 import Mathlib.Analysis.SpecialFunctions.Arcosh
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 
@@ -18,7 +21,9 @@ The sine of `x * π / l` is positive for real `0 < x < l` (in particular `sin (�
 real `x > 2`.
 The sine of `π * x` is nonzero for nonzero `x ∈ (-1, 1)`, a criterion used to detect nonflat
 Schwarz–Christoffel turns. The sine exceeds `1/2` on `(π/6, 5π/6)`. The sine is nonpositive
-on `[π, 2π]` and negative on `(π, 2π)`. For real `a < 1` the quantity `1 - a sin² θ` is
+on `[π, 2π]` and negative on `(π, 2π)`. On `(0, π)`, the cosecant `x ↦ (sin x)⁻¹` is continuous
+(`TauCeti.continuousOn_inv_sin_Ioo`) and convex (`TauCeti.convexOn_inv_sin_Ioo`).
+For real `a < 1` the quantity `1 - a sin² θ` is
 positive, a bound `a sin² φ < 1` with `φ ≤ π / 2` gives `a sin² θ < 1` for `|θ| ≤ φ`, and
 `1 - k² ≤ 1 - k² sin² θ ≤ 1` for every real `k`. Jordan's inequality gives `θ ≤ π / 2 * sin θ` on
 `[0, π / 2]`, and `(sin x)⁻¹ ≤ (1 + x ^ 2 / 5) / x` on `(0, 1]`
@@ -274,6 +279,25 @@ theorem log_inv_tan_lt_neg_log {t : ℝ} (ht₀ : 0 < t) (ht₁ : t < π / 2) :
     log ((tan t)⁻¹) < -log t := by
   rw [log_inv, neg_lt_neg_iff]
   exact log_lt_log ht₀ (lt_tan ht₀ ht₁)
+
+/-- The function `x ↦ (sin x)⁻¹` is continuous on `(0, π)`. -/
+theorem continuousOn_inv_sin_Ioo : ContinuousOn (fun x : ℝ ↦ (sin x)⁻¹) (Set.Ioo 0 π) :=
+  continuousOn_sin.inv₀ fun _ hx ↦ (sin_pos_of_pos_of_lt_pi hx.1 hx.2).ne'
+
+/-- The function `x ↦ (sin x)⁻¹` is convex on `(0, π)`. -/
+theorem convexOn_inv_sin_Ioo : ConvexOn ℝ (Set.Ioo 0 π) (fun x : ℝ ↦ (sin x)⁻¹) := by
+  have hsub : sin '' Set.Ioo 0 π ⊆ Set.Ioi 0 := by
+    rintro _ ⟨x, hx, rfl⟩
+    exact sin_pos_of_pos_of_lt_pi hx.1 hx.2
+  have hconv : Convex ℝ (sin '' Set.Ioo 0 π) :=
+    (isPreconnected_Ioo.image sin continuous_sin.continuousOn).convex
+  have hinv0 : ConvexOn ℝ (Set.Ioi 0) (fun y : ℝ ↦ y⁻¹) := by
+    simpa only [zpow_neg, zpow_one] using convexOn_zpow (𝕜 := ℝ) (-1)
+  have hinv : ConvexOn ℝ (sin '' Set.Ioo 0 π) (fun y : ℝ ↦ y⁻¹) :=
+    hinv0.subset hsub hconv
+  exact hinv.comp_concaveOn
+    (strictConcaveOn_sin_Icc.concaveOn.subset Set.Ioo_subset_Icc_self (convex_Ioo 0 π))
+    (antitoneOn_inv_pos.mono hsub)
 
 /-- **The parameters of the hyperbolic law of cosines.** Positive angles `α, β` and `γ ≥ 0` with
 `α + β + γ < π` determine `K` with `K sin α sin β = cos α cos β + cos γ` and `t > 1` with

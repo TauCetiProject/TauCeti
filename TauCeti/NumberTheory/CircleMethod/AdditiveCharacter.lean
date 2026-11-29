@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Exp
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Normed.Group.AddCircle.Trigonometric
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 
@@ -173,18 +174,6 @@ theorem im_expTwoPiI (α : ℝ) : (expTwoPiI α).im = Real.sin (2 * π * α) := 
   simp only [expTwoPiI_eq_cos_add_sin_mul_I, Complex.add_im, Complex.mul_im, Complex.ofReal_re,
     Complex.ofReal_im, Complex.I_re, Complex.I_im, zero_add, mul_one, mul_zero, add_zero]
 
-/-- `e(α) + e(-α) = 2 cos (2πα)`. -/
-theorem expTwoPiI_add_neg_eq_cos (α : ℝ) :
-    expTwoPiI α + expTwoPiI (-α) = 2 * (Real.cos (2 * π * α) : ℂ) := by
-  simp only [expTwoPiI_eq_cos_add_sin_mul_I, mul_neg, Real.cos_neg, Real.sin_neg, ofReal_neg]
-  ring
-
-/-- `e(α) - e(-α) = 2 i sin (2πα)`. -/
-theorem expTwoPiI_sub_neg_eq_sin (α : ℝ) :
-    expTwoPiI α - expTwoPiI (-α) = 2 * I * (Real.sin (2 * π * α) : ℂ) := by
-  simp only [expTwoPiI_eq_cos_add_sin_mul_I, mul_neg, Real.cos_neg, Real.sin_neg, ofReal_neg]
-  ring
-
 /-- Mathlib's `ZMod.stdAddChar` evaluated at an integer `k` is `e(k / q)`. -/
 theorem stdAddChar_intCast_eq_expTwoPiI {q : ℕ} [NeZero q] (k : ℤ) :
     ZMod.stdAddChar (k : ZMod q) = expTwoPiI ((k : ℝ) / q) := by
@@ -199,6 +188,22 @@ theorem stdAddChar_intCast_mul_natCast {q : ℕ} [NeZero q] (n : ℤ) (b : ℕ) 
   rw [← Int.cast_natCast b, ← Int.cast_mul, stdAddChar_intCast_eq_expTwoPiI]
   congr 1
   push_cast
+  ring
+
+/-- The real part of `ZMod.stdAddChar ((n : ZMod q) * (b : ZMod q))` is
+`cos (2 * π * b * n / q)`. -/
+theorem re_stdAddChar_intCast_mul_natCast {q : ℕ} [NeZero q] (n : ℤ) (b : ℕ) :
+    (ZMod.stdAddChar ((n : ZMod q) * (b : ZMod q))).re = Real.cos (2 * π * b * n / q) := by
+  rw [stdAddChar_intCast_mul_natCast, re_expTwoPiI]
+  congr 1
+  ring
+
+/-- The imaginary part of `ZMod.stdAddChar ((n : ZMod q) * (b : ZMod q))` is
+`sin (2 * π * b * n / q)`. -/
+theorem im_stdAddChar_intCast_mul_natCast {q : ℕ} [NeZero q] (n : ℤ) (b : ℕ) :
+    (ZMod.stdAddChar ((n : ZMod q) * (b : ZMod q))).im = Real.sin (2 * π * b * n / q) := by
+  rw [stdAddChar_intCast_mul_natCast, im_expTwoPiI]
+  congr 1
   ring
 
 /-- **Orthogonality** on `ℝ / ℤ`: `∫₀¹ e(mα) dα = 1` if `m = 0` and `0` otherwise. -/
@@ -388,11 +393,9 @@ theorem norm_sum_Ioc_expTwoPiI_eq (M : ℤ) (N : ℕ) {β : ℝ} (hβ : distInt 
       |Real.sin (π * N * β)| / |Real.sin (π * β)| := by
   have hshift : ∑ n ∈ Finset.Ioc M (M + N), expTwoPiI (n * β) =
       expTwoPiI (M * β) * ∑ k ∈ Finset.Icc 1 N, expTwoPiI (k * β) := by
-    rw [Int.Ioc_eq_finset_map, add_sub_cancel_left, Int.toNat_natCast, Finset.sum_map,
-      Finset.mul_sum, ← Finset.Ico_add_one_right_eq_Icc, Finset.sum_Ico_eq_sum_range]
+    rw [Finset.sum_Ioc_int_add_eq_sum_range, Finset.mul_sum,
+      ← Finset.Ico_add_one_right_eq_Icc, Finset.sum_Ico_eq_sum_range]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    simp only [Function.Embedding.trans_apply, Nat.castEmbedding_apply, addLeftEmbedding_apply,
-      Int.cast_add, Int.cast_natCast]
     rw [← expTwoPiI_add]
     congr 1
     push_cast

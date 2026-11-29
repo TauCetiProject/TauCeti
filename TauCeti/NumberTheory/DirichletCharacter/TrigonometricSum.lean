@@ -112,6 +112,17 @@ theorem intervalSum_eq_inv_gaussSum_mul_sum (hχ : χ.IsPrimitive) (hq : 2 ≤ q
   congr 1
   exact sum_congr rfl fun b _ ↦ (mul_sum _ _ _).symm
 
+private lemma sum_mul_sum_Ioc_stdAddChar_proj (hq : 2 ≤ q) (M : ℤ) (N : ℕ) (p : ℂ → ℝ) :
+    (∑ b : ZMod q, χ⁻¹ b *
+        ∑ n ∈ Ioc M (M + N), (p (ZMod.stdAddChar ((n : ZMod q) * b)) : ℂ)) =
+      ∑ b ∈ Ico 1 q, χ⁻¹ b *
+        ∑ n ∈ Ioc M (M + N), (p (ZMod.stdAddChar ((n : ZMod q) * (b : ZMod q))) : ℂ) := by
+  simpa only [ZMod.natCast_zmod_val] using
+    ZMod.sum_val_eq_sum_Ico_one (n := q)
+      (fun b ↦ χ⁻¹ (b : ZMod q) *
+        ∑ n ∈ Ioc M (M + N), (p (ZMod.stdAddChar ((n : ZMod q) * (b : ZMod q))) : ℂ))
+      (by simp [χ⁻¹.map_zero' (by omega)])
+
 /-- For an even primitive character `χ` modulo `q ≥ 2`, only the cosine terms survive in the
 Gauss-sum expansion of `S_χ(M, N)`. -/
 theorem Even.intervalSum_eq_inv_gaussSum_mul_sum_cos (hχe : χ.Even) (hχ : χ.IsPrimitive)
@@ -121,21 +132,9 @@ theorem Even.intervalSum_eq_inv_gaussSum_mul_sum_cos (hχe : χ.Even) (hχ : χ.
   have htau : gaussSum χ⁻¹ ZMod.stdAddChar ≠ 0 :=
     gaussSum_inv_ne_zero_of_isPrimitive hχ (ZMod.isPrimitive_stdAddChar q)
   have hre := hχe.intervalSum_mul_gaussSum_eq_sum_re hχ ZMod.stdAddChar M N
-  simp only [Complex.ofReal_sum] at hre
-  have hterm (b : ℕ) (n : ℤ) :
-      (ZMod.stdAddChar ((n : ZMod q) * (b : ZMod q))).re = Real.cos (2 * π * b * n / q) := by
-    rw [TauCeti.stdAddChar_intCast_mul_natCast, TauCeti.re_expTwoPiI]
-    congr 1
-    ring
-  have hsum : (∑ b : ZMod q, χ⁻¹ b *
-        ∑ n ∈ Ioc M (M + N), ((ZMod.stdAddChar ((n : ZMod q) * b)).re : ℂ)) =
-      ∑ b ∈ Ico 1 q, χ⁻¹ b * ∑ n ∈ Ioc M (M + N), (Real.cos (2 * π * b * n / q) : ℂ) := by
-    simpa only [ZMod.natCast_zmod_val, hterm] using
-      ZMod.sum_val_eq_sum_Ico_one (n := q)
-        (fun b ↦ χ⁻¹ (b : ZMod q) *
-          ∑ n ∈ Ioc M (M + N), ((ZMod.stdAddChar ((n : ZMod q) * (b : ZMod q))).re : ℂ))
-        (by simp [χ⁻¹.map_zero' (by omega)])
-  rw [eq_inv_mul_iff_mul_eq₀ htau, mul_comm, hre, hsum]
+  simp only [Complex.ofReal_sum, sum_mul_sum_Ioc_stdAddChar_proj hq M N Complex.re,
+    TauCeti.re_stdAddChar_intCast_mul_natCast] at hre
+  rw [eq_inv_mul_iff_mul_eq₀ htau, mul_comm, hre]
 
 /-- For an odd primitive character `χ` modulo `q`, only the sine terms survive in the Gauss-sum
 expansion of `S_χ(M, N)`. -/
@@ -150,20 +149,8 @@ theorem Odd.intervalSum_eq_inv_gaussSum_mul_sum_sin (hχo : χ.Odd) (hχ : χ.Is
   have htau : gaussSum χ⁻¹ ZMod.stdAddChar ≠ 0 :=
     gaussSum_inv_ne_zero_of_isPrimitive hχ (ZMod.isPrimitive_stdAddChar q)
   have him := hχo.intervalSum_mul_gaussSum_eq_I_mul_sum_im hχ ZMod.stdAddChar M N
-  simp only [Complex.ofReal_sum] at him
-  have hterm (b : ℕ) (n : ℤ) :
-      (ZMod.stdAddChar ((n : ZMod q) * (b : ZMod q))).im = Real.sin (2 * π * b * n / q) := by
-    rw [TauCeti.stdAddChar_intCast_mul_natCast, TauCeti.im_expTwoPiI]
-    congr 1
-    ring
-  have hsum : (∑ b : ZMod q, χ⁻¹ b *
-        ∑ n ∈ Ioc M (M + N), ((ZMod.stdAddChar ((n : ZMod q) * b)).im : ℂ)) =
-      ∑ b ∈ Ico 1 q, χ⁻¹ b * ∑ n ∈ Ioc M (M + N), (Real.sin (2 * π * b * n / q) : ℂ) := by
-    simpa only [ZMod.natCast_zmod_val, hterm] using
-      ZMod.sum_val_eq_sum_Ico_one (n := q)
-        (fun b ↦ χ⁻¹ (b : ZMod q) *
-          ∑ n ∈ Ioc M (M + N), ((ZMod.stdAddChar ((n : ZMod q) * (b : ZMod q))).im : ℂ))
-        (by simp [χ⁻¹.map_zero' (by omega)])
-  rw [mul_assoc, eq_inv_mul_iff_mul_eq₀ htau, mul_comm, him, hsum]
+  simp only [Complex.ofReal_sum, sum_mul_sum_Ioc_stdAddChar_proj hq M N Complex.im,
+    TauCeti.im_stdAddChar_intCast_mul_natCast] at him
+  rw [mul_assoc, eq_inv_mul_iff_mul_eq₀ htau, mul_comm, him]
 
 end DirichletCharacter

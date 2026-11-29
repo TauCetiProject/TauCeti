@@ -16,6 +16,7 @@ import Mathlib.Algebra.Order.Interval.Finset.Basic
 import Mathlib.Data.Int.Interval
 import Mathlib.Data.Nat.Periodic
 import Mathlib.NumberTheory.AbelSummation
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.NumberTheory.DirichletCharacter.PartialSum
 
 /-!
@@ -85,7 +86,7 @@ theorem intervalSum_def (M : ℤ) (N : ℕ) : χ.intervalSum M N = ∑ n ∈ Ioc
 /-- The interval sum as a sum over `range N`: `S_χ(M, N) = ∑_{k < N} χ (M + 1 + k)`. -/
 theorem intervalSum_eq_sum_range (M : ℤ) (N : ℕ) :
     χ.intervalSum M N = ∑ k ∈ range N, χ ((M : ZMod q) + 1 + k) := by
-  rw [intervalSum_def, Int.Ioc_eq_finset_map, add_sub_cancel_left, Int.toNat_natCast, sum_map]
+  rw [intervalSum_def, sum_Ioc_int_add_eq_sum_range]
   simp
 
 @[simp]

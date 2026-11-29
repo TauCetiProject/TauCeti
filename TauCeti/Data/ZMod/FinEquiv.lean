@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.Order.Interval.Finset.Nat
+import Mathlib.Algebra.BigOperators.Intervals
 
 /-!
 # Applying `ZMod.finEquiv`
@@ -86,22 +87,19 @@ nonnegative representative summed over the nonzero residues modulo `n` is its su
 theorem prod_val_erase_zero_eq_prod_Ico_one {n : ℕ} {M : Type*} [CommMonoid M] [NeZero n]
     (f : ℕ → M) :
     ∏ x ∈ Finset.univ.erase (0 : ZMod n), f x.val = ∏ i ∈ Finset.Ico 1 n, f i := by
-  refine Finset.prod_nbij' (fun x ↦ x.val) (fun i ↦ (i : ZMod n)) ?_ ?_ ?_ ?_ (fun _ _ ↦ rfl)
-  · intro x hx
-    simp only [Finset.mem_erase, ne_eq, Finset.mem_univ, and_true] at hx
-    refine Finset.mem_Ico.mpr ⟨Nat.pos_of_ne_zero fun h ↦ hx ?_, x.val_lt⟩
-    rw [← ZMod.natCast_zmod_val x, h, Nat.cast_zero]
-  · intro i hi
-    rw [Finset.mem_Ico] at hi
-    simp only [Finset.mem_erase, ne_eq, Finset.mem_univ, and_true]
-    intro h0
-    have hval := congrArg ZMod.val h0
-    rw [ZMod.val_natCast_of_lt hi.2, ZMod.val_zero] at hval
-    omega
-  · intro x _
-    exact ZMod.natCast_zmod_val x
-  · intro i hi
-    exact ZMod.val_natCast_of_lt (Finset.mem_Ico.mp hi).2
+  have h := prod_val_eq_prod_range (n := n) (fun i ↦ if i = 0 then (1 : M) else f i)
+  rw [Finset.prod_range_eq_mul_Ico _ (NeZero.pos n), ite_eq_left rfl, one_mul] at h
+  have hlhs : ∏ x : ZMod n, (if x.val = 0 then (1 : M) else f x.val) =
+      ∏ x ∈ Finset.univ.erase (0 : ZMod n), f x.val := by
+    rw [← Finset.filter_ne' Finset.univ (0 : ZMod n), Finset.prod_filter]
+    refine Finset.prod_congr rfl fun x _ ↦ ?_
+    by_cases hx : x = 0
+    · rw [ite_eq_left (ZMod.val_eq_zero x |>.mpr hx), ite_eq_right (not_not.mpr hx)]
+    · rw [ite_eq_right (mt (ZMod.val_eq_zero x).mp hx), ite_eq_left hx]
+  have hrhs : ∏ i ∈ Finset.Ico 1 n, (if i = 0 then (1 : M) else f i) =
+      ∏ i ∈ Finset.Ico 1 n, f i :=
+    Finset.prod_congr rfl fun i hi ↦ ite_eq_right (Nat.ne_of_gt (Finset.mem_Ico.mp hi).1)
+  rw [← hlhs, h, hrhs]
 
 /-- **Multiplying over representatives when the zero term is one.** If `f 0 = 1`, multiplying
 `f x.val` over `x : ZMod n` equals the product of `f i` over `i ∈ Finset.Ico 1 n`. -/

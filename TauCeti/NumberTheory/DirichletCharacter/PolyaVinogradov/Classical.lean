@@ -10,12 +10,12 @@ public import Mathlib.NumberTheory.ArithmeticFunction.Misc
 public import Mathlib.RingTheory.Radical.NatInt
 public import TauCeti.NumberTheory.DirichletCharacter.IntervalSum
 
-import Mathlib.Analysis.Real.Sqrt
-import TauCeti.Analysis.Fourier.ZMod
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.CosecantSum
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.NumberTheory.CircleMethod.AdditiveCharacter
 import TauCeti.NumberTheory.DirichletCharacter.Basic
+import TauCeti.NumberTheory.DirichletCharacter.GaussSum
 import TauCeti.NumberTheory.DirichletCharacter.InducedSum
 
 /-!
@@ -98,9 +98,8 @@ theorem norm_intervalSum_le_inv_sqrt_mul_sum_min {q : ℕ} {χ : DirichletCharac
       f b ≤ min (N : ℝ) (Real.sin (π * b / q))⁻¹ := by
     have hgeom : ∑ j ∈ range N, ZMod.stdAddChar ((b : ZMod q) * ((M : ZMod q) + 1 + (j : ZMod q))) =
         ∑ n ∈ Ioc M (M + N), TauCeti.expTwoPiI ((b : ℝ) * n / q) := by
-      rw [Int.Ioc_eq_finset_map, add_sub_cancel_left, Int.toNat_natCast, sum_map]
+      rw [sum_Ioc_int_add_eq_sum_range]
       refine sum_congr rfl fun j _ ↦ ?_
-      simp only [Function.Embedding.trans_apply, Nat.castEmbedding_apply, addLeftEmbedding_apply]
       rw [mul_comm, ← Int.cast_one, ← Int.cast_natCast j, ← Int.cast_add, ← Int.cast_add,
         TauCeti.stdAddChar_intCast_mul_natCast]
     rw [mem_Ico] at hb
