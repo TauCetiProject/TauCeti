@@ -156,6 +156,28 @@ theorem externalTensor_symm_apply_tmul {p : M × N} (hp : p ∈ t.baseSet ×ˢ t
 
 end Bundle.Trivialization
 
+namespace TauCeti.ExternalTensor
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] {M N : Type*}
+  [TopologicalSpace M] [TopologicalSpace N]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F]
+  {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module 𝕜 (V x)] [∀ x, TopologicalSpace (V x)]
+  [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle 𝕜 F V]
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G] [FiniteDimensional 𝕜 G]
+  {W : N → Type*} [∀ y, AddCommGroup (W y)] [∀ y, Module 𝕜 (W y)] [∀ y, TopologicalSpace (W y)]
+  [TopologicalSpace (TotalSpace G W)] [FiberBundle G W] [VectorBundle 𝕜 G W]
+
+/-- The preferred trivialization of `V ⊠ W` at `p` is the one induced by the preferred
+trivializations of `V` at `p.1` and of `W` at `p.2`. -/
+theorem trivializationAt_eq (p : M × N) :
+    trivializationAt (ProjectiveTensor 𝕜 F G) (ExternalTensor 𝕜 V W) p =
+      (trivializationAt F V p.1).externalTensor 𝕜 (trivializationAt G W p.2) := by
+  rw [Trivialization.externalTensor, tensorProduct_trivializationAt]
+  simp only [trivializationAt, FiberBundle.pullback_trivializationAt']
+  rfl
+
+end TauCeti.ExternalTensor
+
 namespace ContMDiffSection
 
 open TauCeti
