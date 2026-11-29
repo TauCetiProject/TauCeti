@@ -67,11 +67,9 @@ theorem baseChangeLinearEquiv_mul (x y : B ⊗[A] HeckeAlgebra μ) :
   induction x using TensorProduct.inductionOn with
   | tmul b f =>
     induction y using TensorProduct.inductionOn with
-    | tmul b' f' =>
-      rw [Algebra.TensorProduct.tmul_mul_tmul, baseChangeLinearEquiv_tmul,
-        baseChangeLinearEquiv_tmul, baseChangeLinearEquiv_tmul, map_mul, smul_mul_smul_comm]
-    | add y₁ y₂ h₁ h₂ => rw [mul_add, map_add, map_add, mul_add, h₁, h₂]
-  | add x₁ x₂ h₁ h₂ => rw [add_mul, map_add, map_add, add_mul, h₁, h₂]
+    | tmul b' f' => simp [map_mul, smul_mul_smul_comm]
+    | add y₁ y₂ h₁ h₂ => simp [mul_add, h₁, h₂]
+  | add x₁ x₂ h₁ h₂ => simp [add_mul, h₁, h₂]
 
 /-- **Base change for Hecke algebras**, as a ring isomorphism `B ⊗[A] H(G, A) ≃+* H(G, B)`. -/
 noncomputable def baseChangeRingEquiv :

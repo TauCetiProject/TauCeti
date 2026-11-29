@@ -33,6 +33,9 @@ of test functions, the module part of `H(G, A) ⊗_A B ≅ H(G, B)` for Hecke al
 * `LocallyConstant.compactlySupported.scalarRightHom_bijective`: it is bijective on a Hausdorff
   space.
 * `LocallyConstant.compactlySupported.scalarRight`: the resulting linear equivalence.
+* `LocallyConstant.compactlySupported.scalarRightHom_lTensor_extendByZero`,
+  `LocallyConstant.compactlySupported.scalarRight_lTensor_extendByZero`: both commute with extension
+  by zero from an open subset.
 
 ## References
 
@@ -113,7 +116,7 @@ private theorem scalarRightHom_bijective_of_compactSpace [CompactSpace X] :
 variable [T2Space X]
 
 /-- Extension by zero from a compact open subset `K` is compatible with `scalarRightHom`. -/
-private theorem scalarRightHom_lTensor_extendByZero {K : Set X} (hK : IsOpen K)
+theorem scalarRightHom_lTensor_extendByZero {K : Set X} (hK : IsOpen K)
     (t : N ⊗[R] compactlySupported R K R) :
     scalarRightHom R S N X ((extendByZero R R hK).lTensor N t) =
       extendByZero S N hK (scalarRightHom R S N K t) := by
@@ -125,18 +128,6 @@ private theorem scalarRightHom_lTensor_extendByZero {K : Set X} (hK : IsOpen K)
     · simp [extendByZero_apply_of_notMem hK _ hx]
   | add t₁ t₂ h₁ h₂ => simp only [map_add, h₁, h₂]
 
-/-- Restricting to a compact open `K` and extending by zero fixes every function supported in `K`.
--/
-private theorem extendByZero_restrict_of_support_subset {K : Set X} (hKo : IsOpen K)
-    (hKc : IsCompact K) {f : compactlySupported R X R}
-    (hf : support (f : LocallyConstant X R) ⊆ K) :
-    extendByZero R R hKo (restrict R R hKc.isClosed f) = f := by
-  ext x
-  by_cases hx : x ∈ K
-  · simp [extendByZero_apply_coe hKo _ ⟨x, hx⟩]
-  · rw [extendByZero_apply_of_notMem hKo _ hx]
-    exact (notMem_support.1 fun h ↦ hx (hf h)).symm
-
 /-- If restricting to a compact open `L` and extending by zero fixes a tensor, so does restricting
 to any larger compact open `K` and extending by zero. -/
 private theorem lTensor_extendByZero_restrict_of_subset {K L : Set X} (hKo : IsOpen K)
@@ -147,7 +138,7 @@ private theorem lTensor_extendByZero_restrict_of_subset {K L : Set X} (hKo : IsO
   have hcomp : (extendByZero R R hKo ∘ₗ restrict R R hKc.isClosed) ∘ₗ
       (extendByZero R R hLo ∘ₗ restrict R R hLc.isClosed) =
       extendByZero R R hLo ∘ₗ restrict R R hLc.isClosed := by
-    refine LinearMap.ext fun f ↦ extendByZero_restrict_of_support_subset hKo hKc ?_
+    refine LinearMap.ext fun f ↦ extendByZero_restrict_of_support_subset ⟨hKc.isClosed, hKo⟩ ?_
     intro x hx
     by_contra hxK
     exact hx (by simp [extendByZero_apply_of_notMem hLo _ fun h ↦ hxK (hL h)])
@@ -167,7 +158,7 @@ private theorem exists_lTensor_extendByZero_restrict (t : N ⊗[R] compactlySupp
     have hc := hasCompactSupport_iff_isCompact_support.1 (mem_compactlySupported.1 f.property)
     refine ⟨_, hf.isOpen, hc, ?_⟩
     rw [LinearMap.lTensor_tmul, LinearMap.lTensor_tmul,
-      extendByZero_restrict_of_support_subset hf.isOpen hc subset_rfl]
+      extendByZero_restrict_of_support_subset ⟨hc.isClosed, hf.isOpen⟩ subset_rfl]
   | add t₁ t₂ h₁ h₂ =>
     obtain ⟨K₁, hK₁o, hK₁c, h₁⟩ := h₁
     obtain ⟨K₂, hK₂o, hK₂c, h₂⟩ := h₂
@@ -203,12 +194,8 @@ theorem scalarRightHom_bijective : Bijective (scalarRightHom R S N X) := by
     obtain ⟨s, hs⟩ := (scalarRightHom_bijective_of_compactSpace (R := R) (S := S) (N := N)).2
       (restrict S N hKc.isClosed g)
     refine ⟨(extendByZero R R hg.isOpen).lTensor N s, ?_⟩
-    rw [scalarRightHom_lTensor_extendByZero, hs]
-    ext x
-    by_cases hx : x ∈ support (g : LocallyConstant X N)
-    · simp [extendByZero_apply_coe hg.isOpen _ ⟨x, hx⟩]
-    · rw [extendByZero_apply_of_notMem hg.isOpen _ hx]
-      exact (notMem_support.1 hx).symm
+    rw [scalarRightHom_lTensor_extendByZero, hs,
+      extendByZero_restrict_of_support_subset hg subset_rfl]
 
 /-- **Base change of test functions**: on a Hausdorff space `X`,
 `N ⊗[R] C_c^∞(X, R) ≃ C_c^∞(X, N)` by `n ⊗ f ↦ (x ↦ f x • n)`. -/
@@ -219,6 +206,14 @@ noncomputable def scalarRight : N ⊗[R] compactlySupported R X R ≃ₗ[S] comp
 theorem scalarRight_apply (t : N ⊗[R] compactlySupported R X R) :
     scalarRight R S N X t = scalarRightHom R S N X t :=
   (rfl)
+
+variable {R S N X} in
+/-- Extension by zero from a compact open subset `K` is compatible with `scalarRight`. -/
+theorem scalarRight_lTensor_extendByZero {K : Set X} (hK : IsOpen K)
+    (t : N ⊗[R] compactlySupported R K R) :
+    scalarRight R S N X ((extendByZero R R hK).lTensor N t) =
+      extendByZero S N hK (scalarRight R S N K t) :=
+  scalarRightHom_lTensor_extendByZero hK t
 
 end ScalarRight
 
