@@ -41,8 +41,8 @@ with `index_compSnakeMiddle` and `index_upperTriangularBlock`, applying the snak
   have hconj : (S.compSnakeMiddleCodEquiv.symm : F × G →L[𝕜] F × G) ∘L compSnakeMiddle T S =
       ((ContinuousLinearMap.id 𝕜 F).prodMap (S ∘L T)) ∘L
         (T.compSnakeMiddleDomEquiv : E × F →L[𝕜] F × E) := by
-    rw [T.compSnakeMiddle_eq_comp_prodMap_comp S]
-    ext x <;> simp
+    rw [T.compSnakeMiddle_eq_comp_prodMap_comp S, ← comp_assoc, ← comp_assoc,
+      ContinuousLinearEquiv.coe_symm_comp_coe, id_comp]
   rw [isFredholm_iff_of_comp_eq T.compSnakeMiddleDomEquiv S.compSnakeMiddleCodEquiv.symm hconj,
     isFredholm_prodMap_iff]
   exact ⟨And.right, fun hST ↦ ⟨.id, hST⟩⟩

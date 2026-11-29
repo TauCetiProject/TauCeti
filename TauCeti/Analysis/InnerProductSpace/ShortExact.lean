@@ -111,46 +111,75 @@ An algebraically short exact sequence `0 → E --f--> H --g--> F → 0` of bound
 inverse `f.orthogonalLeftInverse.prod g`. -/
 noncomputable def orthogonalShortExactEquiv
     (hf : Function.Injective f) (hfg : Function.Exact f g) (hg : Function.Surjective g) :
-    (E × F) ≃L[𝕜] H :=
-  ContinuousLinearEquiv.ofContinuousLinearMap
-    (f.coprod (ContinuousLinearMap.orthogonalRightInverse (ContinuousLinearMap.id 𝕜 H) g))
-    (f.orthogonalLeftInverse.prod g)
-    (by
-      ext y
-      have hsum := DFunLike.congr_fun
-        (comp_orthogonalLeftInverse_add_orthogonalRightInverse_comp hf hfg hg) y
-      simpa using hsum)
-    (by
-      have h : f.HasLeftInverse := .of_injective_of_exact_of_innerProductSpace hf hfg
-      refine ContinuousLinearMap.prod_ext ?_ ?_
-      · ext x <;> simp [h, (hfg (f x)).2 ⟨x, rfl⟩]
-      · ext z <;> simp [hf, hfg, hg])
+    (E × F) ≃L[𝕜] H := by
+  have hker : f.range = g.ker := (Function.Exact.linearMap_ker_eq hfg).symm
+  have hclo : IsClosed (Set.range (f : E → H)) := by
+    simpa only [LinearMap.coe_range, ContinuousLinearMap.coe_coe] using hfg.isClosed_range
+  have : CompleteSpace g.ker := g.isClosed_ker.completeSpace_coe
+  exact (((f.equivRange hf hclo).trans (ContinuousLinearEquiv.ofEq _ _ hker)).prodCongr
+    (g.orthogonalKerEquiv hg).symm).trans
+    (g.ker.prodEquivOfIsTopCompl g.kerᗮ g.ker.isTopCompl_orthogonal)
 
 @[simp] theorem orthogonalShortExactEquiv_apply
     (hf : Function.Injective f) (hfg : Function.Exact f g) (hg : Function.Surjective g)
     (xz : E × F) :
     orthogonalShortExactEquiv hf hfg hg xz =
       f xz.1 + ContinuousLinearMap.orthogonalRightInverse (ContinuousLinearMap.id 𝕜 H) g xz.2 := by
-  simp [orthogonalShortExactEquiv]
+  have hker : f.range = g.ker := (Function.Exact.linearMap_ker_eq hfg).symm
+  have hclo : IsClosed (Set.range (f : E → H)) := by
+    simpa only [LinearMap.coe_range, ContinuousLinearMap.coe_coe] using hfg.isClosed_range
+  have : CompleteSpace g.ker := g.isClosed_ker.completeSpace_coe
+  dsimp only [orthogonalShortExactEquiv]
+  rw [ContinuousLinearEquiv.trans_apply, Submodule.prodEquivOfIsTopCompl_apply,
+    ContinuousLinearEquiv.prodCongr_apply, ContinuousLinearEquiv.trans_apply]
+  dsimp only
+  rw [← g.orthogonalRightInverse_apply hg]
+  have hf1 : (((ContinuousLinearEquiv.ofEq _ _ hker) ((f.equivRange hf hclo) xz.1) : g.ker) : H) =
+      f xz.1 :=
+    congrArg Subtype.val (DFunLike.congr_fun (f.coe_linearMap_equivRange hf hclo) xz.1)
+  exact congrArg (· + _) hf1
 
 @[simp] theorem orthogonalShortExactEquiv_symm_apply
     (hf : Function.Injective f) (hfg : Function.Exact f g) (hg : Function.Surjective g)
     (y : H) :
     (orthogonalShortExactEquiv hf hfg hg).symm y =
       (f.orthogonalLeftInverse y, g y) := by
-  simp [orthogonalShortExactEquiv]
+  have hker : f.range = g.ker := (Function.Exact.linearMap_ker_eq hfg).symm
+  have hclo : IsClosed (Set.range (f : E → H)) := by
+    simpa only [LinearMap.coe_range, ContinuousLinearMap.coe_coe] using hfg.isClosed_range
+  have : CompleteSpace g.ker := g.isClosed_ker.completeSpace_coe
+  have : CompleteSpace f.range := hclo.completeSpace_coe
+  dsimp only [orthogonalShortExactEquiv]
+  rw [ContinuousLinearEquiv.symm_trans_apply, Submodule.prodEquivOfIsTopCompl_symm_apply,
+    ContinuousLinearEquiv.prodCongr_symm, ContinuousLinearEquiv.prodCongr_apply,
+    ContinuousLinearEquiv.symm_trans_apply, ContinuousLinearEquiv.symm_symm, Prod.mk.injEq]
+  refine ⟨?_, ?_⟩
+  · rw [f.orthogonalLeftInverse_apply hf hclo y]
+    congr 1
+    apply Subtype.ext
+    change (g.ker.orthogonalProjectionOnto y : H) = (f.range.orthogonalProjectionOnto y : H)
+    simp only [Submodule.coe_orthogonalProjectionOnto_apply, hker]
+  · rw [g.orthogonalKerEquiv_apply hg]
+    have hsum := (g.ker.prodEquivOfIsTopCompl g.kerᗮ g.ker.isTopCompl_orthogonal).apply_symm_apply y
+    rw [Submodule.prodEquivOfIsTopCompl_symm_apply, Submodule.prodEquivOfIsTopCompl_apply] at hsum
+    have hgsum := congrArg g hsum
+    dsimp only at hgsum ⊢
+    have hg0 : g (g.ker.projectionOntoL g.kerᗮ g.ker.isTopCompl_orthogonal y : H) = 0 :=
+      LinearMap.mem_ker.mp (Submodule.coe_mem _)
+    rw [map_add, hg0, zero_add] at hgsum
+    exact hgsum
 
 @[simp] theorem toContinuousLinearMap_orthogonalShortExactEquiv
     (hf : Function.Injective f) (hfg : Function.Exact f g) (hg : Function.Surjective g) :
     (orthogonalShortExactEquiv hf hfg hg : E × F →L[𝕜] H) =
       f.coprod (ContinuousLinearMap.orthogonalRightInverse (ContinuousLinearMap.id 𝕜 H) g) := by
-  simp [orthogonalShortExactEquiv]
+  ext xz <;> simp
 
 @[simp] theorem toContinuousLinearMap_orthogonalShortExactEquiv_symm
     (hf : Function.Injective f) (hfg : Function.Exact f g) (hg : Function.Surjective g) :
     ((orthogonalShortExactEquiv hf hfg hg).symm : H →L[𝕜] E × F) =
       f.orthogonalLeftInverse.prod g := by
-  simp [orthogonalShortExactEquiv]
+  ext y <;> simp
 
 end ShortExact
 

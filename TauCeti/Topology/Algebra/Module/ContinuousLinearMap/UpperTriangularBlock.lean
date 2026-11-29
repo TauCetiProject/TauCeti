@@ -185,7 +185,9 @@ theorem upperTriangularBlockParametrix_def :
 
 end Parametrix
 
-private theorem upperTriangularBlock_sub_one {G₁ G₂ : Type*}
+/-- Subtracting `1` from an upper-triangular block endomorphism subtracts `1` from its diagonal
+blocks. -/
+theorem upperTriangularBlock_sub_one {G₁ G₂ : Type*}
     [TopologicalSpace G₁] [AddCommGroup G₁] [Module R G₁] [IsTopologicalAddGroup G₁]
     [TopologicalSpace G₂] [AddCommGroup G₂] [Module R G₂] [IsTopologicalAddGroup G₂]
     (A : G₁ →L[R] G₁) (B : G₂ →L[R] G₁) (D : G₂ →L[R] G₂) :

@@ -54,15 +54,6 @@ variable {R R₂ : Type*} [Ring R] [Ring R₂] {σ : R →+* R₂} {M M₂ : Typ
   [TopologicalSpace M₂] [AddCommGroup M₂] [Module R₂ M₂]
   (p : Submodule R M)
 
-/-- Two continuous semilinear maps out of `M ⧸ p` agree iff they agree after precomposition with
-`p.mkQL`. -/
-theorem comp_mkQL_inj {φ ψ : M ⧸ p →SL[σ] M₂} :
-    φ.comp p.mkQL = ψ.comp p.mkQL ↔ φ = ψ :=
-  ⟨fun h' ↦ ContinuousLinearMap.ext fun z ↦ by
-    obtain ⟨x, rfl⟩ := p.mkQ_surjective z
-    exact DFunLike.congr_fun h' x,
-   fun h' ↦ h' ▸ rfl⟩
-
 variable (q : Submodule R₂ M₂)
 
 section
@@ -88,7 +79,9 @@ theorem mapQL_mk (x : M) : p.mapQL q f h (Quotient.mk x) = Quotient.mk (f x) := 
 `p.mapQL q f h` iff `φ.comp p.mkQL = q.mkQL.comp f`. -/
 theorem eq_mapQL_iff {φ : M ⧸ p →SL[σ] M₂ ⧸ q} :
     φ = p.mapQL q f h ↔ φ.comp p.mkQL = q.mkQL.comp f := by
-  rw [← p.mapQL_comp_mkQL q f h, p.comp_mkQL_inj]
+  rw [← p.mapQL_comp_mkQL q f h]
+  refine ⟨fun hφ ↦ hφ ▸ rfl, fun hcomp ↦ ContinuousLinearMap.coe_injective <|
+    (LinearMap.cancel_right p.mkQ_surjective).mp (congrArg ContinuousLinearMap.toLinearMap hcomp)⟩
 
 end
 

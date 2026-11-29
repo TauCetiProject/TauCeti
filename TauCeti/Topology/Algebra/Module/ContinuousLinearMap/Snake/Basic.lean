@@ -24,7 +24,7 @@ continuous linear map in two settings:
   `Function.Exact.snakeδL` equals `T₁.range.mkQL ∘L ρ ∘L T₂ ∘L σ ∘L T₃.ker.subtypeL`, independent
   of `(σ, ρ)` (`Function.Exact.snakeδL_eq_snakeδL`). Its diagram-chase formula and exactness laws
   (`Function.Exact.snakeδL_eq`, `Function.Exact.exact_kerMapL_snakeδL`,
-  `Function.Exact.exact_snakeδL_cokerMapL`) are transported from Mathlib's `SnakeLemma.δ` (over `ℤ`
+  `Function.Exact.exact_snakeδL_cokerMapL`) are transported from `Function.Exact.snakeδ` (over `ℤ`
   so general noncommutative rings remain supported).
 * Over a commutative ring, whenever `f₂` is an open quotient map and `g₁` is a topological
   embedding, `TauCeti.continuous_snakeδ_of_isOpenQuotientMap_of_isEmbedding` proves continuity
@@ -228,6 +228,15 @@ def Function.Exact.snakeδL (_hf : Function.Exact f₁ f₂) (_hg : Function.Exa
     T₃.ker →L[R] F₁ ⧸ T₁.range :=
   T₁.range.mkQL ∘L ρ ∘L T₂ ∘L σ ∘L T₃.ker.subtypeL
 
+private theorem Function.Exact.intLin_snakeδL (hf : Function.Exact f₁ f₂)
+    (hg : Function.Exact g₁ g₂) (h₁₂ : g₁ ∘L T₁ = T₂ ∘L f₁) (h₂₃ : g₂ ∘L T₂ = T₃ ∘L f₂)
+    {σ : E₃ →L[R] E₂} (hσ : Function.RightInverse σ f₂)
+    {ρ : F₂ →L[R] F₁} (hρ : Function.LeftInverse ρ g₁) :
+    intLin (hf.snakeδL hg h₁₂ h₂₃ hσ hρ) =
+      hf.snakeδ hg hσ.surjective hρ.injective (intLin_comp_eq h₁₂) (intLin_comp_eq h₂₃) :=
+  (hf.snakeδ_eq_of_rightInverse_of_leftInverse hg (intLin_comp_eq h₁₂) (intLin_comp_eq h₂₃)
+    (σ := intLin σ) hσ (ρ := intLin ρ) hρ).symm
+
 section
 variable (hf : Function.Exact f₁ f₂) (hg : Function.Exact g₁ g₂)
   (h₁₂ : g₁ ∘L T₁ = T₂ ∘L f₁) (h₂₃ : g₂ ∘L T₂ = T₃ ∘L f₂)
@@ -244,32 +253,37 @@ theorem Function.Exact.snakeδL_def :
 `snakeδL` sends `x₃` to the class of `y₁` modulo `range T₁`. -/
 theorem Function.Exact.snakeδL_eq (x₃ : T₃.ker) (x₂ : E₂) (y₁ : F₁) (hx₂ : f₂ x₂ = x₃)
     (hy₁ : g₁ y₁ = T₂ x₂) :
-    hf.snakeδL hg h₁₂ h₂₃ hσ hρ x₃ = Submodule.Quotient.mk y₁ :=
-  SnakeLemma.δ_eq (intLin T₁) (intLin T₂) (intLin T₃) (intLin f₁) (intLin f₂) hf
-    (intLin g₁) (intLin g₂) hg (intLin_comp_eq h₁₂) (intLin_comp_eq h₂₃) σ (funext hσ) ρ
-    (funext hρ) (intLin T₃.ker.subtypeL) (LinearMap.exact_subtype_ker_map T₃.toLinearMap)
-    (intLin T₁.range.mkQL) (LinearMap.exact_map_mkQ_range T₁.toLinearMap) x₃ x₂ hx₂ y₁ hy₁
+    hf.snakeδL hg h₁₂ h₂₃ hσ hρ x₃ = Submodule.Quotient.mk y₁ := by
+  change intLin (hf.snakeδL hg h₁₂ h₂₃ hσ hρ) x₃ = Submodule.Quotient.mk y₁
+  rw [hf.intLin_snakeδL hg h₁₂ h₂₃ hσ hρ]
+  exact hf.snakeδ_apply hg hσ.surjective hρ.injective (intLin_comp_eq h₁₂)
+    (intLin_comp_eq h₂₃) x₃ x₂ hx₂ y₁ hy₁
 
 /-- Exactness of the continuous snake sequence at `ker T₃`. -/
 theorem Function.Exact.exact_kerMapL_snakeδL :
-    Function.Exact (kerMapL h₂₃) (hf.snakeδL hg h₁₂ h₂₃ hσ hρ) :=
-  SnakeLemma.exact_δ_right (intLin T₁) (intLin T₂) (intLin T₃) (intLin f₁) (intLin f₂) hf
-    (intLin g₁) (intLin g₂) hg (intLin_comp_eq h₁₂) (intLin_comp_eq h₂₃) σ (funext hσ) ρ
-    (funext hρ) (intLin T₂.ker.subtypeL) (LinearMap.exact_subtype_ker_map T₂.toLinearMap)
-    (intLin T₃.ker.subtypeL) (LinearMap.exact_subtype_ker_map T₃.toLinearMap)
-    (intLin T₁.range.mkQL) (LinearMap.exact_map_mkQ_range T₁.toLinearMap)
-    (intLin (kerMapL h₂₃)) rfl Subtype.coe_injective
+    Function.Exact (kerMapL h₂₃) (hf.snakeδL hg h₁₂ h₂₃ hσ hρ) := by
+  have hδ : ⇑(hf.snakeδL hg h₁₂ h₂₃ hσ hρ) =
+      ⇑(hf.snakeδ hg hσ.surjective hρ.injective (intLin_comp_eq h₁₂) (intLin_comp_eq h₂₃)) :=
+    congrArg DFunLike.coe (hf.intLin_snakeδL hg h₁₂ h₂₃ hσ hρ)
+  rw [hδ]
+  exact hf.restrict_ker_snakeδ hg hσ.surjective hρ.injective (intLin_comp_eq h₁₂)
+    (intLin_comp_eq h₂₃)
 
 /-- Exactness of the continuous snake sequence at `F₁ ⧸ range T₁`. -/
 theorem Function.Exact.exact_snakeδL_cokerMapL :
-    Function.Exact (hf.snakeδL hg h₁₂ h₂₃ hσ hρ) (cokerMapL h₁₂) :=
-  SnakeLemma.exact_δ_left (intLin T₁) (intLin T₂) (intLin T₃) (intLin f₁) (intLin f₂) hf
-    (intLin g₁) (intLin g₂) hg (intLin_comp_eq h₁₂) (intLin_comp_eq h₂₃) σ (funext hσ) ρ
-    (funext hρ) (intLin T₃.ker.subtypeL) (LinearMap.exact_subtype_ker_map T₃.toLinearMap)
-    (intLin T₁.range.mkQL) (LinearMap.exact_map_mkQ_range T₁.toLinearMap)
-    (intLin T₂.range.mkQL) (LinearMap.exact_map_mkQ_range T₂.toLinearMap)
-    (intLin (cokerMapL h₁₂)) (LinearMap.ext (cokerMapL_mk h₁₂))
-    (Submodule.Quotient.mk_surjective _)
+    Function.Exact (hf.snakeδL hg h₁₂ h₂₃ hσ hρ) (cokerMapL h₁₂) := by
+  have hδ : ⇑(hf.snakeδL hg h₁₂ h₂₃ hσ hρ) =
+      ⇑(hf.snakeδ hg hσ.surjective hρ.injective (intLin_comp_eq h₁₂) (intLin_comp_eq h₂₃)) :=
+    congrArg DFunLike.coe (hf.intLin_snakeδL hg h₁₂ h₂₃ hσ hρ)
+  have hcoker : ⇑(cokerMapL h₁₂) =
+      ⇑((LinearMap.range (intLin T₁)).mapQ (LinearMap.range (intLin T₂)) (intLin g₁)
+        (LinearMap.range_le_comap_range_of_comp_eq (intLin_comp_eq h₁₂))) := by
+    funext z
+    obtain ⟨y, rfl⟩ := T₁.range.mkQ_surjective z
+    exact cokerMapL_mk h₁₂ y
+  rw [hδ, hcoker]
+  exact hf.snakeδ_mapQ_range hg hσ.surjective hρ.injective (intLin_comp_eq h₁₂)
+    (intLin_comp_eq h₂₃)
 
 end
 
@@ -279,12 +293,10 @@ theorem Function.Exact.snakeδL_eq_snakeδL (hf : Function.Exact f₁ f₂) (hg 
     (h₁₂ : g₁ ∘L T₁ = T₂ ∘L f₁) (h₂₃ : g₂ ∘L T₂ = T₃ ∘L f₂)
     {σ σ' : E₃ →L[R] E₂} (hσ : Function.RightInverse σ f₂) (hσ' : Function.RightInverse σ' f₂)
     {ρ ρ' : F₂ →L[R] F₁} (hρ : Function.LeftInverse ρ g₁) (hρ' : Function.LeftInverse ρ' g₁) :
-    hf.snakeδL hg h₁₂ h₂₃ hσ hρ = hf.snakeδL hg h₁₂ h₂₃ hσ' hρ' := by
-  ext x₃
-  have haux' := SnakeLemma.δ_aux (intLin T₂) (intLin T₃) (intLin f₂) (intLin g₁) (intLin g₂) hg
-    (intLin_comp_eq h₂₃) σ' (funext hσ') ρ' (funext hρ') (intLin T₃.ker.subtypeL)
-    (LinearMap.exact_subtype_ker_map T₃.toLinearMap) x₃
-  exact hf.snakeδL_eq hg h₁₂ h₂₃ hσ hρ x₃ (σ' x₃) (ρ' (T₂ (σ' x₃))) (hσ' x₃) haux'
+    hf.snakeδL hg h₁₂ h₂₃ hσ hρ = hf.snakeδL hg h₁₂ h₂₃ hσ' hρ' :=
+  ContinuousLinearMap.coe_injective <| DFunLike.coe_injective <|
+    (congrArg DFunLike.coe (hf.intLin_snakeδL hg h₁₂ h₂₃ hσ hρ)).trans
+      (congrArg DFunLike.coe (hf.intLin_snakeδL hg h₁₂ h₂₃ hσ' hρ')).symm
 
 end Ring
 
