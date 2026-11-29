@@ -67,20 +67,10 @@ theorem volume_univ : volume (univ : Set (LatticeTorus L)) =
     ENNReal.ofReal (ZLattice.covolume L (volume : Measure E[d])) :=
   ZLattice.quotientHaar_univ L volume
 
-private def unitBody (d : ℕ) : ConvexBody E[d] where
-  carrier := closedBall 0 1
-  convex' := convex_closedBall 0 1
-  isCompact' := isCompact_closedBall 0 1
-  nonempty' := ⟨0, mem_closedBall_self zero_le_one⟩
-
-private theorem zero_mem_interior_unitBody :
-    (0 : E[d]) ∈ interior ((unitBody d) : Set E[d]) :=
-  ball_subset_interior_closedBall (mem_ball_self zero_lt_one)
-
 /-- Half of the first lattice minimum, or infinity in dimension zero. -/
 def injectivityRadius : ℝ≥0∞ :=
   if h : 0 < finrank ℝ E[d] then
-    ENNReal.ofReal (ZLattice.successiveMin L (unitBody d) ⟨0, h⟩ / 2)
+    ENNReal.ofReal (ZLattice.successiveMin L (ConvexBody.closedUnitBall E[d]) ⟨0, h⟩ / 2)
   else ∞
 
 /-- The injectivity radius is positive in every dimension. -/
@@ -88,23 +78,25 @@ theorem injectivityRadius_pos : 0 < injectivityRadius L := by
   unfold injectivityRadius
   split
   · exact ENNReal.ofReal_pos.mpr
-      (half_pos (ZLattice.successiveMin_pos L zero_mem_interior_unitBody _))
+      (half_pos (ZLattice.successiveMin_pos L
+        (ConvexBody.zero_mem_interior_of_coe_eq_closedBall ConvexBody.coe_closedUnitBall) _))
   · exact ENNReal.zero_lt_top
 
 private theorem firstMinimum_le_norm (hd : 0 < finrank ℝ E[d]) {a : E[d]} (ha : a ∈ L)
     (ha0 : a ≠ 0) :
-    ZLattice.successiveMin L (unitBody d) ⟨0, hd⟩ ≤ ‖a‖ := by
-  refine (ZLattice.successiveMin_zero_le_iff L zero_mem_interior_unitBody hd (norm_nonneg _)).mpr
+    ZLattice.successiveMin L (ConvexBody.closedUnitBall E[d]) ⟨0, hd⟩ ≤ ‖a‖ := by
+  refine (ZLattice.successiveMin_zero_le_iff L
+    (ConvexBody.zero_mem_interior_of_coe_eq_closedBall ConvexBody.coe_closedUnitBall)
+    hd (norm_nonneg _)).mpr
     ⟨a, ha, ha0, ?_⟩
-  change a ∈ ‖a‖ • closedBall (0 : E[d]) 1
-  rw [smul_closedBall' (norm_ne_zero_iff.mpr ha0), smul_zero, Real.norm_of_nonneg (norm_nonneg _),
-    mul_one, mem_closedBall, dist_zero_right]
+  exact (ConvexBody.mem_smul_iff_norm_le_of_coe_eq_closedBall
+    ConvexBody.coe_closedUnitBall (norm_nonneg a)).2 le_rfl
 
 /-- The covering homomorphism is injective inside the injectivity ball. -/
 theorem injOn_torusMk (L : Submodule ℤ E[d]) [DiscreteTopology L] [IsZLattice ℝ L] :
     InjOn (mk L) {a | ENNReal.ofReal ‖a‖ < injectivityRadius L} := by
   by_cases hd : 0 < finrank ℝ E[d]
-  · let r := ZLattice.successiveMin L (unitBody d) ⟨0, hd⟩ / 2
+  · let r := ZLattice.successiveMin L (ConvexBody.closedUnitBall E[d]) ⟨0, hd⟩ / 2
     have hr : injectivityRadius L = ENNReal.ofReal r := dite_eq_left hd
     have hsep (a : E[d]) (ha : a ∈ L.toAddSubgroup) (ha0 : a ≠ 0) : 2 * r ≤ ‖a‖ := by
       simpa only [r, mul_div_cancel₀ _ (by norm_num : (2 : ℝ) ≠ 0), mul_comm] using
