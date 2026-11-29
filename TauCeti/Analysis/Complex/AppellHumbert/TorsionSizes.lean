@@ -22,7 +22,8 @@ theta functions (`TauCeti.AppellHumbertData.thetaSpace`) at the torsion points o
 
 * `TauCeti.AppellHumbertData.thetaSize`: the valuation size `v (exp (-(B x x / 2)) * f x)` of `f`
   in degree `B` at a torsion point `x`.
-* `TauCeti.AppellHumbertData.thetaNorm`: the supremum of `thetaSize` over all torsion points.
+* `TauCeti.AppellHumbertData.thetaNorm`: the supremum in `ℝ≥0∞` of `thetaSize` over all torsion
+  points.
 * `TauCeti.AppellHumbertData.thetaSizes`: the set of size functions of degree `B` coming from
   theta functions of ample Appell–Humbert data with form `B`.
 * `TauCeti.AppellHumbertData.HasMultiplicativeThetaNorm`: multiplicativity of `iSup` on products
@@ -39,6 +40,8 @@ theta functions (`TauCeti.AppellHumbertData.thetaSpace`) at the torsion points o
   of sizes are sizes of the sum of degrees.
 * `TauCeti.AppellHumbertData.bddAbove_of_mem_thetaSizes`: every size of a full lattice is bounded
   above.
+* `TauCeti.AppellHumbertData.IsAmple.thetaNorm_eq_coe_iSup`: for a theta function of an ample
+  datum on a full lattice, the theta norm is the finite `ℝ≥0` supremum of its sizes.
 * `TauCeti.AppellHumbertData.HasMultiplicativeThetaNorm.thetaNorm_mul`: under a multiplicative
   theta norm, the theta norm of a product of theta functions is the product of their theta norms.
 * `TauCeti.AppellHumbertData.IsAmple.thetaNorm_pos`: a nonzero theta function of an ample datum has
@@ -70,7 +73,7 @@ public section
 noncomputable section
 
 open Complex Filter Function Module Set Submodule
-open scoped NNReal Real
+open scoped ENNReal NNReal Real
 
 namespace TauCeti.AppellHumbertData
 
@@ -119,14 +122,14 @@ defined as `v (exp (-(B x x / 2)) * f x)`. -/
 def thetaSize (f : V → ℂ) (x : L.torsionPoints) : ℝ≥0 :=
   v (exp (-(B x x / 2)) * f x)
 
-/-- The **theta norm** of `f : V → ℂ` in degree `B` at `v`: the supremum of `thetaSize L v B f`
-over all torsion points of `V ⧸ L`.
+/-- The **theta norm** of `f : V → ℂ` in degree `B` at `v`: the supremum in `ℝ≥0∞` of
+`thetaSize L v B f` over all torsion points of `V ⧸ L`.
 
-This is meaningful when `thetaSize L v B f` is bounded above; following the `ℝ≥0` convention for
-`iSup`, it is `0` otherwise. For theta functions of ample data on a full lattice the size is always
-bounded (`bddAbove_of_mem_thetaSizes`). -/
-def thetaNorm (f : V → ℂ) : ℝ≥0 :=
-  ⨆ x : L.torsionPoints, thetaSize L v B f x
+It is `∞` exactly when the sizes are unbounded. For theta functions of ample data on a full lattice
+the sizes are bounded (`bddAbove_of_mem_thetaSizes`), and the theta norm is the finite `ℝ≥0`
+supremum (`IsAmple.thetaNorm_eq_coe_iSup`). -/
+def thetaNorm (f : V → ℂ) : ℝ≥0∞ :=
+  ⨆ x : L.torsionPoints, (thetaSize L v B f x : ℝ≥0∞)
 
 /-- The set of **sizes of degree `B`** at `v`: the size functions `thetaSize L v B f` for theta
 functions `f ∈ D.thetaSpace` of ample Appell–Humbert data `D` with form `B`. -/
@@ -172,7 +175,7 @@ theorem thetaSize_apply (f : V → ℂ) (x : L.torsionPoints) :
 
 /-- Unfolding lemma for `thetaNorm`. -/
 theorem thetaNorm_def (f : V → ℂ) :
-    thetaNorm L v B f = ⨆ x : L.torsionPoints, thetaSize L v B f x := (rfl)
+    thetaNorm L v B f = ⨆ x : L.torsionPoints, (thetaSize L v B f x : ℝ≥0∞) := (rfl)
 
 /-- Unfolding lemma for `HasMultiplicativeThetaNorm`. -/
 theorem hasMultiplicativeThetaNorm_iff :
@@ -513,6 +516,13 @@ theorem le_iSup_of_mem_thetaSizes {φ : L.torsionPoints → ℝ≥0} (hφ : φ �
     (x : L.torsionPoints) : φ x ≤ iSup φ :=
   le_ciSup (bddAbove_of_mem_thetaSizes hφ) x
 
+/-- For a theta function of an ample datum on a full lattice, the theta norm is the finite `ℝ≥0`
+supremum of its sizes. -/
+theorem IsAmple.thetaNorm_eq_coe_iSup {D : AppellHumbertData L} (hD : D.IsAmple) {f : V → ℂ}
+    (hf : f ∈ D.thetaSpace) :
+    thetaNorm L v D.form f = ↑(⨆ x : L.torsionPoints, thetaSize L v D.form f x) :=
+  (ENNReal.coe_iSup (bddAbove_of_mem_thetaSizes (thetaSize_mem_thetaSizes hD hf))).symm
+
 /-- Under `HasMultiplicativeThetaNorm`, the theta norm of a product of theta functions of ample
 data `D`, `D'` in the sum of degrees is the product of their theta norms. -/
 theorem HasMultiplicativeThetaNorm.thetaNorm_mul (h : HasMultiplicativeThetaNorm L v)
@@ -522,8 +532,13 @@ theorem HasMultiplicativeThetaNorm.thetaNorm_mul (h : HasMultiplicativeThetaNorm
       thetaNorm L v D.form f * thetaNorm L v D'.form g := by
   have hφ := thetaSize_mem_thetaSizes (v := v) hD hf
   have hψ := thetaSize_mem_thetaSizes (v := v) hD' hg
-  rw [thetaNorm_def, thetaNorm_def, thetaNorm_def, thetaSize_add_mul]
-  exact h hφ hψ (bddAbove_of_mem_thetaSizes hφ) (bddAbove_of_mem_thetaSizes hψ)
+  have hbφ := bddAbove_of_mem_thetaSizes hφ
+  have hbψ := bddAbove_of_mem_thetaSizes hψ
+  have hbφψ : BddAbove (range (thetaSize L v D.form f * thetaSize L v D'.form g)) :=
+    ⟨_, forall_mem_range.mpr fun x ↦ mul_le_mul' (le_ciSup hbφ x) (le_ciSup hbψ x)⟩
+  rw [hD.thetaNorm_eq_coe_iSup hf, hD'.thetaNorm_eq_coe_iSup hg, thetaNorm_def, thetaSize_add_mul,
+    ← ENNReal.coe_mul, ← h hφ hψ hbφ hbψ]
+  exact (ENNReal.coe_iSup hbφψ).symm
 
 /-- The theta norm of a nonzero theta function of an ample datum is positive. -/
 theorem IsAmple.thetaNorm_pos {D : AppellHumbertData L} (hD : D.IsAmple) {f : V → ℂ}
@@ -532,7 +547,8 @@ theorem IsAmple.thetaNorm_pos {D : AppellHumbertData L} (hD : D.IsAmple) {f : V 
     mt (differentiable_of_mem_thetaSpace hf).continuous.eq_zero_of_torsionPoints h_ne
   push Not at h_not_zero
   obtain ⟨x, hx⟩ := h_not_zero
-  rw [thetaNorm_def, lt_ciSup_iff (bddAbove_of_mem_thetaSizes (thetaSize_mem_thetaSizes hD hf))]
+  rw [hD.thetaNorm_eq_coe_iSup hf, ENNReal.coe_pos,
+    lt_ciSup_iff (bddAbove_of_mem_thetaSizes (thetaSize_mem_thetaSizes hD hf))]
   refine ⟨x, ?_⟩
   rw [thetaSize_apply, map_mul]
   exact mul_pos (v.pos_iff.mpr (exp_ne_zero _)) (v.pos_iff.mpr hx)
@@ -608,7 +624,9 @@ theorem HasShiftBound.of_isPositiveForm_sub {D : AppellHumbertData L} (hD : D.Is
   set N := L.toAddSubgroup.relIndex (D.riemannForm.dualSubmodule L).toAddSubgroup
   have hσ : thetaSize L v (D - D').form g ∈ thetaSizes L v (D - D').form :=
     thetaSize_mem_thetaSizes h_ample' hg
-  have hσ_pos : 0 < iSup (thetaSize L v (D - D').form g) := h_ample'.thetaNorm_pos hg hg0
+  have hσ_pos : 0 < iSup (thetaSize L v (D - D').form g) := by
+    have h := h_ample'.thetaNorm_pos (v := v) hg hg0
+    rwa [h_ample'.thetaNorm_eq_coe_iSup hg, ENNReal.coe_pos] at h
   set φ : L.torsionPoints → ℝ≥0 := thetaSize L v D'.form f
   set σ : L.torsionPoints → ℝ≥0 := thetaSize L v (D - D').form g
   set S : ℝ≥0 := ⨆ z : L.torsionPoints, φ z * φ (z + w)
