@@ -248,6 +248,34 @@ private theorem gradient_compShearAlongL_ae (hν : ‖ν‖ = 1) (hγ : Differen
       fun y => (fderiv ℝ (shearAlong γ ν) y).adjoint (W1p.gradient w (shearAlong γ ν y)) :=
   W1p.gradient_compL_ae _ _ _ _ _ _ _ _ w
 
+/-- **The equation along the shear.** Let the shear `Φ = shearAlong γ ν` map `U` into `V` and its
+inverse `Ψ = shearAlong (-γ) ν` map `V` into `U`. If `u ∈ H¹(V)` solves `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G`
+weakly in `V`, tested against `H¹₀(V)`, then `u ∘ Φ` solves `-∂ᵢ(a'ⁱʲ ∂ⱼu') = -div G'` weakly in
+`U`, with the transformed coefficient `a'` and datum `G'`. -/
+private theorem energyFormH1_compShearAlongL_eq (hν : ‖ν‖ = 1) (hγ : Differentiable ℝ γ)
+    (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {U V : Opens E}
+    (hmaps : MapsTo (shearAlong γ ν) U V) (hΨmaps : MapsTo (shearAlong (-γ) ν) V U)
+    {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {G : E → E} {u : W1p volume V 2}
+    (hu : ∀ w : W1p0 volume V 2, energyFormH1 a 0 0 u (w : W1p volume V 2) =
+      ∫ y in V, ⟪G y, W1p.gradient (w : W1p volume V 2) y⟫_ℝ)
+    (φ : W1p0 volume U 2) :
+    energyFormH1 (pullbackPrincipal (shearAlong γ ν) a) 0 0 (compShearAlongL hν hγ hγν hK hmaps u)
+        (φ : W1p volume U 2) =
+      ∫ y in U, ⟪pullbackDrift (shearAlong γ ν) G y, W1p.gradient (φ : W1p volume U 2) y⟫_ℝ := by
+  -- The change of variables theorem, for `Φ` with inverse `Ψ`, with `f = 0` and `b = c = 0`.
+  have key := energyFormH1_compL_eq_setIntegral_add_setIntegral_inner (mu := volume) (f := 0)
+    (differentiable_shearAlong hγ).differentiableOn (injective_shearAlong hγν).injOn hmaps
+    (fun y _ => norm_fderiv_shearAlong_le hν.le (hγ y) (hK y)) one_pos
+    (fun y _ => (abs_det_fderiv_shearAlong hγ hγν y).ge)
+    (differentiable_shearAlong hγ.neg).differentiableOn hΨmaps
+    (fun y _ => norm_fderiv_shearAlong_neg_le hν.le (hγ y) (hK y)) one_pos
+    (fun y _ => (abs_det_fderiv_shearAlong hγ.neg (neg_apply_add_smul_eq hγν) y).ge)
+    (fun y _ => shearAlong_neg_shearAlong hγν y) (fun x _ => shearAlong_shearAlong_neg hγν x)
+    (fun w => by simpa using hu w) φ
+  rw [compShearAlongL]
+  simpa only [pullbackDrift_zero, pullbackDensity_zero, Pi.zero_apply, zero_mul, integral_zero,
+    zero_add] using key
+
 /-- **The flattened function.** Precomposition with the shear `Φ = shearAlong γ ν` maps
 `u ∈ H¹(ℝ^{n+1})` to some `v ∈ H¹(ℝ^{n+1})` with value `u ∘ Φ` and gradient `DΦ* (∇u ∘ Φ)`. -/
 private theorem exists_value_and_gradient_compL_shearAlong (hν : ‖ν‖ = 1)
@@ -287,15 +315,6 @@ private theorem energyFormH1_pullbackPrincipal_shearAlong_eq (hν : ‖ν‖ = 1
   have hΨmaps : MapsTo (shearAlong (-γ) ν) Ω H := fun x hx => by
     rw [← hpre, mem_preimage, shearAlong_shearAlong_neg hγν]
     exact hx
-  have hinj : InjOn (shearAlong γ ν) H := (injective_shearAlong hγν).injOn
-  have hΦL (y : E) (_ : y ∈ (H : Set E)) := norm_fderiv_shearAlong_le hν.le (hγ y) (hK y)
-  have hdet (y : E) (_ : y ∈ (H : Set E)) := (abs_det_fderiv_shearAlong hγ hγν y).ge
-  -- The weak equation of `u` in the form of the change of variables theorem, with `f = 0`.
-  have hu' : ∀ w : W1p0 volume Ω 2,
-      energyFormH1 a 0 0 (W1p.restrictL (le_top : Ω ≤ ⊤) u) (w : W1p volume Ω 2) =
-        ∫ y in Ω, (0 : E → ℝ) y * W1p.value (w : W1p volume Ω 2) y ∂volume +
-          ∫ y in Ω, ⟪G y, W1p.gradient (w : W1p volume Ω 2) y⟫_ℝ ∂volume := fun w => by
-    simpa using hu w
   -- On `H` the restriction of `v` is `u ∘ Φ`, the change of variables of `u` on `Ω`.
   have hvw : W1p.restrictL (le_top : H ≤ ⊤) v =
       compShearAlongL hν hγ hγν hK hmaps (W1p.restrictL (le_top : Ω ≤ ⊤) u) := by
@@ -305,14 +324,8 @@ private theorem energyFormH1_pullbackPrincipal_shearAlong_eq (hν : ‖ν‖ = 1
       hmpH.quasiMeasurePreserving.ae (W1p.value_restrictL_ae (le_top : Ω ≤ ⊤) u)]
       with y h1 h2 h3 h4
     rw [h1, h2, h3, h4]
-  simpa [hvw, compShearAlongL] using
-    energyFormH1_compL_eq_setIntegral_add_setIntegral_inner (mu := volume)
-      (differentiable_shearAlong hγ).differentiableOn hinj hmaps hΦL one_pos hdet
-      (differentiable_shearAlong hγ.neg).differentiableOn hΨmaps
-      (fun y _ => norm_fderiv_shearAlong_neg_le hν.le (hγ y) (hK y)) one_pos
-      (fun y _ => (abs_det_fderiv_shearAlong hγ.neg (neg_apply_add_smul_eq hγν) y).ge)
-      (fun y _ => shearAlong_neg_shearAlong hγν y) (fun x _ => shearAlong_shearAlong_neg hγν x)
-      hu' w
+  rw [hvw]
+  exact energyFormH1_compShearAlongL_eq hν hγ hγν hK hmaps hΨmaps hu w
 
 /-- **Gradients under the shear.** If `∇v = DΦ* (∇u ∘ Φ)` for the shear `Φ = shearAlong γ ν`,
 then `‖∇u ∘ Φ‖ ≤ (1 + K) ‖∇v‖` pointwise, since `DΨ(Φ ·)* ∘ DΦ* = id` for the inverse shear `Ψ`. -/
@@ -530,31 +543,18 @@ private theorem energyFormH1_compShearAlongL_ball_eq (hν : ‖ν‖ = 1) (hγ :
   -- The equation of `w`, restricted to `V`.
   have hweqV (v : W1p0 volume V 2) :
       energyFormH1 a 0 0 (W1p.restrictL (hVB.trans inf_le_left) w) (v : W1p volume V 2) =
-        ∫ y in V, (0 : E → ℝ) y * W1p.value (v : W1p volume V 2) y ∂volume +
-          ∫ y in V, ⟪G y, W1p.gradient (v : W1p volume V 2) y⟫_ℝ ∂volume := by
+        ∫ y in V, ⟪G y, W1p.gradient (v : W1p volume V 2) y⟫_ℝ := by
     have h := W1p0.setIntegral_gradient_restrictL_extendByZeroL hVB le_rfl v
       (fun x y => ⟪G x, y⟫_ℝ) (fun x => inner_zero_right _)
     rw [W1p.restrictL_self, inter_eq_right.2 (SetLike.coe_subset_coe.mpr hVB)] at h
     rw [← W1p.restrictL_restrictL inf_le_left hVB, energyFormH1_restrictL, hweq, ← Opens.coe_inf,
       h]
-    simp
   -- On `B₁ ∩ H`, the restriction of `w ∘ Φ` is the change of variables of `w` on `V`.
   have hrestr : W1p.restrictL inf_le_left (compShearAlongL hν hγ hγν hK hB w) =
       compShearAlongL hν hγ hγν hK hmaps (W1p.restrictL (hVB.trans inf_le_left) w) :=
     W1p.restrictL_compL _ _ _ _ _ _ _ _ inf_le_left (hVB.trans inf_le_left) hmaps w
-  have key := energyFormH1_compL_eq_setIntegral_add_setIntegral_inner (mu := volume)
-      (differentiable_shearAlong hγ).differentiableOn (injective_shearAlong hγν).injOn hmaps
-      (fun y _ => norm_fderiv_shearAlong_le hν.le (hγ y) (hK y)) one_pos
-      (fun y _ => (abs_det_fderiv_shearAlong hγ hγν y).ge)
-      (differentiable_shearAlong hγ.neg).differentiableOn hΨmaps
-      (fun y _ => norm_fderiv_shearAlong_neg_le hν.le (hγ y) (hK y)) one_pos
-      (fun y _ => (abs_det_fderiv_shearAlong hγ.neg (neg_apply_add_smul_eq hγν) y).ge)
-      (fun y _ => shearAlong_neg_shearAlong hγν y) (fun x _ => shearAlong_shearAlong_neg hγν x)
-      hweqV v
-  simp only [pullbackDrift_zero, pullbackDensity_zero, Pi.zero_apply, zero_mul, integral_zero,
-    zero_add] at key
   rw [hrestr]
-  exact key
+  exact energyFormH1_compShearAlongL_eq hν hγ hγν hK hmaps hΨmaps hweqV v
 
 /-- **Flattening a local solution.** Let `y₀ = Ψ x₀` be the image of `x₀` under the inverse shear
 `Ψ = shearAlong (-γ) ν`, let `r = R / (1 + K)`, and let the shear `Φ = shearAlong γ ν` map
