@@ -194,7 +194,7 @@ variable {L}
 /-- A term of the expansion in the cone `-A`: if `t ‖a m‖ ≤ M (1 + ‖m‖) ^ N` and
 `(1 + ‖ξ‖) ^ (N + r) ‖F ξ‖ ≤ s` on `A`, then `t ‖1_{-m ∈ A} κ a m F (-m)‖` is at most
 `‖κ‖ M s (1 + ‖m‖) ^ (-r)`. -/
-theorem one_add_pow_mul_norm_indicator_mul_le {A : Set E} {a F : E → ℂ} {κ : ℂ} {N r : ℕ}
+theorem mul_norm_indicator_mul_le {A : Set E} {a F : E → ℂ} {κ : ℂ} {N r : ℕ}
     {M s t : ℝ} (ha : ∀ m : E, t * ‖a m‖ ≤ M * (1 + ‖m‖) ^ N) (hM : 0 ≤ M) (hs : 0 ≤ s)
     (hF : ∀ ξ ∈ A, (1 + ‖ξ‖) ^ (N + r) * ‖F ξ‖ ≤ s) (m : L) :
     t * ‖{m : L | -(m : E) ∈ A}.indicator (fun m ↦ κ * a m) m * F (-(m : E))‖ ≤
@@ -220,7 +220,7 @@ theorem mul_norm_le_of_hasSum_indicator {A : Set E} {a F : E → ℂ} {κ : ℂ}
     t * ‖x‖ ≤ ‖κ‖ * M * s * ∑' m : L, ((1 + ‖(m : E)‖) ^ r)⁻¹ := by
   have h := hx.norm_le_of_bounded ((hr.hasSum.mul_left (‖κ‖ * M * s)).div_const t) fun m ↦ by
     rw [le_div_iff₀ ht, mul_comm]
-    exact one_add_pow_mul_norm_indicator_mul_le ha hM hs hF m
+    exact mul_norm_indicator_mul_le ha hM hs hF m
   rw [le_div_iff₀ ht] at h
   linarith
 

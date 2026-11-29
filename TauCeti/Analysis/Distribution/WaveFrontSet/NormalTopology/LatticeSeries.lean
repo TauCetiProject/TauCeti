@@ -236,13 +236,6 @@ section Measurable
 
 variable [MeasurableSpace E] [BorelSpace E] [MeasurableSpace F] [BorelSpace F]
 
-/-- The terms `(covolume L)⁻¹ f (ξ + B m) G (-m)` of the lattice series, for the `m` with
-`-m ∈ A`. -/
-private def goodTerm (B : F →L[ℝ] E) (L : Submodule ℤ F) (A : Set F) (f : E → ℂ) (G : F → ℂ)
-    (ξ : E) (m : ZLattice.dual L) : ℂ :=
-  {m : ZLattice.dual L | -(m : F) ∈ A}.indicator
-    (fun m ↦ (ZLattice.covolume L : ℂ)⁻¹ * (f (ξ + B m) * G (-m))) m
-
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [MeasurableSpace E] [BorelSpace E]
   [MeasurableSpace F] [BorelSpace F] in
 /-- Peetre's inequality for the frequencies of the lattice series:
@@ -263,79 +256,36 @@ private theorem nonneg_of_one_add_norm_pow_mul_norm_le {X G : Type*} [Seminormed
     (hC : (1 + ‖x‖) ^ n * ‖f x‖ ≤ C) : 0 ≤ C :=
   (by positivity : (0 : ℝ) ≤ (1 + ‖x‖) ^ n * ‖f x‖).trans hC
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- **A term in `A`.** If `f` decays to order `N` with constant `C` and `G` decays on `A` to order
-`N + q` with constant `S`, then the term of index `m` of the lattice series is at most
-`‖(covolume L)⁻¹‖ (1 + ‖B‖)ᴺ C S (1 + ‖ξ‖)⁻ᴺ (1 + ‖m‖)⁻ᵠ` when `-m ∈ A`, and vanishes
-otherwise. -/
-private theorem norm_goodTerm_le (B : F →L[ℝ] E) (L : Submodule ℤ F) {A : Set F} {f : E → ℂ}
-    {G : F → ℂ} {N q : ℕ} {C S : ℝ} (hS0 : 0 ≤ S) (hC : ∀ η, (1 + ‖η‖) ^ N * ‖f η‖ ≤ C)
-    (hS : ∀ ζ ∈ A, (1 + ‖ζ‖) ^ (N + q) * ‖G ζ‖ ≤ S) (ξ : E) (m : ZLattice.dual L) :
-    ‖goodTerm B L A f G ξ m‖ ≤ ‖(ZLattice.covolume L : ℂ)⁻¹‖ * (1 + ‖B‖) ^ N * C * S *
-      ((1 + ‖ξ‖) ^ N)⁻¹ * ((1 + ‖(m : F)‖) ^ q)⁻¹ := by
-  set a : ℂ := (ZLattice.covolume L : ℂ)⁻¹
-  have hC0 := nonneg_of_one_add_norm_pow_mul_norm_le (hC 0)
-  rw [mul_right_comm _ ((1 + ‖ξ‖) ^ N)⁻¹, ← div_eq_mul_inv _ ((1 + ‖ξ‖) ^ N),
-    le_div_iff₀' (by positivity)]
-  by_cases hm : -(m : F) ∈ A
-  · rw [goodTerm, indicator_of_mem (s := {m : ZLattice.dual L | -(m : F) ∈ A}) hm, norm_mul,
-      norm_mul]
-    have h2 := hS _ hm
-    rw [norm_neg] at h2
-    have h2' : (1 + ‖(m : F)‖) ^ N * ‖G (-m)‖ ≤ S * ((1 + ‖(m : F)‖) ^ q)⁻¹ := by
-      rw [le_mul_inv_iff₀ (by positivity)]
-      calc _ = (1 + ‖(m : F)‖) ^ (N + q) * ‖G (-m)‖ := by ring
-        _ ≤ S := h2
-    have hP := pow_le_pow_left₀ (by positivity) (one_add_norm_le_mul B ξ (m : F)) N
-    rw [mul_pow, mul_pow] at hP
-    calc (1 + ‖ξ‖) ^ N * (‖a‖ * (‖f (ξ + B m)‖ * ‖G (-m)‖))
-        ≤ ((1 + ‖ξ + B m‖) ^ N * ((1 + ‖B‖) ^ N * (1 + ‖(m : F)‖) ^ N)) *
-            (‖a‖ * (‖f (ξ + B m)‖ * ‖G (-m)‖)) := by gcongr
-      _ = ‖a‖ * (1 + ‖B‖) ^ N * (((1 + ‖ξ + B m‖) ^ N * ‖f (ξ + B m)‖) *
-          ((1 + ‖(m : F)‖) ^ N * ‖G (-m)‖)) := by ring
-      _ ≤ ‖a‖ * (1 + ‖B‖) ^ N * (C * (S * ((1 + ‖(m : F)‖) ^ q)⁻¹)) := by
-          gcongr
-          · exact hC _
-      _ = _ := by ring
-  · rw [goodTerm, indicator_of_notMem (s := {m : ZLattice.dual L | -(m : F) ∈ A}) hm, norm_zero,
-      mul_zero]
-    positivity
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- **The terms in `A`.** If `f` decays to order `N` with constant `C` and `G` decays on `A` to
-order `N + q` with constant `S`, then the sum of the terms of the lattice series with `-m ∈ A`
-decays to order `N` in `ξ`. -/
-private theorem one_add_norm_pow_mul_norm_tsum_goodTerm_le (B : F →L[ℝ] E) (L : Submodule ℤ F)
-    {A : Set F} {f : E → ℂ} {G : F → ℂ} {N q : ℕ} {C S : ℝ} (hS0 : 0 ≤ S)
-    (hC : ∀ η, (1 + ‖η‖) ^ N * ‖f η‖ ≤ C) (hS : ∀ ζ ∈ A, (1 + ‖ζ‖) ^ (N + q) * ‖G ζ‖ ≤ S)
-    (hq : Summable fun m : ZLattice.dual L ↦ ((1 + ‖(m : F)‖) ^ q)⁻¹) (ξ : E) :
-    (1 + ‖ξ‖) ^ N * ‖∑' m, goodTerm B L A f G ξ m‖ ≤
-      ‖(ZLattice.covolume L : ℂ)⁻¹‖ * (1 + ‖B‖) ^ N * C * S *
-        ∑' m : ZLattice.dual L, ((1 + ‖(m : F)‖) ^ q)⁻¹ := by
-  have hle := tsum_of_norm_bounded (hq.hasSum.mul_left _) (norm_goodTerm_le B L hS0 hC hS ξ)
-  calc (1 + ‖ξ‖) ^ N * ‖∑' m, goodTerm B L A f G ξ m‖
-      ≤ (1 + ‖ξ‖) ^ N * (‖(ZLattice.covolume L : ℂ)⁻¹‖ * (1 + ‖B‖) ^ N * C * S *
-          ((1 + ‖ξ‖) ^ N)⁻¹ * ∑' m : ZLattice.dual L, ((1 + ‖(m : F)‖) ^ q)⁻¹) := by gcongr
-    _ = _ := by field_simp
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [MeasurableSpace E] [BorelSpace E]
+  [MeasurableSpace F] [BorelSpace F] in
+/-- **The coefficients in `A`.** If `f` decays to order `N` with constant `C`, then by Peetre's
+inequality `(1 + ‖ξ‖) ^ N ‖f (ξ + B m)‖ ≤ (1 + ‖B‖) ^ N C (1 + ‖m‖) ^ N`. -/
+private theorem one_add_pow_mul_norm_add_le (B : F →L[ℝ] E) {f : E → ℂ} {N : ℕ} {C : ℝ}
+    (hC : ∀ η, (1 + ‖η‖) ^ N * ‖f η‖ ≤ C) (ξ : E) (m : F) :
+    (1 + ‖ξ‖) ^ N * ‖f (ξ + B m)‖ ≤ (1 + ‖B‖) ^ N * C * (1 + ‖m‖) ^ N := by
+  have hP := pow_le_pow_left₀ (by positivity) (one_add_norm_le_mul B ξ m) N
+  rw [mul_pow, mul_pow] at hP
+  calc (1 + ‖ξ‖) ^ N * ‖f (ξ + B m)‖
+      ≤ ((1 + ‖ξ + B m‖) ^ N * ((1 + ‖B‖) ^ N * (1 + ‖m‖) ^ N)) * ‖f (ξ + B m)‖ := by gcongr
+    _ = (1 + ‖B‖) ^ N * ((1 + ‖ξ + B m‖) ^ N * ‖f (ξ + B m)‖) * (1 + ‖m‖) ^ N := by ring
+    _ ≤ (1 + ‖B‖) ^ N * C * (1 + ‖m‖) ^ N := by gcongr; exact hC _
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- **The splitting of the lattice series.** The lattice series is the sum of its terms with
 `-m ∈ A`, and of the pairing of `T` with the series of the remaining terms, a smooth function
 supported in `tsupport χ`. -/
-private theorem tsum_eq_add (B : F →L[ℝ] E) (T : 𝓓'(W, ℂ)) {V : Set E} (hV0 : (0 : E) ∈ V)
-    {ε : ℝ} (χ : 𝓓(W, ℂ)) (L : Submodule ℤ F) [DiscreteTopology L]
-    [IsZLattice ℝ L]
-    (hdecay : ∀ N : ℕ, ∃ C, ∀ ζ ∈ nearCone B V ε, (1 + ‖ζ‖) ^ N * ‖T.localFourier χ ζ‖ ≤ C)
-    {f : E → ℂ} (hf : ∃ C, ∀ η, (1 + ‖η‖) ^ 0 * ‖f η‖ ≤ C) (ξ : E)
+private theorem tsum_eq_add (B : F →L[ℝ] E) (T : 𝓓'(W, ℂ)) {A : Set F} (χ : 𝓓(W, ℂ))
+    (L : Submodule ℤ F) {f : E → ℂ} (ξ : E)
+    (hgood : Summable fun m : ZLattice.dual L ↦ {m : ZLattice.dual L | -(m : F) ∈ A}.indicator
+      (fun m ↦ (ZLattice.covolume L : ℂ)⁻¹ * f (ξ + B m)) m * T.localFourier χ (-m))
     (hbad : Summable fun m ↦
-      offConeCoeff L (nearCone B V ε) (fun η m ↦ f (η + B m)) ξ m •
-        χ.toSupportedInTSupport.modulate (m : F)) :
+      offConeCoeff L A (fun η m ↦ f (η + B m)) ξ m • χ.toSupportedInTSupport.modulate (m : F)) :
     ∑' m : ZLattice.dual L, (ZLattice.covolume L : ℂ)⁻¹ *
         (f (ξ + B m) * T.localFourier χ (-m)) =
-      (∑' m, goodTerm B L (nearCone B V ε) f (T.localFourier χ) ξ m) +
-      T.complexPairing (ofSupportedIn χ.tsupport_subset (∑' m, offConeCoeff L (nearCone B V ε)
+      (∑' m : ZLattice.dual L, {m : ZLattice.dual L | -(m : F) ∈ A}.indicator
+        (fun m ↦ (ZLattice.covolume L : ℂ)⁻¹ * f (ξ + B m)) m * T.localFourier χ (-m)) +
+      T.complexPairing (ofSupportedIn χ.tsupport_subset (∑' m, offConeCoeff L A
         (fun η m ↦ f (η + B m)) ξ m • χ.toSupportedInTSupport.modulate (m : F))) := by
-  set A := nearCone B V ε
   -- The terms with `-m ∉ A` sum to the pairing of `T` with the series of modulated cutoffs.
   have hb : HasSum (fun m : ZLattice.dual L ↦
         offConeCoeff L A (fun η m ↦ f (η + B m)) ξ m * T.localFourier χ (-m))
@@ -353,20 +303,8 @@ private theorem tsum_eq_add (B : F →L[ℝ] E) (T : 𝓓'(W, ℂ)) {V : Set E} 
           (f := χ.toSupportedInTSupport) (congrFun (coe_toSupportedInTSupport χ)), neg_neg]
     rw [hfun]
     exact (T.complexPairing.comp (ofSupportedInCLM ℂ χ.tsupport_subset)).hasSum hbad.hasSum
-  -- The terms with `-m ∈ A` are summable, by the decay of `T` on `A`.
-  set q := Module.finrank ℤ (ZLattice.dual L) + 1
-  have hq := ZLattice.summable_one_add_norm_pow_inv (ZLattice.dual L) (r := q) (by omega)
-  obtain ⟨C₀, hC₀⟩ := hf
-  obtain ⟨C, hC⟩ := hdecay q
-  have hC0 := nonneg_of_one_add_norm_pow_mul_norm_le
-    (hC 0 (by simp [A, infDist_zero_of_mem hV0]))
-  have hg : Summable (goodTerm B L A f (T.localFourier χ) ξ) :=
-    Summable.of_norm_bounded (hq.mul_left _) (norm_goodTerm_le B L (N := 0) hC0 hC₀
-      (fun ζ hζ ↦ by simpa using hC ζ hζ) ξ)
-  refine ((hg.hasSum.add hb).congr_fun fun m ↦ ?_).tsum_eq
-  by_cases hm : -(m : F) ∈ A
-  · simp [goodTerm, hm]
-  · simp [goodTerm, hm, mul_assoc]
+  refine ((hgood.hasSum.add hb).congr_fun fun m ↦ ?_).tsum_eq
+  by_cases hm : -(m : F) ∈ A <;> simp [hm, mul_assoc]
 
 /-! ### Estimates for the two parts -/
 
@@ -502,11 +440,11 @@ private theorem isCompact_range_tsum (B : F →L[ℝ] E) (L : Submodule ℤ F) [
   exact isCompact_range (ContDiffMapSupportedIn.continuous_tsum_smul_of_dominated hb hbound hcont)
 
 /-- **The estimate behind both seminorm bounds.** Let `φ x`, `x ∈ X`, be cutoffs whose Fourier
-transforms decay to order `N` with a common constant, and let `ξ x` lie in a cone `V` containing
-`0`. If the weighted series of the terms off `A` form a compact set together with `0`, then the
-weighted lattice series is bounded by a continuous seminorm `p` of `𝓓'_Γ(W)`. -/
+transforms decay to order `N` with a common constant, and let `ξ x` lie in a cone `V`. If the
+weighted series of the terms off `A` form a compact set together with `0`, then the weighted
+lattice series is bounded by a continuous seminorm `p` of `𝓓'_Γ(W)`. -/
 private theorem exists_seminorm_tsum_le_of_isCompact (B : F →L[ℝ] E) {χ : 𝓓(W, ℂ)} {V : Set E}
-    (hV0 : (0 : E) ∈ V) (hVcone : ∀ t : ℝ, 0 < t → ∀ ξ ∈ V, t • ξ ∈ V) {ε : ℝ} (hε : 0 < ε)
+    (hVcone : ∀ t : ℝ, 0 < t → ∀ ξ ∈ V, t • ξ ∈ V) {ε : ℝ} (hε : 0 < ε)
     (hχΓ : Disjoint (tsupport χ ×ˢ nearCone B V ε) Γ) (L : Submodule ℤ F) [DiscreteTopology L]
     [IsZLattice ℝ L] {X : Type*} {φ : X → 𝓓(U, ℂ)} {ξ : X → E} (hξV : ∀ x, ξ x ∈ V) {N : ℕ}
     {C : ℝ} (hC : ∀ x η, (1 + ‖η‖) ^ N * ‖𝓕 (φ x : E → ℂ) η‖ ≤ C)
@@ -528,18 +466,24 @@ private theorem exists_seminorm_tsum_le_of_isCompact (B : F →L[ℝ] E) {χ : �
   refine ⟨K₀.toNNReal • WaveFrontSpace.seminorm i + p',
     ((continuous_seminorm i).const_smul _).add hp', fun u x ↦ ?_⟩
   set T := u.toDistribution
-  -- The decay of `T` on the cone `A`, from the seminorms `‖T‖_{χ,A,M}`.
-  have hdecay (M : ℕ) : ∃ C, ∀ ζ ∈ nearCone B V ε, (1 + ‖ζ‖) ^ M * ‖T.localFourier χ ζ‖ ≤ C :=
-    ⟨_, fun ζ hζ ↦ le_seminorm (nearConeIndex B hVcone hχΓ M) u hζ⟩
+  -- The terms in `A`, bounded by the decay of `T` on `A` from the seminorm `‖T‖_{χ,A,N+q}`.
+  have ha := one_add_pow_mul_norm_add_le B (fun η ↦ (hC x η).trans (le_max_left C 0)) (ξ x)
+  have hA (ζ : F) (hζ : ζ ∈ nearCone B V ε) :
+      (1 + ‖ζ‖) ^ (N + q) * ‖T.localFourier χ ζ‖ ≤ WaveFrontSpace.seminorm i u :=
+    le_seminorm i u hζ
+  have hgoodS : Summable fun m : ZLattice.dual L ↦
+      {m : ZLattice.dual L | -(m : F) ∈ nearCone B V ε}.indicator
+        (fun m ↦ (ZLattice.covolume L : ℂ)⁻¹ * 𝓕 (φ x : E → ℂ) (ξ x + B m)) m *
+        T.localFourier χ (-m) :=
+    .of_norm_bounded ((hq.mul_left _).div_const ((1 + ‖ξ x‖) ^ N)) fun m ↦ by
+      rw [le_div_iff₀ (by positivity), mul_comm]
+      exact mul_norm_indicator_mul_le ha (by positivity) (apply_nonneg _ u) hA m
   -- The series off `A` converges.
   have hbad := summable_offConeCoeff_smul_modulate B L hε χ
     (exists_one_add_norm_pow_mul_norm_fourier_le (φ x).contDiff (φ x).hasCompactSupport) (hξV x)
-  rw [tsum_eq_add B T hV0 χ L hdecay
-    (exists_one_add_norm_pow_mul_norm_fourier_le (φ x).contDiff (φ x).hasCompactSupport 0) (ξ x)
-    hbad]
-  -- The terms in `A`.
-  have hgood := one_add_norm_pow_mul_norm_tsum_goodTerm_le B L (apply_nonneg _ u)
-    (fun η ↦ (hC x η).trans (le_max_left C 0)) (fun ζ hζ ↦ le_seminorm i u hζ) hq (ξ x)
+  rw [tsum_eq_add B T χ L (ξ x) hgoodS hbad]
+  have hgood := mul_norm_le_of_hasSum_indicator (by positivity) ha (by positivity)
+    (apply_nonneg _ u) hA hq hgoodS.hasSum
   -- The terms off `A`: the weighted series lies in the compact set `hS`.
   have hbadle := hp'le u (ofSupportedIn χ.tsupport_subset (∑' m : ZLattice.dual L,
       ((((1 + ‖ξ x‖) ^ N : ℝ) : ℂ) *
@@ -567,13 +511,10 @@ theorem exists_continuous_seminorm_one_add_norm_pow_mul_norm_tsum_le (B : F →L
     ∃ p : Seminorm ℂ (WaveFrontSpace W Γ), Continuous p ∧ ∀ u : WaveFrontSpace W Γ, ∀ ξ ∈ V,
       (1 + ‖ξ‖) ^ N * ‖∑' m : ZLattice.dual L, (ZLattice.covolume L : ℂ)⁻¹ *
         (𝓕 (φ : E → ℂ) (ξ + B m) * u.toDistribution.localFourier χ (-m))‖ ≤ p u := by
-  rcases V.eq_empty_or_nonempty with rfl | ⟨ξ₀, hξ₀⟩
-  · exact ⟨0, continuous_const, fun u ξ hξ ↦ absurd hξ (notMem_empty ξ)⟩
-  have hV0 := hV.zero_mem_of_smul_mem hVcone hξ₀
   obtain ⟨C, hC⟩ :=
     exists_one_add_norm_pow_mul_norm_fourier_le φ.contDiff φ.hasCompactSupport N
   -- The family of cutoffs is constant, indexed by the points of the cone.
-  obtain ⟨p, hp, hpV⟩ := exists_seminorm_tsum_le_of_isCompact B hV0 hVcone hε
+  obtain ⟨p, hp, hpV⟩ := exists_seminorm_tsum_le_of_isCompact B hVcone hε
     (disjoint_nearCone hχ) L (X := V) (φ := fun _ ↦ φ) (ξ := (↑)) Subtype.property
     (fun _ ↦ hC) (isCompact_insert_range_tsum B L hV hε χ φ N)
   exact ⟨p, hp, fun u ξ hξ ↦ hpV u ⟨ξ, hξ⟩⟩
@@ -595,7 +536,7 @@ theorem exists_continuous_seminorm_norm_tsum_le (B : F →L[ℝ] E) {χ : 𝓓(W
         (𝓕 (ψ : E → ℂ) (B m) * u.toDistribution.localFourier χ (-m))‖ ≤ p u := by
   obtain ⟨C, hC⟩ := exists_forall_one_add_norm_pow_mul_norm_fourier_le hQ 0
   -- The family of cutoffs is `Q`, all at the point `ξ = 0`, with weight order `0`.
-  obtain ⟨p, hp, hpQ⟩ := exists_seminorm_tsum_le_of_isCompact B (mem_singleton 0)
+  obtain ⟨p, hp, hpQ⟩ := exists_seminorm_tsum_le_of_isCompact B
     forall_smul_mem_singleton_zero hε
     (disjoint_nearCone fun p hp η hη ↦ hχ p hp η (by simpa using hη)) L (X := Q)
     (φ := fun ψ : Q ↦ (ψ : 𝓓(U, ℂ)))
