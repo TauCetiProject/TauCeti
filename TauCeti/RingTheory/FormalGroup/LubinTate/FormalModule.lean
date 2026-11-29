@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.RingTheory.FormalGroup.LubinTate.Interpolation
 public import TauCeti.RingTheory.FormalGroup.Module.Basic
 import TauCeti.RingTheory.MvPowerSeries.Equiv
+import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
@@ -299,21 +300,22 @@ theorem eq_formalModuleHom (φ : FormalModule.Hom (hg.formalModule hπ) (hf.form
   simp only [FormalGroupHom.comp_toPowerSeries, formalModule_act_uniformizer] at h
   exact h.symm
 
+/-- For a unit `u`, `[u]_(f, g) ∘ [u⁻¹]_(g, f) = X`. -/
+theorem formalModuleHom_subst_formalModuleHom_inv (u : Oˣ) :
+    (hf.formalModuleHom hg hπ u).toPowerSeries.subst
+      (hg.formalModuleHom hf hπ ↑u⁻¹).toPowerSeries = PowerSeries.X := by
+  simpa only [FormalModule.Hom.comp_toFormalGroupHom, FormalGroupHom.comp_toPowerSeries,
+    Units.mul_inv, formalModuleHom_self_one, FormalModule.Hom.id_toFormalGroupHom,
+    FormalGroupHom.id_toPowerSeries] using congrArg (·.toPowerSeries)
+      (hf.formalModuleHom_comp_formalModuleHom hg hf hπ u ↑u⁻¹)
+
 /-- For a unit `u`, the isomorphism `[u]_(f, g) : F_g → F_f`, with inverse `[u⁻¹]_(g, f)`. For
 `u = 1` this is the strict comparison of the Lubin–Tate laws of `f` and `g`. -/
 def formalGroupIso (u : Oˣ) : FormalGroupIso (hg.formalGroup hπ) (hf.formalGroup hπ) :=
   .ofSubstEqX (hf.formalModuleHom hg hπ u).toFormalGroupHom
     (hg.formalModuleHom hf hπ ↑u⁻¹).toFormalGroupHom
-    (by
-      simpa only [FormalModule.Hom.comp_toFormalGroupHom, FormalGroupHom.comp_toPowerSeries,
-        Units.mul_inv, formalModuleHom_self_one, FormalModule.Hom.id_toFormalGroupHom,
-        FormalGroupHom.id_toPowerSeries] using congrArg (·.toPowerSeries)
-          (hf.formalModuleHom_comp_formalModuleHom hg hf hπ u ↑u⁻¹))
-    (by
-      simpa only [FormalModule.Hom.comp_toFormalGroupHom, FormalGroupHom.comp_toPowerSeries,
-        Units.inv_mul, formalModuleHom_self_one, FormalModule.Hom.id_toFormalGroupHom,
-        FormalGroupHom.id_toPowerSeries] using congrArg (·.toPowerSeries)
-          (hg.formalModuleHom_comp_formalModuleHom hf hg hπ ↑u⁻¹ u))
+    (hf.formalModuleHom_subst_formalModuleHom_inv hg hπ u)
+    (by simpa only [inv_inv] using hg.formalModuleHom_subst_formalModuleHom_inv hf hπ u⁻¹)
 
 @[simp]
 theorem formalGroupIso_toHom (u : Oˣ) :
@@ -418,8 +420,7 @@ theorem map_formalModuleHom_toPowerSeries (a : O) :
   obtain ⟨h₀, h₁, h⟩ := (hf.formalModuleHom_eq_iff hg hπ a _).1 rfl
   refine ((hf'.formalModuleHom_eq_iff _ hπ' (φ a) _).2
     ⟨?_, by rw [PowerSeries.coeff_map, h₁], ?_⟩).symm
-  · rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_map,
-      PowerSeries.coeff_zero_eq_constantCoeff_apply, h₀, map_zero]
+  · rw [PowerSeries.constantCoeff_map, h₀, map_zero]
   · exact (PowerSeries.map_subst (.of_constantCoeff_zero' h₀) f).symm.trans
       ((congrArg (PowerSeries.map φ) h).trans (PowerSeries.map_subst hg.hasSubst _))
 

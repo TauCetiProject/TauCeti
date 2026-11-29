@@ -122,8 +122,8 @@ omit [DecidableEq σ] in
 /-- Viewing a one-variable power series in the only variable of `Unit` does nothing. -/
 @[simp]
 theorem toMvPowerSeries_unit (i : Unit) (w : PowerSeries R) : w.toMvPowerSeries i = w := by
-  rw [toMvPowerSeries_apply, show (fun _ ↦ i) = id from rfl, MvPowerSeries.rename_id]
-  rfl
+  rw [toMvPowerSeries_apply, Subsingleton.elim (fun _ ↦ i) id, MvPowerSeries.rename_id,
+    AlgHom.id_apply]
 
 end PowerSeries
 

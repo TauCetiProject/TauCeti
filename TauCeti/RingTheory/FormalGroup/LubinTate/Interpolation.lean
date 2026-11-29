@@ -18,6 +18,7 @@ import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
 import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Order
 import TauCeti.RingTheory.MvPowerSeries.Substitution
+import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
@@ -141,8 +142,7 @@ theorem IsLubinTateSeries.map {O' : Type*} [CommRing O'] [IsLocalRing O'] (φ : 
   have hq : q = q' := by
     simpa [coeff_X_pow] using congrArg (coeff q) (hf'.map_residue.symm.trans (hred hf))
   refine ⟨?_, by rw [coeff_map, hg.coeff_one], hq ▸ hred hg⟩
-  rw [← coeff_zero_eq_constantCoeff_apply, coeff_map, coeff_zero_eq_constantCoeff_apply,
-    hg.constantCoeff_eq_zero, map_zero]
+  rw [PowerSeries.constantCoeff_map, hg.constantCoeff_eq_zero, map_zero]
 
 end Series
 
