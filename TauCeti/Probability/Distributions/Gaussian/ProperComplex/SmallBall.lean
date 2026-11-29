@@ -5,10 +5,11 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Modulus
+public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Basic
 
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.PrekopaLeindler
+import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Modulus
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Product
 
 /-!
@@ -42,23 +43,12 @@ theorem measureReal_norm_toLp_le_properComplexGaussianMeasure [DecidableEq ι]
     (a : ι → ℂ) (t : ℝ) :
     (properComplexGaussianMeasure a 1).real {x | ‖(toLp 2 x : EuclideanSpace ℂ ι)‖ ≤ t} ≤
       (properComplexGaussianMeasure 0 1).real {x | ‖(toLp 2 x : EuclideanSpace ℂ ι)‖ ≤ t} := by
-  have hnorm (x : ι → ℂ) :
-      ‖complexToRealEuclidean ι x‖ = ‖(toLp 2 x : EuclideanSpace ℂ ι)‖ := by
-    apply (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp
-    calc
-      _ = inner ℝ (complexToRealEuclidean ι x) (complexToRealEuclidean ι x) :=
-        (real_inner_self_eq_norm_sq _).symm
-      _ = (inner ℂ (toLp 2 x : EuclideanSpace ℂ ι) (toLp 2 x)).re := by
-        rw [inner_complexToRealEuclidean, EuclideanSpace.inner_eq_star_dotProduct]
-        simp [dotProduct_comm]
-      _ = _ := by
-        rw [inner_self_eq_norm_sq_to_K]
-        norm_cast
   let e := complexToRealEuclidean ι
   let C : Set (EuclideanSpace ℝ (ι ⊕ ι)) := closedBall 0 t
   have he : e.symm ⁻¹' {x | ‖(toLp 2 x : EuclideanSpace ℂ ι)‖ ≤ t} = C := by
     ext x
-    simp [C, ← hnorm, e]
+    rw [mem_preimage, mem_ofPred_eq, ← norm_complexToRealEuclidean]
+    simp [C, e]
   have h := multivariateGaussian_preimage_add_le (complexGaussianRealCovariance (1 : Matrix ι ι ℂ))
     (C := C) measurableSet_closedBall (convex_closedBall _ _) (by simp [C]) (e a)
   have hball : MeasurableSet {x : ι → ℂ | ‖(toLp 2 x : EuclideanSpace ℂ ι)‖ ≤ t} :=
@@ -73,7 +63,9 @@ theorem measureReal_norm_toLp_le_properComplexGaussianMeasure [DecidableEq ι]
   rw [← hshift, map_measureReal_apply (by fun_prop) measurableSet_closedBall]
   exact ENNReal.toReal_mono (measure_ne_top _ _) h
 
-private theorem measureReal_norm_toLp_le_pi_properComplexGaussianScalar
+/-- A Euclidean ball centered at zero for independent standard proper complex Gaussian coordinates
+has the gamma Chernoff bound with shape parameter equal to the complex dimension. -/
+theorem measureReal_norm_toLp_le_pi_properComplexGaussianScalar
     (t : ℝ) {s : ℝ} (hs : 0 ≤ s) :
     (Measure.pi fun _ : ι ↦ properComplexGaussianScalar).real
       {x | ‖(toLp 2 x : EuclideanSpace ℂ ι)‖ ≤ t} ≤

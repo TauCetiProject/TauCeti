@@ -434,6 +434,16 @@ theorem HasLaw.mul_conjTranspose_self_ginibreComplex {X : Ω → Matrix (Fin m) 
     HasLaw (fun ω ↦ X ω * (X ω)ᴴ) (gaussianGramComplex m n) P :=
   (HasLaw.mk (by fun_prop) (gaussianGramComplex_def m n).symm).comp hX
 
+/-- Selecting distinct rows and distinct columns of a real Ginibre matrix gives
+a real Ginibre matrix in the new dimensions. -/
+theorem HasLaw.submatrix_ginibreReal {X : Ω → Matrix (Fin m) (Fin n) ℝ}
+    (hX : HasLaw X (ginibreReal m n) P) {p q : ℕ} (e : Fin p ↪ Fin m) (f : Fin q ↪ Fin n) :
+    HasLaw (fun ω ↦ (X ω).submatrix e f) (ginibreReal p q) P := by
+  obtain ⟨hind, hentry⟩ := hasLaw_ginibreReal_iff.mp hX
+  exact hasLaw_ginibreReal_iff.mpr
+    ⟨hind.precomp (Function.Injective.prodMap e.injective f.injective),
+      fun i j ↦ hentry (e i) (f j)⟩
+
 /-- Selecting distinct rows and distinct columns of a complex Ginibre matrix gives
 a complex Ginibre matrix in the new dimensions. -/
 theorem HasLaw.submatrix_ginibreComplex (hX : HasLaw X (ginibreComplex m n) P) {p q : ℕ}

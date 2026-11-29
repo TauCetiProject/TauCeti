@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Matrix.SpectralMeasure.SingularValues
 public import TauCeti.Probability.RandomMatrices.Ginibre.Basic
 
-import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Analysis.Matrix.SingularValues.RowDistance
 import TauCeti.Analysis.Matrix.SpectralMeasure.LogarithmicTail
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
@@ -178,7 +177,9 @@ open ProbabilityTheory
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
   {X : (n : ℕ) → Ω → Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ}
 
-private theorem ae_eventually_ginibre_least_singularValue
+/-- For a complex Ginibre array normalized by `1 / √(n + 1)` and then shifted deterministically,
+the least singular value is almost surely at least `(n + 1)⁻³` for all sufficiently large `n`. -/
+theorem ae_eventually_le_singularValues_last_shifted_ginibreComplex
     (hX : ∀ n, HasLaw (X n) (ginibreComplex (n + 1) (n + 1)) P)
     (D : ∀ n, Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) :
     let A (n : ℕ) (ω : Ω) := D n + Complex.ofReal ((Real.sqrt (n + 1))⁻¹) • X n ω
@@ -335,7 +336,7 @@ theorem ae_log_tail_zero_singularValueMeasure_shifted_ginibreComplex
       ∫⁻ x in Ioo 0 a, ENNReal.ofReal (-Real.log x)
         ∂((A n ω).singularValueMeasure : Measure ℝ) ≤ ENNReal.ofReal ε := by
   intro A
-  filter_upwards [ae_eventually_ginibre_least_singularValue hX D,
+  filter_upwards [ae_eventually_le_singularValues_last_shifted_ginibreComplex hX D,
     ae_eventually_le_singularValues_rev_shifted_ginibreComplex hX D] with ω hmin hintermediate
   have hbudget := (Real.tendsto_natCeil_mul_log_div_mul_log_atTop_nhds_zero 16).comp
     (tendsto_atTop_add_const_right atTop (1 : ℝ) tendsto_natCast_atTop_atTop)
