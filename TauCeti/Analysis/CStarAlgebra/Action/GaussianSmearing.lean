@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Action.Analytic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Concentration
-import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 
 /-!
 # Gaussian smearing and density of entire analytic elements
