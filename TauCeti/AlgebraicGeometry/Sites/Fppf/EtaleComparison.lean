@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Subcanonical
 public import TauCeti.AlgebraicGeometry.Sites.Fpqc
 public import TauCeti.CategoryTheory.Sites.ComparableTopologies
+public import TauCeti.CategoryTheory.Sites.ConstantSheaf
 
 /-!
 # The comparison morphisms from fppf sheaves to étale sheaves
@@ -78,6 +79,9 @@ so the existence of fppf sheafification on it (`HasWeakSheafify`) and of the inv
   `AlgebraicGeometry.Scheme.aXAdjunction`: the morphism `a_X`.
 * `AlgebraicGeometry.Scheme.aXPushforwardIsoComp`: the direct image of `a_X` is that of `ε`
   followed by restriction to the small étale site.
+* `AlgebraicGeometry.Scheme.aXPullbackConstantSheafIso`: the inverse image of `a_X` sends
+  constant sheaves to constant sheaves, as the inclusion of étale `X`-schemes is final
+  (`AlgebraicGeometry.Scheme.final_etaleForget`).
 * `AlgebraicGeometry.Scheme.aXPushforwardBaseChangeIso`,
   `AlgebraicGeometry.Scheme.aXPullbackBaseChangeIso`: compatibility of `a_X` with base change.
 * `AlgebraicGeometry.Scheme.epsilonFppfEtalePushforwardBaseChangeIso`,
@@ -218,6 +222,21 @@ instance preservesFiniteLimits_aXPullback
   -- it preserves finite limits; flatness alone does not give the exactness of the Kan extension.
   have : RepresentablyFlat (Etale.forget X) := flat_of_preservesFiniteLimits _
   exact Functor.sheafPullbackConstruction.preservesFiniteLimits _ _ _ _
+
+/-- The inclusion of étale `X`-schemes among all `X`-schemes is final, as it preserves finite
+limits and so is representably flat. -/
+instance final_etaleForget : (Etale.forget X).Final :=
+  have : RepresentablyFlat (Etale.forget X) := flat_of_preservesFiniteLimits _
+  final_of_representablyFlat _
+
+/-- **`a_X^{-1}` of a constant sheaf is constant.** The inverse image of `a_X` sends the constant
+étale sheaf with value `M` to the constant big fppf sheaf with value `M`, since the inclusion of
+étale `X`-schemes among all `X`-schemes is final. -/
+noncomputable def aXPullbackConstantSheafIso [HasWeakSheafify (smallEtaleTopology X) A]
+    [HasWeakSheafify (fppfTopology.over X) A] (M : A) :
+    (aXPullback X A).obj ((constantSheaf (smallEtaleTopology X) A).obj M) ≅
+      (constantSheaf (fppfTopology.over X) A).obj M :=
+  (Etale.forget X).sheafPullbackConstantSheafIso A _ _ M
 
 end AXPullback
 
