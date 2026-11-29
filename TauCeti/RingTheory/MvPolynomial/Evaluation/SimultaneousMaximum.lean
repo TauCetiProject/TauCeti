@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Analysis.Normed.Field.Basic
-public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.Topology.MetricSpace.Ultra.Basic
 import Mathlib.Algebra.MvPolynomial.Variables
 import Mathlib.Analysis.Normed.Field.Instances
@@ -20,15 +20,13 @@ import TauCeti.Topology.MetricSpace.Ultra.Completion
 /-!
 # Simultaneous attainment of polynomial Gauss norms
 
-A finite family of polynomials over an algebraically closed ultrametric normed field admits one
-point of the closed unit polydisc at which each polynomial attains its unit Gauss norm. The point
-can be chosen in the coefficient field itself, even if it is not complete. In particular this
-applies over the algebraic closure of `ℚ_[p]` without passing to the completed algebraic closure.
+A finite family of polynomials over a separably closed ultrametric normed field admits one point
+of the closed unit polydisc at which each polynomial attains its unit Gauss norm. The point can
+be chosen in the coefficient field itself, even if it is not complete. In particular this applies
+over the algebraic closure of `ℚ_[p]` without passing to the completed algebraic closure.
 
-We use the unit-polydisc maximum principle (Bosch, Güntzer and Remmert, *Non-Archimedean
-Analysis*, §5.1.4) in the form `MvPowerSeries.exists_norm_restrictedEval₂_eq_norm`:
-apply it to the product of the nonzero polynomials in the completion, using roots of unity
-already in the coefficient field. Multiplicativity then forces attainment in each factor.
+This is a finite-family form of the unit-polydisc maximum principle; see Bosch, Güntzer and
+Remmert, *Non-Archimedean Analysis*, §5.1.4.
 -/
 
 public section
@@ -37,7 +35,7 @@ open Finset UniformSpace MvPowerSeries
 
 namespace MvPolynomial
 
-variable {K : Type*} [NormedField K] [IsUltrametricDist K] [IsAlgClosed K] {n : ℕ}
+variable {K : Type*} [NormedField K] [IsUltrametricDist K] [IsSepClosed K] {n : ℕ}
 
 -- The restricted evaluation API uses `Fin n` as the variable type.
 private theorem exists_forall_norm_coeff_le_norm_eval_fin {ι : Type*} (s : Finset ι)
@@ -50,7 +48,8 @@ private theorem exists_forall_norm_coeff_le_norm_eval_fin {ι : Type*} (s : Fins
   have hQ : Q ≠ 0 := prod_ne_zero_iff.mpr (fun i hi ↦ (mem_filter.mp hi).2)
   let incl := TauCeti.MvPowerSeries.polynomialToRestricted (R := K) (fun _ : Fin n ↦ 1)
   have hQ' : incl Q ≠ 0 := fun h ↦ hQ <| MvPolynomial.coe_injective _ _ <| by
-    simpa [incl] using congrArg Subtype.val h
+    simpa only [incl, TauCeti.MvPowerSeries.coe_polynomialToRestricted, Subring.coe_zero,
+      MvPolynomial.coe_zero] using congrArg Subtype.val h
   have hD : {d : Fin n →₀ ℕ | ‖MvPowerSeries.coeff d (incl Q : MvPowerSeries (Fin n) K)‖ =
       ‖incl Q‖}.Finite :=
     ((incl Q).property.finite_setOfPred_achievesGaussNorm (by simpa using hQ')).subset fun d hd ↦ by
@@ -63,7 +62,7 @@ private theorem exists_forall_norm_coeff_le_norm_eval_fin {ι : Type*} (s : Fins
   let φ : K →+* Completion K := Completion.coeRingHom
   have hφ (a : K) : ‖φ a‖ = ‖a‖ := Completion.norm_coe a
   have hm' : ‖(m : Completion K)‖ = 1 := by rw [← map_natCast φ, hφ, hm]
-  -- All coordinates of the maximizing point are in the image of `K`.
+  -- The restricted-series maximum principle gives coordinates in the image of `K`.
   obtain ⟨y, hy, hyζ, hmax⟩ := exists_norm_restrictedEval₂_eq_norm (S := Completion K) φ hφ
     (hζ.map_of_injective (f := φ) (Completion.coe_injective K)) hm' (incl Q) fun d hd j ↦
       (Finsupp.le_degree j d).trans_lt ((Finset.le_sup (hD.mem_toFinset.mpr hd)).trans_lt hdeg)
@@ -91,7 +90,7 @@ private theorem exists_forall_norm_coeff_le_norm_eval_fin {ι : Type*} (s : Fins
   simpa only [incl, TauCeti.MvPowerSeries.coe_polynomialToRestricted, MvPolynomial.coeff_coe] using
     (norm_coeff_le_norm (incl (P i)) d).trans hge
 
-/-- A finite family of multivariate polynomials over an algebraically closed ultrametric field
+/-- A finite family of multivariate polynomials over a separably closed ultrametric field
 has a common point on the closed unit polydisc at which every evaluation dominates all
 coefficient norms of its polynomial. The coefficient field need not be complete. -/
 theorem exists_forall_norm_coeff_le_norm_eval {σ ι : Type*} (s : Finset ι)
