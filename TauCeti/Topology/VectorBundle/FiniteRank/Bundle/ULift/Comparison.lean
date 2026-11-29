@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.VectorBundle.FiniteRank.Bundle.Atlas
+public import TauCeti.Topology.VectorBundle.FiniteRank.Bundle.Atlas.Basic
 public import TauCeti.Topology.VectorBundle.FiniteRank.Bundle.ULift.Basic
-
-import TauCeti.Topology.FiberBundle.TotalSpace
 
 /-!
 # Comparison of universe lifting with the forward atlas functor
@@ -112,6 +110,18 @@ variable (𝕜 X) in
 noncomputable def fullyFaithfulUliftFunctor : (uliftFunctor.{w, w'} 𝕜 X).FullyFaithful :=
   ((fullyFaithfulToAtlasFunctor.{w} (𝕜 := 𝕜) (X := X)).ofIso
     (uliftToAtlasNatIso.{w, w'} 𝕜 X).symm).ofCompFaithful
+
+/-- Evaluating the descended morphism `(fullyFaithfulUliftFunctor 𝕜 X).preimage g` at a fibre
+element `v` conjugates `g.fiberMap x` by `ULift.up` and `ULift.down`. -/
+@[simp] theorem fiberMap_fullyFaithfulUliftFunctor_preimage_apply
+    {V W : FiniteRankBundle.{w} 𝕜 X}
+    (g : (uliftFunctor.{w, w'} 𝕜 X).obj V ⟶ (uliftFunctor.{w, w'} 𝕜 X).obj W)
+    (x : X) (v : V.Fiber x) :
+    ((fullyFaithfulUliftFunctor.{w, w'} 𝕜 X).preimage g).fiberMap x v =
+      (g.fiberMap x (ULift.up v)).down := by
+  have h := congrArg (fun h ↦ (h.fiberMap x (ULift.up v)).down)
+    ((fullyFaithfulUliftFunctor.{w, w'} 𝕜 X).map_preimage g)
+  simpa only [fiberMap_uliftFunctor_map_apply] using h
 
 instance : (uliftFunctor.{w, w'} 𝕜 X).Full := (fullyFaithfulUliftFunctor 𝕜 X).full
 

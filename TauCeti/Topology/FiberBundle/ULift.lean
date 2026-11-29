@@ -64,10 +64,8 @@ trivialization at `ULift.down` on the fibre. -/
 theorem trivializationAt_ulift_apply (b : B) (p : TotalSpace F (fun x ↦ ULift.{w'} (E x))) :
     trivializationAt F (fun x ↦ ULift.{w'} (E x)) b p =
       trivializationAt F E b ⟨p.proj, p.snd.down⟩ :=
-  (congrArg (fun e ↦ e p)
-    (FiberBundle.trivializationAt_ofHomeomorph F (fun _ ↦ Homeomorph.ulift)
-      (isInducing_totalSpaceInduced F (fun _ ↦ Equiv.ulift)) b)).trans
-    (Trivialization.compFiberHomeomorph_apply _ _ _ _)
+  FiberBundle.trivializationAt_ofHomeomorph_apply F (fun _ ↦ Homeomorph.ulift)
+    (isInducing_totalSpaceInduced F (fun _ ↦ Equiv.ulift)) b p
 end ULiftFiberBundle
 
 section Shrink
@@ -115,9 +113,7 @@ trivialization at `(equivShrink _).symm` on the fibre. -/
 theorem trivializationAt_shrink_apply (b : B) (p : TotalSpace F (fun x ↦ Shrink.{w'} (E x))) :
     trivializationAt F (fun x ↦ Shrink.{w'} (E x)) b p =
       trivializationAt F E b ⟨p.proj, (equivShrink (E p.proj)).symm p.snd⟩ :=
-  (congrArg (fun e ↦ e p)
-    (FiberBundle.trivializationAt_ofHomeomorph F (fun b ↦ (Shrink.homeomorph (E b)).symm)
-      (isInducing_totalSpaceInduced F (fun b ↦ (equivShrink (E b)).symm)) b)).trans
-    (Trivialization.compFiberHomeomorph_apply _ _ _ _)
+  FiberBundle.trivializationAt_ofHomeomorph_apply F (fun b ↦ (Shrink.homeomorph (E b)).symm)
+    (isInducing_totalSpaceInduced F (fun b ↦ (equivShrink (E b)).symm)) b p
 end Shrink
 end TauCeti

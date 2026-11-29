@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.CoordinateHom
-public import TauCeti.Topology.VectorBundle.FiniteRank.Bundle.Atlas
+public import TauCeti.Topology.VectorBundle.FiniteRank.Bundle.Atlas.Basic
 
 import TauCeti.Topology.FiberBundle.Pullback
 

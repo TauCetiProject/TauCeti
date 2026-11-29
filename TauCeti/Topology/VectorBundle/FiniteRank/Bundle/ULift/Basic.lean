@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Algebra.Module.Equiv.Basic
 public import TauCeti.Topology.Constructions.SumProd
 public import TauCeti.Topology.FiberBundle.TotalSpace
 public import TauCeti.Topology.VectorBundle.FiniteRank.Bundle.Basic
@@ -101,7 +100,9 @@ noncomputable def uliftTotalSpaceHomeomorph :
 end ULift
 
 variable (𝕜 X) in
-/-- Lift variable-rank vector bundles and their morphisms from fibre universe `w` to `max w w'`. -/
+/-- Lift variable-rank vector bundles and their morphisms from fibre universe `w` to `max w w'`.
+On morphisms, `(uliftFunctor 𝕜 X).map f` acts on each lifted fibre by applying `ULift.down`, then
+`f.fiberMap x`, then `ULift.up` (see `fiberMap_uliftFunctor_map_apply`). -/
 -- Expose the object assignment so evaluated morphisms act on `ULift (V.Fiber ·)`.
 @[expose, implicit_reducible] noncomputable def uliftFunctor :
     FiniteRankBundle.{w} 𝕜 X ⥤ FiniteRankBundle.{max w w'} 𝕜 X where
@@ -144,6 +145,8 @@ variable (𝕜 X) in
 
 variable {V W : FiniteRankBundle.{w} 𝕜 X}
 
+/-- Evaluating the lifted bundle morphism `(uliftFunctor 𝕜 X).map f` on a fibre element `v`
+applies `ULift.down`, then `f.fiberMap x`, then `ULift.up`. -/
 @[simp] theorem fiberMap_uliftFunctor_map_apply (f : V ⟶ W) (x : X)
     (v : ((uliftFunctor.{w, w'} 𝕜 X).obj V).Fiber x) :
     ((uliftFunctor.{w, w'} 𝕜 X).map f).fiberMap x v = ULift.up (f.fiberMap x v.down) := by rfl

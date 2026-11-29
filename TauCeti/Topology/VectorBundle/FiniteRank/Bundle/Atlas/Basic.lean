@@ -29,9 +29,9 @@ category of genuine bundles is essentially small, in the universe of `X` and `ù
 (`FiniteRankBundle.instEssentiallySmall`).
 
 For the reconstruction of a genuine bundle from an atlas in any fibre universe `w` satisfying
-`UnivLE.{v, w}` see `TauCeti.Topology.VectorBundle.FiniteRank.Bundle.OfAtlas`, and for the
+`UnivLE.{v, w}` see `TauCeti.Topology.VectorBundle.FiniteRank.Bundle.Atlas.OfAtlas`, and for the
 resulting categorical equivalence `FiniteRankBundle.atlasEquivalence` see
-`TauCeti.Topology.VectorBundle.FiniteRank.Bundle.Equivalence`.
+`TauCeti.Topology.VectorBundle.FiniteRank.Bundle.Atlas.Equivalence`.
 
 ## Main definitions
 

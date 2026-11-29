@@ -108,7 +108,9 @@ variable [UnivLE.{v, w}]
 
 variable (𝕜 X) in
 /-- Reconstruct variable-rank vector bundles in fibre universe `w` from small coordinate atlases
-whenever `UnivLE.{v, w}` holds. -/
+whenever `UnivLE.{v, w}` holds. On morphisms, each coordinate fibre map `f.fiberMap x` is
+transported through `Shrink.continuousLinearEquiv` on the source and target fibres (see
+`fiberMap_toBundleFunctor_map_apply`). -/
 -- Expose the object assignment so evaluated morphisms act on `Shrink (A.Fiber ·)`.
 @[expose, implicit_reducible] noncomputable def toBundleFunctor :
     FiniteRankAtlas 𝕜 X ⥤ FiniteRankBundle.{w} 𝕜 X where
@@ -134,6 +136,8 @@ whenever `UnivLE.{v, w}` holds. -/
 @[simp] theorem toBundleFunctor_obj (A : FiniteRankAtlas 𝕜 X) :
     (toBundleFunctor.{w} 𝕜 X).obj A = A.toBundle := (rfl)
 
+/-- Evaluating the reconstructed bundle morphism `(toBundleFunctor 𝕜 X).map f` on a fibre
+element conjugates `f.fiberMap x` by `Shrink.continuousLinearEquiv` and its inverse. -/
 @[simp] theorem fiberMap_toBundleFunctor_map_apply {A D : FiniteRankAtlas 𝕜 X}
     (f : A ⟶ D) (x : X) (u : (A.toBundle : FiniteRankBundle.{w} 𝕜 X).Fiber x) :
     ((toBundleFunctor.{w} 𝕜 X).map f).fiberMap x u =
@@ -160,16 +164,15 @@ namespace FiniteRankBundle
   let _ := totalSpaceInduced (Fin (A.rank x) → 𝕜) (E := C.Fiber)
     fun y ↦ A.toBundleStratumEquiv (A.rank x) y
   refine DFunLike.ext _ _ fun v ↦ ?_
-  rw [fiberContinuousLinearEquiv_apply]
-  have htriv :
-      (trivializationAt (Fin (A.rank x) → 𝕜)
-          ((A.toBundle : FiniteRankBundle.{w} 𝕜 X).StratumFiber (A.rank x)) ⟨x, rfl⟩
-          ⟨⟨x, rfl⟩, v⟩).2 =
-        (trivializationAt (Fin (A.rank x) → 𝕜) C.Fiber ⟨x, rfl⟩
-          ⟨⟨x, rfl⟩, A.toBundleStratumEquiv (A.rank x) ⟨x, rfl⟩ v⟩).2 :=
-    congrArg Prod.snd (FiberBundle.trivializationAt_ofContinuousLinearEquiv_apply
-      (Fin (A.rank x) → 𝕜) (A.toBundleStratumEquiv (A.rank x)) _ ⟨x, rfl⟩ ⟨⟨x, rfl⟩, v⟩)
-  rw [htriv, C.trivializationAt]
+  have hcle := DFunLike.congr_fun
+    (VectorBundle.continuousLinearEquivAt_ofContinuousLinearEquiv
+      (Fin (A.rank x) → 𝕜) (E := C.Fiber) (A.toBundleStratumEquiv (A.rank x))
+      (isInducing_totalSpaceInduced (Fin (A.rank x) → 𝕜) (E := C.Fiber)
+        fun y ↦ A.toBundleStratumEquiv (A.rank x) y)
+      ⟨x, rfl⟩) v
+  rw [VectorBundle.continuousLinearEquivAt_apply, ContinuousLinearEquiv.trans_apply,
+    VectorBundle.continuousLinearEquivAt_apply] at hcle
+  rw [fiberContinuousLinearEquiv_apply, hcle, C.trivializationAt]
   exact (congrArg Prod.snd (C.localTrivAt_apply _)).trans (A.toBundleStratumEquiv_rfl_apply x v)
 
 /-- On `(toBundleFunctor 𝕜 X).obj A`, the preferred fibre equivalence at `x` is

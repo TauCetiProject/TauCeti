@@ -169,18 +169,6 @@ def FiberBundle.ofContinuousLinearEquiv {B : Type*} [TopologicalSpace B] {𝕜 :
     FiberBundle F E' :=
   FiberBundle.ofHomeomorph F (fun b ↦ (e b).toHomeomorph) h_ind
 
-/-- `FiberBundle.ofContinuousLinearEquiv` agrees with `FiberBundle.ofHomeomorph` on the
-underlying continuous linear equivalences' homeomorphisms. -/
-theorem FiberBundle.ofContinuousLinearEquiv_eq_ofHomeomorph {B : Type*} [TopologicalSpace B]
-    {𝕜 : Type*} [Semiring 𝕜] (F : Type*) [TopologicalSpace F] {E : B → Type*}
-    [∀ b, AddCommMonoid (E b)] [∀ b, Module 𝕜 (E b)] [∀ b, TopologicalSpace (E b)]
-    [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] {E' : B → Type*}
-    [∀ b, AddCommMonoid (E' b)] [∀ b, Module 𝕜 (E' b)] [∀ b, TopologicalSpace (E' b)]
-    [TopologicalSpace (TotalSpace F E')] (e : ∀ b : B, E' b ≃L[𝕜] E b)
-    (h_ind : IsInducing (fun p : TotalSpace F E' ↦ (⟨p.proj, e p.proj p.snd⟩ : TotalSpace F E))) :
-    FiberBundle.ofContinuousLinearEquiv F e h_ind =
-      FiberBundle.ofHomeomorph F (fun b ↦ (e b).toHomeomorph) h_ind := (rfl)
-
 /-- Under `FiberBundle.ofContinuousLinearEquiv`, the preferred trivialization at `b` is pulled back
 from `trivializationAt F E b` along `e`. -/
 @[simp] theorem FiberBundle.trivializationAt_ofContinuousLinearEquiv {B : Type*}
@@ -210,10 +198,8 @@ theorem FiberBundle.trivializationAt_ofContinuousLinearEquiv_apply {B : Type*}
     (h_ind : IsInducing (fun p : TotalSpace F E' ↦ (⟨p.proj, e p.proj p.snd⟩ : TotalSpace F E)))
     (b : B) (p : TotalSpace F E') :
     letI := FiberBundle.ofContinuousLinearEquiv F e h_ind
-    trivializationAt F E' b p = trivializationAt F E b ⟨p.proj, e p.proj p.snd⟩ := by
-  let _ := FiberBundle.ofContinuousLinearEquiv F e h_ind
-  rw [FiberBundle.trivializationAt_ofContinuousLinearEquiv,
-    Bundle.Trivialization.compContinuousLinearEquiv_apply]
+    trivializationAt F E' b p = trivializationAt F E b ⟨p.proj, e p.proj p.snd⟩ :=
+  FiberBundle.trivializationAt_ofHomeomorph_apply F (fun b ↦ (e b).toHomeomorph) h_ind b p
 
 /-- Under `FiberBundle.ofContinuousLinearEquiv`, the trivialization atlas is the image of
 `trivializationAtlas F E` under `Trivialization.compContinuousLinearEquiv`. -/
@@ -263,6 +249,29 @@ theorem VectorBundle.ofContinuousLinearEquiv {B : Type*} [TopologicalSpace B]
       ContinuousLinearEquiv.toContinuousLinearMap
       (Trivialization.coordChangeL_compContinuousLinearEquiv t₁ t₂ e h_ind b)
 
+/-- Under `VectorBundle.ofContinuousLinearEquiv`, the preferred chart equivalence at `b` factors
+through `e b`. -/
+theorem VectorBundle.continuousLinearEquivAt_ofContinuousLinearEquiv {B : Type*}
+    [TopologicalSpace B] {𝕜 : Type*} [NontriviallyNormedField 𝕜] (F : Type*)
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] {E : B → Type*} [∀ b, AddCommMonoid (E b)]
+    [∀ b, Module 𝕜 (E b)] [∀ b, TopologicalSpace (E b)] [TopologicalSpace (TotalSpace F E)]
+    [FiberBundle F E] [VectorBundle 𝕜 F E] {E' : B → Type*} [∀ b, AddCommMonoid (E' b)]
+    [∀ b, Module 𝕜 (E' b)] [∀ b, TopologicalSpace (E' b)] [TopologicalSpace (TotalSpace F E')]
+    (e : ∀ b : B, E' b ≃L[𝕜] E b)
+    (h_ind : IsInducing (fun p : TotalSpace F E' ↦ (⟨p.proj, e p.proj p.snd⟩ : TotalSpace F E)))
+    (b : B) :
+    letI := FiberBundle.ofContinuousLinearEquiv F e h_ind
+    letI := VectorBundle.ofContinuousLinearEquiv F e h_ind
+    VectorBundle.continuousLinearEquivAt 𝕜 F E' b =
+      (e b).trans (VectorBundle.continuousLinearEquivAt 𝕜 F E b) := by
+  let _ := FiberBundle.ofContinuousLinearEquiv F e h_ind
+  let _ := VectorBundle.ofContinuousLinearEquiv F e h_ind
+  refine DFunLike.ext _ _ fun v ↦ ?_
+  rw [VectorBundle.continuousLinearEquivAt_apply, ContinuousLinearEquiv.trans_apply,
+    VectorBundle.continuousLinearEquivAt_apply]
+  exact congrArg Prod.snd
+    (FiberBundle.trivializationAt_ofContinuousLinearEquiv_apply F e h_ind b ⟨b, v⟩)
+
 /-- Transfer a `VectorBundle 𝕜 F E` structure to `E'` over
 `FiberBundle.ofHomeomorph F e_homeo h_ind` when the fibrewise homeomorphisms `e_homeo` agree
 pointwise with continuous linear equivalences `e : ∀ b, E' b ≃L[𝕜] E b`. -/
@@ -282,7 +291,29 @@ theorem VectorBundle.ofHomeomorph_of_eq {B : Type*} [TopologicalSpace B]
     funext fun b ↦ Homeomorph.ext (he b)
   subst he'
   have hvb := VectorBundle.ofContinuousLinearEquiv F e h_ind
-  rwa [FiberBundle.ofContinuousLinearEquiv_eq_ofHomeomorph F e h_ind] at hvb
+  simpa only [FiberBundle.ofContinuousLinearEquiv] using hvb
+
+/-- Under `VectorBundle.ofHomeomorph_of_eq`, the preferred chart equivalence at `b` factors
+through `e b`. -/
+theorem VectorBundle.continuousLinearEquivAt_ofHomeomorph_of_eq {B : Type*} [TopologicalSpace B]
+    {𝕜 : Type*} [NontriviallyNormedField 𝕜] (F : Type*) [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {E : B → Type*} [∀ b, AddCommMonoid (E b)] [∀ b, Module 𝕜 (E b)]
+    [∀ b, TopologicalSpace (E b)] [TopologicalSpace (TotalSpace F E)] [FiberBundle F E]
+    [VectorBundle 𝕜 F E] {E' : B → Type*} [∀ b, AddCommMonoid (E' b)] [∀ b, Module 𝕜 (E' b)]
+    [∀ b, TopologicalSpace (E' b)] [TopologicalSpace (TotalSpace F E')]
+    (e : ∀ b : B, E' b ≃L[𝕜] E b) (e_homeo : ∀ b : B, E' b ≃ₜ E b)
+    (h_ind : IsInducing
+      (fun p : TotalSpace F E' ↦ (⟨p.proj, e_homeo p.proj p.snd⟩ : TotalSpace F E)))
+    (he : ∀ b x, e_homeo b x = e b x) (b : B) :
+    letI := FiberBundle.ofHomeomorph F e_homeo h_ind
+    letI := VectorBundle.ofHomeomorph_of_eq F e e_homeo h_ind he
+    VectorBundle.continuousLinearEquivAt 𝕜 F E' b =
+      (e b).trans (VectorBundle.continuousLinearEquivAt 𝕜 F E b) := by
+  have he' : e_homeo = fun b ↦ (e b).toHomeomorph :=
+    funext fun b ↦ Homeomorph.ext (he b)
+  subst he'
+  simpa only [FiberBundle.ofContinuousLinearEquiv] using
+    VectorBundle.continuousLinearEquivAt_ofContinuousLinearEquiv F e h_ind b
 
 end Transfer
 

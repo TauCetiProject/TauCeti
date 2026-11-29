@@ -5,18 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.VectorBundle.FiniteRank.Bundle.Atlas
-public import TauCeti.Topology.VectorBundle.FiniteRank.Bundle.OfAtlas
-
-import TauCeti.Topology.FiberBundle.TotalSpace
+public import TauCeti.Topology.VectorBundle.FiniteRank.Bundle.Atlas.Basic
+public import TauCeti.Topology.VectorBundle.FiniteRank.Bundle.Atlas.OfAtlas
 
 /-!
 # Universe-indexed categorical equivalence and universe change for variable-rank vector bundles
 
-Under `[UnivLE.{v, w}]`, `FiniteRankAtlas.toBundleFunctor 𝕜 X` (from `Bundle/OfAtlas.lean`)
-provides the inverse to `FiniteRankBundle.toAtlasFunctor 𝕜 X` (from `Bundle/Atlas.lean`), yielding
-the categorical equivalence `FiniteRankBundle.atlasEquivalence 𝕜 X : FiniteRankBundle.{w} 𝕜 X ≌
-FiniteRankAtlas 𝕜 X` directly in fibre universe `w`. Composing this equivalence in two fibre
+Under `[UnivLE.{v, w}]`, `FiniteRankAtlas.toBundleFunctor 𝕜 X` (from `Bundle/Atlas/OfAtlas.lean`)
+provides the inverse to `FiniteRankBundle.toAtlasFunctor 𝕜 X` (from `Bundle/Atlas/Basic.lean`),
+yielding the categorical equivalence `FiniteRankBundle.atlasEquivalence 𝕜 X : FiniteRankBundle.{w}
+𝕜 X ≌ FiniteRankAtlas 𝕜 X` directly in fibre universe `w`. Composing this equivalence in two fibre
 universes gives `FiniteRankBundle.changeUniverseEquivalence` whenever `[UnivLE.{v, w}]` and
 `[UnivLE.{v, w'}]`.
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.VectorBundle.FiniteRank.Bundle.Equivalence
+public import TauCeti.Topology.VectorBundle.FiniteRank.Bundle.Atlas.Equivalence
 public import TauCeti.Topology.VectorBundle.FiniteRank.Bundle.ULift.Comparison
 
 /-!
@@ -13,7 +13,7 @@ public import TauCeti.Topology.VectorBundle.FiniteRank.Bundle.ULift.Comparison
 
 Whenever `[UnivLE.{v, w}]` holds, `FiniteRankBundle.uliftFunctor 𝕜 X` is an equivalence
 of categories, deduced from `uliftToAtlasNatIso` (`Bundle/ULift/Comparison.lean`) and the fact
-that `toAtlasFunctor 𝕜 X` is an equivalence (`Bundle/Equivalence.lean`).
+that `toAtlasFunctor 𝕜 X` is an equivalence (`Bundle/Atlas/Equivalence.lean`).
 
 ## References
 
