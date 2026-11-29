@@ -47,7 +47,7 @@ def scaledTangentReal : LieAlgebroid 𝓘(ℝ, ℝ) ℝ (TangentSpace 𝓘(ℝ, 
   bracket_self _ := by simp [(tangent 𝓘(ℝ, ℝ) ℝ).bracket_self]
   bracket_bracket u v w := by
     simp only [LinearMap.mk₂_apply, tangent_real_bracket_eq, ← mul_smul,
-      ContMDiffMap.realFieldCoord_smul_constVectorFieldSection, ← add_smul, Derivation.leibniz,
+      ContMDiffSection.realFieldCoord_smul_constVectorFieldSection, ← add_smul, Derivation.leibniz,
       map_sub, smul_eq_mul]; congr 1; ring
   bracket_smul_apply u v f x := by
     simp only [LinearMap.mk₂_apply, ContMDiffSection.smul_apply,

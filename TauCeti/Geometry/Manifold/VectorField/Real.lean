@@ -71,13 +71,9 @@ theorem mlieBracket_realField_apply {n : ℕ∞ω}
   rw [hmlie, hlin, hlin]
   simp
 
-end ContMDiffSection
-
-namespace ContMDiffMap
-
 /-- Taking the scalar coordinate of `f • constVectorFieldSection n 1` recovers `f`. -/
 @[simp] theorem realFieldCoord_smul_constVectorFieldSection {n : ℕ∞ω} (f : C^n⟮𝓘(ℝ, ℝ), ℝ; ℝ⟯) :
     (f • constVectorFieldSection n (1 : ℝ)).realFieldCoord = f := by
   ext x; simp [ContMDiffSection.smul_apply]
 
-end ContMDiffMap
+end ContMDiffSection

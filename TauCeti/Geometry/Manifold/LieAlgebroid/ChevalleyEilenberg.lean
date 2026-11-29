@@ -805,11 +805,57 @@ def lieRinehartCochainComplexIso :
       (Iso.eq_comp_inv _).mpr (A.cochainComplex_d_succ k)]
     simp only [Iso.trans_hom, Iso.symm_hom, Category.assoc, Iso.inv_hom_id_assoc, reassoc_of% hcomm]
 
+/-- On degree-`k` components, `A.lieRinehartCochainComplexIso.hom.f k` applies `A.cochainEquiv k`
+between `cochainComplexXIso` and `LieRinehartAlgebra.Cohomology.cochainComplexXIso`. -/
+@[simp]
+theorem lieRinehartCochainComplexIso_hom_f_apply (k : ℕ) (φ : A.cochainComplex.X k) :
+    A.lieRinehartCochainComplexIso.hom.f k φ =
+      (LieRinehartAlgebra.Cohomology.cochainComplexXIso ℝ C^∞⟮I, M; ℝ⟯ A.Sections k).inv
+        (A.cochainEquiv k ((A.cochainComplexXIso k).hom φ)) := by
+  simp [lieRinehartCochainComplexIso, HomologicalComplex.Hom.isoOfComponents_hom_f]
+
+/-- On degree-`k` components, `A.lieRinehartCochainComplexIso.inv.f k` applies
+`(A.cochainEquiv k).symm` between `LieRinehartAlgebra.Cohomology.cochainComplexXIso` and
+`cochainComplexXIso`. -/
+@[simp]
+theorem lieRinehartCochainComplexIso_inv_f_apply (k : ℕ)
+    (η : (LieRinehartAlgebra.Cohomology.cochainComplex ℝ C^∞⟮I, M; ℝ⟯ A.Sections).X k) :
+    A.lieRinehartCochainComplexIso.inv.f k η =
+      (A.cochainComplexXIso k).inv
+        ((A.cochainEquiv k).symm
+          ((LieRinehartAlgebra.Cohomology.cochainComplexXIso ℝ C^∞⟮I, M; ℝ⟯
+            A.Sections k).hom η)) := by
+  simp [lieRinehartCochainComplexIso, HomologicalComplex.Hom.isoOfComponents_inv_f]
+
 /-- The `k`-th Lie algebroid cohomology `A.cohomology k` is canonically isomorphic to the `k`-th
 Lie–Rinehart cohomology of `(ℝ, C^∞⟮I, M; ℝ⟯, A.Sections)`. -/
 def lieRinehartCohomologyIso (k : ℕ) :
     A.cohomology k ≅ LieRinehartAlgebra.Cohomology.cohomology ℝ C^∞⟮I, M; ℝ⟯ A.Sections k :=
   (HomologicalComplex.homologyFunctor _ _ k).mapIso A.lieRinehartCochainComplexIso
+
+/-- `A.lieRinehartCohomologyIso k` sends the cohomology class of a cycle `z` to the cohomology
+class of `cyclesMap A.lieRinehartCochainComplexIso.hom k z`. -/
+@[simp]
+theorem lieRinehartCohomologyIso_hom_homologyπ (k : ℕ) (z : A.cochainComplex.cycles k) :
+    (A.lieRinehartCohomologyIso k).hom (A.cochainComplex.homologyπ k z) =
+      (LieRinehartAlgebra.Cohomology.cochainComplex ℝ C^∞⟮I, M; ℝ⟯ A.Sections).homologyπ k
+        (HomologicalComplex.cyclesMap A.lieRinehartCochainComplexIso.hom k z) := by
+  rw [lieRinehartCohomologyIso, Functor.mapIso_hom, HomologicalComplex.homologyFunctor_map,
+    ← ConcreteCategory.comp_apply, HomologicalComplex.homologyπ_naturality,
+    ConcreteCategory.comp_apply]
+
+/-- The inverse of `A.lieRinehartCohomologyIso k` sends the cohomology class of a cycle `z` to the
+cohomology class of `cyclesMap A.lieRinehartCochainComplexIso.inv k z`. -/
+@[simp]
+theorem lieRinehartCohomologyIso_inv_homologyπ (k : ℕ)
+    (z : (LieRinehartAlgebra.Cohomology.cochainComplex ℝ C^∞⟮I, M; ℝ⟯ A.Sections).cycles k) :
+    (A.lieRinehartCohomologyIso k).inv
+        ((LieRinehartAlgebra.Cohomology.cochainComplex ℝ C^∞⟮I, M; ℝ⟯ A.Sections).homologyπ k z) =
+      A.cochainComplex.homologyπ k
+        (HomologicalComplex.cyclesMap A.lieRinehartCochainComplexIso.inv k z) := by
+  rw [lieRinehartCohomologyIso, Functor.mapIso_inv, HomologicalComplex.homologyFunctor_map,
+    ← ConcreteCategory.comp_apply, HomologicalComplex.homologyπ_naturality,
+    ConcreteCategory.comp_apply]
 
 end General
 

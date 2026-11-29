@@ -170,7 +170,7 @@ theorem curryLeft_restrictScalars {n : ℕ} (f : M [⋀^Fin (n + 1)]→ₗ[A] N)
 
 /-- Currying an `A`-multilinear alternating map after scalar restriction commutes with `A`-scalar
 multiplication in the first argument. -/
-theorem restrictScalars_curryLeft_smul [SMulCommClass R A N] {n : ℕ}
+theorem curryLeft_restrictScalars_smul [SMulCommClass R A N] {n : ℕ}
     (f : M [⋀^Fin (n + 1)]→ₗ[A] N) (a : A) (m : M) :
     (f.restrictScalars R).curryLeft (a • m) = a • (f.curryLeft m).restrictScalars R := by
   rw [curryLeft_restrictScalars, map_smul, restrictScalars_smul]

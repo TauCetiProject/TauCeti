@@ -120,7 +120,8 @@ theorem curryLeft_lieDeriv {n : ℕ} (x y : L) (ω : L [⋀^Fin (n + 1)]→ₗ[A
     simpa only [← curryLeft_restrictScalars, restrictScalars_lieDeriv, restrictScalars_sub] using
       AlternatingMap.curryLeft_lie x (ω.restrictScalars R) y
 variable {R} in
-private theorem lie_smul_right {ι : Type*} [Fintype ι] [DecidableEq ι]
+/-- Scalar derivation formula for the Lie action on `R`-linear alternating maps `a • η`. -/
+theorem lie_smul_right {ι : Type*} [Fintype ι] [DecidableEq ι]
     (x : L) (a : A) (η : L [⋀^ι]→ₗ[R] A) :
     ⁅x, a • η⁆ = a • ⁅x, η⁆ + ⁅x, a⁆ • η := by
   ext v
@@ -177,7 +178,7 @@ private theorem curryLeft_d_restrictScalars_smul :
           mul_comm (⁅w k, a⁆), smul_mul_assoc, mul_comm _ (⁅w k, a⁆)]
       simp only [restrictScalars_apply, LieRinehartRing.lie_smul_eq_mul, hterm, sub_eq_add_neg,
         Finset.sum_add_distrib, Finset.sum_neg_distrib, ← Finset.mul_sum]; ring
-    rw [hlie, restrictScalars_curryLeft_smul R ω a x,
+    rw [hlie, curryLeft_restrictScalars_smul R ω a x,
       lieModule_d_smul_apply a ((ω.curryLeft x).restrictScalars R) w, curryLeft_restrictScalars]
     simp only [restrictScalars_apply, smul_eq_mul, mul_sub]; abel
 
