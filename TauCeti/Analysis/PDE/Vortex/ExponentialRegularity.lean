@@ -396,9 +396,11 @@ private theorem sum_setIntegral_value_sq_le {w : Fin 4 → W1p (volume : Measure
     ∑ j, ∫ z in Metric.ball (0 : ℂ) R, W1p.value (w j) z ^ 2 ≤
       4 * lpNorm Y 2 volume ^ 2 := by
   have hint : Integrable (fun z ↦ ‖Y z‖ ^ 2) volume := hY.integrable_norm_pow two_ne_zero
+  have hY2 := lpNorm_natCast_pow_eq_integral_norm_pow hY.aestronglyMeasurable two_ne_zero
+  rw [Nat.cast_ofNat] at hY2
   have hj (j : Fin 4) :
       ∫ z in Metric.ball (0 : ℂ) R, W1p.value (w j) z ^ 2 ≤ lpNorm Y 2 volume ^ 2 := by
-    rw [lpNorm_two_sq_eq_integral_norm_sq hY.aestronglyMeasurable,
+    rw [hY2,
       integral_congr_ae (ae_restrict_of_ae ((hw j).mono fun z hz ↦ by rw [hz]))]
     refine (integral_mono_of_nonneg (.of_forall fun z ↦ sq_nonneg _) hint.integrableOn
       (.of_forall fun z ↦ ?_)).trans
