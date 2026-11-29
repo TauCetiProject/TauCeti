@@ -11,8 +11,8 @@ public import Mathlib.MeasureTheory.Function.Holder
 public import TauCeti.Analysis.Sobolev.BesselPotential.ComplexOrder
 public import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 public import TauCeti.Analysis.Sobolev.BesselPotential.Schwartz
-import Mathlib.Analysis.InnerProductSpace.Convex
 import Mathlib.Analysis.Normed.Operator.Extend
+import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.SchwartzSpace.ReciprocalWeight
 import TauCeti.Analysis.Sobolev.BesselPotential.Multiplication
@@ -233,14 +233,7 @@ theorem inner_toLp_toLp {s : ℝ} (f g : H^{s}(E, F)) : inner ℂ f.toLp g.toLp 
 
 variable {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.HolderConjugate q]
 
-omit [CompleteSpace F] in
-/-- The complex Hilbert space `F` is uniformly convex, as its underlying real inner product space
-is. -/
-private theorem uniformConvexSpace : UniformConvexSpace F := by
-  let := InnerProductSpace.rclikeToReal ℂ F
-  infer_instance
-
-attribute [local instance] uniformConvexSpace
+attribute [local instance] InnerProductSpace.uniformConvexSpace
 
 /-- The density pairing with `w ∈ H^{-s,q}(E, F⋆)` is the functional on `Lᵖ(E, F)` represented by
 the `L^q` part of `w`, applied to the `Lᵖ` part. -/
