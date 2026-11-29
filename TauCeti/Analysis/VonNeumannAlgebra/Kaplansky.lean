@@ -358,8 +358,9 @@ theorem exists_isSelfAdjoint_norm_le_forall_norm_sub_apply_lt
         {s | s ∈ S ∧ IsSelfAdjoint s ∧ ‖s‖ ≤ ‖x‖}) :=
     S.closure_selfAdjoint_closedBall_eq_selfAdjoint_closedBall_double_centralizer ‖x‖ ▸
       ⟨x, ⟨hx, hxsa, le_rfl⟩, rfl⟩
+  open ContinuousLinearMap in
   obtain ⟨s, ⟨hs, hssa, hsr⟩, hlt⟩ :=
-    PointwiseConvergenceCLM.exists_mem_forall_norm_sub_apply_lt_of_mem_closure hmem v hε
+    exists_mem_forall_norm_sub_apply_lt_of_toPointwiseConvergenceCLM_mem_closure_image hmem v hε
   exact ⟨s, hs, hssa, hsr, hlt⟩
 
 /-! ### Strong-star, strong, weak, and matrix-amplified Kaplansky density -/
@@ -628,8 +629,9 @@ theorem exists_nonneg_norm_le_forall_norm_sub_apply_lt
         ((S : Set (H →L[ℂ] H)) ∩ Ici 0 ∩ closedBall 0 ‖x‖)) := by
     rw [S.closure_image_toPointwiseConvergenceCLM_inter_Ici_zero_inter_closedBall ‖x‖]
     exact ⟨x, ⟨⟨hx, hx0⟩, by simp⟩, rfl⟩
+  open ContinuousLinearMap in
   obtain ⟨s, ⟨⟨hs, hs0⟩, hsr⟩, hlt⟩ :=
-    PointwiseConvergenceCLM.exists_mem_forall_norm_sub_apply_lt_of_mem_closure hmem v hε
+    exists_mem_forall_norm_sub_apply_lt_of_toPointwiseConvergenceCLM_mem_closure_image hmem v hε
   exact ⟨s, hs, hs0, by simpa using hsr, hlt⟩
 
 /-! ### Ultrastrong and ultraweak Kaplansky density -/
@@ -748,7 +750,7 @@ theorem double_commutant_iff_isClosed_image_toPointwiseConvergenceCLM_inter_clos
   refine ⟨fun hS ↦ ?_, fun hcl ↦ ?_⟩
   · rw [Set.image_inter hq_inj]
     exact (S.double_commutant_iff_isClosed_image_toPointwiseConvergenceCLM.mp hS).inter
-      (PointwiseConvergenceCLM.isClosed_image_toPointwiseConvergenceCLM_closedBall 0 r)
+      (ContinuousLinearMap.isClosed_image_toPointwiseConvergenceCLM_closedBall 0 r)
   · have hball : (S : Set (H →L[ℂ] H)).centralizer.centralizer ∩ closedBall 0 r =
         (S : Set (H →L[ℂ] H)) ∩ closedBall 0 r :=
       Set.image_injective.mpr hq_inj

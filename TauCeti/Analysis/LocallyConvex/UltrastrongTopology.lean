@@ -430,7 +430,7 @@ private theorem isClosed_image_toPointwiseConvergenceCLM_norm_le (C : ℝ) :
       ContinuousLinearMap.toPointwiseConvergenceCLM 𝕜 (RingHom.id 𝕜) E F ∘ equiv :=
     funext fun A ↦ by simp only [Function.comp_apply, equiv_apply]
   rw [hpre, himg, Set.image_comp, Set.image_preimage_eq _ equiv.surjective]
-  exact PointwiseConvergenceCLM.isClosed_image_toPointwiseConvergenceCLM_closedBall
+  exact ContinuousLinearMap.isClosed_image_toPointwiseConvergenceCLM_closedBall
     (0 : E →L[𝕜] F) C
 
 /-- **Bounded-set closure agreement with the strong operator topology.** For any norm-bounded set

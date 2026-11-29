@@ -28,10 +28,10 @@ A map lies in the closure of a set of maps in this topology exactly when it is t
 along some filter of maps eventually in the set
 (`ContinuousLinearMap.toPointwiseConvergenceCLM_mem_closure_image_iff`); since this topology need
 not be first countable, nets or filters cannot in general be replaced by sequences here.
-Closure membership yields finite-vector approximation witnesses in the set
-(`PointwiseConvergenceCLM.exists_mem_forall_norm_sub_apply_lt_of_mem_closure`).
-Every closed operator-norm ball is closed in the topology of pointwise convergence
-(`PointwiseConvergenceCLM.isClosed_image_toPointwiseConvergenceCLM_closedBall`).
+Closure membership yields finite-vector approximation witnesses in the set (via
+`exists_mem_forall_norm_sub_apply_lt_of_toPointwiseConvergenceCLM_mem_closure_image` in
+`ContinuousLinearMap`). Every closed operator-norm ball is closed in the topology of pointwise
+convergence (`ContinuousLinearMap.isClosed_image_toPointwiseConvergenceCLM_closedBall`).
 -/
 
 public section
@@ -163,21 +163,22 @@ theorem ContinuousLinearMap.toPointwiseConvergenceCLM_mem_closure_image_iff_norm
   -- `UniformConvergenceCLM.instFunLike` is definitionally `ContinuousLinearMap.funLike`.
   exact Iff.rfl
 
+namespace ContinuousLinearMap
+
 /-- If `x` lies in the strong operator closure of `A`, then for every finite family of vectors `v`
 and `ε > 0` there is `a ∈ A` approximating `x` within `ε` on `v`. -/
-theorem PointwiseConvergenceCLM.exists_mem_forall_norm_sub_apply_lt_of_mem_closure
+theorem exists_mem_forall_norm_sub_apply_lt_of_toPointwiseConvergenceCLM_mem_closure_image
     {𝕜₁ 𝕜₂ E F : Type*} [NormedField 𝕜₁] [NormedField 𝕜₂] {σ : 𝕜₁ →+* 𝕜₂} [AddCommGroup E]
     [TopologicalSpace E] [Module 𝕜₁ E] [ContinuousSMul 𝕜₁ E] [SeminormedAddCommGroup F]
     [Module 𝕜₂ F] [ContinuousConstSMul 𝕜₂ F] {A : Set (E →SL[σ] F)} {x : E →SL[σ] F}
-    (hx : ContinuousLinearMap.toPointwiseConvergenceCLM 𝕜₂ σ E F x ∈
-      closure (ContinuousLinearMap.toPointwiseConvergenceCLM 𝕜₂ σ E F '' A))
+    (hx : toPointwiseConvergenceCLM 𝕜₂ σ E F x ∈
+      closure (toPointwiseConvergenceCLM 𝕜₂ σ E F '' A))
     {ι : Type*} [Finite ι] (v : ι → E) {ε : ℝ} (hε : 0 < ε) :
     ∃ a ∈ A, ∀ i, ‖x (v i) - a (v i)‖ < ε := by
   classical
   have := Fintype.ofFinite ι
   obtain ⟨a, ha, hlt⟩ :=
-    (ContinuousLinearMap.toPointwiseConvergenceCLM_mem_closure_image_iff_norm.mp hx)
-      (Finset.univ.image v) hε
+    (toPointwiseConvergenceCLM_mem_closure_image_iff_norm.mp hx) (Finset.univ.image v) hε
   exact ⟨a, ha, fun i ↦ hlt (v i) (Finset.mem_image_of_mem v (Finset.mem_univ i))⟩
 
 section ClosedBall
@@ -188,21 +189,20 @@ variable {𝕜₁ 𝕜₂ E F : Type*} [NontriviallyNormedField 𝕜₁] [Nontri
 
 /-- Every closed operator-norm ball is closed in the topology of pointwise convergence (the strong
 operator topology). Neither space needs completeness. -/
-theorem PointwiseConvergenceCLM.isClosed_image_toPointwiseConvergenceCLM_closedBall
-    (f₀ : E →SL[σ] F) (r : ℝ) :
-    IsClosed (ContinuousLinearMap.toPointwiseConvergenceCLM 𝕜₂ σ E F ''
-      Metric.closedBall f₀ r) := by
-  convert (ContinuousLinearMap.isClosed_image_coe_closedBall f₀ r).preimage
+theorem isClosed_image_toPointwiseConvergenceCLM_closedBall (f₀ : E →SL[σ] F) (r : ℝ) :
+    IsClosed (toPointwiseConvergenceCLM 𝕜₂ σ E F '' Metric.closedBall f₀ r) := by
+  convert (isClosed_image_coe_closedBall f₀ r).preimage
     (PointwiseConvergenceCLM.isEmbedding_coeFn σ E F).continuous using 1
   ext T
   simp only [Set.mem_image, Set.mem_preimage]
   constructor
   · rintro ⟨f, hf, rfl⟩
-    exact ⟨f, hf, funext fun x ↦ ContinuousLinearMap.toPointwiseConvergenceCLM_apply_apply f x⟩
+    exact ⟨f, hf, funext fun x ↦ toPointwiseConvergenceCLM_apply_apply f x⟩
   · rintro ⟨f, hf, hT⟩
-    obtain ⟨g, rfl⟩ := ContinuousLinearMap.toPointwiseConvergenceCLM_surjective T
-    refine ⟨f, hf, congrArg (ContinuousLinearMap.toPointwiseConvergenceCLM 𝕜₂ σ E F)
-      (ContinuousLinearMap.ext fun x ↦ ?_)⟩
-    exact (congrFun hT x).trans (ContinuousLinearMap.toPointwiseConvergenceCLM_apply_apply g x)
+    obtain ⟨g, rfl⟩ := toPointwiseConvergenceCLM_surjective T
+    refine ⟨f, hf, congrArg (toPointwiseConvergenceCLM 𝕜₂ σ E F) (ext fun x ↦ ?_)⟩
+    exact (congrFun hT x).trans (toPointwiseConvergenceCLM_apply_apply g x)
 
 end ClosedBall
+
+end ContinuousLinearMap
