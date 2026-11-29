@@ -192,7 +192,7 @@ theorem exists_holderOnWith_iteratedFDerivWithin_comp_of_convex (hk : 0 < k) (h�
           (hg _ (hst hz)).iteratedFDerivWithin_right hut
             (by exact_mod_cast (by omega : 1 + m ≤ k)) (hst hz)
         exact (hd.comp z₁ hτ₁ hst).isBigO_sub_dist_rpow_of_convex hs hα
-      · exact hgH.isBigO_comp_sub_dist_rpow_of_lipschitzOnWith_filter hW hL (htc.eventually hV))
+      · exact hgH.isBigO_comp_sub_dist_rpow_of_lipschitzOnWith hW hL (htc.eventually hV))
     (fun m hm ↦ by
       obtain hm | rfl := hm.lt_or_eq
       · exact ((hτ z₁ hz).iteratedFDerivWithin_right hus

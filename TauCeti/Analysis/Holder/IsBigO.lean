@@ -24,9 +24,9 @@ estimate back into a Hölder bound on a ball.
 * `TauCeti.isBigO_sub_dist_rpow`: the difference of two points.
 * `HasStrictFDerivAt.isBigO_sub_dist_rpow`, `ContDiffAt.isBigO_sub_dist_rpow`: the differences of
   a map that is strictly differentiable, or `C^n` with `n ≠ 0`, at `z₀`.
-* `HolderOnWith.isBigO_comp_sub_dist_rpow_of_lipschitzOnWith`: the differences of a map that is
-  `α`-Hölder on a set `K`, composed with a map `τ` that is Lipschitz near `z₀` and maps a
-  neighbourhood of `z₀` into `K`.
+* `HolderOnWith.isBigO_comp_sub_dist_rpow_of_lipschitzOnWith`: an eventual Lipschitz bound
+  for the inner map and a Hölder bound for the outer map control differences along a
+  product filter.
 * `HolderOnWith.isBigO_comp_sub_dist_rpow`: the same for `τ` that is `C^1` at `z₀`.
 * `Asymptotics.IsBigO.exists_holderOnWith_ball`: conversely, such an estimate gives a Hölder bound
   on a ball around `z₀`.
@@ -77,7 +77,7 @@ theorem ContDiffAt.isBigO_sub_dist_rpow {𝕜 : Type*} [RCLike 𝕜] {E F : Type
 /-- A map `ψ` that is `α`-Hölder on a set `K`, composed with a map `τ` that is eventually Lipschitz
 for a filter and eventually maps into `K`, has differences `O(dist z w ^ α)` along the product
 of that filter with itself. -/
-theorem HolderOnWith.isBigO_comp_sub_dist_rpow_of_lipschitzOnWith_filter {X Y G : Type*}
+theorem HolderOnWith.isBigO_comp_sub_dist_rpow_of_lipschitzOnWith {X Y G : Type*}
     [PseudoMetricSpace X] [PseudoMetricSpace Y] [SeminormedAddCommGroup G] {ψ : Y → G}
     {C α : ℝ≥0} {K : Set Y} (hH : HolderOnWith C α ψ K) {τ : X → Y} {l : Filter X} {L : ℝ≥0}
     {U : Set X} (hU : U ∈ l) (hτ : LipschitzOnWith L τ U) (hK : ∀ᶠ z in l, τ z ∈ K) :
@@ -90,17 +90,6 @@ theorem HolderOnWith.isBigO_comp_sub_dist_rpow_of_lipschitzOnWith_filter {X Y G 
   refine (hH.dist_le ha.1.2 ha.2.2).trans ?_
   gcongr
   exact hτ.dist_le_mul _ ha.1.1 _ ha.2.1
-
-/-- A map `ψ` that is `α`-Hölder on a set `K`, composed with a map `τ` that is Lipschitz on a
-neighbourhood of `z₀` and maps a neighbourhood of `z₀` into `K`, has differences
-`O(dist z w ^ α)` near `(z₀, z₀)`. -/
-theorem HolderOnWith.isBigO_comp_sub_dist_rpow_of_lipschitzOnWith {X Y G : Type*}
-    [PseudoMetricSpace X] [PseudoMetricSpace Y] [SeminormedAddCommGroup G] {ψ : Y → G}
-    {C α : ℝ≥0} {K : Set Y} (hH : HolderOnWith C α ψ K) {τ : X → Y} {z₀ : X} {L : ℝ≥0}
-    {U : Set X} (hU : U ∈ 𝓝 z₀) (hτ : LipschitzOnWith L τ U) (hK : ∀ᶠ z in 𝓝 z₀, τ z ∈ K) :
-    (fun a : X × X ↦ ψ (τ a.1) - ψ (τ a.2)) =O[𝓝 z₀ ×ˢ 𝓝 z₀]
-      fun a ↦ dist a.1 a.2 ^ (α : ℝ) :=
-  hH.isBigO_comp_sub_dist_rpow_of_lipschitzOnWith_filter hU hτ hK
 
 /-- A map `ψ` that is `α`-Hölder on a set `K`, composed with a map `τ` that is `C^1` at `z₀` and
 maps a neighbourhood of `z₀` into `K`, has differences `O(‖z - w‖ ^ α)` near `(z₀, z₀)`. -/
