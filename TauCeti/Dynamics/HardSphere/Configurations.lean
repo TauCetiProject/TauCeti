@@ -94,14 +94,12 @@ theorem comp_mem_openHardCoreSet {Z : Fin N → X × V} (hZ : Z ∈ openHardCore
   mem_openHardCoreSet_iff.2 <| EmbeddingLike.pairwise_comp e (mem_openHardCoreSet_iff.1 hZ)
 
 /-- Relabelling particles preserves and reflects membership in the closed hard-core set. -/
-@[simp]
 theorem comp_mem_hardCoreSet_iff (e : Equiv.Perm (Fin N)) (Z : Fin N → X × V) :
     Z ∘ e ∈ hardCoreSet ε N ↔ Z ∈ hardCoreSet ε N := by
   rw [mem_hardCoreSet_iff, mem_hardCoreSet_iff]
   exact EquivLike.pairwise_comp_iff e (fun i j ↦ ε ≤ dist (Z i).1 (Z j).1)
 
 /-- Relabelling preserves and reflects strict separation. -/
-@[simp]
 theorem comp_mem_openHardCoreSet_iff (e : Equiv.Perm (Fin N)) (Z : Fin N → X × V) :
     Z ∘ e ∈ openHardCoreSet ε N ↔ Z ∈ openHardCoreSet ε N := by
   rw [mem_openHardCoreSet_iff, mem_openHardCoreSet_iff]
@@ -150,13 +148,11 @@ theorem mem_openHardCoreSet_iff_norm {Z : Fin N → Y × V} :
   simp only [mem_openHardCoreSet_iff, dist_eq_norm]
 
 /-- Translating every position by the same vector preserves and reflects weak separation. -/
-@[simp]
 theorem translate_mem_hardCoreSet_iff (a : Y) (Z : Fin N → Y × V) :
     (fun i ↦ (a + (Z i).1, (Z i).2)) ∈ hardCoreSet ε N ↔ Z ∈ hardCoreSet ε N := by
   simp only [mem_hardCoreSet_iff, dist_eq_norm, add_sub_add_left_eq_sub]
 
 /-- Common translation preserves and reflects strict separation. -/
-@[simp]
 theorem translate_mem_openHardCoreSet_iff (a : Y) (Z : Fin N → Y × V) :
     (fun i ↦ (a + (Z i).1, (Z i).2)) ∈ openHardCoreSet ε N ↔ Z ∈ openHardCoreSet ε N := by
   simp only [mem_openHardCoreSet_iff, dist_eq_norm, add_sub_add_left_eq_sub]
