@@ -39,10 +39,14 @@ variable {F E V W : Type*} [Field F] [Field E] [Algebra F E] {σ : E ≃ₐ[F] E
   [AddCommGroup W] [Module E W] [Module F W] [IsScalarTower F E W]
 
 /-- The quadratic form of an ordinary Hermitian space on the underlying base-field space,
-defined by half the field trace of the Hermitian form on the diagonal. -/
-noncomputable def toQuadraticForm (H : SignedHermitianSpace E V (σ : E →+* E) 1) :
+defined by half the field trace of the Hermitian form on the diagonal. For a quadratic extension
+with nontrivial conjugation `σ`, `algebraMap_toQuadraticForm` shows that its values map to the
+Hermitian diagonal values. -/
+noncomputable def toQuadraticForm [NeZero (2 : F)]
+    (H : SignedHermitianSpace E V (σ : E →+* E) 1) :
     QuadraticForm F V :=
-  (2 : F)⁻¹ • (H.traceForm (Algebra.trace F E) σ.commutes).toQuadraticMap
+  letI := invertibleOfNonzero (NeZero.ne (2 : F))
+  ⅟(2 : F) • (H.traceForm (Algebra.trace F E) σ.commutes).toQuadraticMap
 
 variable (H : SignedHermitianSpace E V (σ : E →+* E) 1)
 
@@ -71,6 +75,8 @@ base-field dimension `2n`. -/
 theorem finrank_restrictScalars : finrank F V = 2 * finrank E V := by
   rw [← Module.finrank_mul_finrank F E V, Algebra.IsQuadraticExtension.finrank_eq_two F E]
 
+section
+
 variable [NeZero (2 : F)]
 
 /-- In a quadratic extension, the algebra-map image of the normalized quadratic value is exactly
@@ -83,7 +89,7 @@ theorem algebraMap_toQuadraticForm (hσ : σ ≠ 1) (x : V) :
   have hfixed : σ (H.form x x) = H.form x x := by simpa using H.apply_form_self x
   rw [toQuadraticForm, smul_apply, LinearMap.BilinMap.toQuadraticMap_apply,
     H.traceForm_apply _ σ.commutes x x]
-  simp only [smul_eq_mul, map_mul, map_inv₀, map_ofNat,
+  simp only [smul_eq_mul, map_mul, invOf_eq_inv, map_inv₀, map_ofNat,
     Algebra.IsQuadraticExtension.algebraMap_trace_eq_add F E hσ, hfixed, ← two_mul,
     inv_mul_cancel_left₀ htwo]
 
@@ -225,7 +231,8 @@ theorem equivalent_iff_toQuadraticForm [Algebra.IsSeparable F E] [FiniteDimensio
     exact hsplit.trans (((H.equivalent_restrict_span H' hx hy hxy).prod
       (ih _ _ (by omega) hB)).trans (H'.equivalent_restrict_prod_orthogonalBilin hl').symm)
 
-omit [NeZero (2 : F)] in
+end
+
 /-- For `s` of trace zero, the restriction-of-scalars basis `b i, s • b i` of a Hermitian
 orthogonal basis `b` is orthogonal for the polar form of the quadratic form. -/
 private theorem isOrthoᵢ_associated_toQuadraticForm_smulTower [Invertible (2 : F)] {s : E}
@@ -256,7 +263,7 @@ private theorem isOrthoᵢ_associated_toQuadraticForm_smulTower [Invertible (2 :
 
 /-- For `s ^ 2 = d` with `σ s = -s`, the quadratic form takes the value `a i` on `b i` and
 `-d * a i` on `s • b i`. -/
-private theorem toQuadraticForm_smulTower (hσ : σ ≠ 1) {d : F} {s : E}
+private theorem toQuadraticForm_smulTower [NeZero (2 : F)] (hσ : σ ≠ 1) {d : F} {s : E}
     (hs' : s ∉ Set.range (algebraMap F E)) (hs : s ^ 2 = algebraMap F E d) (hsneg : σ s = -s)
     {ι : Type*} (b : Basis ι E V) (a : ι → F)
     (ha : ∀ i, H.form (b i) (b i) = algebraMap F E (a i)) (p : Fin 2 × ι) :
@@ -276,7 +283,6 @@ private theorem toQuadraticForm_smulTower (hσ : σ ≠ 1) {d : F} {s : E}
     rw [show c 1 = s from quadraticExtensionBasis_one .., hsneg,
       ← mul_assoc, mul_neg, ← pow_two, hs, map_neg]
 
-omit [NeZero (2 : F)] in
 /-- In a square-root extension the quadratic form of a Hermitian space with orthogonal
 basis of diagonal coefficients `aᵢ` is isometric to `⟨1, -d⟩ ⊗ ⟨a₁, …, aₙ⟩`. -/
 theorem toQuadraticForm_equivalent_tmul [Invertible (2 : F)] (hσ : σ ≠ 1)
@@ -286,7 +292,6 @@ theorem toQuadraticForm_equivalent_tmul [Invertible (2 : F)] (hσ : σ ≠ 1)
     (H.toQuadraticForm (F := F)).Equivalent
       (QuadraticForm.tmul (weightedSumSquares F ![1, -d]) (weightedSumSquares F a)) := by
   classical
-  let _ : NeZero (2 : F) := ⟨(isUnit_of_invertible (2 : F)).ne_zero⟩
   have hs' : s ∉ Set.range (algebraMap F E) := by
     rintro ⟨z, rfl⟩
     exact hd ⟨z, (algebraMap F E).injective (by simpa only [map_mul, pow_two] using hs.symm)⟩
