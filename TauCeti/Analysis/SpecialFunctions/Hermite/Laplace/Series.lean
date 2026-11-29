@@ -21,7 +21,6 @@ import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hermite.Bound
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Integral.Exp.Decay
-import TauCeti.MeasureTheory.Integral.Exp.PowerDecay
 import TauCeti.RingTheory.Polynomial.Hermite.GeneratingFunction
 
 /-!
@@ -283,7 +282,7 @@ private theorem norm_integrand_le_majorantTerm (s x r : ℂ) (y : ℝ) (m : ℕ)
       majorantTerm s.re x.re ‖r‖ y m u := by
   have h1 : ‖(u : ℂ) ^ (s - 1) * cexp (-(u : ℂ) ^ 2 / 2 - x * u)‖ =
       u ^ (s.re - 1) * rexp (-u ^ 2 / 2 - x.re * u) := by
-    have hnorm := Nat.norm_cpow_mul_cexp_mul_sub_mul_pow 2 (1 / 2) (s - 1) (-x) hu
+    have hnorm := norm_cpow_mul_cexp_mul_sub_mul_pow (n := 2) (b := 1 / 2) (s := s - 1) (z := -x) hu
     have hhalf : (1 / 2 : ℂ).re = 1 / 2 := by norm_num
     simp only [Complex.neg_re, Complex.sub_re, Complex.one_re, hhalf] at hnorm
     rw [neg_sq_div_two_sub_eq_sub_half_mul_sq (u : ℂ) x, hnorm,
@@ -715,13 +714,10 @@ theorem tendsto_tsum_mul_pow_div_factorial_mul_hermite_mul_integral_nhdsLT_one {
   let I : ℂ → ℂ := fun z =>
     ∫ v in Ioi (0 : ℝ), (v : ℂ) ^ (s - 1) * cexp (-(v : ℂ) ^ 2 / 2 - z * v)
   have hI_cont : Continuous I := by
-    have hdiff : Differentiable ℂ I := fun z => by
-      have hz := (hasDerivAt_integral_cpow_mul_cexp_mul_sub_mul_pow_Ioi (n := 2) (b := 1 / 2)
-        (s := s - 1) (by norm_num) (by norm_num) (by simpa using hs) (-z)).comp z
-        (hasDerivAt_neg z)
-      refine (hz.congr_of_eventuallyEq (.of_forall fun w => ?_)).differentiableAt
-      refine setIntegral_congr_fun measurableSet_Ioi fun v _ => ?_
-      rw [neg_sq_div_two_sub_eq_sub_half_mul_sq (v : ℂ) w, neg_mul]
+    have hdiff : Differentiable ℂ I := by
+      simpa only [I, neg_sq_div_two_sub_eq] using
+        differentiable_integral_cpow_mul_cexp_neg_mul_sq_sub_mul_Ioi
+          (b := (1 / 2 : ℂ)) (by norm_num) hs
     exact hdiff.continuous
   let g : ℝ → ℂ := fun t =>
     (Real.sqrt (1 + (r * t) ^ 2) : ℂ) ^ (-s) *

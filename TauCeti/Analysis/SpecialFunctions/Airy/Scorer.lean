@@ -153,12 +153,14 @@ private theorem hasDerivAt_integral_pow_mul_cexp_neg_cube_div_three_add_mul (n :
       (∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (n + 1) * cexp (-(t : ℂ) ^ 3 / 3 + z * t)) z := by
   have h := hasDerivAt_integral_cpow_mul_cexp_mul_sub_mul_pow_Ioi (n := 3) (b := 1 / 3) (s := n)
     (by norm_num) (by norm_num) (by simp; linarith [n.cast_nonneg (α := ℝ)]) z
-  refine (h.congr_of_eventuallyEq (.of_forall fun w => ?_)).congr_deriv ?_
-  · exact setIntegral_congr_fun measurableSet_Ioi fun t _ =>
-      pow_mul_cexp_neg_cube_div_three_add_mul_eq n w t
-  · rw [← Nat.cast_add_one]
-    exact setIntegral_congr_fun measurableSet_Ioi fun t _ =>
-      (pow_mul_cexp_neg_cube_div_three_add_mul_eq (n + 1) z t).symm
+  have hF (k : ℕ) (w : ℂ) :
+      ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ k * cexp (-(t : ℂ) ^ 3 / 3 + w * t) =
+        ∫ t in Ioi (0 : ℝ),
+          (t : ℂ) ^ (k : ℂ) * cexp (w * t - (1 / 3 : ℂ) * (t : ℂ) ^ 3) :=
+    setIntegral_congr_fun measurableSet_Ioi fun t _ =>
+      pow_mul_cexp_neg_cube_div_three_add_mul_eq k w t
+  rw [← Nat.cast_add_one] at h
+  simpa only [hF] using h
 
 /-! ### Derivatives of `Hi` -/
 

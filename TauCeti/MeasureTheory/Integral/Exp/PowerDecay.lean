@@ -23,7 +23,7 @@ import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 For real `p > 1`, complex `s` with `-1 < s.re` and `b` with `0 < b.re`, and every complex `z`,
 the kernel `t ↦ (t : ℂ) ^ s * Complex.exp (z * t - b * (t : ℂ) ^ (p : ℂ))` is Bochner integrable
-on `(0, ∞)` (see `Real.norm_cpow_mul_cexp_mul_sub_mul_cpow` and
+on `(0, ∞)` (see `TauCeti.norm_cpow_mul_cexp_mul_sub_mul_cpow` and
 `TauCeti.integrableOn_cpow_mul_cexp_mul_sub_mul_cpow_Ioi` in
 `TauCeti.MeasureTheory.Integral.Exp.Decay`). Expanding `exp (z * t)` as its power series and
 integrating term by term by dominated convergence evaluates the integral as the everywhere
@@ -46,6 +46,9 @@ functions, which is `π ^ (-3 / 2)` times the integral with `b = 1/12` and `s = 
 * `TauCeti.hasDerivAt_integral_cpow_mul_cexp_mul_sub_mul_cpow_Ioi`,
   `TauCeti.hasDerivAt_integral_cpow_mul_cexp_mul_sub_mul_pow_Ioi`: the derivative in `z` of the
   integral is the integral of the kernel with `s` replaced by `s + 1`.
+* `TauCeti.differentiable_integral_cpow_mul_cexp_mul_sub_mul_cpow_Ioi`,
+  `TauCeti.differentiable_integral_cpow_mul_cexp_mul_sub_mul_pow_Ioi`: the integral is entire in
+  `z`.
 * `TauCeti.tendsto_cpow_mul_cexp_mul_sub_mul_cpow_atTop`,
   `TauCeti.tendsto_cpow_mul_cexp_mul_sub_mul_pow_atTop`: the kernel tends to zero at infinity.
 * `TauCeti.integral_cpow_mul_cexp_neg_mul_cpow_Ioi`,
@@ -93,7 +96,7 @@ theorem hasDerivAt_integral_cpow_mul_cexp_mul_sub_mul_cpow_Ioi {p : ℝ} (hp : 1
         (Complex.re_le_norm (w - z)).trans_lt (mem_ball_iff_norm.mp hw)
       rw [Complex.sub_re] at hre
       linarith
-    rw [Real.norm_cpow_mul_cexp_mul_sub_mul_cpow p b (s + 1) w ht, Complex.add_re, Complex.one_re]
+    rw [norm_cpow_mul_cexp_mul_sub_mul_cpow ht, Complex.add_re, Complex.one_re]
     gcongr
   · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t) w _
     have ht0 : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ht.ne'
@@ -102,6 +105,15 @@ theorem hasDerivAt_integral_cpow_mul_cexp_mul_sub_mul_cpow_Ioi {p : ℝ} (hp : 1
     convert hexp.cexp.const_mul ((t : ℂ) ^ s) using 1
     rw [Complex.cpow_add _ _ ht0, Complex.cpow_one]
     ring
+
+/-- For `1 < p`, `0 < b.re`, and `-1 < s.re`, the integral
+`z ↦ ∫₀^∞ (t : ℂ) ^ s * exp (z * t - b * (t : ℂ) ^ (p : ℂ)) dt` is an entire function on
+`ℂ`. -/
+theorem differentiable_integral_cpow_mul_cexp_mul_sub_mul_cpow_Ioi {p : ℝ} (hp : 1 < p)
+    {b s : ℂ} (hb : 0 < b.re) (hs : -1 < s.re) :
+    Differentiable ℂ fun z : ℂ =>
+      ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ s * cexp (z * t - b * (t : ℂ) ^ (p : ℂ)) :=
+  fun z => (hasDerivAt_integral_cpow_mul_cexp_mul_sub_mul_cpow_Ioi hp hb hs z).differentiableAt
 
 /-- Natural-power companion to `TauCeti.hasDerivAt_integral_cpow_mul_cexp_mul_sub_mul_cpow_Ioi`:
 for `1 < n`, `0 < b.re`, and `-1 < s.re`, the derivative of
@@ -114,6 +126,16 @@ theorem hasDerivAt_integral_cpow_mul_cexp_mul_sub_mul_pow_Ioi {n : ℕ} (hn : 1 
       (∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (s + 1) * cexp (z * t - b * (t : ℂ) ^ n)) z := by
   simpa only [Complex.ofReal_natCast, Complex.cpow_natCast] using
     hasDerivAt_integral_cpow_mul_cexp_mul_sub_mul_cpow_Ioi (p := n) (by exact_mod_cast hn) hb hs z
+
+/-- Natural-power companion to
+`TauCeti.differentiable_integral_cpow_mul_cexp_mul_sub_mul_cpow_Ioi`: for `1 < n`, `0 < b.re`,
+and `-1 < s.re`, the integral `z ↦ ∫₀^∞ (t : ℂ) ^ s * exp (z * t - b * (t : ℂ) ^ n) dt` is an
+entire function on `ℂ`. -/
+theorem differentiable_integral_cpow_mul_cexp_mul_sub_mul_pow_Ioi {n : ℕ} (hn : 1 < n)
+    {b s : ℂ} (hb : 0 < b.re) (hs : -1 < s.re) :
+    Differentiable ℂ fun z : ℂ =>
+      ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ s * cexp (z * t - b * (t : ℂ) ^ n) :=
+  fun z => (hasDerivAt_integral_cpow_mul_cexp_mul_sub_mul_pow_Ioi hn hb hs z).differentiableAt
 
 /-- For `1 < p` and `0 < b.re`, every `s z : ℂ`, the kernel
 `t ↦ (t : ℂ) ^ s * exp (z * t - b * (t : ℂ) ^ (p : ℂ))` tends to zero at infinity. -/
@@ -140,8 +162,7 @@ theorem tendsto_cpow_mul_cexp_mul_sub_mul_cpow_atTop {p : ℝ} (hp : 1 < p) {b :
   rw [zero_mul] at hlim
   refine hlim.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with t ht
-  rw [Function.comp_apply, Real.norm_cpow_mul_cexp_mul_sub_mul_cpow p b s z ht, mul_assoc,
-    ← Real.exp_add]
+  rw [Function.comp_apply, norm_cpow_mul_cexp_mul_sub_mul_cpow ht, mul_assoc, ← Real.exp_add]
   ring_nf
 
 /-- Natural-power companion to `TauCeti.tendsto_cpow_mul_cexp_mul_sub_mul_cpow_atTop`:
@@ -184,17 +205,15 @@ theorem integral_cpow_mul_cexp_neg_mul_cpow_Ioi {p : ℝ} (hp : 0 < p) {b s : �
           have hxp : ((x ^ (1 / p) : ℝ) : ℂ) ^ (p : ℂ) = (x : ℂ) := by
             rw [← Complex.ofReal_cpow (by positivity), ← Real.rpow_mul hx.le,
               one_div_mul_cancel hp.ne', Real.rpow_one]
-          have hexp : ((1 / p - 1 : ℝ) : ℂ) + ((1 / p : ℝ) : ℂ) * s = (s + 1) / p - 1 := by
-            push_cast
+          have hexp : (1 / (p : ℂ) - 1) + (1 / (p : ℂ)) * s = (s + 1) / p - 1 := by
             field_simp
             ring
-          rw [Complex.real_smul, Complex.ofReal_mul, Complex.ofReal_div, Complex.ofReal_one,
-            Complex.ofReal_cpow hx.le, hpow, hxp, neg_mul]
-          calc (1 / (p : ℂ) * (x : ℂ) ^ ((1 / p - 1 : ℝ) : ℂ)) *
-                ((x : ℂ) ^ (((1 / p : ℝ) : ℂ) * s) * cexp (-(b * x)))
-              = (1 / (p : ℂ)) * (((x : ℂ) ^ ((1 / p - 1 : ℝ) : ℂ) *
-                  (x : ℂ) ^ (((1 / p : ℝ) : ℂ) * s)) * cexp (-(b * x))) := by ring
-            _ = _ := by rw [← Complex.cpow_add _ _ hx0, hexp]
+          rw [Complex.real_smul, hpow, hxp]
+          push_cast
+          rw [Complex.ofReal_cpow hx.le]
+          push_cast
+          rw [mul_assoc (1 / (p : ℂ)), ← mul_assoc ((x : ℂ) ^ _), ← Complex.cpow_add _ _ hx0,
+            hexp, neg_mul]
     _ = b ^ (-(s + 1) / p) * (1 / (p : ℂ)) * Complex.Gamma ((s + 1) / p) := by
           rw [integral_const_mul, Complex.integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos hre hb,
             neg_div]
@@ -243,7 +262,7 @@ theorem hasSum_integral_cpow_mul_cexp_mul_sub_mul_cpow_Ioi {p : ℝ} (hp : 1 < p
       (fun n => Measurable.aestronglyMeasurable (by fun_prop))
       (fun n => ?_) ?_ ?_ ?_
     · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
-      have hnorm := Real.norm_cpow_mul_cexp_mul_sub_mul_cpow p b (s + n) 0 ht
+      have hnorm := norm_cpow_mul_cexp_mul_sub_mul_cpow (p := p) (b := b) (s := s + n) (z := 0) ht
       simp only [zero_mul, zero_sub, zero_re, add_re, natCast_re, ← neg_mul] at hnorm
       dsimp only [F, bound]
       rw [norm_mul, norm_div, norm_pow, Complex.norm_natCast, hnorm]

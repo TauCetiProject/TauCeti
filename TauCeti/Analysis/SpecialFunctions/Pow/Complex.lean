@@ -1066,7 +1066,6 @@ theorem inv_cpow_half_cpow (z w : ℂ) : (z ^ (1 / 2 : ℂ))⁻¹ ^ w = z ^ (-w 
 
 /-- Raising the inverse of a nonnegative real cast to `-w` gives the original cast raised to
 `w`. -/
-@[simp]
 theorem inv_cpow_neg_ofReal_nonneg {a : ℝ} (ha : 0 ≤ a) (w : ℂ) :
     ((a : ℂ)⁻¹) ^ (-w) = (a : ℂ) ^ w := by
   rw [inv_cpow_ofReal_nonneg ha, cpow_neg, inv_inv]

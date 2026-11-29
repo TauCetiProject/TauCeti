@@ -16,32 +16,34 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Integral.Exp.Decay
+import TauCeti.MeasureTheory.Integral.Exp.PowerDecay
 
 /-!
 # Half-line Gaussian–Laplace integrals
 
 This file develops vertical-strip norm bounds, positive scaling, and complex differentiation with
-respect to the Mellin exponent for half-line integrals of the form
+respect to both the Laplace parameter `z` and the Mellin exponent `s` for half-line integrals of
+the form
 
   `∫ u in Ioi (0 : ℝ), (u : ℂ) ^ (s - 1) * cexp (-b * (u : ℂ) ^ 2 - z * u)`
 
 with complex quadratic rate `b : ℂ` (`0 < b.re`), Mellin exponent `s : ℂ`, and linear Laplace
 parameter `z : ℂ`. Completing the square on `-b.re u² - z.re u` absorbs the linear term into half
 the Gaussian weight, so the integral converges on `(0, ∞)` whenever `0 < b.re` and `0 < s.re` for
-every `z : ℂ`, and defines a holomorphic function of `s` on the open right half-plane
-`{s : ℂ | 0 < s.re}` whose derivative inserts `Complex.log u` into the integrand. See
+every `z : ℂ`, is an entire function of `z` whose derivative multiplies the integrand by `-u` (via
+`TauCeti.hasDerivAt_integral_cpow_mul_cexp_mul_sub_mul_pow_Ioi` in
+`TauCeti.MeasureTheory.Integral.Exp.PowerDecay` specialized to degree `2`), and defines a
+holomorphic function of `s` on the open right half-plane `{s : ℂ | 0 < s.re}` whose derivative
+inserts `Complex.log u` into the integrand. See
 `TauCeti.integrableOn_cpow_mul_cexp_mul_sub_mul_pow_Ioi` and
 `TauCeti.integrableOn_cpow_mul_cexp_mul_sub_mul_pow_Ioi_of_pos` in
 `TauCeti.MeasureTheory.Integral.Exp.Decay` for `(0, ∞)` and `(a, ∞)` integrability (and
-`TauCeti.integrableOn_rpow_mul_exp_mul_sub_mul_pow_Ioi_of_pos` / `_of_nonneg` for real majorants),
-and `TauCeti.hasDerivAt_integral_cpow_mul_cexp_mul_sub_mul_pow_Ioi` in
-`TauCeti.MeasureTheory.Integral.Exp.PowerDecay` for differentiation in the Laplace parameter, all
-specialized with degree `2`, exponent `s - 1`, and linear parameter `-z` (precomposed with negation
-`z ↦ -z` for differentiation).
+`TauCeti.integrableOn_rpow_mul_exp_mul_sub_mul_pow_Ioi_of_pos` / `_of_nonneg` for real majorants).
 
 At `b = 1 / 2` and `s = a + 1 / 2`, this integral is the half-line Laplace kernel of Weber's
 parabolic cylinder function `U(a, z)` (DLMF 12.5.1), providing the termwise shifted integrals,
-vertical-strip bounds, and Mellin-parameter holomorphy of the Laplace–Hermite rotational series.
+vertical-strip bounds, entireness in `z`, and Mellin-parameter holomorphy of the Laplace–Hermite
+rotational series.
 
 ## Main results
 
@@ -49,6 +51,9 @@ vertical-strip bounds, and Mellin-parameter holomorphy of the Laplace–Hermite 
   on `σ₁ ≤ s.re ≤ σ₂` (`0 < σ₁`) by the sum of the two real endpoint integrals.
 * `TauCeti.integral_cpow_mul_cexp_neg_mul_sq_mul_sq_sub_mul_Ioi_eq_cpow_mul_integral`: positive
   scaling `v = c u` (`0 < c`) pulls out `(c : ℂ) ^ (-s)` and replaces `(b c², z)` by `(b, z / c)`.
+* `TauCeti.hasDerivAt_integral_cpow_mul_cexp_neg_mul_sq_sub_mul_Ioi`,
+  `TauCeti.differentiable_integral_cpow_mul_cexp_neg_mul_sq_sub_mul_Ioi`: complex derivative and
+  entireness in `z` for `0 < b.re` and `0 < s.re`.
 * `TauCeti.hasDerivAt_integral_cpow_mul_cexp_neg_mul_sq_sub_mul_Ioi_left`,
   `TauCeti.differentiableOn_integral_cpow_mul_cexp_neg_mul_sq_sub_mul_Ioi`: derivative and
   holomorphy in `s` on `{s : ℂ | 0 < s.re}` for `0 < b.re` and any `z : ℂ`.
@@ -123,6 +128,33 @@ theorem integral_cpow_mul_cexp_neg_mul_sq_mul_sq_sub_mul_Ioi_eq_cpow_mul_integra
   congr 2
   push_cast
   field_simp
+
+/-- For `0 < b.re` and `0 < s.re`, the Gaussian–Laplace integral
+`w ↦ ∫ u in Ioi (0 : ℝ), (u : ℂ) ^ (s - 1) * cexp (-b * (u : ℂ) ^ 2 - w * u)` has complex
+derivative `-∫ u in Ioi (0 : ℝ), (u : ℂ) ^ s * cexp (-b * (u : ℂ) ^ 2 - z * u)` at every
+`z : ℂ`. -/
+theorem hasDerivAt_integral_cpow_mul_cexp_neg_mul_sq_sub_mul_Ioi {b s : ℂ} (hb : 0 < b.re)
+    (hs : 0 < s.re) (z : ℂ) :
+    HasDerivAt
+      (fun w : ℂ => ∫ u in Ioi (0 : ℝ), (u : ℂ) ^ (s - 1) * cexp (-b * (u : ℂ) ^ 2 - w * u))
+      (-∫ u in Ioi (0 : ℝ), (u : ℂ) ^ s * cexp (-b * (u : ℂ) ^ 2 - z * u)) z := by
+  have h := (hasDerivAt_integral_cpow_mul_cexp_mul_sub_mul_pow_Ioi (n := 2) (b := b) (s := s - 1)
+    (by norm_num) hb (by simpa using hs) (-z)).comp z (hasDerivAt_neg z)
+  have hF (s' w : ℂ) :
+      ∫ u in Ioi (0 : ℝ), (u : ℂ) ^ s' * cexp ((-w) * u - b * (u : ℂ) ^ 2) =
+        ∫ u in Ioi (0 : ℝ), (u : ℂ) ^ s' * cexp (-b * (u : ℂ) ^ 2 - w * u) :=
+    setIntegral_congr_fun measurableSet_Ioi fun u _ => by ring_nf
+  rw [sub_add_cancel, mul_neg_one] at h
+  simpa only [Function.comp_def, hF] using h
+
+/-- For `0 < b.re` and `0 < s.re`, the Gaussian–Laplace integral
+`z ↦ ∫ u in Ioi (0 : ℝ), (u : ℂ) ^ (s - 1) * cexp (-b * (u : ℂ) ^ 2 - z * u)` is an entire
+function on `ℂ`. -/
+theorem differentiable_integral_cpow_mul_cexp_neg_mul_sq_sub_mul_Ioi {b s : ℂ} (hb : 0 < b.re)
+    (hs : 0 < s.re) :
+    Differentiable ℂ fun z : ℂ =>
+      ∫ u in Ioi (0 : ℝ), (u : ℂ) ^ (s - 1) * cexp (-b * (u : ℂ) ^ 2 - z * u) :=
+  fun z => (hasDerivAt_integral_cpow_mul_cexp_neg_mul_sq_sub_mul_Ioi hb hs z).differentiableAt
 
 /-- For `0 < b.re`, `0 < s₀.re`, and any `z : ℂ`, differentiating the Gaussian–Laplace integral
 with respect to the Mellin exponent `s` at `s₀` inserts a factor `Complex.log u` into the
