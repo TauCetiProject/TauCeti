@@ -36,9 +36,7 @@ example {R : Type*} [Semiring R] [Nontrivial R] :
 -- Normed specialisation at `ε ∈ MaxDualNumber ℚ_[p]` (`‖ε‖ = 1`, `ε ^ 2 = 0`) is the 1-jet.
 example {p : ℕ} [Fact p.Prime] (φ : PowerSeries ℤ_[p]) :
     let hε : Tendsto ((MaxDualNumber.eps : MaxDualNumber ℚ_[p]) ^ ·) atTop (𝓝 0) :=
-      tendsto_atTop_of_eventually_const (i₀ := 2) fun n hn ↦ by
-        obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hn
-        rw [pow_add, sq, MaxDualNumber.eps_mul_eps, zero_mul]
+      IsNilpotent.isTopologicallyNilpotent ⟨2, by simp [sq]⟩
     (ofCoord (p := p) 1 MaxDualNumber.eps hε).normedSpecialize
         (padicUnitsCoordinate p (PowerSeries.map MonoidAlgebra.singleOneRingHom φ)) =
       algebraMap ℤ_[p] (MaxDualNumber ℚ_[p]) (φ.coeff 0) +

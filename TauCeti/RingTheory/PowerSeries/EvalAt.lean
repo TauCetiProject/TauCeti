@@ -796,13 +796,12 @@ theorem evalAtAlgHom_C (hA : ∀ a : A, ‖algebraMap A R a‖ ≤ C)
 element produces a topologically nilpotent element. -/
 theorem tendsto_evalAtAlgHom_pow (hA : ∀ a : A, ‖algebraMap A R a‖ ≤ C)
     {t : R} (ht : Tendsto (t ^ ·) atTop (𝓝 0)) {b : A⟦X⟧} (hb : IsNilpotent (constantCoeff b)) :
-    Tendsto ((evalAtAlgHom hA ht b) ^ ·) atTop (𝓝 0) := by
+    Tendsto ((evalAtAlgHom hA ht b) ^ ·) atTop (𝓝 0) :=
   let : TopologicalSpace A := ⊥
   have : DiscreteTopology A := ⟨rfl⟩
-  simpa only [Function.comp_def, map_pow, map_zero] using
-    ((continuous_evalAtAlgHom continuous_of_discreteTopology hA ht).tendsto' 0 0
-      (map_zero _)).comp
-      (WithPiTopology.isTopologicallyNilpotent_of_constantCoeff_isNilpotent hb)
+  IsTopologicallyNilpotent.map
+    (continuous_evalAtAlgHom continuous_of_discreteTopology hA ht)
+    (WithPiTopology.isTopologicallyNilpotent_of_constantCoeff_isNilpotent hb)
 
 end TopologicallyNilpotent
 

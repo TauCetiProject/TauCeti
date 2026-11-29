@@ -95,10 +95,6 @@ variable (p : ℕ) [Fact p.Prime] {R : Type*} [NormedRing R] [Algebra ℤ_[p] R]
   [IsBoundedSMul ℤ_[p] R] [IsUltrametricDist R]
 
 omit [IsUltrametricDist R] in
-private theorem continuous_algebraMap_padicInt : Continuous (algebraMap ℤ_[p] R) :=
-  (continuous_id.smul continuous_const).congr fun a ↦ (Algebra.algebraMap_eq_smul_one a).symm
-
-omit [IsUltrametricDist R] in
 private theorem norm_algebraMap_padicInt_le (a : ℤ_[p]) : ‖algebraMap ℤ_[p] R a‖ ≤ ‖(1 : R)‖ := by
   rw [Algebra.algebraMap_eq_smul_one]
   exact (norm_smul_le _ _).trans (mul_le_of_le_one_left (norm_nonneg _) (PadicInt.norm_le_one _))
@@ -125,7 +121,7 @@ theorem hasSum_padicPowerSeriesEval {t : R} (ht : Tendsto (t ^ ·) atTop (𝓝 0
   PowerSeries.hasSum_evalAtAlgHom (norm_algebraMap_padicInt_le p) ht φ
 theorem continuous_padicPowerSeriesEval {t : R} (ht : Tendsto (t ^ ·) atTop (𝓝 0)) :
     Continuous (padicPowerSeriesEval p ht) :=
-  PowerSeries.continuous_evalAtAlgHom (continuous_algebraMap_padicInt p)
+  PowerSeries.continuous_evalAtAlgHom (continuous_algebraMap ℤ_[p] R)
     (norm_algebraMap_padicInt_le p) ht
 @[simp] theorem padicPowerSeriesEval_X {t : R} (ht : Tendsto (t ^ ·) atTop (𝓝 0)) :
     padicPowerSeriesEval p ht PowerSeries.X = t :=

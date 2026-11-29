@@ -199,17 +199,14 @@ theorem not_exists_continuous_ringHom_of_not_tendsto_pow {R : Type*} [Semiring R
     ¬∃ φ : completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ →+* R,
       Continuous φ ∧ φ (completedGroupAlgebra.of ℤ_[p] ℤ_[p]ˣ (padicUnitsGenerator p) - 1) = z := by
   rintro ⟨φ, hφ, rfl⟩
-  have hX : Tendsto (fun n : ℕ ↦
-      (completedGroupAlgebra.of ℤ_[p] ℤ_[p]ˣ (padicUnitsGenerator p) - 1) ^ n) atTop (𝓝 0) := by
-    have h0 : Tendsto (fun n : ℕ ↦
-        (PowerSeries.X : PowerSeries (MonoidAlgebra ℤ_[p] (ZMod (p ^ padicUnitsDepth p))ˣ)) ^ n)
-        atTop (𝓝 0) :=
-      PowerSeries.WithPiTopology.isTopologicallyNilpotent_of_constantCoeff_zero
-        PowerSeries.constantCoeff_X
-    simpa only [Function.comp_def, map_pow, padicUnitsCoordinate_X] using
-      ((continuous_padicUnitsCoordinate p).tendsto' 0 0 (map_zero _)).comp h0
-  exact hz <| by
-    simpa only [Function.comp_def, map_pow] using (hφ.tendsto' 0 0 (map_zero φ)).comp hX
+  have hX : IsTopologicallyNilpotent (PowerSeries.X :
+      PowerSeries (MonoidAlgebra ℤ_[p] (ZMod (p ^ padicUnitsDepth p))ˣ)) :=
+    PowerSeries.WithPiTopology.isTopologicallyNilpotent_of_constantCoeff_zero
+      PowerSeries.constantCoeff_X
+  have hγ : IsTopologicallyNilpotent
+      (completedGroupAlgebra.of ℤ_[p] ℤ_[p]ˣ (padicUnitsGenerator p) - 1) :=
+    padicUnitsCoordinate_X p ▸ hX.map (continuous_padicUnitsCoordinate p)
+  exact hz (hγ.map hφ)
 
 /-- No continuous ring homomorphism out of `ℤ_p[[ℤ_pˣ]]` into a seminormed ring with
 multiplicative norm sends `[γ] - 1` to an element of norm at least `1`. -/

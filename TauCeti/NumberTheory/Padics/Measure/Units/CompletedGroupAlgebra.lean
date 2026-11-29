@@ -71,12 +71,14 @@ theorem toCompletedGroupAlgebra_unitsPrincipal
 
 section MeasureFunComparison
 
-variable {K : Type*} [NormedField K] [NormedAlgebra ℚ_[p] K] [IsUltrametricDist K]
-  [CompleteSpace K]
+variable {K : Type*} [NormedField K] [NormedAlgebra ℚ_[p] K] [CompleteSpace K]
 
 /-- **Compatibility of `specializeRingHom` with `measureFun`.** -/
 @[simp] theorem WeightSpace.specializeRingHom_toCompletedGroupAlgebra (ν : D(ℤ_[p]ˣ, ℤ_[p]))
-    (κ : WeightSpace p K) : κ.specializeRingHom (toCompletedGroupAlgebra ν) = measureFun K ν κ := by
+    (κ : WeightSpace p K) :
+    let : IsUltrametricDist K := IsUltrametricDist.of_normedAlgebra ℚ_[p]
+    κ.specializeRingHom (toCompletedGroupAlgebra ν) = measureFun K ν κ := by
+  let : IsUltrametricDist K := IsUltrametricDist.of_normedAlgebra ℚ_[p]
   let : NontriviallyNormedField K := NormedAlgebra.nontriviallyNormedField ℚ_[p] K
   let : TopologicalSpace D(ℤ_[p]ˣ, ℤ_[p]) := WeakTopology
   let Φ : completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ →+* K :=
@@ -92,7 +94,11 @@ variable {K : Type*} [NormedField K] [NormedAlgebra ℚ_[p] K] [IsUltrametricDis
 
 /-- Every field-valued weight specialisation takes values in the closed unit ball of `K`. -/
 theorem WeightSpace.norm_specializeRingHom_le_one (x : completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ)
-    (κ : WeightSpace p K) : ‖κ.specializeRingHom x‖ ≤ 1 := by
+    (κ : WeightSpace p K) :
+    let : IsUltrametricDist K := IsUltrametricDist.of_normedAlgebra ℚ_[p]
+    ‖κ.specializeRingHom x‖ ≤ 1 := by
+  dsimp only
+  let : IsUltrametricDist K := IsUltrametricDist.of_normedAlgebra ℚ_[p]
   let : NontriviallyNormedField K := NormedAlgebra.nontriviallyNormedField ℚ_[p] K
   rw [← toCompletedGroupAlgebra_completedGroupAlgebraEquiv_symm x,
     WeightSpace.specializeRingHom_toCompletedGroupAlgebra]
@@ -100,7 +106,9 @@ theorem WeightSpace.norm_specializeRingHom_le_one (x : completedGroupAlgebra ℤ
 
 /-- Group elements in `ℤ_p[[ℤ_pˣ]]` attain norm `1` under every field-valued specialisation. -/
 theorem WeightSpace.norm_specializeRingHom_of (g : ℤ_[p]ˣ) (κ : WeightSpace p K) :
+    let : IsUltrametricDist K := IsUltrametricDist.of_normedAlgebra ℚ_[p]
     ‖κ.specializeRingHom (completedGroupAlgebra.of ℤ_[p] ℤ_[p]ˣ g)‖ = 1 := by
+  dsimp only
   rw [← toCompletedGroupAlgebra_dirac, WeightSpace.specializeRingHom_toCompletedGroupAlgebra]
   exact norm_measureFun_dirac g κ
 
@@ -108,10 +116,13 @@ variable (K) in
 /-- **The completed-group-algebra evaluation map into functions on `WeightSpace p K`.** -/
 noncomputable def completedMeasureFun :
     completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ →+* (WeightSpace p K → K) :=
+  have : IsUltrametricDist K := IsUltrametricDist.of_normedAlgebra ℚ_[p]
   RingHom.pi fun κ ↦ κ.specializeRingHom
 
 @[simp] theorem completedMeasureFun_apply (x : completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ)
-    (κ : WeightSpace p K) : completedMeasureFun K x κ = κ.specializeRingHom x := (rfl)
+    (κ : WeightSpace p K) :
+    let : IsUltrametricDist K := IsUltrametricDist.of_normedAlgebra ℚ_[p]
+    completedMeasureFun K x κ = κ.specializeRingHom x := (rfl)
 @[simp] theorem completedMeasureFun_toCompletedGroupAlgebra (ν : D(ℤ_[p]ˣ, ℤ_[p])) :
     completedMeasureFun K (toCompletedGroupAlgebra ν) = measureFun K ν :=
   funext <| WeightSpace.specializeRingHom_toCompletedGroupAlgebra ν
@@ -204,11 +215,13 @@ theorem measurePairing_apply (μ : D(ℤ_[p]ˣ, K)) (κ : WeightSpace p K) :
 
 /-- On coefficient-extended integral measures, `measurePairing` recovers `measureFun`. -/
 theorem measurePairing_extendCoefficients {K : Type*} [NormedField K] [NormedAlgebra ℚ_[p] K]
-    [IsUltrametricDist K] [CompleteSpace K] (ν : D(ℤ_[p]ˣ, ℤ_[p])) :
+    [CompleteSpace K] (ν : D(ℤ_[p]ˣ, ℤ_[p])) :
+    let : IsUltrametricDist K := IsUltrametricDist.of_normedAlgebra ℚ_[p]
     measurePairing K
         (extendCoefficients (padicIntAlgebraMap p K) (norm_padicIntAlgebraMap_le_one norm_one.le)
           ν) =
       measureFun K ν := by
+  let : IsUltrametricDist K := IsUltrametricDist.of_normedAlgebra ℚ_[p]
   ext κ
   simp [measureFun_apply]
 

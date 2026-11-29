@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Algebra.Ultra
 public import TauCeti.Analysis.Normed.Ring.CompactMonoid
 public import TauCeti.NumberTheory.Padics.Basic
 public import TauCeti.NumberTheory.Padics.Measure.ExtendCoefficients.Algebra
@@ -67,14 +68,14 @@ variable {p : ℕ} [Fact p.Prime]
 
 section MeasureFun
 
-variable (K : Type*) [NormedField K] [NormedAlgebra ℚ_[p] K] [IsUltrametricDist K]
-  [CompleteSpace K]
+variable (K : Type*) [NormedField K] [NormedAlgebra ℚ_[p] K] [CompleteSpace K]
 
 /-- The *measure function* of integral measures on `ℤ_pˣ` with values in a complete normed
 `ℚ_p`-algebra `K`: a measure `ν ∈ D(ℤ_pˣ, ℤ_p)` goes to the function `κ ↦ ∫ κ dν_K` on
 `K`-valued weights, where `ν_K` is the coefficient extension of `ν` to `K`. It is a ring
 homomorphism for the convolution product of measures. -/
 noncomputable def measureFun : D(ℤ_[p]ˣ, ℤ_[p]) →+* (WeightSpace p K → K) :=
+  have : IsUltrametricDist K := IsUltrametricDist.of_normedAlgebra ℚ_[p]
   RingHom.pi fun κ ↦
     κ.weightTest.extendedCharacterRingHom (padicIntAlgebraMap p K)
       (norm_padicIntAlgebraMap_le_one norm_one.le)
@@ -84,15 +85,18 @@ variable {K}
 /-- The measure function integrates the weight against the coefficient extension of the
 measure. -/
 theorem measureFun_apply (ν : D(ℤ_[p]ˣ, ℤ_[p])) (κ : WeightSpace p K) :
+    let : IsUltrametricDist K := IsUltrametricDist.of_normedAlgebra ℚ_[p]
     measureFun K ν κ =
       extendCoefficients (padicIntAlgebraMap p K) (norm_padicIntAlgebraMap_le_one norm_one.le) ν
         κ.weightTest :=
+  let : IsUltrametricDist K := IsUltrametricDist.of_normedAlgebra ℚ_[p]
   extendedCharacterRingHom_apply _ _ _ ν
 
 /-- The measure function of a Dirac measure is evaluation of the weight. -/
 @[simp]
 theorem measureFun_dirac (x : ℤ_[p]ˣ) (κ : WeightSpace p K) :
     measureFun K (dirac ℤ_[p] x) κ = κ x :=
+  have : IsUltrametricDist K := IsUltrametricDist.of_normedAlgebra ℚ_[p]
   (extendedCharacterRingHom_dirac _ _ _ x).trans (κ.weightTest_apply x)
 
 /-- The integral of the power weight `x ↦ x ^ k` is the image in `K` of the moment
@@ -100,6 +104,7 @@ theorem measureFun_dirac (x : ℤ_[p]ˣ) (κ : WeightSpace p K) :
 theorem measureFun_inclusion_pow (ν : D(ℤ_[p]ˣ, ℤ_[p])) (k : ℕ) :
     measureFun K ν (WeightSpace.inclusion K ^ k) =
       padicIntAlgebraMap p K (ν (PadicInt.unitsPowCharacter p k)) := by
+  have : IsUltrametricDist K := IsUltrametricDist.of_normedAlgebra ℚ_[p]
   rw [← characterIntegralAlgHom_apply]
   exact extendedCharacterRingHom_apply_eq_characterIntegralAlgHom _ _ _
     (continuous_padicIntAlgebraMap (continuous_algebraMap ℚ_[p] K)) _
@@ -122,14 +127,15 @@ end MeasureFun
 
 section Norm
 
-variable {K : Type*} [NontriviallyNormedField K] [NormedAlgebra ℚ_[p] K] [IsUltrametricDist K]
-  [CompleteSpace K]
+variable {K : Type*} [NontriviallyNormedField K] [NormedAlgebra ℚ_[p] K] [CompleteSpace K]
 
 /-- The measure function is bounded by the norm of the coefficient extension of the measure. -/
 theorem norm_measureFun_le (ν : D(ℤ_[p]ˣ, ℤ_[p])) (κ : WeightSpace p K) :
+    let : IsUltrametricDist K := IsUltrametricDist.of_normedAlgebra ℚ_[p]
     ‖measureFun K ν κ‖ ≤ ‖toCLMEquiv
       (extendCoefficients (padicIntAlgebraMap p K) (norm_padicIntAlgebraMap_le_one norm_one.le)
         ν)‖ := by
+  let : IsUltrametricDist K := IsUltrametricDist.of_normedAlgebra ℚ_[p]
   -- The weight takes values of norm one, so its test function has norm at most one.
   have hκ : ‖(κ.weightTest : C(ℤ_[p]ˣ, K))‖ ≤ 1 :=
     (ContinuousMap.norm_le _ zero_le_one).2 fun x ↦ by
@@ -140,6 +146,7 @@ theorem norm_measureFun_le (ν : D(ℤ_[p]ˣ, ℤ_[p])) (κ : WeightSpace p K) :
 /-- The measure function of an integral measure takes values in the closed unit ball. -/
 theorem norm_measureFun_le_one (ν : D(ℤ_[p]ˣ, ℤ_[p])) (κ : WeightSpace p K) :
     ‖measureFun K ν κ‖ ≤ 1 :=
+  have : IsUltrametricDist K := IsUltrametricDist.of_normedAlgebra ℚ_[p]
   (norm_measureFun_le ν κ).trans
     (norm_toCLMEquiv_extendCoefficients_le _ (norm_padicIntAlgebraMap_le_one norm_one.le) ν)
 
@@ -150,8 +157,7 @@ measures, and `δ_a - δ_b` vanishes at the trivial weight but not at the weight
 
 section Examples
 
-variable {K : Type*} [NormedField K] [NormedAlgebra ℚ_[p] K] [IsUltrametricDist K]
-  [CompleteSpace K]
+variable {K : Type*} [NormedField K] [NormedAlgebra ℚ_[p] K] [CompleteSpace K]
 
 example (a b : ℤ_[p]ˣ) (κ : WeightSpace p K) :
     measureFun K (dirac ℤ_[p] a + dirac ℤ_[p] b) κ = κ a + κ b := by

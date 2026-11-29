@@ -91,12 +91,40 @@ instance {R : Type*} [Semiring R] [Module R K] : Module R (MaxDualNumber K) :=
   inferInstanceAs (Module R (DualNumber K))
 instance {R : Type*} [CommSemiring R] [Algebra R K] : Algebra R (MaxDualNumber K) :=
   inferInstanceAs (Algebra R (DualNumber K))
+private noncomputable def toProd (x : MaxDualNumber K) : K × K :=
+  ((ofDualNumber.symm x).fst, (ofDualNumber.symm x).snd)
+
+private theorem toProd_zero : toProd (0 : MaxDualNumber K) = 0 := by
+  ext <;> simp [toProd]
+
+private theorem toProd_sub (x y : MaxDualNumber K) : toProd (x - y) = toProd x - toProd y := by
+  ext <;> simp [toProd, TrivSqZeroExt.fst_sub, TrivSqZeroExt.snd_sub]
+
+private theorem toProd_smul {R : Type*} [SMul R K] (r : R) (x : MaxDualNumber K) :
+    toProd (r • x) = r • toProd x :=
+  Prod.ext (TrivSqZeroExt.fst_smul r (ofDualNumber.symm x))
+    (TrivSqZeroExt.snd_smul r (ofDualNumber.symm x))
+
+private theorem norm_toProd (x : MaxDualNumber K) : ‖toProd x‖ = ‖x‖ := by
+  obtain ⟨y, rfl⟩ := ofDualNumber.surjective x
+  simp [toProd, Prod.norm_mk]
+
+private theorem dist_toProd (x y : MaxDualNumber K) : dist (toProd x) (toProd y) = dist x y := by
+  simp only [dist_eq_norm, ← toProd_sub, norm_toProd]
+
 instance {R : Type*} [PseudoMetricSpace R] [Zero R] [SMul R K] [IsBoundedSMul R K] :
-    IsBoundedSMul R (MaxDualNumber K) := inferInstanceAs (IsBoundedSMul R (K × K))
-instance {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 K] : NormedSpace 𝕜 (MaxDualNumber K) :=
-  ⟨fun r x ↦ norm_smul_le r (x : K × K)⟩
-instance {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra 𝕜 K] : NormedAlgebra 𝕜 (MaxDualNumber K) :=
-  ⟨fun r x ↦ norm_smul_le r (x : K × K)⟩
+    IsBoundedSMul R (MaxDualNumber K) where
+  dist_smul_pair' r x y := by
+    simpa only [← dist_toProd, toProd_smul] using dist_smul_pair r (toProd x) (toProd y)
+  dist_pair_smul' r₁ r₂ x := by
+    simpa only [← dist_toProd, toProd_smul, toProd_zero] using
+      dist_pair_smul r₁ r₂ (toProd x)
+instance {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 K] : NormedSpace 𝕜 (MaxDualNumber K) where
+  norm_smul_le r x := by
+    simpa only [← norm_toProd, toProd_smul] using norm_smul_le r (toProd x)
+instance {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra 𝕜 K] : NormedAlgebra 𝕜 (MaxDualNumber K) where
+  norm_smul_le r x := by
+    simpa only [← norm_toProd, toProd_smul] using norm_smul_le r (toProd x)
 
 /-- The identification of `MaxDualNumber K` with Mathlib's dual numbers, as `R`-algebras. -/
 def ofDualNumberAlgEquiv (R : Type*) [CommSemiring R] [Algebra R K] :
