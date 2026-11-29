@@ -27,6 +27,8 @@ isomorphism `TauCeti.HeckeAlgebra.baseChangeRingEquiv`.
 
 * `TauCeti.HeckeAlgebra.baseChangeLinearEquiv`: `B ⊗[A] H(G, A) ≃ₗ[B] H(G, B)`.
 * `TauCeti.HeckeAlgebra.baseChangeLinearEquiv_tmul`: it sends `b ⊗ f` to `b • mapCoeff f`.
+* `TauCeti.HeckeAlgebra.baseChangeLinearEquiv_symm_mapCoeff`: its inverse sends `mapCoeff f` to
+  `1 ⊗ f`.
 * `TauCeti.HeckeAlgebra.baseChangeLinearEquiv_mul`: it is multiplicative.
 * `TauCeti.HeckeAlgebra.baseChangeRingEquiv`: `B ⊗[A] H(G, A) ≃+* H(G, B)`.
 
@@ -60,6 +62,12 @@ theorem baseChangeLinearEquiv_tmul (b : B) (f : HeckeAlgebra μ) :
   ext x
   simp [baseChangeLinearEquiv, Algebra.smul_def, mul_comm]
 
+/-- The inverse of `baseChangeLinearEquiv` sends `mapCoeff f` to `1 ⊗ f`. -/
+@[simp]
+theorem baseChangeLinearEquiv_symm_mapCoeff (f : HeckeAlgebra μ) :
+    (baseChangeLinearEquiv μ).symm (mapCoeff (algebraMap A B) μ f) = (1 : B) ⊗ₜ f := by
+  rw [LinearEquiv.symm_apply_eq, baseChangeLinearEquiv_tmul, one_smul]
+
 /-- **Base change for Hecke algebras is multiplicative**: on `B ⊗[A] H(G, A)` with the product of
 the tensor product of non-unital algebras, and on `H(G, B)` with convolution. -/
 theorem baseChangeLinearEquiv_mul (x y : B ⊗[A] HeckeAlgebra μ) :
@@ -80,6 +88,12 @@ noncomputable def baseChangeRingEquiv :
 @[simp]
 theorem baseChangeRingEquiv_apply (x : B ⊗[A] HeckeAlgebra μ) :
     baseChangeRingEquiv μ x = baseChangeLinearEquiv μ x :=
+  (rfl)
+
+/-- The inverse of `baseChangeRingEquiv` is the inverse of `baseChangeLinearEquiv`. -/
+@[simp]
+theorem baseChangeRingEquiv_symm_apply (x : HeckeAlgebra (μ.map (algebraMap A B : A →+ B))) :
+    (baseChangeRingEquiv μ).symm x = (baseChangeLinearEquiv μ).symm x :=
   (rfl)
 
 end TauCeti.HeckeAlgebra

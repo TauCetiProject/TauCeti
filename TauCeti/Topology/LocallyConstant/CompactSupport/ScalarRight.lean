@@ -116,7 +116,7 @@ private theorem scalarRightHom_bijective_of_compactSpace [CompactSpace X] :
 
 variable [T2Space X]
 
-/-- Extension by zero from a compact open subset `K` is compatible with `scalarRightHom`. -/
+/-- Extension by zero from an open subset `K` is compatible with `scalarRightHom`. -/
 theorem scalarRightHom_lTensor_extendByZero {K : Set X} (hK : IsOpen K)
     (t : N ⊗[R] compactlySupported R K R) :
     scalarRightHom R S N X ((extendByZero R R hK).lTensor N t) =
@@ -209,7 +209,7 @@ theorem scalarRight_apply (t : N ⊗[R] compactlySupported R X R) :
   (rfl)
 
 variable {R S N X} in
-/-- Extension by zero from a compact open subset `K` is compatible with `scalarRight`. -/
+/-- Extension by zero from an open subset `K` is compatible with `scalarRight`. -/
 theorem scalarRight_lTensor_extendByZero {K : Set X} (hK : IsOpen K)
     (t : N ⊗[R] compactlySupported R K R) :
     scalarRight R S N X ((extendByZero R R hK).lTensor N t) =
