@@ -198,6 +198,14 @@ theorem snd_smul (z : FiberProd P Q b) (g : (G × H)ᵐᵒᵖ) : (g • z).snd =
 
 end Action
 
+/-- For the product atlas, use the point with coordinate `1` in the preferred trivialization
+as the default value in each fibre of `P`. -/
+@[simps]
+noncomputable abbrev fiberZero (G : Type*) (P : B → Type*) [TopologicalSpace B]
+    [TopologicalSpace G] [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
+    [FiberBundle G P] [One G] : ∀ b, Zero (P b) :=
+  fun b ↦ ⟨(FiberBundle.homeomorphAt G P b).symm 1⟩
+
 section Bundle
 
 variable [TopologicalSpace B] [TopologicalSpace G] [TopologicalSpace H]
@@ -209,8 +217,8 @@ model fibre `G × H`: Mathlib's fibrewise product `FiberBundle.prod`, whose triv
 the products of trivializations of `P` and `Q`. The junk values of the inverse trivializations
 outside their base sets are the points with coordinate `1` in the preferred trivializations. -/
 noncomputable instance instFiberBundle [One G] [One H] : FiberBundle (G × H) (FiberProd P Q) :=
-  letI : ∀ b, Zero (P b) := fun b ↦ ⟨(FiberBundle.homeomorphAt G P b).symm 1⟩
-  letI : ∀ b, Zero (Q b) := fun b ↦ ⟨(FiberBundle.homeomorphAt H Q b).symm 1⟩
+  letI := fiberZero G P
+  letI := fiberZero H Q
   FiberBundle.prod G P H Q
 
 variable [Group G] [Group H] [∀ b, MulAction Gᵐᵒᵖ (P b)] [∀ b, MulAction Hᵐᵒᵖ (Q b)]

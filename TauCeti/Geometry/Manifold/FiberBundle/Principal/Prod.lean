@@ -13,8 +13,8 @@ public import TauCeti.Topology.FiberBundle.Principal.Prod
 
 `TauCeti.PrincipalBundle.FiberProd.instContMDiffFiberBundle` gives the smooth bundle structure
 on the fibrewise product of two principal bundles. It uses `TauCeti.ContMDiffFiberBundle.prod`
-with the same distinguished fibre points as the principal product atlas. The product action
-is supplied by `TauCeti.PrincipalBundle.FiberProd.instPrincipalBundle`.
+with `TauCeti.PrincipalBundle.FiberProd.fiberZero`, as in the principal product atlas. The product
+action is supplied by `TauCeti.PrincipalBundle.FiberProd.instPrincipalBundle`.
 
 `TauCeti.PrincipalBundle.FiberProd.contMDiff_iff` detects smoothness by the two projections, and
 `TauCeti.PrincipalBundle.FiberProd.existsUnique_contMDiff_of_proj_eq` gives the unique smooth lift
@@ -46,8 +46,8 @@ product group (Husemoller, *Fibre Bundles*, 3rd ed., Chapter 4, §4). -/
 instance instContMDiffFiberBundle
     [ContMDiffFiberBundle n G P IB IG] [ContMDiffFiberBundle n H Q IB IH] :
     ContMDiffFiberBundle n (G × H) (FiberProd P Q) IB (IG.prod IH) :=
-  let : ∀ b, Zero (P b) := fun b ↦ ⟨(FiberBundle.homeomorphAt G P b).symm 1⟩
-  let : ∀ b, Zero (Q b) := fun b ↦ ⟨(FiberBundle.homeomorphAt H Q b).symm 1⟩
+  let := fiberZero G P
+  let := fiberZero H Q
   ContMDiffFiberBundle.prod
 
 variable {M EM HM : Type*} [TopologicalSpace M]
@@ -63,8 +63,8 @@ theorem contMDiff_iff {f : M → TotalSpace (G × H) (FiberProd P Q)} :
         (fun x ↦ ManifoldTotalSpace.homeomorph G P ⟨(f x).proj, (f x).snd.fst⟩) ∧
       ContMDiff IM (IB.prod IH) n
         (fun x ↦ ManifoldTotalSpace.homeomorph H Q ⟨(f x).proj, (f x).snd.snd⟩) := by
-  let : ∀ b, Zero (P b) := fun b ↦ ⟨(FiberBundle.homeomorphAt G P b).symm 1⟩
-  let : ∀ b, Zero (Q b) := fun b ↦ ⟨(FiberBundle.homeomorphAt H Q b).symm 1⟩
+  let := fiberZero G P
+  let := fiberZero H Q
   exact ManifoldTotalSpace.contMDiff_prod_iff (E₁ := P) (E₂ := Q)
 
 /-- Two `C^n` maps to the charted total spaces of the factors with equal base projections have
@@ -79,8 +79,8 @@ theorem existsUnique_contMDiff_of_proj_eq {p : M → TotalSpace G P} {q : M → 
         (fun x ↦ ManifoldTotalSpace.homeomorph (G × H) (FiberProd P Q) (f x)) ∧
       ∀ x, ((⟨(f x).proj, (f x).snd.fst⟩ : TotalSpace G P),
         (⟨(f x).proj, (f x).snd.snd⟩ : TotalSpace H Q)) = (p x, q x) := by
-  let : ∀ b, Zero (P b) := fun b ↦ ⟨(FiberBundle.homeomorphAt G P b).symm 1⟩
-  let : ∀ b, Zero (Q b) := fun b ↦ ⟨(FiberBundle.homeomorphAt H Q b).symm 1⟩
+  let := fiberZero G P
+  let := fiberZero H Q
   exact ManifoldTotalSpace.existsUnique_contMDiff_of_proj_eq hp hq hproj
 
 end TauCeti.PrincipalBundle.FiberProd
