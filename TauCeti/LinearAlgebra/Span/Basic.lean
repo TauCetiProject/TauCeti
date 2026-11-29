@@ -38,7 +38,8 @@ multiplication, the additive subgroup underlying its span equals the additive su
 generates (`Submodule.span_eq_addSubgroupClosure_of_smul_mem`). If `r ↦ r • x` is injective, then
 `r ↦ r • x` identifies `R` with the line `R ∙ x`
 (`LinearEquiv.toSpanSingletonOfInjective`); for instance a non-zero-divisor `x` of a commutative
-ring identifies the ring with the principal ideal it generates.
+ring identifies the ring with the principal ideal it generates. Two linear maps on a line `R ∙ x`
+agree as soon as they agree at `x` (`LinearMap.ext_span_singleton`).
 -/
 
 public section
@@ -317,3 +318,19 @@ theorem toSpanSingletonOfInjective_symm_mk_smul (r : R) :
   (toSpanSingletonOfInjective x hx).symm_apply_apply r
 
 end LinearEquiv
+
+namespace LinearMap
+
+variable {R M N : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+  [Module R N] {x : M}
+
+/-- Two linear maps on the line `R ∙ x` are equal when they agree at `x`. -/
+theorem ext_span_singleton {f g : (R ∙ x) →ₗ[R] N}
+    (h : f ⟨x, Submodule.mem_span_singleton_self x⟩ = g ⟨x, Submodule.mem_span_singleton_self x⟩) :
+    f = g := by
+  refine LinearMap.ext fun ⟨y, hy⟩ ↦ ?_
+  obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hy
+  have : (⟨c • x, hy⟩ : R ∙ x) = c • ⟨x, Submodule.mem_span_singleton_self x⟩ := rfl
+  rw [this, map_smul, map_smul, h]
+
+end LinearMap

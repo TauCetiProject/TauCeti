@@ -44,6 +44,8 @@ in a maximal abelian subspace of `𝔭`, by Zorn's lemma.
 * `Submodule.lie_mem_restrictedRootSpace`: `[𝔤_λ, 𝔤_μ] ⊆ 𝔤_{λ + μ}`.
 * `Submodule.pow_ad_apply_mem_restrictedRootSpace`: `(ad x)^k 𝔤_ν ⊆ 𝔤_{ν + kμ}` for
   `x ∈ 𝔤_μ`.
+* `Submodule.mem_restrictedRootSpace_span_singleton_iff`: for a line `𝔞 = R ∙ H`,
+  `x ∈ 𝔤_μ ↔ [H, x] = μ(H) x`.
 * `Submodule.killingForm_eq_zero_of_mem_restrictedRootSpace`: `B(𝔤_λ, 𝔤_μ) = 0` unless
   `λ + μ = 0`.
 * `Submodule.iSupIndep_restrictedRootSpace`, `Submodule.finite_restrictedRoots`: the restricted
@@ -123,6 +125,16 @@ theorem mem_restrictedRoots : μ ∈ 𝔞.restrictedRoots ↔ μ ≠ 0 ∧ 𝔞.
 theorem mem_restrictedRootSpace_zero :
     x ∈ 𝔞.restrictedRootSpace 0 ↔ ∀ H : 𝔞, ⁅(H : L), x⁆ = 0 := by
   simp [mem_restrictedRootSpace]
+
+/-- For a line `𝔞 = R ∙ H`, membership in `𝔤_μ` is the single eigenvector equation
+`[H, x] = μ(H) x`. -/
+theorem mem_restrictedRootSpace_span_singleton_iff {H : L} {μ : Dual R (R ∙ H)} :
+    x ∈ (R ∙ H).restrictedRootSpace μ ↔ ⁅H, x⁆ = μ ⟨H, mem_span_singleton_self H⟩ • x := by
+  refine ⟨fun h ↦ mem_restrictedRootSpace.mp h ⟨H, mem_span_singleton_self H⟩, fun h ↦ ?_⟩
+  refine mem_restrictedRootSpace.mpr fun ⟨y, hy⟩ ↦ ?_
+  obtain ⟨c, rfl⟩ := mem_span_singleton.mp hy
+  have : (⟨c • H, hy⟩ : R ∙ H) = c • ⟨H, mem_span_singleton_self H⟩ := rfl
+  rw [this, map_smul, smul_eq_mul, mul_smul, ← h, coe_smul, smul_lie]
 
 /-- An abelian submodule `𝔞` lies in its centralizer `𝔤_0`. -/
 theorem le_restrictedRootSpace_zero (h𝔞 : ∀ x ∈ 𝔞, ∀ y ∈ 𝔞, ⁅x, y⁆ = 0) :
