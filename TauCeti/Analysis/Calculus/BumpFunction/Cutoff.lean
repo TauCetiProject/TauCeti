@@ -328,6 +328,32 @@ theorem _root_.ContinuousLinearMap.fderiv_of_tsupport_subset_right {𝕜 A B G :
       image_eq_zero_of_notMem_tsupport hnot]
     simp
 
+/-- On a set `s`, a smooth cutoff with support inside an open neighbourhood `U` can multiply
+a function whose smoothness is known only on `s ∩ U`. -/
+theorem _root_.ContDiffOn.contDiffOn_smul_of_tsupport_subset {𝕜 F : Type*}
+    [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {n : WithTop ℕ∞} {s U : Set E} {χ : E → 𝕜} {f : E → F}
+    (hf : ContDiffOn 𝕜 n f (s ∩ U)) (hU : IsOpen U) (hχ : ContDiffOn 𝕜 n χ (s ∩ U))
+    (hχU : tsupport χ ⊆ U) : ContDiffOn 𝕜 n (fun x ↦ χ x • f x) s := by
+  refine contDiffOn_of_locally_contDiffOn fun x _ ↦ ?_
+  by_cases hx : x ∈ U
+  · exact ⟨U, hU, hx, hχ.smul hf⟩
+  · refine ⟨(tsupport χ)ᶜ, (isClosed_tsupport χ).isOpen_compl, fun hx' ↦ hx (hχU hx'), ?_⟩
+    refine (contDiffOn_const (c := (0 : F))).congr fun y hy ↦ ?_
+    rw [image_eq_zero_of_notMem_tsupport hy.2, zero_smul]
+
+/-- Every within-set derivative of a cutoff product vanishes off the support of the cutoff. -/
+theorem iteratedFDerivWithin_smul_eq_zero_of_notMem_tsupport {𝕜 F : Type*}
+    [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {χ : E → 𝕜} {f : E → F} {s : Set E} {x : E} (hx : x ∉ tsupport χ) (m : ℕ) :
+    iteratedFDerivWithin 𝕜 m (fun z ↦ χ z • f z) s x = 0 := by
+  have hzero : (fun z ↦ χ z • f z) =ᶠ[𝓝[s] x] (0 : E → F) := by
+    filter_upwards [(notMem_tsupport_iff_eventuallyEq.1 hx).filter_mono nhdsWithin_le_nhds]
+      with y hy
+    simp [hy]
+  rw [hzero.iteratedFDerivWithin_eq (by simp [image_eq_zero_of_notMem_tsupport hx]) m]
+  simp
+
 /-- A product `ψ • g` is `C^k` on the whole space when `ψ` and `g` are `C^k` on an open set `s`
 containing the topological support of `ψ`: this is how a cutoff `ψ` globalizes a function given
 on `s`. -/
