@@ -56,7 +56,8 @@ theorem sum_sq_le_sum_mul {ι R : Type*} [Semiring R] [PartialOrder R] [IsOrdere
 /-- Markov's inequality for finite sums. If `c` and `g` are nonnegative on `s`, then the indices
 `i ∈ s` with `1 ≤ g i` have total weight at most `∑ i ∈ s, c i * g i`. -/
 theorem sum_filter_one_le_le_sum_mul {ι R : Type*} [Semiring R] [PartialOrder R]
-    [IsOrderedRing R] {s : Finset ι} {c g : ι → R} [DecidablePred fun i ↦ 1 ≤ g i]
+    [IsOrderedAddMonoid R] [PosMulMono R] (s : Finset ι) {c g : ι → R}
+    [DecidablePred fun i ↦ 1 ≤ g i]
     (hc : ∀ i ∈ s, 0 ≤ c i) (hg : ∀ i ∈ s, 0 ≤ g i) :
     ∑ i ∈ s with 1 ≤ g i, c i ≤ ∑ i ∈ s, c i * g i := by
   refine (sum_le_sum fun i hi ↦ ?_).trans

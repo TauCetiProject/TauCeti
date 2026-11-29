@@ -137,7 +137,7 @@ theorem IsFractionalCover.covers_and_finsum_cost_le_mul_of_card_le (hx : IsFract
       ∑ᶠ i ∈ {i | 1 ≤ f * x i}, c i ≤ f * ∑ i, c i * x i := by
   refine ⟨fun j e he ↦ exists_one_le_mul_and_mem (hx.one_le_sum j e he) (hf e), ?_⟩
   rw [← coe_filter_univ, finsum_mem_coe_finset, mul_sum]
-  exact (sum_filter_one_le_le_sum_mul (fun i _ ↦ hc i)
+  exact (sum_filter_one_le_le_sum_mul univ (fun i _ ↦ hc i)
     fun i _ ↦ mul_nonneg f.cast_nonneg (hx.nonneg i)).trans_eq
       (sum_congr rfl fun i _ ↦ mul_left_comm _ _ _)
 
