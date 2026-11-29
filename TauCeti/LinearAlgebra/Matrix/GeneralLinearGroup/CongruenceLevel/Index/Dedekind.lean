@@ -8,12 +8,15 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CongruenceLevel.Index
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 import Mathlib.RingTheory.DedekindDomain.Dvr
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CongruenceLevel.Index.Local
 
 /-!
 # The index of the upper-triangular congruence subgroup over a Dedekind domain
 
 For a nonzero ideal `I` of finite index in a Dedekind domain, the index of `GL2K0 I` is
 `N(I) ∏_{P ∣ I} (1 + 1/N(P))`, where the product runs over the distinct prime divisors.
+The norm-times-product formula also holds for nonzero ideals with infinite quotient,
+where both the index and norm are zero.
 In particular it computes the Bianchi level index in `GL₂(𝓞 K)` for an imaginary quadratic
 field `K`.
 
@@ -32,12 +35,12 @@ open UniqueFactorizationMonoid
 
 namespace TauCeti.GL2K0
 
-variable {A : Type*} [CommRing A] [IsDedekindDomain A] (I : Ideal A) [Finite (A ⧸ I)]
+variable {A : Type*} [CommRing A] [IsDedekindDomain A] (I : Ideal A)
 
 open Classical in
 /-- Integral form of the level index. A prime power `Pᵉ` exactly dividing the level contributes
 `N(P)^(e-1) (N(P)+1)`. At the unit ideal the product is empty. -/
-theorem index_eq_prod_absNorm_pow_mul (hI : I ≠ 0) :
+theorem index_eq_prod_absNorm_pow_mul [Finite (A ⧸ I)] (hI : I ≠ 0) :
     (GL2K0 I).index = ∏ P ∈ (factors I).toFinset,
       Ideal.absNorm P ^ ((factors I).count P - 1) * (Ideal.absNorm P + 1) := by
   let S := (factors I).toFinset
@@ -66,29 +69,40 @@ theorem index_eq_prod_absNorm_pow_mul (hI : I ≠ 0) :
 
 open Classical in
 /-- The index of `Γ₀(I)` is the norm of its level times `∏_{P ∣ I} (1 + 1/N(P))`, where the
-product runs over the distinct prime ideal divisors of `I`. -/
+product runs over the distinct prime ideal divisors of `I`. Both sides are zero for an infinite
+quotient. -/
 theorem index_eq_absNorm_mul_prod {F : Type*} [Semifield F] [CharZero F] (hI : I ≠ 0) :
     ((GL2K0 I).index : F) =
       Ideal.absNorm I * ∏ P ∈ (factors I).toFinset, (1 + (Ideal.absNorm P : F)⁻¹) := by
-  have hprod : ∏ P ∈ (factors I).toFinset, P ^ (factors I).count P = I := by
-    rw [← Finset.prod_multiset_count, associated_iff_eq.mp (factors_prod hI)]
-  have hN : (Ideal.absNorm I : F) =
-      ∏ P ∈ (factors I).toFinset, (Ideal.absNorm P : F) ^ (factors I).count P := by
-    simpa only [map_prod, map_pow, Nat.cast_prod, Nat.cast_pow] using
-      congrArg (fun J : Ideal A ↦ (Ideal.absNorm J : F)) hprod.symm
-  have hNI : Ideal.absNorm I ≠ 0 := by
-    rw [Ideal.absNorm_of_ne_bot (by simpa using hI), Submodule.cardQuot_apply]
-    exact Nat.card_pos.ne'
-  rw [index_eq_prod_absNorm_pow_mul I hI, Nat.cast_prod, hN, ← Finset.prod_mul_distrib]
-  refine Finset.prod_congr rfl fun P hP ↦ ?_
-  have hm := Multiset.mem_toFinset.mp hP
-  have hk := (Multiset.count_pos.mpr hm).ne'
-  have hq : (Ideal.absNorm P : F) ≠ 0 := Nat.cast_ne_zero.mpr <|
-    ne_zero_of_dvd_ne_zero hNI
-      (map_dvd Ideal.absNorm (dvd_of_mem_factors hm))
-  simp only [Nat.cast_mul, Nat.cast_pow, Nat.cast_add, Nat.cast_one]
-  rw [← pow_sub_one_mul hk (Ideal.absNorm P : F), mul_assoc]
-  congr 1
-  rw [mul_add, mul_one, mul_inv_cancel₀ hq]
+  cases finite_or_infinite (A ⧸ I)
+  case inr h =>
+    have hindex : (GL2K0 I).index = 0 := Subgroup.not_finiteIndex_iff.mp
+      (fun hfin ↦ h.not_finite ((GL2K0.finiteIndex_iff I).mp hfin))
+    have hnorm : Ideal.absNorm I = 0 := by
+      rw [Ideal.absNorm_of_ne_bot (by simpa using hI), Submodule.cardQuot_apply,
+        Nat.card_eq_zero_of_infinite]
+    simp [hindex, hnorm]
+  case inl h =>
+    -- Both the index and norm factor over the prime-power decomposition.
+    have hprod : ∏ P ∈ (factors I).toFinset, P ^ (factors I).count P = I := by
+      rw [← Finset.prod_multiset_count, associated_iff_eq.mp (factors_prod hI)]
+    have hN : (Ideal.absNorm I : F) =
+        ∏ P ∈ (factors I).toFinset, (Ideal.absNorm P : F) ^ (factors I).count P := by
+      simpa only [map_prod, map_pow, Nat.cast_prod, Nat.cast_pow] using
+        congrArg (fun J : Ideal A ↦ (Ideal.absNorm J : F)) hprod.symm
+    have hNI : Ideal.absNorm I ≠ 0 := by
+      rw [Ideal.absNorm_of_ne_bot (by simpa using hI), Submodule.cardQuot_apply]
+      exact Nat.card_pos.ne'
+    rw [index_eq_prod_absNorm_pow_mul I hI, Nat.cast_prod, hN, ← Finset.prod_mul_distrib]
+    refine Finset.prod_congr rfl fun P hP ↦ ?_
+    have hm := Multiset.mem_toFinset.mp hP
+    have hk := (Multiset.count_pos.mpr hm).ne'
+    have hq : (Ideal.absNorm P : F) ≠ 0 := Nat.cast_ne_zero.mpr <|
+      ne_zero_of_dvd_ne_zero hNI
+        (map_dvd Ideal.absNorm (dvd_of_mem_factors hm))
+    simp only [Nat.cast_mul, Nat.cast_pow, Nat.cast_add, Nat.cast_one]
+    rw [← pow_sub_one_mul hk (Ideal.absNorm P : F), mul_assoc]
+    congr 1
+    rw [mul_add, mul_one, mul_inv_cancel₀ hq]
 
 end TauCeti.GL2K0

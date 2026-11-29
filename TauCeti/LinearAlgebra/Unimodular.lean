@@ -304,16 +304,20 @@ theorem TauCeti.Module.isUnimodular_pi_pi_iff {ι κ : Type*} {B : κ → Type*}
         insert (a • fun i ↦ w i k) = (Pi.single k a : ∀ j, B j) • w :=
       funext fun i ↦ Pi.single_mul_left (f := w i) a
     let restrict := (Pi.evalAddMonoidHom B k).comp (f.toAddMonoidHom.comp insert)
-    have hsmul (a : B k) (w : ι → B k) : restrict (a • w) = a • restrict w := by
+    have hrestrict (w : ι → B k) : restrict w = f (insert w) k := by
       simp only [restrict, AddMonoidHom.comp_apply, Pi.evalAddMonoidHom_apply,
-        LinearMap.toAddMonoidHom_coe, smul_eq_mul]
+        LinearMap.toAddMonoidHom_coe]
+    have hsmul (a : B k) (w : ι → B k) : restrict (a • w) = a • restrict w := by
       have hw : insert (a • w) = (Pi.single k a : ∀ j, B j) • insert w := by
         simpa only [hinsert] using hsingle a (insert w)
-      rw [hw, map_smul]
-      simp [smul_eq_mul]
-    refine Module.isUnimodular_iff.mpr ⟨{ toAddHom := restrict, map_smul' := hsmul }, ?_⟩
-    simpa [LinearMap.coe_mk, restrict, hf, smul_eq_mul] using
-      congrArg (fun w ↦ f w k) (hsingle 1 v)
+      rw [hrestrict, hrestrict, hw, map_smul, smul_eq_mul, Pi.mul_apply, Pi.single_eq_same]
+      rfl
+    have hw : insert (fun i ↦ v i k) = (Pi.single k 1 : ∀ j, B j) • v := by
+      simpa only [one_smul] using hsingle 1 v
+    have hvalue : restrict (fun i ↦ v i k) = 1 := by
+      rw [hrestrict, hw, map_smul, hf, smul_eq_mul, Pi.mul_apply, Pi.single_eq_same,
+        Pi.one_apply, mul_one]
+    exact Module.isUnimodular_iff.mpr ⟨{ toAddHom := restrict, map_smul' := hsmul }, hvalue⟩
   · intro h
     choose f hf using fun k ↦ Module.isUnimodular_iff.mp (h k)
     exact ⟨{
@@ -324,6 +328,7 @@ theorem TauCeti.Module.isUnimodular_pi_pi_iff {ι κ : Type*} {B : κ → Type*}
 
 /-- A coordinate vector over a product of semirings is unimodular exactly when both of its
 components are. -/
+@[simp]
 theorem TauCeti.Module.isUnimodular_pi_prod_iff {R : Type u} {S : Type v} {ι : Type*}
     [Semiring R] [Semiring S] {w : ι → R × S} :
     Module.IsUnimodular (R × S) w ↔
@@ -332,14 +337,16 @@ theorem TauCeti.Module.isUnimodular_pi_prod_iff {R : Type u} {S : Type v} {ι : 
   let (k : Fin 2) : Semiring (B k) := Fin.cases (inferInstance : Semiring (ULift.{v} R))
     (fun _ ↦ (inferInstance : Semiring (ULift.{u} S))) k
   let e := (RingEquiv.piFinTwo B).trans (RingEquiv.prodCongr ULift.ringEquiv ULift.ringEquiv)
+  -- At each coordinate the local family and its semiring instance reduce to the
+  -- corresponding lifted factor. The inverse equivalence inserts its components there.
+  have hzero : (fun i ↦ e.symm (w i) 0) = (fun i ↦ ULift.up (w i).1) := rfl
+  have hone : (fun i ↦ e.symm (w i) 1) = (fun i ↦ ULift.up (w i).2) := rfl
   rw [← e.symm.isUnimodular_comp_iff, isUnimodular_pi_pi_iff, Fin.forall_fin_two]
-  -- The two coordinate types reduce from the local family `B`. Reducing its `Fin.cases`
-  -- instances with them lets both goals use the standard `ULift` semiring instances.
-  change (Module.IsUnimodular (ULift.{v} R) (fun i ↦ ULift.up (w i).1) ∧
-    Module.IsUnimodular (ULift.{u} S) (fun i ↦ ULift.up (w i).2)) ↔ _
-  rw [← (ULift.ringEquiv : ULift.{v} R ≃+* R).isUnimodular_comp_iff,
-    ← (ULift.ringEquiv : ULift.{u} S ≃+* S).isUnimodular_comp_iff]
-  rfl
+  exact and_congr
+    ((congrArg (Module.IsUnimodular (B 0)) hzero).to_iff.trans
+      (ULift.ringEquiv : ULift.{v} R ≃+* R).isUnimodular_comp_iff.symm)
+    ((congrArg (Module.IsUnimodular (B 1)) hone).to_iff.trans
+      (ULift.ringEquiv : ULift.{u} S ≃+* S).isUnimodular_comp_iff.symm)
 
 namespace TauCeti
 

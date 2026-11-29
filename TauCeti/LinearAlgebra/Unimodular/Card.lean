@@ -16,7 +16,8 @@ import TauCeti.Data.Fin.VecNotation
 The `Nat.card` of the unimodular coordinate vectors `v : ι → R` is invariant under ring
 isomorphisms and multiplicative over a finite family of factors. Each infinite row set contributes
 zero. Through the Chinese remainder theorem this gives multiplicativity in coprime moduli.
-Modulo a prime power the count is the local-ring count `TauCeti.IsLocalRing.card_isUnimodular`.
+Modulo a prime power with finitely many coordinates, the count is the local-ring count
+`TauCeti.IsLocalRing.card_isUnimodular`.
 
 ## Main results
 
@@ -25,8 +26,7 @@ Modulo a prime power the count is the local-ring count `TauCeti.IsLocalRing.card
 * `TauCeti.Module.card_isUnimodular_pi`: the product of the `Nat.card` values for a finite family.
 * `TauCeti.Module.infinite_orbitQuotient_unimodular_fin_two`: an infinite semiring has infinitely
   many unit orbits of unimodular pairs.
-* `TauCeti.Module.card_isUnimodular_zmod_mul`: for coprime `Q₁` and `Q₂`, the count modulo
-  `Q₁ Q₂` is the product of the counts modulo `Q₁` and modulo `Q₂`.
+* `TauCeti.Module.card_isUnimodular_zmod_mul`: the `Nat.card` values multiply for coprime moduli.
 -/
 
 public section
@@ -80,9 +80,9 @@ theorem card_isUnimodular_prod :
     fun _ ↦ isUnimodular_pi_prod_iff).trans Equiv.subtypeProdEquivProd)
 
 variable (ι) in
-/-- **Chinese remainder theorem for unimodular vectors.** For coprime moduli, the number of
-unimodular coordinate vectors modulo `Q₁ Q₂` is the product of the numbers modulo `Q₁` and
-modulo `Q₂`. -/
+/-- **Chinese remainder theorem for unimodular vectors.** For coprime moduli, the `Nat.card`
+of unimodular coordinate vectors modulo `Q₁ Q₂` is the product of the `Nat.card` values modulo
+`Q₁` and `Q₂`. Each infinite row set has `Nat.card` zero. -/
 theorem card_isUnimodular_zmod_mul {Q₁ Q₂ : ℕ} (h : Q₁.Coprime Q₂) :
     Nat.card {v : ι → ZMod (Q₁ * Q₂) // Module.IsUnimodular (ZMod (Q₁ * Q₂)) v} =
       Nat.card {v : ι → ZMod Q₁ // Module.IsUnimodular (ZMod Q₁) v} *

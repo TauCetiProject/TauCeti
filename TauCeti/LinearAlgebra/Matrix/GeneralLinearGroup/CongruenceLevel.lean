@@ -7,33 +7,16 @@ module
 
 -- `TauCeti.GL2Borel` and its diagonal projection `TauCeti.GL2Borel.diag` define the two levels.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
--- Bottom-row lifts take values in the elementary subgroup.
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
--- The counts of units and unimodular rows of a finite local ring give the indices.
-public import TauCeti.RingTheory.LocalRing.Card
--- The coset equivalences require Bass stable range at most one for the quotient ring.
+-- The coset equivalences use unimodular rows over a quotient of stable range at most one.
+public import TauCeti.LinearAlgebra.Unimodular
 public import TauCeti.RingTheory.StableRange
--- `Ideal.Quotient.mk` and `QuotientGroup.rightRel` occur in the statements below.
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.GroupTheory.Coset.Defs
--- `MulAction.orbitRel.Quotient` and `SubMulAction` model the projective line.
-public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import Mathlib.GroupTheory.GroupAction.Quotient
--- `IsDiscreteValuationRing` occurs in the statements of the specialization to `𝔭ᵉ`.
-public import Mathlib.RingTheory.DiscreteValuationRing.Basic
--- Non-public: `#(A ⧸ 𝔭ᵉ) = qᵉ` and the finiteness of `A ⧸ 𝔭ᵉ` are used only in the proofs for
--- `𝔭ᵉ`.
-import TauCeti.RingTheory.DiscreteValuationRing.Basic
-import Mathlib.RingTheory.LocalRing.Quotient
--- Non-public, used only in the proofs: solving `v ᵥ* g⁻¹ = w`, elementary lifting,
--- the quotient as a local ring and its residue field, and the properness of
--- `𝔭ᵉ`.
+import Mathlib.Order.Setoid.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stability.Surjective
-import TauCeti.RingTheory.LocalRing.Quotient
-import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
-import TauCeti.RingTheory.LocalRing.Basic
 
 /-!
 # The congruence levels `K₀(I)` and `K₁(I)` of `GL₂`
@@ -63,23 +46,7 @@ elementary matrices over `A`. This identifies
   (`TauCeti.GL2K0.rightCosetEquiv`), modelled as the orbits of `(A ⧸ I)ˣ` on
   `TauCeti.Module.unimodularSubMulAction`.
 
-Now assume `A` is local. Counting unimodular rows and units of `A ⧸ I` gives the indices.
-With `q` the size of the residue field of `A`, `I ≠ A` and `A ⧸ I` finite,
-
-* `q² · [GL₂(A) : K₁(I)] = #(A ⧸ I)² · (q² - 1)`,
-* `q · [GL₂(A) : K₀(I)] = #(A ⧸ I) · (q + 1)`, and
-* `q · [K₀(I) : K₁(I)] = #(A ⧸ I) · (q - 1)`.
-
 The relative index `[K₀(I) : K₁(I)]` is the number of units of `A ⧸ I`.
-
-For a discrete valuation ring with finite residue field and `e ≥ 1`, where `#(A ⧸ 𝔭ᵉ) = qᵉ`,
-these read
-`[GL₂(A) : K₀(𝔭ᵉ)] = qᵉ⁻¹ (q + 1)`, `[GL₂(A) : K₁(𝔭ᵉ)] = q²ᵉ⁻² (q² - 1)` and
-`[K₀(𝔭ᵉ) : K₁(𝔭ᵉ)] = qᵉ⁻¹ (q - 1)`.
-
-The projective line of `A ⧸ I` is not the projective line of a field with `#(A ⧸ I)` elements:
-`ℙ¹(ℤ/4)` has six points, the four `(1 : t)` together with `(0 : 1)` and `(2 : 1)`, and the
-formula for `K₀` gives `[GL₂(ℤ₂) : K₀(4)] = 6`, not five.
 
 ## Main definitions
 
@@ -98,15 +65,10 @@ formula for `K₀` gives `[GL₂(ℤ₂) : K₀(4)] = 6`, not five.
 * `TauCeti.GL2K1.rightCosetEquiv`, `TauCeti.GL2K0.rightCosetEquiv`: if the quotient has stable
   range at most one, the right cosets are the unimodular rows of `(A ⧸ I)²` and the points
   of `ℙ¹(A ⧸ I)`.
-* `TauCeti.GL2K1.card_residueField_sq_mul_index`, `TauCeti.GL2K0.card_residueField_mul_index`,
-  `TauCeti.GL2K1.card_residueField_mul_relIndex`: the three indices over a local ring.
-* `TauCeti.GL2K0.index_maximalIdeal_pow`, `TauCeti.GL2K1.index_maximalIdeal_pow`,
-  `TauCeti.GL2K1.relIndex_maximalIdeal_pow`: the indices at `𝔭ᵉ` over a discrete valuation ring.
 
 ## References
 
-* J. Voight, *Quaternion Algebras*, GTM 288, Lemma 26.4.1 and 26.4.3 (pp. 438–440), for the
-  projective line of a commutative ring and `#ℙ¹(O_v ⧸ 𝔭_v^e) = q_v^e + q_v^{e-1}`.
+* J. Voight, *Quaternion Algebras*, GTM 288, §26.4, for the projective line over a ring.
 -/
 
 public section
@@ -344,33 +306,26 @@ theorem GL2K1.relIndex_GL2K0_eq_card_units :
 
 /-! ### Lifting over a quotient of stable range at most one -/
 
-/-- When the quotient ring has stable range at most one, every unimodular row modulo `I` lifts
-to the bottom row of an elementary matrix over `A`, which has determinant one by
-`elementarySubgroup_le_ker_det`. -/
-theorem exists_bottomRowMod_eq (h : HasStableRangeLE (A ⧸ I) 1) {v : Fin 2 → A ⧸ I}
-    (hv : Module.IsUnimodular (A ⧸ I) v) :
-    ∃ g ∈ elementarySubgroup (Fin 2) A, bottomRowMod I g = v := by
-  obtain ⟨e, he, hve⟩ := h.exists_vecMul_elementarySubgroup_eq_single (by simp) hv 1
-  obtain ⟨g, hg, hge⟩ := (Ideal.Quotient.mk I).exists_mem_elementarySubgroup_unitsMap_mapMatrix_eq
-    Ideal.Quotient.mk_surjective he
-  refine ⟨g⁻¹, inv_mem hg, ?_⟩
-  rw [← single_one_vecMul_map, map_inv, GeneralLinearGroup.map_eq_unitsMap, hge]
-  exact ((GeneralLinearGroup.vecMul_eq_iff_eq_vecMul_inv e _ _).mp hve).symm
+private theorem surjective_bottomRowMod (h : HasStableRangeLE (A ⧸ I) 1) :
+    Function.Surjective (fun g : GL (Fin 2) A ↦
+      (⟨bottomRowMod I g, isUnimodular_bottomRowMod I g⟩ :
+        {v : Fin 2 → A ⧸ I // Module.IsUnimodular (A ⧸ I) v})) := by
+  intro v
+  obtain ⟨g, -, hg⟩ := h.exists_mem_elementarySubgroup_map_row_eq
+    (by simp) (Ideal.Quotient.mk I) Ideal.Quotient.mk_surjective v.property 1
+  exact ⟨g, Subtype.ext hg⟩
 
 /-- When `A ⧸ I` has stable range at most one, the bottom row modulo `I` identifies the right
 cosets of `K₁(I)` with the unimodular rows of `(A ⧸ I)²`. -/
 noncomputable def GL2K1.rightCosetEquiv (h : HasStableRangeLE (A ⧸ I) 1) :
     Quotient (QuotientGroup.rightRel (GL2K1 I)) ≃
+      {v : Fin 2 → A ⧸ I // Module.IsUnimodular (A ⧸ I) v} := by
+  let f (g : GL (Fin 2) A) :
       {v : Fin 2 → A ⧸ I // Module.IsUnimodular (A ⧸ I) v} :=
-  Equiv.ofBijective
-    (Quotient.lift (fun g ↦ ⟨bottomRowMod I g, isUnimodular_bottomRowMod I g⟩)
-      fun _ _ h ↦ Subtype.ext (GL2K1.rightRel_iff.mp h))
-    ⟨by
-      rintro ⟨g⟩ ⟨g'⟩ h
-      exact Quotient.sound (GL2K1.rightRel_iff.mpr (congrArg Subtype.val h)),
-    fun v ↦
-      let ⟨g, _, hg⟩ := exists_bottomRowMod_eq I h v.property
-      ⟨Quotient.mk _ g, Subtype.ext hg⟩⟩
+    ⟨bottomRowMod I g, isUnimodular_bottomRowMod I g⟩
+  refine (Quotient.congrRight (r' := Setoid.ker f) fun g g' ↦ ?_).trans
+    (Setoid.quotientKerEquivOfSurjective f (surjective_bottomRowMod I h))
+  rw [Setoid.ker_def, GL2K1.rightRel_iff, Subtype.ext_iff]
 
 /-- The right coset of a matrix maps to its bundled bottom row modulo `I`. -/
 @[simp]
@@ -392,24 +347,25 @@ cosets of `K₀(I)` with the points of `ℙ¹(A ⧸ I)`, the unimodular rows up 
 noncomputable def GL2K0.rightCosetEquiv (h : HasStableRangeLE (A ⧸ I) 1) :
     Quotient (QuotientGroup.rightRel (GL2K0 I)) ≃
       MulAction.orbitRel.Quotient (A ⧸ I)ˣ
+        (TauCeti.Module.unimodularSubMulAction (A ⧸ I) (Fin 2 → A ⧸ I)) := by
+  let f (g : GL (Fin 2) A) :
+      MulAction.orbitRel.Quotient (A ⧸ I)ˣ
         (TauCeti.Module.unimodularSubMulAction (A ⧸ I) (Fin 2 → A ⧸ I)) :=
-  Equiv.ofBijective
-    (Quotient.map (fun g ↦ ⟨bottomRowMod I g,
-        TauCeti.Module.mem_unimodularSubMulAction.mpr (isUnimodular_bottomRowMod I g)⟩)
-      fun _ _ h ↦ by
-        obtain ⟨u, hu⟩ := GL2K0.rightRel_iff.mp h
-        exact MulAction.orbitRel_apply.mpr ⟨u⁻¹, Subtype.ext (by simp [← hu])⟩)
-    ⟨by
-      rintro ⟨g⟩ ⟨g'⟩ h
-      obtain ⟨u, hu⟩ := MulAction.orbitRel_apply.mp (Quotient.exact h)
-      have hu' : u • bottomRowMod I g' = bottomRowMod I g := congrArg Subtype.val hu
-      exact Quotient.sound (GL2K0.rightRel_iff.mpr ⟨u⁻¹, by rw [← hu', inv_smul_smul]⟩),
-    by
-      rintro ⟨v⟩
-      obtain ⟨g, -, hg⟩ :=
-        exists_bottomRowMod_eq I h (TauCeti.Module.mem_unimodularSubMulAction.mp v.property)
-      exact ⟨Quotient.mk _ g, congrArg (Quotient.mk _) (Subtype.ext hg)⟩⟩
+    Quotient.mk _ ⟨bottomRowMod I g,
+      TauCeti.Module.mem_unimodularSubMulAction.mpr (isUnimodular_bottomRowMod I g)⟩
+  refine (Quotient.congrRight (r' := Setoid.ker f) fun g g' ↦ ?_).trans
+    (Setoid.quotientKerEquivOfSurjective f ?_)
+  · rw [Setoid.ker_def, GL2K0.rightRel_iff]
+    have horbit : f g' = f g ↔ ∃ u : (A ⧸ I)ˣ, u • bottomRowMod I g = bottomRowMod I g' :=
+      (Quotient.eq.trans MulAction.orbitRel_apply).trans (exists_congr fun _ ↦ Subtype.ext_iff)
+    exact horbit.symm.trans eq_comm
+  · rintro ⟨v⟩
+    obtain ⟨g, hg⟩ := surjective_bottomRowMod I h
+      ⟨v.val, TauCeti.Module.mem_unimodularSubMulAction.mp v.property⟩
+    have hrow : bottomRowMod I g = v.val := congrArg Subtype.val hg
+    exact ⟨g, congrArg (Quotient.mk _) (Subtype.ext hrow)⟩
 
+/-- A matrix's right coset maps to the unit orbit of its bottom row modulo `I`. -/
 @[simp]
 theorem GL2K0.rightCosetEquiv_mk (h : HasStableRangeLE (A ⧸ I) 1) (g : GL (Fin 2) A) :
     GL2K0.rightCosetEquiv I h (Quotient.mk _ g) =
@@ -426,106 +382,5 @@ theorem GL2K0.rightCosetEquiv_symm_eq_mk_iff (h : HasStableRangeLE (A ⧸ I) 1)
       ∃ u : (A ⧸ I)ˣ, u • v.val = bottomRowMod I g := by
   rw [Equiv.symm_apply_eq, GL2K0.rightCosetEquiv_mk, eq_comm, Quotient.eq, MulAction.orbitRel_apply]
   exact exists_congr fun _ ↦ Subtype.ext_iff
-
-/-! ### The indices over a local ring with finite quotient -/
-
-section IsLocalRing
-
-variable [IsLocalRing A]
-
-open _root_.IsLocalRing
-
-variable [Finite (A ⧸ I)] {I}
-
-/-- **The index of `K₁(I)`** over a local ring with finite quotient `A ⧸ I ≠ 0`:
-`q² · [GL₂(A) : K₁(I)] = #(A ⧸ I)² · (q² - 1)`, where `q` is the size of the residue field. -/
-theorem GL2K1.card_residueField_sq_mul_index (hI : I ≠ ⊤) :
-    Nat.card (ResidueField A) ^ 2 * (GL2K1 I).index =
-      Nat.card (A ⧸ I) ^ 2 * (Nat.card (ResidueField A) ^ 2 - 1) := by
-  have := isLocalRing_quotient hI
-  have hq := card_residueField_of_surjective (Ideal.Quotient.mk_surjective (I := I))
-  rw [Subgroup.index_eq_card,
-    ← Nat.card_congr (QuotientGroup.quotientRightRelEquivQuotientLeftRel _),
-    Nat.card_congr (GL2K1.rightCosetEquiv I (hasStableRangeLE_one_of_isLocalRing (A ⧸ I))), ← hq]
-  exact TauCeti.IsLocalRing.card_residueField_pow_mul_card_isUnimodular (A ⧸ I) (Fin 2)
-
-/-- **The index of `K₁(I)` in `K₀(I)`** over a local ring with finite quotient `A ⧸ I ≠ 0`:
-`q · [K₀(I) : K₁(I)] = #(A ⧸ I) · (q - 1)`, the number of units of `A ⧸ I` multiplied by `q`. -/
-theorem GL2K1.card_residueField_mul_relIndex (hI : I ≠ ⊤) :
-    Nat.card (ResidueField A) * (GL2K1 I).relIndex (GL2K0 I) =
-      Nat.card (A ⧸ I) * (Nat.card (ResidueField A) - 1) := by
-  have := isLocalRing_quotient hI
-  have hq := card_residueField_of_surjective (Ideal.Quotient.mk_surjective (I := I))
-  rw [GL2K1.relIndex_GL2K0_eq_card_units, ← hq]
-  exact TauCeti.IsLocalRing.card_residueField_mul_card_units (A ⧸ I)
-
-/-- **The index of `K₀(I)`** over a local ring with finite quotient `A ⧸ I ≠ 0`:
-`q · [GL₂(A) : K₀(I)] = #(A ⧸ I) · (q + 1)`, where `q` is the size of the residue field. -/
-theorem GL2K0.card_residueField_mul_index (hI : I ≠ ⊤) :
-    Nat.card (ResidueField A) * (GL2K0 I).index =
-      Nat.card (A ⧸ I) * (Nat.card (ResidueField A) + 1) := by
-  have := isLocalRing_quotient hI
-  have hq := card_residueField_of_surjective (Ideal.Quotient.mk_surjective (I := I))
-  have : Finite (ResidueField (A ⧸ I)) := Finite.of_surjective _ residue_surjective
-  have hq2 : 2 ≤ Nat.card (ResidueField A) := hq ▸ Finite.one_lt_card
-  have hR : 0 < Nat.card (A ⧸ I) := Nat.card_pos
-  have h1 := GL2K1.card_residueField_sq_mul_index hI
-  have h2 := GL2K1.card_residueField_mul_relIndex hI
-  rw [← Subgroup.relIndex_mul_index (GL2K1.le_GL2K0 I)] at h1
-  set q := Nat.card (ResidueField A)
-  -- Multiply the claim by `#(A ⧸ I) · (q - 1) = q · [K₀(I) : K₁(I)]` and compare with `h1`.
-  refine Nat.eq_of_mul_eq_mul_right (Nat.mul_pos hR (by omega) : 0 < Nat.card (A ⧸ I) * (q - 1)) ?_
-  have hsq : q ^ 2 - 1 = (q + 1) * (q - 1) := by simpa using Nat.sq_sub_sq q 1
-  calc q * (GL2K0 I).index * (Nat.card (A ⧸ I) * (q - 1))
-      = q ^ 2 * ((GL2K1 I).relIndex (GL2K0 I) * (GL2K0 I).index) := by rw [← h2]; ring
-    _ = Nat.card (A ⧸ I) * (q + 1) * (Nat.card (A ⧸ I) * (q - 1)) := by rw [h1, hsq]; ring
-
-end IsLocalRing
-
-/-! ### The levels `K₀(𝔭ᵉ)` and `K₁(𝔭ᵉ)` of a discrete valuation ring -/
-
-section IsDiscreteValuationRing
-
-open _root_.IsLocalRing
-
-variable [IsDomain A] [IsDiscreteValuationRing A] [Finite (ResidueField A)] {e : ℕ}
-
-/-- Cancelling `q > 0` from `q · x = qᵉ · c` with `e ≥ 1`: the step shared by the three indices at
-`𝔭ᵉ`, where `#(A ⧸ 𝔭ᵉ) = qᵉ`. -/
-private theorem eq_pow_sub_one_mul_of_mul_eq {q x c : ℕ} (hq : 0 < q) (he : e ≠ 0)
-    (h : q * x = q ^ e * c) : x = q ^ (e - 1) * c := by
-  refine Nat.eq_of_mul_eq_mul_left hq ?_
-  rw [h, ← mul_assoc, ← pow_succ', Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr he)]
-
-/-- **`[GL₂(A) : K₀(𝔭ᵉ)] = qᵉ⁻¹ (q + 1)`** for a discrete valuation ring with finite residue field
-of size `q` and `e ≥ 1`. -/
-theorem GL2K0.index_maximalIdeal_pow (he : e ≠ 0) :
-    (GL2K0 (maximalIdeal A ^ e)).index =
-      Nat.card (ResidueField A) ^ (e - 1) * (Nat.card (ResidueField A) + 1) := by
-  have h := GL2K0.card_residueField_mul_index (IsLocalRing.maximalIdeal_pow_ne_top (R := A) he)
-  rw [TauCeti.IsDiscreteValuationRing.natCard_quotient_maximalIdeal_pow] at h
-  exact eq_pow_sub_one_mul_of_mul_eq Nat.card_pos he h
-
-/-- **`[GL₂(A) : K₁(𝔭ᵉ)] = q²ᵉ⁻² (q² - 1)`** for a discrete valuation ring with finite residue
-field of size `q` and `e ≥ 1`. -/
-theorem GL2K1.index_maximalIdeal_pow (he : e ≠ 0) :
-    (GL2K1 (maximalIdeal A ^ e)).index =
-      Nat.card (ResidueField A) ^ (2 * e - 2) * (Nat.card (ResidueField A) ^ 2 - 1) := by
-  have h := GL2K1.card_residueField_sq_mul_index (IsLocalRing.maximalIdeal_pow_ne_top (R := A) he)
-  rw [TauCeti.IsDiscreteValuationRing.natCard_quotient_maximalIdeal_pow, ← pow_mul, mul_comm e,
-    pow_mul] at h
-  rw [show 2 * e - 2 = 2 * (e - 1) by omega, pow_mul]
-  exact eq_pow_sub_one_mul_of_mul_eq (pow_pos Nat.card_pos 2) he h
-
-/-- **`[K₀(𝔭ᵉ) : K₁(𝔭ᵉ)] = qᵉ⁻¹ (q - 1)`**, the number of units of `A ⧸ 𝔭ᵉ`, for a discrete
-valuation ring with finite residue field of size `q` and `e ≥ 1`. -/
-theorem GL2K1.relIndex_maximalIdeal_pow (he : e ≠ 0) :
-    (GL2K1 (maximalIdeal A ^ e)).relIndex (GL2K0 (maximalIdeal A ^ e)) =
-      Nat.card (ResidueField A) ^ (e - 1) * (Nat.card (ResidueField A) - 1) := by
-  have h := GL2K1.card_residueField_mul_relIndex (IsLocalRing.maximalIdeal_pow_ne_top (R := A) he)
-  rw [TauCeti.IsDiscreteValuationRing.natCard_quotient_maximalIdeal_pow] at h
-  exact eq_pow_sub_one_mul_of_mul_eq Nat.card_pos he h
-
-end IsDiscreteValuationRing
 
 end TauCeti

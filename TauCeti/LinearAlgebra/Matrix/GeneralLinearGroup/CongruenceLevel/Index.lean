@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CongruenceLevel
 import TauCeti.Data.Fin.VecNotation
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 import TauCeti.LinearAlgebra.Unimodular.Card
 import TauCeti.RingTheory.StableRange.Commutative
 
@@ -75,6 +76,22 @@ theorem GL2K0.index_eq_card :
       Nat.card_congr (GL2K0.rightCosetEquiv I (hasStableRangeLE_one_of_finite_maximalSpectrum _))]
   · have := Module.infinite_orbitQuotient_unimodular_fin_two (A ⧸ I)
     rw [index_GL2K0_eq_zero I, Nat.card_eq_zero_of_infinite]
+
+/-- The level `K₁(I)` has finite index exactly when `A ⧸ I` is finite. -/
+theorem GL2K1.finiteIndex_iff : (GL2K1 I).FiniteIndex ↔ Finite (A ⧸ I) := by
+  cases finite_or_infinite (A ⧸ I)
+  · let e := GL2K1.rightCosetEquiv I (hasStableRangeLE_one_of_finite_maximalSpectrum _)
+    exact ⟨fun _ ↦ inferInstance, fun _ ↦ Subgroup.finiteIndex_iff_finite_quotient.mpr
+      (Finite.of_equiv _ (e.symm.trans (QuotientGroup.quotientRightRelEquivQuotientLeftRel _)))⟩
+  · rw [Subgroup.finiteIndex_iff, index_GL2K1_eq_zero I]
+    simp [Infinite.not_finite]
+
+/-- The level `K₀(I)` has finite index exactly when `A ⧸ I` is finite. -/
+theorem GL2K0.finiteIndex_iff : (GL2K0 I).FiniteIndex ↔ Finite (A ⧸ I) := by
+  refine ⟨fun h ↦ not_infinite_iff_finite.mp fun hI ↦ h.index_ne_zero (index_GL2K0_eq_zero I),
+    fun h ↦ ?_⟩
+  have := (GL2K1.finiteIndex_iff I).mpr h
+  exact Subgroup.finiteIndex_of_le (GL2K1.le_GL2K0 I)
 
 /-- The index of `K₁(I)` is the product of the factor indices under a finite product decomposition
 of `A ⧸ I`. If the quotient ring is infinite, some factor is infinite and both sides are zero. -/
