@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Preadditive.Projectivization
+public import TauCeti.CategoryTheory.Preadditive.Projectivization.Basic
 import Mathlib.Algebra.Category.ModuleCat.Injective
 import Mathlib.CategoryTheory.Preadditive.Yoneda.Limits
 import TauCeti.Algebra.Module.Injective.SelfInjective

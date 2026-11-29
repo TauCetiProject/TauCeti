@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Injective
-public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.Algebra.Category.FGModuleCat.Generator.Basic
 
 import Mathlib.RingTheory.Finiteness.Small
@@ -19,6 +18,7 @@ import TauCeti.RingTheory.Artinian.FiniteLength
 import TauCeti.RingTheory.Artinian.Subalgebra
 import TauCeti.RingTheory.MatlisDuality.ArtinAlgebra
 import TauCeti.RingTheory.MatlisDuality.Cogenerator
+import TauCeti.RingTheory.SimpleModule.InjectiveProjective
 
 /-!
 # Coseparators and injective modules over their endomorphism rings
@@ -135,30 +135,21 @@ theorem isSemisimpleRing_of_selfInjective_moduleEnd {A : Type v} [Ring A] [Small
   have hEnd : Module.Injective (End M) (End M) :=
     Module.Injective.of_ringEquiv e e.toSemilinearEquiv
   let eA := Shrink.linearEquiv.{w} A A
-  refine sSup_simples_eq_top_iff_isSemisimpleModule.mp ?_
-  -- A maximal left ideal containing the sum of the simple submodules cannot have a complement.
-  let S := sSup { N : Submodule A A | IsSimpleModule A N }
-  rcases eq_top_or_exists_le_coatom S with hS | ⟨I, hI, hSI⟩
-  · exact hS
-  exfalso
-  have hmax : Ideal.IsMaximal I := Ideal.isMaximal_def.mpr hI
+  refine isSemisimpleRing_of_forall_isMaximal_projective_quotient fun I hmax ↦ ?_
   -- Bring the quotient map into the module universe of `M` before applying projectivization.
   let eQ := Shrink.linearEquiv.{w} A (A ⧸ I)
   let q := eQ.symm.toLinearMap ∘ₗ I.mkQ ∘ₗ eA.toLinearMap
   let f := FGModuleCat.ofHom q
-  have hf : Function.Surjective q := eQ.symm.surjective.comp (I.mkQ_surjective.comp eA.surjective)
-  have : Epi f := (ModuleCat.isFG A).ι.epi_of_epi_map ((ModuleCat.epi_iff_surjective _).2 hf)
+  have hf : Function.Surjective (FGModuleCat.ofHom q).hom.hom := by
+    rw [FGModuleCat.hom_hom_ofHom]
+    exact eQ.symm.surjective.comp (I.mkQ_surjective.comp eA.surjective)
+  have : Epi f := ConcreteCategory.epi_of_surjective f hf
   have := isSplitEpi_of_selfInjective_end hA (hM I hmax) hEnd f
   let s := (section_ f).hom.hom
   have hs : q.comp s = LinearMap.id := by
     simpa only [s, f, FGModuleCat.hom_hom_comp, FGModuleCat.hom_hom_ofHom, FGModuleCat.hom_hom_id]
       using congrArg (fun g ↦ g.hom.hom) (IsSplitEpi.id f)
   have : Module.Projective A (Shrink.{w} (A ⧸ I)) := Module.Projective.of_split s q hs
-  have : Module.Projective A (A ⧸ I) := Module.Projective.of_shrink.{w}
-  obtain ⟨N, hIN⟩ := I.isComplemented_of_projective_quotient
-  have hN : IsSimpleModule A N :=
-    isSimpleModule_iff_isAtom.mpr (hIN.symm.isAtom_iff_isCoatom.mpr hI)
-  have hNI : N ≤ I := (le_sSup hN : N ≤ S).trans hSI
-  exact hI.ne_top ((sup_eq_left.mpr hNI).symm.trans hIN.sup_eq_top)
+  exact Module.Projective.of_shrink.{w}
 
 end TauCeti

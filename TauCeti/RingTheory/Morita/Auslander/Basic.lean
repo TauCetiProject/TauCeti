@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.DominantDimension
 
 import Mathlib.RingTheory.HopkinsLevitzki
 import TauCeti.Algebra.Category.FGModuleCat.End
-import TauCeti.Algebra.Category.FGModuleCat.Generator.Basic
 import TauCeti.Algebra.Category.FGModuleCat.Generator.Endomorphism
 import TauCeti.Algebra.Category.ModuleCat.Algebra
 import TauCeti.CategoryTheory.Preadditive.Projectivization.GlobalDimension
@@ -130,8 +129,11 @@ theorem isAuslanderAlgebra_end (R : Type u) [CommRing R] [IsArtinianRing R] {A :
   isAuslanderAlgebra_iff.2 ⟨hM.globalDimension_moduleEnd_le_two R,
     two_le_dominantDimension_end R M hM.isGeneratorCogenerator⟩
 
-/-- **Auslander, Reiten and Smalø, Proposition VI.5.4(a).** The endomorphism ring of an additive
-generator of a nonsemisimple Artin algebra has global dimension two and dominant dimension two. -/
+/-- **Both dimensions of a nonsemisimple Auslander algebra are two**, after Auslander, Reiten and
+Smalø, Proposition VI.5.4(a). For an additive generator `M` of `mod A`, with `A` a nonsemisimple
+Artin algebra, the ring `Module.End A M` has global dimension two and dominant dimension two. This
+is the formulation for left modules over `Module.End A M`; the cited proposition is stated for
+the opposite ring of this endomorphism ring. -/
 theorem IsAdditiveGenerator.globalDimension_moduleEnd_eq_two_and_dominantDimension_moduleEnd_eq_two
     (R : Type u) [CommRing R] [IsArtinianRing R] {A : Type v} [Ring A] [Algebra R A]
     [Module.Finite R A] [Small.{w} A] {M : FGModuleCat.{w} A} (hM : IsAdditiveGenerator M)
