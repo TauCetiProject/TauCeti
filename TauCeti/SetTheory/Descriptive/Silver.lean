@@ -8,7 +8,6 @@ module
 public import TauCeti.SetTheory.Descriptive.Antichain
 public import TauCeti.SetTheory.Descriptive.BorelReducibility
 public import TauCeti.SetTheory.Descriptive.GSGraph
-import TauCeti.Data.Set.Countable
 import TauCeti.SetTheory.Descriptive.GZeroDichotomy
 import TauCeti.Topology.MetricSpace.Polish.Pi
 import TauCeti.Topology.Baire.KuratowskiUlam
@@ -213,7 +212,8 @@ theorem borelReducible_bot_iff_not_countable_quotient [MeasurableSpace X] [Stand
   refine ⟨fun h hc => ?_, fun hc => ?_⟩
   · -- A reduction of equality is injective on classes, so Cantor space would be countable.
     obtain ⟨g, -, hg⟩ := h.exists_measurable_injective_quotient
-    exact not_countable (hg.comp quotientBotEquiv.symm.injective).countable
+    have := mk_le_aleph0_iff.2 (hg.comp quotientBotEquiv.symm.injective).countable
+    exact (by simpa using aleph0_lt_continuum : ℵ₀ < #(ℕ → Bool)).not_ge this
   · let := upgradeStandardBorel X
     exact ((silver_dichotomy E hE).resolve_left hc).borelReducible_bot
 

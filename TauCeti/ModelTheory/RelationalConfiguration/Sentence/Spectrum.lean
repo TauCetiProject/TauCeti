@@ -78,7 +78,8 @@ theorem not_hasCantorAntichainOn_of_forall_countable_image_sentenceTheory
   obtain ⟨θ, hθ⟩ := exists_sentenceTheory_apply_eq hf_cont.measurable hf_ne
   have huniv : (univ : Set (ℕ → Bool)).Countable :=
     (h θ).mono (by rintro x -; exact ⟨f x, hfC x, hθ x⟩)
-  exact Set.not_countable_univ huniv
+  exact (by simpa using aleph0_lt_continuum : ℵ₀ < #(ℕ → Bool)).not_ge
+    (mk_le_aleph0_iff.2 (countable_univ_iff.1 huniv))
 
 /-- If every countable sequence of `L_{ω₁ω}` sentences realizes only countably many truth sequences
 on `C`, then `C` is thin for isomorphism. No measurability or invariance of `C` is required. -/
@@ -200,19 +201,10 @@ theorem isThinOn_of_sentence_splits [∀ n, Countable (L.Relations n)] [Countabl
       (Quotient.mk (isoSetoid L V) '' (C ∩ modelsOf θ)).Countable ∨
         (Quotient.mk (isoSetoid L V) '' (C \ modelsOf θ)).Countable) :
     (isoSetoid L V).IsThinOn C := by
-  let classOf : C → Quotient (isoSetoid L V) := Quotient.mk (isoSetoid L V) ∘ Subtype.val
-  refine isThinOn_of_splits_along classOf
+  refine isThinOn_of_splits_along (C.domRestrict (Quotient.mk (isoSetoid L V)))
     (fun c d hcd φ => (isomorphismInvariant_modelsOf φ).mem_iff (Quotient.exact hcd)) fun θ => ?_
-  have hpos : classOf '' {c : C | c.val ∈ modelsOf θ} =
-      Quotient.mk (isoSetoid L V) '' (C ∩ modelsOf θ) := by
-    simp only [classOf, Set.image_comp]
-    exact congrArg _ (Subtype.image_preimage_val C (modelsOf θ))
-  have hneg : classOf '' {c : C | c.val ∉ modelsOf θ} =
-      Quotient.mk (isoSetoid L V) '' (C \ modelsOf θ) := by
-    simp only [classOf, Set.image_comp, Set.sdiff_eq]
-    exact congrArg _ (Subtype.image_preimage_val C (modelsOf θ)ᶜ)
-  rw [hpos, hneg]
-  exact hsplit θ
+  simpa only [← Set.mem_compl_iff, ← Set.preimage_ofPred_eq (f := Subtype.val), Set.ofPred_mem_eq,
+    Set.image_domRestrict, Set.inter_comm _ C, ← Set.sdiff_eq] using hsplit θ
 
 /-- **Single-sentence `φ ⊓ θ` / `φ ⊓ θ.not` cuts force thinness.** On a countable carrier `V` in a
 countable relational vocabulary, if for every `L_{ω₁ω}` sentence `θ` either `φ ⊓ θ` or `φ ⊓ θ.not`

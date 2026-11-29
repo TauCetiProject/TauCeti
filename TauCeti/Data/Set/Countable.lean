@@ -39,8 +39,6 @@ values of countably many sentences.
 * `TauCeti.constant_off_countable_of_splits`: on a nonempty type, such a map is constant off a
   countable set; `TauCeti.constant_off_countable_of_separating_splits` is the case of a map whose
   values are separated by countably many tests.
-* `Pi.instUncountable`: a dependent product of nontrivial types over an infinite index type is
-  uncountable.
 
 ## References
 
@@ -98,24 +96,6 @@ theorem Function.Injective.exists_injOn_comp_eq_inl {α β : Type*} {g : α → 
   · simp only [Function.extend_apply' _ _ _ hy', Function.extend_apply' _ _ _ hz',
       Function.comp_apply, Sum.inr.injEq] at hyz
     exact he (hy.resolve_left hy') (hz.resolve_left hz') hyz
-
-/-- A dependent product of nontrivial types over an infinite index type is uncountable. -/
-instance Pi.instUncountable {α : Type u} {π : α → Type v} [Infinite α]
-    [∀ a, Nontrivial (π a)] : Uncountable (∀ a, π a) := by
-  classical
-  refine uncountable_iff_forall_not_surjective.2 fun f hf => ?_
-  let e := Infinite.natEmbedding α
-  let g : ∀ a, π a := fun a =>
-    if h : ∃ n, e n = a then Classical.choose (exists_ne (f h.choose a))
-    else Classical.arbitrary (π a)
-  obtain ⟨n, hn⟩ := hf g
-  have hne : g (e n) ≠ f n (e n) := by
-    dsimp [g]
-    split_ifs with h
-    · rw [e.injective h.choose_spec]
-      exact Classical.choose_spec (exists_ne (f n (e n)))
-    · exact absurd ⟨n, rfl⟩ h
-  exact hne (congrFun hn (e n)).symm
 
 namespace TauCeti
 
