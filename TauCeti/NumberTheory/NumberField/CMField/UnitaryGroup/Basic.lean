@@ -287,6 +287,52 @@ theorem mem_integralAdelicUnitaryGroup_iff_forall_place {g : finiteAdelicUnitary
   · exact mem_integralAdelicUnitaryGroup_iff.2 fun i j ↦
       FiniteAdeleRing.mem_integralAdeles.2 fun w ↦ (h w).1 i j
 
+namespace integralAdelicUnitaryGroup
+
+open finiteAdelicUnitaryGroup
+
+variable (E ι) in
+/-- The **integral component** `K₀ → GL_n(𝒪_w)` at a finite place `w`: the component `g_w` of
+`g ∈ K₀`, which lies in `GL_n(𝒪_w)` (`mem_integralAdelicUnitaryGroup_iff_forall_place`). -/
+def integralProj (w : HeightOneSpectrum (𝓞 E)) :
+    integralAdelicUnitaryGroup E ι →* GL ι (w.adicCompletionIntegers E) :=
+  (MonoidHom.ofInjective (GeneralLinearGroup.map_injective (n := ι)
+      (f := (w.adicCompletionIntegers E).subtype) Subtype.val_injective)).symm.toMonoidHom.comp
+    (((proj E ι w).comp (integralAdelicUnitaryGroup E ι).subtype).codRestrict _ fun g ↦
+      mem_integralAdelicUnitaryGroup_iff_forall_place.1 g.property w)
+
+/-- The integral component of `g ∈ K₀` at `w`, read in `GL_n(E_w)`, is the component `g_w`. -/
+@[simp]
+theorem map_subtype_integralProj (w : HeightOneSpectrum (𝓞 E))
+    (g : integralAdelicUnitaryGroup E ι) :
+    GeneralLinearGroup.map (w.adicCompletionIntegers E).subtype (integralProj E ι w g) =
+      proj E ι w g := by
+  rw [integralProj, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    MonoidHom.apply_ofInjective_symm]
+  -- The value of `MonoidHom.codRestrict` is by definition the value of the restricted map.
+  rfl
+
+/-- The integral component of `g ∈ K₀` at `w` is the unique `k ∈ GL_n(𝒪_w)` whose image in
+`GL_n(E_w)` is the component `g_w`. -/
+theorem integralProj_eq_iff {w : HeightOneSpectrum (𝓞 E)} {g : integralAdelicUnitaryGroup E ι}
+    {k : GL ι (w.adicCompletionIntegers E)} :
+    integralProj E ι w g = k ↔
+      proj E ι w g = GeneralLinearGroup.map (w.adicCompletionIntegers E).subtype k := by
+  rw [← map_subtype_integralProj,
+    (GeneralLinearGroup.map_injective Subtype.val_injective).eq_iff, eq_comm]
+
+/-- The entries of the integral component of `g ∈ K₀` at `w` are the entries of `g` at `w`. -/
+@[simp]
+theorem coe_integralProj_apply (w : HeightOneSpectrum (𝓞 E))
+    (g : integralAdelicUnitaryGroup E ι) (i j : ι) :
+    ((integralProj E ι w g : Matrix ι ι (w.adicCompletionIntegers E)) i j :
+        w.adicCompletion E) =
+      (((g : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) i j w := by
+  rw [← proj_apply, ← map_subtype_integralProj, GeneralLinearGroup.map_apply,
+    ValuationSubring.coe_subtype]
+
+end integralAdelicUnitaryGroup
+
 /-- The inclusion `integralGL : GL_n(Ô) → GL_n(𝔸_f)` commutes with conjugate transposition. -/
 theorem integralGL_star (h : GL ι (FiniteAdeleRing.integralAdeles (𝓞 E) E)) :
     FiniteAdeleRing.integralGL E ι (star h) = star (FiniteAdeleRing.integralGL E ι h) :=

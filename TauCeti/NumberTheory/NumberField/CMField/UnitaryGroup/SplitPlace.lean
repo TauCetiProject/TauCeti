@@ -221,6 +221,13 @@ theorem commute_ofSplitPlace {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace 
   · obtain ⟨hu, hu'⟩ : u ≠ w ∧ u ≠ w.conjPlace := by simpa [not_or] using hu
     rw [proj_ofSplitPlace_of_ne hw hu hu', one_mul, mul_one]
 
+/-- At a split place `w`, `ι_w` carries `GL_n(𝒪_w)` into `K₀`. -/
+theorem ofSplitPlace_map_subtype_mem_integralAdelicUnitaryGroup {w : HeightOneSpectrum (𝓞 E)}
+    (hw : w.conjPlace ≠ w) (k : GL ι (w.adicCompletionIntegers E)) :
+    ofSplitPlace E ι w hw (GeneralLinearGroup.map (w.adicCompletionIntegers E).subtype k) ∈
+      integralAdelicUnitaryGroup E ι :=
+  (ofSplitPlace_mem_integralAdelicUnitaryGroup_iff hw).2 ⟨k, rfl⟩
+
 end finiteAdelicUnitaryGroup
 
 end TauCeti
