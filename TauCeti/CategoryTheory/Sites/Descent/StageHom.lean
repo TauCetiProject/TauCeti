@@ -177,18 +177,20 @@ private theorem stageFiberDiagramIso_hom_app {C₁ J : Type*} [Category* C₁] [
     {D₁ : J ⥤ C₁ ⥤ Type w} (t : Cocone D₁) (a : J) {W : C₁ ⥤ Type w}
     (e : D₁.obj a ≅ W) (P : C₁ᵒᵖ ⥤ A) (d : (D₁.obj a).Elementsᵒᵖ) :
     (stageFiberDiagramIso t a e P).hom.app d = 𝟙 (P.obj (op d.unop.obj)) := by
-  unfold stageFiberDiagramIso
-  -- The inclusion and the two changes of weight all lie over the same source object.
-  -- Evaluate the composite before simplifying the three projection comparisons.
-  erw [Iso.trans_hom, NatTrans.comp_app, Iso.trans_hom, NatTrans.comp_app,
-    Iso.trans_hom, NatTrans.comp_app, Iso.trans_hom, NatTrans.comp_app,
-    Iso.trans_hom, NatTrans.comp_app]
-  erw [Iso.symm_hom, Iso.symm_hom, Functor.associator_inv_app,
-    whiskerInclusionComparison_hom_app,
-    whiskerWeightProjection_inv_app, whiskerOppositeElementsEquiv_inv_app]
   let X := P.obj (op d.unop.obj)
-  change (𝟙 X ≫ 𝟙 X ≫ 𝟙 X ≫ 𝟙 X ≫ 𝟙 X ≫ 𝟙 X) = 𝟙 X
-  simp
+  let inclusion : X ⟶ X :=
+    (Functor.isoWhiskerRight (ιCompOppositeGrothendieckComparison t a)
+      ((π t.pt).op ⋙ P)).hom.app d
+  let transport : X ⟶ X :=
+    (Functor.isoWhiskerRight (NatIso.op (t.ι.app a).mapElementsCompπIso).symm P).hom.app d
+  let reweight : X ⟶ X :=
+    (Functor.isoWhiskerRight (oppositeElementsEquivCompπIso e).symm P).hom.app d
+  have hInclusion : inclusion = 𝟙 X := whiskerInclusionComparison_hom_app t a P d
+  have hTransport : transport = 𝟙 X := whiskerWeightProjection_inv_app (t.ι.app a) P d
+  have hReweight : reweight = 𝟙 X := whiskerOppositeElementsEquiv_inv_app e P d
+  calc
+    _ = 𝟙 X ≫ inclusion ≫ 𝟙 X ≫ transport ≫ reweight ≫ 𝟙 X := rfl
+    _ = 𝟙 X := by simp only [hInclusion, hTransport, hReweight, Category.id_comp]
 
 /-- At one stage the presheaf diagram evaluates to the pointwise left Kan extension
 along that stage's base-change functor. -/
