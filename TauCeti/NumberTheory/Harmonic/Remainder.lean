@@ -42,7 +42,8 @@ the remainder is `-log X - γ` and is bounded by elementary inequalities for the
 * `TauCeti.harmonic_sub_log_sub_eulerMascheroniConstant_le`: `R₁(n) ≤ 1 / (2n)`.
 * `TauCeti.one_div_two_mul_add_le_harmonic_sub_log_sub_eulerMascheroniConstant`:
   `1 / (2n + 2/5) ≤ R₁(n)` for `n ≥ 1`.
-* `TauCeti.harmonic_sub_eulerMascheroniConstant_le_log`: `Hₙ - γ ≤ (1/2) log (n² + n + 1/2)`.
+* `TauCeti.harmonic_sub_eulerMascheroniConstant_le_log_div_two`:
+  `Hₙ - γ ≤ (1/2) log (n² + n + 1/2)`.
 * `TauCeti.eulerMascheroniConstant_gt_d5`: `0.57721 < γ`.
 * `TauCeti.harmonicRemainder_le`: `R₁(X) ≤ 1 / (2X)` for every real `X > 0`.
 * `TauCeti.abs_harmonicRemainder_le`: `|R₁(X)| ≤ 6 / (11 X)` for every real `X ≥ 1`.
@@ -151,10 +152,27 @@ theorem harmonic_sub_log_sub_eulerMascheroniConstant_le (n : ℕ) :
     rw [he]
     linarith
 
+/-- The quadratic quotient in the harmonic successor step is bounded by `exp (2 / t)` for
+`t ≥ 0`, using the cubic Taylor polynomial. -/
+private theorem harmonic_log_step_quotient_le_exp {t : ℝ} (ht : 0 ≤ t) :
+    (t ^ 2 + t + 1 / 2) / (t ^ 2 - t + 1 / 2) ≤ exp (2 / t) := by
+  rcases ht.eq_or_lt with rfl | ht
+  · norm_num
+  have ha : 0 < t ^ 2 - t + 1 / 2 := by nlinarith [sq_nonneg (t - 1 / 2)]
+  have hTaylor : 1 + 2 / t + (2 / t) ^ 2 / 2 + (2 / t) ^ 3 / 6 ≤ exp (2 / t) := by
+    convert sum_le_exp_of_nonneg (by positivity : 0 ≤ 2 / t) 4 using 1
+    norm_num [Finset.sum_range_succ, Nat.factorial]
+  refine (div_le_iff₀ ha).2 (le_trans ?_ (mul_le_mul_of_nonneg_right hTaylor ha.le))
+  have hdiff : (1 + 2 / t + (2 / t) ^ 2 / 2 + (2 / t) ^ 3 / 6) * (t ^ 2 - t + 1 / 2) -
+      (t ^ 2 + t + 1 / 2) = (t ^ 2 - t + 2) / (3 * t ^ 3) := by field
+  have hnonneg := div_nonneg (by linarith : 0 ≤ t ^ 2 - t + 2)
+    (by positivity : 0 ≤ 3 * t ^ 3)
+  linarith
+
 /-- A logarithmic upper bound for the harmonic numbers:
 `Hₙ - γ ≤ (1/2) log (n² + n + 1/2)`. This form controls the maximum of the smooth remainder
 in the fractional-part version of Dirichlet's hyperbola identity. -/
-theorem harmonic_sub_eulerMascheroniConstant_le_log (n : ℕ) :
+theorem harmonic_sub_eulerMascheroniConstant_le_log_div_two (n : ℕ) :
     (harmonic n : ℝ) - eulerMascheroniConstant ≤ log ((n : ℝ) ^ 2 + n + 1 / 2) / 2 := by
   let f (k : ℕ) := (harmonic k : ℝ) - log ((k : ℝ) ^ 2 + k + 1 / 2) / 2
   have hlim : Tendsto f atTop (𝓝 eulerMascheroniConstant) := by
@@ -179,24 +197,13 @@ theorem harmonic_sub_eulerMascheroniConstant_le_log (n : ℕ) :
     have ht : 0 < t := Nat.cast_add_one_pos k
     have ha : 0 < t ^ 2 - t + 1 / 2 := by nlinarith [sq_nonneg (t - 1 / 2)]
     have hb : 0 < t ^ 2 + t + 1 / 2 := by positivity
-    have hTaylor : 1 + 2 / t + (2 / t) ^ 2 / 2 + (2 / t) ^ 3 / 6 ≤ exp (2 / t) := by
-      simpa only [Finset.sum_range_succ, Finset.sum_range_zero, pow_zero, pow_one, Nat.factorial,
-        Nat.succ_eq_add_one, Nat.reduceAdd, Nat.reduceMul, Nat.cast_ofNat, Nat.cast_one, div_one,
-        zero_add] using sum_le_exp_of_nonneg (div_nonneg (by norm_num) ht.le) 4
-    have hquot : (t ^ 2 + t + 1 / 2) / (t ^ 2 - t + 1 / 2) ≤ exp (2 / t) := by
-      refine (div_le_iff₀ ha).2 (le_trans ?_ (mul_le_mul_of_nonneg_right hTaylor ha.le))
-      have he : (1 + 2 / t + (2 / t) ^ 2 / 2 + (2 / t) ^ 3 / 6) * (t ^ 2 - t + 1 / 2) -
-          (t ^ 2 + t + 1 / 2) = (t ^ 2 - t + 2) / (3 * t ^ 3) := by field
-      have hnonneg := div_nonneg (by linarith : 0 ≤ t ^ 2 - t + 2)
-        (by positivity : 0 ≤ 3 * t ^ 3)
-      linarith
-    have hlog := (log_le_iff_le_exp (div_pos hb ha)).2 hquot
+    have hlog := (log_le_iff_le_exp (div_pos hb ha)).2 (harmonic_log_step_quotient_le_exp ht.le)
     have ha' : t ^ 2 - t + 1 / 2 = (k : ℝ) ^ 2 + k + 1 / 2 := by dsimp [t]; ring
     rw [log_div hb.ne' ha.ne', ha'] at hlog
     have hstep : f (k + 1) - f k =
         t⁻¹ - (log (t ^ 2 + t + 1 / 2) - log ((k : ℝ) ^ 2 + k + 1 / 2)) / 2 := by
-      simp only [f, t, harmonic_succ, Rat.cast_add, Rat.cast_inv, Rat.cast_natCast, Nat.cast_add,
-        Nat.cast_one]
+      simp only [f, t, harmonic_succ]
+      push_cast
       ring
     grind
   have hn : (harmonic n : ℝ) - log ((n : ℝ) ^ 2 + n + 1 / 2) / 2 ≤

@@ -32,6 +32,8 @@ the harmonic sum `∑_{a ≤ M} 1 / a` is `log M + γ` up to `1 / (2M)`
 
 ## Main results
 
+* `TauCeti.divisorSummatory` and `TauCeti.divisorError`: the inclusive divisor sum and
+  its difference from the Dirichlet main term.
 * `TauCeti.sum_Ioc_sigma_zero_add_sqrt_sq`: the hyperbola identity
   `∑_{n ≤ N} τ(n) + ⌊√N⌋² = 2 ∑_{a ≤ ⌊√N⌋} ⌊N / a⌋`, and
   `TauCeti.sum_Ioc_sigma_zero_natFloor_add_sq`, the same with a real cutoff.
@@ -51,6 +53,21 @@ open Finset Real
 open scoped ArithmeticFunction.sigma
 
 namespace TauCeti
+
+/-- The inclusive sum `∑_{1 ≤ n ≤ x} τ(n)` at a real cutoff. -/
+noncomputable def divisorSummatory (x : ℝ) : ℝ := ∑ n ∈ Ioc 0 ⌊x⌋₊, (σ 0 n : ℝ)
+
+/-- The divisor summatory function is the sum of `σ 0` over the positive naturals up to `⌊x⌋₊`. -/
+theorem divisorSummatory_def (x : ℝ) :
+    divisorSummatory x = ∑ n ∈ Ioc 0 ⌊x⌋₊, (σ 0 n : ℝ) := (rfl)
+
+/-- The Dirichlet divisor remainder `Δ(x) = D(x) - x (log x + 2γ - 1)`. -/
+noncomputable def divisorError (x : ℝ) : ℝ :=
+  divisorSummatory x - x * (log x + (2 * eulerMascheroniConstant - 1))
+
+/-- The divisor remainder is the inclusive divisor sum minus the Dirichlet main term. -/
+theorem divisorError_def (x : ℝ) :
+    divisorError x = divisorSummatory x - x * (log x + (2 * eulerMascheroniConstant - 1)) := (rfl)
 
 /-- For `a` above `√N`, the multiples `a b ≤ N` have `b ≤ √N`, so they are counted by `N / a`. -/
 private theorem card_filter_mul_le_of_sqrt_lt {N a : ℕ} (ha : N.sqrt < a) :

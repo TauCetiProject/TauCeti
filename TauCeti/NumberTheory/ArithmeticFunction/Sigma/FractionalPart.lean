@@ -7,24 +7,21 @@ module
 
 public import Mathlib.NumberTheory.ZetaValues
 public import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Average
-import Mathlib.Analysis.Convex.Jensen
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import TauCeti.NumberTheory.Harmonic.Basic
 
 /-!
 # The fractional-part form of the Dirichlet divisor remainder
 
-`TauCeti.abs_sum_Ioc_sigma_zero_sub_add_bernoulliFun_le` expresses the divisor remainder
-`Δ(x)` as `-2 ∑_{n ≤ √x} B₁({x / n})` with absolute error at most `1/2` for `x ≥ 0`.
-The exact formula `TauCeti.sum_Ioc_sigma_zero_sub_add_bernoulliFun_eq` identifies the smooth
-error term in terms of the harmonic number at `⌊√x⌋`. It uses
-`TauCeti.sum_Ioc_sigma_zero_natFloor_add_sq` and `bernoulliFun_one`. The bound then uses
-`TauCeti.harmonic_sub_eulerMascheroniConstant_le_log` and Mathlib's convexity of
-`x ↦ x log x` (`Real.convexOn_mul_log`).
+`TauCeti.abs_divisorError_add_two_mul_sum_bernoulliFun_le` reduces bounds on `Δ(x)` for `x ≥ 0`
+to estimates of the oscillatory sum `-2 ∑_{n ≤ √x} B₁({x / n})` with absolute error at most `1/2`.
+`TauCeti.divisorError_add_two_mul_sum_bernoulliFun_eq` computes the correction from `H_{⌊√x⌋}`
+using `TauCeti.sum_Ioc_sigma_zero_natFloor_add_sq` and `bernoulliFun_one`.
+It is smooth on positive intervals where `⌊√x⌋` is constant.
 
 ## References
 
-* K. Berkane, O. Bordellès, O. Ramaré, *Explicit upper bounds for the remainder term in the
+* D. Berkane, O. Bordellès, O. Ramaré, *Explicit upper bounds for the remainder term in the
   divisor problem*, Math. Comp. 81 (2012), Lemma 3.1.
 -/
 
@@ -79,31 +76,28 @@ private theorem abs_hyperbola_correction_le {n : ℕ} {x : ℝ}
       simp only [Pi.sub_apply, LinearMap.mulRight_apply]
     exact (le_min hleft hright).trans
       (hconcave.min_le_of_mem_Icc (Set.mem_Ici.2 (sq_nonneg _)) (Set.mem_Ici.2 (sq_nonneg _)) hx)
-  · have hH := harmonic_sub_eulerMascheroniConstant_le_log n
-    have hupper : x * (log ((n : ℝ) ^ 2 + n + 1 / 2) + 1) - x * log x ≤
-        (n : ℝ) ^ 2 + n + 1 / 2 := by
-      have hx0 : 0 ≤ x := (sq_nonneg _).trans hx.1
+  · have hx0 : 0 ≤ x := (sq_nonneg _).trans hx.1
+    let c : ℝ := (n : ℝ) ^ 2 + n + 1 / 2
+    have hc : 0 < c := by positivity
+    have hupper : x * (log c + 1) - x * log x ≤ c := by
       rcases hx0.eq_or_lt with rfl | hx0
       · simp only [zero_mul, sub_zero]
-        positivity
-      have hc : 0 < (n : ℝ) ^ 2 + n + 1 / 2 := by positivity
-      have h := log_le_sub_one_of_pos (div_pos hc hx0)
-      rw [log_div hc.ne' hx0.ne'] at h
-      have hm := mul_le_mul_of_nonneg_left h hx0.le
-      have hcancel : x * (((n : ℝ) ^ 2 + n + 1 / 2) / x - 1) =
-          (n : ℝ) ^ 2 + n + 1 / 2 - x := by field
-      rw [hcancel] at hm
+        exact hc.le
+      have h := mul_le_mul_of_nonneg_left (self_sub_one_le_mul_log (div_nonneg hx0.le hc.le)) hc.le
+      rw [mul_sub, mul_one, ← mul_assoc, mul_div_cancel₀ _ hc.ne', log_div hx0.ne' hc.ne'] at h
       linarith
-    have h := mul_le_mul_of_nonneg_left hH ((sq_nonneg _).trans hx.1)
+    have h := mul_le_mul_of_nonneg_left (harmonic_sub_eulerMascheroniConstant_le_log_div_two n) hx0
+    dsimp only [c] at hupper
     linarith
 
 /-- The divisor remainder plus twice the sum of periodic first Bernoulli values equals a
-smooth expression involving the harmonic number at `⌊√x⌋`. -/
-theorem sum_Ioc_sigma_zero_sub_add_bernoulliFun_eq (x : ℝ) :
-    (∑ n ∈ Ioc 0 ⌊x⌋₊, (σ 0 n : ℝ)) - (x * log x + (2 * eulerMascheroniConstant - 1) * x) +
-      2 * ∑ n ∈ Ioc 0 ⌊√x⌋₊, bernoulliFun 1 (Int.fract (x / n)) =
+correction involving the harmonic number at `⌊√x⌋`, smooth between positive squares and
+away from zero. -/
+theorem divisorError_add_two_mul_sum_bernoulliFun_eq (x : ℝ) :
+    divisorError x + 2 * ∑ n ∈ Ioc 0 ⌊√x⌋₊, bernoulliFun 1 (Int.fract (x / n)) =
     x * (2 * ((harmonic ⌊√x⌋₊ : ℝ) - eulerMascheroniConstant) + 1) -
       x * log x - ((⌊√x⌋₊ : ℝ) ^ 2 + ⌊√x⌋₊) := by
+  rw [divisorError_def, divisorSummatory_def, mul_add]
   rcases le_or_gt 0 x with hx | hx
   · have hhyperbola : (∑ n ∈ Ioc 0 ⌊x⌋₊, (σ 0 n : ℝ)) + (⌊√x⌋₊ : ℝ) ^ 2 =
         2 * ∑ n ∈ Ioc 0 ⌊√x⌋₊, (⌊x / n⌋₊ : ℝ) := by
@@ -125,10 +119,9 @@ theorem sum_Ioc_sigma_zero_sub_add_bernoulliFun_eq (x : ℝ) :
 /-- The Dirichlet divisor remainder at a nonnegative real cutoff is within `1/2` of
 `-2 ∑_{1 ≤ n ≤ √x} B₁({x / n})`, where `B₁({t}) = {t} - 1/2`.
 This is Berkane–Bordellès–Ramaré, Lemma 3.1, with the cutoff extended to `0 ≤ x < 1`. -/
-theorem abs_sum_Ioc_sigma_zero_sub_add_bernoulliFun_le {x : ℝ} (hx : 0 ≤ x) :
-    |∑ n ∈ Ioc 0 ⌊x⌋₊, (σ 0 n : ℝ) - (x * log x + (2 * eulerMascheroniConstant - 1) * x) +
-      2 * ∑ n ∈ Ioc 0 ⌊√x⌋₊, bernoulliFun 1 (Int.fract (x / n))| ≤ 1 / 2 := by
-  rw [sum_Ioc_sigma_zero_sub_add_bernoulliFun_eq]
+theorem abs_divisorError_add_two_mul_sum_bernoulliFun_le {x : ℝ} (hx : 0 ≤ x) :
+    |divisorError x + 2 * ∑ n ∈ Ioc 0 ⌊√x⌋₊, bernoulliFun 1 (Int.fract (x / n))| ≤ 1 / 2 := by
+  rw [divisorError_add_two_mul_sum_bernoulliFun_eq]
   apply abs_hyperbola_correction_le
   have hleft : (⌊√x⌋₊ : ℝ) ^ 2 ≤ (√x) ^ 2 := by
     gcongr
