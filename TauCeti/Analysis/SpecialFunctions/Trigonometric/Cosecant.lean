@@ -43,15 +43,12 @@ theorem convexOn_inv_sin_Ioo : ConvexOn ℝ (Ioo 0 π) (fun x ↦ (sin x)⁻¹) 
   have hsin := strictConcaveOn_sin_Icc.concaveOn.subset Ioo_subset_Icc_self (convex_Ioo 0 π)
   have hinv : ConvexOn ℝ (Ioi 0) (fun x : ℝ ↦ x⁻¹) := by
     simpa only [zpow_neg_one] using (convexOn_zpow (𝕜 := ℝ) (-1))
-  refine ⟨hsin.1, fun x hx y hy a b ha hb hab ↦ ?_⟩
-  have hx' := sin_pos_of_pos_of_lt_pi hx.1 hx.2
-  have hy' := sin_pos_of_pos_of_lt_pi hy.1 hy.2
-  have hpos : 0 < a * sin x + b * sin y := by
-    rcases ha.eq_or_lt with rfl | ha'
-    · simp_all
-    · exact add_pos_of_pos_of_nonneg (mul_pos ha' hx') (mul_nonneg hb hy'.le)
-  have hle := hsin.2 hx hy ha hb hab
-  exact ((inv_le_inv₀ (hpos.trans_le hle) hpos).2 hle).trans (hinv.2 hx' hy' ha hb hab)
+  have himg : sin '' Ioo 0 π ⊆ Ioi 0 := by
+    rintro _ ⟨x, hx, rfl⟩
+    exact sin_pos_of_pos_of_lt_pi hx.1 hx.2
+  have hconv : Convex ℝ (sin '' Ioo 0 π) :=
+    (isPreconnected_Ioo.image sin continuous_sin.continuousOn).convex
+  exact (hinv.subset himg hconv).comp_concaveOn hsin (inv_antitoneOn_Ioi.mono himg)
 
 /-- The derivative of `log (tan (x / 2))` is cosecant wherever `sin x` is nonzero. -/
 theorem hasDerivAt_log_tan_half {x : ℝ} (hx : sin x ≠ 0) :
@@ -78,17 +75,22 @@ theorem integral_inv_sin {a b : ℝ} (hne : ∀ x ∈ uIcc a b, sin x ≠ 0) :
 theorem continuousOn_inv_sin_Ioo : ContinuousOn (fun x ↦ (sin x)⁻¹) (Ioo 0 π) :=
   continuous_sin.continuousOn.inv₀ fun _ hx ↦ (sin_pos_of_pos_of_lt_pi hx.1 hx.2).ne'
 
-private theorem mul_inv_sin_midpoint_le {a b : ℝ} (ha : 0 < a) (hb : b < π) (hab : a ≤ b) :
-    (b - a) * (sin ((a + b) / 2))⁻¹ ≤ ∫ x in a..b, (sin x)⁻¹ := by
+private theorem intervalIntegrable_inv_sin_of_mem_Ioo {a b : ℝ}
+    (ha : a ∈ Ioo 0 π) (hb : b ∈ Ioo 0 π) :
+    IntervalIntegrable (fun x ↦ (sin x)⁻¹) volume a b :=
+  (continuousOn_inv_sin_Ioo.mono (ordConnected_Ioo.uIcc_subset ha hb)).intervalIntegrable
+
+private theorem mul_inv_sin_midpoint_le {a b : ℝ} (ha : a ∈ Ioo 0 π) (hb : b ∈ Ioo 0 π)
+    (hab : a ≤ b) : (b - a) * (sin ((a + b) / 2))⁻¹ ≤ ∫ x in a..b, (sin x)⁻¹ := by
   rcases hab.eq_or_lt with rfl | hab
   · simp
-  have hsub : Icc a b ⊆ Ioo 0 π := fun _ hx ↦ ⟨ha.trans_le hx.1, hx.2.trans_lt hb⟩
-  have hc := continuousOn_inv_sin_Ioo.mono hsub
+  have hsub : Icc a b ⊆ Ioo 0 π := ordConnected_Ioo.out ha hb
   have hf : ∀ᵐ x ∂volume.restrict (Ioc a b), x ∈ Icc a b :=
     (ae_restrict_mem measurableSet_Ioc).mono fun _ hx ↦ Ioc_subset_Icc_self hx
   have h := (convexOn_inv_sin_Ioo.subset hsub (convex_Icc _ _)).map_set_average_le
-    (f := fun x : ℝ ↦ x) hc isClosed_Icc (by simp [hab.not_ge]) (by simp) hf
-    ((continuous_id.intervalIntegrable _ _).1) ((hc.intervalIntegrable_of_Icc hab.le).1)
+    (f := fun x : ℝ ↦ x) (continuousOn_inv_sin_Ioo.mono hsub) isClosed_Icc
+    (by simp [hab.not_ge]) (by simp) hf ((continuous_id.intervalIntegrable _ _).1)
+    (intervalIntegrable_inv_sin_of_mem_Ioo ha hb).1
   have havg : (⨍ x : ℝ in a..b, x) = (a + b) / 2 := by
     rw [interval_average_eq_div, integral_id]
     field_simp
@@ -98,9 +100,12 @@ private theorem mul_inv_sin_midpoint_le {a b : ℝ} (ha : 0 < a) (hb : b < π) (
   rw [havg, interval_average_eq_div] at h'
   simpa only [mul_comm (b - a)] using (le_div_iff₀ (sub_pos.mpr hab)).mp h'
 
-private theorem mul_sum_inv_sin_le_integral {q : ℕ} (hq : 0 < q) :
+private theorem mul_sum_inv_sin_le_integral (q : ℕ) :
     (π / q) * (∑ k ∈ Finset.Ico 1 q, (sin (π * k / q))⁻¹) ≤
       ∫ x in π / (2 * q)..π - π / (2 * q), (sin x)⁻¹ := by
+  rcases q.eq_zero_or_pos with rfl | hq
+  · simpa using (integral_nonneg (a := 0) (b := π) (f := fun x ↦ (sin x)⁻¹) pi_pos.le
+      (fun _ hx ↦ inv_nonneg.mpr (sin_nonneg_of_nonneg_of_le_pi hx.1 hx.2)))
   let h : ℝ := π / q
   let a (k : ℕ) := h * ((k : ℝ) - 1 / 2)
   have hq₀ : (0 : ℝ) < q := by positivity
@@ -108,10 +113,16 @@ private theorem mul_sum_inv_sin_le_integral {q : ℕ} (hq : 0 < q) :
   have hmul : h * q = π := div_mul_cancel₀ _ hq₀.ne'
   have hstep (k : ℕ) : a (k + 1) - a k = h := by simp [a]; ring
   have hmid (k : ℕ) : (a k + a (k + 1)) / 2 = π * k / q := by simp [a, h]; ring
-  have hends (k : ℕ) (hk : k ∈ Finset.Ico 1 q) : 0 < a k ∧ a (k + 1) < π := by
+  have hends (k : ℕ) (hk : k ∈ Finset.Ico 1 q) :
+      a k ∈ Ioo 0 π ∧ a (k + 1) ∈ Ioo 0 π ∧ a k ≤ a (k + 1) := by
     have hk₁ : (1 : ℝ) ≤ k := by exact_mod_cast (Finset.mem_Ico.mp hk).1
     have hkq : ((k + 1 : ℕ) : ℝ) ≤ q := by exact_mod_cast (Finset.mem_Ico.mp hk).2
-    exact ⟨mul_pos hh (by linarith), by rw [← hmul]; exact mul_lt_mul_of_pos_left (by linarith) hh⟩
+    have ha : 0 < a k := mul_pos hh (by linarith)
+    have hb : a (k + 1) < π := by
+      rw [← hmul]
+      exact mul_lt_mul_of_pos_left (by linarith) hh
+    have hab : a k ≤ a (k + 1) := by linarith [hstep k]
+    exact ⟨⟨ha, hab.trans_lt hb⟩, ⟨ha.trans_le hab, hb⟩, hab⟩
   have ha₁ : a 1 = π / (2 * q) := by simp [a, h]; ring
   have haq : a q = π - π / (2 * q) := calc
     a q = h * q - a 1 := by simp [a]; ring
@@ -119,15 +130,11 @@ private theorem mul_sum_inv_sin_le_integral {q : ℕ} (hq : 0 < q) :
   rw [← haq, ← ha₁, Finset.mul_sum,
     ← sum_integral_adjacent_intervals_Ico (a := a) (by omega : 1 ≤ q)]
   · refine Finset.sum_le_sum fun k hk ↦ ?_
-    obtain ⟨ha, hb⟩ := hends k hk
-    have hab : a k ≤ a (k + 1) := by linarith [hstep k]
+    obtain ⟨ha, hb, hab⟩ := hends k hk
     simpa only [hstep k, hmid k] using mul_inv_sin_midpoint_le ha hb hab
   · intro k hk
-    obtain ⟨ha, hb⟩ := hends k (Finset.mem_Ico.mpr hk)
-    have hab : a k ≤ a (k + 1) := by linarith [hstep k]
-    have hsub : Icc (a k) (a (k + 1)) ⊆ Ioo 0 π := fun _ hx ↦
-      ⟨ha.trans_le hx.1, hx.2.trans_lt hb⟩
-    exact (continuousOn_inv_sin_Ioo.mono hsub).intervalIntegrable_of_Icc hab
+    obtain ⟨ha, hb, _⟩ := hends k (Finset.mem_Ico.mpr hk)
+    exact intervalIntegrable_inv_sin_of_mem_Ioo ha hb
 
 /-- The sum of cosecants at the nonzero frequencies of level `q` is strictly less than
 `(2q / π) log (4q / π)`. This includes the empty sum at `q = 1`. -/
@@ -156,14 +163,17 @@ theorem sum_inv_sin_pi_mul_div_lt {q : ℕ} (hq : 0 < q) :
     ring
   have hlog := log_lt_log (inv_pos.mpr (ht.trans (lt_tan ht ht')))
     (inv_strictAnti₀ ht (lt_tan ht ht'))
-  have h := mul_sum_inv_sin_le_integral hq
-  rw [hval] at h
-  have hscaled := h.trans_lt (mul_lt_mul_of_pos_left hlog (by norm_num : (0 : ℝ) < 2))
-  rw [mul_comm (π / q), ← lt_div_iff₀ (div_pos pi_pos hq₀)] at hscaled
   have hinv : t⁻¹ = 4 * q / π := by simp [t]
-  have hscale : 2 * log (4 * q / π) / (π / q) = 2 * q / π * log (4 * q / π) := by
-    rw [div_div_eq_mul_div]
-    ring
-  rwa [hinv, hscale] at hscaled
+  rw [hinv] at hlog
+  have h := mul_sum_inv_sin_le_integral q
+  rw [hval] at h
+  have hscale_pos : 0 < (q : ℝ) / π := div_pos hq₀ pi_pos
+  calc
+    _ = (q / π) * ((π / q) * ∑ k ∈ Finset.Ico 1 q, (sin (π * k / q))⁻¹) := by
+      field_simp
+    _ ≤ (q / π) * (2 * log (tan t)⁻¹) := mul_le_mul_of_nonneg_left h hscale_pos.le
+    _ < (q / π) * (2 * log (4 * q / π)) :=
+      mul_lt_mul_of_pos_left (mul_lt_mul_of_pos_left hlog (by norm_num)) hscale_pos
+    _ = _ := by ring
 
 end Real
