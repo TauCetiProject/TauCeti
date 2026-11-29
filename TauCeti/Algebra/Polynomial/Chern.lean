@@ -15,6 +15,9 @@ public import Mathlib.Algebra.Polynomial.Eval.Coeff
 Its coefficients vanish above `a`, and coefficient homomorphisms preserve this construction.
 Products of these polynomials express the relations between elementary generators of
 Grassmannian-type quotient algebras.
+
+`TauCeti.elementaryCoefficient` extends the coefficient family to integer indices, with zero
+at negative indices, for determinantal formulas in elementary generators.
 -/
 
 public section
@@ -80,5 +83,48 @@ theorem _root_.RingHom.map_coeff_mul_chernPolynomial {R S : Type*}
       (chernPolynomial (fun i ↦ f (c i)) * chernPolynomial (fun j ↦ f (d j))).coeff n := by
   rw [← Polynomial.coeff_map, Polynomial.map_mul,
     f.map_chernPolynomial, f.map_chernPolynomial]
+
+/-- The elementary coefficient with integer index: coefficient zero is one, coefficients
+one through `a` are the specified family, and all other coefficients vanish.
+Negative indices vanish rather than being truncated to coefficient zero. -/
+def elementaryCoefficient {R : Type*} [Semiring R] {a : ℕ} (c : Fin a → R) (r : ℤ) : R :=
+  if 0 ≤ r then (chernPolynomial c).coeff r.toNat else 0
+
+/-- Nonnegative elementary indices are coefficients of the total Chern polynomial. -/
+theorem elementaryCoefficient_of_nonneg {R : Type*} [Semiring R] {a : ℕ}
+    (c : Fin a → R) {r : ℤ} (hr : 0 ≤ r) :
+    elementaryCoefficient c r = (chernPolynomial c).coeff r.toNat := by
+  simp [elementaryCoefficient, hr]
+
+/-- Negative elementary indices vanish. -/
+@[simp] theorem elementaryCoefficient_of_neg {R : Type*} [Semiring R] {a : ℕ}
+    (c : Fin a → R) {r : ℤ} (hr : r < 0) : elementaryCoefficient c r = 0 := by
+  simp [elementaryCoefficient, not_le.mpr hr]
+
+/-- The constant elementary coefficient is one. -/
+@[simp] theorem elementaryCoefficient_zero {R : Type*} [Semiring R] {a : ℕ}
+    (c : Fin a → R) : elementaryCoefficient c 0 = 1 := by
+  simp [elementaryCoefficient]
+
+/-- Positive elementary coefficients recover the supplied family. -/
+@[simp] theorem elementaryCoefficient_succ {R : Type*} [Semiring R] {a : ℕ}
+    (c : Fin a → R) (i : Fin a) : elementaryCoefficient c ((i : ℤ) + 1) = c i := by
+  rw [elementaryCoefficient_of_nonneg c (by omega)]
+  simp [chernPolynomial_coeff_succ]
+
+/-- Elementary indices above the length of the family vanish. -/
+@[simp] theorem elementaryCoefficient_eq_zero {R : Type*} [Semiring R] {a : ℕ}
+    (c : Fin a → R) {r : ℤ} (hr : (a : ℤ) < r) : elementaryCoefficient c r = 0 := by
+  rw [elementaryCoefficient_of_nonneg c (by omega)]
+  exact chernPolynomial_coeff_eq_zero c (by omega)
+
+/-- Coefficient homomorphisms preserve elementary coefficients, including negative indices. -/
+@[simp] theorem _root_.RingHom.map_elementaryCoefficient {R S : Type*}
+    [Semiring R] [Semiring S] (f : R →+* S) {a : ℕ} (c : Fin a → R) (r : ℤ) :
+    f (elementaryCoefficient c r) = elementaryCoefficient (fun i ↦ f (c i)) r := by
+  unfold elementaryCoefficient
+  split_ifs
+  · rw [← Polynomial.coeff_map, f.map_chernPolynomial]
+  · exact map_zero f
 
 end TauCeti

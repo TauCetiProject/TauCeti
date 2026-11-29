@@ -94,6 +94,26 @@ open scoped Topology
 
 namespace MeasureTheory.IntegrableOn
 
+/-- Exponentiating the interval integrals of a real integrable function preserves convergence to
+its improper integral when the upper endpoint tends to infinity. -/
+theorem tendsto_exp_intervalIntegral {P : Type*} {l : Filter P} [l.IsCountablyGenerated]
+    {f : ℝ → ℝ}
+    {μ : Measure ℝ} {a : ℝ} (hf : IntegrableOn f (Ioi a) μ) {b : P → ℝ}
+    (hb : Tendsto b l atTop) :
+    Tendsto (fun p ↦ Real.exp (∫ t in a..b p, f t ∂μ)) l
+      (𝓝 (Real.exp (∫ t in Ioi a, f t ∂μ))) :=
+  Real.continuous_exp.continuousAt.tendsto.comp (intervalIntegral_tendsto_integral_Ioi a hf hb)
+
+/-- The exponential of a finite forward integral of a nonnegative function is bounded by the
+exponential of its full improper integral. -/
+theorem exp_intervalIntegral_le_exp_integral_Ioi {f : ℝ → ℝ} {μ : Measure ℝ}
+    {a b : ℝ} (hf : IntegrableOn f (Ioi a) μ) (hn : ∀ᵐ t ∂μ.restrict (Ioi a), 0 ≤ f t)
+    (hab : a ≤ b) :
+    Real.exp (∫ t in a..b, f t ∂μ) ≤ Real.exp (∫ t in Ioi a, f t ∂μ) := by
+  apply Real.exp_le_exp.mpr
+  rw [intervalIntegral.integral_of_le hab]
+  exact setIntegral_mono_set hf hn (ae_of_all _ fun _ ht ↦ ht.1)
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 variable {f : ℝ → E} {a t : ℝ}
 
