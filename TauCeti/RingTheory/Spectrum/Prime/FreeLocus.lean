@@ -311,7 +311,6 @@ theorem rankLocallyConstant_apply (p : PrimeSpectrum R) :
     rankLocallyConstant R M p = rankAtStalk M p := (rfl)
 
 /-- The finite set of stalk-rank values attained by a finitely presented flat module `M`. -/
-@[expose]
 noncomputable def ranks : Finset ℕ :=
   (rankLocallyConstant R M).range_finite.toFinset
 

@@ -118,13 +118,6 @@ noncomputable def rankEquivIntOfIsPrincipalIdealRing [IsDomain R] [IsPrincipalId
     SplitK0.{u} (finiteProjectiveModules R).FullSubcategory ≃+* ℤ :=
   rankEquivIntOfForallIsStablyFree R (forall_isStablyFree_of_isPrincipalIdealRing R)
 
-/-- `rankEquivIntOfIsPrincipalIdealRing` is `rankEquivIntOfForallIsStablyFree` applied to the
-stably-free witness for principal ideal domains. -/
-theorem rankEquivIntOfIsPrincipalIdealRing_eq [IsDomain R] [IsPrincipalIdealRing R] :
-    rankEquivIntOfIsPrincipalIdealRing R =
-      rankEquivIntOfForallIsStablyFree R (forall_isStablyFree_of_isPrincipalIdealRing R) :=
-  (rfl)
-
 @[simp]
 theorem rankEquivIntOfIsPrincipalIdealRing_of [IsDomain R] [IsPrincipalIdealRing R]
     (P : (finiteProjectiveModules R).FullSubcategory) :

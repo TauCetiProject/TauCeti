@@ -27,9 +27,6 @@ their underlying open sets `(f.fiberClopens a).toOpens` can index restrictions o
 `finset_sup_fiberClopens_of_forall_mem`), and their preimages under a continuous map `g` are the
 fibers of `f ∘ g` (`LocallyConstant.comap_toOpens_fiberClopens`,
 `LocallyConstant.preimage_fiberClopens`).
-The joint fibers of two locally constant functions likewise form pairwise-disjoint covering clopen
-families (`pairwise_disjoint_fiberClopens_inf`, `finset_sup_fiberClopens_inf`,
-`finset_sup_fiberClopens_inf_of_forall_mem`).
 
 When `f` takes a constant value `b₀` off a compact set, its fibers over the other values are compact
 open, and `IsLocallyConstant.fiberCompactOpens` packages them as pairwise disjoint elements of
@@ -187,38 +184,6 @@ whole space. -/
 theorem finset_sup_fiberClopens [CompactSpace X] (f : LocallyConstant X α) :
     f.range_finite.toFinset.sup f.fiberClopens = ⊤ :=
   f.finset_sup_fiberClopens_of_forall_mem fun x ↦ f.range_finite.mem_toFinset.2 ⟨x, rfl⟩
-
-/-- A fiber of the pairing `f.prodMk g` is the intersection of the corresponding fibers of `f`
-and `g`. -/
-theorem fiberClopens_prodMk {β : Type*} (f : LocallyConstant X α)
-    (g : LocallyConstant X β) (ab : α × β) :
-    (f.prodMk g).fiberClopens ab = f.fiberClopens ab.1 ⊓ g.fiberClopens ab.2 :=
-  Clopens.ext <| Set.ext fun _ ↦ Prod.ext_iff
-
-/-- Distinct joint fibers of two locally constant functions are disjoint clopen sets. -/
-theorem pairwise_disjoint_fiberClopens_inf {β : Type*} (f : LocallyConstant X α)
-    (g : LocallyConstant X β) :
-    Pairwise (Function.onFun Disjoint fun ab : α × β ↦
-      f.fiberClopens ab.1 ⊓ g.fiberClopens ab.2) := by
-  simpa only [← fiberClopens_prodMk] using (f.prodMk g).pairwise_disjoint_fiberClopens
-
-/-- If `s` and `t` contain all values of `f` and `g`, then their joint fibers cover the domain. -/
-theorem finset_sup_fiberClopens_inf_of_forall_mem {β : Type*} (f : LocallyConstant X α)
-    (g : LocallyConstant X β) {s : Finset α} {t : Finset β}
-    (hs : ∀ x, f x ∈ s) (ht : ∀ x, g x ∈ t) :
-    (s ×ˢ t).sup (fun ab ↦ f.fiberClopens ab.1 ⊓ g.fiberClopens ab.2) = ⊤ := by
-  simpa only [← fiberClopens_prodMk] using
-    (f.prodMk g).finset_sup_fiberClopens_of_forall_mem fun x ↦ Finset.mem_product.2 ⟨hs x, ht x⟩
-
-/-- On a compact space, the joint fibers over the finite ranges of two locally constant functions
-cover the whole space. -/
-theorem finset_sup_fiberClopens_inf [CompactSpace X] {β : Type*} (f : LocallyConstant X α)
-    (g : LocallyConstant X β) :
-    (f.range_finite.toFinset ×ˢ g.range_finite.toFinset).sup
-      (fun ab ↦ f.fiberClopens ab.1 ⊓ g.fiberClopens ab.2) = ⊤ :=
-  finset_sup_fiberClopens_inf_of_forall_mem f g
-    (fun x ↦ f.range_finite.mem_toFinset.2 ⟨x, rfl⟩)
-    (fun x ↦ g.range_finite.mem_toFinset.2 ⟨x, rfl⟩)
 
 /-- The preimage under a continuous map `g` of the fiber of `f` over `a` is the fiber of `f ∘ g`
 over `a`. -/

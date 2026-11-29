@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Spectrum.Prime.Topology
 
 import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
 import TauCeti.RingTheory.Ideal.MinimalPrime.Finite
+import TauCeti.RingTheory.Ideal.Quotient.Operations
 import TauCeti.Topology.Homeomorph.SetCongr
 
 /-!
@@ -153,11 +154,8 @@ theorem quotientHomeomorphZeroLocus_apply_coe (I : Ideal R) (y : PrimeSpectrum (
 theorem comap_mem_basicOpen_quotient_one_sub (e : R)
     (q : PrimeSpectrum (R ⧸ Ideal.span {1 - e})) :
     q.comap (algebraMap R (R ⧸ Ideal.span {1 - e})) ∈ basicOpen e := by
-  rw [mem_basicOpen, comap_asIdeal, Ideal.mem_comap, Ideal.Quotient.algebraMap_eq]
-  have h1 : Ideal.Quotient.mk (Ideal.span {1 - e}) e = 1 :=
-    Ideal.Quotient.eq.2 <| by
-      simpa using Submodule.neg_mem _ (Ideal.subset_span (Set.mem_singleton (1 - e)))
-  rw [h1]
+  rw [mem_basicOpen, comap_asIdeal, Ideal.mem_comap, Ideal.Quotient.algebraMap_eq,
+    TauCeti.Ideal.Quotient.mk_span_singleton_one_sub_self]
   exact q.isPrime.one_notMem
 
 end Quotient

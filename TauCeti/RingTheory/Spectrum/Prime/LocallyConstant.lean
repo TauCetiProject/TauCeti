@@ -35,6 +35,8 @@ split `M` into pieces of constant rank; see
 * `PrimeSpectrum.eq_fiberIdempotent_iff`: it is the only idempotent with this basic open set.
 * `PrimeSpectrum.fiberIdempotent_eq_isIdempotentElemEquivClopens_symm`: compatibility with
   `LocallyConstant.fiberClopens`.
+* `PrimeSpectrum.map_fiberIdempotent_comap`: naturality of fibre idempotents under ring
+  homomorphisms.
 * `PrimeSpectrum.mem_basicOpen_fiberIdempotent`, `PrimeSpectrum.fiberIdempotent_mem_iff`: a prime
   `p` lies in its basic open set exactly when `f p = a`, and contains it exactly when `f p ≠ a`.
 * `PrimeSpectrum.fiberIdempotent_eq_zero_iff`, `PrimeSpectrum.fiberIdempotent_eq_one_iff`: it
@@ -113,6 +115,18 @@ theorem fiberIdempotent_eq_isIdempotentElemEquivClopens_symm
     (isIdempotentElemEquivClopens.symm (g.fiberClopens a)).prop).2
     ((congrArg SetLike.coe (basicOpen_isIdempotentElemEquivClopens_symm _)).trans
       (LocallyConstant.coe_fiberClopens g a))).symm
+
+/-- Pushing a fibre idempotent forward along a ring homomorphism `φ : R →+* S` yields the
+corresponding fibre idempotent of the pulled-back locally constant function on `Spec S`. -/
+theorem map_fiberIdempotent_comap {S : Type*} [CommRing S] (φ : R →+* S)
+    (g : LocallyConstant (PrimeSpectrum R) α) (a : α) :
+    φ (fiberIdempotent g.isLocallyConstant a) =
+      fiberIdempotent (g.comap ⟨comap φ, continuous_comap φ⟩).isLocallyConstant a := by
+  rw [eq_fiberIdempotent_iff _ ((isIdempotentElem_fiberIdempotent g.isLocallyConstant a).map φ)]
+  ext q
+  simp only [SetLike.mem_coe, mem_basicOpen, Set.mem_preimage, Set.mem_singleton_iff]
+  rw [← Ideal.mem_comap (f := φ), ← comap_asIdeal, fiberIdempotent_mem_iff, not_not]
+  rfl
 
 /-- The fibre idempotent at `a` vanishes exactly when `a` is not a value of `f`. -/
 @[simp]

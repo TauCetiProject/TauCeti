@@ -18,6 +18,7 @@ import TauCeti.RingTheory.Idempotents.Module
 import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant
 import TauCeti.Topology.LocallyConstant.Algebra
 import TauCeti.Topology.LocallyConstant.CharFn
+import TauCeti.Topology.LocallyConstant.Connected
 import TauCeti.Topology.LocallyConstant.Fiber
 
 /-!
@@ -254,10 +255,8 @@ variable (R : Type u) [CommRing R]
 theorem reducedK0_eq_bot_of_rankSection_comp_rank
     (h : (rankSection R).comp (rank R) = RingHom.id _) :
     reducedK0 R = ⊥ :=
-  eq_bot_iff.2 fun x hx ↦ by
-    have hx' := DFunLike.congr_fun h x
-    rw [RingHom.comp_apply, RingHom.id_apply, mem_reducedK0_iff.1 hx, map_zero] at hx'
-    exact (Submodule.mem_bot _).2 hx'.symm
+  (RingHom.injective_iff_ker_eq_bot _).1
+    (Function.LeftInverse.injective (g := rankSection R) (DFunLike.congr_fun h))
 
 /-- The reduced `K₀` ideal of a commutative semilocal ring vanishes. -/
 theorem reducedK0_eq_bot_of_finite_maximalSpectrum [Finite (MaximalSpectrum R)] :
@@ -291,44 +290,38 @@ theorem rankEquivIntOfForallIsStablyFree_apply [Nontrivial R]
   obtain ⟨z, rfl⟩ := exists_zsmul_of_finiteProjectiveModulesRegular_eq R h x
   simp [splitK0_of_finiteProjectiveModulesRegular R, LocallyConstant.intCast_eq_const]
 
-/-- Over a commutative semilocal ring with connected prime spectrum, every finitely generated
-projective module is stably free. -/
-theorem forall_isStablyFree_of_finite_maximalSpectrum
-    [Finite (MaximalSpectrum R)] [ConnectedSpace (PrimeSpectrum R)]
-    (P : (finiteProjectiveModules R).FullSubcategory) : Module.IsStablyFree R P.obj :=
-  have : Module.Free R P.obj := Module.free_of_connectedSpace_of_finite_maximalSpectrum
-  inferInstance
-
 /-- **Connected semilocal / local `K₀` classification.** Over a commutative semilocal ring with
 connected prime spectrum (in particular, over any commutative local ring), stalk rank gives a ring
 isomorphism `K₀(proj R) ≃+* ℤ`. -/
 noncomputable def rankEquivIntOfFiniteMaximalSpectrum
     [Finite (MaximalSpectrum R)] [ConnectedSpace (PrimeSpectrum R)] :
     SplitK0.{u} (finiteProjectiveModules R).FullSubcategory ≃+* ℤ :=
-  have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.1 inferInstance
-  rankEquivIntOfForallIsStablyFree R (forall_isStablyFree_of_finite_maximalSpectrum R)
+  (rankRingEquiv R).trans (LocallyConstant.constRingEquiv (PrimeSpectrum R) ℤ).symm
 
 theorem rankEquivIntOfFiniteMaximalSpectrum_apply
     [Finite (MaximalSpectrum R)] [ConnectedSpace (PrimeSpectrum R)]
     (x : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory) (p : PrimeSpectrum R) :
-    rankEquivIntOfFiniteMaximalSpectrum R x = rank R x p :=
-  have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.1 inferInstance
-  rankEquivIntOfForallIsStablyFree_apply R (forall_isStablyFree_of_finite_maximalSpectrum R) x p
+    rankEquivIntOfFiniteMaximalSpectrum R x = rank R x p := by
+  simpa only [rankEquivIntOfFiniteMaximalSpectrum, RingEquiv.trans_apply, coe_rankRingEquiv] using
+    LocallyConstant.constRingEquiv_symm_apply (PrimeSpectrum R) ℤ (rank R x) p
 
 @[simp]
 theorem rankEquivIntOfFiniteMaximalSpectrum_of
     [Finite (MaximalSpectrum R)] [ConnectedSpace (PrimeSpectrum R)]
     (P : (finiteProjectiveModules R).FullSubcategory) :
-    rankEquivIntOfFiniteMaximalSpectrum R (SplitK0.of.{u} P) = (Module.finrank R P.obj : ℤ) :=
-  have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.1 inferInstance
-  haveI : Module.Free R P.obj := Module.free_of_connectedSpace_of_finite_maximalSpectrum
-  rankEquivIntOfForallIsStablyFree_of R (forall_isStablyFree_of_finite_maximalSpectrum R) P
+    rankEquivIntOfFiniteMaximalSpectrum R (SplitK0.of.{u} P) = (Module.finrank R P.obj : ℤ) := by
+  have : Module.Free R P.obj := Module.free_of_connectedSpace_of_finite_maximalSpectrum
+  obtain ⟨p⟩ : Nonempty (PrimeSpectrum R) := inferInstance
+  rw [rankEquivIntOfFiniteMaximalSpectrum_apply R (SplitK0.of.{u} P) p, rank_of_free]
+  rfl
 
 theorem rankEquivIntOfIsPrincipalIdealRing_apply [IsDomain R] [IsPrincipalIdealRing R]
     (x : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory) (p : PrimeSpectrum R) :
     rankEquivIntOfIsPrincipalIdealRing R x = rank R x p := by
-  rw [rankEquivIntOfIsPrincipalIdealRing_eq]
-  exact rankEquivIntOfForallIsStablyFree_apply R (forall_isStablyFree_of_isPrincipalIdealRing R) x p
+  obtain ⟨P, Q, rfl⟩ := SplitK0.exists_eq_sub x
+  have : Module.Free R P.obj := Module.free_of_finite_type_torsion_free'
+  have : Module.Free R Q.obj := Module.free_of_finite_type_torsion_free'
+  simp [rank_of_free, LocallyConstant.sub_apply]
 
 end Classification
 
