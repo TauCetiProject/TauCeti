@@ -97,7 +97,8 @@ theorem isOpen_eulerIntegralShiftRegion (p q : ℕ) : IsOpen (eulerIntegralShift
   (isOpen_lt continuous_const (by fun_prop : Continuous fun x : ℂ × ℂ × ℂ × ℂ ↦ x.2.1.re)).inter
     ((isOpen_lt continuous_const
       (by fun_prop : Continuous fun x : ℂ × ℂ × ℂ × ℂ ↦ x.2.2.1.re - x.2.1.re)).inter
-    (isOpen_slitPlane.preimage (by fun_prop : Continuous fun x : ℂ × ℂ × ℂ × ℂ ↦ 1 - x.2.2.2)))
+    (isOpen_setOf_one_sub_mem_slitPlane.preimage
+      (by fun_prop : Continuous fun x : ℂ × ℂ × ℂ × ℂ ↦ x.2.2.2)))
 
 /-- The regions grow with `p` as long as `p - q` does not increase. -/
 theorem eulerIntegralShiftRegion_subset {p q p' q' : ℕ} (hp : p ≤ p') (hpq : p' + q ≤ p + q') :
@@ -111,13 +112,9 @@ theorem eulerIntegralShiftRegion_subset {p q p' q' : ℕ} (hp : p ≤ p') (hpq :
 `eulerIntegralShiftRegion p q`. -/
 theorem exists_mem_eulerIntegralShiftRegion (a b c : ℂ) {z : ℂ} (hz : 1 - z ∈ slitPlane) :
     ∃ p q : ℕ, (a, b, c, z) ∈ eulerIntegralShiftRegion p q := by
-  refine ⟨⌈-b.re⌉₊ + 1, ⌈-b.re⌉₊ + 1 + ⌈b.re - c.re⌉₊ + 1, ?_, ?_, hz⟩
-  · have := Nat.le_ceil (-b.re)
-    push_cast
-    linarith
-  · have := Nat.le_ceil (b.re - c.re)
-    push_cast
-    linarith
+  obtain ⟨p, hp⟩ := exists_nat_gt (-b.re)
+  obtain ⟨q, hq⟩ := exists_nat_gt ((p : ℝ) - (c.re - b.re))
+  exact ⟨p, q, by linarith, by linarith, hz⟩
 
 /-- The shift in `c` reads `eulerIntegralShift p q` at a point of its region. -/
 theorem mem_eulerIntegralShiftRegion_shift_c {p q : ℕ} {a b c z : ℂ} (a' : ℂ)
@@ -239,10 +236,11 @@ theorem eulerIntegralShift_eq_regularizedGaussHGFun {p q : ℕ} {a b c z : ℂ}
 `0 < re b < re c`. -/
 theorem eulerIntegralShift_eq_eulerIntegral {p q : ℕ} {a b c z : ℂ}
     (hx : (a, b, c, z) ∈ eulerIntegralShiftRegion p q) (hb : 0 < b.re) (hbc : b.re < c.re) :
-    eulerIntegralShift p q a b c z = eulerIntegral a b c z :=
-  AnalyticOnNhd.comp_eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball (ι := fun w ↦ (a, b, c, w))
-    (analyticOnNhd_eulerIntegralShift p q) analyticOnNhd_eulerIntegral_joint (by fun_prop)
-    (fun _ hw ↦ ⟨hx.1, hx.2.1, hw⟩) (fun _ hw ↦ ⟨hb, hbc, hw⟩)
+    eulerIntegralShift p q a b c z = eulerIntegral a b c z := by
+  have hι : AnalyticOnNhd ℂ (fun w : ℂ ↦ (a, b, c, w)) {w | 1 - w ∈ slitPlane} := by fun_prop
+  exact ((analyticOnNhd_eulerIntegralShift p q).comp hι fun _ hw ↦ ⟨hx.1, hx.2.1, hw⟩
+    ).eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball
+    (analyticOnNhd_eulerIntegral_joint.comp hι fun _ hw ↦ ⟨hb, hbc, hw⟩)
     (fun _ hw ↦ (eulerIntegralShift_eq_regularizedGaussHGFun hx.1 hx.2.1
       (mem_ball_zero_iff.mp hw)).trans
       (regularizedGaussHGFun_eq_eulerIntegral a hb hbc (mem_ball_zero_iff.mp hw))) hx.2.2
@@ -252,10 +250,11 @@ agree where both regions contain the point. -/
 theorem eulerIntegralShift_eq_eulerIntegralShift {p q p' q' : ℕ} {a b c z : ℂ}
     (hx : (a, b, c, z) ∈ eulerIntegralShiftRegion p q)
     (hx' : (a, b, c, z) ∈ eulerIntegralShiftRegion p' q') :
-    eulerIntegralShift p q a b c z = eulerIntegralShift p' q' a b c z :=
-  AnalyticOnNhd.comp_eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball (ι := fun w ↦ (a, b, c, w))
-    (analyticOnNhd_eulerIntegralShift p q) (analyticOnNhd_eulerIntegralShift p' q') (by fun_prop)
-    (fun _ hw ↦ ⟨hx.1, hx.2.1, hw⟩) (fun _ hw ↦ ⟨hx'.1, hx'.2.1, hw⟩)
+    eulerIntegralShift p q a b c z = eulerIntegralShift p' q' a b c z := by
+  have hι : AnalyticOnNhd ℂ (fun w : ℂ ↦ (a, b, c, w)) {w | 1 - w ∈ slitPlane} := by fun_prop
+  exact ((analyticOnNhd_eulerIntegralShift p q).comp hι fun _ hw ↦ ⟨hx.1, hx.2.1, hw⟩
+    ).eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball
+    ((analyticOnNhd_eulerIntegralShift p' q').comp hι fun _ hw ↦ ⟨hx'.1, hx'.2.1, hw⟩)
     (fun _ hw ↦ (eulerIntegralShift_eq_regularizedGaussHGFun hx.1 hx.2.1
       (mem_ball_zero_iff.mp hw)).trans
       (eulerIntegralShift_eq_regularizedGaussHGFun hx'.1 hx'.2.1 (mem_ball_zero_iff.mp hw)).symm)
