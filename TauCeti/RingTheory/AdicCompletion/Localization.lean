@@ -275,10 +275,10 @@ variable {R : Type*} [CommRing R] (p : Ideal R) [p.IsMaximal]
 
 /-- For a maximal ideal `p`, localization at `p` induces the canonical quotient equivalence
 on the quotients by the `n`th powers of the maximal ideals. -/
+@[simp]
 theorem _root_.IsLocalization.AtPrime.quotientMap_eq_equivQuotMaximalIdealPow
-    (hp : p ≤ (IsLocalRing.maximalIdeal Rₚ).comap (Algebra.ofId R Rₚ)) (n : ℕ) :
-    Ideal.quotientMap (IsLocalRing.maximalIdeal Rₚ ^ n) (Algebra.ofId R Rₚ).toRingHom
-      ((Ideal.pow_right_mono hp n).trans (Ideal.le_comap_pow _ n)) =
+    (n : ℕ) (hp : p ^ n ≤ (IsLocalRing.maximalIdeal Rₚ ^ n).comap (algebraMap R Rₚ)) :
+    Ideal.quotientMap (IsLocalRing.maximalIdeal Rₚ ^ n) (algebraMap R Rₚ) hp =
       ((IsLocalization.AtPrime.equivQuotMaximalIdealPow p Rₚ n).toRingEquiv : _ →+* _) := by
   ext x
   simp
@@ -291,9 +291,7 @@ theorem mapₐ_ofId_bijective_of_isMaximal
       (IsLocalization.AtPrime.map_eq_maximalIdeal p Rₚ) ▸ Ideal.le_comap_map) :
     Function.Bijective (mapₐ (Algebra.ofId R Rₚ) hp) := by
   refine mapₐ_bijective (Algebra.ofId R Rₚ) hp fun n ↦ ?_
-  rw [IsLocalization.AtPrime.quotientMap_eq_equivQuotMaximalIdealPow p Rₚ hp n,
-    RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv]
-  exact (IsLocalization.AtPrime.equivQuotMaximalIdealPow p Rₚ n).bijective
+  simpa using (IsLocalization.AtPrime.equivQuotMaximalIdealPow p Rₚ n).bijective
 
 /-- The canonical `R`-algebra isomorphism between the `p`-adic completion of `R` at a maximal ideal
 `p` and the completion of its localization `Rₚ` at the maximal ideal of `Rₚ`. -/
@@ -326,10 +324,7 @@ theorem equivMaximalIdealOfAtPrime_apply (x : AdicCompletion p R) :
 theorem evalₐ_equivMaximalIdealOfAtPrime (n : ℕ) (x : AdicCompletion p R) :
     evalₐ (IsLocalRing.maximalIdeal Rₚ) n (equivMaximalIdealOfAtPrime p Rₚ x) =
       IsLocalization.AtPrime.equivQuotMaximalIdealPow p Rₚ n (evalₐ p n x) := by
-  rw [equivMaximalIdealOfAtPrime_apply, evalₐ_mapₐ,
-    IsLocalization.AtPrime.quotientMap_eq_equivQuotMaximalIdealPow p Rₚ
-      (IsLocalization.AtPrime.map_eq_maximalIdeal p Rₚ ▸ Ideal.le_comap_map) n,
-    RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv]
+  simp
 
 /-- `equivMaximalIdealOfAtPrime` extends `algebraMap R Rₚ` along `AdicCompletion.of`. -/
 theorem equivMaximalIdealOfAtPrime_of (r : R) :
