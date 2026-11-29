@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.Basic
 public import Mathlib.GroupTheory.GroupAction.Period
 public import Mathlib.NumberTheory.ModularForms.Cusps
 public import Mathlib.NumberTheory.ModularForms.SlashActions
+import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
@@ -296,27 +297,18 @@ theorem natCast_mem_strictPeriods_conjAct_of_Gamma_le {Γ : Subgroup (GL (Fin 2)
 theorem periodic_smul_comp_ofComplex_of_Gamma_invariant {α : Type*} {N : ℕ} {F : ℍ → α}
     (hinv : ∀ δ ∈ CongruenceSubgroup.Gamma N, ∀ τ : ℍ, F (δ • τ) = F τ) (γ : SL(2, ℤ)) :
     Function.Periodic ((fun τ : ℍ ↦ F (γ • τ)) ∘ UpperHalfPlane.ofComplex) N := by
-  intro z
-  dsimp only [Function.comp]
-  have him : (z + (N : ℂ)).im = z.im := by simp
-  by_cases hz : 0 < z.im
-  · have hTN : ModularGroup.T ^ (N : ℤ) ∈ CongruenceSubgroup.Gamma N := by
-      simpa using CongruenceSubgroup.ModularGroup_T_pow_mem_Gamma N N dvd_rfl
-    have hconj : γ * ModularGroup.T ^ (N : ℤ) * γ⁻¹ ∈ CongruenceSubgroup.Gamma N := by
-      simpa using (CongruenceSubgroup.Gamma_normal N).conj_mem _ hTN γ
-    have hof : UpperHalfPlane.ofComplex (z + (N : ℂ)) =
-        (ModularGroup.T ^ (N : ℤ)) • UpperHalfPlane.ofComplex z := by
-      rw [UpperHalfPlane.ofComplex_apply_of_im_pos (by linarith),
-        UpperHalfPlane.ofComplex_apply_of_im_pos hz]
-      apply UpperHalfPlane.ext
-      rw [UpperHalfPlane.modular_T_zpow_smul]
-      simp [add_comm]
-    have hconj_eq : γ * ModularGroup.T ^ (N : ℤ) = (γ * ModularGroup.T ^ (N : ℤ) * γ⁻¹) * γ := by
-      group
-    rw [hof, ← mul_smul, hconj_eq, mul_smul]
-    exact hinv _ hconj _
-  · rw [UpperHalfPlane.ofComplex_apply_of_im_nonpos (by linarith),
-      UpperHalfPlane.ofComplex_apply_of_im_nonpos (not_lt.mp hz)]
+  refine TauCeti.UpperHalfPlane.periodic_comp_ofComplex_iff.mpr fun τ ↦ ?_
+  have hTN : ModularGroup.T ^ (N : ℤ) ∈ CongruenceSubgroup.Gamma N := by
+    simpa using CongruenceSubgroup.ModularGroup_T_pow_mem_Gamma N N dvd_rfl
+  have hconj : γ * ModularGroup.T ^ (N : ℤ) * γ⁻¹ ∈ CongruenceSubgroup.Gamma N := by
+    simpa using (CongruenceSubgroup.Gamma_normal N).conj_mem _ hTN γ
+  have hT : (N : ℝ) +ᵥ τ = (ModularGroup.T ^ (N : ℤ)) • τ := by
+    apply UpperHalfPlane.ext
+    rw [UpperHalfPlane.modular_T_zpow_smul]
+    simp [add_comm]
+  rw [hT, ← mul_smul, show γ * ModularGroup.T ^ (N : ℤ) =
+    (γ * ModularGroup.T ^ (N : ℤ) * γ⁻¹) * γ by group, mul_smul]
+  exact hinv _ hconj _
 
 end TauCeti
 

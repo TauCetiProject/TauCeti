@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Basic
+import TauCeti.RingTheory.PowerSeries.CoeffProd
 
 /-!
 # Formal shifted `q`-Pochhammer power series
@@ -77,15 +78,16 @@ theorem coeff_qPochhammerSeries_eq_coeff_prod_range {N : ℕ} (hN : 0 < N) (c : 
     {m K : ℕ} (hmK : m + 1 ≤ K) :
     (qPochhammerSeries N c x).coeff m = PowerSeries.coeff m
       (∏ n ∈ Finset.range K, (1 - PowerSeries.C x * PowerSeries.X ^ (N * n + c))) := by
-  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hmK
-  induction d with
-  | zero => rw [add_zero, coeff_qPochhammerSeries]
-  | succ d ih =>
-    rw [← add_assoc, Finset.prod_range_succ, mul_sub, mul_one, map_sub,
-      ← ih (Nat.le_add_right (m + 1) d), mul_comm _ (PowerSeries.C x * _), mul_assoc,
-      PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul']
-    simp [(by have := Nat.mul_le_mul hN (Nat.le_add_right (m + 1) d); omega :
-      m < N * (m + 1 + d) + c).not_ge]
+  rw [coeff_qPochhammerSeries]
+  refine (PowerSeries.coeff_prod_eq_coeff_prod_of_X_pow_dvd_sub_one
+    (Finset.range_subset_range.2 hmK) fun n hn ↦ ?_).symm
+  have hm : m + 1 ≤ N * n + c := by
+    have hn' : m + 1 ≤ n := by
+      rcases Finset.mem_sdiff.mp hn with ⟨_, hn⟩
+      simpa [Finset.mem_range, not_lt] using hn
+    have := Nat.mul_le_mul hN hn'
+    omega
+  simpa using dvd_mul_of_dvd_right (pow_dvd_pow PowerSeries.X hm) (-PowerSeries.C x)
 
 private theorem mul_add_add_eq (N n c : ℕ) : N * n + (N + c) = N * (n + 1) + c := by ring
 

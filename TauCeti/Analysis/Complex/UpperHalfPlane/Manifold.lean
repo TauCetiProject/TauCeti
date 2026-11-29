@@ -13,6 +13,7 @@ public import Mathlib.Geometry.Manifold.Algebra.SMul
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
+import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 import TauCeti.Analysis.Polynomial.SymmetricPower
 import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
@@ -287,12 +288,12 @@ instance instContMDiffConstSMulSL2Real {R : Type*} [CommRing R] [Algebra R ℝ] 
 
 end TauCeti.UpperHalfPlane
 
-/-- Every element of `SL(2, R)` (for an `ℝ`-algebra `R`, such as `ℤ` or `ℝ`) acts holomorphically
-on `ℍ`. -/
+/-- Every element of `SL(2, R)` (for a commutative ring `R` with an algebra structure on `ℝ`,
+such as `ℤ` or `ℝ`) acts holomorphically on `ℍ`. -/
 theorem Matrix.SpecialLinearGroup.mdifferentiable_smul {R : Type*} [CommRing R] [Algebra R ℝ]
     (g : SL(2, R)) : MDiff (fun τ : ℍ ↦ g • τ) := by
   have h : (fun τ : ℍ ↦ g • τ) = fun τ : ℍ ↦ Matrix.SpecialLinearGroup.mapGL ℝ g • τ :=
-    funext fun τ ↦ MulAction.compHom_smul_def (Matrix.SpecialLinearGroup.mapGL ℝ) g τ
+    funext fun τ ↦ (Matrix.SpecialLinearGroup.mapGL_smul g τ).symm
   rw [h]
   exact UpperHalfPlane.mdifferentiable_smul (g := Matrix.SpecialLinearGroup.mapGL ℝ g) (by simp)
 

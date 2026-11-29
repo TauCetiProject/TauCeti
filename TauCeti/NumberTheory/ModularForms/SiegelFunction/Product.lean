@@ -73,30 +73,29 @@ private theorem prod_leadingCoeff_zero_first {N : ℕ} [NeZero N] :
       (N : ℂ) ^ (12 * N) := by
   set ζ := cexp (2 * π * I / N)
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne N)
+  have hval {k : ℕ} (hk : k ∈ Finset.range n) : ((k + 1 : ℕ) : ZMod (n + 1)).val = k + 1 :=
+    ZMod.val_natCast_of_lt (Nat.succ_lt_succ (Finset.mem_range.mp hk))
+  have hpos {v : Fin 2 → ZMod (n + 1)}
+      (hv : v ∈ ((Finset.univ : Finset (Fin 2 → ZMod (n + 1))).erase 0).filter (fun v ↦ v 0 = 0)) :
+      0 < (v 1).val := by
+    rcases Finset.mem_filter.mp hv with ⟨hvS, hv0⟩
+    exact Nat.pos_of_ne_zero <| mt (ZMod.val_eq_zero _).mp fun h1 ↦
+      (Finset.mem_erase.mp hvS).1 (funext (Fin.forall_fin_two.mpr ⟨hv0, h1⟩))
   trans (∏ k ∈ Finset.range n, (1 - ζ ^ (k + 1))) ^ (12 * (n + 1))
   · rw [← Finset.prod_pow]; symm
-    refine Finset.prod_bij (fun k _ ↦ ![0, ((k + 1 : ℕ) : ZMod (n + 1))]) (fun k hk ↦ ?_)
-      (fun k₁ hk₁ k₂ hk₂ h ↦ ?_) (fun v hv ↦ ?_) (fun k hk ↦ ?_)
-    · have hlt : k + 1 < n + 1 := by have := Finset.mem_range.mp hk; omega
-      refine Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨fun h0 ↦ ?_, Finset.mem_univ _⟩, rfl⟩
+    refine Finset.prod_nbij' (fun k ↦ ![0, ((k + 1 : ℕ) : ZMod (n + 1))]) (fun v ↦ (v 1).val - 1)
+      (fun k hk ↦ ?_) (fun v hv ↦ ?_) (fun k hk ↦ ?_) (fun v hv ↦ ?_) (fun k hk ↦ ?_)
+    · refine Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨fun h0 ↦ ?_, Finset.mem_univ _⟩, rfl⟩
       have hv := congrArg ZMod.val (congrFun h0 1)
-      simp only [Matrix.cons_val_one, Matrix.cons_val_fin_one, ZMod.val_natCast_of_lt hlt,
-        Pi.zero_apply, ZMod.val_zero] at hv; omega
-    · have h1 : k₁ + 1 < n + 1 := by have := Finset.mem_range.mp hk₁; omega
-      have h2 : k₂ + 1 < n + 1 := by have := Finset.mem_range.mp hk₂; omega
-      have hv := congrArg (fun v : Fin 2 → ZMod (n + 1) ↦ (v 1).val) h
-      simp only [Matrix.cons_val_one, Matrix.cons_val_fin_one, ZMod.val_natCast_of_lt h1,
-        ZMod.val_natCast_of_lt h2] at hv; omega
-    · rcases Finset.mem_filter.mp hv with ⟨hvS, hv0⟩
-      have hpos : 0 < (v 1).val := Nat.pos_of_ne_zero <| mt (ZMod.val_eq_zero _).mp fun h1 ↦
-        (Finset.mem_erase.mp hvS).1 (funext (Fin.forall_fin_two.mpr ⟨hv0, h1⟩))
-      refine ⟨(v 1).val - 1, Finset.mem_range.mpr (by have := (v 1).val_lt; omega), ?_⟩
-      ext i; fin_cases i
-      · simp [hv0]
-      · simp [Nat.sub_add_cancel hpos]
-    · have hlt : k + 1 < n + 1 := by have := Finset.mem_range.mp hk; omega
-      simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
-        ZMod.val_natCast_of_lt hlt]; simp
+      simp only [Matrix.cons_val_one, Matrix.cons_val_fin_one, hval hk, Pi.zero_apply,
+        ZMod.val_zero] at hv; omega
+    · exact Finset.mem_range.mpr (by have := (v 1).val_lt; have := hpos hv; omega)
+    · simp only [Matrix.cons_val_one, Matrix.cons_val_fin_one, hval hk]; omega
+    · ext i; fin_cases i
+      · simp [(Finset.mem_filter.mp hv).2]
+      · simp [Nat.sub_add_cancel (hpos hv)]
+    · simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, hval hk]
+      simp
   · rw [(Complex.isPrimitiveRoot_exp (n + 1) (Nat.succ_ne_zero n)).prod_one_sub_pow_eq_order]
     simp only [Nat.cast_succ]
 

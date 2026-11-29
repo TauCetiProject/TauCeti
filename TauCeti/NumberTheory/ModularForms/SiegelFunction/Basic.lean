@@ -330,6 +330,17 @@ theorem siegelFunction_add_intCast (r : Fin 2 → ℝ) (s : Fin 2 → ℤ) {τ :
 theorem siegelFunction_zero (τ : ℂ) : siegelFunction 0 τ = 0 := by
   simp [siegelFunction_eq_qTheta]
 
+private theorem siegelFunction_exp_pow_mul_exp_eq_one {τ : ℂ} {s : Fin 2 → ℤ} {m : ℕ} {ε : ℤ}
+    (hm : ε * s 0 = -((m + 1 : ℕ) : ℤ)) :
+    cexp (2 * π * I * τ) ^ (m + 1) *
+      cexp ((ε : ℂ) * (2 * π * I * ((s 0 : ℂ) * τ + s 1))) = 1 := by
+  rw [← Complex.exp_natCast_mul, ← Complex.exp_add,
+    ← Complex.exp_int_mul_two_pi_mul_I (ε * s 1)]
+  congr 1
+  have hmc : (ε : ℂ) * (s 0 : ℂ) = -((m + 1 : ℕ) : ℂ) := by exact_mod_cast hm
+  push_cast at hmc ⊢
+  linear_combination 2 * π * I * τ * hmc
+
 /-- **The Siegel function vanishes at every integral vector** `s ∈ ℤ²`. -/
 @[simp]
 theorem siegelFunction_intCast (s : Fin 2 → ℤ) (τ : ℂ) :
@@ -337,21 +348,17 @@ theorem siegelFunction_intCast (s : Fin 2 → ℤ) (τ : ℂ) :
   rw [siegelFunction_def]
   rcases lt_trichotomy (s 0) 0 with hs | hs | hs
   · obtain ⟨m, hm⟩ := Int.eq_succ_of_zero_lt (neg_pos.mpr hs)
-    have hs0 : s 0 = -((m + 1 : ℕ) : ℤ) := by omega
     rw [tprod_of_exists_eq_zero ⟨m, ?_⟩, mul_zero]
-    have h1 : cexp (2 * π * I * τ) ^ (m + 1) * cexp (2 * π * I * ((s 0 : ℂ) * τ + s 1)) = 1 := by
-      rw [← Complex.exp_natCast_mul, ← Complex.exp_add, hs0,
-        ← Complex.exp_int_mul_two_pi_mul_I (s 1)]
-      congr 1; push_cast; ring
+    have h1 := siegelFunction_exp_pow_mul_exp_eq_one (τ := τ) (s := s) (m := m) (ε := 1) (by omega)
+    simp only [Int.cast_one, one_mul] at h1
     simp [h1]
-  · simp [hs, ← Complex.exp_int_mul_two_pi_mul_I (s 1), mul_comm (s 1 : ℂ)]
+  · have h1 : cexp (2 * π * I * (s 1 : ℂ)) = 1 := by
+      rw [mul_comm]; exact Complex.exp_int_mul_two_pi_mul_I (s 1)
+    simp [hs, h1]
   · obtain ⟨m, hm⟩ := Int.eq_succ_of_zero_lt hs
     rw [tprod_of_exists_eq_zero ⟨m, ?_⟩, mul_zero]
-    have h1 : cexp (2 * π * I * τ) ^ (m + 1) * cexp (-(2 * π * I * ((s 0 : ℂ) * τ + s 1))) = 1 := by
-      rw [← Complex.exp_natCast_mul, ← Complex.exp_add, hm,
-        ← Complex.exp_int_mul_two_pi_mul_I (-s 1)]
-      congr 1; push_cast; ring
-    simp [h1]
+    have h1 := siegelFunction_exp_pow_mul_exp_eq_one (τ := τ) (s := s) (m := m) (ε := -1) (by omega)
+    simp [by simpa [neg_mul] using h1]
 
 /-- On the upper half-plane, `g_r(τ) = 0` if and only if `r ∈ ℤ²`. -/
 theorem siegelFunction_eq_zero_iff {r : Fin 2 → ℝ} {τ : ℂ} (hτ : 0 < τ.im) :

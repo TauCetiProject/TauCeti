@@ -947,10 +947,8 @@ theorem qPochhammerFun_zero_zero_right {𝕜 : Type*} [CommRing 𝕜] [Topologic
 theorem multipliable_qPochhammerFun {𝕜 : Type*} [NormedField 𝕜] [CompleteSpace 𝕜]
     {N : ℕ} (hN : 0 < N) (c : ℕ) (w : 𝕜) {z : 𝕜} (hz : ‖z‖ < 1) :
     Multipliable fun n : ℕ ↦ 1 - w * z ^ (N * n + c) :=
-  multipliable_one_sub_of_summable <|
-    ((summable_geometric_of_lt_one (pow_nonneg (norm_nonneg z) N)
-      (by simpa [norm_pow] using norm_pow_lt_one hz hN.ne')).mul_left
-      (‖w‖ * ‖z‖ ^ c)).congr fun n ↦ by simp only [norm_mul, norm_pow, pow_add, pow_mul]; ring
+  (multipliable_one_sub_mul_pow (q := z ^ N) (by simpa [norm_pow] using norm_pow_lt_one hz hN.ne')
+    (w * z ^ c)).congr fun n ↦ by rw [mul_right_comm, ← pow_mul, mul_assoc, ← pow_add, add_comm]
 
 /-- **Shift identity for `qPochhammerFun`**: for `0 < N` and `‖z‖ < 1`,
 `qPochhammerFun N c w z = (1 - w z^c) * qPochhammerFun N (N + c) w z`. -/
