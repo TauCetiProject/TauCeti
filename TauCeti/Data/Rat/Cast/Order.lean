@@ -32,8 +32,8 @@ so it bundles as an order-preserving additive monoid homomorphism
   field with `PosMulReflectLT` is monotone.
 * `Rat.castOrderAddMonoidHom`: the rational cast into a partially ordered strictly ordered
   field with `PosMulReflectLT`, as an order-preserving additive monoid homomorphism.
-* `Rat.castOrderAddMonoidHom_comp_intCast`: composing the standard integer-to-rational and
-  rational casts gives the standard integer cast.
+* `Rat.castOrderAddMonoidHom_comp_intCastOrderAddMonoidHom`: composing the standard
+  integer-to-rational and rational casts gives the standard integer cast.
 -/
 
 public section
@@ -77,7 +77,7 @@ theorem coe_castOrderAddMonoidHom : ⇑(castOrderAddMonoidHom K) = Rat.cast :=
 /-- Composing the standard integer-to-rational and rational casts gives the standard integer
 cast into the target field. -/
 @[simp]
-theorem castOrderAddMonoidHom_comp_intCast :
+theorem castOrderAddMonoidHom_comp_intCastOrderAddMonoidHom :
     (castOrderAddMonoidHom K).comp (Int.castOrderAddMonoidHom ℚ) =
       Int.castOrderAddMonoidHom K := by
   apply OrderAddMonoidHom.ext
