@@ -132,10 +132,13 @@ open TauCeti
 variable {K L M : Type*} [Field K] [Field L] [Field M] [Algebra K L] [Algebra K M]
 
 /-- In a finite abelian extension, the image of the source primary subfield is the intersection
-of the embedding's range with the target primary subfield. -/
-theorem AlgHom.map_primarySubfield_eq_inf [IsAbelianGalois K L] [IsAbelianGalois K M]
+of the embedding's range with the target primary subfield. The source inherits abelian Galoisness
+along the embedding. -/
+theorem AlgHom.map_primarySubfield_eq_inf [IsAbelianGalois K M]
     [FiniteDimensional K M] (f : L →ₐ[K] M) (p : ℕ) :
-    (primarySubfield K L p).map f = f.fieldRange ⊓ primarySubfield K M p := by
+    (@primarySubfield K L _ _ _ (IsAbelianGalois.of_algHom f) p).map f =
+      f.fieldRange ⊓ primarySubfield K M p := by
+  have := IsAbelianGalois.of_algHom f
   by_cases hp : p.Prime
   · have hrange : (primarySubfield K L p).map f ≤ f.fieldRange :=
       map_top f ▸ IntermediateField.map_mono f le_top
@@ -162,9 +165,9 @@ theorem AlgHom.map_primarySubfield_eq_inf [IsAbelianGalois K L] [IsAbelianGalois
     rw [hL, hM, IntermediateField.map_bot, inf_bot_eq]
 
 /-- An embedding into a finite abelian extension maps primary subfields into primary subfields. -/
-theorem AlgHom.map_primarySubfield_le [IsAbelianGalois K L] [IsAbelianGalois K M]
+theorem AlgHom.map_primarySubfield_le [IsAbelianGalois K M]
     [FiniteDimensional K M] (f : L →ₐ[K] M) (p : ℕ) :
-    (primarySubfield K L p).map f ≤ primarySubfield K M p := by
+    (@primarySubfield K L _ _ _ (IsAbelianGalois.of_algHom f) p).map f ≤ primarySubfield K M p := by
   rw [f.map_primarySubfield_eq_inf p]
   exact inf_le_right
 
@@ -185,25 +188,27 @@ theorem IntermediateField.le_lift_primarySubfield_iff (E : IntermediateField K L
   have hEF := h.trans (lift_le _)
   exact ⟨hEF, (criterion hEF).mp h⟩
 
-/-- The primary layer of an abelian intermediate field is its intersection with the primary
-layer of a finite abelian intermediate field containing it. -/
+/-- The primary layer of an intermediate field is its intersection with the primary layer
+of a finite abelian intermediate field containing it. -/
 theorem IntermediateField.lift_primarySubfield_eq_inf (F : IntermediateField K L)
     {G : IntermediateField K L}
-    [IsAbelianGalois K F] [IsAbelianGalois K G] [FiniteDimensional K G] (h : F ≤ G) (p : ℕ) :
-    lift (primarySubfield K F p) = F ⊓ lift (primarySubfield K G p) := by
+    [IsAbelianGalois K G] [FiniteDimensional K G] (h : F ≤ G) (p : ℕ) :
+    lift (@primarySubfield K F _ _ _ (IsAbelianGalois.of_algHom (inclusion h)) p) =
+      F ⊓ lift (primarySubfield K G p) := by
   have hcomp : G.val.comp (inclusion h) = F.val := by
     ext x
     exact coe_inclusion h x
   have hmap := congrArg (fun E : IntermediateField K G ↦ E.map G.val)
     ((inclusion h).map_primarySubfield_eq_inf p)
   -- These maps along the subtype embeddings are the lifts to the ambient field.
-  rw [map_map, hcomp, map_inf, ← map_top, map_map, hcomp, map_top, fieldRange_val] at hmap
+  simp only [map_map, map_inf, AlgHom.map_fieldRange, hcomp, fieldRange_val] at hmap
   exact hmap
 
 /-- Inclusion into a finite abelian intermediate field preserves inclusion of primary layers. -/
 theorem IntermediateField.lift_primarySubfield_mono (F : IntermediateField K L)
     {G : IntermediateField K L}
-    [IsAbelianGalois K F] [IsAbelianGalois K G] [FiniteDimensional K G] (h : F ≤ G) (p : ℕ) :
-    lift (primarySubfield K F p) ≤ lift (primarySubfield K G p) := by
+    [IsAbelianGalois K G] [FiniteDimensional K G] (h : F ≤ G) (p : ℕ) :
+    lift (@primarySubfield K F _ _ _ (IsAbelianGalois.of_algHom (inclusion h)) p) ≤
+      lift (primarySubfield K G p) := by
   rw [F.lift_primarySubfield_eq_inf h p]
   exact inf_le_right
