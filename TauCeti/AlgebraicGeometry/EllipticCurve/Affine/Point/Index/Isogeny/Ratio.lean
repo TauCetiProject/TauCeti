@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Index.Isogeny.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.KummerRatio
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Index.LocalField
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Real
 import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.AlmostEverywhere
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.BaseChange.Degree
@@ -101,9 +102,10 @@ theorem finiteKummerRatio_eq_one_of_isElliptic_integralModel
   classical
   -- Base change is map along the algebra map, with the completion algebra quantified above.
   simp only [WeierstrassCurve.baseChange] at hI₁ hI₂ hE₁ hE₂
-  have heq := Hom.index_range_eq_card_ker_of_isElliptic_integralModel
+  have heq := Hom.index_range_eq_card_ker_of_isElliptic_integralModel_of_localField
     (f := Hom.ofIsogeny (φ.map (algebraMap K (v.adicCompletion K)))) (by
-      rwa [Hom.degree_ofIsogeny, degree_map])
+      rw [Hom.degree_ofIsogeny, degree_map]
+      exact v.residueField_adicCompletion_natCast_ne_zero_of_notMem hφ)
   have := (Hom.ofIsogeny (φ.map (algebraMap K (v.adicCompletion K)))).finite_ker_pointMapHom
     (Hom.ofIsogeny_ne_zero _)
   rw [finiteKummerRatio_def, kummerRatio_def, heq,

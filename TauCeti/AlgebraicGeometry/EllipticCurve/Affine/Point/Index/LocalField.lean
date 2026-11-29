@@ -220,10 +220,10 @@ theorem index_range_eq_card_ker_of_isElliptic_integralModel_of_localField
     RingHom.ext fun x ↦ (u.algebraMap_adicCompletion_eq_algebraMap_adicCompletionIntegers x).symm
   let C₁ := (integralModel 𝒪[K] W₁).map (algebraMap 𝒪[K] (u.adicCompletionIntegers K))
   let C₂ := (integralModel 𝒪[K] W₂).map (algebraMap 𝒪[K] (u.adicCompletionIntegers K))
-  have hC₁ : C₁.baseChange (u.adicCompletion K) = W₁.map i :=
-    baseChange_map_integralModel hcomp W₁
-  have hC₂ : C₂.baseChange (u.adicCompletion K) = W₂.map i :=
-    baseChange_map_integralModel hcomp W₂
+  have hC₁ : C₁.baseChange (u.adicCompletion K) = W₁.map i := by
+    simpa only [C₁, i, WeierstrassCurve.baseChange] using baseChange_map_integralModel hcomp W₁
+  have hC₂ : C₂.baseChange (u.adicCompletion K) = W₂.map i := by
+    simpa only [C₂, i, WeierstrassCurve.baseChange] using baseChange_map_integralModel hcomp W₂
   let f' : Hom (W₁.map i).toAffine (W₂.map i).toAffine := f.map i
   have hidx : f'.pointMapHom.range.index = Nat.card f'.pointMapHom.ker := by
     have hgo : ∀ {V₁ V₂ : WeierstrassCurve (u.adicCompletion K)} [V₁.IsElliptic] [V₂.IsElliptic],

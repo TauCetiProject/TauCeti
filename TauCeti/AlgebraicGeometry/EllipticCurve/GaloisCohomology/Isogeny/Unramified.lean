@@ -168,7 +168,7 @@ theorem kerRes_mem_unramifiedKerCohomology {L : Type*} [Field L] [ValuativeRel L
 
 end Local
 
-/-! ### Integral source model with unit discriminant away from the degree -/
+/-! ### Integral source model with unit discriminant and degree prime to residue characteristic -/
 
 section GoodReduction
 

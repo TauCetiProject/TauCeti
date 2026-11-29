@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Index.Isogeny.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Selmer.Isogeny.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.RealPeriod
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Index.LocalField
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Index.Real
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.BaseChange.Degree
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Separability
@@ -46,8 +47,8 @@ the indices of the dual isogeny `φ̂` at every finite place and at the real pla
 * over the fraction field `K` of a Dedekind domain with finite residue fields, when `deg φ` is
   nonzero in `K`, the local factor is `1` at all but finitely many finite places: there both
   curves have good reduction and the place is prime to `deg φ`, so that
-  `TauCeti.Isogeny.Hom.index_range_eq_card_ker_of_isElliptic_integralModel` applies. This is the
-  finite support of the product of the local factors at the finite places;
+  `TauCeti.Isogeny.Hom.index_range_eq_card_ker_of_isElliptic_integralModel_of_localField` applies.
+  This is the finite support of the product of the local factors at the finite places;
 * over `ℝ`, if `φ^*ω₂ = c ω₁`, the local factor is `Ω(E₂) / (|c| Ω(E₁))`, the ratio of the real
   periods (`TauCeti.Isogeny.abs_mul_realPeriod_mul_index_eq_card_ker_mul`), and the local factors
   of `φ` and `φ̂` multiply to `1 / deg φ`, from `n · #(E(ℝ) ⧸ n E(ℝ)) = #E(ℝ)[n]`
@@ -191,10 +192,10 @@ theorem eventually_natCard_localCondition_selmerStructure_eq
     eventually_isElliptic_integralModel_adicCompletion R W₂] with v hv ⟨_, _⟩
   obtain ⟨_, _⟩ := hT₁ v hv
   rw [natCard_localCondition_selmerStructure]
-  exact Hom.index_range_eq_card_ker_of_isElliptic_integralModel _ <| by
+  exact Hom.index_range_eq_card_ker_of_isElliptic_integralModel_of_localField _ <| by
     have hd : (φ.baseChange (v.adicCompletion K)).degree = φ.degree := degree_map φ _
     rw [Hom.degree_ofIsogeny, hd]
-    exact hTdeg v hv
+    exact v.residueField_adicCompletion_natCast_ne_zero_of_notMem (hTdeg v hv)
 
 /-- **The local conditions of `Sel_φ` and `Sel_φ̂` at a finite place**: if `n = deg φ` is nonzero
 in `K`, then at every finite place `v`, including those dividing `n`,

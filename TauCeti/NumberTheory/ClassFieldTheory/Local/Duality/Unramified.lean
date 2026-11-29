@@ -21,13 +21,15 @@ import TauCeti.NumberTheory.ClassFieldTheory.Local.EulerCharacteristic.Theorem
 Let `K` be a nonarchimedean local field, `M` a finite discrete `G_K`-module killed by `n`, and
 `M' = Hom(M, μₙ)` its Kummer dual
 (`TauCeti.InternalHom (AbsoluteGaloisGroup K) M (KummerCoeff K n)`). Over any nonarchimedean local
-field and for any `n ≠ 0`, the unramified subgroups `unramifiedH1 K M` and `unramifiedH1 K M'` are
-orthogonal under the degree-one cup-product map `TauCeti.ContCohomology.dualityMap1`: their cup
-product inflates from `H²(G_K ⧸ I_K, μₙ^{I_K}) = 0`
-(`TauCeti.ClassFieldTheory.dualityMap1_kummerCoeff_eq_zero_of_mem_unramifiedH1`). Full local Tate
-duality (perfection of `dualityMap1`) holds whenever `n` is invertible in `K`, even if the residue
-characteristic divides `n`; the prime-to-`p` hypothesis below is needed only for exact annihilation
-of the unramified subgroups (when `char K ∣ n`, `dualityMap1` itself need not be nondegenerate).
+field and for any discrete continuous `G_K`-module `P` with finite inertia invariants `P^{I_K}`,
+the unramified subgroups `unramifiedH1 K M` and `unramifiedH1 K (Hom(M, P))` are orthogonal under
+the degree-one cup-product map `TauCeti.ContCohomology.dualityMap1`: their cup product inflates
+from `H²(G_K ⧸ I_K, P^{I_K}) = 0`
+(`TauCeti.ClassFieldTheory.dualityMap1_eq_zero_of_mem_unramifiedH1`).
+Full local Tate duality (perfection of `dualityMap1`) holds whenever `n` is invertible in `K`, even
+if the residue characteristic divides `n`; the prime-to-`p` hypothesis below is needed only for
+exact annihilation of the unramified subgroups (when `char K ∣ n`, `dualityMap1` itself need not be
+nondegenerate).
 
 When `K` is a finite extension of `ℚ_p` (`TauCeti.FinitePadicExtension K p`) and `p ∤ n`, Tate's
 local Euler characteristic formula
@@ -46,9 +48,9 @@ which upgrades orthogonality to **Milne's unramified local duality theorem**: `u
 
 ## Main results
 
-* `TauCeti.ClassFieldTheory.dualityMap1_kummerCoeff_eq_zero_of_mem_unramifiedH1`:
-  unramified classes in `H¹(G_K, M)` and `H¹(G_K, Hom(M, μₙ))` pair to zero under `dualityMap1`
-  over any nonarchimedean local field.
+* `TauCeti.ClassFieldTheory.dualityMap1_eq_zero_of_mem_unramifiedH1`:
+  unramified classes in `H¹(G_K, M)` and `H¹(G_K, Hom(M, P))` pair to zero under `dualityMap1`
+  over any nonarchimedean local field when `P^{I_K}` is finite.
 * `natCard_unramifiedH1_mul_natCard_unramifiedH1_internalHom_eq_natCard_H1`:
   `#unramifiedH1 K M · #unramifiedH1 K (Hom(M, μₙ)) = #H¹(G_K, M)` when `p ∤ n`.
 * `TauCeti.ClassFieldTheory.unramifiedH1_eq_ker_compl₂_dualityMap1`,
@@ -80,24 +82,26 @@ open ContCohomology
 section General
 
 variable {K : Type} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
-  {n : ℕ}
 
 /-- **Cup-product orthogonality of unramified cohomology.** Over any nonarchimedean local field
-`K` and for any `n ≠ 0`, unramified classes in `H¹(G_K, M)` and `H¹(G_K, Hom(M, μₙ))` pair to
-zero under the cup-product map `dualityMap1`. No assumption that `n` is invertible in `K` or prime
-to the residue characteristic is needed (full local Tate duality holds whenever `n` is invertible in
-`K`, whereas exact annihilation of the unramified subgroups below additionally requires `p ∤ n`;
-when `char K ∣ n`, `dualityMap1` itself need not be nondegenerate). -/
-theorem dualityMap1_kummerCoeff_eq_zero_of_mem_unramifiedH1 [NeZero n]
-    {M : Type} [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+`K`, for a finite discrete `G_K`-module `M` and a discrete continuous `G_K`-module `P` with finite
+inertia invariants `P^{I_K}`, unramified classes in `H¹(G_K, M)` and `H¹(G_K, Hom(M, P))` pair to
+zero under the cup-product map `dualityMap1`. In particular, for `P = μₙ`, no assumption that `n` is
+invertible in `K` or prime to the residue characteristic is needed (full local Tate duality holds
+whenever `n` is invertible in `K`, whereas exact annihilation of the unramified subgroups below
+additionally requires `p ∤ n`; when `char K ∣ n`, `dualityMap1` itself need not be
+nondegenerate). -/
+theorem dualityMap1_eq_zero_of_mem_unramifiedH1
+    {M P : Type} [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
     [DistribMulAction (AbsoluteGaloisGroup K) M] [ContinuousSMul (AbsoluteGaloisGroup K) M]
     [Finite M]
+    [AddCommGroup P] [TopologicalSpace P] [DiscreteTopology P]
+    [DistribMulAction (AbsoluteGaloisGroup K) P] [ContinuousSMul (AbsoluteGaloisGroup K) P]
+    [Finite (FixedPoints.addSubgroup (separableClosureInertiaSubgroup K) P)]
     {x : H1 (AbsoluteGaloisGroup K) M} (hx : x ∈ unramifiedH1 K M)
-    {y : H1 (AbsoluteGaloisGroup K)
-      (InternalHom (AbsoluteGaloisGroup K) M (KummerCoeff K n))}
-    (hy : y ∈ unramifiedH1 K
-      (InternalHom (AbsoluteGaloisGroup K) M (KummerCoeff K n))) :
-    dualityMap1 (AbsoluteGaloisGroup K) M (KummerCoeff K n) x y = 0 := by
+    {y : H1 (AbsoluteGaloisGroup K) (InternalHom (AbsoluteGaloisGroup K) M P)}
+    (hy : y ∈ unramifiedH1 K (InternalHom (AbsoluteGaloisGroup K) M P)) :
+    dualityMap1 (AbsoluteGaloisGroup K) M P x y = 0 := by
   rw [dualityMap1_eq_neg_explicitDualityPairing11, explicitDualityPairing11_def,
     AddMonoidHom.explicitCup11_eq_zero_of_mem_unramifiedH1 _ _ _ hy hx, neg_zero]
 
@@ -150,7 +154,7 @@ theorem unramifiedH1_eq_ker_compl₂_dualityMap1 (hpn : ¬ p ∣ n)
       (explicitH2MuEquivZMod K hn)
       (dualityMap1_kummerCoeff_bijective hn M hM)
       (nsmul_H1_eq_zero (G := AbsoluteGaloisGroup K) (InternalHom.nsmul_eq_zero_of_domain hM))]
-  exact ⟨fun _ hx _ hy ↦ dualityMap1_kummerCoeff_eq_zero_of_mem_unramifiedH1 hx hy,
+  exact ⟨fun _ hx _ hy ↦ dualityMap1_eq_zero_of_mem_unramifiedH1 hx hy,
     natCard_unramifiedH1_mul_natCard_unramifiedH1_internalHom_eq_natCard_H1 p hpn M hM⟩
 
 /-- **Dual form of unramified local Tate duality.** Over a finite extension `K` of `ℚ_p`, for a
