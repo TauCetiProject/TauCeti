@@ -36,13 +36,14 @@ open scoped ENNReal
 namespace TauCeti
 
 variable {X ι : Type*} [mX : MeasurableSpace X] [StandardBorelSpace X]
-  [MeasurableSpace ι] [MeasurableSingletonClass ι]
+  [MeasurableSpace ι]
 
 variable [PseudoMetricSpace X] {δ : ℝ}
 
-/-- A countable measurable label whose fibers have pairwise distances at most a positive
-expansivity constant is a one-sided generator of the full σ-algebra. -/
-theorem IsPositivelyExpansive.iSup_comap_iterate_eq [Countable ι] {T : X → X}
+/-- A measurable label in a countably separated space whose fibers have pairwise distances
+at most a positive expansivity constant is a one-sided generator of the full σ-algebra. -/
+theorem IsPositivelyExpansive.iSup_comap_iterate_eq [MeasurableSpace.CountablySeparated ι]
+    {T : X → X}
     (h : IsPositivelyExpansive T δ) (hT : Measurable T) {ξ : X → ι} (hξ : Measurable ξ)
     (hsmall : ∀ x y, ξ x = ξ y → dist x y ≤ δ) :
     (⨆ k : ℕ, MeasurableSpace.comap (fun x ↦ ξ (T^[k] x)) inferInstance) = mX := by
@@ -51,9 +52,9 @@ theorem IsPositivelyExpansive.iSup_comap_iterate_eq [Countable ι] {T : X → X}
     (fun k ↦ hξ.comp (hT.iterate k))
     (fun _ _ hxy ↦ h.eq_of_forall_dist_le fun k ↦ hsmall _ _ (hxy k))
 
-/-- A countable measurable label whose fibers have pairwise distances at most an
-expansivity constant is a two-sided generator of the full σ-algebra. -/
-theorem IsExpansive.iSup_comap_zpow_eq [Countable ι] {e : X ≃ᵐ X}
+/-- A measurable label in a countably separated space whose fibers have pairwise distances
+at most an expansivity constant is a two-sided generator of the full σ-algebra. -/
+theorem IsExpansive.iSup_comap_zpow_eq [MeasurableSpace.CountablySeparated ι] {e : X ≃ᵐ X}
     (h : IsExpansive e.toEquiv δ) {ξ : X → ι} (hξ : Measurable ξ)
     (hsmall : ∀ x y, ξ x = ξ y → dist x y ≤ δ) :
     (⨆ k : ℤ, MeasurableSpace.comap (fun x ↦ ξ ((e.toEquiv ^ k) x)) inferInstance) = mX := by
@@ -67,7 +68,7 @@ theorem IsExpansive.iSup_comap_zpow_eq [Countable ι] {e : X ≃ᵐ X}
     (fun k ↦ hξ.comp (hem k))
     (fun _ _ hxy ↦ h.eq_of_forall_dist_le fun k ↦ hsmall _ _ (hxy k))
 
-variable {μ : Measure X} [IsProbabilityMeasure μ]
+variable [MeasurableSingletonClass ι] {μ : Measure X} [IsProbabilityMeasure μ]
 
 /-- For a positively expansive map, a measurable countable label of finite entropy whose fibers
 have pairwise distances at most the expansivity constant computes Kolmogorov–Sinai entropy. -/
