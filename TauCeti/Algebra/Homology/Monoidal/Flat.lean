@@ -66,6 +66,26 @@ noncomputable def tensorLeftOpcyclesIso (S : ShortComplex C) :
     hp, ← Category.assoc, hp]
   exact ((curriedTensor C).map f).naturality S.pOpcycles |>.symm
 
+omit [BraidedCategory C] in
+/-- The tensor–opcycles comparison sends the opcycles projection to its tensor. -/
+@[simp]
+lemma pOpcycles_tensorLeftOpcyclesIso_hom_app (S : ShortComplex C) (M : C) :
+    (S.map (tensorLeft M)).pOpcycles ≫ S.tensorLeftOpcyclesIso.hom.app M =
+      M ◁ S.pOpcycles := by
+  exact (S.map (tensorLeft M)).pOpcycles_π_isoOpcyclesOfIsColimit_inv
+    (CokernelCofork.mapIsColimit _ S.opcyclesIsCokernel (tensorLeft M))
+
+omit [BraidedCategory C] in
+/-- The tensor–opcycles projection equation after postcomposition. -/
+@[simp]
+lemma pOpcycles_tensorLeftOpcyclesIso_hom_app_assoc (S : ShortComplex C) (M : C)
+    {Y : C} (f : M ⊗ S.opcycles ⟶ Y) :
+    (S.map (tensorLeft M)).pOpcycles ≫ S.tensorLeftOpcyclesIso.hom.app M ≫ f =
+      (M ◁ S.pOpcycles) ≫ f := by
+  -- The functor object types require more unfolding than the reassoc generator permits.
+  exact (Category.assoc _ _ _).symm.trans
+    (congrArg (fun k ↦ k ≫ f) (S.pOpcycles_tensorLeftOpcyclesIso_hom_app M))
+
 /-- Universal tensor exactness at the middle term and flatness of the final term make
 the induced map on the homology of the two-term tail monic after tensoring a monomorphism. -/
 lemma mono_homologyMap_tensorLeft_tail (S : ShortComplex C)
