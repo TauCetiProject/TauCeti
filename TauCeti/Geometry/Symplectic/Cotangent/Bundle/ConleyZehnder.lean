@@ -159,11 +159,8 @@ private theorem exists_continuous_ker_eq_comap_ker_mfderiv_proj {Y : Type*} [Top
         (TotalSpace.proj : CotangentBundle I M → M)) :=
       (Bundle.contMDiff_proj (n := 1) _).continuous_tangentMap le_rfl
     exact hπ.comp (hφ.comp (Continuous.prodMk_left v))
-  · -- In the chart at `f y`, `dπ` is the first projection.
-    have hdπ : Function.Surjective (dπ y) := by
-      simp only [dπ, Bundle.mfderiv_proj]
-      exact fun v ↦ ⟨(v, 0), rfl⟩
-    exact eF.symm.surjective.comp ((ψ y).symm.surjective.comp (hdπ.comp (φ y).surjective))
+  · exact eF.symm.surjective.comp ((ψ y).symm.surjective.comp
+      ((Bundle.mfderiv_proj_surjective (IB := I) (f y)).comp (φ y).surjective))
   · ext v
     simp [dπ]
 
