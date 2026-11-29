@@ -190,9 +190,9 @@ private lemma finite_Iic_inter_support [Nontrivial R] (a m : ℤ) [C.IsGE a] :
         (fun q : ℤ ↦ (q.negOnePow : ℤ) * Module.finrank R (C.homology q))).Finite :=
   (Finset.Icc a m).finite_toSet.subset (C.Iic_inter_support_subset a m)
 
-/-- If the cohomology of `C` vanishes below `a`, the semicharacteristic with cutoff `m` is the
-honest finite sum `∑_{a ≤ q ≤ m} (-1)^q dim H^q(C)`. In particular this sum does not depend on the
-choice of the lower bound `a`. -/
+/-- Over a nontrivial ring, if the cohomology of `C` vanishes below `a`, the semicharacteristic
+with cutoff `m` is the honest finite sum `∑_{a ≤ q ≤ m} (-1)^q dim H^q(C)`. In particular this sum
+does not depend on the choice of the lower bound `a`. -/
 theorem semicharacteristic_eq_sum_Icc [Nontrivial R] (a m : ℤ) [C.IsGE a] :
     C.semicharacteristic m =
       ∑ q ∈ Finset.Icc a m, (q.negOnePow : ℤ) * Module.finrank R (C.homology q) := by
@@ -250,8 +250,8 @@ theorem semicharacteristic_eq_zero_of_isZero {C : CochainComplex (ModuleCat.{v} 
   C.semicharacteristic_eq_zero_of_isZero_homology fun q _ ↦
     (HomologicalComplex.homologyFunctor _ _ q).map_isZero hC
 
-/-- A module `V` placed in degree `p` has semicharacteristic `(-1)^p dim V` at every cutoff
-`m ≥ p`, and `0` at every cutoff `m < p`. -/
+/-- Over a nontrivial ring, a module `V` placed in degree `p` has semicharacteristic
+`(-1)^p dim V` at every cutoff `m ≥ p`, and `0` at every cutoff `m < p`. -/
 @[simp]
 theorem semicharacteristic_single [Nontrivial R] (V : ModuleCat.{v} R) (p m : ℤ) :
     semicharacteristic ((HomologicalComplex.single (ModuleCat.{v} R) (ComplexShape.up ℤ) p).obj V)
