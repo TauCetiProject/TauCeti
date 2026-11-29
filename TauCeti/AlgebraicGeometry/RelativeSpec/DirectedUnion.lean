@@ -7,7 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.Filtered.Connected
 public import TauCeti.Algebra.Category.Ring.DirectedUnion
-public import TauCeti.AlgebraicGeometry.Limits.Affine.Existence
 public import TauCeti.AlgebraicGeometry.Limits.OpenCover
 public import TauCeti.AlgebraicGeometry.RelativeSpec.SubalgebraPresheaf
 
@@ -138,20 +137,15 @@ private noncomputable def chartToBase (U : X.AffineZariskiSite) :
     chartDiagram S U ⟶ (Functor.const ιᵒᵖ).obj U.val.toScheme where
   app i := Spec.map ((S i.unop).toSectionsPresheaf.app (op U.val)) ≫ U.property.isoSpec.inv
   naturality i j f := by
-    -- Rebind the ring maps at their explicit sources and targets.
-    let ei : CommRingCat.of Γ(X, U.val) ⟶ CommRingCat.of ((S i.unop).sections U.val) :=
-      (S i.unop).toSectionsPresheaf.app (op U.val)
-    let ej : CommRingCat.of Γ(X, U.val) ⟶ CommRingCat.of ((S j.unop).sections U.val) :=
-      (S j.unop).toSectionsPresheaf.app (op U.val)
-    let incl : CommRingCat.of ((S j.unop).sections U.val) ⟶
-        CommRingCat.of ((S i.unop).sections U.val) :=
-      CommRingCat.ofHom (Subalgebra.inclusion (S.monotone f.unop.le U.val)).toRingHom
-    have h : ej ≫ incl = ei := by
-      have h := NatTrans.congr_app
-        (toSectionsPresheaf_comp_sectionsPresheafInclusion (S.monotone f.unop.le)) (op U.val)
-      rwa [NatTrans.comp_app, sectionsPresheafInclusion_app] at h
-    change Spec.map incl ≫ Spec.map ej ≫ _ = (Spec.map ei ≫ _) ≫ 𝟙 _
-    rw [Category.comp_id, ← Spec.map_comp_assoc, h]
+    have h := NatTrans.congr_app
+      (toSectionsPresheaf_comp_sectionsPresheafInclusion (S.monotone f.unop.le)) (op U.val)
+    rw [NatTrans.comp_app, sectionsPresheafInclusion_app] at h
+    -- `(chartDiagram S U).map f` is `Spec.map` of the inclusion of the subalgebras, so the
+    -- naturality square is `Spec.map` of `h`; it is combined by `Spec.map_comp_assoc` in term
+    -- mode, as the middle object `(chartDiagram S U).obj j` is `Spec ((S j.unop).sections U.val)`
+    -- only after unfolding, which `rw` does not do.
+    exact (Spec.map_comp_assoc _ _ _).symm.trans <|
+      (congrArg (Spec.map · ≫ _) h).trans (Category.comp_id _).symm
 
 variable [A.X.IsQuasicoherent]
 
@@ -175,6 +169,15 @@ lemma relativeSpecCone_π_app (i : ιᵒᵖ) :
     (relativeSpecCone S).π.app i = (S i.unop).relativeSpecπ :=
   (rfl)
 
+/-- (Implementation) Over an affine open `U`, the chart of `A.relativeSpec` is the base change
+of that of each `(S i).relativeSpec`. -/
+private lemma isPullback_chart (U : X.AffineZariskiSite) (i : ιᵒᵖ) :
+    IsPullback ((chartCone S U).π.app i) (A.relativeSpecCover.f U) ((chartι S U).app i)
+      ((relativeSpecCone S).π.app i) := by
+  have h := (S i.unop).isPullback_relativeSpecπ U
+  rw [sectionsPresheafι_app] at h
+  exact h
+
 /-- **The relative spectrum of a directed union is a cofiltered limit.** Let `S` be a monotone
 family, over a directed nonempty preorder `ι`, of coequifibered presheaves of subalgebras of the
 sections of a quasi-coherent algebra `A` on `X`, exhausting `Γ(A.X, U)` over every affine open
@@ -183,17 +186,12 @@ transition maps are affine (`isAffineHom_relativeSpecDiagram_map`). -/
 noncomputable def isLimitRelativeSpecCone [IsDirected ι (· ≤ ·)] [Nonempty ι]
     (hS : ∀ U : X.Opens, IsAffineOpen U → ⨆ i, (S i).sections U = ⊤) :
     IsLimit (relativeSpecCone S) :=
-  haveI := TauCeti.AlgebraicGeometry.Scheme.hasLimit_of_isAffineHom (relativeSpecDiagram S)
   haveI := IsCofiltered.isConnected ιᵒᵖ
-  Scheme.OpenCover.isLimitOfIsPullback (relativeSpecDiagramToBase S)
-    (Scheme.AffineZariskiSite.directedCover X) (chartι S) (chartToBase S)
-    (fun U i ↦ (S i.unop).isPullback_relativeSpecCover U)
+  (Scheme.AffineZariskiSite.directedCover X).isLimitOfIsPullback (relativeSpecDiagramToBase S)
+    (chartι S) (chartToBase S) (fun U i ↦ (S i.unop).isPullback_relativeSpecCover U)
     (e := chartCone S)
-    (fun U ↦ A.relativeSpecCover.f U)
-    (fun U i ↦ by
-      have h := (S i.unop).isPullback_relativeSpecπ U
-      rw [sectionsPresheafι_app] at h
-      exact h)
+    (fun U ↦ { hom := A.relativeSpecCover.f U, w i := (isPullback_chart S U i).w.symm })
+    (fun U ↦ ⟨op (Classical.arbitrary ι), isPullback_chart S U _⟩)
     (fun U ↦ isLimitChartCone S U (hS U.val U.property))
 
 end CategoryTheory.CommMon.SubalgebraPresheaf

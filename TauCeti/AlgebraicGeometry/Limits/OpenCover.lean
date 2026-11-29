@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.IsIso
-public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Connected
+public import Mathlib.AlgebraicGeometry.Gluing
+public import Mathlib.AlgebraicGeometry.Pullbacks
 
 /-!
 # Limits of schemes over a base are local on the base
@@ -14,15 +14,12 @@ public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Connected
 Let `D : I ⥤ Scheme` be a diagram over a connected category, all of whose members lie over a
 scheme `X` compatibly with the transition maps, and let `c` be a cone over `D`. Being a limit cone
 can be checked over an open cover `𝒰` of `X`: if, for every member `𝒰ₖ` of the cover, the
-base changes `Dⱼ ×_X 𝒰ₖ` form a diagram `Eₖ` and the base change of `c` along it is a limit cone
-of `Eₖ`, then `c` is a limit cone of `D`, provided `D` has a limit at all.
+base changes `Dⱼ ×_X 𝒰ₖ` form a diagram `Eₖ`, and a cone `eₖ` over `Eₖ` maps to `c` with point
+the base change `c.pt ×_X 𝒰ₖ`, and `eₖ` is a limit cone of `Eₖ`, then `c` is a limit cone of `D`.
 
-Indeed, Mathlib's `CategoryTheory.Limits.isLimitOfIsPullbackOfIsConnected` shows that the base
-changes `lim D ×_X 𝒰ₖ` of the limit are limits of the `Eₖ`, so the comparison map
-`c.pt ⟶ lim D` is an isomorphism over every `𝒰ₖ`, hence an isomorphism. This is how the limit of
-a system of schemes affine over `X` is identified from its restrictions to the affine opens of
-`X`, as in the construction of absolute Noetherian approximation (Stacks, Proposition 32.5.4
-(01ZA)).
+This is how the limit of a system of schemes affine over `X` is identified from its restrictions
+to the affine opens of `X`, as in the construction of absolute Noetherian approximation (Stacks,
+Proposition 32.5.4 (01ZA)).
 
 ## Main declarations
 
@@ -40,12 +37,12 @@ open CategoryTheory Limits
 namespace AlgebraicGeometry.Scheme.OpenCover
 
 variable {I : Type*} [Category* I] [IsConnected I] {X : Scheme.{u}} {D : I ⥤ Scheme.{u}}
-  (p : D ⟶ (Functor.const I).obj X) {c : Cone D} (𝒰 : X.OpenCover)
+  (𝒰 : X.OpenCover) (p : D ⟶ (Functor.const I).obj X) {c : Cone D}
   {E : 𝒰.I₀ → I ⥤ Scheme.{u}} (α : ∀ k, E k ⟶ D)
   (γ : ∀ k, E k ⟶ (Functor.const I).obj (𝒰.X k))
   (hα : ∀ k j, IsPullback ((γ k).app j) ((α k).app j) (𝒰.f k) (p.app j))
-  {e : ∀ k, Cone (E k)} (β : ∀ k, (e k).pt ⟶ c.pt)
-  (hβ : ∀ k j, IsPullback ((e k).π.app j) (β k) ((α k).app j) (c.π.app j))
+  {e : ∀ k, Cone (E k)} (β : ∀ k, (Cone.postcompose (α k)).obj (e k) ⟶ c)
+  (hβ : ∀ k, ∃ j, IsPullback ((e k).π.app j) (β k).hom ((α k).app j) (c.π.app j))
 
 /-- The composite of the legs of a cone with a morphism to a constant diagram does not depend on
 the leg, as the indexing category is connected. -/
@@ -54,101 +51,106 @@ private lemma π_comp_app_eq {F : I ⥤ Scheme.{u}} {Y : Scheme.{u}}
     s.π.app j ≫ δ.app j = s.π.app j' ≫ δ.app j' :=
   nat_trans_from_is_connected (s.π ≫ δ) j j'
 
-/-- The projections of `lim D` to `X` through the members of `D` agree. -/
-private lemma limit_π_comp_app_eq [HasLimit D] (j j' : I) :
-    limit.π D j ≫ p.app j = limit.π D j' ≫ p.app j' :=
-  π_comp_app_eq p (limit.cone D) j j'
+omit [IsConnected I] in
+/-- The cone morphism `β k` is compatible with the legs of `eₖ` and of `c`. -/
+@[reassoc]
+private lemma β_hom_comp_π (k : 𝒰.I₀) (j : I) :
+    (β k).hom ≫ c.π.app j = (e k).π.app j ≫ (α k).app j :=
+  (β k).w j
 
-/-- (Implementation) The legs of the cone of `Eₖ` with point `lim D ×_X 𝒰ₖ`. -/
-private noncomputable def limitPullbackπ [HasLimit D] (k : 𝒰.I₀) (j : I) :
-    pullback (limit.π D (Classical.arbitrary I) ≫ p.app _) (𝒰.f k) ⟶ (E k).obj j :=
-  (hα k j).lift (pullback.snd _ _) (pullback.fst _ _ ≫ limit.π D j) <| by
-    rw [Category.assoc, limit_π_comp_app_eq p j, ← pullback.condition]
+include hα hβ in
+/-- (Implementation) Morphisms to `c.pt` are determined by their composites with the legs of `c`,
+because over each `𝒰ₖ` they factor through the limit cone `eₖ`. -/
+private lemma hom_ext_of_isLimit (he : ∀ k, IsLimit (e k)) {W : Scheme.{u}} {g g' : W ⟶ c.pt}
+    (h : ∀ j, g ≫ c.π.app j = g' ≫ c.π.app j) : g = g' := by
+  let j₀ := Classical.arbitrary I
+  refine Scheme.Cover.hom_ext (𝒰.pullback₁ (g ≫ c.π.app j₀ ≫ p.app j₀)) _ _ fun k ↦ ?_
+  obtain ⟨j, hj⟩ := hβ k
+  -- The restriction of a morphism `g''` with the same legs as `g` to `W ×_X 𝒰ₖ` factors through
+  -- `(e k).pt`, by a morphism whose composites with `eₖ` are fixed by the legs of `g`.
+  have key (g'' : W ⟶ c.pt) (h'' : ∀ j, g'' ≫ c.π.app j = g ≫ c.π.app j) :
+      ∃ φ : pullback (g ≫ c.π.app j₀ ≫ p.app j₀) (𝒰.f k) ⟶ (e k).pt,
+        φ ≫ (β k).hom = pullback.fst _ _ ≫ g'' ∧
+          ∀ j', φ ≫ (e k).π.app j' ≫ (γ k).app j' = pullback.snd _ _ := by
+    have w : pullback.snd (g ≫ c.π.app j₀ ≫ p.app j₀) (𝒰.f k) ≫ 𝒰.f k =
+        (pullback.fst _ _ ≫ g'' ≫ c.π.app j) ≫ p.app j := by
+      rw [Category.assoc, Category.assoc, π_comp_app_eq p c j j₀, reassoc_of% h'',
+        pullback.condition]
+    refine ⟨hj.lift ((hα k j).lift _ _ w) (pullback.fst _ _ ≫ g'') (by simp), hj.lift_snd _ _ _,
+      fun j' ↦ ?_⟩
+    rw [π_comp_app_eq (γ k) (e k) j' j, hj.lift_fst_assoc, (hα k j).lift_fst]
+  obtain ⟨φ, hφ, hφγ⟩ := key g fun _ ↦ rfl
+  obtain ⟨φ', hφ', hφγ'⟩ := key g' fun j ↦ (h j).symm
+  have : φ = φ' := (he k).hom_ext fun j' ↦ (hα k j').hom_ext
+    (by rw [Category.assoc, Category.assoc, hφγ, hφγ'])
+    (by rw [Category.assoc, Category.assoc, ← β_hom_comp_π 𝒰 α β k j', reassoc_of% hφ,
+      reassoc_of% hφ', h])
+  exact hφ.symm.trans (this ▸ hφ')
+
+/-- (Implementation) The legs of the base change `s.pt ×_X 𝒰ₖ` of a cone `s` over `D`, as
+morphisms to the members of `Eₖ`. -/
+private noncomputable def pullbackConeπ (s : Cone D) (k : 𝒰.I₀) (j : I) :
+    pullback (s.π.app (Classical.arbitrary I) ≫ p.app _) (𝒰.f k) ⟶ (E k).obj j :=
+  (hα k j).lift (pullback.snd _ _) (pullback.fst _ _ ≫ s.π.app j) <| by
+    rw [Category.assoc, π_comp_app_eq p s j, pullback.condition]
 
 @[reassoc]
-private lemma limitPullbackπ_γ [HasLimit D] (k : 𝒰.I₀) (j : I) :
-    limitPullbackπ p 𝒰 α γ hα k j ≫ (γ k).app j = pullback.snd _ _ :=
+private lemma pullbackConeπ_γ (s : Cone D) (k : 𝒰.I₀) (j : I) :
+    pullbackConeπ 𝒰 p α γ hα s k j ≫ (γ k).app j = pullback.snd _ _ :=
   (hα k j).lift_fst _ _ _
 
 @[reassoc]
-private lemma limitPullbackπ_α [HasLimit D] (k : 𝒰.I₀) (j : I) :
-    limitPullbackπ p 𝒰 α γ hα k j ≫ (α k).app j = pullback.fst _ _ ≫ limit.π D j :=
+private lemma pullbackConeπ_α (s : Cone D) (k : 𝒰.I₀) (j : I) :
+    pullbackConeπ 𝒰 p α γ hα s k j ≫ (α k).app j = pullback.fst _ _ ≫ s.π.app j :=
   (hα k j).lift_snd _ _ _
 
-/-- (Implementation) The base change `lim D ×_X 𝒰ₖ` of the limit of `D`, as a cone over `Eₖ`. -/
-private noncomputable def limitPullbackCone [HasLimit D] (k : 𝒰.I₀) : Cone (E k) where
-  pt := pullback (limit.π D (Classical.arbitrary I) ≫ p.app _) (𝒰.f k)
-  π.app j := limitPullbackπ p 𝒰 α γ hα k j
+/-- (Implementation) The base change `s.pt ×_X 𝒰ₖ` of a cone `s` over `D`, as a cone over
+`Eₖ`. -/
+private noncomputable def pullbackCone (s : Cone D) (k : 𝒰.I₀) : Cone (E k) where
+  pt := pullback (s.π.app (Classical.arbitrary I) ≫ p.app _) (𝒰.f k)
+  π.app j := pullbackConeπ 𝒰 p α γ hα s k j
   π.naturality j j' f := (hα k j').hom_ext
-    (by simp [limitPullbackπ_γ])
-    (by simp [limitPullbackπ_α, limitPullbackπ_α_assoc])
+    (by simp [pullbackConeπ_γ])
+    (by simp [pullbackConeπ_α, pullbackConeπ_α_assoc])
 
-/-- (Implementation) `lim D ×_X 𝒰ₖ` is the base change of `lim D` along each `Eₖ ⟶ D`. -/
-private lemma isPullback_limitPullbackπ [HasLimit D] (k : 𝒰.I₀) (j : I) :
-    IsPullback (pullback.fst _ _) (limitPullbackπ p 𝒰 α γ hα k j) (limit.π D j)
-      ((α k).app j) := by
-  refine IsPullback.of_bot ?_ (limitPullbackπ_α p 𝒰 α γ hα k j).symm (hα k j).flip
-  rw [limitPullbackπ_γ, ← limit_π_comp_app_eq p (Classical.arbitrary I) j]
-  exact IsPullback.of_hasPullback _ _
+/-- (Implementation) The lift of the base change of a cone `s` over `D` to `𝒰ₖ`, composed with
+`β k`. -/
+private noncomputable def liftLocal (he : ∀ k, IsLimit (e k)) (s : Cone D) (k : 𝒰.I₀) :
+    pullback (s.π.app (Classical.arbitrary I) ≫ p.app _) (𝒰.f k) ⟶ c.pt :=
+  (he k).lift (pullbackCone 𝒰 p α γ hα s k) ≫ (β k).hom
 
-/-- (Implementation) The base change `lim D ×_X 𝒰ₖ` is a limit of `Eₖ`. -/
-private noncomputable def isLimitLimitPullbackCone [HasLimit D] (k : 𝒰.I₀) :
-    IsLimit (limitPullbackCone p 𝒰 α γ hα k) :=
-  isLimitOfIsPullbackOfIsConnected (α k) _ (limit.cone D)
-    { hom := pullback.fst _ _
-      w j := (limitPullbackπ_α p 𝒰 α γ hα k j).symm }
-    (fun j ↦ (isPullback_limitPullbackπ p 𝒰 α γ hα k j).flip)
-    (limit.isLimit D)
+/-- (Implementation) The legs of `c` after `liftLocal` are those of `s` on `s.pt ×_X 𝒰ₖ`. -/
+private lemma liftLocal_π (he : ∀ k, IsLimit (e k)) (s : Cone D) (k : 𝒰.I₀) (j : I) :
+    liftLocal 𝒰 p α γ hα β he s k ≫ c.π.app j = pullback.fst _ _ ≫ s.π.app j :=
+  (Category.assoc _ _ _).trans <| (whisker_eq _ (β_hom_comp_π 𝒰 α β k j)).trans <|
+    ((he k).fac_assoc _ j _).trans (pullbackConeπ_α 𝒰 p α γ hα s k j)
 
-/-- (Implementation) The base change of `c` to `𝒰ₖ` maps to that of `lim D`. -/
-private noncomputable def toLimitPullback [HasLimit D] (k : 𝒰.I₀) :
-    (e k).pt ⟶ pullback (limit.π D (Classical.arbitrary I) ≫ p.app _) (𝒰.f k) :=
-  pullback.lift (β k ≫ limit.lift D c) ((e k).π.app _ ≫ (γ k).app _) <| by
-    rw [Category.assoc, limit.lift_π_assoc, ← (hβ k _).w_assoc, ← (hα k _).w, Category.assoc]
+/-- (Implementation) The morphism `s.pt ⟶ c.pt` glued from the `liftLocal` over the base change
+of `𝒰` to `s.pt`. -/
+private noncomputable def glueLift (he : ∀ k, IsLimit (e k)) (s : Cone D) : s.pt ⟶ c.pt :=
+  Scheme.Cover.glueMorphisms (𝒰.pullback₁ (s.π.app (Classical.arbitrary I) ≫ p.app _))
+    (liftLocal 𝒰 p α γ hα β he s) fun k l ↦ hom_ext_of_isLimit 𝒰 p α γ hα β hβ he fun j ↦
+      (Category.assoc _ _ _).trans <|
+        ((whisker_eq _ (liftLocal_π 𝒰 p α γ hα β he s k j)).trans
+          (pullback.condition_assoc _)).trans <|
+        (whisker_eq _ (liftLocal_π 𝒰 p α γ hα β he s l j).symm).trans (Category.assoc _ _ _).symm
 
-/-- (Implementation) `toLimitPullback` is a morphism of cones over `Eₖ`. -/
-private noncomputable def toLimitPullbackHom [HasLimit D] (k : 𝒰.I₀) :
-    e k ⟶ limitPullbackCone p 𝒰 α γ hα k where
-  hom := toLimitPullback p 𝒰 α γ hα β hβ k
-  w j := (hα k j).hom_ext
-    (by
-      dsimp [limitPullbackCone]
-      rw [Category.assoc, limitPullbackπ_γ, toLimitPullback, pullback.lift_snd]
-      exact π_comp_app_eq (γ k) (e k) _ j)
-    (by
-      dsimp [limitPullbackCone]
-      rw [Category.assoc, limitPullbackπ_α, toLimitPullback, pullback.lift_fst_assoc,
-        Category.assoc, limit.lift_π, (hβ k j).w])
-
-/-- (Implementation) The square comparing the base changes of `c` and of `lim D` to `𝒰ₖ` is
-cartesian, because both are base changes along `𝒰ₖ ⟶ X`. -/
-private lemma isPullback_toLimitPullback [HasLimit D] (k : 𝒰.I₀) :
-    IsPullback (toLimitPullback p 𝒰 α γ hα β hβ k) (β k) (pullback.fst _ _)
-      (limit.lift D c) := by
-  refine IsPullback.of_right ?_ (pullback.lift_fst _ _ _) (IsPullback.of_hasPullback _ _).flip
-  rw [toLimitPullback, pullback.lift_snd, limit.lift_π_assoc]
-  exact (hβ k _).paste_horiz (hα k _)
+/-- (Implementation) `glueLift` is compatible with the legs of `s` and of `c`. -/
+private lemma glueLift_π (he : ∀ k, IsLimit (e k)) (s : Cone D) (j : I) :
+    glueLift 𝒰 p α γ hα β hβ he s ≫ c.π.app j = s.π.app j :=
+  Scheme.Cover.hom_ext (𝒰.pullback₁ (s.π.app (Classical.arbitrary I) ≫ p.app _)) _ _ fun k ↦
+    (Scheme.Cover.ι_glueMorphisms_assoc _ _ _ k _).trans (liftLocal_π 𝒰 p α γ hα β he s k j)
 
 /-- **Limits of schemes over `X` are local on `X`.** Let `D` be a diagram over a connected
 category with a morphism `p` to the constant diagram `X`, and let `𝒰` be an open cover of `X`.
 Suppose that for every `k`, the diagram `Eₖ` is the base change of `D` along `𝒰ₖ ⟶ X` (through
-`α` and `γ`), and that the cone `eₖ` over `Eₖ` is the base change of the cone `c` over `D` (through
-`β`). If every `eₖ` is a limit cone and `D` has a limit, then `c` is a limit cone. -/
-noncomputable def isLimitOfIsPullback [HasLimit D] (he : ∀ k, IsLimit (e k)) : IsLimit c := by
-  have : IsIso ((limit.isLimit D).lift c) := by
-    rw [limit.isLimit_lift]
-    refine MorphismProperty.IsLocalAtTarget.of_zeroHypercover (P := .isomorphisms _)
-      (𝒰.pullback₁ (limit.π D (Classical.arbitrary I) ≫ p.app _)) fun k ↦ ?_
-    have := IsLimit.hom_isIso (he k) (isLimitLimitPullbackCone p 𝒰 α γ hα k)
-      (toLimitPullbackHom p 𝒰 α γ hα β hβ k)
-    have : IsIso (toLimitPullback p 𝒰 α γ hα β hβ k) :=
-      (Cone.forget _).map_isIso (toLimitPullbackHom p 𝒰 α γ hα β hβ k)
-    have h := (isPullback_toLimitPullback p 𝒰 α γ hα β hβ k).flip
-    rw [MorphismProperty.isomorphisms.iff]
-    -- The member of the pulled-back cover is the first projection of `lim D ×_X 𝒰ₖ`.
-    change IsIso (pullback.snd (limit.lift D c) (pullback.fst _ _))
-    rw [← h.isoPullback_inv_snd]
-    infer_instance
-  exact IsLimit.ofPointIso (limit.isLimit D)
+`α` and `γ`), and that `β k` is a morphism of cones from `eₖ` to `c` exhibiting the point of `eₖ`
+as the base change of that of `c` (cartesian at one stage). If every `eₖ` is a limit cone, then
+`c` is a limit cone. -/
+noncomputable def isLimitOfIsPullback (he : ∀ k, IsLimit (e k)) : IsLimit c where
+  lift := glueLift 𝒰 p α γ hα β hβ he
+  fac := glueLift_π 𝒰 p α γ hα β hβ he
+  uniq s _ hm := hom_ext_of_isLimit 𝒰 p α γ hα β hβ he fun j ↦
+    (hm j).trans (glueLift_π 𝒰 p α γ hα β hβ he s j).symm
 
 end AlgebraicGeometry.Scheme.OpenCover

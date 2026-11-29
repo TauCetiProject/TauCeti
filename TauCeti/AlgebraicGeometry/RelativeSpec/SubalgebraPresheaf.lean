@@ -449,7 +449,11 @@ lemma relativeSpecMapOfLE_relativeSpecToBase (h : S ≤ T) :
     relativeSpecMapOfLE h ≫ S.relativeSpecToBase = T.relativeSpecToBase := by
   refine T.relativeSpec_hom_ext fun U ↦ ?_
   -- Rebind the charts and the ring maps at their explicit sources and targets, as in
-  -- `relativeSpecπ_relativeSpecToBase`, so that ordinary rewriting applies.
+  -- `relativeSpecπ_relativeSpecToBase`. The source `T.relativeSpecCover.X U` of a chart is
+  -- `Spec (T.sections U.val)` only after unfolding `relativeSpecCover` (`relativeSpecCover_X`),
+  -- and the instance-transparency matching of `rw` does not unfold it, so `← Spec.map_comp`
+  -- cannot fire across it. The `change` below restates the goal at these rebound charts, which
+  -- are definitionally the charts of the open covers.
   let ιT : Spec (CommRingCat.of (T.sections U.val)) ⟶ T.relativeSpec := T.relativeSpecCover.f U
   let ιS : Spec (CommRingCat.of (S.sections U.val)) ⟶ S.relativeSpec := S.relativeSpecCover.f U
   let eS : CommRingCat.of Γ(X, U.val) ⟶ CommRingCat.of (S.sections U.val) :=
@@ -473,7 +477,9 @@ lemma relativeSpecMapOfLE_relativeSpecToBase (h : S ≤ T) :
 @[simp]
 lemma relativeSpecMapOfLE_refl : relativeSpecMapOfLE (le_refl S) = 𝟙 S.relativeSpec := by
   refine S.relativeSpec_hom_ext fun U ↦ ?_
-  -- Rebind the chart at its explicit source, so that `Category.id_comp` applies.
+  -- Rebind the chart at its explicit source `Spec (S.sections U.val)`, definitionally its source
+  -- `S.relativeSpecCover.X U` (`relativeSpecCover_X`); the `change` restates the goal at it, so
+  -- that `Category.id_comp` applies to the identity given by `Spec.map_id`.
   let ιS : Spec (CommRingCat.of (S.sections U.val)) ⟶ S.relativeSpec := S.relativeSpecCover.f U
   have hm : ιS ≫ relativeSpecMapOfLE (le_refl S) =
       Spec.map ((sectionsPresheafInclusion (le_refl S)).app (op U.val)) ≫ ιS :=
@@ -487,7 +493,9 @@ lemma relativeSpecMapOfLE_refl : relativeSpecMapOfLE (le_refl S) = 𝟙 S.relati
 lemma relativeSpecMapOfLE_comp (hST : S ≤ T) (hTR : T ≤ R) :
     relativeSpecMapOfLE hTR ≫ relativeSpecMapOfLE hST = relativeSpecMapOfLE (hST.trans hTR) := by
   refine R.relativeSpec_hom_ext fun U ↦ ?_
-  -- Rebind the charts and the ring maps at their explicit sources and targets, as above.
+  -- Rebind the charts and the ring maps at their explicit sources and targets, and restate the
+  -- goal at them by `change`, as in `relativeSpecMapOfLE_relativeSpecToBase`: the cover objects
+  -- are the spectra of the sections only after unfolding `relativeSpecCover`.
   let ιR : Spec (CommRingCat.of (R.sections U.val)) ⟶ R.relativeSpec := R.relativeSpecCover.f U
   let ιT : Spec (CommRingCat.of (T.sections U.val)) ⟶ T.relativeSpec := T.relativeSpecCover.f U
   let ιS : Spec (CommRingCat.of (S.sections U.val)) ⟶ S.relativeSpec := S.relativeSpecCover.f U
@@ -522,7 +530,9 @@ lemma relativeSpecπ_relativeSpecMapOfLE [A.X.IsQuasicoherent] (h : S ≤ T) :
     T.relativeSpecπ ≫ relativeSpecMapOfLE h = S.relativeSpecπ := by
   apply A.relativeSpec_hom_ext
   intro U
-  -- Rebind the charts and the ring maps at their explicit sources and targets, as above.
+  -- Rebind the charts and the ring maps at their explicit sources and targets, and restate the
+  -- goal at them by `change`, as in `relativeSpecMapOfLE_relativeSpecToBase`: the cover objects
+  -- are the spectra of the sections only after unfolding `relativeSpecCover`.
   let ιA : Spec (CommRingCat.of Γ(A.X, U.val)) ⟶ A.relativeSpec := A.relativeSpecCover.f U
   let ιT : Spec (CommRingCat.of (T.sections U.val)) ⟶ T.relativeSpec := T.relativeSpecCover.f U
   let ιS : Spec (CommRingCat.of (S.sections U.val)) ⟶ S.relativeSpec := S.relativeSpecCover.f U
