@@ -782,7 +782,7 @@ theorem noncommProd_univ_smul_ιMulti_two {r : ℕ} (μ : Fin r → R) (v : Fin 
 /-- The noncommutative product over an `r`-element subset `s` of `Fin n` of weighted consecutive
 pairs `μ k • (v_{2k} ∧ v_{2k+1})` in the exterior algebra is `(∏ k ∈ s, μ k)` times the
 `2r`-fold wedge product of the selected pairs
-`v ∘ TauCeti.doubleOrderEmb (Set.powersetCard.ofFinEmbEquiv.symm s)`. -/
+`v ∘ (Set.powersetCard.ofFinEmbEquiv.symm s).doubleOrderEmb`. -/
 theorem noncommProd_powersetCard_smul_ιMulti_two {n r : ℕ} (μ : Fin n → R) (v : Fin (2 * n) → M)
     (s : Set.powersetCard (Fin n) r)
     (hcomm : (s.val : Set (Fin n)).Pairwise (Commute on fun k : Fin n ↦
@@ -792,7 +792,7 @@ theorem noncommProd_powersetCard_smul_ιMulti_two {n r : ℕ} (μ : Fin n → R)
         ![v ⟨2 * (k : ℕ), by omega⟩, v ⟨2 * (k : ℕ) + 1, by omega⟩]) hcomm =
       (∏ k ∈ (s : Finset (Fin n)), μ k) •
         _root_.ExteriorAlgebra.ιMulti R (2 * r)
-          (v ∘ TauCeti.doubleOrderEmb (Set.powersetCard.ofFinEmbEquiv.symm s)) := by
+          (v ∘ (Set.powersetCard.ofFinEmbEquiv.symm s).doubleOrderEmb) := by
   let e : Fin r ↪o Fin n := Set.powersetCard.ofFinEmbEquiv.symm s
   have hs_eq : s.val = ((List.finRange r).map e).toFinset := by
     apply Finset.coe_injective
@@ -808,8 +808,9 @@ theorem noncommProd_powersetCard_smul_ιMulti_two {n r : ℕ} (μ : Fin n → R)
       rw [hs_eq, List.toFinset_map, List.toFinset_finRange]
     rw [← himg, Finset.prod_image (fun _ _ _ _ h ↦ e.injective h)]
   rw [hprod, List.map_map, ← hwt]
-  simpa only [Function.comp_def, TauCeti.doubleOrderEmb_even, TauCeti.doubleOrderEmb_odd] using
-    prod_map_finRange_smul_ιMulti_two (μ ∘ e) (v ∘ TauCeti.doubleOrderEmb e)
+  simpa only [Function.comp_def, OrderEmbedding.doubleOrderEmb_even,
+    OrderEmbedding.doubleOrderEmb_odd] using
+    prod_map_finRange_smul_ιMulti_two (μ ∘ e) (v ∘ e.doubleOrderEmb)
 
 /-- The `r`-th exterior power of a sum of `r` weighted decomposable two-vectors is `r!` times the
 product of the weights times the `2r`-fold wedge product of the frame. -/

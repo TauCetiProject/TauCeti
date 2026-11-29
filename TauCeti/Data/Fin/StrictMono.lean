@@ -46,7 +46,7 @@ while remaining strictly increasing and below `p`.
 * `StrictMono.card_compl_image_eq_of_add_eq`: when `r + k = n`, `#(univ.image p)ᶜ = k`.
 * `StrictMono.exists_update_strictMono`: strictly increasing `p'` at some index preserves
   strict monotonicity, stays below `p`, and reduces `∑ i, (p i - p' i)`.
-* `TauCeti.doubleOrderEmb`: lifts an order embedding `Fin r ↪o Fin n` to consecutive pairs
+* `OrderEmbedding.doubleOrderEmb`: lifts an order embedding `Fin r ↪o Fin n` to consecutive pairs
   `Fin (2 * r) ↪o Fin (2 * n)` (`i ↦ 2 * e (i / 2) + i % 2`), with even/odd and injectivity lemmas.
 
 The extension is adapted from `cameronfreer/exchangeability`, pinned at
@@ -182,12 +182,12 @@ theorem exists_update_strictMono {p' : Fin r → Fin n} (hp : StrictMono p)
 
 end StrictMono
 
-namespace TauCeti
+namespace OrderEmbedding
 
 /-- Lifting an order embedding `Fin r ↪o Fin n` to consecutive pairs `Fin (2 * r) ↪o Fin (2 * n)`
 by `i ↦ 2 * e (i / 2) + i % 2`. -/
 def doubleOrderEmb {n r : ℕ} (e : Fin r ↪o Fin n) : Fin (2 * r) ↪o Fin (2 * n) :=
-  OrderEmbedding.ofStrictMono
+  ofStrictMono
     (fun i ↦ ⟨2 * (e ⟨(i : ℕ) / 2, by omega⟩ : ℕ) + (i : ℕ) % 2, by omega⟩)
     (fun i j hij ↦ by
       rw [Fin.mk_lt_mk]
@@ -200,33 +200,34 @@ def doubleOrderEmb {n r : ℕ} (e : Fin r ↪o Fin n) : Fin (2 * r) ↪o Fin (2 
           e.strictMono hlt
         omega)
 
-/-- The underlying natural number value of `doubleOrderEmb e i`. -/
+/-- The underlying natural number value of `e.doubleOrderEmb i`. -/
 @[simp]
 theorem doubleOrderEmb_apply_val {n r : ℕ} (e : Fin r ↪o Fin n) (i : Fin (2 * r)) :
-    (doubleOrderEmb e i : ℕ) = 2 * (e ⟨(i : ℕ) / 2, by omega⟩ : ℕ) + (i : ℕ) % 2 :=
+    (e.doubleOrderEmb i : ℕ) = 2 * (e ⟨(i : ℕ) / 2, by omega⟩ : ℕ) + (i : ℕ) % 2 :=
   (rfl)
 
-/-- At even index `2 * j`, `doubleOrderEmb e` evaluates to `2 * e j`. -/
+/-- At even index `2 * j`, `e.doubleOrderEmb` evaluates to `2 * e j`. -/
 @[simp]
 theorem doubleOrderEmb_even {n r : ℕ} (e : Fin r ↪o Fin n) (j : Fin r) :
-    doubleOrderEmb e ⟨2 * (j : ℕ), by omega⟩ = ⟨2 * (e j : ℕ), by omega⟩ := by
+    e.doubleOrderEmb ⟨2 * (j : ℕ), by omega⟩ = ⟨2 * (e j : ℕ), by omega⟩ := by
   apply Fin.ext
   rw [doubleOrderEmb_apply_val]
   have h1 : (⟨(2 * (j : ℕ)) / 2, by omega⟩ : Fin r) = j :=
     Fin.ext (Nat.mul_div_cancel_left (j : ℕ) (by omega))
   rw [h1, Nat.mul_mod_right, add_zero]
 
-/-- At odd index `2 * j + 1`, `doubleOrderEmb e` evaluates to `2 * e j + 1`. -/
+/-- At odd index `2 * j + 1`, `e.doubleOrderEmb` evaluates to `2 * e j + 1`. -/
 @[simp]
 theorem doubleOrderEmb_odd {n r : ℕ} (e : Fin r ↪o Fin n) (j : Fin r) :
-    doubleOrderEmb e ⟨2 * (j : ℕ) + 1, by omega⟩ = ⟨2 * (e j : ℕ) + 1, by omega⟩ := by
+    e.doubleOrderEmb ⟨2 * (j : ℕ) + 1, by omega⟩ = ⟨2 * (e j : ℕ) + 1, by omega⟩ := by
   apply Fin.ext
   rw [doubleOrderEmb_apply_val]
   have h1 : (⟨(2 * (j : ℕ) + 1) / 2, by omega⟩ : Fin r) = j :=
     Fin.ext (by dsimp; omega)
   rw [h1, Nat.mul_add_mod]
 
-/-- Lifting order embeddings to consecutive pairs via `doubleOrderEmb` is injective. -/
+/-- Lifting order embeddings to consecutive pairs via `OrderEmbedding.doubleOrderEmb` is
+injective. -/
 theorem doubleOrderEmb_injective {n r : ℕ} :
     Function.Injective (doubleOrderEmb (n := n) (r := r)) := by
   intro e₁ e₂ h
@@ -235,4 +236,4 @@ theorem doubleOrderEmb_injective {n r : ℕ} :
   simp only [doubleOrderEmb_even] at hj
   omega
 
-end TauCeti
+end OrderEmbedding

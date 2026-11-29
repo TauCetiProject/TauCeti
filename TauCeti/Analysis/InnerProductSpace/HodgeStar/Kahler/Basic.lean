@@ -460,7 +460,8 @@ theorem _root_.TauCeti.alternatingFormEquiv_ofComplexModule_kahlerForm {E : Type
     alternatingFormEquiv E 2 (AlmostComplexStructure.ofComplexModule E).kahlerForm =
       kahlerTwoForm E := by
   ext v
-  rw [show v = ![v 0, v 1] from (FinVec.etaExpand_eq v).symm, alternatingFormEquiv_apply,
+  have hv : v = ![v 0, v 1] := (FinVec.etaExpand_eq v).symm
+  rw [hv, alternatingFormEquiv_apply,
     AlmostComplexStructure.inner_kahlerForm_ιMulti
       AlmostComplexStructure.real_inner_ofComplexModule_ofComplexModule,
     AlmostComplexStructure.ofComplexModule_apply, kahlerTwoForm_apply_eq_inner]

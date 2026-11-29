@@ -330,6 +330,52 @@ end TauCeti
 
 namespace LinearMap
 
+section SkewNormalFormHelpers
+
+private theorem orthonormal_skewNormalPair {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] {r₀ : ℕ} {q p : Fin r₀ → E} (hon : Orthonormal ℝ (Sum.elim q p))
+    {s : Fin r₀ → ℝ} (hs : ∀ k, s k * s k = 1) :
+    Orthonormal ℝ (fun kt : Fin r₀ × Fin 2 ↦ if kt.2 = 0 then q kt.1 else s kt.1 • p kt.1) := by
+  have hon_ite := orthonormal_iff_ite.1 hon
+  have hqp (k₁ k₂ : Fin r₀) : ⟪q k₁, p k₂⟫ = 0 := hon.2 (i := .inl k₁) (j := .inr k₂) (by simp)
+  have hpq (k₁ k₂ : Fin r₀) : ⟪p k₁, q k₂⟫ = 0 := hon.2 (i := .inr k₁) (j := .inl k₂) (by simp)
+  have hqq (k₁ k₂ : Fin r₀) : ⟪q k₁, q k₂⟫ = if k₁ = k₂ then 1 else 0 := by
+    simpa using hon_ite (.inl k₁) (.inl k₂)
+  have hpp (k₁ k₂ : Fin r₀) : ⟪p k₁, p k₂⟫ = if k₁ = k₂ then 1 else 0 := by
+    simpa using hon_ite (.inr k₁) (.inr k₂)
+  rw [orthonormal_iff_ite]
+  rintro ⟨k₁, t₁⟩ ⟨k₂, t₂⟩
+  fin_cases t₁ <;> fin_cases t₂
+  · simpa using hqq k₁ k₂
+  · simp [real_inner_smul_right, hqp]
+  · simp [real_inner_smul_left, hpq]
+  · by_cases hk : k₁ = k₂
+    · subst hk
+      rw [ite_eq_right (fun h ↦ by simp at h), real_inner_smul_left, real_inner_smul_right, hpp]
+      simp [hs k₁]
+    · simp [hk, real_inner_smul_left, real_inner_smul_right, hpp]
+
+private theorem span_skewNormalPair_eq {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] {r₀ : ℕ} (q p : Fin r₀ → E) {s : Fin r₀ → ℝ}
+    (hs : ∀ k, s k * s k = 1) :
+    Submodule.span ℝ (Set.range (fun kt : Fin r₀ × Fin 2 ↦
+        if kt.2 = 0 then q kt.1 else s kt.1 • p kt.1)) =
+      Submodule.span ℝ (Set.range (Sum.elim q p)) := by
+  refine le_antisymm (Submodule.span_le.2 ?_) (Submodule.span_le.2 ?_)
+  · rintro _ ⟨⟨k, t⟩, rfl⟩
+    fin_cases t
+    · exact Submodule.subset_span ⟨.inl k, rfl⟩
+    · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨.inr k, rfl⟩)
+  · rintro _ ⟨k | k, rfl⟩
+    · exact Submodule.subset_span ⟨(k, 0), rfl⟩
+    · dsimp only [Sum.elim_inr]
+      have hpk : p k = s k • if (1 : Fin 2) = 0 then q k else s k • p k := by
+        simp [smul_smul, hs]
+      rw [hpk]
+      exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨(k, 1), rfl⟩)
+
+end SkewNormalFormHelpers
+
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
 /-- **Real normal form of a skew-adjoint endomorphism**: on a `2r`-dimensional real inner product
@@ -343,9 +389,11 @@ theorem exists_orthonormalBasis_skew_normalForm {r : ℕ}
       (∀ j, 0 ≤ μ j) ∧
       (∀ j, A (b (j, 0)) = μ j • b (j, 1)) ∧
       (∀ j, A (b (j, 1)) = -(μ j • b (j, 0))) := by
+  -- Decompose `A` into invariant planes `(q k, p k)` and the kernel `(span (q, p))ᗮ`.
   obtain ⟨r₀, q, p, a, hon, hact, _, hker⟩ :=
     TauCeti.exists_orthonormal_apply_eq_smul_of_skew (fun _ : Unit ↦ A) (fun _ x y ↦ hA x y)
       (fun _ _ h ↦ (h rfl).elim)
+  -- Sign-normalize `p k` by `s k = ±1` so each block weight `|a k ()|` is nonnegative.
   let s (k : Fin r₀) : ℝ := if 0 ≤ a k () then 1 else -1
   have hs_mul_sq (k : Fin r₀) : s k * s k = 1 := by dsimp [s]; split_ifs <;> norm_num
   have hs_mul_a (k : Fin r₀) : s k * a k () = |a k ()| := by
@@ -358,42 +406,12 @@ theorem exists_orthonormalBasis_skew_normalForm {r : ℕ}
     split_ifs with h
     · simp [abs_of_nonneg h]
     · simp [abs_of_neg (not_le.mp h)]
-  let vP : Fin r₀ × Fin 2 → E := fun ⟨k, t⟩ ↦ if t = 0 then q k else s k • p k
-  have hvP0 (k : Fin r₀) : vP (k, 0) = q k := rfl
-  have hvP1 (k : Fin r₀) : vP (k, 1) = s k • p k := rfl
-  have hon_ite := orthonormal_iff_ite.1 hon
-  have hvP : Orthonormal ℝ vP := by
-    rw [orthonormal_iff_ite]
-    rintro ⟨k₁, t₁⟩ ⟨k₂, t₂⟩
-    rcases (by fin_cases t₁ <;> simp : t₁ = 0 ∨ t₁ = 1) with rfl | rfl <;>
-      rcases (by fin_cases t₂ <;> simp : t₂ = 0 ∨ t₂ = 1) with rfl | rfl
-    · simpa [hvP0] using hon_ite (.inl k₁) (.inl k₂)
-    · simp [hvP0, hvP1, real_inner_smul_right,
-        show ⟪q k₁, p k₂⟫ = 0 by simpa using hon_ite (.inl k₁) (.inr k₂)]
-    · simp [hvP0, hvP1, real_inner_smul_left,
-        show ⟪p k₁, q k₂⟫ = 0 by simpa using hon_ite (.inr k₁) (.inl k₂)]
-    · by_cases hk : k₁ = k₂
-      · subst hk
-        rw [hvP1, real_inner_smul_left, real_inner_smul_right,
-          show ⟪p k₁, p k₁⟫ = 1 by simpa using hon_ite (.inr k₁) (.inr k₁),
-          mul_one, hs_mul_sq]
-        simp
-      · simp [hvP1, hk, real_inner_smul_left, real_inner_smul_right,
-          show ⟪p k₁, p k₂⟫ = 0 by simpa [hk] using hon_ite (.inr k₁) (.inr k₂)]
+  let vP : Fin r₀ × Fin 2 → E := fun kt ↦ if kt.2 = 0 then q kt.1 else s kt.1 • p kt.1
+  have hvP : Orthonormal ℝ vP := orthonormal_skewNormalPair hon hs_mul_sq
   let P : Submodule ℝ E := Submodule.span ℝ (Set.range vP)
-  have hP_eq : P = Submodule.span ℝ (Set.range (Sum.elim q p)) := by
-    refine le_antisymm (Submodule.span_le.2 ?_) (Submodule.span_le.2 ?_)
-    · rintro _ ⟨⟨k, t⟩, rfl⟩
-      fin_cases t
-      · exact Submodule.subset_span ⟨.inl k, rfl⟩
-      · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨.inr k, rfl⟩)
-    · rintro _ ⟨k | k, rfl⟩
-      · exact Submodule.subset_span ⟨(k, 0), rfl⟩
-      · dsimp only [Sum.elim_inr]
-        have hpk : p k = s k • vP (k, 1) := by
-          simp [hvP1, smul_smul, hs_mul_sq]
-        rw [hpk]
-        exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨(k, 1), rfl⟩)
+  have hP_eq : P = Submodule.span ℝ (Set.range (Sum.elim q p)) :=
+    span_skewNormalPair_eq q p hs_mul_sq
+  -- Complete `P` with an arbitrary paired orthonormal basis of its even-dimensional kernel `Pᗮ`.
   have hP_dim : finrank ℝ P = 2 * r₀ := by
     simpa [mul_comm] using finrank_span_eq_card hvP.linearIndependent
   have hadd := Submodule.finrank_add_finrank_orthogonal P
@@ -408,6 +426,7 @@ theorem exists_orthonormalBasis_skew_normalForm {r : ℕ}
   have hker' : Pᗮ = LinearMap.ker A := by simpa [hP_eq] using hker
   have hbK_ker (j : Fin (r - r₀)) (t : Fin 2) : A (bK (j, t) : E) = 0 :=
     LinearMap.mem_ker.1 (hker' ▸ (bK (j, t)).property)
+  -- Assemble the full orthonormal basis `b` on `Fin r × Fin 2` and verify the action of `A`.
   let eSum : Fin r₀ ⊕ Fin (r - r₀) ≃ Fin r :=
     finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hr₀))
   let e : ((Fin r₀ × Fin 2) ⊕ (Fin (r - r₀) × Fin 2)) ≃ Fin r × Fin 2 :=
@@ -415,25 +434,24 @@ theorem exists_orthonormalBasis_skew_normalForm {r : ℕ}
       (eSum.prodCongr (Equiv.refl (Fin 2)))
   let b : OrthonormalBasis (Fin r × Fin 2) ℝ E :=
     ((bP.prod bK).map P.orthogonalDecomposition.symm).reindex e
-  have hb_inl (k : Fin r₀) (t : Fin 2) :
-      b (eSum (.inl k), t) = vP (k, t) := by
+  have hb_inl (k : Fin r₀) (t : Fin 2) : b (eSum (.inl k), t) = vP (k, t) := by
     simp [b, e, bP, Basis.span_apply]
-  have hb_inr (j : Fin (r - r₀)) (t : Fin 2) :
-      b (eSum (.inr j), t) = (bK (j, t) : E) := by
+  have hb_inr (j : Fin (r - r₀)) (t : Fin 2) : b (eSum (.inr j), t) = (bK (j, t) : E) := by
     simp [b, e]
   let μ₀ : Fin r₀ ⊕ Fin (r - r₀) → ℝ := Sum.elim (fun k ↦ |a k ()|) (fun _ ↦ 0)
   refine ⟨b, μ₀ ∘ eSum.symm, fun j ↦ ?_, fun j ↦ ?_, fun j ↦ ?_⟩
   · rcases hj : eSum.symm j with k | j' <;> simp [μ₀, hj]
   · obtain ⟨jk, rfl⟩ := eSum.surjective j
     rcases jk with k | j'
-    · simp only [Function.comp_apply, Equiv.symm_apply_apply, μ₀, Sum.elim_inl, hb_inl, hvP0,
-        hvP1, (hact k ()).1, smul_smul, mul_comm |a k ()|, hs_mul_abs]
+    · simp only [Function.comp_apply, Equiv.symm_apply_apply, μ₀, Sum.elim_inl, hb_inl, vP,
+        ↓reduceIte, Fin.isValue, one_ne_zero]
+      rw [(hact k ()).1, smul_smul, mul_comm |a k ()|, hs_mul_abs]
     · simp [μ₀, hb_inr, hbK_ker]
   · obtain ⟨jk, rfl⟩ := eSum.surjective j
     rcases jk with k | j'
-    · simp only [Function.comp_apply, Equiv.symm_apply_apply, μ₀, Sum.elim_inl, hb_inl, hvP0,
-        hvP1, map_smul, (hact k ()).2]
-      rw [smul_smul, mul_neg, hs_mul_a, neg_smul]
+    · simp only [Function.comp_apply, Equiv.symm_apply_apply, μ₀, Sum.elim_inl, hb_inl, vP,
+        ↓reduceIte, Fin.isValue, one_ne_zero]
+      rw [map_smul, (hact k ()).2, smul_smul, mul_neg, hs_mul_a, neg_smul]
     · simp [μ₀, hb_inr, hbK_ker]
 
 end LinearMap

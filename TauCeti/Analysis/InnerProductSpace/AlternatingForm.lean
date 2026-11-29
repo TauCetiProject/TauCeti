@@ -220,8 +220,7 @@ theorem coe_twoVectorContraction_alternatingFormEquiv_symm_compContinuousLinearM
           ((alternatingFormEquiv V 2 B).compContinuousLinearMap P.subtypeL)) x : V) =
       P.starProjection (twoVectorContraction B x.val) := by
   rw [twoVectorContraction_alternatingFormEquiv_symm_compContinuousLinearMap,
-    LinearMap.comp_apply, LinearMap.comp_apply,
-    show (P.subtypeL : P →ₗ[ℝ] V) = P.subtype from rfl,
+    LinearMap.comp_apply, LinearMap.comp_apply, P.toLinearMap_subtypeL,
     P.adjoint_subtype, ContinuousLinearMap.coe_coe,
     Submodule.coe_orthogonalProjectionOnto_apply]
   rfl

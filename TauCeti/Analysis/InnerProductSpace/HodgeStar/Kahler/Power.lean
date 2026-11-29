@@ -304,8 +304,8 @@ theorem kahlerPowerForm_comp_linearIsometry {W : Type*} [NormedAddCommGroup W]
   have h2 : (alternatingFormEquiv W 2 J'.kahlerForm).compContinuousLinearMap
       f.toContinuousLinearMap = alternatingFormEquiv V 2 J.kahlerForm := by
     ext v
-    rw [show v = ![v 0, v 1] from (FinVec.etaExpand_eq v).symm,
-      ContinuousAlternatingMap.compContinuousLinearMap_apply_vecCons_two,
+    have hv : v = ![v 0, v 1] := (FinVec.etaExpand_eq v).symm
+    rw [hv, ContinuousAlternatingMap.compContinuousLinearMap_apply_vecCons_two,
       alternatingFormEquiv_apply, inner_kahlerForm_ιMulti_eq_inv_two_mul_sub,
       LinearIsometry.coe_toContinuousLinearMap, ← hf', ← hf',
       f.inner_map_map, f.inner_map_map, ← inner_kahlerForm_ιMulti_eq_inv_two_mul_sub,
@@ -686,7 +686,7 @@ private theorem kahlerPowerForm_symm_eq_sum_adapted {J : AlmostComplexStructure 
     (alternatingFormEquiv V (2 * r)).symm (J.kahlerPowerForm r) =
       ∑ s : Set.powersetCard (Fin n) r, b.exteriorPower (2 * r)
         (Set.powersetCard.ofFinEmbEquiv
-          (doubleOrderEmb (Set.powersetCard.ofFinEmbEquiv.symm s))) := by
+          (Set.powersetCard.ofFinEmbEquiv.symm s).doubleOrderEmb) := by
   let x : Fin n → _root_.ExteriorAlgebra ℝ V := fun k ↦
     (1 : ℝ) • _root_.ExteriorAlgebra.ιMulti ℝ 2
       ![b ⟨2 * (k : ℕ), by omega⟩, b ⟨2 * (k : ℕ) + 1, by omega⟩]
@@ -731,10 +731,10 @@ theorem sqrt_alternatingFormInner_kahlerPowerForm {J : AlmostComplexStructure V}
   have hn_eq : finrank ℝ V / 2 = n := by omega
   obtain ⟨b, hb⟩ := J.exists_adapted_orthonormalBasis (J.norm_apply hJ) n hdim
   let idx : Set.powersetCard (Fin n) r → Set.powersetCard (Fin (2 * n)) (2 * r) := fun s ↦
-    Set.powersetCard.ofFinEmbEquiv (doubleOrderEmb (Set.powersetCard.ofFinEmbEquiv.symm s))
+    Set.powersetCard.ofFinEmbEquiv (Set.powersetCard.ofFinEmbEquiv.symm s).doubleOrderEmb
   have hidx_inj : Function.Injective idx :=
     Set.powersetCard.ofFinEmbEquiv.injective.comp
-      (doubleOrderEmb_injective.comp Set.powersetCard.ofFinEmbEquiv.symm.injective)
+      (OrderEmbedding.doubleOrderEmb_injective.comp Set.powersetCard.ofFinEmbEquiv.symm.injective)
   have hon : Orthonormal ℝ ((b.exteriorPower (2 * r)) ∘ idx) :=
     (b.exteriorPower (2 * r)).orthonormal.comp idx hidx_inj
   rw [ContinuousAlternatingMap.sqrt_alternatingFormInner_self,
