@@ -12,7 +12,6 @@ import TauCeti.Analysis.PDE.ConePolarStability
 import TauCeti.Geometry.Manifold.Cone.AmbientTest
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Function.L1Space.Integrable
-import TauCeti.MeasureTheory.Measure.Subtype
 import TauCeti.Topology.Algebra.Support
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 
@@ -32,40 +31,6 @@ open Bundle CovariantDerivative MeasureTheory Metric Module Set TauCeti
 open scoped Bundle ContDiff Manifold Topology
 
 namespace TauCeti.Manifold.Cone
-
-private theorem integrable_comap_radius_prod_iff {M : Type*} [MeasurableSpace M]
-    (ν : Measure M) [SFinite ν] (u : ℝ × M → ℝ) :
-    Integrable (fun p : radiusDomain × M ↦ u (p.1, p.2))
-      (((volume : Measure ℝ).comap (Subtype.val : radiusDomain → ℝ)).prod ν) ↔
-      Integrable u ((volume.restrict (Ioi (0 : ℝ))).prod ν) := by
-  have hs : MeasurableSet (radiusDomain : Set ℝ) := radiusDomain.isOpen.measurableSet
-  let ι : radiusDomain × M → ℝ × M := Prod.map Subtype.val id
-  have hι : MeasurableEmbedding ι :=
-    (MeasurableEmbedding.subtypeVal hs).prodMap MeasurableEmbedding.id
-  have hm := (measurePreserving_subtypeVal (μa := (volume : Measure ℝ)) hs).prod
-    (MeasurePreserving.id ν)
-  rw [← coe_radiusDomain]
-  exact hm.integrable_comp_emb hι (g := u)
-
-private theorem integrable_radial_weight_mul_sq {M : Type*}
-    [TopologicalSpace M] [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M]
-    (ν : Measure M) [SFinite ν] [IsLocallyFiniteMeasure ν]
-    {u : ℝ × M → ℝ} (hu : Continuous u)
-    (hc : HasCompactSupport (fun p : radiusDomain × M ↦ u (p.1, p.2))) (m : ℕ) :
-    Integrable (fun p : ℝ × M ↦ p.1 ^ m * u p ^ 2)
-      ((volume.restrict (Ioi (0 : ℝ))).prod ν) := by
-  let φ : radiusDomain × M → ℝ := fun p ↦ u (p.1, p.2)
-  let w : radiusDomain × M → ℝ := fun p ↦ (p.1 : ℝ) ^ m
-  have h_cont : Continuous φ :=
-    hu.comp ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd)
-  have h_w : Continuous w := (continuous_subtypeVal.comp continuous_fst).pow _
-  have h_supp : HasCompactSupport (fun p ↦ φ p ^ 2) :=
-    hc.comp_left (g := fun t : ℝ ↦ t ^ 2) (by simp)
-  have : IsLocallyFiniteMeasure
-      ((volume : Measure ℝ).comap (Subtype.val : radiusDomain → ℝ)) :=
-    Measure.instIsLocallyFiniteMeasureComapSubtype _ (fun r : ℝ ↦ r ∈ (radiusDomain : Set ℝ))
-  exact (integrable_comap_radius_prod_iff ν (fun p ↦ p.1 ^ m * u p ^ 2)).mp
-    ((h_w.mul (h_cont.pow _)).integrable_of_hasCompactSupport (h_supp.mul_left (f := w)))
 
 
 variable
@@ -212,91 +177,6 @@ theorem coneJacobi_lower_bound_of_hasCompactSupport
       ((integrable_comap_radius_prod_iff ν _).mpr hM),
     integral_jacobiIntegrand_parametrization_sphere g hf u hdif hd hR'' hL'']
   simpa only [conePolarMass_def, conePolarEnergy_def, integral_const_mul, Q] using h_bound
-
-/-- Gradient, curvature and inverse-square mass of a full compactly supported cone profile are
-separately integrable for a compact link in the Hardy dimension range. -/
-theorem integrable_coneJacobiComponents_of_hasCompactSupport [CompactSpace M]
-    (g : ContMDiffRiemannianMetric I k E (fun x : M ↦ TangentSpace I x))
-    (hf : ContMDiff I (𝓡 n) 2 f) {u : ℝ × M → ℝ}
-    (hu : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 u) (hc : HasCompactSupport u)
-    {m : ℕ} (hd : finrank ℝ E = m + 2) :
-    letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
-    letI : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-      instIsContinuousRiemannianBundle g.toContinuousRiemannianMetric
-    letI : RiemannianBundle (fun p : radiusDomain × M ↦ TangentSpace (𝓘(ℝ).prod I) p) :=
-      ⟨g.cone.toRiemannianMetric⟩
-    letI : IsContinuousRiemannianBundle (ℝ × E)
-        (fun p : radiusDomain × M ↦ TangentSpace (𝓘(ℝ).prod I) p) :=
-      instIsContinuousRiemannianBundle g.cone.toContinuousRiemannianMetric
-    let V := immersionSecondFundamentalFormNormSq (I := I)
-      (leviCivitaConnection (𝓡 n) (sphere (0 : F) 1)) f
-    let μ := riemannianVolume (𝓘(ℝ).prod I) (radiusDomain × M)
-    Continuous V →
-    Integrable (fun p : radiusDomain × M ↦
-      ‖mgradient (𝓘(ℝ).prod I) (fun q : radiusDomain × M ↦ u (q.1, q.2)) p‖ ^ 2) μ ∧
-    Integrable (fun p : radiusDomain × M ↦
-       immersionSecondFundamentalFormNormSq (I := 𝓘(ℝ).prod I) (leviCivitaConnection 𝓘(ℝ, F) F)
-         (parametrization (incl ∘ f)) p * u (p.1, p.2) ^ 2) μ ∧
-    Integrable (fun p : radiusDomain × M ↦ ((p.1 : ℝ) ^ 2)⁻¹ * u (p.1, p.2) ^ 2) μ := by
-  let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
-  let : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-    instIsContinuousRiemannianBundle g.toContinuousRiemannianMetric
-  let : RiemannianBundle (fun p : radiusDomain × M ↦ TangentSpace (𝓘(ℝ).prod I) p) :=
-    ⟨g.cone.toRiemannianMetric⟩
-  let : IsContinuousRiemannianBundle (ℝ × E)
-      (fun p : radiusDomain × M ↦ TangentSpace (𝓘(ℝ).prod I) p) :=
-    instIsContinuousRiemannianBundle g.cone.toContinuousRiemannianMetric
-  intro V μ hV
-  let ν := riemannianVolume I M
-  have : SFinite ν := inferInstanceAs (SFinite (riemannianVolume I M))
-  let ρ := ((volume : Measure ℝ).comap (Subtype.val : radiusDomain → ℝ)).prod ν
-  have hρ {b : ℝ × M → ℝ} (hb : Integrable b ((volume : Measure ℝ).prod ν)) :
-      Integrable (fun p : radiusDomain × M ↦ b (p.1, p.2)) ρ := by
-    apply (integrable_comap_radius_prod_iff ν b).mpr
-    rw [Measure.restrict_prod_eq_prod_univ]
-    exact hb.restrict
-  have hdensity :
-      Measurable (fun p : radiusDomain × M ↦ ENNReal.ofReal ((p.1 : ℝ) ^ finrank ℝ E)) :=
-    (((continuous_subtypeVal.comp continuous_fst).pow _).measurable).ennreal_ofReal
-  have hcompare (b : radiusDomain × M → ℝ) :
-      Integrable b μ ↔ Integrable (fun p ↦ (p.1 : ℝ) ^ finrank ℝ E * b p) ρ := by
-    -- Expose the local cone volume so that its polar density formula can rewrite the measure.
-    change Integrable b (riemannianVolume (𝓘(ℝ).prod I) (radiusDomain × M)) ↔ _
-    rw [g.riemannianVolume_cone, integrable_withDensity_iff_integrable_smul' hdensity
-      (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
-    simp only [ENNReal.toReal_ofReal (pow_nonneg (coe_radiusDomain_pos _).le _), smul_eq_mul]
-    rfl
-  have hcancel (p : radiusDomain × M) :
-      (p.1 : ℝ) ^ finrank ℝ E * ((p.1 : ℝ) ^ 2)⁻¹ = (p.1 : ℝ) ^ m := by
-    rw [hd, pow_add, mul_assoc, mul_inv_cancel₀ (pow_ne_zero _ (coe_radiusDomain_pos p.1).ne'),
-      mul_one]
-  obtain ⟨hR, hL, hM⟩ := g.integrable_fullConePolarTerms_of_hasCompactSupport hV hu hc m
-  let G : radiusDomain × M → ℝ := fun p ↦
-    ‖mgradient (𝓘(ℝ).prod I) (fun q : radiusDomain × M ↦ u (q.1, q.2)) p‖ ^ 2
-  let K : radiusDomain × M → ℝ := fun p ↦
-    immersionSecondFundamentalFormNormSq (I := 𝓘(ℝ).prod I) (leviCivitaConnection 𝓘(ℝ, F) F)
-      (parametrization (incl ∘ f)) p * u (p.1, p.2) ^ 2
-  let W : radiusDomain × M → ℝ := fun p ↦ ((p.1 : ℝ) ^ 2)⁻¹ * u (p.1, p.2) ^ 2
-  have hW : Integrable W μ := (hcompare W).mpr (by
-    simp only [W, ← mul_assoc, hcancel]
-    exact hρ hM)
-  obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn hV.continuousOn
-  have hK : Integrable K μ := by
-    have hVcont : Continuous (fun p : radiusDomain × M ↦ V p.2) := hV.comp continuous_snd
-    have hVmeas : AEStronglyMeasurable (fun p : radiusDomain × M ↦ V p.2) μ :=
-      hVcont.aestronglyMeasurable
-    have hint := hW.bdd_mul hVmeas (.of_forall fun p ↦ hC p.2 (mem_univ _))
-    refine hint.congr (.of_forall fun p ↦ ?_)
-    dsimp only [W, K]
-    rw [immersionSecondFundamentalFormNormSq_parametrization_sphere g p (hf p.2), inv_pow]
-    ring
-  have hQ : Integrable (G - K) μ := (hcompare _).mpr (by
-    refine ((hρ hR).add (hρ hL)).congr (.of_forall fun p ↦ ?_)
-    simp only [G, K, Pi.sub_apply, Pi.add_apply]
-    rw [jacobiIntegrand_parametrization_sphere g hf p (hu.mdifferentiableAt one_ne_zero),
-      mul_add, ← mul_assoc, hcancel p, hd])
-  refine ⟨?_, hK, hW⟩
-  simpa only [sub_add_cancel] using hQ.add hK
 
 /-- A nonzero compactly supported link test with Rayleigh value `c_link` produces regular
 cone tests with Rayleigh value arbitrarily close from above to `c_link` plus the Hardy constant. -/

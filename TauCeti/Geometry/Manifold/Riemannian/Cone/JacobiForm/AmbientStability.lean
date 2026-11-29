@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Cone.JacobiForm.Link
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Stability.Euclidean
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.Geometry.Manifold.Cone.AmbientTest
+import TauCeti.Geometry.Manifold.Riemannian.Cone.JacobiForm.Integrability
 
 /-!
 # Ambient stability of a cone over a closed spherical link
