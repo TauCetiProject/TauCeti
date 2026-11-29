@@ -89,8 +89,7 @@ theorem scaledError_nonneg (atol rtol u v Δ : ι → ℝ) : 0 ≤ scaledError a
 /-- The zero indicator has normalised indicator zero, for all tolerances and states. -/
 @[simp]
 theorem scaledError_zero (atol rtol u v : ι → ℝ) : scaledError atol rtol u v 0 = 0 := by
-  simp only [scaledError_def, Pi.zero_apply, zero_div]
-  exact norm_zero
+  simp [scaledError_def, ← Pi.zero_def]
 
 /-- Without components, the normalised indicator is zero. -/
 @[simp]
