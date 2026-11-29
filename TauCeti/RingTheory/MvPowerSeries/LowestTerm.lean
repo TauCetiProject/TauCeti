@@ -22,7 +22,11 @@ the weight of the product of these terms.
 ## Main definitions and results
 
 * `MvPowerSeries.IsLowestTerm w f m c`: `c * X ^ m` is the lowest term of `f` for the weight `w`.
-* `MvPowerSeries.IsLowestTerm.coeff_eq`: the coefficient of `f` at `m` is `c`.
+* `MvPowerSeries.isLowestTerm_iff`: the coefficientwise criterion.
+* `MvPowerSeries.IsLowestTerm.coeff_eq`, `MvPowerSeries.IsLowestTerm.coeff_eq_zero`: the
+  coefficient of `f` at `m` is `c`, and at every other exponent of weight at most `m.weight w`
+  it is `0`.
+* `MvPowerSeries.IsLowestTerm.monomial`, `MvPowerSeries.IsLowestTerm.one`: monomials and `1`.
 * `MvPowerSeries.IsLowestTerm.mul`, `MvPowerSeries.IsLowestTerm.prod`,
   `MvPowerSeries.IsLowestTerm.pow`: lowest terms of products and powers.
 
@@ -49,6 +53,9 @@ allowed). -/
 def IsLowestTerm (w : σ → ℕ) (f : MvPowerSeries σ R) (m : σ →₀ ℕ) (c : R) : Prop :=
   ∀ d : σ →₀ ℕ, d.weight w ≤ m.weight w → coeff d f = coeff d (monomial m c)
 
+/-- The coefficientwise criterion, for proving or unpacking a lowest-term claim: `f` has lowest
+term `c * X ^ m` if and only if, at every exponent `d` with `d.weight w ≤ m.weight w`, the
+coefficient of `f` equals that of the monomial `c * X ^ m`. -/
 theorem isLowestTerm_iff {w : σ → ℕ} {f : MvPowerSeries σ R} {m : σ →₀ ℕ} {c : R} :
     IsLowestTerm w f m c ↔
       ∀ d : σ →₀ ℕ, d.weight w ≤ m.weight w → coeff d f = coeff d (monomial m c) :=
@@ -62,13 +69,13 @@ variable {w : σ → ℕ} {f g : MvPowerSeries σ R} {m m' : σ →₀ ℕ} {c c
 theorem coeff_eq (hf : IsLowestTerm w f m c) : coeff m f = c := by
   simpa using hf m le_rfl
 
-/-- Below the weight of its lowest term, `f` has only zero coefficients, apart from the
-exponent `m` itself. -/
+/-- If `f` has lowest term `c * X ^ m`, then its coefficient vanishes at every exponent `d ≠ m`
+with `d.weight w ≤ m.weight w`, including the exponents of the same weight as `m`. -/
 theorem coeff_eq_zero (hf : IsLowestTerm w f m c) {d : σ →₀ ℕ} (hd : d.weight w ≤ m.weight w)
     (hdm : d ≠ m) : coeff d f = 0 := by
   rw [hf d hd, coeff_monomial_ne hdm]
 
-/-- A monomial is its own lowest term. -/
+/-- The monomial `c * X ^ m` is its own lowest term, for every weight. -/
 theorem monomial (w : σ → ℕ) (m : σ →₀ ℕ) (c : R) :
     IsLowestTerm w (MvPowerSeries.monomial m c) m c :=
   fun _ _ ↦ rfl

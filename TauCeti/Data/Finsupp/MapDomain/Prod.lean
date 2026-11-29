@@ -11,15 +11,16 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 /-!
 # Pushing forward along a projection of a product
 
-For a finitely supported function `f` on `α × β` with `β` finite, the push-forward of `f` along
-the first projection adds up each fibre: `f.mapDomain Prod.fst a = ∑ b, f (a, b)`, and likewise
-for the second projection. For exponents of monomials in copies `(x, k)` of variables `x`, this
-is the exponent that adds up the copies of each variable.
+For a finitely supported function `f` on `α × β`, the push-forward of `f` along the first
+projection adds up each fibre: if `β` is finite, `f.mapDomain Prod.fst a = ∑ b, f (a, b)`.
+Likewise, if `α` is finite, `f.mapDomain Prod.snd b = ∑ a, f (a, b)`. For exponents of monomials
+in copies `(x, k)` of variables `x`, the push-forward along `Prod.fst` is the exponent that adds up
+the copies of each variable.
 
 ## Main results
 
-* `Finsupp.mapDomain_fst_apply`, `Finsupp.mapDomain_snd_apply`: the values of the push-forwards
-  along the two projections.
+* `Finsupp.mapDomain_fst_apply` (for finite `β`), `Finsupp.mapDomain_snd_apply` (for finite
+  `α`): the values of the push-forwards along the two projections.
 
 ## References
 
@@ -36,7 +37,7 @@ namespace Finsupp
 
 variable {α β M : Type*} [AddCommMonoid M]
 
-/-- Pushing forward along the first projection adds up each fibre: the value of
+/-- For finite `β`, pushing forward along the first projection adds up each fibre: the value of
 `f.mapDomain Prod.fst` at `a` is `∑ b, f (a, b)`. -/
 theorem mapDomain_fst_apply [Fintype β] (f : α × β →₀ M) (a : α) :
     f.mapDomain Prod.fst a = ∑ b : β, f (a, b) := by
@@ -48,7 +49,7 @@ theorem mapDomain_fst_apply [Fintype β] (f : α × β →₀ M) (a : α) :
     obtain ⟨a', b'⟩ := p
     simp [mapDomain_single, single_apply, Prod.ext_iff, ite_and]
 
-/-- Pushing forward along the second projection adds up each fibre: the value of
+/-- For finite `α`, pushing forward along the second projection adds up each fibre: the value of
 `f.mapDomain Prod.snd` at `b` is `∑ a, f (a, b)`. -/
 theorem mapDomain_snd_apply [Fintype α] (f : α × β →₀ M) (b : β) :
     f.mapDomain Prod.snd b = ∑ a : α, f (a, b) := by

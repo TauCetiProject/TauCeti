@@ -25,10 +25,10 @@ infinite; the chain rule, the coefficient formula and the norm bound take it fin
 
 The coefficient formula is the multinomial theorem: the coefficient of `z ^ γ` in
 `F (∑ a_k z_k)` is `a ^ γ` times a product of multinomial coefficients times the coefficient of `F`
-at the exponent `γ.mapDomain Prod.fst`, which adds up the copies of each variable. So every
-coefficient of `F (∑ a_k z_k)` is a weighted multiple of a single coefficient of `F`. If the `a_k`
-have norm at most `1` in an ultrametric ring, the weight has norm at most `1`, and the coefficients
-of `F (∑ a_k z_k)` are no larger than those of `F`.
+at the exponent `γ.mapDomain Prod.fst`, which adds up the copies of each variable. So the
+coefficient of `z ^ γ` in `F (∑ a_k z_k)` is a multiple of the single coefficient of `F` at
+`γ.mapDomain Prod.fst`. If the `a_k` have norm at most `1` in an ultrametric ring, then
+`‖coeff γ (F (∑ a_k z_k))‖ ≤ ‖coeff (γ.mapDomain Prod.fst) F‖`.
 
 Products of series in independent copies enter separately. A product `∏ c, G_c (z_c)` of series
 in independent copies `z_c` of the variables becomes, under the linear change of variables
@@ -38,14 +38,18 @@ which the formula above expresses through a coefficient of `G_c`.
 
 ## Main definitions and results
 
-* `MvPowerSeries.copySubst a`: the algebra map `F ↦ F (∑ k, a k • z_k)`.
-* `MvPowerSeries.pderiv_copySubst`: the chain rule.
+* `MvPowerSeries.copySubst a`: the algebra map `F ↦ F (∑ k, a k • z_k)`, with
+  `MvPowerSeries.copySubst_def` and `MvPowerSeries.copySubst_apply` rewriting it to Mathlib's
+  `substAlgHom` and `subst`.
+* `MvPowerSeries.pderiv_copySubst`: the chain rule, for finitely many variables.
 * `MvPowerSeries.killCompl_copySubst`: setting all copies but one to zero gives `F (a_k z)`.
 * `MvPowerSeries.rescale_copySubst`, `MvPowerSeries.map_copySubst`: compatibility with scaling
   and with ring maps.
-* `MvPowerSeries.coeff_copySubst`: the coefficients, by the multinomial theorem.
-* `MvPowerSeries.norm_coeff_copySubst_le`: over an ultrametric ring, coefficients `a_k` of norm at
-  most `1` do not enlarge coefficients.
+* `MvPowerSeries.coeff_copySubst`: the coefficients, by the multinomial theorem, for finitely many
+  variables.
+* `MvPowerSeries.norm_coeff_copySubst_le`: over an ultrametric ring, for finitely many variables
+  and coefficients `a_k` of norm at most `1`,
+  `‖coeff γ (copySubst a F)‖ ≤ ‖coeff (γ.mapDomain Prod.fst) F‖`.
 
 ## References
 
@@ -61,7 +65,7 @@ which the formula above expresses through a coefficient of `G_c`.
   `ℂ_[p]`. Here the substitution allows any set of variables, the formula holds over every
   commutative ring, proved by the multinomial theorem, and the bound holds over every ultrametric
   seminormed commutative ring; its intermediate step
-  `MvPowerSeries.coeff_prod_sum_smul_X_pow` is new.
+  `MvPowerSeries.coeff_prod_sum_smul_X_pow`, which holds over every commutative semiring, is new.
 -/
 
 public section
@@ -91,10 +95,14 @@ is the variable `(x, k)`. -/
 noncomputable def copySubst (a : K → R) : MvPowerSeries σ R →ₐ[R] MvPowerSeries (σ × K) R :=
   substAlgHom (hasSubst_sum_smul_X a)
 
+/-- `copySubst a` is Mathlib's substitution algebra map `substAlgHom` for the family of linear
+forms `x ↦ ∑ k, a k • X (x, k)`; rewrite with it to use the generic `substAlgHom` API. -/
 theorem copySubst_def (a : K → R) :
     copySubst (σ := σ) a = substAlgHom (hasSubst_sum_smul_X a) := by
   rfl
 
+/-- Applying `copySubst a` to `F` is `F.subst` with each variable `x` replaced by
+`∑ k, a k • X (x, k)`; rewrite with it to use the generic `subst` API. -/
 theorem copySubst_apply (a : K → R) (F : MvPowerSeries σ R) :
     copySubst a F = F.subst fun x : σ ↦ ∑ k : K, a k • (X (x, k) : MvPowerSeries (σ × K) R) :=
   by rw [copySubst_def, substAlgHom_apply]
@@ -105,8 +113,8 @@ theorem copySubst_X (a : K → R) (x : σ) :
     copySubst a (X x : MvPowerSeries σ R) = ∑ k : K, a k • X (x, k) := by
   rw [copySubst_apply, subst_X (hasSubst_sum_smul_X a)]
 
-/-- **The chain rule** for copies: the derivative of `F (∑ a_l z_l)` in the copy `k` of the
-variable `x` is `a k` times `(∂_x F) (∑ a_l z_l)`. -/
+/-- **The chain rule** for copies, for finitely many variables: the derivative of
+`F (∑ a_l z_l)` in the copy `k` of the variable `x` is `a k` times `(∂_x F) (∑ a_l z_l)`. -/
 theorem pderiv_copySubst [Finite σ] (a : K → R) (F : MvPowerSeries σ R) (x : σ) (k : K) :
     pderiv (x, k) (copySubst a F) = a k • copySubst a (pderiv x F) := by
   classical
@@ -116,14 +124,16 @@ theorem pderiv_copySubst [Finite σ] (a : K → R) (F : MvPowerSeries σ R) (x :
     simp [pderiv_X, Pi.single_apply, Prod.ext_iff, ite_and]
   simp [copySubst_apply, pderiv_subst (hasSubst_sum_smul_X a), h_form, -map_sum]
 
-/-- The substitution of copies commutes with a change of coefficients along a ring map. -/
+/-- The substitution of copies commutes with a change of coefficients along a ring map `f`:
+mapping `F (∑ a_k z_k)` along `f` gives `(map f F) (∑ f (a_k) z_k)`. -/
 theorem map_copySubst {S : Type*} [CommRing S] (f : R →+* S) (a : K → R)
     (F : MvPowerSeries σ R) :
     map f (copySubst a F) = copySubst (fun k : K ↦ f (a k)) (map f F) := by
   rw [copySubst_apply, copySubst_apply, map_subst (hasSubst_sum_smul_X a)]
   simp [smul_eq_C_mul]
 
-/-- Setting all copies but the `k`-th to zero turns `F (∑ a_l z_l)` into `F (a_k z)`. -/
+/-- Setting all copies but the `k`-th to zero, and reading the `k`-th copy `(x, k)` as `x`
+(`killCompl` along `Function.Embedding.sectL σ k`), turns `F (∑ a_l z_l)` into `F (a_k z)`. -/
 theorem killCompl_copySubst (a : K → R) (F : MvPowerSeries σ R) (k : K) :
     killCompl (Function.Embedding.sectL σ k) (copySubst a F) = rescale (fun _ : σ ↦ a k) F := by
   classical
@@ -160,7 +170,8 @@ section Fintype
 
 variable [Fintype σ]
 
-/-- **The multinomial theorem for copies.** The coefficient of `z ^ γ` in the product of the
+/-- **The multinomial theorem for copies**, for finitely many variables and coefficients in a
+commutative semiring. The coefficient of `z ^ γ` in the product of the
 powers `(∑ k, a k • z_(x, k)) ^ d x` is `a ^ γ` times the product of the multinomial coefficients
 of the exponents `γ (x, k)`, `k : K`, if the copies of each variable `x` in `γ` add up to `d x`,
 and zero otherwise. -/
@@ -202,7 +213,8 @@ theorem coeff_prod_sum_smul_X_pow {S : Type*} [CommSemiring S] [DecidableEq σ] 
   · rw [prod_mul_distrib, mul_comm, Fintype.prod_prod_type]
   · rfl
 
-/-- **The coefficients of a substitution of copies.** The coefficient of `z ^ γ` in
+/-- **The coefficients of a substitution of copies**, for finitely many variables. The
+coefficient of `z ^ γ` in
 `F (∑ a_k z_k)` is `a ^ γ` times the product of the multinomial coefficients of the exponents
 `γ (x, k)`, `k : K`, times the coefficient of `F` at `γ.mapDomain Prod.fst`, which adds up the
 copies of each variable in `γ`. -/
@@ -221,10 +233,11 @@ theorem coeff_copySubst (a : K → R) (F : MvPowerSeries σ R) (γ : σ × K →
 
 end Fintype
 
-/-- **Integral copies do not enlarge coefficients.** Over an ultrametric ring, if the
-coefficients `a k` have norm at most `1`, then each coefficient of `F (∑ a_k z_k)` is at most as
-large as the coefficient of `F` at the exponent that adds up the copies of each variable. The
-normalisation `‖1‖ = 1` is not needed. -/
+/-- **Copies with small coefficients do not enlarge coefficients.** Over an ultrametric
+seminormed ring, for finitely many variables, if the coefficients `a k` have norm at most `1`, then
+`‖coeff γ (copySubst a F)‖ ≤ ‖coeff (γ.mapDomain Prod.fst) F‖`: each coefficient of
+`F (∑ a_k z_k)` is at most as large as the coefficient of `F` at the exponent that adds up the
+copies of each variable. The normalisation `‖1‖ = 1` is not needed. -/
 theorem norm_coeff_copySubst_le [Finite σ] {R : Type*} [SeminormedCommRing R] [IsUltrametricDist R]
     {a : K → R} (ha : ∀ k, ‖a k‖ ≤ 1) (F : MvPowerSeries σ R) (γ : σ × K →₀ ℕ) :
     ‖coeff γ (copySubst a F)‖ ≤ ‖coeff (γ.mapDomain Prod.fst) F‖ := by
@@ -232,7 +245,8 @@ theorem norm_coeff_copySubst_le [Finite σ] {R : Type*} [SeminormedCommRing R] [
   rw [coeff_copySubst, ← Nat.cast_prod]
   set N : ℕ := ∏ x : σ, Nat.multinomial univ fun k : K ↦ γ (x, k)
   set c := coeff (γ.mapDomain Prod.fst) F
-  -- The multinomial factor is an integer multiple, and the powers of the `a k` have norm `≤ 1`.
+  -- The multinomial factor is a natural-number multiple, bounded by the ultrametric inequality,
+  -- and the product of powers of the real numbers `‖a k‖ ≤ 1` is at most `1`.
   calc _ = ‖N • (c * ∏ y : σ × K, a y.2 ^ γ y)‖ := by
         rw [nsmul_eq_mul, mul_comm _ (N : R), mul_assoc, mul_comm c]
     _ ≤ ‖c * ∏ y : σ × K, a y.2 ^ γ y‖ := IsUltrametricDist.norm_nsmul_le _ _
