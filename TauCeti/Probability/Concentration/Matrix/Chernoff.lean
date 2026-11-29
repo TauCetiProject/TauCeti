@@ -10,6 +10,7 @@ import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.Exponential.Bounds
+import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.Order
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.MeasureTheory.Integral.Exp.Matrix
@@ -22,8 +23,8 @@ import TauCeti.MeasureTheory.Integral.PosSemidef
 Tropp's matrix Chernoff inequalities for finite sums of independent random positive semidefinite
 matrices over any `RCLike` field `𝕜` (`ℝ` or `ℂ`):
 
-* `TauCeti.cfc_log_integral_exp_smul_le_of_posSemidef`: Chernoff matrix CGF bound (Tropp 2012,
-  Lemma 5.8).
+* `AEMeasurable.cfc_log_integral_exp_smul_le_of_posSemidef`: Chernoff matrix CGF bound (Tropp
+  2012, Lemma 5.8).
 * `ProbabilityTheory.iIndepFun.measureReal_sSup_spectrum_sum_ge_le_of_posSemidef` and
   `ProbabilityTheory.iIndepFun.measureReal_l2_opNorm_sum_ge_le_of_posSemidef`: upper eigenvalue
   and operator-norm Chernoff tails (Tropp 2012, Theorem 1.1(i)).
@@ -45,7 +46,7 @@ public section
 open MeasureTheory ProbabilityTheory Matrix Filter Topology
 open scoped ComplexOrder MatrixOrder Matrix.Norms.L2Operator
 
-namespace TauCeti
+namespace AEMeasurable
 
 variable {Ω 𝕜 n : Type*} [MeasurableSpace Ω] {P : Measure Ω}
   [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜] [Fintype n] [DecidableEq n]
@@ -83,29 +84,27 @@ theorem cfc_log_integral_exp_smul_le_of_posSemidef [IsProbabilityMeasure P]
     rwa [harg, hval] at hconv
   have hY_bdd : ∀ᵐ ω ∂P, ‖Y ω‖ ≤ L :=
     (hpsd.and hupper).mono fun _ ⟨hP, hU⟩ ↦ hP.l2_opNorm_le_of_le_smul_one hL.le hU
-  have hY_int : Integrable Y P := hmeas.integrable_l2Op_of_ae_l2_opNorm_le hY_bdd
-  have hY1_int : Integrable (fun ω ↦ (1 : Matrix n n 𝕜) + c • Y ω) P :=
-    (integrable_const (1 : Matrix n n 𝕜)).add (hY_int.smul c)
+  have hY_apply_int := hmeas.integrable_apply_of_ae_l2_opNorm_le hY_bdd
   have hθY_meas := (continuous_const_smul θ).measurable.comp_aemeasurable hmeas
   have hθY_upper : ∀ᵐ ω ∂P, θ • Y ω ≤ (|θ| * L) • (1 : Matrix n n 𝕜) :=
     (hpsd.and hY_bdd).mono fun _ ⟨hP, hbdd⟩ ↦
       (hP.1.smul (IsSelfAdjoint.all θ)).le_smul_one_of_l2_opNorm_le <| by
         simpa only [norm_smul, Real.norm_eq_abs] using mul_le_mul_of_nonneg_left hbdd (abs_nonneg θ)
-  have hE_le := integral_le_integral_of_ae_le hpt
+  have hE_le := TauCeti.integral_le_integral_of_ae_le hpt
     (hθY_meas.integrable_exp_apply_of_ae_le_smul_one hθY_upper)
-    (integrable_l2Op_matrix_iff.1 hY1_int)
+    fun i j ↦ (integrable_const ((1 : Matrix n n 𝕜) i j)).add ((hY_apply_int i j).smul c)
   have hE_rhs : (Matrix.of fun i j ↦ ∫ ω, ((1 : Matrix n n 𝕜) + c • Y ω) i j ∂P) =
       (1 : Matrix n n 𝕜) + c • (Matrix.of fun i j ↦ ∫ ω, Y ω i j ∂P) := by
-    have hadd := integral_add (f := fun _ ↦ (1 : Matrix n n 𝕜)) (g := fun ω ↦ c • Y ω)
-      (integrable_const _) (hY_int.smul c)
-    rw [← hY1_int.integral_l2Op_matrix_eq_of, hadd, integral_const, probReal_univ, one_smul,
-      integral_smul, hY_int.integral_l2Op_matrix_eq_of]
+    rw [TauCeti.matrix_of_integral_add (F := fun _ ↦ (1 : Matrix n n 𝕜)) (G := fun ω ↦ c • Y ω)
+        (fun _ _ ↦ integrable_const _) (fun i j ↦ (hY_apply_int i j).smul c),
+      Matrix.of_integral_const, TauCeti.matrix_of_integral_smul]
   rw [hE_rhs] at hE_le
   have hcM_herm : (c • (Matrix.of fun i j ↦ ∫ ω, Y ω i j ∂P)).IsHermitian :=
-    (isHermitian_integral_of_ae_isHermitian (hpsd.mono fun _ h ↦ h.1)).smul (IsSelfAdjoint.all c)
+    (TauCeti.isHermitian_integral_of_ae_isHermitian (hpsd.mono fun _ h ↦ h.1)).smul
+      (IsSelfAdjoint.all c)
   exact hθY_meas.cfc_log_integral_exp_le_of_le_one_add hθY_upper hcM_herm hE_le
 
-end TauCeti
+end AEMeasurable
 
 namespace ProbabilityTheory
 
@@ -134,8 +133,8 @@ private theorem re_trace_exp_sum_cfc_log_le_of_posSemidef [IsProbabilityMeasure 
     rw [← Finset.smul_sum]
     ext; simp
   exact TauCeti.re_trace_exp_sum_cfc_log_le_of_sum_le s
-    (fun k hk ↦ TauCeti.cfc_log_integral_exp_smul_le_of_posSemidef
-      (hmeas k hk) (hpsd k hk) hL (hupper k hk) θ)
+    (fun k hk ↦ (hmeas k hk).cfc_log_integral_exp_smul_le_of_posSemidef
+      (hpsd k hk) hL (hupper k hk) θ)
     (hsum_eq ▸ hb)
 
 /-- **Matrix Chernoff upper tail bound** (Tropp 2012, Theorem 1.1(i)). Let `Y k` (`k ∈ s`) be
@@ -144,7 +143,7 @@ independent random positive semidefinite matrices over `𝕜` (`ℝ` or `ℂ`) o
 `∑ k ∈ s, E[Y k] ≤ μ_max • 1`. Then for every `δ ≥ 0`,
 `P {λ_max (∑ k ∈ s, Y k) ≥ (1 + δ) * μ_max} ≤ card n * (exp δ / (1 + δ) ^ (1 + δ)) ^ (μ_max / L)`.
 -/
-theorem iIndepFun.measureReal_sSup_spectrum_sum_ge_le_of_posSemidef [IsProbabilityMeasure P]
+theorem iIndepFun.measureReal_sSup_spectrum_sum_ge_le_of_posSemidef
     [Nonempty n] {s : Finset ι} {Y : ι → Ω → Matrix n n 𝕜}
     (hindep : iIndepFun Y P)
     (hmeas : ∀ k ∈ s, AEMeasurable (Y k) P)
@@ -155,6 +154,7 @@ theorem iIndepFun.measureReal_sSup_spectrum_sum_ge_le_of_posSemidef [IsProbabili
     {δ : ℝ} (hδ : 0 ≤ δ) :
     P.real {ω | (1 + δ) * μ_max ≤ sSup (spectrum ℝ (∑ k ∈ s, Y k ω))} ≤
       (Fintype.card n : ℝ) * (Real.exp δ / (1 + δ) ^ (1 + δ)) ^ (μ_max / L) := by
+  let := hindep.isProbabilityMeasure
   rcases hδ.eq_or_lt with rfl | hδ
   · simp only [add_zero, Real.exp_zero, Real.one_rpow, div_one, mul_one]
     exact measureReal_le_one.trans (by exact_mod_cast Fintype.card_pos (α := n))
@@ -190,7 +190,7 @@ theorem iIndepFun.measureReal_sSup_spectrum_sum_ge_le_of_posSemidef [IsProbabili
 index type `n`, satisfying `Y k ≤ L • 1` almost everywhere (`0 < L`), and let
 `μ_max = ‖∑ k ∈ s, E[Y k]‖`. Then for every `δ ≥ 0`,
 `P {‖∑ k ∈ s, Y k‖ ≥ (1 + δ) * μ_max} ≤ card n * (exp δ / (1 + δ) ^ (1 + δ)) ^ (μ_max / L)`. -/
-theorem iIndepFun.measureReal_l2_opNorm_sum_ge_le_of_posSemidef [IsProbabilityMeasure P]
+theorem iIndepFun.measureReal_l2_opNorm_sum_ge_le_of_posSemidef
     [Nonempty n] {s : Finset ι} {Y : ι → Ω → Matrix n n 𝕜}
     (hindep : iIndepFun Y P)
     (hmeas : ∀ k ∈ s, AEMeasurable (Y k) P)
@@ -201,6 +201,7 @@ theorem iIndepFun.measureReal_l2_opNorm_sum_ge_le_of_posSemidef [IsProbabilityMe
         ‖∑ k ∈ s, Y k ω‖} ≤
       (Fintype.card n : ℝ) * (Real.exp δ / (1 + δ) ^ (1 + δ)) ^
         (‖Matrix.of fun i j ↦ ∑ k ∈ s, ∫ ω, Y k ω i j ∂P‖ / L) := by
+  let := hindep.isProbabilityMeasure
   set M : Matrix n n 𝕜 := Matrix.of fun i j ↦ ∑ k ∈ s, ∫ ω, Y k ω i j ∂P
   have hM_split : M = ∑ k ∈ s, Matrix.of fun i j ↦ ∫ ω, Y k ω i j ∂P := by ext; simp [M]
   have hM_psd : M.PosSemidef := hM_split ▸ Matrix.posSemidef_sum s fun k hk ↦
@@ -222,7 +223,7 @@ independent random positive semidefinite matrices over `𝕜` (`ℝ` or `ℂ`) o
 `P {λ_min (∑ k ∈ s, Y k) ≤ (1 - δ) * μ_min}` is bounded by
 `card n * (exp (-δ) / (1 - δ) ^ (1 - δ)) ^ (μ_min / L)`. At the endpoint `δ = 1`,
 `0 ^ (0 : ℝ) = 1` reduces the right-hand side to `card n * exp (-μ_min / L)`. -/
-theorem iIndepFun.measureReal_sInf_spectrum_sum_le_le_of_posSemidef [IsProbabilityMeasure P]
+theorem iIndepFun.measureReal_sInf_spectrum_sum_le_le_of_posSemidef
     [Nonempty n] {s : Finset ι} {Y : ι → Ω → Matrix n n 𝕜}
     (hindep : iIndepFun Y P)
     (hmeas : ∀ k ∈ s, AEMeasurable (Y k) P)
@@ -233,6 +234,7 @@ theorem iIndepFun.measureReal_sInf_spectrum_sum_le_le_of_posSemidef [IsProbabili
     {δ : ℝ} (hδ0 : 0 ≤ δ) (hδ1 : δ ≤ 1) :
     P.real {ω | sInf (spectrum ℝ (∑ k ∈ s, Y k ω)) ≤ (1 - δ) * μ_min} ≤
       (Fintype.card n : ℝ) * (Real.exp (-δ) / (1 - δ) ^ (1 - δ)) ^ (μ_min / L) := by
+  let := hindep.isProbabilityMeasure
   rcases hδ0.eq_or_lt with rfl | hδ0
   · simp only [sub_zero, neg_zero, Real.exp_zero, Real.one_rpow, div_one, mul_one]
     exact measureReal_le_one.trans (by exact_mod_cast Fintype.card_pos (α := n))

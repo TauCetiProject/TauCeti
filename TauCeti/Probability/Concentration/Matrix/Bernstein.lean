@@ -20,7 +20,7 @@ import TauCeti.MeasureTheory.Integral.PosSemidef
 Tropp's matrix Bernstein inequalities for finite sums of independent centered random matrices over
 any `RCLike` field `𝕜` (`ℝ` or `ℂ`):
 
-* `TauCeti.cfc_log_integral_exp_smul_le`: Bernstein matrix CGF bound for square-integrable
+* `AEMeasurable.cfc_log_integral_exp_smul_le`: Bernstein matrix CGF bound for square-integrable
   matrices bounded above in Loewner order (Tropp 2012, Lemma 6.7).
 * `ProbabilityTheory.iIndepFun.measureReal_sSup_spectrum_sum_ge_le_of_le`: one-sided Hermitian
   Matrix Bernstein for square-integrable summands bounded above by `L • 1` (Tropp 2012,
@@ -41,7 +41,7 @@ public section
 open MeasureTheory ProbabilityTheory Matrix Filter
 open scoped ComplexOrder MatrixOrder Matrix.Norms.L2Operator
 
-namespace TauCeti
+namespace AEMeasurable
 
 variable {Ω 𝕜 n : Type*} [MeasurableSpace Ω] {P : Measure Ω}
   [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜] [Fintype n] [DecidableEq n]
@@ -62,43 +62,47 @@ theorem cfc_log_integral_exp_smul_le [IsProbabilityMeasure P]
   by_cases hn : IsEmpty n
   · exact le_of_eq (Subsingleton.elim _ _)
   have : Nonempty n := not_isEmpty_iff.1 hn
-  let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
-  have hherm : ∀ᵐ ω ∂P, (X ω).IsHermitian := hupper.mono fun _ ↦ isHermitian_of_le_smul_one
+  have hherm : ∀ᵐ ω ∂P, (X ω).IsHermitian :=
+    hupper.mono fun _ ↦ TauCeti.isHermitian_of_le_smul_one
   have hX_apply_int := hmeas.integrable_apply_of_integrable_l2_opNorm_sq hsq
-  have hX_int : Integrable X P := integrable_l2Op_matrix_iff.2 hX_apply_int
-  have hL : 0 ≤ L := nonneg_of_integral_eq_zero_of_ae_le_smul_one hX_apply_int hmean hupper
+  have hL : 0 ≤ L := TauCeti.nonneg_of_integral_eq_zero_of_ae_le_smul_one hX_apply_int hmean hupper
   set c : ℝ := θ ^ 2 / (2 * (1 - θ * L / 3))
   have hpt : ∀ᵐ ω ∂P,
       NormedSpace.exp (θ • X ω) ≤ (1 : Matrix n n 𝕜) + θ • X ω + c • (X ω * X ω) :=
-    hupper.mono fun _ hU ↦ exp_smul_le_one_add_add_mul_self hL hU hθ hθL
+    hupper.mono fun _ hU ↦ TauCeti.exp_smul_le_one_add_add_mul_self hL hU hθ hθL
   have hθX_meas := (continuous_const_smul θ).measurable.comp_aemeasurable hmeas
   have hθX_upper : ∀ᵐ ω ∂P, θ • X ω ≤ (θ * L) • (1 : Matrix n n 𝕜) :=
     hupper.mono fun _ h ↦ (smul_le_smul_of_nonneg_left h hθ).trans_eq (smul_smul _ _ _)
   have hXsq_apply_int := hmeas.integrable_mul_self_apply hsq
-  have hXsq_int : Integrable (fun ω ↦ X ω * X ω) P := integrable_l2Op_matrix_iff.2 hXsq_apply_int
-  have hRHS_int : Integrable (fun ω ↦ (1 : Matrix n n 𝕜) + θ • X ω + c • (X ω * X ω)) P :=
-    ((integrable_const (1 : Matrix n n 𝕜)).add (hX_int.smul θ)).add (hXsq_int.smul c)
-  have hE_le := integral_le_integral_of_ae_le hpt
+  have hE_le := TauCeti.integral_le_integral_of_ae_le hpt
     (hθX_meas.integrable_exp_apply_of_ae_le_smul_one hθX_upper)
-    (integrable_l2Op_matrix_iff.1 hRHS_int)
+    fun i j ↦ ((integrable_const ((1 : Matrix n n 𝕜) i j)).add
+      ((hX_apply_int i j).smul θ)).add ((hXsq_apply_int i j).smul c)
   set V : Matrix n n 𝕜 := Matrix.of fun i j ↦ ∫ ω, (X ω * X ω) i j ∂P
   have hE_rhs : (Matrix.of fun i j ↦
         ∫ ω, ((1 : Matrix n n 𝕜) + θ • X ω + c • (X ω * X ω)) i j ∂P) =
       (1 : Matrix n n 𝕜) + c • V := by
-    have hadd₁ := integral_add
-      (f := fun ω ↦ (1 : Matrix n n 𝕜) + θ • X ω) (g := fun ω ↦ c • (X ω * X ω))
-      ((integrable_const (1 : Matrix n n 𝕜)).add (hX_int.smul θ)) (hXsq_int.smul c)
-    have hadd₂ := integral_add (f := fun _ ↦ (1 : Matrix n n 𝕜)) (g := fun ω ↦ θ • X ω)
-      (integrable_const _) (hX_int.smul θ)
     have hmean0 : (Matrix.of fun i j ↦ ∫ ω, X ω i j ∂P) = 0 := by ext; simp [hmean]
-    rw [← hRHS_int.integral_l2Op_matrix_eq_of, hadd₁, hadd₂, integral_const, probReal_univ,
-      one_smul, integral_smul, integral_smul, hX_int.integral_l2Op_matrix_eq_of,
-      hXsq_int.integral_l2Op_matrix_eq_of, hmean0, smul_zero, add_zero]
+    rw [TauCeti.matrix_of_integral_add (F := fun ω ↦ (1 : Matrix n n 𝕜) + θ • X ω)
+        (G := fun ω ↦ c • (X ω * X ω))
+        (fun i j ↦ (integrable_const _).add ((hX_apply_int i j).smul θ))
+        (fun i j ↦ (hXsq_apply_int i j).smul c),
+      TauCeti.matrix_of_integral_add (F := fun _ ↦ (1 : Matrix n n 𝕜)) (G := fun ω ↦ θ • X ω)
+        (fun _ _ ↦ integrable_const _) (fun i j ↦ (hX_apply_int i j).smul θ),
+      Matrix.of_integral_const, TauCeti.matrix_of_integral_smul,
+      TauCeti.matrix_of_integral_smul, hmean0, smul_zero, add_zero]
   rw [hE_rhs] at hE_le
   have hcV_herm : (c • V).IsHermitian :=
-    (isHermitian_integral_of_ae_isHermitian (hherm.mono fun ω hω ↦ by
+    (TauCeti.isHermitian_integral_of_ae_isHermitian (hherm.mono fun ω hω ↦ by
       simpa only [hω.eq] using isHermitian_conjTranspose_mul_self (X ω))).smul (IsSelfAdjoint.all c)
   exact hθX_meas.cfc_log_integral_exp_le_of_le_one_add hθX_upper hcV_herm hE_le
+
+end AEMeasurable
+
+namespace TauCeti
+
+variable {Ω 𝕜 n : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+  [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜] [Fintype n] [DecidableEq n]
 
 /-- Optimal Bernstein exponent identity: for `θ = t / (v + L * t / 3)` and
 `c = θ ^ 2 / (2 * (1 - θ * L / 3))`, `-θ * t + c * v = -(t ^ 2 / 2) / (v + L * t / 3)`. -/
@@ -111,8 +115,8 @@ private theorem bernstein_exponent_eq {v L t : ℝ} (hv : 0 < v) (hL : 0 ≤ L) 
     dsimp only [θ]; field_simp [hden.ne']; ring
   rw [h1]; dsimp only [θ]; field_simp [hv.ne', hden.ne']; ring
 
-/-- Bernstein CGF trace bound: summing `TauCeti.cfc_log_integral_exp_smul_le` over `k ∈ s` and
-bounding the matrix variance `V` by `‖V‖ • 1` yields
+/-- Bernstein CGF trace bound: summing `AEMeasurable.cfc_log_integral_exp_smul_le` over `k ∈ s`
+and bounding the matrix variance `V` by `‖V‖ • 1` yields
 `Re Tr exp (∑ log E[exp (θ X k)]) ≤ card n * exp (c * ‖V‖)`. -/
 private theorem re_trace_exp_sum_cfc_log_le_bernstein {ι : Type*} [IsProbabilityMeasure P]
     {s : Finset ι} {X : ι → Ω → Matrix n n 𝕜}
@@ -140,7 +144,7 @@ private theorem re_trace_exp_sum_cfc_log_le_bernstein {ι : Type*} [IsProbabilit
       (∑ k ∈ s, c • (Matrix.of fun i j ↦ ∫ ω, (X k ω * X k ω) i j ∂P)) = c • V := by
     rw [← Finset.smul_sum, ← hV_split]
   exact re_trace_exp_sum_cfc_log_le_of_sum_le s
-    (fun k hk ↦ cfc_log_integral_exp_smul_le (hmeas k hk) (hmean k hk) (hupper k hk)
+    (fun k hk ↦ (hmeas k hk).cfc_log_integral_exp_smul_le (hmean k hk) (hupper k hk)
       (hsq k hk) hθ hθL)
     (hsum_V ▸ (smul_le_smul_of_nonneg_left hV_psd.le_l2_opNorm_smul_one hc_nonneg).trans_eq
       (smul_smul c ‖V‖ 1))
@@ -174,7 +178,7 @@ variable [MeasurableSpace 𝕜] [BorelSpace 𝕜]
 `X k ≤ L • 1` almost everywhere, and let `V = ∑ k ∈ s, E[X k * X k]` be the matrix variance
 statistic. Then for every `t ≥ 0`,
 `P {λ_max (∑ k ∈ s, X k) ≥ t} ≤ card n * exp (-(t ^ 2 / 2) / (‖V‖ + L * t / 3))`. -/
-theorem iIndepFun.measureReal_sSup_spectrum_sum_ge_le_of_le [IsProbabilityMeasure P]
+theorem iIndepFun.measureReal_sSup_spectrum_sum_ge_le_of_le
     [Fintype n] [DecidableEq n] [Nonempty n]
     {s : Finset ι} {X : ι → Ω → Matrix n n 𝕜}
     (hindep : iIndepFun X P)
@@ -186,6 +190,7 @@ theorem iIndepFun.measureReal_sSup_spectrum_sum_ge_le_of_le [IsProbabilityMeasur
     P.real {ω | t ≤ sSup (spectrum ℝ (∑ k ∈ s, X k ω))} ≤
       (Fintype.card n : ℝ) * Real.exp (-(t ^ 2 / 2) /
         (‖Matrix.of fun i j ↦ ∑ k ∈ s, ∫ ω, (X k ω * X k ω) i j ∂P‖ + L * t / 3)) := by
+  let := hindep.isProbabilityMeasure
   let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
   set V : Matrix n n 𝕜 := Matrix.of fun i j ↦ ∑ k ∈ s, ∫ ω, (X k ω * X k ω) i j ∂P
   set v : ℝ := ‖V‖
@@ -235,7 +240,7 @@ theorem iIndepFun.measureReal_sSup_spectrum_sum_ge_le_of_le [IsProbabilityMeasur
 `‖X k‖ ≤ L` almost everywhere. Then for every `t > 0`,
 `P {‖∑ k ∈ s, X k‖ ≥ t} ≤ 2 * card n * exp (-(t ^ 2 / 2) / (‖∑ k ∈ s, E[X k * X k]‖ + L * t / 3))`.
 -/
-theorem iIndepFun.measureReal_l2_opNorm_sum_ge_le_of_isHermitian [IsProbabilityMeasure P]
+theorem iIndepFun.measureReal_l2_opNorm_sum_ge_le_of_isHermitian
     [Fintype n] [DecidableEq n] {s : Finset ι} {X : ι → Ω → Matrix n n 𝕜}
     (hindep : iIndepFun X P)
     (hmeas : ∀ k ∈ s, AEMeasurable (X k) P)
@@ -246,6 +251,7 @@ theorem iIndepFun.measureReal_l2_opNorm_sum_ge_le_of_isHermitian [IsProbabilityM
     P.real {ω | t ≤ ‖∑ k ∈ s, X k ω‖} ≤
       2 * (Fintype.card n : ℝ) * Real.exp (-(t ^ 2 / 2) /
         (‖Matrix.of fun i j ↦ ∑ k ∈ s, ∫ ω, (X k ω * X k ω) i j ∂P‖ + L * t / 3)) := by
+  let := hindep.isProbabilityMeasure
   by_cases hn : Nonempty n
   · let : Nonempty n := hn
     have hsq := fun k hk ↦ (hmeas k hk).integrable_l2_opNorm_sq_of_ae_le (hbdd k hk)
@@ -280,7 +286,7 @@ everywhere, and let
 `v = max ‖∑ k ∈ s, E[Z k * (Z k)ᴴ]‖ ‖∑ k ∈ s, E[(Z k)ᴴ * Z k]‖`.
 Then for every `t > 0`,
 `P {‖∑ k ∈ s, Z k‖ ≥ t} ≤ (card m + card p) * exp (-(t ^ 2 / 2) / (v + L * t / 3))`. -/
-theorem iIndepFun.measureReal_l2_opNorm_sum_ge_le [IsProbabilityMeasure P]
+theorem iIndepFun.measureReal_l2_opNorm_sum_ge_le
     {m p : Type*} [Fintype m] [Fintype p] [DecidableEq m] [DecidableEq p]
     {s : Finset ι} {Z : ι → Ω → Matrix m p 𝕜}
     (hindep : iIndepFun Z P)
@@ -293,6 +299,7 @@ theorem iIndepFun.measureReal_l2_opNorm_sum_ge_le [IsProbabilityMeasure P]
         (max ‖Matrix.of fun i j ↦ ∑ k ∈ s, ∫ ω, (Z k ω * (Z k ω)ᴴ) i j ∂P‖
             ‖Matrix.of fun i j ↦ ∑ k ∈ s, ∫ ω, ((Z k ω)ᴴ * Z k ω) i j ∂P‖ +
           L * t / 3)) := by
+  let := hindep.isProbabilityMeasure
   by_cases hmp : Nonempty (m ⊕ p)
   · let : Nonempty (m ⊕ p) := hmp
     -- Apply one-sided Hermitian Matrix Bernstein to the Hermitian dilation `Z.hermitianDilation`.

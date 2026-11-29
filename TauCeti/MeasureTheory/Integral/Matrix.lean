@@ -25,6 +25,8 @@ square-integrability hypotheses and the zero-second-moment vanishing lemma.
 * `TauCeti.integrable_l2Op_matrix_iff`, `MeasureTheory.Integrable.l2Op_matrix_integral_apply`,
   `MeasureTheory.Integrable.integral_l2Op_matrix_eq_of`: integrability and Bochner expectation
   entry-by-entry under `Matrix.Norms.L2Operator`.
+* `Matrix.of_integral_const`, `TauCeti.matrix_of_integral_add`, `TauCeti.matrix_of_integral_smul`:
+  entrywise expectation of constants, sums, and real scalar multiples.
 * `AEMeasurable.integrable_apply_of_ae_l2_opNorm_le`,
   `AEMeasurable.integrable_l2Op_of_ae_l2_opNorm_le`,
   `AEMeasurable.integrable_apply_of_integrable_l2_opNorm_sq`,
@@ -152,6 +154,35 @@ theorem integrable_l2_opNorm_sq_of_ae_le [IsFiniteMeasure μ]
 end AEMeasurable
 
 end L2Operator
+
+section EntrywiseExpectation
+
+variable {Ω m n 𝕜 : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+  [NormedAddCommGroup 𝕜] [NormedSpace ℝ 𝕜]
+
+/-- Entrywise expectation of a constant matrix under a probability measure. -/
+theorem Matrix.of_integral_const [CompleteSpace 𝕜] [IsProbabilityMeasure μ] (A : Matrix m n 𝕜) :
+    (Matrix.of fun i j ↦ ∫ _ : Ω, A i j ∂μ) = A := by
+  ext i j
+  simp
+
+/-- Entrywise expectation of a sum of entrywise integrable random matrices. -/
+theorem TauCeti.matrix_of_integral_add {F G : Ω → Matrix m n 𝕜}
+    (hF : ∀ i j, Integrable (fun ω ↦ F ω i j) μ)
+    (hG : ∀ i j, Integrable (fun ω ↦ G ω i j) μ) :
+    (Matrix.of fun i j ↦ ∫ ω, (F ω + G ω) i j ∂μ) =
+      (Matrix.of fun i j ↦ ∫ ω, F ω i j ∂μ) + (Matrix.of fun i j ↦ ∫ ω, G ω i j ∂μ) := by
+  ext i j
+  exact integral_add (hF i j) (hG i j)
+
+/-- Entrywise expectation commutes with real scalar multiplication. -/
+theorem TauCeti.matrix_of_integral_smul {c : ℝ} {F : Ω → Matrix m n 𝕜} :
+    (Matrix.of fun i j ↦ ∫ ω, (c • F ω) i j ∂μ) =
+      c • (Matrix.of fun i j ↦ ∫ ω, F ω i j ∂μ) := by
+  ext i j
+  exact integral_smul c (fun ω ↦ F ω i j)
+
+end EntrywiseExpectation
 
 namespace TauCeti
 

@@ -534,30 +534,18 @@ theorem l2_opNorm_fromBlocks_zero_diagonal {m p : Type*} [Fintype m] [Fintype p]
     [DecidableEq m] [DecidableEq p] (A : Matrix m p 𝕜) :
     ‖fromBlocks (0 : Matrix m m 𝕜) A Aᴴ 0‖ = ‖A‖ := by
   let e := TauCeti.euclideanSumProdEquiv m p 𝕜
-  let D : EuclideanSpace 𝕜 (m ⊕ p) →L[𝕜] EuclideanSpace 𝕜 (m ⊕ p) :=
-    (fromBlocks (0 : Matrix m m 𝕜) A Aᴴ 0).toEuclideanLin.toContinuousLinearMap
-  have hD : ‖D‖ = ‖A.toEuclideanLin.hermitianDilation.toContinuousLinearMap‖ := by
-    refine le_antisymm ?_ ?_
-    · refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v ↦ ?_
-      have hDv : D v = e.symm (A.toEuclideanLin.hermitianDilation (e v)) := by
-        simpa [D, e] using congrFun (congrArg DFunLike.coe
-          (toEuclideanLin_fromBlocks_zero_diagonal A)) v
-      rw [hDv, e.symm.norm_map]
-      simpa [e.norm_map] using
-        A.toEuclideanLin.hermitianDilation.toContinuousLinearMap.le_opNorm (e v)
-    · refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun z ↦ ?_
-      have hTz : A.toEuclideanLin.hermitianDilation z = e (D (e.symm z)) := by
-        have h := congrArg e (congrFun (congrArg DFunLike.coe
-          (toEuclideanLin_fromBlocks_zero_diagonal A)) (e.symm z))
-        simpa only [D, e, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-          LinearIsometryEquiv.coe_toLinearEquiv, LinearIsometryEquiv.apply_symm_apply,
-          LinearMap.coe_toContinuousLinearMap'] using h.symm
-      rw [LinearMap.coe_toContinuousLinearMap', hTz, e.norm_map]
-      simpa [e.symm.norm_map] using D.le_opNorm (e.symm z)
+  have hD_eq : (fromBlocks (0 : Matrix m m 𝕜) A Aᴴ 0).toEuclideanLin.toContinuousLinearMap =
+      ((e.symm : _ →L[𝕜] _).comp
+        A.toEuclideanLin.hermitianDilation.toContinuousLinearMap).comp (e : _ →L[𝕜] _) :=
+    ContinuousLinearMap.ext fun v ↦
+      congrFun (congrArg DFunLike.coe (toEuclideanLin_fromBlocks_zero_diagonal A)) v
   calc
-    ‖fromBlocks (0 : Matrix m m 𝕜) A Aᴴ 0‖ = ‖D‖ := by
+    ‖fromBlocks (0 : Matrix m m 𝕜) A Aᴴ 0‖
+        = ‖(fromBlocks (0 : Matrix m m 𝕜) A Aᴴ 0).toEuclideanLin.toContinuousLinearMap‖ := by
       rw [l2_opNorm_def (fromBlocks (0 : Matrix m m 𝕜) A Aᴴ 0), LinearEquiv.trans_apply]
-    _ = ‖A.toEuclideanLin.hermitianDilation.toContinuousLinearMap‖ := hD
+    _ = ‖A.toEuclideanLin.hermitianDilation.toContinuousLinearMap‖ := by
+      rw [hD_eq, ContinuousLinearMap.opNorm_comp_linearIsometryEquiv,
+        ContinuousLinearMap.opNorm_linearIsometryEquiv_comp]
     _ = ‖A.toEuclideanLin.toContinuousLinearMap‖ :=
       LinearMap.norm_toContinuousLinearMap_hermitianDilation _
     _ = ‖A‖ := by rw [l2_opNorm_def A, LinearEquiv.trans_apply]

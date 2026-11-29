@@ -65,6 +65,9 @@ with a measurable random matrix `ω ↦ A ω` gives measurability of `ω ↦ cfc
 
 ## Main results
 
+* `Matrix.IsHermitian.smul_one_add_smul_eq_cfc`,
+  `Matrix.IsHermitian.smul_one_add_smul_add_smul_mul_self_eq_cfc` — affine and quadratic
+  functional-calculus normalizations for Hermitian matrices;
 * `Matrix.IsHermitian.cfc_mul_eq_mul_cfc` — `A * V = V * B` implies `cfc f A * V = V * cfc f B`;
 * `Matrix.cfc_transpose`, `Matrix.cfc_reindex`, `TauCeti.cfc_blockDiagonal_of_isHermitian` — the
   functional calculus commutes with transposition, reindexing, and block-diagonal assembly;
@@ -117,6 +120,28 @@ scalar function by the identity. -/
 theorem IsHermitian.cfc_mul (hA : A.IsHermitian) (f : ℝ → ℝ) :
     cfc f A * A = cfc (fun x ↦ f x * x) A :=
   (TauCeti.cfc_mul_id f A (A.finite_real_spectrum.continuousOn _) hA.isSelfAdjoint).symm
+
+/-- Normalization of `a • 1 + b • A` as a functional calculus expression for Hermitian `A`. -/
+theorem IsHermitian.smul_one_add_smul_eq_cfc {A : Matrix n n 𝕜} (hA : A.IsHermitian)
+    (a b : ℝ) :
+    a • (1 : Matrix n n 𝕜) + b • A = cfc (fun x : ℝ ↦ a + b * x) A := by
+  have hfin := A.finite_real_spectrum
+  rw [cfc_add A (fun _ : ℝ ↦ a) (fun x : ℝ ↦ b * x) (hfin.continuousOn _) (hfin.continuousOn _),
+    cfc_const_mul b (fun x : ℝ ↦ x) A (hfin.continuousOn _), cfc_id' ℝ A hA.isSelfAdjoint,
+    ← Algebra.algebraMap_eq_smul_one a, cfc_const a A hA.isSelfAdjoint]
+
+/-- Normalization of `a • 1 + b • A + c • (A * A)` as a functional calculus expression for
+Hermitian `A`. -/
+theorem IsHermitian.smul_one_add_smul_add_smul_mul_self_eq_cfc {A : Matrix n n 𝕜}
+    (hA : A.IsHermitian) (a b c : ℝ) :
+    a • (1 : Matrix n n 𝕜) + b • A + c • (A * A) =
+      cfc (fun x : ℝ ↦ a + b * x + c * x ^ 2) A := by
+  have hfin := A.finite_real_spectrum
+  rw [cfc_add A (fun x : ℝ ↦ a + b * x) (fun x : ℝ ↦ c * x ^ 2)
+      (hfin.continuousOn _) (hfin.continuousOn _),
+    hA.smul_one_add_smul_eq_cfc a b,
+    cfc_const_mul c (fun x : ℝ ↦ x ^ 2) A (hfin.continuousOn _),
+    cfc_pow_id A 2 hA.isSelfAdjoint, sq]
 
 /-- **The functional calculus preserves intertwiners.** If a rectangular matrix `V` intertwines
 the Hermitian matrices `A` and `B`, that is `A * V = V * B`, then `cfc f A * V = V * cfc f B` for

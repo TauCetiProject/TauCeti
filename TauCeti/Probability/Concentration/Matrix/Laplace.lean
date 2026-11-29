@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Convex.Integral
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Probability.Independence.Basic
 public import TauCeti.MeasureTheory.Integral.Exp.Matrix
@@ -14,7 +13,6 @@ import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.Matrix.Order
 import TauCeti.Analysis.Matrix.Trace.Basic
 import TauCeti.Analysis.Normed.Algebra.Basic
-import TauCeti.MeasureTheory.Integral.Matrix
 import TauCeti.MeasureTheory.Integral.PosSemidef
 import TauCeti.Probability.Independence.Basic
 
@@ -25,14 +23,12 @@ Tropp's matrix Laplace transform method for sums of independent random matrices 
 field `𝕜` (`ℝ` or `ℂ`). Expectations are written entrywise as
 `Matrix.of fun i j ↦ ∫ ω, X ω i j ∂P`, coinciding with the Bochner integral under the `ℓ²` operator
 norm for integrable matrix-valued functions (such as the exponentials of bounded-above measurable
-matrices treated here). Combining Lieb's concavity
-(`Matrix.IsHermitian.concaveOn_re_trace_exp_add_cfc_log`) with Jensen's inequality on
-`exp X + ε • 1` and passing `ε → 0⁺` yields the single-step Lieb–Jensen bound under a one-sided
-scalar Loewner upper bound, subadditivity of the matrix CGF, and master upper and lower eigenvalue
+matrices treated here). Combining the single-step Lieb–Jensen bound
+(`Matrix.IsHermitian.integral_re_trace_exp_add_le`) with independence yields subadditivity of the
+matrix CGF and master upper and lower eigenvalue tail bounds.
 
 ## Main results
 
-* `Matrix.IsHermitian.integral_re_trace_exp_add_le`: the single-step Lieb–Jensen inequality.
 * `ProbabilityTheory.iIndepFun.integral_re_trace_exp_add_sum_le`: subadditivity of the matrix CGF
   for independent random matrices bounded above in Loewner order (Tropp 2012, Lemma 3.4).
 * `ProbabilityTheory.iIndepFun.measureReal_sSup_spectrum_sum_ge_le` and
@@ -49,131 +45,6 @@ public section
 
 open MeasureTheory ProbabilityTheory Matrix Filter
 open scoped ComplexOrder MatrixOrder Matrix.Norms.L2Operator Topology
-
-namespace Matrix
-
-variable {Ω 𝕜 n : Type*} [MeasurableSpace Ω] {P : Measure Ω} [RCLike 𝕜]
-  [MeasurableSpace 𝕜] [BorelSpace 𝕜] [Fintype n] [DecidableEq n]
-
-/-! ### Single-step Lieb–Jensen inequality -/
-
-/-- **Single-step Lieb–Jensen inequality** (Tropp 2012, Corollary 3.3). For a fixed Hermitian
-matrix `H` and a random matrix `X` satisfying an a.e. scalar Loewner upper bound `X ≤ M • 1`,
-`E[Re Tr exp (H + X)] ≤ Re Tr exp (H + log E[exp X])`. -/
-theorem IsHermitian.integral_re_trace_exp_add_le [IsProbabilityMeasure P]
-    {H : Matrix n n 𝕜} (hH : H.IsHermitian) {X : Ω → Matrix n n 𝕜}
-    (hmeas : AEMeasurable X P) {M : ℝ} (hupper : ∀ᵐ ω ∂P, X ω ≤ M • (1 : Matrix n n 𝕜)) :
-    ∫ ω, RCLike.re (NormedSpace.exp (H + X ω)).trace ∂P ≤
-      RCLike.re (NormedSpace.exp (H + cfc Real.log
-        (Matrix.of fun i j ↦ ∫ ω, (NormedSpace.exp (X ω)) i j ∂P))).trace := by
-  classical
-  let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
-  let : NormedAlgebra ℚ (Matrix n n 𝕜) := TauCeti.normedAlgebraRatOfReal
-  let g : Matrix n n 𝕜 → ℝ := fun A ↦ RCLike.re (NormedSpace.exp (H + cfc Real.log A)).trace
-  let Y : Ω → Matrix n n 𝕜 := fun ω ↦ NormedSpace.exp (X ω)
-  have hY_meas : AEMeasurable Y P :=
-    (NormedSpace.exp_continuous (𝔸 := Matrix n n 𝕜)).measurable.comp_aemeasurable hmeas
-  have hY_int : Integrable Y P := hmeas.integrable_exp_of_ae_le_smul_one hupper
-  have hY_bounds : ∀ᵐ ω ∂P, (Y ω).PosDef ∧ Y ω ≤ Real.exp M • (1 : Matrix n n 𝕜) :=
-    hupper.mono fun _ hU ↦ ⟨(TauCeti.isHermitian_of_le_smul_one hU).posDef_exp,
-      TauCeti.exp_le_exp_smul_one hU⟩
-  have hg_cont : ContinuousOn g {A : Matrix n n 𝕜 | A.PosDef} :=
-    TauCeti.continuous_re_trace.comp_continuousOn <|
-      (NormedSpace.exp_continuous (𝔸 := Matrix n n 𝕜)).comp_continuousOn <|
-        continuousOn_const.add (Matrix.contDiffOn_cfc_log (𝕜 := 𝕜) (n := n) (k := 0)).continuousOn
-  have hg_aesm (ε : ℝ) (hε0 : 0 < ε) :
-      AEStronglyMeasurable (fun ω ↦ g (Y ω + ε • (1 : Matrix n n 𝕜))) P := by
-    let S : Set (Matrix n n 𝕜) := Set.Ici (ε • (1 : Matrix n n 𝕜))
-    have hS_sub : S ⊆ {A : Matrix n n 𝕜 | A.PosDef} :=
-      fun _ hA ↦ (PosDef.one.smul hε0).of_le hA
-    have hp_meas : Measurable (S.piecewise g 0) :=
-      (hg_cont.mono hS_sub).measurable_piecewise continuousOn_const isClosed_Ici.measurableSet
-    have hYε_meas : AEMeasurable (fun ω ↦ Y ω + ε • (1 : Matrix n n 𝕜)) P :=
-      (continuous_id.add continuous_const).measurable.comp_aemeasurable hY_meas
-    refine (hp_meas.comp_aemeasurable hYε_meas).aestronglyMeasurable.congr ?_
-    refine hY_bounds.mono fun ω ⟨hP, _⟩ ↦ Set.piecewise_eq_of_mem S g 0 ?_
-    simpa [S] using add_le_add_right hP.posSemidef.nonneg (ε • (1 : Matrix n n 𝕜))
-  have hg_bound (ε : ℝ) (hε0 : 0 < ε) (hε1 : ε < 1) :
-      ∀ᵐ ω ∂P, ‖g (Y ω + ε • (1 : Matrix n n 𝕜))‖ ≤
-        (Fintype.card n : ℝ) * Real.exp (‖H‖ + Real.log (Real.exp M + 1)) := by
-    refine hY_bounds.mono fun ω ⟨hP, hU⟩ ↦ ?_
-    have hYε_pos : (Y ω + ε • (1 : Matrix n n 𝕜)).PosDef :=
-      hP.add_posSemidef (PosDef.one.smul hε0).posSemidef
-    have h1 : H ≤ ‖H‖ • (1 : Matrix n n 𝕜) := hH.le_smul_one_of_l2_opNorm_le le_rfl
-    have hYε_le : Y ω + ε • (1 : Matrix n n 𝕜) ≤ (Real.exp M + 1) • (1 : Matrix n n 𝕜) := by
-      have hε_le : ε • (1 : Matrix n n 𝕜) ≤ (1 : ℝ) • (1 : Matrix n n 𝕜) :=
-        smul_le_smul_of_nonneg_right hε1.le zero_le_one
-      exact (add_le_add hU hε_le).trans_eq (add_smul _ _ _).symm
-    have hexp_pos : 0 < Real.exp M + 1 := by positivity
-    have hherm_c : (Real.log (Real.exp M + 1) • (1 : Matrix n n 𝕜)).IsHermitian :=
-      Matrix.isHermitian_one.smul (IsSelfAdjoint.all _)
-    have hexp_c : NormedSpace.exp (Real.log (Real.exp M + 1) • (1 : Matrix n n 𝕜)) =
-        (Real.exp M + 1) • (1 : Matrix n n 𝕜) := by
-      rw [← Algebra.algebraMap_eq_smul_one, ← Algebra.algebraMap_eq_smul_one,
-        ← NormedSpace.algebraMap_exp_comm, ← Real.exp_eq_exp_ℝ, Real.exp_log hexp_pos]
-    have hlog_U : cfc Real.log (Y ω + ε • (1 : Matrix n n 𝕜)) ≤
-        Real.log (Real.exp M + 1) • (1 : Matrix n n 𝕜) := by
-      have hcmp := hYε_pos.cfc_log_le_cfc_log
-        (B := NormedSpace.exp (Real.log (Real.exp M + 1) • (1 : Matrix n n 𝕜)))
-        (hexp_c.symm ▸ hYε_le)
-      rwa [hherm_c.cfc_log_exp] at hcmp
-    have hlog_le : H + cfc Real.log (Y ω + ε • (1 : Matrix n n 𝕜)) ≤
-        (‖H‖ + Real.log (Real.exp M + 1)) • (1 : Matrix n n 𝕜) :=
-      (add_le_add h1 hlog_U).trans_eq (add_smul _ _ _).symm
-    have h_nn : 0 ≤ g (Y ω + ε • (1 : Matrix n n 𝕜)) :=
-      (hH.add (cfc_predicate Real.log
-        (Y ω + ε • (1 : Matrix n n 𝕜))).isHermitian).re_trace_exp_nonneg
-    rw [Real.norm_of_nonneg h_nn]
-    exact TauCeti.re_trace_exp_le_card_mul_exp hlog_le
-  have hstep (ε : ℝ) (hε0 : 0 < ε) (hε1 : ε < 1) :
-      ∫ ω, g (Y ω + ε • (1 : Matrix n n 𝕜)) ∂P ≤
-        g ((Matrix.of fun i j ↦ ∫ ω, Y ω i j ∂P) + ε • (1 : Matrix n n 𝕜)) := by
-    let S : Set (Matrix n n 𝕜) := Set.Ici (ε • (1 : Matrix n n 𝕜))
-    have hS_sub : S ⊆ {A : Matrix n n 𝕜 | A.PosDef} :=
-      fun _ hA ↦ (PosDef.one.smul hε0).of_le hA
-    have hS_conv : Convex ℝ S := fun _ h₁ _ h₂ _ _ ha hb hab ↦ by
-      simpa [S, ← add_smul, hab] using add_le_add
-        (smul_le_smul_of_nonneg_left (Set.mem_Ici.1 h₁) ha)
-        (smul_le_smul_of_nonneg_left (Set.mem_Ici.1 h₂) hb)
-    have hYε_mem : ∀ᵐ ω ∂P, Y ω + ε • (1 : Matrix n n 𝕜) ∈ S :=
-      hY_bounds.mono fun _ ⟨hP, _⟩ ↦
-        by simpa [S] using add_le_add_right hP.posSemidef.nonneg (ε • (1 : Matrix n n 𝕜))
-    have hjensen := (hH.concaveOn_re_trace_exp_add_cfc_log.subset hS_sub hS_conv).le_map_integral
-      (hg_cont.mono hS_sub) isClosed_Ici hYε_mem (hY_int.add (integrable_const _))
-      (Integrable.of_bound (hg_aesm ε hε0) _ (hg_bound ε hε0 hε1))
-    have hYε_int_eq : ∫ ω, Y ω + ε • (1 : Matrix n n 𝕜) ∂P =
-        (Matrix.of fun i j ↦ ∫ ω, Y ω i j ∂P) + ε • (1 : Matrix n n 𝕜) := by
-      rw [integral_add hY_int (integrable_const _), integral_const, probReal_univ, one_smul,
-        hY_int.integral_l2Op_matrix_eq_of]
-    rwa [hYε_int_eq] at hjensen
-  have htend_g {A : Matrix n n 𝕜} (hA : A.PosDef) :
-      Tendsto (fun ε : ℝ ↦ g (A + ε • (1 : Matrix n n 𝕜))) (𝓝[>] 0) (𝓝 (g A)) := by
-    have hmap : Tendsto (fun ε : ℝ ↦ A + ε • (1 : Matrix n n 𝕜))
-        (𝓝[>] 0) (𝓝[{B : Matrix n n 𝕜 | B.PosDef}] A) :=
-      tendsto_nhdsWithin_iff.2 ⟨((continuous_const.add (continuous_id.smul continuous_const) :
-          Continuous fun ε : ℝ ↦ A + ε • (1 : Matrix n n 𝕜)).tendsto' 0 A (by simp)).mono_left
-          nhdsWithin_le_nhds,
-        eventually_mem_nhdsWithin.mono fun ε hε ↦
-          hA.add_posSemidef (PosDef.one.smul hε).posSemidef⟩
-    exact (hg_cont A hA).tendsto.comp hmap
-  have hRHS := htend_g (hmeas.posDef_integral_exp hupper)
-  have hLHS : Tendsto (fun ε : ℝ ↦ ∫ ω, g (Y ω + ε • (1 : Matrix n n 𝕜)) ∂P)
-      (𝓝[>] 0) (𝓝 (∫ ω, RCLike.re (NormedSpace.exp (H + X ω)).trace ∂P)) := by
-    refine tendsto_integral_filter_of_dominated_convergence
-      (fun _ ↦ (Fintype.card n : ℝ) * Real.exp (‖H‖ + Real.log (Real.exp M + 1))) ?_ ?_
-      (integrable_const _) ?_
-    · filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with ε ⟨hε0, _⟩ using hg_aesm ε hε0
-    · filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with ε ⟨hε0, hε1⟩ using hg_bound ε hε0 hε1
-    · filter_upwards [hupper] with ω hU
-      have hX_herm := TauCeti.isHermitian_of_le_smul_one hU
-      have hg_eq : g (Y ω) = RCLike.re (NormedSpace.exp (H + X ω)).trace := by
-        simp only [g, Y, hX_herm.cfc_log_exp]
-      rw [← hg_eq]
-      exact htend_g hX_herm.posDef_exp
-  exact le_of_tendsto_of_tendsto hLHS hRHS <|
-    eventually_of_mem (Ioo_mem_nhdsGT zero_lt_one) fun ε ⟨hε0, hε1⟩ ↦ hstep ε hε0 hε1
-
-end Matrix
 
 /-! ### Subadditivity of matrix CGF and master Laplace tail bounds -/
 
@@ -248,7 +119,7 @@ private theorem IndepFun.integral_re_trace_exp_add_add_le [IsProbabilityMeasure 
 independent random matrices `X k` (`k ∈ s`) bounded above in Loewner order and a fixed Hermitian
 matrix `H`,
 `E[Re Tr exp (H + ∑ k ∈ s, X k)] ≤ Re Tr exp (H + ∑ k ∈ s, log E[exp (X k)])`. -/
-theorem iIndepFun.integral_re_trace_exp_add_sum_le [IsProbabilityMeasure P]
+theorem iIndepFun.integral_re_trace_exp_add_sum_le
     {s : Finset ι} {X : ι → Ω → Matrix n n 𝕜}
     (hindep : iIndepFun X P)
     (hmeas : ∀ k ∈ s, AEMeasurable (X k) P)
@@ -258,6 +129,7 @@ theorem iIndepFun.integral_re_trace_exp_add_sum_le [IsProbabilityMeasure P]
       RCLike.re (NormedSpace.exp (H + ∑ k ∈ s, cfc Real.log
         (Matrix.of fun i j ↦ ∫ ω, (NormedSpace.exp (X k ω)) i j ∂P))).trace := by
   classical
+  let := hindep.isProbabilityMeasure
   induction s using Finset.induction_on generalizing H with
   | empty => simp
   | insert a t ha ih =>
@@ -281,7 +153,7 @@ theorem iIndepFun.integral_re_trace_exp_add_sum_le [IsProbabilityMeasure P]
 random matrices `X k` (`k ∈ s`) bounded above in Loewner order on a nonempty index type `n` and any
 `θ > 0`,
 `P {λ_max (∑ k ∈ s, X k) ≥ t} ≤ exp (-θ t) * Re Tr exp (∑ k ∈ s, log E[exp (θ X k)])`. -/
-theorem iIndepFun.measureReal_sSup_spectrum_sum_ge_le [IsProbabilityMeasure P] [Nonempty n]
+theorem iIndepFun.measureReal_sSup_spectrum_sum_ge_le [Nonempty n]
     {s : Finset ι} {X : ι → Ω → Matrix n n 𝕜}
     (hindep : iIndepFun X P)
     (hmeas : ∀ k ∈ s, AEMeasurable (X k) P)
@@ -290,6 +162,7 @@ theorem iIndepFun.measureReal_sSup_spectrum_sum_ge_le [IsProbabilityMeasure P] [
     P.real {ω | t ≤ sSup (spectrum ℝ (∑ k ∈ s, X k ω))} ≤
       Real.exp (-θ * t) * RCLike.re (NormedSpace.exp (∑ k ∈ s, cfc Real.log
         (Matrix.of fun i j ↦ ∫ ω, (NormedSpace.exp (θ • X k ω)) i j ∂P))).trace := by
+  let := hindep.isProbabilityMeasure
   let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
   let : NormedAlgebra ℚ (Matrix n n 𝕜) := TauCeti.normedAlgebraRatOfReal
   let Y : ι → Ω → Matrix n n 𝕜 := fun k ω ↦ θ • X k ω
@@ -324,7 +197,7 @@ theorem iIndepFun.measureReal_sSup_spectrum_sum_ge_le [IsProbabilityMeasure P] [
 random matrices `X k` (`k ∈ s`) bounded below in Loewner order on a nonempty index type `n` and any
 `θ > 0`,
 `P {λ_min (∑ k ∈ s, X k) ≤ t} ≤ exp (θ t) * Re Tr exp (∑ k ∈ s, log E[exp (-θ X k)])`. -/
-theorem iIndepFun.measureReal_sInf_spectrum_sum_le_le [IsProbabilityMeasure P] [Nonempty n]
+theorem iIndepFun.measureReal_sInf_spectrum_sum_le_le [Nonempty n]
     {s : Finset ι} {X : ι → Ω → Matrix n n 𝕜}
     (hindep : iIndepFun X P)
     (hmeas : ∀ k ∈ s, AEMeasurable (X k) P)
@@ -333,6 +206,7 @@ theorem iIndepFun.measureReal_sInf_spectrum_sum_le_le [IsProbabilityMeasure P] [
     P.real {ω | sInf (spectrum ℝ (∑ k ∈ s, X k ω)) ≤ t} ≤
       Real.exp (θ * t) * RCLike.re (NormedSpace.exp (∑ k ∈ s, cfc Real.log
         (Matrix.of fun i j ↦ ∫ ω, (NormedSpace.exp ((-θ) • X k ω)) i j ∂P))).trace := by
+  let := hindep.isProbabilityMeasure
   have h := (hindep.comp (fun _ A ↦ -A) fun _ ↦
       continuous_neg.measurable).measureReal_sSup_spectrum_sum_ge_le
     (fun k hk ↦ continuous_neg.measurable.comp_aemeasurable (hmeas k hk))

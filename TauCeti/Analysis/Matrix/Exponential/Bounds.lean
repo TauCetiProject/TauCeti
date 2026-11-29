@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Matrix.Order
 public import TauCeti.Analysis.Matrix.L2OpNorm
 import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
+import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.Order
 import TauCeti.Analysis.Normed.Algebra.Basic
 import TauCeti.Analysis.Normed.Algebra.Exponential
@@ -21,9 +22,6 @@ import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 Deterministic order and operator-norm bounds for the matrix exponential `exp A` over any `RCLike`
 scalar field `𝕜` (`ℝ` or `ℂ`):
 
-* `Matrix.IsHermitian.smul_one_add_smul_eq_cfc`,
-  `Matrix.IsHermitian.smul_one_add_smul_add_smul_mul_self_eq_cfc`: affine and quadratic
-  functional-calculus normalizations for Hermitian matrices.
 * `Matrix.IsHermitian.one_add_le_exp`: `1 + A ≤ exp A` for Hermitian `A`.
 * `Matrix.IsHermitian.exp_neg_smul_one_le_exp_and_exp_le_exp_smul_one`: two-sided scalar Loewner
   bounds for `exp A` from `‖A‖ ≤ M`.
@@ -48,28 +46,6 @@ open scoped ComplexOrder MatrixOrder Matrix.Norms.L2Operator
 namespace Matrix
 
 variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
-
-/-- Normalization of `a • 1 + b • A` as a functional calculus expression for Hermitian `A`. -/
-theorem IsHermitian.smul_one_add_smul_eq_cfc {A : Matrix n n 𝕜} (hA : A.IsHermitian)
-    (a b : ℝ) :
-    a • (1 : Matrix n n 𝕜) + b • A = cfc (fun x : ℝ ↦ a + b * x) A := by
-  have hfin := A.finite_real_spectrum
-  rw [cfc_add A (fun _ : ℝ ↦ a) (fun x : ℝ ↦ b * x) (hfin.continuousOn _) (hfin.continuousOn _),
-    cfc_const_mul b (fun x : ℝ ↦ x) A (hfin.continuousOn _), cfc_id' ℝ A hA.isSelfAdjoint,
-    ← Algebra.algebraMap_eq_smul_one a, cfc_const a A hA.isSelfAdjoint]
-
-/-- Normalization of `a • 1 + b • A + c • (A * A)` as a functional calculus expression for
-Hermitian `A`. -/
-theorem IsHermitian.smul_one_add_smul_add_smul_mul_self_eq_cfc {A : Matrix n n 𝕜}
-    (hA : A.IsHermitian) (a b c : ℝ) :
-    a • (1 : Matrix n n 𝕜) + b • A + c • (A * A) =
-      cfc (fun x : ℝ ↦ a + b * x + c * x ^ 2) A := by
-  have hfin := A.finite_real_spectrum
-  rw [cfc_add A (fun x : ℝ ↦ a + b * x) (fun x : ℝ ↦ c * x ^ 2)
-      (hfin.continuousOn _) (hfin.continuousOn _),
-    hA.smul_one_add_smul_eq_cfc a b,
-    cfc_const_mul c (fun x : ℝ ↦ x ^ 2) A (hfin.continuousOn _),
-    cfc_pow_id A 2 hA.isSelfAdjoint, sq]
 
 /-- For a Hermitian matrix `A`, `1 + A ≤ exp A` in the Loewner order. -/
 theorem IsHermitian.one_add_le_exp {A : Matrix n n 𝕜} (hA : A.IsHermitian) :
