@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.ContMDiff.Defs
-public import Mathlib.Geometry.Manifold.IsManifold.Basic
 public import TauCeti.Analysis.Complex.Wirtinger.Basic
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
-import Mathlib.Geometry.Manifold.ContMDiff.Constructions
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import TauCeti.Analysis.Complex.Wirtinger.DolbeaultLemma.Parameter
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
