@@ -47,6 +47,8 @@ when `F` is redefined at the pole so that the raw remainder `R` is discontinuous
   as `ε → 0⁺` from `PoleBoundary F a k A`.
 * `TauCeti.HigherPoleTauberian.regularizedRemainder_congr`: the regularised remainder at `s` with
   `a ≤ s.re` only depends on the values of `F` on `Re s > a`.
+* `TauCeti.HigherPoleTauberian.regularizedRemainder_div_sub_pow_eq_zero`: the regularised
+  remainder of the exact model pole `s ↦ A / (s - a) ^ (k + 1)` vanishes identically.
 * `TauCeti.HigherPoleTauberian.regularizedRemainder_eq_zero_of_eq_on_re_gt`: if `F` agrees with
   `A / (s - a) ^ (k + 1)` on `Re s > a`, then the regularised integral vanishes at every `s` with
   `a ≤ s.re`.
@@ -618,15 +620,20 @@ theorem regularizedRemainder_congr {F G : ℂ → ℂ} {a A : ℝ} {k : ℕ}
     eventuallyEq_of_mem ((isOpen_re_gt a).mem_nhds hre) fun z hz ↦ by rw [hFG z hz]
   rw [hev.deriv_eq]
 
+/-- The regularised remainder of the exact model pole `s ↦ A / (s - a) ^ (k + 1)` vanishes at
+every `s`: its pole-subtracted remainder is identically zero. -/
+@[simp]
+theorem regularizedRemainder_div_sub_pow_eq_zero (a : ℝ) (k : ℕ) (A : ℝ) (s : ℂ) :
+    regularizedRemainder (fun z : ℂ ↦ (A : ℂ) / (z - a) ^ (k + 1)) a k A s = 0 := by
+  simp [regularizedRemainder_apply]
+
 /-- If `F` agrees on the open right half-plane `Re s > a` with the model pole
 `s ↦ A / (s - a) ^ (k + 1)`, then its regularised remainder integral vanishes at every `s` with
 `a ≤ s.re` (including on the boundary line `Re s = a`). -/
 theorem regularizedRemainder_eq_zero_of_eq_on_re_gt {F : ℂ → ℂ} {a A : ℝ} {k : ℕ}
     (hF : ∀ s : ℂ, a < s.re → F s = (A : ℂ) / (s - a) ^ (k + 1)) {s : ℂ} (hs : a ≤ s.re) :
     regularizedRemainder F a k A s = 0 := by
-  rw [regularizedRemainder_congr (G := fun z : ℂ ↦ (A : ℂ) / (z - a) ^ (k + 1)) hF hs,
-    regularizedRemainder_apply]
-  simp
+  rw [regularizedRemainder_congr hF hs, regularizedRemainder_div_sub_pow_eq_zero]
 
 /-- Updating the model pole `s ↦ A / (s - a) ^ (k + 1)` at `a` to any nonzero value `w` makes the
 raw remainder `s ↦ F s - A / (s - a) ^ (k + 1)` discontinuous at `a` (it equals `w` at `a` and

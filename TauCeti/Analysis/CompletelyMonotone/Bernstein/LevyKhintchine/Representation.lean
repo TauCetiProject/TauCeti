@@ -9,6 +9,7 @@ public import TauCeti.Analysis.CompletelyMonotone.Bernstein.LevyKhintchine.Basic
 import TauCeti.Analysis.CompletelyMonotone.Bernstein.OpenHalfLine
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
@@ -64,16 +65,21 @@ private lemma integrable_uncurry_exp_neg_mul_restrict_uIoc
     (hint : Integrable (fun x : ℝ≥0 => Real.exp (-(a * (x : ℝ)))) σ) :
     Integrable (Function.uncurry fun t (x : ℝ≥0) => Real.exp (-(t * (x : ℝ))))
       ((volume.restrict (uIoc a b)).prod σ) := by
-  have hvol : IsFiniteMeasure (volume.restrict (uIoc a b)) :=
-    isFiniteMeasure_restrict.mpr (by rw [Real.volume_uIoc]; exact ENNReal.ofReal_ne_top)
-  refine ((integrable_const (1 : ℝ)).mul_prod hint).mono' (by fun_prop) ?_
-  rw [MeasureTheory.Measure.ae_prod_iff_ae_ae (measurableSet_le (by fun_prop) (by fun_prop))]
-  filter_upwards [ae_restrict_mem measurableSet_uIoc] with t ht
-  rw [uIoc_of_le hab] at ht
-  filter_upwards with x
-  simp only [Function.uncurry_apply_pair, one_mul]
-  rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-  exact Real.exp_le_exp.mpr (neg_le_neg (mul_le_mul_of_nonneg_right ht.1.le x.coe_nonneg))
+  -- Factor `exp (-(t x))` as the kernel `exp (-((t - a) x)) ≤ 1` times the integrable
+  -- `exp (-(a x))`.
+  have hP : ∀ t ∈ uIoc a b, ∀ x ∈ (univ : Set ℝ≥0), ‖Real.exp (-((t - a) * (x : ℝ)))‖ ≤ 1 := by
+    intro t ht x _
+    rw [uIoc_of_le hab] at ht
+    rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), Real.exp_le_one_iff, neg_nonpos]
+    exact mul_nonneg (sub_nonneg.mpr ht.1.le) x.coe_nonneg
+  have h := integrable_uncurry_mul_of_norm_le (μ := volume) (ν := σ)
+    (h := fun x : ℝ≥0 ↦ Real.exp (-(a * (x : ℝ)))) measurableSet_uIoc MeasurableSet.univ
+    (by rw [Real.volume_uIoc]; exact ENNReal.ofReal_ne_top) (by fun_prop) hP hint.integrableOn
+  rw [Measure.restrict_univ] at h
+  refine h.congr (.of_forall fun ⟨t, x⟩ ↦ ?_)
+  simp only [Function.uncurry_apply_pair, ← Real.exp_add]
+  congr 1
+  ring
 
 private lemma integral_integratedLaplaceKernel_eq_sub
     {f : ℝ → ℝ} {σ : Measure ℝ≥0} (hσ : RepresentsLaplaceOnIoi σ (deriv f))

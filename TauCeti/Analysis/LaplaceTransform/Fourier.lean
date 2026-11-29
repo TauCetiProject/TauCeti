@@ -44,11 +44,11 @@ theorem HasLaplace.fourierIntegral_probChar_eq {E : Type*} [NormedAddCommGroup E
     (hf : HasLaplace f (s + y * I) z μ) :
     VectorFourier.fourierIntegral Real.probChar μ (LinearMap.mul ℝ ℝ)
       (fun t ↦ cexp (-s * t) • f t) y = z := by
-  have h : HasLaplace (fun t : ℝ ↦ cexp (-(y * I) * t) • f t) s z μ :=
-    HasLaplace.cexp_mul_smul (by rwa [sub_neg_eq_add])
+  have h : HasLaplace (fun t : ℝ ↦ cexp (-s * t) • f t) (y * I) z μ :=
+    HasLaplace.cexp_mul_smul (by rwa [sub_neg_eq_add, add_comm])
   rw [VectorFourier.fourierIntegral_probChar, ← h.integral_eq]
   refine integral_congr_ae (.of_forall fun t ↦ ?_)
-  simp only [LinearMap.mul_apply', smul_smul, ← Complex.exp_add]
+  simp only [LinearMap.mul_apply']
   congr 2
   push_cast
   ring
