@@ -52,8 +52,9 @@ theorem localWeilGeometricArtinEquiv_symm_padic_mk (p : ℕ) [Fact p.Prime] (w :
     weilToAbsoluteAbelianization_localWeilGeometricArtinEquiv,
     padicAbsoluteGaloisGroupAbelianizationEquiv_apply,
     padicAbsoluteGaloisGroupAbelianizationEquiv_geometricArtinMap,
-    unramifiedCoordinate_weilDegree, abelianizedLocalCyclotomicCharacter_mk,
-    valuation_padicPrimeUnit_zpow_mul, padicUnitPart_padicPrimeUnit_zpow_mul, neg_neg]
+    unramifiedCoordinate_weilDegree, abelianizedLocalCyclotomicCharacter_mk, Units.val_mul,
+    Units.val_zpow_eq_zpow_val, coe_padicPrimeUnit, coe_padicIntUnitsInclusion_apply,
+    _root_.Padic.valuation_p_zpow_mul_units, padicUnitPart_padicPrimeUnit_zpow_mul, neg_neg]
   refine Prod.ext ?_ rfl
   conv_lhs => rw [← ofAdd_toAdd (weilDegree ℚ_[p] w), zHat.ofInt_ofAdd]
 

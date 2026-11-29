@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.ModP
-public import TauCeti.NumberTheory.ClassFieldTheory.Local.GaloisCharacter.PadicAbelianization
+public import TauCeti.NumberTheory.ClassFieldTheory.Local.GaloisCharacter.Padic.Abelianization
+public import TauCeti.NumberTheory.ClassFieldTheory.Local.GaloisCharacter.Padic.Unitary
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.GaloisCharacter.Weil
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Padic
-public import TauCeti.NumberTheory.LocalField.UnitFiltration.ZHat
-public import TauCeti.NumberTheory.Padics.UnitsCharacter.Unitary
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
 /-!
@@ -23,11 +22,13 @@ continuous multiplication and `[T1Space G]`, a continuous character `δ : ℚ_[p
 continuously to `G_{ℚ_p} →ₜ* G` if and only if `n ↦ δ(p) ^ n` extends to a continuous
 homomorphism `ℤ̂ →ₜ* G` (`ContinuousMonoidHom.exists_galoisCharacter_iff_exists_zHat`). In
 particular, an extension exists when `G` is profinite (`ContinuousMonoidHom.padicGaloisCharacter`
-from `GaloisCharacter/PadicAbelianization`, restricting on `W_{ℚ_p}` via
+from `GaloisCharacter.Padic.Abelianization`, restricting on `W_{ℚ_p}` via
 `ContinuousMonoidHom.padicGaloisCharacter_weilToAbsolute`, covering e.g. `ℤ_[p]ˣ`, `𝒪[L]ˣ`,
-`(ZMod p)ˣ`), when `δ(p)` has finite order
-(`ContinuousMonoidHom.toGaloisCharacterOfFinOrderAtPrime`), or over any nonarchimedean local field
-`L` when `δ` is unitary (`TauCeti.PadicUnitsCharacter.exists_galoisCharacter_iff_isUnitary`).
+`(ZMod p)ˣ`), when `δ(p)` has finite order (`ContinuousMonoidHom.toGaloisCharacterOfFinOrderAtPrime`
+from `GaloisCharacter.Padic.Abelianization`), or over any nonarchimedean local field `L` when
+`δ` is unitary (`TauCeti.PadicUnitsCharacter.toGaloisCharacterOfUnitary` from
+`GaloisCharacter.Padic.Unitary`, with
+`TauCeti.PadicUnitsCharacter.exists_galoisCharacter_iff_isUnitary`).
 
 Under this dictionary, `x ↦ x |x|_p` corresponds to `continuousLocalCyclotomicCharacter p ℚ_[p]`
 (`TauCeti.continuousLocalCyclotomicCharacter_weilToAbsolute_eq_toWeilCharacter_padicUnitPart` and
@@ -37,13 +38,6 @@ Under this dictionary, `x ↦ x |x|_p` corresponds to `continuousLocalCyclotomic
 local field `L` with a continuous `ℚ_[p]`-algebra map, `x ↦ algebraMap ℚ_[p] L x` admits no
 continuous Galois extension (`TauCeti.not_exists_galoisCharacter_padicAlgebraMapCharacter`).
 
-## Main definitions
-
-* `ContinuousMonoidHom.toGaloisCharacterOfFinOrderAtPrime`: continuous Galois extension when
-  `δ(p)` has finite order.
-* `TauCeti.PadicUnitsCharacter.toGaloisCharacterOfUnitary`: continuous Galois extension of a
-  unitary character `δ : ℚ_[p]ˣ →ₜ* Lˣ`.
-
 ## Main results
 
 * `ContinuousMonoidHom.padic_toWeilCharacter_apply`: Colmez's formula on `W_{ℚ_p}`.
@@ -52,8 +46,10 @@ continuous Galois extension (`TauCeti.not_exists_galoisCharacter_padicAlgebraMap
   `ContinuousMonoidHom.toGaloisCharacterOfZHat`.
 * `ContinuousMonoidHom.exists_galoisCharacter_iff_exists_zHat`,
   `ContinuousMonoidHom.exists_galoisCharacter_iff_exists_zHat_ofInt`: exact extension criteria.
-* `ContinuousMonoidHom.padicGaloisCharacter_weilToAbsolute`: Weil compatibility for the profinite
-  character `ContinuousMonoidHom.padicGaloisCharacter`.
+* `ContinuousMonoidHom.toGaloisCharacterOfFinOrderAtPrime_weilToAbsolute`,
+  `ContinuousMonoidHom.padicGaloisCharacter_weilToAbsolute`,
+  `TauCeti.PadicUnitsCharacter.toGaloisCharacterOfUnitary_weilToAbsolute`: Weil compatibility for
+  the finite-order, profinite, and unitary constructors.
 * `TauCeti.PadicUnitsCharacter.exists_galoisCharacter_iff_isUnitary`: exact unitary criterion over
   a nonarchimedean local field `L`.
 * `TauCeti.continuousLocalCyclotomicCharacter_weilToAbsolute_eq_toWeilCharacter_padicUnitPart`,
@@ -108,21 +104,12 @@ theorem toGaloisCharacterOfZHat_weilToAbsolute_iff (δ : ℚ_[p]ˣ →ₜ* G) (�
     (∀ w : WeilGroup ℚ_[p],
         δ.toGaloisCharacterOfZHat φ (weilToAbsolute ℚ_[p] w) = δ.toWeilCharacter w) ↔
       φ zHat.gen = δ (padicPrimeUnit p) := by
-  constructor
-  · intro h
-    obtain ⟨w, hw⟩ :=
-      QuotientGroup.mk_surjective (localWeilGeometricArtinEquiv ℚ_[p] (padicPrimeUnit p))
-    have hspec := h w
-    rw [toGaloisCharacterOfZHat_geometricArtinMap δ φ (padicPrimeUnit p) (weilToAbsolute ℚ_[p] w)
-        (localWeilGeometricArtinEquiv_compat ℚ_[p] (padicPrimeUnit p) w hw),
-      δ.toWeilCharacter_eq_of_mk_eq_localWeilGeometricArtinEquiv (padicPrimeUnit p) w hw] at hspec
-    simpa using hspec
-  · intro hφ w
-    rw [toGaloisCharacterOfZHat_apply, padic_toWeilCharacter_apply,
-      unramifiedCoordinate_weilDegree, mul_comm]
-    congr 1
-    conv_lhs => rw [← ofAdd_toAdd (weilDegree ℚ_[p] w), zHat.ofInt_ofAdd]
-    rw [← zpow_neg, map_zpow, hφ]
+  simp_rw [← δ.padicGaloisCharacterOfZHat_mk φ]
+  rw [weilToAbsolute_eq_iff_geometricArtinMap_eq]
+  refine ⟨fun h ↦ ?_, fun hφ x ↦ δ.padicGaloisCharacterOfZHat_geometricArtinMap_of_eq φ hφ x⟩
+  have hp := h (padicPrimeUnit p)
+  rw [padicGaloisCharacterOfZHat_geometricArtinMap] at hp
+  simpa using hp
 
 /-- If `φ zHat.gen = δ(p)`, then `δ.toGaloisCharacterOfZHat φ` restricts on `W_{ℚ_p}` to
 `δ.toWeilCharacter`. -/
@@ -172,18 +159,12 @@ theorem exists_galoisCharacter_iff_exists_zHat_ofInt [T1Space G] (δ : ℚ_[p]ˣ
   refine ⟨fun ⟨φ, hφ⟩ ↦ ⟨φ, fun n ↦ by rw [zHat.ofInt_ofAdd, map_zpow, hφ]⟩,
     fun ⟨φ, hφ⟩ ↦ ⟨φ, by simpa using hφ 1⟩⟩
 
-/-- Continuous Galois extension when `δ(p)` has finite order in `G` (for any commutative
-topological group `G` with continuous multiplication), built via `zHat.liftOfFinOrder`. -/
-def toGaloisCharacterOfFinOrderAtPrime (δ : ℚ_[p]ˣ →ₜ* G)
-    (hfin : IsOfFinOrder (δ (padicPrimeUnit p))) :
-    Field.absoluteGaloisGroup ℚ_[p] →ₜ* G :=
-  δ.toGaloisCharacterOfZHat (zHat.liftOfFinOrder hfin)
-
 /-- `toGaloisCharacterOfFinOrderAtPrime` restricts on `W_{ℚ_p}` to `δ.toWeilCharacter`. -/
 theorem toGaloisCharacterOfFinOrderAtPrime_weilToAbsolute (δ : ℚ_[p]ˣ →ₜ* G)
     (hfin : IsOfFinOrder (δ (padicPrimeUnit p))) (w : WeilGroup ℚ_[p]) :
-    δ.toGaloisCharacterOfFinOrderAtPrime hfin (weilToAbsolute ℚ_[p] w) = δ.toWeilCharacter w :=
-  δ.toGaloisCharacterOfZHat_weilToAbsolute _ (zHat.liftOfFinOrder_gen hfin) w
+    δ.toGaloisCharacterOfFinOrderAtPrime hfin (weilToAbsolute ℚ_[p] w) = δ.toWeilCharacter w := by
+  rw [toGaloisCharacterOfFinOrderAtPrime_eq_toGaloisCharacterOfZHat]
+  exact δ.toGaloisCharacterOfZHat_weilToAbsolute _ (zHat.liftOfFinOrder_gen hfin) w
 
 end CommGroup
 
@@ -223,18 +204,12 @@ variable {p : ℕ} [Fact p.Prime]
 variable {L : Type*} [Field L] [ValuativeRel L] [TopologicalSpace L]
   [IsNonarchimedeanLocalField L]
 
-/-- Continuous Galois extension of a unitary character `δ : ℚ_[p]ˣ →ₜ* Lˣ` into a nonarchimedean
-local field `L`, built via `zHatLiftUnitFiltration` into the profinite unit group `U(L, 0)`. -/
-def PadicUnitsCharacter.toGaloisCharacterOfUnitary (δ : PadicUnitsCharacter p L)
-    (hδ : δ.IsUnitary) : Field.absoluteGaloisGroup ℚ_[p] →ₜ* Lˣ :=
-  δ.toGaloisCharacterOfZHat (zHatLiftUnitFiltration (δ (padicPrimeUnit p))
-    ((PadicUnitsCharacter.isUnitary_iff_valuation_padicPrimeUnit_eq_one δ).mp hδ))
-
 /-- `toGaloisCharacterOfUnitary` restricts on `W_{ℚ_p}` to `δ.toWeilCharacter`. -/
 theorem PadicUnitsCharacter.toGaloisCharacterOfUnitary_weilToAbsolute
     (δ : PadicUnitsCharacter p L) (hδ : δ.IsUnitary) (w : WeilGroup ℚ_[p]) :
-    δ.toGaloisCharacterOfUnitary hδ (weilToAbsolute ℚ_[p] w) = δ.toWeilCharacter w :=
-  δ.toGaloisCharacterOfZHat_weilToAbsolute _
+    δ.toGaloisCharacterOfUnitary hδ (weilToAbsolute ℚ_[p] w) = δ.toWeilCharacter w := by
+  rw [PadicUnitsCharacter.toGaloisCharacterOfUnitary_eq_toGaloisCharacterOfZHat]
+  exact δ.toGaloisCharacterOfZHat_weilToAbsolute _
     (zHatLiftUnitFiltration_gen _
       ((PadicUnitsCharacter.isUnitary_iff_valuation_padicPrimeUnit_eq_one δ).mp hδ)) w
 

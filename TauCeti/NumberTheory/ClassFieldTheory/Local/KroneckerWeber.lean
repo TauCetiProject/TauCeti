@@ -100,7 +100,8 @@ private theorem padicAbelianizationProdHom_surjective :
       Set.range (padicAbelianizationProdHom p) := by
     rintro ⟨_, u⟩ ⟨⟨n, rfl⟩, -⟩
     refine ⟨artinMap ℚ_[p] (padicPrimeUnit p ^ n.toAdd * padicIntUnitsInclusion p u⁻¹), ?_⟩
-    rw [padicAbelianizationProdHom_artinMap, valuation_padicPrimeUnit_zpow_mul,
+    rw [padicAbelianizationProdHom_artinMap, Units.val_mul, Units.val_zpow_eq_zpow_val,
+      coe_padicPrimeUnit, coe_padicIntUnitsInclusion_apply, _root_.Padic.valuation_p_zpow_mul_units,
       padicUnitPart_padicPrimeUnit_zpow_mul, inv_inv, ← zHat.ofInt_ofAdd, ofAdd_toAdd]
   have hdense : Dense
       ((Set.range (zHat.ofInt : Multiplicative ℤ →* zHat.{0})) ×ˢ (Set.univ : Set ℤ_[p]ˣ)) :=

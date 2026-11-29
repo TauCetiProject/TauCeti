@@ -27,7 +27,6 @@ and identifies `unitFiltration ℚ_[p] 0` with `ℤ_[p]ˣ` via
 
 ## Main definitions
 
-* `TauCeti.padicIntUnitsInclusion p`: the inclusion `ℤ_pˣ → ℚ_pˣ` as a continuous homomorphism.
 * `TauCeti.padicUnitPart p`: the character `x ↦ x |x|` of `ℚ_pˣ` with values in `ℤ_pˣ`.
 * `TauCeti.unitFiltrationZeroPadicEquiv`: the topological group isomorphism
   `unitFiltration ℚ_[p] 0 ≃ₜ* ℤ_[p]ˣ`, specializing `TauCeti.unitFiltrationZeroEquivIntegerUnits`.
@@ -38,8 +37,9 @@ and identifies `unitFiltration ℚ_[p] 0` with `ℤ_[p]ˣ` via
 
 * `TauCeti.normalizedValuation_padicIntUnitsInclusion`,
   `TauCeti.padicIntUnitsInclusion_mem_unitFiltration_zero`,
-  `TauCeti.padicIntUnitsInclusion_injective`, `TauCeti.range_padicIntUnitsInclusion`,
-  `TauCeti.mem_unitFiltration_zero_iff_exists_padicIntUnitsInclusion`: properties of `ℤ_pˣ → ℚ_pˣ`.
+  `TauCeti.range_padicIntUnitsInclusion`,
+  `TauCeti.mem_unitFiltration_zero_iff_exists_padicIntUnitsInclusion`: identification of the
+  image of `padicIntUnitsInclusion p : ℤ_pˣ → ℚ_pˣ` with `U(ℚ_[p], 0)`.
 * `TauCeti.padicUnitPart_apply_of_eq`: if `x = p ^ k u` with `u ∈ ℤ_pˣ`, then `x |x| = u`.
 * `TauCeti.padicUnitPart_comp_padicIntUnitsInclusion`: `padicUnitPart p` composed with
   `padicIntUnitsInclusion p` is the identity on `ℤ_[p]ˣ`.
@@ -63,21 +63,7 @@ namespace TauCeti
 
 section Splitting
 
-variable (p : ℕ) [Fact p.Prime]
-
-/-- The inclusion `ℤ_pˣ → ℚ_pˣ` of the units of the `p`-adic integers, as a continuous
-homomorphism. -/
-def padicIntUnitsInclusion : ℤ_[p]ˣ →ₜ* ℚ_[p]ˣ :=
-  ⟨Units.map (algebraMap ℤ_[p] ℚ_[p]).toMonoidHom,
-    Continuous.units_map _ continuous_subtypeVal⟩
-
-variable {p}
-
-/-- The inclusion `ℤ_pˣ → ℚ_pˣ` is the identity on underlying `p`-adic numbers. -/
-@[simp]
-theorem coe_padicIntUnitsInclusion_apply (u : ℤ_[p]ˣ) :
-    ((padicIntUnitsInclusion p u : ℚ_[p]ˣ) : ℚ_[p]) = ((u : ℤ_[p]) : ℚ_[p]) :=
-  (rfl)
+variable {p : ℕ} [Fact p.Prime]
 
 /-- Every unit of `ℤ_[p]` has normalized valuation `1` in `ℚ_[p]`. -/
 @[simp]
@@ -91,18 +77,6 @@ theorem normalizedValuation_padicIntUnitsInclusion (u : ℤ_[p]ˣ) :
 theorem padicIntUnitsInclusion_mem_unitFiltration_zero (u : ℤ_[p]ˣ) :
     padicIntUnitsInclusion p u ∈ unitFiltration ℚ_[p] 0 := by
   rw [← ker_normalizedValuation, MonoidHom.mem_ker, normalizedValuation_padicIntUnitsInclusion]
-
-variable (p) in
-/-- The inclusion `ℤ_pˣ → ℚ_pˣ` is injective. -/
-theorem padicIntUnitsInclusion_injective : Function.Injective (padicIntUnitsInclusion p) :=
-  fun _ _ h ↦ Units.ext <| PadicInt.ext <| by
-    simpa [coe_padicIntUnitsInclusion_apply] using congrArg Units.val h
-
-/-- Two units of `ℤ_[p]` have the same image in `ℚ_[p]ˣ` exactly when they are equal. -/
-@[simp]
-theorem padicIntUnitsInclusion_inj {u v : ℤ_[p]ˣ} :
-    padicIntUnitsInclusion p u = padicIntUnitsInclusion p v ↔ u = v :=
-  (padicIntUnitsInclusion_injective p).eq_iff
 
 variable (p)
 
@@ -199,6 +173,20 @@ theorem padicUnitsEquivIntProd_eq_of_decomposition (x : ℚ_[p]ˣ) (k : ℤ) (w 
   apply Units.ext
   simpa [padicUnitsEquivIntProd_symm_apply] using hx
 
+/-- `padicUnitsEquivIntProd p` sends `p` to `(.ofAdd 1, 1)`. -/
+@[simp]
+theorem padicUnitsEquivIntProd_padicPrimeUnit :
+    padicUnitsEquivIntProd p (padicPrimeUnit p) = (.ofAdd 1, 1) := by
+  rw [← (padicUnitsEquivIntProd p).apply_symm_apply (.ofAdd 1, 1)]
+  simp
+
+/-- `padicUnitsEquivIntProd p` sends a unit `u ∈ ℤ_[p]ˣ` to `(1, u)`. -/
+@[simp]
+theorem padicUnitsEquivIntProd_padicIntUnitsInclusion (u : ℤ_[p]ˣ) :
+    padicUnitsEquivIntProd p (padicIntUnitsInclusion p u) = (1, u) := by
+  rw [← (padicUnitsEquivIntProd p).apply_symm_apply (1, u)]
+  simp
+
 end Splitting
 
 section UnitPart
@@ -258,13 +246,15 @@ theorem padicUnitPart_apply_of_eq {x : ℚ_[p]ˣ} {k : ℤ} {u : ℤ_[p]ˣ}
 /-- `x|x|` sends `p` to `1`. -/
 @[simp]
 theorem padicUnitPart_padicPrimeUnit : padicUnitPart p (padicPrimeUnit p) = 1 :=
-  padicUnitPart_apply_of_eq (k := 1) (by simp)
+  (padicUnitsEquivIntProd_apply_snd (padicPrimeUnit p)).symm.trans
+    (congrArg Prod.snd (padicUnitsEquivIntProd_padicPrimeUnit p))
 
 /-- `x|x|` is the identity on `ℤ_pˣ`. -/
 @[simp]
 theorem padicUnitPart_padicIntUnitsInclusion (u : ℤ_[p]ˣ) :
     padicUnitPart p (padicIntUnitsInclusion p u) = u :=
-  padicUnitPart_apply_of_eq (k := 0) (by simp)
+  (padicUnitsEquivIntProd_apply_snd (padicIntUnitsInclusion p u)).symm.trans
+    (congrArg Prod.snd (padicUnitsEquivIntProd_padicIntUnitsInclusion p u))
 
 variable (p) in
 /-- `x|x| ∘ incl` is the identity on `ℤ_pˣ`. -/
@@ -272,12 +262,6 @@ variable (p) in
 theorem padicUnitPart_comp_padicIntUnitsInclusion :
     (padicUnitPart p).comp (padicIntUnitsInclusion p) = ContinuousMonoidHom.id ℤ_[p]ˣ :=
   ContinuousMonoidHom.ext padicUnitPart_padicIntUnitsInclusion
-
-variable (p) in
-/-- The `p`-adic valuation of `p ^ n * u` (`n : ℤ`, `u ∈ ℤ_pˣ`) is `n`. -/
-theorem valuation_padicPrimeUnit_zpow_mul (n : ℤ) (u : ℤ_[p]ˣ) :
-    ((padicPrimeUnit p ^ n * padicIntUnitsInclusion p u : ℚ_[p]ˣ) : ℚ_[p]).valuation = n := by
-  simp
 
 variable (p) in
 /-- The unit part of `p ^ n * u` (`n : ℤ`, `u ∈ ℤ_pˣ`) is `u`. -/
@@ -299,25 +283,5 @@ theorem padicUnits_hom_ext {M : Type*} [Monoid M] {f g : ℚ_[p]ˣ →* M}
   exact congr_arg₂ (· ^ _ * ·) (Units.ext hp) (Units.ext (hu _))
 
 end UnitPart
-
-section SplittingLemmas
-
-variable (p : ℕ) [Fact p.Prime]
-
-/-- `padicUnitsEquivIntProd p` sends `p` to `(.ofAdd 1, 1)`. -/
-@[simp]
-theorem padicUnitsEquivIntProd_padicPrimeUnit :
-    padicUnitsEquivIntProd p (padicPrimeUnit p) = (.ofAdd 1, 1) := by
-  rw [← (padicUnitsEquivIntProd p).apply_symm_apply (.ofAdd 1, 1)]
-  simp
-
-/-- `padicUnitsEquivIntProd p` sends a unit `u ∈ ℤ_[p]ˣ` to `(.ofAdd 0, u)`. -/
-@[simp]
-theorem padicUnitsEquivIntProd_padicIntUnitsInclusion (u : ℤ_[p]ˣ) :
-    padicUnitsEquivIntProd p (padicIntUnitsInclusion p u) = (1, u) := by
-  rw [← (padicUnitsEquivIntProd p).apply_symm_apply (1, u)]
-  simp
-
-end SplittingLemmas
 
 end TauCeti

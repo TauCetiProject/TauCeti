@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.LocalField.Topology
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Basic
-import TauCeti.NumberTheory.LocalField.Units.Decomposition
 
 /-!
 # Lifting `ℤ̂` into the depth-zero unit filtration of a local field

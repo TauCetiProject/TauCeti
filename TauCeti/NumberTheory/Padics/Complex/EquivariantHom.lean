@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Padics.Complex.TateTwist
 
-import TauCeti.NumberTheory.Padics.UnitsDecomposition.Rationals
+import TauCeti.NumberTheory.LocalField.Padic
 
 /-!
 # Equivariant maps between distinct Tate twists of `ℂ_p`

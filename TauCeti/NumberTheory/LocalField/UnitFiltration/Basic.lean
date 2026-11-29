@@ -8,10 +8,12 @@ module
 public import Mathlib.NumberTheory.LocalField.Basic
 public import Mathlib.GroupTheory.Index
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
+public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Group.Units
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.RingTheory.LocalRing.UnitFiltration
 import Mathlib.Topology.Algebra.Group.Pointwise
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # The unit filtration of a nonarchimedean local field
@@ -70,6 +72,10 @@ action on a finite extension, and its behaviour under a field embedding.
   `TauCeti.compactSpace_unitFiltration` and `TauCeti.hasBasis_nhds_one_unitFiltration`: every
   `U(K,i)` is an open compact subgroup of `Kˣ` (hence compact as a topological space), and the
   family is a neighbourhood basis of `1`; in particular `Kˣ` is Hausdorff.
+* `TauCeti.ker_normalizedValuation` and `TauCeti.continuous_normalizedValuation`: the normalized
+  valuation is a continuous homomorphism with kernel `U(K,0)`.
+* `ContinuousMonoidHom.valuation_apply_eq_one`: every continuous homomorphism from a compact
+  monoid into `Kˣ` takes values of valuation `1`.
 * `TauCeti.unitFiltration_le_of_isClosed_of_le_sup`: successive one-step approximations by a
   closed subgroup imply containment of the entire filtration step.
 
@@ -502,6 +508,42 @@ theorem unitFiltration_mem_nhds_one (i : ℕ) :
 /-- Each step of the unit filtration is an open subgroup of `Kˣ`. -/
 theorem isOpen_unitFiltration (i : ℕ) : IsOpen (unitFiltration K i : Set Kˣ) :=
   (unitFiltration K i).isOpen_of_mem_nhds (unitFiltration_mem_nhds_one i)
+
+variable (K) in
+/-- The kernel of the normalized valuation is the depth-zero step `U(K,0) = 𝒪[K]ˣ` of the unit
+filtration. -/
+theorem ker_normalizedValuation : (normalizedValuation K).ker = unitFiltration K 0 :=
+  Subgroup.ext fun x ↦ by
+    rw [MonoidHom.mem_ker, normalizedValuation_eq_one_iff, mem_unitFiltration_zero]
+
+variable (K) in
+/-- The normalized valuation is continuous for the discrete topology on `ℤ`: it is constant on the
+cosets of the open subgroup `U(K,0)`. -/
+theorem continuous_normalizedValuation : Continuous (normalizedValuation K) :=
+  continuous_of_continuousAt_one _ <| continuousAt_const.congr <|
+    mem_of_superset (unitFiltration_mem_nhds_one 0) fun x hx ↦
+      (((ker_normalizedValuation K).ge hx : x ∈ (normalizedValuation K).ker).trans
+        (normalizedValuation K).map_one.symm).symm
+
+variable (K) in
+/-- The normalized valuation vanishes on `U(K,0)`. -/
+@[simp]
+theorem normalizedValuation_coe_unitFiltration_zero (u : unitFiltration K 0) :
+    normalizedValuation K u = 1 :=
+  ((ker_normalizedValuation K).ge u.property : _)
+
+/-- Every continuous homomorphism from a compact monoid `A` into the unit group `Kˣ` of a
+nonarchimedean local field `K` takes values of valuation `1`, because its composition with
+`normalizedValuation K` is trivial. -/
+theorem _root_.ContinuousMonoidHom.valuation_apply_eq_one {K : Type*} [Field K] [ValuativeRel K]
+    [TopologicalSpace K] [IsNonarchimedeanLocalField K] {A : Type*} [Monoid A]
+    [TopologicalSpace A] [CompactSpace A] (φ : A →ₜ* Kˣ) (a : A) :
+    valuation K (φ a : K) = 1 := by
+  let f : A →ₜ* Multiplicative ℤ :=
+    ⟨(normalizedValuation K).comp φ.toMonoidHom,
+      (continuous_normalizedValuation K).comp φ.continuous⟩
+  exact (normalizedValuation_eq_one_iff _).mp
+    (DFunLike.congr_fun (ContinuousMonoidHom.eq_one_of_isMulTorsionFree f) a)
 
 /-- The multiplicative group `Kˣ` is Hausdorff: its identity `{1} = ⋂ i, U(K,i)` is closed. -/
 instance : T2Space Kˣ := IsTopologicalGroup.t2Space_iff_one_closed.mpr <| by

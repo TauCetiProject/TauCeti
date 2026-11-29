@@ -36,6 +36,8 @@ Composing a corresponding Galois character with the arithmetic Artin map gives `
   built from `δ : ℚ_pˣ →ₜ* G` and `φ : ℤ̂ →ₜ* G`.
 * `ContinuousMonoidHom.toGaloisCharacterOfZHat δ φ`: the pullback of
   `δ.padicGaloisCharacterOfZHat φ` to `G_{ℚ_p}`.
+* `ContinuousMonoidHom.toGaloisCharacterOfFinOrderAtPrime δ hfin`: continuous Galois extension
+  when `δ(p)` has finite order in `G`.
 * `ContinuousMonoidHom.padicGaloisCharacter δ`: the continuous character of `G_{ℚ_p}^ab`
   corresponding to a continuous character `δ` of `ℚ_pˣ` with profinite values.
 * `TauCeti.ClassFieldTheory.padicGaloisCharacterEquiv p A`: the correspondence
@@ -44,6 +46,7 @@ Composing a corresponding Galois character with the arithmetic Artin map gives `
 ## Main results
 
 * `ContinuousMonoidHom.padicGaloisCharacterOfZHat_geometricArtinMap`,
+  `ContinuousMonoidHom.padicGaloisCharacterOfZHat_geometricArtinMap_of_eq`,
   `ContinuousMonoidHom.toGaloisCharacterOfZHat_geometricArtinMap`: evaluation of
   `δ.padicGaloisCharacterOfZHat φ` on the Artin class `geometricArtinMap ℚ_[p] x` and of its
   pullback `δ.toGaloisCharacterOfZHat φ` on any lift `σ` of `geometricArtinMap ℚ_[p] x`
@@ -156,6 +159,38 @@ theorem toGaloisCharacterOfZHat_geometricArtinMap (δ : ℚ_[p]ˣ →ₜ* G) (φ
         φ (zHat.gen ^ (x : ℚ_[p]).valuation) := by
   rw [← padicGaloisCharacterOfZHat_mk, hσ, padicGaloisCharacterOfZHat_geometricArtinMap]
 
+/-- When `φ zHat.gen = δ(p)`, `δ.padicGaloisCharacterOfZHat φ` sends the geometric Artin symbol
+of `x` to `δ(x)`. -/
+theorem padicGaloisCharacterOfZHat_geometricArtinMap_of_eq (δ : ℚ_[p]ˣ →ₜ* G)
+    (φ : zHat.{0} →ₜ* G) (hφ : φ zHat.gen = δ (padicPrimeUnit p)) (x : ℚ_[p]ˣ) :
+    δ.padicGaloisCharacterOfZHat φ (geometricArtinMap ℚ_[p] x) = δ x := by
+  rw [padicGaloisCharacterOfZHat_geometricArtinMap, map_zpow, hφ]
+  conv_rhs => rw [DFunLike.congr_fun δ.eq_unramifiedCharacter_mul_comp_padicUnitPart x]
+  simp [mul_comm]
+
+/-- The abelianization of `δ.toGaloisCharacterOfZHat φ` is `δ.padicGaloisCharacterOfZHat φ`. -/
+@[simp]
+theorem lift_toGaloisCharacterOfZHat [T1Space G] (δ : ℚ_[p]ˣ →ₜ* G) (φ : zHat.{0} →ₜ* G) :
+    TopologicalAbelianization.lift (δ.toGaloisCharacterOfZHat φ) =
+      δ.padicGaloisCharacterOfZHat φ :=
+  (TopologicalAbelianization.lift_unique (δ.toGaloisCharacterOfZHat φ)
+    (δ.padicGaloisCharacterOfZHat φ) (δ.padicGaloisCharacterOfZHat_mk φ)).symm
+
+/-- Continuous Galois extension when `δ(p)` has finite order in `G` (for any commutative
+topological group `G` with continuous multiplication), built via `zHat.liftOfFinOrder`. -/
+def toGaloisCharacterOfFinOrderAtPrime (δ : ℚ_[p]ˣ →ₜ* G)
+    (hfin : IsOfFinOrder (δ (padicPrimeUnit p))) :
+    Field.absoluteGaloisGroup ℚ_[p] →ₜ* G :=
+  δ.toGaloisCharacterOfZHat (zHat.liftOfFinOrder hfin)
+
+/-- `δ.toGaloisCharacterOfFinOrderAtPrime hfin` is `δ.toGaloisCharacterOfZHat` specialized at
+`zHat.liftOfFinOrder hfin`. -/
+theorem toGaloisCharacterOfFinOrderAtPrime_eq_toGaloisCharacterOfZHat (δ : ℚ_[p]ˣ →ₜ* G)
+    (hfin : IsOfFinOrder (δ (padicPrimeUnit p))) :
+    δ.toGaloisCharacterOfFinOrderAtPrime hfin =
+      δ.toGaloisCharacterOfZHat (zHat.liftOfFinOrder hfin) :=
+  (rfl)
+
 end ZHat
 
 variable {A : Type*} [CommGroup A] [TopologicalSpace A] [IsTopologicalGroup A] [CompactSpace A]
@@ -189,12 +224,8 @@ theorem padicGaloisCharacter_apply (δ : ℚ_[p]ˣ →ₜ* A)
 /-- **The Galois character of `δ` corresponds to `δ`**: it sends the geometric Artin symbol of `x`
 to `δ(x)`. -/
 theorem padicGaloisCharacter_geometricArtinMap (δ : ℚ_[p]ˣ →ₜ* A) (x : ℚ_[p]ˣ) :
-    padicGaloisCharacter δ (geometricArtinMap ℚ_[p] x) = δ x := by
-  -- The cyclotomic factor gives `δ(x|x|)` and the unramified factor gives `δ(p) ^ v(x)`.
-  rw [padicGaloisCharacter_eq_padicGaloisCharacterOfZHat,
-    padicGaloisCharacterOfZHat_geometricArtinMap, map_zpow, zHat.lift_gen]
-  conv_rhs => rw [DFunLike.congr_fun δ.eq_unramifiedCharacter_mul_comp_padicUnitPart x]
-  simp [mul_comm]
+    padicGaloisCharacter δ (geometricArtinMap ℚ_[p] x) = δ x :=
+  δ.padicGaloisCharacterOfZHat_geometricArtinMap_of_eq _ (zHat.lift_gen _) x
 
 /-- **Uniqueness of the corresponding Galois character.** A continuous character of `G_{ℚ_p}^ab`
 that sends the geometric Artin symbol of every `x` to `δ(x)` is `padicGaloisCharacter δ`. -/

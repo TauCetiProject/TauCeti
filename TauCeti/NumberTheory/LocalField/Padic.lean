@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 public import TauCeti.NumberTheory.LocalField.FractionalIdeal
 public import TauCeti.NumberTheory.LocalField.NatCastValuation
 public import Mathlib.NumberTheory.Padics.LocalField
+public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.NumberTheory.LocalField.Uniformizer
 import Mathlib.Algebra.Polynomial.SpecificDegree
 import Mathlib.NumberTheory.LegendreSymbol.Basic
@@ -55,6 +56,9 @@ concrete p-adic norm and valuation APIs.
   with an integer prime to `p`. `TauCeti.padicPrimeUnit p` is `p` as a unit of `ℚ_[p]`,
   `TauCeti.isUniformizer_padicPrimeUnit` shows that it is a uniformizer of `ℚ_[p]`, and
   `TauCeti.normalizedValuation_padicPrimeUnit` records that its normalized valuation is one.
+* `TauCeti.padicIntUnitsInclusion` is the continuous inclusion `ℤ_[p]ˣ →ₜ* ℚ_[p]ˣ`, with
+  coercion and injectivity lemmas `TauCeti.coe_padicIntUnitsInclusion_apply`,
+  `TauCeti.padicIntUnitsInclusion_injective`, and `TauCeti.padicIntUnitsInclusion_inj`.
 * `TauCeti.Padic.mem_maximalIdeal_pow_iff_norm_le`: `𝓂 ^ i` is the disc `‖x‖ ≤ p ^ (-i)`.
 * `TauCeti.Padic.valuation_eq_one_of_coe_eq`: a unit of `ℤ_[p]` has valuation one in `ℚ_[p]`.
 * `TauCeti.Padic.spanSingleton_natCast_pow_eq_maximalIdeal_zpow`: `p ^ n 𝒪[ℚ_[p]] = 𝓂 ^ n`.
@@ -310,6 +314,31 @@ theorem coe_padicPrimeUnit : (padicPrimeUnit p : ℚ_[p]) = p :=
 theorem padicPrimeUnit_eq_mk0 :
     padicPrimeUnit p = Units.mk0 (p : ℚ_[p]) (Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero) :=
   (rfl)
+
+/-- The inclusion `ℤ_pˣ → ℚ_pˣ` of the units of the `p`-adic integers, as a continuous
+homomorphism. -/
+noncomputable def padicIntUnitsInclusion : ℤ_[p]ˣ →ₜ* ℚ_[p]ˣ :=
+  ⟨Units.map (algebraMap ℤ_[p] ℚ_[p]).toMonoidHom,
+    Continuous.units_map _ continuous_subtypeVal⟩
+
+variable {p}
+
+/-- The inclusion `ℤ_pˣ → ℚ_pˣ` is the identity on underlying `p`-adic numbers. -/
+@[simp]
+theorem coe_padicIntUnitsInclusion_apply (u : ℤ_[p]ˣ) :
+    ((padicIntUnitsInclusion p u : ℚ_[p]ˣ) : ℚ_[p]) = ((u : ℤ_[p]) : ℚ_[p]) :=
+  (rfl)
+
+variable (p) in
+/-- The inclusion `ℤ_pˣ → ℚ_pˣ` is injective. -/
+theorem padicIntUnitsInclusion_injective : Function.Injective (padicIntUnitsInclusion p) :=
+  Units.map_injective fun _ _ h ↦ PadicInt.coe_inj.mp h
+
+/-- Two units of `ℤ_[p]` have the same image in `ℚ_[p]ˣ` exactly when they are equal. -/
+@[simp]
+theorem padicIntUnitsInclusion_inj {u v : ℤ_[p]ˣ} :
+    padicIntUnitsInclusion p u = padicIntUnitsInclusion p v ↔ u = v :=
+  (padicIntUnitsInclusion_injective p).eq_iff
 
 end TauCeti
 

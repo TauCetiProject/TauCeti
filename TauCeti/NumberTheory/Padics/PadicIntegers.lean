@@ -92,8 +92,7 @@ The ring `ℤ_[p]` is also profinite in the sequence-ultralimit sense
 * `Padic.norm_unitPart`, `Padic.eq_zpow_valuation_mul_unitPart`: the unit part of a nonzero
   `x : ℚ_[p]` has norm one, and every `x` is `p ^ v(x)` times its unit part.
 * `Padic.valuation_p_zpow_mul`: multiplying a nonzero `x : ℚ_[p]` by `p ^ α` adds `α` to its
-  valuation (`Padic.valuation_eq_of_coe_eq_zpow_mul` and `Padic.valuation_p_zpow_mul_units`
-  specialize to `p ^ k * u` for `u ∈ ℤ_[p]ˣ`).
+  valuation (`Padic.valuation_p_zpow_mul_units` specializes to `p ^ n * u` for `u ∈ ℤ_[p]ˣ`).
 * `Padic.valuation_p_pow_mul_intCast`: the valuation of `p ^ n m`, for an integer `m` prime to
   `p`, is `n`.
 * `Padic.inv_natCast_le_norm_natCast`: the `p`-adic norm of a natural number `m` is at least
@@ -467,21 +466,12 @@ theorem valuation_p_zpow_mul (α : ℤ) {x : ℚ_[p]} (hx : x ≠ 0) :
   rw [Padic.valuation_mul (zpow_ne_zero _ (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)) hx,
     Padic.valuation_zpow, Padic.valuation_p, mul_one]
 
-/-- If `x : ℚ_[p]ˣ` factors as `p ^ k * u` with `u ∈ ℤ_[p]ˣ`, then its `p`-adic valuation is `k`. -/
-theorem valuation_eq_of_coe_eq_zpow_mul {x : ℚ_[p]ˣ} {k : ℤ} {u : ℤ_[p]ˣ}
-    (hx : (x : ℚ_[p]) = (p : ℚ_[p]) ^ k * (u : ℤ_[p])) :
-    (x : ℚ_[p]).valuation = k := by
-  rw [hx, valuation_p_zpow_mul k (PadicInt.coe_ne_zero.mpr u.ne_zero), PadicInt.valuation_coe,
-    PadicInt.valuation_eq_zero_of_isUnit u.isUnit, Nat.cast_zero, add_zero]
-
 /-- The `p`-adic valuation of `(p : ℚ_[p]) ^ n * u` (`n : ℤ`, `u ∈ ℤ_pˣ`) is `n`. -/
 @[simp]
 theorem valuation_p_zpow_mul_units (n : ℤ) (u : ℤ_[p]ˣ) :
-    ((p : ℚ_[p]) ^ n * ((u : ℤ_[p]) : ℚ_[p])).valuation = n :=
-  let x : ℚ_[p]ˣ := Units.mk0 ((p : ℚ_[p]) ^ n * ((u : ℤ_[p]) : ℚ_[p]))
-    (mul_ne_zero (zpow_ne_zero _ (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero))
-      (PadicInt.coe_ne_zero.mpr u.ne_zero))
-  valuation_eq_of_coe_eq_zpow_mul (x := x) rfl
+    ((p : ℚ_[p]) ^ n * ((u : ℤ_[p]) : ℚ_[p])).valuation = n := by
+  rw [valuation_p_zpow_mul n (PadicInt.coe_ne_zero.mpr u.ne_zero), PadicInt.valuation_coe,
+    PadicInt.valuation_eq_zero_of_isUnit u.isUnit, Nat.cast_zero, add_zero]
 
 /-- The valuation of `p ^ n m` in `ℚ_[p]`, for an integer `m` prime to `p`, is `n`: the case
 `v(m) = 0` of `Padic.valuation_p_zpow_mul`. -/

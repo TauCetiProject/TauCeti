@@ -9,20 +9,41 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Local.GeometricArtinMap
 public import TauCeti.NumberTheory.LocalField.Unramified.Character
 
 /-!
-# Unramified characters of `Kˣ` as Galois characters
+# Galois characters and characters of `Kˣ`
 
 Under local class field theory normalized so that a uniformizer maps to a geometric Frobenius
 (`TauCeti.ClassFieldTheory.geometricArtinMap`), a homomorphism `ψ : G_K^ab →* G` *corresponds* to
-a character `δ : Kˣ →* G` when `ψ (geometricArtinMap K x) = δ x` for every `x ∈ Kˣ`. Continuous
-realization of `δ` as a Galois character is conditional (for instance, on extending `n ↦ δ(π)^n`
-continuously from `ℤ` to `ℤ̂`, or taking values in a profinite target); for the `ℚ_p` extension
-criteria, see `TauCeti.NumberTheory.ClassFieldTheory.Local.GaloisCharacter.PadicAbelianization`
-and `TauCeti.NumberTheory.ClassFieldTheory.Local.GaloisCharacter.Padic`.
+a character `δ : Kˣ →* G` when `ψ (geometricArtinMap K x) = δ x` for every `x ∈ Kˣ`. Conversely,
+any continuous character `χ : G_K →ₜ* G` into a commutative `T1` topological group factors through
+`G_K^ab` and restricts along `geometricArtinMap K` to a continuous character `χ.ofGaloisCharacter`
+of `Kˣ` (`ContinuousMonoidHom.ofGaloisCharacter`).
 
-For a nonarchimedean local field `K`, a homomorphism `ψ : G_K^ab →* G` corresponds to the
+Over `ℚ_p`, whether a continuous character `δ : ℚ_pˣ →ₜ* G` extends continuously to `G_{ℚ_p}`
+depends on the target `G`:
+
+* when `G = A` is a profinite commutative topological group (`CompactSpace A`,
+  `TotallyDisconnectedSpace A`, `IsTopologicalGroup A`), every continuous character `δ : ℚ_pˣ →ₜ* A`
+  extends uniquely
+  (`TauCeti.NumberTheory.ClassFieldTheory.Local.GaloisCharacter.Padic.Abelianization`);
+* when `G` is a commutative `T1` topological group with continuous multiplication, a continuous
+  character `δ : ℚ_pˣ →ₜ* G` extends continuously to `G_{ℚ_p}` if and only if `n ↦ δ(p)^n` extends
+  continuously from `ℤ` to `ℤ̂`
+  (`TauCeti.NumberTheory.ClassFieldTheory.Local.GaloisCharacter.Padic.Basic`);
+* when `G = Lˣ` for a nonarchimedean local field `L`, a continuous character `δ : ℚ_pˣ →ₜ* Lˣ`
+  extends continuously to `G_{ℚ_p}` if and only if `δ` is unitary
+  (`TauCeti.NumberTheory.ClassFieldTheory.Local.GaloisCharacter.Padic.Unitary` and
+  `TauCeti.NumberTheory.ClassFieldTheory.Local.GaloisCharacter.Padic.Basic`).
+
+For any nonarchimedean local field `K`, a homomorphism `ψ : G_K^ab →* G` corresponds to the
 unramified character `μ_a : x ↦ a ^ v_K(x)` (`TauCeti.unramifiedCharacter`) exactly when `ψ` is
 trivial on inertia and sends every geometric Frobenius lift to `a`
 (`TauCeti.ClassFieldTheory.comp_geometricArtinMap_eq_unramifiedCharacter_iff`).
+
+## Main definitions
+
+* `ContinuousMonoidHom.ofGaloisCharacter`: the continuous character of `Kˣ` obtained by factoring
+  a continuous Galois character `χ : G_K →ₜ* G` through `G_K^ab` and pulling back along
+  `geometricArtinMap K`.
 
 ## Main results
 
@@ -94,3 +115,25 @@ theorem comp_geometricArtinMap_eq_unramifiedCharacter_iff
 end Unramified
 
 end TauCeti.ClassFieldTheory
+
+namespace ContinuousMonoidHom
+
+open TauCeti.ClassFieldTheory
+
+variable {K : Type} [Field K] [ValuativeRel K] [TopologicalSpace K]
+  [IsNonarchimedeanLocalField K]
+variable {G : Type*} [CommGroup G] [TopologicalSpace G] [T1Space G]
+
+/-- The continuous character of `Kˣ` obtained by factoring a continuous Galois character
+`χ : G_K →ₜ* G` through `G_K^ab` and pulling back along `geometricArtinMap K`. -/
+def ofGaloisCharacter (χ : Field.absoluteGaloisGroup K →ₜ* G) : Kˣ →ₜ* G :=
+  (TopologicalAbelianization.lift χ).comp
+    ⟨geometricArtinMap K, continuous_geometricArtinMap K⟩
+
+/-- Pointwise formula for `χ.ofGaloisCharacter`. -/
+@[simp]
+theorem ofGaloisCharacter_apply (χ : Field.absoluteGaloisGroup K →ₜ* G) (x : Kˣ) :
+    χ.ofGaloisCharacter x = TopologicalAbelianization.lift χ (geometricArtinMap K x) :=
+  (rfl)
+
+end ContinuousMonoidHom
