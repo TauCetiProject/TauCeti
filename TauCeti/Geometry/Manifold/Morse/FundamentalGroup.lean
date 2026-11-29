@@ -118,8 +118,9 @@ theorem IsMorse.subsingleton_fundamentalGroup_sublevel_of_manifoldMorseIndex_ne_
     (x : {x | f x ≤ b}) : Subsingleton (FundamentalGroup ({x | f x ≤ b} : Set M) x) := by
   -- Start from a value `a` below every value of `f`, where the sublevel is empty.
   have hfc : Continuous f := hf.contMDiff.continuous
-  obtain ⟨a, hab, ha⟩ := exists_le_forall_lt_of_isCompact_sublevel hcompact hfc.continuousOn
-  refine hf.subsingleton_fundamentalGroup_sublevel_of_subsingleton hab
+  obtain ⟨a, hab, ha⟩ := exists_lt_forall_lt_of_isCompact_sublevel hcompact
+    (hfc.lowerSemicontinuous.lowerSemicontinuousOn _)
+  refine hf.subsingleton_fundamentalGroup_sublevel_of_subsingleton hab.le
     (hcompact.of_isClosed_subset (isClosed_Icc.preimage hfc) fun y hy ↦ hy.2)
     (isRegularValue_iff_notMem_image_criticalPoints.2 fun ⟨p, _, hp⟩ ↦ (ha p).ne' hp) hb
     (fun p hp ↦ hd p hp.1 hp.2.2) (fun y ↦ ((ha y).not_ge y.property).elim) x

@@ -8,6 +8,7 @@ module
 public import Mathlib.Dynamics.Flow
 public import Mathlib.Topology.Coherent
 public import Mathlib.Topology.Order.Compact
+public import Mathlib.Topology.Semicontinuity.Defs
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Homotopy.Basic
 public import Mathlib.Topology.Homotopy.Equiv
@@ -17,6 +18,7 @@ import Mathlib.Tactic.Linarith
 import TauCeti.Dynamics.Flow.Basic
 import Mathlib.Tactic.Positivity
 import Mathlib.Topology.Coherent
+import Mathlib.Topology.Semicontinuity.Basic
 
 /-!
 # Sublevels of real functions
@@ -43,8 +45,8 @@ of Lyapunov stability.
 Conversely, restricting a function to a set `S` which is not closed can destroy compactness of
 sublevels: if `S` accumulates at a point `p ∉ S` with `f p < r`, then `{x ∈ S | f x ≤ r}` is not
 compact (`TauCeti.not_isCompact_inter_preimage_Iic`). A compact sublevel `{f ≤ b}`, on which `f`
-is continuous, lies strictly above some value `a ≤ b`, whose sublevel is then empty
-(`TauCeti.exists_le_forall_lt_of_isCompact_sublevel`).
+is lower semicontinuous, lies strictly above some value `a < b`, whose sublevel is then empty
+(`TauCeti.exists_lt_forall_lt_of_isCompact_sublevel`).
 
 Along levels `a i` unbounded above, the sublevels `{f ≤ a i}` cover the space
 (`TauCeti.iUnion_sublevel_eq_univ`), and when `f` is continuous each point lies in the open
@@ -209,19 +211,19 @@ theorem not_isCompact_inter_preimage_Iic {X β : Type*} [TopologicalSpace X] [T2
       fun x hx ↦ ⟨hx.1, hx.2.le⟩
   exact hp (hK.isClosed.closure_eq ▸ hmem).1
 
-/-- If a sublevel `{f ≤ b}` is compact and `f` is continuous on it, then `f` is bounded below by
-a value `a ≤ b` which it never attains, so the sublevel `{f ≤ a}` is empty. -/
-theorem exists_le_forall_lt_of_isCompact_sublevel {X β : Type*} [TopologicalSpace X]
-    [TopologicalSpace β] [LinearOrder β] [ClosedIicTopology β] [NoMinOrder β] {f : X → β} {b : β}
-    (hcompact : IsCompact {x | f x ≤ b}) (hf : ContinuousOn f {x | f x ≤ b}) :
-    ∃ a ≤ b, ∀ x, a < f x := by
+/-- If a sublevel `{f ≤ b}` is compact and `f` is lower semicontinuous on it, then `f` is bounded
+below by a value `a < b` which it never attains, so the sublevel `{f ≤ a}` is empty. -/
+theorem exists_lt_forall_lt_of_isCompact_sublevel {X β : Type*} [TopologicalSpace X]
+    [LinearOrder β] [NoMinOrder β] {f : X → β} {b : β} (hcompact : IsCompact {x | f x ≤ b})
+    (hf : LowerSemicontinuousOn f {x | f x ≤ b}) : ∃ a < b, ∀ x, a < f x := by
   have : Nonempty β := ⟨b⟩
-  obtain ⟨m, hm⟩ := hcompact.bddBelow_image hf
+  obtain ⟨m, hm⟩ := hf.bddBelow_of_isCompact hcompact
   obtain ⟨a, ha⟩ := exists_lt (min m b)
-  refine ⟨a, (ha.trans_le (min_le_right m b)).le, fun x ↦ ?_⟩
+  have hab : a < b := ha.trans_le (min_le_right m b)
+  refine ⟨a, hab, fun x ↦ ?_⟩
   rcases le_or_gt (f x) b with hx | hx
   · exact ha.trans_le ((min_le_left m b).trans (hm (mem_image_of_mem f hx)))
-  · exact (ha.trans_le (min_le_right m b)).trans hx
+  · exact hab.trans hx
 
 /-- The sublevels `{f ≤ a}` of `f` increase with `a`. -/
 theorem sublevel_mono {X β : Type*} [Preorder β] (f : X → β) :
