@@ -14,7 +14,7 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.InfinityPlace.Basic
 
 * `TauCeti.Isogeny.existsUnique_map_eq_of_fieldPullback_mem_range`: descent over any field
   extension if pullback preserves ground-field functions, using
-  `WeierstrassCurve.exists_functionFieldMap_of_mem_range`.
+  `WeierstrassCurve.existsUnique_functionFieldMap_of_mem_range`.
 
 Pointedness is preserved and reflected by change of the coefficient field: a coordinate pullback
 satisfies `MapsInfinity` exactly when its base change does. Equivalently, the pulled-back target
@@ -44,7 +44,7 @@ theorem existsUnique_map_eq_of_fieldPullback_mem_range
       φ.fieldPullback (FunctionField.map W₂.toAffine (algebraMap F K) z) ∈
         Set.range (FunctionField.map W₁.toAffine (algebraMap F K))) :
     ∃! ψ : Isogeny W₁.toAffine W₂.toAffine, ψ.map (algebraMap F K) = φ := by
-  obtain ⟨f, hf⟩ := W₁.exists_functionFieldMap_of_mem_range W₂ φ.fieldPullback hφ
+  obtain ⟨f, hf, huniq⟩ := W₁.existsUnique_functionFieldMap_of_mem_range W₂ φ.fieldPullback hφ
   let p : CoordinatePullback W₁.toAffine W₂.toAffine :=
     f.comp (IsScalarTower.toAlgHom F W₂.toAffine.CoordinateRing W₂.toAffine.FunctionField)
   -- Constants and the two coordinates determine a coordinate pullback. The field-map square
@@ -68,13 +68,9 @@ theorem existsUnique_map_eq_of_fieldPullback_mem_range
   refine ⟨ψ, hψ, ?_⟩
   -- Field-map uniqueness identifies every other descended pullback with the same restriction.
   intro ψ' hψ'
-  have hfield : ψ'.fieldPullback = f := by
-    apply AlgHom.ext
-    intro z
-    apply (FunctionField.map W₁.toAffine (algebraMap F K)).injective
-    exact (map_fieldPullback_map ψ' (algebraMap F K) z).symm.trans
-      ((congrArg (fun χ : Isogeny (W₁⁄K).toAffine (W₂⁄K).toAffine ↦
-        χ.fieldPullback (FunctionField.map W₂.toAffine (algebraMap F K) z)) hψ').trans (hf z).symm)
+  have hfield : ψ'.fieldPullback = f := huniq _ fun z ↦ by
+    rw [← hψ']
+    exact (map_fieldPullback_map ψ' (algebraMap F K) z).symm
   apply Isogeny.ext
   apply AlgHom.ext
   intro z

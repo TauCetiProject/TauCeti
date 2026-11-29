@@ -10,9 +10,9 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Map.B
 /-!
 # Descent of Weierstrass function-field maps
 
-`WeierstrassCurve.exists_functionFieldMap_of_mem_range` descends a map between base-changed
-function fields when it preserves ground-field functions. It uses Mathlib's
-`AlgEquiv.ofInjectiveField` to identify the ground-field functions with the range.
+`WeierstrassCurve.existsUnique_functionFieldMap_of_mem_range` descends a map between base-changed
+function fields uniquely when it preserves ground-field functions. It uses Mathlib's
+`AlgEquiv.ofInjective` to identify the ground-field functions with the range.
 -/
 
 public section
@@ -24,13 +24,13 @@ namespace WeierstrassCurve
 variable {F K : Type*} [Field F] [Field K] [Algebra F K] (W₁ W₂ : WeierstrassCurve F)
 
 /-- A map between base-changed function fields descends if it sends ground-field functions
-to ground-field functions. The resulting map satisfies the base-change square. -/
-theorem exists_functionFieldMap_of_mem_range
+to ground-field functions. The resulting map is uniquely determined by the base-change square. -/
+theorem existsUnique_functionFieldMap_of_mem_range
     (g : (W₂⁄K).toAffine.FunctionField →ₐ[K] (W₁⁄K).toAffine.FunctionField)
     (hg : ∀ z : W₂.toAffine.FunctionField,
       g (Affine.FunctionField.map W₂.toAffine (algebraMap F K) z) ∈
         Set.range (Affine.FunctionField.map W₁.toAffine (algebraMap F K))) :
-    ∃ f : W₂.toAffine.FunctionField →ₐ[F] W₁.toAffine.FunctionField,
+    ∃! f : W₂.toAffine.FunctionField →ₐ[F] W₁.toAffine.FunctionField,
       ∀ z, Affine.FunctionField.map W₁.toAffine (algebraMap F K) (f z) =
         g (Affine.FunctionField.map W₂.toAffine (algebraMap F K) z) := by
   classical
@@ -45,18 +45,21 @@ theorem exists_functionFieldMap_of_mem_range
         (IsScalarTower.algebraMap_apply F K (W₂⁄K).toAffine.FunctionField a).symm }
   let r : W₂.toAffine.FunctionField →ₐ[F] (W₁⁄K).toAffine.FunctionField :=
     (g.restrictScalars F).comp b₂
-  have hr (z : W₂.toAffine.FunctionField) : r z ∈ b₁.fieldRange.toSubalgebra := hg z
-  -- Mathlib's `AlgEquiv.ofInjectiveField` identifies the ground function field with its image.
+  have hr (z : W₂.toAffine.FunctionField) : r z ∈ b₁.range := b₁.mem_range.mpr (hg z)
+  let e := AlgEquiv.ofInjective b₁ b₁.injective
   let f : W₂.toAffine.FunctionField →ₐ[F] W₁.toAffine.FunctionField :=
-    (AlgEquiv.ofInjectiveField b₁).symm.toAlgHom.comp (r.codRestrict _ hr)
+    e.symm.toAlgHom.comp (r.codRestrict b₁.range hr)
   have hf (z : W₂.toAffine.FunctionField) :
       Affine.FunctionField.map W₁.toAffine (algebraMap F K) (f z) =
         g (Affine.FunctionField.map W₂.toAffine (algebraMap F K) z) := by
-    -- Evaluate `f` through its restricted composite, and identify the two base-change maps.
-    change b₁ ((AlgEquiv.ofInjectiveField b₁).symm ⟨r z, hr z⟩) = r z
-    simpa only [AlgEquiv.ofInjectiveField, AlgEquiv.ofInjective_apply] using
-      congrArg Subtype.val ((AlgEquiv.ofInjectiveField b₁).apply_symm_apply ⟨r z, hr z⟩)
-  exact ⟨f, hf⟩
+    have h : b₁ (f z) = r z := by
+      simpa only [f, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, e, AlgEquiv.ofInjective_apply,
+        AlgHom.coe_codRestrict] using
+        congrArg Subtype.val (e.apply_symm_apply (r.codRestrict b₁.range hr z))
+    simp only [r, AlgHom.comp_apply, AlgHom.restrictScalars_apply] at h
+    exact h
+  refine ⟨f, hf, fun f' hf' ↦ AlgHom.ext fun z ↦ ?_⟩
+  exact b₁.injective ((hf' z).trans (hf z).symm)
 
 end WeierstrassCurve
 

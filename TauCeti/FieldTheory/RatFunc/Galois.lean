@@ -124,27 +124,20 @@ variable [IsGalois F K]
 /-- A rational function over a Galois extension comes from the ground field exactly when all
 coefficient automorphisms fix it. No finite-dimensionality assumption is needed. -/
 theorem mem_range_mapRingHom_iff_fixed (z : RatFunc K) :
-    z ∈ Set.range (mapRingHom (Polynomial.mapRingHom (algebraMap F K))
-      (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
-        (Polynomial.map_injective _ (algebraMap F K).injective))) ↔
+    z ∈ Set.range (TauCeti.ratFuncMapRingHom F K) ↔
       ∀ σ : K ≃ₐ[F] K,
         mapRingHom (Polynomial.mapRingHom σ.toRingHom)
           (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
             (Polynomial.map_injective _ σ.injective)) z = z := by
   constructor
   · rintro ⟨w, rfl⟩ σ
-    let : Algebra (RatFunc F) (RatFunc K) :=
-      (mapRingHom (Polynomial.mapRingHom (algebraMap F K))
-      (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
-        (Polynomial.map_injective _ (algebraMap F K).injective))).toAlgebra
-    have hpoly (p : F[X]) : algebraMap (RatFunc F) (RatFunc K) (algebraMap F[X] _ p) =
-        algebraMap K[X] _ (p.map (algebraMap F K)) := by
-      rw [RingHom.algebraMap_toAlgebra, mapRingHom_algebraMap, Polynomial.coe_mapRingHom]
-    have := TauCeti.RatFunc.isScalarTower_of_algebraMap_C (F := F) (K := K) fun c ↦ by
-      rw [← algebraMap_C, ← algebraMap_C, hpoly, Polynomial.map_C]
+    let : Algebra (RatFunc F) (RatFunc K) := (TauCeti.ratFuncMapRingHom F K).toAlgebra
+    have : IsScalarTower F (RatFunc F) (RatFunc K) :=
+      TauCeti.RatFunc.isScalarTower_of_algebraMap_C fun c ↦ by
+        simpa only [RingHom.algebraMap_toAlgebra] using TauCeti.ratFuncMapRingHom_C F K c
     have hX : algebraMap (RatFunc F) (RatFunc K) X = X := by
-      rw [← algebraMap_X, hpoly, Polynomial.map_X, algebraMap_X]
-    have h := mapRingEquiv_algebraMap_ratFunc hX (σ := σ.toRingEquiv) (fun c ↦ σ.commutes c) w
+      simpa only [RingHom.algebraMap_toAlgebra] using TauCeti.ratFuncMapRingHom_X F K
+    have h := mapRingEquiv_algebraMap_ratFunc hX (σ := σ.toRingEquiv) σ.commutes w
     simpa only [TauCeti.RatFunc.coe_mapRingEquiv, RingHom.algebraMap_toAlgebra,
       RingEquiv.toRingHom_eq_coe] using h
   · intro hz

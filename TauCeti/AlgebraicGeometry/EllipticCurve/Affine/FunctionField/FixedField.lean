@@ -14,7 +14,8 @@ import TauCeti.FieldTheory.RatFunc.FixedField
 
 `WeierstrassCurve.functionFieldMapBaseChange_basis_repr` gives the coefficient action on the
 basis `{1, y}`. `WeierstrassCurve.mem_range_functionFieldMap_of_forall_fixed` then descends
-fixed functions using `RatFunc.mem_range_mapRingHom_of_forall_fixed` on both coefficients.
+fixed functions when every common fixed constant comes from the ground field, using
+`RatFunc.mem_range_mapRingHom_of_forall_fixed` on both coefficients.
 -/
 
 public section
@@ -48,7 +49,7 @@ theorem functionFieldMapBaseChange_basis_repr (σ : K →ₐ[F] K)
     intro j _
     simp only [Algebra.smul_def, map_mul, functionFieldMapBaseChange_algebraMap_ratFunc, hfixed]
   have hrepr := congrArg (fun u ↦ b.repr u i) hexp
-  fin_cases i <;> simpa [Module.Basis.repr_self] using hrepr
+  simpa only [b.repr_sum_self] using hrepr
 
 /-- A function fixed by coefficient endomorphisms descends if their common fixed
 coefficients descend. -/
@@ -59,9 +60,7 @@ theorem mem_range_functionFieldMap_of_forall_fixed
     z ∈ Set.range (Affine.FunctionField.map W.toAffine (algebraMap F K)) := by
   let b := Affine.FunctionField.basis (W⁄K).toAffine (RatFunc K)
   have hcoeff (i : Fin 2) : b.repr z i ∈ Set.range
-      (RatFunc.mapRingHom (Polynomial.mapRingHom (algebraMap F K))
-        (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
-          (Polynomial.map_injective _ (algebraMap F K).injective))) := by
+      (TauCeti.ratFuncMapRingHom F K) := by
     apply (b.repr z i).mem_range_mapRingHom_of_forall_fixed (S := AlgHom.toRingHom '' S)
     · intro c hc
       exact hS c fun σ hσ ↦ hc _ ⟨σ, hσ, rfl⟩
@@ -76,7 +75,7 @@ theorem mem_range_functionFieldMap_of_forall_fixed
     fin_cases i <;> simp [b, bF] <;> rfl
   refine ⟨∑ i : Fin 2, r i • bF i, ?_⟩
   simp only [map_sum, Algebra.smul_def, map_mul,
-    Affine.FunctionField.map_algebraMap_ratFunc, hr, hb]
+    Affine.FunctionField.map_algebraMap_ratFunc, ← TauCeti.ratFuncMapRingHom_eq_mapRingHom, hr, hb]
   exact b.sum_repr z
 
 end WeierstrassCurve

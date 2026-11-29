@@ -74,22 +74,6 @@ theorem functionFieldGaloisAction_comp_eq_of_map_eq
         functionFieldGaloisAction_map_algebraMap]
   exact RingHom.congr_fun h z
 
-/-- A function-field map commuting with the coefficient Galois actions descends to a map of the
-ground-field function fields compatible with base change. -/
-theorem exists_functionFieldMap_of_galoisEquivariant
-    (g : (W₂⁄K).toAffine.FunctionField →ₐ[K] (W₁⁄K).toAffine.FunctionField)
-    (hg : ∀ (σ : K ≃ₐ[F] K) z,
-      W₁.functionFieldGaloisAction σ (g z) = g (W₂.functionFieldGaloisAction σ z)) :
-    ∃ f : W₂.toAffine.FunctionField →ₐ[F] W₁.toAffine.FunctionField,
-      ∀ z, Affine.FunctionField.map W₁.toAffine (algebraMap F K) (f z) =
-        g (Affine.FunctionField.map W₂.toAffine (algebraMap F K) z) := by
-  apply W₁.exists_functionFieldMap_of_mem_range W₂ g
-  intro z
-  apply (W₁.mem_range_functionFieldMap_iff_fixed _).mpr
-  intro σ
-  exact (hg σ _).trans
-    (congrArg g (functionFieldGaloisAction_map_algebraMap W₂ σ z))
-
 /-- A map between the function fields of two base-changed Weierstrass curves descends uniquely
 to the ground field exactly when it commutes with every coefficient automorphism. The equality
 in the existence statement is the defining base-change square of the descended map. -/
@@ -104,13 +88,11 @@ theorem existsUnique_functionFieldMap_iff_galoisEquivariant
   · rintro ⟨f, hf, -⟩ σ z
     exact W₁.functionFieldGaloisAction_comp_eq_of_map_eq W₂ g f hf σ z
   · intro hg
-    obtain ⟨f, hf⟩ := W₁.exists_functionFieldMap_of_galoisEquivariant W₂ g hg
-    refine ⟨f, hf, ?_⟩
-    intro f' hf'
-    apply AlgHom.ext
+    apply W₁.existsUnique_functionFieldMap_of_mem_range W₂ g
     intro z
-    exact (Affine.FunctionField.map W₁.toAffine (algebraMap F K)).injective
-      ((hf' z).trans (hf z).symm)
+    apply (W₁.mem_range_functionFieldMap_iff_fixed _).mpr
+    intro σ
+    exact (hg σ _).trans (congrArg g (functionFieldGaloisAction_map_algebraMap W₂ σ z))
 
 end WeierstrassCurve
 

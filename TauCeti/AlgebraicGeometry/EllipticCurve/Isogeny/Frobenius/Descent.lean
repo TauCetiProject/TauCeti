@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.BaseChange
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.FixedField
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.BaseChange.Descent
-import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Composition
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
 
 /-!
