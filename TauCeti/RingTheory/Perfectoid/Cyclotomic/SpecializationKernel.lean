@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Basic
 public import TauCeti.RingTheory.Perfectoid.PreTilt.ValuationRing
 public import TauCeti.RingTheory.WittVector.Cyclotomic.Level
 
-import TauCeti.RingTheory.WittVector.Regular.Basic
+import TauCeti.RingTheory.Huber.ValuedField
 
 /-!
 # The infinite Witt specialization kernel
@@ -43,7 +43,7 @@ characterizes `(μ)` directly as the ideal of elements killed by `θ ∘ φʲ` f
   `TauCeti.WittVector.cyclotomicXiLevel_dvd_iff_forall_fontaineTheta_iterate_eq_zero`: finite-level
   divisibility by `ξ_r` via vanishing of `θ ∘ φʲ` for `j < r`.
 * `TauCeti.WittVector.iInf_span_coeff_zero_cyclotomicXiLevel_eq_span_sub`: for a `p`-adically
-  complete ring of integers `V` of a rank `≤ 1` valuation and `ε ≠ 1` in `V♭`,
+  complete ring of integers `V` of a rank `≤ 1` valuation and any `ε : V♭`,
   `⋂_{r ≥ 1} ((ξ_r).coeff 0) = (ε - 1)`.
 * `TauCeti.WittVector.iInf_span_cyclotomicXiLevel_eq_span_cyclotomicMu`:
   `⋂_{r ≥ 1} (ξ_r) = (μ)` in `W(V♭)`.
@@ -58,8 +58,11 @@ characterizes `(μ)` directly as the ideal of elements killed by `θ ∘ φʲ` f
   characterization of `(μ)` and `(φ⁻¹(μ))` in `W(V♭)` via `θ ∘ φʲ`.
 * `TauCeti.WittVector.iInf_span_cyclotomicXiLevel_eq_span_cyclotomicMu_integer`,
   `TauCeti.WittVector.iInf_span_cyclotomicXiLevel_eq_span_cyclotomicMu_powerBoundedSubring`,
-  `TauCeti.WittVector.span_cyclotomicMu_eq_of_isPrimitiveRoot_powerBoundedSubring`: specializations
-  to `𝒪[C]` and `C°`.
+  `TauCeti.WittVector.span_cyclotomicMu_eq_of_isPrimitiveRoot_integer`,
+  `TauCeti.WittVector.associated_cyclotomicMu_of_isPrimitiveRoot_integer`,
+  `TauCeti.WittVector.span_cyclotomicMu_eq_of_isPrimitiveRoot_powerBoundedSubring`,
+  `TauCeti.WittVector.associated_cyclotomicMu_of_isPrimitiveRoot_powerBoundedSubring`:
+  specializations to `𝒪[C]` and `C°`.
 
 ## Provenance
 
@@ -143,13 +146,16 @@ variable {p : ℕ} [hp : Fact p.Prime] {K Γ₀ : Type*} [Field K]
   {V : Type*} [CommRing V] [Algebra V K] (hv : v.Integers V) [Fact ¬IsUnit (p : V)]
 include hv
 
-/-- For a `p`-adically complete ring of integers `V` of a rank `≤ 1` valuation and `ε ≠ 1` in
-`V♭`, the countable intersection `⋂_{r ≥ 1} ((ξ_r).coeff 0)` equals `(ε - 1)` in `V♭`. -/
+/-- For a `p`-adically complete ring of integers `V` of a rank `≤ 1` valuation and any `ε : V♭`,
+the countable intersection `⋂_{r ≥ 1} ((ξ_r).coeff 0)` equals `(ε - 1)` in `V♭`. -/
 theorem iInf_span_coeff_zero_cyclotomicXiLevel_eq_span_sub
-    [IsAdicComplete (span {(p : V)}) V] {ε : PreTilt V p} (hε : ε ≠ 1) :
+    [IsAdicComplete (span {(p : V)}) V] (ε : PreTilt V p) :
     (⨅ (r : ℕ) (_ : 1 ≤ r), span {(cyclotomicXiLevel p ε r).coeff 0}) = span {ε - 1} := by
   let : IsDomain V := Function.Injective.isDomain (algebraMap V K) hv.hom_inj
   have := hv.isIntegrallyClosed
+  rcases eq_or_ne ε 1 with rfl | hε
+  · exact le_antisymm ((iInf₂_le 1 le_rfl).trans_eq (by simp))
+      (by simp only [sub_self, Ideal.span_singleton_zero, bot_le])
   refine le_antisymm ?_ (le_iInf fun r ↦ le_iInf fun _ ↦ span_singleton_le_span_singleton.mpr
     ⟨_, (cyclotomicXiLevel_coeff_zero_mul p ε r).symm⟩)
   intro w hw
@@ -204,7 +210,7 @@ theorem iInf_span_cyclotomicXiLevel_eq_span_cyclotomicMu
       (fun r ↦ cyclotomicXiLevel_coeff_zero_mem_nonZeroDivisors p
         (mem_nonZeroDivisors_iff_ne_zero.mpr (sub_ne_zero.mpr hε)) r.val) ?_
     simpa only [iInf_subtype', cyclotomicMu_coeff_zero] using
-      iInf_span_coeff_zero_cyclotomicXiLevel_eq_span_sub hv hε
+      iInf_span_coeff_zero_cyclotomicXiLevel_eq_span_sub hv ε
 
 /-- **Independence of `(μ)` from `(ξ)`.** Over a `p`-adically complete ring of integers `V` of a
 rank `≤ 1` valuation, if `cyclotomicXi p ε` and `cyclotomicXi p ε'` generate the same ideal of
@@ -347,6 +353,34 @@ theorem iInf_span_cyclotomicXiLevel_eq_span_cyclotomicMu_powerBoundedSubring
     (⨅ (r : ℕ) (_ : 1 ≤ r), span {cyclotomicXiLevel p ε r}) = span {cyclotomicMu p ε} :=
   iInf_span_cyclotomicXiLevel_eq_span_cyclotomicMu integers_powerBoundedSubring ε
 
+/-- **Independence of `(μ)` on `𝒪[C]` for a perfectoid ultrametric field `C`:** for any two
+compatible systems `ε, ε' ∈ 𝒪[C]♭` whose `p`-th roots `ζ = (ε ^ (1 / p))♯` and
+`ζ' = (ε' ^ (1 / p))♯` are primitive `p`-th roots of unity,
+`(cyclotomicMu p ε) = (cyclotomicMu p ε')` in `A_inf(𝒪[C]) = W(𝒪[C]♭)`. -/
+theorem span_cyclotomicMu_eq_of_isPrimitiveRoot_integer {C : Type*}
+    [NontriviallyNormedField C] [IsUltrametricDist C] [CompleteSpace C]
+    [TauCeti.Perfectoid.IsPerfectoidTateRing p C]
+    [Fact ¬IsUnit (p : 𝒪[C])] {ε ε' : PreTilt 𝒪[C] p}
+    (hζ : IsPrimitiveRoot (((_root_.frobeniusEquiv (PreTilt 𝒪[C] p) p).symm ε).untilt) p)
+    (hζ' : IsPrimitiveRoot (((_root_.frobeniusEquiv (PreTilt 𝒪[C] p) p).symm ε').untilt) p) :
+    span {cyclotomicMu p ε} = span {cyclotomicMu p ε'} :=
+  have := (isRingOfIntegralElements_integer C).isIntegralPerfectoid (p := p)
+  span_cyclotomicMu_eq_of_isPrimitiveRoot
+    (Valuation.integer.integers (NormedField.valuation (K := C))) hζ hζ'
+
+/-- Any two admissible choices of `ε` on `𝒪[C]` for a perfectoid ultrametric field `C` give
+associated elements `μ` in `W(𝒪[C]♭)`. -/
+theorem associated_cyclotomicMu_of_isPrimitiveRoot_integer {C : Type*}
+    [NontriviallyNormedField C] [IsUltrametricDist C] [CompleteSpace C]
+    [TauCeti.Perfectoid.IsPerfectoidTateRing p C]
+    [Fact ¬IsUnit (p : 𝒪[C])] {ε ε' : PreTilt 𝒪[C] p}
+    (hζ : IsPrimitiveRoot (((_root_.frobeniusEquiv (PreTilt 𝒪[C] p) p).symm ε).untilt) p)
+    (hζ' : IsPrimitiveRoot (((_root_.frobeniusEquiv (PreTilt 𝒪[C] p) p).symm ε').untilt) p) :
+    Associated (cyclotomicMu p ε) (cyclotomicMu p ε') :=
+  have := (isRingOfIntegralElements_integer C).isIntegralPerfectoid (p := p)
+  associated_cyclotomicMu_of_isPrimitiveRoot
+    (Valuation.integer.integers (NormedField.valuation (K := C))) hζ hζ'
+
 /-- **Independence of `(μ)` on `C°` for a perfectoid ultrametric field `C`:** for any two
 compatible systems `ε, ε' ∈ (C°)♭` whose `p`-th roots `ζ = (ε ^ (1 / p))♯` and
 `ζ' = (ε' ^ (1 / p))♯` are primitive `p`-th roots of unity,
@@ -361,6 +395,19 @@ theorem span_cyclotomicMu_eq_of_isPrimitiveRoot_powerBoundedSubring {C : Type*}
       (((_root_.frobeniusEquiv (PreTilt (powerBoundedSubring C) p) p).symm ε').untilt) p) :
     span {cyclotomicMu p ε} = span {cyclotomicMu p ε'} :=
   span_cyclotomicMu_eq_of_isPrimitiveRoot integers_powerBoundedSubring hζ hζ'
+
+/-- Any two admissible choices of `ε` on `C°` for a perfectoid ultrametric field `C` give
+associated elements `μ` in `W((C°)♭)`. -/
+theorem associated_cyclotomicMu_of_isPrimitiveRoot_powerBoundedSubring {C : Type*}
+    [NontriviallyNormedField C] [IsUltrametricDist C] [CompleteSpace C]
+    [TauCeti.Perfectoid.IsPerfectoidTateRing p C]
+    [Fact ¬IsUnit (p : powerBoundedSubring C)] {ε ε' : PreTilt (powerBoundedSubring C) p}
+    (hζ : IsPrimitiveRoot
+      (((_root_.frobeniusEquiv (PreTilt (powerBoundedSubring C) p) p).symm ε).untilt) p)
+    (hζ' : IsPrimitiveRoot
+      (((_root_.frobeniusEquiv (PreTilt (powerBoundedSubring C) p) p).symm ε').untilt) p) :
+    Associated (cyclotomicMu p ε) (cyclotomicMu p ε') :=
+  associated_cyclotomicMu_of_isPrimitiveRoot integers_powerBoundedSubring hζ hζ'
 
 end NormedField
 
