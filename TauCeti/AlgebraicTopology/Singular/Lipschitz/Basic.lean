@@ -12,6 +12,9 @@ public import Mathlib.Algebra.Category.ModuleCat.Colimits
 import Mathlib.AlgebraicTopology.SimplicialSet.Homology.Relative
 import TauCeti.AlgebraicTopology.SimplicialSet.TopAdj
 
+import Mathlib.AlgebraicTopology.SimplicialSet.Homology.HomologyZero
+import Mathlib.LinearAlgebra.Finsupp.LSum
+
 /-!
 # Native Lipschitz singular chains
 
@@ -36,7 +39,7 @@ universe u
 
 namespace TauCeti.TopCat
 
-open _root_.TopCat
+open _root_.TopCat TauCeti.Convexity.StdSimplex
 
 /-- The Lipschitz singular simplices form a simplicial subcomplex of the singular set. -/
 def lipschitzSingularSubcomplex (Y : Type u) [PseudoEMetricSpace Y] :
@@ -234,5 +237,76 @@ theorem isCompact_lipschitzSingularChainSupport {n : ℕ}
   unfold lipschitzSingularChainSupport
   exact (lipschitzSingularChainCoefficients c).support.finite_toSet.isCompact_biUnion
     fun σ _ ↦ isCompact_range ((of Y).toSSetObjEquiv _ σ.val).continuous
+
+/-- The constant Lipschitz zero-simplex at a point. -/
+def lipschitzPointSimplex (y : Y) : LipschitzSingularSimplex Y 0 :=
+  let X := _root_.TopCat.of Y
+  let f : C(StdSimplex ℝ (Fin 1), Y) := ContinuousMap.const _ y
+  let σ := (X.toSSetObjEquiv (.op ⦋0⦌)).symm f
+  ⟨σ, by
+    rw [mem_lipschitzSingularSubcomplex_iff, Equiv.apply_symm_apply]
+    exact lipschitzWeights_iff.2 ⟨0, lipschitzWithWeights_iff.2 fun _ _ ↦ by simp [f]⟩⟩
+
+/-- The native zero-chain with coefficient one at the given point. -/
+def lipschitzPointChain (y : Y) : (lipschitzSingularChainComplex Y).X 0 :=
+  (lipschitzSingularSubcomplex Y).toSSet.ιChainComplex
+    (R := ModuleCat.of ℤ (ULift.{u} ℤ)) (lipschitzPointSimplex y) (ULift.up 1)
+
+/-- The point chain is the unit generator at the point simplex. -/
+theorem lipschitzPointChain_def (y : Y) :
+    lipschitzPointChain y = (lipschitzSingularSubcomplex Y).toSSet.ιChainComplex
+      (R := ModuleCat.of ℤ (ULift.{u} ℤ)) (lipschitzPointSimplex y) (ULift.up 1) := (rfl)
+
+/-- Total coefficient of a Lipschitz zero-chain. -/
+def lipschitzZeroChainAugmentation : (lipschitzSingularChainComplex Y).X 0 →ₗ[ℤ] ℤ :=
+  (Finsupp.lsum ℤ (fun _ ↦ LinearMap.id)).comp lipschitzSingularChainCoefficients.toLinearMap
+
+/-- The augmentation of a generator is its coefficient. -/
+@[simp] theorem lipschitzZeroChainAugmentation_ι (σ : LipschitzSingularSimplex Y 0) (a : ℤ) :
+    lipschitzZeroChainAugmentation ((lipschitzSingularSubcomplex Y).toSSet.ιChainComplex
+      (R := ModuleCat.of ℤ (ULift.{u} ℤ)) σ (ULift.up a)) = a := by
+  rw [lipschitzZeroChainAugmentation, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    lipschitzSingularChainCoefficients_ι, Finsupp.lsum_single, LinearMap.id_apply]
+
+/-- The augmentation is the sum of the coefficients of the chain. -/
+theorem lipschitzZeroChainAugmentation_apply (c : (lipschitzSingularChainComplex Y).X 0) :
+    lipschitzZeroChainAugmentation c =
+      (lipschitzSingularChainCoefficients c).sum (fun _ a ↦ a) := by
+  rw [lipschitzZeroChainAugmentation, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    Finsupp.lsum_apply]
+  rfl
+
+/-- The total coefficient of a point chain is one. -/
+@[simp] theorem lipschitzZeroChainAugmentation_lipschitzPointChain (y : Y) :
+    lipschitzZeroChainAugmentation (lipschitzPointChain y) = 1 := by
+  unfold lipschitzPointChain
+  exact lipschitzZeroChainAugmentation_ι _ _
+
+/-- Every degree-one boundary has total coefficient zero. -/
+theorem lipschitzZeroChainAugmentation_boundary (c : (lipschitzSingularChainComplex Y).X 1) :
+    lipschitzZeroChainAugmentation ((lipschitzSingularChainComplex Y).d 1 0 c) = 0 := by
+  let L := (lipschitzSingularSubcomplex Y).toSSet
+  let R := ModuleCat.of ℤ (ULift.{u} ℤ)
+  let ε : (L.chainComplex R).X 0 ⟶ R :=
+    ModuleCat.ofHom (ULift.moduleEquiv.symm.toLinearMap.comp lipschitzZeroChainAugmentation)
+  have hε (σ : L _⦋0⦌) : L.ιChainComplex (R := R) σ ≫ ε = 𝟙 R := by
+    ext a
+    cases a with
+    | up a =>
+      -- The target coefficient object is lifted, so extensionality reads its integer component.
+      change lipschitzZeroChainAugmentation (L.ιChainComplex (R := R) σ (ULift.up a)) = a
+      exact lipschitzZeroChainAugmentation_ι _ _
+  let ε₀ : (∐ (fun _ : SSet.π₀ L ↦ R)) ⟶ R := Limits.Sigma.desc (fun _ ↦ 𝟙 R)
+  have hcomp : ε = SSet.π₀.fromChainComplexXZero L R ≫ ε₀ := by
+    apply SSet.chainComplex_hom_ext
+    intro σ
+    rw [hε, SSet.π₀.comp_fromChainComplexXZero_assoc]
+    simp [ε₀]
+  have h : (L.chainComplex R).d 1 0 ≫ ε = 0 := by
+    rw [hcomp, ← Category.assoc, SSet.π₀.d_fromChainComplexXZero, Limits.zero_comp]
+  have he := congrArg (fun k ↦ (k c).down) h
+  rw [ConcreteCategory.comp_apply] at he
+  -- Applying the lifted augmentation and reading its integer component gives the original map.
+  exact he
 
 end TauCeti.TopCat

@@ -54,6 +54,19 @@ variable {Y Z : Type u} [EMetricSpace Y] [MeasurableSpace Y] [BorelSpace Y]
 def lipschitzChainFillingVolume (c : (lipschitzSingularChainComplex Y).X n) : ℝ≥0∞ :=
   ⨅ b : lipschitzChainFillings c, lipschitzSingularChainMass b.val
 
+/-- Filling volume is the infimum indexed by chains with the prescribed boundary. -/
+theorem lipschitzChainFillingVolume_def (c : (lipschitzSingularChainComplex Y).X n) :
+    lipschitzChainFillingVolume c =
+      ⨅ b : lipschitzChainFillings c, lipschitzSingularChainMass b.val := (rfl)
+
+/-- A lower bound on filling volume is a lower bound on the mass of every filling. -/
+theorem le_lipschitzChainFillingVolume_iff {a : ℝ≥0∞}
+    {c : (lipschitzSingularChainComplex Y).X n} :
+    a ≤ lipschitzChainFillingVolume c ↔
+      ∀ b ∈ lipschitzChainFillings c, a ≤ lipschitzSingularChainMass b := by
+  rw [lipschitzChainFillingVolume_def, le_iInf_iff]
+  exact ⟨fun h b hb ↦ h ⟨b, hb⟩, fun h b ↦ h b.val b.property⟩
+
 /-- Every filling gives an upper bound on filling volume. -/
 theorem lipschitzChainFillingVolume_le {c : (lipschitzSingularChainComplex Y).X n}
     {b : (lipschitzSingularChainComplex Y).X (n + 1)}
@@ -102,12 +115,13 @@ theorem lipschitzChainFillingVolume_add_le
 
 /-- Lipschitz pushforward increases filling volume by at most the Lipschitz factor to
 the filling degree. At Lipschitz constant zero this estimate assumes the source chain bounds. -/
-theorem lipschitzChainFillingVolume_map_le {K : ℝ≥0} {g : Y → Z} (hg : LipschitzWith K g)
-    (c : (lipschitzSingularChainComplex Y).X n)
+theorem _root_.LipschitzWith.lipschitzChainFillingVolume_map_le {K : ℝ≥0} {g : Y → Z}
+    (hg : LipschitzWith K g) (c : (lipschitzSingularChainComplex Y).X n)
     (hK : 0 < K ∨ (lipschitzChainFillings c).Nonempty) :
     lipschitzChainFillingVolume ((hg.lipschitzSingularChainMap).f n c) ≤
       (K : ℝ≥0∞) ^ (n + 1) * lipschitzChainFillingVolume c := by
   let C : ℝ≥0∞ := (K : ℝ≥0∞) ^ (n + 1)
+  -- Name the power of the Lipschitz constant for the extended-real infimum law.
   change _ ≤ C * lipschitzChainFillingVolume c
   unfold lipschitzChainFillingVolume
   have hfin : C ≠ ⊤ := (ENNReal.pow_lt_top ENNReal.coe_lt_top).ne
