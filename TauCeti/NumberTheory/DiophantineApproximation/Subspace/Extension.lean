@@ -208,8 +208,8 @@ forms `L v` with their coefficients extended from `F` to `E` and then conjugated
 `E / K` is Galois, at the places of `E` above a place `v` of `K` over which `w v` and its
 extension `w' v` lie, it measures the points of `K` as `w v` measures `L v`
 (`NumberField.InfinitePlace.apply_conjSystem`,
-`NumberField.FinitePlace.relativeAbsValue_conjSystem`), and it is linearly independent when `L v`
-is (`NumberField.InfinitePlace.linearIndependent_conjSystem_iff`,
+`NumberField.FinitePlace.relativeAbsValue_conjSystem`). At every place above `v` it is linearly
+independent exactly when `L v` is (`NumberField.InfinitePlace.linearIndependent_conjSystem_iff`,
 `NumberField.FinitePlace.linearIndependent_conjSystem_iff`). -/
 noncomputable def conjSystem [Finite ι] (w' : AbsoluteValue K ℝ → AbsoluteValue E ℝ)
     (L : AbsoluteValue K ℝ → κ → Dual F (ι → F)) (u : AbsoluteValue E ℝ) (i : κ) :
@@ -290,12 +290,12 @@ theorem _root_.NumberField.InfinitePlace.linearIndependent_conjSystem_iff
     LinearIndependent E (conjSystem w' L W.val) ↔ LinearIndependent F (L v.val) := by
   rw [AbsoluteValue.linearIndependent_conjSystem_iff, W.conjPair_fst v]
 
-/-- At a finite place of `E` above `v`, with `w' v` lying over `v`, the conjugate system is
-linearly independent exactly when the forms `L v` are. -/
-theorem _root_.NumberField.FinitePlace.linearIndependent_conjSystem_iff [IsGalois K E]
-    (W : FinitePlace E) (v : FinitePlace K) [W.LiesOver v] [(w' v.val).LiesOver v.val] :
+/-- At a finite place of `E` above `v`, the conjugate system is linearly independent exactly
+when the forms `L v` are. -/
+theorem _root_.NumberField.FinitePlace.linearIndependent_conjSystem_iff
+    (W : FinitePlace E) (v : FinitePlace K) [W.LiesOver v] :
     LinearIndependent E (conjSystem w' L W.val) ↔ LinearIndependent F (L v.val) := by
-  rw [AbsoluteValue.linearIndependent_conjSystem_iff, (conjPair_finitePlace W v inferInstance).1]
+  rw [AbsoluteValue.linearIndependent_conjSystem_iff, W.conjPair_fst v]
 
 end
 
