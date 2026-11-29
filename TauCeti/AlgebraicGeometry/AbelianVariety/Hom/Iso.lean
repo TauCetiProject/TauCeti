@@ -121,6 +121,20 @@ lemma dim_eq_of_iso {A B : AbelianVariety K} (e : A ≅ B) :
     A.dim = B.dim :=
   (isoToScheme e).hom.homeomorph.isHomeomorph.topologicalKrullDim_eq
 
+/-- A homomorphism of abelian varieties is an isomorphism if its underlying scheme map is one. -/
+lemma isIso_of_isIso_toSchemeHom {A B : AbelianVariety K} (f : A ⟶ B)
+    [IsIso (Hom.toSchemeHom f)] : IsIso f := by
+  have : IsIso ((Over.forget (Spec (.of K))).map (Hom.toOverHom f)) := by
+    rw [Over.forget_map]
+    exact ‹IsIso (Hom.toSchemeHom f)›
+  have : IsIso (Hom.toOverFunctor.map f) :=
+    isIso_of_reflects_iso (Hom.toOverHom f) (Over.forget (Spec (.of K)))
+  have : (Hom.toOverFunctor (K := K)).ReflectsIsomorphisms := by
+    unfold Hom.toOverFunctor CommGrp.forget Grp.forget
+    exact reflectsIsomorphisms_comp
+      (inducedFunctor (fun A : AbelianVariety K ↦ CommGrp.mk A.toOver)) _
+  exact isIso_of_reflects_iso f Hom.toOverFunctor
+
 end
 
 end AbelianVariety
