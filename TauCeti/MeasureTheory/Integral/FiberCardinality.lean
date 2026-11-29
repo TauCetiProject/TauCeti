@@ -15,7 +15,7 @@ import Mathlib.Topology.Separation.CountableSeparatingOn
 import TauCeti.Topology.MetricSpace.PiNat
 
 /-!
-# Measurable multiplicities for locally compact sources
+# Integrated fiber cardinality
 
 For a continuous map `f : X → Y` from a locally compact, second-countable
 `T₀` space to a Hausdorff measurable space with measurable open sets, the function
@@ -25,6 +25,11 @@ If a continuous map `g : Y → Z` into another such target satisfies
 `ν (g '' s) ≤ C * μ s` on every σ-compact set `s`, the integrated fiber
 cardinality of `g ∘ f` against `ν` is at most `C` times that of `f` against
 `μ`. This compares volumes counted with multiplicity under postcomposition.
+
+For an arbitrary map `f : X → Y` into a measurable space, with no topology on either side,
+integrated fiber cardinality is additive over a finite family of sets whose pairwise overlaps
+have null image, provided the individual multiplicities are almost-everywhere measurable.
+This gives additivity of volume under subdivision.
 -/
 
 public section
@@ -214,14 +219,14 @@ theorem Measure.lintegral_toENNReal_encard_fiber_iUnion {ι X Y : Type*} [Fintyp
   apply lintegral_congr_ae
   have hae : ∀ᵐ y ∂μ, ∀ i j, i ≠ j → y ∉ f '' (s i ∩ s j) := by
     simp only [ae_all_iff]
-    intro i j hij
-    simpa only [ae_iff, not_not, ofPred_mem_eq] using hnull i j hij
+    exact fun i j hij ↦ measure_eq_zero_iff_ae_notMem.1 (hnull i j hij)
   filter_upwards [hae] with y hy
   have hp : Pairwise (fun i j ↦ Disjoint (s i ∩ f ⁻¹' {y}) (s j ∩ f ⁻¹' {y})) := by
     intro i j hij
     refine disjoint_left.mpr fun x hi hj ↦ hy i j hij ?_
     exact ⟨x, ⟨hi.1, hj.1⟩, mem_singleton_iff.mp hi.2⟩
   rw [iUnion_inter, Set.encard_iUnion_of_finite hp, finsum_eq_sum_of_fintype]
+  rw [← ENat.toENNRealRingHom_apply]
   exact _root_.map_sum ENat.toENNRealRingHom _ _
 
 end MeasureTheory
