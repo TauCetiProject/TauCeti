@@ -16,10 +16,10 @@ import Mathlib.Topology.Separation.CountableSeparatingOn
 # Measurable multiplicities for locally compact sources
 
 Finite partitions by the initial segments of a countable family of closed sets
-give a monotone approximation to the cardinality of each fibre. Every cell has
+give a monotone approximation to the cardinality of each fiber. Every cell has
 σ-compact image under a continuous map, so the approximations are measurable.
-This supports the volume with multiplicity of Lipschitz simplices in
-GeometricCurrents §G3a.
+If image measure satisfies a uniform bound, integration of the cardinality against
+the target measure gives a corresponding bound on volume counted with multiplicity.
 -/
 
 public section
@@ -40,7 +40,7 @@ private theorem membershipCode_eq_iff (S : ℕ → Set X) {n : ℕ} {x y : X} :
     membershipCode S n x = membershipCode S n y ↔ ∀ i : Fin n, x ∈ S i ↔ y ∈ S i := by
   simp only [membershipCode, funext_iff, decide_eq_decide]
 
-private theorem isSigmaCompact_membershipCode_fibre [TopologicalSpace X]
+private theorem isSigmaCompact_membershipCode_fiber [TopologicalSpace X]
     [LocallyCompactSpace X] [SecondCountableTopology X]
     (S : ℕ → Set X) (hS : ∀ i, IsClosed (S i)) (n : ℕ) (b : Fin n → Bool) :
     IsSigmaCompact (membershipCode S n ⁻¹' {b}) := by
@@ -65,6 +65,8 @@ private theorem monotone_encard_image_membershipCode (S : ℕ → Set X) (s : Se
     Monotone (fun n ↦ (membershipCode S n '' s).encard) := by
   intro m n hmn
   let r : (Fin n → Bool) → (Fin m → Bool) := fun b i ↦ b (Fin.castLE hmn i)
+  -- The monotonicity predicate applies the indexed function to m and n. Reduce
+  -- those applications so rewriting can see the images of the two codes.
   change (membershipCode S m '' s).encard ≤ (membershipCode S n '' s).encard
   have hr : r ∘ membershipCode S n = membershipCode S m := rfl
   rw [← hr, image_comp]
@@ -112,17 +114,17 @@ private theorem toENNReal_encard_image_membershipCode_eq_sum
   rw [he, encard_coe_eq_coe_finsetCard, ENat.toENNReal_coe]
   simp only [Finset.natCast_card_filter, indicator, Pi.one_apply]
 
-private theorem measurableSet_image_membershipCode_fibre [TopologicalSpace X]
+private theorem measurableSet_image_membershipCode_fiber [TopologicalSpace X]
     [LocallyCompactSpace X] [SecondCountableTopology X]
     [TopologicalSpace Y] [T2Space Y] [MeasurableSpace Y] [OpensMeasurableSpace Y]
     (S : ℕ → Set X) (hS : ∀ i, IsClosed (S i)) {f : X → Y} (hf : Continuous f)
     (n : ℕ) (b : Fin n → Bool) :
     MeasurableSet (f '' (membershipCode S n ⁻¹' {b})) := by
-  obtain ⟨K, hK, hcov⟩ := (isSigmaCompact_membershipCode_fibre S hS n b).image hf
+  obtain ⟨K, hK, hcov⟩ := (isSigmaCompact_membershipCode_fiber S hS n b).image hf
   rw [← hcov]
   exact MeasurableSet.iUnion fun k ↦ (hK k).measurableSet
 
-private theorem lintegral_toENNReal_encard_fibre_eq_iSup [TopologicalSpace X]
+private theorem lintegral_toENNReal_encard_fiber_eq_iSup [TopologicalSpace X]
     [LocallyCompactSpace X] [SecondCountableTopology X]
     [TopologicalSpace Y] [T2Space Y] [MeasurableSpace Y] [OpensMeasurableSpace Y]
     (S : ℕ → Set X) (hS : ∀ i, IsClosed (S i))
@@ -130,7 +132,7 @@ private theorem lintegral_toENNReal_encard_fibre_eq_iSup [TopologicalSpace X]
     {f : X → Y} (hf : Continuous f) (μ : Measure Y) :
     (∫⁻ y, ((f ⁻¹' {y}).encard : ℝ≥0∞) ∂μ) =
       ⨆ n, ∑ b : Fin n → Bool, μ (f '' (membershipCode S n ⁻¹' {b})) := by
-  have hmeas n b := measurableSet_image_membershipCode_fibre S hS hf n b
+  have hmeas n b := measurableSet_image_membershipCode_fiber S hS hf n b
   have hm n : Measurable (fun y ↦ ((membershipCode S n '' (f ⁻¹' {y})).encard : ℝ≥0∞)) := by
     simp_rw [toENNReal_encard_image_membershipCode_eq_sum]
     exact Finset.measurable_sum _ fun b _ ↦ measurable_const.indicator (hmeas n b)
@@ -150,9 +152,9 @@ private theorem lintegral_toENNReal_encard_fibre_eq_iSup [TopologicalSpace X]
 
 end Codes
 
-/-- The extended cardinality of a fibre of a continuous map from a locally compact second-countable
+/-- The extended cardinality of a fiber of a continuous map from a locally compact second-countable
 Kolmogorov space is measurable, as a function with values in the extended nonnegative reals. -/
-theorem _root_.Continuous.measurable_toENNReal_encard_fibre {X Y : Type*} [TopologicalSpace X]
+theorem _root_.Continuous.measurable_toENNReal_encard_fiber {X Y : Type*} [TopologicalSpace X]
     [LocallyCompactSpace X] [T0Space X] [SecondCountableTopology X]
     [TopologicalSpace Y] [T2Space Y] [MeasurableSpace Y] [OpensMeasurableSpace Y]
     {f : X → Y} (hf : Continuous f) :
@@ -166,12 +168,12 @@ theorem _root_.Continuous.measurable_toENNReal_encard_fibre {X Y : Type*} [Topol
   apply Measurable.iSup
   intro n
   refine Finset.measurable_sum _ fun b _ ↦ measurable_const.indicator ?_
-  exact measurableSet_image_membershipCode_fibre S hS hf n b
+  exact measurableSet_image_membershipCode_fiber S hS hf n b
 
 /-- If a continuous map increases the measure of every σ-compact set by at most a common
-factor, it increases the integrated fibre cardinality by at most that factor when
+factor, it increases the integrated fiber cardinality by at most that factor when
 postcomposed with a continuous map from a locally compact second-countable Kolmogorov space. -/
-theorem _root_.Continuous.lintegral_toENNReal_encard_fibre_comp_le {X Y Z : Type*}
+theorem _root_.Continuous.lintegral_toENNReal_encard_fiber_comp_le {X Y Z : Type*}
     [TopologicalSpace X] [LocallyCompactSpace X] [T0Space X] [SecondCountableTopology X]
     [TopologicalSpace Y] [T2Space Y] [MeasurableSpace Y] [OpensMeasurableSpace Y]
     [TopologicalSpace Z] [T2Space Z] [MeasurableSpace Z] [OpensMeasurableSpace Z]
@@ -182,16 +184,16 @@ theorem _root_.Continuous.lintegral_toENNReal_encard_fibre_comp_le {X Y Z : Type
       C * (∫⁻ y, ((f ⁻¹' {y}).encard : ℝ≥0∞) ∂μ) := by
   obtain ⟨S, hS, hsep⟩ := exists_seq_separating X isClosed_empty univ
   have hsep' (x y : X) := hsep x (mem_univ x) y (mem_univ y)
-  rw [lintegral_toENNReal_encard_fibre_eq_iSup S hS hsep' (hg.comp hf) ν,
-    lintegral_toENNReal_encard_fibre_eq_iSup S hS hsep' hf μ, ENNReal.mul_iSup]
+  rw [lintegral_toENNReal_encard_fiber_eq_iSup S hS hsep' (hg.comp hf) ν,
+    lintegral_toENNReal_encard_fiber_eq_iSup S hS hsep' hf μ, ENNReal.mul_iSup]
   refine iSup_mono fun n ↦ ?_
   rw [Finset.mul_sum]
   refine Finset.sum_le_sum fun b _ ↦ ?_
   rw [image_comp]
-  exact h _ ((isSigmaCompact_membershipCode_fibre S hS n b).image hf)
+  exact h _ ((isSigmaCompact_membershipCode_fiber S hS n b).image hf)
 
-/-- The identity has one point in each fibre, so the integrated multiplicity is the total mass. -/
-theorem lintegral_toENNReal_encard_fibre_id {X : Type*} [MeasurableSpace X] (μ : Measure X) :
+/-- The identity has one point in each fiber, so the integrated multiplicity is the total mass. -/
+theorem lintegral_toENNReal_encard_fiber_id {X : Type*} [MeasurableSpace X] (μ : Measure X) :
     (∫⁻ y, (((id : X → X) ⁻¹' {y}).encard : ℝ≥0∞) ∂μ) = μ univ := by
   simp
 
