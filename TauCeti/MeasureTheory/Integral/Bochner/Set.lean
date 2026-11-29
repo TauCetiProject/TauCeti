@@ -61,6 +61,7 @@ their `L¹` distance.
 * `TauCeti.integral_eq_setIntegral_of_ae_eq_indicator`: if `f₀` is almost everywhere the zero
   extension `1_s f` and `Φ x 0 = 0`, then `∫ Φ x (f₀ x) = ∫_s Φ x (f x)`.
 * `TauCeti.integral_indicator_one_smul`: for measurable `s`, `∫ 1_s • f = ∫_s f`.
+  `TauCeti.integral_indicatorConstLp_one_smul` is the same for the `Lᵖ` class `𝟙_s`.
 * `TauCeti.integral_mul_eq_setIntegral_sub_mul`: if `h` vanishes off `B` and has integral zero,
   then `∫ h φ = ∫_B (φ - c) h` for every constant `c`.
 * `TauCeti.setIntegral_le_setIntegral_add_setIntegral`: if nonnegative `f` and `g` agree off a
@@ -309,13 +310,26 @@ theorem integral_eq_setIntegral_of_ae_eq_indicator {X E G : Type*} [MeasurableSp
   refine integral_congr_ae (h.mono fun x hx => ?_)
   by_cases hx' : x ∈ s <;> simp [hx, hx', hΦ]
 
-/-- Integrating against the indicator of a measurable set is integrating over that set:
-`∫ 1_s • f = ∫_s f`. -/
-theorem integral_indicator_one_smul {α E : Type*} [MeasurableSpace α] [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {μ : Measure α} {f : α → E} {s : Set α} (hs : MeasurableSet s) :
-    ∫ x, s.indicator (fun _ ↦ (1 : ℝ)) x • f x ∂μ = ∫ x in s, f x ∂μ := by
+/-- Integrating against the indicator of a measurable set, with values in any scalars acting on
+the target, is integrating over that set: `∫ 1_s • f = ∫_s f`. -/
+theorem integral_indicator_one_smul {α 𝕜 E : Type*} [MeasurableSpace α] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [MonoidWithZero 𝕜] [MulActionWithZero 𝕜 E] {μ : Measure α} {f : α → E}
+    {s : Set α} (hs : MeasurableSet s) :
+    ∫ x, s.indicator (fun _ ↦ (1 : 𝕜)) x • f x ∂μ = ∫ x in s, f x ∂μ := by
   simp_rw [← indicator_smul_apply_left, one_smul]
   exact integral_indicator hs
+
+/-- Integrating against the `Lᵖ` indicator class of a measurable set of finite measure is
+integrating over that set: `∫ 𝟙_s • f = ∫_s f`. -/
+theorem integral_indicatorConstLp_one_smul {α 𝕜 E : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedRing 𝕜] [Module 𝕜 E] {μ : Measure α}
+    {p : ℝ≥0∞} {f : α → E} {s : Set α} (hs : MeasurableSet s) (hμs : μ s ≠ ∞) :
+    ∫ x, indicatorConstLp p hs hμs (1 : 𝕜) x • f x ∂μ = ∫ x in s, f x ∂μ := by
+  rw [← integral_indicator_one_smul (𝕜 := 𝕜) hs]
+  refine integral_congr_ae ?_
+  filter_upwards [indicatorConstLp_coeFn (p := p) (hs := hs) (hμs := hμs) (c := (1 : 𝕜))]
+    with x hx
+  rw [hx]
 
 /-- If `h` vanishes off `B` and has integral zero, its pairing with `φ` only sees `φ - c` on `B`,
 for any constant `c`: `∫ h φ = ∫_B (φ - c) h`. -/

@@ -25,8 +25,9 @@ version of Mathlib's `MeasureTheory.eLpNorm_restrict_eq_of_support_subset`. For 
 this says that restricting an element of `Lᵖ(μ|t)` vanishing off `s ⊆ t` to `Lᵖ(μ|s)` preserves
 its norm (`MeasureTheory.Lp.norm_eq_norm_of_ae_eq_restrict`).
 
-The `L¹` seminorm is additive on functions with disjoint supports
-(`TauCeti.eLpNorm_one_add_of_disjoint`).
+The `L¹` seminorm is additive on functions whose supports are almost everywhere disjoint
+(`MeasureTheory.AEDisjoint.eLpNorm_one_add`), in particular on functions with disjoint supports
+(`Disjoint.eLpNorm_one_add`).
 -/
 
 public section
@@ -86,15 +87,22 @@ theorem Lp.norm_eq_norm_of_ae_eq_restrict {s t : Set α} {p : ℝ≥0∞} (hst :
   rw [Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae hgf, ← Measure.restrict_restrict_of_subset hst,
     eLpNorm_restrict_eq_of_ae_compl_eq_zero hs hf]
 
-/-- The `L¹` seminorm is additive on functions with disjoint supports. -/
-theorem _root_.TauCeti.eLpNorm_one_add_of_disjoint {f g : α → F}
-    (h : Disjoint (Function.support f) (Function.support g)) (hf : AEStronglyMeasurable f μ)
+/-- The `L¹` seminorm is additive on functions whose supports are almost everywhere disjoint. -/
+theorem AEDisjoint.eLpNorm_one_add {E : Type*} [SeminormedAddCommGroup E] {f g : α → E}
+    (h : AEDisjoint μ (Function.support f) (Function.support g)) (hf : AEStronglyMeasurable f μ)
     (hg : AEStronglyMeasurable g μ) : eLpNorm (f + g) 1 μ = eLpNorm f 1 μ + eLpNorm g 1 μ := by
   rw [eLpNorm_one_eq_lintegral_eNorm (hf.add hg), eLpNorm_one_eq_lintegral_eNorm hf,
     eLpNorm_one_eq_lintegral_eNorm hg, ← lintegral_add_left' hf.eNorm]
-  refine lintegral_congr fun x ↦ ?_
-  by_cases hx : f x = 0
-  · simp [hx]
-  · simp [Function.notMem_support.1 (Set.disjoint_left.1 h (Function.mem_support.2 hx))]
+  refine lintegral_congr_ae ?_
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1 h] with x hx
+  by_cases hfx : f x = 0
+  · simp [hfx]
+  · simp [Function.notMem_support.1 fun hgx ↦ hx ⟨Function.mem_support.2 hfx, hgx⟩]
+
+/-- The `L¹` seminorm is additive on functions with disjoint supports. -/
+theorem _root_.Disjoint.eLpNorm_one_add {E : Type*} [SeminormedAddCommGroup E] {f g : α → E}
+    (h : Disjoint (Function.support f) (Function.support g)) (hf : AEStronglyMeasurable f μ)
+    (hg : AEStronglyMeasurable g μ) : eLpNorm (f + g) 1 μ = eLpNorm f 1 μ + eLpNorm g 1 μ :=
+  h.aedisjoint.eLpNorm_one_add hf hg
 
 end MeasureTheory

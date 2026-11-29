@@ -10,8 +10,7 @@ public import Mathlib.MeasureTheory.VectorMeasure.WithDensityVec
 import Mathlib.MeasureTheory.VectorMeasure.AddContent
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
-import TauCeti.MeasureTheory.VectorMeasure.Integral
-import TauCeti.MeasureTheory.VectorMeasure.Operations
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.VectorMeasure.WithDensity
 
 /-!
@@ -44,13 +43,25 @@ densities of dominated vector measures, which is the Radon–Nikodým property o
   scalar `L¹(μ)`, of norm at most `C` (`MeasureTheory.VectorMeasure.norm_integralL1CLM_le`). By
   `MeasureTheory.VectorMeasure.integralL1CLM_apply` it is Mathlib's integral against `m`, and by
   `MeasureTheory.VectorMeasure.eq_integralL1CLM_iff` it is the only operator sending `𝟙_s` to
-  `m s`; it is additive, homogeneous and natural in `m`.
+  `m s` for every measurable set `s` of finite `μ`-measure; it is additive, homogeneous and natural
+  in `m`.
 * `MeasureTheory.VectorMeasure.toVectorMeasure_integralL1CLM` and
   `ContinuousLinearMap.integralL1CLM_toVectorMeasure`: the two constructions are inverse.
 * `ContinuousLinearMap.ae_eNorm_le_of_toVectorMeasure_eq_withDensityᵥ`: an integrable density of
   `m_T` is essentially bounded by `‖T‖`.
 * `ContinuousLinearMap.toVectorMeasure_eq_withDensityᵥ_iff`: an integrable `f` is a density of
   `m_T` if and only if `T φ = ∫ φ • f` for every `φ ∈ L¹(μ)`.
+
+## Provenance
+
+The forward construction `ContinuousLinearMap.toVectorMeasure`, its basic API and the helper lemmas
+it uses (the indicator bound `ContinuousLinearMap.eNorm_apply_indicatorConstLp_le`, the extension
+principle `ContinuousLinearMap.ext_indicatorConstLp`, the disjoint-support additivity
+`Disjoint.eLpNorm_one_add` and the domination
+`MeasureTheory.VectorMeasure.dominatedFinMeasAdditive_transpose_of_variation_le`) are adapted from
+the Lean formalization in the closed pull request
+[TauCetiProject/TauCeti#46804](https://github.com/TauCetiProject/TauCeti/pull/46804), written by
+another Tau Ceti contributor.
 
 ## References
 
@@ -180,6 +191,7 @@ theorem toVectorMeasure_injective :
     apply_indicatorConstLp_eq_smul_toVectorMeasure, h]
 
 /-- The vector measure of `T` determines `T`. -/
+@[simp]
 theorem toVectorMeasure_inj {T' : Lp 𝕜 1 μ →L[𝕜] X} :
     T.toVectorMeasure = T'.toVectorMeasure ↔ T = T' :=
   toVectorMeasure_injective.eq_iff
@@ -209,7 +221,7 @@ theorem opNNNorm_le_iff_variation_toVectorMeasure_le {C : ℝ≥0} :
   · intro f g hf hg hfg hTf hTg
     have hadd : ‖hf.toLp f + hg.toLp g‖ₑ = ‖hf.toLp f‖ₑ + ‖hg.toLp g‖ₑ := by
       rw [← MemLp.toLp_add, Lp.eNorm_toLp, Lp.eNorm_toLp, Lp.eNorm_toLp,
-        TauCeti.eLpNorm_one_add_of_disjoint hfg hf.aestronglyMeasurable hg.aestronglyMeasurable]
+        hfg.eLpNorm_one_add hf.aestronglyMeasurable hg.aestronglyMeasurable]
     rw [map_add, hadd, mul_add]
     exact (eNorm_add_le _ _).trans (add_le_add hTf hTg)
 
@@ -229,7 +241,8 @@ variable (𝕜) in
 `|m| ≤ C μ`. It is the extension to `L¹(μ)` of `c 𝟙_s ↦ c • m s`; its values do not depend on the
 bound `C` (`MeasureTheory.VectorMeasure.integralL1CLM_apply`). -/
 def integralL1CLM (hm : m.variation ≤ C • μ) : Lp 𝕜 1 μ →L[𝕜] X :=
-  L1.setToL1' 𝕜 (m.dominatedFinMeasAdditive_transpose_lsmul hm) fun c s x ↦ by
+  L1.setToL1' 𝕜 (m.dominatedFinMeasAdditive_transpose_of_variation_le
+      (ContinuousLinearMap.lsmul ℝ 𝕜) hm) fun c s x ↦ by
     simp only [transpose_lsmul_apply, smul_eq_mul, mul_smul]
 
 variable {m}
@@ -309,21 +322,14 @@ theorem integralL1CLM_mapRangeL {Y : Type*} [NormedAddCommGroup Y] [NormedSpace 
     (mapRangeL L m).integralL1CLM 𝕜 hLm = L ∘L m.integralL1CLM 𝕜 hm :=
   ((eq_integralL1CLM_iff hLm).2 fun s hs hμs ↦ by simp [mapRangeL_apply]).symm
 
-end IntegralL1CLM
-
-section Field
-
-variable [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedSpace ℝ X] [NormedSpace 𝕜 X]
-  [IsScalarTower ℝ 𝕜 X] [CompleteSpace X] {m : VectorMeasure S X} {C C' : ℝ≥0}
-
 /-- Integration against a scalar multiple of a vector measure is the scalar multiple of the
 integral. -/
-theorem integralL1CLM_smul (c : 𝕜) (hm : m.variation ≤ C • μ)
+theorem integralL1CLM_smul [SMulCommClass 𝕜 𝕜 X] (c : 𝕜) {C' : ℝ≥0} (hm : m.variation ≤ C • μ)
     (hcm : (c • m).variation ≤ C' • μ) :
     (c • m).integralL1CLM 𝕜 hcm = c • m.integralL1CLM 𝕜 hm :=
   ((eq_integralL1CLM_iff hcm).2 fun s hs hμs ↦ by simp).symm
 
-end Field
+end IntegralL1CLM
 
 section NontriviallyNormedField
 
@@ -378,24 +384,11 @@ variable [SMulCommClass ℝ 𝕜 X]
 represents `T`, that is, `T φ = ∫ φ • f` for every `φ ∈ L¹(μ)`. -/
 theorem toVectorMeasure_eq_withDensityᵥ_iff {f : S → X} (hf : Integrable f μ) :
     T.toVectorMeasure = μ.withDensityᵥ f ↔ ∀ φ : Lp 𝕜 1 μ, T φ = ∫ x, φ x • f x ∂μ := by
-  -- The integral `∫ φ • g` of an indicator class `φ = 𝟙_s` against any `g` is `∫_s g`.
-  have hind (g : S → X) {s : Set S} (hs : MeasurableSet s) :
-      ∫ x, (indicatorConstLp 1 hs (measure_ne_top μ s) (1 : 𝕜) : S → 𝕜) x • g x ∂μ =
-        ∫ x in s, g x ∂μ := by
-    rw [← integral_indicator hs]
-    refine integral_congr_ae ?_
-    filter_upwards [indicatorConstLp_coeFn (p := 1) (hs := hs) (hμs := measure_ne_top μ s)
-      (c := (1 : 𝕜))] with x hx
-    rw [hx]
-    by_cases hxs : x ∈ s <;> simp [hxs]
   refine ⟨fun hT ↦ ?_, fun h ↦ ?_⟩
   · -- `f` is essentially bounded, so `φ ↦ ∫ φ • f` is a bounded operator; it has the same vector
     -- measure as `T`, hence equals `T`.
-    have hmem : MemLp f ∞ μ := by
-      refine memLp_iff.2 (lt_of_le_of_lt ?_ (ENNReal.coe_lt_top (r := ‖T‖₊)))
-      rw [eLpNorm_exponent_top hf.aestronglyMeasurable]
-      exact eLpNormEssSup_le_of_ae_eNorm_bound
-        (T.ae_eNorm_le_of_toVectorMeasure_eq_withDensityᵥ hf hT)
+    have hmem : MemLp f ∞ μ := memLp_top_of_bound_eNorm hf.aestronglyMeasurable ‖T‖₊
+      (T.ae_eNorm_le_of_toVectorMeasure_eq_withDensityᵥ hf hT)
     set P : Lp 𝕜 1 μ →L[𝕜] X :=
       ((lsmul 𝕜 𝕜 : 𝕜 →L[𝕜] X →L[𝕜] X).lpPairing μ 1 ∞).flip (hmem.toLp f)
     have hP (φ : Lp 𝕜 1 μ) : P φ = ∫ x, φ x • f x ∂μ := by
@@ -407,11 +400,13 @@ theorem toVectorMeasure_eq_withDensityᵥ_iff {f : S → X} (hf : Integrable f �
       refine toVectorMeasure_injective ?_
       rw [hT]
       ext s hs
-      rw [toVectorMeasure_apply _ hs, hP, hind f hs, withDensityᵥ_apply hf hs]
+      rw [toVectorMeasure_apply _ hs, hP, TauCeti.integral_indicatorConstLp_one_smul,
+        withDensityᵥ_apply hf hs]
     intro φ
     rw [hTP, hP]
   · ext s hs
-    rw [toVectorMeasure_apply _ hs, h, hind f hs, withDensityᵥ_apply hf hs]
+    rw [toVectorMeasure_apply _ hs, h, TauCeti.integral_indicatorConstLp_one_smul,
+      withDensityᵥ_apply hf hs]
 
 end Density
 
