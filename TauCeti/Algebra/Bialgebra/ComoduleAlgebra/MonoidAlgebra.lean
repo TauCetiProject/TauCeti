@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import Mathlib.RingTheory.PicardGroup
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic
+public import TauCeti.LinearAlgebra.TensorProduct.Submodule.Multiplication
 
 import Mathlib.Algebra.DirectSum.Finsupp
 import Mathlib.LinearAlgebra.DirectSum.TensorProduct
@@ -269,57 +270,11 @@ theorem invertible_weightSpace [FaithfulSMul R A] (g : G) (h : W g⁻¹ * W g = 
   inferInstanceAs (Module.Invertible R ↥(↑((Units.mkOfMulEqOne (W g⁻¹) (W g) h)⁻¹) :
     Submodule R A))
 
-private theorem mulMap'_bijective_of_weightSpace_inv_mul_eq_one (M : Submodule R A)
-    (g : G) (hg : W g⁻¹ * W g = 1) : Function.Bijective (Submodule.mulMap' M (W g)) := by
-  let m := Submodule.mulMap' M (W g)
-  -- Each expression of a scalar as a sum of opposite-weight products lifts scalar
-  -- multiplication on the tensor product through `m`.
-  let L (z : A) := ∃ r : R, algebraMap R A r = z ∧
-    ∃ l : ↥(M * W g) →ₗ[R] M ⊗[R] W g, l ∘ₗ m = r • LinearMap.id
-  have liftScalar : L 1 := by
-    refine Submodule.mul_induction_on (C := L) (hg.symm ▸ Submodule.one_le.mp le_rfl) ?_ ?_
-    · intro c hc d hd
-      obtain ⟨r, hr⟩ := Submodule.mem_one.mp (hg ▸ Submodule.mul_mem_mul hc hd)
-      have hmul : (M * W g) * W g⁻¹ ≤ M := by rw [mul_assoc, mul_comm (W g), hg, mul_one]
-      let f : ↥(M * W g) →ₗ[R] M :=
-        ((LinearMap.mulRight R c).comp (M * W g).subtype).codRestrict M
-          (fun x ↦ hmul (Submodule.mul_mem_mul x.property hc))
-      refine ⟨r, hr, (TensorProduct.mk R M (W g)).flip ⟨d, hd⟩ ∘ₗ f, ?_⟩
-      apply TensorProduct.ext'
-      intro a b
-      obtain ⟨s, hs⟩ := Submodule.mem_one.mp
-        (hg ▸ Submodule.mul_mem_mul hc b.property)
-      have hleft : f (m (a ⊗ₜ[R] b)) = s • a := by
-        apply Subtype.ext
-        simp only [f, m, LinearMap.codRestrict_apply, LinearMap.comp_apply, Submodule.subtype_apply,
-          LinearMap.mulRight_apply, Submodule.val_mulMap'_tmul, SetLike.val_smul,
-          Algebra.smul_def, hs]
-        ac_rfl
-      have hright : s • (⟨d, hd⟩ : W g) = r • b := by
-        apply Subtype.ext
-        simp only [SetLike.val_smul, Algebra.smul_def, hs, hr]
-        ac_rfl
-      simp only [LinearMap.comp_apply, LinearMap.flip_apply, TensorProduct.mk_apply, hleft,
-        TensorProduct.smul_tmul, hright, LinearMap.smul_apply, LinearMap.id_apply,
-        TensorProduct.tmul_smul]
-    · intro x y hx hy
-      obtain ⟨r, hr, f, hf⟩ := hx
-      obtain ⟨s, hs, l, hl⟩ := hy
-      exact ⟨r + s, by rw [map_add, hr, hs], f + l, by rw [LinearMap.add_comp, hf, hl, add_smul]⟩
-  obtain ⟨r, hr, l, hl⟩ := liftScalar
-  have hrl : r • LinearMap.id (R := R) (M := M ⊗[R] W g) = LinearMap.id := by
-    apply TensorProduct.ext'
-    intro a b
-    have ha : r • a = a := Subtype.ext (by simp [Algebra.smul_def, hr])
-    rw [LinearMap.smul_apply, LinearMap.id_apply, TensorProduct.smul_tmul', ha]
-  exact ⟨Function.LeftInverse.injective (fun t ↦ LinearMap.congr_fun (hl.trans hrl) t),
-    Submodule.mulMap'_surjective _ _⟩
-
 /-- Multiplication identifies the tensor product of two weight spaces with the product weight
 space when the right-hand weight and its opposite multiply to the scalar submodule. -/
 noncomputable def weightSpaceMulEquiv (g h : G) (hInv : W h⁻¹ * W h = 1) :
     W g ⊗[R] W h ≃ₗ[R] W (g * h) :=
-  (LinearEquiv.ofBijective _ (mulMap'_bijective_of_weightSpace_inv_mul_eq_one (W g) h hInv)).trans
+  (LinearEquiv.ofBijective _ (Submodule.mulMap'_bijective_of_mul_eq_one (W g) (W h) hInv)).trans
     (LinearEquiv.ofEq _ _ (weightSpace_mul_eq g h (Submodule.one_le.mp hInv.ge)))
 
 /-- The multiplication equivalence takes pure tensors to the product in the coordinate ring. -/
@@ -327,7 +282,8 @@ noncomputable def weightSpaceMulEquiv (g h : G) (hInv : W h⁻¹ * W h = 1) :
 theorem coe_weightSpaceMulEquiv_tmul {g h : G} (hInv : W h⁻¹ * W h = 1)
     (a : W g) (b : W h) :
     (weightSpaceMulEquiv g h hInv (a ⊗ₜ[R] b) : A) = (a : A) * (b : A) := by
-  rw [weightSpaceMulEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply]
+  rw [weightSpaceMulEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    LinearEquiv.ofBijective_apply]
   exact Submodule.val_mulMap'_tmul a b
 
 /-- Multiplication trivializes a character line over the coordinate algebra itself. -/
@@ -345,14 +301,22 @@ noncomputable def weightSpaceBaseChangeEquiv (g : G) (h : W g⁻¹ * W g = 1) :
   have hb : Function.Bijective (m ∘ e) := by
     simpa only [← LinearMap.coe_comp, ← LinearEquiv.coe_toLinearMap f,
       ← LinearEquiv.coe_toLinearMap e, ← LinearMap.coe_restrictScalars R m, hm] using
-      f.bijective.comp (mulMap'_bijective_of_weightSpace_inv_mul_eq_one ⊤ g h)
+      f.bijective.comp (Submodule.mulMap'_bijective_of_mul_eq_one ⊤ (W g) h)
   exact LinearEquiv.ofBijective m ((Function.Bijective.of_comp_iff m e.bijective).mp hb)
+
+/-- The underlying linear map of the character-line trivialization is multiplication. -/
+@[simp]
+theorem weightSpaceBaseChangeEquiv_toLinearMap (g : G) (h : W g⁻¹ * W g = 1) :
+    (weightSpaceBaseChangeEquiv g h).toLinearMap = (W g).subtype.liftBaseChange A := by
+  -- `ofBijective` equips this multiplication map with an inverse without changing the map.
+  rfl
 
 /-- The trivialization is multiplication on pure tensors. -/
 @[simp]
 theorem weightSpaceBaseChangeEquiv_tmul (g : G) (h : W g⁻¹ * W g = 1) (a : A) (b : W g) :
     weightSpaceBaseChangeEquiv g h (a ⊗ₜ[R] b) = a * (b : A) := by
-  simp [weightSpaceBaseChangeEquiv]
+  rw [← LinearEquiv.coe_toLinearMap, weightSpaceBaseChangeEquiv_toLinearMap]
+  simp
 
 /-- If opposite weight spaces multiply to the scalar submodule, the Galois map is bijective. -/
 theorem bijective_galoisMap_of_weightSpace_inv_mul_eq_one
@@ -366,7 +330,8 @@ theorem bijective_galoisMap_of_weightSpace_inv_mul_eq_one
   have h : f.toLinearMap ∘ₗ (β).toLinearMap.restrictScalars R ∘ₗ e.toLinearMap =
       (DirectSum.congrLinearEquiv m).toLinearMap := by
     rw [galoisMap_comp_tensorWeightDecomposition, DirectSum.congrLinearEquiv_toLinearMap]
-    congr 1
+    simp only [m, LinearEquiv.restrictScalars_toLinearMap,
+      weightSpaceBaseChangeEquiv_toLinearMap]
   have hfun : f ∘ β ∘ e = ⇑(DirectSum.congrLinearEquiv m) := by
     simpa only [LinearMap.coe_comp, LinearMap.coe_restrictScalars, LinearEquiv.coe_toLinearMap,
       AlgHom.coe_toLinearMap] using congrArg DFunLike.coe h
@@ -378,9 +343,9 @@ end Group
 
 end Galois
 
-section Torsor
+section FaithfullyFlatMonoid
 
-variable {R G A : Type*} [CommRing R] [Group G] [CommRing A] [Algebra R A]
+variable {R G A : Type*} [CommRing R] [Monoid G] [CommRing A] [Algebra R A]
   [ComoduleAlgebra R (MonoidAlgebra R G) A]
 
 local notation "W" => weightSpace R G A
@@ -393,6 +358,15 @@ theorem weightSpace_one_eq_one_of_injective_galoisMap [Module.FaithfullyFlat R A
   rw [weightSpace_one_eq_coinvariants, coinvariants_eq_range _ hinj]
   ext a
   simp [Submodule.mem_one]
+
+end FaithfullyFlatMonoid
+
+section Torsor
+
+variable {R G A : Type*} [CommRing R] [Group G] [CommRing A] [Algebra R A]
+  [ComoduleAlgebra R (MonoidAlgebra R G) A]
+
+local notation "W" => weightSpace R G A
 
 /-- If opposite weight spaces in a faithful algebra multiply to the scalar submodule, the
 coordinate algebra is faithfully flat. -/
