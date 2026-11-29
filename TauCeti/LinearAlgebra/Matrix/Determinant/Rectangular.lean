@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import Mathlib.Data.Fintype.Pigeonhole
 
 /-!
 # Determinants of rectangular products
@@ -46,6 +47,7 @@ theorem det_mul_eq_sum_prod_mul_det_submatrix [Fintype ι] [DecidableEq ι] [Fin
   simp only [AlternatingMap.coe_multilinearMap, MultilinearMap.map_smul_univ] at hsum
   rw [det, hrows, hsum]
   refine Finset.sum_congr rfl fun f _ ↦ ?_
+  -- Identify the row family `i ↦ B (f i)` with the row-selection matrix `B.submatrix f id`.
   have hsub : (fun i ↦ B (f i)) = B.submatrix f id := by
     funext i j
     simp only [Matrix.submatrix_apply, id_eq]
@@ -59,13 +61,8 @@ theorem det_mul_eq_zero_of_card_lt [Fintype ι] [Fintype m] [DecidableEq ι]
   rw [det_mul_eq_sum_prod_mul_det_submatrix]
   apply Finset.sum_eq_zero
   intro f _
-  have hsub : (N.submatrix f id : ι → ι → R) = (N : m → ι → R) ∘ f := by
-    funext i j
-    rw [Function.comp_apply (f := (N : m → ι → R)), Matrix.submatrix_apply, id_eq]
-  have hdet : (N.submatrix f id).det = 0 := by
-    rw [det, hsub]
-    exact detRowAlternating.map_eq_zero_of_not_injective ((N : m → ι → R) ∘ f) fun hinj ↦
-      Fintype.not_injective_of_card_lt f h (Function.Injective.of_comp hinj)
-  rw [hdet, mul_zero]
+  obtain ⟨a, b, hab, hf⟩ := Fintype.exists_ne_map_eq_of_card_lt f h
+  rw [det_zero_of_row_eq hab (by funext j; simp only [Matrix.submatrix_apply, id_eq, hf]),
+    mul_zero]
 
 end Matrix
