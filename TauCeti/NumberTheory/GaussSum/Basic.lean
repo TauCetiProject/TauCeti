@@ -68,9 +68,9 @@ then reindexing the Gauss sum by the Frobenius gives `g(χ ^ p, ψ) = g(χ, ψ)`
   `𝔽_p`.
 * `MulChar.gaussSum_ringHomComp`: `g(f ∘ χ, f ∘ ψ) = f (g(χ, ψ))` for a ring homomorphism `f` of
   the coefficients.
-* `TauCeti.map_gaussSum_of_ringHomComp_eq_pow`: `σ (g(χ, ψ)) = (χ ^ t)⁻¹ (c) g(χ ^ t, ψ)` if a
-  ring endomorphism `σ` of the coefficients satisfies `σ ∘ χ = χ ^ t` and `σ ∘ ψ = ψ ^ c`, and `c`
-  is a unit.
+* `TauCeti.map_gaussSum_of_ringHomComp_eq_pow`: `σ (g(χ, ψ)) = χ'⁻¹ (c) g(χ', ψ)` if a ring
+  endomorphism `σ` of the coefficients satisfies `σ ∘ χ = χ'` and `σ ∘ ψ = ψ ^ c`, and `c` is a
+  unit.
 * `MulChar.gaussSum_pow_eq_sum`: `g(χ, ψ) ^ k = ∑_{x : Fin k → R} χ (∏ xᵢ) ψ (∑ xᵢ)`.
 * `MulChar.gaussSum_pow_char_left`: `g(χ ^ p, ψ) = g(χ, ψ)` when `ψ (x ^ p) = ψ x`.
 
@@ -265,11 +265,11 @@ theorem gaussSum_ringHomComp {R R' R'' : Type*} [CommRing R] [Fintype R] [CommRi
   simp [gaussSum, MonoidHom.coe_compAddChar]
 
 /-- **The Galois action on a Gauss sum.** If a ring endomorphism `σ` of the values sends `χ` to
-`χ ^ t` and `ψ` to `ψ ^ c`, and `c` is a unit, then `σ (g(χ, ψ)) = (χ ^ t)⁻¹ (c) g(χ ^ t, ψ)`. -/
+`χ'` and `ψ` to `ψ ^ c`, and `c` is a unit, then `σ (g(χ, ψ)) = χ'⁻¹ (c) g(χ', ψ)`. -/
 theorem _root_.TauCeti.map_gaussSum_of_ringHomComp_eq_pow {R R' : Type*} [CommRing R] [Fintype R]
-    [CommRing R'] {χ : MulChar R R'} {ψ : AddChar R R'} {σ : R' →+* R'} {t c : ℕ}
-    (hχ : χ.ringHomComp σ = χ ^ t) (hψ : σ.toMonoidHom.compAddChar ψ = ψ ^ c)
-    (hc : IsUnit (c : R)) : σ (gaussSum χ ψ) = (χ ^ t)⁻¹ c * gaussSum (χ ^ t) ψ := by
+    [CommRing R'] {χ χ' : MulChar R R'} {ψ : AddChar R R'} {σ : R' →+* R'} {c : ℕ}
+    (hχ : χ.ringHomComp σ = χ') (hψ : σ.toMonoidHom.compAddChar ψ = ψ ^ c)
+    (hc : IsUnit (c : R)) : σ (gaussSum χ ψ) = χ'⁻¹ c * gaussSum χ' ψ := by
   rw [← gaussSum_ringHomComp, hχ, hψ, AddChar.pow_mulShift, ← hc.unit_spec,
     gaussSum_mulShift_eq]
 

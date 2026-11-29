@@ -157,7 +157,7 @@ theorem map_gaussSumOfPrimitiveRoot (χ : DirichletCharacter ℤ N) {ζ : L}
         gaussSumOfPrimitiveRoot χ hζ := by
   -- `σ` fixes the integer values of `χ` and sends `ζ` to `ζ ^ c` for the cyclotomic character `c`.
   have hχ : (χ.ringHomComp (Int.castRingHom L)).ringHomComp (σ : L →+* L) =
-      χ.ringHomComp (Int.castRingHom L) ^ 1 := by
+      χ.ringHomComp (Int.castRingHom L) := by
     ext u
     simp
   have hψ : AddChar.zmodChar N hζ.pow_eq_one ^ N = 1 := by
