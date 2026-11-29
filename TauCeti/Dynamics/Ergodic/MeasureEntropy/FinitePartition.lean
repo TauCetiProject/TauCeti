@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Congr
+public import TauCeti.InformationTheory.LabelEntropy
 public import TauCeti.InformationTheory.PartitionEntropy.Conditional
 import TauCeti.InformationTheory.PartitionEntropy.Finite
 
@@ -237,5 +238,29 @@ theorem measureEntropy_eq_iSup_fin [IsZeroOrProbabilityMeasure μ]
     _ ≤ S + 0 := add_le_add le_rfl
         (ge_of_tendsto' (tendsto_conditionalPartitionEntropy_min hfin) fun N ↦ iInf_le _ N)
     _ = S := add_zero S
+
+section FiniteRate
+
+variable {X ι : Type*} [MeasurableSpace X] {μ : Measure X} {T : X → X}
+
+/-- The real entropy rate of a finite label is bounded by its length-`n` itinerary entropy
+divided by `n` for each positive block length. -/
+theorem partitionEntropyRate_toReal_le_div_labelEntropy
+    [IsZeroOrProbabilityMeasure μ] [Fintype ι] (ζ : X → ι) {n : ℕ} (hn : 0 < n) :
+    (partitionEntropyRate μ T ζ).toReal ≤ labelEntropy μ (iteratedPartitionLabel T ζ n) / n := by
+  have hn' : (n : ℝ≥0∞) ≠ 0 := by exact_mod_cast hn.ne'
+  have hfin : countablePartitionEntropy μ (iteratedPartitionLabel T ζ n) / n ≠ ∞ :=
+    ENNReal.div_ne_top (countablePartitionEntropy_ne_top _ _) hn'
+  have h := ENNReal.toReal_mono hfin (partitionEntropyRate_le_div hn μ T ζ)
+  rwa [ENNReal.toReal_div, ENNReal.toReal_natCast, toReal_countablePartitionEntropy] at h
+
+/-- A label into a finite type has finite entropy rate. -/
+theorem partitionEntropyRate_ne_top_of_finite [Finite ι] (ζ : X → ι) :
+    partitionEntropyRate μ T ζ ≠ ∞ := by
+  apply ne_top_of_le_ne_top _ (partitionEntropyRate_le_div (Nat.zero_lt_succ 0) μ T ζ)
+  simp only [Nat.cast_one, div_one]
+  exact countablePartitionEntropy_ne_top _ _
+
+end FiniteRate
 
 end TauCeti
