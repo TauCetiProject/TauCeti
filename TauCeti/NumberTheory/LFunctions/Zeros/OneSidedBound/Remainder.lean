@@ -115,6 +115,12 @@ theorem quadraticTwist_eq_legendreTwist {q : ℕ} (ψ : DirichletCharacter ℂ q
     DirichletCharacter.legendreTwist_apply]
   simp [legendreSym]
 
+/-- At a natural number `n`, the quadratic twist has value `ψ(n) (n / d)`. -/
+@[simp]
+theorem quadraticTwist_apply_natCast {q : ℕ} (ψ : DirichletCharacter ℂ q) (n : ℕ) :
+    quadraticTwist d ψ n = ψ n * legendreSym d n := by
+  rw [quadraticTwist_eq_legendreTwist, DirichletCharacter.legendreTwist_apply_natCast]
+
 variable [NeZero q]
 
 /-- The mean of logarithmic derivatives
