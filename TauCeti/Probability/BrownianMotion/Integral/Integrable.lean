@@ -11,7 +11,6 @@ public import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Probability.Finance.SimpleStrategy.Basic
 public import TauCeti.Probability.Process.TimeMeasure
 import Mathlib.MeasureTheory.Function.LpSeminorm.Prod
-import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Order.Interval.Set.LinearOrder
 import TauCeti.Probability.Finance.SimpleStrategy.Energy
 
@@ -125,11 +124,6 @@ theorem BrownianIntegrable.memLp_timeMeasure (h : BrownianIntegrable ℱ P H) (T
     MemLp (Function.uncurry H) 2 ((Probability.timeMeasure T).prod P) := by
   simpa only [NNReal.comap_volume_restrict_Ioc, Probability.timeMeasure_def] using h.memLp T
 
-/-- A Brownian-integrable process belongs to `L²` of the finite-horizon predictable measure. -/
-theorem BrownianIntegrable.memLp_predictableMeasure (h : BrownianIntegrable ℱ P H) (T : ℝ≥0) :
-    MemLp (Function.uncurry H) 2 (ℱ.predictableMeasure P T) :=
-  (ℱ.memLp_predictableMeasure_iff P h.isStronglyPredictable T 2).mpr (h.memLp_timeMeasure T)
-
 /-- Finite expected energy on every finite horizon gives finite pathwise energy on all
 finite horizons simultaneously. -/
 theorem BrownianIntegrable.locallyBrownianIntegrable [SFinite P]
@@ -138,6 +132,12 @@ theorem BrownianIntegrable.locallyBrownianIntegrable [SFinite P]
   refine locallyBrownianIntegrable_iff_nat.2 ⟨h.isStronglyPredictable, fun n ↦ ?_⟩
   exact ((h.memLp n).comp_measurePreserving
     (Measure.measurePreserving_swap (μ := P) (ν := _))).ae_memLp_prod_right
+
+/-- `BrownianIntegrable` expressed as `L²` membership for the trimmed predictable measure
+`ℱ.predictableMeasure P T`. -/
+theorem BrownianIntegrable.memLp_predictableMeasure (h : BrownianIntegrable ℱ P H) (T : ℝ≥0) :
+    MemLp (Function.uncurry H) 2 (ℱ.predictableMeasure P T) :=
+  (ℱ.memLp_predictableMeasure_iff P h.isStronglyPredictable T 2).mpr (h.memLp_timeMeasure T)
 
 /-- For a Brownian-integrable integrand, integrating the elapsed square energy over `(s, t]`
 and an `ℱ s`-measurable event `A` equals the predictable-measure set integral over `Ioc s t ×ˢ A`
@@ -284,7 +284,10 @@ theorem LocallyBrownianIntegrable.congr_prod [SFinite P] (h : LocallyBrownianInt
       ((volume.restrict (Ioc 0 (T : ℝ))).comap ((↑) : ℝ≥0 → ℝ)).prod P]
         Function.uncurry K) : LocallyBrownianIntegrable ℱ P K := by
   refine locallyBrownianIntegrable_iff_nat.2 ⟨hK, fun n ↦ ?_⟩
-  filter_upwards [h.ae_memLp, Measure.ae_ae_eq_flip_of_ae_eq_uncurry (heq n)] with ω hω heqω
+  have heq' := Measure.ae_ae_of_ae_prod
+    ((Measure.measurePreserving_swap (μ := P) (ν := _)).quasiMeasurePreserving.ae_eq_comp
+      (heq n))
+  filter_upwards [h.ae_memLp, heq'] with ω hω heqω
   exact (hω n).ae_eq heqω
 
 /-- A time-constant finite random variable belongs to the pathwise domain exactly when it

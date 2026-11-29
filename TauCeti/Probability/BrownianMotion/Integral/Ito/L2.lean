@@ -78,8 +78,10 @@ theorem continuous_toLp (hW : IsFilteredPreBrownianReal ℱ W P)
     Continuous fun t : ℝ≥0 ↦ (hI.memLp hW hH t).toLp (I t) := by
   let := (hW.hasLaw_eval 0).isProbabilityMeasure
   refine continuous_iff_continuousAt.2 fun t₀ ↦ tendsto_iff_edist_tendsto_0.2 ?_
-  have hne_fst : ∀ᵐ t ∂timeMeasure (t₀ + 1), t ≠ t₀ :=
-    Measure.ae_ne (timeMeasure (t₀ + 1)) t₀
+  have hne_fst : ∀ᵐ t ∂timeMeasure (t₀ + 1), t ≠ t₀ := by
+    simp only [ae_iff, ne_eq, not_not, ofPred_eq_eq_singleton,
+      timeMeasure_apply _ (measurableSet_singleton t₀)]
+    by_cases h0 : t₀ ∈ Ioc 0 (t₀ + 1) <;> simp [h0]
   have hne : ∀ᵐ p ∂(timeMeasure (t₀ + 1)).prod P, p.1 ≠ t₀ :=
     (Measure.quasiMeasurePreserving_fst (μ := timeMeasure (t₀ + 1)) (ν := P)).ae hne_fst
   have hlim : Tendsto (fun t ↦ eLpNorm

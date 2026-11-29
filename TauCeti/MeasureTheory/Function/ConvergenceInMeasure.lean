@@ -720,10 +720,14 @@ theorem tendsto_measure_ge_of_ae_eventually_le {α ι : Type*} {mα : Measurable
     Tendsto (fun i ↦ μ {x | ε ≤ E i x}) l (𝓝 0) := by
   let B (i : ι) : Set α := {x | ε ≤ E i x} \ {x | ε ≤ F i x}
   have hB : Tendsto (fun i ↦ μ (B i)) l (𝓝 0) := by
-    simpa only [compl_compl] using tendsto_measure_compl_of_ae_eventually_mem
-      (fun i ↦ ((measurableSet_le measurable_const (hE i)).diff
-        (measurableSet_le measurable_const (hF i))).compl)
-      (hle.mono fun x hx ↦ hx.mono fun i hi hmem ↦ hmem.2 (hmem.1.trans hi))
+    simpa using tendsto_measure_of_ae_tendsto_indicator_of_isFiniteMeasure (As := B) l
+      MeasurableSet.empty
+      (fun i ↦ (measurableSet_le measurable_const (hE i)).diff
+        (measurableSet_le measurable_const (hF i)))
+      (hle.mono fun x hx ↦ hx.mono fun i hi ↦ by
+        simp only [B, Set.mem_sdiff, Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false,
+          not_and, not_not]
+        exact fun hεE ↦ hεE.trans hi)
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
     (by simpa only [add_zero] using hlim.add hB) (fun _ ↦ zero_le) fun i ↦
     (measure_mono fun x hx ↦ by simp only [B, Set.mem_union, Set.mem_sdiff]; tauto).trans
