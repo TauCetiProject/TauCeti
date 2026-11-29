@@ -101,13 +101,14 @@ private theorem subtype_scalarRightHom (t : N ⊗[R] compactlySupported R X R) :
 `TauCeti.locallyConstantScalarRightHom_bijective`. -/
 private theorem scalarRightHom_bijective_of_compactSpace [CompactSpace X] :
     Bijective (scalarRightHom R S N X) := by
-  set e := LinearEquiv.ofTop (compactlySupported R X R) (compactlySupported_eq_top ..)
+  set e := LinearEquiv.ofTop (compactlySupported R X R) (compactlySupported_eq_top ..) with he
   have hcomp : Bijective (TauCeti.locallyConstantScalarRightHom R S N X ∘ (e.lTensor N)) :=
     (TauCeti.locallyConstantScalarRightHom_bijective R S N X).comp (e.lTensor N).bijective
   have heq (t : N ⊗[R] compactlySupported R X R) :
       (scalarRightHom R S N X t : LocallyConstant X N) =
-        TauCeti.locallyConstantScalarRightHom R S N X (e.lTensor N t) :=
-    subtype_scalarRightHom t
+        TauCeti.locallyConstantScalarRightHom R S N X (e.lTensor N t) := by
+    rw [subtype_scalarRightHom, ← LinearEquiv.coe_coe, LinearEquiv.coe_lTensor, he,
+      LinearEquiv.toLinearMap_ofTop]
   refine ⟨fun t₁ t₂ h ↦ hcomp.1 ?_, fun g ↦ ?_⟩
   · simp only [comp_apply, ← heq, h]
   · obtain ⟨t, ht⟩ := hcomp.2 (g : LocallyConstant X N)
