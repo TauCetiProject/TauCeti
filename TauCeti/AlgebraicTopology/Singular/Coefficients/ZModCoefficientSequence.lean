@@ -120,6 +120,19 @@ theorem singularHomologyZModIso_hom_naturality {X Y : TopCat.{u}} (f : X ⟶ Y) 
   rw [singularHomologyZModIso_hom, singularHomologyZModIso_hom, NatTrans.naturality_assoc]
   exact congrArg _ ((Functor.singularHomologyFunctorObjCompIso _ _ n).inv.naturality f)
 
+/-- The inverse of `TopCat.singularHomologyZModIso` is natural in the space. -/
+@[reassoc]
+theorem singularHomologyZModIso_inv_naturality {X Y : TopCat.{u}} (f : X ⟶ Y) (m n : ℕ) :
+    (ModuleCat.restrictScalars (algebraMap ℤ (ZMod m))).map
+        (((singularHomologyFunctor (ModuleCat.{u} (ZMod m)) n).obj
+          (ModuleCat.of (ZMod m) (ULift.{u} (ZMod m)))).map f) ≫
+      (Y.singularHomologyZModIso m n).inv =
+    (X.singularHomologyZModIso m n).inv ≫
+      ((singularHomologyFunctor (ModuleCat.{u} ℤ) n).obj
+        (ModuleCat.of ℤ (ULift.{u} (ZMod m)))).map f := by
+  rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp]
+  exact (singularHomologyZModIso_hom_naturality f m n).symm
+
 /-- Singular homology with coefficients in the integer module `ℤ/m` vanishes exactly when singular
 homology with coefficients in the ring `ZMod m` does. -/
 theorem isZero_singularHomology_zmod_iff (X : TopCat.{u}) (m n : ℕ) :
@@ -168,12 +181,20 @@ theorem singularHomologyFunctor_map_zmodCoefficientSequence_f_app (X : TopCat.{u
 
 /-- The **reduction modulo `m`** `Hₙ(X; ℤ) ⟶ Hₙ(X; ℤ/m)`, induced by the coefficient map
 `ℤ ⟶ ℤ/m`. -/
-abbrev singularHomologyReductionMod (X : TopCat.{u}) (m n : ℕ) :
+def singularHomologyReductionMod (X : TopCat.{u}) (m n : ℕ) :
     ((singularHomologyFunctor (ModuleCat.{u} ℤ) n).obj (ModuleCat.of ℤ (ULift.{u} ℤ))).obj X ⟶
       ((singularHomologyFunctor (ModuleCat.{u} ℤ) n).obj
         (ModuleCat.of ℤ (ULift.{u} (ZMod m)))).obj X :=
   ((singularHomologyFunctor (ModuleCat.{u} ℤ) n).map
     (TauCeti.zmodCoefficientSequence.{u} m).g).app X
+
+/-- Reduction modulo `m` is the map on singular homology induced by the coefficient reduction
+`ℤ ⟶ ℤ/m`. -/
+theorem singularHomologyReductionMod_def (X : TopCat.{u}) (m n : ℕ) :
+    X.singularHomologyReductionMod m n =
+      ((singularHomologyFunctor (ModuleCat.{u} ℤ) n).map
+        (TauCeti.zmodCoefficientSequence.{u} m).g).app X :=
+  (rfl)
 
 /-- Reduction modulo `m` is natural in the space. -/
 @[reassoc]
@@ -182,8 +203,9 @@ theorem singularHomologyReductionMod_naturality {X Y : TopCat.{u}} (f : X ⟶ Y)
         Y.singularHomologyReductionMod m n =
       X.singularHomologyReductionMod m n ≫
         ((singularHomologyFunctor (ModuleCat.{u} ℤ) n).obj
-          (ModuleCat.of ℤ (ULift.{u} (ZMod m)))).map f :=
-  ((singularHomologyFunctor (ModuleCat.{u} ℤ) n).map
+          (ModuleCat.of ℤ (ULift.{u} (ZMod m)))).map f := by
+  rw [singularHomologyReductionMod_def, singularHomologyReductionMod_def]
+  exact ((singularHomologyFunctor (ModuleCat.{u} ℤ) n).map
     (TauCeti.zmodCoefficientSequence.{u} m).g).naturality f
 
 /-- For `m = 0`, reduction modulo `0` is `eqToHom` on singular homology (via `ZMod 0 = ℤ`). -/
@@ -194,6 +216,7 @@ theorem singularHomologyReductionMod_zero_eq (X : TopCat.{u}) (n : ℕ) :
   have h := congrArg (fun f ↦ ((singularHomologyFunctor (ModuleCat.{u} ℤ) n).map f).app X)
     TauCeti.zmodCoefficientSequence_zero_g
   rw [eqToHom_map, eqToHom_app] at h
+  rw [singularHomologyReductionMod_def]
   exact h
 
 /-- For `m = 0`, reduction modulo `0` acts as the identity on integral singular homology. -/
@@ -219,7 +242,8 @@ theorem ker_singularHomologyReductionMod (X : TopCat.{u}) (m n : ℕ) :
     rw [LinearMap.ker_eq_bot.2 ((ModuleCat.mono_iff_injective _).1 inferInstance)]
     simp
   · have : NeZero m := ⟨hm⟩
-    rw [← X.singularHomologyFunctor_map_zmodCoefficientSequence_f_app m n]
+    rw [← X.singularHomologyFunctor_map_zmodCoefficientSequence_f_app m n,
+      singularHomologyReductionMod_def]
     exact ((X.singularHomology_exact_coefficient₂
       (TauCeti.zmodCoefficientSequence_shortExact.{u} m) n).moduleCat_range_eq_ker).symm
 
@@ -232,7 +256,7 @@ theorem surjective_singularHomologyReductionMod_succ_iff (X : TopCat.{u}) (m : �
         (ModuleCat.of ℤ (ULift.{u} ℤ))).obj X) m) := by
   have hS := TauCeti.zmodCoefficientSequence_shortExact.{u} m
   -- both conditions say that the Bockstein homomorphism vanishes
-  rw [← ModuleCat.epi_iff_surjective,
+  rw [singularHomologyReductionMod_def, ← ModuleCat.epi_iff_surjective,
     (X.singularHomology_exact_coefficient₃ hS (n + 1) n).epi_f_iff,
     ← (X.singularHomology_exact_coefficient₁ hS (n + 1) n).mono_g_iff, ModuleCat.mono_iff_injective,
     ← X.singularHomologyFunctor_map_zmodCoefficientSequence_f_app m n]
@@ -269,6 +293,48 @@ theorem singularHomologyOneZModAddEquiv_mk (X : TopCat.{u}) (m : ℕ)
     X.singularHomologyOneZModAddEquiv m (Submodule.Quotient.mk x) =
       X.singularHomologyReductionMod m 1 x := by
   simp [singularHomologyOneZModAddEquiv]
+
+/-- The identification `H₁(X; ℤ) ⧸ m H₁(X; ℤ) ≃ H₁(X; ℤ/m)` is natural in the space `X` with
+respect to the quotient map induced by integral homology. -/
+theorem singularHomologyOneZModAddEquiv_naturality {X Y : TopCat.{u}} (f : X ⟶ Y) (m : ℕ)
+    (q : ((singularHomologyFunctor (ModuleCat.{u} ℤ) 1).obj
+        (ModuleCat.of ℤ (ULift.{u} ℤ))).obj X ⧸
+      LinearMap.range (LinearMap.lsmul ℤ (((singularHomologyFunctor (ModuleCat.{u} ℤ) 1).obj
+        (ModuleCat.of ℤ (ULift.{u} ℤ))).obj X) m)) :
+    Y.singularHomologyOneZModAddEquiv m
+        (Submodule.mapQ _ _
+          (((singularHomologyFunctor (ModuleCat.{u} ℤ) 1).obj
+            (ModuleCat.of ℤ (ULift.{u} ℤ))).map f).hom
+          (by
+            rintro _ ⟨x, rfl⟩
+            exact ⟨(((singularHomologyFunctor (ModuleCat.{u} ℤ) 1).obj
+              (ModuleCat.of ℤ (ULift.{u} ℤ))).map f) x, by simp⟩) q) =
+      ((singularHomologyFunctor (ModuleCat.{u} ℤ) 1).obj
+          (ModuleCat.of ℤ (ULift.{u} (ZMod m)))).map f
+        (X.singularHomologyOneZModAddEquiv m q) := by
+  induction q using Submodule.Quotient.induction_on with
+  | H x =>
+    simp only [Submodule.mapQ_apply, singularHomologyOneZModAddEquiv_mk]
+    simpa using ConcreteCategory.congr_hom (singularHomologyReductionMod_naturality f m 1) x
+
+/-- The inverse of `TopCat.singularHomologyOneZModAddEquiv` is natural in the space `X` with
+respect to the quotient map induced by integral homology. -/
+theorem singularHomologyOneZModAddEquiv_symm_naturality {X Y : TopCat.{u}} (f : X ⟶ Y) (m : ℕ)
+    (c : ((singularHomologyFunctor (ModuleCat.{u} ℤ) 1).obj
+      (ModuleCat.of ℤ (ULift.{u} (ZMod m)))).obj X) :
+    (Y.singularHomologyOneZModAddEquiv m).symm
+        (((singularHomologyFunctor (ModuleCat.{u} ℤ) 1).obj
+          (ModuleCat.of ℤ (ULift.{u} (ZMod m)))).map f c) =
+      Submodule.mapQ _ _
+        (((singularHomologyFunctor (ModuleCat.{u} ℤ) 1).obj
+          (ModuleCat.of ℤ (ULift.{u} ℤ))).map f).hom
+        (by
+          rintro _ ⟨x, rfl⟩
+          exact ⟨(((singularHomologyFunctor (ModuleCat.{u} ℤ) 1).obj
+            (ModuleCat.of ℤ (ULift.{u} ℤ))).map f) x, by simp⟩)
+        ((X.singularHomologyOneZModAddEquiv m).symm c) := by
+  rw [AddEquiv.symm_apply_eq, singularHomologyOneZModAddEquiv_naturality,
+    AddEquiv.apply_symm_apply]
 
 /-- **The first mod-`m` homology vanishes exactly when `H₁(X; ℤ)` is `m`-divisible**: with
 coefficients in a ring `k` isomorphic to `ZMod m`, `H₁(X; k) = 0` exactly when multiplication by

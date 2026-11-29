@@ -33,6 +33,7 @@ theorem lsmul_mul {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] 
 
 /-- As a function on an additive commutative group with an `R`-module structure,
 `LinearMap.lsmul R M (k : R)` agrees with the group `ℤ`-action `fun x ↦ k • x`. -/
+@[simp]
 theorem coe_lsmul_intCast {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] (k : ℤ) :
     ⇑(LinearMap.lsmul R M (k : R)) = fun x : M ↦ k • x := by
   ext x
@@ -40,6 +41,7 @@ theorem coe_lsmul_intCast {R M : Type*} [CommRing R] [AddCommGroup M] [Module R 
 
 /-- As a function on an additive commutative group with a `ℤ`-module structure,
 `LinearMap.lsmul ℤ M k` agrees with the group `ℤ`-action `fun x ↦ k • x`. -/
+@[simp]
 theorem coe_lsmul_int {M : Type*} [AddCommGroup M] [Module ℤ M] (k : ℤ) :
     ⇑(LinearMap.lsmul ℤ M k) = fun x : M ↦ k • x := by
   simpa using coe_lsmul_intCast (R := ℤ) k

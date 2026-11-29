@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
+public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.Algebra.Category.ModuleCat.ULift
 public import TauCeti.AlgebraicTopology.Singular.Coefficients.MapCoefficients
 public import TauCeti.AlgebraicTopology.Singular.ModuleChains.Basic
@@ -139,12 +140,6 @@ def singularHomologyUliftModuleIso (R : Type v) [Ring R] (M : ModuleCat.{w} R) (
         ((ULift.ringEquiv : ULift.{u} R ≃+* R).symm : R →+* ULift.{u} R)).obj
         (((singularHomologyFunctor (ModuleCat.{w} (ULift.{u} R)) n).obj
           (ModuleCat.of (ULift.{u} R) M)).obj X) :=
-  -- `restrictScalars` preserves all colimits in every universe, though `IsLeftAdjoint` only
-  -- applies when `w` dominates `max u v`.
-  letI (T : Type w) : PreservesColimitsOfShape (Discrete T)
-      (ModuleCat.restrictScalars.{w}
-        ((ULift.ringEquiv : ULift.{u} R ≃+* R).symm : R →+* ULift.{u} R)) :=
-    ⟨fun {_} ↦ inferInstance⟩
   ((singularHomologyFunctor (ModuleCat.{w} R) n).mapIso
       (ModuleCat.restrictScalarsUliftIso.{u} (R := R) M).symm).app X ≪≫
     ((Functor.singularHomologyFunctorObjCompIso
@@ -156,10 +151,6 @@ def singularHomologyUliftModuleIso (R : Type v) [Ring R] (M : ModuleCat.{w} R) (
 theorem singularHomologyUliftModuleIso_hom (R : Type v) [Ring R] (M : ModuleCat.{w} R)
     (X : TopCat.{w}) (n : ℕ) :
     (X.singularHomologyUliftModuleIso.{u} R M n).hom =
-      letI (T : Type w) : PreservesColimitsOfShape (Discrete T)
-          (ModuleCat.restrictScalars.{w}
-            ((ULift.ringEquiv : ULift.{u} R ≃+* R).symm : R →+* ULift.{u} R)) :=
-        ⟨fun {_} ↦ inferInstance⟩
       ((singularHomologyFunctor (ModuleCat.{w} R) n).map
           (ModuleCat.restrictScalarsUliftIso.{u} (R := R) M).inv).app X ≫
         (Functor.singularHomologyFunctorObjCompIso
@@ -179,10 +170,6 @@ theorem singularHomologyUliftModuleIso_hom_naturality (R : Type v) [Ring R] (M :
           ((ULift.ringEquiv : ULift.{u} R ≃+* R).symm : R →+* ULift.{u} R)).map
           (((singularHomologyFunctor (ModuleCat.{w} (ULift.{u} R)) n).obj
             (ModuleCat.of (ULift.{u} R) M)).map f) := by
-  let (T : Type w) : PreservesColimitsOfShape (Discrete T)
-      (ModuleCat.restrictScalars.{w}
-        ((ULift.ringEquiv : ULift.{u} R ≃+* R).symm : R →+* ULift.{u} R)) :=
-    ⟨fun {_} ↦ inferInstance⟩
   rw [singularHomologyUliftModuleIso_hom, singularHomologyUliftModuleIso_hom,
     NatTrans.naturality_assoc]
   exact congrArg _ ((Functor.singularHomologyFunctorObjCompIso _ _ n).inv.naturality f)
@@ -200,6 +187,128 @@ theorem singularHomologyUliftModuleIso_inv_naturality (R : Type v) [Ring R] (M :
       ((singularHomologyFunctor (ModuleCat.{w} R) n).obj M).map f := by
   rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp]
   exact (singularHomologyUliftModuleIso_hom_naturality.{u} R M f n).symm
+
+private theorem singularChainComplexFunctorObjCompMapIso_inv_naturality_coeff
+    {C D : Type*} [Category C] [Category D] [Preadditive C] [Preadditive D]
+    [HasCoproducts.{w} C] [HasCoproducts.{w} D]
+    (F : C ⥤ D) [F.Additive] [∀ T : Type w, PreservesColimitsOfShape (Discrete T) F]
+    {R₁ R₂ : C} (φ : R₁ ⟶ R₂) (X : TopCat.{w}) :
+    ((singularChainComplexFunctor D).map (F.map φ)).app X ≫
+        (Functor.singularChainComplexFunctorObjCompMapIso F R₂).inv.app X =
+      (Functor.singularChainComplexFunctorObjCompMapIso F R₁).inv.app X ≫
+        (F.mapHomologicalComplex (.down ℕ)).map
+          (((singularChainComplexFunctor C).map φ).app X) := by
+  rw [Functor.singularChainComplexFunctorObjCompMapIso_inv_app,
+    Functor.singularChainComplexFunctorObjCompMapIso_inv_app]
+  change ((SSet.chainComplexFunctor D).map (F.map φ)).app (TopCat.toSSet.obj X) ≫
+      ((SSet.chainComplexFunctorObjCompMapIso F R₂).app (TopCat.toSSet.obj X)).inv =
+    ((SSet.chainComplexFunctorObjCompMapIso F R₁).app (TopCat.toSSet.obj X)).inv ≫
+      (F.mapHomologicalComplex (.down ℕ)).map
+        (((SSet.chainComplexFunctor C).map φ).app (TopCat.toSSet.obj X))
+  rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp]
+  ext n
+  refine (isColimitOfPreserves F ((TopCat.toSSet.obj X).isColimitChainComplexXCofan R₁ n)).hom_ext
+    fun ⟨x⟩ ↦ ?_
+  dsimp [SSet.chainComplexXCofan]
+  have hL : (TopCat.toSSet.obj X).ιChainComplex x ≫
+      (((SSet.chainComplexFunctor C).map φ).app (TopCat.toSSet.obj X)).f n =
+      φ ≫ (TopCat.toSSet.obj X).ιChainComplex x := by
+    dsimp [SSet.chainComplexFunctor, SSet.ιChainComplex]
+    simp
+  have hR : (TopCat.toSSet.obj X).ιChainComplex x ≫
+      (((SSet.chainComplexFunctor D).map (F.map φ)).app (TopCat.toSSet.obj X)).f n =
+      F.map φ ≫ (TopCat.toSSet.obj X).ιChainComplex x := by
+    dsimp [SSet.chainComplexFunctor, SSet.ιChainComplex]
+    simp
+  rw [← Category.assoc, SSet.map_ιChainComplex_chainComplexFunctorObjCompMapIso_hom_app_f, hR,
+    ← Category.assoc, ← F.map_comp, hL, F.map_comp_assoc,
+    SSet.map_ιChainComplex_chainComplexFunctorObjCompMapIso_hom_app_f]
+
+private theorem singularHomologyFunctorObjCompIso_inv_naturality_coeff
+    {C D : Type*} [Category C] [Category D] [Preadditive C] [Preadditive D]
+    [HasCoproducts.{w} C] [HasCoproducts.{w} D]
+    [CategoryWithHomology C] [CategoryWithHomology D]
+    (F : C ⥤ D) [F.Additive] [∀ T : Type w, PreservesColimitsOfShape (Discrete T) F]
+    [F.PreservesHomology] {R₁ R₂ : C} (φ : R₁ ⟶ R₂) (X : TopCat.{w}) (n : ℕ) :
+    ((singularHomologyFunctor D n).map (F.map φ)).app X ≫
+        (Functor.singularHomologyFunctorObjCompIso F R₂ n).inv.app X =
+      (Functor.singularHomologyFunctorObjCompIso F R₁ n).inv.app X ≫
+        F.map (((singularHomologyFunctor C n).map φ).app X) := by
+  rw [Functor.singularHomologyFunctorObjCompIso_inv_app,
+    Functor.singularHomologyFunctorObjCompIso_inv_app]
+  have hchain : HomologicalComplex.homologyMap
+        (((singularChainComplexFunctor D).map (F.map φ)).app X) n ≫
+      HomologicalComplex.homologyMap
+        ((Functor.singularChainComplexFunctorObjCompMapIso F R₂).inv.app X) n =
+      HomologicalComplex.homologyMap
+        ((Functor.singularChainComplexFunctorObjCompMapIso F R₁).inv.app X) n ≫
+        HomologicalComplex.homologyMap ((F.mapHomologicalComplex (.down ℕ)).map
+          (((singularChainComplexFunctor C).map φ).app X)) n := by
+    rw [← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp]
+    exact congrArg (HomologicalComplex.homologyMap · n)
+      (singularChainComplexFunctorObjCompMapIso_inv_naturality_coeff F φ X)
+  have hnat := (F.mapHomologicalComplexCompHomologyFunctorIso (.down ℕ) n).hom.naturality
+    (((singularChainComplexFunctor C).map φ).app X)
+  dsimp [HomologicalComplex.homologyFunctor] at hnat
+  change HomologicalComplex.homologyMap
+        (((singularChainComplexFunctor D).map (F.map φ)).app X) n ≫
+      HomologicalComplex.homologyMap
+        ((Functor.singularChainComplexFunctorObjCompMapIso F R₂).inv.app X) n ≫
+      (F.mapHomologicalComplexCompHomologyFunctorIso (.down ℕ) n).hom.app _ =
+    (HomologicalComplex.homologyMap
+        ((Functor.singularChainComplexFunctorObjCompMapIso F R₁).inv.app X) n ≫
+      (F.mapHomologicalComplexCompHomologyFunctorIso (.down ℕ) n).hom.app _) ≫
+      F.map (HomologicalComplex.homologyMap
+        (((singularChainComplexFunctor C).map φ).app X) n)
+  rw [← Category.assoc, hchain, Category.assoc, hnat, Category.assoc]
+
+/-- `TopCat.singularHomologyUliftModuleIso` is natural in the coefficient module `M`, viewing a
+morphism `φ : M ⟶ N` over `R` as a morphism over `ULift.{u} R` by restriction of scalars along
+`ULift.down`. -/
+@[reassoc]
+theorem singularHomologyUliftModuleIso_hom_naturality_coeff (R : Type v) [Ring R]
+    {M N : ModuleCat.{w} R} (φ : M ⟶ N) (X : TopCat.{w}) (n : ℕ) :
+    ((singularHomologyFunctor (ModuleCat.{w} R) n).map φ).app X ≫
+        (X.singularHomologyUliftModuleIso.{u} R N n).hom =
+      (X.singularHomologyUliftModuleIso.{u} R M n).hom ≫
+        (ModuleCat.restrictScalars.{w}
+          ((ULift.ringEquiv : ULift.{u} R ≃+* R).symm : R →+* ULift.{u} R)).map
+          (((singularHomologyFunctor (ModuleCat.{w} (ULift.{u} R)) n).map
+            (ModuleCat.ofHom (X := ModuleCat.of (ULift.{u} R) M)
+              (Y := ModuleCat.of (ULift.{u} R) N)
+              (φ.hom.restrictScalars (ULift.{u} R)))).app X) := by
+  let F := ModuleCat.restrictScalars.{w}
+    ((ULift.ringEquiv : ULift.{u} R ≃+* R).symm : R →+* ULift.{u} R)
+  let φ' : ModuleCat.of (ULift.{u} R) M ⟶ ModuleCat.of (ULift.{u} R) N :=
+    ModuleCat.ofHom (φ.hom.restrictScalars (ULift.{u} R))
+  have hφ : φ ≫ (ModuleCat.restrictScalarsUliftIso.{u} (R := R) N).inv =
+      (ModuleCat.restrictScalarsUliftIso.{u} (R := R) M).inv ≫ F.map φ' := by
+    ext x
+    change (ModuleCat.restrictScalarsUliftIso.{u} (R := R) N).inv (φ x) =
+      (F.map φ') ((ModuleCat.restrictScalarsUliftIso.{u} (R := R) M).inv x)
+    rw [ModuleCat.restrictScalarsUliftIso_inv_apply, ModuleCat.restrictScalarsUliftIso_inv_apply]
+    rfl
+  rw [singularHomologyUliftModuleIso_hom, singularHomologyUliftModuleIso_hom,
+    ← Category.assoc, ← NatTrans.comp_app, ← Functor.map_comp, hφ, Functor.map_comp,
+    NatTrans.comp_app, Category.assoc]
+  exact congrArg _ (singularHomologyFunctorObjCompIso_inv_naturality_coeff F φ' X n)
+
+/-- Naturality of the inverse of `TopCat.singularHomologyUliftModuleIso` in the coefficient
+module `M`. -/
+@[reassoc]
+theorem singularHomologyUliftModuleIso_inv_naturality_coeff (R : Type v) [Ring R]
+    {M N : ModuleCat.{w} R} (φ : M ⟶ N) (X : TopCat.{w}) (n : ℕ) :
+    (ModuleCat.restrictScalars.{w}
+        ((ULift.ringEquiv : ULift.{u} R ≃+* R).symm : R →+* ULift.{u} R)).map
+        (((singularHomologyFunctor (ModuleCat.{w} (ULift.{u} R)) n).map
+          (ModuleCat.ofHom (X := ModuleCat.of (ULift.{u} R) M)
+            (Y := ModuleCat.of (ULift.{u} R) N)
+            (φ.hom.restrictScalars (ULift.{u} R)))).app X) ≫
+      (X.singularHomologyUliftModuleIso.{u} R N n).inv =
+    (X.singularHomologyUliftModuleIso.{u} R M n).inv ≫
+      ((singularHomologyFunctor (ModuleCat.{w} R) n).map φ).app X := by
+  rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp]
+  exact (singularHomologyUliftModuleIso_hom_naturality_coeff.{u} R φ X n).symm
 
 /-- Singular homology with coefficients in an `R`-module `M` vanishes if and only if singular
 homology over the lifted ring `ULift.{u} R` with coefficients in `M` viewed as a
