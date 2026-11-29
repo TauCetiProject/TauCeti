@@ -77,7 +77,7 @@ theorem sum_filter_le_mul_nu_le_rpow_mul_prod (hx : 0 ≤ x) (hσ : 0 ≤ σ) :
     ∑ d ∈ s.prodPrimes.divisors.filter fun d : ℕ ↦ (d : ℝ) ≤ x, (d : ℝ) * s.nu d ≤
       x ^ σ * ∏ p ∈ s.prodPrimes.primeFactors, (1 + s.nu p * (p : ℝ) ^ (1 - σ)) :=
   s.nu_mult.sum_divisors_filter_le_mul_le_rpow_mul_prod s.prodPrimes_squarefree
-    (fun _ hd ↦ (s.nu_pos_of_dvd_prodPrimes (dvd_of_mem_divisors hd)).le) hx hσ
+    (fun _ hp ↦ (s.nu_pos_of_dvd_prodPrimes (dvd_of_mem_primeFactors hp)).le) hx hσ
 
 /-- **Rankin's bound for the tail of a density sum.** For `0 < x` and `0 ≤ a`,
 `∑_{d ∣ P, x < d} ν(d) ≤ x ^ (-a) ∏_{p ∣ P} (1 + ν(p) p ^ a)`. The tail is strict. -/
@@ -85,7 +85,7 @@ theorem sum_filter_lt_nu_le_rpow_neg_mul_prod (hx : 0 < x) (ha : 0 ≤ a) :
     ∑ d ∈ s.prodPrimes.divisors.filter fun d : ℕ ↦ x < (d : ℝ), s.nu d ≤
       x ^ (-a) * ∏ p ∈ s.prodPrimes.primeFactors, (1 + s.nu p * (p : ℝ) ^ a) :=
   s.nu_mult.sum_divisors_filter_lt_le_rpow_neg_mul_prod s.prodPrimes_squarefree
-    (fun _ hd ↦ (s.nu_pos_of_dvd_prodPrimes (dvd_of_mem_divisors hd)).le) hx ha
+    (fun _ hp ↦ (s.nu_pos_of_dvd_prodPrimes (dvd_of_mem_primeFactors hp)).le) hx ha
 
 /-- **The Legendre–Eratosthenes estimate with a divisor cutoff.** Let `0 < x`, `0 ≤ c` and
 `0 ≤ σ ≤ 1`. If the approximate mass satisfies `0 ≤ X ≤ M x`, the remainders satisfy
