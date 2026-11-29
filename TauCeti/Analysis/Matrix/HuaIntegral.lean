@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.MeasureTheory.Integral.Marginal
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import Mathlib.Analysis.Matrix.Order
+import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 import Mathlib.MeasureTheory.Group.LIntegral
 import Mathlib.Tactic.FieldSimp
@@ -31,6 +32,8 @@ complex matrices, where `M` is positive definite.
 * `TauCeti.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le`: two-sided affine Hua bound over
   `ι → κ → ℂ` matrices for any exponent `r + card ι` (`r ≥ card κ`), invertible `S` and `T`, and
   positive definite `G`.
+* `Matrix.PosDef.lintegral_norm_det_add_affine_gram_inv_pow_le_of_seven_le`:
+  affine Hua bound without the factor `(π ^ card κ / (card κ)!) ^ card ι` when `7 ≤ card κ`.
 
 ## References
 
@@ -214,3 +217,43 @@ theorem lintegral_norm_det_add_conjTranspose_mul_inv_pow_le {ι κ : Type*} [Fin
         field_simp
 
 end TauCeti
+
+namespace Matrix.PosDef
+
+/-- For positive definite `G`, invertible `S`, and at least seven columns, Hua's integral bound
+for the affine Gram matrix of `S * of A + c` holds without the factor
+`(π ^ card κ / (card κ)!) ^ card ι`. -/
+theorem lintegral_norm_det_add_affine_gram_inv_pow_le_of_seven_le {ι κ : Type*} [Fintype ι]
+    [DecidableEq ι] [Fintype κ] [DecidableEq κ] {G : Matrix κ κ ℂ} (hG : G.PosDef)
+    {S : Matrix ι ι ℂ} (hS : S.det ≠ 0) (c : Matrix ι κ ℂ) (hκ : 7 ≤ card κ) :
+    (∫⁻ A : ι → κ → ℂ,
+      ENNReal.ofReal (‖(G + (S * of A + c)ᴴ * (S * of A + c)).det‖⁻¹ ^ (card κ + card ι))) ≤
+      ENNReal.ofReal (‖S.det‖⁻¹ ^ (2 * card κ) * ‖G.det‖⁻¹ ^ card κ) := by
+  have h_factorial (n : ℕ) (hn : 7 ≤ n) : π ^ n ≤ (n.factorial : ℝ) := by
+    induction n, hn using Nat.le_induction with
+    | base =>
+      calc
+        π ^ 7 ≤ (3.15 : ℝ) ^ 7 := by gcongr; exact Real.pi_lt_d2.le
+        _ ≤ (Nat.factorial 7 : ℝ) := by norm_num [Nat.factorial]
+    | succ n hn ih =>
+      have hn' : (7 : ℝ) ≤ (n : ℝ) := Nat.ofNat_le_cast.mpr hn
+      have hπ : π ≤ (n : ℝ) + 1 := by linarith [Real.pi_lt_d2]
+      calc
+        π ^ (n + 1) = π ^ n * π := pow_succ _ _
+        _ ≤ (n.factorial : ℝ) * ((n : ℝ) + 1) :=
+          mul_le_mul ih hπ Real.pi_pos.le (by positivity)
+        _ = ((n + 1).factorial : ℝ) := by
+          rw [Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ, mul_comm]
+  have h_ratio : π ^ card κ / ((card κ).factorial : ℝ) ≤ 1 :=
+    (div_le_one (by positivity)).2 (h_factorial (card κ) hκ)
+  have h_factor : (π ^ card κ / ((card κ).factorial : ℝ)) ^ card ι ≤ 1 :=
+    pow_le_one₀ (by positivity) h_ratio
+  calc
+    _ ≤ ENNReal.ofReal ((π ^ card κ / (card κ).factorial) ^ card ι *
+          (‖S.det‖⁻¹ ^ (2 * card κ) * ‖G.det‖⁻¹ ^ card κ)) := by
+      simpa only [Matrix.mul_one, det_one, norm_one, inv_one, one_pow, one_mul] using
+        TauCeti.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le hS
+          (T := 1) (by simp) c hG le_rfl
+    _ ≤ _ := ENNReal.ofReal_le_ofReal (mul_le_of_le_one_left (by positivity) h_factor)
+
+end Matrix.PosDef
