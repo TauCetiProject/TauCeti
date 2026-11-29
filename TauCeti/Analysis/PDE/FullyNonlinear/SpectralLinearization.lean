@@ -12,7 +12,7 @@ public import TauCeti.Analysis.PDE.FullyNonlinear.AdmissiblePair.Operator
 public import TauCeti.Analysis.Calculus.Hadamard.Convex
 import TauCeti.Analysis.Convex.SpectralFunction
 import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
-import TauCeti.Analysis.Matrix.DotProduct
+import TauCeti.Analysis.Matrix.Eigenvalues.SpectralGradient
 import Mathlib.Topology.Algebra.Affine
 
 /-!
@@ -21,7 +21,7 @@ import Mathlib.Topology.Algebra.Affine
 Along a segment of Hermitian matrices with admissible spectrum, the difference of an admissible
 spectral function is given by integrating its derivative along the segment. The resulting linear
 functional depends continuously on the endpoints. Its strict rank-one positivity uses
-`Matrix.fderiv_spectralFunction_selfAdjoint_apply`, Lewis's derivative formula.
+`Matrix.fderiv_spectralFunction_selfAdjoint_apply_eq_re_trace`, Lewis's derivative formula.
 
 ## References
 
@@ -99,8 +99,8 @@ theorem IsAdmissiblePair.admissibleSpectralLinearization_sub
     (fun σ _ ↦ hf.isAdmissibleCone.comp_perm_mem σ)
   have h := hadamardFactor_sub_on ho hc (contDiffOn_admissibleSpectralFunction hf) hA hB
   simp only [Set.indicator_of_mem hA, Set.indicator_of_mem hB] at h
-  -- The normed submodule topology and its inherited entrywise topology coincide.
-  with_unfolding_all exact h
+  rw [admissibleSpectralLinearization_def]
+  exact h
 
 /-- The average linearization is continuous as a function of the two admissible endpoints. -/
 theorem IsAdmissiblePair.continuousOn_admissibleSpectralLinearization
@@ -121,27 +121,20 @@ private theorem fderiv_admissibleSpectralFunction_rankOne_pos
     0 < fderiv ℝ (fun C : Hermitian ↦ (Γ.indicator f) C.property.isHermitian.eigenvalues₀) A
       ⟨Matrix.vecMulVec v (star v),
       (Matrix.posSemidef_vecMulVec_self_star v).isHermitian.isSelfAdjoint⟩ := by
-  obtain ⟨u, hu⟩ := A.property.isHermitian.exists_orthonormalBasis_mulVec_eq_eigenvalues₀_smul
-  have hlocal : Γ.indicator f =ᶠ[𝓝 A.property.isHermitian.eigenvalues₀] f := by
+  let hHerm : (A : Matrix ι ι 𝕜).IsHermitian := A.property.isHermitian
+  have hlocal : Γ.indicator f =ᶠ[𝓝 hHerm.eigenvalues₀] f := by
     filter_upwards [hf.isAdmissibleCone.isOpen.mem_nhds hA] with μ hμ
     exact Set.indicator_of_mem hμ f
   have hd := (hf.differentiableAt hA).congr_of_eventuallyEq hlocal
-  rw [Matrix.fderiv_spectralFunction_selfAdjoint_apply hf.indicator_apply_comp_perm A hd u hu,
-    hlocal.fderiv_eq]
-  have hq (i : Fin (Fintype.card ι)) :
-      RCLike.re (star ⇑(u i) ⬝ᵥ (Matrix.vecMulVec v (star v) *ᵥ ⇑(u i))) =
-        ‖⟪u i, WithLp.toLp 2 v⟫_𝕜‖ ^ 2 := by
-    rw [Matrix.re_star_dotProduct_vecMulVec_mulVec_self, dotProduct_comm]
-    exact congrArg (fun z : 𝕜 ↦ ‖z‖ ^ 2)
-      (EuclideanSpace.inner_eq_star_dotProduct (u i) (WithLp.toLp 2 v)).symm
-  simp_rw [hq]
-  have hv' : WithLp.toLp 2 v ≠ 0 := fun h ↦ hv (WithLp.toLp_injective 2 h)
-  have hpos : 0 < ∑ i, ‖⟪u i, WithLp.toLp 2 v⟫_𝕜‖ ^ 2 := by
-    rw [u.sum_sq_norm_inner_right]
-    exact pow_pos (norm_pos_iff.mpr hv') _
-  obtain ⟨i, -, hi⟩ := (Finset.sum_pos_iff_of_nonneg (fun j _ ↦ sq_nonneg _)).mp hpos
-  exact Finset.sum_pos' (fun j _ ↦ mul_nonneg (hf.fderiv_single_pos hA j).le (sq_nonneg _))
-    ⟨i, Finset.mem_univ i, mul_pos (hf.fderiv_single_pos hA i) hi⟩
+  have hpos : (hHerm.spectralGradient (Γ.indicator f)).PosDef :=
+    hHerm.posDef_spectralGradient (fun i ↦ by
+      rw [hlocal.fderiv_eq]
+      exact hf.fderiv_single_pos hA i)
+  rw [Matrix.fderiv_spectralFunction_selfAdjoint_apply_eq_re_trace
+    hf.indicator_apply_comp_perm A hd]
+  simp only [Matrix.mul_vecMulVec, Matrix.trace_vecMulVec]
+  rw [dotProduct_comm]
+  exact hpos.re_dotProduct_pos hv
 
 /-- The averaged spectral derivative is strictly positive on nonzero rank-one
 positive semidefinite directions. -/
