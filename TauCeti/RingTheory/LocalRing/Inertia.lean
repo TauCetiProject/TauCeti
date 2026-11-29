@@ -88,14 +88,14 @@ include R
 local ring `S` by `R`-algebra automorphisms over a local ring `R` such that
 `ResidueField S / ResidueField R` is separable, and let `I : Ideal S`. If an inertia element
 `σ ∈ (maximalIdeal S).inertia G` moves every element of `𝔪(S)` by an element of `I`, then `σ`
-lies in `I.inertia G`. The residue class of `x` is a simple root of the reduction of some
-`g : R[X]`, and Taylor expansion of `g` at `x` reads
-`σ (g x) - g x ≡ g' x (σ x - x)` modulo `𝔪(S) · (σ x - x)`. -/
+lies in `I.inertia G`. -/
 theorem mem_inertia_of_forall_mem_maximalIdeal {I : Ideal S} {σ : G}
     (hσ : σ ∈ (maximalIdeal S).inertia G) (hmax : ∀ w ∈ maximalIdeal S, σ • w - w ∈ I) :
     σ ∈ I.inertia G := by
   rw [Ideal.mem_inertia]
   intro x
+  -- The residue class of `x` is a simple root of the reduction of some `g : R[X]`, and Taylor
+  -- expansion of `g` at `x` reads `σ (g x) - g x ≡ g' x (σ x - x)` modulo `𝔪(S) · (σ x - x)`.
   obtain ⟨g, hval, hder⟩ := exists_aeval_mem_maximalIdeal_isUnit_aeval_derivative (R := R) x
   obtain ⟨c, hc⟩ := binomExpansion (g.map (algebraMap R S)) x (σ • x - x)
   rw [add_sub_cancel, derivative_map] at hc

@@ -466,7 +466,7 @@ theorem ramificationGroup_one_eq_bot_iff_not_dvd_card_ramificationGroup_zero (p 
     ramificationGroup G 𝒪[L] 1 = ⊥ ↔ ¬ p ∣ Nat.card (ramificationGroup G 𝒪[L] 0) := by
   have : Fact p.Prime := ⟨CharP.char_is_prime 𝓀[L] p⟩
   exact
-    ramificationGroup_one_eq_bot_iff_not_dvd_card_ramificationGroup_zero_of_finite_residueField
+    ramificationGroup_one_eq_bot_iff_not_dvd_natCard_ramificationGroup_zero_of_finite_residueField
       G 𝒪[L] (FixedPoints.subalgebra ℤ 𝒪[L] G) p
 
 end TauCeti

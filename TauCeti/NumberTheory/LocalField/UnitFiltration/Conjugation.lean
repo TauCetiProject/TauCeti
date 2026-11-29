@@ -10,15 +10,15 @@ public import TauCeti.NumberTheory.LocalField.UnitFiltration.RamificationGroup
 /-!
 # Conjugation on ramification quotients
 
-Let a group `G` act on a nonarchimedean local field `L`, preserving its ring of integers.
-Here `theta_0` is the tame character `TauCeti.IsLocalRing.tameCharacter G 𝒪[L]`, and the
-positive-depth maps `TauCeti.IsLocalRing.ramificationGroupGradedToResidueField` are read in the
-residue coordinate associated to a uniformizer. The general discrete-valuation-ring conjugation
-formulas live in `TauCeti/RingTheory/DiscreteValuationRing/RamificationGroup.lean`
-(`TauCeti.IsLocalRing.tameCharacter_conj`,
-`TauCeti.IsLocalRing.tameCharacterGraded_ramificationGroupGradedConj`,
+Let a group `G` act on a nonarchimedean local field `L`, preserving its ring of integers, and let
+`theta_0 := TauCeti.IsLocalRing.tameCharacter G 𝒪[L]` be the tame character. The general
+discrete-valuation-ring conjugation equivariance formula `theta_0(g σ g⁻¹) = g • theta_0(σ)`
+(`TauCeti.IsLocalRing.tameCharacter_conj`) and the positive-depth formulas in the residue
+coordinate associated to a uniformizer
+(`TauCeti.IsLocalRing.tameCharacterGraded_ramificationGroupGradedConj`,
 `TauCeti.IsLocalRing.ramificationGroupGradedToResidueField_conj`, and
-`TauCeti.IsDiscreteValuationRing.ramificationGroupGradedConj_zero`).
+`TauCeti.IsDiscreteValuationRing.ramificationGroupGradedConj_zero`) live in
+`TauCeti/RingTheory/DiscreteValuationRing/RamificationGroup.lean`.
 
 When `g` acts on the residue field as `x ↦ x ^ q`, as an arithmetic Frobenius does, equivariance
 reads `theta_0(g σ g⁻¹) = theta_0(σ) ^ q`, the finite-level form of the Frobenius twist on tame

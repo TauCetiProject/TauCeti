@@ -73,7 +73,7 @@ cyclic of order prime to `p` and dividing `#k - 1` when finite, and `G_0` acts t
   `TauCeti.IsLocalRing.ker_tameCharacter_of_charZero`, and
   `TauCeti.IsLocalRing.isCyclic_ramificationGroup_zero_of_charZero`: residue characteristic zero
   injectivity and cyclicity of finite inertia `G_0`.
-* `ramificationGroup_one_eq_bot_iff_not_dvd_card_ramificationGroup_zero_of_finite_residueField`
+* `ramificationGroup_one_eq_bot_iff_not_dvd_natCard_ramificationGroup_zero_of_finite_residueField`
   (in `TauCeti.IsLocalRing`): tame vanishing criterion under `[Finite (ResidueField S)]`.
 * `TauCeti.IsLocalRing.tameCharacter_conj`,
   `TauCeti.IsLocalRing.tameCharacterGraded_ramificationGroupGradedConj`, and
@@ -639,12 +639,13 @@ theorem card_ramificationGroupGraded_zero_dvd_card_residueField_sub_one :
 
 /-- **Wild inertia is trivial if and only if `p` does not divide `#G_0`** when `ResidueField S` is
 finite (the tamely ramified case), without assuming `G_0` is finite. -/
-theorem ramificationGroup_one_eq_bot_iff_not_dvd_card_ramificationGroup_zero_of_finite_residueField
+theorem
+    ramificationGroup_one_eq_bot_iff_not_dvd_natCard_ramificationGroup_zero_of_finite_residueField
     (p : ℕ) [Fact p.Prime] [CharP (ResidueField S) p] [Finite (ResidueField S)]
     [FaithfulSMul G S] :
     ramificationGroup G S 1 = ⊥ ↔ ¬ p ∣ Nat.card (ramificationGroup G S 0) := by
   by_cases hfin : Finite (ramificationGroup G S 0)
-  · exact ramificationGroup_one_eq_bot_iff_not_dvd_natCard p
+  · exact ramificationGroup_one_eq_bot_iff_not_dvd_natCard_ramificationGroup_zero p
       (not_dvd_index_ramificationGroup_one R p)
   · have hinf := not_finite_iff_infinite.mp hfin
     rw [Nat.card_eq_zero_of_infinite]
