@@ -212,7 +212,12 @@ theorem discriminantQuadraticModule_toFiniteBilinearModule (L : IntegralLattice 
 theorem natCard_discriminantQuadraticModule (L : IntegralLattice V)
     [L.IsNondegenerate] (hL : L.IsEven) :
     Nat.card (L.discriminantQuadraticModule hL) = Nat.card L.DiscriminantGroup :=
-  (rfl)
+  calc
+    Nat.card (L.discriminantQuadraticModule hL) =
+        Nat.card (L.discriminantQuadraticModule hL).toFiniteBilinearModule := rfl
+    _ = Nat.card L.discriminantBilinearModule := by
+        rw [L.discriminantQuadraticModule_toFiniteBilinearModule hL]
+    _ = Nat.card L.DiscriminantGroup := L.natCard_discriminantBilinearModule
 
 /-- The discriminant quadratic module of an even nondegenerate lattice is nondegenerate. -/
 theorem isNondegenerate_discriminantQuadraticModule (L : IntegralLattice V)

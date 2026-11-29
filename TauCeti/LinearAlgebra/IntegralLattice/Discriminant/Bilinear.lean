@@ -142,6 +142,12 @@ theorem discriminantBilinearModule_pairing (L : IntegralLattice V) [L.IsNondegen
     L.discriminantBilinearModule.pairing x y = L.discriminantPairing x y :=
   (rfl)
 
+/-- The cardinality of the discriminant bilinear module is that of the discriminant group. -/
+@[simp]
+theorem natCard_discriminantBilinearModule (L : IntegralLattice V) [L.IsNondegenerate] :
+    Nat.card L.discriminantBilinearModule = Nat.card L.DiscriminantGroup :=
+  (rfl)
+
 private theorem injective_discriminantPairing (L : IntegralLattice V) [L.IsNondegenerate] :
     Function.Injective L.discriminantPairing := by
   intro a b hab
@@ -274,9 +280,10 @@ theorem discriminant_eq_of_isometry_discriminantBilinearModule
     (e : FiniteBilinearModule.Isometry
       L.discriminantBilinearModule M.discriminantBilinearModule) :
     L.discriminant = M.discriminant := by
-  have hcard : Nat.card L.DiscriminantGroup = Nat.card M.DiscriminantGroup :=
+  have hcard : Nat.card L.discriminantBilinearModule = Nat.card M.discriminantBilinearModule :=
     Nat.card_congr e.toAddEquiv.toEquiv
-  rw [L.natCard_discriminantGroup, M.natCard_discriminantGroup] at hcard
+  rw [L.natCard_discriminantBilinearModule, M.natCard_discriminantBilinearModule,
+    L.natCard_discriminantGroup, M.natCard_discriminantGroup] at hcard
   exact hcard
 
 end IntegralLattice

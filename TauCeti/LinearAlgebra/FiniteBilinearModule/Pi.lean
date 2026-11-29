@@ -148,6 +148,15 @@ theorem pi_apply (f : ∀ i, Isometry (A i) (B i)) (x : FiniteBilinearModule.pi 
     pi f x i = f i (x i) :=
   (rfl)
 
+/-- The inverse of an orthogonal sum of finite bilinear module isometries is the orthogonal sum
+of the inverse isometries. -/
+@[simp]
+theorem pi_symm (f : ∀ i, Isometry (A i) (B i)) :
+    (pi f).symm = pi fun i ↦ (f i).symm := by
+  ext x i
+  apply EquivLike.injective (f i)
+  rw [← pi_apply f, apply_symm_apply, pi_apply, apply_symm_apply]
+
 end Pi
 
 end Isometry
@@ -211,5 +220,24 @@ theorem forall_quadratic_add_self_eq_zero_pi_iff :
     exact Finset.sum_eq_zero fun i _ ↦ h i (x i)
 
 end Pi
+
+section IsometryPi
+
+/-- Taking the polar bilinear isometry of an orthogonal sum of quadratic isometries gives the
+orthogonal sum of the polar bilinear isometries. -/
+@[simp]
+theorem Isometry.toFiniteBilinearModule_pi {ι : Type v} [Fintype ι]
+    {A : ι → FiniteQuadraticModule.{u}} {B : ι → FiniteQuadraticModule.{w}}
+    (f : ∀ i, Isometry (A i) (B i)) :
+    Isometry.toFiniteBilinearModule (A := pi A) (B := pi B)
+        (QuadraticMap.IsometryEquiv.pi f) =
+      FiniteBilinearModule.Isometry.pi fun i ↦ (f i).toFiniteBilinearModule := by
+  ext x i
+  rw [Isometry.toFiniteBilinearModule_apply, ← QuadraticMap.IsometryEquiv.coe_toLinearEquiv,
+    QuadraticMap.IsometryEquiv.pi_toLinearEquiv, LinearEquiv.piCongrRight_apply,
+    QuadraticMap.IsometryEquiv.coe_toLinearEquiv, FiniteBilinearModule.Isometry.pi_apply,
+    Isometry.toFiniteBilinearModule_apply]
+
+end IsometryPi
 
 end TauCeti.FiniteQuadraticModule

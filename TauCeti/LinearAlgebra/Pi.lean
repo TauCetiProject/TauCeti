@@ -454,17 +454,38 @@ public theorem piFiberCongr_apply (k : ι → S) (l : κ → S)
     (e : ∀ m : S, ({i : ι // k i = m} → M) ≃ₗ[R] ({j : κ // l j = m} → N))
     (x : ι → M) (j : κ) :
     piFiberCongr k l e x j = e (l j) (fun i ↦ x i.val) ⟨j, rfl⟩ := by
-  simp only [piFiberCongr]
-  rfl
+  have hsymm : (Equiv.sigmaFiberEquiv l).symm j = ⟨l j, ⟨j, rfl⟩⟩ :=
+    (Equiv.sigmaFiberEquiv l).symm_apply_eq.mpr
+      (Equiv.sigmaFiberEquiv_apply l ⟨l j, ⟨j, rfl⟩⟩).symm
+  have hcur : (piCurry R fun m (_ : {i : ι // k i = m}) ↦ M)
+      ((funCongrLeft R M (Equiv.sigmaFiberEquiv k)) x) =
+      fun _ i ↦ x i.val := by
+    rw [piCurry_apply]
+    ext m i
+    exact (congrFun (funCongrLeft_apply R M (Equiv.sigmaFiberEquiv k) x) ⟨m, i⟩).trans
+      (congrArg x (Equiv.sigmaFiberEquiv_apply k ⟨m, i⟩))
+  rw [piFiberCongr, trans_apply, trans_apply, trans_apply, trans_apply,
+    funCongrLeft_apply, LinearMap.funLeft_apply, hsymm, piCurry_symm_apply]
+  -- `Sigma.uncurry` applies at `⟨l j, ⟨j, rfl⟩⟩` as its two curried arguments.
+  dsimp only [Sigma.uncurry]
+  rw [piCongrRight_apply, hcur]
 
 /-- The inverse of `piFiberCongr` is `piFiberCongr` of the inverse fiberwise equivalences. -/
 @[simp]
 public theorem piFiberCongr_symm (k : ι → S) (l : κ → S)
     (e : ∀ m : S, ({i : ι // k i = m} → M) ≃ₗ[R] ({j : κ // l j = m} → N)) :
     (piFiberCongr k l e).symm = piFiberCongr l k fun m ↦ (e m).symm := by
-  ext y i
-  simp only [piFiberCongr]
-  rfl
+  refine DFunLike.ext _ _ fun y ↦ ?_
+  rw [LinearEquiv.symm_apply_eq]
+  funext j
+  rw [piFiberCongr_apply]
+  have hfiber (m : S) : (fun i : {i : ι // k i = m} ↦
+      piFiberCongr l k (fun s ↦ (e s).symm) y i.val) =
+      (e m).symm (fun j' : {j' : κ // l j' = m} ↦ y j'.val) := by
+    funext ⟨i, hi⟩
+    subst hi
+    exact piFiberCongr_apply l k (fun s ↦ (e s).symm) y i
+  rw [hfiber, LinearEquiv.apply_symm_apply]
 
 end FiberCongr
 
