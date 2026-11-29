@@ -81,7 +81,7 @@ budget uniform over all field automorphisms applied to its coordinates before ev
 metric. The other budgets bound the heights of the scaled twisted Gram determinants, the inverse
 squared scale per auxiliary vector, and the reference-to-twist squared norm determinant ratio. -/
 theorem covolumeBudget_add_nonneg_of_heightLe_scaled_det_gram
-    {U V m n p : Type*} [NormedAddCommGroup U] [InnerProductSpace ℂ U] [FiniteDimensional ℂ U]
+    {U V m n p : Type*} [NormedAddCommGroup U] [InnerProductSpace ℂ U]
     [NormedAddCommGroup V] [InnerProductSpace ℂ V]
     [Fintype m] [Fintype n] [DecidableEq n] [Fintype p] [DecidableEq p]
     (f : U →ₗ[ℂ] V) (b : Module.Basis (n ⊕ p) ℂ U)
@@ -98,7 +98,8 @@ theorem covolumeBudget_add_nonneg_of_heightLe_scaled_det_gram
     (hscaled : HeightLe (fun ι ↦ ((‖(γ ι : ℂ)‖ ^ (2 * Fintype.card p) : ℝ) : ℂ) *
       (gram ℂ (g ι ∘ b)).det) d)
     (hdenom : HeightLe (fun ι ↦ ((‖(γ ι : ℂ)‖ ^ 2 : ℝ) : ℂ)⁻¹) denom)
-    (hvolume : HeightLe (fun ι ↦ ((f.normDet ^ 2 / (g ι).normDet ^ 2 : ℝ) : ℂ)) volume) :
+    (hvolume : letI : FiniteDimensional ℂ U := b.finiteDimensional_of_finite
+      HeightLe (fun ι ↦ ((f.normDet ^ 2 / (g ι).normDet ^ 2 : ℝ) : ℂ)) volume) :
     0 ≤ c + d + (∑ j, short j) + Fintype.card p * denom + volume := by
   have hheight : HeightLe (fun _ ↦ (gram ℂ (f ∘ b)).det)
       (d + Fintype.card p * denom + volume) := by
