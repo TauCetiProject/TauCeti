@@ -22,7 +22,7 @@ import TauCeti.AlgebraicGeometry.Normalization.IsIso
   in the normalization factorization.
 
 The comparison uses Mathlib's `Scheme.Hom.normalizationDesc`, `Scheme.ΓSpecIso`,
-and `isIso_morphismRestrict_iff_isIso_app`, together with Tau Ceti's
+and `arrowIsoSpecΓOfIsAffine`, together with Tau Ceti's
 `Scheme.Hom.isIso_normalizationDesc_app_iff`.
 
 ## References
@@ -34,6 +34,17 @@ and `isIso_morphismRestrict_iff_isIso_app`, together with Tau Ceti's
 public section
 
 open _root_.AlgebraicGeometry CategoryTheory
+
+namespace AlgebraicGeometry.Spec
+
+universe u
+
+/-- The structure morphism of the spectrum of an integral algebra is integral. -/
+instance isIntegralHom_algebraMap (A C : Type u) [CommRing A] [CommRing C] [Algebra A C]
+    [h : Algebra.IsIntegral A C] : IsIntegralHom (Spec.algebraMap A C) :=
+  IsIntegralHom.SpecMap_iff.mpr (algebraMap_isIntegral_iff.mpr h)
+
+end AlgebraicGeometry.Spec
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -100,16 +111,10 @@ theorem isIso_normalizationDesc_spec_iff [IsIntegralHom (Spec.algebraMap A C)] :
   have H : f = g ≫ h := (Spec.algebraMap_comp_algebraMap A C B).symm
   let k := f.normalizationDesc g h H
   have hiso : IsIso k ↔ IsIso k.appTop := by
-    have hrestrict : IsIso (k ∣_ ⊤) ↔ IsIso k.appTop :=
-      isIso_morphismRestrict_iff_isIso_app k (isAffineOpen_top _)
-    have : IsIso ((⊤ : (Spec (CommRingCat.of C)).Opens).ι) := by
-      rw [← Scheme.topIso_hom]
-      infer_instance
-    have : IsIso (k ⁻¹ᵁ ⊤).ι := by
-      rw [Scheme.Hom.preimage_top, ← Scheme.topIso_hom]
-      infer_instance
-    rw [← hrestrict, ← isIso_comp_right_iff _ (⊤ : (Spec (CommRingCat.of C)).Opens).ι,
-      morphismRestrict_ι, isIso_comp_left_iff]
+    have : IsAffine f.normalization := isAffine_of_isAffineHom k
+    refine ((MorphismProperty.isomorphisms Scheme).arrow_mk_iso_iff
+      (arrowIsoSpecΓOfIsAffine k)).trans ?_
+    exact (isIso_iff_of_reflects_iso k.appTop.op Scheme.Spec).trans (isIso_op_iff _)
   have htop : g.appLE ⊤ ⊤ le_top = g.appTop := by
     simpa only [Scheme.Hom.preimage_top] using g.appLE_eq_app (U := ⊤)
   have hcriterion := f.isIso_normalizationDesc_app_iff g h H (isAffineOpen_top _)
@@ -119,20 +124,14 @@ theorem isIso_normalizationDesc_spec_iff [IsIntegralHom (Spec.algebraMap A C)] :
 
 variable [IsIntegralClosure C A B]
 
-/-- The spectrum of an integral closure `C` of `A` in `B` is integral over `Spec A`. -/
-theorem isIntegralHom_algebraMap_of_isIntegralClosure (B : Type u) [CommRing B]
-    [Algebra A B] [Algebra C B] [IsScalarTower A C B] [IsIntegralClosure C A B] :
-    IsIntegralHom (Spec.algebraMap A C) :=
-  IsIntegralHom.SpecMap_iff.mpr
-    (algebraMap_isIntegral_iff.mpr (IsIntegralClosure.isIntegral_algebra A B))
-
 /-- If `C` is the integral closure of `A` in `B`, the canonical map from the relative
 normalization of `Spec A` in `Spec B` to `Spec C` is an isomorphism (Stacks, Tags 035H and 035I). -/
 theorem isIso_normalizationDesc_spec_of_isIntegralClosure :
-    letI := isIntegralHom_algebraMap_of_isIntegralClosure (A := A) (C := C) B
-    IsIso ((Spec.algebraMap A B).normalizationDesc (Spec.algebraMap C B) (Spec.algebraMap A C)
+    IsIso (@Scheme.Hom.normalizationDesc _ _ (Spec.algebraMap A B) inferInstance inferInstance _
+      (Spec.algebraMap C B) (Spec.algebraMap A C)
+      (Spec.isIntegralHom_algebraMap A C (h := IsIntegralClosure.isIntegral_algebra A B))
       (Spec.algebraMap_comp_algebraMap A C B).symm) := by
-  have := isIntegralHom_algebraMap_of_isIntegralClosure (A := A) (C := C) B
+  have := IsIntegralClosure.isIntegral_algebra A (A := C) B
   exact isIso_normalizationDesc_spec_iff.mpr ⟨IsIntegralClosure.algebraMap_injective C A B,
     fun _ hb ↦ RingHom.mem_range.mpr ((IsIntegralClosure.isIntegral_iff (A := C)).mp hb)⟩
 
@@ -141,16 +140,17 @@ normalization of `Spec A` in `Spec B` to `Spec C` (Stacks, Tags 035H and 035I). 
 noncomputable def normalizationSpecIso (A B C : Type u) [CommRing A] [CommRing B] [CommRing C]
     [Algebra A B] [Algebra A C] [Algebra C B] [IsScalarTower A C B] [IsIntegralClosure C A B] :
     (Spec.algebraMap A B).normalization ≅ Spec (CommRingCat.of C) :=
-  letI := isIntegralHom_algebraMap_of_isIntegralClosure (A := A) (C := C) B
+  letI := IsIntegralClosure.isIntegral_algebra A (A := C) B
   letI := isIso_normalizationDesc_spec_of_isIntegralClosure (A := A) (B := B) (C := C)
   asIso ((Spec.algebraMap A B).normalizationDesc (Spec.algebraMap C B) (Spec.algebraMap A C)
     (Spec.algebraMap_comp_algebraMap A C B).symm)
 
 /-- The forward map of the affine normalization comparison is the universal descent morphism. -/
 theorem normalizationSpecIso_hom :
-    letI := isIntegralHom_algebraMap_of_isIntegralClosure (A := A) (C := C) B
     (normalizationSpecIso A B C).hom =
-      (Spec.algebraMap A B).normalizationDesc (Spec.algebraMap C B) (Spec.algebraMap A C)
+      @Scheme.Hom.normalizationDesc _ _ (Spec.algebraMap A B) inferInstance inferInstance _
+        (Spec.algebraMap C B) (Spec.algebraMap A C)
+        (Spec.isIntegralHom_algebraMap A C (h := IsIntegralClosure.isIntegral_algebra A B))
         (Spec.algebraMap_comp_algebraMap A C B).symm := (rfl)
 
 /-- The affine normalization isomorphism identifies the map from `Spec B` with the map given
