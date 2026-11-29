@@ -135,6 +135,19 @@ theorem dedekindZeta_eq_LSeries_normCoeff_one (s : ℂ) :
   intro n hn
   rw [normCoeff_one_apply, ite_eq_right hn]
 
+/-- The coefficients of the square of the trivial ideal weight's regrouping, that is of the
+Dirichlet series of `ζ_K(s)²`, count the ordered pairs of integral ideals whose norms multiply
+to `n`. Over `ℚ` this is the number of divisors of `n`. -/
+theorem normCoeff_one_mul_normCoeff_one_apply (n : ℕ) :
+    (normCoeff K 1 * normCoeff K 1) n =
+      ∑ x ∈ n.divisorsAntidiagonal, (dedekindZetaCoeff K x.1 * dedekindZetaCoeff K x.2 : ℂ) := by
+  rw [ArithmeticFunction.mul_apply]
+  refine Finset.sum_congr rfl fun x hx ↦ ?_
+  obtain ⟨hx, hn⟩ := Nat.mem_divisorsAntidiagonal.mp hx
+  rw [← hx] at hn
+  rw [normCoeff_one_apply, normCoeff_one_apply, ite_eq_right (left_ne_zero_of_mul hn),
+    ite_eq_right (right_ne_zero_of_mul hn)]
+
 /-- **Regrouping does not turn pointwise products into pointwise products.** If two or more
 integral ideals share the absolute norm `n`, then no formula
 `normCoeff (f * g) = (normCoeff f).pmul (normCoeff g)` holds: already for `f = g = 1` the
