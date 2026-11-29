@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.Morse.CircleContinuation.Basin
 public import TauCeti.Geometry.Manifold.Morse.Circle
 import TauCeti.Algebra.AddCircle
-import TauCeti.Analysis.Calculus.ContDiff.FlatPathConcat
+import TauCeti.Analysis.Calculus.Morse.CircleContinuation.FlatPath
 import TauCeti.Topology.Circle.AddCircle
 
 /-!

@@ -13,7 +13,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Operations
 Let `ρ : ℝ → ℝ` be `0` for `t ≤ 1/3` and `1` for `t ≥ 2/3`. The path `t ↦ r₀ + c ρ t` is flat
 at its ends: it equals `r₀` for `t ≤ 1/3` and `r₀ + c` for `t ≥ 2/3`. The concatenation of
 `r₀ + c ρ` and `r₀ + c + c ρ`, run at double speed on `[0, 1/2]` and `[1/2, 1]`, equals `r₀`
-for `t ≤ 1/6` and `r₀ + 2 c` for `t ≥ 5/6`, and is smooth when `ρ` is, since near `t = 1/2` both
+for `t ≤ 1/6` and `r₀ + 2 c` for `t ≥ 5/6`, and is `C^n` when `ρ` is, since near `t = 1/2` both
 pieces equal `r₀ + c`.
 
 ## Main results
@@ -21,12 +21,10 @@ pieces equal `r₀ + c`.
 * `TauCeti.add_mul_eq_self_of_le`, `TauCeti.add_mul_eq_add_of_ge`: the ends of `r₀ + c ρ`.
 * `TauCeti.ite_add_mul_comp_two_mul_eq_self_of_le`,
   `TauCeti.ite_add_mul_comp_two_mul_eq_add_of_ge`: the ends of the concatenation.
-* `ContDiff.ite_add_mul_comp_two_mul`: the concatenation is smooth.
+* `ContDiff.ite_add_mul_comp_two_mul`: the concatenation is as smooth as `ρ`.
 -/
 
 public section
-
-open scoped ContDiff
 
 variable {ρ : ℝ → ℝ}
 
@@ -62,12 +60,13 @@ theorem ite_add_mul_comp_two_mul_eq_add_of_ge (h1 : ∀ t, 2 / 3 ≤ t → ρ t 
 
 end TauCeti
 
-/-- **Concatenating two flat paths is smooth.** Let `ρ` be smooth, `0` for `t ≤ 1/3` and `1` for
+/-- **Concatenating two flat paths is `C^n`.** Let `ρ` be `C^n`, `0` for `t ≤ 1/3` and `1` for
 `t ≥ 2/3`. The concatenation of the paths `r₀ + c ρ` and `r₀ + c + c ρ`, run at double speed on
-`[0, 1/2]` and `[1/2, 1]`, is smooth: near `t = 1/2` both pieces equal `r₀ + c`. -/
-theorem ContDiff.ite_add_mul_comp_two_mul (hρ : ContDiff ℝ ∞ ρ)
+`[0, 1/2]` and `[1/2, 1]`, is `C^n`: near `t = 1/2` both pieces equal `r₀ + c`. For `n = 0`
+this says the concatenation of continuous such paths is continuous. -/
+theorem ContDiff.ite_add_mul_comp_two_mul {n : WithTop ℕ∞} (hρ : ContDiff ℝ n ρ)
     (h0 : ∀ t ≤ 1 / 3, ρ t = 0) (h1 : ∀ t, 2 / 3 ≤ t → ρ t = 1) (r₀ c : ℝ) :
-    ContDiff ℝ ∞ fun t : ℝ ↦
+    ContDiff ℝ n fun t : ℝ ↦
       if t ≤ 1 / 2 then r₀ + c * ρ (2 * t) else r₀ + c + c * ρ (2 * t - 1) := by
   -- The concatenation is `r₀ + c (ρ (2 t) + ρ (2 t - 1))`: one of the two terms is constant on
   -- each half.

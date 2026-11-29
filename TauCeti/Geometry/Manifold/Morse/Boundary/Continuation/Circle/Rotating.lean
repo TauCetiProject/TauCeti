@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.ContDiff.FlatPathConcat
+public import TauCeti.Analysis.Calculus.Morse.CircleContinuation.FlatPath
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Circle.Signed
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.RotatingField
 import TauCeti.Algebra.AddCircle

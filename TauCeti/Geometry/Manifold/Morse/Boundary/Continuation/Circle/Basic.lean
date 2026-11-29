@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Basic
 import Mathlib.Topology.Covering.AddCircle
 import Mathlib.Topology.Homotopy.Lifting
 import TauCeti.Algebra.AddCircle
-import TauCeti.Analysis.Calculus.ContDiff.FlatPathConcat
+import TauCeti.Analysis.Calculus.Morse.CircleContinuation.FlatPath
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 
 /-!
@@ -485,14 +485,9 @@ private theorem morseContinuationMap_circleCylinderField_add_two_mul_pi_div_thre
         if t ≤ 1 / 2 then r₀ + π / 3 * ρ (2 * t) else r₀ + π / 3 + π / 3 * ρ (2 * t - 1))
       (Finsupp.single p 1) = Finsupp.single q 1 := by
   have hc : |2 * π / 3 - π| ≤ π / 3 := abs_le.2 ⟨by linarith [pi_pos], by linarith [pi_pos]⟩
-  have hcont : Continuous fun t : ℝ ↦
-      if t ≤ 1 / 2 then r₀ + π / 3 * ρ (2 * t) else r₀ + π / 3 + π / 3 * ρ (2 * t - 1) := by
-    refine Continuous.if_le (by fun_prop) (by fun_prop) continuous_id continuous_const ?_
-    intro t ht
-    rw [ht, h1 _ (by norm_num), h0 _ (by norm_num)]
-    ring
   exact morseContinuationMap_circleCylinderField_single (a := 1 / 6) (b := 5 / 6) (n := 1) hδ
-    (by norm_num) (by norm_num) (by norm_num) hcont.continuousOn
+    (by norm_num) (by norm_num) (by norm_num)
+    ((contDiff_zero.2 hρ).ite_add_mul_comp_two_mul h0 h1 r₀ (π / 3)).continuous.continuousOn
     (fun t ht ↦ ite_add_mul_comp_two_mul_eq_self_of_le h0 r₀ (π / 3) t ht.2)
     (fun t ht ↦ (ite_add_mul_comp_two_mul_eq_add_of_ge h1 r₀ (π / 3) t ht.1).trans (by ring))
     (by rw [add_sub_cancel_left, Int.cast_one, one_mul]; linarith [pi_pos])
