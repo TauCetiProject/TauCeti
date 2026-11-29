@@ -14,7 +14,8 @@ public import TauCeti.Algebra.Star.PartialIsometry
 
 This file defines projection homotopy (`TauCeti.IsHomotopicProjection`) on any topological star
 magma `[Mul S] [Star S] [TopologicalSpace S]`, together with conjugacy by a unitary in the
-path component of the identity of `unitary S` over a topological star monoid.
+path component of the identity of `unitary S` over a topological star monoid with continuous
+multiplication and star (`[ContinuousMul S] [ContinuousStar S]`).
 
 ## Main definitions
 
@@ -28,8 +29,9 @@ path component of the identity of `unitary S` over a topological star monoid.
 * `TauCeti.isHomotopicProjection_iff`, `TauCeti.isHomotopicProjection_self_iff`,
   `TauCeti.isHomotopicProjection_comm`: witness and basic equivalence criteria.
 * `IsStarProjection.isHomotopicProjection_conj_of_joined_one`,
-  `IsStarProjection.isHomotopicProjection_of_joined_one_unitary_conj`: conjugating a star
-  projection by a unitary joined to `1` yields a homotopic projection.
+  `IsStarProjection.isHomotopicProjection_of_joined_one_unitary_conj`: when multiplication and
+  star are continuous, conjugating a star projection by a unitary joined to `1` yields a homotopic
+  projection.
 -/
 
 public section
@@ -80,10 +82,13 @@ theorem isHomotopicProjection_iff (hp : IsStarProjection p) (hq : IsStarProjecti
     IsHomotopicProjection p q ↔ Joined (⟨p, hp⟩ : {P : S // IsStarProjection P}) ⟨q, hq⟩ :=
   ⟨IsHomotopicProjection.joined, fun h => ⟨hp, hq, h⟩⟩
 
+/-- An element is homotopic to itself as a star projection if and only if it is a star
+projection. -/
 @[simp]
 theorem isHomotopicProjection_self_iff : IsHomotopicProjection p p ↔ IsStarProjection p :=
   ⟨IsHomotopicProjection.isStarProjection_left, IsHomotopicProjection.refl⟩
 
+/-- Projection homotopy is symmetric. -/
 theorem isHomotopicProjection_comm :
     IsHomotopicProjection p q ↔ IsHomotopicProjection q p :=
   ⟨IsHomotopicProjection.symm, IsHomotopicProjection.symm⟩
@@ -95,8 +100,8 @@ section
 variable {S : Type*} [Monoid S] [StarMul S] [TopologicalSpace S] [ContinuousMul S]
   [ContinuousStar S] {p q : S}
 
-/-- Conjugating a star projection `p` by a unitary in the path component of the identity yields a
-homotopic projection. -/
+/-- When multiplication and star are continuous, conjugating a star projection `p` by a unitary in
+the path component of the identity yields a homotopic projection. -/
 theorem _root_.IsStarProjection.isHomotopicProjection_conj_of_joined_one (hp : IsStarProjection p)
     {u : unitary S} (hu : Joined (1 : unitary S) u) :
     IsHomotopicProjection p ((u : S) * p * star (u : S)) := by
@@ -107,7 +112,8 @@ theorem _root_.IsStarProjection.isHomotopicProjection_conj_of_joined_one (hp : I
     ((continuous_subtypeVal.mul continuous_const).mul continuous_subtypeVal.star).subtype_mk _
   simpa [φ] using hu.map hφ
 
-/-- Projections conjugated by a unitary joined to `1` are homotopic. -/
+/-- When multiplication and star are continuous, projections conjugated by a unitary joined to `1`
+are homotopic. -/
 theorem _root_.IsStarProjection.isHomotopicProjection_of_joined_one_unitary_conj
     (hp : IsStarProjection p) {u : unitary S} (hu : Joined (1 : unitary S) u)
     (hu_conj : (u : S) * p * star (u : S) = q) : IsHomotopicProjection p q :=

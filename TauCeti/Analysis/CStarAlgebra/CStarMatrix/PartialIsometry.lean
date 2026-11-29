@@ -26,9 +26,9 @@ C⋆-algebra operator-norm bounds (`‖v‖ ≤ 1`, and `‖v‖ = 1` when `v �
   `CStarMatrix.IsPartialIsometry.isStarProjection_mul_conjTranspose_self`: initial and final
   projections of a rectangular partial isometry.
 * `CStarMatrix.IsPartialIsometry.of_conjTranspose_mul_self_eq_one`,
-  `CStarMatrix.IsPartialIsometry.of_mul_conjTranspose_self_eq_one`,
-  `CStarMatrix.IsPartialIsometry.of_mem_unitary`: isometries, coisometries, and unitaries are
-  partial isometries.
+  `CStarMatrix.IsPartialIsometry.of_mul_conjTranspose_self_eq_one`: rectangular isometries and
+  coisometries are partial isometries (square unitaries, projections, and `1` use
+  `TauCeti.IsPartialIsometry` via `isPartialIsometry_iff_starMul`).
 * `CStarMatrix.isPartialIsometry_iff_isStarProjection_conjTranspose_mul_self`,
   `CStarMatrix.isPartialIsometry_iff_isStarProjection_mul_conjTranspose_self`: proper-star
   characterizations.
@@ -51,8 +51,10 @@ section
 variable [Mul A] [AddCommMonoid A] [Star A]
 /-- `v : CStarMatrix m n A` is a **partial isometry** when `v * v.conjTranspose * v = v`. -/
 def IsPartialIsometry (v : CStarMatrix m n A) : Prop := v * v.conjTranspose * v = v
+/-- Unfold the definition of a rectangular partial isometry. -/
 theorem isPartialIsometry_iff {v : CStarMatrix m n A} :
     v.IsPartialIsometry ↔ v * v.conjTranspose * v = v := Iff.rfl
+/-- The defining equation `v * v.conjTranspose * v = v` of a rectangular partial isometry. -/
 theorem IsPartialIsometry.mul_conjTranspose_mul_self {v : CStarMatrix m n A}
     (hv : v.IsPartialIsometry) : v * v.conjTranspose * v = v := hv
 /-- Square `CStarMatrix.IsPartialIsometry` coincides with `TauCeti.IsPartialIsometry`. -/
@@ -73,6 +75,7 @@ theorem mul_eq_self_of_conjTranspose_mul_self_eq [NonUnitalSemiring A] [Star A]
 theorem mul_eq_self_of_mul_conjTranspose_self_eq [Mul A] [AddCommMonoid A] [Star A]
     {v : CStarMatrix n m A} {q : CStarMatrix n n A} (hv : v.IsPartialIsometry)
     (hq : v * v.conjTranspose = q) : q * v = v := by rw [← hq, hv.mul_conjTranspose_mul_self]
+/-- The zero matrix is a rectangular partial isometry. -/
 @[simp] protected theorem zero [NonUnitalNonAssocSemiring A] [Star A] :
     (0 : CStarMatrix m n A).IsPartialIsometry := by simp [isPartialIsometry_iff]
 section StarRing
@@ -107,12 +110,6 @@ theorem conjTranspose_mul_eq_of_mul_conjTranspose_self_eq {q : CStarMatrix m m A
     (hq : v * v.conjTranspose = q) : v.conjTranspose * q = v.conjTranspose := by
   rw [← hq, hv.conjTranspose_mul_self_mul_conjTranspose']
 end StarRing
-@[simp] protected theorem one [DecidableEq n] [NonAssocSemiring A] [StarRing A] :
-    (1 : CStarMatrix n n A).IsPartialIsometry := by
-  rw [isPartialIsometry_iff, conjTranspose_one, CStarMatrix.mul_one, CStarMatrix.mul_one]
-theorem _root_.IsStarProjection.cstarMatrix_isPartialIsometry [Mul A] [AddCommMonoid A] [Star A]
-    {p : CStarMatrix n n A} (hp : IsStarProjection p) : p.IsPartialIsometry :=
-  isPartialIsometry_iff_starMul.mpr hp.isPartialIsometry
 /-- Any rectangular isometry (`uᴴ * u = 1`) is a partial isometry. -/
 theorem of_conjTranspose_mul_self_eq_one [DecidableEq n] [Semiring A] [Star A]
     {u : CStarMatrix m n A} (hu : u.conjTranspose * u = 1) : u.IsPartialIsometry := by
@@ -121,10 +118,6 @@ theorem of_conjTranspose_mul_self_eq_one [DecidableEq n] [Semiring A] [Star A]
 theorem of_mul_conjTranspose_self_eq_one [DecidableEq m] [NonAssocSemiring A] [Star A]
     {u : CStarMatrix m n A} (hu : u * u.conjTranspose = 1) : u.IsPartialIsometry := by
   rw [isPartialIsometry_iff, hu, CStarMatrix.one_mul]
-theorem of_mem_unitary [DecidableEq n] [Semiring A] [StarRing A] {u : CStarMatrix n n A}
-    (hu : u ∈ unitary (CStarMatrix n n A)) : u.IsPartialIsometry :=
-  of_conjTranspose_mul_self_eq_one
-    (by simpa [star_eq_conjTranspose] using (Unitary.mem_iff.mp hu).1)
 section ProperStar
 variable [NonUnitalRing A] [StarRing A] [PartialOrder A] [StarOrderedRing A] [IsProperStar A]
   {v : CStarMatrix m n A}
@@ -138,18 +131,22 @@ theorem of_isIdempotentElem_mul_conjTranspose_self (h : IsIdempotentElem (v * v.
   simpa only [conjTranspose_conjTranspose] using (of_isIdempotentElem_conjTranspose_mul_self
     (v := v.conjTranspose) (by rwa [conjTranspose_conjTranspose])).conjTranspose
 end ProperStar
+/-- Independent row and column reindexing preserves rectangular partial isometries. -/
 protected theorem reindexₗ [Semiring R] [AddCommMonoid A] [Mul A] [Module R A] [Star A]
     (eₘ : m ≃ l) (eₙ : n ≃ o) {v : CStarMatrix m n A} (hv : v.IsPartialIsometry) :
     (CStarMatrix.reindexₗ R A eₘ eₙ v).IsPartialIsometry := by
   simp [isPartialIsometry_iff, hv.mul_conjTranspose_mul_self]
+/-- Simultaneous row and column reindexing preserves square partial isometries. -/
 protected theorem reindexₐ [Semiring R] [AddCommMonoid A] [Mul A] [Module R A] [Star A]
     (e : m ≃ n) {v : CStarMatrix m m A} (hv : v.IsPartialIsometry) :
     (CStarMatrix.reindexₐ R A e v).IsPartialIsometry :=
   reindexₗ_self_eq_reindexₐ (R := R) e v ▸ hv.reindexₗ (R := R) e e
+/-- Entrywise application of a non-unital `⋆`-ring homomorphism preserves partial isometries. -/
 protected theorem map [NonUnitalNonAssocSemiring A] [Star A] [NonUnitalNonAssocSemiring B] [Star B]
     [FunLike F A B] [NonUnitalRingHomClass F A B] [StarHomClass F A B] (φ : F)
     {v : CStarMatrix m n A} (hv : v.IsPartialIsometry) : (v.map φ).IsPartialIsometry := by
   rw [isPartialIsometry_iff, ← map_conjTranspose, ← map_mul, ← map_mul, hv]
+/-- Finite block-diagonal amplification preserves rectangular partial isometries. -/
 protected theorem amplify (k : Type*) [Fintype k] [DecidableEq k] [NonUnitalNonAssocSemiring A]
     [StarAddMonoid A] {v : CStarMatrix m n A} (hv : v.IsPartialIsometry) :
     (CStarMatrix.amplify k v).IsPartialIsometry := by
@@ -182,25 +179,33 @@ theorem IsPartialIsometry.mul_of_conjTranspose_mul_self_eq_one_of_isStarProjecti
 
 section
 variable [Fintype k] [Fintype l] [Fintype m] [Fintype n] [Fintype o]
+/-- A rectangular `CStarMatrix` is a partial isometry iff its conjugate transpose is. -/
 @[simp] theorem isPartialIsometry_conjTranspose_iff [NonUnitalSemiring A] [StarRing A]
     {v : CStarMatrix m n A} : v.conjTranspose.IsPartialIsometry ↔ v.IsPartialIsometry :=
   ⟨fun h => by simpa using h.conjTranspose, IsPartialIsometry.conjTranspose⟩
+/-- A block-diagonal sum `blockSum v w` is a partial isometry iff both blocks are partial
+isometries. -/
 @[simp] theorem isPartialIsometry_blockSum_iff [NonUnitalNonAssocSemiring A] [StarAddMonoid A]
     {v : CStarMatrix m l A} {w : CStarMatrix o n A} :
     (blockSum v w).IsPartialIsometry ↔ v.IsPartialIsometry ∧ w.IsPartialIsometry := by
   simp only [isPartialIsometry_iff, blockSum_conjTranspose, blockSum_mul, blockSum_inj]
+/-- Block-diagonal sums preserve rectangular partial isometries. -/
 protected theorem IsPartialIsometry.blockSum [NonUnitalNonAssocSemiring A] [StarAddMonoid A]
     {v : CStarMatrix m l A} {w : CStarMatrix o n A} (hv : v.IsPartialIsometry)
     (hw : w.IsPartialIsometry) : (CStarMatrix.blockSum v w).IsPartialIsometry :=
   isPartialIsometry_blockSum_iff.mpr ⟨hv, hw⟩
+/-- Independent row and column reindexing preserves and reflects partial isometries. -/
 @[simp] theorem isPartialIsometry_reindexₗ_iff [Semiring R] [AddCommMonoid A] [Mul A] [Module R A]
     [Star A] (eₘ : m ≃ l) (eₙ : n ≃ o) {v : CStarMatrix m n A} :
     (reindexₗ R A eₘ eₙ v).IsPartialIsometry ↔ v.IsPartialIsometry :=
   ⟨fun h => by simpa [reindexₗ_symm] using h.reindexₗ (R := R) eₘ.symm eₙ.symm, .reindexₗ eₘ eₙ⟩
+/-- Simultaneous row and column reindexing preserves and reflects square partial isometries. -/
 @[simp] theorem isPartialIsometry_reindexₐ_iff [Semiring R] [AddCommMonoid A] [Mul A] [Module R A]
     [Star A] (e : m ≃ n) {v : CStarMatrix m m A} :
     (reindexₐ R A e v).IsPartialIsometry ↔ v.IsPartialIsometry :=
   ⟨fun h => by simpa [reindexₐ_symm] using h.reindexₐ (R := R) e.symm, .reindexₐ e⟩
+/-- Over a nonempty index type `k`, block-diagonal amplification preserves and reflects
+partial isometries. -/
 @[simp] theorem isPartialIsometry_amplify_iff [DecidableEq k] [Nonempty k]
     [NonUnitalNonAssocSemiring A] [StarAddMonoid A] {v : CStarMatrix m n A} :
     (amplify k v).IsPartialIsometry ↔ v.IsPartialIsometry := by

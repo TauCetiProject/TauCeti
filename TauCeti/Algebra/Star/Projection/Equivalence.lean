@@ -83,15 +83,18 @@ protected theorem trans (h₁ : IsUnitarilyEquivalent p q) (h₂ : IsUnitarilyEq
 
 end IsUnitarilyEquivalent
 
-/-- The witness criterion for unitary equivalence of given star projections. -/
-theorem isUnitarilyEquivalent_iff (hp : IsStarProjection p) (hq : IsStarProjection q) :
+/-- The witness criterion for unitary equivalence of a star projection. -/
+theorem isUnitarilyEquivalent_iff (hp : IsStarProjection p) :
     IsUnitarilyEquivalent p q ↔ ∃ u : unitary S, (u : S) * p * star (u : S) = q :=
-  ⟨IsUnitarilyEquivalent.exists_unitary, fun h => ⟨hp, hq, h⟩⟩
+  ⟨IsUnitarilyEquivalent.exists_unitary, fun ⟨u, hu⟩ => ⟨hp, hu ▸ hp.conj_unitary u, u, hu⟩⟩
 
+/-- An element is unitarily equivalent to itself as a star projection if and only if it is a star
+projection. -/
 @[simp]
 theorem isUnitarilyEquivalent_self_iff : IsUnitarilyEquivalent p p ↔ IsStarProjection p :=
   ⟨IsUnitarilyEquivalent.isStarProjection_left, IsUnitarilyEquivalent.refl⟩
 
+/-- Reversing the two elements preserves unitary equivalence of star projections. -/
 theorem isUnitarilyEquivalent_comm : IsUnitarilyEquivalent p q ↔ IsUnitarilyEquivalent q p :=
   ⟨IsUnitarilyEquivalent.symm, IsUnitarilyEquivalent.symm⟩
 

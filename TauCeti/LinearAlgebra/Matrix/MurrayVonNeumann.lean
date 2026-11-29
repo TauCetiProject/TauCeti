@@ -440,16 +440,20 @@ section Ring
 
 variable [Ring R] [StarRing R] [DecidableEq m] [DecidableEq n]
 
-/-- **Stabilized unitary conjugacy.** Equivalent matrix projections `p ∼ q` become unitarily
-conjugate after stabilization: if the partial isometry `v` implements `p ∼ q`, then the
-self-adjoint unitary `!![1 - p, vᴴ; v, 1 - q]` conjugates `p ⊕ 0` to `0 ⊕ q`. -/
-theorem IsMurrayVonNeumannEquivalent.exists_isSelfAdjoint_mem_unitary_mul_fromBlocks_mul_star
-    {p : Matrix m m R} {q : Matrix n n R} (h : IsMurrayVonNeumannEquivalent p q) :
-    ∃ w : Matrix (m ⊕ n) (m ⊕ n) R, IsSelfAdjoint w ∧ w ∈ unitary _ ∧
-      w * Matrix.fromBlocks p 0 0 0 * star w = Matrix.fromBlocks 0 0 0 q := by
-  have hp := h.isStarProjection_left
-  have hq := h.isStarProjection_right
-  obtain ⟨v, hvp, hvq, hv⟩ := h.exists_mul_conjTranspose_mul_self_eq
+/-- For a partial isometry `v : Matrix n m R` (`v * vᴴ * v = v`) with `vᴴ * v = p` and
+`v * vᴴ = q`, the block matrix `!![1 - p, vᴴ; v, 1 - q]` is a self-adjoint unitary conjugating
+`p ⊕ 0` to `0 ⊕ q`. -/
+theorem fromBlocks_one_sub_isSelfAdjoint_mem_unitary_mul_fromBlocks_mul_star
+    {p : Matrix m m R} {q : Matrix n n R} {v : Matrix n m R}
+    (hv : v * vᴴ * v = v) (hvp : vᴴ * v = p) (hvq : v * vᴴ = q) :
+    IsSelfAdjoint (Matrix.fromBlocks (1 - p) vᴴ v (1 - q)) ∧
+      Matrix.fromBlocks (1 - p) vᴴ v (1 - q) ∈ unitary _ ∧
+      Matrix.fromBlocks (1 - p) vᴴ v (1 - q) * Matrix.fromBlocks p 0 0 0 *
+        star (Matrix.fromBlocks (1 - p) vᴴ v (1 - q)) = Matrix.fromBlocks 0 0 0 q := by
+  have heq := isMurrayVonNeumannEquivalent_of_mul_conjTranspose_mul_self_eq hv
+  rw [hvp, hvq] at heq
+  have hp := heq.isStarProjection_left
+  have hq := heq.isStarProjection_right
   have hbe : v * p = v := by rw [← hvp, ← Matrix.mul_assoc, hv]
   have hea : p * vᴴ = vᴴ := by
     simpa [conjTranspose_mul, ← star_eq_conjTranspose, hp.isSelfAdjoint.star_eq] using
@@ -459,11 +463,21 @@ theorem IsMurrayVonNeumannEquivalent.exists_isSelfAdjoint_mem_unitary_mul_fromBl
       (conjTranspose_conjTranspose v)
       (isHermitian_one.sub hq.isSelfAdjoint.isHermitian)).isSelfAdjoint
   have hww := fromBlocks_one_sub_mul_self_of_mul_eq hvp hvq hea hbe
-  refine ⟨_, hw, ⟨?_, ?_⟩, ?_⟩
+  refine ⟨hw, ⟨?_, ?_⟩, ?_⟩
   · rwa [hw.star_eq]
   · rwa [hw.star_eq]
   · rw [hw.star_eq,
       fromBlocks_one_sub_mul_fromBlocks_mul_fromBlocks_one_sub_of_mul_eq hvp hvq hbe]
+
+/-- **Stabilized unitary conjugacy.** Equivalent matrix projections `p ∼ q` become unitarily
+conjugate after stabilization: if the partial isometry `v` implements `p ∼ q`, then the
+self-adjoint unitary `!![1 - p, vᴴ; v, 1 - q]` conjugates `p ⊕ 0` to `0 ⊕ q`. -/
+theorem IsMurrayVonNeumannEquivalent.exists_isSelfAdjoint_mem_unitary_mul_fromBlocks_mul_star
+    {p : Matrix m m R} {q : Matrix n n R} (h : IsMurrayVonNeumannEquivalent p q) :
+    ∃ w : Matrix (m ⊕ n) (m ⊕ n) R, IsSelfAdjoint w ∧ w ∈ unitary _ ∧
+      w * Matrix.fromBlocks p 0 0 0 * star w = Matrix.fromBlocks 0 0 0 q :=
+  let ⟨_, hvp, hvq, hv⟩ := h.exists_mul_conjTranspose_mul_self_eq
+  ⟨_, fromBlocks_one_sub_isSelfAdjoint_mem_unitary_mul_fromBlocks_mul_star hv hvp hvq⟩
 
 /-- **Stabilized unitary conjugacy.** A matrix projection `p` is equivalent to `q` exactly when
 `p ⊕ 0` and `0 ⊕ q` are conjugate by a unitary. -/

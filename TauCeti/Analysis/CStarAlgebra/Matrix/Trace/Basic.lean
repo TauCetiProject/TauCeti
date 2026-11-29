@@ -67,7 +67,7 @@ norm come from the C⋆-order: `y⋆(x⋆x)y ≤ ‖x‖² y⋆y` and the trace 
   and `n × m` give those over `Fin (k + l)` and `Fin (k * l)`.
 * `CStarMatrix.normalizedTrace_fromBlocks`, `CStarMatrix.normalizedTwoNorm_fromBlocks_sq`: block
   additivity `tr_{k+l}(x ⊕ y) = (k tr_k(x) + l tr_l(y))/(k + l)`, and the same for `‖·‖₂²`; the
-  `simp` forms `CStarMatrix.normalizedTrace_ofMatrix_fromBlocks` and
+  `Matrix`-block forms `CStarMatrix.normalizedTrace_ofMatrix_fromBlocks` and
   `CStarMatrix.normalizedTwoNorm_ofMatrix_fromBlocks_sq` take `Matrix` blocks.
 * `CStarMatrix.normalizedTrace_kronecker`, `CStarMatrix.normalizedTwoNorm_kronecker`: tensor
   multiplicativity `tr_{kl}(x ⊗ y) = tr_k(x) tr_l(y)` and `‖x ⊗ y‖₂ = ‖x‖₂‖y‖₂` for the Kronecker
@@ -639,7 +639,6 @@ theorem normalizedTwoNorm_reindexₐ_symm (x : CStarMatrix n n ℂ) (e : m ≃ n
 /-- **Block additivity of the normalized trace**, for a block matrix with diagonal blocks
 `A ∈ M_k` and `D ∈ M_l`: `tr_{k+l} = (k tr_k(A) + l tr_l(D))/(k + l)`; the off-diagonal blocks do
 not contribute. -/
-@[simp]
 theorem normalizedTrace_ofMatrix_fromBlocks (A : Matrix n n ℂ) (b : Matrix n m ℂ)
     (c : Matrix m n ℂ) (D : Matrix m m ℂ) :
     normalizedTrace (ofMatrix (Matrix.fromBlocks A b c D)) =
@@ -662,7 +661,6 @@ theorem normalizedTrace_fromBlocks (x : CStarMatrix n n ℂ) (b : Matrix n m ℂ
 
 /-- **Block additivity of the normalized 2-norm**, for the block-diagonal matrix `A ⊕ D` with
 `A ∈ M_k` and `D ∈ M_l`: `‖A ⊕ D‖₂² = (k‖A‖₂² + l‖D‖₂²)/(k + l)`. -/
-@[simp]
 theorem normalizedTwoNorm_ofMatrix_fromBlocks_sq (A : Matrix n n ℂ) (D : Matrix m m ℂ) :
     normalizedTwoNorm (ofMatrix (Matrix.fromBlocks A 0 0 D)) ^ 2 =
       (Fintype.card n * normalizedTwoNorm (ofMatrix A) ^ 2 +

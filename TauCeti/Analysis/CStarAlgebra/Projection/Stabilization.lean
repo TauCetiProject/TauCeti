@@ -10,19 +10,25 @@ public import TauCeti.Analysis.CStarAlgebra.Exponential
 public import TauCeti.Analysis.CStarAlgebra.Projection.Equivalence
 public import TauCeti.Topology.Algebra.Star.StarProjection
 import TauCeti.Analysis.CStarAlgebra.Unitary.Connected
-import TauCeti.Data.Matrix.Block
 
 /-!
 # Stabilization, unitization descent, and paths for projection equivalence
 
 Stabilization and unitization results for Murray–von Neumann equivalence
-(`TauCeti.Analysis.CStarAlgebra.Projection.Equivalence`) on `CStarMatrix` over a (possibly
-non-unital) C⋆-algebra `A`: rectangular unitization descent, the self-adjoint unitary
-`stabilizedConjUnitary` sending `blockSum p 0` to `blockSum 0 q`, the exponential unitary path
-`stabilizedConjUnitaryPath` (built from Mathlib's `selfAdjoint.expUnitaryPathToOne`) and
-conjugation formula `expUnitary_conj_blockSum_eq_stabilizedProjRot` over a star-ordered unital
-C⋆-algebra `A`, the unit-free projection path `stabilizedProjPath`, and stabilized comparison with
-`TauCeti.IsUnitarilyEquivalent` and `TauCeti.IsHomotopicProjection`.
+(`TauCeti.Analysis.CStarAlgebra.Projection.Equivalence`) on `CStarMatrix`:
+
+* over any non-unital star semiring (`[NonUnitalSemiring A] [StarRing A]`), rectangular unitization
+  descent (`IsStarProjection.murrayVonNeumannEquiv_of_conj_unitization`);
+* over any unital star ring (`[Ring A] [StarRing A]`), the self-adjoint unitary
+  `stabilizedConjUnitary` sending `blockSum p 0` to `blockSum 0 q`
+  (`exists_isSelfAdjoint_unitary_conj_blockSum_eq`, `isUnitarilyEquivalent_blockSum`);
+* over a star-ordered unital C⋆-algebra, the exponential unitary path `stabilizedConjUnitaryPath`
+  (built from `selfAdjoint.expUnitaryPath`) and conjugation formula
+  `expUnitary_conj_blockSum_eq_stabilizedProjRot`, together with unitary path connectedness in
+  `exists_joined_one_unitary_conj_blockSum_eq` (over any unital C⋆-algebra);
+* over any (possibly non-unital) C⋆-algebra, the unit-free projection path `stabilizedProjPath`
+  from `blockSum p 0` to `blockSum 0 q`, giving `joined_blockSum` and
+  `isHomotopicProjection_blockSum`.
 
 ## Main definitions and statements
 
@@ -107,44 +113,46 @@ variable [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] [Ring A] [StarR
   {v : CStarMatrix n m A} {p : CStarMatrix m m A} {q : CStarMatrix n n A}
   (hv : v.IsPartialIsometry) (hp : v.conjTranspose * v = p) (hq : v * v.conjTranspose = q)
 include hv hp hq
-omit [DecidableEq m] [DecidableEq n] in
-private theorem stabilizedConjUnitary_matrix_witness :
-    (ofMatrix.symm v)ᴴ * ofMatrix.symm v = ofMatrix.symm p ∧
-      ofMatrix.symm v * (ofMatrix.symm v)ᴴ = ofMatrix.symm q ∧
-      ofMatrix.symm p * (ofMatrix.symm v)ᴴ = (ofMatrix.symm v)ᴴ ∧
-      ofMatrix.symm v * ofMatrix.symm p = ofMatrix.symm v :=
-  ⟨by simpa using congrArg ofMatrix.symm hp, by simpa using congrArg ofMatrix.symm hq,
-   by simpa using congrArg ofMatrix.symm (hv.mul_conjTranspose_eq_of_conjTranspose_mul_self_eq hp),
-   by simpa using congrArg ofMatrix.symm (hv.mul_eq_self_of_conjTranspose_mul_self_eq hp)⟩
-private theorem isSelfAdjoint_fromBlocks_one_sub :
-    IsSelfAdjoint (fromBlocks (1 - p) v.conjTranspose v (1 - q)) := by
-  simp [isSelfAdjoint_iff, (hp ▸ hv.isStarProjection_conjTranspose_mul_self).isSelfAdjoint.star_eq,
-    (hq ▸ hv.isStarProjection_mul_conjTranspose_self).isSelfAdjoint.star_eq]
+private theorem stabilizedConjUnitary_matrix_spec :
+    IsSelfAdjoint (Matrix.fromBlocks (1 - ofMatrix.symm p) (ofMatrix.symm v)ᴴ
+      (ofMatrix.symm v) (1 - ofMatrix.symm q)) ∧
+    Matrix.fromBlocks (1 - ofMatrix.symm p) (ofMatrix.symm v)ᴴ
+      (ofMatrix.symm v) (1 - ofMatrix.symm q) ∈ unitary _ ∧
+    Matrix.fromBlocks (1 - ofMatrix.symm p) (ofMatrix.symm v)ᴴ
+        (ofMatrix.symm v) (1 - ofMatrix.symm q) * Matrix.fromBlocks (ofMatrix.symm p) 0 0 0 *
+        star (Matrix.fromBlocks (1 - ofMatrix.symm p) (ofMatrix.symm v)ᴴ
+          (ofMatrix.symm v) (1 - ofMatrix.symm q)) = Matrix.fromBlocks 0 0 0 (ofMatrix.symm q) :=
+  Matrix.fromBlocks_one_sub_isSelfAdjoint_mem_unitary_mul_fromBlocks_mul_star
+    (by simpa only [ofMatrix_symm_mul, ofMatrix_symm_conjTranspose] using
+      congrArg ofMatrix.symm hv.mul_conjTranspose_mul_self)
+    (by simpa only [ofMatrix_symm_mul, ofMatrix_symm_conjTranspose] using
+      congrArg ofMatrix.symm hp)
+    (by simpa only [ofMatrix_symm_mul, ofMatrix_symm_conjTranspose] using
+      congrArg ofMatrix.symm hq)
 /-- Self-adjoint unitary `fromBlocks (1 - p) vᴴ v (1 - q)` sending `p ⊕ 0` to `0 ⊕ q`. -/
 def stabilizedConjUnitary : unitary (CStarMatrix (m ⊕ n) (m ⊕ n) A) :=
-  ⟨fromBlocks (1 - p) v.conjTranspose v (1 - q), by
-    rw [Unitary.mem_iff, (hv.isSelfAdjoint_fromBlocks_one_sub hp hq).star_eq, and_self]
-    obtain ⟨hp', hq', h1', h2'⟩ := hv.stabilizedConjUnitary_matrix_witness hp hq
-    exact ofMatrix.symm.injective <| by
-      simpa only [ofMatrix_symm_mul, ofMatrix_symm_fromBlocks, ofMatrix_symm_sub, ofMatrix_symm_one,
-        ofMatrix_symm_conjTranspose] using
-        Matrix.fromBlocks_one_sub_mul_self_of_mul_eq hp' hq' h1' h2'⟩
+  ⟨fromBlocks (1 - p) v.conjTranspose v (1 - q),
+    ofMatrix_symm_mem_unitary_iff.mp <| by
+      simpa only [ofMatrix_symm_fromBlocks, ofMatrix_symm_sub, ofMatrix_symm_one,
+        ofMatrix_symm_conjTranspose] using (hv.stabilizedConjUnitary_matrix_spec hp hq).2.1⟩
 @[simp] theorem coe_stabilizedConjUnitary : ((hv.stabilizedConjUnitary hp hq : unitary _) :
     CStarMatrix (m ⊕ n) (m ⊕ n) A) = fromBlocks (1 - p) v.conjTranspose v (1 - q) := (rfl)
 /-- The stabilized conjugating unitary `stabilizedConjUnitary` is self-adjoint. -/
 theorem isSelfAdjoint_stabilizedConjUnitary :
     IsSelfAdjoint ((hv.stabilizedConjUnitary hp hq : unitary _) : CStarMatrix (m ⊕ n) (m ⊕ n) A) :=
-  hv.isSelfAdjoint_fromBlocks_one_sub hp hq
+  isSelfAdjoint_ofMatrix_symm_iff.mp <| by
+    simpa only [coe_stabilizedConjUnitary, ofMatrix_symm_fromBlocks, ofMatrix_symm_sub,
+      ofMatrix_symm_one, ofMatrix_symm_conjTranspose] using
+      (hv.stabilizedConjUnitary_matrix_spec hp hq).1
 /-- `stabilizedConjUnitary` conjugates `blockSum p 0` to `blockSum 0 q`. -/
 theorem stabilizedConjUnitary_conj :
     (hv.stabilizedConjUnitary hp hq : CStarMatrix (m ⊕ n) (m ⊕ n) A) * blockSum p 0 *
-      star (hv.stabilizedConjUnitary hp hq : CStarMatrix (m ⊕ n) (m ⊕ n) A) = blockSum 0 q := by
-  rw [(hv.isSelfAdjoint_stabilizedConjUnitary hp hq).star_eq, coe_stabilizedConjUnitary]
-  obtain ⟨hp', hq', _, hvp'⟩ := hv.stabilizedConjUnitary_matrix_witness hp hq
-  exact ofMatrix.symm.injective <| by
-    simpa only [ofMatrix_symm_mul, ofMatrix_symm_fromBlocks, ofMatrix_symm_blockSum,
-      ofMatrix_symm_sub, ofMatrix_symm_one, ofMatrix_symm_zero, ofMatrix_symm_conjTranspose] using
-      Matrix.fromBlocks_one_sub_mul_fromBlocks_mul_fromBlocks_one_sub_of_mul_eq hp' hq' hvp'
+      star (hv.stabilizedConjUnitary hp hq : CStarMatrix (m ⊕ n) (m ⊕ n) A) = blockSum 0 q :=
+  ofMatrix.symm.injective <| by
+    simpa only [coe_stabilizedConjUnitary, ofMatrix_symm_mul, ofMatrix_symm_star,
+      ofMatrix_symm_fromBlocks, ofMatrix_symm_blockSum, ofMatrix_symm_sub, ofMatrix_symm_one,
+      ofMatrix_symm_zero, ofMatrix_symm_conjTranspose, ← Matrix.star_eq_conjTranspose] using
+      (hv.stabilizedConjUnitary_matrix_spec hp hq).2.2
 end IsPartialIsometry
 
 section
@@ -351,11 +359,11 @@ theorem expUnitary_conj_blockSum_eq_stabilizedProjRot (t : ℝ) :
     hv.expUnitary_smul_stabilizedNegProj_mul_fromRows hp hq t, conjTranspose_smul,
     CStarMatrix.smul_mul_smul, hzz, one_smul, hv.stabilizedProjRotRows_mul_conjTranspose hp hq t]
 /-- Continuous path `t ↦ expUnitary ((t * π) • stabilizedNegProj v p q)` from `1` to
-`stabilizedConjUnitary` over a star-ordered unital C⋆-algebra, built from Mathlib's
-`selfAdjoint.expUnitaryPathToOne`. -/
+`stabilizedConjUnitary` over a star-ordered unital C⋆-algebra, built from
+`selfAdjoint.expUnitaryPath`. -/
 def stabilizedConjUnitaryPath :
     Path (1 : unitary (CStarMatrix (m ⊕ n) (m ⊕ n) A)) (hv.stabilizedConjUnitary hp hq) :=
-  (selfAdjoint.expUnitaryPathToOne (Real.pi • ⟨stabilizedNegProj v p q,
+  (selfAdjoint.expUnitaryPath (Real.pi • ⟨stabilizedNegProj v p q,
     (hv.isStarProjection_stabilizedNegProj hp hq).isSelfAdjoint⟩)).cast rfl (by
     refine (Unitary.expUnitary_pi_smul_half_one_sub (hv.stabilizedConjUnitary hp hq)
       (hv.isSelfAdjoint_stabilizedConjUnitary hp hq)).symm.trans ?_
@@ -366,7 +374,7 @@ def stabilizedConjUnitaryPath :
     hv.stabilizedConjUnitaryPath hp hq t =
       selfAdjoint.expUnitary (((t : ℝ) * Real.pi) • ⟨stabilizedNegProj v p q,
         (hv.isStarProjection_stabilizedNegProj hp hq).isSelfAdjoint⟩) := by
-  rw [stabilizedConjUnitaryPath, Path.cast_coe, selfAdjoint.expUnitaryPathToOne_apply]
+  rw [stabilizedConjUnitaryPath, Path.cast_coe, selfAdjoint.expUnitaryPath_apply]
   congr 1; exact smul_smul (t : ℝ) Real.pi _
 /-- Pointwise conjugation of `blockSum p 0` along `stabilizedConjUnitaryPath` yields
 `stabilizedProjRot v p q t`. -/
@@ -397,7 +405,9 @@ end IsPartialIsometry
 
 section
 variable [Fintype m] [Fintype n] {p : CStarMatrix m m A} {q : CStarMatrix n n A}
-/-- Equivalent projections are conjugate by a self-adjoint unitary after stabilization. -/
+/-- Over a unital star ring, Murray–von Neumann equivalent projections `p` and `q` become
+conjugate by a self-adjoint unitary after stabilization, sending `blockSum p 0` to
+`blockSum 0 q`. -/
 theorem MurrayVonNeumannEquiv.exists_isSelfAdjoint_unitary_conj_blockSum_eq
     [DecidableEq m] [DecidableEq n] [Ring A] [StarRing A] (h : p.MurrayVonNeumannEquiv q) :
     ∃ w : unitary (CStarMatrix (m ⊕ n) (m ⊕ n) A),
@@ -407,15 +417,15 @@ theorem MurrayVonNeumannEquiv.exists_isSelfAdjoint_unitary_conj_blockSum_eq
   let ⟨_, hv, hp, hq⟩ := h.exists_isPartialIsometry
   ⟨hv.stabilizedConjUnitary hp hq, hv.isSelfAdjoint_stabilizedConjUnitary hp hq,
     hv.stabilizedConjUnitary_conj hp hq⟩
-/-- Equivalent projections become unitarily equivalent after stabilization. -/
+/-- Over a unital star ring, Murray–von Neumann equivalent projections `p` and `q` become
+unitarily equivalent after stabilization (`blockSum p 0` to `blockSum 0 q`). -/
 theorem MurrayVonNeumannEquiv.isUnitarilyEquivalent_blockSum [DecidableEq m] [DecidableEq n]
     [Ring A] [StarRing A] (h : p.MurrayVonNeumannEquiv q) :
     TauCeti.IsUnitarilyEquivalent (blockSum p (0 : CStarMatrix n n A))
       (blockSum (0 : CStarMatrix m m A) q) :=
   let ⟨w, _, hw⟩ := h.exists_isSelfAdjoint_unitary_conj_blockSum_eq
   (TauCeti.isUnitarilyEquivalent_iff
-    (isStarProjection_blockSum_iff.mpr ⟨h.isStarProjection_left, .zero _⟩)
-    (isStarProjection_blockSum_iff.mpr ⟨.zero _, h.isStarProjection_right⟩)).mpr ⟨w, hw⟩
+    (isStarProjection_blockSum_iff.mpr ⟨h.isStarProjection_left, .zero _⟩)).mpr ⟨w, hw⟩
 /-- Over a unital C⋆-algebra, if `p` and `q` are Murray–von Neumann equivalent, a unitary joined
 to `1` conjugates `blockSum p 0` to `blockSum 0 q`. -/
 theorem MurrayVonNeumannEquiv.exists_joined_one_unitary_conj_blockSum_eq
@@ -426,14 +436,17 @@ theorem MurrayVonNeumannEquiv.exists_joined_one_unitary_conj_blockSum_eq
   let _ := CStarAlgebra.spectralOrder A; have _ := CStarAlgebra.spectralOrderedRing A
   obtain ⟨w, hw, hw_conj⟩ := h.exists_isSelfAdjoint_unitary_conj_blockSum_eq
   exact ⟨w, Unitary.joined_one_of_isSelfAdjoint w hw, hw_conj⟩
-/-- Equivalent projections over any C⋆-algebra are joined by a path of projections stably. -/
+/-- Over any (possibly non-unital) C⋆-algebra, Murray–von Neumann equivalent projections `p` and
+`q` are joined after stabilization by a path of projections from `blockSum p 0` to
+`blockSum 0 q`. -/
 theorem MurrayVonNeumannEquiv.joined_blockSum [NonUnitalCStarAlgebra A]
     (h : p.MurrayVonNeumannEquiv q) : Joined
       (⟨blockSum p 0, isStarProjection_blockSum_iff.mpr ⟨h.isStarProjection_left, .zero _⟩⟩ :
         {P : CStarMatrix (m ⊕ n) (m ⊕ n) A // IsStarProjection P})
       ⟨blockSum 0 q, isStarProjection_blockSum_iff.mpr ⟨.zero _, h.isStarProjection_right⟩⟩ :=
   let ⟨_, hv, hp, hq⟩ := h.exists_isPartialIsometry; ⟨hv.stabilizedProjPath hp hq⟩
-/-- Equivalent projections over any C⋆-algebra are homotopy equivalent after stabilization. -/
+/-- Over any (possibly non-unital) C⋆-algebra, Murray–von Neumann equivalent projections `p` and
+`q` become homotopic after stabilization (`blockSum p 0` to `blockSum 0 q`). -/
 theorem MurrayVonNeumannEquiv.isHomotopicProjection_blockSum [NonUnitalCStarAlgebra A]
     (h : p.MurrayVonNeumannEquiv q) :
     TauCeti.IsHomotopicProjection (blockSum p (0 : CStarMatrix n n A))

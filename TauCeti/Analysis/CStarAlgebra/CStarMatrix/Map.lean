@@ -109,13 +109,13 @@ theorem conjTranspose_injective [InvolutiveStar A] :
     (M : CStarMatrix m n A) : (r • M).conjTranspose = star r • M.conjTranspose :=
   ofMatrix.symm.injective <| by
     simp only [ofMatrix_symm_conjTranspose, ofMatrix_symm_smul, Matrix.conjTranspose_smul]
-@[simp] theorem conjTranspose_one [DecidableEq n] [NonAssocSemiring A] [StarRing A] :
-    (1 : CStarMatrix n n A).conjTranspose = 1 :=
-  ofMatrix.symm.injective (by
-    simp only [ofMatrix_symm_conjTranspose, ofMatrix_symm_one, Matrix.conjTranspose_one])
 @[simp] theorem conjTranspose_eq_one [DecidableEq n] [NonAssocSemiring A] [StarRing A]
-    {M : CStarMatrix n n A} : M.conjTranspose = 1 ↔ M = 1 := by
-  conv_lhs => rw [← conjTranspose_one, conjTranspose_inj]
+    {M : CStarMatrix n n A} : M.conjTranspose = 1 ↔ M = 1 :=
+  ⟨fun h => ofMatrix.symm.injective <| by
+     simpa [ofMatrix_symm_conjTranspose, Matrix.conjTranspose_one, ofMatrix_symm_one] using
+       congrArg (ofMatrix.symm ∘ CStarMatrix.conjTranspose) h,
+   fun h => ofMatrix.symm.injective <| by
+     simp [h, ofMatrix_symm_conjTranspose, Matrix.conjTranspose_one]⟩
 /-- Right-multiplying `M` by a star projection `p` gives `(M * p) * (M * p)ᴴ = M * p * Mᴴ`. -/
 theorem self_mul_conjTranspose_mul_of_isStarProjection [Fintype n] [NonUnitalSemiring A]
     [StarRing A] (M : CStarMatrix m n A) {p : CStarMatrix n n A} (hp : IsStarProjection p) :
@@ -162,6 +162,7 @@ end Rectangular
 
 section MapAndReindex
 variable {k l m n o p R A B C F : Type*}
+/-- Reading a `CStarMatrix` as an ordinary matrix commutes with entrywise mapping. -/
 @[simp] theorem ofMatrix_symm_map (M : CStarMatrix m n A) (f : A → B) :
     ofMatrix.symm (M.map f) = (ofMatrix.symm M).map f := (rfl)
 @[simp] theorem map_zero [Zero A] [Zero B] {f : A → B} (hf : f 0 = 0) :
@@ -183,28 +184,27 @@ variable {k l m n o p R A B C F : Type*}
     (algebraMap R (CStarMatrix n n A) r).map f = algebraMap R (CStarMatrix n n B) r :=
   ofMatrix.symm.injective <| by
     simpa only [ofMatrix_symm_map, ofMatrix_symm_algebraMap] using Matrix.map_algebraMap r f hf hf₂
-theorem map_add [AddZeroClass A] [AddZeroClass B] [FunLike F A B] [AddMonoidHomClass F A B]
+/-- Entrywise application of an additive homomorphism commutes with matrix addition. -/
+theorem map_add [Add A] [Add B] [FunLike F A B] [AddHomClass F A B]
     (φ : F) (M N : CStarMatrix m n A) : (M + N).map φ = M.map φ + N.map φ :=
   ofMatrix.symm.injective <| by
     simpa only [ofMatrix_symm_map, ofMatrix_symm_add] using
       Matrix.map_add φ (_root_.map_add φ) _ _
-section
-variable [AddGroup A] [SubtractionMonoid B] [FunLike F A B] [AddMonoidHomClass F A B] (φ : F)
-  (M N : CStarMatrix m n A)
-protected theorem map_neg : (-M).map φ = -(M.map φ) :=
+/-- Entrywise application of a negation-preserving map commutes with matrix negation. -/
+protected theorem map_neg [Neg A] [Neg B] {f : A → B} (hf : ∀ a, f (-a) = -f a)
+    (M : CStarMatrix m n A) : (-M).map f = -(M.map f) :=
   ofMatrix.symm.injective <| by
-    simpa only [ofMatrix_symm_map, ofMatrix_symm_neg] using
-      Matrix.map_neg φ (_root_.map_neg φ) _
-protected theorem map_sub : (M - N).map φ = M.map φ - N.map φ :=
+    simpa only [ofMatrix_symm_map, ofMatrix_symm_neg] using Matrix.map_neg f hf _
+/-- Entrywise application of a subtraction-preserving map commutes with matrix subtraction. -/
+protected theorem map_sub [Sub A] [Sub B] {f : A → B} (hf : ∀ a₁ a₂, f (a₁ - a₂) = f a₁ - f a₂)
+    (M N : CStarMatrix m n A) : (M - N).map f = M.map f - N.map f :=
   ofMatrix.symm.injective <| by
-    simpa only [ofMatrix_symm_map, ofMatrix_symm_sub] using
-      Matrix.map_sub φ (_root_.map_sub φ) _ _
-end
-protected theorem map_smul [SMul R A] [SMul R B] [FunLike F A B] [MulActionHomClass F R A B]
-    (φ : F) (r : R) (M : CStarMatrix m n A) : (r • M).map φ = r • M.map φ :=
+    simpa only [ofMatrix_symm_map, ofMatrix_symm_sub] using Matrix.map_sub f hf _ _
+/-- Entrywise application of a scalar-preserving map commutes with scalar multiplication. -/
+protected theorem map_smul [SMul R A] [SMul R B] {f : A → B} (r : R)
+    (hf : ∀ a, f (r • a) = r • f a) (M : CStarMatrix m n A) : (r • M).map f = r • M.map f :=
   ofMatrix.symm.injective <| by
-    simpa only [ofMatrix_symm_map, ofMatrix_symm_smul] using
-      Matrix.map_smul φ r (_root_.map_smul φ r) _
+    simpa only [ofMatrix_symm_map, ofMatrix_symm_smul] using Matrix.map_smul f r hf _
 /-- Mapping entries by a non-unital ring homomorphism commutes with rectangular multiplication. -/
 theorem map_mul [Fintype m] [NonUnitalNonAssocSemiring A] [NonUnitalNonAssocSemiring B]
     [FunLike F A B] [NonUnitalRingHomClass F A B] (φ : F) (M : CStarMatrix l m A)
@@ -254,36 +254,59 @@ theorem mapₐ_injective {φ : A →⋆ₐ[R] B} (hφ : Function.Injective φ) :
 end
 section
 variable [Semiring R] [AddCommMonoid A] [Module R A]
+/-- Reading a rectangular `CStarMatrix` as an ordinary matrix commutes with independent row and
+column reindexing. -/
 @[simp] theorem ofMatrix_symm_reindexₗ (eₘ : m ≃ l) (eₙ : n ≃ o) (M : CStarMatrix m n A) :
     ofMatrix.symm (reindexₗ R A eₘ eₙ M) = Matrix.reindex eₘ eₙ (ofMatrix.symm M) := (rfl)
 @[simp] theorem conjTranspose_reindexₗ [Star A] (eₘ : m ≃ l) (eₙ : n ≃ o) (M : CStarMatrix m n A) :
-    (reindexₗ R A eₘ eₙ M).conjTranspose = reindexₗ R A eₙ eₘ M.conjTranspose := by ext; rfl
+    (reindexₗ R A eₘ eₙ M).conjTranspose = reindexₗ R A eₙ eₘ M.conjTranspose :=
+  ofMatrix.symm.injective <| by
+    simp only [ofMatrix_symm_conjTranspose, ofMatrix_symm_reindexₗ, Matrix.conjTranspose_reindex]
 /-- `reindexₗ` is multiplicative across matching intermediate equivalences. -/
 @[simp] theorem reindexₗ_mul [Fintype m] [Fintype o] [Mul A] (eₗ : l ≃ k) (eₘ : m ≃ o) (eₙ : n ≃ p)
     (M : CStarMatrix l m A) (N : CStarMatrix m n A) :
     reindexₗ R A eₗ eₘ M * reindexₗ R A eₘ eₙ N = reindexₗ R A eₗ eₙ (M * N) :=
   ofMatrix.symm.injective <| by
-    rw [ofMatrix_symm_mul, ofMatrix_symm_reindexₗ, ofMatrix_symm_reindexₗ,
-      ofMatrix_symm_reindexₗ, Matrix.reindex_apply, Matrix.reindex_apply, Matrix.reindex_apply,
-      Matrix.submatrix_mul_equiv _ _ _ eₘ.symm, ofMatrix_symm_mul]
+    simp only [ofMatrix_symm_mul, ofMatrix_symm_reindexₗ, Matrix.reindex_apply,
+      Matrix.submatrix_mul_equiv]
 @[simp] theorem reindexₗ_refl :
-    reindexₗ R A (.refl m) (.refl n) = LinearEquiv.refl R (CStarMatrix m n A) := by ext; rfl
+    reindexₗ R A (.refl m) (.refl n) = LinearEquiv.refl R (CStarMatrix m n A) :=
+  LinearEquiv.ext fun M => ofMatrix.symm.injective <| by
+    simp only [LinearEquiv.refl_apply, ofMatrix_symm_reindexₗ, Matrix.reindex_apply,
+      Equiv.refl_symm, Equiv.coe_refl, Matrix.submatrix_id_id]
 @[simp] theorem reindexₗ_symm (eₘ : m ≃ l) (eₙ : n ≃ o) :
-    reindexₗ R A eₘ.symm eₙ.symm = (reindexₗ R A eₘ eₙ).symm := by ext; rfl
+    reindexₗ R A eₘ.symm eₙ.symm = (reindexₗ R A eₘ eₙ).symm :=
+  LinearEquiv.ext fun M => (reindexₗ R A eₘ eₙ).injective <| by
+    rw [LinearEquiv.apply_symm_apply]
+    exact ofMatrix.symm.injective <| by
+      simp only [ofMatrix_symm_reindexₗ, Matrix.reindex_apply, Matrix.submatrix_submatrix,
+        Equiv.symm_symm, Equiv.self_comp_symm, Matrix.submatrix_id_id]
 theorem reindexₗ_trans (e₁ : m ≃ l) (e₂ : l ≃ k) (f₁ : n ≃ o) (f₂ : o ≃ p) :
     reindexₗ R A (e₁.trans e₂) (f₁.trans f₂) =
-      (reindexₗ R A e₁ f₁).trans (reindexₗ R A e₂ f₂) := by ext; rfl
+      (reindexₗ R A e₁ f₁).trans (reindexₗ R A e₂ f₂) :=
+  LinearEquiv.ext fun M => ofMatrix.symm.injective <| by
+    simp only [LinearEquiv.trans_apply, ofMatrix_symm_reindexₗ, Matrix.reindex_apply,
+      Matrix.submatrix_submatrix, Equiv.symm_trans, Equiv.coe_trans]
 section
 variable [Fintype m] [Fintype n] [Mul A] [Star A]
+/-- Reading a square `CStarMatrix` as an ordinary matrix commutes with simultaneous row and column
+reindexing. -/
 @[simp] theorem ofMatrix_symm_reindexₐ (e : m ≃ n) (M : CStarMatrix m m A) :
     ofMatrix.symm (reindexₐ R A e M) = Matrix.reindex e e (ofMatrix.symm M) := (rfl)
 /-- Reindexing rows and columns of a square `CStarMatrix` by `e` via `reindexₗ` is `reindexₐ`. -/
 theorem reindexₗ_self_eq_reindexₐ (e : m ≃ n) (M : CStarMatrix m m A) :
-    reindexₗ R A e e M = reindexₐ R A e M := by ext; rfl
+    reindexₗ R A e e M = reindexₐ R A e M :=
+  ofMatrix.symm.injective <| by simp only [ofMatrix_symm_reindexₗ, ofMatrix_symm_reindexₐ]
 @[simp] theorem reindexₐ_refl :
-    reindexₐ R A (Equiv.refl n) = StarAlgEquiv.refl R (CStarMatrix n n A) := by ext; rfl
+    reindexₐ R A (Equiv.refl n) = StarAlgEquiv.refl R (CStarMatrix n n A) :=
+  StarAlgEquiv.ext fun M => by
+    rw [← reindexₗ_self_eq_reindexₐ, reindexₗ_refl]
+    rfl
 theorem reindexₐ_trans [Fintype l] (e₁ : l ≃ m) (e₂ : m ≃ n) :
-    reindexₐ R A (e₁.trans e₂) = (reindexₐ R A e₁).trans (reindexₐ R A e₂) := by ext; rfl
+    reindexₐ R A (e₁.trans e₂) = (reindexₐ R A e₁).trans (reindexₐ R A e₂) :=
+  StarAlgEquiv.ext fun M => by
+    simp only [StarAlgEquiv.trans_apply, ← reindexₗ_self_eq_reindexₐ, reindexₗ_trans,
+      LinearEquiv.trans_apply]
 /-- Reindexing a square `CStarMatrix` along `e : m ≃ n` preserves star projections. -/
 @[simp] theorem isStarProjection_reindexₐ_iff (e : m ≃ n) {p : CStarMatrix m m A} :
     IsStarProjection (reindexₐ R A e p) ↔ IsStarProjection p :=

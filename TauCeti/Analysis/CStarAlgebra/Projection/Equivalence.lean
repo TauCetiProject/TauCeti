@@ -219,6 +219,7 @@ theorem murrayVonNeumannEquiv_iff_matrix [NonUnitalSemiring A] [StarRing A]
         ⟨ofMatrix v, ofMatrix.symm.injective (by simp [hvp]),
           ofMatrix.symm.injective (by simp [hvq])⟩⟩
 
+/-- Murray–von Neumann equivalence of C⋆-matrix projections is symmetric. -/
 theorem murrayVonNeumannEquiv_comm [NonUnitalSemiring A] [StarRing A] {p : CStarMatrix m m A}
     {q : CStarMatrix n n A} : p.MurrayVonNeumannEquiv q ↔ q.MurrayVonNeumannEquiv p :=
   ⟨MurrayVonNeumannEquiv.symm, MurrayVonNeumannEquiv.symm⟩
@@ -401,10 +402,11 @@ theorem MurrayVonNeumannEquiv.add_of_mul_eq_zero {p₁ p₂ : CStarMatrix m m A}
     {q₁ q₂ : CStarMatrix n n A} (h₁ : p₁.MurrayVonNeumannEquiv q₁)
     (h₂ : p₂.MurrayVonNeumannEquiv q₂) (hp : p₁ * p₂ = 0) (hq : q₁ * q₂ = 0) :
     (p₁ + p₂).MurrayVonNeumannEquiv (q₁ + q₂) :=
-  (h₁.isStarProjection_left.murrayVonNeumannEquiv_add_blockSum_of_mul_eq_zero
-    h₂.isStarProjection_left hp).trans <| (h₁.blockSum h₂).trans
-      (h₁.isStarProjection_right.murrayVonNeumannEquiv_add_blockSum_of_mul_eq_zero
-        h₂.isStarProjection_right hq).symm
+  murrayVonNeumannEquiv_iff_matrix.mpr <| by
+    simpa only [ofMatrix_symm_add] using
+      (murrayVonNeumannEquiv_iff_matrix.mp h₁).add (murrayVonNeumannEquiv_iff_matrix.mp h₂)
+        (by simpa only [ofMatrix_symm_mul, ofMatrix_symm_zero] using congrArg ofMatrix.symm hp)
+        (by simpa only [ofMatrix_symm_mul, ofMatrix_symm_zero] using congrArg ofMatrix.symm hq)
 
 /-- If `uᴴ * u` acts as the identity on the range of a star projection `p`, then
 `p ∼ u * p * uᴴ`. -/

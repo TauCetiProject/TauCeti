@@ -49,8 +49,9 @@ The file also collects basic algebraic API for `CStarMatrix` that Mathlib lacks:
 sums and of `1 × 1` matrices, entrywise images under sums and scalar multiples of linear maps,
 the transpose as a linear map, the star algebra isomorphism `M_m(M_n(A)) ≃ M_{m × n}(A)`, the
 diagonal embedding `b ↦ diag(b, …, b)`, the matrix units `eᵢⱼ` of `M_n(ℂ)`, the corner
-embeddings into block-diagonal matrices, rectangular multiplication and `conjTranspose` laws, and
-the proper-star instance `IsProperStar (CStarMatrix n n A)`.
+the corner embeddings into block-diagonal matrices, and rectangular multiplication and
+`conjTranspose` laws (with the proper-star instance `IsProperStar (CStarMatrix n n A)` in
+`TauCeti.Analysis.CStarAlgebra.CStarMatrix.Map`).
 
 ## Main declarations
 
@@ -336,9 +337,12 @@ lemma ofMatrix_symm_star [Star A] (M : CStarMatrix n n A) :
 @[simp]
 theorem isStarProjection_ofMatrix_symm_iff {m : Type*} [Fintype m] [AddCommMonoid A] [Mul A]
     [Star A] {p : CStarMatrix m m A} : IsStarProjection (ofMatrix.symm p) ↔ IsStarProjection p := by
-  rw [isStarProjection_iff, isStarProjection_iff, IsIdempotentElem, IsIdempotentElem,
-    IsSelfAdjoint, IsSelfAdjoint, ← ofMatrix_symm_mul, Matrix.star_eq_conjTranspose,
-    ← ofMatrix_symm_star, ofMatrix.symm.injective.eq_iff, ofMatrix.symm.injective.eq_iff]
+  have hidem : IsIdempotentElem (ofMatrix.symm p) ↔ IsIdempotentElem p := by
+    rw [IsIdempotentElem, IsIdempotentElem, ← ofMatrix_symm_mul, ofMatrix.symm.injective.eq_iff]
+  have hsa : IsSelfAdjoint (ofMatrix.symm p) ↔ IsSelfAdjoint p := by
+    rw [IsSelfAdjoint, IsSelfAdjoint, Matrix.star_eq_conjTranspose, ← ofMatrix_symm_star,
+      ofMatrix.symm.injective.eq_iff]
+  simp only [isStarProjection_iff, hidem, hsa]
 
 /-- Reading a C⋆-matrix as an ordinary matrix sends `0` to `0`. -/
 @[simp]
@@ -420,7 +424,7 @@ lemma conjTranspose_conjTranspose {m : Type*} [InvolutiveStar A] (M : CStarMatri
 
 /-- A matrix is a star projection exactly when it is one as a C⋆-matrix. -/
 @[simp]
-lemma isStarProjection_ofMatrix_iff [Fintype n] [NonUnitalSemiring A] [StarRing A]
+lemma isStarProjection_ofMatrix_iff [Fintype n] [AddCommMonoid A] [Mul A] [Star A]
     {M : Matrix n n A} : IsStarProjection (ofMatrix M) ↔ IsStarProjection M := by
   rw [← isStarProjection_ofMatrix_symm_iff, Equiv.symm_apply_apply]
 

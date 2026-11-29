@@ -25,9 +25,10 @@ from [AtiyahSinger/Analysis/FredholmPaths.lean][fredholm-paths] in Lean-Atiyah-S
 supplies the reflection factor of the invertible path-connectedness argument in *Spin Geometry*,
 III §7, Lemma 7.7, p. 203.
 
-Any self-adjoint unitary in a complete normed complex `⋆`-algebra is joined to the identity by an
-explicit exponential path (`Unitary.joined_one_of_isSelfAdjoint`). Neither result asserts
-connectedness of the unitary group of a general C⋆-algebra.
+Any self-adjoint unitary in a complete normed complex algebra with continuous conjugate-linear
+involution is joined to the identity by an explicit exponential path (`selfAdjoint.expUnitaryPath`,
+giving `Unitary.joined_one_of_isSelfAdjoint`). Neither result asserts connectedness of the unitary
+group of a general C⋆-algebra.
 
 Separately, multiplying a unitary by a unimodular scalar other than `-1` stays in its path
 component (`Unitary.joined_smul`). Hence a unitary whose spectrum misses a point `z` of the unit
@@ -70,18 +71,35 @@ theorem Unitary.joined_one_of_nonneg_realPart
     norm_num at hnonneg
   exact Unitary.joined 1 u ((Unitary.norm_sub_one_lt_two_iff u.property).mpr hgap)
 
-/-- A self-adjoint unitary in a complete normed complex star-algebra lies in the path component
-of the identity. -/
+/-- For a self-adjoint element `x` in a complete normed complex algebra with continuous
+conjugate-linear involution, the continuous path `t ↦ selfAdjoint.expUnitary ((t : ℝ) • x)` from
+`1` to `selfAdjoint.expUnitary x`. -/
+noncomputable def selfAdjoint.expUnitaryPath
+    {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [StarRing A] [ContinuousStar A]
+    [CompleteSpace A] [StarModule ℂ A] (x : selfAdjoint A) :
+    Path 1 (selfAdjoint.expUnitary x) where
+  toFun t := selfAdjoint.expUnitary ((t : ℝ) • x)
+  continuous_toFun := by fun_prop
+  source' := by simp
+  target' := by simp
+
+/-- Pointwise evaluation of `selfAdjoint.expUnitaryPath`. -/
+@[simp]
+theorem selfAdjoint.expUnitaryPath_apply
+    {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [StarRing A] [ContinuousStar A]
+    [CompleteSpace A] [StarModule ℂ A] (x : selfAdjoint A) (t : unitInterval) :
+    selfAdjoint.expUnitaryPath x t = selfAdjoint.expUnitary ((t : ℝ) • x) := (rfl)
+
+/-- A self-adjoint unitary in a complete normed complex algebra with continuous conjugate-linear
+involution lies in the path component of the identity. -/
 theorem Unitary.joined_one_of_isSelfAdjoint
     {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [StarRing A] [ContinuousStar A]
     [CompleteSpace A] [StarModule ℂ A]
     (u : unitary A) (hu : IsSelfAdjoint (u : A)) : Joined (1 : unitary A) u :=
-  -- Mathlib's `selfAdjoint.joined_one_expUnitary` requires `[CStarAlgebra A]`, so build the path.
-  ⟨{ toFun := fun t => selfAdjoint.expUnitary (((t : ℝ) * Real.pi) • ⟨(2⁻¹ : ℝ) • (1 - (u : A)),
-      (Unitary.isStarProjection_half_one_sub u hu).isSelfAdjoint⟩)
-     continuous_toFun := by fun_prop
-     source' := by simp
-     target' := by simpa using Unitary.expUnitary_pi_smul_half_one_sub u hu }⟩
+  -- Mathlib's `selfAdjoint.expUnitaryPathToOne` requires `[CStarAlgebra A]`.
+  ⟨(selfAdjoint.expUnitaryPath (Real.pi • ⟨(2⁻¹ : ℝ) • (1 - (u : A)),
+    (Unitary.isStarProjection_half_one_sub u hu).isSelfAdjoint⟩)).cast rfl
+    (Unitary.expUnitary_pi_smul_half_one_sub u hu).symm⟩
 
 
 section Spectrum

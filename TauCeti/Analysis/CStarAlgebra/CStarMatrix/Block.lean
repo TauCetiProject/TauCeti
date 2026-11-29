@@ -49,7 +49,7 @@ def fromBlocks (M₁₁ : CStarMatrix m l A) (M₁₂ : CStarMatrix m n A) (M₂
     (M₂₂ : CStarMatrix o n A) : CStarMatrix (m ⊕ o) (l ⊕ n) A :=
   ofMatrix (Matrix.fromBlocks (ofMatrix.symm M₁₁) (ofMatrix.symm M₁₂)
     (ofMatrix.symm M₂₁) (ofMatrix.symm M₂₂))
-theorem of_fromBlocks (M₁₁ : Matrix m l A) (M₁₂ : Matrix m n A)
+@[simp] theorem of_fromBlocks (M₁₁ : Matrix m l A) (M₁₂ : Matrix m n A)
     (M₂₁ : Matrix o l A) (M₂₂ : Matrix o n A) : ofMatrix (Matrix.fromBlocks M₁₁ M₁₂ M₂₁ M₂₂) =
       fromBlocks (ofMatrix M₁₁) (ofMatrix M₁₂) (ofMatrix M₂₁) (ofMatrix M₂₂) := (rfl)
 section
@@ -122,14 +122,29 @@ variable (R : Type*) [Semiring R] [AddCommMonoid A] [Module R A]
   (M : CStarMatrix (m ⊕ o) (l ⊕ n) A)
 /-- The upper-right block `toBlocks₁₂` equals the upper-left block after swapping columns. -/
 theorem toBlocks₁₂_eq_toBlocks₁₁_reindexₗ :
-    M.toBlocks₁₂ = (reindexₗ R A (.refl _) (.sumComm l n) M).toBlocks₁₁ := by ext; rfl
+    M.toBlocks₁₂ = (reindexₗ R A (.refl _) (.sumComm l n) M).toBlocks₁₁ := by
+  apply ofMatrix.symm.injective
+  rw [ofMatrix_symm_toBlocks₁₂, ofMatrix_symm_toBlocks₁₁, ofMatrix_symm_reindexₗ,
+    Matrix.reindex_apply]
+  ext i j
+  simp [Matrix.toBlocks₁₂, Matrix.toBlocks₁₁, Matrix.submatrix_apply]
 /-- The lower-left block `toBlocks₂₁` equals the upper-left block after swapping rows. -/
 theorem toBlocks₂₁_eq_toBlocks₁₁_reindexₗ :
-    M.toBlocks₂₁ = (reindexₗ R A (.sumComm m o) (.refl _) M).toBlocks₁₁ := by ext; rfl
+    M.toBlocks₂₁ = (reindexₗ R A (.sumComm m o) (.refl _) M).toBlocks₁₁ := by
+  apply ofMatrix.symm.injective
+  rw [ofMatrix_symm_toBlocks₂₁, ofMatrix_symm_toBlocks₁₁, ofMatrix_symm_reindexₗ,
+    Matrix.reindex_apply]
+  ext i j
+  simp [Matrix.toBlocks₂₁, Matrix.toBlocks₁₁, Matrix.submatrix_apply]
 /-- The lower-right block `toBlocks₂₂` equals the upper-left block after swapping rows and
 columns. -/
 theorem toBlocks₂₂_eq_toBlocks₁₁_reindexₗ :
-    M.toBlocks₂₂ = (reindexₗ R A (.sumComm m o) (.sumComm l n) M).toBlocks₁₁ := by ext; rfl
+    M.toBlocks₂₂ = (reindexₗ R A (.sumComm m o) (.sumComm l n) M).toBlocks₁₁ := by
+  apply ofMatrix.symm.injective
+  rw [ofMatrix_symm_toBlocks₂₂, ofMatrix_symm_toBlocks₁₁, ofMatrix_symm_reindexₗ,
+    Matrix.reindex_apply]
+  ext i j
+  simp [Matrix.toBlocks₂₂, Matrix.toBlocks₁₁, Matrix.submatrix_apply]
 end
 section
 variable [Zero A]
@@ -250,7 +265,7 @@ def fromRows : CStarMatrix (m ⊕ o) l A :=
     fromRows M₁ M₂ * N = fromRows (M₁ * N) (M₂ * N) := by ext (_ | _) _ <;> simp [mul_apply]
 end
 section
-variable (M : CStarMatrix (m ⊕ o) l A)
+variable (M N : CStarMatrix (m ⊕ o) l A)
 /-- Extract the upper `m × l` row block of `M : CStarMatrix (m ⊕ o) l A`. -/
 def toRows₁ : CStarMatrix m l A := ofMatrix (ofMatrix.symm M).toRows₁
 /-- Extract the lower `o × l` row block of `M : CStarMatrix (m ⊕ o) l A`. -/
@@ -263,6 +278,18 @@ def toRows₂ : CStarMatrix o l A := ofMatrix (ofMatrix.symm M).toRows₂
     (fromRows M₁ M₂).toRows₁ = M₁ := (rfl)
 @[simp] theorem toRows₂_fromRows (M₁ : CStarMatrix m l A) (M₂ : CStarMatrix o l A) :
     (fromRows M₁ M₂).toRows₂ = M₂ := (rfl)
+@[simp] theorem toRows₁_zero [Zero A] : (0 : CStarMatrix (m ⊕ o) l A).toRows₁ = 0 := (rfl)
+@[simp] theorem toRows₂_zero [Zero A] : (0 : CStarMatrix (m ⊕ o) l A).toRows₂ = 0 := (rfl)
+@[simp] theorem toRows₁_add [Add A] : (M + N).toRows₁ = M.toRows₁ + N.toRows₁ := (rfl)
+@[simp] theorem toRows₂_add [Add A] : (M + N).toRows₂ = M.toRows₂ + N.toRows₂ := (rfl)
+@[simp] theorem toRows₁_neg [Neg A] : (-M).toRows₁ = -M.toRows₁ := (rfl)
+@[simp] theorem toRows₂_neg [Neg A] : (-M).toRows₂ = -M.toRows₂ := (rfl)
+@[simp] theorem toRows₁_sub [Sub A] : (M - N).toRows₁ = M.toRows₁ - N.toRows₁ := (rfl)
+@[simp] theorem toRows₂_sub [Sub A] : (M - N).toRows₂ = M.toRows₂ - N.toRows₂ := (rfl)
+@[simp] theorem toRows₁_smul [SMul R A] (r : R) : (r • M).toRows₁ = r • M.toRows₁ := (rfl)
+@[simp] theorem toRows₂_smul [SMul R A] (r : R) : (r • M).toRows₂ = r • M.toRows₂ := (rfl)
+@[simp] theorem toRows₁_map (f : A → B) : (M.map f).toRows₁ = M.toRows₁.map f := (rfl)
+@[simp] theorem toRows₂_map (f : A → B) : (M.map f).toRows₂ = M.toRows₂.map f := (rfl)
 /-- Reassembling the upper and lower row blocks of `M` recovers `M`. -/
 @[simp] theorem fromRows_toRows : fromRows M.toRows₁ M.toRows₂ = M :=
   ofMatrix.symm.injective <| by
@@ -308,7 +335,7 @@ def fromCols : CStarMatrix m (l ⊕ n) A :=
       Matrix.conjTranspose_fromCols_eq_fromRows_conjTranspose]
 end
 section
-variable (M : CStarMatrix m (l ⊕ n) A)
+variable (M N : CStarMatrix m (l ⊕ n) A)
 /-- Extract the left `m × l` column block of `M : CStarMatrix m (l ⊕ n) A`. -/
 def toCols₁ : CStarMatrix m l A := ofMatrix (ofMatrix.symm M).toCols₁
 /-- Extract the right `m × n` column block of `M : CStarMatrix m (l ⊕ n) A`. -/
@@ -321,6 +348,18 @@ def toCols₂ : CStarMatrix m n A := ofMatrix (ofMatrix.symm M).toCols₂
     (fromCols M₁ M₂).toCols₁ = M₁ := (rfl)
 @[simp] theorem toCols₂_fromCols (M₁ : CStarMatrix m l A) (M₂ : CStarMatrix m n A) :
     (fromCols M₁ M₂).toCols₂ = M₂ := (rfl)
+@[simp] theorem toCols₁_zero [Zero A] : (0 : CStarMatrix m (l ⊕ n) A).toCols₁ = 0 := (rfl)
+@[simp] theorem toCols₂_zero [Zero A] : (0 : CStarMatrix m (l ⊕ n) A).toCols₂ = 0 := (rfl)
+@[simp] theorem toCols₁_add [Add A] : (M + N).toCols₁ = M.toCols₁ + N.toCols₁ := (rfl)
+@[simp] theorem toCols₂_add [Add A] : (M + N).toCols₂ = M.toCols₂ + N.toCols₂ := (rfl)
+@[simp] theorem toCols₁_neg [Neg A] : (-M).toCols₁ = -M.toCols₁ := (rfl)
+@[simp] theorem toCols₂_neg [Neg A] : (-M).toCols₂ = -M.toCols₂ := (rfl)
+@[simp] theorem toCols₁_sub [Sub A] : (M - N).toCols₁ = M.toCols₁ - N.toCols₁ := (rfl)
+@[simp] theorem toCols₂_sub [Sub A] : (M - N).toCols₂ = M.toCols₂ - N.toCols₂ := (rfl)
+@[simp] theorem toCols₁_smul [SMul R A] (r : R) : (r • M).toCols₁ = r • M.toCols₁ := (rfl)
+@[simp] theorem toCols₂_smul [SMul R A] (r : R) : (r • M).toCols₂ = r • M.toCols₂ := (rfl)
+@[simp] theorem toCols₁_map (f : A → B) : (M.map f).toCols₁ = M.toCols₁.map f := (rfl)
+@[simp] theorem toCols₂_map (f : A → B) : (M.map f).toCols₂ = M.toCols₂.map f := (rfl)
 /-- Reassembling the left and right column blocks of `M` recovers `M`. -/
 @[simp] theorem fromCols_toCols : fromCols M.toCols₁ M.toCols₂ = M :=
   ofMatrix.symm.injective <| by
@@ -513,10 +552,15 @@ variable [Semiring R] [AddCommMonoid A] [Module R A]
 @[simp] theorem reindexₗ_sumAssoc_blockSum (M₁ : CStarMatrix m₁ n₁ A) (M₂ : CStarMatrix m₂ n₂ A)
     (M₃ : CStarMatrix m₃ n₃ A) : reindexₗ R A (.sumAssoc m₁ m₂ m₃) (.sumAssoc n₁ n₂ n₃)
       (blockSum (blockSum M₁ M₂) M₃) = blockSum M₁ (blockSum M₂ M₃) := by
-  ext (_ | _ | _) (_ | _ | _) <;> rfl
+  apply ofMatrix.symm.injective
+  rw [ofMatrix_symm_reindexₗ, Matrix.reindex_apply]
+  ext (_ | _ | _) (_ | _ | _) <;> simp [Matrix.submatrix_apply, blockSum_def]
 @[simp] theorem reindexₗ_sumComm_blockSum (M₁ : CStarMatrix m₁ n₁ A) (M₂ : CStarMatrix m₂ n₂ A) :
     reindexₗ R A (Equiv.sumComm m₁ m₂) (Equiv.sumComm n₁ n₂) (blockSum M₁ M₂) =
-      blockSum M₂ M₁ := by ext (_ | _) (_ | _) <;> rfl
+      blockSum M₂ M₁ := by
+  apply ofMatrix.symm.injective
+  rw [ofMatrix_symm_reindexₗ, Matrix.reindex_apply]
+  ext (_ | _) (_ | _) <;> simp [Matrix.submatrix_apply, blockSum_def]
 @[simp] theorem reindexₐ_sumAssoc_blockSum [Fintype l] [Fintype m] [Fintype n] [Mul A] [Star A]
     (M₁ : CStarMatrix l l A) (M₂ : CStarMatrix m m A) (M₃ : CStarMatrix n n A) :
     reindexₐ R A (Equiv.sumAssoc l m n) (blockSum (blockSum M₁ M₂) M₃) =
@@ -641,9 +685,11 @@ end
     (M : CStarMatrix l m A) (N : CStarMatrix m n A) :
     amplify k M * amplify k N = amplify k (M * N) :=
   ofMatrix.symm.injective <| by
-    rw [ofMatrix_symm_mul, ofMatrix_symm_amplify, ofMatrix_symm_amplify, ofMatrix_symm_amplify,
-      ofMatrix_symm_mul, Matrix.reindex_apply, Matrix.reindex_apply, Matrix.reindex_apply,
-      Matrix.submatrix_mul_equiv _ _ _ (Equiv.prodComm m k).symm _, ← Matrix.blockDiagonal_mul]
+    have hmul := congrArg ofMatrix.symm (reindexₗ_mul (R := ℕ) (.prodComm l k) (.prodComm m k)
+      (.prodComm n k) (ofMatrix (Matrix.blockDiagonal fun _ : k => ofMatrix.symm M))
+      (ofMatrix (Matrix.blockDiagonal fun _ : k => ofMatrix.symm N)))
+    simp only [ofMatrix_symm_mul, ofMatrix_symm_reindexₗ, Equiv.symm_apply_apply] at hmul
+    simp only [ofMatrix_symm_mul, ofMatrix_symm_amplify, hmul, ← Matrix.blockDiagonal_mul]
 @[simp] theorem star_amplify [AddMonoid A] [StarAddMonoid A] (M : CStarMatrix n n A) :
     star (amplify k M) = amplify k (star M) := amplify_conjTranspose M
 /-- Finite block-diagonal amplification over a nonempty index type `k` is injective. -/
@@ -715,29 +761,40 @@ variable [Fintype n] [NonUnitalNonAssocSemiring A] [StarAddMonoid A]
 /-- Finite block-diagonal amplification bundled as a non-unital `⋆`-algebra homomorphism. -/
 def amplifyNonUnitalStarAlgHom (R k : Type*) [Fintype k] [DecidableEq k] [Semiring R] [Module R A] :
     CStarMatrix n n A →⋆ₙₐ[R] CStarMatrix (k × n) (k × n) A :=
-  { toFun := amplify k, map_smul' := fun r M => (amplify_smul r M).symm, map_zero' := amplify_zero,
-    map_add' := fun M N => (amplify_add M N).symm, map_mul' := fun M N => (amplify_mul M N).symm,
-    map_star' := fun M => (star_amplify M).symm }
+  (compStarAlgEquiv R k n A).toNonUnitalStarAlgHom.comp
+    (diagonalNonUnitalStarAlgHom R k (CStarMatrix n n A))
 variable [Fintype k] [Semiring R] [Module R A]
 @[simp low] theorem amplifyNonUnitalStarAlgHom_apply (M : CStarMatrix n n A) :
-    amplifyNonUnitalStarAlgHom R k M = amplify k M := (rfl)
+    amplifyNonUnitalStarAlgHom R k M = amplify k M := by
+  ext i j
+  by_cases h : i.1 = j.1 <;> simp [amplifyNonUnitalStarAlgHom, h]
 /-- `amplifyNonUnitalStarAlgHom` over a nonempty index type `k` is injective. -/
 theorem amplifyNonUnitalStarAlgHom_injective [Nonempty k] :
-    Function.Injective (amplifyNonUnitalStarAlgHom R k (n := n) (A := A)) := amplify_injective
+    Function.Injective (amplifyNonUnitalStarAlgHom R k (n := n) (A := A)) := fun _ _ h =>
+  amplify_injective (by simpa only [amplifyNonUnitalStarAlgHom_apply] using h)
 end
 section
 variable [Fintype n] [DecidableEq n] [Semiring A] [StarAddMonoid A]
 /-- Unital finite block-diagonal amplification bundled as a `⋆`-algebra homomorphism. -/
 def amplifyStarAlgHom (R k : Type*) [Fintype k] [DecidableEq k] [CommSemiring R] [Algebra R A] :
     CStarMatrix n n A →⋆ₐ[R] CStarMatrix (k × n) (k × n) A := { amplifyNonUnitalStarAlgHom R k with
-  map_one' := amplify_one
-  commutes' r := by ext ⟨_, _⟩ ⟨_, _⟩; simp [algebraMap_apply, Prod.ext_iff, ite_and] }
+  map_one' := by
+    change amplifyNonUnitalStarAlgHom R k 1 = 1
+    rw [amplifyNonUnitalStarAlgHom_apply, amplify_one]
+  commutes' r := by
+    change amplifyNonUnitalStarAlgHom R k (algebraMap R (CStarMatrix n n A) r) =
+      algebraMap R (CStarMatrix (k × n) (k × n) A) r
+    rw [amplifyNonUnitalStarAlgHom_apply]
+    ext ⟨_, _⟩ ⟨_, _⟩; simp [algebraMap_apply, Prod.ext_iff, ite_and] }
 variable [Fintype k] [CommSemiring R] [Algebra R A]
 @[simp low] theorem amplifyStarAlgHom_apply (M : CStarMatrix n n A) :
-    amplifyStarAlgHom R k M = amplify k M := (rfl)
+    amplifyStarAlgHom R k M = amplify k M := by
+  ext i j
+  by_cases h : i.1 = j.1 <;> simp [amplifyStarAlgHom, amplifyNonUnitalStarAlgHom, h]
 /-- `amplifyStarAlgHom` over a nonempty index type `k` is injective. -/
 theorem amplifyStarAlgHom_injective [Nonempty k] :
-    Function.Injective (amplifyStarAlgHom R k (n := n) (A := A)) := amplify_injective
+    Function.Injective (amplifyStarAlgHom R k (n := n) (A := A)) := fun _ _ h =>
+  amplify_injective (by simpa only [amplifyStarAlgHom_apply] using h)
 end
 @[simp] theorem amplify_pow [Fintype k] [Fintype n] [DecidableEq n] [Semiring A]
     (M : CStarMatrix n n A) (r : ℕ) : amplify k M ^ r = amplify k (M ^ r) := by
@@ -751,8 +808,6 @@ end
 end Amplify
 
 section Norms
-open WithCStarModule
-open scoped InnerProductSpace WithCStarModule
 variable {k l m n o A : Type*} [Fintype m] [Fintype n] [NonUnitalCStarAlgebra A]
   [PartialOrder A] [StarOrderedRing A]
 section
@@ -770,18 +825,16 @@ variable [Fintype l] [Fintype o]
     exact (max_pow_of_nonneg (norm_nonneg M) (norm_nonneg N) 2).symm
 /-- The upper-left corner inclusion `inlNonUnitalStarAlgHom` preserves operator norms. -/
 theorem norm_inlNonUnitalStarAlgHom {R : Type*} [Semiring R] [Module R A] (M : CStarMatrix m m A) :
-    ‖inlNonUnitalStarAlgHom R n M‖ = ‖M‖ :=
-  NonUnitalStarAlgHom.norm_map (inlNonUnitalStarAlgHom ℂ n (m := m) (A := A))
-    inlNonUnitalStarAlgHom_injective M
+    ‖inlNonUnitalStarAlgHom R n M‖ = ‖M‖ := by
+  rw [inlNonUnitalStarAlgHom_apply, norm_blockSum, norm_zero, max_eq_left (norm_nonneg M)]
 /-- The upper-left corner inclusion `inlNonUnitalStarAlgHom` is an isometry. -/
 theorem isometry_inlNonUnitalStarAlgHom {R : Type*} [Semiring R] [Module R A] :
     Isometry (inlNonUnitalStarAlgHom R n (m := m) (A := A)) :=
   AddMonoidHomClass.isometry_of_norm _ norm_inlNonUnitalStarAlgHom
 /-- The lower-right corner inclusion `inrNonUnitalStarAlgHom` preserves operator norms. -/
 theorem norm_inrNonUnitalStarAlgHom {R : Type*} [Semiring R] [Module R A] (N : CStarMatrix n n A) :
-    ‖inrNonUnitalStarAlgHom R m N‖ = ‖N‖ :=
-  NonUnitalStarAlgHom.norm_map (inrNonUnitalStarAlgHom ℂ m (n := n) (A := A))
-    inrNonUnitalStarAlgHom_injective N
+    ‖inrNonUnitalStarAlgHom R m N‖ = ‖N‖ := by
+  rw [inrNonUnitalStarAlgHom_apply, norm_blockSum, norm_zero, max_eq_right (norm_nonneg N)]
 /-- The lower-right corner inclusion `inrNonUnitalStarAlgHom` is an isometry. -/
 theorem isometry_inrNonUnitalStarAlgHom {R : Type*} [Semiring R] [Module R A] :
     Isometry (inrNonUnitalStarAlgHom R m (n := n) (A := A)) :=
@@ -790,18 +843,20 @@ section
 variable (M : CStarMatrix (m ⊕ o) (l ⊕ n) A)
 /-- Extracting the upper-left block does not increase the operator norm. -/
 theorem norm_toBlocks₁₁_le : ‖M.toBlocks₁₁‖ ≤ ‖M‖ := by
-  refine norm_le_of_forall_inner_le (C := ‖M‖₊) fun v w => ?_
-  let v' : C⋆ᵐᵒᵈ(A, m ⊕ o → A) := (equiv A _).symm (Sum.elim (equiv A _ v) 0)
-  let w' : C⋆ᵐᵒᵈ(A, l ⊕ n → A) := (equiv A _).symm (Sum.elim (equiv A _ w) 0)
-  have hv' : ‖v'‖ = ‖v‖ := (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp <| by
-    simp [CStarModule.norm_sq_eq A, pi_inner, inner_def, v']
-  have hw' : ‖w'‖ = ‖w‖ := (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp <| by
-    simp [CStarModule.norm_sq_eq A, pi_inner, inner_def, w']
-  have hinner : ⟪w', toCLM M v'⟫_A = ⟪w, toCLM M.toBlocks₁₁ v⟫_A := by
-    simp [pi_inner, inner_def, toCLM_apply_eq_sum, v', w', toBlocks₁₁_apply]
-  have hle : ‖⟪w', toCLM M v'⟫_A‖ ≤ ‖w'‖ * (‖toCLM M‖ * ‖v'‖) :=
-    (CStarModule.norm_inner_le _).trans (by gcongr; exact (toCLM M).le_opNorm _)
-  simpa [hinner, ← norm_def, hv', hw', mul_assoc, mul_left_comm, mul_comm] using hle
+  classical
+  let e : m → m ⊕ o → ℂ := fun i k => if k = .inl i then 1 else 0
+  let f : l → l ⊕ n → ℂ := fun j k => if k = .inl j then 1 else 0
+  have hcomp : M.toBlocks₁₁ = compress e f M := by
+    ext i j
+    simp [compress_apply, e, f, toBlocks₁₁_apply]
+  rw [hcomp]
+  exact norm_compress_le
+    (fun t t' h => by simp [e, h.symm])
+    (fun t => (Finset.sum_eq_single (.inl t) (fun _ _ h => by simp [e, h]) (by simp)).le.trans_eq
+      (by simp [e]))
+    (fun t t' h => by simp [f, h.symm])
+    (fun t => (Finset.sum_eq_single (.inl t) (fun _ _ h => by simp [f, h]) (by simp)).le.trans_eq
+      (by simp [f])) M
 /-- Extracting the upper-right block does not increase the operator norm. -/
 theorem norm_toBlocks₁₂_le : ‖M.toBlocks₁₂‖ ≤ ‖M‖ := by
   rw [toBlocks₁₂_eq_toBlocks₁₁_reindexₗ ℂ]
