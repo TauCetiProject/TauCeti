@@ -275,16 +275,16 @@ theorem complexEmbeddingOfSqrt_apply_algEquiv_of_apply_eq_neg (σ : K ≃ₐ[ℚ
   rw [complexEmbeddingOfSqrt_neg_apply (sq_map_of_sq_eq_intCast σ hθ) hL hd,
     complexEmbeddingOfSqrt_algEquiv_apply hθ hK hd σ x]
 
-variable [Fact (¬ IsSquare d)]
-
 /-- **Naturality for the isomorphisms between presentations.** For presentations `θ` of `K` and
 `η` of `L` by square roots of the same negative integer `d`, the isomorphism
 `sqrtAlgEquiv d θ hθ hK η hη hL : K ≃ₐ[ℚ] L` between them carries the distinguished embedding of
 `L` to that of `K`: `ι_L ∘ e_(K,L) = ι_K`. -/
 @[simp]
 theorem complexEmbeddingOfSqrt_sqrtAlgEquiv_apply (x : K) :
+    haveI : Fact (¬ IsSquare d) := ⟨not_isSquare_of_neg hd⟩
     complexEmbeddingOfSqrt d hd η hη hL (sqrtAlgEquiv d θ hθ hK η hη hL x) =
       complexEmbeddingOfSqrt d hd θ hθ hK x :=
+  haveI : Fact (¬ IsSquare d) := ⟨not_isSquare_of_neg hd⟩
   complexEmbeddingOfSqrt_apply_algEquiv_of_apply_eq hθ hK hd hη hL _
     (sqrtAlgEquiv_apply_sqrt d θ hθ hK η hη hL) x
 
