@@ -41,7 +41,7 @@ is bounded on `x ≥ 0`.
 * `TauCeti.div_exp_sub_one_le_one`: `x / (exp x - 1) ≤ 1` for `0 ≤ x`.
 * `TauCeti.sq_add_add_half_div_sq_sub_add_half_le_exp_two_div`:
   the quadratic quotient `(t² + t + 1/2) / (t² - t + 1/2)` is bounded by `exp (2 / t)`
-  for `t ≥ 0`, using `Real.sum_le_exp_of_nonneg`.
+  for `t ≥ 0`.
 * `TauCeti.min_one_div_two_le_one_sub_exp_neg`: `min 1 t / 2 ≤ 1 - exp (-t)` for `0 ≤ t`.
 * `TauCeti.exp_neg_le_rpow_iff`: `exp (-t) ≤ y ^ ε ↔ exp (-(t / ε)) ≤ y` for `0 ≤ y`, `0 < ε`.
 * `TauCeti.abs_log_sub_le_iff`: `|log x - y| ≤ C ↔ exp (-C) * exp y ≤ x ∧ x ≤ exp C * exp y` for
@@ -195,7 +195,7 @@ theorem div_exp_sub_one_le_one {x : ℝ} (hx : 0 ≤ x) : x / (exp x - 1) ≤ 1 
   linarith [add_one_le_exp x]
 
 /-- For `t ≥ 0`, the quotient `(t² + t + 1/2) / (t² - t + 1/2)` is at most
-`exp (2 / t)`, by comparison with the cubic Taylor polynomial of the exponential. -/
+`exp (2 / t)`. -/
 theorem sq_add_add_half_div_sq_sub_add_half_le_exp_two_div {t : ℝ} (ht : 0 ≤ t) :
     (t ^ 2 + t + 1 / 2) / (t ^ 2 - t + 1 / 2) ≤ exp (2 / t) := by
   rcases ht.eq_or_lt with rfl | ht

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.ZetaValues
 public import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Average
-import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
+import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 import TauCeti.NumberTheory.Harmonic.Basic
 
 /-!
@@ -80,12 +80,7 @@ private theorem abs_hyperbola_correction_le {n : ℕ} {x : ℝ}
     let c : ℝ := (n : ℝ) ^ 2 + n + 1 / 2
     have hc : 0 < c := by positivity
     have hupper : x * (log c + 1) - x * log x ≤ c := by
-      rcases hx0.eq_or_lt with rfl | hx0
-      · simp only [zero_mul, sub_zero]
-        exact hc.le
-      have h := mul_le_mul_of_nonneg_left (self_sub_one_le_mul_log (div_nonneg hx0.le hc.le)) hc.le
-      rw [mul_sub, mul_one, ← mul_assoc, mul_div_cancel₀ _ hc.ne', log_div hx0.ne' hc.ne'] at h
-      linarith
+      linarith [Real.sub_le_mul_log_sub_mul_log hx0 hc.le (fun hzero ↦ (hc.ne' hzero).elim)]
     have h := mul_le_mul_of_nonneg_left (harmonic_sub_eulerMascheroniConstant_le_log_div_two n) hx0
     dsimp only [c] at hupper
     linarith
