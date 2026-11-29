@@ -10,9 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 public import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
-public import TauCeti.MeasureTheory.Measure.NNReal
 public import Mathlib.MeasureTheory.Function.L2Space
-import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 
 /-!
 # Lebesgue time measure on a finite nonnegative horizon
@@ -48,16 +46,6 @@ noncomputable def timeMeasure (T : ℝ≥0) : Measure ℝ≥0 :=
 theorem timeMeasure_def (T : ℝ≥0) :
     timeMeasure T = (Measure.comap ((↑) : ℝ≥0 → ℝ) volume).restrict (Ioc 0 T) :=
   (rfl)
-
-/-- Pulling back Lebesgue measure on `(0, T]` from `ℝ` to `ℝ≥0` agrees with `timeMeasure T`. -/
-theorem comap_volume_restrict_Ioc_eq_timeMeasure (T : ℝ≥0) :
-    (volume.restrict (Ioc 0 (T : ℝ))).comap ((↑) : ℝ≥0 → ℝ) = timeMeasure T := by
-  rw [NNReal.comap_volume_restrict_Ioc, timeMeasure_def]
-
-/-- Finite-horizon time measure is the restriction of `TauCeti.nnvolume` to `(0, T]`. -/
-theorem timeMeasure_eq_nnvolume_restrict (T : ℝ≥0) :
-    timeMeasure T = TauCeti.nnvolume.restrict (Ioc 0 T) := by
-  rw [timeMeasure_def, ← TauCeti.nnvolume_def]
 
 /-- The mass of a measurable time set is its real Lebesgue mass within the horizon. -/
 theorem timeMeasure_apply (T : ℝ≥0) {s : Set ℝ≥0} (hs : MeasurableSet s) :

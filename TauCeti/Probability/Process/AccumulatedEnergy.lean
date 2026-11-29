@@ -332,7 +332,7 @@ theorem integral_sq_timeMeasure_eq_toReal_accumulatedEnergy {H : ℝ≥0 → Ω 
     ((hH.mono ℱ.predictable_le_prod).comp_measurable measurable_prodMk_right).measurable
   rw [integral_sq_eq_toReal_lintegral_enorm hHmeas.aestronglyMeasurable,
     TauCeti.nnvolume.accumulatedEnergy_eq_setLIntegral_Ioc,
-    ← TauCeti.Probability.timeMeasure_eq_nnvolume_restrict]
+    TauCeti.nnvolume_def, ← TauCeti.Probability.timeMeasure_def]
 
 /-- Stopping the finite-energy cutoff at a random time equates its `timeMeasure t` Bochner
 square energy with the stopped elapsed square energy on any path with finite energy on every
@@ -356,7 +356,7 @@ theorem stoppedProcess_integral_sq_timeMeasure_eq {H : ℝ≥0 → Ω → ℝ}
       TauCeti.nnvolume.accumulatedEnergy H u ω := fun u ↦
     TauCeti.nnvolume.accumulatedEnergy_finiteEnergyCutoff_of_lt_top (hfin u)
   rw [integral_sq_eq_toReal_lintegral_enorm hcut_meas.aestronglyMeasurable,
-    TauCeti.Probability.timeMeasure_eq_nnvolume_restrict,
+    TauCeti.Probability.timeMeasure_def, ← TauCeti.nnvolume_def,
     TauCeti.nnvolume.setLIntegral_enorm_sq_ite_le_eq_stoppedProcess_accumulatedEnergy
       (TauCeti.nnvolume.finiteEnergyCutoff H) τ t ω,
     stoppedProcess_apply, stoppedProcess_apply,

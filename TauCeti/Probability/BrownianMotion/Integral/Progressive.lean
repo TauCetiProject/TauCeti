@@ -74,12 +74,13 @@ theorem exists_locallyBrownianIntegrable_ae_time
   have hm : StronglyMeasurable (Function.uncurry G) := hG.mono ℱ.predictable_le_prod
   filter_upwards [henergy n] with ω hω
   have heqn : (fun t ↦ G t ω) =ᵐ[TauCeti.Probability.timeMeasure n] (fun t ↦ H t ω) := by
-    rw [TauCeti.Probability.timeMeasure_eq_nnvolume_restrict]
+    rw [TauCeti.Probability.timeMeasure_def, ← TauCeti.nnvolume_def]
     exact ae_restrict_of_ae (heq' ω)
   have hfinite : (∫⁻ t, ‖G t ω‖ₑ ^ 2 ∂TauCeti.Probability.timeMeasure n) < ∞ := by
     simpa only [Function.comp_apply] using
       (lintegral_congr_ae (heqn.fun_comp (fun x : ℝ ↦ ‖x‖ₑ ^ 2))).trans_lt hω
-  rw [← NNReal.coe_natCast n, TauCeti.Probability.comap_volume_restrict_Ioc_eq_timeMeasure]
+  rw [← NNReal.coe_natCast n, NNReal.comap_volume_restrict_Ioc,
+    ← TauCeti.Probability.timeMeasure_def]
   exact (hm.of_uncurry_right (y := ω)).aestronglyMeasurable
     |>.memLp_two_iff_lintegral_enorm_sq_lt_top.mpr hfinite
 
@@ -95,7 +96,7 @@ theorem exists_locallyBrownianIntegrable_ae_prod
       Function.uncurry G =ᵐ[(TauCeti.Probability.timeMeasure T).prod P] Function.uncurry H := by
   obtain ⟨G, hG, heq⟩ := hH.exists_locallyBrownianIntegrable_ae_time henergy
   refine ⟨G, hG, fun T ↦ ?_⟩
-  rw [TauCeti.Probability.timeMeasure_eq_nnvolume_restrict]
+  rw [TauCeti.Probability.timeMeasure_def, ← TauCeti.nnvolume_def]
   exact hG.isStronglyPredictable.isStronglyProgressive.isProgressive.ae_eq_prod_of_ae_eq
     hH.isProgressive (Eventually.of_forall fun ω ↦ ae_restrict_of_ae (heq ω))
 
