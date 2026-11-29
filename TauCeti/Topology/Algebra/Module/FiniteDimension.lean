@@ -101,10 +101,10 @@ linear map out of `E →L[𝕜] G` is determined by its values on the rank-one m
 rank-one maps `ξ ⊗ η ⊗ v` (`LinearMap.ext_smulRight_smulRight`). A continuous functional `ξ` is
 `∑ₖ ξ(eₖ) eᵏ` (`Module.Basis.sum_apply_smul_coord_toContinuousLinearMap`). Likewise a continuous
 multilinear map `A : E × ⋯ × E → G` is the sum of the rank-one maps
-`e^{k₁} ⊗ ⋯ ⊗ e^{kₘ} ⊗ A(e_{k₁}, …, e_{kₘ})`, built with `ContinuousMultilinearMap.mkPiRing`
-(`Module.Basis.sum_mkPiRing_compContinuousLinearMap`), so a linear map out of these multilinear
-maps is determined by its values on the rank-one maps `ξ₁ ⊗ ⋯ ⊗ ξₘ ⊗ v`
-(`LinearMap.ext_mkPiRing_compContinuousLinearMap`).
+`e^{k₁} ⊗ ⋯ ⊗ e^{kₘ} ⊗ A(e_{k₁}, …, e_{kₘ})` (`ContinuousMultilinearMap.sum_smulRight_apply_basis`,
+also for different spaces in each argument), so a linear map out of these multilinear maps is
+determined by its values on the rank-one maps `ξ₁ ⊗ ⋯ ⊗ ξₘ ⊗ v`, built with
+`ContinuousMultilinearMap.mkPiRing` (`LinearMap.ext_mkPiRing_compContinuousLinearMap`).
 
 A closed subspace `S` of finite codimension has a topological complement inside every dense
 subspace `D`: `Submodule.exists_le_isTopCompl_of_dense`. Consequently `S ⊔ D` is the whole space
@@ -556,18 +556,31 @@ theorem LinearMap.ext_smulRight_smulRight {E' W : Type*} [AddCommGroup E'] [Modu
     (LinearMap.ext_smulRight (T := T ∘ₗ ξ.smulRightₗ) (T' := T' ∘ₗ ξ.smulRightₗ)
       fun η v ↦ h ξ η v) L
 
-/-- A continuous multilinear map `A` on a finite-dimensional space is the sum of the rank-one maps
-`e^{k₁} ⊗ ⋯ ⊗ e^{kₘ} ⊗ A(e_{k₁}, …, e_{kₘ})`, that is
-`(u₁, …, uₘ) ↦ e^{k₁}(u₁) ⋯ e^{kₘ}(uₘ) A(e_{k₁}, …, e_{kₘ})`, over a basis `(eₖ)` and its
-coordinate functionals `(eᵏ)`. -/
-theorem Module.Basis.sum_mkPiRing_compContinuousLinearMap {ι κ : Type*} [Fintype ι]
-    [DecidableEq ι] [Fintype κ] (b : Module.Basis κ 𝕜 E)
-    (A : ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ E) G) :
-    ∑ k : ι → κ, (ContinuousMultilinearMap.mkPiRing 𝕜 ι (A fun i ↦ b (k i))).compContinuousLinearMap
-      (fun i ↦ LinearMap.toContinuousLinearMap (b.coord (k i))) = A := by
-  ext u
-  conv_rhs => rw [← funext fun i ↦ b.sum_repr (u i), A.map_sum]
-  simp [A.map_smul_univ]
+/-- A continuous multilinear map on finite-dimensional spaces `F j` with bases `b j` is the sum,
+over all tuples `r` of basis indices, of the product of the coordinate functionals
+`(b j).coord (r j)` times its value on the tuple of basis vectors `b j (r j)`. -/
+theorem ContinuousMultilinearMap.sum_smulRight_apply_basis {κ : Type*} {F ι : κ → Type*}
+    [Fintype κ] [DecidableEq κ] [∀ j, Fintype (ι j)] [∀ j, AddCommGroup (F j)] [∀ j, Module 𝕜 (F j)]
+    [∀ j, TopologicalSpace (F j)] [∀ j, IsTopologicalAddGroup (F j)]
+    [∀ j, ContinuousSMul 𝕜 (F j)] [∀ j, FiniteDimensional 𝕜 (F j)] [∀ j, T2Space (F j)]
+    (T : ContinuousMultilinearMap 𝕜 F G) (b : ∀ j, Module.Basis (ι j) 𝕜 (F j)) :
+    ∑ r : ∀ j, ι j, ((ContinuousMultilinearMap.mkPiAlgebra 𝕜 κ 𝕜).compContinuousLinearMap fun j ↦
+        LinearMap.toContinuousLinearMap ((b j).coord (r j))).smulRight (T fun j ↦ b j (r j)) =
+      T := by
+  classical
+  refine ContinuousMultilinearMap.toMultilinearMap_injective <|
+    Module.Basis.ext_multilinear b fun r ↦ ?_
+  simp only [ContinuousMultilinearMap.coe_coe, sum_apply,
+    ContinuousMultilinearMap.smulRight_apply,
+    ContinuousMultilinearMap.compContinuousLinearMap_apply,
+    ContinuousMultilinearMap.mkPiAlgebra_apply, LinearMap.coe_toContinuousLinearMap',
+    Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
+  rw [Finset.sum_eq_single r]
+  · simp
+  · intro r' _ hr'
+    obtain ⟨j, hj⟩ := Function.ne_iff.1 hr'
+    rw [Finset.prod_eq_zero (Finset.mem_univ j) (by simp [Ne.symm hj]), zero_smul]
+  · simp
 
 /-- Linear maps out of the continuous multilinear maps `E × ⋯ × E → G`, for a finite-dimensional
 `E`, agree as soon as they agree on the rank-one maps `ξ₁ ⊗ ⋯ ⊗ ξₘ ⊗ v`,
@@ -580,8 +593,13 @@ theorem LinearMap.ext_mkPiRing_compContinuousLinearMap {ι W : Type*} [Fintype �
     T = T' := by
   classical
   refine LinearMap.ext fun A ↦ ?_
-  rw [← (Module.finBasis 𝕜 E).sum_mkPiRing_compContinuousLinearMap A]
-  simp only [map_sum, h]
+  rw [← A.sum_smulRight_apply_basis fun _ ↦ Module.finBasis 𝕜 E, map_sum, map_sum]
+  refine Finset.sum_congr rfl fun r _ ↦ ?_
+  -- Each summand is the rank-one map `mkPiRing` built from the coordinate functionals.
+  convert h (fun i ↦ LinearMap.toContinuousLinearMap ((Module.finBasis 𝕜 E).coord (r i)))
+    (A fun i ↦ Module.finBasis 𝕜 E (r i)) using 2 <;>
+  · ext u
+    simp [ContinuousMultilinearMap.mkPiRing_apply]
 
 end SmulRight
 
