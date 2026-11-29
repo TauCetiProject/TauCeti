@@ -206,8 +206,7 @@ lemma Hom.comm_hom {D₁ D₂ : F.LinearizedObject G X} (φ : D₁ ⟶ D₂) ⦃
   rwa [pullHom_comp, pullHom_comp, pullHom_map, pullHom_map] at this
 
 /-- An isomorphism of linearized objects, from an isomorphism of the underlying objects compatible
-with the linearizations. Exposed so that its `simps` lemmas are definitional. -/
-@[expose, simps]
+with the linearizations. -/
 def isoMk {D₁ D₂ : F.LinearizedObject G X} (e : D₁.obj ≅ D₂.obj)
     (comm : (F.map γ[G,X].op.toLoc).toFunctor.map e.hom ≫ D₂.iso.hom =
       D₁.iso.hom ≫ (F.map (snd G X).op.toLoc).toFunctor.map e.hom) : D₁ ≅ D₂ where
@@ -220,9 +219,27 @@ def isoMk {D₁ D₂ : F.LinearizedObject G X} (e : D₁.obj ≅ D₂.obj)
           ← cancel_epi ((F.map γ[G,X].op.toLoc).toFunctor.map e.hom),
           Iso.hom_inv_id_map_assoc, comm] }
 
+/-- The forward morphism of `isoMk e comm` has underlying morphism `e.hom`. -/
+@[simp]
+lemma isoMk_hom_hom {D₁ D₂ : F.LinearizedObject G X} (e : D₁.obj ≅ D₂.obj)
+    (comm : (F.map γ[G,X].op.toLoc).toFunctor.map e.hom ≫ D₂.iso.hom =
+      D₁.iso.hom ≫ (F.map (snd G X).op.toLoc).toFunctor.map e.hom) :
+    (isoMk e comm).hom.hom = e.hom :=
+  (rfl)
+
+/-- The inverse morphism of `isoMk e comm` has underlying morphism `e.inv`. -/
+@[simp]
+lemma isoMk_inv_hom {D₁ D₂ : F.LinearizedObject G X} (e : D₁.obj ≅ D₂.obj)
+    (comm : (F.map γ[G,X].op.toLoc).toFunctor.map e.hom ≫ D₂.iso.hom =
+      D₁.iso.hom ≫ (F.map (snd G X).op.toLoc).toFunctor.map e.hom) :
+    (isoMk e comm).inv.hom = e.inv :=
+  (rfl)
+
 variable (F G X) in
-/-- The forgetful functor from linearized objects to objects of `F` over `X`. Exposed so that its
-`simps` lemmas are definitional. -/
+/-- The forgetful functor from linearized objects to objects of `F` over `X`. Exposed so that the
+image of a linearized object is definitionally its underlying object: statements downstream (for
+example about linearized invertible sheaves) use it to type morphisms between underlying
+objects. -/
 @[expose, simps]
 def forget : F.LinearizedObject G X ⥤ F.obj (.mk (op X)) where
   obj D := D.obj
@@ -339,7 +356,8 @@ lemma LinearizedObject.ofObj_hom (M : F.obj (.mk (op (𝟙_ C)))) ⦃Y : C⦄ (g
   exact mk'_hom _ _ _ _ _ _ _ _ _ _
 
 /-- Pulling back objects of `F` from the terminal object to `X`, with their trivial
-linearizations. Exposed so that its `simps` lemmas are definitional. -/
+linearizations. Exposed because the type of `toLinearizedObject_map_hom` needs the image of `M`
+to reduce to `t^* M`. -/
 @[expose, simps]
 def toLinearizedObject : F.obj (.mk (op (𝟙_ C))) ⥤ F.LinearizedObject G X where
   obj M := .ofObj F G X M
@@ -413,8 +431,8 @@ lemma LinearizedObject.pull_hom (D : F.LinearizedObject G Z) ⦃Y : C⦄ (g : Y 
   exact mk'_hom _ _ _ _ _ _ _ _ _ _
 
 variable (F G) in
-/-- Pullback of linearized objects along a `G`-equivariant morphism. Exposed so that its `simps`
-lemmas are definitional. -/
+/-- Pullback of linearized objects along a `G`-equivariant morphism. Exposed because the type of
+`LinearizedObject.pullFunctor_map_hom` needs the image of `D` to reduce to `f^* D`. -/
 @[expose, simps]
 def LinearizedObject.pullFunctor : F.LinearizedObject G Z ⥤ F.LinearizedObject G X where
   obj D := D.pull f

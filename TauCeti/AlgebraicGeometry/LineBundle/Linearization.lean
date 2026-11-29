@@ -83,7 +83,8 @@ instance (D : LinearizedInvertibleSheaf G X) : SheafOfModules.isInvertible X.lef
   D.property
 
 /-- The invertible sheaf underlying a linearized invertible sheaf. Exposed so that its underlying
-module is definitionally that of the linearized sheaf (`forget_obj_obj`). -/
+module is definitionally that of the linearized sheaf: the statements below use this to type
+multiplications by global functions on `(forget G X).obj D` as endomorphisms of `D`. -/
 @[expose]
 def forget : LinearizedInvertibleSheaf G X ⥤ InvertibleSheaf X.left :=
   ObjectProperty.lift _ ((LinearizedModule.isInvertible G X).ι ⋙
@@ -212,8 +213,8 @@ section Pull
 variable {G X} {Z : Over S} [ModObj G Z] (f : X ⟶ Z) [IsModHom G f]
 
 /-- Pullback of linearized invertible sheaves along a `G`-equivariant morphism of `S`-schemes.
-Exposed so that its underlying linearized module is definitionally the pullback
-(`pullFunctor_obj_obj`). -/
+Exposed because the type of `pullFunctor_map_hom` and the definition of `forgetPullFunctorIso`
+need the image of `D` to reduce to the pullback of its underlying linearized module. -/
 @[expose]
 def pullFunctor : LinearizedInvertibleSheaf G Z ⥤ LinearizedInvertibleSheaf G X :=
   ObjectProperty.lift _ ((LinearizedModule.isInvertible G Z).ι ⋙
