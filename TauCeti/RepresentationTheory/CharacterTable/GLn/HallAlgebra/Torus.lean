@@ -325,7 +325,7 @@ section Torus
 characteristic polynomial is a power `P ^ j` of an irreducible `P` is conjugate to multiplication
 by an element of `L`: `g` makes `L` a vector space over the field `k[X]/(P)`, which embeds in `L`
 and so makes `L` a vector space over `k[X]/(P)` of the same dimension. -/
-private theorem exists_conj_lmul_eq [Finite k] {L : Type*} [Field L] [Finite L] [Algebra k L]
+private theorem exists_conj_lmul_eq {L : Type*} [Field L] [Finite L] [Algebra k L]
     {g : Module.End k L} {P : k[X]} {j : ℕ} (hg : g.IsSemisimple) (hP : Irreducible P)
     (h_charpoly : g.charpoly = P ^ j) :
     ∃ (e : L ≃ₗ[k] L) (y : L), e.conj (Algebra.lmul k L y) = g := by
