@@ -60,6 +60,11 @@ nonzero `a ∈ K` satisfying `a ^ 2 ≠ σ a` (in particular, in characteristic 
   `3 ≤ q` and `σ a = a ^ q`, `σ` is involutive, the trace kernel is nontrivial, and some nonzero
   `a ∈ K` satisfies `a ^ 2 ≠ a ^ q`, so `SU₃(q)` is perfect and `PSU₃(q)` is simple.
 
+## Main definitions
+
+* `TauCeti.UnitaryRankOne.torusRescale`: rescaling of a unitary root element under conjugation
+  by the diagonal torus.
+
 ## Main results
 
 * `TauCeti.UnitaryRankOne.coe_weyl_mul_upperRootHom_mul_weyl`: the matrix of `w u(a) w`.
@@ -115,30 +120,59 @@ theorem coe_weyl_mul_upperRootHom_mul_weyl (a : HeisenbergGroup.unitarySubgroup 
     simp [coe_typeAGraphConjugator_two, HeisenbergGroup.toMatrix_apply, Matrix.mul_apply,
       Fin.sum_univ_three]
 
-/-- Conjugating a root element `upperRootHom R σ a` by `torusHom R σ hσ t` rescales `x` by
-`t² σ(t⁻¹)` and `z` by `t σ(t)`. -/
+/-- Rescale a unitary root element `a` by a unit `t : Rˣ`, multiplying its first coordinate by
+`t ^ 2 * σ t⁻¹` and its central coordinate by `t * σ t`. This is the parameter-level action of
+conjugation by `torusHom R σ hσ t` (`torusHom_mul_upperRootHom_mul_inv`). -/
+def torusRescale (hσ : Function.Involutive σ) (t : Rˣ)
+    (a : HeisenbergGroup.unitarySubgroup σ) : HeisenbergGroup.unitarySubgroup σ :=
+  HeisenbergGroup.unitaryMk σ hσ
+    ((t : R) ^ 2 * σ ((t⁻¹ : Rˣ) : R) * (a : HeisenbergGroup R).x)
+    ((t : R) * σ (t : R) * (a : HeisenbergGroup R).z)
+    (by
+      simp only [map_mul, map_pow, hσ (t : R), hσ ((t⁻¹ : Rˣ) : R)]
+      linear_combination
+        (t : R) * σ (t : R) * HeisenbergGroup.unitarySubgroup.z_add_map_z a -
+        (t : R) * σ (t : R) * (a : HeisenbergGroup R).x * σ (a : HeisenbergGroup R).x *
+          map_mul_eq_one σ t.mul_inv -
+        (t : R) * (σ (t : R)) ^ 2 * σ ((t⁻¹ : Rˣ) : R) * (a : HeisenbergGroup R).x *
+          σ (a : HeisenbergGroup R).x * t.mul_inv)
+
+/-- The first coordinate of `torusRescale hσ t a` is `t ^ 2 * σ t⁻¹ * a.x`. -/
+@[simp]
+theorem torusRescale_x (hσ : Function.Involutive σ) (t : Rˣ)
+    (a : HeisenbergGroup.unitarySubgroup σ) :
+    ((torusRescale hσ t a : HeisenbergGroup.unitarySubgroup σ) : HeisenbergGroup R).x =
+      (t : R) ^ 2 * σ ((t⁻¹ : Rˣ) : R) * (a : HeisenbergGroup R).x := by
+  rw [torusRescale, HeisenbergGroup.coe_unitaryMk]
+
+/-- The middle coordinate of `torusRescale hσ t a` is `σ (t ^ 2 * σ t⁻¹ * a.x)`. -/
+theorem torusRescale_y (hσ : Function.Involutive σ) (t : Rˣ)
+    (a : HeisenbergGroup.unitarySubgroup σ) :
+    ((torusRescale hσ t a : HeisenbergGroup.unitarySubgroup σ) : HeisenbergGroup R).y =
+      σ ((t : R) ^ 2 * σ ((t⁻¹ : Rˣ) : R) * (a : HeisenbergGroup R).x) := by
+  rw [torusRescale, HeisenbergGroup.coe_unitaryMk]
+
+/-- The central coordinate of `torusRescale hσ t a` is `t * σ t * a.z`. -/
+@[simp]
+theorem torusRescale_z (hσ : Function.Involutive σ) (t : Rˣ)
+    (a : HeisenbergGroup.unitarySubgroup σ) :
+    ((torusRescale hσ t a : HeisenbergGroup.unitarySubgroup σ) : HeisenbergGroup R).z =
+      (t : R) * σ (t : R) * (a : HeisenbergGroup R).z := by
+  rw [torusRescale, HeisenbergGroup.coe_unitaryMk]
+
+/-- Conjugating a root element `upperRootHom R σ a` by `torusHom R σ hσ t` rescales `a` via
+`torusRescale`. -/
 @[simp]
 theorem torusHom_mul_upperRootHom_mul_inv (hσ : Function.Involutive σ) (t : Rˣ)
     (a : HeisenbergGroup.unitarySubgroup σ) :
     torusHom R σ hσ t * upperRootHom R σ a * (torusHom R σ hσ t)⁻¹ =
-      upperRootHom R σ (HeisenbergGroup.unitaryMk σ hσ
-        ((t : R) ^ 2 * σ ((t⁻¹ : Rˣ) : R) * (a : HeisenbergGroup R).x)
-        ((t : R) * σ (t : R) * (a : HeisenbergGroup R).z)
-        (by
-          simp only [map_mul, map_pow, hσ (t : R), hσ ((t⁻¹ : Rˣ) : R)]
-          linear_combination
-            (t : R) * σ (t : R) * HeisenbergGroup.unitarySubgroup.z_add_map_z a -
-            (t : R) * σ (t : R) * (a : HeisenbergGroup R).x * σ (a : HeisenbergGroup R).x *
-              map_mul_eq_one σ t.mul_inv -
-            (t : R) * (σ (t : R)) ^ 2 * σ ((t⁻¹ : Rˣ) : R) * (a : HeisenbergGroup R).x *
-              σ (a : HeisenbergGroup R).x * t.mul_inv)) := by
+      upperRootHom R σ (torusRescale hσ t a) := by
   rw [← (torusHom R σ hσ).map_inv t]
   apply Subtype.ext
   apply Matrix.SpecialLinearGroup.ext
   intro i j
   simp only [Subgroup.coe_mul, Matrix.SpecialLinearGroup.coe_mul, coe_torusHom, coe_upperRootHom,
-    HeisenbergGroup.coe_toSpecialLinear, HeisenbergGroup.coe_unitaryMk, inv_inv,
-    Matrix.mul_diagonal, Matrix.diagonal_mul]
+    HeisenbergGroup.coe_toSpecialLinear, inv_inv, Matrix.mul_diagonal, Matrix.diagonal_mul]
   fin_cases i <;> fin_cases j <;>
     simp [HeisenbergGroup.toMatrix_apply, hσ ((t⁻¹ : Rˣ) : R)]
   · ring
@@ -346,17 +380,7 @@ private theorem upperRootHom_unitaryMk_zero_mem_commutator (hσ : Function.Invol
 
 private theorem upperRootHom_rescaled_mul_inv_mem_commutator (hσ : Function.Involutive σ)
     (t : Kˣ) (u : HeisenbergGroup.unitarySubgroup σ) :
-    upperRootHom K σ (HeisenbergGroup.unitaryMk σ hσ
-        ((t : K) ^ 2 * σ ((t⁻¹ : Kˣ) : K) * (u : HeisenbergGroup K).x)
-        ((t : K) * σ (t : K) * (u : HeisenbergGroup K).z)
-        (by
-          simp only [map_mul, map_pow, hσ (t : K), hσ ((t⁻¹ : Kˣ) : K)]
-          linear_combination
-            (t : K) * σ (t : K) * HeisenbergGroup.unitarySubgroup.z_add_map_z u -
-            (t : K) * σ (t : K) * (u : HeisenbergGroup K).x * σ (u : HeisenbergGroup K).x *
-              map_mul_eq_one σ t.mul_inv -
-            (t : K) * (σ (t : K)) ^ 2 * σ ((t⁻¹ : Kˣ) : K) * (u : HeisenbergGroup K).x *
-              σ (u : HeisenbergGroup K).x * t.mul_inv) * u⁻¹) ∈
+    upperRootHom K σ (torusRescale hσ t u * u⁻¹) ∈
       commutator (UnitaryRankOne.Group K σ) := by
   have hmem : ⁅torusHom K σ hσ t, upperRootHom K σ u⁆ ∈
       commutator (UnitaryRankOne.Group K σ) :=
@@ -378,7 +402,7 @@ private theorem exists_upperRootHom_mem_commutator_x_eq (hσ : Function.Involuti
   obtain ⟨u₁, hu₁⟩ := HeisenbergGroup.unitarySubgroup.exists_coe_x_eq hσ htr x₁
   refine ⟨_, ?_, upperRootHom_rescaled_mul_inv_mem_commutator hσ (Units.mk0 a ha0) u₁⟩
   simp only [HeisenbergGroup.unitarySubgroup.coe_mul, HeisenbergGroup.unitarySubgroup.coe_inv,
-    HeisenbergGroup.coe_unitaryMk, Units.val_mk0, Units.val_inv_eq_inv_val, map_inv₀, hu₁]
+    torusRescale_x, Units.val_mk0, Units.val_inv_eq_inv_val, map_inv₀, hu₁]
   calc a ^ 2 * (σ a)⁻¹ * x₁ + -x₁ = c * x₁ := by simp only [c]; ring
     _ = x := mul_inv_cancel_left₀ hc0 x
 
@@ -428,16 +452,13 @@ private theorem unipotent_le_commutator_of_add_map_eq_zero
   have hz₁ : z₁ + σ z₁ = 0 * σ 0 := by simp [htr0 z₁]
   let u₁ := HeisenbergGroup.unitaryMk σ hσ 0 z₁ hz₁
   let t : Kˣ := Units.mk0 a ha0
-  have ha₀_eq : HeisenbergGroup.unitaryMk σ hσ
-      ((t : K) ^ 2 * σ ((t⁻¹ : Kˣ) : K) * (u₁ : HeisenbergGroup K).x)
-      ((t : K) * σ (t : K) * (u₁ : HeisenbergGroup K).z)
-      (by simp only [u₁, HeisenbergGroup.coe_unitaryMk, mul_zero, map_zero]
-          exact htr0 _) * u₁⁻¹ = a₀ := by
+  have ha₀_eq : torusRescale hσ t u₁ * u₁⁻¹ = a₀ := by
     apply HeisenbergGroup.unitarySubgroup.ext
     · simp [u₁, hx₀]
     · simp only [u₁, t, HeisenbergGroup.unitarySubgroup.coe_mul,
-        HeisenbergGroup.unitarySubgroup.coe_inv, HeisenbergGroup.coe_unitaryMk,
-        Units.val_mk0, hσ_id a, hσ_id z₁, mul_zero, zero_mul, zero_add, add_zero]
+        HeisenbergGroup.unitarySubgroup.coe_inv, torusRescale_x, torusRescale_z,
+        HeisenbergGroup.coe_unitaryMk, Units.val_mk0, hσ_id a, hσ_id z₁,
+        mul_zero, neg_zero, map_zero, add_zero]
       calc a * a * z₁ + z₁ = (a ^ 2 + 1) * z₁ := by ring
         _ = (a₀ : HeisenbergGroup K).z := mul_inv_cancel_left₀ ha1 _
   simpa only [ha₀_eq] using upperRootHom_rescaled_mul_inv_mem_commutator hσ t u₁
