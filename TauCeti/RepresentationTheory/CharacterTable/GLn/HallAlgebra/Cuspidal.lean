@@ -404,6 +404,7 @@ section CuspidalLinear
 variable [Fintype k]
 
 /-- `0` is cuspidal. -/
+@[simp]
 theorem isCuspidal_zero : (0 : HallAlgebra k).IsCuspidal :=
   isCuspidal_iff.mpr fun a b _ _ ↦ by simp [blockAverage_zero]
 
