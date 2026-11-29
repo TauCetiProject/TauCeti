@@ -23,8 +23,8 @@ explicit linear map of the matrix `A = F(y)` built from `K_t(x)` and the two tim
 `∫_t^∞ K_s(x)/s² ds` and `∫_t^∞ K_s(x)/s³ ds`. This file defines `O_t`, checks it against the
 two cases where `e^{tΔ} ℙ div` vanishes, and proves the decay and integrability estimates that
 make `e^{tΔ} ℙ div` bounded from `Lᵖ` to `L^q` for all `1 ≤ p ≤ q ≤ ∞`, including the endpoints
-where `ℙ` alone is unbounded. These estimates drive the bilinear estimates for mild solutions of
-the Navier–Stokes equations.
+where, for `d ≥ 2`, `ℙ` alone is unbounded. These estimates drive the bilinear estimates for mild
+solutions of the Navier–Stokes equations.
 
 ## Main declarations
 
@@ -302,7 +302,7 @@ theorem exists_eLpNorm_oseenKernel_le :
 /-- **The `Lᵖ`–`L^q` estimate for `e^{tΔ} ℙ div`.** There is a constant `C`, independent of `t`,
 `p`, `q` and `F`, such that, for all `t > 0`, all `1 ≤ p ≤ q ≤ ∞` and every matrix field `F`,
 `‖O_t ⋆ F‖_q ≤ C t^(-1/2 - (d/2)(1/p - 1/q)) ‖F‖_p`. The endpoints `p = 1` and `q = ∞` are
-included, although the Leray projection alone is unbounded there. -/
+included, although for `d ≥ 2` the Leray projection alone is unbounded there. -/
 theorem exists_eLpNorm_oseenKernel_convolution_le :
     ∃ C, 0 ≤ C ∧ ∀ ⦃t : ℝ⦄, 0 < t → ∀ ⦃p q : ℝ≥0∞⦄, 1 ≤ p → p ≤ q →
       ∀ ⦃F : E → E →L[ℝ] E⦄, AEStronglyMeasurable F volume →

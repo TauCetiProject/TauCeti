@@ -13,9 +13,9 @@ import TauCeti.MeasureTheory.Integral.RpowLaplace
 
 On a finite-dimensional real inner product space `E` of dimension `d`, this file studies the
 time integrals `∫_t^∞ K_s(x)/s^n ds` of the heat kernel `K_s` for `n ≥ 2`. They appear when a
-kernel built from the heat kernel is integrated in time, for instance the kernel
-`∫_t^∞ ∇²K_s ds` of `e^{tΔ}` composed with the Leray projection, whose derivative is the Oseen
-kernel.
+kernel built from the heat kernel is integrated in time, for instance the matrix kernel
+`K_t 1 + ∫_t^∞ ∇²K_s ds` of `e^{tΔ}` composed with the Leray projection, whose derivative is the
+Oseen kernel.
 
 ## Main declarations
 
