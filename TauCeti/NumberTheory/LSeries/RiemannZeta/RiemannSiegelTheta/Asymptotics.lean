@@ -32,9 +32,11 @@ and `1/(2T)` (the remainder, from Stieltjes' bound
   `|ϑ(T) - ((T/2) log (T/(2πe)) - π/8)| ≤ 1/T` for `T > 0`, and its `O(1/T)` form
   `TauCeti.isBigO_riemannSiegelTheta_sub`.
 * `TauCeti.abs_riemannSiegelTheta_sub_sub_lt`: the first correction `1 / (48 * T)` with an explicit
-  cubic error, using `TauCeti.norm_stirlingSeriesRemainder_lt_of_abs_arg_le`.
-* `TauCeti.riemannSiegelTheta_div_pi_add_one_sub_bounds`: the strict `7 / 8` bracket for the smooth
-  main term of the zero count at `T ≥ exp 1`.
+  cubic error, using `TauCeti.norm_stirlingSeriesRemainder_two_lt_of_re_nonneg`.
+* `TauCeti.riemannSiegelTheta_div_pi_add_one_sub_sub_eq`: the exact conversion to the normalized
+  error centered at `7 / 8`.
+* `TauCeti.riemannSiegelTheta_div_pi_add_one_sub_bounds`: the strict bracket around `7 / 8` for the
+  difference between `ϑ(T)/π + 1` and `(T/(2π)) log(T/(2πe))` at `T ≥ exp 1`.
 
 ## References
 
@@ -121,6 +123,15 @@ private theorem abs_im_stirlingRemainder_quarter_add_le {T : ℝ} (hT : 0 < T) :
     _ ≤ 1 / (4 * (T / 2)) := by gcongr
     _ = 1 / (2 * T) := by ring
 
+/-- Expand the logarithm in the theta main term at any real height. -/
+private theorem theta_main_term_eq (T : ℝ) :
+    T / 2 * Real.log (T / (2 * π * Real.exp 1)) =
+      T / 2 * Real.log (T / 2) - T / 2 - T / 2 * Real.log π := by
+  rcases eq_or_ne T 0 with rfl | hT
+  · simp
+  · simp (disch := first | exact hT | positivity) only [Real.log_div, Real.log_mul, Real.log_exp]
+    ring
+
 /-- **The asymptotic of `ϑ` with an explicit error.** For `T > 0`,
 `|ϑ(T) - ((T/2) log (T/(2πe)) - π/8)| ≤ 1/T`. -/
 theorem abs_riemannSiegelTheta_sub_le {T : ℝ} (hT : 0 < T) :
@@ -128,15 +139,11 @@ theorem abs_riemannSiegelTheta_sub_le {T : ℝ} (hT : 0 < T) :
   obtain ⟨hm0, hm1⟩ := log_norm_quarter_add_bounds hT
   obtain ⟨ha0, ha1⟩ := arg_quarter_add_bounds hT
   have hR := abs_le.mp (abs_im_stirlingRemainder_quarter_add_le hT)
-  have hmain : T / 2 * Real.log (T / (2 * π * Real.exp 1)) =
-      T / 2 * Real.log (T / 2) - T / 2 - T / 2 * Real.log π := by
-    simp (disch := positivity) only [Real.log_div, Real.log_mul, Real.log_exp]
-    ring
   have h16 : 1 / (16 * T) + 1 / (8 * T) + 1 / (2 * T) = 11 / 16 * (1 / T) := by
     field_simp
     ring
   have hT1 : 0 < 1 / T := one_div_pos.mpr hT
-  rw [riemannSiegelTheta_eq_add_im_stirlingRemainder, hmain, abs_le]
+  rw [riemannSiegelTheta_eq_add_im_stirlingRemainder, theta_main_term_eq, abs_le]
   constructor <;> linarith
 
 /-- **The asymptotic of `ϑ`:** `ϑ(T) = (T/2) log (T/(2πe)) - π/8 + O(1/T)` as `T → ∞`. -/
@@ -155,21 +162,11 @@ private theorem abs_im_stirlingSeriesRemainder_two_quarter_add_lt {T : ℝ} (hT 
   have hre : 0 < z.re := by simp [hzdef]
   have him : z.im = T / 2 := by simp [hzdef]
   have hnorm : T / 2 ≤ ‖z‖ := him ▸ im_le_norm z
-  have hangle : π / 2 / 2 = π / 4 := by ring
-  have hsin : Real.sin (π / 2 / 2) ^ (2 * 2) = 1 / 4 := by
-    rw [hangle, Real.sin_pi_div_four]
-    rw [pow_mul, div_pow, Real.sq_sqrt (by norm_num)]
-    norm_num
-  have hsec := norm_stirlingSeriesRemainder_lt_of_abs_arg_le
-    (n := 2) (by lia) (δ := π / 2) (by positivity)
-    (by rw [sub_half]; exact abs_arg_le_pi_div_two_iff.mpr hre.le) (ne_zero_of_re_pos hre)
-  -- Convert the sector estimate to the explicit norm of the second Stirling term.
-  simp only [hsin, stirlingTerm_two, norm_neg, norm_div, norm_one, norm_mul, norm_pow,
-    Complex.norm_ofNat] at hsec
   calc
     |(stirlingSeriesRemainder 2 z).im| ≤ ‖stirlingSeriesRemainder 2 z‖ := abs_im_le_norm _
-    _ < 1 / (360 * ‖z‖ ^ 3) / (1 / 4) := hsec
-    _ ≤ 1 / (360 * (T / 2) ^ 3) / (1 / 4) := by gcongr
+    _ < 1 / (90 * ‖z‖ ^ 3) :=
+      norm_stirlingSeriesRemainder_two_lt_of_re_nonneg hre.le (ne_zero_of_re_pos hre)
+    _ ≤ 1 / (90 * (T / 2) ^ 3) := by gcongr
     _ = 4 / (45 * T ^ 3) := by ring
 
 /-- The exact theta correction in terms of the reciprocal height `1 / (2 * T)` for
@@ -187,13 +184,11 @@ private theorem riemannSiegelTheta_sub_main_eq {T : ℝ} (hT : 0 < T) :
   have hnorm : ‖z‖ ^ 2 = (T / 2) ^ 2 * (1 + x ^ 2) := by
     rw [← normSq_eq_norm_sq, normSq_apply, hre, him, hxdef]
     field
-  have hlog : Real.log ‖z‖ = Real.log (T / 2) + Real.log (1 + x ^ 2) / 2 := by
-    have h := congrArg Real.log hnorm
-    rw [Real.log_mul (by positivity) (by positivity), Real.log_pow, Real.log_pow] at h
-    norm_cast at h
-    linarith
+  have hratio : 1 / 4 / (T / 2) = x := by rw [hxdef]; ring
+  have hlog : Real.log ‖z‖ - Real.log (T / 2) = Real.log (1 + x ^ 2) / 2 := by
+    simpa only [hre, him, abs_of_pos (half_pos hT), hratio] using
+      Complex.log_norm_sub_log_abs_im himpos.ne'
   have harg : z.arg = π / 2 - Real.arctan x := by
-    have hratio : 1 / 4 / (T / 2) = x := by rw [hxdef]; ring
     rw [arg_eq_pi_div_two_sub_arctan_of_im_pos himpos, hre, him, hratio]
   have hterm : (stirlingTerm 1 z).im = -(x / (3 * (1 + x ^ 2))) := by
     rw [stirlingTerm_one, one_div, inv_im]
@@ -204,16 +199,10 @@ private theorem riemannSiegelTheta_sub_main_eq {T : ℝ} (hT : 0 < T) :
   have hrem : stirlingRemainder z = stirlingTerm 1 z + stirlingSeriesRemainder 2 z := by
     rw [stirlingSeriesRemainder_succ 1, stirlingSeriesRemainder_one]
     ring
-  have hmain : T / 2 * Real.log (T / (2 * π * Real.exp 1)) =
-      T / 2 * Real.log (T / 2) - T / 2 - T / 2 * Real.log π := by
-    have hTwoPi : (2 : ℝ) * π ≠ 0 := by positivity
-    rw [Real.log_div hT.ne' (by positivity), Real.log_mul hTwoPi (by positivity), Real.log_exp,
-      Real.log_mul (by norm_num) Real.pi_ne_zero, Real.log_div hT.ne' (by norm_num)]
-    ring
-  rw [riemannSiegelTheta_eq_add_im_stirlingRemainder, ← hzdef]
-  -- Insert the modulus, argument and remainder corrections into the Stirling identity.
-  rw [hlog, harg, hrem, add_im, hterm, hmain]
-  ring
+  -- Substitute the main-term, argument and Stirling corrections before collecting the log terms.
+  rw [riemannSiegelTheta_eq_add_im_stirlingRemainder, ← hzdef, harg, hrem, add_im, hterm,
+    theta_main_term_eq]
+  linarith [congrArg (T / 2 * ·) hlog]
 
 /-- For positive `T`, subtracting Brent's first correction `1 / (48 * T)` from the
 Riemann–Siegel theta asymptotic leaves an error of magnitude less than `9 / (64 * T ^ 3)`. -/
@@ -263,8 +252,15 @@ theorem abs_riemannSiegelTheta_sub_sub_lt {T : ℝ} (hT : 0 < T) :
   have hcub : 9 / (64 * T ^ 3) = 9 / 8 * x ^ 3 := by grind
   grind
 
-/-- The Riemann–Siegel theta function gives the smooth main term in the Riemann–von Mangoldt
-formula with a correction strictly between `7 / 8` and `7 / 8 + 1 / (40 * T)` for `T ≥ exp 1`. -/
+/-- The normalized difference between `ϑ(T)/π + 1` and `(T/(2π)) log(T/(2πe))`, centered
+at `7 / 8`, equals the unscaled theta error divided by `π`. -/
+theorem riemannSiegelTheta_div_pi_add_one_sub_sub_eq (T : ℝ) :
+    riemannSiegelTheta T / π + 1 - T / (2 * π) * Real.log (T / (2 * π * Real.exp 1)) - 7 / 8 =
+      (riemannSiegelTheta T - (T / 2 * Real.log (T / (2 * π * Real.exp 1)) - π / 8)) / π := by
+  field [Real.pi_ne_zero]
+
+/-- For `T ≥ exp 1`, the difference between `ϑ(T)/π + 1` and `(T/(2π)) log(T/(2πe))` in the
+Riemann–von Mangoldt formula is strictly between `7 / 8` and `7 / 8 + 1 / (40 * T)`. -/
 theorem riemannSiegelTheta_div_pi_add_one_sub_bounds {T : ℝ} (hT : Real.exp 1 ≤ T) :
     7 / 8 < riemannSiegelTheta T / π + 1 - T / (2 * π) * Real.log (T / (2 * π * Real.exp 1)) ∧
     riemannSiegelTheta T / π + 1 - T / (2 * π) * Real.log (T / (2 * π * Real.exp 1)) <
@@ -281,13 +277,11 @@ theorem riemannSiegelTheta_div_pi_add_one_sub_bounds {T : ℝ} (hT : Real.exp 1 
     _ < π / (40 * T) := by gcongr; linarith [Real.pi_gt_three]
     _ = _ := by ring
   obtain ⟨hlo, hhi⟩ := abs_lt.mp (abs_riemannSiegelTheta_sub_sub_lt hpos)
-  have heq : riemannSiegelTheta T / π + 1 - T / (2 * π) * Real.log (T / (2 * π * Real.exp 1)) =
-      7 / 8 + (riemannSiegelTheta T -
-        (T / 2 * Real.log (T / (2 * π * Real.exp 1)) - π / 8)) / π := by grind
-  rw [heq]
   constructor
-  · exact lt_add_of_pos_right _ (div_pos (by linarith) Real.pi_pos)
-  · rw [add_lt_add_iff_left, div_lt_iff₀ Real.pi_pos]
+  · rw [← sub_pos, riemannSiegelTheta_div_pi_add_one_sub_sub_eq]
+    exact div_pos (by linarith) Real.pi_pos
+  · rw [← sub_lt_sub_iff_right (7 / 8 : ℝ), riemannSiegelTheta_div_pi_add_one_sub_sub_eq,
+      add_sub_cancel_left, div_lt_iff₀ Real.pi_pos]
     linarith
 
 end TauCeti
