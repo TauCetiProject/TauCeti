@@ -40,37 +40,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 local notation "ν" => riemannianVolume I M
 
-/-- The smooth shifted Laplacian `t - Δ` is onto the smooth functions when `t > 0`. -/
-theorem exists_smooth_sub_laplaceBeltrami_eq {t : ℝ} (ht : 0 < t) (f : C^∞⟮I, M; ℝ⟯) :
-    ∃ v : C^∞⟮I, M; ℝ⟯, ∀ x, t * v x - laplaceBeltrami I v x = f x := by
-  let w := resolvent I M ht (toLp (ofSmooth f))
-  have hw (φ : C^∞⟮I, M; ℝ⟯) : dirichletForm w (ofSmooth φ) +
-      ∫ x, t * toLp w x * φ x ∂ν = ∫ x, f x * φ x ∂ν := by
-    have h := dirichletForm_resolvent_add ht (toLp (ofSmooth f)) (ofSmooth φ)
-    rw [inner_toLp_ofSmooth_right, inner_toLp_ofSmooth] at h
-    simpa only [mul_assoc t, integral_const_mul] using h
-  obtain ⟨v, _, hv⟩ := exists_eq_ofSmooth_and_neg_laplaceBeltrami_add_mul_eq_of_dirichletForm_add_eq
-    (V := fun _ ↦ t) contMDiff_const f.contMDiff hw
-  exact ⟨v, fun x ↦ by linarith [hv x]⟩
-
-omit [I.Boundaryless] [T2Space M] in
-private theorem norm_toLp_continuousMap_sq (v : C(M, ℝ)) :
-    ‖ContinuousMap.toLp 2 ν ℝ v‖ ^ 2 = ∫ x, v x ^ 2 ∂ν := by
-  rw [← real_inner_self_eq_norm_sq, ContinuousMap.inner_toLp]
-  simp only [conj_trivial, sq]
-
-omit [I.Boundaryless] [T2Space M] in
-private theorem integral_mul_le_norm_toLp (a b : C(M, ℝ)) :
-    (∫ x, a x * b x ∂ν) ≤ ‖ContinuousMap.toLp 2 ν ℝ a‖ * ‖ContinuousMap.toLp 2 ν ℝ b‖ := by
-  simpa only [ContinuousMap.inner_toLp, conj_trivial, mul_comm (b _)] using
-    (real_inner_le_norm (ContinuousMap.toLp 2 ν ℝ a) (ContinuousMap.toLp 2 ν ℝ b))
-
-omit [I.Boundaryless] [T2Space M] in
-private theorem abs_integral_mul_le_norm_toLp (a b : C(M, ℝ)) :
-    |∫ x, a x * b x ∂ν| ≤ ‖ContinuousMap.toLp 2 ν ℝ a‖ * ‖ContinuousMap.toLp 2 ν ℝ b‖ := by
-  simpa only [ContinuousMap.inner_toLp, conj_trivial, mul_comm (b _)] using
-    (abs_real_inner_le_norm (ContinuousMap.toLp 2 ν ℝ a) (ContinuousMap.toLp 2 ν ℝ b))
-
 omit [I.Boundaryless] [T2Space M] in
 private def pairingSmooth (u : C(M, ℝ)) : C^∞⟮I, M; ℝ⟯ →ₗ[ℝ] ℝ where
   toFun v := ∫ x, u x * v x ∂ν
@@ -85,13 +54,22 @@ private def pairingSmooth (u : C(M, ℝ)) : C^∞⟮I, M; ℝ⟯ →ₗ[ℝ] ℝ
 local notation "shift" =>
   ((LinearMap.id : C^∞⟮I, M; ℝ⟯ →ₗ[ℝ] C^∞⟮I, M; ℝ⟯) - smoothLaplaceBeltrami I M)
 
+omit [I.Boundaryless] [CompactSpace M] [T2Space M] [MeasurableSpace M] [BorelSpace M] in
+private theorem shift_apply (v : C^∞⟮I, M; ℝ⟯) (x : M) :
+    shift v x = v x - laplaceBeltrami I v x := by
+  simp only [LinearMap.sub_apply, LinearMap.id_apply, ContMDiffMap.coe_sub, Pi.sub_apply,
+    smoothLaplaceBeltrami_apply]
+
+omit [I.Boundaryless] [T2Space M] in
+private theorem pairingSmooth_apply (u : C(M, ℝ)) (v : C^∞⟮I, M; ℝ⟯) :
+    pairingSmooth u v = ∫ x, u x * v x ∂ν := rfl
+
 private theorem gradPair_add_pairing (u : C(M, ℝ)) (hu : ContMDiff I 𝓘(ℝ) 1 u)
     (v : C^∞⟮I, M; ℝ⟯) :
     pairingSmooth u (shift v) =
       (∫ x, u x * v x ∂ν) +
         ∫ x, ⟪mgradient I u x, mgradient I v x⟫_ℝ ∂ν := by
-  simp only [pairingSmooth, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.sub_apply,
-    LinearMap.id_apply, ContMDiffMap.coe_sub, Pi.sub_apply, smoothLaplaceBeltrami_apply, mul_sub]
+  simp only [pairingSmooth_apply, shift_apply, mul_sub]
   have huv : Integrable (fun x ↦ u x * v x) ν :=
     ((map_continuous u).mul (map_continuous v)).integrable_of_compactSpace
   have hΔ : Integrable (fun x ↦ u x * laplaceBeltrami I v x) ν := by
@@ -117,21 +95,18 @@ private theorem abs_pairingSmooth_shift_le (u : C(M, ℝ))
   let D := ‖ContinuousMap.toLp 2 ν ℝ gv‖
   have habs : |∫ x, ⟪mgradient I u x, mgradient I v x⟫_ℝ ∂ν| ≤ B * D := by
     refine abs_integral_le_integral_abs.trans ((integral_mono ?_ ?_ ?_).trans
-      (integral_mul_le_norm_toLp gu gv))
+      (gu.integral_mul_le_norm_toLp_two ν gv))
     · exact (continuous_inner_mgradient hu hv).abs.integrable_of_compactSpace
     · exact ((map_continuous gu).mul (map_continuous gv)).integrable_of_compactSpace
     · exact fun _ ↦ abs_real_inner_le_norm _ _
   rw [gradPair_add_pairing u hu]
-  refine (abs_add_le _ _).trans ((add_le_add (abs_integral_mul_le_norm_toLp u v) habs).trans ?_)
+  refine (abs_add_le _ _).trans
+    ((add_le_add (u.abs_integral_mul_le_norm_toLp_two ν v) habs).trans ?_)
   have hABC : A ^ 2 + B ^ 2 = (∫ x, u x ^ 2 ∂ν) + ∫ x, ‖mgradient I u x‖ ^ 2 ∂ν := by
-    change ‖ContinuousMap.toLp 2 ν ℝ u‖ ^ 2 + ‖ContinuousMap.toLp 2 ν ℝ gu‖ ^ 2 = _
-    rw [norm_toLp_continuousMap_sq, norm_toLp_continuousMap_sq]
-    rfl
+    simp only [A, B, ContinuousMap.norm_toLp_two_sq, gu, ContinuousMap.coe_mk]
   have hCD : ‖ofSmooth v‖ ^ 2 = C ^ 2 + D ^ 2 := by
-    change _ = ‖ContinuousMap.toLp 2 ν ℝ (v : C(M, ℝ))‖ ^ 2 +
-      ‖ContinuousMap.toLp 2 ν ℝ gv‖ ^ 2
-    rw [norm_toLp_continuousMap_sq, norm_toLp_continuousMap_sq, norm_ofSmooth_sq]
-    rfl
+    simp only [C, D, ContinuousMap.norm_toLp_two_sq, norm_ofSmooth_sq, gv,
+      ContinuousMap.coe_mk]
   rw [← hABC]
   apply (sq_le_sq₀ (by positivity) (by positivity)).mp
   rw [mul_pow, Real.sq_sqrt (by positivity), hCD]
@@ -151,7 +126,7 @@ theorem exists_toLp_ae_eq_and_dirichletForm_le_of_contMDiffOne
   let F := ℓ.extendOfNorm ofSmooth
   let w := (InnerProductSpace.toDual ℝ (SobolevH1 I M)).symm F
   have hpair (v : C^∞⟮I, M; ℝ⟯) : ⟪w, ofSmooth v⟫_ℝ = ℓ v := by
-    change ⟪(InnerProductSpace.toDual ℝ (SobolevH1 I M)).symm F, ofSmooth v⟫_ℝ = _
+    dsimp only [w]
     rw [InnerProductSpace.toDual_symm_apply]
     exact LinearMap.extendOfNorm_eq denseRange_ofSmooth ⟨K, hℓ⟩ v
   have heq : toLp w = ContinuousMap.toLp 2 ν ℝ uC := by
@@ -161,11 +136,7 @@ theorem exists_toLp_ae_eq_and_dirichletForm_le_of_contMDiffOne
     have hv' (x : M) : v x - laplaceBeltrami I v x = f x := by simpa only [one_mul] using hv x
     have hh := hpair v
     rw [inner_ofSmooth_right] at hh
-    change (∫ x, toLp w x * (v x - laplaceBeltrami I v x) ∂ν) =
-      pairingSmooth uC (shift v) at hh
-    simp only [pairingSmooth, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.sub_apply,
-      LinearMap.id_apply, ContMDiffMap.coe_sub, Pi.sub_apply, smoothLaplaceBeltrami_apply] at hh
-    simp only [hv'] at hh
+    simp only [ℓ, LinearMap.comp_apply, pairingSmooth_apply, shift_apply, hv'] at hh
     rw [inner_sub_left, L2.inner_toLp_continuousMap, ContinuousMap.inner_toLp]
     simpa only [sub_eq_zero, conj_trivial, ContinuousMap.coe_ofClass, mul_comm (f _)] using hh
   have hval : toLp w =ᵐ[ν] u := by
@@ -173,16 +144,15 @@ theorem exists_toLp_ae_eq_and_dirichletForm_le_of_contMDiffOne
     exact ContinuousMap.coeFn_toLp ν uC
   refine ⟨w, hval, ?_⟩
   have hnorm : ‖w‖ ≤ K := by
-    change ‖(InnerProductSpace.toDual ℝ (SobolevH1 I M)).symm F‖ ≤ K
+    dsimp only [w]
     rw [LinearIsometryEquiv.norm_map]
     exact ContinuousLinearMap.opNorm_le_bound _ (Real.sqrt_nonneg _) fun x ↦
       LinearMap.norm_extendOfNorm_apply_le denseRange_ofSmooth K hℓ x
   have hsq := pow_le_pow_left₀ (norm_nonneg _) hnorm 2
-  change ‖w‖ ^ 2 ≤ Real.sqrt ((∫ x, u x ^ 2 ∂ν) + ∫ x, ‖mgradient I u x‖ ^ 2 ∂ν) ^ 2 at hsq
-  rw [norm_sq_eq_dirichletForm_add, heq, norm_toLp_continuousMap_sq,
+  dsimp only [K] at hsq
+  rw [norm_sq_eq_dirichletForm_add, heq, ContinuousMap.norm_toLp_two_sq,
     Real.sq_sqrt (by positivity)] at hsq
-  change dirichletForm w w + (∫ x, u x ^ 2 ∂ν) ≤
-    (∫ x, u x ^ 2 ∂ν) + ∫ x, ‖mgradient I u x‖ ^ 2 ∂ν at hsq
+  simp only [uC, ContinuousMap.coe_mk] at hsq
   linarith
 
 

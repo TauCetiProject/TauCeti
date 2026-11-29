@@ -41,6 +41,9 @@ For counting measure, singleton-supported vectors separate L² functions and det
 continuous linear maps out of L². On a compact space with a finite measure, the L² pairing of an
 L² function with a continuous function is an integral
 (`MeasureTheory.L2.inner_toLp_continuousMap`), extending Mathlib's `ContinuousMap.inner_toLp`.
+For real continuous functions the square of the L² norm is the integral of the square
+(`ContinuousMap.norm_toLp_two_sq`), and the integral of a product is bounded in absolute
+value by the product of their L² norms (`ContinuousMap.abs_integral_mul_le_norm_toLp_two`).
 More generally, the L² pairing of an L² function with the class of any square-integrable
 function is the integral of their pointwise inner product (`MeasureTheory.L2.inner_toLp`), also
 in the other order for an L² function given by an almost-everywhere representative
@@ -665,3 +668,32 @@ theorem aestronglyMeasurable_of_indicatorConstLp_Iic
     (Submodule.mem_comap.1 (htop Submodule.mem_top))
 
 end TauCeti
+
+namespace ContinuousMap
+
+open MeasureTheory
+open scoped InnerProductSpace
+
+variable {X : Type*} [TopologicalSpace X] [CompactSpace X] [MeasurableSpace X]
+  [BorelSpace X]
+
+/-- The squared L² norm of a real continuous function is its integral of squares. -/
+theorem norm_toLp_two_sq (v : C(X, ℝ)) (μ : Measure X) [IsFiniteMeasure μ] :
+    ‖ContinuousMap.toLp 2 μ ℝ v‖ ^ 2 = ∫ x, v x ^ 2 ∂μ := by
+  rw [← real_inner_self_eq_norm_sq, ContinuousMap.inner_toLp]
+  simp only [conj_trivial, sq]
+
+/-- Cauchy–Schwarz for the integral of two real continuous functions on a compact space. -/
+theorem abs_integral_mul_le_norm_toLp_two (a : C(X, ℝ)) (μ : Measure X)
+    [IsFiniteMeasure μ] (b : C(X, ℝ)) :
+    |∫ x, a x * b x ∂μ| ≤ ‖ContinuousMap.toLp 2 μ ℝ a‖ * ‖ContinuousMap.toLp 2 μ ℝ b‖ := by
+  simpa only [ContinuousMap.inner_toLp, conj_trivial, mul_comm (b _)] using
+    (abs_real_inner_le_norm (ContinuousMap.toLp 2 μ ℝ a) (ContinuousMap.toLp 2 μ ℝ b))
+
+/-- The integral of the product is bounded by the product of the L² norms. -/
+theorem integral_mul_le_norm_toLp_two (a : C(X, ℝ)) (μ : Measure X)
+    [IsFiniteMeasure μ] (b : C(X, ℝ)) :
+    (∫ x, a x * b x ∂μ) ≤ ‖ContinuousMap.toLp 2 μ ℝ a‖ * ‖ContinuousMap.toLp 2 μ ℝ b‖ :=
+  (le_abs_self _).trans (a.abs_integral_mul_le_norm_toLp_two μ b)
+
+end ContinuousMap
