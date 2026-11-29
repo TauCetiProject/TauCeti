@@ -264,6 +264,43 @@ theorem cellEquiv_vId (p : Path a b) :
     (eqToHom (congrArg Path.eval (Path.nil_comp p)) ≫ (λ_ p.eval).inv) ≫ 𝟙 _ = _
   simp
 
+/-- Horizontal path pasting evaluates to the usual pasting of left-adjoint squares,
+with the concatenation comparisons on the two horizontal boundaries. -/
+theorem cellEquiv_hComp {a b c d e f : B} {p : Path a b} {q : Path b c}
+    {r : Path d e} {t : Path e f} {l : @Path B (adjunctionQuiver B) a d}
+    {m : @Path B (adjunctionQuiver B) b e} {n : @Path B (adjunctionQuiver B) c f}
+    (α : (leftAdjointDoubleCategory B).Cell p r l m)
+    (β : (leftAdjointDoubleCategory B).Cell q t m n) :
+    cellEquiv (p.comp q) (r.comp t) l n ((leftAdjointDoubleCategory B).hComp α β) =
+      (Path.evalComp p q).hom ▷ n.evalAdjunction.l ≫
+        leftAdjointSquare.vcomp (cellEquiv p r l m α) (cellEquiv q t m n β) ≫
+          l.evalAdjunction.l ◁ (Path.evalComp r t).inv := by
+  erw [cellEquiv_apply, cellEquiv_apply, cellEquiv_apply, pathCellEquiv_hComp]
+  simp only [Path.whiskerLeftEval_def,
+    Path.whiskerRightEval_def, leftAdjointSquare.vcomp,
+    Path.comp_evalComp_hom, Path.comp_evalComp_inv, Category.assoc,
+    whiskerLeft_comp, comp_whiskerRight]
+  -- The evaluated adjoints also occur inside the equality maps. Abstract their
+  -- endpoints before eliminating these equalities, so that transport can normalize.
+  generalize_proofs
+  generalize hL : l.evalAdjunction.l = L at *
+  have hl : l.leftAdjoints.eval = L := l.leftAdjoints_eval.trans hL
+  clear hL
+  subst L
+  generalize hM : m.evalAdjunction.l = M at *
+  have hm : m.leftAdjoints.eval = M := m.leftAdjoints_eval.trans hM
+  clear hM
+  subst M
+  generalize hN : n.evalAdjunction.l = N at *
+  have hn : n.leftAdjoints.eval = N := n.leftAdjoints_eval.trans hN
+  clear hN
+  subst N
+  simp only [eqToHom_refl, Category.id_comp, Category.comp_id,
+    eqToHom_trans_assoc, Iso.inv_hom_id_assoc,
+    whiskerLeft_id, id_whiskerRight]
+  bicategory
+  simp
+
 end leftAdjointDoubleCategory
 
 end TauCeti.Bicategory
