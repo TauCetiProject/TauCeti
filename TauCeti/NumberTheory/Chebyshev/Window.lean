@@ -28,7 +28,8 @@ to `0`.
 
 For `m` below a threshold depending on `c₀` the bound follows from Chebyshev's `ψ(x) = O(x)`. Above
 it the interval `(m e ^ (-c₀ / T) - 1, m e ^ (c₀ / T)]`, whose lower endpoint is shifted down by
-one, has length `y = m (e ^ (c₀ / T) - e ^ (-c₀ / T)) + 1 ≥ e² m ^ (1 / 4)`, so `log (m e ^ (c₀ / T)) ≤ (4 + c₀) log y` and the
+one, has length `y = m (e ^ (c₀ / T) - e ^ (-c₀ / T)) + 1 ≥ e² m ^ (1 / 4)`, so
+`log (m e ^ (c₀ / T)) ≤ (4 + c₀) log y` and the
 factor `log` lost on each prime is recovered from the Brun–Titchmarsh bound `O(y / log y)`. A
 window of radius `c₀ ≤ 0` is contained in the window of radius `1`, so the main theorem is stated
 for every real `c₀`.
