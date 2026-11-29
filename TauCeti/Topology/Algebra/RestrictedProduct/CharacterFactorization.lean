@@ -9,6 +9,7 @@ public import TauCeti.Topology.Algebra.PontryaginDual
 public import TauCeti.Topology.Algebra.RestrictedProduct.TopologicalSpace
 import Mathlib.Algebra.BigOperators.Finprod
 import TauCeti.Topology.Algebra.RestrictedProduct.ProductLevel
+import TauCeti.Topology.Circle.Arc
 
 /-!
 # Pontryagin dual of a restricted product
@@ -60,7 +61,7 @@ theorem eventually_restrictMulSingle_mem_pontryaginAnnihilator
   have hU : (χ ∘ f) ⁻¹' U ∈ 𝓝 (1 : ∀ i, B i) :=
     ((Circle.isOpen_centeredArc _).preimage hf).mem_nhds <| by
       rw [Set.mem_preimage, Function.comp_apply, h1]
-      exact ⟨0, by simp [Real.pi_pos], Circle.exp_zero⟩
+      exact Circle.one_mem_centeredArc (by positivity)
   -- The arc condition on a product neighbourhood constrains only finitely many coordinates.
   rw [nhds_pi, Filter.mem_pi'] at hU
   obtain ⟨S, V, hV, hSV⟩ := hU

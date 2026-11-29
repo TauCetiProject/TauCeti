@@ -70,7 +70,7 @@ private theorem setOf_forall_restrictMulSingle_mem_eq_setOf_mapsTo (T : Set ι)
   classical
   ext χ
   simp only [mem_ofPred_eq]
-  refine ⟨fun h x hx ↦ ?_, fun h i hi ↦ Subgroup.mem_pontryaginAnnihilator.mpr fun b hb ↦ ?_⟩
+  refine ⟨fun h x hx ↦ ?_, fun h i hi ↦ ?_⟩
   · -- Every local factor of `χ x` is trivial.
     rw [← (restrictedProductMulEquiv B).symm_apply_apply χ,
       restrictedProductMulEquiv_symm_apply_apply,
@@ -83,12 +83,13 @@ private theorem setOf_forall_restrictMulSingle_mem_eq_setOf_mapsTo (T : Set ι)
       exact Subgroup.mem_pontryaginAnnihilator.mp (h i hi) _ hxi
     · rw [ite_eq_right hi, mem_singleton_iff] at hxi
       rw [hxi, _root_.map_one]
-  · -- The powers of `χ` on `B i` stay in the half circle.
-    refine Circle.eq_one_of_forall_pow_mem_centeredArc_pi_div_two fun n _ ↦ ?_
-    rw [restrictMulSingle_apply_apply, ← map_pow, ← RestrictedProduct.mulSingle_pow]
+  · -- `χ` maps `B i`, placed in the `i`-th factor, into the box and hence the half circle.
+    rw [← SetLike.mem_coe, Subgroup.coe_pontryaginAnnihilator_eq_setOf_mapsTo]
+    refine fun b hb ↦ ?_
+    rw [restrictMulSingle_apply_apply]
     refine h (RestrictedProduct.mem_box.mpr fun j ↦ ?_)
     rcases eq_or_ne j i with rfl | hj
-    · simpa [ite_eq_left hi] using (B j).pow_mem hb n
+    · simpa [ite_eq_left hi] using hb
     · split_ifs <;> simp [RestrictedProduct.mulSingle_eq_of_ne _ _ hj]
 
 /-- For a set `T` of indices on which every `B i` is compact, the characters of the restricted
