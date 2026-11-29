@@ -10,11 +10,11 @@ public import TauCeti.NumberTheory.LocalField.Different.Quotient
 public import TauCeti.NumberTheory.LocalField.IntegerRing.Quotient
 public import TauCeti.NumberTheory.LocalField.Topology
 public import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
-public import TauCeti.RingTheory.DiscreteValuationRing.Length
 public import TauCeti.Topology.Algebra.Module.Equiv.RestrictScalars
 public import TauCeti.Topology.Algebra.Module.PontryaginDual.Duality
 public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Module
 public import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
+import TauCeti.RingTheory.MatlisDuality.PrincipalIdealRing
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 
 /-!
@@ -50,7 +50,9 @@ theorem isCompactModule_dual_of_isTorsion {M : Type*} [AddCommGroup M] [Module �
     [TopologicalSpace M] [DiscreteTopology M] (hM : Module.IsTorsion 𝒪[L] M) :
     IsCompactModule 𝒪[L] (ModulePontryaginDual 𝒪[L] (L ⧸ (1 : Submodule 𝒪[L] L)) M) := by
   have := (continuousSMul_iff_isTorsion (isAdic_maximalIdeal L)).mpr hM
-  exact isCompactModule_dual_of_discrete (length_linearMap_quotient_eq_one_of_isMaximal 𝒪[L] L)
+  refine isCompactModule_dual_of_discrete fun 𝔪 h𝔪 ↦ ?_
+  rw [Submodule.one_eq_range]
+  exact length_linearMap_quotient_of_isMaximal (IsDiscreteValuationRing.not_isField 𝒪[L]) h𝔪
 
 /-- **The dual of a compact `𝒪[L]`-module is torsion**: every continuous `𝒪[L]`-linear functional
 on a compact `𝒪[L]`-module into `L ⧸ 𝒪[L]` is killed by a nonzero element of `𝒪[L]`. -/
