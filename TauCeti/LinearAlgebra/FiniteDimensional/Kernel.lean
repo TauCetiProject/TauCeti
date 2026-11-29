@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!

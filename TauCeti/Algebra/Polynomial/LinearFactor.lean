@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Div
 public import Mathlib.Algebra.Polynomial.HasseDeriv
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Polynomial.FieldDivision

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.FieldTheory.Finite.Polynomial
 
-import Mathlib.RingTheory.IntegralDomain
 import TauCeti.Algebra.Polynomial.LinearFactor
 import TauCeti.Algebra.Polynomial.OfFn
 import TauCeti.LinearAlgebra.FiniteDimensional.Kernel
@@ -44,7 +43,8 @@ so that `f(x) ≠ 0` on `S`. For `c = 0` the sum `R` does not depend on `f`, and
 and over an infinite domain `Nat.card` is `0`, so `M = 0` and only the degree conditions remain.
 
 The companion statement, that `R ≠ 0` when the `A_i` are not all zero, needs further hypotheses
-on `f`, `e` and the degrees, and it is not part of this file.
+on `f`, `e` and the degrees. It is `Polynomial.sum_pow_mul_eval_X_pow_eq_zero_iff` in
+`TauCeti.FieldTheory.Finite.Stepanov.AuxiliaryPolynomial`.
 
 ## References
 
