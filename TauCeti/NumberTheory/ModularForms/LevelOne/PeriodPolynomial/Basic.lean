@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import TauCeti.NumberTheory.ModularForms.BinaryForms
+import TauCeti.Algebra.MvPolynomial.Coeff
 import TauCeti.LinearAlgebra.End.OrderTwoThree
 import TauCeti.LinearAlgebra.Submodule.Compl
 import TauCeti.NumberTheory.Modular.Relations
@@ -260,7 +261,7 @@ theorem disjoint_evenPeriodPolynomials_oddPeriodPolynomials
     (h2 : Function.Injective fun r : R ↦ 2 * r) :
     Disjoint (evenPeriodPolynomials R w) (oddPeriodPolynomials R w) :=
   Submodule.disjoint_def.2 fun _ hP hP' ↦ Subtype.ext <|
-    MvPolynomial.eq_zero_of_add_self_eq_zero h2 <| congrArg Subtype.val <|
+    MvPolynomial.eq_zero_of_add_self_eq_zero _ h2 <| congrArg Subtype.val <|
       eq_neg_iff_add_eq_zero.1
         ((mem_evenPeriodPolynomials_iff.1 hP).2.symm.trans (mem_oddPeriodPolynomials_iff.1 hP').2)
 
@@ -279,7 +280,7 @@ theorem periodPolynomials_eq_bot_of_odd
     periodPolynomials R w = ⊥ := by
   refine (Submodule.eq_bot_iff _).2 fun P hP ↦ ?_
   apply Subtype.ext
-  apply MvPolynomial.eq_zero_of_add_self_eq_zero h2
+  apply MvPolynomial.eq_zero_of_add_self_eq_zero _ h2
   suffices P + P = 0 by
     simpa using congrArg
       (fun Q : homogeneousSubmodule (Fin 2) R w ↦ (Q : MvPolynomial (Fin 2) R)) this

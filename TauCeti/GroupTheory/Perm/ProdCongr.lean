@@ -106,7 +106,7 @@ theorem IsCycleOn.prodCongrRight {τ : α → Perm β} {t : Set β} {a : α} (h 
 
 /-- A permutation of `α × β` that preserves the first coordinate acts on each fibre `{a} × β` by a
 permutation of `β`. -/
-theorem exists_prodCongrRight_eq {w : Perm (α × β)} (hw : ∀ v, (w v).1 = v.1) :
+theorem exists_prodCongrRight_eq (w : Perm (α × β)) (hw : ∀ v, (w v).1 = v.1) :
     ∃ τ : α → Perm β, Equiv.prodCongrRight τ = w := by
   let e (a : α) : {v : α × β // v.1 = a} ≃ β :=
     { toFun := fun v ↦ v.val.2
@@ -122,14 +122,19 @@ theorem exists_prodCongrRight_eq {w : Perm (α × β)} (hw : ∀ v, (w v).1 = v.
 
 /-- A permutation of `α × β` that preserves the second coordinate acts on each fibre
 `α × {b}` by a permutation of `α`. -/
-theorem exists_prodCongrLeft_eq {w : Perm (α × β)} (hw : ∀ v, (w v).2 = v.2) :
+theorem exists_prodCongrLeft_eq (w : Perm (α × β)) (hw : ∀ v, (w v).2 = v.2) :
     ∃ σ : β → Perm α, Equiv.prodCongrLeft σ = w := by
   let u : Perm (β × α) := ((prodComm β α).trans w).trans (prodComm α β)
-  have hu (v : β × α) : (u v).1 = v.1 := hw (prodComm β α v)
-  obtain ⟨σ, hσ⟩ := exists_prodCongrRight_eq hu
-  refine ⟨σ, Equiv.ext fun v ↦ ?_⟩
-  obtain ⟨a, b⟩ := v
-  have h := congrArg (fun e : Perm (β × α) ↦ prodComm β α (e (b, a))) hσ
-  simpa [u, prodCongrLeft_apply, prodCongrRight_apply] using h
+  have hu (v : β × α) : (u v).1 = v.1 := by
+    simpa only [u, Equiv.trans_apply, Equiv.prodComm_apply, Prod.fst_swap, Prod.snd_swap] using
+      hw (prodComm β α v)
+  obtain ⟨σ, hσ⟩ := u.exists_prodCongrRight_eq hu
+  have h := congrArg (fun e : Perm (β × α) ↦ e.trans (prodComm β α)) hσ
+  have h' : (prodComm β α).trans (prodCongrLeft σ) = (prodComm β α).trans w := by
+    simpa only [u, prodCongrRight_trans_prodComm, Equiv.trans_assoc, prodComm_trans_prodComm,
+      Equiv.trans_refl] using h
+  refine ⟨σ, ?_⟩
+  simpa only [← Equiv.trans_assoc, prodComm_symm, prodComm_trans_prodComm, Equiv.refl_trans] using
+    (Equiv.trans_cancel_left _ _ _).mp h'
 
 end Equiv.Perm

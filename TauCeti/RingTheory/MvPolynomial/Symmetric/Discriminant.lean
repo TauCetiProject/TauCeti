@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.BigOperators.Associated
 public import TauCeti.RingTheory.MvPolynomial.Prime
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Alternant
 
@@ -66,15 +65,50 @@ theorem vandermonde_dvd_of_forall_dvd {p : MvPolynomial (Fin n) R}
     ∏ i : Fin n, ∏ j ∈ Ioi i, (X j - X i : MvPolynomial (Fin n) R) ∣ p := by
   classical
   rw [← prod_finset_product' {q : Fin n × Fin n | q.1 < q.2} univ Ioi (by simp)]
-  refine prod_X_sub_X_dvd_of_forall_dvd ?_ fun q hq ↦ h _ _ (mem_filter.1 hq).2
+  refine p.prod_X_sub_X_dvd_of_forall_dvd ?_ fun q hq ↦ h _ _ (mem_filter.1 hq).2
   exact fun q hq hswap ↦ (mem_filter.1 hq).2.not_gt (mem_filter.1 hswap).2
+
+open TauCeti in
+/-- Over a domain, a polynomial divisible by each difference `X (τ, j) - X (τ, i)` of two
+variables with the same label is divisible by the product over the labels of the Vandermonde
+products. -/
+theorem prod_vandermonde_dvd_of_forall_dvd {Φ : Type*} [Fintype Φ] (P : MvPolynomial (Φ × Fin n) R)
+    (h : ∀ (τ : Φ) (i j : Fin n), i < j → X (τ, j) - X (τ, i) ∣ P) :
+    prodVandermonde Φ n R ∣ P := by
+  classical
+  have hΔ : (∏ τ : Φ, ∏ i : Fin n, ∏ j ∈ Ioi i, (X (τ, j) - X (τ, i)) :
+      MvPolynomial (Φ × Fin n) R) = ∏ x ∈ (univ : Finset Φ) ×ˢ
+        ({q : Fin n × Fin n | q.1 < q.2} : Finset (Fin n × Fin n)),
+          (X (x.1, x.2.2) - X (x.1, x.2.1)) := by
+    rw [prod_product]
+    exact prod_congr rfl fun τ _ ↦ (prod_finset_product' _ _ _ (by simp)
+      (f := fun i j ↦ (X (τ, j) - X (τ, i) : MvPolynomial (Φ × Fin n) R))).symm
+  let e : Φ × (Fin n × Fin n) ↪ (Φ × Fin n) × (Φ × Fin n) :=
+    ⟨fun x ↦ ((x.1, x.2.1), (x.1, x.2.2)), by
+      rintro ⟨τ, i, j⟩ ⟨σ, a, b⟩ he
+      simp only [Prod.mk.injEq] at he ⊢
+      exact ⟨he.1.1, he.1.2, he.2.2⟩⟩
+  let s := (univ : Finset Φ) ×ˢ ({q : Fin n × Fin n | q.1 < q.2} : Finset (Fin n × Fin n))
+  have hlt (x) (hx : x ∈ s) : x.2.1 < x.2.2 := by simpa [s] using hx
+  have hordered (x) (hx : x ∈ s.map e) : x.1.2 < x.2.2 := by
+    obtain ⟨y, hy, rfl⟩ := mem_map.mp hx
+    exact hlt y hy
+  have hdvd : ∏ x ∈ s.map e, (X x.2 - X x.1) ∣ P := by
+    refine P.prod_X_sub_X_dvd_of_forall_dvd
+      (fun x hx hswap ↦ (hordered x hx).not_gt (hordered x.swap hswap)) ?_
+    intro x hx
+    obtain ⟨y, hy, rfl⟩ := mem_map.mp hx
+    exact h _ _ _ (hlt y hy)
+  rw [prodVandermonde_eq_prod, hΔ]
+  rw [prod_map] at hdvd
+  exact hdvd
 
 /-- Over a domain in which `2 ≠ 0`, a polynomial that changes sign under every transposition of
 two variables is divisible by the Vandermonde product. -/
 theorem vandermonde_dvd_of_rename_swap (h2 : (2 : R) ≠ 0) {p : MvPolynomial (Fin n) R}
     (hp : ∀ i j : Fin n, i ≠ j → rename (swap i j) p = -p) :
     ∏ i : Fin n, ∏ j ∈ Ioi i, (X j - X i : MvPolynomial (Fin n) R) ∣ p :=
-  vandermonde_dvd_of_forall_dvd fun i j hij ↦ X_sub_X_dvd_of_rename_swap
+  vandermonde_dvd_of_forall_dvd fun i j hij ↦ p.X_sub_X_dvd_of_rename_swap
     (IsRegular.of_ne_zero h2).left (swap_comm i j ▸ hp i j hij.ne)
 
 /-- Over a domain in which `2 ≠ 0`, a symmetric polynomial divisible by one difference `X a - X b`

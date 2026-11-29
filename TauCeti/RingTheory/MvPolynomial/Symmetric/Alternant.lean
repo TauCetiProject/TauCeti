@@ -65,6 +65,7 @@ sign appears: that is the dual Pieri rule.
   is the Vandermonde product `∏_{i < j} (X_j - X_i)`.
 * `MvPolynomial.rename_vandermonde` and `MvPolynomial.vandermonde_ne_zero`: the Vandermonde
   product is antisymmetric, and nonzero over a nontrivial ring.
+* `TauCeti.prodVandermonde`: the product of the Vandermonde polynomials of the label fibres.
 * `TauCeti.psum_mul_alternant`: the power-sum multiplication rule `p_r · a_α = ∑_j a_{α + r e_j}`.
 * `TauCeti.psum_mul_alternant_eq_sum_filter`: for `r > 0`, only the exponent moves onto a free
   position contribute to `p_r · a_α`.
@@ -358,3 +359,57 @@ theorem vandermonde_ne_zero [Nontrivial R] :
   exact TauCeti.alternant_ne_zero_of_injective Fin.val_injective
 
 end MvPolynomial
+
+namespace TauCeti
+
+open Equiv Finset MvPolynomial
+
+/-- The product over the labels of the Vandermonde products in each label's variables. -/
+noncomputable def prodVandermonde (Φ : Type*) (N : ℕ) (R : Type*) [Fintype Φ] [CommRing R] :
+    MvPolynomial (Φ × Fin N) R :=
+  ∏ τ : Φ, ∏ i : Fin N, ∏ j ∈ Ioi i, (X (τ, j) - X (τ, i))
+
+variable {R Φ : Type*} [CommRing R] [Fintype Φ] {N : ℕ}
+
+/-- The labelwise Vandermonde product is the product of the ordered within-label differences. -/
+theorem prodVandermonde_eq_prod :
+    prodVandermonde Φ N R = ∏ τ : Φ, ∏ i : Fin N, ∏ j ∈ Ioi i, (X (τ, j) - X (τ, i)) :=
+  (rfl)
+
+open scoped Classical in
+/-- **The product of Vandermonde products is antisymmetric under label-preserving permutations**:
+renaming the variables along `prodCongrRight σ` multiplies `∏_τ ∏_{i < j} (X (τ, j) - X (τ, i))` by
+the sign of the permutation. -/
+theorem rename_prod_vandermonde (σ : Φ → Perm (Fin N)) :
+    rename (prodCongrRight σ) (prodVandermonde Φ N R) =
+      Perm.sign (prodCongrRight σ) • prodVandermonde Φ N R := by
+  have h (τ : Φ) : rename (prodCongrRight σ)
+      (∏ i : Fin N, ∏ j ∈ Ioi i, (X (τ, j) - X (τ, i)) : MvPolynomial (Φ × Fin N) R) =
+        Perm.sign (σ τ) • ∏ i : Fin N, ∏ j ∈ Ioi i, (X (τ, j) - X (τ, i)) := by
+    have := congr(rename (R := R) (Prod.mk τ) $(rename_vandermonde (R := R) (σ τ)))
+    simpa [map_prod, rename_rename, Function.comp_def, Units.smul_def] using this
+  rw [prodVandermonde_eq_prod, map_prod, prod_congr rfl fun τ _ ↦ h τ, Perm.sign_prodCongrRight]
+  simp only [Units.smul_def, zsmul_eq_mul, prod_mul_distrib, Units.coe_prod, Int.cast_prod]
+
+/-- The product of Vandermonde products is homogeneous of degree `|Φ| · N (N - 1) / 2`. -/
+theorem isHomogeneous_prod_vandermonde :
+    (prodVandermonde Φ N R).IsHomogeneous (Fintype.card Φ * (N * (N - 1) / 2)) := by
+  have hδ : (∏ i : Fin N, ∏ j ∈ Ioi i, (X j - X i) : MvPolynomial (Fin N) R).IsHomogeneous
+      (N * (N - 1) / 2) := by
+    rw [← TauCeti.alternant_fin_val_eq_vandermonde, ← sum_range_id, ← Fin.sum_univ_eq_sum_range]
+    exact TauCeti.isHomogeneous_alternant _
+  have := IsHomogeneous.prod (univ : Finset Φ)
+    (fun τ ↦ rename (Prod.mk τ) (∏ i : Fin N, ∏ j ∈ Ioi i, (X j - X i) : MvPolynomial (Fin N) R))
+    (fun _ ↦ N * (N - 1) / 2) fun _ _ ↦ hδ.rename_isHomogeneous
+  simpa [prodVandermonde_eq_prod, map_prod] using this
+
+/-- The labelwise Vandermonde product over a domain is nonzero. -/
+theorem prod_vandermonde_ne_zero [IsDomain R] : prodVandermonde Φ N R ≠ 0 := by
+  rw [prodVandermonde_eq_prod]
+  refine prod_ne_zero_iff.2 fun τ _ ↦ ?_
+  have hδ := (rename_eq_zero_iff_of_injective
+    (∏ i : Fin N, ∏ j ∈ Ioi i, (X j - X i) : MvPolynomial (Fin N) R)
+    (Prod.mk_right_injective τ)).not
+  simpa [map_prod, map_sub, rename_X] using hδ.mpr vandermonde_ne_zero
+
+end TauCeti

@@ -9,7 +9,7 @@ public import Mathlib.Algebra.MvPolynomial.Rename
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.MvPolynomial.Basic
 import TauCeti.Algebra.BigOperators.Associated
-import TauCeti.RingTheory.MvPolynomial.LinearSubst
+import TauCeti.Algebra.MvPolynomial.Coeff
 
 /-!
 # The difference of two variables is prime
@@ -59,7 +59,7 @@ theorem X_sub_X_dvd_iff {i j : σ} {p : MvPolynomial σ R} :
 
 /-- If `2` is regular in `R`, a polynomial that changes sign when the variables `i` and `j` are
 exchanged is divisible by `X i - X j`. -/
-theorem X_sub_X_dvd_of_rename_swap (h2 : IsLeftRegular (2 : R)) {i j : σ} {p : MvPolynomial σ R}
+theorem X_sub_X_dvd_of_rename_swap (p : MvPolynomial σ R) (h2 : IsLeftRegular (2 : R)) {i j : σ}
     (hp : rename (Equiv.swap i j) p = -p) : X i - X j ∣ p := by
   refine X_sub_X_dvd_iff.2 ?_
   -- On the diagonal `X i = X j` the transposition acts trivially, so the value of `p` there
@@ -67,10 +67,15 @@ theorem X_sub_X_dvd_of_rename_swap (h2 : IsLeftRegular (2 : R)) {i j : σ} {p : 
   have hcomp : Function.update id i j ∘ Equiv.swap i j = Function.update id i j := by
     set f := Function.update id i j
     have h : f i = f j := by simp [f, Function.update_apply]
-    rw [Equiv.comp_swap_eq_update, h, Function.update_eq_self, ← h, Function.update_eq_self]
+    have hi : Function.update f i (f j) = f := by
+      simpa only [h] using Function.update_eq_self i f
+    have hj : Function.update f j (f i) = f := by
+      simpa only [h] using Function.update_eq_self j f
+    rw [Equiv.comp_swap_eq_update, hj, hi]
   have hneg : rename (Function.update id i j) p = -rename (Function.update id i j) p := by
     conv_lhs => rw [← neg_neg p, ← hp, map_neg, rename_rename, hcomp]
-  exact eq_zero_of_add_self_eq_zero h2 (add_eq_zero_iff_eq_neg.2 hneg)
+  exact (rename (Function.update id i j) p).eq_zero_of_add_self_eq_zero h2
+    (add_eq_zero_iff_eq_neg.2 hneg)
 
 omit [DecidableEq σ] in
 /-- Over a domain, the difference `X i - X j` of two distinct variables is prime. -/
@@ -86,8 +91,8 @@ open Finset in
 omit [DecidableEq σ] in
 /-- A finite product of differences of variables divides a polynomial if each difference divides
 it and no endpoint pair belongs to the indexing set along with its reverse. -/
-theorem prod_X_sub_X_dvd_of_forall_dvd [IsDomain R] {s : Finset (σ × σ)}
-    {P : MvPolynomial σ R} (hswap : ∀ x ∈ s, x.swap ∉ s) (h : ∀ x ∈ s, X x.2 - X x.1 ∣ P) :
+theorem prod_X_sub_X_dvd_of_forall_dvd [IsDomain R] (P : MvPolynomial σ R)
+    {s : Finset (σ × σ)} (hswap : ∀ x ∈ s, x.swap ∉ s) (h : ∀ x ∈ s, X x.2 - X x.1 ∣ P) :
     ∏ x ∈ s, (X x.2 - X x.1) ∣ P := by
   classical
   have hdiag (x) (hx : x ∈ s) : x.1 ≠ x.2 := by
