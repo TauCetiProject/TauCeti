@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.ContinuousBilinearForm
-public import TauCeti.Analysis.Matrix.HermitianSignature.Crossing
+public import TauCeti.Analysis.Matrix.Hermitian.Signature.Crossing
 public import TauCeti.LinearAlgebra.Matrix.Signature
-import TauCeti.Analysis.Matrix.HermitianSignature.RegularCrossings
+import TauCeti.Analysis.Matrix.Hermitian.Signature.RegularCrossings
 import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 import TauCeti.LinearAlgebra.QuadraticForm.Radical
 

@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Finprod
-public import TauCeti.Analysis.Matrix.HermitianSignature.Continuity
-public import TauCeti.Analysis.Matrix.HermitianSignature.Crossing
+public import TauCeti.Analysis.Matrix.Hermitian.Signature.Continuity
+public import TauCeti.Analysis.Matrix.Hermitian.Signature.Crossing
 import TauCeti.Data.Finset.Basic
 
 /-!
