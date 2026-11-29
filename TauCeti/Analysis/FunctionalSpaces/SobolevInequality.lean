@@ -80,7 +80,8 @@ norms. It is stated for the derivative `Dʲ u` in terms of `D^{j + l} u`, `l ≤
 * `TauCeti.sobolevConst`: the constant `C(n, p)` of the Gagliardo–Nirenberg–Sobolev inequality
   `‖u‖_{p⋆} ≤ C(n, p) ‖Du‖_p`, depending on the dimension and the exponent alone.
 * `TauCeti.eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv`: that inequality for compactly supported
-  `C¹` maps on any `n`-dimensional real inner product space.
+  `C¹` maps on any `n`-dimensional real inner product space, with `‖Du‖_p` the `Lᵖ` norm of the
+  pointwise operator norm of the derivative (so also with its larger Hilbert–Schmidt norm).
 
 ## References
 
@@ -435,9 +436,14 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 inner product space of dimension `d > 0` with its Lebesgue measure, `1 ≤ p` and
 `1 / p⋆ = 1 / p - 1 / d`. A compactly supported `C¹` map `u` from `E` to a real inner product space
 satisfies `‖u‖_{p⋆} ≤ C(d, p) ‖Du‖_p`, where `C(d, p) = TauCeti.sobolevConst d p` depends on `d`
-and `p` alone. Since `1 / p⋆ ≥ 0`, the exponent relation forces `p ≤ d`; the genuine range is the
-subcritical one `p < d`, and at `p = d` it forces `p⋆ = 0`, where the inequality is trivial. The
-hypotheses are those of Mathlib's `MeasureTheory.eLpNorm_le_eLpNorm_fderiv_of_eq_inner`. -/
+and `p` alone. Here `‖Du‖_p` is the `Lᵖ` norm of the pointwise operator norm of the derivative
+`Du(x) : E →L[ℝ] F`; since the operator norm is at most the Hilbert–Schmidt norm, the same bound
+holds with the Hilbert–Schmidt norm of `Du` on the right. Since `1 / p⋆ ≥ 0`, the exponent relation
+forces `p ≤ d`; the genuine range is the subcritical one `p < d`, and at `p = d` it forces
+`p⋆ = 0`, where the inequality is trivial. The exponent and regularity hypotheses are those of
+Mathlib's `MeasureTheory.eLpNorm_le_eLpNorm_fderiv_of_eq_inner`, which is stated for any
+finite-dimensional normed space with an additive Haar measure and a constant depending on both;
+this version is restricted to real inner product spaces with their canonical measure `volume`. -/
 theorem eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv {u : E → F} (hu : ContDiff ℝ 1 u)
     (h2u : HasCompactSupport u) {p p' : ℝ≥0} (hp : 1 ≤ p) (hn : 0 < finrank ℝ E)
     (hp' : (p' : ℝ)⁻¹ = p⁻¹ - (finrank ℝ E : ℝ)⁻¹) :
@@ -446,15 +452,16 @@ theorem eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv {u : E → F} (hu : ContDiff 
   let e := (stdOrthonormalBasis ℝ E).repr.symm
   have he : MeasurePreserving e := e.measurePreserving
   have hv : ContDiff ℝ 1 (u ∘ e) := hu.comp e.contDiff
-  have h2v : HasCompactSupport (u ∘ e) :=
-    h2u.comp_isClosedEmbedding e.toHomeomorph.isClosedEmbedding
+  have h2v : HasCompactSupport (u ∘ e) := by
+    simpa only [LinearIsometryEquiv.coe_toHomeomorph] using
+      h2u.comp_isClosedEmbedding e.toHomeomorph.isClosedEmbedding
   have key := eLpNorm_le_eLpNorm_fderiv_of_eq_inner volume hv h2v hp
     (by rwa [finrank_euclideanSpace_fin]) (by rwa [finrank_euclideanSpace_fin])
   have hvalue : eLpNorm (u ∘ e) p' volume = eLpNorm u p' volume :=
     eLpNorm_comp_measurePreserving hu.continuous.aestronglyMeasurable he
   have hderiv : eLpNorm (fderiv ℝ (u ∘ e)) p volume = eLpNorm (fderiv ℝ u) p volume := by
     have hcomp : ∀ y, ‖fderiv ℝ (u ∘ e) y‖ = ‖(fderiv ℝ u ∘ e) y‖ := fun y ↦ by
-      rw [← e.coe_toContinuousLinearEquiv, ContinuousLinearEquiv.comp_right_fderiv,
+      rw [fderiv_comp y (hu.differentiable one_ne_zero (e y)) e.differentiableAt, e.fderiv,
         Function.comp_apply]
       exact ContinuousLinearMap.opNorm_comp_linearIsometryEquiv _ e
     rw [← eLpNorm_comp_measurePreserving

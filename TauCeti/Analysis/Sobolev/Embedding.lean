@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import Mathlib.Analysis.FunctionalSpaces.SobolevInequality
+public import TauCeti.Analysis.FunctionalSpaces.SobolevInequality
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 
 /-!
 # The Sobolev embedding `W^{1,p}_0(Ω) ↪ L^{p⋆}(Ω)`
@@ -66,7 +68,8 @@ is exactly what rules this out, and it is carried as an explicit hypothesis thro
   admitting the relation is nontrivial (`TauCeti.nontrivial_of_inv_add_inv_eq_inv`). With
   `γ = p⋆ (1 - 1/n)` and `p'` the conjugate exponent of `p`, `(γ - 1) p' = p⋆` and
   `1 - 1/n = 1/p⋆ + 1/p'`
-  (`TauCeti.exists_holderConjugate_sub_one_mul_eq`).
+  (`TauCeti.exists_holderConjugate_sub_one_mul_eq`). Conversely, every `p < n` has a finite
+  Sobolev conjugate (`TauCeti.exists_inv_add_inv_eq_inv_of_lt`).
 
 * `TauCeti.W1p.eLpNorm_value_le_of_forall_testFunction`: the transfer principle, from an
   estimate on test functions to the same estimate on `W^{1,p}_0(Ω)`.
@@ -80,6 +83,14 @@ is exactly what rules this out, and it is carried as an explicit hypothesis thro
 * `TauCeti.W1p0.sobolevEmbeddingL`: the embedding `W^{1,p}_0(Ω) →L[ℝ] L^{p⋆}(Ω)`, together
   with `TauCeti.W1p0.coeFn_sobolevEmbeddingL` identifying it with the function itself and
   `TauCeti.W1p0.norm_sobolevEmbeddingL_le` bounding it by the gradient alone.
+* `TauCeti.W1p.eLpNorm_value_le_sobolevConst_mul_enorm_gradient`: for the Lebesgue measure, the
+  inequality `‖u‖_{p⋆} ≤ C(n, p) ‖∇u‖_p` on `W^{1,p}_0(Ω)` with the constant
+  `C(n, p) = TauCeti.sobolevConst n p` depending on `n` and `p` alone.
+* `TauCeti.W1p.eLpNorm_value_le_max_mul_enorm`: for `p ≤ q ≤ p⋆`, the bound
+  `‖u‖_{L^q(Ω)} ≤ max(1, C(n, p)) ‖u‖_{W^{1,p}(Ω)}` on `W^{1,p}_0(Ω)`, with
+  `TauCeti.W1p.memLp_value_of_mem_w1p0Submodule_of_mem_Icc` the inclusion into `L^q(Ω)` and
+  `TauCeti.W1p0.lpEmbeddingL` the embedding `W^{1,p}_0(Ω) →L[ℝ] L^q(Ω)`, identified with the
+  function itself by `TauCeti.W1p0.coeFn_lpEmbeddingL`.
 
 ## References
 
@@ -277,6 +288,14 @@ theorem exists_inv_eq_inv_add_of_ne_top {q : ENNReal} (hq : q ≠ ∞) (s : ENNR
     ∃ r : ENNReal, r ≠ ∞ ∧ r⁻¹ = q⁻¹ + s :=
   ⟨(q⁻¹ + s)⁻¹, ENNReal.inv_ne_top.2 (by simp [hq]), inv_inv _⟩
 
+/-- **The Sobolev conjugate below the dimension.** For `p < n` there is a finite exponent `p⋆`
+with `1/p⋆ + 1/n = 1/p`, namely `p⋆ = (1/p - 1/n)⁻¹`. -/
+theorem exists_inv_add_inv_eq_inv_of_lt {p : ENNReal} {n : ℕ} (hpn : p < n) :
+    ∃ pstar : ENNReal, pstar ≠ ∞ ∧ pstar⁻¹ + (n : ℝ≥0∞)⁻¹ = p⁻¹ :=
+  ⟨(p⁻¹ - (n : ℝ≥0∞)⁻¹)⁻¹,
+    ENNReal.inv_ne_top.2 (tsub_pos_of_lt (ENNReal.inv_lt_inv.2 hpn)).ne',
+    by rw [inv_inv, tsub_add_cancel_of_le (ENNReal.inv_le_inv.2 hpn.le)]⟩
+
 variable {p pstar : ENNReal} in
 /-- The exponent relation `1/p⋆ + 1/n = 1/p` of the Sobolev embedding of `W^{1,p}` in dimension
 `n`, read in `ℝ`. No finiteness hypothesis on `p⋆` is needed: at `p⋆ = ∞` the relation forces
@@ -421,6 +440,32 @@ theorem W1p.eLpNorm_value_le_mul_enorm_gradient (hpstar : pstar ≠ ∞)
   rwa [ENNReal.coe_toNNReal hpstar, ENNReal.coe_toNNReal hpne,
     ENNReal.coe_toNNReal_eq_toReal] at hphi
 
+/-- **The Gagliardo--Nirenberg--Sobolev inequality on `W^{1,p}_0(Ω)` with a dimensional
+constant.** For the Lebesgue measure `volume` of `E`, `1 ≤ p` and the Sobolev conjugate `p⋆ < ∞`
+with `1/p⋆ + 1/n = 1/p`, every `u ∈ W^{1,p}_0(Ω)` obeys `‖u‖_{p⋆} ≤ C(n, p) ‖∇u‖_p` with
+`C(n, p) = TauCeti.sobolevConst n p`, which depends on the dimension `n` and on `p` alone. It is
+transferred from the inequality for test functions,
+`TauCeti.eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv`. -/
+theorem W1p.eLpNorm_value_le_sobolevConst_mul_enorm_gradient (hpstar : pstar ≠ ∞)
+    (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹)
+    {u : W1p (volume : Measure E) Omega p} (hu : u ∈ w1p0Submodule volume Omega p) :
+    eLpNorm (W1p.value u : E → ℝ) pstar (volume.restrict Omega) ≤
+      sobolevConst (finrank ℝ E) p.toReal * ‖W1p.gradient u‖ₑ := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p)).ne'
+  have hpne : p ≠ ∞ := ne_top_of_inv_add_inv_eq_inv hexp
+  have hreal := toReal_inv_add_inv_eq_inv hp0 hexp
+  have hp1 : (1 : ℝ≥0) ≤ p.toNNReal := by
+    rw [← ENNReal.coe_le_coe, ENNReal.coe_one, ENNReal.coe_toNNReal hpne]
+    exact Fact.out
+  refine W1p.eLpNorm_value_le_of_forall_testFunction (fun phi => ?_) hu
+  have hphi := eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv (p' := pstar.toNNReal)
+    (phi.contDiff.of_le (by simp)) phi.hasCompactSupport hp1
+    (Nat.pos_of_ne_zero (ne_zero_of_inv_add_inv_eq_inv hp0 hexp))
+    (by rw [NNReal.coe_inv, ENNReal.coe_toNNReal_eq_toReal, ENNReal.coe_toNNReal_eq_toReal]
+        linarith)
+  rwa [ENNReal.coe_toNNReal hpstar, ENNReal.coe_toNNReal hpne,
+    ENNReal.coe_toNNReal_eq_toReal] at hphi
+
 /-- **The Gagliardo--Nirenberg--Sobolev inequality between test-function classes.** If `1 ≤ p`
 and the Sobolev conjugate `p⋆ ≠ ∞` satisfies `1/p⋆ + 1/n = 1/p`, where `n = dim E`, then every test
 function `φ` on `Ω` satisfies `‖φ‖_{p⋆} ≤ C ‖∇φ‖_p` for its classes in `L^{p⋆}(Ω)` and
@@ -490,13 +535,13 @@ theorem W1p0.memLp_value (hpstar : pstar ≠ ∞)
   W1p.memLp_value_of_mem_w1p0Submodule hpstar hexp
     ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.property)
 
-/-- The **Sobolev embedding** `W^{1,p}_0(Ω) → L^{p⋆}(Ω)` as a linear map, before recording its
-boundedness.  It sends a Sobolev function to its own `L^{p⋆}` class, so the underlying function is
-unchanged; see `TauCeti.W1p0.coeFn_sobolevEmbeddingL`. -/
-private def W1p0.sobolevEmbeddingₗ (hpstar : pstar ≠ ∞)
-    (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) :
-    W1p0 mu Omega p →ₗ[ℝ] Lp ℝ pstar (mu.restrict Omega) where
-  toFun u := (W1p0.memLp_value hpstar hexp u).toLp _
+/-- Sending `u ∈ W^{1,p}_0(Ω)` to the `L^r(Ω)` class of its value is linear, once every value is
+known to be `r`-integrable. -/
+private def W1p0.toLpₗ {r : ℝ≥0∞}
+    (hm : ∀ u : W1p0 mu Omega p, MemLp (W1p.value (u : W1p mu Omega p) : E → ℝ) r
+      (mu.restrict Omega)) :
+    W1p0 mu Omega p →ₗ[ℝ] Lp ℝ r (mu.restrict Omega) where
+  toFun u := (hm u).toLp _
   map_add' u v := by
     rw [← MemLp.toLp_add]
     refine MemLp.toLp_congr _ _ ?_
@@ -513,6 +558,20 @@ private def W1p0.sobolevEmbeddingₗ (hpstar : pstar ≠ ∞)
     simp only [RingHom.id_apply, Submodule.coe_smul, hvalue]
     exact Lp.coeFn_smul _ _
 
+private theorem W1p0.toLpₗ_apply {r : ℝ≥0∞}
+    (hm : ∀ u : W1p0 mu Omega p, MemLp (W1p.value (u : W1p mu Omega p) : E → ℝ) r
+      (mu.restrict Omega)) (u : W1p0 mu Omega p) :
+    W1p0.toLpₗ hm u = (hm u).toLp _ :=
+  (rfl)
+
+/-- The **Sobolev embedding** `W^{1,p}_0(Ω) → L^{p⋆}(Ω)` as a linear map, before recording its
+boundedness.  It sends a Sobolev function to its own `L^{p⋆}` class, so the underlying function is
+unchanged; see `TauCeti.W1p0.coeFn_sobolevEmbeddingL`. -/
+private def W1p0.sobolevEmbeddingₗ (hpstar : pstar ≠ ∞)
+    (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) :
+    W1p0 mu Omega p →ₗ[ℝ] Lp ℝ pstar (mu.restrict Omega) :=
+  W1p0.toLpₗ (W1p0.memLp_value hpstar hexp)
+
 private theorem W1p0.coeFn_sobolevEmbeddingₗ (hpstar : pstar ≠ ∞)
     (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) (u : W1p0 mu Omega p) :
     W1p0.sobolevEmbeddingₗ hpstar hexp u =ᵐ[mu.restrict Omega]
@@ -525,7 +584,7 @@ private theorem W1p0.norm_sobolevEmbeddingₗ_le (hpstar : pstar ≠ ∞)
     (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) (u : W1p0 mu Omega p) :
     ‖W1p0.sobolevEmbeddingₗ hpstar hexp u‖ ≤
       SNormLESNormFDerivOfEqConst ℝ mu p.toReal * ‖W1p.gradient (u : W1p mu Omega p)‖ := by
-  rw [W1p0.sobolevEmbeddingₗ, LinearMap.coe_mk, AddHom.coe_mk, Lp.norm_toLp]
+  rw [W1p0.sobolevEmbeddingₗ, W1p0.toLpₗ_apply, Lp.norm_toLp]
   refine ENNReal.toReal_le_of_le_ofReal (by positivity) ?_
   refine (W1p.eLpNorm_value_le_mul_enorm_gradient hpstar hexp
     ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.property)).trans_eq ?_
@@ -597,5 +656,67 @@ theorem W1p0.norm_sobolevEmbeddingL_le (hpstar : pstar ≠ ∞)
   let _ := Fact.mk (one_le_of_inv_add_eq_inv hexp)
   rw [W1p0.sobolevEmbeddingL, LinearMap.mkContinuous_apply]
   exact W1p0.norm_sobolevEmbeddingₗ_le hpstar hexp u
+
+/-! ### Intermediate exponents with a dimensional constant -/
+
+/-- **The Sobolev embedding of `W^{1,p}_0(Ω)` into `L^q(Ω)` with a dimensional constant.** For the
+Lebesgue measure `volume` of `E`, `1 ≤ p`, the Sobolev conjugate `p⋆ < ∞` with
+`1/p⋆ + 1/n = 1/p`, and `p ≤ q ≤ p⋆`, every `u ∈ W^{1,p}_0(Ω)` satisfies
+`‖u‖_{L^q(Ω)} ≤ max(1, C(n, p)) ‖u‖_{W^{1,p}(Ω)}` with `C(n, p) = TauCeti.sobolevConst n p`,
+which depends on `n` and `p` alone. The endpoints are `‖u‖_p ≤ ‖u‖_{W^{1,p}}` and
+`TauCeti.W1p.eLpNorm_value_le_sobolevConst_mul_enorm_gradient`; the exponents in between follow
+from logarithmic convexity of the `Lᵖ` norms. -/
+theorem W1p.eLpNorm_value_le_max_mul_enorm (hpstar : pstar ≠ ∞)
+    (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) {q : ℝ≥0∞} (hq : q ∈ Icc p pstar)
+    {u : W1p (volume : Measure E) Omega p} (hu : u ∈ w1p0Submodule volume Omega p) :
+    eLpNorm (W1p.value u : E → ℝ) q (volume.restrict Omega) ≤
+      (max 1 (sobolevConst (finrank ℝ E) p.toReal) : ℝ≥0) * ‖u‖ₑ := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p)).ne'
+  refine (eLpNorm_le_max_of_le_of_le hp0 hq.1 hq.2).trans (max_le ?_ ?_)
+  · rw [← Lp.eNorm_def]
+    calc ‖W1p.value u‖ₑ ≤ 1 * ‖u‖ₑ := by rw [one_mul]; exact W1p.enorm_value_le u
+      _ ≤ _ := by gcongr; exact_mod_cast le_max_left _ _
+  · refine (W1p.eLpNorm_value_le_sobolevConst_mul_enorm_gradient hpstar hexp hu).trans ?_
+    gcongr
+    · exact le_max_right _ _
+    · exact W1p.enorm_gradient_le u
+
+/-- **The Sobolev embedding `W^{1,p}_0(Ω) ⊆ L^q(Ω)`** for the Lebesgue measure and every
+`p ≤ q ≤ p⋆`, where `1 ≤ p` and the Sobolev conjugate `p⋆ < ∞` satisfies `1/p⋆ + 1/n = 1/p`. -/
+theorem W1p.memLp_value_of_mem_w1p0Submodule_of_mem_Icc (hpstar : pstar ≠ ∞)
+    (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) {q : ℝ≥0∞} (hq : q ∈ Icc p pstar)
+    {u : W1p (volume : Measure E) Omega p} (hu : u ∈ w1p0Submodule volume Omega p) :
+    MemLp (W1p.value u : E → ℝ) q (volume.restrict Omega) :=
+  lt_of_le_of_lt (W1p.eLpNorm_value_le_max_mul_enorm hpstar hexp hq hu) (by finiteness)
+
+/-- **The Sobolev embedding `W^{1,p}_0(Ω) → L^q(Ω)`** for the Lebesgue measure and
+`p ≤ q ≤ p⋆`, where `1 ≤ p` and the Sobolev conjugate `p⋆ < ∞` satisfies `1/p⋆ + 1/n = 1/p`, as a
+continuous linear map bounded by `max(1, C(n, p))` with `C(n, p) = TauCeti.sobolevConst n p`. It
+sends `u` to its own class in `L^q(Ω)` (`TauCeti.W1p0.coeFn_lpEmbeddingL`). -/
+def W1p0.lpEmbeddingL (hpstar : pstar ≠ ∞) (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹)
+    {q : ℝ≥0∞} (hq : q ∈ Icc p pstar) :
+    letI := Fact.mk ((Fact.out : (1 : ℝ≥0∞) ≤ p).trans hq.1)
+    W1p0 (volume : Measure E) Omega p →L[ℝ] Lp ℝ q (volume.restrict (Omega : Set E)) := by
+  letI := Fact.mk ((Fact.out : (1 : ℝ≥0∞) ≤ p).trans hq.1)
+  have hm (u : W1p0 (volume : Measure E) Omega p) :=
+    W1p.memLp_value_of_mem_w1p0Submodule_of_mem_Icc hpstar hexp hq
+      ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.property)
+  refine (W1p0.toLpₗ hm).mkContinuous (max 1 (sobolevConst (finrank ℝ E) p.toReal)) fun u => ?_
+  rw [W1p0.toLpₗ_apply, Lp.norm_toLp]
+  simpa only [ENNReal.toReal_mul, ENNReal.coe_toReal, toReal_eNorm, NNReal.coe_max,
+    NNReal.coe_one, Submodule.norm_coe] using ENNReal.toReal_mono (by finiteness)
+      (W1p.eLpNorm_value_le_max_mul_enorm hpstar hexp hq
+        ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.property))
+
+/-- The embedding `TauCeti.W1p0.lpEmbeddingL` does not change the function: the image of `u` in
+`L^q(Ω)` is `u` itself. -/
+theorem W1p0.coeFn_lpEmbeddingL (hpstar : pstar ≠ ∞)
+    (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) {q : ℝ≥0∞} (hq : q ∈ Icc p pstar)
+    (u : W1p0 (volume : Measure E) Omega p) :
+    W1p0.lpEmbeddingL hpstar hexp hq u =ᵐ[volume.restrict Omega]
+      (W1p.value (u : W1p volume Omega p) : E → ℝ) := by
+  let _ := Fact.mk ((Fact.out : (1 : ℝ≥0∞) ≤ p).trans hq.1)
+  rw [W1p0.lpEmbeddingL, LinearMap.mkContinuous_apply, W1p0.toLpₗ_apply]
+  exact MemLp.coeFn_toLp _
 
 end TauCeti
