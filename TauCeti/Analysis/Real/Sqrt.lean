@@ -116,6 +116,8 @@ of two rays. Finally, `c √u` tends to `0` as `u → 0` (and through positive v
   and `1 ≤ r`.
 * `Real.tendsto_sqrt_nhds_zero_iff`: an eventually nonnegative function tends to `0` exactly when
   its square root does.
+* `Real.le_sqrt_one_sub_mul_sq`: scaling `r ∈ [0, 1]` by `1 - τ` with `τ ∈ [0, 1]` bounds
+  `√(1 - ((1 - τ) * r)²)` below by `(1 - τ) √(1 - r²)` and by `√(2 τ - τ²)`.
 * `TauCeti.tendsto_sqrt_natCast_add_one_atTop`: `√(n + 1) → ∞` along the natural numbers, the
   divergence of the normalization of an `(n + 1) × (n + 1)` random matrix.
 
@@ -815,6 +817,22 @@ theorem tendsto_sqrt_nhds_zero_iff {α : Type*} {l : Filter α} {f : α → ℝ}
   refine ⟨fun h ↦ ?_, fun h ↦ by simpa using h.sqrt⟩
   refine (by simpa using h.pow 2 : Tendsto (fun x ↦ √(f x) ^ 2) l (𝓝 0)).congr' ?_
   filter_upwards [hf] with x hx using sq_sqrt hx
+
+/-- Scaling `r ∈ [0, 1]` by `1 - τ` with `0 ≤ τ ≤ 1` keeps the square-root weight
+`√(1 - ((1 - τ) * r) ^ 2)` above both `(1 - τ) * √(1 - r ^ 2)` and `√(2 * τ - τ ^ 2)`. -/
+theorem le_sqrt_one_sub_mul_sq {τ r : ℝ} (hτ₀ : 0 ≤ τ) (hτ₁ : τ ≤ 1) (hr₀ : 0 ≤ r)
+    (hr₁ : r ≤ 1) :
+    (1 - τ) * √(1 - r ^ 2) ≤ √(1 - ((1 - τ) * r) ^ 2) ∧
+      √(2 * τ - τ ^ 2) ≤ √(1 - ((1 - τ) * r) ^ 2) := by
+  have hc₀ : 0 ≤ 1 - τ := by linarith
+  constructor
+  · calc (1 - τ) * √(1 - r ^ 2) = √((1 - τ) ^ 2) * √(1 - r ^ 2) := by rw [Real.sqrt_sq hc₀]
+      _ = √((1 - τ) ^ 2 * (1 - r ^ 2)) := (Real.sqrt_mul (sq_nonneg _) _).symm
+      _ ≤ √(1 - ((1 - τ) * r) ^ 2) := Real.sqrt_le_sqrt (by nlinarith [sq_nonneg r])
+  · exact Real.sqrt_le_sqrt
+      (by have : ((1 - τ) * r) ^ 2 ≤ (1 - τ) ^ 2 := by
+            nlinarith [mul_le_of_le_one_right hc₀ hr₁, mul_nonneg hc₀ hr₀]
+          linarith)
 
 end Real
 

@@ -74,8 +74,9 @@ theorem hasWeakFDerivOn_convolution_of_forall_integral_fderiv_mul_sub {K : E →
     _ = -∫ t, f t * ∫ x, g x * K' (x - t) v ∂μ ∂μ := by
         simp_rw [hibp g hg' hgc v, mul_neg, integral_neg]
     _ = -∫ x, g x * (f ⋆[lsmul ℝ ℝ, μ] fun z ↦ K' z v) x ∂μ := by
-        rw [integral_mul_convolution_eq_integral_mul_integral_comp_sub hg.continuous hgc hf hfc hKv
-          fun _ _ _ _ ↦ mem_univ _]
+        simp_rw [← smul_eq_mul]
+        rw [integral_smul_convolution_eq_integral_smul_integral_comp_sub hg.continuous hgc hf hfc
+          hKv fun _ _ _ _ ↦ mem_univ _]
     _ = -∫ x, g x • (K' ⋆[(lsmul ℝ ℝ).flip, μ] f) x v ∂μ := by
         refine congrArg Neg.neg (integral_congr_ae ?_)
         filter_upwards [hU] with x hx

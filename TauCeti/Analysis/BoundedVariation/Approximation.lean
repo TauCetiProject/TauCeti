@@ -347,9 +347,11 @@ private theorem sum_integral_mul_shrinking_convolution_le (hu : LocallyIntegrabl
       (hv k).comp_neg.locallyIntegrable
   have hterm (k : ℕ) : ∫ x, ψ x * mollifiedPiece μ u ζ n k x ∂μ =
       ∫ s, ρ s * J k (((n k : ℝ) + 1)⁻¹ • s) ∂μ := by
-    rw [mollifiedPiece, integral_mul_convolution_eq_integral_mul_integral_comp_sub ψ.continuous
+    have hconv := integral_smul_convolution_eq_integral_smul_integral_comp_sub ψ.continuous
       ψ.hasCompactSupport (ρn (n k)).integrable_normed (ρn (n k)).hasCompactSupport_normed
-      ((hv k).locallyIntegrable.locallyIntegrableOn univ) fun _ _ _ _ => mem_univ _]
+      ((hv k).locallyIntegrable.locallyIntegrableOn univ) fun _ _ _ _ => mem_univ _
+    simp only [smul_eq_mul] at hconv
+    rw [mollifiedPiece, hconv]
     exact ContDiffBump.integral_shrinking_normed_mul one_pos (n k) (J k)
   have hint (k : ℕ) : Integrable (fun s => ρ s * J k (((n k : ℝ) + 1)⁻¹ • s)) μ :=
     ((ρn 0).continuous_normed.mul

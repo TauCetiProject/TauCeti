@@ -87,8 +87,10 @@ theorem totalVariationOn_convolution_le [SFinite μ] [μ.IsAddRightInvariant]
     exact (ofReal_abs_integral_le_totalVariationOn φ hφ).trans
       (totalVariationOn_comp_add_right_le fun x hx => by
         simpa [sub_eq_add_neg] using hΩ t ht x hx)
-  rw [integral_mul_convolution_eq_integral_mul_integral_comp_sub ψ.continuous ψ.hasCompactSupport
+  simp_rw [← smul_eq_mul]
+  rw [integral_smul_convolution_eq_integral_smul_integral_comp_sub ψ.continuous ψ.hasCompactSupport
     hρ hρc hu fun t ht x hx => hΩ t ht x (ψ.tsupport_subset hx)]
+  simp_rw [smul_eq_mul]
   calc ENNReal.ofReal (∫ t, ρ t * ∫ x, ψ x * u (x - t) ∂μ ∂μ)
       ≤ ‖∫ t, ρ t * ∫ x, ψ x * u (x - t) ∂μ ∂μ‖ₑ := Real.ofReal_le_eNorm _
     _ ≤ ∫⁻ t, ‖ρ t‖ₑ * ‖∫ x, ψ x * u (x - t) ∂μ‖ₑ ∂μ := by

@@ -19,7 +19,7 @@ null-measurable set of finite volume with Steiner symmetral `S_e s = steinerSymm
 1. **Scaled perimeter bound and Pythagorean noninterval excess.** Combining the exact transverse
    variational formula for `P(S_e s)` (`TauCeti.perimeter_steinerSymmetrization_eq_iSup` in
    `TauCeti.MeasureTheory.Measure.Lebesgue.Steiner.Variational`) with the localized
-   noninterval-excess slicing inequality of `TauCeti.Analysis.BoundedVariation.Slicing.Equality` at
+   noninterval-excess slicing inequality of `TauCeti.Analysis.BoundedVariation.Slicing.Excess` at
    rescaled test fields `(1 - δ) • φ` for `δ ∈ [0, 1]` shows that every family `A ⊆ (ℝ ∙ e)ᗮ` of
    sections that, for almost every `y ∈ A`, do not agree almost everywhere with any interval
    (`OrdConnected` set) satisfies

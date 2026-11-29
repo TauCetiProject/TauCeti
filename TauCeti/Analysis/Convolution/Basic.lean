@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convolution
+public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Topology.Semicontinuity.Defs
 
 import Mathlib.MeasureTheory.Function.Holder
@@ -78,8 +79,9 @@ integrals of increments of `f`; when `ψ` has integral `1`, is bounded by `M` an
   `MeasureTheory.norm_convolution_lsmul_add_sub_le`: the sup bound (along a bilinear map and
   along scalar multiplication) and the increment bound of the
   convolution of an `L^∞` function with an integrable kernel.
-* `MeasureTheory.convolution_eq_zero_of_not_completeSpace`: without completeness of the target
-  every convolution is the zero function.
+* `MeasureTheory.convolution_eq_zero_of_not_completeSpace` and
+  `MeasureTheory.convolution_eq_zero_of_not_convolutionExistsAt`: a convolution vanishes without
+  completeness of the target, or pointwise where `ConvolutionExistsAt` fails.
 * `MeasureTheory.convolution_assoc_of_integrable_of_ae_norm_le`: pointwise associativity along
   compatible bilinear maps for two integrable fields and an essentially bounded function.
 * `ContinuousLinearMap.convolution_lsmul_comp_comm`: `ρ ⋆ (L ∘ f) = L (ρ ⋆ f)`.
@@ -101,8 +103,7 @@ integrals of increments of `f`; when `ψ` has integral `1`, is bounded by `M` an
   `MeasureTheory.convolutionExistsAt_indicator_iff_of_forall_sub_mem`: replacing `f` by its
   indicator on a set containing every `t` with `x - t ∈ support g` changes neither `(f ⋆ g) x` nor
   its existence.
-* `MeasureTheory.integral_smul_convolution_eq_integral_smul_integral_comp_sub` and
-  `MeasureTheory.integral_mul_convolution_eq_integral_mul_integral_comp_sub`: the Fubini identity
+* `MeasureTheory.integral_smul_convolution_eq_integral_smul_integral_comp_sub`: the Fubini identity
   `∫ ψ • (ρ ⋆ u) = ∫ ρ(t) • (∫ ψ(x) • u(x - t) dx) dt` for compactly supported `ψ` and `ρ`.
 * `MeasureTheory.integral_smul_convolution_eq_integral_convolution_comp_neg_smul`: the adjoint
   pairing identity `∫ ψ • (ρ ⋆ w) = ∫ ((fun t ↦ ρ (-t)) ⋆ ψ) • w`.
@@ -121,6 +122,9 @@ integrals of increments of `f`; when `ψ` has integral `1`, is bounded by `M` an
 * `MeasureTheory.Integrable.setIntegral_convolution_lsmul_le_integral_norm_sub_add_mul`: for an
   integrable a.e.-nonnegative kernel `K` and `d ≤ᵐ g + e` with `e ≥ᵐ 0` and `g ≤ 0` a.e. on `s`,
   the set integral of `K ⋆ d` over `s` is at most `∫ ‖K ⋆ g - g‖ + (∫ K) * ∫ e`.
+* `MeasureTheory.Integrable.integral_le_setIntegral_sqrt_add_err_of_convolution`: for a normalized
+  nonnegative integrable kernel `K` and `‖v‖² + (K ⋆ d)² ≤ 1` a.e. on `D`, bounds `∫ d` by
+  `∫_{z ∈ D} √(1 - ‖v z‖²) + (∫ ‖K ⋆ g - g‖ + ∫ e)`.
 -/
 
 public section
@@ -143,6 +147,13 @@ convolution valued in `F` is the zero function. -/
 theorem convolution_eq_zero_of_not_completeSpace (hF : ¬ CompleteSpace F) :
     f ⋆[L, μ] g = 0 :=
   funext fun x => by simp [convolution_def, integral_of_not_completeSpace hF]
+
+/-- If `f` and `g` are not convolvable at `x`, then `(f ⋆[L, μ] g) x = 0` by Bochner-integral
+convention. -/
+theorem convolution_eq_zero_of_not_convolutionExistsAt {x : G}
+    (hx : ¬ ConvolutionExistsAt f g x L μ) :
+    (f ⋆[L, μ] g) x = 0 := by
+  simpa only [convolution_def] using integral_undef hx
 
 end NotCompleteSpace
 
@@ -516,18 +527,6 @@ theorem integral_smul_convolution_eq_integral_smul_integral_comp_sub
         · simp [ht]
         rw [Set.indicator_of_mem (hmem hx ht), smul_comm]
 
-/-- **Pairing a convolution with a test function.** For a continuous compactly supported `ψ`, an
-integrable compactly supported kernel `ρ` and a function `u` locally integrable on a set `s`
-containing `tsupport ψ - tsupport ρ`, Fubini gives
-`∫ ψ (ρ ⋆ u) = ∫ ρ(t) (∫ ψ(x) u(x - t) dx) dt`. -/
-theorem integral_mul_convolution_eq_integral_mul_integral_comp_sub [SFinite μ]
-    [μ.IsAddRightInvariant] {ψ ρ u : G → ℝ} {s : Set G} (hψ : Continuous ψ)
-    (hψc : HasCompactSupport ψ) (hρ : Integrable ρ μ) (hρc : HasCompactSupport ρ)
-    (hu : LocallyIntegrableOn u s μ) (hs : ∀ t ∈ tsupport ρ, ∀ x ∈ tsupport ψ, x - t ∈ s) :
-    ∫ x, ψ x * (ρ ⋆[lsmul ℝ ℝ, μ] u) x ∂μ = ∫ t, ρ t * ∫ x, ψ x * u (x - t) ∂μ ∂μ := by
-  simpa only [smul_eq_mul] using
-    integral_smul_convolution_eq_integral_smul_integral_comp_sub hψ hψc hρ hρc hu hs
-
 /-- **Adjoint pairing of a convolution against a scalar kernel.** For a continuous compactly
 supported scalar test function `ψ`, an integrable kernel `ρ`, and an integrable function
 `w : G → F`, `∫ ψ • (ρ ⋆ w) = ∫ ((fun t ↦ ρ (-t)) ⋆ ψ) • w`. -/
@@ -539,36 +538,38 @@ theorem integral_smul_convolution_eq_integral_convolution_comp_neg_smul
     ∫ y, ψ y • (ρ ⋆[lsmul ℝ ℝ, μ] w) y ∂μ =
       ∫ z, ((fun t ↦ ρ (-t)) ⋆[lsmul ℝ ℝ, μ] ψ) z • w z ∂μ := by
   by_cases hF : CompleteSpace F
-  · obtain ⟨C, hC⟩ := hψ.bounded_above_of_compact_support hψc
-    have hw1 : Integrable (fun p : G × G ↦ ψ p.1 • (ρ p.2 • w (p.1 - p.2))) (μ.prod μ) :=
-      (hρ.convolution_integrand (lsmul ℝ ℝ) hw).bdd_smul C
-        (hψ.comp continuous_fst).aestronglyMeasurable (.of_forall fun p ↦ hC p.1)
-    have hstep1 : (∫ y, ψ y • (ρ ⋆[lsmul ℝ ℝ, μ] w) y ∂μ) =
-        ∫ t, ρ t • ∫ y, ψ y • w (y - t) ∂μ ∂μ := by
-      calc ∫ y, ψ y • (ρ ⋆[lsmul ℝ ℝ, μ] w) y ∂μ
-          = ∫ y, ∫ t, ψ y • (ρ t • w (y - t)) ∂μ ∂μ := by
-            simp_rw [convolution_lsmul, ← integral_smul]
-        _ = ∫ t, ∫ y, ψ y • (ρ t • w (y - t)) ∂μ ∂μ := integral_integral_swap hw1
-        _ = ∫ t, ρ t • ∫ y, ψ y • w (y - t) ∂μ ∂μ := by
-            simp_rw [smul_comm (ψ _) (ρ _), integral_smul]
-    rw [hstep1]
-    have hshift (t : G) : (∫ y, ψ y • w (y - t) ∂μ) = ∫ z, ψ (z + t) • w z ∂μ := by
-      simpa only [sub_add_cancel] using
-        integral_sub_right_eq_self (μ := μ) (fun z ↦ ψ (z + t) • w z) t
-    simp_rw [hshift]
-    rw [← integral_neg_eq_self]
-    simp_rw [← sub_eq_add_neg, ← integral_smul, smul_smul]
-    have hprod : Integrable (fun p : G × G ↦ (ρ (-p.1) * ψ (p.2 - p.1)) • w p.2) (μ.prod μ) := by
-      have h : Integrable (fun p : G × G ↦ ψ (p.2 - p.1) • (ρ (-p.1) • w p.2)) (μ.prod μ) :=
-        (hρ.comp_neg.smul_prod hw).bdd_smul C
-          (hψ.comp (continuous_snd.sub continuous_fst)).aestronglyMeasurable
-          (.of_forall fun p ↦ hC _)
-      simpa only [smul_smul, mul_comm (ψ _)] using h
-    rw [integral_integral_swap hprod]
-    refine integral_congr_ae (.of_forall fun z ↦ ?_)
-    dsimp only
-    rw [integral_smul_const, convolution_def]
-    simp only [lsmul_apply, smul_eq_mul]
+  · let L := (lsmul ℝ ℝ (E := F)).flip
+    have hL : ∀ (x : F) (y z : ℝ), L (L x y) z = L x (ContinuousLinearMap.mul ℝ ℝ y z) :=
+      fun x y z ↦ by simp [L, mul_smul]
+    obtain ⟨C, hC⟩ := hψ.bounded_above_of_compact_support hψc
+    have hassoc := congrArg (· (0 : G)) <|
+      convolution_assoc_of_integrable_of_ae_norm_le L L L (ContinuousLinearMap.mul ℝ ℝ) hL
+        hw hρ (hψ.comp continuous_neg).aestronglyMeasurable (.of_forall fun x ↦ hC (-x))
+    have hwρ (y : G) : (w ⋆[L, μ] ρ) y = (ρ ⋆[lsmul ℝ ℝ, μ] w) y := by
+      rw [convolution_def, convolution_def, ← integral_add_right_eq_self _ y,
+        ← integral_neg_eq_self _ μ]
+      refine integral_congr_ae (.of_forall fun t ↦ ?_)
+      have h1 : y - (-t + y) = t := by abel
+      have h2 : -t + y = y - t := by abel
+      dsimp only [L, ContinuousLinearMap.flip_apply, lsmul_apply]
+      rw [h1, h2]
+    have hlhs : ((w ⋆[L, μ] ρ) ⋆[L, μ] fun t ↦ ψ (-t)) 0 =
+        ∫ y, ψ y • (ρ ⋆[lsmul ℝ ℝ, μ] w) y ∂μ := by
+      rw [convolution_def]
+      refine integral_congr_ae (.of_forall fun y ↦ ?_)
+      simp [L, hwρ]
+    have hrhs : (w ⋆[L, μ] (ρ ⋆[ContinuousLinearMap.mul ℝ ℝ, μ] fun t ↦ ψ (-t))) 0 =
+        ∫ z, ((fun t ↦ ρ (-t)) ⋆[lsmul ℝ ℝ, μ] ψ) z • w z ∂μ := by
+      rw [convolution_def]
+      refine integral_congr_ae (.of_forall fun z ↦ ?_)
+      dsimp only [L, ContinuousLinearMap.flip_apply, lsmul_apply]
+      congr 1
+      rw [convolution_def, convolution_def, ← integral_neg_eq_self _ μ]
+      refine integral_congr_ae (.of_forall fun t ↦ ?_)
+      have h1 : -(-z - -t) = z - t := by abel
+      dsimp only
+      rw [zero_sub, h1, ContinuousLinearMap.mul_apply', lsmul_apply, smul_eq_mul]
+    exact hlhs.symm.trans (hassoc.trans hrhs)
   · simp only [integral_of_not_completeSpace hF]
 
 /-- **Pairing a convolution with a test function, kernel inside.** For a continuous compactly
@@ -581,8 +582,9 @@ theorem integral_mul_convolution_eq_integral_mul_integral_left_comp_sub [SFinite
     (hg : Integrable g μ) (hgc : HasCompactSupport g) :
     ∫ x, ψ x * (K ⋆[lsmul ℝ ℝ, μ] g) x ∂μ = ∫ t, g t * ∫ x, ψ x * K (x - t) ∂μ ∂μ := by
   rw [convolution_symm (lsmul ℝ ℝ) (by ext; simp)]
-  exact integral_mul_convolution_eq_integral_mul_integral_comp_sub hψ hψc hg hgc
-    (hK.locallyIntegrableOn Set.univ) fun _ _ _ _ ↦ Set.mem_univ _
+  simpa only [smul_eq_mul] using
+    integral_smul_convolution_eq_integral_smul_integral_comp_sub hψ hψc hg hgc
+      (hK.locallyIntegrableOn Set.univ) fun _ _ _ _ ↦ Set.mem_univ _
 
 end Fubini
 
@@ -708,13 +710,13 @@ theorem Integrable.setIntegral_convolution_lsmul_le_integral_norm_sub_add_mul
   have hKe : Integrable (K ⋆[lsmul ℝ ℝ, μ] e) μ := hK.integrable_convolution (lsmul ℝ ℝ) he
   have hadd : (K ⋆[lsmul ℝ ℝ, μ] (g + e)) =ᵐ[μ] fun z ↦
       (K ⋆[lsmul ℝ ℝ, μ] g) z + (K ⋆[lsmul ℝ ℝ, μ] e) z := by
-    filter_upwards [(hK.convolution_integrand (lsmul ℝ ℝ) hg).prod_right_ae,
-      (hK.convolution_integrand (lsmul ℝ ℝ) he).prod_right_ae] with z hgz hez
+    filter_upwards [hK.ae_convolution_exists (lsmul ℝ ℝ) hg,
+      hK.ae_convolution_exists (lsmul ℝ ℝ) he] with z hgz hez
     exact ConvolutionExistsAt.distrib_add hgz hez
   have hae : (K ⋆[lsmul ℝ ℝ, μ] d) ≤ᵐ[μ] fun z ↦
       (K ⋆[lsmul ℝ ℝ, μ] g) z + (K ⋆[lsmul ℝ ℝ, μ] e) z :=
-    (convolution_lsmul_mono_right_ae (hK.convolution_integrand (lsmul ℝ ℝ) hd).prod_right_ae
-      (hK.convolution_integrand (lsmul ℝ ℝ) (hg.add he)).prod_right_ae hK0 hde).trans hadd.le
+    (convolution_lsmul_mono_right_ae (hK.ae_convolution_exists (lsmul ℝ ℝ) hd)
+      (hK.ae_convolution_exists (lsmul ℝ ℝ) (hg.add he)) hK0 hde).trans hadd.le
   have h1 : ∫ z in s, (K ⋆[lsmul ℝ ℝ, μ] d) z ∂μ ≤
       (∫ z in s, (K ⋆[lsmul ℝ ℝ, μ] g) z ∂μ) + ∫ z in s, (K ⋆[lsmul ℝ ℝ, μ] e) z ∂μ := by
     rw [← integral_add hKg.integrableOn hKe.integrableOn]
@@ -735,10 +737,44 @@ theorem Integrable.setIntegral_convolution_lsmul_le_integral_norm_sub_add_mul
       simpa using MeasureTheory.integral_convolution (lsmul ℝ ℝ) hK he
     have h0e : (0 : G → ℝ) ≤ᵐ[μ] (K ⋆[lsmul ℝ ℝ, μ] e) := by
       simpa only [convolution_zero] using convolution_lsmul_mono_right_ae
-        (hK.convolution_integrand (lsmul ℝ ℝ) (integrable_zero G ℝ μ)).prod_right_ae
-        (hK.convolution_integrand (lsmul ℝ ℝ) he).prod_right_ae hK0 he0
+        (hK.ae_convolution_exists (lsmul ℝ ℝ) (integrable_zero G ℝ μ))
+        (hK.ae_convolution_exists (lsmul ℝ ℝ) he) hK0 he0
     rw [← hconv]
     exact setIntegral_le_integral hKe h0e
+  linarith
+
+/-- **Splitting an integral over `D` and `Dᶜ` via convolution with a normalized kernel.** If `K`
+is a normalized a.e.-nonnegative integrable kernel, `‖v‖² + (K ⋆ d)² ≤ 1` a.e. on `D`, and
+`d ≤ᵐ g + e` with `e ≥ᵐ 0` and `g ≤ 0` a.e. on `Dᶜ`, then
+`∫ d ≤ ∫_{z ∈ D} √(1 - ‖v z‖²) + (∫ ‖K ⋆ g - g‖ + ∫ e)`. -/
+theorem Integrable.integral_le_setIntegral_sqrt_add_err_of_convolution
+    {G F' : Type*} [AddGroup G] [MeasurableSpace G] [MeasurableAdd₂ G] [MeasurableNeg G]
+    {μ : Measure G} [SFinite μ] [μ.IsAddRightInvariant] [NormedAddCommGroup F']
+    {K d g e : G → ℝ} (hK : Integrable K μ) (hK0 : 0 ≤ᵐ[μ] K) (hK1 : ∫ t, K t ∂μ = 1)
+    {D : Set G} (hDm : NullMeasurableSet D μ) {v : G → F'}
+    (hd : Integrable d μ) (hg : Integrable g μ) (he : Integrable e μ)
+    (hwi : IntegrableOn (fun z ↦ √(1 - ‖v z‖ ^ 2)) D μ)
+    (hφ_sq : ∀ᵐ z ∂μ.restrict D, ‖v z‖ ^ 2 + (K ⋆[lsmul ℝ ℝ, μ] d) z ^ 2 ≤ 1)
+    (he0 : 0 ≤ᵐ[μ] e) (hg0 : ∀ᵐ z ∂μ.restrict Dᶜ, g z ≤ 0)
+    (hde : ∀ᵐ y ∂μ, d y ≤ g y + e y) :
+    ∫ y, d y ∂μ ≤
+      (∫ z in D, √(1 - ‖v z‖ ^ 2) ∂μ) +
+        ((∫ z, ‖(K ⋆[lsmul ℝ ℝ, μ] g) z - g z‖ ∂μ) + ∫ y, e y ∂μ) := by
+  have hKd : Integrable (K ⋆[lsmul ℝ ℝ, μ] d) μ := hK.integrable_convolution (lsmul ℝ ℝ) hd
+  have htot : ∫ y, d y ∂μ =
+      (∫ z in D, (K ⋆[lsmul ℝ ℝ, μ] d) z ∂μ) + ∫ z in Dᶜ, (K ⋆[lsmul ℝ ℝ, μ] d) z ∂μ := by
+    have hconv := MeasureTheory.integral_convolution (lsmul ℝ ℝ) hK hd
+    rw [hK1, lsmul_apply, one_smul] at hconv
+    rw [← hconv, ← integral_add_compl₀ hDm hKd]
+  have hD_le : ∫ z in D, (K ⋆[lsmul ℝ ℝ, μ] d) z ∂μ ≤ ∫ z in D, √(1 - ‖v z‖ ^ 2) ∂μ :=
+    integral_mono_ae hKd.integrableOn hwi <|
+      hφ_sq.mono fun z hz ↦ Real.le_sqrt_of_sq_le
+        (by have : ‖v z‖ ^ 2 + (K ⋆[lsmul ℝ ℝ, μ] d) z ^ 2 ≤ 1 := hz; linarith)
+  have hDc : ∫ z in Dᶜ, (K ⋆[lsmul ℝ ℝ, μ] d) z ∂μ ≤
+      (∫ z, ‖(K ⋆[lsmul ℝ ℝ, μ] g) z - g z‖ ∂μ) + ∫ y, e y ∂μ := by
+    have h := hK.setIntegral_convolution_lsmul_le_integral_norm_sub_add_mul
+      hK0 hd hg he he0 hg0 hde
+    simpa only [hK1, one_mul, Pi.sub_apply] using h
   linarith
 
 section Reflection
