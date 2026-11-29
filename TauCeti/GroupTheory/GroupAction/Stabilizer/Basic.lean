@@ -16,6 +16,7 @@ public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import Mathlib.GroupTheory.Coset.Card
 import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
 import TauCeti.Algebra.Group.Subgroup.Pointwise
+import TauCeti.GroupTheory.Index.Basic
 import TauCeti.GroupTheory.QuotientGroup.Basic
 
 /-!
@@ -69,6 +70,10 @@ normality of it is equivalent to freeness of the action of the image.
 
 ## Main results
 
+* `MulAction.finite_orbit_iff_finiteIndex_stabilizer`: a point has finite orbit precisely when
+  its stabilizer has finite index.
+* `MulAction.finite_orbit_of_isFiniteRelIndex`: finiteness of an orbit passes from a subgroup to
+  a subgroup relative to which it has finite index.
 * `MulAction.finiteIndex_stabilizer`: the stabilizer of a point of a finite type has finite
   index.
 * `MonoidHom.stabilizerMap`: restriction of a compatible homomorphism to point stabilizers,
@@ -724,6 +729,29 @@ theorem finite_orbit_iff_finiteIndex_stabilizer (x : X) :
   rw [← Set.finite_coe_iff, Subgroup.finiteIndex_iff_finite_quotient]
   exact (orbitEquivQuotientStabilizer G x).finite_iff
 
+/-- The orbit of a point under a subgroup lies in its orbit under any larger subgroup. -/
+@[to_additive]
+theorem orbit_subgroup_mono {L H : Subgroup G} (hLH : L ≤ H) (x : X) :
+    orbit L x ⊆ orbit H x := by
+  rintro _ ⟨g, rfl⟩
+  exact ⟨⟨g, hLH g.property⟩, rfl⟩
+
+/-- Finiteness of a point's orbit passes from a subgroup `L` to a subgroup `H` relative to which
+`L` has finite index. -/
+@[to_additive]
+theorem finite_orbit_of_isFiniteRelIndex {L H : Subgroup G} {x : X} (h : (orbit L x).Finite)
+    (hLH : L.IsFiniteRelIndex H) : (orbit H x).Finite := by
+  rw [finite_orbit_iff_finiteIndex_stabilizer, ← stabilizer_subgroupOf,
+    ← Subgroup.isFiniteRelIndex_iff_finiteIndex] at h ⊢
+  exact h.trans hLH
+
+/-- For subgroups `L ≤ H` with `L` of finite index in `H`, a point has finite orbit under `L`
+precisely when it has finite orbit under `H`. -/
+@[to_additive]
+theorem finite_orbit_subgroup_iff_of_le {L H : Subgroup G} (hLH : L ≤ H) [L.IsFiniteRelIndex H]
+    (x : X) : (orbit L x).Finite ↔ (orbit H x).Finite :=
+  ⟨(finite_orbit_of_isFiniteRelIndex · ‹_›), (·.subset (orbit_subgroup_mono hLH x))⟩
+
 /-- Restricting to a subgroup of finite index preserves and reflects finiteness of a point's
 orbit. -/
 @[to_additive]
@@ -731,15 +759,11 @@ theorem finite_orbit_subgroup_iff_of_finiteIndex (H : Subgroup G) [H.FiniteIndex
     (orbit H x).Finite ↔ (orbit G x).Finite := by
   rw [finite_orbit_iff_finiteIndex_stabilizer, finite_orbit_iff_finiteIndex_stabilizer,
     ← stabilizer_subgroupOf]
-  constructor
-  · intro h
-    have hS : (stabilizer G x).IsFiniteRelIndex H := ⟨h.index_ne_zero⟩
-    have hH : H.IsFiniteRelIndex (⊤ : Subgroup G) := ⟨by simpa using H.index_ne_zero⟩
-    exact ⟨by simpa using (hS.trans hH).relIndex_ne_zero⟩
-  · intro h
-    infer_instance
+  exact ⟨fun _ ↦ Subgroup.finiteIndex_of_finiteIndex_subgroupOf (stabilizer G x) H,
+    fun _ ↦ inferInstance⟩
 
 /-- The stabilizer of any point under a group action on a finite type has finite index. -/
+@[to_additive]
 theorem finiteIndex_stabilizer [Finite X] (x : X) :
     (stabilizer G x).FiniteIndex :=
   (finite_orbit_iff_finiteIndex_stabilizer x).mp (Set.toFinite _)
