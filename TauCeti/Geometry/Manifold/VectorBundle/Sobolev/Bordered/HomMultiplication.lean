@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.HalfPlane.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Bilinear
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Bordered.Atlas.Transfer
+import TauCeti.Analysis.Sobolev.Local.Multiplication.HalfDisc.Higher
 import TauCeti.Analysis.Sobolev.Local.Multiplication.HalfDisc.Supercritical
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Bordered.Density
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Bordered.Rellich
 import TauCeti.Analysis.Sobolev.Local.Wkp.HalfDisc
 
 /-!
@@ -23,6 +27,12 @@ section `α` of the bundle `x ↦ V₁ x →L[ℝ] V₂ x` in `W^{k,p}` acts on 
 `W^{k,p}` by `x ↦ α x (ξ x)`, giving a section of `V₂` in `W^{k,p}`, and this is a bounded bilinear
 map (`TauCeti.BorderedSobolevSection.homMulL`). This is multiplication by `W^{k,p}` coefficients
 for `kp > 2`, up to the boundary.
+
+For `2 < p < ∞` and `1 < q ≤ p` an `Lᵖ` hom section acts on `W^{1,q}` with values in `L^q`
+(`TauCeti.BorderedSobolevSection.mixedHomMulL`). Each such operator is compact on a smooth
+Hausdorff bordered surface. For smooth coefficients it factors through the bordered Rellich
+inclusion, and the operator for a rough coefficient is an operator-norm limit of these
+compact operators.
 
 ## The argument
 
@@ -39,6 +49,10 @@ sections with these chart data is bounded by the closed graph theorem
 
 * `TauCeti.BorderedSobolevSection.homMulL`: the action of `W^{k,p}` hom sections on `W^{k,p}`
   sections, as a continuous bilinear map.
+* `TauCeti.BorderedSobolevSection.mixedHomMulL`: the bounded action of an `Lᵖ` coefficient
+  on first-order Sobolev sections.
+* `TauCeti.BorderedSobolevSection.boundedHomMulL`: the bounded action of an essentially
+  bounded coefficient on the order-zero space.
 
 ## Main results
 
@@ -47,6 +61,8 @@ sections with these chart data is bounded by the closed graph theorem
   `TauCeti.BorderedSobolevSection.chartValueL_homMulL_ae_halfCoord`: in every chart the product is
   the pointwise application of the chart data, and of section representatives.
 * `TauCeti.BorderedSobolevSection.exists_norm_homMulL_apply_le`: `‖α ξ‖ ≤ C ‖α‖ ‖ξ‖`.
+* `TauCeti.BorderedSobolevSection.isCompactOperator_mixedHomMulL`: the compact action of a
+  fixed rough coefficient from `W^{1,q}` to `L^q`.
 
 ## References
 
@@ -59,7 +75,7 @@ public section
 noncomputable section
 
 open Bundle Filter MeasureTheory Module Set TopologicalSpace
-open scoped Manifold ENNReal NNReal
+open scoped ContDiff Manifold ENNReal NNReal
 
 namespace TauCeti
 
@@ -80,39 +96,39 @@ variable {M : Type*} [TopologicalSpace M] [ChartedSpace ClosedUpperHalfPlane M] 
   [ContMDiffVectorBundle n F₂ V₂ closedUpperHalfPlaneModel]
   (A : FiniteBundleAtlas ClosedUpperHalfPlane M F₁ V₁)
   (h : ∀ i, closure (A.dom i) ⊆ (trivializationAt F₂ V₂ (A.center i)).baseSet)
-  {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))] {k : ℕ}
 
-omit [FiniteDimensional ℝ F₁] [FiniteDimensional ℝ F₂] [IsManifold closedUpperHalfPlaneModel n M]
-  [ContMDiffVectorBundle n F₁ V₁ closedUpperHalfPlaneModel]
-  [ContMDiffVectorBundle n F₂ V₂ closedUpperHalfPlaneModel] [Fact (1 ≤ (p : ℝ≥0∞))] in
-/-- `kp > 2` forces `k ≥ 1`, so `k ≤ n` gives `1 ≤ n`. -/
-private theorem one_le_of_two_lt_mul (hkn : k ≤ n) (hkp : 2 < (k : ℝ≥0) * p) : 1 ≤ n :=
-  (Nat.one_le_iff_ne_zero.2 fun hk ↦ by simp [hk] at hkp).trans hkn
+section LocalProduct
 
-/-- In chart `j`, the reading of `x ↦ φ x (s x)` has `W^{k,p}` components on the interior of the
-chart image, when the readings of `φ` and `s` are the chart data of Sobolev sections. -/
-private theorem exists_wkp_coord_hom_apply (hkn : k ≤ n) (hp : 1 < p)
-    (hkp : 2 < (k : ℝ≥0) * p) {α : BorderedSobolevSection (A.hom (𝕜 := ℝ) h) p k}
-    {ξ : BorderedSobolevSection A p k} {φ : ∀ x, V₁ x →L[ℝ] V₂ x} {s : ∀ x, V₁ x}
-    (hφ : ∀ i, (A.hom (𝕜 := ℝ) h).halfSectionChartData.chartValueL volume p k i α
+variable {p₁ p₂ p₃ : ℝ≥0∞} [Fact (1 ≤ p₁)] [Fact (1 ≤ p₂)] [Fact (1 ≤ p₃)]
+  {a b c : ℕ}
+
+/-- Transfer the readings of two sections to a neighbourhood of the closed chart image,
+apply their local product rule, and read each component on the open chart image. -/
+private theorem exists_wkp_coord_hom_apply (hn : 1 ≤ n) (ha : a ≤ n) (hb : b ≤ n)
+    (hprod : ∀ {Ω : Opens ℂ} {f : ℂ → F₁ →L[ℝ] F₂} {g : ℂ → F₁},
+      MemWkpLoc p₁ ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) a f →
+      MemWkpLoc p₂ ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) b g →
+      MemWkpLoc p₃ ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) c (fun z ↦ f z (g z)))
+    {α : BorderedSobolevSection (A.hom (𝕜 := ℝ) h) p₁ a}
+    {ξ : BorderedSobolevSection A p₂ b} {φ : ∀ x, V₁ x →L[ℝ] V₂ x} {s : ∀ x, V₁ x}
+    (hφ : ∀ i, (A.hom (𝕜 := ℝ) h).halfSectionChartData.chartValueL volume p₁ a i α
       =ᵐ[volume.restrict ((A.hom (𝕜 := ℝ) h).halfImage i : Set ℂ)] (A.hom (𝕜 := ℝ) h).halfCoord i φ)
-    (hs : ∀ i, A.halfSectionChartData.chartValueL volume p k i ξ
+    (hs : ∀ i, A.halfSectionChartData.chartValueL volume p₂ b i ξ
       =ᵐ[volume.restrict (A.halfImage i : Set ℂ)] A.halfCoord i s)
     (j : Fin A.n) (m : Fin (finrank ℝ F₂)) :
-    ∃ v : Wkp volume ((A.ofBaseSet h).halfImage j) p k,
-      (Wkp.value k v : ℂ → ℝ) =ᵐ[volume.restrict ((A.ofBaseSet h).halfImage j : Set ℂ)]
+    ∃ v : Wkp volume ((A.ofBaseSet h).halfImage j) p₃ c,
+      (Wkp.value c v : ℂ → ℝ) =ᵐ[volume.restrict ((A.ofBaseSet h).halfImage j : Set ℂ)]
         fun z ↦ (finBasis ℝ F₂).coord m
           ((A.ofBaseSet h).halfSectionChartData.coord j (fun x ↦ φ x (s x)) z) := by
   rw [A.halfImage_ofBaseSet]
-  have hn := one_le_of_two_lt_mul hkn hkp
   -- Both readings are in the local classes over the base sets of both bundle charts.
   set e := extChartAt closedUpperHalfPlaneModel (A.center j)
   obtain ⟨Ω, hΩ, hΩe⟩ := exists_isOpen_extChartAt_target_inter_preimage (A.center j)
     ((A.triv j).open_baseSet.inter (trivializationAt F₂ V₂ (A.center j)).open_baseSet)
-  have hα := ((A.hom (𝕜 := ℝ) h).memWkpLoc_halfCoord_extChartAt_target (A.hom (𝕜 := ℝ) h) hn hkn
+  have hα := ((A.hom (𝕜 := ℝ) h).memWkpLoc_halfCoord_extChartAt_target (A.hom (𝕜 := ℝ) h) hn ha
     (memWkpLoc_halfCoord α hφ) j).congr_mono (fun _ _ ↦ rfl) (hΩe.symm.trans (by
       rw [triv, hom_trivializationAt_baseSet, hom_center])).le
-  have hξ := (A.memWkpLoc_halfCoord_extChartAt_target A hn hkn (memWkpLoc_halfCoord ξ hs)
+  have hξ := (A.memWkpLoc_halfCoord_extChartAt_target A hn hb (memWkpLoc_halfCoord ξ hs)
     j).congr_mono (fun _ _ ↦ rfl) (hΩe.ge.trans
       (inter_subset_inter_right _ (preimage_mono inter_subset_left)))
   -- The closure of the chart image is a compact subset of `Ω`.
@@ -125,10 +141,10 @@ private theorem exists_wkp_coord_hom_apply (hkn : k ≤ n) (hp : 1 < p)
       z ∈ Ω ∩ {z | 0 ≤ z.im}).1
   have hle : A.halfImage j ≤ (A.halfImage j).upperHalf :=
     fun z hz ↦ Opens.mem_upperHalf.2 ⟨hz, (A.mem_halfImage.1 hz).2⟩
-  obtain ⟨v, hv⟩ := ((MemWkpLoc.clm_apply_of_two_lt_mul_halfPlane (Ω := ⟨Ω, hΩ⟩) hp hkp hα
-    hξ).clm_comp (LinearMap.toContinuousLinearMap ((finBasis ℝ F₂).coord m))).exists_wkp_upperHalf
+  obtain ⟨v, hv⟩ := ((hprod (Ω := ⟨Ω, hΩ⟩) hα hξ).clm_comp
+    (LinearMap.toContinuousLinearMap ((finBasis ℝ F₂).coord m))).exists_wkp_upperHalf
       (A.isCompact_closure_halfImage j) hcl
-  refine ⟨Wkp.restrictL hle k v, (Wkp.value_restrictL_ae hle k v).trans ?_⟩
+  refine ⟨Wkp.restrictL hle c v, (Wkp.value_restrictL_ae hle c v).trans ?_⟩
   filter_upwards [ae_restrict_of_ae_restrict_of_subset hle hv,
     ae_restrict_mem (A.halfImage j).isOpen.measurableSet] with z hz hzj
   rw [hz, (A.ofBaseSet h).halfSectionChartData_coord_of_mem _ ((A.halfImage_ofBaseSet j).ge hzj),
@@ -157,12 +173,12 @@ omit [IsManifold closedUpperHalfPlaneModel n M]
   [ContMDiffVectorBundle n F₁ V₁ closedUpperHalfPlaneModel]
   [ContMDiffVectorBundle n F₂ V₂ closedUpperHalfPlaneModel] in
 /-- The chart product of the hom action is the application of the chart data. -/
-private theorem chartProduct_hom (α : BorderedSobolevSection (A.hom (𝕜 := ℝ) h) p k)
-    (ξ : BorderedSobolevSection A p k) (i : Fin A.n) (z : ℂ) :
+private theorem chartProduct_hom (α : BorderedSobolevSection (A.hom (𝕜 := ℝ) h) p₁ a)
+    (ξ : BorderedSobolevSection A p₂ b) (i : Fin A.n) (z : ℂ) :
     (A.ofBaseSet h).halfSectionChartData.chartProduct (A.hom (𝕜 := ℝ) h).halfSectionChartData
       A.halfSectionChartData (ContinuousLinearMap.id ℝ (F₁ →L[ℝ] F₂)) (fun i ↦ i) (fun i ↦ i)
-      α ξ i z = (A.hom (𝕜 := ℝ) h).halfSectionChartData.chartValueL volume p k i α z
-        (A.halfSectionChartData.chartValueL volume p k i ξ z) := by
+      α ξ i z = (A.hom (𝕜 := ℝ) h).halfSectionChartData.chartValueL volume p₁ a i α z
+        (A.halfSectionChartData.chartValueL volume p₂ b i ξ z) := by
   -- The chart indices of the three chart data agree only after unfolding the hom atlas, so
   -- `chartProduct_apply` is instantiated explicitly rather than found by `rw` or `simp`.
   refine (SectionChartData.chartProduct_apply (C₃ := (A.ofBaseSet h).halfSectionChartData)
@@ -171,22 +187,23 @@ private theorem chartProduct_hom (α : BorderedSobolevSection (A.hom (𝕜 := �
     α ξ i z).trans ?_
   rw [ContinuousLinearMap.id_apply]
 
-/-- **Products lie in `W^{k,p}`.** For `1 < p`, orders `k ≤ n` with `kp > 2`, a `W^{k,p}`
-section `α` of the hom bundle and a `W^{k,p}` section `ξ` of `V₁`, some `W^{k,p}` section of `V₂`
-has, in every chart, chart data equal almost everywhere to the pointwise application of the chart
-data of `α` to those of `ξ`. -/
-theorem hasAeProducts_hom (hkn : k ≤ n) (hp : 1 < p) (hkp : 2 < (k : ℝ≥0) * p) :
+/-- A local product rule in the half-plane induces compatible atlas products. -/
+private theorem hasAeProducts_hom_of_local (hn : 1 ≤ n) (ha : a ≤ n) (hb : b ≤ n)
+    (hprod : ∀ {Ω : Opens ℂ} {f : ℂ → F₁ →L[ℝ] F₂} {g : ℂ → F₁},
+      MemWkpLoc p₁ ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) a f →
+      MemWkpLoc p₂ ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) b g →
+      MemWkpLoc p₃ ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) c (fun z ↦ f z (g z))) :
     (A.ofBaseSet h).halfSectionChartData.HasAeProducts (A.hom (𝕜 := ℝ) h).halfSectionChartData
       A.halfSectionChartData (ContinuousLinearMap.id ℝ (F₁ →L[ℝ] F₂)) (fun i ↦ i) (fun i ↦ i)
-      volume p p p k k k := by
+      volume p₁ p₂ p₃ a b c := by
   refine SectionChartData.hasAeProducts_iff.2 fun α ξ ↦ ?_
-  obtain ⟨φ, hφ⟩ := (A.hom (𝕜 := ℝ) h).halfSectionChartData.exists_section volume p k α
-  obtain ⟨s, hs⟩ := A.halfSectionChartData.exists_section volume p k ξ
+  obtain ⟨φ, hφ⟩ := (A.hom (𝕜 := ℝ) h).halfSectionChartData.exists_section volume p₁ a α
+  obtain ⟨s, hs⟩ := A.halfSectionChartData.exists_section volume p₂ b ξ
   have hφ' (i : Fin A.n) := (hφ i).trans ((A.hom (𝕜 := ℝ) h).halfSectionChartData_coord_ae_eq i φ)
   have hs' (i : Fin A.n) := (hs i).trans (A.halfSectionChartData_coord_ae_eq i s)
   obtain ⟨w, hw⟩ := exists_chartValueL_ae_eq_halfCoord_of_forall_exists_wkp
     (A := A.ofBaseSet h) (s := fun x ↦ φ x (s x))
-    (exists_wkp_coord_hom_apply A h hkn hp hkp hφ' hs')
+    (exists_wkp_coord_hom_apply A h hn ha hb hprod hφ' hs')
   refine ⟨w, fun i ↦ (hw i).trans ?_⟩
   have h₁ := subset_hom A h i
   have h₂ := subset_self A h i
@@ -200,10 +217,34 @@ theorem hasAeProducts_hom (hkn : k ≤ n) (hp : 1 < p) (hkp : 2 < (k : ℝ≥0) 
     (A.halfCoord_hom_apply h i φ s (A.mem_halfImage.1 hz).1)).symm.trans
       (chartProduct_hom A h α ξ i z).symm
 
+end LocalProduct
+
 omit [ContMDiffVectorBundle n F₁ V₁ closedUpperHalfPlaneModel]
   [ContMDiffVectorBundle n F₂ V₂ closedUpperHalfPlaneModel] in
 private theorem isManifold_one (hn : 1 ≤ n) : IsManifold closedUpperHalfPlaneModel 1 M :=
   IsManifold.of_le (n := n) (by exact_mod_cast hn)
+
+section SameExponent
+
+variable {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))] {k : ℕ}
+
+omit [FiniteDimensional ℝ F₁] [FiniteDimensional ℝ F₂] [IsManifold closedUpperHalfPlaneModel n M]
+  [ContMDiffVectorBundle n F₁ V₁ closedUpperHalfPlaneModel]
+  [ContMDiffVectorBundle n F₂ V₂ closedUpperHalfPlaneModel] [Fact (1 ≤ (p : ℝ≥0∞))] in
+/-- `kp > 2` forces `k ≥ 1`, so `k ≤ n` gives `1 ≤ n`. -/
+private theorem one_le_of_two_lt_mul (hkn : k ≤ n) (hkp : 2 < (k : ℝ≥0) * p) : 1 ≤ n :=
+  (Nat.one_le_iff_ne_zero.2 fun hk ↦ by simp [hk] at hkp).trans hkn
+
+/-- **Products lie in `W^{k,p}`.** For `1 < p`, orders `k ≤ n` with `kp > 2`, a `W^{k,p}`
+section `α` of the hom bundle and a `W^{k,p}` section `ξ` of `V₁`, some `W^{k,p}` section of `V₂`
+has, in every chart, chart data equal almost everywhere to the pointwise application of the chart
+data of `α` to those of `ξ`. -/
+theorem hasAeProducts_hom (hkn : k ≤ n) (hp : 1 < p) (hkp : 2 < (k : ℝ≥0) * p) :
+    (A.ofBaseSet h).halfSectionChartData.HasAeProducts (A.hom (𝕜 := ℝ) h).halfSectionChartData
+      A.halfSectionChartData (ContinuousLinearMap.id ℝ (F₁ →L[ℝ] F₂)) (fun i ↦ i) (fun i ↦ i)
+      volume p p p k k k :=
+  hasAeProducts_hom_of_local A h (one_le_of_two_lt_mul hkn hkp) hkn hkn
+    fun hα hξ ↦ hα.clm_apply_of_two_lt_mul_halfPlane hp hkp hξ
 
 /-- **Multiplication by `W^{k,p}` coefficients.** For `1 < p`, orders `k ≤ n` with `kp > 2`,
 applying `W^{k,p}` sections of the bundle `x ↦ V₁ x →L[ℝ] V₂ x` to `W^{k,p}` sections of `V₁`
@@ -263,6 +304,148 @@ theorem exists_norm_homMulL_apply_le (hkn : k ≤ n) (hp : 1 < p)
   let _ : NormedSpace ℝ (BorderedSobolevSection A p k →L[ℝ]
     BorderedSobolevSection (A.ofBaseSet h) p k) := inferInstance
   exact ⟨‖homMulL A h hkn hp hkp‖, norm_nonneg _, (homMulL A h hkn hp hkp).le_opNorm₂⟩
+
+end SameExponent
+
+section Mixed
+
+variable {p q : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))] [Fact (1 ≤ (q : ℝ≥0∞))]
+
+private theorem hasAeProducts_mixedHom (hn : 1 ≤ n) (hp : 2 < p) (hq : 1 < q) (hqp : q ≤ p) :
+    (A.ofBaseSet h).halfSectionChartData.HasAeProducts (A.hom (𝕜 := ℝ) h).halfSectionChartData
+      A.halfSectionChartData (ContinuousLinearMap.id ℝ (F₁ →L[ℝ] F₂)) (fun i ↦ i) (fun i ↦ i)
+      volume p q q 0 1 0 :=
+  hasAeProducts_hom_of_local A h hn (Nat.zero_le n) hn fun hα hξ ↦
+    hα.bilin_of_memWkpLoc_succ_halfPlane (ContinuousLinearMap.id ℝ (F₁ →L[ℝ] F₂)) hp hq hqp hξ
+
+/-- A rough `Lᵖ` coefficient acts continuously on `W^{1,q}` sections with values in `L^q`,
+for `2 < p < ∞` and `1 < q ≤ p`, including at the boundary. -/
+def mixedHomMulL (hn : 1 ≤ n) (hp : 2 < p) (hq : 1 < q) (hqp : q ≤ p) :
+    BorderedSobolevSection (A.hom (𝕜 := ℝ) h) p 0 →L[ℝ] BorderedSobolevSection A q 1 →L[ℝ]
+      BorderedSobolevSection (A.ofBaseSet h) q 0 :=
+  letI := isManifold_one (M := M) hn
+  SectionChartData.bilinOfAeEq (subset_hom A h) (subset_self A h)
+    (hasAeProducts_mixedHom A h hn hp hq hqp)
+
+/-- In every chart the mixed product is almost everywhere pointwise application. -/
+theorem chartValueL_mixedHomMulL_ae (hn : 1 ≤ n) (hp : 2 < p) (hq : 1 < q) (hqp : q ≤ p)
+    (α : BorderedSobolevSection (A.hom (𝕜 := ℝ) h) p 0) (ξ : BorderedSobolevSection A q 1)
+    (j : Fin A.n) :
+    (A.ofBaseSet h).halfSectionChartData.chartValueL volume q 0 j
+        (mixedHomMulL A h hn hp hq hqp α ξ)
+      =ᵐ[volume.restrict (A.halfImage j : Set ℂ)] fun z ↦
+        (A.hom (𝕜 := ℝ) h).halfSectionChartData.chartValueL volume p 0 j α z
+          (A.halfSectionChartData.chartValueL volume q 1 j ξ z) :=
+  let := isManifold_one (M := M) hn
+  ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.2 (A.halfImage_ofBaseSet j).ge)
+    ((SectionChartData.chartValueL_bilinOfAeEq_ae (subset_hom A h) (subset_self A h)
+      (hasAeProducts_mixedHom A h hn hp hq hqp) α ξ j).trans
+        (Eventually.of_forall fun z ↦ chartProduct_hom A h α ξ j z))
+
+local instance : Fact (1 ≤ (⊤ : ℝ≥0∞)) := ⟨le_top⟩
+
+private theorem hasAeProducts_boundedHom (hn : 1 ≤ n) :
+    (A.ofBaseSet h).halfSectionChartData.HasAeProducts (A.hom (𝕜 := ℝ) h).halfSectionChartData
+      A.halfSectionChartData (ContinuousLinearMap.id ℝ (F₁ →L[ℝ] F₂)) (fun i ↦ i) (fun i ↦ i)
+      volume ⊤ q q 0 0 0 :=
+  hasAeProducts_hom_of_local A h hn (Nat.zero_le n) (Nat.zero_le n) fun hα hξ ↦
+    memWkpLoc_zero_iff.2 (hα.memLpLoc.clm_apply hξ.memLpLoc)
+
+/-- An essentially bounded homomorphism acts boundedly on the order-zero Sobolev space. -/
+def boundedHomMulL (hn : 1 ≤ n) :
+    BorderedSobolevSection (A.hom (𝕜 := ℝ) h) ⊤ 0 →L[ℝ] BorderedSobolevSection A q 0 →L[ℝ]
+      BorderedSobolevSection (A.ofBaseSet h) q 0 :=
+  letI := isManifold_one (M := M) hn
+  SectionChartData.bilinOfAeEq (subset_hom A h) (subset_self A h)
+    (hasAeProducts_boundedHom (q := q) A h hn)
+
+/-- In every chart the bounded coefficient acts by almost-everywhere pointwise application. -/
+theorem chartValueL_boundedHomMulL_ae (hn : 1 ≤ n)
+    (α : BorderedSobolevSection (A.hom (𝕜 := ℝ) h) ⊤ 0)
+    (ξ : BorderedSobolevSection A q 0) (j : Fin A.n) :
+    (A.ofBaseSet h).halfSectionChartData.chartValueL volume q 0 j (boundedHomMulL A h hn α ξ)
+      =ᵐ[volume.restrict (A.halfImage j : Set ℂ)] fun z ↦
+        (A.hom (𝕜 := ℝ) h).halfSectionChartData.chartValueL volume ⊤ 0 j α z
+          (A.halfSectionChartData.chartValueL volume q 0 j ξ z) :=
+  let := isManifold_one (M := M) hn
+  ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.2 (A.halfImage_ofBaseSet j).ge)
+    ((SectionChartData.chartValueL_bilinOfAeEq_ae (subset_hom A h) (subset_self A h)
+      (hasAeProducts_boundedHom (q := q) A h hn) α ξ j).trans
+        (Eventually.of_forall fun z ↦ chartProduct_hom A h α ξ j z))
+
+section Smooth
+
+variable [IsManifold closedUpperHalfPlaneModel ∞ M]
+  [ContMDiffVectorBundle ∞ F₁ V₁ closedUpperHalfPlaneModel]
+  [ContMDiffVectorBundle ∞ F₂ V₂ closedUpperHalfPlaneModel]
+
+/-- For a continuous coefficient, the mixed product factors through forgetting the derivative
+of the input. -/
+theorem mixedHomMulL_ofContMDiffSection_comp (hn : 1 ≤ n)
+    (hp : 2 < p) (hq : 1 < q) (hqp : q ≤ p)
+    (φ : Cₛ^(0 : ℕ)⟮closedUpperHalfPlaneModel; F₁ →L[ℝ] F₂, fun x ↦ V₁ x →L[ℝ] V₂ x⟯) :
+    mixedHomMulL A h hn hp hq hqp (ofContMDiffSection (A.hom (𝕜 := ℝ) h) p 0 φ) =
+      (boundedHomMulL A h hn (ofContMDiffSection (A.hom (𝕜 := ℝ) h) ⊤ 0 φ)).comp
+        (A.halfSectionChartData.lowerOrdersL volume q 0 1) := by
+  ext ξ : 1
+  let αp := ofContMDiffSection (A.hom (𝕜 := ℝ) h) p 0 φ
+  let αtop := ofContMDiffSection (A.hom (𝕜 := ℝ) h) ⊤ 0 φ
+  let ξ₀ := A.halfSectionChartData.lowerOrdersL volume q 0 1 ξ
+  have hvalues (j : Fin A.n) :
+      (A.ofBaseSet h).halfSectionChartData.chartValueL volume q 0 j
+          (mixedHomMulL A h hn hp hq hqp αp ξ)
+        =ᵐ[volume.restrict ((A.ofBaseSet h).halfImage j : Set ℂ)]
+          (A.ofBaseSet h).halfSectionChartData.chartValueL volume q 0 j
+            (boundedHomMulL A h hn αtop ξ₀) := by
+    rw [A.halfImage_ofBaseSet j]
+    have hαp := chartValueL_ofContMDiffSection_ae (A.hom (𝕜 := ℝ) h) p 0 φ j
+    have hαtop := chartValueL_ofContMDiffSection_ae (A.hom (𝕜 := ℝ) h) ⊤ 0 φ j
+    rw [A.halfImage_hom h j] at hαp hαtop
+    filter_upwards [chartValueL_mixedHomMulL_ae A h hn hp hq hqp αp ξ j, hαp, hαtop,
+      chartValueL_boundedHomMulL_ae A h hn αtop ξ₀ j] with z hm hαpz hαtopz hc
+    rw [hm, hc, hαpz, hαtopz]
+    apply congrArg ((A.hom (𝕜 := ℝ) h).halfCoord j φ z)
+    exact congrArg (fun (f : Lp F₁ q (volume.restrict (A.halfSectionChartData.image j : Set ℂ))) ↦
+      f z) (A.halfSectionChartData.chartValueL_lowerOrdersL volume q 0 1 ξ j).symm
+  apply (A.ofBaseSet h).halfSectionChartData.chartValuesL_injective volume q 0
+  funext j
+  simp only [SectionChartData.chartValuesL_apply, ContinuousLinearMap.comp_apply]
+  exact Lp.ext (hvalues j)
+
+/-- A rough `Lᵖ` homomorphism gives a compact operator from `W^{1,q}` to `L^q` on a compact
+bordered surface. Continuous coefficients factor through the bordered Rellich inclusion. The
+mixed product depends continuously on the coefficient in operator norm, so compactness follows
+from density of smooth coefficients. -/
+theorem isCompactOperator_mixedHomMulL [T2Space M] (hn : 1 ≤ n)
+    (hp : 2 < p) (hq : 1 < q) (hqp : q ≤ p)
+    (α : BorderedSobolevSection (A.hom (𝕜 := ℝ) h) p 0) :
+    IsCompactOperator (mixedHomMulL A h hn hp hq hqp α) := by
+  let := isManifold_one (M := M) hn
+  let _ : CompleteSpace (BorderedSobolevSection (A.ofBaseSet h) q 0) :=
+    BorderedSobolevSection.instCompleteSpace (A.ofBaseSet h) q 0
+  let _ : NormedAddCommGroup (BorderedSobolevSection A q 1) := inferInstance
+  let _ : NormedSpace ℝ (BorderedSobolevSection A q 1) := inferInstance
+  let _ : NormedAddCommGroup (BorderedSobolevSection (A.ofBaseSet h) q 0) := inferInstance
+  let _ : NormedSpace ℝ (BorderedSobolevSection (A.ofBaseSet h) q 0) := inferInstance
+  let P := mixedHomMulL A h hn hp hq hqp
+  have hc : IsClosed {s | IsCompactOperator (P s)} :=
+    isClosed_setOfPred_isCompactOperator.preimage P.continuous
+  let toContinuous := ContMDiffSection.ofLE (I := closedUpperHalfPlaneModel)
+    (F := F₁ →L[ℝ] F₂) (V := fun x ↦ V₁ x →L[ℝ] V₂ x) (m := (0 : ℕ)) (n := ∞) ENat.LEInfty.out
+  let J := (ofContMDiffSection (A.hom (𝕜 := ℝ) h) p 0).comp toContinuous
+  have hd : DenseRange J :=
+    denseRange_ofContMDiffSection_comp_ofLE (A.hom (𝕜 := ℝ) h) p 0 ENNReal.coe_ne_top
+  have hsub : range J ⊆ {s | IsCompactOperator (P s)} := by
+    rintro _ ⟨φ, rfl⟩
+    change IsCompactOperator (mixedHomMulL A h hn hp hq hqp
+      (ofContMDiffSection (A.hom (𝕜 := ℝ) h) p 0 (toContinuous φ)))
+    rw [mixedHomMulL_ofContMDiffSection_comp A h hn hp hq hqp (toContinuous φ)]
+    exact (isCompactOperator_lowerOrdersL (p := (q : ℝ≥0∞)) (k := 0) (d := 0) hn A).clm_comp _
+  exact (closure_minimal hsub hc) (hd α)
+
+end Smooth
+
+end Mixed
 
 end BorderedSobolevSection
 
