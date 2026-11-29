@@ -15,7 +15,6 @@ import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.Perturbation
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.Spectrum
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.Bounds
 import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.InvertiblePath
-import TauCeti.MeasureTheory.Function.Lp.SmoothSegmentPath
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Topology.LocallyConstant.Preconnected
 import TauCeti.Topology.Order.ProjIcc
@@ -113,11 +112,6 @@ private theorem exists_isInvertible_smul_sub_of_forall_mem_Icc (hι : IsCompactO
 /-- The index of the trajectory operator along `TauCeti.smoothSegmentPath B₀ B`. -/
 private def modelIndex (ι B₀ B : D →L[ℝ] H) : ℤ :=
   (familyDomainTrajectoryOperator (p := 2) ι (smoothSegmentPathL (μ := μ₀) B₀ B)).index
-
-private theorem modelIndex_self {B : D →L[ℝ] H} (hSymm : ∀ x y, ⟪B x, ι y⟫_ℝ = ⟪ι x, B y⟫_ℝ)
-    (hB : B.IsInvertible) : modelIndex ι B B = 0 := by
-  rw [modelIndex]
-  exact index_familyDomainTrajectoryOperator_smoothSegmentPathL_self hSymm hB
 
 private theorem modelIndex_sub_smul_eq_zero (hι : IsCompactOperator ι) {A : ℝ → D →L[ℝ] H}
     (hA : Continuous A) (hSymm : ∀ s x y, ⟪A s x, ι y⟫_ℝ = ⟪ι x, A s y⟫_ℝ) {u v c : ℝ}
@@ -255,7 +249,8 @@ private theorem modelIndex_eq_domainSpectralFlow (hι : IsCompactOperator ι) {A
     simp only [ψ, ha0, ↓reduceDIte]
     rw [staircaseDefect_eq_of_isInvertible (c₂ := 0) hι hSymm hb ha ha0.choose_spec
         (by simpa only [zero_smul, sub_zero] using ha),
-      staircaseDefect_zero hι hSymm h₀ a a, modelIndex_self (hSymm a) ha,
+      staircaseDefect_zero hι hSymm h₀ a a, modelIndex,
+      index_familyDomainTrajectoryOperator_smoothSegmentPathL_self (hSymm a) ha,
       domainSpectralFlow_self, sub_zero]
   have hψb : ψ b = modelIndex ι (A a) (A b) - domainSpectralFlow ι A a b := by
     simp only [ψ, hb0, ↓reduceDIte]

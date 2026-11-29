@@ -84,6 +84,7 @@ end TauCeti
 
 /-- An affine map transports `TauCeti.smoothSegmentPath` to the smooth segment path between the
 images of its endpoints. -/
+@[simp]
 theorem AffineMap.apply_smoothSegmentPath {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [NormedAddCommGroup F] [NormedSpace ℝ F] (f : E →ᵃ[ℝ] F) (x y : E) (s : ℝ) :
     f (TauCeti.smoothSegmentPath x y s) = TauCeti.smoothSegmentPath (f x) (f y) s := by
