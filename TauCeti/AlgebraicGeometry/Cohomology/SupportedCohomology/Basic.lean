@@ -184,7 +184,7 @@ private lemma toRightDerivedZero_app_comp_rightDerivedSupportedSubmoduleSections
     rw [← Category.assoc, ← hnat, Category.assoc]; erw [hr]; rfl
   erw [hL, toRightDerivedZero_app_comp_rightDerivedLinearCoyonedaIsoExt_hom_app]
   ext g; apply (F.supportedModuleHZeroEquiv S W).injective
-  erw [supportedModuleHZeroEquiv_supportedModuleHPresheafZeroIso_inv_app_apply,
+  erw [supportedModuleHPresheafZeroIso_inv_app_apply, LinearEquiv.apply_symm_apply,
     supportedSubmoduleSectionsRepresentableIso_hom_app_apply]
   change (F.supportedModuleHZeroEquiv S W) (Abelian.Ext.mk₀ g) = _
   apply Subtype.ext
