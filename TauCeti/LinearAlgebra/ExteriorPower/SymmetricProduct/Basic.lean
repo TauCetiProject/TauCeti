@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Lie.ExteriorPower
 public import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import Mathlib.Tactic.Module
-import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Square
 
 /-!
