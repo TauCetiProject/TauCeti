@@ -55,6 +55,9 @@ local to the wrapper type rather than registering a global order on `UniformSpac
   operator norm.
 * `TauCeti.OrderUnitCompletion.monotone_extend`: extending a monotone bounded linear map into a
   complete space with closed order preserves monotonicity.
+* `TauCeti.OrderUnitCompletion.stateHomeomorph_smul_add_smul`,
+  `TauCeti.OrderUnitCompletion.stateHomeomorph_centerMass` (and `_symm_` variants): preservation
+  of real linear and barycentric (in particular convex) combinations.
 * `TauCeti.OrderUnitCompletion.stateHomeomorph_statePullback_map`: `stateHomeomorph` intertwines
   pulling back states along `map he hf T` with pulling back along `T`.
 
@@ -563,6 +566,48 @@ theorem stateHomeomorph_symm_statePullback {F : Type*} [SeminormedAddCommGroup F
       (stateHomeomorph he).symm (OrderUnit.statePullback T hT hTe φ) := by
   rw [(stateHomeomorph he).eq_symm_apply]
   simpa using stateHomeomorph_statePullback_map (he := he) hf hT hTe ((stateHomeomorph hf).symm φ)
+
+/-- `stateHomeomorph he` preserves real linear combinations (and in particular convex
+combinations) that remain in `OrderUnit.stateSpace (coe he e)`. -/
+theorem stateHomeomorph_smul_add_smul (he : IsOrderUnitNorm e)
+    {φ ψ : OrderUnit.stateSpace (coe he e)} {s t : ℝ}
+    (h : s • φ.val + t • ψ.val ∈ OrderUnit.stateSpace (coe he e)) :
+    (stateHomeomorph he ⟨s • φ.val + t • ψ.val, h⟩).val =
+      s • (stateHomeomorph he φ).val + t • (stateHomeomorph he ψ).val :=
+  OrderUnit.statePullback_smul_add_smul (coe he).toContinuousLinearMap (monotone_coe he) rfl h
+
+/-- `stateHomeomorph he` preserves finite barycentric (and in particular convex) combinations
+that remain in `OrderUnit.stateSpace (coe he e)`. -/
+theorem stateHomeomorph_centerMass {ι : Type*} (he : IsOrderUnitNorm e) (t : Finset ι)
+    (w : ι → ℝ) (φ : ι → OrderUnit.stateSpace (coe he e))
+    (h : t.centerMass w (fun i => (φ i).val) ∈ OrderUnit.stateSpace (coe he e)) :
+    (stateHomeomorph he ⟨t.centerMass w (fun i => (φ i).val), h⟩).val =
+      t.centerMass w (fun i => (stateHomeomorph he (φ i)).val) :=
+  OrderUnit.statePullback_centerMass (coe he).toContinuousLinearMap (monotone_coe he) rfl t w φ h
+
+/-- `(stateHomeomorph he).symm` preserves real linear combinations (and in particular convex
+combinations) that remain in `OrderUnit.stateSpace e`. -/
+theorem stateHomeomorph_symm_smul_add_smul (he : IsOrderUnitNorm e)
+    {φ ψ : OrderUnit.stateSpace e} {s t : ℝ}
+    (h : s • φ.val + t • ψ.val ∈ OrderUnit.stateSpace e) :
+    ((stateHomeomorph he).symm ⟨s • φ.val + t • ψ.val, h⟩).val =
+      s • ((stateHomeomorph he).symm φ).val + t • ((stateHomeomorph he).symm ψ).val := by
+  refine WeakDual.toStrongDual.injective ?_
+  rw [toStrongDual_stateHomeomorph_symm]
+  refine (extend_unique _ fun a => ?_).symm
+  simp
+
+/-- `(stateHomeomorph he).symm` preserves finite barycentric (and in particular convex)
+combinations that remain in `OrderUnit.stateSpace e`. -/
+theorem stateHomeomorph_symm_centerMass {ι : Type*} (he : IsOrderUnitNorm e) (t : Finset ι)
+    (w : ι → ℝ) (φ : ι → OrderUnit.stateSpace e)
+    (h : t.centerMass w (fun i => (φ i).val) ∈ OrderUnit.stateSpace e) :
+    ((stateHomeomorph he).symm ⟨t.centerMass w (fun i => (φ i).val), h⟩).val =
+      t.centerMass w (fun i => ((stateHomeomorph he).symm (φ i)).val) := by
+  refine WeakDual.toStrongDual.injective ?_
+  rw [toStrongDual_stateHomeomorph_symm]
+  refine (extend_unique _ fun a => ?_).symm
+  simp [Finset.centerMass, sum_apply, smul_apply]
 
 end OrderUnitCompletion
 
