@@ -222,9 +222,7 @@ private theorem decoration_factorization (ha : a ≤ N) :
     chernPolynomial (fun i : Fin N ↦
       algebraMap (MvPolynomial (Fin N) R) _ (X i)) := by
   let q := Ideal.Quotient.mk (decorationIdeal R N a)
-  apply AddMonoidAlgebra.ext
-  apply Finsupp.ext
-  intro n
+  ext n
   have hm := q.map_coeff_mul_chernPolynomial
     (X : Fin a → DecorationPolynomial R N a)
     (fun j : Fin (N - a) ↦ complementaryCoefficient R N a (j.val + 1)) n
