@@ -138,9 +138,7 @@ theorem isInducedBlock_centerMapRingHom_iff (f : k →+* k')
       IsInducedBlock k ι hι b B := by
   refine ⟨fun h' => ?_, fun h => h.centerMapRingHom f⟩
   obtain ⟨B₀, h₀, hB₀⟩ := h'.exists_isInducedBlock_centerMapRingHom_eq f hb hφ
-  -- `f_*` is injective since `f` is.
-  have : B₀ = B := Subtype.ext <| MonoidAlgebra.ext <| Finsupp.ext fun g => f.injective <| by
-    simpa using congr(($hB₀ : MonoidAlgebra k' G).coeff g)
+  have : B₀ = B := MonoidAlgebra.centerMapRingHom_injective G f.injective hB₀
   rwa [this] at h₀
 
 /-- **Block induction over a splitting field is unchanged by scalar extension.** Let `k` split `H`

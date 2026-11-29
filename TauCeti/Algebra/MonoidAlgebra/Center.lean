@@ -33,6 +33,7 @@ For `G` finite, `Z(R[G])` is a submodule of the finite `R`-module `R[G]`, so it 
 * `MonoidAlgebra.mapRingHom_mem_center`: the coefficient map preserves centrality.
 * `MonoidAlgebra.centerMapRingHom_algebraMap`, `MonoidAlgebra.centerMapRingHom_smul`: the map on
   centres is compatible with the scalars.
+* `MonoidAlgebra.centerMapRingHom_injective`: the map on centres is injective when `f` is.
 * `TauCeti.moduleFinite_center_monoidAlgebra`, `TauCeti.isArtinianRing_center_monoidAlgebra`: for
   `G` finite, `Z(R[G])` is a finite `R`-module when `R` is Noetherian, and an Artinian ring when
   `R` is Artinian (instances).
@@ -70,6 +71,12 @@ noncomputable def centerMapRingHom (f : R →+* S) :
 theorem coe_centerMapRingHom (f : R →+* S) (x : Subalgebra.center R R[G]) :
     (centerMapRingHom G f x : S[G]) = mapRingHom G f x := by
   simp [centerMapRingHom]
+
+/-- The map on centres induced by an injective ring homomorphism `f` is injective. -/
+theorem centerMapRingHom_injective {f : R →+* S} (hf : Function.Injective f) :
+    Function.Injective (centerMapRingHom G f) := fun x y h =>
+  Subtype.ext <| map_injective (f : R →+ S) hf <| by
+    simpa [coe_mapRingHom] using congrArg Subtype.val h
 
 /-- The map on centres sends the scalar `r` to the scalar `f r`. -/
 @[simp]
