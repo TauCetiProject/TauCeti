@@ -103,33 +103,6 @@ theorem norm_aeval_le_one {K : Type*} [SeminormedRing K] [NormOneClass K] [IsUlt
   exact (IsUltrametricDist.norm_zsmul_le (x ^ i) (p.coeff i)).trans
     ((norm_pow_le x i).trans (pow_le_one₀ (norm_nonneg _) hx))
 
-section ExpDerivFactor
-
-variable {K : Type*} [SeminormedCommRing K] [IsUltrametricDist K]
-
-/-- Ultrametric evaluation bound for `expDerivFactor c m P` on the closed ball `‖x‖ ≤ r` (`r > 0`)
-from an `r`-weighted coefficient bound on `P`. -/
-theorem norm_eval_expDerivFactor_le_of_mul_pow_le (c : K) {P : K[X]} {r B : ℝ} (hr : 0 < r)
-    (hP : ∀ i, ‖P.coeff i‖ * r ^ i ≤ B) (m : ℕ) {x : K} (hx : ‖x‖ ≤ r) :
-    ‖(expDerivFactor c m P).eval x‖ ≤ max r⁻¹ ‖c‖ ^ m * B := by
-  have hB : 0 ≤ B := (mul_nonneg (norm_nonneg _) (by positivity)).trans (hP 0)
-  have : 0 ≤ max r⁻¹ ‖c‖ := le_max_of_le_right (norm_nonneg c)
-  rw [eval_eq_sum_range]
-  refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity) fun i _ ↦ ?_
-  calc
-    ‖(expDerivFactor c m P).coeff i * x ^ i‖
-        ≤ ‖(expDerivFactor c m P).coeff i‖ * ‖x‖ ^ i := TauCeti.norm_mul_pow_le _ _ _
-    _ ≤ ‖(expDerivFactor c m P).coeff i‖ * r ^ i := by gcongr
-    _ ≤ max r⁻¹ ‖c‖ ^ m * B := norm_coeff_expDerivFactor_mul_pow_le c hr hP m i
-
-/-- Ultrametric evaluation bound for `expDerivFactor c m P` on the closed unit ball `‖x‖ ≤ 1`. -/
-theorem norm_eval_expDerivFactor_le (c : K) {P : K[X]} {B : ℝ}
-    (hP : ∀ i, ‖P.coeff i‖ ≤ B) (m : ℕ) {x : K} (hx : ‖x‖ ≤ 1) :
-    ‖(expDerivFactor c m P).eval x‖ ≤ max 1 ‖c‖ ^ m * B := by
-  simpa using norm_eval_expDerivFactor_le_of_mul_pow_le c one_pos (by simpa using hP) m hx
-
-end ExpDerivFactor
-
 section WeightedCoeff
 
 variable {R : Type*} [SeminormedRing R]
@@ -237,6 +210,26 @@ theorem norm_coeff_taylor_mul_pow_le {p : R[X]} {r : R} {c B : ℝ} (hr : ‖r�
     _ ≤ B := hp (k + n)
 
 end WeightedCoeff
+
+section ExpDerivFactor
+
+variable {K : Type*} [SeminormedCommRing K] [IsUltrametricDist K]
+
+/-- Ultrametric evaluation bound for `expDerivFactor c m P` on the closed ball `‖x‖ ≤ r` (`r > 0`)
+from an `r`-weighted coefficient bound on `P`. -/
+theorem norm_eval_expDerivFactor_le_of_mul_pow_le (c : K) {P : K[X]} {r B : ℝ} (hr : 0 < r)
+    (hP : ∀ i, ‖P.coeff i‖ * r ^ i ≤ B) (m : ℕ) {x : K} (hx : ‖x‖ ≤ r) :
+    ‖(expDerivFactor c m P).eval x‖ ≤ max r⁻¹ ‖c‖ ^ m * B := by
+  simpa [taylor_coeff_zero] using
+    norm_coeff_taylor_mul_pow_le hx (norm_coeff_expDerivFactor_mul_pow_le c hr hP m) 0
+
+/-- Ultrametric evaluation bound for `expDerivFactor c m P` on the closed unit ball `‖x‖ ≤ 1`. -/
+theorem norm_eval_expDerivFactor_le (c : K) {P : K[X]} {B : ℝ}
+    (hP : ∀ i, ‖P.coeff i‖ ≤ B) (m : ℕ) {x : K} (hx : ‖x‖ ≤ 1) :
+    ‖(expDerivFactor c m P).eval x‖ ≤ max 1 ‖c‖ ^ m * B := by
+  simpa using norm_eval_expDerivFactor_le_of_mul_pow_le c one_pos (by simpa using hP) m hx
+
+end ExpDerivFactor
 
 /-- Over an ultrametric seminormed commutative ring with `‖1‖ = 1`, bounds `B i` on the
 `c`-weighted coefficients of a finite family `f i` at `c ≥ 0` multiply to bound the `c`-weighted

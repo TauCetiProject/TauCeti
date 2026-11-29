@@ -57,10 +57,12 @@ ultrametric hypothesis on `A`. The two inverse
 identities evaluate the formal identities `log (exp X) = X` and `exp (log (1 + X)) = 1 + X`
 through `PowerSeries.eq_of_hasSum_of_subst_eq_X`.
 
-The disc is open. At `p = 2` the point `2` has norm `r₀ = 1 / 2`, and the series diverges there.
-Odd primes `p` lie strictly inside their disc (`TauCeti.inv_lt_amiceRadius_zero_iff`). The radius
-of the inverse identity `exp (log y) = y` cannot be enlarged to the disc of convergence of the
-logarithm: at `p = 2`, `y = -1` has `‖y - 1‖ = r₀` and `log (-1) = 0`.
+The disc is open. Over `ℚ_[2]` (or whenever `‖(1 : A)‖ = 1`, and for the scalar series at
+`algebraMap ℚ_[2] A 2`), at `p = 2` the point `2` has norm `r₀ = 1 / 2`, and the series diverges
+there. Over `ℚ_[p]` (and in any seminormed `ℚ_[p]`-algebra with `‖(1 : A)‖ = 1`), odd primes `p`
+lie strictly inside their disc (`TauCeti.inv_lt_amiceRadius_zero_iff`). The radius of the inverse
+identity `exp (log y) = y` cannot be enlarged to the disc of convergence of the logarithm: at
+`p = 2`, `y = -1` has `‖y - 1‖ = r₀` and `log (-1) = 0`.
 
 Over `ℚ_[p]` itself, where nonzero norms are integral powers of `p`, the open disc is the closed
 disc `‖x‖ ≤ p ^ (-i)` of the least depth `i` with `1 < (p - 1) i`
@@ -74,7 +76,7 @@ disc `‖x‖ ≤ p ^ (-i)` of the least depth `i` with `1 < (p - 1) i`
   functional equation for commuting elements, with the commutative forms
   `TauCeti.exp_add_of_norm_lt`, `TauCeti.exp_sum_of_norm_lt`.
 * `TauCeti.exp_nsmul_of_norm_lt`, `TauCeti.exp_zsmul_of_norm_lt`: `exp (n • x) = exp x ^ n`.
-* `TauCeti.norm_exp_of_norm_lt`: `‖exp x‖ = 1`.
+* `TauCeti.norm_exp_of_norm_lt`: `‖exp x‖ = 1` when `‖(1 : A)‖ = 1`.
 * `TauCeti.norm_neg_one_pow_div_natCast_smul_pow_le`: the corresponding bound for the logarithm
   series.
 * `TauCeti.norm_log_of_norm_sub_one_lt`: `‖log y‖ = ‖y - 1‖`.
@@ -228,7 +230,7 @@ private theorem norm_eq_of_hasSum {t : ℕ → A} {s z : A} (hs : HasSum t s) (h
   rw [← sub_add_cancel s z, add_comm, IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm hlt.ne',
     max_eq_left hlt.le]
 
-/-- For `‖x‖ < r₀`, the exponential `exp x` has norm one. -/
+/-- For `‖x‖ < r₀`, the exponential `exp x` has norm one when `‖(1 : A)‖ = 1`. -/
 theorem norm_exp_of_norm_lt [NormOneClass A] {x : A} (hx : ‖x‖ < amiceRadius p 0) :
     ‖exp x‖ = 1 := by
   refine norm_eq_one_of_norm_one_sub_lt_one ?_

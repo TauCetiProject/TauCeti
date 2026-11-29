@@ -12,6 +12,7 @@ public import Mathlib.NumberTheory.Padics.PadicNumbers
 import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.NumberTheory.Padics.Factorial
 import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.RingTheory.MvPowerSeries.Rescale
 import Mathlib.Algebra.Algebra.Rat
 import Mathlib.Analysis.Normed.Algebra.Ultra
 import Mathlib.Analysis.SpecificLimits.Basic
@@ -24,25 +25,28 @@ coefficients of `exp(xX)` satisfy
 
 `‖[Xⁿ] exp(xX)‖ cⁿ ≤ (p ^ (1 / (p - 1)) * ‖x‖ * c)ⁿ`,
 
-which holds for `n = 0` as well when `‖(1 : A)‖ = 1`. Thus `exp(xX)` is restricted on every
-closed disc `‖x‖ * c < p ^ (-1 / (p - 1))` and has a Gauss norm on `‖x‖ * c ≤ p ^ (-1 / (p - 1))`
-without assuming `‖(1 : A)‖ = 1`; the same holds for `exp(xX) - 1`, whose Gauss norm is at most
+which holds for `n = 0` as well when `‖(1 : A)‖ = 1`. Thus `exp(xX)` has a Gauss norm on
+`‖x‖ * c ≤ p ^ (-1 / (p - 1))` without assuming `‖(1 : A)‖ = 1`, and is restricted on every
+closed disc `‖x‖ * c < p ^ (-1 / (p - 1))` whenever `A` is a normed commutative `ℚ_[p]`-algebra
+(with `[Algebra ℚ A]`); the same holds for `exp(xX) - 1`, whose Gauss norm is at most
 `p ^ (1 / (p - 1)) * ‖x‖ * c`.
 
-Over any nontrivial normed commutative `ℚ_[p]`-algebra `A`, `exp X` is restricted at `c ≥ 0` if
-and only if `c < p ^ (-1 / (p - 1))`. Over any normed commutative `ℚ_[p]`-algebra `A` with
-multiplicative norm, `exp(xX)` is restricted at `c ≥ 0` if and only if
-`‖x‖ * c < p ^ (-1 / (p - 1))`, and has a Gauss norm if and only if
+Over any nontrivial normed commutative `ℚ_[p]`-algebra `A` (with `[Algebra ℚ A]`), `exp X` is
+restricted at `c ≥ 0` if and only if `c < p ^ (-1 / (p - 1))`. Over any normed commutative
+`ℚ_[p]`-algebra `A` with `[Algebra ℚ A]` and multiplicative norm, `exp(xX)` is restricted at
+`c ≥ 0` if and only if `‖x‖ * c < p ^ (-1 / (p - 1))`, and has a Gauss norm if and only if
 `‖x‖ * c ≤ p ^ (-1 / (p - 1))`; when `‖(1 : A)‖ = 1`, its Gauss norm is `1` on that closed
 disc (which holds on `‖x‖ * c ≤ p ^ (-1 / (p - 1))` even without multiplicativity). The strict
 radius condition includes the dyadic case: there it reads `‖x‖ * c < 1 / 2`. At the critical
-radius, the weighted coefficients of `exp X` (when `A` is nontrivial), and of `exp(xX)` when the
+radius, the weighted coefficients of `exp X` (when `0 < ‖(1 : A)‖`), and of `exp(xX)` when the
 norm is multiplicative, have constant positive norm in degrees `p ^ k`, proving failure of
 restrictedness; `exp(xX)` and `exp(xX) - 1` nevertheless have a Gauss norm there.
 
 The same bounds hold for a finite combination `∑ aᵢ exp(xᵢX)` of such series, an exponential
-polynomial: it is restricted on every closed disc strictly inside the exponential discs of all
-the `xᵢ`, and its Gauss norm there is at most `max ‖aᵢ‖`, by the ultrametric inequality.
+polynomial: over a normed commutative `ℚ_[p]`-algebra (with `[Algebra ℚ A]`) it is restricted on
+every closed disc strictly inside the exponential discs of all the `xᵢ`, and over any
+ultrametric seminormed commutative `ℚ_[p]`-algebra (with `[Algebra ℚ A]`) its Gauss norm on the
+closed exponential discs is at most `max ‖aᵢ‖`, by the ultrametric inequality.
 
 For `x = log u`, these estimates give discs of radius greater than one for normal series
 interpolating powers of sufficiently deep units. A quantitative Gauss norm, rather than just
@@ -128,7 +132,8 @@ theorem isRestricted_rescale_exp {A : Type*} [NormedCommRing A] [Algebra ℚ A]
   filter_upwards [eventually_ge_atTop 1] with n hn
   exact norm_coeff_rescale_exp_mul_pow_le_of_ne_zero x hc (Nat.one_le_iff_ne_zero.mp hn)
 
-/-- On the closed exponential disc, the weighted coefficients of `exp(xX)` are at most one. -/
+/-- On the closed exponential disc, when `‖(1 : A)‖ = 1`, the weighted coefficients of `exp(xX)`
+are at most one. -/
 theorem norm_coeff_rescale_exp_mul_pow_le_one [NormOneClass A] {x : A} {c : ℝ} (hc : 0 ≤ c)
     (hxc : ‖x‖ * c ≤ (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹)) (n : ℕ) :
     ‖coeff n (rescale x (exp A))‖ * c ^ n ≤ 1 :=
@@ -160,8 +165,9 @@ theorem hasGaussNorm_rescale_exp {x : A} {c : ℝ} (hc : 0 ≤ c)
   · exact ((norm_coeff_rescale_exp_mul_pow_le_of_ne_zero x hc hn).trans
       (pow_le_one₀ (by positivity) (rpow_inv_mul_norm_mul_le_one hxc))).trans (le_max_left _ _)
 
-/-- The Gauss norm of `exp(xX)` is exactly one as long as the coefficient majorant has ratio
-at most one. This bound also applies at the boundary, without asserting restrictedness there. -/
+/-- When `‖(1 : A)‖ = 1`, the Gauss norm of `exp(xX)` is exactly one as long as the coefficient
+majorant has ratio at most one. This bound also applies at the boundary, without asserting
+restrictedness there. -/
 theorem gaussNorm_rescale_exp [NormOneClass A] {x : A} {c : ℝ} (hc : 0 ≤ c)
     (hxc : ‖x‖ * c ≤ (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹)) :
     (rescale x (exp A)).gaussNorm norm c = 1 := by
@@ -187,8 +193,8 @@ theorem gaussNorm_rescale_exp_sub_one_le {x : A} {c : ℝ} (hc : 0 ≤ c)
   exact ciSup_le (norm_coeff_rescale_exp_sub_one_mul_pow_le hc hxc)
 
 /-- Along the degrees `p ^ k`, the weighted coefficients of the exponential at its critical
-radius have constant norm `p ^ (-(p - 1)⁻¹) * ‖(1 : A)‖`. When `A` is nontrivial, this is
-positive and obstructs convergence at the boundary. -/
+radius have constant norm `p ^ (-(p - 1)⁻¹) * ‖(1 : A)‖`. When `0 < ‖(1 : A)‖` (for instance, when
+`A` is a nontrivial normed ring), this is positive and obstructs convergence at the boundary. -/
 theorem norm_coeff_exp_mul_pow_prime_pow (k : ℕ) :
     ‖coeff (p ^ k) (exp A)‖ *
         ((p : ℝ) ^ (-(p - 1 : ℝ)⁻¹)) ^ (p ^ k) =
@@ -239,39 +245,24 @@ section NormMulClass
 
 variable [NormMulClass A]
 
-/-- The exact criterion for a rescaled p-adic exponential to be restricted at a real radius.
-The boundary is excluded for every prime, including `2`. The case `x = 0` is included. -/
+/-- The exact criterion for a rescaled p-adic exponential to be restricted at a real radius over
+a normed commutative `ℚ_[p]`-algebra `A` with `[Algebra ℚ A]` and multiplicative norm. The boundary
+is excluded for every prime, including `2`. The case `x = 0` is included. -/
 theorem isRestricted_rescale_exp_iff {x : A} {c : ℝ} (hc : 0 ≤ c) :
     (rescale x (exp A)).IsRestricted c ↔
       ‖x‖ * c < (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹) := by
-  refine ⟨fun hf ↦ ?_, isRestricted_rescale_exp hc⟩
-  by_contra hlt
-  have hle := not_lt.mp hlt
-  have hρ : 0 < (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹) :=
-    Real.rpow_pos_of_pos (by exact_mod_cast hp.out.pos) _
-  have hne : (1 : A) ≠ 0 := by
-    rintro h
-    have hx0 : x = 0 := by simpa [h] using (mul_one x).symm
-    simp [hx0, hρ.not_ge] at hle
-  have h1 : ‖(1 : A)‖ = 1 :=
-    mul_left_cancel₀ (norm_ne_zero_iff.mpr hne) (by rw [← norm_mul, mul_one, mul_one])
-  have : NormOneClass A := ⟨h1⟩
-  have hbound (k : ℕ) : (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹) ≤
-      ‖coeff (p ^ k) (rescale x (exp A))‖ * c ^ (p ^ k) := by
-    calc
-      _ = (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹) * ‖(1 : A)‖ := by rw [h1, mul_one]
-      _ = ‖coeff (p ^ k) (exp A)‖ *
-          ((p : ℝ) ^ (-(p - 1 : ℝ)⁻¹)) ^ (p ^ k) :=
-        (norm_coeff_exp_mul_pow_prime_pow (A := A) k).symm
-      _ ≤ ‖coeff (p ^ k) (exp A)‖ * (‖x‖ * c) ^ (p ^ k) := by gcongr
-      _ = _ := by simp [coeff_rescale, norm_mul, norm_pow, mul_pow, mul_comm, mul_assoc]
-  have hlim := ((isRestricted_iff' c _).mp hf).comp
-    (tendsto_pow_atTop_atTop_of_one_lt hp.out.one_lt)
-  obtain ⟨k, hk⟩ := (hlim.eventually (gt_mem_nhds hρ)).exists
-  exact (not_lt_of_ge (hbound k)) hk
+  rcases subsingleton_or_nontrivial A with _ | _
+  · have hx0 : ‖x‖ * c < (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹) := by
+      rw [Subsingleton.elim x 0, norm_zero, zero_mul]
+      exact Real.rpow_pos_of_pos (by exact_mod_cast hp.out.pos) _
+    exact iff_of_true (isRestricted_rescale_exp hc hx0) hx0
+  · rw [PowerSeries.IsRestricted, PowerSeries.rescale_eq,
+      MvPowerSeries.isRestricted_rescale_iff (fun _ ↦ x) (fun _ ↦ norm_mul x) (fun _ ↦ rfl)]
+    exact isRestricted_exp_iff (mul_nonneg (norm_nonneg x) hc)
 
-/-- The exact criterion for a rescaled p-adic exponential to have a Gauss norm at a real radius.
-Unlike restrictedness, the boundary is included. The case `x = 0` is included. -/
+/-- The exact criterion for a rescaled p-adic exponential to have a Gauss norm at a real radius
+over a normed commutative `ℚ_[p]`-algebra `A` with `[Algebra ℚ A]` and multiplicative norm. Unlike
+restrictedness, the boundary is included. The case `x = 0` is included. -/
 theorem hasGaussNorm_rescale_exp_iff {x : A} {c : ℝ} (hc : 0 ≤ c) :
     (rescale x (exp A)).HasGaussNorm norm c ↔
       ‖x‖ * c ≤ (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹) := by
@@ -297,29 +288,44 @@ open PowerSeries
 
 namespace TauCeti
 
-variable {p : ℕ} [Fact p.Prime] {K : Type*}
-  [NormedField K] [Algebra ℚ K] [NormedAlgebra ℚ_[p] K] {ι : Type*}
+variable {p : ℕ} [Fact p.Prime] {ι : Type*}
 
-
-/-- An exponential polynomial `∑ aᵢ exp(xᵢX)` is restricted on every closed disc strictly inside
-the p-adic exponential discs of all its frequencies `xᵢ`. -/
-theorem isRestricted_sum_smul_rescale_exp (s : Finset ι) (a x : ι → K) {c : ℝ} (hc : 0 ≤ c)
+/-- An exponential polynomial `∑ aᵢ exp(xᵢX)` over a normed commutative `ℚ_[p]`-algebra with
+`[Algebra ℚ K]` is restricted on every closed disc strictly inside the p-adic exponential discs of
+all its frequencies `xᵢ`. -/
+theorem isRestricted_sum_smul_rescale_exp {K : Type*} [NormedCommRing K] [Algebra ℚ K]
+    [NormedAlgebra ℚ_[p] K] (s : Finset ι) (a x : ι → K) {c : ℝ} (hc : 0 ≤ c)
     (hxc : ∀ i ∈ s, ‖x i‖ * c < (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹)) :
     (∑ i ∈ s, a i • rescale (x i) (exp K)).IsRestricted c :=
   MvPowerSeries.IsRestricted.sum fun i hi ↦ (isRestricted_rescale_exp hc (hxc i hi)).smul (a i)
 
+section GaussNormSum
+
+variable {K : Type*} [SeminormedCommRing K] [IsUltrametricDist K] [Algebra ℚ K]
+  [NormedAlgebra ℚ_[p] K]
+
 /-- A common coefficient bound for an exponential polynomial on the closed exponential discs. -/
-private theorem norm_coeff_sum_smul_rescale_exp_mul_pow_le (s : Finset ι) (a x : ι → K)
-    {c A : ℝ} (hc : 0 ≤ c)
-    (hxc : ∀ i ∈ s, ‖x i‖ * c ≤ (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹)) (hA : 0 ≤ A)
+private theorem norm_coeff_sum_smul_rescale_exp_mul_pow_le (s : Finset ι) (a x : ι → K) {c A : ℝ}
+    (hc : 0 ≤ c) (hxc : ∀ i ∈ s, ‖x i‖ * c ≤ (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹)) (hA : 0 ≤ A)
     (ha : ∀ i ∈ s, ‖a i‖ ≤ A) (n : ℕ) :
     ‖coeff n (∑ i ∈ s, a i • rescale (x i) (exp K))‖ * c ^ n ≤ A := by
-  have : IsUltrametricDist K := .of_normedAlgebra ℚ_[p]
   refine PowerSeries.norm_coeff_sum_mul_pow_le s _ n hA fun i hi ↦ ?_
-  simp only [coeff_smul, smul_eq_mul, norm_mul, mul_assoc]
-  exact (mul_le_mul (ha i hi)
-    (PowerSeries.norm_coeff_rescale_exp_mul_pow_le_one hc (hxc i hi) n)
-    (by positivity) hA).trans_eq (mul_one A)
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp only [coeff_zero_eq_constantCoeff, map_smul, constantCoeff_rescale, constantCoeff_exp,
+      smul_eq_mul, mul_one, pow_zero]
+    exact ha i hi
+  · simp only [coeff_smul, smul_eq_mul]
+    calc
+      ‖a i * coeff n (rescale (x i) (exp K))‖ * c ^ n
+          ≤ ‖a i‖ * (‖coeff n (rescale (x i) (exp K))‖ * c ^ n) := by
+            rw [← mul_assoc]
+            exact mul_le_mul_of_nonneg_right (norm_mul_le _ _) (pow_nonneg hc n)
+      _ ≤ A * ((p : ℝ) ^ ((p - 1 : ℝ)⁻¹) * ‖x i‖ * c) ^ n :=
+            mul_le_mul (ha i hi) (PowerSeries.norm_coeff_rescale_exp_mul_pow_le_of_ne_zero
+              (x i) hc hn) (by positivity) hA
+      _ ≤ A * 1 := mul_le_mul_of_nonneg_left
+            (pow_le_one₀ (by positivity) (rpow_inv_mul_norm_mul_le_one (hxc i hi))) hA
+      _ = A := mul_one A
 
 /-- On a closed disc inside the p-adic exponential discs of all its frequencies `xᵢ`, the Gauss
 norm of an exponential polynomial `∑ aᵢ exp(xᵢX)` is at most any common bound `A` for the
@@ -340,5 +346,7 @@ theorem hasGaussNorm_sum_smul_rescale_exp (s : Finset ι) (a x : ι → K) {c : 
     (norm_coeff_sum_smul_rescale_exp_mul_pow_le s a x hc hxc
       (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)
       (fun _ hi ↦ Finset.single_le_sum (fun _ _ ↦ norm_nonneg _) hi))⟩
+
+end GaussNormSum
 
 end TauCeti

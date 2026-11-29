@@ -535,6 +535,14 @@ theorem evalAt_sum_of_summable_norm {ι : Type*} (s : Finset ι) {f : ι → R�
     (∑ i ∈ s, f i).evalAt b = ∑ i ∈ s, (f i).evalAt b :=
   evalAt_sum_of_summable s fun i hi ↦ (hf i hi).of_norm
 
+private theorem coeff_mul_smul_pow {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    (f g : R⟦X⟧) (b : A) (n : ℕ) :
+    coeff n (f * g) • b ^ n =
+      ∑ p ∈ Finset.antidiagonal n, (coeff p.1 f • b ^ p.1) * (coeff p.2 g • b ^ p.2) := by
+  rw [coeff_mul, Finset.sum_smul]
+  refine Finset.sum_congr rfl fun p hp ↦ ?_
+  rw [← Finset.mem_antidiagonal.mp hp, pow_add, smul_mul_smul_comm]
+
 /-- The Cauchy product of two series whose terms at `b` are absolutely summable has terms summing
 to `f.evalAt b * g.evalAt b`. -/
 theorem hasSum_evalAt_mul_of_summable_norm (hf : Summable fun n ↦ ‖coeff n f • b ^ n‖)
@@ -543,9 +551,7 @@ theorem hasSum_evalAt_mul_of_summable_norm (hf : Summable fun n ↦ ‖coeff n f
   rw [evalAt_def, evalAt_def]
   refine (hasSum_sum_range_mul_of_summable_norm hf hg).congr_fun fun n ↦ ?_
   rw [← Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-    (fun k l ↦ (coeff k f • b ^ k) * (coeff l g • b ^ l)), coeff_mul, Finset.sum_smul]
-  refine Finset.sum_congr rfl fun p hp ↦ ?_
-  rw [← Finset.mem_antidiagonal.mp hp, pow_add, smul_mul_smul_comm]
+    (fun k l ↦ (coeff k f • b ^ k) * (coeff l g • b ^ l)), coeff_mul_smul_pow]
 
 /-- Evaluation at `b` is multiplicative on series whose terms at `b` are absolutely summable: this
 is the Cauchy product formula for absolutely convergent series. -/
@@ -631,10 +637,7 @@ theorem IsRestricted.evalAt_mul (hf : f.IsRestricted c) (hg : g.IsRestricted c) 
     (hf.hasSum_evalAt hb).summable.tsum_mul_tsum_eq_tsum_sum_antidiagonal
       (hg.hasSum_evalAt hb).summable (NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero
         (tendsto_mul_cofinite_nhds_zero (hf.tendsto_smul_pow hb) (hg.tendsto_smul_pow hb)))]
-  refine tsum_congr fun n ↦ ?_
-  rw [coeff_mul, Finset.sum_smul]
-  refine Finset.sum_congr rfl fun p hp ↦ ?_
-  rw [← Finset.mem_antidiagonal.mp hp, pow_add, smul_mul_smul_comm]
+  exact tsum_congr fun n ↦ coeff_mul_smul_pow f g b n
 
 variable [IsUltrametricDist R]
 

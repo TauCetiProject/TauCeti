@@ -49,9 +49,13 @@ On the open disc `{x | ‖x‖ < amiceRadius p 0}`:
 Outside the open disc (`amiceRadius p 0 ≤ ‖x‖`) in a normed division algebra `D` over `ℚ_[p]`,
 the subsequence `n = p ^ k` keeps norm at least `amiceRadius p 0`, so `∑ x ^ n / n!` diverges
 (`TauCeti.PadicExp.not_summable_pow_div_factorial_of_le_norm`) and `NormedSpace.exp x = 0`
-(`TauCeti.PadicExp.exp_eq_zero_of_le_norm`, in particular `NormedSpace.exp (1 : D) = 0` in
-`TauCeti.PadicExp.exp_one_eq_zero`, and divergence at `x = 2` for `p = 2` in
-`TauCeti.PadicExp.not_summable_two_pow_div_factorial`). For odd primes `p ≠ 2`, by contrast,
+(`TauCeti.PadicExp.exp_eq_zero_of_le_norm`). For scalar points `algebraMap ℚ_[p] A t` with
+`amiceRadius p 0 ≤ ‖t‖`, this holds in any nontrivial normed algebra `A` over `ℚ_[p]`
+(`TauCeti.PadicExp.not_summable_expSeries_algebraMap_of_le_norm`,
+`TauCeti.PadicExp.exp_algebraMap_eq_zero_of_le_norm`, in particular `NormedSpace.exp (1 : A) = 0`
+in `TauCeti.PadicExp.exp_one_eq_zero`), and divergence of `∑ 2 ^ n / n!` at `p = 2` holds in any
+normed division algebra over `ℚ_[2]` (`TauCeti.PadicExp.not_summable_two_pow_div_factorial`). For
+odd primes `p ≠ 2`, by contrast,
 `‖p‖ = p ^ (-1) < amiceRadius p 0` lies strictly inside the disc in any seminormed
 `ℚ_[p]`-algebra with `‖1‖ = 1` (`TauCeti.PadicExp.norm_natCast_prime_lt`).
 
@@ -70,9 +74,13 @@ the subsequence `n = p ^ k` keeps norm at least `amiceRadius p 0`, so `∑ x ^ n
   quadratic remainder and full isometry properties on the disc of convergence.
 * `TauCeti.PadicExp.norm_natCast_prime_lt`,
   `TauCeti.PadicExp.not_summable_pow_div_factorial_of_le_norm`,
-  `TauCeti.PadicExp.exp_eq_zero_of_le_norm`, `TauCeti.PadicExp.exp_one_eq_zero`,
-  `TauCeti.PadicExp.not_summable_two_pow_div_factorial`: `p` lies in the open disc for `p ≠ 2`,
-  while the series diverges (so `NormedSpace.exp` vanishes) whenever `amiceRadius p 0 ≤ ‖x‖`.
+  `TauCeti.PadicExp.exp_eq_zero_of_le_norm`,
+  `TauCeti.PadicExp.not_summable_expSeries_algebraMap_of_le_norm`,
+  `TauCeti.PadicExp.exp_algebraMap_eq_zero_of_le_norm`, `TauCeti.PadicExp.exp_one_eq_zero`,
+  `TauCeti.PadicExp.not_summable_two_pow_div_factorial`: `p` lies in the open disc for `p ≠ 2`
+  when `‖1‖ = 1`, while in a normed division algebra over `ℚ_[p]` the series diverges (so
+  `NormedSpace.exp` vanishes) whenever `amiceRadius p 0 ≤ ‖x‖`, and at scalar points
+  `algebraMap ℚ_[p] A t` with `amiceRadius p 0 ≤ ‖t‖` in any nontrivial normed `ℚ_[p]`-algebra.
 
 ## References
 
@@ -89,15 +97,26 @@ open scoped Nat NNReal Topology
 
 namespace TauCeti.PadicExp
 
+private theorem not_tendsto_norm_inv_factorial_mul_pow_zero {p : ℕ} [hp : Fact p.Prime] {r : ℝ}
+    (hr : amiceRadius p 0 ≤ r)
+    (ht : Filter.Tendsto (fun n : ℕ ↦ ‖(n ! : ℚ_[p])⁻¹‖ * r ^ n) Filter.atTop (𝓝 0)) :
+    False := by
+  have hρ_pos : 0 < amiceRadius p 0 := amiceRadius_pos 0
+  have hge : ∀ k : ℕ, amiceRadius p 0 ≤ ‖(((p ^ k)! : ℕ) : ℚ_[p])⁻¹‖ * r ^ (p ^ k) := fun k ↦ by
+    rw [amiceRadius_zero]
+    exact le_norm_inv_factorial_pow_prime_mul_pow ((amiceRadius_zero p).symm.trans_le hr) k
+  exact not_le_of_gt hρ_pos
+    (ge_of_tendsto' (ht.comp (tendsto_pow_atTop_atTop_of_one_lt hp.out.one_lt)) hge)
+
 section Radius
 
 variable {p : ℕ} [hp : Fact p.Prime]
 
-/-- In a normed algebra `A` over a nontrivially normed `ℚ_[p]`-algebra field `K`, the weighted
-terms of `NormedSpace.expSeries K A` at radius `r ≤ amiceRadius p 0` are bounded by
+/-- In a seminormed algebra `A` over a nontrivially normed `ℚ_[p]`-algebra field `K`, the
+weighted terms of `NormedSpace.expSeries K A` at radius `r ≤ amiceRadius p 0` are bounded by
 `max 1 ‖(1 : A)‖`. -/
 theorem norm_expSeries_mul_pow_le {K A : Type*} [NontriviallyNormedField K] [NormedAlgebra ℚ_[p] K]
-    [NormedRing A] [NormedAlgebra K A] {r : ℝ} (hr0 : 0 ≤ r)
+    [SeminormedRing A] [NormedAlgebra K A] {r : ℝ} (hr0 : 0 ≤ r)
     (hr : r ≤ amiceRadius p 0) (n : ℕ) :
     ‖NormedSpace.expSeries K A n‖ * r ^ n ≤ max 1 ‖(1 : A)‖ := by
   rw [NormedSpace.expSeries_eq_ofScalars, FormalMultilinearSeries.ofScalars_norm_eq_mul,
@@ -132,16 +151,11 @@ theorem radius_expSeries_le_of_normOneClass {K A : Type*} [NontriviallyNormedFie
   have hρr' : amiceRadius p 0 < (r : ℝ) := by
     simpa using (ENNReal.ofReal_lt_iff_lt_toReal hρ_pos.le ENNReal.coe_ne_top).mp hρr
   have hsum := (NormedSpace.expSeries K A).summable_norm_mul_pow hr_rad
-  have ht : Filter.Tendsto
-      (fun k : ℕ ↦ ‖NormedSpace.expSeries K A (p ^ k)‖ * (r : ℝ) ^ (p ^ k))
-      Filter.atTop (𝓝 0) :=
-    hsum.tendsto_atTop_zero.comp (tendsto_pow_atTop_atTop_of_one_lt hp.out.one_lt)
-  have hge : ∀ k : ℕ, amiceRadius p 0 ≤
-      ‖NormedSpace.expSeries K A (p ^ k)‖ * (r : ℝ) ^ (p ^ k) := fun k ↦ by
-    rw [NormedSpace.expSeries_eq_ofScalars, FormalMultilinearSeries.ofScalars_norm_eq_mul,
-      ContinuousMultilinearMap.norm_mkPiAlgebraFin, mul_one, amiceRadius_zero]
-    exact le_norm_inv_factorial_pow_prime_mul_pow ((amiceRadius_zero p).symm.trans_le hρr'.le) k
-  exact not_le_of_gt hρ_pos (ge_of_tendsto' ht hge)
+  refine not_tendsto_norm_inv_factorial_mul_pow_zero hρr'.le
+    (hsum.tendsto_atTop_zero.congr fun n ↦ ?_)
+  rw [NormedSpace.expSeries_eq_ofScalars, FormalMultilinearSeries.ofScalars_norm_eq_mul,
+    ContinuousMultilinearMap.norm_mkPiAlgebraFin, mul_one,
+    ← map_natCast (algebraMap ℚ_[p] K), ← map_inv₀ (algebraMap ℚ_[p] K), norm_algebraMap']
 
 /-- **Exact radius of the `p`-adic exponential series in a normed algebra.** For any nontrivially
 normed field `K` over `ℚ_[p]` and normed `K`-algebra `A` with `‖(1 : A)‖ = 1`,
@@ -336,19 +350,14 @@ theorem not_summable_pow_div_factorial_of_le_norm {p : ℕ} [hp : Fact p.Prime] 
     (hx : amiceRadius p 0 ≤ ‖x‖) :
     ¬ Summable fun n : ℕ ↦ x ^ n / (n ! : D) := by
   intro h
-  have hρ_pos : 0 < amiceRadius p 0 := amiceRadius_pos 0
-  have ht : Filter.Tendsto (fun k : ℕ ↦ ‖x ^ (p ^ k) / (((p ^ k)! : ℕ) : D)‖)
-      Filter.atTop (𝓝 0) := by
-    simpa only [Function.comp_def, norm_zero] using
-      h.tendsto_atTop_zero.norm.comp (tendsto_pow_atTop_atTop_of_one_lt hp.out.one_lt)
-  have hge : ∀ k : ℕ, amiceRadius p 0 ≤
-      ‖x ^ (p ^ k) / (((p ^ k)! : ℕ) : D)‖ := fun k ↦ by
-    rw [div_eq_mul_inv, norm_mul, norm_pow, mul_comm, amiceRadius_zero]
-    exact le_norm_inv_factorial_pow_prime_mul_pow ((amiceRadius_zero p).symm.trans_le hx) k
-  exact not_le_of_gt hρ_pos (ge_of_tendsto' ht hge)
+  have hlim : Filter.Tendsto (fun n : ℕ ↦ ‖x ^ n / (n ! : D)‖) Filter.atTop (𝓝 0) := by
+    simpa only [norm_zero] using h.tendsto_atTop_zero.norm
+  refine not_tendsto_norm_inv_factorial_mul_pow_zero hx (hlim.congr fun n ↦ ?_)
+  rw [div_eq_mul_inv, norm_mul, norm_pow, mul_comm, ← map_natCast (algebraMap ℚ_[p] D),
+    ← map_inv₀ (algebraMap ℚ_[p] D), norm_algebraMap']
 
-/-- Outside the open disc (`amiceRadius p 0 ≤ ‖x‖`), `NormedSpace.exp x = 0` by `tsum`
-junk-value convention, since the defining series diverges. -/
+/-- Outside the open disc (`amiceRadius p 0 ≤ ‖x‖`) in a normed division algebra `D` over `ℚ_[p]`,
+`NormedSpace.exp x = 0` by `tsum` junk-value convention, since the defining series diverges. -/
 theorem exp_eq_zero_of_le_norm {p : ℕ} [hp : Fact p.Prime] {D : Type*}
     [NormedDivisionRing D] [NormedAlgebra ℚ_[p] D] {x : D}
     (hx : amiceRadius p 0 ≤ ‖x‖) :
@@ -357,23 +366,50 @@ theorem exp_eq_zero_of_le_norm {p : ℕ} [hp : Fact p.Prime] {D : Type*}
   rw [NormedSpace.exp_eq_tsum_div]
   exact tsum_eq_zero_of_not_summable (not_summable_pow_div_factorial_of_le_norm hx)
 
-/-- In any normed division algebra `D` over `ℚ_[p]`, `NormedSpace.exp (1 : D) = 0`, since
-`‖(1 : D)‖ = 1 ≥ amiceRadius p 0` lies outside the open disc of convergence. -/
-theorem exp_one_eq_zero (p : ℕ) [hp : Fact p.Prime] {D : Type*} [NormedDivisionRing D]
-    [NormedAlgebra ℚ_[p] D] : NormedSpace.exp (1 : D) = 0 := by
-  refine exp_eq_zero_of_le_norm (p := p) ?_
-  rw [norm_one]
-  exact (amiceRadius_lt_one 0).le
+/-- Whenever `t : ℚ_[p]` satisfies `amiceRadius p 0 ≤ ‖t‖` in a nontrivial normed `ℚ_[p]`-algebra
+`A`, the scalar-action exponential series at `algebraMap ℚ_[p] A t` diverges. -/
+theorem not_summable_expSeries_algebraMap_of_le_norm {p : ℕ} [hp : Fact p.Prime] {A : Type*}
+    [NormedRing A] [Nontrivial A] [NormedAlgebra ℚ_[p] A] {t : ℚ_[p]}
+    (ht : amiceRadius p 0 ≤ ‖t‖) :
+    ¬ Summable fun n : ℕ ↦ (n !⁻¹ : ℚ_[p]) • (algebraMap ℚ_[p] A t) ^ n := by
+  intro h
+  have h1 : 0 < ‖(1 : A)‖ := norm_pos_iff.mpr one_ne_zero
+  have hlim : Filter.Tendsto
+      (fun n : ℕ ↦ ‖(n !⁻¹ : ℚ_[p]) • (algebraMap ℚ_[p] A t) ^ n‖ / ‖(1 : A)‖)
+      Filter.atTop (𝓝 0) := by
+    simpa only [norm_zero, zero_div] using h.tendsto_atTop_zero.norm.div_const ‖(1 : A)‖
+  refine not_tendsto_norm_inv_factorial_mul_pow_zero ht (hlim.congr fun n ↦ ?_)
+  rw [← map_pow, Algebra.smul_def, ← map_mul, Algebra.algebraMap_eq_smul_one, norm_smul,
+    mul_div_cancel_right₀ _ h1.ne', norm_mul, norm_pow]
 
-/-- At `p = 2`, the boundary point `x = 2` has `‖(2 : D)‖ = 1 / 2 = amiceRadius 2 0`, so the
-exponential series `∑ 2 ^ n / n!` diverges. -/
+/-- Outside the open disc (`amiceRadius p 0 ≤ ‖t‖`), `NormedSpace.exp (algebraMap ℚ_[p] A t) = 0`
+in any nontrivial normed `ℚ_[p]`-algebra `A`, by `tsum` junk-value convention. -/
+theorem exp_algebraMap_eq_zero_of_le_norm {p : ℕ} [hp : Fact p.Prime] {A : Type*}
+    [NormedRing A] [Nontrivial A] [NormedAlgebra ℚ_[p] A] {t : ℚ_[p]}
+    (ht : amiceRadius p 0 ≤ ‖t‖) :
+    NormedSpace.exp (algebraMap ℚ_[p] A t) = 0 := by
+  rw [NormedSpace.exp_eq_tsum ℚ_[p]]
+  exact tsum_eq_zero_of_not_summable (not_summable_expSeries_algebraMap_of_le_norm ht)
+
+/-- In any nontrivial normed algebra `A` over `ℚ_[p]`, `NormedSpace.exp (1 : A) = 0`, since
+`(1 : A) = algebraMap ℚ_[p] A 1` lies outside the open disc of convergence. -/
+theorem exp_one_eq_zero (p : ℕ) [hp : Fact p.Prime] {A : Type*} [NormedRing A] [Nontrivial A]
+    [NormedAlgebra ℚ_[p] A] : NormedSpace.exp (1 : A) = 0 := by
+  simpa using exp_algebraMap_eq_zero_of_le_norm (p := p) (A := A) (t := 1)
+    (by simpa using (amiceRadius_lt_one (p := p) 0).le)
+
+/-- At `p = 2`, in any normed division algebra `D` over `ℚ_[2]`, the boundary point `x = 2` has
+scalar norm `1 / 2 = amiceRadius 2 0`, so the exponential series `∑ 2 ^ n / n!` diverges. -/
 theorem not_summable_two_pow_div_factorial {D : Type*} [NormedDivisionRing D]
     [NormedAlgebra ℚ_[2] D] :
     ¬ Summable fun n : ℕ ↦ (2 : D) ^ n / (n ! : D) := by
-  refine not_summable_pow_div_factorial_of_le_norm (p := 2) ?_
-  rw [← Nat.cast_two (R := D), TauCeti.norm_natCast_p (p := 2),
-    ← amiceRadius_zero_pow_sub_one (p := 2)]
-  norm_num
+  have ht : amiceRadius 2 0 ≤ ‖(2 : ℚ_[2])‖ := by
+    have h2 : ‖(2 : ℚ_[2])‖ = 2⁻¹ := by simpa using Padic.norm_p (p := 2)
+    rw [h2, amiceRadius_zero]
+    norm_num
+  have h := not_summable_expSeries_algebraMap_of_le_norm (p := 2) (A := D) ht
+  simpa only [← NormedSpace.expSeries_apply_eq, NormedSpace.expSeries_apply_eq_div,
+    map_ofNat] using h
 
 end Divergence
 
