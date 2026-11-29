@@ -39,7 +39,8 @@ theorem eLpNorm_heatKernel_convolution_le {t : ℝ} (ht : 0 < t) {p q : ℝ≥0�
     eLpNorm (heatKernel t ⋆ f) q volume ≤
       ENNReal.ofReal ((4 * π * t) ^ (-(Module.finrank ℝ E : ℝ) / 2 *
         (1 / p.toReal - 1 / q.toReal))) * eLpNorm f p volume := by
-  obtain ⟨r, hr, hrp, he⟩ := ENNReal.exists_inv_add_inv_eq_one_add_inv hp hpq
+  obtain ⟨hr, hrp, he⟩ := ENNReal.inv_one_add_inv_sub_inv_spec hp hpq
+  set r : ℝ≥0∞ := (1 + q⁻¹ - p⁻¹)⁻¹
   have h := eLpNorm_convolution_le_of_inv_add_inv_eq (.lsmul ℝ ℝ) hr hp hrp
     ((contDiff_heatKernel (k := ⊤) t).continuous.aestronglyMeasurable) hf
   grw [ContinuousLinearMap.opENorm_lsmul_le, one_mul, eLpNorm_heatKernel_le ht hr] at h

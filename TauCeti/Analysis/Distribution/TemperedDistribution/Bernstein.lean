@@ -151,7 +151,8 @@ theorem exists_eq_and_norm_le_of_isVanishingOn_fourier {p q : ℝ≥0∞} [hp : 
       ∃ g : Lp F q (volume : Measure E), (f : 𝓢'(E, F)) = g ∧
         ‖g‖ ≤ C * R ^ ((finrank ℝ E : ℝ) * (p.toReal⁻¹ - q.toReal⁻¹)) * ‖f‖ := by
   -- The exponent `r` of Young's inequality, with `1/p + 1/r = 1 + 1/q`.
-  obtain ⟨r, hr, hrpq, he⟩ := ENNReal.exists_inv_add_inv_eq_one_add_inv hp.out hpq
+  obtain ⟨hr, hrpq, he⟩ := ENNReal.inv_one_add_inv_sub_inv_spec hp.out hpq
+  set r : ℝ≥0∞ := (1 + q⁻¹ - p⁻¹)⁻¹
   have hpqr : p⁻¹ + r⁻¹ = 1 + q⁻¹ := by rw [add_comm, hrpq]
   have hrexp : (finrank ℝ E : ℝ) - finrank ℝ E / r.toReal =
       finrank ℝ E * (p.toReal⁻¹ - q.toReal⁻¹) := by

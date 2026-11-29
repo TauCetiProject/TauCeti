@@ -462,7 +462,8 @@ theorem exists_eLpNorm_le_of_mFourierCoeff_eq_zero_of_lt_norm :
   refine ⟨max 1 (∫ y, ‖𝓕⁻ (cutoffSymbol (d := d)) y‖) * 7 ^ Fintype.card d, by positivity, ?_⟩
   intro E _ _ _ p q hp hpq R hR f hf hspec
   -- The exponent `r` of Young's inequality, with `1/r + 1/p = 1 + 1/q`.
-  obtain ⟨r, hr, hrpq, hrexp⟩ := ENNReal.exists_inv_add_inv_eq_one_add_inv hp hpq
+  obtain ⟨hr, hrpq, hrexp⟩ := ENNReal.inv_one_add_inv_sub_inv_spec hp hpq
+  set r : ℝ≥0∞ := (1 + q⁻¹ - p⁻¹)⁻¹
   have hR0 : 0 < R := one_pos.trans_le hR
   set K := cutoffKernel (d := d) R
   have hK : Continuous K := continuous_cutoffKernel R
