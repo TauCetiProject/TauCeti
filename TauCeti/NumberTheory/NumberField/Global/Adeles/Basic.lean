@@ -169,6 +169,23 @@ noncomputable def InfiniteAdeleRing.continuousAddEquivMixedSpace :
     simpa only [InfiniteAdeleRing.homeomorphMixedSpace_apply] using
       (InfiniteAdeleRing.ringEquiv_mixedSpace K).map_add x y
 
+/-- The continuous additive equivalence agrees with the standard ring equivalence. -/
+@[simp]
+theorem InfiniteAdeleRing.continuousAddEquivMixedSpace_apply (x : InfiniteAdeleRing K) :
+    InfiniteAdeleRing.continuousAddEquivMixedSpace K x =
+      InfiniteAdeleRing.ringEquiv_mixedSpace K x := by
+  unfold InfiniteAdeleRing.continuousAddEquivMixedSpace
+  exact InfiniteAdeleRing.homeomorphMixedSpace_apply K x
+
+/-- The inverse continuous additive equivalence agrees with the inverse ring equivalence. -/
+@[simp]
+theorem InfiniteAdeleRing.continuousAddEquivMixedSpace_symm_apply
+    (x : mixedEmbedding.mixedSpace K) :
+    (InfiniteAdeleRing.continuousAddEquivMixedSpace K).symm x =
+      (InfiniteAdeleRing.ringEquiv_mixedSpace K).symm x := by
+  unfold InfiniteAdeleRing.continuousAddEquivMixedSpace
+  exact InfiniteAdeleRing.homeomorphMixedSpace_symm_apply K x
+
 /-- The standard ring equivalence from the infinite adele ring to the Minkowski mixed space is
 continuous. -/
 @[continuity, fun_prop]
