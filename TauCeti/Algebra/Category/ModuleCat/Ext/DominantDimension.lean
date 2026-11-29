@@ -84,17 +84,18 @@ private theorem exists_mono_projective_injective_of_hom [IsArtinianRing A]
     (IsProjective.iff_projective (R := A) _).mp inferInstance,
     Module.injective_object_of_injective_module _ _⟩
 
-/-- **Dominant dimension at least `n` forces Ext vanishing below `n`.** Over any ring, if a
-finitely generated module `M` has dominant dimension at least `n`, then `Extⁱ(T, M) = 0` for every
-`i < n` and every module `T` with zero regular-module dual. -/
+/-- **Dominant dimension at least `n` forces Ext vanishing below `n`.** Over any ring, if a module
+`M` has dominant dimension at least `n`, then `Extⁱ(T, M) = 0` for every `i < n` and every module
+`T` with zero regular-module dual. -/
 theorem subsingleton_ext_of_natCast_le_dominantDimension [Small.{v} A] (M : ModuleCat.{v} A)
-    [Module.Finite A M] {n : ℕ} (h : (n : ℕ∞) ≤ dominantDimension M) (T : ModuleCat.{v} A)
+    {n : ℕ} (h : (n : ℕ∞) ≤ dominantDimension M) (T : ModuleCat.{v} A)
     (hT : Subsingleton (T →ₗ[A] A)) : ∀ i < n, Subsingleton (Ext T M i) := by
-  rw [natCast_le_dominantDimension_iff_of_finite] at h
+  rw [CategoryTheory.natCast_le_dominantDimension_iff,
+    hasProjectiveInjectiveCoresolution_iff_isSyzygy] at h
   induction n generalizing M with
   | zero => exact fun i hi ↦ absurd hi (Nat.not_lt_zero i)
   | succ n ih =>
-    obtain ⟨I, f, hf, ⟨hfin, hP, hI⟩, hc⟩ := ObjectProperty.isSyzygy_succ_iff_exists_mono.mp h
+    obtain ⟨I, f, hf, ⟨hP, hI⟩, hc⟩ := ObjectProperty.isSyzygy_succ_iff_exists_mono.mp h
     rintro (i | i) hi
     · have := subsingleton_ext_of_projective_of_injective (I := I) hT 0
       exact ⟨fun x y ↦ Ext.postcomp_mk₀_injective_of_mono T f (Subsingleton.elim _ _)⟩
