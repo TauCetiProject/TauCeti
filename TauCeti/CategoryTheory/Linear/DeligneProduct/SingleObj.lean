@@ -61,7 +61,8 @@ noncomputable def singleObjEquiv :
       map {X Y} f := homEquiv X Y f
       map_id X := by
         rw [singleObj_homEquiv_id, SingleObj.id_as_one]
-      map_comp f g := singleObj_homEquiv_comp f g }
+      map_comp f g := by
+        rw [SingleObj.comp_as_mul, singleObj_homEquiv_comp] }
   inverse :=
     { obj _ := ⟨SingleObj.star A, SingleObj.star B⟩
       map f := (homEquiv _ _).symm f
@@ -72,14 +73,26 @@ noncomputable def singleObjEquiv :
         apply (homEquiv _ _).injective
         rw [singleObj_homEquiv_comp]
         simp only [LinearEquiv.apply_symm_apply, SingleObj.comp_as_mul] }
-  unitIso := NatIso.ofComponents (fun X ↦ Iso.refl X) fun {X Y} f ↦ by
-    -- Align the object indices so the inverse law sees the same `homEquiv X Y` in both maps.
-    change f ≫ 𝟙 Y = 𝟙 X ≫ (homEquiv X Y).symm (homEquiv X Y f)
+  unitIso := by
+    let P : LinearTensor R (SingleObj A) (SingleObj B) := ⟨SingleObj.star A, SingleObj.star B⟩
+    have hP (X : LinearTensor R (SingleObj A) (SingleObj B)) : X = P := by
+      rcases X with ⟨x, y⟩
+      exact congrArg₂ LinearTensor.mk (Subsingleton.elim x _) (Subsingleton.elim y _)
+    refine NatIso.ofComponents (fun X ↦ eqToIso (hP X)) ?_
+    intro X Y f
+    obtain rfl := hP X
+    obtain rfl := hP Y
+    simp only [eqToIso.hom, eqToHom_refl]
+    -- Display the composite map so the linear equivalence inverse law applies.
+    change f ≫ 𝟙 P = 𝟙 P ≫ (homEquiv P P).symm (homEquiv P P f)
     simp only [Category.comp_id, Category.id_comp, LinearEquiv.symm_apply_apply]
-  counitIso := NatIso.ofComponents (fun X ↦ Iso.refl X) fun {X Y} f ↦ by
+  counitIso := NatIso.ofComponents (fun X ↦ eqToIso (Subsingleton.elim _ X)) fun {X Y} f ↦ by
+    obtain rfl : X = SingleObj.star (A ⊗[R] B) := Subsingleton.elim _ _
+    obtain rfl : Y = SingleObj.star (A ⊗[R] B) := Subsingleton.elim _ _
+    simp only [eqToIso.hom, eqToHom_refl]
     let P : LinearTensor R (SingleObj A) (SingleObj B) := ⟨SingleObj.star A, SingleObj.star B⟩
     -- Reduce the composite map so the inverse law sees both applications at `P`.
-    change homEquiv P P ((homEquiv P P).symm f) ≫ 𝟙 Y = 𝟙 X ≫ f
+    change homEquiv P P ((homEquiv P P).symm f) ≫ 𝟙 _ = 𝟙 _ ≫ f
     simp only [Category.comp_id, Category.id_comp, LinearEquiv.apply_symm_apply]
 
 /-- The forward comparison sends every object to the unique object of the tensor product algebra. -/
