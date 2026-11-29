@@ -234,7 +234,6 @@ theorem markoffHurwitzMove_apply_self_fin_three (a : R) (i : Fin 3) (x : Fin 3 �
 
 /-- At coefficient one, a three-variable Vieta move updates the chosen coordinate by the
 product of the other two coordinates minus its original value. -/
-@[simp]
 theorem markoffHurwitzMove_one_fin_three (i : Fin 3) (x : Fin 3 → R) :
     markoffHurwitzMove 1 i x =
       Function.update x i (x (i + 1) * x (i + 2) - x i) := by
@@ -244,7 +243,6 @@ theorem markoffHurwitzMove_one_fin_three (i : Fin 3) (x : Fin 3 → R) :
   · simp [h]
 
 /-- At coefficient three, the three-variable Vieta moves are the classical Markoff moves. -/
-@[simp]
 theorem markoffHurwitzMove_three (i : Fin 3) (x : Fin 3 → R) :
     markoffHurwitzMove 3 i x = markoffVieta i x := by
   ext j
