@@ -96,12 +96,11 @@ theorem exists_recoloring_abs_card_filter_sub_mul_card_lt {ι κ : Type*}
   -- Empirical law `q` of `x₀` on `Ω` and its maximal-coupling transition kernel `M` to `p`.
   let q : κ → ℝ := fun c ↦ (#{e ∈ Ω | x₀ e = c} : ℝ) / #Ω
   have hqΩ (c : κ) : q c * #Ω = #{e ∈ Ω | x₀ e = c} := div_mul_cancel₀ _ hN.ne'
-  have hq0 (c : κ) : 0 ≤ q c := div_nonneg (Nat.cast_nonneg _) hN.le
   have hq1 : ∑ c, q c = 1 := by
     dsimp only [q]
     rw [← sum_div, ← Nat.cast_sum,
       ← card_eq_sum_card_fiberwise (f := x₀) (t := univ) fun _ _ ↦ mem_univ _, div_self hN.ne']
-  obtain ⟨M, hM0, hM1, hMmarg, -, hMtv⟩ := exists_transition_coupling hq0 hq1 hp hp1
+  obtain ⟨M, hM0, hM1, hMmarg, -, hMtv⟩ := exists_transition_coupling hq1 hp hp1
   -- On each color fiber `c`, draw a low-discrepancy coloring `f c` from `M c`, testing both the
   -- full fiber in `Ω` (`Option.none`) and its trace on each `T i` (`Option.some i`).
   let T' (c : κ) : Option I → Finset ι := fun
