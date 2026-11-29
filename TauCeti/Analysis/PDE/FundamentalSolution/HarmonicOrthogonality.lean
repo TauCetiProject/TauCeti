@@ -12,12 +12,14 @@ public import TauCeti.Topology.FilledIn
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Analysis.Analytic.Uniqueness
+import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Distribution.LinearEquiv
 import TauCeti.Analysis.Distribution.Support
 import TauCeti.Analysis.Distribution.TestFunction.Convergence
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Analytic
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Deriv
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Real
+import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Distribution
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Multipole
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Potential
@@ -59,7 +61,7 @@ Lax–Malgrange harmonic orthogonality theorem
   `TauCeti.hasExteriorMultipoleApprox_newtonianKernel`: exterior multipole approximation by
   globally harmonic functions, proved for the planar and Euclidean Newtonian kernels.
 * `Distribution.kernelPotentialOfSupport_eq_zero_of_isFilledIn`,
-  `Distribution.dsupport_cutoffConvolutionCLM_subset_of_isFilledIn`,
+  `Distribution.dsupport_convolutionOfSupport_subset_of_isFilledIn`,
   `Distribution.apply_eq_zero_of_isFilledIn_of_harmonicOnNhd_of_fundamentalSolution`: unique
   continuation, support confinement, and harmonic orthogonality for any real normed space `F`
   given a fundamental solution with exterior multipole approximation.
@@ -160,13 +162,11 @@ private theorem eventuallyEq_zero_kernelPotentialOfSupport_of_notMem
   rw [← hcx.iteratedFDerivAlong_ofFn_eq_iteratedFDeriv le_rfl m]
   let H : E → ℝ := fun y ↦ iteratedFDerivAlong ℝ (List.ofFn m) G (x₀ - y)
   have hH : HarmonicOnNhd H {x₀}ᶜ := hG.iteratedFDerivAlong_sub_right (List.ofFn m) x₀
-  let ψ : 𝓓(Ω, ℝ) := χ.smulOfContDiffOn isOpen_compl_singleton
-    (subset_compl_singleton_iff.2 hx₀χ) (hH.contDiffOn_of_isOpen isOpen_compl_singleton)
-  rw [iteratedFDerivAlong_kernelPotentialOfSupport T hχT hG hx₀χ (List.ofFn m)
-      (φ := ψ) (fun y ↦ by simp [ψ, H]), zero_apply]
-  refine hT H ψ (hH.mono (subset_compl_singleton_iff.2 hx₀)) ?_
+  rw [iteratedFDerivAlong_kernelPotentialOfSupport_of_notMem_tsupport T hχT hG hx₀χ (List.ofFn m),
+    zero_apply]
+  refine hT H _ (hH.mono (subset_compl_singleton_iff.2 hx₀)) ?_
   filter_upwards [hχ1] with y hy
-  simp [ψ, hy]
+  simp [H, hy]
 
 /-- Outside a sufficiently large ball, if `T` vanishes on tests agreeing near `K` with harmonic
 functions on `Ω` and `G` admits exterior multipole approximation by globally harmonic functions,
@@ -220,9 +220,7 @@ private theorem kernelPotentialOfSupport_eq_zero_of_isFilledIn_real {T : 𝓓'(�
       ((connectedComponentIn_subset Kᶜ x).trans (compl_subset_compl.2 hTK))
   by_cases hxH : x ∈ filledHull K
   · -- A bounded component of `Kᶜ` cannot stay inside `Ω` since `K` is filled in `Ω`.
-    obtain ⟨x₀, hx₀C, hx₀Ω⟩ := not_subset.1 <|
-      (isFilledIn_iff_forall_mem_filledHull_sdiff_not_connectedComponentIn_subset
-        hK.isClosed Ω.isOpen hKΩ).1 hfill x ⟨hxH, hx⟩
+    obtain ⟨x₀, hx₀Ω, hx₀C⟩ := hfill.compl_inter_connectedComponentIn_nonempty hKΩ ⟨hxH, hx⟩
     exact han.eqOn_zero_of_preconnected_of_eventuallyEq_zero isPreconnected_connectedComponentIn
       hx₀C (eventuallyEq_zero_kernelPotentialOfSupport_of_notMem hK hKΩ hTK hG hT hx₀Ω)
       (mem_connectedComponentIn hx)
@@ -267,25 +265,25 @@ theorem kernelPotentialOfSupport_eq_zero_of_isFilledIn {T : 𝓓'(Ω, F)} {K : S
   exact kernelPotentialOfSupport_eq_zero_of_isFilledIn_real hK hKΩ hfill hTKℓ hG hmp hTℓ hx
 
 /-- **Support confinement of the distributional kernel potential.** Under the hypotheses of
-`kernelPotentialOfSupport_eq_zero_of_isFilledIn`, for any real normed space `F` and any cutoff `χ`
-equal to `1` near `K`, `dsupport (G ⋆ (χ T)) ⊆ K`. -/
-theorem dsupport_cutoffConvolutionCLM_subset_of_isFilledIn [MeasurableSpace E] [BorelSpace E]
+`kernelPotentialOfSupport_eq_zero_of_isFilledIn`, for any real normed space `F`,
+`dsupport (T.convolutionOfSupport hG_loc) ⊆ K`. -/
+theorem dsupport_convolutionOfSupport_subset_of_isFilledIn [MeasurableSpace E] [BorelSpace E]
     {μ : Measure E} [IsLocallyFiniteMeasure μ] [μ.IsAddLeftInvariant] [μ.IsNegInvariant]
     {T : 𝓓'(Ω, F)} {K : Set E}
     (hK : IsCompact K) (hKΩ : K ⊆ Ω) (hfill : IsFilledIn K Ω) (hTK : dsupport T ⊆ K)
-    {χ : 𝓓(Ω, ℝ)} (hχ : ∀ᶠ y in 𝓝ˢ K, χ y = 1) {G : E → ℝ}
-    (hG_loc : LocallyIntegrable G μ) (hG : HarmonicOnNhd G {0}ᶜ)
+    {G : E → ℝ} (hG_loc : LocallyIntegrable G μ) (hG : HarmonicOnNhd G {0}ᶜ)
     (hG_symm : ∀ x y, G (x - y) = G (y - x)) (hmp : HasExteriorMultipoleApprox G)
     (hT : ∀ (H : E → ℝ) (ψ : 𝓓(Ω, ℝ)), HarmonicOnNhd H Ω → ((ψ : E → ℝ) =ᶠ[𝓝ˢ K] H) → T ψ = 0) :
-    dsupport (cutoffConvolutionCLM (Ω' := ⊤) χ hG_loc T) ⊆ K := by
+    dsupport (T.convolutionOfSupport (Ω' := ⊤) hG_loc) ⊆ K := by
   rw [← disjoint_compl_left_iff_subset]
   refine IsVanishingOn.disjoint_dsupport (fun φ hφ ↦ ?_) hK.isClosed.isOpen_compl
   refine SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := ℝ) fun ℓ ↦ ?_
   obtain ⟨hsuppℓ, hTℓ⟩ := dsupport_mapCLM_subset_and_vanishes hTK hT ℓ
-  rw [← mapCLM_apply, mapCLM_cutoffConvolutionCLM,
-    cutoffConvolutionCLM_apply_eq_integral_smul_kernelPotentialOfSupport
-      (hχ.filter_mono (nhdsSet_mono hsuppℓ)) hG_loc hG hG_symm
-      (Set.disjoint_left.2 fun _ hz hzT ↦ hφ hz (hsuppℓ hzT))]
+  have hcT : IsCompact (dsupport T) := hK.of_isClosed_subset isClosed_dsupport hTK
+  have hcℓ : IsCompact (dsupport (mapCLM ℓ T)) := hK.of_isClosed_subset isClosed_dsupport hsuppℓ
+  rw [← mapCLM_apply, mapCLM_convolutionOfSupport ℓ hcT (hTK.trans hKΩ) hG_loc,
+    convolutionOfSupport_apply_eq_integral_smul_kernelPotentialOfSupport hcℓ (hsuppℓ.trans hKΩ)
+      hG_loc hG hG_symm (Set.disjoint_left.2 fun _ hz hzT ↦ hφ hz (hsuppℓ hzT))]
   refine integral_eq_zero_of_ae (ae_of_all _ fun x ↦ ?_)
   by_cases hx : x ∈ tsupport (φ : E → ℝ)
   · simp [kernelPotentialOfSupport_eq_zero_of_isFilledIn_real hK hKΩ hfill hsuppℓ hG hmp hTℓ
@@ -309,43 +307,42 @@ theorem apply_eq_zero_of_isFilledIn_of_harmonicOnNhd_of_fundamentalSolution [Mea
     (hT : ∀ (H : E → ℝ) (ψ : 𝓓(Ω, ℝ)), HarmonicOnNhd H Ω → ((ψ : E → ℝ) =ᶠ[𝓝ˢ K] H) → T ψ = 0)
     {h : E → ℝ} (hh : HarmonicOnNhd h K) {ψ : 𝓓(Ω, ℝ)} (hψ : (ψ : E → ℝ) =ᶠ[𝓝ˢ K] h) :
     T ψ = 0 := by
-  obtain ⟨χ, hχ1, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤) hK hKΩ
-  let W := cutoffConvolutionCLM (Ω' := ⊤) χ hG_loc T
+  have hcT : IsCompact (dsupport T) := hK.of_isClosed_subset isClosed_dsupport hTK
+  let W := T.convolutionOfSupport (Ω' := ⊤) hG_loc
   have hWK : dsupport W ⊆ K :=
-    dsupport_cutoffConvolutionCLM_subset_of_isFilledIn hK hKΩ hfill hTK hχ1 hG_loc hG hG_symm
-      hmp hT
-  -- Cut `h` off inside its open harmonic locus `{y | HarmonicAt h y}`.
+    dsupport_convolutionOfSupport_subset_of_isFilledIn hK hKΩ hfill hTK hG_loc hG hG_symm hmp hT
+  -- Cut `h` off inside `Ω ∩ {y | HarmonicAt h y}`.
   let U : Set E := {y | HarmonicAt h y}
   have hUo : IsOpen U := isOpen_setOfPred_harmonicAt (f := h)
-  obtain ⟨η, -, hη1, hηU⟩ := TestFunction.exists_cutoff_tsupport_subset
-    (Ω := (⊤ : Opens E)) (n := ⊤) hK hUo hh (subset_univ _)
-  let θ : 𝓓((⊤ : Opens E), ℝ) :=
-    η.smulOfContDiffOn hUo hηU (HarmonicOnNhd.contDiffOn_of_isOpen (fun _ hy ↦ hy) hUo)
-  have hθh : (θ : E → ℝ) =ᶠ[𝓝ˢ K] h := by filter_upwards [hη1] with y hy; simp [θ, hy]
+  have hU_cd : ContDiffOn ℝ ∞ h U := HarmonicOnNhd.contDiffOn_of_isOpen (fun _ hy ↦ hy) hUo
+  obtain ⟨g, hg, hgc, hgsupp, -, hgh⟩ :=
+    (hU_cd.mono inter_subset_right).exists_contDiff_eventuallyEq_on_isCompact hK
+      (Ω.isOpen.inter hUo) (subset_inter hKΩ hh)
+  let θ : 𝓓(Ω, ℝ) := ⟨g, hg, hgc, hgsupp.trans inter_subset_left⟩
+  let θ' : 𝓓((⊤ : Opens E), ℝ) := TestFunction.monoCLM ℝ θ
+  have hθh : (θ : E → ℝ) =ᶠ[𝓝ˢ K] h := eventually_nhdsSet_iff_forall.2 hgh
   -- Near `K ⊇ dsupport W`, `Δθ = Δh = 0`, so `W (Δθ) = 0`.
-  have hΔ0 : ((laplacianCLM ℝ E _ θ : 𝓓((⊤ : Opens E), ℝ)) : E → ℝ) =ᶠ[𝓝ˢ (dsupport W)]
+  have hΔ0 : ((laplacianCLM ℝ E _ θ' : 𝓓((⊤ : Opens E), ℝ)) : E → ℝ) =ᶠ[𝓝ˢ (dsupport W)]
       (0 : 𝓓((⊤ : Opens E), ℝ)) := by
     refine Filter.EventuallyEq.filter_mono ?_ (nhdsSet_mono hWK)
     obtain ⟨V, hVo, hKV, hθV⟩ := mem_nhdsSet_iff_exists.1 hθh
     filter_upwards [(hVo.inter hUo).mem_nhdsSet.2 (subset_inter hKV hh)] with y ⟨hyV, hyU⟩
-    have hev_y : (θ : E → ℝ) =ᶠ[𝓝 y] h :=
-      Filter.eventuallyEq_iff_exists_mem.2 ⟨V, hVo.mem_nhds hyV, hθV⟩
+    have hev_y : (θ' : E → ℝ) =ᶠ[𝓝 y] h := by
+      rw [show (θ' : E → ℝ) = θ from TestFunction.coe_monoCLM_of_le le_rfl (le_top : Ω ≤ ⊤) θ]
+      exact Filter.eventuallyEq_iff_exists_mem.2 ⟨V, hVo.mem_nhds hyV, hθV⟩
     rw [TestFunction.laplacianCLM_apply, ((harmonicAt_congr_nhds hev_y.symm).1 hyU).2.self_of_nhds,
       FunLike.coe_zero, Pi.zero_apply]
-  have hW0 : laplacianCLM ℝ E _ W θ = 0 := by
+  have hW0 : laplacianCLM ℝ E _ W θ' = 0 := by
     rw [Distribution.laplacianCLM_apply_apply,
       Distribution.map_eq_map_of_eventuallyEq W hΔ0, map_zero]
-  have hχθ0 :
-      T (TestFunction.cutoffCLM χ.contDiff (inter_subset_left.trans χ.tsupport_subset) θ) = 0 := by
-    have hpois := congrArg (fun D : 𝓓'((⊤ : Opens E), F) ↦ D θ)
-      (laplacianCLM_cutoffConvolutionCLM χ hG_loc hG_lap T)
-    rw [hW0, neg_apply, Distribution.cutoffCLM_apply] at hpois
+  have hθ0 : T θ = 0 := by
+    have hpois :=
+      laplacianCLM_convolutionOfSupport_apply_monoCLM hG_loc hG_lap hcT (hTK.trans hKΩ) θ
+    rw [show TestFunction.monoCLM ℝ θ = θ' from rfl, hW0] at hpois
     exact neg_eq_zero.1 hpois.symm
-  have hψ_eq : (ψ : E → ℝ) =ᶠ[𝓝ˢ (dsupport T)]
-      TestFunction.cutoffCLM χ.contDiff (inter_subset_left.trans χ.tsupport_subset) θ := by
-    refine Filter.EventuallyEq.filter_mono ?_ (nhdsSet_mono hTK)
-    filter_upwards [hψ, hχ1, hθh] with y hy₁ hy₂ hy₃; simp [hy₁, hy₂, hy₃]
-  rw [Distribution.map_eq_map_of_eventuallyEq T hψ_eq, hχθ0]
+  have hψ_eq : (ψ : E → ℝ) =ᶠ[𝓝ˢ (dsupport T)] θ :=
+    (hψ.trans hθh.symm).filter_mono (nhdsSet_mono hTK)
+  rw [Distribution.map_eq_map_of_eventuallyEq T hψ_eq, hθ0]
 
 end FilledIn
 
@@ -415,14 +412,13 @@ private theorem apply_eq_zero_of_isFilledIn_of_harmonicOnNhd_real
     have : Subsingleton E := Module.finrank_zero_iff.1 hd
     rcases K.eq_empty_or_nonempty with rfl | ⟨x₀, hx₀⟩
     · rw [Distribution.eq_zero_of_dsupport_subset_empty hTK, zero_apply]
-    · have hKu : K = univ := eq_univ_of_forall fun x ↦ Subsingleton.elim x x₀ ▸ hx₀
+    · have hKu : K = univ := Subsingleton.eq_univ_of_nonempty ⟨x₀, hx₀⟩
       have hΩu : (Ω : Set E) = univ := univ_subset_iff.1 (hKu ▸ hKΩ)
       exact hT h ψ (by rwa [hΩu, ← hKu]) hψ
   | 1 =>
-    let e : E ≃ₗᵢ[ℝ] ℝ :=
-      ((stdOrthonormalBasis ℝ E).reindex (finCongr hd)).repr.trans
-        (OrthonormalBasis.singleton (Fin 1) ℝ).repr.symm
-    exact apply_eq_zero_of_isFilledIn_of_harmonicOnNhd_of_linearIsometryEquiv e hK hKΩ hfill hTK
+    obtain ⟨e₀⟩ := TauCeti.nonempty_linearIsometryEquiv_of_finrank_eq_one (𝕜 := ℝ) hd
+    exact apply_eq_zero_of_isFilledIn_of_harmonicOnNhd_of_linearIsometryEquiv e₀.symm hK hKΩ hfill
+      hTK
       hT hh hψ fun {Ω' T' K'} _ hK'Ω' hfill' _ hT' {h'} hh' {ψ'} hψ' ↦ by
         obtain ⟨H', hH', hH'eq⟩ :=
           exists_harmonicOnNhd_real_of_isFilledIn Ω'.isOpen hK'Ω' hfill' hh'

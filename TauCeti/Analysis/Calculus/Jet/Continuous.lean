@@ -185,6 +185,27 @@ theorem ofContDiffOn_add {U : Set E} (hK : IsCompact K) (hU : IsOpen U) (hKU : K
       ((hg₁.contDiffAt (hU.mem_nhds (hKU x.property))).of_le (coe_fin_le k))
       ((hg₂.contDiffAt (hU.mem_nhds (hKU x.property))).of_le (coe_fin_le k))
 
+/-- Taking `m`-jets commutes with negation on `C^m` functions. -/
+@[simp]
+theorem ofContDiffOn_neg {U : Set E} (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U) (m : ℕ)
+    {g : E → F} (hg : ContDiffOn ℝ m g U) :
+    ofContDiffOn hK hU hKU m hg.neg = -ofContDiffOn hK hU hKU m hg :=
+  ext fun k x ↦ by
+    simp only [eval_ofContDiffOn, eval_neg, FunLike.coe_neg, Pi.neg_apply]
+    exact iteratedFDeriv_neg_apply
+
+/-- Taking `m`-jets commutes with subtraction on `C^m` functions. -/
+@[simp]
+theorem ofContDiffOn_sub {U : Set E} (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U) (m : ℕ)
+    {g₁ g₂ : E → F} (hg₁ : ContDiffOn ℝ m g₁ U) (hg₂ : ContDiffOn ℝ m g₂ U) :
+    ofContDiffOn hK hU hKU m (hg₁.sub hg₂) =
+      ofContDiffOn hK hU hKU m hg₁ - ofContDiffOn hK hU hKU m hg₂ :=
+  ext fun k x ↦ by
+    simp only [eval_ofContDiffOn, eval_sub, FunLike.coe_sub, Pi.sub_apply]
+    exact iteratedFDeriv_sub_apply
+      ((hg₁.contDiffAt (hU.mem_nhds (hKU x.property))).of_le (coe_fin_le k))
+      ((hg₂.contDiffAt (hU.mem_nhds (hKU x.property))).of_le (coe_fin_le k))
+
 /-- Taking `m`-jets commutes with scalar multiplication on `C^m` functions. -/
 @[simp]
 theorem ofContDiffOn_smul {U : Set E} (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U) (m : ℕ)

@@ -34,6 +34,10 @@ convolution `K₀ ⋆ (χ T)` on `Ω'`.
   linear map to the values of `T`.
 * `Distribution.cutoffConvolutionCLM_congr`: cutoff convolution depends on `χ` only through its
   germ along `dsupport T`.
+* `Distribution.convolutionOfSupport`: the cutoff-independent convolution `K₀ ⋆ T` on `Ω'` for
+  compactly supported `T`, with `Distribution.convolutionOfSupport_eq_cutoffConvolutionCLM`,
+  `Distribution.convolutionOfSupport_apply`, linearity, and
+  `Distribution.mapCLM_convolutionOfSupport`.
 
 ## References
 
@@ -121,5 +125,107 @@ theorem cutoffConvolutionCLM_congr {χ₁ χ₂ : 𝓓(Ω, ℝ)}
   refine Distribution.map_eq_map_of_eventuallyEq T ?_
   filter_upwards [hχ] with x hx
   simp [hx]
+
+section ConvolutionOfSupport
+
+open Classical in
+/-- The cutoff-independent convolution `K₀ ⋆ T` on `Ω'` of a compactly supported distribution `T`
+on `Ω` with a locally integrable scalar kernel `K₀`: defined by choosing any test cutoff `χ` equal
+to `1` near `dsupport T` and applying `cutoffConvolutionCLM χ hK₀`, and `0` when no such cutoff
+exists. -/
+def convolutionOfSupport (T : 𝓓'(Ω, F)) (hK₀ : LocallyIntegrable K₀ μ) : 𝓓'(Ω', F) :=
+  if h : ∃ χ : 𝓓(Ω, ℝ), ∀ᶠ y in 𝓝ˢ (dsupport T), χ y = 1 then
+    cutoffConvolutionCLM h.choose hK₀ T
+  else 0
+
+/-- **Evaluation at any admissible cutoff.** For any cutoff `χ : 𝓓(Ω, ℝ)` equal to `1` on a
+neighbourhood of `dsupport T`, `T.convolutionOfSupport hK₀` equals
+`cutoffConvolutionCLM χ hK₀ T`. -/
+theorem convolutionOfSupport_eq_cutoffConvolutionCLM (T : 𝓓'(Ω, F)) {χ : 𝓓(Ω, ℝ)}
+    (hχ : ∀ᶠ y in 𝓝ˢ (dsupport T), χ y = 1) (hK₀ : LocallyIntegrable K₀ μ) :
+    T.convolutionOfSupport (Ω' := Ω') hK₀ = cutoffConvolutionCLM χ hK₀ T := by
+  have hex : ∃ χ' : 𝓓(Ω, ℝ), ∀ᶠ y in 𝓝ˢ (dsupport T), χ' y = 1 := ⟨χ, hχ⟩
+  simp only [convolutionOfSupport, hex, ↓reduceDIte]
+  refine cutoffConvolutionCLM_congr hK₀ ?_
+  filter_upwards [hex.choose_spec, hχ] with y h₁ h₂
+  rw [h₁, h₂]
+
+/-- Evaluating `T.convolutionOfSupport hK₀` on a test function `φ` using any cutoff `χ` equal to
+`1` near `dsupport T`. -/
+theorem convolutionOfSupport_apply (T : 𝓓'(Ω, F)) {χ : 𝓓(Ω, ℝ)}
+    (hχ : ∀ᶠ y in 𝓝ˢ (dsupport T), χ y = 1) (hK₀ : LocallyIntegrable K₀ μ) (φ : 𝓓(Ω', ℝ)) :
+    T.convolutionOfSupport hK₀ φ = T (TestFunction.cutoffConvolutionCLM χ hK₀ φ) := by
+  rw [convolutionOfSupport_eq_cutoffConvolutionCLM T hχ hK₀, cutoffConvolutionCLM_apply]
+
+/-- When no cutoff equals `1` near `dsupport T`, `convolutionOfSupport` takes the junk value `0`. -/
+@[simp]
+theorem convolutionOfSupport_eq_zero_of_not_exists (T : 𝓓'(Ω, F)) (hK₀ : LocallyIntegrable K₀ μ)
+    (h : ¬∃ χ : 𝓓(Ω, ℝ), ∀ᶠ y in 𝓝ˢ (dsupport T), χ y = 1) :
+    T.convolutionOfSupport (Ω' := Ω') hK₀ = 0 := by
+  simp [convolutionOfSupport, h]
+
+/-- The cutoff-independent convolution of the zero distribution vanishes. -/
+@[simp]
+theorem convolutionOfSupport_zero (hK₀ : LocallyIntegrable K₀ μ) :
+    (0 : 𝓓'(Ω, F)).convolutionOfSupport (Ω' := Ω') hK₀ = 0 := by
+  rw [convolutionOfSupport_eq_cutoffConvolutionCLM (0 : 𝓓'(Ω, F)) (χ := 0) (by simp) hK₀,
+    map_zero]
+
+/-- The cutoff-independent convolution commutes with scalar multiplication of the distribution. -/
+@[simp]
+theorem convolutionOfSupport_smul (c : ℝ) (T : 𝓓'(Ω, F)) (hK₀ : LocallyIntegrable K₀ μ) :
+    (c • T).convolutionOfSupport (Ω' := Ω') hK₀ = c • T.convolutionOfSupport hK₀ := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  have hsupp : dsupport (c • T) = dsupport T := dsupport_smul_of_ne_zero hc ⇑T
+  by_cases h : ∃ χ : 𝓓(Ω, ℝ), ∀ᶠ y in 𝓝ˢ (dsupport T), χ y = 1
+  · obtain ⟨χ, hχ⟩ := h
+    rw [convolutionOfSupport_eq_cutoffConvolutionCLM (c • T) (by rwa [hsupp]) hK₀,
+      convolutionOfSupport_eq_cutoffConvolutionCLM T hχ hK₀, map_smul]
+  · rw [convolutionOfSupport_eq_zero_of_not_exists (c • T) hK₀ (by rwa [hsupp]),
+      convolutionOfSupport_eq_zero_of_not_exists T hK₀ h, smul_zero]
+
+/-- The cutoff-independent convolution commutes with negation of the distribution. -/
+@[simp]
+theorem convolutionOfSupport_neg (T : 𝓓'(Ω, F)) (hK₀ : LocallyIntegrable K₀ μ) :
+    (-T).convolutionOfSupport (Ω' := Ω') hK₀ = -T.convolutionOfSupport hK₀ := by
+  simpa using convolutionOfSupport_smul (-1) T hK₀
+
+/-- On distributions with compact support inside `Ω`, `convolutionOfSupport` is additive. -/
+theorem convolutionOfSupport_add {T S : 𝓓'(Ω, F)} (hcT : IsCompact (dsupport T))
+    (hΩT : dsupport T ⊆ Ω) (hcS : IsCompact (dsupport S)) (hΩS : dsupport S ⊆ Ω)
+    (hK₀ : LocallyIntegrable K₀ μ) :
+    (T + S).convolutionOfSupport (Ω' := Ω') hK₀ =
+      T.convolutionOfSupport hK₀ + S.convolutionOfSupport hK₀ := by
+  by_cases hE : FiniteDimensional ℝ E
+  · obtain ⟨χ, hχ, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤) (hcT.union hcS)
+      (union_subset hΩT hΩS)
+    rw [convolutionOfSupport_eq_cutoffConvolutionCLM (T + S)
+        (hχ.filter_mono (nhdsSet_mono (dsupport_add_subset ⇑T ⇑S))) hK₀,
+      convolutionOfSupport_eq_cutoffConvolutionCLM T
+        (hχ.filter_mono (nhdsSet_mono subset_union_left)) hK₀,
+      convolutionOfSupport_eq_cutoffConvolutionCLM S
+        (hχ.filter_mono (nhdsSet_mono subset_union_right)) hK₀,
+      map_add]
+  · ext φ
+    simp [TestFunction.eq_zero_of_not_finiteDimensional φ hE]
+
+/-- On a distribution with compact support inside `Ω`, postcomposition with a continuous linear
+map commutes with `convolutionOfSupport`. -/
+theorem mapCLM_convolutionOfSupport {F' : Type*} [AddCommGroup F'] [Module ℝ F']
+    [TopologicalSpace F'] [IsTopologicalAddGroup F'] [ContinuousSMul ℝ F']
+    (A : F →L[ℝ] F') {T : 𝓓'(Ω, F)} (hc : IsCompact (dsupport T)) (hΩ : dsupport T ⊆ Ω)
+    (hK₀ : LocallyIntegrable K₀ μ) :
+    mapCLM A (T.convolutionOfSupport (Ω' := Ω') hK₀) = (mapCLM A T).convolutionOfSupport hK₀ := by
+  by_cases hE : FiniteDimensional ℝ E
+  · obtain ⟨χ, hχ, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤) hc hΩ
+    rw [convolutionOfSupport_eq_cutoffConvolutionCLM T hχ hK₀,
+      convolutionOfSupport_eq_cutoffConvolutionCLM (mapCLM A T)
+        (hχ.filter_mono (nhdsSet_mono (dsupport_comp_subset T (map_zero A)))) hK₀,
+      mapCLM_cutoffConvolutionCLM]
+  · ext φ
+    simp [TestFunction.eq_zero_of_not_finiteDimensional φ hE]
+
+end ConvolutionOfSupport
 
 end Distribution

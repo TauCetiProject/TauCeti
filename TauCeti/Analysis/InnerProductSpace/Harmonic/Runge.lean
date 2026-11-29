@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Harmonic.Basic
 public import TauCeti.Topology.FilledIn
+import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Distribution.JetSpace
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Analytic
@@ -36,7 +37,7 @@ distribution `T ∈ 𝓓'(Ω, ℝ)` with `dsupport T ⊆ K`
 (`Distribution.dsupport_comp_jetRestrictionCLM_subset`) that annihilates every test function
 agreeing near `K` with a global harmonic function on `Ω`. By the Lax–Malgrange harmonic
 orthogonality theorem (`Distribution.apply_eq_zero_of_isFilledIn_of_harmonicOnNhd`), `T` also
-annihilates a smooth cutoff `TestFunction.smulOfContDiffOn` of `f` equal to `f` near `K`, whence
+annihilates a smooth compactly supported test function equal to `f` near `K`, whence
 `ℓ Jf = 0`. A basis of `F` upgrades scalar approximation to finite-dimensional vector values.
 
 ## Main declarations
@@ -119,10 +120,11 @@ private theorem mem_topologicalClosure_harmonicJetSubmodule
     rw [hT_def, ContinuousLinearMap.comp_apply]
     exact hℓ _ ⟨H, hH, TestFunction.jetRestrictionCLM_eq_ofContDiffOn hK hΩ hKΩ m _
       (hH.contDiffOn_of_isOpen hΩ) hψ⟩
-  obtain ⟨η, -, hη1, hηU⟩ := TestFunction.exists_cutoff_tsupport_subset (Ω := Ωo) (n := ⊤)
-    hK (hΩ.inter hUf) (subset_inter hKΩ hf) inter_subset_left
-  let ψf : 𝓓(Ωo, ℝ) := η.smulOfContDiffOn hUf (hηU.trans inter_subset_right) hfU_cd
-  have hψf : (ψf : E → ℝ) =ᶠ[𝓝ˢ K] f := hη1.mono fun y hy ↦ by simp [ψf, hy]
+  obtain ⟨g, hg, hgc, hgsupp, -, hgf⟩ :=
+    (hfU_cd.mono inter_subset_right).exists_contDiff_eventuallyEq_on_isCompact hK (hΩ.inter hUf)
+      (subset_inter hKΩ hf)
+  let ψf : 𝓓(Ωo, ℝ) := ⟨g, hg, hgc, hgsupp.trans inter_subset_left⟩
+  have hψf : (ψf : E → ℝ) =ᶠ[𝓝ˢ K] f := eventually_nhdsSet_iff_forall.2 hgf
   have hT0 : T ψf = 0 :=
     Distribution.apply_eq_zero_of_isFilledIn_of_harmonicOnNhd (T := T) hK hKΩ hfill hTK hT hf hψf
   rw [hT_def, ContinuousLinearMap.comp_apply,
@@ -144,15 +146,17 @@ private theorem exists_harmonicOnNhd_norm_iteratedFDeriv_sub_lt_real
   refine ⟨H, hH, fun k hk x hx ↦ ?_⟩
   set j : Fin (m + 1) := ⟨k, Nat.lt_succ_of_le hk⟩
   set JH := JetSpace.ofContDiffOn hK hΩ hKΩ m (hH.contDiffOn_of_isOpen hΩ)
+  let W : Set E := Ω ∩ {y | HarmonicAt f y}
+  have hW : IsOpen W := hΩ.inter (isOpen_setOfPred_harmonicAt (f := f))
+  have hKW : K ⊆ W := subset_inter hKΩ hf
+  have hHW : ContDiffOn ℝ m H W := (hH.mono inter_subset_left).contDiffOn_of_isOpen hW
+  have hfW : ContDiffOn ℝ m f W :=
+    HarmonicOnNhd.contDiffOn_of_isOpen (U := W) (fun _ hy ↦ hy.2) hW
+  have hJH : JH = JetSpace.ofContDiffOn hK hW hKW m hHW := JetSpace.ofContDiffOn_congr _ _ .rfl
+  have hJf : Jf = JetSpace.ofContDiffOn hK hW hKW m hfW := JetSpace.ofContDiffOn_congr _ _ .rfl
   have hsub : iteratedFDeriv ℝ k (H - f) x = (JH - Jf).eval j ⟨x, hx⟩ := by
-    have hJH : JH.eval j ⟨x, hx⟩ = iteratedFDeriv ℝ k H x :=
-      JetSpace.eval_ofContDiffOn _ _ _ _ _ _ _
-    have hJf : Jf.eval j ⟨x, hx⟩ = iteratedFDeriv ℝ k f x :=
-      JetSpace.eval_ofContDiffOn _ _ _ _ _ _ _
-    rw [JetSpace.eval_sub, FunLike.coe_sub, Pi.sub_apply, hJH, hJf]
-    exact iteratedFDeriv_sub_apply
-      ((hH x (hKΩ hx)).analyticAt.contDiffAt.of_le (mod_cast le_top))
-      ((hf x hx).analyticAt.contDiffAt.of_le (mod_cast le_top))
+    rw [hJH, hJf, ← JetSpace.ofContDiffOn_sub, JetSpace.eval_ofContDiffOn]
+    rfl
   rw [hsub]
   exact ((JH - Jf).norm_eval_apply_le j ⟨x, hx⟩).trans_lt
     ((dist_eq_norm' Jf JH).symm.trans_lt hdist)

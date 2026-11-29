@@ -76,6 +76,8 @@ test function on `Ω` whose gradient obeys the product rule.
   with a function differentiable on `Ω` obeys the product rule.
 * `TestFunction.laplacianCLM_apply`: the test-function Laplacian agrees pointwise with the
   classical Laplacian.
+* `TestFunction.tsupport_laplacianCLM_subset`: the Laplacian of a test function is supported in
+  the support of the function.
 * `TestFunction.integrable_laplacian_smul`: `x ↦ Δφ(x) • u x` is integrable when `u` is locally
   integrable on `Ω`.
 * `TestFunction.lineDerivCLM_apply_eq_inner`: `∂_{v} φ x = ⟪v, ∇φ x⟫` for a scalar test function.
@@ -403,6 +405,16 @@ theorem laplacianCLM_apply (φ : 𝓓(Ω, F)) (x : E) :
     fderiv_clm_apply ((φ.contDiff.fderiv_right (by simp)).differentiable one_ne_zero x)
       (differentiableAt_const _)]
   simp
+
+/-- The Laplacian of a test function is supported in the support of the function. -/
+theorem tsupport_laplacianCLM_subset (φ : 𝓓(Ω, F)) :
+    tsupport (laplacianCLM ℝ E (𝓓(Ω, F)) φ : E → F) ⊆ tsupport (φ : E → F) := by
+  refine closure_minimal (fun x hx ↦ ?_) (isClosed_tsupport (φ : E → F))
+  by_contra hxφ
+  apply hx
+  simp only [LineDeriv.laplacianCLM_eq_sum (stdOrthonormalBasis ℝ E), sum_apply]
+  refine Finset.sum_eq_zero fun i _ ↦ image_eq_zero_of_notMem_tsupport fun h ↦ hxφ ?_
+  exact tsupport_lineDerivOp_subset φ _ (tsupport_lineDerivOp_subset _ _ h)
 
 open MeasureTheory InnerProductSpace Laplacian in
 /-- The Laplacian of a test function on `Ω` scales a function locally integrable on `Ω` to a

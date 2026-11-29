@@ -31,8 +31,9 @@ directional derivatives of regularizations.
 * `TestFunction.fderiv_translateOfMapsTo`: Fréchet derivatives commute with translation.
 * `TestFunction.lineDeriv_translateOfMapsTo`: directional derivatives commute with translation.
 * `TestFunction.lineDerivOp_translateOfMapsTo`,
-  `TestFunction.iteratedLineDerivOp_translateOfMapsTo`: directional and iterated directional
-  derivative operators commute with translation.
+  `TestFunction.iteratedLineDerivOp_translateOfMapsTo`,
+  `TestFunction.laplacianCLM_translateOfMapsTo`: directional, iterated directional, and
+  Laplacian operators commute with translation.
 * `TauCeti.exists_testFunction_eq_intervalIntegral`: segment averages of a test function are test
   functions.
 * `TauCeti.reflectTranslateTestFunction`: the reflected translate `t ↦ ρ (y - t)` of a smooth
@@ -137,6 +138,24 @@ theorem iteratedLineDerivOp_translateOfMapsTo (ρ : 𝓓(V, F)) {x : E}
   rw [iteratedLineDerivOp_apply_eq_iteratedFDeriv, translateOfMapsTo_apply,
     iteratedLineDerivOp_apply_eq_iteratedFDeriv, funext (ρ.translateOfMapsTo_apply h),
     iteratedFDeriv_comp_sub]
+
+section InnerProductSpace
+
+variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] {Ω V : Opens E}
+
+/-- The Laplacian operator commutes with translating a test function. -/
+@[simp]
+theorem laplacianCLM_translateOfMapsTo (ρ : 𝓓(V, F)) {x : E}
+    (h : MapsTo (· + x) (tsupport (ρ : E → F)) Ω) :
+    laplacianCLM ℝ E 𝓓(Ω, F) (ρ.translateOfMapsTo h) =
+      (laplacianCLM ℝ E 𝓓(V, F) ρ).translateOfMapsTo
+        (h.mono_left (tsupport_laplacianCLM_subset ρ)) := by
+  ext y
+  simp only [laplacianCLM_eq_sum (stdOrthonormalBasis ℝ E), sum_apply,
+    lineDerivOp_translateOfMapsTo, translateOfMapsTo_apply]
+
+end InnerProductSpace
 
 end TestFunction
 

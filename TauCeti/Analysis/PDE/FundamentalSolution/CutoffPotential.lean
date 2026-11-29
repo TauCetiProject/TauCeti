@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Distribution.LineDeriv
 public import TauCeti.Analysis.Distribution.SmulLeft
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Analytic
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Deriv
+import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Distribution.Regularization
 import TauCeti.Analysis.Distribution.Support
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
@@ -26,7 +27,10 @@ space (or a topological real vector space for the distributional Poisson equatio
 `{0}ᶜ` and a smooth cutoff `χ : 𝓓(Ω, ℝ)`, `Distribution.cutoffConvolutionCLM χ hG_loc T` is the
 global distributional potential `G ⋆ (χ T)` on `E`. Whenever `-Δ (G ⋆ φ) = φ` for all global test
 functions `φ`, this distribution solves Poisson's equation `-Δ (G ⋆ (χ T)) = χ T` on `E`
-(`Distribution.laplacianCLM_cutoffConvolutionCLM`).
+(`Distribution.laplacianCLM_cutoffConvolutionCLM`). For distributions with compact support in `Ω`,
+the cutoff-independent convolution `T.convolutionOfSupport (Ω' := ⊤) hG_loc` solves `-Δ (G ⋆ T) = T`
+(`Distribution.laplacianCLM_convolutionOfSupport`,
+`Distribution.laplacianCLM_convolutionOfSupport_apply_monoCLM`).
 
 Away from `tsupport χ`, the reflected translated kernel `y ↦ G (x - y)` is smooth on a neighbourhood
 of `tsupport χ`, yielding the pointwise off-support potential
@@ -46,8 +50,10 @@ on `(dsupport T)ᶜ`.
 
 ## Main declarations
 
-* `Distribution.laplacianCLM_cutoffConvolutionCLM`: `-Δ (G ⋆ (χ T)) = χ T` in `𝓓'(⊤, F)` for any
-  topological `ℝ`-module `F`.
+* `Distribution.laplacianCLM_cutoffConvolutionCLM`,
+  `Distribution.laplacianCLM_convolutionOfSupport`,
+  `Distribution.laplacianCLM_convolutionOfSupport_apply_monoCLM`: `-Δ (G ⋆ (χ T)) = χ T` and
+  `-Δ (G ⋆ T) = T` in `𝓓'(⊤, F)` for any topological `ℝ`-module `F`.
 * `Distribution.kernelPotentialPairing`: the pointwise pairing `x ↦ T (y ↦ χ y • G (x - y))` off
   `tsupport χ`, with smoothness, iterated directional derivative formula, harmonicity, and
   (for `[CompleteSpace F]`) integral representation
@@ -56,7 +62,7 @@ on `(dsupport T)ᶜ`.
   compactly supported `T`, with local agreement
   `Distribution.kernelPotentialOfSupport_eventuallyEq_kernelPotentialPairing`, smoothness, iterated
   directional derivative formula, harmonicity, and (for `[CompleteSpace F]`) integral representation
-  `Distribution.cutoffConvolutionCLM_apply_eq_integral_smul_kernelPotentialOfSupport`.
+  `Distribution.convolutionOfSupport_apply_eq_integral_smul_kernelPotentialOfSupport`.
 
 ## References
 
@@ -107,6 +113,36 @@ theorem laplacianCLM_cutoffConvolutionCLM (χ : 𝓓(Ω, ℝ)) {G : E → ℝ} {
     rw [hΔ, ← φ.hasCompactSupport.laplacian_convolution_right (lsmul ℝ ℝ) hG_loc
       (φ.contDiff.of_le (by simp)), hG_lap φ, Pi.neg_apply]
   simp [Δφ, hconv]
+
+/-- **Poisson's equation on `Ω` for the cutoff-independent distributional convolution.** If
+`dsupport T` is a compact subset of `Ω` and `-Δ (G ⋆ φ) = φ` for all global test functions `φ`,
+then `-Δ (G ⋆ T) = T` against every test function on `Ω`. -/
+theorem laplacianCLM_convolutionOfSupport_apply_monoCLM {G : E → ℝ} {μ : Measure E} [SFinite μ]
+    [μ.IsAddLeftInvariant] (hG_loc : LocallyIntegrable G μ)
+    (hG_lap : ∀ φ : 𝓓((⊤ : Opens E), ℝ),
+      Δ (G ⋆[lsmul ℝ ℝ, μ] (φ : E → ℝ)) = -(φ : E → ℝ))
+    {T : 𝓓'(Ω, F)} (hc : IsCompact (dsupport T)) (hΩ : dsupport T ⊆ Ω) (φ : 𝓓(Ω, ℝ)) :
+    laplacianCLM ℝ E _ (T.convolutionOfSupport (Ω' := ⊤) hG_loc)
+      (TestFunction.monoCLM ℝ φ) = -T φ := by
+  obtain ⟨χ, hχ, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤) hc hΩ
+  rw [convolutionOfSupport_eq_cutoffConvolutionCLM T hχ hG_loc,
+    laplacianCLM_cutoffConvolutionCLM χ hG_loc hG_lap T, neg_apply, cutoffCLM_apply]
+  congr 1
+  refine Distribution.map_eq_map_of_eventuallyEq T ?_
+  filter_upwards [hχ] with y hy
+  simp [TestFunction.monoCLM_apply, hy]
+
+/-- **Poisson's equation on `E` for the cutoff-independent distributional convolution.** If
+`T : 𝓓'(⊤, F)` has compact support and `-Δ (G ⋆ φ) = φ` for all global test functions `φ`, then
+`-Δ (G ⋆ T) = T` in `𝓓'(⊤, F)`. -/
+theorem laplacianCLM_convolutionOfSupport {G : E → ℝ} {μ : Measure E} [SFinite μ]
+    [μ.IsAddLeftInvariant] (hG_loc : LocallyIntegrable G μ)
+    (hG_lap : ∀ φ : 𝓓((⊤ : Opens E), ℝ),
+      Δ (G ⋆[lsmul ℝ ℝ, μ] (φ : E → ℝ)) = -(φ : E → ℝ))
+    {T : 𝓓'((⊤ : Opens E), F)} (hc : IsCompact (dsupport T)) :
+    laplacianCLM ℝ E _ (T.convolutionOfSupport (Ω' := ⊤) hG_loc) = -T := by
+  ext φ
+  simpa using laplacianCLM_convolutionOfSupport_apply_monoCLM hG_loc hG_lap hc (subset_univ _) φ
 
 end Poisson
 
@@ -220,17 +256,14 @@ private theorem exists_kernelTestFunction_of_disjoint (χ : 𝓓(Ω, ℝ)) {G : 
   have hS0 : S ⊆ {0}ᶜ := by
     rintro _ ⟨y, hy, x, hx, hyx⟩ h0
     exact hdisj.le_bot ⟨hx, (sub_eq_zero.1 (hyx.trans (mem_singleton_iff.1 h0))) ▸ hy⟩
-  obtain ⟨η, -, hη1, hη0⟩ := TestFunction.exists_cutoff_tsupport_subset
-    (Ω := (⊤ : Opens E)) (n := ⊤) hS isOpen_compl_singleton hS0 (subset_univ _)
-  let ρ : 𝓓((⊤ : Opens E), ℝ) := η.smulOfContDiffOn isOpen_compl_singleton hη0
-    (((hG.contDiffOn_sub_right 0).congr fun _ _ ↦ by simp) :
-      ContDiffOn ℝ _ (fun z ↦ G (-z)) {0}ᶜ)
-  obtain ⟨W, hWo, hSW, hηW⟩ := mem_nhdsSet_iff_exists.1 hη1
-  refine ⟨ρ, fun y hy x hx ↦ ?_⟩
-  filter_upwards [(hWo.preimage (continuous_const.sub continuous_id)).mem_nhds
-    (hSW ⟨y, hy, x, hx, rfl⟩)] with z hz
-  have hηz : η (y - z) = 1 := hηW hz
-  simp [ρ, hηz]
+  obtain ⟨g, hg, hgc, -, -, hgg⟩ :=
+    ((hG.contDiffOn_sub_right 0).congr (f₁ := fun z ↦ G (-z))
+      fun _ _ ↦ by simp).exists_contDiff_eventuallyEq_on_isCompact
+      hS isOpen_compl_singleton hS0
+  refine ⟨⟨g, hg, hgc, subset_univ _⟩, fun y hy x hx ↦ ?_⟩
+  filter_upwards [(hgg (y - x) ⟨y, hy, x, hx, rfl⟩).comp_tendsto
+    (continuous_const.sub continuous_id).continuousAt] with z hz
+  simpa [neg_sub] using hz
 
 /-- On any compact set `K` disjoint from `tsupport χ`, `kernelPotentialPairing` agrees with the
 global regularization of `cutoffCLM` applied to `χ` and `T`. -/
@@ -312,18 +345,6 @@ theorem iteratedFDerivAlong_kernelPotentialPairing_of_notMem_tsupport (T : 𝓓'
   · simp only [TestFunction.translateIteratedFDerivAlong_apply, smul_eq_mul,
       ((hρ y hy).iteratedFDerivAlong vs).eq_of_nhds, iteratedFDerivAlong_comp_sub]
   · simp [image_eq_zero_of_notMem_tsupport hy]
-
-/-- **Jet formula for the off-support kernel potential.** At `x₀ ∉ tsupport χ`, the iterated
-directional derivative of `T.kernelPotentialPairing χ hG` along `vs` pairs `T` with
-`y ↦ χ y * (∂_{vs} G)(x₀ - y)`. -/
-theorem iteratedFDerivAlong_kernelPotentialPairing (T : 𝓓'(Ω, F)) {χ : 𝓓(Ω, ℝ)} {G : E → ℝ}
-    (hG : HarmonicOnNhd G {0}ᶜ) {x₀ : E} (hx₀ : x₀ ∉ tsupport (χ : E → ℝ)) (vs : List E)
-    {φ : 𝓓(Ω, ℝ)} (hφ : ∀ y, φ y = χ y * iteratedFDerivAlong ℝ vs G (x₀ - y)) :
-    iteratedFDerivAlong ℝ vs (T.kernelPotentialPairing χ hG) x₀ = T φ := by
-  rw [iteratedFDerivAlong_kernelPotentialPairing_of_notMem_tsupport T χ hG hx₀ vs]
-  congr 1
-  ext y
-  rw [TestFunction.smulOfContDiffOn_apply, smul_eq_mul, hφ]
 
 /-- **Harmonicity of the off-support kernel potential.** `T.kernelPotentialPairing χ hG` is
 harmonic on `(tsupport χ)ᶜ`. -/
@@ -545,18 +566,6 @@ theorem iteratedFDerivAlong_kernelPotentialOfSupport_of_notMem_tsupport (T : �
     hx₀).iteratedFDerivAlong vs).eq_of_nhds]
   exact iteratedFDerivAlong_kernelPotentialPairing_of_notMem_tsupport T χ hG hx₀ vs
 
-/-- **Jet formula for the cutoff-free potential.** For a cutoff `χ` equal to `1` near `dsupport T`
-and `x₀ ∉ tsupport χ`, the iterated directional derivative of `T.kernelPotentialOfSupport hG`
-along `vs` pairs `T` with `y ↦ χ y * (∂_{vs} G)(x₀ - y)`. -/
-theorem iteratedFDerivAlong_kernelPotentialOfSupport (T : 𝓓'(Ω, F)) {χ : 𝓓(Ω, ℝ)}
-    (hχ : ∀ᶠ y in 𝓝ˢ (dsupport T), χ y = 1) {G : E → ℝ} (hG : HarmonicOnNhd G {0}ᶜ)
-    {x₀ : E} (hx₀ : x₀ ∉ tsupport (χ : E → ℝ)) (vs : List E) {φ : 𝓓(Ω, ℝ)}
-    (hφ : ∀ y, φ y = χ y * iteratedFDerivAlong ℝ vs G (x₀ - y)) :
-    iteratedFDerivAlong ℝ vs (T.kernelPotentialOfSupport hG) x₀ = T φ := by
-  rw [((kernelPotentialOfSupport_eventuallyEq_kernelPotentialPairing T hχ hG
-    hx₀).iteratedFDerivAlong vs).eq_of_nhds]
-  exact iteratedFDerivAlong_kernelPotentialPairing T hG hx₀ vs hφ
-
 /-- **Harmonicity of the cutoff-free potential off `dsupport T`.** When `dsupport T` is a compact
 subset of `Ω`, `T.kernelPotentialOfSupport hG` is harmonic on `(dsupport T)ᶜ`. -/
 theorem harmonicOnNhd_kernelPotentialOfSupport {T : 𝓓'(Ω, F)} (hc : IsCompact (dsupport T))
@@ -568,31 +577,28 @@ theorem harmonicOnNhd_kernelPotentialOfSupport {T : 𝓓'(Ω, F)} (hc : IsCompac
     (kernelPotentialOfSupport_eventuallyEq_kernelPotentialPairing T hχ1 hG hxχ)).2
     (harmonicOnNhd_kernelPotentialPairing T χ hG x hxχ)
 
-/-- On tests disjoint from `dsupport T`, `cutoffConvolutionCLM` is represented by integrating
-against the cutoff-free potential `T.kernelPotentialOfSupport hG`. -/
-theorem cutoffConvolutionCLM_apply_eq_integral_smul_kernelPotentialOfSupport [CompleteSpace F]
+/-- On tests disjoint from `dsupport T`, `T.convolutionOfSupport hG_loc` is represented by
+integrating against the cutoff-free potential `T.kernelPotentialOfSupport hG`. -/
+theorem convolutionOfSupport_apply_eq_integral_smul_kernelPotentialOfSupport [CompleteSpace F]
     [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [IsLocallyFiniteMeasure μ]
     [μ.IsAddLeftInvariant] [μ.IsNegInvariant]
-    {T : 𝓓'(Ω, F)} {χ : 𝓓(Ω, ℝ)} (hχ : ∀ᶠ y in 𝓝ˢ (dsupport T), χ y = 1) {G : E → ℝ}
+    {T : 𝓓'(Ω, F)} (hc : IsCompact (dsupport T)) (hΩ : dsupport T ⊆ Ω) {G : E → ℝ}
     (hG_loc : LocallyIntegrable G μ) (hG : HarmonicOnNhd G {0}ᶜ)
     (hG_symm : ∀ x y, G (x - y) = G (y - x)) {φ : 𝓓((⊤ : Opens E), ℝ)}
     (hdisj : Disjoint (tsupport (φ : E → ℝ)) (dsupport T)) :
-    cutoffConvolutionCLM (Ω' := ⊤) χ hG_loc T φ =
+    T.convolutionOfSupport (Ω' := ⊤) hG_loc φ =
       ∫ x, φ x • T.kernelPotentialOfSupport hG x ∂μ := by
-  obtain ⟨hc, hΩ⟩ := Distribution.isCompact_dsupport_and_subset_of_eventually_eq_one hχ
-  obtain ⟨χ', -, hχ'1, hχ's⟩ := TestFunction.exists_cutoff_tsupport_subset (Ω := Ω) (n := ⊤) hc
+  obtain ⟨χ, -, hχ1, hχs⟩ := TestFunction.exists_cutoff_tsupport_subset (Ω := Ω) (n := ⊤) hc
     (Ω.isOpen.inter (isClosed_tsupport (φ : E → ℝ)).isOpen_compl)
     (subset_inter hΩ hdisj.symm.subset_compl_right) inter_subset_left
-  have hdisj' : Disjoint (tsupport (φ : E → ℝ)) (tsupport (χ' : E → ℝ)) :=
-    Disjoint.symm (Set.disjoint_left.2 fun _ hy hyφ ↦ (hχ's hy).2 hyφ)
-  have hcongr : (χ : E → ℝ) =ᶠ[𝓝ˢ (dsupport T)] χ' := by
-    filter_upwards [hχ, hχ'1] with y h₁ h₂; rw [h₁, h₂]
-  rw [cutoffConvolutionCLM_congr hG_loc hcongr,
-    cutoffConvolutionCLM_apply_eq_integral T χ' hG_loc hG hG_symm hdisj']
+  have hdisj' : Disjoint (tsupport (φ : E → ℝ)) (tsupport (χ : E → ℝ)) :=
+    Disjoint.symm (Set.disjoint_left.2 fun _ hy hyφ ↦ (hχs hy).2 hyφ)
+  rw [convolutionOfSupport_eq_cutoffConvolutionCLM T hχ1 hG_loc,
+    cutoffConvolutionCLM_apply_eq_integral T χ hG_loc hG hG_symm hdisj']
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
   dsimp only
   by_cases hx : x ∈ tsupport (φ : E → ℝ)
-  · rw [kernelPotentialOfSupport_eq_kernelPotentialPairing T hχ'1 hG
+  · rw [kernelPotentialOfSupport_eq_kernelPotentialPairing T hχ1 hG
       (Disjoint.notMem_of_mem_left hdisj' hx)]
   · simp [image_eq_zero_of_notMem_tsupport hx]
 
