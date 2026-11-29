@@ -7,12 +7,13 @@ module
 
 public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
+public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import TauCeti.RingTheory.TensorProduct.Maps
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
-# Continuity of change of coefficients on tensor products
+# Continuity of change of coefficients and continuous linear maps on tensor products
 
 For module topologies, a continuous algebra homomorphism `B → C` induces a continuous
 map `B ⊗[A] M → C ⊗[A] M`. Only the source needs the module topology; the target can
@@ -25,6 +26,12 @@ a continuous `T`-algebra equivalence
 `T`-algebra equivalence `e : T ⊗[A] B ≃A[T] S` sending `1 ⊗ b` to `algebraMap B S b` with this
 swap gives a continuous `B`-algebra equivalence
 `ContinuousAlgEquiv.ofCommRight : B ⊗[A] T ≃A[B] S`.
+
+Under the module topology on a tensor product `V₁ ⊗[𝕜] V₂`, a continuous bilinear map
+`Φ : V₁ →L[𝕜] V₂ →L[𝕜] V₃` lifts to a continuous linear map
+`ContinuousLinearMap.tensorLift Φ : V₁ ⊗[𝕜] V₂ →L[𝕜] V₃`, and two continuous linear maps
+`f : V₁ →L[𝕜] V₁'` and `g : V₂ →L[𝕜] V₂'` induce `f.tensorMap g : V₁ ⊗[𝕜] V₂ →L[𝕜] V₁' ⊗[𝕜] V₂'`
+functorially.
 -/
 
 public section
@@ -147,3 +154,83 @@ theorem ofCommRight_symm_apply (e : T ⊗[A] B ≃A[T] S)
   e.toAlgEquiv.ofCommRight_symm_apply he s
 
 end ContinuousAlgEquiv
+
+namespace ContinuousLinearMap
+
+open scoped _root_.TensorProduct
+
+section SingleFiberLift
+variable {𝕜 V₁ V₂ V₃ : Type*} [NormedField 𝕜]
+  [AddCommGroup V₁] [Module 𝕜 V₁] [TopologicalSpace V₁]
+  [AddCommGroup V₂] [Module 𝕜 V₂] [TopologicalSpace V₂]
+  [AddCommGroup V₃] [Module 𝕜 V₃] [TopologicalSpace V₃]
+  [IsTopologicalAddGroup V₃] [ContinuousSMul 𝕜 V₃]
+  [TopologicalSpace (V₁ ⊗[𝕜] V₂)] [IsModuleTopology 𝕜 (V₁ ⊗[𝕜] V₂)]
+
+/-- Universal property of the tensor product under the module topology: a continuous bilinear map
+`Φ : V₁ →L[𝕜] V₂ →L[𝕜] V₃` lifts to a continuous linear map `V₁ ⊗[𝕜] V₂ →L[𝕜] V₃`. -/
+noncomputable def tensorLift (Φ : V₁ →L[𝕜] V₂ →L[𝕜] V₃) : V₁ ⊗[𝕜] V₂ →L[𝕜] V₃ :=
+  ⟨_root_.TensorProduct.lift Φ.toLinearMap₁₂, IsModuleTopology.continuous_of_linearMap _⟩
+
+/-- Applying `ContinuousLinearMap.tensorLift` to a pure tensor `v ⊗ₜ[𝕜] w`. -/
+@[simp] theorem tensorLift_tmul (Φ : V₁ →L[𝕜] V₂ →L[𝕜] V₃)
+    (v : V₁) (w : V₂) : Φ.tensorLift (v ⊗ₜ[𝕜] w) = Φ v w := by
+  simp [ContinuousLinearMap.tensorLift]
+
+/-- The underlying linear map of `ContinuousLinearMap.tensorLift` is `TensorProduct.lift`. -/
+@[simp] theorem toLinearMap_tensorLift (Φ : V₁ →L[𝕜] V₂ →L[𝕜] V₃) :
+    Φ.tensorLift.toLinearMap = _root_.TensorProduct.lift Φ.toLinearMap₁₂ := (rfl)
+
+/-- A continuous linear map out of `V₁ ⊗[𝕜] V₂` equals `Φ.tensorLift` if and only if it agrees
+with `Φ` on pure tensors. -/
+theorem eq_tensorLift_iff {Φ : V₁ →L[𝕜] V₂ →L[𝕜] V₃}
+    {ψ : V₁ ⊗[𝕜] V₂ →L[𝕜] V₃} : ψ = Φ.tensorLift ↔ ∀ v w, ψ (v ⊗ₜ[𝕜] w) = Φ v w :=
+  ⟨fun h v w ↦ by simp [h],
+    fun h ↦ ContinuousLinearMap.coe_injective (_root_.TensorProduct.lift.unique h)⟩
+
+end SingleFiberLift
+
+section SingleFiberMap
+variable {𝕜 V₁ V₁' V₂ V₂' : Type*} [CommRing 𝕜] [TopologicalSpace 𝕜]
+  [AddCommGroup V₁] [Module 𝕜 V₁] [TopologicalSpace V₁]
+  [AddCommGroup V₁'] [Module 𝕜 V₁'] [TopologicalSpace V₁']
+  [AddCommGroup V₂] [Module 𝕜 V₂] [TopologicalSpace V₂]
+  [AddCommGroup V₂'] [Module 𝕜 V₂'] [TopologicalSpace V₂']
+  [TopologicalSpace (V₁ ⊗[𝕜] V₂)] [IsModuleTopology 𝕜 (V₁ ⊗[𝕜] V₂)]
+  [TopologicalSpace (V₁' ⊗[𝕜] V₂')] [IsModuleTopology 𝕜 (V₁' ⊗[𝕜] V₂')]
+
+/-- Tensor product of two continuous linear maps under the module topology. -/
+noncomputable def tensorMap (f : V₁ →L[𝕜] V₁') (g : V₂ →L[𝕜] V₂') :
+    V₁ ⊗[𝕜] V₂ →L[𝕜] V₁' ⊗[𝕜] V₂' :=
+  ⟨_root_.TensorProduct.map f.toLinearMap g.toLinearMap, IsModuleTopology.continuous_of_linearMap _⟩
+
+/-- Applying `ContinuousLinearMap.tensorMap` to a pure tensor `v ⊗ₜ[𝕜] w`. -/
+@[simp] theorem tensorMap_tmul (f : V₁ →L[𝕜] V₁')
+    (g : V₂ →L[𝕜] V₂') (v : V₁) (w : V₂) :
+    f.tensorMap g (v ⊗ₜ[𝕜] w) = f v ⊗ₜ[𝕜] g w := by
+  simp [ContinuousLinearMap.tensorMap]
+
+/-- The underlying linear map of `ContinuousLinearMap.tensorMap` is `TensorProduct.map`. -/
+@[simp] theorem toLinearMap_tensorMap (f : V₁ →L[𝕜] V₁')
+    (g : V₂ →L[𝕜] V₂') :
+    (f.tensorMap g).toLinearMap = _root_.TensorProduct.map f.toLinearMap g.toLinearMap := (rfl)
+
+/-- The tensor product of two identity continuous linear maps is the identity. -/
+@[simp] theorem tensorMap_id :
+    (ContinuousLinearMap.id 𝕜 V₁).tensorMap (ContinuousLinearMap.id 𝕜 V₂) =
+      ContinuousLinearMap.id 𝕜 (V₁ ⊗[𝕜] V₂) :=
+  ContinuousLinearMap.ext fun x ↦ LinearMap.congr_fun _root_.TensorProduct.map_id x
+
+/-- Tensor product of continuous linear maps respects composition. -/
+theorem tensorMap_comp {V₁'' V₂'' : Type*}
+    [AddCommGroup V₁''] [Module 𝕜 V₁''] [TopologicalSpace V₁'']
+    [AddCommGroup V₂''] [Module 𝕜 V₂''] [TopologicalSpace V₂'']
+    [TopologicalSpace (V₁'' ⊗[𝕜] V₂'')] [IsModuleTopology 𝕜 (V₁'' ⊗[𝕜] V₂'')]
+    (f₂ : V₁' →L[𝕜] V₁'') (g₂ : V₂' →L[𝕜] V₂'') (f₁ : V₁ →L[𝕜] V₁') (g₁ : V₂ →L[𝕜] V₂') :
+    (f₂.comp f₁).tensorMap (g₂.comp g₁) = (f₂.tensorMap g₂).comp (f₁.tensorMap g₁) :=
+  ContinuousLinearMap.ext fun x ↦ LinearMap.congr_fun
+    (_root_.TensorProduct.map_comp f₂.toLinearMap g₂.toLinearMap f₁.toLinearMap g₁.toLinearMap) x
+
+end SingleFiberMap
+
+end ContinuousLinearMap

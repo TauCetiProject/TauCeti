@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.TensorProduct.Associator
+public import TauCeti.Topology.Algebra.Module.TensorProduct
 public import TauCeti.Topology.VectorBundle.Dual
 public import TauCeti.Topology.VectorBundle.Hom
 public import TauCeti.Topology.VectorBundle.TensorProduct.Basic
@@ -14,12 +15,12 @@ public import TauCeti.Topology.VectorBundle.TensorProduct.Basic
 # Categorical operations and dual-tensor-hom isomorphism for tensor-product bundles
 
 For finite-rank topological vector bundles over a complete nontrivially normed field `𝕜`, this file
-constructs the universal property (`ContinuousLinearMap.tensorLift`, `TauCeti.bundleTensorLift`,
-`TauCeti.eq_bundleTensorLift_iff`, `TauCeti.continuous_bundleTensorLift_iff`) into any
+constructs the universal property (`TauCeti.bundleTensorLift`, `TauCeti.eq_bundleTensorLift_iff`,
+`TauCeti.continuous_bundleTensorLift_iff`, lifting `ContinuousLinearMap.tensorLift`) into any
 normed-fibre (not necessarily finite-rank) vector bundle, functoriality
-(`ContinuousLinearMap.tensorMap`, `TauCeti.bundleTensorMap`, `TauCeti.bundleTensorCongrHomeomorph`),
-symmetry and associativity homeomorphisms, and the dual-tensor-Hom isomorphism
-(`TauCeti.bundleDualTensorHomHomeomorph`).
+(`TauCeti.bundleTensorMap`, `TauCeti.bundleTensorCongrHomeomorph`, from
+`ContinuousLinearMap.tensorMap`), symmetry and associativity homeomorphisms, and the dual-tensor-Hom
+isomorphism (`TauCeti.bundleDualTensorHomHomeomorph`).
 
 The constant-coordinate Hom-bundle continuity method and total-space homeomorphism arguments follow
 Mathlib's Hom-bundle construction in `Mathlib.Topology.VectorBundle.Hom` by Floris van Doorn and
@@ -35,37 +36,6 @@ open Bundle FiberBundle Set Topology
 open scoped TensorProduct
 
 namespace TauCeti
-
-section SingleFiberLift
-variable {𝕜 V₁ V₂ V₃ : Type*} [NormedField 𝕜]
-  [AddCommGroup V₁] [Module 𝕜 V₁] [TopologicalSpace V₁]
-  [AddCommGroup V₂] [Module 𝕜 V₂] [TopologicalSpace V₂]
-  [AddCommGroup V₃] [Module 𝕜 V₃] [TopologicalSpace V₃]
-  [IsTopologicalAddGroup V₃] [ContinuousSMul 𝕜 V₃]
-  [TopologicalSpace (V₁ ⊗[𝕜] V₂)] [IsModuleTopology 𝕜 (V₁ ⊗[𝕜] V₂)]
-
-/-- Universal property of the tensor product under the module topology: a continuous bilinear map
-`Φ : V₁ →L[𝕜] V₂ →L[𝕜] V₃` lifts to a continuous linear map `V₁ ⊗[𝕜] V₂ →L[𝕜] V₃`. -/
-def _root_.ContinuousLinearMap.tensorLift (Φ : V₁ →L[𝕜] V₂ →L[𝕜] V₃) : V₁ ⊗[𝕜] V₂ →L[𝕜] V₃ :=
-  ⟨_root_.TensorProduct.lift Φ.toLinearMap₁₂, IsModuleTopology.continuous_of_linearMap _⟩
-
-/-- Applying `ContinuousLinearMap.tensorLift` to a pure tensor `v ⊗ₜ[𝕜] w`. -/
-@[simp] theorem _root_.ContinuousLinearMap.tensorLift_tmul (Φ : V₁ →L[𝕜] V₂ →L[𝕜] V₃)
-    (v : V₁) (w : V₂) : Φ.tensorLift (v ⊗ₜ[𝕜] w) = Φ v w := by
-  simp [ContinuousLinearMap.tensorLift]
-
-/-- The underlying linear map of `ContinuousLinearMap.tensorLift` is `TensorProduct.lift`. -/
-@[simp] theorem _root_.ContinuousLinearMap.toLinearMap_tensorLift (Φ : V₁ →L[𝕜] V₂ →L[𝕜] V₃) :
-    Φ.tensorLift.toLinearMap = _root_.TensorProduct.lift Φ.toLinearMap₁₂ := (rfl)
-
-/-- A continuous linear map out of `V₁ ⊗[𝕜] V₂` equals `Φ.tensorLift` if and only if it agrees
-with `Φ` on pure tensors. -/
-theorem _root_.ContinuousLinearMap.eq_tensorLift_iff {Φ : V₁ →L[𝕜] V₂ →L[𝕜] V₃}
-    {ψ : V₁ ⊗[𝕜] V₂ →L[𝕜] V₃} : ψ = Φ.tensorLift ↔ ∀ v w, ψ (v ⊗ₜ[𝕜] w) = Φ v w :=
-  ⟨fun h v w ↦ by simp [h],
-    fun h ↦ ContinuousLinearMap.coe_injective (_root_.TensorProduct.lift.unique h)⟩
-
-end SingleFiberLift
 
 section NormedFiber
 variable {𝕜 B : Type*} [NontriviallyNormedField 𝕜] {E₁ E₂ E₃ : B → Type*}
@@ -113,49 +83,6 @@ theorem bundleDualTensorHom_tmul_apply (x : B) (φ : StrongDual 𝕜 (E₁ x)) (
     bundleDualTensorHom (E₁ := E₁) (E₂ := E₂) x (φ ⊗ₜ[𝕜] w) v = φ v • w := by simp
 end DualTensorHomFiber
 end NormedFiber
-
-section SingleFiberMap
-variable {𝕜 V₁ V₁' V₂ V₂' : Type*} [CommRing 𝕜] [TopologicalSpace 𝕜]
-  [AddCommGroup V₁] [Module 𝕜 V₁] [TopologicalSpace V₁]
-  [AddCommGroup V₁'] [Module 𝕜 V₁'] [TopologicalSpace V₁']
-  [AddCommGroup V₂] [Module 𝕜 V₂] [TopologicalSpace V₂]
-  [AddCommGroup V₂'] [Module 𝕜 V₂'] [TopologicalSpace V₂']
-  [TopologicalSpace (V₁ ⊗[𝕜] V₂)] [IsModuleTopology 𝕜 (V₁ ⊗[𝕜] V₂)]
-  [TopologicalSpace (V₁' ⊗[𝕜] V₂')] [IsModuleTopology 𝕜 (V₁' ⊗[𝕜] V₂')]
-
-/-- Tensor product of two continuous linear maps under the module topology. -/
-def _root_.ContinuousLinearMap.tensorMap (f : V₁ →L[𝕜] V₁') (g : V₂ →L[𝕜] V₂') :
-    V₁ ⊗[𝕜] V₂ →L[𝕜] V₁' ⊗[𝕜] V₂' :=
-  ⟨_root_.TensorProduct.map f.toLinearMap g.toLinearMap, IsModuleTopology.continuous_of_linearMap _⟩
-
-/-- Applying `ContinuousLinearMap.tensorMap` to a pure tensor `v ⊗ₜ[𝕜] w`. -/
-@[simp] theorem _root_.ContinuousLinearMap.tensorMap_tmul (f : V₁ →L[𝕜] V₁')
-    (g : V₂ →L[𝕜] V₂') (v : V₁) (w : V₂) :
-    f.tensorMap g (v ⊗ₜ[𝕜] w) = f v ⊗ₜ[𝕜] g w := by
-  simp [ContinuousLinearMap.tensorMap]
-
-/-- The underlying linear map of `ContinuousLinearMap.tensorMap` is `TensorProduct.map`. -/
-@[simp] theorem _root_.ContinuousLinearMap.toLinearMap_tensorMap (f : V₁ →L[𝕜] V₁')
-    (g : V₂ →L[𝕜] V₂') :
-    (f.tensorMap g).toLinearMap = _root_.TensorProduct.map f.toLinearMap g.toLinearMap := (rfl)
-
-/-- The tensor product of two identity continuous linear maps is the identity. -/
-@[simp] theorem _root_.ContinuousLinearMap.tensorMap_id :
-    (ContinuousLinearMap.id 𝕜 V₁).tensorMap (ContinuousLinearMap.id 𝕜 V₂) =
-      ContinuousLinearMap.id 𝕜 (V₁ ⊗[𝕜] V₂) :=
-  ContinuousLinearMap.ext fun x ↦ LinearMap.congr_fun _root_.TensorProduct.map_id x
-
-/-- Tensor product of continuous linear maps respects composition. -/
-theorem _root_.ContinuousLinearMap.tensorMap_comp {V₁'' V₂'' : Type*}
-    [AddCommGroup V₁''] [Module 𝕜 V₁''] [TopologicalSpace V₁'']
-    [AddCommGroup V₂''] [Module 𝕜 V₂''] [TopologicalSpace V₂'']
-    [TopologicalSpace (V₁'' ⊗[𝕜] V₂'')] [IsModuleTopology 𝕜 (V₁'' ⊗[𝕜] V₂'')]
-    (f₂ : V₁' →L[𝕜] V₁'') (g₂ : V₂' →L[𝕜] V₂'') (f₁ : V₁ →L[𝕜] V₁') (g₁ : V₂ →L[𝕜] V₂') :
-    (f₂.comp f₁).tensorMap (g₂.comp g₁) = (f₂.tensorMap g₂).comp (f₁.tensorMap g₁) :=
-  ContinuousLinearMap.ext fun x ↦ LinearMap.congr_fun
-    (_root_.TensorProduct.map_comp f₂.toLinearMap g₂.toLinearMap f₁.toLinearMap g₁.toLinearMap) x
-
-end SingleFiberMap
 
 section CommRingFiber
 variable {𝕜 B : Type*} [CommRing 𝕜] [TopologicalSpace 𝕜] {E₁ E₁' E₂ E₂' E₃ : B → Type*}
