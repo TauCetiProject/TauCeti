@@ -17,6 +17,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 import Mathlib.CategoryTheory.Sites.LocallyBijective
 import Mathlib.Algebra.Category.Grp.EpiMono
 import Mathlib.Algebra.Category.Grp.Abelian
+import TauCeti.Algebra.CharP.ZModCast
 import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.AlgebraicGeometry.Sites.Small
 import TauCeti.AlgebraicGeometry.Sites.Big.Frobenius
@@ -193,13 +194,6 @@ private noncomputable def artinSchreierCast (p : ℕ) {R : Type*} [CommRing R]
     (h : (p : R) = 0) : ZMod p →+* R :=
   ZMod.castHom (ringChar.dvd h) R
 
-private lemma artinSchreierCast_naturality (p : ℕ) {R B : Type*} [CommRing R] [CommRing B]
-    (hR : (p : R) = 0) (f : R →+* B) (c : ZMod p) :
-    f (artinSchreierCast p hR c) = ZMod.cast c := by
-  have hB : (p : B) = 0 := by simpa only [map_natCast, map_zero] using congrArg f hR
-  rw [← ZMod.castHom_apply (h := ringChar.dvd hB)]
-  exact DFunLike.congr_fun (Subsingleton.elim (f.comp (artinSchreierCast p hR)) _) c
-
 private noncomputable def artinSchreierConstants (p : ℕ) : (S.Etaleᵒᵖ) ⥤ AddCommGrpCat.{u} :=
   (Functor.const _).obj (AddCommGrpCat.of (ULift.{u} (ZMod p)))
 
@@ -210,8 +204,7 @@ private noncomputable def artinSchreierConstToGa (p : ℕ) (hchar : (p : Γ(S, �
       AddEquiv.ulift.toAddMonoidHom)
   naturality U V f := by
     ext c
-    exact (artinSchreierCast_naturality p (natCast_eq_zero_of_hom U.unop.hom hchar)
-      f.unop.left.appTop.hom c.down).symm
+    exact (TauCeti.map_zmodCast f.unop.left.appTop.hom c.down).symm
 
 private theorem artinSchreierConstToGa_comp (p : ℕ) [Fact p.Prime] (hchar : (p : Γ(S, ⊤)) = 0) :
     artinSchreierConstToGa S p hchar ≫ (artinSchreierHom S p hchar).hom = 0 := by
@@ -243,7 +236,7 @@ private lemma exists_open_artinSchreier_const {X : Scheme.{u}} (p : ℕ) [Fact p
   have hw : W.ι.appTop a = W.ι.appTop (artinSchreierCast p hX c) := by
     rw [he]
     exact congrArg W.topIso.inv h
-  exact hw.trans (artinSchreierCast_naturality p hX W.ι.appTop.hom c)
+  exact hw.trans (TauCeti.map_zmodCast W.ι.appTop.hom c)
 
 private noncomputable def artinSchreierKernelFork (p : ℕ) [Fact p.Prime]
     (hchar : (p : Γ(S, ⊤)) = 0) : KernelFork (artinSchreierHom S p hchar).hom :=
