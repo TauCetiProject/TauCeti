@@ -55,9 +55,9 @@ on `Sⁿ`, become integrals over `ℝⁿ` weighted by bubbles.
   `TauCeti.Yamabe.map_stereographic'_symm_smul_sub_withDensity_eq_riemannianVolume`: rescaled
   stereographic pushforward of `U_{t,b} ^ pₙ dx` onto `Sⁿ \ {v}`, and onto `Sⁿ` for `n > 0`.
 * `TauCeti.Yamabe.lintegral_riemannianVolume_sphere_eq_lintegral_bubble_rpow_mul` and
-  `TauCeti.Yamabe.integral_riemannianVolume_sphere_eq_integral_bubble_rpow_smul`: the
-  stereographic change of variables on the round sphere, for nonnegative and for vector-valued
-  functions against `U_{t,b} ^ pₙ dx`.
+  `TauCeti.Yamabe.integral_riemannianVolume_sphere_eq_integral_bubble_rpow_smul`: for `n ≠ 0` and
+  `n ≠ 2`, the stereographic change of variables on the round sphere, for nonnegative and for
+  vector-valued functions against `U_{t,b} ^ pₙ dx`.
 * `TauCeti.Yamabe.integrable_riemannianVolume_sphere_iff_integrable_bubble_rpow_smul`:
   integrability of `f` on `Sⁿ` is equivalent to integrability of the plain pullback `f ∘ Φ` against
   `U_{t,b} ^ pₙ dx` on `ℝⁿ`.
@@ -292,6 +292,22 @@ theorem map_stereographic'_symm_smul_sub_withDensity_eq_riemannianVolume (hn₀ 
   rw [map_stereographic'_symm_smul_sub_withDensity_eq_restrict_riemannianVolume hn v ht b,
     restrict_compl_singleton v]
 
+private theorem measurableEmbedding_stereographic'_symm_smul_sub {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ} [Fact (finrank ℝ E = n + 1)]
+    [MeasurableSpace (sphere (0 : E) 1)] [BorelSpace (sphere (0 : E) 1)]
+    (v : sphere (0 : E) 1) {t : ℝ} (ht : 0 < t) (b : EuclideanSpace ℝ (Fin n)) :
+    MeasurableEmbedding ((stereographic' n v).symm ∘ fun x ↦ (2 / t) • (x - b)) := by
+  rw [← coe_bubbleAffineHomeomorph ht b]
+  exact ((stereographic' n v).symm.isOpenEmbedding (by simp)).measurableEmbedding.comp
+    (bubbleAffineHomeomorph ht b).measurableEmbedding
+
+private theorem measurable_ofReal_bubble_rpow_criticalExponent {n : ℕ} {t : ℝ} (ht : 0 < t)
+    (b : EuclideanSpace ℝ (Fin n)) :
+    Measurable fun x : EuclideanSpace ℝ (Fin n) ↦
+      ENNReal.ofReal (bubble t b x ^ criticalExponent n) :=
+  (((contDiff_bubble t b (m := 0)).continuous.rpow_const fun x ↦
+    Or.inl (bubble_pos ht b x).ne').measurable).ennreal_ofReal
+
 /-- **Stereographic change of variables on the round sphere.** In dimension `n ≠ 0, 2`, integrating
 a nonnegative function over the round sphere `Sⁿ` is integrating its pullback along
 `x ↦ σ⁻¹((2 / t) (x - b))` over `ℝⁿ` against the density `U_{t,b} ^ pₙ`, where `σ` is a
@@ -303,17 +319,13 @@ theorem lintegral_riemannianVolume_sphere_eq_lintegral_bubble_rpow_mul (hn₀ : 
     ∫⁻ y, φ y ∂riemannianVolume (𝓡 n) (sphere (0 : E) 1) =
       ∫⁻ x, ENNReal.ofReal (bubble t b x ^ criticalExponent n) *
         φ ((stereographic' n v).symm ((2 / t) • (x - b))) := by
-  have : Nontrivial (EuclideanSpace ℝ (Fin n)) :=
-    Module.nontrivial_of_finrank_pos (R := ℝ) (by simpa using Nat.pos_of_ne_zero hn₀)
-  let b₀ := EuclideanSpace.basisFun (Fin n) ℝ
-  have h := b₀.toBasis.setLIntegral_riemannianVolume_image_of_injOn (I := 𝓡 n)
-    (M := sphere (0 : E) 1) (f := (stereographic' n v).symm ∘ fun x ↦ (2 / t) • (x - b))
-    rfl MeasurableSet.univ (injective_stereographic'_symm_smul_sub v ht b).injOn
-    (fun x _ ↦ (contMDiff_stereographic'_symm_smul_sub v t b).mdifferentiable one_ne_zero x) φ
-  rw [image_stereographic'_symm_smul_sub_univ v ht b, restrict_compl_singleton v,
-    Measure.restrict_univ, b₀.addHaar_eq_volume] at h
-  simpa only [b₀, riemannianJacobian_stereographic'_symm_smul_sub hn v ht b,
-    Function.comp_apply] using h
+  rw [← map_stereographic'_symm_smul_sub_withDensity_eq_riemannianVolume
+      (Nat.pos_of_ne_zero hn₀) hn v ht b,
+    (measurableEmbedding_stereographic'_symm_smul_sub v ht b).lintegral_map,
+    lintegral_withDensity_eq_lintegral_mul_non_measurable _
+      (measurable_ofReal_bubble_rpow_criticalExponent ht b)
+      (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
+  rfl
 
 /-- **Stereographic change of variables on the round sphere.** In dimension `n ≠ 0, 2`, the
 integral of a function over the round sphere `Sⁿ` is the integral of its pullback along
@@ -326,17 +338,14 @@ theorem integral_riemannianVolume_sphere_eq_integral_bubble_rpow_smul {G : Type*
     ∫ y, φ y ∂riemannianVolume (𝓡 n) (sphere (0 : E) 1) =
       ∫ x, bubble t b x ^ criticalExponent n •
         φ ((stereographic' n v).symm ((2 / t) • (x - b))) := by
-  have : Nontrivial (EuclideanSpace ℝ (Fin n)) :=
-    Module.nontrivial_of_finrank_pos (R := ℝ) (by simpa using Nat.pos_of_ne_zero hn₀)
-  let b₀ := EuclideanSpace.basisFun (Fin n) ℝ
-  have h := b₀.toBasis.setIntegral_riemannianVolume_image_of_injOn (I := 𝓡 n)
-    (M := sphere (0 : E) 1) (f := (stereographic' n v).symm ∘ fun x ↦ (2 / t) • (x - b))
-    rfl MeasurableSet.univ (injective_stereographic'_symm_smul_sub v ht b).injOn
-    (fun x _ ↦ (contMDiff_stereographic'_symm_smul_sub v t b).mdifferentiable one_ne_zero x) φ
-  rw [image_stereographic'_symm_smul_sub_univ v ht b, restrict_compl_singleton v,
-    Measure.restrict_univ, b₀.addHaar_eq_volume] at h
-  simpa only [b₀, riemannianJacobian_stereographic'_symm_smul_sub hn v ht b,
-    Function.comp_apply] using h
+  rw [← map_stereographic'_symm_smul_sub_withDensity_eq_riemannianVolume
+      (Nat.pos_of_ne_zero hn₀) hn v ht b,
+    (measurableEmbedding_stereographic'_symm_smul_sub v ht b).integral_map,
+    integral_withDensity_eq_integral_toReal_smul
+      (measurable_ofReal_bubble_rpow_criticalExponent ht b)
+      (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
+  simp only [Function.comp_apply,
+    ENNReal.toReal_ofReal (Real.rpow_nonneg (bubble_pos ht b _).le _)]
 
 /-- **Integrability on `Sⁿ` via a Yamabe bubble.** In dimension `n ≠ 2` (including `n = 0`), for
 `t > 0`, a function `f` on `Sⁿ` is integrable for the Riemannian volume if and only if
@@ -351,17 +360,13 @@ theorem integrable_riemannianVolume_sphere_iff_integrable_bubble_rpow_smul (hn :
   rcases n.eq_zero_or_pos with rfl | hn₀
   · have : Finite (sphere (0 : E) 1) := TauCeti.finite_sphere_of_finrank_eq_one Fact.out (0 : E) 1
     exact ⟨fun _ ↦ Integrable.of_finite, fun _ ↦ Integrable.of_finite⟩
-  · have : Nontrivial (EuclideanSpace ℝ (Fin n)) :=
-      Module.nontrivial_of_finrank_pos (R := ℝ) (by simpa using hn₀)
-    let b₀ := EuclideanSpace.basisFun (Fin n) ℝ
-    have h := b₀.toBasis.integrableOn_riemannianVolume_image_iff_of_injOn (I := 𝓡 n)
-      (M := sphere (0 : E) 1) (f := (stereographic' n v).symm ∘ fun x ↦ (2 / t) • (x - b))
-      rfl MeasurableSet.univ (injective_stereographic'_symm_smul_sub v ht b).injOn
-      (fun x _ ↦ (contMDiff_stereographic'_symm_smul_sub v t b).mdifferentiable one_ne_zero x) f
-    rw [image_stereographic'_symm_smul_sub_univ v ht b, integrableOn_univ, IntegrableOn,
-      restrict_compl_singleton v, b₀.addHaar_eq_volume] at h
-    simpa only [b₀, riemannianJacobian_stereographic'_symm_smul_sub hn v ht b,
-      Function.comp_apply] using h
+  · rw [← map_stereographic'_symm_smul_sub_withDensity_eq_riemannianVolume hn₀ hn v ht b,
+      (measurableEmbedding_stereographic'_symm_smul_sub v ht b).integrable_map_iff,
+      integrable_withDensity_iff_integrable_smul'
+        (measurable_ofReal_bubble_rpow_criticalExponent ht b)
+        (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
+    simp only [Function.comp_apply,
+      ENNReal.toReal_ofReal (Real.rpow_nonneg (bubble_pos ht b _).le _)]
 
 /-- **Critical power-integral identity for the bubble pullback.** In positive dimension `n ≠ 2`,
 for `t > 0` and every `u : Sⁿ → ℝ`, the integral of `|u| ^ pₙ` on the unit round sphere equals the
