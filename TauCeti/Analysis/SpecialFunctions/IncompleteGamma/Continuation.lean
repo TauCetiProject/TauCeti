@@ -34,15 +34,19 @@ continuation formulas DLMF 8.2.9–8.2.11.
 * `Complex.upperIncompleteGammaLog_eq_upperIncompleteGamma_exp`,
   `Complex.upperIncompleteGammaLog_log`: on the strip `|Im w| < π` it is `Γ(a, e^w)`, so
   `upperIncompleteGammaLog a (log z) = Γ(a, z)` on the slit plane;
+* `Complex.regularizedGamma_exp`, `Complex.exp_mul_tricomiIncompleteGamma_exp_add_two_pi_mul_I`:
+  `P(a, e^w) = e^{aw} γ*(a, e^w)` on the principal strip, and the factor `e^{2πima}` that its
+  continuation in `w` picks up on the `m`-th sheet (DLMF 8.2.8), for every `a`;
 * `Complex.lowerIncompleteGamma_exp`,
-  `Complex.Gamma_mul_exp_mul_tricomiIncompleteGamma_exp_add_two_pi_mul_I`: the lower function
-  `γ(a, e^w) = Γ(a) e^{aw} γ*(a, e^w)` on the principal strip, and its continuation in `w` across
-  the sheets (DLMF 8.2.8);
+  `Complex.Gamma_mul_exp_mul_tricomiIncompleteGamma_exp_add_two_pi_mul_I`: the same for the lower
+  function `γ(a, e^w) = Γ(a) e^{aw} γ*(a, e^w)`;
 * `Complex.upperIncompleteGammaLog_eq_Gamma_sub`: `Γ(a) − Γ(a) e^{aw} γ*(a, e^w)` for `a ∉ −ℕ`;
 * `Complex.upperIncompleteGammaLog_add_two_pi_mul_I`: DLMF 8.2.9 for `a ∉ −ℕ`;
 * `Complex.upperIncompleteGammaLog_neg_natCast_add_two_pi_mul_I`: its limiting form at `a = −n`,
   `Γ(−n, e^{w + 2πim}) = Γ(−n, e^w) − 2πim (−1)ⁿ/n!`;
 * `Complex.exp_mul_upperIncompleteGammaLog_add_pi_mul_I_sub`: DLMF 8.2.10 for every `a`;
+* `Complex.upperIncompleteGammaLog_log_add`:
+  `Γ(a, e^{log z + t}) = Γ(a) (1 − z^a e^{at} γ*(a, z e^t))` for `a ∉ −ℕ`, `z ≠ 0` and every `t`;
 * `Complex.upperIncompleteGammaLog_log_add_pi_mul_I`,
   `Complex.upperIncompleteGammaLog_log_sub_pi_mul_I`: DLMF 8.2.11, both signs, for `a ∉ −ℕ`;
 * `Complex.tendsto_upperIncompleteGamma_nhdsWithin_im_pos`,
@@ -224,12 +228,27 @@ theorem upperIncompleteGammaLog_log {z : ℂ} (hz : z ∈ slitPlane) (a : ℂ) :
   rw [log_im, abs_lt]
   exact ⟨neg_pi_lt_arg z, (arg_le_pi z).lt_of_ne hz'.1⟩
 
+/-- On the strip `−π < Im w ≤ π`, `P(a, e^w) = e^{aw} γ*(a, e^w)`. -/
+theorem regularizedGamma_exp (a : ℂ) {w : ℂ} (hw₁ : -π < w.im) (hw₂ : w.im ≤ π) :
+    regularizedGamma a (cexp w) = cexp (a * w) * tricomiIncompleteGamma a (cexp w) := by
+  rw [regularizedGamma_def, cpow_def_of_ne_zero (exp_ne_zero w), log_exp hw₁ hw₂, mul_comm w]
+
 /-- On the strip `−π < Im w ≤ π`, `γ(a, e^w) = Γ(a) e^{aw} γ*(a, e^w)`. -/
 theorem lowerIncompleteGamma_exp (a : ℂ) {w : ℂ} (hw₁ : -π < w.im) (hw₂ : w.im ≤ π) :
     lowerIncompleteGamma a (cexp w) =
       Gamma a * cexp (a * w) * tricomiIncompleteGamma a (cexp w) := by
-  rw [lowerIncompleteGamma_def, regularizedGamma_def, cpow_def_of_ne_zero (exp_ne_zero w),
-    log_exp hw₁ hw₂, mul_comm w, mul_assoc]
+  rw [lowerIncompleteGamma_def, regularizedGamma_exp a hw₁ hw₂, mul_assoc]
+
+/-- **DLMF 8.2.8** for the regularized function in the logarithmic coordinate: the continuation
+`e^{aw} γ*(a, e^w)` of `P(a, e^w)` (`Complex.regularizedGamma_exp`) picks up the factor
+`e^{2πima}` on the `m`-th sheet, for every `a`. -/
+theorem exp_mul_tricomiIncompleteGamma_exp_add_two_pi_mul_I (a w : ℂ) (m : ℤ) :
+    cexp (a * (w + 2 * π * I * m)) * tricomiIncompleteGamma a (cexp (w + 2 * π * I * m)) =
+      cexp (2 * π * I * m * a) * (cexp (a * w) * tricomiIncompleteGamma a (cexp w)) := by
+  have he : cexp (w + 2 * π * I * m) = cexp w := by
+    rw [exp_add, mul_comm _ (m : ℂ), exp_int_mul_two_pi_mul_I, mul_one]
+  have ha : a * (w + 2 * π * I * m) = 2 * π * I * m * a + a * w := by ring
+  rw [he, ha, exp_add, mul_assoc]
 
 /-- **DLMF 8.2.8** in the logarithmic coordinate: the continuation
 `Γ(a) e^{aw} γ*(a, e^w)` of `γ(a, e^w)` (`Complex.lowerIncompleteGamma_exp`) picks up the factor
@@ -237,10 +256,7 @@ theorem lowerIncompleteGamma_exp (a : ℂ) {w : ℂ} (hw₁ : -π < w.im) (hw₂
 theorem Gamma_mul_exp_mul_tricomiIncompleteGamma_exp_add_two_pi_mul_I (a w : ℂ) (m : ℤ) :
     Gamma a * cexp (a * (w + 2 * π * I * m)) * tricomiIncompleteGamma a (cexp (w + 2 * π * I * m)) =
       cexp (2 * π * I * m * a) * (Gamma a * cexp (a * w) * tricomiIncompleteGamma a (cexp w)) := by
-  have he : cexp (w + 2 * π * I * m) = cexp w := by
-    rw [exp_add, mul_comm _ (m : ℂ), exp_int_mul_two_pi_mul_I, mul_one]
-  have ha : a * (w + 2 * π * I * m) = 2 * π * I * m * a + a * w := by ring
-  rw [he, ha, exp_add]
+  rw [mul_assoc, exp_mul_tricomiIncompleteGamma_exp_add_two_pi_mul_I]
   ring
 
 /-- Away from the poles of `Γ`, `upperIncompleteGammaLog a w = Γ(a) − Γ(a) e^{aw} γ*(a, e^w)`. -/
@@ -337,16 +353,28 @@ theorem upperIncompleteGammaLog_neg_natCast_add_two_pi_mul_I (n : ℕ) (w : ℂ)
   rw [hc] at h ⊢
   linear_combination h
 
+/-- `e^{a (log z + t)} = z^a e^{at}` for `z ≠ 0`, with the principal power. -/
+private theorem exp_mul_log_add {z : ℂ} (hz : z ≠ 0) (a t : ℂ) :
+    cexp (a * (Complex.log z + t)) = z ^ a * cexp (a * t) := by
+  rw [mul_add, exp_add, cpow_def_of_ne_zero hz, mul_comm a]
+
+/-- The closed form of `Complex.upperIncompleteGammaLog` at a shift of the principal logarithm:
+`Γ(a, e^{log z + t}) = Γ(a) (1 − z^a e^{at} γ*(a, z e^t))` for `a ∉ −ℕ`, `z ≠ 0` and every
+`t : ℂ`. DLMF 8.2.11 is the case `t = ±πi`. -/
+theorem upperIncompleteGammaLog_log_add {a : ℂ} (ha : ∀ n : ℕ, a ≠ -n) {z : ℂ} (hz : z ≠ 0)
+    (t : ℂ) :
+    upperIncompleteGammaLog a (Complex.log z + t) =
+      Gamma a * (1 - z ^ a * cexp (a * t) * tricomiIncompleteGamma a (z * cexp t)) := by
+  rw [upperIncompleteGammaLog_eq_Gamma_sub ha, exp_mul_log_add hz, exp_add, exp_log hz]
+  ring
+
 /-- **DLMF 8.2.11** (upper sign): `Γ(a, z e^{πi}) = Γ(a) (1 − z^a e^{πia} γ*(a, −z))` for `a ∉ −ℕ`
 and `z ≠ 0`. -/
 theorem upperIncompleteGammaLog_log_add_pi_mul_I {a : ℂ} (ha : ∀ n : ℕ, a ≠ -n) {z : ℂ}
     (hz : z ≠ 0) :
     upperIncompleteGammaLog a (Complex.log z + π * I) =
       Gamma a * (1 - z ^ a * cexp (π * I * a) * tricomiIncompleteGamma a (-z)) := by
-  have he : a * (Complex.log z + π * I) = Complex.log z * a + π * I * a := by ring
-  rw [upperIncompleteGammaLog_eq_Gamma_sub ha, exp_add_pi_mul_I, exp_log hz, he, exp_add,
-    cpow_def_of_ne_zero hz]
-  ring
+  rw [upperIncompleteGammaLog_log_add ha hz, exp_pi_mul_I, mul_neg_one, mul_comm a]
 
 /-- **DLMF 8.2.11** (lower sign): `Γ(a, z e^{−πi}) = Γ(a) (1 − z^a e^{−πia} γ*(a, −z))` for
 `a ∉ −ℕ` and `z ≠ 0`. -/
@@ -354,10 +382,8 @@ theorem upperIncompleteGammaLog_log_sub_pi_mul_I {a : ℂ} (ha : ∀ n : ℕ, a 
     (hz : z ≠ 0) :
     upperIncompleteGammaLog a (Complex.log z - π * I) =
       Gamma a * (1 - z ^ a * cexp (-(π * I * a)) * tricomiIncompleteGamma a (-z)) := by
-  have he : a * (Complex.log z - π * I) = Complex.log z * a + -(π * I * a) := by ring
-  rw [upperIncompleteGammaLog_eq_Gamma_sub ha, exp_sub_pi_mul_I, exp_log hz, he, exp_add,
-    cpow_def_of_ne_zero hz]
-  ring
+  rw [sub_eq_add_neg, upperIncompleteGammaLog_log_add ha hz, exp_neg, exp_pi_mul_I, inv_neg,
+    inv_one, mul_neg_one, mul_neg, mul_comm a]
 
 /-- **DLMF 8.2.10**, for every `a`:
 `e^{−πia} Γ(a, e^{w + πi}) − e^{πia} Γ(a, e^{w − πi}) = −2πi / Γ(1 − a)`, with Mathlib's entire
@@ -387,16 +413,27 @@ theorem exp_mul_upperIncompleteGammaLog_add_pi_mul_I_sub (a w : ℂ) :
   have e₂ : cexp (π * I * b) * cexp (b * (w - π * I)) = cexp (b * w) := by
     rw [← exp_add]; ring_nf
   simp only [upperIncompleteGammaLog_eq_Gamma_sub hb', exp_add_pi_mul_I, exp_sub_pi_mul_I]
-  -- `2 sin (πb) = (e^{−πib} − e^{πib}) i`, rewritten in the exponents of the goal
-  have hs : 2 * Complex.sin (π * b) = (cexp (-(π * I * b)) - cexp (π * I * b)) * I := by
+  -- the two weighted Tricomi terms cancel by `e₁` and `e₂`, leaving `Γ(b)` times a difference of
+  -- phases, independent of `w`
+  have hcancel : cexp (-(π * I * b)) *
+        (Gamma b - Gamma b * cexp (b * (w + π * I)) * tricomiIncompleteGamma b (-cexp w)) -
+      cexp (π * I * b) *
+        (Gamma b - Gamma b * cexp (b * (w - π * I)) * tricomiIncompleteGamma b (-cexp w)) =
+      Gamma b * (cexp (-(π * I * b)) - cexp (π * I * b)) := by
+    linear_combination (-(Gamma b * tricomiIncompleteGamma b (-cexp w))) * e₁ +
+      Gamma b * tricomiIncompleteGamma b (-cexp w) * e₂
+  rw [hcancel]
+  -- the difference of phases is `−2i sin (πb)`, by `two_sin`
+  have hs₀ : 2 * Complex.sin (π * b) = (cexp (-(π * I * b)) - cexp (π * I * b)) * I := by
     rw [two_sin]; ring_nf
+  have hs : cexp (-(π * I * b)) - cexp (π * I * b) = -(2 * I * Complex.sin (π * b)) := by
+    linear_combination I * hs₀ + (cexp (-(π * I * b)) - cexp (π * I * b)) * I_sq
   -- clear the denominators of the reflection formula `hr`
   have hr' : (Gamma (1 - b))⁻¹ * π = Gamma b * Complex.sin (π * b) := by
     rw [eq_div_iff (ofReal_ne_zero.2 Real.pi_ne_zero)] at hr
     rw [← hr]; field_simp
-  linear_combination (-(Gamma b * tricomiIncompleteGamma b (-cexp w))) * e₁ +
-    Gamma b * tricomiIncompleteGamma b (-cexp w) * e₂ + 2 * I * hr' + Gamma b * I * hs +
-    Gamma b * (cexp (-(π * I * b)) - cexp (π * I * b)) * I_sq
+  rw [hs]
+  linear_combination 2 * I * hr'
 
 /-! ### The two banks of the cut -/
 
@@ -409,8 +446,9 @@ theorem tendsto_upperIncompleteGamma_nhdsWithin_im_pos (a : ℂ) {x : ℝ} (hx :
       (𝓝 (upperIncompleteGammaLog a (Real.log x + π * I))) := by
   have hlog := (tendsto_log_nhdsWithin_im_nonneg_of_re_neg_of_im_zero (z := -(x : ℂ))
     (by simpa using hx) (by simp)).mono_left
-      (nhdsWithin_mono (s := {z : ℂ | 0 < z.im}) _ fun z (hz : 0 < z.im) ↦
-        show 0 ≤ z.im from hz.le)
+      (nhdsWithin_mono (s := {z : ℂ | 0 < z.im}) _ fun z hz ↦ by
+        rw [Set.mem_ofPred_eq] at hz ⊢
+        exact hz.le)
   rw [norm_neg, norm_real, Real.norm_of_nonneg hx.le] at hlog
   refine (((differentiable_upperIncompleteGammaLog a).continuous.tendsto _).comp hlog).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with z hz
