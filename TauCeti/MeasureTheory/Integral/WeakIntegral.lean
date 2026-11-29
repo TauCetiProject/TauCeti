@@ -37,9 +37,10 @@ The file develops the general weak set integral: uniqueness through scalar tests
 restriction of the measure, change of the tests along a bounded linear map, functoriality along a
 bounded linear map `T : X → W` through the restricted adjoint, its value at an indicator vector, and
 agreement with the Bochner set integral for Bochner-integrable `f`. The Dunford and weak-star set
-integrals inherit linearity, invariance under almost-everywhere equality, additivity in the set and
-restriction of the measure from it, and the Dunford set integral is functorial along bounded linear
-maps (`TauCeti.dunfordSetIntegral_comp_left`).
+integrals inherit linearity, invariance under almost-everywhere equality, finite and countable
+additivity in the set, invariance under null changes of the set and restriction of the measure from
+it, and both are functorial along bounded linear maps (`TauCeti.dunfordSetIntegral_comp_left`,
+`TauCeti.weakStarSetIntegral_comp_left`).
 
 ## References
 
@@ -349,6 +350,22 @@ theorem dunfordSetIntegral_union (hf : WeaklyIntegrable 𝕜 f μ) {A B : Set S}
   simp only [dunfordSetIntegral_eq_weakSetIntegral]
   exact weakSetIntegral_union hAB hB
 
+/-- **Weak-star countable additivity.** At every functional `x'`, the Dunford set integral over a
+countable union of pairwise disjoint measurable sets is the sum of the Dunford set integrals over
+the pieces. -/
+theorem hasSum_dunfordSetIntegral_iUnion (hf : WeaklyIntegrable 𝕜 f μ) {J : Type*} [Countable J]
+    {A : J → Set S} (hA : ∀ i, MeasurableSet (A i)) (hd : Pairwise (Disjoint on A))
+    (x' : StrongDual 𝕜 X) :
+    HasSum (fun i ↦ dunfordSetIntegral f hf (A i) x') (dunfordSetIntegral f hf (⋃ i, A i) x') := by
+  simp only [dunfordSetIntegral_eq_weakSetIntegral]
+  exact hasSum_weakSetIntegral_iUnion hA hd x'
+
+/-- The Dunford set integral only depends on the set up to a null set. -/
+theorem dunfordSetIntegral_congr_set (hf : WeaklyIntegrable 𝕜 f μ) {A B : Set S}
+    (hAB : A =ᵐ[μ] B) : dunfordSetIntegral f hf A = dunfordSetIntegral f hf B := by
+  simp only [dunfordSetIntegral_eq_weakSetIntegral]
+  exact weakSetIntegral_congr_set hAB
+
 /-- Restricting the measure to a measurable set `B` restricts the Dunford set integrals to
 subsets of `B`. -/
 theorem dunfordSetIntegral_restrict (hf : WeaklyIntegrable 𝕜 f μ) {A B : Set S}
@@ -454,6 +471,22 @@ theorem weakStarSetIntegral_union (hf : ∀ x, Integrable (fun s ↦ f s x) μ) 
   simp only [weakStarSetIntegral_eq_weakSetIntegral]
   exact weakSetIntegral_union hAB hB
 
+/-- **Weak-star countable additivity.** At every point `x`, the weak-star set integral over a
+countable union of pairwise disjoint measurable sets is the sum of the weak-star set integrals over
+the pieces. -/
+theorem hasSum_weakStarSetIntegral_iUnion (hf : ∀ x, Integrable (fun s ↦ f s x) μ) {J : Type*}
+    [Countable J] {A : J → Set S} (hA : ∀ i, MeasurableSet (A i)) (hd : Pairwise (Disjoint on A))
+    (x : X) :
+    HasSum (fun i ↦ weakStarSetIntegral f hf (A i) x) (weakStarSetIntegral f hf (⋃ i, A i) x) := by
+  simp only [weakStarSetIntegral_eq_weakSetIntegral]
+  exact hasSum_weakSetIntegral_iUnion hA hd x
+
+/-- The weak-star set integral only depends on the set up to a null set. -/
+theorem weakStarSetIntegral_congr_set (hf : ∀ x, Integrable (fun s ↦ f s x) μ)
+    (hAB : A =ᵐ[μ] B) : weakStarSetIntegral f hf A = weakStarSetIntegral f hf B := by
+  simp only [weakStarSetIntegral_eq_weakSetIntegral]
+  exact weakSetIntegral_congr_set hAB
+
 /-- Restricting the measure to a measurable set `B` restricts the weak-star set integrals to
 subsets of `B`. -/
 theorem weakStarSetIntegral_restrict (hf : ∀ x, Integrable (fun s ↦ f s x) μ)
@@ -462,6 +495,16 @@ theorem weakStarSetIntegral_restrict (hf : ∀ x, Integrable (fun s ↦ f s x) �
       weakStarSetIntegral f hf (A ∩ B) := by
   simp only [weakStarSetIntegral_eq_weakSetIntegral]
   exact weakSetIntegral_restrict hB
+
+/-- **Functoriality.** For a bounded linear map `T : W → X` between Banach spaces, the weak-star
+set integral of `s ↦ f s ∘ T` is that of `f` composed with `T`. -/
+theorem weakStarSetIntegral_comp_left [CompleteSpace W] (T : W →L[𝕜] X)
+    (hf : ∀ x, Integrable (fun s ↦ f s x) μ) (A : Set S) :
+    weakStarSetIntegral (μ := μ) (ContinuousLinearMap.precomp 𝕜 T ∘ f)
+        (fun w ↦ by simpa using hf (T w)) A =
+      (weakStarSetIntegral f hf A).comp T := by
+  ext w
+  simp
 
 end WeakStar
 
