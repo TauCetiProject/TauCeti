@@ -65,13 +65,8 @@ namespace IsMinimalImmersion
 
 /-- The differential of a minimal immersion is injective. -/
 theorem mfderiv_injective (hf : IsMinimalImmersion I cov f) (x : M) :
-    Injective (mfderiv I J f x) := by
-  apply (LinearMap.ker_eq_bot.mp ?_ : Injective (mfderiv I J f x))
-  rw [Submodule.eq_bot_iff]
-  intro v hv
-  have hzero : mfderiv I J f x v = 0 := LinearMap.mem_ker.mp hv
-  exact (inner_self_eq_zero (𝕜 := ℝ)).mp (by simpa only [hzero, inner_zero_left] using
-    (hf.inner_mfderiv x v v).symm)
+    Injective (mfderiv I J f x) :=
+  ((mfderiv I J f x).toLinearMap.isometryOfInner (hf.inner_mfderiv x)).injective
 
 /-- Precomposition with a local Riemannian isometry preserves minimality. -/
 theorem comp_source {E' H' M' : Type*}
