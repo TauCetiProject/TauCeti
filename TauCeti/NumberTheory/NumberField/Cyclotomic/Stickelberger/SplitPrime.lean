@@ -98,6 +98,14 @@ theorem invPowerResidueMulChar_apply (P : Ideal (𝓞 K)) [P.IsMaximal]
   obtain ⟨u, rfl⟩ := ht.isUnit
   simp [invPowerResidueMulChar]
 
+/-- `invPowerResidueMulChar` is independent of the `Algebra (ZMod p) (𝓞 K ⧸ P)` instance. -/
+private theorem invPowerResidueMulChar_congr_inst (P : Ideal (𝓞 K)) [P.IsMaximal]
+    (inst₁ inst₂ : Algebra (ZMod p) (𝓞 K ⧸ P)) :
+    @invPowerResidueMulChar m _ K _ _ _ P _ p _ inst₁ =
+      @invPowerResidueMulChar m _ K _ _ _ P _ p _ inst₂ := by
+  obtain rfl : inst₁ = inst₂ := Subsingleton.elim _ _
+  rfl
+
 /-- **Split-prime comparison for the inverse power residue symbol.** Let `P` be a maximal ideal
 of `𝓞 K` of prime norm `p` coprime to `m`, and let `g` be a generator of `(ZMod p)ˣ`. A
 character `χ : MulChar (ZMod p) (𝓞 K)` with `χ (g : ZMod p) ^ m = 1` and
@@ -239,7 +247,7 @@ theorem absNorm_coprime (d : SplitPrimeGaussData m K p) : (Ideal.absNorm d.P).Co
   d.absNorm_eq.symm ▸ d.coprime
 
 /-- In split-prime Gauss data, `m ∣ p - 1`. -/
-theorem dvd_pred (d : SplitPrimeGaussData m K p) : m ∣ p - 1 := by
+theorem dvd_sub_one (d : SplitPrimeGaussData m K p) : m ∣ p - 1 := by
   have := d.isMaximal
   simpa only [d.absNorm_eq] using NumberField.dvd_absNorm_sub_one d.absNorm_coprime
 
@@ -385,10 +393,8 @@ noncomputable def ofIdeal (m : ℕ) [NeZero m] {K : Type*} [Field K] [NumberFiel
     (hNP : Ideal.absNorm P = p) (hcop : p.Coprime m)
     (g : (ZMod p)ˣ) (hg : Subgroup.zpowers g = ⊤) :
     SplitPrimeGaussData m K p :=
-  letI := Ideal.Quotient.field P
-  haveI : CharP (𝓞 K ⧸ P) p :=
-    Ideal.Quotient.charP_of_liesOver P Ideal.IsPrime.ne_top' p hp.out
-  letI : Algebra (ZMod p) (𝓞 K ⧸ P) := ZMod.algebra _ p
+  letI : Algebra (ZMod p) (𝓞 K ⧸ P) :=
+    Ideal.Quotient.zmodAlgebraOfLiesOver P Ideal.IsPrime.ne_top' p hp.out
   let χ := invPowerResidueMulChar m P
   have hprim := invPowerResidueMulChar_isPrimitiveRoot P hNP hcop g hg
   { P, absNorm_eq := hNP, coprime := hcop, gen := g, zpowers_gen := hg, char := χ
@@ -399,13 +405,12 @@ noncomputable def ofIdeal (m : ℕ) [NeZero m] {K : Type*} [Field K] [NumberFiel
 /-- The character constructed by `ofIdeal` is `invPowerResidueMulChar`. -/
 theorem ofIdeal_char (P : Ideal (𝓞 K)) [P.IsMaximal] [P.LiesOver (Ideal.span {(p : ℤ)})]
     (hNP : Ideal.absNorm P = p) (hcop : p.Coprime m)
-    (g : (ZMod p)ˣ) (hg : Subgroup.zpowers g = ⊤) [Algebra (ZMod p) (𝓞 K ⧸ P)] :
+    (g : (ZMod p)ˣ) (hg : Subgroup.zpowers g = ⊤) [inst : Algebra (ZMod p) (𝓞 K ⧸ P)] :
     (ofIdeal m P hNP hcop g hg).char = invPowerResidueMulChar m P := by
+  -- `ofIdeal` builds `invPowerResidueMulChar` using `Ideal.Quotient.zmodAlgebraOfLiesOver`,
+  -- which may differ syntactically from the ambient `Algebra (ZMod p) (𝓞 K ⧸ P)` instance.
   unfold ofIdeal
-  refine MulChar.ext fun t ↦ ?_
-  simp only [invPowerResidueMulChar_apply]
-  congr 2
-  exact Subsingleton.elim _ _
+  exact invPowerResidueMulChar_congr_inst P _ inst
 
 /-- **Existence of compatible split-prime Gauss data.** In any `m`-th cyclotomic extension
 `K / ℚ`, compatible split-prime Gauss data exists at every rational prime `p ≡ 1 (mod m)`. -/
@@ -530,10 +535,9 @@ noncomputable def withGen (d : SplitPrimeGaussData m K p) (g' : (ZMod p)ˣ)
 /-- Reindexing the generator preserves `d.char`. -/
 @[simp] theorem withGen_char (d : SplitPrimeGaussData m K p) (g' : (ZMod p)ˣ)
     (hg' : Subgroup.zpowers g' = ⊤) : (d.withGen g' hg').char = d.char := by
-  have := d.isMaximal; have := d.liesOver; let _ := Ideal.Quotient.field d.P
-  have : CharP (𝓞 K ⧸ d.P) p :=
-    Ideal.Quotient.charP_of_liesOver d.P Ideal.IsPrime.ne_top' p hp.out
-  let _ : Algebra (ZMod p) (𝓞 K ⧸ d.P) := ZMod.algebra _ p
+  have := d.isMaximal; have := d.liesOver
+  let _ : Algebra (ZMod p) (𝓞 K ⧸ d.P) :=
+    Ideal.Quotient.zmodAlgebraOfLiesOver d.P Ideal.IsPrime.ne_top' p hp.out
   exact (ofIdeal_char d.P d.absNorm_eq d.coprime g' hg').trans
     d.char_eq_invPowerResidueMulChar.symm
 
@@ -549,10 +553,9 @@ theorem char_eq_of_P_eq (d₁ d₂ : SplitPrimeGaussData m K p) (hP : d₁.P = d
   rcases d₁ with ⟨P₁, hmax₁, hlo₁, hNP₁, hcop₁, g₁, hg₁, χ₁, ζ₁, hprim₁, hχg₁, hmk₁⟩
   rcases d₂ with ⟨P₂, hmax₂, hlo₂, hNP₂, hcop₂, g₂, hg₂, χ₂, ζ₂, hprim₂, hχg₂, hmk₂⟩
   dsimp only at hP; subst hP
-  have := hmax₁; have := hlo₁; let _ := Ideal.Quotient.field P₁
-  have : CharP (𝓞 K ⧸ P₁) p :=
-    Ideal.Quotient.charP_of_liesOver P₁ Ideal.IsPrime.ne_top' p hp.out
-  let _ : Algebra (ZMod p) (𝓞 K ⧸ P₁) := ZMod.algebra _ p
+  have := hmax₁; have := hlo₁
+  let _ : Algebra (ZMod p) (𝓞 K ⧸ P₁) :=
+    Ideal.Quotient.zmodAlgebraOfLiesOver P₁ Ideal.IsPrime.ne_top' p hp.out
   exact (SplitPrimeGaussData.char_eq_invPowerResidueMulChar
       ⟨P₁, hmax₁, hlo₁, hNP₁, hcop₁, g₁, hg₁, χ₁, ζ₁, hprim₁, hχg₁, hmk₁⟩).trans
     (SplitPrimeGaussData.char_eq_invPowerResidueMulChar

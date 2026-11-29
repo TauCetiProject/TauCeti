@@ -28,6 +28,7 @@ import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.NumberField.PowerResidueSymbol.StickelbergerPhi.Relation
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Transport
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
+import TauCeti.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
@@ -487,11 +488,9 @@ private theorem withCompositum.{u} {m : ℕ}
     IsCyclotomicExtension.isGalois {p} K (CyclotomicField p K)
   have : FiniteDimensional K (CyclotomicField p K) :=
     IsCyclotomicExtension.finiteDimensional {p} K (CyclotomicField p K)
-  let _ := Ideal.Quotient.field P
   let _ : Fintype (𝓞 K ⧸ P) := Fintype.ofFinite _
-  have : CharP (𝓞 K ⧸ P) p := ringChar.of_eq <| (Ideal.ringChar_quot P).trans <| by
-    rw [← Ideal.over_def P (Ideal.span {(p : ℤ)}), Int.absNorm_span_singleton, Int.natAbs_natCast]
-  let _ : Algebra (ZMod p) (𝓞 K ⧸ P) := ZMod.algebra _ p
+  let _ : Algebra (ZMod p) (𝓞 K ⧸ P) :=
+    Ideal.Quotient.zmodAlgebraOfLiesOver P Ideal.IsPrime.ne_top' p Fact.out
   exact h hcop (IsCyclotomicExtension.zeta_spec p K (CyclotomicField p K))
 
 /-- Instantiate `withCompositum` at the rational prime `p = Ideal.absNorm (Ideal.under ℤ P)`
@@ -525,9 +524,9 @@ private theorem exists_stickelbergerGaussProduct (m : ℕ) [NeZero m]
       have : IsGalois ℚ K := IsCyclotomicExtension.isGalois {m} ℚ K
       let ζp : L := IsCyclotomicExtension.zeta p K L
       have hζp : IsPrimitiveRoot ζp p := IsCyclotomicExtension.zeta_spec p K L
-      let _ := Ideal.Quotient.field P; let _ : Fintype (𝓞 K ⧸ P) := Fintype.ofFinite _
-      have : CharP (𝓞 K ⧸ P) p := ringChar.of_eq (Ideal.ringChar_quot P)
-      let _ : Algebra (ZMod p) (𝓞 K ⧸ P) := ZMod.algebra _ p
+      let _ : Fintype (𝓞 K ⧸ P) := Fintype.ofFinite _
+      let _ : Algebra (ZMod p) (𝓞 K ⧸ P) :=
+        Ideal.Quotient.zmodAlgebraOfLiesOver P Ideal.IsPrime.ne_top' p Fact.out
       algebraMap K L (u : K) =
         ∏ a : (ZMod m)ˣ,
           ((IsCyclotomicExtension.galEquivProd ℚ K L p
@@ -549,9 +548,9 @@ private theorem exists_stickelbergerGaussProduct (m : ℕ) [NeZero m]
   have : IsGalois K L := IsCyclotomicExtension.isGalois {p} K L
   have : FiniteDimensional K L := IsCyclotomicExtension.finiteDimensional {p} K L
   have hζp := IsCyclotomicExtension.zeta_spec p K L
-  let _ := Ideal.Quotient.field P; let _ : Fintype (𝓞 K ⧸ P) := Fintype.ofFinite _
-  have : CharP (𝓞 K ⧸ P) p := ringChar.of_eq (Ideal.ringChar_quot P)
-  let _ : Algebra (ZMod p) (𝓞 K ⧸ P) := ZMod.algebra _ p
+  let _ : Fintype (𝓞 K ⧸ P) := Fintype.ofFinite _
+  let _ : Algebra (ZMod p) (𝓞 K ⧸ P) :=
+    Ideal.Quotient.zmodAlgebraOfLiesOver P Ideal.IsPrime.ne_top' p Fact.out
   let σ : (ZMod m)ˣ → Gal(L/ℚ) := fun a ↦
     (IsCyclotomicExtension.galEquivProd ℚ K L p hcop hζp).symm ((galEquivZMod m K).symm a, 1)
   let gx : L := ∏ a : (ZMod m)ˣ,
@@ -602,9 +601,9 @@ noncomputable def stickelbergerGaussProduct (m : ℕ) [NeZero m]
           ← Finset.prod_mul_distrib]
         refine Finset.prod_congr rfl fun a _ ↦ ?_
         have : IsGalois ℚ K := IsCyclotomicExtension.isGalois {m} ℚ K
-        let _ := Ideal.Quotient.field P; let _ : Fintype (𝓞 K ⧸ P) := Fintype.ofFinite _
-        have : CharP (𝓞 K ⧸ P) p := ringChar.of_eq (Ideal.ringChar_quot P)
-        let _ : Algebra (ZMod p) (𝓞 K ⧸ P) := ZMod.algebra _ p
+        let _ : Fintype (𝓞 K ⧸ P) := Fintype.ofFinite _
+        let _ : Algebra (ZMod p) (𝓞 K ⧸ P) :=
+          Ideal.Quotient.zmodAlgebraOfLiesOver P Ideal.IsPrime.ne_top' p Fact.out
         exact zpow_add₀ (galEquivProd_symm_gaussSum_ne_zero P
           (coprime_natAbs_discr_of_liesOver K P hP p) (IsCyclotomicExtension.zeta_spec p K L) a)
           _ _ }
@@ -621,9 +620,9 @@ private theorem stickelbergerGaussProduct_apply (m : ℕ) [NeZero m]
     have : IsGalois ℚ K := IsCyclotomicExtension.isGalois {m} ℚ K
     let ζp : L := IsCyclotomicExtension.zeta p K L
     have hζp : IsPrimitiveRoot ζp p := IsCyclotomicExtension.zeta_spec p K L
-    let _ := Ideal.Quotient.field P; let _ : Fintype (𝓞 K ⧸ P) := Fintype.ofFinite _
-    have : CharP (𝓞 K ⧸ P) p := ringChar.of_eq (Ideal.ringChar_quot P)
-    let _ : Algebra (ZMod p) (𝓞 K ⧸ P) := ZMod.algebra _ p
+    let _ : Fintype (𝓞 K ⧸ P) := Fintype.ofFinite _
+    let _ : Algebra (ZMod p) (𝓞 K ⧸ P) :=
+      Ideal.Quotient.zmodAlgebraOfLiesOver P Ideal.IsPrime.ne_top' p Fact.out
     algebraMap K L (stickelbergerGaussProduct m K P hP (Multiplicative.ofAdd x) : K) =
       ∏ a : (ZMod m)ˣ,
         ((IsCyclotomicExtension.galEquivProd ℚ K L p

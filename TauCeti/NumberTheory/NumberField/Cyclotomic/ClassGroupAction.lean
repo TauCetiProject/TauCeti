@@ -48,8 +48,8 @@ commutative, `cyclotomicClassActionAlgHom` lifts the scalar-extended action to
 * `TauCeti.cyclotomicClassGroupAction_mk0`: `σ_a` sends the class of a nonzero ideal `𝔞` to the
   class of its image `σ_a 𝔞`.
 * `TauCeti.classGroup_mulEquiv_cyclotomicClassGroupAction`, `TauCeti.classGroup_mulEquiv_prod_zpow`,
-  and `TauCeti.prod_zpow_prod_zpow`: equivariance under field isomorphisms and associativity of the
-  covariant `ℤ[(ZMod m)ˣ]`-action on `ClassGroup (𝓞 K)`.
+  and `TauCeti.prod_cyclotomicClassGroupAction_zpow_mul`: equivariance under field isomorphisms and
+  associativity of the covariant `ℤ[(ZMod m)ˣ]`-action on `ClassGroup (𝓞 K)`.
 * `TauCeti.cyclotomicClassAction_tmul`: on a pure tensor, `r ⊗ c ↦ r ⊗ σ_a c`.
 * `TauCeti.cyclotomicClassActionIntAlgHom_apply`, `TauCeti.cyclotomicClassActionAlgHom_single`,
   `TauCeti.cyclotomicClassActionAlgHom_apply`, `TauCeti.cyclotomicClassActionAlgHom_tmul`, and
@@ -139,7 +139,7 @@ theorem classGroup_mulEquiv_prod_zpow {m : ℕ} [NeZero m]
   rw [map_zpow, classGroup_mulEquiv_cyclotomicClassGroupAction]
 
 /-- Associativity of the covariant `ℤ[(ZMod m)ˣ]`-action on `ClassGroup (𝓞 K)`. -/
-theorem prod_zpow_prod_zpow {m : ℕ} [NeZero m]
+theorem prod_cyclotomicClassGroupAction_zpow_mul {m : ℕ} [NeZero m]
     (K : Type*) [Field K] [NumberField K] [IsCyclotomicExtension {m} ℚ K]
     (x y : MonoidAlgebra ℤ (ZMod m)ˣ) (c : ClassGroup (𝓞 K)) :
     (∏ a : (ZMod m)ˣ,

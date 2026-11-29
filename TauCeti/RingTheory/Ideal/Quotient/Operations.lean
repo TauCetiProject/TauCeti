@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors, Taylor Dupuy, Thomas Tucker, Zhuoran Wang
 -/
 module
 
+public import Mathlib.Algebra.Algebra.ZMod
 public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.RingTheory.Ideal.Over
@@ -65,7 +66,8 @@ Left scalar multiplication on a residue class is multiplication of representativ
 (`Ideal.Quotient.smul_mk`).
 
 A proper two-sided ideal lying over `(p)` for a rational prime `p` gives a quotient ring of
-characteristic `p` (`Ideal.Quotient.charP_of_liesOver`).
+characteristic `p` (`Ideal.Quotient.charP_of_liesOver`) and a canonical `ZMod p`-algebra structure
+(`Ideal.Quotient.zmodAlgebraOfLiesOver`).
 -/
 
 public section
@@ -255,6 +257,15 @@ theorem Quotient.charP_of_liesOver {R : Type*} [Ring R] [Algebra ℤ R] (P : Ide
   refine (CharP.charP_iff_prime_eq_zero hp).mpr ?_
   rw [← map_natCast (Quotient.mk P), Quotient.eq_zero_iff_mem]
   simpa using (mem_of_liesOver P (span {(p : ℤ)}) (p : ℤ)).1 (mem_span_singleton_self _)
+
+/-- If a proper two-sided ideal `P` lies over `(p)` for a rational prime `p`, then `R ⧸ P`
+carries a canonical `ZMod p`-algebra structure. -/
+@[instance_reducible]
+def Quotient.zmodAlgebraOfLiesOver {R : Type*} [Ring R] [Algebra ℤ R] (P : Ideal R)
+    [P.IsTwoSided] (hP : P ≠ ⊤) (p : ℕ) (hp : p.Prime) [P.LiesOver (span {(p : ℤ)})] :
+    Algebra (ZMod p) (R ⧸ P) :=
+  letI := Quotient.charP_of_liesOver P hP p hp
+  ZMod.algebra (R ⧸ P) p
 
 end Ideal
 
