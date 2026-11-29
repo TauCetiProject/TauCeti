@@ -196,11 +196,9 @@ theorem isLocallyTrivialReduction_unitaryFrames_inter_sectionFrames
   refine ⟨t.baseSet, t.open_baseSet, hxt, fun b ↦ op (g b) • τ b, fun b hb ↦ ⟨⟨?_, ?_⟩, ?_⟩,
     (continuous_op.comp_continuousOn hg).smul hτ⟩
   · exact (smul_mem_unitaryFrames_iff (hτU b)).2 (e.sphereCentralizer hJ₀ h₀ h₂ (u b)).property
-  · -- By definition, `op (g b) • τ b` lies over the base point of `τ b`, and its frame is that of
-    -- `τ b` composed with `g b` (`proj_smul`, `frame_smul_apply`).
-    rw [mem_sectionFrames_iff]
-    exact (congrArg (τ b).frame (e.sphereCentralizer_apply_zero hJ₀ h₀ h₂ (u b))).trans
-      (LinearIsometryEquiv.apply_symm_apply _ _)
+  · simp only [mem_sectionFrames_iff, frame_smul_apply, proj_smul, unop_op, g,
+      e.sphereCentralizer_apply_zero hJ₀ h₀ h₂ (u b)]
+    exact LinearIsometryEquiv.apply_symm_apply _ _
   · rw [proj_smul, hτp hb]
 
 end Trivialization
@@ -341,8 +339,7 @@ private theorem continuous_toCanonicalSpinC :
           (unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))) (e 0))
         (unitarySectionFrameLift hJ hJ₂ hJ₀ hF e h₀ h₂ hT hT₁).P ↦
       (⟨p.proj, toUnitaryFrame hJ hJ₂ hJ₀ hF e h₀ h₂ hT hT₁ p.snd⟩ :
-        TotalSpace (Subgroup.centralizer {J₀}) (unitaryFrameLift hJ hJ₂ hJ₀ hF).P) :=
-    by
+        TotalSpace (Subgroup.centralizer {J₀}) (unitaryFrameLift hJ hJ₂ hJ₀ hF).P) := by
     refine (Topology.IsInducing.subtypeVal.comp (reductionTotalSpaceHomeomorph
       (Subgroup.centralizer {J₀}) (unitaryFrames F J J₀)).isInducing).continuous_iff.2 ?_
     refine (continuous_coe_reductionTotalSpaceEquiv (H := Subgroup.centralizer {J₀} ⊓
@@ -351,7 +348,9 @@ private theorem continuous_toCanonicalSpinC :
       (S := unitaryFrames F J J₀ ∩ sectionFrames F T (e 0))).congr fun p ↦ ?_
     simp only [Function.comp_def, coe_reductionTotalSpaceHomeomorph,
       coe_reductionTotalSpaceEquiv_apply]
-    dsimp only [Function.comp, toUnitaryFrame]
+    -- Both sides are the frame underlying `p`: `toUnitaryFrame` only forgets the condition
+    -- `e₀ ↦ T`, so this equality holds by definition.
+    rfl
   exact (continuous_canonicalSpinCStructureInl hJ hJ₂ hJ₀ hF e h₀ h₂).comp hincl
 
 /-- **The canonical `Spinᶜ` structure from a unit section.** For a rank-four bundle with a
