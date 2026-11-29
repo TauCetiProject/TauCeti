@@ -263,14 +263,6 @@ theorem aeval_C_mul_reverse [CommSemiring R] {A : Type*} [Semiring A] [Algebra R
 theorem reverse_one [Semiring R] : (1 : R[X]).reverse = 1 := by
   rw [← C_1, reverse_C, C_1]
 
-/-- Reversal commutes with finite products over a semiring without zero divisors. -/
-theorem reverse_prod {ι : Type*} [CommSemiring R] [NoZeroDivisors R] (s : Finset ι)
-    (p : ι → R[X]) : (∏ i ∈ s, p i).reverse = ∏ i ∈ s, (p i).reverse := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i s hi ih => rw [Finset.prod_insert hi, Finset.prod_insert hi, reverse_mul_of_domain, ih]
-
 /-- Reversal preserves coprimality over a field. -/
 theorem isCoprime_reverse {K : Type*} [Field K] {p q : K[X]} (hpq : IsCoprime p q) :
     IsCoprime p.reverse q.reverse := by
@@ -280,7 +272,9 @@ theorem isCoprime_reverse {K : Type*} [Field K] {p q : K[X]} (hpq : IsCoprime p 
       (reverse_eq_zero.mp hq)
   · intro d hd _ hdp hdq
     have hmirror_dvd {f : K[X]} (h : d ∣ f.reverse) : d.mirror ∣ f := by
-      obtain ⟨a, ha⟩ : d ∣ f.mirror := h.trans (dvd_mul_right _ _)
+      obtain ⟨a, ha⟩ : d ∣ f.mirror := by
+        rw [mirror]
+        exact h.trans (dvd_mul_right _ _)
       exact ⟨a.mirror, by
         simpa only [mirror_mirror, mirror_mul_of_domain] using congrArg Polynomial.mirror ha⟩
     obtain ⟨r, hr, heq⟩ := Polynomial.isUnit_iff.mp

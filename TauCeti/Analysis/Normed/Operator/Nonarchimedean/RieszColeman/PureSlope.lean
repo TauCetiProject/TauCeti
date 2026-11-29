@@ -19,6 +19,15 @@ Fredholm series at a cutoff gives orthogonal idempotents whose sum is the cutoff
 ranges give the direct sum decomposition of the finite-slope space. Each has dimension
 equal to its slope multiplicity, and each projector commutes with every bounded operator
 commuting with the original operator.
+
+## References
+
+* R. Coleman, *p-adic Banach spaces and families of modular forms*, Invent. Math. **127** (1997),
+  417–479, Appendix A, A4–A5.
+* C. Johansson and J. Newton, *Extended eigenvarieties for overconvergent cohomology*,
+  arXiv:1604.07739, §2.2.
+* J.-P. Serre, *Endomorphismes complètement continus des espaces de Banach p-adiques*,
+  Publ. Math. IHÉS **12** (1962), 69–85, §7.
 -/
 
 public section
@@ -60,10 +69,8 @@ theorem IsPrCompact.exists_orthogonalIdempotents_pureSlope (hu : u.IsPrCompact)
   have hv₀ (x : K) : v x = ⊤ → x = 0 := v.top_iff.mp
   let slopes := (Q.newtonSlopes v).toFinset
   have hsum : (∑ σ ∈ slopes, e σ) = E := by
-    rw [← Finset.sum_coe_sort]
-    refine hE.sum_eq_of_prod_reverse_eq (fun σ : slopes ↦ hproj σ)
-      (ho.embedding ⟨Subtype.val, Subtype.val_injective⟩) ?_
-    rw [Finset.prod_coe_sort slopes (fun σ ↦ (g σ).reverse), ← reverse_prod]
+    refine IsRieszColemanProjection.sum_eq_of_prod_reverse_eq slopes hE (fun σ _ ↦ hproj σ) ho ?_
+    rw [← reverse_prod_of_domain]
     exact congrArg Polynomial.reverse (hg.prod_toFinset_eq hv₀)
   refine ⟨g, e, hg, fun σ ↦ ⟨hproj σ, (he σ).2.trans (hg.natDegree_apply hv₀ σ)⟩,
     ho, hsum, ?_, ?_⟩

@@ -44,39 +44,42 @@ theorem orthogonalIdempotents_of_pairwise_isCoprime_reverse
 
 /-- When `Q.reverse` is a product of reversals with orthogonal Riesz–Coleman projections,
 the projection for `Q` is their sum. -/
-theorem sum_eq_of_prod_reverse_eq [Fintype ι] (hE : IsRieszColemanProjection u Q E)
-    (he : ∀ i, IsRieszColemanProjection u (p i) (e i)) (ho : OrthogonalIdempotents e)
-    (hp : ∏ i, (p i).reverse = Q.reverse) :
-    ∑ i, e i = E := by
-  have hfix (i : ι) : E * e i = e i := by
+theorem sum_eq_of_prod_reverse_eq (s : Finset ι) (hE : IsRieszColemanProjection u Q E)
+    (he : ∀ i ∈ s, IsRieszColemanProjection u (p i) (e i)) (ho : OrthogonalIdempotents e)
+    (hp : ∏ i ∈ s, (p i).reverse = Q.reverse) :
+    ∑ i ∈ s, e i = E := by
+  have hfix (i : ι) (hi : i ∈ s) : E * e i = e i := by
     apply ContinuousLinearMap.coe_injective
     have hidem := ContinuousLinearMap.IsIdempotentElem.toLinearMap hE.isIdempotentElem
     rw [mul_def, toLinearMap_comp, LinearMap.IsIdempotentElem.comp_eq_right_iff hidem]
-    obtain ⟨q, hq⟩ := Finset.dvd_prod_of_mem (fun j ↦ (p j).reverse) (Finset.mem_univ i)
-    rw [(he i).range_eq_ker, hE.range_eq_ker, toLinearMap_aeval, toLinearMap_aeval, ← hp, hq]
+    obtain ⟨q, hq⟩ := Finset.dvd_prod_of_mem (fun j ↦ (p j).reverse) hi
+    rw [(he i hi).range_eq_ker, hE.range_eq_ker, toLinearMap_aeval, toLinearMap_aeval, ← hp, hq]
     exact le_sup_left.trans sup_ker_aeval_le_ker_aeval_mul
-  let D := E - ∑ i, e i
-  have heD (i : ι) : e i * D = 0 := by
+  let D := E - ∑ i ∈ s, e i
+  have heD (i : ι) (hi : i ∈ s) : e i * D = 0 := by
     dsimp only [D]
-    rw [mul_sub, (hE.commute_of_commute (he i).commute.symm).eq, hfix,
-      ho.mul_sum_of_mem (Finset.mem_univ i), sub_self]
+    rw [mul_sub, (hE.commute_of_commute (he i hi).commute.symm).eq, hfix i hi,
+      ho.mul_sum_of_mem hi, sub_self]
   have hED : E * D = D := by
-    simp only [D, mul_sub, hE.isIdempotentElem.eq, Finset.mul_sum, hfix]
+    simp only [D, mul_sub, hE.isIdempotentElem.eq, Finset.mul_sum]
+    rw [Finset.sum_congr rfl hfix]
   -- On the common kernel of the small projections, each evaluated factor is injective.
-  have eliminate (s : Finset ι) (hz : aeval u (∏ i ∈ s, (p i).reverse) * D = 0) : D = 0 := by
+  have eliminate (t : Finset ι) (ht : t ⊆ s)
+      (hz : aeval u (∏ i ∈ t, (p i).reverse) * D = 0) : D = 0 := by
     classical
-    induction s using Finset.induction_on with
+    induction t using Finset.induction_on with
     | empty => simpa using hz
-    | insert i s hi ih =>
+    | insert i t hi ih =>
+      have his := ht (Finset.mem_insert_self i t)
       rw [Finset.prod_insert hi, map_mul, mul_assoc] at hz
-      apply ih
-      let A := aeval u (∏ j ∈ s, (p j).reverse)
+      apply ih (fun j hj ↦ ht (Finset.mem_insert_of_mem hj))
+      let A := aeval u (∏ j ∈ t, (p j).reverse)
       have hkill : e i * (A * D) = 0 := by
-        rw [← mul_assoc, ← ((he i).commute_aeval _).eq, mul_assoc, heD, mul_zero]
+        rw [← mul_assoc, ← ((he i his).commute_aeval _).eq, mul_assoc, heD i his, mul_zero]
       calc
         A * D = (1 - e i) * (A * D) := by rw [sub_mul, one_mul, hkill, sub_zero]
-        _ = 0 := by rw [← (he i).inverse_mul_aeval_reverse, mul_assoc, hz, mul_zero]
-  have hzero := eliminate Finset.univ (by
+        _ = 0 := by rw [← (he i his).inverse_mul_aeval_reverse, mul_assoc, hz, mul_zero]
+  have hzero := eliminate s (Finset.Subset.refl s) (by
     rw [hp, ← hED, ← mul_assoc, hE.aeval_reverse_mul_eq_zero, zero_mul])
   exact (sub_eq_zero.mp hzero).symm
 
