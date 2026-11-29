@@ -27,8 +27,9 @@ This module also records the order obstructions in `PSL₂(ℤ)`: if `Γ(N) ≤ 
 `GammaProjective N ≤ Γ`), then `[PSL₂(ℤ) : Γ]` and `|PSL₂(ℤ) ⧸ Γ.normalCore|` both divide
 `Nat.card (TauCeti.Matrix.SignedQuotient (Fin 2) (ZMod N)) = (GammaProjective N).index`, via the
 canonical surjection `TauCeti.CongruenceSubgroup.signedQuotientToQuotientNormalCore`. For `N ≠ 0`
-this expresses finite-order divisibility; at `N = 0` both sides of the quotient are infinite, so
-the target `Nat.card` is `0` and `ℕ`-divisibility holds trivially.
+this expresses finite-order divisibility; at `N = 0` (`GammaProjective 0 = ⊥`, `ZMod 0 = ℤ`), the
+signed source quotient is infinite (`PSL₂(ℤ)`), so the right-hand `Nat.card` is `0` and
+`ℕ`-divisibility holds trivially.
 
 ## References
 
@@ -182,9 +183,9 @@ theorem GammaProjective_index_twelve : (GammaProjective 12).index = 576 := by
 `GammaProjective N ≤ Γ`), then
 `Γ.index ∣ Nat.card (TauCeti.Matrix.SignedQuotient (Fin 2) (ZMod N))` (which equals
 `(GammaProjective N).index`). For `N ≠ 0` the signed quotient is finite and this expresses
-divisibility of finite orders; at `N = 0` (`GammaProjective 0 = ⊥`, `ZMod 0 = ℤ`), both the
-index and `Nat.card` are `0` (infinite quotient `PSL₂(ℤ)`), so the `ℕ`-divisibility holds
-trivially. -/
+divisibility of finite orders; at `N = 0` (`GammaProjective 0 = ⊥`, `ZMod 0 = ℤ`), the signed
+source quotient is infinite (`PSL₂(ℤ)`), so the right-hand `Nat.card` is `0` and
+`ℕ`-divisibility holds trivially. -/
 theorem index_dvd_of_Gamma_le_liftSL {N : ℕ} {Γ : Subgroup PSL(2, ℤ)}
     (h : CongruenceSubgroup.Gamma N ≤ Γ.liftSL) :
     Γ.index ∣ Nat.card (TauCeti.Matrix.SignedQuotient (Fin 2) (ZMod N)) := by
