@@ -68,6 +68,7 @@ noncomputable def Mon.isColimitOfForget (F : J ⥤ Mon C) (c : Cocone F)
       have hfac : (c.ι.app j).hom ≫ desc = (s.ι.app j).hom :=
         hc.fac ((Mon.forget C).mapCocone s) j
       dsimp only [Mon.forget] at hfac ⊢
+      -- Unfold the tensor cocone leg and `(Mon.forget C).map` on `Mon.Hom.mk'`.
       change ((c.ι.app j).hom ⊗ₘ (c.ι.app j).hom) ≫ μ[c.pt.X] ≫ desc =
         ((c.ι.app j).hom ⊗ₘ (c.ι.app j).hom) ≫ (desc ⊗ₘ desc) ≫ μ[s.pt.X]
       rw [← IsMonHom.mul_hom_assoc, hfac, tensorHom_comp_tensorHom_assoc, hfac, ← IsMonHom.mul_hom])
@@ -120,6 +121,7 @@ private theorem one_comp_colimitOne (j : J) :
   let ι₀ : (F.obj j₀).X ⟶ c.pt := c.ι.app j₀
   have hw₁ : (F.map f₁).hom ≫ ιk = ιj := c.w f₁
   have hw₂ : (F.map f₂).hom ≫ ιk = ι₀ := c.w f₂
+  -- Unfold `colimitOne`, the local `let`s, and `(F ⋙ Mon.forget C).obj` on the cocone legs.
   change η[(F.obj j).X] ≫ ιj = η[(F.obj j₀).X] ≫ ι₀
   rw [← hw₁, IsMonHom.one_hom_assoc, ← IsMonHom.one_hom_assoc (F.map f₂).hom, hw₂]
 
@@ -129,6 +131,7 @@ private theorem one_mul_colimitMul :
   let ιj : (F.obj j).X ⟶ c.pt := c.ι.app j
   have hone : η[(F.obj j).X] ≫ ιj = colimitOne F c := one_comp_colimitOne F c j
   have hmul : (ιj ⊗ₘ ιj) ≫ colimitMul F c hc = μ[(F.obj j).X] ≫ ιj := tensor_ι_colimitMul F c hc j
+  -- Unfold `(F ⋙ Mon.forget C).obj j` and the whiskered cocone leg `𝟙_ C ◁ c.ι.app j`.
   change (𝟙_ C ◁ ιj) ≫ colimitOne F c ▷ c.pt ≫ colimitMul F c hc = (𝟙_ C ◁ ιj) ≫ (λ_ c.pt).hom
   rw [← Category.assoc, whisker_exchange, Category.assoc, ← hone, comp_whiskerRight_assoc,
     ← tensorHom_def_assoc, hmul, MonObj.one_mul_assoc, leftUnitor_naturality]
@@ -139,6 +142,7 @@ private theorem mul_one_colimitMul :
   let ιj : (F.obj j).X ⟶ c.pt := c.ι.app j
   have hone : η[(F.obj j).X] ≫ ιj = colimitOne F c := one_comp_colimitOne F c j
   have hmul : (ιj ⊗ₘ ιj) ≫ colimitMul F c hc = μ[(F.obj j).X] ≫ ιj := tensor_ι_colimitMul F c hc j
+  -- Unfold `(F ⋙ Mon.forget C).obj j` and the whiskered cocone leg `c.ι.app j ▷ 𝟙_ C`.
   change (ιj ▷ 𝟙_ C) ≫ c.pt ◁ colimitOne F c ≫ colimitMul F c hc = (ιj ▷ 𝟙_ C) ≫ (ρ_ c.pt).hom
   rw [← Category.assoc, ← whisker_exchange, Category.assoc, ← hone,
     MonoidalCategory.whiskerLeft_comp_assoc, ← tensorHom_def'_assoc, hmul, MonObj.mul_one_assoc,
@@ -315,8 +319,7 @@ theorem cocone_ι_hom (j : J) : ((cocone F c hc).ι.app j).hom.hom ≫
 
 /-- Forgetting the commutative monoid structure recovers the underlying cocone. -/
 noncomputable def forgetCoconeIso : (CommMon.forget C).mapCocone (cocone F c hc) ≅ c :=
-  Cocone.ext (Iso.refl _) fun j ↦ by
-    dsimp [cocone, Mon.ColimitConstruction.cocone]; exact Category.comp_id _
+  Cocone.ext (Iso.refl _) fun j ↦ cocone_ι_hom F c hc j
 
 /-- The lifted cocone in `CommMon C` is colimiting. -/
 noncomputable def isColimit : IsColimit (cocone F c hc) :=
@@ -398,39 +401,38 @@ private theorem ι_colimitInv (j : J) :
     (c.ι.app j : (F.obj j).X ⟶ c.pt) ≫ colimitInv F c hc = ι[(F.obj j).X] ≫ c.ι.app j :=
   hc.fac (invCocone F c) j
 
-private theorem left_inv_colimitInv :
+private theorem inv_colimitInv_aux (j : J) (f₁ f₂ : c.pt ⟶ c.pt) (g₁ g₂ : (F.obj j).X ⟶ (F.obj j).X)
+    (h₁ : (c.ι.app j : (F.obj j).X ⟶ c.pt) ≫ f₁ = g₁ ≫ c.ι.app j)
+    (h₂ : (c.ι.app j : (F.obj j).X ⟶ c.pt) ≫ f₂ = g₂ ≫ c.ι.app j)
+    (hinv : lift g₁ g₂ ≫ μ[(F.obj j).X] = toUnit (F.obj j).X ≫ η[(F.obj j).X]) :
     letI := Mon.ColimitConstruction.monObj (F ⋙ Grp.forget₂Mon C) c hc
-    lift (colimitInv F c hc) (𝟙 c.pt) ≫ μ[c.pt] = toUnit c.pt ≫ η[c.pt] := by
+    (c.ι.app j : (F.obj j).X ⟶ c.pt) ≫ lift f₁ f₂ ≫ μ[c.pt] =
+      (c.ι.app j : (F.obj j).X ⟶ c.pt) ≫ toUnit c.pt ≫ η[c.pt] := by
   let _ := Mon.ColimitConstruction.monObj (F ⋙ Grp.forget₂Mon C) c hc
-  refine hc.hom_ext fun j ↦ ?_
   let ιj : (F.obj j).X ⟶ c.pt := c.ι.app j
   have hmul : (ιj ⊗ₘ ιj) ≫ μ[c.pt] = μ[(F.obj j).X] ≫ ιj :=
     Mon.ColimitConstruction.tensor_ι_mul (F ⋙ Grp.forget₂Mon C) c hc j
   have hone : η[(F.obj j).X] ≫ ιj = η[c.pt] :=
     Mon.ColimitConstruction.one_comp_ι (F ⋙ Grp.forget₂Mon C) c hc j
-  have hinv : ιj ≫ colimitInv F c hc = ι[(F.obj j).X] ≫ ιj := ι_colimitInv F c hc j
-  have hpair : ιj ≫ lift (colimitInv F c hc) (𝟙 c.pt) =
-      lift ι[(F.obj j).X] (𝟙 (F.obj j).X) ≫ (ιj ⊗ₘ ιj) := by ext <;> simp [hinv]
-  change ιj ≫ lift (colimitInv F c hc) (𝟙 c.pt) ≫ μ[c.pt] = ιj ≫ toUnit c.pt ≫ η[c.pt]
-  rw [← Category.assoc, hpair, Category.assoc, hmul, GrpObj.left_inv_assoc, hone,
+  have hpair : ιj ≫ lift f₁ f₂ = lift g₁ g₂ ≫ (ιj ⊗ₘ ιj) := by
+    ext <;> simp [show ιj ≫ f₁ = g₁ ≫ ιj from h₁, show ιj ≫ f₂ = g₂ ≫ ιj from h₂]
+  -- Unfold the `(F ⋙ Grp.forget C)` cocone leg `c.ι.app j` and `monObj` instance projections.
+  change ιj ≫ lift f₁ f₂ ≫ μ[c.pt] = ιj ≫ toUnit c.pt ≫ η[c.pt]
+  rw [← Category.assoc, hpair, Category.assoc, hmul, reassoc_of% hinv, hone,
     ← Category.assoc, toUnit_unique (ιj ≫ toUnit c.pt) (toUnit (F.obj j).X)]
+
+private theorem left_inv_colimitInv :
+    letI := Mon.ColimitConstruction.monObj (F ⋙ Grp.forget₂Mon C) c hc
+    lift (colimitInv F c hc) (𝟙 c.pt) ≫ μ[c.pt] = toUnit c.pt ≫ η[c.pt] :=
+  hc.hom_ext fun j ↦ inv_colimitInv_aux F c hc j _ _ _ _ (ι_colimitInv F c hc j)
+    ((Category.comp_id _).trans (Category.id_comp _).symm) (GrpObj.left_inv _)
 
 private theorem right_inv_colimitInv :
     letI := Mon.ColimitConstruction.monObj (F ⋙ Grp.forget₂Mon C) c hc
-    lift (𝟙 c.pt) (colimitInv F c hc) ≫ μ[c.pt] = toUnit c.pt ≫ η[c.pt] := by
-  let _ := Mon.ColimitConstruction.monObj (F ⋙ Grp.forget₂Mon C) c hc
-  refine hc.hom_ext fun j ↦ ?_
-  let ιj : (F.obj j).X ⟶ c.pt := c.ι.app j
-  have hmul : (ιj ⊗ₘ ιj) ≫ μ[c.pt] = μ[(F.obj j).X] ≫ ιj :=
-    Mon.ColimitConstruction.tensor_ι_mul (F ⋙ Grp.forget₂Mon C) c hc j
-  have hone : η[(F.obj j).X] ≫ ιj = η[c.pt] :=
-    Mon.ColimitConstruction.one_comp_ι (F ⋙ Grp.forget₂Mon C) c hc j
-  have hinv : ιj ≫ colimitInv F c hc = ι[(F.obj j).X] ≫ ιj := ι_colimitInv F c hc j
-  have hpair : ιj ≫ lift (𝟙 c.pt) (colimitInv F c hc) =
-      lift (𝟙 (F.obj j).X) ι[(F.obj j).X] ≫ (ιj ⊗ₘ ιj) := by ext <;> simp [hinv]
-  change ιj ≫ lift (𝟙 c.pt) (colimitInv F c hc) ≫ μ[c.pt] = ιj ≫ toUnit c.pt ≫ η[c.pt]
-  rw [← Category.assoc, hpair, Category.assoc, hmul, GrpObj.right_inv_assoc, hone,
-    ← Category.assoc, toUnit_unique (ιj ≫ toUnit c.pt) (toUnit (F.obj j).X)]
+    lift (𝟙 c.pt) (colimitInv F c hc) ≫ μ[c.pt] = toUnit c.pt ≫ η[c.pt] :=
+  hc.hom_ext fun j ↦ inv_colimitInv_aux F c hc j _ _ _ _
+    ((Category.comp_id _).trans (Category.id_comp _).symm) (ι_colimitInv F c hc j)
+    (GrpObj.right_inv _)
 
 /-- The group object structure induced on the underlying colimit of a sifted diagram in `Grp C`. -/
 @[instance_reducible]
@@ -465,8 +467,7 @@ theorem cocone_ι_hom (j : J) : ((cocone F c hc).ι.app j).hom.hom ≫
 
 /-- Forgetting the group structure of the lifted cocone recovers the underlying cocone. -/
 noncomputable def forgetCoconeIso : (Grp.forget C).mapCocone (cocone F c hc) ≅ c :=
-  Cocone.ext (Iso.refl _) fun j ↦ by
-    dsimp [cocone, Mon.ColimitConstruction.cocone]; exact Category.comp_id _
+  Cocone.ext (Iso.refl _) fun j ↦ cocone_ι_hom F c hc j
 
 /-- The lifted cocone in `Grp C` is colimiting. -/
 noncomputable def isColimit : IsColimit (cocone F c hc) :=
@@ -546,9 +547,7 @@ theorem cocone_ι_hom (j : J) : ((cocone F c hc).ι.app j).hom.hom.hom ≫
 
 /-- Forgetting the commutative group structure recovers the underlying cocone. -/
 noncomputable def forgetCoconeIso : (CommGrp.forget C).mapCocone (cocone F c hc) ≅ c :=
-  Cocone.ext (Iso.refl _) fun j ↦ by
-    dsimp [cocone, Grp.ColimitConstruction.cocone, Mon.ColimitConstruction.cocone]
-    exact Category.comp_id _
+  Cocone.ext (Iso.refl _) fun j ↦ cocone_ι_hom F c hc j
 
 /-- The lifted cocone in `CommGrp C` is colimiting. -/
 noncomputable def isColimit : IsColimit (cocone F c hc) :=
