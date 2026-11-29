@@ -7,9 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Function.Holder
 public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Basic
-import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import Mathlib.MeasureTheory.Integral.Bochner.Set
-import Mathlib.MeasureTheory.Integral.SetToL1.Function
 import TauCeti.MeasureTheory.Function.Lp.Exponent
 import TauCeti.MeasureTheory.Measure.Decomposition.Exhaustion
 import TauCeti.MeasureTheory.VectorMeasure.WithDensity
@@ -24,9 +21,10 @@ Hölder conjugate exponents. The integral pairing
 
 is an isometry, so it identifies `L^q(μ; X⋆)` with a closed subspace of the dual of `Lᵖ(μ; X)`.
 This file proves that if it is onto, then the dual `X⋆` has the Radon–Nikodým property with
-respect to `μ` (`TauCeti.hasRNPWith_strongDual_of_bochnerDualMap_surjective`). This is the
-converse of the representation of functionals on `Lᵖ(μ; X)` by `X⋆`-valued densities when `X⋆` has
-the Radon–Nikodým property. It holds for every exponent `1 ≤ p ≤ ∞`, and `X` need not be complete.
+respect to `μ` (`TauCeti.hasRNPWith_strongDual_of_bochnerDualMap_surjective`). For `1 ≤ p < ∞`
+this is the converse of the representation of functionals on `Lᵖ(μ; X)` by `X⋆`-valued densities
+when `X⋆` has the Radon–Nikodým property. The implication from surjectivity to the Radon–Nikodým
+property proved here also holds at `p = ∞`, and `X` need not be complete.
 
 The proof turns a vector measure into a functional. Let `m` be an `X⋆`-valued vector measure of
 finite variation `|m| ≪ μ`. Since `|m|` and `μ` are σ-finite, the space is exhausted by measurable
@@ -46,6 +44,9 @@ value has no integrable density.
 
 ## Main results
 
+* `MeasureTheory.VectorMeasure.exists_strongDual_apply_indicatorConstLp_eq`: an `X⋆`-valued
+  vector measure dominated by `C • μ` on a set `s` of finite measure defines a functional on
+  `Lᵖ(μ; X)` sending `𝟙_t x` to `m (t ∩ s) x`.
 * `TauCeti.hasRNPWith_strongDual_of_bochnerDualMap_surjective`: for a σ-finite measure `μ`,
   surjectivity of the integral pairing `L^q(μ; X⋆) → (Lᵖ(μ; X))⋆` implies that `X⋆` has the
   Radon–Nikodým property with respect to `μ`.
@@ -63,15 +64,15 @@ public section
 open MeasureTheory Set
 open scoped ENNReal NNReal
 
-namespace TauCeti
-
 variable {𝕜 S X : Type*} [RCLike 𝕜] [MeasurableSpace S] {μ : Measure S}
   [NormedAddCommGroup X] [NormedSpace 𝕜 X] {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+
+namespace MeasureTheory.VectorMeasure
 
 /-- An `X⋆`-valued vector measure `m` with `‖m (t ∩ s)‖ ≤ C μ (t ∩ s)` for every measurable `t`,
 on a measurable set `s` of finite measure, defines a functional `Φ` on `Lᵖ(μ; X)` with
 `Φ (𝟙_t x) = m (t ∩ s) x` for every measurable set `t` of finite measure and every `x`. -/
-private theorem exists_strongDual_apply_indicatorConstLp_eq
+theorem exists_strongDual_apply_indicatorConstLp_eq
     (m : VectorMeasure S (StrongDual 𝕜 X)) {s : Set S} (hs : MeasurableSet s) (hμs : μ s ≠ ∞)
     {C : ℝ≥0} (hC : ∀ t, MeasurableSet t → ‖m (t ∩ s)‖ₑ ≤ C * μ (t ∩ s)) :
     ∃ Φ : StrongDual 𝕜 (Lp X p μ), ∀ (t : Set S) (ht : MeasurableSet t) (hμt : μ t ≠ ∞) (x : X),
@@ -96,15 +97,20 @@ private theorem exists_strongDual_apply_indicatorConstLp_eq
   refine ⟨(L1.setToL1' 𝕜 hT h_smul).comp ((Lp.ofExponentLEL 𝕜 X (Fact.out : 1 ≤ p)).comp
     (LpToLpRestrictCLM S X 𝕜 μ p s)), fun t ht hμt x ↦ ?_⟩
   have hμt' : μ.restrict s t ≠ ∞ := measure_ne_top _ _
-  have hae : ⇑(Lp.ofExponentLEL 𝕜 X (Fact.out : 1 ≤ p)
-      (LpToLpRestrictCLM S X 𝕜 μ p s (indicatorConstLp p ht hμt x))) =ᵐ[μ.restrict s]
-      t.indicator fun _ ↦ x := by
+  have hind : Lp.ofExponentLEL 𝕜 X (Fact.out : 1 ≤ p)
+      (LpToLpRestrictCLM S X 𝕜 μ p s (indicatorConstLp p ht hμt x)) =
+      indicatorConstLp 1 ht hμt' x := by
+    refine Lp.ext ?_
     rw [Lp.coeFn_ofExponentLEL]
-    exact (LpToLpRestrictCLM_coeFn 𝕜 s _).trans (ae_restrict_of_ae indicatorConstLp_coeFn)
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-    ← L1.setToL1_eq_setToL1' hT h_smul, ← L1.setToFun_eq_setToL1 hT, setToFun_congr_ae hT hae,
-    setToFun_indicator_const hT ht hμt' x]
+    exact ((LpToLpRestrictCLM_coeFn 𝕜 s _).trans (ae_restrict_of_ae indicatorConstLp_coeFn)).trans
+      indicatorConstLp_coeFn.symm
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, hind,
+    ← L1.setToL1_eq_setToL1' hT h_smul, L1.setToL1_indicatorConstLp hT ht hμt' x]
   simp [hT_def, VectorMeasure.restrict_apply _ hs ht]
+
+end MeasureTheory.VectorMeasure
+
+namespace TauCeti
 
 variable [q.HolderConjugate p]
 
@@ -123,7 +129,7 @@ private theorem restrict_eq_withDensityᵥ_of_bochnerDualMap_apply_indicatorCons
   have hts : MeasurableSet (t ∩ s) := ht.inter hs
   rw [VectorMeasure.restrict_apply _ hs ht, withDensityᵥ_apply hgi ht, Measure.restrict_restrict ht]
   ext x
-  have hμts : μ (t ∩ s) ≠ ∞ := (measure_mono inter_subset_right).trans_lt hμs.lt_top |>.ne
+  have hμts : μ (t ∩ s) ≠ ∞ := measure_inter_ne_top_of_right_ne_top hμs
   have hgx := hg (t ∩ s) hts hμts x
   rw [inter_assoc, inter_self,
     bochnerDualMap_apply_of_ae_eq (Filter.EventuallyEq.refl _ _) indicatorConstLp_coeFn] at hgx
@@ -151,7 +157,7 @@ theorem hasRNPWith_strongDual_of_bochnerDualMap_surjective [SigmaFinite μ]
       _ ≤ ((n : ℝ≥0∞) • μ.restrict (U n)) t := hle n t
       _ = (n : ℝ≥0) * μ (t ∩ U n) := by simp [Measure.restrict_apply ht]
   -- On each `U n`, the vector measure gives a functional, represented by some `g n`.
-  choose Φ hΦ using fun n ↦ exists_strongDual_apply_indicatorConstLp_eq (p := p) m (hU n)
+  choose Φ hΦ using fun n ↦ m.exists_strongDual_apply_indicatorConstLp_eq (p := p) (hU n)
     (hμU n).ne (hbound n)
   choose g hg using fun n ↦ hJ (Φ n)
   -- Each `g n` is a density of `m` on `U n`, and these densities glue.
