@@ -69,17 +69,12 @@ instance quotientHaar_addQuotientMeasureEqMeasurePreimage
     AddQuotientMeasureEqMeasurePreimage μ (quotientHaar L μ) :=
   ⟨fun _ hF ↦ (map_restrict_eq_quotientHaar L μ hF).symm⟩
 
-/-- The lattice projection preserves measure from any right-translation fundamental domain. -/
-theorem measurePreserving_mk_quotientHaar (μ : Measure E) [μ.IsAddHaarMeasure] {F : Set E}
-    (hF : IsAddFundamentalDomain L.toAddSubgroup.op F μ) :
-    MeasurePreserving π (μ.restrict F) (quotientHaar L μ) :=
-  measurePreserving_quotientAddGroup_mk_of_AddQuotientMeasureEqMeasurePreimage μ hF _
-
 /-- Integrate a measurable nonnegative function on the quotient over any fundamental domain. -/
 theorem lintegral_quotientHaar_eq (μ : Measure E) [μ.IsAddHaarMeasure] {F : Set E}
     (hF : IsAddFundamentalDomain L.toAddSubgroup.op F μ) {f : Q → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ x, f x ∂quotientHaar L μ = ∫⁻ x in F, f (π x) ∂μ :=
-  ((measurePreserving_mk_quotientHaar L μ hF).lintegral_comp hf).symm
+  ((measurePreserving_quotientAddGroup_mk_of_AddQuotientMeasureEqMeasurePreimage
+    μ hF (quotientHaar L μ)).lintegral_comp hf).symm
 
 omit [BorelSpace E] in
 private theorem quotientHaar_univ_eq (μ : Measure E) :
