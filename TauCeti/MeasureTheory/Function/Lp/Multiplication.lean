@@ -28,7 +28,10 @@ via `LinearMap.mkContinuous`, the definition and algebraic identities require on
 Over a nontrivially normed field `𝕜` on a sigma-finite measure space with nontrivial fiber `E`, the
 operator norm on `Lp E p μ` equals the `L∞` norm `‖a‖` (`norm_multiplicationOperator`). On
 `Lp E 2 μ` for a complete inner-product space `E` over `𝕜` (`[RCLike 𝕜]`), the Hilbert adjoint of
-multiplication by `a` is multiplication by `star a` (`adjoint_multiplicationOperator`).
+multiplication by `a` is multiplication by `star a` (`adjoint_multiplicationOperator`). The
+underlying identity `⟪a f, g⟫ = ⟪f, (star a) g⟫` needs no completeness
+(`inner_multiplicationOperator_left`), and for real `a` multiplication is symmetric on `L²`
+(`real_inner_multiplicationOperator_left`).
 
 For a measurable set `s`, multiplication by the class `TauCeti.linftyIndicator μ s hs` of its
 indicator cuts an `Lᵖ` class off to `s` (`multiplicationOperator_linftyIndicator_ae`). It does not
@@ -339,20 +342,30 @@ end CompLpL
 section InnerProductSpace
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
-  [CompleteSpace E]
+
+/-- On `L²`, multiplication by `a` moves to the other side of the inner product as multiplication
+by `star a`: `⟪a f, g⟫ = ⟪f, (star a) g⟫`. No completeness of `E` is needed. -/
+theorem inner_multiplicationOperator_left (a : Lp 𝕜 ∞ μ) (f g : Lp E 2 μ) :
+    ⟪multiplicationOperator a f, g⟫_𝕜 = ⟪f, multiplicationOperator (star a) g⟫_𝕜 := by
+  rw [L2.inner_def, L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [multiplicationOperator_ae a f, multiplicationOperator_ae (star a) g,
+    Lp.coeFn_star a] with x hf hg ha
+  simp [hf, hg, ha, inner_smul_left, inner_smul_right]
+
+/-- On real `L²`, multiplication by `a` is symmetric: `⟪a f, g⟫ = ⟪f, a g⟫`. -/
+theorem real_inner_multiplicationOperator_left {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] (a : Lp ℝ ∞ μ) (f g : Lp F 2 μ) :
+    ⟪multiplicationOperator a f, g⟫_ℝ = ⟪f, multiplicationOperator a g⟫_ℝ := by
+  rw [inner_multiplicationOperator_left, star_trivial]
 
 /-- On `L²`, the adjoint of multiplication by `a` is multiplication by `star a`. -/
 @[simp]
-theorem adjoint_multiplicationOperator (a : Lp 𝕜 ∞ μ) :
+theorem adjoint_multiplicationOperator [CompleteSpace E] (a : Lp 𝕜 ∞ μ) :
     ContinuousLinearMap.adjoint (𝕜 := 𝕜) (E := Lp E 2 μ) (F := Lp E 2 μ)
       (multiplicationOperator (E := E) (p := 2) a) =
-      multiplicationOperator (E := E) (p := 2) (star a) := by
-  refine ((eq_adjoint_iff _ _).2 fun f g ↦ ?_).symm
-  rw [L2.inner_def, L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [multiplicationOperator_ae (star a) f,
-    multiplicationOperator_ae a g, Lp.coeFn_star a] with x hf hg ha
-  simp [hf, hg, ha, inner_smul_left, inner_smul_right]
+      multiplicationOperator (E := E) (p := 2) (star a) :=
+  ((eq_adjoint_iff _ _).2 fun f g ↦ by rw [inner_multiplicationOperator_left, star_star]).symm
 
 end InnerProductSpace
 

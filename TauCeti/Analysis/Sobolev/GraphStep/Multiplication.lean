@@ -36,6 +36,8 @@ composition `ι.compLpL p (mu.restrict Ω)` with a continuous linear map `ι : D
 
 * `TauCeti.WeakDerivStep.smulLeftCLM`: multiplication by `ψ` on the graph of a base `T`, in
   particular on `W^{1,p}(Ω, F)`.
+* `TauCeti.WeakDerivStep.prev_smulLeftCLM`: its field is the `L∞` multiplication operator of `ψ`
+  applied to the field of `u`.
 * `TauCeti.WeakDerivStep.prev_smulLeftCLM_ae`, `TauCeti.WeakDerivStep.weakFDeriv_smulLeftCLM_ae`:
   its field is `ψ u` and its weak derivative is `ψ Du + Dψ ⊗ T u`.
 * `TauCeti.WeakDerivStep.norm_smulLeftCLM_apply_le`: the bound `‖ψ u‖ ≤ (√2 C₀ + C₁) ‖u‖`, and
@@ -46,6 +48,9 @@ composition `ι.compLpL p (mu.restrict Ω)` with a continuous linear map `ι : D
 * `TauCeti.WeakDerivStep.sum_smulLeftCLM`: if `∑ᵢ ψᵢ = 1` on `Ω`, then `∑ᵢ ψᵢ u = u`.
 * `TauCeti.WeakDerivStep.exists_forall_norm_fderiv_le_of_abs_deriv_le`: a bound on `|ψ'|` over an
   open `U ⊆ ℝ` in the form of the derivative hypothesis of `smulLeftCLM`.
+* `TauCeti.WeakDerivStep.exists_forall_norm_le_of_tsupport_subset`,
+  `TauCeti.WeakDerivStep.exists_forall_norm_fderiv_le_of_tsupport_subset`: the bounds on `ψ` and
+  `Dψ` for `ψ` with compact support inside `Ω`.
 
 ## References
 
@@ -136,7 +141,9 @@ def smulLeftCLM (ψ : E → ℝ) (hψ : ContDiffOn ℝ ∞ ψ Omega) (h₀ : ∃
       · simpa using
           (multiplicationOperator_add_smulRightLp_ae hψ h₀ h₁ (weakFDeriv _ u) (T (prev _ u))).symm
 
-private theorem prev_smulLeftCLM (hψ : ContDiffOn ℝ ∞ ψ Omega)
+/-- The field of `ψ u` is the multiplication of the field of `u` by the `L∞` class of `ψ`. -/
+@[simp]
+theorem prev_smulLeftCLM (hψ : ContDiffOn ℝ ∞ ψ Omega)
     (h₀ : ∃ C, ∀ x ∈ Omega, ‖ψ x‖ ≤ C) (h₁ : ∃ C, ∀ x ∈ Omega, ‖fderiv ℝ ψ x‖ ≤ C)
     (hT : ∀ (a : Lp ℝ ∞ (mu.restrict Omega)) g,
       T (Lp.multiplicationOperator a g) = Lp.multiplicationOperator a (T g))
@@ -305,6 +312,26 @@ theorem exists_forall_norm_fderiv_le_of_abs_deriv_le {U : Opens ℝ} {χ : ℝ �
     (h : ∀ s ∈ U, |deriv χ s| ≤ C) : ∃ C, ∀ s ∈ U, ‖fderiv ℝ χ s‖ ≤ C :=
   ⟨C, fun s hs ↦ by rw [← norm_deriv_eq_norm_fderiv, Real.norm_eq_abs]; exact h s hs⟩
 
+omit [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] in
+/-- A function smooth on `Ω` with compact support inside `Ω` is bounded on `Ω`, in the form of the
+hypothesis on `ψ` of `TauCeti.WeakDerivStep.smulLeftCLM`. -/
+theorem exists_forall_norm_le_of_tsupport_subset (hψ : ContDiffOn ℝ ∞ ψ Omega)
+    (hc : HasCompactSupport ψ) (hψΩ : tsupport ψ ⊆ Omega) : ∃ C, ∀ x ∈ Omega, ‖ψ x‖ ≤ C := by
+  obtain ⟨C, hC⟩ := (hψ.continuousOn.continuous_of_tsupport_subset Omega.isOpen
+    hψΩ).bounded_above_of_compact_support hc
+  exact ⟨C, fun x _ ↦ hC x⟩
+
+omit [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] in
+/-- A function smooth on `Ω` with compact support inside `Ω` has bounded derivative on `Ω`, in
+the form of the derivative hypothesis of `TauCeti.WeakDerivStep.smulLeftCLM`. -/
+theorem exists_forall_norm_fderiv_le_of_tsupport_subset (hψ : ContDiffOn ℝ ∞ ψ Omega)
+    (hc : HasCompactSupport ψ) (hψΩ : tsupport ψ ⊆ Omega) :
+    ∃ C, ∀ x ∈ Omega, ‖fderiv ℝ ψ x‖ ≤ C := by
+  obtain ⟨C, hC⟩ := ((hψ.continuousOn_fderiv_of_isOpen Omega.isOpen (by simp)
+    ).continuous_of_tsupport_subset Omega.isOpen ((tsupport_fderiv_subset ℝ).trans hψΩ)
+    ).bounded_above_of_compact_support (hc.fderiv ℝ)
+  exact ⟨C, fun x _ ↦ hC x⟩
+
 end TauCeti.WeakDerivStep
 
 namespace TauCeti.WeakDerivStep
@@ -325,10 +352,6 @@ theorem inner_prev_smulLeftCLM (hψ : ContDiffOn ℝ ∞ ψ Omega)
     (u v : WeakDerivStep mu Omega 2 T) :
     ⟪prev _ (smulLeftCLM ψ hψ h₀ h₁ hT u), prev _ v⟫_ℝ =
       ⟪prev _ u, prev _ (smulLeftCLM ψ hψ h₀ h₁ hT v)⟫_ℝ := by
-  rw [L2.inner_def, L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [prev_smulLeftCLM_ae hψ h₀ h₁ hT u, prev_smulLeftCLM_ae hψ h₀ h₁ hT v]
-    with x hu hv
-  rw [hu, hv, real_inner_smul_left, real_inner_smul_right]
+  rw [prev_smulLeftCLM, prev_smulLeftCLM, Lp.real_inner_multiplicationOperator_left]
 
 end TauCeti.WeakDerivStep

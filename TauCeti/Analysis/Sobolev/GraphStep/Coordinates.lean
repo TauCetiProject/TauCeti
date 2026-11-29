@@ -39,7 +39,8 @@ Only the reconstruction needs `F` to be finite-dimensional.
 * `TauCeti.WeakDerivStep.sum_smulRightW1pL_toW1pL`: a field is the sum of its coordinate fields.
 * `TauCeti.WeakDerivStep.eq_zero_of_forall_inner_compLpL_prev_eq_zero`: for `T` with dense range,
   the fields `T ∘ u` of the graph space over `ι` are dense in `L²`.
-* `TauCeti.WeakDerivStep.denseRange_prevL_two`: the fields of `W^{1,2}(E, F)` are dense in
+* `TauCeti.WeakDerivStep.denseRange_compLpL_comp_prevL_two`: the same density as a dense range,
+  and `TauCeti.WeakDerivStep.denseRange_prevL_two`, the fields of `W^{1,2}(E, F)` are dense in
   `L²(E, F)`.
 * `smulRightComplexL`, `prev_smulRightComplexL`, `weakFDeriv_smulRightComplexL_ae`:
   rank-one reconstruction of complex scalar graphs in an arbitrary complex normed target.
@@ -230,20 +231,30 @@ theorem eq_zero_of_forall_inner_compLpL_prev_eq_zero {ι T : D →L[ℝ] F} (hT 
     T.coeFn_compLpL (prev _ u)] with x hx hTx
   rw [hTx, hx, map_smul, inner_smul_left, inner_smul_right, conj_trivial]
 
-/-- **The fields of `W^{1,2}(E, F)` are dense in `L²(E, F)`.** -/
-theorem denseRange_prevL_two :
-    DenseRange (prevL (ContinuousLinearMap.id ℝ (Lp F 2 (mu.restrict (⊤ : Opens E))))) := by
-  suffices Dense ((LinearMap.range (prevL (ContinuousLinearMap.id ℝ
-      (Lp F 2 (mu.restrict (⊤ : Opens E))))).toLinearMap : Submodule ℝ _) :
+/-- **The fields `T ∘ u` are dense in `L²(E, F)`.** For `T : D →L[ℝ] F` with dense range, the
+fields `T ∘ u` of the graph space `L²(E, D) ∩ W^{1,2}(E, F)` over `ι : D →L[ℝ] F` are dense in
+`L²(E, F)`. -/
+theorem denseRange_compLpL_comp_prevL_two {ι T : D →L[ℝ] F} (hT : DenseRange T) :
+    DenseRange ((T.compLpL 2 (mu.restrict (⊤ : Opens E))).comp
+      (prevL (ι.compLpL 2 (mu.restrict (⊤ : Opens E))))) := by
+  set A := (T.compLpL 2 (mu.restrict (⊤ : Opens E))).comp
+    (prevL (ι.compLpL 2 (mu.restrict (⊤ : Opens E))))
+  suffices Dense ((LinearMap.range A.toLinearMap : Submodule ℝ _) :
       Set (Lp F 2 (mu.restrict (⊤ : Opens E)))) by
     rwa [LinearMap.coe_range, ContinuousLinearMap.coe_coe] at this
   rw [Submodule.dense_iff_topologicalClosure_eq_top, Submodule.topologicalClosure_eq_top_iff,
     Submodule.eq_bot_iff]
   intro h hh
-  refine eq_zero_of_forall_inner_compLpL_prev_eq_zero (ι := ContinuousLinearMap.id ℝ F)
-    (T := ContinuousLinearMap.id ℝ F) (by simpa using denseRange_id) fun w ↦ ?_
-  have := (Submodule.mem_orthogonal' _ _).1 hh (prevL _ (toIdL _ w)) ⟨_, rfl⟩
-  rwa [prevL_apply, prev_toIdL, real_inner_comm] at this
+  refine eq_zero_of_forall_inner_compLpL_prev_eq_zero (ι := ι) hT fun w ↦ ?_
+  have := (Submodule.mem_orthogonal' _ _).1 hh (A w) ⟨w, rfl⟩
+  rwa [ContinuousLinearMap.comp_apply, prevL_apply, real_inner_comm] at this
+
+/-- **The fields of `W^{1,2}(E, F)` are dense in `L²(E, F)`.** -/
+theorem denseRange_prevL_two :
+    DenseRange (prevL (ContinuousLinearMap.id ℝ (Lp F 2 (mu.restrict (⊤ : Opens E))))) := by
+  have h := denseRange_compLpL_comp_prevL_two (mu := mu) (ι := ContinuousLinearMap.id ℝ F)
+    (T := ContinuousLinearMap.id ℝ F) (by rw [ContinuousLinearMap.coe_id']; exact denseRange_id)
+  rwa [ContinuousLinearMap.id_compLpL, ContinuousLinearMap.id_comp] at h
 
 end Density
 

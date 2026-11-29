@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.GelfandTriple
 public import TauCeti.Analysis.Normed.Operator.Compact.Ehrling
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.Topology.ContinuousMap.Bounded.ArzelaAscoli
 
 /-!
@@ -50,8 +51,9 @@ subsequence of `i ∘ uₙ` is Cauchy in `Lᵖ(a, b; X)`.
 * `IsCompactOperator.exists_subseq_tendsto_eLpNorm_of_hasWeakLineDerivOn`: the Aubin–Lions
   theorem.
 * `IsCompactOperator.exists_subseq_tendsto_eLpNorm_of_hasWeakLineDerivOn_gelfandDual`: its form
-  for a Gelfand triple `V → H → V*`, with the time derivative taken in `V*`, localized by an
-  operator `m` symmetric for the pairing.
+  for a map `ι : V → H` with dense range, with the time derivative taken in `V*` through
+  `ι.gelfandDual`, localized by an operator `m` symmetric for the pairing. When `ι` is also
+  injective, `V → H → V*` is a Gelfand triple.
 
 ## References
 
@@ -254,14 +256,16 @@ theorem exists_subseq_tendsto_eLpNorm_of_hasWeakLineDerivOn [CompleteSpace X]
     fun n ↦ eLpNorm_congr_ae ?_⟩
   exact (i.comp_memLp' (hu (φ n))).coeFn_toLp.sub EventuallyEq.rfl
 
-/-- **The Aubin–Lions theorem in a Gelfand triple.** Let `ι : V → H` be a continuous linear map
-with dense range into a real Hilbert space, so that `H` embeds in `V*` through `ι.gelfandDual`,
-and let `m : V → V` be a continuous linear map, symmetric for the pairing `⟪ι v, ι w⟫`, such that
-`ι ∘ m` is compact. Let `1 ≤ p ≤ ∞` and `1 < r ≤ ∞`, let `u n` be bounded in `Lᵖ(a, b; V)`, and
-let `ι.gelfandDual ∘ ι ∘ u n` have weak derivatives `u' n` on `(a, b)` bounded in
-`Lʳ(a, b; V*)`. Then a subsequence of `ι ∘ m ∘ u n` converges in `Lᵖ(a, b; H)`.
-For `m = id` this is the theorem for a compact embedding `V → H`. A cutoff `m` localizes it when
-`ι` is not compact, as for Sobolev spaces on the whole space. -/
+/-- **The Aubin–Lions theorem with the time derivative in `V*`.** Let `ι : V → H` be a continuous
+linear map with dense range into a real Hilbert space, so that `H` embeds in `V*` through
+`ι.gelfandDual`; when `ι` is also injective, `V → H → V*` is a Gelfand triple. Let `m : V → V` be
+a continuous linear map, symmetric for the pairing `⟪ι v, ι w⟫`, such that `ι ∘ m` is compact.
+Let `1 ≤ p ≤ ∞` and `1 < r ≤ ∞`, let `u n` be bounded in `Lᵖ(a, b; V)`, and let
+`ι.gelfandDual ∘ ι ∘ u n` have weak derivatives `u' n` on `(a, b)` bounded in `Lʳ(a, b; V*)`.
+Then a subsequence of `ι ∘ m ∘ u n` converges in `Lᵖ(a, b; H)`.
+For `m = id` and a compact `ι` this is the theorem for a compact map `V → H` with dense range,
+in particular for the compact embedding of a Gelfand triple. A cutoff `m` localizes it when `ι`
+is not compact, as for Sobolev spaces on the whole space. -/
 theorem exists_subseq_tendsto_eLpNorm_of_hasWeakLineDerivOn_gelfandDual {V H : Type*}
     [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup H] [InnerProductSpace ℝ H]
     [CompleteSpace H] {ι : V →L[ℝ] H} {m : V →L[ℝ] V} (hi : IsCompactOperator (ι.comp m))
@@ -276,21 +280,15 @@ theorem exists_subseq_tendsto_eLpNorm_of_hasWeakLineDerivOn_gelfandDual {V H : T
         atTop (𝓝 0) := by
   -- The functional of `ι (m w)` is that of `ι w` precomposed with `m`.
   let ρ : StrongDual ℝ V →L[ℝ] StrongDual ℝ V := (ContinuousLinearMap.compL ℝ V V ℝ).flip m
-  have hρ (w : V) : ι.gelfandDual (ι.comp m w) = ρ (ι.gelfandDual (ι w)) := by
-    ext v
-    simpa [ρ] using hm w v
+  have hρ (w : V) : ι.gelfandDual (ι.comp m w) = ρ (ι.gelfandDual (ι w)) :=
+    ι.gelfandDual_apply_map_eq_comp hm w
   have hderiv' n : TauCeti.HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩
       (fun t ↦ ι.gelfandDual (ι.comp m (u n t))) (fun t ↦ ρ (u' n t)) 1 := by
     simpa only [hρ] using (hderiv n).clm_comp ρ
   have hu'M' n : eLpNorm (fun t ↦ ρ (u' n t)) r (volume.restrict (Ioo a b)) ≤
       ((‖ρ‖₊ * M' : ℝ≥0) : ℝ≥0∞) := by
-    have hm' : MemLp (u' n) r (volume.restrict (Ioo a b)) := (hu'M n).trans_lt ENNReal.coe_lt_top
-    refine (eLpNorm_le_nnreal_smul_eLpNorm_of_ae_le_mul
-      (ρ.continuous.comp_aestronglyMeasurable hm'.aestronglyMeasurable)
-      (ae_of_all _ fun t ↦ ρ.le_opNNNorm (u' n t)) r).trans ?_
-    rw [ENNReal.smul_def, smul_eq_mul, ENNReal.coe_mul]
-    gcongr
-    exact hu'M n
+    grw [ρ.eLpNorm_comp_le, hu'M n]
+    rw [ENNReal.coe_mul, eNorm_eq_nnNorm]
   simpa only [ContinuousLinearMap.comp_apply] using
     hi.exists_subseq_tendsto_eLpNorm_of_hasWeakLineDerivOn (ι.gelfandDual_injective hι) hp hr huM
       hderiv' hu'M'
