@@ -55,7 +55,7 @@ pointwise with members of a finite group on a dense set of rational points.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Hom.ker_diagonal_le_iff`: the ideal of the relative diagonal of a
+* `AlgebraicGeometry.Scheme.Hom.ker_diagonal_le_ker_iff`: the ideal of the relative diagonal of a
   separated morphism vanishes on a map to the relative product exactly when its two projections
   agree. This uses the closed-immersion factorization criterion
   `Scheme.Hom.existsUnique_comp_eq_iff_ker_le`.
@@ -97,7 +97,8 @@ universe u
 
 /-- For `p` separated, the ideal of its relative diagonal vanishes on `k` exactly when the
 two projections of `k` to the source of `p` agree. -/
-theorem Scheme.Hom.ker_diagonal_le_iff {X Y B : Scheme.{u}} (p : Y ⟶ B) [IsSeparated p]
+@[simp]
+theorem Scheme.Hom.ker_diagonal_le_ker_iff {X Y B : Scheme.{u}} (p : Y ⟶ B) [IsSeparated p]
     {k : X ⟶ pullback p p} :
     (pullback.diagonal p).ker ≤ k.ker ↔ k ≫ pullback.fst p p = k ≫ pullback.snd p p := by
   constructor

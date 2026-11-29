@@ -82,6 +82,7 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 /-- A morphism `t` factors uniquely through a closed immersion `j` exactly when the defining
 ideal of `j` vanishes on `t`. -/
+@[simp]
 theorem existsUnique_comp_eq_iff_ker_le {Z S T : Scheme.{u}} (j : Z ⟶ S)
     [IsClosedImmersion j] (t : T ⟶ S) :
     (∃! u : T ⟶ Z, u ≫ j = t) ↔ j.ker ≤ t.ker := by

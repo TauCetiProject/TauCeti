@@ -16,15 +16,15 @@ import TauCeti.AlgebraicGeometry.Morphisms.Separated
 Let `g : X ⟶ S` be finite locally free, let `p : Y ⟶ B` be separated, and let
 `a, b : X ⟶ Y` be two maps over `B`. Their agreement on the whole family is represented
 by a closed subscheme of `S`.
-The ideal `Scheme.Hom.agreementLocus` is obtained by pulling back Mathlib's relative diagonal
-`pullback.diagonal` along the pair of maps and applying Tau Ceti's
+The ideal `Scheme.Hom.agreementLocus` is obtained by pulling back the kernel ideal of Mathlib's
+relative diagonal `pullback.diagonal` along the pair of maps and applying Tau Ceti's
 `Scheme.IdealSheafData.weilRestriction`. The criterion
-`Scheme.Hom.agreementLocus_le_ker_iff` uses `Scheme.Hom.ker_diagonal_le_iff` to test equality of
+`Scheme.Hom.agreementLocus_le_ker_iff` uses `Scheme.Hom.ker_diagonal_le_ker_iff` to test equality of
 morphisms after pulling back the family, not just equality on points. The theorem
 `Scheme.Hom.existsUnique_comp_subschemeι_agreementLocus_iff` gives the unique factorization
 through the closed locus, and `Scheme.Hom.pullback_snd_subschemeι_agreementLocus_comp_eq`
 gives agreement on the family over the locus itself. Its defining ideal commutes with arbitrary
-base change by `Scheme.Hom.comap_agreementLocus`.
+base change by `CategoryTheory.IsPullback.comap_agreementLocus`.
 
 ## References
 
@@ -43,17 +43,12 @@ variable {X Y S B : Scheme.{u}} (g : X ⟶ S)
   [IsFinite g] [Flat g] [LocallyOfFinitePresentation g]
   {p : Y ⟶ B} {a b : X ⟶ Y} (h : a ≫ p = b ≫ p)
 
-/-- The ideal on `S` obtained by Weil restriction of the inverse image of the diagonal of
-`p` along the pair `(a, b)`. If `p` is separated, its closed subscheme represents agreement
+/-- The ideal on `S` obtained by pulling back the kernel ideal of the relative diagonal of
+`p` along the pair `(a, b)` and taking the Weil restriction of the closed subscheme it defines.
+If `p` is separated, the resulting closed subscheme of `S` represents agreement
 of the two maps on the base change of the finite locally free family `g`. -/
 noncomputable def agreementLocus : S.IdealSheafData :=
   ((pullback.diagonal p).ker.comap (pullback.lift a b h)).weilRestriction g
-
-/-- The agreement ideal is the Weil restriction of the inverse image of the diagonal ideal. -/
-theorem agreementLocus_eq_weilRestriction :
-    g.agreementLocus h =
-      ((pullback.diagonal p).ker.comap (pullback.lift a b h)).weilRestriction g :=
-  (rfl)
 
 variable {g} in
 /-- In any pullback square for the finite locally free family, the base map factors through the
@@ -66,10 +61,10 @@ theorem _root_.CategoryTheory.IsPullback.agreementLocus_le_ker_iff [IsSeparated 
     {T X' : Scheme.{u}} {t : T ⟶ S} {g' : X' ⟶ T} {i : X' ⟶ X}
     (H : IsPullback g' i t g) (h : a ≫ p = b ≫ p) :
     g.agreementLocus h ≤ t.ker ↔ i ≫ a = i ≫ b := by
-  rw [g.agreementLocus_eq_weilRestriction h,
+  rw [agreementLocus,
     IdealSheafData.weilRestriction_comap_le_ker_iff _ _ H
       (k' := i ≫ pullback.lift a b h) (gX := 𝟙 _) (Category.comp_id _),
-    IdealSheafData.comap_id, p.ker_diagonal_le_iff]
+    IdealSheafData.comap_id, p.ker_diagonal_le_ker_iff]
   simp only [Category.assoc, pullback.lift_fst, pullback.lift_snd]
 
 variable {g} in
@@ -84,7 +79,6 @@ theorem agreementLocus_le_ker_iff [IsSeparated p] {T : Scheme.{u}} {t : T ⟶ S}
 variable {g} in
 /-- If `p : Y ⟶ B` is separated, a map `t : T ⟶ S` factors uniquely through the closed subscheme
 of `g.agreementLocus h` if and only if `a` and `b` agree on the family pulled back to `T`. -/
-@[simp]
 theorem existsUnique_comp_subschemeι_agreementLocus_iff [IsSeparated p]
     {T : Scheme.{u}} {t : T ⟶ S} :
     (∃! u : T ⟶ (g.agreementLocus h).subscheme, u ≫ (g.agreementLocus h).subschemeι = t) ↔
@@ -113,8 +107,27 @@ theorem agreementLocus_self : g.agreementLocus (p := p) (a := a) (b := a) rfl = 
     apply pullback.hom_ext
     · simp only [Category.assoc, pullback.lift_fst, pullback.diagonal_fst, Category.comp_id]
     · simp only [Category.assoc, pullback.lift_snd, pullback.diagonal_snd, Category.comp_id]
-  simp only [agreementLocus_eq_weilRestriction, hlift, IdealSheafData.comap_comp,
+  simp only [agreementLocus, hlift, IdealSheafData.comap_comp,
     Scheme.Hom.comap_ker_self, IdealSheafData.comap_bot, IdealSheafData.weilRestriction_bot]
+
+variable {g} in
+/-- In any pullback square for the finite locally free family, the agreement ideal of the
+precomposed maps is the inverse image of the original agreement ideal. The pulled-back family
+is finite locally free by base change. -/
+theorem _root_.CategoryTheory.IsPullback.comap_agreementLocus
+    {T X' : Scheme.{u}} {t : T ⟶ S} {g' : X' ⟶ T} {i : X' ⟶ X}
+    (H : IsPullback g' i t g) (h : a ≫ p = b ≫ p) :
+    (g.agreementLocus h).comap t =
+      @agreementLocus _ _ _ _ g' (MorphismProperty.of_isPullback H.flip ‹IsFinite g›)
+        (MorphismProperty.of_isPullback H.flip ‹Flat g›)
+        (MorphismProperty.of_isPullback H.flip ‹LocallyOfFinitePresentation g›)
+        p (i ≫ a) (i ≫ b) (by simp only [Category.assoc, h]) := by
+  have hlift : i ≫ pullback.lift a b h =
+      pullback.lift (i ≫ a) (i ≫ b) (by simp only [Category.assoc, h]) := by
+    apply pullback.hom_ext <;> simp only [Category.assoc, pullback.lift_fst, pullback.lift_snd]
+  unfold agreementLocus
+  rw [← IdealSheafData.weilRestriction_comap_of_isPullback _ H,
+    ← IdealSheafData.comap_comp, hlift]
 
 /-- After pulling back the finite locally free family along `t`, the agreement ideal of the
 precomposed maps is the inverse image of the original agreement ideal. -/
@@ -122,12 +135,7 @@ theorem comap_agreementLocus {T : Scheme.{u}} (t : T ⟶ S) :
     (g.agreementLocus h).comap t =
       (pullback.fst t g).agreementLocus
         (p := p) (a := pullback.snd t g ≫ a) (b := pullback.snd t g ≫ b)
-        (by simp only [Category.assoc, h]) := by
-  have hlift : pullback.snd t g ≫ pullback.lift a b h =
-      pullback.lift (pullback.snd t g ≫ a) (pullback.snd t g ≫ b)
-        (by simp only [Category.assoc, h]) := by
-    apply pullback.hom_ext <;> simp only [Category.assoc, pullback.lift_fst, pullback.lift_snd]
-  rw [agreementLocus_eq_weilRestriction, agreementLocus_eq_weilRestriction,
-    ← IdealSheafData.weilRestriction_comap, ← IdealSheafData.comap_comp, hlift]
+        (by simp only [Category.assoc, h]) :=
+  (IsPullback.of_hasPullback t g).comap_agreementLocus h
 
 end AlgebraicGeometry.Scheme.Hom

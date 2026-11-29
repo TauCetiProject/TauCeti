@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
-import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 
 /-!
 # The reduced induced closed subscheme
@@ -146,16 +146,10 @@ theorem existsUnique_comp_subschemeι_vanishingIdeal_iff {Y : Scheme.{u}} [IsRed
     (f : Y ⟶ X) (Z : Closeds X) :
     (∃! g : Y ⟶ (vanishingIdeal Z).subscheme, g ≫ (vanishingIdeal Z).subschemeι = f) ↔
       Set.range f ⊆ Z := by
-  refine ⟨?_, fun hf ↦ ?_⟩
-  · rintro ⟨g, hg, -⟩ _ ⟨y, rfl⟩
-    have hmem : (vanishingIdeal Z).subschemeι (g y) ∈ Set.range (vanishingIdeal Z).subschemeι :=
-      ⟨g y, rfl⟩
-    rw [← hg, Scheme.Hom.comp_apply]
-    rwa [range_subschemeι, coe_support_vanishingIdeal] at hmem
-  · refine ⟨IsClosedImmersion.lift (vanishingIdeal Z).subschemeι f
-      (by simpa using vanishingIdeal_le_ker_of_range_subset f hf),
-      IsClosedImmersion.lift_fac _ _ _, fun g hg ↦ ?_⟩
-    rw [← cancel_mono (vanishingIdeal Z).subschemeι, hg, IsClosedImmersion.lift_fac]
+  rw [Scheme.Hom.existsUnique_comp_eq_iff_ker_le, ker_subschemeι]
+  refine ⟨fun h ↦ ?_, vanishingIdeal_le_ker_of_range_subset f⟩
+  rw [← coe_support_vanishingIdeal]
+  exact f.range_subset_ker_support.trans (support_antitone h)
 
 /-- A closed immersion from a reduced scheme with image `Z` identifies its source with the
 reduced induced closed subscheme on `Z`. The canonical lift commutes with the inclusions by

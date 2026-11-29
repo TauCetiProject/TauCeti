@@ -47,7 +47,8 @@ condition defining points of exact order `N` and Drinfeld level structures.
   this persists along any base change of the family.
 * `AlgebraicGeometry.Scheme.IdealSheafData.le_ker_pullback_snd_subschemeι_weilRestriction`: over
   the closed subscheme of `I.weilRestriction g`, the base change of `Y` lies in `V(I)`.
-* `AlgebraicGeometry.Scheme.IdealSheafData.weilRestriction_comap`: compatibility with base change.
+* `AlgebraicGeometry.Scheme.IdealSheafData.weilRestriction_comap_of_isPullback`:
+  compatibility with base change in any pullback square.
 
 ## References
 
@@ -225,24 +226,38 @@ theorem le_ker_pullback_snd_subschemeι_weilRestriction (I : Y.IdealSheafData) :
     I ≤ (pullback.snd (I.weilRestriction g).subschemeι g).ker :=
   (weilRestriction_le_ker_iff g I _).1 (ker_subschemeι _).ge
 
-/-- **The Weil restriction of a closed subscheme commutes with base change.** For `t : T ⟶ S`,
-the Weil restriction of the inverse image of `V(I)` in `T ×_S Y` along `T ×_S Y ⟶ T` is the
-inverse image of the Weil restriction of `V(I)` along `g`. -/
-theorem weilRestriction_comap (I : Y.IdealSheafData) {T : Scheme.{u}} (t : T ⟶ S) :
-    (I.comap (pullback.snd t g)).weilRestriction (pullback.fst t g) =
-      (I.weilRestriction g).comap t := by
+variable {g} in
+/-- Weil restriction of a closed subscheme commutes with base change in any pullback square.
+The finite locally free structure on `g'` is pulled back from `g`. -/
+theorem weilRestriction_comap_of_isPullback (I : Y.IdealSheafData) {T Y' : Scheme.{u}}
+    {t : T ⟶ S} {g' : Y' ⟶ T} {i : Y' ⟶ Y} (H : IsPullback g' i t g) :
+    @weilRestriction _ _ g' (MorphismProperty.of_isPullback H.flip ‹IsFinite g›)
+      (MorphismProperty.of_isPullback H.flip ‹Flat g›)
+      (MorphismProperty.of_isPullback H.flip ‹LocallyOfFinitePresentation g›) (I.comap i) =
+    (I.weilRestriction g).comap t := by
+  have : IsFinite g' := MorphismProperty.of_isPullback H.flip ‹IsFinite g›
+  have : Flat g' := MorphismProperty.of_isPullback H.flip ‹Flat g›
+  have : LocallyOfFinitePresentation g' :=
+    MorphismProperty.of_isPullback H.flip ‹LocallyOfFinitePresentation g›
   -- both sides have the same morphisms factoring through their closed subschemes
   have key {T' : Scheme.{u}} (s : T' ⟶ T) :
-      (I.comap (pullback.snd t g)).weilRestriction (pullback.fst t g) ≤ s.ker ↔
+      (I.comap i).weilRestriction g' ≤ s.ker ↔
         (I.weilRestriction g).comap t ≤ s.ker := by
     rw [weilRestriction_le_ker_iff, ← le_map_iff_comap_le, map_ker, ← le_map_iff_comap_le,
-      map_ker, weilRestriction_le_ker_iff, ← pullbackRightPullbackFstIso_hom_snd,
-      Scheme.Hom.ker_comp_of_isIso]
+      map_ker, weilRestriction_le_ker_iff_of_isPullback I
+        ((IsPullback.of_hasPullback s g').paste_vert H)]
   exact le_antisymm
     (((key ((I.weilRestriction g).comap t).subschemeι).2 (ker_subschemeι _).ge).trans
       (ker_subschemeι _).le)
-    (((key ((I.comap (pullback.snd t g)).weilRestriction (pullback.fst t g)).subschemeι).1
+    (((key ((I.comap i).weilRestriction g').subschemeι).1
       (ker_subschemeι _).ge).trans (ker_subschemeι _).le)
+
+/-- For `t : T ⟶ S`, the Weil restriction of the inverse image of `V(I)` in `T ×_S Y`
+along `T ×_S Y ⟶ T` is the inverse image of the Weil restriction of `V(I)` along `g`. -/
+theorem weilRestriction_comap (I : Y.IdealSheafData) {T : Scheme.{u}} (t : T ⟶ S) :
+    (I.comap (pullback.snd t g)).weilRestriction (pullback.fst t g) =
+      (I.weilRestriction g).comap t :=
+  I.weilRestriction_comap_of_isPullback (IsPullback.of_hasPullback t g)
 
 end Scheme.IdealSheafData
 
