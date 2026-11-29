@@ -17,9 +17,13 @@ another Teichmüller representative. On a finite truncation set every Witt vecto
 of Verschiebung translates of the Teichmüller representatives of its coordinates. On an
 arbitrary truncation set these sums agree with the vector upon every finite restriction.
 
+The construction adapts Johan Commelin's p-typical `WittVector.teichmuller` in
+`Mathlib.RingTheory.WittVector.Teichmuller` to big Witt vectors, comparing ghosts directly
+over integral polynomial rings before specializing through the polynomial counit.
+
 ## References
 
-* L. Hesselholt, *The big de Rham–Witt complex*, Acta Math. 214 (2015), §1.
+* L. Hesselholt, *The big de Rham–Witt complex*, Acta Math. 214 (2015), §1, Lemma 1.5(i), (v).
 -/
 
 public section
