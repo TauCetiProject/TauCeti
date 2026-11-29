@@ -283,6 +283,9 @@ instance : Preadditive (CoherentFormalModule 𝔛) where
   add_comp _ _ _ _ _ _ := hom_ext fun _ ↦ Preadditive.add_comp _ _ _ _ _ _
   comp_add _ _ _ _ _ _ := hom_ext fun _ ↦ Preadditive.comp_add _ _ _ _ _ _
 
+/-- Evaluation of a coherent formal module at level `n` is additive. -/
+instance eval_additive (𝔛 : AdicThickeningSystem.{u}) (n : ℕ) : (eval 𝔛 n).Additive where
+
 /-- A coherent formal module is zero if and only if each of its levels is zero. -/
 theorem isZero_iff_forall_isZero_obj (M : CoherentFormalModule 𝔛) :
     IsZero M ↔ ∀ n, IsZero (M.obj n) := by
@@ -1005,6 +1008,12 @@ theorem completionFunctorBotInv_comp_ι :
       CoherentFormalModule.eval (X.formalCompletion ⊥) 0 ⋙
         Modules.pullback (inv (toScheme X ⊥ 0)) :=
   (rfl)
+
+/-- The explicit zero-completion inverse functor `completionFunctorBotInv X` is additive. -/
+instance completionFunctorBotInv_additive : (completionFunctorBotInv X).Additive where
+  map_add := ObjectProperty.hom_ext _
+    (CoherentFormalModule.eval (X.formalCompletion ⊥) 0 ⋙
+      Modules.pullback (inv (toScheme X ⊥ 0))).map_add
 
 private noncomputable def botCompletionLevelIso (N : CoherentFormalModule (X.formalCompletion ⊥)) :
     ∀ n, ((completionFunctor X ⊥).obj ((completionFunctorBotInv X).obj N)).obj n ≅ N.obj n
