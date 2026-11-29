@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Basic
 public import TauCeti.Probability.MarkovChain.Stationary
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Generator
+import TauCeti.Dynamics.Ergodic.MeasureEntropy.Shift
 import TauCeti.InformationTheory.PartitionEntropy.CompProd
 
 /-!
@@ -28,13 +29,6 @@ namespace TauCeti
 variable {S : Type*} [MeasurableSpace S] [MeasurableSingletonClass S]
   {π : Measure S} [IsProbabilityMeasure π] {κ : Kernel S S} [IsMarkovKernel κ]
 
-omit [MeasurableSingletonClass S] [IsProbabilityMeasure π] in
-private theorem markovChainLaw_map_eval_of_stationary (hπ : κ.Invariant π) (n : ℕ) :
-    (markovChainLaw π κ).map (fun x ↦ x n) = π := by
-  induction n with
-  | zero => exact markovChainLaw_map_eval_zero _ _
-  | succ n ih => rw [markovChainLaw_map_eval_succ, ih, hπ.def]
-
 /-- Under a stationary Markov law, extending a nonempty prefix by one coordinate adds the
 stationary mean of the transition entropy. -/
 theorem countablePartitionEntropy_markovChainLaw_prefix_succ [Countable S] (hπ : κ.Invariant π)
@@ -54,7 +48,7 @@ theorem countablePartitionEntropy_markovChainLaw_prefix_succ [Countable S] (hπ 
   have hl : Measurable l := measurable_pi_apply (Fin.last n)
   have hm : (ρ.map f).map l = π := by
     rw [Measure.map_map hl hf]
-    exact markovChainLaw_map_eval_of_stationary hπ n
+    exact hπ.markovChainLaw_map_eval_of_stationary n
   have hmap : ρ.map g = (ρ.map f) ⊗ₘ κ.comap l hl :=
     markovChainLaw_map_prefix_succ_eq_compProd π κ n
   rw [← countablePartitionEntropy_comp_of_injective (μ := ρ) _ e.injective, he]
@@ -89,12 +83,6 @@ theorem countablePartitionEntropy_markovChainLaw_prefix [Countable S] (hπ : κ.
   | succ n ih =>
     rw [countablePartitionEntropy_markovChainLaw_prefix_succ hπ n, ih, Nat.cast_succ, add_mul,
       one_mul, add_assoc]
-
-omit [MeasurableSpace S] [MeasurableSingletonClass S] in
-private theorem iteratedPartitionLabel_shift_eval_zero (n : ℕ) :
-    iteratedPartitionLabel (shift S) (fun x : ℕ → S ↦ x 0) n = fun x i ↦ x i.val := by
-  funext x i
-  simp
 
 /-- The coordinate-zero label of a stationary finite-state Markov shift has rate equal to the
 stationary average transition entropy. -/
