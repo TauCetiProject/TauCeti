@@ -35,7 +35,8 @@ equivalent to the same inequality over `E`
 Neither statement needs a Galois hypothesis.
 
 A finite set of proper subspaces of `ι → E` containing the solutions over `E` restricts to at
-most as many proper subspaces of `ι → K` containing the solutions over `K`
+most as many proper subspaces of `ι → K` containing the solutions over `K`, provided the
+approximation product over `E` is at most the `[E : K]`-th power of the one over `K`
 (`TauCeti.NumberField.exists_finset_submodule_of_approxProd_le_of_cover_placesAbove`),
 so the Subspace Theorem for such a system over `E` gives it for `L` over `K`.
 
@@ -167,22 +168,20 @@ open _root_.NumberField
 variable {K E F ι : Type*} [Field K] [NumberField K] [Field E] [NumberField E] [Algebra K E]
   [Field F]
 
-/-- **Descent of a subspace cover from the extension.** Under the hypotheses of
-`NumberField.approxProd_placesAbove`, a finite set `T` of proper subspaces of `ι → E` containing
-the image of every nonzero `x : ι → K` with `approxProd ≤ mulHeight ^ r` for `L'` over the places
-of `E` above `Sinf` and `Sfin` gives at most as many proper subspaces of `ι → K` containing every
-nonzero `x` with `approxProd ≤ mulHeight ^ r` for `L` over `K`: the restrictions of the members of
-`T` to the points of `K`. -/
+/-- **Descent of a subspace cover from the extension.** Suppose that at each nonzero point of
+`ι → K` the approximation product over `E` is at most the `[E : K]`-th power of the one over
+`K`. A finite set `T` of proper subspaces of `ι → E` containing the image of every nonzero
+`x : ι → K` with `approxProd ≤ mulHeight ^ r` for `L'` over the places of `E` above `Sinf` and
+`Sfin` gives at most as many proper subspaces of `ι → K` containing every nonzero `x` with
+`approxProd ≤ mulHeight ^ r` for `L` over `K`: the restrictions of the members of `T` to the
+points of `K`. -/
 theorem exists_finset_submodule_of_approxProd_le_of_cover_placesAbove [Fintype ι] [Algebra K F]
     {Sinf : Finset (InfinitePlace K)} {Sfin : Finset (FinitePlace K)}
     {w : AbsoluteValue K ℝ → AbsoluteValue F ℝ} {L : AbsoluteValue K ℝ → ι → Dual F (ι → F)}
     {L' : AbsoluteValue E ℝ → ι → Dual E (ι → E)} {r : ℝ}
-    (hInf : ∀ x : ι → K, ∀ v ∈ Sinf, ∀ W : InfinitePlace E, W.LiesOver v → ∀ i,
-      W (L' W.val i fun j ↦ algebraMap K E (x j)) = w v.val (L v.val i fun j ↦ algebraMap K F
-          (x j)))
-    (hFin : ∀ x : ι → K, ∀ v ∈ Sfin, ∀ W : FinitePlace E, W.LiesOver v → ∀ i,
-      W.relativeAbsValue K (L' W.val i fun j ↦ algebraMap K E (x j)) =
-        w v.val (L v.val i fun j ↦ algebraMap K F (x j)))
+    (hProd : ∀ x : ι → K, x ≠ 0 →
+      approxProd (InfinitePlace.placesAbove E Sinf) (FinitePlace.placesAbove E Sfin) id L'
+          (algebraMap K E ∘ x) ≤ approxProd Sinf Sfin w L x ^ finrank K E)
     (T : Finset (Submodule E (ι → E))) (hT : ∀ W ∈ T, W ≠ ⊤)
     (hTx : ∀ x : ι → K, x ≠ 0 →
       approxProd (InfinitePlace.placesAbove E Sinf) (FinitePlace.placesAbove E Sfin) id L'
@@ -194,18 +193,21 @@ theorem exists_finset_submodule_of_approxProd_le_of_cover_placesAbove [Fintype �
   obtain ⟨T₀, hcard, hT₀, hmem⟩ :=
     T.exists_finset_submodule_card_le_and_piAlgebraMap_mem_iff (R := K) hT
   refine ⟨T₀, hcard, hT₀, fun x hx hle ↦ (hmem x).mp ?_⟩
-  exact hTx x hx ((approxProd_placesAbove_le_mulHeight_rpow_iff (hInf x) (hFin x) r).mpr hle)
+  apply hTx x hx
+  rw [mulHeight_algebraMap, ← Real.rpow_pow_comm (Height.mulHeight_pos x).le]
+  exact (hProd x hx).trans (pow_le_pow_left₀ (approxProd_nonneg x) hle _)
 
 /-! ### The conjugate system -/
 
 section conjSystem
 
-variable {κ : Type*} [IsGalois K E] [Algebra F E]
+variable {κ : Type*} [Algebra F E]
 
 /-- The **conjugate system**: at an absolute value `u` of `E`, with `(v, σ) = conjPair w' u`, the
-forms `L v` with their coefficients extended from `F` to `E` and then conjugated by `σ`. At the
-places of `E` above a place `v` of `K` over which `w v` and its extension `w' v` lie, it measures
-the points of `K` as `w v` measures `L v` (`NumberField.InfinitePlace.apply_conjSystem`,
+forms `L v` with their coefficients extended from `F` to `E` and then conjugated by `σ`. If
+`E / K` is Galois, at the places of `E` above a place `v` of `K` over which `w v` and its
+extension `w' v` lie, it measures the points of `K` as `w v` measures `L v`
+(`NumberField.InfinitePlace.apply_conjSystem`,
 `NumberField.FinitePlace.relativeAbsValue_conjSystem`), and it is linearly independent when `L v`
 is (`NumberField.InfinitePlace.linearIndependent_conjSystem_iff`,
 `NumberField.FinitePlace.linearIndependent_conjSystem_iff`). -/
@@ -252,7 +254,8 @@ private theorem apply_conjSystem_of_conjPair [Algebra K F] [IsScalarTower K F E]
 
 /-- At an infinite place `W` of `E` above `v`, with `w v` lying over `v` and `w' v` over `w v`,
 the conjugate system measures the points of `K` as `w v` measures the forms `L v`. -/
-theorem _root_.NumberField.InfinitePlace.apply_conjSystem [Algebra K F] [IsScalarTower K F E]
+theorem _root_.NumberField.InfinitePlace.apply_conjSystem
+    [IsGalois K E] [Algebra K F] [IsScalarTower K F E]
     {w : AbsoluteValue K ℝ → AbsoluteValue F ℝ} (W : InfinitePlace E) (v : InfinitePlace K)
     [W.LiesOver v] [(w v.val).LiesOver v.val] [(w' v.val).LiesOver (w v.val)] (i : κ)
     (x : ι → K) :
@@ -265,7 +268,7 @@ theorem _root_.NumberField.InfinitePlace.apply_conjSystem [Algebra K F] [IsScala
 the local-degree root of `W` measures the conjugate system on the points of `K` as `w v`
 measures the forms `L v`. -/
 theorem _root_.NumberField.FinitePlace.relativeAbsValue_conjSystem
-    [Algebra K F] [IsScalarTower K F E]
+    [IsGalois K E] [Algebra K F] [IsScalarTower K F E]
     {w : AbsoluteValue K ℝ → AbsoluteValue F ℝ} (W : FinitePlace E) (v : FinitePlace K)
     [W.LiesOver v] [(w v.val).LiesOver v.val] [(w' v.val).LiesOver (w v.val)] (i : κ)
     (x : ι → K) :
@@ -289,7 +292,7 @@ theorem _root_.NumberField.InfinitePlace.linearIndependent_conjSystem_iff
 
 /-- At a finite place of `E` above `v`, with `w' v` lying over `v`, the conjugate system is
 linearly independent exactly when the forms `L v` are. -/
-theorem _root_.NumberField.FinitePlace.linearIndependent_conjSystem_iff
+theorem _root_.NumberField.FinitePlace.linearIndependent_conjSystem_iff [IsGalois K E]
     (W : FinitePlace E) (v : FinitePlace K) [W.LiesOver v] [(w' v.val).LiesOver v.val] :
     LinearIndependent E (conjSystem w' L W.val) ↔ LinearIndependent F (L v.val) := by
   rw [AbsoluteValue.linearIndependent_conjSystem_iff, (conjPair_finitePlace W v inferInstance).1]
@@ -303,7 +306,7 @@ extension containing `F`, and at each place `v` in `Sinf` and `Sfin` let `w v` l
 `w' v` over `w v`. Then for every `x : ι → K` the approximation product of `x` with respect to the
 conjugate system over the places of `E` above `Sinf` and `Sfin`, each place measured by itself,
 is the `[E : K]`-th power of its approximation product with respect to `L`. -/
-theorem approxProd_conjSystem [Fintype ι] [Algebra K F] [IsScalarTower K F E]
+theorem approxProd_conjSystem [Fintype ι] [IsGalois K E] [Algebra K F] [IsScalarTower K F E]
     {Sinf : Finset (InfinitePlace K)} {Sfin : Finset (FinitePlace K)}
     {w : AbsoluteValue K ℝ → AbsoluteValue F ℝ}
     (hwInf : ∀ v ∈ Sinf, (w v.val).LiesOver v.val) (hwFin : ∀ v ∈ Sfin, (w v.val).LiesOver v.val)

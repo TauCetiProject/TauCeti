@@ -32,11 +32,11 @@ those that lie over `v`. This file proves that it permutes them transitively:
 * Together these give `NumberField.exists_smul_eq_of_liesOver` and
   `NumberField.setOf_liesOver_eq_orbit` for any base place satisfying
   `IsInfinitePlace v ∨ IsFinitePlace v`.
-* Given an absolute value `w' v` of `F` over each place `v` of `K`, `NumberField.conjPair w' u`
-  chooses, as a function of an absolute value `u` of `F` alone, a place `v` of `K` below it and an
-  automorphism of `F / K` carrying `w' v` to the absolute value that `u` induces over `v`. When
-  `w' v` lies over `v`, at an infinite place `W` of `F` above `v` this place is `v` and the
-  automorphism carries `w' v` to `W` itself (`NumberField.conjPair_infinitePlace`); at a finite
+* For any extension of number fields, `NumberField.conjPair w' u` chooses a place `v` of `K` below
+  `u` and an automorphism of `F / K` carrying `w' v` to the absolute value that `u` induces over
+  `v`, when such a pair exists. If `F / K` is Galois and `w' v` lies over `v`, at an infinite
+  place `W` of `F` above `v` this place is `v` and the automorphism carries `w' v` to `W` itself
+  (`NumberField.conjPair_infinitePlace`); at a finite
   place `W` above `v` the place is again `v` but the target is the local-degree root
   `W.relativeAbsValue K`, which in general differs from `W` (`NumberField.conjPair_finitePlace`).
 
@@ -154,8 +154,6 @@ theorem setOf_liesOver_eq_orbit [IsGalois K F] {v : AbsoluteValue K ℝ}
 
 section conjPair
 
-variable [IsGalois K F]
-
 open Classical in
 /-- For an absolute value `u` of `F`, a place `v` of `K` below it together with an automorphism
 `σ` of `F / K` carrying `w' v` to the absolute value that `u` induces over `v`: `u` itself when
@@ -207,8 +205,8 @@ theorem InfinitePlace.conjPair_fst (W : InfinitePlace F) (v : InfinitePlace K) [
 
 /-- At an infinite place `W` of `F` above `v`, with `w' v` lying over `v`, the place of `K` chosen
 by `conjPair` is `v`, and its automorphism carries `w' v` to `W`. -/
-theorem conjPair_infinitePlace (W : InfinitePlace F) (v : InfinitePlace K) [W.LiesOver v]
-    (hw : (w' v.val).LiesOver v.val) :
+theorem conjPair_infinitePlace [IsGalois K F] (W : InfinitePlace F) (v : InfinitePlace K)
+    [W.LiesOver v] (hw : (w' v.val).LiesOver v.val) :
     (conjPair w' W.val).1 = v.val ∧ (conjPair w' W.val).2 • w' v.val = W.val := by
   have hbase := W.conjPair_fst (w' := w') v
   refine ⟨hbase, ?_⟩
@@ -220,7 +218,7 @@ theorem conjPair_infinitePlace (W : InfinitePlace F) (v : InfinitePlace K) [W.Li
 
 /-- At a finite place `W` of `F` above `v`, with `w' v` lying over `v`, the place of `K` chosen by
 `conjPair` is `v`, and its automorphism carries `w' v` to the local-degree root of `W`. -/
-theorem conjPair_finitePlace (W : FinitePlace F) (v : FinitePlace K) [W.LiesOver v]
+theorem conjPair_finitePlace [IsGalois K F] (W : FinitePlace F) (v : FinitePlace K) [W.LiesOver v]
     (hw : (w' v.val).LiesOver v.val) :
     (conjPair w' W.val).1 = v.val ∧ (conjPair w' W.val).2 • w' v.val = W.relativeAbsValue K := by
   obtain ⟨σ, hσ⟩ := exists_smul_eq_of_liesOver_finitePlace v (w' v.val) (W.relativeAbsValue K)
