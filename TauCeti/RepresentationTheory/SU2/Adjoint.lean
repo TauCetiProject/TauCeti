@@ -325,6 +325,12 @@ theorem ker_toSO3_eq_pair : (toSO3.ker : Set SU2) = {1, torusHom (-1)} := by
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff, ← Subtype.coe_inj, OneMemClass.coe_one,
     coe_torusHom_neg_one]
 
+/-- The central involution `torusHom (-1)` lies in the kernel of `toSO3`. -/
+@[simp]
+theorem toSO3_torusHom_neg_one : toSO3 (torusHom (-1)) = 1 := by
+  rw [← MonoidHom.mem_ker, ← SetLike.mem_coe, ker_toSO3_eq_pair]
+  simp
+
 instance : Finite toSO3.ker := by
   rw [← SetLike.coe_sort_coe, ker_toSO3_eq_pair]
   exact (Set.toFinite _).to_subtype

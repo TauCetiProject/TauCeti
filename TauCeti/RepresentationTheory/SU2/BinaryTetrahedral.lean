@@ -203,13 +203,9 @@ private noncomputable def binaryTetrahedralCoordsFun (v : binaryTetrahedralCoord
 private theorem binaryTetrahedralCoordsFun_bijective :
     Function.Bijective binaryTetrahedralCoordsFun := by
   refine ⟨fun v w hvw => ?_, fun g => ?_⟩
-  · have h := toComplexMatrix_injective (congrArg (fun g : binaryTetrahedralSubgroup =>
-      ((g : SU2) : Matrix (Fin 2) (Fin 2) ℂ)) hvw)
-    simp only [QuaternionAlgebra.mk.injEq, div_left_inj₀ (two_ne_zero' ℝ), Int.cast_inj] at h
-    obtain ⟨h0, h1, h2, h3⟩ := h
-    ext i
-    fin_cases i
-    exacts [h0, h1, h2, h3]
+  · exact Subtype.ext (toComplexMatrix_mk_div_injective (two_ne_zero' ℝ)
+      (congrArg (fun g : binaryTetrahedralSubgroup =>
+        ((g : SU2) : Matrix (Fin 2) (Fin 2) ℂ)) hvw))
   · obtain ⟨v, hv, hg⟩ := g.property
     exact ⟨⟨v, hv⟩, Subtype.ext (Subtype.ext hg.symm)⟩
 

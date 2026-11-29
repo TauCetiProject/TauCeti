@@ -338,14 +338,8 @@ private theorem binaryOctahedralCoordsFun_bijective :
       rw [coe_binaryTetrahedralCoordsEquiv_apply, coe_binaryTetrahedralCoordsEquiv_apply, h]
     · exact absurd h (toComplexMatrix_ne_of_mem_binaryOctahedralCosetCoords w'.property)
     · exact absurd h.symm (toComplexMatrix_ne_of_mem_binaryOctahedralCosetCoords w.property)
-    · have h := toComplexMatrix_injective h
-      simp only [QuaternionAlgebra.mk.injEq, div_left_inj₀ (Real.sqrt_ne_zero'.mpr two_pos),
-        Int.cast_inj] at h
-      obtain ⟨h0, h1, h2, h3⟩ := h
-      refine congrArg Sum.inr (Subtype.ext ?_)
-      ext i
-      fin_cases i
-      exacts [h0, h1, h2, h3]
+    · exact congrArg Sum.inr (Subtype.ext
+        (toComplexMatrix_mk_div_injective (Real.sqrt_ne_zero'.mpr two_pos) h))
   · obtain ⟨g, hg | ⟨w, hw, hg'⟩⟩ := g
     · obtain ⟨v, hv⟩ := binaryTetrahedralCoordsEquiv.surjective ⟨g, hg⟩
       exact ⟨.inl v, Subtype.ext (congrArg (fun x : binaryTetrahedralSubgroup => (x : SU2)) hv)⟩
@@ -443,16 +437,17 @@ theorem binaryOctahedralSLSubgroup_eq_map :
 /-- Membership in `TauCeti.SU2.binaryOctahedralSLSubgroup`. -/
 theorem mem_binaryOctahedralSLSubgroup_iff {A : Matrix.SpecialLinearGroup (Fin 2) ℂ} :
     A ∈ binaryOctahedralSLSubgroup ↔
-      ∃ g ∈ binaryOctahedralSubgroup, Matrix.specialUnitaryGroup.toSL g = A :=
-  Subgroup.mem_map
+      ∃ g ∈ binaryOctahedralSubgroup, Matrix.specialUnitaryGroup.toSL g = A := by
+  rw [binaryOctahedralSLSubgroup_eq_map, Subgroup.mem_map]
 
 /-- An element of `SU(2)` lies in `TauCeti.SU2.binaryOctahedralSLSubgroup` under `toSL`
 exactly when it lies in `TauCeti.SU2.binaryOctahedralSubgroup`. -/
 @[simp]
 theorem toSL_mem_binaryOctahedralSLSubgroup_iff {g : SU2} :
     Matrix.specialUnitaryGroup.toSL g ∈ binaryOctahedralSLSubgroup ↔
-      g ∈ binaryOctahedralSubgroup :=
-  ⟨fun ⟨_, h, hA⟩ => Matrix.specialUnitaryGroup.toSL_injective hA ▸ h, fun h => ⟨g, h, rfl⟩⟩
+      g ∈ binaryOctahedralSubgroup := by
+  rw [binaryOctahedralSLSubgroup_eq_map]
+  exact Subgroup.mem_map_iff_mem Matrix.specialUnitaryGroup.toSL_injective
 
 /-- **The group isomorphism between `TauCeti.SU2.binaryOctahedralSubgroup` and its `SL₂(ℂ)` copy
 `TauCeti.SU2.binaryOctahedralSLSubgroup`.** -/
@@ -647,6 +642,7 @@ theorem coe_binaryDihedralRotation_four_inv_mul_binaryTetrahedralOmega :
   ext <;> simp <;> ring
 
 /-- The presentation relation `(τ⁻¹ ω)² = -1` complementing `τ⁴ = -1` and `ω³ = 1`. -/
+@[simp]
 theorem binaryDihedralRotation_four_inv_mul_binaryTetrahedralOmega_sq_eq_torusHom_neg_one :
     ((binaryDihedralRotation 4)⁻¹ * binaryTetrahedralOmega) ^ 2 = torusHom (-1) := by
   apply Subtype.ext

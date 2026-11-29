@@ -683,7 +683,8 @@ theorem mem_range_cubeRotationToSpecialOrthogonalGroup_iff {R : Type*} [CommRing
       ∃ σ : Perm (Fin 3), ∃ ε : Fin 3 → R, (∀ j, ε j = 1 ∨ ε j = -1) ∧
         ∀ i j, (A : Matrix (Fin 3) (Fin 3) R) i j = if σ j = i then ε j else 0 := by
   constructor
-  · rintro ⟨B, rfl⟩
+  · intro hA
+    obtain ⟨B, rfl⟩ := MonoidHom.mem_range.mp hA
     obtain ⟨σ, ε, hB⟩ := mem_cubeRotationGroup_iff.mp B.property
     refine ⟨σ, fun j => ((ε j : ℤ) : R), fun j => ?_, fun i j => ?_⟩
     · rcases Int.units_eq_one_or (ε j) with h | h <;> simp [h]
@@ -720,7 +721,8 @@ theorem mem_range_cubeRotationToSpecialOrthogonalGroup_iff {R : Type*} [CommRing
           exact (mem_specialOrthogonalGroup_iff.mp A.property).2
         rw [eq_intCast, h, Int.cast_neg, Int.cast_one] at h1
         exact hne h1.symm
-    refine ⟨⟨⟨M, hdet⟩, mem_cubeRotationGroup_iff.mpr ⟨σ, u, fun _ _ => rfl⟩⟩, Subtype.ext ?_⟩
+    refine MonoidHom.mem_range.mpr
+      ⟨⟨⟨M, hdet⟩, mem_cubeRotationGroup_iff.mpr ⟨σ, u, fun _ _ => rfl⟩⟩, Subtype.ext ?_⟩
     rw [coe_cubeRotationToSpecialOrthogonalGroup]
     exact hmap
 

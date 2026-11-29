@@ -86,6 +86,7 @@ equivalence is in `TauCeti/Analysis/Matrix/UnitaryGroup/Quaternion.lean`.
   `Quaternion.mem_specialUnitaryGroup_iff_exists_toComplexMatrix`.
 * `Quaternion.toComplexMatrix_mem_specialUnitaryGroup_iff_sum_sq_eq`: the special unitary
   criterion for a quaternion with scaled integer coordinates.
+* `Quaternion.toComplexMatrix_mk_div_injective`: injectivity on scaled integer coordinates.
 
 ## Implementation notes
 
@@ -245,6 +246,19 @@ theorem toComplexMatrix_mem_specialUnitaryGroup_iff_sum_sq_eq {v : Fin 4 → ℤ
     normSq_mk_div, div_eq_one_iff_eq (pow_ne_zero 2 hd), Fin.sum_univ_four]
   push_cast
   rfl
+
+/-- For a nonzero real denominator `d`, the map sending an integer 4-tuple `v` to the matrix of
+`(v₀ + v₁ i + v₂ j + v₃ k) / d` is injective. -/
+theorem toComplexMatrix_mk_div_injective {d : ℝ} (hd : d ≠ 0) :
+    Function.Injective fun v : Fin 4 → ℤ =>
+      toComplexMatrix ⟨v 0 / d, v 1 / d, v 2 / d, v 3 / d⟩ := by
+  intro v w hvw
+  have h := toComplexMatrix_injective hvw
+  simp only [QuaternionAlgebra.mk.injEq, div_left_inj₀ hd, Int.cast_inj] at h
+  obtain ⟨h0, h1, h2, h3⟩ := h
+  ext i
+  fin_cases i
+  exacts [h0, h1, h2, h3]
 
 /-- **Every special unitary matrix of degree two is the matrix of a unit quaternion.** -/
 theorem exists_eq_toComplexMatrix_of_mem_specialUnitaryGroup

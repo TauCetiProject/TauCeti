@@ -89,13 +89,10 @@ theorem toSO3_binaryDihedralRotation_four :
   refine Subtype.ext ?_
   rw [coe_cubeRotationToSpecialOrthogonalGroup, hA, binaryDihedralRotation_def, coe_toSO3_torusHom]
   have hz : ((ZMod.toCircle (1 : ZMod (2 * 4)) : ℂ) ^ 2) = Complex.I := by
-    have h : ((binaryDihedralRotation 4 ^ 2 : SU2) : Matrix (Fin 2) (Fin 2) ℂ) =
-        (binaryDihedralRotation 2 : Matrix (Fin 2) (Fin 2) ℂ) :=
-      congrArg Subtype.val (binaryDihedralRotation_two_mul_sq_eq_binaryDihedralRotation 2)
-    have h00 := congrFun (congrFun h 0) 0
-    rw [binaryDihedralRotation_def, ← map_pow, coe_torusHom, torusMatrix_apply_zero_zero,
-      Circle.coe_pow, coe_binaryDihedralRotation] at h00
-    simpa [mul_div_right_comm, Nat.cast_ofNat, Complex.exp_pi_div_two_mul_I] using h00
+    rw [ZMod.coe_toCircle_one_two_mul, sq, ← Complex.exp_add,
+      show (Real.pi : ℂ) * Complex.I / ((4 : ℕ) : ℂ) +
+        (Real.pi : ℂ) * Complex.I / ((4 : ℕ) : ℂ) = Real.pi / 2 * Complex.I by push_cast; ring,
+      Complex.exp_pi_div_two_mul_I]
   ext i j
   fin_cases i <;> fin_cases j <;> simp [hz]
 
@@ -131,8 +128,8 @@ theorem map_toSO3_binaryOctahedralSubgroup :
     rintro _ ⟨g, hg, rfl⟩
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hg
     rcases hg with rfl | rfl
-    · exact ⟨_, toSO3_binaryDihedralRotation_four.symm⟩
-    · exact ⟨_, toSO3_binaryTetrahedralOmega.symm⟩
+    · exact MonoidHom.mem_range.mpr ⟨_, toSO3_binaryDihedralRotation_four.symm⟩
+    · exact MonoidHom.mem_range.mpr ⟨_, toSO3_binaryTetrahedralOmega.symm⟩
   exact Subgroup.eq_of_le_of_card_ge hle
     (by rw [natCard_range_cubeRotationToSpecialOrthogonalGroup,
       natCard_map_toSO3_binaryOctahedralSubgroup])
@@ -176,7 +173,7 @@ returns `cubeRotationEquiv A`. -/
 theorem binaryOctahedralMapToSO3EquivPerm_apply_cubeRotationToSpecialOrthogonalGroup
     (A : cubeRotationGroup)
     (hA : cubeRotationToSpecialOrthogonalGroup ℝ A ∈ binaryOctahedralSubgroup.map toSO3 :=
-      map_toSO3_binaryOctahedralSubgroup.symm ▸ ⟨A, rfl⟩) :
+      map_toSO3_binaryOctahedralSubgroup.symm ▸ MonoidHom.mem_range.mpr ⟨A, rfl⟩) :
     binaryOctahedralMapToSO3EquivPerm ⟨cubeRotationToSpecialOrthogonalGroup ℝ A, hA⟩ =
       cubeRotationEquiv A :=
   binaryOctahedralMapToSO3EquivPerm.eq_symm_apply.mp <| Subtype.ext <|

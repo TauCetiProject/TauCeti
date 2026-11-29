@@ -24,7 +24,8 @@ estimate, after summing over nonzero frequencies.
 
 ## Main results
 
-* `ZMod.coe_toCircle_natCast_self`: `ZMod.toCircle (n : ZMod (2n)) = -1`.
+* `ZMod.coe_toCircle_natCast_two_mul`, `ZMod.coe_toCircle_one_two_mul`, and
+  `ZMod.coe_toCircle_natCast_self`: values of `ZMod.toCircle` on `ZMod (2n)`.
 * `ZMod.le_norm_stdAddChar_sub_one`: a lower bound for the distance to `1`.
 * `ZMod.two_div_norm_stdAddChar_sub_one_le`: an upper bound for the reciprocal chord length.
 * `ZMod.norm_sum_range_stdAddChar_mul_add_le`: a geometric-sum bound at nonzero frequency.
@@ -40,6 +41,19 @@ namespace ZMod
 
 open Finset
 open scoped Real
+
+/-- The standard circle character of `ZMod (2n)` sends `j : ℕ` to `exp (πij/n)`. -/
+theorem coe_toCircle_natCast_two_mul (n : ℕ) [NeZero n] (j : ℕ) :
+    ((toCircle (j : ZMod (2 * n)) : Circle) : ℂ) = Complex.exp (π * Complex.I * j / n) := by
+  have hn : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne n)
+  rw [toCircle_natCast, Nat.cast_mul, Nat.cast_two]
+  congr 1
+  field_simp
+
+/-- The standard circle character of `ZMod (2n)` sends `1` to `exp (πi/n)`. -/
+theorem coe_toCircle_one_two_mul (n : ℕ) [NeZero n] :
+    ((toCircle (1 : ZMod (2 * n)) : Circle) : ℂ) = Complex.exp (π * Complex.I / n) := by
+  simpa using coe_toCircle_natCast_two_mul n 1
 
 /-- The standard circle character of `ZMod (2n)` sends `n` to `exp (πi) = -1`. -/
 theorem coe_toCircle_natCast_self (n : ℕ) [NeZero n] :
