@@ -75,6 +75,16 @@ theorem hasFDerivWithinAt_subtypeVal_extChartAt_rectangle_symm
   simpa only [ModelWithCorners.range_prod, extChartAt_prod, PartialEquiv.prod_coe_symm,
     Prod.map_def] using h
 
+/-- The inclusion of the rectangle into the coordinate plane is `C^n`. -/
+theorem contMDiff_subtypeVal_rectangle {n : WithTop ℕ∞} :
+    ContMDiff ((𝓡∂ 1).prod (𝓡∂ 1)) 𝓘(ℝ, ℝ × ℝ) n
+      fun y : Icc a b × Icc c d ↦ (y.1.val, y.2.val) := by
+  have h := (contMDiff_subtypeVal_Icc (x := a) (y := b) (n := n)).prodMap
+    (contMDiff_subtypeVal_Icc (x := c) (y := d) (n := n))
+  -- Normalize the product target model and its self-chart instance to the plane.
+  rw [← modelWithCornersSelf_prod, chartedSpaceSelf_prod] at h
+  exact h
+
 /-- The actual derivative of rectangle inclusion is the product of the two signed coordinate
 projections, including at edges and corners. -/
 theorem mfderiv_subtypeVal_rectangle (x : Icc a b × Icc c d) :
