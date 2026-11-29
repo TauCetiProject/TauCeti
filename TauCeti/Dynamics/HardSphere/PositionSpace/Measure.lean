@@ -20,7 +20,7 @@ public section
 open MeasureTheory MeasureTheory.Measure Set
 open scoped ENNReal
 
-namespace HardSphere.FlatPositionSpace
+namespace TauCeti.HardSphere.FlatPositionSpace
 
 variable {d : ℕ} {X : Type*} [NormedAddCommGroup X] [ProperSpace X] [MeasureSpace X]
   [BorelSpace X] [flat : FlatPositionSpace d X]
@@ -127,4 +127,4 @@ theorem measurePreserving_freeTransport (t : ℝ) (v : EuclideanSpace ℝ (Fin d
   rw [h]
   exact measurePreserving_add_right (volume : Measure X) (cover (t • v))
 
-end HardSphere.FlatPositionSpace
+end TauCeti.HardSphere.FlatPositionSpace

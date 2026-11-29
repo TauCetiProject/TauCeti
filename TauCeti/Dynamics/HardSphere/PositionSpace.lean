@@ -24,7 +24,7 @@ public section
 open Function MeasureTheory Set Topology
 open scoped ENNReal Topology
 
-namespace HardSphere
+namespace TauCeti.HardSphere
 
 /-- A proper normed position group equipped with a Euclidean cover, an injectivity
 radius, and a translation-invariant measure agreeing locally with Euclidean volume. -/
@@ -63,12 +63,14 @@ noncomputable def shortLift (x : X) : EuclideanSpace ℝ (Fin d) := by
   exact if hx : ENNReal.ofReal ‖x‖ < radius d X then (exists_lift x hx).choose else 0
 
 /-- A position inside the injectivity ball is the image of its short lift. -/
+@[simp]
 theorem cover_shortLift {x : X} (hx : ENNReal.ofReal ‖x‖ < radius d X) :
     (cover (d := d)) (shortLift x) = x := by
   rw [shortLift, dite_eq_left hx]
   exact (exists_lift x hx).choose_spec.1
 
 /-- The short lift has the same norm as the position in the injectivity ball. -/
+@[simp]
 theorem norm_shortLift {x : X} (hx : ENNReal.ofReal ‖x‖ < radius d X) :
     ‖(shortLift (d := d)) x‖ = ‖x‖ := by
   rw [shortLift, dite_eq_left hx]
@@ -81,11 +83,13 @@ theorem not_exists_lift_of_radius_le {x : X} (hx : radius d X ≤ ENNReal.ofReal
   exact ha.not_ge (hx.trans (ENNReal.ofReal_le_ofReal (norm_cover_le a)))
 
 /-- The short lift is zero outside the injectivity ball. -/
+@[simp]
 theorem shortLift_eq_zero_of_radius_le {x : X} (hx : radius d X ≤ ENNReal.ofReal ‖x‖) :
     (shortLift (d := d)) x = 0 := by
   rw [shortLift, dite_eq_right hx.not_gt]
 
 /-- The short lift recovers any lift inside the injectivity ball. -/
+@[simp]
 theorem shortLift_cover {a : EuclideanSpace ℝ (Fin d)}
     (ha : ENNReal.ofReal ‖a‖ < radius d X) :
     shortLift ((cover (X := X)) a) = a := by
@@ -217,6 +221,20 @@ theorem freeTransport_apply (t : ℝ) (v : EuclideanSpace ℝ (Fin d)) (x : X) :
     freeTransport t v x = x + cover (t • v) := by
   rw [freeTransport, Homeomorph.coe_addRight]
 
+/-- The inverse of free transport is free transport for the opposite time. -/
+theorem freeTransport_symm (t : ℝ) (v : EuclideanSpace ℝ (Fin d)) :
+    (freeTransport (X := X) t v).symm = freeTransport (-t) v := by
+  ext x
+  apply (freeTransport (X := X) t v).injective
+  rw [Homeomorph.apply_symm_apply, freeTransport_apply, freeTransport_apply,
+    neg_smul, map_neg, neg_add_cancel_right]
+
+/-- Inverse free transport subtracts the covered displacement. -/
+@[simp]
+theorem freeTransport_symm_apply (t : ℝ) (v : EuclideanSpace ℝ (Fin d)) (x : X) :
+    (freeTransport t v).symm x = x - cover (t • v) := by
+  rw [freeTransport_symm, freeTransport_apply, neg_smul, map_neg, sub_eq_add_neg]
+
 /-- Free transport is continuous jointly in time and position. -/
 theorem continuous_freeTransport (v : EuclideanSpace ℝ (Fin d)) :
     Continuous (fun z : ℝ × X ↦ freeTransport z.1 v z.2) :=
@@ -260,4 +278,4 @@ theorem freeTransport_euclidean {d : ℕ} (t : ℝ) (v x : EuclideanSpace ℝ (F
     freeTransport t v x = x + t • v := by rw [freeTransport_apply, cover_euclidean]
 
 end FlatPositionSpace
-end HardSphere
+end TauCeti.HardSphere
