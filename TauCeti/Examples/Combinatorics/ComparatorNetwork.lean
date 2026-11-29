@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.ComparatorNetwork.Basic
+import Mathlib.Data.Fin.Tuple.Reflection
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Data.Fintype.Basic
 import Mathlib.Tactic.FinCases
@@ -35,58 +36,57 @@ namespace TauCeti.Examples.ComparatorNetwork
 
 open TauCeti ComparatorNetwork
 
-/-- A sorting network on four wires with five comparators. -/
-abbrev sortFour : ComparatorNetwork 4 := [(0, 1), (2, 3), (0, 2), (1, 3), (1, 2)]
-
-example : sortFour.apply ![(3 : ℕ), 1, 2, 0] = ![0, 1, 2, 3] := by
+example :
+    ComparatorNetwork.apply ([(0, 1), (2, 3), (0, 2), (1, 3), (1, 2)] : ComparatorNetwork 4)
+      ![(3 : ℕ), 1, 2, 0] = ![0, 1, 2, 3] := by
   funext k
-  fin_cases k <;> simp [sortFour, comparator_apply]
+  fin_cases k <;> simp [comparator_apply]
 
-/-- `sortFour` sorts every input of zeros and ones. -/
-theorem sortFour_sorts_bool : sortFour.Sorts Bool := by
+/-- The network sorts every input of zeros and ones, so by the zero-one principle it sorts the
+natural numbers. -/
+example : ComparatorNetwork.Sorts
+    ([(0, 1), (2, 3), (0, 2), (1, 3), (1, 2)] : ComparatorNetwork 4) ℕ := by
+  refine sorts_of_sorts_bool _ (sorts_iff.2 fun x i j hij => ?_) ℕ
   have key : ∀ a b c d : Bool, ∀ i j : Fin 4, i ≤ j →
-      sortFour.apply ![a, b, c, d] i ≤ sortFour.apply ![a, b, c, d] j := by
-    simp only [sortFour, apply_cons, apply_nil, comparator_apply]
+      ComparatorNetwork.apply ([(0, 1), (2, 3), (0, 2), (1, 3), (1, 2)] : ComparatorNetwork 4)
+          ![a, b, c, d] i ≤
+        ComparatorNetwork.apply ([(0, 1), (2, 3), (0, 2), (1, 3), (1, 2)] : ComparatorNetwork 4)
+          ![a, b, c, d] j := by
+    simp only [apply_cons, apply_nil, comparator_apply]
     decide
-  refine sorts_iff.2 fun x i j hij => ?_
-  have hx : x = ![x 0, x 1, x 2, x 3] := by
-    funext k
-    fin_cases k <;> rfl
+  have hx : x = ![x 0, x 1, x 2, x 3] := (FinVec.etaExpand_eq x).symm
   rw [hx]
   exact key _ _ _ _ i j hij
-
-/-- By the zero-one principle, `sortFour` sorts the natural numbers. -/
-example : sortFour.Sorts ℕ :=
-  sorts_of_sorts_bool _ sortFour_sorts_bool ℕ
 
 example : comparator ((2, 0) : Fin 3 × Fin 3) ![(5 : ℕ), 6, 7] = ![7, 6, 5] := by
   funext k
   fin_cases k <;> simp [comparator_apply]
 
-/-- The network with the single comparator `(0, 2)` on three wires. -/
-abbrev outerThree : ComparatorNetwork 3 := [(0, 2)]
-
-example : outerThree.apply ![(7 : ℕ), 6, 5] = ![5, 6, 7] := by
+example : ComparatorNetwork.apply ([(0, 2)] : ComparatorNetwork 3) ![(7 : ℕ), 6, 5] =
+    ![5, 6, 7] := by
   funext k
-  fin_cases k <;> simp [outerThree, comparator_apply]
+  fin_cases k <;> simp [comparator_apply]
 
-example : outerThree.apply ![(0 : ℕ), 1, 0] = ![0, 1, 0] := by
+example : ComparatorNetwork.apply ([(0, 2)] : ComparatorNetwork 3) ![(0 : ℕ), 1, 0] =
+    ![0, 1, 0] := by
   funext k
-  fin_cases k <;> simp [outerThree, comparator_apply]
+  fin_cases k <;> simp [comparator_apply]
 
-example : outerThree.apply ![(2 : ℕ), 0, 1] = ![1, 0, 2] := by
+example : ComparatorNetwork.apply ([(0, 2)] : ComparatorNetwork 3) ![(2 : ℕ), 0, 1] =
+    ![1, 0, 2] := by
   funext k
-  fin_cases k <;> simp [outerThree, comparator_apply]
+  fin_cases k <;> simp [comparator_apply]
 
-example : outerThree.apply ![true, false, true] = ![true, false, true] := by
+example : ComparatorNetwork.apply ([(0, 2)] : ComparatorNetwork 3) ![true, false, true] =
+    ![true, false, true] := by
   funext k
-  fin_cases k <;> simp [outerThree, comparator_apply]
+  fin_cases k <;> simp [comparator_apply]
 
-/-- `outerThree` does not sort `Bool`. -/
-example : ¬outerThree.Sorts Bool := by
+/-- The network with the single comparator `(0, 2)` on three wires does not sort `Bool`. -/
+example : ¬ComparatorNetwork.Sorts ([(0, 2)] : ComparatorNetwork 3) Bool := by
   intro h
   have := sorts_iff.1 h ![true, false, true] (by decide : (0 : Fin 3) ≤ 1)
-  simp [outerThree, comparator_apply, Bool.le_iff_imp] at this
+  simp [comparator_apply, Bool.le_iff_imp] at this
 
 example (x : Fin 1 → ℕ) : ComparatorNetwork.apply [((0 : Fin 1), (0 : Fin 1)), (0, 0)] x = x := by
   simp

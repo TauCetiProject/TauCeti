@@ -61,56 +61,62 @@ variable {n : ℕ} {β γ : Type*} [LinearOrder β] [LinearOrder γ]
 wire `p.1` and the larger on the wire `p.2`, and leaves the other wires unchanged. When
 `p.1 = p.2` it changes nothing. -/
 def comparator (p : Fin n × Fin n) (x : Fin n → β) : Fin n → β :=
-  fun k => if k = p.1 then min (x p.1) (x p.2) else if k = p.2 then max (x p.1) (x p.2) else x k
+  Function.update (Function.update x p.2 (max (x p.1) (x p.2))) p.1 (min (x p.1) (x p.2))
 
 /-- The value of `comparator p x` on the wire `k`. -/
 theorem comparator_apply (p : Fin n × Fin n) (x : Fin n → β) (k : Fin n) :
     comparator p x k =
-      if k = p.1 then min (x p.1) (x p.2) else if k = p.2 then max (x p.1) (x p.2) else x k :=
-  (rfl)
+      if k = p.1 then min (x p.1) (x p.2) else if k = p.2 then max (x p.1) (x p.2) else x k := by
+  simp only [comparator, Function.update_apply]
 
-/-- The comparator `(i, j)` puts the smaller of its two values on the wire `i`. -/
+/-- The comparator `p` puts the smaller of its two values on the wire `p.1`. -/
 @[simp]
-theorem comparator_apply_fst (i j : Fin n) (x : Fin n → β) :
-    comparator (i, j) x i = min (x i) (x j) := by
-  simp [comparator_apply]
+theorem comparator_apply_fst (p : Fin n × Fin n) (x : Fin n → β) :
+    comparator p x p.1 = min (x p.1) (x p.2) :=
+  Function.update_self ..
 
-/-- The comparator `(i, j)` puts the larger of its two values on the wire `j`. When `i = j`
+/-- The comparator `p` puts the larger of its two values on the wire `p.2`. When `p.1 = p.2`
 both values are the same. -/
 @[simp]
-theorem comparator_apply_snd (i j : Fin n) (x : Fin n → β) :
-    comparator (i, j) x j = max (x i) (x j) := by
-  by_cases h : j = i
-  · subst h
-    simp [comparator_apply]
-  · simp [comparator_apply, h]
+theorem comparator_apply_snd (p : Fin n × Fin n) (x : Fin n → β) :
+    comparator p x p.2 = max (x p.1) (x p.2) := by
+  by_cases h : p.2 = p.1 <;> simp [comparator, h]
+
+/-- The comparator `(i, j)` puts the smaller of its two values on the wire `i`. The lemma
+`comparator_apply_fst` does not fire here, since `simp` does not match `p.1` with `i`. -/
+@[simp]
+theorem comparator_mk_apply_fst (i j : Fin n) (x : Fin n → β) :
+    comparator (i, j) x i = min (x i) (x j) :=
+  comparator_apply_fst (i, j) x
+
+/-- The comparator `(i, j)` puts the larger of its two values on the wire `j`. -/
+@[simp]
+theorem comparator_mk_apply_snd (i j : Fin n) (x : Fin n → β) :
+    comparator (i, j) x j = max (x i) (x j) :=
+  comparator_apply_snd (i, j) x
 
 /-- The comparator `p` leaves the wires other than `p.1` and `p.2` unchanged. -/
 @[simp]
 theorem comparator_apply_of_ne {p : Fin n × Fin n} {k : Fin n} (h₁ : k ≠ p.1) (h₂ : k ≠ p.2)
     (x : Fin n → β) : comparator p x k = x k := by
-  simp [comparator_apply, h₁, h₂]
+  simp [comparator, h₁, h₂]
 
 /-- A comparator that joins a wire to itself changes nothing. -/
 @[simp]
 theorem comparator_self (i : Fin n) (x : Fin n → β) : comparator (i, i) x = x := by
-  funext k
-  by_cases hk : k = i <;> simp [comparator_apply, hk]
+  simp [comparator]
 
 /-- A monotone map commutes with every comparator. -/
 theorem comparator_comp_of_monotone {f : β → γ} (hf : Monotone f) (p : Fin n × Fin n)
     (x : Fin n → β) : comparator p (f ∘ x) = f ∘ comparator p x := by
-  funext k
-  simp only [comparator_apply, Function.comp_apply]
-  split_ifs <;> simp [hf.map_min, hf.map_max]
+  simp [comparator, Function.comp_update, hf.map_min, hf.map_max]
 
 namespace ComparatorNetwork
 
-/-- The output of the network `c` on the input `x`: the comparators of `c` act in the order of
-the list. -/
-def apply : ComparatorNetwork n → (Fin n → β) → Fin n → β
-  | [], x => x
-  | p :: c, x => apply c (comparator p x)
+/-- The output of the network `c` on the input `x`: the left fold of the comparators of `c`
+over `x`, so that the comparators act in the order of the list. -/
+def apply (c : ComparatorNetwork n) (x : Fin n → β) : Fin n → β :=
+  c.foldl (fun y p => comparator p y) x
 
 /-- The empty network changes nothing. -/
 @[simp]
@@ -123,25 +129,17 @@ theorem apply_cons (p : Fin n × Fin n) (c : ComparatorNetwork n) (x : Fin n →
     apply (p :: c) x = c.apply (comparator p x) :=
   (rfl)
 
-/-- The output of a network is the left fold of its comparators over the input. -/
-theorem apply_eq_foldl (c : ComparatorNetwork n) (x : Fin n → β) :
-    c.apply x = c.foldl (fun y p => comparator p y) x := by
-  induction c generalizing x with
-  | nil => rfl
-  | cons p c ih => rw [apply_cons, List.foldl_cons, ih]
-
 /-- The output of the concatenation `c ++ c'` on `x` is the output of `c'` on the output of `c`
 on `x`. -/
 @[simp]
 theorem apply_append (c c' : ComparatorNetwork n) (x : Fin n → β) :
-    (c ++ c').apply x = c'.apply (c.apply x) := by
-  simp only [apply_eq_foldl, List.foldl_append]
+    (c ++ c').apply x = c'.apply (c.apply x) :=
+  List.foldl_append ..
 
 /-- A monotone map commutes with every network. -/
 theorem apply_comp_of_monotone {f : β → γ} (hf : Monotone f) (c : ComparatorNetwork n)
-    (x : Fin n → β) : c.apply (f ∘ x) = f ∘ c.apply x := by
-  simp only [apply_eq_foldl]
-  exact List.foldl_hom (f ∘ ·) fun y p => comparator_comp_of_monotone hf p y
+    (x : Fin n → β) : c.apply (f ∘ x) = f ∘ c.apply x :=
+  List.foldl_hom (f ∘ ·) fun y p => comparator_comp_of_monotone hf p y
 
 /-- The network `c` sorts the linear order `β` when its output on every input
 `x : Fin n → β` is monotone. -/
@@ -153,8 +151,9 @@ theorem sorts_iff {c : ComparatorNetwork n} : c.Sorts β ↔ ∀ x : Fin n → �
   Iff.rfl
 
 /-- Every network sorts a linear order with at most one element. -/
+@[simp]
 theorem sorts_of_subsingleton [Subsingleton β] (c : ComparatorNetwork n) : c.Sorts β :=
-  sorts_iff.2 fun _ _ _ _ => (Subsingleton.elim _ _).le
+  sorts_iff.2 fun x => Subsingleton.monotone' (c.apply x)
 
 /-- **The zero-one principle.** A network that sorts all inputs of zeros and ones sorts all inputs
 from every linear order. -/
