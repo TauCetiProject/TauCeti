@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.PlaceOfInt
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.OfInt
 public import TauCeti.NumberTheory.Padics.Coupling.SelectedExponents
 import TauCeti.NumberTheory.Padics.Coupling.ShortOrbits
 

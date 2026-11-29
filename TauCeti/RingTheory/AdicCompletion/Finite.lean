@@ -11,9 +11,10 @@ public import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
 public import Mathlib.RingTheory.AdicCompletion.Noetherian
 public import TauCeti.RingTheory.AdicCompletion.Pi
 import Mathlib.RingTheory.Finiteness.Projective
+import Mathlib.RingTheory.TensorProduct.Finite
 import TauCeti.RingTheory.AdicCompletion.Pow
 import TauCeti.RingTheory.Ideal.GoingUp
-import TauCeti.RingTheory.LocalRing.Monogenic
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
 
 /-!
 # Adic completion of finite modules
@@ -53,6 +54,8 @@ their restrictions to the module.
 * `AdicCompletion.linearMap_ext_of_finite`: a linear map over the completion out of the completion
   of a finite module is determined on the image of the module, since
   `AdicCompletion.ofTensorProduct` is surjective.
+* `AdicCompletion.finite`: the `I`-adic completion of a finite `R`-module is a finite module over
+  `AdicCompletion I R`.
 
 ## References
 
@@ -133,7 +136,7 @@ theorem IsPrecomplete.of_finite_of_isLocalRing (R S : Type*) [CommRing R] [IsLoc
   have : IsPrecomplete (IsLocalRing.maximalIdeal R) S := .of_finite _ _
   have : IsPrecomplete ((IsLocalRing.maximalIdeal R).map (algebraMap R S)) S :=
     IsPrecomplete.map_algebraMap_iff.mpr inferInstance
-  obtain ⟨n, hn⟩ := TauCeti.IsLocalRing.exists_maximalIdeal_pow_le_map (R := R) (S := S)
+  obtain ⟨n, -, hn⟩ := TauCeti.IsLocalRing.exists_maximalIdeal_pow_le_map (R := R) (S := S)
   exact IsPrecomplete.of_pow_le_of_pow_le (l := 1) hn (by
     rw [pow_one]
     exact Ideal.map_le_iff_le_comap.mpr
@@ -162,3 +165,9 @@ theorem AdicCompletion.linearMap_ext_of_finite [Module.Finite R M] {P : Type*} [
   induction t using TensorProduct.inductionOn with
   | tmul a x => simp [ofTensorProduct_tmul, h]
   | add s t hs ht => simp [hs, ht]
+
+/-- The `I`-adic completion of a finite `R`-module is a finite module over the `I`-adic completion
+of `R`. No Noetherian hypothesis on `R` is needed. -/
+instance AdicCompletion.finite [Module.Finite R M] :
+    Module.Finite (AdicCompletion I R) (AdicCompletion I M) :=
+  Module.Finite.of_surjective (ofTensorProduct I M) (ofTensorProduct_surjective_of_finite I M)
