@@ -24,19 +24,20 @@ universe w
 
 namespace TauCeti
 
-namespace ModCat.Bimod
+namespace ModCat.LinearBimod
 
-variable {D : Type*} [Category* D] [Preadditive D]
-  {C : Type*} [Category* C] [Preadditive C]
+variable {R : Type*} [CommSemiring R]
+  {D : Type*} [Category* D] [Preadditive D] [Linear R D]
+  {C : Type*} [Category* C] [Preadditive C] [Linear R C]
 
 /-- A submodule of each left slice of a bimodule, with the right action forgotten. -/
-abbrev LeftSubmodule (M : ModCat.Bimod.{w} D C) :=
+abbrev LeftSubmodule (M : ModCat.LinearBimod.{w} R D C) :=
   ∀ Y : C, ModCat.Submodule (M.sliceLeft Y)
 
 /-- A submodule of each right slice of a bimodule, with the left action forgotten. -/
-abbrev RightSubmodule (M : ModCat.Bimod.{w} D C) :=
+abbrev RightSubmodule (M : ModCat.LinearBimod.{w} R D C) :=
   ∀ X : D, ModCat.Submodule (M.sliceRight X)
 
-end ModCat.Bimod
+end ModCat.LinearBimod
 
 end TauCeti
