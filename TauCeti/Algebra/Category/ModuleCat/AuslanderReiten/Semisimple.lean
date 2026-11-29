@@ -20,8 +20,9 @@ import TauCeti.Algebra.Category.ModuleCat.RepresentationFinite
 
 Over a semisimple ring every indecomposable module is simple, and Schur's lemma leaves no
 irreducible maps between simple modules. Thus every vertex of the valued quiver is its own weak
-component. In particular, for the product of two fields there are two components, corresponding
-to the simple modules of the two factors.
+component. In particular, the valued quiver of finitely generated modules over the product of
+two fields has exactly two weak components, corresponding to the simple modules of the two
+factors.
 
 The description uses the definition of the valued Auslander–Reiten quiver in Auslander, Reiten
 and Smalø, *Representation Theory of Artin Algebras*, Cambridge University Press (1995),
@@ -99,13 +100,13 @@ theorem card_weaklyConnectedComponent_valuationMatrix_prod_field (R : Type*) [Co
     [Small.{w} k] [Small.{w} ℓ] :
     Nat.card (Quiver.WeaklyConnectedComponent
       (ValuedQuiver (valuationMatrix R fun M : ModuleCat.{w} (k × ℓ) ↦
-        Module.Finite (k × ℓ) M))) = 2 := by
-  rw [← Nat.card_congr (equivWeaklyConnectedComponentOfIsSemisimpleRing R
-      fun M : ModuleCat.{w} (k × ℓ) ↦ Module.Finite (k × ℓ) M),
-    Nat.card_congr IrreducibleMorphismQuiver.equivSkeleton,
-    card_skeleton_finite_indecomposable_eq_card_maximalSpectrum,
-    ← Nat.card_congr (IsArtinianRing.primeSpectrumEquivMaximalSpectrum (R := k × ℓ)),
-    Nat.card_congr (PrimeSpectrum.primeSpectrumProd k ℓ), Nat.card_sum, Nat.card_unique,
-    Nat.card_unique]
+        Module.Finite (k × ℓ) M))) = 2 :=
+  calc _ = Nat.card (IrreducibleMorphismQuiver R fun M : ModuleCat.{w} (k × ℓ) ↦
+          Module.Finite (k × ℓ) M) :=
+        (Nat.card_congr (equivWeaklyConnectedComponentOfIsSemisimpleRing R _)).symm
+    _ = Nat.card (Skeleton (ObjectProperty.FullSubcategory
+          fun M : ModuleCat.{w} (k × ℓ) ↦ Module.Finite (k × ℓ) M ∧ Indecomposable M)) :=
+        Nat.card_congr IrreducibleMorphismQuiver.equivSkeleton
+    _ = 2 := card_skeleton_finite_indecomposable_prod_field k ℓ
 
 end TauCeti.IrreducibleMorphismQuiver

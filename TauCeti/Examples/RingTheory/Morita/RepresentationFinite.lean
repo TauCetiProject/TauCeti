@@ -41,10 +41,8 @@ example : Nat.card (Skeleton (ObjectProperty.FullSubcategory
       fun M : ModuleCat.{u} k ↦ Module.Finite k M ∧ Indecomposable M)) = 1 := by
     rw [card_skeleton_finite_indecomposable_eq_card_maximalSpectrum, Nat.card_unique]
   have hkk : Nat.card (Skeleton (ObjectProperty.FullSubcategory
-      fun M : ModuleCat.{u} (k × k) ↦ Module.Finite (k × k) M ∧ Indecomposable M)) = 2 := by
-    rw [card_skeleton_finite_indecomposable_eq_card_maximalSpectrum,
-      ← Nat.card_congr (IsArtinianRing.primeSpectrumEquivMaximalSpectrum (R := k × k)),
-      Nat.card_congr (PrimeSpectrum.primeSpectrumProd k k), Nat.card_sum, Nat.card_unique]
+      fun M : ModuleCat.{u} (k × k) ↦ Module.Finite (k × k) M ∧ Indecomposable M)) = 2 :=
+    card_skeleton_finite_indecomposable_prod_field k k
   refine ⟨hk, hkk, fun h ↦ ?_⟩
   have := h.card_skeleton_finite_indecomposable_modules_eq.{u, u}
   rw [hk, hkk] at this

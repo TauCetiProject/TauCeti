@@ -19,6 +19,8 @@ import TauCeti.Algebra.Category.ModuleCat.Indecomposable
 import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 import TauCeti.CategoryTheory.Skeletal
 import TauCeti.RingTheory.Semisimple.RegularIsotypicComponent
+import Mathlib.RingTheory.Artinian.Module
+import Mathlib.RingTheory.Spectrum.Prime.Basic
 
 /-!
 # Representation-finite rings
@@ -448,5 +450,19 @@ theorem card_skeleton_finite_indecomposable_eq_card_maximalSpectrum [IsSemisimpl
   (Nat.card_congr (maximalSpectrumEquivSkeletonFiniteIndecomposable R)).symm
 
 end CommSemisimple
+
+/-- **The product of two fields has exactly two finitely generated indecomposable modules** up to
+isomorphism, the two factors: it has two maximal ideals. -/
+theorem card_skeleton_finite_indecomposable_prod_field (k ℓ : Type*) [Field k] [Field ℓ]
+    [Small.{v} k] [Small.{v} ℓ] :
+    Nat.card (Skeleton (ObjectProperty.FullSubcategory
+        fun M : ModuleCat.{v} (k × ℓ) ↦ Module.Finite (k × ℓ) M ∧ Indecomposable M)) = 2 :=
+  calc _ = Nat.card (MaximalSpectrum (k × ℓ)) :=
+        card_skeleton_finite_indecomposable_eq_card_maximalSpectrum (k × ℓ)
+    _ = Nat.card (PrimeSpectrum (k × ℓ)) :=
+        (Nat.card_congr (IsArtinianRing.primeSpectrumEquivMaximalSpectrum (R := k × ℓ))).symm
+    _ = Nat.card (PrimeSpectrum k ⊕ PrimeSpectrum ℓ) :=
+        Nat.card_congr (PrimeSpectrum.primeSpectrumProd k ℓ)
+    _ = 2 := by simp only [Nat.card_sum, Nat.card_unique]
 
 end TauCeti
