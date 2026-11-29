@@ -243,16 +243,6 @@ theorem domainSpectralFlow_eq_of_homotopy_of_isInvertible (hab : a ≤ b) (huv :
 
 section ShiftSegments
 
-omit [CompleteSpace D] [CompleteSpace H] [NormedAlgebra ℝ (H →L[𝕜] H)]
-  [IsometricContinuousFunctionalCalculus ℝ (H →L[𝕜] H) IsSelfAdjoint]
-  [IsScalarTower ℝ 𝕜 (H →L[𝕜] H)] hι in
-/-- Transporting an invertible shift of `B` to one of `B - lam • ι`. -/
-private theorem isInvertible_sub_smul_sub_smul {B : D →L[𝕜] H} {c : 𝕜}
-    (hc : (B - c • ι).IsInvertible) (lam : 𝕜) :
-    ((c - lam) • ι - (B - lam • ι)).IsInvertible :=
-  ContinuousLinearMap.isInvertible_sub_comm.2 <| by
-    simpa only [sub_smul, sub_sub_sub_cancel_right] using hc
-
 /-- **Reparametrizing a smooth shift segment.** Along the smooth segment `s ↦ B - ψ(s) ι`
 (`TauCeti.smoothSegmentPath c₁ c₂`), where `B - c₁ ι` is invertible and `a ≤ 0`, `1 ≤ b`, the
 spectral flow over `[a, b]` equals the spectral flow of the affine shift segment
@@ -263,45 +253,25 @@ theorem domainSpectralFlow_sub_smul_smoothSegmentPath {B : D →L[𝕜] H}
     domainSpectralFlow ι (fun s ↦ B - ((smoothSegmentPath c₁ c₂ s : ℝ) : 𝕜) • ι) a b =
       domainSpectralFlow ι (fun σ ↦ B - (((1 - σ) * c₁ + σ * c₂ : ℝ) : 𝕜) • ι) 0 1 := by
   have h0 {lam : ℝ} : ∃ c₀ : 𝕜, (c₀ • ι - (B - (lam : 𝕜) • ι)).IsInvertible :=
-    ⟨_, isInvertible_sub_smul_sub_smul hc₁ _⟩
-  have hcs : Continuous (smoothSegmentPath c₁ c₂) :=
-    (contDiff_smoothSegmentPath (x := c₁) (y := c₂) (n := 0)).continuous
-  have hcont : Continuous fun s ↦ B - ((smoothSegmentPath c₁ c₂ s : ℝ) : 𝕜) • ι := by fun_prop
-  have hsymm (s : ℝ) : ∀ x y, ⟪(B - ((smoothSegmentPath c₁ c₂ s : ℝ) : 𝕜) • ι) x, ι y⟫ =
-      ⟪ι x, (B - ((smoothSegmentPath c₁ c₂ s : ℝ) : 𝕜) • ι) y⟫ := fun _ _ ↦
-    ContinuousLinearMap.inner_sub_ofReal_smul_apply_eq_inner_sub_ofReal_smul_apply (hSymm _ _) _
-  have hcut : domainSpectralFlow ι (fun s ↦ B - ((smoothSegmentPath c₁ c₂ s : ℝ) : 𝕜) • ι) a b =
-      domainSpectralFlow ι (fun s ↦ B - ((smoothSegmentPath c₁ c₂ s : ℝ) : 𝕜) • ι) 0 1 := by
-    rw [domainSpectralFlow_add_adjacent_intervals hι ha (hb.trans' zero_le_one)
-        hcont.continuousOn (fun s _ ↦ hsymm s) (fun _ _ ↦ h0),
-      domainSpectralFlow_add_adjacent_intervals hι zero_le_one hb
-        hcont.continuousOn (fun s _ ↦ hsymm s) (fun _ _ ↦ h0),
-      domainSpectralFlow_eq_zero_of_forall_isInvertible hι ha hcont.continuousOn
-        (fun s _ ↦ hsymm s) fun s hs ↦ by
-          simpa only [smoothSegmentPath_of_nonpos c₁ c₂ hs.2] using hc₁,
-      domainSpectralFlow_eq_zero_of_forall_eq hι hb (hsymm 1) h0 fun s hs ↦ by
-        simp only [smoothSegmentPath_of_one_le c₁ c₂ hs.1,
-          smoothSegmentPath_of_one_le c₁ c₂ le_rfl],
-      zero_add, add_zero]
+    ⟨_, ContinuousLinearMap.isInvertible_sub_smul_sub_smul hc₁ _⟩
+  have hscalar (s : ℝ) : c₁ + Real.smoothTransition s * (c₂ - c₁) =
+      (1 - Real.smoothTransition s) * c₁ + Real.smoothTransition s * c₂ := by ring
   have heq : (fun s ↦ B - ((smoothSegmentPath c₁ c₂ s : ℝ) : 𝕜) • ι) =
-      (fun σ ↦ B - (((1 - σ) * c₁ + σ * c₂ : ℝ) : 𝕜) • ι) ∘ Real.smoothTransition := by
-    funext s
-    rw [Function.comp_apply, smoothSegmentPath_def, smul_eq_mul,
-      show c₁ + Real.smoothTransition s * (c₂ - c₁) =
-        (1 - Real.smoothTransition s) * c₁ + Real.smoothTransition s * c₂ by ring]
-  have hst0 : Real.smoothTransition 0 = 0 := Real.smoothTransition.zero_of_nonpos le_rfl
-  have hst1 : Real.smoothTransition 1 = 1 := Real.smoothTransition.one_of_one_le le_rfl
+      (fun σ ↦ B - (((1 - σ) * c₁ + σ * c₂ : ℝ) : 𝕜) • ι) ∘ Real.smoothTransition :=
+    funext fun s ↦ by rw [Function.comp_apply, smoothSegmentPath_def, smul_eq_mul, hscalar s]
+  have hsta : Real.smoothTransition a = 0 := Real.smoothTransition.zero_of_nonpos ha
+  have hstb : Real.smoothTransition b = 1 := Real.smoothTransition.one_of_one_le hb
   have hcomp := domainSpectralFlow_comp_of_mapsTo
     (A := fun σ ↦ B - (((1 - σ) * c₁ + σ * c₂ : ℝ) : 𝕜) • ι) hι
-    zero_le_one Real.smoothTransition.continuous.continuousOn
+    (ha.trans (zero_le_one.trans hb)) Real.smoothTransition.continuous.continuousOn
     (fun s _ ↦ ⟨Real.smoothTransition.nonneg s, Real.smoothTransition.le_one s⟩)
-    (by rw [hst0, hst1]; exact zero_le_one) (by fun_prop)
+    (by rw [hsta, hstb]; exact zero_le_one) (by fun_prop)
     (fun σ _ _ _ ↦
       ContinuousLinearMap.inner_sub_ofReal_smul_apply_eq_inner_sub_ofReal_smul_apply
         (hSymm _ _) _)
     fun _ _ ↦ h0
-  rw [hst0, hst1] at hcomp
-  rw [hcut, heq, hcomp]
+  rw [hsta, hstb] at hcomp
+  rw [heq, hcomp]
 
 /-- **Triangle identity for affine shift segments.** For `B` symmetric through `ι` with
 `B - c₁ ι` invertible, the spectral flow along the affine segment from `B` to `B - c₁ ι` plus
@@ -314,7 +284,7 @@ theorem domainSpectralFlow_sub_smul_add_domainSpectralFlow_sub_smul_eq {B : D �
       domainSpectralFlow ι (fun σ ↦ B - ((σ * c₂ : ℝ) : 𝕜) • ι) 0 1 := by
   let K : ℝ → ℝ → D →L[𝕜] H := fun τ σ ↦ B - (((1 - σ) * (τ * c₁) + σ * c₂ : ℝ) : 𝕜) • ι
   have hK₀ (τ σ : ℝ) : ∃ c₀ : 𝕜, (c₀ • ι - K τ σ).IsInvertible :=
-    ⟨_, isInvertible_sub_smul_sub_smul hc₁ _⟩
+    ⟨_, ContinuousLinearMap.isInvertible_sub_smul_sub_smul hc₁ _⟩
   have hrect := domainSpectralFlow_add_domainSpectralFlow_eq_add (G := K) hι zero_le_one zero_le_one
     (by fun_prop)
     (fun τ _ σ _ _ _ ↦
@@ -350,7 +320,7 @@ theorem domainSpectralFlow_add_domainSpectralFlow_sub_smul_eq {A : ℝ → D →
     (fun σ _ t ht _ _ ↦
       ContinuousLinearMap.inner_sub_ofReal_smul_apply_eq_inner_sub_ofReal_smul_apply
         (hSymm t ht _ _) _)
-    fun σ _ t ht ↦ ⟨_, isInvertible_sub_smul_sub_smul (hinv t ht) _⟩
+    fun σ _ t ht ↦ ⟨_, ContinuousLinearMap.isInvertible_sub_smul_sub_smul (hinv t ht) _⟩
   have hG1 : G 1 = fun t ↦ A t - (c : 𝕜) • ι := funext fun t ↦ by simp [G]
   have htop : domainSpectralFlow ι (G 1) u v = 0 := by
     rw [hG1]

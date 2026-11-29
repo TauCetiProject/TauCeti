@@ -153,6 +153,10 @@ theorem index_familyDomainTrajectoryOperator_eq_of_ae_eq_IccExtend (hι : IsComp
   have hL := hm (φ := fun s ↦ min s a) (by fun_prop)
   have hM := hm (φ := fun s ↦ max s a) (by fun_prop)
   have hR := hm (φ := fun s ↦ max s b) (by fun_prop)
+  have hMbdd := ContinuousLinearMap.exists_ae_norm_comp_sub_apply_le (μ := volume) hb hb₀
+    (by fun_prop : Continuous fun s : ℝ ↦ max s a)
+  have hRbdd := ContinuousLinearMap.exists_ae_norm_comp_sub_apply_le (μ := volume) hb hb₀
+    (by fun_prop : Continuous fun s : ℝ ↦ max s b)
   -- The outer pieces have no crossings.
   have hL₀ : (familyDomainTrajectoryOperator (p := 2) ι (hL.toLp _)).index = 0 :=
     index_familyDomainTrajectoryOperator_eq_zero_of_forall_isInvertible hι (by fun_prop)
@@ -163,24 +167,25 @@ theorem index_familyDomainTrajectoryOperator_eq_of_ae_eq_IccExtend (hι : IsComp
     index_familyDomainTrajectoryOperator_eq_zero_of_forall_isInvertible hι (by fun_prop)
       (fun s ↦ hSymm _) (fun s ↦ hInv _ fun h ↦ (le_max_right s b).not_gt h.2)
       (hInv b right_notMem_Ioo) hBtop hR.coeFn_toLp (tendsto_comp_max_atBot b)
-      (htop.comp_max_atTop b)
-      (ContinuousLinearMap.exists_ae_norm_comp_sub_apply_le hb hb₀ (by fun_prop))
+      (htop.comp_max_atTop b) hRbdd
   -- Cut at `a`, then at `b`.
-  rw [index_familyDomainTrajectoryOperator_eq_add hι hSymmbot hBbot (hSymm a)
+  have hcutA : (familyDomainTrajectoryOperator (p := 2) ι AL).index =
+      (familyDomainTrajectoryOperator (p := 2) ι (hL.toLp _)).index +
+        (familyDomainTrajectoryOperator (p := 2) ι (hM.toLp _)).index :=
+    index_familyDomainTrajectoryOperator_eq_add hι hSymmbot hBbot (hSymm a)
       (hInv a left_notMem_Ioo) hSymmtop hBtop (hpt a) hL.coeFn_toLp (hbot.comp_min_atBot a)
       (tendsto_comp_min_atTop a)
       (ContinuousLinearMap.exists_ae_norm_comp_sub_apply_le hb (hpt a) (by fun_prop))
-      hM.coeFn_toLp (tendsto_comp_max_atBot a) (htop.comp_max_atTop a)
-      (ContinuousLinearMap.exists_ae_norm_comp_sub_apply_le hb hb₀ (by fun_prop)) hAL hbot htop hc,
-    hL₀, zero_add,
+      hM.coeFn_toLp (tendsto_comp_max_atBot a) (htop.comp_max_atTop a) hMbdd hAL hbot htop hc
+  have hcutB : (familyDomainTrajectoryOperator (p := 2) ι (hM.toLp _)).index =
+      (familyDomainTrajectoryOperator (p := 2) ι AL').index +
+        (familyDomainTrajectoryOperator (p := 2) ι (hR.toLp _)).index :=
     index_familyDomainTrajectoryOperator_eq_add hι (hSymm a) (hInv a left_notMem_Ioo) (hSymm b)
       (hInv b right_notMem_Ioo) hSymmtop hBtop (hpt b) hAL'
       (TauCeti.tendsto_IccExtend_atBot hab _) (TauCeti.tendsto_IccExtend_atTop hab _)
       (ContinuousLinearMap.exists_ae_norm_IccExtend_sub_apply_le hb (hpt b) hab) hR.coeFn_toLp
-      (tendsto_comp_max_atBot b) (htop.comp_max_atTop b)
-      (ContinuousLinearMap.exists_ae_norm_comp_sub_apply_le hb hb₀ (by fun_prop)) hM.coeFn_toLp
-      (tendsto_comp_max_atBot a) (htop.comp_max_atTop a)
-      (ContinuousLinearMap.exists_ae_norm_comp_sub_apply_le hb hb₀ (by fun_prop)),
-    hR₀, add_zero]
+      (tendsto_comp_max_atBot b) (htop.comp_max_atTop b) hRbdd hM.coeFn_toLp
+      (tendsto_comp_max_atBot a) (htop.comp_max_atTop a) hMbdd
+  rw [hcutA, hL₀, zero_add, hcutB, hR₀, add_zero]
 
 end TauCeti.WeakDerivStep
