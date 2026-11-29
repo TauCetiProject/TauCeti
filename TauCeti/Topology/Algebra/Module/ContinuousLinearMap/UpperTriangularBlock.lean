@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Module.Equiv.Prod
-import Mathlib.Tactic.Abel
 
 /-!
 # Upper-triangular `2 × 2` block continuous linear maps and parametrices
@@ -106,15 +105,11 @@ theorem eq_upperTriangularBlock_of_comm (M : E₁ × E₂ →L[R] F₁ × F₂)
     (h₁ : M ∘L inl R E₁ E₂ = inl R F₁ F₂ ∘L A)
     (h₂ : snd R F₁ F₂ ∘L M = D ∘L snd R E₁ E₂) :
     M = upperTriangularBlock A (fst R F₁ F₂ ∘L M ∘L inr R E₁ E₂) D := by
-  have hrow := (LinearMap.coprod_comp_inl_inr (fst R F₁ F₂ ∘L M).toLinearMap).symm
-  have hlinl : (fst R F₁ F₂ ∘L M).toLinearMap ∘ₗ LinearMap.inl R E₁ E₂ = A.toLinearMap := by
-    ext x
-    simpa [comp_apply] using congrArg Prod.fst (DFunLike.congr_fun h₁ x)
-  rw [hlinl] at hrow
-  apply ContinuousLinearMap.ext; rintro ⟨x₁, x₂⟩
-  ext
-  · simpa [LinearMap.coprod_apply] using LinearMap.congr_fun hrow (x₁, x₂)
-  · simpa using DFunLike.congr_fun h₂ (x₁, x₂)
+  refine prod_ext (by simpa using h₁) ?_
+  rw [upperTriangularBlock_comp_inr]
+  ext x
+  · rfl
+  · simpa using DFunLike.congr_fun h₂ (inr R E₁ E₂ x)
 
 /-- Characterization of `M = upperTriangularBlock A B D` in terms of the commuting squares
 `M ∘L inl = inl ∘L A`, `fst ∘L M ∘L inr = B`, and `snd ∘L M = D ∘L snd`. -/
@@ -190,6 +185,13 @@ theorem upperTriangularBlockParametrix_def :
 
 end Parametrix
 
+private theorem upperTriangularBlock_sub_one {G₁ G₂ : Type*}
+    [TopologicalSpace G₁] [AddCommGroup G₁] [Module R G₁] [IsTopologicalAddGroup G₁]
+    [TopologicalSpace G₂] [AddCommGroup G₂] [Module R G₂] [IsTopologicalAddGroup G₂]
+    (A : G₁ →L[R] G₁) (B : G₂ →L[R] G₁) (D : G₂ →L[R] G₂) :
+    upperTriangularBlock A B D - 1 = upperTriangularBlock (A - 1) B (D - 1) := by
+  apply ContinuousLinearMap.ext; rintro ⟨x₁, x₂⟩; ext <;> simp [sub_add_eq_add_sub]
+
 /-- Left remainder of `upperTriangularBlockParametrix`:
 `[[P_A, -P_A B P_D], [0, P_D]] ∘ [[A, B], [0, D]] - 1` is upper-triangular with blocks
 `P_A ∘ A - 1`, `-(P_A ∘ B ∘ (P_D ∘ D - 1))`, and `P_D ∘ D - 1`. -/
@@ -199,12 +201,10 @@ theorem upperTriangularBlockParametrix_comp_sub_one
     (P_A : F₁ →L[R] E₁) (P_D : F₂ →L[R] E₂) :
     upperTriangularBlockParametrix P_A B P_D ∘L upperTriangularBlock A B D - 1 =
       upperTriangularBlock (P_A ∘L A - 1) (-(P_A ∘L B ∘L (P_D ∘L D - 1))) (P_D ∘L D - 1) := by
-  apply ContinuousLinearMap.ext; rintro ⟨x₁, x₂⟩; ext
-  · simp only [sub_apply, comp_apply, upperTriangularBlock_apply,
-      upperTriangularBlockParametrix_apply, neg_apply, one_apply_eq_self, Prod.fst_sub, map_add,
-      map_sub]
-    abel
-  · simp
+  rw [upperTriangularBlockParametrix, upperTriangularBlock_comp, upperTriangularBlock_sub_one]
+  congr 1
+  rw [← comp_assoc P_A B (P_D ∘L D - 1), comp_sub, one_def, comp_id, neg_sub, sub_eq_add_neg,
+    neg_comp, comp_assoc P_A B (P_D ∘L D), comp_assoc, comp_assoc B P_D D]
 
 /-- Right remainder of `upperTriangularBlockParametrix`:
 `[[A, B], [0, D]] ∘ [[P_A, -P_A B P_D], [0, P_D]] - 1` is upper-triangular with blocks
@@ -215,11 +215,10 @@ theorem comp_upperTriangularBlockParametrix_sub_one
     (P_A : F₁ →L[R] E₁) (P_D : F₂ →L[R] E₂) :
     upperTriangularBlock A B D ∘L upperTriangularBlockParametrix P_A B P_D - 1 =
       upperTriangularBlock (A ∘L P_A - 1) (-((A ∘L P_A - 1) ∘L B ∘L P_D)) (D ∘L P_D - 1) := by
-  apply ContinuousLinearMap.ext; rintro ⟨y₁, y₂⟩; ext
-  · simp only [sub_apply, comp_apply, upperTriangularBlock_apply,
-      upperTriangularBlockParametrix_apply, neg_apply, one_apply_eq_self, Prod.fst_sub, map_sub]
-    abel
-  · simp
+  rw [upperTriangularBlockParametrix, upperTriangularBlock_comp, upperTriangularBlock_sub_one]
+  congr 1
+  simp only [sub_comp, one_def, id_comp, neg_sub]
+  simp only [comp_neg, comp_assoc, sub_eq_add_neg, add_comm]
 
 end Ring
 

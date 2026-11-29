@@ -59,6 +59,10 @@ classes, and `R` inverts an injective elliptic operator on its range.
   the orthogonal projection onto the range of `L`, and `1 - L ∘ R` the orthogonal projection onto
   its orthogonal complement; the range admits this projection by
   `ContinuousLinearMap.HasLeftInverse.hasOrthogonalProjection_range`.
+* `ContinuousLinearMap.orthogonalLeftInverse_eq_comp_orthogonalProjectionOnto`,
+  `ContinuousLinearMap.orthogonalLeftInverse_apply`: evaluation formula
+  `(L.equivRange _ _)⁻¹ ∘ P_{im L}` when `E` is complete, `L` is injective, and `range L` is
+  closed.
 * `ContinuousLinearMap.contDiffAt_orthogonalLeftInverse`: over `ℝ`, `R` is a `C^n` function of
   `L`.
 
@@ -265,6 +269,45 @@ theorem id_sub_comp_orthogonalLeftInverse_eq_starProjection_orthogonal
   rw [comp_orthogonalLeftInverse_eq_starProjection h, Submodule.starProjection_orthogonal]
 
 omit h
+
+/-- **Evaluation formula for `L.orthogonalLeftInverse`**: for an injective continuous linear map
+`L : E →L[𝕜] F` from a Banach space into a Hilbert space with closed range, project `F`
+orthogonally onto `range L` and apply the Banach bounded inverse `(L.equivRange _ _)⁻¹`. -/
+theorem orthogonalLeftInverse_eq_comp_orthogonalProjectionOnto [CompleteSpace E]
+    (hL : Function.Injective L) (hclo : IsClosed (Set.range L)) :
+    let : CompleteSpace L.range := hclo.completeSpace_coe
+    L.orthogonalLeftInverse =
+      (L.equivRange hL hclo).symm.toContinuousLinearMap ∘L
+        L.range.orthogonalProjectionOnto := by
+  have : CompleteSpace L.range := hclo.completeSpace_coe
+  dsimp only
+  symm
+  refine eq_orthogonalLeftInverse ?_ fun y hy ↦ ?_
+  · ext x
+    have hproj : (L.range.orthogonalProjectionOnto (L x) : F) = L x := by
+      rw [← Submodule.starProjection_apply]
+      exact Submodule.starProjection_eq_self_iff.2 (LinearMap.mem_range_self _ x)
+    have he : ((L.equivRange hL hclo x : L.range) : F) = L x :=
+      congrArg Subtype.val (DFunLike.congr_fun (L.coe_linearMap_equivRange hL hclo) x)
+    simp only [comp_apply, ContinuousLinearEquiv.coe_coe, id_apply,
+      ContinuousLinearEquiv.symm_apply_eq]
+    exact Subtype.ext (hproj.trans he.symm)
+  · have hmem : y ∈ L.rangeᗮ := by
+      rintro _ ⟨x, rfl⟩
+      exact hy x
+    have h0 : L.range.orthogonalProjectionOnto y = 0 :=
+      LinearMap.mem_ker.1 (Submodule.ker_orthogonalProjectionOnto.ge hmem)
+    simp [h0]
+
+/-- Pointwise evaluation formula for `L.orthogonalLeftInverse`: project `y` orthogonally onto
+`range L` and apply the inverse of `L.equivRange`. -/
+theorem orthogonalLeftInverse_apply [CompleteSpace E] (hL : Function.Injective L)
+    (hclo : IsClosed (Set.range L)) (y : F) :
+    let : CompleteSpace L.range := hclo.completeSpace_coe
+    L.orthogonalLeftInverse y =
+      (L.equivRange hL hclo).symm (L.range.orthogonalProjectionOnto y) := by
+  rw [L.orthogonalLeftInverse_eq_comp_orthogonalProjectionOnto hL hclo]
+  rfl
 
 /-- **Operators with closed range into a Hilbert space have continuous left inverses.** An
 injective operator with closed range from a Banach space into a Hilbert space has a continuous

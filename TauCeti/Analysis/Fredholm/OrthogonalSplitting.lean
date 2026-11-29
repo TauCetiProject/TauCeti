@@ -8,10 +8,11 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import TauCeti.Analysis.Fredholm.ConstantNullity
 public import TauCeti.Analysis.InnerProductSpace.Adjoint
-public import TauCeti.Analysis.InnerProductSpace.OrthogonalSplitting
+public import TauCeti.Analysis.InnerProductSpace.OrthogonalSplitting.Basic
 public import TauCeti.Analysis.InnerProductSpace.RangeProjection
 import TauCeti.Analysis.Calculus.FDeriv.SecondOrderIdentity
 import TauCeti.Analysis.Normed.Operator.ClosedRange
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # Orthogonal kernel projections and right inverses of Fredholm families
@@ -96,7 +97,7 @@ complement of `ker (T x₀)` the derivative of these adjoints is
 * `ContinuousLinearMap.isOrthogonalKerProjection_orthogonalKerProjection` and
   `ContinuousLinearMap.IsFredholm.isOrthogonalRightInverse_orthogonalRightInverse`: the
   orthogonal kernel projection and right inverse (defined in
-  `TauCeti.Analysis.InnerProductSpace.OrthogonalSplitting`) exist when the kernel is
+  `TauCeti.Analysis.InnerProductSpace.OrthogonalSplitting.Basic`) exist when the kernel is
   finite-dimensional, respectively when `T` is Fredholm and onto.
 * `ContinuousLinearMap.IsFredholm.sub_orthogonalKerProjection_apply`: for `T` Fredholm and onto,
   the component of `e` in the `ι`-orthogonal complement of the kernel is `e - π e = Q (T e)`.

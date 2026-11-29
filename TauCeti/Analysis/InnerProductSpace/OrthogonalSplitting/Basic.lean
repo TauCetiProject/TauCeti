@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
-import Mathlib.Tactic.Abel
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Topology.Algebra.Module.Equiv.Basic
+import Mathlib.LinearAlgebra.Projection
 
 /-!
 # Orthogonal kernel projections and right inverses of a single operator
@@ -47,15 +48,6 @@ namespace ContinuousLinearMap
 section SingleOperator
 
 variable {𝕜 E F : Type*} [TopologicalSpace E] [TopologicalSpace F]
-
-/-- If `π` takes values in the kernel of `T` and `R` is a right inverse of `T`, then so is
-`R - π R`. -/
-theorem rightInverse_sub_comp [Ring 𝕜] [AddCommGroup E] [Module 𝕜 E]
-    [IsTopologicalAddGroup E] [AddCommGroup F] [Module 𝕜 F]
-    {T : E →L[𝕜] F} {π : E →L[𝕜] E} {R : F →L[𝕜] E}
-    (hmem : ∀ e, π e ∈ T.ker) (hR : RightInverse R T) : RightInverse (R - π ∘L R) T := fun y ↦ by
-  have h0 : T (π (R y)) = 0 := LinearMap.mem_ker.1 (hmem (R y))
-  simp [hR y, h0]
 
 /-- Let `ι` be an injective operator into an inner product space. An element of the kernel of `T`
 whose image under `ι` is orthogonal to `ι` of the kernel vanishes. -/
@@ -110,7 +102,8 @@ theorem IsOrthogonalKerProjection.unique (hι : Injective ι) {π π' : E →L[�
   ext e
   refine sub_eq_zero.1 (eq_zero_of_mem_ker_of_forall_inner_eq_zero hι
     (T.ker.sub_mem (h.mem_ker e) (h'.mem_ker e)) fun k hk ↦ ?_)
-  have hd : π e - π' e = (e - π' e) - (e - π e) := by abel
+  have hd : π e - π' e = (e - π' e) - (e - π e) := by
+    rw [sub_right_comm, sub_sub_cancel]
   rw [hd, map_sub, inner_sub_left, h'.inner_sub_eq_zero e k hk, h.inner_sub_eq_zero e k hk,
     sub_zero]
 
@@ -261,8 +254,7 @@ theorem apply_eq_of_ker_projection_conj (hι' : Injective ι') (e : E ≃ₗ[�
   refine sub_eq_zero.1 (eq_zero_of_mem_ker_of_forall_inner_eq_zero hι'
     (sub_mem (hπ' _) ((hker _).2 (hπ y))) fun k hk ↦ ?_)
   have h : π' (e y) - e (π y) = e (y - π y) - (e y - π' (e y)) := by
-    rw [map_sub]
-    abel
+    rw [map_sub, sub_right_comm, sub_sub_cancel]
   rw [h, map_sub, inner_sub_left, inner_map_eq_zero_of_ker_conj e hker he (hπo y) hk,
     hπ'o _ k hk, sub_zero]
 

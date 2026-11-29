@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fredholm.ClosedRange
 public import TauCeti.Analysis.InnerProductSpace.Adjoint
+public import TauCeti.Analysis.InnerProductSpace.OrthogonalSplitting.Hilbert
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 
@@ -20,14 +21,14 @@ adjoint have rank at most `n` together, and taking adjoints preserves Fredholm o
 negates their index.
 
 The proof restricts an operator with closed range to a continuous linear equivalence from the
-orthogonal complement of its kernel onto its range. The adjoint of this equivalence is
-surjective, which removes the closure from Mathlib's general identity
+orthogonal complement of its kernel onto its range
+(`ContinuousLinearMap.orthogonalKerEquivRange`, re-exported from
+`TauCeti.Analysis.InnerProductSpace.OrthogonalSplitting.Hilbert`). The adjoint of this equivalence
+is surjective, which removes the closure from Mathlib's general identity
 `T.orthogonal_ker : T.kerᗮ = T†.range.topologicalClosure`.
 
 ## Main declarations
 
-* `ContinuousLinearMap.orthogonalKerEquivRange`: the restriction of a closed-range
-  operator to the orthogonal complement of its kernel.
 * `ContinuousLinearMap.range_adjoint_eq_orthogonal_ker_of_isClosed_range`: the
   closed-range theorem for adjoints.
 * `ContinuousLinearMap.range_eq_orthogonal_ker_adjoint_of_isClosed_range`: a closed range is the
@@ -65,50 +66,6 @@ section
 section Restriction
 
 variable [NormedSpace 𝕜 F] [CompleteSpace F]
-
-/-- The restriction of a closed-range operator to the orthogonal complement of its kernel is a
-continuous linear equivalence onto its range. -/
-noncomputable def _root_.ContinuousLinearMap.orthogonalKerEquivRange (T : E →L[𝕜] F)
-    (hT : IsClosed (LinearMap.range (T : E →ₗ[𝕜] F) : Set F)) :
-    (LinearMap.ker (T : E →ₗ[𝕜] F))ᗮ ≃L[𝕜]
-      LinearMap.range (T : E →ₗ[𝕜] F) := by
-  let K := LinearMap.ker (T : E →ₗ[𝕜] F)
-  let R := LinearMap.range (T : E →ₗ[𝕜] F)
-  letI : CompleteSpace Kᗮ := K.isClosed_orthogonal.completeSpace_coe
-  letI : CompleteSpace R := hT.completeSpace_coe
-  exact (LinearMap.kerComplementEquivRange (T : E →ₗ[𝕜] F)
-    K.isCompl_orthogonal.symm).toContinuousLinearEquivOfContinuous
-      ((T.continuous.comp continuous_subtypeVal).subtype_mk _)
-
-/-- The closed-range restriction equivalence acts by the original operator. -/
-@[simp]
-theorem _root_.ContinuousLinearMap.orthogonalKerEquivRange_apply (T : E →L[𝕜] F)
-    (hT : IsClosed (LinearMap.range (T : E →ₗ[𝕜] F) : Set F))
-    (x : (LinearMap.ker (T : E →ₗ[𝕜] F))ᗮ) : (ContinuousLinearMap.orthogonalKerEquivRange T hT x :
-      F) = T x := by
-  let : CompleteSpace (LinearMap.ker (T : E →ₗ[𝕜] F))ᗮ :=
-    (LinearMap.ker (T : E →ₗ[𝕜] F)).isClosed_orthogonal.completeSpace_coe
-  let : CompleteSpace (LinearMap.range (T : E →ₗ[𝕜] F)) :=
-    hT.completeSpace_coe
-  let e := LinearMap.kerComplementEquivRange (T : E →ₗ[𝕜] F)
-    (LinearMap.ker (T : E →ₗ[𝕜] F)).isCompl_orthogonal.symm
-  let he : Continuous e :=
-    (T.continuous.comp continuous_subtypeVal).subtype_mk _
-  -- Expose the `LinearEquiv` underlying the continuous wrapper so its application lemma applies.
-  change ((e.toContinuousLinearEquivOfContinuous he x :
-    LinearMap.range (T : E →ₗ[𝕜] F)) : F) = T x
-  rw [LinearEquiv.coeFn_toContinuousLinearEquivOfContinuous]
-  exact LinearMap.kerComplementEquivRange_apply_coe _ _ x
-
-/-- Applying a closed-range operator to the inverse of its orthogonal-kernel restriction
-recovers the given range element. -/
-@[simp]
-theorem _root_.ContinuousLinearMap.orthogonalKerEquivRange_symm_apply (T : E →L[𝕜] F)
-    (hT : IsClosed (LinearMap.range (T : E →ₗ[𝕜] F) : Set F))
-    (y : LinearMap.range (T : E →ₗ[𝕜] F)) :
-    T ((ContinuousLinearMap.orthogonalKerEquivRange T hT).symm y) = (y : F) :=
-  (ContinuousLinearMap.orthogonalKerEquivRange_apply T hT _).symm.trans <|
-    congr_arg Subtype.val ((ContinuousLinearMap.orthogonalKerEquivRange T hT).apply_symm_apply y)
 
 omit [CompleteSpace F] in
 /-- A continuous linear map out of a Hilbert space has closed range as soon as every vector lies

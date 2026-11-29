@@ -54,6 +54,15 @@ variable {R R₂ : Type*} [Ring R] [Ring R₂] {σ : R →+* R₂} {M M₂ : Typ
   [TopologicalSpace M₂] [AddCommGroup M₂] [Module R₂ M₂]
   (p : Submodule R M)
 
+/-- Two continuous semilinear maps out of `M ⧸ p` agree iff they agree after precomposition with
+`p.mkQL`. -/
+theorem comp_mkQL_inj {φ ψ : M ⧸ p →SL[σ] M₂} :
+    φ.comp p.mkQL = ψ.comp p.mkQL ↔ φ = ψ :=
+  ⟨fun h' ↦ ContinuousLinearMap.ext fun z ↦ by
+    obtain ⟨x, rfl⟩ := p.mkQ_surjective z
+    exact DFunLike.congr_fun h' x,
+   fun h' ↦ h' ▸ rfl⟩
+
 variable (q : Submodule R₂ M₂)
 
 section
@@ -74,6 +83,12 @@ theorem mapQL_apply (x : M ⧸ p) : p.mapQL q f h x = p.mapQ q f.toLinearMap h x
 theorem mapQL_mk (x : M) : p.mapQL q f h (Quotient.mk x) = Quotient.mk (f x) := (rfl)
 
 @[simp] theorem mapQL_comp_mkQL : (p.mapQL q f h).comp p.mkQL = q.mkQL.comp f := (rfl)
+
+/-- Uniqueness characterization of `Submodule.mapQL`: a continuous semilinear map `φ` equals
+`p.mapQL q f h` iff `φ.comp p.mkQL = q.mkQL.comp f`. -/
+theorem eq_mapQL_iff {φ : M ⧸ p →SL[σ] M₂ ⧸ q} :
+    φ = p.mapQL q f h ↔ φ.comp p.mkQL = q.mkQL.comp f := by
+  rw [← p.mapQL_comp_mkQL q f h, p.comp_mkQL_inj]
 
 end
 

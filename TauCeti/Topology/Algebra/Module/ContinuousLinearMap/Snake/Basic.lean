@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Maps.OpenQuotient
 public import TauCeti.Algebra.Module.SnakeLemma
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import TauCeti.Topology.Algebra.Module.Quotient
@@ -77,6 +76,13 @@ theorem coe_kerMapL_apply (h : g ∘L T₁ = T₂ ∘L f) (x : T₁.ker) : (kerM
 @[simp] theorem subtypeL_comp_kerMapL (h : g ∘L T₁ = T₂ ∘L f) :
     T₂.ker.subtypeL ∘L kerMapL h = f ∘L T₁.ker.subtypeL := (rfl)
 
+/-- Uniqueness characterization of `TauCeti.kerMapL`: a continuous linear map
+`φ : T₁.ker →L[R] T₂.ker` equals `kerMapL h` iff `T₂.ker.subtypeL ∘L φ = f ∘L T₁.ker.subtypeL`. -/
+theorem eq_kerMapL_iff (h : g ∘L T₁ = T₂ ∘L f) {φ : T₁.ker →L[R] T₂.ker} :
+    φ = kerMapL h ↔ T₂.ker.subtypeL ∘L φ = f ∘L T₁.ker.subtypeL := by
+  rw [← subtypeL_comp_kerMapL h]
+  exact (ContinuousLinearMap.cancel_left' Subtype.coe_injective).symm
+
 @[simp] theorem kerMapL_zero (h : g ∘L T₁ = T₂ ∘L (0 : E₁ →L[R] E₂)) : kerMapL h = 0 := by ext; simp
 
 @[simp] theorem kerMapL_id {T : E₁ →L[R] F₁}
@@ -138,6 +144,14 @@ theorem cokerMapL_mk (h : g ∘L T₁ = T₂ ∘L f) (y : F₁) :
 
 @[simp] theorem cokerMapL_comp_mkQL (h : g ∘L T₁ = T₂ ∘L f) :
     cokerMapL h ∘L T₁.range.mkQL = T₂.range.mkQL ∘L g := by simp [cokerMapL]
+
+/-- Uniqueness characterization of `TauCeti.cokerMapL`: a continuous linear map
+`φ : (F₁ ⧸ T₁.range) →L[R] (F₂ ⧸ T₂.range)` equals `cokerMapL h` iff
+`φ ∘L T₁.range.mkQL = T₂.range.mkQL ∘L g`. -/
+theorem eq_cokerMapL_iff (h : g ∘L T₁ = T₂ ∘L f)
+    {φ : (F₁ ⧸ T₁.range) →L[R] (F₂ ⧸ T₂.range)} :
+    φ = cokerMapL h ↔ φ ∘L T₁.range.mkQL = T₂.range.mkQL ∘L g :=
+  T₁.range.eq_mapQL_iff T₂.range g _
 
 @[simp] theorem cokerMapL_zero (h : (0 : F₁ →L[R] F₂) ∘L T₁ = T₂ ∘L f) : cokerMapL h = 0 := by
   ext; simp
@@ -267,23 +281,10 @@ theorem Function.Exact.snakeδL_eq_snakeδL (hf : Function.Exact f₁ f₂) (hg 
     {ρ ρ' : F₂ →L[R] F₁} (hρ : Function.LeftInverse ρ g₁) (hρ' : Function.LeftInverse ρ' g₁) :
     hf.snakeδL hg h₁₂ h₂₃ hσ hρ = hf.snakeδL hg h₁₂ h₂₃ hσ' hρ' := by
   ext x₃
-  have haux := SnakeLemma.δ_aux (intLin T₂) (intLin T₃) (intLin f₂) (intLin g₁) (intLin g₂) hg
-    (intLin_comp_eq h₂₃) σ (funext hσ) ρ (funext hρ) (intLin T₃.ker.subtypeL)
-    (LinearMap.exact_subtype_ker_map T₃.toLinearMap) x₃
   have haux' := SnakeLemma.δ_aux (intLin T₂) (intLin T₃) (intLin f₂) (intLin g₁) (intLin g₂) hg
     (intLin_comp_eq h₂₃) σ' (funext hσ') ρ' (funext hρ') (intLin T₃.ker.subtypeL)
     (LinearMap.exact_subtype_ker_map T₃.toLinearMap) x₃
-  have hd := SnakeLemma.δ'_eq (intLin T₁) (intLin T₂) (intLin T₃) (intLin f₁) (intLin f₂) hf
-    (intLin g₁) (intLin g₂) hg (intLin_comp_eq h₁₂) (intLin_comp_eq h₂₃) (intLin T₃.ker.subtypeL)
-    (LinearMap.exact_subtype_ker_map T₃.toLinearMap) (intLin T₁.range.mkQL)
-    (LinearMap.exact_map_mkQ_range T₁.toLinearMap)
-    hσ.surjective hρ.injective x₃ (σ x₃) (hσ x₃) (ρ (T₂ (σ x₃))) haux
-  have hd' := SnakeLemma.δ'_eq (intLin T₁) (intLin T₂) (intLin T₃) (intLin f₁) (intLin f₂) hf
-    (intLin g₁) (intLin g₂) hg (intLin_comp_eq h₁₂) (intLin_comp_eq h₂₃) (intLin T₃.ker.subtypeL)
-    (LinearMap.exact_subtype_ker_map T₃.toLinearMap) (intLin T₁.range.mkQL)
-    (LinearMap.exact_map_mkQ_range T₁.toLinearMap)
-    hσ.surjective hρ.injective x₃ (σ' x₃) (hσ' x₃) (ρ' (T₂ (σ' x₃))) haux'
-  exact hd.symm.trans hd'
+  exact hf.snakeδL_eq hg h₁₂ h₂₃ hσ hρ x₃ (σ' x₃) (ρ' (T₂ (σ' x₃))) (hσ' x₃) haux'
 
 end Ring
 
