@@ -23,7 +23,6 @@ The tower data and hypotheses are defined in `TauCeti.Analysis.Fourier.LargeSiev
 * Levent Alpöge's formalization sources `Formalism/HermitianCurvature/StatementTC.lean`,
   `Formalism.FourierDecayAlt.TC.TheoremAAfter`, `Formalism/HermitianCurvature/StatementTB.lean`,
   and `Formalism.FourierDecayAlt.TB.Data`.
-* `TauCetiRoadmap/RiemannHypothesisForDirichletLFunctions`, §5.19.
 -/
 
 public section
