@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.StableRange
+public import TauCeti.Topology.ContinuousMap.Basic
 public import TauCeti.Topology.Dimension.PartitionOfUnity
 public import TauCeti.Topology.Dimension.SphereExtension
 public import Mathlib.Analysis.Complex.Tietze
@@ -80,9 +81,10 @@ the interval computations give both formulas.
   `TauCeti.hasStableRangeLE_continuousMap_iff`.
 * `TauCeti.hasStableRangeLE_continuousMap_iff_coveringDimension_lt`: `C(X, 𝕜)` has stable range
   at most `s` iff `dim X < s · dim_ℝ 𝕜`.
-* `TauCeti.hasStableRangeLE_continuousMap_real_iff_le` and
-  `TauCeti.hasStableRangeLE_continuousMap_complex_iff_le`: in covering dimension `d`, the stable
-  rank of `C(X, ℝ)` is `d + 1` and that of `C(X, ℂ)` is `⌊d / 2⌋ + 1`.
+* `TauCeti.hasStableRangeLE_continuousMap_iff_le`: in covering dimension `d`, the stable rank of
+  `C(X, 𝕜)` is `⌊d / dim_ℝ 𝕜⌋ + 1`. Its cases `TauCeti.hasStableRangeLE_continuousMap_real_iff_le`
+  and `TauCeti.hasStableRangeLE_continuousMap_complex_iff_le` give `d + 1` for `C(X, ℝ)` and
+  `⌊d / 2⌋ + 1` for `C(X, ℂ)`.
 * `TauCeti.hasStableRangeLE_continuousMap_iff_dense`: the Bass stable rank of `C(X, 𝕜)` is its
   topological stable rank.
 * `TauCeti.hasStableRangeLE_one_continuousMap_Icc_complex`,
@@ -313,14 +315,6 @@ theorem HasStableRangeLE.exists_extension_sphere [NormalSpace X] {s : ℕ}
 
 /-! ### Lower bounds on the covering dimension -/
 
-/-- For a nontrivial topological ring `R`, the ring `C(X, R)` has stable range at most `0`, that
-is, it is the zero ring, exactly when `X` is empty. -/
-theorem hasStableRangeLE_zero_continuousMap_iff {R : Type*} [TopologicalSpace R] [Ring R]
-    [IsTopologicalRing R] [Nontrivial R] : HasStableRangeLE C(X, R) 0 ↔ IsEmpty X := by
-  rw [hasStableRangeLE_zero_iff]
-  refine ⟨fun _ ↦ ⟨fun x ↦ zero_ne_one (congr($(Subsingleton.elim (0 : C(X, R)) 1) x))⟩,
-    fun _ ↦ inferInstance⟩
-
 /-- **Stable range bounds the covering dimension.** If `X` is a compact normal space and `C(X, 𝕜)`
 has stable range at most `s`, then `X` has covering dimension at most `d` whenever
 `s · dim_ℝ 𝕜 ≤ d + 1`: maps from closed subsets to the sphere of `𝕜ˢ` extend, and that sphere has
@@ -333,7 +327,7 @@ theorem HasStableRangeLE.hasCoveringDimensionLE_continuousMap [CompactSpace X] [
   rcases Nat.eq_zero_or_eq_succ_pred (s * Module.finrank ℝ 𝕜) with h0 | hm
   · -- Stable range at most `0` makes `C(X, 𝕜)` the zero ring, so `X` is empty.
     obtain rfl : s = 0 := (mul_eq_zero.1 h0).resolve_right Module.finrank_pos.ne'
-    have := hasStableRangeLE_zero_continuousMap_iff.1 hR
+    have := ContinuousMap.subsingleton_iff_isEmpty.1 (hasStableRangeLE_zero_iff.1 hR)
     exact hasCoveringDimensionLE_of_isEmpty d
   · exact (hasCoveringDimensionLE_of_forall_exists_extension_sphere (hdim.trans hm)
       fun _ hA f ↦ hR.exists_extension_sphere hA f).mono (by omega)
@@ -383,30 +377,35 @@ theorem hasStableRangeLE_continuousMap_iff_coveringDimension_lt [CompactSpace X]
     {s : ℕ} :
     HasStableRangeLE C(X, 𝕜) s ↔ coveringDimension X < (s * Module.finrank ℝ 𝕜 : ℕ) := by
   rcases Nat.eq_zero_or_pos s with rfl | hs
-  · rw [hasStableRangeLE_zero_continuousMap_iff, zero_mul, Nat.cast_zero,
+  · rw [hasStableRangeLE_zero_iff, ContinuousMap.subsingleton_iff_isEmpty, zero_mul, Nat.cast_zero,
       coveringDimension_neg_iff]
   · obtain ⟨m, hm⟩ : ∃ m, s * Module.finrank ℝ 𝕜 = m + 1 :=
       Nat.exists_eq_add_one.2 (Nat.mul_pos hs Module.finrank_pos)
     rw [hasStableRangeLE_continuousMap_iff hs, hm, coveringDimension_lt_add_one_iff,
       Nat.add_sub_cancel]
 
+/-- **The stable rank of `C(X, 𝕜)`.** If a compact normal space `X` has covering dimension `d`,
+then `C(X, 𝕜)` has stable range at most `s` exactly when `⌊d / dim_ℝ 𝕜⌋ + 1 ≤ s`: the Bass stable
+rank of `C(X, 𝕜)` is `⌊d / dim_ℝ 𝕜⌋ + 1`. -/
+theorem hasStableRangeLE_continuousMap_iff_le [CompactSpace X] [NormalSpace X] {d s : ℕ}
+    (hX : coveringDimension X = d) :
+    HasStableRangeLE C(X, 𝕜) s ↔ d / Module.finrank ℝ 𝕜 + 1 ≤ s := by
+  rw [hasStableRangeLE_continuousMap_iff_coveringDimension_lt, hX, Nat.cast_lt,
+    Nat.add_one_le_iff, Nat.div_lt_iff_lt_mul Module.finrank_pos]
+
 /-- **The stable rank of `C(X, ℝ)`.** If a compact normal space `X` has covering dimension `d`,
 then `C(X, ℝ)` has stable range at most `s` exactly when `d + 1 ≤ s`: the Bass stable rank of
 `C(X, ℝ)` is `d + 1`. -/
 theorem hasStableRangeLE_continuousMap_real_iff_le [CompactSpace X] [NormalSpace X] {d s : ℕ}
     (hX : coveringDimension X = d) : HasStableRangeLE C(X, ℝ) s ↔ d + 1 ≤ s := by
-  rw [hasStableRangeLE_continuousMap_iff_coveringDimension_lt, hX, Module.finrank_self,
-    mul_one, Nat.cast_lt]
-  omega
+  rw [hasStableRangeLE_continuousMap_iff_le hX, Module.finrank_self, Nat.div_one]
 
 /-- **The stable rank of `C(X, ℂ)`.** If a compact normal space `X` has covering dimension `d`,
 then `C(X, ℂ)` has stable range at most `s` exactly when `⌊d / 2⌋ + 1 ≤ s`: the Bass stable rank
 of `C(X, ℂ)` is `⌊d / 2⌋ + 1`. -/
 theorem hasStableRangeLE_continuousMap_complex_iff_le [CompactSpace X] [NormalSpace X] {d s : ℕ}
     (hX : coveringDimension X = d) : HasStableRangeLE C(X, ℂ) s ↔ d / 2 + 1 ≤ s := by
-  rw [hasStableRangeLE_continuousMap_iff_coveringDimension_lt, hX, Complex.finrank_real_complex,
-    Nat.cast_lt]
-  omega
+  rw [hasStableRangeLE_continuousMap_iff_le hX, Complex.finrank_real_complex]
 
 /-- **Bass and topological stable rank agree for `C(X, 𝕜)`.** For a compact normal space `X`, the
 ring `C(X, 𝕜)` has stable range at most `n` exactly when the unimodular rows are dense in
@@ -416,10 +415,11 @@ theorem hasStableRangeLE_continuousMap_iff_dense [CompactSpace X] [NormalSpace X
       Dense {a : Fin n → C(X, 𝕜) | Module.IsUnimodular C(X, 𝕜) a} := by
   refine ⟨fun hR ↦ ?_, hasStableRangeLE_continuousMap_of_dense⟩
   rcases Nat.eq_zero_or_pos n with rfl | hn
-  · -- Stable range at most `0` makes `C(X, 𝕜)` the zero ring, where every row is unimodular.
-    have := hasStableRangeLE_zero_iff.1 hR
-    exact dense_univ.mono fun _ _ ↦ Module.isUnimodular_of_apply_eq_one (f := 0)
-      (Subsingleton.elim _ _)
+  · -- Stable range at most `0` makes `C(X, 𝕜)` the zero ring, so `X` is empty and every row
+    -- has no common zero vacuously.
+    have hX := ContinuousMap.subsingleton_iff_isEmpty.1 (hasStableRangeLE_zero_iff.1 hR)
+    exact dense_univ.mono fun _ _ ↦
+      isUnimodular_continuousMap_iff_forall_exists_ne_zero.2 fun x ↦ hX.elim x
   · have hnk : 1 ≤ n * Module.finrank ℝ 𝕜 := Nat.mul_le_mul hn Module.finrank_pos
     exact ((hasStableRangeLE_continuousMap_iff hn).1 hR).dense_isUnimodular_continuousMap
       (by omega)
