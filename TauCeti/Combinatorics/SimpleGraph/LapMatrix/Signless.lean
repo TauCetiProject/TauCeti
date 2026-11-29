@@ -119,7 +119,8 @@ theorem posSemidef_signlessLapMatrix (R : Type*) [Ring R] [LinearOrder R] [IsOrd
     [StarRing R] [TrivialStar R] : (G.signlessLapMatrix R).PosSemidef := by
   refine .of_dotProduct_mulVec_nonneg (G.isHermitian_signlessLapMatrix R) fun u ↦ ?_
   rw [star_trivial, dotProduct_mulVec_signlessLapMatrix_self]
-  exact sum_nonneg fun e _ ↦ Sym2.ind (fun x y ↦ sq_nonneg (u x + u y)) e
+  refine sum_nonneg fun e _ ↦ ?_
+  induction e using Sym2.ind with | _ x y => rw [Sym2.lift_mk]; exact sq_nonneg _
 
 /-- `Q u = 0` exactly when `u_x + u_y = 0` along every edge `xy`. -/
 theorem signlessLapMatrix_mulVec_eq_zero_iff {R : Type*} [Ring R] [LinearOrder R]
@@ -128,7 +129,8 @@ theorem signlessLapMatrix_mulVec_eq_zero_iff {R : Type*} [Ring R] [LinearOrder R
   refine ⟨fun h x y hxy ↦ ?_, fun h ↦ ?_⟩
   · have h0 := congrArg (u ⬝ᵥ ·) h
     simp only [dotProduct_zero, dotProduct_mulVec_signlessLapMatrix_self] at h0
-    have := (sum_eq_zero_iff_of_nonneg fun e _ ↦ Sym2.ind (fun x y ↦ sq_nonneg (u x + u y)) e).1
+    have := (sum_eq_zero_iff_of_nonneg fun e _ ↦ by
+      induction e using Sym2.ind with | _ x y => rw [Sym2.lift_mk]; exact sq_nonneg _).1
       h0 s(x, y) (mem_edgeFinset.2 hxy)
     simpa using this
   · ext i
