@@ -8,15 +8,14 @@ module
 public import Mathlib.Topology.UniformSpace.CompactConvergence
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.EnergyQuantization
 import Mathlib.Analysis.InnerProductSpace.EuclideanDist
+import TauCeti.Analysis.Calculus.Equicontinuity
 import TauCeti.Geometry.Manifold.ExtChartAt.CompactCover
 import TauCeti.Geometry.Symplectic.Floer.Compactness.BoundedDensity
 import TauCeti.Geometry.Symplectic.Floer.DerivativeConvergence.Manifold
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Limit
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Family
 import TauCeti.MeasureTheory.Integral.EnergyConcentration
-import TauCeti.Topology.ContinuousMap.Ascoli
 import TauCeti.Topology.ContinuousMap.CompactConvergence.Basic
-import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Global Gromov–Floer compactness on a manifold
@@ -40,16 +39,16 @@ compactness on `M` without any single-chart assumption.
 
 In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 
-* `exists_pos_forall_tendsto_subseq_off_finset_of_isCompact`:
+* `exists_pos_forall_tendsto_tendsto_compactOpen_subseq_off_finset_of_isCompact`:
   global Gromov–Floer compactness for `C³` solutions with values in a compact subset `K ⊆ M` over
   a compact parameter window `C ⊆ P`.
-* `exists_pos_forall_subseq_off_finset_of_isCompact`:
+* `exists_pos_forall_tendsto_compactOpen_subseq_off_finset_of_isCompact`:
   unparametrized global compactness for a fixed Floer datum.
-* `exists_pos_forall_tendsto_subseq_off_finset_of_compactSpace`:
+* `exists_pos_forall_tendsto_tendsto_compactOpen_subseq_off_finset_of_compactSpace`:
   global Gromov–Floer compactness on a compact manifold `M`.
-* `exists_pos_forall_tendsto_contMDiffOn_one_subseq_off_finset_of_isCompact`:
+* `exists_pos_forall_tendsto_tendsto_compactOpen_contMDiffOn_one_subseq_off_finset_of_isCompact`:
   global `C¹` Gromov–Floer compactness for smooth solutions over a compact parameter window.
-* `exists_pos_forall_contMDiffOn_one_subseq_off_finset_of_isCompact`:
+* `exists_pos_forall_tendsto_compactOpen_contMDiffOn_one_subseq_off_finset_of_isCompact`:
   unparametrized global `C¹` Gromov–Floer compactness for smooth solutions.
 
 ## References
@@ -180,7 +179,7 @@ finite bubbling set `Z ⊆ Ω` with `#Z * δ ≤ E₀`, and a continuous map `v 
   `MapsTo v C' (extChartAt I α).source`, the chart expressions `extChartAt I α ∘ u_{φ n}` converge
   uniformly to `extChartAt I α ∘ v` on `C'` and their differentials are eventually uniformly
   bounded on `C'`. -/
-theorem exists_pos_forall_tendsto_subseq_off_finset_of_isCompact
+theorem exists_pos_forall_tendsto_tendsto_compactOpen_subseq_off_finset_of_isCompact
     [I.Boundaryless] [T2Space M] {ω : SmoothTwoForm I M} (hω : ω.IsNondegenerate)
     {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     {Ks Kt : P → ℝ × ℝ → M → ℝ} {W : Set (P × ((ℝ × ℝ) × M))}
@@ -257,7 +256,8 @@ theorem exists_pos_forall_tendsto_subseq_off_finset_of_isCompact
       he_cont (fun k y hy ↦ he_nn k hy) hint hE fun φ' _ z z₀ _ hz₀ hz hblow ε hε ↦
         hconc_blow hΩ hΩD (fun n ↦ hpC (φ' n)) (fun n ↦ hu (φ' n)) (fun n ↦ hfl (φ' n))
           (fun n ↦ huK (φ' n)) (fun n ↦ hint (φ' n)) hz₀ hz hblow ε hε
-  -- Step 2: Converging parameter subsequence along `χ₁` and Arzelà–Ascoli on `eM ∘ u_{ψ₁ n}`.
+  -- Step 2: Converging parameter subsequence along `χ₁` and Arzelà–Ascoli pullback on
+  -- `eM ∘ u_{ψ₁ n}`.
   obtain ⟨p₀, hp₀, χ₁, hχ₁, hplim₁⟩ := hC.tendsto_subseq (fun n ↦ hpC (ψ n))
   set ψ₁ := ψ ∘ χ₁
   have hψ₁ : StrictMono ψ₁ := hψ.comp hχ₁
@@ -268,8 +268,8 @@ theorem exists_pos_forall_tendsto_subseq_off_finset_of_isCompact
     (contMDiffOn_iff_contDiffOn.1 <|
       (heM_cmd.of_le (by simp)).comp (hu (ψ₁ n)) ((huK (ψ₁ n)).mono_right hKW)).differentiableOn
       (by norm_num) |>.mono sdiff_subset
-  have hequi : EquicontinuousOn (fun n ↦ eM ∘ u (ψ₁ n)) U₀ := by
-    refine equicontinuousOn_of_forall_isCompact_norm_fderiv_le hU₀ heM_diff fun C' hC' hC'U₀ ↦ ?_
+  have heM_bd (C' : Set (ℝ × ℝ)) (hC' : IsCompact C') (hC'U₀ : C' ⊆ U₀) :
+      ∃ L, ∀ n, ∀ y ∈ C', ‖fderiv ℝ (eM ∘ u (ψ₁ n)) y‖ ≤ L := by
     obtain ⟨M₀, hM₀⟩ := he_bd C' hC' hC'U₀
     refine ⟨√(A_e * max M₀ 0 + B_e), fun n y hy ↦ ?_⟩
     exact (Real.le_sqrt (norm_nonneg _) (by positivity)).2
@@ -279,28 +279,23 @@ theorem exists_pos_forall_tendsto_subseq_off_finset_of_isCompact
         (hfl (ψ₁ n) y (hC'U₀ hy).1)).trans
         (by gcongr; exact (hM₀ (χ₁ n) y hy).trans (le_max_left _ _)))
   have he_cont_K : ContinuousOn eM K := heM_cmd.continuousOn.mono hKW
-  obtain ⟨χ₂, hχ₂, G, hGc, hconvG⟩ :=
-    TauCeti.exists_strictMono_tendstoLocallyUniformlyOn_of_equicontinuousOn hU₀ hequi
-      fun x hx ↦ ⟨eM '' K, hK.image_of_continuousOn he_cont_K,
-        fun n ↦ mem_image_of_mem eM (huK (ψ₁ n) hx.1)⟩
-  set φ := ψ₁ ∘ χ₂
-  have hφ : StrictMono φ := hψ₁.comp hχ₂
-  -- Step 3: Pull `G` back to `v` via `IsCompact.exists_tendsto_of_tendsto_comp` and deduce
-  -- compact-open convergence in `C(U₀, M)`.
   have heM_inj : InjOn eM K := fun x hx y hy hxy ↦
     congrArg Subtype.val (emb.isEmbedding.injective
       (by simpa only [heM_eq x (hKW hx), heM_eq y (hKW hy)] using hxy))
-  obtain ⟨v, hvc, hvK, hev, hpt⟩ := hK.exists_tendsto_of_tendsto_comp (Ω := U₀) he_cont_K heM_inj
-    (fun z hz ↦ Eventually.of_forall fun n ↦ huK (φ n) hz.1) hGc
-    fun z hz ↦ hconvG.tendsto_at hz
+  obtain ⟨χ₂, hχ₂, v, hvc, hvK, hconv_eM, hpt⟩ :=
+    TauCeti.exists_strictMono_tendstoLocallyUniformlyOn_comp_of_forall_isCompact_norm_fderiv_le
+      hK he_cont_K heM_inj hU₀ heM_diff (fun n ↦ (huK (ψ₁ n)).mono_left sdiff_subset) heM_bd
+  set φ := ψ₁ ∘ χ₂
+  have hφ : StrictMono φ := hψ₁.comp hχ₂
+  -- Step 3: Upgrade locally uniform convergence of `eM ∘ u_{φ n}` to compact-open convergence in
+  -- `C(U₀, M)`.
   let eM_u : ℕ → C(U₀, EuclideanSpace ℝ (Fin N)) := fun n ↦
-    ⟨U₀.domRestrict (eM ∘ u (φ n)), (hequi.continuousOn (χ₂ n)).domRestrict⟩
+    ⟨U₀.domRestrict (eM ∘ u (φ n)), (heM_diff (χ₂ n)).continuousOn.domRestrict⟩
   let eM_v : C(U₀, EuclideanSpace ℝ (Fin N)) :=
     ⟨U₀.domRestrict (eM ∘ v), (he_cont_K.comp hvc hvK).domRestrict⟩
   have hlim_a : Tendsto eM_u atTop (𝓝 eM_v) :=
     ContinuousMap.tendsto_iff_tendstoLocallyUniformly.2
-      (tendstoLocallyUniformlyOn_iff_tendstoLocallyUniformly_comp_coe.1
-        (hconvG.congr_right hev.symm))
+      (tendstoLocallyUniformlyOn_iff_tendstoLocallyUniformly_comp_coe.1 hconv_eM)
   let vW : C(U₀, W_emb) := ⟨fun y ↦ ⟨v y.val, hKW (hvK y.property)⟩,
     emb.isEmbedding.continuous_iff.2 <| by
       have : emb ∘ (fun y : U₀ ↦ (⟨v y.val, hKW (hvK y.property)⟩ : W_emb)) = eM_v :=
@@ -338,10 +333,11 @@ theorem exists_pos_forall_tendsto_subseq_off_finset_of_isCompact
     he_bd_φ α hC' hC'U₀ hvα
 
 /-- **Global Gromov–Floer compactness on a manifold for a fixed datum.** Specialization of
-`TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_forall_tendsto_subseq_off_finset_of_isCompact`
+`exists_pos_forall_tendsto_tendsto_compactOpen_subseq_off_finset_of_isCompact`
 to a parameter-independent Floer datum `(J, K_s, K_t)` on an open neighbourhood `W ⊆ (ℝ × ℝ) × M`
 of `D × K`. -/
-theorem exists_pos_forall_subseq_off_finset_of_isCompact [I.Boundaryless] [T2Space M]
+theorem exists_pos_forall_tendsto_compactOpen_subseq_off_finset_of_isCompact
+    [I.Boundaryless] [T2Space M]
     {ω : SmoothTwoForm I M} (hω : ω.IsNondegenerate)
     {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     {Ks Kt : ℝ × ℝ → M → ℝ} {W : Set ((ℝ × ℝ) × M)} {D : Set (ℝ × ℝ)} {K : Set M}
@@ -376,11 +372,12 @@ theorem exists_pos_forall_subseq_off_finset_of_isCompact [I.Boundaryless] [T2Spa
         (∀ α : M, ∀ C', IsCompact C' → C' ⊆ Ω \ ↑Z → MapsTo v C' (extChartAt I α).source →
           TendstoUniformlyOn (fun n ↦ extChartAt I α ∘ u (φ n)) (extChartAt I α ∘ v) atTop C' ∧
           ∃ M₀, ∀ᶠ n in atTop, ∀ y ∈ C', ‖fderiv ℝ (extChartAt I α ∘ u (φ n)) y‖ ≤ M₀) := by
-  obtain ⟨δ, hδ, hconv⟩ := hω.exists_pos_forall_tendsto_subseq_off_finset_of_isCompact
-    (P := ℝ) (J := fun _ ↦ J) (Ks := fun _ ↦ Ks) (Kt := fun _ ↦ Kt) (W := univ ×ˢ W) (C := {0})
-    (isOpen_univ.prod hW) (hKs.comp contMDiffOn_snd fun _ hq ↦ hq.2)
-    (hKt.comp contMDiffOn_snd fun _ hq ↦ hq.2) (hJ.comp contMDiffOn_snd fun _ hq ↦ hq.2)
-    isCompact_singleton hD hK (prod_mono (subset_univ _) hDKW) fun _ _ ↦ hJt
+  obtain ⟨δ, hδ, hconv⟩ :=
+    hω.exists_pos_forall_tendsto_tendsto_compactOpen_subseq_off_finset_of_isCompact
+      (P := ℝ) (J := fun _ ↦ J) (Ks := fun _ ↦ Ks) (Kt := fun _ ↦ Kt) (W := univ ×ˢ W) (C := {0})
+      (isOpen_univ.prod hW) (hKs.comp contMDiffOn_snd fun _ hq ↦ hq.2)
+      (hKt.comp contMDiffOn_snd fun _ hq ↦ hq.2) (hJ.comp contMDiffOn_snd fun _ hq ↦ hq.2)
+      isCompact_singleton hD hK (prod_mono (subset_univ _) hDKW) fun _ _ ↦ hJt
   refine ⟨δ, hδ, fun Ω u E₀ hΩ hΩD hu hfl huK hint hE ↦ ?_⟩
   obtain ⟨φ, -, Z, v, hvc, hφ, -, -, hrest⟩ :=
     hconv (p := fun _ ↦ 0) hΩ hΩD (fun _ ↦ rfl) hu hfl huK hint hE
@@ -388,9 +385,9 @@ theorem exists_pos_forall_subseq_off_finset_of_isCompact [I.Boundaryless] [T2Spa
 
 /-- **Global Gromov–Floer compactness on a compact manifold over a compact parameter window.**
 Specialization of
-`TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_forall_tendsto_subseq_off_finset_of_isCompact`
+`exists_pos_forall_tendsto_tendsto_compactOpen_subseq_off_finset_of_isCompact`
 to `K = Set.univ` when `M` is compact. -/
-theorem exists_pos_forall_tendsto_subseq_off_finset_of_compactSpace
+theorem exists_pos_forall_tendsto_tendsto_compactOpen_subseq_off_finset_of_compactSpace
     [I.Boundaryless] [T2Space M] [CompactSpace M] {ω : SmoothTwoForm I M} (hω : ω.IsNondegenerate)
     {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     {Ks Kt : P → ℝ × ℝ → M → ℝ} {W : Set (P × ((ℝ × ℝ) × M))}
@@ -429,8 +426,9 @@ theorem exists_pos_forall_tendsto_subseq_off_finset_of_compactSpace
         (∀ α : M, ∀ C', IsCompact C' → C' ⊆ Ω \ ↑Z → MapsTo v C' (extChartAt I α).source →
           TendstoUniformlyOn (fun n ↦ extChartAt I α ∘ u (φ n)) (extChartAt I α ∘ v) atTop C' ∧
           ∃ M₀, ∀ᶠ n in atTop, ∀ y ∈ C', ‖fderiv ℝ (extChartAt I α ∘ u (φ n)) y‖ ≤ M₀) := by
-  obtain ⟨δ, hδ, hconv⟩ := hω.exists_pos_forall_tendsto_subseq_off_finset_of_isCompact
-    hW hKs hKt hJ hC hD isCompact_univ hCDW fun p hp z hz x _ ↦ hJt p hp z hz x
+  obtain ⟨δ, hδ, hconv⟩ :=
+    hω.exists_pos_forall_tendsto_tendsto_compactOpen_subseq_off_finset_of_isCompact
+      hW hKs hKt hJ hC hD isCompact_univ hCDW fun p hp z hz x _ ↦ hJt p hp z hz x
   refine ⟨δ, hδ, fun Ω p u E₀ hΩ hΩD hpC hu hfl hint hE ↦ ?_⟩
   obtain ⟨φ, p₀, Z, v, hvc, hφ, hp₀, hplim, hZΩ, hcard, hconc, hebd, -, hlim, hpt, hch⟩ :=
     hconv hΩ hΩD hpC hu hfl (fun _ ↦ mapsTo_univ _ _) hint hE
@@ -442,7 +440,7 @@ section SmoothCompactness
 
 /-- **Global `C¹` Gromov–Floer compactness for smooth solutions on a manifold over a compact
 parameter window.** Combines
-`TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_forall_tendsto_subseq_off_finset_of_isCompact`
+`exists_pos_forall_tendsto_tendsto_compactOpen_subseq_off_finset_of_isCompact`
 with `contMDiffOn_one_and_isComplexLinearMap_of_tendsto_floer_parametric` when the parameter space
 `P` is finite-dimensional and the solutions `u_k` are smooth (`C^∞`). In addition to compact-open
 convergence in `C(↥(Ω \ ↑Z), M)` and energy quantization off the finite bubbling set `Z ⊆ Ω`, the
@@ -450,7 +448,7 @@ limit `v` is `C¹` on `Ω \ Z`, solves the intrinsic Floer equation for the limi
 every point of `Ω \ Z`, and in every chart `extChartAt I α` both the coordinate maps and their
 differentials converge uniformly on every compact `C' ⊆ Ω \ Z` with
 `MapsTo v C' (extChartAt I α).source`. -/
-theorem exists_pos_forall_tendsto_contMDiffOn_one_subseq_off_finset_of_isCompact
+theorem exists_pos_forall_tendsto_tendsto_compactOpen_contMDiffOn_one_subseq_off_finset_of_isCompact
     {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
     [I.Boundaryless] [T2Space M] {ω : SmoothTwoForm I M} (hω : ω.IsNondegenerate)
     {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
@@ -498,15 +496,16 @@ theorem exists_pos_forall_tendsto_contMDiffOn_one_subseq_off_finset_of_isCompact
       (𝓘(ℝ, EuclideanSpace ℝ (Fin (Module.finrank ℝ P))).prod (𝓘(ℝ, ℝ × ℝ).prod I))
       (𝓘(ℝ, P).prod (𝓘(ℝ, ℝ × ℝ).prod I)) (⊤ : ℕ∞) ψ :=
     (L.symm.contDiff.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd
-  obtain ⟨δ, hδ, hconv⟩ := hω.exists_pos_forall_tendsto_subseq_off_finset_of_isCompact
-    (J := fun q ↦ J (L.symm q)) (Ks := fun q ↦ Ks (L.symm q)) (Kt := fun q ↦ Kt (L.symm q))
-    (W := ψ ⁻¹' W) (C := L '' C) (hW.preimage hψ.continuous)
-    (hKs.comp (hψ.of_le (by simp)).contMDiffOn (mapsTo_preimage _ _))
-    (hKt.comp (hψ.of_le (by simp)).contMDiffOn (mapsTo_preimage _ _))
-    (hJ.comp (hψ.of_le (by simp)).contMDiffOn (mapsTo_preimage _ _))
-    (hC.image L.continuous) hD hK
-    (by rintro ⟨_, z, x⟩ ⟨⟨p, hp, rfl⟩, hz, hx⟩; simpa [ψ] using hCDKW ⟨hp, hz, hx⟩)
-    (by rintro _ ⟨p, hp, rfl⟩ z hz x hx; simpa using hJt p hp z hz x hx)
+  obtain ⟨δ, hδ, hconv⟩ :=
+    hω.exists_pos_forall_tendsto_tendsto_compactOpen_subseq_off_finset_of_isCompact
+      (J := fun q ↦ J (L.symm q)) (Ks := fun q ↦ Ks (L.symm q)) (Kt := fun q ↦ Kt (L.symm q))
+      (W := ψ ⁻¹' W) (C := L '' C) (hW.preimage hψ.continuous)
+      (hKs.comp (hψ.of_le (by simp)).contMDiffOn (mapsTo_preimage _ _))
+      (hKt.comp (hψ.of_le (by simp)).contMDiffOn (mapsTo_preimage _ _))
+      (hJ.comp (hψ.of_le (by simp)).contMDiffOn (mapsTo_preimage _ _))
+      (hC.image L.continuous) hD hK
+      (by rintro ⟨_, z, x⟩ ⟨⟨p, hp, rfl⟩, hz, hx⟩; simpa [ψ] using hCDKW ⟨hp, hz, hx⟩)
+      (by rintro _ ⟨p, hp, rfl⟩ z hz x hx; simpa using hJt p hp z hz x hx)
   refine ⟨δ, hδ, fun Ω p u E₀ hΩ hΩD hpC hu hfl huK hint hE ↦ ?_⟩
   obtain ⟨φ, q₀, Z, v, hvc, hφ, ⟨p₀, hp₀, rfl⟩, hqlim, hZΩ, hcard, hconc, -, hvK, hlim, -, hch⟩ :=
     hconv (p := fun k ↦ L (p k)) hΩ hΩD (fun k ↦ ⟨p k, hpC k, rfl⟩)
@@ -528,9 +527,10 @@ theorem exists_pos_forall_tendsto_contMDiffOn_one_subseq_off_finset_of_isCompact
     fun α C' hC' hC'Z hvα ↦ ⟨(hch α C' hC' hC'Z hvα).1, hch_fd α C' hC' hC'Z hvα⟩⟩
 
 /-- **Unparametrized global `C¹` Gromov–Floer compactness for smooth solutions on a manifold.**
-Specialization of `exists_pos_forall_tendsto_contMDiffOn_one_subseq_off_finset_of_isCompact` to a
-fixed Floer datum `(J, K_s, K_t)`. -/
-theorem exists_pos_forall_contMDiffOn_one_subseq_off_finset_of_isCompact
+Specialization of
+`exists_pos_forall_tendsto_tendsto_compactOpen_contMDiffOn_one_subseq_off_finset_of_isCompact`
+to a fixed Floer datum `(J, K_s, K_t)`. -/
+theorem exists_pos_forall_tendsto_compactOpen_contMDiffOn_one_subseq_off_finset_of_isCompact
     [I.Boundaryless] [T2Space M] {ω : SmoothTwoForm I M} (hω : ω.IsNondegenerate)
     {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     {Ks Kt : ℝ × ℝ → M → ℝ} {W : Set ((ℝ × ℝ) × M)} {D : Set (ℝ × ℝ)} {K : Set M}
@@ -566,7 +566,7 @@ theorem exists_pos_forall_contMDiffOn_one_subseq_off_finset_of_isCompact
           TendstoUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u (φ n)))
             (fderiv ℝ (extChartAt I α ∘ v)) atTop C') := by
   obtain ⟨δ, hδ, hconv⟩ :=
-    hω.exists_pos_forall_tendsto_contMDiffOn_one_subseq_off_finset_of_isCompact
+    hω.exists_pos_forall_tendsto_tendsto_compactOpen_contMDiffOn_one_subseq_off_finset_of_isCompact
       (P := ℝ) (J := fun _ ↦ J) (Ks := fun _ ↦ Ks) (Kt := fun _ ↦ Kt) (W := univ ×ˢ W) (C := {0})
       (isOpen_univ.prod hW) (hKs.comp contMDiffOn_snd fun _ hq ↦ hq.2)
       (hKt.comp contMDiffOn_snd fun _ hq ↦ hq.2) (hJ.comp contMDiffOn_snd fun _ hq ↦ hq.2)

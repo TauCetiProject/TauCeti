@@ -289,7 +289,7 @@ private theorem IsNondegenerate.exists_euclidean_chart_mvi [I.Boundaryless]
       L.symm q.2.2 ∈ e.target ∧
         (LP.symm q.1, (eℂ q.2.1, e.symm (L.symm q.2.2))) ∈ W} := by
     simpa only [preimage_ofPred_eq, Floer.chartTransportEquiv_apply] using
-      (isOpen_preimage_prod_extChartAt_symm (I := I) α hW).preimage
+      (isOpen_inter_preimage_prod_extChartAt_symm (I := I) α hW).preimage
         (Floer.chartTransportEquiv LP L).continuous
   have hJ' := Floer.contDiffOn_transportedAlmostComplexInChartAt (n := 2) (by simp) α LP L hJ
   have hX' :=
@@ -349,32 +349,23 @@ theorem IsNondegenerate.exists_pos_forall_pi_mul_sq_mul_floerEnergyDensity_le_in
   have hCDKWα : C ×ˢ (D ×ˢ Kα) ⊆
       {q : P × ((ℝ × ℝ) × E) | q.2.2 ∈ e.target ∧ (q.1, (q.2.1, e.symm q.2.2)) ∈ W} :=
     fun q hq ↦ ⟨hKαt hq.2.2, hCDKW ⟨hq.1, hq.2.1, ⟨q.2.2, hq.2.2, rfl⟩⟩⟩
-  have hJ_cd : ContinuousOn
-      (fun q : P × ((ℝ × ℝ) × E) ↦ Floer.almostComplexInChartAt I α (J q.1) q.2)
-      (C ×ˢ (D ×ˢ Kα)) :=
-    (Floer.contDiffOn_almostComplexInChartAt_of_contMDiffOn (n := 2) (by simp)
-      α hJ).continuousOn.mono hCDKWα
-  have hXs_cd : ContinuousOn (fun q : P × ((ℝ × ℝ) × E) ↦
-      ω.hamiltonianVectorFieldInChartAt α (Ks q.1) q.2) (C ×ˢ (D ×ˢ Kα)) :=
-    (ω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (by simp) α hXsM).continuousOn.mono
-      hCDKWα
-  have hXt_cd : ContinuousOn (fun q : P × ((ℝ × ℝ) × E) ↦
-      ω.hamiltonianVectorFieldInChartAt α (Kt q.1) q.2) (C ×ˢ (D ×ˢ Kα)) :=
-    (ω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (by simp) α hXtM).continuousOn.mono
-      hCDKWα
-  obtain ⟨A, hA, B, hB, hbd⟩ :=
-    hω.exists_forall_norm_fderiv_extChartAt_comp_sq_le_floerEnergyDensity α hC hD hKα hKαt
-      hJ_cd hXs_cd hXt_cd hJt
   have hswap : MapsTo (Homeomorph.prodAssoc P (ℝ × ℝ) E) ((C ×ˢ D) ×ˢ Kα) (C ×ˢ (D ×ˢ Kα)) :=
     fun ⟨⟨_, _⟩, _⟩ ⟨⟨hp, hz⟩, hy⟩ ↦ ⟨hp, hz, hy⟩
   have hJ' : ContinuousOn (Floer.almostComplexInChartAt I α (Function.uncurry J))
       ((C ×ˢ D) ×ˢ Kα) :=
-    (hJ_cd.comp (Homeomorph.prodAssoc P (ℝ × ℝ) E).continuous.continuousOn hswap).congr
+    ((Floer.contDiffOn_almostComplexInChartAt_of_contMDiffOn (n := 2) (by simp)
+        α hJ).continuousOn.comp
+      (Homeomorph.prodAssoc P (ℝ × ℝ) E).continuous.continuousOn
+      (fun q hq ↦ hCDKWα (hswap hq))).congr
       fun ⟨⟨p, z⟩, y⟩ _ ↦ Floer.almostComplexInChartAt_uncurry J p z y
   have hXs' : ContinuousOn (ω.hamiltonianVectorFieldInChartAt α (Function.uncurry Ks))
       ((C ×ˢ D) ×ˢ Kα) :=
-    (hXs_cd.comp (Homeomorph.prodAssoc P (ℝ × ℝ) E).continuous.continuousOn hswap).congr
+    ((ω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (by simp) α hXsM).continuousOn.comp
+      (Homeomorph.prodAssoc P (ℝ × ℝ) E).continuous.continuousOn
+      (fun q hq ↦ hCDKWα (hswap hq))).congr
       fun ⟨⟨p, z⟩, y⟩ _ ↦ ω.hamiltonianVectorFieldInChartAt_uncurry α Ks p z y
+  obtain ⟨A, hA, B, hB, hbd⟩ :=
+    hω.exists_forall_norm_fderiv_extChartAt_comp_sq_le α hC hD hKα hKαt hJ' hXs' hJt
   obtain ⟨C₀, hC₀, D₀, hD₀, h_rev⟩ :=
     ω.exists_forall_floerEnergyDensity_le_norm_fderiv_extChartAt_comp_sq (Kt := Kt) α
       hC hD hKα hKαt hJ' hXs'
@@ -427,8 +418,18 @@ theorem IsNondegenerate.exists_pos_forall_pi_mul_sq_mul_floerEnergyDensity_le_in
       ‖fderiv ℝ w y 1‖ ^ 2 ≤ A₁ * ω.floerEnergyDensity (Ks p) (Kt p) u (eℂ y) + B₁ := by
     have hzc : eℂ y ∈ closedBall c r := hcl_sub hy
     have h1 := hbd hp (hΩD (hcr hzc)) (huK hzc).1 (huK hzc).2 (hdiff _ hzc) (hfl _ hzc)
-    have h4 : ‖fderiv ℝ w y 1‖ ^ 2 ≤ cL * ‖fderiv ℝ (e ∘ u) (eℂ y)‖ ^ 2 :=
-      L.norm_fderiv_comp_equivRealProdCLM_one_sq_le (e ∘ u) y
+    have hfw : fderiv ℝ w y 1 = L (fderiv ℝ (e ∘ u) (eℂ y) stdComplexLineReal) :=
+      (congrArg (fun f : ℂ →L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) ↦ f 1)
+        (L.comp_fderiv (f := (e ∘ u) ∘ eℂ) (x := y))).trans
+        (congrArg L (fderiv_comp_equivRealProdCLM_one (e ∘ u) y))
+    have h4 : ‖fderiv ℝ w y 1‖ ^ 2 ≤
+        cL * ‖fderiv ℝ (e ∘ u) (eℂ y) stdComplexLineReal‖ ^ 2 := by
+      rw [hfw, ← mul_pow]
+      have hle : ‖L (fderiv ℝ (e ∘ u) (eℂ y) stdComplexLineReal)‖ ≤
+          ‖(L : E →L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E)))‖ *
+            ‖fderiv ℝ (e ∘ u) (eℂ y) stdComplexLineReal‖ :=
+        L.toContinuousLinearMap.le_opNorm (fderiv ℝ (e ∘ u) (eℂ y) stdComplexLineReal)
+      gcongr
     have h5 := he_nn _ hzc
     have hcL_nn : 0 ≤ cL := by positivity
     dsimp only [A₁, B₁]

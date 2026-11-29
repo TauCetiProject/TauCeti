@@ -57,7 +57,8 @@ inverse is `C^n` on its target when `Ψ.symm` is `C^n`.
   transported by `OpenPartialHomeomorph.extendTrans` and of its inverse.
 * `OpenPartialHomeomorph.contMDiffAt_extend_symm`: the inverse of an extended chart `e.extend I`
   of the maximal atlas is `C^n` at the model coordinate `I (e x)` of a point of its source.
-* `TauCeti.continuousOn_prod_extChartAt_symm` and `TauCeti.isOpen_preimage_prod_extChartAt_symm`:
+* `TauCeti.continuousOn_prod_extChartAt_symm` and
+  `TauCeti.isOpen_inter_preimage_prod_extChartAt_symm`:
   continuity and open preimages of the inverse-chart pullback
   `q ↦ (q.1, (q.2.1, (extChartAt I α).symm q.2.2))` on `P × (Q × E)`.
 -/
@@ -357,8 +358,8 @@ theorem continuousOn_prod_extChartAt_symm {P Q : Type*} [TopologicalSpace P] [To
 
 /-- Lifting an open set `W ⊆ P × (Q × M)` through the chart at `α` yields an open subset of
 `P × (Q × E)`. -/
-theorem isOpen_preimage_prod_extChartAt_symm [I.Boundaryless] {P Q : Type*} [TopologicalSpace P]
-    [TopologicalSpace Q] (α : M) {W : Set (P × (Q × M))} (hW : IsOpen W) :
+theorem isOpen_inter_preimage_prod_extChartAt_symm [I.Boundaryless] {P Q : Type*}
+    [TopologicalSpace P] [TopologicalSpace Q] (α : M) {W : Set (P × (Q × M))} (hW : IsOpen W) :
     IsOpen {q : P × (Q × E) |
       q.2.2 ∈ (extChartAt I α).target ∧ (q.1, (q.2.1, (extChartAt I α).symm q.2.2)) ∈ W} :=
   (continuousOn_prod_extChartAt_symm (I := I) α).isOpen_inter_preimage

@@ -46,10 +46,8 @@ continuous.
   `TauCeti.equivRealProdCLM_I`.
 * `TauCeti.fderiv_comp_equivRealProdCLM_one` and `TauCeti.fderiv_comp_equivRealProdCLM_I`: read
   in the complex coordinate, the derivatives in the directions `1` and `i` are `∂s` and `∂t`;
-  `ContinuousLinearEquiv.norm_fderiv_comp_equivRealProdCLM_one_sq_le` and
-  `ContinuousLinearEquiv.norm_fderiv_stdComplexLineReal_sq_le_comp_equivRealProdCLM`
-  compare `‖∂ₛ(L ∘ v ∘ equivRealProdCLM)‖²` and `‖fderiv ℝ v‖²` / `‖∂ₛv‖²` across a continuous
-  linear equivalence `L`.
+  `ContinuousLinearEquiv.norm_fderiv_stdComplexLineReal_sq_le_comp_equivRealProdCLM` compares
+  `‖∂ₛv‖²` and `‖∂ₛ(L ∘ v ∘ equivRealProdCLM)‖²` across a continuous linear equivalence `L`.
 * `ContinuousLinearMap.norm_apply_stdComplexLineImag_sub_le`: the value of a map
   `A : ℝ × ℝ →L[ℝ] V` on `(0, 1)` is within `‖A - (σ, τ) ↦ τ X‖` of `X`.
 * `LinearMap.apply_stdComplexLine` and `ContinuousLinearMap.apply_stdComplexLine`: a real-linear
@@ -158,33 +156,6 @@ lemma fderiv_comp_equivRealProdCLM_I {E : Type*} [NormedAddCommGroup E] [NormedS
       fderiv ℝ u (Complex.equivRealProdCLM y) stdComplexLineImag := by
   rw [ContinuousLinearEquiv.comp_right_fderiv, ContinuousLinearMap.comp_apply,
     ContinuousLinearEquiv.coe_coe, equivRealProdCLM_I]
-
-/-- Composing `v : ℝ × ℝ → E` with a continuous linear equivalence `L : E ≃L[ℝ] F` and
-`Complex.equivRealProdCLM` bounds `‖∂ₛ(L ∘ v ∘ Complex.equivRealProdCLM)‖²` by
-`‖L‖² * ‖fderiv ℝ v‖²`. -/
-theorem _root_.ContinuousLinearEquiv.norm_fderiv_comp_equivRealProdCLM_one_sq_le
-    {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F]
-    (L : E ≃L[ℝ] F) (v : ℝ × ℝ → E) (y : ℂ) :
-    ‖fderiv ℝ (fun y' ↦ L (v (Complex.equivRealProdCLM y'))) y 1‖ ^ 2 ≤
-      ‖(L : E →L[ℝ] F)‖ ^ 2 * ‖fderiv ℝ v (Complex.equivRealProdCLM y)‖ ^ 2 := by
-  have hfw : fderiv ℝ (fun y' ↦ L (v (Complex.equivRealProdCLM y'))) y 1 =
-      L (fderiv ℝ v (Complex.equivRealProdCLM y) stdComplexLineReal) :=
-    (congrArg (fun f : ℂ →L[ℝ] F ↦ f 1)
-      (L.comp_fderiv (f := v ∘ Complex.equivRealProdCLM) (x := y))).trans
-      (congrArg L (fderiv_comp_equivRealProdCLM_one v y))
-  have h1 : ‖fderiv ℝ (fun y' ↦ L (v (Complex.equivRealProdCLM y'))) y 1‖ ≤
-      ‖(L : E →L[ℝ] F)‖ * ‖fderiv ℝ v (Complex.equivRealProdCLM y)‖ := by
-    have h2 : ‖fderiv ℝ v (Complex.equivRealProdCLM y) stdComplexLineReal‖ ≤
-        ‖fderiv ℝ v (Complex.equivRealProdCLM y)‖ := by
-      simpa [stdComplexLineReal] using
-        (fderiv ℝ v (Complex.equivRealProdCLM y)).le_opNorm stdComplexLineReal
-    rw [hfw]
-    exact (L.toContinuousLinearMap.le_opNorm _).trans
-      (mul_le_mul_of_nonneg_left h2 (norm_nonneg _))
-  calc ‖fderiv ℝ (fun y' ↦ L (v (Complex.equivRealProdCLM y'))) y 1‖ ^ 2
-      ≤ (‖(L : E →L[ℝ] F)‖ * ‖fderiv ℝ v (Complex.equivRealProdCLM y)‖) ^ 2 := by gcongr
-    _ = ‖(L : E →L[ℝ] F)‖ ^ 2 * ‖fderiv ℝ v (Complex.equivRealProdCLM y)‖ ^ 2 := by rw [mul_pow]
 
 /-- Inverse coordinate comparison: `‖∂ₛv(c)‖²` is bounded by `‖L.symm‖²` times
 `‖∂ₛ(L ∘ v ∘ Complex.equivRealProdCLM)(Complex.equivRealProdCLM.symm c)‖²`. -/

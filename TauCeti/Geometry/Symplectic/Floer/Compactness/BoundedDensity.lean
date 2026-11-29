@@ -208,9 +208,9 @@ theorem IsNondegenerate.exists_strictMono_tendstoLocallyUniformlyOn_comp (hω : 
     ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ v : ℝ × ℝ → M, ContinuousOn v Ω ∧ MapsTo v Ω K ∧
       TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop Ω ∧
       ∀ z ∈ Ω, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
-  have hdiff (n : ℕ) {z : ℝ × ℝ} (hz : z ∈ Ω) : DifferentiableAt ℝ (e ∘ u n) z :=
-    mdifferentiableAt_iff_differentiableAt.1
-      ((he _ (huK n hz)).comp z (hu n z hz))
+  have hdiff (n : ℕ) : DifferentiableOn ℝ (e ∘ u n) Ω := fun z hz ↦
+    (mdifferentiableAt_iff_differentiableAt.1
+      ((he _ (huK n hz)).comp z (hu n z hz))).differentiableWithinAt
   -- The energy density bounds the derivatives of the `e ∘ uₙ` on compact subsets of `Ω`.
   have hbd (C : Set (ℝ × ℝ)) (hC : IsCompact C) (hCΩ : C ⊆ Ω) :
       ∃ L, ∀ n, ∀ z ∈ C, ‖fderiv ℝ (e ∘ u n) z‖ ≤ L := by
@@ -218,18 +218,8 @@ theorem IsNondegenerate.exists_strictMono_tendstoLocallyUniformlyOn_comp (hω : 
     exact ⟨2 * (√(A / c) + B), fun n z hz ↦ hω.norm_fderiv_comp_le_of_floerEnergyDensity_le hc
       (he _ (huK n (hCΩ hz))) (hu n z (hCΩ hz)) (hJc n z (hCΩ hz)) (hBs n z (hCΩ hz))
       (hBt n z (hCΩ hz)) (hfloer n z (hCΩ hz)) (hA n z hz)⟩
-  have hequi : EquicontinuousOn (fun n ↦ e ∘ u n) Ω :=
-    equicontinuousOn_of_forall_isCompact_norm_fderiv_le hΩ
-      (fun n z hz ↦ (hdiff n hz).differentiableWithinAt) hbd
-  -- Arzelà–Ascoli for the maps `e ∘ uₙ`, with values in the compact set `e(K)`.
-  have hec : ContinuousOn e K := fun x hx ↦ (he x hx).continuousAt.continuousWithinAt
-  obtain ⟨φ, hφ, G, hGc, hconvG⟩ :=
-    TauCeti.exists_strictMono_tendstoLocallyUniformlyOn_of_equicontinuousOn hΩ hequi
-      fun z hz ↦ ⟨e '' K, hK.image_of_continuousOn hec, fun n ↦ mem_image_of_mem e (huK n hz)⟩
-  -- The limit is read back in `K` through `e`.
-  obtain ⟨v, hv, hvK, hev, hpt⟩ := hK.exists_tendsto_of_tendsto_comp hec he_inj
-    (fun z hz ↦ .of_forall fun n ↦ huK (φ n) hz) hGc fun z hz ↦ hconvG.tendsto_at hz
-  exact ⟨φ, hφ, v, hv, hvK, hconvG.congr_right hev.symm, hpt⟩
+  exact TauCeti.exists_strictMono_tendstoLocallyUniformlyOn_comp_of_forall_isCompact_norm_fderiv_le
+    hK (fun x hx ↦ (he x hx).continuousAt.continuousWithinAt) he_inj hΩ hdiff huK hbd
 
 /-- **Floer solutions in a manifold with bounded energy density on exhausting discs converge.**
 Let `uₙ` solve the Floer equation `(du - X_{Kₙ})^{0,1} = 0` on the closed discs

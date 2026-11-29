@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Manifold
 import Mathlib.Topology.UniformSpace.CompactConvergence
 import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.ExtChartAt.ClosedBall
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Symplectic.Floer.Compactness.Limit
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Family
@@ -104,7 +105,7 @@ private theorem chart_c1_on_ball {P : Type*} [NormedAddCommGroup P] [NormedSpace
   have hg : ContDiff ℝ 1 g := contDiff_prodAssoc
   set S₀ : Set (P × ((ℝ × ℝ) × E)) :=
     {q | q.2.2 ∈ e.target ∧ (q.1, (q.2.1, e.symm q.2.2)) ∈ W}
-  have hS₀ : IsOpen S₀ := isOpen_preimage_prod_extChartAt_symm (I := I) α hW
+  have hS₀ : IsOpen S₀ := isOpen_inter_preimage_prod_extChartAt_symm (I := I) α hW
   have hJ' : ContDiffOn ℝ 1
       (fun q : (P × (ℝ × ℝ)) × E ↦ Floer.almostComplexInChartAt I α (J q.1.1) (q.1.2, q.2))
       (g ⁻¹' S₀) :=
@@ -220,42 +221,20 @@ theorem contMDiffOn_one_and_isComplexLinearMap_of_tendsto_floer_parametric
       ∀ α : M, ∀ C', IsCompact C' → C' ⊆ Ω → MapsTo v C' (extChartAt I α).source →
         TendstoUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u n))
           (fderiv ℝ (extChartAt I α ∘ v)) atTop C' := by
-  have hv_cmd : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v Ω := by
-    intro z₀ hz₀
-    obtain ⟨r, hr, -, -, hv_cd, -, -⟩ :=
-      hω.chart_c1_on_ball hW hKs hKt hJ hΩ hp hvW hu hfl hvc hlim hbd (v z₀) hz₀
-        (mem_extChartAt_source (v z₀))
-    have hAt : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 1 v z₀ := by
-      rw [contMDiffAt_iff]
-      refine ⟨hvc.continuousAt (hΩ.mem_nhds hz₀), ?_⟩
-      simpa only [extChartAt_model_space_eq_id, PartialEquiv.refl_symm, PartialEquiv.refl_coe,
-        Function.comp_id, id_eq] using
-        (hv_cd.contDiffAt (ball_mem_nhds z₀ hr)).contDiffWithinAt
-    exact hAt.contMDiffWithinAt
-  refine ⟨hv_cmd, ?_, ?_⟩
-  · intro z₀ hz₀
-    obtain ⟨-, -, -, -, -, -, hCR⟩ :=
-      hω.chart_c1_on_ball hW hKs hKt hJ hΩ hp hvW hu hfl hvc hlim hbd (v z₀) hz₀
-        (mem_extChartAt_source (v z₀))
+  have hloc {α : M} {y : ℝ × ℝ} (hy : y ∈ Ω) (hyα : v y ∈ (extChartAt I α).source) :=
+    hω.chart_c1_on_ball hW hKs hKt hJ hΩ hp hvW hu hfl hvc hlim hbd α hy hyα
+  obtain ⟨hv_cmd, hconv⟩ :=
+    contMDiffOn_and_tendstoLocallyUniformlyOn_fderiv_extChartAt_comp_of_forall_exists_ball hΩ hvc
+      (mapsTo_univ v Ω) (Q := u) fun α _ y hy hyα ↦
+        (hloc hy hyα).imp fun _ ⟨hr, _, hvα, hv_cd, hd, _⟩ ↦ ⟨hr, hvα, hv_cd, hd⟩
+  refine ⟨hv_cmd, fun z₀ hz₀ ↦ ?_, fun α C' hC' hC'Ω hvα ↦ ?_⟩
+  · obtain ⟨-, -, -, -, -, -, hCR⟩ := hloc hz₀ (mem_extChartAt_source (v z₀))
     have hdiff : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I v z₀ :=
       (hv_cmd.mdifferentiableOn one_ne_zero).mdifferentiableAt (hΩ.mem_nhds hz₀)
     exact (ω.isComplexLinearMap_perturbedMFDeriv_iff_fderiv_extChartAt_comp_stdComplexLineImag_sub
       hdiff (mem_extChartAt_source (v z₀))).2 hCR
-  · intro α C' hC' hC'Ω hvα
-    set U := Ω ∩ v ⁻¹' (extChartAt I α).source
-    have hU : IsOpen U := hvc.isOpen_inter_preimage hΩ (isOpen_extChartAt_source α)
-    have hball : ∀ z : U, ∃ r > 0, TendstoLocallyUniformlyOn
-        (fun n ↦ fderiv ℝ (extChartAt I α ∘ u n)) (fderiv ℝ (extChartAt I α ∘ v)) atTop
-        (ball z.val r) := fun z ↦ by
-      obtain ⟨r, hr, -, -, -, hconv, -⟩ :=
-        hω.chart_c1_on_ball hW hKs hKt hJ hΩ hp hvW hu hfl hvc hlim hbd α z.property.1 z.property.2
-      exact ⟨r, hr, hconv⟩
-    choose r hr hconv using hball
-    have hloc : TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u n))
-        (fderiv ℝ (extChartAt I α ∘ v)) atTop U :=
-      (tendstoLocallyUniformlyOn_iUnion (fun _ ↦ isOpen_ball) hconv).mono fun z hz ↦
-        mem_iUnion.2 ⟨⟨z, hz⟩, mem_ball_self (hr ⟨z, hz⟩)⟩
-    exact (tendstoLocallyUniformlyOn_iff_forall_isCompact hU).1 hloc C'
-      (fun y hy ↦ ⟨hC'Ω hy, hvα hy⟩) hC'
+  · exact (tendstoLocallyUniformlyOn_iff_forall_isCompact
+      (hvc.isOpen_inter_preimage hΩ (isOpen_extChartAt_source α))).1
+      (hconv α (mem_univ α)) C' (fun y hy ↦ ⟨hC'Ω hy, hvα hy⟩) hC'
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
