@@ -134,63 +134,58 @@ noncomputable abbrev stagePresheafPullbackDiagram (c : Cone D)
   fiberwiseColimit (oppositeGrothendieckComparison (F.stageHomCocone D U c) ⋙
     (π (F.coneHomWeight D U c)).op ⋙ P)
 
+private theorem stageFiberSourceProjection_map {C₁ J : Type*} [Category* C₁] [Category* J]
+    {D₁ : J ⥤ C₁ ⥤ Type w} (t : Cocone D₁) (a : J)
+    {x y : (D₁.obj a).Elementsᵒᵖ} (g : x ⟶ y) :
+    (Grothendieck.ι (oppositeDiagram D₁) a ⋙
+      oppositeGrothendieckComparison t ⋙ (π t.pt).op).map g =
+        (π (D₁.obj a)).op.map g := by
+  let K := (π t.pt).op
+  let L := Grothendieck.ι (oppositeDiagram D₁) a ⋙ oppositeGrothendieckComparison t
+  let R := (t.ι.app a).mapElements.op
+  let α := ιCompOppositeGrothendieckComparison t a
+  have h := congrArg K.map (α.hom.naturality g)
+  have h₁ := ιCompOppositeGrothendieckComparison_hom_app_proj t a x
+  have h₂ := ιCompOppositeGrothendieckComparison_hom_app_proj t a y
+  exact (Category.comp_id (K.map (L.map g))).symm.trans <|
+    (congrArg (K.map (L.map g) ≫ ·) h₂.symm).trans <|
+    (K.map_comp (L.map g) (α.hom.app y)).symm.trans <| h.trans <|
+    (K.map_comp (α.hom.app x) (R.map g)).trans <|
+    (congrArg (· ≫ K.map (R.map g)) h₁).trans <|
+    Category.id_comp (K.map (R.map g))
+
+private theorem stageFiberTargetProjection_map {C₁ : Type*} [Category* C₁]
+    {V W : C₁ ⥤ Type w} (e : V ≅ W) {x y : V.Elementsᵒᵖ} (g : x ⟶ y) :
+    ((Cat.equivOfIso ((Functor.elementsFunctor ⋙ Cat.opFunctor).mapIso e)).functor ⋙
+      (π W).op).map g = (π V).op.map g := by
+  have h := (oppositeElementsEquivCompπIso e).inv.naturality g
+  erw [oppositeElementsEquivCompπIso_inv_app, oppositeElementsEquivCompπIso_inv_app,
+    Category.comp_id, Category.id_comp] at h
+  exact h.symm
+
 private def stageFiberDiagramIso {C₁ J : Type*} [Category* C₁] [Category* J]
     {D₁ : J ⥤ C₁ ⥤ Type w} (t : Cocone D₁) (a : J) {W : C₁ ⥤ Type w}
     (e : D₁.obj a ≅ W) (P : C₁ᵒᵖ ⥤ A) :
     Grothendieck.ι (oppositeDiagram D₁) a ⋙ oppositeGrothendieckComparison t ⋙ (π t.pt).op ⋙ P ≅
       (Cat.equivOfIso ((Functor.elementsFunctor ⋙ Cat.opFunctor).mapIso e)).functor ⋙
         (π W).op ⋙ P :=
-  (Functor.associator _ _ _).symm ≪≫
-    Functor.isoWhiskerRight (ιCompOppositeGrothendieckComparison t a) ((π t.pt).op ⋙ P) ≪≫
-    (Functor.associator _ _ _).symm ≪≫
-    Functor.isoWhiskerRight (NatIso.op (t.ι.app a).mapElementsCompπIso).symm P ≪≫
-    Functor.isoWhiskerRight (oppositeElementsEquivCompπIso e).symm P ≪≫
-    Functor.associator _ _ _
-
-private theorem whiskerInclusionComparison_hom_app {C₁ J : Type*}
-    [Category* C₁] [Category* J] {D₁ : J ⥤ C₁ ⥤ Type w} (t : Cocone D₁) (a : J)
-    (P : C₁ᵒᵖ ⥤ A) (d : (D₁.obj a).Elementsᵒᵖ) :
-    (Functor.isoWhiskerRight (ιCompOppositeGrothendieckComparison t a)
-      ((π t.pt).op ⋙ P)).hom.app d = 𝟙 (P.obj (op d.unop.obj)) := by
-  erw [Functor.isoWhiskerRight_hom, Functor.whiskerRight_app, Functor.comp_map]
-  erw [ιCompOppositeGrothendieckComparison_hom_app_proj, Functor.map_id]
-  rfl
-
-private theorem whiskerWeightProjection_inv_app {C₁ : Type*} [Category* C₁]
-    {V W : C₁ ⥤ Type w} (α : V ⟶ W) (P : C₁ᵒᵖ ⥤ A) (d : V.Elementsᵒᵖ) :
-    (Functor.isoWhiskerRight (NatIso.op α.mapElementsCompπIso).symm P).hom.app d =
-      𝟙 (P.obj (op d.unop.obj)) := by
-  erw [Functor.isoWhiskerRight_hom, Functor.whiskerRight_app, Iso.symm_hom]
-  have hπ : (NatIso.op α.mapElementsCompπIso).inv.app d = 𝟙 (op d.unop.obj) := rfl
-  erw [hπ, Functor.map_id]
-  rfl
-
-private theorem whiskerOppositeElementsEquiv_inv_app {C₁ : Type*} [Category* C₁]
-    {V W : C₁ ⥤ Type w} (e : V ≅ W) (P : C₁ᵒᵖ ⥤ A) (d : V.Elementsᵒᵖ) :
-    (Functor.isoWhiskerRight (oppositeElementsEquivCompπIso e).symm P).hom.app d =
-      𝟙 (P.obj (op d.unop.obj)) := by
-  erw [Functor.isoWhiskerRight_hom, Functor.whiskerRight_app, Iso.symm_hom,
-    oppositeElementsEquivCompπIso_inv_app, Functor.map_id]
-  rfl
+  NatIso.ofComponents (fun d ↦ Iso.refl (P.obj (op d.unop.obj))) (fun {x y} g ↦ by
+    -- Both sides send a morphism to its original source arrow before applying the presheaf.
+    let L := Grothendieck.ι (oppositeDiagram D₁) a ⋙
+      oppositeGrothendieckComparison t ⋙ (π t.pt).op
+    let R := (Cat.equivOfIso ((Functor.elementsFunctor ⋙ Cat.opFunctor).mapIso e)).functor ⋙
+      (π W).op
+    change P.map (L.map g) ≫ 𝟙 _ = 𝟙 _ ≫ P.map (R.map g)
+    exact (Category.comp_id _).trans <| (congrArg P.map
+      ((stageFiberSourceProjection_map t a g).trans
+        (stageFiberTargetProjection_map e g).symm)).trans (Category.id_comp _).symm)
 
 private theorem stageFiberDiagramIso_hom_app {C₁ J : Type*} [Category* C₁] [Category* J]
     {D₁ : J ⥤ C₁ ⥤ Type w} (t : Cocone D₁) (a : J) {W : C₁ ⥤ Type w}
     (e : D₁.obj a ≅ W) (P : C₁ᵒᵖ ⥤ A) (d : (D₁.obj a).Elementsᵒᵖ) :
     (stageFiberDiagramIso t a e P).hom.app d = 𝟙 (P.obj (op d.unop.obj)) := by
-  let X := P.obj (op d.unop.obj)
-  let inclusion : X ⟶ X :=
-    (Functor.isoWhiskerRight (ιCompOppositeGrothendieckComparison t a)
-      ((π t.pt).op ⋙ P)).hom.app d
-  let transport : X ⟶ X :=
-    (Functor.isoWhiskerRight (NatIso.op (t.ι.app a).mapElementsCompπIso).symm P).hom.app d
-  let reweight : X ⟶ X :=
-    (Functor.isoWhiskerRight (oppositeElementsEquivCompπIso e).symm P).hom.app d
-  have hInclusion : inclusion = 𝟙 X := whiskerInclusionComparison_hom_app t a P d
-  have hTransport : transport = 𝟙 X := whiskerWeightProjection_inv_app (t.ι.app a) P d
-  have hReweight : reweight = 𝟙 X := whiskerOppositeElementsEquiv_inv_app e P d
-  calc
-    _ = 𝟙 X ≫ inclusion ≫ 𝟙 X ≫ transport ≫ reweight ≫ 𝟙 X := rfl
-    _ = 𝟙 X := by simp only [hInclusion, hTransport, hReweight, Category.id_comp]
+  unfold stageFiberDiagramIso
+  exact NatIso.ofComponents_hom_app _ _ d
 
 /-- At one stage the presheaf diagram evaluates to the pointwise left Kan extension
 along that stage's base-change functor. -/
