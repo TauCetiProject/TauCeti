@@ -69,18 +69,17 @@ theorem comparator_apply (p : Fin n × Fin n) (x : Fin n → β) (k : Fin n) :
       if k = p.1 then min (x p.1) (x p.2) else if k = p.2 then max (x p.1) (x p.2) else x k :=
   (rfl)
 
-/-- The comparator `p` puts the smaller of its two values on the wire `p.1`. -/
+/-- The comparator `(i, j)` puts the smaller of its two values on the wire `i`. -/
 @[simp]
-theorem comparator_apply_fst (p : Fin n × Fin n) (x : Fin n → β) :
-    comparator p x p.1 = min (x p.1) (x p.2) := by
+theorem comparator_apply_fst (i j : Fin n) (x : Fin n → β) :
+    comparator (i, j) x i = min (x i) (x j) := by
   simp [comparator_apply]
 
-/-- The comparator `p` puts the larger of its two values on the wire `p.2`. When `p.1 = p.2`
+/-- The comparator `(i, j)` puts the larger of its two values on the wire `j`. When `i = j`
 both values are the same. -/
 @[simp]
-theorem comparator_apply_snd (p : Fin n × Fin n) (x : Fin n → β) :
-    comparator p x p.2 = max (x p.1) (x p.2) := by
-  obtain ⟨i, j⟩ := p
+theorem comparator_apply_snd (i j : Fin n) (x : Fin n → β) :
+    comparator (i, j) x j = max (x i) (x j) := by
   by_cases h : j = i
   · subst h
     simp [comparator_apply]

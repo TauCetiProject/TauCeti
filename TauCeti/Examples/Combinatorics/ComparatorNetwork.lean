@@ -19,10 +19,11 @@ input `(3, 1, 2, 0)` its output is `(0, 1, 2, 3)`.
 
 A comparator puts the smaller value on its first wire, whatever the order of the two wires: the
 comparator `(2, 0)` on three wires sends `(5, 6, 7)` to `(7, 6, 5)`. The single comparator
-`(0, 2)` on three wires sends `(7, 6, 5)` to `(5, 6, 7)`, but it does not sort: its output on
-`(2, 0, 1)` is `(1, 0, 2)`, and the threshold at the value `1` gives the input `(1, 0, 1)` of
-zeros and ones, which it leaves unchanged. On one wire the network `(0, 0), (0, 0)` changes
-nothing, and the empty network on `n` wires sorts `Bool` exactly when `n ≤ 1`.
+`(0, 2)` on three wires sends `(7, 6, 5)` to `(5, 6, 7)` and leaves `(0, 1, 0)` unchanged, but it
+does not sort: its output on `(2, 0, 1)` is `(1, 0, 2)`, and the threshold at the value `1` gives
+the input `(1, 0, 1)` of zeros and ones, which it leaves unchanged. On one wire the network
+`(0, 0), (0, 0)` changes nothing, and the empty network on `n` wires sorts `Bool` exactly when
+`n ≤ 1`.
 
 The hypothesis of `TauCeti.ComparatorNetwork.apply_comp_of_monotone` is needed: negation on
 `Bool` does not commute with the comparator `(0, 1)` on the input `(false, true)`.
@@ -66,6 +67,10 @@ example : comparator ((2, 0) : Fin 3 × Fin 3) ![(5 : ℕ), 6, 7] = ![7, 6, 5] :
 abbrev outerThree : ComparatorNetwork 3 := [(0, 2)]
 
 example : outerThree.apply ![(7 : ℕ), 6, 5] = ![5, 6, 7] := by
+  funext k
+  fin_cases k <;> simp [outerThree, comparator_apply]
+
+example : outerThree.apply ![(0 : ℕ), 1, 0] = ![0, 1, 0] := by
   funext k
   fin_cases k <;> simp [outerThree, comparator_apply]
 
