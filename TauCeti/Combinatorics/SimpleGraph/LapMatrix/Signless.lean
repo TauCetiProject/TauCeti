@@ -144,7 +144,7 @@ theorem unsignedIncMatrix_mul_transpose (R : Type*) [NonAssocSemiring R] :
   ext i j
   have hsum : (G.unsignedIncMatrix R * (G.unsignedIncMatrix R)ᵀ) i j =
       (G.incMatrix R * (G.incMatrix R)ᵀ) i j := by
-    simp only [Matrix.mul_apply, transpose_apply, unsignedIncMatrix_apply]
+    simp only [Matrix.mul_apply, transpose_apply, unsignedIncMatrix_apply_eq_incMatrix]
     rw [← sum_subtype G.edgeFinset (fun _ ↦ mem_edgeFinset)
       (fun e ↦ G.incMatrix R i e * G.incMatrix R j e)]
     refine sum_subset (subset_univ _) fun e _ he ↦ ?_

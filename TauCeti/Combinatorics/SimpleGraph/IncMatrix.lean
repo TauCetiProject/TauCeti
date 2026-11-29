@@ -18,6 +18,10 @@ edges: it is the vertex-edge matrix `U` with `U_{x e} = 1` when `x ∈ e` and `0
 
 * `SimpleGraph.unsignedIncMatrix`: the vertex-edge incidence matrix with columns indexed by the
   edges.
+
+## Main results
+
+* `SimpleGraph.unsignedIncMatrix_apply`: `U_{x e} = 1` when `x ∈ e` and `0` otherwise.
 -/
 
 public section
@@ -31,10 +35,23 @@ with its columns restricted to the edges of `G`. -/
 def unsignedIncMatrix (R : Type*) [Zero R] [One R] : Matrix V G.edgeSet R :=
   (G.incMatrix R).submatrix id Subtype.val
 
+/-- The unsigned incidence matrix is the restriction of `incMatrix` to the columns at the
+edges. -/
+theorem unsignedIncMatrix_def (R : Type*) [Zero R] [One R] :
+    G.unsignedIncMatrix R = (G.incMatrix R).submatrix id Subtype.val :=
+  (rfl)
+
 /-- The entries of the unsigned incidence matrix are those of `incMatrix`. -/
+theorem unsignedIncMatrix_apply_eq_incMatrix {R : Type*} [Zero R] [One R] (x : V)
+    (e : G.edgeSet) : G.unsignedIncMatrix R x e = G.incMatrix R x e :=
+  (rfl)
+
+/-- The entry of the unsigned incidence matrix at a vertex `x` and an edge `e` is `1` when `x`
+is an endpoint of `e` and `0` otherwise. -/
 @[simp]
 theorem unsignedIncMatrix_apply {R : Type*} [Zero R] [One R] (x : V) (e : G.edgeSet) :
-    G.unsignedIncMatrix R x e = G.incMatrix R x e :=
-  (rfl)
+    G.unsignedIncMatrix R x e = if x ∈ (e : Sym2 V) then 1 else 0 := by
+  rw [unsignedIncMatrix_apply_eq_incMatrix, incMatrix_apply, Set.indicator_apply]
+  simp [incidenceSet, e.property]
 
 end SimpleGraph
