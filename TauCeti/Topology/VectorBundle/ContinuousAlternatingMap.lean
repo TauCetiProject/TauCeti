@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.Alternating.Curry
 public import Mathlib.Topology.VectorBundle.Constructions
 public import Mathlib.Topology.VectorBundle.ContinuousAlternatingMap
 public import Mathlib.Topology.VectorBundle.Hom
-public import TauCeti.Topology.Algebra.Module.Alternating.Curry
+public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.ContinuousLinearMap
 
 /-!
-# Composition and coordinates in alternating-bundle trivializations
+# Composition and paired wedges in alternating-bundle coordinates
 
 Precomposing a fibrewise alternating map with a fibrewise linear map commutes with passing
 into bundle coordinates wherever the intermediate trivialization is valid. This identity
@@ -24,13 +23,14 @@ alternating maps of one variable also commutes with passing into coordinates, wi
 hypothesis. This compares regularity of degree-one forms with regularity of sections of the
 bundle of fibrewise linear maps.
 
+On valid coefficient trivializations, the paired wedge of two fibrewise alternating maps is
+the paired wedge of their coordinates with the pairing expressed in coordinates
+(`ContinuousAlternatingMap.inCoordinates_pairedWedge`).
+
 When the codomain is a fixed space, a fibre alternating map read in the trivialization at `x₀`
 is precomposed with the inverse, at its base point, of the trivialization of the domain bundle at
 `x₀` (`FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd`). This holds everywhere,
 with no base-set hypothesis.
-
-Fibrewise topological currying also commutes with passing into bundle coordinates
-(`TauCeti.inCoordinates_curryLeftTopological`).
 
 The coordinate maps are Mathlib's `ContinuousAlternatingMap.inCoordinates` and
 `ContinuousLinearMap.inCoordinates`.
@@ -79,6 +79,54 @@ theorem inCoordinates_ofSubsingleton [Subsingleton ι] (i : ι) {x₀ x : B₁} 
   ext v
   simp [inCoordinates, ContinuousLinearMap.inCoordinates]
 
+section PairedWedge
+
+/-- In valid coefficient trivializations, coordinates of a fibrewise paired wedge on an arbitrary
+source bundle are the paired wedge of the coordinates, with the pairing itself also expressed in
+coordinates. -/
+theorem inCoordinates_pairedWedge
+    {B F₀ F₁ F₂ F₃ : Type*} [TopologicalSpace B]
+    [NormedAddCommGroup F₀] [NormedSpace ℝ F₀]
+    [NormedAddCommGroup F₁] [NormedSpace ℝ F₁]
+    [NormedAddCommGroup F₂] [NormedSpace ℝ F₂]
+    [NormedAddCommGroup F₃] [NormedSpace ℝ F₃]
+    {V₀ V₁ V₂ V₃ : B → Type*}
+    [∀ x, AddCommGroup (V₀ x)] [∀ x, Module ℝ (V₀ x)] [∀ x, TopologicalSpace (V₀ x)]
+    [∀ x, AddCommGroup (V₁ x)] [∀ x, Module ℝ (V₁ x)] [∀ x, TopologicalSpace (V₁ x)]
+    [∀ x, AddCommGroup (V₂ x)] [∀ x, Module ℝ (V₂ x)] [∀ x, TopologicalSpace (V₂ x)]
+    [∀ x, AddCommGroup (V₃ x)] [∀ x, Module ℝ (V₃ x)] [∀ x, TopologicalSpace (V₃ x)]
+    [TopologicalSpace (TotalSpace F₀ V₀)] [FiberBundle F₀ V₀] [VectorBundle ℝ F₀ V₀]
+    [TopologicalSpace (TotalSpace F₁ V₁)] [FiberBundle F₁ V₁] [VectorBundle ℝ F₁ V₁]
+    [TopologicalSpace (TotalSpace F₂ V₂)] [FiberBundle F₂ V₂] [VectorBundle ℝ F₂ V₂]
+    [TopologicalSpace (TotalSpace F₃ V₃)] [FiberBundle F₃ V₃] [VectorBundle ℝ F₃ V₃]
+    [∀ x, IsTopologicalAddGroup (V₃ x)] [∀ x, ContinuousSMul ℝ (V₃ x)]
+    {k l : ℕ}
+    (μ : (y : B) → V₁ y →L[ℝ] V₂ y →L[ℝ] V₃ y)
+    (hμ : ∀ y, Continuous (Function.uncurry fun a b ↦ μ y a b))
+    (φ : ∀ y : B, V₀ y [⋀^Fin k]→L[ℝ] V₁ y)
+    (ψ : ∀ y : B, V₀ y [⋀^Fin l]→L[ℝ] V₂ y) (x₀ y : B)
+    (h₁ : y ∈ (trivializationAt F₁ V₁ x₀).baseSet)
+    (h₂ : y ∈ (trivializationAt F₂ V₂ x₀).baseSet)
+    (h₃ : y ∈ (trivializationAt F₃ V₃ x₀).baseSet) :
+    inCoordinates F₀ F₃ x₀ y x₀ y (pairedWedge (μ y) (hμ y) (φ y) (ψ y)) =
+      pairedWedgeCLM
+        (ContinuousLinearMap.inCoordinates F₁ V₁ (F₂ →L[ℝ] F₃)
+          (fun z ↦ V₂ z →L[ℝ] V₃ z) x₀ y x₀ y (μ y))
+        (inCoordinates F₀ F₁ x₀ y x₀ y (φ y))
+        (inCoordinates F₀ F₂ x₀ y x₀ y (ψ y)) := by
+  ext v
+  simp only [pairedWedgeCLM_apply, inCoordinates, compContinuousLinearMap_apply,
+    ContinuousLinearMap.compContinuousAlternatingMap_coe, Function.comp_apply,
+    pairedWedge_apply, map_smul, _root_.map_sum]
+  congr 2
+  funext σ
+  rw [ContinuousLinearMap.map_smul_of_tower, inCoordinates_apply_eq₂ h₁ h₂ h₃]
+  simp only [Trivialization.continuousLinearMapAt_apply,
+    Trivialization.symm_linearMapAt _ h₁, Trivialization.symm_linearMapAt _ h₂,
+    Function.comp_def]
+
+end PairedWedge
+
 end ContinuousAlternatingMap
 
 namespace FiberBundle
@@ -91,7 +139,8 @@ variable {𝕜 ι B F₁ F : Type*} [NontriviallyNormedField 𝕜] [Fintype ι] 
 /-- In the trivialization at `x₀` of the bundle of alternating maps from `V` to a fixed space `F`,
 a fibre map `ω` at `x` is precomposed with the inverse, at `x`, of the trivialization of `V` at
 `x₀`. -/
-@[simp] theorem trivializationAt_continuousAlternatingMap_apply_snd (x₀ : B) {x : B}
+@[simp]
+theorem trivializationAt_continuousAlternatingMap_apply_snd (x₀ : B) {x : B}
     (ω : V x [⋀^ι]→L[𝕜] F) :
     (trivializationAt (F₁ [⋀^ι]→L[𝕜] F) (fun x ↦ V x [⋀^ι]→L[𝕜] F) x₀ ⟨x, ω⟩).2 =
       ω.compContinuousLinearMap ((trivializationAt F₁ V x₀).symmL 𝕜 x) := by
@@ -99,32 +148,3 @@ a fibre map `ω` at `x` is precomposed with the inverse, at `x`, of the triviali
   simp [trivializationAt_continuousAlternatingMap_apply, ContinuousAlternatingMap.inCoordinates]
 
 end FiberBundle
-
-namespace TauCeti
-section Coordinates
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {FW FV : Type*}
-  [NormedAddCommGroup FW] [NormedSpace 𝕜 FW] [NormedAddCommGroup FV] [NormedSpace 𝕜 FV]
-  {M : Type*} [TopologicalSpace M] {W V : M → Type*}
-  [∀ x, AddCommGroup (W x)] [∀ x, Module 𝕜 (W x)] [∀ x, TopologicalSpace (W x)]
-  [∀ x, AddCommGroup (V x)] [∀ x, Module 𝕜 (V x)] [∀ x, TopologicalSpace (V x)]
-  [TopologicalSpace (TotalSpace FW W)] [FiberBundle FW W] [VectorBundle 𝕜 FW W]
-  [TopologicalSpace (TotalSpace FV V)] [FiberBundle FV V] [VectorBundle 𝕜 FV V]
-  [∀ x, ContinuousAdd (V x)] [∀ x, ContinuousConstSMul 𝕜 (V x)]
-
-/-- Coordinate expression of `φ.curryLeftTopological w` in a domain trivialization. -/
-theorem inCoordinates_curryLeftTopological {k : ℕ} {x₀ y : M}
-    (w : W y) (φ : W y [⋀^Fin (k + 1)]→L[𝕜] V y)
-    (hy : y ∈ (trivializationAt FW W x₀).baseSet) :
-    ContinuousAlternatingMap.inCoordinates FW FV x₀ y x₀ y (φ.curryLeftTopological w) =
-      (ContinuousAlternatingMap.inCoordinates FW FV x₀ y x₀ y φ).curryLeft
-        ((trivializationAt FW W x₀ ⟨y, w⟩).2) := by
-  ext v; simp only [ContinuousAlternatingMap.inCoordinates,
-    ContinuousLinearMap.compContinuousAlternatingMap_coe,
-    ContinuousAlternatingMap.compContinuousLinearMap_apply,
-    ContinuousAlternatingMap.curryLeftTopological_apply_apply,
-    ContinuousAlternatingMap.curryLeft_apply_apply, Function.comp_apply]
-  congr 2; funext i; refine Fin.cases ?_ (fun _ ↦ rfl) i
-  simp only [Function.comp_apply, Matrix.cons_val_zero, Trivialization.symmL_apply _ hy,
-    (trivializationAt FW W x₀).symm_apply_apply_mk hy]
-end Coordinates
-end TauCeti

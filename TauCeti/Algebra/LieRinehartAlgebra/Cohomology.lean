@@ -65,14 +65,10 @@ private theorem lie_restrictScalars_update_smul {ι : Type*} [Fintype ι] [Decid
       Function.update_comm hji.symm y ⁅x, v j⁆ v, ω.map_update_smul]
   rw [hval, hsum]; simp only [restrictScalars_apply, smul_eq_mul, mul_sub]; ring
 
-private def lieDerivAux {ι : Type*} [Fintype ι] [inst₀ : DecidableEq ι]
-    (x : L) (ω : L [⋀^ι]→ₗ[A] A) : L [⋀^ι]→ₗ[A] A where
-  toFun := ⇑⁅x, ω.restrictScalars R⁆
-  map_update_add' := fun {inst} m i x₁ y ↦ by
-    cases Subsingleton.elim inst inst₀; exact ⁅x, ω.restrictScalars R⁆.map_update_add ..
-  map_update_smul' := fun {inst} v i a y ↦ by
-    cases Subsingleton.elim inst inst₀; exact lie_restrictScalars_update_smul R x ω v i a y
-  map_eq_zero_of_eq' := ⁅x, ω.restrictScalars R⁆.map_eq_zero_of_eq
+private def lieDerivAux {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (x : L) (ω : L [⋀^ι]→ₗ[A] A) : L [⋀^ι]→ₗ[A] A :=
+  (⁅x, ω.restrictScalars R⁆ : L [⋀^ι]→ₗ[R] A).ofRestrictScalars A
+    (lie_restrictScalars_update_smul R x ω)
 
 private theorem restrictScalars_lieDerivAux {ι : Type*} [Fintype ι] [DecidableEq ι]
     (x : L) (ω : L [⋀^ι]→ₗ[A] A) :
@@ -121,7 +117,7 @@ theorem lieDeriv_lie {ι : Type*} [Fintype ι] [DecidableEq ι] (x y : L) (ω : 
 theorem curryLeft_lieDeriv {n : ℕ} (x y : L) (ω : L [⋀^Fin (n + 1)]→ₗ[A] A) :
     (lieDeriv R x ω).curryLeft y = lieDeriv R x (ω.curryLeft y) - ω.curryLeft ⁅x, y⁆ :=
   restrictScalars_injective R <| by
-    simpa only [restrictScalars_curryLeft, restrictScalars_lieDeriv, restrictScalars_sub] using
+    simpa only [← curryLeft_restrictScalars, restrictScalars_lieDeriv, restrictScalars_sub] using
       AlternatingMap.curryLeft_lie x (ω.restrictScalars R) y
 variable {R} in
 private theorem lie_smul_right {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -182,12 +178,12 @@ private theorem curryLeft_d_restrictScalars_smul :
       simp only [restrictScalars_apply, LieRinehartRing.lie_smul_eq_mul, hterm, sub_eq_add_neg,
         Finset.sum_add_distrib, Finset.sum_neg_distrib, ← Finset.mul_sum]; ring
     rw [hlie, restrictScalars_curryLeft_smul R ω a x,
-      lieModule_d_smul_apply a ((ω.curryLeft x).restrictScalars R) w, ← restrictScalars_curryLeft]
+      lieModule_d_smul_apply a ((ω.curryLeft x).restrictScalars R) w, curryLeft_restrictScalars]
     simp only [restrictScalars_apply, smul_eq_mul, mul_sub]; abel
 
 /-- The Chevalley–Eilenberg differential on `A`-multilinear alternating cochains of `(R, A, L)`. -/
 def d (n : ℕ) : (L [⋀^Fin n]→ₗ[A] A) →ₗ[R] L [⋀^Fin (n + 1)]→ₗ[A] A where
-  toFun ω := ofCurryLeftSMul (LieModule.Cohomology.d R L A n (ω.restrictScalars R))
+  toFun ω := ofCurryLeftSMul A (LieModule.Cohomology.d R L A n (ω.restrictScalars R))
     (curryLeft_d_restrictScalars_smul ω)
   map_add' _ _ := restrictScalars_injective R (by simp)
   map_smul' _ _ := restrictScalars_injective R (by simp)
@@ -202,13 +198,13 @@ theorem d_apply_eq_lieModule (n : ℕ) (ω : L [⋀^Fin n]→ₗ[A] A) (v : Fin 
 /-- Cartan's formula in degree zero: the interior product of `d ω` is the Lie derivative. -/
 @[simp] theorem curryLeft_d_zero (ω : L [⋀^Fin 0]→ₗ[A] A) (x : L) :
     (d R A L 0 ω).curryLeft x = lieDeriv R x ω := restrictScalars_injective R <| by
-  simpa only [restrictScalars_curryLeft, restrictScalars_d, restrictScalars_lieDeriv] using
+  simpa only [← curryLeft_restrictScalars, restrictScalars_d, restrictScalars_lieDeriv] using
     LieModule.Cohomology.curryLeft_d_zero (ω.restrictScalars R) x
 /-- **Cartan's magic formula** for Lie–Rinehart cochains: `ι_x (d ω) = L_x ω - d (ι_x ω)`. -/
 @[simp] theorem curryLeft_d_succ {n : ℕ} (ω : L [⋀^Fin (n + 1)]→ₗ[A] A) (x : L) :
     (d R A L (n + 1) ω).curryLeft x = lieDeriv R x ω - d R A L n (ω.curryLeft x) :=
   restrictScalars_injective R <| by
-    simpa only [restrictScalars_curryLeft, restrictScalars_d, restrictScalars_sub,
+    simpa only [← curryLeft_restrictScalars, restrictScalars_d, restrictScalars_sub,
       restrictScalars_lieDeriv] using LieModule.Cohomology.curryLeft_d_succ (ω.restrictScalars R) x
 /-- The differential of a `0`-cochain evaluates to the anchor action on its value `ω ![]`. -/
 @[simp] theorem d_zero_apply (ω : L [⋀^Fin 0]→ₗ[A] A) (v : Fin 1 → L) :

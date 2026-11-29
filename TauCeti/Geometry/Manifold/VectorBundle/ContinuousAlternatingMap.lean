@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.ContinuousAlternatingMap
+public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import TauCeti.Analysis.Calculus.ContDiff.ContinuousAlternatingMap
-public import TauCeti.Topology.Algebra.Module.Alternating.Curry
+public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.ContinuousLinearMap
+import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import TauCeti.Geometry.Manifold.ContMDiff.ContinuousAlternatingMap
 import TauCeti.Topology.VectorBundle.ContinuousAlternatingMap
+import TauCeti.Topology.VectorBundle.Hom
 
 /-!
 # Smooth bundles of continuous alternating maps
@@ -25,11 +28,14 @@ remove the characteristic-zero assumption.
 
 A family of alternating maps of two vectors whose values are given by a `C^n` section of the
 bundle of bilinear maps is itself a `C^n` section of the alternating-map bundle
-(`TauCeti.contMDiffAt_continuousAlternatingMap_bundle_of_bilinear`), and inserting a `C^n` section
-of the domain bundle into a `C^n` alternating section preserves regularity
-(`ContMDiffWithinAt.curryLeftTopological_section`, `ContMDiffAt.curryLeftTopological_section`,
-`ContMDiffOn.curryLeftTopological_section`, `ContMDiff.curryLeftTopological_section`). This lets a
-two-form or contraction be built without repeating a coordinate computation.
+(`TauCeti.contMDiffAt_continuousAlternatingMap_bundle_of_bilinear`). This lets a two-form be
+built from a smooth bilinear tensor field without repeating a coordinate computation.
+
+Given a `C^n` fibrewise bilinear pairing of target bundles, the fibrewise paired wedge of two `C^n`
+alternating-bundle sections on an arbitrary source vector bundle is again `C^n`
+(`ContMDiffWithinAt.pairedWedge_bundle`, `ContMDiffOn.pairedWedge_bundle`,
+`ContMDiffAt.pairedWedge_bundle`), computed in coordinates by
+`ContinuousAlternatingMap.inCoordinates_pairedWedge`.
 
 The coordinate-change proof follows Floris van Doorn's smooth Hom-bundle construction
 in `Mathlib.Geometry.Manifold.VectorBundle.Hom`, using the topological alternating-map
@@ -46,7 +52,7 @@ public section
 noncomputable section
 
 open Bundle Set Pretrivialization
-open scoped Manifold Bundle ContDiff
+open scoped Manifold Bundle ContDiff Topology
 
 namespace TauCeti
 
@@ -200,66 +206,108 @@ theorem contMDiffAt_continuousAlternatingMap_bundle_of_bilinear
 
 end Bilinear
 
-section CurryRegularity
+section PairedWedge
 
-open Filter
-open scoped Topology
+variable {E H M F₀ F₁ F₂ F₃ : Type*}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  [TopologicalSpace M] [ChartedSpace H M] {I : ModelWithCorners ℝ E H}
+  [NormedAddCommGroup F₀] [NormedSpace ℝ F₀]
+  [NormedAddCommGroup F₁] [NormedSpace ℝ F₁]
+  [NormedAddCommGroup F₂] [NormedSpace ℝ F₂]
+  [NormedAddCommGroup F₃] [NormedSpace ℝ F₃]
+  {V₀ V₁ V₂ V₃ : M → Type*}
+  [∀ x, AddCommGroup (V₀ x)] [∀ x, Module ℝ (V₀ x)] [∀ x, TopologicalSpace (V₀ x)]
+  [∀ x, AddCommGroup (V₁ x)] [∀ x, Module ℝ (V₁ x)] [∀ x, TopologicalSpace (V₁ x)]
+  [∀ x, AddCommGroup (V₂ x)] [∀ x, Module ℝ (V₂ x)] [∀ x, TopologicalSpace (V₂ x)]
+  [∀ x, AddCommGroup (V₃ x)] [∀ x, Module ℝ (V₃ x)] [∀ x, TopologicalSpace (V₃ x)]
+  [TopologicalSpace (TotalSpace F₀ V₀)] [FiberBundle F₀ V₀] [VectorBundle ℝ F₀ V₀]
+  [TopologicalSpace (TotalSpace F₁ V₁)] [FiberBundle F₁ V₁] [VectorBundle ℝ F₁ V₁]
+  [TopologicalSpace (TotalSpace F₂ V₂)] [FiberBundle F₂ V₂] [VectorBundle ℝ F₂ V₂]
+  [TopologicalSpace (TotalSpace F₃ V₃)] [FiberBundle F₃ V₃] [VectorBundle ℝ F₃ V₃]
+  [∀ x, IsTopologicalAddGroup (V₃ x)] [∀ x, ContinuousSMul ℝ (V₃ x)]
+  {k l : ℕ} {n : WithTop ℕ∞} {s : Set M} {x : M}
 
-variable [∀ x, IsTopologicalAddGroup (E₂ x)] [∀ x, ContinuousSMul 𝕜 (E₂ x)]
-  {k : ℕ} {u : Set B} {x : B}
+section Regularity
 
-/-- Inserting a `C^n` section of `E₁` into a `C^n` alternating section preserves regularity within
-a set at a point. -/
-theorem _root_.ContMDiffWithinAt.curryLeftTopological_section
-    {s : ∀ y, E₁ y} {φ : ∀ y, E₁ y [⋀^Fin (k + 1)]→L[𝕜] E₂ y} (hs : CMDiffAt[u] n (T% s) x)
-    (hφ : ContMDiffWithinAt IB (IB.prod 𝓘(𝕜, F₁ [⋀^Fin (k + 1)]→L[𝕜] F₂)) n
-      (fun y ↦ TotalSpace.mk' (F₁ [⋀^Fin (k + 1)]→L[𝕜] F₂) y (φ y)) u x) :
-    ContMDiffWithinAt IB (IB.prod 𝓘(𝕜, F₁ [⋀^Fin k]→L[𝕜] F₂)) n (fun y ↦
-      TotalSpace.mk' (F₁ [⋀^Fin k]→L[𝕜] F₂) y ((φ y).curryLeftTopological (s y))) u x := by
-  rw [contMDiffWithinAt_section_iff] at hs
-  rw [contMDiffWithinAt_continuousAlternatingMap_bundle] at hφ ⊢; refine ⟨hφ.1, ?_⟩
-  let L := (ContinuousAlternatingMap.curryLeftLI (𝕜 := 𝕜) (E := F₁) (F := F₂)
-    (n := k)).toContinuousLinearMap
-  have hL := (L.contDiff.comp_contMDiffWithinAt hφ.2).clm_apply hs
-  have heq : (fun y ↦ ContinuousAlternatingMap.inCoordinates F₁ F₂ x y x y
-      ((φ y).curryLeftTopological (s y))) =ᶠ[𝓝 x] fun y ↦
-      L (ContinuousAlternatingMap.inCoordinates F₁ F₂ x y x y (φ y))
-        ((trivializationAt F₁ E₁ x ⟨y, s y⟩).2) := by
-    filter_upwards [(trivializationAt F₁ E₁ x).open_baseSet.mem_nhds
-      (FiberBundle.mem_baseSet_trivializationAt F₁ E₁ x)] with y hy using
-      TauCeti.inCoordinates_curryLeftTopological (s y) (φ y) hy
-  exact hL.congr_of_eventuallyEq (heq.filter_mono nhdsWithin_le_nhds) heq.eq_of_nhds
+variable [∀ x, IsTopologicalAddGroup (V₁ x)] [∀ x, ContinuousSMul ℝ (V₁ x)]
+  [∀ x, IsTopologicalAddGroup (V₂ x)] [∀ x, ContinuousSMul ℝ (V₂ x)]
 
-/-- Inserting a `C^n` section of `E₁` into a `C^n` alternating section preserves regularity at a
-point. -/
-theorem _root_.ContMDiffAt.curryLeftTopological_section
-    {s : ∀ y, E₁ y} {φ : ∀ y, E₁ y [⋀^Fin (k + 1)]→L[𝕜] E₂ y} (hs : CMDiffAt n (T% s) x)
-    (hφ : ContMDiffAt IB (IB.prod 𝓘(𝕜, F₁ [⋀^Fin (k + 1)]→L[𝕜] F₂)) n
-      (fun y ↦ TotalSpace.mk' (F₁ [⋀^Fin (k + 1)]→L[𝕜] F₂) y (φ y)) x) :
-    ContMDiffAt IB (IB.prod 𝓘(𝕜, F₁ [⋀^Fin k]→L[𝕜] F₂)) n (fun y ↦ TotalSpace.mk'
-      (F₁ [⋀^Fin k]→L[𝕜] F₂) y ((φ y).curryLeftTopological (s y))) x :=
-  ContMDiffWithinAt.curryLeftTopological_section hs hφ
+/-- A `C^n` bundle pairing takes two `C^n` alternating-bundle sections on an arbitrary source
+bundle to a `C^n` section within an arbitrary set. -/
+theorem _root_.ContMDiffWithinAt.pairedWedge_bundle
+    {μ : (y : M) → V₁ y →L[ℝ] V₂ y →L[ℝ] V₃ y}
+    (hμ : ∀ y, Continuous (Function.uncurry fun a b ↦ μ y a b))
+    (hpair : ContMDiffWithinAt I (I.prod 𝓘(ℝ, F₁ →L[ℝ] F₂ →L[ℝ] F₃)) n
+      (fun y ↦ TotalSpace.mk' (F₁ →L[ℝ] F₂ →L[ℝ] F₃) y (μ y)) s x)
+    {φ : ∀ y : M, V₀ y [⋀^Fin k]→L[ℝ] V₁ y}
+    {ψ : ∀ y : M, V₀ y [⋀^Fin l]→L[ℝ] V₂ y}
+    (hφ : ContMDiffWithinAt I (I.prod 𝓘(ℝ, F₀ [⋀^Fin k]→L[ℝ] F₁)) n
+      (fun y ↦ TotalSpace.mk' (F₀ [⋀^Fin k]→L[ℝ] F₁) y (φ y)) s x)
+    (hψ : ContMDiffWithinAt I (I.prod 𝓘(ℝ, F₀ [⋀^Fin l]→L[ℝ] F₂)) n
+      (fun y ↦ TotalSpace.mk' (F₀ [⋀^Fin l]→L[ℝ] F₂) y (ψ y)) s x) :
+    ContMDiffWithinAt I (I.prod 𝓘(ℝ, F₀ [⋀^Fin (k + l)]→L[ℝ] F₃)) n
+      (fun y ↦ TotalSpace.mk' (F₀ [⋀^Fin (k + l)]→L[ℝ] F₃) y
+        (ContinuousAlternatingMap.pairedWedge (μ y) (hμ y) (φ y) (ψ y))) s x := by
+  rw [contMDiffWithinAt_hom_bundle] at hpair
+  rw [contMDiffWithinAt_continuousAlternatingMap_bundle] at hφ hψ ⊢
+  refine ⟨hφ.1, ?_⟩
+  have h := (((ContinuousAlternatingMap.pairedWedgeCLM
+    (E := F₀) (k := k) (l := l)).contDiff.comp_contMDiffWithinAt hpair.2).clm_apply
+      hφ.2).clm_apply hψ.2
+  have heq : (fun y ↦ ContinuousAlternatingMap.inCoordinates F₀ F₃ x y x y
+      (ContinuousAlternatingMap.pairedWedge (μ y) (hμ y) (φ y) (ψ y))) =ᶠ[𝓝 x]
+      (fun y ↦ ContinuousAlternatingMap.pairedWedgeCLM
+        (ContinuousLinearMap.inCoordinates F₁ V₁ (F₂ →L[ℝ] F₃)
+          (fun z ↦ V₂ z →L[ℝ] V₃ z) x y x y (μ y))
+        (ContinuousAlternatingMap.inCoordinates F₀ F₁ x y x y (φ y))
+        (ContinuousAlternatingMap.inCoordinates F₀ F₂ x y x y (ψ y))) := by
+    filter_upwards [(trivializationAt F₁ V₁ x).open_baseSet.mem_nhds
+        (FiberBundle.mem_baseSet_trivializationAt F₁ V₁ x),
+      (trivializationAt F₂ V₂ x).open_baseSet.mem_nhds
+        (FiberBundle.mem_baseSet_trivializationAt F₂ V₂ x),
+      (trivializationAt F₃ V₃ x).open_baseSet.mem_nhds
+        (FiberBundle.mem_baseSet_trivializationAt F₃ V₃ x)] with y h₁ h₂ h₃
+    exact ContinuousAlternatingMap.inCoordinates_pairedWedge μ hμ φ ψ x y h₁ h₂ h₃
+  exact h.congr_of_eventuallyEq (heq.filter_mono nhdsWithin_le_nhds) heq.eq_of_nhds
 
-/-- Inserting a `C^n` section of `E₁` into a `C^n` alternating section preserves regularity on a
-set. -/
-theorem _root_.ContMDiffOn.curryLeftTopological_section
-    {s : ∀ y, E₁ y} {φ : ∀ y, E₁ y [⋀^Fin (k + 1)]→L[𝕜] E₂ y} (hs : CMDiff[u] n (T% s))
-    (hφ : ContMDiffOn IB (IB.prod 𝓘(𝕜, F₁ [⋀^Fin (k + 1)]→L[𝕜] F₂)) n
-      (fun y ↦ TotalSpace.mk' (F₁ [⋀^Fin (k + 1)]→L[𝕜] F₂) y (φ y)) u) :
-    ContMDiffOn IB (IB.prod 𝓘(𝕜, F₁ [⋀^Fin k]→L[𝕜] F₂)) n (fun y ↦ TotalSpace.mk'
-      (F₁ [⋀^Fin k]→L[𝕜] F₂) y ((φ y).curryLeftTopological (s y))) u :=
-  fun y hy ↦ (hs y hy).curryLeftTopological_section (hφ y hy)
+/-- A `C^n` bundle pairing takes `C^n` alternating-bundle sections on an arbitrary source bundle
+to a `C^n` section on a set. -/
+theorem _root_.ContMDiffOn.pairedWedge_bundle
+    {μ : (y : M) → V₁ y →L[ℝ] V₂ y →L[ℝ] V₃ y}
+    (hμ : ∀ y, Continuous (Function.uncurry fun a b ↦ μ y a b))
+    (hpair : ContMDiffOn I (I.prod 𝓘(ℝ, F₁ →L[ℝ] F₂ →L[ℝ] F₃)) n
+      (fun y ↦ TotalSpace.mk' (F₁ →L[ℝ] F₂ →L[ℝ] F₃) y (μ y)) s)
+    {φ : ∀ y : M, V₀ y [⋀^Fin k]→L[ℝ] V₁ y}
+    {ψ : ∀ y : M, V₀ y [⋀^Fin l]→L[ℝ] V₂ y}
+    (hφ : ContMDiffOn I (I.prod 𝓘(ℝ, F₀ [⋀^Fin k]→L[ℝ] F₁)) n
+      (fun y ↦ TotalSpace.mk' (F₀ [⋀^Fin k]→L[ℝ] F₁) y (φ y)) s)
+    (hψ : ContMDiffOn I (I.prod 𝓘(ℝ, F₀ [⋀^Fin l]→L[ℝ] F₂)) n
+      (fun y ↦ TotalSpace.mk' (F₀ [⋀^Fin l]→L[ℝ] F₂) y (ψ y)) s) :
+    ContMDiffOn I (I.prod 𝓘(ℝ, F₀ [⋀^Fin (k + l)]→L[ℝ] F₃)) n
+      (fun y ↦ TotalSpace.mk' (F₀ [⋀^Fin (k + l)]→L[ℝ] F₃) y
+        (ContinuousAlternatingMap.pairedWedge (μ y) (hμ y) (φ y) (ψ y))) s :=
+  fun y hy ↦ ContMDiffWithinAt.pairedWedge_bundle hμ (hpair y hy) (hφ y hy) (hψ y hy)
 
-/-- Inserting a `C^n` section of `E₁` into a `C^n` alternating section preserves global
-regularity. -/
-theorem _root_.ContMDiff.curryLeftTopological_section
-    {s : ∀ y, E₁ y} {φ : ∀ y, E₁ y [⋀^Fin (k + 1)]→L[𝕜] E₂ y} (hs : CMDiff n (T% s))
-    (hφ : ContMDiff IB (IB.prod 𝓘(𝕜, F₁ [⋀^Fin (k + 1)]→L[𝕜] F₂)) n
-      (fun y ↦ TotalSpace.mk' (F₁ [⋀^Fin (k + 1)]→L[𝕜] F₂) y (φ y))) :
-    ContMDiff IB (IB.prod 𝓘(𝕜, F₁ [⋀^Fin k]→L[𝕜] F₂)) n (fun y ↦ TotalSpace.mk'
-      (F₁ [⋀^Fin k]→L[𝕜] F₂) y ((φ y).curryLeftTopological (s y))) :=
-  fun y ↦ (hs y).curryLeftTopological_section (hφ y)
+/-- Pointwise regularity of a fibrewise paired wedge on an arbitrary source bundle follows from
+regularity of both sections and the pairing. -/
+theorem _root_.ContMDiffAt.pairedWedge_bundle
+    {μ : (y : M) → V₁ y →L[ℝ] V₂ y →L[ℝ] V₃ y}
+    (hμ : ∀ y, Continuous (Function.uncurry fun a b ↦ μ y a b))
+    (hpair : ContMDiffAt I (I.prod 𝓘(ℝ, F₁ →L[ℝ] F₂ →L[ℝ] F₃)) n
+      (fun y ↦ TotalSpace.mk' (F₁ →L[ℝ] F₂ →L[ℝ] F₃) y (μ y)) x)
+    {φ : ∀ y : M, V₀ y [⋀^Fin k]→L[ℝ] V₁ y}
+    {ψ : ∀ y : M, V₀ y [⋀^Fin l]→L[ℝ] V₂ y}
+    (hφ : ContMDiffAt I (I.prod 𝓘(ℝ, F₀ [⋀^Fin k]→L[ℝ] F₁)) n
+      (fun y ↦ TotalSpace.mk' (F₀ [⋀^Fin k]→L[ℝ] F₁) y (φ y)) x)
+    (hψ : ContMDiffAt I (I.prod 𝓘(ℝ, F₀ [⋀^Fin l]→L[ℝ] F₂)) n
+      (fun y ↦ TotalSpace.mk' (F₀ [⋀^Fin l]→L[ℝ] F₂) y (ψ y)) x) :
+    ContMDiffAt I (I.prod 𝓘(ℝ, F₀ [⋀^Fin (k + l)]→L[ℝ] F₃)) n
+      (fun y ↦ TotalSpace.mk' (F₀ [⋀^Fin (k + l)]→L[ℝ] F₃) y
+        (ContinuousAlternatingMap.pairedWedge (μ y) (hμ y) (φ y) (ψ y))) x :=
+  ContMDiffWithinAt.pairedWedge_bundle hμ hpair hφ hψ
 
-end CurryRegularity
+end Regularity
+
+end PairedWedge
 
 end TauCeti
