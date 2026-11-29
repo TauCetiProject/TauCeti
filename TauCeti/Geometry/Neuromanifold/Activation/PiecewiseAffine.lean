@@ -17,9 +17,9 @@ closed orthant.
 
 public section
 
-namespace TauCeti
+namespace TauCeti.Neuromanifold
 
-open Set Neuromanifold
+open Set
 
 /-- On a finite coordinate space the ReLU layer is piecewise affine. Its cells are the
 closed orthants, with one choice of sign for each coordinate. -/
@@ -46,4 +46,4 @@ theorem isPiecewiseAffineOn_reluActivation {ι : Type*} [Finite ι] (p : PUnit)
     · simp [test, coord, hJ] at hi
       simp [piece, hJ, max_eq_left hi]
 
-end TauCeti
+end TauCeti.Neuromanifold

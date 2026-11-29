@@ -33,6 +33,12 @@ def denseContinuousAffineMap (p : Matrix ο ι R × (ο → R)) : (ι → R) →
     denseContinuousAffineMap p x = dense p x := by
   simp [denseContinuousAffineMap]
 
+/-- A real dense layer is piecewise affine on any subset of its input space. -/
+theorem isPiecewiseAffineOn_dense (p : Matrix ο ι ℝ × (ο → ℝ)) (s : Set (ι → ℝ)) :
+    IsPiecewiseAffineOn (dense p) s :=
+  (isPiecewiseAffineOn_continuousAffineMap (denseContinuousAffineMap p) s).congr
+    fun x _ => (denseContinuousAffineMap_apply p x).symm
+
 /-- Every prefix of a real MLP with piecewise-affine coordinatewise hidden activations is
 piecewise affine on the whole input space. The output uses the identity activation. -/
 theorem MLPSpec.isPiecewiseAffineOn_evalPrefix {L : ℕ} (A : MLPSpec ℝ L) (θ : A.Parameters)
@@ -48,9 +54,7 @@ theorem MLPSpec.isPiecewiseAffineOn_evalPrefix {L : ℕ} (A : MLPSpec ℝ L) (θ
     rw [ContinuousAffineMap.coe_id] at hid
     exact hid.congr fun x _ => A.evalPrefix_zero θ x
   | succ i ih =>
-    have hdense : IsPiecewiseAffineOn (dense (θ i)) univ :=
-      (isPiecewiseAffineOn_continuousAffineMap (denseContinuousAffineMap (θ i)) univ).congr
-        fun x _ => (denseContinuousAffineMap_apply _ x).symm
+    have hdense := isPiecewiseAffineOn_dense (θ i) univ
     have hact : IsPiecewiseAffineOn
         (Neuromanifold.activation (ι := Fin (A.width i.succ)) (A.layerActivation i) ()) univ := by
       by_cases hi : i.val + 1 < L
@@ -62,5 +66,16 @@ theorem MLPSpec.isPiecewiseAffineOn_evalPrefix {L : ℕ} (A : MLPSpec ℝ L) (θ
             (ContinuousAffineMap.id ℝ (Fin (A.width i.succ) → ℝ)) univ
     exact (hact.comp (hdense.comp ih (mapsTo_univ _ _)) (mapsTo_univ _ _)).congr
       fun x _ => A.evalPrefix_succ_eq_activation_dense θ x i
+
+/-- A real MLP with piecewise-affine coordinatewise hidden activations has a piecewise-affine
+realization on the whole input space. -/
+theorem MLPSpec.isPiecewiseAffineOn_realize {L : ℕ} (A : MLPSpec ℝ L) (θ : A.Parameters)
+    (hactivation : ∀ (i : Fin L) (hi : i.val + 1 < L),
+      IsPiecewiseAffineOn
+        (Neuromanifold.activation (ι := Fin (A.width i.succ))
+          (A.activation ⟨i.val, by omega⟩) ()) univ) :
+    IsPiecewiseAffineOn (A.realize θ) univ :=
+  (A.isPiecewiseAffineOn_evalPrefix θ hactivation (Fin.last L)).congr
+    fun x _ => A.realize_def θ x
 
 end TauCeti.Neuromanifold
