@@ -5,15 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Connected.ComponentGroup.Exact
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.ComponentGroup.Conjugation
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Centralizer.Center
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Centralizer.Conjugation
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Centralizer.Map
-
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.Tangent
-import TauCeti.Algebra.Group.Subgroup.Ker
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.ComponentGroup.Conjugation
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Centralizer.Conjugation
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Centralizer.Map.Basic
 
 /-!
 # Component groups of centralizers of Lie algebra elements
@@ -27,12 +22,9 @@ homomorphism `A(x) →* π₀(G)` from the inclusion `C_G(x) ⊆ G`. Actions and
 `C_G(x)(k)` trivial on `C_G(x)°(k)` descend to `A(x)` via the closed-subgroup API in
 `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.ComponentGroup.Action`.
 
-Scheme-theoretic containment of central subgroups (including `Z(G)`) and the kernel of
-`BialgHom.centralizerMap` are developed over an arbitrary field in
-`TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Centralizer.Map` and
-`TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Centralizer.Center`. This file develops the
-component-group API over an algebraically closed field `k` (with isogeny specializations in
-`TauCeti.Algebra.AlgebraicGroup.Isogeny.Centralizer.ComponentGroup`):
+Exactness and injectivity criteria for `centralizerComponentGroupMap` live in
+`TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Centralizer.ComponentGroup.Exact` (with
+isogeny specializations in `TauCeti.Algebra.AlgebraicGroup.Isogeny.Centralizer.ComponentGroup`).
 
 * **Transport and trivial cases**:
   - `MulEquiv.cast` transports centralizer component groups across equalities of Lie algebra
@@ -45,7 +37,7 @@ component-group API over an algebraically closed field `k` (with isogeny special
     composition (`centralizerComponentGroupConjugationEquiv_trans`), inverse
     (`centralizerComponentGroupConjugationEquiv_symm`), and inner self-conjugation for
     `g ∈ C_G(x)(k)` (`centralizerComponentGroupConjugationEquiv_self_eq_conj`).
-* **Homomorphisms and exact sequences**:
+* **Homomorphisms and surjectivity**:
   - `TauCeti.centralizerComponentGroupMap`: a homomorphism `φ : G' → G` (with coordinate arrow
     `f : H ⟶ K`) induces `A_G'(x) →* A_G(dφ x)`, functorial in `f`
     (`centralizerComponentGroupMap_id`, `centralizerComponentGroupMap_comp`), natural under
@@ -58,18 +50,6 @@ component-group API over an algebraically closed field `k` (with isogeny special
     is injective and `C_G'(x)` is the scheme-theoretic inverse image of `C_G(dφ x)`, in
     particular when `toBialgHom f` and `dualCotangentMap (toBialgHom f)` are both injective:
     `centralizerComponentGroupMap_surjective_of_injective_coordinateMap_of_injective_differential`.
-  - Exactness at `A_K(x)` (`TauCeti.mulExact_centralizerComponentGroupMap_of_faithfullyFlat`,
-    `TauCeti.mulExact_centralizerComponentGroupMap_of_faithfullyFlat_of_le`, and their
-    specializations): whenever `centralizerMap` is faithfully flat (in particular when
-    `toBialgHom f` is faithfully flat with injective differential), the sequence
-    `π₀(ker f ∩ C_K(x)) → A_K(x) → A_H(df(x))` is exact at `A_K(x)`, with `ker f ∩ C_K(x)` cut
-    out by `CommHopfAlgCat.kernelHopfIdeal f.hom ⊔ centralizerHopfIdeal K x`, and injectivity is
-    characterized by `(ker f ∩ C_K(x))(k) ⊆ C_K(x)°(k)`
-    (`injective_centralizerComponentGroupMap_iff_of_faithfullyFlat`); when moreover
-    `centralizerHopfIdeal K x ≤ kernelHopfIdeal f.hom` (in particular when `ker f` is central),
-    this specializes to `π₀(ker f) → A_K(x) → A_H(df(x))` and characterizes injectivity by
-    `(ker f)(k) ⊆ C_K(x)°(k)` (`injective_centralizerComponentGroupMap_iff_of_faithfullyFlat_of_le`
-    and its central-kernel specialization).
 
 ## References
 
@@ -102,9 +82,8 @@ theorem cast_centralizerComponentGroup_rationalComponentMap
       (CommAlgCat.of k k)) :
     _root_.cast (congrArg (fun z ↦ (centralizerHopfIdeal H z).ComponentGroup) hxy)
         ((centralizerHopfIdeal H x).rationalComponentMap g) =
-      (centralizerHopfIdeal H y).rationalComponentMap ⟨g.val, hxy ▸ g.property⟩ := by
-  subst hxy
-  rfl
+      (centralizerHopfIdeal H y).rationalComponentMap ⟨g.val, hxy ▸ g.property⟩ :=
+  HopfIdeal.cast_rationalComponentMap (congrArg (centralizerHopfIdeal H) hxy) g
 
 /-- The centralizer component group of `0` is canonically isomorphic to `π₀(G)`. -/
 noncomputable def centralizerComponentGroupZeroEquiv (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
@@ -207,18 +186,10 @@ theorem centralizerComponentGroupConjugationEquiv_symm
           (by
             rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one]
             exact one_apply_eq_self x)) := by
-  ext C
-  obtain ⟨c, rfl⟩ := (centralizerHopfIdeal H
-    (Comodule.basePointsRepresentation (H := H) _ g x)).rationalComponentMap_surjective C
-  rw [MulEquiv.symm_apply_eq, MulEquiv.trans_apply,
-    centralizerComponentGroupConjugationEquiv_rationalComponentMap,
-    MulEquiv.cast_apply,
-    cast_centralizerComponentGroup_rationalComponentMap H (by
-      rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one]
-      exact one_apply_eq_self x),
-    centralizerComponentGroupConjugationEquiv_rationalComponentMap]
-  refine congrArg _ (Subtype.ext ?_)
-  simp only [inv_inv, mul_assoc, mul_inv_cancel_left, mul_inv_cancel, mul_one]
+  rw [MulEquiv.cast_comp (M := fun I : HopfIdeal k H ↦ I.ComponentGroup)
+    (fun z ↦ centralizerHopfIdeal H z)]
+  exact (HopfIdeal.componentGroupConjugationEquiv_symm _ _ g _).trans
+    (HopfIdeal.componentGroupConjugationEquiv_trans_cast _ _ _ g⁻¹ _ _).symm
 
 /-- Self-conjugation by a rational point `g ∈ C_G(x)(k)` acts on `A(x)` by inner conjugation by
 `[g] ∈ A(x)`. -/
@@ -250,6 +221,15 @@ noncomputable def centralizerComponentGroupMap (f : H ⟶ K)
     (centralizerHopfIdeal K x).ComponentGroup →*
       (centralizerHopfIdeal H (dualCotangentMap (toBialgHom f) x)).ComponentGroup :=
   HopfIdeal.componentGroupMap _ _ f ((toBialgHom f).map_centralizerHopfIdeal_le x)
+
+/-- `centralizerComponentGroupMap` is `HopfIdeal.componentGroupMap` on the centralizer Hopf
+ideals. -/
+lemma centralizerComponentGroupMap_eq_componentGroupMap (f : H ⟶ K)
+    (x : Module.Dual k (Bialgebra.CotangentSpace k K)) :
+    centralizerComponentGroupMap f x =
+      HopfIdeal.componentGroupMap (centralizerHopfIdeal H (dualCotangentMap (toBialgHom f) x))
+        (centralizerHopfIdeal K x) f ((toBialgHom f).map_centralizerHopfIdeal_le x) := by
+  rw [centralizerComponentGroupMap]
 
 /-- On rational points, the induced map of centralizer component groups sends the component of
 `c` to the component of `φ(c)`. -/
@@ -368,149 +348,6 @@ theorem centralizerComponentGroupMap_surjective_of_injective_coordinateMap_of_in
     Function.Surjective (centralizerComponentGroupMap f x) :=
   centralizerComponentGroupMap_surjective f hf x
     ((toBialgHom f).map_centralizerHopfIdeal_eq_of_injective hinj x)
-
-private theorem mulExact_centralizerComponentGroupMap_of_kernelIso (f : H ⟶ K)
-    (x : Module.Dual k (Bialgebra.CotangentSpace k K))
-    (hf : ((toBialgHom f).centralizerMap x).toAlgHom.toRingHom.FaithfullyFlat)
-    {I : HopfIdeal k K} (hle : centralizerHopfIdeal K x ≤ I)
-    (iso : CommHopfAlgCat.quotient K.obj I ≅
-      CommHopfAlgCat.quotient
-        (CommHopfAlgCat.quotient K.obj (centralizerHopfIdeal K x))
-        (CommHopfAlgCat.kernelHopfIdeal (ofHom ((toBialgHom f).centralizerMap x)).hom))
-    (hcomp : CommHopfAlgCat.quotientMapOfLe K.obj hle ≫ iso.hom =
-      CommHopfAlgCat.mkQuotient
-        (CommHopfAlgCat.quotient K.obj (centralizerHopfIdeal K x))
-        (CommHopfAlgCat.kernelHopfIdeal (ofHom ((toBialgHom f).centralizerMap x)).hom)) :
-    Function.MulExact
-      (mapComponentGroup (quotientMapOfLe K hle))
-      (centralizerComponentGroupMap f x) := by
-  let c : quotient H (centralizerHopfIdeal H (dualCotangentMap (toBialgHom f) x)) ⟶
-      quotient K (centralizerHopfIdeal K x) :=
-    ofHom ((toBialgHom f).centralizerMap x)
-  have hex : Function.MulExact
-      (mapComponentGroup (mkQuotient (quotient K (centralizerHopfIdeal K x))
-        (CommHopfAlgCat.kernelHopfIdeal c.hom)))
-      (centralizerComponentGroupMap f x) := by
-    rw [centralizerComponentGroupMap_eq_mapComponentGroup]
-    exact mulExact_mapComponentGroup_kernel c hf
-  let _ := instGroupConnectedComponents
-    (quotient (quotient K (centralizerHopfIdeal K x)) (CommHopfAlgCat.kernelHopfIdeal c.hom))
-  exact mulExact_mapComponentGroup_of_comp_iso_hom _ _
-    (ObjectProperty.isoMk _ iso) (ObjectProperty.hom_ext _ hcomp)
-    (centralizerComponentGroupMap f x) hex
-
-/-- Whenever the restricted coordinate map `BialgHom.centralizerMap` is faithfully flat, the
-sequence `π₀(ker f ∩ C_K(x)) → A_K(x) → A_H(df(x))` is exact at `A_K(x)`, where `ker f ∩ C_K(x)`
-is cut out by `CommHopfAlgCat.kernelHopfIdeal f.hom ⊔ centralizerHopfIdeal K x`. -/
-theorem mulExact_centralizerComponentGroupMap_of_faithfullyFlat (f : H ⟶ K)
-    (x : Module.Dual k (Bialgebra.CotangentSpace k K))
-    (hf : ((toBialgHom f).centralizerMap x).toAlgHom.toRingHom.FaithfullyFlat) :
-    Function.MulExact
-      (mapComponentGroup (quotientMapOfLe K
-        (le_sup_right : centralizerHopfIdeal K x ≤
-          CommHopfAlgCat.kernelHopfIdeal f.hom ⊔ centralizerHopfIdeal K x)))
-      (centralizerComponentGroupMap f x) :=
-  mulExact_centralizerComponentGroupMap_of_kernelIso f x hf le_sup_right
-    (f.hom.kernelCentralizerMapIso x)
-    (f.hom.quotientMapOfLe_comp_kernelCentralizerMapIso_hom x)
-
-/-- For a faithfully flat homomorphism `f` with injective differential, the sequence
-`π₀(ker f ∩ C_K(x)) → A_K(x) → A_H(df(x))` is exact at `A_K(x)`. -/
-theorem mulExact_centralizerComponentGroupMap_of_faithfullyFlat_of_injective_differential
-    (f : H ⟶ K) (hf : (toBialgHom f).toAlgHom.toRingHom.FaithfullyFlat)
-    (hinj : Function.Injective (dualCotangentMap (toBialgHom f)))
-    (x : Module.Dual k (Bialgebra.CotangentSpace k K)) :
-    Function.MulExact
-      (mapComponentGroup (quotientMapOfLe K
-        (le_sup_right : centralizerHopfIdeal K x ≤
-          CommHopfAlgCat.kernelHopfIdeal f.hom ⊔ centralizerHopfIdeal K x)))
-      (centralizerComponentGroupMap f x) :=
-  mulExact_centralizerComponentGroupMap_of_faithfullyFlat f x
-    ((toBialgHom f).faithfullyFlat_centralizerMap_of_injective_differential hf hinj x)
-
-/-- Whenever `BialgHom.centralizerMap` is faithfully flat and `ker(f) ⊆ C_K(x)`, the sequence
-`π₀(ker f) → A_K(x) → A_H(df(x))` is exact at `A_K(x)`. -/
-theorem mulExact_centralizerComponentGroupMap_of_faithfullyFlat_of_le (f : H ⟶ K)
-    (x : Module.Dual k (Bialgebra.CotangentSpace k K))
-    (hf : ((toBialgHom f).centralizerMap x).toAlgHom.toRingHom.FaithfullyFlat)
-    (hle : centralizerHopfIdeal K x ≤ CommHopfAlgCat.kernelHopfIdeal f.hom) :
-    Function.MulExact
-      (mapComponentGroup (quotientMapOfLe K hle))
-      (centralizerComponentGroupMap f x) :=
-  mulExact_centralizerComponentGroupMap_of_kernelIso f x hf hle
-    (f.hom.kernelCentralizerMapIsoOfLe x hle)
-    (f.hom.quotientMapOfLe_comp_kernelCentralizerMapIsoOfLe_hom x hle)
-
-/-- **Central-kernel exact sequence on centralizer component groups.** For a faithfully flat
-homomorphism `f` with injective differential and central kernel, the natural sequence
-`π₀(ker f) → A_K(x) → A_H(df(x))` is exact at `A_K(x)`. -/
-theorem
-    mulExact_centralizerComponentGroupMap_of_faithfullyFlat_of_injective_differential_of_isCentral
-    (f : H ⟶ K) (hf : (toBialgHom f).toAlgHom.toRingHom.FaithfullyFlat)
-    (hinj : Function.Injective (dualCotangentMap (toBialgHom f)))
-    (hcent : (CommHopfAlgCat.kernelHopfIdeal f.hom).IsCentral)
-    (x : Module.Dual k (Bialgebra.CotangentSpace k K)) :
-    Function.MulExact
-      (mapComponentGroup (quotientMapOfLe K (centralizerHopfIdeal_le_of_isCentral hcent x)))
-      (centralizerComponentGroupMap f x) :=
-  mulExact_centralizerComponentGroupMap_of_faithfullyFlat_of_le f x
-    ((toBialgHom f).faithfullyFlat_centralizerMap_of_injective_differential hf hinj x)
-    (centralizerHopfIdeal_le_of_isCentral hcent x)
-
-/-- Whenever `BialgHom.centralizerMap` is faithfully flat, `A_K(x) → A_H(df(x))` is injective
-if and only if every rational point of `ker f ∩ C_K(x)` lies in `C_K(x)°(k)`. -/
-theorem injective_centralizerComponentGroupMap_iff_of_faithfullyFlat (f : H ⟶ K)
-    (x : Module.Dual k (Bialgebra.CotangentSpace k K))
-    (hf : ((toBialgHom f).centralizerMap x).toAlgHom.toRingHom.FaithfullyFlat) :
-    Function.Injective (centralizerComponentGroupMap f x) ↔
-      CommHopfAlgCat.quotientPointsSubgroup K.obj
-          (CommHopfAlgCat.kernelHopfIdeal f.hom ⊔ centralizerHopfIdeal K x)
-          (CommAlgCat.of k k) ≤
-        CommHopfAlgCat.quotientPointsSubgroup K.obj (centralizerHopfIdeal K x).identityComponent
-          (CommAlgCat.of k k) := by
-  have hex := mulExact_centralizerComponentGroupMap_of_faithfullyFlat f x hf
-  rw [← MonoidHom.ker_eq_bot_iff, hex.monoidHom_ker_eq,
-    ← MonoidHom.range_comp_of_surjective _ _
-      (CommHopfAlgCat.kernelHopfIdeal f.hom ⊔
-        centralizerHopfIdeal K x).rationalComponentMap_surjective,
-    MonoidHom.range_eq_bot_iff, MonoidHom.ext_iff]
-  simp only [MonoidHom.comp_apply, MonoidHom.one_apply, IsConcreteLE.le_iff]
-  exact (forall_congr' fun g ↦ by
-    rw [mapComponentGroup_quotientMapOfLe_rationalComponentMap,
-      (centralizerHopfIdeal K x).rationalComponentMap_eq_one_iff]).trans Subtype.forall
-
-/-- Whenever `BialgHom.centralizerMap` is faithfully flat and `ker(f) ⊆ C_K(x)`,
-`A_K(x) → A_H(df(x))` is injective if and only if every rational point of `ker f` lies in
-`C_K(x)°(k)`. -/
-theorem injective_centralizerComponentGroupMap_iff_of_faithfullyFlat_of_le (f : H ⟶ K)
-    (x : Module.Dual k (Bialgebra.CotangentSpace k K))
-    (hf : ((toBialgHom f).centralizerMap x).toAlgHom.toRingHom.FaithfullyFlat)
-    (hle : centralizerHopfIdeal K x ≤ CommHopfAlgCat.kernelHopfIdeal f.hom) :
-    Function.Injective (centralizerComponentGroupMap f x) ↔
-      CommHopfAlgCat.quotientPointsSubgroup K.obj (CommHopfAlgCat.kernelHopfIdeal f.hom)
-          (CommAlgCat.of k k) ≤
-        CommHopfAlgCat.quotientPointsSubgroup K.obj (centralizerHopfIdeal K x).identityComponent
-          (CommAlgCat.of k k) := by
-  rw [injective_centralizerComponentGroupMap_iff_of_faithfullyFlat f x hf,
-    sup_eq_left.mpr hle]
-
-/-- For a faithfully flat homomorphism with injective differential and central kernel,
-`A_K(x) → A_H(df(x))` is injective if and only if every rational point of `ker f` lies in
-`C_K(x)°(k)`. -/
-theorem
-injective_centralizerComponentGroupMap_iff_of_faithfullyFlat_of_injective_differential_of_isCentral
-    (f : H ⟶ K) (hf : (toBialgHom f).toAlgHom.toRingHom.FaithfullyFlat)
-    (hinj : Function.Injective (dualCotangentMap (toBialgHom f)))
-    (hcent : (CommHopfAlgCat.kernelHopfIdeal f.hom).IsCentral)
-    (x : Module.Dual k (Bialgebra.CotangentSpace k K)) :
-    Function.Injective (centralizerComponentGroupMap f x) ↔
-      CommHopfAlgCat.quotientPointsSubgroup K.obj (CommHopfAlgCat.kernelHopfIdeal f.hom)
-          (CommAlgCat.of k k) ≤
-        CommHopfAlgCat.quotientPointsSubgroup K.obj (centralizerHopfIdeal K x).identityComponent
-          (CommAlgCat.of k k) :=
-  injective_centralizerComponentGroupMap_iff_of_faithfullyFlat_of_le f x
-    ((toBialgHom f).faithfullyFlat_centralizerMap_of_injective_differential hf hinj x)
-    (centralizerHopfIdeal_le_of_isCentral hcent x)
 
 end Map
 

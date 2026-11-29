@@ -17,13 +17,14 @@ Let `G = Spec H` be an affine group over a field `k` with finite-dimensional cot
 closed subgroup scheme of `G` acts trivially in the adjoint representation and therefore lies
 scheme-theoretically inside `C_G(x)` for every Lie algebra element `x ∈ 𝔤`. In Hopf coordinates,
 `centralizerHopfIdeal H x ≤ I` for every central Hopf ideal `I`, and in particular
-`centralizerHopfIdeal H x ≤ CommHopfAlgCat.centerDefiningIdeal H`.
+`centralizerHopfIdeal H x ≤ TauCeti.CommHopfAlgCat.centerDefiningIdeal H`.
 
-Consequently, when a homomorphism `f : H ⟶ K` has central kernel, the scheme-theoretic kernel of
-the induced centralizer morphism `C_K(x) → C_H(df(x))` is canonically isomorphic to `ker(f)`
+Consequently, when both `H` and `K` have finite-dimensional cotangent spaces and a homomorphism
+`f : H ⟶ K` has central kernel, the scheme-theoretic kernel of the induced centralizer morphism
+`C_K(x) → C_H(df(x))` is canonically isomorphic to `ker(f)`
 (see `CommHopfAlgCat.Hom.kernelCentralizerMapIso` and
 `CommHopfAlgCat.Hom.kernelCentralizerMapIsoOfLe` in
-`TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Centralizer.Map`).
+`TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Centralizer.Map.Kernel`).
 
 ## Main declarations
 

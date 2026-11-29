@@ -8,14 +8,12 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.Nilpotent.Defs
-public import Mathlib.RingTheory.RingHomProperties
 public import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.CommHopfAlgCat
 public import TauCeti.Algebra.Bialgebra.Quotient
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Basic
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Map
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import TauCeti.RingTheory.RingHom.Quotient
 
 /-!
 # Hopf-ideal quotients of commutative Hopf algebras
@@ -57,9 +55,9 @@ The same quotient of a finite-type commutative Hopf algebra is again an object o
   quotient-to-quotient surjectivity.
 * `CommHopfAlgCat.quotientMap`, `TauCeti.FiniteTypeCommHopfAlgCat.quotientMap`: the morphism
   `H ⧸ I ⟶ K ⧸ J` induced by a morphism `f : H ⟶ K` with `I.map f ≤ J`.
-* `TauCeti.CommHopfAlgCat.quotientMap_toRingHom_eq` and
-  `TauCeti.CommHopfAlgCat.quotientMap_property`: base-change comparison and descent of
-  ring-homomorphism properties for `quotientMap` when `I.map f.hom = J`.
+* `CommHopfAlgCat.quotientMap_toRingHom_eq`: ring-homomorphism comparison for `quotientMap`
+  when `I.map f.hom = J` (base-change descent lives in
+  `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.BaseChange`).
 * `CommHopfAlgCat.kerOfSurjective_quotientMapOfLe`: over a commutative ring, the
   Hopf ideal `J/I` is the surjective kernel of the induced quotient map.
 * `CommHopfAlgCat.ker_quotientMapOfLe`: over a field, the Hopf ideal `J/I` is the
@@ -834,17 +832,6 @@ theorem quotientMap_toRingHom_eq (I : HopfIdeal R H) (J : HopfIdeal R K) (f : H 
     AlgHom.coe_toRingHom, BialgHom.coe_toAlgHom]
   exact quotientMap_mk I J f h a
 
-/-- Properties stable under base change and respecting isomorphisms pass from `f` to
-`quotientMap I J f h` whenever `I.map f.hom = J`. -/
-theorem quotientMap_property
-    {P : ∀ {A B : Type v} [CommRing A] [CommRing B], (A →+* B) → Prop}
-    (hP : RingHom.IsStableUnderBaseChange P) (hiso : RingHom.RespectsIso P)
-    (I : HopfIdeal R H) (J : HopfIdeal R K) (f : H ⟶ K) {h : I.map f.hom ≤ J}
-    (hideal : I.map f.hom = J) (hf : P f.hom.toAlgHom.toRingHom) :
-    P (quotientMap I J f h).hom.toAlgHom.toRingHom := by
-  rw [quotientMap_toRingHom_eq I J f hideal]
-  exact hiso.left _ _ (hP.quotientMap f.hom.toAlgHom.toRingHom I.toIdeal hf)
-
 end CommHopfAlgCat
 
 namespace TauCeti.HopfIdeal
@@ -898,6 +885,13 @@ lemma forget₂_commHopfAlgCat_map_mkQuotient (H : FiniteTypeCommHopfAlgCat.{u, 
     (forget₂ (FiniteTypeCommHopfAlgCat.{u, v} R) (_root_.CommHopfAlgCat.{v} R)).map
       (mkQuotient H I) = CommHopfAlgCat.mkQuotient H.obj I :=
   rfl
+
+/-- The finite-type quotient morphism has underlying bialgebra morphism `mkBialgHom`. -/
+lemma toBialgHom_mkQuotient (H : FiniteTypeCommHopfAlgCat.{u, v} R)
+    (I : HopfIdeal R H) :
+    toBialgHom (mkQuotient H I) = Bialgebra.Quotient.mkBialgHom I.toIdeal := by
+  rw [toBialgHom, ← forget₂_commHopfAlgCat_map, forget₂_commHopfAlgCat_map_mkQuotient,
+    CommHopfAlgCat.hom_mkQuotient]
 
 /-- Morphisms out of a finite-type Hopf-algebra quotient are determined by their composites
 with the quotient morphism. -/
@@ -1090,6 +1084,19 @@ lemma mkQuotient_comp_quotientMap (I : HopfIdeal R H) (J : HopfIdeal R K) (f : H
   apply (forget₂ (FiniteTypeCommHopfAlgCat.{u, v} R)
     (_root_.CommHopfAlgCat.{v} R)).map_injective
   exact CommHopfAlgCat.mkQuotient_comp_quotientMap I J f.hom h
+
+/-- The underlying `CommHopfAlgCat` morphism of `FiniteTypeCommHopfAlgCat.quotientMap`. -/
+lemma hom_quotientMap (I : HopfIdeal R H) (J : HopfIdeal R K) (f : H ⟶ K)
+    (h : I.map (toBialgHom f) ≤ J) :
+    (quotientMap I J f h).hom = CommHopfAlgCat.quotientMap I J f.hom h := by
+  apply CommHopfAlgCat.mkQuotient_hom_ext
+  have h1 := (forget₂ (FiniteTypeCommHopfAlgCat.{u, v} R)
+    (_root_.CommHopfAlgCat.{v} R)).congr_map
+    (FiniteTypeCommHopfAlgCat.mkQuotient_comp_quotientMap I J f h)
+  rw [Functor.map_comp, Functor.map_comp, forget₂_commHopfAlgCat_map_mkQuotient,
+    forget₂_commHopfAlgCat_map_mkQuotient, forget₂_commHopfAlgCat_map,
+    forget₂_commHopfAlgCat_map] at h1
+  rwa [CommHopfAlgCat.mkQuotient_comp_quotientMap]
 
 /-- Along the identity morphism, the finite-type induced quotient morphism is the
 quotient-to-quotient morphism of the inclusion `I ≤ J`. -/

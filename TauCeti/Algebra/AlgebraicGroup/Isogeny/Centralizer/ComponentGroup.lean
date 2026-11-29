@@ -7,15 +7,16 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Central
 public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Centralizer.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Centralizer.ComponentGroup
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Centralizer.ComponentGroup.Exact
 
 /-!
 # Centralizer component groups under isogenies
 
 Over an algebraically closed field `k`, this file specializes the centralizer component-group
 surjectivity, exactness, and injectivity results from
-`TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Centralizer.ComponentGroup` to isogenies and
-central isogenies (without assuming smoothness in
+`TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Centralizer.ComponentGroup.Basic` and
+`TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Centralizer.ComponentGroup.Exact` to isogenies
+and central isogenies (without assuming smoothness in
 `centralizerComponentGroupMap_surjective_of_etaleKernel`). For the underlying scheme-level isogeny
 comparison over arbitrary fields, see `TauCeti.Algebra.AlgebraicGroup.Isogeny.Centralizer.Basic`.
 

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Connected.ComponentGroup.Functor
-import Mathlib.Algebra.Group.Action.Hom
 import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.GroupTheory.GroupAction.Hom
@@ -200,6 +199,18 @@ theorem componentGroupActionHom_rationalComponentMap (X : Type*)
     componentGroupActionHom H X htriv (rationalComponentMap H g) x = g • x := by
   rw [componentGroupActionHom, descComponentGroupHom_rationalComponentMap,
     MulAction.toPermHom_apply, MulAction.toPerm_apply]
+
+/-- Precomposing the descended permutation representation with the rational component map recovers
+`MulAction.toPermHom`. -/
+@[simp]
+theorem componentGroupActionHom_comp_rationalComponentMap (X : Type*)
+    [MulAction (HopfAlgebra.points (R := k) (H := H) (CommAlgCat.of k k)) X]
+    (htriv : ∀ g ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj
+        (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)) (CommAlgCat.of k k),
+      ∀ x : X, g • x = x) :
+    (componentGroupActionHom H X htriv).comp (rationalComponentMap H) =
+      MulAction.toPermHom _ X :=
+  descComponentGroupHom_comp_rationalComponentMap H (MulAction.toPermHom _ X) _
 
 /-- The descended `MulAction` of `π₀(G)` on `X`. -/
 @[instance_reducible]

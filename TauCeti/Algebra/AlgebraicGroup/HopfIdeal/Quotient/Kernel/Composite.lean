@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import Mathlib.RingTheory.RingHom.FinitePresentation
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.BaseChange
 
 /-!
 # Kernels of composite affine group morphisms

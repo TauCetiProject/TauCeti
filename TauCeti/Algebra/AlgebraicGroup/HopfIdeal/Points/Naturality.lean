@@ -275,6 +275,37 @@ lemma quotientPointsSubgroupIso_inv_apply (H : _root_.CommHopfAlgCat.{v} R)
       liftQuotientPoint H I A g ((mem_quotientPointsSubgroup_iff H I A g).mp g.property) := by
   exact liftQuotientPointHom_apply H I A g
 
+/-- Pulling back a quotient point along `quotientMap` agrees with pulling back the restricted
+ambient point along `mapDomainQuotientPointsSubgroup` under `quotientPointsSubgroupIso`. -/
+theorem mapDomainQuotientPointsSubgroup_comp_quotientPointsSubgroupIso_hom
+    {H K : _root_.CommHopfAlgCat.{v} R} {I : HopfIdeal R H} {J : HopfIdeal R K}
+    (φ : H ⟶ K) (hIJ : I.map φ.hom ≤ J) (A : CommAlgCat.{w} R) :
+    (φ.mapDomainQuotientPointsSubgroup hIJ A).comp
+        (quotientPointsSubgroupIso K J A).hom.hom =
+      (quotientPointsSubgroupIso H I A).hom.hom.comp
+        (BialgHom.mapDomain (A := A) (quotientMap I J φ hIJ).hom) := by
+  refine MonoidHom.ext fun p ↦ Subtype.ext ?_
+  rw [MonoidHom.comp_apply, MonoidHom.comp_apply,
+    CommHopfAlgCat.Hom.coe_mapDomainQuotientPointsSubgroup_apply]
+  have hK : ((quotientPointsSubgroupIso K J A).hom.hom p :
+      HopfAlgebra.points (R := R) (H := K) A) = quotientPointsHom K J A p :=
+    congrArg Subtype.val (quotientPointsSubgroupIso_hom_apply K J A p)
+  have hH : ((quotientPointsSubgroupIso H I A).hom.hom
+        (BialgHom.mapDomain (A := A) (quotientMap I J φ hIJ).hom p) :
+      HopfAlgebra.points (R := R) (H := H) A) =
+      quotientPointsHom H I A (BialgHom.mapDomain (A := A) (quotientMap I J φ hIJ).hom p) :=
+    congrArg Subtype.val (quotientPointsSubgroupIso_hom_apply H I A _)
+  rw [hK, hH, quotientPointsHom_apply, quotientPointsHom_apply, BialgHom.mapDomain_apply,
+    BialgHom.mapDomain_apply]
+  apply WithConv.ofConv_injective
+  ext a
+  simp only [AlgHom.comp_apply, BialgHom.coe_toAlgHom]
+  have hmk : (quotientMap I J φ hIJ).hom ((mkQuotient H I).hom a) =
+      (mkQuotient K J).hom (φ.hom a) := by
+    rw [← _root_.CommHopfAlgCat.comp_apply, mkQuotient_comp_quotientMap,
+      _root_.CommHopfAlgCat.comp_apply]
+  rw [hmk]
+
 private lemma quotientPointsSubgroupFunctor_map_quotientPointsHom_aux
     (H : _root_.CommHopfAlgCat.{v} R) (I : HopfIdeal R H) {A B : CommAlgCat.{w} R}
     (χ : A ⟶ B) (f : HopfAlgebra.points (R := R) (H := quotient H I) A) :
