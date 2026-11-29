@@ -20,8 +20,9 @@ tower `{B_r(pq) | r ≥ r₀}` has a least upper bound `B_∞(pq)` in `Subobject
 (`HasLimitPageAt`), we have `B_∞(pq) ≤ Z_∞(pq)` and define the **limit page**
 `E_∞(pq) = cokernel (Subobject.ofLE B_∞(pq) Z_∞(pq))` (`limitPage`, `limitPagePresentation`).
 
-* Existence at stabilising positions (`hasLimitPageAt_of_stabilisesAt`, `limitPageIsoPageX`),
-  at zero entries (`hasLimitPageAt_of_isZero_page_X`), and globally under
+* Existence at stabilising positions (`hasLimitPageAt_of_stabilisesAt`, whose result can be
+  installed as a local instance before applying the comparison `limitPageIsoPageX`), at zero
+  entries (`hasLimitPageAt_of_isZero_page_X`), and globally under
   `[HasCountableProducts C] [HasCountableCoproducts C]`
   (`hasLimitPageAt_of_hasCountableProducts_of_hasCountableCoproducts`).
 * Functoriality (`Hom.limitPageMap`, `limitPageFunctor`, `limitPageIsoOfIso`), rebasing invariance

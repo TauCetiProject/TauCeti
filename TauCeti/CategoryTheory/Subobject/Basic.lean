@@ -10,8 +10,8 @@ public import Mathlib.CategoryTheory.Subobject.Basic
 /-!
 # Additional basic lemmas for `Subobject.map` and `Subobject.exists`
 
-Congruence, `ofLE`-factorisation (`ofLE_self_comp`), and identity lemmas for `Subobject.map` and
-`Subobject.exists`.
+Congruence, `ofLE`-factorisation (`map_arrow_eq_map_ofLE`), composition with a self-inclusion
+(`ofLE_self_comp`), and identity lemmas for `Subobject.map` and `Subobject.exists`.
 -/
 
 public section
