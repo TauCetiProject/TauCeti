@@ -20,6 +20,8 @@ Rewriting Kummer's carry condition (`Nat.factorization_choose`) at digit `i` as
   with `n % p ^ i < k % p ^ i`.
 * `Nat.factorization_choose_pow_le_choose_pow_mul`: for `¬ p ∣ u` and `p ^ r * u ≤ n`,
   `(n.choose (p ^ r)).factorization p ≤ (n.choose (p ^ r * u)).factorization p`.
+* `Nat.log_add_sub_log_le_factorization_choose`: for `k ≤ m`, `(m + k).choose k` has `p`-adic
+  valuation at least `log p (m + k) - log p m`.
 * `Nat.not_dvd_choose_pow_factorization` and `Nat.dvd_choose_of_lt_pow_factorization`: divisibility
   of `n.choose i` by `p` at and below `p ^ (n.factorization p)`.
 
@@ -104,5 +106,21 @@ theorem dvd_choose_of_lt_pow_factorization {p n i : ℕ} (hi0 : 1 ≤ i)
     have := factorization_le_factorization_choose_add (p := p) hle (by omega)
     exact hp.dvd_iff_one_le_factorization (choose_pos hle).ne' |>.mpr (by omega)
   · simp [factorization_eq_zero_of_not_prime _ hp] at hilt; omega
+
+/-- For `k ≤ m` and a prime `p`, every power `p ^ i` with `m < p ^ i ≤ m + k` is a carry when
+adding `k` and `m` in base `p`, so `(m + k).choose k` has `p`-adic valuation at least
+`log p (m + k) - log p m`. -/
+theorem log_add_sub_log_le_factorization_choose {p m k : ℕ} (hp : p.Prime) (hk : k ≤ m) :
+    p.log (m + k) - p.log m ≤ ((m + k).choose k).factorization p := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · obtain rfl : k = 0 := by omega
+    simp
+  rw [factorization_choose' hp (lt_succ_self _), ← card_Ioc]
+  refine Finset.card_le_card fun i hi ↦ ?_
+  obtain ⟨hlo, hhi⟩ := Finset.mem_Ioc.mp hi
+  have hm' := (log_lt_iff_lt_pow hp.one_lt hm).mp hlo
+  have hpow := pow_le_of_le_log (y := m + k) (by omega) hhi
+  exact Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr ⟨by omega, by omega⟩,
+    by rwa [mod_eq_of_lt (hk.trans_lt hm'), mod_eq_of_lt hm', add_comm]⟩
 
 end Nat
