@@ -39,8 +39,9 @@ theorem isFinitelyGeneratedFunctor_of_simple {F : Cᵒᵖ ⥤ AddCommGrpCat.{v}}
     apply id_ne_zero F
     ext Z z
     simpa using h Z.unop z
-  let p : preadditiveYoneda.obj Y ⟶ F := preadditiveYonedaEquiv.symm x
-  have hp : Epi p := epi_of_ne_zero_to_simple (preadditiveYonedaEquiv.symm.map_ne_zero_iff.mpr hx)
+  let p : preadditiveYoneda.obj Y ⟶ F := preadditiveYonedaHomEquiv.symm x
+  have hp : Epi p :=
+    epi_of_ne_zero_to_simple (preadditiveYonedaHomEquiv.symm.map_ne_zero_iff.mpr hx)
   exact (isFinitelyGeneratedFunctor_preadditiveYoneda_obj Y).of_epi p
 
 variable [HasFiniteBiproducts C] [IsKrullSchmidt C]
