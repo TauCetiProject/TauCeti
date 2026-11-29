@@ -33,29 +33,17 @@ variable {R A B : Type*} [CommSemiring R] [Ring A] [Ring B] [Algebra R A] [Algeb
 private theorem singleObj_homEquiv_comp {X Y Z : LinearTensor R (SingleObj A) (SingleObj B)}
     (f : X ⟶ Y) (g : Y ⟶ Z) :
     homEquiv X Z (f ≫ g) = (homEquiv Y Z g : A ⊗[R] B) * homEquiv X Y f := by
-  have h : ((compₗ X Y Z).compl₁₂ (homEquiv X Y).symm.toLinearMap
-      (homEquiv Y Z).symm.toLinearMap).compr₂ (homEquiv X Z).toLinearMap =
-      (LinearMap.mul R (A ⊗[R] B)).flip := by
-    clear f g
-    rcases X with ⟨X₁, X₂⟩
-    rcases Y with ⟨Y₁, Y₂⟩
-    rcases Z with ⟨Z₁, Z₂⟩
-    apply TensorProduct.ext'
-    intro a b
-    apply TensorProduct.ext'
-    intro c d
-    dsimp only at a b c d ⊢
-    simp only [LinearMap.compr₂_apply, LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap,
-      ← comp_def, LinearMap.flip_apply]
-    rw [homEquiv_symm_tmul, homEquiv_symm_tmul, tmul_comp_tmul, homEquiv_tmul,
-      SingleObj.comp_as_mul, SingleObj.comp_as_mul, ← Algebra.TensorProduct.tmul_mul_tmul]
-    exact (LinearMap.mul_apply' (R := R) (A := A ⊗[R] B) _ _).symm
-  calc
-    _ = LinearMap.mul R (A ⊗[R] B) (homEquiv Y Z g) (homEquiv X Y f) := by
-      simpa only [LinearMap.compr₂_apply, LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap,
-        LinearEquiv.symm_apply_apply, ← comp_def, LinearMap.flip_apply] using
-        LinearMap.congr_fun (LinearMap.congr_fun h (homEquiv X Y f)) (homEquiv Y Z g)
-    _ = _ := LinearMap.mul_apply' _ _
+  rcases X with ⟨⟨⟩, ⟨⟩⟩
+  rcases Y with ⟨⟨⟩, ⟨⟩⟩
+  rcases Z with ⟨⟨⟩, ⟨⟩⟩
+  induction f using hom_induction_on with
+  | add f f' hf hf' => simp only [Preadditive.add_comp, map_add, hf, hf', mul_add]
+  | tmul a b =>
+    induction g using hom_induction_on with
+    | add g g' hg hg' => simp only [Preadditive.comp_add, map_add, hg, hg', add_mul]
+    | tmul c d =>
+      rw [tmul_comp_tmul, homEquiv_tmul, homEquiv_tmul, homEquiv_tmul, SingleObj.comp_as_mul,
+        SingleObj.comp_as_mul, Algebra.TensorProduct.tmul_mul_tmul]
 
 private theorem singleObj_homEquiv_id (X : LinearTensor R (SingleObj A) (SingleObj B)) :
     homEquiv X X (𝟙 X) = (1 : A ⊗[R] B) := by
@@ -76,6 +64,13 @@ private theorem singleObjEndMulEquiv_symm_asHom (P : LinearTensor R (SingleObj A
     ((singleObjEndMulEquiv P).symm a).asHom = (homEquiv P P).symm a :=
   rfl
 
+omit [CommSemiring R] [Ring A] [Ring B] [Algebra R A] [Algebra R B] in
+/-- Every object is the pair of the unique objects of the two factors. -/
+private theorem singleObj_eq_star (P : LinearTensor R (SingleObj A) (SingleObj B)) :
+    P = ⟨SingleObj.star A, SingleObj.star B⟩ := by
+  rcases P with ⟨X, Y⟩
+  congr
+
 variable (R A B) in
 /-- The `R`-linear equivalence between the tensor of the one-object categories of `A` and
 `B` and the one-object category of their tensor product algebra. -/
@@ -90,22 +85,19 @@ noncomputable def singleObjEquiv :
         rw [SingleObj.comp_as_mul, singleObj_homEquiv_comp] }
   inverse := SingleObj.functor
     (singleObjEndMulEquiv (R := R) ⟨SingleObj.star A, SingleObj.star B⟩).symm.toMonoidHom
-  -- Each factor's object type is Unit, so every pair is definitionally the canonical pair.
-  unitIso := NatIso.ofComponents (fun X ↦ Iso.refl X) fun f ↦ by
-    let P : LinearTensor R (SingleObj A) (SingleObj B) := ⟨SingleObj.star A, SingleObj.star B⟩
-    simp only [Iso.refl_hom, Functor.id_map, Functor.comp_map,
-      SingleObj.functor_map, MulEquiv.coe_toMonoidHom, singleObjEndMulEquiv_symm_asHom]
-    exact (Category.comp_id f).trans
-      (((homEquiv P P).symm_apply_apply f).symm.trans (Category.id_comp _).symm)
-  counitIso := NatIso.ofComponents (fun X ↦ Iso.refl X) fun f ↦ by
-    simp only [Iso.refl_hom, Functor.id_map, Functor.comp_map,
-      SingleObj.functor_map, SingleObj.functor_obj, MulEquiv.coe_toMonoidHom,
-      singleObjEndMulEquiv_symm_asHom, LinearEquiv.apply_symm_apply]
-    exact (Category.comp_id f).trans (Category.id_comp f).symm
+  unitIso := NatIso.ofComponents (fun X ↦ Iso.refl X) fun {X Y} f ↦ by
+    obtain rfl := singleObj_eq_star X
+    obtain rfl := singleObj_eq_star Y
+    simp [singleObjEndMulEquiv_symm_asHom]
+  counitIso := NatIso.ofComponents (fun X ↦ Iso.refl X) fun {X Y} f ↦ by
+    obtain rfl : X = SingleObj.star _ := Subsingleton.elim _ _
+    obtain rfl : Y = SingleObj.star _ := Subsingleton.elim _ _
+    simp [singleObjEndMulEquiv_symm_asHom]
   functor_unitIso_comp X := by
-    simp only [NatIso.ofComponents_hom_app, Iso.refl_hom]
-    exact (Category.comp_id _).trans
-      ((singleObj_homEquiv_id X).trans (SingleObj.id_as_one (A ⊗[R] B) _).symm)
+    obtain rfl := singleObj_eq_star X
+    simp only [NatIso.ofComponents_hom_app, Iso.refl_hom, Category.comp_id]
+    dsimp only [Functor.comp_obj, SingleObj.functor_obj]
+    rw [singleObj_homEquiv_id, SingleObj.id_as_one]
 
 /-- The forward comparison sends every object to the unique object of the tensor product algebra. -/
 @[simp]
@@ -115,7 +107,8 @@ theorem singleObjEquiv_functor_obj (X : LinearTensor R (SingleObj A) (SingleObj 
 /-- The inverse comparison sends the unique object to the pair of the two unique objects. -/
 @[simp]
 theorem singleObjEquiv_inverse_obj (X : SingleObj (A ⊗[R] B)) :
-    (singleObjEquiv R A B).inverse.obj X = ⟨SingleObj.star A, SingleObj.star B⟩ := (rfl)
+    (singleObjEquiv R A B).inverse.obj X = ⟨SingleObj.star A, SingleObj.star B⟩ := by
+  simp [singleObjEquiv]
 
 /-- The unit component is the identity of the pair. -/
 @[simp]
@@ -143,7 +136,8 @@ theorem singleObjEquiv_functor_map {X Y : LinearTensor R (SingleObj A) (SingleOb
 
 /-- The inverse comparison views an element of the tensor product as a morphism of the pair. -/
 theorem singleObjEquiv_inverse_map {X Y : SingleObj (A ⊗[R] B)} (f : X ⟶ Y) :
-    (singleObjEquiv R A B).inverse.map f = (homEquiv _ _).symm f := (rfl)
+    (singleObjEquiv R A B).inverse.map f = (homEquiv _ _).symm f := by
+  simp [singleObjEquiv, singleObjEndMulEquiv_symm_asHom]
 
 /-- The forward comparison sends a pure tensor of morphisms to the pure tensor in the algebra. -/
 @[simp]
