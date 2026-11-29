@@ -177,7 +177,8 @@ theorem isRegularOfDegree_kneserGraph [Fintype α] (hk : 0 < k)
 /-- `KG(α, 1)` is isomorphic to the complete graph on `α`, by `{a} ↦ a`. -/
 noncomputable def kneserGraphOneIso (α : Type*) : kneserGraph α 1 ≃g completeGraph α :=
   RelIso.symm
-    -- `Set.powersetCard α 1` is by definition the vertex type `{s : Finset α | s.card = 1}`.
+    -- `Set.powersetCard α 1` is by definition the vertex type `{s : Finset α | s.card = 1}`,
+    -- and `Set.powersetCard.ofSingleton a` is by definition the vertex `{a}`.
     { toEquiv := Set.powersetCard.ofSingleton
       map_rel_iff' {a b} := by
         rw [kneserGraph_adj, completeGraph_eq_top, top_adj]
@@ -221,9 +222,9 @@ def kneserGraphOfEmbedding (f : α ↪ β) {𝓕 : Set (Finset α)} {𝓖 : Set 
     (h : ∀ A ∈ 𝓕, A.map f ∈ 𝓖) : kneserGraphOf 𝓕 ↪g kneserGraphOf 𝓖 where
   toEmbedding := (mapEmbedding f).toEmbedding.subtypeMap fun A hA => h A hA
   map_rel_iff' {A B} := by
-    rw [kneserGraphOf_adj, kneserGraphOf_adj]
-    exact and_congr (not_congr (Subtype.ext_iff.trans (map_inj.trans Subtype.ext_iff.symm)))
-      (disjoint_map f)
+    rw [kneserGraphOf_adj, kneserGraphOf_adj, ne_eq, ne_eq, EmbeddingLike.apply_eq_iff_eq]
+    -- The vertex `subtypeMap _ _ A` has the value `mapEmbedding f A = A.map f` by definition.
+    exact and_congr_right' (disjoint_map f)
 
 /-- The embedding `f.kneserGraphOfEmbedding h` sends `A` to `A.map f`. -/
 @[simp]
