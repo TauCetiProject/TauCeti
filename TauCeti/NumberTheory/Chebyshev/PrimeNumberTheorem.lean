@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Asymptotics.Defs
 public import TauCeti.NumberTheory.Chebyshev.ResidueClass
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.PrimeNumberTheorem
 
@@ -19,8 +20,8 @@ in terms of the fixed-character prime number theorem.
 
 public section
 
-open Finset
-open scoped ArithmeticFunction.vonMangoldt
+open Asymptotics Filter Finset Real
+open scoped ArithmeticFunction.vonMangoldt Nat
 
 namespace Chebyshev
 
@@ -78,5 +79,22 @@ theorem exists_abs_psiAP_sub_div_totient_le_div_log_pow (q k : ℕ) :
       exact ((norm_mul _ _).le.trans
         (mul_le_of_le_one_left (norm_nonneg _) (χ.norm_le_one _))).trans (hC χ x hx)
     _ = _ := by rw [← Finset.sum_div, ← Finset.sum_mul]; ring
+
+/-- The prime number theorem in a fixed reduced residue class has error
+`O(x / (log x) ^ p)` for every real exponent `p`. -/
+theorem isBigO_psiAP_sub_div_totient_div_log_rpow {q : ℕ} {a : ZMod q} (ha : IsUnit a) (p : ℝ) :
+    (fun x ↦ psiAP q a x - x / q.totient) =O[atTop] fun x ↦ x / log x ^ p := by
+  obtain ⟨C, hC, h⟩ := exists_abs_psiAP_sub_div_totient_le_div_log_pow q ⌈p⌉₊
+  refine IsBigO.of_bound C ?_
+  filter_upwards [eventually_ge_atTop (max 3 (exp 1))] with x hx
+  have hx₃ : 3 ≤ x := (le_max_left _ _).trans hx
+  have hx₀ : 0 ≤ x := by linarith
+  have hl : 1 ≤ log x := log_exp 1 ▸ log_le_log (exp_pos 1) ((le_max_right _ _).trans hx)
+  rw [Real.norm_eq_abs, Real.norm_of_nonneg (div_nonneg hx₀ (rpow_nonneg (by linarith) p))]
+  refine (h a ha x hx₃).trans ?_
+  rw [mul_div_assoc, ← rpow_natCast]
+  exact mul_le_mul_of_nonneg_left
+    (div_le_div_of_nonneg_left hx₀ (rpow_pos_of_pos (by linarith) p)
+      (rpow_le_rpow_of_exponent_le hl (Nat.le_ceil p))) hC.le
 
 end Chebyshev
