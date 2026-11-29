@@ -114,6 +114,17 @@ theorem indicatorConstLp_eq_zero_iff {s : Set α} {hs : MeasurableSet s} {hμs :
   · simp only [hc, or_false, ← indicatorConstLp_empty (p := p) (μ := μ) (c := c),
       indicatorConstLp_inj hs hμs .empty (by simp) hc, ae_eq_empty]
 
+open scoped symmDiff in
+/-- The extended distance between two constant indicator classes with the same constant `c` is
+`‖c‖ μ(s ∆ t)^(1/p)`, provided the symmetric difference is not null. At `p = ∞` the exponent is
+`0` and the distance is `‖c‖`. -/
+theorem edist_indicatorConstLp_eq_mul_rpow (hp : p ≠ 0) {s t : Set α} {hs : MeasurableSet s}
+    {hμs : μ s ≠ ∞} {ht : MeasurableSet t} {hμt : μ t ≠ ∞} (c : E) (hst : μ (s ∆ t) ≠ 0) :
+    edist (indicatorConstLp p hs hμs c) (indicatorConstLp p ht hμt c) =
+      ‖c‖ₑ * μ (s ∆ t) ^ (1 / p.toReal) := by
+  rw [edist_indicatorConstLp_eq_eNorm, Lp.eNorm_def, eLpNorm_congr_ae indicatorConstLp_coeFn,
+    eLpNorm_indicator_const' (hs.symmDiff ht).nullMeasurableSet hst hp]
+
 /-- For an exponent `0 < p < ∞`, the indicator of a set with a constant value is in `Lᵖ` if and
 only if the constant is zero or the set has finite measure. -/
 theorem memLp_indicator_const_iff {s : Set α} (hs : NullMeasurableSet s μ) (hp0 : p ≠ 0)
