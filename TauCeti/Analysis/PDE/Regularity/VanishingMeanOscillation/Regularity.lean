@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.Basic
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
+import TauCeti.Analysis.Calculus.BumpFunction.LpNorm
 import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
 import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.PDE.DirichletProblem.ContinuousDependence

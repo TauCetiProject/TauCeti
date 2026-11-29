@@ -12,13 +12,13 @@ public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import Mathlib.Analysis.Calculus.Deriv.Abs
-import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.Analysis.Normed.Group.Real
 import TauCeti.Analysis.Sobolev.Mollification.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
-import TauCeti.MeasureTheory.Function.Sign
+import TauCeti.MeasureTheory.Function.Sign.Basic
+import TauCeti.MeasureTheory.Function.Sign.LpSeminorm
 
 /-!
 # Endpoint example: mollification of `|x|` on `ℝ`

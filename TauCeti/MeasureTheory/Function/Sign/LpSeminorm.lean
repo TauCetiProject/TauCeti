@@ -1,23 +1,18 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Codex
+Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Basic.Real.Sign
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-public import TauCeti.Basic.Real.Sign
 
 /-!
-# Measure-theoretic properties of the real sign function
+# `L^∞` separation from the real sign function
 
-The real sign function is measurable, so it can be composed with measurable real-valued
-parameters even at their zeros (`TauCeti.measurable_real_sign` and `TauCeti.measurable_coe_sign`).
-Moreover, any real function continuous at `0` stays at `L^∞(B(0, r))` distance at least `1` from
-`sign` for every `r > 0` (`TauCeti.one_le_eLpNorm_top_sub_sign_of_continuousAt`).
+Any real function continuous at `0` stays at `L^∞(B(0, r))` distance at least `1` from
+`SignType.sign` for every `r > 0` (`TauCeti.one_le_eLpNorm_top_sub_sign_of_continuousAt`).
 -/
 
 public section
@@ -26,18 +21,6 @@ open Filter MeasureTheory Metric Set
 open scoped ENNReal
 
 namespace TauCeti
-
-/-- The real sign function is measurable. -/
-@[fun_prop]
-theorem measurable_real_sign : Measurable Real.sign := by
-  unfold Real.sign
-  exact Measurable.ite (by measurability) measurable_const
-    (Measurable.ite (by measurability) measurable_const measurable_const)
-
-/-- Coercing `SignType.sign` to `ℝ` is measurable. -/
-@[fun_prop]
-theorem measurable_coe_sign : Measurable fun r : ℝ => (SignType.sign r : ℝ) := by
-  simpa only [Real.coe_sign_eq_sign] using measurable_real_sign
 
 /-- Any real function continuous at `0` stays at `L^∞(B(0, r))` distance at least `1` from `sign`
 for every `r > 0`. -/

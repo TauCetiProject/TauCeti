@@ -903,6 +903,7 @@ theorem W1p.hasWeakFDerivOn (u : W1p mu Omega p) :
 omit [FiniteDimensional ℝ E] in
 /-- The `Lᵖ(Ω)` seminorm of the weak Fréchet derivative field `x ↦ innerSL ℝ (W1p.gradient u x)`
 coincides with the extended norm `‖W1p.gradient u‖ₑ`. -/
+@[simp]
 theorem W1p.eLpNorm_innerSL_gradient (u : W1p mu Omega p) :
     eLpNorm (fun x => innerSL ℝ (W1p.gradient u x)) p (mu.restrict Omega) = ‖W1p.gradient u‖ₑ := by
   rw [Lp.eNorm_def]

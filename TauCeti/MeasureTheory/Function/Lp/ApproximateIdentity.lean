@@ -11,7 +11,6 @@ public import TauCeti.MeasureTheory.Function.Lp.Translation
 
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Convolution.Basic
-import TauCeti.Analysis.Convolution.Young
 import TauCeti.MeasureTheory.Function.Lp.Holder
 import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
@@ -62,8 +61,6 @@ the set where convergence is measured.
 * `TauCeti.compLpL_normedBumpLp`: this operator commutes with postcomposition by a continuous
   linear map.
 * `TauCeti.norm_normedBumpLp_le_one`: this averaging operator is an `Lᵖ` contraction.
-* `ContDiffBump.eLpNorm_normed_convolution_le`: normalized-bump convolution does not increase
-  the `Lᵖ` seminorm for `1 ≤ p ≤ ∞`.
 * `TauCeti.tendsto_normedBumpLp`: normalized bumps whose radii shrink to zero converge strongly
   to the identity on `Lᵖ`.
 * `TauCeti.tendsto_eLpNorm_normed_convolution_sub`: the same convergence for the classical
@@ -169,27 +166,6 @@ theorem norm_normedBumpLp_le_one (hp : p ≠ ∞) (phi : ContDiffBump (0 : E)) :
     ‖normedBumpLp (F := F) hp phi mu‖ ≤ 1 := by
   exact norm_normedBumpAverageL_le_one (F := Lp F p mu) phi mu (mu.translateLp p)
     (Measure.continuous_translateLp hp)
-
-/-- Convolution with a normalized smooth bump does not increase the `Lᵖ` seminorm,
-for `1 ≤ p ≤ ∞`. -/
-theorem _root_.ContDiffBump.eLpNorm_normed_convolution_le (phi : ContDiffBump (0 : E)) {f : E → F}
-    (hf : AEStronglyMeasurable f mu) :
-    eLpNorm (phi.normed mu ⋆[lsmul ℝ ℝ, mu] f) p mu ≤ eLpNorm f p mu := by
-  have h1 : eLpNorm (phi.normed mu) 1 mu = 1 := by
-    rw [eLpNorm_one_eq_lintegral_eNorm phi.continuous_normed.aestronglyMeasurable,
-      ← ofReal_integral_norm_eq_lintegral_eNorm phi.integrable_normed]
-    simp_rw [Real.norm_of_nonneg (phi.nonneg_normed _)]
-    rw [phi.integral_normed, ENNReal.ofReal_one]
-  have hyoung := eLpNorm_convolution_le (L := lsmul ℝ ℝ) (f := phi.normed mu)
-    (phi.continuous_normed (μ := mu)).aestronglyMeasurable hf (Fact.out : 1 ≤ p)
-  have hL : ‖(lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F)‖ₑ ≤ 1 := by
-    rw [← ofReal_norm, ← ENNReal.ofReal_one]
-    exact ENNReal.ofReal_le_ofReal (opNorm_lsmul_le (𝕜 := ℝ) (E := F))
-  calc eLpNorm (phi.normed mu ⋆[lsmul ℝ ℝ, mu] f) p mu
-      ≤ ‖(lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F)‖ₑ * eLpNorm (phi.normed mu) 1 mu *
-          eLpNorm f p mu := hyoung
-    _ ≤ 1 * 1 * eLpNorm f p mu := by gcongr; exact h1.le
-    _ = eLpNorm f p mu := by rw [one_mul, one_mul]
 
 /-- **Smooth approximate identity in `Lᵖ`.** Let `phi i` be normalized smooth bumps centred at
 zero. If their outer radii tend to zero, then averaging any `f ∈ Lᵖ` against these bumps converges

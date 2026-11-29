@@ -19,6 +19,7 @@ import TauCeti.MeasureTheory.Function.Lp.Const
 import TauCeti.MeasureTheory.Function.Lp.TendstoExponentTop
 import TauCeti.MeasureTheory.Function.MemLpLoc
 import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.Convergence
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.OpenPos
 
@@ -110,13 +111,12 @@ private theorem eLpNorm_sub_setAverage_le_of_isCompact_closure (hu : HasWeakFDer
   have hv_S : Tendsto (fun n => eLpNorm (v n - u) 1 (μ.restrict S)) atTop (𝓝 0) :=
     tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hv_L1 (fun _ => zero_le)
       fun n => eLpNorm_mono_measure _ (Measure.restrict_mono hSU le_rfl)
-  have havg : Tendsto (fun n => ⨍ y in S, v n y ∂μ) atTop (𝓝 (⨍ y in S, u y ∂μ)) := by
-    simpa only [setAverage_eq] using
-      (tendsto_integral_of_L1' (μ := μ.restrict S) u
-        (.of_forall fun n =>
-          ((hv_cd n).continuous.continuousOn.integrableOn_compact hUcomp).mono_set
-            (hSU.trans subset_closure))
-        hv_S).const_smul (μ.real S)⁻¹
+  have havg : Tendsto (fun n => ⨍ y in S, v n y ∂μ) atTop (𝓝 (⨍ y in S, u y ∂μ)) :=
+    tendsto_setAverage_of_L1 u
+      (.of_forall fun n =>
+        ((hv_cd n).continuous.continuousOn.integrableOn_compact hUcomp).mono_set
+          (hSU.trans subset_closure))
+      hv_S
   exact eLpNorm_le_of_tendstoInMeasure
     (.of_forall fun n =>
       (eLpNorm_sub_setAverage_le_of_convex hUc hUb ((hv_cd n).of_le (by simp)).contDiffOn
