@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Basic
-public import TauCeti.InformationTheory.LabelEntropy.WeakConvergence
 
 /-!
 # Null-frontier atoms of itinerary labels

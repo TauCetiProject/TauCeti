@@ -14,6 +14,7 @@ import TauCeti.Dynamics.Ergodic.MeasureEntropy.WeakConvergence
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.FinitePartition
 import TauCeti.InformationTheory.PartitionEntropy.Finite
 import TauCeti.InformationTheory.LabelEntropy.Gibbs
+import TauCeti.InformationTheory.LabelEntropy.WeakConvergence
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Measure.SmallPartition
 
