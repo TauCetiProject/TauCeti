@@ -164,6 +164,9 @@ theorem exists_affineEtaleStageFamily (hc : IsLimit c) (i : I)
     exact (a₀.inv_comp_eq.mp hleft).trans
       ((Category.assoc a₀.hom (ej (some l)).hom (f l ≫ (ej none).inv)).symm.trans
         (Category.assoc (a₀.hom ≫ (ej (some l)).hom) (f l) (ej none).inv).symm)
+  -- The witnesses chosen above use the pulled-back map v and the components a₀ and b₀
+  -- of the cone comparison. Naming those components lets Iso.trans_hom expand both
+  -- composite isomorphisms in the displayed equation.
   change v ≫ (b₀ ≪≫ ej none).hom = (a₀ ≪≫ ej (some l)).hom ≫ f l
   rw [Iso.trans_hom, Iso.trans_hom, ← Category.assoc v]
   exact (ej none).eq_comp_inv.mp hright
