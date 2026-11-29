@@ -5,16 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Instances.Shrink
 public import TauCeti.Topology.FiberBundle.Transfer
 
 /-!
-# Universe change for fibre bundles (`ULift` and `Shrink`)
+# Universe lifting for fibre bundles (`ULift`)
 
-Specializes `TauCeti.totalSpaceInduced`, `TauCeti.totalSpaceHomeomorphOfHomeomorph`, and
-`FiberBundle.ofHomeomorph` to `ULift` and `Shrink` on the fibres of a fibre bundle:
-`instTopologicalSpaceTotalSpaceULift`, `uliftTotalSpaceHomeomorph`, `instFiberBundleULift`,
-and the corresponding `Shrink` instances and total-space homeomorphism.
+Specializes `TauCeti.totalSpaceInduced`, `TauCeti.totalSpaceHomeomorphOfEquiv`, and
+`FiberBundle.ofHomeomorph` to `ULift` on the fibres of a fibre bundle:
+`instTopologicalSpaceTotalSpaceULift`, `uliftTotalSpaceHomeomorph`, and `instFiberBundleULift`.
 -/
 
 public section
@@ -30,23 +28,18 @@ instance instTopologicalSpaceTotalSpaceULift :
     TopologicalSpace (TotalSpace F (fun b ↦ ULift.{w'} (E b))) :=
   totalSpaceInduced F (fun _ ↦ Equiv.ulift)
 
-section ULiftHomeomorph
-variable [∀ b, TopologicalSpace (E b)]
-
 /-- The total space of `fun b ↦ ULift.{w'} (E b)` is homeomorphic to `TotalSpace F E` over `B`. -/
 def uliftTotalSpaceHomeomorph : TotalSpace F (fun b ↦ ULift.{w'} (E b)) ≃ₜ TotalSpace F E :=
-  totalSpaceHomeomorphOfHomeomorph F (fun _ ↦ Homeomorph.ulift)
+  totalSpaceHomeomorphOfEquiv F (fun _ ↦ Equiv.ulift)
     (isInducing_totalSpaceInduced F (fun _ ↦ Equiv.ulift))
 
 @[simp] theorem uliftTotalSpaceHomeomorph_apply (p : TotalSpace F (fun b ↦ ULift.{w'} (E b))) :
     uliftTotalSpaceHomeomorph F E p = ⟨p.proj, p.snd.down⟩ :=
-  totalSpaceHomeomorphOfHomeomorph_apply F (fun _ ↦ Homeomorph.ulift) _ p
+  totalSpaceHomeomorphOfEquiv_apply F (fun _ ↦ Equiv.ulift) _ p
 
 @[simp] theorem uliftTotalSpaceHomeomorph_symm_apply (p : TotalSpace F E) :
     (uliftTotalSpaceHomeomorph.{u, v, w, w'} F E).symm p = ⟨p.proj, ULift.up p.snd⟩ :=
-  totalSpaceHomeomorphOfHomeomorph_symm_apply F (fun _ ↦ Homeomorph.ulift) _ p
-
-end ULiftHomeomorph
+  totalSpaceHomeomorphOfEquiv_symm_apply F (fun _ ↦ Equiv.ulift) _ p
 
 section ULiftFiberBundle
 variable [TopologicalSpace B] [TopologicalSpace F] [∀ b, TopologicalSpace (E b)] [FiberBundle F E]
@@ -58,42 +51,4 @@ noncomputable instance instFiberBundleULift : FiberBundle F (fun b ↦ ULift.{w'
     (isInducing_totalSpaceInduced F (fun _ ↦ Equiv.ulift))
 end ULiftFiberBundle
 
-section Shrink
-variable [∀ b, Small.{w'} (E b)]
-
-/-- Equip the total space of `fun b ↦ Shrink.{w'} (E b)` with the topology induced by
-`(equivShrink (E b)).symm` on fibres. -/
-@[instance_reducible]
-noncomputable instance instTopologicalSpaceTotalSpaceShrink :
-    TopologicalSpace (TotalSpace F (fun b ↦ Shrink.{w'} (E b))) :=
-  totalSpaceInduced F (fun b ↦ (equivShrink (E b)).symm)
-
-section ShrinkHomeomorph
-variable [∀ b, TopologicalSpace (E b)]
-
-/-- The total space of `fun b ↦ Shrink.{w'} (E b)` is homeomorphic to `TotalSpace F E` over `B`. -/
-noncomputable def shrinkTotalSpaceHomeomorph :
-    TotalSpace F (fun b ↦ Shrink.{w'} (E b)) ≃ₜ TotalSpace F E :=
-  totalSpaceHomeomorphOfHomeomorph F (fun b ↦ (Shrink.homeomorph (E b)).symm)
-    (isInducing_totalSpaceInduced F (fun b ↦ (equivShrink (E b)).symm))
-
-@[simp] theorem shrinkTotalSpaceHomeomorph_apply (p : TotalSpace F (fun b ↦ Shrink.{w'} (E b))) :
-    shrinkTotalSpaceHomeomorph F E p = ⟨p.proj, (equivShrink (E p.proj)).symm p.snd⟩ :=
-  totalSpaceHomeomorphOfHomeomorph_apply F (fun b ↦ (Shrink.homeomorph (E b)).symm) _ p
-
-@[simp] theorem shrinkTotalSpaceHomeomorph_symm_apply (p : TotalSpace F E) :
-    (shrinkTotalSpaceHomeomorph.{u, v, w, w'} F E).symm p =
-      ⟨p.proj, equivShrink (E p.proj) p.snd⟩ :=
-  totalSpaceHomeomorphOfHomeomorph_symm_apply F (fun b ↦ (Shrink.homeomorph (E b)).symm) _ p
-
-end ShrinkHomeomorph
-
-variable [TopologicalSpace B] [TopologicalSpace F] [∀ b, TopologicalSpace (E b)] [FiberBundle F E]
-
-/-- Transport a `FiberBundle` structure to the shrunk fibre family `Shrink (E ·)`. -/
-@[instance_reducible]
-noncomputable instance instFiberBundleShrink : FiberBundle F (fun b ↦ Shrink.{w'} (E b)) :=
-  FiberBundle.ofHomeomorph F (fun b ↦ (Shrink.homeomorph (E b)).symm)
-    (isInducing_totalSpaceInduced F (fun b ↦ (equivShrink (E b)).symm))
-end Shrink
 end TauCeti

@@ -165,20 +165,14 @@ noncomputable def ofAtlasMap (g : E.toAtlas ⟶ F.toAtlas) : E ⟶ F where
 
 @[simp] theorem toAtlasMap_ofAtlasMap (g : E.toAtlas ⟶ F.toAtlas) :
     toAtlasMap E (ofAtlasMap E g) = g :=
-  FiniteRankAtlas.hom_ext fun x ↦ LinearMap.ext fun v ↦ by
-    simp only [fiberMap_toAtlasMap, fiberMap_ofAtlasMap, LinearEquiv.arrowCongrAddEquiv_apply,
-      LinearEquiv.arrowCongrAddEquiv_symm_apply, LinearMap.coe_comp, LinearEquiv.coe_coe,
-      ContinuousLinearEquiv.coe_toLinearEquiv, Function.comp_apply]
-    exact ((F.fiberContinuousLinearEquiv x).apply_symm_apply _).trans
-      (congrArg (g.fiberMap x) ((E.fiberContinuousLinearEquiv x).apply_symm_apply v))
+  FiniteRankAtlas.hom_ext fun x ↦ by
+    rw [fiberMap_toAtlasMap, fiberMap_ofAtlasMap]
+    exact AddEquiv.apply_symm_apply _ _
 
 @[simp] theorem ofAtlasMap_toAtlasMap (f : E ⟶ F) : ofAtlasMap E (toAtlasMap E f) = f :=
-  hom_ext fun x ↦ LinearMap.ext fun v ↦ by
-    simp only [fiberMap_ofAtlasMap, fiberMap_toAtlasMap, LinearEquiv.arrowCongrAddEquiv_symm_apply,
-      LinearEquiv.arrowCongrAddEquiv_apply, LinearMap.coe_comp, LinearEquiv.coe_coe,
-      ContinuousLinearEquiv.coe_toLinearEquiv, Function.comp_apply]
-    exact ((F.fiberContinuousLinearEquiv x).symm_apply_apply _).trans
-      (congrArg (f.fiberMap x) ((E.fiberContinuousLinearEquiv x).symm_apply_apply v))
+  hom_ext fun x ↦ by
+    rw [fiberMap_ofAtlasMap, fiberMap_toAtlasMap]
+    exact AddEquiv.symm_apply_apply _ _
 
 variable (𝕜 X) in
 /-- The comparison functor from genuine variable-rank bundles, with fibres in any universe, to

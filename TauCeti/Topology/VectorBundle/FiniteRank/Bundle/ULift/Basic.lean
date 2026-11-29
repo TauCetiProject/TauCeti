@@ -10,6 +10,8 @@ public import TauCeti.Topology.FiberBundle.TotalSpace
 public import TauCeti.Topology.VectorBundle.FiniteRank.Bundle.Basic
 public import TauCeti.Topology.VectorBundle.ULift
 
+import TauCeti.Topology.Algebra.Module.Equiv.Basic
+
 /-!
 # Universe lifting for variable-rank vector bundles
 
@@ -138,15 +140,6 @@ On morphisms, `(uliftFunctor 𝕜 X).map f` acts on each lifted fibre by applyin
 @[simp] theorem uliftFunctor_obj (V : FiniteRankBundle.{w} 𝕜 X) :
     (uliftFunctor.{w, w'} 𝕜 X).obj V =
       (V.ulift : FiniteRankBundle.{max w w'} 𝕜 X) := by rfl
-
-/-- On `(uliftFunctor 𝕜 X).obj V`, the preferred fibre equivalence at `x` factors through
-`ContinuousLinearEquiv.ulift`. -/
-theorem fiberContinuousLinearEquiv_uliftFunctor_obj (V : FiniteRankBundle.{w} 𝕜 X)
-    (x : X) :
-    ((uliftFunctor.{w, w'} 𝕜 X).obj V).fiberContinuousLinearEquiv x =
-      (ContinuousLinearEquiv.ulift : ULift.{w'} (V.Fiber x) ≃L[𝕜] V.Fiber x).trans
-        (V.fiberContinuousLinearEquiv x) :=
-  V.fiberContinuousLinearEquiv_ulift x
 
 variable {V W : FiniteRankBundle.{w} 𝕜 X}
 

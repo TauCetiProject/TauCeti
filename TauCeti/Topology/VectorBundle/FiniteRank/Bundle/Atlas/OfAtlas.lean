@@ -170,14 +170,6 @@ namespace FiniteRankBundle
     VectorBundle.continuousLinearEquivAt_apply, C.trivializationAt]
   exact (congrArg Prod.snd (C.localTrivAt_apply _)).trans (A.toBundleStratumEquiv_rfl_apply x v)
 
-/-- On `(toBundleFunctor 𝕜 X).obj A`, the preferred fibre equivalence at `x` is
-`Shrink.continuousLinearEquiv 𝕜 (A.Fiber x)`. -/
-theorem fiberContinuousLinearEquiv_toBundleFunctor_obj (A : FiniteRankAtlas 𝕜 X)
-    [Small.{w} 𝕜] (x : X) :
-    ((FiniteRankAtlas.toBundleFunctor.{w} 𝕜 X).obj A).fiberContinuousLinearEquiv x =
-      Shrink.continuousLinearEquiv 𝕜 (A.Fiber x) :=
-  fiberContinuousLinearEquiv_toBundle A x
-
 end FiniteRankBundle
 
 end TauCeti

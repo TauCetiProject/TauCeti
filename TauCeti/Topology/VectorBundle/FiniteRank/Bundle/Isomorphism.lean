@@ -8,8 +8,6 @@ module
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.CoordinateHom
 public import TauCeti.Topology.VectorBundle.FiniteRank.Bundle.Atlas.Basic
 
-import TauCeti.Topology.VectorBundle.FiniteRank.Bundle.Basic
-
 /-!
 # Isomorphism criterion for variable-rank vector bundles
 

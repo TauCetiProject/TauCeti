@@ -17,6 +17,9 @@ to a fibrewise homeomorphic family `E'`.
 
 * `TauCeti.totalSpaceInduced` equips `TotalSpace F E'` with the topology pulled back along any
   fibrewise map `e : ∀ b : B, E' b → E b` (`TauCeti.isInducing_totalSpaceInduced`).
+* When `e : ∀ b : B, E' b ≃ E b` is a family of fibrewise equivalences inducing the topology on
+  `TotalSpace F E'`, it upgrades to a total-space homeomorphism
+  `TauCeti.totalSpaceHomeomorphOfEquiv`.
 * When `e : ∀ b : B, E' b ≃ₜ E b` is a family of fibrewise homeomorphisms inducing the topology on
   `TotalSpace F E'`, it upgrades to a total-space homeomorphism
   `TauCeti.totalSpaceHomeomorphOfHomeomorph`, pulls back local trivializations via
@@ -55,6 +58,34 @@ theorem isInducing_totalSpaceInduced {B : Type*} (F : Type*) {E : B → Type*}
     IsInducing (fun p : TotalSpace F E' ↦ (⟨p.proj, e p.proj p.snd⟩ : TotalSpace F E)) :=
   letI := totalSpaceInduced F e; ⟨rfl⟩
 
+section Equiv
+
+variable {B : Type*} (F : Type*) {E : B → Type*} [TopologicalSpace (TotalSpace F E)]
+  {E' : B → Type*} [TopologicalSpace (TotalSpace F E')]
+
+/-- A family of fibrewise equivalences inducing the total-space topology defines a homeomorphism
+`TotalSpace F E' ≃ₜ TotalSpace F E` over `B`. -/
+def totalSpaceHomeomorphOfEquiv (e : ∀ b : B, E' b ≃ E b)
+    (h_ind : IsInducing (fun p : TotalSpace F E' ↦ (⟨p.proj, e p.proj p.snd⟩ : TotalSpace F E))) :
+    TotalSpace F E' ≃ₜ TotalSpace F E :=
+  ({ toFun := fun p ↦ ⟨p.proj, e p.proj p.snd⟩
+     invFun := fun p ↦ ⟨p.proj, (e p.proj).symm p.snd⟩
+     left_inv := fun p ↦ by cases p; simp
+     right_inv := fun p ↦ by cases p; simp } :
+    TotalSpace F E' ≃ TotalSpace F E).toHomeomorphOfIsInducing h_ind
+
+@[simp] theorem totalSpaceHomeomorphOfEquiv_apply (e : ∀ b : B, E' b ≃ E b)
+    (h_ind : IsInducing (fun p : TotalSpace F E' ↦ (⟨p.proj, e p.proj p.snd⟩ : TotalSpace F E)))
+    (p : TotalSpace F E') :
+    totalSpaceHomeomorphOfEquiv F e h_ind p = ⟨p.proj, e p.proj p.snd⟩ := (rfl)
+
+@[simp] theorem totalSpaceHomeomorphOfEquiv_symm_apply (e : ∀ b : B, E' b ≃ E b)
+    (h_ind : IsInducing (fun p : TotalSpace F E' ↦ (⟨p.proj, e p.proj p.snd⟩ : TotalSpace F E)))
+    (p : TotalSpace F E) :
+    (totalSpaceHomeomorphOfEquiv F e h_ind).symm p = ⟨p.proj, (e p.proj).symm p.snd⟩ := (rfl)
+
+end Equiv
+
 section Homeomorph
 
 variable {B : Type*} (F : Type*) {E : B → Type*} [∀ b, TopologicalSpace (E b)]
@@ -66,11 +97,7 @@ variable {B : Type*} (F : Type*) {E : B → Type*} [∀ b, TopologicalSpace (E b
 def totalSpaceHomeomorphOfHomeomorph (e : ∀ b : B, E' b ≃ₜ E b)
     (h_ind : IsInducing (fun p : TotalSpace F E' ↦ (⟨p.proj, e p.proj p.snd⟩ : TotalSpace F E))) :
     TotalSpace F E' ≃ₜ TotalSpace F E :=
-  ({ toFun := fun p ↦ ⟨p.proj, e p.proj p.snd⟩
-     invFun := fun p ↦ ⟨p.proj, (e p.proj).symm p.snd⟩
-     left_inv := fun p ↦ by cases p; simp
-     right_inv := fun p ↦ by cases p; simp } :
-    TotalSpace F E' ≃ TotalSpace F E).toHomeomorphOfIsInducing h_ind
+  totalSpaceHomeomorphOfEquiv F (fun b ↦ (e b).toEquiv) h_ind
 
 @[simp] theorem totalSpaceHomeomorphOfHomeomorph_apply (e : ∀ b : B, E' b ≃ₜ E b)
     (h_ind : IsInducing (fun p : TotalSpace F E' ↦ (⟨p.proj, e p.proj p.snd⟩ : TotalSpace F E)))

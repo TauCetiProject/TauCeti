@@ -8,6 +8,8 @@ module
 public import TauCeti.Topology.VectorBundle.FiniteRank.Bundle.Atlas.Basic
 public import TauCeti.Topology.VectorBundle.FiniteRank.Bundle.ULift.Basic
 
+import TauCeti.Topology.Algebra.Module.Equiv.Basic
+
 /-!
 # Comparison of universe lifting with the forward atlas functor
 
@@ -66,13 +68,21 @@ noncomputable def uliftToAtlasNatIso :
       toAtlasFunctor.{w} 𝕜 X :=
   NatIso.ofComponents uliftToAtlasIso fun {V W} f ↦
     FiniteRankAtlas.hom_ext fun x ↦ LinearMap.ext fun v ↦ by
+      have hV : ((uliftFunctor.{w, w'} 𝕜 X).obj V).fiberContinuousLinearEquiv x =
+          (ContinuousLinearEquiv.ulift : ULift.{w'} (V.Fiber x) ≃L[𝕜] V.Fiber x).trans
+            (V.fiberContinuousLinearEquiv x) :=
+        V.fiberContinuousLinearEquiv_ulift x
+      have hW : ((uliftFunctor.{w, w'} 𝕜 X).obj W).fiberContinuousLinearEquiv x =
+          (ContinuousLinearEquiv.ulift : ULift.{w'} (W.Fiber x) ≃L[𝕜] W.Fiber x).trans
+            (W.fiberContinuousLinearEquiv x) :=
+        W.fiberContinuousLinearEquiv_ulift x
       have h : (ContinuousLinearEquiv.ulift : ULift.{w'} (W.Fiber x) ≃L[𝕜] W.Fiber x)
           { down := (f.fiberMap x)
               ((ContinuousLinearEquiv.ulift : ULift.{w'} (V.Fiber x) ≃L[𝕜] V.Fiber x).symm
                 ((V.fiberContinuousLinearEquiv x).symm v)).down } =
           (f.fiberMap x) ((V.fiberContinuousLinearEquiv x).symm v) := by
         rw [ContinuousLinearEquiv.ulift_apply, ContinuousLinearEquiv.ulift_symm_apply]
-      simpa [Functor.comp_map, fiberContinuousLinearEquiv_uliftFunctor_obj,
+      simpa [Functor.comp_map, hV, hW,
         -ContinuousLinearEquiv.ulift_apply, -ContinuousLinearEquiv.ulift_symm_apply] using h
 
 variable {𝕜 X}

@@ -5,18 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.Module.TransferInstance
-public import TauCeti.Topology.Algebra.Module.Equiv.Basic
 public import TauCeti.Topology.FiberBundle.ULift
 public import TauCeti.Topology.VectorBundle.Transfer
 
 /-!
-# Universe change for topological vector bundles (`ULift` and `Shrink`)
+# Universe lifting for topological vector bundles (`ULift`)
 
-Provides `VectorBundle` instances for universe-lifted (`ULift`) and shrunk (`Shrink`) fibre
-families (`instVectorBundleULift`, `instVectorBundleShrink`) over the `FiberBundle` instances in
-`TauCeti.Topology.FiberBundle.ULift`, together with the preferred-chart identifications
-`continuousLinearEquivAt_ulift` and `continuousLinearEquivAt_shrink`.
+Provides the `VectorBundle` instance for universe-lifted (`ULift`) fibre families
+(`instVectorBundleULift`) over the `FiberBundle` instance in `TauCeti.Topology.FiberBundle.ULift`,
+together with the preferred-chart identification `continuousLinearEquivAt_ulift`.
 -/
 
 public section
@@ -46,27 +43,6 @@ instance instVectorBundleULift : VectorBundle 𝕜 F (fun b ↦ ULift.{w'} (E b)
     (fun b ↦ (ContinuousLinearEquiv.ulift : ULift.{w'} (E b) ≃L[𝕜] E b))
     (fun _ ↦ Homeomorph.ulift)
     (isInducing_totalSpaceInduced F (fun _ ↦ Equiv.ulift))
-    (fun _ _ ↦ rfl) b
-
-/-- Transport a `VectorBundle` structure to the shrunk fibre family `Shrink (E ·)`. -/
-instance instVectorBundleShrink [∀ b, Small.{w'} (E b)] :
-    VectorBundle 𝕜 F (fun b ↦ Shrink.{w'} (E b)) :=
-  VectorBundle.ofHomeomorph_of_eq F
-    (fun b ↦ Shrink.continuousLinearEquiv 𝕜 (E b))
-    (fun b ↦ (Shrink.homeomorph (E b)).symm)
-    (isInducing_totalSpaceInduced F (fun b ↦ (equivShrink (E b)).symm))
-    (fun _ _ ↦ rfl)
-
-/-- On the shrunk vector bundle, the preferred chart equivalence at `b` factors through
-`Shrink.continuousLinearEquiv`. -/
-@[simp] theorem continuousLinearEquivAt_shrink [∀ b, Small.{w'} (E b)] (b : B) :
-    VectorBundle.continuousLinearEquivAt 𝕜 F (fun x ↦ Shrink.{w'} (E x)) b =
-      (Shrink.continuousLinearEquiv 𝕜 (E b)).trans
-        (VectorBundle.continuousLinearEquivAt 𝕜 F E b) :=
-  VectorBundle.continuousLinearEquivAt_ofHomeomorph_of_eq F
-    (fun b ↦ Shrink.continuousLinearEquiv 𝕜 (E b))
-    (fun b ↦ (Shrink.homeomorph (E b)).symm)
-    (isInducing_totalSpaceInduced F (fun b ↦ (equivShrink (E b)).symm))
     (fun _ _ ↦ rfl) b
 
 end TauCeti
