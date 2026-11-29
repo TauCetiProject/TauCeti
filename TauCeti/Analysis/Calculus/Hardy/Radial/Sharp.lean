@@ -160,7 +160,7 @@ theorem exists_smooth_radialHardy_weighted_lt {m : ℕ} {c : ℝ} (hc : ((m + 1 
   have hgM : ∫ x, g x ^ 2 = L * M := by
     simpa only [g, M, abs_of_pos hLp, smul_eq_mul] using
       Measure.integral_comp_div (fun x ↦ φ x ^ 2) L
-  have hgE := integral_deriv_sq_comp_div (hφ.of_le (by simp)) hLp
+  have hgE := integral_deriv_sq_comp_div φ hLp
   refine ⟨radialLogProfile a g, hf, hfc, haway, ?_⟩
   have hrem := radialHardy_weighted_remainder (hf.of_le (by simp)) hfc m
   rw [radialLogProfile_remainder m (hg.of_le (by simp)), hgE,

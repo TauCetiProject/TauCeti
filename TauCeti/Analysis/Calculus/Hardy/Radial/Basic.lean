@@ -52,15 +52,13 @@ private theorem integral_radial_hardy_cross {f : ℝ → ℝ} (hf : ContDiff ℝ
     ring
   have hc : ContDiff ℝ 1 (fun x ↦ x ^ (m + 1) * f x ^ 2) :=
     (contDiff_id.pow _).mul (hf.pow _)
+  have hsqSupport : HasCompactSupport (fun r ↦ f r ^ 2) :=
+    hfc.comp_left (g := fun t : ℝ ↦ t ^ 2) (by simp)
   have hs : HasCompactSupport (fun x ↦ x ^ (m + 1) * f x ^ 2) :=
-    (HasCompactSupport.mul_left (f := fun r : ℝ ↦ r ^ (m + 1))
-      (show HasCompactSupport (fun r : ℝ ↦ (f) r ^ 2) from
-        hfc.comp_left (g := fun t : ℝ ↦ t ^ 2) (by simp)))
+    hsqSupport.mul_left (f := fun r : ℝ ↦ r ^ (m + 1))
   have hiA : Integrable (fun r ↦ r ^ m * f r ^ 2) :=
     ((continuous_id.pow m).mul (hf.continuous.pow 2)).integrable_of_hasCompactSupport
-      ((HasCompactSupport.mul_left (f := fun r : ℝ ↦ r ^ m)
-      (show HasCompactSupport (fun r : ℝ ↦ (f) r ^ 2) from
-        hfc.comp_left (g := fun t : ℝ ↦ t ^ 2) (by simp))))
+      (hsqSupport.mul_left (f := fun r : ℝ ↦ r ^ m))
   have hiB : Integrable (fun r ↦ r ^ (m + 1) * f r * deriv f r) :=
     integral_radial_hardy_cross_integrable hf hfc m
   have h := hs.integral_Ioi_deriv_eq hc 0
@@ -81,15 +79,15 @@ theorem radialHardy_weighted_remainder {f : ℝ → ℝ} (hf : ContDiff ℝ 1 f)
   let B := fun r : ℝ ↦ r ^ (m + 1) * f r * deriv f r
   let D := fun r : ℝ ↦ r ^ (m + 2) * deriv f r ^ 2
   have hfd := hf.continuous_deriv le_rfl
+  have hsqSupport : HasCompactSupport (fun r ↦ f r ^ 2) :=
+    hfc.comp_left (g := fun t : ℝ ↦ t ^ 2) (by simp)
+  have hderivSqSupport : HasCompactSupport (fun r ↦ deriv f r ^ 2) :=
+    hfc.deriv.comp_left (g := fun t : ℝ ↦ t ^ 2) (by simp)
   have hiA : Integrable A := ((continuous_id.pow m).mul (hf.continuous.pow 2)
-    ).integrable_of_hasCompactSupport ((HasCompactSupport.mul_left (f := fun r : ℝ ↦ r ^ m)
-      (show HasCompactSupport (fun r : ℝ ↦ (f) r ^ 2) from
-        hfc.comp_left (g := fun t : ℝ ↦ t ^ 2) (by simp))))
+    ).integrable_of_hasCompactSupport (hsqSupport.mul_left (f := fun r : ℝ ↦ r ^ m))
   have hiB : Integrable B := integral_radial_hardy_cross_integrable hf hfc m
   have hiD : Integrable D := ((continuous_id.pow (m + 2)).mul (hfd.pow 2)
-    ).integrable_of_hasCompactSupport ((HasCompactSupport.mul_left (f := fun r : ℝ ↦ r ^ (m + 2))
-      (show HasCompactSupport (fun r : ℝ ↦ (deriv f) r ^ 2) from
-        hfc.deriv.comp_left (g := fun t : ℝ ↦ t ^ 2) (by simp))))
+    ).integrable_of_hasCompactSupport (hderivSqSupport.mul_left (f := fun r : ℝ ↦ r ^ (m + 2)))
   have hsq (r : ℝ) :
       r ^ m * (r * deriv f r + a * f r) ^ 2 = (D r + (2 * a) * B r) + a ^ 2 * A r := by
     dsimp only [A, B, D]
