@@ -15,7 +15,7 @@ Two distinct dependent functions witness that their domain is nonempty (`Functio
 A function that is a retract of a bijection is bijective (`Function.bijective_of_retract`). A map
 into a subtype whose values are those of an injective map is injective
 (`Function.Injective.of_val_eq`). If every pair of inputs agrees under one of two maps,
-then one map is constant (`Function.forall_eq_or_forall_eq_of_forall_eq_or_eq`).
+then one map is constant (`TauCeti.forall_eq_or_forall_eq_of_forall_eq_or_eq`).
 -/
 
 public section
@@ -44,6 +44,10 @@ theorem Injective.of_val_eq {α β : Sort*} {p : β → Prop} {f : α → β} {g
     (hf : Injective f) (h : ∀ a, (g a : β) = f a) : Injective g :=
   fun a b hab => hf (by rw [← h, ← h, hab])
 
+end Function
+
+namespace TauCeti
+
 /-- If every pair of inputs agrees under one of two maps, one of the maps is constant. -/
 theorem forall_eq_or_forall_eq_of_forall_eq_or_eq {ι α β : Sort*} {a : ι → α} {b : ι → β}
     (h : ∀ i j, a i = a j ∨ b i = b j) :
@@ -61,4 +65,4 @@ theorem forall_eq_or_forall_eq_of_forall_eq_or_eq {ι α β : Sort*} {a : ι →
     · exact hik.symm
   exact Or.inr fun k l ↦ (hb k).trans (hb l).symm
 
-end Function
+end TauCeti
