@@ -23,7 +23,9 @@ pointwise, `f ↦ (z ↦ M z (f z))`. For a measure `μ` on the plane, an expone
 `MeasureTheory.Lp.operatorMultiplication p`; otherwise it is `0`, so a coefficient field with a
 nonzero operator is essentially bounded (`TauCeti.memLp_of_jetOperator_ne_zero`). It is additive
 in `M` (`TauCeti.jetOperator_add`), and multiplying `M` by an essentially bounded scalar function
-multiplies its values pointwise (`TauCeti.coeFn_jetOperator_smul`). The constant identity field
+multiplies its values pointwise (`TauCeti.coeFn_jetOperator_smul`). A coefficient field acting on
+values only and vanishing off a set `s` gives an operator controlled by the value on `s`
+(`TauCeti.norm_jetOperator_apply_le_mul_eLpNorm_restrict`). The constant identity field
 gives the identity (`TauCeti.jetOperator_id`), the operators of two coefficient fields compose to
 that of the pointwise composite (`TauCeti.jetOperator_comp_jetOperator`), and applying an
 essentially bounded field of maps after a first-order operator is the first-order operator of the
@@ -188,6 +190,46 @@ theorem norm_jetOperator_apply_le {μ : Measure (ℝ × ℝ)} {M : ℝ × ℝ �
     filter_upwards [coeFn_jetOperator hM f, hC] with z h₁ h₂
     rw [h₁]
     exact ((M z).le_opNorm _).trans (mul_le_mul_of_nonneg_right h₂ (norm_nonneg _)))
+
+/-- A coefficient field bounded by `C`, acting on values only, `M z (0, a, b) = 0`, and vanishing
+off a measurable set `s` gives a first-order operator controlled by `C` times the `Lᵖ` norm of the
+value on `s`. -/
+theorem norm_jetOperator_apply_le_mul_eLpNorm_restrict {μ : Measure (ℝ × ℝ)}
+    {M : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ μ)
+    (hval : ∀ᵐ z ∂μ, ∀ a b : V, M z (0, a, b) = 0) {s : Set (ℝ × ℝ)} (hs : MeasurableSet s)
+    (hout : ∀ᵐ z ∂μ, z ∉ s → M z = 0) {C : ℝ} (hC₀ : 0 ≤ C) (hC : ∀ᵐ z ∂μ, ‖M z‖ ≤ C)
+    (f : Lp (V × V × V) p μ) :
+    ‖jetOperator p μ M f‖ ≤ C * (eLpNorm (fun z ↦ (f z).1) p (μ.restrict s)).toReal := by
+  have hae : (jetOperator p μ M f : ℝ × ℝ → W) =ᵐ[μ] s.indicator fun z ↦ M z ((f z).1, 0, 0) := by
+    filter_upwards [coeFn_jetOperator hM f, hval, hout] with z h₁ h₂ h₃
+    rw [h₁]
+    by_cases hz : z ∈ s
+    · rw [Set.indicator_of_mem hz]
+      calc M z (f z) = M z (((f z).1, 0, 0) + (0, (f z).2.1, (f z).2.2)) := by
+            congr 1
+            ext <;> simp
+        _ = M z ((f z).1, 0, 0) := by rw [map_add, h₂, add_zero]
+    · rw [Set.indicator_of_notMem hz, h₃ hz, zero_apply]
+  have hle : eLpNorm (fun z ↦ M z ((f z).1, 0, 0)) p (μ.restrict s) ≤
+      ENNReal.ofReal C * eLpNorm (fun z ↦ (f z).1) p (μ.restrict s) := by
+    have hmeas : AEStronglyMeasurable (fun z ↦ M z ((f z).1, 0, 0)) μ :=
+      (ContinuousLinearMap.id ℝ (V × V × V →L[ℝ] W)).aestronglyMeasurable_comp₂
+        hM.aestronglyMeasurable ((continuous_fst.prodMk continuous_const).comp_aestronglyMeasurable
+          (Lp.aestronglyMeasurable f))
+    refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul hmeas.restrict ?_ p
+    filter_upwards [ae_restrict_of_ae hC] with z hz
+    calc ‖M z ((f z).1, 0, 0)‖ ≤ ‖M z‖ * ‖((f z).1, (0 : V), (0 : V))‖ := (M z).le_opNorm _
+      _ ≤ C * ‖(f z).1‖ := by
+        rw [show ‖((f z).1, (0 : V), (0 : V))‖ = ‖(f z).1‖ by simp [Prod.norm_def]]
+        exact mul_le_mul_of_nonneg_right hz (norm_nonneg _)
+  have hfin : eLpNorm (fun z ↦ (f z).1) p (μ.restrict s) ≠ ∞ :=
+    (((eLpNorm_restrict_le _ _ _ _).trans (eLpNorm_mono (Lp.aestronglyMeasurable f).fst
+      fun z ↦ norm_fst_le (f z))).trans_lt (Lp.eLpNorm_lt_top f)).ne
+  rw [Lp.norm_def, eLpNorm_congr_ae hae,
+    eLpNorm_indicator_eq_eLpNorm_restrict hs.nullMeasurableSet]
+  calc _ ≤ (ENNReal.ofReal C * eLpNorm (fun z ↦ (f z).1) p (μ.restrict s)).toReal :=
+        ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hfin) hle
+    _ = _ := by rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal hC₀]
 
 /-- The first-order operator depends Lipschitz-continuously on its coefficient field: its operator
 norm on `Lᵖ` jets is at most the essential supremum of the difference of the coefficients. -/
