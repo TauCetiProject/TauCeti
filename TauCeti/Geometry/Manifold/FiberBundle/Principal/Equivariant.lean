@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal
 public import Mathlib.Geometry.Manifold.Diffeomorph
+public import TauCeti.Topology.FiberBundle.Principal.Equiv
 
 /-!
 # Equivariant equivalences of principal bundles
@@ -85,7 +86,40 @@ theorem contMDiff_symm_of_equivariant [LieGroup IG n G]
   simp only [Homeomorph.symm_apply_apply, homeomorph_symm_fiberwiseMap]
   apply congrArg (TotalSpace.mk _)
   apply (e _).injective
-  simp only [Equiv.apply_symm_apply, he, smul_division]
+  simp only [_root_.Equiv.apply_symm_apply, he, smul_division]
+
+namespace Equiv
+
+/-- A smooth fibrewise equivariant equivalence defines an equivalence of topological principal
+bundles. Smoothness of the inverse follows from equivariance, so no separate continuity or
+smoothness hypothesis on the inverse is required. -/
+def equivOfSmooth [LieGroup IG n G]
+    (e : ∀ b, P b ≃ Q b)
+    (he : ∀ b (g : G) (p : P b), e b (op g • p) = op g • e b p)
+    (hf : ContMDiff (IB.prod IG) (IB.prod IG) n
+      (fiberwiseMap (F := G) (F' := G) fun b ↦ e b)) : PrincipalBundle.Equiv G P Q where
+  toEquiv := e
+  continuous_toFun := by
+    simpa only [Function.comp_def, fiberwiseMap_homeomorph, Homeomorph.symm_apply_apply] using
+      (homeomorph G Q).symm.continuous.comp (hf.continuous.comp (homeomorph G P).continuous)
+  continuous_invFun := by
+    simpa only [Function.comp_def, fiberwiseMap_homeomorph, Homeomorph.symm_apply_apply] using
+      (homeomorph G P).symm.continuous.comp
+        ((contMDiff_symm_of_equivariant e he hf).continuous.comp (homeomorph G Q).continuous)
+  map_smul b p g := he b g p
+
+/-- The underlying fibre equivalences of `equivOfSmooth` are the supplied equivalences. -/
+@[simp]
+theorem equivOfSmooth_toEquiv [LieGroup IG n G]
+    (e : ∀ b, P b ≃ Q b)
+    (he : ∀ b (g : G) (p : P b), e b (op g • p) = op g • e b p)
+    (hf : ContMDiff (IB.prod IG) (IB.prod IG) n
+      (fiberwiseMap (F := G) (F' := G) fun b ↦ e b)) :
+    (equivOfSmooth e he hf).toEquiv = e := by
+  unfold equivOfSmooth
+  rfl
+
+end Equiv
 
 variable (G) in
 /-- The diffeomorphism of total spaces determined by a smooth fibrewise equivariant equivalence.
