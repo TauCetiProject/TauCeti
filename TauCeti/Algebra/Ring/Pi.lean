@@ -37,6 +37,8 @@ zero factors, itself a zero ring (`RingEquiv.prodZeroRing`).
 * `NonUnitalRingHom.single R i : R i →ₙ+* Π j, R j`: the inclusion of the factor `i`.
 * `RingEquiv.piNontrivial A : (∀ i, A i) ≃+* ∀ j : {i // Nontrivial (A i)}, A j`: restriction to
   the nonzero factors; its inverse fills the zero factors with `0`.
+* `RingEquiv.sumPiEquivProdPi R : (∀ i, R i) ≃+* (∀ i, R (.inl i)) × (∀ i', R (.inr i'))`: a
+  product indexed by a sum `ι ⊕ ι'` as a product of two products.
 -/
 
 public section
@@ -115,6 +117,26 @@ theorem piNontrivial_symm_apply_coe (y : ∀ j : {i // Nontrivial (A i)}, A j)
   rw [piNontrivial_symm_apply, dite_eq_left_of_eq_true (eq_true j.property)]
 
 end PiNontrivial
+
+/-- A product of rings indexed by a sum `ι ⊕ ι'` is the product of the subproducts indexed by `ι`
+and by `ι'`. This is `Equiv.sumPiEquivProdPi` as a `RingEquiv`. -/
+def sumPiEquivProdPi {ι ι' : Type*} (R : ι ⊕ ι' → Type*) [∀ i, NonUnitalNonAssocSemiring (R i)] :
+    (∀ i, R i) ≃+* (∀ i, R (.inl i)) × (∀ i', R (.inr i')) where
+  toEquiv := Equiv.sumPiEquivProdPi R
+  map_mul' _ _ := (rfl)
+  map_add' _ _ := (rfl)
+
+@[simp]
+theorem sumPiEquivProdPi_apply {ι ι' : Type*} (R : ι ⊕ ι' → Type*)
+    [∀ i, NonUnitalNonAssocSemiring (R i)] (x : ∀ i, R i) :
+    sumPiEquivProdPi R x = (fun i ↦ x (.inl i), fun i' ↦ x (.inr i')) :=
+  (rfl)
+
+@[simp]
+theorem sumPiEquivProdPi_symm_apply {ι ι' : Type*} (R : ι ⊕ ι' → Type*)
+    [∀ i, NonUnitalNonAssocSemiring (R i)] (y : (∀ i, R (.inl i)) × (∀ i', R (.inr i'))) :
+    (sumPiEquivProdPi R).symm y = Sum.rec y.1 y.2 :=
+  (rfl)
 
 end RingEquiv
 

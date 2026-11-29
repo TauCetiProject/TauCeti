@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.Comp
 
 /-!
@@ -15,9 +16,11 @@ import TauCeti.LinearAlgebra.Matrix.Trace.Comp
 
 The trace of the square of a Hermitian complex matrix is the sum of its squared entry norms. The
 trace of the product of a Hermitian and a skew-Hermitian matrix is purely imaginary
-(`Matrix.IsHermitian.re_trace_mul_eq_zero_of_conjTranspose_eq_neg`). Over a commutative ring with
-trivial star and torsion-free addition, `(X * A * Xᴴ * B).trace` vanishes on symmetric rank-one
-matrices `X = vecMulVec v v` whenever `Aᴴ = -A`, so it cannot be everywhere positive on nonzero `X`
+(`Matrix.IsHermitian.re_trace_mul_eq_zero_of_conjTranspose_eq_neg`), and the trace of the product of
+two skew-Hermitian matrices is real (`Matrix.im_trace_mul_eq_zero_of_conjTranspose_eq_neg`). Over a
+commutative ring with trivial star and torsion-free addition, `(X * A * Xᴴ * B).trace` vanishes on
+symmetric rank-one matrices `X = vecMulVec v v` whenever `Aᴴ = -A`, so it cannot be everywhere
+positive on nonzero `X`
 (`Matrix.not_forall_trace_mul_mul_conjTranspose_mul_pos_of_conjTranspose_eq_neg`).
 -/
 
@@ -85,5 +88,12 @@ theorem not_forall_trace_mul_mul_conjTranspose_mul_pos_of_conjTranspose_eq_neg
   have hpos := h X hX
   rw [h0] at hpos
   exact lt_irrefl 0 hpos
+
+/-- The trace `tr(X Y)` of the product of two skew-Hermitian matrices `X` and `Y` is real. -/
+theorem im_trace_mul_eq_zero_of_conjTranspose_eq_neg {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι]
+    {X Y : Matrix ι ι 𝕜} (hX : Xᴴ = -X) (hY : Yᴴ = -Y) :
+    RCLike.im (X * Y).trace = 0 :=
+  RCLike.conj_eq_iff_im.mp
+    (by simpa only [← RCLike.star_def] using star_trace_mul_of_conjTranspose_eq_neg hX hY)
 
 end Matrix
