@@ -7,9 +7,7 @@ module
 
 public import TauCeti.RingTheory.PolynomialLaw.Determinant
 public import Mathlib.Algebra.DualNumber
-import Mathlib.Algebra.Polynomial.Taylor
-import Mathlib.Algebra.Ring.GeomSum
-import Mathlib.RingTheory.AdjoinRoot
+import TauCeti.RingTheory.Polynomial.Truncated.Basic
 
 /-!
 # Newton identities for determinants
@@ -20,7 +18,7 @@ of a Chenevier determinant to the traces of powers over any commutative ring.
 its dual-number evaluation at first order.
 The main ingredients are the scalar-extension formula `Determinant.toFun_tmul_add_tmul_one`
 and Mathlib's square-zero Taylor formula `Polynomial.aeval_add_of_sq_eq_zero` and geometric
-sum identity `mul_neg_geom_sum`.
+sum identity `mul_neg_geom_sum`. The coefficient extraction uses `AdjoinRoot.mk_X_pow_eq_mk_iff`.
 
 ## References
 
@@ -41,20 +39,30 @@ section CommSemiring
 
 variable {A : Type*} [CommSemiring A] {R : Type*} [Semiring R] [Algebra A R] {d : ℕ}
 
+/-- The characteristic-coefficient expansion of the determinant at `t ⊗ₜ x + 1`,
+with the scalar output identified via the right unitor. -/
+private theorem rid_toFun_tmul_add_one {S : Type*} [CommSemiring S] [Algebra A S]
+    (D : Determinant A R d) (t : S) (x : R) :
+    Algebra.TensorProduct.rid A A S (D.toLaw.toFun S (t ⊗ₜ x + 1)) =
+      ∑ i ∈ range (d + 1), algebraMap A S (D.charCoeff i x) * t ^ i := by
+  rw [Algebra.TensorProduct.one_def, D.toFun_tmul_add_tmul_one, map_sum]
+  simp only [one_pow, mul_one, Algebra.TensorProduct.rid_tmul, Algebra.smul_def, mul_comm]
+
+-- Match both evaluations before `DualNumber.inr_eq_smul_eps` rewrites their inputs.
 /-- The determinant at a single infinitesimal direction has linear term given by the trace. -/
+@[simp↓]
 theorem rid_toFun_inr_tmul_add_one {B : Type*} [CommSemiring B] [Algebra A B]
     (D : Determinant A R d) (b : B) (x : R) :
     Algebra.TensorProduct.rid A A B[ε] (D.toLaw.toFun B[ε] (inr b ⊗ₜ x + 1)) =
       1 + inr (b * algebraMap A B (D.trace x)) := by
-  rw [Algebra.TensorProduct.one_def, D.toFun_tmul_add_tmul_one, map_sum]
-  simp only [one_pow, mul_one, Algebra.TensorProduct.rid_tmul, Algebra.smul_def,
-    TrivSqZeroExt.algebraMap_eq_inl']
+  rw [D.rid_toFun_tmul_add_one]
+  simp only [TrivSqZeroExt.algebraMap_eq_inl']
   rcases d with _ | d
   · simp
   rw [← Finset.sum_subset (Finset.range_mono (Nat.le_add_left 2 d))]
   · simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, pow_zero, pow_one,
-      zero_add, D.charCoeff_zero, _root_.map_one, inl_one, _root_.mul_one, inr_mul_inl,
-      op_smul_eq_smul, smul_eq_mul, D.trace_apply, mul_comm]
+      zero_add, D.charCoeff_zero, _root_.map_one, inl_one, _root_.mul_one, inl_mul_inr,
+      smul_eq_mul, D.trace_apply, mul_comm (algebraMap A B (D.charCoeff 1 x)) b]
   · intro i _ hi
     have hi₂ : 2 ≤ i := by simpa only [Finset.mem_range, not_lt] using hi
     have hsq : (inr b : B[ε]) ^ 2 = 0 := by rw [pow_two, inr_mul_inr]
@@ -62,6 +70,7 @@ theorem rid_toFun_inr_tmul_add_one {B : Type*} [CommSemiring B] [Algebra A B]
 
 /-- Over the dual numbers of an `A`-algebra `B`, the determinant at
 `1 + ∑ i ∈ s, (ε bᵢ) ⊗ xᵢ` is `1 + ε ∑ i ∈ s, bᵢ Tr(xᵢ)`. -/
+@[simp↓]
 theorem rid_toFun_one_add_sum_inr_tmul {B ι : Type*} [CommSemiring B] [Algebra A B]
     (D : Determinant A R d) (s : Finset ι) (b : ι → B) (x : ι → R) :
     Algebra.TensorProduct.rid A A B[ε] (D.toLaw.toFun B[ε] (1 + ∑ i ∈ s, inr (b i) ⊗ₜ x i)) =
@@ -108,10 +117,8 @@ private theorem aeval_derivative_sum_charCoeff {B : Type*} [CommRing B] [Algebra
   let T : B[ε] ⊗[A] R := ∑ j ∈ range n, inr ((-z) ^ j) ⊗ₜ (x ^ (j + 1))
   let F (y : B[ε] ⊗[A] R) := Algebra.TensorProduct.rid A A B[ε] (D.toLaw.toFun B[ε] y)
   have hF (t : B[ε]) : F (t ⊗ₜ[A] x + 1) = aeval t P := by
-    dsimp only [F]
-    rw [Algebra.TensorProduct.one_def, D.toFun_tmul_add_tmul_one, map_sum]
-    simp only [P, map_sum, _root_.map_mul, aeval_C, _root_.map_pow, aeval_X, one_pow,
-      _root_.mul_one, Algebra.TensorProduct.rid_tmul, Algebra.smul_def, mul_comm]
+    simp only [F, D.rid_toFun_tmul_add_one, P, map_sum, _root_.map_mul, aeval_C,
+      _root_.map_pow, aeval_X]
   have hneg : -v = inl (-z) ⊗ₜ[A] x := by
     dsimp only [v]
     rw [← neg_tmul, ← inl_neg]
@@ -146,8 +153,8 @@ private theorem aeval_derivative_sum_charCoeff {B : Type*} [CommRing B] [Algebra
     rw [← hfac]
     simp only [F, D.isMultiplicative.toFun_mul, _root_.map_mul]
   have hs := congrArg snd hmul
-  have he : (inr (1 : B) : B[ε]) ^ 2 = 0 := by rw [pow_two, inr_mul_inr]
-  rw [add_comm (1 : B[ε] ⊗[A] R) v, hF (inl z), hF, hQ, aeval_add_of_sq_eq_zero P _ _ he] at hs
+  rw [add_comm (1 : B[ε] ⊗[A] R) v, hF (inl z), hF, hQ,
+    aeval_add_of_sq_eq_zero P _ _ DualNumber.eps_pow_two] at hs
   have hinl (p : A[X]) : aeval (inl z : B[ε]) p = inl (aeval z p) :=
     aeval_algHom_apply (inlAlgHom A B B) z p
   simp only [hinl, snd_add, DualNumber.snd_mul, fst_inl, fst_add, fst_one, fst_inr,
@@ -169,13 +176,11 @@ theorem mul_charCoeff_eq_sum_trace_pow (D : Determinant A R d) (x : R) (k : ℕ)
     let f : A[X] := X ^ (k + 1)
     have hz : AdjoinRoot.root f ^ (k + 1) = 0 := by
       rw [← AdjoinRoot.mk_X, ← _root_.map_pow, AdjoinRoot.mk_eq_zero]
-    have h : f ∣ derivative P - P * Q := by
-      apply AdjoinRoot.mk_eq_mk.mp
-      rw [← AdjoinRoot.aeval_eq, ← AdjoinRoot.aeval_eq, _root_.map_mul]
+    have h : AdjoinRoot.mk f (derivative P) = AdjoinRoot.mk f (Q * P) := by
+      rw [mul_comm Q P, ← AdjoinRoot.aeval_eq, ← AdjoinRoot.aeval_eq, _root_.map_mul]
       exact D.aeval_derivative_sum_charCoeff x hz
-    have hcoeff := (Polynomial.X_pow_dvd_iff.mp h) k (Nat.lt_succ_self k)
-    rw [mul_comm P Q] at hcoeff
-    simp only [coeff_sub, sub_eq_zero, coeff_derivative, coeff_mul] at hcoeff
+    have hcoeff := (AdjoinRoot.mk_X_pow_eq_mk_iff.mp h) k (Nat.lt_succ_self k)
+    simp only [coeff_derivative, coeff_mul] at hcoeff
     rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun j i ↦ Q.coeff j * P.coeff i)] at hcoeff
     have hP (i : ℕ) : P.coeff i = D.charCoeff i x := by
       simp only [P, finsetSum_coeff, coeff_C_mul_X_pow, Finset.sum_ite_eq, Finset.mem_range]
