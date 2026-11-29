@@ -17,6 +17,7 @@ import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LogarithmicWindow
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.PrincipalLevel
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RootDiscriminant
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.WindowSupply
+import TauCeti.NumberTheory.NumberField.CMField.GaussianNorm
 
 /-!
 # Admissible data for the signed prime sum
@@ -158,9 +159,9 @@ private theorem eventually_rootDiscr_mem_Icc_cutoff (P : Parameters) {ε : ℝ} 
   exact ⟨hd.1, hd.2.trans (hs'.trans (hle.trans hb))⟩
 
 /-- Construct both auxiliary primes and the level prime on the same tower, for the sparse
-labels and cutoffs already chosen. `ThetaLift.exists_prime_log_mem_Icc_mul_complexConj_eq`
-gives a norm witness while retaining the logarithm of the level prime in the window of width
-`(x : ℝ) ^ (ε / 6)`. The width bound allows widening only for `AdmissibleData.log_N_mem`. -/
+labels and cutoffs already chosen. `Nat.Prime.exists_mul_ringOfIntegersComplexConj_eq`
+gives a norm witness for the prime supplied in the window of width `(x : ℝ) ^ (ε / 6)`.
+The width bound allows widening only for `AdmissibleData.log_N_mem`. -/
 private theorem eventually_exists_admissible_levels (P : Parameters) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ x : ℕ in atTop, ∀ (s m x₁ b : ℕ) (B : Finset (ZMod (P.q₁ s))ˣ),
       P.q₂ s ≤ x ^ (33 * (P.q₀ * P.d)) → x ≤ x₁ →
@@ -213,9 +214,13 @@ private theorem eventually_exists_admissible_levels (P : Parameters) {ε : ℝ} 
     (hbπ.trans hb) (hdisc s b hq₂ hb) (hcast hpI) (hcast hqI)
   obtain ⟨hU', hw, _⟩ := hwidth s m (log b) _ hq₂ (by omega) hm' hlo hhi hU.1 hU.2
   have h₄Q := h₄.trans ((dvd_mul_right (P.q₁ s) P.d).trans hQ)
-  obtain ⟨N, hN, hNQ, hNI, w, hwN⟩ := ThetaLift.exists_prime_log_mem_Icc_mul_complexConj_eq
-    (P.isPrimitiveRoot_hostRoot s) (P.q₁_pos s) h₄ h₄Q
+  obtain ⟨N, hN, hNQ, hNI⟩ :=
     (hwin₁ s hq₂ _ ⟨(zero_le_one.trans hW).trans hU'.1, hU'.2⟩)
+  have hN₄ : N % 4 = 1 := hNQ.of_dvd h₄Q
+  obtain ⟨a, ha⟩ := h₄
+  have hfour : IsPrimitiveRoot (P.hostRoot s ^ a) 4 :=
+    (P.isPrimitiveRoot_hostRoot s).pow (P.q₁_pos s) (ha.trans (Nat.mul_comm _ _))
+  obtain ⟨w, hwN⟩ := hN.exists_mul_ringOfIntegersComplexConj_eq (by lia : N % 4 ≠ 3) hfour
   exact ⟨p, q, N, z, w, hpq, hp, hq, hN, hpQ, hqQ, hNQ, hpI, hqI, hz, hwN, hw, hNI⟩
 
 /-- At every sufficiently large cutoff, admissible data exist with the prescribed rounded

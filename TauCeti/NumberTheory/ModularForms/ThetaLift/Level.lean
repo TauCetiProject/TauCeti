@@ -5,25 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.NumberField.CMField
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.Real.Pi.Bounds
-import TauCeti.NumberTheory.NumberField.CMField.GaussianNorm
 
 /-!
 # The logarithmic window for the level of a theta-lift chain
 
 The level prime is chosen in a short logarithmic interval. Its lower endpoint depends on the
 length of the chain, the mean of the log weights, the auxiliary level and the root discriminant.
-We bound that endpoint and show how a prime-in-windows estimate supplies a level prime together
-with an algebraic integer of the prescribed conjugate product.
+The bound `logLevelMin_mem_Icc` controls that endpoint in terms of the chain length and scale.
 
-The endpoint and the choice of a level prime follow `New.Parameters.logLevelMin` and
-`New.Parameters.exists_prime_log_mem_Icc_mul_star_eq` in lsernau/grh-lean at `72fead1`.
+The endpoint follows `New.Parameters.logLevelMin` in
+[lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1)
+(Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public noncomputable section
 
-open NumberField NumberField.IsCMField Real Set
+open Real Set
 
 namespace TauCeti.ThetaLift
 
@@ -34,7 +34,7 @@ def logLevelMin (m : ℕ) (meanLogWeight M D L : ℝ) : ℝ :=
   m * meanLogWeight + ((m : ℝ) - 1) * log (M * D / (2 * π)) - (15 / 2) * L
 
 /-- The logarithmic lower endpoint in terms of the weight, auxiliary level and discriminant. -/
-theorem logLevelMin_def (m : ℕ) (meanLogWeight M D L : ℝ) :
+@[simp] theorem logLevelMin_def (m : ℕ) (meanLogWeight M D L : ℝ) :
     logLevelMin m meanLogWeight M D L =
       m * meanLogWeight + ((m : ℝ) - 1) * log (M * D / (2 * π)) - (15 / 2) * L := (rfl)
 
@@ -65,25 +65,5 @@ theorem logLevelMin_mem_Icc {m : ℕ} {w M D L : ℝ} (hm : 2 ≤ m) (hL : log (
       mul_nonneg (sub_nonneg.mpr hm') (hπ.le.trans hL)]
   · nlinarith [mul_le_mul_of_nonneg_left hw.2 (Nat.cast_nonneg m),
       mul_le_mul_of_nonneg_left hhi hm₀]
-
-/-- A prime supplied in the window of width `W` starting at `logLevelMin` has an integral norm
-witness in the CM field when both the progression modulus and the order of the primitive root
-are divisible by `4`. The witness is obtained from
-`Nat.Prime.exists_mul_ringOfIntegersComplexConj_eq`, and the window is unchanged. -/
-theorem exists_prime_log_mem_Icc_mul_complexConj_eq
-    {E : Type*} [Field E] [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E]
-    {ζ : E} {n q : ℕ} (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n) (hn₄ : 4 ∣ n) (hq₄ : 4 ∣ q)
-    {m : ℕ} {w M D L W : ℝ}
-    (hwindow : ∃ p : ℕ, p.Prime ∧ p ≡ 1 [MOD q] ∧
-      log (p : ℝ) ∈ Icc (logLevelMin m w M D L) (logLevelMin m w M D L + W)) :
-    ∃ p : ℕ, p.Prime ∧ p ≡ 1 [MOD q] ∧
-      log (p : ℝ) ∈ Icc (logLevelMin m w M D L) (logLevelMin m w M D L + W) ∧
-      ∃ z : 𝓞 E, z * ringOfIntegersComplexConj E z = p := by
-  obtain ⟨p, hp, hpq, hpU⟩ := hwindow
-  have hp₄ : p % 4 = 1 := hpq.of_dvd hq₄
-  obtain ⟨a, ha⟩ := hn₄
-  have hfour : IsPrimitiveRoot (ζ ^ a) 4 := hζ.pow hn (ha.trans (Nat.mul_comm _ _))
-  obtain ⟨z, hz⟩ := hp.exists_mul_ringOfIntegersComplexConj_eq (by omega : p % 4 ≠ 3) hfour
-  exact ⟨p, hp, hpq, hpU, z, hz⟩
 
 end TauCeti.ThetaLift
