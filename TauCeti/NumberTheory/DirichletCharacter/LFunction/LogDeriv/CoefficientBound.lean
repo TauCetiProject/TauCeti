@@ -65,15 +65,6 @@ theorem negLogDerivTaylorCoeff_eq_pole_sub_iteratedDeriv_logDeriv_entireLFunctio
   congr 1
   exact TauCeti.neg_one_pow_mul_iteratedDeriv_const_div_sub_div_factorial k δ z 1
 
-/-- Every point counted by the divisor of the pole-cleared L-function lies strictly
-left of the line `Re s = 1`. In particular the pole at `1` contributes no zero. -/
-theorem re_lt_one_of_divisor_entireLFunction_ne_zero {q : ℕ} [NeZero q]
-    (χ : DirichletCharacter ℂ q) {U : Set ℂ} {ρ : ℂ}
-    (hρ : divisor χ.entireLFunction U ρ ≠ 0) : ρ.re < 1 := by
-  by_contra! h
-  exact hρ ((χ.analyticAt_entireLFunction ρ).divisor_apply_eq_zero
-    (χ.entireLFunction_ne_zero_of_one_le_re h))
-
 open Classical in
 /-- The Taylor expansion at any centre on a fixed line `Re z = σ > 1`, with a
 level-uniform error bounded by `C log(q (|Im z| + 2)) / a^k`. The zero terms are taken

@@ -41,6 +41,8 @@ the explicit formula. The case `N = 1`, where `L(s, χ) = ζ(s)` has a pole, is
 * `DirichletCharacter.exists_sum_divisor_entireLFunction_le`: for every character of level `q`,
   the zeros of the pole-cleared L-function in a closed disc of fixed radius centred on a line
   `Re z = σ` number `O(log(q (|Im z| + 2)))`.
+* `DirichletCharacter.re_lt_one_of_divisor_entireLFunction_ne_zero`: every point of the divisor
+  of the pole-cleared L-function lies left of `Re s = 1`.
 * `TauCeti.exists_norm_LFunction_le_rpow_mul`: on discs centred on a line `Re s₀ = σ₀ > 1`,
   `‖L(w, χ)‖ ≤ (N (|Im s₀| + 2)) ^ D ‖L(s₀, χ)‖`, uniformly in `N` and `χ`.
 * `TauCeti.exists_finsum_analyticOrderAt_LFunction_le`: the zeros of `L(·, χ)` in a closed disc
@@ -117,6 +119,14 @@ theorem exists_sum_divisor_entireLFunction_le (σ b : ℝ) :
   have hpos : 0 < (q : ℝ) * (|c.im| + 2) := by have := NeZero.pos q; positivity
   rw [Real.log_rpow hpos, hcim] at h
   exact h.trans_eq (by ring)
+
+/-- Every point counted by the divisor of the pole-cleared L-function lies strictly
+left of the line `Re s = 1`. In particular the pole at `1` contributes no zero. -/
+theorem re_lt_one_of_divisor_entireLFunction_ne_zero {U : Set ℂ} {ρ : ℂ}
+    (hρ : MeromorphicOn.divisor χ.entireLFunction U ρ ≠ 0) : ρ.re < 1 := by
+  by_contra! h
+  exact hρ ((χ.analyticAt_entireLFunction ρ).divisor_apply_eq_zero
+    (χ.entireLFunction_ne_zero_of_one_le_re h))
 
 end DirichletCharacter
 
