@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.ProdL2
-public import TauCeti.Analysis.Normed.Operator.LinearPMap.ProdLp
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.AdjointComp
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Green
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.HilbertComplex.Basic
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProdL2
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Resolvent
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SubmoduleAdjoint
 
@@ -36,11 +35,13 @@ nonnegative and its kernel is the harmonic space `ker d₁ ⊓ ker d₀†`
 The main result is that **the Laplacian is self-adjoint** when `d₀` is closable and `d₁` is closed
 (`LinearPMap.isSelfAdjoint_hodgeLaplacian`). The proof writes `Δ = T†T` for the closed operator
 `T u = (d₀† u, d₁ u)` from `F` to the Hilbert direct sum `E ⊕ G`, on `dom d₀† ∩ dom d₁`, and applies
-von Neumann's theorem `LinearPMap.isSelfAdjoint_adjointComp`. The identification of `T†` with
-`(a, b) ↦ d₀†† a + d₁† b` on `dom d₀†† × dom d₁†` is where the complex property enters: the
-orthogonal projection `P` onto the closed subspace `ker d₁` preserves `dom d₀†` and `d₀†`, since
-`(ker d₁)ᗮ ≤ (range d₀)ᗮ = ker d₀†`. Testing `T†` against `P v` and against `v - P v` separates its
-two components. The same projection shows that `dom d₀† ∩ dom d₁` is dense.
+von Neumann's theorem `LinearPMap.isSelfAdjoint_adjointComp`. The general adjoint lemmas for
+`x ↦ (f x, g x)` (`LinearPMap.adjoint_withLpProd_apply_toLp`) show that `T†` acts by
+`(a, b) ↦ d₀†† a + d₁† b` on `dom d₀†† × dom d₁†`. That this is all of `dom T†` is where the
+complex property enters: the orthogonal projection `P` onto the closed subspace `ker d₁` preserves
+`dom d₀†` and `d₀†`, since `(ker d₁)ᗮ ≤ (range d₀)ᗮ = ker d₀†`. Testing `T†` against `P v` and
+against `v - P v` separates its two components. The same projection shows that `dom d₀† ∩ dom d₁`
+is dense (`LinearPMap.dense_adjoint_domain_inf_domain`).
 
 If moreover the complex has the compactness property `LinearPMap.CompactProperty` at `ε = id`,
 that is `dom d₀† ∩ dom d₁` with its graph norm embeds compactly into `F`, the Laplacian has
@@ -58,6 +59,8 @@ to the harmonic space (`LinearPMap.CompactProperty.range_hodgeLaplacian`).
   form is `‖d₀† u‖² + ‖d₁ u‖²`.
 * `LinearPMap.ker_hodgeLaplacian`: its kernel is the harmonic space.
 * `LinearPMap.isSelfAdjoint_hodgeLaplacian`: it is self-adjoint.
+* `LinearPMap.norm_le_one_of_norm_add_hodgeLaplacian_apply_le_one`: `‖u + Δ u‖ ≤ 1` bounds the
+  graph norm of `u`, so `(1 + Δ)⁻¹` maps the unit ball into the graph-norm unit ball.
 * `LinearPMap.CompactProperty.hasCompactResolvent_hodgeLaplacian`: the compactness property gives a
   compact resolvent.
 * `LinearPMap.CompactProperty.range_hodgeLaplacian`: then its range is the orthogonal complement of
@@ -112,28 +115,28 @@ theorem mem_hodgeLaplacian_domain {u : F} :
     mem_adjointComp_domain]
 
 /-- Every vector in the domain of the Laplacian lies in the domain of `d₀†† d₀†`. -/
-theorem hodgeLaplacian_domain_le_adjointComp_adjoint :
+theorem hodgeLaplacian_domain_le_adjointComp_adjoint_domain :
     (hodgeLaplacian d₀ d₁).domain ≤ d₀†.adjointComp.domain :=
   inf_le_left
 
 /-- Every vector in the domain of the Laplacian lies in the domain of `d₁† d₁`. -/
-theorem hodgeLaplacian_domain_le_adjointComp :
+theorem hodgeLaplacian_domain_le_adjointComp_domain :
     (hodgeLaplacian d₀ d₁).domain ≤ d₁.adjointComp.domain :=
   inf_le_right
 
 /-- Every vector in the domain of the Laplacian lies in the domain of `d₀†`. -/
 theorem hodgeLaplacian_domain_le_adjoint_domain : (hodgeLaplacian d₀ d₁).domain ≤ d₀†.domain :=
-  hodgeLaplacian_domain_le_adjointComp_adjoint.trans (adjointComp_domain_le _)
+  hodgeLaplacian_domain_le_adjointComp_adjoint_domain.trans (adjointComp_domain_le _)
 
 /-- Every vector in the domain of the Laplacian lies in the domain of `d₁`. -/
 theorem hodgeLaplacian_domain_le_domain : (hodgeLaplacian d₀ d₁).domain ≤ d₁.domain :=
-  hodgeLaplacian_domain_le_adjointComp.trans (adjointComp_domain_le _)
+  hodgeLaplacian_domain_le_adjointComp_domain.trans (adjointComp_domain_le _)
 
 /-- The Laplacian is the sum of `d₀†† d₀†` and `d₁† d₁`. -/
 theorem hodgeLaplacian_apply (u : (hodgeLaplacian d₀ d₁).domain) :
     hodgeLaplacian d₀ d₁ u =
-      d₀†.adjointComp ⟨u, hodgeLaplacian_domain_le_adjointComp_adjoint u.property⟩ +
-        d₁.adjointComp ⟨u, hodgeLaplacian_domain_le_adjointComp u.property⟩ :=
+      d₀†.adjointComp ⟨u, hodgeLaplacian_domain_le_adjointComp_adjoint_domain u.property⟩ +
+        d₁.adjointComp ⟨u, hodgeLaplacian_domain_le_adjointComp_domain u.property⟩ :=
   add_apply _ _ u
 
 /-- **The quadratic form of the Laplacian.** For `u` in the domain of the Laplacian and
@@ -195,31 +198,6 @@ section SelfAdjoint
 variable {d₀ : E →ₗ.[𝕜] F} {d₁ : F →ₗ.[𝕜] G}
 
 omit [CompleteSpace F] in
-/-- Pairing with the operator `T u = (d₀† u, d₁ u)` into `E ⊕ G`, whose `T†T` is the Laplacian. -/
-private theorem inner_toLp_withLpProd_apply (a : E) (b : G) (u : (d₀†.withLpProd 2 d₁).domain) :
-    ⟪WithLp.toLp 2 (a, b), d₀†.withLpProd 2 d₁ u⟫ =
-      ⟪a, d₀† ⟨u, withLpProd_domain_le_left u.property⟩⟫ +
-        ⟪b, d₁ ⟨u, withLpProd_domain_le_right u.property⟩⟫ := by
-  rw [WithLp.prod_inner_apply, withLpProd_apply, WithLp.ofLp_toLp, WithLp.ofLp_toLp]
-
-omit [CompleteSpace F] in
-/-- In a complex, `v - P v` lies in the kernel of `d₀†`, where `P` is the orthogonal projection
-onto the closed subspace `ker d₁`: `(ker d₁)ᗮ ≤ (range d₀)ᗮ = ker d₀†`. -/
-private theorem sub_starProjection_mem_ker_adjoint (hd₀ : Dense (d₀.domain : Set E))
-    (hcomplex : LinearMap.range d₀.toFun ≤ d₁.ker) [d₁.ker.HasOrthogonalProjection] (v : F) :
-    v - d₁.ker.starProjection v ∈ d₀†.ker := by
-  rw [← orthogonal_range_eq_ker_adjoint hd₀]
-  exact Submodule.orthogonal_le hcomplex (d₁.ker.sub_starProjection_mem_orthogonal v)
-
-omit [CompleteSpace F] in
-/-- The orthogonal projection `P` onto `ker d₁` maps `dom d₀†` into `dom d₀† ∩ ker d₁`. -/
-private theorem starProjection_mem_adjoint_domain (hd₀ : Dense (d₀.domain : Set E))
-    (hcomplex : LinearMap.range d₀.toFun ≤ d₁.ker) [d₁.ker.HasOrthogonalProjection] {v : F}
-    (hv : v ∈ d₀†.domain) : d₁.ker.starProjection v ∈ d₀†.domain := by
-  simpa using d₀†.domain.sub_mem hv
-    (d₀†.ker_le_domain (sub_starProjection_mem_ker_adjoint hd₀ hcomplex v))
-
-omit [CompleteSpace F] in
 /-- The orthogonal projection `P` onto `ker d₁` does not change `d₀†`. -/
 private theorem adjoint_apply_starProjection (hd₀ : Dense (d₀.domain : Set E))
     (hcomplex : LinearMap.range d₀.toFun ≤ d₁.ker) [d₁.ker.HasOrthogonalProjection]
@@ -232,29 +210,13 @@ private theorem adjoint_apply_starProjection (hd₀ : Dense (d₀.domain : Set E
     Subtype.ext (by simp)
   rw [e, map_sub, (coe_mem_ker_iff (x := ⟨_, d₀†.ker_le_domain hk⟩)).1 hk, sub_zero]
 
-/-- The domain `dom d₀† ∩ dom d₁` of `T` is dense: with `P` the orthogonal projection onto
-`ker d₁`, it contains `P a + (b - P b)` for `a ∈ dom d₀†` and `b ∈ dom d₁`. -/
+/-- The domain `dom d₀† ∩ dom d₁` of `T` is dense. -/
 private theorem dense_withLpProd_adjoint_domain (hd₀ : Dense (d₀.domain : Set E))
     (hc₀ : d₀.IsClosable) (hc₁ : d₁.IsClosed) (hd₁ : Dense (d₁.domain : Set F))
     (hcomplex : LinearMap.range d₀.toFun ≤ d₁.ker) :
     Dense ((d₀†.withLpProd 2 d₁).domain : Set F) := by
-  have : d₁.ker.HasOrthogonalProjection :=
-    have := hc₁.isClosed_ker.completeSpace_coe
-    inferInstance
-  let P := d₁.ker.starProjection
-  let φ : F × F → F := fun p ↦ P p.1 + (p.2 - P p.2)
-  have hφ : Continuous φ :=
-    (P.continuous.comp continuous_fst).add
-      (continuous_snd.sub (P.continuous.comp continuous_snd))
-  have hsurj : Function.Surjective φ := fun z ↦ ⟨(z, z), add_sub_cancel _ _⟩
-  refine (hsurj.denseRange.dense_image hφ ((dense_adjoint_domain hc₀).prod hd₁)).mono ?_
-  rintro _ ⟨⟨a, b⟩, ⟨ha, hb⟩, rfl⟩
-  refine (d₀†.withLpProd 2 d₁).domain.add_mem (mem_withLpProd_domain.mpr ⟨?_, ?_⟩)
-    (mem_withLpProd_domain.mpr ⟨?_, ?_⟩)
-  · exact starProjection_mem_adjoint_domain hd₀ hcomplex ha
-  · exact d₁.ker_le_domain (d₁.ker.starProjection_apply_mem a)
-  · exact d₀†.ker_le_domain (sub_starProjection_mem_ker_adjoint hd₀ hcomplex b)
-  · exact d₁.domain.sub_mem hb (d₁.ker_le_domain (d₁.ker.starProjection_apply_mem b))
+  rw [withLpProd_domain]
+  exact dense_adjoint_domain_inf_domain hd₀ hc₀ hc₁ hd₁ hcomplex
 
 /-- **The adjoint of `T`.** The domain of `T†` is `dom d₀†† × dom d₁†`. -/
 private theorem toLp_mem_adjoint_withLpProd_domain_iff (hd₀ : Dense (d₀.domain : Set E))
@@ -263,9 +225,7 @@ private theorem toLp_mem_adjoint_withLpProd_domain_iff (hd₀ : Dense (d₀.doma
     WithLp.toLp 2 (a, b) ∈ (d₀†.withLpProd 2 d₁)†.domain ↔ a ∈ d₀††.domain ∧ b ∈ d₁†.domain := by
   constructor
   · intro h
-    have : d₁.ker.HasOrthogonalProjection :=
-      have := hc₁.isClosed_ker.completeSpace_coe
-      inferInstance
+    have := hc₁.isClosed_ker.completeSpace_coe
     let P := d₁.ker.starProjection
     have key (v : (d₀†.withLpProd 2 d₁).domain) :
         ⟪(d₀†.withLpProd 2 d₁)† ⟨_, h⟩, (v : F)⟫ =
@@ -295,18 +255,14 @@ private theorem toLp_mem_adjoint_withLpProd_domain_iff (hd₀ : Dense (d₀.doma
       have hk := key ⟨v - P v, mem_withLpProd_domain.mpr ⟨d₀†.ker_le_domain hk₀, hk₁⟩⟩
       rw [(coe_mem_ker_iff (x := ⟨_, d₀†.ker_le_domain hk₀⟩)).1 hk₀, inner_zero_right,
         zero_add] at hk
-      have e : (⟨v - P v, hk₁⟩ : d₁.domain) = v - ⟨P v, d₁.ker_le_domain hPv₁⟩ := rfl
+      have e : (⟨v - P v, hk₁⟩ : d₁.domain) = v - ⟨P v, d₁.ker_le_domain hPv₁⟩ :=
+        Subtype.ext (by simp)
       have hval : d₁ ⟨v - P v, hk₁⟩ = d₁ v := by
         rw [e, map_sub, (coe_mem_ker_iff (x := ⟨P v, d₁.ker_le_domain hPv₁⟩)).1 hPv₁, sub_zero]
       rw [inner_sub_left, Submodule.inner_starProjection_left_eq_right, ← inner_sub_right]
       exact hk.trans (congrArg _ hval)
   · rintro ⟨ha, hb⟩
-    refine mem_adjoint_domain_of_exists _ ⟨d₀†† ⟨a, ha⟩ + d₁† ⟨b, hb⟩, fun v ↦ ?_⟩
-    rw [inner_add_left, inner_toLp_withLpProd_apply]
-    exact congrArg₂ (· + ·)
-      (adjoint_isFormalAdjoint (dense_adjoint_domain hc₀) ⟨a, ha⟩
-        ⟨v, withLpProd_domain_le_left v.property⟩)
-      (adjoint_isFormalAdjoint hd₁ ⟨b, hb⟩ ⟨v, withLpProd_domain_le_right v.property⟩)
+    exact toLp_mem_adjoint_withLpProd_domain (dense_adjoint_domain hc₀) hd₁ ha hb
 
 /-- The Laplacian is `T†T`. -/
 private theorem hodgeLaplacian_eq_adjointComp_withLpProd (hd₀ : Dense (d₀.domain : Set E))
@@ -325,13 +281,11 @@ private theorem hodgeLaplacian_eq_adjointComp_withLpProd (hd₀ : Dense (d₀.do
       rw [withLpProd_apply] at hT
       obtain ⟨h₀', h₁'⟩ := (toLp_mem_adjoint_withLpProd_domain_iff hd₀ hc₀ hc₁ hd₁ hcomplex).1 hT
       exact ⟨⟨withLpProd_domain_le_left hu, h₀'⟩, ⟨withLpProd_domain_le_right hu, h₁'⟩⟩
-  · rw [adjointComp_apply]
-    symm
-    refine adjoint_apply_eq (T := d₀†.withLpProd 2 d₁)
-      (dense_withLpProd_adjoint_domain hd₀ hc₀ hc₁ hd₁ hcomplex) _ fun v ↦ ?_
-    rw [inner_hodgeLaplacian hc₀ hd₁ ⟨u, hf⟩ (withLpProd_domain_le_left v.property)
-      (withLpProd_domain_le_right v.property), ← inner_toLp_withLpProd_apply]
+  · obtain ⟨⟨_, h₀'⟩, ⟨_, h₁'⟩⟩ := mem_hodgeLaplacian_domain.1 hf
+    rw [adjointComp_apply, hodgeLaplacian_apply, adjointComp_apply, adjointComp_apply]
     simp only [withLpProd_apply]
+    exact (adjoint_withLpProd_apply_toLp
+      (dense_withLpProd_adjoint_domain hd₀ hc₀ hc₁ hd₁ hcomplex) h₀' h₁').symm
 
 /-- **The Laplacian of a Hilbert complex is self-adjoint.** For `d₀` densely defined and
 closable, `d₁` closed and densely defined and `range d₀ ≤ ker d₁`, the Laplacian
@@ -343,6 +297,27 @@ theorem isSelfAdjoint_hodgeLaplacian [CompleteSpace G] (hd₀ : Dense (d₀.doma
   rw [hodgeLaplacian_eq_adjointComp_withLpProd hd₀ hc₀ hc₁ hd₁ hcomplex]
   exact isSelfAdjoint_adjointComp _ (IsClosed.withLpProd (adjoint_isClosed hd₀) hc₁)
     (dense_withLpProd_adjoint_domain hd₀ hc₀ hc₁ hd₁ hcomplex)
+
+/-- **The graph-norm bound for `(1 + Δ)⁻¹`.** If `‖u + Δ u‖ ≤ 1`, then `u`, `d₀† u` and `d₁ u` all
+have norm at most one: `‖u‖² + ‖d₀† u‖² + ‖d₁ u‖² = re ⟪u + Δ u, u⟫ ≤ ‖u‖`. -/
+theorem norm_le_one_of_norm_add_hodgeLaplacian_apply_le_one (hc₀ : d₀.IsClosable)
+    (hd₁ : Dense (d₁.domain : Set F)) (u : (hodgeLaplacian d₀ d₁).domain)
+    (hu : ‖(u : F) + hodgeLaplacian d₀ d₁ u‖ ≤ 1) :
+    ‖(u : F)‖ ≤ 1 ∧ ‖d₀† ⟨u, hodgeLaplacian_domain_le_adjoint_domain u.property⟩‖ ≤ 1 ∧
+      ‖d₁ ⟨u, hodgeLaplacian_domain_le_domain u.property⟩‖ ≤ 1 := by
+  have hre := re_inner_hodgeLaplacian_self hc₀ hd₁ u
+  have hle := (RCLike.re_le_norm ⟪(u : F) + hodgeLaplacian d₀ d₁ u, (u : F)⟫).trans
+    (norm_inner_le_norm _ _)
+  rw [inner_add_left, _root_.map_add, inner_self_eq_norm_sq, hre] at hle
+  have hn₀ := norm_nonneg (d₀† ⟨u, hodgeLaplacian_domain_le_adjoint_domain u.property⟩)
+  have hn₁ := norm_nonneg (d₁ ⟨u, hodgeLaplacian_domain_le_domain u.property⟩)
+  have hnu := norm_nonneg (u : F)
+  have hsum : ‖(u : F)‖ ^ 2 +
+      (‖d₀† ⟨u, hodgeLaplacian_domain_le_adjoint_domain u.property⟩‖ ^ 2 +
+        ‖d₁ ⟨u, hodgeLaplacian_domain_le_domain u.property⟩‖ ^ 2) ≤ ‖(u : F)‖ := by
+    nlinarith [mul_le_mul_of_nonneg_right hu hnu]
+  have hule : ‖(u : F)‖ ≤ 1 := by nlinarith
+  exact ⟨hule, by nlinarith, by nlinarith⟩
 
 /-- **Compact resolvent from the compactness property.** If a Hilbert complex has the
 compactness property at `ε = id`, so that `dom d₀† ∩ dom d₁` with its graph norm embeds compactly
@@ -364,29 +339,14 @@ theorem CompactProperty.hasCompactResolvent_hodgeLaplacian [CompleteSpace G]
   refine ((compactProperty_id_iff d₀ d₁).1 h).of_isClosed_subset isClosed_closure
     (closure_mono ?_)
   rintro _ ⟨y, hy, rfl⟩
-  have hy1 : ‖y‖ ≤ 1 := mem_closedBall_zero_iff.1 hy
   let x : (hodgeLaplacian d₀ d₁).domain := ⟨_, resolvent_mem_domain hmem y⟩
-  have hx : hodgeLaplacian d₀ d₁ x = -(x : F) - y := by
+  have hx : (x : F) + hodgeLaplacian d₀ d₁ x = -y := by
     have := smul_sub_apply_resolvent hmem y
     rw [neg_one_smul] at this
     rw [← this]
     abel
-  have hre := re_inner_hodgeLaplacian_self hc₀ hd₁ x
-  rw [hx, inner_sub_left, inner_neg_left, _root_.map_sub, _root_.map_neg,
-    inner_self_eq_norm_sq] at hre
-  have hyx := neg_le_of_abs_le
-    ((RCLike.abs_re_le_norm ⟪y, (x : F)⟫).trans (norm_inner_le_norm _ _))
-  have hn₀ := norm_nonneg (d₀† ⟨x, hodgeLaplacian_domain_le_adjoint_domain x.property⟩)
-  have hn₁ := norm_nonneg (d₁ ⟨x, hodgeLaplacian_domain_le_domain x.property⟩)
-  have hnx := norm_nonneg (x : F)
-  -- `‖x‖² + ‖d₀† x‖² + ‖d₁ x‖² = -re ⟪y, x⟫ ≤ ‖y‖ ‖x‖ ≤ ‖x‖`.
-  have hsum : ‖(x : F)‖ ^ 2 +
-      ‖d₀† ⟨x, hodgeLaplacian_domain_le_adjoint_domain x.property⟩‖ ^ 2 +
-        ‖d₁ ⟨x, hodgeLaplacian_domain_le_domain x.property⟩‖ ^ 2 ≤ ‖(x : F)‖ := by
-    nlinarith [mul_le_mul_of_nonneg_right hy1 hnx]
-  have hxle : ‖(x : F)‖ ≤ 1 := by nlinarith
-  have h₀le : ‖d₀† ⟨x, hodgeLaplacian_domain_le_adjoint_domain x.property⟩‖ ≤ 1 := by nlinarith
-  have h₁le : ‖d₁ ⟨x, hodgeLaplacian_domain_le_domain x.property⟩‖ ≤ 1 := by nlinarith
+  obtain ⟨hxle, h₀le, h₁le⟩ := norm_le_one_of_norm_add_hodgeLaplacian_apply_le_one hc₀ hd₁ x
+    (by rwa [hx, norm_neg, ← mem_closedBall_zero_iff])
   exact ⟨hodgeLaplacian_domain_le_domain x.property,
     hodgeLaplacian_domain_le_adjoint_domain x.property, hxle, h₁le, h₀le⟩
 
