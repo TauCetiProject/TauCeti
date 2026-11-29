@@ -276,9 +276,8 @@ private theorem bijective_compatibilityCLM_toChartSobolevSpace {d : Type*} [Fini
     -- `v` is orthogonal to the kernel of `Q`, in particular to itself.
     have h := (compatibilityCLM_eq_zero_iff hμ hφ b).1 hv _ v.property
     rw [chartSobolevPairing_toChartSobolevSpace hμ hφ, ← ContMDiffMap.inner_toL2,
-      inner_self_eq_zero, ContMDiffMap.toL2_apply, ← map_zero (ContinuousMap.toLp 2 μ ℂ),
-      ContinuousMap.toLp_inj] at h
-    exact Subtype.ext (ContMDiffMap.ext fun x ↦ DFunLike.congr_fun h x)
+      inner_self_eq_zero, ← map_zero (ContMDiffMap.toL2 (I := 𝓘(ℝ, CoordinateSpace n)) μ)] at h
+    exact Subtype.ext (ContMDiffMap.toL2_injective μ h)
   exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
     (by simp [Module.finrank_eq_card_basis b])).1 hinj⟩
 
