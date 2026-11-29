@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.Chebyshev
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.Log.Factorial
 import TauCeti.NumberTheory.AbelSummation
+import TauCeti.NumberTheory.Chebyshev.Basic
 import TauCeti.NumberTheory.ArithmeticFunction.VonMangoldt
 import TauCeti.NumberTheory.Chebyshev.LogFactorial
 import TauCeti.NumberTheory.PrimeCounting
@@ -19,11 +20,10 @@ import TauCeti.NumberTheory.PrimeCounting
 
 Chebyshev's identity `log ⌊x⌋₊! = ∑_{1 ≤ n ≤ x} Λ(n) ⌊x / n⌋₊`
 (`Chebyshev.log_floor_factorial_eq_sum_vonMangoldt`) sandwiches `log ⌊x⌋₊!` between
-`x ∑_{1 ≤ n ≤ x} Λ(n) / n - ψ(x)` and `x ∑_{1 ≤ n ≤ x} Λ(n) / n`. Combining the half-logarithmic
-Stirling bounds on `log ⌊x⌋₊!` (`Real.log_floor_factorial_le`, `Real.le_log_floor_factorial`) with
-Chebyshev's linear estimate `ψ(x) ≤ (log 4 + 4) x` (`Chebyshev.psi_le_const_mul_self`) proves
-Mertens' first theorem in von Mangoldt form with explicit effective constants:
-`log x - 3 / 2 ≤ ∑_{1 ≤ n ≤ x} Λ(n) / n ≤ log x + log 4 + 4` for `x ≥ 1`.
+`x ∑_{1 ≤ n ≤ x} Λ(n) / n - ψ(x)` and `x ∑_{1 ≤ n ≤ x} Λ(n) / n`. Chebyshev's bound
+`ψ(x) ≤ x log 4` (`Chebyshev.psi_le_mul_log_four`), together with the Stirling bounds on
+`log ⌊x⌋₊!` (`Real.log_floor_factorial_le`, `Real.le_log_floor_factorial`), gives
+`log x - 3 / 2 ≤ ∑_{1 ≤ n ≤ x} Λ(n) / n ≤ log x + log 4` for `x ≥ 1`.
 
 Subtracting the convergent higher-prime-power contribution (`≤ 2 log 4` by
 `ArithmeticFunction.vonMangoldt.sum_Icc_nonprime_div_le_two_mul_log_four`) transfers the estimate
@@ -119,16 +119,16 @@ theorem mul_sum_vonMangoldt_div_sub_psi_le_log_floor_factorial (x : ℝ) :
         mul_le_mul_of_nonneg_left (Nat.sub_one_lt_floor (x / n)).le vonMangoldt_nonneg
 
 /-- Explicit upper bound in Mertens' first theorem for `Λ`: for `x ≥ 1`,
-`∑_{1 ≤ n ≤ x} Λ(n) / n ≤ log x + log 4 + 4`. -/
+`∑_{1 ≤ n ≤ x} Λ(n) / n ≤ log x + log 4`. -/
 theorem sum_vonMangoldt_div_le {x : ℝ} (hx : 1 ≤ x) :
-    ∑ n ∈ Ioc 0 ⌊x⌋₊, Λ n / n ≤ Real.log x + (Real.log 4 + 4) := by
+    ∑ n ∈ Ioc 0 ⌊x⌋₊, Λ n / n ≤ Real.log x + Real.log 4 := by
   have hx0 : 0 < x := zero_lt_one.trans_le hx
   have h1 := mul_sum_vonMangoldt_div_sub_psi_le_log_floor_factorial x
   have h2 := Real.log_floor_factorial_le hx
-  have h3 := psi_le_const_mul_self hx0.le
+  have h3 := psi_le_mul_log_four hx0.le
   have hlog : Real.log x ≤ x - 1 := Real.log_le_sub_one_of_pos hx0
   refine le_of_mul_le_mul_left ?_ hx0
-  nlinarith
+  linarith only [h1, h2, h3, hlog, hx]
 
 /-- Explicit lower bound in Mertens' first theorem for `Λ`: for `x ≥ 0`,
 `log x - 3 / 2 ≤ ∑_{1 ≤ n ≤ x} Λ(n) / n`. -/
@@ -200,7 +200,8 @@ theorem sum_vonMangoldt_div_sub_sum_primesLE_log_div_le (N : ℕ) :
 `∑_{p ≤ x} log p / p ≤ log x + log 4 + 4`. -/
 theorem sum_primesLE_log_div_le {x : ℝ} (hx : 1 ≤ x) :
     ∑ p ∈ Nat.primesLE ⌊x⌋₊, Real.log p / p ≤ Real.log x + (Real.log 4 + 4) :=
-  (sum_primesLE_log_div_le_sum_vonMangoldt_div ⌊x⌋₊).trans (sum_vonMangoldt_div_le hx)
+  (sum_primesLE_log_div_le_sum_vonMangoldt_div ⌊x⌋₊).trans
+    ((sum_vonMangoldt_div_le hx).trans (by linarith))
 
 /-- `∑_{p ≤ x} 1 / p ≤ (log x + log 4 + 4) / log 2` for `x ≥ 1`, a crude form of Mertens's first
 theorem. -/
