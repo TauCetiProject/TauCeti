@@ -44,8 +44,8 @@ half-squared cost to a minimizer of squared ground distance, as used by `W₂`.
   `TauCeti.transportCost_norm_sub_sq_div_two_ne_top_of_withDensity_isBounded`, and
   `TauCeti.IsCoupling.integral_inner_le` — for marginals with finite second moments, the quadratic
   cost of a plan is a second-moment term minus its correlation, the optimal quadratic cost is
-  finite whenever a coupling exists (in particular for equal-mass finite measures via the normalised
-  product coupling, or for probability measures carried by bounded sets), and the correlation is at
+  finite whenever a coupling exists (in particular for equal-mass finite measures with finite second
+  moments or carried by bounded sets), and the correlation is at
   most the second-moment term; `ProbabilityTheory.HasLaw.lintegral_norm_sub_sq_div_two` is the
   identity for a pair of random variables.
 
@@ -171,17 +171,17 @@ theorem transportCost_norm_sub_sq_div_two_ne_top_of_memLp {μ ν : Measure F} [I
     transportCost (fun z : F × F => ENNReal.ofReal (‖z.1 - z.2‖ ^ 2 / 2)) μ ν ≠ ∞ :=
   (isCoupling_inv_smul_prod hμν).transportCost_norm_sub_sq_div_two_ne_top hμ hν
 
-/-- Probability measures carried almost everywhere by bounded sets have finite transport cost for
-`‖x - y‖ ^ 2 / 2`. -/
+/-- Equal-mass finite measures carried almost everywhere by bounded sets have finite transport cost
+for `‖x - y‖ ^ 2 / 2`. -/
 theorem transportCost_norm_sub_sq_div_two_ne_top_of_ae_mem_of_isBounded
-    {μ ν : Measure F} {X Y : Set F} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    {μ ν : Measure F} {X Y : Set F} [IsFiniteMeasure μ] (hμν : μ Set.univ = ν Set.univ)
     (hXb : Bornology.IsBounded X) (hYb : Bornology.IsBounded Y)
     (hμ : ∀ᵐ x ∂μ, x ∈ X) (hν : ∀ᵐ y ∂ν, y ∈ Y) :
     transportCost (fun z : F × F => ENNReal.ofReal (‖z.1 - z.2‖ ^ 2 / 2)) μ ν ≠ ∞ := by
   obtain ⟨Rx, hRx⟩ := hXb.subset_closedBall 0
   obtain ⟨Ry, hRy⟩ := hYb.subset_closedBall 0
-  have hπ := isCoupling_prod μ ν
-  have hbdd : ∀ᵐ z ∂(μ.prod ν),
+  have hπ := isCoupling_inv_smul_prod hμν
+  have hbdd : ∀ᵐ z ∂((μ Set.univ)⁻¹ • μ.prod ν),
       ENNReal.ofReal (‖z.1 - z.2‖ ^ 2 / 2) ≤
         ENNReal.ofReal ((max Rx 0 + max Ry 0) ^ 2 / 2) := by
     filter_upwards [hπ.measurePreserving_fst.quasiMeasurePreserving.ae hμ,
@@ -192,18 +192,21 @@ theorem transportCost_norm_sub_sq_div_two_ne_top_of_ae_mem_of_isBounded
         ((mem_closedBall_zero_iff.1 (hRy hz₂)).trans (le_max_left Ry 0))) 2)
       zero_le_two)
   refine ((transportCost_le_lintegral hπ _).trans_lt ?_).ne
-  calc ∫⁻ z, ENNReal.ofReal (‖z.1 - z.2‖ ^ 2 / 2) ∂(μ.prod ν)
-      ≤ ∫⁻ _ : F × F, ENNReal.ofReal ((max Rx 0 + max Ry 0) ^ 2 / 2) ∂(μ.prod ν) :=
+  calc ∫⁻ z, ENNReal.ofReal (‖z.1 - z.2‖ ^ 2 / 2) ∂((μ Set.univ)⁻¹ • μ.prod ν)
+      ≤ ∫⁻ _ : F × F, ENNReal.ofReal ((max Rx 0 + max Ry 0) ^ 2 / 2)
+          ∂((μ Set.univ)⁻¹ • μ.prod ν) :=
         lintegral_mono_ae hbdd
-    _ < ∞ := by rw [lintegral_const, measure_univ, mul_one]; exact ENNReal.ofReal_lt_top
+    _ < ∞ := by
+      rw [lintegral_const, ← hπ.measure_univ_left]
+      exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (measure_lt_top μ Set.univ)
 
-/-- Probability measures given by densities on bounded sets have finite transport cost for
+/-- Equal-mass finite measures given by densities on bounded sets have finite transport cost for
 `‖x - y‖ ^ 2 / 2`. Neither set need be measurable. -/
 theorem transportCost_norm_sub_sq_div_two_ne_top_of_withDensity_isBounded [OpensMeasurableSpace F]
     {ρ₁ ρ₂ : Measure F} {X Y : Set F} {f g : F → ℝ≥0∞}
-    (hXb : Bornology.IsBounded X) (hYb : Bornology.IsBounded Y)
-    [IsProbabilityMeasure ((ρ₁.restrict X).withDensity f)]
-    [IsProbabilityMeasure ((ρ₂.restrict Y).withDensity g)] :
+    [IsFiniteMeasure ((ρ₁.restrict X).withDensity f)]
+    (hmass : ((ρ₁.restrict X).withDensity f) Set.univ = ((ρ₂.restrict Y).withDensity g) Set.univ)
+    (hXb : Bornology.IsBounded X) (hYb : Bornology.IsBounded Y) :
     transportCost (fun z : F × F => ENNReal.ofReal (‖z.1 - z.2‖ ^ 2 / 2))
       ((ρ₁.restrict X).withDensity f) ((ρ₂.restrict Y).withDensity g) ≠ ∞ :=
   have hae (ρ : Measure F) (S : Set F) (h : F → ℝ≥0∞) :
@@ -211,7 +214,7 @@ theorem transportCost_norm_sub_sq_div_two_ne_top_of_withDensity_isBounded [Opens
     (withDensity_absolutelyContinuous (ρ.restrict S) h).ae_le
       (ae_restrict_of_ae_restrict_of_subset subset_closure
         (ae_restrict_mem isClosed_closure.measurableSet))
-  transportCost_norm_sub_sq_div_two_ne_top_of_ae_mem_of_isBounded
+  transportCost_norm_sub_sq_div_two_ne_top_of_ae_mem_of_isBounded hmass
     hXb.closure hYb.closure (hae ρ₁ X f) (hae ρ₂ Y g)
 
 end TauCeti

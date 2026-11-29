@@ -224,7 +224,7 @@ theorem exists_mongeAmpereMeasure_eq_withDensity_div_of_isBounded
       mongeAmpereMeasure ρ u =
         (ρ.restrict X).withDensity fun x => f x / g ((∇ fun x' => (u x').toReal) x) := by
   have hfin := transportCost_norm_sub_sq_div_two_ne_top_of_withDensity_isBounded
-    (ρ₁ := ρ) (ρ₂ := ρ) (f := f) (g := g) hXb hYb
+    (ρ₁ := ρ) (ρ₂ := ρ) (f := f) (g := g) (by simp) hXb hYb
   have hμρ : (ρ.restrict X).withDensity f ≪ ρ :=
     (withDensity_absolutelyContinuous _ _).trans (absolutelyContinuous_of_le restrict_le_self)
   obtain ⟨_, -, -, -, -, hopt₀, -, -⟩ :=
@@ -291,7 +291,7 @@ theorem exists_mongeAmpereMeasure_ite_bounds_of_isKantorovichOptimalTransportMap
   obtain ⟨u, hconv, hlsc, hbot, hTu, hopt, hXD, hsubcl, -⟩ :=
     exists_mongeAmpereMeasure_eq_withDensity_div_of_isKantorovichOptimalTransportMap
       hX hY hf hg hfpos hgpos
-      (transportCost_norm_sub_sq_div_two_ne_top_of_withDensity_isBounded hXb hYb) hT
+      (transportCost_norm_sub_sq_div_two_ne_top_of_withDensity_isBounded (by simp) hXb hYb) hT
   have hdom : ∀ᵐ x ∂(ρ.restrict X).withDensity f, u x ≠ ⊤ :=
     (withDensity_absolutelyContinuous (ρ.restrict X) f).ae_le <|
       ae_restrict_of_forall_mem hX.measurableSet fun _ hx => interior_subset (hXD hx)
