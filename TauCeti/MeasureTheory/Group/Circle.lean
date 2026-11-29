@@ -137,9 +137,9 @@ theorem measurePreserving_circleExp_restrict_Ioc (a : ℝ) :
   have hexp : AddCircle.homeomorphCircle' ∘ ((↑) : ℝ → AddCircle (2 * π)) = Circle.exp :=
     funext AddCircle.homeomorphCircle'_apply_mk
   have hquot := AddCircle.measurePreserving_mk (2 * π) a
-  refine ⟨Circle.exp.continuous.measurable, ?_⟩
-  rw [← hexp, ← Measure.map_map AddCircle.homeomorphCircle'.continuous.measurable hquot.measurable,
-    hquot.map_eq, circleArcLength_def]
+  rw [← hexp, circleArcLength_def]
+  exact (AddCircle.homeomorphCircle'.continuous.measurable.measurePreserving
+    (volume : Measure (AddCircle (2 * π)))).comp hquot
 
 /-- The arclength measure on `Circle` has total mass `2π`. -/
 @[simp]

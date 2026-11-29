@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Geodesic
-import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
 # The round metric on the unit circle
