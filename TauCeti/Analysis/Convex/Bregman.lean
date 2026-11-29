@@ -1,0 +1,113 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Calculus.FDeriv.Defs
+public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.InnerProductSpace.Basic
+
+import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.Convex.Strong
+
+/-!
+# Bregman divergences
+
+The Bregman divergence of a function `ψ : F → ℝ` on a real normed space measures how far `ψ` lies
+above its tangent hyperplane: for points `u` and `v`,
+
+`bregmanDiv ψ u v = ψ u - ψ v - fderiv ℝ ψ v (u - v)`.
+
+For `ψ = ‖·‖ ^ 2` on a real inner product space it is `‖u - v‖ ^ 2`, and for the negative entropy
+on the probability simplex it is the Kullback–Leibler divergence. Bregman divergences are the
+proximity terms of mirror descent, whose analysis rests on two facts proved here: the three-point
+identity, which only uses the linearity of the derivatives, and the lower bound
+`m / 2 * ‖u - v‖ ^ 2 ≤ bregmanDiv ψ u v` for an `m`-strongly convex `ψ` differentiable at `v`.
+
+Where `ψ` is not differentiable at `v`, `fderiv ℝ ψ v` is `0` and the divergence is `ψ u - ψ v`;
+the lower bound therefore asks for differentiability at `v`.
+
+## Main definitions
+
+* `TauCeti.bregmanDiv ψ u v`: the Bregman divergence of `ψ` from `u` to `v`.
+
+## Main results
+
+* `TauCeti.bregmanDiv_add_bregmanDiv`: the three-point identity
+  `bregmanDiv ψ u v + bregmanDiv ψ v w = bregmanDiv ψ u w + (fderiv ℝ ψ w - fderiv ℝ ψ v) (u - v)`.
+* `StrongConvexOn.mul_norm_sub_sq_le_bregmanDiv`: the Bregman divergence of an `m`-strongly convex
+  function is at least `m / 2 * ‖u - v‖ ^ 2`.
+* `ConvexOn.bregmanDiv_nonneg`: the Bregman divergence of a convex function is nonnegative.
+* `TauCeti.bregmanDiv_norm_sq`: the Bregman divergence of `‖·‖ ^ 2` is `‖u - v‖ ^ 2`.
+
+## References
+
+* F. Orabona, *A modern introduction to online learning*, arXiv:1912.13213, Definition 6.4,
+  Lemma 6.7 (the three-point identity, after Chen and Teboulle) and equation (6.4).
+* S. Bubeck, *Convex optimization: algorithms and complexity*, Foundations and Trends in Machine
+  Learning 8 (2015), equation (4.1).
+* G. Chen and M. Teboulle, *Convergence analysis of a proximal-like minimization algorithm using
+  Bregman functions*, SIAM J. Optim. 3 (1993).
+-/
+
+public section
+
+open scoped RealInnerProductSpace
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {K : Set F} {m : ℝ} {ψ : F → ℝ}
+  {u v : F}
+
+namespace TauCeti
+
+/-- The **Bregman divergence** of `ψ` from `u` to `v`: the gap
+`ψ u - ψ v - fderiv ℝ ψ v (u - v)` between `ψ` at `u` and its tangent hyperplane at `v`. Where `ψ`
+is not differentiable at `v` the derivative is `0`, and the divergence is `ψ u - ψ v`. -/
+noncomputable def bregmanDiv (ψ : F → ℝ) (u v : F) : ℝ :=
+  ψ u - ψ v - fderiv ℝ ψ v (u - v)
+
+theorem bregmanDiv_def (ψ : F → ℝ) (u v : F) :
+    bregmanDiv ψ u v = ψ u - ψ v - fderiv ℝ ψ v (u - v) :=
+  (rfl)
+
+@[simp]
+theorem bregmanDiv_self (ψ : F → ℝ) (u : F) : bregmanDiv ψ u u = 0 := by
+  simp [bregmanDiv_def]
+
+/-- **The three-point identity** for Bregman divergences:
+`bregmanDiv ψ u v + bregmanDiv ψ v w = bregmanDiv ψ u w + (fderiv ℝ ψ w - fderiv ℝ ψ v) (u - v)`.
+No differentiability is needed. -/
+theorem bregmanDiv_add_bregmanDiv (ψ : F → ℝ) (u v w : F) :
+    bregmanDiv ψ u v + bregmanDiv ψ v w =
+      bregmanDiv ψ u w + (fderiv ℝ ψ w - fderiv ℝ ψ v) (u - v) := by
+  have h : u - w = (u - v) + (v - w) := by abel
+  simp only [bregmanDiv_def, sub_apply, h, map_add]
+  ring
+
+/-- The Bregman divergence of `‖·‖ ^ 2` on a real inner product space is the squared distance. -/
+theorem bregmanDiv_norm_sq {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (u v : E) :
+    bregmanDiv (fun x : E ↦ ‖x‖ ^ 2) u v = ‖u - v‖ ^ 2 := by
+  rw [bregmanDiv_def, fderiv_norm_sq_apply, norm_sub_sq_real]
+  simp only [smul_apply, innerSL_apply_apply, inner_sub_right, real_inner_self_eq_norm_sq,
+    real_inner_comm u v, nsmul_eq_mul, Nat.cast_ofNat]
+  ring
+
+end TauCeti
+
+open TauCeti
+
+/-- **The lower bound on the Bregman divergence of a strongly convex function.** If `ψ` is
+`m`-strongly convex on `K`, `u, v ∈ K` and `ψ` is differentiable at `v`, then
+`m / 2 * ‖u - v‖ ^ 2 ≤ bregmanDiv ψ u v`. -/
+theorem StrongConvexOn.mul_norm_sub_sq_le_bregmanDiv (hψ : StrongConvexOn K m ψ) (hu : u ∈ K)
+    (hv : v ∈ K) (hd : DifferentiableAt ℝ ψ v) : m / 2 * ‖u - v‖ ^ 2 ≤ bregmanDiv ψ u v := by
+  have h := hψ.add_add_le_of_hasFDerivWithinAt hv hu hd.hasFDerivAt.hasFDerivWithinAt
+  rw [bregmanDiv_def]
+  linarith
+
+/-- The Bregman divergence of a function convex on `K` from `u ∈ K` to a point `v ∈ K` at which it
+is differentiable is nonnegative. -/
+theorem ConvexOn.bregmanDiv_nonneg (hψ : ConvexOn ℝ K ψ) (hu : u ∈ K) (hv : v ∈ K)
+    (hd : DifferentiableAt ℝ ψ v) : 0 ≤ bregmanDiv ψ u v := by
+  simpa using (strongConvexOn_zero.2 hψ).mul_norm_sub_sq_le_bregmanDiv hu hv hd
