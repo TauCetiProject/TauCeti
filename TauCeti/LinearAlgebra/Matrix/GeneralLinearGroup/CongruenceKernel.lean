@@ -15,7 +15,6 @@ import TauCeti.Data.Nat.Pow
 import TauCeti.GroupTheory.Torsion
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.IdealEntries
-import TauCeti.NumberTheory.Padics.FractionField
 import TauCeti.NumberTheory.Padics.PadicIntegers
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.AdicCompletion.Pi
