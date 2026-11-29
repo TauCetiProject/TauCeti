@@ -51,7 +51,8 @@ variable {R : Type u} [CommRing R] (I : Ideal R)
 instance isLocalRing [I.IsMaximal] : IsLocalRing (algebra I) :=
   have hI : (extended I).IsMaximal := inferInstance
   .of_unique_max_ideal ⟨extended I, hI, fun _ hM ↦ (hI.eq_of_le hM.ne_top <|
-    (extended_le_jacobson I).trans (sInf_le ⟨bot_le, hM⟩)).symm⟩
+    (extended_le_jacobson I).trans <| (Ring.jacobson_eq_sInf_isMaximal _).trans_le <|
+      sInf_le hM).symm⟩
 
 /-- The maximal ideal of the henselization along a maximal ideal `I` is the extended ideal. -/
 theorem maximalIdeal_eq_extended [I.IsMaximal] : maximalIdeal (algebra I) = extended I :=
