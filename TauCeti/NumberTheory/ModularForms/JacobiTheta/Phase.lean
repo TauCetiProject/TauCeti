@@ -130,6 +130,7 @@ theorem thetaMultiplierPhase_pow_four {d : ℤ} (hd : Odd d) :
     _ = 1 := by rw [thetaMultiplierPhase_sq, ZMod.sq_intCast_χ₄_eq_one hd]
 
 /-- For odd `d`, `‖thetaMultiplierPhase d‖ = 1`. -/
+@[simp]
 theorem norm_thetaMultiplierPhase {d : ℤ} (hd : Odd d) : ‖thetaMultiplierPhase d‖ = 1 :=
   Complex.norm_eq_one_of_pow_eq_one (thetaMultiplierPhase_pow_four hd) (by decide)
 
@@ -164,6 +165,7 @@ theorem star_thetaMultiplierPhase (d : ℤ) :
     exact (Complex.inv_eq_conj (norm_thetaMultiplierPhase hd)).symm
 
 /-- For odd `d`, `thetaMultiplierPhase d * thetaMultiplierPhase (-d) = I`. -/
+@[simp]
 theorem thetaMultiplierPhase_mul_neg {d : ℤ} (hd : Odd d) :
     thetaMultiplierPhase d * thetaMultiplierPhase (-d) = I := by
   rw [thetaMultiplierPhase_neg, star_thetaMultiplierPhase, mul_left_comm,

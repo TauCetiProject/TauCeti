@@ -11,6 +11,7 @@ import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Data.Nat.Cast.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 import TauCeti.NumberTheory.ModularForms.Basic
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.ConjGL
 
 /-!
 # The eta-quotient criterion
@@ -101,30 +102,14 @@ private theorem sum_mul_oddExp (N : ℕ) (r : ℕ → ℤ) (a b d t : ℤ) :
     linear_combination (-(r δ * b * d * (N / δ : ℕ) * t ^ 2)) *
       (Nat.cast_mul_div_of_dvd (R := ℤ) (Nat.dvd_of_mem_divisors hδ))
 
-/-- For `c = N t ≥ 0`: `∏_δ ((c / δ) / d) ^ r δ = ∏_δ (δ / d) ^ r δ`, as `∑_δ r δ` is even. -/
+/-- For `c = N t`: `∏_δ ((c / δ) / d) ^ r δ = ∏_δ (δ / d) ^ r δ`, as `∑_δ r δ` is even. -/
 private theorem prod_kroneckerSym_div_left {N : ℕ} {r : ℕ → ℤ} {k : ℤ}
-    (hk : ∑ δ ∈ N.divisors, r δ = 2 * k) (γ : SL(2, ℤ)) {t : ℤ} (ht : γ 1 0 = N * t)
-    (ht0 : 0 ≤ t) :
+    (hk : ∑ δ ∈ N.divisors, r δ = 2 * k) (γ : SL(2, ℤ)) {t : ℤ} (ht : γ 1 0 = N * t) :
     ∏ δ ∈ N.divisors, (kroneckerSym ((N / δ : ℕ) * t) (γ 1 1) : ℂ) ^ r δ =
       ∏ δ ∈ N.divisors, (kroneckerSym δ (γ 1 1) : ℂ) ^ r δ := by
-  have hcop := γ.isCoprime_row 1
-  -- Each factor is `(c / d) ^ r δ (δ / d) ^ r δ`, and the factors `(c / d) ^ r δ` cancel.
-  refine (Finset.prod_congr rfl fun δ hδ ↦ ?_).trans (Finset.prod_zpow_mul_eq_prod_of_sq_eq_one _
-    (sq_intCast_kroneckerSym_eq_one (Int.isCoprime_iff_gcd_eq_one.mp hcop)) (hk ▸ even_two_mul k) _)
-  have hc : (N / δ : ℕ) * t * δ = γ 1 0 := by
-    linear_combination t * (Nat.cast_mul_div_of_dvd (R := ℤ) (Nat.dvd_of_mem_divisors hδ)) - ht
-  have hx : 0 ≤ ((N / δ : ℕ) : ℤ) * t := mul_nonneg (Int.natCast_nonneg _) ht0
-  have hδ0 : (0 : ℤ) < δ := by exact_mod_cast Nat.pos_of_mem_divisors hδ
-  have hmul : kroneckerSym ((N / δ : ℕ) * t * δ) (γ 1 1) =
-      kroneckerSym ((N / δ : ℕ) * t) (γ 1 1) * kroneckerSym δ (γ 1 1) := by
-    rcases eq_or_ne (γ 1 1) (-1) with hd | hd
-    · rw [hd, kroneckerSym_neg_one_right, kroneckerSym_neg_one_right, kroneckerSym_neg_one_right,
-        ite_eq_right (mul_nonneg hx hδ0.le).not_gt, ite_eq_right hx.not_gt,
-        ite_eq_right hδ0.not_gt, one_mul]
-    · exact kroneckerSym_mul_left_of_ne_neg_one hd _ _
-  rw [← hc, hmul, Int.cast_mul, ← mul_zpow, mul_assoc, ← sq, sq_intCast_kroneckerSym_eq_one
-    (Int.isCoprime_iff_gcd_eq_one.mp (hcop.of_isCoprime_of_dvd_left (hc ▸ dvd_mul_left _ _))),
-    mul_one]
+  rw [prod_kroneckerSym_div_mul r ht (γ.isCoprime_row 1), hk, zpow_mul, zpow_ofNat,
+    sq_intCast_kroneckerSym_eq_one (Int.isCoprime_iff_gcd_eq_one.mp (γ.isCoprime_row 1)),
+    one_zpow, one_mul]
 
 /-- For `c = N t > 0`: `∏_δ (d / (c / δ)) ^ r δ = ∏_δ (d / δ) ^ r δ`, as `∑_δ r δ` is even. -/
 private theorem prod_kroneckerSym_div_right {N : ℕ} {r : ℕ → ℤ} {k : ℤ}
@@ -181,7 +166,7 @@ even-`c` Kronecker form; the exponents sum to `6 k (d - 1)` modulo `24`. -/
 private theorem etaQuotientMultiplier_eq_symb_of_odd {N : ℕ} {r : ℕ → ℤ} {k : ℤ}
     (hk : ∑ δ ∈ N.divisors, r δ = 2 * k) (h24 : (24 : ℤ) ∣ ∑ δ ∈ N.divisors, (δ : ℤ) * r δ)
     (h24' : (24 : ℤ) ∣ ∑ δ ∈ N.divisors, ((N / δ : ℕ) : ℤ) * r δ) {γ : SL(2, ℤ)}
-    (hγ : γ ∈ Gamma0 N) {t : ℤ} (ht : γ 1 0 = N * t) (ht0 : 0 ≤ t) (hdo : Odd (γ 1 1)) :
+    (hγ : γ ∈ Gamma0 N) {t : ℤ} (ht : γ 1 0 = N * t) (hdo : Odd (γ 1 1)) :
     etaQuotientMultiplier N r ⟨γ, hγ⟩ = symb N r k (γ 1 1) := by
   obtain ⟨v, hv⟩ := hdo
   -- The exponents sum to `k (12 v)` modulo `24`, and `e(12 v k / 24) = χ₄(d) ^ k = (-1 / d) ^ k`.
@@ -191,7 +176,7 @@ private theorem etaQuotientMultiplier_eq_symb_of_odd {N : ℕ} {r : ℕ → ℤ}
   have hsum : etaQuotientMultiplierExp N r (γ 0 0) (γ 0 1) (γ 1 1) t ≡ k * (12 * v) [ZMOD 24] := by
     simpa only [hexp] using etaQuotientMultiplierExp_modEq h24 h24' (γ 0 0) (γ 0 1) (γ 1 1) t
   rw [etaQuotientMultiplier_eq_prod_kroneckerSym_mul_e24_of_odd_d r hγ ht ⟨v, hv⟩,
-    e24_congr hsum, e24_mul, e24_twelve_mul_eq_χ₄, prod_kroneckerSym_div_left hk γ ht ht0, symb,
+    e24_congr hsum, e24_mul, e24_twelve_mul_eq_χ₄, prod_kroneckerSym_div_left hk γ ht, symb,
     kroneckerSym_neg_one_left_of_odd ⟨v, hv⟩, hv, mul_comm]
 
 /-- **The multiplier of an eta quotient, for `c ≥ 0` and even `d`.** Then `c`, `N` and every
@@ -241,7 +226,7 @@ private theorem etaQuotientMultiplier_eq_symb_of_nonneg {N : ℕ} {r : ℕ → �
     etaQuotientMultiplier N r ⟨γ, hγ⟩ = symb N r k (γ 1 1) := by
   rcases Int.even_or_odd (γ 1 1) with hde | hdo
   · exact etaQuotientMultiplier_eq_symb_of_even hk h24 h24' hγ ht ht0 hde
-  · exact etaQuotientMultiplier_eq_symb_of_odd hk h24 h24' hγ ht ht0 hdo
+  · exact etaQuotientMultiplier_eq_symb_of_odd hk h24 h24' hγ ht hdo
 
 /-- `((-1) ^ k ∏_δ δ ^ r δ / -d) = (-1) ^ k ((-1) ^ k ∏_δ δ ^ r δ / d)` for `d ≠ 0`. -/
 private theorem symb_neg (N : ℕ) (r : ℕ → ℤ) (k : ℤ) {d : ℤ} (hd : d ≠ 0) :

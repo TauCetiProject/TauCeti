@@ -7,7 +7,9 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.DedekindEta.Kronecker
 public import TauCeti.NumberTheory.ModularForms.DedekindEta.Quotient.Basic
+import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Data.Nat.Cast.Basic
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.ConjGL
 
 /-!
 # Kronecker-symbol evaluation of the eta-quotient multiplier
@@ -23,8 +25,13 @@ Combines `TauCeti.ModularForm.etaQuotientMultiplier_eq_prod` with the odd-`d` Kr
 
 ## Main results
 
+* `TauCeti.ModularForm.sum_mul_etaMultiplierExpEvenC`: characterization of
+  `etaQuotientMultiplierExp` as the `r`-weighted divisor sum of `etaMultiplierExpEvenC`.
 * `TauCeti.ModularForm.etaQuotientMultiplierExp_modEq`: when the two weighted divisor sums are
   divisible by `24`, `etaQuotientMultiplierExp` reduces modulo `24` to `(∑ r δ) * (3 * d - 3)`.
+* `TauCeti.ModularForm.prod_kroneckerSym_div_mul`: factorization of
+  `∏ δ ∈ N.divisors, (kroneckerSym ((N / δ : ℕ) * t) d : ℂ) ^ r δ` into
+  `(kroneckerSym c d : ℂ) ^ (∑ δ, r δ) * ∏ δ ∈ N.divisors, (kroneckerSym δ d : ℂ) ^ r δ`.
 * `TauCeti.ModularForm.etaQuotientMultiplier_eq_prod_kroneckerSym_mul_e24_of_odd_d`: factors
   `etaQuotientMultiplier N r ⟨γ, hγ⟩` into `∏ δ ∈ N.divisors, (kroneckerSym ((N / δ) * t) d) ^ r δ`
   times `e24 (etaQuotientMultiplierExp N r a b d t)`.
@@ -71,7 +78,7 @@ theorem etaQuotientMultiplierExp_modEq {N : ℕ} {r : ℕ → ℤ}
 
 /-- Regrouping the even-`c` eta-multiplier exponent sum over `δ ∈ N.divisors` when `c = N * t`
 into `etaQuotientMultiplierExp N r a b d t`. -/
-private theorem sum_mul_etaMultiplierExpEvenC (N : ℕ) (r : ℕ → ℤ) (a b d t : ℤ) :
+theorem sum_mul_etaMultiplierExpEvenC (N : ℕ) (r : ℕ → ℤ) (a b d t : ℤ) :
     ∑ δ ∈ N.divisors, r δ * etaMultiplierExpEvenC a (b * δ) ((N / δ : ℕ) * t) d =
       etaQuotientMultiplierExp N r a b d t := by
   rw [etaQuotientMultiplierExp_def, Finset.sum_mul, Finset.sum_mul, Finset.sum_mul,
@@ -80,6 +87,35 @@ private theorem sum_mul_etaMultiplierExpEvenC (N : ℕ) (r : ℕ → ℤ) (a b d
   rw [etaMultiplierExpEvenC_def]
   linear_combination (-(r δ * b * d * (N / δ : ℕ) * t ^ 2)) *
     (Nat.cast_mul_div_of_dvd (R := ℤ) (Nat.dvd_of_mem_divisors hδ))
+
+/-- Factoring the conjugate-denominator Kronecker product for `c = N * t` with `IsCoprime c d`:
+`∏ δ ∈ N.divisors, ((N / δ) * t / d) ^ r δ = (c / d) ^ (∑ δ, r δ) * ∏ δ ∈ N.divisors, (δ / d) ^ r δ`
+for arbitrary `r : ℕ → ℤ` and `t : ℤ`. -/
+theorem prod_kroneckerSym_div_mul {N : ℕ} (r : ℕ → ℤ) {c d t : ℤ} (ht : c = N * t)
+    (hcop : IsCoprime c d) :
+    ∏ δ ∈ N.divisors, (kroneckerSym ((N / δ : ℕ) * t) d : ℂ) ^ r δ =
+      (kroneckerSym c d : ℂ) ^ (∑ δ ∈ N.divisors, r δ) *
+        ∏ δ ∈ N.divisors, (kroneckerSym δ d : ℂ) ^ r δ := by
+  have hsqc : (kroneckerSym c d : ℂ) ^ 2 = 1 :=
+    sq_intCast_kroneckerSym_eq_one (Int.isCoprime_iff_gcd_eq_one.mp hcop)
+  have hfac (δ : ℕ) (hδ : δ ∈ N.divisors) :
+      (kroneckerSym ((N / δ : ℕ) * t) d : ℂ) = (kroneckerSym c d : ℂ) * kroneckerSym δ d := by
+    have hδ_pos : 0 < δ := Nat.pos_of_mem_divisors hδ
+    have hc : ((N / δ : ℕ) : ℤ) * t * δ = c := by
+      linear_combination t * (Nat.cast_mul_div_of_dvd (R := ℤ) (Nat.dvd_of_mem_divisors hδ)) - ht
+    have hmul : kroneckerSym (((N / δ : ℕ) : ℤ) * t * δ) d =
+        kroneckerSym ((N / δ : ℕ) * t) d * kroneckerSym δ d := by
+      rcases eq_or_ne d (-1) with rfl | hd
+      · have hδ0 : (0 : ℤ) < δ := Int.natCast_pos.mpr hδ_pos
+        simp only [kroneckerSym_neg_one_right, mul_neg_iff, hδ0, not_lt_of_gt hδ0,
+          and_true, and_false, false_or, ite_false, mul_one]
+      · exact kroneckerSym_mul_left_of_ne_neg_one hd _ _
+    have hsqδ : (kroneckerSym δ d : ℂ) ^ 2 = 1 :=
+      sq_intCast_kroneckerSym_eq_one
+        (Int.isCoprime_iff_gcd_eq_one.mp (hcop.of_isCoprime_of_dvd_left (hc ▸ dvd_mul_left _ _)))
+    rw [← hc, hmul, Int.cast_mul, mul_assoc, ← sq, hsqδ, mul_one]
+  rw [Finset.prod_congr rfl fun δ hδ ↦ by rw [hfac δ hδ, mul_zpow], Finset.prod_mul_distrib,
+    Finset.prod_zpow_eq_zpow_sum_of_isUnit _ (.of_pow_eq_one hsqc two_ne_zero)]
 
 /-- Evaluating the eta-quotient multiplier when `γ 1 0 = N * t` and `γ 1 1` is odd: each factor
 `ε(γ_δ)` is given by the odd-`d` Kronecker form, factoring the multiplier into the product of

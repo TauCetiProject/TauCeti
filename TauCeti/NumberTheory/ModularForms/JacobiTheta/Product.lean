@@ -20,8 +20,10 @@ that `jacobiTheta` never vanishes on the upper half-plane.
 
 * `TauCeti.jacobiTheta_eq_tprod`: on `0 < τ.im`,
   `jacobiTheta τ = (∏' n, (1 + e^{π i (2n+1) τ})) ^ 2 * ∏' n, (1 - e^{2π i (n+1) τ})`.
-* `TauCeti.jacobiTheta_ne_zero`, `TauCeti.jacobiTheta_ofReal_mul_ne_zero`: `jacobiTheta τ ≠ 0`
-  whenever `0 < τ.im`, and `jacobiTheta ((r : ℂ) * (z : ℂ)) ≠ 0` for `0 < r` and `z : ℍ`.
+* `TauCeti.jacobiTheta_ne_zero`, `TauCeti.jacobiTheta_ofReal_mul_ne_zero`,
+  `TauCeti.jacobiTheta_two_mul_ne_zero`: `jacobiTheta τ ≠ 0` whenever `0 < τ.im`,
+  `jacobiTheta ((r : ℂ) * (z : ℂ)) ≠ 0` for `0 < r` and `z : ℍ`, and
+  `jacobiTheta (2 * (z : ℂ)) ≠ 0` for `z : ℍ`.
 -/
 
 public section
@@ -61,5 +63,9 @@ theorem jacobiTheta_ne_zero {τ : ℂ} (hτ : 0 < τ.im) : jacobiTheta τ ≠ 0 
 theorem jacobiTheta_ofReal_mul_ne_zero {r : ℝ} (hr : 0 < r) (z : ℍ) :
     jacobiTheta ((r : ℂ) * (z : ℂ)) ≠ 0 :=
   jacobiTheta_ne_zero (by simpa using mul_pos hr z.im_pos)
+
+/-- `jacobiTheta (2 * (z : ℂ))` never vanishes on the upper half-plane. -/
+theorem jacobiTheta_two_mul_ne_zero (z : ℍ) : jacobiTheta (2 * (z : ℂ)) ≠ 0 := by
+  simpa using jacobiTheta_ofReal_mul_ne_zero two_pos z
 
 end TauCeti

@@ -26,8 +26,9 @@ zeros of `χ₈`, and the formula `χ₈ a = (-1) ^ ((a² - 1) / 8)` for odd int
   natural numbers `b`, `b'` with `4 ∣ b + b'`, respectively `8 ∣ b + b'`.
 * `ZMod.χ₈_natAbs`: `χ₈ |b| = χ₈ b` for `b : ℤ`.
 * `ZMod.χ₄_intCast_sq`, `ZMod.χ₄_natCast_mul_self`: `χ₄ a ^ 2 = 1` for odd `a`.
-* `ZMod.sq_intCast_χ₄_eq_one`, `ZMod.inv_intCast_χ₄`: for odd `a : ℤ`, `((χ₄ a : ℤ) : R) ^ 2 = 1`
-  in any ring and `((χ₄ a : ℤ) : R)⁻¹ = (χ₄ a : ℤ)` in any division ring.
+* `ZMod.sq_intCast_χ₄_eq_one`: for odd `a : ℤ`, `((χ₄ a : ℤ) : R) ^ 2 = 1` in any ring.
+* `ZMod.inv_intCast_χ₄`: `((χ₄ a : ℤ) : R)⁻¹ = (χ₄ a : ℤ)` in any division ring, for every integer
+  `a`.
 * `ZMod.int_mul_χ₄_modEq_one`: sign-normalizing an odd integer gives `1` modulo `4`.
 * `ZMod.χ₈_intCast_eq_zero_iff`: `χ₈ a = 0` exactly when `a` is even.
 * `ZMod.χ₈_intCast_eq_negOnePow`: `χ₈ a = (-1) ^ ((a² - 1) / 8)` for odd `a`.

@@ -16,11 +16,13 @@ import TauCeti.NumberTheory.ModularForms.JacobiTheta.Product
 /-!
 # The theta automorphy factor on `SL(2, ℤ)`
 
-Defines the weight-`1/2` theta automorphy factor
+Defines the theta automorphy factor
 `TauCeti.thetaAutomorphyFactor γ z = jacobiTheta (2 * (γ • z)) / jacobiTheta (2 * z)` for
 `γ ∈ SL(2, ℤ)` and `z ∈ ℍ`, and establishes its general `SL(2, ℤ)` properties: holomorphy on `ℍ`,
 nonvanishing, the cocycle law `j(γ₁ * γ₂, z) = j(γ₁, γ₂ • z) * j(γ₂, z)`, invariance under `-γ`,
-the inversion law, and triviality on integer translations `ModularGroup.T ^ n`.
+the inversion law, and triviality on integer translations `ModularGroup.T ^ n`. On `Γ₀(4)`, this
+quotient satisfies Shimura's weight-`1/2` transformation and modulus laws (see
+`TauCeti.NumberTheory.ModularForms.JacobiTheta.Multiplier`).
 
 ## Main definitions
 
@@ -66,25 +68,22 @@ theorem mdifferentiable_thetaAutomorphyFactor (γ : SL(2, ℤ)) :
     simpa only [Matrix.SpecialLinearGroup.mapGL_smul] using h
   have hθ : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (fun w : ℍ ↦ jacobiTheta (2 * (w : ℂ))) := by
     simpa using mdifferentiable_jacobiTheta_ofReal_mul 2
-  have hne : ∀ w : ℍ, jacobiTheta (2 * (w : ℂ)) ≠ 0 := fun w ↦ by
-    simpa using jacobiTheta_ofReal_mul_ne_zero two_pos w
   rw [funext (thetaAutomorphyFactor_def γ)]
-  exact ((hθ.comp hsmul) z).div (hθ z) (hne z)
+  exact ((hθ.comp hsmul) z).div (hθ z) (jacobiTheta_two_mul_ne_zero z)
 
 /-- The theta automorphy factor never vanishes on the upper half-plane. -/
 @[simp]
 theorem thetaAutomorphyFactor_ne_zero (γ : SL(2, ℤ)) (z : ℍ) :
     thetaAutomorphyFactor γ z ≠ 0 := by
   rw [thetaAutomorphyFactor_def]
-  exact div_ne_zero (by simpa using jacobiTheta_ofReal_mul_ne_zero two_pos (γ • z))
-    (by simpa using jacobiTheta_ofReal_mul_ne_zero two_pos z)
+  exact div_ne_zero (jacobiTheta_two_mul_ne_zero (γ • z)) (jacobiTheta_two_mul_ne_zero z)
 
 /-- Rewriting `θ(2 · γ z)` in terms of `thetaAutomorphyFactor γ z` and `θ(2 z)`. -/
 theorem jacobiTheta_two_mul_smul_eq_thetaAutomorphyFactor_mul (γ : SL(2, ℤ)) (z : ℍ) :
     jacobiTheta (2 * ((γ • z : ℍ) : ℂ)) =
       thetaAutomorphyFactor γ z * jacobiTheta (2 * (z : ℂ)) := by
   rw [thetaAutomorphyFactor_def]
-  exact (div_mul_cancel₀ _ (by simpa using jacobiTheta_ofReal_mul_ne_zero two_pos z)).symm
+  exact (div_mul_cancel₀ _ (jacobiTheta_two_mul_ne_zero z)).symm
 
 /-- **Cocycle law** for `thetaAutomorphyFactor` on all of `SL(2, ℤ)`:
 `j(γ₁ * γ₂, z) = j(γ₁, γ₂ • z) * j(γ₂, z)`. -/
@@ -92,12 +91,11 @@ theorem thetaAutomorphyFactor_mul (γ₁ γ₂ : SL(2, ℤ)) (z : ℍ) :
     thetaAutomorphyFactor (γ₁ * γ₂) z =
       thetaAutomorphyFactor γ₁ (γ₂ • z) * thetaAutomorphyFactor γ₂ z := by
   rw [thetaAutomorphyFactor_def, thetaAutomorphyFactor_def, thetaAutomorphyFactor_def,
-    mul_smul, div_mul_div_cancel₀ (by simpa using jacobiTheta_ofReal_mul_ne_zero two_pos (γ₂ • z))]
+    mul_smul, div_mul_div_cancel₀ (jacobiTheta_two_mul_ne_zero (γ₂ • z))]
 
 @[simp]
 theorem thetaAutomorphyFactor_one (z : ℍ) : thetaAutomorphyFactor 1 z = 1 := by
-  rw [thetaAutomorphyFactor_def, one_smul,
-    div_self (by simpa using jacobiTheta_ofReal_mul_ne_zero two_pos z)]
+  rw [thetaAutomorphyFactor_def, one_smul, div_self (jacobiTheta_two_mul_ne_zero z)]
 
 /-- Negating the matrix leaves `thetaAutomorphyFactor` unchanged: `γ` and `-γ` have the same
 automorphy factor, so it descends to `PSL(2, ℤ)`. -/
@@ -118,11 +116,13 @@ theorem thetaAutomorphyFactor_inv (γ : SL(2, ℤ)) (z : ℍ) :
 @[simp]
 theorem thetaAutomorphyFactor_T_zpow (n : ℤ) (z : ℍ) :
     thetaAutomorphyFactor (ModularGroup.T ^ n) z = 1 := by
+  have harg : 2 * (((n : ℝ) +ᵥ z : ℍ) : ℂ) = 2 * (z : ℂ) + n * 2 := by
+    rw [UpperHalfPlane.coe_vadd, ofReal_intCast]
+    ring
   have hθ : jacobiTheta (2 * (((n : ℝ) +ᵥ z : ℍ) : ℂ)) = jacobiTheta (2 * (z : ℂ)) := by
-    rw [show 2 * (((n : ℝ) +ᵥ z : ℍ) : ℂ) = 2 * (z : ℂ) + n * 2 by simp; ring,
-      periodic_jacobiTheta_two.int_mul]
+    rw [harg, periodic_jacobiTheta_two.int_mul]
   rw [thetaAutomorphyFactor_def, UpperHalfPlane.modular_T_zpow_smul, hθ,
-    div_self (by simpa using jacobiTheta_ofReal_mul_ne_zero two_pos z)]
+    div_self (jacobiTheta_two_mul_ne_zero z)]
 
 /-- Unit-translation case: `ModularGroup.T` has automorphy factor `1`. -/
 @[simp]

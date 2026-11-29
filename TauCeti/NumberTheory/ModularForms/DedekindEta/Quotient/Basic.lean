@@ -12,7 +12,6 @@ import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.Complex.UpperHalfPlane.QExpansion.Order
 import TauCeti.Analysis.Complex.UpperHalfPlane.Sqrt
-import TauCeti.Data.Nat.Cast.Basic
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 
@@ -782,18 +781,3 @@ theorem etaQuotientMultiplier_cuspGeneratorGamma0_eq_one_iff (N : ℕ) (r : ℕ 
   exact_mod_cast Iff.rfl
 
 end TauCeti.ModularForm
-
-namespace TauCeti
-
-/-- When `γ 1 0 = N * t`, the lower-left entry of `conjScaleGamma0 hδ ⟨γ, hγ⟩` is `(N / δ) * t`. -/
-theorem conjScaleGamma0_apply_one_zero_of_eq {N δ : ℕ} (hδ : δ ∣ N) {γ : SL(2, ℤ)}
-    (hγ : γ ∈ CongruenceSubgroup.Gamma0 N) {t : ℤ} (ht : γ 1 0 = N * t) :
-    conjScaleGamma0 hδ ⟨γ, hγ⟩ 1 0 = (N / δ : ℕ) * t := by
-  have hc : γ 1 0 = δ * ((N / δ : ℕ) * t) := by
-    rw [ht, ← mul_assoc, Nat.cast_mul_div_of_dvd hδ]
-  rcases eq_or_ne δ 0 with rfl | hδ0
-  · simp
-  · have hδZ : (δ : ℤ) ≠ 0 := Nat.cast_ne_zero.mpr hδ0
-    simp [hc, Int.mul_ediv_cancel_left _ hδZ]
-
-end TauCeti

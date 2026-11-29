@@ -134,6 +134,7 @@ theorem sum_divisors_four_thetaExpVec : ∑ δ ∈ (4 : ℕ).divisors, thetaExpV
   decide
 
 /-- The `δ`-weighted divisor sum of `thetaExpVec` vanishes (cusp-order condition at `∞`). -/
+@[simp]
 theorem sum_divisors_four_mul_thetaExpVec :
     ∑ δ ∈ (4 : ℕ).divisors, (δ : ℤ) * thetaExpVec δ = 0 := by
   decide

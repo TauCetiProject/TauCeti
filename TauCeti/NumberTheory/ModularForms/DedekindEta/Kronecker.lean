@@ -30,8 +30,8 @@ character hidden in `ε`. This file proves the **Kronecker-symbol form** of the 
 where `(· / ·)` is the Kronecker symbol `TauCeti.kroneckerSym`. For odd `c` the symbol `(d / c)`
 is the Jacobi symbol at `c`; for odd `d` the denominator `d` may be negative and `c` may have any
 sign or parity. The odd-`c` formula needs `c > 0`: at `γ = (-1 0; -1 -1)` its right side is
-`-ε(γ)`. Strömberg (Remark 2.5, equation (2.5)) states the two formulas for `c > 0` odd and for
-even `c` (with `c ≥ 0`); here the second formula is extended to all signs of `c` and to every
+`-ε(γ)`. Strömberg (Remark 2.5, equation (2.5)) states the two formulas for odd `c > 0` and for
+even `c > 0`; here the second formula is extended to `c = 0`, all signs of `c`, and every
 `γ ∈ SL(2, ℤ)` with odd `d`. This form, rather than the Dedekind-sum value, is what reads off
 the quadratic character of an eta quotient on `Γ₀(N)`.
 
@@ -44,11 +44,11 @@ form changes by the same factor, since `(c n + d / c) = (d / c)` and `24 ∣ c (
 inversion `γ S = (b -a; d -c)` (for `d > 0`) or `-(γ S) = (-b a; -d c)` (for `d < 0`) has odd
 lower-left entry `|d| < c`, and multiplies `ε` by `e(∓1/8)`. On the Kronecker side the two
 symbols are related by quadratic reciprocity and its first supplement. At `c = 1` both sides are
-`e((a + d) / 24 - 1 / 8)`. For `c ≥ 0` and odd `d`, even `c > 0` reduces by one inversion to the
-odd-`c` case, `c = 0` is `γ = ± Tᵇ`, and odd `c > 0` agrees with the odd-`c` form via quadratic
-reciprocity; finally `c < 0` reduces once for both parities to `-γ`, where `ε(γ) = i ε(-γ)`. Each
-step leaves a congruence modulo `24` between polynomials in the entries, subject to `a d - b c = 1`;
-these are checked modulo `8` and modulo `3` by evaluation.
+`e((a + d) / 24 - 1 / 8)`. For `c ≥ 0` and odd `d`, `c = 0` is `γ = Tᵇ` for `d = 1` and
+`γ = -T⁻ᵇ` for `d = -1`, while `c > 0` reduces directly by one inversion to the odd-`c` case for
+every `c` regardless of parity; finally `c < 0` reduces once to `-γ`, where `ε(γ) = i ε(-γ)`. Each
+step leaves an identity or congruence modulo `24` between polynomials in the entries, subject to
+`a d - b c = 1`; the odd-`c` congruences are checked modulo `8` and modulo `3` by evaluation.
 
 ## Main definitions
 
@@ -259,23 +259,19 @@ private theorem oddExp_neg_inversion_modEq {a b u w : ℤ}
   · decide_zmod 8 hdet a b u w
   · decide_zmod 3 hdet a b u w
 
-/-- The inversion step for even `c` and `d > 0`. -/
-private theorem etaMultiplierExpEvenC_inversion_modEq {a b m v : ℤ}
-    (hdet : a * (2 * v + 1) - b * (2 * m) = 1) :
-    3 + 12 * v + oddExp b (-a) (2 * v + 1) (-(2 * m)) ≡
-      etaMultiplierExpEvenC a b (2 * m) (2 * v + 1) [ZMOD 24] := by
-  refine modEq_twentyFour ?_ ?_ <;> push_cast [intCast_oddExp, intCast_etaMultiplierExpEvenC]
-  · decide_zmod 8 hdet a b m v
-  · decide_zmod 3 hdet a b m v
+/-- Exact exponent relation for the positive-`d` inversion step from `a * d - b * c = 1`. -/
+private theorem etaMultiplierExpEvenC_eq_add_oddExp {a b c d : ℤ} (hdet : a * d - b * c = 1) :
+    3 + 6 * (d - 1) + oddExp b (-a) d (-c) = etaMultiplierExpEvenC a b c d := by
+  simp only [oddExp, etaMultiplierExpEvenC]
+  linear_combination -(c * d) * hdet
 
-/-- The inversion step for even `c` and `d < 0`. -/
-private theorem etaMultiplierExpEvenC_neg_inversion_modEq {a b m w : ℤ}
-    (hdet : a * -(2 * w + 1) - b * (2 * m) = 1) :
-    -3 + oddExp (-b) a (2 * w + 1) (2 * m) ≡
-      etaMultiplierExpEvenC a b (2 * m) (-(2 * w + 1)) [ZMOD 24] := by
-  refine modEq_twentyFour ?_ ?_ <;> push_cast [intCast_oddExp, intCast_etaMultiplierExpEvenC]
-  · decide_zmod 8 hdet a b m w
-  · decide_zmod 3 hdet a b m w
+/-- Exact exponent relation for the negative-`d` inversion step from `a * d - b * c = 1`. -/
+private theorem etaMultiplierExpEvenC_eq_sub_three_add_oddExp {a b c d : ℤ}
+    (hdet : a * d - b * c = 1) :
+    -3 + oddExp (-b) a (-d) c = etaMultiplierExpEvenC a b c d := by
+  rw [← etaMultiplierExpEvenC_eq_add_oddExp hdet]
+  simp only [oddExp]
+  ring
 
 /-! ### The steps on the Kronecker side -/
 
@@ -344,34 +340,28 @@ private theorem kroneckerOdd_neg_inversion {a b c d : ℤ} (hdet : a * d - b * c
   simp only [e24_add] at key
   linear_combination (jacobiSym (2 * u + 1) (2 * w + 1) : ℂ) * key
 
-/-- The inversion step for even `c` and `d ≠ -1`, by the first supplement. -/
+/-- The inversion step for positive `d`: valid for all `c` of either parity when `d` is odd and
+`c ≠ 0 ∨ d ≠ -1`. -/
 private theorem kroneckerEven_inversion {a b c d : ℤ} (hdet : a * d - b * c = 1)
-    (hd : d ≠ -1) (hce : Even c) (hdo : Odd d) :
+    (hcd : c ≠ 0 ∨ d ≠ -1) (hdo : Odd d) :
     e24 3 * ((kroneckerSym (-c) d : ℂ) * e24 (oddExp b (-a) d (-c))) =
       kroneckerSym c d * e24 (etaMultiplierExpEvenC a b c d) := by
-  rw [kroneckerSym_neg_left_of_odd (.inr hd) hdo, Int.cast_mul]
-  obtain ⟨m, rfl⟩ := even_iff_two_dvd.mp hce
+  rw [kroneckerSym_neg_left_of_odd hcd hdo, Int.cast_mul]
   obtain ⟨v, rfl⟩ := hdo
-  rw [← e24_twelve_mul_eq_χ₄ v]
-  have key := e24_congr (etaMultiplierExpEvenC_inversion_modEq hdet)
-  simp only [e24_add] at key
-  linear_combination (kroneckerSym (2 * m) (2 * v + 1) : ℂ) * key
+  rw [← e24_twelve_mul_eq_χ₄ v, ← etaMultiplierExpEvenC_eq_add_oddExp hdet,
+    show 3 + 6 * (2 * v + 1 - 1) + oddExp b (-a) (2 * v + 1) (-c) =
+      (3 + 12 * v) + oddExp b (-a) (2 * v + 1) (-c) by ring, e24_add, e24_add]
+  ring
 
-/-- The inversion step for even `c ≥ 0` and odd `d`: here `(c / -d) = (c / d)` since `c ≥ 0`. -/
-private theorem kroneckerEven_neg_inversion {a b c d : ℤ} (hdet : a * d - b * c = 1) (hc : 0 ≤ c)
-    (hce : Even c) (hdo : Odd d) :
+/-- The inversion step for negative `d` and `c ≥ 0`: here `(c / -d) = (c / d)` without any
+parity hypothesis on `c` or `d`. -/
+private theorem kroneckerEven_neg_inversion {a b c d : ℤ} (hdet : a * d - b * c = 1)
+    (hc : 0 ≤ c) :
     e24 (-3) * ((kroneckerSym c (-d) : ℂ) * e24 (oddExp (-b) a (-d) c)) =
       kroneckerSym c d * e24 (etaMultiplierExpEvenC a b c d) := by
-  have hd0 : d ≠ 0 := by rintro rfl; simp at hdo
-  rw [kroneckerSym_neg_right c (.inl hd0), ite_eq_right hc.not_gt, one_mul]
-  obtain ⟨w, hw⟩ := hdo.neg
-  have hdw : d = -(2 * w + 1) := by omega
-  obtain ⟨m, rfl⟩ := even_iff_two_dvd.mp hce
-  rw [hdw] at hdet ⊢
-  rw [neg_neg]
-  have key := e24_congr (etaMultiplierExpEvenC_neg_inversion_modEq hdet)
-  simp only [e24_add] at key
-  linear_combination (kroneckerSym (2 * m) (-(2 * w + 1)) : ℂ) * key
+  rw [kroneckerSym_neg_right c (.inr (by omega)), ite_eq_right hc.not_gt, one_mul,
+    ← etaMultiplierExpEvenC_eq_sub_three_add_oddExp hdet, e24_add]
+  ring
 
 /-- Negation for `c < 0` and odd `d`: the even-`c` Kronecker form at `-γ = (-a -b; -c -d)`, times
 `i`, is the even-`c` Kronecker form at `γ`. -/
@@ -482,49 +472,29 @@ private theorem etaMultiplier_eq_kroneckerOdd (γ : SL(2, ℤ)) (hc : 0 < γ 1 0
     show cexp (π * I * n / 12) = e24 n by rw [e24]; congr 1; ring] at hγ'
   exact mul_left_cancel₀ (e24_ne_zero n) hγ'
 
-private theorem etaMultiplier_eq_kroneckerEven_of_pos (γ : SL(2, ℤ)) (hc : 0 < γ 1 0)
-    (heven : Even (γ 1 0)) :
+/-- The even-`c` Kronecker form for `c > 0` and odd `d`, proved uniformly for both parities of
+`c` by one inversion to `etaMultiplier_eq_kroneckerOdd`. -/
+private theorem etaMultiplier_eq_kroneckerSym_mul_of_c_pos_of_odd_d (γ : SL(2, ℤ))
+    (hc : 0 < γ 1 0) (hdo : Odd (γ 1 1)) :
     etaMultiplier γ =
       kroneckerSym (γ 1 0) (γ 1 1) *
         e24 (etaMultiplierExpEvenC (γ 0 0) (γ 0 1) (γ 1 0) (γ 1 1)) := by
   have hdet := γ.fin_two_mul_sub_mul_eq_one
-  have hdo := γ.odd_apply_one_of_even_apply_zero heven
   rcases Int.lt_or_gt_of_odd hdo with hneg | hpos
   · rw [etaMultiplier_eq_e24_neg_three_mul γ hc hneg,
       etaMultiplier_eq_kroneckerOdd (-(γ * S)) (by rw [neg_mul_S_apply_apply_zero]; omega)
         (by rwa [neg_mul_S_apply_apply_zero, odd_neg])]
     simp only [neg_mul_S_apply_apply_zero, neg_mul_S_apply_apply_one]
-    exact kroneckerEven_neg_inversion hdet hc.le heven hdo
+    exact kroneckerEven_neg_inversion hdet hc.le
   · rw [etaMultiplier_eq_e24_three_mul γ hpos,
       etaMultiplier_eq_kroneckerOdd (γ * S) (by rwa [mul_S_apply_apply_zero])
         (by rwa [mul_S_apply_apply_zero])]
     simp only [mul_S_apply_apply_zero, mul_S_apply_apply_one]
-    exact kroneckerEven_inversion hdet (by omega) heven hdo
+    exact kroneckerEven_inversion hdet (.inl hc.ne') hdo
 
 /-! ### The even-`c` form at odd `d` -/
 
-/-- For odd `c > 0` and odd `d`, the odd-`c` and the even-`c` Kronecker forms agree: the symbols
-differ by `(-1) ^ ((c - 1) (d - 1) / 4)` (quadratic reciprocity), and the exponents by
-`3 (c - 1) (d - 1)`. -/
-private theorem kroneckerOdd_eq_kroneckerEven (a b : ℤ) {c : ℕ} {d : ℤ} (hc : Odd c)
-    (hd : Odd d) :
-    (kroneckerSym d c : ℂ) * e24 (oddExp a b c d) =
-      kroneckerSym c d * e24 (etaMultiplierExpEvenC a b c d) := by
-  rw [kroneckerSym_quadratic_reciprocity hc, kroneckerSym_neg_one_left_of_odd hd]
-  obtain ⟨u, rfl⟩ := hc
-  obtain ⟨v, rfl⟩ := hd
-  have hexp : e24 (oddExp a b ((2 * u + 1 : ℕ) : ℤ) (2 * v + 1)) =
-      e24 (etaMultiplierExpEvenC a b ((2 * u + 1 : ℕ) : ℤ) (2 * v + 1)) * e24 (u * (12 * v)) := by
-    rw [← e24_add]
-    congr 1
-    simp only [oddExp, etaMultiplierExpEvenC]
-    push_cast
-    ring
-  rw [hexp, e24_mul, e24_twelve_mul_eq_χ₄, zpow_natCast, show (2 * u + 1) / 2 = u by omega]
-  push_cast
-  ring
-
-/-- The even-`c` Kronecker form for `c ≥ 0` and odd `d`, splitting on the parity of `c`. -/
+/-- The even-`c` Kronecker form for `c ≥ 0` and odd `d`, separating `c = 0` from `c > 0`. -/
 private theorem etaMultiplier_eq_kroneckerSym_mul_of_c_nonneg_of_odd_d (γ : SL(2, ℤ))
     (hc : 0 ≤ γ 1 0) (hd : Odd (γ 1 1)) :
     etaMultiplier γ = kroneckerSym (γ 1 0) (γ 1 1) *
@@ -548,12 +518,7 @@ private theorem etaMultiplier_eq_kroneckerSym_mul_of_c_nonneg_of_odd_d (γ : SL(
       simp only [etaMultiplierExpEvenC]
       push_cast
       ring
-  · rcases Int.even_or_odd (γ 1 0) with he | ho
-    · exact etaMultiplier_eq_kroneckerEven_of_pos γ hpos he
-    · obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le hpos.le
-      have hno : Odd n := (Int.odd_natCast n).mp (hn ▸ ho)
-      rw [etaMultiplier_eq_kroneckerOdd γ hpos ho, hn, kroneckerOdd_eq_kroneckerEven _ _ hno hd,
-        ← hn]
+  · exact etaMultiplier_eq_kroneckerSym_mul_of_c_pos_of_odd_d γ hpos hd
 
 /-- **The Kronecker form of the eta multiplier, odd `c`** (Strömberg, Remark 2.5): for
 `γ = (a b; c d) ∈ SL(2, ℤ)` with `c > 0` odd,
@@ -568,8 +533,8 @@ theorem etaMultiplier_eq_kroneckerSym_mul_of_c_pos_of_odd_c (γ : SL(2, ℤ)) (h
   rw [etaMultiplier_eq_kroneckerOdd γ hc hodd, e24, oddExp]
 
 /-- **The Kronecker form of the eta multiplier, odd `d`**: extends Strömberg's even-`c` formula
-(Remark 2.5, stated for `c ≥ 0` even) to every `γ = (a b; c d) ∈ SL(2, ℤ)` with `d` odd (in
-particular whenever `c` is even) and arbitrary sign of `c`:
+(Remark 2.5, equation (2.5), stated for even `c > 0`) to `c = 0`, arbitrary sign of `c`, and every
+`γ = (a b; c d) ∈ SL(2, ℤ)` with `d` odd (in particular whenever `c` is even):
 `ε(γ) = (c / d) · e24 (etaMultiplierExpEvenC a b c d)`. -/
 theorem etaMultiplier_eq_kroneckerSym_mul_of_odd_d (γ : SL(2, ℤ)) (hd : Odd (γ 1 1)) :
     etaMultiplier γ = kroneckerSym (γ 1 0) (γ 1 1) *

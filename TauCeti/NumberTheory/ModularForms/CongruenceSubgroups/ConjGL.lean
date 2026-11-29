@@ -39,6 +39,8 @@ is needed.
 * `Subgroup.strictLevel_conjGL_scaleGL_dvd`,
   `Subgroup.strictLevel_withCenter_conjGL_scaleGL_dvd`: the strict and signed levels of `Γ_A`
   divide `d` times those of `Γ`.
+* `TauCeti.conjScaleGamma0_apply_one_zero_of_eq`: when `γ 1 0 = N * t`, the lower-left entry of
+  `conjScaleGamma0 hδ ⟨γ, hγ⟩` is `(N / δ) * t`.
 
 ## Implementation notes
 
@@ -172,3 +174,16 @@ theorem strictLevel_withCenter_conjGL_scaleGL_dvd (Γ : Subgroup SL(2, ℤ)) (d 
   exact strictLevel_conjGL_scaleGL_dvd _ d
 
 end Subgroup
+
+namespace TauCeti
+
+open CongruenceSubgroup
+
+/-- When `γ 1 0 = N * t`, the lower-left entry of `conjScaleGamma0 hδ ⟨γ, hγ⟩` is `(N / δ) * t`. -/
+lemma conjScaleGamma0_apply_one_zero_of_eq {N δ : ℕ} (hδ : δ ∣ N) {γ : SL(2, ℤ)}
+    (hγ : γ ∈ Gamma0 N) {t : ℤ} (ht : γ 1 0 = N * t) :
+    conjScaleGamma0 hδ ⟨γ, hγ⟩ 1 0 = (N / δ : ℕ) * t := by
+  have h10 : conjScaleGamma0 hδ ⟨γ, hγ⟩ 1 0 = γ 1 0 / δ := by simp [coe_conjScaleGamma0]
+  rw [h10, ht, Int.mul_ediv_assoc' t (Int.natCast_dvd_natCast.mpr hδ), Int.natCast_div]
+
+end TauCeti

@@ -234,8 +234,8 @@ theorem kroneckerSym_eq_zero_iff {a b : ℤ} : kroneckerSym a b = 0 ↔ a.gcd b 
 /-- If `d` is a non-unit common divisor of `a` and `b`, then `(a / b) = 0`. -/
 theorem kroneckerSym_eq_zero_of_dvd {a b d : ℤ} (hd : ¬ IsUnit d) (ha : d ∣ a) (hb : d ∣ b) :
     kroneckerSym a b = 0 :=
-  kroneckerSym_eq_zero_iff.mpr fun h ↦ hd <| Int.isUnit_iff_natAbs_eq.mpr <|
-    Nat.dvd_one.mp (h ▸ Int.dvd_gcd (Int.natAbs_dvd.mpr ha) (Int.natAbs_dvd.mpr hb))
+  kroneckerSym_eq_zero_iff.mpr fun h ↦
+    hd ((Int.isCoprime_iff_gcd_eq_one.mpr h).isUnit_of_dvd' ha hb)
 
 /-- `(0 / b)` is `1` for `b = ±1` and `0` otherwise. -/
 @[simp]
@@ -410,6 +410,7 @@ theorem kroneckerSym_neg_one_left_of_odd {b : ℤ} (hb : Odd b) : kroneckerSym (
 
 /-- The second supplementary law for all integer denominators: `(2 / b) = χ₈ b`. For even `b`
 both sides vanish, and for odd `b` it reduces to `jacobiSym.at_two` on `|b|`. -/
+@[simp]
 theorem kroneckerSym_two_left (b : ℤ) : kroneckerSym 2 b = χ₈ b := by
   by_cases hb : Odd b
   · rw [kroneckerSym_of_odd 2 hb, ite_eq_right (by omega), one_mul,
