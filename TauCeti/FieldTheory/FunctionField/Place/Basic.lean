@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.AlgebraicClosure
-public import Mathlib.RingTheory.DiscreteValuationRing.TFAE
 public import Mathlib.RingTheory.Valuation.Integral
 public import Mathlib.RingTheory.Valuation.IsTrivialOn
 public import TauCeti.RingTheory.Valuation.Discrete.UnitPart
@@ -40,6 +39,11 @@ equality of valuations (`TauCeti.Place.eq_of_isEquiv`).
 * `TauCeti.Place.residueFieldEquivValuationSubring`: `F_P` is the residue field of the valuation
   subring of `v_P`, where constructions for a general valuation take values.
 * `TauCeti.Place.degree`: the degree `deg P = [F_P : k]` of a place.
+* `TauCeti.Place.IsRational`: the predicate that a place has degree one, expressed by
+  `TauCeti.Place.IsRational_iff_degree_eq_one`.
+* `TauCeti.Place.rationalEval`: reduction at a rational place with values in `k`, using
+  `TauCeti.Place.residueFieldEquivOfDegreeEqOne`, with computation rule
+  `TauCeti.Place.rationalEval_apply`.
 * `TauCeti.Place.ordAddMonoidHom`: `ord_P` bundled as an additive homomorphism on `Additive Fˣ`.
   Restricting to units is what makes it additive, since `ord_P 0 = 0` is a junk value.
 * `TauCeti.Place.ord_mul_eq_zero`, `ord_inv_eq_zero` and `ord_div_eq_zero`:
@@ -76,6 +80,8 @@ equality of valuations (`TauCeti.Place.eq_of_isEquiv`).
   integral function agrees with a constant to first order;
   `TauCeti.Place.residueFieldEquivOfDegreeEqOne` identifies the residue field of such a place
   with `k`.
+* `TauCeti.Place.rationalEval_eq_zero_iff`: evaluation at a rational place vanishes precisely
+  when the multiplicative valuation is strictly less than one.
 
 ## Implementation notes
 
@@ -734,6 +740,40 @@ noncomputable def residueFieldEquivOfDegreeEqOne (h : P.degree = 1) : k ≃ₐ[k
 theorem residueFieldEquivOfDegreeEqOne_apply (h : P.degree = 1) (c : k) :
     residueFieldEquivOfDegreeEqOne P h c = algebraMap k P.ResidueField c :=
   AlgEquiv.ofBijective_apply _ _ _
+
+/-- A place `P` is rational if its degree is one (Stichtenoth, Definition 1.1.14). -/
+def IsRational : Prop := P.degree = 1
+
+/-- A place `P` is rational exactly when its degree is `1` (Stichtenoth, Definition 1.1.14). -/
+@[simp]
+theorem IsRational_iff_degree_eq_one : P.IsRational ↔ P.degree = 1 :=
+  Iff.rfl
+
+/-- At a rational place `P`, evaluation sends a function regular at `P` to its residue,
+viewed as an element of `k` (Stichtenoth, Remark 1.1.17). -/
+noncomputable def rationalEval (hP : P.IsRational) : P.integers →ₐ[k] k :=
+  (P.residueFieldEquivOfDegreeEqOne (P.IsRational_iff_degree_eq_one.mp hP)).symm.toAlgHom.comp
+    (IsScalarTower.toAlgHom k P.integers P.ResidueField)
+
+/-- Computing `rationalEval` at `z` reduces `z` modulo the maximal ideal, then identifies
+the residue with a constant via `residueFieldEquivOfDegreeEqOne` (Stichtenoth, Remark 1.1.17). -/
+@[simp]
+theorem rationalEval_apply (hP : P.IsRational) (z : P.integers) :
+    P.rationalEval hP z =
+      (P.residueFieldEquivOfDegreeEqOne (P.IsRational_iff_degree_eq_one.mp hP)).symm
+        (IsLocalRing.residue P.integers z) := by
+  rw [rationalEval, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply,
+    IsScalarTower.toAlgHom_apply, IsLocalRing.ResidueField.algebraMap_eq]
+
+/-- Evaluation at a rational place `P` vanishes exactly when the valuation is less than `1`
+(Stichtenoth, Remark 1.1.17). -/
+@[simp↓]
+theorem rationalEval_eq_zero_iff (hP : P.IsRational) (z : P.integers) :
+    P.rationalEval hP z = 0 ↔ P.valuation (z : F) < 1 := by
+  have hdeg : P.degree = 1 := P.IsRational_iff_degree_eq_one.mp hP
+  rw [P.rationalEval_apply,
+    map_eq_zero_iff _ (P.residueFieldEquivOfDegreeEqOne hdeg).symm.injective,
+    P.residue_eq_zero_iff_valuation_lt_one]
 
 /-- If the residue field of a place is algebraic over an algebraically closed field of constants,
 then the place is rational (Stichtenoth, Remark 1.1.17). -/

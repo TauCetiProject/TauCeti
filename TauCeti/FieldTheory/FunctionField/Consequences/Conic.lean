@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.FunctionField.Consequences.GenusZero
 public import TauCeti.FieldTheory.FunctionField.Hyperelliptic.Genus.Basic
-public import TauCeti.FieldTheory.FunctionField.Place.Map
+import TauCeti.FieldTheory.FunctionField.Consequences.GenusZero
+import TauCeti.FieldTheory.FunctionField.Place.Map
 -- Proof-only: `-(X ^ 2 + 1)` is squarefree away from characteristic two.
 import TauCeti.Algebra.Polynomial.Squarefree
 
@@ -21,9 +21,10 @@ function field of the conic `x² + y² + 1 = 0` over a field `k` in which `a² +
 solution, such as `ℝ`, `ℚ`, or any ordered field (Stichtenoth, Remark 1.6.4).
 
 Over such a `k`, a field containing `x` and `y` with `x² + y² + 1 = 0` has no place of degree one:
-the residue field of a rational place `P` is `k`, so if `x` is regular at `P` the residues of `x`
-and `y` solve `a² + b² + 1 = 0`, and if `x` has a pole at `P` then so does `y`, and the residue of
-`y / x` is a square root of `−1`. In particular such a field is not isomorphic to `k(x)`.
+`TauCeti.Place.rationalEval` takes values in `k`, so if `x` is regular at a rational place `P`
+the residues of `x` and `y` solve `a² + b² + 1 = 0`. If `x` has a pole at `P` then so does `y`,
+and the residue of `y / x` is a square root of `−1`. In particular such a field is not isomorphic
+to `k(x)`.
 
 The function field of the conic is `F = k(x, y)` with `y² = −(x² + 1)`, an extension
 `y² = f(x)` with `f` squarefree of degree two whenever `2 ≠ 0` in `k`; so it has genus
@@ -66,13 +67,9 @@ one: at such a place the relation, or its rescaling `(y / x)² + (1 / x)² + 1 =
 `x`, would reduce to a solution in the residue field `k`. -/
 theorem Place.degree_ne_one_of_sq_add_sq_add_one_eq_zero (hk : ∀ a b : k, a ^ 2 + b ^ 2 + 1 ≠ 0)
     {x y : F} (hxy : x ^ 2 + y ^ 2 + 1 = 0) (P : Place k F) : P.degree ≠ 1 := by
-  intro hP
-  -- the residue map at a rational place, with values in `k`
-  let φ : P.integers →+* k :=
-    ((P.residueFieldEquivOfDegreeEqOne hP).symm : P.ResidueField →+* k).comp
-      (IsLocalRing.residue P.integers)
-  have hφ : ∀ z : P.integers, P.valuation (z : F) < 1 → φ z = 0 := fun z hz ↦ by
-    simp [φ, P.residue_eq_zero_iff_valuation_lt_one.mpr hz]
+  intro hdeg
+  have hP : P.IsRational := P.IsRational_iff_degree_eq_one.mpr hdeg
+  let φ : P.integers →+* k := (P.rationalEval hP).toRingHom
   have hy2 : y ^ 2 = -(x ^ 2 + 1) := by linear_combination hxy
   rcases le_or_gt (P.valuation x) 1 with hx | hx
   · -- `x` and `y` are regular at `P`, and their residues solve `a² + b² + 1 = 0`
@@ -109,9 +106,11 @@ theorem Place.degree_ne_one_of_sq_add_sq_add_one_eq_zero (hk : ∀ a b : k, a ^ 
       push_cast
       field_simp
       linear_combination hxy
-    have := congrArg φ hrel
-    rw [map_add, map_add, map_pow, map_pow, map_one, map_zero, hφ ⟨x⁻¹, hinv'⟩ hinv] at this
-    exact hk (φ ⟨y / x, hu⟩) 0 this
+    have hφ : φ ⟨x⁻¹, hinv'⟩ = 0 :=
+      (P.rationalEval_eq_zero_iff hP ⟨x⁻¹, hinv'⟩).mpr hinv
+    have hred : φ ⟨y / x, hu⟩ ^ 2 + 0 ^ 2 + 1 = 0 := by
+      simpa only [map_add, map_pow, map_one, map_zero, hφ] using congrArg φ hrel
+    exact hk (φ ⟨y / x, hu⟩) 0 hred
 
 /-- **A field with a pointless conic is not rational** (Stichtenoth, Remark 1.6.4): if
 `a² + b² + 1 = 0` has no solution in `k`, then a field `F / k` containing `x` and `y` with
