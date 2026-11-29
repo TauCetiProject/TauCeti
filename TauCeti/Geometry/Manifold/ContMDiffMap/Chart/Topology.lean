@@ -402,12 +402,12 @@ variable {𝕜 E H M F : Type*} [NontriviallyNormedField 𝕜]
 
 attribute [local instance] ContMDiffMap.manifoldWeakWhitneyTopology
 
-/-- For a locally compact model, weak Whitney convergence is equivalent to locally uniform
+/-- For a weakly locally compact model, weak Whitney convergence is equivalent to locally uniform
 convergence of coordinate derivatives of orders zero through `n` on their chart targets
 (all finite orders at infinite regularity). This uses within derivatives
 so the criterion applies to manifolds with corners. -/
 theorem tendsto_manifoldWeakWhitney_iff_tendstoLocallyUniformlyOn_iteratedFDerivWithin
-    [LocallyCompactSpace E] {ι : Type*} {l : Filter ι}
+    [WeaklyLocallyCompactSpace E] {ι : Type*} {l : Filter ι}
     {f : ι → C^n⟮I, M; 𝓘(𝕜, F), F⟯} {g : C^n⟮I, M; 𝓘(𝕜, F), F⟯} :
     Tendsto f l (𝓝 g) ↔ ∀ (x : M) (m : ℕ), m ≤ n →
       TendstoLocallyUniformlyOn

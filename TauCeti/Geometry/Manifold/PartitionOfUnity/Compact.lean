@@ -40,10 +40,6 @@ functions subordinate to the cover sum to one on `K`
 (`IsCompact.exists_finite_smooth_sum_eq_one_subordinate`), and any compactly supported `C^k`
 vector field decomposes into a finite sum of `C^k` vector fields subordinate to a cover of its
 support (`HasCompactSupport.exists_subordinate_vectorField_sum`).
-
-The cutoff construction, smoothing a finite sum of bump functions by `Real.smoothTransition`,
-follows the bump cover in the proof of `TauCeti.exists_vectorField_mvfderiv_eq_neg_one`. The
-finite-regularity step uses `SmoothBumpFunction.contMDiff_of_isManifold`.
 -/
 
 public section

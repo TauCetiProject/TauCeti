@@ -19,11 +19,6 @@ subsequence. The tail on which a bound holds
 may depend on the chart, the compact set and the order. The extraction also works for
 unbundled functions that are eventually smooth near each compact set, assuming additionally that
 the source is Hausdorff.
-
-The proofs use `ContMDiffMap.isVonNBounded_iff_forall_exists_norm_chartIteratedFDeriv_le`,
-`ContMDiffMap.tendsto_manifoldWeakWhitney_iff_chartIteratedFDeriv`, and the metrizable Montel
-structure supplied by `ContMDiffMap.montelSpace_manifoldWeakWhitney` and
-`ContMDiffMap.metrizableSpace_manifoldWeakWhitney_of_sigmaCompact`.
 -/
 
 public section

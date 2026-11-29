@@ -169,8 +169,8 @@ variable {E F H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M] {n : ℕ∞}
 
 /-- A vector-valued `C^n` map on an open neighbourhood of a compact set has a compactly
-supported global `C^n` representative with the same germ near that set. This uses
-`IsCompact.exists_contMDiff_one_nhds_tsupport_subset` and needs no sigma-compactness. -/
+supported global `C^n` representative with the same germ near that set, with no
+sigma-compactness assumption. -/
 theorem IsCompact.exists_contMDiffMap_eventuallyEq_nhdsSet
     {E F H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -188,9 +188,7 @@ theorem IsCompact.exists_contMDiffMap_eventuallyEq_nhdsSet
   simp [hx]
 
 omit [IsManifold I ∞ M] in
-/-- **A smooth germ is the germ of a global smooth map.** A vector-valued function that is `C^n`
-on a neighbourhood of a point agrees near that point with a globally `C^n` map, namely its
-product with a smooth bump function supported in that neighbourhood. -/
+/-- A vector-valued `C^n` germ at a point extends to a global `C^n` map. -/
 theorem ContMDiffOn.exists_contMDiffMap_eventuallyEq [IsManifold I n M]
     {U : Set M} {g : M → F} {x : M}
     (hg : ContMDiffOn I 𝓘(ℝ, F) n g U) (hU : U ∈ 𝓝 x) :
@@ -281,8 +279,7 @@ variable {E F H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- If the terms of a sequence are eventually `C^n` near each compact set, the sequence admits
 compactly supported global `C^n` representatives which agree with it near each compact set on a
-tail. Each representative uses `IsCompact.exists_contMDiff_one_nhds_tsupport_subset` at the
-largest regular exhaustion stage up to its term index. -/
+tail. -/
 theorem TauCeti.exists_contMDiffMap_eventuallyEq_nhdsSet_of_eventually_contMDiffAt
     (f : ℕ → M → F)
     (h : ∀ K : Set M, IsCompact K → ∀ᶠ i : ℕ in Filter.atTop, ∀ x ∈ K,
