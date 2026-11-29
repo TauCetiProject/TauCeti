@@ -90,16 +90,20 @@ theorem zmodSqExtension_obj : (zmodSqExtension.{u} n).obj = zmod (n ^ 2) :=
 theorem zmodSqExtension_f_comp_eqToHom :
     (zmodSqExtension.{u} n).f ≫ eqToHom (zmodSqExtension_obj n) =
       ObjectProperty.homMk (AddCommGrpCat.uliftFunctor.{u, 0}.map
-        (AddCommGrpCat.ofHom (ZMod.mulCastHom n (pow_two n).symm))) :=
-  (rfl)
+        (AddCommGrpCat.ofHom (ZMod.mulCastHom n (pow_two n).symm))) := by
+  -- The middle group is `zmod (n ^ 2)` by definition, so the transport is an identity.
+  erw [eqToHom_refl, Category.comp_id]
+  rfl
 
 /-- After identifying the middle group with `ℤ/n²ℤ`, the second map reduces modulo `n`. -/
 @[simp]
 theorem zmodSqExtension_eqToHom_comp_g :
     eqToHom (zmodSqExtension_obj.{u} n).symm ≫ (zmodSqExtension.{u} n).g =
       ObjectProperty.homMk (AddCommGrpCat.uliftFunctor.{u, 0}.map (AddCommGrpCat.ofHom
-        (ZMod.castHom (dvd_pow_self n (by decide : 2 ≠ 0)) (ZMod n)).toAddMonoidHom)) :=
-  (rfl)
+        (ZMod.castHom (dvd_pow_self n (by decide : 2 ≠ 0)) (ZMod n)).toAddMonoidHom)) := by
+  -- The middle group is `zmod (n ^ 2)` by definition, so the transport is an identity.
+  erw [eqToHom_refl, Category.id_comp]
+  rfl
 
 private theorem zmod_homMk_uliftFunctor_map_apply {a b : ℕ} [NeZero a] [NeZero b]
     (f : AddCommGrpCat.of (ZMod a) ⟶ AddCommGrpCat.of (ZMod b)) (x : ZMod a) :
