@@ -17,13 +17,10 @@ the `TauCeti.CStarCategory` structure from the ambient category.
 
 ## Main declarations
 
-* `CategoryTheory.InducedCategory.normedSpaceCoreOf` and
-  `CategoryTheory.ObjectProperty.normedSpaceCoreOf`: transport `NormedSpace.Core` along
+* `CategoryTheory.InducedCategory.normedSpaceCoreOf`: transport `NormedSpace.Core` along
   `CategoryTheory.InducedCategory.homLinearEquiv`.
-* `CategoryTheory.InducedCategory.homLinearIsometryEquiv` and
-  `CategoryTheory.ObjectProperty.homLinearIsometryEquiv`: normed upgrades of
-  `CategoryTheory.InducedCategory.homLinearEquiv` for induced and full subcategories from an
-  ambient `NormedSpace.Core`.
+* `CategoryTheory.InducedCategory.homLinearIsometryEquiv`: normed upgrade of
+  `CategoryTheory.InducedCategory.homLinearEquiv` from an ambient `NormedSpace.Core`.
 * `CategoryTheory.InducedCategory.instCStarCategory`: `CStarCategory` inheritance for induced
   categories.
 * `CategoryTheory.ObjectProperty.instCStarCategoryFullSubcategory`: `CStarCategory` inheritance
@@ -156,61 +153,6 @@ theorem norm_def [∀ X Y : C, Norm (X ⟶ Y)] {P : ObjectProperty C}
 @[simp] theorem norm_homMk [∀ X Y : C, Norm (X ⟶ Y)] {P : ObjectProperty C}
     {X Y : P.FullSubcategory} (f : X.obj ⟶ Y.obj) :
     ‖(homMk f : X ⟶ Y)‖ = ‖f‖ := (rfl)
-
-/-- Transport `NormedSpace.Core` from ambient Hom spaces `X.obj ⟶ Y.obj` to `X ⟶ Y` along
-`CategoryTheory.InducedCategory.homLinearEquiv`. -/
-theorem normedSpaceCoreOf {𝕜 : Type*} [NormedField 𝕜]
-    [Preadditive C] [Linear 𝕜 C] [∀ X Y : C, Norm (X ⟶ Y)]
-    {P : ObjectProperty C} {X Y : P.FullSubcategory}
-    (hcore : NormedSpace.Core 𝕜 (X.obj ⟶ Y.obj)) :
-    NormedSpace.Core 𝕜 (X ⟶ Y) :=
-  hcore.induced
-    (InducedCategory.homLinearEquiv (R := 𝕜) (F := FullSubcategory.obj)
-      (X := X) (Y := Y)).toLinearMap
-    InducedCategory.homLinearEquiv.injective fun _ => rfl
-
-section LinearIsometryEquiv
-
-variable {𝕜 : Type*} [NormedField 𝕜] [Preadditive C] [Linear 𝕜 C] [∀ X Y : C, Norm (X ⟶ Y)]
-
-/-- The normed upgrade of `CategoryTheory.InducedCategory.homLinearEquiv` for a full
-subcategory, from a `NormedSpace.Core` on the ambient Hom space `X.obj ⟶ Y.obj`. -/
-def homLinearIsometryEquiv {P : ObjectProperty C} (X Y : P.FullSubcategory)
-    (hcore : NormedSpace.Core 𝕜 (X.obj ⟶ Y.obj)) :
-    letI := NormedAddCommGroup.ofCore (normedSpaceCoreOf hcore)
-    letI := NormedAddCommGroup.ofCore hcore
-    (X ⟶ Y) ≃ₗᵢ[𝕜] (X.obj ⟶ Y.obj) :=
-  letI := NormedAddCommGroup.ofCore (normedSpaceCoreOf hcore)
-  letI := NormedSpace.ofCore (normedSpaceCoreOf hcore)
-  letI := NormedAddCommGroup.ofCore hcore
-  letI := NormedSpace.ofCore hcore
-  { toLinearEquiv := InducedCategory.homLinearEquiv
-    norm_map' _ := rfl }
-
-/-- Forward evaluation of `CategoryTheory.ObjectProperty.homLinearIsometryEquiv`. -/
-@[simp] theorem homLinearIsometryEquiv_apply {P : ObjectProperty C} {X Y : P.FullSubcategory}
-    (hcore : NormedSpace.Core 𝕜 (X.obj ⟶ Y.obj)) (f : X ⟶ Y) :
-    letI := NormedAddCommGroup.ofCore (normedSpaceCoreOf hcore)
-    letI := NormedAddCommGroup.ofCore hcore
-    homLinearIsometryEquiv X Y hcore f = f.hom := (rfl)
-
-/-- Inverse evaluation of `CategoryTheory.ObjectProperty.homLinearIsometryEquiv`. -/
-@[simp] theorem homLinearIsometryEquiv_symm_apply {P : ObjectProperty C} {X Y : P.FullSubcategory}
-    (hcore : NormedSpace.Core 𝕜 (X.obj ⟶ Y.obj)) (g : X.obj ⟶ Y.obj) :
-    letI := NormedAddCommGroup.ofCore (normedSpaceCoreOf hcore)
-    letI := NormedAddCommGroup.ofCore hcore
-    (homLinearIsometryEquiv X Y hcore).symm g = homMk g := (rfl)
-
-/-- Forgetting the norm from `CategoryTheory.ObjectProperty.homLinearIsometryEquiv` recovers
-`CategoryTheory.InducedCategory.homLinearEquiv`. -/
-@[simp] theorem homLinearIsometryEquiv_toLinearEquiv {P : ObjectProperty C}
-    (X Y : P.FullSubcategory) (hcore : NormedSpace.Core 𝕜 (X.obj ⟶ Y.obj)) :
-    letI := NormedAddCommGroup.ofCore (normedSpaceCoreOf hcore)
-    letI := NormedAddCommGroup.ofCore hcore
-    (homLinearIsometryEquiv X Y hcore).toLinearEquiv =
-      (InducedCategory.homLinearEquiv : (X ⟶ Y) ≃ₗ[𝕜] (X.obj ⟶ Y.obj)) := (rfl)
-
-end LinearIsometryEquiv
 
 section CStarCategory
 
