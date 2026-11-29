@@ -295,13 +295,10 @@ theorem residueMul_injective (hm : maximalIdeal R = .span {ε}) (hε : ε * ε =
 /-- Multiplication by `ε` and the quotient map form an exact pair, since `𝔪 = (ε)`. -/
 theorem exact_residueMul (hm : maximalIdeal R = .span {ε}) (hε : ε * ε = 0) :
     Function.Exact (residueMul hm hε) (Submodule.mkQ (maximalIdeal R)) := by
-  intro x
-  have hx : x ∈ maximalIdeal R ↔ ∃ y, y * ε = x := by rw [hm, Ideal.mem_span_singleton']
-  rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, hx]
-  refine ⟨fun ⟨y, hy⟩ ↦ ⟨Ideal.Quotient.mk _ y, by rw [residueMul_mk, hy]⟩, ?_⟩
-  rintro ⟨y, rfl⟩
-  obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
-  exact ⟨y, (residueMul_mk hm hε y).symm⟩
+  rw [LinearMap.exact_iff, Submodule.ker_mkQ]
+  unfold residueMul
+  rw [Submodule.range_liftQ, LinearMap.range_toSpanSingleton]
+  exact hm
 
 /-- A generator of the maximal ideal kills the residue field. -/
 theorem smul_residue_eq_zero_of_maximalIdeal_eq_span (hm : maximalIdeal R = .span {ε})

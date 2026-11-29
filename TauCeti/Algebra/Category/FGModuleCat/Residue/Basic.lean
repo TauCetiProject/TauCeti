@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.CategoryTheory.Exact.Abelian
 public import TauCeti.CategoryTheory.Exact.YonedaExt.Basic
 public import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
-public import TauCeti.RingTheory.LocalRing.Module
 import TauCeti.Algebra.Category.FGModuleCat.Basic
 import TauCeti.Algebra.Category.FGModuleCat.End
 
@@ -100,8 +99,9 @@ theorem exists_eq_smul_residueSequence_f (hm : maximalIdeal R = .span {ε}) (hε
   simpa [FGModuleCat.hom_hom_smul] using hy.symm
 
 /-- The residue sequence is short exact when the generator `ε` is nonzero. -/
-theorem shortExact_residueSequence [IsNoetherianRing R] (hm : maximalIdeal R = .span {ε})
+theorem shortExact_residueSequence (hm : maximalIdeal R = .span {ε})
     (hε : ε * ε = 0) (hε₀ : ε ≠ 0) : (residueSequence hm hε).ShortExact := by
+  have := TauCeti.IsLocalRing.isNoetherianRing_of_isNilpotent hm ⟨2, (sq ε).trans hε⟩
   refine ShortComplex.ShortExact.mk' ?_ ?_ ?_
   · rw [← ShortComplex.exact_map_iff_of_faithful _ (forget₂ (FGModuleCat.{u} R) (ModuleCat.{u} R)),
       ShortComplex.ShortExact.moduleCat_exact_iff_function_exact]

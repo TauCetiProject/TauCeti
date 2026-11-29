@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.Category.FGModuleCat.Residue.Basic
 public import TauCeti.CategoryTheory.Exact.YonedaExt.AlmostSplit
-public import TauCeti.RingTheory.LocalRing.Module
 import TauCeti.Algebra.Category.FGModuleCat.Basic
+import TauCeti.RingTheory.LocalRing.Module
 import TauCeti.Algebra.Category.FGModuleCat.End
 
 /-!
