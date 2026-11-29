@@ -200,6 +200,16 @@ theorem continuousLinearMapAt_trivializationAt_ofComplexManifold {c x : M}
     T.symmL_continuousLinearMapAt hb] at h
   simpa using h
 
+/-- The complex structure in a holomorphic chart is multiplication by `i`
+on the chart target. -/
+theorem inChart_ofComplexManifold {x : M} {z : E}
+    (hz : z ∈ (extChartAt 𝓘(ℝ, E) x).target) :
+    (ofComplexManifold E M).inChart x z = Complex.I • ContinuousLinearMap.id ℝ E := by
+  rw [inChart_def]
+  have hs : (extChartAt 𝓘(ℝ, E) x).symm z ∈ (chartAt E x).source :=
+    by simpa only [extChartAt_source] using (extChartAt 𝓘(ℝ, E) x).map_target hz
+  exact inTangentCoordinates_ofComplexManifold hs
+
 /-- On a complex normed space `E` viewed as a manifold over itself, `ofComplexManifold E E` is the
 constant smooth almost complex structure given by multiplication by `i`. -/
 theorem ofComplexManifold_self_eq_const
