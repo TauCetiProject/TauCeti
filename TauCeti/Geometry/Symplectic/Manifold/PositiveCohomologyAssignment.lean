@@ -486,8 +486,7 @@ theorem localCharge_nonneg_of_finite {σ : C(𝔻, Y)} (s : Finset 𝔻) (hs : �
 
 /-! ### Sums and positive multiples -/
 
-/-- A nonconstant `J`-holomorphic disc has nonnegative integer. The fields `charge_pos` and
-`charge_eq_zero` give the positive and zero cases. -/
+/-- A nonconstant `J`-holomorphic disc has nonnegative integer. -/
 theorem charge_nonneg (σ : C(𝔻, Y)) (h : IsCompact (σ ⁻¹' Z)) (u : ℂ → Y)
     (hu : ∀ z : 𝔻, u z = σ z)
     (hhol : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u

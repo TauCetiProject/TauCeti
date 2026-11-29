@@ -385,6 +385,7 @@ private theorem isCompact_preimage_preimage_pow_zero {f : C(Y, ℂ)} {σ : C(�
 /-- The zero charge of `σ` for `f ^ n` is `n` times its zero charge for `f`. If the zeros of
 `f ∘ σ` do not form a compact set, neither do those of `f ^ n ∘ σ` for `n ≠ 0`, and both zero
 charges vanish. -/
+@[simp]
 theorem zeroCharge_pow (f : C(Y, ℂ)) (σ : C(𝔻, Y)) (n : ℕ) :
     zeroCharge (f ^ n) σ = n * zeroCharge f σ := by
   induction n with
