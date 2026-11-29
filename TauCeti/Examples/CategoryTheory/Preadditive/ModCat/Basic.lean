@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Preadditive.ModCat.Linear
 public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
 import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
+import TauCeti.CategoryTheory.Linear.LinearFunctor
 import TauCeti.CategoryTheory.Preadditive.Opposite
 
 /-!
@@ -34,9 +35,10 @@ identifications the arrow acts as `f` and `r • 𝟙` as multiplication by `r`.
 obtained from the first construction through the vertex reversal `TauCeti.ArrowQuiverCat.rev`.
 
 Every module is recovered from its arrow map: `TauCeti.ArrowQuiverCat.isoToArrowQuiverMod F` is an
-isomorphism `F ≅ (arrowLinearMap F).hom.toArrowQuiverMod`, the identity on the values at `1` and
-`2`, and `TauCeti.ArrowQuiverCat.isoToArrowQuiverModOp G` is the same statement over the opposite
-category. So every module over the quiver is isomorphic to one constructed from a linear map
+isomorphism `F ≅ (arrowLinearMap F).hom.toArrowQuiverMod` whose components at `1` and `2` become
+the identity after applying the value identifications with `V₁` and `V₂`, and
+`TauCeti.ArrowQuiverCat.isoToArrowQuiverModOp G` is the same statement over the opposite category.
+So every module over the quiver is isomorphic to one constructed from a linear map
 `V₂ → V₁`, and every module over the opposite category to one constructed from a linear map
 `V₁ → V₂`.
 
@@ -108,14 +110,6 @@ theorem revMod_smul {X : ArrowQuiverCat k} (r : k)
     r • x = G.obj.map (r • 𝟙 (⟨X.vertex.rev⟩ : ArrowQuiverCat k)).op.op x := by
   rw [AdditiveFunctor.liftToModuleCat_smul]
   rfl
-
-/-- **Scalar commutation**: for a `k`-linear category `D`, the image under any functor of a morphism
-`f : X ⟶ Y` commutes with the images of `r • 𝟙`. -/
-theorem _root_.CategoryTheory.Functor.map_smul_id_comp_map {D : Type*} [Category* D] [Preadditive D]
-    [Linear k D] {A : Type*} [Category* A] (H : D ⥤ A) {X Y : D} (f : X ⟶ Y) (r : k) :
-    H.map (r • 𝟙 X) ≫ H.map f = H.map f ≫ H.map (r • 𝟙 Y) := by
-  rw [← H.map_comp, ← H.map_comp, Linear.smul_comp, Linear.comp_smul, Category.id_comp,
-    Category.comp_id]
 
 /-- The scalar-commutation identity for the arrow action of a module: `F(arrow)` commutes with
 the actions of `r ∈ k` through `r • 𝟙`. It is the linearity of `arrowLinearMap F`. -/
@@ -380,8 +374,9 @@ private def valueEquiv (X : ArrowQuiverCat k) :
   map_add' x y := Subtype.ext (Prod.ext (map_add _ x y) (map_add _ x y))
 
 /-- **Every module over the quiver `1 → 2` is the module of its arrow map**: `F` is isomorphic to
-`(arrowLinearMap F).hom.toArrowQuiverMod`, by the identity on the values at `1` and `2`
-(`isoToArrowQuiverMod_hom_one`, `isoToArrowQuiverMod_hom_two`). -/
+`(arrowLinearMap F).hom.toArrowQuiverMod`; its components at `1` and `2` become the identity after
+applying the value identifications (`isoToArrowQuiverMod_hom_one`, `isoToArrowQuiverMod_hom_two`).
+-/
 noncomputable def isoToArrowQuiverMod : F ≅ (arrowLinearMap F).hom.toArrowQuiverMod :=
   ObjectProperty.isoMk _ (NatIso.ofComponents (fun X ↦ (valueEquiv F X.unop).toAddCommGrpIso)
     fun {X Y} g ↦ by
@@ -414,14 +409,16 @@ noncomputable def isoToArrowQuiverMod : F ≅ (arrowLinearMap F).hom.toArrowQuiv
           simp [fromTwo, hX]
         · simp only [fromTwo, hY, hX, ↓reduceIte, mul_one, one_mul])
 
-/-- The isomorphism `isoToArrowQuiverMod F` is the identity on the value at `1`. -/
+/-- The component of `isoToArrowQuiverMod F` at `1`, followed by the identification with `V₁`, is
+the identity. -/
 @[simp]
 theorem isoToArrowQuiverMod_hom_one (x : F.obj.obj (op (one k))) :
     (arrowLinearMap F).hom.toArrowQuiverModOneEquiv
       (((isoToArrowQuiverMod F).hom.hom.app (op (one k))).hom x) = x :=
   map_eq_self_of_val F (by simp [fromOne]) x
 
-/-- The isomorphism `isoToArrowQuiverMod F` is the identity on the value at `2`. -/
+/-- The component of `isoToArrowQuiverMod F` at `2`, followed by the identification with `V₂`, is
+the identity. -/
 @[simp]
 theorem isoToArrowQuiverMod_hom_two (x : F.obj.obj (op (two k))) :
     (arrowLinearMap F).hom.toArrowQuiverModTwoEquiv
@@ -447,7 +444,8 @@ noncomputable def isoToArrowQuiverModOp (G : ModCat.{v} (ArrowQuiverCat k)ᵒᵖ
     Functor.isoWhiskerLeft (unopUnop (ArrowQuiverCat k) ⋙ rev k)
       ((ObjectProperty.ι _).mapIso (isoToArrowQuiverMod (revMod G))))
 
-/-- The isomorphism `isoToArrowQuiverModOp G` is the identity on the value at `1`. -/
+/-- The component of `isoToArrowQuiverModOp G` at `1`, followed by the identification with `V₁`,
+is the identity. -/
 @[simp]
 theorem isoToArrowQuiverModOp_hom_one (G : ModCat.{v} (ArrowQuiverCat k)ᵒᵖ)
     (x : G.obj.obj (op (op (one k)))) :
@@ -458,7 +456,8 @@ theorem isoToArrowQuiverModOp_hom_one (G : ModCat.{v} (ArrowQuiverCat k)ᵒᵖ)
     ((rev k).map (fromTwo (⟨(0 : Fin 2).rev⟩ : ArrowQuiverCat k))).op
     (by rw [val_revRevIso_inv_app, mul_one]; rfl) x
 
-/-- The isomorphism `isoToArrowQuiverModOp G` is the identity on the value at `2`. -/
+/-- The component of `isoToArrowQuiverModOp G` at `2`, followed by the identification with `V₂`,
+is the identity. -/
 @[simp]
 theorem isoToArrowQuiverModOp_hom_two (G : ModCat.{v} (ArrowQuiverCat k)ᵒᵖ)
     (x : G.obj.obj (op (op (two k)))) :

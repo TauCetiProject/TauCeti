@@ -51,7 +51,20 @@ variable (k : Type u) [CommRing k]
 `i ≤ j`, and `0` otherwise. -/
 def homSubmodule (i j : Fin 2) : Submodule k k := if j < i then ⊥ else ⊤
 
+theorem homSubmodule_def (i j : Fin 2) : homSubmodule k i j = if j < i then ⊥ else ⊤ :=
+  (rfl)
+
 variable {k}
+
+/-- Forward and identity morphisms form all of `k`. -/
+@[simp]
+theorem homSubmodule_of_le {i j : Fin 2} (h : i ≤ j) : homSubmodule k i j = ⊤ := by
+  simp [homSubmodule, not_lt.mpr h]
+
+/-- Backward morphisms are zero. -/
+@[simp]
+theorem homSubmodule_of_lt {i j : Fin 2} (h : j < i) : homSubmodule k i j = ⊥ := by
+  simp [homSubmodule, h]
 
 theorem mem_homSubmodule_of_le {i j : Fin 2} (h : i ≤ j) (x : k) : x ∈ homSubmodule k i j := by
   simp [homSubmodule, not_lt.mpr h]
