@@ -72,6 +72,8 @@ one-forms, such as the differentials of global action coordinates.
 
 * `TauCeti.CotangentBundle.mpullback_latticeTranslate_symplecticForm_apply`: a lattice translation
   preserves `ω` at the covectors over points where the `α i` are closed.
+* `TauCeti.CotangentBundle.exists_mem_Icc_eq_latticeTranslate`: over the domain of a frame, every
+  covector is a lattice translate of a covector with coordinates in the unit cube.
 * `TauCeti.CotangentBundle.LatticeQuotient.mk_eq_mk_iff`: two covectors have the same class
   exactly when they differ by a lattice vector.
 * `TauCeti.CotangentBundle.LatticeQuotient.isLocalDiffeomorph_mk`: the quotient map is a local
@@ -244,6 +246,24 @@ theorem coord_add_sum
       coord hα ⟨x, p⟩ + fun i ↦ (k i : ℝ) := by
   funext i
   simp only [coord, map_add, hα.coeff_sum_smul hx, Pi.add_apply]
+
+/-- Over a point of the domain of the frame, every covector is the translate by an integer vector
+of a covector whose coordinates lie in the unit cube: the fractional parts of its coordinates. -/
+theorem exists_mem_Icc_eq_latticeTranslate
+    (hα : IsLocalFrameOn I (E →L[ℝ] ℝ) ∞ (fun i x ↦ SmoothForm.degreeOneEquiv (α i) x) U)
+    {z : CotangentBundle I B} (hz : z.proj ∈ U) :
+    ∃ c ∈ Set.pi univ fun _ : ι ↦ Icc (0 : ℝ) 1, ∃ k : ι → ℤ,
+      z = latticeTranslate α k ⟨z.proj, ∑ i, c i • SmoothForm.degreeOneEquiv (α i) z.proj⟩ := by
+  obtain ⟨x, v⟩ := z
+  set c : ι → ℝ := fun i ↦ Int.fract (coord hα ⟨x, v⟩ i)
+  refine ⟨c, fun i _ ↦ ⟨Int.fract_nonneg _, (Int.fract_lt_one _).le⟩,
+    fun i ↦ ⌊coord hα ⟨x, v⟩ i⌋, ?_⟩
+  have hc : coord hα ⟨x, ∑ i, c i • SmoothForm.degreeOneEquiv (α i) x⟩ = c :=
+    funext fun i ↦ (coord_apply _ _ i).trans (hα.coeff_sum_smul hz c i)
+  rw [latticeTranslate_apply]
+  refine TotalSpace.mk_inj.mpr (eq_of_coord_eq hα hz ?_)
+  rw [coord_add_sum hα hz, hc]
+  exact funext fun i ↦ (Int.fract_add_floor _).symm
 
 end Coord
 
@@ -470,17 +490,8 @@ cube: the fractional parts of the coordinates of any representative. -/
 theorem exists_mem_Icc_mk_eq (z : CotangentBundle I B) :
     ∃ c ∈ Set.pi univ fun _ : ι ↦ Icc (0 : ℝ) 1,
       mk hα ⟨z.proj, ∑ i, c i • SmoothForm.degreeOneEquiv (α i) z.proj⟩ = mk hα z := by
-  obtain ⟨x, v⟩ := z
-  set b := hα.toBasisAt (mem_univ x)
-  set a : ι → ℝ := fun i ↦ b.repr v i
-  refine ⟨fun i ↦ Int.fract (a i), fun i _ ↦ ⟨Int.fract_nonneg _, (Int.fract_lt_one _).le⟩, ?_⟩
-  rw [mk_mk_eq_mk_mk_iff]
-  refine ⟨fun i ↦ -⌊a i⌋, ?_⟩
-  have hz : v = ∑ i, a i • SmoothForm.degreeOneEquiv (α i) x := by
-    simpa [b, a] using (b.sum_repr v).symm
-  rw [hz, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← add_smul, Int.cast_neg, ← sub_eq_add_neg, Int.self_sub_floor]
+  obtain ⟨c, hc, k, hk⟩ := exists_mem_Icc_eq_latticeTranslate hα (mem_univ z.proj)
+  exact ⟨c, hc, ((mk_eq_mk_iff hα).mpr ⟨k, hk.trans (latticeTranslate_apply α k _)⟩).symm⟩
 
 /-- The fibre of `T*B/Λ` over `x` is the image of the unit cube under
 `c ↦ [x, ∑ i, c i • α i x]`. -/
