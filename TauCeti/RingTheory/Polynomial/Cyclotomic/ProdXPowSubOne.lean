@@ -22,8 +22,7 @@ independence fails, since `X ^ p - 1 = (X - 1) ^ p`.
 
 Products of this shape are the integral form of a rational function `∏_n (X ^ n - 1) ^ γ(n)`
 with integer exponents, the form in which Beukers, Cohen and Mellit parametrize hypergeometric
-data by their gamma vector. Every product of cyclotomic polynomials has this form in
-`RatFunc R`, by Möbius inversion of `X ^ n - 1 = ∏_{d ∣ n} Φ_d`.
+data by their gamma vector.
 
 ## Main results
 

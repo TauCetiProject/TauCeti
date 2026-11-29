@@ -15,8 +15,14 @@ public import TauCeti.NumberTheory.Hypergeometric.Pochhammer
   `[1^8, -2^4]`.
 * `A = {1}`, `B = {2}`: `Φ_1 / Φ_2 = (X - 1)² / (X² - 1)`, so `γ(1) = 2` and `γ(2) = -1`. This is
   read off from the defining identity `Φ_1 · (X² - 1) = Φ_2 · (X - 1)²` by uniqueness.
-* `A = {30}`, `B = {5, 3, 2, 1}`, Bober's family, has scale `1007769600000`.
-  Its gamma exponents give the factorial ratio `(30n)! n! / ((6n)! (10n)! (15n)!)`.
+* `A = {30}`, `B = {5, 3, 2, 1}` has scale `1007769600000`. Its gamma exponents give
+  Chebyshev's factorial ratio `(30n)! n! / ((6n)! (10n)! (15n)!)`, tabulated by Bober
+  (Table 2, entry 31).
+
+## References
+
+* J. W. Bober, *Factorial ratios, hypergeometric series, and a family of step functions*,
+  J. London Math. Soc. 79 (2009), 422–444. [arXiv:0709.1977](https://arxiv.org/abs/0709.1977).
 -/
 
 public section
@@ -81,7 +87,8 @@ example : oneTwo.gammaScale = 1 / 4 ∧
   rw [oneTwo.prod_ascPochhammer_div_eq_mul_prod_factorial]
   norm_num [hM, hs, gamma_oneTwo, Nat.factorial]
 
-/-- Bober's degree-eight datum `A = {30}`, `B = {5, 3, 2, 1}`. -/
+/-- The degree-eight datum `A = {30}`, `B = {5, 3, 2, 1}` for Chebyshev's factorial ratio
+(Bober, Table 2, entry 31). -/
 def bober : CyclotomicData where
   A := {30}
   B := {5, 3, 2, 1}
