@@ -121,7 +121,7 @@ section Countable
 
 variable {𝕜 E F : Type*} [DenselyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
 
 /-- A continuous linear map admits a sequence in the domain unit ball along which the norms
 of its values tend to its operator norm. -/
