@@ -278,7 +278,7 @@ variable {R : Type u} [CommRing R] {X : Scheme.{u}}
 
 /-- A flat, quasi-compact separated scheme with a section over an Artinian local ring has only
 constant global functions if its residue fibre does. -/
-theorem isIso_appTop_of_artinian_of_isIso_residueField
+theorem isIso_appTop_of_isArtinianRing_of_isIso_appTop_pullback_residue
     [IsLocalRing R] [IsArtinianRing R] (f : X ⟶ Spec (.of R)) [Flat f]
     [CompactSpace X] [IsSeparated f] (s : Spec (.of R) ⟶ X) (hs : s ≫ f = 𝟙 _)
     [IsIso (pullback.snd f (Spec.map

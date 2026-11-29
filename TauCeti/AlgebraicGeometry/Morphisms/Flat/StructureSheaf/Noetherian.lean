@@ -164,7 +164,7 @@ theorem isIso_appTop_of_isLocallyNoetherian_of_section [IsLocallyNoetherian S] (
     inferInstanceAs (GeometricallyConnected (pullback.snd (pullback.snd f b) ξ))
   have : IsIso (pullback.snd p ξ).appTop := (ConcreteCategory.isIso_iff_bijective _).mpr
     (Y.appTop_bijective_of_geometricallyReduced_of_geometricallyConnected k)
-  exact p.isIso_appTop_of_artinian_of_isIso_residueField e'.section_ e'.id
+  exact p.isIso_appTop_of_isArtinianRing_of_isIso_appTop_pullback_residue e'.section_ e'.id
 
 variable {T : Scheme.{u}}
 
@@ -199,7 +199,7 @@ theorem isIso_app_pullback_snd_of_isLocallyNoetherian_of_section [IsLocallyNoeth
     hV.lift (V.val.ι ≫ e) (𝟙 _) (by simp [he])
   have heV : eV ≫ fV = 𝟙 _ := hV.lift_snd _ _ _
   have : IsIso (pullback.snd fV g).appTop := by
-    apply fV.isIso_appTop_pullback_snd_of_noetherian_tests _ g
+    apply fV.isIso_appTop_pullback_snd_of_forall_isAffine_isLocallyNoetherian _ g
     intro Y _ _ j
     let hfV : SplitEpi fV := ⟨eV, heV⟩
     exact (pullback.snd fV j).isIso_appTop_of_isLocallyNoetherian_of_section

@@ -98,7 +98,8 @@ theorem isIso_appTop_pullback_fst_of_isLimit {X S : Scheme.{u}} (f : X ⟶ S)
 
 /-- Over an affine locally Noetherian base, it suffices to test the global functions comparison
 of a quasi-compact, quasi-separated morphism on affine locally Noetherian base changes. -/
-theorem isIso_appTop_pullback_snd_of_noetherian_tests {X S : Scheme.{u}} [IsAffine S]
+theorem isIso_appTop_pullback_snd_of_forall_isAffine_isLocallyNoetherian
+    {X S : Scheme.{u}} [IsAffine S]
     [IsLocallyNoetherian S] (f : X ⟶ S) [QuasiCompact f] [QuasiSeparated f]
     (h : ∀ (T : Scheme.{u}) [IsAffine T] [IsLocallyNoetherian T] (g : T ⟶ S),
       IsIso (pullback.snd f g).appTop) {T : Scheme.{u}} [IsAffine T] (b : T ⟶ S) :
