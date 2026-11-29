@@ -120,6 +120,11 @@ abbrev ConjugacyClass (G K : Type*) [Monoid G] [Group K] :=
 /-- The conjugacy class of a homomorphism. -/
 def conjugacyClass (ρ : G →* K) : ConjugacyClass G K := Quotient.mk _ ρ
 
+/-- The orbit of a homomorphism under conjugation in the codomain is its conjugacy class. -/
+theorem quotient_mk_eq_conjugacyClass (ρ : G →* K) :
+    Quotient.mk (MulAction.orbitRel (ConjAct K) (G →* K)) ρ = ρ.conjugacyClass :=
+  (rfl)
+
 /-- Equality of classes is conjugacy by a single codomain element. -/
 theorem conjugacyClass_eq_iff {ρ σ : G →* K} :
     ρ.conjugacyClass = σ.conjugacyClass ↔ ∃ k : K, ρ = (MulAut.conj k).toMonoidHom.comp σ := by
