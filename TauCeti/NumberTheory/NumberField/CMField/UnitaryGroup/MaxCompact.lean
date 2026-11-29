@@ -76,25 +76,11 @@ theorem infiniteAdelicUnitaryGroup.mem_maxCompact_iff_forall_place {s : ι → �
       ((g : GL ι (InfiniteAdeleRing E)) : Matrix ι ι (InfiniteAdeleRing E)).map
         (fun x ↦ InfinitePlace.Completion.extensionEmbedding w (x w)) ∈
           unitary (Matrix ι ι ℂ) := by
-  let M : Matrix ι ι (InfiniteAdeleRing E) := (g : GL ι (InfiniteAdeleRing E))
-  have hconj (w : InfinitePlace E) :
-      Mᴴ.map (fun x ↦ InfinitePlace.Completion.extensionEmbedding w (x w)) =
-        (M.map (fun x ↦ InfinitePlace.Completion.extensionEmbedding w (x w)))ᴴ := by
-    let f : InfiniteAdeleRing E →+* ℂ :=
-      (InfinitePlace.Completion.extensionEmbedding w).comp
-        (Pi.evalRingHom (fun v : InfinitePlace E ↦ v.Completion) w)
-    exact Matrix.conjTranspose_map f (fun x ↦ InfiniteAdeleRing.extensionEmbedding_star_apply x w)
   rw [infiniteAdelicUnitaryGroup.mem_maxCompact_iff, mem_unitarySubgroup_iff,
-    mem_unitary_units_iff, mem_unitary_iff_conjTranspose]
-  simp only [mem_unitary_iff_conjTranspose, forall_and]
-  rw [conjTranspose_mul_self_eq_one_iff_forall_infinitePlace M]
-  have hright : M * Mᴴ = 1 ↔
-      ∀ w : InfinitePlace E,
-        M.map (fun x ↦ InfinitePlace.Completion.extensionEmbedding w (x w)) *
-          (M.map (fun x ↦ InfinitePlace.Completion.extensionEmbedding w (x w)))ᴴ = 1 := by
-    simpa only [conjTranspose_conjTranspose, hconj] using
-      conjTranspose_mul_self_eq_one_iff_forall_infinitePlace Mᴴ
-  rw [hright]
+    mem_unitary_units_iff]
+  exact Matrix.mem_unitaryGroup_iff'.trans
+    ((conjTranspose_mul_self_eq_one_iff_forall_infinitePlace _).trans
+      (forall_congr' fun _ ↦ Matrix.mem_unitaryGroup_iff'.symm))
 
 variable (E) in
 /-- The identity-form unitary subgroup `U(n)(E_∞)` of `GL_n(E_∞)` is compact. -/
