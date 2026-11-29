@@ -26,16 +26,17 @@ lifting of bounded-below complexes of injective objects into
 * `CategoryTheory.InjectiveResolution.cochainComplexPlus`: the bounded-below `ℤ`-indexed complex
   `I.cochainComplex` viewed in `CochainComplex.Plus C`, with characterizing lemma
   `cochainComplexPlus_obj` and termwise `Injective` instance.
-* `CategoryTheory.InjectiveResolution.cochainComplexPlusMap`: functoriality in
+* `CategoryTheory.InjectiveResolution.Hom.cochainComplexPlusMap`: functoriality in
   `InjectiveResolution.Hom` via `InjectiveResolution.Hom.hom'`, with characterizing lemma
-  `cochainComplexPlusMap_hom`.
+  `CategoryTheory.InjectiveResolution.Hom.cochainComplexPlusMap_hom`.
 * `CategoryTheory.InjectiveResolution.cochainComplexPlusHomologyIso`: natural identification of the
   cohomology of `F(I.cochainComplexPlus.obj)` in degree `n : ℤ` with the cohomology of
-  `F(I.cocomplex)` in degree `n : ℕ`.
+  `F(I.cocomplex)` in degree `n : ℕ`, with naturality
+  `CategoryTheory.InjectiveResolution.Hom.cochainComplexPlusHomologyIso_hom_naturality`.
 * `CategoryTheory.InjectiveResolution.ιPlus`: the bounded-below resolution morphism
   `(TauCeti.CochainComplex.Plus.singleFunctor C 0).obj X ⟶ I.cochainComplexPlus` built from
   `I.ι'`, with characterizing lemma `ιPlus_hom`, `QuasiIso` instance, and naturality lemma
-  `ιPlus_naturality` via `Hom.ι'_comp_hom'`.
+  `CategoryTheory.InjectiveResolution.Hom.ιPlus_naturality` via `Hom.ι'_comp_hom'`.
 -/
 
 public section
@@ -160,6 +161,8 @@ instance {X : C} (I : InjectiveResolution X) : QuasiIso I.ιPlus.hom := by
   rw [ιPlus_hom]
   infer_instance
 
+namespace Hom
+
 /-- The morphism `IX.cochainComplexPlus ⟶ IY.cochainComplexPlus` induced by a morphism
 `φ : IX.Hom IY f` of injective resolutions, wrapping `Hom.hom'`. -/
 def cochainComplexPlusMap {X Y : C} {IX : InjectiveResolution X} {IY : InjectiveResolution Y}
@@ -168,13 +171,13 @@ def cochainComplexPlusMap {X Y : C} {IX : InjectiveResolution X} {IY : Injective
   ObjectProperty.homMk
     (eqToHom IX.cochainComplexPlus_obj ≫ φ.hom' ≫ eqToHom IY.cochainComplexPlus_obj.symm)
 
-/-- The underlying chain map of `cochainComplexPlusMap φ` is `φ.hom'` up to
+/-- The underlying chain map of `φ.cochainComplexPlusMap` is `φ.hom'` up to
 `cochainComplexPlus_obj`. -/
 @[simp]
 lemma cochainComplexPlusMap_hom {X Y : C}
     {IX : InjectiveResolution X} {IY : InjectiveResolution Y}
     {f : X ⟶ Y} (φ : IX.Hom IY f) :
-    (cochainComplexPlusMap φ).hom =
+    φ.cochainComplexPlusMap.hom =
       eqToHom IX.cochainComplexPlus_obj ≫ φ.hom' ≫ eqToHom IY.cochainComplexPlus_obj.symm :=
   (rfl)
 
@@ -186,7 +189,7 @@ lemma cochainComplexPlusHomologyIso_hom_naturality {X Y : C}
     {D : Type*} [Category* D] [HasZeroMorphisms D] [HasZeroObject D]
     [CategoryWithHomology D] (F : C ⥤ D) [F.PreservesZeroMorphisms] (n : ℕ) :
     HomologicalComplex.homologyMap
-        ((F.mapHomologicalComplex (.up ℤ)).map (cochainComplexPlusMap φ).hom) (n : ℤ) ≫
+        ((F.mapHomologicalComplex (.up ℤ)).map φ.cochainComplexPlusMap.hom) (n : ℤ) ≫
         (IY.cochainComplexPlusHomologyIso F n).hom =
       (IX.cochainComplexPlusHomologyIso F n).hom ≫
         HomologicalComplex.homologyMap ((F.mapHomologicalComplex (.up ℕ)).map φ.hom) n := by
@@ -216,13 +219,15 @@ resolutions, derived from `Hom.ι'_comp_hom'`. -/
 lemma ιPlus_naturality {X Y : C} {f : X ⟶ Y}
     {IX : InjectiveResolution X} {IY : InjectiveResolution Y}
     (φ : IX.Hom IY f) :
-    IX.ιPlus ≫ cochainComplexPlusMap φ =
+    IX.ιPlus ≫ φ.cochainComplexPlusMap =
       (TauCeti.CochainComplex.Plus.singleFunctor C 0).map f ≫ IY.ιPlus := by
   apply (_root_.CochainComplex.Plus.ι C).map_injective
   simp only [ObjectProperty.ι_map, ObjectProperty.FullSubcategory.comp_hom,
     ιPlus_hom, cochainComplexPlusMap_hom, Category.assoc, eqToHom_trans_assoc, eqToHom_refl,
     Category.id_comp, InjectiveResolution.Hom.ι'_comp_hom'_assoc,
     TauCeti.CochainComplex.Plus.singleFunctor_map_hom]
+
+end Hom
 
 end Abelian
 

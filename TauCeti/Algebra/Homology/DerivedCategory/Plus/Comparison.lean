@@ -13,6 +13,8 @@ public import TauCeti.Algebra.Homology.DerivedCategory.Plus.RightDerived
 
 import Mathlib.CategoryTheory.Functor.Derived.RightDerivedComposition
 import Mathlib.CategoryTheory.Functor.Derived.RightDerivedCompositionCommShift
+import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus
+import TauCeti.CategoryTheory.Localization.DerivabilityStructure.Derives
 
 /-!
 # Comparison theorems for bounded-below right derived functors
@@ -20,13 +22,16 @@ import Mathlib.CategoryTheory.Functor.Derived.RightDerivedCompositionCommShift
 This file proves two comparison theorems for Mathlib's bounded-below right derived functor
 `F.rightDerivedFunctorPlus : DerivedCategory.Plus C ⥤ DerivedCategory.Plus D`:
 
-* **Exact-functor comparison:** if `F₁ ⋙ V ≅ U ⋙ F₂` with `U` and `V` exact and the derived unit
-  `F₂.rightDerivedFunctorPlusUnit` is an isomorphism on `U`-images of bounded-below complexes of
-  injectives (for example, whenever `U` sends injective objects into an `F₂`-adapted class, via
-  `CategoryTheory.Functor.isIso_rightDerivedFunctorPlusUnit_app`), then
-  `F₁.rightDerivedFunctorPlus ⋙ V.mapDerivedCategoryPlus ≅
+* **Exact-functor comparison:** for any natural isomorphism `e : F₁ ⋙ V ≅ U ⋙ F₂` with `U` and
+  `V` exact, there is a canonical shift-compatible comparison natural transformation
+  `F₁.rightDerivedFunctorPlus ⋙ V.mapDerivedCategoryPlus ⟶
     U.mapDerivedCategoryPlus ⋙ F₂.rightDerivedFunctorPlus`
-  canonically and compatibly with shifts
+  (`CategoryTheory.Functor.rightDerivedFunctorPlusCompMapDerivedCategoryPlusHom`), characterized
+  via the derived units. Whenever the derived unit `F₂.rightDerivedFunctorPlusUnit` is an
+  isomorphism on `U`-images of bounded-below complexes of injectives (which holds, in particular,
+  whenever `U` sends injective objects into an `F₂`-adapted class via
+  `CategoryTheory.Functor.isIso_rightDerivedFunctorPlusUnit_app_mapCochainComplexPlus_of_adapted`),
+  this transformation is an isomorphism
   (`CategoryTheory.Functor.rightDerivedFunctorPlusCompMapDerivedCategoryPlusIso`), inducing the
   cohomology comparison `CategoryTheory.Functor.rightDerivedFunctorPlusCompHomologyCompIso`.
 * **Degree-zero recovery:** on complexes concentrated in degree `0`,
@@ -57,6 +62,25 @@ namespace CategoryTheory.Functor
 
 section ExactComparison
 
+/-- If `P` is an `F₂`-adapted class in `C₂` and `U : C₁ ⥤ C₂` sends injective objects of `C₁` into
+`P`, then `F₂.rightDerivedFunctorPlusUnit` is an isomorphism on `U`-images of bounded-below
+complexes of injective objects of `C₁`. -/
+lemma isIso_rightDerivedFunctorPlusUnit_app_mapCochainComplexPlus_of_adapted
+    {C₁ : Type u₁} [Category.{v₁} C₁] [Preadditive C₁]
+    {C₂ : Type*} [Category* C₂] [Abelian C₂] [HasDerivedCategory C₂] [EnoughInjectives C₂]
+    {D₂ : Type*} [Category* D₂] [Abelian D₂] [HasDerivedCategory D₂]
+    (F₂ : C₂ ⥤ D₂) [F₂.Additive] (U : C₁ ⥤ C₂) [U.PreservesZeroMorphisms]
+    (P : ObjectProperty C₂) [P.IsClosedUnderIsomorphisms]
+    (hP : ∀ S : ShortComplex C₂, S.ShortExact → P S.X₁ → P S.X₂ → P S.X₃)
+    (hF₂ : ∀ S : ShortComplex C₂, S.ShortExact → P S.X₁ → P S.X₂ → (S.map F₂).ShortExact)
+    (hinj : ∀ Y : C₂, Injective Y → P Y)
+    (hU : ∀ Y : C₁, Injective Y → P (U.obj Y)) :
+    ∀ I : CochainComplex.Plus (InjectiveObject C₁),
+      IsIso (F₂.rightDerivedFunctorPlusUnit.app
+        (U.mapCochainComplexPlus.obj ((InjectiveObject.ι C₁).mapCochainComplexPlus.obj I))) :=
+  fun I ↦ F₂.isIso_rightDerivedFunctorPlusUnit_app P hP hF₂ hinj _ fun n ↦
+    hU _ (I.obj.X n).property
+
 variable {C₁ : Type u₁} [Category.{v₁} C₁] [Abelian C₁] [HasDerivedCategory.{w₁} C₁]
   [EnoughInjectives C₁]
   {D₁ : Type u₂} [Category.{v₂} D₁] [Abelian D₁] [HasDerivedCategory.{w₂} D₁]
@@ -66,9 +90,6 @@ variable {C₁ : Type u₁} [Category.{v₁} C₁] [Abelian C₁] [HasDerivedCat
   (U : C₁ ⥤ C₂) [U.Additive] [PreservesFiniteLimits U] [PreservesFiniteColimits U]
   (V : D₁ ⥤ D₂) [V.Additive] [PreservesFiniteLimits V] [PreservesFiniteColimits V]
   (e : F₁ ⋙ V ≅ U ⋙ F₂)
-  (hU : ∀ I : CochainComplex.Plus (InjectiveObject C₁),
-    IsIso (F₂.rightDerivedFunctorPlusUnit.app
-      (U.mapCochainComplexPlus.obj ((InjectiveObject.ι C₁).mapCochainComplexPlus.obj I))))
 
 /-- Derived unit for `F₁.rightDerivedFunctorPlus ⋙ V.mapDerivedCategoryPlus`. -/
 private def rightDerivedCompUnit₁ :
@@ -94,14 +115,12 @@ private instance : NatTrans.CommShift (rightDerivedCompUnit₁ F₁ V) ℤ := by
 omit [HasDerivedCategory C₁] [EnoughInjectives C₁] in
 private lemma localizerMorphism_derives_comp :
     (CochainComplex.Plus.localizerMorphism C₁).Derives
-      (F₁.mapCochainComplexPlus ⋙ V.mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q) := by
-  intro K L f hf
-  have : IsIso (DerivedCategory.Plus.Q.map (F₁.mapCochainComplexPlus.map
-      ((InjectiveObject.ι C₁).mapCochainComplexPlus.map f))) :=
-    CochainComplex.Plus.localizerMorphism_derives_mapCochainComplexPlus F₁ f hf
-  exact (NatIso.isIso_map_iff V.mapDerivedCategoryPlusFactors
-    (F₁.mapCochainComplexPlus.map ((InjectiveObject.ι C₁).mapCochainComplexPlus.map f))).1
-    (inferInstanceAs (IsIso (V.mapDerivedCategoryPlus.map _)))
+      (F₁.mapCochainComplexPlus ⋙ V.mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q) :=
+  (MorphismProperty.IsInvertedBy.iff_of_iso _
+    (Functor.isoWhiskerLeft (CochainComplex.Plus.localizerMorphism C₁).functor
+      (Functor.isoWhiskerLeft F₁.mapCochainComplexPlus V.mapDerivedCategoryPlusFactors))).1
+    ((CochainComplex.Plus.localizerMorphism_derives_mapCochainComplexPlus F₁).comp
+      V.mapDerivedCategoryPlus)
 
 private lemma isRightDerivedFunctor_comp₁ :
     (F₁.rightDerivedFunctorPlus ⋙ V.mapDerivedCategoryPlus).IsRightDerivedFunctor
@@ -125,7 +144,10 @@ private instance : NatTrans.CommShift (rightDerivedCompIso F₁ F₂ U V e).hom 
   dsimp [rightDerivedCompIso]
   infer_instance
 
-private def rightDerivedCompNatTrans :
+/-- **Canonical comparison transformation for bounded-below right derived functors.**
+For any `e : F₁ ⋙ V ≅ U ⋙ F₂` with `U` and `V` exact, there is a canonical shift-compatible
+natural transformation `RF₁⁺ ⋙ V⁺ ⟶ U⁺ ⋙ RF₂⁺`. -/
+def rightDerivedFunctorPlusCompMapDerivedCategoryPlusHom :
     F₁.rightDerivedFunctorPlus ⋙ V.mapDerivedCategoryPlus ⟶
       U.mapDerivedCategoryPlus ⋙ F₂.rightDerivedFunctorPlus :=
   have := isRightDerivedFunctor_comp₁ F₁ V
@@ -136,23 +158,62 @@ private def rightDerivedCompNatTrans :
     F₂.rightDerivedFunctorPlusUnit
     (rightDerivedCompUnit₁ F₁ V)
 
-private instance : NatTrans.CommShift (rightDerivedCompNatTrans F₁ F₂ U V e) ℤ := by
+instance : NatTrans.CommShift
+    (rightDerivedFunctorPlusCompMapDerivedCategoryPlusHom F₁ F₂ U V e) ℤ := by
   have := isRightDerivedFunctor_comp₁ F₁ V
-  -- `rightDerivedCompNatTrans` wraps `Functor.natTransOfIsRightDerivedFunctorComp`; unfold it
-  -- inside its defining module so Mathlib's `RightDerivedCompositionCommShift` instance applies.
-  dsimp [rightDerivedCompNatTrans]
+  -- `rightDerivedFunctorPlusCompMapDerivedCategoryPlusHom` wraps
+  -- `Functor.natTransOfIsRightDerivedFunctorComp`; unfold it inside its defining module so
+  -- Mathlib's `RightDerivedCompositionCommShift` instance applies.
+  dsimp [rightDerivedFunctorPlusCompMapDerivedCategoryPlusHom]
   infer_instance
 
+/-- Universal-property characterization of `rightDerivedFunctorPlusCompMapDerivedCategoryPlusHom`:
+it intertwines `F₁.rightDerivedFunctorPlusUnit` and `F₂.rightDerivedFunctorPlusUnit` along
+`e : F₁ ⋙ V ≅ U ⋙ F₂`. -/
+@[reassoc]
+lemma rightDerivedFunctorPlusCompMapDerivedCategoryPlusHom_fac_app
+    (K : CochainComplex.Plus C₁) :
+    V.mapDerivedCategoryPlus.map (F₁.rightDerivedFunctorPlusUnit.app K) ≫
+        (rightDerivedFunctorPlusCompMapDerivedCategoryPlusHom F₁ F₂ U V e).app
+          (DerivedCategory.Plus.Q.obj K) =
+      V.mapDerivedCategoryPlusFactors.hom.app (F₁.mapCochainComplexPlus.obj K) ≫
+        DerivedCategory.Plus.Q.map
+          ((F₁.mapCochainComplexPlusCompIso V).hom.app K ≫
+            e.hom.mapCochainComplexPlus.app K ≫
+            (U.mapCochainComplexPlusCompIso F₂).inv.app K) ≫
+        F₂.rightDerivedFunctorPlusUnit.app (U.mapCochainComplexPlus.obj K) ≫
+        F₂.rightDerivedFunctorPlus.map (U.mapDerivedCategoryPlusFactors.inv.app K) := by
+  have := isRightDerivedFunctor_comp₁ F₁ V
+  have h := Functor.comp_natTransOfIsRightDerivedFunctorComp_app
+    (rightDerivedCompIso F₁ F₂ U V e)
+    DerivedCategory.Plus.Q DerivedCategory.Plus.Q DerivedCategory.Plus.Q
+    (CochainComplex.Plus.quasiIso C₁)
+    U.mapDerivedCategoryPlusFactors.inv
+    F₂.rightDerivedFunctorPlusUnit
+    (rightDerivedCompUnit₁ F₁ V) K
+  rw [rightDerivedCompUnit₁_app, Category.assoc] at h
+  rw [← cancel_epi (V.mapDerivedCategoryPlusFactors.inv.app (F₁.mapCochainComplexPlus.obj K)),
+    Iso.inv_hom_id_app_assoc]
+  simpa [rightDerivedFunctorPlusCompMapDerivedCategoryPlusHom, rightDerivedCompIso] using h
+
+variable
+  (hU : ∀ I : CochainComplex.Plus (InjectiveObject C₁),
+    IsIso (F₂.rightDerivedFunctorPlusUnit.app
+      (U.mapCochainComplexPlus.obj ((InjectiveObject.ι C₁).mapCochainComplexPlus.obj I))))
+
 include hU in
-private lemma isIso_rightDerivedCompNatTrans :
-    IsIso (rightDerivedCompNatTrans F₁ F₂ U V e) := by
+/-- If `F₂.rightDerivedFunctorPlusUnit` is an isomorphism on `U`-images of bounded-below
+complexes of injectives, the canonical comparison transformation
+`rightDerivedFunctorPlusCompMapDerivedCategoryPlusHom` is an isomorphism. -/
+lemma isIso_rightDerivedFunctorPlusCompMapDerivedCategoryPlusHom :
+    IsIso (rightDerivedFunctorPlusCompMapDerivedCategoryPlusHom F₁ F₂ U V e) := by
   have := isRightDerivedFunctor_comp₁ F₁ V
   rw [NatTrans.isIso_iff_isIso_app]
   intro X
   obtain ⟨b, hb⟩ := X.property
   have : X.IsGE b := (X.isGE_ι_obj_iff b).1 hb
   obtain ⟨I, _, ⟨iso⟩⟩ := DerivedCategory.Plus.exists_injective_nonempty_iso X b
-  have hiso : IsIso ((rightDerivedCompNatTrans F₁ F₂ U V e).app
+  have hiso : IsIso ((rightDerivedFunctorPlusCompMapDerivedCategoryPlusHom F₁ F₂ U V e).app
       (DerivedCategory.Plus.Q.obj ((InjectiveObject.ι C₁).mapCochainComplexPlus.obj I))) :=
     Functor.isIso_natTransOfIsRightDerivedFunctorComp_app
       (rightDerivedCompIso F₁ F₂ U V e)
@@ -176,18 +237,17 @@ compatibly with shifts. -/
 def rightDerivedFunctorPlusCompMapDerivedCategoryPlusIso :
     F₁.rightDerivedFunctorPlus ⋙ V.mapDerivedCategoryPlus ≅
       U.mapDerivedCategoryPlus ⋙ F₂.rightDerivedFunctorPlus :=
-  have := isIso_rightDerivedCompNatTrans F₁ F₂ U V e hU
-  asIso (rightDerivedCompNatTrans F₁ F₂ U V e)
+  have := isIso_rightDerivedFunctorPlusCompMapDerivedCategoryPlusHom F₁ F₂ U V e hU
+  asIso (rightDerivedFunctorPlusCompMapDerivedCategoryPlusHom F₁ F₂ U V e)
 
 include hU in
-/-- Characterization of `(rightDerivedFunctorPlusCompMapDerivedCategoryPlusIso F₁ F₂ U V e hU).hom`
-as `rightDerivedCompNatTrans`. -/
-private lemma rightDerivedFunctorPlusCompMapDerivedCategoryPlusIso_hom :
+/-- The forward morphism of `rightDerivedFunctorPlusCompMapDerivedCategoryPlusIso` is
+`rightDerivedFunctorPlusCompMapDerivedCategoryPlusHom`. -/
+@[simp]
+lemma rightDerivedFunctorPlusCompMapDerivedCategoryPlusIso_hom :
     (rightDerivedFunctorPlusCompMapDerivedCategoryPlusIso F₁ F₂ U V e hU).hom =
-      rightDerivedCompNatTrans F₁ F₂ U V e :=
-  -- `rightDerivedFunctorPlusCompMapDerivedCategoryPlusIso` is defined via `asIso` on
-  -- `rightDerivedCompNatTrans`, so `.hom` reduces definitionally within this module.
-  rfl
+      rightDerivedFunctorPlusCompMapDerivedCategoryPlusHom F₁ F₂ U V e :=
+  by simp [rightDerivedFunctorPlusCompMapDerivedCategoryPlusIso]
 
 include hU in
 /-- Universal-property characterization of `rightDerivedFunctorPlusCompMapDerivedCategoryPlusIso`:
@@ -206,18 +266,8 @@ lemma rightDerivedFunctorPlusCompMapDerivedCategoryPlusIso_hom_fac_app
             (U.mapCochainComplexPlusCompIso F₂).inv.app K) ≫
         F₂.rightDerivedFunctorPlusUnit.app (U.mapCochainComplexPlus.obj K) ≫
         F₂.rightDerivedFunctorPlus.map (U.mapDerivedCategoryPlusFactors.inv.app K) := by
-  have := isRightDerivedFunctor_comp₁ F₁ V
-  have h := Functor.comp_natTransOfIsRightDerivedFunctorComp_app
-    (rightDerivedCompIso F₁ F₂ U V e)
-    DerivedCategory.Plus.Q DerivedCategory.Plus.Q DerivedCategory.Plus.Q
-    (CochainComplex.Plus.quasiIso C₁)
-    U.mapDerivedCategoryPlusFactors.inv
-    F₂.rightDerivedFunctorPlusUnit
-    (rightDerivedCompUnit₁ F₁ V) K
-  rw [rightDerivedCompUnit₁_app, Category.assoc] at h
-  rw [← cancel_epi (V.mapDerivedCategoryPlusFactors.inv.app (F₁.mapCochainComplexPlus.obj K)),
-    Iso.inv_hom_id_app_assoc, rightDerivedFunctorPlusCompMapDerivedCategoryPlusIso_hom]
-  simpa [rightDerivedCompNatTrans, rightDerivedCompIso] using h
+  rw [rightDerivedFunctorPlusCompMapDerivedCategoryPlusIso_hom,
+    rightDerivedFunctorPlusCompMapDerivedCategoryPlusHom_fac_app]
 
 include hU in
 instance : NatTrans.CommShift
@@ -306,9 +356,9 @@ private lemma degreeZeroComponent_hom_naturality (n : ℕ) {X Y : C} (f : X ⟶ 
   have h2 := F.rightDerivedFunctorPlusHomologyObjIsoOfResolution_hom_naturality
     IX.ιPlus IY.ιPlus
     ((TauCeti.CochainComplex.Plus.singleFunctor C 0).map f)
-    (InjectiveResolution.cochainComplexPlusMap φ)
-    (congrArg DerivedCategory.Plus.Q.map (InjectiveResolution.ιPlus_naturality φ)) (n : ℤ)
-  have h3 := InjectiveResolution.cochainComplexPlusHomologyIso_hom_naturality φ F n
+    φ.cochainComplexPlusMap
+    (congrArg DerivedCategory.Plus.Q.map φ.ιPlus_naturality) (n : ℤ)
+  have h3 := φ.cochainComplexPlusHomologyIso_hom_naturality F n
   have h4 := (InjectiveResolution.isoRightDerivedObj_inv_naturality f IX IY φ.hom
     (InjectiveResolution.desc_commutes_zero f IY IX) F n).symm
   simp only [Functor.comp_map, HomologicalComplex.homologyFunctor_map] at h4

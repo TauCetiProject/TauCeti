@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.CochainComplexMinus
 public import Mathlib.Algebra.Homology.Double
-public import Mathlib.Algebra.Homology.HomotopyCategory.Plus
+public import TauCeti.Algebra.Homology.CochainComplex.MappingCone
 public import TauCeti.Algebra.Homology.EssentiallySmall
 public import TauCeti.Algebra.Homology.Embedding.CochainComplex
 public import TauCeti.CategoryTheory.ObjectProperty.Small
@@ -173,14 +173,10 @@ lemma isStrictlyLE_mappingCone {K L : CochainComplex C ℤ} (f : K ⟶ L) [HasHo
 lemma bounded_mappingCone {K L : CochainComplex C ℤ} (f : K ⟶ L) [HasHomotopyCofiber f]
     (hK : CochainComplex.bounded C K) (hL : CochainComplex.bounded C L) :
     CochainComplex.bounded C (CochainComplex.mappingCone f) := by
-  obtain ⟨a₁, b₁, ha₁, hb₁⟩ := (CochainComplex.bounded_iff C K).1 hK
-  obtain ⟨a₂, b₂, ha₂, hb₂⟩ := (CochainComplex.bounded_iff C L).1 hL
-  refine (CochainComplex.bounded_iff C _).2 ⟨min (a₁ - 1) a₂, max (b₁ - 1) b₂, ?_,
-    isStrictlyLE_mappingCone f b₁ b₂ _⟩
-  rw [CochainComplex.isStrictlyGE_iff]
-  intro i hi
-  rw [CochainComplex.mappingCone.isZero_X_iff]
-  exact ⟨K.isZero_of_isStrictlyGE a₁ (i + 1) (by lia), L.isZero_of_isStrictlyGE a₂ i (by lia)⟩
+  obtain ⟨_, b₁, _, _⟩ := (CochainComplex.bounded_iff C K).1 hK
+  obtain ⟨_, b₂, _, _⟩ := (CochainComplex.bounded_iff C L).1 hL
+  exact ⟨CochainComplex.plus_mappingCone f hK.1 hL.1,
+    ⟨max (b₁ - 1) b₂, isStrictlyLE_mappingCone f b₁ b₂ _⟩⟩
 
 end
 

@@ -46,11 +46,8 @@ complexes. Its third morphism is induced by the cocycle `-mappingCone.fst φ`, a
 -- The morphisms are typed by the vertices, so the vertices must compute for consumers.
 @[expose, implicit_reducible, simps! obj₁ obj₂ obj₃ mor₁ mor₂ mor₃]
 noncomputable def mappingConeTriangle : Triangle (CochainComplex.Bounded C) :=
-  Triangle.mk φ (ObjectProperty.homMk (CochainComplex.mappingCone.inr φ.hom) :
-      L ⟶ mappingCone φ)
-    (ObjectProperty.homMk (CochainComplex.HomComplex.Cocycle.homOf
-        ((-CochainComplex.mappingCone.fst φ.hom).rightShift 1 0 (zero_add 1)) ≫
-      ((ι C).commShiftIso (1 : ℤ)).inv.app K))
+  _root_.CochainComplex.mappingConeTriangle φ
+    (CochainComplex.bounded_mappingCone φ.hom K.property L.property)
 
 /-- The mapping-cone triangle of a morphism of bounded complexes is Mathlib's mapping-cone
 triangle of the underlying morphism of cochain complexes. -/
@@ -58,10 +55,8 @@ triangle of the underlying morphism of cochain complexes. -/
 noncomputable def ιMapTriangleMappingConeTriangleIso :
     (ι C).mapTriangle.obj (mappingConeTriangle φ) ≅
       CochainComplex.mappingCone.triangle φ.hom :=
-  Triangle.isoMk _ _ (Iso.refl _) (Iso.refl _) (Iso.refl _)
-    (by simp [mappingConeTriangle, CochainComplex.mappingCone.triangle])
-    (by simp [mappingConeTriangle, CochainComplex.mappingCone.triangle])
-    (by simp [mappingConeTriangle, CochainComplex.mappingCone.triangle])
+  _root_.CochainComplex.ιMapTriangleMappingConeTriangleIso φ
+    (CochainComplex.bounded_mappingCone φ.hom K.property L.property)
 
 end CochainComplex.Bounded
 

@@ -105,7 +105,7 @@ lemma rightDerivedFunctorPlusObjIsoOfResolution_hom_comp
 
 /-- Composing `(F.rightDerivedFunctorPlusObjIsoOfResolution ι).hom` with
 `F.rightDerivedFunctorPlusUnit.app L` recovers `RF⁺(Q(ι))`. -/
-@[reassoc (attr := simp)]
+@[simp, reassoc (attr := simp)]
 lemma rightDerivedFunctorPlusObjIsoOfResolution_hom_comp_unit
     {K L : CochainComplex.Plus C} (ι : K ⟶ L) [QuasiIso ι.hom]
     [IsIso (F.rightDerivedFunctorPlusUnit.app L)] :

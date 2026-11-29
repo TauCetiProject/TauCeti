@@ -25,20 +25,25 @@ with cohomology functors.
   `DerivedCategory.Plus C₁ ⥤ DerivedCategory.Plus C₂` induced by an exact functor `F`.
 * `CategoryTheory.Functor.mapDerivedCategoryPlusCompιIso`: inclusion into the unbounded derived
   category identifies `F.mapDerivedCategoryPlus` with `F.mapDerivedCategory`.
+* `CategoryTheory.Functor.mapDerivedCategoryPlusIdIso` and
+  `CategoryTheory.Functor.mapDerivedCategoryPlusCompIso`: comparisons with the identity functor and
+  composition of exact functors, compatible with shifts.
 * `CategoryTheory.Functor.mapDerivedCategoryPlusFactors`: `Q ⋙ F.mapDerivedCategoryPlus ≅
-  F.mapCochainComplexPlus ⋙ Q`, compatible with shifts.
+  F.mapCochainComplexPlus ⋙ Q`, compatible with shifts and registered as `Localization.Lifting`.
 * `CategoryTheory.Functor.mapDerivedCategoryPlusSingleFunctor`: compatibility with single-object
   embeddings in every degree.
 * `CategoryTheory.Functor.mapDerivedCategoryPlusCompHomologyFunctorIso`: compatibility with
   cohomology functors in every degree.
-* `CategoryTheory.NatTrans.mapDerivedCategoryPlus`: naturality in morphisms of exact functors,
-  with component formula `CategoryTheory.NatTrans.mapDerivedCategoryPlus_app_Q_obj`.
+* `CategoryTheory.NatTrans.mapDerivedCategoryPlus`: naturality in morphisms of exact functors via
+  `Localization.liftNatTrans`, with component formula
+  `CategoryTheory.NatTrans.mapDerivedCategoryPlus_app_Q_obj`.
 
 ## References
 
 * `TauCeti/Algebra/Homology/DerivedCategory/Bounded/Functor.lean`, whose `DerivedCategory.Bounded`
   exact-functor construction (`bounded_mapDerivedCategory`, `mapBoundedDerivedCategory`,
-  `mapBoundedDerivedCategoryCompιIso`, and `mapBoundedDerivedCategorySingleFunctor`) is adapted
+  `mapBoundedDerivedCategoryCompιIso`, `mapBoundedDerivedCategoryIdIso`,
+  `mapBoundedDerivedCategoryCompIso`, and `mapBoundedDerivedCategorySingleFunctor`) is adapted
   here to `DerivedCategory.Plus`.
 * Mathlib's `Mathlib/Algebra/Homology/HomotopyCategory/Plus.lean` (specifically
   `Functor.mapHomotopyCategoryPlus` and
@@ -91,6 +96,73 @@ instance : NatTrans.CommShift F.mapDerivedCategoryPlusCompιIso.hom ℤ :=
 instance : F.mapDerivedCategoryPlus.IsTriangulated := by
   rw [Functor.isTriangulated_iff_comp_right F.mapDerivedCategoryPlusCompιIso]
   infer_instance
+
+section Identity
+
+/-- The bounded-below derived functor of the identity functor identifies with the identity
+functor of `DerivedCategory.Plus C₁`. -/
+def mapDerivedCategoryPlusIdIso (C₁ : Type u₁) [Category.{v₁} C₁] [Abelian C₁]
+    [HasDerivedCategory.{w₁} C₁] :
+    (𝟭 C₁).mapDerivedCategoryPlus ≅ 𝟭 (DerivedCategory.Plus C₁) :=
+  ((DerivedCategory.TStructure.t (C := C₁)).plus.fullyFaithfulι.whiskeringRight _).preimageIso
+    ((𝟭 C₁).mapDerivedCategoryPlusCompιIso ≪≫
+      isoWhiskerLeft DerivedCategory.Plus.ι (mapDerivedCategoryIdIso C₁) ≪≫
+      Functor.rightUnitor _ ≪≫ (Functor.leftUnitor _).symm)
+
+/-- Characterizing identity for `mapDerivedCategoryPlusIdIso` after whiskering with
+`DerivedCategory.Plus.ι`. -/
+@[reassoc]
+lemma whiskerRight_mapDerivedCategoryPlusIdIso_hom_ι (C₁ : Type u₁) [Category.{v₁} C₁]
+    [Abelian C₁] [HasDerivedCategory.{w₁} C₁] :
+    whiskerRight (mapDerivedCategoryPlusIdIso C₁).hom DerivedCategory.Plus.ι =
+      (𝟭 C₁).mapDerivedCategoryPlusCompιIso.hom ≫
+        whiskerLeft DerivedCategory.Plus.ι (mapDerivedCategoryIdIso C₁).hom ≫
+        (Functor.rightUnitor _).hom ≫ (Functor.leftUnitor _).inv :=
+  ((DerivedCategory.TStructure.t (C := C₁)).plus.fullyFaithfulι.whiskeringRight _).map_preimage _
+
+instance (C₁ : Type u₁) [Category.{v₁} C₁] [Abelian C₁] [HasDerivedCategory.{w₁} C₁] :
+    NatTrans.CommShift (mapDerivedCategoryPlusIdIso C₁).hom ℤ :=
+  NatTrans.CommShift.of_comp_faithful DerivedCategory.Plus.ι <| by
+    rw [whiskerRight_mapDerivedCategoryPlusIdIso_hom_ι]
+    infer_instance
+
+end Identity
+
+/-- The bounded-below derived action preserves composition of exact functors. -/
+def mapDerivedCategoryPlusCompIso {C₃ : Type*} [Category* C₃] [Abelian C₃] [HasDerivedCategory C₃]
+    (G : C₂ ⥤ C₃) [G.Additive] [PreservesFiniteLimits G] [PreservesFiniteColimits G] :
+    F.mapDerivedCategoryPlus ⋙ G.mapDerivedCategoryPlus ≅ (F ⋙ G).mapDerivedCategoryPlus :=
+  ((DerivedCategory.TStructure.t (C := C₃)).plus.fullyFaithfulι.whiskeringRight _).preimageIso
+    (Functor.associator .. ≪≫
+      isoWhiskerLeft _ G.mapDerivedCategoryPlusCompιIso ≪≫
+      (Functor.associator ..).symm ≪≫
+      isoWhiskerRight F.mapDerivedCategoryPlusCompιIso _ ≪≫
+      Functor.associator .. ≪≫
+      isoWhiskerLeft DerivedCategory.Plus.ι (mapDerivedCategoryCompIso F G) ≪≫
+      (F ⋙ G).mapDerivedCategoryPlusCompιIso.symm)
+
+/-- Characterizing identity for `F.mapDerivedCategoryPlusCompIso G` after whiskering with
+`DerivedCategory.Plus.ι`. -/
+@[reassoc]
+lemma whiskerRight_mapDerivedCategoryPlusCompIso_hom_ι
+    {C₃ : Type*} [Category* C₃] [Abelian C₃] [HasDerivedCategory C₃]
+    (G : C₂ ⥤ C₃) [G.Additive] [PreservesFiniteLimits G] [PreservesFiniteColimits G] :
+    whiskerRight (F.mapDerivedCategoryPlusCompIso G).hom DerivedCategory.Plus.ι =
+      (Functor.associator ..).hom ≫
+        whiskerLeft _ G.mapDerivedCategoryPlusCompιIso.hom ≫
+        (Functor.associator ..).inv ≫
+        whiskerRight F.mapDerivedCategoryPlusCompιIso.hom _ ≫
+        (Functor.associator ..).hom ≫
+        whiskerLeft DerivedCategory.Plus.ι (mapDerivedCategoryCompIso F G).hom ≫
+        (F ⋙ G).mapDerivedCategoryPlusCompιIso.inv :=
+  ((DerivedCategory.TStructure.t (C := C₃)).plus.fullyFaithfulι.whiskeringRight _).map_preimage _
+
+instance {C₃ : Type*} [Category* C₃] [Abelian C₃] [HasDerivedCategory C₃]
+    (G : C₂ ⥤ C₃) [G.Additive] [PreservesFiniteLimits G] [PreservesFiniteColimits G] :
+    NatTrans.CommShift (F.mapDerivedCategoryPlusCompIso G).hom ℤ :=
+  NatTrans.CommShift.of_comp_faithful DerivedCategory.Plus.ι <| by
+    rw [whiskerRight_mapDerivedCategoryPlusCompIso_hom_ι]
+    infer_instance
 
 /-- The functor `F.mapDerivedCategoryPlus` is induced by `F.mapCochainComplexPlus`. -/
 def mapDerivedCategoryPlusFactors :
@@ -161,6 +233,19 @@ instance : NatTrans.CommShift F.mapDerivedCategoryPlusFactors.hom ℤ :=
   NatTrans.CommShift.of_comp_faithful DerivedCategory.Plus.ι <| by
     rw [whiskerRight_mapDerivedCategoryPlusFactors_hom_ι]
     infer_instance
+
+noncomputable instance :
+    Localization.Lifting DerivedCategory.Plus.Q (CochainComplex.Plus.quasiIso C₁)
+      (F.mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q) F.mapDerivedCategoryPlus where
+  iso := F.mapDerivedCategoryPlusFactors
+
+instance :
+    NatTrans.CommShift (Localization.Lifting.iso DerivedCategory.Plus.Q
+      (CochainComplex.Plus.quasiIso C₁)
+      (F.mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q)
+      F.mapDerivedCategoryPlus).hom ℤ := by
+  dsimp [Localization.Lifting.iso]
+  infer_instance
 
 /-- `F.mapDerivedCategoryPlus` commutes with `DerivedCategory.Plus.singleFunctor` in every
 degree. -/
@@ -239,6 +324,29 @@ private lemma mapDerivedCategoryCompHomologyFunctorIso_hom_app_ι_Q_obj
   simp only [Category.assoc]
   rfl
 
+omit [HasDerivedCategory C₁] [PreservesFiniteLimits F] [PreservesFiniteColimits F] in
+/-- Compatibility of `TauCeti.DerivedCategory.Plus.homologyFunctorFactors` with `QCompιIso` and
+`F.mapCochainComplexPlusCompι`. -/
+@[reassoc]
+private lemma homologyFunctorFactors_hom_app_mapCochainComplexPlus
+    (K : CochainComplex.Plus C₁) (n : ℤ) :
+    (DerivedCategory.homologyFunctor C₂ n).map
+        ((DerivedCategory.Plus.QCompιIso C₂).hom.app (F.mapCochainComplexPlus.obj K)) ≫
+      (DerivedCategory.homologyFunctor C₂ n).map
+        (DerivedCategory.Q.map (F.mapCochainComplexPlusCompι.hom.app K)) ≫
+      (DerivedCategory.homologyFunctorFactors C₂ n).hom.app
+        ((F.mapHomologicalComplex (ComplexShape.up ℤ)).obj K.obj) =
+      (TauCeti.DerivedCategory.Plus.homologyFunctorFactors C₂ n).hom.app
+        (F.mapCochainComplexPlus.obj K) := by
+  refine Eq.trans ?_ (TauCeti.DerivedCategory.Plus.homologyFunctorFactors_hom_app
+    (F.mapCochainComplexPlus.obj K) n).symm
+  have hnat := DerivedCategory.homologyFunctorFactors_hom_naturality
+    (F.mapCochainComplexPlusCompι.hom.app K) n
+  dsimp only [Functor.comp_obj, ObjectProperty.ι_obj] at hnat
+  rw [hnat, Functor.mapCochainComplexPlusCompι_hom_app]
+  dsimp only [Functor.mapCochainComplexPlus_obj_obj, HomologicalComplex.homologyFunctor_obj]
+  simp only [HomologicalComplex.homologyMap_id, Category.comp_id]
+
 /-- On `DerivedCategory.Plus.Q.obj K`, `F.mapDerivedCategoryPlusCompHomologyFunctorIso` agrees
 with `F.mapDerivedCategoryPlusFactors`, `TauCeti.DerivedCategory.Plus.homologyFunctorFactors`, and
 `F.mapHomologicalComplexCompHomologyFunctorIso`. -/
@@ -252,7 +360,6 @@ lemma mapDerivedCategoryPlusCompHomologyFunctorIso_hom_app_Q_obj
           (F.mapCochainComplexPlus.obj K) ≫
         (F.mapHomologicalComplexCompHomologyFunctorIso (ComplexShape.up ℤ) n).hom.app K.obj ≫
         F.map ((TauCeti.DerivedCategory.Plus.homologyFunctorFactors C₁ n).inv.app K) := by
-  -- Transport the `mapDerivedCategoryFactors` prefix through `F.mapDerivedCategoryPlusFactors`.
   have hfac_mor :
       F.mapDerivedCategoryPlusCompιIso.hom.app (DerivedCategory.Plus.Q.obj K) ≫
         F.mapDerivedCategory.map ((DerivedCategory.Plus.QCompιIso C₁).hom.app K) ≫
@@ -263,8 +370,8 @@ lemma mapDerivedCategoryPlusCompHomologyFunctorIso_hom_app_Q_obj
     rw [F.ι_map_mapDerivedCategoryPlusFactors_hom_app K]
     simp only [Functor.comp_obj, ObjectProperty.ι_obj, Category.assoc, Iso.inv_hom_id_app_assoc,
       ← Functor.map_comp, Iso.inv_hom_id_app, Functor.map_id, Category.comp_id]
-  have hfac := congrArg (DerivedCategory.homologyFunctor C₂ n).map hfac_mor
-  simp only [Functor.map_comp, ← Category.assoc] at hfac
+  have hfac := reassoc_of% congrArg (DerivedCategory.homologyFunctor C₂ n).map hfac_mor
+  simp only [Functor.map_comp, Category.assoc] at hfac
   have hQ₁ :
       F.map ((DerivedCategory.homologyFunctorFactors C₁ n).inv.app K.obj) ≫
         F.map ((DerivedCategory.homologyFunctor C₁ n).map
@@ -272,33 +379,14 @@ lemma mapDerivedCategoryPlusCompHomologyFunctorIso_hom_app_Q_obj
       F.map ((TauCeti.DerivedCategory.Plus.homologyFunctorFactors C₁ n).inv.app K) := by
     rw [← F.map_comp]
     exact congrArg F.map (TauCeti.DerivedCategory.Plus.homologyFunctorFactors_inv_app K n).symm
-  have hQ₂ :
-      (DerivedCategory.homologyFunctor C₂ n).map
-          ((DerivedCategory.Plus.QCompιIso C₂).hom.app (F.mapCochainComplexPlus.obj K)) ≫
-        (DerivedCategory.homologyFunctor C₂ n).map
-          (DerivedCategory.Q.map (F.mapCochainComplexPlusCompι.hom.app K)) ≫
-        (DerivedCategory.homologyFunctorFactors C₂ n).hom.app
-          ((F.mapHomologicalComplex (ComplexShape.up ℤ)).obj K.obj) =
-      (TauCeti.DerivedCategory.Plus.homologyFunctorFactors C₂ n).hom.app
-        (F.mapCochainComplexPlus.obj K) := by
-    refine Eq.trans ?_ (TauCeti.DerivedCategory.Plus.homologyFunctorFactors_hom_app
-      (F.mapCochainComplexPlus.obj K) n).symm
-    have hnat := DerivedCategory.homologyFunctorFactors_hom_naturality
-      (F.mapCochainComplexPlusCompι.hom.app K) n
-    dsimp only [Functor.comp_obj, ObjectProperty.ι_obj] at hnat
-    rw [hnat, Functor.mapCochainComplexPlusCompι_hom_app]
-    dsimp only [Functor.mapCochainComplexPlus_obj_obj, HomologicalComplex.homologyFunctor_obj]
-    simp only [HomologicalComplex.homologyMap_id, Category.comp_id]
-  -- Assemble from the unbounded formula at `ι (Q K)`.
+  dsimp only [DerivedCategory.Plus.homologyFunctor, Functor.comp_obj, Functor.comp_map]
   rw [F.mapDerivedCategoryPlusCompHomologyFunctorIso_hom_app,
     F.mapDerivedCategoryCompHomologyFunctorIso_hom_app_ι_Q_obj]
-  simp only [← Category.assoc]
-  rw [hfac]
-  simp only [Category.assoc, hQ₁,
-    ← Functor.mapHomologicalComplexCompHomologyFunctorIso_hom_app F (ComplexShape.up ℤ) n K.obj]
-  rw [← Category.assoc _ ((DerivedCategory.homologyFunctorFactors C₂ n).hom.app _),
-    ← Category.assoc _ (_ ≫ _), hQ₂]
-  dsimp only [DerivedCategory.Plus.homologyFunctor, Functor.comp_map]
+  dsimp only [DerivedCategory.Plus.homologyFunctor, Functor.comp_obj, Functor.comp_map]
+  rw [hfac, F.homologyFunctorFactors_hom_app_mapCochainComplexPlus_assoc,
+    ← Functor.mapHomologicalComplexCompHomologyFunctorIso_hom_app F (ComplexShape.up ℤ) n K.obj,
+    hQ₁]
+  rfl
 
 end CategoryTheory.Functor
 
@@ -314,18 +402,11 @@ variable {C₁ : Type u₁} [Category.{v₁} C₁] [Abelian C₁] [HasDerivedCat
 actions on bounded-below derived categories. -/
 def mapDerivedCategoryPlus (τ : F ⟶ G) :
     F.mapDerivedCategoryPlus ⟶ G.mapDerivedCategoryPlus :=
-  ((DerivedCategory.TStructure.t (C := C₂)).plus.fullyFaithfulι.whiskeringRight _).preimage
-    (F.mapDerivedCategoryPlusCompιIso.hom ≫
-      whiskerLeft DerivedCategory.Plus.ι τ.mapDerivedCategory ≫
-      G.mapDerivedCategoryPlusCompιIso.inv)
-
-@[reassoc]
-lemma whiskerRight_mapDerivedCategoryPlus_ι (τ : F ⟶ G) :
-    whiskerRight τ.mapDerivedCategoryPlus DerivedCategory.Plus.ι =
-      F.mapDerivedCategoryPlusCompιIso.hom ≫
-        whiskerLeft DerivedCategory.Plus.ι τ.mapDerivedCategory ≫
-        G.mapDerivedCategoryPlusCompιIso.inv :=
-  ((DerivedCategory.TStructure.t (C := C₂)).plus.fullyFaithfulι.whiskeringRight _).map_preimage _
+  Localization.liftNatTrans DerivedCategory.Plus.Q (CochainComplex.Plus.quasiIso C₁)
+    (F.mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q)
+    (G.mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q)
+    F.mapDerivedCategoryPlus G.mapDerivedCategoryPlus
+    (Functor.whiskerRight τ.mapCochainComplexPlus DerivedCategory.Plus.Q)
 
 /-- Component formula for `τ.mapDerivedCategoryPlus` on `DerivedCategory.Plus.Q.obj K`. -/
 @[reassoc]
@@ -333,55 +414,58 @@ lemma mapDerivedCategoryPlus_app_Q_obj (τ : F ⟶ G) (K : CochainComplex.Plus C
     τ.mapDerivedCategoryPlus.app (DerivedCategory.Plus.Q.obj K) =
       F.mapDerivedCategoryPlusFactors.hom.app K ≫
         DerivedCategory.Plus.Q.map (τ.mapCochainComplexPlus.app K) ≫
-        G.mapDerivedCategoryPlusFactors.inv.app K := by
-  apply DerivedCategory.Plus.ι.map_injective
-  have hτ : DerivedCategory.Plus.ι.map (τ.mapDerivedCategoryPlus.app
-      (DerivedCategory.Plus.Q.obj K)) =
-      F.mapDerivedCategoryPlusCompιIso.hom.app (DerivedCategory.Plus.Q.obj K) ≫
-        τ.mapDerivedCategory.app (DerivedCategory.Plus.ι.obj (DerivedCategory.Plus.Q.obj K)) ≫
-        G.mapDerivedCategoryPlusCompιIso.inv.app (DerivedCategory.Plus.Q.obj K) := by
-    simpa [Functor.whiskerRight_app, Functor.whiskerLeft_app, NatTrans.comp_app] using
-      NatTrans.congr_app (whiskerRight_mapDerivedCategoryPlus_ι τ)
-        (DerivedCategory.Plus.Q.obj K)
-  have hQ : DerivedCategory.Plus.ι.map
-      (DerivedCategory.Plus.Q.map (τ.mapCochainComplexPlus.app K)) =
+        G.mapDerivedCategoryPlusFactors.inv.app K :=
+  Localization.liftNatTrans_app ..
+
+instance (τ : F ⟶ G) : NatTrans.CommShift τ.mapDerivedCategoryPlus ℤ :=
+  NatTrans.CommShift.liftNatTrans ..
+
+omit [HasDerivedCategory C₁] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
+  [PreservesFiniteLimits G] [PreservesFiniteColimits G] in
+/-- The inclusion square comparing `DerivedCategory.Plus.Q` and `DerivedCategory.Q` on
+`τ.mapCochainComplexPlus.app K`. -/
+private lemma ι_map_Q_map_mapCochainComplexPlus_app (τ : F ⟶ G) (K : CochainComplex.Plus C₁) :
+    DerivedCategory.Plus.ι.map (DerivedCategory.Plus.Q.map (τ.mapCochainComplexPlus.app K)) =
       (DerivedCategory.Plus.QCompιIso C₂).hom.app (F.mapCochainComplexPlus.obj K) ≫
         DerivedCategory.Q.map (F.mapCochainComplexPlusCompι.hom.app K) ≫
         DerivedCategory.Q.map ((τ.mapHomologicalComplex _).app K.obj) ≫
         DerivedCategory.Q.map (G.mapCochainComplexPlusCompι.inv.app K) ≫
         (DerivedCategory.Plus.QCompιIso C₂).inv.app (G.mapCochainComplexPlus.obj K) := by
-    have hnat := (NatIso.naturality_2 (DerivedCategory.Plus.QCompιIso C₂)
-      (τ.mapCochainComplexPlus.app K)).symm
-    dsimp only [Functor.comp_obj, Functor.comp_map] at hnat
-    rw [hnat]
-    simp only [ObjectProperty.ι_map, NatTrans.mapCochainComplexPlus_app_hom,
-      Functor.mapCochainComplexPlusCompι_hom_app, Functor.mapCochainComplexPlusCompι_inv_app]
-    dsimp only [Functor.comp_obj, ObjectProperty.ι_obj, Functor.mapCochainComplexPlus_obj_obj]
-    simp only [Functor.map_id, Category.id_comp]
-  have happ : τ.mapDerivedCategory.app
-      (DerivedCategory.Plus.ι.obj (DerivedCategory.Plus.Q.obj K)) =
-      F.mapDerivedCategory.map ((DerivedCategory.Plus.QCompιIso C₁).hom.app K) ≫
-        F.mapDerivedCategoryFactors.hom.app K.obj ≫
-        DerivedCategory.Q.map ((τ.mapHomologicalComplex _).app K.obj) ≫
-        G.mapDerivedCategoryFactors.inv.app K.obj ≫
-        G.mapDerivedCategory.map ((DerivedCategory.Plus.QCompιIso C₁).inv.app K) := by
-    have hnat := (NatTrans.naturality_2 τ.mapDerivedCategory
-      ((DerivedCategory.Plus.QCompιIso C₁).app K)).symm
-    dsimp only [Functor.comp_obj] at hnat
-    rw [hnat]
-    dsimp only [ObjectProperty.ι_obj]
-    rw [τ.mapDerivedCategory_app_Q_obj K.obj]
-    simp only [Category.assoc]
-    rfl
-  rw [hτ, Functor.map_comp, Functor.map_comp, F.ι_map_mapDerivedCategoryPlusFactors_hom_app K,
-    hQ, G.ι_map_mapDerivedCategoryPlusFactors_inv_app K, happ]
-  simp only [Functor.comp_obj, ObjectProperty.ι_obj, Category.assoc, Iso.inv_hom_id_app_assoc,
-    ← Functor.map_comp_assoc, Iso.inv_hom_id_app, Category.comp_id]
+  have hnat := (NatIso.naturality_2 (DerivedCategory.Plus.QCompιIso C₂)
+    (τ.mapCochainComplexPlus.app K)).symm
+  dsimp only [Functor.comp_obj, Functor.comp_map] at hnat
+  rw [hnat]
+  simp only [ObjectProperty.ι_map, NatTrans.mapCochainComplexPlus_app_hom,
+    Functor.mapCochainComplexPlusCompι_hom_app, Functor.mapCochainComplexPlusCompι_inv_app]
+  dsimp only [Functor.comp_obj, ObjectProperty.ι_obj, Functor.mapCochainComplexPlus_obj_obj]
+  simp only [Functor.map_id, Category.id_comp]
 
-instance (τ : F ⟶ G) : NatTrans.CommShift τ.mapDerivedCategoryPlus ℤ :=
-  NatTrans.CommShift.of_comp_faithful DerivedCategory.Plus.ι <| by
-    rw [whiskerRight_mapDerivedCategoryPlus_ι]
-    infer_instance
+/-- Inclusion into the unbounded derived category intertwines `τ.mapDerivedCategoryPlus` with
+`τ.mapDerivedCategory`. -/
+@[reassoc]
+lemma whiskerRight_mapDerivedCategoryPlus_ι (τ : F ⟶ G) :
+    whiskerRight τ.mapDerivedCategoryPlus DerivedCategory.Plus.ι =
+      F.mapDerivedCategoryPlusCompιIso.hom ≫
+        whiskerLeft DerivedCategory.Plus.ι τ.mapDerivedCategory ≫
+        G.mapDerivedCategoryPlusCompιIso.inv := by
+  refine Localization.natTrans_ext DerivedCategory.Plus.Q (CochainComplex.Plus.quasiIso C₁)
+    fun K ↦ ?_
+  have happ := (NatTrans.naturality_2 τ.mapDerivedCategory
+    ((DerivedCategory.Plus.QCompιIso C₁).app K)).symm
+  dsimp only [Functor.comp_obj] at happ
+  simp only [Functor.whiskerRight_app, NatTrans.comp_app, Functor.whiskerLeft_app,
+    mapDerivedCategoryPlus_app_Q_obj, Functor.map_comp,
+    F.ι_map_mapDerivedCategoryPlusFactors_hom_app K,
+    ι_map_Q_map_mapCochainComplexPlus_app τ K,
+    G.ι_map_mapDerivedCategoryPlusFactors_inv_app K, Category.assoc, Iso.inv_hom_id_app_assoc]
+  rw [happ]
+  dsimp only [ObjectProperty.ι_obj]
+  rw [τ.mapDerivedCategory_app_Q_obj K.obj]
+  simp only [Functor.mapCochainComplexPlusCompι_hom_app,
+    Functor.mapCochainComplexPlusCompι_inv_app]
+  dsimp only [Functor.comp_obj, ObjectProperty.ι_obj, Functor.mapCochainComplexPlus_obj_obj]
+  simp only [Functor.map_id, Category.id_comp, Category.assoc]
+  rfl
 
 /-- `NatTrans.mapDerivedCategoryPlus` sends the identity natural transformation to the
 identity. -/
@@ -389,23 +473,15 @@ identity. -/
 lemma mapDerivedCategoryPlus_id (F : C₁ ⥤ C₂) [F.Additive] [PreservesFiniteLimits F]
     [PreservesFiniteColimits F] :
     mapDerivedCategoryPlus (𝟙 F) = 𝟙 F.mapDerivedCategoryPlus := by
-  apply ((DerivedCategory.TStructure.t (C := C₂)).plus.fullyFaithfulι.whiskeringRight
-    _).map_injective
-  simp only [Functor.whiskeringRight_obj_map, whiskerRight_mapDerivedCategoryPlus_ι,
-    mapDerivedCategory_id, Functor.whiskerRight_id']
-  ext X
-  simp
+  rw [mapDerivedCategoryPlus, NatTrans.mapCochainComplexPlus_id, Functor.whiskerRight_id']
+  exact Localization.liftNatTrans_id ..
 
 /-- `NatTrans.mapDerivedCategoryPlus` preserves composition of natural transformations. -/
 @[simp]
 lemma mapDerivedCategoryPlus_comp (τ₁ : F ⟶ G) (τ₂ : G ⟶ H) :
     (τ₁ ≫ τ₂).mapDerivedCategoryPlus =
       τ₁.mapDerivedCategoryPlus ≫ τ₂.mapDerivedCategoryPlus := by
-  apply ((DerivedCategory.TStructure.t (C := C₂)).plus.fullyFaithfulι.whiskeringRight
-    _).map_injective
-  simp only [Functor.whiskeringRight_obj_map, Functor.whiskerRight_comp,
-    whiskerRight_mapDerivedCategoryPlus_ι, mapDerivedCategory_comp]
-  ext X
-  simp
+  rw [mapDerivedCategoryPlus, NatTrans.mapCochainComplexPlus_comp, Functor.whiskerRight_comp]
+  exact (Localization.comp_liftNatTrans ..).symm
 
 end CategoryTheory.NatTrans
