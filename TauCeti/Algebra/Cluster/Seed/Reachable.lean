@@ -21,9 +21,10 @@ mutation path.
 
 Along a path the state is the iterated mutation of exchange data, while the compatibility
 weights, the frozen coordinates and admissibility are unchanged. A map of seeds intertwining
-one-step mutations transports paths; if it also reflects invertibility of exchange elements,
-every path from the image seed is the image of a path. Both injective ambient algebra maps
-reflecting units and morphisms of coefficient systems are instances.
+one-step mutations transports paths; if it also reflects invertibility of the exchange elements
+of the reachable seeds, every path from the image seed is the image of a path. Injective ambient
+algebra maps reflecting invertibility of these exchange elements, such as those reflecting all
+units, and morphisms of coefficient systems are instances.
 
 ## References
 
@@ -157,79 +158,6 @@ theorem IsMutationWord.admissible_iff (h : s.IsMutationWord w t) :
   | nil => rfl
   | cons hk _ ih => exact ih.trans hk.admissible_iff
 
-/-! ### Transport of mutation paths -/
-
-section Lift
-
-variable {𝕂' R' B' : Type*} [CommMonoidWithZero 𝕂'] [CommSemiring R'] [Semiring B']
-  [Algebra R' B'] {c' : CoefficientSystem 𝕂' R'} {u' : R'ˣ}
-  (F : Seed c row u B → Seed c' row u' B')
-
-/-- A map of seeds intertwining one-step mutations transports mutation paths. -/
-theorem IsMutationWord.lift (hF : ∀ s k t, s.IsMutation k t → (F s).IsMutation k (F t))
-    (h : s.IsMutationWord w t) : (F s).IsMutationWord w (F t) := by
-  induction h with
-  | nil => exact .nil _
-  | cons hk _ ih => exact .cons (hF _ _ _ hk) ih
-
-/-- If a map of seeds intertwines one-step mutations and reflects invertibility of exchange
-elements, then every mutation path from an image seed is the image of a mutation path. -/
-theorem exists_isMutationWord_of_lift
-    (hF : ∀ s k t, s.IsMutation k t → (F s).IsMutation k (F t))
-    (hunit : ∀ s k, IsUnit ((F s).exchangeElement k) → IsUnit (s.exchangeElement k))
-    {t' : Seed c' row u' B'} (h : (F s).IsMutationWord w t') :
-    ∃ t, s.IsMutationWord w t ∧ F t = t' := by
-  induction w generalizing s with
-  | nil => exact ⟨s, .nil s, (isMutationWord_nil_iff.mp h).symm⟩
-  | cons k w ih =>
-    obtain ⟨t₁, hk, h⟩ := isMutationWord_cons_iff.mp h
-    have hE := hunit s k hk.isUnit_exchangeElement
-    obtain ⟨t, ht, rfl⟩ := ih ((hF _ _ _ (s.isMutation_mutation k hE)).eq hk ▸ h)
-    exact ⟨t, .cons (s.isMutation_mutation k hE) ht, rfl⟩
-
-end Lift
-
-section Map
-
-variable {C : Type*} [Semiring C] [Algebra R C]
-
-theorem IsMutationWord.map (h : s.IsMutationWord w t) (f : B →ₐ[R] C)
-    (hf : Function.Injective f) :
-    (s.map f hf).IsMutationWord w (t.map f hf) :=
-  h.lift (fun s ↦ s.map f hf) fun _ _ _ hk ↦ hk.map f hf
-
-/-- Along an injective ambient map reflecting units, the mutation paths from the transported
-seed are exactly the transports of mutation paths. -/
-theorem isMutationWord_map_iff (f : B →ₐ[R] C) [IsLocalHom f] (hf : Function.Injective f)
-    {t' : Seed c row u C} :
-    (s.map f hf).IsMutationWord w t' ↔ ∃ t, s.IsMutationWord w t ∧ t.map f hf = t' := by
-  refine ⟨exists_isMutationWord_of_lift (fun s ↦ s.map f hf) (fun _ _ _ hk ↦ hk.map f hf)
-    (fun s k hE ↦ ?_), fun ⟨t, h, ht⟩ ↦ ht ▸ h.map f hf⟩
-  rw [exchangeElement_map] at hE
-  exact hE.of_map
-
-end Map
-
-section Coefficients
-
-variable {𝕂' : Type*} [CommMonoidWithZero 𝕂'] {c' : CoefficientSystem 𝕂' R}
-
-theorem IsMutationWord.mapCoefficients (h : s.IsMutationWord w t) (f : c.Hom c') :
-    (s.mapCoefficients f).IsMutationWord w (t.mapCoefficients f) :=
-  h.lift (fun s ↦ s.mapCoefficients f) fun _ _ _ hk ↦ hk.mapCoefficients f
-
-/-- A morphism of coefficient systems identifies the mutation paths of a seed with those of its
-coefficient transport. -/
-theorem isMutationWord_mapCoefficients_iff (f : c.Hom c') {t' : Seed c' row u B} :
-    (s.mapCoefficients f).IsMutationWord w t' ↔
-      ∃ t, s.IsMutationWord w t ∧ t.mapCoefficients f = t' :=
-  ⟨exists_isMutationWord_of_lift (fun s ↦ s.mapCoefficients f)
-    (fun _ _ _ hk ↦ hk.mapCoefficients f)
-    (fun s k hE ↦ by rwa [exchangeElement_mapCoefficients] at hE),
-    fun ⟨t, h, ht⟩ ↦ ht ▸ h.mapCoefficients f⟩
-
-end Coefficients
-
 /-! ### One-step and reachable seeds -/
 
 /-- Two seeds are related by one step when one is a mutation of the other in some direction. -/
@@ -317,34 +245,104 @@ theorem Reachable.admissible_iff (h : s.Reachable t) : t.Admissible ↔ s.Admiss
   let ⟨_, h⟩ := reachable_iff_exists_isMutationWord.mp h
   h.admissible_iff
 
+/-! ### Transport of mutation paths -/
+
+section Lift
+
+variable {𝕂' R' B' : Type*} [CommMonoidWithZero 𝕂'] [CommSemiring R'] [Semiring B']
+  [Algebra R' B'] {c' : CoefficientSystem 𝕂' R'} {u' : R'ˣ}
+  (F : Seed c row u B → Seed c' row u' B')
+
+/-- A map of seeds intertwining one-step mutations transports mutation paths. -/
+theorem IsMutationWord.lift (hF : ∀ s k t, s.IsMutation k t → (F s).IsMutation k (F t))
+    (h : s.IsMutationWord w t) : (F s).IsMutationWord w (F t) := by
+  induction h with
+  | nil => exact .nil _
+  | cons hk _ ih => exact .cons (hF _ _ _ hk) ih
+
+/-- If a map of seeds intertwines one-step mutations and reflects invertibility of the exchange
+element of `s` in direction `k`, then every mutation of the image of `s` in direction `k` is the
+image of a mutation of `s`. -/
+theorem exists_isMutation_of_lift
+    (hF : ∀ s k t, s.IsMutation k t → (F s).IsMutation k (F t))
+    (hunit : IsUnit ((F s).exchangeElement k) → IsUnit (s.exchangeElement k))
+    {t' : Seed c' row u' B'} (h : (F s).IsMutation k t') :
+    ∃ t, s.IsMutation k t ∧ F t = t' :=
+  have hE := hunit h.isUnit_exchangeElement
+  ⟨_, s.isMutation_mutation k hE, (hF _ _ _ (s.isMutation_mutation k hE)).eq h⟩
+
+/-- If a map of seeds intertwines one-step mutations and reflects invertibility of the exchange
+elements of the seeds reachable from `s`, then every mutation path from the image of `s` is the
+image of a mutation path. -/
+theorem exists_isMutationWord_of_lift
+    (hF : ∀ s k t, s.IsMutation k t → (F s).IsMutation k (F t))
+    (hunit : ∀ t, s.Reachable t → ∀ k, IsUnit ((F t).exchangeElement k) →
+      IsUnit (t.exchangeElement k))
+    {t' : Seed c' row u' B'} (h : (F s).IsMutationWord w t') :
+    ∃ t, s.IsMutationWord w t ∧ F t = t' := by
+  induction w generalizing s with
+  | nil => exact ⟨s, .nil s, (isMutationWord_nil_iff.mp h).symm⟩
+  | cons k w ih =>
+    obtain ⟨t₁', hk', h⟩ := isMutationWord_cons_iff.mp h
+    obtain ⟨t₁, hk, rfl⟩ := exists_isMutation_of_lift F hF (hunit s .rfl k) hk'
+    obtain ⟨t, ht, rfl⟩ := ih (fun t ht ↦ hunit t (hk.reachable.trans ht)) h
+    exact ⟨t, .cons hk ht, rfl⟩
+
+end Lift
+
 section Map
 
 variable {C : Type*} [Semiring C] [Algebra R C]
+
+theorem IsMutationWord.map (h : s.IsMutationWord w t) (f : B →ₐ[R] C)
+    (hf : Function.Injective f) :
+    (s.map f hf).IsMutationWord w (t.map f hf) :=
+  h.lift (fun s ↦ s.map f hf) fun _ _ _ hk ↦ hk.map f hf
+
+/-- Along an injective ambient map reflecting invertibility of the exchange elements of the seeds
+reachable from `s`, the mutation paths from the transported seed are exactly the transports of
+mutation paths. -/
+theorem isMutationWord_map_iff (f : B →ₐ[R] C) (hf : Function.Injective f)
+    (hunit : ∀ t, s.Reachable t → ∀ k, IsUnit (f (t.exchangeElement k)) →
+      IsUnit (t.exchangeElement k))
+    {t' : Seed c row u C} :
+    (s.map f hf).IsMutationWord w t' ↔ ∃ t, s.IsMutationWord w t ∧ t.map f hf = t' := by
+  refine ⟨exists_isMutationWord_of_lift (fun s ↦ s.map f hf) (fun _ _ _ hk ↦ hk.map f hf)
+    (fun t ht k hE ↦ ?_), fun ⟨t, h, ht⟩ ↦ ht ▸ h.map f hf⟩
+  rw [exchangeElement_map] at hE
+  exact hunit t ht k hE
 
 theorem Step.map (h : s.Step t) (f : B →ₐ[R] C) (hf : Function.Injective f) :
     (s.map f hf).Step (t.map f hf) :=
   let ⟨_, hk⟩ := h
   (hk.map f hf).step
 
-/-- Along an injective ambient map reflecting units, the one-step neighbours of the transported
-seed are exactly the transports of one-step neighbours. -/
-theorem step_map_iff (f : B →ₐ[R] C) [IsLocalHom f] (hf : Function.Injective f)
+/-- Along an injective ambient map reflecting invertibility of the exchange elements of `s`, the
+one-step neighbours of the transported seed are exactly the transports of one-step
+neighbours. -/
+theorem step_map_iff (f : B →ₐ[R] C) (hf : Function.Injective f)
+    (hunit : ∀ k, IsUnit (f (s.exchangeElement k)) → IsUnit (s.exchangeElement k))
     {t' : Seed c row u C} :
     (s.map f hf).Step t' ↔ ∃ t, s.Step t ∧ t.map f hf = t' := by
-  simp only [step_iff, ← isMutationWord_singleton_iff, isMutationWord_map_iff]
-  exact ⟨fun ⟨k, t, h, ht⟩ ↦ ⟨t, ⟨k, h⟩, ht⟩, fun ⟨t, ⟨k, h⟩, ht⟩ ↦ ⟨k, t, h, ht⟩⟩
+  refine ⟨fun ⟨k, hk⟩ ↦ ?_, fun ⟨t, h, ht⟩ ↦ ht ▸ h.map f hf⟩
+  obtain ⟨t, h, ht⟩ := exists_isMutation_of_lift (fun s ↦ s.map f hf)
+    (fun _ _ _ hk ↦ hk.map f hf) (fun hE ↦ hunit k (by rwa [exchangeElement_map] at hE)) hk
+  exact ⟨t, h.step, ht⟩
 
 theorem Reachable.map (h : s.Reachable t) (f : B →ₐ[R] C) (hf : Function.Injective f) :
     (s.map f hf).Reachable (t.map f hf) :=
   let ⟨_, h⟩ := reachable_iff_exists_isMutationWord.mp h
   (h.map f hf).reachable
 
-/-- Along an injective ambient map reflecting units, the seeds reachable from the transported
-seed are exactly the transports of reachable seeds. -/
-theorem reachable_map_iff (f : B →ₐ[R] C) [IsLocalHom f] (hf : Function.Injective f)
+/-- Along an injective ambient map reflecting invertibility of the exchange elements of the seeds
+reachable from `s`, the seeds reachable from the transported seed are exactly the transports of
+reachable seeds. -/
+theorem reachable_map_iff (f : B →ₐ[R] C) (hf : Function.Injective f)
+    (hunit : ∀ t, s.Reachable t → ∀ k, IsUnit (f (t.exchangeElement k)) →
+      IsUnit (t.exchangeElement k))
     {t' : Seed c row u C} :
     (s.map f hf).Reachable t' ↔ ∃ t, s.Reachable t ∧ t.map f hf = t' := by
-  simp only [reachable_iff_exists_isMutationWord, isMutationWord_map_iff]
+  simp only [reachable_iff_exists_isMutationWord, isMutationWord_map_iff f hf hunit]
   exact ⟨fun ⟨w, t, h, ht⟩ ↦ ⟨t, ⟨w, h⟩, ht⟩, fun ⟨t, ⟨w, h⟩, ht⟩ ↦ ⟨w, t, h, ht⟩⟩
 
 end Map
@@ -352,6 +350,20 @@ end Map
 section Coefficients
 
 variable {𝕂' : Type*} [CommMonoidWithZero 𝕂'] {c' : CoefficientSystem 𝕂' R}
+
+theorem IsMutationWord.mapCoefficients (h : s.IsMutationWord w t) (f : c.Hom c') :
+    (s.mapCoefficients f).IsMutationWord w (t.mapCoefficients f) :=
+  h.lift (fun s ↦ s.mapCoefficients f) fun _ _ _ hk ↦ hk.mapCoefficients f
+
+/-- A morphism of coefficient systems identifies the mutation paths of a seed with those of its
+coefficient transport. -/
+theorem isMutationWord_mapCoefficients_iff (f : c.Hom c') {t' : Seed c' row u B} :
+    (s.mapCoefficients f).IsMutationWord w t' ↔
+      ∃ t, s.IsMutationWord w t ∧ t.mapCoefficients f = t' :=
+  ⟨exists_isMutationWord_of_lift (fun s ↦ s.mapCoefficients f)
+    (fun _ _ _ hk ↦ hk.mapCoefficients f)
+    (fun t _ k hE ↦ by rwa [exchangeElement_mapCoefficients] at hE),
+    fun ⟨t, h, ht⟩ ↦ ht ▸ h.mapCoefficients f⟩
 
 theorem Step.mapCoefficients (h : s.Step t) (f : c.Hom c') :
     (s.mapCoefficients f).Step (t.mapCoefficients f) :=

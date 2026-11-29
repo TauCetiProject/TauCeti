@@ -26,7 +26,8 @@ The frozen coordinates are the same in every reachable seed, so the cluster vari
 cluster algebra and the upper cluster algebra depend only on the mutation class of `s`. The upper
 bound is formed from `s` and its one-step mutations only, so it may depend on the seed `s` within
 its mutation class. All four objects are unchanged by a change of coefficient presentation, and are
-transported along injective ambient algebra maps reflecting units. The inclusion of the cluster
+transported along injective ambient algebra maps reflecting invertibility of the relevant exchange
+elements, in particular along those reflecting all units. The inclusion of the cluster
 algebra in the upper cluster algebra is equivalent to the membership of every cluster variable
 in the chart algebra of every reachable seed; this Laurent membership is a theorem to be proved
 for particular realizations, not part of the definitions. The ambient algebra may be
@@ -104,15 +105,17 @@ theorem image_clusterVariables_subset (s : Seed c row u B) (f : B →ₐ[R] C)
   rintro _ ⟨_, ⟨t, ht, k, rfl⟩, rfl⟩
   simpa using (ht.map f hf).coordinate_mem_clusterVariables k
 
-/-- Along an injective ambient map reflecting units, the cluster variables of the transported
-seed are the images of the cluster variables. -/
+/-- Along an injective ambient map reflecting invertibility of the exchange elements of the
+seeds reachable from `s`, the cluster variables of the transported seed are the images of the
+cluster variables. -/
 @[simp]
-theorem clusterVariables_map (s : Seed c row u B) (f : B →ₐ[R] C) [IsLocalHom f]
-    (hf : Function.Injective f) :
+theorem clusterVariables_map (s : Seed c row u B) (f : B →ₐ[R] C) (hf : Function.Injective f)
+    (hunit : ∀ t, s.Reachable t → ∀ k, IsUnit (f (t.exchangeElement k)) →
+      IsUnit (t.exchangeElement k)) :
     (s.map f hf).clusterVariables = f '' s.clusterVariables := by
   refine (Set.Subset.antisymm ?_ (s.image_clusterVariables_subset f hf))
   rintro _ ⟨_, ht, k, rfl⟩
-  obtain ⟨t, ht', rfl⟩ := (reachable_map_iff f hf).mp ht
+  obtain ⟨t, ht', rfl⟩ := (reachable_map_iff f hf hunit).mp ht
   exact ⟨_, ht'.coordinate_mem_clusterVariables k, by simp⟩
 
 end Map
@@ -212,15 +215,18 @@ theorem map_clusterAlgebra_le (s : Seed c row u B) (S : Set {i : I // i ∉ Set.
   · rintro _ ⟨j, hj, rfl⟩
     exact ⟨j, hj, by simp [← map_inv]⟩
 
-/-- Along an injective ambient map reflecting units, the cluster algebra of the transported seed
-is the image of the cluster algebra. -/
+/-- Along an injective ambient map reflecting invertibility of the exchange elements of the
+seeds reachable from `s`, the cluster algebra of the transported seed is the image of the cluster
+algebra. -/
 @[simp]
 theorem clusterAlgebra_map (s : Seed c row u B) (S : Set {i : I // i ∉ Set.range row})
-    (f : B →ₐ[R] C) [IsLocalHom f] (hf : Function.Injective f) :
+    (f : B →ₐ[R] C) (hf : Function.Injective f)
+    (hunit : ∀ t, s.Reachable t → ∀ k, IsUnit (f (t.exchangeElement k)) →
+      IsUnit (t.exchangeElement k)) :
     (s.map f hf).clusterAlgebra S = (s.clusterAlgebra S).map f := by
   refine le_antisymm (((s.map f hf).clusterAlgebra_le_iff S _).mpr ⟨?_, fun j ↦ ?_, fun j hj ↦ ?_⟩)
     (s.map_clusterAlgebra_le S f hf)
-  · rw [clusterVariables_map s f hf]
+  · rw [clusterVariables_map s f hf hunit]
     rintro _ ⟨x, hx, rfl⟩
     exact ⟨x, s.clusterVariables_subset_clusterAlgebra S hx, rfl⟩
   · exact ⟨_, s.frozen_mem_clusterAlgebra S j, by simp⟩
@@ -318,16 +324,19 @@ theorem upperClusterAlgebra_map_le (s : Seed c row u B) (S : Set {i : I // i ∉
     rw [← chartAlgebra_map]
     exact (t.property.map f hf).upperClusterAlgebra_le_chartAlgebra S
 
-/-- Along an injective ambient map reflecting units, the upper cluster algebra of the
-transported seed is the image of the upper cluster algebra. -/
+/-- Along an injective ambient map reflecting invertibility of the exchange elements of the
+seeds reachable from `s`, the upper cluster algebra of the transported seed is the image of the
+upper cluster algebra. -/
 @[simp]
 theorem upperClusterAlgebra_map (s : Seed c row u B) (S : Set {i : I // i ∉ Set.range row})
-    (f : B →ₐ[R] C) [IsLocalHom f] (hf : Function.Injective f) :
+    (f : B →ₐ[R] C) (hf : Function.Injective f)
+    (hunit : ∀ t, s.Reachable t → ∀ k, IsUnit (f (t.exchangeElement k)) →
+      IsUnit (t.exchangeElement k)) :
     (s.map f hf).upperClusterAlgebra S = (s.upperClusterAlgebra S).map f := by
   refine le_antisymm (s.upperClusterAlgebra_map_le S f hf) ?_
   rintro _ ⟨y, hy, rfl⟩
   refine mem_upperClusterAlgebra_iff.mpr fun t' ht' ↦ ?_
-  obtain ⟨t, ht, rfl⟩ := (reachable_map_iff f hf).mp ht'
+  obtain ⟨t, ht, rfl⟩ := (reachable_map_iff f hf hunit).mp ht'
   rw [chartAlgebra_map]
   exact ⟨y, mem_upperClusterAlgebra_iff.mp hy t ht, rfl⟩
 
@@ -407,11 +416,12 @@ theorem upperBound_map_le (s : Seed c row u B) (S : Set {i : I // i ∉ Set.rang
   obtain ⟨y', hy', hyy'⟩ := hyt
   exact hf hyy' ▸ hy'
 
-/-- Along an injective ambient map reflecting units, the upper bound of the transported seed is
-the image of the upper bound. -/
+/-- Along an injective ambient map reflecting invertibility of the exchange elements of `s`, the
+upper bound of the transported seed is the image of the upper bound. -/
 @[simp]
 theorem upperBound_map (s : Seed c row u B) (S : Set {i : I // i ∉ Set.range row})
-    (f : B →ₐ[R] C) [IsLocalHom f] (hf : Function.Injective f) :
+    (f : B →ₐ[R] C) (hf : Function.Injective f)
+    (hunit : ∀ k, IsUnit (f (s.exchangeElement k)) → IsUnit (s.exchangeElement k)) :
     (s.map f hf).upperBound S = (s.upperBound S).map f := by
   refine le_antisymm (s.upperBound_map_le S f hf) ?_
   rintro _ ⟨y, hy, rfl⟩
@@ -419,7 +429,7 @@ theorem upperBound_map (s : Seed c row u B) (S : Set {i : I // i ∉ Set.range r
   refine mem_upperBound_iff.mpr ⟨?_, fun t' ht' ↦ ?_⟩
   · rw [chartAlgebra_map]
     exact ⟨y, hy, rfl⟩
-  · obtain ⟨t, ht, rfl⟩ := (step_map_iff f hf).mp ht'
+  · obtain ⟨t, ht, rfl⟩ := (step_map_iff f hf hunit).mp ht'
     rw [chartAlgebra_map]
     exact ⟨y, h t ht, rfl⟩
 
