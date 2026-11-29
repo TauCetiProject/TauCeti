@@ -11,7 +11,7 @@ import Mathlib.RepresentationTheory.Homological.GroupCohomology.FiniteCyclic
 import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.RepNorm
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Ideles.GaloisModule
 import TauCeti.NumberTheory.ClassFieldTheory.Global.PlacewiseCohomology
-import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.GaloisInvariance
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Invariance
 
 /-!
 # Hilbert 90 on norm-one ideles

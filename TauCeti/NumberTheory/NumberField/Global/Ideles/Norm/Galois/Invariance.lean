@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisAction
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compatibility
 import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisDescent
-import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Basic
 
 /-!
 # Invariance of idele norms under field automorphisms

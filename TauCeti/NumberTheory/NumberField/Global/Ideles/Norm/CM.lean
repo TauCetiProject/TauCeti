@@ -14,7 +14,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compatibility
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Ideles.Hilbert90
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
 import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisDescent
-import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Basic
 
 /-!
 # The norm-one ideles of a CM field
