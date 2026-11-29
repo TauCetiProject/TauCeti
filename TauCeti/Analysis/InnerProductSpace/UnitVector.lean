@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
+import Mathlib.Analysis.Normed.Module.RCLike.Real
 
 /-!
 # Coefficients against a unit vector
@@ -66,21 +67,21 @@ theorem norm_sub_le_sqrt_two_mul_norm_sub_inner_smul {F : Type*} [NormedAddCommG
 
 section Real
 
-variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+variable {F : Type*} [SeminormedAddCommGroup F] [InnerProductSpace ℝ F]
 
 /-- The coefficient of `x` against its normalization `‖x‖⁻¹ • x` is `‖x‖`; both sides are `0`
 for `x = 0`. -/
+@[simp]
 theorem real_inner_inv_norm_smul_self (x : F) : ⟪‖x‖⁻¹ • x, x⟫_ℝ = ‖x‖ := by
-  rw [real_inner_smul_left, real_inner_self_eq_norm_sq, sq, ← mul_assoc, inv_mul_mul_self]
+  simp [real_inner_smul_left, pow_two, ← mul_assoc]
 
 /-- **The norm as a supremum of coefficients.** In a real inner product space, `‖x‖` is the
 supremum of `⟪f, x⟫` over the closed unit ball, attained at `‖x‖⁻¹ • x`. -/
 theorem norm_eq_iSup_real_inner (x : F) : ‖x‖ = ⨆ f : {f : F // ‖f‖ ≤ 1}, ⟪f.val, x⟫_ℝ := by
   have hle (f : {f : F // ‖f‖ ≤ 1}) : ⟪f.val, x⟫_ℝ ≤ ‖x‖ :=
     (real_inner_le_norm f.val x).trans (mul_le_of_le_one_left (norm_nonneg x) f.property)
-  have hball : ‖‖x‖⁻¹ • x‖ ≤ 1 := by
-    rw [norm_smul, norm_inv, norm_norm]
-    exact inv_mul_le_one_of_le₀ le_rfl (norm_nonneg x)
+  have hball : ‖‖x‖⁻¹ • x‖ ≤ 1 :=
+    mem_closedBall_zero_iff.mp (inv_norm_smul_mem_unitClosedBall x)
   have : Nonempty {f : F // ‖f‖ ≤ 1} := ⟨⟨_, hball⟩⟩
   refine le_antisymm ?_ (ciSup_le hle)
   exact (real_inner_inv_norm_smul_self x).symm.le.trans

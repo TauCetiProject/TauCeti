@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Module.Normalize
 public import TauCeti.Analysis.PositiveDefinite.Kernel.MeanEmbedding
 import TauCeti.Analysis.InnerProductSpace.UnitVector
 
@@ -44,12 +45,13 @@ need no hypothesis.
 
 * `Matrix.PosSemidef.mmd_eq_dist`: `MMD(μ, ν) = dist (m μ) (m ν)`; hence `mmd_nonneg`,
   `mmd_self`, `mmd_comm`, `mmd_triangle` and `mmd_eq_zero_iff`.
-* `Matrix.PosSemidef.mmd_dirac_dirac_sq`: `MMD(δ x, δ y) ^ 2 = k x x - 2 k x y + k y y`.
+* `Matrix.PosSemidef.mmd_dirac_dirac`: `MMD(δ x, δ y) = ‖Φ x - Φ y‖`; with the simp set of the
+  Kolmogorov space, `simp` evaluates `MMD(δ x, δ y) ^ 2` to `k x x - 2 * k x y + k y y`.
 * `Matrix.PosSemidef.abs_integral_inner_sub_integral_inner_le`: the unit-ball bound
   `|∫ ⟪f, Φ⟫ dμ - ∫ ⟪f, Φ⟫ dν| ≤ ‖f‖ * MMD(μ, ν)`.
 * `Matrix.PosSemidef.mmd_eq_iSup_integral_inner_sub`: the MMD is the supremum over the unit ball.
-* `Matrix.PosSemidef.integral_inner_inv_mmd_smul_sub`: the normalized witness attains the
-  supremum.
+* `Matrix.PosSemidef.integral_inner_sub_integral_inner_eq_mmd`: the normalized witness
+  `NormedSpace.normalize (m μ - m ν)` attains the supremum.
 * `Matrix.PosSemidef.mmd_eq_iSup`: the integral form of the mean embedding, the unit-ball
   supremum, the witness function and the normalized witness, bundled in one statement.
 
@@ -87,12 +89,14 @@ theorem mmd_def (hk : Matrix.PosSemidef k) (μ ν : Measure X) :
 
 /-- The MMD is the distance of the mean embeddings in the Kolmogorov space. -/
 theorem mmd_eq_dist (hk : Matrix.PosSemidef k) (μ ν : Measure X) :
-    hk.mmd μ ν = dist (hk.kernelMeanEmbedding μ) (hk.kernelMeanEmbedding ν) :=
-  (dist_eq_norm _ _).symm
+    hk.mmd μ ν = dist (hk.kernelMeanEmbedding μ) (hk.kernelMeanEmbedding ν) := by
+  rw [mmd_def, dist_eq_norm]
 
 /-- The MMD is nonnegative. -/
-theorem mmd_nonneg (hk : Matrix.PosSemidef k) (μ ν : Measure X) : 0 ≤ hk.mmd μ ν :=
-  norm_nonneg _
+@[simp]
+theorem mmd_nonneg (hk : Matrix.PosSemidef k) (μ ν : Measure X) : 0 ≤ hk.mmd μ ν := by
+  rw [mmd_def]
+  exact norm_nonneg _
 
 /-- The MMD of a measure with itself is `0`. -/
 @[simp]
@@ -100,8 +104,8 @@ theorem mmd_self (hk : Matrix.PosSemidef k) (μ : Measure X) : hk.mmd μ μ = 0 
   simp [mmd]
 
 /-- The MMD is symmetric. -/
-theorem mmd_comm (hk : Matrix.PosSemidef k) (μ ν : Measure X) : hk.mmd μ ν = hk.mmd ν μ :=
-  norm_sub_rev _ _
+theorem mmd_comm (hk : Matrix.PosSemidef k) (μ ν : Measure X) : hk.mmd μ ν = hk.mmd ν μ := by
+  rw [mmd_def, mmd_def, norm_sub_rev]
 
 /-- The triangle inequality for the MMD. -/
 theorem mmd_triangle (hk : Matrix.PosSemidef k) (μ ν ρ : Measure X) :
@@ -141,11 +145,6 @@ theorem mmd_dirac_dirac [MeasurableSingletonClass X] (hk : Matrix.PosSemidef k) 
       ‖hk.kolmogorovFeature x - hk.kolmogorovFeature y‖ := by
   simp [mmd]
 
-/-- The squared MMD of two Dirac masses: `MMD(δ x, δ y) ^ 2 = k x x - 2 k x y + k y y`. -/
-theorem mmd_dirac_dirac_sq [MeasurableSingletonClass X] (hk : Matrix.PosSemidef k) (x y : X) :
-    hk.mmd (Measure.dirac x) (Measure.dirac y) ^ 2 = k x x - 2 * k x y + k y y := by
-  simp
-
 /-! ### The unit-ball supremum and the witness function -/
 
 /-- **The unit-ball bound.** The integrals of `x ↦ ⟪f, Φ x⟫` against `μ` and `ν` differ by at
@@ -155,7 +154,7 @@ theorem abs_integral_inner_sub_integral_inner_le (hk : Matrix.PosSemidef k) {μ 
     (f : hk.KolmogorovSpace) :
     |∫ x, ⟪f, hk.kolmogorovFeature x⟫_ℝ ∂μ - ∫ x, ⟪f, hk.kolmogorovFeature x⟫_ℝ ∂ν| ≤
       ‖f‖ * hk.mmd μ ν := by
-  rw [hk.integral_inner_sub_integral_inner hμ hν]
+  rw [hk.integral_inner_sub_integral_inner hμ hν, mmd_def]
   exact abs_real_inner_le_norm _ _
 
 /-- **The MMD is an integral probability metric**: it is the supremum, over the closed unit ball
@@ -164,27 +163,20 @@ theorem mmd_eq_iSup_integral_inner_sub (hk : Matrix.PosSemidef k) {μ ν : Measu
     (hμ : Integrable hk.kolmogorovFeature μ) (hν : Integrable hk.kolmogorovFeature ν) :
     hk.mmd μ ν = ⨆ f : {f : hk.KolmogorovSpace // ‖f‖ ≤ 1},
       (∫ x, ⟪f.val, hk.kolmogorovFeature x⟫_ℝ ∂μ - ∫ x, ⟪f.val, hk.kolmogorovFeature x⟫_ℝ ∂ν) := by
-  simp only [hk.integral_inner_sub_integral_inner hμ hν]
+  simp only [hk.integral_inner_sub_integral_inner hμ hν, mmd_def]
   exact TauCeti.norm_eq_iSup_real_inner _
 
-/-- The normalized witness `MMD(μ, ν)⁻¹ • (m μ - m ν)` is a unit vector when the MMD is
-nonzero. -/
-theorem norm_inv_mmd_smul_sub (hk : Matrix.PosSemidef k) {μ ν : Measure X}
-    (h : hk.mmd μ ν ≠ 0) :
-    ‖(hk.mmd μ ν)⁻¹ • (hk.kernelMeanEmbedding μ - hk.kernelMeanEmbedding ν)‖ = 1 := by
-  rw [norm_smul, norm_inv, Real.norm_of_nonneg (hk.mmd_nonneg μ ν)]
-  exact inv_mul_cancel₀ h
-
 /-- **The normalized witness attains the supremum**: integrated against `μ` and `ν`, the
-normalized witness `w = MMD(μ, ν)⁻¹ • (m μ - m ν)` gives `∫ ⟪w, Φ⟫ dμ - ∫ ⟪w, Φ⟫ dν = MMD(μ, ν)`.
-When the MMD is `0` both sides vanish, since then `w = 0`. -/
-theorem integral_inner_inv_mmd_smul_sub (hk : Matrix.PosSemidef k) {μ ν : Measure X}
+normalized witness `w = NormedSpace.normalize (m μ - m ν) = MMD(μ, ν)⁻¹ • (m μ - m ν)` gives
+`∫ ⟪w, Φ⟫ dμ - ∫ ⟪w, Φ⟫ dν = MMD(μ, ν)`. When the MMD is `0` both sides vanish, since then
+`w = 0`. -/
+theorem integral_inner_sub_integral_inner_eq_mmd (hk : Matrix.PosSemidef k) {μ ν : Measure X}
     (hμ : Integrable hk.kolmogorovFeature μ) (hν : Integrable hk.kolmogorovFeature ν) :
-    ∫ x, ⟪(hk.mmd μ ν)⁻¹ • (hk.kernelMeanEmbedding μ - hk.kernelMeanEmbedding ν),
+    ∫ x, ⟪NormedSpace.normalize (hk.kernelMeanEmbedding μ - hk.kernelMeanEmbedding ν),
         hk.kolmogorovFeature x⟫_ℝ ∂μ -
-      ∫ x, ⟪(hk.mmd μ ν)⁻¹ • (hk.kernelMeanEmbedding μ - hk.kernelMeanEmbedding ν),
+      ∫ x, ⟪NormedSpace.normalize (hk.kernelMeanEmbedding μ - hk.kernelMeanEmbedding ν),
         hk.kolmogorovFeature x⟫_ℝ ∂ν = hk.mmd μ ν := by
-  rw [hk.integral_inner_sub_integral_inner hμ hν]
+  rw [hk.integral_inner_sub_integral_inner hμ hν, mmd_def, NormedSpace.normalize]
   exact TauCeti.real_inner_inv_norm_smul_self _
 
 /-- **The MMD and its witness**: the integral form of the mean embedding, the unit-ball
@@ -206,6 +198,10 @@ theorem mmd_eq_iSup (hk : Matrix.PosSemidef k) {μ ν : Measure X}
           hk.kolmogorovFeature x⟫_ℝ ∂ν = hk.mmd μ ν) :=
   ⟨hk.inner_kernelMeanEmbedding_eq_integral_inner hμ, hk.mmd_eq_iSup_integral_inner_sub hμ hν,
     hk.inner_kolmogorovFeature_kernelMeanEmbedding_sub hμ hν,
-    fun h ↦ ⟨hk.norm_inv_mmd_smul_sub h, hk.integral_inner_inv_mmd_smul_sub hμ hν⟩⟩
+    fun h ↦ by
+      have h₁ := NormedSpace.norm_normalize (sub_ne_zero.mpr (hk.mmd_eq_zero_iff.not.mp h))
+      have h₂ := hk.integral_inner_sub_integral_inner_eq_mmd hμ hν
+      rw [NormedSpace.normalize, ← mmd_def] at h₁ h₂
+      exact ⟨h₁, h₂⟩⟩
 
 end Matrix.PosSemidef
