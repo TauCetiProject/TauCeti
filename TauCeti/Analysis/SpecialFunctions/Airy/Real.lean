@@ -34,7 +34,7 @@ and `Bi(x) ≥ 3^{−5/6} x / Γ(4/3)` gives `Bi(x) → ∞` as `x → ∞`.
   `Bi′(x)` are real.
 * `Real.ofReal_real_scorerGi` — `Gi(x)` is the cast of its real restriction.
 * `TauCeti.hasDerivAt_deriv_re_of_airy_ode` — Airy's equation for the real restriction of an
-  entire solution `w` of `w″ = z w`, and its cases `Real.hasDerivAt_deriv_airyAi`,
+  entire solution `w` of `w'' = z w`, and its cases `Real.hasDerivAt_deriv_airyAi`,
   `Real.hasDerivAt_deriv_airyBi`: the derivatives of `Ai′` and `Bi′` are `x Ai(x)` and `x Bi(x)`.
 * `Real.wronskian_airyAi_airyBi` — the Wronskian `Ai Bi′ − Ai′ Bi = 1/π` on the real line.
 * `TauCeti.realAiryAi_zero`, `TauCeti.deriv_realAiryAi_zero`, `TauCeti.realAiryAi_zero_pos`,
@@ -171,7 +171,7 @@ theorem _root_.Real.ofReal_deriv_real_airyBi (x : ℝ) :
 
 /-! ### Airy's equation, the Wronskian and the values at the origin on the real line -/
 
-/-- Airy's equation on the real line for an entire solution `w` of `w″ = z w`: the derivative of
+/-- Airy's equation on the real line for an entire solution `w` of `w'' = z w`: the derivative of
 the real restriction `x ↦ Re w(x)` has derivative `x Re w(x)` at `x`. -/
 theorem hasDerivAt_deriv_re_of_airy_ode {w : ℂ → ℂ} (hw : Differentiable ℂ w)
     (hw' : ∀ z, deriv^[2] w z = z * w z) (x : ℝ) :
