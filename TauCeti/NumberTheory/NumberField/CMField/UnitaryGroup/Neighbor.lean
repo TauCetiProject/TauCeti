@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Pole
+import TauCeti.Topology.Algebra.Valued.Integer
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
@@ -37,6 +37,7 @@ variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι]
 /-- A neighbour vector at `w`, relative to a uniformizer `π`: it is supported at `w`,
 becomes integral after multiplication by `π` at `w`, is not itself integral there,
 and has integral hermitian norm. -/
+@[mk_iff]
 structure IsNeighborVector (w : HeightOneSpectrum (𝓞 E)) (π : w.adicCompletion E)
     (x : ι → 𝔸ᶠ[E]) : Prop where
   /-- The chosen element is a uniformizer. -/
@@ -50,17 +51,6 @@ structure IsNeighborVector (w : HeightOneSpectrum (𝓞 E)) (π : w.adicCompleti
   /-- The hermitian norm is integral. -/
   integral_norm : star x ⬝ᵥ x ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E
 
-/-- Characterization of a neighbour vector by its uniformizer, support, pole and norm. -/
-theorem isNeighborVector_iff (w : HeightOneSpectrum (𝓞 E)) (π : w.adicCompletion E)
-    (x : ι → 𝔸ᶠ[E]) :
-    w.IsNeighborVector π x ↔ Valued.v π = WithZero.exp (-1) ∧
-      (∀ v ≠ w, ∀ i, x i v = 0) ∧
-      (∀ i, π * x i w ∈ w.adicCompletionIntegers E) ∧
-      (¬ ∀ i, x i w ∈ w.adicCompletionIntegers E) ∧
-      star x ⬝ᵥ x ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E :=
-  ⟨fun h ↦ ⟨h.valuation_eq, h.supported, h.integral_mul, h.not_integral, h.integral_norm⟩,
-    fun ⟨hπ, hs, hm, hn, hq⟩ ↦ ⟨hπ, hs, hm, hn, hq⟩⟩
-
 /-- The notion of neighbour vector is independent of the choice of uniformizer. More generally,
 elements of equal valuation give the same predicate. -/
 theorem isNeighborVector_iff_of_valued_eq (w : HeightOneSpectrum (𝓞 E))
@@ -73,6 +63,19 @@ theorem IsNeighborVector.ne_zero {w : HeightOneSpectrum (𝓞 E)} {π : w.adicCo
     {x : ι → 𝔸ᶠ[E]} (hx : w.IsNeighborVector π x) : x ≠ 0 := by
   intro h
   exact hx.not_integral (by simp [h])
+
+/-- The reduction of `π • x` at `w` of a neighbour vector `x` is nonzero; it spans the line of
+the corresponding neighbour step. -/
+theorem IsNeighborVector.residue_ne_zero {w : HeightOneSpectrum (𝓞 E)} {π : w.adicCompletion E}
+    {x : ι → 𝔸ᶠ[E]} (hx : w.IsNeighborVector π x) :
+    (fun i ↦ IsLocalRing.residue (w.adicCompletionIntegers E) ⟨π * x i w, hx.integral_mul i⟩) ≠
+      0 := by
+  intro h
+  refine hx.not_integral fun i ↦ ?_
+  have hi := congrFun h i
+  rw [Pi.zero_apply, IsLocalRing.residue_eq_zero_iff,
+    ← pow_one (IsLocalRing.maximalIdeal _), mem_maximalIdeal_pow_iff] at hi
+  simpa [hx.valuation_eq, mem_adicCompletionIntegers] using hi
 
 /-- The zero vector is not a neighbour vector. -/
 @[simp]
@@ -100,17 +103,16 @@ theorem exists_neighborVector_at (g : finiteAdelicUnitaryGroup E ι)
   have hπlt : Valued.v π < 1 := by rw [hπ]; exact WithZero.exp_lt_one_iff.mpr (by norm_num)
   have hπint : π ∈ w.adicCompletionIntegers E :=
     (mem_adicCompletionIntegers (𝓞 E) E w).mpr hπlt.le
-  obtain ⟨n, hn, hn'⟩ := w.exists_pow_mul_mem_notMem_adicCompletionIntegers hπlt (fun k ↦ A k j w)
-    (fun h ↦ hij (h i))
+  obtain ⟨n, hn, hn'⟩ :=
+    Valued.exists_mul_pow_mul_mem_integer_and_not_forall_pow_mul_mem_integer hπlt
+      (fun k ↦ A k j w) (fun h ↦ hij (h i))
   let c : 𝔸ᶠ[E] := FiniteAdeleRing.single E w (π ^ n)
   let z : ι → 𝔸ᶠ[E] := Pi.single j c
-  have hz (k : ι) : z k ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E := by
-    by_cases hk : k = j
-    · subst k
-      simp only [z, Pi.single_eq_same]
-      exact FiniteAdeleRing.mem_integralAdeles.mpr
-        ((FiniteAdeleRing.single_mem_integralAdeles_iff w).mpr (pow_mem hπint n))
-    · simp [z, Pi.single_eq_of_ne hk]
+  have hz (k : ι) : z k ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E :=
+    (AddSubmonoid.single_mem_pi (I := Set.univ)
+      (S := fun _ ↦ (FiniteAdeleRing.integralAdeles (𝓞 E) E).toAddSubmonoid) j c).mpr
+      (fun _ ↦ FiniteAdeleRing.mem_integralAdeles.mpr
+        ((FiniteAdeleRing.single_mem_integralAdeles_iff w).mpr (pow_mem hπint n))) k trivial
   have hAz (k : ι) : (A *ᵥ z) k = A k j * c :=
     congrFun (mulVec_single A j c) k
   have hAz_w (k : ι) : (A *ᵥ z) k w = π ^ n * A k j w := by
