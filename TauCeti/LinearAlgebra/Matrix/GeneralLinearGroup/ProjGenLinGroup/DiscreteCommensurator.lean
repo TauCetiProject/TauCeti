@@ -18,9 +18,11 @@ image of `PSL(n, ℝ)` in the image of the commensurator of `Γ`
 injective homomorphism (`Matrix.ProjectiveSpecialLinearGroup.isOpenEmbedding_toPGL`), so if the
 commensurator of `Γ` is discrete, then so is the commensurator of its image
 (`Matrix.ProjectiveSpecialLinearGroup.discreteTopology_commensurator_map_toPGL`). This is the
-topological half of comparing commensurators of Fuchsian groups in `PSL(2, ℝ)` and in `PGL(2, ℝ)`;
-the algebraic half, finite index, is in
-`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Commensurator`.
+topological half of comparing commensurators of Fuchsian groups in `PSL(2, ℝ)` and in `PGL(2, ℝ)`.
+The algebraic half, finite index, is `Subgroup.IsFiniteRelIndex.map_commensurator` applied to
+`Matrix.ProjectiveSpecialLinearGroup.toPGL_injective`: its hypothesis on the range of `toPGL` is
+the instance `Matrix.ProjectiveSpecialLinearGroup.isFiniteRelIndex_range_toPGL` from
+`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.SignDet`.
 
 ## References
 

@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
 public import Mathlib.Topology.Algebra.Group.Matrix
-public import Mathlib.Topology.Instances.Sign
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos
 public import TauCeti.Topology.Algebra.Group.Subgroup
 
@@ -25,14 +24,16 @@ addition `R` is Hausdorff, the centre of `GL n R` is closed, so `PGL(n, R)` is a
 space.
 
 Over `ℝ` the map `PSL(n, ℝ) → PGL(n, ℝ)` is an open embedding. Its inverse on the image is induced
-by the determinant-one rescaling `glPosToPSL` of the open subgroup `GLPos n ℝ` of matrices of
-positive determinant, which is continuous (`continuous_glPosToPSL`). In even dimension the image is
-the subgroup of classes of positive determinant, which is open because the sign of the determinant
-is continuous; for `n` nonempty it has index two
-(`Matrix.ProjGenLinGroup.index_range_toPGL_eq_two`). In odd dimension the map is a homeomorphism.
-In dimension two this compares discrete subgroups of the orientation-preserving isometry group
-`PSL(2, ℝ)` of the hyperbolic plane with discrete subgroups of the full isometry group
-`PGL(2, ℝ)`.
+by the determinant-one rescaling `glPosToPSL`, by `(det g) ^ (-1 / n)` in positive dimension `n`,
+of the open subgroup `GLPos n ℝ` of matrices of positive determinant, which is continuous
+(`continuous_glPosToPSL`). In even dimension the image is the subgroup of classes of positive
+determinant (`Matrix.ProjGenLinGroup.ker_signDet`), which is open because the sign of the
+determinant is continuous; for `n` nonempty it has index two
+(`Matrix.ProjectiveSpecialLinearGroup.index_range_toPGL_eq_two`). Both results are in the sibling
+module `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.SignDet`. In odd dimension
+the map is a homeomorphism. In dimension two this compares discrete subgroups of the
+orientation-preserving isometry group `PSL(2, ℝ)` of the hyperbolic plane with discrete subgroups
+of the full isometry group `PGL(2, ℝ)`.
 
 ## Main definitions
 
@@ -185,20 +186,18 @@ section Real
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- Over `ℝ`, the map `PSL(n, ℝ) → PGL(n, ℝ)` is open: the image of an open set `U` is the image
-under the open projection `mk` of the preimage of `U` under the continuous rescaling
-`glPosToPSL`, which is open in the open subgroup `GLPos n ℝ`. -/
+/-- Over `ℝ`, the map `PSL(n, ℝ) → PGL(n, ℝ)` is open: composed with the continuous surjective
+rescaling `glPosToPSL`, it is the projection `mk` restricted to the open subgroup `GLPos n ℝ`. -/
 theorem isOpenMap_toPGL : IsOpenMap (toPGL : ProjectiveSpecialLinearGroup n ℝ → PGL(n, ℝ)) := by
-  intro U hU
-  have hU' : toPGL '' U = mk '' (Subtype.val '' (glPosToPSL ⁻¹' U)) := by
-    conv_lhs => rw [← Set.image_preimage_eq U glPosToPSL_surjective]
-    simp only [Set.image_image, toPGL_glPosToPSL]
-  rw [hU']
-  exact isOpenQuotientMap_mk.isOpenMap _ (isOpen_glPos.isOpenMap_subtypeVal _
-    (hU.preimage continuous_glPosToPSL))
+  refine .of_comp continuous_glPosToPSL glPosToPSL_surjective ?_
+  have h : toPGL ∘ glPosToPSL = mk ∘ ((↑) : GLPos n ℝ → GL n ℝ) :=
+    funext toPGL_glPosToPSL
+  rw [h]
+  exact isOpenQuotientMap_mk.isOpenMap.comp isOpen_glPos.isOpenMap_subtypeVal
 
 /-- Over `ℝ`, the map `PSL(n, ℝ) → PGL(n, ℝ)` is an open embedding. In even dimension its image is
-the open subgroup of classes of positive determinant (`Matrix.ProjGenLinGroup.ker_signDet`). -/
+the open subgroup of classes of positive determinant (`Matrix.ProjGenLinGroup.ker_signDet`, in
+`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.SignDet`). -/
 theorem isOpenEmbedding_toPGL :
     IsOpenEmbedding (toPGL : ProjectiveSpecialLinearGroup n ℝ → PGL(n, ℝ)) :=
   .of_continuous_injective_isOpenMap continuous_toPGL toPGL_injective isOpenMap_toPGL

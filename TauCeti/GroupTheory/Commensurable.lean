@@ -21,9 +21,11 @@ one exhibits a congruence subgroup of `GL_n(ℤ_p)` inside `g GL_n(ℤ_p) g⁻¹
 An injective homomorphism `f : G →* G'` identifies the commensurator of `H` with the elements of
 the range of `f` that commensurate `f(H)` in `G'`: conjugation by `f g` on `f(H)` is the image of
 conjugation by `g` on `H`, and commensurability of images along an injective map is
-commensurability of the subgroups. When the range of `f` has finite index, `f(H)` keeps finite index
-in its commensurator. This is how the commensurator of a subgroup of `PSL(2, ℝ)` is compared with
-the commensurator of its image in `PGL(2, ℝ)`, where the image of `PSL(2, ℝ)` has index two.
+commensurability of the subgroups. If `H` has finite index in its commensurator and the range of `f`
+has finite index relative to the commensurator of `f(H)` (for instance, finite index in `G'`), then
+`f(H)` has finite index in its commensurator. This is how the commensurator of a subgroup of
+`PSL(2, ℝ)` is compared with the commensurator of its image in `PGL(2, ℝ)`, where the image of
+`PSL(2, ℝ)` has index two.
 
 ## Main results
 
@@ -34,7 +36,8 @@ the commensurator of its image in `PGL(2, ℝ)`, where the image of `PSL(2, ℝ)
 * `Subgroup.Commensurable.map_commensurator`: for injective `f`, the image of the commensurator of
   `H` is the part of the commensurator of `f(H)` lying in the range of `f`.
 * `Subgroup.IsFiniteRelIndex.map_commensurator`: if `H` has finite index in its commensurator and
-  `f` is injective with range of finite index, then `f(H)` has finite index in its commensurator.
+  `f` is injective with range of finite index relative to the commensurator of `f(H)`, then `f(H)`
+  has finite index in its commensurator.
 -/
 
 public section
@@ -82,14 +85,14 @@ open Subgroup.Commensurable
 
 variable {G G' : Type*} [Group G] [Group G'] {H : Subgroup G} {f : G →* G'}
 
-/-- If `H` has finite index in its commensurator and `f` is injective with range of finite index,
-then `f(H)` has finite index in its commensurator. -/
+/-- If `H` has finite index in its commensurator and `f` is injective with range of finite index
+relative to the commensurator of `f(H)`, then `f(H)` has finite index in its commensurator. -/
 theorem map_commensurator (hH : H.IsFiniteRelIndex (commensurator H))
-    (hf : Function.Injective f) [f.range.FiniteIndex] :
+    (hf : Function.Injective f) [hrange : f.range.IsFiniteRelIndex (commensurator (H.map f))] :
     (H.map f).IsFiniteRelIndex (commensurator (H.map f)) := by
-  have hrange : (H.map f).IsFiniteRelIndex (f.range ⊓ commensurator (H.map f)) := by
+  have hmap : (H.map f).IsFiniteRelIndex (f.range ⊓ commensurator (H.map f)) := by
     rw [← Commensurable.map_commensurator hf]
     exact hH.map f
-  exact hrange.trans (isFiniteRelIndex_of_finiteIndex.inf inferInstance)
+  exact hmap.trans (hrange.inf inferInstance)
 
 end Subgroup.IsFiniteRelIndex

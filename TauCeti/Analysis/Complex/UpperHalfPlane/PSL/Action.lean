@@ -222,13 +222,7 @@ instance : FaithfulSMul PSL(2, ℤ) ℍ where
 -- form first (simp-NF lint)
 theorem glPosToPSL_smul (g : GL(2, ℝ)⁺) (τ : ℍ) :
     glPosToPSL g • τ = g • τ := by
-  rw [glPosToPSL_apply, pslMk_smul]
-  -- the `SL(2, ℝ)`-action is definitionally the `GL(2, ℝ)`-action of the `mapGL ℝ` image
-  change (mapGL ℝ (glPosToSL g) : GL (Fin 2) ℝ) • τ = (g : GL (Fin 2) ℝ) • τ
-  refine smul_eq_smul_of_coe_eq_smul
-    (c := (((g : GL (Fin 2) ℝ).det : ℝ) ^ (Fintype.card (Fin 2) : ℝ)⁻¹)⁻¹) ?_ τ
-  rw [Matrix.SpecialLinearGroup.mapGL_coe_matrix, Matrix.SpecialLinearGroup.map_apply_coe,
-    Algebra.algebraMap_self, RingHom.coe_id, Matrix.map_id, glPosToSL_coe_matrix]
+  rw [← toPGL_smul, toPGL_glPosToPSL, pglMk_smul, Subgroup.mk_smul]
 
 end UpperHalfPlane
 

@@ -11,8 +11,9 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
 /-!
 # Rescaling a real matrix of positive determinant to determinant one
 
-A real matrix `g` of positive determinant is a positive multiple of the matrix
-`((det g) ^ (1 / n))⁻¹ • g`, where `n` is the size of `g`, and that matrix has determinant one.
+A real matrix `g` of positive determinant and positive size `n` is a positive multiple of the
+matrix `((det g) ^ (1 / n))⁻¹ • g`, and that matrix has determinant one. The empty matrix already
+has determinant one; in Lean the same formula covers it, since `(0 : ℝ)⁻¹ = 0` makes the scalar `1`.
 Positive scalars are central and `x ↦ x ^ (1 / n)` is multiplicative on positive reals, so this
 normalization is a monoid homomorphism `glPosToSL : GLPos n ℝ →* SpecialLinearGroup n ℝ`. It is a
 retraction of the inclusion of `SL(n, ℝ)` (`glPosToSL_toGLPos`). Its projectivization
@@ -45,8 +46,10 @@ open Matrix
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
 /-- The determinant-one rescaling `((det g) ^ (1 / n))⁻¹ • g` of a real matrix `g` of positive
-determinant, as a monoid homomorphism `GLPos n ℝ →* SpecialLinearGroup n ℝ`. It is multiplicative
-because positive scalars are central and `x ↦ x ^ (1 / n)` is multiplicative on positive reals. -/
+determinant and size `n`, as a monoid homomorphism `GLPos n ℝ →* SpecialLinearGroup n ℝ`. It is
+multiplicative because positive scalars are central and `x ↦ x ^ (1 / n)` is multiplicative on
+positive reals. For `n = 0` the exponent `(0 : ℝ)⁻¹` is `0`, so the empty matrix is left unchanged,
+as it already has determinant one. -/
 def glPosToSL : GLPos n ℝ →* SpecialLinearGroup n ℝ where
   toFun g :=
     ⟨(((g : GL n ℝ).det : ℝ) ^ (Fintype.card n : ℝ)⁻¹)⁻¹ • ((g : GL n ℝ) : Matrix n n ℝ), by
@@ -73,7 +76,7 @@ theorem glPosToSL_coe_matrix (g : GLPos n ℝ) :
 @[simp]
 theorem glPosToSL_toGLPos (s : SpecialLinearGroup n ℝ) :
     glPosToSL (SpecialLinearGroup.toGLPos s) = s :=
-  Subtype.ext (by simp [SpecialLinearGroup.toGLPos])
+  Subtype.ext (by simp)
 
 /-- The determinant-one rescaling is onto, since it fixes the matrices of determinant one. -/
 theorem glPosToSL_surjective : Function.Surjective (glPosToSL (n := n)) :=
