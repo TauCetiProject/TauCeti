@@ -260,33 +260,13 @@ theorem b_tensor_pair (a₀ x y : A) :
       tensor R A 1 (Fin.cons (a₀ * x) (fun _ ↦ y)) -
       tensor R A 1 (Fin.cons a₀ (fun _ ↦ x * y)) +
       tensor R A 1 (Fin.cons (y * a₀) (fun _ ↦ x)) := by
-  let a : Fin 3 → A := Fin.cons a₀ (Fin.cons x (fun _ : Fin 1 ↦ y))
-  -- Name the common tuple to evaluate its three faces with the public face formulas.
-  change b R A 1 (tensor R A 2 a) = _
-  have h₀ : hochschildFace 0 a = Fin.cons (a₀ * x) (fun _ ↦ y) := by
-    dsimp only [a]
-    rw [← Fin.castSucc_zero, hochschildFace_castSucc, Fin.castSucc_zero,
-      Fin.contractNth_zero_cons]
-    rfl
-  have h₁ : hochschildFace 1 a = Fin.cons a₀ (fun _ ↦ x * y) := by
-    have hi : (1 : Fin 3) = (0 : Fin 1).succ.castSucc := rfl
-    dsimp only [a]
-    rw [hi, hochschildFace_succ_castSucc_cons, hochschildFace_castSucc, Fin.castSucc_zero,
-      Fin.contractNth_zero_cons]
-    congr 1
+  rw [b, lift_tensor, hochschildCoboundary_one_apply]
+  have h_pair (u v : A) : (![u, v] : Fin 2 → A) = Fin.cons u (fun _ ↦ v) := by
     funext i
-    fin_cases i
-    rfl
-  have h₂ : hochschildFace 2 a = Fin.cons (y * a₀) (fun _ ↦ x) := by
-    have hi : (2 : Fin 3) = Fin.last 2 := rfl
-    dsimp only [a]
-    rw [hi, hochschildFace_last]
-    congr 1
-    funext i
-    fin_cases i
-    rfl
-  rw [b_tensor, Fin.sum_univ_three, h₀, h₁, h₂]
-  norm_num [sub_eq_add_neg]
+    fin_cases i <;> rfl
+  simp only [h_pair]
+  -- The numerical indices of the common input tuple now evaluate definitionally.
+  rfl
 
 /-- On a constant idempotent tensor, the Hochschild boundary is zero in odd chain degree
 and the same constant tensor in even chain degree. -/
