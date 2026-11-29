@@ -78,6 +78,18 @@ theorem coeFn_fourier_toLp (hf : Integrable f) (hf₂ : MemLp f 2) :
   rw [← Lp.fourier_toTemperedDistribution_eq]
   exact Lp.fourier_toTemperedDistribution_apply _ hf hf₂.coeFn_toLp φ
 
+/-- On `L¹ ∩ L²`, the inverse Fourier transform on `L²` agrees almost everywhere with the
+inverse Fourier integral. -/
+theorem coeFn_fourierInv_toLp (hf : Integrable f) (hf₂ : MemLp f 2) :
+    ⇑(𝓕⁻ (hf₂.toLp f) : Lp F 2 (volume : Measure E)) =ᵐ[volume] 𝓕⁻ f := by
+  have hc : Continuous (𝓕⁻ f) := by
+    rw [Real.fourierInv_eq_fourier_comp_neg]
+    have hn := (Measure.measurePreserving_neg (volume : Measure E)).integrable_comp_of_integrable hf
+    exact hn.continuous_fourier
+  refine Lp.ae_eq_of_toTemperedDistribution_apply_eq _ hc.locallyIntegrable fun φ ↦ ?_
+  rw [← Lp.fourierInv_toTemperedDistribution_eq]
+  exact Lp.fourierInv_toTemperedDistribution_apply _ hf hf₂.coeFn_toLp φ
+
 /-- **Plancherel's theorem on `L¹ ∩ L²`.** The Fourier integral of an integrable, square
 integrable function has the same `L²` norm as the function. -/
 theorem eLpNorm_fourier_two_eq (hf : Integrable f) (hf₂ : MemLp f 2) :
