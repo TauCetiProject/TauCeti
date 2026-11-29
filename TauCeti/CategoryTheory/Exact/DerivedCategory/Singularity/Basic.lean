@@ -149,13 +149,13 @@ instance : E.boundedProjective.IsTriangulatedClosed₃ where
       fun _ ↦ E.isProjective_mappingCone_X φ.hom (hK₁ _) (hK₂ _),
       ⟨Triangle.π₃.mapIso (isoTriangleOfIso₁₂ T _ hT ((BoundedDerivedCategory.Q E).map_distinguished
         _ (HomotopyCategory.Bounded.quotient_mapTriangle_mappingConeTriangle_mem_distTriang φ))
-        e₁ e₂ ?_)⟩⟩
-    -- The first square of `isoTriangleOfIso₁₂`, with the triangle of the mapping cone unfolded to
-    -- its first morphism, the image of `φ`.
-    change T.mor₁ ≫ e₂.hom = e₁.hom ≫ (BoundedDerivedCategory.Q E).map
-      ((HomotopyCategory.Bounded.quotient C).map φ)
-    rw [hg]
-    simp
+        (e₁ ≪≫ (BoundedDerivedCategory.Q E).mapIso ((HomotopyCategory.Bounded.quotient C).mapIso
+          (eqToIso (CochainComplex.Bounded.mappingConeTriangle_obj₁ φ)).symm))
+        (e₂ ≪≫ (BoundedDerivedCategory.Q E).mapIso ((HomotopyCategory.Bounded.quotient C).mapIso
+          (eqToIso (CochainComplex.Bounded.mappingConeTriangle_obj₂ φ)).symm)) ?_) ≪≫
+        (BoundedDerivedCategory.Q E).mapIso ((HomotopyCategory.Bounded.quotient C).mapIso
+          (eqToIso (CochainComplex.Bounded.mappingConeTriangle_obj₃ φ)))⟩⟩
+    simp [Functor.map_comp, eqToHom_map, hg]
 
 instance : E.boundedProjective.IsTriangulated where
   toIsTriangulatedClosed₂ := .of_isTriangulatedClosed₃

@@ -55,25 +55,76 @@ lemma mappingCone_obj {K L : CochainComplex.Plus C} (f : K ⟶ L) :
 /-- The mapping cone triangle `K ⟶ L ⟶ cone(f) ⟶ K⟦1⟧` in `CochainComplex.Plus C`. -/
 def mappingConeTriangle {K L : CochainComplex.Plus C} (f : K ⟶ L) :
     Triangle (CochainComplex.Plus C) :=
-  _root_.CochainComplex.mappingConeTriangle f (plus_mappingCone f)
+  (_root_.CochainComplex.plus C).mappingConeTriangle f (plus_mappingCone f)
 
 /-- First vertex of `mappingConeTriangle f`. -/
 @[simp]
 lemma mappingConeTriangle_obj₁ {K L : CochainComplex.Plus C} (f : K ⟶ L) :
     (mappingConeTriangle f).obj₁ = K :=
-  (rfl)
+  (_root_.CochainComplex.plus C).mappingConeTriangle_obj₁ f (plus_mappingCone f)
 
 /-- Second vertex of `mappingConeTriangle f`. -/
 @[simp]
 lemma mappingConeTriangle_obj₂ {K L : CochainComplex.Plus C} (f : K ⟶ L) :
     (mappingConeTriangle f).obj₂ = L :=
-  (rfl)
+  (_root_.CochainComplex.plus C).mappingConeTriangle_obj₂ f (plus_mappingCone f)
 
 /-- Third vertex of `mappingConeTriangle f`. -/
 @[simp]
 lemma mappingConeTriangle_obj₃ {K L : CochainComplex.Plus C} (f : K ⟶ L) :
     (mappingConeTriangle f).obj₃ = mappingCone f :=
-  (rfl)
+  (_root_.CochainComplex.plus C).mappingConeTriangle_obj₃ f (plus_mappingCone f)
+
+/-- Inclusion into `CochainComplex C ℤ` identifies `mappingConeTriangle f` with
+`CochainComplex.mappingCone.triangle f.hom`. -/
+def mappingConeTriangleιIso {K L : CochainComplex.Plus C} (f : K ⟶ L) :
+    (CochainComplex.Plus.ι C).mapTriangle.obj (mappingConeTriangle f) ≅
+      _root_.CochainComplex.mappingCone.triangle f.hom :=
+  (_root_.CochainComplex.plus C).ιMapTriangleMappingConeTriangleIso f (plus_mappingCone f)
+
+/-- First forward component of `mappingConeTriangleιIso f`. -/
+@[simp]
+lemma mappingConeTriangleιIso_hom_hom₁ {K L : CochainComplex.Plus C} (f : K ⟶ L) :
+    (mappingConeTriangleιIso f).hom.hom₁ =
+      eqToHom (congrArg ObjectProperty.FullSubcategory.obj (mappingConeTriangle_obj₁ f)) :=
+  (_root_.CochainComplex.plus C).ιMapTriangleMappingConeTriangleIso_hom_hom₁ f (plus_mappingCone f)
+
+/-- Second forward component of `mappingConeTriangleιIso f`. -/
+@[simp]
+lemma mappingConeTriangleιIso_hom_hom₂ {K L : CochainComplex.Plus C} (f : K ⟶ L) :
+    (mappingConeTriangleιIso f).hom.hom₂ =
+      eqToHom (congrArg ObjectProperty.FullSubcategory.obj (mappingConeTriangle_obj₂ f)) :=
+  (_root_.CochainComplex.plus C).ιMapTriangleMappingConeTriangleIso_hom_hom₂ f (plus_mappingCone f)
+
+/-- Third forward component of `mappingConeTriangleιIso f`. -/
+@[simp]
+lemma mappingConeTriangleιIso_hom_hom₃ {K L : CochainComplex.Plus C} (f : K ⟶ L) :
+    (mappingConeTriangleιIso f).hom.hom₃ =
+      eqToHom ((congrArg ObjectProperty.FullSubcategory.obj (mappingConeTriangle_obj₃ f)).trans
+        (mappingCone_obj f)) :=
+  (_root_.CochainComplex.plus C).ιMapTriangleMappingConeTriangleIso_hom_hom₃ f (plus_mappingCone f)
+
+/-- First inverse component of `mappingConeTriangleιIso f`. -/
+@[simp]
+lemma mappingConeTriangleιIso_inv_hom₁ {K L : CochainComplex.Plus C} (f : K ⟶ L) :
+    (mappingConeTriangleιIso f).inv.hom₁ =
+      eqToHom (congrArg ObjectProperty.FullSubcategory.obj (mappingConeTriangle_obj₁ f)).symm :=
+  (_root_.CochainComplex.plus C).ιMapTriangleMappingConeTriangleIso_inv_hom₁ f (plus_mappingCone f)
+
+/-- Second inverse component of `mappingConeTriangleιIso f`. -/
+@[simp]
+lemma mappingConeTriangleιIso_inv_hom₂ {K L : CochainComplex.Plus C} (f : K ⟶ L) :
+    (mappingConeTriangleιIso f).inv.hom₂ =
+      eqToHom (congrArg ObjectProperty.FullSubcategory.obj (mappingConeTriangle_obj₂ f)).symm :=
+  (_root_.CochainComplex.plus C).ιMapTriangleMappingConeTriangleIso_inv_hom₂ f (plus_mappingCone f)
+
+/-- Third inverse component of `mappingConeTriangleιIso f`. -/
+@[simp]
+lemma mappingConeTriangleιIso_inv_hom₃ {K L : CochainComplex.Plus C} (f : K ⟶ L) :
+    (mappingConeTriangleιIso f).inv.hom₃ =
+      eqToHom ((congrArg ObjectProperty.FullSubcategory.obj (mappingConeTriangle_obj₃ f)).trans
+        (mappingCone_obj f)).symm :=
+  (_root_.CochainComplex.plus C).ιMapTriangleMappingConeTriangleIso_inv_hom₃ f (plus_mappingCone f)
 
 -- Because `mappingConeTriangle` and `mappingCone` are intentionally not `@[expose]`, public lemma
 -- statements cannot identify `(mappingConeTriangle f).objᵢ` or `(mappingCone f).obj`
@@ -85,8 +136,7 @@ lemma mappingConeTriangle_mor₁ {K L : CochainComplex.Plus C} (f : K ⟶ L) :
     (mappingConeTriangle f).mor₁ =
       eqToHom (mappingConeTriangle_obj₁ f) ≫ f ≫
         eqToHom (mappingConeTriangle_obj₂ f).symm :=
-  -- Definitional through `CochainComplex.mappingConeTriangle`, transported across `eqToHom`.
-  (conj_eqToHom_iff_heq _ _ _ (mappingConeTriangle_obj₂ f)).2 HEq.rfl
+  (_root_.CochainComplex.plus C).mappingConeTriangle_mor₁ f (plus_mappingCone f)
 
 /-- Second morphism of `mappingConeTriangle f` on underlying cochain complexes. -/
 @[simp]
@@ -95,37 +145,8 @@ lemma mappingConeTriangle_mor₂_hom {K L : CochainComplex.Plus C} (f : K ⟶ L)
       eqToHom (congrArg ObjectProperty.FullSubcategory.obj (mappingConeTriangle_obj₂ f)) ≫
         _root_.CochainComplex.mappingCone.inr f.hom ≫
         eqToHom ((congrArg ObjectProperty.FullSubcategory.obj (mappingConeTriangle_obj₃ f)).trans
-          (mappingCone_obj f)).symm := by
-  refine (conj_eqToHom_iff_heq _ _
-    (congrArg ObjectProperty.FullSubcategory.obj (mappingConeTriangle_obj₂ f))
-    ((congrArg ObjectProperty.FullSubcategory.obj (mappingConeTriangle_obj₃ f)).trans
-      (mappingCone_obj f))).2 ?_
-  -- Definitional through `CochainComplex.mappingConeTriangle` up to `eqToHom`.
-  have h : (mappingConeTriangle f).mor₂.hom ≍
-      _root_.CochainComplex.mappingCone.inr f.hom := HEq.rfl
-  exact h
-
-/-- Third morphism of `mappingConeTriangle f`. -/
-lemma mappingConeTriangle_mor₃ {K L : CochainComplex.Plus C} (f : K ⟶ L) :
-    (mappingConeTriangle f).mor₃ =
-      eqToHom (mappingConeTriangle_obj₃ f) ≫
-        (CochainComplex.Plus.fullyFaithfulι C).preimage
-          (eqToHom (mappingCone_obj f) ≫
-            (_root_.CochainComplex.mappingCone.triangle f.hom).mor₃ ≫
-            ((CochainComplex.Plus.ι C).commShiftIso (1 : ℤ)).inv.app K) ≫
-        eqToHom (congrArg (·⟦(1 : ℤ)⟧) (mappingConeTriangle_obj₁ f)).symm := by
-  refine (conj_eqToHom_iff_heq _ _ _
-    (congrArg (·⟦(1 : ℤ)⟧) (mappingConeTriangle_obj₁ f))).2 ?_
-  refine HEq.trans (b := (ObjectProperty.homMk
-    ((_root_.CochainComplex.mappingCone.triangle f.hom).mor₃ ≫
-      ((CochainComplex.Plus.ι C).commShiftIso (1 : ℤ)).inv.app K) :
-    mappingCone f ⟶ K⟦(1 : ℤ)⟧)) HEq.rfl (heq_of_eq ?_)
-  apply (CochainComplex.Plus.fullyFaithfulι C).map_injective
-  rw [(CochainComplex.Plus.fullyFaithfulι C).map_preimage]
-  exact (by rintro _ _ _ rfl _ _ h; cases h; simp :
-      ∀ {A B D : CochainComplex C ℤ} (h : A = B) (g : B ⟶ D) (g' : A ⟶ D),
-        g' ≍ g → g' = eqToHom h ≫ g)
-    (mappingCone_obj f) _ _ HEq.rfl
+          (mappingCone_obj f)).symm :=
+  (_root_.CochainComplex.plus C).mappingConeTriangle_mor₂_hom f (plus_mappingCone f)
 
 /-- Third morphism of `mappingConeTriangle f` on underlying cochain complexes. -/
 @[simp]
@@ -137,73 +158,38 @@ lemma mappingConeTriangle_mor₃_hom {K L : CochainComplex.Plus C} (f : K ⟶ L)
         ((CochainComplex.Plus.ι C).commShiftIso (1 : ℤ)).inv.app K ≫
         eqToHom
           (congrArg (fun X ↦ (X⟦(1 : ℤ)⟧).obj) (mappingConeTriangle_obj₁ f)).symm := by
+  have hcomm := (mappingConeTriangleιIso f).hom.comm₃
+  dsimp only [Functor.mapTriangle_obj, Triangle.mk_mor₃, ObjectProperty.ι_map] at hcomm
+  rw [mappingConeTriangleιIso_hom_hom₁, mappingConeTriangleιIso_hom_hom₃] at hcomm
+  have hnat := ((CochainComplex.Plus.ι C).commShiftIso (1 : ℤ)).hom.naturality
+    (eqToHom (mappingConeTriangle_obj₁ f))
+  dsimp only [Functor.comp_map, ObjectProperty.ι_map] at hnat
+  simp only [ObjectProperty.eqToHom_hom] at hnat
+  rw [Category.assoc, ← hnat] at hcomm
+  have hcomm' := congrArg (· ≫ ((CochainComplex.Plus.ι C).commShiftIso (1 : ℤ)).inv.app K ≫
+    eqToHom (congrArg (fun X ↦ (X⟦(1 : ℤ)⟧).obj) (mappingConeTriangle_obj₁ f)).symm) hcomm
+  simpa [Category.assoc, eqToHom_map] using hcomm'
+
+/-- Third morphism of `mappingConeTriangle f`. -/
+lemma mappingConeTriangle_mor₃ {K L : CochainComplex.Plus C} (f : K ⟶ L) :
+    (mappingConeTriangle f).mor₃ =
+      eqToHom (mappingConeTriangle_obj₃ f) ≫
+        (CochainComplex.Plus.fullyFaithfulι C).preimage
+          (eqToHom (mappingCone_obj f) ≫
+            (_root_.CochainComplex.mappingCone.triangle f.hom).mor₃ ≫
+            ((CochainComplex.Plus.ι C).commShiftIso (1 : ℤ)).inv.app K) ≫
+        eqToHom (congrArg (·⟦(1 : ℤ)⟧) (mappingConeTriangle_obj₁ f)).symm := by
+  apply (CochainComplex.Plus.ι C).map_injective
+  simp only [ObjectProperty.ι_map, ObjectProperty.FullSubcategory.comp_hom,
+    ObjectProperty.eqToHom_hom, mappingConeTriangle_mor₃_hom]
   have h := (CochainComplex.Plus.fullyFaithfulι C).map_preimage
     (X := mappingCone f) (Y := K⟦(1 : ℤ)⟧)
     (eqToHom (mappingCone_obj f) ≫
       (_root_.CochainComplex.mappingCone.triangle f.hom).mor₃ ≫
       ((CochainComplex.Plus.ι C).commShiftIso (1 : ℤ)).inv.app K)
   simp only [ObjectProperty.ι_map] at h
-  rw [mappingConeTriangle_mor₃]
-  simp only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.eqToHom_hom]
   rw [h]
   simp
-
-/-- Inclusion into `CochainComplex C ℤ` identifies `mappingConeTriangle f` with
-`CochainComplex.mappingCone.triangle f.hom`. -/
-def mappingConeTriangleιIso {K L : CochainComplex.Plus C} (f : K ⟶ L) :
-    (CochainComplex.Plus.ι C).mapTriangle.obj (mappingConeTriangle f) ≅
-      _root_.CochainComplex.mappingCone.triangle f.hom :=
-  _root_.CochainComplex.ιMapTriangleMappingConeTriangleIso f (plus_mappingCone f)
-
-@[simp]
-lemma mappingConeTriangleιIso_hom_hom₁ {K L : CochainComplex.Plus C} (f : K ⟶ L) :
-    (mappingConeTriangleιIso f).hom.hom₁ =
-      eqToHom (congrArg ObjectProperty.FullSubcategory.obj (mappingConeTriangle_obj₁ f)) := by
-  dsimp [mappingConeTriangleιIso]
-  rw [_root_.CochainComplex.ιMapTriangleMappingConeTriangleIso_hom_hom₁]
-  exact (eqToHom_refl _ _).symm
-
-@[simp]
-lemma mappingConeTriangleιIso_hom_hom₂ {K L : CochainComplex.Plus C} (f : K ⟶ L) :
-    (mappingConeTriangleιIso f).hom.hom₂ =
-      eqToHom (congrArg ObjectProperty.FullSubcategory.obj (mappingConeTriangle_obj₂ f)) := by
-  dsimp [mappingConeTriangleιIso]
-  rw [_root_.CochainComplex.ιMapTriangleMappingConeTriangleIso_hom_hom₂]
-  exact (eqToHom_refl _ _).symm
-
-@[simp]
-lemma mappingConeTriangleιIso_hom_hom₃ {K L : CochainComplex.Plus C} (f : K ⟶ L) :
-    (mappingConeTriangleιIso f).hom.hom₃ =
-      eqToHom ((congrArg ObjectProperty.FullSubcategory.obj (mappingConeTriangle_obj₃ f)).trans
-        (mappingCone_obj f)) := by
-  dsimp [mappingConeTriangleιIso]
-  rw [_root_.CochainComplex.ιMapTriangleMappingConeTriangleIso_hom_hom₃]
-  exact (eqToHom_refl _ _).symm
-
-@[simp]
-lemma mappingConeTriangleιIso_inv_hom₁ {K L : CochainComplex.Plus C} (f : K ⟶ L) :
-    (mappingConeTriangleιIso f).inv.hom₁ =
-      eqToHom (congrArg ObjectProperty.FullSubcategory.obj (mappingConeTriangle_obj₁ f)).symm := by
-  dsimp [mappingConeTriangleιIso]
-  rw [_root_.CochainComplex.ιMapTriangleMappingConeTriangleIso_inv_hom₁]
-  exact (eqToHom_refl _ _).symm
-
-@[simp]
-lemma mappingConeTriangleιIso_inv_hom₂ {K L : CochainComplex.Plus C} (f : K ⟶ L) :
-    (mappingConeTriangleιIso f).inv.hom₂ =
-      eqToHom (congrArg ObjectProperty.FullSubcategory.obj (mappingConeTriangle_obj₂ f)).symm := by
-  dsimp [mappingConeTriangleιIso]
-  rw [_root_.CochainComplex.ιMapTriangleMappingConeTriangleIso_inv_hom₂]
-  exact (eqToHom_refl _ _).symm
-
-@[simp]
-lemma mappingConeTriangleιIso_inv_hom₃ {K L : CochainComplex.Plus C} (f : K ⟶ L) :
-    (mappingConeTriangleιIso f).inv.hom₃ =
-      eqToHom ((congrArg ObjectProperty.FullSubcategory.obj (mappingConeTriangle_obj₃ f)).trans
-        (mappingCone_obj f)).symm := by
-  dsimp [mappingConeTriangleιIso]
-  rw [_root_.CochainComplex.ιMapTriangleMappingConeTriangleIso_inv_hom₃]
-  exact (eqToHom_refl _ _).symm
 
 end MappingCone
 

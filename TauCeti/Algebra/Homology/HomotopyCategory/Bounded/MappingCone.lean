@@ -44,51 +44,122 @@ noncomputable abbrev mappingCone : CochainComplex.Bounded C :=
 complexes. Its third morphism is induced by the cocycle `-mappingCone.fst φ`, as in Mathlib's
 `CochainComplex.mappingCone.triangle`, which is its image in all cochain complexes
 (`CochainComplex.Bounded.ιMapTriangleMappingConeTriangleIso`). -/
--- The morphisms are typed by the vertices, so the vertices must compute for consumers.
-@[expose, implicit_reducible, simps! obj₁ obj₂ obj₃ mor₁ mor₂ mor₃]
 noncomputable def mappingConeTriangle : Triangle (CochainComplex.Bounded C) :=
-  _root_.CochainComplex.mappingConeTriangle φ
+  (_root_.CochainComplex.bounded C).mappingConeTriangle φ
     (CochainComplex.bounded_mappingCone φ.hom K.property L.property)
+
+/-- First vertex of `CochainComplex.Bounded.mappingConeTriangle φ`. -/
+@[simp]
+lemma mappingConeTriangle_obj₁ : (mappingConeTriangle φ).obj₁ = K :=
+  (_root_.CochainComplex.bounded C).mappingConeTriangle_obj₁ φ _
+
+/-- Second vertex of `CochainComplex.Bounded.mappingConeTriangle φ`. -/
+@[simp]
+lemma mappingConeTriangle_obj₂ : (mappingConeTriangle φ).obj₂ = L :=
+  (_root_.CochainComplex.bounded C).mappingConeTriangle_obj₂ φ _
+
+/-- Third vertex of `CochainComplex.Bounded.mappingConeTriangle φ`. -/
+@[simp]
+lemma mappingConeTriangle_obj₃ : (mappingConeTriangle φ).obj₃ = mappingCone φ :=
+  (_root_.CochainComplex.bounded C).mappingConeTriangle_obj₃ φ _
+
+/-- First morphism of `CochainComplex.Bounded.mappingConeTriangle φ`. -/
+@[simp]
+lemma mappingConeTriangle_mor₁ :
+    (mappingConeTriangle φ).mor₁ =
+      eqToHom (mappingConeTriangle_obj₁ φ) ≫ φ ≫
+        eqToHom (mappingConeTriangle_obj₂ φ).symm :=
+  (_root_.CochainComplex.bounded C).mappingConeTriangle_mor₁ φ _
+
+/-- Second morphism of `CochainComplex.Bounded.mappingConeTriangle φ`. -/
+@[simp]
+lemma mappingConeTriangle_mor₂ :
+    (mappingConeTriangle φ).mor₂ =
+      eqToHom (mappingConeTriangle_obj₂ φ) ≫
+        (ObjectProperty.homMk (_root_.CochainComplex.mappingCone.inr φ.hom) :
+          L ⟶ mappingCone φ) ≫
+        eqToHom (mappingConeTriangle_obj₃ φ).symm :=
+  (_root_.CochainComplex.bounded C).mappingConeTriangle_mor₂ φ _
+
+/-- Second morphism of `CochainComplex.Bounded.mappingConeTriangle φ` on underlying complexes. -/
+lemma mappingConeTriangle_mor₂_hom :
+    (mappingConeTriangle φ).mor₂.hom =
+      eqToHom (congrArg ObjectProperty.FullSubcategory.obj (mappingConeTriangle_obj₂ φ)) ≫
+        _root_.CochainComplex.mappingCone.inr φ.hom ≫
+        eqToHom (congrArg ObjectProperty.FullSubcategory.obj
+          (mappingConeTriangle_obj₃ φ)).symm :=
+  (_root_.CochainComplex.bounded C).mappingConeTriangle_mor₂_hom φ _
+
+/-- Third morphism of `CochainComplex.Bounded.mappingConeTriangle φ`. -/
+lemma mappingConeTriangle_mor₃ :
+    (mappingConeTriangle φ).mor₃ =
+      eqToHom (mappingConeTriangle_obj₃ φ) ≫
+        (fullyFaithfulι C).preimage
+          ((_root_.CochainComplex.mappingCone.triangle φ.hom).mor₃ ≫
+            ((ι C).commShiftIso (1 : ℤ)).inv.app K) ≫
+        eqToHom (congrArg (·⟦(1 : ℤ)⟧) (mappingConeTriangle_obj₁ φ)).symm :=
+  (_root_.CochainComplex.bounded C).mappingConeTriangle_mor₃ φ _
+
+/-- Third morphism of `CochainComplex.Bounded.mappingConeTriangle φ` on underlying complexes. -/
+@[simp]
+lemma mappingConeTriangle_mor₃_hom :
+    (mappingConeTriangle φ).mor₃.hom =
+      eqToHom (congrArg ObjectProperty.FullSubcategory.obj (mappingConeTriangle_obj₃ φ)) ≫
+        (_root_.CochainComplex.mappingCone.triangle φ.hom).mor₃ ≫
+        ((ι C).commShiftIso (1 : ℤ)).inv.app K ≫
+        eqToHom (congrArg (fun X ↦ (X⟦(1 : ℤ)⟧).obj)
+          (mappingConeTriangle_obj₁ φ)).symm :=
+  (_root_.CochainComplex.bounded C).mappingConeTriangle_mor₃_hom φ _
 
 /-- The mapping-cone triangle of a morphism of bounded complexes is Mathlib's mapping-cone
 triangle of the underlying morphism of cochain complexes. -/
 noncomputable def ιMapTriangleMappingConeTriangleIso :
     (ι C).mapTriangle.obj (mappingConeTriangle φ) ≅
       CochainComplex.mappingCone.triangle φ.hom :=
-  _root_.CochainComplex.ιMapTriangleMappingConeTriangleIso φ
+  (_root_.CochainComplex.bounded C).ιMapTriangleMappingConeTriangleIso φ
     (CochainComplex.bounded_mappingCone φ.hom K.property L.property)
 
+/-- First forward component of `ιMapTriangleMappingConeTriangleIso φ`. -/
 @[simp]
 lemma ιMapTriangleMappingConeTriangleIso_hom_hom₁ :
-    (ιMapTriangleMappingConeTriangleIso φ).hom.hom₁ = 𝟙 K.obj := by
-  simp [ιMapTriangleMappingConeTriangleIso]
+    (ιMapTriangleMappingConeTriangleIso φ).hom.hom₁ =
+      eqToHom (congrArg ObjectProperty.FullSubcategory.obj (mappingConeTriangle_obj₁ φ)) :=
+  (_root_.CochainComplex.bounded C).ιMapTriangleMappingConeTriangleIso_hom_hom₁ φ _
 
+/-- Second forward component of `ιMapTriangleMappingConeTriangleIso φ`. -/
 @[simp]
 lemma ιMapTriangleMappingConeTriangleIso_hom_hom₂ :
-    (ιMapTriangleMappingConeTriangleIso φ).hom.hom₂ = 𝟙 L.obj := by
-  simp [ιMapTriangleMappingConeTriangleIso]
+    (ιMapTriangleMappingConeTriangleIso φ).hom.hom₂ =
+      eqToHom (congrArg ObjectProperty.FullSubcategory.obj (mappingConeTriangle_obj₂ φ)) :=
+  (_root_.CochainComplex.bounded C).ιMapTriangleMappingConeTriangleIso_hom_hom₂ φ _
 
+/-- Third forward component of `ιMapTriangleMappingConeTriangleIso φ`. -/
 @[simp]
 lemma ιMapTriangleMappingConeTriangleIso_hom_hom₃ :
     (ιMapTriangleMappingConeTriangleIso φ).hom.hom₃ =
-      𝟙 (CochainComplex.mappingCone φ.hom) := by
-  simp [ιMapTriangleMappingConeTriangleIso]
+      eqToHom (congrArg ObjectProperty.FullSubcategory.obj (mappingConeTriangle_obj₃ φ)) :=
+  (_root_.CochainComplex.bounded C).ιMapTriangleMappingConeTriangleIso_hom_hom₃ φ _
 
+/-- First inverse component of `ιMapTriangleMappingConeTriangleIso φ`. -/
 @[simp]
 lemma ιMapTriangleMappingConeTriangleIso_inv_hom₁ :
-    (ιMapTriangleMappingConeTriangleIso φ).inv.hom₁ = 𝟙 K.obj := by
-  simp [ιMapTriangleMappingConeTriangleIso]
+    (ιMapTriangleMappingConeTriangleIso φ).inv.hom₁ =
+      eqToHom (congrArg ObjectProperty.FullSubcategory.obj (mappingConeTriangle_obj₁ φ)).symm :=
+  (_root_.CochainComplex.bounded C).ιMapTriangleMappingConeTriangleIso_inv_hom₁ φ _
 
+/-- Second inverse component of `ιMapTriangleMappingConeTriangleIso φ`. -/
 @[simp]
 lemma ιMapTriangleMappingConeTriangleIso_inv_hom₂ :
-    (ιMapTriangleMappingConeTriangleIso φ).inv.hom₂ = 𝟙 L.obj := by
-  simp [ιMapTriangleMappingConeTriangleIso]
+    (ιMapTriangleMappingConeTriangleIso φ).inv.hom₂ =
+      eqToHom (congrArg ObjectProperty.FullSubcategory.obj (mappingConeTriangle_obj₂ φ)).symm :=
+  (_root_.CochainComplex.bounded C).ιMapTriangleMappingConeTriangleIso_inv_hom₂ φ _
 
+/-- Third inverse component of `ιMapTriangleMappingConeTriangleIso φ`. -/
 @[simp]
 lemma ιMapTriangleMappingConeTriangleIso_inv_hom₃ :
     (ιMapTriangleMappingConeTriangleIso φ).inv.hom₃ =
-      𝟙 (CochainComplex.mappingCone φ.hom) := by
-  simp [ιMapTriangleMappingConeTriangleIso]
+      eqToHom (congrArg ObjectProperty.FullSubcategory.obj (mappingConeTriangle_obj₃ φ)).symm :=
+  (_root_.CochainComplex.bounded C).ιMapTriangleMappingConeTriangleIso_inv_hom₃ φ _
 
 end CochainComplex.Bounded
 
@@ -126,7 +197,12 @@ theorem mem_distTriang_iff (T : Triangle (HomotopyCategory.Bounded C)) :
   obtain ⟨φ, hφ⟩ := (quotient C).map_surjective (e₁.hom ≫ T.mor₁ ≫ e₂.inv)
   obtain ⟨e, -, -⟩ := exists_iso_of_arrow_iso _ _ hT
     (quotient_mapTriangle_mappingConeTriangle_mem_distTriang φ)
-    (Arrow.isoMk e₁.symm e₂.symm (by simp [mappingConeTriangle, hφ]))
+    (Arrow.isoMk
+      (e₁.symm ≪≫ (quotient C).mapIso
+        (eqToIso (CochainComplex.Bounded.mappingConeTriangle_obj₁ φ)).symm)
+      (e₂.symm ≪≫ (quotient C).mapIso
+        (eqToIso (CochainComplex.Bounded.mappingConeTriangle_obj₂ φ)).symm)
+      (by simp [hφ]))
   exact ⟨_, _, φ, ⟨e⟩⟩
 
 /-- A functor out of the bounded homotopy category which commutes with the shift is a triangle

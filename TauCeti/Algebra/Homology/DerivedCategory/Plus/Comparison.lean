@@ -38,8 +38,8 @@ This file proves two comparison theorems for Mathlib's bounded-below right deriv
   `DerivedCategory.Plus.singleFunctor C 0 ⋙ F.rightDerivedFunctorPlus ⋙
     DerivedCategory.Plus.homologyFunctor D n`
   is naturally isomorphic to `F.rightDerived n` for every `n : ℕ`
-  (`CategoryTheory.Functor.singleFunctorZeroCompRightDerivedFunctorPlusCompHomologyIso`),
-  compatibly with any injective resolution.
+  (`CategoryTheory.Functor.rightDerivedFunctorPlusHomologyIso`),
+  compatibly with any injective resolution and `F.toRightDerivedZero`.
 
 ## References
 
@@ -111,22 +111,40 @@ private instance : NatTrans.CommShift (rightDerivedCompUnit₁ F₁ V) ℤ := by
   dsimp [rightDerivedCompUnit₁]
   infer_instance
 
-omit [HasDerivedCategory C₁] [EnoughInjectives C₁] in
-private lemma localizerMorphism_derives_comp :
-    (CochainComplex.Plus.localizerMorphism C₁).Derives
-      (F₁.mapCochainComplexPlus ⋙ V.mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q) :=
-  (MorphismProperty.IsInvertedBy.iff_of_iso _
-    (Functor.isoWhiskerLeft (CochainComplex.Plus.localizerMorphism C₁).functor
-      (Functor.isoWhiskerLeft F₁.mapCochainComplexPlus V.mapDerivedCategoryPlusFactors))).1
-    ((CochainComplex.Plus.localizerMorphism_derives_mapCochainComplexPlus F₁).comp
-      V.mapDerivedCategoryPlus)
-
 private lemma isRightDerivedFunctor_comp₁ :
     (F₁.rightDerivedFunctorPlus ⋙ V.mapDerivedCategoryPlus).IsRightDerivedFunctor
-      (rightDerivedCompUnit₁ F₁ V) (CochainComplex.Plus.quasiIso C₁) :=
-  (localizerMorphism_derives_comp F₁ V).isRightDerivedFunctor_of_isIso _ fun I ↦ by
-    dsimp [rightDerivedCompUnit₁]
-    infer_instance
+      (rightDerivedCompUnit₁ F₁ V) (CochainComplex.Plus.quasiIso C₁) := by
+  have :
+      (F₁.rightDerivedFunctorPlus ⋙ V.mapDerivedCategoryPlus).IsRightDerivedFunctor
+        (Functor.whiskerRight F₁.rightDerivedFunctorPlusUnit V.mapDerivedCategoryPlus ≫
+          (Functor.associator DerivedCategory.Plus.Q F₁.rightDerivedFunctorPlus
+            V.mapDerivedCategoryPlus).hom)
+        (CochainComplex.Plus.quasiIso C₁) :=
+    (CochainComplex.Plus.localizerMorphism_derives_mapCochainComplexPlus
+      F₁).isRightDerivedFunctor_comp F₁.rightDerivedFunctorPlusUnit V.mapDerivedCategoryPlus
+  have :
+      (F₁.rightDerivedFunctorPlus ⋙ V.mapDerivedCategoryPlus).IsLeftKanExtension
+        (Functor.whiskerRight F₁.rightDerivedFunctorPlusUnit V.mapDerivedCategoryPlus ≫
+          (Functor.associator DerivedCategory.Plus.Q F₁.rightDerivedFunctorPlus
+            V.mapDerivedCategoryPlus).hom) := by
+    rwa [← Functor.isRightDerivedFunctor_iff_isLeftKanExtension _ _
+      (CochainComplex.Plus.quasiIso C₁)]
+  let e :
+      (F₁.mapCochainComplexPlus ⋙ V.mapCochainComplexPlus) ⋙ DerivedCategory.Plus.Q ≅
+        (F₁.mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q) ⋙ V.mapDerivedCategoryPlus :=
+    Functor.associator _ _ _ ≪≫
+      isoWhiskerLeft F₁.mapCochainComplexPlus V.mapDerivedCategoryPlusFactors.symm ≪≫
+      (Functor.associator _ _ _).symm
+  have hunit :
+      rightDerivedCompUnit₁ F₁ V =
+        e.hom ≫
+          (Functor.whiskerRight F₁.rightDerivedFunctorPlusUnit V.mapDerivedCategoryPlus ≫
+            (Functor.associator DerivedCategory.Plus.Q F₁.rightDerivedFunctorPlus
+              V.mapDerivedCategoryPlus).hom) := by
+    dsimp [rightDerivedCompUnit₁, e]
+    simp only [Category.assoc]
+  rw [Functor.isRightDerivedFunctor_iff_isLeftKanExtension, hunit]
+  infer_instance
 
 private def rightDerivedCompIso :
     U.mapCochainComplexPlus ⋙ F₂.mapCochainComplexPlus ≅
@@ -373,7 +391,7 @@ private lemma degreeZeroComponent_hom_naturality (n : ℕ) {X Y : C} (f : X ⟶ 
 `DerivedCategory.Plus.singleFunctor C 0 ⋙ F.rightDerivedFunctorPlus ⋙
   DerivedCategory.Plus.homologyFunctor D n`
 is naturally isomorphic to `F.rightDerived n`. -/
-def singleFunctorZeroCompRightDerivedFunctorPlusCompHomologyIso (n : ℕ) :
+def rightDerivedFunctorPlusHomologyIso (n : ℕ) :
     DerivedCategory.Plus.singleFunctor C 0 ⋙ F.rightDerivedFunctorPlus ⋙
         DerivedCategory.Plus.homologyFunctor D (n : ℤ) ≅
       F.rightDerived n :=
@@ -382,14 +400,13 @@ def singleFunctorZeroCompRightDerivedFunctorPlusCompHomologyIso (n : ℕ) :
     (fun f ↦ degreeZeroComponent_hom_naturality F n f
       (injectiveResolution _) (injectiveResolution _))
 
-/-- On any object `X : C`, `singleFunctorZeroCompRightDerivedFunctorPlusCompHomologyIso` is
-computed by any injective resolution `I : InjectiveResolution X`, compatibly with
-`I.isoRightDerivedObj F n`, `F.rightDerivedFunctorPlusHomologyObjIsoOfResolution`, and
-`I.cochainComplexPlusHomologyIso`. -/
+/-- On any object `X : C`, `rightDerivedFunctorPlusHomologyIso` is computed by any injective
+resolution `I : InjectiveResolution X`, compatibly with `I.isoRightDerivedObj F n`,
+`F.rightDerivedFunctorPlusHomologyObjIsoOfResolution`, and `I.cochainComplexPlusHomologyIso`. -/
 @[reassoc]
-lemma singleFunctorZeroCompRightDerivedFunctorPlusCompHomologyIso_hom_app_comp_isoRightDerivedObj
+lemma rightDerivedFunctorPlusHomologyIso_hom_app_comp_isoRightDerivedObj
     (n : ℕ) (X : C) (I : InjectiveResolution X) :
-    (F.singleFunctorZeroCompRightDerivedFunctorPlusCompHomologyIso n).hom.app X ≫
+    (F.rightDerivedFunctorPlusHomologyIso n).hom.app X ≫
         (I.isoRightDerivedObj F n).hom =
       (DerivedCategory.Plus.homologyFunctor D (n : ℤ)).map
           (F.rightDerivedFunctorPlus.map
@@ -398,10 +415,137 @@ lemma singleFunctorZeroCompRightDerivedFunctorPlusCompHomologyIso_hom_app_comp_i
         (I.cochainComplexPlusHomologyIso F n).hom := by
   have h := degreeZeroComponent_hom_naturality F n (𝟙 X) (injectiveResolution X) I
   simp only [Functor.map_id, Category.id_comp, Category.comp_id] at h
-  dsimp only [singleFunctorZeroCompRightDerivedFunctorPlusCompHomologyIso,
-    NatIso.ofComponents_hom_app]
+  dsimp only [rightDerivedFunctorPlusHomologyIso, NatIso.ofComponents_hom_app]
   rw [← h, degreeZeroComponent_hom]
   simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
+
+/-- In degree `0`, the cohomology map induced by `F.rightDerivedFunctorPlusUnit` on `X[0]`
+followed by `F.rightDerivedFunctorPlusHomologyIso 0` identifies with `F.toRightDerivedZero`
+under the canonical single-complex identifications. -/
+@[reassoc]
+lemma homologyFunctor_map_rightDerivedFunctorPlusUnit_comp_homologyIso_hom_app (X : C) :
+    (DerivedCategory.Plus.homologyFunctor D (0 : ℤ)).map
+        (F.rightDerivedFunctorPlusUnit.app
+          ((TauCeti.CochainComplex.Plus.singleFunctor C 0).obj X)) ≫
+      (DerivedCategory.Plus.homologyFunctor D (0 : ℤ)).map
+        (F.rightDerivedFunctorPlus.map
+          ((TauCeti.DerivedCategory.Plus.singleFunctorIsoCompQ C 0).inv.app X)) ≫
+      (F.rightDerivedFunctorPlusHomologyIso 0).hom.app X =
+    (TauCeti.DerivedCategory.Plus.homologyFunctorFactors D (0 : ℤ)).hom.app
+        (F.mapCochainComplexPlus.obj
+          ((TauCeti.CochainComplex.Plus.singleFunctor C 0).obj X)) ≫
+      HomologicalComplex.homologyMap
+        (F.mapCochainComplexPlusCompι.hom.app
+          ((TauCeti.CochainComplex.Plus.singleFunctor C 0).obj X) ≫
+          (F.mapHomologicalComplex (.up ℤ)).map
+            ((TauCeti.CochainComplex.Plus.singleFunctorCompιIso C 0).hom.app X) ≫
+          (HomologicalComplex.singleMapHomologicalComplex F (.up ℤ) 0).hom.app X) (0 : ℤ) ≫
+      (HomologicalComplex.singleObjHomologySelfIso (.up ℤ) 0 (F.obj X)).hom ≫
+      F.toRightDerivedZero.app X := by
+  let I := injectiveResolution X
+  rw [← cancel_mono (I.isoRightDerivedObj F 0).hom, Category.assoc, Category.assoc,
+    F.rightDerivedFunctorPlusHomologyIso_hom_app_comp_isoRightDerivedObj 0 X I,
+    I.toRightDerivedZero_eq F]
+  have hunit :
+      F.rightDerivedFunctorPlusUnit.app
+          ((TauCeti.CochainComplex.Plus.singleFunctor C 0).obj X) ≫
+        F.rightDerivedFunctorPlus.map
+          ((TauCeti.DerivedCategory.Plus.singleFunctorIsoCompQ C 0).inv.app X) ≫
+        F.rightDerivedFunctorPlus.map
+          ((TauCeti.DerivedCategory.Plus.singleFunctorIsoCompQ C 0).hom.app X) ≫
+        (F.rightDerivedFunctorPlusObjIsoOfResolution I.ιPlus).hom =
+      DerivedCategory.Plus.Q.map (F.mapCochainComplexPlus.map I.ιPlus) := by
+    rw [← Functor.map_comp_assoc, Iso.inv_hom_id_app]
+    dsimp only [Functor.comp_obj]
+    rw [F.rightDerivedFunctorPlus.map_id, Category.id_comp]
+    have hnat := F.rightDerivedFunctorPlusUnit.naturality I.ιPlus
+    dsimp only [Functor.comp_obj, Functor.comp_map] at hnat
+    rw [← cancel_mono (F.rightDerivedFunctorPlusUnit.app I.cochainComplexPlus),
+      Category.assoc, F.rightDerivedFunctorPlusObjIsoOfResolution_hom_comp_unit, hnat]
+  have hfac :=
+    (TauCeti.DerivedCategory.Plus.homologyFunctorFactors D (0 : ℤ)).hom.naturality
+      (F.mapCochainComplexPlus.map I.ιPlus)
+  dsimp only [Functor.comp_obj, Functor.comp_map, ObjectProperty.ι_map,
+    Functor.mapCochainComplexPlus_map_hom, HomologicalComplex.homologyFunctor_map] at hfac
+  have hlhs := reassoc_of% congrArg (DerivedCategory.Plus.homologyFunctor D (0 : ℤ)).map hunit
+  simp only [Functor.map_comp, Category.assoc] at hlhs
+  rw [F.rightDerivedFunctorPlusHomologyObjIsoOfResolution_hom]
+  simp only [Category.assoc, Int.natCast_zero]
+  rw [hlhs, reassoc_of% hfac]
+  simp only [Iso.inv_hom_id, Category.comp_id]
+  refine congrArg
+    ((TauCeti.DerivedCategory.Plus.homologyFunctorFactors D (0 : ℤ)).hom.app
+      (F.mapCochainComplexPlus.obj
+        ((TauCeti.CochainComplex.Plus.singleFunctor C 0).obj X)) ≫ ·) ?_
+  rw [I.cochainComplexPlusHomologyIso_hom, I.ιPlus_hom]
+  have hsingle := F.mapCochainComplexPlusCompι_hom_app
+    ((TauCeti.CochainComplex.Plus.singleFunctor C 0).obj X)
+  dsimp only [Functor.comp_obj, ObjectProperty.ι_obj, Functor.mapCochainComplexPlus_obj_obj]
+    at hsingle ⊢
+  rw [hsingle, Category.id_comp, TauCeti.CochainComplex.Plus.singleFunctorCompιIso_hom_app]
+  simp only [Functor.map_comp, HomologicalComplex.homologyMap_comp, Category.assoc,
+    Int.natCast_zero]
+  have heq :
+      HomologicalComplex.homologyMap
+          ((F.mapHomologicalComplex (.up ℤ)).map (eqToHom I.cochainComplexPlus_obj.symm))
+          (0 : ℤ) ≫
+        HomologicalComplex.homologyMap
+          ((F.mapHomologicalComplex (.up ℤ)).map (eqToHom I.cochainComplexPlus_obj))
+          (0 : ℤ) =
+        𝟙 _ := by
+    rw [← HomologicalComplex.homologyMap_comp, ← Functor.map_comp, eqToHom_trans,
+      eqToHom_refl, Functor.map_id, HomologicalComplex.homologyMap_id]
+  rw [reassoc_of% heq]
+  refine congrArg
+    (HomologicalComplex.homologyMap
+      ((F.mapHomologicalComplex (.up ℤ)).map
+        (eqToHom (TauCeti.CochainComplex.Plus.singleFunctor_obj_obj 0 X))) (0 : ℤ) ≫ ·) ?_
+  rw [← cancel_epi ((HomologicalComplex.singleObjHomologySelfIso (.up ℤ) 0 (F.obj X)).inv ≫
+    HomologicalComplex.homologyMap
+      ((HomologicalComplex.singleMapHomologicalComplex F (.up ℤ) 0).inv.app X) (0 : ℤ))]
+  have hrhs_cancel :
+      ((HomologicalComplex.singleObjHomologySelfIso (.up ℤ) 0 (F.obj X)).inv ≫
+          HomologicalComplex.homologyMap
+            ((HomologicalComplex.singleMapHomologicalComplex F (.up ℤ) 0).inv.app X)
+            (0 : ℤ)) ≫
+        HomologicalComplex.homologyMap
+          ((HomologicalComplex.singleMapHomologicalComplex F (.up ℤ) 0).hom.app X) (0 : ℤ) ≫
+        (HomologicalComplex.singleObjHomologySelfIso (.up ℤ) 0 (F.obj X)).hom ≫
+        I.toRightDerivedZero' F ≫ (CochainComplex.isoHomologyπ₀ _).hom =
+      I.toRightDerivedZero' F ≫ (CochainComplex.isoHomologyπ₀ _).hom := by
+    simp only [Category.assoc, ← HomologicalComplex.homologyMap_comp_assoc,
+      Iso.inv_hom_id_app, HomologicalComplex.homologyMap_id, Category.id_comp,
+      Iso.inv_hom_id_assoc]
+  rw [hrhs_cancel]
+  rw [← HomologicalComplex.singleObjCyclesSelfIso_inv_homologyπ]
+  simp only [Category.assoc]
+  rw [HomologicalComplex.homologyπ_naturality_assoc]
+  erw [HomologicalComplex.homologyπ_naturality_assoc,
+    HomologicalComplex.homologyπ_naturality_assoc,
+    HomologicalComplex.homologyπ_extendHomologyIso_hom]
+  rw [HomologicalComplex.isoHomologyπ_hom, ← Category.assoc, ← Category.assoc,
+    ← Category.assoc, ← Category.assoc]
+  refine congrArg
+    (· ≫ ((F.mapHomologicalComplex (.up ℕ)).obj I.cocomplex).homologyπ 0) ?_
+  rw [← cancel_mono (HomologicalComplex.iCycles _ _),
+    InjectiveResolution.toRightDerivedZero'_comp_iCycles]
+  simp only [Category.assoc]
+  erw [HomologicalComplex.extendCyclesIso_hom_iCycles,
+    HomologicalComplex.cyclesMap_i_assoc,
+    HomologicalComplex.cyclesMap_i_assoc,
+    HomologicalComplex.cyclesMap_i_assoc,
+    HomologicalComplex.singleObjCyclesSelfIso_inv_iCycles_assoc]
+  rw [Functor.mapHomologicalComplexExtendObjIso_hom_f,
+    Functor.mapHomologicalComplexExtendXIso_hom _ _
+      (by simp : ComplexShape.embeddingUpNat.f 0 = (0 : ℤ)),
+    Functor.mapHomologicalComplex_map_f,
+    HomologicalComplex.singleMapHomologicalComplex_inv_app_self,
+    I.ι'_f_zero]
+  dsimp only [InjectiveResolution.cochainComplexXIso]
+  simp only [Functor.map_comp, Category.assoc, Iso.inv_hom_id_assoc]
+  rw [← F.map_comp_assoc, Iso.inv_hom_id, Functor.map_id, Category.id_comp]
+  erw [Category.assoc, Iso.inv_hom_id, Category.comp_id,
+    ← F.map_comp, Iso.inv_hom_id, Functor.map_id, Category.comp_id]
 
 end DegreeZero
 

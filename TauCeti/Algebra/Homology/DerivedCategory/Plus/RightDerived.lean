@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Homology.DerivedCategory.RightDerivedFunctorPlus
 public import TauCeti.Algebra.Homology.CochainComplex.Plus.InjectiveResolution
 public import TauCeti.Algebra.Homology.DerivedCategory.Plus.Basic
 
+import TauCeti.Algebra.Homology.DerivedCategory.TStructure
+
 /-!
 # Bounded-below right derived functors from adapted resolutions
 
@@ -26,14 +28,17 @@ derived-unit invertibility theorem `CategoryTheory.Functor.isIso_rightDerivedFun
   `CochainComplex.Plus C` with `[IsIso (F.rightDerivedFunctorPlusUnit.app L)]`,
   `F.rightDerivedFunctorPlus.obj (Q.obj K) ≅ Q.obj (F(L))`
   (`CategoryTheory.Functor.rightDerivedFunctorPlusObjIsoOfResolution`), with naturality,
+  shift compatibility
+  (`CategoryTheory.Functor.rightDerivedFunctorPlusObjIsoOfResolution_hom_commShift`),
   cohomology computation
   (`CategoryTheory.Functor.rightDerivedFunctorPlusHomologyObjIsoOfResolution`), and a functorial
-  version (`CategoryTheory.Functor.rightDerivedFunctorPlusIsoOfResolution`).
+  version (`CategoryTheory.Functor.rightDerivedFunctorPlusIsoOfResolution`) with
+  `NatTrans.CommShift`.
 * **Left t-exactness and truncation:** `F.rightDerivedFunctorPlus` preserves
   `DerivedCategory.Plus.IsGE b` for every `b : ℤ`
   (`CategoryTheory.Functor.isGE_rightDerivedFunctorPlus_obj`), and applying
   `F.rightDerivedFunctorPlus` to `τ≤n X ⟶ X` induces an isomorphism on `Hᵐ` for `m ≤ n`
-  (`CategoryTheory.Functor.isIso_homology_rightDerivedFunctorPlus_map_truncLEι_app`).
+  (`CategoryTheory.Functor.isIso_homologyFunctor_map_rightDerivedFunctorPlus_map_truncLEι_app`).
 
 Exact-functor comparison and degree-zero recovery of classical right derived functors `RⁿF` are
 proved in `TauCeti/Algebra/Homology/DerivedCategory/Plus/Comparison.lean`.
@@ -62,6 +67,8 @@ namespace CategoryTheory.Functor
 
 section Resolution
 
+open scoped CochainComplex.Plus.modelCategoryQuillen
+
 variable {C : Type u₁} [Category.{v₁} C] [Abelian C] [HasDerivedCategory.{w₁} C]
   [EnoughInjectives C]
   {D : Type u₂} [Category.{v₂} D] [Abelian D] [HasDerivedCategory.{w₂} D]
@@ -71,9 +78,25 @@ variable {C : Type u₁} [Category.{v₁} C] [Abelian C] [HasDerivedCategory.{w�
 cochain complex of injective objects. -/
 instance isIso_rightDerivedFunctorPlusUnit_app_of_injective
     (K : CochainComplex.Plus C) [∀ n, Injective (K.obj.X n)] :
-    IsIso (F.rightDerivedFunctorPlusUnit.app K) :=
-  (NatTrans.isIso_app_iff_of_iso F.rightDerivedFunctorPlusUnit
-    (CochainComplex.Plus.liftInjectiveIso K inferInstance)).1 inferInstance
+    IsIso (F.rightDerivedFunctorPlusUnit.app K) := by
+  let K' : HomotopicalAlgebra.FibrantObject (CochainComplex.Plus C) :=
+    ⟨K, (CochainComplex.Plus.modelCategoryQuillen.isFibrant_iff K).2 inferInstance⟩
+  have : IsIso (F.rightDerivedFunctorPlusUnit.app (HomotopicalAlgebra.FibrantObject.ι.obj
+      (((CochainComplex.Plus.fibrantObjectEquivalence C).inverse ⋙
+        (CochainComplex.Plus.fibrantObjectEquivalence C).functor).obj K'))) :=
+    inferInstanceAs (IsIso (F.rightDerivedFunctorPlusUnit.app
+      ((InjectiveObject.ι C).mapCochainComplexPlus.obj
+        ((CochainComplex.Plus.fibrantObjectEquivalence C).inverse.obj K'))))
+  exact (NatTrans.isIso_app_iff_of_iso F.rightDerivedFunctorPlusUnit
+    (HomotopicalAlgebra.FibrantObject.ι.mapIso
+      ((CochainComplex.Plus.fibrantObjectEquivalence C).counitIso.app K'))).1 this
+
+/-- Shifting preserves invertibility of the derived unit `F.rightDerivedFunctorPlusUnit`. -/
+instance isIso_rightDerivedFunctorPlusUnit_app_shift
+    (L : CochainComplex.Plus C) (a : ℤ) [IsIso (F.rightDerivedFunctorPlusUnit.app L)] :
+    IsIso (F.rightDerivedFunctorPlusUnit.app (L⟦a⟧)) := by
+  rw [NatTrans.app_shift F.rightDerivedFunctorPlusUnit a L]
+  infer_instance
 
 /-- **Bounded-below right derived functors from acyclic resolutions.** Given a quasi-isomorphism
 `ι : K ⟶ L` in `CochainComplex.Plus C` such that `F.rightDerivedFunctorPlusUnit.app L` is an
@@ -132,6 +155,25 @@ lemma rightDerivedFunctorPlusObjIsoOfResolution_hom_naturality
     F.rightDerivedFunctorPlusObjIsoOfResolution_hom_comp ι φ, hφ,
     Functor.map_comp, Functor.map_comp,
     F.rightDerivedFunctorPlusObjIsoOfResolution_hom_comp_unit]
+
+/-- Shift compatibility square for `rightDerivedFunctorPlusObjIsoOfResolution`: shifting the
+resolution isomorphism intertwines the shift comparisons of `Q ⋙ RF⁺` and `F⁺ ⋙ Q` with the
+resolution isomorphism of the shifted morphism `ι⟦a⟧'`. -/
+@[reassoc]
+lemma rightDerivedFunctorPlusObjIsoOfResolution_hom_commShift
+    {K L : CochainComplex.Plus C} (ι : K ⟶ L) [QuasiIso ι.hom]
+    [IsIso (F.rightDerivedFunctorPlusUnit.app L)] (a : ℤ) :
+    ((DerivedCategory.Plus.Q ⋙ F.rightDerivedFunctorPlus).commShiftIso a).hom.app K ≫
+        ((F.rightDerivedFunctorPlusObjIsoOfResolution ι).hom)⟦a⟧' =
+      (F.rightDerivedFunctorPlusObjIsoOfResolution (ι⟦a⟧')).hom ≫
+        ((F.mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q).commShiftIso a).hom.app L := by
+  rw [← cancel_mono ((F.rightDerivedFunctorPlusUnit.app L)⟦a⟧'),
+    Category.assoc, Category.assoc, ← Functor.map_comp,
+    rightDerivedFunctorPlusObjIsoOfResolution_hom_comp_unit,
+    NatTrans.shift_app_comm F.rightDerivedFunctorPlusUnit a L, ← Category.assoc,
+    rightDerivedFunctorPlusObjIsoOfResolution_hom_comp_unit]
+  exact (Functor.commShiftIso_hom_naturality
+    (DerivedCategory.Plus.Q ⋙ F.rightDerivedFunctorPlus) ι a).symm
 
 /-- Cohomology of `RF⁺(Q(K))` computed by a resolution `ι : K ⟶ L` on which the derived unit is
 an isomorphism. -/
@@ -224,6 +266,38 @@ lemma rightDerivedFunctorPlusIsoOfResolution_inv_app
       (F.rightDerivedFunctorPlusObjIsoOfResolution (ι.app K)).inv :=
   (rfl)
 
+instance
+    (R : CochainComplex.Plus C ⥤ CochainComplex.Plus C)
+    (ι : 𝟭 (CochainComplex.Plus C) ⟶ R) [∀ K, QuasiIso (ι.app K).hom]
+    [∀ K, IsIso (F.rightDerivedFunctorPlusUnit.app (R.obj K))]
+    [R.CommShift ℤ] [NatTrans.CommShift ι ℤ] :
+    NatTrans.CommShift (F.rightDerivedFunctorPlusIsoOfResolution R ι).hom ℤ where
+  shift_comm a := by
+    apply NatTrans.ext
+    funext K
+    dsimp only [NatTrans.comp_app, Functor.whiskerRight_app, Functor.whiskerLeft_app,
+      Functor.id_obj]
+    rw [rightDerivedFunctorPlusIsoOfResolution_hom_app,
+      rightDerivedFunctorPlusIsoOfResolution_hom_app]
+    have hshift := F.rightDerivedFunctorPlusObjIsoOfResolution_hom_commShift (ι.app K) a
+    dsimp only [Functor.id_obj] at hshift
+    rw [hshift]
+    have hnat :
+        DerivedCategory.Plus.Q.map (F.mapCochainComplexPlus.map ((R.commShiftIso a).hom.app K)) ≫
+          ((F.mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q).commShiftIso a).hom.app (R.obj K) =
+          ((R ⋙ F.mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q).commShiftIso a).hom.app
+            K := by
+      simp [Functor.commShiftIso_comp_hom_app]
+    have hcomp := F.rightDerivedFunctorPlusObjIsoOfResolution_hom_naturality
+      (ι.app (K⟦a⟧)) ((ι.app K)⟦a⟧') (𝟙 (K⟦a⟧)) ((R.commShiftIso a).hom.app K) (by
+        have h := NatTrans.shift_app_comm ι a K
+        simp only [Functor.id_obj, Functor.commShiftIso_id_hom_app] at h
+        exact congrArg DerivedCategory.Plus.Q.map h.symm)
+    dsimp only [Functor.id_obj] at hcomp
+    rw [DerivedCategory.Plus.Q.map_id, F.rightDerivedFunctorPlus.map_id,
+      Category.id_comp] at hcomp
+    rw [hcomp, Category.assoc, hnat]
+
 /-- `F.rightDerivedFunctorPlus` is left t-exact: if `X` is cohomologically concentrated in degrees
 `≥ b`, then so is `F.rightDerivedFunctorPlus.obj X`. -/
 instance isGE_rightDerivedFunctorPlus_obj (X : DerivedCategory.Plus C) (b : ℤ) [X.IsGE b] :
@@ -249,38 +323,43 @@ instance isGE_rightDerivedFunctorPlus_obj (X : DerivedCategory.Plus C) (b : ℤ)
 
 /-- For every `m ≤ n`, applying `F.rightDerivedFunctorPlus` to the truncation map `τ≤n X ⟶ X`
 induces an isomorphism on cohomology in degree `m`. -/
-theorem isIso_homology_rightDerivedFunctorPlus_map_truncLEι_app
+theorem isIso_homologyFunctor_map_rightDerivedFunctorPlus_map_truncLEι_app
     (X : DerivedCategory.Plus C) (n m : ℤ) (hm : m ≤ n) :
     IsIso ((DerivedCategory.Plus.homologyFunctor D m).map
       (F.rightDerivedFunctorPlus.map
         ((DerivedCategory.Plus.TStructure.t.truncLEι n).app X))) := by
-  let T := F.rightDerivedFunctorPlus.mapTriangle.obj
-    ((DerivedCategory.Plus.TStructure.t.triangleLEGT n).obj X)
-  have hT := F.rightDerivedFunctorPlus.map_distinguished _
-    (DerivedCategory.Plus.TStructure.t.triangleLEGT_distinguished n X)
-  have hobj₃ : T.obj₃ = F.rightDerivedFunctorPlus.obj
-      ((DerivedCategory.Plus.TStructure.t.truncGT n).obj X) := by
-    simp only [T, Functor.mapTriangle_obj, Pretriangulated.Triangle.mk_obj₃,
-      CategoryTheory.Triangulated.TStructure.triangleLEGT_obj_obj₃]
-  have hmor₁ : T.mor₁ = F.rightDerivedFunctorPlus.map
-      ((DerivedCategory.Plus.TStructure.t.truncLEι n).app X) := by
-    simp only [T, Functor.mapTriangle_obj, Pretriangulated.Triangle.mk_mor₁,
-      CategoryTheory.Triangulated.TStructure.triangleLEGT_obj_mor₁]
-  have : T.obj₃.IsGE (n + 1) := by
-    rw [hobj₃]
-    exact F.isGE_rightDerivedFunctorPlus_obj _ (n + 1)
-  have hZero_m : IsZero ((DerivedCategory.Plus.homologyFunctor D m).obj T.obj₃) :=
-    DerivedCategory.Plus.isZero_homology_of_isGE _ (n + 1) m (by lia)
-  have hZero_m1 : IsZero ((DerivedCategory.Plus.homologyFunctor D (m - 1)).obj T.obj₃) :=
-    DerivedCategory.Plus.isZero_homology_of_isGE _ (n + 1) (m - 1) (by lia)
-  have : Epi ((DerivedCategory.Plus.homologyFunctor D m).map T.mor₁) :=
-    ((DerivedCategory.Plus.homologyFunctor D 0).homologySequence_epi_shift_map_mor₁_iff
-      T hT m).2 (hZero_m.eq_of_tgt _ _)
-  have : Mono ((DerivedCategory.Plus.homologyFunctor D m).map T.mor₁) :=
-    ((DerivedCategory.Plus.homologyFunctor D 0).homologySequence_mono_shift_map_mor₁_iff
-      T hT (m - 1) m (by lia)).2 (hZero_m1.eq_of_src _ _)
-  rw [← hmor₁]
-  exact isIso_of_mono_of_epi _
+  let T := DerivedCategory.Plus.ι.mapTriangle.obj
+    (F.rightDerivedFunctorPlus.mapTriangle.obj
+      ((DerivedCategory.Plus.TStructure.t.triangleLEGT n).obj X))
+  have hT := DerivedCategory.Plus.ι.map_distinguished _
+    (F.rightDerivedFunctorPlus.map_distinguished _
+      (DerivedCategory.Plus.TStructure.t.triangleLEGT_distinguished n X))
+  have h₃ : DerivedCategory.TStructure.t.IsGE T.obj₃ (n + 1) := by
+    change DerivedCategory.IsGE (DerivedCategory.Plus.ι.obj
+      (F.rightDerivedFunctorPlus.obj ((DerivedCategory.Plus.TStructure.t.truncGT n).obj X)))
+      (n + 1)
+    infer_instance
+  have : IsIso ((DerivedCategory.TStructure.t.truncLT (n + 1)).map T.mor₁) :=
+    DerivedCategory.TStructure.t.isIso₁_truncLT_map_of_isGE T hT (n + 1) h₃
+  have hnat := congrArg (DerivedCategory.homologyFunctor D m).map
+    ((DerivedCategory.TStructure.t.truncLTι (n + 1)).naturality T.mor₁)
+  simp only [Functor.map_comp, Functor.id_map] at hnat
+  have : IsIso ((DerivedCategory.homologyFunctor D m).map
+      ((DerivedCategory.TStructure.t.truncLTι (n + 1)).app T.obj₁)) :=
+    DerivedCategory.isIso_homologyFunctor_map_truncLTι_app T.obj₁ (by lia)
+  have : IsIso ((DerivedCategory.homologyFunctor D m).map
+      ((DerivedCategory.TStructure.t.truncLTι (n + 1)).app T.obj₂)) :=
+    DerivedCategory.isIso_homologyFunctor_map_truncLTι_app T.obj₂ (by lia)
+  have : IsIso ((DerivedCategory.homologyFunctor D m).map
+      ((DerivedCategory.TStructure.t.truncLTι (n + 1)).app T.obj₁) ≫
+      (DerivedCategory.homologyFunctor D m).map T.mor₁) := by
+    rw [← hnat]
+    infer_instance
+  have hiso : IsIso ((DerivedCategory.homologyFunctor D m).map T.mor₁) :=
+    IsIso.of_isIso_comp_left
+      ((DerivedCategory.homologyFunctor D m).map
+        ((DerivedCategory.TStructure.t.truncLTι (n + 1)).app T.obj₁)) _
+  exact hiso
 
 end Resolution
 
