@@ -210,6 +210,12 @@ theorem map_map (φ' : A' →⋆ₙₐ[ℂ] A'') (ψ' : B' →⋆ₙₐ[ℂ] B''
     map φ' ψ' (map φ ψ u) = map (φ'.comp φ) (ψ'.comp ψ) u := by
   rw [map_comp, NonUnitalStarAlgHom.comp_apply]
 
+/-- `map φ id` and `map id ψ` commute. -/
+theorem map_id_map_comm (φ : A →⋆ₙₐ[ℂ] A') (ψ : B →⋆ₙₐ[ℂ] B') (u : MinTensorProduct A B) :
+    map φ (NonUnitalStarAlgHom.id ℂ B') (map (NonUnitalStarAlgHom.id ℂ A) ψ u) =
+      map (NonUnitalStarAlgHom.id ℂ A') ψ (map φ (NonUnitalStarAlgHom.id ℂ B) u) := by
+  simp only [map_map, NonUnitalStarAlgHom.id_comp, NonUnitalStarAlgHom.comp_id]
+
 /-- Star isomorphisms `e : A ≃ A'` and `f : B ≃ B'` induce a star isomorphism
 `A ⊗min B ≃ A' ⊗min B'`, sending `a ⊗ b` to `e a ⊗ f b`. -/
 def congr (e : A ≃⋆ₐ[ℂ] A') (f : B ≃⋆ₐ[ℂ] B') :
