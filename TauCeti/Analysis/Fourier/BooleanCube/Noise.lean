@@ -234,8 +234,8 @@ theorem expect_mul_noise_comm (ρ : ℝ) (f g : (ι → ZMod 2) → ℝ) :
     𝔼 x, g x * noise ρ f x = 𝔼 x, f x * noise ρ g x := by
   -- The matrix of the kernel is symmetric.
   have hM : (Matrix.of (noiseKernel (ι := ι) ρ))ᵀ = Matrix.of (noiseKernel ρ) := by
-    rw [Matrix.transpose_of]
-    exact congrArg Matrix.of (funext₂ fun x y ↦ noiseKernel_comm ρ y x)
+    ext x y
+    rw [Matrix.transpose_apply, Matrix.of_apply, Matrix.of_apply, noiseKernel_comm]
   have h := Matrix.dotProduct_transpose_mulVec (Matrix.of (noiseKernel ρ)) g f
   rw [hM] at h
   simp only [Fintype.expect_eq_sum_div_card, noise_eq_mulVec]
@@ -258,9 +258,9 @@ theorem cubeNorm_noise_le_of_abs_le_one {ρ p : ℝ} (hρ : |ρ| ≤ 1) (hp : 1 
           rpow_arith_mean_le_arith_mean_rpow _ _ _ (fun y _ ↦ noiseKernel_nonneg hρ x y)
             (sum_noiseKernel ρ x) (fun y _ ↦ abs_nonneg _) hp
   -- The matrix of the kernel is doubly stochastic, so it preserves the sum of `|f| ^ p`.
-  have hM : Matrix.of (noiseKernel (ι := ι) ρ) ∈ doublyStochastic ℝ (ι → ZMod 2) :=
-    mem_doublyStochastic_iff_sum.2
-      ⟨noiseKernel_nonneg hρ, sum_noiseKernel ρ, sum_noiseKernel_left ρ⟩
+  have hM : Matrix.of (noiseKernel (ι := ι) ρ) ∈ doublyStochastic ℝ (ι → ZMod 2) := by
+    simp only [mem_doublyStochastic_iff_sum, Matrix.of_apply]
+    exact ⟨noiseKernel_nonneg hρ, sum_noiseKernel ρ, sum_noiseKernel_left ρ⟩
   have havg : 𝔼 x, ∑ y, noiseKernel ρ x y * |f y| ^ p = 𝔼 y, |f y| ^ p := by
     rw [Fintype.expect_eq_sum_div_card, Fintype.expect_eq_sum_div_card]
     congr 1
