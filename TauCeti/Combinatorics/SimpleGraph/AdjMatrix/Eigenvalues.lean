@@ -85,30 +85,30 @@ theorem smallestEigenvalue_le_adjEigenvalues [Nonempty V] (i : Fin (Fintype.card
 /-- The sum of the adjacency eigenvalues is zero. -/
 @[simp]
 theorem sum_adjEigenvalues : ∑ i, G.adjEigenvalues i = 0 := by
-  rw [G.adjEigenvalues_def, (G.isHermitian_adjMatrix ℝ).sum_eigenvalues₀_eq_re_trace,
-    G.trace_adjMatrix ℝ, map_zero]
+  rw [G.adjEigenvalues_def, (G.isHermitian_adjMatrix ℝ).sum_eigenvalues₀_eq_re_trace]
+  simp
 
 /-- The sum of squared adjacency eigenvalues is twice the number of edges. -/
 theorem sum_adjEigenvalues_sq : ∑ i, G.adjEigenvalues i ^ 2 = 2 * (#G.edgeFinset : ℝ) := by
-  rw [G.adjEigenvalues_def, (G.isHermitian_adjMatrix ℝ).sum_eigenvalues₀_pow_eq_re_trace_pow,
-    RCLike.re_to_real, pow_two, Matrix.trace]
-  simp only [Matrix.diag_apply, G.adjMatrix_mul_self_apply_self, ← Nat.cast_sum]
-  exact_mod_cast G.sum_degrees_eq_twice_card_edges
+  have htrace : (G.adjMatrix ℝ ^ 2).trace = 2 * (#G.edgeFinset : ℝ) := by
+    simp only [pow_two, Matrix.trace, Matrix.diag_apply, G.adjMatrix_mul_self_apply_self,
+      ← Nat.cast_sum]
+    exact_mod_cast G.sum_degrees_eq_twice_card_edges
+  rw [G.adjEigenvalues_def, (G.isHermitian_adjMatrix ℝ).sum_eigenvalues₀_pow_eq_re_trace_pow]
+  simpa using htrace
 
 /-- All adjacency eigenvalues vanish exactly when the graph has no edges. -/
 @[simp]
 theorem adjEigenvalues_eq_zero_iff : G.adjEigenvalues = 0 ↔ G = ⊥ := by
+  rw [G.adjEigenvalues_def, (G.isHermitian_adjMatrix ℝ).eigenvalues₀_eq_zero_iff]
   constructor
   · intro h
-    simpa [h] using G.sum_adjEigenvalues_sq.symm
-  · intro h
-    have hc := Finset.card_eq_zero.mpr (edgeFinset_eq_empty.mpr h)
-    have hs := G.sum_adjEigenvalues_sq
-    rw [hc, Nat.cast_zero, mul_zero] at hs
-    ext i
-    have hi := (Finset.sum_eq_zero_iff_of_nonneg (fun j _ ↦ sq_nonneg (G.adjEigenvalues j))).mp
-      hs i (mem_univ i)
-    simpa using hi
+    ext i j
+    have hij := congrFun (congrFun h i) j
+    simpa using hij
+  · rintro rfl
+    ext i j
+    simp
 
 /-- The adjacency spectrum of the edgeless graph is zero. -/
 @[simp]
@@ -202,26 +202,29 @@ theorem dotProduct_mulVec_adjMatrix_eq_smallestEigenvalue_mul_iff [Nonempty V] (
 
 variable {G} {W : Type*} [Fintype W] [DecidableEq W] {H : SimpleGraph W} [DecidableRel H.Adj]
 
+omit [Fintype V] [DecidableEq V] in
+/-- A graph embedding identifies the smaller adjacency spectrum with the spectrum of the
+corresponding principal submatrix of the ambient adjacency matrix. -/
+theorem Embedding.adjEigenvalues_eq_eigenvalues₀_submatrix (f : H ↪g G) :
+    H.adjEigenvalues = ((G.isHermitian_adjMatrix ℝ).submatrix f.toEmbedding).eigenvalues₀ := by
+  rw [H.adjEigenvalues_def]
+  exact (IsHermitian.eigenvalues₀_congr (f.submatrix_adjMatrix ℝ)
+    ((G.isHermitian_adjMatrix ℝ).submatrix f.toEmbedding) (H.isHermitian_adjMatrix ℝ)).symm
+
 /-- The `i`-th largest adjacency eigenvalue of an induced subgraph is at most the `i`-th
 largest adjacency eigenvalue of the ambient graph. -/
 theorem Embedding.adjEigenvalues_le (f : H ↪g G) (i : Fin (Fintype.card W)) :
     H.adjEigenvalues i ≤
       G.adjEigenvalues (Fin.castLE (Fintype.card_le_of_embedding f.toEmbedding) i) := by
-  have hG := G.isHermitian_adjMatrix ℝ
-  rw [H.adjEigenvalues_def, G.adjEigenvalues_def,
-    ← IsHermitian.eigenvalues₀_congr (f.submatrix_adjMatrix ℝ) (hG.submatrix f.toEmbedding)
-      (H.isHermitian_adjMatrix ℝ)]
-  exact hG.eigenvalues₀_submatrix_le f.toEmbedding i
+  rw [f.adjEigenvalues_eq_eigenvalues₀_submatrix, G.adjEigenvalues_def]
+  exact (G.isHermitian_adjMatrix ℝ).eigenvalues₀_submatrix_le f.toEmbedding i
 
 /-- The `i`-th largest adjacency eigenvalue of an induced subgraph is at least the eigenvalue
 of index `i + (|V| - |W|)` in the ambient graph's decreasing list. -/
 theorem Embedding.le_adjEigenvalues (f : H ↪g G) (i : Fin (Fintype.card W)) :
     G.adjEigenvalues (Fin.cast (Nat.add_sub_of_le (Fintype.card_le_of_embedding f.toEmbedding))
         (i.addNat (Fintype.card V - Fintype.card W))) ≤ H.adjEigenvalues i := by
-  have hG := G.isHermitian_adjMatrix ℝ
-  rw [H.adjEigenvalues_def, G.adjEigenvalues_def,
-    ← IsHermitian.eigenvalues₀_congr (f.submatrix_adjMatrix ℝ) (hG.submatrix f.toEmbedding)
-      (H.isHermitian_adjMatrix ℝ)]
-  exact hG.eigenvalues₀_le_eigenvalues₀_submatrix f.toEmbedding i
+  rw [f.adjEigenvalues_eq_eigenvalues₀_submatrix, G.adjEigenvalues_def]
+  exact (G.isHermitian_adjMatrix ℝ).eigenvalues₀_le_eigenvalues₀_submatrix f.toEmbedding i
 
 end SimpleGraph
