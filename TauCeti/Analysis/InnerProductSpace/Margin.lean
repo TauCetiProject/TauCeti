@@ -124,12 +124,9 @@ theorem margin_zero (a : ι → E) : margin a 0 = 0 := by
 /-- Scaling the direction by a nonnegative real number scales the margin by that number. -/
 theorem margin_smul_of_nonneg (a : ι → E) (w : E) {c : ℝ} (hc : 0 ≤ c) :
     margin a (c • w) = c * margin a w := by
-  refine le_antisymm ?_ (le_margin_iff.2 fun i => ?_)
-  · obtain ⟨i, hi⟩ := exists_margin_eq_inner a w
-    rw [hi, ← real_inner_smul_left]
-    exact margin_le_inner a (c • w) i
-  · rw [real_inner_smul_left]
-    exact mul_le_mul_of_nonneg_left (margin_le_inner a w i) hc
+  simp only [margin_def, real_inner_smul_left]
+  exact (apply_inf'_eq_inf'_comp univ_nonempty (fun x => c * x) fun _ _ =>
+    (monotone_mul_left_of_nonneg hc).map_min).symm
 
 /-- The margin of `w` on `a` is at most `⟪w, c⟫` for every point `c` of the convex hull of the
 family. -/
