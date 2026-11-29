@@ -14,7 +14,7 @@ public import TauCeti.Topology.FiberBundle.Transfer
 Specializes `TauCeti.totalSpaceInduced`, `TauCeti.totalSpaceHomeomorphOfHomeomorph`, and
 `FiberBundle.ofHomeomorph` to `ULift` and `Shrink` on the fibres of a fibre bundle:
 `instTopologicalSpaceTotalSpaceULift`, `uliftTotalSpaceHomeomorph`, `instFiberBundleULift`,
-`trivializationAt_ulift_apply`, and the corresponding `Shrink` instances and lemmas.
+and the corresponding `Shrink` instances and total-space homeomorphism.
 -/
 
 public section
@@ -56,16 +56,6 @@ variable [TopologicalSpace B] [TopologicalSpace F] [∀ b, TopologicalSpace (E b
 noncomputable instance instFiberBundleULift : FiberBundle F (fun b ↦ ULift.{w'} (E b)) :=
   FiberBundle.ofHomeomorph F (fun _ ↦ Homeomorph.ulift)
     (isInducing_totalSpaceInduced F (fun _ ↦ Equiv.ulift))
-
--- Not `@[simp]`: `instFiberBundleULift` is exposed as `FiberBundle.ofHomeomorph`, so
--- `FiberBundle.trivializationAt_ofHomeomorph` triggers `simpNF` on the LHS.
-/-- Applying the chosen trivialization of the universe-lifted fibre bundle evaluates the underlying
-trivialization at `ULift.down` on the fibre. -/
-theorem trivializationAt_ulift_apply (b : B) (p : TotalSpace F (fun x ↦ ULift.{w'} (E x))) :
-    trivializationAt F (fun x ↦ ULift.{w'} (E x)) b p =
-      trivializationAt F E b ⟨p.proj, p.snd.down⟩ :=
-  FiberBundle.trivializationAt_ofHomeomorph_apply F (fun _ ↦ Homeomorph.ulift)
-    (isInducing_totalSpaceInduced F (fun _ ↦ Equiv.ulift)) b p
 end ULiftFiberBundle
 
 section Shrink
@@ -105,15 +95,5 @@ variable [TopologicalSpace B] [TopologicalSpace F] [∀ b, TopologicalSpace (E b
 noncomputable instance instFiberBundleShrink : FiberBundle F (fun b ↦ Shrink.{w'} (E b)) :=
   FiberBundle.ofHomeomorph F (fun b ↦ (Shrink.homeomorph (E b)).symm)
     (isInducing_totalSpaceInduced F (fun b ↦ (equivShrink (E b)).symm))
-
--- Not `@[simp]`: `instFiberBundleShrink` is exposed as `FiberBundle.ofHomeomorph`, so
--- `FiberBundle.trivializationAt_ofHomeomorph` triggers `simpNF` on the LHS.
-/-- Applying the chosen trivialization of the shrunk fibre bundle evaluates the underlying
-trivialization at `(equivShrink _).symm` on the fibre. -/
-theorem trivializationAt_shrink_apply (b : B) (p : TotalSpace F (fun x ↦ Shrink.{w'} (E x))) :
-    trivializationAt F (fun x ↦ Shrink.{w'} (E x)) b p =
-      trivializationAt F E b ⟨p.proj, (equivShrink (E p.proj)).symm p.snd⟩ :=
-  FiberBundle.trivializationAt_ofHomeomorph_apply F (fun b ↦ (Shrink.homeomorph (E b)).symm)
-    (isInducing_totalSpaceInduced F (fun b ↦ (equivShrink (E b)).symm)) b p
 end Shrink
 end TauCeti

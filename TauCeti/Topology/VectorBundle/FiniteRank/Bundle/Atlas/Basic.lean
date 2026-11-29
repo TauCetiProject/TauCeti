@@ -29,7 +29,7 @@ category of genuine bundles is essentially small, in the universe of `X` and `�
 (`FiniteRankBundle.instEssentiallySmall`).
 
 For the reconstruction of a genuine bundle from an atlas in any fibre universe `w` satisfying
-`UnivLE.{v, w}` see `TauCeti.Topology.VectorBundle.FiniteRank.Bundle.Atlas.OfAtlas`, and for the
+`Small.{w} 𝕜` see `TauCeti.Topology.VectorBundle.FiniteRank.Bundle.Atlas.OfAtlas`, and for the
 resulting categorical equivalence `FiniteRankBundle.atlasEquivalence` see
 `TauCeti.Topology.VectorBundle.FiniteRank.Bundle.Atlas.Equivalence`.
 
@@ -102,18 +102,24 @@ noncomputable def toAtlasHomeomorph :
 
 /-- A bundle map, read in the preferred charts of its source and target, as a map of atlases. -/
 noncomputable def toAtlasMap (f : E ⟶ F) : E.toAtlas ⟶ F.toAtlas where
-  fiberMap x := (F.fiberContinuousLinearEquiv x).toLinearMap ∘ₗ f.fiberMap x ∘ₗ
-    (E.fiberContinuousLinearEquiv x).symm.toLinearMap
+  fiberMap x := LinearEquiv.arrowCongrAddEquiv
+    (E.fiberContinuousLinearEquiv x).toLinearEquiv
+    (F.fiberContinuousLinearEquiv x).toLinearEquiv
+    (f.fiberMap x)
   continuous_totalSpaceMap :=
-    -- `rfl` unfolds `LinearMap.comp`; `LinearMap.comp_apply` does not fire syntactically because
-    -- `E.toAtlas.Fiber x` is `Fin (E.rank x) → 𝕜` only up to the `rfl` lemma `rank_ofBundles`.
+    -- `rfl` unfolds `LinearEquiv.arrowCongrAddEquiv` / `LinearMap.comp`; `LinearMap.comp_apply`
+    -- does not fire syntactically because `E.toAtlas.Fiber x` is `Fin (E.rank x) → 𝕜` only up to
+    -- the `rfl` lemma `rank_ofBundles`.
     continuous_totalSpace_conj E.toAtlasHomeomorph.symm.continuous
       F.toAtlasHomeomorph.continuous E.toAtlasHomeomorph_symm_apply F.toAtlasHomeomorph_apply
       (fun _ ↦ rfl) f.continuous_totalSpaceMap
 
 @[simp] theorem fiberMap_toAtlasMap (f : E ⟶ F) (x : X) :
-    (toAtlasMap E f).fiberMap x = (F.fiberContinuousLinearEquiv x).toLinearMap ∘ₗ f.fiberMap x ∘ₗ
-      (E.fiberContinuousLinearEquiv x).symm.toLinearMap := (rfl)
+    (toAtlasMap E f).fiberMap x =
+      LinearEquiv.arrowCongrAddEquiv
+        (E.fiberContinuousLinearEquiv x).toLinearEquiv
+        (F.fiberContinuousLinearEquiv x).toLinearEquiv
+        (f.fiberMap x) := (rfl)
 
 theorem fiberMap_toAtlasMap_apply (f : E ⟶ F) (x : X) (v : E.toAtlas.Fiber x) :
     (toAtlasMap E f).fiberMap x v =
@@ -123,26 +129,30 @@ theorem fiberMap_toAtlasMap_apply (f : E ⟶ F) (x : X) (v : E.toAtlas.Fiber x) 
 /-- A map of atlases of genuine bundles, read back through the preferred charts, as a bundle
 map. This inverts `toAtlasMap`. -/
 noncomputable def ofAtlasMap (g : E.toAtlas ⟶ F.toAtlas) : E ⟶ F where
-  fiberMap x := (F.fiberContinuousLinearEquiv x).symm.toLinearMap ∘ₗ g.fiberMap x ∘ₗ
-    (E.fiberContinuousLinearEquiv x).toLinearMap
+  fiberMap x := (LinearEquiv.arrowCongrAddEquiv
+    (E.fiberContinuousLinearEquiv x).toLinearEquiv
+    (F.fiberContinuousLinearEquiv x).toLinearEquiv).symm (g.fiberMap x)
   continuous_totalSpaceMap :=
-    -- `rfl` unfolds `LinearMap.comp`, as in `toAtlasMap`.
+    -- `rfl` unfolds `LinearEquiv.arrowCongrAddEquiv` / `LinearMap.comp`, as in `toAtlasMap`.
     continuous_totalSpace_conj E.toAtlasHomeomorph.continuous
       F.toAtlasHomeomorph.symm.continuous E.toAtlasHomeomorph_apply F.toAtlasHomeomorph_symm_apply
       (fun _ ↦ rfl) g.continuous_totalSpaceMap
 
 @[simp] theorem fiberMap_ofAtlasMap (g : E.toAtlas ⟶ F.toAtlas) (x : X) :
-    (ofAtlasMap E g).fiberMap x = (F.fiberContinuousLinearEquiv x).symm.toLinearMap ∘ₗ
-      g.fiberMap x ∘ₗ (E.fiberContinuousLinearEquiv x).toLinearMap := (rfl)
+    (ofAtlasMap E g).fiberMap x =
+      (LinearEquiv.arrowCongrAddEquiv
+        (E.fiberContinuousLinearEquiv x).toLinearEquiv
+        (F.fiberContinuousLinearEquiv x).toLinearEquiv).symm (g.fiberMap x) := (rfl)
 
 @[simp] theorem toAtlasMap_id : toAtlasMap E (𝟙 E) = 𝟙 E.toAtlas :=
-  FiniteRankAtlas.hom_ext fun _ ↦ by simp
+  FiniteRankAtlas.hom_ext fun _ ↦ LinearMap.ext fun _ ↦ by simp
 
 @[simp] theorem toAtlasMap_comp (f : E ⟶ F) (g : F ⟶ G) :
     toAtlasMap E (f ≫ g) = toAtlasMap E f ≫ toAtlasMap F g :=
   FiniteRankAtlas.hom_ext fun x ↦ LinearMap.ext fun _ ↦ by
-    simp only [fiberMap_toAtlasMap, fiberMap_comp, ContinuousLinearEquiv.toLinearEquiv_symm,
-      FiniteRankAtlas.fiberMap_comp]
+    simp only [fiberMap_toAtlasMap, fiberMap_comp, LinearEquiv.arrowCongrAddEquiv_apply,
+      LinearMap.coe_comp, LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv,
+      Function.comp_apply, FiniteRankAtlas.fiberMap_comp]
     -- `simp` cannot evaluate the compositions at a point of `E.toAtlas.Fiber x`, which is
     -- `Fin (E.rank x) → 𝕜` only up to the `rfl` lemma `FiniteRankAtlas.rank_ofBundles`.
     exact congrArg (fun u ↦ G.fiberContinuousLinearEquiv x (g.fiberMap x u))
@@ -151,19 +161,22 @@ noncomputable def ofAtlasMap (g : E.toAtlas ⟶ F.toAtlas) : E ⟶ F where
 @[simp] theorem toAtlasMap_add (f g : E ⟶ F) :
     toAtlasMap E (f + g) = toAtlasMap E f + toAtlasMap E g :=
   FiniteRankAtlas.hom_ext fun x ↦ by
-    rw [FiniteRankAtlas.fiberMap_add, fiberMap_toAtlasMap, fiberMap_toAtlasMap,
-      fiberMap_toAtlasMap, fiberMap_add, LinearMap.add_comp, LinearMap.comp_add]
+    simp [LinearMap.add_comp, LinearMap.comp_add]
 
 @[simp] theorem toAtlasMap_ofAtlasMap (g : E.toAtlas ⟶ F.toAtlas) :
     toAtlasMap E (ofAtlasMap E g) = g :=
   FiniteRankAtlas.hom_ext fun x ↦ LinearMap.ext fun v ↦ by
-    rw [fiberMap_toAtlasMap, fiberMap_ofAtlasMap]
+    simp only [fiberMap_toAtlasMap, fiberMap_ofAtlasMap, LinearEquiv.arrowCongrAddEquiv_apply,
+      LinearEquiv.arrowCongrAddEquiv_symm_apply, LinearMap.coe_comp, LinearEquiv.coe_coe,
+      ContinuousLinearEquiv.coe_toLinearEquiv, Function.comp_apply]
     exact ((F.fiberContinuousLinearEquiv x).apply_symm_apply _).trans
       (congrArg (g.fiberMap x) ((E.fiberContinuousLinearEquiv x).apply_symm_apply v))
 
 @[simp] theorem ofAtlasMap_toAtlasMap (f : E ⟶ F) : ofAtlasMap E (toAtlasMap E f) = f :=
   hom_ext fun x ↦ LinearMap.ext fun v ↦ by
-    rw [fiberMap_ofAtlasMap, fiberMap_toAtlasMap]
+    simp only [fiberMap_ofAtlasMap, fiberMap_toAtlasMap, LinearEquiv.arrowCongrAddEquiv_symm_apply,
+      LinearEquiv.arrowCongrAddEquiv_apply, LinearMap.coe_comp, LinearEquiv.coe_coe,
+      ContinuousLinearEquiv.coe_toLinearEquiv, Function.comp_apply]
     exact ((F.fiberContinuousLinearEquiv x).symm_apply_apply _).trans
       (congrArg (f.fiberMap x) ((E.fiberContinuousLinearEquiv x).symm_apply_apply v))
 

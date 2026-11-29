@@ -16,7 +16,7 @@ public import TauCeti.Topology.VectorBundle.FiniteRank.Bundle.ULift.Basic
 `FiniteRankBundle.uliftToAtlasNatIso`, which is the identity on every coordinate fibre.
 Combining this with full faithfulness of `toAtlasFunctor 𝕜 X` shows that `uliftFunctor 𝕜 X` is
 unconditionally fully faithful (`FiniteRankBundle.fullyFaithfulUliftFunctor`). For the
-conditional equivalence instance when `[UnivLE.{v, w}]` holds, see
+conditional equivalence instance when `[Small.{w} 𝕜]` holds, see
 `TauCeti.Topology.VectorBundle.FiniteRank.Bundle.ULift.Equivalence`.
 
 ## References
@@ -37,43 +37,24 @@ variable {𝕜 : Type v} [NontriviallyNormedField 𝕜] {X : Type u} [Topologica
 
 private noncomputable def uliftToAtlasIso (V : FiniteRankBundle.{w} 𝕜 X) :
     (toAtlasFunctor.{max w w'} 𝕜 X).obj V.ulift ≅ (toAtlasFunctor.{w} 𝕜 X).obj V :=
-  FiniteRankAtlas.isoMk (fun x ↦ LinearEquiv.refl 𝕜 (V.toAtlas.Fiber x))
-    (continuous_totalSpace_conj V.ulift.toAtlasHomeomorph.symm.continuous
-      (V.toAtlasHomeomorph.continuous.comp V.uliftTotalSpaceHomeomorph.continuous)
-      (f := fun q ↦ q.snd)
-      (b := fun q ↦ V.fiberContinuousLinearEquiv q.proj q.snd.down)
-      (toAtlasHomeomorph_symm_apply V.ulift)
-      (fun q ↦ by
-        simp only [Function.comp_apply, uliftTotalSpaceHomeomorph_apply, toAtlasHomeomorph_apply])
-      (fun p ↦ by
-        rw [fiberContinuousLinearEquiv_ulift.{w, w'} V p.proj,
-          ContinuousLinearEquiv.symm_trans_apply, ContinuousLinearEquiv.ulift_symm_apply,
-          ContinuousLinearEquiv.apply_symm_apply]
-        exact LinearEquiv.refl_apply _)
-      continuous_id)
-    (continuous_totalSpace_conj V.toAtlasHomeomorph.symm.continuous
-      (V.ulift.toAtlasHomeomorph.continuous.comp V.uliftTotalSpaceHomeomorph.symm.continuous)
-      (f := fun q ↦ q.snd)
-      (b := fun q ↦ V.ulift.fiberContinuousLinearEquiv q.proj (ULift.up q.snd))
-      (toAtlasHomeomorph_symm_apply V)
-      (fun q ↦ by
-        simp only [Function.comp_apply, uliftTotalSpaceHomeomorph_symm_apply,
-          toAtlasHomeomorph_apply]
-        -- Align `TotalSpace Unit V.ulift.toAtlas.Fiber` with
-        -- `TotalSpace Unit ((toAtlasFunctor 𝕜 X).obj V.ulift).Fiber` via `toAtlasFunctor_obj`.
-        rfl)
-      (fun p ↦ by
-        rw [fiberContinuousLinearEquiv_ulift.{w, w'} V p.proj]
-        exact ((V.fiberContinuousLinearEquiv p.proj).apply_symm_apply _).symm)
-      continuous_id)
+  FiniteRankAtlas.isoOfHomeomorph (fun x ↦ LinearEquiv.refl 𝕜 (V.toAtlas.Fiber x))
+    (V.ulift.toAtlasHomeomorph.symm.trans
+      (V.uliftTotalSpaceHomeomorph.trans V.toAtlasHomeomorph))
+    fun p ↦ by
+      simp only [Homeomorph.trans_apply, toAtlasHomeomorph_symm_apply,
+        uliftTotalSpaceHomeomorph_apply, toAtlasHomeomorph_apply,
+        fiberContinuousLinearEquiv_ulift, ContinuousLinearEquiv.symm_trans_apply]
+      rw [ContinuousLinearEquiv.ulift_symm_apply, ContinuousLinearEquiv.apply_symm_apply]
+      -- Align `V.ulift.toAtlas.Fiber` with `((toAtlasFunctor 𝕜 X).obj V.ulift).Fiber`.
+      rfl
 
 @[simp] private theorem fiberMap_uliftToAtlasIso_hom (V : FiniteRankBundle.{w} 𝕜 X) (x : X) :
     (uliftToAtlasIso.{w, w'} V).hom.fiberMap x = LinearMap.id :=
-  (FiniteRankAtlas.fiberMap_isoMk_hom _ _ _ x).trans LinearEquiv.refl_toLinearMap
+  (FiniteRankAtlas.fiberMap_isoOfHomeomorph_hom _ _ _ x).trans LinearEquiv.refl_toLinearMap
 
 @[simp] private theorem fiberMap_uliftToAtlasIso_inv (V : FiniteRankBundle.{w} 𝕜 X) (x : X) :
     (uliftToAtlasIso.{w, w'} V).inv.fiberMap x = LinearMap.id :=
-  (FiniteRankAtlas.fiberMap_isoMk_inv _ _ _ x).trans
+  (FiniteRankAtlas.fiberMap_isoOfHomeomorph_inv _ _ _ x).trans
     ((congrArg LinearEquiv.toLinearMap LinearEquiv.refl_symm).trans LinearEquiv.refl_toLinearMap)
 
 variable (𝕜 X)
@@ -84,14 +65,15 @@ noncomputable def uliftToAtlasNatIso :
     uliftFunctor.{w, w'} 𝕜 X ⋙ toAtlasFunctor.{max w w'} 𝕜 X ≅
       toAtlasFunctor.{w} 𝕜 X :=
   NatIso.ofComponents uliftToAtlasIso fun {V W} f ↦
-    FiniteRankAtlas.hom_ext fun _ ↦ LinearMap.ext fun _ ↦ by
-      simp only [Functor.comp_obj, Functor.comp_map, toAtlasFunctor_map,
-        FiniteRankAtlas.fiberMap_comp, fiberMap_uliftToAtlasIso_hom, LinearMap.id_comp,
-        LinearMap.comp_id]
-      rw [fiberMap_toAtlasMap_apply, fiberMap_toAtlasMap_apply, fiberMap_uliftFunctor_map_apply,
-        fiberContinuousLinearEquiv_uliftFunctor_obj, fiberContinuousLinearEquiv_uliftFunctor_obj,
-        ContinuousLinearEquiv.symm_trans_apply, ContinuousLinearEquiv.trans_apply,
-        ContinuousLinearEquiv.ulift_apply, ContinuousLinearEquiv.ulift_symm_apply]
+    FiniteRankAtlas.hom_ext fun x ↦ LinearMap.ext fun v ↦ by
+      have h : (ContinuousLinearEquiv.ulift : ULift.{w'} (W.Fiber x) ≃L[𝕜] W.Fiber x)
+          { down := (f.fiberMap x)
+              ((ContinuousLinearEquiv.ulift : ULift.{w'} (V.Fiber x) ≃L[𝕜] V.Fiber x).symm
+                ((V.fiberContinuousLinearEquiv x).symm v)).down } =
+          (f.fiberMap x) ((V.fiberContinuousLinearEquiv x).symm v) := by
+        rw [ContinuousLinearEquiv.ulift_apply, ContinuousLinearEquiv.ulift_symm_apply]
+      simpa [Functor.comp_map, fiberContinuousLinearEquiv_uliftFunctor_obj,
+        -ContinuousLinearEquiv.ulift_apply, -ContinuousLinearEquiv.ulift_symm_apply] using h
 
 variable {𝕜 X}
 

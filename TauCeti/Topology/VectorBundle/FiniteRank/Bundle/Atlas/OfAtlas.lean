@@ -13,7 +13,7 @@ public import TauCeti.Topology.VectorBundle.FiniteRank.Bundle.Basic
 /-!
 # Reconstructing variable-rank vector bundles in a target universe
 
-Under `[UnivLE.{v, w}]`, `FiniteRankAtlas.toBundle` reconstructs a `Type w`-fibred variable-rank
+Under `[Small.{w} 𝕜]`, `FiniteRankAtlas.toBundle` reconstructs a `Type w`-fibred variable-rank
 vector bundle `FiniteRankBundle.{w} 𝕜 X` from a small coordinate atlas `A : FiniteRankAtlas 𝕜 X`
 via `Shrink.{w}`, together with its stratum fibre equivalences
 `FiniteRankAtlas.toBundleStratumEquiv`, total-space homeomorphism
@@ -40,7 +40,7 @@ namespace FiniteRankAtlas
 
 section ToBundle
 
-variable (A : FiniteRankAtlas 𝕜 X) [UnivLE.{v, w}]
+variable (A : FiniteRankAtlas 𝕜 X) [Small.{w} 𝕜]
 
 /-- Continuous linear equivalence between the shrunk coordinate fibre over `y.val` and the native
 `n`-stratum coordinate fibre over `y`. -/
@@ -59,7 +59,7 @@ noncomputable def toBundleStratumEquiv (n : ℕ) (y : {x : X // A.rank x = n}) :
       (Shrink.continuousLinearEquiv 𝕜 (A.Fiber x)).symm v := (rfl)
 
 /-- Realize a small coordinate atlas `A : FiniteRankAtlas 𝕜 X` as a variable-rank vector bundle
-with fibres in `Type w` whenever `UnivLE.{v, w}` holds. -/
+with fibres in `Type w` whenever `Small.{w} 𝕜` holds. -/
 -- Expose the object definition so `(A.toBundle).Fiber` and `rank` reduce directly.
 @[expose, implicit_reducible] noncomputable def toBundle : FiniteRankBundle.{w} 𝕜 X :=
   FiniteRankBundle.ofBundles 𝕜 A.rank (fun x ↦ Shrink.{w} (A.Fiber x))
@@ -104,11 +104,11 @@ end ToBundle
 
 section ToBundleFunctor
 
-variable [UnivLE.{v, w}]
+variable [Small.{w} 𝕜]
 
 variable (𝕜 X) in
 /-- Reconstruct variable-rank vector bundles in fibre universe `w` from small coordinate atlases
-whenever `UnivLE.{v, w}` holds. On morphisms, each coordinate fibre map `f.fiberMap x` is
+whenever `Small.{w} 𝕜` holds. On morphisms, each coordinate fibre map `f.fiberMap x` is
 transported through `Shrink.continuousLinearEquiv` on the source and target fibres (see
 `fiberMap_toBundleFunctor_map_apply`). -/
 -- Expose the object assignment so evaluated morphisms act on `Shrink (A.Fiber ·)`.
@@ -116,15 +116,18 @@ transported through `Shrink.continuousLinearEquiv` on the source and target fibr
     FiniteRankAtlas 𝕜 X ⥤ FiniteRankBundle.{w} 𝕜 X where
   obj A := A.toBundle
   map {A D} f :=
-    { fiberMap x := (Shrink.continuousLinearEquiv 𝕜 (D.Fiber x)).symm.toLinearMap.comp
-        ((f.fiberMap x).comp (Shrink.continuousLinearEquiv 𝕜 (A.Fiber x)).toLinearMap)
+    { fiberMap x := LinearEquiv.arrowCongrAddEquiv
+        (Shrink.continuousLinearEquiv 𝕜 (A.Fiber x)).toLinearEquiv.symm
+        (Shrink.continuousLinearEquiv 𝕜 (D.Fiber x)).toLinearEquiv.symm
+        (f.fiberMap x)
       continuous_totalSpaceMap :=
         continuous_totalSpace_conj A.toBundleHomeomorph.continuous
           D.toBundleHomeomorph.symm.continuous
           A.toBundleHomeomorph_apply D.toBundleHomeomorph_symm_apply
           (fun _ ↦ by
-            simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
-              ContinuousLinearEquiv.coe_toLinearEquiv])
+            simp only [LinearEquiv.arrowCongrAddEquiv_apply, LinearMap.comp_apply,
+              LinearEquiv.coe_coe, ← ContinuousLinearEquiv.toLinearEquiv_symm,
+              ContinuousLinearEquiv.symm_symm, ContinuousLinearEquiv.coe_toLinearEquiv])
           f.continuous_totalSpaceMap }
   map_id A := FiniteRankBundle.hom_ext fun x ↦ LinearMap.ext fun v ↦
     (Shrink.continuousLinearEquiv 𝕜 (A.Fiber x)).symm_apply_apply v
@@ -145,8 +148,8 @@ element conjugates `f.fiberMap x` by `Shrink.continuousLinearEquiv` and its inve
         (f.fiberMap x (Shrink.continuousLinearEquiv 𝕜 (A.Fiber x) u)) := (rfl)
 
 instance : (toBundleFunctor.{w} 𝕜 X).Additive where
-  map_add {_ _ _ _} := FiniteRankBundle.hom_ext fun _ ↦ LinearMap.ext fun _ ↦
-    (Shrink.continuousLinearEquiv 𝕜 _).symm.map_add _ _
+  map_add {_ _ f g} := FiniteRankBundle.hom_ext fun x ↦
+    map_add (LinearEquiv.arrowCongrAddEquiv _ _) (f.fiberMap x) (g.fiberMap x)
 
 end ToBundleFunctor
 
@@ -157,28 +160,20 @@ namespace FiniteRankBundle
 /-- On `A.toBundle`, the preferred fibre equivalence at `x` is
 `Shrink.continuousLinearEquiv 𝕜 (A.Fiber x)`. -/
 @[simp] theorem fiberContinuousLinearEquiv_toBundle (A : FiniteRankAtlas 𝕜 X)
-    [UnivLE.{v, w}] (x : X) :
+    [Small.{w} 𝕜] (x : X) :
     (A.toBundle : FiniteRankBundle.{w} 𝕜 X).fiberContinuousLinearEquiv x =
       Shrink.continuousLinearEquiv 𝕜 (A.Fiber x) := by
   let C := A.charts (A.rank x)
-  let _ := totalSpaceInduced (Fin (A.rank x) → 𝕜) (E := C.Fiber)
-    fun y ↦ A.toBundleStratumEquiv (A.rank x) y
   refine DFunLike.ext _ _ fun v ↦ ?_
-  have hcle := DFunLike.congr_fun
-    (VectorBundle.continuousLinearEquivAt_ofContinuousLinearEquiv
-      (Fin (A.rank x) → 𝕜) (E := C.Fiber) (A.toBundleStratumEquiv (A.rank x))
-      (isInducing_totalSpaceInduced (Fin (A.rank x) → 𝕜) (E := C.Fiber)
-        fun y ↦ A.toBundleStratumEquiv (A.rank x) y)
-      ⟨x, rfl⟩) v
-  rw [VectorBundle.continuousLinearEquivAt_apply, ContinuousLinearEquiv.trans_apply,
-    VectorBundle.continuousLinearEquivAt_apply] at hcle
-  rw [fiberContinuousLinearEquiv_apply, hcle, C.trivializationAt]
+  dsimp only [FiniteRankAtlas.toBundle]
+  rw [fiberContinuousLinearEquiv_ofBundles, ContinuousLinearEquiv.trans_apply,
+    VectorBundle.continuousLinearEquivAt_apply, C.trivializationAt]
   exact (congrArg Prod.snd (C.localTrivAt_apply _)).trans (A.toBundleStratumEquiv_rfl_apply x v)
 
 /-- On `(toBundleFunctor 𝕜 X).obj A`, the preferred fibre equivalence at `x` is
 `Shrink.continuousLinearEquiv 𝕜 (A.Fiber x)`. -/
-@[simp] theorem fiberContinuousLinearEquiv_toBundleFunctor_obj (A : FiniteRankAtlas 𝕜 X)
-    [UnivLE.{v, w}] (x : X) :
+theorem fiberContinuousLinearEquiv_toBundleFunctor_obj (A : FiniteRankAtlas 𝕜 X)
+    [Small.{w} 𝕜] (x : X) :
     ((FiniteRankAtlas.toBundleFunctor.{w} 𝕜 X).obj A).fiberContinuousLinearEquiv x =
       Shrink.continuousLinearEquiv 𝕜 (A.Fiber x) :=
   fiberContinuousLinearEquiv_toBundle A x

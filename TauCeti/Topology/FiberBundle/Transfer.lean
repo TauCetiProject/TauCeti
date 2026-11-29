@@ -175,22 +175,6 @@ def FiberBundle.ofHomeomorph {B : Type*} [TopologicalSpace B] (F : Type*) [Topol
     letI := FiberBundle.ofHomeomorph F e h_ind
     trivializationAt F E' b = (trivializationAt F E b).compFiberHomeomorph e h_ind := (rfl)
 
--- Not `@[simp]`: `FiberBundle.trivializationAt_ofHomeomorph` and
--- `Bundle.Trivialization.compFiberHomeomorph_apply` already simplify the LHS.
-/-- Evaluating the preferred trivialization of `FiberBundle.ofHomeomorph` at a point applies
-`trivializationAt F E b` after transporting the fibre via `e`. -/
-theorem FiberBundle.trivializationAt_ofHomeomorph_apply {B : Type*} [TopologicalSpace B]
-    (F : Type*) [TopologicalSpace F] {E : B → Type*} [∀ b, TopologicalSpace (E b)]
-    [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] {E' : B → Type*}
-    [∀ b, TopologicalSpace (E' b)] [TopologicalSpace (TotalSpace F E')]
-    (e : ∀ b : B, E' b ≃ₜ E b)
-    (h_ind : IsInducing (fun p : TotalSpace F E' ↦ (⟨p.proj, e p.proj p.snd⟩ : TotalSpace F E)))
-    (b : B) (p : TotalSpace F E') :
-    letI := FiberBundle.ofHomeomorph F e h_ind
-    trivializationAt F E' b p = trivializationAt F E b ⟨p.proj, e p.proj p.snd⟩ :=
-  (congrArg (fun t ↦ t p) (FiberBundle.trivializationAt_ofHomeomorph F e h_ind b)).trans
-    (Bundle.Trivialization.compFiberHomeomorph_apply _ e h_ind p)
-
 /-- Under `FiberBundle.ofHomeomorph`, the trivialization atlas is the image of
 `trivializationAtlas F E` under `Trivialization.compFiberHomeomorph`. -/
 @[simp] theorem FiberBundle.trivializationAtlas_ofHomeomorph {B : Type*} [TopologicalSpace B]

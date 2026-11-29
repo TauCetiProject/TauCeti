@@ -219,4 +219,26 @@ def isoMk (e : ∀ x, A.Fiber x ≃ₗ[𝕜] D.Fiber x)
 @[simp] theorem fiberMap_isoMk_inv (e : ∀ x, A.Fiber x ≃ₗ[𝕜] D.Fiber x) (h h') (x : X) :
     (isoMk e h h').inv.fiberMap x = (e x).symm.toLinearMap := (rfl)
 
+/-- Construct an isomorphism in `FiniteRankAtlas 𝕜 X` from fibrewise linear equivalences and a
+total-space homeomorphism realizing the forward map; continuity of the inverse map is deduced from
+the homeomorphism inverse. -/
+def isoOfHomeomorph (e : ∀ x, A.Fiber x ≃ₗ[𝕜] D.Fiber x)
+    (h : TotalSpace Unit A.Fiber ≃ₜ TotalSpace Unit D.Fiber)
+    (hfwd : ∀ p : TotalSpace Unit A.Fiber, h p = ⟨p.proj, e p.proj p.snd⟩) : A ≅ D :=
+  isoMk e
+    (h.continuous.congr hfwd)
+    (h.symm.continuous.congr fun q ↦ h.injective <| by
+      rw [h.apply_symm_apply, hfwd]
+      exact congrArg (TotalSpace.mk q.proj) ((e q.proj).apply_symm_apply q.snd).symm)
+
+@[simp] theorem fiberMap_isoOfHomeomorph_hom (e : ∀ x, A.Fiber x ≃ₗ[𝕜] D.Fiber x)
+    (h : TotalSpace Unit A.Fiber ≃ₜ TotalSpace Unit D.Fiber)
+    (hfwd : ∀ p : TotalSpace Unit A.Fiber, h p = ⟨p.proj, e p.proj p.snd⟩) (x : X) :
+    (isoOfHomeomorph e h hfwd).hom.fiberMap x = (e x).toLinearMap := (rfl)
+
+@[simp] theorem fiberMap_isoOfHomeomorph_inv (e : ∀ x, A.Fiber x ≃ₗ[𝕜] D.Fiber x)
+    (h : TotalSpace Unit A.Fiber ≃ₜ TotalSpace Unit D.Fiber)
+    (hfwd : ∀ p : TotalSpace Unit A.Fiber, h p = ⟨p.proj, e p.proj p.snd⟩) (x : X) :
+    (isoOfHomeomorph e h hfwd).inv.fiberMap x = (e x).symm.toLinearMap := (rfl)
+
 end TauCeti.FiniteRankAtlas

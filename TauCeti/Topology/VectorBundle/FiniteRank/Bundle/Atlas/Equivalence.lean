@@ -11,12 +11,12 @@ public import TauCeti.Topology.VectorBundle.FiniteRank.Bundle.Atlas.OfAtlas
 /-!
 # Universe-indexed categorical equivalence and universe change for variable-rank vector bundles
 
-Under `[UnivLE.{v, w}]`, `FiniteRankAtlas.toBundleFunctor 𝕜 X` (from `Bundle/Atlas/OfAtlas.lean`)
+Under `[Small.{w} 𝕜]`, `FiniteRankAtlas.toBundleFunctor 𝕜 X` (from `Bundle/Atlas/OfAtlas.lean`)
 provides the inverse to `FiniteRankBundle.toAtlasFunctor 𝕜 X` (from `Bundle/Atlas/Basic.lean`),
 yielding the categorical equivalence `FiniteRankBundle.atlasEquivalence 𝕜 X : FiniteRankBundle.{w}
 𝕜 X ≌ FiniteRankAtlas 𝕜 X` directly in fibre universe `w`. Composing this equivalence in two fibre
-universes gives `FiniteRankBundle.changeUniverseEquivalence` whenever `[UnivLE.{v, w}]` and
-`[UnivLE.{v, w'}]`.
+universes gives `FiniteRankBundle.changeUniverseEquivalence` whenever `[Small.{w} 𝕜]` and
+`[Small.{w'} 𝕜]`.
 
 ## References
 
@@ -38,46 +38,39 @@ namespace FiniteRankAtlas
 
 section Equivalence
 
-variable [UnivLE.{v, w}] (A : FiniteRankAtlas 𝕜 X)
+variable [Small.{w} 𝕜] (A : FiniteRankAtlas 𝕜 X)
 
 /-- Canonical isomorphism `(toAtlasFunctor 𝕜 X).obj A.toBundle ≅ A` in `FiniteRankAtlas 𝕜 X`,
 given by the identity on every coordinate fibre. -/
 noncomputable def toAtlasToBundleIso :
     (FiniteRankBundle.toAtlasFunctor.{w} 𝕜 X).obj A.toBundle ≅ A :=
-  isoMk (fun x ↦ LinearEquiv.refl 𝕜 (A.Fiber x))
-    (continuous_totalSpace_conj A.toBundle.toAtlasHomeomorph.symm.continuous
-      A.toBundleHomeomorph.continuous (f := fun q ↦ q.snd)
-      (FiniteRankBundle.toAtlasHomeomorph_symm_apply _) A.toBundleHomeomorph_apply
-      (fun p ↦ by
-        rw [FiniteRankBundle.fiberContinuousLinearEquiv_toBundle A p.proj]
-        exact ((Shrink.continuousLinearEquiv 𝕜 (A.Fiber p.proj)).apply_symm_apply _).symm)
-      continuous_id)
-    (continuous_totalSpace_conj A.toBundleHomeomorph.symm.continuous
-      A.toBundle.toAtlasHomeomorph.continuous (f := fun q ↦ q.snd)
-      A.toBundleHomeomorph_symm_apply (FiniteRankBundle.toAtlasHomeomorph_apply _)
-      (fun p ↦ by
-        rw [FiniteRankBundle.fiberContinuousLinearEquiv_toBundle A p.proj]
-        exact ((Shrink.continuousLinearEquiv 𝕜 (A.Fiber p.proj)).apply_symm_apply _).symm)
-      continuous_id)
+  isoOfHomeomorph (fun x ↦ LinearEquiv.refl 𝕜 (A.Fiber x))
+    (A.toBundle.toAtlasHomeomorph.symm.trans A.toBundleHomeomorph)
+    fun p ↦ by
+      simp only [Homeomorph.trans_apply, FiniteRankBundle.toAtlasHomeomorph_symm_apply,
+        A.toBundleHomeomorph_apply, FiniteRankBundle.fiberContinuousLinearEquiv_toBundle,
+        ContinuousLinearEquiv.apply_symm_apply]
+      -- Align `A.toBundle.toAtlas.Fiber` with `((toAtlasFunctor 𝕜 X).obj A.toBundle).Fiber`.
+      rfl
 
 /-- The forward morphism of `toAtlasToBundleIso A` is the identity on every coordinate fibre. -/
 @[simp] theorem fiberMap_toAtlasToBundleIso_hom (x : X) :
     (toAtlasToBundleIso.{w} A).hom.fiberMap x = LinearMap.id :=
-  (FiniteRankAtlas.fiberMap_isoMk_hom _ _ _ x).trans LinearEquiv.refl_toLinearMap
+  (FiniteRankAtlas.fiberMap_isoOfHomeomorph_hom _ _ _ x).trans LinearEquiv.refl_toLinearMap
 
 /-- The inverse morphism of `toAtlasToBundleIso A` is the identity on every coordinate fibre. -/
 @[simp] theorem fiberMap_toAtlasToBundleIso_inv (x : X) :
     (toAtlasToBundleIso.{w} A).inv.fiberMap x = LinearMap.id :=
-  (FiniteRankAtlas.fiberMap_isoMk_inv _ _ _ x).trans
+  (FiniteRankAtlas.fiberMap_isoOfHomeomorph_inv _ _ _ x).trans
     ((congrArg LinearEquiv.toLinearMap LinearEquiv.refl_symm).trans LinearEquiv.refl_toLinearMap)
 
-/-- `toAtlasToBundleIso` is natural in the atlas. -/
-theorem toAtlasToBundleIso_hom_naturality {B : FiniteRankAtlas 𝕜 X} (g : A ⟶ B) :
+private theorem toAtlasToBundleIso_hom_naturality {B : FiniteRankAtlas 𝕜 X} (g : A ⟶ B) :
     (FiniteRankBundle.toAtlasFunctor.{w} 𝕜 X).map ((toBundleFunctor.{w} 𝕜 X).map g) ≫
         (toAtlasToBundleIso.{w} B).hom =
       (toAtlasToBundleIso.{w} A).hom ≫ g :=
   hom_ext fun _ ↦ LinearMap.ext fun _ ↦ by
-    simp [-Shrink.continuousLinearEquiv_symm_apply]
+    simp [FiniteRankBundle.fiberContinuousLinearEquiv_toBundleFunctor_obj,
+      -Shrink.continuousLinearEquiv_symm_apply]
 
 variable (𝕜 X) in
 /-- Reconstructing a genuine bundle from an atlas and taking its atlas is naturally isomorphic to
@@ -103,10 +96,7 @@ namespace FiniteRankBundle
 
 section Equivalence
 
-variable [UnivLE.{v, w}]
-
-instance : (toAtlasFunctor.{w} 𝕜 X).EssSurj where
-  mem_essImage A := ⟨A.toBundle, ⟨FiniteRankAtlas.toAtlasToBundleIso A⟩⟩
+variable [Small.{w} 𝕜]
 
 variable (𝕜 X) in
 /-- Taking the atlas of a genuine bundle and reconstructing a bundle from it is naturally
@@ -115,43 +105,41 @@ for `E.toAtlas`, read back as a bundle isomorphism through `ofAtlasMap`. -/
 noncomputable def toAtlasFunctorCompToBundleFunctorIso :
     toAtlasFunctor.{w} 𝕜 X ⋙ FiniteRankAtlas.toBundleFunctor.{w} 𝕜 X ≅
       𝟭 (FiniteRankBundle.{w} 𝕜 X) :=
-  NatIso.ofComponents
-    (fun E ↦ fullyFaithfulToAtlasFunctor.preimageIso
-      (FiniteRankAtlas.toAtlasToBundleIso.{w} E.toAtlas))
-    fun f ↦ fullyFaithfulToAtlasFunctor.map_injective <| by
-      rw [Functor.map_comp, Functor.map_comp]
-      -- The objects match only up to unfolding `toAtlasFunctor` and `toBundleFunctor`, so the
-      -- `map_preimage` steps are applied by unification rather than by `rw`.
-      exact (congrArg (_ ≫ ·) (fullyFaithfulToAtlasFunctor.map_preimage _)).trans <|
-        (FiniteRankAtlas.toAtlasToBundleIso_hom_naturality _ (toAtlasMap _ f)).trans
-          (congrArg (· ≫ _) (fullyFaithfulToAtlasFunctor.map_preimage _).symm)
+  (fullyFaithfulToAtlasFunctor.whiskeringRight (FiniteRankBundle.{w} 𝕜 X)).preimageIso
+    ((Functor.associator _ _ _) ≪≫
+      Functor.isoWhiskerLeft (toAtlasFunctor.{w} 𝕜 X)
+        (FiniteRankAtlas.toBundleFunctorCompToAtlasFunctorIso.{w} 𝕜 X) ≪≫
+      (toAtlasFunctor.{w} 𝕜 X).rightUnitor ≪≫
+      (toAtlasFunctor.{w} 𝕜 X).leftUnitor.symm)
 
 @[simp] theorem toAtlasFunctorCompToBundleFunctorIso_hom_app
     (E : FiniteRankBundle.{w} 𝕜 X) :
     (toAtlasFunctorCompToBundleFunctorIso.{w} 𝕜 X).hom.app E =
-      ofAtlasMap _ (FiniteRankAtlas.toAtlasToBundleIso.{w} E.toAtlas).hom :=
-  (fullyFaithfulToAtlasFunctor.preimageIso_hom _).trans (fullyFaithfulToAtlasFunctor_preimage _ _)
+      ofAtlasMap _ (FiniteRankAtlas.toAtlasToBundleIso.{w} E.toAtlas).hom := by
+  simp only [toAtlasFunctorCompToBundleFunctorIso, Functor.FullyFaithful.preimageIso_hom,
+    Functor.FullyFaithful.whiskeringRight_preimage_app, Iso.trans_hom, NatTrans.comp_app,
+    Functor.associator_hom_app, Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app,
+    FiniteRankAtlas.toBundleFunctorCompToAtlasFunctorIso_hom_app, Functor.rightUnitor_hom_app,
+    Iso.symm_hom, Functor.leftUnitor_inv_app, Category.comp_id,
+    fullyFaithfulToAtlasFunctor_preimage]
+  exact congrArg (ofAtlasMap E.toAtlas.toBundle)
+    (Category.id_comp (FiniteRankAtlas.toAtlasToBundleIso.{w} E.toAtlas).hom)
 
 @[simp] theorem toAtlasFunctorCompToBundleFunctorIso_inv_app
     (E : FiniteRankBundle.{w} 𝕜 X) :
     (toAtlasFunctorCompToBundleFunctorIso.{w} 𝕜 X).inv.app E =
-      ofAtlasMap E (FiniteRankAtlas.toAtlasToBundleIso.{w} E.toAtlas).inv :=
-  (fullyFaithfulToAtlasFunctor.preimageIso_inv _).trans (fullyFaithfulToAtlasFunctor_preimage _ _)
-
-/-- The triangle identity of `atlasEquivalence`: the atlas of the unit at `E` is inverse to the
-counit at the atlas of `E`. -/
-theorem toAtlasFunctor_map_toAtlasFunctorCompToBundleFunctorIso_inv_app_comp
-    (E : FiniteRankBundle.{w} 𝕜 X) :
-    (toAtlasFunctor.{w} 𝕜 X).map ((toAtlasFunctorCompToBundleFunctorIso.{w} 𝕜 X).inv.app E) ≫
-        (FiniteRankAtlas.toBundleFunctorCompToAtlasFunctorIso.{w} 𝕜 X).hom.app
-          ((toAtlasFunctor.{w} 𝕜 X).obj E) =
-      𝟙 ((toAtlasFunctor.{w} 𝕜 X).obj E) := by
-  rw [toAtlasFunctorCompToBundleFunctorIso_inv_app,
-    FiniteRankAtlas.toBundleFunctorCompToAtlasFunctorIso_hom_app]
-  exact (congrArg (· ≫ _) (toAtlasMap_ofAtlasMap E _)).trans (Iso.inv_hom_id _)
+      ofAtlasMap E (FiniteRankAtlas.toAtlasToBundleIso.{w} E.toAtlas).inv := by
+  simp only [toAtlasFunctorCompToBundleFunctorIso, Functor.FullyFaithful.preimageIso_inv,
+    Functor.FullyFaithful.whiskeringRight_preimage_app, Iso.trans_inv, NatTrans.comp_app,
+    Iso.symm_inv, Functor.leftUnitor_hom_app, Functor.rightUnitor_inv_app,
+    Functor.isoWhiskerLeft_inv, Functor.whiskerLeft_app,
+    FiniteRankAtlas.toBundleFunctorCompToAtlasFunctorIso_inv_app, Functor.associator_inv_app,
+    Category.comp_id, fullyFaithfulToAtlasFunctor_preimage]
+  exact congrArg (ofAtlasMap E)
+    (Category.id_comp (FiniteRankAtlas.toAtlasToBundleIso.{w} E.toAtlas).inv)
 
 variable (𝕜 X) in
-/-- When the fibre universe `w` satisfies `UnivLE.{v, w}`, variable-rank vector bundles with
+/-- When the fibre universe `w` satisfies `Small.{w} 𝕜`, variable-rank vector bundles with
 fibres in `Type w` are categorically equivalent to small coordinate atlases, by `toAtlasFunctor`
 with inverse `FiniteRankAtlas.toBundleFunctor`. -/
 -- Exposed because the statements of the unit and counit fibre-map lemmas only typecheck when the
@@ -162,7 +150,11 @@ with inverse `FiniteRankAtlas.toBundleFunctor`. -/
   inverse := FiniteRankAtlas.toBundleFunctor.{w} 𝕜 X
   unitIso := (toAtlasFunctorCompToBundleFunctorIso.{w} 𝕜 X).symm
   counitIso := FiniteRankAtlas.toBundleFunctorCompToAtlasFunctorIso.{w} 𝕜 X
-  functor_unitIso_comp := toAtlasFunctor_map_toAtlasFunctorCompToBundleFunctorIso_inv_app_comp.{w}
+  functor_unitIso_comp E := by
+    simp only [Iso.symm_hom, toAtlasFunctorCompToBundleFunctorIso_inv_app,
+      FiniteRankAtlas.toBundleFunctorCompToAtlasFunctorIso_hom_app, toAtlasFunctor_map,
+      toAtlasMap_ofAtlasMap]
+    exact Iso.inv_hom_id (FiniteRankAtlas.toAtlasToBundleIso.{w} E.toAtlas)
 
 instance : (toAtlasFunctor.{w} 𝕜 X).IsEquivalence :=
   (atlasEquivalence.{w} 𝕜 X).isEquivalence_functor
@@ -215,16 +207,16 @@ end Equivalence
 
 variable (𝕜 X) in
 /-- Equivalence between variable-rank vector bundle categories in any two fibre universes `w, w'`
-satisfying `UnivLE.{v, w}` and `UnivLE.{v, w'}`. -/
-noncomputable def changeUniverseEquivalence [UnivLE.{v, w}] [UnivLE.{v, w'}] :
+satisfying `Small.{w} 𝕜` and `Small.{w'} 𝕜`. -/
+noncomputable def changeUniverseEquivalence [Small.{w} 𝕜] [Small.{w'} 𝕜] :
     FiniteRankBundle.{w} 𝕜 X ≌ FiniteRankBundle.{w'} 𝕜 X :=
   (atlasEquivalence.{w} 𝕜 X).trans (atlasEquivalence.{w'} 𝕜 X).symm
 
-@[simp] theorem changeUniverseEquivalence_functor [UnivLE.{v, w}] [UnivLE.{v, w'}] :
+@[simp] theorem changeUniverseEquivalence_functor [Small.{w} 𝕜] [Small.{w'} 𝕜] :
     (changeUniverseEquivalence.{w, w'} 𝕜 X).functor =
       toAtlasFunctor.{w} 𝕜 X ⋙ FiniteRankAtlas.toBundleFunctor.{w'} 𝕜 X := (rfl)
 
-@[simp] theorem changeUniverseEquivalence_inverse [UnivLE.{v, w}] [UnivLE.{v, w'}] :
+@[simp] theorem changeUniverseEquivalence_inverse [Small.{w} 𝕜] [Small.{w'} 𝕜] :
     (changeUniverseEquivalence.{w, w'} 𝕜 X).inverse =
       toAtlasFunctor.{w'} 𝕜 X ⋙ FiniteRankAtlas.toBundleFunctor.{w} 𝕜 X := (rfl)
 

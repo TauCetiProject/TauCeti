@@ -108,27 +108,32 @@ On morphisms, `(uliftFunctor 𝕜 X).map f` acts on each lifted fibre by applyin
     FiniteRankBundle.{w} 𝕜 X ⥤ FiniteRankBundle.{max w w'} 𝕜 X where
   obj V := V.ulift
   map {V W} f :=
-    { fiberMap x := (ContinuousLinearEquiv.ulift :
-          ULift.{w'} (W.Fiber x) ≃L[𝕜] W.Fiber x).symm.toLinearMap.comp
-        ((f.fiberMap x).comp (ContinuousLinearEquiv.ulift :
-          ULift.{w'} (V.Fiber x) ≃L[𝕜] V.Fiber x).toLinearMap)
+    { fiberMap x := LinearEquiv.arrowCongrAddEquiv
+        (ContinuousLinearEquiv.ulift : ULift.{w'} (V.Fiber x) ≃L[𝕜] V.Fiber x).toLinearEquiv.symm
+        (ContinuousLinearEquiv.ulift : ULift.{w'} (W.Fiber x) ≃L[𝕜] W.Fiber x).toLinearEquiv.symm
+        (f.fiberMap x)
       continuous_totalSpaceMap :=
         continuous_totalSpace_conj V.uliftTotalSpaceHomeomorph.continuous
           W.uliftTotalSpaceHomeomorph.symm.continuous
           V.uliftTotalSpaceHomeomorph_apply W.uliftTotalSpaceHomeomorph_symm_apply
           (fun p ↦ by
-            simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
-              ContinuousLinearEquiv.coe_toLinearEquiv, ContinuousLinearEquiv.ulift_symm_apply]
+            simp only [LinearEquiv.arrowCongrAddEquiv_apply, LinearMap.comp_apply,
+              LinearEquiv.coe_coe, ← ContinuousLinearEquiv.toLinearEquiv_symm,
+              ContinuousLinearEquiv.symm_symm, ContinuousLinearEquiv.coe_toLinearEquiv,
+              ContinuousLinearEquiv.ulift_symm_apply]
             rw [ContinuousLinearEquiv.ulift_apply])
           f.continuous_totalSpaceMap }
   map_id _ := hom_ext fun _ ↦ LinearMap.ext fun v ↦ ULift.ext (by
-    simp only [fiberMap_id, LinearMap.comp_apply, LinearEquiv.coe_coe,
-      ContinuousLinearEquiv.coe_toLinearEquiv, LinearMap.id_apply,
-      ContinuousLinearEquiv.ulift_symm_apply]
+    simp only [fiberMap_id, LinearEquiv.arrowCongrAddEquiv_apply, LinearMap.comp_apply,
+      LinearEquiv.coe_coe, ← ContinuousLinearEquiv.toLinearEquiv_symm,
+      ContinuousLinearEquiv.symm_symm, ContinuousLinearEquiv.coe_toLinearEquiv,
+      LinearMap.id_apply, ContinuousLinearEquiv.ulift_symm_apply]
     rw [ContinuousLinearEquiv.ulift_apply])
   map_comp _ _ := hom_ext fun _ ↦ LinearMap.ext fun _ ↦ ULift.ext (by
-    simp only [fiberMap_comp, LinearMap.comp_apply, LinearEquiv.coe_coe,
-      ContinuousLinearEquiv.coe_toLinearEquiv, ContinuousLinearEquiv.apply_symm_apply])
+    simp only [fiberMap_comp, LinearEquiv.arrowCongrAddEquiv_apply, LinearMap.comp_apply,
+      LinearEquiv.coe_coe, ← ContinuousLinearEquiv.toLinearEquiv_symm,
+      ContinuousLinearEquiv.symm_symm, ContinuousLinearEquiv.coe_toLinearEquiv,
+      ContinuousLinearEquiv.apply_symm_apply])
 
 @[simp] theorem uliftFunctor_obj (V : FiniteRankBundle.{w} 𝕜 X) :
     (uliftFunctor.{w, w'} 𝕜 X).obj V =
@@ -136,7 +141,7 @@ On morphisms, `(uliftFunctor 𝕜 X).map f` acts on each lifted fibre by applyin
 
 /-- On `(uliftFunctor 𝕜 X).obj V`, the preferred fibre equivalence at `x` factors through
 `ContinuousLinearEquiv.ulift`. -/
-@[simp] theorem fiberContinuousLinearEquiv_uliftFunctor_obj (V : FiniteRankBundle.{w} 𝕜 X)
+theorem fiberContinuousLinearEquiv_uliftFunctor_obj (V : FiniteRankBundle.{w} 𝕜 X)
     (x : X) :
     ((uliftFunctor.{w, w'} 𝕜 X).obj V).fiberContinuousLinearEquiv x =
       (ContinuousLinearEquiv.ulift : ULift.{w'} (V.Fiber x) ≃L[𝕜] V.Fiber x).trans
@@ -152,8 +157,7 @@ applies `ULift.down`, then `f.fiberMap x`, then `ULift.up`. -/
     ((uliftFunctor.{w, w'} 𝕜 X).map f).fiberMap x v = ULift.up (f.fiberMap x v.down) := by rfl
 
 instance : (uliftFunctor.{w, w'} 𝕜 X).Additive where
-  map_add {_ _ _ _} := hom_ext fun _ ↦ LinearMap.ext fun _ ↦ by
-    simp only [fiberMap_add, LinearMap.add_apply, fiberMap_uliftFunctor_map_apply]
-    exact (ULift.ext ULift.add_down).symm
+  map_add {_ _ f g} := hom_ext fun x ↦
+    map_add (LinearEquiv.arrowCongrAddEquiv _ _) (f.fiberMap x) (g.fiberMap x)
 
 end TauCeti.FiniteRankBundle
