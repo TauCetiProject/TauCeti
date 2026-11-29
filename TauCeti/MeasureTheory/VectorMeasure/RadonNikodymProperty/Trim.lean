@@ -24,7 +24,8 @@ finite variation with `|ν| ≪ μ.trim hm`. The vector measure `ν' A = ∫ μ[
 variation, satisfies `|ν'| ≪ μ` and agrees with `ν` on `m`-measurable sets. If
 `ν' = μ.withDensityᵥ f`, then the conditional expectation `μ[f | m]` is an `m`-measurable density
 of `ν` with respect to `μ.trim hm`. If `X` is not complete, every integral valued in `X` is `0`,
-so the Radon–Nikodým property with respect to a finite measure forces the measure to be `0`.
+so the Radon–Nikodým property with respect to a finite measure forces the measure to be `0`
+(`TauCeti.HasRNPWith.eq_zero_of_not_completeSpace`).
 
 The σ-finite case reduces to the finite one: `μ` is σ-finite, so the finite measure `μ.toFinite`
 is equivalent to `μ`, and its trim is equivalent to `μ.trim hm`. The Radon–Nikodým property
@@ -50,29 +51,6 @@ namespace TauCeti
 
 variable {S X : Type*} {m m0 : MeasurableSpace S} [NormedAddCommGroup X] [NormedSpace ℝ X]
   {μ : Measure[m0] S}
-
-/-- In an incomplete space, the Radon–Nikodým property with respect to a finite measure forces
-the measure to be `0`: every integral valued in `X` is `0`, so for `x ≠ 0` the vector measure
-`A ↦ μ(A) • x` has a density only if `μ univ = 0`. -/
-private theorem HasRNPWith.eq_zero_of_not_completeSpace [IsFiniteMeasure μ] (h : HasRNPWith X μ)
-    (hX : ¬CompleteSpace X) : μ = 0 := by
-  obtain ⟨x, hx⟩ : ∃ x : X, x ≠ 0 := by
-    by_contra! H
-    have : Subsingleton X := ⟨fun a b => by rw [H a, H b]⟩
-    exact hX inferInstance
-  let V := VectorMeasure.mapRangeL ((ContinuousLinearMap.id ℝ ℝ).smulRight x) μ.toSignedMeasure
-  obtain ⟨f, hf, hV⟩ := h.exists_density V
-    ((VectorMeasure.variation_mapRangeL_absolutelyContinuous _ _).trans
-      (by rw [Measure.variation_toSignedMeasure]))
-  -- Evaluate both sides of `V = μ.withDensityᵥ f` on `univ`; the integral side vanishes.
-  have huniv : μ.real univ • x = 0 :=
-    calc μ.real univ • x = V univ := by
-          simp only [V, VectorMeasure.mapRangeL_apply, ContinuousLinearMap.smulRight_apply,
-            ContinuousLinearMap.id_apply, Measure.toSignedMeasure_apply_measurable .univ]
-      _ = μ.withDensityᵥ f univ := by rw [hV]
-      _ = 0 := by rw [withDensityᵥ_apply hf MeasurableSet.univ, integral_of_not_completeSpace hX]
-  exact Measure.measure_univ_eq_zero.1
-    ((measureReal_eq_zero_iff (measure_ne_top μ univ)).1 ((smul_eq_zero.1 huniv).resolve_right hx))
 
 /-- **The Radon–Nikodým property passes to sub-σ-algebras of a finite measure space.** -/
 private theorem HasRNPWith.trim_of_isFiniteMeasure [IsFiniteMeasure μ] (hm : m ≤ m0)

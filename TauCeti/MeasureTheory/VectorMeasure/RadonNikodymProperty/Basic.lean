@@ -27,8 +27,9 @@ This file develops the relative property for a fixed measure. It is invariant un
 linear equivalences of the target and inherited by closed subspaces. It passes from a measure to
 its restriction to a measurable set, and to every σ-finite measure `ν ≪ μ` admitting a Lebesgue
 decomposition with respect to `μ` (for instance when `μ` is also σ-finite). Equivalent σ-finite
-measures therefore give the same property. Scalar targets have it for every σ-finite measure, by
-the scalar Radon–Nikodým theorem.
+measures therefore give the same property. If `X` is not complete, every integral valued in `X`
+is `0`, so the property with respect to a finite measure holds only for the zero measure. Scalar
+targets have it for every σ-finite measure, by the scalar Radon–Nikodým theorem.
 
 For closed subspaces, the density of the pushed-forward measure takes values in the subspace almost
 everywhere, because its image in the quotient has vanishing set integrals. For an absolutely
@@ -41,6 +42,8 @@ where `dν/dμ` vanishes is `ν`-null and hence invisible to the vector measure.
   `TauCeti.hasRNPWith_def` and the eliminator `TauCeti.HasRNPWith.exists_density`.
 * `TauCeti.HasRNP`: the Radon–Nikodým property with respect to Lebesgue measure on `[0, 1]`,
   with `TauCeti.hasRNP_def`.
+* `TauCeti.HasRNPWith.eq_zero_of_not_completeSpace`: in an incomplete space, the property with
+  respect to a finite measure forces the measure to be `0`.
 * `ContinuousLinearEquiv.hasRNPWith_iff`: invariance under continuous linear equivalences.
 * `TauCeti.HasRNPWith.submodule`: inheritance by closed subspaces.
 * `TauCeti.HasRNPWith.restrict`: passage to the restriction to a measurable set.
@@ -105,6 +108,29 @@ theorem HasRNPWith.exists_density (h : HasRNPWith X μ) (m : VectorMeasure S X)
     [IsFiniteMeasure m.variation] (hac : m.variation ≪ μ) :
     ∃ f : S → X, Integrable f μ ∧ m = μ.withDensityᵥ f :=
   hasRNPWith_def.1 h m inferInstance hac
+
+/-- In an incomplete space, the Radon–Nikodým property with respect to a finite measure forces
+the measure to be `0`: every integral valued in `X` is `0`, so for `x ≠ 0` the vector measure
+`A ↦ μ(A) • x` has a density only if `μ univ = 0`. -/
+theorem HasRNPWith.eq_zero_of_not_completeSpace [IsFiniteMeasure μ] (h : HasRNPWith X μ)
+    (hX : ¬CompleteSpace X) : μ = 0 := by
+  obtain ⟨x, hx⟩ : ∃ x : X, x ≠ 0 := by
+    by_contra! H
+    have : Subsingleton X := ⟨fun a b => by rw [H a, H b]⟩
+    exact hX inferInstance
+  let V := VectorMeasure.mapRangeL ((ContinuousLinearMap.id ℝ ℝ).smulRight x) μ.toSignedMeasure
+  obtain ⟨f, hf, hV⟩ := h.exists_density V
+    ((VectorMeasure.variation_mapRangeL_absolutelyContinuous _ _).trans
+      (by rw [Measure.variation_toSignedMeasure]))
+  -- Evaluate both sides of `V = μ.withDensityᵥ f` on `univ`; the integral side vanishes.
+  have huniv : μ.real univ • x = 0 :=
+    calc μ.real univ • x = V univ := by
+          simp only [V, VectorMeasure.mapRangeL_apply, ContinuousLinearMap.smulRight_apply,
+            ContinuousLinearMap.id_apply, Measure.toSignedMeasure_apply_measurable .univ]
+      _ = μ.withDensityᵥ f univ := by rw [hV]
+      _ = 0 := by rw [withDensityᵥ_apply hf MeasurableSet.univ, integral_of_not_completeSpace hX]
+  exact Measure.measure_univ_eq_zero.1
+    ((measureReal_eq_zero_iff (measure_ne_top μ univ)).1 ((smul_eq_zero.1 huniv).resolve_right hx))
 
 /-- The Radon–Nikodým property with respect to `μ` passes along a continuous linear
 equivalence. -/
