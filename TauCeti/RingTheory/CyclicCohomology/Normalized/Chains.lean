@@ -253,6 +253,21 @@ theorem b_tensor (n : ℕ) (a : Fin (n + 2) → A) :
       ∑ i : Fin (n + 2), (-1 : ℤ) ^ i.val • tensor R A n (hochschildFace i a) := by
   rw [b, lift_tensor, hochschildCoboundary_apply]
 
+/-- The three multiplication faces of the Hochschild boundary on a normalized degree-two
+tensor. The cyclic face multiplies the last entry by the first. -/
+theorem b_tensor_pair (a₀ x y : A) :
+    b R A 1 (tensor R A 2 (Fin.cons a₀ (Fin.cons x (fun _ : Fin 1 ↦ y)))) =
+      tensor R A 1 (Fin.cons (a₀ * x) (fun _ ↦ y)) -
+      tensor R A 1 (Fin.cons a₀ (fun _ ↦ x * y)) +
+      tensor R A 1 (Fin.cons (y * a₀) (fun _ ↦ x)) := by
+  rw [b, lift_tensor, hochschildCoboundary_one_apply]
+  have h_pair (u v : A) : (![u, v] : Fin 2 → A) = Fin.cons u (fun _ ↦ v) := by
+    funext i
+    fin_cases i <;> rfl
+  simp only [h_pair]
+  -- The numerical indices of the common input tuple now evaluate definitionally.
+  rfl
+
 /-- On a constant idempotent tensor, the Hochschild boundary is zero in odd chain degree
 and the same constant tensor in even chain degree. -/
 theorem b_tensor_const {n : ℕ} {e : A} (he : IsIdempotentElem e) :
