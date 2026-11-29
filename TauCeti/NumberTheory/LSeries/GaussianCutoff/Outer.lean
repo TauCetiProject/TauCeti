@@ -5,16 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LSeries.GaussianCutoff
+public import TauCeti.NumberTheory.LSeries.GaussianCutoff.Basic
 
 /-!
 # The two outer ranges of a Gaussian cutoff
 
 For a logarithmic window `[U, U + X²]`, bound the Gaussian-weighted initial Dirichlet
-polynomial on the left arc and the far tail on the right arc by the absolute series at
-`1 + 1/U`. The lower endpoint belongs to the window, not to the polynomial, and the upper
-endpoint belongs to the window, not to the tail. These estimates apply, in particular, to
-von Mangoldt coefficients restricted to a residue class.
+polynomial on the left arc and the far tail on the right arc by their absolute sums at
+`1 + 1/U`. The reference sum converges automatically for the polynomial; for the tail,
+absolute convergence at `1 + 1/U` is a hypothesis. The window proof assigns both endpoints
+to the middle range, though the bounds also allow equality at the cutoffs.
 
 The normalization and the choice of reference point are those of `New.norm_sub_mul_sum_term_le`
 in `grh/src/Lib/Analytic/Primes.lean` of [lsernau/grh-lean][short-proof].
@@ -24,60 +24,35 @@ in `grh/src/Lib/Analytic/Primes.lean` of [lsernau/grh-lean][short-proof].
 
 public section
 
-open Complex Finset
+open Complex
 
 namespace TauCeti.LSeries
 
--- Both outer estimates bound the reference factor by one and widen the reference sum.
-private theorem norm_gaussian_mul_tsum_term_le (a : ℕ → ℂ) (S : Set ℕ) {X U : ℝ} {z : ℂ}
-    (hz : ‖(X : ℂ) * z‖ = 1) (hU : X ^ 2 ≤ U)
-    (hcut : ∀ n ∈ S, (Real.log n - (U + gaussianShift X z)) * (U⁻¹ - z.re) ≤ 0)
-    (href : LSeriesSummable a (1 + (U⁻¹ : ℝ))) :
+/-- On the arc `Re z ≤ 1 / U`, a Gaussian-weighted Dirichlet polynomial with log indices
+at most `U` is bounded by its absolute sum at `1 + 1 / U`, which is finite. -/
+theorem norm_gaussian_mul_sum_term_le_of_log_le (a : ℕ → ℂ) (S : Finset ℕ)
+    {X U : ℝ} {z : ℂ} (hz : ‖(X : ℂ) * z‖ = 1) (hU : X ^ 2 ≤ U) (hre : z.re ≤ U⁻¹)
+    (hS : ∀ n ∈ S, Real.log n ≤ U) :
     ‖Complex.exp ((U : ℂ) * z + (X : ℂ) / 4 * (1 + X * z) ^ 2 - 2) *
-        ∑' n : S, _root_.LSeries.term a (1 + z) n‖ ≤
-      ∑' n : ℕ, ‖_root_.LSeries.term a (1 + (U⁻¹ : ℝ)) n‖ := by
-  let b (n : ℕ) := ‖_root_.LSeries.term a (1 + (U⁻¹ : ℝ)) n‖
-  have hb : Summable b := href.norm
-  have hS := hb.subtype (· ∈ S)
-  obtain ⟨L, hL, hn⟩ := exists_hasSum_term_gaussian_bound a S hz hcut hS.hasSum
-  rw [hL.tsum_eq]
-  refine hn.trans ((mul_le_of_le_one_left (tsum_nonneg fun _ ↦ norm_nonneg _)
-    (exp_gaussianShift_mul_inv_le_one hz.le hU)).trans ?_)
-  exact hS.tsum_le_tsum_of_inj Subtype.val Subtype.coe_injective
-    (fun _ _ ↦ norm_nonneg _) (fun _ ↦ le_rfl) hb
+        ∑ n ∈ S, _root_.LSeries.term a (1 + z) n‖ ≤
+      ∑ n ∈ S, ‖_root_.LSeries.term a (1 + (U⁻¹ : ℝ)) n‖ := by
+  rw [← Finset.tsum_subtype' S, ← Finset.tsum_subtype' S]
+  refine norm_gaussian_mul_tsum_term_le a (↑S : Set ℕ) hz hU (fun n hn ↦ ?_)
+    Summable.of_finite.hasSum
+  exact mul_nonpos_of_nonpos_of_nonneg
+    (by linarith [hS n (Finset.mem_coe.mp hn), (gaussianShift_mem_Icc hz.le).1])
+    (sub_nonneg.mpr hre)
 
-/-- On the arc `Re z ≤ 1 / U`, the Gaussian-weighted Dirichlet polynomial of indices strictly
-below `exp U` is bounded by the full absolute series at `1 + 1 / U`. -/
-theorem norm_gaussian_mul_sum_range_ceil_exp_le (a : ℕ → ℂ) {X U : ℝ} {z : ℂ}
-    (hz : ‖(X : ℂ) * z‖ = 1) (hU : X ^ 2 ≤ U) (hre : z.re ≤ U⁻¹)
-    (href : LSeriesSummable a (1 + (U⁻¹ : ℝ))) :
+/-- On the arc `1 / U ≤ Re z`, a Gaussian-weighted tail with log indices at least `U + X²`
+is bounded by its absolutely convergent reference sum `B` at `1 + 1 / U`. -/
+theorem norm_gaussian_mul_tsum_term_le_of_le_log (a : ℕ → ℂ) (S : Set ℕ)
+    {X U B : ℝ} {z : ℂ} (hz : ‖(X : ℂ) * z‖ = 1) (hU : X ^ 2 ≤ U) (hre : U⁻¹ ≤ z.re)
+    (hS : ∀ n ∈ S, U + X ^ 2 ≤ Real.log n)
+    (hB : HasSum (fun n : S ↦ ‖_root_.LSeries.term a (1 + (U⁻¹ : ℝ)) n‖) B) :
     ‖Complex.exp ((U : ℂ) * z + (X : ℂ) / 4 * (1 + X * z) ^ 2 - 2) *
-        ∑ n ∈ range ⌈Real.exp U⌉₊, _root_.LSeries.term a (1 + z) n‖ ≤
-      ∑' n : ℕ, ‖_root_.LSeries.term a (1 + (U⁻¹ : ℝ)) n‖ := by
-  rw [← Finset.tsum_subtype (range ⌈Real.exp U⌉₊)]
-  refine norm_gaussian_mul_tsum_term_le a _ hz hU (fun n hn ↦ ?_) href
-  have hlog : Real.log n ≤ U := by
-    rcases n.eq_zero_or_pos with rfl | hn₀
-    · simpa using (sq_nonneg X).trans hU
-    · exact (Real.log_lt_iff_lt_exp (Nat.cast_pos.mpr hn₀)).2
-        (Nat.lt_ceil.mp (mem_range.mp hn)) |>.le
-  have hshift := (gaussianShift_mem_Icc hz.le).1
-  exact mul_nonpos_of_nonpos_of_nonneg (by linarith) (sub_nonneg.mpr hre)
-
-/-- On the arc `1 / U ≤ Re z`, the Gaussian-weighted far tail beyond `exp (U + X²)` is bounded
-by the full absolute series at `1 + 1 / U`. -/
-theorem norm_gaussian_mul_tsum_gt_floor_exp_le (a : ℕ → ℂ) {X U : ℝ} {z : ℂ}
-    (hz : ‖(X : ℂ) * z‖ = 1) (hU : X ^ 2 ≤ U) (hre : U⁻¹ ≤ z.re)
-    (href : LSeriesSummable a (1 + (U⁻¹ : ℝ))) :
-    ‖Complex.exp ((U : ℂ) * z + (X : ℂ) / 4 * (1 + X * z) ^ 2 - 2) *
-        ∑' n : {n : ℕ // ⌊Real.exp (U + X ^ 2)⌋₊ < n}, _root_.LSeries.term a (1 + z) n‖ ≤
-      ∑' n : ℕ, ‖_root_.LSeries.term a (1 + (U⁻¹ : ℝ)) n‖ := by
-  refine norm_gaussian_mul_tsum_term_le a {n | ⌊Real.exp (U + X ^ 2)⌋₊ < n}
-    hz hU (fun n hn ↦ ?_) href
-  have hnat : ⌊Real.exp (U + X ^ 2)⌋₊ < n := hn
-  have hlog : U + X ^ 2 < Real.log n := (Real.lt_log_iff_exp_lt
-    (Nat.cast_pos.mpr (Nat.zero_le _ |>.trans_lt hnat))).mpr (Nat.lt_of_floor_lt hnat)
-  have hshift := (gaussianShift_mem_Icc hz.le).2
-  exact mul_nonpos_of_nonneg_of_nonpos (by linarith) (sub_nonpos.mpr hre)
+        ∑' n : S, _root_.LSeries.term a (1 + z) n‖ ≤ B := by
+  refine norm_gaussian_mul_tsum_term_le a S hz hU (fun n hn ↦ ?_) hB
+  exact mul_nonpos_of_nonneg_of_nonpos
+    (by linarith [hS n hn, (gaussianShift_mem_Icc hz.le).2]) (sub_nonpos.mpr hre)
 
 end TauCeti.LSeries

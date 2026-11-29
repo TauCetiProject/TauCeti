@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LSeries.GaussianCutoff
+public import TauCeti.NumberTheory.LSeries.GaussianCutoff.Basic
 public import TauCeti.NumberTheory.LSeries.ResidueClassTail
 
 /-!
@@ -29,6 +29,21 @@ namespace ArithmeticFunction.vonMangoldt
 
 variable {q : ℕ} [NeZero q]
 
+/-- Bound a weighted continued tail by the logarithmic derivative estimate for the uncut
+numerator and the norm of the weighted polynomial over the removed indices. -/
+theorem norm_mul_residueClassTailNumerator_le (a : (ZMod q)ˣ) (S : Finset ℕ) (G : ℂ)
+    {z : ℂ} {M : ℝ} (h₀ : ‖logDeriv (LFunctionTrivChar₁ q) (1 + z)‖ ≤ M)
+    (h : ∀ χ : DirichletCharacter ℂ q, χ ≠ 1 → ‖logDeriv χ.LFunction (1 + z)‖ ≤ M) :
+    ‖G * residueClassTailNumerator a S z‖ ≤
+      ‖G‖ * ((q.totient : ℝ)⁻¹ + ‖z‖ * M) +
+        ‖z‖ * ‖G * ∑ n ∈ S,
+          LSeries.term (fun m ↦ (residueClass (a : ZMod q) m : ℂ)) (1 + z) n‖ := by
+  rw [residueClassTailNumerator_eq_empty_sub, mul_sub, mul_left_comm G z]
+  refine (norm_sub_le ..).trans (add_le_add ?_ ?_)
+  · rw [norm_mul]
+    exact mul_le_mul_of_nonneg_left (norm_residueClassTailNumerator_empty_le a h₀ h) (norm_nonneg G)
+  · rw [norm_mul]
+
 /-- On the prime-window circle, bound the Gaussian-weighted continued tail by the residue
 and logarithmic derivative bound at `1 + z`, and the absolute mass of the removed terms at
 `1 + v`. For `v ≥ Re z`, the comparison condition holds when the removed indices have
@@ -47,13 +62,9 @@ theorem norm_gaussian_mul_residueClassTailNumerator_le (a : (ZMod q)ˣ) (S : Fin
   intro G
   have hterm (n : ℕ) (hn : n ∈ S) := TauCeti.LSeries.norm_gaussian_mul_term_le
     (fun m ↦ (residueClass (a : ZMod q) m : ℂ)) n hz (hS n hn)
-  rw [residueClassTailNumerator_eq_empty_sub, mul_sub]
-  refine (norm_sub_le _ _).trans (add_le_add ?_ ?_)
-  · rw [norm_mul]
-    exact mul_le_mul_of_nonneg_left (norm_residueClassTailNumerator_empty_le a h₀ h)
-      (norm_nonneg G)
-  · rw [mul_left_comm, norm_mul, mul_sum, Finset.mul_sum]
-    exact mul_le_mul_of_nonneg_left
-      ((norm_sum_le _ _).trans (sum_le_sum hterm)) (norm_nonneg z)
+  refine (norm_mul_residueClassTailNumerator_le a S G h₀ h).trans (add_le_add_right ?_ _)
+  rw [mul_sum, Finset.mul_sum]
+  exact mul_le_mul_of_nonneg_left
+    ((norm_sum_le _ _).trans (sum_le_sum hterm)) (norm_nonneg z)
 
 end ArithmeticFunction.vonMangoldt
