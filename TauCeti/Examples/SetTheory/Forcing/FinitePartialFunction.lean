@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Copyright (c) 2026 Cameron Freer. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: Cameron Freer, The Tau Ceti contributors
 -/
 module
 
@@ -10,12 +10,17 @@ import TauCeti.SetTheory.Forcing.FinitePartialFunction
 /-!
 # Regression examples: Cohen conditions
 
-Cohen conditions are finite partial functions from `ℕ` to `Bool`.
+Cohen conditions are finite partial functions from `ℕ` to `Bool`. The examples exercise
+compatibility on singleton conditions.
 
-* `{0 ↦ false}` and `{1 ↦ true}` have a common strengthening: they decide different coordinates.
-* `{0 ↦ false}` and `{0 ↦ true}` have none: they disagree at `0`.
+* `{0 ↦ false}` and `{1 ↦ true}` agree, since they decide different coordinates, so they have a
+  common strengthening.
+* `{0 ↦ false}` and `{0 ↦ true}` conflict at `0`, so they have none.
 
-A reversed order, or a union law claimed without agreement, would get one of these wrong.
+## References
+
+* Adapted from the sanity examples of `cameronfreer/forcing` at commit `5d77761d`,
+  `Forcing/Cohen/Basic.lean`.
 -/
 
 open TauCeti.Forcing FinitePartialFunction
