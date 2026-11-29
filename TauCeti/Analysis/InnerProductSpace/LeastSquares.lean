@@ -19,11 +19,12 @@ rank condition is imposed on `X`.
 The least-squares solutions are the vectors whose residual `y - X b` is orthogonal to the range
 of `X`. When the range has an orthogonal projection, they are equivalently the vectors whose
 fitted value `X b` is the orthogonal projection of `y` onto the range. When `E` and `F` are
-finite-dimensional, they are the solutions of the normal equations `X† (X b) = X† y`. All
-solutions differ by elements of the kernel of `X`. A solution exists when the range has an
-orthogonal projection. When the kernel also has an orthogonal projection, exactly one solution
-lies in the orthogonal complement of the kernel, and that one is the unique least-squares
-solution of least norm. When `E` and `F` are finite-dimensional, both orthogonal projections exist.
+finite-dimensional inner product spaces, they are the solutions of the normal equations
+`X† (X b) = X† y`. All solutions differ by elements of the kernel of `X`. A solution exists when
+the range has an orthogonal projection. When `E` is also an inner product space and the kernel
+has an orthogonal projection, exactly one solution lies in the orthogonal complement of the
+kernel, and that one is the unique least-squares solution of least norm. When `E` and `F` are
+finite-dimensional inner product spaces, both orthogonal projections exist.
 
 ## Main definitions
 
@@ -37,14 +38,17 @@ solution of least norm. When `E` and `F` are finite-dimensional, both orthogonal
 * `LinearMap.isLeastSquares_iff_apply_eq_starProjection`: when `range X` has an orthogonal
   projection, `b` is a least-squares solution if and only if `X b` is the orthogonal projection
   of `y` onto the range of `X`.
-* `LinearMap.isLeastSquares_iff_adjoint_apply`: when `E` and `F` are finite-dimensional, `b` is
-  a least-squares solution if and only if it solves the normal equations `X† (X b) = X† y`.
+* `LinearMap.isLeastSquares_iff_adjoint_apply`: when `E` and `F` are finite-dimensional inner
+  product spaces, `b` is a least-squares solution if and only if it solves the normal equations
+  `X† (X b) = X† y`.
 * `LinearMap.exists_isLeastSquares`: a least-squares solution exists when `range X` has an
   orthogonal projection.
 * `LinearMap.IsLeastSquares.isLeastSquares_iff_sub_mem_ker`: the least-squares solutions form
   the coset `b + ker X` of any one of them.
 * `LinearMap.existsUnique_isLeastSquares_iff_injective`: when `range X` has an orthogonal
   projection, the solution is unique if and only if `X` is injective.
+The remaining statements take `E` to be an inner product space as well.
+
 * `LinearMap.IsLeastSquares.eq_of_mem_orthogonal_ker`: at most one least-squares solution lies
   in `(ker X)ᗮ`. This statement needs no orthogonal projection.
 * `LinearMap.existsUnique_isLeastSquares_mem_orthogonal_ker`: when `range X` and `ker X` have
@@ -215,8 +219,8 @@ variable [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional �
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [FiniteDimensional 𝕜 F]
   {X : E →ₗ[𝕜] F} {y : F} {b : E}
 
-/-- **Normal equations.** For a linear map `X` of any rank between finite-dimensional spaces, `b`
-is a least-squares solution if and only if `X† (X b) = X† y`. -/
+/-- **Normal equations.** For a linear map `X` of any rank between finite-dimensional inner
+product spaces, `b` is a least-squares solution if and only if `X† (X b) = X† y`. -/
 theorem isLeastSquares_iff_adjoint_apply :
     X.IsLeastSquares y b ↔ X.adjoint (X b) = X.adjoint y := by
   rw [isLeastSquares_iff_sub_mem_orthogonal_range, orthogonal_range, mem_ker, map_sub,
