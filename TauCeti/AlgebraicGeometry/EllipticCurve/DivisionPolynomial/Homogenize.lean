@@ -12,24 +12,19 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Resultant
 import TauCeti.RingTheory.Polynomial.Resultant.Basic
 
 /-!
-# Homogeneous division polynomials
+# Resultants of homogeneous division polynomials
 
 The `x`-coordinate of multiplication on a nonsingular Weierstrass curve gives the Lattès
 map on the projective line. See [J. Milnor, *On Lattès maps*](https://arxiv.org/abs/math/0402147v2),
 §2.
 
-* `WeierstrassCurve.aeval_homogenize_Φ_one_zero` and
-  `WeierstrassCurve.aeval_homogenize_ΨSq_one_zero` give the values `1` and `0` of the
-  degree-`n.natAbs ^ 2` homogenizations at `![1, 0]` (ArithmeticDynamics/README.md, §6.3).
 * `WeierstrassCurve.isUnit_binaryResultant_Φ_ΨSq` shows that the degree-`n.natAbs ^ 2`
   homogenizations have unit resultant if the discriminant is a unit. For `n ≠ 0`, this rules
   out common projective zeros after any field base change.
 * `WeierstrassCurve.binaryResultant_Φ_two_ΨSq_two` gives the binary resultant `Δ ^ 2` of the
   doubling lift over any commutative ring. Thus this resultant is a unit exactly when `Δ` is a unit.
 
-The evaluations use `Polynomial.aeval_homogenize_of_eq_zero`, `WeierstrassCurve.coeff_Φ`, and
-`WeierstrassCurve.natDegree_ΨSq_le`. The resultant proofs use
-`WeierstrassCurve.isCoprime_Φ_ΨSq`, `Polynomial.Monic.resultant_of_le`,
+The main dependencies are `WeierstrassCurve.isCoprime_Φ_ΨSq`, `Polynomial.Monic.resultant_of_le`,
 `WeierstrassCurve.resultant_Φ_two_ΨSq_two`, and `Polynomial.binaryResultant_homogenize`.
 -/
 
@@ -38,31 +33,6 @@ public section
 namespace WeierstrassCurve
 
 open Polynomial
-
-/-- The degree-`n.natAbs ^ 2` homogenization of `Φ n`, the numerator of the
-multiplication Lattès lift, evaluates to `1` at the representative `![1, 0]` of infinity. -/
-@[simp↓]
-theorem aeval_homogenize_Φ_one_zero {R : Type*} [CommRing R] (W : WeierstrassCurve R)
-    (n : ℤ) :
-    MvPolynomial.aeval (![1, 0] : Fin 2 → R) ((W.Φ n).homogenize (n.natAbs ^ 2)) = 1 := by
-  rw [aeval_homogenize_of_eq_zero _ _ _ (by simp)]
-  simp only [Matrix.cons_val_zero, one_pow, mul_one, Algebra.algebraMap_self_apply, W.coeff_Φ]
-
-/-- The degree-`n.natAbs ^ 2` homogenization of `ΨSq n`, the denominator of the
-multiplication Lattès lift, evaluates to `0` at the representative `![1, 0]` of infinity. -/
-@[simp↓]
-theorem aeval_homogenize_ΨSq_one_zero {R : Type*} [CommRing R] (W : WeierstrassCurve R)
-    (n : ℤ) :
-    MvPolynomial.aeval (![1, 0] : Fin 2 → R) ((W.ΨSq n).homogenize (n.natAbs ^ 2)) = 0 := by
-  rw [aeval_homogenize_of_eq_zero _ _ _ (by simp)]
-  simp only [Matrix.cons_val_zero, one_pow, mul_one, Algebra.algebraMap_self_apply]
-  by_cases hn : n = 0
-  · subst n
-    rw [W.ΨSq_zero, coeff_zero]
-  have hpos : 0 < n.natAbs ^ 2 := pow_pos (Int.natAbs_pos.mpr hn) _
-  have hdeg : (W.ΨSq n).natDegree < n.natAbs ^ 2 :=
-    (W.natDegree_ΨSq_le n).trans_lt (Nat.sub_lt hpos Nat.zero_lt_one)
-  exact coeff_eq_zero_of_natDegree_lt hdeg
 
 /-- If the discriminant is a unit, the degree-`n.natAbs ^ 2` homogenizations of `Φ n` and
 `ΨSq n` have unit binary resultant. This certifies that the multiplication Lattès lift for
