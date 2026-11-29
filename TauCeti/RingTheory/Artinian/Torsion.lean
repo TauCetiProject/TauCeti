@@ -50,16 +50,12 @@ theorem primaryComponent_eq_top_of_isArtinian (I : Ideal R) [IsArtinian R M]
   have : IsArtinian R (R ⧸ K) := isArtinian_of_linearEquiv f.quotKerEquivRange.symm
   have : IsArtinianRing (R ⧸ K) := isArtinian_of_tower R ‹IsArtinian R (R ⧸ K)›
   obtain ⟨n, hn⟩ := IsArtinianRing.isNilpotent_jacobson (R ⧸ K)
-  have hle : I.map (Ideal.Quotient.mk K) ≤ Ring.jacobson (R ⧸ K) := by
-    rw [Ideal.map_le_iff_le_comap]
-    exact hJ.trans (Ring.le_comap_jacobson (Ideal.Quotient.mk K))
-  refine (I.primaryComponent_mem M x).mpr ⟨n, ?_⟩
-  rw [Submodule.mem_torsionBySet_iff]
-  rintro ⟨r, hr⟩
-  have hr' : Ideal.Quotient.mk K r ∈ Ring.jacobson (R ⧸ K) ^ n :=
-    pow_le_pow_left' hle n
-      (Ideal.map_pow (Ideal.Quotient.mk K) I n ▸ Ideal.mem_map_of_mem _ hr)
-  rw [hn, Ideal.zero_eq_bot, Submodule.mem_bot, Ideal.Quotient.eq_zero_iff_mem] at hr'
-  simpa [K, f] using hr'
+  have hle : I.map (Ideal.Quotient.mk K) ≤ Ring.jacobson (R ⧸ K) :=
+    Ideal.map_le_iff_le_comap.mpr (hJ.trans (Ring.le_comap_jacobson (Ideal.Quotient.mk K)))
+  have hpow : I ^ n ≤ K := by
+    simpa only [← Ideal.map_pow, hn, Ideal.zero_eq_bot, le_bot_iff,
+      Ideal.map_eq_bot_iff_le_ker, Ideal.mk_ker] using pow_le_pow_left' hle n
+  refine (I.primaryComponent_mem M x).mpr ⟨n, (Submodule.mem_torsionBySet_iff _ _).mpr ?_⟩
+  exact fun ⟨r, hr⟩ ↦ by simpa [K, f] using hpow hr
 
 end Ideal
