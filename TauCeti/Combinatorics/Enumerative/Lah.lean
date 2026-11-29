@@ -31,7 +31,7 @@ point of a ring.
 
 * `Nat.lah`: the Lah numbers, defined by their recurrence.
 * `Nat.lah_succ_succ_mul_factorial`: the closed form `L(n + 1, k + 1) (k + 1)! = C(n, k) (n + 1)!`.
-* `Nat.cast_lah_eq_choose_mul_factorial_div`: in a division semiring of characteristic zero,
+* `Nat.cast_lah_eq_choose_mul_factorial_div`: in a division semiring where `k!` is not zero,
   `L(n, k) = C(n - 1, k - 1) n! / k!` for `n ≠ 0` and `k ≠ 0`.
 * `TauCeti.ascPochhammer_eq_sum_lah`, `TauCeti.ascPochhammer_eval_eq_sum_lah`:
   `(x)ₙ = ∑_{k ≤ n} L(n, k) [x]ₖ` in `R[X]` and in `R`, for every ring `R`.
@@ -129,16 +129,16 @@ theorem lah_succ_succ_mul_factorial (n k : ℕ) :
         simp
 
 /-- The closed form `L(n, k) = C(n - 1, k - 1) n! / k!` of the Lah numbers for `n ≠ 0` and
-`k ≠ 0`, in a division semiring of characteristic zero. Together with `Nat.lah_zero`,
+`k ≠ 0`, in a division semiring where `k!` is not zero (for example one of characteristic
+zero, with `hkf := Nat.cast_ne_zero.2 k.factorial_ne_zero`). Together with `Nat.lah_zero`,
 `Nat.lah_zero_succ` and `Nat.lah_succ_zero` it determines `Nat.lah`. -/
-theorem cast_lah_eq_choose_mul_factorial_div {K : Type*} [DivisionSemiring K] [CharZero K]
-    {n k : ℕ} (hn : n ≠ 0) (hk : k ≠ 0) :
+theorem cast_lah_eq_choose_mul_factorial_div {K : Type*} [DivisionSemiring K] {n k : ℕ}
+    (hn : n ≠ 0) (hk : k ≠ 0) (hkf : (k ! : K) ≠ 0) :
     (lah n k : K) = ((n - 1).choose (k - 1) : K) * (n ! : K) / (k ! : K) := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' (Nat.pos_of_ne_zero hn)
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' (Nat.pos_of_ne_zero hk)
-  rw [eq_div_iff (Nat.cast_ne_zero.2 (factorial_ne_zero _)), Nat.add_sub_cancel,
-    Nat.add_sub_cancel]
-  exact_mod_cast lah_succ_succ_mul_factorial n k
+  rw [eq_div_iff hkf, Nat.add_sub_cancel, Nat.add_sub_cancel]
+  exact_mod_cast congrArg (Nat.cast : ℕ → K) (lah_succ_succ_mul_factorial n k)
 
 end Nat
 
