@@ -52,8 +52,8 @@ orientation as a vector bundle.
 * `TauCeti.RealProjectiveSpace.orientationCharacter_projectivization_eq_neg_one_iff`: for `N` even
   and positive, the orientation character of a loop class is `-1` exactly when the class is
   nontrivial.
-* `TauCeti.RealProjectiveSpace.signCharacter_map_homeomorphProjectivization_symm`: for `N` even
-  and positive, the orientation character is the sign character of the antipodal cover
+* `RealProjectiveSpace.signCharacter_map_homeomorphProjectivization_symm_eq_orientationCharacter`:
+  for `N` even and positive, the orientation character is the sign character of the antipodal cover
   `Sᴺ → ℝℙᴺ`, read through the homeomorphism of `ℝℙᴺ` with the antipodal quotient.
 * `TauCeti.RealProjectiveSpace.not_orientable_projectivization_of_even`: for `N` even and positive,
   `ℝℙᴺ` is not orientable as a smooth manifold.
@@ -132,8 +132,9 @@ theorem orientationCharacter_projectivization_eq_neg_one_iff (hN : Even N) (hN0 
 positive, the sign character of the antipodal cover `Sᴺ → Sᴺ/±1`, read on `ℝℙᴺ` through the
 homeomorphism `ℝℙᴺ ≃ₜ Sᴺ/±1`, is the orientation character of `ℝℙᴺ`: both are `-1` exactly on
 the nontrivial loop class. -/
-theorem signCharacter_map_homeomorphProjectivization_symm (hN : Even N) (hN0 : N ≠ 0)
-    {x : ℙ ℝ (Fin (N + 1) → ℝ)} (γ : FundamentalGroup (ℙ ℝ (Fin (N + 1) → ℝ)) x) :
+theorem signCharacter_map_homeomorphProjectivization_symm_eq_orientationCharacter
+    (hN : Even N) (hN0 : N ≠ 0) {x : ℙ ℝ (Fin (N + 1) → ℝ)}
+    (γ : FundamentalGroup (ℙ ℝ (Fin (N + 1) → ℝ)) x) :
     (isCoveringMap_coverHom N).signCharacter
         (Set.finite_coe_iff.1 (finite_preimage_coverHom N _))
         (FundamentalGroup.map ((homeomorphProjectivization N).symm : C(_, _)) x γ) =

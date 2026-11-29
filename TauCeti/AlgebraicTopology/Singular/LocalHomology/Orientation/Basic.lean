@@ -489,6 +489,19 @@ theorem linearEquiv_apply (hd : finrank ℝ E = d) {x : M} (z : LocalOrientation
     linearEquiv hd z c = c • z.val :=
   z.property.linearEquiv_apply _ c
 
+/-- The identification of `ℤ` with the local homology given by a local orientation `z` sends `1`
+to `z`. -/
+theorem linearEquiv_apply_one (hd : finrank ℝ E = d) {x : M} (z : LocalOrientation M x d) :
+    linearEquiv hd z 1 = z.val :=
+  z.property.linearEquiv_apply_one _
+
+/-- The identification of `ℤ` with the local homology given by a local orientation `z` sends `z`
+back to `1`. -/
+@[simp]
+theorem linearEquiv_symm_apply_self (hd : finrank ℝ E = d) {x : M} (z : LocalOrientation M x d) :
+    (linearEquiv hd z).symm z.val = 1 :=
+  z.property.linearEquiv_symm_self _
+
 end LocalOrientation
 
 end Manifold

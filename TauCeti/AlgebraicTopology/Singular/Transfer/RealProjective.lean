@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicTopology.Singular.Sphere
 public import TauCeti.AlgebraicTopology.Singular.Transfer.Sign
 public import TauCeti.AlgebraicTopology.UniversalCover.RealProjective.Deck
 public import TauCeti.AlgebraicTopology.UniversalCover.RealProjective.Projectivization
-import TauCeti.AlgebraicTopology.FundamentalGroup.Homeomorph
 import TauCeti.AlgebraicTopology.LocalCoefficient.Sign.Character
 import TauCeti.AlgebraicTopology.Singular.Twisted.HomotopyInvariance.Basic
 import TauCeti.CategoryTheory.Groupoid.ConnectedFunctor
@@ -46,8 +45,8 @@ local homology system `x ↦ H_N(ℝPᴺ, ℝPᴺ ∖ {x}; ℤ)` (`TauCeti.local
 acts by its orientation character. Pulled back along the homeomorphism, a loop acts on the sign
 local system by its sign character for the antipodal cover. Both characters are `-1` exactly on
 the nontrivial loop class
-(`TauCeti.RealProjectiveSpace.signCharacter_map_homeomorphProjectivization_symm`), and both
-systems have fibres `ℤ`, so they are isomorphic
+(`RealProjectiveSpace.signCharacter_map_homeomorphProjectivization_symm_eq_orientationCharacter`),
+and both systems have fibres `ℤ`, so they are isomorphic
 (`TauCeti.RealProjectiveSpace.signLocalSystemIsoLocalHomologySystem`). Hence the top homology of
 `ℝPᴺ` with coefficients in its orientation local system is infinite cyclic
 (`TauCeti.RealProjectiveSpace.twistedHomologyLocalHomologySystemTopLinearEquivOfEven`):
@@ -62,11 +61,6 @@ systems have fibres `ℤ`, so they are isomorphic
   local system of the antipodal cover is the orientation local system of `ℝPᴺ`.
 * `TauCeti.RealProjectiveSpace.twistedHomologyLocalHomologySystemTopLinearEquivOfEven`:
   `H_N(ℝPᴺ; o) ≅ ℤ` for even `N > 0`.
-
-## Main results
-
-* `TauCeti.RealProjectiveSpace.signCharacter_map_homeomorphProjectivization_symm`: for even
-  `N > 0`, the sign character of the antipodal cover is the orientation character of `ℝPᴺ`.
 
 ## References
 
@@ -167,7 +161,7 @@ manifold `ℙ ℝ (Fin (N + 1) → ℝ)`, the sign local system of the antipodal
 the homeomorphism with `ℝPᴺ = Sᴺ/±1`, is isomorphic to the local homology system
 `x ↦ H_N(ℙ ℝ (Fin (N + 1) → ℝ), ℙ ℝ (Fin (N + 1) → ℝ) ∖ {x}; ℤ)`, the orientation local system
 of the manifold. Both are rank one, and a loop acts on both by the same sign
-(`TauCeti.RealProjectiveSpace.signCharacter_map_homeomorphProjectivization_symm`). The
+(`signCharacter_map_homeomorphProjectivization_symm_eq_orientationCharacter`). The
 isomorphism depends on a base point `x`, a point `e` of the sphere over `x` and a local
 orientation `z` at `x`: at `x` it sends a sign function `f` to `f e • z`
 (`TauCeti.RealProjectiveSpace.signLocalSystemIsoLocalHomologySystem_hom_app_mk_apply`). -/
@@ -207,7 +201,7 @@ def signLocalSystemIsoLocalHomologySystem (hN : Even N) (hN0 : N ≠ 0)
       -- `hz` is stated with `ConcreteCategory.hom`; `show` restates it with `ModuleCat.Hom.hom`.
       rw [localHomologySystem_map, show ModuleCat.Hom.hom (localHomologyTransport
         (ModuleCat.of ℤ (ULift.{0} ℤ)) _ (Fin N → ℝ) N g) z.val = _ from hz,
-        signCharacter_map_homeomorphProjectivization_symm hN hN0, smul_smul]
+        signCharacter_map_homeomorphProjectivization_symm_eq_orientationCharacter hN hN0, smul_smul]
       exact congrArg (· • z.val) (mul_comm _ _)
 
 /-- At the base point `x`, the isomorphism `signLocalSystemIsoLocalHomologySystem` sends a sign
@@ -246,8 +240,7 @@ def twistedHomologyLocalHomologySystemTopLinearEquivOfEven (hN : Even N) (hN0 : 
     twistedHomology (X := TopCat.of (ℙ ℝ (Fin (N + 1) → ℝ)))
       (localHomologySystem (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
         (ℙ ℝ (Fin (N + 1) → ℝ)) (Fin N → ℝ) N) N ≃ₗ[ℤ] ℤ :=
-  ((HomologicalComplex.homologyFunctor _ _ N).mapIso (twistedChainComplexCoefficientIso
-      (signLocalSystemIsoLocalHomologySystem hN hN0 x e z).symm) ≪≫
+  (twistedHomologyCoefficientIso (signLocalSystemIsoLocalHomologySystem hN hN0 x e z).symm N ≪≫
     (homeomorphProjectivization N).symm.toHomotopyEquiv.twistedHomologyIso _ N).toLinearEquiv ≪≫ₗ
   twistedHomologyTopLinearEquivOfEven ℤ (IsRegular.of_ne_zero two_ne_zero).right hN hN0
 
@@ -263,15 +256,15 @@ theorem twistedHomologyLocalHomologySystemTopLinearEquivOfEven_apply (hN : Even 
     twistedHomologyLocalHomologySystemTopLinearEquivOfEven hN hN0 x e z c =
       twistedHomologyTopLinearEquivOfEven ℤ (IsRegular.of_ne_zero two_ne_zero).right hN hN0
         (((homeomorphProjectivization N).symm.toHomotopyEquiv.twistedHomologyIso _ N).hom.hom
-          ((twistedHomologyCoefficientMap
-            (signLocalSystemIsoLocalHomologySystem hN hN0 x e z).inv N).hom c)) :=
-by
-  simp only [twistedHomologyLocalHomologySystemTopLinearEquivOfEven, LinearEquiv.trans_apply,
-    Iso.toLinearEquiv_apply, Iso.trans_hom, Functor.mapIso_hom, ModuleCat.hom_comp,
-    LinearMap.comp_apply, HomologicalComplex.homologyFunctor_map]
-  -- `rw` does not find the coefficient isomorphism as it was elaborated inside the definition;
-  -- it agrees with the one in the statement up to instances.
-  erw [twistedChainComplexCoefficientIso_hom]
+          -- Elaborated without an expected type, so that the target of the coefficient map is the
+          -- target of the isomorphism, which `twistedHomologyCoefficientIso_hom` matches.
+          ((twistedHomologyCoefficientMap (X := TopCat.of (ℙ ℝ (Fin (N + 1) → ℝ)))
+            (signLocalSystemIsoLocalHomologySystem hN hN0 x e z).inv N :).hom c)) := by
+  rw [← Iso.symm_hom, ← twistedHomologyCoefficientIso_hom]
+  -- Both sides are now the definition applied to `c`. `Iso.trans_hom` cannot split the composite
+  -- by rewriting: the target of the coefficient isomorphism spells the pullback along the
+  -- homeomorphism as a coercion, while `twistedHomologyIso` spells it through `TopCat.ofHom`, and
+  -- the two agree only after unfolding `Homeomorph.toHomotopyEquiv` and `TopCat.ofHom`.
   rfl
 
 end Orientation
