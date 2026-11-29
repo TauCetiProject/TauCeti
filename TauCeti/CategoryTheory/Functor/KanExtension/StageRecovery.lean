@@ -89,7 +89,7 @@ def isColimitOfStageRestrictions {S : I ⥤ C ⥤ A} (c : Cocone S)
     rw [← hw, ← Category.assoc, hStage]
     simp only [Category.assoc, hn]
     rfl
-  let rawDesc (s : Cocone S) := NatTrans.extendOfObjectPresentations u (lift s) hObj
+  let rawDesc (s : Cocone S) := extendOfObjectPresentations u (lift s) hObj
     (by
       intro i j V W f
       exact stageNaturalOfCommonPresentations u T e (lift s)

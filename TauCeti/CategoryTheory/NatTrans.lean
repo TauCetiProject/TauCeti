@@ -13,7 +13,9 @@ public import Mathlib.CategoryTheory.Functor.Category
 
 public noncomputable section
 
-namespace CategoryTheory
+namespace TauCeti
+
+open CategoryTheory
 
 variable {I C A : Type*} [Category* C] [Category* A]
 variable {D : I → Type*} [∀ i, Category (D i)]
@@ -21,7 +23,7 @@ variable {D : I → Type*} [∀ i, Category (D i)]
 /-- Extend transformations on an essentially covering family of functors. The mixed
 naturality equations for all arrows between presented objects ensure that the extension
 has the prescribed components, recorded by its subtype. -/
-def NatTrans.extendOfObjectPresentations {P Q : C ⥤ A} (u : ∀ i, D i ⥤ C)
+def extendOfObjectPresentations {P Q : C ⥤ A} (u : ∀ i, D i ⥤ C)
     (σ : ∀ i, u i ⋙ P ⟶ u i ⋙ Q)
     (hObj : ∀ X : C, ∃ i, ∃ V : D i, Nonempty ((u i).obj V ≅ X))
     (mixed : ∀ ⦃i j : I⦄ (V : D i) (W : D j)
@@ -57,4 +59,4 @@ def NatTrans.extendOfObjectPresentations {P Q : C ⥤ A} (u : ∀ i, D i ⥤ C)
   simp only [Category.assoc, ← Functor.map_comp, Iso.inv_hom_id, Functor.map_id]
   exact Category.comp_id _
 
-end CategoryTheory
+end TauCeti
