@@ -481,11 +481,11 @@ theorem exists_finset_forall_mem_of_mem_nhds_zero {U : Set (FiniteAdeleRing R K)
   rw [← heq]
   exact hIt hw
 
-/-- **A finite adele whose multiples by `K` are all integral is zero.** If `x z` is an integral
-finite adele for every `x ∈ K`, then `z` lies in every neighbourhood `r Ô` of `0`, `r ∈ R`
-nonzero. -/
+/-- **A finite adele whose multiples by `K` are all integral is zero**: if `x z` is an integral
+finite adele for every `x ∈ K`, then `z = 0`. -/
 theorem eq_zero_of_forall_algebraMap_mul_mem_integralAdeles {z : FiniteAdeleRing R K}
     (hz : ∀ x : K, algebraMap K (FiniteAdeleRing R K) x * z ∈ integralAdeles R K) : z = 0 := by
+  -- `z` lies in every neighbourhood `r Ô` of `0`, `r ∈ R` nonzero
   refine pure_le_nhds_iff.mp (Filter.le_def.mpr fun U hU ↦ Filter.mem_pure.mpr ?_)
   -- `U` contains the integral adeles that are divisible by `∏_{v ∈ I} v ^ n v`
   obtain ⟨I, n, hIn⟩ := exists_finset_forall_mem_of_mem_nhds_zero hU

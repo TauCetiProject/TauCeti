@@ -41,6 +41,9 @@ the Dedekind zeta function.
 
 * `TauCeti.NumberField.mixedEmbedding.mixedInner_mixedEmbedding_traceToEuclidean`:
   `mixedInner K (σ x) (traceToEuclidean K (σ y)) = Tr_{K/ℚ} (x y)`.
+* `exists_mixedEmbedding_eq_of_forall_mixedInner_traceToEuclidean_eq_ratCast` (in
+  `TauCeti.NumberField.mixedEmbedding`): a point `y` of the mixed space whose pairings
+  `mixedInner K y (traceToEuclidean K (σ b))`, `b ∈ K`, are all rational is `σ a` for some `a ∈ K`.
 * `TauCeti.NumberField.mixedEmbedding.normAtPlace_traceToEuclidean`: it multiplies the absolute
   value at `w` by `mult w`.
 * `TauCeti.NumberField.mixedEmbedding.det_traceToEuclidean`: its determinant is `(-4) ^ r₂`.
@@ -118,6 +121,34 @@ theorem mixedInner_mixedEmbedding_traceToEuclidean (x y : K) :
       Complex.conj_conj, mult_isComplex, Nat.cast_ofNat]
     simp [Complex.mul_re, Complex.conj_re, Complex.conj_im]
     ring
+
+open scoped Classical in
+/-- **A point of the mixed space with rational trace pairings against `K` lies in `K`**: if
+`mixedInner K y (traceToEuclidean K (σ b))` is rational for every `b : K`, then `y = σ a` for some
+`a : K`. -/
+theorem exists_mixedEmbedding_eq_of_forall_mixedInner_traceToEuclidean_eq_ratCast
+    {y : mixedSpace K}
+    (h : ∀ b : K, ∃ q : ℚ, mixedInner K y (traceToEuclidean K (mixedEmbedding K b)) = q) :
+    ∃ a : K, mixedEmbedding K a = y := by
+  set β := latticeBasis K
+  set v := integralBasis K
+  -- the pairing of `y` against `σ b` is linear in the coordinates of `y` in the basis `σ v`
+  have hpair (b : K) : mixedInner K y (traceToEuclidean K (mixedEmbedding K b)) =
+      ∑ i, β.repr y i * Algebra.trace ℚ K (v i * b) := by
+    rw [← mixedInnerBilin_apply]
+    conv_lhs => rw [← β.sum_repr y]
+    simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul,
+      mixedInnerBilin_apply, β, v, latticeBasis_apply, mixedInner_mixedEmbedding_traceToEuclidean]
+  -- pairing with the trace dual basis picks out a coordinate, which is therefore rational
+  have hrat (j) : ∃ q : ℚ, β.repr y j = q := by
+    obtain ⟨q, hq⟩ := h (v.traceDual j)
+    refine ⟨q, ?_⟩
+    rw [← hq, hpair, Finset.sum_eq_single j (fun i _ hij ↦ by simp [hij]) (by simp)]
+    simp
+  choose q hq using hrat
+  refine ⟨∑ j, q j • v j, ?_⟩
+  conv_rhs => rw [← β.sum_repr y]
+  simp only [map_sum, map_rat_smul, hq, Rat.cast_smul_eq_qsmul, β, latticeBasis_apply, v]
 
 variable (K)
 

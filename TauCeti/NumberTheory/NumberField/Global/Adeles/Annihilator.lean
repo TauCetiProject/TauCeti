@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 public import Mathlib.NumberTheory.NumberField.InfiniteAdeleRing
+public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.TraceDual
 
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.RingTheory.DedekindDomain.Different
@@ -27,13 +28,16 @@ injective.
 
 The proof is elementary and uses no Pontryagin duality.
 
-* The values of `ψ_f` are `exp (2πi q)` with `q` rational, since by strong approximation every
-  finite adele is an element of `K` plus an integral finite adele. So if `ψ (ξ y) = 1` for all
+* The values of `ψ_f` are `exp (2πi q)` with `q` rational
+  (`exists_finiteAdeleAddChar_eq_fourierChar`), since by strong approximation every finite adele
+  is an element of `K` plus an integral finite adele. So if `ψ (ξ y) = 1` for all
   `ξ ∈ K`, every trace `∑_w Tr_{K_w/ℝ} (ξ y_∞)_w` is rational.
-* An infinite adele all of whose traces against `K` are rational lies in `K`. In the mixed space
-  `ℝ^{r₁} × ℂ^{r₂}` the trace is `ℝ`-linear, and the images of an integral basis `(v_i)` of `K`
-  form an `ℝ`-basis (`NumberField.mixedEmbedding.latticeBasis`); pairing with the trace dual basis
-  shows that the coordinates of `y_∞` are rational.
+* An infinite adele all of whose traces against `K` are rational lies in `K`. Read in the mixed
+  space `ℝ^{r₁} × ℂ^{r₂}`, the trace of `ξ y_∞` is the Euclidean pairing of `y_∞` against
+  `traceToEuclidean K (σ ξ)` (`infiniteAdeleTrace_algebraMap_mul`), and a point of the mixed space
+  whose pairings against `K` are rational lies in `K`
+  (`exists_mixedEmbedding_eq_of_forall_mixedInner_traceToEuclidean_eq_ratCast`, in
+  `TauCeti.NumberField.mixedEmbedding`).
 * Subtracting that element of `K`, the finite part `z` satisfies `ψ_f (ξ z) = 1` for every
   `ξ ∈ K`, hence for every finite adele `ξ` because `K` is dense in `𝔸ᶠ`. By the annihilator of
   `Ô` under `ψ_f` (`forall_finiteAdeleAddChar_mul_eq_one_iff`), all multiples of `z` lie in
@@ -43,10 +47,10 @@ The proof is elementary and uses no Pontryagin duality.
 
 ## Main results
 
-* `TauCeti.GlobalNumberFields.exists_finiteAdeleAddChar_eq_fourierChar`: the values of `ψ_f` are
-  `exp (2πi q)` with `q ∈ ℚ`.
 * `TauCeti.GlobalNumberFields.eq_zero_of_forall_finiteAdeleAddChar_algebraMap_mul_eq_one`: a finite
   adele `z` with `ψ_f (ξ z) = 1` for every `ξ ∈ K` is zero.
+* `TauCeti.GlobalNumberFields.infiniteAdeleTrace_algebraMap_mul`: the trace of `ξ x` is the
+  Euclidean pairing of `x` against `traceToEuclidean K (σ ξ)` in the mixed space.
 * `TauCeti.GlobalNumberFields.exists_algebraMap_eq_of_forall_infiniteAdeleTrace_mul_eq_ratCast`: an
   infinite adele whose traces against `K` are all rational lies in `K`.
 * `TauCeti.GlobalNumberFields.forall_adeleAddChar_algebraMap_mul_eq_one_iff`: **`K^⊥ = K`**, an
@@ -80,100 +84,14 @@ noncomputable section
 open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField NumberField.InfinitePlace
 open scoped NumberField.AdeleRing nonZeroDivisors
 
-/-! ### The trace of the mixed space -/
-
-namespace NumberField.mixedEmbedding
-
-variable (K : Type*) [Field K] [NumberField K]
-
-open scoped Classical in
-/-- The trace `∑_{w real} y_w + ∑_{w complex} 2 Re y_w` of the mixed space, an `ℝ`-linear form.
-It is the trace of the infinite adeles read through `InfiniteAdeleRing.ringEquiv_mixedSpace`. -/
-private def mixedTrace : mixedSpace K →ₗ[ℝ] ℝ where
-  toFun y := ∑ w : {w : InfinitePlace K // IsReal w}, y.1 w +
-    ∑ w : {w : InfinitePlace K // IsComplex w}, 2 * (y.2 w).re
-  map_add' x y := by simp only [Prod.fst_add, Prod.snd_add, Pi.add_apply, Complex.add_re,
-    mul_add, Finset.sum_add_distrib]; ring
-  map_smul' c y := by
-    simp only [Prod.smul_fst, Prod.smul_snd, Pi.smul_apply, smul_eq_mul, Complex.real_smul,
-      Complex.re_ofReal_mul, RingHom.id_apply, mul_add, Finset.mul_sum]
-    congr 1
-    exact Finset.sum_congr rfl fun _ _ ↦ by ring
-
-variable {K}
-
-/-- The trace of the infinite adeles is the trace of the mixed space. -/
-private theorem infiniteAdeleTrace_eq_mixedTrace (x : InfiniteAdeleRing K) :
-    TauCeti.GlobalNumberFields.infiniteAdeleTrace K x =
-      mixedTrace K (InfiniteAdeleRing.ringEquiv_mixedSpace K x) := by
-  classical
-  rw [TauCeti.GlobalNumberFields.infiniteAdeleTrace_apply,
-    ← Fintype.sum_subtype_add_sum_subtype IsReal]
-  simp only [mixedTrace, LinearMap.coe_mk, AddHom.coe_mk,
-    InfiniteAdeleRing.ringEquiv_mixedSpace_apply]
-  congr 1
-  · refine Finset.sum_congr rfl fun w _ ↦ ?_
-    rw [mult_isReal w, Nat.cast_one, one_mul,
-      ← Completion.extensionEmbeddingOfIsReal_apply w.property, Complex.ofReal_re]
-  · refine Fintype.sum_equiv (Equiv.subtypeEquivRight fun _ ↦ not_isReal_iff_isComplex) _ _
-      fun w ↦ ?_
-    have hw : ¬IsReal w.val := w.property
-    simp only [mult, hw, ↓reduceIte, Nat.cast_ofNat]
-    rw [Equiv.subtypeEquivRight_apply]
-
-/-- On the image of `K`, the trace of the mixed space is `Tr_{K/ℚ}`. -/
-private theorem mixedTrace_mixedEmbedding (x : K) :
-    mixedTrace K (mixedEmbedding K x) = Algebra.trace ℚ K x := by
-  rw [InfiniteAdeleRing.mixedEmbedding_eq_algebraMap_comp, ← infiniteAdeleTrace_eq_mixedTrace,
-    TauCeti.GlobalNumberFields.infiniteAdeleTrace_algebraMap]
-
-/-- **A point of the mixed space with rational traces against `K` lies in `K`.** Its coordinates
-in the `ℝ`-basis `latticeBasis K` are its traces against the trace dual of the integral basis. -/
-private theorem exists_mixedEmbedding_eq_of_forall_mixedTrace_mul_eq_ratCast {y : mixedSpace K}
-    (h : ∀ b : K, ∃ q : ℚ, mixedTrace K (mixedEmbedding K b * y) = q) :
-    ∃ a : K, mixedEmbedding K a = y := by
-  classical
-  set β := latticeBasis K
-  set v := integralBasis K
-  -- the trace of `b y` is linear in the coordinates `c` of `y`
-  have hpair (b : K) :
-      mixedTrace K (mixedEmbedding K b * y) = ∑ i, β.repr y i * Algebra.trace ℚ K (b * v i) := by
-    conv_lhs => rw [← β.sum_repr y]
-    rw [Finset.mul_sum, map_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [mul_smul_comm, map_smul, smul_eq_mul, latticeBasis_apply, ← map_mul,
-      mixedTrace_mixedEmbedding]
-  -- pairing with the trace dual basis picks out a coordinate, which is therefore rational
-  have hrat (j) : ∃ q : ℚ, β.repr y j = q := by
-    obtain ⟨q, hq⟩ := h (v.traceDual j)
-    refine ⟨q, ?_⟩
-    rw [← hq, hpair, Finset.sum_eq_single j (fun i _ hij ↦ by simp [hij]) (by simp)]
-    simp
-  choose q hq using hrat
-  refine ⟨∑ j, q j • v j, ?_⟩
-  conv_rhs => rw [← β.sum_repr y]
-  rw [map_sum]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [map_rat_smul, hq, Rat.cast_smul_eq_qsmul, latticeBasis_apply]
-
-end NumberField.mixedEmbedding
-
 namespace TauCeti.GlobalNumberFields
 
 variable {K : Type*} [Field K] [NumberField K]
 
 /-! ### The finite part -/
 
-/-- **The values of `ψ_f` are rational phases**: `ψ_f (a) = exp (2πi q)` with `q ∈ ℚ`, namely
-`q = Tr_{K/ℚ} x` for any `x ∈ K` with `a - x` integral. -/
-theorem exists_finiteAdeleAddChar_eq_fourierChar (a : FiniteAdeleRing (𝓞 K) K) :
-    ∃ q : ℚ, finiteAdeleAddChar K a = Real.fourierChar q := by
-  obtain ⟨x, -, hx⟩ := exists_algebraMap_mem_and_sub_mem_integralAdeles a Filter.univ_mem
-  exact ⟨Algebra.trace ℚ K x, by
-    rw [finiteAdeleAddChar_apply_of_sub_mem (sub_mem_comm_iff.mp hx), numberFieldTraceChar_apply]⟩
-
-/-- **`ψ_f` separates points from `K`-multiples**: a finite adele `z` with `ψ_f (ξ z) = 1` for every
-`ξ ∈ K` is zero. -/
+/-- **The annihilator of `K` in `𝔸ᶠ` under `ψ_f` is zero**: a finite adele `z` with
+`ψ_f (ξ z) = 1` for every `ξ ∈ K` is zero. -/
 theorem eq_zero_of_forall_finiteAdeleAddChar_algebraMap_mul_eq_one {z : FiniteAdeleRing (𝓞 K) K}
     (hz : ∀ ξ : K, finiteAdeleAddChar K (algebraMap K (FiniteAdeleRing (𝓞 K) K) ξ * z) = 1) :
     z = 0 := by
@@ -198,11 +116,41 @@ theorem eq_zero_of_forall_finiteAdeleAddChar_algebraMap_mul_eq_one {z : FiniteAd
     exact FractionalIdeal.mem_coeIdeal_of_mem _ hdD
   refine eq_zero_of_forall_algebraMap_mul_mem_integralAdeles fun x ↦ ?_
   have h := mul_mem_finiteAdelicIdeal hd (hmem (algebraMap K _ (x / d)))
-  rwa [inv_mul_cancel, mem_finiteAdelicIdeal_one, ← mul_assoc, ← map_mul,
-    mul_div_cancel₀ _ hdK] at h
+  rw [inv_mul_cancel, mem_finiteAdelicIdeal_one] at h
+  simpa [← mul_assoc, ← map_mul, mul_div_cancel₀ _ hdK] using h
 
 /-! ### The infinite part -/
 
+open TauCeti.NumberField.mixedEmbedding in
+/-- The trace of `ξ x`, for `ξ ∈ K` and an infinite adele `x`, is the Euclidean pairing of `x`,
+read in the mixed space, against `traceToEuclidean K (σ ξ)`. -/
+theorem infiniteAdeleTrace_algebraMap_mul (ξ : K) (x : InfiniteAdeleRing K) :
+    infiniteAdeleTrace K (algebraMap K (InfiniteAdeleRing K) ξ * x) =
+      mixedInner K (InfiniteAdeleRing.ringEquiv_mixedSpace K x)
+        (traceToEuclidean K (mixedEmbedding K ξ)) := by
+  classical
+  rw [infiniteAdeleTrace_apply, ← Fintype.sum_subtype_add_sum_subtype IsReal,
+    mixedInner_def]
+  congr 1
+  · refine Finset.sum_congr rfl fun w _ ↦ ?_
+    rw [mult_isReal w, Nat.cast_one, one_mul,
+      ← Completion.extensionEmbeddingOfIsReal_apply w.property, Complex.ofReal_re]
+    -- read the coordinate of `ξ x` in the mixed space, where it is `σ ξ * x`
+    change (InfiniteAdeleRing.ringEquiv_mixedSpace K (algebraMap K _ ξ * x)).1 w = _
+    rw [map_mul, ← InfiniteAdeleRing.mixedEmbedding_eq_algebraMap_comp, Prod.fst_mul,
+      Pi.mul_apply, traceToEuclidean_apply_isReal, mul_comm]
+  · refine Fintype.sum_equiv (Equiv.subtypeEquivRight fun _ ↦ not_isReal_iff_isComplex) _ _
+      fun w ↦ ?_
+    have hw : IsComplex w.val := not_isReal_iff_isComplex.mp w.property
+    rw [hw.mult_eq_two, Nat.cast_ofNat]
+    change 2 * ((InfiniteAdeleRing.ringEquiv_mixedSpace K (algebraMap K _ ξ * x)).2 ⟨w, hw⟩).re = _
+    rw [map_mul, ← InfiniteAdeleRing.mixedEmbedding_eq_algebraMap_comp, Prod.snd_mul,
+      Pi.mul_apply, Equiv.subtypeEquivRight_apply, traceToEuclidean_apply_isComplex, map_mul,
+      Complex.conj_conj, map_ofNat]
+    simp only [Complex.mul_re, Complex.mul_im, Complex.re_ofNat, Complex.im_ofNat]
+    ring
+
+open TauCeti.NumberField.mixedEmbedding in
 /-- **An infinite adele with rational traces against `K` lies in `K`**: if
 `∑_w Tr_{K_w/ℝ} (ξ x)_w` is rational for every `ξ ∈ K`, then `x` is the image of an element
 of `K`. -/
@@ -210,26 +158,13 @@ theorem exists_algebraMap_eq_of_forall_infiniteAdeleTrace_mul_eq_ratCast
     {x : InfiniteAdeleRing K}
     (h : ∀ ξ : K, ∃ q : ℚ, infiniteAdeleTrace K (algebraMap K (InfiniteAdeleRing K) ξ * x) = q) :
     ∃ a : K, algebraMap K (InfiniteAdeleRing K) a = x := by
-  obtain ⟨a, ha⟩ := mixedEmbedding.exists_mixedEmbedding_eq_of_forall_mixedTrace_mul_eq_ratCast
+  obtain ⟨a, ha⟩ := exists_mixedEmbedding_eq_of_forall_mixedInner_traceToEuclidean_eq_ratCast
     (y := InfiniteAdeleRing.ringEquiv_mixedSpace K x) fun ξ ↦ by
-      obtain ⟨q, hq⟩ := h ξ
-      refine ⟨q, ?_⟩
-      rw [← hq, mixedEmbedding.infiniteAdeleTrace_eq_mixedTrace,
-        map_mul (InfiniteAdeleRing.ringEquiv_mixedSpace K),
-        InfiniteAdeleRing.mixedEmbedding_eq_algebraMap_comp]
+      simpa only [infiniteAdeleTrace_algebraMap_mul] using h ξ
   refine ⟨a, (InfiniteAdeleRing.ringEquiv_mixedSpace K).injective ?_⟩
   rw [← ha, InfiniteAdeleRing.mixedEmbedding_eq_algebraMap_comp]
 
 /-! ### The annihilator of `K` in the adeles -/
-
-/-- On a multiple `ξ y` with `ξ ∈ K`, the standard character splits into its infinite and finite
-factors `ψ_∞ (ξ y_∞) · ψ_f (ξ y_f)`. -/
-theorem adeleAddChar_algebraMap_mul (ξ : K) (y : 𝔸[K]) :
-    adeleAddChar K (algebraMap K 𝔸[K] ξ * y) =
-      infiniteAdeleAddChar K (algebraMap K (InfiniteAdeleRing K) ξ * y.1) *
-        finiteAdeleAddChar K (algebraMap K (FiniteAdeleRing (𝓞 K) K) ξ * y.2) := by
-  rw [adeleAddChar_apply, Prod.fst_mul, Prod.snd_mul, AdeleRing.algebraMap_fst_def,
-    AdeleRing.algebraMap_snd_def]
 
 /-- If `y` is in the annihilator of `K` and `a ∈ K`, then so is `y - a`. -/
 private theorem forall_adeleAddChar_algebraMap_mul_sub_eq_one {y : 𝔸[K]}
@@ -253,18 +188,18 @@ theorem forall_adeleAddChar_algebraMap_mul_eq_one_iff (y : 𝔸[K]) :
     obtain ⟨q, hq⟩ := exists_finiteAdeleAddChar_eq_fourierChar
       (algebraMap K (FiniteAdeleRing (𝓞 K) K) ξ * y.2)
     have h1 := h ξ
-    rw [adeleAddChar_algebraMap_mul, hq, infiniteAdeleAddChar_apply, ← AddChar.map_add_eq_mul,
-      Real.fourierChar_eq_one_iff] at h1
-    obtain ⟨n, hn⟩ := h1
+    rw [adeleAddChar_algebraMap_mul, hq, infiniteAdeleAddChar_apply, ← AddChar.map_add_eq_mul] at h1
+    obtain ⟨n, hn⟩ := Real.fourierChar_eq_one_iff.mp h1
     exact ⟨q - n, by push_cast; linarith⟩
   obtain ⟨a, ha⟩ := exists_algebraMap_eq_of_forall_infiniteAdeleTrace_mul_eq_ratCast hrat
   -- `y - a` has infinite part zero, so its finite part is annihilated by `K` under `ψ_f`
-  refine ⟨a, (sub_eq_zero.mp (Prod.ext ?_ ?_)).symm⟩
-  · rw [Prod.fst_sub, AdeleRing.algebraMap_fst_def, ha, sub_self, Prod.fst_zero]
-  · refine eq_zero_of_forall_finiteAdeleAddChar_algebraMap_mul_eq_one fun ξ ↦ ?_
-    have h1 := forall_adeleAddChar_algebraMap_mul_sub_eq_one h a ξ
-    rwa [adeleAddChar_algebraMap_mul, Prod.fst_sub, AdeleRing.algebraMap_fst_def, ha, sub_self,
-      mul_zero, AddChar.map_zero_eq_one, one_mul] at h1
+  have hfst : (y - algebraMap K 𝔸[K] a).1 = 0 := by
+    rw [Prod.fst_sub, AdeleRing.algebraMap_fst_def, ha, sub_self]
+  have hsnd : (y - algebraMap K 𝔸[K] a).2 = 0 :=
+    eq_zero_of_forall_finiteAdeleAddChar_algebraMap_mul_eq_one fun ξ ↦ by
+      simpa [adeleAddChar_algebraMap_mul, hfst] using
+        forall_adeleAddChar_algebraMap_mul_sub_eq_one h a ξ
+  exact ⟨a, (sub_eq_zero.mp (Prod.ext hfst hsnd)).symm⟩
 
 /-- **`K^n` is its own annihilator in `𝔸^n`**: for a finite family `y` of adeles,
 `ψ (∑_i ξ_i y_i) = 1` for every family `ξ` of elements of `K` exactly when every `y_i` lies

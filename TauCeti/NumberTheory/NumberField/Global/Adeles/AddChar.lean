@@ -56,11 +56,15 @@ complex embeddings above `w` identifies `K_w` with `ℂ`.
   `TauCeti.GlobalNumberFields.finiteAdeleAddChar_apply_of_mem_integralAdeles`: `ψ_f` is
   `e(Tr_{K/ℚ} ·)` on `K` and trivial on `Ô`.
 * `TauCeti.GlobalNumberFields.eq_finiteAdeleAddChar_iff`: these two properties characterize `ψ_f`.
+* `TauCeti.GlobalNumberFields.exists_finiteAdeleAddChar_eq_fourierChar`: the values of `ψ_f` are
+  `exp (2πi q)` with `q ∈ ℚ`.
 * `TauCeti.GlobalNumberFields.continuous_finiteAdeleAddChar`: `ψ_f` is continuous.
 * `TauCeti.GlobalNumberFields.forall_finiteAdeleAddChar_mul_eq_one_iff`: the annihilator of `Ô`
   under `(z, u) ↦ ψ_f (z u)` is the finite adelic ideal of the inverse different.
 * `TauCeti.GlobalNumberFields.infiniteAdeleTrace_algebraMap`: on `K` the trace of the infinite
   adeles is `Tr_{K/ℚ}`.
+* `TauCeti.GlobalNumberFields.adeleAddChar_algebraMap_mul`: on `ξ y` with `ξ ∈ K`, `ψ` is
+  `ψ_∞ (ξ y_∞) · ψ_f (ξ y_f)`.
 * `TauCeti.GlobalNumberFields.adeleAddChar_algebraMap`: `ψ` is trivial on `K`.
 * `TauCeti.GlobalNumberFields.continuous_adeleAddChar`: `ψ` is continuous.
 * `TauCeti.GlobalNumberFields.adeleAddChar_apply_of_isTotallyComplex`: the formula for `ψ` over a
@@ -100,6 +104,14 @@ theorem finiteAdeleAddChar_apply_of_sub_mem {a : FiniteAdeleRing (𝓞 K) K} {x 
     (hx : a - algebraMap K (FiniteAdeleRing (𝓞 K) K) x ∈ integralAdeles (𝓞 K) K) :
     finiteAdeleAddChar K a = numberFieldTraceChar K x :=
   extendAddChar_apply_of_sub_mem _ _ hx
+
+/-- **The values of `ψ_f` are rational phases**: `ψ_f (a) = exp (2πi q)` with `q ∈ ℚ`, namely
+`q = Tr_{K/ℚ} x` for any `x ∈ K` with `a - x` integral. -/
+theorem exists_finiteAdeleAddChar_eq_fourierChar (a : FiniteAdeleRing (𝓞 K) K) :
+    ∃ q : ℚ, finiteAdeleAddChar K a = Real.fourierChar q := by
+  obtain ⟨x, -, hx⟩ := exists_algebraMap_mem_and_sub_mem_integralAdeles a Filter.univ_mem
+  exact ⟨Algebra.trace ℚ K x, by
+    rw [finiteAdeleAddChar_apply_of_sub_mem (sub_mem_comm_iff.mp hx), numberFieldTraceChar_apply]⟩
 
 /-- On the diagonal copy of `K`, `ψ_f` is `x ↦ exp (2πi Tr_{K/ℚ} x)`. -/
 @[simp]
@@ -252,6 +264,15 @@ variable {K}
 theorem adeleAddChar_apply (x : 𝔸[K]) :
     adeleAddChar K x = infiniteAdeleAddChar K x.1 * finiteAdeleAddChar K x.2 :=
   AddChar.coprodEquiv_apply _ x
+
+/-- On a multiple `ξ y` with `ξ ∈ K`, the standard character splits into its infinite and finite
+factors `ψ_∞ (ξ y_∞) · ψ_f (ξ y_f)`. -/
+theorem adeleAddChar_algebraMap_mul (ξ : K) (y : 𝔸[K]) :
+    adeleAddChar K (algebraMap K 𝔸[K] ξ * y) =
+      infiniteAdeleAddChar K (algebraMap K (InfiniteAdeleRing K) ξ * y.1) *
+        finiteAdeleAddChar K (algebraMap K (FiniteAdeleRing (𝓞 K) K) ξ * y.2) := by
+  rw [adeleAddChar_apply, Prod.fst_mul, Prod.snd_mul, AdeleRing.algebraMap_fst_def,
+    AdeleRing.algebraMap_snd_def]
 
 /-- **The standard character of the adeles is trivial on `K`**: at `x ∈ K` its infinite and finite
 parts are `exp (-2πi Tr_{K/ℚ} x)` and `exp (2πi Tr_{K/ℚ} x)`. -/
