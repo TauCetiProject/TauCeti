@@ -111,10 +111,10 @@ the outer class of `belyiConjByLift hX τ`. -/
 @[simp]
 theorem belyiOuterActionOfTower_belyiArithmeticRestrict (τ : Gal(↥Ω/RatFunc F)) :
     belyiOuterActionOfTower M hX (belyiArithmeticRestrict M hX τ) =
-      (belyiConjByLift hX τ : ContinuousOut Gal(↥Ω/RatFunc K)) := by
-  let _ := RatFunc.isAlgebraic_of_isAlgebraic hX
-  let _ := normal_belyiGeometricSubgroup hX (M := M)
-  simp [belyiOuterActionOfTower, belyiConjByLift_def]
+      (belyiConjByLift hX τ : ContinuousOut Gal(↥Ω/RatFunc K)) :=
+  letI := RatFunc.isAlgebraic_of_isAlgebraic hX
+  letI := normal_belyiGeometricSubgroup hX (M := M)
+  by simp [belyiOuterActionOfTower, belyiConjByLift_def]
 
 /-- Under `belyiOuterActionOfTower M hX`, the arithmetic projection of a lift `τ` carries
 `ConjClasses.mk γ` to `ConjClasses.mk (belyiConjByLift hX τ γ)`. -/
@@ -186,21 +186,13 @@ theorem belyiOpenNormalOrderIso_eq_iff {σ : Gal(K/F)} {τ : Gal(↥Ω/RatFunc F
       IntermediateField.fixedField V.toSubgroup =
         belyiSemilinearImage hX τ (IntermediateField.fixedField U.toSubgroup) := by
   have : Normal (RatFunc K) M := Normal.tower_top_of_normal (RatFunc F) (RatFunc K) M
-  constructor
-  · rintro rfl
-    exact fixedField_belyiOpenNormalOrderIso hX hτ U
-  · intro hV
-    suffices hsub : (belyiOpenNormalOrderIso M hX σ U).toSubgroup = V.toSubgroup from
-      OpenNormalSubgroup.toSubgroup_injective hsub
-    have hV_fix : V.toSubgroup = (IntermediateField.fixedField V.toSubgroup).fixingSubgroup :=
-      (IntermediateField.fixingSubgroup_fixedField_of_isOpen V.isOpen).symm
-    have hU_fix :
-        (belyiOpenNormalOrderIso M hX σ U).toSubgroup =
-          (IntermediateField.fixedField
-            (belyiOpenNormalOrderIso M hX σ U).toSubgroup).fixingSubgroup :=
-      (IntermediateField.fixingSubgroup_fixedField_of_isOpen
-        (belyiOpenNormalOrderIso M hX σ U).isOpen).symm
-    rw [hU_fix, hV_fix, hV, fixedField_belyiOpenNormalOrderIso hX hτ U]
+  refine ⟨fun h ↦ h ▸ fixedField_belyiOpenNormalOrderIso hX hτ U, fun hV ↦
+    OpenNormalSubgroup.toSubgroup_injective ?_⟩
+  dsimp only
+  rw [← IntermediateField.fixingSubgroup_fixedField_of_isOpen V.isOpen,
+    ← IntermediateField.fixingSubgroup_fixedField_of_isOpen
+      (belyiOpenNormalOrderIso M hX σ U).isOpen,
+    hV, fixedField_belyiOpenNormalOrderIso hX hτ U]
 
 /-- **Stabilizer characterization for `belyiOpenNormalOrderIso`**: `σ ∈ Gal(K/F)` fixes an open
 normal subgroup `U` iff any lift `τ` of `σ` preserves its fixed field
@@ -231,29 +223,22 @@ theorem belyiOuterActionOfTower_smul_closedSubgroupConjClasses_mk_openSubgroup_i
     rw [← hτ₀, belyiOuterActionOfTower_smul_closedSubgroupConjClasses_mk,
       ClosedSubgroupConjClasses.mk_eq_mk_iff] at h
     obtain ⟨γ, hγ⟩ := h
-    let τ : Gal(↥Ω/RatFunc F) := γ.restrictScalars (RatFunc F) * τ₀
-    have hτ : belyiArithmeticRestrict M hX τ = σ := by
-      simp [τ, hτ₀]
-    have hV :
-        (⟨V.toSubgroup, V.isClosed⟩ : ClosedSubgroup Gal(↥Ω/RatFunc K)) =
-          belyiConjByLift hX τ • ⟨U.toSubgroup, U.isClosed⟩ := by
-      rw [belyiConjByLift_mul, mul_smul, belyiConjByLift_restrictScalars, hγ]
-    refine ⟨τ, hτ, ?_⟩
-    have hUV : V.toSubgroup = U.toSubgroup.map (belyiConjByLift hX τ).toMonoidHom := by
-      simpa [ContinuousAut.smul_closedSubgroup_toSubgroup] using
-        congrArg ClosedSubgroup.toSubgroup hV
+    refine ⟨γ.restrictScalars (RatFunc F) * τ₀, by simp [hτ₀], ?_⟩
+    have hUV : V.toSubgroup =
+        U.toSubgroup.map (belyiConjByLift hX (γ.restrictScalars (RatFunc F) * τ₀)).toMonoidHom := by
+      rw [belyiConjByLift_mul, belyiConjByLift_restrictScalars]
+      rw [← mul_smul] at hγ
+      exact (congrArg ClosedSubgroup.toSubgroup hγ).symm.trans
+        (ContinuousAut.smul_closedSubgroup_toSubgroup _ _)
     rw [hUV, fixedField_map_belyiConjByLift]
   · rintro ⟨τ, hτ, hV⟩
     rw [← hτ, belyiOuterActionOfTower_smul_closedSubgroupConjClasses_mk]
-    congr 1
-    apply ClosedSubgroup.toSubgroup_injective
+    refine congrArg ClosedSubgroupConjClasses.mk (ClosedSubgroup.toSubgroup_injective ?_)
     rw [ContinuousAut.smul_closedSubgroup_toSubgroup]
     dsimp only
-    have hU_fix : (IntermediateField.fixedField U.toSubgroup).fixingSubgroup = U.toSubgroup :=
-      IntermediateField.fixingSubgroup_fixedField_of_isOpen U.isOpen
-    have hV_fix : (IntermediateField.fixedField V.toSubgroup).fixingSubgroup = V.toSubgroup :=
-      IntermediateField.fixingSubgroup_fixedField_of_isOpen V.isOpen
-    rw [← hU_fix, ← hV_fix, hV, fixingSubgroup_belyiSemilinearImage]
+    rw [← IntermediateField.fixingSubgroup_fixedField_of_isOpen U.isOpen,
+      ← IntermediateField.fixingSubgroup_fixedField_of_isOpen V.isOpen, hV,
+      fixingSubgroup_belyiSemilinearImage]
 
 /-- **Stabilizer characterization of `belyiOuterActionOfTower` on open-subgroup conjugacy
 classes**: `σ` stabilizes the conjugacy class of `U` iff some lift `τ` of `σ` preserves
@@ -325,12 +310,11 @@ theorem maximalBelyiGaloisGroupOuterAction_smul_conjClasses_mk :
     ∀ (τ : Gal(↥(maximalBelyiExtension K M₀)/RatFunc F)) (γ : MaximalBelyiGaloisGroup K),
       maximalBelyiGaloisGroupOuterAction F K (belyiArithmeticRestrict M₀ hX₀ τ) •
           ConjClasses.mk γ =
-        ConjClasses.mk (belyiConjByLift hX₀ τ γ) := by
-  let _ := RatFunc.mapAlgebra F K
-  have := RatFunc.isScalarTower_mapAlgebra F K
-  intro τ γ
-  rw [maximalBelyiGaloisGroupOuterAction_belyiArithmeticRestrict F K τ,
-    ContinuousOut.mk_smul_mk]
+        ConjClasses.mk (belyiConjByLift hX₀ τ γ) :=
+  letI := RatFunc.mapAlgebra F K
+  haveI := RatFunc.isScalarTower_mapAlgebra F K
+  haveI := RatFunc.normal_algebraicClosure F K
+  belyiOuterActionOfTower_smul_conjClasses_mk hX₀
 
 /-- Closed-subgroup conjugacy-class action of `maximalBelyiGaloisGroupOuterAction F K` along a
 lift `τ`. -/
@@ -341,12 +325,11 @@ theorem maximalBelyiGaloisGroupOuterAction_smul_closedSubgroupConjClasses_mk :
       (H : ClosedSubgroup (MaximalBelyiGaloisGroup K)),
       maximalBelyiGaloisGroupOuterAction F K (belyiArithmeticRestrict M₀ hX₀ τ) •
           ClosedSubgroupConjClasses.mk H =
-        ClosedSubgroupConjClasses.mk (belyiConjByLift hX₀ τ • H) := by
-  let _ := RatFunc.mapAlgebra F K
-  have := RatFunc.isScalarTower_mapAlgebra F K
-  intro τ H
-  rw [maximalBelyiGaloisGroupOuterAction_belyiArithmeticRestrict F K τ,
-    ContinuousOut.mk_smul_closedSubgroupConjClass]
+        ClosedSubgroupConjClasses.mk (belyiConjByLift hX₀ τ • H) :=
+  letI := RatFunc.mapAlgebra F K
+  haveI := RatFunc.isScalarTower_mapAlgebra F K
+  haveI := RatFunc.normal_algebraicClosure F K
+  belyiOuterActionOfTower_smul_closedSubgroupConjClasses_mk hX₀
 
 /-- Transport of a `fixingOpenSubgroup` (as a closed subgroup) under conjugation by a lift `τ`
 that intertwines the lifted embeddings of two finite algebraic Belyi pairs. -/
@@ -365,36 +348,24 @@ theorem belyiConjByLift_smul_closedSubgroup_fixingOpenSubgroup :
             (MaximalBelyiGaloisGroup.fixingOpenSubgroup hE f).isClosed⟩ :
               ClosedSubgroup (MaximalBelyiGaloisGroup K)) =
         ⟨(MaximalBelyiGaloisGroup.fixingOpenSubgroup hE' f').toSubgroup,
-          (MaximalBelyiGaloisGroup.fixingOpenSubgroup hE' f').isClosed⟩ := by
-  let _ := RatFunc.mapAlgebra F K
-  have := RatFunc.isScalarTower_mapAlgebra F K
-  intro τ E E' _ _ _ _ _ hE f _ _ _ _ _ hE' f' eE he
-  apply ClosedSubgroup.toSubgroup_injective
-  rw [ContinuousAut.smul_closedSubgroup_toSubgroup]
-  dsimp only
-  ext γ
-  rw [Subgroup.mem_map, OpenSubgroup.mem_toSubgroup,
-    MaximalBelyiGaloisGroup.mem_fixingOpenSubgroup_iff]
-  have hconj (δ : MaximalBelyiGaloisGroup K) (x : E) :
-      belyiConjByLift hX₀ τ δ (τ (liftMaximalBelyiExtension hE f x)) =
-        τ (δ (liftMaximalBelyiExtension hE f x)) := by
-    rw [belyiConjByLift_apply_apply, AlgEquiv.symm_apply_apply]
-  constructor
-  · rintro ⟨δ, hδ, rfl⟩ y
-    rw [MulEquiv.coe_toMonoidHom, ContinuousMulEquiv.toMulEquiv_eq_coe,
-      ContinuousMulEquiv.coe_toMulEquiv]
-    obtain ⟨x, rfl⟩ := eE.surjective y
-    rw [← he x, hconj δ x,
-      (MaximalBelyiGaloisGroup.mem_fixingOpenSubgroup_iff hE f).mp (by simpa using hδ) x]
-  · intro h
-    refine ⟨(belyiConjByLift hX₀ τ).symm γ, ?_, ?_⟩
-    · simpa [MaximalBelyiGaloisGroup.mem_fixingOpenSubgroup_iff] using fun x ↦ by
-        apply τ.injective
-        have hc := hconj ((belyiConjByLift hX₀ τ).symm γ) x
-        rw [ContinuousMulEquiv.apply_symm_apply] at hc
-        rw [← hc, he x, h (eE x)]
-    · rw [MulEquiv.coe_toMonoidHom, ContinuousMulEquiv.toMulEquiv_eq_coe,
-        ContinuousMulEquiv.coe_toMulEquiv, ContinuousMulEquiv.apply_symm_apply]
+          (MaximalBelyiGaloisGroup.fixingOpenSubgroup hE' f').isClosed⟩ :=
+  letI := RatFunc.mapAlgebra F K
+  haveI := RatFunc.isScalarTower_mapAlgebra F K
+  fun τ E E' _ _ _ _ _ hE f _ _ _ _ _ hE' f' eE he ↦ ClosedSubgroup.toSubgroup_injective <| by
+    rw [ContinuousAut.smul_closedSubgroup_toSubgroup]
+    ext γ
+    simp only [Subgroup.mem_map, OpenSubgroup.mem_toSubgroup,
+      MaximalBelyiGaloisGroup.mem_fixingOpenSubgroup_iff, MulEquiv.coe_toMonoidHom,
+      ContinuousMulEquiv.toMulEquiv_eq_coe, ContinuousMulEquiv.coe_toMulEquiv]
+    refine ⟨?_, fun h ↦ ⟨(belyiConjByLift hX₀ τ).symm γ, fun x ↦ τ.injective ?_,
+      (belyiConjByLift hX₀ τ).apply_symm_apply γ⟩⟩
+    · rintro ⟨δ, hδ, rfl⟩ y
+      obtain ⟨x, rfl⟩ := eE.surjective y
+      rw [belyiConjByLift_apply_apply, ← he x, AlgEquiv.symm_apply_apply, hδ x]
+    · have hc := belyiConjByLift_apply_apply hX₀ τ ((belyiConjByLift hX₀ τ).symm γ)
+        (τ (liftMaximalBelyiExtension hE f x))
+      rw [ContinuousMulEquiv.apply_symm_apply, AlgEquiv.symm_apply_apply] at hc
+      rw [← hc, he x, h (eE x)]
 
 /-- Under `maximalBelyiGaloisGroupOuterAction F K`, the arithmetic projection of a lift `τ` carries
 the conjugacy class of `fixingOpenSubgroup hE f` to that of `fixingOpenSubgroup hE' f'` whenever
@@ -415,12 +386,12 @@ theorem maximalBelyiGaloisGroupOuterAction_smul_closedSubgroupConjClasses_mk_fix
               (MaximalBelyiGaloisGroup.fixingOpenSubgroup hE f).isClosed⟩ =
         ClosedSubgroupConjClasses.mk
           ⟨(MaximalBelyiGaloisGroup.fixingOpenSubgroup hE' f').toSubgroup,
-            (MaximalBelyiGaloisGroup.fixingOpenSubgroup hE' f').isClosed⟩ := by
-  let _ := RatFunc.mapAlgebra F K
-  have := RatFunc.isScalarTower_mapAlgebra F K
-  intro τ E E' _ _ _ _ _ hE f _ _ _ _ _ hE' f' eE he
-  rw [maximalBelyiGaloisGroupOuterAction_smul_closedSubgroupConjClasses_mk F K τ,
-    belyiConjByLift_smul_closedSubgroup_fixingOpenSubgroup F K τ hE f hE' f' eE he]
+            (MaximalBelyiGaloisGroup.fixingOpenSubgroup hE' f').isClosed⟩ :=
+  letI := RatFunc.mapAlgebra F K
+  haveI := RatFunc.isScalarTower_mapAlgebra F K
+  fun τ _ _ _ _ _ _ _ hE f _ _ _ _ _ hE' f' eE he ↦ by
+    rw [maximalBelyiGaloisGroupOuterAction_smul_closedSubgroupConjClasses_mk F K τ,
+      belyiConjByLift_smul_closedSubgroup_fixingOpenSubgroup F K τ hE f hE' f' eE he]
 
 /-- For an open normal kernel `restrictNormalOpenNormalSubgroup hE f`, conjugation by any lift `τ'`
 with the same arithmetic projection as a compatible lift `τ` yields the exact transported open
@@ -444,18 +415,20 @@ theorem belyiConjByLift_smul_closedSubgroup_restrictNormalOpenNormalSubgroup :
               ClosedSubgroup (MaximalBelyiGaloisGroup K)) =
         ⟨(MaximalBelyiGaloisGroup.restrictNormalOpenNormalSubgroup hE' f').toSubgroup,
           (MaximalBelyiGaloisGroup.restrictNormalOpenNormalSubgroup
-            hE' f').toOpenSubgroup.isClosed⟩ := by
-  let _ := RatFunc.mapAlgebra F K
-  have := RatFunc.isScalarTower_mapAlgebra F K
-  intro τ τ' hτ E E' _ _ _ _ _ _ hE f _ _ _ _ _ _ hE' f' eE he
-  rw [belyiConjByLift_smul_closedSubgroup_eq_of_belyiArithmeticRestrict_eq hX₀ hτ]
-  apply ClosedSubgroup.toSubgroup_injective
-  rw [ContinuousAut.smul_closedSubgroup_toSubgroup]
-  dsimp only
-  rw [MaximalBelyiGaloisGroup.restrictNormalOpenNormalSubgroup_toSubgroup_eq_fixingOpenSubgroup,
-    MaximalBelyiGaloisGroup.restrictNormalOpenNormalSubgroup_toSubgroup_eq_fixingOpenSubgroup]
-  simpa only [ContinuousAut.smul_closedSubgroup_toSubgroup] using congrArg ClosedSubgroup.toSubgroup
-    (belyiConjByLift_smul_closedSubgroup_fixingOpenSubgroup F K τ hE f hE' f' eE he)
+            hE' f').toOpenSubgroup.isClosed⟩ :=
+  letI := RatFunc.mapAlgebra F K
+  haveI := RatFunc.isScalarTower_mapAlgebra F K
+  by
+    intro hτ E E' _ _ _ _ _ _ hE f _ _ _ _ _ _ hE' f' eE he
+    refine ClosedSubgroup.toSubgroup_injective ?_
+    rw [belyiConjByLift_smul_closedSubgroup_eq_of_belyiArithmeticRestrict_eq hX₀ hτ,
+      ContinuousAut.smul_closedSubgroup_toSubgroup]
+    dsimp only
+    rw [MaximalBelyiGaloisGroup.restrictNormalOpenNormalSubgroup_toSubgroup_eq_fixingOpenSubgroup,
+      MaximalBelyiGaloisGroup.restrictNormalOpenNormalSubgroup_toSubgroup_eq_fixingOpenSubgroup]
+    simpa only [ContinuousAut.smul_closedSubgroup_toSubgroup] using
+      congrArg ClosedSubgroup.toSubgroup
+        (belyiConjByLift_smul_closedSubgroup_fixingOpenSubgroup F K _ hE f hE' f' eE he)
 
 /-- **Fixed-field characterization of `maximalBelyiGaloisGroupOuterAction` on open-subgroup
 conjugacy classes**: `σ` carries the conjugacy class of `U` to that of `V` iff
@@ -513,18 +486,17 @@ theorem intermediateFieldEquivOpenNormalSubgroup_belyiSemilinearImage :
         ContinuousOut.openNormalOrderIso
           (maximalBelyiGaloisGroupOuterAction F K (belyiArithmeticRestrict M₀ hX₀ τ))
           (InfiniteGalois.intermediateFieldEquivOpenNormalSubgroup (RatFunc K)
-            ↥(maximalBelyiExtension K M₀) ⟨E, inferInstance, inferInstance⟩).ofDual := by
-  let _ := RatFunc.mapAlgebra F K
-  have := RatFunc.isScalarTower_mapAlgebra F K
-  intro τ E _ _
-  apply OpenNormalSubgroup.toSubgroup_injective
-  dsimp only
-  rw [ContinuousOut.openNormalOrderIso_apply,
-    maximalBelyiGaloisGroupOuterAction_belyiArithmeticRestrict,
-    ContinuousOut.mk_smul_openNormalSubgroup, ContinuousAut.smul_openNormalSubgroup_toSubgroup,
-    InfiniteGalois.intermediateFieldEquivOpenNormalSubgroup_apply_toSubgroup,
-    InfiniteGalois.intermediateFieldEquivOpenNormalSubgroup_apply_toSubgroup]
-  exact fixingSubgroup_belyiSemilinearImage hX₀ τ E
+            ↥(maximalBelyiExtension K M₀) ⟨E, inferInstance, inferInstance⟩).ofDual :=
+  letI := RatFunc.mapAlgebra F K
+  haveI := RatFunc.isScalarTower_mapAlgebra F K
+  fun τ E _ _ ↦ OpenNormalSubgroup.toSubgroup_injective <| by
+    dsimp only
+    rw [ContinuousOut.openNormalOrderIso_apply,
+      maximalBelyiGaloisGroupOuterAction_belyiArithmeticRestrict,
+      ContinuousOut.mk_smul_openNormalSubgroup, ContinuousAut.smul_openNormalSubgroup_toSubgroup,
+      InfiniteGalois.intermediateFieldEquivOpenNormalSubgroup_apply_toSubgroup,
+      InfiniteGalois.intermediateFieldEquivOpenNormalSubgroup_apply_toSubgroup]
+    exact fixingSubgroup_belyiSemilinearImage hX₀ τ E
 
 /-- **Compatibility with `InfiniteGalois.intermediateFieldEquivOpenSubgroup`**: for any normal
 `K / F` in characteristic zero, `maximalBelyiGaloisGroupOuterAction F K` carries the conjugacy
@@ -544,18 +516,17 @@ theorem maximalBelyiGaloisGroupOuterAction_smul_closedSubgroupConjClasses_mk_ope
           ⟨(InfiniteGalois.intermediateFieldEquivOpenSubgroup (RatFunc K)
               ↥(maximalBelyiExtension K M₀)
               ⟨belyiSemilinearImage hX₀ τ E, inferInstance⟩).ofDual.toSubgroup,
-            OpenSubgroup.isClosed _⟩ := by
-  let _ := RatFunc.mapAlgebra F K
-  have := RatFunc.isScalarTower_mapAlgebra F K
-  intro τ E _
-  rw [maximalBelyiGaloisGroupOuterAction_smul_closedSubgroupConjClasses_mk F K τ]
-  congr 1
-  apply ClosedSubgroup.toSubgroup_injective
-  rw [ContinuousAut.smul_closedSubgroup_toSubgroup]
-  dsimp only
-  rw [InfiniteGalois.intermediateFieldEquivOpenSubgroup_apply_toSubgroup,
-    InfiniteGalois.intermediateFieldEquivOpenSubgroup_apply_toSubgroup]
-  exact (fixingSubgroup_belyiSemilinearImage hX₀ τ E).symm
+            OpenSubgroup.isClosed _⟩ :=
+  letI := RatFunc.mapAlgebra F K
+  haveI := RatFunc.isScalarTower_mapAlgebra F K
+  fun τ E _ ↦ by
+    rw [maximalBelyiGaloisGroupOuterAction_smul_closedSubgroupConjClasses_mk F K τ]
+    refine congrArg ClosedSubgroupConjClasses.mk (ClosedSubgroup.toSubgroup_injective ?_)
+    rw [ContinuousAut.smul_closedSubgroup_toSubgroup]
+    dsimp only
+    rw [InfiniteGalois.intermediateFieldEquivOpenSubgroup_apply_toSubgroup,
+      InfiniteGalois.intermediateFieldEquivOpenSubgroup_apply_toSubgroup]
+    exact (fixingSubgroup_belyiSemilinearImage hX₀ τ E).symm
 
 /-- `maximalBelyiGaloisGroupOuterAction F K` is continuous for the Krull and congruence-quotient
 topologies. -/
@@ -608,16 +579,13 @@ theorem belyiGeometricFundamentalGroupOuterAction_belyiArithmeticRestrict :
             (RatFunc.algebraMap_mapAlgebra_X F F₀) τ) =
         (ContinuousAut.congr (maximalBelyiGaloisGroupEquivThreePoint F₀)
           (belyiConjByLift (RatFunc.algebraMap_mapAlgebra_X F F₀) τ) :
-          ContinuousOut (threePointGaloisGroup F₀)) := by
-  let _ := RatFunc.mapAlgebra F F₀
-  have := RatFunc.isScalarTower_mapAlgebra F F₀
-  have := hChar₀
-  intro τ
-  change ContinuousOut.congr (maximalBelyiGaloisGroupEquivThreePoint F₀)
-      (maximalBelyiGaloisGroupOuterAction F F₀
-        (belyiArithmeticRestrict (AlgebraicClosure (RatFunc F₀))
-          (RatFunc.algebraMap_mapAlgebra_X F F₀) τ)) = _
-  rw [maximalBelyiGaloisGroupOuterAction_belyiArithmeticRestrict, ContinuousOut.congr_mk]
+          ContinuousOut (threePointGaloisGroup F₀)) :=
+  letI := RatFunc.mapAlgebra F F₀
+  haveI := RatFunc.isScalarTower_mapAlgebra F F₀
+  haveI := hChar₀
+  fun τ ↦ (congrArg (ContinuousOut.congr (maximalBelyiGaloisGroupEquivThreePoint F₀))
+    (maximalBelyiGaloisGroupOuterAction_belyiArithmeticRestrict F F₀ τ)).trans
+    (ContinuousOut.congr_mk _ _)
 
 /-- Conjugacy-class action of `belyiGeometricFundamentalGroupOuterAction F` along a lift `τ`. -/
 theorem belyiGeometricFundamentalGroupOuterAction_smul_conjClasses_mk :
@@ -631,13 +599,12 @@ theorem belyiGeometricFundamentalGroupOuterAction_smul_conjClasses_mk :
             (RatFunc.algebraMap_mapAlgebra_X F F₀) τ) •
           ConjClasses.mk γ =
         ConjClasses.mk (ContinuousAut.congr (maximalBelyiGaloisGroupEquivThreePoint F₀)
-          (belyiConjByLift (RatFunc.algebraMap_mapAlgebra_X F F₀) τ) γ) := by
-  let _ := RatFunc.mapAlgebra F F₀
-  have := RatFunc.isScalarTower_mapAlgebra F F₀
-  have := hChar₀
-  intro τ γ
-  rw [belyiGeometricFundamentalGroupOuterAction_belyiArithmeticRestrict,
-    ContinuousOut.mk_smul_mk]
+          (belyiConjByLift (RatFunc.algebraMap_mapAlgebra_X F F₀) τ) γ) :=
+  letI := RatFunc.mapAlgebra F F₀
+  haveI := RatFunc.isScalarTower_mapAlgebra F F₀
+  haveI := hChar₀
+  fun τ γ ↦ by
+    rw [belyiGeometricFundamentalGroupOuterAction_belyiArithmeticRestrict, ContinuousOut.mk_smul_mk]
 
 /-- Closed-subgroup conjugacy-class action of `belyiGeometricFundamentalGroupOuterAction F` along
 a lift `τ`. -/
@@ -653,13 +620,13 @@ theorem belyiGeometricFundamentalGroupOuterAction_smul_closedSubgroupConjClasses
           ClosedSubgroupConjClasses.mk H =
         ClosedSubgroupConjClasses.mk
           (ContinuousAut.congr (maximalBelyiGaloisGroupEquivThreePoint F₀)
-            (belyiConjByLift (RatFunc.algebraMap_mapAlgebra_X F F₀) τ) • H) := by
-  let _ := RatFunc.mapAlgebra F F₀
-  have := RatFunc.isScalarTower_mapAlgebra F F₀
-  have := hChar₀
-  intro τ H
-  rw [belyiGeometricFundamentalGroupOuterAction_belyiArithmeticRestrict,
-    ContinuousOut.mk_smul_closedSubgroupConjClass]
+            (belyiConjByLift (RatFunc.algebraMap_mapAlgebra_X F F₀) τ) • H) :=
+  letI := RatFunc.mapAlgebra F F₀
+  haveI := RatFunc.isScalarTower_mapAlgebra F F₀
+  haveI := hChar₀
+  fun τ H ↦ by
+    rw [belyiGeometricFundamentalGroupOuterAction_belyiArithmeticRestrict,
+      ContinuousOut.mk_smul_closedSubgroupConjClass]
 
 /-- Continuity of `belyiGeometricFundamentalGroupOuterAction F` for the Krull and
 congruence-quotient topologies. -/

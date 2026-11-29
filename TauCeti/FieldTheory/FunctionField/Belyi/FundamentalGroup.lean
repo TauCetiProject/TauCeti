@@ -266,9 +266,8 @@ instance instInfinite_threePointGaloisGroup {k : Type*} [Field k] [CharZero k] :
     have hle : maximalBelyiExtension k (AlgebraicClosure (RatFunc k)) ≤
         maximalUnramifiedOutside (AlgebraicClosure (RatFunc k)) (Place.zeroOneInfty k) :=
       maximalBelyiExtension_le_maximalUnramifiedOutside
-    have := Module.Finite.of_injective (IntermediateField.inclusion hle).toLinearMap
-      (IntermediateField.inclusion hle).injective
-    not_finiteDimensional_maximalBelyiExtension this
+    not_finiteDimensional_maximalBelyiExtension <| Module.Finite.of_injective
+      (IntermediateField.inclusion hle).toLinearMap (IntermediateField.inclusion hle).injective
 
 /-- The Galois group `Gal(maximalBelyiExtension k (AlgebraicClosure (RatFunc k)) / RatFunc k)` with
 its Krull topology, for any field `k` of characteristic zero. When `k` is algebraically closed, it
@@ -368,14 +367,12 @@ theorem fixingOpenSubgroup_le_of_comp {E : Type*} [Field E] [Algebra k E]
     [Algebra (RatFunc k) E] [IsScalarTower k (RatFunc k) E] (h : E →ₐ[RatFunc k] F) :
     letI : FiniteDimensional (RatFunc k) E :=
       Module.Finite.of_injective h.toLinearMap h.injective
-    fixingOpenSubgroup hF f ≤ fixingOpenSubgroup (hF.of_algHom h) (f.comp h) := by
-  let _ : FiniteDimensional (RatFunc k) E :=
+    fixingOpenSubgroup hF f ≤ fixingOpenSubgroup (hF.of_algHom h) (f.comp h) :=
+  letI : FiniteDimensional (RatFunc k) E :=
     Module.Finite.of_injective h.toLinearMap h.injective
-  intro γ hγ
-  rw [mem_fixingOpenSubgroup_iff] at hγ ⊢
-  intro x
-  rw [liftMaximalBelyiExtension_comp, AlgHom.comp_apply]
-  exact hγ (h x)
+  fun _ hγ ↦ (mem_fixingOpenSubgroup_iff _ _).mpr fun x ↦ by
+    rw [liftMaximalBelyiExtension_comp, AlgHom.comp_apply]
+    exact (mem_fixingOpenSubgroup_iff hF f).mp hγ (h x)
 
 /-- The open normal subgroup of `MaximalBelyiGaloisGroup k` cut out by an embedded finite
 normal algebraic Belyi pair `F`, namely `(liftMaximalBelyiExtension hF f).restrictNormalHom.ker`. -/

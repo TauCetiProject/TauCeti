@@ -194,20 +194,11 @@ variable {G H : Type*} [Group G] [TopologicalSpace G] [Group H] [TopologicalSpac
 /-- A topological group isomorphism transports open normal subgroups, preserving inclusion. -/
 def openNormalSubgroupOrderIso (e : G ≃ₜ* H) :
     OpenNormalSubgroup G ≃o OpenNormalSubgroup H :=
-  let h_symm : Continuous e.toMulEquiv.symm.toMonoidHom := e.symm.continuous
-  let h_fwd : Continuous e.toMulEquiv.toMonoidHom := e.continuous
-  { toFun := fun U ↦ U.comap e.toMulEquiv.symm.toMonoidHom h_symm
-    invFun := fun V ↦ V.comap e.toMulEquiv.toMonoidHom h_fwd
-    left_inv := fun U ↦ SetLike.ext fun g ↦ by
-      dsimp only
-      rw [OpenNormalSubgroup.mem_comap, OpenNormalSubgroup.mem_comap,
-        MulEquiv.coe_toMonoidHom, MulEquiv.coe_toMonoidHom, e.toMulEquiv.symm_apply_apply]
-    right_inv := fun V ↦ SetLike.ext fun h ↦ by
-      dsimp only
-      rw [OpenNormalSubgroup.mem_comap, OpenNormalSubgroup.mem_comap,
-        MulEquiv.coe_toMonoidHom, MulEquiv.coe_toMonoidHom, e.toMulEquiv.apply_symm_apply]
-    map_rel_iff' := fun {U V} ↦
-      Set.preimage_subset_preimage_iff (by simp) }
+  { toFun := fun U ↦ U.comap e.toMulEquiv.symm.toMonoidHom e.symm.continuous
+    invFun := fun V ↦ V.comap e.toMulEquiv.toMonoidHom e.continuous
+    left_inv := fun _ ↦ SetLike.ext fun _ ↦ by simp
+    right_inv := fun _ ↦ SetLike.ext fun _ ↦ by simp
+    map_rel_iff' := Set.preimage_subset_preimage_iff (by simp) }
 
 /-- The underlying subgroup transported by `ContinuousMulEquiv.openNormalSubgroupOrderIso` is the
 image of the original subgroup. -/

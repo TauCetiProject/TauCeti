@@ -171,24 +171,22 @@ theorem ContinuousAut.smul_conj_smul_closedSubgroup (φ : ContinuousAut G) (g : 
 /-- Inner automorphisms fix every normal closed subgroup. -/
 @[simp]
 theorem ContinuousAut.conj_smul_closedSubgroup_of_normal (g : G) (H : ClosedSubgroup G)
-    [H.toSubgroup.Normal] : conj g • H = H := by
-  apply ClosedSubgroup.toSubgroup_injective
-  rw [← ConjAct.ofConjAct_toConjAct g, ← ConjAct.smul_closedSubgroup_eq_conj_smul,
-    ConjAct.smul_closedSubgroup_toSubgroup]
-  exact Subgroup.Normal.conjAct ‹H.toSubgroup.Normal› _
+    [H.toSubgroup.Normal] : conj g • H = H :=
+  ClosedSubgroup.toSubgroup_injective <| by
+    rw [← ConjAct.ofConjAct_toConjAct g, ← ConjAct.smul_closedSubgroup_eq_conj_smul,
+      ConjAct.smul_closedSubgroup_toSubgroup]
+    exact Subgroup.Normal.conjAct ‹H.toSubgroup.Normal› _
 
 /-- Inner automorphisms fix every open normal subgroup. -/
 @[simp]
 theorem ContinuousAut.conj_smul_openNormalSubgroup (g : G) (U : OpenNormalSubgroup G) :
     conj g • U = U := by
-  apply OpenNormalSubgroup.toSubgroup_injective
-  dsimp only
-  rw [smul_openNormalSubgroup_toSubgroup]
-  have hconj : (conj g).toMulEquiv.toMonoidHom = (MulAut.conj g : G →* G) :=
-    MonoidHom.ext (conj_apply g)
-  rw [hconj]
-  have : U.toSubgroup.Normal := U.isNormal'
-  exact Subgroup.Normal.map_conj_eq U.toSubgroup g
+  refine OpenNormalSubgroup.toSubgroup_injective ?_
+  change (conj g • U).toSubgroup = U.toSubgroup
+  rw [smul_openNormalSubgroup_toSubgroup,
+    show (conj g).toMulEquiv.toMonoidHom = (MulAut.conj g : G →* G) from
+      MonoidHom.ext (conj_apply g)]
+  exact @Subgroup.Normal.map_conj_eq _ _ U.toSubgroup U.isNormal' g
 
 end Conjugation
 
@@ -314,12 +312,11 @@ def openNormalOrderIso (α : ContinuousOut G) :
     OpenNormalSubgroup G ≃o OpenNormalSubgroup G where
   toFun U := α • U
   invFun U := α⁻¹ • U
-  left_inv U := by dsimp only; rw [inv_smul_smul]
-  right_inv U := by dsimp only; rw [smul_inv_smul]
+  left_inv U := inv_smul_smul α U
+  right_inv U := smul_inv_smul α U
   map_rel_iff' {U V} := by
     obtain ⟨φ, rfl⟩ := QuotientGroup.mk_surjective α
-    simp only [mk_smul_openNormalSubgroup, ContinuousAut.smul_openNormalSubgroup_def]
-    exact φ.openNormalSubgroupOrderIso.le_iff_le
+    simp [mk_smul_openNormalSubgroup, ContinuousAut.smul_openNormalSubgroup_def]
 
 /-- Applying `ContinuousOut.openNormalOrderIso` to an open normal subgroup is the outer action
 on `OpenNormalSubgroup G`. -/
@@ -338,20 +335,15 @@ theorem mk_openNormalOrderIso (φ : ContinuousAut G) :
 
 @[simp]
 theorem openNormalOrderIso_one :
-    (1 : ContinuousOut G).openNormalOrderIso = OrderIso.refl _ := by
-  ext U
-  simp
+    (1 : ContinuousOut G).openNormalOrderIso = OrderIso.refl _ := by ext; simp
 
 theorem openNormalOrderIso_mul (α β : ContinuousOut G) :
     (α * β).openNormalOrderIso = β.openNormalOrderIso.trans α.openNormalOrderIso := by
-  ext U
-  simp [mul_smul]
+  ext; simp [mul_smul]
 
 @[simp]
 theorem openNormalOrderIso_symm (α : ContinuousOut G) :
-    α.openNormalOrderIso.symm = α⁻¹.openNormalOrderIso := by
-  ext U
-  rfl
+    α.openNormalOrderIso.symm = α⁻¹.openNormalOrderIso := by ext; rfl
 
 end ContinuousOut
 

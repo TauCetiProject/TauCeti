@@ -162,11 +162,7 @@ theorem ker_belyiArithmeticRestrict :
   let _ := RatFunc.normal_of_normal hX
   rw [belyiGeometricSubgroup_eq_ker_restrictNormalHom hX]
   ext τ
-  simp only [MonoidHom.mem_ker, belyiArithmeticRestrict, MonoidHom.comp_apply,
-    MonoidHom.coe_ofClass]
-  exact ⟨fun h ↦
-      (RatFunc.mapAlgEquivContinuousMulEquiv hX).symm.injective (h.trans (map_one _).symm),
-    fun h ↦ by rw [h, map_one]⟩
+  simp [belyiArithmeticRestrict]
 
 /-- For normal `K / F` with `F(t) → K(t)` fixing `X` (and no normality assumption on `M`),
 `belyiArithmeticRestrict M hX` is continuous for the Krull topologies. -/
@@ -215,10 +211,8 @@ theorem belyiConjByLift_apply_apply (τ : Gal(↥Ω/RatFunc F)) (γ : Gal(↥Ω/
 @[simp]
 theorem belyiConjByLift_mul (τ₁ τ₂ : Gal(↥Ω/RatFunc F)) :
     belyiConjByLift hX (τ₁ * τ₂) = belyiConjByLift hX τ₁ * belyiConjByLift hX τ₂ := by
-  refine ContinuousMulEquiv.ext fun γ ↦ AlgEquiv.ext fun x ↦ ?_
-  rw [ContinuousAut.coe_mul, Function.comp_apply, belyiConjByLift_apply_apply,
-    belyiConjByLift_apply_apply, belyiConjByLift_apply_apply, AlgEquiv.mul_apply]
-  congr 3
+  ext γ x
+  simp [belyiConjByLift_apply_apply, ← AlgEquiv.aut_inv]
 
 /-- Conjugation by the restriction of scalars of `γ : Gal(maximalBelyiExtension K M / RatFunc K)`
 is inner conjugation `ContinuousAut.conj γ`. -/
@@ -234,10 +228,8 @@ theorem exists_eq_mul_restrictScalars_of_belyiArithmeticRestrict_eq
     {τ₁ τ₂ : Gal(↥Ω/RatFunc F)}
     (hτ : belyiArithmeticRestrict M hX τ₁ = belyiArithmeticRestrict M hX τ₂) :
     ∃ γ : Gal(↥Ω/RatFunc K), τ₂ = τ₁ * γ.restrictScalars (RatFunc F) := by
-  have hker : τ₁⁻¹ * τ₂ ∈ (belyiArithmeticRestrict M hX).ker := by
-    rw [MonoidHom.mem_ker, map_mul, map_inv, hτ, inv_mul_cancel]
-  rw [ker_belyiArithmeticRestrict] at hker
-  obtain ⟨γ, hγ⟩ := hker
+  obtain ⟨γ, hγ⟩ : τ₁⁻¹ * τ₂ ∈ belyiGeometricSubgroup F K M := by
+    rw [← ker_belyiArithmeticRestrict hX, MonoidHom.mem_ker, map_mul, map_inv, hτ, inv_mul_cancel]
   exact ⟨γ, by rw [AlgEquiv.restrictScalarsHom_apply] at hγ; rw [hγ, mul_inv_cancel_left]⟩
 
 /-- Inner conjugation fixes every normal closed subgroup `H` of
@@ -294,12 +286,7 @@ theorem mem_belyiSemilinearImage_iff (τ : Gal(↥Ω/RatFunc F))
   rw [← IntermediateField.mem_toSubfield]
   dsimp only [belyiSemilinearImage]
   rw [Subfield.toIntermediateField_toSubfield, Subfield.mem_map]
-  constructor
-  · rintro ⟨x, hx, hxy⟩
-    have hxy' : τ x = y := hxy
-    simpa [← hxy'] using hx
-  · intro hy
-    exact ⟨τ.symm y, hy, by simp⟩
+  exact ⟨fun ⟨x, hx, hxy⟩ ↦ (τ.symm_apply_eq.mpr hxy.symm) ▸ hx, fun hy ↦ ⟨τ.symm y, hy, by simp⟩⟩
 
 theorem apply_mem_belyiSemilinearImage_iff (τ : Gal(↥Ω/RatFunc F))
     (E : IntermediateField (RatFunc K) ↥Ω) {x : ↥Ω} :
@@ -316,11 +303,8 @@ theorem belyiSemilinearImage_mul (τ₁ τ₂ : Gal(↥Ω/RatFunc F))
     belyiSemilinearImage hX (τ₁ * τ₂) E =
       belyiSemilinearImage hX τ₁ (belyiSemilinearImage hX τ₂ E) := by
   ext y
-  have hsymm : (τ₁ * τ₂).symm y = τ₂.symm (τ₁.symm y) :=
-    (τ₁ * τ₂).symm_apply_eq.mpr
-      (by rw [AlgEquiv.mul_apply, AlgEquiv.apply_symm_apply, AlgEquiv.apply_symm_apply])
-  rw [mem_belyiSemilinearImage_iff, mem_belyiSemilinearImage_iff,
-    mem_belyiSemilinearImage_iff, hsymm]
+  simp only [mem_belyiSemilinearImage_iff,
+    show (τ₁ * τ₂).symm y = τ₂.symm (τ₁.symm y) by simp [← AlgEquiv.aut_inv]]
 
 /-- Ring isomorphism from `E` onto `belyiSemilinearImage hX τ E` induced by restricting `τ`. -/
 noncomputable def belyiSemilinearImageRingEquiv (τ : Gal(↥Ω/RatFunc F))
@@ -380,16 +364,16 @@ theorem belyiSemilinearImage_eq_of_belyiArithmeticRestrict_eq
     (E : IntermediateField (RatFunc K) ↥Ω) [Normal (RatFunc K) E] :
     belyiSemilinearImage hX τ₁ E = belyiSemilinearImage hX τ₂ E := by
   obtain ⟨γ, rfl⟩ := exists_eq_mul_restrictScalars_of_belyiArithmeticRestrict_eq hX hτ
-  have hγ_mem : ∀ (δ : Gal(↥Ω/RatFunc K)) {z}, z ∈ E → δ z ∈ E := fun δ z hz ↦
+  have hγ_mem (δ : Gal(↥Ω/RatFunc K)) {z} (hz : z ∈ E) : δ z ∈ E :=
     (AlgEquiv.restrictNormal_commutes δ E ⟨z, hz⟩) ▸ (δ.restrictNormal E ⟨z, hz⟩).property
-  have hsymm (y : ↥Ω) : (τ₁ * γ.restrictScalars (RatFunc F)).symm y = γ⁻¹ (τ₁.symm y) := by
-    apply (τ₁ * γ.restrictScalars (RatFunc F)).injective
-    rw [AlgEquiv.apply_symm_apply, AlgEquiv.mul_apply, AlgEquiv.restrictScalars_apply,
-      ← AlgEquiv.mul_apply, mul_inv_cancel, AlgEquiv.one_apply, AlgEquiv.apply_symm_apply]
+  have hsymm (y : ↥Ω) : (τ₁ * γ.restrictScalars (RatFunc F)).symm y = γ⁻¹ (τ₁.symm y) :=
+    (τ₁ * γ.restrictScalars (RatFunc F)).symm_apply_eq.mpr <| by
+      rw [AlgEquiv.mul_apply, AlgEquiv.restrictScalars_apply, ← AlgEquiv.mul_apply, mul_inv_cancel,
+        AlgEquiv.one_apply, AlgEquiv.apply_symm_apply]
   ext y
   rw [mem_belyiSemilinearImage_iff, mem_belyiSemilinearImage_iff, hsymm]
-  refine ⟨fun hy ↦ hγ_mem γ⁻¹ hy, fun hy ↦ ?_⟩
-  simpa only [← AlgEquiv.mul_apply, mul_inv_cancel, AlgEquiv.one_apply] using hγ_mem γ hy
+  exact ⟨hγ_mem γ⁻¹, fun hy ↦ by
+    simpa only [← AlgEquiv.mul_apply, mul_inv_cancel, AlgEquiv.one_apply] using hγ_mem γ hy⟩
 
 /-- **Fixing-subgroup equivariance under an arithmetic lift**: the fixing subgroup of
 `belyiSemilinearImage hX τ E` is the conjugate image of the fixing subgroup of `E` under
@@ -399,21 +383,16 @@ theorem fixingSubgroup_belyiSemilinearImage (τ : Gal(↥Ω/RatFunc F))
     (belyiSemilinearImage hX τ E).fixingSubgroup =
       E.fixingSubgroup.map (belyiConjByLift hX τ).toMonoidHom := by
   ext δ
-  rw [IntermediateField.mem_fixingSubgroup_iff, Subgroup.mem_map]
-  constructor
-  · intro h
-    refine ⟨(belyiConjByLift hX τ).symm δ,
-      (IntermediateField.mem_fixingSubgroup_iff _ _).mpr fun x hx ↦ ?_,
-      (belyiConjByLift hX τ).apply_symm_apply δ⟩
-    apply τ.injective
-    have hc := belyiConjByLift_apply_apply hX τ ((belyiConjByLift hX τ).symm δ) (τ x)
+  simp only [IntermediateField.mem_fixingSubgroup_iff, Subgroup.mem_map, MulEquiv.coe_toMonoidHom,
+    ContinuousMulEquiv.toMulEquiv_eq_coe, ContinuousMulEquiv.coe_toMulEquiv]
+  refine ⟨fun h ↦ ⟨(belyiConjByLift hX τ).symm δ, fun x hx ↦ τ.injective ?_,
+    (belyiConjByLift hX τ).apply_symm_apply δ⟩, ?_⟩
+  · have hc := belyiConjByLift_apply_apply hX τ ((belyiConjByLift hX τ).symm δ) (τ x)
     rw [ContinuousMulEquiv.apply_symm_apply, AlgEquiv.symm_apply_apply] at hc
     exact hc.symm.trans (h _ ((apply_mem_belyiSemilinearImage_iff hX τ E).mpr hx))
   · rintro ⟨σ, hσ, rfl⟩ y hy
-    rw [mem_belyiSemilinearImage_iff] at hy
-    rw [MulEquiv.coe_toMonoidHom, ContinuousMulEquiv.toMulEquiv_eq_coe,
-      ContinuousMulEquiv.coe_toMulEquiv, belyiConjByLift_apply_apply,
-      (IntermediateField.mem_fixingSubgroup_iff _ _).mp hσ _ hy, AlgEquiv.apply_symm_apply]
+    rw [belyiConjByLift_apply_apply, hσ _ ((mem_belyiSemilinearImage_iff hX τ E).mp hy),
+      AlgEquiv.apply_symm_apply]
 
 /-- **Fixed-field equivariance under an arithmetic lift**: the fixed field of
 `H.map (belyiConjByLift hX τ)` is `belyiSemilinearImage hX τ (IntermediateField.fixedField H)`. -/
@@ -422,18 +401,15 @@ theorem fixedField_map_belyiConjByLift (τ : Gal(↥Ω/RatFunc F))
     IntermediateField.fixedField (H.map (belyiConjByLift hX τ).toMonoidHom) =
       belyiSemilinearImage hX τ (IntermediateField.fixedField H) := by
   ext y
-  rw [IntermediateField.mem_fixedField_iff, mem_belyiSemilinearImage_iff,
-    IntermediateField.mem_fixedField_iff]
-  constructor
-  · intro h σ hσ
-    apply τ.injective
-    rw [AlgEquiv.apply_symm_apply]
+  simp only [IntermediateField.mem_fixedField_iff, mem_belyiSemilinearImage_iff, Subgroup.mem_map,
+    MulEquiv.coe_toMonoidHom, ContinuousMulEquiv.toMulEquiv_eq_coe,
+    ContinuousMulEquiv.coe_toMulEquiv]
+  refine ⟨fun h σ hσ ↦ τ.injective ?_, ?_⟩
+  · rw [AlgEquiv.apply_symm_apply]
     exact (belyiConjByLift_apply_apply hX τ σ y).symm.trans
       (h (belyiConjByLift hX τ σ) ⟨σ, hσ, rfl⟩)
   · rintro h _ ⟨σ, hσ, rfl⟩
-    rw [MulEquiv.coe_toMonoidHom, ContinuousMulEquiv.toMulEquiv_eq_coe,
-      ContinuousMulEquiv.coe_toMulEquiv, belyiConjByLift_apply_apply, h σ hσ,
-      AlgEquiv.apply_symm_apply]
+    rw [belyiConjByLift_apply_apply, h σ hσ, AlgEquiv.apply_symm_apply]
 
 /-- **Closed-subgroup fixed-field equivariance under an arithmetic lift**: the fixed field of
 `belyiConjByLift hX τ • H` is `belyiSemilinearImage hX τ (IntermediateField.fixedField H)`. -/
@@ -491,14 +467,11 @@ noncomputable def belyiArithmeticQuotientEquiv :
 theorem belyiArithmeticQuotientEquiv_mk (τ : Gal(↥Ω/RatFunc F)) :
     letI : (belyiGeometricSubgroup F K M).Normal := normal_belyiGeometricSubgroup hX
     belyiArithmeticQuotientEquiv M hX (τ : Gal(↥Ω/RatFunc F) ⧸ belyiGeometricSubgroup F K M) =
-      belyiArithmeticRestrict M hX τ := by
-  have := RatFunc.normal_of_normal hX
-  have := normal_belyiGeometricSubgroup hX (M := M)
-  have := normal_maximalBelyiExtension_of_tower hX (M := M)
-  rw [belyiArithmeticQuotientEquiv, ContinuousMulEquiv.trans_apply,
-    ContinuousMulEquiv.trans_apply, Subgroup.quotientContinuousMulEquivOfEq_mk,
-    AlgHom.quotientKerRestrictNormalHomEquiv_mk, AlgHom.restrictNormalHom_toAlgHom,
-    belyiArithmeticRestrict, MonoidHom.comp_apply, MonoidHom.coe_ofClass,
+      belyiArithmeticRestrict M hX τ :=
+  haveI := RatFunc.normal_of_normal hX
+  haveI := normal_belyiGeometricSubgroup hX (M := M)
+  haveI := normal_maximalBelyiExtension_of_tower hX (M := M)
+  by simp [belyiArithmeticQuotientEquiv, belyiArithmeticRestrict,
     AlgEquiv.restrictNormalHom_apply_eq_restrictNormal]
 
 @[simp]

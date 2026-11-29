@@ -105,7 +105,7 @@ private theorem maximalBelyiExtension_eq_iSup_belyiSubextension :
   le_antisymm
     (iSup_le fun E ↦ iSup_le fun hfin ↦ iSup_le fun hB ↦
       le_iSup (fun i : BelyiSubextension k M ↦ i.val) ⟨E, hfin, hB⟩)
-    (iSup_le fun ⟨E, hfin, hB⟩ ↦ le_iSup_of_le E (le_iSup_of_le hfin (le_iSup_of_le hB le_rfl)))
+    (iSup_le fun ⟨E, hfin, hB⟩ ↦ le_iSup₂_of_le E hfin (le_iSup_of_le hB le_rfl))
 
 variable {k M}
 
@@ -113,7 +113,7 @@ variable {k M}
 theorem le_maximalBelyiExtension {E : IntermediateField (RatFunc k) M}
     [hfin : FiniteDimensional (RatFunc k) E] (hE : IsAlgebraicBelyiPair k E) :
     E ≤ maximalBelyiExtension k M :=
-  le_iSup_of_le E (le_iSup_of_le hfin (le_iSup_of_le hE le_rfl))
+  le_iSup₂_of_le E hfin (le_iSup_of_le hE le_rfl)
 
 @[simp]
 theorem maximalBelyiExtension_le_iff {L : IntermediateField (RatFunc k) M} :
@@ -208,8 +208,7 @@ theorem le_maximalBelyiExtension_iff (E : IntermediateField (RatFunc k) M)
     ((isAlgebraicBelyiPair_iSup_iff F).mpr hBF)
   have hy' := congrArg Subtype.val (b.sum_repr ⟨y, hy⟩).symm
   push_cast at hy'
-  rw [hy']
-  exact (⨆ i, F i).sum_mem fun i _ ↦ (⨆ j, F j).smul_mem (le_iSup F i (hmem i))
+  exact hy' ▸ (⨆ i, F i).sum_mem fun i _ ↦ (⨆ j, F j).smul_mem (le_iSup F i (hmem i))
 
 /-- Over algebraically closed `k`, any finite extension `F / k(t)` admitting a `k(t)`-embedding into
 `maximalBelyiExtension k M` is an algebraic Belyi pair. -/
@@ -237,8 +236,8 @@ theorem maximalBelyiExtension_eq_iSup_normalClosure :
         (_ : IsAlgebraicBelyiPair k E), IntermediateField.normalClosure (RatFunc k) E M :=
   le_antisymm
     (iSup_le fun E ↦ iSup_le fun hfin ↦ iSup_le fun hB ↦
-      le_iSup_of_le E (le_iSup_of_le hfin (le_iSup_of_le hB fun x hx ↦
-        E.val.fieldRange_le_normalClosure ⟨⟨x, hx⟩, rfl⟩)))
+      le_iSup₂_of_le E hfin (le_iSup_of_le hB fun _ hx ↦
+        E.val.fieldRange_le_normalClosure ⟨⟨_, hx⟩, rfl⟩))
     (iSup_le fun E ↦ iSup_le fun _ ↦ iSup_le fun hB ↦
       le_maximalBelyiExtension ((isAlgebraicBelyiPair_normalClosure_iff E).mpr hB))
 
@@ -313,19 +312,13 @@ theorem map_maximalBelyiExtension_le_of_ringEquiv
       (maximalBelyiExtension k' M').toSubfield := by
   let P : IntermediateField (RatFunc k) M :=
     ((maximalBelyiExtension k' M').toSubfield.comap τ.toRingHom).toIntermediateField fun x ↦ by
-      rw [Subfield.mem_comap, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, hτ]
-      exact (maximalBelyiExtension k' M').algebraMap_mem _
+      simp [hτ]
   have hle : maximalBelyiExtension k M ≤ P := maximalBelyiExtension_le_iff.mpr fun E hfin hE ↦ by
     let E' : IntermediateField (RatFunc k') M' :=
       (E.toSubfield.map τ.toRingHom).toIntermediateField fun x' ↦
-        Subfield.mem_map.mpr ⟨algebraMap (RatFunc k) M (φ.symm x'),
-          (E.mem_toSubfield _).mpr (E.algebraMap_mem _), by
-            rw [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, hτ, φ.apply_symm_apply]⟩
-    let τE : E ≃+* E' := τ.restrict E E' fun x ↦ by
-      dsimp only [E']
-      rw [← IntermediateField.mem_toSubfield, ← IntermediateField.mem_toSubfield (s := _),
-        Subfield.toIntermediateField_toSubfield, RingEquiv.toRingHom_eq_coe, ← RingHom.coe_coe,
-        Subfield.map_mem_map]
+        ⟨algebraMap (RatFunc k) M (φ.symm x'), E.algebraMap_mem _, by simp [hτ]⟩
+    let τE : E ≃+* E' :=
+      τ.restrict E E' fun x ↦ ⟨fun hx ↦ ⟨x, hx, rfl⟩, fun ⟨_, hy, h⟩ ↦ τ.injective h ▸ hy⟩
     have : FiniteDimensional (RatFunc k') E' :=
       .of_equiv_equiv φ τE (RingHom.ext fun x ↦ (Subtype.ext (hτ x)).symm)
     exact fun y hy ↦ le_maximalBelyiExtension (hB τE (fun _ ↦ rfl) hE) ⟨y, hy, rfl⟩
@@ -352,11 +345,11 @@ private theorem map_maximalBelyiExtension_le_of_mapRingEquiv :
 `maximalBelyiExtension k' M'`. -/
 theorem map_maximalBelyiExtension_of_mapRingEquiv :
     (maximalBelyiExtension k M).toSubfield.map τ.toRingHom =
-      (maximalBelyiExtension k' M').toSubfield := by
-  refine le_antisymm (map_maximalBelyiExtension_le_of_mapRingEquiv σ τ hτ) fun z hz ↦ ?_
-  have hle := map_maximalBelyiExtension_le_of_mapRingEquiv σ.symm τ.symm fun x' ↦
-    τ.symm_apply_eq.mpr (by rw [hτ, ← RatFunc.mapRingEquiv_symm, RingEquiv.apply_symm_apply])
-  exact ⟨τ.symm z, hle ⟨z, hz, rfl⟩, τ.apply_symm_apply z⟩
+      (maximalBelyiExtension k' M').toSubfield :=
+  le_antisymm (map_maximalBelyiExtension_le_of_mapRingEquiv σ τ hτ) fun z hz ↦
+    ⟨τ.symm z, map_maximalBelyiExtension_le_of_mapRingEquiv σ.symm τ.symm (fun x' ↦
+      τ.symm_apply_eq.mpr (by rw [hτ, ← RatFunc.mapRingEquiv_symm, RingEquiv.apply_symm_apply]))
+      ⟨z, hz, rfl⟩, τ.apply_symm_apply z⟩
 
 /-- Elementwise form of `TauCeti.map_maximalBelyiExtension_of_mapRingEquiv`. -/
 theorem apply_mem_maximalBelyiExtension_iff_of_mapRingEquiv {y : M} :
