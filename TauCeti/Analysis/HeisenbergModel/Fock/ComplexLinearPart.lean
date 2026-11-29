@@ -211,7 +211,7 @@ complex-linear part is singular (when its nonsingular inverse is zero). -/
 @[simp]
 theorem inv_complexLinearPart_apply_of_ne (u : Matrix ι ι ℂ) {i j : ι} (h : ε i ≠ ε j) :
     (complexLinearPart ε u)⁻¹ i j = 0 :=
-  inv_apply_eq_zero_of_ne (fun _ _ ↦ complexLinearPart_apply_of_ne ε u) h
+  (complexLinearPart ε u).inv_apply_eq_zero_of_ne (fun _ _ ↦ complexLinearPart_apply_of_ne ε u) h
 
 /-- Between coordinates of sign `-1`, the inverse of an invertible complex-linear part is the
 inverse of the conjugate negative block. -/

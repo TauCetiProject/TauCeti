@@ -274,11 +274,14 @@ theorem weilRep_heisenbergRep :
 theorem innerSL_weilRep : innerSL (weilRep e Δ hc g v) (weilRep e Δ hc g w) = innerSL v w :=
   innerSL_weilOp Δ g v w (hc g 1)
 
+private theorem weilRep_mul_inv_apply :
+    weilRep e Δ hc g (weilRep e Δ hc g⁻¹ v) = v := by
+  rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
+
 /-- `ω(g⁻¹)` is the adjoint of `ω(g)`: `⟨ω(g⁻¹) v, w⟩ = ⟨v, ω(g) w⟩`. -/
 theorem innerSL_weilRep_inv :
     innerSL (weilRep e Δ hc g⁻¹ v) w = innerSL v (weilRep e Δ hc g w) := by
-  rw [← innerSL_weilRep Δ g _ _ hc, ← mul_apply_eq_comp, ← map_mul, mul_inv_cancel,
-    map_one, one_apply_eq_self]
+  rw [← innerSL_weilRep Δ g _ _ hc, weilRep_mul_inv_apply]
 
 /-- `(ω(g) v) x = Δ g * ∫ v y * (β (g • y) x * e (x - g • y)) dμ(y)`. -/
 theorem weilRep_apply :
@@ -300,9 +303,8 @@ theorem conj_mul_weilRep_vacuum_apply_zero : conj (Δ g) * weilRep e Δ hc g vac
   -- `ω(g)` is unitary and moves `ϱ y` to `ϱ (g • y)`; applying it to `integrated_eq_smul` gives
   -- `∫ e y • ϱ (g • y) e dμ(y) = conj ((ω(g) e) 0) • ω(g) e`.
   set ω := weilRep e Δ hc g with hω
-  obtain ⟨u, hu⟩ : ∃ u, ω u = vacuum := ⟨weilRep e Δ hc g⁻¹ vacuum, by
-    rw [hω, ← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one,
-      one_apply_eq_self]⟩
+  obtain ⟨u, hu⟩ : ∃ u, ω u = vacuum :=
+    ⟨weilRep e Δ hc g⁻¹ vacuum, weilRep_mul_inv_apply Δ g vacuum hc⟩
   have h_overlap : u 0 = conj (ω vacuum 0) := by
     rw [← innerSL_vacuum, ← innerSL_weilRep Δ g vacuum u hc, ← hω, hu, ← conj_innerSL,
       innerSL_vacuum]

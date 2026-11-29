@@ -21,7 +21,8 @@ polynomial vectors are inner products after a linear substitution: with
 `C(u) = P₊ u P₊ + P₋ conj(u) P₋` (`TauCeti.Fock.complexLinearPart`),
 `⟨v_Q, ω_ε(u) v_P⟩ = det(u₋₋)⁻¹ ⟨v_{Q'}, v_P⟩`, where `Q'` is `Q` after the substitution
 `X_b ↦ ∑ t, (C(u)⁻¹)_{tb} X_t`. This file proves the identities between coefficients from which
-that formula follows by induction on the degree of `Q`.
+induction on the degree of `Q` reduces that formula to vacuum-left coefficients `⟨e, ω_ε(u) v_P⟩`,
+which are then evaluated by a separate degree induction on `P`.
 
 * *Derivatives on the right.* If `∂_k Q = 0` for the `k` with the label of `i` and the other sign,
   then `⟨v_Q, ω_ε(u) v_{∂_i P}⟩ = ∑ k, conj (C(u)_{ki}) ⟨v_{X_k Q}, ω_ε(u) v_P⟩`.
@@ -75,26 +76,26 @@ open ReproducingModel
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ} {κ : Type*} {d : ι → κ}
   (u : unitaryGroup ε)
 
-/-- Let `u ∈ U(ε)` be block diagonal for the labels `d`, and let `∂_k Q = 0` for every `k` with
-the label of `i` and the sign opposite to that of `i`. Then a derivative `∂_i` on the right of a
-matrix coefficient of `ω_ε(u)` becomes a combination of factors `X_k` on the left:
+/-- Let `u ∈ U(ε)` satisfy `u_{ki} = 0` for every `k` with `d k ≠ d i` and `ε k ≠ ε i`, and let
+`∂_k Q = 0` for every `k` with `d k = d i` and `ε k ≠ ε i`. Then a derivative `∂_i` on the right of
+a matrix coefficient of `ω_ε(u)` becomes a combination of factors `X_k` on the left:
 `⟨v_Q, ω_ε(u) v_{∂_i P}⟩ = ∑ k, conj (C(u)_{ki}) ⟨v_{X_k Q}, ω_ε(u) v_P⟩`, where
 `C(u) = P₊ u P₊ + P₋ conj(u) P₋` is the complex-linear part. -/
 theorem innerSL_weilRep_pderiv
-    (hd : ∀ i j, d i ≠ d j → ((u : GL ι ℂ) : Matrix ι ι ℂ) i j = 0)
     (P : MvPolynomial ι ℂ) {Q : MvPolynomial ι ℂ} {i : ι}
+    (hd : ∀ k, d k ≠ d i → ε k ≠ ε i → ((u : GL ι ℂ) : Matrix ι ι ℂ) k i = 0)
     (hQ : ∀ k, d k = d i → ε k ≠ ε i → pderiv k Q = 0) :
     innerSL (polyVector ε Q) (weilRep ε u (polyVector ε (pderiv i P))) =
       ∑ k, conj (complexLinearPart ε ((u : GL ι ℂ) : Matrix ι ι ℂ) k i) *
         innerSL (polyVector ε (X k * Q)) (weilRep ε u (polyVector ε P)) := by
   -- The commutation rules produce terms for every `k`; those of the sign opposite to that of `i`
-  -- vanish, by block diagonality of `u` if the labels differ and by `hQ` if they agree.
+  -- vanish, by `hd` if the labels differ and by `hQ` if they agree.
   have h_other (k : ι) (hk : ε k ≠ ε i) :
       ((u : GL ι ℂ) : Matrix ι ι ℂ) k i = 0 ∨
         innerSL (polyVector ε (pderiv k Q)) (weilRep ε u (polyVector ε P)) = 0 := by
     by_cases h_label : d k = d i
     · simp [hQ k h_label hk]
-    · exact .inl (hd k i h_label)
+    · exact .inl (hd k h_label hk)
   rcases Int.units_eq_one_or (ε i) with hi | hi
   · -- For `ε i = 1`, `∂_i` is the lowering operator `B_i`, and `C(u)_{ki} = u_{ki}` for `ε k = 1`.
     rw [← lowerOp_apply_of_eq_one hi, innerSL_weilRep_lowerOp, hi]
@@ -141,22 +142,20 @@ theorem innerSL_X_mul_weilRep
   have h_row (i : ι) (hi : (d i, ε i) = (d j, ε j)) :
       (Cᴴ *ᵥ w) i = innerSL (polyVector ε Q) (weilRep ε u (polyVector ε (pderiv i P))) := by
     obtain ⟨h_label, h_sign⟩ := Prod.ext_iff.1 hi
-    rw [innerSL_weilRep_pderiv u hd P fun k hk_label hk_sign ↦
+    rw [innerSL_weilRep_pderiv u P (fun k hk _ ↦ hd k i hk) fun k hk_label hk_sign ↦
       hQ k (hk_label.trans h_label) (hk_sign.trans_eq h_sign)]
     simp only [mulVec_apply_eq_sum, conjTranspose_apply, RCLike.star_def, w, C]
-  have h_unit : IsUnit Cᴴ.det := by
-    rw [det_conjTranspose, isUnit_star, ← isUnit_iff_isUnit_det]
-    exact isUnit_complexLinearPart ε u
+  let : Invertible C := (isUnit_complexLinearPart ε u).invertible
   -- The entries of `Cᴴ⁻¹ = (C⁻¹)ᴴ` in row `j` are the `conj ((C⁻¹)_{ij})`.
   have h_inv (v : ι → ℂ) : (Cᴴ⁻¹ *ᵥ v) j = ∑ i, conj (C⁻¹ i j) * v i := by
     simp only [mulVec_apply_eq_sum, ← conjTranspose_nonsing_inv, conjTranspose_apply,
       RCLike.star_def]
-  calc w j = (Cᴴ⁻¹ *ᵥ Cᴴ *ᵥ w) j := by rw [mulVec_mulVec, nonsing_inv_mul _ h_unit, one_mulVec]
+  calc w j = (Cᴴ⁻¹ *ᵥ Cᴴ *ᵥ w) j := congrFun (Matrix.inv_mulVec_eq_vec (A := Cᴴ) rfl).symm j
     _ = ∑ i, conj (C⁻¹ i j) * (Cᴴ *ᵥ w) i := h_inv _
     _ = _ := Finset.sum_congr rfl fun i _ ↦ by
       by_cases hi : (d i, ε i) = (d j, ε j)
       · rw [h_row i hi]
-      · rw [inv_apply_eq_zero_of_ne hC hi, map_zero, zero_mul, zero_mul]
+      · rw [C.inv_apply_eq_zero_of_ne hC hi, map_zero, zero_mul, zero_mul]
 
 /-- Let `u ∈ U(ε)` be block diagonal for the labels `d`, and let `∂_i Q = 0` for every `i` with the
 label of `j` and the sign opposite to that of `j`. Then `v_{X_j Q}` is orthogonal to the image
@@ -178,7 +177,7 @@ theorem innerSL_vacuum_weilRep_X_mul_eq_zero
   -- The inverse matrix of `u` is block diagonal for `d` as well.
   have hd_inv (i k : ι) (hik : d i ≠ d k) : ((u⁻¹ : unitaryGroup ε) : GL ι ℂ) i k = 0 := by
     rw [Subgroup.coe_inv, coe_units_inv]
-    exact inv_apply_eq_zero_of_ne hd hik
+    exact ((u : GL ι ℂ) : Matrix ι ι ℂ).inv_apply_eq_zero_of_ne hd hik
   rw [← innerSL_weilRep_inv, ← conj_innerSL,
     innerSL_X_mul_weilRep_vacuum_eq_zero u⁻¹ hd_inv hQ, map_zero]
 
