@@ -120,19 +120,18 @@ private theorem lie_restrictScalars_update_smul {ι : Type*} [Fintype ι] [Decid
 as an `R`-linear endomorphism. -/
 def lieDeriv {ι : Type*} [Fintype ι] [I : DecidableEq ι] (x : L) :
     (L [⋀^ι]→ₗ[A] A) →ₗ[R] L [⋀^ι]→ₗ[A] A where
-  toFun ω := mkOfUpdateSMul ⁅x, ω.restrictScalars R⁆ fun [I' : DecidableEq ι] v j a y ↦ by
-    obtain rfl : I' = I := Subsingleton.elim _ _
-    exact lie_restrictScalars_update_smul R A L x ω v j a y
+  toFun ω := ⁅x, ω.restrictScalars R⁆.ofRestrictScalars A fun v j a y ↦
+    lie_restrictScalars_update_smul R A L x ω v j a y
   map_add' ω₁ ω₂ := restrictScalars_injective R <| by simp
   map_smul' r ω := restrictScalars_injective R <| by
-    simp only [restrictScalars_mkOfUpdateSMul, restrictScalars_smul]
+    simp only [restrictScalars_ofRestrictScalars, restrictScalars_smul]
     exact lie_smul r x (ω.restrictScalars R)
 
 variable {R A L} {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 @[simp] theorem restrictScalars_lieDeriv (x : L) (ω : L [⋀^ι]→ₗ[A] A) :
     (lieDeriv R A L x ω).restrictScalars R = ⁅x, ω.restrictScalars R⁆ :=
-  restrictScalars_mkOfUpdateSMul _ _
+  restrictScalars_ofRestrictScalars _ _ _
 
 /-- Evaluation formula for the Lie derivative on `A`-multilinear cochains:
 `(L_x ω)(v) = ⁅x, ω v⁆ - ∑ i, ω (Function.update v i ⁅x, v i⁆)`. -/
@@ -229,7 +228,7 @@ variable (R A L)
 /-- The Chevalley–Eilenberg differential `(L [⋀^Fin n]→ₗ[A] A) →ₗ[R] L [⋀^Fin (n + 1)]→ₗ[A] A` of a
 Lie–Rinehart algebra `(A, L)` over `R`. -/
 def extDeriv (n : ℕ) : (L [⋀^Fin n]→ₗ[A] A) →ₗ[R] L [⋀^Fin (n + 1)]→ₗ[A] A where
-  toFun ω := mkOfCurryLeftSMul (LieModule.Cohomology.d R L A n (ω.restrictScalars R))
+  toFun ω := ofRestrictScalarsCurryLeft (LieModule.Cohomology.d R L A n (ω.restrictScalars R))
     (curryLeft_d_restrictScalars_smul ω)
   map_add' _ _ := restrictScalars_injective R <| by simp
   map_smul' _ _ := restrictScalars_injective R <| by simp
@@ -239,7 +238,7 @@ variable {R A L}
 @[simp] theorem restrictScalars_extDeriv (n : ℕ) (ω : L [⋀^Fin n]→ₗ[A] A) :
     (extDeriv R A L n ω).restrictScalars R =
       LieModule.Cohomology.d R L A n (ω.restrictScalars R) :=
-  restrictScalars_mkOfCurryLeftSMul _ _
+  restrictScalars_ofRestrictScalarsCurryLeft _ _
 
 /-- In degree zero, `(d ω)(x) = ⁅x, ω ![]⁆`. -/
 @[simp] theorem extDeriv_zero_apply (ω : L [⋀^Fin 0]→ₗ[A] A) (v : Fin 1 → L) :

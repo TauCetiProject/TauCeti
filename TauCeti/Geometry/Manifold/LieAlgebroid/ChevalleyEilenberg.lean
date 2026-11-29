@@ -7,603 +7,797 @@ module
 
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
+public import TauCeti.Algebra.Lie.Cohomology.ChevalleyEilenberg
 public import TauCeti.Algebra.Lie.Cohomology.LieRinehart
-public import TauCeti.Geometry.Manifold.DeRham.Basic
-public import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
-public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Section
-public import TauCeti.Geometry.Manifold.LieAlgebroid.LieAlgebraBundle
+public import TauCeti.Geometry.Manifold.LieAlgebroid.Basic
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Restrict
-public import TauCeti.Geometry.Manifold.LieAlgebroid.Tangent
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.Alternating.Wedge
-import TauCeti.Algebra.Ring.Parity
-import TauCeti.Data.Fin.Tuple.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Alternating
+public import TauCeti.LinearAlgebra.Alternating.RestrictScalars
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
-import TauCeti.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
+import TauCeti.LinearAlgebra.LinearEquiv.Basic
+import TauCeti.Topology.VectorBundle.ContinuousAlternatingMap
 
 /-!
 # The Chevalley–Eilenberg complex of a Lie algebroid
 
-For a Lie algebroid `A` on a smooth real vector bundle `V → M`, a `k`-cochain (`A.Cochain k`) is a
-smooth section of `fun x ↦ V x [⋀^Fin k]→L[ℝ] ℝ`, i.e., `Γ(⋀^k A*)`.
+Let `A : LieAlgebroid I F V` be a Lie algebroid on a finite-rank smooth real vector bundle `V → M`
+over a finite-dimensional Hausdorff smooth manifold `M`. A smooth degree-`k` cochain on `A` is a
+smooth section of the bundle `fun x ↦ V x [⋀^Fin k]→L[ℝ] ℝ` of continuous alternating forms on the
+fibres of `V`.
 
-Over a finite-dimensional Hausdorff base `M` and finite-rank smooth vector bundle `V`,
-`ContMDiffSection.alternatingEquiv` identifies `A.Cochain k` `C^∞(M)`-linearly with
-`A.Sections [⋀^Fin k]→ₗ[C^∞(M)] C^∞(M)`. Transporting `TauCeti.LieRinehartAlgebra` across this
-equivalence yields the Lie derivative `A.lieDeriv` and Chevalley–Eilenberg differential
-`A.extDeriv`, satisfying the invariant Chevalley–Eilenberg formula, `d_A ∘ d_A = 0`, Cartan
-calculus with `ContMDiffSection.curryLeft`, graded Leibniz rules for `ContMDiffSection.wedge`,
-locality (`extDeriv_apply_eq_of_eventuallyEq`), and naturality under restriction to open subsets
-(`restrictCochain`, `restrictCochain_extDeriv`). For `LieAlgebroid.tangent I M`, `A.extDeriv` agrees
-with the de Rham exterior derivative `mextDeriv`, `ContMDiffSection.wedge` agrees with
-`SmoothForm.wedge`, and `tangentCochainComplexIso` identifies `(tangent I M).cochainComplex` with
-`deRhamComplex I M`. For `LieAlgebroid.trivialLieAlgebra I M 𝔤` over a one-point manifold,
-`trivialLieAlgebraCochainComplexIso` identifies `(trivialLieAlgebra I M 𝔤).cochainComplex` with the
-ordinary Lie algebra Chevalley–Eilenberg complex `TauCeti.LieModule.Cohomology.cochainComplex`.
+By tensoriality (`ContMDiffSection.evalAlternatingEquiv`), smooth degree-`k` bundle sections
+identify `C^∞(M)`-linearly with `C^∞(M)`-multilinear alternating maps on `A.Sections`
+(`TauCeti.LieAlgebroid.cochainEquiv`). Restricting scalars from `C^∞(M)` to `ℝ`
+(`AlternatingMap.restrictScalars`) embeds these into the `ℝ`-multilinear Lie-algebra cochains of
+`A.Sections` with coefficients in `C^∞(M)` (`TauCeti.Algebra.Lie.Cohomology.ChevalleyEilenberg`).
+Because the anchor and bracket of `A` satisfy the Lie–Rinehart Leibniz rules, both the Lie-algebra
+action `⁅x, ·⁆` and the Chevalley–Eilenberg differential preserve `C^∞(M)`-multilinearity, equipping
+the smooth bundle sections with:
 
-## Main definitions
-
-* `TauCeti.LieAlgebroid.Cochain`, `cochainZeroEquiv`, `cochainSectionsEquiv`: smooth `k`-cochains
-  `Γ(⋀^k A*)`, degree-zero identification, and multilinear section equivalence.
-* `TauCeti.LieAlgebroid.lieDeriv`, `extDeriv`, `cochainComplex`, `cochainComplexXIso`,
-  `cohomology`: Lie derivative, Chevalley–Eilenberg differential, cochain complex in `ModuleCat ℝ`,
-  canonical degreewise carrier isomorphism, and cohomology `H^k(A)`.
-* `TauCeti.LieAlgebroid.restrictCochain`: restriction of `k`-cochains to an open subset
-  `U : Opens M`.
-* `TauCeti.LieAlgebroid.tangentCochainComplexIso`: cochain-complex isomorphism identifying
-  `(tangent I M).cochainComplex` with `TauCeti.deRhamComplex I M`.
-* `TauCeti.LieAlgebroid.trivialLieAlgebraEvalCochain`, `trivialLieAlgebraConstCochain`,
-  `trivialLieAlgebraEvalCochainEquiv`, `trivialLieAlgebraCochainComplexIso`: comparison between
-  the Lie algebroid cochain complex of `trivialLieAlgebra I M 𝔤` and the Lie algebra
-  Chevalley–Eilenberg complex of `𝔤`.
-
-## Main results
-
-* `TauCeti.LieAlgebroid.evalSection_extDeriv_succ`, `extDeriv_extDeriv`: Chevalley–Eilenberg
-  formula on sections and `d_A ∘ d_A = 0`.
-* `TauCeti.LieAlgebroid.curryLeft_extDeriv_succ`, `lieDeriv_wedge`, `extDeriv_wedge`: Cartan's
-  homotopy formula and graded Leibniz rules for `ContMDiffSection.wedge`.
-* `TauCeti.LieAlgebroid.extDeriv_apply_eq_of_eventuallyEq`, `restrictCochain_extDeriv`: germ
-  locality of `extDeriv` and commutation with restriction to open subsets.
-* `TauCeti.LieAlgebroid.tangent_extDeriv_apply`, `contMDiffSectionEquiv_symm_tangent_extDeriv`,
-  `tangentCochainComplexIso_hom_f`: comparison of `(tangent I M).extDeriv` and
-  `(tangent I M).cochainComplex` with `mextDeriv` and `TauCeti.deRhamComplex` via
-  `TauCeti.SmoothForm.contMDiffSectionEquiv` (with `SmoothForm.contMDiffSectionEquiv_symm_wedge`
-  for `ContMDiffSection.wedge` and `SmoothForm.wedge`).
-* `TauCeti.LieAlgebroid.trivialLieAlgebraEvalCochain_extDeriv`,
-  `trivialLieAlgebraCochainComplexIso_hom_f`: intertwining of differentials and degreewise
-  isomorphism for `trivialLieAlgebra`.
+* the Lie derivative `TauCeti.LieAlgebroid.lieDeriv` along smooth sections of `V`,
+  intertwined with the Lie-algebra action via
+  `TauCeti.LieAlgebroid.restrictScalars_cochainEquiv_lieDeriv`;
+* the algebroid exterior derivative `TauCeti.LieAlgebroid.extDeriv` of degree `+1`, intertwined
+  with `LieModule.Cohomology.d` via
+  `TauCeti.LieAlgebroid.restrictScalars_cochainEquiv_extDeriv`, satisfying the explicit
+  Chevalley–Eilenberg formula (`TauCeti.LieAlgebroid.evalAlternating_extDeriv_succ`) and
+  `d_A ∘ d_A = 0` (`TauCeti.LieAlgebroid.extDeriv_extDeriv`);
+* the Chevalley–Eilenberg cochain complex `TauCeti.LieAlgebroid.cochainComplex` in `ModuleCat ℝ`
+  (with component identification `TauCeti.LieAlgebroid.cochainComplexXIso` and successor
+  differential `TauCeti.LieAlgebroid.cochainComplex_d_succ`) and its cohomology
+  `TauCeti.LieAlgebroid.cohomology`;
+* the Cartan calculus identities relating `ContMDiffSection.interior`, `lieDeriv`, and
+  `extDeriv`, together with degree transport commutation (`TauCeti.LieAlgebroid.extDeriv_cast`)
+  and the graded derivation laws of `lieDeriv` and `extDeriv` across the fibrewise wedge product
+  `ContMDiffSection.wedge` (`TauCeti.LieAlgebroid.lieDeriv_wedge`,
+  `TauCeti.LieAlgebroid.extDeriv_wedge`).
 
 ## References
 
-* K. C. H. Mackenzie, *General theory of Lie groupoids and Lie algebroids*, LMS Lecture Note Ser.
-  213, Cambridge Univ. Press (2005), §7.1.
+* K. C. H. Mackenzie, *General theory of Lie groupoids and Lie algebroids*, London Math. Soc.
+  Lecture Note Ser. 213, Cambridge University Press (2005), §3.3 and §7.1.
 * M. Crainic and R. L. Fernandes, *Lectures on integrability of Lie brackets*, Geom. Topol.
-  Monogr. 17 (2011), §1.2.
+  Monogr. 17 (2011), 1–107.
 * G. S. Rinehart, *Differential forms on general commutative algebras*, Trans. Amer. Math. Soc.
   108 (1963), 195–222.
+* C. Chevalley and S. Eilenberg, *Cohomology theory of Lie groups and Lie algebras*, Trans. Amer.
+  Math. Soc. 63 (1948), 85–124.
 -/
 
 public section
 
 noncomputable section
 
-open Bundle CategoryTheory Fin Manifold VectorField
+open Bundle CategoryTheory Function Manifold
 open scoped ContDiff Topology
-
-universe u
 
 namespace TauCeti.LieAlgebroid
 
-section Basic
+section General
 
-variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  [IsManifold I ∞ M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {V : M → Type*}
-  [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
-  [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [T2Space M] [IsManifold I ∞ M] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [FiniteDimensional ℝ F] {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+  (A : LieAlgebroid I F V)
 
-/-- A smooth `k`-cochain of a Lie algebroid `A`: a smooth section of the bundle of fibrewise
-continuous `k`-alternating linear forms on `V`. -/
-abbrev Cochain (_A : LieAlgebroid I F V) (k : ℕ) : Type _ :=
-  Cₛ^∞⟮I; F [⋀^Fin k]→L[ℝ] ℝ, fun x ↦ V x [⋀^Fin k]→L[ℝ] ℝ⟯
+local notation "Ω[" k "]" => Cₛ^∞⟮I; F [⋀^Fin k]→L[ℝ] ℝ, fun x ↦ V x [⋀^Fin k]→L[ℝ] ℝ⟯
 
-variable (A : LieAlgebroid I F V)
+/-! ### Identification of bundle cochains with alternating maps on sections -/
 
-/-- Degree-zero cochains of `A` identify `C^∞(M)`-linearly with smooth functions on `M`. -/
-def cochainZeroEquiv : A.Cochain 0 ≃ₗ[C^∞⟮I, M; ℝ⟯] C^∞⟮I, M; ℝ⟯ :=
-  ContMDiffSection.alternatingIsEmptyEquiv I F ∞ V (Fin 0)
+/-- Smooth sections of `fun x ↦ V x [⋀^Fin k]→L[ℝ] ℝ` identify `C^∞(M)`-linearly with
+`C^∞(M)`-multilinear alternating cochains on `A.Sections`. -/
+def cochainEquiv (k : ℕ) :
+    Ω[k] ≃ₗ[C^∞⟮I, M; ℝ⟯] (A.Sections [⋀^Fin k]→ₗ[C^∞⟮I, M; ℝ⟯] C^∞⟮I, M; ℝ⟯) :=
+  (ContMDiffSection.evalAlternatingEquiv I F ∞ V (Fin k)).trans
+    (AlternatingMap.domLCongr C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ (Fin k) C^∞⟮I, M; ℝ⟯
+      A.sectionsEquiv.symm)
 
-@[simp] theorem cochainZeroEquiv_apply (φ : A.Cochain 0) (x : M) :
-    A.cochainZeroEquiv φ x = φ x 0 :=
-  ContMDiffSection.alternatingIsEmptyEquiv_apply φ x
+@[simp]
+theorem cochainEquiv_apply (k : ℕ) (φ : Ω[k]) (s : Fin k → A.Sections) :
+    A.cochainEquiv k φ s = φ.evalAlternating (A.sectionsEquiv ∘ s) := by
+  simp [cochainEquiv, Function.comp_def]
 
-@[simp] theorem cochainZeroEquiv_symm_apply (f : C^∞⟮I, M; ℝ⟯) (x : M) (v : Fin 0 → V x) :
-    A.cochainZeroEquiv.symm f x v = f x :=
-  ContMDiffSection.alternatingIsEmptyEquiv_symm_apply f x v
+@[simp]
+theorem evalAlternating_cochainEquiv_symm (k : ℕ)
+    (Φ : A.Sections [⋀^Fin k]→ₗ[C^∞⟮I, M; ℝ⟯] C^∞⟮I, M; ℝ⟯) (s : Fin k → Cₛ^∞⟮I; F, V⟯) :
+    ((A.cochainEquiv k).symm Φ).evalAlternating s = Φ (A.sectionsEquiv.symm ∘ s) := by
+  simp [cochainEquiv, Function.comp_def]
 
-/-- Evaluating a degree-`0` cochain on an empty tuple of sections yields its corresponding smooth
-function under `cochainZeroEquiv`. -/
-theorem evalSection_eq_cochainZeroEquiv (φ : A.Cochain 0) (s : Fin 0 → Cₛ^∞⟮I; F, V⟯) :
-    φ.evalSection s = A.cochainZeroEquiv φ := by
-  ext x
-  rw [ContMDiffSection.evalSection_apply, cochainZeroEquiv_apply]
-  exact congrArg (φ x) (Subsingleton.elim (s · x) 0)
+/-- `cochainEquiv` intertwines `ContMDiffSection.interior` with `AlternatingMap.curryLeft`. -/
+@[simp]
+theorem curryLeft_cochainEquiv {k : ℕ} (φ : Ω[k + 1]) (s : A.Sections) :
+    (A.cochainEquiv (k + 1) φ).curryLeft s =
+      A.cochainEquiv k (φ.interior (A.sectionsEquiv s)) := by
+  simp [cochainEquiv, AlternatingMap.curryLeft_compLinearMap]
 
-private theorem cast_cochain_self {m : ℕ} (h : m = m) (φ : A.Cochain m) :
-    LinearEquiv.cast (R := ℝ) (M := A.Cochain) h φ = φ := by simp
+/-- Contracting `A.cochainEquiv (k + 1) φ` with `A.sectionsEquiv.symm a` corresponds to
+`ContMDiffSection.interior`. -/
+theorem curryLeft_cochainEquiv_sectionsEquiv_symm {k : ℕ} (φ : Ω[k + 1]) (a : Cₛ^∞⟮I; F, V⟯) :
+    (A.cochainEquiv (k + 1) φ).curryLeft (A.sectionsEquiv.symm a) =
+      A.cochainEquiv k (φ.interior a) := by
+  rw [A.curryLeft_cochainEquiv, A.sectionsEquiv.apply_symm_apply]
 
-/-- Splitting the sum of Lie-bracket slot updates of a wedge term along `Fin (k + l)` into updates
-of the first `k` slots and updates of the last `l` slots. -/
-private theorem sum_update_evalSection_wedge {k l : ℕ} (a : Cₛ^∞⟮I; F, V⟯)
-    (φ : A.Cochain k) (ψ : A.Cochain l) (s : Fin (k + l) → Cₛ^∞⟮I; F, V⟯)
-    (σ : Equiv.Perm (Fin (k + l))) :
-    ∑ m : Fin (k + l),
-        (φ.evalSection (fun i ↦ Function.update s m (A.bracket a (s m)) (σ (Fin.castAdd l i))) *
-          ψ.evalSection (fun j ↦ Function.update s m (A.bracket a (s m)) (σ (Fin.natAdd k j)))) =
-      (∑ i : Fin k,
-          φ.evalSection (Function.update (fun i' ↦ s (σ (Fin.castAdd l i'))) i
-            (A.bracket a (s (σ (Fin.castAdd l i))))) *
-          ψ.evalSection (fun j ↦ s (σ (Fin.natAdd k j)))) +
-        (∑ j : Fin l,
-          φ.evalSection (fun i ↦ s (σ (Fin.castAdd l i))) *
-          ψ.evalSection (Function.update (fun j' ↦ s (σ (Fin.natAdd k j'))) j
-            (A.bracket a (s (σ (Fin.natAdd k j)))))) := by
-  have hdisj (i : Fin k) (j : Fin l) : Fin.castAdd l i ≠ Fin.natAdd k j :=
-    Fin.ext_iff.ne.2 <| Nat.ne_of_lt <| by
-      rw [Fin.val_castAdd, Fin.val_natAdd]; exact lt_of_lt_of_le i.isLt (Nat.le_add_right k j)
-  rw [← Equiv.sum_comp σ, Fin.sum_univ_add]
-  congr 1
-  · refine Finset.sum_congr rfl fun i _ ↦ congrArg₂ (· * ·) ?_ ?_
-    · exact congrArg φ.evalSection <|
-        Function.update_comp_eq_of_injective s (σ.injective.comp (Fin.castAdd_injective _ l)) i _
-    · exact congrArg ψ.evalSection <|
-        Function.update_comp_eq_of_forall_ne s _ fun j ↦ σ.injective.ne (hdisj i j).symm
-  · refine Finset.sum_congr rfl fun j _ ↦ congrArg₂ (· * ·) ?_ ?_
-    · exact congrArg φ.evalSection <|
-        Function.update_comp_eq_of_forall_ne s _ fun i ↦ σ.injective.ne (hdisj i j)
-    · exact congrArg ψ.evalSection <|
-        Function.update_comp_eq_of_injective s (σ.injective.comp (Fin.natAdd_injective _ k)) j _
+@[simp]
+theorem cochainEquiv_zero_constOfIsEmptyEquiv (f : C^∞⟮I, M; ℝ⟯) :
+    A.cochainEquiv 0 (ContMDiffSection.constOfIsEmptyEquiv I F ∞ V (Fin 0) f) =
+      AlternatingMap.constOfIsEmpty C^∞⟮I, M; ℝ⟯ A.Sections (Fin 0) f := by
+  ext s; simp [cochainEquiv_apply]
 
-section Complex
+/-- Embed a smooth degree-`k` bundle cochain on `A` into the `ℝ`-multilinear Lie-algebra cochains
+of `A.Sections` with coefficients in `C^∞⟮I, M; ℝ⟯`. -/
+private def toLieCochain (k : ℕ) :
+    Ω[k] →ₗ[ℝ] (A.Sections [⋀^Fin k]→ₗ[ℝ] C^∞⟮I, M; ℝ⟯) :=
+  AlternatingMap.restrictScalarsₗ ℝ ℝ ∘ₗ (A.cochainEquiv k).toLinearMap.restrictScalars ℝ
 
-variable [FiniteDimensional ℝ E] [T2Space M] [ContMDiffVectorBundle ∞ F V I]
-  [FiniteDimensional ℝ F]
+private theorem toLieCochain_def (k : ℕ) (φ : Ω[k]) :
+    A.toLieCochain k φ = (A.cochainEquiv k φ).restrictScalars ℝ := by
+  simp [toLieCochain]
 
-/-- Over a finite-dimensional Hausdorff manifold and a finite-rank Lie algebroid `A`, `k`-cochains
-identify `C^∞(M)`-linearly with `C^∞(M)`-multilinear alternating maps on `A.Sections`. -/
-def cochainSectionsEquiv (k : ℕ) :
-    A.Cochain k ≃ₗ[C^∞⟮I, M; ℝ⟯] (A.Sections [⋀^Fin k]→ₗ[C^∞⟮I, M; ℝ⟯] C^∞⟮I, M; ℝ⟯) :=
-  (ContMDiffSection.alternatingEquiv I F V (Fin k)).trans
-    (AlternatingMap.domLCongr C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ (Fin k) C^∞⟮I, M; ℝ⟯ A.sectionsEquiv.symm)
+@[simp]
+private theorem toLieCochain_apply (k : ℕ) (φ : Ω[k]) (s : Fin k → A.Sections) :
+    A.toLieCochain k φ s = φ.evalAlternating (A.sectionsEquiv ∘ s) := by
+  rw [toLieCochain_def, AlternatingMap.restrictScalars_apply, A.cochainEquiv_apply]
 
-@[simp] theorem cochainSectionsEquiv_apply {k : ℕ} (φ : A.Cochain k) (s : Fin k → A.Sections) :
-    A.cochainSectionsEquiv k φ s = φ.evalSection (A.sectionsEquiv ∘ s) := by
-  ext x
-  simp [cochainSectionsEquiv, AlternatingMap.compLinearMap_apply]
-
-@[simp] theorem cochainSectionsEquiv_symm_apply_apply {k : ℕ}
-    (Φ : A.Sections [⋀^Fin k]→ₗ[C^∞⟮I, M; ℝ⟯] C^∞⟮I, M; ℝ⟯)
-    (s : Fin k → Cₛ^∞⟮I; F, V⟯) (x : M) :
-    (A.cochainSectionsEquiv k).symm Φ x (s · x) = Φ (A.sectionsEquiv.symm ∘ s) x := by
-  simp [cochainSectionsEquiv, AlternatingMap.compLinearMap_apply, Function.comp_def]
-
-private theorem evalSection_eq_cochainSectionsEquiv {k : ℕ} (φ : A.Cochain k)
+private theorem evalAlternating_eq_toLieCochain {k : ℕ} (φ : Ω[k])
     (s : Fin k → Cₛ^∞⟮I; F, V⟯) :
-    φ.evalSection s = A.cochainSectionsEquiv k φ (A.sectionsEquiv.symm ∘ s) := by
-  rw [cochainSectionsEquiv_apply]
-  exact congrArg φ.evalSection (funext fun i ↦ by simp)
+    φ.evalAlternating s = A.toLieCochain k φ (A.sectionsEquiv.symm ∘ s) := by
+  simp [Function.comp_def]
 
-private theorem cochainSectionsEquiv_removeNth {k : ℕ} (φ : A.Cochain k)
-    (s : Fin (k + 1) → Cₛ^∞⟮I; F, V⟯) (i : Fin (k + 1)) :
-    A.cochainSectionsEquiv k φ (i.removeNth (A.sectionsEquiv.symm ∘ s)) =
-      φ.evalSection (i.removeNth s) := by
-  rw [A.evalSection_eq_cochainSectionsEquiv]
-  exact congrArg _ (Fin.removeNth_comp A.sectionsEquiv.symm i s)
+private theorem toLieCochain_injective (k : ℕ) : Injective (A.toLieCochain k) :=
+  fun _ _ h ↦ (A.cochainEquiv k).injective
+    ((AlternatingMap.restrictScalars_injective ℝ) (by simpa [toLieCochain_def] using h))
 
-@[simp] theorem cochainSectionsEquiv_curryLeft {k : ℕ} (a : Cₛ^∞⟮I; F, V⟯)
-    (φ : A.Cochain (k + 1)) :
-    A.cochainSectionsEquiv k (φ.curryLeft a) =
-      (A.cochainSectionsEquiv (k + 1) φ).curryLeft (A.sectionsEquiv.symm a) := by
-  simp [cochainSectionsEquiv, AlternatingMap.domLCongr_apply,
-    AlternatingMap.curryLeft_compLinearMap]
+private theorem curryLeft_toLieCochain {k : ℕ} (φ : Ω[k + 1]) (a : Cₛ^∞⟮I; F, V⟯) :
+    (A.toLieCochain (k + 1) φ).curryLeft (A.sectionsEquiv.symm a) =
+      A.toLieCochain k (φ.interior a) := by
+  rw [toLieCochain_def, AlternatingMap.curryLeft_restrictScalars,
+    A.curryLeft_cochainEquiv_sectionsEquiv_symm, toLieCochain_def]
 
-/-! ### Lie derivative and Chevalley–Eilenberg differential -/
+/-! ### Lie derivative on bundle cochains -/
 
-/-- The Lie derivative `L_a : A.Cochain k →ₗ[ℝ] A.Cochain k` along a smooth section `a`,
-transported from `TauCeti.LieRinehartAlgebra.lieDeriv` across `cochainSectionsEquiv`. -/
-def lieDeriv {k : ℕ} (a : Cₛ^∞⟮I; F, V⟯) : A.Cochain k →ₗ[ℝ] A.Cochain k :=
-  (((A.cochainSectionsEquiv k).restrictScalars ℝ).arrowCongr
-      ((A.cochainSectionsEquiv k).restrictScalars ℝ)).symm
-    (LieRinehartAlgebra.lieDeriv ℝ C^∞⟮I, M; ℝ⟯ A.Sections (A.sectionsEquiv.symm a))
+/-- The Lie-algebra action `⁅x, A.toLieCochain k φ⁆` remains `C^∞(M)`-linear in each argument:
+the anchor derivative `⁅x, f⁆ * η w` on values cancels the `⁅x, f⁆ • w i` term from the
+Lie–Rinehart Leibniz rule in slot `i`. -/
+private theorem lie_toLieCochain_map_update_smul (k : ℕ) (x : A.Sections) (φ : Ω[k])
+    (v : Fin k → A.Sections) (i : Fin k) (f : C^∞⟮I, M; ℝ⟯) (y : A.Sections) :
+    ⁅x, A.toLieCochain k φ⁆ (update v i (f • y)) =
+      f • ⁅x, A.toLieCochain k φ⁆ (update v i y) := by
+  let η := A.cochainEquiv k φ
+  let w : Fin k → A.Sections := update v i y
+  have hw_eq : update v i (f • y) = update w i (f • w i) := by simp [w]
+  have hself : update w i (w i) = w := update_eq_self i w
+  have hterm_eq :
+      η (update (update w i (f • w i)) i ⁅x, update w i (f • w i) i⁆) =
+        f • η (update w i ⁅x, w i⁆) + ⁅x, f⁆ * η w := by
+    rw [update_self, update_idem, LieRinehartRing.leibniz_smul_right, η.map_update_add,
+      η.map_update_smul, η.map_update_smul, hself, smul_eq_mul, smul_eq_mul]
+  have hterm_ne (j : Fin k) (hj : j ≠ i) :
+      η (update (update w i (f • w i)) j ⁅x, update w i (f • w i) j⁆) =
+        f • η (update w j ⁅x, w j⁆) := by
+    rw [update_of_ne hj, update_comm hj.symm, η.map_update_smul]
+    congr 2
+    ext r; by_cases hr : r = i <;> simp [hr, hj.symm]
+  have hsum :
+      ∑ j : Fin k, η (update (update w i (f • w i)) j ⁅x, update w i (f • w i) j⁆) =
+        f • (∑ j : Fin k, η (update w j ⁅x, w j⁆)) + ⁅x, f⁆ * η w := by
+    rw [← Finset.insert_erase (Finset.mem_univ i), Finset.sum_insert (Finset.notMem_erase i _),
+      Finset.sum_insert (Finset.notMem_erase i _), hterm_eq,
+      Finset.sum_congr rfl fun j hj ↦ hterm_ne j (Finset.ne_of_mem_erase hj),
+      ← Finset.smul_sum, smul_add]
+    abel
+  rw [toLieCochain_def, hw_eq, AlternatingMap.lie_apply, AlternatingMap.lie_apply]
+  simp only [AlternatingMap.restrictScalars_apply]
+  rw [η.map_update_smul, hself, smul_eq_mul, LieRinehartRing.leibniz_mul_right, hsum, smul_sub]
+  abel
 
-@[simp] theorem cochainSectionsEquiv_lieDeriv {k : ℕ} (a : Cₛ^∞⟮I; F, V⟯) (φ : A.Cochain k) :
-    A.cochainSectionsEquiv k (A.lieDeriv a φ) = LieRinehartAlgebra.lieDeriv ℝ C^∞⟮I, M; ℝ⟯
-      A.Sections (A.sectionsEquiv.symm a) (A.cochainSectionsEquiv k φ) := by
-  simp only [lieDeriv, LinearEquiv.arrowCongr_symm_apply, LinearEquiv.restrictScalars_symm_apply,
-    LinearEquiv.restrictScalars_apply, LinearEquiv.apply_symm_apply]
+private def lieCochain (k : ℕ) (a : Cₛ^∞⟮I; F, V⟯) (φ : Ω[k]) :
+    A.Sections [⋀^Fin k]→ₗ[C^∞⟮I, M; ℝ⟯] C^∞⟮I, M; ℝ⟯ :=
+  ⁅A.sectionsEquiv.symm a, A.toLieCochain k φ⁆.ofRestrictScalars C^∞⟮I, M; ℝ⟯
+    (A.lie_toLieCochain_map_update_smul k (A.sectionsEquiv.symm a) φ)
 
-/-- The Chevalley–Eilenberg differential `d_A : A.Cochain k →ₗ[ℝ] A.Cochain (k + 1)` of a Lie
-algebroid `A`, transported from `TauCeti.LieRinehartAlgebra.extDeriv` across
-`cochainSectionsEquiv`. -/
-def extDeriv (k : ℕ) : A.Cochain k →ₗ[ℝ] A.Cochain (k + 1) :=
-  (((A.cochainSectionsEquiv k).restrictScalars ℝ).arrowCongr
-      ((A.cochainSectionsEquiv (k + 1)).restrictScalars ℝ)).symm
-    (LieRinehartAlgebra.extDeriv ℝ C^∞⟮I, M; ℝ⟯ A.Sections k)
+/-- The Lie derivative `L_a` on smooth degree-`k` cochains of a Lie algebroid `A` along a smooth
+section `a`, bundled as an `ℝ`-bilinear map. -/
+def lieDeriv (k : ℕ) : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Ω[k] →ₗ[ℝ] Ω[k] where
+  toFun a :=
+    { toFun φ := (A.cochainEquiv k).symm (A.lieCochain k a φ)
+      map_add' φ₁ φ₂ := A.toLieCochain_injective k <| by simp [toLieCochain_def, lieCochain]
+      map_smul' c φ := A.toLieCochain_injective k <| by
+        simpa only [RingHom.id_apply, toLieCochain_def, lieCochain,
+          AlternatingMap.restrictScalars_ofRestrictScalars, LinearEquiv.apply_symm_apply, map_smul,
+          AlternatingMap.restrictScalars_smul] using
+          lie_smul c (A.sectionsEquiv.symm a) (A.toLieCochain k φ) }
+  map_add' a₁ a₂ := LinearMap.ext fun φ ↦ A.toLieCochain_injective k <| by
+    simpa only [LinearMap.add_apply, LinearMap.coe_mk, AddHom.coe_mk, toLieCochain_def, lieCochain,
+      AlternatingMap.restrictScalars_ofRestrictScalars, LinearEquiv.apply_symm_apply, map_add,
+      AlternatingMap.restrictScalars_add] using
+      add_lie (A.sectionsEquiv.symm a₁) (A.sectionsEquiv.symm a₂) (A.toLieCochain k φ)
+  map_smul' c a := LinearMap.ext fun φ ↦ A.toLieCochain_injective k <| by
+    simpa only [RingHom.id_apply, LinearMap.smul_apply, LinearMap.coe_mk, AddHom.coe_mk,
+      toLieCochain_def, lieCochain, AlternatingMap.restrictScalars_ofRestrictScalars,
+      LinearEquiv.apply_symm_apply, map_smul, AlternatingMap.restrictScalars_smul,
+      LinearMapClass.map_smul_of_tower A.sectionsEquiv.symm c] using
+      smul_lie c (A.sectionsEquiv.symm a) (A.toLieCochain k φ)
 
-@[simp] theorem cochainSectionsEquiv_extDeriv (k : ℕ) (φ : A.Cochain k) :
-    A.cochainSectionsEquiv (k + 1) (A.extDeriv k φ) =
-      LieRinehartAlgebra.extDeriv ℝ C^∞⟮I, M; ℝ⟯ A.Sections k (A.cochainSectionsEquiv k φ) := by
-  simp only [extDeriv, LinearEquiv.arrowCongr_symm_apply, LinearEquiv.restrictScalars_symm_apply,
-    LinearEquiv.restrictScalars_apply, LinearEquiv.apply_symm_apply]
+private theorem toLieCochain_lieDeriv (k : ℕ) (a : Cₛ^∞⟮I; F, V⟯) (φ : Ω[k]) :
+    A.toLieCochain k (A.lieDeriv k a φ) =
+      ⁅A.sectionsEquiv.symm a, A.toLieCochain k φ⁆ := by
+  simp only [toLieCochain_def, lieDeriv, LinearMap.coe_mk, AddHom.coe_mk,
+    LinearEquiv.apply_symm_apply, lieCochain, AlternatingMap.restrictScalars_ofRestrictScalars]
 
-/-! ### Explicit evaluation formulas on smooth sections -/
+/-- `cochainEquiv` followed by `AlternatingMap.restrictScalars` intertwines `A.lieDeriv` with
+the Lie-algebra action `⁅·, ·⁆` on `ℝ`-multilinear Lie-algebra cochains. -/
+@[simp]
+theorem restrictScalars_cochainEquiv_lieDeriv (k : ℕ) (a : Cₛ^∞⟮I; F, V⟯) (φ : Ω[k]) :
+    (A.cochainEquiv k (A.lieDeriv k a φ)).restrictScalars ℝ =
+      ⁅A.sectionsEquiv.symm a, (A.cochainEquiv k φ).restrictScalars ℝ⁆ := by
+  simp only [lieDeriv, LinearMap.coe_mk, AddHom.coe_mk, LinearEquiv.apply_symm_apply,
+    lieCochain, AlternatingMap.restrictScalars_ofRestrictScalars, toLieCochain_def]
 
-/-- Explicit formula for the Lie derivative on smooth sections:
-`(L_a φ)(s₀, …, sₖ₋₁) = ρ(a)(φ(s₀, …, sₖ₋₁)) - ∑ i, φ(s₀, …, [a, sᵢ], …, sₖ₋₁)`. -/
-theorem evalSection_lieDeriv {k : ℕ} (a : Cₛ^∞⟮I; F, V⟯) (φ : A.Cochain k)
+/-- `A.lieDeriv` commutes with degree transport. -/
+theorem lieDeriv_cast {k l : ℕ} (h : k = l) (a : Cₛ^∞⟮I; F, V⟯) (φ : Ω[k]) :
+    A.lieDeriv l a (LinearEquiv.cast (R := C^∞⟮I, M; ℝ⟯) (M := fun q : ℕ ↦ Ω[q]) h φ) =
+      LinearEquiv.cast (R := C^∞⟮I, M; ℝ⟯) (M := fun q : ℕ ↦ Ω[q]) h (A.lieDeriv k a φ) := by
+  subst h; rfl
+
+/-- Evaluating `A.lieDeriv k a φ` on smooth sections differentiates along the anchor and subtracts
+the algebroid brackets in each slot. -/
+theorem evalAlternating_lieDeriv (k : ℕ) (a : Cₛ^∞⟮I; F, V⟯) (φ : Ω[k])
     (s : Fin k → Cₛ^∞⟮I; F, V⟯) :
-    (A.lieDeriv a φ).evalSection s = A.anchorDeriv a (φ.evalSection s) -
-      ∑ i : Fin k, φ.evalSection (Function.update s i (A.bracket a (s i))) := by
-  rw [A.evalSection_eq_cochainSectionsEquiv, cochainSectionsEquiv_lieDeriv,
-    LieRinehartAlgebra.lieDeriv_apply, lie_sectionsEquiv_symm,
-    ← A.evalSection_eq_cochainSectionsEquiv]
-  congr 1
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [A.evalSection_eq_cochainSectionsEquiv, Function.comp_update, Function.comp_apply,
-    sectionsEquiv_symm_bracket]
+    (A.lieDeriv k a φ).evalAlternating s =
+      A.anchorDeriv a (φ.evalAlternating s) -
+        ∑ i : Fin k, φ.evalAlternating (update s i (A.bracket a (s i))) := by
+  have hupd (i : Fin k) :
+      update (A.sectionsEquiv.symm ∘ s) i ⁅A.sectionsEquiv.symm a, A.sectionsEquiv.symm (s i)⁆ =
+        A.sectionsEquiv.symm ∘ update s i (A.bracket a (s i)) := by
+    rw [← A.sectionsEquiv_symm_bracket, comp_update]
+  rw [evalAlternating_eq_toLieCochain, toLieCochain_lieDeriv, AlternatingMap.lie_apply]
+  simp only [Function.comp_apply, Sections.lie_def, A.sectionsEquiv.apply_symm_apply, hupd,
+    ← evalAlternating_eq_toLieCochain]
 
-/-- Scalar multiplication in the section argument of `A.lieDeriv` evaluated on smooth sections:
-`(L_{f • a} φ)(s₀, …, sₖ) = f * (L_a φ)(s₀, …, sₖ) +`
-`  ∑ i, (-1)^i * ρ(sᵢ)(f) * (ι_a φ)(…, ŝᵢ, …)`. -/
-theorem evalSection_lieDeriv_smul_left {k : ℕ} (f : C^∞⟮I, M; ℝ⟯) (a : Cₛ^∞⟮I; F, V⟯)
-    (φ : A.Cochain (k + 1)) (s : Fin (k + 1) → Cₛ^∞⟮I; F, V⟯) :
-    (A.lieDeriv (f • a) φ).evalSection s = f * (A.lieDeriv a φ).evalSection s +
-      ∑ i : Fin (k + 1), (-1 : ℤ) ^ (i : ℕ) •
-        (A.anchorDeriv (s i) f * (φ.curryLeft a).evalSection (i.removeNth s)) := by
-  rw [A.evalSection_eq_cochainSectionsEquiv, cochainSectionsEquiv_lieDeriv,
-    map_smul, LieRinehartAlgebra.lieDeriv_smul_left_apply,
-    ← cochainSectionsEquiv_lieDeriv, ← A.evalSection_eq_cochainSectionsEquiv]
-  congr 1
-  refine Finset.sum_congr rfl fun i _ ↦ congrArg ((-1 : ℤ) ^ (i : ℕ) • ·) ?_
-  rw [Function.comp_apply, lie_sectionsEquiv_symm, ← cochainSectionsEquiv_curryLeft,
-    cochainSectionsEquiv_removeNth]
+/-! ### The algebroid exterior derivative -/
 
-/-- In degree zero, `(d_A φ)(s₀) = ρ(s₀)(φ)`. -/
-@[simp] theorem evalSection_extDeriv_zero (φ : A.Cochain 0) (s : Fin 1 → Cₛ^∞⟮I; F, V⟯) :
-    (A.extDeriv 0 φ).evalSection s = A.anchorDeriv (s 0) (A.cochainZeroEquiv φ) := by
-  rw [A.evalSection_eq_cochainSectionsEquiv, cochainSectionsEquiv_extDeriv,
-    LieRinehartAlgebra.extDeriv_zero_apply, Function.comp_apply, lie_sectionsEquiv_symm,
-    cochainSectionsEquiv_apply, A.evalSection_eq_cochainZeroEquiv]
+/-- The Lie-algebra Chevalley–Eilenberg differential `LieModule.Cohomology.d` on
+`A.toLieCochain k φ` preserves `C^∞(M)`-multilinearity: in degree `0` this is `C^∞(M)`-linearity
+of the anchor, in positive degrees slots `j.succ` follow inductively from Cartan's formula
+`ι_x d = L_x - d ι_x`, and slot `0` follows from slot `1` by alternation. -/
+private theorem d_toLieCochain_map_update_smul :
+    ∀ (k : ℕ) (φ : Ω[k]) (v : Fin (k + 1) → A.Sections)
+      (i : Fin (k + 1)) (f : C^∞⟮I, M; ℝ⟯) (y : A.Sections),
+      LieModule.Cohomology.d ℝ A.Sections C^∞⟮I, M; ℝ⟯ k (A.toLieCochain k φ)
+          (update v i (f • y)) =
+        f • LieModule.Cohomology.d ℝ A.Sections C^∞⟮I, M; ℝ⟯ k (A.toLieCochain k φ)
+          (update v i y)
+  | 0, φ, v, i, f, y => by
+    obtain rfl : i = 0 := Fin.eq_zero i
+    simp [LieModule.Cohomology.d_zero_apply]
+  | k + 1, φ, v, i, f, y => by
+    let D (η : Ω[k]) : A.Sections [⋀^Fin (k + 1)]→ₗ[C^∞⟮I, M; ℝ⟯] C^∞⟮I, M; ℝ⟯ :=
+      (LieModule.Cohomology.d ℝ A.Sections C^∞⟮I, M; ℝ⟯ k (A.toLieCochain k η)).ofRestrictScalars
+        C^∞⟮I, M; ℝ⟯ (d_toLieCochain_map_update_smul k η)
+    have hsucc (u : Fin (k + 2) → A.Sections) (j : Fin (k + 1)) (z : A.Sections) :
+        LieModule.Cohomology.d ℝ A.Sections C^∞⟮I, M; ℝ⟯ (k + 1) (A.toLieCochain (k + 1) φ)
+            (update u j.succ (f • z)) =
+          f • LieModule.Cohomology.d ℝ A.Sections C^∞⟮I, M; ℝ⟯ (k + 1) (A.toLieCochain (k + 1) φ)
+            (update u j.succ z) := by
+      have hcons (w : A.Sections) :
+          update u j.succ w = Matrix.vecCons (u 0) (update (Fin.tail u) j w) := by
+        rw [Matrix.vecCons, Fin.cons_update, Fin.cons_self_tail]
+      let a₀ : Cₛ^∞⟮I; F, V⟯ := A.sectionsEquiv (u 0)
+      let ψ : A.Sections [⋀^Fin (k + 1)]→ₗ[C^∞⟮I, M; ℝ⟯] C^∞⟮I, M; ℝ⟯ :=
+        A.cochainEquiv (k + 1) (A.lieDeriv (k + 1) a₀ φ) - D (φ.interior a₀)
+      have hψ (r : Fin (k + 1) → A.Sections) :
+          LieModule.Cohomology.d ℝ A.Sections C^∞⟮I, M; ℝ⟯ (k + 1) (A.toLieCochain (k + 1) φ)
+              (Matrix.vecCons (u 0) r) = ψ r := by
+        have hu₀ : u 0 = A.sectionsEquiv.symm a₀ := (A.sectionsEquiv.symm_apply_apply (u 0)).symm
+        rw [← AlternatingMap.curryLeft_apply_apply, LieModule.Cohomology.curryLeft_d_succ,
+          sub_apply, hu₀, A.curryLeft_toLieCochain, ← A.toLieCochain_lieDeriv]
+        simp only [ψ, D, sub_apply, toLieCochain_def, AlternatingMap.restrictScalars_apply,
+          AlternatingMap.ofRestrictScalars_apply]
+      rw [hcons, hcons, hψ, hψ]
+      exact ψ.map_update_smul (Fin.tail u) j f z
+    refine Fin.cases ?_ (fun j ↦ hsucc v j y) i
+    have h01 : (0 : Fin (k + 2)) ≠ 1 := Fin.zero_ne_one
+    have hswap (z : A.Sections) :
+        update v 0 z ∘ Equiv.swap (0 : Fin (k + 2)) 1 =
+          update (v ∘ Equiv.swap 0 1) ((0 : Fin (k + 1)).succ) z := by
+      rw [update_comp_equiv, Equiv.symm_swap, Equiv.swap_apply_left, Fin.succ_zero_eq_one]
+    set F := LieModule.Cohomology.d ℝ A.Sections C^∞⟮I, M; ℝ⟯ (k + 1) (A.toLieCochain (k + 1) φ)
+    apply neg_injective
+    rw [← F.map_swap (update v 0 (f • y)) h01, hswap, hsucc (v ∘ Equiv.swap 0 1) 0 y, ← hswap,
+      F.map_swap (update v 0 y) h01, smul_neg]
 
-/-- **The Chevalley–Eilenberg formula** for a Lie algebroid cochain of positive degree evaluated on
-smooth sections:
+private def dCochain (k : ℕ) (φ : Ω[k]) :
+    A.Sections [⋀^Fin (k + 1)]→ₗ[C^∞⟮I, M; ℝ⟯] C^∞⟮I, M; ℝ⟯ :=
+  (LieModule.Cohomology.d ℝ A.Sections C^∞⟮I, M; ℝ⟯ k (A.toLieCochain k φ)).ofRestrictScalars
+    C^∞⟮I, M; ℝ⟯ (A.d_toLieCochain_map_update_smul k φ)
+
+/-- The Chevalley–Eilenberg exterior derivative `d_A` of a Lie algebroid `A` in degree `k`,
+bundled as an `ℝ`-linear map from degree-`k` to degree-`(k + 1)` smooth cochains. -/
+def extDeriv (k : ℕ) : Ω[k] →ₗ[ℝ] Ω[k + 1] where
+  toFun φ := (A.cochainEquiv (k + 1)).symm (A.dCochain k φ)
+  map_add' φ₁ φ₂ := A.toLieCochain_injective (k + 1) <| by
+    simp only [toLieCochain_def, dCochain, map_add, LinearEquiv.apply_symm_apply,
+      AlternatingMap.restrictScalars_ofRestrictScalars]
+  map_smul' c φ := A.toLieCochain_injective (k + 1) <| by
+    simp only [RingHom.id_apply, toLieCochain_def, dCochain,
+      LinearEquiv.apply_symm_apply, AlternatingMap.restrictScalars_ofRestrictScalars, map_smul]
+
+/-- `cochainEquiv` followed by `AlternatingMap.restrictScalars` intertwines `A.extDeriv` with
+the Lie-algebra Chevalley–Eilenberg differential `LieModule.Cohomology.d`. -/
+@[simp]
+theorem restrictScalars_cochainEquiv_extDeriv (k : ℕ) (φ : Ω[k]) :
+    (A.cochainEquiv (k + 1) (A.extDeriv k φ)).restrictScalars ℝ =
+      LieModule.Cohomology.d ℝ A.Sections C^∞⟮I, M; ℝ⟯ k
+        ((A.cochainEquiv k φ).restrictScalars ℝ) := by
+  simp only [extDeriv, LinearMap.coe_mk, AddHom.coe_mk, LinearEquiv.apply_symm_apply,
+    dCochain, AlternatingMap.restrictScalars_ofRestrictScalars, toLieCochain_def]
+
+private theorem toLieCochain_extDeriv (k : ℕ) (φ : Ω[k]) :
+    A.toLieCochain (k + 1) (A.extDeriv k φ) =
+      LieModule.Cohomology.d ℝ A.Sections C^∞⟮I, M; ℝ⟯ k (A.toLieCochain k φ) := by
+  simp [toLieCochain_def]
+
+/-- `A.extDeriv` commutes with degree transport. -/
+theorem extDeriv_cast {k l : ℕ} (h : k = l) (φ : Ω[k]) :
+    A.extDeriv l (LinearEquiv.cast (R := C^∞⟮I, M; ℝ⟯) (M := fun q : ℕ ↦ Ω[q]) h φ) =
+      LinearEquiv.cast (R := C^∞⟮I, M; ℝ⟯) (M := fun q : ℕ ↦ Ω[q]) (congrArg (· + 1) h)
+        (A.extDeriv k φ) := by
+  subst h; rfl
+
+/-- In degree zero, `d_A φ` evaluated on a section `s 0` differentiates `φ` along the anchor of
+`s 0`. -/
+@[simp]
+theorem evalAlternating_extDeriv_zero (φ : Ω[0]) (s : Fin 1 → Cₛ^∞⟮I; F, V⟯) :
+    (A.extDeriv 0 φ).evalAlternating s = A.anchorDeriv (s 0) (φ.evalAlternating ![]) := by
+  have h0 : A.sectionsEquiv.symm ∘ (![] : Fin 0 → Cₛ^∞⟮I; F, V⟯) = ![] := Subsingleton.elim _ _
+  rw [evalAlternating_eq_toLieCochain, toLieCochain_extDeriv, LieModule.Cohomology.d_zero_apply]
+  have h0' : (![] : Fin 0 → A.Sections) = A.sectionsEquiv.symm ∘ ![] := h0.symm
+  simp only [Function.comp_apply, Sections.lie_def, A.sectionsEquiv.apply_symm_apply, h0',
+    ← evalAlternating_eq_toLieCochain]
+
+/-- Evaluating `d_A` of the degree-zero section attached to `f` on `a` gives `A.anchorDeriv a f`. -/
+theorem evalAlternating_extDeriv_zero_constOfIsEmptyEquiv
+    (f : C^∞⟮I, M; ℝ⟯) (a : Cₛ^∞⟮I; F, V⟯) :
+    (A.extDeriv 0 (ContMDiffSection.constOfIsEmptyEquiv I F ∞ V (Fin 0) f)).evalAlternating ![a] =
+      A.anchorDeriv a f := by simp
+
+/-- Pointwise formula for the degree-zero algebroid exterior derivative:
+`(d_A φ)_x (v) = mvfderiv I (y ↦ φ_y(0)) x (ρ_x(v_0))`. -/
+@[simp]
+theorem extDeriv_zero_apply (φ : Ω[0]) (x : M) (v : Fin 1 → V x) :
+    A.extDeriv 0 φ x v = mvfderiv I (fun y ↦ φ y 0) x (A.anchor x (v 0)) := by
+  obtain ⟨a, ha⟩ := ContMDiffSection.evalLinearMap_surjective (I := I) (F := F) ∞ x (v 0)
+  have hax : a x = v 0 := by simpa using ha
+  have hv : v = fun i ↦ (![a] : Fin 1 → Cₛ^∞⟮I; F, V⟯) i x :=
+    funext fun i ↦ Fin.eq_zero i ▸ hax.symm
+  have hφ0 : ⇑(φ.evalAlternating ![]) = fun y ↦ φ y 0 :=
+    funext fun y ↦ (ContMDiffSection.evalAlternating_apply ..).trans
+      (congrArg (φ y) (Subsingleton.elim _ _))
+  conv_lhs => rw [hv]
+  rw [← ContMDiffSection.evalAlternating_apply, A.evalAlternating_extDeriv_zero,
+    anchorDeriv_apply, hφ0, Matrix.cons_val_zero, hax]
+
+/-- **The Chevalley–Eilenberg formula** for a Lie algebroid in arbitrary positive degree:
 `(d_A φ)(s₀, …, sₖ₊₁) = ∑ i, (-1)^i ρ(sᵢ)(φ(…, ŝᵢ, …))`
-`  + ∑_{i < j} (-1)^(i + j) φ([sᵢ, sⱼ], s₀, …, ŝᵢ, …, ŝⱼ, …, sₖ₊₁)`,
-with pairs `i < j` parametrized as `(i.castSucc, j.succ)` for `i ≤ j`. -/
-theorem evalSection_extDeriv_succ {k : ℕ} (φ : A.Cochain (k + 1))
-    (s : Fin (k + 2) → Cₛ^∞⟮I; F, V⟯) :
-    (A.extDeriv (k + 1) φ).evalSection s =
-      ∑ i : Fin (k + 2), (-1 : ℤ) ^ (i : ℕ) •
-          A.anchorDeriv (s i) (φ.evalSection (i.removeNth s)) +
+`  + ∑_{i ≤ j} (-1)^(i + j + 1) φ([s_{i.castSucc}, s_{j.succ}], …)`. -/
+theorem evalAlternating_extDeriv_succ {k : ℕ} (φ : Ω[k + 1]) (s : Fin (k + 2) → Cₛ^∞⟮I; F, V⟯) :
+    (A.extDeriv (k + 1) φ).evalAlternating s =
+      ∑ i : Fin (k + 2),
+          (-1 : ℤ) ^ (i : ℕ) • A.anchorDeriv (s i) (φ.evalAlternating (i.removeNth s)) +
         ∑ i : Fin (k + 1), ∑ j ≥ i, (-1 : ℤ) ^ (i + j + 1 : ℕ) •
-          φ.evalSection (Matrix.vecCons (A.bracket (s i.castSucc) (s j.succ))
-            (j.removeNth (i.castSucc.removeNth s))) := by
-  rw [A.evalSection_eq_cochainSectionsEquiv, cochainSectionsEquiv_extDeriv,
-    LieRinehartAlgebra.extDeriv_succ_apply]
-  congr 1
-  · refine Finset.sum_congr rfl fun i _ ↦ congrArg ((-1 : ℤ) ^ (i : ℕ) • ·) ?_
-    rw [Function.comp_apply, lie_sectionsEquiv_symm, cochainSectionsEquiv_removeNth]
-  · refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦
-      congrArg ((-1 : ℤ) ^ (i + j + 1 : ℕ) • ·) ?_
-    rw [A.evalSection_eq_cochainSectionsEquiv]
-    congr 1
-    simp only [Matrix.vecCons, Fin.comp_cons, Function.comp_apply, sectionsEquiv_symm_bracket]
-    rw [Function.comp_def, Fin.removeNth_comp, Fin.removeNth_comp]
-    rfl
+          φ.evalAlternating
+            (Matrix.vecCons (A.bracket (s i.castSucc) (s j.succ))
+              (j.removeNth (i.castSucc.removeNth s))) := by
+  have hrem (i : Fin (k + 2)) :
+      i.removeNth (A.sectionsEquiv.symm ∘ s) = A.sectionsEquiv.symm ∘ i.removeNth s := rfl
+  have hcons (i j : Fin (k + 1)) :
+      Matrix.vecCons ⁅A.sectionsEquiv.symm (s i.castSucc),
+          A.sectionsEquiv.symm (s j.succ)⁆
+        (j.removeNth (A.sectionsEquiv.symm ∘ i.castSucc.removeNth s)) =
+        A.sectionsEquiv.symm ∘
+          Matrix.vecCons (A.bracket (s i.castSucc) (s j.succ))
+            (j.removeNth (i.castSucc.removeNth s)) := by
+    funext r
+    refine Fin.cases ?_ (fun _ ↦ rfl) r
+    simp only [Matrix.cons_val_zero, Function.comp_apply, ← A.sectionsEquiv_symm_bracket]
+  rw [evalAlternating_eq_toLieCochain, toLieCochain_extDeriv, LieModule.Cohomology.d_succ_apply]
+  simp only [Function.comp_apply, Sections.lie_def, A.sectionsEquiv.apply_symm_apply, hrem,
+    hcons, ← evalAlternating_eq_toLieCochain]
 
-/-- On a `1`-cochain and two smooth sections `a`, `b`,
+/-- The degree-`1` Chevalley–Eilenberg formula for a Lie algebroid:
 `(d_A φ)(a, b) = ρ(a)(φ(b)) - ρ(b)(φ(a)) - φ([a, b])`. -/
-theorem evalSection_extDeriv_one (φ : A.Cochain 1) (a b : Cₛ^∞⟮I; F, V⟯) :
-    (A.extDeriv 1 φ).evalSection ![a, b] =
-      A.anchorDeriv a (φ.evalSection ![b]) - A.anchorDeriv b (φ.evalSection ![a]) -
-        φ.evalSection ![A.bracket a b] := by
-  have hcomp₂ : A.sectionsEquiv.symm ∘ ![a, b] =
-      ![A.sectionsEquiv.symm a, A.sectionsEquiv.symm b] :=
-    funext fun i ↦ by fin_cases i <;> rfl
-  have hcomp₁ (c : Cₛ^∞⟮I; F, V⟯) :
-      A.sectionsEquiv ∘ ![A.sectionsEquiv.symm c] = ![c] :=
-    funext fun i ↦ by simp [Subsingleton.elim i 0]
-  rw [A.evalSection_eq_cochainSectionsEquiv, cochainSectionsEquiv_extDeriv, hcomp₂,
-    ← AlternatingMap.restrictScalars_apply ℝ, LieRinehartAlgebra.restrictScalars_extDeriv,
-    ← LieModule.Cohomology.twoCochainEquiv_apply (R := ℝ),
-    LieModule.Cohomology.twoCochainEquiv_d_one, LieModule.Cohomology.d₁₂_apply_apply]
-  simp only [LieModule.Cohomology.oneCochainEquiv_apply, AlternatingMap.restrictScalars_apply,
-    lie_sectionsEquiv_symm, ← sectionsEquiv_symm_bracket, cochainSectionsEquiv_apply, hcomp₁]
+theorem evalAlternating_extDeriv_one (φ : Ω[1]) (a b : Cₛ^∞⟮I; F, V⟯) :
+    (A.extDeriv 1 φ).evalAlternating ![a, b] =
+      A.anchorDeriv a (φ.evalAlternating ![b]) -
+        A.anchorDeriv b (φ.evalAlternating ![a]) -
+        φ.evalAlternating ![A.bracket a b] := by
+  have hrem0 : (0 : Fin 2).removeNth ![a, b] = ![b] := funext fun i ↦ Fin.eq_zero i ▸ rfl
+  have hrem1 : (1 : Fin 2).removeNth ![a, b] = ![a] := funext fun i ↦ Fin.eq_zero i ▸ rfl
+  have hIci : Finset.Ici (0 : Fin 1) = Finset.univ :=
+    Finset.eq_univ_iff_forall.mpr fun i ↦ by simp [Fin.eq_zero i]
+  rw [A.evalAlternating_extDeriv_succ (k := 0) φ ![a, b], Fin.sum_univ_two, Fin.sum_univ_one,
+    hIci, Fin.sum_univ_one]
+  simp only [Fin.isValue, Fin.val_zero, pow_zero, Matrix.cons_val_zero, hrem0,
+    Fin.val_one, pow_one, neg_smul, one_smul, Matrix.cons_val_one, hrem1,
+    Fin.castSucc_zero, zero_add]
+  abel
 
-/-- Scalar Leibniz rule for `d_A` evaluated on smooth sections. -/
-theorem evalSection_extDeriv_smul {k : ℕ} (f : C^∞⟮I, M; ℝ⟯) (φ : A.Cochain k)
-    (s : Fin (k + 1) → Cₛ^∞⟮I; F, V⟯) :
-    (A.extDeriv k (f • φ)).evalSection s = f * (A.extDeriv k φ).evalSection s +
-      ∑ i : Fin (k + 1), (-1 : ℤ) ^ (i : ℕ) •
-        (A.anchorDeriv (s i) f * φ.evalSection (i.removeNth s)) := by
-  rw [A.evalSection_eq_cochainSectionsEquiv, cochainSectionsEquiv_extDeriv,
-    (A.cochainSectionsEquiv k).map_smul, LieRinehartAlgebra.extDeriv_smul_apply,
-    ← cochainSectionsEquiv_extDeriv, ← A.evalSection_eq_cochainSectionsEquiv]
-  congr 1
-  refine Finset.sum_congr rfl fun i _ ↦ congrArg ((-1 : ℤ) ^ (i : ℕ) • ·) ?_
-  rw [Function.comp_apply, lie_sectionsEquiv_symm, cochainSectionsEquiv_removeNth]
+/-- The exterior derivative of a Lie algebroid squares to zero. -/
+@[simp]
+theorem extDeriv_extDeriv (k : ℕ) (φ : Ω[k]) : A.extDeriv (k + 1) (A.extDeriv k φ) = 0 :=
+  A.toLieCochain_injective (k + 2) (by simp [toLieCochain_extDeriv])
 
-/-! ### Cochain complex, cohomology, and Cartan calculus -/
-
-/-- The Chevalley–Eilenberg differential of a Lie algebroid squares to zero. -/
-@[simp] theorem extDeriv_extDeriv (k : ℕ) (φ : A.Cochain k) :
-    A.extDeriv (k + 1) (A.extDeriv k φ) = 0 :=
-  (A.cochainSectionsEquiv (k + 2)).injective (by simp)
-
+/-- The exterior derivative of a Lie algebroid squares to zero as a composite of `ℝ`-linear maps. -/
 theorem extDeriv_comp_extDeriv (k : ℕ) : A.extDeriv (k + 1) ∘ₗ A.extDeriv k = 0 :=
   LinearMap.ext (A.extDeriv_extDeriv k)
 
-private theorem cochainComplex_sq (k : ℕ) :
-    ModuleCat.ofHom (A.extDeriv k) ≫ ModuleCat.ofHom (A.extDeriv (k + 1)) = 0 := by
-  rw [← ModuleCat.ofHom_comp, A.extDeriv_comp_extDeriv, ModuleCat.ofHom_zero]
+/-! ### The Chevalley–Eilenberg cochain complex and cohomology -/
 
-/-- The Chevalley–Eilenberg cochain complex of `A` in `ModuleCat ℝ`, whose degree-`k` term is
-`A.Cochain k` and whose differential is `A.extDeriv k`. -/
+/-- The Chevalley–Eilenberg cochain complex `(Ω^•(A), d_A)` of a Lie algebroid `A` in
+`ModuleCat ℝ`, with degree-`k` cochains the smooth sections of `fun x ↦ V x [⋀^Fin k]→L[ℝ] ℝ`. -/
 def cochainComplex : CochainComplex (ModuleCat ℝ) ℕ :=
-  CochainComplex.of (fun k ↦ ModuleCat.of ℝ (A.Cochain k))
-    (fun k ↦ ModuleCat.ofHom (A.extDeriv k)) A.cochainComplex_sq
+  CochainComplex.of (fun k ↦ ModuleCat.of ℝ Ω[k]) (fun k ↦ ModuleCat.ofHom (A.extDeriv k))
+    fun k ↦ by rw [← ModuleCat.ofHom_comp, A.extDeriv_comp_extDeriv, ModuleCat.ofHom_zero]
 
-/-- The canonical identification of the degree-`k` object of `A.cochainComplex` with
-`A.Cochain k`. This isomorphism makes the cochain carrier available without unfolding
-`cochainComplex`. -/
-def cochainComplexXIso (k : ℕ) :
-    A.cochainComplex.X k ≅ ModuleCat.of ℝ (A.Cochain k) :=
-  eqToIso (congrFun (CochainComplex.of_X (fun k ↦ ModuleCat.of ℝ (A.Cochain k))
-    (fun k ↦ ModuleCat.ofHom (A.extDeriv k)) A.cochainComplex_sq) k)
+/-- The canonical identification of the degree-`k` object of `A.cochainComplex` with the
+`ℝ`-module of smooth degree-`k` cochains. -/
+def cochainComplexXIso (k : ℕ) : A.cochainComplex.X k ≅ ModuleCat.of ℝ Ω[k] :=
+  -- `A.cochainComplex` is built via `CochainComplex.of`, so `A.cochainComplex.X k` is defeq to
+  -- `ModuleCat.of ℝ Ω[k]` (`CochainComplex.of_X`).
+  Iso.refl _
 
-/-- Under the canonical identifications of the objects, the differential of `A.cochainComplex` is
-`A.extDeriv`. -/
+/-- Under `cochainComplexXIso`, the successor differential of `A.cochainComplex` is
+`A.extDeriv k`. -/
 @[reassoc]
-theorem cochainComplex_d (k : ℕ) :
+theorem cochainComplex_d_succ (k : ℕ) :
     A.cochainComplex.d k (k + 1) ≫ (A.cochainComplexXIso (k + 1)).hom =
       (A.cochainComplexXIso k).hom ≫ ModuleCat.ofHom (A.extDeriv k) := by
   simp [cochainComplex, cochainComplexXIso, CochainComplex.of_d]
 
-/-- The `k`-th Lie algebroid cohomology `H^k(A)` of `A` with trivial coefficients, the homology of
-`A.cochainComplex` in degree `k`. -/
-abbrev cohomology (k : ℕ) : ModuleCat ℝ := A.cochainComplex.homology k
+/-- Evaluating the successor differential of `A.cochainComplex` on an element via
+`cochainComplexXIso`. -/
+theorem cochainComplex_d_succ_apply (k : ℕ) (φ : A.cochainComplex.X k) :
+    A.cochainComplex.d k (k + 1) φ =
+      (A.cochainComplexXIso (k + 1)).inv
+        (A.extDeriv k ((A.cochainComplexXIso k).hom φ)) := by
+  rw [(Iso.eq_comp_inv _).mpr (A.cochainComplex_d_succ k), ModuleCat.comp_apply,
+    ModuleCat.comp_apply, ConcreteCategory.hom_ofHom]
 
-@[simp] theorem lieDeriv_zero_left {k : ℕ} (φ : A.Cochain k) : A.lieDeriv 0 φ = 0 :=
-  (A.cochainSectionsEquiv k).injective (by simp)
+/-- The `k`-th Lie algebroid cohomology `H^k(A)` of `A`. -/
+abbrev cohomology (k : ℕ) : ModuleCat ℝ :=
+  A.cochainComplex.homology k
 
-@[simp] theorem lieDeriv_add_left {k : ℕ} (a b : Cₛ^∞⟮I; F, V⟯) (φ : A.Cochain k) :
-    A.lieDeriv (a + b) φ = A.lieDeriv a φ + A.lieDeriv b φ :=
-  (A.cochainSectionsEquiv k).injective (by simp)
+/-! ### Cartan calculus on bundle cochains -/
 
-@[simp] theorem lieDeriv_const_smul_left {k : ℕ} (c : ℝ) (a : Cₛ^∞⟮I; F, V⟯) (φ : A.Cochain k) :
-    A.lieDeriv (c • a) φ = c • A.lieDeriv a φ :=
-  (A.cochainSectionsEquiv k).injective <| by
-    rw [cochainSectionsEquiv_lieDeriv, LinearMapClass.map_smul_of_tower A.sectionsEquiv.symm c,
-      LieRinehartAlgebra.lieDeriv_const_smul_left,
-      LinearMapClass.map_smul_of_tower (A.cochainSectionsEquiv k) c, cochainSectionsEquiv_lieDeriv]
+/-- Cartan's formula in degree zero: `ι_a (d_A φ) = L_a φ`. -/
+@[simp]
+theorem interior_extDeriv_zero (φ : Ω[0]) (a : Cₛ^∞⟮I; F, V⟯) :
+    (A.extDeriv 0 φ).interior a = A.lieDeriv 0 a φ :=
+  A.toLieCochain_injective 0 <| by
+    rw [← A.curryLeft_toLieCochain, A.toLieCochain_extDeriv,
+      LieModule.Cohomology.curryLeft_d_zero, A.toLieCochain_lieDeriv]
 
-/-- In degree zero, the Lie derivative is `C^∞(M)`-linear in the section argument:
-`L_{f • a} φ = f • L_a φ`. -/
-@[simp] theorem lieDeriv_smul_left_zero (f : C^∞⟮I, M; ℝ⟯) (a : Cₛ^∞⟮I; F, V⟯) (φ : A.Cochain 0) :
-    A.lieDeriv (f • a) φ = f • A.lieDeriv a φ :=
-  ContMDiffSection.ext_evalSection fun s ↦ by
-    simp [evalSection_lieDeriv]
+/-- **Cartan's magic formula** `ι_a (d_A φ) = L_a φ - d_A (ι_a φ)` on Lie algebroid cochains. -/
+@[simp]
+theorem interior_extDeriv_succ {k : ℕ} (φ : Ω[k + 1]) (a : Cₛ^∞⟮I; F, V⟯) :
+    (A.extDeriv (k + 1) φ).interior a =
+      A.lieDeriv (k + 1) a φ - A.extDeriv k (φ.interior a) :=
+  A.toLieCochain_injective (k + 1) <| by
+    rw [← A.curryLeft_toLieCochain, A.toLieCochain_extDeriv,
+      LieModule.Cohomology.curryLeft_d_succ, map_sub, A.toLieCochain_lieDeriv,
+      A.toLieCochain_extDeriv, A.curryLeft_toLieCochain]
 
-/-- Scalar Leibniz rule for the Lie derivative: `L_a (f • φ) = f • L_a φ + (ρ(a) f) • φ`. -/
-theorem lieDeriv_smul_right {k : ℕ} (a : Cₛ^∞⟮I; F, V⟯) (f : C^∞⟮I, M; ℝ⟯) (φ : A.Cochain k) :
-    A.lieDeriv a (f • φ) = f • A.lieDeriv a φ + A.anchorDeriv a f • φ :=
-  (A.cochainSectionsEquiv k).injective <| by
-    simp [LieRinehartAlgebra.lieDeriv_smul_right]
+/-- Cartan's magic formula solved for the Lie derivative: `L_a φ = ι_a (d_A φ) + d_A (ι_a φ)`. -/
+theorem lieDeriv_eq_interior_extDeriv_add_extDeriv_interior {k : ℕ}
+    (a : Cₛ^∞⟮I; F, V⟯) (φ : Ω[k + 1]) :
+    A.lieDeriv (k + 1) a φ =
+      (A.extDeriv (k + 1) φ).interior a + A.extDeriv k (φ.interior a) := by
+  rw [A.interior_extDeriv_succ, sub_add_cancel]
 
-/-- Cartan's homotopy formula in degree zero: `ι_a (d_A φ) = L_a φ`. -/
-@[simp] theorem curryLeft_extDeriv_zero (a : Cₛ^∞⟮I; F, V⟯) (φ : A.Cochain 0) :
-    (A.extDeriv 0 φ).curryLeft a = A.lieDeriv a φ :=
-  (A.cochainSectionsEquiv 0).injective (by simp)
+/-- Scaling the differentiating section by a smooth function `f` in degree `0` scales `L_a φ`. -/
+@[simp]
+theorem lieDeriv_smul_left_zero (f : C^∞⟮I, M; ℝ⟯) (a : Cₛ^∞⟮I; F, V⟯) (φ : Ω[0]) :
+    A.lieDeriv 0 (f • a) φ = f • A.lieDeriv 0 a φ := by
+  rw [← A.interior_extDeriv_zero, ContMDiffSection.interior_smul_right,
+    A.interior_extDeriv_zero]
 
-/-- **Cartan's homotopy formula** in positive degree: `ι_a (d_A φ) = L_a φ - d_A (ι_a φ)`. -/
-@[simp] theorem curryLeft_extDeriv_succ {k : ℕ} (a : Cₛ^∞⟮I; F, V⟯) (φ : A.Cochain (k + 1)) :
-    (A.extDeriv (k + 1) φ).curryLeft a = A.lieDeriv a φ - A.extDeriv k (φ.curryLeft a) :=
-  (A.cochainSectionsEquiv (k + 1)).injective (by simp)
+/-- Scaling the differentiating section by a smooth function `f` in positive degree satisfies
+`L_{f • a} φ = f • ι_a (d_A φ) + d_A (f • ι_a φ)`. -/
+theorem lieDeriv_smul_left_succ {k : ℕ} (f : C^∞⟮I, M; ℝ⟯) (a : Cₛ^∞⟮I; F, V⟯) (φ : Ω[k + 1]) :
+    A.lieDeriv (k + 1) (f • a) φ =
+      f • (A.extDeriv (k + 1) φ).interior a + A.extDeriv k (f • φ.interior a) := by
+  rw [A.lieDeriv_eq_interior_extDeriv_add_extDeriv_interior,
+    ContMDiffSection.interior_smul_right, ContMDiffSection.interior_smul_right]
 
-/-- Cartan's commutator identity `ι_b (L_a φ) = L_a (ι_b φ) - ι_{[a, b]} φ`. -/
-theorem curryLeft_lieDeriv {k : ℕ} (a b : Cₛ^∞⟮I; F, V⟯) (φ : A.Cochain (k + 1)) :
-    (A.lieDeriv a φ).curryLeft b =
-      A.lieDeriv a (φ.curryLeft b) - φ.curryLeft (A.bracket a b) :=
-  (A.cochainSectionsEquiv k).injective <| by
-    simp [LieRinehartAlgebra.curryLeft_lieDeriv]
+/-- Leibniz rule for `A.lieDeriv` under scalar multiplication of a cochain by a smooth function:
+`L_a (f • φ) = (ρ(a) f) • φ + f • L_a φ`. -/
+@[simp]
+theorem lieDeriv_smul_right (k : ℕ) (a : Cₛ^∞⟮I; F, V⟯) (f : C^∞⟮I, M; ℝ⟯) (φ : Ω[k]) :
+    A.lieDeriv k a (f • φ) = A.anchorDeriv a f • φ + f • A.lieDeriv k a φ := by
+  refine ContMDiffSection.eq_of_evalAlternating_eq <| AlternatingMap.ext fun s ↦ ?_
+  simp only [A.evalAlternating_lieDeriv, ContMDiffSection.evalAlternating_add,
+    ContMDiffSection.evalAlternating_smul, add_apply, smul_apply,
+    smul_eq_mul, A.anchorDeriv_mul_right, ← Finset.mul_sum]
+  ring
 
-/-- The Lie derivative is a representation of smooth sections: `[L_a, L_b] = L_{[a, b]}`. -/
-theorem lieDeriv_lieDeriv_sub {k : ℕ} (a b : Cₛ^∞⟮I; F, V⟯) (φ : A.Cochain k) :
-    A.lieDeriv a (A.lieDeriv b φ) - A.lieDeriv b (A.lieDeriv a φ) =
-      A.lieDeriv (A.bracket a b) φ :=
-  (A.cochainSectionsEquiv k).injective <| by
-    simp [LieRinehartAlgebra.lieDeriv_lieDeriv_sub]
+/-- Commutation of the Lie derivative with interior product:
+`ι_b (L_a φ) = L_a (ι_b φ) - ι_{[a, b]} φ`. -/
+theorem interior_lieDeriv {k : ℕ} (a b : Cₛ^∞⟮I; F, V⟯) (φ : Ω[k + 1]) :
+    (A.lieDeriv (k + 1) a φ).interior b =
+      A.lieDeriv k a (φ.interior b) - φ.interior (A.bracket a b) :=
+  A.toLieCochain_injective k <| by
+    rw [← A.curryLeft_toLieCochain, A.toLieCochain_lieDeriv, AlternatingMap.curryLeft_lie,
+      map_sub, A.toLieCochain_lieDeriv, A.curryLeft_toLieCochain,
+      ← A.sectionsEquiv_symm_bracket, A.curryLeft_toLieCochain]
 
-/-- The Chevalley–Eilenberg differential commutes with the Lie derivative along a section:
-`L_a (d_A φ) = d_A (L_a φ)`. -/
-@[simp] theorem lieDeriv_extDeriv (k : ℕ) (a : Cₛ^∞⟮I; F, V⟯) (φ : A.Cochain k) :
-    A.lieDeriv a (A.extDeriv k φ) = A.extDeriv k (A.lieDeriv a φ) :=
-  (A.cochainSectionsEquiv (k + 1)).injective (by simp)
+/-- The Lie derivative commutes with the exterior derivative: `L_a (d_A φ) = d_A (L_a φ)`. -/
+@[simp]
+theorem lieDeriv_extDeriv (k : ℕ) (a : Cₛ^∞⟮I; F, V⟯) (φ : Ω[k]) :
+    A.lieDeriv (k + 1) a (A.extDeriv k φ) = A.extDeriv k (A.lieDeriv k a φ) :=
+  A.toLieCochain_injective (k + 1) <| by
+    rw [A.toLieCochain_lieDeriv, A.toLieCochain_extDeriv, LieModule.Cohomology.lie_d,
+      A.toLieCochain_extDeriv, A.toLieCochain_lieDeriv]
 
-/-! ### Graded derivation laws for the wedge product -/
+/-- The Lie derivative is a Lie algebra representation: `L_{[a, b]} = [L_a, L_b]`. -/
+theorem lieDeriv_bracket (k : ℕ) (a b : Cₛ^∞⟮I; F, V⟯) (φ : Ω[k]) :
+    A.lieDeriv k (A.bracket a b) φ =
+      A.lieDeriv k a (A.lieDeriv k b φ) - A.lieDeriv k b (A.lieDeriv k a φ) :=
+  A.toLieCochain_injective k <| by
+    simp only [map_sub, A.toLieCochain_lieDeriv, A.sectionsEquiv_symm_bracket]
+    exact lie_lie (A.sectionsEquiv.symm a) (A.sectionsEquiv.symm b) (A.toLieCochain k φ)
 
-/-- The Lie derivative is an even derivation of `ContMDiffSection.wedge`:
+/-! ### Graded derivations on the fibrewise wedge product -/
+
+omit [FiniteDimensional ℝ E] [T2Space M] [FiniteDimensional ℝ F]
+  [ContMDiffVectorBundle ∞ F V I] in
+/-- Reindexing the Lie-bracket slot sum along `σ : Equiv.Perm (Fin (k + l))` splits it into the
+slots of `φ` and the slots of `ψ`. -/
+private theorem sum_update_wedge_split {k l : ℕ} (a : Cₛ^∞⟮I; F, V⟯) (φ : Ω[k]) (ψ : Ω[l])
+    (s : Fin (k + l) → Cₛ^∞⟮I; F, V⟯) (σ : Equiv.Perm (Fin (k + l))) :
+    (∑ r : Fin (k + l),
+        φ.evalAlternating (fun i ↦ update s r (A.bracket a (s r)) (σ (Fin.castAdd l i))) *
+          ψ.evalAlternating (fun j ↦ update s r (A.bracket a (s r)) (σ (Fin.natAdd k j)))) =
+      (∑ i : Fin k,
+          φ.evalAlternating (update (fun i' ↦ s (σ (Fin.castAdd l i'))) i
+            (A.bracket a (s (σ (Fin.castAdd l i))))) *
+            ψ.evalAlternating (fun j ↦ s (σ (Fin.natAdd k j)))) +
+        ∑ j : Fin l,
+          φ.evalAlternating (fun i ↦ s (σ (Fin.castAdd l i))) *
+            ψ.evalAlternating (update (fun j' ↦ s (σ (Fin.natAdd k j'))) j
+              (A.bracket a (s (σ (Fin.natAdd k j))))) := by
+  have hdisj (i : Fin k) (j : Fin l) : σ (Fin.castAdd l i) ≠ σ (Fin.natAdd k j) :=
+    σ.injective.ne fun heq ↦ by have := congrArg Fin.val heq; simp at this; omega
+  rw [← Equiv.sum_comp σ, Fin.sum_univ_add]
+  congr 1
+  · refine Finset.sum_congr rfl fun i _ ↦ congrArg₂ (· * ·)
+      (congrArg φ.evalAlternating <|
+        update_comp_eq_of_injective s (σ.injective.comp (Fin.castAdd_injective k l)) i _)
+      (congrArg ψ.evalAlternating <|
+        update_comp_eq_of_forall_ne s (f := σ ∘ Fin.natAdd k) _ fun j ↦ (hdisj i j).symm)
+  · refine Finset.sum_congr rfl fun j _ ↦ congrArg₂ (· * ·)
+      (congrArg φ.evalAlternating <|
+        update_comp_eq_of_forall_ne s (f := σ ∘ Fin.castAdd l) _ fun i ↦ hdisj i j)
+      (congrArg ψ.evalAlternating <|
+        update_comp_eq_of_injective s (σ.injective.comp (Fin.natAdd_injective l k)) j _)
+
+/-- The Lie derivative is an even derivation of the fibrewise wedge product:
 `L_a (φ ∧ ψ) = L_a φ ∧ ψ + φ ∧ L_a ψ`. -/
-theorem lieDeriv_wedge {k l : ℕ} (a : Cₛ^∞⟮I; F, V⟯) (φ : A.Cochain k) (ψ : A.Cochain l) :
-    A.lieDeriv a (φ.wedge ψ) = (A.lieDeriv a φ).wedge ψ + φ.wedge (A.lieDeriv a ψ) := by
-  refine ContMDiffSection.ext_evalSection fun s ↦ ?_
-  simp only [A.evalSection_lieDeriv, ContMDiffSection.evalSection_add,
-    ContMDiffSection.evalSection_wedge, A.anchorDeriv_const_smul_right,
-    A.anchorDeriv_sum_right, Units.smul_def, A.anchorDeriv_zsmul_right,
-    A.anchorDeriv_mul_right, ← Finset.smul_sum]
-  rw [Finset.sum_comm]
-  simp_rw [← Finset.smul_sum, A.sum_update_evalSection_wedge]
-  simp only [← smul_sub, ← smul_add, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
-  refine congrArg _ (Finset.sum_congr rfl fun σ _ ↦ congrArg _ ?_)
-  simp only [sub_mul, mul_sub, Finset.sum_mul, Finset.mul_sum]
+theorem lieDeriv_wedge {k l : ℕ} (a : Cₛ^∞⟮I; F, V⟯) (φ : Ω[k]) (ψ : Ω[l]) :
+    A.lieDeriv (k + l) a (φ.wedge ψ) =
+      (A.lieDeriv k a φ).wedge ψ + φ.wedge (A.lieDeriv l a ψ) := by
+  refine ContMDiffSection.eq_of_evalAlternating_eq <| AlternatingMap.ext fun s ↦ ?_
+  -- Expand both sides via `evalAlternating_wedge_apply` and reindex the slot sum along `σ`.
+  let D : C^∞⟮I, M; ℝ⟯ →+ C^∞⟮I, M; ℝ⟯ :=
+    AddMonoidHom.mk' (A.anchorDeriv a) (A.anchorDeriv_add_right a)
+  have hD (f : C^∞⟮I, M; ℝ⟯) : A.anchorDeriv a f = D f := rfl
+  rw [A.evalAlternating_lieDeriv, ContMDiffSection.evalAlternating_add, add_apply]
+  simp only [ContMDiffSection.evalAlternating_wedge_apply]
+  rw [A.anchorDeriv_const_smul_right, hD, map_sum, ← Finset.smul_sum, Finset.sum_comm]
+  simp only [Units.smul_def, map_zsmul]
+  simp only [← hD, ← Finset.smul_sum, A.sum_update_wedge_split a φ ψ s]
+  rw [← smul_sub, ← smul_add, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+  congr 1
+  refine Finset.sum_congr rfl fun σ _ ↦ ?_
+  rw [← zsmul_sub, ← zsmul_add]
+  congr 1
+  rw [A.evalAlternating_lieDeriv, A.evalAlternating_lieDeriv, A.anchorDeriv_mul_right,
+    sub_mul, mul_sub, Finset.sum_mul, Finset.mul_sum]
   ring
 
-/-- `A.extDeriv` commutes with degree casts `LinearEquiv.cast (M := A.Cochain)`. -/
-theorem extDeriv_cast_cochain {m m' : ℕ} (h : m = m') (η : A.Cochain m) :
-    A.extDeriv m' (LinearEquiv.cast (R := ℝ) (M := A.Cochain) h η) =
-      LinearEquiv.cast (R := ℝ) (M := A.Cochain) (congrArg (· + 1) h) (A.extDeriv m η) := by
-  subst h; rfl
+omit [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M] [FiniteDimensional ℝ F]
+  [ContMDiffVectorBundle ∞ F V I] in
+private theorem interior_cast_add_smul {m n : ℕ} (h : m + 1 = n + 1)
+    (α : Ω[m + 1]) (c : ℝ) (β : Ω[n + 1]) (a : Cₛ^∞⟮I; F, V⟯) :
+    (LinearEquiv.cast (R := C^∞⟮I, M; ℝ⟯) (M := fun q : ℕ ↦ Ω[q]) h α + c • β).interior a =
+      LinearEquiv.cast (R := C^∞⟮I, M; ℝ⟯) (M := fun q : ℕ ↦ Ω[q]) (Nat.succ.inj h)
+          (α.interior a) +
+        c • β.interior a := by
+  simp only [ContMDiffSection.interior_add_left, ContMDiffSection.interior_cast,
+    ContMDiffSection.interior_const_smul_left]
 
-/-- Base case `l = 0` of `extDeriv_wedge`: no degree cast is needed since `k + 0 = k` is
-definitional. -/
-private theorem extDeriv_wedge_zero_right {k : ℕ} (φ : A.Cochain k) (ψ : A.Cochain 0) :
-    A.extDeriv k (φ.wedge ψ) =
-      (A.extDeriv k φ).wedge ψ + (-1 : ℝ) ^ k • φ.wedge (A.extDeriv 0 ψ) := by
-  induction k with
-  | zero => refine ContMDiffSection.ext_curryLeft fun a ↦ ?_; simp [A.lieDeriv_wedge a φ ψ]
-  | succ k ih =>
-    refine ContMDiffSection.ext_curryLeft fun a ↦ ?_
-    rw [A.curryLeft_extDeriv_succ (k := k) a (φ.wedge ψ), A.lieDeriv_wedge a φ ψ,
-      ContMDiffSection.curryLeft_wedge_zero_right φ ψ a, ih,
-      ContMDiffSection.curryLeft_add_left, ContMDiffSection.curryLeft_smul_left]
-    ext x w
-    simp only [ContMDiffSection.curryLeft_wedge_zero_right, A.curryLeft_extDeriv_succ,
-      ContMDiffSection.wedge_sub_left, ContMDiffSection.alternating_add_apply,
-      ContMDiffSection.alternating_sub_apply, ContMDiffSection.alternating_smul_apply,
-      ContMDiffSection.curryLeft_wedge_apply φ (A.extDeriv 0 ψ) a x w,
-      curryLeft_extDeriv_zero, smul_eq_mul, Function.comp_def, Fin.cast_eq_self,
-      mul_add, neg_one_pow_mul_neg_one_pow_mul]
-    rw [pow_succ]
-    ring
+private theorem extDeriv_wedge_zero_zero (φ ψ : Ω[0]) :
+    A.extDeriv (0 + 0) (φ.wedge ψ) =
+      LinearEquiv.cast (R := C^∞⟮I, M; ℝ⟯) (M := fun q : ℕ ↦ Ω[q]) (Nat.succ_add 0 0)
+          ((A.extDeriv 0 φ).wedge ψ) +
+        (-1 : ℝ) ^ 0 • φ.wedge (A.extDeriv 0 ψ) := by
+  refine ContMDiffSection.eq_of_interior_eq fun a ↦ ?_
+  rw [A.interior_extDeriv_zero, A.lieDeriv_wedge (k := 0) (l := 0),
+    interior_cast_add_smul]
+  simp only [ContMDiffSection.interior_wedge_zero_right,
+    ContMDiffSection.interior_wedge_zero_left, A.interior_extDeriv_zero,
+    LinearEquiv.cast_refl, LinearEquiv.refl_apply, pow_zero, one_smul]
 
-/-- Base case `k = 0` of `extDeriv_wedge`, deduced from `extDeriv_wedge_zero_right` and graded
-commutativity of `ContMDiffSection.wedge`. -/
-private theorem extDeriv_wedge_zero_left {l : ℕ} (φ : A.Cochain 0) (ψ : A.Cochain l) :
-    A.extDeriv (0 + l) (φ.wedge ψ) =
-      LinearEquiv.cast (R := ℝ) (M := A.Cochain)
-        (Nat.succ_add 0 l) ((A.extDeriv 0 φ).wedge ψ) +
-      φ.wedge (A.extDeriv l ψ) := by
-  have hcomm : φ.wedge ψ =
-      LinearEquiv.cast (R := ℝ) (M := A.Cochain) (Nat.zero_add l).symm (ψ.wedge φ) := by
-    simpa using ContMDiffSection.wedge_comm φ ψ
-  rw [hcomm, A.extDeriv_cast_cochain, A.extDeriv_wedge_zero_right]
-  ext x v
-  simp only [ContMDiffSection.cast_alternating_apply, ContMDiffSection.alternating_add_apply,
-    ContMDiffSection.alternating_smul_apply]
-  rw [ContMDiffSection.wedge_comm_apply (A.extDeriv l ψ) φ,
-    ContMDiffSection.wedge_comm_apply ψ (A.extDeriv 0 φ)]
-  simp only [zero_add, mul_zero, mul_one, pow_zero, one_smul, Function.comp_def, Fin.cast_cast,
-    Fin.cast_eq_self, smul_smul, ← mul_pow, neg_mul_neg, one_pow]
-  rw [add_comm]
+private theorem extDeriv_wedge_succ_zero {k : ℕ} (φ : Ω[k + 1]) (ψ : Ω[0])
+    (ih : ∀ φ' : Ω[k], A.extDeriv (k + 0) (φ'.wedge ψ) =
+      LinearEquiv.cast (R := C^∞⟮I, M; ℝ⟯) (M := fun q : ℕ ↦ Ω[q]) (Nat.succ_add k 0)
+          ((A.extDeriv k φ').wedge ψ) +
+        (-1 : ℝ) ^ k • φ'.wedge (A.extDeriv 0 ψ)) :
+    A.extDeriv ((k + 1) + 0) (φ.wedge ψ) =
+      LinearEquiv.cast (R := C^∞⟮I, M; ℝ⟯) (M := fun q : ℕ ↦ Ω[q]) (Nat.succ_add (k + 1) 0)
+          ((A.extDeriv (k + 1) φ).wedge ψ) +
+        (-1 : ℝ) ^ (k + 1) • φ.wedge (A.extDeriv 0 ψ) := by
+  refine ContMDiffSection.eq_of_interior_eq fun a ↦ ?_
+  rw [A.interior_extDeriv_succ (k := k + 0), A.lieDeriv_wedge (k := k + 1) (l := 0),
+    ContMDiffSection.interior_wedge_zero_right, ih (φ.interior a), interior_cast_add_smul]
+  simp only [ContMDiffSection.interior_wedge_zero_right, ContMDiffSection.interior_wedge_succ,
+    A.interior_extDeriv_succ, A.interior_extDeriv_zero, ContMDiffSection.wedge_sub_left, map_sub,
+    LinearEquiv.cast_refl, LinearEquiv.refl_apply, smul_add, smul_smul, ← mul_pow, neg_mul,
+    one_mul, neg_neg, one_pow, one_smul]
+  simp only [pow_succ, mul_neg_one]
+  module
 
-private theorem curryLeft_wedge_extDeriv_succ_apply {k l : ℕ} (φ : A.Cochain (k + 1))
-    (ψ : A.Cochain (l + 1)) (a : Cₛ^∞⟮I; F, V⟯) (x : M) (w : Fin ((k + 1) + (l + 1)) → V x) :
-    ContMDiffSection.curryLeft (k := (k + 1) + (l + 1)) (φ.wedge (A.extDeriv (l + 1) ψ)) a x w =
-      (φ.curryLeft a).wedge (A.extDeriv (l + 1) ψ) x
-        (w ∘ Fin.cast (Nat.succ_add k (l + 1)).symm) +
-      (-1 : ℝ) ^ (k + 1) * (φ.wedge (A.lieDeriv a ψ) x w -
-        φ.wedge (A.extDeriv l (ψ.curryLeft a)) x w) := by
-  rw [ContMDiffSection.curryLeft_wedge_apply φ (A.extDeriv (l + 1) ψ) a x w,
-    A.curryLeft_extDeriv_succ a ψ, ContMDiffSection.wedge_sub_right,
-    ContMDiffSection.alternating_sub_apply, smul_eq_mul]
+private theorem extDeriv_wedge_zero_succ {l : ℕ} (φ : Ω[0]) (ψ : Ω[l + 1])
+    (ih : ∀ ψ' : Ω[l], A.extDeriv (0 + l) (φ.wedge ψ') =
+      LinearEquiv.cast (R := C^∞⟮I, M; ℝ⟯) (M := fun q : ℕ ↦ Ω[q]) (Nat.succ_add 0 l)
+          ((A.extDeriv 0 φ).wedge ψ') +
+        (-1 : ℝ) ^ 0 • φ.wedge (A.extDeriv l ψ')) :
+    A.extDeriv (0 + (l + 1)) (φ.wedge ψ) =
+      LinearEquiv.cast (R := C^∞⟮I, M; ℝ⟯) (M := fun q : ℕ ↦ Ω[q]) (Nat.succ_add 0 (l + 1))
+          ((A.extDeriv 0 φ).wedge ψ) +
+        (-1 : ℝ) ^ 0 • φ.wedge (A.extDeriv (l + 1) ψ) := by
+  refine ContMDiffSection.eq_of_interior_eq fun a ↦ ?_
+  have hC : ((A.extDeriv (0 + (l + 1))) (φ.wedge ψ)).interior a =
+      A.lieDeriv (0 + (l + 1)) a (φ.wedge ψ) - A.extDeriv (0 + l) ((φ.wedge ψ).interior a) :=
+    A.interior_extDeriv_succ (k := 0 + l) (φ.wedge ψ) a
+  rw [hC, A.lieDeriv_wedge (k := 0) (l := l + 1),
+    ContMDiffSection.interior_wedge_zero_left, ih (ψ.interior a), interior_cast_add_smul]
+  simp only [ContMDiffSection.interior_wedge_succ, ContMDiffSection.interior_wedge_zero_left,
+    A.interior_extDeriv_zero, A.interior_extDeriv_succ, ContMDiffSection.wedge_sub_right,
+    map_add, LinearEquiv.cast_cast, LinearEquiv.cast_refl, LinearEquiv.refl_apply]
+  rw [LinearMapClass.map_smul_of_tower, pow_succ (-1 : ℝ) 0, pow_zero, one_mul]
+  module
 
-/-- Sign cancellation identity used in the `succ`/`succ` inductive step of `extDeriv_wedge`. -/
-private theorem extDeriv_wedge_sign_cancel (k : ℕ) (a₁ b₁ g₁ f₁ d₁ e₁ : ℝ) :
-    a₁ + b₁ - ((g₁ + (-1 : ℝ) ^ k * d₁) +
-        (-1 : ℝ) ^ (k + 1) * (e₁ + (-1 : ℝ) ^ (k + 1) * f₁)) =
-      ((a₁ - g₁) + (-1 : ℝ) ^ (k + 1 + 1) * e₁) +
-        (-1 : ℝ) ^ (k + 1) * (d₁ + (-1 : ℝ) ^ (k + 1) * (b₁ - f₁)) := by
-  simp only [mul_add, mul_sub, neg_one_pow_mul_neg_one_pow_mul]
-  simp only [pow_succ]
-  ring
-
-/-- Inductive step of `extDeriv_wedge` when both cochains have positive degree. -/
-private theorem extDeriv_wedge_succ_succ {k l : ℕ} (φ : A.Cochain (k + 1)) (ψ : A.Cochain (l + 1))
-    (ih₁ : ∀ a : Cₛ^∞⟮I; F, V⟯,
-      A.extDeriv (k + l).succ ((φ.curryLeft a).wedge ψ) =
-        LinearEquiv.cast (R := ℝ) (M := A.Cochain)
-          (Nat.succ_add k (l + 1))
-          ((A.extDeriv k (φ.curryLeft a)).wedge ψ) +
-        (-1 : ℝ) ^ k • (φ.curryLeft a).wedge (A.extDeriv (l + 1) ψ))
-    (ih₂ : ∀ a : Cₛ^∞⟮I; F, V⟯,
-      A.extDeriv (k + 1 + l) (φ.wedge (ψ.curryLeft a)) =
-        LinearEquiv.cast (R := ℝ) (M := A.Cochain)
-          (Nat.succ_add (k + 1) l)
-          ((A.extDeriv (k + 1) φ).wedge (ψ.curryLeft a)) +
-        (-1 : ℝ) ^ (k + 1) • φ.wedge (A.extDeriv l (ψ.curryLeft a))) :
+private theorem extDeriv_wedge_succ_succ {k l : ℕ} (φ : Ω[k + 1]) (ψ : Ω[l + 1])
+    (ih₁ : ∀ φ' : Ω[k], A.extDeriv (k + (l + 1)) (φ'.wedge ψ) =
+      LinearEquiv.cast (R := C^∞⟮I, M; ℝ⟯) (M := fun q : ℕ ↦ Ω[q]) (Nat.succ_add k (l + 1))
+          ((A.extDeriv k φ').wedge ψ) +
+        (-1 : ℝ) ^ k • φ'.wedge (A.extDeriv (l + 1) ψ))
+    (ih₂ : ∀ ψ' : Ω[l], A.extDeriv ((k + 1) + l) (φ.wedge ψ') =
+      LinearEquiv.cast (R := C^∞⟮I, M; ℝ⟯) (M := fun q : ℕ ↦ Ω[q]) (Nat.succ_add (k + 1) l)
+          ((A.extDeriv (k + 1) φ).wedge ψ') +
+        (-1 : ℝ) ^ (k + 1) • φ.wedge (A.extDeriv l ψ')) :
     A.extDeriv ((k + 1) + (l + 1)) (φ.wedge ψ) =
-      LinearEquiv.cast (R := ℝ) (M := A.Cochain)
-        (Nat.succ_add (k + 1) (l + 1))
-        ((A.extDeriv (k + 1) φ).wedge ψ) +
-      (-1 : ℝ) ^ (k + 1) • φ.wedge (A.extDeriv (l + 1) ψ) := by
-  -- Separate both sides by interior products `curryLeft a` (`ext_curryLeft`), expand `ι_a d_A` via
-  -- Cartan's formula (`curryLeft_extDeriv_succ`), and apply `ih₁` and `ih₂` to the lower-degree
-  -- wedges produced by `curryLeft_wedge`.
-  refine ContMDiffSection.ext_curryLeft fun a ↦ ?_
-  have hL : (A.extDeriv ((k + 1) + (l + 1)) (φ.wedge ψ)).curryLeft a =
-      A.lieDeriv a (φ.wedge ψ) - A.extDeriv (k + 1 + l) ((φ.wedge ψ).curryLeft a) :=
-    A.curryLeft_extDeriv_succ (k := k + 1 + l) a (φ.wedge ψ)
-  rw [hL, A.lieDeriv_wedge a φ ψ, ContMDiffSection.curryLeft_wedge φ ψ a, map_add,
-    LinearMap.map_smul, A.extDeriv_cast_cochain, ih₁ a, ih₂ a,
-    ContMDiffSection.curryLeft_add_left, ContMDiffSection.curryLeft_smul_left]
-  -- Evaluate pointwise and match the six wedge terms via `extDeriv_wedge_sign_cancel`.
-  ext x w
-  simp only [map_add, ContMDiffSection.curryLeft_cast_alternating,
-    ContMDiffSection.curryLeft_wedge_apply, A.curryLeft_extDeriv_succ,
-    ContMDiffSection.wedge_sub_left, ContMDiffSection.alternating_add_apply,
-    ContMDiffSection.alternating_sub_apply, ContMDiffSection.alternating_smul_apply,
-    ContMDiffSection.cast_alternating_apply, smul_eq_mul, Function.comp_def, Fin.cast_cast,
-    Fin.cast_eq_self, A.curryLeft_wedge_extDeriv_succ_apply]
-  exact extDeriv_wedge_sign_cancel k _ _ _ _ _ _
+      LinearEquiv.cast (R := C^∞⟮I, M; ℝ⟯) (M := fun q : ℕ ↦ Ω[q]) (Nat.succ_add (k + 1) (l + 1))
+          ((A.extDeriv (k + 1) φ).wedge ψ) +
+        (-1 : ℝ) ^ (k + 1) • φ.wedge (A.extDeriv (l + 1) ψ) := by
+  refine ContMDiffSection.eq_of_interior_eq fun a ↦ ?_
+  have hC : ((A.extDeriv ((k + 1) + (l + 1))) (φ.wedge ψ)).interior a =
+      A.lieDeriv ((k + 1) + (l + 1)) a (φ.wedge ψ) -
+        A.extDeriv ((k + 1) + l) ((φ.wedge ψ).interior a) :=
+    A.interior_extDeriv_succ (k := (k + 1) + l) (φ.wedge ψ) a
+  have hIH₁ : A.extDeriv (k + l + 1) ((φ.interior a).wedge ψ) = _ := ih₁ (φ.interior a)
+  rw [hC, A.lieDeriv_wedge (k := k + 1) (l := l + 1),
+    ContMDiffSection.interior_wedge_succ, map_add, A.extDeriv_cast, hIH₁,
+    LinearMap.map_smul, ih₂ (ψ.interior a), interior_cast_add_smul]
+  simp only [ContMDiffSection.interior_wedge_succ, A.interior_extDeriv_succ,
+    ContMDiffSection.wedge_sub_left, ContMDiffSection.wedge_sub_right, map_add, map_sub,
+    LinearEquiv.cast_cast, LinearEquiv.cast_refl, LinearEquiv.refl_apply,
+    smul_add, smul_sub, smul_smul, ← mul_pow, neg_mul, one_mul, neg_neg, one_pow, one_smul]
+  rw [LinearMapClass.map_smul_of_tower, LinearMapClass.map_smul_of_tower]
+  simp only [pow_succ, mul_neg_one, neg_neg]
+  module
 
-/-- **Graded Leibniz rule** for the Chevalley–Eilenberg differential and `ContMDiffSection.wedge`:
-`d_A (φ ∧ ψ) = d_A φ ∧ ψ + (-1)^k • φ ∧ d_A ψ`, with `d_A φ ∧ ψ` transported across
-`k + 1 + l = k + l + 1`. -/
-theorem extDeriv_wedge {k l : ℕ} (φ : A.Cochain k) (ψ : A.Cochain l) :
+/-- **Graded derivation law** for the algebroid exterior derivative on the fibrewise wedge product:
+`d_A (φ ∧ ψ) = LinearEquiv.cast ... (Nat.succ_add k l) (d_A φ ∧ ψ) + (-1)^k • (φ ∧ d_A ψ)`. -/
+theorem extDeriv_wedge {k l : ℕ} (φ : Ω[k]) (ψ : Ω[l]) :
     A.extDeriv (k + l) (φ.wedge ψ) =
-      LinearEquiv.cast (R := ℝ) (M := A.Cochain)
-        (Nat.succ_add k l) ((A.extDeriv k φ).wedge ψ) +
-      (-1 : ℝ) ^ k • φ.wedge (A.extDeriv l ψ) := by
-  -- Strong induction on the total degree `k + l`, using the `k = 0` and `l = 0` base cases and
-  -- separating the `succ`/`succ` case by interior products in `extDeriv_wedge_succ_succ`.
-  obtain ⟨n, hn⟩ : ∃ n, k + l = n := ⟨k + l, rfl⟩
-  induction n using Nat.strong_induction_on generalizing k l with
-  | _ n ih =>
-    cases k with
-    | zero => simpa using A.extDeriv_wedge_zero_left φ ψ
-    | succ k =>
-      cases l with
-      | zero => rw [A.cast_cochain_self]; exact A.extDeriv_wedge_zero_right φ ψ
-      | succ l =>
-        exact A.extDeriv_wedge_succ_succ φ ψ
-          (fun a ↦ ih (k + (l + 1)) (by omega) (φ.curryLeft a) ψ rfl)
-          (fun a ↦ ih (k + 1 + l) (by omega) φ (ψ.curryLeft a) rfl)
+      LinearEquiv.cast (R := C^∞⟮I, M; ℝ⟯) (M := fun q : ℕ ↦ Ω[q]) (Nat.succ_add k l)
+          ((A.extDeriv k φ).wedge ψ) +
+        (-1 : ℝ) ^ k • φ.wedge (A.extDeriv l ψ) := by
+  -- Induct on `k + l`, reducing via Cartan's magic formula `ι_a d_A + d_A ι_a = L_a`.
+  suffices h : ∀ n : ℕ, ∀ {k l : ℕ}, k + l = n →
+      ∀ (φ : Ω[k]) (ψ : Ω[l]),
+        A.extDeriv (k + l) (φ.wedge ψ) =
+          LinearEquiv.cast (R := C^∞⟮I, M; ℝ⟯) (M := fun q : ℕ ↦ Ω[q]) (Nat.succ_add k l)
+              ((A.extDeriv k φ).wedge ψ) +
+            (-1 : ℝ) ^ k • φ.wedge (A.extDeriv l ψ) from h (k + l) rfl φ ψ
+  intro n; induction n using Nat.strongRecOn with
+  | ind n ih =>
+    rintro k l rfl φ ψ
+    rcases k with _ | k <;> rcases l with _ | l
+    · exact A.extDeriv_wedge_zero_zero φ ψ
+    · exact A.extDeriv_wedge_zero_succ φ ψ fun ψ' ↦ ih (0 + l) (by omega) rfl φ ψ'
+    · exact A.extDeriv_wedge_succ_zero φ ψ fun φ' ↦ ih (k + 0) (by omega) rfl φ' ψ
+    · exact A.extDeriv_wedge_succ_succ φ ψ
+        (fun φ' ↦ ih (k + (l + 1)) (by omega) rfl φ' ψ)
+        (fun ψ' ↦ ih ((k + 1) + l) (by omega) rfl φ ψ')
 
-/-- Pointwise evaluation form of the graded Leibniz rule `extDeriv_wedge`. -/
-theorem extDeriv_wedge_apply {k l : ℕ} (φ : A.Cochain k) (ψ : A.Cochain l)
-    (x : M) (v : Fin (k + l + 1) → V x) :
+/-- Pointwise **graded derivation law** for the algebroid exterior derivative on the fibrewise
+wedge product: `d_A (φ ∧ ψ) = d_A φ ∧ ψ + (-1)^k φ ∧ d_A ψ` up to
+`Fin.cast (Nat.succ_add k l)`. -/
+theorem extDeriv_wedge_apply {k l : ℕ} (φ : Ω[k]) (ψ : Ω[l]) (x : M)
+    (v : Fin (k + l + 1) → V x) :
     A.extDeriv (k + l) (φ.wedge ψ) x v =
       (A.extDeriv k φ).wedge ψ x (v ∘ Fin.cast (Nat.succ_add k l)) +
-        (-1 : ℝ) ^ k • φ.wedge (A.extDeriv l ψ) x v := by
-  simpa only [ContMDiffSection.alternating_add_apply, ContMDiffSection.cast_alternating_apply,
-    ContMDiffSection.alternating_smul_apply] using
-    DFunLike.congr_fun (congrArg (· x) (A.extDeriv_wedge φ ψ)) v
+        (-1 : ℝ) ^ k • (φ.wedge (A.extDeriv l ψ)) x v := by
+  have h := congr($(A.extDeriv_wedge φ ψ) x v)
+  rw [ContMDiffSection.add_cast_smul_apply] at h
+  exact h
+
+/-- Leibniz rule for `A.extDeriv` under scalar multiplication by a smooth function `f`:
+`d_A (f • φ) = f • d_A φ + LinearEquiv.cast ... (Nat.add_comm 1 k) (d_A f ∧ φ)`. -/
+theorem extDeriv_smul {k : ℕ} (f : C^∞⟮I, M; ℝ⟯) (φ : Ω[k]) :
+    A.extDeriv k (f • φ) =
+      f • A.extDeriv k φ +
+        LinearEquiv.cast (R := C^∞⟮I, M; ℝ⟯) (M := fun q : ℕ ↦ Ω[q]) (Nat.add_comm 1 k)
+          ((A.extDeriv 0 (ContMDiffSection.constOfIsEmptyEquiv I F ∞ V (Fin 0) f)).wedge φ) := by
+  let f₀ := ContMDiffSection.constOfIsEmptyEquiv I F ∞ V (Fin 0) f
+  have hfφ : φ.wedge f₀ = f • φ := by simp [f₀]
+  have hdfφ : (A.extDeriv k φ).wedge f₀ = f • A.extDeriv k φ := by simp [f₀]
+  have h := A.extDeriv_wedge (k := k) (l := 0) φ f₀
+  -- `k + 0` is definitionally `k`, so normalizing `Nat.add_zero` turns `Nat.succ_add k 0`
+  -- into `k + 1 = k + 1` and lets `cast_eq` cancel the degree transport on `extDeriv k φ ∧ f₀`.
+  dsimp only [Nat.add_zero] at h
+  rw [hfφ, LinearEquiv.cast_apply, cast_eq, hdfφ,
+    ContMDiffSection.wedge_comm φ (A.extDeriv 0 f₀), Nat.mul_one, smul_smul, ← pow_add,
+    ← two_mul, (even_two_mul k).neg_one_pow, one_smul] at h
+  exact h
+
+/-- Pointwise Leibniz rule for `A.extDeriv` under scalar multiplication by a smooth function `f`:
+`d_A (f • φ) = f • d_A φ + d_A f ∧ φ` up to `Fin.cast (Nat.add_comm 1 k)`. -/
+theorem extDeriv_smul_apply {k : ℕ} (f : C^∞⟮I, M; ℝ⟯) (φ : Ω[k]) (x : M)
+    (v : Fin (k + 1) → V x) :
+    A.extDeriv k (f • φ) x v =
+      f x • A.extDeriv k φ x v +
+        (A.extDeriv 0 (ContMDiffSection.constOfIsEmptyEquiv I F ∞ V (Fin 0) f)).wedge φ x
+          (v ∘ Fin.cast (Nat.add_comm 1 k)) := by
+  simpa [-LinearEquiv.cast_apply, ContMDiffSection.cast_apply] using
+    congr($(A.extDeriv_smul f φ) x v)
+
+/-! ### Comparison with general Lie–Rinehart operators -/
+
+/-- `cochainEquiv` intertwines `A.lieDeriv` with the general Lie–Rinehart Lie derivative
+`TauCeti.LieRinehartAlgebra.lieDeriv` on `A.Sections`. -/
+theorem cochainEquiv_lieDeriv (k : ℕ) (a : Cₛ^∞⟮I; F, V⟯) (φ : Ω[k]) :
+    A.cochainEquiv k (A.lieDeriv k a φ) =
+      TauCeti.LieRinehartAlgebra.lieDeriv ℝ C^∞⟮I, M; ℝ⟯ A.Sections
+        (A.sectionsEquiv.symm a) (A.cochainEquiv k φ) :=
+  AlternatingMap.restrictScalars_injective ℝ <| by simp
+
+/-- `cochainEquiv` intertwines `A.extDeriv` with the general Lie–Rinehart Chevalley–Eilenberg
+differential `TauCeti.LieRinehartAlgebra.extDeriv` on `A.Sections`. -/
+theorem cochainEquiv_extDeriv (k : ℕ) (φ : Ω[k]) :
+    A.cochainEquiv (k + 1) (A.extDeriv k φ) =
+      TauCeti.LieRinehartAlgebra.extDeriv ℝ C^∞⟮I, M; ℝ⟯ A.Sections k (A.cochainEquiv k φ) :=
+  AlternatingMap.restrictScalars_injective ℝ <| by simp
 
 /-! ### Locality and restriction to open subsets -/
 
 /-- The Chevalley–Eilenberg differential is local: if two cochains agree on a neighbourhood of
 `x`, then their differentials agree at `x`. -/
-theorem extDeriv_apply_eq_of_eventuallyEq {k : ℕ} {φ₁ φ₂ : A.Cochain k} {x : M}
+theorem extDeriv_apply_eq_of_eventuallyEq {k : ℕ} {φ₁ φ₂ : Ω[k]} {x : M}
     (h : ∀ᶠ y in 𝓝 x, φ₁ y = φ₂ y) : A.extDeriv k φ₁ x = A.extDeriv k φ₂ x := by
   have hsub : A.extDeriv k φ₁ x - A.extDeriv k φ₂ x = A.extDeriv k (φ₁ - φ₂) x := by
     ext v
-    rw [ContinuousAlternatingMap.sub_apply, map_sub, ContMDiffSection.alternating_sub_apply]
+    rw [ContinuousAlternatingMap.sub_apply, map_sub]
+    rfl
   rw [← sub_eq_zero, hsub]
   ext v
   simp only [ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
-  obtain ⟨s, hs⟩ := ContMDiffSection.exists_fun_apply_eq (I := I) (F := F) (V := V) ∞ x v
-  rw [← hs, ← ContMDiffSection.evalSection_apply]
   obtain ⟨ρ, -, hρ⟩ := (SmoothBumpFunction.nhds_basis_support (I := I) h).mem_iff.1 h
   let f : C^∞⟮I, M; ℝ⟯ := ⟨ρ, ρ.contMDiff⟩
   have hzero : f • (φ₁ - φ₂) = 0 := by
@@ -612,27 +806,28 @@ theorem extDeriv_apply_eq_of_eventuallyEq {k : ℕ} {φ₁ φ₂ : A.Cochain k} 
     by_cases hy : ρ y = 0
     · simp [f, hy]
     · simp [sub_eq_zero.2 (hρ hy)]
-  have hx := congrArg (ContMDiffMap.evalAlgHom x : C^∞⟮I, M; ℝ⟯ →ₐ[ℝ] ℝ)
-    (A.evalSection_extDeriv_smul f (φ₁ - φ₂) s)
-  rw [hzero, map_zero, ContMDiffSection.evalSection_zero, map_zero, map_add, map_mul, map_sum]
-    at hx
-  have hsum : ∑ i : Fin (k + 1), (ContMDiffMap.evalAlgHom x : C^∞⟮I, M; ℝ⟯ →ₐ[ℝ] ℝ)
-      ((-1 : ℤ) ^ (i : ℕ) • (A.anchorDeriv (s i) f * (φ₁ - φ₂).evalSection (i.removeNth s))) =
-      0 := by
-    refine Finset.sum_eq_zero fun i _ ↦ ?_
-    rw [map_zsmul, map_mul, ContMDiffMap.evalAlgHom_apply, ContMDiffMap.evalAlgHom_apply,
-      ContMDiffSection.evalSection_apply, ContMDiffSection.alternating_sub_apply, h.self_of_nhds,
-      sub_self, mul_zero, smul_zero]
-  have hfx : (ContMDiffMap.evalAlgHom x : C^∞⟮I, M; ℝ⟯ →ₐ[ℝ] ℝ) f = 1 := by
-    rw [ContMDiffMap.evalAlgHom_apply]
-    exact ρ.eq_one
-  rw [hsum, add_zero, hfx, one_mul, ContMDiffMap.evalAlgHom_apply] at hx
+  have hx := A.extDeriv_smul_apply f (φ₁ - φ₂) x v
+  rw [hzero, map_zero, ContMDiffSection.coe_zero, Pi.zero_apply,
+    ContinuousAlternatingMap.coe_zero, Pi.zero_apply] at hx
+  have hfx : f x = 1 := ρ.eq_one
+  have hdiff0 : (φ₁ - φ₂) x = 0 := by
+    ext w
+    simp [h.self_of_nhds]
+  have hwedge : (A.extDeriv 0 (ContMDiffSection.constOfIsEmptyEquiv I F ∞ V (Fin 0) f)).wedge
+      (φ₁ - φ₂) x (v ∘ Fin.cast (Nat.add_comm 1 k)) = 0 := by
+    rw [ContMDiffSection.wedge_apply, hdiff0, ContinuousAlternatingMap.pairedWedge_zero_right,
+      ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
+  rw [hfx, one_smul, hwedge, add_zero] at hx
   exact hx.symm
 
-/-- Restriction of a `k`-cochain of `A` to an open subset `U : Opens M`, as an `ℝ`-linear map into
-cochains of `A.restrict U`. -/
+omit A in
+/-- Restriction of a smooth alternating `k`-form section to an open subset
+`U : TopologicalSpace.Opens M`, as an `ℝ`-linear map. -/
 def restrictCochain (U : TopologicalSpace.Opens M) (k : ℕ) :
-    A.Cochain k →ₗ[ℝ] (A.restrict U).Cochain k where
+    Ω[k] →ₗ[ℝ]
+      Cₛ^∞⟮I; F [⋀^Fin k]→L[ℝ] ℝ,
+        fun x : U ↦ ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V) x [⋀^Fin k]→L[ℝ] ℝ⟯
+    where
   toFun φ :=
     { toFun := fun x ↦ φ (x : M)
       contMDiff_toFun := fun x₀ ↦ by
@@ -666,8 +861,11 @@ def restrictCochain (U : TopologicalSpace.Opens M) (k : ℕ) :
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
-@[simp] theorem restrictCochain_apply (U : TopologicalSpace.Opens M) (k : ℕ) (φ : A.Cochain k)
-    (x : U) : A.restrictCochain U k φ x = φ (x : M) := (rfl)
+omit [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M] [FiniteDimensional ℝ F]
+  [ContMDiffVectorBundle ∞ F V I] A in
+@[simp]
+theorem restrictCochain_apply (U : TopologicalSpace.Opens M) (k : ℕ) (φ : Ω[k]) (x : U) :
+    restrictCochain (I := I) (F := F) (V := V) U k φ x = φ (x : M) := (rfl)
 
 section
 
@@ -679,33 +877,41 @@ local instance (U : TopologicalSpace.Opens M) :
 
 /-- Restricting cochains to an open subset `U` commutes with the Chevalley–Eilenberg differential
 `extDeriv`. -/
-theorem restrictCochain_extDeriv (U : TopologicalSpace.Opens M) (k : ℕ) (φ : A.Cochain k) :
-    A.restrictCochain U (k + 1) (A.extDeriv k φ) =
-      (A.restrict U).extDeriv k (A.restrictCochain U k φ) := by
+theorem restrictCochain_extDeriv (U : TopologicalSpace.Opens M) (k : ℕ) (φ : Ω[k]) :
+    restrictCochain (I := I) (F := F) (V := V) U (k + 1) (A.extDeriv k φ) =
+      (A.restrict U).extDeriv k (restrictCochain (I := I) (F := F) (V := V) U k φ) := by
   ext x v
   obtain ⟨s, hs⟩ := ContMDiffSection.exists_fun_apply_eq (I := I) (F := F)
     (V := ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V)) ∞ x v
-  choose t ht using fun i ↦ ContMDiffSection.exists_eventually_eq_of_opens (s i) x
+  have hex (i : Fin (k + 1)) : ∃ t : Cₛ^∞⟮I; F, V⟯, ∀ᶠ y : U in 𝓝 x, t y = s i y := by
+    obtain ⟨t, -, -, ht⟩ :=
+      ContMDiffSection.exists_eventuallyEq_isCompact_tsupport_subset_of_opens (s i)
+        (isCompact_singleton (x := x))
+    exact ⟨t, by simpa only [nhdsSet_singleton] using ht⟩
+  choose t ht using hex
   have htx (i : Fin (k + 1)) : t i (x : M) = v i := (ht i).self_of_nhds.trans (congrFun hs i)
   have ht_eq : (t · (x : M)) = v := funext htx
   have hs_eq : (s · x) = v := hs
-  have hlhs : A.restrictCochain U (k + 1) (A.extDeriv k φ) x v =
-      (A.extDeriv k φ).evalSection t (x : M) := by
-    rw [ContMDiffSection.evalSection_apply, ht_eq]
+  have hlhs : restrictCochain (I := I) (F := F) (V := V) U (k + 1) (A.extDeriv k φ) x v =
+      (A.extDeriv k φ).evalAlternating t (x : M) := by
+    rw [ContMDiffSection.evalAlternating_apply, ht_eq]
     rfl
-  have hrhs : (A.restrict U).extDeriv k (A.restrictCochain U k φ) x v =
-      ((A.restrict U).extDeriv k (A.restrictCochain U k φ)).evalSection s x := by
-    rw [ContMDiffSection.evalSection_apply, hs_eq]
+  have hrhs : (A.restrict U).extDeriv k (restrictCochain (I := I) (F := F) (V := V) U k φ) x v =
+      ((A.restrict U).extDeriv k (restrictCochain (I := I) (F := F) (V := V) U k φ)).evalAlternating
+        s x := by
+    rw [ContMDiffSection.evalAlternating_apply, hs_eq]
   rw [hlhs, hrhs]
   cases k with
   | zero =>
-    rw [A.evalSection_extDeriv_zero, (A.restrict U).evalSection_extDeriv_zero,
+    rw [A.evalAlternating_extDeriv_zero, (A.restrict U).evalAlternating_extDeriv_zero,
       anchorDeriv_apply, anchorDeriv_apply]
-    have hfn : ⇑((A.restrict U).cochainZeroEquiv (A.restrictCochain U 0 φ)) =
+    have hfn : ⇑((restrictCochain (I := I) (F := F) (V := V) U 0 φ).evalAlternating ![]) =
         (fun z : M ↦ φ z 0) ∘ (Subtype.val : U → M) :=
-      funext fun y ↦ (A.restrict U).cochainZeroEquiv_apply _ y
-    have hfn0 : ⇑(A.cochainZeroEquiv φ) = fun z : M ↦ φ z 0 :=
-      funext fun y ↦ A.cochainZeroEquiv_apply φ y
+      funext fun y ↦ (ContMDiffSection.evalAlternating_apply _ _ y).trans
+        (congrArg (φ (y : M)) (Subsingleton.elim _ _))
+    have hfn0 : ⇑(φ.evalAlternating ![]) = fun z : M ↦ φ z 0 :=
+      funext fun y ↦ (ContMDiffSection.evalAlternating_apply _ _ y).trans
+        (congrArg (φ y) (Subsingleton.elim _ _))
     have hanc : (A.restrict U).anchor x (s 0 x) = A.anchor (x : M) (t 0 (x : M)) :=
       (A.restrict_anchor_apply U x (s 0 x)).trans <|
         (Manifold.tangentSpaceOpenEquiv_symm_apply x _).trans <|
@@ -716,7 +922,7 @@ theorem restrictCochain_extDeriv (U : TopologicalSpace.Opens M) (k : ℕ) (φ : 
         (mvfderiv_apply_eq_mfderiv_apply (I := I)
           ((fun z : M ↦ φ z 0) ∘ (Subtype.val : U → M)) x _).symm))
   | succ m =>
-    rw [A.evalSection_extDeriv_succ, (A.restrict U).evalSection_extDeriv_succ,
+    rw [A.evalAlternating_extDeriv_succ, (A.restrict U).evalAlternating_extDeriv_succ,
       ← ContMDiffMap.evalAlgHom_apply ℝ (x : M), ← ContMDiffMap.evalAlgHom_apply ℝ x,
       map_add, map_add]
     congr 1
@@ -725,10 +931,12 @@ theorem restrictCochain_extDeriv (U : TopologicalSpace.Opens M) (k : ℕ) (φ : 
       rw [map_zsmul, map_zsmul]
       congr 1
       simp only [ContMDiffMap.evalAlgHom_apply, anchorDeriv_apply]
-      have hev : ⇑((A.restrictCochain U (m + 1) φ).evalSection (i.removeNth s)) =ᶠ[𝓝 x]
-          ⇑(φ.evalSection (i.removeNth t)) ∘ (Subtype.val : U → M) := by
+      have hev : ⇑((restrictCochain (I := I) (F := F) (V := V) U (m + 1) φ).evalAlternating
+          (i.removeNth s)) =ᶠ[𝓝 x]
+          ⇑(φ.evalAlternating (i.removeNth t)) ∘ (Subtype.val : U → M) := by
         filter_upwards [Filter.eventually_all.2 ht] with y hy
-        simp only [ContMDiffSection.evalSection_apply, restrictCochain_apply, Function.comp_apply]
+        simp only [ContMDiffSection.evalAlternating_apply, restrictCochain_apply,
+          Function.comp_apply]
         refine congrArg (φ (y : M)) (funext fun j ↦ ?_)
         exact (hy (i.succAbove j)).symm
       have hanc : (A.restrict U).anchor x (s i x) = A.anchor (x : M) (t i (x : M)) :=
@@ -737,18 +945,18 @@ theorem restrictCochain_extDeriv (U : TopologicalSpace.Opens M) (k : ℕ) (φ : 
             congrArg (A.anchor (x : M)) (ht i).self_of_nhds.symm
       rw [hev.mvfderiv_eq, hanc]
       exact ((mvfderiv_apply_eq_mfderiv_apply (I := I)
-          (⇑(φ.evalSection (i.removeNth t))) (x : M) _).trans
+          (⇑(φ.evalAlternating (i.removeNth t))) (x : M) _).trans
         ((Manifold.mfderiv_comp_subtype_val_apply
-          (f := ⇑(φ.evalSection (i.removeNth t))) (x := x) _).symm.trans
+          (f := ⇑(φ.evalAlternating (i.removeNth t))) (x := x) _).symm.trans
           (mvfderiv_apply_eq_mfderiv_apply (I := I)
-            (⇑(φ.evalSection (i.removeNth t)) ∘ (Subtype.val : U → M)) x _).symm))
+            (⇑(φ.evalAlternating (i.removeNth t)) ∘ (Subtype.val : U → M)) x _).symm))
     · rw [map_sum, map_sum]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [map_sum, map_sum]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       rw [map_zsmul, map_zsmul]
       congr 1
-      simp only [ContMDiffMap.evalAlgHom_apply, ContMDiffSection.evalSection_apply,
+      simp only [ContMDiffMap.evalAlgHom_apply, ContMDiffSection.evalAlternating_apply,
         restrictCochain_apply]
       refine congrArg (φ (x : M)) (funext fun r ↦ ?_)
       cases r using Fin.cases with
@@ -760,387 +968,6 @@ theorem restrictCochain_extDeriv (U : TopologicalSpace.Opens M) (k : ℕ) (φ : 
 
 end
 
-end Complex
-
-end Basic
-
-/-! ### Comparison with the de Rham complex on the tangent Lie algebroid -/
-
-section Tangent
-
-variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
-  [ChartedSpace H M] [IsManifold I ∞ M]
-
-private theorem evalSection_removeNth_coeFn {m : ℕ} (φ : (tangent I M).Cochain (m + 1))
-    (s : Fin (m + 2) → Cₛ^∞⟮I; E, TangentSpace I⟯) (i : Fin (m + 2)) :
-    ⇑(φ.evalSection (i.removeNth s)) = fun y ↦ φ y (i.removeNth (s · y)) :=
-  funext fun y ↦ by
-    rw [ContMDiffSection.evalSection_apply]
-    exact congrArg (φ y)
-      (Fin.removeNth_comp (fun z : Cₛ^∞⟮I; E, TangentSpace I⟯ ↦ z y) i s).symm
-
-section T2
-
-variable [T2Space M]
-
-private theorem tangent_extDeriv_succ_evalSection_apply (m : ℕ)
-    (φ : (tangent I M).Cochain (m + 1)) (s : Fin (m + 2) → Cₛ^∞⟮I; E, TangentSpace I⟯) (x : M) :
-    ((tangent I M).extDeriv (m + 1) φ).evalSection s x =
-      (∑ i : Fin (m + 2), (-1 : ℤ) ^ i.val •
-          mvfderiv I (fun y ↦ φ y (i.removeNth (s · y))) x (s i x)) -
-        ∑ i : Fin (m + 1), ∑ j ≥ i, (-1 : ℤ) ^ (i + j : ℕ) •
-          φ x (Matrix.vecCons (mlieBracket I (s i.castSucc) (s j.succ) x)
-            (j.removeNth (i.castSucc.removeNth (s · x)))) := by
-  rw [(tangent I M).evalSection_extDeriv_succ, ← ContMDiffMap.evalAlgHom_apply ℝ x,
-    map_add, sub_eq_add_neg]
-  congr 1
-  · rw [map_sum]
-    simp_rw [map_zsmul, ContMDiffMap.evalAlgHom_apply]
-    refine Finset.sum_congr rfl fun i _ ↦ congrArg ((-1 : ℤ) ^ i.val • ·) ?_
-    rw [anchorDeriv_apply, tangent_anchor_apply, evalSection_removeNth_coeFn]
-  · rw [map_sum, ← Finset.sum_neg_distrib]
-    simp_rw [map_sum, map_zsmul, ← Finset.sum_neg_distrib, ContMDiffMap.evalAlgHom_apply,
-      ContMDiffSection.evalSection_apply]
-    refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [pow_succ, mul_neg, mul_one, neg_zsmul]
-    refine congrArg (- ·) (congrArg (_ • ·) (congrArg (φ x) ?_))
-    dsimp only [Matrix.vecCons]
-    rw [← Function.comp_def (fun z : Cₛ^∞⟮I; E, TangentSpace I⟯ ↦ z x), Fin.comp_cons,
-      tangent_bracket_apply, Function.comp_def,
-      ← Fin.removeNth_comp (fun z : Cₛ^∞⟮I; E, TangentSpace I⟯ ↦ z x) j,
-      ← Fin.removeNth_comp (fun z : Cₛ^∞⟮I; E, TangentSpace I⟯ ↦ z x) i.castSucc s]
-
-/-- On the tangent Lie algebroid `LieAlgebroid.tangent I M`, the Chevalley–Eilenberg differential
-agrees pointwise with the manifold exterior derivative `mextDeriv`. -/
-theorem tangent_extDeriv_apply (k : ℕ) (φ : (tangent I M).Cochain k) (x : M) :
-    (tangent I M).extDeriv k φ x = mextDeriv (fun y ↦ φ y) x := by
-  ext w
-  obtain ⟨s, hw⟩ := ContMDiffSection.exists_fun_apply_eq (I := I) (F := E)
-    (V := (TangentSpace I : M → Type _)) ∞ x w
-  rw [← hw, ← ContMDiffSection.evalSection_apply]
-  cases k with
-  | zero =>
-    rw [(tangent I M).evalSection_extDeriv_zero, anchorDeriv_apply, tangent_anchor_apply]
-    conv_rhs => rw [RoughForm.eq_ofFunction (I := I) (fun y ↦ φ y), mextDeriv_ofFunction]
-    rw [ContinuousAlternatingMap.ofSubsingleton_apply_apply,
-      show ⇑((tangent I M).cochainZeroEquiv φ) = fun y ↦ φ y 0 from
-        funext ((tangent I M).cochainZeroEquiv_apply φ)]
-  | succ m =>
-    have hφ : MDifferentiableAt I (I.prod 𝓘(ℝ, E [⋀^Fin (m + 1)]→L[ℝ] ℝ))
-        (fun y ↦ TotalSpace.mk' (E [⋀^Fin (m + 1)]→L[ℝ] ℝ) y (φ y)) x :=
-      (φ.contMDiff x).mdifferentiableAt (by simp)
-    have hs_diff : ∀ i, MDifferentiableAt I I.tangent (fun y ↦ (s i y : TangentBundle I M)) x :=
-      fun i ↦ ((s i).contMDiff x).mdifferentiableAt (by simp)
-    rw [tangent_extDeriv_succ_evalSection_apply, mextDeriv_apply_vectorField hφ hs_diff]
-
-/-- `SmoothForm.contMDiffSectionEquiv.symm` intertwines the Chevalley–Eilenberg differential of
-`LieAlgebroid.tangent I M` with the bundled de Rham exterior derivative `mextDerivₗ`. -/
-@[simp] theorem contMDiffSectionEquiv_symm_tangent_extDeriv (k : ℕ)
-    (φ : (tangent I M).Cochain k) :
-    SmoothForm.contMDiffSectionEquiv.symm ((tangent I M).extDeriv k φ) =
-      mextDerivₗ I k (SmoothForm.contMDiffSectionEquiv.symm φ) := by
-  refine SmoothForm.toContMDiffSection_injective ?_
-  ext x w
-  have hη : (SmoothForm.contMDiffSectionEquiv.symm φ).val = fun y ↦ φ y :=
-    funext (SmoothForm.contMDiffSectionEquiv_symm_apply φ)
-  simp only [SmoothForm.toContMDiffSection_apply, SmoothForm.contMDiffSectionEquiv_symm_apply,
-    mextDerivₗ_apply, hη]
-  exact DFunLike.congr_fun (tangent_extDeriv_apply k φ x) w
-
-variable (I M) in
-/-- `SmoothForm.contMDiffSectionEquiv.symm` assembles into an isomorphism of cochain complexes
-identifying `(tangent I M).cochainComplex` with `TauCeti.deRhamComplex I M`. -/
-def tangentCochainComplexIso :
-    (tangent I M).cochainComplex ≅ deRhamComplex I M :=
-  HomologicalComplex.Hom.isoOfComponents
-    (fun k ↦ (tangent I M).cochainComplexXIso k ≪≫
-      (SmoothForm.contMDiffSectionEquiv (I := I) (M := M) (k := k)).symm.toModuleIso ≪≫
-      (deRhamComplexXIso I (M := M) k).symm) <| by
-    rintro k _ rfl
-    have hcomm :
-        (SmoothForm.contMDiffSectionEquiv (I := I) (M := M) (k := k)).symm.toModuleIso.hom ≫
-            ModuleCat.ofHom (mextDerivₗ I (F := ℝ) k) =
-          ModuleCat.ofHom ((tangent I M).extDeriv k) ≫
-            (SmoothForm.contMDiffSectionEquiv (I := I) (M := M)
-              (k := k + 1)).symm.toModuleIso.hom := by
-      ext φ : 2
-      exact (contMDiffSectionEquiv_symm_tangent_extDeriv k φ).symm
-    rw [(Iso.eq_comp_inv _).mpr (deRhamComplex_d I (M := M) k),
-      (Iso.eq_comp_inv _).mpr ((tangent I M).cochainComplex_d k)]
-    simp only [Iso.trans_hom, Iso.symm_hom, Category.assoc, Iso.inv_hom_id_assoc,
-      reassoc_of% hcomm]
-
-/-- In each degree `k`, `(tangentCochainComplexIso I M).hom.f k` agrees with
-`SmoothForm.contMDiffSectionEquiv.symm` under the canonical object identifications
-`cochainComplexXIso` and `deRhamComplexXIso`. -/
-@[reassoc]
-theorem tangentCochainComplexIso_hom_f (k : ℕ) :
-    (tangentCochainComplexIso I M).hom.f k ≫ (deRhamComplexXIso I (M := M) k).hom =
-      ((tangent I M).cochainComplexXIso k).hom ≫
-        ModuleCat.ofHom
-          (SmoothForm.contMDiffSectionEquiv (I := I) (M := M) (k := k)).symm.toLinearMap := by
-  simp [tangentCochainComplexIso]
-
-/-- In each degree `k`, `(tangentCochainComplexIso I M).inv.f k` agrees with
-`SmoothForm.contMDiffSectionEquiv` under the canonical object identifications
-`deRhamComplexXIso` and `cochainComplexXIso`. -/
-@[reassoc]
-theorem tangentCochainComplexIso_inv_f (k : ℕ) :
-    (tangentCochainComplexIso I M).inv.f k ≫ ((tangent I M).cochainComplexXIso k).hom =
-      (deRhamComplexXIso I (M := M) k).hom ≫
-        ModuleCat.ofHom
-          (SmoothForm.contMDiffSectionEquiv (I := I) (M := M) (k := k)).toLinearMap := by
-  simp [tangentCochainComplexIso]
-
-end T2
-
-end Tangent
-
-/-! ### Comparison with the Lie algebra Chevalley–Eilenberg complex on `trivialLieAlgebra` -/
-
-section TrivialLieAlgebra
-
-variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
-  [ChartedSpace H M] [IsManifold I ∞ M]
-  {𝔤 : Type*} [LieRing 𝔤] [LieAlgebra ℝ 𝔤] [TopologicalSpace 𝔤] [IsTopologicalAddGroup 𝔤]
-  [ContinuousSMul ℝ 𝔤] [T2Space 𝔤] [FiniteDimensional ℝ 𝔤]
-
-variable (I M 𝔤) in
-/-- Evaluating a `k`-cochain of `trivialLieAlgebra I M 𝔤` at a point `x : M` produces an ordinary
-Lie algebra Chevalley–Eilenberg `k`-cochain of `𝔤` with trivial coefficients `ℝ`. -/
-def trivialLieAlgebraEvalCochain (x : M) (k : ℕ) :
-    (trivialLieAlgebra I M 𝔤).Cochain k →ₗ[ℝ]
-      (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) where
-  toFun φ := (TrivialLieModule.equiv ℝ 𝔤 ℝ).alternatingMapCongrRight.symm (φ x).toAlternatingMap
-  map_add' φ₁ φ₂ := by
-    ext v
-    simp
-  map_smul' c φ := by
-    ext v
-    simp
-
-@[simp] theorem trivialLieAlgebraEvalCochain_apply (x : M) (k : ℕ)
-    (φ : (trivialLieAlgebra I M 𝔤).Cochain k) (v : Fin k → 𝔤) :
-    TrivialLieModule.equiv ℝ 𝔤 ℝ (trivialLieAlgebraEvalCochain I M 𝔤 x k φ v) = φ x v := by
-  simp [trivialLieAlgebraEvalCochain, LinearEquiv.alternatingMapCongrRight_symm_apply_apply]
-
-variable (I M 𝔤) in
-/-- Extending an alternating `k`-form on `𝔤` as a constant section yields a smooth `k`-cochain
-of `trivialLieAlgebra I M 𝔤`. -/
-def trivialLieAlgebraConstCochain (k : ℕ) :
-    (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) →ₗ[ℝ]
-      (trivialLieAlgebra I M 𝔤).Cochain k where
-  toFun η :=
-    { toFun := fun _ ↦ AlternatingMap.toContinuousAlternatingMap
-        ((TrivialLieModule.equiv ℝ 𝔤 ℝ).alternatingMapCongrRight η)
-      contMDiff_toFun := fun x₀ ↦ by
-        rw [contMDiffAt_section_iff]
-        let c : 𝔤 [⋀^Fin k]→L[ℝ] ℝ := AlternatingMap.toContinuousAlternatingMap
-          ((TrivialLieModule.equiv ℝ 𝔤 ℝ).alternatingMapCongrRight η)
-        change ContMDiffAt I 𝓘(ℝ, (TrivialModel ℝ 𝔤) [⋀^Fin k]→L[ℝ] ℝ) ∞
-          (fun y : M ↦ (trivializationAt ((TrivialModel ℝ 𝔤) [⋀^Fin k]→L[ℝ] ℝ)
-            (fun z ↦ Bundle.Trivial M 𝔤 z [⋀^Fin k]→L[ℝ] ℝ) x₀ ⟨y, c⟩).2) x₀
-        have hconst : ∀ y : M,
-            (trivializationAt ((TrivialModel ℝ 𝔤) [⋀^Fin k]→L[ℝ] ℝ)
-              (fun z ↦ Bundle.Trivial M 𝔤 z [⋀^Fin k]→L[ℝ] ℝ) x₀ ⟨y, c⟩).2 =
-              c.compContinuousLinearMap
-                (TrivialModel.equiv ℝ 𝔤).symm.toContinuousLinearMap := by
-          intro y
-          ext v
-          rw [FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd,
-            ContinuousAlternatingMap.compContinuousLinearMap_apply,
-            ContinuousAlternatingMap.compContinuousLinearMap_apply]
-          refine congrArg c (funext fun i ↦ ?_)
-          dsimp only [Function.comp_apply]
-          simp only [TrivialModel.trivializationAt_eq]
-          rw [(TrivialModel.trivialization ℝ M 𝔤).symmL_apply (by simp),
-            TrivialModel.trivialization_symm_apply]
-          rfl
-        simp_rw [hconst]
-        exact contMDiffAt_const }
-  map_add' η₁ η₂ := by
-    ext x v
-    change (AlternatingMap.toContinuousAlternatingMap
-        ((TrivialLieModule.equiv ℝ 𝔤 ℝ).alternatingMapCongrRight (η₁ + η₂))) v =
-      (AlternatingMap.toContinuousAlternatingMap
-        ((TrivialLieModule.equiv ℝ 𝔤 ℝ).alternatingMapCongrRight η₁)) v +
-      (AlternatingMap.toContinuousAlternatingMap
-        ((TrivialLieModule.equiv ℝ 𝔤 ℝ).alternatingMapCongrRight η₂)) v
-    simp [AlternatingMap.coe_toContinuousAlternatingMap]
-  map_smul' c η := by
-    ext x v
-    change (AlternatingMap.toContinuousAlternatingMap
-        ((TrivialLieModule.equiv ℝ 𝔤 ℝ).alternatingMapCongrRight (c • η))) v =
-      c • (AlternatingMap.toContinuousAlternatingMap
-        ((TrivialLieModule.equiv ℝ 𝔤 ℝ).alternatingMapCongrRight η)) v
-    simp [AlternatingMap.coe_toContinuousAlternatingMap]
-
-@[simp] theorem trivialLieAlgebraConstCochain_apply (k : ℕ)
-    (η : 𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) (x : M) (v : Fin k → 𝔤) :
-    trivialLieAlgebraConstCochain I M 𝔤 k η x v = TrivialLieModule.equiv ℝ 𝔤 ℝ (η v) := by
-  change (AlternatingMap.toContinuousAlternatingMap
-    ((TrivialLieModule.equiv ℝ 𝔤 ℝ).alternatingMapCongrRight η)) v = _
-  rw [AlternatingMap.coe_toContinuousAlternatingMap,
-    LinearEquiv.alternatingMapCongrRight_apply_apply]
-
-@[simp] theorem trivialLieAlgebraEvalCochain_constCochain (x : M) (k : ℕ)
-    (η : 𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) :
-    trivialLieAlgebraEvalCochain I M 𝔤 x k (trivialLieAlgebraConstCochain I M 𝔤 k η) = η := by
-  ext v
-  apply (TrivialLieModule.equiv ℝ 𝔤 ℝ).injective
-  simp
-
-/-- Evaluating at `x : M` intertwines the Chevalley–Eilenberg differential of
-`trivialLieAlgebra I M 𝔤` with the ordinary Lie algebra Chevalley–Eilenberg differential
-`TauCeti.LieModule.Cohomology.d` on `𝔤`. -/
-theorem trivialLieAlgebraEvalCochain_extDeriv [FiniteDimensional ℝ E] [T2Space M] (x : M) (k : ℕ)
-    (φ : (trivialLieAlgebra I M 𝔤).Cochain k) :
-    trivialLieAlgebraEvalCochain I M 𝔤 x (k + 1) ((trivialLieAlgebra I M 𝔤).extDeriv k φ) =
-      TauCeti.LieModule.Cohomology.d ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ) k
-        (trivialLieAlgebraEvalCochain I M 𝔤 x k φ) := by
-  ext v
-  apply (TrivialLieModule.equiv ℝ 𝔤 ℝ).injective
-  rw [trivialLieAlgebraEvalCochain_apply]
-  let s : Fin (k + 1) →
-      Cₛ^∞⟮I; TrivialModel ℝ 𝔤, Bundle.Trivial M 𝔤⟯ :=
-    fun i ↦ ContMDiffSection.modelConst I M ∞ (v i)
-  have hsx : (s · x) = v := funext fun i ↦ ContMDiffSection.modelConst_apply (v i) x
-  conv_lhs => rw [← hsx, ← ContMDiffSection.evalSection_apply]
-  cases k with
-  | zero =>
-    rw [(trivialLieAlgebra I M 𝔤).evalSection_extDeriv_zero, trivialLieAlgebra_anchorDeriv,
-      LieModule.Cohomology.d_zero_apply, trivial_lie_zero, map_zero]
-    rfl
-  | succ m =>
-    rw [(trivialLieAlgebra I M 𝔤).evalSection_extDeriv_succ,
-      LieModule.Cohomology.d_succ_apply, map_add, map_sum,
-      ← ContMDiffMap.evalAlgHom_apply ℝ x, map_add, map_sum]
-    have hzero₁ : ∑ i : Fin (m + 2),
-        (ContMDiffMap.evalAlgHom x : C^∞⟮I, M; ℝ⟯ →ₐ[ℝ] ℝ)
-          ((-1 : ℤ) ^ (i : ℕ) • (trivialLieAlgebra I M 𝔤).anchorDeriv (s i)
-            (φ.evalSection (i.removeNth s))) = 0 := by
-      refine Finset.sum_eq_zero fun i _ ↦ ?_
-      rw [trivialLieAlgebra_anchorDeriv, smul_zero, map_zero]
-    have hzero₂ : ∑ i : Fin (m + 2), TrivialLieModule.equiv ℝ 𝔤 ℝ
-        ((-1 : ℤ) ^ (i : ℕ) •
-          ⁅v i, trivialLieAlgebraEvalCochain I M 𝔤 x (m + 1) φ (i.removeNth v)⁆) = 0 := by
-      refine Finset.sum_eq_zero fun i _ ↦ ?_
-      rw [trivial_lie_zero, smul_zero, map_zero]
-    rw [hzero₁, hzero₂, zero_add, zero_add, map_sum, map_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [map_sum, map_sum]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [map_zsmul, map_zsmul]
-    simp only [ContMDiffMap.evalAlgHom_apply, ContMDiffSection.evalSection_apply,
-      trivialLieAlgebraEvalCochain_apply]
-    refine congrArg ((-1 : ℤ) ^ (i + j + 1 : ℕ) • ·) (congrArg (φ x) (funext fun r ↦ ?_))
-    cases r using Fin.cases with
-    | zero =>
-      simp only [Matrix.cons_val_zero, s, trivialLieAlgebra_bracket_modelConst,
-        ContMDiffSection.modelConst_apply]
-    | succ r =>
-      simp only [Matrix.cons_val_succ, Fin.removeNth, s, ContMDiffSection.modelConst_apply]
-
-section Subsingleton
-
-variable [Subsingleton M]
-
-variable (I M 𝔤) in
-/-- Over a one-point manifold `M`, `k`-cochains of `trivialLieAlgebra I M 𝔤` are `ℝ`-linearly
-equivalent to ordinary Lie algebra Chevalley–Eilenberg `k`-cochains of `𝔤`. -/
-def trivialLieAlgebraEvalCochainEquiv (x : M) (k : ℕ) :
-    (trivialLieAlgebra I M 𝔤).Cochain k ≃ₗ[ℝ]
-      (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) where
-  toLinearMap := trivialLieAlgebraEvalCochain I M 𝔤 x k
-  invFun := trivialLieAlgebraConstCochain I M 𝔤 k
-  left_inv φ := by
-    ext y v
-    obtain rfl : y = x := Subsingleton.elim y x
-    simp
-  right_inv η := trivialLieAlgebraEvalCochain_constCochain x k η
-
-@[simp] theorem trivialLieAlgebraEvalCochainEquiv_apply (x : M) (k : ℕ)
-    (φ : (trivialLieAlgebra I M 𝔤).Cochain k) :
-    trivialLieAlgebraEvalCochainEquiv I M 𝔤 x k φ =
-      trivialLieAlgebraEvalCochain I M 𝔤 x k φ := (rfl)
-
-@[simp] theorem trivialLieAlgebraEvalCochainEquiv_symm_apply (x : M) (k : ℕ)
-    (η : 𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) :
-    (trivialLieAlgebraEvalCochainEquiv I M 𝔤 x k).symm η =
-      trivialLieAlgebraConstCochain I M 𝔤 k η := (rfl)
-
-end Subsingleton
-
-end TrivialLieAlgebra
-
-section TrivialLieAlgebraIso
-
-variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type u} [TopologicalSpace M]
-  [ChartedSpace H M] [IsManifold I ∞ M] [Subsingleton M]
-  {𝔤 : Type u} [LieRing 𝔤] [LieAlgebra ℝ 𝔤] [TopologicalSpace 𝔤] [IsTopologicalAddGroup 𝔤]
-  [ContinuousSMul ℝ 𝔤] [T2Space 𝔤] [FiniteDimensional ℝ 𝔤]
-
-variable (I M 𝔤) in
-/-- Over a one-point manifold `M` in the same universe as `𝔤`, `trivialLieAlgebraEvalCochainEquiv`
-assembles into an isomorphism of cochain complexes identifying
-`(trivialLieAlgebra I M 𝔤).cochainComplex` with
-`TauCeti.LieModule.Cohomology.cochainComplex ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ)`. -/
-def trivialLieAlgebraCochainComplexIso (x : M) :
-    (trivialLieAlgebra I M 𝔤).cochainComplex ≅
-      TauCeti.LieModule.Cohomology.cochainComplex ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ) :=
-  HomologicalComplex.Hom.isoOfComponents
-    (fun k ↦ (trivialLieAlgebra I M 𝔤).cochainComplexXIso k ≪≫
-      (trivialLieAlgebraEvalCochainEquiv I M 𝔤 x k).toModuleIso ≪≫
-      eqToIso (TauCeti.LieModule.Cohomology.cochainComplex_X
-        ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ) k).symm) <| by
-    rintro k _ rfl
-    have hcomm :
-        (trivialLieAlgebraEvalCochainEquiv I M 𝔤 x k).toModuleIso.hom ≫
-            ModuleCat.ofHom (TauCeti.LieModule.Cohomology.d ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ) k) =
-          ModuleCat.ofHom ((trivialLieAlgebra I M 𝔤).extDeriv k) ≫
-            (trivialLieAlgebraEvalCochainEquiv I M 𝔤 x (k + 1)).toModuleIso.hom := by
-      ext φ : 2
-      exact (trivialLieAlgebraEvalCochain_extDeriv x k φ).symm
-    have hd :
-        (eqToIso (TauCeti.LieModule.Cohomology.cochainComplex_X
-            ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ) k).symm).hom ≫
-          (TauCeti.LieModule.Cohomology.cochainComplex ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ)).d k
-            (k + 1) =
-          ModuleCat.ofHom (TauCeti.LieModule.Cohomology.d ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ) k) ≫
-            (eqToIso (TauCeti.LieModule.Cohomology.cochainComplex_X
-              ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ) (k + 1)).symm).hom := by
-      rw [TauCeti.LieModule.Cohomology.cochainComplex_d_succ]
-      change eqToHom (rfl : ModuleCat.of ℝ _ = ModuleCat.of ℝ _) ≫ _ =
-        _ ≫ eqToHom (rfl : ModuleCat.of ℝ _ = ModuleCat.of ℝ _)
-      simp
-    rw [(Iso.eq_comp_inv _).mpr ((trivialLieAlgebra I M 𝔤).cochainComplex_d k)]
-    simp only [Iso.trans_hom, Category.assoc, Iso.inv_hom_id_assoc, hd, reassoc_of% hcomm]
-
-@[reassoc]
-theorem trivialLieAlgebraCochainComplexIso_hom_f (x : M) (k : ℕ) :
-    (trivialLieAlgebraCochainComplexIso I M 𝔤 x).hom.f k ≫
-        eqToHom (TauCeti.LieModule.Cohomology.cochainComplex_X ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ) k) =
-      ((trivialLieAlgebra I M 𝔤).cochainComplexXIso k).hom ≫
-        ModuleCat.ofHom (trivialLieAlgebraEvalCochain I M 𝔤 x k) := by
-  simp only [trivialLieAlgebraCochainComplexIso, HomologicalComplex.Hom.isoOfComponents_hom_f,
-    Iso.trans_hom, eqToIso.hom, Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id,
-    LinearEquiv.toModuleIso_hom]
-  rfl
-
-@[reassoc]
-theorem trivialLieAlgebraCochainComplexIso_inv_f (x : M) (k : ℕ) :
-    (trivialLieAlgebraCochainComplexIso I M 𝔤 x).inv.f k ≫
-        ((trivialLieAlgebra I M 𝔤).cochainComplexXIso k).hom =
-      eqToHom (TauCeti.LieModule.Cohomology.cochainComplex_X ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ) k) ≫
-        ModuleCat.ofHom (trivialLieAlgebraConstCochain I M 𝔤 k) := by
-  simp only [trivialLieAlgebraCochainComplexIso, HomologicalComplex.Hom.isoOfComponents_inv_f,
-    Iso.trans_inv, eqToIso.inv, Category.assoc, Iso.inv_hom_id, Category.comp_id,
-    LinearEquiv.toModuleIso_inv]
-  rfl
-
-end TrivialLieAlgebraIso
+end General
 
 end TauCeti.LieAlgebroid
