@@ -89,11 +89,11 @@ cohomology assignment to the zero set of `f` (`TauCeti.PositiveCohomologyAssignm
 whose integer of a holomorphic disc is the sum of the orders of vanishing of `f` along it. No
 hypothesis that `σ` is nonconstant is needed.
 
-By the product law, the assignment of the zero set of a product is the sum of those of the zero
-sets of its factors (`TauCeti.PositiveCohomologyAssignment.charge_add_zeroSet`). For
-`J`-holomorphic `f i` and positive integers `m i`, the weighted sum `∑ i, m i • A_i` of the
-assignments `A_i` of the zero sets of the `f i`, the assignment of the cycle `∑ i, m i C_i` with
-`C_i = f i⁻¹(0)`, gives a disc its zero charge for the local defining function `∏ i, f i ^ m i`
+By the product law, the sum of the assignments of the zero sets of `J`-holomorphic `f` and `g`
+gives a disc its zero charge for `f * g`
+(`TauCeti.PositiveCohomologyAssignment.charge_add_zeroSet`). For `J`-holomorphic `f i` and
+positive integers `m i`, the weighted sum `∑ i, m i • A_i` of the assignments `A_i` of the zero
+sets of the `f i` gives a disc its zero charge for `∏ i, f i ^ m i`
 (`TauCeti.PositiveCohomologyAssignment.charge_sum_smul_zeroSet`).
 
 ## Main definitions
@@ -109,6 +109,7 @@ assignments `A_i` of the zero sets of the `f i`, the assignment of the cycle `�
 * `ContinuousMap.zeroCharge_congr`: discs agreeing near the zeros of both have the same zero
   charge.
 * `ContinuousMap.zeroCharge_mul_left`: gauge invariance under nonvanishing multipliers.
+* `ContinuousMap.zeroCharge_one`: the constant function `1` has zero charge `0`.
 * `ContinuousMap.zeroCharge_mul`, `ContinuousMap.zeroCharge_pow`, `ContinuousMap.zeroCharge_prod`:
   zero charges add under products of functions.
 * `TauCeti.PositiveCohomologyAssignment.charge_add_zeroSet`,
@@ -329,6 +330,11 @@ theorem zeroCharge_eq_degree_toBasedLoop {f : C(Y, ℂ)} {σ : C(𝔻, Y)} {z₀
 
 /-! ### Products -/
 
+/-- The constant function `1` has zero charge `0` along every disc. -/
+@[simp]
+theorem zeroCharge_one (σ : C(𝔻, Y)) : zeroCharge 1 σ = 0 :=
+  zeroCharge_eq_zero_of_forall_ne_zero fun _ ↦ one_ne_zero
+
 /-- The zero charge of `σ` is the degree of the direction of `f ∘ σ` along the circle of radius
 `r < 1` about `0`, when every zero of `f ∘ σ` has norm less than `r`. -/
 private theorem zeroCharge_eq_circleDegree {f : C(Y, ℂ)} {σ : C(𝔻, Y)} {r : ℝ} (hr : 0 < r)
@@ -383,20 +389,17 @@ private theorem isCompact_preimage_preimage_pow_zero {f : C(Y, ℂ)} {σ : C(�
 charges vanish. -/
 theorem zeroCharge_pow (f : C(Y, ℂ)) (σ : C(𝔻, Y)) (n : ℕ) :
     zeroCharge (f ^ n) σ = n * zeroCharge f σ := by
-  by_cases hf : IsCompact (σ ⁻¹' (f ⁻¹' {0}))
-  · induction n with
-    | zero =>
-      simpa using zeroCharge_eq_zero_of_forall_ne_zero (f := 1) (σ := σ) fun _ ↦ one_ne_zero
-    | succ n ih =>
-      rw [pow_succ, zeroCharge_mul (isCompact_preimage_preimage_pow_zero hf n) hf, ih]
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    by_cases hf : IsCompact (σ ⁻¹' (f ⁻¹' {0}))
+    · rw [pow_succ, zeroCharge_mul (isCompact_preimage_preimage_pow_zero hf n) hf, ih]
       push_cast
       ring
-  · rcases eq_or_ne n 0 with rfl | hn
-    · simpa using zeroCharge_eq_zero_of_forall_ne_zero (f := 1) (σ := σ) fun _ ↦ one_ne_zero
-    have hfib : σ ⁻¹' ((f ^ n) ⁻¹' {0}) = σ ⁻¹' (f ⁻¹' {0}) := by
-      ext z
-      simp [hn]
-    rw [zeroCharge_of_not_isCompact hf, zeroCharge_of_not_isCompact (hfib ▸ hf), mul_zero]
+    · have hfib : σ ⁻¹' ((f ^ (n + 1)) ⁻¹' {0}) = σ ⁻¹' (f ⁻¹' {0}) := by
+        ext z
+        simp
+      rw [zeroCharge_of_not_isCompact hf, zeroCharge_of_not_isCompact (hfib ▸ hf), mul_zero]
 
 /-- The zero charge of `σ` for a finite product `∏ i ∈ s, f i` is the sum of its zero charges for
 the factors, when the zeros of each `f i ∘ σ` form a compact subset of the disc. -/
@@ -405,8 +408,7 @@ theorem zeroCharge_prod {ι : Type*} (s : Finset ι) {f : ι → C(Y, ℂ)} {σ 
     zeroCharge (∏ i ∈ s, f i) σ = ∑ i ∈ s, zeroCharge (f i) σ := by
   classical
   induction s using Finset.induction_on with
-  | empty =>
-    simpa using zeroCharge_eq_zero_of_forall_ne_zero (f := 1) (σ := σ) fun _ ↦ one_ne_zero
+  | empty => simp
   | insert i s hi ih =>
     have hs : ∀ j ∈ s, IsCompact (σ ⁻¹' (f j ⁻¹' {0})) := fun j hj ↦ hf j (by simp [hj])
     -- The zeros of the product along `σ` are those of its factors.
@@ -654,18 +656,15 @@ theorem PositiveCohomologyAssignment.charge_add_zeroSet {g : C(Y, ℂ)}
     (σ : C(𝔻, Y)) (h : IsCompact (σ ⁻¹' (f ⁻¹' {0} ∪ g ⁻¹' {0}))) :
     ((zeroSet hf).add (zeroSet hg) (isClosed_singleton.preimage f.continuous)
       (isClosed_singleton.preimage g.continuous)).charge σ h = (f * g).zeroCharge σ := by
-  have hf' := h.of_isClosed_subset ((isClosed_singleton.preimage f.continuous).preimage
-    σ.continuous) (preimage_mono subset_union_left)
-  have hg' := h.of_isClosed_subset ((isClosed_singleton.preimage g.continuous).preimage
-    σ.continuous) (preimage_mono subset_union_right)
-  rw [charge_add _ _ _ _ σ h hf' hg', charge_zeroSet, charge_zeroSet,
-    ContinuousMap.zeroCharge_mul hf' hg']
+  rw [charge_add, charge_zeroSet, charge_zeroSet, ContinuousMap.zeroCharge_mul
+    (isCompact_preimage_of_isClosed_subset h (isClosed_singleton.preimage f.continuous)
+      subset_union_left)
+    (isCompact_preimage_of_isClosed_subset h (isClosed_singleton.preimage g.continuous)
+      subset_union_right)]
 
 /-- **The zero set of a product of powers.** For finitely many `J`-holomorphic functions `f i` and
 positive integers `m i`, the sum of the multiples `m i • A_i` of the assignments `A_i` of the zero
-sets of the `f i` gives a disc its zero charge for `∏ i, f i ^ m i`. So the assignment of the cycle
-`∑ i, m i C_i`, for `C_i` the zero set of `f i`, is that of the local defining function
-`∏ i, f i ^ m i`. -/
+sets of the `f i` gives a disc its zero charge for `∏ i, f i ^ m i`. -/
 theorem PositiveCohomologyAssignment.charge_sum_smul_zeroSet {ι : Type*} [Fintype ι]
     {f : ι → C(Y, ℂ)}
     (hf : ∀ i, IsPseudoholomorphic J (AlmostComplexStructure.ofComplexModule ℂ).constSmooth (f i))
@@ -673,11 +672,10 @@ theorem PositiveCohomologyAssignment.charge_sum_smul_zeroSet {ι : Type*} [Finty
     (sum (fun i ↦ m i • zeroSet (hf i))
       fun i ↦ isClosed_singleton.preimage (f i).continuous).charge σ h =
       (∏ i, f i ^ (m i : ℕ)).zeroCharge σ := by
-  have hf' (i : ι) : IsCompact (σ ⁻¹' (f i ⁻¹' {0})) :=
-    h.of_isClosed_subset ((isClosed_singleton.preimage (f i).continuous).preimage σ.continuous)
-      (preimage_mono (subset_iUnion (fun i ↦ f i ⁻¹' {0}) i))
-  rw [charge_sum _ _ σ h hf', ContinuousMap.zeroCharge_prod _ fun i _ ↦
-    ContinuousMap.isCompact_preimage_preimage_pow_zero (hf' i) _]
+  rw [charge_sum, ContinuousMap.zeroCharge_prod _ fun i _ ↦
+    ContinuousMap.isCompact_preimage_preimage_pow_zero
+      (isCompact_preimage_of_isClosed_subset h (isClosed_singleton.preimage (f i).continuous)
+        (subset_iUnion (fun i ↦ f i ⁻¹' {0}) i)) _]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [charge_smul, charge_zeroSet, ContinuousMap.zeroCharge_pow]
 
