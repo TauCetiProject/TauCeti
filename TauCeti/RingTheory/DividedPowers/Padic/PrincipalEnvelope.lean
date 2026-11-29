@@ -8,10 +8,10 @@ module
 public import Mathlib.RingTheory.DividedPowers.Padic
 public import Mathlib.RingTheory.DividedPowers.SubDPIdeal
 public import Mathlib.RingTheory.Localization.Away.Basic
-public import TauCeti.RingTheory.DividedPowers.Induced
 import TauCeti.Algebra.Algebra.Subalgebra.Basic
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.FractionField
 import TauCeti.RingTheory.DividedPowers.DPMorphism
+import TauCeti.RingTheory.DividedPowers.Induced
 
 /-!
 # The principal Fontaine divided power envelope
@@ -67,6 +67,9 @@ coincide, with the same ideals `J₀` and `J`.
   `ξ ^ n / n!`.
 * `TauCeti.periodPDEnvelope.xiIdealDividedPowers_dpow_algebraMap`: the principal divided powers
   of `J₀` send `ξ` to `ξ ^ n / n!`.
+* `TauCeti.periodPDEnvelope.dividedPowers_dpow_natCast`,
+  `TauCeti.periodPDEnvelope.spanNatCastDividedPowers_dpow_natCast`: the divided powers of `J` and
+  of `p D` send `p` to `p ^ n / n!`.
 * `TauCeti.periodPDEnvelope.isSubDPIdeal_xiIdeal`,
   `TauCeti.periodPDEnvelope.isSubDPIdeal_span_singleton_natCast`: `J₀` and `p D` are
   sub-divided-power ideals of `J`.
@@ -80,9 +83,10 @@ coincide, with the same ideals `J₀` and `J`.
 * `TauCeti.periodPDEnvelope.dividedPowers_unique`: the divided powers of `J` are unique.
 * `TauCeti.periodPDEnvelope.dp_mul_dp`, `TauCeti.periodPDEnvelope.dividedPowers_dpow_dp`: the
   divided power identities for the `ξ ^ n / n!`.
-* `TauCeti.periodPDEnvelope_mul_left_le`, `TauCeti.periodPDEnvelope.isDPMorphism_inclusion`:
-  the envelope of `a * ξ` maps to that of `ξ` by a divided power morphism, which sends `J₀` and `J`
-  into `J₀` and `J` (`TauCeti.periodPDEnvelope.map_inclusion_xiIdeal_le`,
+* `TauCeti.periodPDEnvelope_mul_left_le`, `TauCeti.periodPDEnvelope.isDPMorphism_inclusion`,
+  `TauCeti.periodPDEnvelope.isDPMorphism_inclusion_xiIdeal`: the envelope of `a * ξ` maps to that
+  of `ξ` by a divided power morphism for the divided powers of `J` and of `J₀`, which sends `J₀`
+  and `J` into `J₀` and `J` (`TauCeti.periodPDEnvelope.map_inclusion_xiIdeal_le`,
   `TauCeti.periodPDEnvelope.map_inclusion_pdIdeal_le`).
 * `TauCeti.periodPDEnvelope_mul_left_unit`, `TauCeti.periodPDEnvelope.map_inclusion_xiIdeal`,
   `TauCeti.periodPDEnvelope.map_inclusion_pdIdeal`: a unit multiple of `ξ` has the same envelope,
@@ -404,6 +408,14 @@ theorem isDPMorphism_algebraMap :
   isDPMorphism_of_isSMulRegular_factorial _ _
     (by simp [map_span]) (isSMulRegular_factorial p A ξ)
 
+/-- The divided powers of `J` send `p` to the image of its canonical divided powers in
+`ℤ_[p]`, that is, to `p ^ n / n!`. -/
+@[simp]
+theorem dividedPowers_dpow_natCast (n : ℕ) :
+    (dividedPowers p A ξ).dpow n (p : periodPDEnvelope p A ξ) =
+      algebraMap ℤ_[p] _ ((PadicInt.dividedPowers p).dpow n (p : ℤ_[p])) := by
+  rw [(isDPMorphism_algebraMap p A ξ).map_dpow (mem_span_singleton_self _), map_natCast]
+
 /-- The ideal `p D` is a sub-divided-power ideal of `J`. -/
 theorem isSubDPIdeal_span_singleton_natCast :
     (dividedPowers p A ξ).IsSubDPIdeal (span {(p : periodPDEnvelope p A ξ)}) := by
@@ -440,6 +452,15 @@ theorem spanNatCastDividedPowers_dpow (n : ℕ) {x : periodPDEnvelope p A ξ}
   classical
   exact IsSubDPIdeal.dpow_eq_of_mem _ _ hx
 
+/-- The canonical divided powers of `p D` send `p` to the image of its canonical divided powers
+in `ℤ_[p]`, that is, to `p ^ n / n!`. -/
+@[simp]
+theorem spanNatCastDividedPowers_dpow_natCast (n : ℕ) :
+    (spanNatCastDividedPowers p A ξ).dpow n (p : periodPDEnvelope p A ξ) =
+      algebraMap ℤ_[p] _ ((PadicInt.dividedPowers p).dpow n (p : ℤ_[p])) := by
+  rw [spanNatCastDividedPowers_dpow _ _ _ _ (mem_span_singleton_self _),
+    dividedPowers_dpow_natCast]
+
 /-- The canonical divided powers of `(p) ⊆ ℤ_[p]`, which send `p` to `p ^ n / n!` in degree `n`,
 are compatible with the divided powers of `p D`: the structure map `ℤ_[p] → D` preserves divided
 powers on all of `(p)`. -/
@@ -467,6 +488,14 @@ theorem isDPMorphism_inclusion (a : A) :
     IsDPMorphism (dividedPowers p A (a * ξ)) (dividedPowers p A ξ)
       (Subalgebra.inclusion (periodPDEnvelope_mul_left_le p A a)).toRingHom :=
   isDPMorphism_of_isSMulRegular_factorial _ _ (map_inclusion_pdIdeal_le p A a)
+    (isSMulRegular_factorial p A ξ)
+
+/-- The inclusion of the envelope of `a * ξ` in the envelope of `ξ` is a divided power morphism
+for the principal divided powers of `J₀`. -/
+theorem isDPMorphism_inclusion_xiIdeal (a : A) :
+    IsDPMorphism (xiIdealDividedPowers p A (a * ξ)) (xiIdealDividedPowers p A ξ)
+      (Subalgebra.inclusion (periodPDEnvelope_mul_left_le p A a)).toRingHom :=
+  isDPMorphism_of_isSMulRegular_factorial _ _ (map_inclusion_xiIdeal_le p A a)
     (isSMulRegular_factorial p A ξ)
 
 end periodPDEnvelope
