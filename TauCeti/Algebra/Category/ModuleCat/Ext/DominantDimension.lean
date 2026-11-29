@@ -8,8 +8,8 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Ext.HasExt
 public import Mathlib.RingTheory.Artinian.Defs
 public import TauCeti.RingTheory.DominantDimension
+import TauCeti.Algebra.Category.ModuleCat.Colimits
 import TauCeti.Algebra.Category.ModuleCat.Ext.Basic
-import TauCeti.Algebra.Category.ModuleCat.Kernels
 import TauCeti.RingTheory.Artinian.Module
 
 /-!

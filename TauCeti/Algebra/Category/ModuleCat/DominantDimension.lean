@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import TauCeti.Algebra.Module.Injective.Envelope.ModuleCat
 public import TauCeti.Algebra.Module.Injective.Envelope.Projective
 public import TauCeti.CategoryTheory.Abelian.DominantDimension
-import TauCeti.Algebra.Category.ModuleCat.Kernels
+import TauCeti.Algebra.Category.ModuleCat.Colimits
 
 /-!
 # The dominant dimension of modules

@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Kernels
 public import Mathlib.Algebra.Category.ModuleCat.Colimits
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import TauCeti.CategoryTheory.Linear.FullSubcategory
-import TauCeti.Algebra.Category.ModuleCat.Kernels
+import TauCeti.Algebra.Category.ModuleCat.Colimits
 
 /-!
 # Cokernels of matrix factorizations

@@ -17,7 +17,7 @@ public import TauCeti.CategoryTheory.Sites.Grothendieck
 public import TauCeti.CategoryTheory.Sites.Limits
 public import TauCeti.CategoryTheory.Sites.LocallyBijective
 public import TauCeti.CategoryTheory.Sites.LocallyConstant.Basic
-import TauCeti.Algebra.Category.ModuleCat.Kernels
+import TauCeti.Algebra.Category.ModuleCat.Colimits
 
 /-!
 # Kernels and cokernels of locally constant sheaves of modules
