@@ -75,6 +75,7 @@ singularity of `log (1 - t z)` along a real ray into `|log |t - Re(z⁻¹)||`.
   `(n + 1)⁻¹`.
 * `Complex.norm_log_one_sub_ofReal_mul_le`: for `z : ℂ` and real `t ≠ Re(z⁻¹)`, bounds
   `‖log (1 - t * z)‖` in terms of `|log |t - Re(z⁻¹)||`.
+* `Complex.norm_log_le_abs_log_norm_add_abs_arg`: `‖log z‖ ≤ |Real.log ‖z‖| + |z.arg|`.
 * `Complex.norm_log_le_of_re_mem_Icc`: an explicit principal-log norm bound on every
   positive vertical strip, including empty and singleton strips.
 * `Complex.abs_log_norm_ofReal_add_mul_I_sub_le`: for `2 ≤ x` and `t : ℝ`,
@@ -217,6 +218,11 @@ theorem one_sub_div_natCast_ne_zero {p : ℕ} (hp : 1 < p) {w : ℂ} (hw : ‖w�
   rw [norm_div, norm_natCast, div_eq_one_iff_eq (by positivity)] at h1
   linarith
 
+/-- The norm of the principal complex logarithm satisfies `‖log z‖ ≤ |Real.log ‖z‖| + |z.arg|`. -/
+theorem norm_log_le_abs_log_norm_add_abs_arg (z : ℂ) :
+    ‖log z‖ ≤ |Real.log ‖z‖| + |z.arg| := by
+  simpa only [log_re, log_im] using norm_le_abs_re_add_abs_im (log z)
+
 /-- A principal-log estimate uniform in the real part on a positive vertical strip. -/
 theorem norm_log_le_of_re_mem_Icc {a b : ℝ} (ha : 0 < a) {s : ℂ}
     (hs : s.re ∈ Set.Icc a b) :
@@ -244,9 +250,7 @@ theorem norm_log_le_of_re_mem_Icc {a b : ℝ} (ha : 0 < a) {s : ℂ}
       have hi := Real.log_nonneg (by linarith [abs_nonneg s.im] : 1 ≤ |s.im| + 2)
       linarith [neg_abs_le (Real.log a)]
     · linarith [abs_nonneg (Real.log a)]
-  have h := norm_le_abs_re_add_abs_im (Complex.log s)
-  rw [Complex.log_re, Complex.log_im] at h
-  linarith
+  linarith [norm_log_le_abs_log_norm_add_abs_arg s]
 
 /-- Away from `t = Re(z⁻¹)`, the principal logarithm `log (1 - t * z)` has norm at most
 `log (1 + |t| * ‖z‖) + |log ‖z‖| + π + |log |t - Re(z⁻¹)||`, isolating the logarithmic singularity
@@ -283,11 +287,7 @@ theorem norm_log_one_sub_ofReal_mul_le (z : ℂ) {t : ℝ} (ht : t ≠ (z⁻¹).
     rw [abs_le]
     constructor <;> linarith [neg_abs_le (Real.log ‖z‖), neg_abs_le (Real.log (|t - (z⁻¹).re|)),
       abs_nonneg (Real.log ‖z‖), abs_nonneg (Real.log (|t - (z⁻¹).re|))]
-  calc ‖log (1 - t * z)‖
-      ≤ |(log (1 - t * z)).re| + |(log (1 - t * z)).im| := norm_le_abs_re_add_abs_im _
-    _ ≤ Real.log (1 + |t| * ‖z‖) + |Real.log ‖z‖| + Real.pi + |Real.log (|t - (z⁻¹).re|)| := by
-        rw [log_re, log_im]
-        linarith [abs_arg_le_pi (1 - t * z)]
+  linarith [norm_log_le_abs_log_norm_add_abs_arg (1 - t * z), abs_arg_le_pi (1 - t * z)]
 
 /-- For `x ≥ 2`, the real part `Real.log ‖(x : ℂ) + t * I‖` of `Complex.log (x + t * I)` differs
 from `Real.log (1 + |t|)` by at most `Real.log x`, with equality at `t = 0`. The integer threshold

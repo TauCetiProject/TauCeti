@@ -7,15 +7,17 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.GaussSeries
 import Mathlib.NumberTheory.ZetaValues
-import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.Complex.NegNatTopology
+import TauCeti.Data.Nat.Cast.Basic
 
 /-!
 # Sharp Lipschitz, order, and shifted difference bounds for digamma
 
-Subtracting Gauss' series for digamma at two arguments cancels Euler's constant and expresses
-`digamma s - digamma w` as `∑' n, (s - w) / ((w + n) * (s + n))`. On the closed half-plane
-`{s : ℂ | 1 ≤ s.re}`, comparing termwise against `∑' n, 1 / (n + 1)² = π² / 6` gives the sharp
-Lipschitz estimate `‖digamma s - digamma w‖ ≤ ‖s - w‖ * (π² / 6)`
+The paired reciprocal series `∑' n, (s - w) / ((w + n) * (s + n))` is summable for all complex
+arguments `s, w`, and whenever both `s` and `w` avoid the nonpositive integers `-ℕ` it expresses
+`digamma s - digamma w` (cancelling Euler's constant between Gauss's series at `s` and `w`). On
+the closed half-plane `{s : ℂ | 1 ≤ s.re}`, comparing termwise against `∑' n, 1 / (n + 1)² = π² / 6`
+gives the sharp Lipschitz estimate `‖digamma s - digamma w‖ ≤ ‖s - w‖ * (π² / 6)`
 (`Complex.norm_digamma_sub_digamma_le_of_one_le_re`), together with its shifted forms
 `Complex.norm_digamma_add_sub_digamma_add_le` and
 `Complex.norm_digamma_add_one_sub_digamma_add_le`.
@@ -93,11 +95,12 @@ on `(-a, ∞)`. -/
 theorem strictAntiOn_digamma_add_sub_digamma_add {a b : ℝ} (hab : a < b) :
     StrictAntiOn (fun t : ℝ ↦ digamma (t + b) - digamma (t + a)) (Ioi (-a)) := by
   intro t₁ ht₁ t₂ _ ht
-  have hreg {u : ℝ} (hu : 0 < u) (m : ℕ) : u ≠ -(m : ℝ) := by linarith [m.cast_nonneg (α := ℝ)]
   have h0 := mem_Ioi.mp ht₁
   dsimp only
-  rw [digamma_sub_digamma_eq_tsum (hreg (by linarith)) (hreg (by linarith)),
-    digamma_sub_digamma_eq_tsum (hreg (by linarith)) (hreg (by linarith))]
+  rw [digamma_sub_digamma_eq_tsum (TauCeti.ne_neg_natCast_of_pos (by linarith))
+      (TauCeti.ne_neg_natCast_of_pos (by linarith)),
+    digamma_sub_digamma_eq_tsum (TauCeti.ne_neg_natCast_of_pos (by linarith))
+      (TauCeti.ne_neg_natCast_of_pos (by linarith))]
   refine (summable_sub_div_add_mul_add (t₂ + b) (t₂ + a)).tsum_lt_tsum (i := 0) (fun n ↦ ?_) ?_
     (summable_sub_div_add_mul_add (t₁ + b) (t₁ + a))
   · simp only [add_sub_add_left_eq_sub]

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.Real
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Envelope
 
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas

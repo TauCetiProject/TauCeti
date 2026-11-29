@@ -10,11 +10,10 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 public import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.RingTheory.Polynomial.Pochhammer
+public import TauCeti.Analysis.Complex.NegNatTopology
 import Mathlib.Analysis.Asymptotics.Lemmas
-import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
-import TauCeti.Analysis.Complex.NegNatTopology
 import TauCeti.Analysis.SpecialFunctions.Gamma.LogConvex
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
 import TauCeti.RingTheory.Polynomial.Pochhammer
@@ -73,17 +72,14 @@ valid for every `s`, is the form from which the growth of hypergeometric coeffic
 * `Real.tendsto_Gamma_natCast_add_div_Gamma_natCast_add_atTop` — `Γ(n + a) / Γ(n + b) → 0` for
   `a < b`.
 * `Complex.Gamma_add_natCast_eq_ascPochhammer_eval_mul` — `Γ(c + k) = (c)ₖ Γ(c)` off the poles.
-* `Complex.ne_neg_natCast_of_re_pos`, `Complex.Gamma_ne_zero_of_im_ne_zero` — parameters with
-  positive real part or nonzero imaginary part avoid `−ℕ`, so `Complex.Gamma` does not vanish off
-  the real axis.
+* `Complex.Gamma_ne_zero_of_im_ne_zero` — `Complex.Gamma` does not vanish off the real axis.
 * `Complex.inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add` and
   `Real.inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add` — the pole-free reciprocal identity
   `(Γ s)⁻¹ = s (s + 1) ⋯ (s + n - 1) (Γ(s + n))⁻¹`, valid at every `s`.
 * `Real.inv_Gamma_sub_natCast` — the same identity shifted down, with a falling factorial:
   `(Γ(s - n))⁻¹ = (s - 1) ⋯ (s - n) (Γ s)⁻¹`.
-* `Complex.ne_neg_natCast_of_neg_one_lt_re_of_ne_zero`,
-  `Real.ne_neg_natCast_of_neg_one_lt_of_ne_zero` — a nonzero parameter strictly to the right of
-  `-1` avoids `−ℕ`.
+* `Real.ne_neg_natCast_of_neg_one_lt_of_ne_zero` — a nonzero real parameter strictly to the right
+  of `-1` avoids `−ℕ`.
 * `Real.sub_natCast_ne_neg_natCast` — a real number strictly between `0` and `1`, shifted left by
   a natural number, avoids `−ℕ`.
 * `Complex.neg_one_pow_div_factorial_mul_Gamma_sub_natCast` and
@@ -96,8 +92,7 @@ valid for every `s`, is the form from which the growth of hypergeometric coeffic
   `(-k, -k + 1)`, `k ≥ 1`, with the even case `Real.pi_div_factorial_le_Gamma_of_mem_Ioo`.
 * `Real.ne_neg_natCast_of_mem_Ioo` — a real number strictly between `-(k + 1)` and `-k` avoids
   `−ℕ`.
-* `Real.eventually_ne_neg_natCast`, `Complex.eventually_ne_neg_natCast` — the points near a
-  number off `−ℕ` are off `−ℕ`.
+* `Real.eventually_ne_neg_natCast` — the real points near a real number off `−ℕ` are off `−ℕ`.
 * `Complex.norm_inv_Gamma_add_natCast_le` — `‖1 / Γ(s + k)‖ ≤ ‖1 / Γ(s)‖ / k!` for `1 ≤ Re s`, the
   complex counterpart of the half-line bound used for series with coefficients `1 / Γ(b + k)`.
 * `Complex.norm_inv_Gamma_add_natCast_mul_factorial_le` —
@@ -308,19 +303,6 @@ theorem Gamma_add_natCast_eq_ascPochhammer_eval_mul {c : ℂ} (hc : ∀ m : ℕ,
     Gamma (c + k) = (ascPochhammer ℂ k).eval c * Gamma c := by
   rw [← Gamma_add_nat_div_Gamma_eq c hc, div_mul_cancel₀ _ (Gamma_ne_zero hc)]
 
-/-- A complex number with positive real part is not a nonpositive integer. -/
-theorem ne_neg_natCast_of_re_pos {b : ℂ} (hb : 0 < b.re) (n : ℕ) :
-    b ≠ -(n : ℂ) := by
-  intro h
-  have heq := congrArg re h
-  simp only [neg_re, natCast_re] at heq
-  linarith [n.cast_nonneg (α := ℝ)]
-
-/-- The points near a complex number off `−ℕ` are off `−ℕ`: the poles of `Γ` are isolated. -/
-theorem eventually_ne_neg_natCast {s : ℂ} (hs : ∀ m : ℕ, s ≠ -(m : ℂ)) :
-    ∀ᶠ w in 𝓝 s, ∀ m : ℕ, w ≠ -(m : ℂ) :=
-  Complex.isOpen_ne_neg_natCast.mem_nhds hs
-
 /-- `Complex.Gamma` does not vanish off the real axis. -/
 theorem Gamma_ne_zero_of_im_ne_zero {z : ℂ} (hz : z.im ≠ 0) : Gamma z ≠ 0 :=
   Gamma_ne_zero fun n hn ↦ hz (by simp [hn])
@@ -335,13 +317,6 @@ theorem inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add (s : ℂ) (n : ℕ) :
     rw [ih, one_div_Gamma_eq_self_mul_one_div_Gamma_add_one (s + n), ascPochhammer_succ_eval,
       Nat.cast_succ, ← add_assoc]
     ring
-
-/-- A nonzero complex number with `Re z > -1` is not a nonpositive integer. -/
-theorem ne_neg_natCast_of_neg_one_lt_re_of_ne_zero {z : ℂ} (hz₀ : -1 < z.re) (hz : z ≠ 0)
-    (n : ℕ) : z ≠ -(n : ℂ) := by
-  rcases n with _ | k
-  · simpa using hz
-  · exact Complex.ne_neg_succ_of_neg_one_lt_re hz₀ k
 
 /-- On the half-plane `1 ≤ Re s`, the reciprocal Gamma function decays factorially along
 `s + k`: `‖1 / Γ(s + k)‖ ≤ ‖1 / Γ(s)‖ / k!`. Together with the boundedness of `1 / Γ` on compact
@@ -685,8 +660,8 @@ namespace Complex
 of the derivative of real Gamma. -/
 theorem deriv_Gamma_ofReal {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) :
     deriv Gamma (x : ℂ) = ((deriv Real.Gamma x : ℝ) : ℂ) := by
-  have hpoles : ∀ m : ℕ, (x : ℂ) ≠ -(m : ℂ) := fun m hm ↦ hx m (by exact_mod_cast hm)
-  have hc := (differentiableAt_Gamma _ hpoles).hasDerivAt.comp_ofReal
+  have hc :=
+    (differentiableAt_Gamma _ (forall_ofReal_ne_neg_natCast_iff.mpr hx)).hasDerivAt.comp_ofReal
   have hr := (Real.differentiableAt_Gamma hx).hasDerivAt.ofReal_comp
   have heq : (fun y : ℝ ↦ Gamma (y : ℂ)) = fun y ↦ (Real.Gamma y : ℂ) :=
     funext Gamma_ofReal

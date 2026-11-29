@@ -6,17 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
-import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
 # Euler-kernel substitution and interval integrability
 
-Interval integrability, geometric-series convergence, domination estimates, and the rational
-substitution `w = (1 - x) s / (x + (1 - x) s)` on `[0, 1]` for real Euler-type kernels
+Interval integrability, domination estimates, and the rational substitution
+`w = (1 - x) s / (x + (1 - x) s)` on `[0, 1]` for real Euler-type kernels
 `(1 - s)^(b - 1) s^(a - 1) (x + (1 - x) s)^c`, shared between the Euler integral representation
 of real digamma and the zero-balanced hypergeometric connection formula.
 
@@ -34,8 +31,6 @@ of real digamma and the zero-balanced hypergeometric connection formula.
 * `Real.one_sub_rpow_mul_integral_rpow_mul_add_mul_rpow_eq_sub_log`: for `0 < a` and
   `x ∈ (0, 1)`, rewriting `(1 - x) ^ a * ∫ s in 0..1, s^(a-1) (x + (1-x) s)^(-a)` as
   `(∫ w in 0..(1-x), (w^(a-1) - 1) / (1 - w)) - log x`.
-* `Real.tendsto_integral_finset_range_rpow_sub_pow`: dominated convergence of the integrated
-  geometric expansion of `(w ^ (a - 1) - 1) / (1 - w)` on `[0, 1]`.
 * `Real.abs_one_sub_rpow_sub_one_mul_rpow_mul_add_mul_rpow_le`: uniform domination bound for
   the regularized Euler kernel on `(0, 1)` when `0 < a ≤ 1`.
 -/
@@ -172,48 +167,6 @@ theorem one_sub_rpow_mul_integral_rpow_mul_add_mul_rpow_eq_sub_log {a x : ℝ}
     intervalIntegral.integral_congr (fun _ _ ↦ by ring :
       ∀ w ∈ uIcc 0 (1 - x), w ^ (a - 1) / (1 - w) = (w ^ (a - 1) - 1) / (1 - w) + (1 - w)⁻¹),
     intervalIntegral.integral_add hint1 hint2, hlog, ← sub_eq_add_neg]
-
-private theorem rpow_add_sub_one_sub_pow {w a : ℝ} (hw : 0 < w) (k : ℕ) :
-    w ^ ((k : ℝ) + a - 1) - w ^ k = (w ^ (a - 1) - 1) * w ^ k := by
-  rw [sub_mul, one_mul, (by ring : (k : ℝ) + a - 1 = (a - 1) + k), rpow_add hw, rpow_natCast]
-
-private theorem norm_finset_range_rpow_sub_pow_le {a w : ℝ} (ha : 0 < a)
-    (hw₀ : 0 < w) (hw₁ : w < 1) (N : ℕ) :
-    ‖∑ k ∈ Finset.range N, (w ^ ((k : ℝ) + a - 1) - w ^ k)‖ ≤ w ^ (a - 1) + (⌈a⌉₊ : ℝ) := by
-  have hsum : ∑ k ∈ Finset.range N, (w ^ ((k : ℝ) + a - 1) - w ^ k) =
-      (w ^ (a - 1) - 1) * ∑ k ∈ Finset.range N, w ^ k := by
-    rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun k _ ↦ rpow_add_sub_one_sub_pow hw₀ k
-  rw [hsum, Real.norm_eq_abs, abs_mul,
-    abs_of_nonneg (Finset.sum_nonneg fun k _ ↦ pow_nonneg hw₀.le k)]
-  refine (mul_le_mul_of_nonneg_left (sum_le_hasSum _ (fun _ _ ↦ pow_nonneg hw₀.le _)
-    (hasSum_geometric_of_lt_one hw₀.le hw₁)) (abs_nonneg _)).trans ?_
-  rw [← abs_of_pos (inv_pos.mpr (sub_pos.mpr hw₁)), ← abs_mul, ← div_eq_mul_inv]
-  exact Real.abs_rpow_sub_one_div_one_sub_le ha hw₀ hw₁
-
-open scoped Topology in
-/-- For `0 < a`, the integrated geometric-series partial sums of `(w ^ (a - 1) - 1) / (1 - w)` on
-`[0, 1]` converge to `∫ w in (0 : ℝ)..1, (w ^ (a - 1) - 1) / (1 - w)`. -/
-theorem tendsto_integral_finset_range_rpow_sub_pow {a : ℝ} (ha : 0 < a) :
-    Tendsto (fun N : ℕ ↦ ∫ w in (0 : ℝ)..1, ∑ k ∈ Finset.range N, (w ^ ((k : ℝ) + a - 1) - w ^ k))
-      atTop (𝓝 (∫ w in (0 : ℝ)..1, (w ^ (a - 1) - 1) / (1 - w))) := by
-  refine intervalIntegral.tendsto_integral_filter_of_dominated_convergence
-    (F := fun N w ↦ ∑ k ∈ Finset.range N, (w ^ ((k : ℝ) + a - 1) - w ^ k))
-    (fun w ↦ w ^ (a - 1) + (⌈a⌉₊ : ℝ)) (Eventually.of_forall fun N ↦ ?_)
-    (Eventually.of_forall fun N ↦ ?_)
-    ((intervalIntegral.intervalIntegrable_rpow' (by linarith)).add intervalIntegrable_const) ?_
-  · exact (intervalIntegrable_iff.mp (IntervalIntegrable.sum (Finset.range N) fun k _ ↦
-      (intervalIntegral.intervalIntegrable_rpow' (by linarith [k.cast_nonneg (α := ℝ)])).sub
-        (Continuous.intervalIntegrable (by fun_prop) 0 1))).aestronglyMeasurable.congr
-      (Eventually.of_forall fun w ↦ Finset.sum_apply w _ _)
-  · filter_upwards [Measure.ae_ne volume (1 : ℝ)] with w hw1 hw
-    rw [uIoc_of_le zero_le_one] at hw
-    exact norm_finset_range_rpow_sub_pow_le ha hw.1 (lt_of_le_of_ne hw.2 hw1) N
-  · filter_upwards [Measure.ae_ne volume (1 : ℝ)] with w hw1 hw
-    rw [uIoc_of_le zero_le_one] at hw
-    exact (div_eq_mul_inv (w ^ (a - 1) - 1) (1 - w) ▸
-      ((hasSum_geometric_of_lt_one hw.1.le (lt_of_le_of_ne hw.2 hw1)).mul_left _).congr_fun
-        fun k ↦ rpow_add_sub_one_sub_pow hw.1 k).tendsto_sum_nat
 
 /-- Uniform domination bound for the regularized Euler kernel on `(0, 1)`: for `0 < a ≤ 1`,
 `0 ≤ x`, and `0 < s < 1`,

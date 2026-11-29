@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.Analysis.Complex.RealDeriv
 public import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Analysis.Complex.IteratedDeriv
+import TauCeti.Analysis.Complex.NegNatTopology
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Log
@@ -33,10 +34,7 @@ derivative of real Gamma, and relates it to Mathlib's `Complex.digamma`.
 * `Real.digamma_one`, `Real.digamma_apply_add_one`, `Real.digamma_apply_add_nat`: the value
   `ψ(1) = -γ` and the recurrence `ψ(x + 1) = ψ(x) + 1 / x` with its iterates.
 * `Real.digamma_le_log_le`: for `x > 0`, `ψ(x) ≤ log x ≤ ψ(x + 1)`.
-* `Real.monotoneOn_digamma`, `Real.strictMonoOn_digamma`,
-  `Real.strictAntiOn_const_sub_digamma_add`, `Real.antitoneOn_const_sub_digamma_add`: digamma is
-  monotone and strictly monotone on `(0, ∞)`, and `a ↦ d - ψ(t + a)` is (strictly) antitone on
-  `(-t, ∞)`.
+* `Real.monotoneOn_digamma`: digamma is monotone on `(0, ∞)`.
 * `Real.differentiableAt_digamma`, `Real.deriv_digamma_apply_add_nat`, `Real.deriv_digamma_pos`:
   at every regular real point digamma is differentiable, its derivative satisfies the shifted
   recurrence `ψ'(x + n) = ψ'(x) - ∑_{k < n} 1 / (x + k)²`, and it is positive.
@@ -74,16 +72,6 @@ theorem digamma_def : digamma = logDeriv Gamma := (rfl)
 end Real
 
 namespace Complex
-
-private theorem real_ne_neg_nat_of_pos {x : ℝ} (hx : 0 < x) :
-    ∀ m : ℕ, x ≠ -(m : ℝ) := by
-  intro m
-  linarith
-
-private theorem ofReal_ne_neg_nat {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) :
-    ∀ m : ℕ, (x : ℂ) ≠ -(m : ℂ) := by
-  intro m hm
-  exact hx m (by exact_mod_cast hm)
 
 /-- At every real point, including the total zero values at poles, complex digamma
 is the coercion of the real Gamma logarithmic derivative. -/
@@ -128,7 +116,7 @@ theorem digamma_apply_add_one {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) :
   apply Complex.ofReal_injective
   push_cast
   simpa [← Complex.digamma_ofReal, one_div] using
-    Complex.digamma_apply_add_one (x : ℂ) (Complex.ofReal_ne_neg_nat hx)
+    Complex.digamma_apply_add_one (x : ℂ) (Complex.forall_ofReal_ne_neg_natCast_iff.mpr hx)
 
 /-- The real digamma recurrence iterates over every natural shift. -/
 theorem digamma_apply_add_nat {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) (n : ℕ) :
@@ -136,7 +124,7 @@ theorem digamma_apply_add_nat {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) (n 
   apply Complex.ofReal_injective
   push_cast
   simpa [← Complex.digamma_ofReal] using
-    Complex.digamma_apply_add_nat (Complex.ofReal_ne_neg_nat hx) n
+    Complex.digamma_apply_add_nat (Complex.forall_ofReal_ne_neg_natCast_iff.mpr hx) n
 
 private theorem log_Gamma_slope {x : ℝ} (hx : 0 < x) :
     slope (log ∘ Gamma) x (x + 1) = log x := by
@@ -150,17 +138,17 @@ theorem digamma_le_log_le {x : ℝ} (hx : 0 < x) :
     digamma x ≤ log x ∧ log x ≤ digamma (x + 1) := by
   have hu := convexOn_log_Gamma.le_slope_of_hasDerivAt (Set.mem_Ioi.mpr hx)
     (Set.mem_Ioi.mpr (by linarith : 0 < x + 1)) (by linarith)
-    (hasDerivAt_log_Gamma (Complex.real_ne_neg_nat_of_pos hx))
+    (hasDerivAt_log_Gamma (TauCeti.ne_neg_natCast_of_pos hx))
   have hl := convexOn_log_Gamma.slope_le_of_hasDerivAt (Set.mem_Ioi.mpr hx)
     (Set.mem_Ioi.mpr (by linarith : 0 < x + 1)) (by linarith)
-    (hasDerivAt_log_Gamma (Complex.real_ne_neg_nat_of_pos (by linarith : 0 < x + 1)))
+    (hasDerivAt_log_Gamma (TauCeti.ne_neg_natCast_of_pos (by linarith : 0 < x + 1)))
   rw [log_Gamma_slope hx] at hu hl
   exact ⟨hu, hl⟩
 
 /-- The explicit digamma error bound holds on the whole positive real axis. -/
 theorem abs_digamma_sub_log_le {x : ℝ} (hx : 0 < x) : |digamma x - log x| ≤ 1 / x := by
   obtain ⟨hu, hl⟩ := digamma_le_log_le hx
-  rw [digamma_apply_add_one (Complex.real_ne_neg_nat_of_pos hx)] at hl
+  rw [digamma_apply_add_one (TauCeti.ne_neg_natCast_of_pos hx)] at hl
   rw [abs_le]
   constructor <;> linarith
 
@@ -168,14 +156,15 @@ theorem abs_digamma_sub_log_le {x : ℝ} (hx : 0 < x) : |digamma x - log x| ≤ 
 theorem monotoneOn_digamma : MonotoneOn digamma (Ioi 0) := by
   -- Digamma is the derivative of `log ∘ Gamma`, which is convex by the Bohr–Mollerup theorem.
   have hd : EqOn digamma (deriv (log ∘ Gamma)) (Ioi 0) := fun x hx ↦
-    digamma_eq_deriv_log_Gamma (Complex.real_ne_neg_nat_of_pos hx)
+    digamma_eq_deriv_log_Gamma (TauCeti.ne_neg_natCast_of_pos hx)
   exact (convexOn_log_Gamma.monotoneOn_deriv fun x hx ↦
-    differentiableAt_log_Gamma (Complex.real_ne_neg_nat_of_pos hx)).congr hd.symm
+    differentiableAt_log_Gamma (TauCeti.ne_neg_natCast_of_pos hx)).congr hd.symm
 
 /-- Real digamma is differentiable at every regular real point. -/
 theorem differentiableAt_digamma {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) :
     DifferentiableAt ℝ digamma x := by
-  have hd := (Complex.analyticAt_digamma (Complex.ofReal_ne_neg_nat hx)).differentiableAt
+  have hd :=
+    (Complex.analyticAt_digamma (Complex.forall_ofReal_ne_neg_natCast_iff.mpr hx)).differentiableAt
   simpa [Complex.digamma_ofReal] using hd.hasDerivAt.real_of_complex.differentiableAt
 
 /-- The derivative of the digamma recurrence: `ψ'(x + n) = ψ'(x) - ∑_{k < n} 1 / (x + k)²` at
@@ -213,9 +202,9 @@ theorem deriv_digamma_pos {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) : 0 < d
 theorem strictMonoOn_digamma : StrictMonoOn digamma (Ioi 0) :=
   strictMonoOn_of_deriv_pos (convex_Ioi (0 : ℝ))
     (fun _ hx ↦ (differentiableAt_digamma
-      (Complex.real_ne_neg_nat_of_pos hx)).continuousAt.continuousWithinAt)
+      (TauCeti.ne_neg_natCast_of_pos hx)).continuousAt.continuousWithinAt)
     fun _ hx ↦ deriv_digamma_pos
-      (Complex.real_ne_neg_nat_of_pos (interior_subset hx))
+      (TauCeti.ne_neg_natCast_of_pos (interior_subset hx))
 
 /-- For fixed `d` and `t`, `a ↦ d - ψ(t + a)` is strictly antitone on `(-t, ∞)`. -/
 theorem strictAntiOn_const_sub_digamma_add (d t : ℝ) :
@@ -244,7 +233,7 @@ theorem digamma_one_half_neg : digamma (1 / 2) < 0 := by
 theorem digamma_three_halves : digamma (3 / 2) = 2 - eulerMascheroniConstant - 2 * log 2 := by
   -- `ψ(1/2 + 1) = ψ(1/2) + 2`.
   have h : (3 / 2 : ℝ) = 1 / 2 + 1 := by norm_num
-  rw [h, digamma_apply_add_one (Complex.real_ne_neg_nat_of_pos one_half_pos), digamma_one_half]
+  rw [h, digamma_apply_add_one (TauCeti.ne_neg_natCast_of_pos one_half_pos), digamma_one_half]
   ring
 
 /-- Euler's constant satisfies `γ + 2 log 2 < 2`. With `γ ≈ 0.57722` the gap is about

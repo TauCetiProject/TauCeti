@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.Real
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.GaussSeries
-import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.EulerKernel
 
 /-!
@@ -39,32 +37,58 @@ open scoped Topology
 
 namespace Real
 
-private theorem integral_finset_range_rpow_sub_pow {a : ℝ} (ha : 0 < a) (N : ℕ) :
-    ∫ w in (0 : ℝ)..1, ∑ k ∈ Finset.range N, (w ^ ((k : ℝ) + a - 1) - w ^ k) =
-      ∑ k ∈ Finset.range N, (1 / ((k : ℝ) + a) - 1 / ((k : ℝ) + 1)) := by
-  have h := TauCeti.integral_finset_rpow_sub_rpow_zero_one (Finset.range N)
-    (fun k ↦ (k : ℝ) + a - 1) (fun k ↦ (k : ℝ))
-    (fun k _ ↦ by linarith [k.cast_nonneg (α := ℝ)])
-    (fun k _ ↦ by linarith [k.cast_nonneg (α := ℝ)])
-  simp only [sub_add_cancel] at h
-  rw [← h]
-  refine intervalIntegral.integral_congr fun w _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [rpow_natCast]
-
 /-- **Euler's integral representation of real digamma** (DLMF 5.9.16): for every `0 < a`,
 `∫ w in (0 : ℝ)..1, (w ^ (a - 1) - 1) / (1 - w) = digamma 1 - digamma a`
 (equivalently `-eulerMascheroniConstant - digamma a`). -/
 theorem integral_rpow_sub_one_div_one_sub {a : ℝ} (ha : 0 < a) :
     ∫ w in (0 : ℝ)..1, (w ^ (a - 1) - 1) / (1 - w) = digamma 1 - digamma a := by
-  -- Pass the geometric-series expansion under the integral by dominated convergence,
-  -- evaluate each finite sum termwise, and identify the limit via Gauss's digamma series.
-  have hdct := tendsto_integral_finset_range_rpow_sub_pow ha
-  simp_rw [integral_finset_range_rpow_sub_pow ha] at hdct
-  have hd := digamma_eq_gaussSeries (x := a) fun m ↦ by linarith [m.cast_nonneg (α := ℝ)]
-  have hgauss := (summable_gaussSeries a).hasSum.neg
-  rw [(by rw [digamma_one]; linarith :
-    -(∑' n : ℕ, (1 / ((n : ℝ) + 1) - 1 / (a + n))) = digamma 1 - digamma a)] at hgauss
-  exact tendsto_nhds_unique hdct (hgauss.congr_fun fun k ↦ by ring).tendsto_sum_nat
+  let F : ℕ → ℝ → ℝ := fun k w ↦ w ^ ((k : ℝ) + a - 1) - w ^ k
+  have hF_eq {w : ℝ} (hw : 0 < w) (k : ℕ) : F k w = (w ^ (a - 1) - 1) * w ^ k := by
+    dsimp [F]
+    rw [sub_mul, one_mul, (by ring : (k : ℝ) + a - 1 = (a - 1) + k), rpow_add hw, rpow_natCast]
+  have hdom : IntervalIntegrable (fun w : ℝ ↦ ∑' k : ℕ, |w ^ (a - 1) - 1| * w ^ k)
+      volume 0 1 := by
+    refine (intervalIntegrable_rpow_sub_one_div_one_sub ha).abs.congr_ae ?_
+    filter_upwards [ae_restrict_of_ae (Measure.ae_ne volume (1 : ℝ)),
+      ae_restrict_mem measurableSet_uIoc] with w hw1 hw
+    rw [uIoc_of_le zero_le_one] at hw
+    have hw1' : w < 1 := lt_of_le_of_ne hw.2 hw1
+    rw [tsum_mul_left, tsum_geometric_of_lt_one hw.1.le hw1',
+      ← abs_of_pos (inv_pos.mpr (sub_pos.mpr hw1')), ← abs_mul, div_eq_mul_inv]
+  have hdct := intervalIntegral.hasSum_integral_of_dominated_convergence (μ := volume)
+    (a := (0 : ℝ)) (b := 1) (F := F) (bound := fun k w ↦ |w ^ (a - 1) - 1| * w ^ k)
+    (fun k ↦ (intervalIntegrable_iff.mp
+      ((intervalIntegral.intervalIntegrable_rpow' (by linarith [k.cast_nonneg (α := ℝ)])).sub
+        ((continuous_pow k).intervalIntegrable 0 1))).aestronglyMeasurable)
+    (fun k ↦ Eventually.of_forall fun w hw ↦ by
+      rw [uIoc_of_le zero_le_one] at hw
+      rw [hF_eq hw.1 k, Real.norm_eq_abs, abs_mul, abs_of_nonneg (pow_nonneg hw.1.le k)])
+    (by filter_upwards [Measure.ae_ne volume (1 : ℝ)] with w hw1 hw
+        rw [uIoc_of_le zero_le_one] at hw
+        exact (hasSum_geometric_of_lt_one hw.1.le (lt_of_le_of_ne hw.2 hw1)).summable.mul_left _)
+    hdom (by
+      filter_upwards [Measure.ae_ne volume (1 : ℝ)] with w hw1 hw
+      rw [uIoc_of_le zero_le_one] at hw
+      exact (div_eq_mul_inv (w ^ (a - 1) - 1) (1 - w) ▸
+        ((hasSum_geometric_of_lt_one hw.1.le
+          (lt_of_le_of_ne hw.2 hw1)).mul_left _).congr_fun fun k ↦ hF_eq hw.1 k))
+  have hterm (k : ℕ) : ∫ w in (0 : ℝ)..1, F k w = 1 / ((k : ℝ) + a) - 1 / ((k : ℝ) + 1) := by
+    have : (0 : ℝ) ≤ k := k.cast_nonneg
+    have hsub := intervalIntegral.integral_sub
+      (intervalIntegral.intervalIntegrable_rpow' (by linarith : -1 < (k : ℝ) + a - 1))
+      ((continuous_pow k).intervalIntegrable 0 1)
+    simp only [F]
+    rw [hsub, show (fun w : ℝ ↦ w ^ k) = fun w ↦ w ^ (k : ℝ) by ext; rw [rpow_natCast],
+      integral_rpow (Or.inl (by linarith)), integral_rpow (Or.inl (by linarith))]
+    simp only [one_rpow, sub_add_cancel, zero_rpow (by linarith : (k : ℝ) + a ≠ 0),
+      zero_rpow (by linarith : (k : ℝ) + 1 ≠ 0), sub_zero, one_div]
+  have hgauss : HasSum (fun k : ℕ ↦ 1 / ((k : ℝ) + a) - 1 / ((k : ℝ) + 1))
+      (digamma 1 - digamma a) := by
+    rw [← show -∑' n : ℕ, (1 / ((n : ℝ) + 1) - 1 / (a + n)) = digamma 1 - digamma a from by
+      rw [digamma_eq_gaussSeries (x := a) fun m ↦ by linarith [m.cast_nonneg (α := ℝ)],
+        digamma_one]; ring]
+    exact (summable_gaussSeries a).hasSum.neg.congr_fun fun k ↦ by rw [neg_sub, add_comm a]
+  exact (hdct.congr_fun fun k ↦ (hterm k).symm).unique hgauss
 
 /-- Regularized Euler-kernel limit: for `0 < a ≤ 1`, as `x → 0⁺`,
 `∫ s in (0 : ℝ)..1, ((1 - s) ^ (a - 1) - 1) * s ^ (a - 1) * (x + (1 - x) * s) ^ (-a)`
@@ -74,8 +98,9 @@ theorem tendsto_integral_one_sub_rpow_sub_one_mul_rpow_mul_add_mul_rpow {a : ℝ
     Tendsto (fun x ↦ ∫ s in (0 : ℝ)..1,
       ((1 - s) ^ (a - 1) - 1) * s ^ (a - 1) * (x + (1 - x) * s) ^ (-a))
       (𝓝[>] 0) (𝓝 (digamma 1 - digamma a)) := by
-  have hb_int : IntervalIntegrable (fun s : ℝ ↦ (1 - s) ^ (a - 1)) volume 0 1 :=
-    TauCeti.intervalIntegrable_sub_rpow (by linarith : -1 < a - 1) 0 1
+  have hb_int : IntervalIntegrable (fun s : ℝ ↦ (1 - s) ^ (a - 1)) volume 0 1 := by
+    simpa using ((intervalIntegral.intervalIntegrable_rpow' (a := 0) (b := 1)
+      (by linarith : -1 < a - 1)).comp_sub_left 1).symm
   have hdct := intervalIntegral.tendsto_integral_filter_of_dominated_convergence
     (l := 𝓝[>] (0 : ℝ))
     (F := fun x s ↦ ((1 - s) ^ (a - 1) - 1) * s ^ (a - 1) * (x + (1 - x) * s) ^ (-a))
