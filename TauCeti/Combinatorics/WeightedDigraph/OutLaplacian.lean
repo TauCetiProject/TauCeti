@@ -18,7 +18,9 @@ the weight of the arcs from `u` to `v`, and `w v v` is the weight of the loops a
 out-degree Laplacian is the diagonal matrix of out-weights `∑ u, w v u` minus the matrix of
 weights. The loop weight `w v v` cancels on the diagonal, so the diagonal entry at `v` is
 `∑_(u ≠ v) w v u`, and every row sums to `0`. This is the matrix of the directed matrix-tree
-theorem: its principal minors count the spanning arborescences.
+theorem: over a commutative ring, delete the row and the column of a vertex `r`; the determinant
+of the remaining matrix is the sum, over the spanning arborescences converging to `r`, of the
+products of the weights of their arcs. This file does not prove that theorem.
 
 ## Main definitions
 
