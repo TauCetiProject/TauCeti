@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Finiteness
+public import TauCeti.Algebra.Group.End
 public import Mathlib.GroupTheory.Index
 public import TauCeti.GroupTheory.Automorphism.Outer
 public import TauCeti.GroupTheory.GroupAction.ConjAct
@@ -71,7 +72,9 @@ namespace TauCeti
 
 open MonoidHom _root_.MulAction
 
-variable {G G' K K' : Type*} [Group G] [Group G'] [Group K] [Group K']
+section MonoidSource
+
+variable {G G' K K' : Type*} [Monoid G] [Monoid G'] [Group K] [Group K']
 
 /-- The conjugacy class of `ρ` has finite orbit under the pullback action of `H`. -/
 def HasFiniteConjugacyOrbitUnder (H : Subgroup (MulAut G)) (ρ : G →* K) : Prop :=
@@ -129,16 +132,6 @@ theorem of_finiteRelIndex (h : HasFiniteConjugacyOrbitUnder L ρ)
     ← Subgroup.isFiniteRelIndex_iff_finiteIndex] at h ⊢
   exact h.trans hLH
 
-/-- Adding inner automorphisms preserves finiteness of the conjugacy orbit. -/
-theorem sup_inner (h : HasFiniteConjugacyOrbitUnder H ρ) :
-    HasFiniteConjugacyOrbitUnder (H ⊔ (MulAut.conj : G →* MulAut G).range) ρ := by
-  refine h.subset ?_
-  rintro _ ⟨φ, rfl⟩
-  obtain ⟨ψ, hψ, χ, ⟨g, rfl⟩, hm⟩ := Subgroup.mem_sup_of_normal_right.mp φ.property
-  refine ⟨⟨ψ, hψ⟩, ?_⟩
-  dsimp only
-  rw [Subgroup.smul_def, Subgroup.smul_def, ← hm, mul_smul, ConjugacyClass.conj_smul]
-
 /-- Postcomposition by a group homomorphism preserves finite conjugacy orbits. -/
 theorem comp (h : HasFiniteConjugacyOrbitUnder H ρ) (f : K →* K') :
     HasFiniteConjugacyOrbitUnder H (f.comp ρ) := by
@@ -151,9 +144,9 @@ theorem comp (h : HasFiniteConjugacyOrbitUnder H ρ) (f : K →* K') :
   have hx := DFunLike.congr_fun hk x
   simpa [map_mul, map_inv] using congrArg f hx
 
-/-- Transport the source and its automorphism subgroup along a group isomorphism. -/
+/-- Transport the source and its automorphism subgroup along a multiplicative equivalence. -/
 theorem transport (h : HasFiniteConjugacyOrbitUnder H ρ) (e : G ≃* G') :
-    HasFiniteConjugacyOrbitUnder (H.map (MulAut.congr e).toMonoidHom)
+    HasFiniteConjugacyOrbitUnder (H.map (e.mulAutCongr).toMonoidHom)
       (ρ.comp e.symm.toMonoidHom) := by
   obtain ⟨S, hS, hcover⟩ := hasFiniteConjugacyOrbitUnder_iff_exists_finite.mp h
   refine hasFiniteConjugacyOrbitUnder_iff_exists_finite.mpr
@@ -162,7 +155,68 @@ theorem transport (h : HasFiniteConjugacyOrbitUnder H ρ) (e : G ≃* G') :
   obtain ⟨σ, hσ, k, hk⟩ := hcover φ hφ
   refine ⟨σ.comp e.symm.toMonoidHom, ⟨σ, hσ, rfl⟩, k, ?_⟩
   ext x
-  simpa [MulAut.congr] using DFunLike.congr_fun hk (e.symm x)
+  simpa [MulEquiv.mulAutCongr] using DFunLike.congr_fun hk (e.symm x)
+
+end HasFiniteConjugacyOrbitUnder
+
+/-- Pullback along a source isomorphism preserves and reflects finiteness of conjugacy orbits
+after transporting the automorphism subgroup. -/
+theorem hasFiniteConjugacyOrbitUnder_transport_iff (e : G ≃* G') :
+    HasFiniteConjugacyOrbitUnder (H.map (e.mulAutCongr).toMonoidHom) (ρ.comp e.symm.toMonoidHom) ↔
+      HasFiniteConjugacyOrbitUnder H ρ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.transport e⟩
+  have he : (e.symm.mulAutCongr).toMonoidHom.comp (e.mulAutCongr).toMonoidHom =
+      MonoidHom.id (MulAut G) := by
+    ext φ x
+    simp [MulEquiv.mulAutCongr]
+  have hf : e.symm.toMonoidHom.comp e.toMonoidHom = MonoidHom.id G := by ext; simp
+  simpa only [Subgroup.map_map, he, Subgroup.map_id, MulEquiv.symm_symm, MonoidHom.comp_assoc,
+    hf, MonoidHom.comp_id] using h.transport e.symm
+
+/-- Pullback by an automorphism normalizing the subgroup preserves and reflects finiteness. -/
+theorem hasFiniteConjugacyOrbitUnder_comp_normalizer_iff {φ : MulAut G}
+    (hφ : φ ∈ Subgroup.normalizer (H : Set (MulAut G))) :
+    HasFiniteConjugacyOrbitUnder H (ρ.comp φ.toMonoidHom) ↔ HasFiniteConjugacyOrbitUnder H ρ := by
+  have hm : (φ.symm.mulAutCongr).toMonoidHom = (MulAut.conj φ⁻¹).toMonoidHom := by
+    ext ψ x
+    rfl
+  have hn : H.map (MulAut.conj φ⁻¹).toMonoidHom = H :=
+    Subgroup.mem_normalizer_iff_map_conj_eq.mp (Subgroup.inv_mem _ hφ)
+  simpa only [hm, hn, MulEquiv.symm_symm] using
+    (hasFiniteConjugacyOrbitUnder_transport_iff (H := H) (ρ := ρ) φ.symm)
+
+/-- The conjugacy orbit of the trivial homomorphism is a singleton. -/
+@[simp]
+theorem orbit_conjugacyClass_one (H : Subgroup (MulAut G)) :
+    orbit H (1 : G →* K).conjugacyClass = {(1 : G →* K).conjugacyClass} := by
+  ext c
+  constructor
+  · rintro ⟨φ, rfl⟩
+    simp [Subgroup.smul_def]
+  · rintro rfl
+    exact mem_orbit_self _
+
+/-- The trivial homomorphism has finite conjugacy orbit under any subgroup. -/
+theorem hasFiniteConjugacyOrbitUnder_one (H : Subgroup (MulAut G)) :
+    HasFiniteConjugacyOrbitUnder H (1 : G →* K) := by
+  rw [HasFiniteConjugacyOrbitUnder, orbit_conjugacyClass_one]
+  exact Set.finite_singleton _
+
+end MonoidSource
+
+variable {G K : Type*} [Group G] [Group K] {H : Subgroup (MulAut G)} {ρ : G →* K}
+
+namespace HasFiniteConjugacyOrbitUnder
+
+/-- Adding inner automorphisms preserves finiteness of the conjugacy orbit. -/
+theorem sup_inner (h : HasFiniteConjugacyOrbitUnder H ρ) :
+    HasFiniteConjugacyOrbitUnder (H ⊔ (MulAut.conj : G →* MulAut G).range) ρ := by
+  refine h.subset ?_
+  rintro _ ⟨φ, rfl⟩
+  obtain ⟨ψ, hψ, χ, ⟨g, rfl⟩, hm⟩ := Subgroup.mem_sup_of_normal_right.mp φ.property
+  refine ⟨⟨ψ, hψ⟩, ?_⟩
+  dsimp only
+  rw [Subgroup.smul_def, Subgroup.smul_def, ← hm, mul_smul, ConjugacyClass.conj_smul]
 
 end HasFiniteConjugacyOrbitUnder
 
@@ -189,49 +243,6 @@ theorem hasFiniteConjugacyOrbitUnder_iff_outer :
       refine ⟨⟨OuterAut.mk φ, ⟨φ, φ.property, rfl⟩⟩, ?_⟩
       exact ConjugacyClass.outerAut_coe_smul _ _
   rw [horbit, HasFiniteConjugacyOrbitUnder]
-
-/-- Pullback along a source isomorphism preserves and reflects finiteness of conjugacy orbits
-after transporting the automorphism subgroup. -/
-theorem hasFiniteConjugacyOrbitUnder_transport_iff (e : G ≃* G') :
-    HasFiniteConjugacyOrbitUnder (H.map (MulAut.congr e).toMonoidHom) (ρ.comp e.symm.toMonoidHom) ↔
-      HasFiniteConjugacyOrbitUnder H ρ := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.transport e⟩
-  have he : (MulAut.congr e.symm).toMonoidHom.comp (MulAut.congr e).toMonoidHom =
-      MonoidHom.id (MulAut G) := by
-    ext φ x
-    simp [MulAut.congr]
-  have hf : e.symm.toMonoidHom.comp e.toMonoidHom = MonoidHom.id G := by ext; simp
-  simpa only [Subgroup.map_map, he, Subgroup.map_id, MulEquiv.symm_symm, MonoidHom.comp_assoc,
-    hf, MonoidHom.comp_id] using h.transport e.symm
-
-/-- Pullback by an automorphism normalizing the subgroup preserves and reflects finiteness. -/
-theorem hasFiniteConjugacyOrbitUnder_comp_normalizer_iff {φ : MulAut G}
-    (hφ : φ ∈ Subgroup.normalizer (H : Set (MulAut G))) :
-    HasFiniteConjugacyOrbitUnder H (ρ.comp φ.toMonoidHom) ↔ HasFiniteConjugacyOrbitUnder H ρ := by
-  have hm : (MulAut.congr φ.symm).toMonoidHom = (MulAut.conj φ⁻¹).toMonoidHom := by
-    ext ψ x
-    rfl
-  have hn : H.map (MulAut.conj φ⁻¹).toMonoidHom = H :=
-    Subgroup.mem_normalizer_iff_map_conj_eq.mp (Subgroup.inv_mem _ hφ)
-  simpa only [hm, hn, MulEquiv.symm_symm] using
-    (hasFiniteConjugacyOrbitUnder_transport_iff (H := H) (ρ := ρ) φ.symm)
-
-/-- The conjugacy orbit of the trivial homomorphism is a singleton. -/
-@[simp]
-theorem orbit_conjugacyClass_one (H : Subgroup (MulAut G)) :
-    orbit H (1 : G →* K).conjugacyClass = {(1 : G →* K).conjugacyClass} := by
-  ext c
-  constructor
-  · rintro ⟨φ, rfl⟩
-    simp [Subgroup.smul_def]
-  · rintro rfl
-    exact mem_orbit_self _
-
-/-- The trivial homomorphism has finite conjugacy orbit under any subgroup. -/
-theorem hasFiniteConjugacyOrbitUnder_one (H : Subgroup (MulAut G)) :
-    HasFiniteConjugacyOrbitUnder H (1 : G →* K) := by
-  rw [HasFiniteConjugacyOrbitUnder, orbit_conjugacyClass_one]
-  exact Set.finite_singleton _
 
 /-- A homomorphism from a finitely generated group with finite image has finite conjugacy orbit. -/
 theorem hasFiniteConjugacyOrbitUnder_of_finite_range [Group.FG G] [Finite ρ.range] :

@@ -48,6 +48,16 @@ for that shape once, so that each Chevalley carrier only supplies its two iterat
 
 public section
 
+/-- A multiplicative equivalence transports multiplicative automorphisms by conjugation. -/
+@[expose, simps]
+def MulEquiv.mulAutCongr {M N : Type*} [Mul M] [Mul N] (e : M ≃* N) :
+    MulAut M ≃* MulAut N where
+  toFun f := e.symm.trans (f.trans e)
+  invFun f := e.trans (f.trans e.symm)
+  left_inv _ := by ext x; simp
+  right_inv _ := by ext x; simp
+  map_mul' _ _ := by ext x; simp
+
 namespace MulAut
 
 /-- The permutation underlying an automorphism acts as the automorphism does. -/
