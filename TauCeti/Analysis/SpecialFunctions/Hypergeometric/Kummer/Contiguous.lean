@@ -39,7 +39,9 @@ Kummer solution of the incomplete Gamma continued fraction (DLMF 8.9.1).
 * `Complex.regularizedHGFun_singleton_eq_sub_mul_add_mul` —
   `𝐌(a, b, z) = (b - a) 𝐌(a, b + 1, z) + a 𝐌(a + 1, b + 1, z)` (DLMF 13.3.3).
 * `Complex.regularizedHGFun_singleton_ode` — Kummer's equation
-  `z w'' + (b - z) w' - a w = 0` for `w = 𝐌(a, b, ·)` (DLMF 13.2.1).
+  `z w'' + (b - z) w' - a w = 0` for `w = 𝐌(a, b, ·)` (DLMF 13.2.1), and
+  `Complex.regularizedHGFun_singleton_ode_contiguous`, the same with the derivatives written out
+  as `a 𝐌(a + 1, b + 1, z)` and `a (a + 1) 𝐌(a + 2, b + 2, z)`.
 
 ## References
 
@@ -180,19 +182,29 @@ theorem regularizedHGFun_singleton_eq_sub_mul_add_mul (a b z : ℂ) :
   rw [hb] at h1
   linear_combination h2 - a * h1
 
+/-- Kummer's equation (DLMF 13.2.1) with the derivatives of `𝐌` written out by DLMF 13.3.15:
+`z a (a + 1) 𝐌(a + 2, b + 2, z) + (b - z) a 𝐌(a + 1, b + 1, z) - a 𝐌(a, b, z) = 0`, for all
+`a, b, z : ℂ`. -/
+theorem regularizedHGFun_singleton_ode_contiguous (a b z : ℂ) :
+    z * (a * ((a + 1) * regularizedHGFun {a + 2} {b + 2} z)) +
+      (b - z) * (a * regularizedHGFun {a + 1} {b + 1} z) - a * regularizedHGFun {a} {b} z = 0 := by
+  have h1 := regularizedHGFun_singleton_sub_mul (a + 1) b z
+  have h3 := regularizedHGFun_add_one_singleton_sub a b z
+  have ha : a + 1 + 1 = a + 2 := by ring
+  rw [ha] at h1
+  linear_combination (-a) * h1 + a * h3
+
 /-- **Kummer's equation** (DLMF 13.2.1): `w = 𝐌(a, b, ·)` satisfies
 `z w''(z) + (b - z) w'(z) - a w(z) = 0`, for all `a, b, z : ℂ`. -/
 theorem regularizedHGFun_singleton_ode (a b z : ℂ) :
     z * deriv^[2] (regularizedHGFun {a} {b}) z + (b - z) * deriv (regularizedHGFun {a} {b}) z -
       a * regularizedHGFun {a} {b} z = 0 := by
   have h2 : deriv^[2] (regularizedHGFun {a} {b}) z =
-      a * ((a + 1) * regularizedHGFun {a + 1 + 1} {b + 1 + 1} z) := by
-    rw [Function.iterate_succ_apply', Function.iterate_one, deriv_regularizedHGFun_singleton]
+      a * ((a + 1) * regularizedHGFun {a + 2} {b + 2} z) := by
+    rw [Function.iterate_succ_apply', Function.iterate_one, deriv_regularizedHGFun_singleton,
+      show a + 2 = a + 1 + 1 by ring, show b + 2 = b + 1 + 1 by ring]
     exact ((hasDerivAt_regularizedHGFun_singleton (a + 1) (b + 1) z).const_mul a).deriv
-  have h1 := regularizedHGFun_singleton_sub_mul (a + 1) b z
-  have h3 := regularizedHGFun_add_one_singleton_sub a b z
-  have hb : b + 1 + 1 = b + 2 := by ring
-  rw [h2, deriv_regularizedHGFun_singleton, hb]
-  linear_combination (-a) * h1 + a * h3
+  rw [h2, deriv_regularizedHGFun_singleton]
+  exact regularizedHGFun_singleton_ode_contiguous a b z
 
 end Complex
