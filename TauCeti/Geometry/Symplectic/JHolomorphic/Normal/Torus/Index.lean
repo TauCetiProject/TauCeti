@@ -86,22 +86,6 @@ section Phase
 
 variable {ω₁ ω₂ : ℂ} {c : ℂ →L[ℝ] ℝ}
 
-/-- `e_c e_(-c) = 1`. -/
-private theorem linearPhase_mul_linearPhase_neg (z : ℂ) :
-    linearPhase c z * linearPhase (-c) z = 1 := by
-  rw [linearPhase_apply, linearPhase_apply, ← Complex.exp_add]
-  simp
-
-/-- **The phase frame.** `∂bar (e_c v) = e_c (∂bar v + κ v)` with `κ = π i (c 1 + i c i)`. -/
-private theorem conjWirtingerDeriv_linearPhase_mul {v : ℂ → ℂ} {z : ℂ}
-    (hv : DifferentiableAt ℝ v z) :
-    conjWirtingerDeriv (fun y ↦ linearPhase c y * v y) z 1 =
-      linearPhase c z * (conjWirtingerDeriv v z 1 + π * I * (c 1 + I * c I) * v z) := by
-  rw [conjWirtingerDeriv_fun_mul (differentiable_linearPhase c z) hv]
-  simp only [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
-    conjWirtingerDeriv_linearPhase, smul_eq_mul]
-  ring
-
 /-- The phase changes sign along `ω₁` and is invariant along `ω₂`, as the holonomy
 `exp (2π i θ)` of the flat line with `θ = 1/2` along `ω₁` and `θ = 0` along `ω₂`. -/
 private theorem linearPhase_add_of_apply (hc₁ : c ω₁ = 1 / 2) (hc₂ : c ω₂ = 0) (z : ℂ) :
@@ -221,12 +205,12 @@ private theorem ker_torusCauchyRiemannSobolevL_phase_eq_bot (hω : (conj ω₁ *
       (μ := fun _ ↦ 0) |>.2 ⟨hs'.mdifferentiable (by simp), hDs⟩
     simpa using (mem_cauchyRiemannKernel.1 h).2 z
   have hper (g : ℂ) (hg : g ∈ Λ) (z : ℂ) : s ((z + g : ℂ) : ℂ ⧸ Λ) = s z := by
-    rw [QuotientAddGroup.mk_add, (QuotientAddGroup.eq_zero_iff g).2 hg, add_zero]
+    rw [QuotientAddGroup.mk_add_of_mem z hg]
   -- `e_c s` is a smooth section of the flat line killed by `∂bar`, so it vanishes.
   have hW := linearPhase_mul_mem_flatLineSections hc₁ hc₂ hv (hper ω₁ hω₁) (hper ω₂ hω₂)
   have hW0 : flatLineConjWirtingerDerivₗ ω₁ ω₂ (1 / 2) 0 ⟨_, hW⟩ = 0 :=
     Subtype.ext <| funext fun z ↦ by
-      have h := conjWirtingerDeriv_linearPhase_mul (c := c) ((hv.differentiable (by simp)) z)
+      have h := conjWirtingerDeriv_linearPhase_mul c ((hv.differentiable (by simp)) z)
       rw [hveq, mul_zero] at h
       simpa [coe_flatLineConjWirtingerDerivₗ_apply] using h
   have h0 := (bijective_flatLineConjWirtingerDerivₗ hω
@@ -267,10 +251,10 @@ private theorem exists_conjWirtingerDeriv_add_eq (hω : (conj ω₁ * ω₂).im 
       hu₀per)).2.1 z
   · -- `e_c (∂bar u₀ + κ u₀) = ∂bar W = e_c g`.
     have hWu₀ : (W : ℂ → ℂ) = fun z ↦ linearPhase c z * u₀ z := funext fun z ↦ by
-      rw [← mul_assoc, linearPhase_mul_linearPhase_neg, one_mul]
+      rw [← mul_assoc, linearPhase_mul_linearPhase_neg c, one_mul]
     have h := conjWirtingerDeriv_flatLineConjWirtingerDerivEquiv_symm_apply hω
       (.inl half_notMem_range_intCast) ⟨_, hG⟩ z
-    rw [hWu₀, conjWirtingerDeriv_linearPhase_mul ((hu₀.differentiable (by simp)) z)] at h
+    rw [hWu₀, conjWirtingerDeriv_linearPhase_mul c ((hu₀.differentiable (by simp)) z)] at h
     exact mul_left_cancel₀ (linearPhase_ne_zero c z) h
 
 /-- **Smooth forms are in the range.** In the phase frame of the flat line with holonomy `-1`
@@ -294,7 +278,7 @@ private theorem exists_torusCauchyRiemannSobolevL_phase_eq (hω : (conj ω₁ * 
   have hgl : ContDiff ℝ ∞ fun z : ℂ ↦ g z :=
     contMDiff_iff_contDiff.1 ((Λ.contMDiff_quotient_iff (I := 𝓘(ℝ, ℂ)) le_rfl g).1 hg)
   have hgper (g' : ℂ) (hg' : g' ∈ Λ) (z : ℂ) : g ((z + g' : ℂ) : ℂ ⧸ Λ) = g z := by
-    rw [QuotientAddGroup.mk_add, (QuotientAddGroup.eq_zero_iff g').2 hg', add_zero]
+    rw [QuotientAddGroup.mk_add_of_mem z hg']
   obtain ⟨u₀, hu₀, hu₀Λ, hu₀eq⟩ :=
     exists_conjWirtingerDeriv_add_eq hω hΛ hc₁ hc₂ hgl (hgper ω₁ hω₁) (hgper ω₂ hω₂)
   -- `u₀` descends to a smooth function `u` on `ℂ ⧸ Λ`.
@@ -341,9 +325,8 @@ private theorem bijective_torusCauchyRiemannSobolevL_phase (hω : (conj ω₁ * 
     obtain ⟨u, hu⟩ :=
       exists_torusCauchyRiemannSobolevL_phase_eq A (p := p) hω hω₁ hω₂ hΛ hc₁ hc₂ τ hτ
     exact ⟨u, Subtype.ext (hu.trans hw.symm)⟩
-  rw [LinearMap.coe_range] at hclosed
-  have hclosed' : IsClosed (Set.range T) := hclosed
-  rw [← Set.range_eq_univ, ← hclosed'.closure_eq]
+  rw [LinearMap.coe_range, ContinuousLinearMap.coe_coe] at hclosed
+  rw [← Set.range_eq_univ, ← hclosed.closure_eq]
   exact hdense.closure_eq
 
 end Sobolev

@@ -78,6 +78,8 @@ of the frame.
 * `TauCeti.linearPhase_mem_signTwisted`, `TauCeti.linearPhase_neg_two_smul_periodic`,
   `TauCeti.conjWirtingerDeriv_linearPhase`: the phase of a lift of a sign character, its twisting
   and its connection form.
+* `TauCeti.conjWirtingerDeriv_linearPhase_mul`: the Leibniz rule in the phase frame,
+  `∂bar (e_c v) = e_c (∂bar v + π i (c 1 + i c i) v)`.
 * `TauCeti.signTwisted_inf_cauchyRiemannKernel_eq_bot_iff`: a twisted operator is nondegenerate
   exactly when its periodic operator in the phase frame is.
 
@@ -229,6 +231,11 @@ theorem norm_linearPhase (z : ℂ) : ‖linearPhase c z‖ = 1 := by
 theorem linearPhase_add (z w : ℂ) : linearPhase c (z + w) = linearPhase c z * linearPhase c w := by
   simp only [linearPhase_apply, map_add, ofReal_add, mul_add, Complex.exp_add]
 
+/-- `e_c e_(-c) = 1`. -/
+theorem linearPhase_mul_linearPhase_neg (z : ℂ) : linearPhase c z * linearPhase (-c) z = 1 := by
+  rw [linearPhase_apply, linearPhase_apply, ← Complex.exp_add]
+  simp
+
 /-- The conjugate of the phase, divided by the phase, is the phase of `-2 c`. -/
 theorem conj_linearPhase_div (z : ℂ) :
     conj (linearPhase c z) / linearPhase c z = linearPhase (-2 • c) z := by
@@ -266,6 +273,15 @@ theorem conjWirtingerDeriv_linearPhase (z : ℂ) :
   rw [conjWirtingerDeriv_apply, fderiv_linearPhase]
   simp only [smul_apply, ContinuousLinearMap.coe_restrictScalars',
     ContinuousLinearMap.comp_apply, ofRealCLM_apply, smul_eq_mul, mul_one]
+  ring
+
+/-- **The phase frame.** `∂bar (e_c v) = e_c (∂bar v + κ v)` with `κ = π i (c 1 + i c i)`. -/
+theorem conjWirtingerDeriv_linearPhase_mul {v : ℂ → ℂ} {z : ℂ} (hv : DifferentiableAt ℝ v z) :
+    conjWirtingerDeriv (fun y ↦ linearPhase c y * v y) z 1 =
+      linearPhase c z * (conjWirtingerDeriv v z 1 + π * I * (c 1 + I * c I) * v z) := by
+  rw [conjWirtingerDeriv_fun_mul (differentiable_linearPhase c z) hv]
+  simp only [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
+    conjWirtingerDeriv_linearPhase, smul_eq_mul]
   ring
 
 variable {G : Type*} [AddCommGroup G] {j : G →+ ℂ} {χ : G →+ ZMod 2}
