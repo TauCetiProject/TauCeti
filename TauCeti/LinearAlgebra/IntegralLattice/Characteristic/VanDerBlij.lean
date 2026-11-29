@@ -117,8 +117,7 @@ private noncomputable abbrev evenSublatticeQuadratic [L.IsNondegenerate] :
 
 private noncomputable abbrev evenSublatticePrimaryTwo [L.IsNondegenerate] :
     FiniteQuadraticModule :=
-  (evenSublatticeQuadratic L).restrict
-    (AddCommGroup.primaryComponent (evenSublatticeQuadratic L) 2)
+  (evenSublatticeQuadratic L).primaryComponent 2
 
 private noncomputable abbrev evenSublatticeIntermediate :
     L.evenSublattice.IntermediateCarrier :=
@@ -130,8 +129,7 @@ private noncomputable abbrev evenSublatticeSubgroup [L.IsNondegenerate] :
 
 private noncomputable abbrev evenSublatticePrimaryTwoSubgroup [L.IsNondegenerate] :
     AddSubgroup (evenSublatticePrimaryTwo L) :=
-  (evenSublatticeSubgroup L).comap
-    (AddCommGroup.primaryComponent (evenSublatticeQuadratic L) 2).subtype
+  AddSubgroup.primaryPart (evenSublatticeSubgroup L) 2
 
 private theorem halfCharacteristicDual_mem_primaryComponent_two [L.IsNondegenerate] {w : L}
     (hw : L.IsCharacteristicVector w) :
@@ -170,7 +168,11 @@ private theorem natCard_comap_primaryComponent_two_evenSublattice_sq [L.IsNondeg
     · exact AddCommGroup.mem_primaryComponent.mpr ⟨1, by simpa [h2] using hx0⟩
   have hcardH₂ : Nat.card (evenSublatticePrimaryTwoSubgroup L) = idx :=
     (Nat.card_congr
-      ((evenSublatticeSubgroup L).addSubgroupOfEquivOfLe hHP).toEquiv).trans hcardH
+      { toFun := fun x ↦ ⟨x.val.val, (AddSubgroup.mem_primaryPart_iff _ _ _).mp x.property⟩
+        invFun := fun x ↦ ⟨⟨x.val, hHP x.property⟩,
+          (AddSubgroup.mem_primaryPart_iff _ _ _).mpr x.property⟩
+        left_inv := fun _ ↦ rfl
+        right_inv := fun _ ↦ rfl }).trans hcardH
   have hcardA : Nat.card (evenSublatticeQuadratic L) = L.discriminant * idx ^ 2 := by
     rw [L.evenSublattice.natCard_discriminantQuadraticModule L.isEven_evenSublattice,
       L.evenSublattice.natCard_discriminantGroup,
@@ -191,30 +193,20 @@ private theorem isLagrangian_comap_primaryComponent_two_evenSublattice [L.IsNond
     (evenSublatticePrimaryTwo L).toFiniteBilinearModule.IsLagrangian
       (evenSublatticePrimaryTwoSubgroup L) := by
   have hsq := natCard_comap_primaryComponent_two_evenSublattice_sq L hodd
-  have hpart : evenSublatticePrimaryTwoSubgroup L =
-      AddSubgroup.primaryPart (evenSublatticeSubgroup L) 2 :=
-    AddSubgroup.ext fun x ↦ (AddSubgroup.mem_primaryPart_iff (evenSublatticeSubgroup L) 2 x).symm
   have hH₂_iso :
       (evenSublatticePrimaryTwo L).toFiniteBilinearModule.IsIsotropic
         (evenSublatticePrimaryTwoSubgroup L) :=
-    hpart.symm ▸
-      (L.evenSublattice.discriminantBilinearModule.isIsotropic_iff_primaryPart
-        (evenSublatticeSubgroup L)).mp
-        ((IntermediateCarrier.isIntegral_iff_isIsotropic_discriminantSubgroup
-          (evenSublatticeIntermediate L)).mp
-          (L.isIntegral_toIntermediateCarrier L.evenSublattice_form.symm
-            L.evenSublattice_carrier_le))
-        2 Nat.prime_two
+    (L.evenSublattice.discriminantBilinearModule.isIsotropic_iff_primaryPart
+      (evenSublatticeSubgroup L)).mp
+      ((IntermediateCarrier.isIntegral_iff_isIsotropic_discriminantSubgroup
+        (evenSublatticeIntermediate L)).mp
+        (L.isIntegral_toIntermediateCarrier L.evenSublattice_form.symm
+          L.evenSublattice_carrier_le))
+      2 Nat.prime_two
   exact FiniteBilinearModule.IsIsotropic.isLagrangian_of_card_sq_eq _ hH₂_iso
     ((evenSublatticeQuadratic L).isNondegenerate_primaryComponent
       (L.evenSublattice.isNondegenerate_discriminantQuadraticModule L.isEven_evenSublattice)
       Nat.prime_two) hsq
-
-private theorem quadratic_restrict_primaryComponent_evenSublattice [L.IsNondegenerate]
-    (x : evenSublatticePrimaryTwo L) :
-    (evenSublatticePrimaryTwo L).quadratic x =
-      L.evenSublattice.discriminantQuadraticMap L.isEven_evenSublattice x.val :=
-  rfl
 
 /-- For a nondegenerate integral lattice of odd discriminant, the `2`-primary component of the
 discriminant quadratic module of its even sublattice has Gauss-sum invariant equal to the norm of
@@ -235,14 +227,13 @@ theorem gaussSign_restrict_primaryComponent_two_evenSublattice [L.IsNondegenerat
   have ha₂ (h : evenSublatticePrimaryTwoSubgroup L) :
       (evenSublatticePrimaryTwo L).quadratic (a₂ + h) =
         (evenSublatticePrimaryTwo L).quadratic a₂ :=
-    (quadratic_restrict_primaryComponent_evenSublattice L
-        (a₂ + (h : evenSublatticePrimaryTwo L))).trans <|
+    (FiniteQuadraticModule.restrict_quadratic _ _ (a₂ + (h : evenSublatticePrimaryTwo L))).trans <|
       (quadratic_halfCharacteristicDual_add L hw
-          ⟨h.val.val, AddSubgroup.mem_comap.mp h.property⟩).trans
-        (quadratic_restrict_primaryComponent_evenSublattice L a₂).symm
+          ⟨h.val.val, (AddSubgroup.mem_primaryPart_iff _ _ _).mp h.property⟩).trans
+        (FiniteQuadraticModule.restrict_quadratic _ _ a₂).symm
   have hqa₂ : (evenSublatticePrimaryTwo L).quadratic a₂ =
       ZMod.toRatAddCircle 8 (L.integralNorm w : ZMod 8) :=
-    (quadratic_restrict_primaryComponent_evenSublattice L a₂).trans
+    (FiniteQuadraticModule.restrict_quadratic _ _ a₂).trans
       (quadratic_halfCharacteristicDual L hw)
   refine FiniteQuadraticModule.gaussSign_eq_of_gaussSum_eq (evenSublatticePrimaryTwo L) ?_
   rw [FiniteQuadraticModule.gaussSum_eq_natCard_mul_expCircle_of_bilinear_isLagrangian a₂

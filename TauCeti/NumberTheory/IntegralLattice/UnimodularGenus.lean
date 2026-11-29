@@ -55,11 +55,10 @@ theorem sameGenus_iff_of_isUnimodular (hLu : L.IsUnimodular) (hMu : M.IsUnimodul
   have hpos : L.sigPos = M.sigPos := sigPos_eq_of_signature_eq hsig
   have hneg : L.sigNeg = M.sigNeg := sigNeg_eq_of_signature_eq hsig
   -- Both determinants are `(-1) ^ n₋`, since both discriminants are `1`.
-  have hdet : L.determinant = M.determinant := by
-    rw [L.determinant_eq_neg_one_pow_sigNeg_mul_discriminant,
-      M.determinant_eq_neg_one_pow_sigNeg_mul_discriminant,
-      L.isUnimodular_iff_discriminant_eq_one.mp hLu, M.isUnimodular_iff_discriminant_eq_one.mp hMu,
-      hneg]
+  have hdet : L.determinant = M.determinant :=
+    determinant_eq_of_signature_eq_of_discriminant_eq hsig
+      ((L.isUnimodular_iff_discriminant_eq_one.mp hLu).trans
+        (M.isUnimodular_iff_discriminant_eq_one.mp hMu).symm)
   have hL := L.isUnimodular_iff_isUnit_determinant.mp hLu
   have hM := M.isUnimodular_iff_isUnit_determinant.mp hMu
   refine (L.sameGenus_iff_localIntegralForm_equivalent_primeFactors M hdet hL.ne_zero).mpr

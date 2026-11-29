@@ -324,15 +324,12 @@ theorem iIsOrtho.isJordanSplitting_span {R M ι : Type*} [CommRing R] [IsDomain 
   by
   classical
   let _ := Fintype.ofFinite ι
-  let S (m : ℕ) : Submodule R M := Submodule.span R (Set.range fun i : {i // k i = m} ↦ b i.val)
-  have horth : ∀ m n, m ≠ n → ∀ x ∈ S m, ∀ y ∈ S n, B x y = 0 := by
-    intro m n hmn x hx y hy
-    refine B.apply_eq_zero_of_mem_span ?_ hx hy
-    rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩
-    exact hb fun hij ↦ hmn (i.property.symm.trans ((congrArg k hij).trans j.property))
-  have hmod : ∀ m, (B.restrict (S m)).IsModular (π ^ m) := by
-    intro m
-    refine isModular_restrict_span_range (pow_mem (mem_nonZeroDivisors_of_ne_zero hπ) m)
+  have hspan m : (Set.range fun i : {i // k i = m} ↦ b i.val) = b '' {i | k i = m} := by
+    ext x; simp
+  refine ⟨?_, fun m n hmn x hx y hy ↦ hb.apply_eq_zero_of_mem_span_image_fiber hmn
+    (hspan m ▸ hx) (hspan n ▸ hy), fun m ↦ ?_⟩
+  · simpa only [hspan] using b.isInternal_span_image_fiber k
+  · refine isModular_restrict_span_range (pow_mem (mem_nonZeroDivisors_of_ne_zero hπ) m)
       (G := Matrix.diagonal fun i : {i // k i = m} ↦ (u i.val : R)) (fun i j ↦ ?_) ?_
     · by_cases hij : i = j
       · subst hij
@@ -341,14 +338,6 @@ theorem iIsOrtho.isJordanSplitting_span {R M ι : Type*} [CommRing R] [IsDomain 
         exact hb (Subtype.coe_ne_coe.mpr hij)
     · rw [Matrix.det_diagonal, ← Units.coe_prod]
       exact Units.isUnit _
-  have htop : iSup S = ⊤ := by
-    rw [eq_top_iff, ← b.span_eq, Submodule.span_le]
-    rintro _ ⟨i, rfl⟩
-    exact Submodule.mem_iSup_of_mem (k i) (Submodule.subset_span ⟨⟨i, rfl⟩, rfl⟩)
-  exact ⟨(DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top S).mpr
-    ⟨B.iSupIndep_of_restrict_separatingRight horth fun m ↦
-      ((hmod m).nondegenerate (pow_mem (mem_nonZeroDivisors_of_ne_zero hπ) m)).2, htop⟩,
-    horth, hmod⟩
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {B : BilinForm R M}
 

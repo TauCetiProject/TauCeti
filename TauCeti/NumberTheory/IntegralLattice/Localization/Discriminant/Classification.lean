@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.IntegralLattice.Genus.Discriminant.Basic
 public import TauCeti.NumberTheory.IntegralLattice.Localization.Discriminant.Form
 public import TauCeti.NumberTheory.IntegralLattice.Localization.Unimodular
+import TauCeti.Algebra.Group.Even
 import TauCeti.Data.Fintype.Fiber
 import TauCeti.LinearAlgebra.FiniteBilinearModule.Primary.Component
 import TauCeti.NumberTheory.IntegralLattice.Diagonalization
@@ -105,8 +106,6 @@ private theorem localIntegralForm_equivalent_of_isometry (hp : p ≠ 2)
   obtain ⟨d', hd'⟩ := M.exists_unit_determinant_eq_sq_mul_prod hc hcv
   obtain ⟨r, hr⟩ := hdet
   have htot : IsSquare ((∏ i, u i) * ∏ j, v j) := by
-    refine Units.isSquare_coe_iff.mp (PadicInt.isSquare_of_isUnit_of_mul_pow_eq_sq (Units.isUnit _)
-      (n := ∑ i, k i + ∑ j, l j) (s := ((d⁻¹ * d'⁻¹ : ℤ_[p]ˣ) : ℤ_[p]) * r) ?_)
     have hmul : ((d : ℤ_[p]) * (d' : ℤ_[p])) ^ 2 *
         (((∏ i, (u i : ℤ_[p])) * ∏ j, (v j : ℤ_[p])) * (p : ℤ_[p]) ^ (∑ i, k i + ∑ j, l j)) =
         r ^ 2 := by
@@ -118,21 +117,13 @@ private theorem localIntegralForm_equivalent_of_isometry (hp : p ≠ 2)
             ((d' : ℤ_[p]) ^ 2 * ((∏ j, (v j : ℤ_[p])) * (p : ℤ_[p]) ^ ∑ j, l j)) := by ring
         _ = (L.determinant : ℤ_[p]) * (M.determinant : ℤ_[p]) := by rw [← hd, ← hd']
         _ = r ^ 2 := by rw [hr, sq]
-    have hinv : ((d⁻¹ * d'⁻¹ : ℤ_[p]ˣ) : ℤ_[p]) * ((d : ℤ_[p]) * d') = 1 := by
-      rw [← Units.val_mul]
-      simp [mul_assoc, mul_left_comm]
-    calc (((∏ i, u i) * ∏ j, v j : ℤ_[p]ˣ) : ℤ_[p]) * (p : ℤ_[p]) ^ (∑ i, k i + ∑ j, l j)
-        = ((((d⁻¹ * d'⁻¹ : ℤ_[p]ˣ) : ℤ_[p]) * ((d : ℤ_[p]) * d')) ^ 2) *
-            (((∏ i, (u i : ℤ_[p])) * ∏ j, (v j : ℤ_[p])) *
-              (p : ℤ_[p]) ^ (∑ i, k i + ∑ j, l j)) := by
-          rw [hinv, one_pow, one_mul, Units.val_mul, Units.coe_prod, Units.coe_prod]
-      _ = (((d⁻¹ * d'⁻¹ : ℤ_[p]ˣ) : ℤ_[p]) ^ 2) *
-            (((d : ℤ_[p]) * d') ^ 2 *
-              (((∏ i, (u i : ℤ_[p])) * ∏ j, (v j : ℤ_[p])) *
-                (p : ℤ_[p]) ^ (∑ i, k i + ∑ j, l j))) := by
-          rw [mul_pow, mul_assoc]
-      _ = (((d⁻¹ * d'⁻¹ : ℤ_[p]ˣ) : ℤ_[p]) * r) ^ 2 := by
-          rw [hmul]; ring
+    have hsq_all : IsSquare (((d : ℤ_[p]) * (d' : ℤ_[p])) ^ 2 *
+        (((∏ i, (u i : ℤ_[p])) * ∏ j, (v j : ℤ_[p])) * (p : ℤ_[p]) ^ (∑ i, k i + ∑ j, l j))) :=
+      ⟨r, by rw [hmul, sq]⟩
+    obtain ⟨s, hs⟩ := ((d.isUnit).mul d'.isUnit).isSquare_sq_mul_iff.mp hsq_all
+    refine Units.isSquare_coe_iff.mp (PadicInt.isSquare_of_isUnit_of_mul_pow_eq_sq (Units.isUnit _)
+      (n := ∑ i, k i + ∑ j, l j) (s := s) ?_)
+    simpa only [Units.val_mul, Units.coe_prod, sq] using hs
   have hsq m : IsSquare ((∏ i with k i = m, u i) * ∏ j with l j = m, v j) := by
     rw [prod_subtype (univ.filter (k · = m)) (fun _ ↦ mem_filter_univ _) u,
       prod_subtype (univ.filter (l · = m)) (fun _ ↦ mem_filter_univ _) v]
@@ -178,12 +169,9 @@ theorem sameGenus_iff_nonempty_isometry_and_localIntegralForm_two_equivalent :
   · exact h2
   -- At an odd prime the signature supplies the rank, the signature together with the order of the
   -- discriminant group supplies the determinant, and `f` supplies the `p`-primary component.
-  have hdet : L.determinant = M.determinant := by
-    have hcard : L.discriminant = M.discriminant := by
-      rw [← natCard_discriminantGroup, ← natCard_discriminantGroup]
-      exact Nat.card_congr f.toAddEquiv.toEquiv
-    rw [L.determinant_eq_neg_one_pow_sigNeg_mul_discriminant,
-      M.determinant_eq_neg_one_pow_sigNeg_mul_discriminant, hcard, sigNeg_eq_of_signature_eq hsig]
+  have hdet : L.determinant = M.determinant :=
+    determinant_eq_of_signature_eq_of_discriminant_eq hsig
+      (discriminant_eq_of_isometry_discriminantBilinearModule f)
   exact (localIntegralForm_equivalent_iff_nonempty_isometry_primaryComponent hp).mpr
     ⟨L.finrank_eq_of_signature_eq hsig, ⟨L.determinant, by rw [hdet]⟩,
       ⟨f.restrictPrimaryComponent p⟩⟩

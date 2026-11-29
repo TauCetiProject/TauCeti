@@ -11,6 +11,7 @@ import Mathlib.GroupTheory.Perm.DomMulAct
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.Data.Multiset.Fintype
+import TauCeti.Algebra.Group.Even
 
 /-! # Occurrence counts in finite families
 
@@ -261,19 +262,12 @@ theorem isSquare_prod_fiber_subtype_mul_of_forall_ne {Y G : Type*} [Fintype X] [
       IsSquare ((∏ x : {x // u x = a}, f x.val) * ∏ y : {y // v y = a}, g y.val)) :
     IsSquare ((∏ x : {x // u x = z}, f x.val) * ∏ y : {y // v y = z}, g y.val) := by
   obtain ⟨T, hzT, huT, hvT⟩ := exists_finset_mem_and_forall_mem u v z
-  have hmul :
-      ((∏ x : {x // u x = z}, f x.val) * ∏ y : {y // v y = z}, g y.val) *
-        ∏ a ∈ T.erase z, ((∏ x : {x // u x = a}, f x.val) * ∏ y : {y // v y = a}, g y.val) =
-      (∏ x, f x) * ∏ y, g y := by
-    rw [Finset.prod_mul_distrib, mul_mul_mul_comm,
-      Finset.mul_prod_erase T (fun a => ∏ x : {x // u x = a}, f x.val) hzT,
-      prod_fiber_subtype u huT f,
-      Finset.mul_prod_erase T (fun a => ∏ y : {y // v y = a}, g y.val) hzT,
-      prod_fiber_subtype v hvT g]
-  have hsq : IsSquare (∏ a ∈ T.erase z, _) :=
-    Finset.prod_induction _ IsSquare (fun _ _ => IsSquare.mul) IsSquare.one
-      fun a ha => hne a (Finset.mem_erase.mp ha).1
-  simpa only [← hmul, mul_div_cancel_right] using hall.div hsq
+  simpa only [div_one] using TauCeti.isSquare_div_of_isSquare_prod_div_prod
+    (a := fun a => (∏ x : {x // u x = a}, f x.val) * ∏ y : {y // v y = a}, g y.val)
+    (b := fun _ => (1 : G)) hzT
+    (fun a _ ha => by simpa only [div_one] using hne a ha)
+    (by simpa only [Finset.prod_mul_distrib, prod_fiber_subtype u huT f,
+      prod_fiber_subtype v hvT g, Finset.prod_const_one, div_one] using hall)
 
 /-- Occurrence counts are the multiplicities in the multiset of values of a finite family. -/
 theorem occCount_eq_count_map_univ [Fintype X] [DecidableEq S] (f : X → S) (y : S) :
