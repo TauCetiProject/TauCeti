@@ -23,6 +23,8 @@ even when their family is not norm-separable.
 Dually, on a separable normed space every norming set of functionals, and every set of
 functionals separating points, contains a countable subset with the same property
 (`TauCeti.exists_countable_norming_subset`, `TauCeti.exists_countable_separating_subset`).
+The same holds for functionals separating the points of a separable linear subspace of an
+arbitrary normed space (`Submodule.exists_countable_separating_subset`).
 Tests uniformly norming an increasing sequence of operator subspaces separate points
 in the closure of their union.
 
@@ -252,6 +254,25 @@ theorem exists_countable_separating_subset {T : Set (StrongDual 𝕜 X)}
 end CountableDual
 
 end TauCeti
+
+/-- A set `Y` of functionals separating the points of a separable linear subspace `E` contains a
+countable subset that still separates the points of `E`. Neither `E` nor the ambient space need
+be complete, and the ambient space need not be separable. -/
+theorem Submodule.exists_countable_separating_subset {𝕜 X : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup X] [NormedSpace 𝕜 X] (E : Submodule 𝕜 X) [SeparableSpace E]
+    {Y : Set (StrongDual 𝕜 X)} (hY : ∀ x ∈ E, (∀ x' ∈ Y, x' x = 0) → x = 0) :
+    ∃ Y₀ ⊆ Y, Y₀.Countable ∧ ∀ x ∈ E, (∀ x' ∈ Y₀, x' x = 0) → x = 0 := by
+  -- Restrict the tests to `E`, extract a countable separating subfamily there, and lift it back.
+  obtain ⟨T₀, hT₀Y, hT₀c, hT₀⟩ := TauCeti.exists_countable_separating_subset (X := E)
+    (T := (fun x' : StrongDual 𝕜 X ↦ x'.comp E.subtypeL) '' Y) fun x hx ↦
+      Submodule.coe_eq_zero.1 <| hY x x.property fun x' hx' ↦ hx _ (mem_image_of_mem _ hx')
+  choose y hyY hy using fun z : T₀ ↦ hT₀Y z.property
+  have : Countable T₀ := hT₀c.to_subtype
+  refine ⟨range y, range_subset_iff.2 hyY, countable_range y, fun x hx h0 ↦ ?_⟩
+  refine Submodule.coe_eq_zero.2 (hT₀ ⟨x, hx⟩ fun z hz ↦ ?_)
+  have hz' : (y ⟨z, hz⟩).comp E.subtypeL = z := hy ⟨z, hz⟩
+  rw [← hz', ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
+  exact h0 _ (mem_range_self _)
 
 /-- Tests uniformly norming an increasing sequence of operator subspaces separate points
 in the closure of their union. -/
