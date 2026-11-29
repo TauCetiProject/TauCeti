@@ -27,9 +27,9 @@ statements of `TauCeti.RingTheory.Hilbert90.TameLevel` from Artinian and finite 
 
 As an application, `TauCeti.TameHilbert90.exists_fixed_mul_mul_map_eq_one` splits a unit `ξ` fixed
 by commuting endomorphisms `θ` (of finite order, with an element of trace `1`) and `ρ` (an
-involution) as `g * ξ * ρ g = 1` with `g` fixed by `θ`: the orbit product theorem applies to the
-restriction of `ρ` to the fixed subring of `θ`, which is profinite
-(`TauCeti.isProfiniteRing_eqLocus`).
+involution, with a `θ`-fixed `γ` such that `γ - ρ γ` is a unit) as `g * ξ * ρ g = 1` with `g`
+fixed by `θ`: the orbit product theorem applies to the restriction of `ρ` to the fixed subring of
+`θ`, which is profinite (`TauCeti.isProfiniteRing_eqLocus`).
 
 The quotients `R ⧸ N! R` are finite (`TauCeti.IsProfiniteRing.finite_quotient`), hence Artinian,
 and tameness passes to them (`TauCeti.TameHilbert90.IsTameAtLevel.quotientMap`). A solution over
@@ -214,7 +214,7 @@ theorem exists_fixed_mul_mul_map_eq_one {θ ρ : R →+* R} (hθ : θ ^ p = 1) {
   have : IsProfiniteRing F := isProfiniteRing_eqLocus hθ he
   let r : F →+* F := ρ.restrict F F fun x (hx : θ x = x) ↦
     (RingHom.congr_fun h_comm x).trans (congrArg ρ hx)
-  have hr (x : F) : (r x : R) = ρ x := rfl
+  have hr (x : F) : (r x : R) = ρ x := RingHom.coe_restrict_apply _ _ _ _ x
   have hr_sq : r ^ 2 = 1 :=
     RingHom.ext fun x ↦ Subtype.ext (by simpa [sq, hr] using RingHom.congr_fun hρρ x)
   -- `r` is tame at the level `ξ - 1`, because `γ - ρ γ` is a unit

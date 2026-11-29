@@ -68,6 +68,10 @@ The main results are:
   `ultralimRingHom` from the product of the quotients `R ⧸ N! R` follow that formalization's
   reduction to finite quotients, `New.IsProfiniteRing.exists_algHom_semiconj` in
   `grh/src/Lib/GaloisRep/Hilbert90/TameActions.lean`.
+* `TauCeti.IsProfiniteRing.of_retract`, `TauCeti.IsProfiniteRing.of_addEquiv` with
+  `TauCeti.IsProfiniteRing.pi`, and `TauCeti.isProfiniteRing_eqLocus` follow
+  `New.IsProfiniteRing.of_retract`, `New.IsProfiniteRing.of_addEquiv_pi` and
+  `New.IsProfiniteRing.eqLocus` in the same file `TameActions.lean` of that formalization.
 -/
 
 public section
