@@ -169,13 +169,3 @@ instance [h : SchemeCharP X p] : SchemeCharP (Limits.prod X Y) p :=
   h.of_hom Limits.prod.fst
 
 end TauCeti.AlgebraicGeometry
-
-namespace AlgebraicGeometry.Scheme.Hom
-
-/-- If a natural number vanishes on global sections of the target, it vanishes on
-global sections of the source. -/
-theorem natCast_appTop_eq_zero {X Y : Scheme.{u}} (f : X ⟶ Y) {p : ℕ}
-    (h : (p : Γ(Y, ⊤)) = 0) : (p : Γ(X, ⊤)) = 0 := by
-  simpa using congrArg f.appTop h
-
-end AlgebraicGeometry.Scheme.Hom

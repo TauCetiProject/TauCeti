@@ -19,7 +19,7 @@ import Mathlib.Algebra.Category.Grp.EpiMono
 import Mathlib.Algebra.Category.Grp.Abelian
 import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.AlgebraicGeometry.Sites.Small
-import TauCeti.AlgebraicGeometry.Scheme.Characteristic
+import TauCeti.AlgebraicGeometry.Sites.Big.Frobenius
 import TauCeti.RingTheory.LocalRing.ArtinSchreier
 
 import TauCeti.RingTheory.Etale.AdjoinRoot
@@ -152,44 +152,24 @@ noncomputable abbrev GaEtale : Sheaf (smallEtaleTopology S) AddCommGrpCat.{u} :=
 
 /-- The difference between Frobenius and the identity on the small étale site. -/
 noncomputable def artinSchreierHom (p : ℕ) [Fact p.Prime] (hchar : (p : Γ(S, ⊤)) = 0) :
-    GaEtale S ⟶ GaEtale S where
-  hom :=
-    { app U := AddCommGrpCat.ofHom
-        { toFun := fun b : Γ(U.unop.left, ⊤) ↦ b ^ p - b
-          map_zero' := (sub_zero _).trans (zero_pow (Fact.out : p.Prime).ne_zero)
-          map_add' := fun x y ↦ by
-            let x' : Γ(U.unop.left, ⊤) := x
-            let y' : Γ(U.unop.left, ⊤) := y
-            -- Compute addition before rewrapping the section ring as an additive group.
-            change (x' + y') ^ p - (x' + y') = x' ^ p - x' + (y' ^ p - y')
-            rcases subsingleton_or_nontrivial Γ(U.unop.left, ⊤) with h | h
-            · exact Subsingleton.elim _ _
-            · have : CharP Γ(U.unop.left, ⊤) p :=
-                (CharP.charP_iff_prime_eq_zero (Fact.out : p.Prime)).2
-                  (U.unop.hom.natCast_appTop_eq_zero hchar)
-              rw [add_pow_char]
-              abel }
-      naturality U _ f := by
-        ext x
-        let x' : Γ(U.unop.left, ⊤) := x
-        let g := f.unop.left.appTop
-        -- The additive restriction map is the underlying ring restriction map.
-        change g x' ^ p - g x' = g (x' ^ p - x')
-        rw [map_sub, map_pow] }
+    GaEtale S ⟶ GaEtale S :=
+  (restrictSmallEtale S).map (gaFrobenius S hchar) - 𝟙 (GaEtale S)
 
 /-- On sections, the Artin–Schreier map is `b ↦ b ^ p - b`. -/
 @[simp]
 lemma artinSchreierHom_app_apply (p : ℕ) [Fact p.Prime] (hchar : (p : Γ(S, ⊤)) = 0)
     (U : S.Etale) (b : Γ(U.left, ⊤)) :
-    (artinSchreierHom S p hchar).hom.app (op U) b = b ^ p - b :=
-  (rfl)
+    (artinSchreierHom S p hchar).hom.app (op U) b = b ^ p - b := by
+  -- The restricted Frobenius is evaluated at the underlying object over `S`.
+  exact congrArg (fun a : Γ(U.left, ⊤) ↦ a - b)
+    (gaFrobenius_app_apply S hchar ((Etale.forget S).obj U) b)
 
 /-- The Artin–Schreier map is locally surjective on the small étale site. -/
 theorem isLocallySurjective_artinSchreierHom (p : ℕ) [Fact p.Prime]
     (hchar : (p : Γ(S, ⊤)) = 0) :
     Sheaf.IsLocallySurjective (artinSchreierHom S p hchar) where
   imageSieve_mem {U} a := by
-    have hU : (p : Γ(U.left, ⊤)) = 0 := U.hom.natCast_appTop_eq_zero hchar
+    have hU : (p : Γ(U.left, ⊤)) = 0 := natCast_eq_zero_of_hom U.hom hchar
     obtain ⟨𝒰, h𝒰⟩ := exists_etale_cover_artinSchreier_root hU a
     let f (i : 𝒰.I₀) : Etale.mk (𝒰.f i ≫ U.hom) ⟶ U :=
       MorphismProperty.Over.homMk (𝒰.f i)
@@ -226,25 +206,24 @@ private noncomputable def artinSchreierConstants (p : ℕ) : (S.Etaleᵒᵖ) ⥤
 private noncomputable def artinSchreierConstToGa (p : ℕ) (hchar : (p : Γ(S, ⊤)) = 0) :
     artinSchreierConstants S p ⟶ (GaEtale S).obj where
   app U := AddCommGrpCat.ofHom
-    ((artinSchreierCast p (U.unop.hom.natCast_appTop_eq_zero hchar)).toAddMonoidHom.comp
+    ((artinSchreierCast p (natCast_eq_zero_of_hom U.unop.hom hchar)).toAddMonoidHom.comp
       AddEquiv.ulift.toAddMonoidHom)
   naturality U V f := by
     ext c
-    exact (artinSchreierCast_naturality p (U.unop.hom.natCast_appTop_eq_zero hchar)
+    exact (artinSchreierCast_naturality p (natCast_eq_zero_of_hom U.unop.hom hchar)
       f.unop.left.appTop.hom c.down).symm
 
 private theorem artinSchreierConstToGa_comp (p : ℕ) [Fact p.Prime] (hchar : (p : Γ(S, ⊤)) = 0) :
     artinSchreierConstToGa S p hchar ≫ (artinSchreierHom S p hchar).hom = 0 := by
   ext U c
-  let f := artinSchreierCast p (U.unop.hom.natCast_appTop_eq_zero hchar)
-  -- Read the composite of constant inclusion and Frobenius minus identity on sections.
-  change f c.down ^ p - f c.down = 0
-  rw [← map_pow, ZMod.pow_card, sub_self]
+  let f := artinSchreierCast p (natCast_eq_zero_of_hom U.unop.hom hchar)
+  have h := artinSchreierHom_app_apply S p hchar U.unop (f c.down)
+  exact h.trans (by rw [← map_pow, ZMod.pow_card, sub_self]; rfl)
 
 private lemma exists_open_artinSchreier_const {X : Scheme.{u}} (p : ℕ) [Fact p.Prime]
     (hX : (p : Γ(X, ⊤)) = 0) (a : Γ(X, ⊤)) (ha : a ^ p = a) (x : X) :
     ∃ (V : X.Opens), x ∈ V ∧ ∃ c : ZMod p,
-      V.ι.appTop a = artinSchreierCast p (V.ι.natCast_appTop_eq_zero hX) c := by
+      V.ι.appTop a = artinSchreierCast p (natCast_eq_zero_of_hom V.ι hX) c := by
   let g := (X.presheaf.germ ⊤ x (by simp)).hom
   obtain ⟨c, hc⟩ := IsLocalRing.exists_zmod_eq_of_pow_eq_self
     (g.comp (artinSchreierCast p hX)) (g a) (by rw [← map_pow, ha])
@@ -291,7 +270,7 @@ private lemma artinSchreierConstToKernel_ι_app (p : ℕ) [Fact p.Prime]
     (hchar : (p : Γ(S, ⊤)) = 0) (U : S.Etale) (c : ULift.{u} (ZMod p)) :
     (kernel.ι (artinSchreierHom S p hchar)).hom.app (op U)
       ((artinSchreierConstToKernel S p hchar).app (op U) c) =
-        artinSchreierCast p (U.hom.natCast_appTop_eq_zero hchar) c.down :=
+        artinSchreierCast p (natCast_eq_zero_of_hom U.hom hchar) c.down :=
   DFunLike.congr_fun (congrArg (fun m ↦ (m.app (op U)).hom)
     (artinSchreierConstToKernel_comp S p hchar)) c
 
@@ -316,7 +295,7 @@ private instance artinSchreierConstToKernel_locallyInjective (p : ℕ) [Fact p.P
           (bot_mem_smallGrothendieckTopology _)
       have H := congrArg ((kernel.ι (artinSchreierHom S p hchar)).hom.app U) h
       let g := (U.unop.left.presheaf.germ ⊤ x (by simp)).hom
-      let f := artinSchreierCast p (U.unop.hom.natCast_appTop_eq_zero hchar)
+      let f := artinSchreierCast p (natCast_eq_zero_of_hom U.unop.hom hchar)
       have H' : f c.down = f d.down :=
         (artinSchreierConstToKernel_ι_app S p hchar U.unop c).symm.trans <|
           H.trans (artinSchreierConstToKernel_ι_app S p hchar U.unop d)
@@ -329,8 +308,11 @@ private lemma artinSchreierKernel_section_pow (p : ℕ) [Fact p.Prime]
     a ^ p = a := by
   dsimp only
   apply sub_eq_zero.mp
-  exact DFunLike.congr_fun (congrArg (fun m ↦ (m.hom.app (op U)).hom)
-    (kernel.condition (artinSchreierHom S p hchar))) t
+  let a : Γ(U.left, ⊤) := (kernel.ι (artinSchreierHom S p hchar)).hom.app (op U) t
+  have ha : (artinSchreierHom S p hchar).hom.app (op U) a = 0 :=
+    DFunLike.congr_fun (congrArg (fun m ↦ (m.hom.app (op U)).hom)
+      (kernel.condition (artinSchreierHom S p hchar))) t
+  exact (artinSchreierHom_app_apply S p hchar U a).symm.trans ha
 
 private instance artinSchreierConstToKernel_locallySurjective (p : ℕ) [Fact p.Prime]
     (hchar : (p : Γ(S, ⊤)) = 0) :
@@ -338,7 +320,7 @@ private instance artinSchreierConstToKernel_locallySurjective (p : ℕ) [Fact p.
   imageSieve_mem {U} t := by
     let ι := (kernel.ι (artinSchreierHom S p hchar)).hom
     let a : Γ(U.left, ⊤) := ι.app (op U) t
-    let hU := U.hom.natCast_appTop_eq_zero hchar
+    let hU := natCast_eq_zero_of_hom U.hom hchar
     choose V hV c hc using fun x ↦ exists_open_artinSchreier_const p hU a
       (artinSchreierKernel_section_pow S p hchar U t) x
     let f (x : U.left) : Etale.mk ((V x).ι ≫ U.hom) ⟶ U :=
