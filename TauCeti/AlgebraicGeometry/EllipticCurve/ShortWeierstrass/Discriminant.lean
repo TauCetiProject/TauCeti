@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.MvPolynomial.Discriminant.Depressed.Basic
+public import TauCeti.RingTheory.Polynomial.Resultant.GenericDepressed.Basic
 
 import Mathlib.RingTheory.Prime
-import TauCeti.RingTheory.MvPolynomial.Discriminant.Depressed.Prime
+import TauCeti.RingTheory.Polynomial.Resultant.GenericDepressed.Prime
 
 /-!
 # The short Weierstrass cubic discriminant factor

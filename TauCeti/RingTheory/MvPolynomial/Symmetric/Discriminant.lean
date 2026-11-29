@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.BigOperators.Associated
 public import TauCeti.RingTheory.MvPolynomial.Prime
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Alternant
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Alternant.Basic
 
 /-!
 # The squared Vandermonde product is prime among symmetric polynomials

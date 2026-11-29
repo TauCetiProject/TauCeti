@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.MvPolynomial.Discriminant.Depressed.Basic
+public import TauCeti.RingTheory.Polynomial.Resultant.GenericDepressed.Basic
 public import TauCeti.RingTheory.Polynomial.Resultant.GenericDepressed.Tschirnhaus
 
 import Mathlib.Algebra.MvPolynomial.Division
@@ -14,8 +14,8 @@ import Mathlib.RingTheory.Localization.Away.Basic
 import Mathlib.RingTheory.Prime
 import TauCeti.Algebra.MvPolynomial.Coeff
 import TauCeti.Algebra.MvPolynomial.Eval
-import TauCeti.RingTheory.MvPolynomial.Discriminant.Generic
 import TauCeti.RingTheory.MvPolynomial.Ideal
+import TauCeti.RingTheory.Polynomial.Resultant.FreeMonic
 import TauCeti.RingTheory.Polynomial.Resultant.RootCoordinates
 
 /-!

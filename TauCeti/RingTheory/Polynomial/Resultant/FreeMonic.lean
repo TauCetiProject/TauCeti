@@ -8,7 +8,9 @@ module
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
 public import Mathlib.RingTheory.Polynomial.UniversalFactorizationRing
 public import Mathlib.RingTheory.Polynomial.Vieta
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Alternant.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Discriminant
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Vieta
 public import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 
 import TauCeti.LinearAlgebra.Matrix.LeibnizPart
@@ -26,6 +28,15 @@ prime (`MvPolynomial.prime_vandermonde_sq`). Hence, over a domain in which `2 �
 discriminant of the generic monic polynomial of degree `n ≥ 2` is prime
 (`Polynomial.prime_discr_freeMonic`).
 
+Using `MvPolynomial.vietaAlgHom R m` directly embeds `MvPolynomial (Fin m) R` onto the symmetric
+polynomials in `m` root variables, factoring `Polynomial.freeMonic R m` into `∏ j, (X - X j)`
+(`MvPolynomial.map_vietaAlgHom_freeMonic`) and mapping `(Polynomial.freeMonic R m).discr` to the
+square of the Vandermonde alternant (`MvPolynomial.vietaAlgHom_discr_freeMonic`). When
+`(2 : R) = 0`, the Vandermonde alternant is symmetric and descends to a square root of
+`(Polynomial.freeMonic R m).discr` (`Polynomial.isSquare_discr_freeMonic_of_two_eq_zero`), giving
+the full characterization `Prime (freeMonic R m).discr ↔ (2 : R) ≠ 0` for `2 ≤ m` over an
+integral domain (`Polynomial.prime_discr_freeMonic_iff`).
+
 The hypotheses are needed: for `n ≤ 1` the discriminant is `1`, a unit; in characteristic `2` the
 discriminant `c₁ ^ 2 - 4 c₀` of `X ^ 2 + c₁ X + c₀` is the square `c₁ ^ 2`.
 
@@ -42,6 +53,13 @@ the product of the two parts descend to the coefficients via Mathlib's
 * `Polynomial.map_aeval_esymm_freeMonic`: the free monic polynomial specializes to
   `∏ j, (X + X j)` at `cᵢ = eₙ₋ᵢ`.
 * `Polynomial.prime_discr_freeMonic`: the discriminant of the free monic polynomial is prime.
+* `MvPolynomial.map_vietaAlgHom_freeMonic`: `Polynomial.freeMonic R m` maps along
+  `MvPolynomial.vietaAlgHom R m` to `∏ j, (X - C (X j))`.
+* `MvPolynomial.vietaAlgHom_discr_freeMonic`: `MvPolynomial.vietaAlgHom` sends
+  `(Polynomial.freeMonic R m).discr` to the square of the Vandermonde alternant.
+* `Polynomial.isSquare_discr_freeMonic_of_two_eq_zero`, `Polynomial.prime_discr_freeMonic_iff`:
+  squareness when `2 = 0` and characterization of when `(Polynomial.freeMonic R m).discr` is prime
+  for `2 ≤ m`.
 * `Polynomial.Monic.exists_discr_eq_sq_sub_four_mul`: the discriminant of a monic polynomial
   is a square modulo four.
 
@@ -164,5 +182,59 @@ theorem Monic.exists_discr_eq_sq_sub_four_mul {R : Type*} [CommRing R] {f : R[X]
     _ = φ s ^ 2 - 4 * φ t := by
       rw [(monic_freeMonic R _).discr_map, h]
       simp [map_ofNat]
+
+section FreeMonicPrime
+
+/-- Mapping `Polynomial.freeMonic R m` along `MvPolynomial.vietaAlgHom` factors it into linear
+root factors `∏ j, (Polynomial.X - Polynomial.C (MvPolynomial.X j))`. -/
+theorem _root_.MvPolynomial.map_vietaAlgHom_freeMonic (R : Type*) [CommRing R] (m : ℕ) :
+    (freeMonic R m).map (vietaAlgHom R m).toRingHom =
+      ∏ j : Fin m, (Polynomial.X - Polynomial.C (MvPolynomial.X j)) := by
+  rcases subsingleton_or_nontrivial R with hR | hR
+  · exact Subsingleton.elim _ _
+  let P : Polynomial (MvPolynomial (Fin m) R) :=
+    ∏ j : Fin m, (Polynomial.X - Polynomial.C (MvPolynomial.X j))
+  have hmon : P.Monic :=
+    monic_prod_of_monic Finset.univ _ fun j _ ↦ monic_X_sub_C _
+  have hdeg : P.natDegree = m := by
+    simp [P, natDegree_finsetProd_X_sub_C_eq_card]
+  have hv_eq : vietaAlgHom R m = MvPolynomial.aeval (fun k : Fin m ↦ P.coeff k) := by
+    refine MvPolynomial.algHom_ext fun k : Fin m ↦ ?_
+    rw [MvPolynomial.aeval_X, vietaAlgHom_X]
+  rw [hv_eq]
+  exact map_aeval_coeff_freeMonic hmon hdeg
+
+/-- Applying `MvPolynomial.vietaAlgHom` to `(Polynomial.freeMonic R m).discr` yields the square of
+the Vandermonde alternant `TauCeti.alternant (Fin m) R (fun j ↦ (j : ℕ))`. -/
+theorem _root_.MvPolynomial.vietaAlgHom_discr_freeMonic (R : Type*) [CommRing R] (m : ℕ) :
+    vietaAlgHom R m (freeMonic R m).discr =
+      TauCeti.alternant (Fin m) R (fun j ↦ (j : ℕ)) ^ 2 := by
+  have h := congrArg Polynomial.discr (map_vietaAlgHom_freeMonic R m)
+  rw [(monic_freeMonic R m).discr_map, discr_prod_X_sub_C_eq_sq] at h
+  have h' : vietaAlgHom R m (freeMonic R m).discr =
+      (∏ i : Fin m, ∏ j ∈ Ioi i, (MvPolynomial.X i - MvPolynomial.X j :
+        MvPolynomial (Fin m) R)) ^ 2 := by
+    simpa only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using h
+  exact h'.trans (TauCeti.alternant_fin_val_sq m).symm
+
+/-- When `(2 : R) = 0`, the discriminant of `Polynomial.freeMonic R m` is a square in
+`MvPolynomial (Fin m) R`. -/
+theorem isSquare_discr_freeMonic_of_two_eq_zero {R : Type*} [CommRing R] (h2 : (2 : R) = 0)
+    (m : ℕ) : IsSquare (freeMonic R m).discr := by
+  -- When `2 = 0`, `-1 = 1`, so the Vandermonde alternant is invariant under every permutation of
+  -- the roots and descends along `vietaAlgHom` to a square root of the discriminant.
+  obtain ⟨s, hs⟩ := mem_range_vietaAlgHom_iff.mpr
+    (TauCeti.isSymmetric_alternant_of_two_eq_zero h2 (fun j : Fin m ↦ (j : ℕ)))
+  refine ⟨s, vietaAlgHom_injective R m ?_⟩
+  rw [vietaAlgHom_discr_freeMonic, map_mul, ← sq, hs]
+
+/-- Over an integral domain `R` and for `m ≥ 2`, the discriminant of `Polynomial.freeMonic R m`
+is prime if and only if `(2 : R) ≠ 0`. -/
+theorem prime_discr_freeMonic_iff {R : Type*} [CommRing R] [IsDomain R] {m : ℕ} (hm : 2 ≤ m) :
+    Prime (freeMonic R m).discr ↔ (2 : R) ≠ 0 :=
+  ⟨fun hp h2 ↦ (isSquare_discr_freeMonic_of_two_eq_zero h2 m).not_prime hp,
+    fun h2 ↦ prime_discr_freeMonic h2 hm⟩
+
+end FreeMonicPrime
 
 end Polynomial

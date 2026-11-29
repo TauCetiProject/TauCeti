@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Polynomial.UniversalFactorizationRing
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
+public import TauCeti.RingTheory.Polynomial.FreePoly
 public import TauCeti.RingTheory.Polynomial.Resultant.Normalization
-public import TauCeti.RingTheory.Polynomial.UniversalFactorizationRing
 
 /-!
 # Weighted homogeneity of the discriminant

@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Polynomial.FreePoly
 public import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
-public import TauCeti.RingTheory.Polynomial.UniversalFactorizationRing
 import TauCeti.RingTheory.Polynomial.Resultant.Product
 import TauCeti.RingTheory.Polynomial.Resultant.RootCoordinates
 

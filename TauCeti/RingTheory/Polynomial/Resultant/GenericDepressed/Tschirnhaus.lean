@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Polynomial.Resultant.GenericDepressed.Basic
 
 import TauCeti.Algebra.Polynomial.Taylor
+import TauCeti.Data.Nat.Cast.IsUnit
 import TauCeti.RingTheory.Polynomial.Resultant.FreeMonic
 
 /-!
@@ -39,14 +40,6 @@ open Polynomial
 namespace TauCeti
 
 section Tschirnhaus
-
-/-- If `(m : R)` is a unit in a nontrivial ring `R`, then `m ≠ 0`, so `m - 1 < m`. -/
-private theorem sub_one_lt_of_isUnit {R : Type*} [CommRing R] [Nontrivial R] {m : ℕ}
-    (hmu : IsUnit (m : R)) : m - 1 < m := by
-  rcases m with _ | n
-  · rw [Nat.cast_zero] at hmu
-    exact absurd hmu not_isUnit_zero
-  · omega
 
 /-- The `R`-algebra map from the universal monic coefficient ring `MvPolynomial (Fin m) R` to
 `(MvPolynomial (Fin (m - 1)) R)[X]`, classifying the shifted generic depressed polynomial
@@ -128,7 +121,7 @@ private theorem tschirnhausToDepressed_tschirnhausNegBarycenter {R : Type*} [Com
     tschirnhausToDepressed R m (tschirnhausNegBarycenter hmu) = Polynomial.X := by
   rcases subsingleton_or_nontrivial R with hR | hR
   · exact Subsingleton.elim _ _
-  have hm : m - 1 < m := sub_one_lt_of_isUnit hmu
+  have hm : m - 1 < m := hmu.sub_one_lt_natCast
   rw [tschirnhausNegBarycenter, dite_eq_left hm, map_smul, tschirnhausToDepressed_X_mk_sub_one hm,
     ← smul_mul_assoc]
   have hum : (↑hmu.unit⁻¹ : R) • (m : (MvPolynomial (Fin (m - 1)) R)[X]) = 1 := by
@@ -142,7 +135,7 @@ private theorem map_tschirnhausFromDepressed_comp_C_genericDepressed {R : Type*}
       tschirnhausCentered hmu := by
   rcases subsingleton_or_nontrivial R with hR | hR
   · exact Subsingleton.elim _ _
-  have hm : m - 1 < m := sub_one_lt_of_isUnit hmu
+  have hm : m - 1 < m := hmu.sub_one_lt_natCast
   have hP₀_eq : tschirnhausCentered hmu =
       taylor (-tschirnhausNegBarycenter hmu) (freeMonic R m) := by
     simp [tschirnhausCentered, taylor_apply, sub_eq_add_neg]

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Alternant
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Alternant.Basic
 import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Discriminant
 

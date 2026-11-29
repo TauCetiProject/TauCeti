@@ -19,6 +19,8 @@ nontrivial semiring is nonzero.
 ## Main results
 
 * `IsUnit.neZero_natCast`: a natural number invertible in a nontrivial semiring is nonzero.
+* `IsUnit.sub_one_lt_natCast`: a natural number invertible in a nontrivial semiring satisfies
+  `m - 1 < m`.
 * `IsUnit.natCast_of_dvd`: a divisor of a natural number casting to a unit also casts to a unit.
 * `IsUnit.natCast_pow`: a power of a natural number casting to a unit also casts to a unit.
 -/
@@ -30,6 +32,11 @@ theorem IsUnit.neZero_natCast {R : Type*} [Semiring R] [Nontrivial R] {m : ℕ}
     (hm : IsUnit (m : R)) : NeZero m :=
   haveI : NeZero (m : R) := ⟨hm.ne_zero⟩
   .of_neZero_natCast R
+
+/-- A natural number invertible in a nontrivial semiring satisfies `m - 1 < m`. -/
+theorem IsUnit.sub_one_lt_natCast {R : Type*} [Semiring R] [Nontrivial R] {m : ℕ}
+    (hm : IsUnit (m : R)) : m - 1 < m :=
+  Nat.sub_one_lt hm.neZero_natCast.ne
 
 /-- A divisor of a natural number casting to a unit in a semiring also casts to a unit. -/
 theorem IsUnit.natCast_of_dvd {R : Type*} [Semiring R] {m n : ℕ}
