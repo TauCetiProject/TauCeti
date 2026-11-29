@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.Measure.CutoffPullback
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
 import TauCeti.Analysis.Sobolev.BesselPotential.Duality
+import TauCeti.MeasureTheory.Function.L2Space
 
 /-!
 # Pairing Sobolev functions on a compact manifold with smooth functions
@@ -57,6 +58,8 @@ and these `L²` pairings with Schwartz functions separate the points of `H^s(ℝ
 
 * `TauCeti.chartSobolevPairing μ he ψ v s`: the continuous linear functional on `H^s(M)` extending
   `u ↦ ∫ ⟪v, u⟫ dμ`.
+* `TauCeti.chartSobolevPairingₛₗ hμ hψ s`: the pairing `v ↦ ⟨v, ·⟩`, bundled as a conjugate-linear
+  map into the continuous linear functionals on `H^s(M)`.
 
 ## Main results
 
@@ -67,6 +70,8 @@ and these `L²` pairings with Schwartz functions separate the points of `H^s(ℝ
   agree along the inclusions `H^s(M) ⊆ H^r(M)`.
 * `TauCeti.chartSobolevPairing_apply_eq_inner_chartSobolevSpaceZeroEquivLp`: at order `0` the
   pairing is the `L²(μ)` inner product, through `H⁰(M) ≃ L²(M, μ)`.
+* `TauCeti.integral_inner_symm_of_forall_integral_inner_eq`: if `Q` is a formal adjoint of `P`,
+  then `P` is a formal adjoint of `Q`.
 * `TauCeti.chartSobolevPairing_comp_of_forall_integral_inner_eq`: transposition of an operator
   with a formal adjoint.
 * `TauCeti.chartSobolevPairing_apply_eq_zero_of_mem_range`: the range of an extension of `P` is
@@ -306,6 +311,20 @@ theorem chartSobolevPairing_smul (c : ℂ) (v : C^∞⟮𝓘(ℝ, CoordinateSpac
     simp only [RCLike.inner_apply, map_mul]
     ring
 
+/-- The pairing `v ↦ ⟨v, ·⟩` with the smooth functions, bundled as a conjugate-linear map into the
+continuous linear functionals on `H^s(M)` (`TauCeti.chartSobolevPairing_add`,
+`TauCeti.chartSobolevPairing_smul`). -/
+def chartSobolevPairingₛₗ (s : ℝ) :
+    C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ⋆[ℂ] (chartSobolevSpace he ψ s →L[ℂ] ℂ) where
+  toFun v := chartSobolevPairing μ he ψ v s
+  map_add' v w := chartSobolevPairing_add hμ hψ v w s
+  map_smul' c v := chartSobolevPairing_smul hμ hψ c v s
+
+@[simp]
+theorem chartSobolevPairingₛₗ_apply (s : ℝ) (v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    chartSobolevPairingₛₗ hμ hψ s v = chartSobolevPairing μ he ψ v s := by
+  rfl
+
 /-- **The pairings of different orders agree.** For `r ≤ s`, pairing an element of `H^s(M)` with a
 smooth function is pairing its image under the inclusion `H^s(M) ⊆ H^r(M)`. -/
 theorem chartSobolevPairing_comp_chartSobolevInclusion
@@ -384,6 +403,17 @@ variable {κ : Type*} [Fintype κ] {e' : κ → OpenPartialHomeomorph M (Coordin
     C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
   {s t : ℝ} {L : chartSobolevSpace he ψ s →L[ℂ] chartSobolevSpace he' φ t}
 
+omit [T2Space M] [BorelSpace M] [CompactSpace M] [IsFiniteMeasure μ] hμ hψ in
+/-- **Symmetry of the formal adjoint.** If `Q` is a formal adjoint of an operator `P` on the smooth
+functions, `∫ ⟪P u, v⟫ dμ = ∫ ⟪u, Q v⟫ dμ`, then `P` is a formal adjoint of `Q`: conjugating the
+identity swaps the two factors of each inner product (`integral_inner_conj_symm`). -/
+theorem integral_inner_symm_of_forall_integral_inner_eq
+    (hPQ : ∀ u v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
+      ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q v x⟫_ℂ ∂μ)
+    (u v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    ∫ x, ⟪Q u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P v x⟫_ℂ ∂μ := by
+  rw [← integral_inner_conj_symm, ← hPQ, integral_inner_conj_symm]
+
 /-- **Transposition.** Let `Q` be a formal adjoint of an operator `P` on the smooth functions,
 `∫ ⟪P u, v⟫ dμ = ∫ ⟪u, Q v⟫ dμ`, and `L : H^s(M) → H^t(M)` a continuous extension of `P`, possibly
 between the Sobolev spaces of two different chart partitions. Then pairing `L x` with a smooth
@@ -396,11 +426,8 @@ theorem chartSobolevPairing_comp_of_forall_integral_inner_eq
     (v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
     (chartSobolevPairing μ he' φ v t).comp L = chartSobolevPairing μ he ψ (Q v) s :=
   (chartSobolevPairing_eq hμ hψ _ fun u ↦ by
-    -- Conjugating the adjoint identity swaps the two factors of each inner product.
-    have hconj (f g : M → ℂ) : ∫ x, ⟪f x, g x⟫_ℂ ∂μ = conj (∫ x, ⟪g x, f x⟫_ℂ ∂μ) := by
-      simp only [← integral_conj, inner_conj_symm]
     rw [ContinuousLinearMap.comp_apply, hL, chartSobolevPairing_toChartSobolevSpace hμ hφ,
-      hconj, hPQ, ← hconj]).symm
+      integral_inner_symm_of_forall_integral_inner_eq hPQ]).symm
 
 /-- **Compatibility conditions.** Let `Q` be a formal adjoint of an operator `P` on the smooth
 functions and `L : H^s(M) → H^t(M)` a continuous extension of `P`. Every `f` in the range of `L`

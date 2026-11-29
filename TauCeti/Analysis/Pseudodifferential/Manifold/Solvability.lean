@@ -93,7 +93,7 @@ public section
 
 noncomputable section
 
-open Set MeasureTheory OpenPartialHomeomorph ComplexConjugate
+open Set MeasureTheory OpenPartialHomeomorph
 open scoped ContDiff Manifold Distributions InnerProductSpace
 
 namespace TauCeti
@@ -109,19 +109,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {c' : κ → OpenPartialHomeomorph M (CoordinateSpace n)}
   {hc' : ∀ j, c' j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
   {φ : ∀ j, 𝓓(⟨(c' j).target, (c' j).open_target⟩, ℝ)}
-
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M] [BorelSpace M]
-  [IsFiniteMeasure μ] in
-/-- Conjugating the adjoint identity: if `Q` is a formal adjoint of `P`, then `P` is a formal
-adjoint of `Q`. -/
-private theorem integral_inner_symm_eq
-    (hPQ : ∀ u v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
-      ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q v x⟫_ℂ ∂μ)
-    (u v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    ∫ x, ⟪Q u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P v x⟫_ℂ ∂μ := by
-  have hconj (f g : M → ℂ) : ∫ x, ⟪f x, g x⟫_ℂ ∂μ = conj (∫ x, ⟪g x, f x⟫_ℂ ∂μ) := by
-    simp only [← integral_conj, inner_conj_symm]
-  rw [hconj, ← hPQ, ← hconj]
 
 /-- **Weak solutions of the adjoint equation are smooth.** An element `g` of `H⁰(M) ≃ L²(M, μ)`
 whose pairings with `P u` vanish for every smooth `u` is a smooth solution of `Q g = 0`. -/
@@ -145,7 +132,8 @@ private theorem IsClassicalElliptic.exists_eq_toChartSobolevSpace_of_forall_char
   have hg0 : chartSobolevExtension hc' φ hc ψ Q 0 (0 - m) g = 0 := by
     refine eq_of_forall_chartSobolevPairing_eq hμ hψ fun w ↦ ?_
     rw [map_zero, ← ContinuousLinearMap.comp_apply,
-      chartSobolevPairing_comp_of_forall_integral_inner_eq hμ hφ hψ (integral_inner_symm_eq hPQ)
+      chartSobolevPairing_comp_of_forall_integral_inner_eq hμ hφ hψ
+        (integral_inner_symm_of_forall_integral_inner_eq hPQ)
         (chartSobolevExtension_toChartSobolevSpace_of_mem hQ hφ le_rfl), hg]
   have hker : g ∈ (chartSobolevExtension hc' φ hc ψ Q 0 (0 - m)).ker := LinearMap.mem_ker.2 hg0
   rw [hQe.ker_chartSobolevExtension hφ hψ 0] at hker
@@ -218,7 +206,7 @@ theorem IsClassicalElliptic.exists_eq_iff_forall_integral_inner_eq_zero
   have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
   refine ⟨?_, fun hf ↦ ?_⟩
   · rintro ⟨u, rfl⟩ v hv
-    rw [← integral_inner_symm_eq hPQ, hv]
+    rw [← integral_inner_symm_of_forall_integral_inner_eq hPQ, hv]
     simp
   -- Read the equation through a chart partition of `M`.
   obtain ⟨N, c, ψ, hψ⟩ :=
@@ -261,20 +249,11 @@ private theorem compatibilityCLM_eq_zero_iff {d : Type*}
     (b : Module.Basis d ℂ (LinearMap.ker Q)) {t : ℝ} {f : chartSobolevSpace hc' φ t} :
     compatibilityCLM μ b t f = 0 ↔ ∀ v, Q v = 0 → chartSobolevPairing μ hc' φ v t f = 0 := by
   refine ⟨fun hf v hv ↦ ?_, fun hf ↦ funext fun i ↦ ?_⟩
-  · -- The smooth functions `w` with `⟨w, f⟩ = 0` form a submodule containing the basis.
-    let S : Submodule ℂ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ :=
-      { carrier := {w | chartSobolevPairing μ hc' φ w t f = 0}
-        add_mem' := fun {w w'} hw hw' ↦ by
-          simp_all [chartSobolevPairing_add hμ hφ]
-        zero_mem' := by simp
-        smul_mem' := fun a w hw ↦ by
-          simp_all [chartSobolevPairing_smul hμ hφ] }
-    have hS (w) : w ∈ S ↔ chartSobolevPairing μ hc' φ w t f = 0 := Iff.rfl
-    have hle : (⊤ : Submodule ℂ (LinearMap.ker Q)) ≤ S.comap (LinearMap.ker Q).subtype := by
-      rw [← b.span_eq, Submodule.span_le]
-      rintro _ ⟨i, rfl⟩
-      exact (hS _).2 (by simpa [compatibilityCLM_apply] using congr_fun hf i)
-    exact (hS v).1 (hle (Submodule.mem_top (x := ⟨v, hv⟩)))
+  · -- The conjugate-linear functional `w ↦ ⟨w, f⟩` on the kernel of `Q` vanishes on the basis.
+    have h : (ContinuousLinearMap.apply ℂ ℂ f).toLinearMap ∘ₛₗ chartSobolevPairingₛₗ hμ hφ t ∘ₛₗ
+        (LinearMap.ker Q).subtype = 0 :=
+      b.ext fun i ↦ by simpa [compatibilityCLM_apply] using congr_fun hf i
+    simpa using LinearMap.congr_fun h ⟨v, hv⟩
   · rw [compatibilityCLM_apply, Pi.zero_apply]
     exact hf _ (b i).property
 
