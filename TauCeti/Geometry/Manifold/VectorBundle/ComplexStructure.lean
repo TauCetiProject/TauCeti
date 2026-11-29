@@ -9,8 +9,10 @@ public import TauCeti.Topology.VectorBundle.Complex.Structure
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
+public import Mathlib.Geometry.Manifold.Diffeomorph
 import Mathlib.Geometry.Manifold.Notation
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
 # Differentiable sections of the complex bundle of a complex structure
@@ -29,9 +31,13 @@ bundle is differentiable at `b₀` as a section of `V`
 operators defined on sections of `V`, such as normal Cauchy–Riemann operators read through ambient
 derivatives, be stated on sections of the complex bundle `J.Fiber`.
 
-When the complex structure is `C^n`, the induced bundle has `C^n` transition operators over the
-real base, and the identity of the fibres is `C^n` between the total spaces of the real and
-complex bundles, in both directions; so it transports `C^n` sections both ways.
+When `J` is `C^n` within a set `s` at `b₀`, the identity of the fibres is `C^n` within the part of
+either total space over `s`, at any point over `b₀`, in both directions; no regularity of `V` is
+needed for this chart-local statement. When moreover `V` is a `C^n` real vector bundle and `J` is
+a `C^n` section of its endomorphism bundle, the induced bundle has `C^n` transition operators over
+the real base, and the identity of the fibres is a `C^n` diffeomorphism between the total spaces
+(`TauCeti.Bundle.ContinuousComplexStructure.totalSpaceDiffeomorph`); so it transports `C^n`
+sections both ways.
 -/
 
 public section
@@ -81,67 +87,224 @@ theorem mdifferentiableAt_totalSpace_fiberEquiv (J : ContinuousComplexStructure 
     |>.congr_of_eventuallyEq ?_
   have := FiniteDimensional.completeSpace ℝ F
   filter_upwards [(J.isOpen_unitSet b₀).mem_nhds (J.mem_unitSet_self b₀)] with b hb
-  have hb' : b ∈ (trivializationAt G J.Fiber b₀).baseSet := by
-    rwa [baseSet_trivializationAt]
-  -- Both trivializations at `b₀` are read through the inverse of the complex one.
-  rw [← (trivializationAt G J.Fiber b₀).symm_apply_apply_mk hb' (σ b),
-    J.trivializationAt_symm_apply G hb,
-    (trivializationAt F V b₀).apply_mk_symm (J.unitSet_subset b₀ hb)]
-  simp only [Function.comp_apply, ContinuousLinearEquiv.coe_coe]
+  simp only [Function.comp_apply, ContinuousLinearEquiv.coe_coe, trivializationAt_apply,
+    J.complexLinearPart_modelEquiv_fiberMap G hb]
 
 section Smooth
 
-variable {n : ℕ∞ω} [ContMDiffVectorBundle n F V IB]
-  (J : ContinuousComplexStructure F V)
-  (hJ : ContMDiff IB (IB.prod 𝓘(ℝ, F →L[ℝ] F)) n
+variable {n : ℕ∞ω} (J : ContinuousComplexStructure F V)
+
+omit [FiniteDimensional ℝ F] in
+/-- The correction `J.complexLinearPart b₀` is as regular as the reading `J.coord b₀` of `J` in
+the trivialization of `V` at `b₀`. -/
+private theorem contMDiffWithinAt_complexLinearPart_of_coord {b₀ b : B} {s : Set B}
+    (h : ContMDiffWithinAt IB 𝓘(ℝ, F →L[ℝ] F) n (J.coord b₀) s b) :
+    ContMDiffWithinAt IB 𝓘(ℝ, F →L[ℝ] F) n (J.complexLinearPart b₀) s b := by
+  have hA : J.complexLinearPart b₀ = fun b ↦
+      (2⁻¹ : ℝ) • (ContinuousLinearMap.id ℝ F - (J.coord b₀ b).comp (J.coord b₀ b₀)) :=
+    funext fun b ↦ ContinuousLinearMap.ext (J.complexLinearPart_apply b₀ b)
+  have hAffine : ContDiff ℝ n (fun T : F →L[ℝ] F ↦
+      (2⁻¹ : ℝ) • (ContinuousLinearMap.id ℝ F - T.comp (J.coord b₀ b₀))) :=
+    (contDiff_const.sub (contDiff_id.clm_comp contDiff_const)).const_smul _
+  rw [hA]
+  exact hAffine.contDiffAt.comp_contMDiffWithinAt h
+
+omit [FiniteDimensional ℝ F] in
+/-- If `J` is `C^n` within `s` at `b₀`, then so is the correction `J.complexLinearPart b₀`. -/
+private theorem contMDiffWithinAt_complexLinearPart_self {b₀ : B} {s : Set B}
+    (hJ : ContMDiffWithinAt IB (IB.prod 𝓘(ℝ, F →L[ℝ] F)) n
+      (fun b ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun b ↦ V b →L[ℝ] V b) b (J b)) s b₀) :
+    ContMDiffWithinAt IB 𝓘(ℝ, F →L[ℝ] F) n (J.complexLinearPart b₀) s b₀ := by
+  refine J.contMDiffWithinAt_complexLinearPart_of_coord ?_
+  rw [funext (J.coord_eq_inCoordinates b₀)]
+  exact ((contMDiffWithinAt_hom_bundle _).1 hJ).2
+
+/-- Where `J.complexLinearPart b₀` is invertible and `C^n` within `s`, so is its inverse. -/
+private theorem contMDiffWithinAt_inverse_complexLinearPart {b₀ b : B} {s : Set B}
+    (hb : b ∈ J.unitSet b₀)
+    (h : ContMDiffWithinAt IB 𝓘(ℝ, F →L[ℝ] F) n (J.complexLinearPart b₀) s b) :
+    ContMDiffWithinAt IB 𝓘(ℝ, F →L[ℝ] F) n
+      (fun b ↦ Ring.inverse (J.complexLinearPart b₀ b)) s b := by
+  have := FiniteDimensional.completeSpace ℝ F
+  obtain ⟨u, hu⟩ := (J.mem_unitSet_iff.1 hb).2
+  have hi := contDiffAt_ringInverse (n := n) ℝ u
+  rw [hu] at hi
+  exact hi.comp_contMDiffWithinAt h
+
+/-- If `J` is `C^n` within `s` at `p₀.proj`, then the identity of the fibres, from the total space
+of `J.Fiber` to that of `V`, is `C^n` within the part over `s` at `p₀`. -/
+theorem contMDiffWithinAt_totalSpace_fiberEquiv {s : Set B} {p₀ : TotalSpace G J.Fiber}
+    (hJ : ContMDiffWithinAt IB (IB.prod 𝓘(ℝ, F →L[ℝ] F)) n
+      (fun b ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun b ↦ V b →L[ℝ] V b) b (J b)) s p₀.proj) :
+    ContMDiffWithinAt (IB.prod 𝓘(ℝ, G)) (IB.prod 𝓘(ℝ, F)) n
+      (fun p : TotalSpace G J.Fiber ↦ TotalSpace.mk' F p.proj (J.fiberEquiv p.proj p.snd))
+      (π G J.Fiber ⁻¹' s) p₀ := by
+  have := FiniteDimensional.completeSpace ℝ F
+  rw [contMDiffWithinAt_totalSpace_iff]
+  have hproj : ContMDiffWithinAt (IB.prod 𝓘(ℝ, G)) IB n (fun q : TotalSpace G J.Fiber ↦ q.proj)
+      (π G J.Fiber ⁻¹' s) p₀ := (contMDiff_proj J.Fiber p₀).contMDiffWithinAt
+  refine ⟨hproj, ?_⟩
+  have hA := (J.contMDiffWithinAt_complexLinearPart_self hJ).comp p₀ hproj (mapsTo_preimage _ _)
+  have hcoord := ((J.modelEquiv G p₀.proj : G →L[ℝ] F).contDiff.comp_contMDiffAt
+    (p₀.contMDiffAt_trivializationAt_snd (IB := IB) (n := n))).contMDiffWithinAt
+    (s := π G J.Fiber ⁻¹' s)
+  -- Near `p₀`, the coordinate in `V` is the complex coordinate, corrected by `J.complexLinearPart`.
+  have heq : (fun q : TotalSpace G J.Fiber ↦
+      (trivializationAt F V p₀.proj (TotalSpace.mk' F q.proj (J.fiberEquiv q.proj q.snd))).2)
+      =ᶠ[𝓝 p₀] fun q ↦ J.complexLinearPart p₀.proj q.proj
+        (J.modelEquiv G p₀.proj (trivializationAt G J.Fiber p₀.proj q).2) := by
+    filter_upwards [(contMDiff_proj (IB := IB) (n := n) J.Fiber
+      ).continuous.continuousAt.preimage_mem_nhds
+      ((J.isOpen_unitSet p₀.proj).mem_nhds (J.mem_unitSet_self p₀.proj))] with q hq
+    rw [trivializationAt_apply, J.complexLinearPart_modelEquiv_fiberMap G hq]
+  exact (hA.clm_apply hcoord).congr_of_eventuallyEq (nhdsWithin_le_nhds heq) heq.eq_of_nhds
+
+/-- If `J` is `C^n` within `s` at `p₀.proj`, then the identity of the fibres, from the total space
+of `V` to that of `J.Fiber`, is `C^n` within the part over `s` at `p₀`. -/
+theorem contMDiffWithinAt_totalSpace_fiberEquiv_symm {s : Set B} {p₀ : TotalSpace F V}
+    (hJ : ContMDiffWithinAt IB (IB.prod 𝓘(ℝ, F →L[ℝ] F)) n
+      (fun b ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun b ↦ V b →L[ℝ] V b) b (J b)) s p₀.proj) :
+    ContMDiffWithinAt (IB.prod 𝓘(ℝ, F)) (IB.prod 𝓘(ℝ, G)) n
+      (fun p : TotalSpace F V ↦
+        TotalSpace.mk' G (E := J.Fiber) p.proj ((J.fiberEquiv p.proj).symm p.snd))
+      (π F V ⁻¹' s) p₀ := by
+  have := FiniteDimensional.completeSpace ℝ F
+  rw [contMDiffWithinAt_totalSpace_iff]
+  have hproj : ContMDiffWithinAt (IB.prod 𝓘(ℝ, F)) IB n (fun q : TotalSpace F V ↦ q.proj)
+      (π F V ⁻¹' s) p₀ := (contMDiff_proj V p₀).contMDiffWithinAt
+  refine ⟨hproj, ?_⟩
+  have hInv := (J.contMDiffWithinAt_inverse_complexLinearPart (J.mem_unitSet_self p₀.proj)
+    (J.contMDiffWithinAt_complexLinearPart_self hJ)).comp p₀ hproj (mapsTo_preimage _ _)
+  have hcoord := (p₀.contMDiffAt_trivializationAt_snd (IB := IB) (n := n)).contMDiffWithinAt
+    (s := π F V ⁻¹' s)
+  -- Near `p₀`, the complex coordinate is the coordinate in `V` with the correction
+  -- `J.complexLinearPart` undone.
+  have heq : (fun q : TotalSpace F V ↦ (trivializationAt G J.Fiber p₀.proj
+      (TotalSpace.mk' G (E := J.Fiber) q.proj ((J.fiberEquiv q.proj).symm q.snd))).2) =ᶠ[𝓝 p₀]
+      fun q ↦ (J.modelEquiv G p₀.proj).symm (Ring.inverse (J.complexLinearPart p₀.proj q.proj)
+        (trivializationAt F V p₀.proj q).2) := by
+    filter_upwards [(contMDiff_proj (IB := IB) (n := n) V).continuous.continuousAt.preimage_mem_nhds
+      ((trivializationAt F V p₀.proj).open_baseSet.mem_nhds
+        (mem_baseSet_trivializationAt F V p₀.proj))] with q hq
+    rw [trivializationAt_apply, ContinuousLinearEquiv.apply_symm_apply,
+      J.fiberMap_apply_of_mem G hq]
+  exact ((J.modelEquiv G p₀.proj).symm.contDiff.comp_contMDiffWithinAt (hInv.clm_apply hcoord))
+    |>.congr_of_eventuallyEq (nhdsWithin_le_nhds heq) heq.eq_of_nhds
+
+/-- If `J` is `C^n` within `s` at `b`, then a section of `J.Fiber` that is `C^n` within `s` at `b`
+is `C^n` within `s` at `b` as a section of `V`. -/
+theorem contMDiffWithinAt_section_fiberEquiv {s : Set B} {b : B}
+    (hJ : ContMDiffWithinAt IB (IB.prod 𝓘(ℝ, F →L[ℝ] F)) n
+      (fun b ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun b ↦ V b →L[ℝ] V b) b (J b)) s b)
+    {σ : ∀ b, J.Fiber b}
+    (hσ : ContMDiffWithinAt IB (IB.prod 𝓘(ℝ, G)) n (fun b ↦ TotalSpace.mk' G b (σ b)) s b) :
+    ContMDiffWithinAt IB (IB.prod 𝓘(ℝ, F)) n
+      (fun b ↦ TotalSpace.mk' F b (J.fiberEquiv b (σ b))) s b :=
+  (J.contMDiffWithinAt_totalSpace_fiberEquiv G (p₀ := ⟨b, σ b⟩) hJ).comp b hσ fun _ h ↦ h
+
+/-- If `J` is `C^n` within `s` at `b`, then a section of `V` that is `C^n` within `s` at `b` is
+`C^n` within `s` at `b` as a section of `J.Fiber`. -/
+theorem contMDiffWithinAt_section_fiberEquiv_symm {s : Set B} {b : B}
+    (hJ : ContMDiffWithinAt IB (IB.prod 𝓘(ℝ, F →L[ℝ] F)) n
+      (fun b ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun b ↦ V b →L[ℝ] V b) b (J b)) s b)
+    {σ : ∀ b, V b}
+    (hσ : ContMDiffWithinAt IB (IB.prod 𝓘(ℝ, F)) n (fun b ↦ TotalSpace.mk' F b (σ b)) s b) :
+    ContMDiffWithinAt IB (IB.prod 𝓘(ℝ, G)) n
+      (fun b ↦ TotalSpace.mk' G b ((J.fiberEquiv b).symm (σ b))) s b :=
+  (J.contMDiffWithinAt_totalSpace_fiberEquiv_symm G (p₀ := ⟨b, σ b⟩) hJ).comp b hσ fun _ h ↦ h
+
+variable (hJ : ContMDiff IB (IB.prod 𝓘(ℝ, F →L[ℝ] F)) n
     (fun b ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun b ↦ V b →L[ℝ] V b) b (J b)))
+
+include hJ in
+/-- If `J` is a `C^n` section of the endomorphism bundle of `V`, then the identity of the fibres,
+from the total space of `J.Fiber` to that of `V`, is `C^n`. -/
+theorem contMDiff_totalSpace_fiberEquiv :
+    ContMDiff (IB.prod 𝓘(ℝ, G)) (IB.prod 𝓘(ℝ, F)) n
+      (fun p : TotalSpace G J.Fiber ↦ TotalSpace.mk' F p.proj (J.fiberEquiv p.proj p.snd)) :=
+  fun p₀ ↦ contMDiffWithinAt_univ.1 (by
+    simpa using
+      J.contMDiffWithinAt_totalSpace_fiberEquiv G (s := univ) (hJ p₀.proj).contMDiffWithinAt)
+
+include hJ in
+/-- If `J` is a `C^n` section of the endomorphism bundle of `V`, then the identity of the fibres,
+from the total space of `V` to that of `J.Fiber`, is `C^n`. -/
+theorem contMDiff_totalSpace_fiberEquiv_symm :
+    ContMDiff (IB.prod 𝓘(ℝ, F)) (IB.prod 𝓘(ℝ, G)) n
+      (fun p : TotalSpace F V ↦
+        TotalSpace.mk' G (E := J.Fiber) p.proj ((J.fiberEquiv p.proj).symm p.snd)) :=
+  fun p₀ ↦ contMDiffWithinAt_univ.1 (by
+    simpa using
+      J.contMDiffWithinAt_totalSpace_fiberEquiv_symm G (s := univ) (hJ p₀.proj).contMDiffWithinAt)
+
+/-- If `J` is a `C^n` section of the endomorphism bundle of `V`, then the identity of the fibres is
+a `C^n` diffeomorphism from the total space of `J.Fiber` to that of `V`, whose underlying
+homeomorphism is `J.totalSpaceHomeomorph G`. -/
+def totalSpaceDiffeomorph :
+    TotalSpace G J.Fiber ≃ₘ^n⟮IB.prod 𝓘(ℝ, G), IB.prod 𝓘(ℝ, F)⟯ TotalSpace F V where
+  toEquiv := (J.totalSpaceHomeomorph G).toEquiv
+  contMDiff_toFun := by
+    convert J.contMDiff_totalSpace_fiberEquiv G hJ using 1
+    exact funext (J.totalSpaceHomeomorph_apply G)
+  contMDiff_invFun := by
+    convert J.contMDiff_totalSpace_fiberEquiv_symm G hJ using 1
+    exact funext (J.totalSpaceHomeomorph_symm_apply G)
+
+@[simp]
+theorem toHomeomorph_totalSpaceDiffeomorph :
+    (J.totalSpaceDiffeomorph G hJ).toHomeomorph = J.totalSpaceHomeomorph G :=
+  Homeomorph.ext fun _ ↦ rfl
+
+@[simp]
+theorem totalSpaceDiffeomorph_apply (p : TotalSpace G J.Fiber) :
+    J.totalSpaceDiffeomorph G hJ p = ⟨p.proj, J.fiberEquiv p.proj p.snd⟩ :=
+  J.totalSpaceHomeomorph_apply G p
+
+@[simp]
+theorem totalSpaceDiffeomorph_symm_apply (p : TotalSpace F V) :
+    (J.totalSpaceDiffeomorph G hJ).symm p = ⟨p.proj, (J.fiberEquiv p.proj).symm p.snd⟩ :=
+  J.totalSpaceHomeomorph_symm_apply G p
+
+include hJ in
+/-- If `J` is a `C^n` section of the endomorphism bundle of `V`, then a `C^n` section of `J.Fiber`
+is a `C^n` section of `V`. -/
+theorem contMDiff_section_fiberEquiv {σ : ∀ b, J.Fiber b}
+    (hσ : ContMDiff IB (IB.prod 𝓘(ℝ, G)) n (fun b ↦ TotalSpace.mk' G b (σ b))) :
+    ContMDiff IB (IB.prod 𝓘(ℝ, F)) n
+      (fun b ↦ TotalSpace.mk' F b (J.fiberEquiv b (σ b))) :=
+  (J.contMDiff_totalSpace_fiberEquiv G hJ).comp hσ
+
+include hJ in
+/-- If `J` is a `C^n` section of the endomorphism bundle of `V`, then a `C^n` section of `V` is a
+`C^n` section of `J.Fiber`. -/
+theorem contMDiff_section_fiberEquiv_symm {σ : ∀ b, V b}
+    (hσ : ContMDiff IB (IB.prod 𝓘(ℝ, F)) n (fun b ↦ TotalSpace.mk' F b (σ b))) :
+    ContMDiff IB (IB.prod 𝓘(ℝ, G)) n
+      (fun b ↦ TotalSpace.mk' G b ((J.fiberEquiv b).symm (σ b))) :=
+  (J.contMDiff_totalSpace_fiberEquiv_symm G hJ).comp hσ
+
+section ContMDiffVectorBundle
+
+variable [ContMDiffVectorBundle n F V IB]
 
 include hJ in
 omit [FiniteDimensional ℝ F] in
 private theorem contMDiffOn_complexLinearPart (b₀ : B) :
     ContMDiffOn IB 𝓘(ℝ, F →L[ℝ] F) n (J.complexLinearPart b₀)
       (trivializationAt F V b₀).baseSet := by
-  let e := trivializationAt F V b₀
-  let eh := e.continuousLinearMap (RingHom.id ℝ) e
-  have had : MemTrivializationAtlas eh := inferInstance
-  have hb : eh.baseSet = e.baseSet := by
-    simp [eh, Trivialization.baseSet_continuousLinearMap]
-  have hc := eh.contMDiffOn_section_baseSet_iff.mp (hJ.contMDiffOn (s := eh.baseSet))
-  rw [hb] at hc
-  have hcoord : ContMDiffOn IB 𝓘(ℝ, F →L[ℝ] F) n (J.coord b₀) e.baseSet := by
-    apply hc.congr
-    intro b hb
-    ext w
-    rw [← e.continuousLinearMapAt_symmL (R := ℝ) hb w, J.coord_apply hb,
-      e.continuousLinearMapAt_symmL (R := ℝ) hb w]
-    rfl
-  have hAffine : ContDiff ℝ n (fun A : F →L[ℝ] F ↦
-      (2⁻¹ : ℝ) • (ContinuousLinearMap.id ℝ F - A.comp (J.coord b₀ b₀))) :=
-    (contDiff_const.sub (contDiff_id.clm_comp contDiff_const)).const_smul _
-  have hA : ContMDiffOn IB 𝓘(ℝ, F →L[ℝ] F) n
-      (fun b ↦ (2⁻¹ : ℝ) • (ContinuousLinearMap.id ℝ F - (J.coord b₀ b).comp
-        (J.coord b₀ b₀))) e.baseSet :=
-    fun b hb ↦ hAffine.contDiffAt.comp_contMDiffWithinAt (hcoord b hb)
-  refine hA.congr ?_
-  intro b _
-  ext w
-  simp [complexLinearPart_apply]
+  have hc := (trivializationAt (F →L[ℝ] F) (fun b ↦ V b →L[ℝ] V b) b₀
+    ).contMDiffOn_section_baseSet_iff.1 hJ.contMDiffOn
+  simp only [hom_trivializationAt_apply, hom_trivializationAt_baseSet, inter_self] at hc
+  rw [← funext (J.coord_eq_inCoordinates b₀)] at hc
+  exact fun b hb ↦ J.contMDiffWithinAt_complexLinearPart_of_coord (hc b hb)
 
 include hJ in
-omit [FiniteDimensional ℝ F] in
-private theorem contMDiffAt_complexLinearPart_self (b₀ : B) :
-    ContMDiffAt IB 𝓘(ℝ, F →L[ℝ] F) n (J.complexLinearPart b₀) b₀ :=
-  (J.contMDiffOn_complexLinearPart hJ b₀ b₀ (mem_baseSet_trivializationAt F V b₀)).contMDiffAt
-    ((trivializationAt F V b₀).open_baseSet.mem_nhds (mem_baseSet_trivializationAt F V b₀))
-
-include hJ in
-/-- If the fibrewise complex structure `J` is `C^n` as a section of the endomorphism bundle, then
-the induced bundle `J.Fiber`, viewed as a real vector bundle, is a `C^n` vector bundle. -/
+/-- If `V` is a `C^n` real vector bundle and `J` is a `C^n` section of its endomorphism bundle,
+then the induced bundle `J.Fiber`, viewed as a real vector bundle, is a `C^n` vector bundle. -/
 theorem contMDiffVectorBundle_fiber :
     letI := VectorBundle.restrictScalars ℝ ℂ G J.Fiber
     ContMDiffVectorBundle n G J.Fiber IB := by
   let := VectorBundle.restrictScalars ℝ ℂ G J.Fiber
-  let := FiniteDimensional.completeSpace ℝ F
   constructor
   intro e e' he he'
   obtain ⟨b₀, rfl⟩ := J.exists_eq_trivializationAt G e
@@ -149,12 +312,8 @@ theorem contMDiffVectorBundle_fiber :
   have hsub := inter_subset_inter (J.unitSet_subset b₀) (J.unitSet_subset b₁)
   have hA (b : B) := (J.contMDiffOn_complexLinearPart hJ b).mono (J.unitSet_subset b)
   have hInv : ContMDiffOn IB 𝓘(ℝ, F →L[ℝ] F) n
-      (fun b ↦ Ring.inverse (J.complexLinearPart b₁ b)) (J.unitSet b₁) := by
-    intro b hb
-    obtain ⟨u, hu⟩ := (J.mem_unitSet_iff.1 hb).2
-    have hi := contDiffAt_ringInverse (n := n) ℝ u
-    rw [hu] at hi
-    exact hi.comp_contMDiffWithinAt (hA b₁ b hb)
+      (fun b ↦ Ring.inverse (J.complexLinearPart b₁ b)) (J.unitSet b₁) :=
+    fun b hb ↦ J.contMDiffWithinAt_inverse_complexLinearPart hb (hA b₁ b hb)
   have hT := (contMDiffOn_coordChangeL (IB := IB) (n := n)
     (trivializationAt F V b₀) (trivializationAt F V b₁)).mono hsub
   have hReal : ContMDiffOn IB 𝓘(ℝ, G →L[ℝ] G) n (fun b ↦
@@ -166,101 +325,13 @@ theorem contMDiffVectorBundle_fiber :
       (hT.clm_comp (((hA b₀).mono inter_subset_left).clm_comp contMDiffOn_const)))
   rw [J.baseSet_trivializationAt, J.baseSet_trivializationAt]
   refine hReal.congr fun b hb ↦ ?_
-  have hb' : b ∈ (trivializationAt G J.Fiber b₀).baseSet ∩
-      (trivializationAt G J.Fiber b₁).baseSet := by
-    simpa only [J.baseSet_trivializationAt] using hb
+  rw [← Trivialization.restrictScalars_coordChangeL ℝ ℂ]
   ext z
-  rw [ContinuousLinearEquiv.coe_coe, Trivialization.coordChangeL_apply _ _ hb',
-    ← Trivialization.coordChangeL_apply (R := ℂ) _ _ hb',
+  rw [ContinuousLinearMap.coe_restrictScalars', ContinuousLinearEquiv.coe_coe,
     J.coordChangeL_trivializationAt_apply G hb]
-  rfl
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
 
-include hJ in
-/-- If the fibrewise complex structure `J` is `C^n`, then the identity of the fibres, from the
-total space of `V` to that of `J.Fiber`, is `C^n`. -/
-theorem contMDiff_totalSpace_fiberEquiv_symm :
-    ContMDiff (IB.prod 𝓘(ℝ, F)) (IB.prod 𝓘(ℝ, G)) n
-      (fun p : TotalSpace F V ↦
-        TotalSpace.mk' G (E := J.Fiber) p.proj ((J.fiberEquiv p.proj).symm p.snd)) := by
-  have := FiniteDimensional.completeSpace ℝ F
-  intro p₀
-  rw [Bundle.contMDiffAt_totalSpace_iff]
-  have hproj : ContMDiffAt (IB.prod 𝓘(ℝ, F)) IB n
-      (fun q : TotalSpace F V ↦ q.proj) p₀ := (Bundle.contMDiff_proj V).contMDiffAt
-  refine ⟨hproj, ?_⟩
-  have hU : J.unitSet p₀.proj ∈ 𝓝 p₀.proj := (J.isOpen_unitSet p₀.proj).mem_nhds
-    (J.mem_unitSet_self p₀.proj)
-  have hInv : ContDiffAt ℝ n Ring.inverse (J.complexLinearPart p₀.proj p₀.proj) := by
-    rw [J.complexLinearPart_self]
-    exact contDiffAt_ringInverse ℝ (1 : (F →L[ℝ] F)ˣ)
-  have hA := (hInv.comp_contMDiffAt (J.contMDiffAt_complexLinearPart_self hJ p₀.proj)).comp p₀ hproj
-  have he := (((trivializationAt F V p₀.proj).contMDiffAt
-    FiberBundle.mem_trivializationAt_proj_source).snd : ContMDiffAt (IB.prod 𝓘(ℝ, F))
-      𝓘(ℝ, F) n (fun q ↦ (trivializationAt F V p₀.proj q).2) p₀)
-  refine ((J.modelEquiv G p₀.proj).symm.contDiff.comp_contMDiffAt
-    (hA.clm_apply he)).congr_of_eventuallyEq ?_
-  filter_upwards [hproj.continuousAt.preimage_mem_nhds hU] with q hq
-  have hq' : q.proj ∈ (trivializationAt F V p₀.proj).baseSet := J.unitSet_subset _ hq
-  let e := trivializationAt G J.Fiber p₀.proj
-  let p := TotalSpace.mk' G q.proj ((J.fiberEquiv q.proj).symm q.snd)
-  have hq'' : q.proj ∈ e.baseSet := by rwa [J.baseSet_trivializationAt]
-  have h := J.trivializationAt_symm_apply G hq (e p).2
-  rw [e.symm_apply_apply_mk hq'', ContinuousLinearEquiv.apply_symm_apply] at h
-  have hc := congrArg (fun v : V q.proj ↦ (trivializationAt F V p₀.proj
-    (TotalSpace.mk' F q.proj v)).2) h
-  simp only [Trivialization.apply_mk_symm _ hq'] at hc
-  have hA' := congrArg (⇑(Ring.inverse (J.complexLinearPart p₀.proj q.proj) : F →L[ℝ] F)) hc
-  rw [J.inverse_complexLinearPart_complexLinearPart_apply hq] at hA'
-  have he' := congrArg (J.modelEquiv G p₀.proj).symm hA'
-  exact ((J.modelEquiv G p₀.proj).symm_apply_apply (e p).2).symm.trans he'.symm
-
-include hJ in
-/-- If the fibrewise complex structure `J` is `C^n`, then the identity of the fibres, from the
-total space of `J.Fiber` to that of `V`, is `C^n`. -/
-theorem contMDiff_totalSpace_fiberEquiv :
-    ContMDiff (IB.prod 𝓘(ℝ, G)) (IB.prod 𝓘(ℝ, F)) n
-      (fun p : TotalSpace G J.Fiber ↦ TotalSpace.mk' F p.proj (J.fiberEquiv p.proj p.snd)) := by
-  intro p₀
-  rw [Bundle.contMDiffAt_totalSpace_iff]
-  have hproj : ContMDiffAt (IB.prod 𝓘(ℝ, G)) IB n
-      (fun q : TotalSpace G J.Fiber ↦ q.proj) p₀ := (Bundle.contMDiff_proj J.Fiber).contMDiffAt
-  refine ⟨hproj, ?_⟩
-  -- In its own chart, the fibre coordinate of the total space of `J.Fiber` is `C^n`.
-  have hcoord : ContMDiffAt (IB.prod 𝓘(ℝ, G)) 𝓘(ℝ, G) n
-      (fun q ↦ (trivializationAt G J.Fiber p₀.proj q).2) p₀ :=
-    (Bundle.contMDiffAt_totalSpace_iff.1 (contMDiffAt_id (x := p₀))).2
-  have hA := (J.contMDiffAt_complexLinearPart_self hJ p₀.proj).comp p₀ hproj
-  refine (hA.clm_apply ((J.modelEquiv G p₀.proj : G →L[ℝ] F).contDiff.comp_contMDiffAt hcoord)
-    ).congr_of_eventuallyEq ?_
-  have := FiniteDimensional.completeSpace ℝ F
-  filter_upwards [hproj.continuousAt.preimage_mem_nhds
-    ((J.isOpen_unitSet p₀.proj).mem_nhds (J.mem_unitSet_self p₀.proj))] with q hq
-  have hq' : q.proj ∈ (trivializationAt G J.Fiber p₀.proj).baseSet := by
-    rwa [baseSet_trivializationAt]
-  rw [← (trivializationAt G J.Fiber p₀.proj).symm_apply_apply_mk hq' q.snd,
-    J.trivializationAt_symm_apply G hq,
-    (trivializationAt F V p₀.proj).apply_mk_symm (J.unitSet_subset p₀.proj hq)]
-  rfl
-
-include hJ in
-/-- If the fibrewise complex structure `J` is `C^n`, then a `C^n` section of `J.Fiber` is a `C^n`
-section of `V`. -/
-theorem contMDiff_section_fiberEquiv {σ : ∀ b, J.Fiber b}
-    (hσ : ContMDiff IB (IB.prod 𝓘(ℝ, G)) n
-      (fun b ↦ TotalSpace.mk' G b (σ b))) :
-    ContMDiff IB (IB.prod 𝓘(ℝ, F)) n
-      (fun b ↦ TotalSpace.mk' F b (J.fiberEquiv b (σ b))) :=
-  (J.contMDiff_totalSpace_fiberEquiv G hJ).comp hσ
-
-include hJ in
-/-- If the fibrewise complex structure `J` is `C^n`, then a `C^n` section of `V` is a `C^n`
-section of `J.Fiber`. -/
-theorem contMDiff_section_fiberEquiv_symm {σ : ∀ b, V b}
-    (hσ : ContMDiff IB (IB.prod 𝓘(ℝ, F)) n
-      (fun b ↦ TotalSpace.mk' F b (σ b))) :
-    ContMDiff IB (IB.prod 𝓘(ℝ, G)) n
-      (fun b ↦ TotalSpace.mk' G b ((J.fiberEquiv b).symm (σ b))) :=
-  (J.contMDiff_totalSpace_fiberEquiv_symm G hJ).comp hσ
+end ContMDiffVectorBundle
 
 end Smooth
 
