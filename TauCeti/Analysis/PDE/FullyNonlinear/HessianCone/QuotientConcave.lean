@@ -170,6 +170,13 @@ theorem hessianQuotient_pos {l : ℕ} {μ : Fin n → ℝ} (hμ : μ ∈ hessian
   exact Real.rpow_pos_of_pos (div_pos (eval_esymm_pos_of_mem_hessianCone hμ)
     (eval_esymm_pos_of_mem_hessianCone (hessianCone_subset_hessianCone (by omega) hμ))) _
 
+/-- For adjacent degrees the exponent is `1`, so the normalized quotient is the adjacent
+quotient `σ_{k+1}/σ_k`. -/
+@[simp]
+theorem hessianQuotient_succ_self (k : ℕ) (μ : Fin n → ℝ) :
+    hessianQuotient (k + 1) k μ = hessianAdjacentRatio k μ := by
+  simp [hessianQuotient_def, hessianAdjacentRatio_def]
+
 /-- The product of the adjacent quotients from degree `l` to degree `k` telescopes to
 `σ_k/σ_l` on `Γ_k`. -/
 theorem prod_hessianAdjacentRatio_eq {l : ℕ} (hlk : l ≤ k) {μ : Fin n → ℝ}
