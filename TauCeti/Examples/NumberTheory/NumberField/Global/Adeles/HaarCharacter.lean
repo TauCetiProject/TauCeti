@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.NormalizedHaar
+import TauCeti.MeasureTheory.Measure.Haar.DistribChar.FiniteProduct
 
 /-!
 # Checks for the idele norm as the Haar character of the adeles
 
 Checks of `TauCeti.GlobalNumberFields.distribHaarChar_adeleRing` (the Haar character of an idele
-on the additive group of the adeles is its idele norm) at the three kinds of idele the roadmap
-names.
+on the additive group of the adeles is its idele norm) at an idele concentrated at a finite
+uniformizer, at a complex place, and at the principal idele `2` over `ℚ`.
 
 * **A finite uniformizer.** The idele concentrated at a finite place `v` with a uniformizer there
   has Haar character `q_v⁻¹`, where `q_v = N(v)` is the size of the residue field
@@ -64,27 +65,9 @@ theorem distribHaarChar_ofCompletion_of_isComplex {w : InfinitePlace K} (hw : w.
 theorem distribHaarChar_ofCompletion_two_of_isComplex {w : InfinitePlace K} (hw : w.IsComplex) :
     (distribHaarChar (AdeleRing (𝓞 K) K)
       (IdeleGroup.ofCompletion (𝓞 K) K w (Units.mk0 2 two_ne_zero)) : ℝ) = 4 := by
-  have h2 : algebraMap K w.Completion 2 = 2 := map_ofNat _ 2
-  rw [distribHaarChar_ofCompletion_of_isComplex hw, Units.val_mk0, ← h2,
-    InfinitePlace.Completion.norm_algebraMap, show (2 : K) = ((2 : ℕ) : K) by norm_num,
-    w.map_natCast]
+  rw [distribHaarChar_ofCompletion_of_isComplex hw, Units.val_mk0,
+    InfinitePlace.Completion.norm_ofNat]
   norm_num
-
-omit [NumberField K] in
-/-- `‖2‖ = 2` in the completion at an infinite place. -/
-theorem norm_two_completion (w : InfinitePlace K) : ‖(2 : w.Completion)‖ = 2 := by
-  have h2 : algebraMap K w.Completion 2 = 2 := map_ofNat _ 2
-  rw [← h2, InfinitePlace.Completion.norm_algebraMap, show (2 : K) = ((2 : ℕ) : K) by norm_num,
-    w.map_natCast]
-  norm_num
-
-/-- The archimedean component of the principal idele of `x ∈ Kˣ` at `w` is `x ∈ K_w`. -/
-theorem coe_map_fst_unitEmbedding_apply (x : Kˣ) (w : InfinitePlace K) :
-    (Units.map (RingHom.fst _ _).toMonoidHom (IdeleGroup.unitEmbedding (𝓞 K) K x) :
-      InfiniteAdeleRing K) w = algebraMap K w.Completion x := by
-  have h := congrArg Units.val (w.ideleInfiniteCoord_unitEmbedding (R := 𝓞 K) x)
-  rw [Units.coe_map, InfinitePlace.coe_ideleInfiniteCoord] at h
-  exact h
 
 end Place
 
@@ -102,47 +85,50 @@ noncomputable abbrev twoIdeleInfinite : (InfiniteAdeleRing ℚ)ˣ :=
 noncomputable abbrev twoIdeleFinite : (FiniteAdeleRing (𝓞 ℚ) ℚ)ˣ :=
   Units.map (RingHom.snd _ _).toMonoidHom twoIdele
 
-/-- **The principal idele `2` has Haar character `1`** on `𝔸_ℚ`, by the product formula. -/
+/-- **The principal idele `2` has Haar character `1`** on `𝔸_ℚ`. -/
 theorem distribHaarChar_twoIdele : distribHaarChar (AdeleRing (𝓞 ℚ) ℚ) twoIdele = 1 := by
   rw [distribHaarChar_adeleRing, ideleNorm_unitEmbedding, Units.val_one]
+
+/-- The real part of the principal idele `2` is `2 ∈ ℚ_∞`. -/
+theorem twoIdeleInfinite_apply :
+    (twoIdeleInfinite : InfiniteAdeleRing ℚ) Rat.infinitePlace = 2 := by
+  have h := congrArg Units.val
+    (Rat.infinitePlace.ideleInfiniteCoord_unitEmbedding (R := 𝓞 ℚ) (Units.mk0 2 two_ne_zero))
+  rw [InfinitePlace.coe_ideleInfiniteCoord, Units.coe_map, RingHom.toMonoidHom_eq_coe,
+    MonoidHom.coe_ofClass, Units.val_mk0, map_ofNat] at h
+  rw [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, RingHom.coe_fst, h]
 
 /-- **The real part of the principal idele `2` has Haar character `2`** on `ℚ_∞ = ℝ`. -/
 theorem distribHaarChar_twoIdeleInfinite :
     distribHaarChar (InfiniteAdeleRing ℚ) twoIdeleInfinite = 2 := by
   rw [distribHaarChar_infiniteAdeleRing, Fintype.prod_subsingleton _ Rat.infinitePlace,
-    Rat.isReal_infinitePlace.mult_eq_one, pow_one]
-  have h := coe_map_fst_unitEmbedding_apply (K := ℚ) (Units.mk0 2 two_ne_zero) Rat.infinitePlace
-  rw [Units.val_mk0, map_ofNat] at h
+    Rat.isReal_infinitePlace.mult_eq_one, pow_one, twoIdeleInfinite_apply]
   ext
-  rw [coe_nnNorm]
-  exact (congrArg norm h).trans (norm_two_completion _)
+  rw [coe_nnNorm, InfinitePlace.Completion.norm_ofNat, NNReal.coe_ofNat]
 
-/-- **The finite part of the principal idele `2` has Haar character `1/2`** on `𝔸_{ℚ,f}`: the
-idele norm of `2` is `1`, and its real factor is `2`. -/
+/-- **The finite part of the principal idele `2` has Haar character `1/2`** on `𝔸_{ℚ,f}`. -/
 theorem distribHaarChar_twoIdeleFinite :
     distribHaarChar (FiniteAdeleRing (𝓞 ℚ) ℚ) twoIdeleFinite = 2⁻¹ := by
-  have h := congrArg (fun u : ℝ≥0ˣ ↦ ((u : ℝ≥0) : ℝ))
-    (ideleNorm_unitEmbedding (Units.mk0 (2 : ℚ) two_ne_zero))
-  simp only [coe_ideleNorm, Units.val_one, NNReal.coe_one, InfinitePlace.coe_ideleInfiniteCoord,
-    HeightOneSpectrum.coe_ideleFiniteCoord] at h
-  rw [Fintype.prod_subsingleton _ Rat.infinitePlace,
-    InfinitePlace.completionNormalizedAbsValue_of_isReal _ Rat.isReal_infinitePlace] at h
-  have hinf := coe_map_fst_unitEmbedding_apply (K := ℚ) (Units.mk0 2 two_ne_zero)
-    Rat.infinitePlace
-  rw [Units.val_mk0, map_ofNat] at hinf
-  -- The idele norm of `2` is its real factor `2` times the finite product.
-  have h2 : 2 * ∏ᶠ v : HeightOneSpectrum (𝓞 ℚ),
-      ‖(twoIdele : AdeleRing (𝓞 ℚ) ℚ).2 v‖ = 1 := by
-    rw [← norm_two_completion Rat.infinitePlace, ← hinf]
-    exact h
-  have hP : ((∏ᶠ v : HeightOneSpectrum (𝓞 ℚ),
-      ‖(twoIdeleFinite : FiniteAdeleRing (𝓞 ℚ) ℚ) v‖₊ : ℝ≥0) : ℝ) =
-      ∏ᶠ v : HeightOneSpectrum (𝓞 ℚ), ‖(twoIdele : AdeleRing (𝓞 ℚ) ℚ).2 v‖ :=
-    ((NNReal.toRealHom : ℝ≥0 →* ℝ).map_finprod_of_injective NNReal.coe_injective _).trans
-      (finprod_congr fun v ↦ rfl)
-  apply NNReal.eq
-  rw [distribHaarChar_finiteAdeleRing, hP, NNReal.coe_inv, NNReal.coe_ofNat]
-  linarith [h2]
+  -- `𝔸_ℚ = ℚ_∞ × 𝔸_{ℚ,f}`, so the character `1` of `2` on `𝔸_ℚ` is the product of the
+  -- character `2` of its real part and that of its finite part.
+  let fi : IdeleGroup (𝓞 ℚ) ℚ →* (InfiniteAdeleRing ℚ)ˣ := Units.map (RingHom.fst _ _).toMonoidHom
+  let ff : IdeleGroup (𝓞 ℚ) ℚ →* (FiniteAdeleRing (𝓞 ℚ) ℚ)ˣ :=
+    Units.map (RingHom.snd _ _).toMonoidHom
+  let : DistribMulAction (IdeleGroup (𝓞 ℚ) ℚ) (InfiniteAdeleRing ℚ) :=
+    DistribMulAction.compHom _ fi
+  let : DistribMulAction (IdeleGroup (𝓞 ℚ) ℚ) (FiniteAdeleRing (𝓞 ℚ) ℚ) :=
+    DistribMulAction.compHom _ ff
+  let : ContinuousConstSMul (IdeleGroup (𝓞 ℚ) ℚ) (InfiniteAdeleRing ℚ) :=
+    ⟨fun a ↦ continuous_const_smul (fi a)⟩
+  let : ContinuousConstSMul (IdeleGroup (𝓞 ℚ) ℚ) (FiniteAdeleRing (𝓞 ℚ) ℚ) :=
+    ⟨fun a ↦ continuous_const_smul (ff a)⟩
+  have h : distribHaarChar (AdeleRing (𝓞 ℚ) ℚ) twoIdele =
+      distribHaarChar (InfiniteAdeleRing ℚ) twoIdele *
+        distribHaarChar (FiniteAdeleRing (𝓞 ℚ) ℚ) twoIdele :=
+    distribHaarChar_prod (A := InfiniteAdeleRing ℚ) (B := FiniteAdeleRing (𝓞 ℚ) ℚ) twoIdele
+  rw [distribHaarChar_twoIdele, distribHaarChar_compHom fi, distribHaarChar_compHom ff,
+    distribHaarChar_twoIdeleInfinite] at h
+  exact eq_inv_of_mul_eq_one_right h.symm
 
 /-- **The finite part of the principal idele `2` pushes `μ_f` forward to `2 μ_f`.** -/
 theorem map_finiteAdeleHaar_mul_twoIdeleFinite :
