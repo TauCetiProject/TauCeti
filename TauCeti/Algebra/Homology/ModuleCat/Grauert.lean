@@ -8,7 +8,9 @@ module
 public import TauCeti.Algebra.Homology.ModuleCat.Semicontinuity
 public import TauCeti.RingTheory.Spectrum.Prime.Grauert
 
+import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Kernel
 import TauCeti.RingTheory.Flat.Extensions
+import TauCeti.RingTheory.Flat.Reduced.ConstantRank
 
 /-!
 # Grauert's theorem for a complex of modules
@@ -38,6 +40,10 @@ coherent sheaves (`TauCeti.AlgebraicGeometry.exists_finite_projective_complex_co
 The homology of `K` and of `S ⊗_R K` is identified with kernels modulo images by
 `HomologicalComplex.nonempty_linearEquiv_homology` and
 `HomologicalComplex.nonempty_linearEquiv_homology_extendScalars`.
+
+For a cochain complex, the fibre-dimension hypothesis at degree zero also identifies the
+kernel of the first differential after arbitrary extension of scalars via the canonical
+kernel comparison (`HomologicalComplex.isIso_kernelComparison_d_zero_one_of_isLocallyConstant`).
 
 ## References
 
@@ -170,5 +176,26 @@ theorem flat_homology_prev_of_isLocallyConstant {i' : ι} (hi' : c.prev i = i')
     Module.Flat.of_linearEquiv (Submodule.quotEquivOfEqBot _ (by simp [hd]))
   have := LinearMap.flat_homology (K.hom_d_comp_hom_d (i := i') (j := i) (k := j))
   exact Module.Flat.of_linearEquiv e
+
+end HomologicalComplex
+
+namespace HomologicalComplex
+
+/-- The degree-zero Grauert hypothesis makes the first differential's kernel commute with
+extension of scalars. The comparison is the categorical map induced by the extended kernel
+inclusion. -/
+lemma isIso_kernelComparison_d_zero_one_of_isLocallyConstant
+    {R S : Type u} [CommRing R] [CommRing S] [Algebra R S] [IsReduced R]
+    (P : CochainComplex (ModuleCat.{u} R) ℤ)
+    [Module.Finite R (P.X 0)] [Module.Finite R (P.X 1)] [Module.Projective R (P.X 1)]
+    (h : IsLocallyConstant fun p : PrimeSpectrum R ↦ finrank p.asIdeal.ResidueField
+      ((((ModuleCat.extendScalars (algebraMap R p.asIdeal.ResidueField)).mapHomologicalComplex
+        (.up ℤ)).obj P).homology 0)) :
+    IsIso (kernelComparison (P.d 0 1) (ModuleCat.extendScalars (algebraMap R S))) := by
+  have h' := P.isLocallyConstant_finrank_fiber_homology_of_isLocallyConstant
+    (i := -1) (j := 0) (k := 1) (by simp) (by simp) h
+  have := (P.d 0 1).hom.projective_quotient_range_of_isLocallyConstant
+    (LinearMap.isLocallyConstant_finrank_fiber_quotient_range P.hom_d_comp_hom_d h').2
+  exact ModuleCat.isIso_kernelComparison_extendScalars_of_projective_quotient (S := S) _
 
 end HomologicalComplex

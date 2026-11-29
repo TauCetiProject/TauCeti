@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicGeometry.Modules.Sections
 public import TauCeti.AlgebraicGeometry.Modules.BaseStalk
 public import TauCeti.RingTheory.Flat.TensorProduct
 public import Mathlib.RingTheory.Flat.Localization
+public import Mathlib.AlgebraicGeometry.Morphisms.Flat
+import Mathlib.AlgebraicGeometry.AffineScheme
 
 /-!
 # Flatness of sections over affine opens
@@ -53,6 +55,32 @@ namespace AlgebraicGeometry.Scheme.Modules
 
 variable (R : Type u) [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
   (M : X.Modules) {U : X.Opens}
+
+/-- On a scheme flat over an affine base, a stalk of a module flat over the local ring is
+also flat over the base ring. -/
+theorem flat_stalk_over_base [Flat (X ↘ Spec (.of R))] (x : X)
+    [Module.Flat (X.presheaf.stalk x) (M.presheaf.stalk x)] :
+    Module.Flat R (M.presheaf.stalk x) := by
+  let f := X ↘ Spec (.of R)
+  let p : PrimeSpectrum R := f x
+  let e := _root_.AlgebraicGeometry.Spec.stalkIso (.of R) p
+  have h₁ : (algebraMap R (Localization.AtPrime p.asIdeal)).Flat :=
+    RingHom.flat_algebraMap_iff.mpr (IsLocalization.flat _ p.asIdeal.primeCompl)
+  have h₂ : e.inv.hom.Flat := RingHom.Flat.of_bijective (ConcreteCategory.bijective_of_isIso e.inv)
+  have h₃ := (h₁.comp h₂).comp (Flat.stalkMap f x)
+  have hmap : (f.stalkMap x).hom.comp (e.inv.hom.comp (algebraMap R _)) =
+      algebraMap R (X.presheaf.stalk x) := by
+    ext r
+    have hr := congrArg (fun a : CommRingCat.of R ⟶ (Spec (.of R)).presheaf.stalk p ↦ a r)
+      (_root_.AlgebraicGeometry.Spec.algebraMap_stalkIso_inv (R := .of R) p)
+    simp only [RingHom.comp_apply, Scheme.algebraMap_stalk_eq_baseRingToStalk,
+      Scheme.baseRingToStalk_apply, Scheme.Modules.baseRingToGlobalSections_apply]
+    rw [show e.inv (algebraMap R _ r) =
+      (Spec (.of R)).presheaf.germ ⊤ p trivial ((Scheme.ΓSpecIso (.of R)).inv r) by
+        simpa only [ConcreteCategory.comp_apply, CommRingCat.hom_ofHom, e] using! hr]
+    exact Scheme.Hom.germ_stalkMap_apply f ⊤ x trivial _
+  have : Module.Flat R (X.presheaf.stalk x) := RingHom.flat_algebraMap_iff.mp (hmap ▸ h₃)
+  exact Module.Flat.trans R (X.presheaf.stalk x) (M.presheaf.stalk x)
 
 /-- Flat sections of a quasi-coherent sheaf on an affine open have flat stalks there,
 even when the affine coordinate ring is not flat over the base. -/
