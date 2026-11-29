@@ -44,8 +44,8 @@ that `x ↦ γ_x t` is Hölder continuous with exponent `exp (-C (t - a))` at sm
 constant `exp (1 - exp (-C (t - a))) ≤ e`. Since the bound tends to `0` with `r₀`, it gives
 uniqueness: two integral curves on `[a, b]` that agree at one time agree on `[a, b]`
 (`IsIntegralCurveOn.eqOn_Icc_of_logLipschitz`, and its forward form
-`IsIntegralCurveOn.eqOn_Icc_of_logLipschitz_of_left`). For uniqueness the modulus is only needed
-at interior times: the comparison is started at interior times tending to the common time.
+`IsIntegralCurveOn.eqOn_Icc_of_logLipschitz_of_left`). The modulus is only needed at interior
+times: the comparison is started at interior times tending to the initial time.
 
 ## The argument
 
@@ -124,16 +124,10 @@ private theorem dist_le_exp_one_sub_mul_rpow_of_lt
     _ < c * (B t * (exp (-(c * (t - a))) * (1 - log x))) := mul_lt_mul_of_pos_right hCc hpos
     _ = B t * (c * exp (-(c * (t - a))) * (1 - log x)) := by ring
 
-/-- **Hölder stability of integral curves of a log-Lipschitz field.** Let `γ₁` and `γ₂` be
-integral curves of `v` on `[a, t]` such that `dist (v s (γ₁ s)) (v s (γ₂ s)) ≤ C ℓ(r)` with
-`r = dist (γ₁ s) (γ₂ s)` and `ℓ(r) = r (1 - log r)` whenever `r ≤ 1` and `s ∈ [a, t)`. If the
-curves start at distance `r₀ < exp (1 - exp (C (t - a)))`, then at time `t` their distance is at
-most `exp (1 - exp (-C (t - a))) * r₀ ^ exp (-C (t - a))`.
-
-This is the explicit solution of `B' = C B (1 - log B)` with `B a = r₀`, and the threshold on `r₀`
-says that this solution stays below `1` on `[a, t]`. -/
-theorem IsIntegralCurveOn.dist_le_exp_mul_dist_rpow {γ₁ γ₂ : ℝ → E} {v : ℝ → E → E}
-    {a t : ℝ} {C : ℝ≥0} (hat : a ≤ t)
+/-- The Hölder estimate of `IsIntegralCurveOn.dist_le_exp_mul_dist_rpow`, with the modulus
+required on `[a, t)`: the limit of the barrier step as `(c, x) → (C, r₀)`. -/
+private theorem IsIntegralCurveOn.dist_le_exp_mul_dist_rpow_of_Ico {γ₁ γ₂ : ℝ → E}
+    {v : ℝ → E → E} {a t : ℝ} {C : ℝ≥0} (hat : a ≤ t)
     (h₁ : IsIntegralCurveOn γ₁ v (Icc a t)) (h₂ : IsIntegralCurveOn γ₂ v (Icc a t))
     (hv : ∀ s ∈ Ico a t, dist (γ₁ s) (γ₂ s) ≤ 1 →
       dist (v s (γ₁ s)) (v s (γ₂ s)) ≤ C * (dist (γ₁ s) (γ₂ s) * (1 - log (dist (γ₁ s) (γ₂ s)))))
@@ -168,9 +162,45 @@ theorem IsIntegralCurveOn.dist_le_exp_mul_dist_rpow {γ₁ γ₂ : ℝ → E} {v
       with δ hδ1 (hδ : 0 < δ)
     exact dist_le_exp_one_sub_mul_rpow_of_lt h₁ h₂ hv (lt_add_of_pos_right _ hδ) (by positivity)
       (by positivity) (le_add_of_nonneg_right hδ.le) hδ1.le (right_mem_Icc.2 hat)
-  have hlim := hcont.tendsto.mono_left (nhdsWithin_le_nhds (s := Ioi 0))
+  have hlim := (hcont.continuousWithinAt (s := Ioi 0)).tendsto
   rw [hΦ0] at hlim
   exact ge_of_tendsto hlim hev
+
+/-- **Hölder stability of integral curves of a log-Lipschitz field.** Let `γ₁` and `γ₂` be
+integral curves of `v` on `[a, t]` such that `dist (v s (γ₁ s)) (v s (γ₂ s)) ≤ C ℓ(r)` with
+`r = dist (γ₁ s) (γ₂ s)` and `ℓ(r) = r (1 - log r)` whenever `r ≤ 1` and `s ∈ (a, t)`. If the
+curves start at distance `r₀ < exp (1 - exp (C (t - a)))`, then at time `t` their distance is at
+most `exp (1 - exp (-C (t - a))) * r₀ ^ exp (-C (t - a))`.
+
+This is the explicit solution of `B' = C B (1 - log B)` with `B a = r₀`, and the threshold on `r₀`
+says that this solution stays below `1` on `[a, t]`. -/
+theorem IsIntegralCurveOn.dist_le_exp_mul_dist_rpow {γ₁ γ₂ : ℝ → E} {v : ℝ → E → E}
+    {a t : ℝ} {C : ℝ≥0} (hat : a ≤ t)
+    (h₁ : IsIntegralCurveOn γ₁ v (Icc a t)) (h₂ : IsIntegralCurveOn γ₂ v (Icc a t))
+    (hv : ∀ s ∈ Ioo a t, dist (γ₁ s) (γ₂ s) ≤ 1 →
+      dist (v s (γ₁ s)) (v s (γ₂ s)) ≤ C * (dist (γ₁ s) (γ₂ s) * (1 - log (dist (γ₁ s) (γ₂ s)))))
+    (h₀ : dist (γ₁ a) (γ₂ a) < exp (1 - exp (C * (t - a)))) :
+    dist (γ₁ t) (γ₂ t) ≤
+      exp (1 - exp (-(C * (t - a)))) * dist (γ₁ a) (γ₂ a) ^ exp (-(C * (t - a))) := by
+  rcases hat.eq_or_lt with rfl | hat
+  · simp
+  -- Start the comparison at times `a' ∈ (a, t)` and let `a' → a`.
+  have hcw {γ : ℝ → E} (h : IsIntegralCurveOn γ v (Icc a t)) : ContinuousWithinAt γ (Ioi a) a :=
+    (h.continuousOn a (left_mem_Icc.2 hat.le)).mono_of_mem_nhdsWithin (Icc_mem_nhdsGT hat)
+  have hd : Tendsto (fun s ↦ dist (γ₁ s) (γ₂ s)) (𝓝[>] a) (𝓝 (dist (γ₁ a) (γ₂ a))) :=
+    (hcw h₁).dist (hcw h₂)
+  have he : Tendsto (fun s ↦ exp (-(C * (t - s)))) (𝓝[>] a) (𝓝 (exp (-(C * (t - a))))) :=
+    ((by fun_prop : Continuous fun s ↦ exp (-(C * (t - s)))).continuousWithinAt).tendsto
+  -- The Hölder bound from time `s` tends to the Hölder bound from time `a` as `s → a`.
+  have hg := (tendsto_const_nhds (x := (1 : ℝ)).sub he).rexp.mul (hd.rpow he (.inr (exp_pos _)))
+  -- Eventually the distance at time `s` is below the threshold of the estimate on `[s, t]`.
+  have hthr := hd.eventually_lt
+    ((by fun_prop : Continuous fun s ↦ exp (1 - exp (C * (t - s)))).continuousWithinAt.tendsto) h₀
+  refine ge_of_tendsto hg ?_
+  filter_upwards [hthr, Ioo_mem_nhdsGT hat] with s hs hs'
+  have hsub : Icc s t ⊆ Icc a t := Icc_subset_Icc_left hs'.1.le
+  exact dist_le_exp_mul_dist_rpow_of_Ico hs'.2.le (h₁.mono hsub) (h₂.mono hsub)
+    (fun r hr ↦ hv r ⟨hs'.1.trans_le hr.1, hr.2⟩) hs
 
 /-- **Forward uniqueness of integral curves of a log-Lipschitz field.** Let `γ₁` and `γ₂` be
 integral curves of `v` on `[a, b]` such that `dist (v s (γ₁ s)) (v s (γ₂ s)) ≤ C ℓ(r)` with
@@ -182,30 +212,12 @@ theorem IsIntegralCurveOn.eqOn_Icc_of_logLipschitz_of_left {γ₁ γ₂ : ℝ �
     (hv : ∀ s ∈ Ioo a b, dist (γ₁ s) (γ₂ s) ≤ 1 →
       dist (v s (γ₁ s)) (v s (γ₂ s)) ≤ C * (dist (γ₁ s) (γ₂ s) * (1 - log (dist (γ₁ s) (γ₂ s)))))
     (hγ : γ₁ a = γ₂ a) : EqOn γ₁ γ₂ (Icc a b) := fun t ht ↦ by
-  rcases ht.1.eq_or_lt with rfl | hat
-  · exact hγ
-  have hab : a < b := hat.trans_le ht.2
-  -- Start the comparison at times `a' ∈ (a, t)` and let `a' → a`.
-  have hcw {γ : ℝ → E} (h : IsIntegralCurveOn γ v (Icc a b)) : ContinuousWithinAt γ (Ioi a) a :=
-    (h.continuousOn a (left_mem_Icc.2 hab.le)).mono_of_mem_nhdsWithin (Icc_mem_nhdsGT hab)
-  have hd : Tendsto (fun s ↦ dist (γ₁ s) (γ₂ s)) (𝓝[>] a) (𝓝 0) := by
-    simpa [hγ] using (hcw h₁).dist (hcw h₂)
-  have hlim {f : ℝ → ℝ} (hf : Continuous f) : Tendsto f (𝓝[>] a) (𝓝 (f a)) :=
-    (hf.tendsto a).mono_left nhdsWithin_le_nhds
-  have he := hlim (f := fun s ↦ exp (-(C * (t - s)))) (by fun_prop)
-  -- The Hölder bound from time `s` tends to `0` as `s → a`.
-  have hg : Tendsto (fun s ↦ exp (1 - exp (-(C * (t - s)))) *
-      dist (γ₁ s) (γ₂ s) ^ exp (-(C * (t - s)))) (𝓝[>] a) (𝓝 0) := by
-    simpa [zero_rpow (exp_pos _).ne'] using
-      (tendsto_const_nhds.sub he).rexp.mul (hd.rpow he (.inr (exp_pos _)))
-  -- Eventually the distance at time `s` is below the threshold of the Hölder estimate on `[s, t]`.
-  have hthr := hd.eventually_lt (hlim (f := fun s ↦ exp (1 - exp (C * (t - s)))) (by fun_prop))
-    (exp_pos _)
-  refine dist_le_zero.1 (ge_of_tendsto hg ?_)
-  filter_upwards [hthr, Ioo_mem_nhdsGT hat] with s hs hs'
-  have hsub : Icc s t ⊆ Icc a b := Icc_subset_Icc hs'.1.le ht.2
-  exact dist_le_exp_mul_dist_rpow hs'.2.le (h₁.mono hsub) (h₂.mono hsub)
-    (fun r hr ↦ hv r ⟨hs'.1.trans_le hr.1, hr.2.trans_le ht.2⟩) hs
+  -- The Hölder estimate on `[a, t]` with initial distance `0`.
+  have hsub : Icc a t ⊆ Icc a b := Icc_subset_Icc_right ht.2
+  have h := dist_le_exp_mul_dist_rpow ht.1 (h₁.mono hsub) (h₂.mono hsub)
+    (fun s hs ↦ hv s ⟨hs.1, hs.2.trans_le ht.2⟩) (by rw [hγ, dist_self]; exact exp_pos _)
+  rw [hγ, dist_self, zero_rpow (exp_pos _).ne', mul_zero] at h
+  exact dist_le_zero.1 h
 
 /-- **Uniqueness of integral curves of a log-Lipschitz field** (Osgood). Let `γ₁` and `γ₂` be
 integral curves of `v` on `[a, b]` such that `dist (v s (γ₁ s)) (v s (γ₂ s)) ≤ C ℓ(r)` with
@@ -225,7 +237,8 @@ theorem IsIntegralCurveOn.eqOn_Icc_of_logLipschitz {γ₁ γ₂ : ℝ → E} {v 
       (fun s hs ↦ hv s ⟨hc.1.trans_lt hs.1, hs.2⟩) hγ ⟨hct, ht.2⟩
   · -- Backward in time: reverse time and apply the forward statement on `[-c, -a]`.
     have hsub : Icc (-c) (-a) ⊆ (· * -1) ⁻¹' Icc a b := by
-      rw [preimage_mul_const_Icc_of_neg a b neg_one_lt_zero, div_neg, div_neg, div_one, div_one]
+      rw [preimage_mul_const_Icc_of_neg a b neg_one_lt_zero]
+      simp only [div_neg, div_one]
       exact Icc_subset_Icc_left (neg_le_neg hc.2)
     have h := IsIntegralCurveOn.eqOn_Icc_of_logLipschitz_of_left ((h₁.comp_mul (-1)).mono hsub)
       ((h₂.comp_mul (-1)).mono hsub) (fun s hs hd ↦ by

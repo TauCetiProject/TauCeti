@@ -17,7 +17,6 @@ public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Meromorphic.Basic
 import Mathlib.Analysis.SpecialFunctions.Gamma.Deriv
 import Mathlib.Analysis.SpecialFunctions.Integrability.Log
-import Mathlib.Analysis.SpecialFunctions.NonIntegrable
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -363,9 +362,10 @@ theorem integrableOn_mul_inv_mul_log_const_div_sq {c R : ℝ} (hR : R < c) :
 open _root_.Real _root_.Filter _root_.Set _root_.Asymptotics in
 open scoped _root_.Interval in
 /-- **Osgood's condition for the log-Lipschitz modulus.** `∫₀¹ dr / (r (1 - log r)) = ∞`: the
-reciprocal of `ℓ(r) = r (1 - log r)` is not interval integrable on `[0, 1]`. This is Mathlib's
-criterion `not_intervalIntegrable_of_tendsto_norm_atTop_of_deriv_isBigO_within_sdiff_singleton`
-applied to the antiderivative `-log (1 - log r)`, i.e. to `log (1 - log r)`, whose norm tends to
+reciprocal of `ℓ(r) = r (1 - log r)` is not interval integrable on `[0, 1]`. The proof applies
+Mathlib's criterion
+`not_intervalIntegrable_of_tendsto_norm_atTop_of_deriv_isBigO_within_sdiff_singleton` to
+`log (1 - log r)`, whose derivative is `-(r (1 - log r))⁻¹` on `(0, 1]` and whose norm tends to
 `∞` as `r → 0⁺`. -/
 theorem not_intervalIntegrable_mul_one_sub_log_inv :
     ¬IntervalIntegrable (fun r : ℝ ↦ (r * (1 - log r))⁻¹) volume 0 1 := by

@@ -39,7 +39,9 @@ namespace TauCeti.Examples.LogLipschitz
 
 /-- `t ↦ t² / 4` is an integral curve of `x ↦ √|x|` for `t ≥ 0`, starting at `0`. -/
 theorem isIntegralCurveOn_sq_div_four :
-    IsIntegralCurveOn (fun t : ℝ ↦ t ^ 2 / 4) (fun _ x ↦ √|x|) (Ici 0) := fun t ht ↦ by
+    IsIntegralCurveOn (fun t : ℝ ↦ t ^ 2 / 4) (fun _ x ↦ √|x|) (Ici 0) := by
+  unfold IsIntegralCurveOn
+  intro t ht
   have hsq : t ^ 2 / 4 = (t / 2) ^ 2 := by ring
   have h : √|t ^ 2 / 4| = t / 2 := by
     rw [hsq, abs_of_nonneg (by positivity), sqrt_sq (by linarith [mem_Ici.1 ht])]
