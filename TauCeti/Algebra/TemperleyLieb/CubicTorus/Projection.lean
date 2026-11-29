@@ -5,14 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Perm.Cycle.Basic
 public import TauCeti.Algebra.TemperleyLieb.CubicTorus.Basic
--- Private: finite-product helpers, `ZMod 3` case split, permutation-fixed basis, basis trace,
--- and involution trace.
+-- Private: `√3 ≠ 0`, finite-product helpers, `ZMod 3` case split, orbit count, and
+-- permutation-fixed basis.
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Data.Fin.Basic
 import TauCeti.Data.ZMod.Three
+import TauCeti.GroupTheory.Perm.OrbitCount.Basic
 import TauCeti.LinearAlgebra.FixedSubmodule.Permutation
-import TauCeti.LinearAlgebra.Trace.Basic
-import TauCeti.LinearAlgebra.Trace.Idempotent
 
 /-!
 # Universal presentation, basis and dimension of `cubicFixed`, and surjectivity of `cubicHom`
@@ -28,7 +29,7 @@ Building on `TauCeti.Algebra.TemperleyLieb.CubicTorus.Basic`, this file supplies
 
 ## Main definitions and results
 
-* `TauCeti.TemperleyLieb.cubicOrbitSetoid`, `TauCeti.TemperleyLieb.CubicOrbit`,
+* `TauCeti.TemperleyLieb.negPerm`, `TauCeti.TemperleyLieb.CubicOrbit`,
   `TauCeti.TemperleyLieb.cubicFixedBasis`, `TauCeti.TemperleyLieb.finrank_cubicFixed`.
 * `TauCeti.TemperleyLieb.liftSite`, `TauCeti.TemperleyLieb.adjoin_range_cubicSite`,
   `TauCeti.TemperleyLieb.algHom_ext_cubicSite`.
@@ -44,34 +45,27 @@ open Multiplicative TwistedMonoidAlgebra
 
 /-! ### Inversion-orbit basis and dimension of `cubicFixed N` -/
 
-/-- The inversion-orbit equivalence relation on `Fin N → ZMod 3`, identifying `a` with `±a`. -/
-def cubicOrbitSetoid (N : ℕ) : Setoid (Fin N → ZMod 3) where
-  r a b := a = b ∨ a = -b
-  iseqv :=
-    ⟨fun _ ↦ Or.inl rfl,
-      fun h ↦ h.elim (fun h ↦ Or.inl h.symm) (fun h ↦ Or.inr (neg_eq_iff_eq_neg.mp h.symm)),
-      fun h₁ h₂ ↦ by
-        rcases h₁ with rfl | rfl <;> rcases h₂ with rfl | rfl
-        · exact Or.inl rfl
-        · exact Or.inr rfl
-        · exact Or.inr rfl
-        · exact Or.inl (neg_neg _)⟩
+/-- Coordinate negation `a ↦ -a` as an involutive permutation of `Fin N → ZMod 3`. -/
+def negPerm (N : ℕ) : Equiv.Perm (Fin N → ZMod 3) :=
+  (neg_involutive (G := Fin N → ZMod 3)).toPerm Neg.neg
 
-instance (N : ℕ) : DecidableRel (cubicOrbitSetoid N).r := fun a b ↦
-  inferInstanceAs (Decidable (a = b ∨ a = -b))
+/-- `negPerm N` sends each coordinate tuple `a` to `-a`. -/
+@[simp]
+theorem negPerm_apply (N : ℕ) (a : Fin N → ZMod 3) : negPerm N a = -a :=
+  congrFun (Function.Involutive.coe_toPerm _) a
 
-theorem cubicOrbitSetoid_r_iff (N : ℕ) (a b : Fin N → ZMod 3) :
-    (cubicOrbitSetoid N).r a b ↔ a = b ∨ a = -b :=
-  (Iff.rfl)
+private theorem negPerm_involutive (N : ℕ) : Function.Involutive (negPerm N) := fun a ↦ by
+  simp
 
 /-- The type of inversion orbits `{a, -a}` in `Fin N → ZMod 3`, indexing a basis of
 `cubicFixed N`. -/
-abbrev CubicOrbit (N : ℕ) := Quotient (cubicOrbitSetoid N)
+abbrev CubicOrbit (N : ℕ) := Quotient (Equiv.Perm.SameCycle.setoid (negPerm N))
 
 @[simp]
 theorem CubicOrbit.mk_eq_mk_iff {N : ℕ} {a b : Fin N → ZMod 3} :
     (⟦a⟧ : CubicOrbit N) = ⟦b⟧ ↔ a = b ∨ a = -b :=
-  Quotient.eq.trans (cubicOrbitSetoid_r_iff N a b)
+  Quotient.eq.trans <|
+    ((negPerm_involutive N).sameCycle_iff a b).trans (by simp [negPerm_apply])
 
 private noncomputable def weylBasis (N : ℕ) : Module.Basis (Fin N → ZMod 3) ℂ (CubicTorus N) :=
   (TwistedMonoidAlgebra.basis ℂ (Multiplicative (Fin N → ZMod 3)) (cubicFactor N)).reindex
@@ -83,17 +77,6 @@ private theorem weylBasis_apply (N : ℕ) (a : Fin N → ZMod 3) : weylBasis N a
 private theorem weylBasis_repr_weyl (N : ℕ) (a : Fin N → ZMod 3) :
     (weylBasis N).repr (weyl N a) = Finsupp.single a 1 := by
   rw [← weylBasis_apply, (weylBasis N).repr_self]
-
-private def negPerm (N : ℕ) : Equiv.Perm (Fin N → ZMod 3) :=
-  (neg_involutive (G := Fin N → ZMod 3)).toPerm Neg.neg
-
-private theorem negPerm_apply (N : ℕ) (a : Fin N → ZMod 3) : negPerm N a = -a :=
-  congrFun (Function.Involutive.coe_toPerm _) a
-
-private def cubicOrbitCongr (N : ℕ) :
-    Quotient (Equiv.Perm.SameCycle.setoid (negPerm N)) ≃ CubicOrbit N :=
-  Quotient.congr (Equiv.refl _) fun a b ↦
-    (neg_involutive (G := Fin N → ZMod 3)).sameCycle_iff a b
 
 private theorem weylBasis_equivFun_comp_cubicInversion (N : ℕ) :
     (weylBasis N).equivFun.toLinearMap ∘ₗ (cubicInversion N).toLinearMap =
@@ -120,26 +103,24 @@ private noncomputable def cubicFixedPermEquiv (N : ℕ) :
 /-- **The inversion-orbit basis of `cubicFixed N`**: `⟦0⟧ ↦ 1` and `⟦a⟧ ↦ W(a) + W(-a)` for
 `a ≠ 0`. -/
 noncomputable def cubicFixedBasis (N : ℕ) : Module.Basis (CubicOrbit N) ℂ (cubicFixed N) :=
-  ((Equiv.Perm.permutationFixedBasis (R := ℂ) (negPerm N)).reindex (cubicOrbitCongr N)).map
-    (cubicFixedPermEquiv N)
+  (Equiv.Perm.permutationFixedBasis (R := ℂ) (negPerm N)).map (cubicFixedPermEquiv N)
 
-private theorem weylBasis_repr_cubicFixedBasis (N : ℕ) (q : CubicOrbit N) (i : Fin N → ZMod 3) :
+private theorem weylBasis_repr_cubicFixedBasis (N : ℕ) [DecidableEq (CubicOrbit N)]
+    (q : CubicOrbit N) (i : Fin N → ZMod 3) :
     (weylBasis N).repr (cubicFixedBasis N q : CubicTorus N) i =
       if (⟦i⟧ : CubicOrbit N) = q then 1 else 0 := by
-  classical
   have hval : (cubicFixedBasis N q : CubicTorus N) =
       (((weylBasis N).equivFun.fixedSubmoduleCongr
         (weylBasis_equivFun_comp_cubicInversion N)).symm
-          (Equiv.Perm.permutationFixedBasis (R := ℂ) (negPerm N)
-            ((cubicOrbitCongr N).symm q)) : CubicTorus N) := by
-    simp only [cubicFixedBasis, Module.Basis.map_apply, Module.Basis.coe_reindex,
-      Function.comp_apply, cubicFixedPermEquiv, LinearEquiv.trans_apply]
+          (Equiv.Perm.permutationFixedBasis (R := ℂ) (negPerm N) q) : CubicTorus N) := by
+    simp only [cubicFixedBasis, Module.Basis.map_apply, cubicFixedPermEquiv,
+      LinearEquiv.trans_apply]
     exact LinearEquiv.coe_ofEq_apply _ _
   rw [← (weylBasis N).equivFun_apply, hval, LinearEquiv.fixedSubmoduleCongr_symm_apply,
     LinearEquiv.apply_symm_apply, Equiv.Perm.permutationFixedBasis_apply]
-  exact if_congr (cubicOrbitCongr N).eq_symm_apply rfl rfl
 
 @[simp] theorem cubicFixedBasis_zero (N : ℕ) : cubicFixedBasis N ⟦0⟧ = 1 := by
+  classical
   apply Subtype.ext
   apply (weylBasis N).repr.injective
   ext i
@@ -155,6 +136,7 @@ private theorem eq_zero_of_neg_eq_self {N : ℕ} {a : Fin N → ZMod 3} (h : -a 
 
 theorem coe_cubicFixedBasis_of_ne_zero {N : ℕ} {a : Fin N → ZMod 3} (ha : a ≠ 0) :
     (cubicFixedBasis N ⟦a⟧ : CubicTorus N) = weyl N a + weyl N (-a) := by
+  classical
   apply (weylBasis N).repr.injective
   ext i
   have hne : a ≠ -a := fun h ↦ ha (eq_zero_of_neg_eq_self h.symm)
@@ -174,38 +156,21 @@ theorem cubicFixedBasis_repr (N : ℕ) (x : cubicFixed N) (a : Fin N → ZMod 3)
       (TwistedMonoidAlgebra.basis ℂ (Multiplicative (Fin N → ZMod 3)) (cubicFactor N)).repr
         (x : CubicTorus N) (ofAdd a) := by
   rw [cubicFixedBasis, Module.Basis.map_repr, LinearEquiv.trans_apply,
-    Module.Basis.repr_reindex_apply]
-  have hmk : (cubicOrbitCongr N).symm (⟦a⟧ : CubicOrbit N) =
-      Quotient.mk (Equiv.Perm.SameCycle.setoid (negPerm N)) a := rfl
-  rw [hmk, Equiv.Perm.permutationFixedBasis_repr]
-  simp only [cubicFixedPermEquiv, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm,
-    LinearEquiv.fixedSubmoduleCongr_apply, Module.Basis.equivFun_apply, weylBasis,
-    Module.Basis.repr_reindex_apply, toAdd_symm_eq]
-  rfl
+    Equiv.Perm.permutationFixedBasis_repr, cubicFixedPermEquiv, LinearEquiv.symm_trans_apply,
+    LinearEquiv.symm_symm, LinearEquiv.fixedSubmoduleCongr_apply, Module.Basis.equivFun_apply,
+    weylBasis, Module.Basis.repr_reindex_apply, toAdd_symm_eq, LinearEquiv.ofEq_symm,
+    LinearEquiv.coe_ofEq_apply]
 
 /-- **Dimension of the inversion-fixed subalgebra**: `dim_ℂ (cubicFixed N) = (3 ^ N + 1) / 2`. -/
 @[simp] theorem finrank_cubicFixed (N : ℕ) : Module.finrank ℂ (cubicFixed N) = (3 ^ N + 1) / 2 := by
-  let θ : Module.End ℂ (CubicTorus N) := (cubicInversion N).toLinearMap
-  have : Module.Finite ℂ (CubicTorus N) := Module.Finite.of_basis (weylBasis N)
-  have : Module.Free ℂ (CubicTorus N) := Module.Free.of_basis (weylBasis N)
-  have hfix : ∀ a : Fin N → ZMod 3, θ (weylBasis N a) = weylBasis N (negPerm N a) := fun a ↦ by
-    simp [θ, weylBasis_apply, negPerm_apply]
-  have huniq : Unique {a : Fin N → ZMod 3 // negPerm N a = a} :=
-    { default := ⟨0, by simp [negPerm_apply]⟩
-      uniq := fun ⟨a, ha⟩ ↦ Subtype.ext (eq_zero_of_neg_eq_self (negPerm_apply N a ▸ ha)) }
-  have htrθ : _root_.LinearMap.trace ℂ (CubicTorus N) θ = 1 := by
-    rw [_root_.LinearMap.trace_eq_natCard_of_apply_basis_eq (weylBasis N) hfix, Nat.card_unique,
-      Nat.cast_one]
-  have hneg : (-θ) ^ 2 = 1 := by ext x; simp [θ, sq]
-  have hker : _root_.LinearMap.ker (1 + (-θ)) = (cubicFixed N).toSubmodule := by
-    rw [cubicFixed_toSubmodule_eq, _root_.LinearMap.fixedSubmodule_eq_ker]
-    have h1 : (1 : Module.End ℂ (CubicTorus N)) + (-θ) = -(θ - _root_.LinearMap.id) := by
-      rw [Module.End.one_eq_id]; abel
-    rw [h1, _root_.LinearMap.ker_neg]
-  have htr := TauCeti.LinearMap.two_mul_finrank_ker_one_add_of_sq_eq_one
-    (K := ℂ) (M := CubicTorus N) hneg
-  rw [hker, map_neg, htrθ, sub_neg_eq_add, finrank_cubicTorus] at htr
-  have hnat : 2 * Module.finrank ℂ (cubicFixed N) = 3 ^ N + 1 := by exact_mod_cast htr
+  have hsq : (negPerm N) ^ 2 = 1 := by ext a; simp [sq]
+  have hfix : (Finset.univ.filter fun a : Fin N → ZMod 3 ↦ negPerm N a = a).card = 1 := by
+    rw [Finset.card_eq_one]
+    refine ⟨0, Finset.eq_singleton_iff_unique_mem.mpr ⟨by simp, fun a ha ↦ ?_⟩⟩
+    exact eq_zero_of_neg_eq_self ((negPerm_apply N a).symm.trans (Finset.mem_filter.mp ha).2)
+  have hmul := Equiv.Perm.mul_orbitCount_of_pow_prime_eq_one (p := 2) hsq
+  rw [TauCeti.orbitCount_def, ← Module.finrank_eq_nat_card_basis (cubicFixedBasis N),
+    Fintype.card_fun, ZMod.card, Fintype.card_fin, hfix] at hmul
   omega
 
 /-! ### Universal property of `CubicTorus N` on site generators -/
@@ -624,7 +589,8 @@ theorem cubicHom_surjective (m : ℕ) : Function.Surjective (cubicHom m) := by
           Algebra.subset_adjoin (Set.mem_range_self j)
         simp only [Function.comp_apply, Φ, AlgHom.comp_apply, Subalgebra.coe_val,
           coe_cubicHom_e] at hj0
-        exact (Submodule.smul_mem_iff S₁.toSubmodule sqrt_three_ne_zero).mp hj0)
+        exact (Submodule.smul_mem_iff S₁.toSubmodule
+          (Complex.ofReal_sqrt_ne_zero (by norm_num : (0 : ℝ) < 3))).mp hj0)
     exact hadj.trans (adjoin_range_cubicProjection (m - 1))
   intro y
   obtain ⟨x, hx⟩ : (y : CubicTorus (m - 1)) ∈ Φ.range := hrange.symm ▸ y.property

@@ -110,7 +110,7 @@ theorem map_star_mul_self_eq_zero_iff_cubicHom_eq_zero
     tr m (star x * x) = 0 ↔ cubicHom m x = 0 := by
   rw [htr.apply_eq_mul_cubicScalarCoefficient_cubicHom, map_mul,
     Subalgebra.coe_mul, coe_cubicHom_star, mul_eq_zero,
-    or_iff_right (pow_ne_zero m sqrt_three_ne_zero),
+    or_iff_right (pow_ne_zero m (Complex.ofReal_sqrt_ne_zero (by norm_num : (0 : ℝ) < 3))),
     cubicScalarCoefficient_star_mul_self_eq_zero_iff, ZeroMemClass.coe_eq_zero]
 
 /-- **The kernel of the cubic comparison map is the trace radical**: for every Markov trace `tr`

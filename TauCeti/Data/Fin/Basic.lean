@@ -25,6 +25,7 @@ import Mathlib.Algebra.Group.Fin.Basic
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
+import TauCeti.Data.List.ProdOfFn
 
 /-!
 # Basic results about finite ordinal types
@@ -76,8 +77,8 @@ range, so the value is a `dite` rather than a plain application.
 * `Fin.map_partialProd`, `Fin.comp_partialProd`: applying a monoid homomorphism entrywise commutes
   with `Fin.partialProd` (`Fin.map_partialSum` and `Fin.comp_partialSum` for `Fin.partialSum`).
 * `Fin.partialProd_last_eq_mul_tail`, `Fin.partialProd_last_eq_init_mul`, `Fin.partialProd_one`,
-  `Fin.partialProd_last_eq_of_eq_one`, `Fin.partialProd_mulSingle`: the final partial product
-  of a tuple in a monoid, split at its first or its last entry or supported at a single entry.
+  `Fin.partialProd_mulSingle`: the final partial product of a tuple in a monoid, split at its
+  first or its last entry or supported at a single entry.
 * `Fin.castSucc_add_one_of_ne_last`, `Fin.castSucc_sub_one_of_ne_zero`: how `Fin.castSucc`
   interacts with the cyclic successor and predecessor.
 * `Fin.castSucc_last_add_one`: adding one to the penultimate index gives the last index.

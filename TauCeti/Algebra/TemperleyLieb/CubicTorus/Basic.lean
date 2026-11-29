@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
-public import Mathlib.LinearAlgebra.BilinearMap
+public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import TauCeti.Algebra.MonoidAlgebra.Twisted.Trace
 public import TauCeti.Algebra.TemperleyLieb.Basic
+public import TauCeti.LinearAlgebra.Matrix.SuperdiagonalShift
 -- Private: these are used only inside proofs.
 import TauCeti.Algebra.Ring.Idempotent.Basic
 import TauCeti.Analysis.Complex.Sqrt
@@ -105,42 +106,32 @@ variable (R : Type*) [CommSemiring R] (N : ℕ)
 /-- The **forward-step pairing** `H(a, b) = Σ_(j + 1 < N) a_j b_(j+1)` on `Fin N → R`, whose
 antisymmetrization is `chainForm`. -/
 noncomputable def halfChainForm : LinearMap.BilinForm R (Fin N → R) :=
-  LinearMap.mk₂ R
-    (fun a b ↦ ∑ i : Fin N, ∑ j : Fin N, if (i : ℕ) + 1 = j then a i * b j else 0)
-    (fun a a' b ↦ by
-      simp only [Pi.add_apply, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-      split_ifs <;> ring)
-    (fun r a b ↦ by
-      simp only [Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-      split_ifs <;> ring)
-    (fun a b b' ↦ by
-      simp only [Pi.add_apply, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-      split_ifs <;> ring)
-    (fun r a b ↦ by
-      simp only [Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-      split_ifs <;> ring)
+  Matrix.toBilin' (TauCeti.superdiagonalShift N : Matrix (Fin N) (Fin N) R)
 
 variable {R N}
 
 /-- Unfolding `halfChainForm` as a double sum over adjacent pairs of coordinates. -/
 theorem halfChainForm_apply (a b : Fin N → R) :
     halfChainForm R N a b =
-      ∑ i : Fin N, ∑ j : Fin N, if (i : ℕ) + 1 = j then a i * b j else 0 :=
-  (rfl)
+      ∑ i : Fin N, ∑ j : Fin N, if (i : ℕ) + 1 = j then a i * b j else 0 := by
+  simp only [halfChainForm, Matrix.toBilin'_apply, TauCeti.superdiagonalShift_apply]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+  simp only [eq_comm (a := (j : ℕ))]
+  split_ifs <;> simp
 
 /-- The forward-step pairing on coordinate vectors: `H(r e_i, s e_j)` is `r s` when
 `j = i + 1` and `0` otherwise. -/
 theorem halfChainForm_single_single (i j : Fin N) (r s : R) :
     halfChainForm R N (Pi.single i r) (Pi.single j s) =
       if (i : ℕ) + 1 = j then r * s else 0 := by
-  rw [halfChainForm_apply,
-    Finset.sum_eq_single i (fun i' _ hi' ↦ by simp [hi']) (by simp),
-    Finset.sum_eq_single j (fun j' _ hj' ↦ by simp [hj']) (by simp)]
-  simp
+  have hi : Pi.single i r = r • Pi.single i (1 : R) := by
+    rw [← Pi.single_smul, smul_eq_mul, mul_one]
+  have hj : Pi.single j s = s • Pi.single j (1 : R) := by
+    rw [← Pi.single_smul, smul_eq_mul, mul_one]
+  rw [hi, hj, map_smul, map_smul, LinearMap.smul_apply, smul_eq_mul, smul_eq_mul,
+    halfChainForm, Matrix.toBilin'_single, TauCeti.superdiagonalShift_apply]
+  simp only [eq_comm (a := (j : ℕ))]
+  split_ifs <;> simp [mul_comm]
 
 end HalfChainForm
 
@@ -543,10 +534,6 @@ end CubicTorus
 /-! ### The comparison map at `δ = √3` -/
 
 section ComparisonMap
-
-/-- The loop parameter `(Real.sqrt 3 : ℂ)` is nonzero. -/
-theorem sqrt_three_ne_zero : (Real.sqrt 3 : ℂ) ≠ 0 :=
-  Complex.ofReal_ne_zero.mpr (by positivity)
 
 /-- The `j`-th Temperley–Lieb generator `√3 p_j`, bundled as an element of `cubicFixed (m - 1)`. -/
 private noncomputable def cubicGenerator (m : ℕ) (j : Fin (m - 1)) : cubicFixed (m - 1) :=
