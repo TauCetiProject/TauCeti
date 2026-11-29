@@ -53,8 +53,9 @@ strong law then controls the averages over these corners.
 
 ## Implementation
 
-`strong_law_ae_infinitePi` specializes `TauCeti.ae_tendsto_sampleMean_of_iid` to the canonical
-i.i.d. coordinate family `TauCeti.isIndependentIdenticallyDistributed_eval_infinitePi` on
+`strong_law_ae_infinitePi` specializes
+`TauCeti.strong_law_ae_of_isIndependentIdenticallyDistributed` to the canonical i.i.d. coordinate
+family `TauCeti.isIndependentIdenticallyDistributed_eval_infinitePi` on
 `Measure.infinitePi fun _ : ℕ => Q`. Nothing is reproved about product measures, and `f` need only
 be almost-everywhere strongly measurable, as `Integrable f Q` gives. The measurable tagged form
 below still assumes `f` measurable, as measurability of its convergence event requires.
@@ -94,15 +95,16 @@ variable {α : Type*} [MeasurableSpace α] {E : Type*} [NormedAddCommGroup E] [N
 against `Q`, the averages of `f` along the coordinates of `Q^{⊗ℕ}` converge almost
 everywhere to `∫ f dQ`.
 
-This specializes `TauCeti.ae_tendsto_sampleMean_of_iid` to the coordinate process of a countable
-power; it is the form in which a statement about *some* i.i.d. sequence becomes a statement about
-the product measure itself, and so can be integrated over a mixing law. -/
+This specializes `TauCeti.strong_law_ae_of_isIndependentIdenticallyDistributed` to the coordinate
+process of a countable power; it is the form in which a statement about *some* i.i.d. sequence
+becomes a statement about the product measure itself, and so can be integrated over a mixing law. -/
 theorem strong_law_ae_infinitePi (Q : Measure α) [IsProbabilityMeasure Q] {f : α → E}
     (hint : Integrable f Q) :
     ∀ᵐ x ∂(Measure.infinitePi fun _ : ℕ => Q),
       Tendsto (fun n : ℕ => (n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, f (x i)) atTop
         (𝓝 (∫ y, f y ∂Q)) :=
-  ae_tendsto_sampleMean_of_iid (isIndependentIdenticallyDistributed_eval_infinitePi Q) hint
+  strong_law_ae_of_isIndependentIdenticallyDistributed
+    (isIndependentIdenticallyDistributed_eval_infinitePi Q) hint
 
 variable [SecondCountableTopology E]
 

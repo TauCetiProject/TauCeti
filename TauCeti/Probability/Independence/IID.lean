@@ -47,8 +47,9 @@ integrable statistics.
 * `TauCeti.isIndependentIdenticallyDistributed_eval_pi` and
   `TauCeti.isIndependentIdenticallyDistributed_eval_infinitePi` — coordinate projections on
   product spaces are i.i.d.
-* `TauCeti.ae_tendsto_sampleMean_of_iid` and `TauCeti.tendstoInMeasure_sampleMean_of_iid` —
-  strong and weak laws of large numbers for an integrable statistic of an i.i.d. sequence.
+* `TauCeti.strong_law_ae_of_isIndependentIdenticallyDistributed` and
+  `TauCeti.tendstoInMeasure_inv_smul_sum_of_isIndependentIdenticallyDistributed` — strong and weak
+  laws of large numbers for an integrable statistic of an i.i.d. sequence.
 
 ## Source
 
@@ -69,11 +70,11 @@ integrable statistics.
   `ProbabilityTheory.iIndepFun.map_fun_eq_infinitePi_map`, and
   `ProbabilityTheory.iIndepFun_iff_map_fun_eq_infinitePi_map`
   (`Mathlib/Probability/Independence/InfinitePi.lean`).
-* `TauCeti.ae_tendsto_sampleMean_of_iid` generalizes the former coordinate-process proof of
-  `TauCeti.Probability.strong_law_ae_infinitePi` (`TauCeti/Probability/StrongLaw.lean`) from
-  `Measure.infinitePi` to an arbitrary i.i.d. sequence, reducing to Mathlib's
-  `ProbabilityTheory.strong_law_ae` (`Mathlib/Probability/StrongLaw.lean`);
-  `TauCeti.tendstoInMeasure_sampleMean_of_iid` follows via
+* `TauCeti.strong_law_ae_of_isIndependentIdenticallyDistributed` generalizes the former
+  coordinate-process proof of `TauCeti.Probability.strong_law_ae_infinitePi`
+  (`TauCeti/Probability/StrongLaw.lean`) from `Measure.infinitePi` to an arbitrary i.i.d. sequence,
+  reducing to Mathlib's `ProbabilityTheory.strong_law_ae` (`Mathlib/Probability/StrongLaw.lean`);
+  `TauCeti.tendstoInMeasure_inv_smul_sum_of_isIndependentIdenticallyDistributed` follows via
   `MeasureTheory.tendstoInMeasure_of_tendsto_ae`
   (`Mathlib/MeasureTheory/Function/ConvergenceInMeasure.lean`).
 
@@ -259,7 +260,8 @@ variable {Ω E F : Type*} [MeasurableSpace Ω] [MeasurableSpace E]
 i.i.d. with law `P` and `s : E → F` is `P`-integrable into a Banach space `F`, then the sample
 means `n⁻¹ • ∑_{i < n} s (X i ω)` converge `μ`-almost everywhere to `∫ y, s y ∂P`. No extra
 measurability hypothesis on `s` is needed beyond `Integrable s P`. -/
-theorem ae_tendsto_sampleMean_of_iid {μ : Measure Ω} {X : ℕ → Ω → E} {P : Measure E}
+theorem strong_law_ae_of_isIndependentIdenticallyDistributed
+    {μ : Measure Ω} {X : ℕ → Ω → E} {P : Measure E}
     (h : IsIndependentIdenticallyDistributed μ X P) {s : E → F} (hs : Integrable s P) :
     ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, s (X i ω)) atTop
       (𝓝 (∫ y, s y ∂P)) := by
@@ -279,7 +281,8 @@ theorem ae_tendsto_sampleMean_of_iid {μ : Measure Ω} {X : ℕ → Ω → E} {P
 /-- **Weak law of large numbers for an integrable statistic of an i.i.d. sequence.** If `X` is
 i.i.d. with law `P` and `s : E → F` is `P`-integrable into a Banach space `F`, then the sample
 means `n⁻¹ • ∑_{i < n} s (X i ω)` converge in probability to `∫ y, s y ∂P`. -/
-theorem tendstoInMeasure_sampleMean_of_iid {μ : Measure Ω} {X : ℕ → Ω → E} {P : Measure E}
+theorem tendstoInMeasure_inv_smul_sum_of_isIndependentIdenticallyDistributed
+    {μ : Measure Ω} {X : ℕ → Ω → E} {P : Measure E}
     (h : IsIndependentIdenticallyDistributed μ X P) {s : E → F} (hs : Integrable s P) :
     TendstoInMeasure μ (fun (n : ℕ) ω ↦ (n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, s (X i ω)) atTop
       (fun _ ↦ ∫ y, s y ∂P) := by
@@ -288,7 +291,8 @@ theorem tendstoInMeasure_sampleMean_of_iid {μ : Measure Ω} {X : ℕ → Ω →
       AEStronglyMeasurable (fun ω ↦ (n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, s (X i ω)) μ := fun n ↦
     (Finset.aestronglyMeasurable_fun_sum (Finset.range n) fun i _ ↦
       hs.1.comp_measurePreserving (h.measurePreserving i)).const_smul (n : ℝ)⁻¹
-  exact tendstoInMeasure_of_tendsto_ae hmeas (ae_tendsto_sampleMean_of_iid h hs)
+  exact tendstoInMeasure_of_tendsto_ae hmeas
+    (strong_law_ae_of_isIndependentIdenticallyDistributed h hs)
 
 end LawOfLargeNumbers
 
