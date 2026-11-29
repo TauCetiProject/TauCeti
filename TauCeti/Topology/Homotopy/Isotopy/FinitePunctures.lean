@@ -5,15 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Homotopy.Isotopy.MappingClassGroup.Ambient
+public import TauCeti.Topology.Homotopy.Isotopy.MappingClassGroup.Relative
 public import TauCeti.Topology.Homeomorph.FinitePunctures
 import TauCeti.Topology.Homotopy.Isotopy.Restrict
 
 /-!
 # Ambient isotopy across finite punctures
 
-The extension of the level-preserving total homeomorphism acts on the punctures independently
-of the isotopy parameter. The initial condition implies that it fixes each puncture.
+An ambient isotopy of the complement extends to an ambient isotopy fixing each puncture.
+Restriction identifies ambient isotopy classes relative to the punctures with ambient isotopy
+classes on the complement. Their action on the punctures defines a permutation homomorphism.
 -/
 
 public section
@@ -100,16 +101,6 @@ theorem punctureMappingClassPerm_mk (hP : P.Finite) (hloc : HasConnectedPuncture
     punctureMappingClassPerm hP hloc (QuotientGroup.mk f) = puncturePerm hP hloc f := by
   rw [punctureMappingClassPerm, QuotientGroup.lift_mk']
 
-/-- The normal subgroup of marked homeomorphisms that restrict to the identity ambient
-isotopy class of the complement. -/
-noncomputable def ambientIsotopicToIdRelSubgroup (P : Set X) :
-    Subgroup (homeomorphPreservingSet P) :=
-  (ambientIsotopicToIdSubgroup (Pᶜ : Set X)).comap (restrictComplHomeomorph P)
-
-instance ambientIsotopicToIdRelSubgroup.normal : (ambientIsotopicToIdRelSubgroup P).Normal := by
-  unfold ambientIsotopicToIdRelSubgroup
-  infer_instance
-
 /-- A marked homeomorphism lies in the relative isotopy subgroup exactly when it is joined to
 the identity by an ambient isotopy fixing the marked set pointwise. -/
 theorem mem_ambientIsotopicToIdRelSubgroup_iff (hP : P.Finite)
@@ -117,7 +108,7 @@ theorem mem_ambientIsotopicToIdRelSubgroup_iff (hP : P.Finite)
     e ∈ ambientIsotopicToIdRelSubgroup P ↔
       ∃ Ψ : AmbientIsotopy X, Ψ.finalHomeomorph = e.val ∧
         ∀ (t : unitInterval) (p : X), p ∈ P → Ψ.toContinuousMap (t, p) = p := by
-  rw [ambientIsotopicToIdRelSubgroup, Subgroup.mem_comap, mem_ambientIsotopicToIdSubgroup]
+  rw [mem_ambientIsotopicToIdRelSubgroup, mem_ambientIsotopicToIdSubgroup]
   constructor
   · rintro ⟨Φ, hΦ⟩
     obtain ⟨Ψ, ⟨hΨ, hfix⟩, -⟩ := existsUnique_ambientIsotopy_extension hP hloc Φ
@@ -155,8 +146,18 @@ noncomputable def restrictComplAmbientMappingClassEquiv (hP : P.Finite)
   apply QuotientGroup.congr _ _ e
   rw [Subgroup.map_equiv_eq_comap_symm]
   ext f
-  change restrictComplHomeomorph P (e.symm f) ∈ ambientIsotopicToIdSubgroup (Pᶜ : Set X) ↔
-    f ∈ ambientIsotopicToIdSubgroup (Pᶜ : Set X)
-  rw [← restrictComplHomeomorphEquiv_apply hP hloc, MulEquiv.apply_symm_apply]
+  rw [Subgroup.mem_comap, mem_ambientIsotopicToIdRelSubgroup]
+  have hre : restrictComplHomeomorph P (e.symm f) = f :=
+    (restrictComplHomeomorphEquiv_apply hP hloc (e.symm f)).symm.trans (e.apply_symm_apply f)
+  exact Iff.of_eq (congrArg (fun f ↦ f ∈ ambientIsotopicToIdSubgroup (Pᶜ : Set X)) hre)
+
+/-- The mapping-class equivalence sends a representative to its restriction. -/
+@[simp]
+theorem restrictComplAmbientMappingClassEquiv_mk (hP : P.Finite)
+    (hloc : HasConnectedPunctureBasis P) (e : homeomorphPreservingSet P) :
+    restrictComplAmbientMappingClassEquiv hP hloc (QuotientGroup.mk e) =
+      QuotientGroup.mk (restrictComplHomeomorph P e) := by
+  rw [restrictComplAmbientMappingClassEquiv, QuotientGroup.congr_mk,
+    restrictComplHomeomorphEquiv_apply]
 
 end TauCeti

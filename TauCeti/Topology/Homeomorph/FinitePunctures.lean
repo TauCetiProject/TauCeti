@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Homeomorph.Lemmas
-public import Mathlib.Algebra.Group.Subgroup.Defs
-public import Mathlib.GroupTheory.Perm.Basic
+public import TauCeti.Topology.Homeomorph.PreservingSet
 import Mathlib.Topology.Connected.TotallyDisconnected
 import Mathlib.Topology.Compactness.LocallyCompact
 import Mathlib.Topology.DenseEmbedding
@@ -20,7 +18,8 @@ A puncture with a basis of connected deleted neighbourhoods has a unique limitin
 under a homeomorphism of the complement. The argument applies uniformly to families with
 compact connected parameter space.
 
-This is the extension argument of the SurfaceGroupCharacterVarieties roadmap, §2.2.
+Restriction identifies the marked-set stabilizer with the homeomorphisms of the complement.
+This lets a homeomorphism of the complement induce a permutation of the punctures.
 -/
 
 public section
@@ -33,26 +32,37 @@ namespace TauCeti
 variable {X : Type*} [TopologicalSpace X] {P : Set X}
 
 /-- A basis of compact neighbourhoods with nonempty connected deleted neighbourhoods. -/
-@[expose]
 def HasConnectedPunctureBasis (P : Set X) : Prop :=
   ∀ p ∈ P, (𝓝 p).HasBasis
     (fun U : Set X ↦ U ∈ 𝓝 p ∧ IsCompact U ∧ IsConnected (U \ {p})) id
+
+/-- Characterization of a connected puncture basis by the neighbourhood bases at its points. -/
+theorem hasConnectedPunctureBasis_iff :
+    HasConnectedPunctureBasis P ↔ ∀ p ∈ P, (𝓝 p).HasBasis
+      (fun U : Set X ↦ U ∈ 𝓝 p ∧ IsCompact U ∧ IsConnected (U \ {p})) id :=
+  Iff.rfl
+
+/-- The neighbourhood basis supplied at a marked point. -/
+theorem HasConnectedPunctureBasis.hasBasis (hloc : HasConnectedPunctureBasis P)
+    {p : X} (hp : p ∈ P) :
+    (𝓝 p).HasBasis (fun U : Set X ↦ U ∈ 𝓝 p ∧ IsCompact U ∧ IsConnected (U \ {p})) id :=
+  hasConnectedPunctureBasis_iff.1 hloc p hp
 
 private theorem hasBasis_compl_punctures [T1Space X] (hP : P.Finite)
     (hloc : HasConnectedPunctureBasis P) {p : X} (hp : p ∈ P) :
     (𝓝 p).HasBasis (fun U : Set X ↦ U ∈ 𝓝 p ∧ IsConnected (U ∩ Pᶜ)) id := by
   obtain ⟨V, hV, hVp⟩ := nhds_inter_eq_singleton_of_mem_discrete hP.isDiscrete hp
-  refine ((hloc p hp).restrict_subset hV).to_hasBasis ?_ ?_
+  refine ((hloc.hasBasis hp).restrict_subset hV).to_hasBasis ?_ ?_
   · intro U hU
     refine ⟨U, ⟨hU.1.1, ?_⟩, Subset.rfl⟩
     convert hU.1.2.2 using 1
     ext x
     simp only [mem_inter_iff, mem_compl_iff, Set.mem_sdiff, mem_singleton_iff]
-    exact and_congr_right fun hx ↦ not_congr (show x ∈ P ↔ x = p from by
-      rw [← mem_singleton_iff, ← hVp]
-      exact ⟨fun h ↦ ⟨hU.2 hx, h⟩, And.right⟩)
+    refine and_congr_right fun hx ↦ not_congr ?_
+    rw [← mem_singleton_iff, ← hVp]
+    exact ⟨fun h ↦ ⟨hU.2 hx, h⟩, And.right⟩
   · intro U hU
-    exact (((hloc p hp).restrict_subset hV).mem_iff.1 hU.1)
+    exact (((hloc.hasBasis hp).restrict_subset hV).mem_iff.1 hU.1)
 
 private theorem isConnected_puncture_domain {A : Type*} [TopologicalSpace A] [ConnectedSpace A]
     {U : Set X} (hU : IsConnected (U ∩ Pᶜ)) :
@@ -156,8 +166,10 @@ private theorem exists_puncture_image_neighborhood
     exact subset_antisymm (fun y hy ↦ mem_singleton_iff.2 (hs hy hq)) (singleton_subset_iff.2 hq)
   refine ⟨q, hsub hq, ?_⟩
   intro W hW
-  obtain ⟨U, hU⟩ := exists_subset_nhds_of_isCompact hd hcompact
-    (show W ∈ 𝓝ˢ (⋂ U, C U) from by rw [heq, nhdsSet_singleton]; exact hW)
+  have hW' : W ∈ 𝓝ˢ (⋂ U, C U) := by
+    rw [heq, nhdsSet_singleton]
+    exact hW
+  obtain ⟨U, hU⟩ := exists_subset_nhds_of_isCompact hd hcompact hW'
   refine (hb.comap π).mem_iff.2 ⟨U, trivial, ?_⟩
   exact fun z hz ↦ hU (subset_closure ⟨z, hz, rfl⟩)
 
@@ -197,8 +209,8 @@ private theorem exists_continuous_puncture_total
     exact ⟨q, hqP, fun t ↦ hi.extend_eq_of_tendsto (hlim t hq)⟩
 
 /-- A family of homeomorphisms of the complement of finite punctures, with compact connected
-Hausdorff parameter space, extends continuously and acts on the punctures independently of time. -/
-theorem exists_puncture_total_homeomorph [T2Space A]
+parameter space, extends continuously and acts on the punctures independently of the parameter. -/
+theorem exists_puncture_total_homeomorph
     (hP : P.Finite) (hloc : HasConnectedPunctureBasis P)
     (F : (A × (Pᶜ : Set X)) ≃ₜ (A × (Pᶜ : Set X)))
     (hF : ∀ z, (F z).1 = z.1) :
@@ -209,23 +221,27 @@ theorem exists_puncture_total_homeomorph [T2Space A]
   obtain ⟨E, hE, hEt, hEP⟩ := exists_continuous_puncture_total hP hloc F hF
   have hFi (z) : (F.symm z).1 = z.1 := by
     simpa only [F.apply_symm_apply] using (hF (F.symm z)).symm
-  obtain ⟨G, hG, -, -⟩ := exists_continuous_puncture_total hP hloc F.symm hFi
+  obtain ⟨G, hG, hGt, -⟩ := exists_continuous_puncture_total hP hloc F.symm hFi
   let i : A × (Pᶜ : Set X) → A × X := Prod.map id Subtype.val
   have hi : DenseRange i := denseRange_id.prodMap (hloc.dense_compl hP).denseRange_subtypeVal
-  have left : Function.LeftInverse G E := by
-    have heq := hi.equalizer (G.continuous.comp E.continuous) continuous_id
-      (by
-        funext z
-        change G (E (z.1, z.2.val)) = (z.1, z.2.val)
-        rw [hE, hG, F.symm_apply_apply])
-    exact congrFun heq
-  have right : Function.RightInverse G E := by
-    have heq := hi.equalizer (E.continuous.comp G.continuous) continuous_id
-      (by
-        funext z
-        change E (G (z.1, z.2.val)) = (z.1, z.2.val)
-        rw [hG, hE, F.apply_symm_apply])
-    exact congrFun heq
+  have hleft (z) : G (E (i z)) = i z := by
+    have hEz : E (i z) = i (F z) := hE z
+    have hGz : G (i (F z)) = i (F.symm (F z)) := hG (F z)
+    rw [hEz, hGz, F.symm_apply_apply]
+  have hright (z) : E (G (i z)) = i z := by
+    have hGz : G (i z) = i (F.symm z) := hG z
+    have hEz : E (i (F.symm z)) = i (F (F.symm z)) := hE (F.symm z)
+    rw [hGz, hEz, F.apply_symm_apply]
+  have hleftSnd : (fun z ↦ (G (E z)).2) = Prod.snd :=
+    hi.equalizer (continuous_snd.comp (G.continuous.comp E.continuous)) continuous_snd
+      (funext fun z ↦ congrArg Prod.snd (hleft z))
+  have hrightSnd : (fun z ↦ (E (G z)).2) = Prod.snd :=
+    hi.equalizer (continuous_snd.comp (E.continuous.comp G.continuous)) continuous_snd
+      (funext fun z ↦ congrArg Prod.snd (hright z))
+  have left : Function.LeftInverse G E := fun z ↦
+    Prod.ext ((hGt (E z)).trans (hEt z)) (congrFun hleftSnd z)
+  have right : Function.RightInverse G E := fun z ↦
+    Prod.ext ((hEt (G z)).trans (hGt z)) (congrFun hrightSnd z)
   exact ⟨⟨⟨E, G, left, right⟩, E.continuous, G.continuous⟩, hE, hEt, hEP⟩
 
 end Compact
@@ -234,70 +250,22 @@ end Compact
 theorem existsUnique_homeomorph_extension [CompactSpace X] [T2Space X] (hP : P.Finite)
     (hloc : HasConnectedPunctureBasis P) (h : (Pᶜ : Set X) ≃ₜ (Pᶜ : Set X)) :
     ∃! e : X ≃ₜ X, ∀ y : (Pᶜ : Set X), e y = (h y : X) := by
-  let : ConnectedSpace PUnit :=
-    { toPreconnectedSpace := ⟨by
-        rw [show (Set.univ : Set PUnit) = {PUnit.unit} by ext x; cases x; simp]
-        exact isPreconnected_singleton⟩
+  have huniv : (Set.univ : Set PUnit.{1}) = {PUnit.unit} := by
+    ext x
+    cases x
+    simp
+  let : ConnectedSpace PUnit.{1} :=
+    { toPreconnectedSpace := ⟨by rw [huniv]; exact isPreconnected_singleton⟩
       toNonempty := ⟨PUnit.unit⟩ }
-  let F := (Homeomorph.refl PUnit).prodCongr h
+  let F := (Homeomorph.refl PUnit.{1}).prodCongr h
   obtain ⟨E, hE, -, -⟩ := exists_puncture_total_homeomorph hP hloc F fun _ ↦ rfl
-  let e := ((Homeomorph.uniqueProd PUnit X).symm.trans E).trans (Homeomorph.uniqueProd PUnit X)
+  let e := ((Homeomorph.uniqueProd PUnit.{1} X).symm.trans E).trans
+    (Homeomorph.uniqueProd PUnit.{1} X)
   have he (y : (Pᶜ : Set X)) : e y = (h y : X) := by
     exact congrArg Prod.snd (hE (PUnit.unit, y))
   refine ⟨e, he, fun g hg ↦ DFunLike.ext' ?_⟩
   exact (hloc.dense_compl hP).denseRange_subtypeVal.equalizer g.continuous e.continuous
     (funext fun y ↦ (hg y).trans (he y).symm)
-
-/-- The subgroup of ambient homeomorphisms preserving the marked set. -/
-def homeomorphPreservingSet (P : Set X) : Subgroup (X ≃ₜ X) where
-  carrier := {f | f '' P = P}
-  one_mem' := image_id P
-  mul_mem' := by
-    intro f g hf hg
-    change (fun x ↦ f (g x)) '' P = P
-    rw [← image_image, show g '' P = P from hg, show f '' P = P from hf]
-  inv_mem' := by
-    intro f hf
-    change f.symm '' P = P
-    calc
-      _ = f.symm '' (f '' P) := congrArg (image f.symm) hf.symm
-      _ = _ := by rw [f.image_symm, f.preimage_image]
-
-@[simp]
-theorem mem_homeomorphPreservingSet {f : X ≃ₜ X} :
-    f ∈ homeomorphPreservingSet P ↔ f '' P = P := Iff.rfl
-
-private theorem preimage_eq_of_mem_homeomorphPreservingSet (f : homeomorphPreservingSet P) :
-    (f.val : X → X) ⁻¹' P = P := by
-  calc
-    _ = f.val ⁻¹' (f.val '' P) :=
-      congrArg (preimage f.val) (mem_homeomorphPreservingSet.1 f.property).symm
-    _ = _ := f.val.preimage_image P
-
-/-- Restrict a homeomorphism preserving the marked set to its complement. -/
-def restrictComplHomeomorph (P : Set X) :
-    homeomorphPreservingSet P →* ((Pᶜ : Set X) ≃ₜ (Pᶜ : Set X)) where
-  toFun f := f.val.sets (by rw [preimage_compl, preimage_eq_of_mem_homeomorphPreservingSet])
-  map_one' := by ext; rfl
-  map_mul' _ _ := by ext; rfl
-
-@[simp]
-theorem coe_restrictComplHomeomorph_apply (f : homeomorphPreservingSet P) (x : (Pᶜ : Set X)) :
-    ((restrictComplHomeomorph P f x : (Pᶜ : Set X)) : X) = (f.val : X → X) x := by
-  unfold restrictComplHomeomorph
-  rfl
-
-/-- Restrict the marked-set stabilizer to its action on the marked set. -/
-def markedSetPerm (P : Set X) : homeomorphPreservingSet P →* Equiv.Perm P where
-  toFun f := (f.val.sets (preimage_eq_of_mem_homeomorphPreservingSet f).symm).toEquiv
-  map_one' := by ext; rfl
-  map_mul' _ _ := by ext; rfl
-
-@[simp]
-theorem coe_markedSetPerm_apply (f : homeomorphPreservingSet P) (x : P) :
-    (markedSetPerm P f x : X) = (f.val : X → X) x := by
-  unfold markedSetPerm
-  rfl
 
 /-- Restriction identifies homeomorphisms preserving the finite marked set with homeomorphisms
 of its punctured complement. -/
@@ -311,7 +279,9 @@ noncomputable def restrictComplHomeomorphEquiv [CompactSpace X] [T2Space X]
     apply DFunLike.ext'
     exact (hloc.dense_compl hP).denseRange_subtypeVal.equalizer
       f.val.continuous g.val.continuous
-      (funext fun x ↦ congrArg (fun k : (Pᶜ : Set X) ≃ₜ (Pᶜ : Set X) ↦ (k x : X)) h)
+      (funext fun x ↦ by
+        have hx := congrArg (fun k : (Pᶜ : Set X) ≃ₜ (Pᶜ : Set X) ↦ (k x : X)) h
+        simpa only [Function.comp_apply, coe_restrictComplHomeomorph_apply] using hx)
   · intro f
     obtain ⟨e, he, -⟩ := existsUnique_homeomorph_extension hP hloc f
     have hec : e '' Pᶜ = Pᶜ := by
@@ -325,8 +295,14 @@ noncomputable def restrictComplHomeomorphEquiv [CompactSpace X] [T2Space X]
         exact ⟨y, y.property, (he y).trans (congrArg Subtype.val hy)⟩
     have hep : e '' P = P := compl_injective (e.image_compl P ▸ hec)
     refine ⟨⟨e, mem_homeomorphPreservingSet.2 hep⟩, ?_⟩
-    exact DFunLike.ext _ _ fun y ↦ Subtype.ext (he y)
+    apply DFunLike.ext
+    intro y
+    apply Subtype.ext
+    rw [coe_restrictComplHomeomorph_apply]
+    exact he y
 
+/-- The equivalence acts by restricting the homeomorphism to the complement. -/
+@[simp]
 theorem restrictComplHomeomorphEquiv_apply [CompactSpace X] [T2Space X]
     (hP : P.Finite) (hloc : HasConnectedPunctureBasis P) (f : homeomorphPreservingSet P) :
     restrictComplHomeomorphEquiv hP hloc f = restrictComplHomeomorph P f := by
@@ -339,11 +315,17 @@ noncomputable def puncturePerm [CompactSpace X] [T2Space X]
     ((Pᶜ : Set X) ≃ₜ (Pᶜ : Set X)) →* Equiv.Perm P :=
   (markedSetPerm P).comp (restrictComplHomeomorphEquiv hP hloc).symm.toMonoidHom
 
-@[simp]
 theorem puncturePerm_restrictComplHomeomorphEquiv [CompactSpace X] [T2Space X]
     (hP : P.Finite) (hloc : HasConnectedPunctureBasis P) (f : homeomorphPreservingSet P) :
     puncturePerm hP hloc (restrictComplHomeomorphEquiv hP hloc f) = markedSetPerm P f := by
   simp only [puncturePerm, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
     MulEquiv.symm_apply_apply]
+
+/-- The permutation induced by a restriction is the original action on the marked points. -/
+@[simp]
+theorem puncturePerm_restrictComplHomeomorph [CompactSpace X] [T2Space X]
+    (hP : P.Finite) (hloc : HasConnectedPunctureBasis P) (f : homeomorphPreservingSet P) :
+    puncturePerm hP hloc (restrictComplHomeomorph P f) = markedSetPerm P f := by
+  rw [← restrictComplHomeomorphEquiv_apply hP hloc, puncturePerm_restrictComplHomeomorphEquiv]
 
 end TauCeti
