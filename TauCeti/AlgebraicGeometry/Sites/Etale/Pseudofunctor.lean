@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Sites.Descent.DescentData
 public import TauCeti.AlgebraicGeometry.Sites.Etale.BaseChange
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
+public import TauCeti.CategoryTheory.Comma.Over.Pullback
 
 /-!
 # Pseudofunctorial coherence and square comparisons for small étale base change
@@ -456,3 +458,50 @@ theorem smallEtalePseudofunctor_mapComp_inv_toNatTrans_app {X Y Z : LocallyDiscr
   rfl
 
 end TauCeti.AlgebraicGeometry.Scheme
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+open CategoryTheory.Pseudofunctor.LocallyDiscreteOpToCat TauCeti.AlgebraicGeometry.Scheme
+
+variable {X Y Z : Scheme.{u}} (a : X ⟶ Y) (b : Y ⟶ Z) (d : X ⟶ Z) (h : a ≫ b = d)
+
+/-- The étale composition comparison is the slice pullback comparison after forgetting. -/
+theorem smallEtaleBaseChangeComp_forget_app (U : Z.Etale) :
+    (Etale.forget X).mapIso ((a.smallEtaleBaseChangeComp b d h.symm).app U) =
+      ((Over.pullbackCompIsoOfEq h).symm.app ((Etale.forget Z).obj U)) := by
+  apply Iso.ext
+  apply Over.OverMorphism.ext
+  apply pullback.hom_ext
+  · apply pullback.hom_ext
+    · exact (a.smallEtaleBaseChangeComp_hom_app_left_fst_fst b d h.symm U).trans
+        (Over.pullbackCompIsoOfEq_inv_app_left_fst_fst h ((Etale.forget Z).obj U)).symm
+    · exact (a.smallEtaleBaseChangeComp_hom_app_left_fst_snd b d h.symm U).trans (by
+        erw [Category.assoc, pullback.condition, ← Category.assoc,
+          Over.pullbackCompIsoOfEq_inv_app_left_snd h ((Etale.forget Z).obj U)]
+        rfl)
+  · exact (a.smallEtaleBaseChangeComp_hom_app_left_snd b d h.symm U).trans
+      (Over.pullbackCompIsoOfEq_inv_app_left_snd h ((Etale.forget Z).obj U)).symm
+
+private lemma smallEtalePseudofunctor_mapComp'_eq :
+    smallEtalePseudofunctor.mapComp' b.op.toLoc a.op.toLoc d.op.toLoc
+      (by subst d; rfl) = Cat.Hom.isoMk (a.smallEtaleBaseChangeComp b d h.symm) := by
+  subst d
+  erw [Pseudofunctor.mapComp'_eq_mapComp]
+  rfl
+
+/-- Forgetting the étale property turns coherent pullback of maps into the comparison
+used for pullbacks in the scheme over-category. -/
+theorem smallEtalePullHom_forget_eq {U V : Z.Etale}
+    (φ : b.smallEtaleBaseChange.obj U ⟶ b.smallEtaleBaseChange.obj V) :
+    (Etale.forget X).map (pullHom (F := smallEtalePseudofunctor) φ a d d h h) =
+      (Over.pullbackCompIsoOfEq h).inv.app ((Etale.forget Z).obj U) ≫
+        (Over.pullback a).map ((Etale.forget Y).map φ) ≫
+        (Over.pullbackCompIsoOfEq h).hom.app ((Etale.forget Z).obj V) := by
+  unfold pullHom
+  erw [smallEtalePseudofunctor_mapComp'_eq a b d h,
+    Functor.map_comp, Functor.map_comp]
+  exact congrArg₂ (· ≫ ·)
+    (congrArg Iso.hom (smallEtaleBaseChangeComp_forget_app a b d h U))
+    (congrArg (_ ≫ ·) (congrArg Iso.inv (smallEtaleBaseChangeComp_forget_app a b d h V)))
+
+end AlgebraicGeometry.Scheme.Hom

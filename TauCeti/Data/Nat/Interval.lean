@@ -6,7 +6,9 @@ Authors: Arend Mellendijk, OpenAI Codex
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Data.Nat.Count
 public import Mathlib.Order.Interval.Finset.Nat
+import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Order.Interval.Finset.SuccPred
 import Mathlib.Data.Nat.Factorization.Basic
 
@@ -20,6 +22,11 @@ give `n`, and those in `[1, n)` combine with `(n - 1) / d` to give `n - 1`. A su
 multiples of `p` in `[1, K]` is the sum over `p * k` for `k ∈ [1, K / p]`.
 The counting argument is adapted from [Arend Mellendijk, PNT+, BrunTitchmarsh.lean]
 (https://github.com/TauCetiProject/PrimeNumberTheoremAnd/blob/7c7892801a0937aa6925e531a5e2c105bd20690b/PrimeNumberTheoremAnd/BrunTitchmarsh.lean).
+
+For a decidable predicate `p`, the number of `n` in a half-open interval `[l, u)` satisfying `p`
+is the difference `Nat.count p u - Nat.count p l` of two initial counts
+(`Nat.card_filter_Ico_eq_count_sub`); for a closed interval `[l, u]` it is
+`Nat.count p (u + 1) - Nat.count p l` (`Nat.card_filter_Icc_eq_count_sub`).
 
 A window `[lo, a + b)` whose lower end `lo` is at least the truncated difference `a - b` has at
 most `2 * b` elements. This covers both `[a - b, a + b)`, the `k` with `a ≤ k + b` and
@@ -90,5 +97,29 @@ theorem card_Ico_add_le_two_mul_of_sub_le (a b : ℕ) {lo : ℕ} (h : a - b ≤ 
     (Finset.Ico lo (a + b)).card ≤ 2 * b := by
   rw [card_Ico]
   omega
+
+/-- The number of `n` in the half-open interval `[l, u)` satisfying `p` is
+`Nat.count p u - Nat.count p l`, with natural-number subtraction. For `l ≥ u` the interval is
+empty and both sides are zero.
+
+This is the splitting of a filtered initial range at `l` with which Mathlib's
+`Nat.primeCounting'_add_le` begins, stated for an arbitrary decidable predicate and as an
+equality. -/
+theorem card_filter_Ico_eq_count_sub (p : ℕ → Prop) [DecidablePred p] (l u : ℕ) :
+    ((Finset.Ico l u).filter p).card = count p u - count p l := by
+  rcases le_or_gt l u with h | h
+  · have hsplit : count p l + ((Finset.Ico l u).filter p).card = count p u := by
+      simpa only [count_eq_card_filter_range, Finset.card_filter] using
+        Finset.sum_range_add_sum_Ico (fun n ↦ if p n then 1 else 0) h
+    omega
+  · have hle : count p u ≤ count p l := count_monotone p h.le
+    simp only [Finset.Ico_eq_empty_of_le h.le, Finset.filter_empty, Finset.card_empty,
+      Nat.sub_eq_zero_of_le hle]
+
+/-- The number of `n` in `[l, u]` satisfying `p` is `Nat.count p (u + 1) - Nat.count p l`, with
+natural-number subtraction. For `l > u` the interval is empty and both sides are zero. -/
+theorem card_filter_Icc_eq_count_sub (p : ℕ → Prop) [DecidablePred p] (l u : ℕ) :
+    ((Finset.Icc l u).filter p).card = count p (u + 1) - count p l := by
+  rw [← Finset.Ico_add_one_right_eq_Icc, card_filter_Ico_eq_count_sub]
 
 end Nat
