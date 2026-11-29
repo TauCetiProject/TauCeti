@@ -56,6 +56,12 @@ the Dedekind zeta function.
 ## References
 
 * J. Neukirch, *Algebraic Number Theory*, Chapter I, §5 and Chapter VII, §3.
+* grh-lean (https://github.com/lsernau/grh-lean at commit
+  72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic PBC), file
+  `grh/src/Lib/Adelic/Adeles/StrongApproximation.lean`:
+  `exists_mixedEmbedding_eq_of_forall_mixedInner_traceToEuclidean_eq_ratCast` adapts
+  `New.exists_eq_Φ_of_forall_sum_re_rat`, which is stated for totally complex fields through
+  chosen complex embeddings; here it is stated in the mixed space of any number field.
 -/
 
 public section

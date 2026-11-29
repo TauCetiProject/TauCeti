@@ -53,6 +53,14 @@ the integers.
   neighbourhoods of `ω`.
 * `Real.fourierChar_eq_one_iff`: the real Fourier character `x ↦ e^{2πi x}` takes the value `1`
   exactly at the integers.
+
+## References
+
+* grh-lean (https://github.com/lsernau/grh-lean at commit
+  72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic PBC):
+  `Real.fourierChar_eq_one_iff` has the statement of `New.fourierChar_eq_one_iff` in
+  `grh/src/Lib/Adelic/Adeles/AdditiveCharacter.lean`; its proof is the one formerly inlined in
+  `TauCeti.numberFieldTraceChar_apply_eq_one_iff`.
 -/
 
 public section

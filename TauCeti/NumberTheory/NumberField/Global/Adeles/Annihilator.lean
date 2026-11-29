@@ -69,12 +69,23 @@ The character `x ↦ ψ (-x)` has the same kernel, so all statements here hold f
 * J. Tate, *Fourier analysis in number fields and Hecke's zeta-functions*, Thesis (1950), in
   J. W. S. Cassels and A. Fröhlich, eds., *Algebraic Number Theory* (1967), Theorem 4.1.4.
 
-The argument follows grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026
-Anthropic PBC), `src/Lib/Adelic/Adeles/StrongApproximation.lean` (`New.exists_ψf_eq_fourierChar`,
-`New.eq_zero_of_forall_mul_integral`, `New.eq_of_forall_ψf_mul_eq`,
-`New.exists_eq_Φ_of_forall_sum_re_rat`, `New.mem_ratAdeles_of_stdAddChar_eq_one`,
-`New.eq_zero_of_forall_stdAddChar_eq_one`), where it is proved for totally complex fields; here
-it is stated for every number field.
+The argument follows grh-lean (https://github.com/lsernau/grh-lean at commit
+72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic PBC),
+file `grh/src/Lib/Adelic/Adeles/StrongApproximation.lean`, where it is proved for totally complex
+fields through chosen complex embeddings; here it is stated for every number field. In this file,
+`eq_zero_of_forall_finiteAdeleAddChar_algebraMap_mul_eq_one` adapts `New.eq_of_forall_ψf_mul_eq`,
+`infiniteAdeleTrace_algebraMap_mul` plays the role of `New.trace_eq_sum_Φ`,
+`exists_algebraMap_eq_of_forall_infiniteAdeleTrace_mul_eq_ratCast` and
+`forall_adeleAddChar_algebraMap_mul_eq_one_iff` adapt `New.mem_ratAdeles_of_stdAddChar_eq_one`,
+`isPrimitive_adeleAddChar` adapts `New.eq_zero_of_forall_stdAddChar_eq_one`, and
+`forall_adeleAddChar_sum_mul_eq_one_iff` follows the single-entry reduction in
+`New.isDualFamily_ratMatrices`. The lemmas adapted from grh-lean that live in other files credit
+it there: `exists_finiteAdeleAddChar_eq_fourierChar` (from `New.exists_ψf_eq_fourierChar`),
+`IsDedekindDomain.FiniteAdeleRing.eq_zero_of_forall_algebraMap_mul_mem_integralAdeles` (from
+`New.eq_zero_of_forall_mul_integral`),
+`exists_mixedEmbedding_eq_of_forall_mixedInner_traceToEuclidean_eq_ratCast` (from
+`New.exists_eq_Φ_of_forall_sum_re_rat`) and `Real.fourierChar_eq_one_iff` (the statement of
+`New.fourierChar_eq_one_iff`).
 -/
 
 public section

@@ -102,6 +102,11 @@ approximates `a`.
 
 * J. W. S. Cassels and A. Fröhlich, eds., *Algebraic Number Theory*, Chapter II, §§14–15.
 * J. Neukirch, *Algebraic Number Theory*, Chapter I, §3 (the Chinese remainder theorem).
+* grh-lean (https://github.com/lsernau/grh-lean at commit
+  72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic PBC), file
+  `grh/src/Lib/Adelic/Adeles/StrongApproximation.lean`:
+  `eq_zero_of_forall_algebraMap_mul_mem_integralAdeles` is adapted from
+  `New.eq_zero_of_forall_mul_integral`, stated there for the finite adeles of a number field.
 -/
 
 public section

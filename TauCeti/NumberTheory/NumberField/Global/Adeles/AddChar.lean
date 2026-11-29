@@ -77,6 +77,12 @@ complex embeddings above `w` identifies `K_w` with `ℂ`.
 
 * J. Tate, *Fourier analysis in number fields and Hecke's zeta-functions*, in
   J. W. S. Cassels and A. Fröhlich, eds., *Algebraic Number Theory* (1967).
+* grh-lean (https://github.com/lsernau/grh-lean at commit
+  72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic PBC), file
+  `grh/src/Lib/Adelic/Adeles/StrongApproximation.lean`:
+  `exists_finiteAdeleAddChar_eq_fourierChar` is adapted from `New.exists_ψf_eq_fourierChar`, and
+  `adeleAddChar_algebraMap_mul` plays the role of `New.stdAddChar_eq_mul_ψf` there, for the
+  standard character of a totally complex field.
 -/
 
 public section
