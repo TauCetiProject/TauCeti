@@ -249,17 +249,19 @@ theorem coactAlgHom_comp_mapBialg {μ : LeftModuleAlgebra R K A} {ν : LeftModul
       (Algebra.TensorProduct.map (mapBialg g f) g.toAlgHom).comp
         (ComoduleAlgebra.coactAlgHom R K (SmashProduct μ)) := by
   apply SmashProduct.algHom_ext
-  · rw [AlgHom.comp_assoc, mapBialg_comp_includeA, ← AlgHom.comp_assoc _ includeA,
-      coactAlgHom_comp_includeA, AlgHom.comp_assoc,
-      AlgHom.comp_assoc (Algebra.TensorProduct.map _ _), coactAlgHom_comp_includeA,
-      ← AlgHom.comp_assoc _ Algebra.TensorProduct.includeLeft,
-      Algebra.TensorProduct.map_comp_includeLeft, AlgHom.comp_assoc, mapBialg_comp_includeA]
-  · rw [AlgHom.comp_assoc, mapBialg_comp_includeH, ← AlgHom.comp_assoc _ includeH,
-      coactAlgHom_comp_includeH, AlgHom.comp_assoc _ (ComoduleAlgebra.coactAlgHom R K _),
-      coactAlgHom_comp_includeH, ← AlgHom.comp_assoc (Algebra.TensorProduct.map (mapBialg g f) _),
-      ← Algebra.TensorProduct.map_comp, mapBialg_comp_includeH, AlgHom.comp_id,
-      AlgHom.comp_assoc, ← BialgHom.map_comp_comulAlgHom, ← AlgHom.comp_assoc,
-      ← Algebra.TensorProduct.map_comp, AlgHom.id_comp]
+  · refine AlgHom.ext fun a => ?_
+    simp
+  · refine AlgHom.ext fun k => ?_
+    have hcomul :
+        Coalgebra.comul (R := R) (g k) =
+          Algebra.TensorProduct.map g.toAlgHom g.toAlgHom (Coalgebra.comul (R := R) k) := by
+      simpa only [AlgHom.comp_apply, Bialgebra.comulAlgHom_apply, BialgHom.coe_toAlgHom] using
+        (AlgHom.congr_fun (BialgHom.map_comp_comulAlgHom g) k).symm
+    simp only [AlgHom.comp_apply, mapBialg_includeH, ComoduleAlgebra.coactAlgHom_apply,
+      coact_includeH, hcomul]
+    induction Coalgebra.comul (R := R) k using TensorProduct.inductionOn with
+    | tmul k₁ k₂ => simp
+    | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- Pointwise form of `coactAlgHom_comp_mapBialg`. -/
 theorem coact_mapBialg {μ : LeftModuleAlgebra R K A} {ν : LeftModuleAlgebra R H B}
