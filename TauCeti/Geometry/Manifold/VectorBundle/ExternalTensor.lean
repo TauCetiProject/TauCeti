@@ -174,6 +174,10 @@ theorem trivializationAt_eq (p : M × N) :
       (trivializationAt F V p.1).externalTensor 𝕜 (trivializationAt G W p.2) := by
   rw [Trivialization.externalTensor, tensorProduct_trivializationAt]
   simp only [trivializationAt, FiberBundle.pullback_trivializationAt']
+  -- The sides differ only by `ContinuousMap.fst p` against `p.1` and `ContinuousMap.snd p`
+  -- against `p.2`, which agree by definition. Rewriting fails (the motive is not type correct),
+  -- because `Trivialization.tensorProduct` takes `MemTrivializationAtlas` instances that depend
+  -- on the trivializations being rewritten.
   rfl
 
 end TauCeti.ExternalTensor

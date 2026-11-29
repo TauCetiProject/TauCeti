@@ -48,7 +48,8 @@ distribution on the product.
 
 * `TauCeti.BundleTest.densityExternalTensorEquiv`: the density tests of `|Λ|_M ⊠ |Λ|_N` and of
   `|Λ|_{M × N}` are isomorphic topological vector spaces, through the product of densities.
-* `TauCeti.BundleTest.densityProd`: the product `μ ⊗ ν` of density tests.
+* `TauCeti.BundleTest.densityProd`: the product `μ ⊗ ν` of density tests, bilinear
+  (`TauCeti.BundleTest.densityProdₗ`).
 * `TauCeti.BundleTest.ext_densityProd`: continuous linear maps on the density tests on `M × N` that
   agree on products of density tests are equal.
 * `LinearMap.existsUnique_schwartzKernel_densityProd_of_continuous`,
@@ -106,20 +107,12 @@ def densityExternalTensorEquiv :
     -- The frame coordinates are the readings in the preferred trivializations at `a`, on the
     -- source of the chart at `a`.
     (fun a s x ↦ by
-      refine (Trivialization.frameCoordinates_apply _ _ _ _).trans ?_
-      refine Eq.trans ?_ (congrArg _ (Trivialization.frameCoordinates_apply _ _ _ _).symm)
-      refine (congrArg (fun v ↦ (trivializationAt ℝ (DensityBundle (I.prod J) (M × N)) a
-        ⟨(x : M × N), v⟩).2) (ContMDiffSection.mapEquiv_apply _ _ _ s x)).trans ?_
+      simp only [Trivialization.frameCoordinates_apply, ContMDiffSection.mapEquiv_apply]
       exact (externalTensorEquiv_inFrame x.property _).trans (by simp))
     (fun a s x ↦ by
-      refine (Trivialization.frameCoordinates_apply _ _ _ _).trans ?_
-      refine Eq.trans ?_ (congrArg _ (Trivialization.frameCoordinates_apply _ _ _ _).symm)
-      refine (congrArg (fun v ↦ (trivializationAt (ProjectiveTensor ℝ ℝ ℝ)
-        (ExternalTensor ℝ (DensityBundle I M) (DensityBundle J N)) a ⟨(x : M × N), v⟩).2)
-          ((DFunLike.congr_fun (DFunLike.congr_fun (ContMDiffSection.mapEquiv_symm _ _ _) s)
-            (x : M × N)).trans (ContMDiffSection.mapEquiv_apply _ _ _ s x))).trans ?_
-      exact (externalTensorEquiv_symm_inFrame x.property _).trans
-        (by simp))
+      simp only [Trivialization.frameCoordinates_apply, ContMDiffSection.mapEquiv_symm,
+        ContMDiffSection.mapEquiv_apply]
+      exact (externalTensorEquiv_symm_inFrame x.property _).trans (by simp))
 
 /-- A bundle test of `|Λ|_M ⊠ |Λ|_N` goes to the product of densities of its values. -/
 @[simp]
@@ -156,6 +149,54 @@ theorem densityProd_apply (μ : BundleTest I ℝ (DensityBundle I M))
 theorem densityExternalTensorEquiv_externalTensor (μ : BundleTest I ℝ (DensityBundle I M))
     (ν : BundleTest J ℝ (DensityBundle J N)) :
     densityExternalTensorEquiv (μ.externalTensor ν) = μ.densityProd ν :=
+  (rfl)
+
+/-- The product of density tests with the zero test on the left vanishes. -/
+@[simp]
+theorem zero_densityProd (ν : BundleTest J ℝ (DensityBundle J N)) :
+    (0 : BundleTest I ℝ (DensityBundle I M)).densityProd ν = 0 := by
+  rw [densityProd, zero_externalTensor, map_zero]
+
+/-- The product of density tests with the zero test on the right vanishes. -/
+@[simp]
+theorem densityProd_zero (μ : BundleTest I ℝ (DensityBundle I M)) :
+    μ.densityProd (0 : BundleTest J ℝ (DensityBundle J N)) = 0 := by
+  rw [densityProd, externalTensor_zero, map_zero]
+
+/-- The product of density tests is additive in its first factor. -/
+theorem add_densityProd (μ μ' : BundleTest I ℝ (DensityBundle I M))
+    (ν : BundleTest J ℝ (DensityBundle J N)) :
+    (μ + μ').densityProd ν = μ.densityProd ν + μ'.densityProd ν := by
+  rw [densityProd, add_externalTensor, map_add, densityProd, densityProd]
+
+/-- The product of density tests is additive in its second factor. -/
+theorem densityProd_add (μ : BundleTest I ℝ (DensityBundle I M))
+    (ν ν' : BundleTest J ℝ (DensityBundle J N)) :
+    μ.densityProd (ν + ν') = μ.densityProd ν + μ.densityProd ν' := by
+  rw [densityProd, externalTensor_add, map_add, densityProd, densityProd]
+
+/-- The product of density tests is homogeneous in its first factor. -/
+theorem smul_densityProd (a : ℝ) (μ : BundleTest I ℝ (DensityBundle I M))
+    (ν : BundleTest J ℝ (DensityBundle J N)) :
+    (a • μ).densityProd ν = a • μ.densityProd ν := by
+  rw [densityProd, smul_externalTensor, map_smul, densityProd]
+
+/-- The product of density tests is homogeneous in its second factor. -/
+theorem densityProd_smul (a : ℝ) (μ : BundleTest I ℝ (DensityBundle I M))
+    (ν : BundleTest J ℝ (DensityBundle J N)) :
+    μ.densityProd (a • ν) = a • μ.densityProd ν := by
+  rw [densityProd, externalTensor_smul, map_smul, densityProd]
+
+/-- The product of density tests, as a bilinear map. -/
+def densityProdₗ :
+    BundleTest I ℝ (DensityBundle I M) →ₗ[ℝ] BundleTest J ℝ (DensityBundle J N) →ₗ[ℝ]
+      BundleTest (I.prod J) ℝ (DensityBundle (I.prod J) (M × N)) :=
+  LinearMap.mk₂ ℝ densityProd add_densityProd smul_densityProd densityProd_add densityProd_smul
+
+@[simp]
+theorem densityProdₗ_apply (μ : BundleTest I ℝ (DensityBundle I M))
+    (ν : BundleTest J ℝ (DensityBundle J N)) :
+    densityProdₗ μ ν = μ.densityProd ν :=
   (rfl)
 
 variable [I.Boundaryless] [SigmaCompactSpace M] [T2Space M] [J.Boundaryless]
