@@ -46,6 +46,10 @@ switching equivalent graphs have the same Seidel spectrum.
   `SimpleGraph.seidelMatrix_apply_mul_self_of_ne`: the Seidel matrix is symmetric with zero
   diagonal, and its entries off the diagonal have square `1`.
 * `SimpleGraph.seidelMatrix_compl`: the Seidel matrix of the complement is `-S`.
+* `SimpleGraph.seidelMatrix_map`: a map that preserves addition and `1` sends the Seidel matrix
+  over `R` to the Seidel matrix over the target.
+* `SimpleGraph.seidelMatrix_mulVec`, `SimpleGraph.seidelMatrix_mulVec_const_apply`: `S x` is
+  `J x - x - 2 A x`, and `S` maps the constant vector `a` to `(n - 1 - 2 deg v) a` at `v`.
 * `SimpleGraph.IsRegularOfDegree.seidelMatrix_mulVec_const`: for a `k`-regular graph on `n`
   vertices the all-one vector is a Seidel eigenvector with eigenvalue `n - 1 - 2k`.
 * `SimpleGraph.seidelMatrix_mulVec_eq_smul_of_adjMatrix_mulVec_eq_smul`: an eigenvector of the
@@ -93,7 +97,7 @@ variable (G : SimpleGraph V) (U W : Set V)
 
 /-- Two vertices are adjacent in `G.switch U` when they are distinct and they are adjacent in `G`
 exactly when they lie on the same side of `{U, Uᶜ}`. -/
-@[simp]
+@[simp, grind =]
 theorem switch_adj {u v : V} : (G.switch U).Adj u v ↔ u ≠ v ∧ (G.Adj u v ↔ (u ∈ U ↔ v ∈ U)) :=
   Iff.rfl
 
@@ -159,6 +163,7 @@ section Entries
 variable [Zero R] [One R] [Neg R]
 
 /-- The entries of the Seidel matrix. -/
+@[grind =]
 theorem seidelMatrix_apply (u v : V) :
     G.seidelMatrix R u v = if u = v then 0 else if G.Adj u v then -1 else 1 :=
   (rfl)
@@ -186,6 +191,7 @@ theorem diag_seidelMatrix : (G.seidelMatrix R).diag = 0 := by
   simp
 
 /-- The Seidel matrix is symmetric. -/
+@[simp]
 theorem isSymm_seidelMatrix : (G.seidelMatrix R).IsSymm := by
   ext u v
   simp [seidelMatrix_apply, eq_comm, G.adj_comm]
@@ -252,18 +258,38 @@ theorem seidelMatrix_compl [SubtractionMonoid R] [One R] :
   · simp [huv]
   · by_cases hG : G.Adj u v <;> simp [huv, hG]
 
+/-- Applying a map that preserves addition and `1` to the entries of the Seidel matrix gives the
+Seidel matrix over the target. -/
+@[simp]
+theorem seidelMatrix_map {S F : Type*} [AddGroup R] [One R] [SubtractionMonoid S] [One S]
+    [FunLike F R S] [AddMonoidHomClass F R S] [OneHomClass F R S] (f : F) :
+    (G.seidelMatrix R).map f = G.seidelMatrix S := by
+  ext u v
+  by_cases huv : u = v
+  · simp [huv]
+  · by_cases hG : G.Adj u v <;> simp [huv, hG]
+
 section Eigenvectors
 
 variable [Fintype V] [NonAssocRing R] {G}
+
+variable (G) in
+/-- The product of the Seidel matrix with a vector `x` is `J x - x - 2 A x`, where `J x` is the
+constant vector whose value is the sum of the coordinates of `x`. -/
+theorem seidelMatrix_mulVec (x : V → R) :
+    G.seidelMatrix R *ᵥ x = Function.const V (∑ v, x v) - x - 2 • (G.adjMatrix R *ᵥ x) := by
+  rw [seidelMatrix_eq_of_one_sub_one_sub_two_nsmul_adjMatrix, sub_mulVec, sub_mulVec,
+    one_mulVec, smul_mulVec]
+  ext v
+  simp [mulVec, dotProduct]
 
 /-- The product of the Seidel matrix with a vector `x` whose coordinates sum to `0` is
 `-x - 2 A x`. -/
 theorem seidelMatrix_mulVec_of_sum_eq_zero {x : V → R} (hx : ∑ v, x v = 0) :
     G.seidelMatrix R *ᵥ x = -x - 2 • (G.adjMatrix R *ᵥ x) := by
-  rw [seidelMatrix_eq_of_one_sub_one_sub_two_nsmul_adjMatrix, sub_mulVec, sub_mulVec,
-    one_mulVec, smul_mulVec]
+  rw [seidelMatrix_mulVec, hx]
   ext v
-  simp [mulVec, dotProduct, hx]
+  simp
 
 /-- If `x` is an eigenvector of the adjacency matrix with eigenvalue `θ` and the coordinates of `x`
 sum to `0`, then `x` is an eigenvector of the Seidel matrix with eigenvalue `-1 - 2θ`. -/
@@ -274,6 +300,15 @@ theorem seidelMatrix_mulVec_eq_smul_of_adjMatrix_mulVec_eq_smul {x : V → R} {�
   ext v
   simp [sub_mul, two_mul, add_mul]
 
+variable (G) in
+/-- On a graph with `n` vertices, the Seidel matrix maps the constant vector with value `a` to the
+vector whose value at `v` is `(n - 1 - 2 deg v) a`. -/
+theorem seidelMatrix_mulVec_const_apply (a : R) (v : V) :
+    (G.seidelMatrix R *ᵥ Function.const V a) v =
+      ((Fintype.card V : R) - 1 - 2 * G.degree v) * a := by
+  rw [seidelMatrix_mulVec, Pi.sub_apply, Pi.sub_apply, Pi.smul_apply, adjMatrix_mulVec_const_apply]
+  simp [sub_mul, two_mul, add_mul, nsmul_eq_mul]
+
 /-- For a `k`-regular graph on `n` vertices, the Seidel matrix maps the constant vector with
 value `a` to the constant vector with value `(n - 1 - 2k) a`. In particular the all-one vector is
 a Seidel eigenvector with eigenvalue `n - 1 - 2k`. -/
@@ -281,11 +316,8 @@ theorem IsRegularOfDegree.seidelMatrix_mulVec_const {k : ℕ} (hG : G.IsRegularO
     (a : R) :
     G.seidelMatrix R *ᵥ Function.const V a =
       Function.const V (((Fintype.card V : R) - 1 - 2 * k) * a) := by
-  rw [seidelMatrix_eq_of_one_sub_one_sub_two_nsmul_adjMatrix, sub_mulVec, sub_mulVec,
-    one_mulVec, smul_mulVec]
   ext v
-  rw [Pi.sub_apply, Pi.sub_apply, Pi.smul_apply, adjMatrix_mulVec_const_apply_of_regular hG]
-  simp [mulVec, dotProduct, sub_mul, two_mul, add_mul, nsmul_eq_mul]
+  rw [seidelMatrix_mulVec_const_apply, hG v, Function.const_apply]
 
 end Eigenvectors
 
